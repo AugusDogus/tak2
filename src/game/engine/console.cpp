@@ -13,7 +13,7 @@ enum {
     VERBOSITY_DEBUG = 3
 };
 
-// Unit in which the text gives a float variable, for fn_801C29D8. The inverse units hold 1 / value.
+// Unit in which the text gives a float variable, for VarRealUnit__CreateWithUnit. The inverse units hold 1 / value.
 enum FloatUnit {
     UNIT_REAL = 0,
     UNIT_INVERSE_REAL = 1,
@@ -34,27 +34,27 @@ typedef int (*ConsoleHandler)(CConsole* console, const char* command, const char
 
 extern "C" {
 extern ConsoleCommand lbl_803A6B4C[];       // the commands of a new console
-extern char lbl_803D52A8[];                 // unit name for CConsole_BindFloat
+extern char lbl_803D52A8[];                 // unit name for CConsole__BindFloat
 char* __builtin_saveregs();                 // with this type va_start copies in place, without a call of memcpy
 
 int CmdCon__AddContext(CConsole* self, VariableContext* context);
-VariableContext* fn_801C1E9C(CConsole* self, const char* name);
-int fn_801C2714(CConsole* self, const char* context, const char* name, S32* target, int hex, int flags, int isSigned,
+VariableContext* CmdCon__FindContext(CConsole* self, const char* name);
+int VarInt__Create(CConsole* self, const char* context, const char* name, S32* target, int hex, int flags, int isSigned,
                 int changeEvent, EventHandler* listener);
 int VarRealUnit__Create(CConsole* self, const char* context, const char* name, F32* target, const char* unit, void* toValue,
                         void* toText, int flags, int changeEvent, EventHandler* listener);
 int VarRealUnit__CreateScaled(CConsole* self, const char* context, const char* name, F32* target, const char* unit,
                               void* toValue, void* toText, int scale, int flags, int changeEvent, EventHandler* listener);
-void fn_801C3458(CConsole* self, int level, const char* format, va_list args);
-int fn_801C34A4(CConsole* self, const char* name);
+void CmdCon__VPrint(CConsole* self, int level, const char* format, va_list args);
+int CmdCon__FindContextIndex(CConsole* self, const char* name);
 void fn_801C3548(CConsole* self);
 int CmdCon__ExecuteLine(CConsole* self, const char* line);
-int fn_801C3E94(CConsole* self, const char* context, const char* name, const char* value);
+int CmdCon__ExecuteVariable(CConsole* self, const char* context, const char* name, const char* value);
 const char* String__ReadToken(const char* text, const char* delimiters, char* out, int max, S32* delimited);
 int String__IsCharInSet(int c, const char* set);
 const char* String__SkipWhitespace(const char* text);
 void String__TrimTrailingWhitespace(char* text);
-VariableContext* fn_801C4464(CConsole* self, const char* name);
+VariableContext* CmdCon__GetOrCreateContext(CConsole* self, const char* name);
 int CmdCon__AssignDirectoryString(CConsole* self, const char* directory, GP(char)* out);
 void CmdCon__BuildVarPath(CConsole* self, const char* name, char* out);
 int Path__HasDirectorySeparator(const char* path);
@@ -83,7 +83,7 @@ static inline int RunCommand(CConsole* self, ConsoleCommand* command, const char
 // Passes a new variable to its context, which owns it from then on. Deletes it if the name is taken.
 static inline int AddVariable(VariableContext* context, Variable* variable) {
     if (!variable) return 0;
-    if (!fn_801C6260((char*)context, variable)) {
+    if (!VariableContext__AddVariable((char*)context, variable)) {
         delete variable;
         return 0;
     }
@@ -114,29 +114,29 @@ CConsole::~CConsole() {
 }
 
 extern "C" {
-void fn_801C1A40(CConsole* self, ConsoleOutput* output) { self->output = output; }
+void CmdCon__SetOutput(CConsole* self, ConsoleOutput* output) { self->output = output; }
 
 void CmdCon__Print(CConsole* self, const char* format, ...) {
     va_list args;
     va_start(args, format);
-    fn_801C3458(self, VERBOSITY_NONE, format, args);
+    CmdCon__VPrint(self, VERBOSITY_NONE, format, args);
 }
 
 void CmdCon__PrintError(CConsole* self, const char* format, ...) {
     va_list args;
     va_start(args, format);
-    fn_801C3458(self, VERBOSITY_ERROR, format, args);
+    CmdCon__VPrint(self, VERBOSITY_ERROR, format, args);
 }
 
 void CmdCon__PrintNotify(CConsole* self, const char* format, ...) {
     va_list args;
     va_start(args, format);
-    fn_801C3458(self, VERBOSITY_NOTIFY, format, args);
+    CmdCon__VPrint(self, VERBOSITY_NOTIFY, format, args);
 }
 
 // The console owns the context from then on. Returns 1 without adding it if there is one with its name.
 int CmdCon__AddContext(CConsole* self, VariableContext* context) {
-    if (fn_801C1E9C(self, context->name)) return 1;
+    if (CmdCon__FindContext(self, context->name)) return 1;
     if (self->contexts.Count() > 0 && !strcasecmp(context->name, "global")) return 0;
     int added = self->contexts.Add(context);
     fn_801C3548(self);
@@ -144,23 +144,23 @@ int CmdCon__AddContext(CConsole* self, VariableContext* context) {
 }
 
 // Removes and deletes a context, but not the global one.
-int fn_801C1D78(CConsole* self, const char* name) {
-    int index = fn_801C34A4(self, name);
+int CmdCon__RemoveContext(CConsole* self, const char* name) {
+    int index = CmdCon__FindContextIndex(self, name);
     if (index < 0) return 0;
     if (index == 0) return 0;
     return self->contexts.Delete(index);
 }
 
 // Context by name, 0 if there is none.
-VariableContext* fn_801C1E9C(CConsole* self, const char* name) {
-    int index = fn_801C34A4(self, name);
+VariableContext* CmdCon__FindContext(CConsole* self, const char* name) {
+    int index = CmdCon__FindContextIndex(self, name);
     if (index < 0) return 0;
     return self->contexts.At(index);
 }
 
 // Makes the named context the current one.
-int fn_801C1F04(CConsole* self, const char* name) {
-    VariableContext* context = fn_801C1E9C(self, name);
+int CmdCon__SelectContext(CConsole* self, const char* name) {
+    VariableContext* context = CmdCon__FindContext(self, name);
     if (!context) return 0;
     self->current = context;
     return 1;
@@ -168,7 +168,7 @@ int fn_801C1F04(CConsole* self, const char* name) {
 
 // Runs a text of commands, which end at a line end or ';'. Tabs become spaces and '/' becomes '\'. A '\' joins the
 // next line to this one and is itself dropped.
-int fn_801C1F48(CConsole* self, const S8* text) {
+int CmdCon__ExecuteText(CConsole* self, const S8* text) {
     int size = strlen((const char*)text) + 1;
     if (size > self->lineSize) {
         if (self->line) delete[] self->line;
@@ -204,81 +204,81 @@ int fn_801C1F48(CConsole* self, const S8* text) {
 }
 
 // Sets the directory of the .var files.
-int fn_801C20F8(CConsole* self, const char* directory) {
+int CmdCon__SetDirectory(CConsole* self, const char* directory) {
     return CmdCon__AssignDirectoryString(self, directory, &self->directory);
 }
 
 // Sets the .var file of a context, which is created if it does not exist.
-int fn_801C211C(CConsole* self, const char* contextName, const char* path) {
-    VariableContext* context = fn_801C4464(self, contextName);
+int CmdCon__SetContextScriptPath(CConsole* self, const char* contextName, const char* path) {
+    VariableContext* context = CmdCon__GetOrCreateContext(self, contextName);
     if (!context) return 0;
     return VariableContext__SetScriptPath(context, path);
 }
 
 // Whether the .var file exists; an empty name stands for that of the current context. With packed files this reads the
 // header of the next one, which must have that name.
-int fn_801C2160(CConsole* self, const char* name) {
+int CmdCon__VarFileExists(CConsole* self, const char* name) {
     if (UsesPackedFiles()) {
         char* packedName;
-        if (!fn_801C67E0(name, &packedName)) return 0;
-        int exists = fn_801C681C();
-        fn_801C6834();
+        if (!PackedVars__IsFileNamed(name, &packedName)) return 0;
+        int exists = PackedVars__FileExists();
+        PackedVars__SkipFileRecord();
         return exists;
     }
     char path[kMaxPath];
     if (name[0]) CmdCon__BuildVarPath(self, name, path);
     else CmdCon__BuildVarPath(self, self->current->name, path);
-    return fn_801BF550(path);
+    return File__Exists_801BF550(path);
 }
 
 // Runs a .var file; an empty name stands for that of the current context. Notifications are off meanwhile.
-int CConsole_ExecFile(CConsole* self, const char* name) {
+int CConsole__ExecFile(CConsole* self, const char* name) {
     char path[kMaxPath];
-    if (UsesPackedFiles()) return fn_801C6878((char*)name);
+    if (UsesPackedFiles()) return PackedVars__ReadFile((char*)name);
     if (*name != 0) CmdCon__BuildVarPath(self, name, path);
     else CmdCon__BuildVarPath(self, self->current->name, path);
-    void* file = File_Open(path, File::kRead, 0);
+    void* file = File__Open_801BF5C4(path, File::kRead, 0);
     if (!file) {
         CmdCon__PrintError(self, "Cannot open '%s' for executing.\n", path);
         return 0;
     }
-    unsigned size = fn_801BF94C(file);
+    unsigned size = File__GetSize(file);
     char* text = new char[size + 1];
     if (!text) {
         CmdCon__PrintError(self, "Memory error executing '%s'.", name);
-        File_Close(file, 3);
+        File__Close(file, 3);
         return 0;
     }
-    if ((unsigned)File_Read(file, text, size) != size) {
+    if ((unsigned)File__Read(file, text, size) != size) {
         CmdCon__PrintError(self, "File read error executing '%s'.", name);
         delete[] text;
-        File_Close(file, 3);
+        File__Close(file, 3);
         return 0;
     }
     text[size] = 0;
-    File_Close(file, 3);
+    File__Close(file, 3);
     CmdCon__PrintNotify(self, "Executing '%s'.", path);
     lbl_804056A4 = 0;
     int verbosity = self->verbosity;
     self->verbosity = VERBOSITY_ERROR;
-    int result = fn_801C1F48(self, (const S8*)text);
+    int result = CmdCon__ExecuteText(self, (const S8*)text);
     self->verbosity = verbosity;
     delete[] text;
     return result;
 }
 
 // Runs the .var file of a context. If there is no such context, the name is that of the file.
-int CConsole_ExecVarFile(CConsole* self, const char* name) {
-    VariableContext* context = fn_801C1E9C(self, name);
+int CConsole__ExecVarFile(CConsole* self, const char* name) {
+    VariableContext* context = CmdCon__FindContext(self, name);
     const char* path = name;
     if (context) path = context->scriptPath;
-    return CConsole_ExecFile(self, path);
+    return CConsole__ExecFile(self, path);
 }
 
 // Writes the variables of a context as a .var file, those that cannot be set as comments. The default is the file of the
 // context, and a path that starts with "./" is relative to that file.
-int fn_801C23E4(CConsole* self, const char* contextName, const char* file) {
-    VariableContext* context = fn_801C1E9C(self, contextName);
+int CmdCon__SaveContext(CConsole* self, const char* contextName, const char* file) {
+    VariableContext* context = CmdCon__FindContext(self, contextName);
     if (!context) return 0;
     char relative[kMaxPath];
     char path[kMaxPath];
@@ -300,132 +300,132 @@ int fn_801C23E4(CConsole* self, const char* contextName, const char* file) {
         }
     }
     CmdCon__BuildVarPath(self, file, path);
-    const char* fullPath = fn_801B8BA0((int)path);
-    int useGcnDirectory = fn_801B8BE0();
-    fn_801B8BD8(0);
-    void* stream = File_Open((char*)fullPath, File::kWrite, 1);
-    fn_801B8BD8(useGcnDirectory);
+    const char* fullPath = File__GetDataPath((int)path);
+    int useGcnDirectory = File__GetUseGcnDataDir();
+    File__SetUseGcnDataDir(0);
+    void* stream = File__Open_801BF5C4((char*)fullPath, File::kWrite, 1);
+    File__SetUseGcnDataDir(useGcnDirectory);
     if (!stream) {
         CmdCon__PrintError(self, "Error creating '%s' for output.", fullPath);
         return 0;
     }
-    fn_801BFB08(stream, "# Generated script for '%s'\n", context->name);
-    fn_801BFB08(stream, "\n");
-    fn_801BFB08(stream, "context %s\n\n", context->name);
+    File__Printf(stream, "# Generated script for '%s'\n", context->name);
+    File__Printf(stream, "\n");
+    File__Printf(stream, "context %s\n\n", context->name);
     next = 0;
     Variable* variable;
-    while ((variable = (Variable*)fn_801C6424((char*)context, &next)) != 0) {
+    while ((variable = (Variable*)VariableContext__NextVariable((char*)context, &next)) != 0) {
         if (variable->flags & VAR_COMMAND) continue;
         if (variable->flags & VAR_NOT_SAVED) continue;
         bool ok = variable->GetAsString(value, kMaxValue) != 0;
         if (!ok) continue;
-        if (variable->flags & VAR_NO_WRITE) fn_801BFB08(stream, "# %s %s\n", variable->GetName(), value);
-        else fn_801BFB08(stream, "%s %s\n", variable->GetName(), value);
+        if (variable->flags & VAR_NO_WRITE) File__Printf(stream, "# %s %s\n", variable->GetName(), value);
+        else File__Printf(stream, "%s %s\n", variable->GetName(), value);
     }
-    fn_801BFB08(stream, "\nend\n");
-    if (stream) File_Close(stream, 3);
+    File__Printf(stream, "\nend\n");
+    if (stream) File__Close(stream, 3);
     CmdCon__PrintNotify(self, "%s saved in '%s'.", context->name, fullPath);
     return 1;
 }
 
-// The functions from here to fn_801C3164 bind a value of the game to a variable of the named context, which is created if
-// it does not exist (see fn_801C4464). They return 0 if the context already has a variable with that name.
+// The functions from here to VarVector__Create bind a value of the game to a variable of the named context, which is created if
+// it does not exist (see CmdCon__GetOrCreateContext). They return 0 if the context already has a variable with that name.
 
 // Signed integer.
-int fn_801C26E8(CConsole* self, const char* context, const char* name, S32* target, int hex, int flags, int changeEvent,
+int VarInt__CreateSigned(CConsole* self, const char* context, const char* name, S32* target, int hex, int flags, int changeEvent,
                 EventHandler* listener) {
-    return fn_801C2714(self, context, name, target, hex, flags, 1, changeEvent, listener);
+    return VarInt__Create(self, context, name, target, hex, flags, 1, changeEvent, listener);
 }
 
-int fn_801C2714(CConsole* self, const char* contextName, const char* name, S32* target, int hex, int flags, int isSigned,
+int VarInt__Create(CConsole* self, const char* contextName, const char* name, S32* target, int hex, int flags, int isSigned,
                 int changeEvent, EventHandler* listener) {
-    VariableContext* context = fn_801C4464(self, contextName);
+    VariableContext* context = CmdCon__GetOrCreateContext(self, contextName);
     if (!context) return 0;
-    fn_801C6548((char*)context, target, name);
+    VariableContext__AddTarget((char*)context, target, name);
     if (UsesPackedFiles()) return 1;
     return AddVariable(context, new VarInt(flags, name, target, isSigned ^ 1, hex, changeEvent, listener));
 }
 
-int fn_801C2800(CConsole* self, const char* contextName, const char* name, S32* target, int hex, int flags, int isSigned,
+int VarInt32__Create(CConsole* self, const char* contextName, const char* name, S32* target, int hex, int flags, int isSigned,
                 int changeEvent, EventHandler* listener) {
-    VariableContext* context = fn_801C4464(self, contextName);
+    VariableContext* context = CmdCon__GetOrCreateContext(self, contextName);
     if (!context) return 0;
-    fn_801C6548((char*)context, target, name);
+    VariableContext__AddTarget((char*)context, target, name);
     if (UsesPackedFiles()) return 1;
     return AddVariable(context, new VarInt32(flags, name, target, isSigned ^ 1, hex, changeEvent, listener));
 }
 
-int fn_801C28EC(CConsole* self, const char* contextName, const char* name, U8* target, int hex, int flags, int isSigned,
+int VarInt8__Create(CConsole* self, const char* contextName, const char* name, U8* target, int hex, int flags, int isSigned,
                 int changeEvent, EventHandler* listener) {
-    VariableContext* context = fn_801C4464(self, contextName);
+    VariableContext* context = CmdCon__GetOrCreateContext(self, contextName);
     if (!context) return 0;
-    fn_801C6548((char*)context, target, name);
+    VariableContext__AddTarget((char*)context, target, name);
     if (UsesPackedFiles()) return 1;
     return AddVariable(context, new VarInt8(flags, name, target, isSigned ^ 1, hex, changeEvent, listener));
 }
 
 // Float in one of the units of FloatUnit.
-int fn_801C29D8(CConsole* self, const char* context, const char* name, F32* target, int unit, int flags, int changeEvent,
+int VarRealUnit__CreateWithUnit(CConsole* self, const char* context, const char* name, F32* target, int unit, int flags, int changeEvent,
                 EventHandler* listener) {
     float degrees;
     float inverseDegrees;
     switch (unit) {
     case UNIT_REAL:
-        return VarRealUnit__Create(self, context, name, target, "real", (void*)fn_801C6F24, (void*)fn_801C6F24, flags,
+        return VarRealUnit__Create(self, context, name, target, "real", (void*)VarConvert__Identity, (void*)VarConvert__Identity, flags,
                                    changeEvent, listener);
     case UNIT_INVERSE_REAL:
-        return VarRealUnit__Create(self, context, name, target, "1/real", (void*)fn_801C6AE0, (void*)fn_801C6AE0, flags,
+        return VarRealUnit__Create(self, context, name, target, "1/real", (void*)VarConvert__Reciprocal, (void*)VarConvert__Reciprocal, flags,
                                    changeEvent, listener);
     case UNIT_DEGREES:
         degrees = RADIANS_PER_DEGREE;
-        return VarRealUnit__CreateScaled(self, context, name, target, "deg", (void*)fn_801C6F28, (void*)fn_801C6F40,
+        return VarRealUnit__CreateScaled(self, context, name, target, "deg", (void*)VarConvert__Multiply, (void*)VarConvert__Divide,
                                          *(S32*)&degrees, flags, changeEvent, listener);
     case UNIT_INVERSE_DEGREES:
         inverseDegrees = RADIANS_PER_DEGREE;
-        return VarRealUnit__CreateScaled(self, context, name, target, "1/deg", (void*)fn_801C6F58, (void*)fn_801C6F58,
+        return VarRealUnit__CreateScaled(self, context, name, target, "1/deg", (void*)VarConvert__ScaledReciprocal, (void*)VarConvert__ScaledReciprocal,
                                          *(S32*)&inverseDegrees, flags, changeEvent, listener);
     }
     return 0;
 }
 
 // Float that is `scale` times the number in the text, or the inverse of that product.
-int CConsole_BindFloat(float scale, CConsole* self, const char* context, const char* name, F32* target, int inverse,
+int CConsole__BindFloat(float scale, CConsole* self, const char* context, const char* name, F32* target, int inverse,
                        int flags, int changeEvent, EventHandler* listener) {
     if (scale == 1.0f) {
         if (inverse)
-            return VarRealUnit__Create(self, context, name, target, "1/real", (void*)fn_801C6AE0, (void*)fn_801C6AE0, flags,
+            return VarRealUnit__Create(self, context, name, target, "1/real", (void*)VarConvert__Reciprocal, (void*)VarConvert__Reciprocal, flags,
                                        changeEvent, listener);
-        return VarRealUnit__Create(self, context, name, target, "real", (void*)fn_801C6F24, (void*)fn_801C6F24, flags,
+        return VarRealUnit__Create(self, context, name, target, "real", (void*)VarConvert__Identity, (void*)VarConvert__Identity, flags,
                                    changeEvent, listener);
     }
     if (scale == RADIANS_PER_DEGREE) {
         if (inverse)
-            return VarRealUnit__CreateScaled(self, context, name, target, "1/deg", (void*)fn_801C6F58, (void*)fn_801C6F58,
+            return VarRealUnit__CreateScaled(self, context, name, target, "1/deg", (void*)VarConvert__ScaledReciprocal, (void*)VarConvert__ScaledReciprocal,
                                              *(S32*)&scale, flags, changeEvent, listener);
-        return VarRealUnit__CreateScaled(self, context, name, target, "deg", (void*)fn_801C6F28, (void*)fn_801C6F40,
+        return VarRealUnit__CreateScaled(self, context, name, target, "deg", (void*)VarConvert__Multiply, (void*)VarConvert__Divide,
                                          *(S32*)&scale, flags, changeEvent, listener);
     }
     if (inverse) {
         sprintf(lbl_803D52A8, "*1/%g", scale);
-        return VarRealUnit__CreateScaled(self, context, name, target, lbl_803D52A8, (void*)fn_801C6F58, (void*)fn_801C6F58,
+        return VarRealUnit__CreateScaled(self, context, name, target, lbl_803D52A8, (void*)VarConvert__ScaledReciprocal, (void*)VarConvert__ScaledReciprocal,
                                          *(S32*)&scale, flags, changeEvent, listener);
     }
     sprintf(lbl_803D52A8, "*%g", scale);
-    return VarRealUnit__CreateScaled(self, context, name, target, lbl_803D52A8, (void*)fn_801C6F28, (void*)fn_801C6F40,
+    return VarRealUnit__CreateScaled(self, context, name, target, lbl_803D52A8, (void*)VarConvert__Multiply, (void*)VarConvert__Divide,
                                      *(S32*)&scale, flags, changeEvent, listener);
 }
 
 // Float with conversions of type VarConvertFn.
 int VarRealUnit__Create(CConsole* self, const char* contextName, const char* name, F32* target, const char* unit,
                         void* toValue, void* toText, int flags, int changeEvent, EventHandler* listener) {
-    VariableContext* context = fn_801C4464(self, contextName);
+    VariableContext* context = CmdCon__GetOrCreateContext(self, contextName);
     if (!context) return 0;
-    fn_801C6548((char*)context, target, name);
+    VariableContext__AddTarget((char*)context, target, name);
     if (UsesPackedFiles()) return 1;
     // AddVariable written out: through the inline two registers are swapped.
     Variable* variable = new VarRealUnit(flags, name, target, unit, toValue, toText, changeEvent, listener);
     if (!variable) return 0;
-    if (!fn_801C6260((char*)context, variable)) {
+    if (!VariableContext__AddVariable((char*)context, variable)) {
         delete variable;
         return 0;
     }
@@ -435,53 +435,53 @@ int VarRealUnit__Create(CConsole* self, const char* contextName, const char* nam
 // Float with conversions of type VarScaleFn; scale holds the bits of a float.
 int VarRealUnit__CreateScaled(CConsole* self, const char* contextName, const char* name, F32* target, const char* unit,
                               void* toValue, void* toText, int scale, int flags, int changeEvent, EventHandler* listener) {
-    VariableContext* context = fn_801C4464(self, contextName);
+    VariableContext* context = CmdCon__GetOrCreateContext(self, contextName);
     if (!context) return 0;
-    fn_801C6548((char*)context, target, name);
+    VariableContext__AddTarget((char*)context, target, name);
     if (UsesPackedFiles()) return 1;
     return AddVariable(context, new VarRealUnit(flags, name, target, unit, toValue, toText, scale, changeEvent, listener));
 }
 
 int VarBool__Create(CConsole* self, const char* contextName, const char* name, S32* target, int flags, int changeEvent,
                     EventHandler* listener) {
-    VariableContext* context = fn_801C4464(self, contextName);
+    VariableContext* context = CmdCon__GetOrCreateContext(self, contextName);
     if (!context) return 0;
-    fn_801C6548((char*)context, target, name);
+    VariableContext__AddTarget((char*)context, target, name);
     if (UsesPackedFiles()) return 1;
     return AddVariable(context, new VarBool(flags, name, target, changeEvent, listener));
 }
 
 int VarToggle__Create(CConsole* self, const char* contextName, const char* name, S32* target, int changeEvent,
                       EventHandler* listener) {
-    VariableContext* context = fn_801C4464(self, contextName);
+    VariableContext* context = CmdCon__GetOrCreateContext(self, contextName);
     if (!context) return 0;
-    fn_801C6548((char*)context, target, name);
+    VariableContext__AddTarget((char*)context, target, name);
     if (UsesPackedFiles()) return 1;
     return AddVariable(context, new VarToggle(name, target, changeEvent, listener));
 }
 
 // Text in a buffer of `size` characters.
-int fn_801C307C(CConsole* self, const char* contextName, const char* name, char* target, int size, int flags,
+int VarString__Create(CConsole* self, const char* contextName, const char* name, char* target, int size, int flags,
                 int changeEvent, EventHandler* listener) {
-    VariableContext* context = fn_801C4464(self, contextName);
+    VariableContext* context = CmdCon__GetOrCreateContext(self, contextName);
     if (!context) return 0;
-    fn_801C6548((char*)context, target, name);
+    VariableContext__AddTarget((char*)context, target, name);
     if (UsesPackedFiles()) return 1;
     return AddVariable(context, new VarString(flags, name, target, size, changeEvent, listener));
 }
 
 // Vector, scaled to length 1 when it is set if `normalize` is not 0.
-int fn_801C3164(CConsole* self, const char* contextName, const char* name, Vec3f* target, int normalize, int flags,
+int VarVector__Create(CConsole* self, const char* contextName, const char* name, Vec3f* target, int normalize, int flags,
                 int changeEvent, EventHandler* listener) {
-    VariableContext* context = fn_801C4464(self, contextName);
+    VariableContext* context = CmdCon__GetOrCreateContext(self, contextName);
     if (!context) return 0;
-    fn_801C6548((char*)context, target, name);
+    VariableContext__AddTarget((char*)context, target, name);
     if (UsesPackedFiles()) return 1;
     return AddVariable(context, new VarVector(flags, name, target, normalize, changeEvent, listener));
 }
 
 // Deletes all contexts except the global one, and the line buffer.
-void fn_801C324C(CConsole* self) {
+void CmdCon__RemoveAllContexts(CConsole* self) {
     int i = 0;
     while (i < self->contexts.Count()) {
         if (self->contexts.At(i)->checkTargets) i++;
@@ -498,18 +498,18 @@ void CmdCon__Output(CConsole* self, const char* text) {
 }
 
 // Prints a text if the console is verbose enough for its level.
-void fn_801C3428(CConsole* self, int level, const char* text) {
+void CmdCon__PrintLevel(CConsole* self, int level, const char* text) {
     if (level <= self->verbosity) CmdCon__Output(self, text);
 }
 
-void fn_801C3458(CConsole* self, int level, const char* format, va_list args) {
+void CmdCon__VPrint(CConsole* self, int level, const char* format, va_list args) {
     char text[0x400];
     vsprintf(text, format, args);
-    fn_801C3428(self, level, text);
+    CmdCon__PrintLevel(self, level, text);
 }
 
 // Index of a context, -1 if there is none with that name.
-int fn_801C34A4(CConsole* self, const char* name) {
+int CmdCon__FindContextIndex(CConsole* self, const char* name) {
     for (int i = 0; i < self->contexts.Count(); i++)
         if (!strcasecmp(name, self->contexts.At(i)->name)) return i;
     return -1;
@@ -529,14 +529,14 @@ int CmdCon__ExecuteLine(CConsole* self, const char* line) {
         if (!strcasecmp(command, self->commands[i].name))
             return RunCommand(self, &self->commands[i], command, line);
     const char* name = String__ReadToken(command, ".", context, kMaxToken, &hasContext);
-    if (hasContext) fn_801C3E94(self, context, name, line);
-    else fn_801C3E94(self, 0, command, line);
+    if (hasContext) CmdCon__ExecuteVariable(self, context, name, line);
+    else CmdCon__ExecuteVariable(self, 0, command, line);
     return 1;
 }
 
 // The commands. Each gets the rest of its line, without leading blanks.
 
-int Cmd_exec(CConsole* self, const char* command, const char* file) { return CConsole_ExecFile(self, file); }
+int Cmd_exec(CConsole* self, const char* command, const char* file) { return CConsole__ExecFile(self, file); }
 
 int Cmd_global(CConsole* self) {
     self->current = GlobalContext(self);
@@ -551,7 +551,7 @@ int Cmd_context(CConsole* self, const char* command, const char* name) {
         else CmdCon__Print(self, "Context '%s'.", self->current->name);
         return 1;
     }
-    int found = fn_801C1F04(self, name);
+    int found = CmdCon__SelectContext(self, name);
     if (found) CmdCon__PrintNotify(self, "Setting context '%s'.", name);
     else CmdCon__PrintError(self, "Unknown context '%s'.", name);
     return found;
@@ -610,7 +610,7 @@ int Cmd_contexts(CConsole* self) {
 // Prints the variables of the named or the current context with their types and values.
 int Cmd_list(CConsole* self, const char* command, const char* contextName) {
     VariableContext* previous = self->current;
-    if (contextName[0] && !fn_801C1F04(self, contextName)) {
+    if (contextName[0] && !CmdCon__SelectContext(self, contextName)) {
         CmdCon__PrintError(self, "Unknown variable context '%s'.", contextName);
         return 0;
     }
@@ -621,7 +621,7 @@ int Cmd_list(CConsole* self, const char* command, const char* contextName) {
     char value[kMaxValue + 1];
     int next = 0;
     Variable* variable;
-    while ((variable = (Variable*)fn_801C6424((char*)self->current, &next)) != 0) {
+    while ((variable = (Variable*)VariableContext__NextVariable((char*)self->current, &next)) != 0) {
         const char* type;
         if (variable->flags & VAR_NO_READ) {
             type = variable->GetTypeName();
@@ -646,7 +646,7 @@ int Cmd_list(CConsole* self, const char* command, const char* contextName) {
 }
 
 int Cmd_save(CConsole* self, const char* command, const char* file) {
-    return fn_801C23E4(self, self->current->name, file);
+    return CmdCon__SaveContext(self, self->current->name, file);
 }
 
 // The text is used as a format.
@@ -658,7 +658,7 @@ int Cmd_echo(CConsole* self, const char* command, const char* text) {
 // Prints a variable, or sets it if there is a value. The value can be the name of another variable, "[context.]name". A
 // variable that is not in the context is looked up in the global one. A name that belongs to a context instead makes that
 // the current context.
-int fn_801C3E94(CConsole* self, const char* contextName, const char* name, const char* value) {
+int CmdCon__ExecuteVariable(CConsole* self, const char* contextName, const char* name, const char* value) {
     VariableContext* previous = self->current;
     char sourceContextName[kMaxToken + 1];
     char text[kMaxValue + 1];
@@ -666,16 +666,16 @@ int fn_801C3E94(CConsole* self, const char* contextName, const char* name, const
     if (contextName) {
         if (!contextName[0]) {
             self->current = self->contexts.At(0);
-        } else if (!fn_801C1F04(self, contextName)) {
+        } else if (!CmdCon__SelectContext(self, contextName)) {
             CmdCon__PrintNotify(self, "Unknown variable context '%s'.", contextName);
             return 0;
         }
     }
-    Variable* variable = (Variable*)fn_801C63BC(self->current, name);
+    Variable* variable = (Variable*)VariableContext__FindVariable(self->current, name);
     if (!variable) {
-        variable = (Variable*)fn_801C63BC(self->contexts.At(0), name);
+        variable = (Variable*)VariableContext__FindVariable(self->contexts.At(0), name);
         if (!variable) {
-            if (fn_801C1F04(self, name)) {
+            if (CmdCon__SelectContext(self, name)) {
                 CmdCon__PrintNotify(self, "Setting context '%s'.", name);
                 return 1;
             }
@@ -696,11 +696,11 @@ int fn_801C3E94(CConsole* self, const char* contextName, const char* name, const
             sourceContext = self->current;
             sourceName = value;
         } else if (sourceContextName[0]) {
-            sourceContext = fn_801C1E9C(self, sourceContextName);
+            sourceContext = CmdCon__FindContext(self, sourceContextName);
         } else {
             sourceContext = self->contexts.At(0);
         }
-        Variable* source = sourceContext ? (Variable*)fn_801C63BC(sourceContext, sourceName) : 0;
+        Variable* source = sourceContext ? (Variable*)VariableContext__FindVariable(sourceContext, sourceName) : 0;
         int done;
         if (!source || (source->flags & VAR_NO_READ) || !source->GetAsString(text, kMaxValue))
             done = variable->SetFromString(value);
@@ -780,11 +780,11 @@ void String__TrimTrailingWhitespace(char* text) {
 }
 
 // Context by name, created if it does not exist. Null stands for the global context, an empty name for the current one.
-VariableContext* fn_801C4464(CConsole* self, const char* name) {
+VariableContext* CmdCon__GetOrCreateContext(CConsole* self, const char* name) {
     VariableContext* context;
     if (!name) context = self->contexts.Get(0);
     else if (!name[0]) context = self->current;
-    else context = fn_801C1E9C(self, name);
+    else context = CmdCon__FindContext(self, name);
     if (context) return context;
     context = new VariableContext(name, 0);
     if (!CmdCon__AddContext(self, context)) {

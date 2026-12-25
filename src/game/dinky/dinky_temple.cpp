@@ -33,12 +33,12 @@ const int kSelectCharacters = 3;
 #define DELETE_ITEM(item) if (item) { delete (item); (item) = 0; }
 
 static inline void SendToLevel(int event, int data) {
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_LEVEL | event, data, 0, 0);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | event, data, 0, 0);
 }
 
 extern "C" {
 // Whether a mini game can be played, and in which of the two modes. The pointers may be null.
-int fn_8004E300(int level, S32* onePlayer, S32* twoPlayers) {
+int DinkyTemple__IsLevelUnlocked(int level, S32* onePlayer, S32* twoPlayers) {
     if (gLevels[level].flags & LEVEL_ALWAYS_UNLOCKED) {
         if (onePlayer) *onePlayer = 1;
         if (twoPlayers) *twoPlayers = 1;
@@ -46,7 +46,7 @@ int fn_8004E300(int level, S32* onePlayer, S32* twoPlayers) {
     }
     char name[32];
     sprintf(name, "dinky_%d", level - (LEVEL_D_PHNX - 1));
-    U32 unlocked = CPersistentData_GetInt((char*)&gGame->persistentData, name);
+    U32 unlocked = CPersistentData__GetInt((char*)&gGame->persistentData, name);
     if (gLevels[level].flags & LEVEL_TWO_PLAYERS) unlocked &= ~DINKY_ONE_PLAYER;
     else if (!(gLevels[level].flags & LEVEL_ONE_OR_TWO_PLAYERS)) unlocked &= ~DINKY_TWO_PLAYERS;
     if (onePlayer) *onePlayer = unlocked & 1;
@@ -55,31 +55,31 @@ int fn_8004E300(int level, S32* onePlayer, S32* twoPlayers) {
 }
 
 // Unlocks a mini game for one player, or for two.
-void fn_8004E3E8(int level, int onePlayer) {
+void DinkyTemple__UnlockLevel(int level, int onePlayer) {
     char name[32];
     sprintf(name, "dinky_%d", level - (LEVEL_D_PHNX - 1));
-    U32 unlocked = CPersistentData_GetInt((char*)&gGame->persistentData, name);
+    U32 unlocked = CPersistentData__GetInt((char*)&gGame->persistentData, name);
     if (onePlayer) unlocked |= DINKY_ONE_PLAYER;
     else unlocked |= DINKY_TWO_PLAYERS;
-    fn_80055000(&gGame->persistentData, name, unlocked);
+    CPersistentData__SetInt(&gGame->persistentData, name, unlocked);
 }
 
 // Whether a character can be chosen; 0, 3 and 4 always can.
-int fn_8004E460(int character) {
+int DinkyTemple__IsCharacterUnlocked(int character) {
     if (character == 0 || character == 3 || character == 4) return 1;
     char name[32];
     sprintf(name, "dinkyChar_%s", lbl_8039A314[lbl_80390F2C[character].model]);
-    return CPersistentData_GetInt((char*)&gGame->persistentData, name) != 0;
+    return CPersistentData__GetInt((char*)&gGame->persistentData, name) != 0;
 }
 
-void fn_8004E4F0(int character) {
+void DinkyTemple__UnlockCharacter(int character) {
     char name[32];
     sprintf(name, "dinkyChar_%s", lbl_8039A314[lbl_80390F2C[character].model]);
-    fn_80055000(&gGame->persistentData, name, 1);
+    CPersistentData__SetInt(&gGame->persistentData, name, 1);
 }
 
 // The player model of a character.
-int fn_8004E554(int character) { return lbl_80390F2C[character].model; }
+int DinkyTemple__GetCharacterModel(int character) { return lbl_80390F2C[character].model; }
 }
 
 DinkyTemple::DinkyTemple() {}
@@ -89,12 +89,12 @@ DinkyTemple::~DinkyTemple() {}
 // Reads which characters and mini games are unlocked and moves the cursor to the first game.
 void DinkyTemple::RefreshUnlocked() {
     for (int i = 0; i < kNumCharacters; i++) {
-        if (fn_8004E460(i) || gGame->unlockCharacters) unlocked[i] = 1;
+        if (DinkyTemple__IsCharacterUnlocked(i) || gGame->unlockCharacters) unlocked[i] = 1;
         else unlocked[i] = 0;
     }
     numLevels = 0;
     for (int level = LEVEL_D_PHNX; level <= LEVEL_D_FLEA; level++) {
-        if (fn_8004E300(level, 0, 0) || gGame->unlockDinkyGames) {
+        if (DinkyTemple__IsLevelUnlocked(level, 0, 0) || gGame->unlockDinkyGames) {
             levels[numLevels++] = level;
             cursor = 0;
             gGame->dinkyLevel = levels[cursor];
@@ -128,7 +128,7 @@ int DinkyTemple::GetNumLevels() { return kNumLevels; }
 
 extern "C" {
 // Whether a player pressed Y. A player without a controller first gets a free one on which something is pressed.
-int fn_8004E740() {
+int DinkyTemple__CheckButtonY() {
     if (gWorld->hud->unk_8AE00 != -1) return 0;
     for (int i = 0; i < gGame->twoPlayers + 1; i++) {
         if (!gInput->HasDevice(i)) {
@@ -139,7 +139,7 @@ int fn_8004E740() {
                     if (device->IsConnected() && Controller__HasAnyInput(device)) {
                         gInput->AssignDevice(i, j);
                         found = 1;
-                        fn_8006A5AC(gWorld);
+                        CWorld__InitControllers(gWorld);
                         break;
                     }
                 }
@@ -162,14 +162,14 @@ void DinkyTemple::Update() {
     int selection = ts_GetVarInt(&gWorld->script->script, 3, "currentSelection");
     if (gWorld->hud->unk_6CF30) {
         if (fn_8004E918()) {
-            BaseMenu_Transition(&gWorld->hud->messageBox, 0.2f, 0);
-            fn_800682D0(gWorld, 0, 0, 1);
+            BaseMenu__Transition(&gWorld->hud->messageBox, 0.2f, 0);
+            CWorld__SetPaused(gWorld, 0, 0, 1);
             gWorld->hud->unk_6CF30 = 0;
             OnButtonA(0);
         }
-        if (fn_8004E740()) {
-            BaseMenu_Transition(&gWorld->hud->messageBox, 0.2f, 0);
-            fn_800682D0(gWorld, 0, 0, 1);
+        if (DinkyTemple__CheckButtonY()) {
+            BaseMenu__Transition(&gWorld->hud->messageBox, 0.2f, 0);
+            CWorld__SetPaused(gWorld, 0, 0, 1);
             gWorld->hud->unk_6CF30 = 0;
             gGame->twoPlayers = 0;
             SendToLevel(0x157, 0);
@@ -192,7 +192,7 @@ void DinkyTemple::Update() {
                     if (device->IsConnected() && Controller__HasAnyInput(device)) {
                         gInput->AssignDevice(i, j);
                         found = 1;
-                        fn_8006A5AC(gWorld);
+                        CWorld__InitControllers(gWorld);
                         if (i == 1) gInput->GetPlayerDevice(1)->rumbleOn = gGame->setup.rumble[1];
                         break;
                     }
@@ -210,8 +210,8 @@ void DinkyTemple::Update() {
             SendToLevel(0x145, i);
             idleTime = 0.0f;
         }
-        if (fn_8003CF38(i)) OnLeft(i);
-        else if (fn_8003D034(i)) OnRight(i);
+        if (MenuInput__LeftPressed(i)) OnLeft(i);
+        else if (MenuInput__RightPressed(i)) OnRight(i);
         else if (device->IsPressed(PADKEY_Y)) OnButtonY(i);
         else if (device->IsPressed(PADKEY_A)) OnButtonA(i);
         else if (device->IsPressed(PADKEY_X)) OnButtonX(i);
@@ -239,7 +239,7 @@ void DinkyTemple::Leave() {
     lbl_803C64B4.previous = lbl_803C64B4.next = -1;
     gGame->characters[0] = 0;
     gWorld->setup->state = SETUP_RETURN_TO_MENU;
-    fn_800680E4(gWorld, lbl_803C64B4.level, 0);
+    CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.level, 0);
 }
 
 // Starts the chosen mini game.
@@ -247,7 +247,7 @@ void DinkyTemple::StartGame() {
     gGame->menuScreen = 0;
     gGame->templeEnterWay = 0;
     gWorld->setup->state = SETUP_LEVEL;
-    fn_800680E4(gWorld, gRequestedLevel[0] = gGame->dinkyLevel, 0);
+    CWorld__LeaveLevel_800680E4(gWorld, gRequestedLevel[0] = gGame->dinkyLevel, 0);
     controlsLocked = 1;
 }
 

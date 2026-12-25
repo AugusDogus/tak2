@@ -7,9 +7,9 @@
 extern "C" char lbl_80381208[];         // vtable of ProtagonistSubgroup
 
 // The constructor.
-extern "C" ProtagonistSubgroup* fn_80242E24(ProtagonistSubgroup* self, ActorListOwner* owner)
+extern "C" ProtagonistSubgroup* ProtagonistSubgroup__Construct(ProtagonistSubgroup* self, ActorListOwner* owner)
 {
-    fn_8023DE0C(self, (int)owner);
+    ActorList__ctor(self, (int)owner);
     OFF(void*, self, 0x08) = lbl_80381208;
     self->next = 0;
     self->prev = 0;

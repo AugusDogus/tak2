@@ -30,7 +30,7 @@ extern "C" {
 void Attacher__EmitterUpdateDelay(ts_Actor* ts, int thread) {
     int emitter = ts_PopInt(ts, thread);
     float rate = ts_PopFloat(ts, thread);
-    if (emitter) Emitter__SetEmitRate(fn_80287730(emitter), rate, 0);
+    if (emitter) Emitter__SetEmitRate(Attacher__GetEmitter(emitter), rate, 0);
 }
 
 // Turns an angle towards the nearest player. Arguments: ControlSurface that gets the new angle or 0, angle, largest speed
@@ -44,7 +44,7 @@ void HomePlantmanInOnAvatar(ts_Actor* ts, int thread) {
     Vec3f point = self->pos;
     Vec3f& pos = point;
     float distance;
-    CActor* avatar = (CActor*)fn_8006687C(gWorld, &pos, &distance);
+    CActor* avatar = (CActor*)CWorld__FindNearestPlayer(gWorld, &pos, &distance);
     if (avatar) {
         pos = avatar->pos;
         Vec3f d = pos - self->pos;
@@ -57,7 +57,7 @@ void HomePlantmanInOnAvatar(ts_Actor* ts, int thread) {
         float amount = AtMost(step, Abs(turn));
         if (turn < 0.0f) amount = -amount;
         angle += amount;
-        if (surface) fn_801E1964(surface, angle);
+        if (surface) ControlSurface__SetAngle(surface, angle);
     }
     ts_PushFloat(ts, thread, angle);
 }
@@ -70,7 +70,7 @@ void PlantminiGetHeading(ts_Actor* ts, int thread) {
     Vec3f point = self->pos;
     Vec3f& pos = point;
     float distance;
-    CActor* avatar = (CActor*)fn_8006687C(gWorld, &pos, &distance);
+    CActor* avatar = (CActor*)CWorld__FindNearestPlayer(gWorld, &pos, &distance);
     if (avatar) {
         pos = avatar->pos;
         Vec3f d = pos - self->pos;
@@ -85,7 +85,7 @@ void GetControlSurface(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     ts_PopInt(ts, thread);
     CActor* self = ts->actorInfo.actor;
-    void* surface = fn_801E18B4(new ControlSurface, name, (int)self->ts->skeleton);
+    void* surface = ControlSurface__ctor(new ControlSurface, name, (int)self->ts->skeleton);
     if (owned && name) delete[] name;
     ts_PushInt(ts, thread, (int)surface);
 }
@@ -94,7 +94,7 @@ void GetControlSurface(ts_Actor* ts, int thread) {
 void DeleteControlSurface(ts_Actor* ts, int thread) {
     void* surface = (void*)ts_PopInt(ts, thread);
     if (surface) {
-        fn_801E18E4(surface, 3);
+        ControlSurface__dtor(surface, 3);
         surface = 0;
     }
     ts_PushInt(ts, thread, (int)surface);

@@ -6,22 +6,22 @@
 #include "game/script.h"
 
 extern "C" {
-int CreateNavigator(CMover* mover) asm("fn_801F8B64");      // unless it has one
+int CreateNavigator(CMover* mover) asm("CMover__EnsureNavigator");      // unless it has one
 void NavigateToActor(MoverNavigator* nav, CActor* target, float speed, float turnSpeed, int moveAnim, int turnRightAnim,
     int turnLeftAnim, int moveWhileTurning, float radius, int stopAtTarget, int keepDistance, int avoidObstacles,
-    int leadTarget) asm("fn_801F9E80");
+    int leadTarget) asm("MoverNavigator__InitToActor");
 void NavigateToPoint(MoverNavigator* nav, float x, float z, float speed, int moveAnim, float turnSpeed, int turnRightAnim,
     int turnLeftAnim, int moveWhileTurning, float radius, int stopAtTarget, int keepDistance, int avoidObstacles,
-    int leadTarget) asm("fn_801F9F00");
+    int leadTarget) asm("MoverNavigator__InitToPoint");
 void UpdateIgnoreList(MoverNavigator* nav) asm("Mover__CompactStateList");
-int Navigate(MoverNavigator* nav) asm("fn_801FA078");
-float ProbeLength(CMover* mover, float distance, float radius) asm("fn_801FCC18");
-int IsHeadingClear(MoverNavigator* nav, float heading, float length, int bit) asm("fn_801FB248");
-int IsCliffAhead(MoverNavigator* nav) asm("fn_801FC19C");
+int Navigate(MoverNavigator* nav) asm("MoverNavigator__Update");
+float ProbeLength(CMover* mover, float distance, float radius) asm("MoverNavigator__ProbeDistance");
+int IsHeadingClear(MoverNavigator* nav, float heading, float length, int bit) asm("MoverNavigator__ProbeDirection");
+int IsCliffAhead(MoverNavigator* nav) asm("MoverNavigator__IsCliffAhead");
 int StartBallisticPath(BallisticPath* path, Vec3f* from, Vec3f* to, Vec3f* vel, int mode, int rising,
-    float gravity) asm("fn_801B6534");
-float JumpSpeed(float fromY, float toY, float gravity) asm("fn_801B6C00");
-int SetStepUpHeight(CMover* mover, float height) asm("fn_801E4CF0");
+    float gravity) asm("MathUtil__StartBallisticPathTo");
+float JumpSpeed(float fromY, float toY, float gravity) asm("MathUtil__YVelocityToReachHeight");
+int SetStepUpHeight(CMover* mover, float height) asm("CMover__SetStepUpHeight");
 }
 
 static inline CMover* Mover(ts_Actor* ts) { return (CMover*)ts->actorInfo.actor; }

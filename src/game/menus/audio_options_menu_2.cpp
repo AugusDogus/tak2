@@ -65,7 +65,7 @@ static inline int VolumeSteps(float volume) { return (int)(volume * 10.0f + 0.5f
 // Builds the screen from the current settings and opens it.
 void AudioOptionsMenu::Setup() {
     int level = gWorld->setup->level;
-    int output = fn_8025BCA4((char*)gSound);
+    int output = Audio__GetOutputMode((char*)gSound);
     switch (output) {
     case 0: oldMode = 0; break;
     case 1: oldMode = 1; break;
@@ -128,7 +128,7 @@ void AudioOptionsMenu::Setup() {
     title.SetColor(one, one, one, one);
     title.SetLayer(kGadgetLayer);
 
-    mode = fn_8025BCA4((char*)gSound);
+    mode = Audio__GetOutputMode((char*)gSound);
     if (mode == 1) {
         stereo.Init(GetTextures(), kImageStereoOn, 0, 1, 1);
         mono.Init(GetTextures(), kImageMonoOff, 0, 1, 1);
@@ -236,28 +236,28 @@ void AudioOptionsMenu::PollInput() {
         if (players == 2 && gGame->menuDevice != i) continue;
         InputDevice* device = gInput->HasDevice(i) ? gInput->GetPlayerDevice(i) : 0;
         if (!device) continue;
-        if (fn_8003CD40(i)) {
-            Sfx_Play2D("menu_up", 1.0f, 0, 2.0f);
+        if (MenuInput__UpPressed(i)) {
+            Sfx__Play2D("menu_up", 1.0f, 0, 2.0f);
             OnUp();
         }
-        if (fn_8003CE3C(i)) {
-            Sfx_Play2D("menu_down", 1.0f, 0, 0.0f);
+        if (MenuInput__DownPressed(i)) {
+            Sfx__Play2D("menu_down", 1.0f, 0, 0.0f);
             OnDown();
         }
-        if (fn_8003CF38(i)) OnLeft();
-        if (fn_8003D034(i)) OnRight();
-        if (fn_8003D1BC(i)) OnCancel();
-        if (fn_8003D130(i)) OnSelect();
+        if (MenuInput__LeftPressed(i)) OnLeft();
+        if (MenuInput__RightPressed(i)) OnRight();
+        if (MenuInput__CancelPressed(i)) OnCancel();
+        if (MenuInput__SelectPressed(i)) OnSelect();
     }
 }
 
 void AudioOptionsMenu::ToggleStereo() {
     if ((oldMode ^= 1) != 0) {
-        fn_8025BCDC(gSound, 1);
+        Audio__SetOutputMode(gSound, 1);
         stereo.SetImage(kImageStereoOn, 0, 1, 1);
         mono.SetImage(kImageMonoOff, 0, 1, 1);
     } else {
-        fn_8025BCDC(gSound, 0);
+        Audio__SetOutputMode(gSound, 0);
         stereo.SetImage(kImageStereoOff, 0, 1, 1);
         mono.SetImage(kImageMonoOn, 0, 1, 1);
     }
@@ -292,7 +292,7 @@ void AudioOptionsMenu::Update() {
     Audio__SetMasterSfxVolume(gSound, soundVolume);
     Audio__SetMasterMusicVolume(gSound, musicVolume);
     CSoundMgr* sound = gSound;
-    Audio__SetMasterDialogVolume(sound, fn_8025BB94(sound));
+    Audio__SetMasterDialogVolume(sound, Audio__GetMasterSfxVolume(sound));
 }
 
 void AudioOptionsMenu::OnUp() { list.OnUp(); }
@@ -305,7 +305,7 @@ void AudioOptionsMenu::OnLeft() {
     case kOutputMode:
         if (!oldMode) {
             ToggleStereo();
-            Sfx_Play2D("menu_left", 1.0f, 0, 2.0f);
+            Sfx__Play2D("menu_left", 1.0f, 0, 2.0f);
         }
         break;
     case kSoundVolume:
@@ -313,7 +313,7 @@ void AudioOptionsMenu::OnLeft() {
             soundVolume -= 0.1f;
             soundVolume = ROUND_VOLUME(soundVolume);
             LayoutBars();
-            Sfx_Play2D("menu_left", 1.0f, 0, 2.0f);
+            Sfx__Play2D("menu_left", 1.0f, 0, 2.0f);
         }
         break;
     case kMusicVolume:
@@ -326,13 +326,13 @@ void AudioOptionsMenu::OnLeft() {
     case kRumble1:
         if (!oldRumble[0]) {
             ToggleRumble(0);
-            Sfx_Play2D("menu_left", 1.0f, 0, 2.0f);
+            Sfx__Play2D("menu_left", 1.0f, 0, 2.0f);
         }
         break;
     case kRumble2:
         if (!oldRumble[1]) {
             ToggleRumble(1);
-            Sfx_Play2D("menu_left", 1.0f, 0, 2.0f);
+            Sfx__Play2D("menu_left", 1.0f, 0, 2.0f);
         }
         break;
     }
@@ -344,7 +344,7 @@ void AudioOptionsMenu::OnRight() {
     case kOutputMode:
         if (oldMode) {
             ToggleStereo();
-            Sfx_Play2D("menu_right", 1.0f, 0, 2.0f);
+            Sfx__Play2D("menu_right", 1.0f, 0, 2.0f);
         }
         break;
     case kSoundVolume:
@@ -354,7 +354,7 @@ void AudioOptionsMenu::OnRight() {
             soundVolume = 1.0f;
         } else {
             LayoutBars();
-            Sfx_Play2D("menu_right", 1.0f, 0, 2.0f);
+            Sfx__Play2D("menu_right", 1.0f, 0, 2.0f);
         }
         break;
     case kMusicVolume:
@@ -369,13 +369,13 @@ void AudioOptionsMenu::OnRight() {
     case kRumble1:
         if (oldRumble[0]) {
             ToggleRumble(0);
-            Sfx_Play2D("menu_right", 1.0f, 0, 2.0f);
+            Sfx__Play2D("menu_right", 1.0f, 0, 2.0f);
         }
         break;
     case kRumble2:
         if (oldRumble[1]) {
             ToggleRumble(1);
-            Sfx_Play2D("menu_right", 1.0f, 0, 2.0f);
+            Sfx__Play2D("menu_right", 1.0f, 0, 2.0f);
         }
         break;
     }
@@ -383,18 +383,18 @@ void AudioOptionsMenu::OnRight() {
 
 // Closes the screen and restores the settings from when it was opened. The game setup still gets the changed output mode.
 void AudioOptionsMenu::OnCancel() {
-    fn_8025B510(gSound, 0);
+    Audio__Pause(gSound, 0);
     Transition(0.2f, 0);
     Audio__SetMasterSfxVolume(gSound, oldSoundVolume);
     Audio__SetMasterMusicVolume(gSound, oldMusicVolume);
     CSoundMgr* sound = gSound;
-    Audio__SetMasterDialogVolume(sound, fn_8025BB94(sound));
-    fn_8025BCDC(gSound, mode);
+    Audio__SetMasterDialogVolume(sound, Audio__GetMasterSfxVolume(sound));
+    Audio__SetOutputMode(gSound, mode);
     GameSetup* setup = &gGame->setup;
     setup->stereo = oldMode;
-    setup->sfxVolume = fn_8025BB94(gSound);
+    setup->sfxVolume = Audio__GetMasterSfxVolume(gSound);
     GameSetup* setup2 = &gGame->setup;
-    setup2->musicVolume = fn_8025BC04(gSound);
+    setup2->musicVolume = Audio__GetMasterMusicVolume(gSound);
     int players = CountPlayers();
     for (int i = 0; i < players; i++) {
         if (gInput->HasDevice(i)) {
@@ -403,7 +403,7 @@ void AudioOptionsMenu::OnCancel() {
         }
     }
     if (gGame->unk_00EC) {              // opened from the main menu
-        fn_8025B5C0(gSound, 1);
+        Audio__Resume(gSound, 1);
         gGame->menuScreen = 0;
         gWorld->mainMenu->Setup();
     } else {
@@ -422,7 +422,7 @@ void AudioOptionsMenu::OnSelect() {
     case kDefaults: {
         musicVolume = soundVolume = 0.7f;
         oldMode = 1;
-        fn_8025BCDC(gSound, 1);
+        Audio__SetOutputMode(gSound, 1);
         stereo.SetImage(kImageStereoOn, 0, 1, 1);
         mono.SetImage(kImageMonoOff, 0, 1, 1);
         CountPlayers();                 // not used: both players are reset
@@ -438,9 +438,9 @@ void AudioOptionsMenu::OnSelect() {
         Transition(0.2f, 0);
         GameSetup* setup = &gGame->setup;
         setup->stereo = oldMode;
-        setup->sfxVolume = fn_8025BB94(gSound);
+        setup->sfxVolume = Audio__GetMasterSfxVolume(gSound);
         GameSetup* setup2 = &gGame->setup;
-        setup2->musicVolume = fn_8025BC04(gSound);
+        setup2->musicVolume = Audio__GetMasterMusicVolume(gSound);
         for (int i = 0; i < 2; i++) {
             if (gInput->HasDevice(i)) {
                 gInput->GetPlayerDevice(i)->rumbleOn = oldRumble[i];
@@ -449,11 +449,11 @@ void AudioOptionsMenu::OnSelect() {
         }
         if (gGame->unk_00EC) {          // opened from the main menu
             gGame->menuScreen = 0;
-            fn_8025B5C0(gSound, 1);
+            Audio__Resume(gSound, 1);
             gWorld->mainMenu->Setup();
         } else {
-            fn_8025B510(gSound, 0);
-            fn_802605D0(gSound, gGame->setup.musicVolume * 0.25f);      // the music is quiet in the pause menu
+            Audio__Pause(gSound, 0);
+            StreamQueue__SetVolume(gSound, gGame->setup.musicVolume * 0.25f);      // the music is quiet in the pause menu
             gWorld->hud->OpenPauseList();
         }
         break;

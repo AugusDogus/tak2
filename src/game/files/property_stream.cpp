@@ -25,10 +25,10 @@ extern Vec3f lbl_803D555C;          // the vector that stands for no value
 
 int World__LoadEnv(PropertyStream* self, const char* world);
 char* PropertyStream__ReadEnvName(PropertyStream* self);
-char* Attr_ReadString(PropertyStream* self, const char* key, const char* otherKey);
+char* Attr__ReadString(PropertyStream* self, const char* key, const char* otherKey);
 
 // Constructor
-PropertyStream* fn_801E1C5C(PropertyStream* self) {
+PropertyStream* PropertyStream__ctor(PropertyStream* self) {
     self->cursor = 0;
     self->start = 0;
     self->unk_8 = 0;
@@ -36,7 +36,7 @@ PropertyStream* fn_801E1C5C(PropertyStream* self) {
     return self;
 }
 
-int fn_801E1C78(PropertyStream* self, const char* world) { return World__LoadEnv(self, world); }
+int PropertyStream__Open(PropertyStream* self, const char* world) { return World__LoadEnv(self, world); }
 
 void fn_801E1C98(PropertyStream* self) {}
 
@@ -45,19 +45,19 @@ void PropertyStream__Close(PropertyStream* self, const char* world) {
     self->cursor = 0;
     for (ActorListNode* node = gActorMgr->all.Next(0); node; node = gActorMgr->all.Next(node)) {
         CActor* actor = node->actor;
-        if (IsType(actor, kClass_Simple)) fn_80202124(actor);
+        if (IsType(actor, kClass_Simple)) CSimple__ClearAttributes(actor);
     }
 }
 
 // Reads from a block of settings in memory; 0 ends that.
-void fn_801E1D20(PropertyStream* self, char* data) {
+void PropertyStream__SetData(PropertyStream* self, char* data) {
     self->cursor = data;
     self->restart = 1;
     self->unk_8 = 0;
 }
 
 // The type name of the first object, or 0.
-char* fn_801E1D38(PropertyStream* self) {
+char* PropertyStream__ReadFirstEnvName(PropertyStream* self) {
     if (self->cursor) return PropertyStream__ReadEnvName(self);
     return 0;
 }
@@ -65,12 +65,12 @@ char* fn_801E1D38(PropertyStream* self) {
 // The type name of the next object, 0 at the end of the file.
 char* PropertyStream__ReadEnvName(PropertyStream* self) {
     if (!self->cursor) return 0;
-    char* name = Attr_ReadString(self, "env_name", "env_name");
+    char* name = Attr__ReadString(self, "env_name", "env_name");
     if (strcmp(name, "<end>") == 0) return 0;
     return name;
 }
 
-void fn_801E1DDC(PropertyStream* self, CSimple* actor) {
+void PropertyStream__SetHasAttributes(PropertyStream* self, CSimple* actor) {
     int open = 1;
     if (!self->cursor) open = 0;
     actor->hasAttributes = open;
@@ -83,7 +83,7 @@ void fn_801E1DFC(PropertyStream* self) {}
 
 void AttribReader_BeginSection(PropertyStream* self, const char* section) {}
 
-int Attr_ReadInt(PropertyStream* self, const char* key, const char* otherKey) {
+int Attr__ReadInt(PropertyStream* self, const char* key, const char* otherKey) {
     S32* p = (S32*)(char*)self->cursor;
     if (p) {
         int value = *p;
@@ -93,7 +93,7 @@ int Attr_ReadInt(PropertyStream* self, const char* key, const char* otherKey) {
     return NO_INT;
 }
 
-float Attr_ReadFloat(PropertyStream* self, const char* key, const char* otherKey) {
+float Attr__ReadFloat(PropertyStream* self, const char* key, const char* otherKey) {
     F32* p = (F32*)(char*)self->cursor;
     if (p) {
         float value = *p;
@@ -104,7 +104,7 @@ float Attr_ReadFloat(PropertyStream* self, const char* key, const char* otherKey
 }
 
 // The text stays in the file. An empty one is stored as a zero word and gives 0.
-char* Attr_ReadString(PropertyStream* self, const char* key, const char* otherKey) {
+char* Attr__ReadString(PropertyStream* self, const char* key, const char* otherKey) {
     char* text = self->cursor;
     if (text) {
         if (!*(S32*)text) {
@@ -133,8 +133,8 @@ Vec3f* PropertyStream__ReadVector(PropertyStream* self, const char* key, const c
 }
 
 // The name of the model instance that belongs to the object.
-char* fn_801E1F28(PropertyStream* self) {
-    if (self->cursor) return Attr_ReadString(self, "instance_name", "instance_name");
+char* PropertyStream__ReadInstanceName(PropertyStream* self) {
+    if (self->cursor) return Attr__ReadString(self, "instance_name", "instance_name");
     return 0;
 }
 

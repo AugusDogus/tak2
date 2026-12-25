@@ -21,13 +21,13 @@ extern GP(Frustum) lbl_80406078;        // of the scene that is being drawn, nev
 extern GP(char) lbl_80406080;           // start of the tree that is being loaded, base of its offsets
 extern GP(DatabaseTable) lbl_80406084;  // instances of the file that is being loaded
 
-void fn_80281F58(SceneNode* self)
+void SceneNode__Init(SceneNode* self)
 {
     memset(self, 0, sizeof(SceneNode));
 }
 
 // Adds a node as the first child.
-void fn_80281F80(SceneNode* self, SceneNode* child)
+void SceneNode__AddChild(SceneNode* self, SceneNode* child)
 {
     child->next = self->child;
     self->child = child;
@@ -51,7 +51,7 @@ void SceneNode__Unlink(SceneNode* self)
 }
 
 // Called before a scene is drawn, and with 0 after it.
-void fn_80281FDC(SceneNode* root, Frustum* frustum)
+void SceneTree__SetFrustum(SceneNode* root, Frustum* frustum)
 {
     lbl_80406078 = frustum;
 }
@@ -66,7 +66,7 @@ SceneNode* SceneNode__FindChild(SceneNode* self, Instance* inst)
 }
 
 // Sets what SceneTree__Relocate resolves offsets and instance numbers with.
-void fn_80282010(SceneNode* root, char* base, DatabaseTable* instances)
+void SceneTree__SetRelocationBase(SceneNode* root, char* base, DatabaseTable* instances)
 {
     lbl_80406080 = base;
     lbl_80406084 = instances;

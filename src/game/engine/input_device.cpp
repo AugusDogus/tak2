@@ -60,7 +60,7 @@ int InputDevice::IsSoftResetComboHeld() {
 
 extern "C" {
 // Makes the buttons that are down count as held, so that none of them is a new press.
-void fn_801AB17C(InputDevice* self) {
+void Controller__ClearPresses(InputDevice* self) {
     for (int i = 0; i < PADKEY_COUNT; i++) self->keys[i].was = self->keys[i].now;
 }
 
@@ -94,7 +94,7 @@ void Controller__DeriveStickDirections(InputDevice* self) {
 
 // Fills a table with the axis value (-1 to 1) of each of `count` stick positions, the centre in the middle. The first
 // `lead` percent of the way from the centre give 0, the last `tail` percent give 1; between them the value follows the curve.
-int fn_801AB300(InputDevice* self, F32* table, int count, int curve, float gain, float lead, float tail) {
+int Controller__BuildResponseCurve(InputDevice* self, F32* table, int count, int curve, float gain, float lead, float tail) {
     int half = (unsigned)count >> 1;
     float t = 0.0f;
     int first = (unsigned)((float)half * lead * 0.01f);

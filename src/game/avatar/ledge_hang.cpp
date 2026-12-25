@@ -54,8 +54,8 @@ void AvatarLedgeState::Init()
     map->handlers[INPUT_CLIMB_UP][0] = &on_14C;
     base = (CActor*)none;
     unk_C = none;
-    unk_14 = CSurfaceTable_FindType(gSurfaces, "NoLedgeHang", -1);
-    unk_18 = CSurfaceTable_FindType(gSurfaces, "LedgeHang", -1);
+    unk_14 = CSurfaceTable__FindType(gSurfaces, "NoLedgeHang", -1);
+    unk_18 = CSurfaceTable__FindType(gSurfaces, "LedgeHang", -1);
 }
 
 void AvatarLedgeState::AvatarLedgeState_v29() {}
@@ -118,14 +118,14 @@ int AvatarLedgeState::AvatarState_v16(CActor* other, Contact* contact, int arg) 
 // The interface of the actor it hangs on.
 ActorInterface* AvatarLedgeState::AvatarState_v19()
 {
-    CActor* actor = (CActor*)fn_8010F4E0((char*)avatar);
+    CActor* actor = (CActor*)CAvatar__GetNoCollideActor((char*)avatar);
     if (actor) return (ActorInterface*)(CollisionInterface*)actor->collision;
     return 0;
 }
 
 void AvatarLedgeState::Begin()
 {
-    fn_8010F194(avatar, &inputs);
+    CAvatar__SetInputMap(avatar, &inputs);
     AvatarLedgeState_v31();
 }
 

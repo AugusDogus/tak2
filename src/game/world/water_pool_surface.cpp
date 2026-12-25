@@ -43,9 +43,9 @@ extern Mtx44 lbl_803E74EC;              // from the space of the surface that is
 extern F32 lbl_80405984;                // 0.5, passed to the copy of the screen
 
 float fmodf(float, float);
-int GetPoolShade(WaterPoolByteMap* map, float x, float z) asm("fn_80003D10");
+int GetPoolShade(WaterPoolByteMap* map, float x, float z) asm("Bilinear__SampleByteGrid");
 
-void fn_80300F5C(WaterPoolSurface* self, int vertex, Vec3f* pos, Vec3f* normal);
+void WaterPoolSurface__SetVertex(WaterPoolSurface* self, int vertex, Vec3f* pos, Vec3f* normal);
 void fn_803040DC(WaterPoolSurface* self, Instance* inst, Mtx44* mtx, float distance);
 }
 
@@ -89,7 +89,7 @@ static inline int Opposite(int direction) { return direction ^ 1; }
 extern "C" {
 // Finds for `quarter` of a node the four nodes that split the quarters next to it. A neighbour of a node is the parent of the
 // node of the same size on that side.
-void fn_80300AD8(WaterPoolSurface* self, U8 index, WaterPoolNode* node, U8 quarter)
+void WaterPoolSurface__LinkQuarter(WaterPoolSurface* self, U8 index, WaterPoolNode* node, U8 quarter)
 {
     U8 i;
     U8 owner[4] = { kNoNode, kNoNode, kNoNode, kNoNode };   // the node that has the quarter in each direction
@@ -139,7 +139,7 @@ void fn_80300AD8(WaterPoolSurface* self, U8 index, WaterPoolNode* node, U8 quart
 }
 
 // Texture coordinate of the highlight of a layer: from the angle between the mirrored light and the direction to the camera.
-void fn_80300CCC(WaterPoolSurface* self, int layer, int vertex, Vec3f* pos, Vec3f* normal, Vec3f* toEye)
+void WaterPoolSurface__SetSpecularTexCoord(WaterPoolSurface* self, int layer, int vertex, Vec3f* pos, Vec3f* normal, Vec3f* toEye)
 {
     Vec3f mirrored = *normal * (2.0f * Dot(*normal, self->layers[layer].light)) - self->layers[layer].light;
     float cosine = Dot(mirrored, *toEye);
@@ -151,14 +151,14 @@ void fn_80300CCC(WaterPoolSurface* self, int layer, int vertex, Vec3f* pos, Vec3
 }
 
 // Texture coordinate of an environment map: the mirrored direction to the camera.
-void fn_80300EA8(WaterPoolSurface* self, int layer, int vertex, Vec3f* normal, Vec3f* toEye)
+void WaterPoolSurface__SetReflectionTexCoord(WaterPoolSurface* self, int layer, int vertex, Vec3f* normal, Vec3f* toEye)
 {
     Vec3f mirrored = Reflect(*normal, *toEye);
     SetTexCoordXZ(self->layerVertices[layer], vertex, mirrored);
 }
 
 // Writes one vertex into the vertex buffers of all layers, of the ripples and of the light.
-void fn_80300F5C(WaterPoolSurface* self, int vertex, Vec3f* pos, Vec3f* normal)
+void WaterPoolSurface__SetVertex(WaterPoolSurface* self, int vertex, Vec3f* pos, Vec3f* normal)
 {
     int rippleCount = self->pool->ripples.r->count;
     int i;
@@ -191,7 +191,7 @@ void fn_80300F5C(WaterPoolSurface* self, int vertex, Vec3f* pos, Vec3f* normal)
         switch (self->layers[i].mapType) {
         case kPoolMap_Screen: {
             const Mtx44& view = lbl_803E74EC;
-            const Mtx44& projection = *(Mtx44*)fn_802BA2CC(kMatrixStack_Projection);
+            const Mtx44& projection = *(Mtx44*)MatrixStack__GetTop(kMatrixStack_Projection);
             point = *pos;
             point.x += bent.x;
             point.z += bent.z;
@@ -212,10 +212,10 @@ void fn_80300F5C(WaterPoolSurface* self, int vertex, Vec3f* pos, Vec3f* normal)
             self->layerVertices[i].TexCoord(vertex).Set(point.x + bent.x, point.z + bent.z);
             break;
         case kPoolMap_Specular:
-            fn_80300CCC(self, i, vertex, &point, &bent, &toEye);
+            WaterPoolSurface__SetSpecularTexCoord(self, i, vertex, &point, &bent, &toEye);
             break;
         case kPoolMap_Reflection:
-            fn_80300EA8(self, i, vertex, &bent, &toEye);
+            WaterPoolSurface__SetReflectionTexCoord(self, i, vertex, &bent, &toEye);
             break;
         case kPoolMap_PlanarTurned:
             point = *pos * Mat33(self->layers[i].vertexAdj);
@@ -237,13 +237,13 @@ void fn_80300F5C(WaterPoolSurface* self, int vertex, Vec3f* pos, Vec3f* normal)
 }
 
 // Writes the five vertices that every quarter has: its middle and its corners. `quad` is the place of the node in its parent.
-void fn_80301A34(WaterPoolSurface* self, int start, int base, int index, WaterPoolNode* node, int quarter, int quad)
+void WaterPoolSurface__WriteQuarterCorners(WaterPoolSurface* self, int start, int base, int index, WaterPoolNode* node, int quarter, int quad)
 {
     int sideX = Pick(quarter & 1, kEast, kWest);
     int sideZ = Pick(quarter & 2, kSouth, kNorth);
-    fn_80300F5C(self, base + 2, &self->patches[index].center[quarter], &self->patches[index].centerNormal[quarter]);
-    fn_80300F5C(self, base + lbl_8038AD60[start][quarter], &self->patches[index].mid[sideZ], &self->patches[index].midNormal[sideZ]);
-    fn_80300F5C(self, base + lbl_8038ADA0[start][quarter], &self->patches[index].mid[sideX], &self->patches[index].midNormal[sideX]);
+    WaterPoolSurface__SetVertex(self, base + 2, &self->patches[index].center[quarter], &self->patches[index].centerNormal[quarter]);
+    WaterPoolSurface__SetVertex(self, base + lbl_8038AD60[start][quarter], &self->patches[index].mid[sideZ], &self->patches[index].midNormal[sideZ]);
+    WaterPoolSurface__SetVertex(self, base + lbl_8038ADA0[start][quarter], &self->patches[index].mid[sideX], &self->patches[index].midNormal[sideX]);
 
     // The corner of the node belongs to the first parent of which it is not the same corner.
     WaterPoolNode* n = node;
@@ -269,7 +269,7 @@ void fn_80301A34(WaterPoolSurface* self, int start, int base, int index, WaterPo
             normal = &self->patches[n->parent].centerNormal[n->quad];
         }
     }
-    fn_80300F5C(self, base + lbl_8038AD20[start][quarter], pos, normal);
+    WaterPoolSurface__SetVertex(self, base + lbl_8038AD20[start][quarter], pos, normal);
     if (node->parent == kNoNode) {
         pos = &self->corners[4];
         normal = &self->cornerNormals[4];
@@ -277,17 +277,17 @@ void fn_80301A34(WaterPoolSurface* self, int start, int base, int index, WaterPo
         pos = &self->patches[node->parent].center[quad];
         normal = &self->patches[node->parent].centerNormal[quad];
     }
-    fn_80300F5C(self, base + lbl_8038ACE0[start][quarter], pos, normal);
+    WaterPoolSurface__SetVertex(self, base + lbl_8038ACE0[start][quarter], pos, normal);
 }
 
-// Vertices of a quarter that is not split: the five of fn_80301A34, then one on each edge behind which the neighbour is split.
-#define CORNERS(start) fn_80301A34(self, start, base, index, node, quarter, node->quad)
+// Vertices of a quarter that is not split: the five of WaterPoolSurface__WriteQuarterCorners, then one on each edge behind which the neighbour is split.
+#define CORNERS(start) WaterPoolSurface__WriteQuarterCorners(self, start, base, index, node, quarter, node->quad)
 #define EDGE(vertex, direction)                                                                         \
-    fn_80300F5C(self, base + (vertex), &self->patches[node->around[quarter][direction]].mid[(direction) ^ 1], \
+    WaterPoolSurface__SetVertex(self, base + (vertex), &self->patches[node->around[quarter][direction]].mid[(direction) ^ 1], \
                 &self->patches[node->around[quarter][direction]].midNormal[(direction) ^ 1])
 
-// Writes the vertices of a quarter from number `base` on and returns how many. *shape is the set of strips for fn_80302F64.
-int fn_80301CB0(WaterPoolSurface* self, int index, WaterPoolNode* node, int quarter, int base, U8* shape)
+// Writes the vertices of a quarter from number `base` on and returns how many. *shape is the set of strips for WaterPoolSurface__AddQuarterStrips.
+int WaterPoolSurface__WriteQuarter(WaterPoolSurface* self, int index, WaterPoolNode* node, int quarter, int base, U8* shape)
 {
     int count = 5;
     switch (node->aroundCount[quarter]) {
@@ -398,14 +398,14 @@ int fn_80301CB0(WaterPoolSurface* self, int index, WaterPoolNode* node, int quar
 
 // Adds the normals of the four triangles around the middle of a quarter to its middle and its corners. A triangle whose edge
 // has a split neighbour behind it counts as two.
-void fn_803024AC(WaterPoolSurface* self, U8 index, WaterPoolNode* node, U8 quarter)
+void WaterPoolSurface__AddQuarterNormals(WaterPoolSurface* self, U8 index, WaterPoolNode* node, U8 quarter)
 {
     int sideX = kEast;
     if ((quarter & 1) != 1) sideX = kWest;
     int sideZ = kSouth;
     if ((quarter & 2) != 2) sideZ = kNorth;
 
-    // The corner and the centre of the node, as in fn_80301A34
+    // The corner and the centre of the node, as in WaterPoolSurface__WriteQuarterCorners
     WaterPoolNode* n = node;
     while (n->quad == quarter && n->parent != kNoNode) n = &self->nodes[n->parent];
     Vec3f* corner;
@@ -476,48 +476,48 @@ void fn_803024AC(WaterPoolSurface* self, U8 index, WaterPoolNode* node, U8 quart
 }
 
 // Adds a triangle strip whose indices count from vertex `base`.
-void fn_80302F10(WaterPoolSurface* self, ProcModel* model, const U16* strip, int n, int base)
+void WaterPoolSurface__AddStrip(WaterPoolSurface* self, ProcModel* model, const U16* strip, int n, int base)
 {
     U16 indices[12];
     for (int i = 0; i < n; i++) indices[i] = *strip++ + base;
-    fn_802BDA0C(model, indices, (U16)n);
+    ProcModel__AddStrip(model, indices, (U16)n);
 }
 
-// Adds the strips of a quarter; `shape` comes from fn_80301CB0.
-void fn_80302F64(WaterPoolSurface* self, int shape, ProcModel* model, int base)
+// Adds the strips of a quarter; `shape` comes from WaterPoolSurface__WriteQuarter.
+void WaterPoolSurface__AddQuarterStrips(WaterPoolSurface* self, int shape, ProcModel* model, int base)
 {
     switch (shape) {
     case 0:
-        fn_80302F10(self, model, lbl_8038B6C8, 4, base);
-        fn_80302F10(self, model, lbl_8038B6D0, 4, base);
+        WaterPoolSurface__AddStrip(self, model, lbl_8038B6C8, 4, base);
+        WaterPoolSurface__AddStrip(self, model, lbl_8038B6D0, 4, base);
         break;
     case 1:
-        fn_80302F10(self, model, lbl_8038B6D8, 5, base);
-        fn_80302F10(self, model, lbl_8038B6E2, 4, base);
+        WaterPoolSurface__AddStrip(self, model, lbl_8038B6D8, 5, base);
+        WaterPoolSurface__AddStrip(self, model, lbl_8038B6E2, 4, base);
         break;
     case 2:
-        fn_80302F10(self, model, lbl_8038B6EA, 5, base);
-        fn_80302F10(self, model, lbl_8038B6F4, 5, base);
+        WaterPoolSurface__AddStrip(self, model, lbl_8038B6EA, 5, base);
+        WaterPoolSurface__AddStrip(self, model, lbl_8038B6F4, 5, base);
         break;
     case 3:
-        fn_80302F10(self, model, lbl_8038B6FE, 5, base);
-        fn_80302F10(self, model, lbl_8038B708, 5, base);
+        WaterPoolSurface__AddStrip(self, model, lbl_8038B6FE, 5, base);
+        WaterPoolSurface__AddStrip(self, model, lbl_8038B708, 5, base);
         break;
     case 4:
-        fn_80302F10(self, model, lbl_8038B712, 5, base);
-        fn_80302F10(self, model, lbl_8038B71C, 4, base);
-        fn_80302F10(self, model, lbl_8038B724, 4, base);
+        WaterPoolSurface__AddStrip(self, model, lbl_8038B712, 5, base);
+        WaterPoolSurface__AddStrip(self, model, lbl_8038B71C, 4, base);
+        WaterPoolSurface__AddStrip(self, model, lbl_8038B724, 4, base);
         break;
     case 5:
-        fn_80302F10(self, model, lbl_8038B72C, 5, base);
-        fn_80302F10(self, model, lbl_8038B736, 5, base);
-        fn_80302F10(self, model, lbl_8038B740, 4, base);
+        WaterPoolSurface__AddStrip(self, model, lbl_8038B72C, 5, base);
+        WaterPoolSurface__AddStrip(self, model, lbl_8038B736, 5, base);
+        WaterPoolSurface__AddStrip(self, model, lbl_8038B740, 4, base);
         break;
     }
 }
 
 // Writes vertices and strips of a node and all nodes below it. `size` is only passed on, halved.
-void fn_80303144(WaterPoolSurface* self, float size, int index)
+void WaterPoolSurface__BuildNode(WaterPoolSurface* self, float size, int index)
 {
     int rippleCount = self->pool->ripples.r->count;
     float half = size * 0.5f;
@@ -526,27 +526,27 @@ void fn_80303144(WaterPoolSurface* self, float size, int index)
     for (U8 i = 0; i <= 3; i++) {
         int kid = node->kids[i];
         if (kid != kNoNode) {
-            fn_80303144(self, half, kid);
+            WaterPoolSurface__BuildNode(self, half, kid);
         } else {
             U8 shape;
-            int added = fn_80301CB0(self, (U8)index, node, i, lbl_804060D4, &shape);
+            int added = WaterPoolSurface__WriteQuarter(self, (U8)index, node, i, lbl_804060D4, &shape);
             int j;
-            for (j = 0; j < self->layerCount; j++) fn_80302F64(self, shape, &self->layerModels[j], lbl_804060D4);
-            for (j = 0; j < rippleCount; j++) fn_80302F64(self, shape, &self->rippleModels[j], lbl_804060D4);
-            if (HasLight(self)) fn_80302F64(self, shape, &self->lightModel, lbl_804060D4);
+            for (j = 0; j < self->layerCount; j++) WaterPoolSurface__AddQuarterStrips(self, shape, &self->layerModels[j], lbl_804060D4);
+            for (j = 0; j < rippleCount; j++) WaterPoolSurface__AddQuarterStrips(self, shape, &self->rippleModels[j], lbl_804060D4);
+            if (HasLight(self)) WaterPoolSurface__AddQuarterStrips(self, shape, &self->lightModel, lbl_804060D4);
             lbl_804060D4 += added;
         }
     }
 }
 
 // Samples the heights of a node with its centre at (x, z) and of all nodes below it, clears their normals and finds their neighbours.
-void fn_8030329C(WaterPoolSurface* self, U8 index, float x, float z, float half)
+void WaterPoolSurface__SampleNode(WaterPoolSurface* self, U8 index, float x, float z, float half)
 {
     WaterPoolPatch* patch = &self->patches[index];
-    patch->mid[kNorth].Set(x, fn_802FA9B4(self, x, z - half), z - half);
-    patch->mid[kSouth].Set(x, fn_802FA9B4(self, x, z + half), z + half);
-    patch->mid[kWest].Set(x - half, fn_802FA9B4(self, x - half, z), z);
-    patch->mid[kEast].Set(x + half, fn_802FA9B4(self, x + half, z), z);
+    patch->mid[kNorth].Set(x, WaterPoolSurface__GetHeight(self, x, z - half), z - half);
+    patch->mid[kSouth].Set(x, WaterPoolSurface__GetHeight(self, x, z + half), z + half);
+    patch->mid[kWest].Set(x - half, WaterPoolSurface__GetHeight(self, x - half, z), z);
+    patch->mid[kEast].Set(x + half, WaterPoolSurface__GetHeight(self, x + half, z), z);
     patch->midNormal[kNorth].Set(0.0f, 0.0f, 0.0f);
     patch->midNormal[kSouth].Set(0.0f, 0.0f, 0.0f);
     patch->midNormal[kWest].Set(0.0f, 0.0f, 0.0f);
@@ -556,35 +556,35 @@ void fn_8030329C(WaterPoolSurface* self, U8 index, float x, float z, float half)
     for (int i = 0; i <= 3; i++) {
         float centerX = half * lbl_8038AE30[i] + x;
         float centerZ = half * lbl_8038AE40[i] + z;
-        patch->center[i].Set(centerX, fn_802FA9B4(self, centerX, centerZ), centerZ);
+        patch->center[i].Set(centerX, WaterPoolSurface__GetHeight(self, centerX, centerZ), centerZ);
         patch->centerNormal[i].x = 0.0f;
         patch->centerNormal[i].y = 0.0f;
         patch->centerNormal[i].z = 0.0f;
-        if (node->kids[i] != kNoNode) fn_8030329C(self, node->kids[i], centerX, centerZ, half);
-        fn_80300AD8(self, index, node, i);
+        if (node->kids[i] != kNoNode) WaterPoolSurface__SampleNode(self, node->kids[i], centerX, centerZ, half);
+        WaterPoolSurface__LinkQuarter(self, index, node, i);
     }
 }
 
 // Computes the normals of a node and of all nodes below it.
-void fn_8030349C(WaterPoolSurface* self, int index)
+void WaterPoolSurface__ComputeNormals(WaterPoolSurface* self, int index)
 {
     WaterPoolNode* node = &self->nodes[index];
     for (int i = 0; i < 4; i++) {
         U8 kid = node->kids[i];
         if (kid != kNoNode)
-            fn_8030349C(self, kid);
+            WaterPoolSurface__ComputeNormals(self, kid);
         else
-            fn_803024AC(self, index, node, i);
+            WaterPoolSurface__AddQuarterNormals(self, index, node, i);
     }
 }
 
 // Nodes of the same size next to each other have their own normals in the middle of the common edge: both get the sum.
-void fn_8030351C(WaterPoolSurface* self, int index)
+void WaterPoolSurface__JoinNormals(WaterPoolSurface* self, int index)
 {
     WaterPoolNode* node = &self->nodes[index];
     for (int i = 0; i < 4; i++) {
         if (node->kids[i] != kNoNode) {
-            fn_8030351C(self, node->kids[i]);
+            WaterPoolSurface__JoinNormals(self, node->kids[i]);
             for (int j = 0; j < 4; j++) {
                 int neighbour = AroundOf(node, i, j);
                 if (neighbour != kNoNode) {
@@ -599,33 +599,33 @@ void fn_8030351C(WaterPoolSurface* self, int index)
 }
 
 // Samples the heights of the whole surface and computes the normals.
-void fn_80303674(WaterPoolSurface* self)
+void WaterPoolSurface__SampleHeights(WaterPoolSurface* self)
 {
-    self->corners[0].Set(0.0f, fn_802FA9B4(self, 0.0f, 0.0f), 0.0f);
-    self->corners[1].Set(1.0f, fn_802FA9B4(self, 1.0f, 0.0f), 0.0f);
-    self->corners[2].Set(0.0f, fn_802FA9B4(self, 0.0f, 1.0f), 1.0f);
-    self->corners[3].Set(1.0f, fn_802FA9B4(self, 1.0f, 1.0f), 1.0f);
-    self->corners[4].Set(0.5f, fn_802FA9B4(self, 0.5f, 0.5f), 0.5f);
+    self->corners[0].Set(0.0f, WaterPoolSurface__GetHeight(self, 0.0f, 0.0f), 0.0f);
+    self->corners[1].Set(1.0f, WaterPoolSurface__GetHeight(self, 1.0f, 0.0f), 0.0f);
+    self->corners[2].Set(0.0f, WaterPoolSurface__GetHeight(self, 0.0f, 1.0f), 1.0f);
+    self->corners[3].Set(1.0f, WaterPoolSurface__GetHeight(self, 1.0f, 1.0f), 1.0f);
+    self->corners[4].Set(0.5f, WaterPoolSurface__GetHeight(self, 0.5f, 0.5f), 0.5f);
     self->cornerNormals[0].Zero();
     self->cornerNormals[1].Zero();
     self->cornerNormals[2].Zero();
     self->cornerNormals[3].Zero();
     self->cornerNormals[4].Zero();
-    fn_8030329C(self, 0, 0.5f, 0.5f, 0.5f);
-    fn_8030349C(self, 0);
-    fn_8030351C(self, 0);
+    WaterPoolSurface__SampleNode(self, 0, 0.5f, 0.5f, 0.5f);
+    WaterPoolSurface__ComputeNormals(self, 0);
+    WaterPoolSurface__JoinNormals(self, 0);
 }
 
 // Removes the strips of the last frame from all models and sets the textures of the ripples.
-void fn_803037E0(WaterPoolSurface* self, int rippleCount)
+void WaterPoolSurface__ResetModels(WaterPoolSurface* self, int rippleCount)
 {
     int i;
-    for (i = 0; i < self->layerCount; i++) fn_802BDE44(&self->layerModels[i]);
-    if (HasLight(self)) fn_802BDE44(&self->lightModel);
+    for (i = 0; i < self->layerCount; i++) ProcModel__ClearStrips(&self->layerModels[i]);
+    if (HasLight(self)) ProcModel__ClearStrips(&self->lightModel);
     for (i = 0; i < rippleCount; i++) {
         WaterRipple* ripple = self->pool->ripples.At(i);
-        fn_802BDE44(&self->rippleModels[i]);
-        fn_802BDD70(&self->rippleModels[i], 0, (S16)ripple->texture, 3, 0, 0, 1, (U8)ripple->blendMode);
+        ProcModel__ClearStrips(&self->rippleModels[i]);
+        ProcModel__SetLayer(&self->rippleModels[i], 0, (S16)ripple->texture, 3, 0, 0, 1, (U8)ripple->blendMode);
     }
 }
 }
@@ -638,11 +638,11 @@ void WaterPoolSurface::Draw(Instance* inst, Mtx44* mtx, float distance)
 
 extern "C" {
 // Builds the mesh of the surface for the current heights and draws the layers, the ripples and the light, one over the other.
-void fn_80303BC8(WaterPoolSurface* self, Instance* inst, Mtx44* mtx)
+void WaterPoolSurface__DrawLayers(WaterPoolSurface* self, Instance* inst, Mtx44* mtx)
 {
     int screen = 0;
     WaterPool__InitRippleTree((char*)self);
-    fn_80303674(self);
+    WaterPoolSurface__SampleHeights(self);
     PORT_TEMP0(Mtx44, texMtx[8]);
     for (int i = 0; i < self->layerCount; i++) {
         texMtx[i].SetScale(self->layers[i].uWrap, self->layers[i].vWrap, 1.0f);
@@ -655,33 +655,33 @@ void fn_80303BC8(WaterPoolSurface* self, Instance* inst, Mtx44* mtx)
         }
         if (self->layers[i].mapType == kPoolMap_Screen) {
             if (screen == 0) screen = TextureMgr__CaptureScreenTexture(0, 0, lbl_80405984);
-            fn_802BDD70(&self->layerModels[i], 0, screen, (U8)self->layers[i].tevMode, 1, 1, (U8)self->layers[i].filter,
+            ProcModel__SetLayer(&self->layerModels[i], 0, screen, (U8)self->layers[i].tevMode, 1, 1, (U8)self->layers[i].filter,
                         (U8)self->layers[i].blendMode);
         }
     }
     int i;
     int rippleCount = self->pool->ripples.r->count;
-    for (i = 0; i < rippleCount; i++) fn_802C0C7C(&self->rippleVertices[i]);
-    for (i = 0; i < self->layerCount; i++) fn_802C0C7C(&self->layerVertices[i]);
-    if (HasLight(self)) fn_802C0C7C(&self->lightVertices);
-    fn_803037E0(self, rippleCount);
-    fn_80303144(self, 0.5f, 0);
+    for (i = 0; i < rippleCount; i++) VertexBufferRef__BeginWrite(&self->rippleVertices[i]);
+    for (i = 0; i < self->layerCount; i++) VertexBufferRef__BeginWrite(&self->layerVertices[i]);
+    if (HasLight(self)) VertexBufferRef__BeginWrite(&self->lightVertices);
+    WaterPoolSurface__ResetModels(self, rippleCount);
+    WaterPoolSurface__BuildNode(self, 0.5f, 0);
     for (i = 0; i < self->layerCount; i++) {
-        fn_802C0E3C(&self->layerVertices[i]);
-        fn_802BE39C(&self->layerModels[i], mtx, &lbl_803D5FB8, &texMtx[i], 0);
+        VertexBufferRef__Flush(&self->layerVertices[i]);
+        ProcModel__DrawWithTextureMatrices(&self->layerModels[i], mtx, &lbl_803D5FB8, &texMtx[i], 0);
     }
     for (i = 0; i < rippleCount; i++) {
-        fn_802C0E3C(&self->rippleVertices[i]);
+        VertexBufferRef__Flush(&self->rippleVertices[i]);
         WaterRipple* ripple = self->pool->ripples.At(i);
-        fn_802BE39C(&self->rippleModels[i], mtx, &lbl_803D5FB8, &ripple->mtx, 0);
+        ProcModel__DrawWithTextureMatrices(&self->rippleModels[i], mtx, &lbl_803D5FB8, &ripple->mtx, 0);
     }
     if (HasLight(self)) {
-        fn_802C0E3C(&self->lightVertices);
+        VertexBufferRef__Flush(&self->lightVertices);
         PORT_TEMP0(Mtx44, identity);
         identity.SetIdentity();
-        fn_802BE39C(&self->lightModel, mtx, &lbl_803D5FB8, &identity, 0);
+        ProcModel__DrawWithTextureMatrices(&self->lightModel, mtx, &lbl_803D5FB8, &identity, 0);
     }
 }
 
-void fn_803040DC(WaterPoolSurface* self, Instance* inst, Mtx44* mtx, float distance) { fn_80303BC8(self, inst, mtx); }
+void fn_803040DC(WaterPoolSurface* self, Instance* inst, Mtx44* mtx, float distance) { WaterPoolSurface__DrawLayers(self, inst, mtx); }
 }

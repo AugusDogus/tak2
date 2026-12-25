@@ -12,7 +12,7 @@
 #include "game/world.h"
 #include "math/geom.h"
 
-// CFighter::fireBone: the part of the model that holds the weapon, with the bone that fn_80084CC0 looks up.
+// CFighter::fireBone: the part of the model that holds the weapon, with the bone that Weapon__GetBone looks up.
 enum WeaponPart {
     kPartHandLeft = 0,          // "handleft"
     kPartHandRight = 1,         // "handright"
@@ -53,21 +53,21 @@ struct FighterRecord {
 SIZE_CHECK(FighterRecord, 0x20);
 
 extern "C" {
-Vec3f GetWeaponPos(Weapon* weapon, CActor* owner, int part, U8* bone) asm("fn_80086178");
+Vec3f GetWeaponPos(Weapon* weapon, CActor* owner, int part, U8* bone) asm("Weapon__GetBonePos");
 
-void fn_800939A8(CFighter* self, int type);
-int fn_800939CC(CFighter* self, int type);
-int fn_800939F0(CFighter* self);
-void fn_800939F8(CFighter* self, int enable);
-Vec3f fn_80093AB0(CFighter* self);
-int fn_80093B50(CFighter* self);
+void CFighter__AddWeapon(CFighter* self, int type);
+int CFighter__SelectWeapon(CFighter* self, int type);
+int CFighter__IsWeaponEnabled(CFighter* self);
+void CFighter__EnableWeapon(CFighter* self, int enable);
+Vec3f CFighter__GetWeaponPos(CFighter* self);
+int CFighter__OwnSaveSize(CFighter* self);
 }
 
 // Members in CFighter::unk_7B0: where the effect of the magic sphere is, and the bone it follows.
 #define SPHERE_POS(self) OFF(Vec3f, self, 0x7B0)
 #define SPHERE_BONE(self) OFF(U8, self, 0x7BC)
 
-static inline Weapon* SelectedWeapon(CFighter* self) { return (Weapon*)fn_800863A8((char*)&self->weapons, 1); }
+static inline Weapon* SelectedWeapon(CFighter* self) { return (Weapon*)WeaponInventory__GetCurrent((char*)&self->weapons, 1); }
 static inline U32 NumSlots() { return kWeaponNone; }
 static inline Weapon* WeaponInSlot(CFighter* self, U32 i) { return i >= kWeaponNone ? (Weapon*)0 : (Weapon*)self->weapons.slots[i]; }
 
@@ -103,7 +103,7 @@ CFighter::CFighter(const TypeId& id) : CMover(id), weapons(0), parts(8, 8)
 CFighter::~CFighter()
 {
     if (emitter) {
-        ParticleEmitter_Kill((void*)emitter);
+        ParticleEmitter__Kill((void*)emitter);
         emitter = 0;
     }
     for (U32 i = 0; i < NumSlots(); i++) {
@@ -145,13 +145,13 @@ int CFighter::Simple_v45()
         fireBone = kPartJaw;
     } else if (strncasecmp(name, "gremlinswim", 11) == 0) {
         fireBone = kPartHead;
-        fn_800939A8(this, kWeaponGremlinSwim);
-        fn_800939CC(this, kWeaponGremlinSwim);
+        CFighter__AddWeapon(this, kWeaponGremlinSwim);
+        CFighter__SelectWeapon(this, kWeaponGremlinSwim);
         unk_784 = 1;
     } else if (strcasecmp(name, "powercannon") == 0) {
         fireBone = kPartCannon;
-        fn_800939A8(this, kWeaponCatapultStone);
-        fn_800939CC(this, kWeaponCatapultStone);
+        CFighter__AddWeapon(this, kWeaponCatapultStone);
+        CFighter__SelectWeapon(this, kWeaponCatapultStone);
         unk_784 = 0;
     } else if (strncasecmp(name, "gremlin", 7) == 0) {
         unk_784 = 0;
@@ -163,7 +163,7 @@ int CFighter::Simple_v45()
     }
     if (strcasecmp(name, "squirrel") == 0) fireBone = kPartHandRight;
     emitter = 0;
-    CActor_GetBoneMatrix(this, "handleft", &SPHERE_BONE(this));
+    CActor__GetBoneMatrix(this, "handleft", &SPHERE_BONE(this));
     return 1;
 }
 
@@ -177,9 +177,9 @@ void CFighter::Actor_v12()
         Vec3f* target = 0;
         Vec3f* aim = 0;
         if (firePending) {
-            fn_80084C54((char*)weapon);
+            Weapon__Show((char*)weapon);
             if (hasFireTarget) {
-                dir = fireTarget - fn_80093AB0(this);
+                dir = fireTarget - CFighter__GetWeaponPos(this);
                 dir.Normalize();
                 aim = &dir;
                 if (fireStraightUp) dir.Set(0.0f, 1.0f, 0.0f);
@@ -220,26 +220,26 @@ void CFighter::Actor_v14()
                 // The last argument should be hit.surface, the original passes the pointer to the contact.
                 ((CProtagonist*)(CActor*)hit.actor)->Protagonist_v35(this, weapon, &hit.pos, &hit.normal, weapon->GetDamage(),
                     weapon->GetForce(), (char*)&hit.actor->vel, &result, (int)hit.contact);
-                if (unk_784) fn_800939F8(this, 0);
-                if (weapon->def->GetKind() == kWeaponMelee) fn_80078084(weapon, &hit.pos);
+                if (unk_784) CFighter__EnableWeapon(this, 0);
+                if (weapon->def->GetKind() == kWeaponMelee) MeleeWeapon__PlayHitEffects(weapon, &hit.pos);
             } while (0);
         }
         if (weapon->def->type == kWeaponMagicSphere) {
             const char* effect = "Sphere";
-            SPHERE_POS(this) = CActor_GetBonePos(this, SPHERE_BONE(this));
+            SPHERE_POS(this) = CActor__GetBonePos(this, SPHERE_BONE(this));
             Vec3f& pos = SPHERE_POS(this);
             pos.y += 0.1f;
-            if (!emitter) emitter = (U32)ParticleEmitter_Create(effect, &SPHERE_POS(this), 0, 0, 0, 0, 0, 0, -1);
-            if (fn_80084CB0(weapon) && emitter) {
-                ParticleEmitter_Kill((void*)emitter);
+            if (!emitter) emitter = (U32)ParticleEmitter__Create(effect, &SPHERE_POS(this), 0, 0, 0, 0, 0, 0, -1);
+            if (Weapon__IsHidden(weapon) && emitter) {
+                ParticleEmitter__Kill((void*)emitter);
                 emitter = 0;
             }
-        } else if (!fn_800939F0(this)) {
+        } else if (!CFighter__IsWeaponEnabled(this)) {
             FreeActors(parts);
         }
     } else {
         if (emitter) {
-            ParticleEmitter_Kill((void*)emitter);
+            ParticleEmitter__Kill((void*)emitter);
             emitter = 0;
         }
         FreeActors(parts);
@@ -248,26 +248,26 @@ void CFighter::Actor_v14()
 
 extern "C" {
 // Adds a weapon of this type, or one more shot of it.
-void fn_800939A8(CFighter* self, int type) { fn_800862D4((char*)&self->weapons, type); }
+void CFighter__AddWeapon(CFighter* self, int type) { WeaponInventory__Add((char*)&self->weapons, type); }
 
 // Selects the weapon of this type; returns the Weapon, 0 if the fighter does not have it.
-int fn_800939CC(CFighter* self, int type) { return fn_80086358(&self->weapons, type); }
+int CFighter__SelectWeapon(CFighter* self, int type) { return WeaponInventory__Select(&self->weapons, type); }
 
-int fn_800939F0(CFighter* self) { return self->unk_780; }
+int CFighter__IsWeaponEnabled(CFighter* self) { return self->unk_780; }
 
 // Shows or hides the selected weapon. Only an enabled melee weapon hits.
-void fn_800939F8(CFighter* self, int enable)
+void CFighter__EnableWeapon(CFighter* self, int enable)
 {
     self->unk_780 = enable;
     Weapon* weapon = SelectedWeapon(self);
     if (weapon) {
-        if (enable) fn_80084C54((char*)weapon);
-        else fn_80084C18((char*)weapon);
+        if (enable) Weapon__Show((char*)weapon);
+        else Weapon__Hide((char*)weapon);
     }
 }
 
 // Fires the selected weapon in the next update. target may be 0; power is a factor of the speed of the weapon.
-void fn_80093A50(CFighter* self, Vec3f* target, int straightUp, float power)
+void CFighter__FireWeapon(CFighter* self, Vec3f* target, int straightUp, float power)
 {
     if (target) {
         self->fireTarget = *target;
@@ -282,26 +282,26 @@ void fn_80093A50(CFighter* self, Vec3f* target, int straightUp, float power)
 }
 
 // Position of the part that holds the weapon.
-Vec3f fn_80093AB0(CFighter* self) { return GetWeaponPos(SelectedWeapon(self), self, self->fireBone, 0); }
+Vec3f CFighter__GetWeaponPos(CFighter* self) { return GetWeaponPos(SelectedWeapon(self), self, self->fireBone, 0); }
 
-void fn_80093B04(CFighter* self, int right)
+void CFighter__SetWeaponHand(CFighter* self, int right)
 {
     if (right) self->fireBone = kPartHandRight;
     else self->fireBone = kPartHandLeft;
 }
 
-void fn_80093B20(CFighter* self) { self->fireBone = kPartMouth; }
+void CFighter__SetWeaponMouth(CFighter* self) { self->fireBone = kPartMouth; }
 
-void fn_80093B2C(CFighter* self) { self->fireBone = kPartJaw; }
+void CFighter__SetWeaponJaw(CFighter* self) { self->fireBone = kPartJaw; }
 
-void fn_80093B38(CFighter* self) { self->fireBone = kPartHead; }
+void CFighter__SetWeaponHead(CFighter* self) { self->fireBone = kPartHead; }
 
-void fn_80093B44(CFighter* self) { self->fireBone = kPartTenticle; }
+void CFighter__SetWeaponSrlacTenticle(CFighter* self) { self->fireBone = kPartTenticle; }
 
-int fn_80093B50(CFighter* self) { return sizeof(FighterRecord); }
+int CFighter__OwnSaveSize(CFighter* self) { return sizeof(FighterRecord); }
 }
 
-int CFighter::Actor_v22() { return fn_80093B50(this) + CMover::Actor_v22(); }
+int CFighter::Actor_v22() { return CFighter__OwnSaveSize(this) + CMover::Actor_v22(); }
 
 int CFighter::Actor_v23(void* data, int save)
 {
@@ -309,7 +309,7 @@ int CFighter::Actor_v23(void* data, int save)
     if (save) {
         record->magic = FighterRecord::kMagic;
         record->firePower = firePower;
-        record->weaponType = fn_8008640C(&weapons);
+        record->weaponType = WeaponInventory__GetCurrentType(&weapons);
         record->fireBone = fireBone;
         record->weaponEnabled = unk_780;
         record->disableOnHit = unk_784;
@@ -326,18 +326,18 @@ int CFighter::Actor_v23(void* data, int save)
         fireStraightUp = record->fireStraightUp;
         fireTarget = record->fireTarget;
         hasFireTarget = record->hasFireTarget;
-        fn_80086358(&weapons, record->weaponType);
+        WeaponInventory__Select(&weapons, record->weaponType);
     }
-    CMover::Actor_v23((char*)record + fn_80093B50(this), save);
+    CMover::Actor_v23((char*)record + CFighter__OwnSaveSize(this), save);
     return CFighter::Actor_v22();
 }
 
 // CFighter::GetTypeName. As a member it would emit the vtables here.
-extern "C" const char* fn_80093CF0(CFighter* self) { return "Fighter"; }
+extern "C" const char* CFighter__GetTypeName(CFighter* self) { return "Fighter"; }
 
 // One of the piranhas that chase this fighter gives up (Fighter__PiranhaSearchForPrey allows unk_7C0 at a time, unk_7C4
 // is how many there are).
-extern "C" void fn_80093CFC(CFighter* self)
+extern "C" void CFighter__RemoveChaser(CFighter* self)
 {
     if (self->unk_7C4 > 0) self->unk_7C4--;
 }

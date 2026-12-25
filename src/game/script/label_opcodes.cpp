@@ -5,7 +5,7 @@
 
 extern "C" {
 
-F32* fn_802AB4B0(ts_Thread* t, int index);
+F32* Script__GetVariableAddressByIndex(ts_Thread* t, int index);
 
 // Scripts compiled with label text have a debug word after every opcode.
 static inline void SkipDebugWord(ts_Thread* t, S32** pc) {
@@ -38,7 +38,7 @@ int Script__SaveVariableToStack(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int index = ReadWord(pc);
-    S32* var = (S32*)fn_802AB4B0(t, index);
+    S32* var = (S32*)Script__GetVariableAddressByIndex(t, index);
     t->callSp++;
     t->callStack[t->callSp] = *var;
     return 0;
@@ -48,20 +48,20 @@ int Script__RestoreVariableFromStack(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int index = ReadWord(pc);
-    F32* var = fn_802AB4B0(t, index);
+    F32* var = Script__GetVariableAddressByIndex(t, index);
     *var = ((F32*)t->callStack)[t->callSp--];
     return 0;
 }
 
 int AnimScript__OpSetAnimRate(ts_Actor* ts, int thread, S32** pc) {
     float rate = PopOrReadFloat(ts->threads[thread], pc);
-    fn_802B01AC((char*)&ts->players[0], rate);
+    AnimPlayer__SetRate((char*)&ts->players[0], rate);
     return 0;
 }
 
 int AnimScript__OpSetSecondaryAnimRate(ts_Actor* ts, int thread, S32** pc) {
     float rate = PopOrReadFloat(ts->threads[thread], pc);
-    fn_802B01AC((char*)&ts->players[1], rate);
+    AnimPlayer__SetRate((char*)&ts->players[1], rate);
     return 0;
 }
 
@@ -76,7 +76,7 @@ int AnimScript__OpSetLabelLow(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Pushes the sub-action.
-int fn_802AB328(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpPushLabelLow(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int value = (U8)ts->threads[thread]->label;
@@ -95,7 +95,7 @@ int AnimScript__OpSetLabelHigh(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Pushes the entry, not shifted down.
-int fn_802AB414(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpPushLabelHigh(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int value = ts->threads[thread]->label & 0xFF00;
@@ -104,9 +104,9 @@ int fn_802AB414(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Opcodes 137, 138, 139 and 36: no effect.
-int fn_802AB490() { return 0; }
-int fn_802AB498() { return 0; }
-int fn_802AB4A0() { return 0; }
-int fn_802AB4A8() { return 0; }
+int AnimScript__OpNop137() { return 0; }
+int AnimScript__OpNop138() { return 0; }
+int AnimScript__OpNop139() { return 0; }
+int AnimScript__OpNop36() { return 0; }
 
 }

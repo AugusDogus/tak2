@@ -31,7 +31,7 @@ TwirlTextEffect::TwirlTextEffect(float centerX, float centerY, float amount, flo
 // TwirlTextEffect::Apply. Shifts every corner, twice as strongly up and down as sideways. The shift grows with the
 // distance from the centre and with the height above or below it; its direction turns with the angle around the centre
 // and with the horizontal position.
-extern "C" void fn_802D8C80(TwirlTextEffect* self, float left, float right, float top, float bottom, int n, TextGlyph* glyphs) {
+extern "C" void TwirlTextEffect__Apply(TwirlTextEffect* self, float left, float right, float top, float bottom, int n, TextGlyph* glyphs) {
     float w = right - left;
     float h = bottom - top;
     float radius = sqrtf(w * w + h * h) * 0.5f;
@@ -58,7 +58,7 @@ extern "C" void fn_802D8C80(TwirlTextEffect* self, float left, float right, floa
 
 // ArcTextEffect::Apply. Puts the glyphs on an arc around the middle of the bottom edge: each is 3 degrees wide, one
 // every 3.2 degrees, whatever the width of the character.
-extern "C" void fn_802D8E8C(ArcTextEffect* self, float left, float right, float top, float bottom, int n, TextGlyph* glyphs) {
+extern "C" void ArcTextEffect__Apply(ArcTextEffect* self, float left, float right, float top, float bottom, int n, TextGlyph* glyphs) {
     Vec3f arm(0.0f, 0.0f, 0.0f);
     arm.Set(-1.0f, 0.0f, 0.0f);
     Vec2f center;

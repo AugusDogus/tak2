@@ -9,17 +9,17 @@ inline void* operator new(unsigned, void* p) { return p; }
 extern "C" {
 extern void* lbl_80382210[];      // vtable of MusicStreamQueue
 
-StreamQueue* fn_8025FF6C(StreamQueue* self);
-void fn_8025DC50(MusicStreamQueue* self);
-void fn_8025DEB8(MusicStreamQueue* self);
+StreamQueue* StreamQueue__Construct(StreamQueue* self);
+void MusicStreamQueue__CopyTracks(MusicStreamQueue* self);
+void MusicStreamQueue__ClearTracks(MusicStreamQueue* self);
 int StreamQueue_AddStream(StreamQueue* self, float fadeIn, const char* name, int looped, float reverb,
-                          StreamCallback onStart, StreamCallback onStop, void* user, int kind) asm("fn_80260930");
+                          StreamCallback onStart, StreamCallback onStop, void* user, int kind) asm("StreamQueue__AddRequest");
 }
 
 // Constructor.
 extern "C" MusicStreamQueue* MusicStreamQueue__Construct(MusicStreamQueue* self)
 {
-    fn_8025FF6C(self);
+    StreamQueue__Construct(self);
     OFF(void**, self, 0xB0) = lbl_80382210;
     Array<MusicTrack>* tracks = new (&self->tracks) Array<MusicTrack>(8, 4);
     tracks->f14 = 1;
@@ -34,14 +34,14 @@ MusicStreamQueue::~MusicStreamQueue()
 int MusicStreamQueue::Initialize(SoundDriver* d)
 {
     if (!StreamQueue::Initialize(d)) return 0;
-    fn_8025DC50(this);
+    MusicStreamQueue__CopyTracks(this);
     return 1;
 }
 
 void MusicStreamQueue::Shutdown()
 {
     StreamQueue::Shutdown();
-    fn_8025DEB8(this);
+    MusicStreamQueue__ClearTracks(this);
 }
 
 void MusicStreamQueue::Queue(const char* name, int looped, float fadeIn, float reverb)
@@ -50,7 +50,7 @@ void MusicStreamQueue::Queue(const char* name, int looped, float fadeIn, float r
 }
 
 // Copies the track definitions of the driver, those that have parts.
-extern "C" void fn_8025DC50(MusicStreamQueue* self)
+extern "C" void MusicStreamQueue__CopyTracks(MusicStreamQueue* self)
 {
     for (int i = 0; i < self->driver->GetMusicTrackCount(); i++) {
         MusicTrackDef* def = self->driver->GetMusicTrackDef(i);
@@ -79,7 +79,7 @@ extern "C" void fn_8025DC50(MusicStreamQueue* self)
 }
 
 // Frees the parts of all tracks and empties the table.
-extern "C" void fn_8025DEB8(MusicStreamQueue* self)
+extern "C" void MusicStreamQueue__ClearTracks(MusicStreamQueue* self)
 {
     for (int i = 0; i < self->tracks.Count(); i++) {
         MusicTrackPart* parts = self->tracks.At(i).parts;

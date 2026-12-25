@@ -6,18 +6,18 @@
 #include "game/sound.h"
 
 extern "C" {
-int CActor_GetBoneMatrix(CActor* actor, const char* name, U8* bone);
-Vec3f fn_8023BAB8(CActor* actor, int bone);
+int CActor__GetBoneMatrix(CActor* actor, const char* name, U8* bone);
+Vec3f CActor__GetBoneStartModelPos(CActor* actor, int bone);
 
-SfxPlayer* CreatePlayer(CSoundMgr* sound, const char* name, int group) asm("fn_8025D2BC");
+SfxPlayer* CreatePlayer(CSoundMgr* sound, const char* name, int group) asm("Audio__CreateActorSfxPlayer");
 void DestroyPlayer(CSoundMgr* sound, SfxPlayer* player, int) asm("Audio__DestroySfxPlayer");
-void FollowFrame(SfxPlayer* player, const Mtx33* rot, const Vec3f* pos) asm("fn_802640E4");
-void FollowVelocity(SfxPlayer* player, const Vec3f* vel) asm("fn_80264104");
+void FollowFrame(SfxPlayer* player, const Mtx33* rot, const Vec3f* pos) asm("Sfx3DPlayer__SetFrame");
+void FollowVelocity(SfxPlayer* player, const Vec3f* vel) asm("Sfx3DPlayer__SetFrameVelocity");
 int StopPlayerVoice(SfxPlayer* player, GP(VoiceHandle)* voice) asm("SfxPlayer__StopVoice");
 int StopPlayerSound(SfxPlayer* player, const char* sound) asm("ActorSfxPlayer__StopSound");
-int SetPlayerVolume(SfxPlayer* player, const char* sound, float volume) asm("fn_80264668");
-int SetPlayerPitch(SfxPlayer* player, const char* sound, float pitch) asm("fn_802646B0");
-bool IsPlayerPlaying(SfxPlayer* player, const char* sound) asm("fn_80264638");
+int SetPlayerVolume(SfxPlayer* player, const char* sound, float volume) asm("ActorSfxPlayer__SetSoundVolume");
+int SetPlayerPitch(SfxPlayer* player, const char* sound, float pitch) asm("ActorSfxPlayer__SetSoundPitch");
+bool IsPlayerPlaying(SfxPlayer* player, const char* sound) asm("ActorSfxPlayer__IsSoundPlaying");
 }
 
 // arg is the name of the sound group of the actor.
@@ -45,9 +45,9 @@ void CActorSoundEmitter::PlaySoundNoOffset(const char* sound)
 void CActorSoundEmitter::PlaySound(const char* sound, Vec3f* offset)
 {
     VoiceHandle* handle = player->CreateVoiceForSound(sound);
-    fn_8026410C(player, handle, (int)offset);
+    Sfx3DPlayer__SetVoicePosition(player, handle, (int)offset);
     SfxPlayer__StartVoice(player, handle);
-    fn_80264590(player, (int)handle);
+    ActorSfxPlayer__ReleaseUnlessLooped(player, (int)handle);
 }
 
 // Plays a sound at the start of a bone, or at the origin of the actor if the bone does not exist.
@@ -56,7 +56,7 @@ void CActorSoundEmitter::PlayAtBone(const char* sound, const char* bone)
     Vec3f offset;
     ZeroVec(offset);
     U8 id;
-    if (CActor_GetBoneMatrix(owner, bone, &id)) offset = fn_8023BAB8(owner, id);
+    if (CActor__GetBoneMatrix(owner, bone, &id)) offset = CActor__GetBoneStartModelPos(owner, id);
     else DebugPrintf("CActorSoundEmitter::PlayAtBone() : missing bone: %s.\n", bone);
     PlaySound(sound, &offset);
 }

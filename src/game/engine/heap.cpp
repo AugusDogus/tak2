@@ -26,8 +26,8 @@ extern "C" {
 extern RuntimeHeapInfo gHeapInfo;
 extern char gHeapMutex[];           // OSMutex
 extern S32 lbl_80405634;            // always 0
-extern MemHeap::TakeFunc lbl_8040563C;      // fn_801BB2FC
-extern MemHeap::FindFunc lbl_803A6AD4[];    // fn_801BAF7C, fn_801BB134, fn_801BB2BC, fn_801BB2DC
+extern MemHeap::TakeFunc lbl_8040563C;      // MemHeap__TakeFromFront
+extern MemHeap::FindFunc lbl_803A6AD4[];    // MemHeap__FindBestFit, MemHeap__FindLastFit, fn_801BB2BC, fn_801BB2DC
 void* OSGetArenaLo();
 void OSSetArenaLo(void* start);
 void* CopyBytes(void* to, const void* from, unsigned size) asm("memcpy");
@@ -35,15 +35,15 @@ void* CopyBytes(void* to, const void* from, unsigned size) asm("memcpy");
 U32* MemAlloc(int size, int align);
 int MemHeap__IsRegistered(MemHeap* heap);
 MemHeap* MemHeap__FindRegion(MemHeap* heap, void* address);
-int fn_801BA314(unsigned align);
-void fn_801BA518(MemHeap* heap, void* start, unsigned size);
-MemBlock* fn_801BA58C(MemHeap* heap, MemBlock* block, int, int);
-char* fn_801BA9B0(char* memory, int newSize, unsigned align);
+int MemHeap__RoundUpAlignment(unsigned align);
+void MemHeap__AddRegion(MemHeap* heap, void* start, unsigned size);
+MemBlock* MemHeap__InsertFreeBlock(MemHeap* heap, MemBlock* block, int, int);
+char* MemResizeAligned(char* memory, int newSize, unsigned align);
 void MemHeap__SetLowWaterTracking(MemHeap* heap, int on);
-void fn_801BAD74(MemHeap* heap);
-MemBlock* fn_801BADF4(MemHeap* heap, int size, unsigned align);
-MemBlock* fn_801BB134(MemHeap* heap, int size, unsigned align);
-void fn_801BB860(MemHeap* heap);
+void MemHeap__ResetLowWaterMark(MemHeap* heap);
+MemBlock* MemHeap__FindFirstFit(MemHeap* heap, int size, unsigned align);
+MemBlock* MemHeap__FindLastFit(MemHeap* heap, int size, unsigned align);
+void MemHeap__PrintFreeBlocks(MemHeap* heap);
 }
 
 // Stops the program. The word is not a valid instruction.
@@ -54,7 +54,7 @@ void fn_801BB860(MemHeap* heap);
 // Bytes to skip behind the header to reach the first aligned address.
 static inline unsigned Padding(MemBlock* block) {
     unsigned padding = 0;
-    unsigned unit = fn_801BD404(block);
+    unsigned unit = MemBlock__GetAlignment(block);
     unsigned payload = (unsigned)PORT_ADDR(block) + 4;
     unsigned rest = payload % unit;
     if (rest) padding = unit - rest;
@@ -63,14 +63,14 @@ static inline unsigned Padding(MemBlock* block) {
 
 // First aligned address behind the header.
 static inline char* Payload(MemBlock* block) {
-    unsigned mask = fn_801BD3EC(block);
+    unsigned mask = MemBlock__GetAlignMask(block);
     char* p = (char*)block + 4;
     while ((unsigned)PORT_ADDR(p) & mask) p += 4;
     return p;
 }
 
 static inline char* End(MemBlock* block) {
-    return (char*)block + (MemBlock__AlignmentPadding(block) + 4) + fn_801BD370(block);
+    return (char*)block + (MemBlock__AlignmentPadding(block) + 4) + MemBlock__GetSize(block);
 }
 
 // Changes the alignment and corrects the size so that the end of the block stays in place. Needs an int `size`.
@@ -86,7 +86,7 @@ static inline char* End(MemBlock* block) {
 
 extern "C" {
 // Makes a heap of the memory at `base`. The last three arguments of the callers are ignored.
-MemHeap* MemPool_Create(unsigned base, unsigned size, unsigned flags, const char* name, int, int, int) {
+MemHeap* MemPool__Create(unsigned base, unsigned size, unsigned flags, const char* name, int, int, int) {
     MemHeap* heap = gFreeMemPools;
     if (!heap) TRAP();
     gFreeMemPools = heap->next;
@@ -107,7 +107,7 @@ MemHeap* MemPool_Create(unsigned base, unsigned size, unsigned flags, const char
     if (rest) do {
         unsigned part = rest;
         if (rest > kMaxRegion) part = kMaxRegion;
-        fn_801BA518(heap, (void*)start, part);
+        MemHeap__AddRegion(heap, (void*)start, part);
         rest -= part;
         if (rest == 0) break;
         start += part;
@@ -127,14 +127,14 @@ MemHeap* MemPool_Create(unsigned base, unsigned size, unsigned flags, const char
 }
 
 // Selects the heap for MemAlloc and returns the previous one. An unknown heap is ignored.
-MemHeap* MemPool_SetCurrent(MemHeap* heap) {
+MemHeap* MemPool__SetCurrent(MemHeap* heap) {
     MemHeap* previous = gCurMemPool;
     if (!heap || MemHeap__IsRegistered(heap)) gCurMemPool = heap;
     return previous;
 }
 
 // Free bytes of a heap, without the headers of the free blocks; 0 if it is not a heap in use.
-int fn_801BA05C(MemHeap* heap) {
+int MemHeap__GetFreeBytes(MemHeap* heap) {
     int size;
     if (!MemHeap__IsRegistered(heap)) return 0;
     MemBlock* block = heap->freeList;
@@ -150,7 +150,7 @@ int fn_801BA05C(MemHeap* heap) {
 
 static inline MemBlock* FindBlock(int size, int align) {
     MemBlock* block = gCurMemPool->find(gCurMemPool, size, align);
-    if (!block) fn_801BB860(gCurMemPool);
+    if (!block) MemHeap__PrintFreeBlocks(gCurMemPool);
     do { } while (0);
     return block;
 }
@@ -164,7 +164,7 @@ U32* MemAlloc(int size, int align) {
     ASSERT(size != 0);
     if ((unsigned)size < kMinPayload) size = kMinPayload;
     if (size & 3) size += 4 - (size & 3);
-    align = fn_801BA314(align);
+    align = MemHeap__RoundUpAlignment(align);
     MemBlock* found = FindBlock(size, align);
     if (!found) {
         do { OSUnlockMutex(gHeapMutex); } while (0);
@@ -172,13 +172,13 @@ U32* MemAlloc(int size, int align) {
     }
     MemBlock* block = gCurMemPool->take(gCurMemPool, found, size, align);
     if (gCurMemPool->flags & kFlagTrackLowWater) {
-        int freeBytes = fn_801BA05C(gCurMemPool);
+        int freeBytes = MemHeap__GetFreeBytes(gCurMemPool);
         if (freeBytes < gCurMemPool->lowWater) gCurMemPool->lowWater = freeBytes;
     }
     U32* memory;
     do {
         memory = &block->hdr + 1;
-        unsigned mask = fn_801BD3EC(block);
+        unsigned mask = MemBlock__GetAlignMask(block);
         while ((unsigned)PORT_ADDR(memory) & mask) *memory++ = kFiller;
     } while (0);
     ASSERT(block);
@@ -207,7 +207,7 @@ int MemHeap__IsRegistered(MemHeap* heap) {
 }
 
 // Takes a block out of the free list.
-void fn_801BA2A0(MemHeap* heap, MemBlock* block) {
+void MemHeap__UnlinkFreeBlock(MemHeap* heap, MemBlock* block) {
     if (block->prev) block->prev->next = block->next;
     else heap->freeList = block->next;
     if (block->next) {
@@ -225,14 +225,14 @@ MemBlock* MemHeap__FindFreeBlock(MemHeap* heap, MemBlock* block) {
 }
 
 // Rounds an alignment up to a power of two, at least 8.
-int fn_801BA314(unsigned align) {
+int MemHeap__RoundUpAlignment(unsigned align) {
     unsigned power = 8;
     while (power < align) power = power << 1;
     return power;
 }
 
 // Whether the payload would begin at the same address with another alignment. The block is left as it was.
-int fn_801BA334(MemBlock* block, int align) {
+int MemBlock__KeepsAddressAtAlignment(MemBlock* block, int align) {
     int size;
     unsigned padding;
     int oldAlign = 1 << (block->hdr >> 27);
@@ -252,17 +252,17 @@ int fn_801BA334(MemBlock* block, int align) {
 }
 
 // Gives `size` bytes of memory to the heap as a free block.
-void fn_801BA518(MemHeap* heap, void* start, unsigned size) {
+void MemHeap__AddRegion(MemHeap* heap, void* start, unsigned size) {
     MemBlock* block = (MemBlock*)start;
     block->hdr = (size - 4) & 0x7ffffff;
-    fn_801BA58C(heap, block, 0, 0);
+    MemHeap__InsertFreeBlock(heap, block, 0, 0);
 }
 
 // The same for the memory from `start` to `end`.
-void fn_801BA550(MemHeap* heap, char* start, char* end) { fn_801BA518(heap, start, end - start); }
+void MemHeap__AddRange(MemHeap* heap, char* start, char* end) { MemHeap__AddRegion(heap, start, end - start); }
 
 // Writes the header of a block without alignment that reaches from `start` to `end`.
-MemBlock* fn_801BA574(void* start, void* end) {
+MemBlock* MemBlock__Init(void* start, void* end) {
     MemBlock* block = (MemBlock*)start;
     block->hdr = ((unsigned)PORT_ADDR(end) - (unsigned)PORT_ADDR(start) - 4) & 0x7ffffff;
     return block;
@@ -270,7 +270,7 @@ MemBlock* fn_801BA574(void* start, void* end) {
 
 // Puts a block into the free list, joined with the free blocks that touch it. Returns the block that contains it.
 // The last two arguments (1, 1 when memory is freed, otherwise 0, 0) are ignored.
-MemBlock* fn_801BA58C(MemHeap* heap, MemBlock* block, int, int) {
+MemBlock* MemHeap__InsertFreeBlock(MemHeap* heap, MemBlock* block, int, int) {
     int merged = 0;
     MemBlock* b;
     do { b = block; } while (0);
@@ -308,7 +308,7 @@ MemBlock* fn_801BA58C(MemHeap* heap, MemBlock* block, int, int) {
     if (next) {
         MemBlock* end = (MemBlock*)End(b);
         if (end == next) {
-            fn_801BA2A0(heap, next);
+            MemHeap__UnlinkFreeBlock(heap, next);
             b->SetSize(end->Size() + b->Size() + 4);
         }
     }
@@ -330,7 +330,7 @@ MemBlock* fn_801BA58C(MemHeap* heap, MemBlock* block, int, int) {
 
 // Shortens a used block by `cut` bytes, but not below the smallest size, and frees the rest if it is worth a block.
 // Returns the payload.
-char* fn_801BA7E4(MemBlock* block, unsigned cut) {
+char* MemBlock__Shrink(MemBlock* block, unsigned cut) {
     if (cut & 3) cut -= cut & 3;
     int size = block->Size() - cut;
     if (size < kMinPayload) {
@@ -344,14 +344,14 @@ char* fn_801BA7E4(MemBlock* block, unsigned cut) {
         char* oldEnd = End(block);
         block->SetSize(size);
         size = block->Size();           // not used, but it decides the registers
-        fn_801BA550(heap, End(block), oldEnd);
+        MemHeap__AddRange(heap, End(block), oldEnd);
     }
     return Payload(block);
 }
 
 // Resizes an allocation and keeps its alignment. Returns the new address, or 0 if there was no memory to grow; the old
 // allocation is lost then.
-char* fn_801BA914(char* memory, int newSize) {
+char* MemResize(char* memory, int newSize) {
     int size;
     int cut;
     OSLockMutex(gHeapMutex);
@@ -362,9 +362,9 @@ char* fn_801BA914(char* memory, int newSize) {
     do {
         do { if (newSize & 3) size = 0; } while (0);    // no effect from here on, but it decides the registers
         if (cut > 0) {
-            memory = fn_801BA7E4(block, cut);
+            memory = MemBlock__Shrink(block, cut);
         } else {
-            char* moved = fn_801BA9B0(memory, newSize, 1u << (block->hdr >> 27));
+            char* moved = MemResizeAligned(memory, newSize, 1u << (block->hdr >> 27));
             if (moved == memory) size = 0;
             memory = moved;
         }
@@ -375,24 +375,24 @@ char* fn_801BA914(char* memory, int newSize) {
 
 // Resizes an allocation and gives it another alignment: in place if the address fits and the memory behind it is free,
 // otherwise by a copy. If there is no memory for the copy, returns 0 and still frees the old block.
-char* fn_801BA9B0(char* memory, int newSize, unsigned align) {
+char* MemResizeAligned(char* memory, int newSize, unsigned align) {
     MemBlock* block = (MemBlock*)(memory - 4);
     OSLockMutex(gHeapMutex);
     while (block->hdr == (U32)kFiller) block = (MemBlock*)((char*)block - 4);
-    align = fn_801BA314(align);
+    align = MemHeap__RoundUpAlignment(align);
     int size;
     MEMBLOCK_GET_SIZE(size, block);
     int growth = newSize - size;
     MemHeap* heap = MemHeap__FindRegion(gMemPoolList, memory);
     MEMBLOCK_GET_SIZE(size, block);     // not used, but it decides the order of the code
     char* result;
-    if (fn_801BA334(block, align) && heap) {
+    if (MemBlock__KeepsAddressAtAlignment(block, align) && heap) {
         if (growth == 0) {
             OSUnlockMutex(gHeapMutex);
             return memory;
         }
         if (growth < 0) {
-            result = fn_801BA7E4(block, -growth);
+            result = MemBlock__Shrink(block, -growth);
             OSUnlockMutex(gHeapMutex);
             return result;
         }
@@ -403,12 +403,12 @@ char* fn_801BA9B0(char* memory, int newSize, unsigned align) {
             int needed = growth - 4;    // the header of the free block is gained
             int left = size - needed;
             if (left >= 0) {
-                fn_801BA2A0(heap, behind);
+                MemHeap__UnlinkFreeBlock(heap, behind);
                 if ((unsigned)left < kMinRemainder) {
                     block->SetSize(block->Size() + behind->Size() + 4);
                 } else {
                     block->SetSize(block->Size() + growth);
-                    fn_801BA550(heap, End(block), End(behind));
+                    MemHeap__AddRange(heap, End(block), End(behind));
                 }
                 char* payload = Payload(block);
                 OSUnlockMutex(gHeapMutex);
@@ -418,12 +418,12 @@ char* fn_801BA9B0(char* memory, int newSize, unsigned align) {
     }
     result = (char*)MemAlloc(newSize, align);
     if (!result) {
-        fn_801BA58C(heap, block, 1, 1);
+        MemHeap__InsertFreeBlock(heap, block, 1, 1);
         OSUnlockMutex(gHeapMutex);
         return 0;
     }
     CopyBytes(result, memory, block->Size());
-    fn_801BA58C(heap, block, 1, 1);
+    MemHeap__InsertFreeBlock(heap, block, 1, 1);
     OSUnlockMutex(gHeapMutex);
     return result;
 }
@@ -447,7 +447,7 @@ int MemFree(char* memory) {
     MemHeap* heap = MemHeap__FindRegion(heaps, memory);
     size = block->Size();               // both sizes are not used, but they decide the registers
     if (!heap) return 0;
-    MemBlock* freed = fn_801BA58C(heap, block, 1, 1);
+    MemBlock* freed = MemHeap__InsertFreeBlock(heap, block, 1, 1);
     OSUnlockMutex(gHeapMutex);
     size = block->Size();
     return freed != 0;
@@ -456,14 +456,14 @@ int MemFree(char* memory) {
 void MemHeap__SetLowWaterTracking(MemHeap* heap, int on) {
     if (on) heap->flags |= kFlagTrackLowWater;
     else heap->flags &= ~kFlagTrackLowWater;
-    fn_801BAD74(heap);
+    MemHeap__ResetLowWaterMark(heap);
 }
 
 // Whether the heap keeps its low-water mark up to date.
-int fn_801BAD68(MemHeap* heap) { return heap->flags & kFlagTrackLowWater; }
+int MemHeap__IsLowWaterTracked(MemHeap* heap) { return heap->flags & kFlagTrackLowWater; }
 
 // Forgets the low-water mark.
-void fn_801BAD74(MemHeap* heap) { heap->lowWater = kNotTracked; }
+void MemHeap__ResetLowWaterMark(MemHeap* heap) { heap->lowWater = kNotTracked; }
 
 // Fewest free bytes and most used bytes so far, both 0 when there is no mark. Either result may be 0.
 int MemHeap__GetLowWaterMark(MemHeap* heap, S32* leastFree, S32* mostUsed) {
@@ -486,7 +486,7 @@ void MemDebugStub(void*) {}
 int fn_801BADEC(MemHeap*) { return 1; }
 
 // First fit: the first free block that holds more than `size` bytes with this alignment.
-MemBlock* fn_801BADF4(MemHeap* heap, int wanted, unsigned align) {
+MemBlock* MemHeap__FindFirstFit(MemHeap* heap, int wanted, unsigned align) {
     for (MemBlock* block = heap->freeList; block; block = block->next) {
         int size;
         SET_ALIGN(block, align);
@@ -498,7 +498,7 @@ MemBlock* fn_801BADF4(MemHeap* heap, int wanted, unsigned align) {
 }
 
 // Best fit: the smallest such block. All heaps use this one.
-MemBlock* fn_801BAF7C(MemHeap* heap, int wanted, unsigned align) {
+MemBlock* MemHeap__FindBestFit(MemHeap* heap, int wanted, unsigned align) {
     MemBlock* best = 0;
     do { if (!lbl_80405634) lbl_80405634 = 0; } while (0);
     int bestSize = 0x7fffffff;
@@ -518,7 +518,7 @@ MemBlock* fn_801BAF7C(MemHeap* heap, int wanted, unsigned align) {
 }
 
 // Last fit: the last such block.
-MemBlock* fn_801BB134(MemHeap* heap, int wanted, unsigned align) {
+MemBlock* MemHeap__FindLastFit(MemHeap* heap, int wanted, unsigned align) {
     MemBlock* last = 0;
     for (MemBlock* block = heap->freeList; block; block = block->next) {
         int size;
@@ -531,31 +531,31 @@ MemBlock* fn_801BB134(MemHeap* heap, int wanted, unsigned align) {
 }
 
 // Another first fit and another last fit for the table of search functions. They lack a return statement.
-void fn_801BB2BC(MemHeap* heap, int size, int align) { fn_801BADF4(heap, size, align); }
+void fn_801BB2BC(MemHeap* heap, int size, int align) { MemHeap__FindFirstFit(heap, size, align); }
 
-void fn_801BB2DC(MemHeap* heap, int size, int align) { fn_801BB134(heap, size, align); }
+void fn_801BB2DC(MemHeap* heap, int size, int align) { MemHeap__FindLastFit(heap, size, align); }
 
 // Cuts an allocation out of the front of a free block. What is left before (because of the alignment) and behind it
 // becomes a free block again if it is large enough. A new heap uses this one,
-// and fn_801B9E58(1) selects it.
-MemBlock* fn_801BB2FC(MemHeap* heap, MemBlock* block, int wanted, unsigned align) {
+// and MemHeap__SetAllocFromFront(1) selects it.
+MemBlock* MemHeap__TakeFromFront(MemHeap* heap, MemBlock* block, int wanted, unsigned align) {
     int size;
-    fn_801BA2A0(heap, block);
+    MemHeap__UnlinkFreeBlock(heap, block);
     SET_ALIGN(block, align);
     unsigned gap = Padding(block);
     if (gap > kMinRemainder) {
         char* end = End(block);
         SET_ALIGN(block, 1);
         block->SetSize(gap - 4);
-        fn_801BA58C(heap, block, 0, 0);
-        block = fn_801BA574(End(block), end);
+        MemHeap__InsertFreeBlock(heap, block, 0, 0);
+        block = MemBlock__Init(End(block), end);
         SET_ALIGN(block, align);
     }
     unsigned rest = block->Size() - wanted;
     rest &= ~3;
     if (rest > kMinRemainder) {
         block->SetSize(wanted);
-        fn_801BA518(heap, End(block), rest);
+        MemHeap__AddRegion(heap, End(block), rest);
     }
     return block;
 }
@@ -572,9 +572,9 @@ static inline void SetAlign(MemBlock* block, unsigned align) {
     MEMBLOCK_GET_SIZE(size, block);
 }
 
-// Cuts an allocation out of the back of a free block. fn_801B9E58(0) selects this one.
-MemBlock* fn_801BB5F4(MemHeap* heap, MemBlock* block, int wanted, unsigned align) {
-    fn_801BA2A0(heap, block);
+// Cuts an allocation out of the back of a free block. MemHeap__SetAllocFromFront(0) selects this one.
+MemBlock* MemHeap__TakeFromBack(MemHeap* heap, MemBlock* block, int wanted, unsigned align) {
+    MemHeap__UnlinkFreeBlock(heap, block);
     unsigned rest = block->Size() - wanted;
     char* end = End(block);
     char* start = end;
@@ -586,12 +586,12 @@ MemBlock* fn_801BB5F4(MemHeap* heap, MemBlock* block, int wanted, unsigned align
     if (rest > kMinRemainder) {
         rest -= 4;
         block->SetSize(rest);
-        fn_801BA58C(heap, block, 0, 0);
+        MemHeap__InsertFreeBlock(heap, block, 0, 0);
         if (gap > kMinRemainder) {
             start -= gap;
-            fn_801BA550(heap, start, end);
+            MemHeap__AddRange(heap, start, end);
         }
-        MemBlock* taken = fn_801BA574(End(block), start);
+        MemBlock* taken = MemBlock__Init(End(block), start);
         SetAlign(taken, align);
         block = taken;
     } else {
@@ -601,10 +601,10 @@ MemBlock* fn_801BB5F4(MemHeap* heap, MemBlock* block, int wanted, unsigned align
 }
 
 // Prints the free blocks.
-void fn_801BB860(MemHeap* heap) {
+void MemHeap__PrintFreeBlocks(MemHeap* heap) {
     for (MemBlock* block = heap->freeList; block; block = block->next) {
-        int prev = fn_801B9D98(block->prev);
-        int next = fn_801B9D98(block->next);
+        int prev = MemHeap__FormatAddress(block->prev);
+        int next = MemHeap__FormatAddress(block->next);
         MemHeap__PrintBlock(6, block, (int)"\x1b[32m", "FreeBlock (p:%s, n:%s)", prev, next);
     }
 }
@@ -658,7 +658,7 @@ void Heap_DeleteArray(void* memory) {
 }
 
 // Sets the alignment of the next new or new[] only; the default is 8.
-void fn_801BBAA8(unsigned align) {
+void Heap__SetNextAlign(unsigned align) {
     if (align > 8) gNewAlign = align;
 }
 }

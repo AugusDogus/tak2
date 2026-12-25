@@ -13,12 +13,12 @@ static const int kMaxTeeterRiders = 5;
 extern "C" {
 extern char gAttrReader[];              // reader of the level settings
 
-int PlaySoundAt(const char* name, const Vec3f& pos, int) asm("Sfx_Play3DAtPos");
+int PlaySoundAt(const char* name, const Vec3f& pos, int) asm("Sfx__Play3DAtPos");
 }
 
 // Reads an angle in degrees; a missing setting leaves the default.
 #define READ_ANGLE(key, oldKey, member) \
-    value = Attr_ReadFloat(gAttrReader, key, oldKey); \
+    value = Attr__ReadFloat(gAttrReader, key, oldKey); \
     if (value != 3.39e38f) member = Rad(value);
 
 CTeeter::CTeeter() : CFloater(*kClass_Teeter) {}
@@ -44,25 +44,25 @@ int CTeeter::Simple_v45()
     tiltSent = 0;
     fn_801E1DFC(gAttrReader);
     AttribReader_BeginSection(gAttrReader, "teeter_info");
-    float value = Attr_ReadFloat(gAttrReader, "teeter_init_x_rotation", "init_xangle");
+    float value = Attr__ReadFloat(gAttrReader, "teeter_init_x_rotation", "init_xangle");
     if (value != 3.39e38f) {
         initXAngle = Rad(value);
-        fn_80205600(this, initXAngle);
+        CSimple__SetAngleX(this, initXAngle);
     }
     READ_ANGLE("teeter_min_x_rotation", "min_xangle", minXAngle)
     READ_ANGLE("teeter_max_x_rotation", "max_xangle", maxXAngle)
-    value = Attr_ReadFloat(gAttrReader, "teeter_init_z_rotation", "init_zangle");
-    if (value != 3.39e38f) fn_80205704(this, Rad(value));
+    value = Attr__ReadFloat(gAttrReader, "teeter_init_z_rotation", "init_zangle");
+    if (value != 3.39e38f) CSimple__SetAngleZ(this, Rad(value));
     READ_ANGLE("teeter_min_z_rotation", "min_zangle", minZAngle)
     READ_ANGLE("teeter_max_z_rotation", "max_zangle", maxZAngle)
     READ_ANGLE("teeter_max_rotation_speed", "max_rotation_speed", maxRotationSpeed)
-    value = Attr_ReadFloat(gAttrReader, "teeter_mass", "mass");
+    value = Attr__ReadFloat(gAttrReader, "teeter_mass", "mass");
     if (value != 3.39e38f) mass = value;
     // The integer is compared with the mark of a missing float, so it always counts as set.
-    int flag = Attr_ReadInt(gAttrReader, "teeter_seesaw", "seesaw");
+    int flag = Attr__ReadInt(gAttrReader, "teeter_seesaw", "seesaw");
     if (flag != 3.39e38f) seesaw = flag ? 1 : 0;
-    fn_80204F30(this);
-    creakTime = fn_801BC6C4();
+    CSimple__ReadTarget(this);
+    creakTime = Timer__GetMilliseconds();
     ZeroVec(lastAngles);
     swinging = 0;
     return 1;
@@ -107,7 +107,7 @@ void CTeeter::ProtagonistOn(CActor* who)
         if (hasTarget) {
             CMover* rider = (CMover*)(CActor*)riders[i];
             if (IsType(rider, kClass_Mover) && !rider->ballistic.active && riderLever * lever < 0.0f)
-                fn_801E4E28((char*)rider, &targetPos, targetYVel);
+                CMover__JumpTo((char*)rider, &targetPos, targetYVel);
         }
     }
     if (riderCount < kMaxTeeterRiders) {
@@ -161,7 +161,7 @@ void CTeeter::Protagonist_v26(F32 dt)
     speed.z = MaxN(speed.z, -maxRotationSpeed);
     speed.z = MinN(speed.z, maxRotationSpeed);
     int stopped = 0;
-    fn_80206C10(this, dt);
+    CSimple__AdvanceTransform(this, dt);
     if (angles.x < minXAngle) {
         angles.x = minXAngle;
         angVel.x = 0.0f;
@@ -184,7 +184,7 @@ void CTeeter::Protagonist_v26(F32 dt)
     // 10 degrees nearer to level than at the start.
     if (Abs(initXAngle) - Abs(angles.x) > 0.1745329 && !tiltSent) {
         EventHandler& self = *this;
-        CEventDispatcher_Send((char*)&gEvents, kEventTeeterTilted, 0, this, &self);
+        CEventDispatcher__Send((char*)&gEvents, kEventTeeterTilted, 0, this, &self);
         tiltSent = 1;
     }
     if (!SameSign(angles.x, lastAngles.x)) swinging = 1;
@@ -201,8 +201,8 @@ void CTeeter::Protagonist_v26(F32 dt)
         }
     }
     if (angVel.x > 0.3f || angVel.x < -0.3f) {
-        if (fn_801BC6C4() > creakTime + 1300) {
-            creakTime = fn_801BC6C4();
+        if (Timer__GetMilliseconds() > creakTime + 1300) {
+            creakTime = Timer__GetMilliseconds();
             if (angVel.x > 0.0f) PlaySoundAt("g_ttr_tottr3", CActor::pos, 0);
             else PlaySoundAt("g_ttr_tottr4", CActor::pos, 0);
         }
@@ -212,7 +212,7 @@ void CTeeter::Protagonist_v26(F32 dt)
         rot.RotateY(Self(angles).y);
         rot.RotateZ(Self(angles).z);
     }
-    fn_801E2C4C(this, dt);
+    CFloater__UpdateMovement(this, dt);
     obbCenter = obbCenterLocal * rot + CActor::pos;
 }
 

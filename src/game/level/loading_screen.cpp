@@ -138,24 +138,24 @@ void VIWaitForRetrace();
 TextureAnim* CreateTextureAnim(TextureAnim*, TextureSet*, TextureAnimFile*, int, int) asm("TextureAnim__Init");
 void SetTextureFrame(TextureAnim*, int) asm("TextureAnim__SetFrame");
 int FindBone(Skeleton*, GP(Bone)*, const char*) asm("Skeleton__FindBoneByName");
-int AnimationFrame(AnimPlayer*) asm("fn_802AFFB4");
+int AnimationFrame(AnimPlayer*) asm("AnimPlayer__GetFrame");
 
-void fn_80055A98(LoadingScreen* self);
-void* fn_80055B00(void*);
-int fn_80055E14();
-void* fn_80055F20(LoadingScreen* self, int guise);
-void* fn_80055FF4(LoadingScreen* self, int character);
-void fn_800558FC(LoadingScreen* self, void* database);
-void fn_80056BF0();
-int fn_80057DDC();
-Vec3f fn_80057E20(float t);
+void LoadingScreen__DestroyTak(LoadingScreen* self);
+void* LoadingScreen__ThreadMain(void*);
+int LoadingScreen__EndFrameHook();
+void* LoadingScreen__LoadGuiseModel(LoadingScreen* self, int guise);
+void* LoadingScreen__LoadCharacterModel(LoadingScreen* self, int character);
+void LoadingScreen__CreateTak(LoadingScreen* self, void* database);
+void LoadingScreen__DrawFrame();
+int LoadingScreen__DrawSpritesHook();
+Vec3f LoadingScreen__PathPoint(float t);
 }
 
 LoadingScreen::LoadingScreen() {
     lbl_80404F44 = 0;
     lbl_80404F00 = 0;
     if (!lbl_80404F48) {
-        fn_801BBAA8(32);
+        Heap__SetNextAlign(32);
         lbl_80404F48 = new char[kThreadStackSize];
         MemDebugStub(lbl_80404F48);
     }
@@ -164,8 +164,8 @@ LoadingScreen::LoadingScreen() {
 LoadingScreen::~LoadingScreen() {}
 
 // Starts the drawing thread, which waits for the first message.
-extern "C" void fn_80055868(LoadingScreen*) {
-    OSCreateThread(lbl_804048C0, (void*)fn_80055B00, 0, lbl_80404F48 + kThreadStackSize, kThreadStackSize, kThreadPriority, 1);
+extern "C" void LoadingScreen__StartThread(LoadingScreen*) {
+    OSCreateThread(lbl_804048C0, (void*)LoadingScreen__ThreadMain, 0, lbl_80404F48 + kThreadStackSize, kThreadStackSize, kThreadPriority, 1);
     OSInitMessageQueue(lbl_80404BD8, lbl_804063E4, 2);
     OSInitMessageQueue(lbl_80404BF8, lbl_804063EC, 2);
     OSInitMessageQueue(lbl_80404C18, lbl_804063EC, 2);      // the same buffer as the queue above
@@ -181,7 +181,7 @@ static inline void SetTranslation(Mtx44& mtx, const Vec3f& pos) {
 }
 
 // Creates Tak at the left end of the path, with the model of a database.
-void fn_800558FC(LoadingScreen*, void* database) {
+void LoadingScreen__CreateTak(LoadingScreen*, void* database) {
     Instance__Initialize((char*)&lbl_803C5544, 0, 0);
     ModelRef ref;
     Database__ResolveRootObject(&ref, (int)database, 0);
@@ -205,15 +205,15 @@ void fn_800558FC(LoadingScreen*, void* database) {
     SetTranslation(tak->mtx, lbl_803C5710);
 }
 
-// Frees what fn_800558FC created.
-void fn_80055A98(LoadingScreen*) {
+// Frees what LoadingScreen__CreateTak created.
+void LoadingScreen__DestroyTak(LoadingScreen*) {
     RenderInstance__FreeInstanceData(&lbl_803C5544);
     if (lbl_803C5544.mixer) {
-        fn_802B0D28(lbl_803C5544.mixer);
+        AnimMixer__Destroy(lbl_803C5544.mixer);
         lbl_803C5544.mixer = 0;
     }
     if (lbl_803C5544.textureAnim) {
-        fn_802B7224(lbl_803C5544.textureAnim, 3);
+        TextureAnim__dtor(lbl_803C5544.textureAnim, 3);
         lbl_803C5544.textureAnim = 0;
     }
 }
@@ -231,12 +231,12 @@ static inline void StepToZero(S32& value, int step) {
 
 // The drawing thread: draws frames from the start message to the stop message, then answers. An error of the disc drive
 // is shown from the 10th frame on.
-void* fn_80055B00(void*) {
+void* LoadingScreen__ThreadMain(void*) {
     for (;;) {
         void* message;
         OSReceiveMessage(lbl_80404BD8, &message, 1);
         DiscMessage* box = new DiscMessage;
-        box->background.SetTexture(((Font*)fn_802C792C())->textures, kNoImage, 0, 1, 1);
+        box->background.SetTexture(((Font*)DefaultFont__Get())->textures, kNoImage, 0, 1, 1);
         box->background.SetCornerColor(0, 0.0f, 0.0f, 0.0f, 0.35f);
         box->background.SetCornerColor(1, 0.0f, 0.0f, 0.0f, 0.35f);
         box->background.SetCornerColor(2, 0.0f, 0.0f, 0.0f, 0.35f);
@@ -262,13 +262,13 @@ void* fn_80055B00(void*) {
                 lbl_80406400->background.Hide();
                 lbl_80404F40 = error;
             } else if (!lbl_804063FC) {
-                lbl_80406400->text.SetText(fn_8004F378(error));
+                lbl_80406400->text.SetText(GetDiscErrorText(error));
                 lbl_80406400->background.Show();
                 lbl_80404F40 = 1;
             }
             StepToZero(lbl_804063FC, 1);
-            fn_80273258();
-            fn_80056BF0();
+            Database__SaveQuery();
+            LoadingScreen__DrawFrame();
         } while (!OSReceiveMessage(lbl_80404BF8, &message, 0));
         delete lbl_80406400;
         OSSendMessage(lbl_80404C18, message, 0);
@@ -276,41 +276,41 @@ void* fn_80055B00(void*) {
 }
 
 // Hook at the end of a frame: gives the database lookup back its state, which the drawing thread saved.
-int fn_80055E14() {
-    fn_802732DC();
+int LoadingScreen__EndFrameHook() {
+    Database__RestoreQuery();
     return 1;
 }
 
 // Loads the archive DBUS\NAME.dbu of a level and waits for it. When there is one, only files that are loaded are
 // used from then on, and names are changed as lbl_8039A52C says.
-extern "C" void* fn_80055E38(LoadingScreen*, const char* name) {
+extern "C" void* LoadingScreen__LoadLevelArchive(LoadingScreen*, const char* name) {
     char path[0x68];
     int size, data;
     int result[2];
     sprintf(path, "DBUS/%s.dbu", name);
-    void* file = UberFile_OpenAsync(path, &size, &data);
-    while (fn_801B914C(file, 0, 0, 0, result) != 1) {}
+    void* file = UberFile__OpenAsync(path, &size, &data);
+    while (FileHandle__WaitForCompletion(file, 0, 0, 0, result) != 1) {}
     FileHandle__Close(file, 0);
-    fn_80273A2C();
-    fn_802739E4(kDbFileCompact);
-    fn_802739E4(kDbFileShrink);
-    fn_802739E4(kDbFileKeepAlignment);
+    DBFileMgr__PushFlags();
+    DBFileMgr__SetFlags(kDbFileCompact);
+    DBFileMgr__SetFlags(kDbFileShrink);
+    DBFileMgr__SetFlags(kDbFileKeepAlignment);
     void* database = (void*)Database__LoadFromMemory(path, size, data, 0, 0, 0);
-    fn_80273A54();
+    DBFileMgr__PopFlags();
     if (!database) {
         lbl_80405680 = 0;
     } else {
-        fn_802739E4(kDbFileLoadedOnly);
+        DBFileMgr__SetFlags(kDbFileLoadedOnly);
         lbl_80405680 = lbl_8039A52C;
     }
     return database;
 }
 
 // Loads the model of Tak or of the animal that he has become.
-void* fn_80055F20(LoadingScreen*, int guise) {
+void* LoadingScreen__LoadGuiseModel(LoadingScreen*, int guise) {
     gGame->guise = guise;
-    fn_80273A2C();
-    fn_802739E4(kDbFileShrink);
+    DBFileMgr__PushFlags();
+    DBFileMgr__SetFlags(kDbFileShrink);
     void* database;
     switch (guise) {
     case 0:
@@ -320,19 +320,19 @@ void* fn_80055F20(LoadingScreen*, int guise) {
     case 4: database = (void*)dblLoad("players\\dave\\TakPiranha.dbl", 0, 0); break;
     case 8: database = (void*)dblLoad("players\\dave\\TakEagle.dbl", 0, 0); break;
     }
-    fn_80273A54();
+    DBFileMgr__PopFlags();
     gGame->guiseData = database;
     return database;
 }
 
 // Loads the model of a character of the mini games.
-void* fn_80055FF4(LoadingScreen*, int character) {
+void* LoadingScreen__LoadCharacterModel(LoadingScreen*, int character) {
     char name[0x100];
     sprintf(name, "players\\dave\\%s.dbl", lbl_8039A314[character]);
-    fn_80273A2C();
-    fn_802739E4(kDbFileShrink);
+    DBFileMgr__PushFlags();
+    DBFileMgr__SetFlags(kDbFileShrink);
     void* database = (void*)dblLoad(name, 0, 0);
-    fn_80273A54();
+    DBFileMgr__PopFlags();
     return database;
 }
 
@@ -340,7 +340,7 @@ extern S32 barCornersReady asm("lbl_80405B80");
 extern Vec3f barCorners[4] asm("lbl_803BF208");
 
 // Starts the loading screen for a level that is expected to load in loadTime seconds, and loads the models of the players.
-extern "C" void fn_80056064(LoadingScreen* self, float loadTime) {
+extern "C" void LoadingScreen__Begin(LoadingScreen* self, float loadTime) {
     lbl_80404F44 = 0;
     lbl_804063AC = loadTime * 0.8f;
     lbl_80404F00 = 1;
@@ -358,36 +358,36 @@ extern "C" void fn_80056064(LoadingScreen* self, float loadTime) {
         corner->Set(0.3f, 0.93f, 0.0f);
     }
     lbl_803C57BC = *(Quad*)barCorners;
-    lbl_804048B0.unk_0 = fn_8029F2E4(0, kLoadingSprites, 1, 0x38, barCorners, 0, 0, -1);
-    lbl_804048B0.unk_8 = fn_8029F2E4(1, kLoadingSprites, 3, 0x38, barCorners, 0, 0, -1);
+    lbl_804048B0.unk_0 = EffectHandle__Create(0, kLoadingSprites, 1, 0x38, barCorners, 0, 0, -1);
+    lbl_804048B0.unk_8 = EffectHandle__Create(1, kLoadingSprites, 3, 0x38, barCorners, 0, 0, -1);
 
     lbl_803C571C.Set(0.0f, 0.5f, 2.2f);
     lbl_803C5728.Set(0.0f, 0.5f, 0.0f);
-    fn_8020C6D4(&lbl_803C571C, &lbl_803C5728, &lbl_803D6148, lbl_803C5734);
-    fn_8029B7E8(1);
-    lbl_8040639C = fn_8029A7A4(lbl_803C5734, kSceneScreen, 0);
-    fn_80281F58(&lbl_803C5774);
+    Matrix__LookAt(&lbl_803C571C, &lbl_803C5728, &lbl_803D6148, lbl_803C5734);
+    SceneMgr__UseReservedBuckets(1);
+    lbl_8040639C = SceneMgr__CreateScene(lbl_803C5734, kSceneScreen, 0);
+    SceneNode__Init(&lbl_803C5774);
     lbl_803C5774.flags |= 0x40000000;
-    fn_8029ACC0(&lbl_803C5774, 0, 0);
-    View* view = &((Scene*)fn_8029ABE0(lbl_8040639C))->view;
-    view->clearColor = fn_802998F0(0);
-    fn_802B6F70(&((Scene*)fn_8029ABE0(lbl_8040639C))->view, 1);
-    fn_8029C088(lbl_8040639C, 1);
-    fn_8029C0C0(lbl_8040639C, 1);
-    fn_8029D508();
+    SceneMgr__SetSceneTree(&lbl_803C5774, 0, 0);
+    View* view = &((Scene*)SceneMgr__GetScene(lbl_8040639C))->view;
+    view->clearColor = Fade__GetColor(0);
+    View__SetClearColorEnable(&((Scene*)SceneMgr__GetScene(lbl_8040639C))->view, 1);
+    SceneMgr__SetSceneEnabled(lbl_8040639C, 1);
+    SceneMgr__SetSceneLocked(lbl_8040639C, 1);
+    ShadowMgr__Disable();
     TevMaterial__Bind(gGfxContext, 0xF);
-    fn_80299138(4, (int)fn_80055E14, (char*)self);
+    FrameHook__Set(4, (int)LoadingScreen__EndFrameHook, (char*)self);
     void* message = 0;
     gTime.SetMode(Clock::kNormal);
-    lbl_804063A8 = fn_801BC6C4();
+    lbl_804063A8 = Timer__GetMilliseconds();
     lbl_804063B0 = 0.0f;
     OSSendMessage(lbl_80404BD8, message, 0);
 
     GameSetup* setup = &gGame->setup;
     void* model;
-    if (!setup->characters[0]) model = fn_80055F20(self, CPersistentData_GetInt((char*)&gGame->persistentData, "takanimal"));
-    else model = fn_80055FF4(self, setup->characters[0]);
-    fn_800558FC(self, model);
+    if (!setup->characters[0]) model = LoadingScreen__LoadGuiseModel(self, CPersistentData__GetInt((char*)&gGame->persistentData, "takanimal"));
+    else model = LoadingScreen__LoadCharacterModel(self, setup->characters[0]);
+    LoadingScreen__CreateTak(self, model);
     lbl_80404F30 = 0xFF;
     lbl_80404F31 = 0xFF;
     lbl_80404F1C = 0;
@@ -395,40 +395,40 @@ extern "C" void fn_80056064(LoadingScreen* self, float loadTime) {
     lbl_80404F24 = 0;
     lbl_80404F28 = 0;
     lbl_80404F2C = 0;
-    fn_802AD1B4(lbl_803C5544.skeleton->bones);
+    Bone__ResetHierarchyAndUpdate(lbl_803C5544.skeleton->bones);
     lbl_80404F34 = 1.0f;
     lbl_804063AC = loadTime;
     lbl_804063C8 = 0.0f;
     lbl_804063CC = 1.0f / loadTime;
     lbl_804063D4 = 1.0f / loadTime;
-    fn_802A6700(&lbl_803C5544, kNormalAnimation, 0, kAnimKeepFrame, -1);
-    fn_802B0D6C(lbl_803C5544.mixer, 1, 1);
+    AnimScript__StartAnimation(&lbl_803C5544, kNormalAnimation, 0, kAnimKeepFrame, -1);
+    AnimMixer__Update(lbl_803C5544.mixer, 1, 1);
     lbl_804063BC = kRightFootFrame;
     lbl_804063C0 = 1;
     lbl_804063C4 = 0;
     lbl_804063B4 = 0;
     lbl_804063B8 = 0;
 
-    lbl_80404F08 = ParticleEmitter_Create("LoadBGStars", &lbl_803D613C, 0, 0, 0, 0, 1, 0, -1);
-    if (lbl_80404F08) fn_80294F1C((unsigned)lbl_80404F08);
-    lbl_80404F0C = ParticleEmitter_Create("barrelexp_sparktrail", &lbl_803C5798, 0, 0, 0, 0, 0, 0, -1);
+    lbl_80404F08 = ParticleEmitter__Create("LoadBGStars", &lbl_803D613C, 0, 0, 0, 0, 1, 0, -1);
+    if (lbl_80404F08) Emitter__SetAlwaysActive((unsigned)lbl_80404F08);
+    lbl_80404F0C = ParticleEmitter__Create("barrelexp_sparktrail", &lbl_803C5798, 0, 0, 0, 0, 0, 0, -1);
     if (lbl_80404F0C) {
         Emitter__Deactivate(lbl_80404F0C);
-        fn_80294F1C((unsigned)lbl_80404F0C);
+        Emitter__SetAlwaysActive((unsigned)lbl_80404F0C);
     }
-    lbl_80404F10 = ParticleEmitter_Create("barrelexp_sparktrail", &lbl_803C57A4, 0, 0, 0, 0, 0, 0, -1);
+    lbl_80404F10 = ParticleEmitter__Create("barrelexp_sparktrail", &lbl_803C57A4, 0, 0, 0, 0, 0, 0, -1);
     if (lbl_80404F10) {
         Emitter__Deactivate(lbl_80404F10);
-        fn_80294F1C((unsigned)lbl_80404F10);
+        Emitter__SetAlwaysActive((unsigned)lbl_80404F10);
     }
     lbl_804063D8 = 0.0f;
     lbl_804063DC = 0;
     lbl_804063E0 = 0;
-    lbl_80404F04 = ParticleEmitter_Create("LoadBall", &lbl_803C578C, 0, 0, 0, 0, 0, 0, -1);
-    if (lbl_80404F04) fn_80294F1C((unsigned)lbl_80404F04);
+    lbl_80404F04 = ParticleEmitter__Create("LoadBall", &lbl_803C578C, 0, 0, 0, 0, 0, 0, -1);
+    if (lbl_80404F04) Emitter__SetAlwaysActive((unsigned)lbl_80404F04);
 
     // The ball starts ahead of him.
-    ballAngles.x = (fn_801CDF9C(&lbl_80405F88, 10.0f) + 70.0f) * lbl_80406F88;
+    ballAngles.x = (Rand__FloatMax(&lbl_80405F88, 10.0f) + 70.0f) * lbl_80406F88;
     ballAngles.y = lbl_80406F88 * 60.0f;
     if (lbl_804063D0) ballAngles.y = -ballAngles.y;
     Mat33 turn;
@@ -439,7 +439,7 @@ extern "C" void fn_80056064(LoadingScreen* self, float loadTime) {
     lbl_803C578C += lbl_803C5710;
     lbl_803C578C.y += 0.5f;
 
-    fn_8028C858(1);
+    ParticleMgr__SetSuspended(1);
     F32 ambient[3] = { 0.2f, 0.2f, 0.2f };
     SceneLights__SetAmbientColor(ambient);
     HwLight light;
@@ -448,58 +448,58 @@ extern "C" void fn_80056064(LoadingScreen* self, float loadTime) {
     light.color.x = 0.5f;
     light.color.y = 0.8f;
     light.color.z = 0.7f;
-    lbl_804063A0 = fn_8028AD28(&light);
+    lbl_804063A0 = SceneLights__AddLight(&light);
     light.color.x = 0.6f;
     light.color.y = 0.6f;
     light.color.z = 0.4f;
-    lbl_804063A4 = fn_8028AD28(&light);
+    lbl_804063A4 = SceneLights__AddLight(&light);
     lbl_803C5774.instance = &lbl_803C5544;
     lbl_80404F44 = 1;
     lbl_803C5774.flags &= ~0x40000000;
-    if (setup->numPlayers == 2) fn_80055FF4(self, setup->characters[1]);
+    if (setup->numPlayers == 2) LoadingScreen__LoadCharacterModel(self, setup->characters[1]);
 }
 
 // Ends the loading screen: fades it out, waits until the drawing thread has stopped, and frees everything.
-extern "C" void fn_80056A40(LoadingScreen* self) {
+extern "C" void LoadingScreen__End(LoadingScreen* self) {
     OSSuspendThread(lbl_804048C0);
     LoadingQuads* quads = &lbl_804048B0;
     if (quads->progress) {
         EffectHandle__Release(quads->progress);
         quads->progress = 0;
     }
-    fn_80299590(0, 0, 0);
-    fn_80299ED0();
+    Fade__StartOutPreset(0, 0, 0);
+    Fade__UpdateAll();
     OSResumeThread(lbl_804048C0);
-    while (fn_80299860(0)) VIWaitForRetrace();
+    while (Fade__IsActive(0)) VIWaitForRetrace();
     void* message = 0;
     OSSendMessage(lbl_80404BF8, 0, 1);
     OSReceiveMessage(lbl_80404C18, &message, 1);
     TevMaterial__Bind(gGfxContext, 0xF);
-    fn_80299160(4);
+    FrameHook__Clear(4);
     // The bones get their normal size back.
-    fn_802AD470(lbl_80404F1C, 1.0f);
-    fn_802AD470(lbl_80404F20, 1.0f);
-    fn_802AD470(lbl_80404F24, 1.0f);
-    fn_802AD470(lbl_80404F28, 1.0f);
-    fn_802AD470(lbl_80404F2C, 1.0f);
-    fn_8029FA4C(kLoadingSprites);
+    Bone__SetScale(lbl_80404F1C, 1.0f);
+    Bone__SetScale(lbl_80404F20, 1.0f);
+    Bone__SetScale(lbl_80404F24, 1.0f);
+    Bone__SetScale(lbl_80404F28, 1.0f);
+    Bone__SetScale(lbl_80404F2C, 1.0f);
+    EffectHandle__ReleaseGroup(kLoadingSprites);
     EffectHandle__ForgetTextureSetByName(lbl_80404F18);
-    fn_8029D4F8();
-    if (lbl_80404F04) ParticleEmitter_Kill(lbl_80404F04);
+    ShadowMgr__Enable();
+    if (lbl_80404F04) ParticleEmitter__Kill(lbl_80404F04);
     lbl_80404F04 = 0;
-    if (lbl_80404F08) ParticleEmitter_Kill(lbl_80404F08);
+    if (lbl_80404F08) ParticleEmitter__Kill(lbl_80404F08);
     lbl_80404F08 = 0;
-    if (lbl_80404F0C) ParticleEmitter_Kill(lbl_80404F0C);
+    if (lbl_80404F0C) ParticleEmitter__Kill(lbl_80404F0C);
     lbl_80404F0C = 0;
-    if (lbl_80404F10) ParticleEmitter_Kill(lbl_80404F10);
+    if (lbl_80404F10) ParticleEmitter__Kill(lbl_80404F10);
     lbl_80404F10 = 0;
-    if (lbl_80404F14) ParticleEmitter_Kill(lbl_80404F14);
+    if (lbl_80404F14) ParticleEmitter__Kill(lbl_80404F14);
     lbl_80404F14 = 0;
-    fn_8028C858(0);
-    fn_8029A82C(lbl_8040639C);
-    fn_8029B7E8(0);
-    fn_8028AAE8();
-    fn_80055A98(self);
+    ParticleMgr__SetSuspended(0);
+    SceneMgr__DestroyScene(lbl_8040639C);
+    SceneMgr__UseReservedBuckets(0);
+    SceneLights__Reset();
+    LoadingScreen__DestroyTak(self);
     lbl_80404F00 = 0;
 }
 
@@ -512,7 +512,7 @@ static inline float Axis(InputDevice* pad, int axis) {
 // Draws one frame, only in the drawing thread. While the level loads the first pad plays with Tak: the left stick moves
 // the ball around him, the right stick changes his head and feet, L and R his hands, A is slow motion, B another
 // animation, and Y lights two trails of sparks.
-void fn_80056BF0() {
+void LoadingScreen__DrawFrame() {
     if (OSGetCurrentThread() != lbl_804048C0) return;
     CInputMgr* input = gInput;
     input->BeginFrame();
@@ -520,7 +520,7 @@ void fn_80056BF0() {
     float dt = 0.0f;
     if (lbl_80404F44) {
         if (!lbl_80404F40) {
-            dt = (fn_801BC6C4() - lbl_804063A8) * 0.001f;
+            dt = (Timer__GetMilliseconds() - lbl_804063A8) * 0.001f;
             gTime.Tick();
             lbl_804063B0 += dt;
         }
@@ -530,8 +530,8 @@ void fn_80056BF0() {
             FindBone(lbl_803C5544.skeleton, &lbl_80404F24, "footright");
             FindBone(lbl_803C5544.skeleton, &lbl_80404F28, "handleft");
             FindBone(lbl_803C5544.skeleton, &lbl_80404F2C, "handright");
-            fn_802AF19C(lbl_803C5544.skeleton, &lbl_80404F30, "footleft");
-            fn_802AF19C(lbl_803C5544.skeleton, &lbl_80404F31, "footright");
+            Skeleton__FindBoneIdByName(lbl_803C5544.skeleton, &lbl_80404F30, "footleft");
+            Skeleton__FindBoneIdByName(lbl_803C5544.skeleton, &lbl_80404F31, "footright");
         }
 
         // Tak's way along the path
@@ -543,8 +543,8 @@ void fn_80056BF0() {
         }
         lbl_804063C8 += lbl_804063CC * dt;
         lbl_804063C8 = Min(1.0f, lbl_804063C8);
-        lbl_803C5710 = fn_80057E20(lbl_804063C8);
-        Vec3f ahead = fn_80057E20(lbl_804063C8 + 0.01f);
+        lbl_803C5710 = LoadingScreen__PathPoint(lbl_804063C8);
+        Vec3f ahead = LoadingScreen__PathPoint(lbl_804063C8 + 0.01f);
         Vec3f way = ahead - lbl_803C5710;
         float pitch = Atan2(-way.y, LenXZ(way));
         float yaw = Atan2(way.x, way.z);
@@ -568,9 +568,9 @@ void fn_80056BF0() {
             Skeleton__GetBoneModelPosition(lbl_803C5544.skeleton, foot, &center);
             center += lbl_803C5710;
             center.y -= 0.14f;
-            fn_8028C858(0);
-            ParticleEffect_Spawn("foot_grass", &center, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-            fn_8028C858(1);
+            ParticleMgr__SetSuspended(0);
+            ParticleEffect__Spawn("foot_grass", &center, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            ParticleMgr__SetSuspended(1);
         }
         lbl_804063B8 = frame;
 
@@ -623,21 +623,21 @@ void fn_80056BF0() {
         lbl_80404F34 += dt * cStickY;
         if (lbl_80404F34 < 0.7f) lbl_80404F34 = 0.7f;
         else if (lbl_80404F34 > 1.5f) lbl_80404F34 = 1.5f;
-        fn_802AD470(lbl_80404F1C, lbl_80404F34);
+        Bone__SetScale(lbl_80404F1C, lbl_80404F34);
         lbl_80404F38 += dt * cStickX;
         if (lbl_80404F38 >= 1.0f) {
             if (lbl_80404F38 > 1.6f) lbl_80404F38 = 1.6f;
         } else {
             lbl_80404F38 = 1.0f;
         }
-        fn_802AD470(lbl_80404F20, lbl_80404F38);
-        fn_802AD470(lbl_80404F24, lbl_80404F38);
+        Bone__SetScale(lbl_80404F20, lbl_80404F38);
+        Bone__SetScale(lbl_80404F24, lbl_80404F38);
         if (growHands) lbl_80404F3C += dt;
         else if (shrinkHands) lbl_80404F3C -= dt;
         if (lbl_80404F3C > 1.4f) lbl_80404F3C = 1.4f;
         if (lbl_80404F3C < 0.8f) lbl_80404F3C = 0.8f;
-        fn_802AD470(lbl_80404F28, lbl_80404F3C);
-        fn_802AD470(lbl_80404F2C, lbl_80404F3C);
+        Bone__SetScale(lbl_80404F28, lbl_80404F3C);
+        Bone__SetScale(lbl_80404F2C, lbl_80404F3C);
 
         // The trails take two seconds for the path.
         if (sparks) {
@@ -646,7 +646,7 @@ void fn_80056BF0() {
                 lbl_804063D8 = 0.0f;
                 lbl_804063DC = 0;
             }
-            lbl_803C5798 = fn_80057E20(lbl_804063D8);
+            lbl_803C5798 = LoadingScreen__PathPoint(lbl_804063D8);
             lbl_803C57A4 = lbl_803C5798;
             lbl_803C5798.y += 0.1f;
             lbl_803C5798.z -= 0.3f;
@@ -666,21 +666,21 @@ void fn_80056BF0() {
         int normal = other ^ 1;
         bool isNormal = normal != 0;
         if ((lbl_804063C0 && !isNormal) || (!lbl_804063C0 && isNormal)) {
-            fn_802A6700(&lbl_803C5544, normal ? kNormalAnimation : kOtherAnimation, frame, kAnimKeepFrame | 0x80, -1);
+            AnimScript__StartAnimation(&lbl_803C5544, normal ? kNormalAnimation : kOtherAnimation, frame, kAnimKeepFrame | 0x80, -1);
             lbl_804063C0 = normal;
         }
         lbl_804063C4 = slow;
         S16 ticks = (S16)(dt * 300.0f + 0.5f);
         if (slow) ticks = (S16)(dt * 75.0f + 0.5f);
-        fn_802B0D6C(lbl_803C5544.mixer, ticks, 1);
+        AnimMixer__Update(lbl_803C5544.mixer, ticks, 1);
 
         // The ball lights him, and a second light comes from the opposite side.
         Vec3f toBall = lbl_803C578C - center;
-        fn_8028AE7C(lbl_804063A0, &toBall);
+        SceneLights__SetLightPos(lbl_804063A0, &toBall);
         Negate(toBall);
-        fn_8028AE7C(lbl_804063A4, &toBall);
+        SceneLights__SetLightPos(lbl_804063A4, &toBall);
     }
-    lbl_804063A8 = fn_801BC6C4();
+    lbl_804063A8 = Timer__GetMilliseconds();
     if (lbl_804048B0.progress) {
         if (lbl_804063B0 >= lbl_804063AC) {
             EffectHandle__Release(lbl_804048B0.progress);
@@ -689,28 +689,28 @@ void fn_80056BF0() {
             lbl_803C57BC.corners[3].x = lbl_803C57BC.corners[0].x = lbl_804063B0 / lbl_804063AC * 0.39999998f + 0.3f;
         }
     }
-    fn_80299138(2, (int)fn_80057DDC, 0);
-    fn_802D24B4();
+    FrameHook__Set(2, (int)LoadingScreen__DrawSpritesHook, 0);
+    MenuItem__ClearDrawQueue();
     lbl_80406400->background.Draw();
-    fn_802D2420();
-    fn_8028DC5C();
-    fn_80299188();
-    fn_80299160(2);
+    MenuItem__DrawQueued();
+    ParticleMgr__Update();
+    Render__DrawFrame();
+    FrameHook__Clear(2);
 }
 
 // Hook in the middle of a frame: draws only the quads of the loading screen, and leaves the others for the end. In spite of
 // their names EffectHandle__SetFrontPriorityForGroup hides a group and EffectHandle__ClearFrontPriorityForGroup shows it.
-int fn_80057DDC() {
+int LoadingScreen__DrawSpritesHook() {
     EffectHandle__ClearFrontPriorityForGroup(kLoadingSprites);
     EffectHandle__SetFrontPriorityForGroup(0);
-    fn_8029EBE8();
+    EffectHandle__DrawAll();
     EffectHandle__SetFrontPriorityForGroup(kLoadingSprites);
     EffectHandle__ClearFrontPriorityForGroup(0);
     return 1;
 }
 
 // The point t of the path, 0 to 1: a wave from one side of the screen to the other.
-Vec3f fn_80057E20(float t) {
+Vec3f LoadingScreen__PathPoint(float t) {
     if (lbl_804063D0) t = 1.0f - t;
     float start = lbl_80406F68 * -0.25f;
     float wave = sinf(t * (lbl_80406F68 * 2.5f - start) + start);

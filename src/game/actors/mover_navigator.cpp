@@ -18,16 +18,16 @@ extern char lbl_80344E68[], lbl_80344E50[];     // vtables of SingleShapeInterfa
 extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B70[], lbl_80384B20[];   // the last two: CQueryLine, CQueryXZ
 extern char lbl_80344E68[], lbl_80344E50[];     // vtables of SingleShapeInterface and PooledListChunk
 
-IgnoreList* MakeIgnoreList(CActor*, ...) asm("fn_8021E48C");    // the actors up to the first 0
+IgnoreList* MakeIgnoreList(CActor*, ...) asm("CCollisionMgr__MakeIgnoreList");    // the actors up to the first 0
 
-void fn_801F9F00(MoverNavigator* nav, float x, float z, float speed, int moveAnim, float turnSpeed, int turnRightAnim, int turnLeftAnim,
+void MoverNavigator__InitToPoint(MoverNavigator* nav, float x, float z, float speed, int moveAnim, float turnSpeed, int turnRightAnim, int turnLeftAnim,
     int moveWhileTurning, float radius, int stopAtRadius, int snapToRadius, int avoidObstacles, int leadTarget);
-void fn_801FAA04(MoverNavigator* nav);
-int fn_801FB248(MoverNavigator* nav, float yaw, float dist, int bit);
-void fn_801FBFEC(MoverNavigator* nav, float yaw, float dist, int bit);
-int fn_801FC19C(MoverNavigator* nav);
-int fn_801FC230(MoverNavigator* nav, const Vec3f* dir);
-float fn_801FCC18(CSimple* actor, float dist, float radius);
+void MoverNavigator__UpdateTarget(MoverNavigator* nav);
+int MoverNavigator__ProbeDirection(MoverNavigator* nav, float yaw, float dist, int bit);
+void MoverNavigator__SetDetour(MoverNavigator* nav, float yaw, float dist, int bit);
+int MoverNavigator__IsCliffAhead(MoverNavigator* nav);
+int MoverNavigator__IsCliffInDirection(MoverNavigator* nav, const Vec3f* dir);
+float MoverNavigator__ProbeDistance(CSimple* actor, float dist, float radius);
 void Mover__CompactStateList(MoverNavigator* nav);
 }
 
@@ -103,7 +103,7 @@ enum NavigateResult {
     NAVIGATE_CLIFF = 3
 };
 
-// The middle ray of each direction that fn_801FB248 tests. The next two bits are the rays at its sides, +x and -x.
+// The middle ray of each direction that MoverNavigator__ProbeDirection tests. The next two bits are the rays at its sides, +x and -x.
 enum ProbeBit {
     PROBE_AHEAD = 1,
     PROBE_PLUS_45 = 8,
@@ -292,7 +292,7 @@ struct LineQuery : LineQueryBase {
     SegmentRay& GetRay() { return ray; }
     LineQuery* Self() { return this; }
     LineQuery(const TypeId& id = kClass_64000000[0]) : LineQueryBase(id) { SetShape(&ray); }
-    void Destroy(int flags) asm("CastQuery_dtor_a");
+    void Destroy(int flags) asm("CastQuery__dtor_a");
 };
 SIZE_CHECK(LineQuery, sizeof(CQueryLine));
 struct GroundQueryBase : LocalQuery {
@@ -336,7 +336,7 @@ static inline LocalResult* Find(CCollisionMgr* world, LineQuery* query)
     MarkPool* p = &world->pool;
     LocalResult* n = NewResult(p);
     if (!n) return 0;
-    CCollisionMgr_Cast(world, n, p, query);
+    CCollisionMgr__Cast(world, n, p, query);
     if (!n->items) {
         PoolDelete((PooledObject*)(void*)n);
         n = 0;
@@ -354,7 +354,7 @@ static inline int IsTurning(CMover* mover)
 }
 
 // Constructor.
-extern "C" MoverNavigator* fn_801F9DC8(MoverNavigator* nav, CMover* owner)
+extern "C" MoverNavigator* MoverNavigator__ctor(MoverNavigator* nav, CMover* owner)
 {
     nav->owner = owner;
     nav->target = 0;
@@ -366,17 +366,17 @@ extern "C" MoverNavigator* fn_801F9DC8(MoverNavigator* nav, CMover* owner)
 }
 
 // Starts to walk to an actor.
-extern "C" void fn_801F9E80(MoverNavigator* nav, CActor* target, float speed, float turnSpeed, int moveAnim, int turnRightAnim,
+extern "C" void MoverNavigator__InitToActor(MoverNavigator* nav, CActor* target, float speed, float turnSpeed, int moveAnim, int turnRightAnim,
     int turnLeftAnim, int moveWhileTurning, float radius, int stopAtRadius, int snapToRadius, int avoidObstacles, int leadTarget)
 {
-    fn_801F9F00(nav, target->pos.x, target->pos.z, speed, moveAnim, turnSpeed, turnRightAnim, turnLeftAnim, moveWhileTurning, radius,
+    MoverNavigator__InitToPoint(nav, target->pos.x, target->pos.z, speed, moveAnim, turnSpeed, turnRightAnim, turnLeftAnim, moveWhileTurning, radius,
         stopAtRadius, snapToRadius, avoidObstacles, leadTarget);
     nav->target = target;
     Mover__CompactStateList(nav);
 }
 
 // Starts to walk to a point. An owner that is within 0.05 of it on both axes is put there and has arrived.
-extern "C" void fn_801F9F00(MoverNavigator* nav, float x, float z, float speed, int moveAnim, float turnSpeed, int turnRightAnim,
+extern "C" void MoverNavigator__InitToPoint(MoverNavigator* nav, float x, float z, float speed, int moveAnim, float turnSpeed, int turnRightAnim,
     int turnLeftAnim, int moveWhileTurning, float radius, int stopAtRadius, int snapToRadius, int avoidObstacles, int leadTarget)
 {
     nav->target = 0;
@@ -389,7 +389,7 @@ extern "C" void fn_801F9F00(MoverNavigator* nav, float x, float z, float speed, 
     nav->radius = radius;
     NAV_AVOID_OBSTACLES(nav) = 0;
     nav->radiusSq = radius * radius;
-    fn_801FAA04(nav);
+    MoverNavigator__UpdateTarget(nav);
     OWNER(nav)->moveSpeed = speed;
     nav->speed = OWNER(nav)->moveSpeed;
     nav->turnSpeed = turnSpeed;
@@ -412,9 +412,9 @@ extern "C" void fn_801F9F00(MoverNavigator* nav, float x, float z, float speed, 
 }
 
 // One step of the way. Returns a NavigateResult.
-extern "C" int fn_801FA078(MoverNavigator* nav)
+extern "C" int MoverNavigator__Update(MoverNavigator* nav)
 {
-    fn_801FAA04(nav);
+    MoverNavigator__UpdateTarget(nav);
     if (nav->radiusSq != 0.0f) {
         Vec3f d = nav->owner->CActor::pos - lbl_803D5604;
         float distSq = LenSqXZ(d);
@@ -427,15 +427,15 @@ extern "C" int fn_801FA078(MoverNavigator* nav)
                 nav->owner->CActor::pos.z = lbl_803D5604.z - c * nav->radius;
             }
             if (NAV_STOP_AT_RADIUS(nav)) {
-                fn_801E2870(nav->owner, 0);
-                fn_8020B4F8(nav->owner);
+                CFloater__SetMovingToPos(nav->owner, 0);
+                CSimple__ClearRotateToAngle(nav->owner);
             }
             return NAVIGATE_IN_RADIUS;
         }
     }
-    if (LenSqXZ(nav->owner->vel) != 0.0f && fn_801FC19C(nav)) {
-        fn_801E2870(nav->owner, 0);
-        fn_8020B4F8(nav->owner);
+    if (LenSqXZ(nav->owner->vel) != 0.0f && MoverNavigator__IsCliffAhead(nav)) {
+        CFloater__SetMovingToPos(nav->owner, 0);
+        CSimple__ClearRotateToAngle(nav->owner);
         return NAVIGATE_CLIFF;
     }
     float yaw;
@@ -443,18 +443,18 @@ extern "C" int fn_801FA078(MoverNavigator* nav)
     case NAVIGATE_TURN: {
         yaw = Atan2(nav->targetPos.x - nav->owner->CActor::pos.x, nav->targetPos.z - nav->owner->CActor::pos.z);
         if (Abs(WrapPi(yaw - nav->owner->angles.y)) < lbl_80406F88 * 5.0f) {
-            fn_80205680(nav->owner, yaw);
-            fn_8020B4F8(nav->owner);
+            CSimple__SetAngleY(nav->owner, yaw);
+            CSimple__ClearRotateToAngle(nav->owner);
             nav->state = NAVIGATE_START;
         } else {
             nav->owner->vel = lbl_803D613C;
-            fn_80205D20(nav->owner, yaw, nav->turnSpeed, 0.0f, 0.0f);
+            CSimple__RotateToYAngleRotVel(nav->owner, yaw, nav->turnSpeed, 0.0f, 0.0f);
             int anim = nav->turnLeftAnim;
             if (nav->owner->angVel.y > 0.0f) anim = nav->turnRightAnim;
-            if (anim != -1) CActor_StartAnimation(nav->owner, (U16)anim, 1, 0, 0);
+            if (anim != -1) CActor__StartAnimation(nav->owner, (U16)anim, 1, 0, 0);
             if (NAV_MOVE_WHILE_TURNING(nav)) {
                 nav->state = NAVIGATE_START;
-                CMover_MoveForward(nav->owner, OWNER(nav)->moveSpeed);
+                CMover__MoveForward(nav->owner, OWNER(nav)->moveSpeed);
                 nav->speed = OWNER(nav)->moveSpeed;
             } else {
                 nav->state = NAVIGATE_TURNING;
@@ -467,7 +467,7 @@ extern "C" int fn_801FA078(MoverNavigator* nav)
         break;
     case NAVIGATE_START:
         if (IsTurning(OWNER(nav))) {
-            CMover_MoveForward(nav->owner, OWNER(nav)->moveSpeed);
+            CMover__MoveForward(nav->owner, OWNER(nav)->moveSpeed);
             nav->speed = OWNER(nav)->moveSpeed;
             nav->state = NAVIGATE_CURVE;
         } else {
@@ -475,16 +475,16 @@ extern "C" int fn_801FA078(MoverNavigator* nav)
             nav->speed = OWNER(nav)->moveSpeed;
             nav->state = NAVIGATE_STRAIGHT;
         }
-        if (nav->moveAnim != -1) CActor_StartAnimation(nav->owner, (U16)nav->moveAnim, 1, 0, 0);
+        if (nav->moveAnim != -1) CActor__StartAnimation(nav->owner, (U16)nav->moveAnim, 1, 0, 0);
         break;
     case NAVIGATE_CURVE: {
         Vec3f& goal = nav->targetPos;
         yaw = Atan2(goal.x - nav->owner->CActor::pos.x, goal.z - nav->owner->CActor::pos.z);
         if (Abs(WrapPi(yaw - nav->owner->angles.y)) < lbl_80406F88 * 5.0f) {
-            fn_80205680(nav->owner, yaw);
-            fn_8020B4F8(nav->owner);
+            CSimple__SetAngleY(nav->owner, yaw);
+            CSimple__ClearRotateToAngle(nav->owner);
         } else if (NAV_TARGET_MOVED(nav)) {
-            fn_80205D20(nav->owner, yaw, nav->turnSpeed, 0.0f, 0.0f);
+            CSimple__RotateToYAngleRotVel(nav->owner, yaw, nav->turnSpeed, 0.0f, 0.0f);
         } else {
             // A point inside the turning circle cannot be reached: stop and turn on the spot.
             float turnRadius = OWNER(nav)->moveSpeed / nav->turnSpeed;
@@ -502,10 +502,10 @@ extern "C" int fn_801FA078(MoverNavigator* nav)
                     return NAVIGATE_UNDER_WAY;
                 }
             }
-            fn_80205D20(nav->owner, yaw, nav->turnSpeed, 0.0f, 0.0f);
+            CSimple__RotateToYAngleRotVel(nav->owner, yaw, nav->turnSpeed, 0.0f, 0.0f);
         }
         if (IsTurning(OWNER(nav))) {
-            CMover_MoveForward(nav->owner, OWNER(nav)->moveSpeed);
+            CMover__MoveForward(nav->owner, OWNER(nav)->moveSpeed);
             nav->speed = OWNER(nav)->moveSpeed;
         } else {
             OWNER(nav)->Floater_v56(&nav->targetPos, 0.0f);
@@ -519,18 +519,18 @@ extern "C" int fn_801FA078(MoverNavigator* nav)
             nav->state = NAVIGATE_CURVE;
         } else if (!OWNER(nav)->movingToPos) {
             nav->owner->vel = lbl_803D613C;
-            fn_8020B4F8(nav->owner);
+            CSimple__ClearRotateToAngle(nav->owner);
             return NAVIGATE_AT_TARGET;
         }
         break;
     case NAVIGATE_ARRIVED:
         nav->owner->vel = lbl_803D613C;
-        fn_8020B4F8(nav->owner);
+        CSimple__ClearRotateToAngle(nav->owner);
         return NAVIGATE_AT_TARGET;
     }
-    if (LenSqXZ(nav->owner->vel) != 0.0f && fn_801FC19C(nav)) {
-        fn_801E2870(nav->owner, 0);
-        fn_8020B4F8(nav->owner);
+    if (LenSqXZ(nav->owner->vel) != 0.0f && MoverNavigator__IsCliffAhead(nav)) {
+        CFloater__SetMovingToPos(nav->owner, 0);
+        CSimple__ClearRotateToAngle(nav->owner);
         return NAVIGATE_CLIFF;
     }
     return NAVIGATE_UNDER_WAY;
@@ -538,7 +538,7 @@ extern "C" int fn_801FA078(MoverNavigator* nav)
 
 // Finds out where to walk now: to the target, ahead of it if it moves (up to a quarter of a second), or, when something is
 // in the way, to a point at 45 or 90 degrees beside the straight line.
-extern "C" void fn_801FAA04(MoverNavigator* nav)
+extern "C" void MoverNavigator__UpdateTarget(MoverNavigator* nav)
 {
     if (nav->target) lbl_803D5604 = nav->target->pos + nav->targetAdjust * nav->target->Rot();
     else if (NAV_POINT(nav)) lbl_803D5604 = *NAV_POINT(nav) + nav->targetAdjust;
@@ -554,11 +554,11 @@ extern "C" void fn_801FAA04(MoverNavigator* nav)
         CMover* owner = OWNER(nav);
         float distSq = LenSqXZ(owner->CActor::pos - lbl_803D5604);
         if (distSq > 0.1f * 0.1f) {
-            float dist = fn_801FCC18(owner, sqrtf(distSq), nav->radius);
+            float dist = MoverNavigator__ProbeDistance(owner, sqrtf(distSq), nav->radius);
             NAV_PROBED(nav) = 0;
             NAV_BLOCKED(nav) = 0;
             float yaw = Atan2(lbl_803D5604.x - nav->owner->CActor::pos.x, lbl_803D5604.z - nav->owner->CActor::pos.z);
-            fn_801FB248(nav, yaw, dist, PROBE_AHEAD);
+            MoverNavigator__ProbeDirection(nav, yaw, dist, PROBE_AHEAD);
             if (NAV_BLOCKED(nav) & (PROBE_AHEAD * 7)) {
                 // Goes round on the side that it faces, or, facing the obstacle, on the side that is free.
                 int minusFirst = WrapPi(nav->owner->angles.y - yaw) <= 0.0f;
@@ -597,8 +597,8 @@ extern "C" void fn_801FAA04(MoverNavigator* nav)
                     masks[3] = PROBE_MINUS_90 * 7;
                 }
                 for (int i = 0; i < 4; i++) {
-                    if (fn_801FB248(nav, yaw + angles[i], dist, bits[i])) {
-                        fn_801FBFEC(nav, yaw + angles[i], dist, bits[i]);
+                    if (MoverNavigator__ProbeDirection(nav, yaw + angles[i], dist, bits[i])) {
+                        MoverNavigator__SetDetour(nav, yaw + angles[i], dist, bits[i]);
                         NAV_DETOUR_POSITIVE(nav) = angles[i] > 0.0f;
                         return;
                     }
@@ -606,12 +606,12 @@ extern "C" void fn_801FAA04(MoverNavigator* nav)
                 // Nothing is free: at 90 degrees, on a side where not all three rays are blocked.
                 for (int i = 2; i < 4; i++) {
                     if ((NAV_BLOCKED(nav) & masks[i]) != masks[i]) {
-                        fn_801FBFEC(nav, yaw + angles[i], dist, bits[i]);
+                        MoverNavigator__SetDetour(nav, yaw + angles[i], dist, bits[i]);
                         NAV_DETOUR_POSITIVE(nav) = angles[i] > 0.0f;
                         return;
                     }
                 }
-                fn_801FBFEC(nav, yaw + angles[2], dist, bits[2]);
+                MoverNavigator__SetDetour(nav, yaw + angles[2], dist, bits[2]);
                 NAV_DETOUR_POSITIVE(nav) = angles[2] > 0.0f;
                 return;
             }
@@ -628,7 +628,7 @@ extern "C" void fn_801FAA04(MoverNavigator* nav)
 
 // Whether the owner can walk dist far at this yaw. One ray starts half a unit above its position; if that one is free, or
 // the owner already faces the obstacle ahead, two more start at its sides. bit is a ProbeBit.
-extern "C" int fn_801FB248(MoverNavigator* nav, float yaw, float dist, int bit)
+extern "C" int MoverNavigator__ProbeDirection(MoverNavigator* nav, float yaw, float dist, int bit)
 {
     Mtx33 rot;
     rot.Ref().SetRotY(yaw);
@@ -683,7 +683,7 @@ extern "C" int fn_801FB248(MoverNavigator* nav, float yaw, float dist, int bit)
 }
 
 // Makes a detour: walks to the point at this yaw and distance from the owner, half a unit up. The last argument is not used.
-extern "C" void fn_801FBFEC(MoverNavigator* nav, float yaw, float dist, int)
+extern "C" void MoverNavigator__SetDetour(MoverNavigator* nav, float yaw, float dist, int)
 {
     Mtx33 rot;
     rot.Ref().SetRotY(yaw);
@@ -697,16 +697,16 @@ extern "C" void fn_801FBFEC(MoverNavigator* nav, float yaw, float dist, int)
 }
 
 // Whether a cliff is in front of the owner.
-extern "C" int fn_801FC19C(MoverNavigator* nav)
+extern "C" int MoverNavigator__IsCliffAhead(MoverNavigator* nav)
 {
     Vec3f ahead = nav->probe * nav->owner->rot;
-    return fn_801FC230(nav, &ahead);
+    return MoverNavigator__IsCliffInDirection(nav, &ahead);
 }
 
 static inline bool Hits(GroundQuery& query) { return gCollision->Find((CStageEntity*)(void*)&query) != 0; }
 
 // Whether the ground in the direction dir, as far away as probe is long, is missing or lower than the owner can step.
-extern "C" int fn_801FC230(MoverNavigator* nav, const Vec3f* dir)
+extern "C" int MoverNavigator__IsCliffInDirection(MoverNavigator* nav, const Vec3f* dir)
 {
     if (!nav->cliffCheck) return 0;
     Vec3f d = *dir;
@@ -728,7 +728,7 @@ extern "C" int fn_801FC230(MoverNavigator* nav, const Vec3f* dir)
 }
 
 // How far to look for obstacles: dist and a margin for the length of the owner, without the radius, at most 4.
-extern "C" float fn_801FCC18(CSimple* actor, float dist, float radius)
+extern "C" float MoverNavigator__ProbeDistance(CSimple* actor, float dist, float radius)
 {
     float reach = dist;
     reach += ((ObbShape*)actor->ActorInterface_v14())->box.hi.z * 1.25f;
@@ -753,7 +753,7 @@ extern "C" void Mover__CompactStateList(MoverNavigator* nav)
 }
 
 // Saves or restores the whole navigator. The record holds the save keys of the owner and the target.
-extern "C" int fn_801FCD24(MoverNavigator* nav, MoverNavigator* record, int save)
+extern "C" int MoverNavigator__Serialize(MoverNavigator* nav, MoverNavigator* record, int save)
 {
     if (save) {
         *record = *nav;
@@ -762,7 +762,7 @@ extern "C" int fn_801FCD24(MoverNavigator* nav, MoverNavigator* record, int save
         if (target) *(U32*)&record->target = target->saveKey;
     } else {
         *nav = *record;
-        nav->owner = (CSimple*)fn_802A5D44(*(S32*)&nav->owner);
-        nav->target = (CActor*)fn_802A5D44(*(S32*)&nav->target);
+        nav->owner = (CSimple*)CActorMgr__FindBySaveKey(*(S32*)&nav->owner);
+        nav->target = (CActor*)CActorMgr__FindBySaveKey(*(S32*)&nav->target);
     }
 }

@@ -8,7 +8,7 @@
 #include "game/variables.h"
 
 extern "C" {
-void fn_802A5430(ts_Actor* ts, int thread, ts_Script* script);
+void AnimScript__CreateThread(ts_Actor* ts, int thread, ts_Script* script);
 void AnimScript__SetLabelAddress(ts_Actor* ts, int thread, int entry);
 }
 
@@ -27,9 +27,9 @@ extern "C" IdGenerator* IdGenerator__Construct(IdGenerator* self)
 }
 
 // Destructor
-extern "C" void fn_802A52A0(IdGenerator* self, int flags) { if (flags & 1) operator delete(self); }
+extern "C" void IdGenerator__Destroy(IdGenerator* self, int flags) { if (flags & 1) operator delete(self); }
 
-extern "C" void fn_802A52C8(IdGenerator* self, int next) { self->next = next; }
+extern "C" void IdGenerator__SetNext(IdGenerator* self, int next) { self->next = next; }
 
 extern "C" void ts_Init(IdGenerator* self)
 {
@@ -38,7 +38,7 @@ extern "C" void ts_Init(IdGenerator* self)
 }
 
 // Keeps the ids that are given out so far: from now on ts_Init goes back to the next one.
-extern "C" void fn_802A52E4(IdGenerator* self)
+extern "C" void IdGenerator__Commit(IdGenerator* self)
 {
     if (self->enabled) self->first = self->next;
 }
@@ -52,7 +52,7 @@ extern "C" int IdGenerator__Allocate(IdGenerator* self)
 }
 
 // The database object of a thread's script file.
-extern "C" int fn_802A5328(ts_Actor* ts, int thread)
+extern "C" int AnimScript__GetThreadSource(ts_Actor* ts, int thread)
 {
     ts_Thread* t = ts->threads[thread];
     if (!t) return 0;
@@ -62,18 +62,18 @@ extern "C" int fn_802A5328(ts_Actor* ts, int thread)
 // Finds a script, from its file if it is not in the database yet, and makes the thread if `create` is set.
 extern "C" int AnimScript__LoadThread(ts_Actor* ts, int thread, const char* name, int type, int create)
 {
-    char* script = (char*)fn_801C0258(name);
+    char* script = (char*)AnimScript__FindCode(name);
     if (script == 0) {
         void* file = (void*)dblLoad(name, 0, 0);
         if (file == 0) return 0;
         script = dblFindSection(type, "1000", file, 0);
-        fn_801C0230(script, name);
+        AnimScript__RegisterCode(script, name);
     }
     if (script != 0) {
         if (create == 0) return 1;
         int unused;
-        fn_802A5430(ts, thread, (ts_Script*)script);
-        ts->threads[thread]->source = fn_80273E4C((int)name, (int)&unused);
+        AnimScript__CreateThread(ts, thread, (ts_Script*)script);
+        ts->threads[thread]->source = Database__GetFirstRecordId((int)name, (int)&unused);
         if ((unsigned)thread <= TS_THREAD_ANIM3) ts->threads[thread]->flags |= TS_STARTED;
         return 1;
     }
@@ -82,7 +82,7 @@ extern "C" int AnimScript__LoadThread(ts_Actor* ts, int thread, const char* name
 
 // Makes a thread. Its arrays are one block, in the order natives, nativeArgs, vars, varTypes, stack, stackTypes, callStack;
 // the part from vars on is its state in save data.
-extern "C" void fn_802A5430(ts_Actor* ts, int thread, ts_Script* script)
+extern "C" void AnimScript__CreateThread(ts_Actor* ts, int thread, ts_Script* script)
 {
     int total = 0;
     int size;
@@ -187,7 +187,7 @@ extern "C" void fn_802A5430(ts_Actor* ts, int thread, ts_Script* script)
 }
 
 // Frees a thread and the strings of its variables.
-extern "C" void fn_802A57D4(ts_Actor* ts, int thread)
+extern "C" void AnimScript__DestroyThread(ts_Actor* ts, int thread)
 {
     ts_Thread* t = ts->threads[thread];
     if (t->vars) {
@@ -254,7 +254,7 @@ extern "C" void ts_Advance(ts_Actor* ts, int thread, int ticks)
     if (!ts->threads[thread]->pc) return;
     ts->threads[thread]->ticksLeft = ts->threads[thread]->ticksLeft - ticks;
     if (ts->threads[thread]->ticksLeft > 0) return;
-    Profiler_Start(PROFILE_SCRIPT_PROCESSING);
+    Profiler__Start(PROFILE_SCRIPT_PROCESSING);
     ts->threads[thread]->ticksLeft = 0;
     if ((ts->threads[thread]->flags & (TS_TRACE | TS_TRACE2)) != 0) {
         const char* name = 0;
@@ -272,7 +272,7 @@ extern "C" void ts_Advance(ts_Actor* ts, int thread, int ticks)
         ts->threads[thread]->pc = pc + 1;
         stop = lbl_803A9094[op](ts, thread, &ts->threads[thread]->pc);
     } while (stop != 1);
-    Profiler_Stop(PROFILE_SCRIPT_PROCESSING);
+    Profiler__Stop(PROFILE_SCRIPT_PROCESSING);
 }
 
 // Copies the values of the variables that both scripts declare.
@@ -298,7 +298,7 @@ static inline U32 AddString(U32 size, const char* s)
 }
 
 // Bytes of save data that a thread needs, a multiple of 16: the header, the state and the strings.
-extern "C" int fn_802A5C14(ts_Actor* ts, int thread)
+extern "C" int AnimScript__GetThreadSaveSize(ts_Actor* ts, int thread)
 {
     ts_Thread* t = ts->threads[thread];
     unsigned strings = 0;

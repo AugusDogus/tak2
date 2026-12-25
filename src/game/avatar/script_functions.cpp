@@ -20,9 +20,9 @@ enum { kSpiritCat = 1 };             // CGameMgr::guise
 extern "C" {
 extern S32 lbl_80404E08;                // set by a script: no Dreamshaker in the last level
 
-int fn_80115264(CAvatar* self);
-void fn_80115440(CAvatar* self, int weapon, int show);
-int fn_8011551C(CAvatar* self);
+int Avatar__CanUseThwark(CAvatar* self);
+void Avatar__ShowWeaponBone(CAvatar* self, int weapon, int show);
+int Avatar__GetThwarkBone(CAvatar* self);
 
 // Makes a function callable from the scripts. Declared with a result that it does not set, like the next one.
 int AvatarRegisterScriptFunction(CAvatar* self, void* function, const char* name, int arg)
@@ -37,20 +37,20 @@ int AvatarRegisterScriptMethod(CAvatar* self, void* functor, const char* name)
 }
 
 // Script stack and variables of the avatar.
-void fn_8011507C(CAvatar* self, int value, int thread) { ts_PushInt(self->ts, thread, value); }
-int fn_801150AC(CAvatar* self, int thread) { return ts_PopInt(self->ts, thread); }
-float fn_801150D0(CAvatar* self, int thread) { return ts_PopFloat(self->ts, thread); }
+void AvatarPushInt(CAvatar* self, int value, int thread) { ts_PushInt(self->ts, thread, value); }
+int AvatarPopInt(CAvatar* self, int thread) { return ts_PopInt(self->ts, thread); }
+float AvatarPopFloat(CAvatar* self, int thread) { return ts_PopFloat(self->ts, thread); }
 
-void CActor_SetAnimScriptVarInt(CActor* self, const char* name, int value, int thread) { ts_SetVarInt(self->ts, thread, name, value); }
+void CActor__SetAnimScriptVarInt(CActor* self, const char* name, int value, int thread) { ts_SetVarInt(self->ts, thread, name, value); }
 void AvatarSetScriptVarFloat(CAvatar* self, const char* name, float value, int thread) { ts_SetVarFloat(self->ts, thread, name, value); }
 int AvatarGetScriptVarInt(CAvatar* self, const char* name, int thread) { return ts_GetVarInt(self->ts, thread, name); }
-float fn_8011518C(CAvatar* self, const char* name, int thread) { return ScriptGetVariableFloat((char*)self->ts, thread, name); }
+float AvatarGetScriptVarFloat(CAvatar* self, const char* name, int thread) { return ScriptGetVariableFloat((char*)self->ts, thread, name); }
 
 // Script (rate): speed of the animation of the calling thread.
 void SetAnimationRate(CAvatar* self, int thread)
 {
     float rate = ts_PopFloat(self->ts, thread);
-    fn_802B01AC((char*)&self->ts->players[thread], rate);
+    AnimPlayer__SetRate((char*)&self->ts->players[thread], rate);
 }
 
 // Script (weapon, show)
@@ -58,7 +58,7 @@ void ShowBoneWeapon(CAvatar* self, int thread)
 {
     int show = 1;
     if (!ts_PopInt(self->ts, thread)) show = 0;
-    fn_80115440(self, ts_PopInt(self->ts, thread), show);
+    Avatar__ShowWeaponBone(self, ts_PopInt(self->ts, thread), show);
 }
 }
 
@@ -78,7 +78,7 @@ static inline bool HasWeaponThread(ts_Actor* ts)
 
 extern "C" {
 // Whether the avatar has a body that can use the thwark: its own, or that of Lok, Jibolba or the Dead Juju.
-int fn_80115264(CAvatar* self)
+int Avatar__CanUseThwark(CAvatar* self)
 {
     U32 guise = self->inventory->guise;
     int can = 0;
@@ -94,26 +94,26 @@ int fn_80115264(CAvatar* self)
     return can;
 }
 
-int fn_801152A8(CAvatar* self)
+int Avatar__GetThwarkState(CAvatar* self)
 {
-    if (!fn_80115264(self) || !HasWeaponThread(self->ts)) return 0;
+    if (!Avatar__CanUseThwark(self) || !HasWeaponThread(self->ts)) return 0;
     return AvatarGetScriptVarInt(self, "thwarkState", TS_THREAD_ANIM2);
 }
 
 // State 0 also ends the charge.
-void fn_80115318(CAvatar* self, int state)
+void Avatar__SetThwarkState(CAvatar* self, int state)
 {
-    if (!fn_80115264(self) || !HasWeaponThread(self->ts)) return;
+    if (!Avatar__CanUseThwark(self) || !HasWeaponThread(self->ts)) return;
     if (!state) self->charge = 0.0f;
-    CActor_SetAnimScriptVarInt(self, "thwarkState", state, TS_THREAD_ANIM2);
+    CActor__SetAnimScriptVarInt(self, "thwarkState", state, TS_THREAD_ANIM2);
 }
 
 // Puts the bolas away and ends the sound that a script started.
-void fn_8011539C(CAvatar* self)
+void Avatar__ResetBolas(CAvatar* self)
 {
-    if (!fn_80115264(self) || !HasWeaponThread(self->ts)) return;
-    CActor_SetAnimScriptVarInt(self, "bolaState", 0, TS_THREAD_ANIM2);
-    CActor_SetAnimScriptVarInt(self, "bolaMode", 0, TS_THREAD_ANIM2);
+    if (!Avatar__CanUseThwark(self) || !HasWeaponThread(self->ts)) return;
+    CActor__SetAnimScriptVarInt(self, "bolaState", 0, TS_THREAD_ANIM2);
+    CActor__SetAnimScriptVarInt(self, "bolaMode", 0, TS_THREAD_ANIM2);
     if (self->scriptSound) {
         AvatarStopLoopSfx(self, 0);
         self->scriptSound = 0;
@@ -121,14 +121,14 @@ void fn_8011539C(CAvatar* self)
 }
 
 // Shows or hides the bone of a weapon. The thwark cannot be hidden while it is in use; only the spirit cat has claws.
-void fn_80115440(CAvatar* self, int weapon, int show)
+void Avatar__ShowWeaponBone(CAvatar* self, int weapon, int show)
 {
-    int thwarkState = fn_801152A8(self);
+    int thwarkState = Avatar__GetThwarkState(self);
     int bone;
     switch (weapon) {
     case kShowThwark:
         if (!show && thwarkState) show = 1;
-        bone = fn_8011551C(self);
+        bone = Avatar__GetThwarkBone(self);
         break;
     case kShowBolas:
         bone = self->bolasBone;
@@ -141,13 +141,13 @@ void fn_80115440(CAvatar* self, int weapon, int show)
         break;
     }
     if (bone != kNoBone) {
-        fn_8023BD50((char*)self, bone, show);
-        if (fn_80115264(self)) fn_802AE24C(fn_8023B9D0(self, bone));
+        CActor__ShowBone((char*)self, bone, show);
+        if (Avatar__CanUseThwark(self)) Bone__GetWorldMatrix(CActor__GetBoneById(self, bone));
     }
 }
 
 // Bone of the thwark, or of the Dreamshaker that takes its place from the Moon Juju Interlude on.
-int fn_8011551C(CAvatar* self)
+int Avatar__GetThwarkBone(CAvatar* self)
 {
     switch (gWorld->setup->level) {
     case LEVEL_ST2MJINT:
@@ -172,7 +172,7 @@ int fn_8011551C(CAvatar* self)
 void ShowSnowboard(CAvatar* self, int thread)
 {
     int bone = self->snowboardBone;
-    fn_8023BD50((char*)self, bone, ts_PopInt(self->ts, thread) != 0);
+    CActor__ShowBone((char*)self, bone, ts_PopInt(self->ts, thread) != 0);
 }
 
 // Script (x, y, z): moves the avatar by a vector in its own space. The follow camera moves with it at once.
@@ -184,7 +184,7 @@ void OffsetActor(CAvatar* self, int thread)
     v->y = ts_PopFloat(self->ts, thread);
     v->x = ts_PopFloat(self->ts, thread);
     self->pos += *v * self->rot;
-    fn_800FE9B0(CameraList_Find(&self->camera->stack, kFollowCam));
+    FollowCamera__ResetTargetPoints(CameraList__Find(&self->camera->stack, kFollowCam));
     self->Actor_v17();
 }
 

@@ -23,7 +23,7 @@ SIZE_CHECK(ItemWheelEntry, 0xC);
 
 extern "C" {
 // Bone of the thwark, or of the dreamshaker in some levels. It takes the avatar, but Avatar__LaunchWeapon does not pass it.
-int GetWeaponBone() asm("fn_8011551C");
+int GetWeaponBone() asm("Avatar__GetThwarkBone");
 }
 
 static inline CAvatar* PopAvatar(ts_Actor* ts, int thread) { return (CAvatar*)ts_PopActor(ts, thread, 0); }
@@ -52,7 +52,7 @@ extern "C" {
 // Asks for the standard state of the roam mode for the first player.
 void Avatar__RequestStandardRoam() {
     CAvatar* avatar = gWorld->GetPlayer(0);
-    if (avatar->mode == AVATAR_MODE_ROAM) fn_80130734(avatar->modes[AVATAR_MODE_ROAM]);
+    if (avatar->mode == AVATAR_MODE_ROAM) AvatarModeRoam__StartStandard(avatar->modes[AVATAR_MODE_ROAM]);
 }
 
 // Pushes the label of the animation thread. The second argument is not used.
@@ -86,18 +86,18 @@ void Avatar__RemoveHandItem(ts_Actor* ts, int thread) {
     if (item == 2) {
     } else if (item == 1) {
     } else {
-        fn_8011BDD8(inventory, quick ? 1 : 0);
+        AvatarInventory__ClearHand(inventory, quick ? 1 : 0);
     }
 }
 
 void Avatar__SetHealth(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
-    fn_80115A54(avatar, ts_PopFloat(ts, thread));
+    CAvatar__SetHealth(avatar, ts_PopFloat(ts, thread));
 }
 
 void Avatar__ReduceHealth(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
-    fn_80115880(avatar, -ts_PopFloat(ts, thread));
+    CAvatar__AdjustHealth(avatar, -ts_PopFloat(ts, thread));
 }
 
 // Pushes the health as a share of the maximum.
@@ -108,7 +108,7 @@ void Avatar__GetHealth(ts_Actor* ts, int thread) {
 
 void Avatar__EnableControls(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
-    fn_8010F108(avatar, ts_PopInt(ts, thread) == 1);
+    CAvatar__EnableControl(avatar, ts_PopInt(ts, thread) == 1);
 }
 
 void Avatar__Hide(ts_Actor* ts, int thread) {
@@ -118,7 +118,7 @@ void Avatar__Hide(ts_Actor* ts, int thread) {
 }
 
 void Avatar__GetSelectedWeaponID(ts_Actor* ts, int thread) {
-    ts_PushInt(ts, thread, fn_8008640C(&PopAvatar(ts, thread)->weapons.inventory));
+    ts_PushInt(ts, thread, WeaponInventory__GetCurrentType(&PopAvatar(ts, thread)->weapons.inventory));
 }
 
 // Always asks the first player.
@@ -133,7 +133,7 @@ void Avatar__IsOnGround(ts_Actor* ts, int thread) {
 void Avatar__PlaceInWorld(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
     Vec3f* pos = (Vec3f*)ts_PopInt(ts, thread);
-    fn_80111894(avatar, pos, Rad(ts_PopFloat(ts, thread)));
+    CAvatar__PlaceAt(avatar, pos, Rad(ts_PopFloat(ts, thread)));
 }
 
 void Avatar__PlaceInWorldXYZ(ts_Actor* ts, int thread) {
@@ -143,7 +143,7 @@ void Avatar__PlaceInWorldXYZ(ts_Actor* ts, int thread) {
     float z = ts_PopFloat(ts, thread);
     float heading = ts_PopFloat(ts, thread);
     Vec3f pos(x, y, z);
-    fn_80111894(avatar, &pos, Rad(heading));
+    CAvatar__PlaceAt(avatar, &pos, Rad(heading));
 }
 
 // The heading is in radians here.
@@ -157,19 +157,19 @@ void Avatar__SetHeading(ts_Actor* ts, int thread) {
 void Avatar__AddWeapon(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
     int id = ts_PopInt(ts, thread);
-    fn_800862D4((char*)&avatar->weapons.inventory, id);
+    WeaponInventory__Add((char*)&avatar->weapons.inventory, id);
 }
 }
 
 static inline void SelectWeapon(AvatarWeapons* weapons, int id, int hand) {
-    fn_80086358(&weapons->inventory, id);
+    WeaponInventory__Select(&weapons->inventory, id);
     weapons->hand = hand;
 }
 
 // Puts the weapon away and selects none.
 static inline void DropWeapon(CAvatar* avatar) {
     AvatarWeapons* weapons = &avatar->weapons;
-    fn_8011E308(weapons, 0);
+    AvatarWeapons__Hide(weapons, 0);
     SelectWeapon(weapons, kWeaponNone, 1);
 }
 
@@ -184,8 +184,8 @@ void Avatar__SelectWeapon(ts_Actor* ts, int thread) {
 void Avatar__RemoveWeapon(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
     DropWeapon(avatar);
-    fn_8011B9B8(avatar->inventory, AVATAR_ITEM_NONE, 0, 1.0f);
-    fn_8011B814(avatar->inventory, AVATAR_ITEM_NONE, 0);
+    AvatarInventory__AddItem(avatar->inventory, AVATAR_ITEM_NONE, 0, 1.0f);
+    AvatarInventory__TakeInHand(avatar->inventory, AVATAR_ITEM_NONE, 0);
 }
 
 // The next shot goes along the z axis of a bone.
@@ -196,8 +196,8 @@ void Avatar__SetWeaponShotDirToBone(ts_Actor* ts, int thread) {
     int owned;
     CAvatar* avatar = PopAvatar(ts, thread);
     char* name = ts_PopString(ts, thread, &owned);
-    CActor_GetBoneMatrix(avatar, name, &bone);
-    fn_8023BB9C(avatar, bone, &boneRot);
+    CActor__GetBoneMatrix(avatar, name, &bone);
+    CActor__GetBoneRotation(avatar, bone, &boneRot);
     Mtx33 rot;
     {
         Mtx33 product;
@@ -213,7 +213,7 @@ void Avatar__SetWeaponShotDirToBone(ts_Actor* ts, int thread) {
 // is not set, the weapon is dropped instead.
 void Avatar__LaunchWeapon(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
-    if (!avatar->unk_6374 && !fn_8023BD8C(avatar, GetWeaponBone())) {
+    if (!avatar->unk_6374 && !CActor__IsBoneRenderable(avatar, GetWeaponBone())) {
         DropWeapon(avatar);
     } else {
         AvatarWeapons* weapons = &avatar->weapons;
@@ -241,7 +241,7 @@ void Avatar__LaunchWeaponSpecial(ts_Actor* ts, int thread) {
 // Keeps the shot direction that was set before.
 void Avatar__LaunchWeaponNoShotDir(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
-    if (!avatar->unk_6374 && !fn_8023BD8C(avatar, fn_8011551C(avatar))) {
+    if (!avatar->unk_6374 && !CActor__IsBoneRenderable(avatar, Avatar__GetThwarkBone(avatar))) {
         DropWeapon(avatar);
     } else {
         AvatarWeapons* weapons = &avatar->weapons;
@@ -257,7 +257,7 @@ void Avatar__LaunchWeaponAtTarget(ts_Actor* ts, int thread) {
     float y = ts_PopFloat(ts, thread);
     float z = ts_PopFloat(ts, thread);
     float scale = ts_PopFloat(ts, thread);
-    if (!avatar->unk_6374 && !fn_8023BD8C(avatar, fn_8011551C(avatar))) {
+    if (!avatar->unk_6374 && !CActor__IsBoneRenderable(avatar, Avatar__GetThwarkBone(avatar))) {
         DropWeapon(avatar);
     } else {
         AvatarWeapons* weapons = &avatar->weapons;
@@ -281,9 +281,9 @@ void Avatar__WeaponHand(ts_Actor* ts, int thread) {
     avatar->weapons.hand = ts_PopInt(ts, thread);
 }
 
-void Avatar__ShowWeapon(ts_Actor* ts, int thread) { fn_8011E288(&PopAvatar(ts, thread)->weapons, 1); }
+void Avatar__ShowWeapon(ts_Actor* ts, int thread) { AvatarWeapons__Show(&PopAvatar(ts, thread)->weapons, 1); }
 
-void Avatar__HideWeapon(ts_Actor* ts, int thread) { fn_8011E308(&PopAvatar(ts, thread)->weapons, 1); }
+void Avatar__HideWeapon(ts_Actor* ts, int thread) { AvatarWeapons__Hide(&PopAvatar(ts, thread)->weapons, 1); }
 
 // State 0 also ends the effect of the charged thwark.
 void Avatar__SetAnim2ThwarkState(ts_Actor* ts, int thread) {
@@ -292,11 +292,11 @@ void Avatar__SetAnim2ThwarkState(ts_Actor* ts, int thread) {
     if (!state) {
         int emitter = AvatarGetScriptVarInt((char*)avatar, "thwarkChargeEmitterHandle", 0);
         if (emitter) {
-            fn_80287308((void*)emitter);
-            CActor_SetAnimScriptVarInt((char*)avatar, "thwarkChargeEmitterHandle", 0, 0);
+            Attacher__FreeById((void*)emitter);
+            CActor__SetAnimScriptVarInt((char*)avatar, "thwarkChargeEmitterHandle", 0, 0);
         }
     }
-    fn_80115318(avatar, state);
+    Avatar__SetThwarkState(avatar, state);
 }
 
 // Sets the label of the second animation thread, not while a guise is worn.
@@ -325,7 +325,7 @@ void Avatar__GetAvatarID(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, PopA
 void Avatar__AddItemToInventory(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
     int item = ts_PopInt(ts, thread);
-    fn_8011B9B8(avatar->inventory, item, 0, 1.0f);
+    AvatarInventory__AddItem(avatar->inventory, item, 0, 1.0f);
 }
 
 // The last argument is not used. The name is not freed, as in the original.
@@ -341,7 +341,7 @@ void Avatar__GetInventoryIdFromPickupName(ts_Actor* ts, int thread) {
 void Avatar__RemoveItemFromInventory(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
     int item = ts_PopInt(ts, thread);
-    if (avatar->inventory->Has(item)) fn_8011BC54(avatar->inventory, item, 0, 1.0f);
+    if (avatar->inventory->Has(item)) AvatarInventory__UseItem(avatar->inventory, item, 0, 1.0f);
 }
 
 void Avatar__CheckForInventoryItem(ts_Actor* ts, int thread) {
@@ -360,10 +360,10 @@ void Avatar__CheckForInventoryHandItem(ts_Actor* ts, int thread) {
 
 void Avatar__Respawn(ts_Actor* ts, int thread) {
     ts_PopActor(ts, thread, 0);
-    fn_8006CBE0(gWorld, 0);
+    CWorld__RespawnPlayer(gWorld, 0);
 }
 
-void Avatar__Kill(ts_Actor* ts, int thread) { fn_80110C5C(PopAvatar(ts, thread), 1); }
+void Avatar__Kill(ts_Actor* ts, int thread) { CAvatar__Kill(PopAvatar(ts, thread), 1); }
 
 // Arguments: avatar, point, heading in radians.
 void Avatar__SetSpawnPoint(ts_Actor* ts, int thread) {
@@ -375,7 +375,7 @@ void Avatar__SetSpawnPoint(ts_Actor* ts, int thread) {
     pos.x = point->x;
     p->y = point->y;
     p->z = point->z;
-    fn_8011167C(avatar, pos, heading);
+    CAvatar__SetSafePlace(avatar, pos, heading);
 }
 
 // The avatar is the last argument here.
@@ -387,24 +387,24 @@ void Avatar__SetSpawnPointPos(ts_Actor* ts, int thread) {
     p->z = ts_PopFloat(ts, thread);
     float heading = ts_PopFloat(ts, thread);
     CAvatar* avatar = PopAvatar(ts, thread);
-    fn_8011167C(avatar, *p, heading);
+    CAvatar__SetSafePlace(avatar, *p, heading);
 }
 
 // Takes the cost of the item selected in the wheel.
 void Avatar__DeductJujuMana(ts_Actor* ts, int thread) {
     AvatarInventory* inventory = PopAvatar(ts, thread)->inventory;
-    fn_8011B2A8(inventory, ((ItemWheelEntry*)inventory->wheelA)[inventory->selectedA].cost);
+    AvatarInventory__TakeJuju(inventory, ((ItemWheelEntry*)inventory->wheelA)[inventory->selectedA].cost);
 }
 
 void Avatar__StartAnimation(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
-    CAvatar_StartAnimation(avatar, (unsigned short)ts_PopInt(ts, thread), 0, 0, 0, 1);
+    CAvatar__StartAnimation(avatar, (unsigned short)ts_PopInt(ts, thread), 0, 0, 0, 1);
 }
 
 void Avatar__IsCarryingSheep(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
     int carrying = 0;
-    if (avatar->mode == AVATAR_MODE_ROAM) carrying = fn_8013D230(avatar->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP;
+    if (avatar->mode == AVATAR_MODE_ROAM) carrying = AvatarModeRoam__GetStateId(avatar->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP;
     ts_PushInt(ts, thread, carrying);
 }
 
@@ -415,8 +415,8 @@ void Avatar__HealingFeathers(ts_Actor* ts, int thread) {
     char name[16] = "bigf!x";
     for (i = 1; i <= 6; i++) {
         name[5] = '0' + i;
-        char* bone = fn_8023B9F8(avatar, name);
-        if (bone) fn_80286054("Healed", (char*)avatar, bone, 1.5f, 0.0f);
+        char* bone = CActor__GetBoneByName(avatar, name);
+        if (bone) Attacher__AttachEmitterToBone("Healed", (char*)avatar, bone, 1.5f, 0.0f);
     }
 }
 
@@ -436,7 +436,7 @@ void Avatar__IsRoamSheep(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 1);
     CSimple* place = (CSimple*)ts_PopActor(ts, thread, 0);
     if (avatar->mode == AVATAR_MODE_ROAM) {
-        if (fn_8013D230(avatar->CurrentMode()) == AVATAR_ROAM_SHEEP) {
+        if (AvatarModeRoam__GetStateId(avatar->CurrentMode()) == AVATAR_ROAM_SHEEP) {
             if (RoamState(avatar->CurrentMode())->flags & 8) {
                 if (avatar->held == actor || avatar == actor) {
                     ts_PushInt(ts, thread, 1);
@@ -467,7 +467,7 @@ void Avatar__IsRoamSheep(ts_Actor* ts, int thread) {
 
 void Avatar__IsRoamSheepMode(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
-    if (avatar->mode == AVATAR_MODE_ROAM && fn_8013D230(avatar->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP)
+    if (avatar->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(avatar->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP)
         ts_PushInt(ts, thread, 1);
     else ts_PushInt(ts, thread, 0);
 }
@@ -489,7 +489,7 @@ void Avatar__YVelocityToReachHeight(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
     float from = ts_PopFloat(ts, thread);
     float to = ts_PopFloat(ts, thread);
-    ts_PushFloat(ts, thread, fn_801B6C00(from, to, -avatar->tuning.Gravity));
+    ts_PushFloat(ts, thread, MathUtil__YVelocityToReachHeight(from, to, -avatar->tuning.Gravity));
 }
 
 // Sets camera distances that hold until the same script calls this with on = 0.
@@ -499,13 +499,13 @@ void Avatar__SetGlideCameraParms(ts_Actor* ts, int thread) {
     float back = ts_PopFloat(ts, thread);
     float height = ts_PopFloat(ts, thread);
     float distance = ts_PopFloat(ts, thread);
-    fn_8010F578(avatar, on ? 1 : 0, ts, back, height, distance);
+    CAvatar__SetGlideCameraOverride(avatar, on ? 1 : 0, ts, back, height, distance);
 }
 
 // Turns the first player by a share (0 to 1) of the way toward the follow camera.
 void Avatar__TurnTowardCamera(ts_Actor* ts, int thread) {
     float share = ts_PopFloat(ts, thread);
-    FollowCamera* camera = (FollowCamera*)CameraList_Find(&gCameraMgr->stack, kFollowCam);
+    FollowCamera* camera = (FollowCamera*)CameraList__Find(&gCameraMgr->stack, kFollowCam);
     Vec3f eye = camera->eye;
     Vec3f* p = &eye;
     CAvatar* avatar = gWorld->GetPlayer(0);
@@ -519,7 +519,7 @@ void Avatar__SetAnimScriptVarInt(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     int value = ts_PopInt(ts, thread);
-    CActor_SetAnimScriptVarInt((char*)gWorld->GetPlayer(0), name, value, 0);
+    CActor__SetAnimScriptVarInt((char*)gWorld->GetPlayer(0), name, value, 0);
 }
 
 }
@@ -633,8 +633,8 @@ void Avatar__AnimateWeapon(ts_Actor* ts, int thread) {
     ts_PopInt(ts, thread);
     int id = ts_PopInt(ts, thread);
     int flags = ts_PopInt(ts, thread);
-    void* weapon = fn_800863A8((char*)&avatar->weapons.inventory, 1);
-    fn_80086118(weapon, (void*)AnimationTable__GetById(avatar->ts->animations, id), flags, 0);
+    void* weapon = WeaponInventory__GetCurrent((char*)&avatar->weapons.inventory, 1);
+    Weapon__StartAnimation(weapon, (void*)AnimationTable__GetById(avatar->ts->animations, id), flags, 0);
 }
 
 // Plays the effect of a falling body on grass, sand or any other ground below the avatar.
@@ -645,12 +645,12 @@ void Avatar__BodyFall(ts_Actor* ts, int thread) {
     RayHit hit;
     query.Above(avatar->pos, 0.2f);
     if (Cast(query, hit)) {
-        if (hit.surface == CSurfaceTable_FindType(gSurfaces, "grass", -1))
-            ParticleEffect_Spawn("Body_Fall_Grass", &hit.pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-        else if (hit.surface == CSurfaceTable_FindType(gSurfaces, "sand", -1))
-            ParticleEffect_Spawn("Body_Fall_Sand", &hit.pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        if (hit.surface == CSurfaceTable__FindType(gSurfaces, "grass", -1))
+            ParticleEffect__Spawn("Body_Fall_Grass", &hit.pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        else if (hit.surface == CSurfaceTable__FindType(gSurfaces, "sand", -1))
+            ParticleEffect__Spawn("Body_Fall_Sand", &hit.pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         else
-            ParticleEffect_Spawn("Body_Fall", &hit.pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            ParticleEffect__Spawn("Body_Fall", &hit.pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     }
     CQuery__dtor(&query, 2);
 }
@@ -669,14 +669,14 @@ void Avatar__IsActorInLineOfSight(ts_Actor* ts, int thread) {
 void Avatar__StartDoorTimer(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
     CActor* door = ts_PopActor(ts, thread, 0);
-    fn_80118F54(avatar, door, ts_PopFloat(ts, thread));
+    CAvatar__StartDoorTimer(avatar, door, ts_PopFloat(ts, thread));
 }
 
-void Avatar__ResetDoorTimer(ts_Actor* ts, int thread) { fn_80118F64(PopAvatar(ts, thread)); }
+void Avatar__ResetDoorTimer(ts_Actor* ts, int thread) { CAvatar__ResetDoorTimer(PopAvatar(ts, thread)); }
 
 void Avatar__MountRide(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
     CActor* ride = ts_PopActor(ts, thread, 0);
-    if (IsType(ride, kClass_Protagonist)) fn_80119478(avatar, ride);
+    if (IsType(ride, kClass_Protagonist)) CAvatar__MountRide(avatar, ride);
 }
 }

@@ -32,7 +32,7 @@ struct RuntimeInfo {
 
 extern "C" {
 extern F32 gSecPerTick;             // real length of the frame in seconds
-extern F32 lbl_803A9398[];           // field of view, set by fn_802B3F2C
+extern F32 lbl_803A9398[];           // field of view, set by Gfx__SetFov
 extern F32 lbl_80406F8C;            // 180 / pi
 extern RenderStats lbl_803D6B0C;
 extern RuntimeInfo gHeapInfo;
@@ -41,8 +41,8 @@ extern U32 lbl_80404F54;            // polygons since the last full second
 extern U32 lbl_80404F58;            // polygons of the second before
 extern U32 lbl_80404F5C;            // time of the last full second, in milliseconds
 const char* GetCameraName(int type) asm("CameraModeName");
-void GetHeapUse(S32* freeBytes, S32* freeHandles, S32* usedBytes, S32* usedHandles) asm("fn_801B89A0");
-int GetHeapHighWater(int, S32* bytes) asm("fn_801B8A34");
+void GetHeapUse(S32* freeBytes, S32* freeHandles, S32* usedBytes, S32* usedHandles) asm("MainHeap__GetStats");
+int GetHeapHighWater(int, S32* bytes) asm("MainHeap__GetLowWaterMark");
 }
 
 DebugOverlay::~DebugOverlay() {}
@@ -115,11 +115,11 @@ void DebugOverlay::Setup() {
 
 // Updates the lines that are on. The angle in radians is computed and not used.
 void DebugOverlay::Draw() {
-    if (showAll || showFps) fpsText.SetText(CMenuItem_Printf("FPS %3.0f (%.0f)", 1.0f / gSecPerTick, lbl_803A9398[0]));
+    if (showAll || showFps) fpsText.SetText(CMenuItem__Printf("FPS %3.0f (%.0f)", 1.0f / gSecPerTick, lbl_803A9398[0]));
     if (showAll || showPos) {
         Vec3f pos = gWorld->GetPlayer(0)->pos;
         const Vec3f& p = pos;
-        posText.SetText(CMenuItem_Printf("TakPos: X=%.1f Y=%.1f Z=%.1f", p.x, p.y, p.z));
+        posText.SetText(CMenuItem__Printf("TakPos: X=%.1f Y=%.1f Z=%.1f", p.x, p.y, p.z));
         Vec3f vel = gWorld->GetPlayer(0)->vel;
         Vec3f& v = vel;
         if (Abs(vel.x) < 0.001f) v.x = 0.0f;
@@ -129,9 +129,9 @@ void DebugOverlay::Draw() {
         forward.Normalize();
         float degrees = Atan2(-forward.x, -forward.z) * lbl_80406F8C;
         float radians = WrapPi(Rad(degrees));
-        velocityText.SetText(CMenuItem_Printf("TakVel: X=%.2f Y=%.2f Z=%.2f Heading=%3.0f", vel.x, vel.y, vel.z, degrees));
+        velocityText.SetText(CMenuItem__Printf("TakVel: X=%.2f Y=%.2f Z=%.2f Heading=%3.0f", vel.x, vel.y, vel.z, degrees));
     }
-    if (showAll || showCamera) cameraText.SetText(CMenuItem_Printf("%s", GetCameraName(gCameraMgr->stack.CurrentId())));
+    if (showAll || showCamera) cameraText.SetText(CMenuItem__Printf("%s", GetCameraName(gCameraMgr->stack.CurrentId())));
     if (showAll) {
         U32 polygons = lbl_803D6B0C.polygons;
         int strips = lbl_803D6B0C.strips;
@@ -139,14 +139,14 @@ void DebugOverlay::Draw() {
         if (polygons) averageStrip = (float)polygons / (float)strips;
         else averageStrip = 0.0f;
         lbl_80404F54 += polygons;
-        if (fn_801BC6C4() - lbl_80404F5C > 1000) {
-            lbl_80404F5C = fn_801BC6C4();
+        if (Timer__GetMilliseconds() - lbl_80404F5C > 1000) {
+            lbl_80404F5C = Timer__GetMilliseconds();
             lbl_80404F58 = lbl_80404F54;
             lbl_80404F54 = 0;
         }
-        statLines[2].SetText(CMenuItem_Printf("Strips/Plys/APPS/PPS: %5ld/%8ld/%3.1f/%8ld", strips, lbl_803D6B0C.polygons,
+        statLines[2].SetText(CMenuItem__Printf("Strips/Plys/APPS/PPS: %5ld/%8ld/%3.1f/%8ld", strips, lbl_803D6B0C.polygons,
                                               averageStrip, lbl_80404F58));
-        statLines[3].SetText(CMenuItem_Printf("Bones Comp/Updt/Rend: %4ld/%4ld/%4ld", lbl_803D6B0C.bonesComputed,
+        statLines[3].SetText(CMenuItem__Printf("Bones Comp/Updt/Rend: %4ld/%4ld/%4ld", lbl_803D6B0C.bonesComputed,
                                               lbl_803D6B0C.bonesUpdated, lbl_803D6B0C.bonesRendered));
         if (gWorld->showHeap) {
             if (!gHeapInfo.heapBase) {
@@ -155,15 +155,15 @@ void DebugOverlay::Draw() {
                 S32 freeBytes, freeHandles, usedBytes, usedHandles, highWater;
                 GetHeapUse(&freeBytes, &freeHandles, &usedBytes, &usedHandles);
                 GetHeapHighWater(0, &highWater);
-                statLines[0].SetText(CMenuItem_Printf("Heap:  0x%08x, %d, %d handles", gHeapInfo.heapBase, fn_801B8A68(),
+                statLines[0].SetText(CMenuItem__Printf("Heap:  0x%08x, %d, %d handles", gHeapInfo.heapBase, MainHeap__GetSize(),
                                                       gHeapInfo.heapHandles));
-                statLines[1].SetText(CMenuItem_Printf("Free:  %d bytes, %d handles", freeBytes, freeHandles));
-                statLines[2].SetText(CMenuItem_Printf("Alloc: %d bytes, %d handles", usedBytes, usedHandles));
-                statLines[3].SetText(CMenuItem_Printf("High:  %d bytes (%s)", highWater, fn_801B89E4() ? "On" : "Off"));
+                statLines[1].SetText(CMenuItem__Printf("Free:  %d bytes, %d handles", freeBytes, freeHandles));
+                statLines[2].SetText(CMenuItem__Printf("Alloc: %d bytes, %d handles", usedBytes, usedHandles));
+                statLines[3].SetText(CMenuItem__Printf("High:  %d bytes (%s)", highWater, MainHeap__IsLowWaterTracked() ? "On" : "Off"));
             }
         }
         if (lbl_803D6C30[0]) {
-            statLines[2].SetText(CMenuItem_Printf("Shadow tris/tris in frustum: %d/%d", lbl_803D6B0C.shadowTriangles,
+            statLines[2].SetText(CMenuItem__Printf("Shadow tris/tris in frustum: %d/%d", lbl_803D6B0C.shadowTriangles,
                                                   lbl_803D6B0C.frustumTriangles));
         }
         int first = logStart;

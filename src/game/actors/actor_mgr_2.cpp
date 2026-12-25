@@ -27,9 +27,9 @@ enum StageProfile {
 inline void* operator new(unsigned, void* p) { return p; }
 
 extern "C" {
-int fn_80257860(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry);
-void fn_80257F24(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry);
-void fn_802585E4(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialNode* parent);
+int SpatialTree__InsertEntry(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry);
+void SpatialTree__SinkEntry(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry);
+void SpatialTree__Rebalance(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialNode* parent);
 }
 
 // ---- Entries of the actors in the quadtree ----
@@ -50,7 +50,7 @@ static inline void InitEntry(SpatialEntry* entry, CActor* actor)
     entry->entity = actor;
 }
 static inline int IsNull(void* p) { return p == 0; }
-// Gives an actor its entry. CActorMgr_Advance puts it into the tree. Without IsNull and the last line the registers differ.
+// Gives an actor its entry. CActorMgr__Advance puts it into the tree. Without IsNull and the last line the registers differ.
 static inline void AddEntry(SpatialTree* tree, CActor* actor)
 {
     void* node = tree->entryPool.Alloc();
@@ -165,20 +165,20 @@ static inline SpatialNode* CreateNode(NodePool<SpatialNode>* pool, const RectXZ&
     node->children[0] = 0;
     return node;
 }
-// One level of fn_80257860.
+// One level of SpatialTree__InsertEntry.
 static inline int Insert(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry)
 {
     int quadrant = Quadrant(node, entry->rect);
     RectXZ r = ChildRect(node, quadrant);
     if (Contains(r, entry->rect)) {
         if (!node->children[quadrant]) node->children[quadrant] = CreateNode(pool, r, minArea);
-        if (node->children[quadrant]) return fn_80257860(node->children[quadrant], pool, minArea, entry);
+        if (node->children[quadrant]) return SpatialTree__InsertEntry(node->children[quadrant], pool, minArea, entry);
     }
     entry->node = node;
     node->entries.AddTail(entry);
     return 1;
 }
-// One level of fn_80257F24.
+// One level of SpatialTree__SinkEntry.
 static inline void Sink(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry)
 {
     int quadrant = Quadrant(node, entry->rect);
@@ -186,7 +186,7 @@ static inline void Sink(SpatialNode* node, NodePool<SpatialNode>* pool, float mi
     if (Contains(r, entry->rect)) {
         if (!node->children[quadrant]) node->children[quadrant] = CreateNode(pool, r, minArea);
         if (node->children[quadrant]) {
-            fn_80257F24(node->children[quadrant], pool, minArea, entry);
+            SpatialTree__SinkEntry(node->children[quadrant], pool, minArea, entry);
             return;
         }
     }
@@ -213,13 +213,13 @@ static inline void FreeNode(NodePool<SpatialNode>* pool, SpatialNode* node)
     pool->Link(node)->next = pool->Link(pool->head);
     pool->head = node;
 }
-// One level of fn_802585E4.
+// One level of SpatialTree__Rebalance.
 static inline void Rebalance(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialNode* parent)
 {
-    if (node->children[0]) fn_802585E4(node->children[0], pool, minArea, node);
-    if (node->children[1]) fn_802585E4(node->children[1], pool, minArea, node);
-    if (node->children[2]) fn_802585E4(node->children[2], pool, minArea, node);
-    if (node->children[3]) fn_802585E4(node->children[3], pool, minArea, node);
+    if (node->children[0]) SpatialTree__Rebalance(node->children[0], pool, minArea, node);
+    if (node->children[1]) SpatialTree__Rebalance(node->children[1], pool, minArea, node);
+    if (node->children[2]) SpatialTree__Rebalance(node->children[2], pool, minArea, node);
+    if (node->children[3]) SpatialTree__Rebalance(node->children[3], pool, minArea, node);
     SpatialEntry* next;
     for (SpatialEntry* entry = node->entries.head; entry; entry = next) {
         next = entry->next;
@@ -358,126 +358,126 @@ extern "C" {
 // Empties all lists but toWake and toSleep.
 void Cast__Clear(CActorMgr* self)
 {
-    fn_80246A6C((char*)&self->physics);
-    fn_8023E12C(&self->asleepProtagonists);
-    fn_8023E12C(&self->asleepNonProtagonists);
-    fn_8023E12C(&self->activeProtagonists);
-    fn_8023E12C(&self->activeNonProtagonists);
-    fn_8023E12C(&self->protagonists);
-    fn_8023E12C(&self->nonProtagonists);
-    fn_8023E12C(&self->all);
+    ProtagonistGroup__Clear((char*)&self->physics);
+    ActorList__Clear(&self->asleepProtagonists);
+    ActorList__Clear(&self->asleepNonProtagonists);
+    ActorList__Clear(&self->activeProtagonists);
+    ActorList__Clear(&self->activeNonProtagonists);
+    ActorList__Clear(&self->protagonists);
+    ActorList__Clear(&self->nonProtagonists);
+    ActorList__Clear(&self->all);
 }
 
 // Adds an active actor that collides with others.
 void Cast__AddProtagonist(CActorMgr* self, CProtagonist* actor)
 {
-    fn_8023DEF8(&self->all, actor);
-    fn_8023DEF8(&self->protagonists, actor);
-    fn_8023DEF8(&self->activeProtagonists, actor);
-    fn_80246AA8(&self->physics, actor);
+    ActorList__Add(&self->all, actor);
+    ActorList__Add(&self->protagonists, actor);
+    ActorList__Add(&self->activeProtagonists, actor);
+    ProtagonistGroup__Add(&self->physics, actor);
 }
 
 // Adds an active actor that moves without collision.
-void fn_80253E94(CActorMgr* self, CActor* actor)
+void Cast__AddNonProtagonist(CActorMgr* self, CActor* actor)
 {
-    fn_8023DEF8(&self->all, actor);
-    fn_8023DEF8(&self->nonProtagonists, actor);
-    fn_8023DEF8(&self->activeNonProtagonists, actor);
+    ActorList__Add(&self->all, actor);
+    ActorList__Add(&self->nonProtagonists, actor);
+    ActorList__Add(&self->activeNonProtagonists, actor);
 }
 
-// The actor wakes up at the next fn_80253F28.
-void fn_80253EE0(CActorMgr* self, CActor* actor) { fn_8023DEF8(&self->toWake, actor); }
+// The actor wakes up at the next Cast__ProcessSleepQueues.
+void Cast__QueueWake(CActorMgr* self, CActor* actor) { ActorList__Add(&self->toWake, actor); }
 
-// The actor goes to sleep at the next fn_80253F28.
-void fn_80253F04(CActorMgr* self, CActor* actor) { fn_8023DEF8(&self->toSleep, actor); }
+// The actor goes to sleep at the next Cast__ProcessSleepQueues.
+void Cast__QueueSleep(CActorMgr* self, CActor* actor) { ActorList__Add(&self->toSleep, actor); }
 
 // Moves the actors in toSleep and toWake to the asleep and the active lists. Queries see a protagonist only while it is
 // awake, because the quadtree has no entry for it otherwise.
-void fn_80253F28(CActorMgr* self)
+void Cast__ProcessSleepQueues(CActorMgr* self)
 {
     ActorListNode* node = 0;
     while ((node = self->toSleep.Next(node)) != 0) {
         CActor* actor = node->actor;
-        if (fn_8023E000(&self->activeNonProtagonists, actor, &self->asleepNonProtagonists)) continue;
-        fn_8023E000(&self->activeProtagonists, actor, &self->asleepProtagonists);
-        fn_80246D68((char*)&self->physics, actor);
+        if (ActorList__MoveTo(&self->activeNonProtagonists, actor, &self->asleepNonProtagonists)) continue;
+        ActorList__MoveTo(&self->activeProtagonists, actor, &self->asleepProtagonists);
+        ProtagonistGroup__Remove((char*)&self->physics, actor);
         RemoveEntry(gCollision->entities, actor);
     }
-    fn_8023E12C(&self->toSleep);
+    ActorList__Clear(&self->toSleep);
     while ((node = self->toWake.Next(node)) != 0) {
         CActor* actor = node->actor;
-        if (fn_8023E000(&self->asleepNonProtagonists, actor, &self->activeNonProtagonists)) continue;
+        if (ActorList__MoveTo(&self->asleepNonProtagonists, actor, &self->activeNonProtagonists)) continue;
         if (Contains(&self->activeNonProtagonists, actor)) continue;
-        fn_8023E000(&self->asleepProtagonists, actor, &self->activeProtagonists);
-        fn_80246AA8(&self->physics, actor);
+        ActorList__MoveTo(&self->asleepProtagonists, actor, &self->activeProtagonists);
+        ProtagonistGroup__Add(&self->physics, actor);
         AddEntry(gCollision->entities, actor);
     }
-    fn_8023E12C(&self->toWake);
+    ActorList__Clear(&self->toWake);
 }
 
 // Makes an actor collide with others.
-void fn_80254690(CActorMgr* self, CActor* actor)
+void Cast__ToProtagonist(CActorMgr* self, CActor* actor)
 {
-    fn_8023E000(&self->nonProtagonists, actor, &self->protagonists);
-    if (fn_8023E000(&self->asleepNonProtagonists, actor, &self->asleepProtagonists)) return;
-    fn_8023E000(&self->activeNonProtagonists, actor, &self->activeProtagonists);
-    fn_80246AA8(&gActorMgr->physics, actor);
+    ActorList__MoveTo(&self->nonProtagonists, actor, &self->protagonists);
+    if (ActorList__MoveTo(&self->asleepNonProtagonists, actor, &self->asleepProtagonists)) return;
+    ActorList__MoveTo(&self->activeNonProtagonists, actor, &self->activeProtagonists);
+    ProtagonistGroup__Add(&gActorMgr->physics, actor);
     AddEntry(gCollision->entities, actor);
 }
 
 // Makes an actor move without collision.
-void fn_80254B64(CActorMgr* self, CActor* actor)
+void Cast__ToNonProtagonist(CActorMgr* self, CActor* actor)
 {
-    fn_8023E000(&self->protagonists, actor, &self->nonProtagonists);
-    if (fn_8023E000(&self->asleepProtagonists, actor, &self->asleepNonProtagonists)) return;
-    fn_8023E000(&self->activeProtagonists, actor, &self->activeNonProtagonists);
-    fn_80246D68((char*)&gActorMgr->physics, actor);
+    ActorList__MoveTo(&self->protagonists, actor, &self->nonProtagonists);
+    if (ActorList__MoveTo(&self->asleepProtagonists, actor, &self->asleepNonProtagonists)) return;
+    ActorList__MoveTo(&self->activeProtagonists, actor, &self->activeNonProtagonists);
+    ProtagonistGroup__Remove((char*)&gActorMgr->physics, actor);
     RemoveEntry(gCollision->entities, actor);
 }
 
 // ---- Update ----
 
 // Updates all actors: first those that collide, group by group, then the others. The quadtree follows at the end.
-void CActorMgr_Advance(CActorMgr* self)
+void CActorMgr__Advance(CActorMgr* self)
 {
-    Profiler_Start(PROFILE_STAGE_ADVANCE);
-    Profiler_Start(PROFILE_STAGE_BEGIN_FRAME);
+    Profiler__Start(PROFILE_STAGE_ADVANCE);
+    Profiler__Start(PROFILE_STAGE_BEGIN_FRAME);
     self->all.ActorList_v01();
-    fn_80253F28(self);
-    Profiler_Stop(PROFILE_STAGE_BEGIN_FRAME);
-    Profiler_Start(PROFILE_STAGE_BUILD_CLUSTER);
-    fn_80246FB4(&self->physics, gTime.smoothDt);
-    Profiler_Stop(PROFILE_STAGE_BUILD_CLUSTER);
-    Profiler_Start(PROFILE_STAGE_PROTAGONIST);
-    Profiler_Start(PROFILE_STAGE_FIRST_SCATTER);
+    Cast__ProcessSleepQueues(self);
+    Profiler__Stop(PROFILE_STAGE_BEGIN_FRAME);
+    Profiler__Start(PROFILE_STAGE_BUILD_CLUSTER);
+    ProtagonistGroup__MakeSubgroups(&self->physics, gTime.smoothDt);
+    Profiler__Stop(PROFILE_STAGE_BUILD_CLUSTER);
+    Profiler__Start(PROFILE_STAGE_PROTAGONIST);
+    Profiler__Start(PROFILE_STAGE_FIRST_SCATTER);
     Others(self)->ActorList_v02();
-    Profiler_Stop(PROFILE_STAGE_FIRST_SCATTER);
-    Profiler_Start(PROFILE_STAGE_CLUSTER);
+    Profiler__Stop(PROFILE_STAGE_FIRST_SCATTER);
+    Profiler__Start(PROFILE_STAGE_CLUSTER);
     ProtagonistSubgroup* group;
     for (group = self->physics.subgroups.head; group; group = group->next) group->ActorList_v02();
-    Profiler_Stop(PROFILE_STAGE_CLUSTER);
-    Profiler_Start(PROFILE_STAGE_LAST_SCATTER);
+    Profiler__Stop(PROFILE_STAGE_CLUSTER);
+    Profiler__Start(PROFILE_STAGE_LAST_SCATTER);
     Avatars(self)->ActorList_v02();
-    Profiler_Stop(PROFILE_STAGE_LAST_SCATTER);
-    Profiler_Stop(PROFILE_STAGE_PROTAGONIST);
-    Profiler_Start(PROFILE_STAGE_NON_PROTAGONIST);
+    Profiler__Stop(PROFILE_STAGE_LAST_SCATTER);
+    Profiler__Stop(PROFILE_STAGE_PROTAGONIST);
+    Profiler__Start(PROFILE_STAGE_NON_PROTAGONIST);
     self->activeNonProtagonists.ActorList_v02();
-    Profiler_Stop(PROFILE_STAGE_NON_PROTAGONIST);
-    Profiler_Start(PROFILE_STAGE_END_FRAME);
+    Profiler__Stop(PROFILE_STAGE_NON_PROTAGONIST);
+    Profiler__Start(PROFILE_STAGE_END_FRAME);
     self->all.ActorList_v03();
-    Profiler_Stop(PROFILE_STAGE_END_FRAME);
-    Profiler_Start(PROFILE_STAGE_ANIMATE);
+    Profiler__Stop(PROFILE_STAGE_END_FRAME);
+    Profiler__Start(PROFILE_STAGE_ANIMATE);
     Others(self)->ActorList_v04();
     for (group = self->physics.subgroups.head; group; group = group->next) group->ActorList_v04();
     Avatars(self)->ActorList_v04();
     self->asleepProtagonists.ActorList_v04();
     self->nonProtagonists.ActorList_v04();
-    Profiler_Stop(PROFILE_STAGE_ANIMATE);
-    Profiler_Start(PROFILE_STAGE_GARBAGE);
-    fn_80253F28(self);
-    fn_8023E3A4(&self->all);
-    Profiler_Stop(PROFILE_STAGE_GARBAGE);
+    Profiler__Stop(PROFILE_STAGE_ANIMATE);
+    Profiler__Start(PROFILE_STAGE_GARBAGE);
+    Cast__ProcessSleepQueues(self);
+    ActorList__DeleteDying(&self->all);
+    Profiler__Stop(PROFILE_STAGE_GARBAGE);
     UpdateTree(&gCollision->entities);
-    Profiler_Stop(PROFILE_STAGE_ADVANCE);
+    Profiler__Stop(PROFILE_STAGE_ADVANCE);
 }
 }

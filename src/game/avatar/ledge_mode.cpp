@@ -22,14 +22,14 @@ enum LedgeAnimation {
 extern "C" {
 extern F32 lbl_80406F8C;                                // 180 / pi
 
-int fn_80125E50(RayHit* out, Vec3f* pos, float yaw, float height, float lift, float distance, CActor* ignore);
-int fn_801271B4(AvatarLedgeState* self);
-void fn_80128EE8(AvatarLedgeState* self);
+int Ledge__FindInFront(RayHit* out, Vec3f* pos, float yaw, float height, float lift, float distance, CActor* ignore);
+int AvatarLedgeState__TryGrab(AvatarLedgeState* self);
+void AvatarLedgeState__LetGo(AvatarLedgeState* self);
 
-void ApplyDeadZone(AvatarInput* input, F32* x, F32* y) asm("fn_80119D18");
-float StickMagnitude(float x, float y) asm("fn_80119E68");
-int RoamStateId(AvatarMode* roam) asm("fn_8013D230");   // AvatarRoamStateId
-CActor* NoCollideActor(CAvatar* avatar) asm("fn_8010F4E0");
+void ApplyDeadZone(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetStick");
+float StickMagnitude(float x, float y) asm("Avatar__GetInputLength");
+int RoamStateId(AvatarMode* roam) asm("AvatarModeRoam__GetStateId");   // AvatarRoamStateId
+CActor* NoCollideActor(CAvatar* avatar) asm("CAvatar__GetNoCollideActor");
 }
 
 static inline int AnimationLabel(CAvatar* avatar) { return avatar->ts->threads[TS_THREAD_ANIM]->label; }
@@ -44,7 +44,7 @@ void SetLedgeCriteriaGround(AvatarLedgeState* self)
 
 // Stick handler: pushed more than half way against the facing of a hanging avatar it lets go. With the cameras below the
 // stick is relative to the view.
-void fn_8012590C(AvatarLedgeState* self, float stickX, float stickY)
+void AvatarLedgeState__HandleStick(AvatarLedgeState* self, float stickX, float stickY)
 {
     F32 x;
     F32 y;
@@ -61,11 +61,11 @@ void fn_8012590C(AvatarLedgeState* self, float stickX, float stickY)
     ApplyDeadZone(self->avatar->input, &x, &y);
     float magnitude = StickMagnitude(x, y);
     float forward = magnitude * cosf(Avatar__GetInputAngleRadians(x, y) + yaw - self->avatar->yaw);
-    if (forward < -0.5f) fn_80128EE8(self);
+    if (forward < -0.5f) AvatarLedgeState__LetGo(self);
 }
 
 // Button handler: a hanging avatar climbs up.
-void fn_80125B1C(AvatarLedgeState* self)
+void AvatarLedgeState__ClimbUp(AvatarLedgeState* self)
 {
     if (AnimationLabel(self->avatar) != kAnimHang) return;
     int none = 0;
@@ -76,7 +76,7 @@ void fn_80125B1C(AvatarLedgeState* self)
         base->ProtagonistOff(self->avatar);
         self->base = 0;
     }
-    CAvatar_StartAnimation(self->avatar, kAnimClimb, 0, 0, 0, 1);
+    CAvatar__StartAnimation(self->avatar, kAnimClimb, 0, 0, 0, 1);
 }
 
 void fn_80125BB4(AvatarLedgeState* self) {}
@@ -96,12 +96,12 @@ int AvatarModeLedge::WantsControl()
     if (a->mode == AVATAR_MODE_ROAM && RoamStateId(a->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) return 0;
     switch (label) {
     case kAnimHang:
-        fn_801271B4(&hang);
+        AvatarLedgeState__TryGrab(&hang);
     case kAnimLetGo:
     case kAnimClimb:
         return 1;
     default:
-        return fn_801271B4(&hang);
+        return AvatarLedgeState__TryGrab(&hang);
     }
 }
 
@@ -147,7 +147,7 @@ void AvatarModeLedge::Place(Vec3f* pos, float heading)
 int AvatarModeLedge::AcceptsStart(Vec3f* pos, float heading) { return 0; }
 
 // AvatarModeLedge::Init
-extern "C" void fn_80125E2C(AvatarModeLedge* self) { self->hang.Init(); }
+extern "C" void AvatarModeLedge__Init(AvatarModeLedge* self) { self->hang.Init(); }
 
 // Takes over what was hit, but not the entity and the contact.
 static inline void CopyHit(RayHit& to, const RayHit& from)
@@ -164,7 +164,7 @@ static inline void CopyHit(RayHit& to, const RayHit& from)
     to.color = from.color;
 }
 
-// RayShape and CQueryLine again, with a constructor that sets the flags of the ray before its limits. fn_80125E50
+// RayShape and CQueryLine again, with a constructor that sets the flags of the ray before its limits. Ledge__FindInFront
 // comes out right only with this order. Both functions below use it, a CQueryLine would give its vtable a second name.
 struct FlagsFirstRay : CollisionShape {
     Vec3f start;
@@ -211,7 +211,7 @@ static inline int Cast(LedgeQuery& query, RayHit& hit) { return hit.Fill(query.G
 extern "C" {
 // Finds the top of a ledge in front of pos. The first ray falls from the height lift + height at the full distance to the
 // height lift at 0.9 of it; if it misses, a second one falls from the near side to the far side.
-int fn_80125E50(RayHit* out, Vec3f* pos, float yaw, float height, float lift, float distance, CActor* ignore)
+int Ledge__FindInFront(RayHit* out, Vec3f* pos, float yaw, float height, float lift, float distance, CActor* ignore)
 {
     float degrees = yaw * lbl_80406F8C;
     Vec3f farLow, nearLow, farHigh, nearHigh;
@@ -242,14 +242,14 @@ int fn_80125E50(RayHit* out, Vec3f* pos, float yaw, float height, float lift, fl
 
 // Takes hold of a ledge in front of the avatar, 1 if there is one. It needs a flat top, a drop of more than 1.5 below it,
 // a wall under its edge and no wall above it (actors do not count). The avatar is moved to the wall and turned toward it.
-int fn_801271B4(AvatarLedgeState* self)
+int AvatarLedgeState__TryGrab(AvatarLedgeState* self)
 {
     RayHit ledge;
     float hangDepth = 0.82f;
     CActor* ignore = 0;
     ActorInterface* other = self->AvatarState_v19();
     if (other) ignore = other->ActorInterface_v05();
-    int found = fn_80125E50(&ledge, &self->avatar->CActor::pos, self->avatar->yaw, 0.55f, 0.5f, 0.5f, ignore);
+    int found = Ledge__FindInFront(&ledge, &self->avatar->CActor::pos, self->avatar->yaw, 0.55f, 0.5f, 0.5f, ignore);
     // unk_14 is the number of the surface type NoLedgeHang.
     if (found && (ledge.surface == self->unk_14 || self->avatar->noLedgeHang == 1)) found = 0;
     if (found && !(ledge.normal.y <= 0.8f)) {
@@ -295,7 +295,7 @@ int fn_801271B4(AvatarLedgeState* self)
                 to.y = from.y;
                 query.GetRay().SetSegment(from, to);
                 if (Cast(query, wall) && !wall.actor) return 0;
-                CAvatar_StartAnimation(self->avatar, kAnimHang, 0, 1, 0, 1);
+                CAvatar__StartAnimation(self->avatar, kAnimHang, 0, 1, 0, 1);
                 ZeroVec(self->avatar->vel);
                 self->avatar->CActor::pos.y = ledge.pos.y - hangDepth - 0.25f;
                 Vec3f hold;
@@ -333,11 +333,11 @@ int AvatarModeLedge::Save(void* data, int save)
 
 extern "C" {
 // Lets go of the ledge and moves back from it at 1.25 units per second.
-void fn_80128EE8(AvatarLedgeState* self)
+void AvatarLedgeState__LetGo(AvatarLedgeState* self)
 {
     self->unk_C = 0;
     self->flags &= ~1;
-    CAvatar_StartAnimation(self->avatar, kAnimLetGo, 0, 0, 0, 1);
+    CAvatar__StartAnimation(self->avatar, kAnimLetGo, 0, 0, 0, 1);
     Vec3f origin(0.0f, 0.0f, 0.0f);
     CAvatar* avatar = self->avatar;
     MathUtil__OffsetPointXZByAngle(avatar->yaw * lbl_80406F8C + 180.0f, 1.25f, &origin, &avatar->vel);

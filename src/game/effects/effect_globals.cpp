@@ -20,7 +20,7 @@ struct ImpactListenerList {
 };
 SIZE_CHECK(ImpactListenerList, 0xC);
 
-// Ripple of the full screen effect, made by fn_802F8F3C. Its wave is of the class that the water surfaces use.
+// Ripple of the full screen effect, made by ScreenRipples__Add. Its wave is of the class that the water surfaces use.
 struct ScreenRipple {
     F32 attack, hold, decay;            // seconds
     char unk_0C[8];
@@ -53,7 +53,7 @@ extern void* lbl_804060D8;              // never read
 extern ScreenRipples lbl_803E748C[2][2];    // by layer and axis
 
 // Destructor of ImpactListenerList
-void fn_80307564(ImpactListenerList* self, int flags)
+void ImpactListenerList__dtor(ImpactListenerList* self, int flags)
 {
     self->listeners.~RingRef<ImpactListener>();
     self->vtable = lbl_8038B748;
@@ -66,7 +66,7 @@ void fn_80307698(int construct, int priority)
     if (priority != 0xFFFF) return;
     if (construct) {
         CollPart__CreateStatics((char*)&lbl_803E02F4);
-        fn_802E7918(lbl_803E0300);
+        CollPartRecord__Construct(lbl_803E0300);
         Vec2f* uv = lbl_803E0330;
         uv->Set(0.0f, 0.0f);
         uv++;
@@ -83,9 +83,9 @@ void fn_80307698(int construct, int priority)
         uv2->Set(1.0f, 1.0f);
         uv2++;
         uv2->Set(0.0f, 1.0f);
-        fn_802F39B4(lbl_803E0370);
-        fn_802F3DB4(lbl_803E03C4);
-        fn_802F3DB4(lbl_803E3BFC);
+        DisplayShake__Construct(lbl_803E0370);
+        PerlinNoise__Construct(lbl_803E03C4);
+        PerlinNoise__Construct(lbl_803E3BFC);
         lbl_803E7434.Set(0.0f, -9.8f, 0.0f);
         lbl_803E7440.Set(0.0f, -1.0f, 0.0f);
         lbl_804060D8 = fn_802F55C8((char*)operator new(0x24));
@@ -109,9 +109,9 @@ void fn_80307698(int construct, int priority)
             ScreenRipples* ripples = &lbl_803E748C[0][0] + 4;
             while (ripples != &lbl_803E748C[0][0]) (--ripples)->~ScreenRipples();
         }
-        fn_802F39E4(lbl_803E0370, 2);
-        fn_802E7980(lbl_803E0300, 2);
-        fn_80307564(&lbl_803E02F4, 2);
+        DisplayShake__Destroy(lbl_803E0370, 2);
+        CollPartRecord__Destroy(lbl_803E0300, 2);
+        ImpactListenerList__dtor(&lbl_803E02F4, 2);
     }
 }
 }

@@ -22,9 +22,9 @@ extern EnvironmentObjectType lbl_803A0248[kNumEnvironmentObjectTypes];
 }
 
 // A macro: as an inline function it changes the code of EnvLoad_GlobalWind.
-#define READ_FLOAT(key) Attr_ReadFloat(gAttrReader, key, "unsupported_key")
+#define READ_FLOAT(key) Attr__ReadFloat(gAttrReader, key, "unsupported_key")
 
-static inline Instance* FindInstance(char* name) { return (Instance*)fn_801CBA50((char*)&gDataPath, name, 0, 0); }
+static inline Instance* FindInstance(char* name) { return (Instance*)LoadContext__FindInstanceByName((char*)&gDataPath, name, 0, 0); }
 
 extern "C" {
 // Reads one object if name is the name of a type in the table. Returns 0 if it is not, then it is an actor.
@@ -52,21 +52,21 @@ int Environment__InitializeTypeProperties(const char* name, int, int)
 // textures repeat every `wrap` metres, apart from the layers that distort.
 void EnvLoad_Water()
 {
-    char* name = fn_801E1F28(gAttrReader);
+    char* name = PropertyStream__ReadInstanceName(gAttrReader);
     if (!name) return;
     Instance* instance = FindInstance(name);
     if (!instance) return;
     char* poolName = instance->info->name;
     Aabb& box = instance->box;
-    char* file = Attr_ReadString(gAttrReader, "varFile", "unsupported_key");
+    char* file = Attr__ReadString(gAttrReader, "varFile", "unsupported_key");
     float wrap = READ_FLOAT("wrap");
     WaterPoolDef def;
     char path[256];
-    fn_802FBA34(&def);
+    Water__ResetPoolDef(&def);
     strcpy(path, "worlds\\");
-    strcat(path, CWorld_GetLevelDir(gWorld));
+    strcat(path, CWorld__GetLevelDir(gWorld));
     strcat(path, "\\");
-    if (!fn_802FBA54(path, file, &def)) return;
+    if (!Water__LoadPoolDef(path, file, &def)) return;
     def.position.x = box.Lo().x;
     def.position.y = (box.Hi().y + box.Lo().y) * 0.5f;
     def.position.z = box.Lo().z;
@@ -81,20 +81,20 @@ void EnvLoad_Water()
             def.layers[i].vWrap = def.layers[i].vWrap * vWrap;
         }
     }
-    fn_802FBA74(gSplashes, &def, poolName);
+    Water__AddPool(gSplashes, &def, poolName);
 }
 
 // No longer makes a sound: it only reads its settings and prints a warning.
 void SoundEmitter__InitializeFromProperties()
 {
-    char* name = fn_801E1F28(gAttrReader);
+    char* name = PropertyStream__ReadInstanceName(gAttrReader);
     if (!name) return;
     Instance* instance = FindInstance(name);
     if (!instance) return;
-    char* sound = Attr_ReadString(gAttrReader, "soundName", "unsupported_key");
+    char* sound = Attr__ReadString(gAttrReader, "soundName", "unsupported_key");
     READ_FLOAT("distanceNoVolume");
     READ_FLOAT("soundVolume");
-    fn_801C0F1C();
+    Sound__GetEnvPlayer();
     volatile Vec3f origin(0.0f, 0.0f, 0.0f);
     volatile Vec3f pos = instance->mtx.Transform((Vec3f&)origin);
     if (sound && *sound) DebugPrintf("Obsolete sound emitter used %s\n", sound);
@@ -103,14 +103,14 @@ void SoundEmitter__InitializeFromProperties()
 // Does nothing with its instance.
 void EnvLoad_SoundField()
 {
-    char* name = fn_801E1F28(gAttrReader);
+    char* name = PropertyStream__ReadInstanceName(gAttrReader);
     if (name) FindInstance(name);
 }
 
 // Where a player starts: the place of the instance and the heading of its z axis. The setting avatarID is the player.
 void EnvLoad_StartPos()
 {
-    char* name = fn_801E1F28(gAttrReader);
+    char* name = PropertyStream__ReadInstanceName(gAttrReader);
     if (name == 0) return;
     Instance* instance = FindInstance(name);
     if (instance == 0) return;
@@ -123,7 +123,7 @@ void EnvLoad_StartPos()
     SetY(dir, 0.0f);
     if (LenSq(dir) < 0.00001f) dir.Set(0.0f, 0.0f, 1.0f);
     NormFast(dir);
-    int player = Attr_ReadInt(gAttrReader, "avatarID", "unsupported_key");
+    int player = Attr__ReadInt(gAttrReader, "avatarID", "unsupported_key");
     if (player > 1) player = 0;
     CWorld* world = gWorld;
     world->startPos[player] = pos;
@@ -134,7 +134,7 @@ void EnvLoad_StartPos()
 // Wind along the z axis of the instance, whose strength can swing. The matrix of the instance loses its translation.
 void EnvLoad_GlobalWind()
 {
-    char* name = fn_801E1F28(gAttrReader);
+    char* name = PropertyStream__ReadInstanceName(gAttrReader);
     if (!name) return;
     Instance* instance = FindInstance(name);
     if (!instance) return;
@@ -152,14 +152,14 @@ void EnvLoad_GlobalWind()
     Mtx44& mtx = instance->mtx;
     mtx.SetPos(origin);
     Vec3f wind = forward * speed * mtx;
-    fn_80288AD0(&wind, 0, 0, 0, strength, sinAngleStart, sinAngleInc, sinAngleMin, sinAngleMax, damping, lifetime);
+    GlobalWind__Spawn(&wind, 0, 0, 0, strength, sinAngleStart, sinAngleInc, sinAngleMin, sinAngleMax, damping, lifetime);
 }
 
 // A sphere of wind that starts at the instance, moves along its z axis and blows in that direction, with breaks of `delay`
 // seconds. The matrix of the instance loses its translation.
 void EnvLoad_WindGust()
 {
-    char* name = fn_801E1F28(gAttrReader);
+    char* name = PropertyStream__ReadInstanceName(gAttrReader);
     if (name == 0) return;
     Instance* instance = FindInstance(name);
     if (instance == 0) return;
@@ -182,7 +182,7 @@ void EnvLoad_WindGust()
 // A ring of wind that grows around the instance.
 void VortexWind__InitializeFromProperties()
 {
-    char* name = fn_801E1F28(gAttrReader);
+    char* name = PropertyStream__ReadInstanceName(gAttrReader);
     if (!name) return;
     Instance* instance = FindInstance(name);
     if (!instance) return;
@@ -195,6 +195,6 @@ void VortexWind__InitializeFromProperties()
     float lifetime = READ_FLOAT("lifetime");
     volatile Vec3f origin(0.0f, 0.0f, 0.0f);
     Vec3f pos = instance->mtx.Transform((Vec3f&)origin);
-    fn_80288C44(&pos, 0, 0, 0, startRadius, range, radiusVelocity, radiusAcceleration, amplitude, damping, lifetime);
+    VortexWind__Spawn(&pos, 0, 0, 0, startRadius, range, radiusVelocity, radiusAcceleration, amplitude, damping, lifetime);
 }
 }

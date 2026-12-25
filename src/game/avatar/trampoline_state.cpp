@@ -46,28 +46,28 @@ static inline CSimple* Pad(AvatarRoamTrampoline* self) { return (CSimple*)(CActo
 // The first use of a catapult with flag 0x100 in Wetstone Lake plays the cutscene brcatap instead.
 void AvatarRoamTrampoline::Begin()
 {
-    fn_8010F194(avatar, 0);
+    CAvatar__SetInputMap(avatar, 0);
     ZeroVec(avatar->vel);
     unk_118 = 0;
     timer = 0.0f;
     AvatarInventory* inventory = avatar->inventory;
-    if (WearsGuise(inventory)) fn_8011BC54(inventory, inventory->guise, 0, 1.0f);
+    if (WearsGuise(inventory)) AvatarInventory__UseItem(inventory, inventory->guise, 0, 1.0f);
     int started = 0;
     switch (step) {
     case kStepBounce:
-        CAvatar_StartAnimation(avatar, kAnimBounce, 1, 1, 0, 1);
+        CAvatar__StartAnimation(avatar, kAnimBounce, 1, 1, 0, 1);
         break;
     case kStepCatapult: {
         if (gGame->setup.level == LEVEL_ST1D1 && (pad->ts->scriptFlags & 0x100)
-            && CPersistentData_GetInt((char*)&gGame->persistentData, "cutCATAP") != 1) {
-            fn_80055000(&gGame->persistentData, "cutCATAP", 1);
-            fn_8003AEE4((char*)(CutscenePlayer*)gGame->cutscenePlayer, "brcatap", 0, 0, 1);
+            && CPersistentData__GetInt((char*)&gGame->persistentData, "cutCATAP") != 1) {
+            CPersistentData__SetInt(&gGame->persistentData, "cutCATAP", 1);
+            CutscenePlayer__Play((char*)(CutscenePlayer*)gGame->cutscenePlayer, "brcatap", 0, 0, 1);
             step = kStepNone;
             break;
         }
-        CAvatar_StartAnimation(avatar, kAnimCatapult, 1, 1, 0, 1);
+        CAvatar__StartAnimation(avatar, kAnimCatapult, 1, 1, 0, 1);
         started = 1;
-        fn_8029D624(avatar->ts, 0);
+        ShadowMgr__SetInstanceShadowEnabled(avatar->ts, 0);
         CCameraMgr* camera = avatar->camera;
         float yaw = Atan2(-camera->rot.m[6], -camera->rot.m[8]);
         float off = WrapPi(Pad(this)->angles.y - yaw);
@@ -80,18 +80,18 @@ void AvatarRoamTrampoline::Begin()
         }
         avatar->yaw = yaw;
         avatar->camera->SetMode(kFollowCam);
-        fn_800FC350(CameraList_Find(&avatar->camera->stack, kFollowCam));
+        FollowCamera__Reset(CameraList__Find(&avatar->camera->stack, kFollowCam));
         break;
     }
     case kStepLeave:
-        CAvatar_StartAnimation(avatar, kAnimLeave, 1, 1, 0, 1);
+        CAvatar__StartAnimation(avatar, kAnimLeave, 1, 1, 0, 1);
         started = 1;
-        fn_8029D624(avatar->ts, 0);
+        ShadowMgr__SetInstanceShadowEnabled(avatar->ts, 0);
         break;
     case kStepLeaveOther:
-        CAvatar_StartAnimation(avatar, kAnimLeaveOther, 1, 1, 0, 1);
+        CAvatar__StartAnimation(avatar, kAnimLeaveOther, 1, 1, 0, 1);
         started = 1;
-        fn_8029D624(avatar->ts, 0);
+        ShadowMgr__SetInstanceShadowEnabled(avatar->ts, 0);
         break;
     }
     if (started) {
@@ -108,5 +108,5 @@ void AvatarRoamTrampoline::Begin()
 void AvatarRoamTrampoline::End()
 {
     pad = 0;
-    fn_8029D624(avatar->ts, 1);
+    ShadowMgr__SetInstanceShadowEnabled(avatar->ts, 1);
 }

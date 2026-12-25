@@ -21,11 +21,11 @@ extern F32 lbl_80405960;                // -0.01, drag
 extern F32 lbl_80405964;                // 0, drag of the spin
 extern Vec3f lbl_803E7434;              // gravity
 
-void fn_802F46E0(Leaf* self, float dt);
-void fn_802F4898(Leaf* self, float dt);
+void Leaf__SumForces(Leaf* self, float dt);
+void Leaf__Integrate(Leaf* self, float dt);
 
 // Stops the leaf where it is.
-void fn_802F449C(LeafMotion* self)
+void Leaf__ResetMotion(LeafMotion* self)
 {
     self->velocity.Zero();
     self->angularMomentum.Zero();
@@ -40,7 +40,7 @@ void fn_802F449C(LeafMotion* self)
 void LeafSystem__InitLeafInstance(Leaf* self, int resting)
 {
     LeafMotion* motion = (LeafMotion*)&self->pos;
-    fn_802F449C(motion);
+    Leaf__ResetMotion(motion);
     self->resting = resting;
     self->push.Zero();
     self->twist.Zero();
@@ -58,14 +58,14 @@ void LeafSystem__InitLeafInstance(Leaf* self, int resting)
 void LeafSystem__UpdateLeafTransform(Leaf* self, float dt)
 {
     if (self->resting == 0) {
-        fn_802F46E0(self, dt);
-        fn_802F4898(self, dt);
+        Leaf__SumForces(self, dt);
+        Leaf__Integrate(self, dt);
         self->matrix->Set(self->rot, self->pos);
     }
 }
 
 // Sums up the forces: push and twist, drag, gravity.
-void fn_802F46E0(Leaf* self, float)
+void Leaf__SumForces(Leaf* self, float)
 {
     self->force = self->push;
     self->torque = self->twist;
@@ -75,7 +75,7 @@ void fn_802F46E0(Leaf* self, float)
 }
 
 // One Euler step: place, orientation, momentum, then the inverse inertia in world space and the spin.
-void fn_802F4898(Leaf* self, float dt)
+void Leaf__Integrate(Leaf* self, float dt)
 {
     self->pos += self->velocity * dt;
     Mat33 skew;
@@ -83,14 +83,14 @@ void fn_802F4898(Leaf* self, float dt)
     self->rot += self->rot * skew * dt;
     self->velocity += self->force * (self->body->invMass * dt);
     self->angularMomentum += self->torque * dt;
-    fn_8020CDD8(&self->rot);
+    Matrix3__Orthonormalize(&self->rot);
     Mat33 toLocal = self->rot.Transposed();
     self->worldInvInertia.Assign((toLocal * self->body->invInertia).Times(self->rot));
     self->spin = self->angularMomentum * self->worldInvInertia;
 }
 
 // Adds to the spin and wakes the leaf up. The spin becomes angular momentum by the inertia in world space.
-void fn_802F5168(Leaf* self, const Vec3f* spin)
+void Leaf__AddSpin(Leaf* self, const Vec3f* spin)
 {
     Mat33 toLocal;
     toLocal.SetTransposed(self->rot);

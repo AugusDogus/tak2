@@ -528,6 +528,6 @@ void DebugWindow::DrawFrame()
 }
 
 // Run at the start and at the exit of the program.
-extern "C" void fn_802C67E0() { DebugSession__ConstructOrDestroyStatics(1, 0xFFFF); }
+extern "C" void DebugSession__ConstructStatics() { DebugSession__ConstructOrDestroyStatics(1, 0xFFFF); }
 
-extern "C" void fn_802C680C() { DebugSession__ConstructOrDestroyStatics(0, 0xFFFF); }
+extern "C" void DebugSession__DestroyStatics() { DebugSession__ConstructOrDestroyStatics(0, 0xFFFF); }

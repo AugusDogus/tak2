@@ -17,16 +17,16 @@ extern "C" {
 extern const S32 lbl_803A81D4[];        // debug colours of the normals
 extern const S32 lbl_803A81E4[];        // debug colours of the edges
 
-void DebugDraw__Line(const Vec3f* a, const Vec3f* b, int color) asm("fn_801BDA74");
+void DebugDraw__Line(const Vec3f* a, const Vec3f* b, int color) asm("DebugDraw__Line_801BDA74");
 
-void fn_80235618(TerrainMeshPart* self, int layer, TerrainPartHeader* header);
+void TerrainMeshPart__Init(TerrainMeshPart* self, int layer, TerrainPartHeader* header);
 TerrainMesh* TerrainMesh__Construct(TerrainMesh* self, U32* layers, U32* sizes, char* data, void* level);
-int fn_80236488(MeshShape* mesh, const Vec3f* a, const Vec3f* b, HitEdges* out);
+int MeshShape__AddHitEdge(MeshShape* mesh, const Vec3f* a, const Vec3f* b, HitEdges* out);
 unsigned char TerrainMesh__RegisterPart(Vec3f* corners, Vec3f* colors);
 int TerrainMesh__UnregisterPart(unsigned char slot);
 void* fn_802378C0(void* list);
 void fn_802378D4(void* list, TerrainTriangle* triangles, int count);
-void fn_80237AF0(TerrainTriangle* self, unsigned char part);
+void TerrainTriangle__SetPart(TerrainTriangle* self, unsigned char part);
 }
 
 // The files are little-endian.
@@ -85,7 +85,7 @@ static inline void Load(TerrainTriangle& t, unsigned char part)
     t.corner1 = Swap(t.corner1);
     Swap(t.normal);
     t.material = Swap(t.material);
-    fn_80237AF0(&t, part);
+    TerrainTriangle__SetPart(&t, part);
 }
 static inline void SetTriangles(TriangleStamp& stamp, TerrainTriangle* triangles, int count)
 {
@@ -120,7 +120,7 @@ TerrainMeshPart* TerrainMeshPart__Construct(TerrainMeshPart* self)
 }
 
 // Initialises the part of one layer: converts the data in place and points the part at it: header, corners, colours, triangles, octree.
-void fn_80235618(TerrainMeshPart* self, int layer, TerrainPartHeader* header)
+void TerrainMeshPart__Init(TerrainMeshPart* self, int layer, TerrainPartHeader* header)
 {
     self->layer = layer;
     self->header = header;
@@ -141,13 +141,13 @@ void fn_80235618(TerrainMeshPart* self, int layer, TerrainPartHeader* header)
     self->slot = TerrainMesh__RegisterPart(self->corners, self->colors);
     for (int i = 0; i < self->header->triangleCount; i++) Load(self->triangles[i], self->slot);
     self->root = (OctreeNode*)(self->triangles + self->header->triangleCount);
-    fn_80232BF4(self->root, (unsigned)header);
+    OctreeNode__Load(self->root, (unsigned)header);
     SetTriangles(self->stamp, self->triangles, self->header->triangleCount);
     fn_802378D4(&self->allTriangles, self->triangles, self->header->triangleCount);
 }
 
 // Destructor of a part.
-int fn_80235DD4(TerrainMeshPart* self) { return TerrainMesh__UnregisterPart(self->slot); }
+int TerrainMeshPart__Destroy(TerrainMeshPart* self) { return TerrainMesh__UnregisterPart(self->slot); }
 
 // Loads the collision mesh of a level file; 0 if it has none. The data starts with the sizes of the 32 layers.
 TerrainMesh* TerrainMesh__Load(void* level, U32* layers)
@@ -168,7 +168,7 @@ TerrainMesh* TerrainMesh__Construct(TerrainMesh* self, U32* layers, U32* sizes, 
     self->count = 0;
     for (int i = 0; i < 32; i++) {
         if (sizes[i] != 0) {
-            fn_80235618(&self->parts[self->count], 1 << i, (TerrainPartHeader*)data);
+            TerrainMeshPart__Init(&self->parts[self->count], 1 << i, (TerrainPartHeader*)data);
             data += sizes[i];
             self->count++;
         }
@@ -179,26 +179,26 @@ TerrainMesh* TerrainMesh__Construct(TerrainMesh* self, U32* layers, U32* sizes, 
 
 TerrainMesh::~TerrainMesh()
 {
-    for (int i = 0; i < count; i++) fn_80235DD4(&parts[i]);
+    for (int i = 0; i < count; i++) TerrainMeshPart__Destroy(&parts[i]);
 }
 
 extern "C" {
 // Starts an empty list of edges.
-void fn_80235FE8(MeshShape* mesh, MarkPool* pool, HitEdges* out)
+void MeshShape__BeginHitEdges(MeshShape* mesh, MarkPool* pool, HitEdges* out)
 {
     out->pool = pool;
     out->edges = 0;
 }
 
 // Makes the list new with the three edges of the triangle, which are also drawn; 0 if there is no memory.
-int fn_80235FF8(MeshShape* mesh, TerrainTriangle* triangle, HitEdges* out)
+int MeshShape__SetHitTriangleEdges(MeshShape* mesh, TerrainTriangle* triangle, HitEdges* out)
 {
     Delete(out->edges);
     out->edges = NewArray(out->pool);
     if (!out->edges) return 0;
     out->edges->count = 0;
-    if (!fn_80236488(mesh, &triangle->P0(), &triangle->P1(), out) || !fn_80236488(mesh, &triangle->P1(), &triangle->P2(), out) ||
-        !fn_80236488(mesh, &triangle->P2(), &triangle->P0(), out)) {
+    if (!MeshShape__AddHitEdge(mesh, &triangle->P0(), &triangle->P1(), out) || !MeshShape__AddHitEdge(mesh, &triangle->P1(), &triangle->P2(), out) ||
+        !MeshShape__AddHitEdge(mesh, &triangle->P2(), &triangle->P0(), out)) {
         Delete(out->edges);
         out->edges = 0;
         return 0;
@@ -207,10 +207,10 @@ int fn_80235FF8(MeshShape* mesh, TerrainTriangle* triangle, HitEdges* out)
 }
 
 // Deletes the list of edges.
-void fn_80236398(MeshShape* mesh, HitEdges* out) { Delete(out->edges); }
+void MeshShape__EndHitEdges(MeshShape* mesh, HitEdges* out) { Delete(out->edges); }
 
 // Adds the edge a-b and draws it, unless it is in the list in either direction; 0 if there is no memory.
-int fn_80236488(MeshShape* mesh, const Vec3f* a, const Vec3f* b, HitEdges* out)
+int MeshShape__AddHitEdge(MeshShape* mesh, const Vec3f* a, const Vec3f* b, HitEdges* out)
 {
     for (int i = 0; i < out->edges->Count(); i++) {
         if (Same(*a, (*out->edges)[i].a) && Same(*b, (*out->edges)[i].b)) return 1;
@@ -225,7 +225,7 @@ int fn_80236488(MeshShape* mesh, const Vec3f* a, const Vec3f* b, HitEdges* out)
 }
 
 // Draws the recorded triangles: the edges, and the normal at the centre.
-void fn_802367E4(MeshShape* mesh)
+void MeshShape__DebugDrawTriangles(MeshShape* mesh)
 {
     for (unsigned i = 0; i < mesh->drawnCount; i++) {
         TerrainTriangle* t = mesh->drawn[i].triangle;
@@ -240,7 +240,7 @@ void fn_802367E4(MeshShape* mesh)
 }
 
 // Whether p, a point in the plane of the triangle, is inside it: compares the signed areas of the parts.
-int fn_80236A28(TerrainTriangle* self, const Vec3f* p)
+int TerrainTriangle__ContainsPoint(TerrainTriangle* self, const Vec3f* p)
 {
     Vec3f& a = self->P0();
     Vec3f& b = self->P1();

@@ -82,5 +82,5 @@ void ItemSelector::OnRight() {
 }
 
 void ItemSelector::OnSelect() {
-    if (callback) fn_802C7814((void*)callback, selectedId);
+    if (callback) CallFunctionWithArg((void*)callback, selectedId);
 }

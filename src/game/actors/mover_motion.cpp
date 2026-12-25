@@ -37,11 +37,11 @@ extern char lbl_80344E50[];             // vtable of PooledListChunk
 extern char lbl_80344EA0[];             // vtable of PooledObject
 extern char lbl_803736A8[];             // vtable of ObbObbPair
 
-Vec3f GetBonePosition(CActor* actor, int bone) asm("fn_8023BF5C");
+Vec3f GetBonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 int GetPlaneAlong(Contact* contact, const Vec3f* axis, Vec3f* point, Vec3f* normal) asm("Contact__GetPlaneEx");
 
-Vec3f fn_801E5030(CMover* self, float dt);
-int fn_801E7370(CMover* self, Vec3f* point, Vec3f* normal);
+Vec3f CMover__AvoidWalls(CMover* self, float dt);
+int CMover__RespondToSurface(CMover* self, Vec3f* point, Vec3f* normal);
 }
 
 // ObbObbPair with an inline destructor, for a test on the stack.
@@ -64,7 +64,7 @@ struct LocalObbPair : LocalPair {
 };
 SIZE_CHECK(LocalObbPair, 0x3E0);
 
-// CQueryLine once more, for the feelers of fn_801E5030, which need the constructors to store in this order.
+// CQueryLine once more, for the feelers of CMover__AvoidWalls, which need the constructors to store in this order.
 struct FeelerRay : CollisionShape {
     Vec3f start, dir;
     U32 flags;
@@ -186,7 +186,7 @@ struct Feeler : FeelerLine {
     float T() const { return ray.t; }
     float Length() const { return ray.dir.Length(); }
     int GetNormal(Vec3f& out) const { return ray.GetNormal(out); }
-    ~Feeler() { CastQuery_dtor_a(this, 0); }
+    ~Feeler() { CastQuery__dtor_a(this, 0); }
 };
 SIZE_CHECK(Feeler, 0x90);
 struct FeelerResult {
@@ -209,7 +209,7 @@ static inline FeelerResult* Find(CCollisionMgr* world, Feeler* query)
     MarkPool* p = &world->pool;
     FeelerResult* n = NewFeelerResult(p);
     if (!n) return 0;
-    CCollisionMgr_Cast(world, n, p, query);
+    CCollisionMgr__Cast(world, n, p, query);
     if (!n->items) {
         PoolDelete((PooledListChunk*)n);
         n = 0;
@@ -251,7 +251,7 @@ static inline void SetHeight(CMover* self, float y)
 
 // Acceleration that keeps the mover out of walls. Three feelers (middle, left, right) go along the next step; the deepest
 // hit pushes back along its normal.
-extern "C" Vec3f fn_801E5030(CMover* self, float dt)
+extern "C" Vec3f CMover__AvoidWalls(CMover* self, float dt)
 {
     Vec3f step = self->oldVel * dt;
     float reach = self->box.radius;
@@ -319,15 +319,15 @@ void CMover::Protagonist_v26(F32 dt)
     if (!envActive) return;
     Vec3f accel;
     ZeroVec(accel);
-    if (keepAwayFromWall) accel += fn_801E5030(this, dt);
+    if (keepAwayFromWall) accel += CMover__AvoidWalls(this, dt);
     SetY(accel, gravity);
-    float buoyancy = fn_801F85D8(this);
+    float buoyancy = CMover__UpdateBuoyancy(this);
     if (buoyancy > 0.0f) AddY(accel, buoyancy);
     if (percentSubmerged > 0.0f && Y(oldVel) < 2.0f) accel += oldVel * -3.0f;      // drag in the water
-    fn_80206C10(this, dt);
+    CSimple__AdvanceTransform(this, dt);
     BallisticPath* path = &ballistic;
     if (path->active) {
-        if (limitBallisticRange) fn_801F9CA8(this);
+        if (limitBallisticRange) CMover__CheckBallisticRange(this);
         MathUtil__AdvanceBallisticPath(path, &this->CActor::pos, &vel, 0.0f, dt);
     } else if (!attachment) {
         if (frictionEnabled && onGround) {
@@ -338,7 +338,7 @@ void CMover::Protagonist_v26(F32 dt)
         int moves = 0;
         if (!Simple_v54() && !carrier) moves = 1;
         if (moves) vel = oldVel + accel * dt;
-        fn_801E2C4C(this, dt);
+        CFloater__UpdateMovement(this, dt);
     }
     UpdateObbCenter();
 }
@@ -353,20 +353,20 @@ void CMover::Protagonist_v27(F32 dt)
             MathUtil__AdvanceBallisticPathTime((char*)path, dt);
             int active = ballistic.active;
             if (!active) {
-                fn_801F8C58(this);
+                CMover__PushOutOfOthers(this);
                 oldBallistic = active;
-                CSimple_UpdateCollisionMask(this);
+                CSimple__UpdateCollisionMask(this);
             }
         }
     }
 }
 
 // Gets onto a mount. The two do not collide, and the mover hears of the removal of the mount.
-extern "C" void fn_801E5C38(CMover* self, CMover* mount)
+extern "C" void CMover__Mount(CMover* self, CMover* mount)
 {
     self->mount = mount;
     mount->rider = self;
-    fn_80250BD4(self, self->mount);
+    CProtagonist__AttachTo(self, self->mount);
     ActorInterface* body = (ActorInterface*)(CollisionInterface*)self->mount->collision;
     self->ignoreInterface = body;
     if (body) {
@@ -382,12 +382,12 @@ extern "C" void fn_801E5C38(CMover* self, CMover* mount)
 }
 
 // Gets off the mount.
-extern "C" void fn_801E5CE4(CMover* self)
+extern "C" void CMover__Dismount(CMover* self)
 {
     if (self->mount) {
         self->mount->rider = 0;
         self->mount = 0;
-        fn_80250BD4(self, 0);
+        CProtagonist__AttachTo(self, 0);
         self->ignoreInterface = 0;
         self->ignoreActor = 0;
         self->ignoredActor = 0;
@@ -395,7 +395,7 @@ extern "C" void fn_801E5CE4(CMover* self)
 }
 
 // Mover__SetSeatOffset
-extern "C" void fn_801E5D38(CMover* self, Vec3f* offset) { self->seatOffset = *offset; }
+extern "C" void CMover__SetSeatOffset(CMover* self, Vec3f* offset) { self->seatOffset = *offset; }
 
 // A rider takes its place and its velocity from the mount.
 void CMover::Actor_v12()
@@ -426,7 +426,7 @@ void CMover::Actor_v16()
         vel.y = 0.0f;
     } else {
         int noGround = 0;
-        if (Simple_v54() || fn_8020C440(this) || carrier) noGround = 1;
+        if (Simple_v54() || CMover__GetIgnoreGroundCol(this) || carrier) noGround = 1;
         ObbShape* body;
         if (noGround) {
             SetOnGround(this, 0);
@@ -442,7 +442,7 @@ void CMover::Actor_v16()
             if (Protagonist_v41()->y < gravity * 0.1f) height -= Protagonist_v41()->y * gTime.dt;
             gCollision->pool.Rewind();
             CQueryXZ query;
-            query.SetIgnored((IgnoreList*)fn_8021E48C(this, ignoreSupport, 0), 0);
+            query.SetIgnored((IgnoreList*)CCollisionMgr__MakeIgnoreList(this, ignoreSupport, 0), 0);
             query.excludeMask = kLayer02000000;
             query.Above(CActor::pos, height);
             RayHit hit;
@@ -462,7 +462,7 @@ void CMover::Actor_v16()
                     if (!(vel.y > 0.0f)) {
                         if (!onGround) {
                             SetOnGround(this, 1);
-                            if (!touched) fn_8020B2D8(this, &hit.pos, &hit.normal, hit.surface, hit.actor);
+                            if (!touched) CSimple__SendTouchEvents(this, &hit.pos, &hit.normal, hit.surface, hit.actor);
                         }
                     } else {
                         SetOnGround(this, 0);
@@ -486,24 +486,24 @@ void CMover::Actor_v16()
                     int surface = hit.surface;
                     if (surface != groundSurface) {
                         groundSurface = surface;
-                        friction = fn_801F8BC0(this, surfaceType, surface);
+                        friction = CMover__GetSurfaceFriction(this, surfaceType, surface);
                     }
                 }
             }
-            CProtagonist* under = (CProtagonist*)fn_80250C08(this);
+            CProtagonist* under = (CProtagonist*)CProtagonist__GetParent(this);
             if (under) {
                 // Still on it? The boxes are compared with this one lowered to the feet.
                 float centerY = Y(obbCenter);
                 SetY(obbCenter, Y(CActor::pos));
                 LocalObbPair pair(&box, under->Shape());
-                int touching = fn_8022961C(&pair);
+                int touching = ObbObbPair__Test(&pair);
                 SetY(obbCenter, centerY);
                 if (touching != 1) {
                     if (IsType(under, kClass_Simple)) ((CSimple*)under)->ProtagonistOff(this);
-                    fn_80250BD4(this, 0);
+                    CProtagonist__AttachTo(this, 0);
                 }
             } else if (found && onGround && hit.actor) {
-                fn_80250BD4(this, hit.actor);
+                CProtagonist__AttachTo(this, hit.actor);
                 if (IsType(hit.actor, kClass_Simple)) ((CSimple*)(CActor*)hit.actor)->ProtagonistOn(this);
             }
         }
@@ -514,7 +514,7 @@ void CMover::Actor_v16()
 // Contact with a surface at a point. A mover that moves into the surface loses that part of its velocity. If the surface is a
 // steep wall it also turns away by 180 degrees per second. One that faces the wall within 0.44 rad does not turn, but the
 // touch is counted for Protagonist_v33.
-extern "C" int fn_801E7370(CMover* self, Vec3f* point, Vec3f* normal)
+extern "C" int CMover__RespondToSurface(CMover* self, Vec3f* point, Vec3f* normal)
 {
     int result = kContactIgnored;
     if (Dot(self->vel, *normal) < 0.0f) {
@@ -594,7 +594,7 @@ int CMover::Protagonist_v31(CActor* other, Contact* contact, int arg)
     if (planeFitAlwaysVertical) found = GetPlaneAlong(contact, &lbl_803D6148, &point, &normal);
     else found = Contact__GetPlane(contact, &point, &normal);
     if (found) {
-        fn_802C217C(contact, &point, &normal, &back, &front);
+        Contact__GetDepths(contact, &point, &normal, &back, &front);
         if (contact->b == this) Negate(normal);
         hit = 1;
     }
@@ -612,11 +612,11 @@ int CMover::Protagonist_v31(CActor* other, Contact* contact, int arg)
         }
         if (isProtagonist && push.y > 0.0f) SetOnGround(this, 0);
     }
-    if (yields && hit) result |= fn_801E7370(this, &point, &normal);
+    if (yields && hit) result |= CMover__RespondToSurface(this, &point, &normal);
     return result;
 }
 
-// Touched another actor: ends the ballistic flight. If fn_801E7370 found a wall straight ahead in this step, the mover sends
+// Touched another actor: ends the ballistic flight. If CMover__RespondToSurface found a wall straight ahead in this step, the mover sends
 // itself the event for that.
 void CMover::Protagonist_v33(CActor* other, Contact* contact)
 {
@@ -666,7 +666,7 @@ void CMover::Mover_v59(Vec3f* out)
 void CMover::Mover_v60(Mtx33* out)
 {
     Mat33 m;
-    fn_8023BC20(this, riderBone->bone->b.id, &m);
+    CActor__GetBoneParentRotation(this, riderBone->bone->b.id, &m);
     out->Assign(m * rot);
 }
 

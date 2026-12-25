@@ -27,7 +27,7 @@ static inline ControllerMap* Pad(const AvatarInput* input) { return (ControllerM
 
 extern "C" {
 // Constructor of AvatarInput.
-AvatarInput* fn_8011992C(AvatarInput* self)
+AvatarInput* AvatarInput__ctor(AvatarInput* self)
 {
     self->map = 0;
     self->pad = 0;
@@ -38,7 +38,7 @@ AvatarInput* fn_8011992C(AvatarInput* self)
 }
 
 // Connects the pad of a player. Without one the input stays off.
-void fn_8011994C(AvatarInput* self, InputDevice* pad, int enable, int owned)
+void AvatarInput__Init(AvatarInput* self, InputDevice* pad, int enable, int owned)
 {
     self->pad = pad;
     int enabled = 0;
@@ -49,18 +49,18 @@ void fn_8011994C(AvatarInput* self, InputDevice* pad, int enable, int owned)
 }
 
 // Calls the handlers for what happened to the buttons in this frame, then that of the stick. Nothing while a message box is open.
-void fn_80119978(AvatarInput* self)
+void AvatarInput__Update(AvatarInput* self)
 {
     if (gWorld->hud->messageOpen != 0) return;
     if (self->map == 0) return;
     if (self->enabled != 0) {
         for (int i = 0; i < 19; i++) {
-            if (self->map->handlers[i][PRESSED] != 0 && fn_800543DC(Pad(self), lbl_8035FF84[i].action, lbl_8035FF84[i].ignoreShift) != 0)
+            if (self->map->handlers[i][PRESSED] != 0 && ControllerMap__IsPressed(Pad(self), lbl_8035FF84[i].action, lbl_8035FF84[i].ignoreShift) != 0)
                 self->map->handlers[i][PRESSED]->Call();
-            if (self->map->handlers[i][RELEASED] != 0 && fn_80054500(Pad(self), lbl_8035FF84[i].action, lbl_8035FF84[i].ignoreShift) != 0)
+            if (self->map->handlers[i][RELEASED] != 0 && ControllerMap__IsReleased(Pad(self), lbl_8035FF84[i].action, lbl_8035FF84[i].ignoreShift) != 0)
                 self->map->handlers[i][RELEASED]->Call();
             if (self->map->handlers[i][HELD] != 0 &&
-                fn_80054618((char*)Pad(self), lbl_8035FF84[i].action, lbl_8035FF84[i].ignoreShift) != 0)
+                ControllerMap__IsHeld((char*)Pad(self), lbl_8035FF84[i].action, lbl_8035FF84[i].ignoreShift) != 0)
                 self->map->handlers[i][HELD]->Call();
         }
         StickHandler* stick = (StickHandler*)self->map->stick;
@@ -75,11 +75,11 @@ void fn_80119978(AvatarInput* self)
 }
 
 // Calls the release handlers of the buttons that are held, for the moment when the player loses the control.
-void fn_80119B44(AvatarInput* self)
+void AvatarInput__ReleaseAll(AvatarInput* self)
 {
     if (!self->map) return;
     for (int i = 0; i < 19; i++) {
-        if (self->map->handlers[i][RELEASED] && fn_80054618((char*)Pad(self), lbl_8035FF84[i].action, lbl_8035FF84[i].ignoreShift))
+        if (self->map->handlers[i][RELEASED] && ControllerMap__IsHeld((char*)Pad(self), lbl_8035FF84[i].action, lbl_8035FF84[i].ignoreShift))
             self->map->handlers[i][RELEASED]->Call();
     }
 }

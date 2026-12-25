@@ -13,7 +13,7 @@ MessagePanel::MessagePanel()
 }
 
 // MessagePanel::Reset: the panel in the middle of the screen, with a light yellow title and message.
-extern "C" void fn_802D0550(MessagePanel* self)
+extern "C" void MessagePanel__Reset(MessagePanel* self)
 {
     self->MenuPanel::Reset();
     self->message.Reset();
@@ -93,7 +93,7 @@ TextPanel::TextPanel()
 }
 
 // TextPanel::Reset: as for a MessagePanel, all buttons in the upper left corner.
-extern "C" void fn_802D0AAC(TextPanel* self)
+extern "C" void TextPanel__Reset(TextPanel* self)
 {
     int i;
     self->MenuPanel::Reset();

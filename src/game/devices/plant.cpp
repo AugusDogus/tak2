@@ -28,25 +28,25 @@ extern const S32 lbl_80407060;          // kChainWind
 extern const S32 lbl_80407064;          // kChainBox
 
 int BindBool(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
-int BindString(CConsole* console, const char* section, const char* name, char* value, int size, int, int, int) asm("fn_801C307C");
-int BindVector(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("fn_801C3164");
-int SetVoicePosition(SfxPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("fn_8026410C");
-int AdvanceMixer(AnimMixer* mixer, S16 ticks, int) asm("fn_802B0D6C");
+int BindString(CConsole* console, const char* section, const char* name, char* value, int size, int, int, int) asm("VarString__Create");
+int BindVector(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
+int SetVoicePosition(SfxPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
+int AdvanceMixer(AnimMixer* mixer, S16 ticks, int) asm("AnimMixer__Update");
 
-void fn_8009D3D8(CPlant* self);
+void CPlant__ApplyParams(CPlant* self);
 void AABB__IncludeTransformedPoint(const Mtx33* m, Vec3f* lo, Vec3f* hi, float x, float y, float z);
-void fn_8009F410(CPlant* self, int count);
-PlantUser* fn_8009FBA4(PlantUser* user);
+void CPlant__DropFeathers(CPlant* self, int count);
+PlantUser* PlantUser__ctor(PlantUser* user);
 PlantParams* Plant__ConstructEntry(PlantParams* params);
-void fn_8009FC10(PlantParams* params, int flags);
+void PlantParams__dtor(PlantParams* params, int flags);
 PlantParams* Plant__AcquireReference(CPlant* plant, const char* modelName, const char* directory);
-void fn_8009FD68(CPlant* plant);
-void fn_8009FE5C(const char* modelName, char* out);
-void fn_8009FF30(PlantParams* params, char* name, const char* directory);
+void Plant__ReleaseReference(CPlant* plant);
+void Plant__GetParameterName(const char* modelName, char* out);
+void Plant__LoadParameters(PlantParams* params, char* name, const char* directory);
 void Plant__ApplyParameters(PlantParams* params);
-int fn_800A0774(PlantParams* params, CPlant* plant);
-void fn_800A07A8(PlantParams* params, CPlant* plant);
-void fn_800A0804(PlantParams* params, CPlant* plant);
+int PlantParams__HasUser(PlantParams* params, CPlant* plant);
+void PlantParams__AddUser(PlantParams* params, CPlant* plant);
+void PlantParams__RemoveUser(PlantParams* params, CPlant* plant);
 }
 
 #define RANDOM(lo, hi) RandRange(&lbl_80405F88, (lo), (hi))
@@ -133,7 +133,7 @@ CPlant::CPlant() : CSimple(kClass_Plant[0])
 
 CPlant::~CPlant()
 {
-    if (params) fn_8009FD68(this);
+    if (params) Plant__ReleaseReference(this);
 }
 
 // Setup from the level file. The collision box is the one of the bone "Trunk", or a small default one without collision.
@@ -141,16 +141,16 @@ int CPlant::Simple_v45()
 {
     inflateTimeLeft = 0.0f;
     plantScale = 1.0f;
-    sourceInstance = (Instance*)fn_801CBA50((char*)&gDataPath, fn_801E1F28(gAttrReader), 0, 0);
+    sourceInstance = (Instance*)LoadContext__FindInstanceByName((char*)&gDataPath, PropertyStream__ReadInstanceName(gAttrReader), 0, 0);
     if (!CSimple::Simple_v45()) return 0;
     category |= kLayer00000004;
-    fn_80207D58(this, "wood", 0);
+    CSimple__SetSurfaceTypeByName(this, "wood", 0);
     GP(Bone) bone;
     if (Skeleton__FindBoneByName(ts->skeleton, &bone, "Trunk")) {
         F32 scaleX, scaleY, scaleZ;
         F32 shearXY, shearXZ, shearYZ;
         Mtx44 world(MulAffine(bone->def->bind, ts->mtx));
-        fn_8020F088(&world, &trunkRotation, &obbCenter, &scaleX, &scaleY, &scaleZ, &shearXY, &shearXZ, &shearYZ);
+        Matrix__Decompose(&world, &trunkRotation, &obbCenter, &scaleX, &scaleY, &scaleZ, &shearXY, &shearXZ, &shearYZ);
         Mtx33 stretch;
         stretch.Set(scaleX, 0.0f, 0.0f, scaleY * shearXY, scaleY, 0.0f, scaleZ * shearXZ, scaleZ * shearYZ, scaleZ);
         Vec3f lo = bone->def->box.lo;
@@ -171,19 +171,19 @@ int CPlant::Simple_v45()
         bounds.Grow(0.0f);
         obbCenter += center * trunkRotation;
         SetCollisionLayers(this, kLayer10000000);
-        CSimple_UpdateCollisionMask(this);
+        CSimple__UpdateCollisionMask(this);
         trunk = bone;
         showTrunkBox = 1;
     } else {
         trunk = 0;
         SetCollisionLayers(this, kLayer00400000);
-        CSimple_UpdateCollisionMask(this);
+        CSimple__UpdateCollisionMask(this);
         obbCenter = pos;
         trunkRotation.SetIdentity();
         box.box.hi.Set(0.2f, 1.0f, 0.2f);
         box.box.lo = -box.box.hi;
         showTrunkBox = 0;
-        fn_80252418(this);
+        CProtagonist__DisableCollision(this);
     }
     SetRadius(box);
     SetFrame(box, &trunkRotation, &obbCenter);
@@ -211,7 +211,7 @@ int CPlant::Simple_v45()
 
 extern "C" {
 // Gives the settings to every chain of the plant. The values of a link go linearly from the base to the tip.
-void fn_8009D3D8(CPlant* self)
+void CPlant__ApplyParams(CPlant* self)
 {
     if (!self->chains) return;
     for (ModelBoneChain* chain = self->chains->first; chain; chain = NextChain(chain)) {
@@ -272,7 +272,7 @@ void CPlant::Actor_v18()
         }
         if (!params) return;
     }
-    fn_8009D3D8(this);
+    CPlant__ApplyParams(this);
 }
 
 int CPlant::Simple_v55()
@@ -332,22 +332,22 @@ void CPlant::Actor_v12()
         int lit = 0;
         if ((ts->GetModel(0.0f)->flags & 0x100) && !(ts->flags & 0x80)) lit = 1;
         if (lit) {
-            light.baseAmbient = fn_8028AC10();
-            fn_8023C384(this, 1);
+            light.baseAmbient = SceneLights__GetAmbientColor();
+            CActor__SetLightSource(this, 1);
             CQueryXZ query;
             query.includeMask = kLayerC0000000;
             const RayShape* ray = &query.ray;
             query.Above(pos, 1.0f);
             PooledListChunk* result = CastQuery(&query);
-            if (result) fn_8023C578(this, GroundMaterial(ray, result));
-            else fn_8023C578(this, 0xffff);
-            fn_8023C384(this, 2);
+            if (result) CActor__SetFloorLightColor(this, GroundMaterial(ray, result));
+            else CActor__SetFloorLightColor(this, 0xffff);
+            CActor__SetLightSource(this, 2);
         }
         ts->fadeDistance = gWorldObj3818->FARCAMERA - 5.0f;
         if (!(ts->flags & 0x7008)) ts->flags |= 0x1400;
         if (chains) {
             BoneChainSet__SetTimeScale(chains, gTime.dt);
-            if (WindMgr__CollectActive(0, 0x10)) fn_80289F10(0, 0);
+            if (WindMgr__CollectActive(0, 0x10)) WindMgr__TransformForces(0, 0);
         }
         if (ts->mixer) AdvanceMixer(ts->mixer, (S16)(gTime.dt * 300.0f), 1);
         ts->UpdateBounds();
@@ -377,7 +377,7 @@ void CPlant::Actor_v12()
     }
     if (ts->mixer && chains && ts->info->drawnFrame == lbl_803D6A94[0] && gWorldObj3818->ComputeLevel(pos) <= 0 && !outOfSight) {
         Vec3f lo, hi;
-        fn_80239E6C(chains, &lo, &hi, 0);
+        BoneChainSet__GetBounds(chains, &lo, &hi, 0);
         CQueryAabb query;
         query.box.Set(lo, hi);
         gCollision->pool.Rewind();
@@ -399,7 +399,7 @@ void CPlant::Actor_v12()
         }
         Clock& clock = gTime;
         BoneChainSet__SetTimeScale(chains, clock.dt);
-        if (WindMgr__CollectActive(0, 0x10)) fn_80289F10(0, 0);
+        if (WindMgr__CollectActive(0, 0x10)) WindMgr__TransformForces(0, 0);
         Approach(soundDelay, 0.0f, clock.dt);
         if (feathersDone && !toucher) feathersDone = 0;
         if (toucher) {
@@ -413,7 +413,7 @@ void CPlant::Actor_v12()
                     VoiceHandle* voice = player->CreateVoiceForSound(params->touchedSound);
                     if (voice) {
                         SetVoicePosition(player, voice, &pos);
-                        fn_802648D4(player, voice, volume);
+                        SfxPlayer__SetVoiceVolume(player, voice, volume);
                         SfxPlayer__StartVoice(player, voice);
                         VoiceHandle__Destroy(voice, 3);
                     }
@@ -422,8 +422,8 @@ void CPlant::Actor_v12()
             }
             if (IsType(toucher, kClass_Avatar) && lbl_8040506C == 0.0f && LenSq(tipVel) > 1.5f * 1.5f && !feathersDone) {
                 feathersDone = 1;
-                if (fn_801CDF9C(&lbl_80405F88, 100.0f) < 15.0f) {
-                    fn_8009F410(this, Rand__RangeInt(&lbl_80405F88, 3, 6));
+                if (Rand__FloatMax(&lbl_80405F88, 100.0f) < 15.0f) {
+                    CPlant__DropFeathers(this, Rand__RangeInt(&lbl_80405F88, 3, 6));
                     lbl_8040506C = RANDOM(0.75f, 1.0f) * 30.0f;
                 }
             }
@@ -463,9 +463,9 @@ static inline void ScaleToUnit(Vec3f& v)
 extern "C" {
 // Drops feathers. With a bone chain they start at its end and fly away from the plant, turned by 2 to 4 radians; without one
 // they start beside the plant. The sign is not set back between x and z, so a feather that is moved to -x is also moved to -z.
-void fn_8009F410(CPlant* self, int count)
+void CPlant__DropFeathers(CPlant* self, int count)
 {
-    fn_801C0974("plant_feathers", 0);
+    Sfx__Play2DDefault("plant_feathers", 0);
     for (int i = 0; i < count; i++) {
         Vec3f vel;
         Vec3f at;
@@ -501,7 +501,7 @@ void fn_8009F410(CPlant* self, int count)
             at.z = Scatter(Z(self->pos), sign);
             at.y = Y(self->pos) - 1.0f;
         }
-        fn_8009BF00(&at, &vel, self->visibilitySet, -1, 10.0f);
+        Pickup__SpawnFeather(&at, &vel, self->visibilitySet, -1, 10.0f);
     }
 }
 }
@@ -510,21 +510,21 @@ void fn_8009F410(CPlant* self, int count)
 // chains, the nodes of all chains, nothing, then the bones and the nodes of one chain after the other.
 void CPlant::StageEntity_v03(Contact* contact)
 {
-    if (showTrunkBox) fn_80229490(&box, 0);
+    if (showTrunkBox) OrientedBox__DebugDraw(&box, 0);
     if (!chains) return;
     Vec3f lo, hi;
-    fn_80239E6C(chains, &lo, &hi, 0);
-    fn_801BDBF0(&lo, &hi, 0, 0, 6);
+    BoneChainSet__GetBounds(chains, &lo, &hi, 0);
+    DebugDraw__Box(&lo, &hi, 0, 0, 6);
     int count = 0;
     for (ModelBoneChain* chain = chains->first; chain; chain = NextChain(chain)) count++;
     if (count == 0) return;
     U32 phase = (gTime.prevMs / 1500) % (count * 2 + 3);
     if (phase == 0) {
         int i = 0;
-        for (ModelBoneChain* chain = chains->first; chain; chain = NextChain(chain)) fn_80241E34(chain, i++, 0);
+        for (ModelBoneChain* chain = chains->first; chain; chain = NextChain(chain)) BoneChain__DebugDraw(chain, i++, 0);
     } else if (phase == 1) {
         int i = 0;
-        for (ModelBoneChain* chain = chains->first; chain; chain = NextChain(chain)) fn_8024F700(chain, i++, 0);
+        for (ModelBoneChain* chain = chains->first; chain; chain = NextChain(chain)) DynamicBoneChain__DebugDraw(chain, i++, 0);
     } else if (phase != 2) {
         phase -= 3;
         if ((phase & 1) == 0) {
@@ -532,7 +532,7 @@ void CPlant::StageEntity_v03(Contact* contact)
             int i = 0;
             for (ModelBoneChain* chain = chains->first; chain; chain = NextChain(chain)) {
                 if (phase == i) {
-                    fn_80241E34(chain, i, 1);
+                    BoneChain__DebugDraw(chain, i, 1);
                     return;
                 }
                 i++;
@@ -542,7 +542,7 @@ void CPlant::StageEntity_v03(Contact* contact)
             int i = 0;
             for (ModelBoneChain* chain = chains->first; chain; chain = NextChain(chain)) {
                 if (phase == i) {
-                    fn_8024F700(chain, i, 1);
+                    DynamicBoneChain__DebugDraw(chain, i, 1);
                     return;
                 }
                 i++;
@@ -564,7 +564,7 @@ static inline void ConstructVectorPair(PlantVec&)
 }
 
 extern "C" {
-PlantUser* fn_8009FBA4(PlantUser* user)
+PlantUser* PlantUser__ctor(PlantUser* user)
 {
     user->plant = 0;
     user->unk_04 = 0;
@@ -586,7 +586,7 @@ PlantParams* Plant__ConstructEntry(PlantParams* params)
 }
 
 // Destructor: takes the settings out of the list and deletes the user records.
-void fn_8009FC10(PlantParams* params, int flags)
+void PlantParams__dtor(PlantParams* params, int flags)
 {
     PlantParams* prev = OFF(GP(PlantParams), params, 0);
     if (prev) prev->next = params->next;
@@ -609,12 +609,12 @@ PlantParams* Plant__AcquireReference(CPlant* plant, const char* modelName, const
     char name[16];
 
     for (params = lbl_80405070; params; params = params->next) {
-        if (fn_800A0774(params, plant)) return params;
+        if (PlantParams__HasUser(params, plant)) return params;
     }
-    fn_8009FE5C(modelName, name);
+    Plant__GetParameterName(modelName, name);
     for (params = lbl_80405070; params; params = params->next) {
         if (strcmp(params->name, name) == 0) {
-            fn_800A07A8(params, plant);
+            PlantParams__AddUser(params, plant);
             return params;
         }
     }
@@ -622,20 +622,20 @@ PlantParams* Plant__AcquireReference(CPlant* plant, const char* modelName, const
     params->unk_00 = 0;
     params->next = lbl_80405070;
     lbl_80405070 = params;
-    fn_8009FF30(params, name, directory);
-    fn_800A07A8(params, plant);
+    Plant__LoadParameters(params, name, directory);
+    PlantParams__AddUser(params, plant);
     return params;
 }
 
 // The plant no longer uses its settings; they are deleted with the last user.
-void fn_8009FD68(CPlant* plant)
+void Plant__ReleaseReference(CPlant* plant)
 {
     for (PlantParams* params = lbl_80405070; params; params = params->next) {
-        if (fn_800A0774(params, plant)) {
-            fn_800A0804(params, plant);
+        if (PlantParams__HasUser(params, plant)) {
+            PlantParams__RemoveUser(params, plant);
             if (UserCount(params) > 0) return;
             if (params == lbl_80405070) lbl_80405070 = params->next;
-            if (params) fn_8009FC10(params, 3);
+            if (params) PlantParams__dtor(params, 3);
             return;
         }
     }
@@ -656,7 +656,7 @@ void Plant__RefreshParameters()
 }
 
 // Name of the settings for a model: up to 8 characters after the prefixes "env" and "abt", up to a space or a bracket.
-void fn_8009FE5C(const char* modelName, char* out)
+void Plant__GetParameterName(const char* modelName, char* out)
 {
     const char* s = modelName;
     for (;;) {
@@ -680,7 +680,7 @@ void fn_8009FE5C(const char* modelName, char* out)
 
 // Sets the defaults, then loads the values from the .var file with this name, in `directory` if one is given. The values are
 // bound to a console section only while the file is read.
-void fn_8009FF30(PlantParams* params, char* name, const char* directory)
+void Plant__LoadParameters(PlantParams* params, char* name, const char* directory)
 {
     char path[128];
     strcpy(params->name, name);
@@ -710,29 +710,29 @@ void fn_8009FF30(PlantParams* params, char* name, const char* directory)
         strcpy(path, params->name);
     }
     char* section = params->name;
-    fn_801C1D78(gConsole, section);
-    fn_801C211C(gConsole, section, path);
-    CConsole_BindFloat(1.0f, gConsole, section, "IterationRate", &params->iterationRate.value, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "GlobalDamping", &params->globalDamping.value, 0, 0, -1, 0);
+    CmdCon__RemoveContext(gConsole, section);
+    CmdCon__SetContextScriptPath(gConsole, section, path);
+    CConsole__BindFloat(1.0f, gConsole, section, "IterationRate", &params->iterationRate.value, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "GlobalDamping", &params->globalDamping.value, 0, 0, -1, 0);
     BindBool(gConsole, section, "FreeSwinging", &params->freeSwinging.value, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "BaseMass", &params->baseMass.value, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "TipMass", &params->tipMass.value, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "BaseNatFreq", &params->baseNatFreq.value, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "TipNatFreq", &params->tipNatFreq.value, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "BaseDampFact", &params->baseDampFact.value, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "TipDampFact", &params->tipDampFact.value, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "BaseDragCoeff", &params->baseDragCoeff.value, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "TipDragCoeff", &params->tipDragCoeff.value, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "BaseMass", &params->baseMass.value, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "TipMass", &params->tipMass.value, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "BaseNatFreq", &params->baseNatFreq.value, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "TipNatFreq", &params->tipNatFreq.value, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "BaseDampFact", &params->baseDampFact.value, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "TipDampFact", &params->tipDampFact.value, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "BaseDragCoeff", &params->baseDragCoeff.value, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "TipDragCoeff", &params->tipDragCoeff.value, 0, 0, -1, 0);
     BindBool(gConsole, section, "BoxActive", &params->boxActive.value, 0, -1, 0);
     BindBool(gConsole, section, "BoxDisplay", &params->boxDisplay.value, 0, -1, 0);
     BindVector(gConsole, section, "BoxLocation", &params->boxLocation.value, 0, 0, -1, 0);
     BindVector(gConsole, section, "BoxRotation", &params->boxRotation.value, 0, 0, -1, 0);
     BindVector(gConsole, section, "BoxExtent", &params->boxExtent.value, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "OBBInflateTime", &params->obbInflateTime.value, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "ConstraintScale", &params->constraintScale.value, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "OBBInflateTime", &params->obbInflateTime.value, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "ConstraintScale", &params->constraintScale.value, 0, 0, -1, 0);
     BindString(gConsole, section, "TouchedSound", params->touchedSound, 15, 0, -1, 0);
-    CConsole_ExecVarFile(gConsole, section);
-    fn_801C1D78(gConsole, section);
+    CConsole__ExecVarFile(gConsole, section);
+    CmdCon__RemoveContext(gConsole, section);
     params->iterationRate.last = params->iterationRate.value;
     params->globalDamping.last = params->globalDamping.value;
     params->freeSwinging.last = params->freeSwinging.value;
@@ -796,20 +796,20 @@ void Plant__ApplyParameters(PlantParams* params)
     UPDATE(params->obbInflateTime)
     UPDATE(params->constraintScale)
     if (changed) {
-        for (PlantUser* user = params->users; user; user = user->next) fn_8009D3D8(user->plant);
+        for (PlantUser* user = params->users; user; user = user->next) CPlant__ApplyParams(user->plant);
     }
 }
 
-int fn_800A0774(PlantParams* params, CPlant* plant)
+int PlantParams__HasUser(PlantParams* params, CPlant* plant)
 {
     for (PlantUser* user = params->users; user; user = user->next)
         if (user->plant == plant) return 1;
     return 0;
 }
 
-void fn_800A07A8(PlantParams* params, CPlant* plant)
+void PlantParams__AddUser(PlantParams* params, CPlant* plant)
 {
-    PlantUser* user = fn_8009FBA4((PlantUser*)operator new(sizeof(PlantUser)));
+    PlantUser* user = PlantUser__ctor((PlantUser*)operator new(sizeof(PlantUser)));
     user->unk_04 = 0;
     user->next = params->users;
     params->users = user;
@@ -817,7 +817,7 @@ void fn_800A07A8(PlantParams* params, CPlant* plant)
     UserCount(params) = UserCount(params) + 1;
 }
 
-void fn_800A0804(PlantParams* params, CPlant* plant)
+void PlantParams__RemoveUser(PlantParams* params, CPlant* plant)
 {
     for (PlantUser* user = params->users; user; user = user->next) {
         if (user->plant == plant) {

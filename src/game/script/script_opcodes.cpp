@@ -28,9 +28,9 @@ enum {
 
 extern "C" {
 unsigned LengthInTicks(Animation*) asm("Animation__GetLength");
-unsigned LengthInFrames(Animation*) asm("fn_802AFEBC");
+unsigned LengthInFrames(Animation*) asm("Animation__GetFrameCount");
 
-void fn_802A6700(ts_Actor* ts, int animation, int frame, unsigned flags, unsigned groupMask);
+void AnimScript__StartAnimation(ts_Actor* ts, int animation, int frame, unsigned flags, unsigned groupMask);
 
 // Steps over the debug word that follows an opcode when the script has labels.
 static inline void SkipDebugWord(ts_Thread* t, S32** pc) {
@@ -38,7 +38,7 @@ static inline void SkipDebugWord(ts_Thread* t, S32** pc) {
 }
 
 // Starts an animation. Stack: animation, frame, flags.
-int fn_802A65E8(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpStartAnimation(ts_Actor* ts, int thread, S32** pc) {
     int startFrame = 0;
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -58,13 +58,13 @@ int fn_802A65E8(ts_Actor* ts, int thread, S32** pc) {
         ts->startedAnim[player] = animation;
         ts->startedFrame[player] = startFrame;
         ts->startedFlags[player] = flags;
-        fn_802A6700(ts, animation, startFrame, flags, 0xFFFFFFFF);
+        AnimScript__StartAnimation(ts, animation, startFrame, flags, 0xFFFFFFFF);
     }
     return 0;
 }
 
 // Starts an animation on the player that the flags name, for the bone groups in groupMask.
-void fn_802A6700(ts_Actor* ts, int animation, int frame, unsigned flags, unsigned groupMask) {
+void AnimScript__StartAnimation(ts_Actor* ts, int animation, int frame, unsigned flags, unsigned groupMask) {
     if (animation == kNoAnimation) return;
     int index;
     int priority;
@@ -98,13 +98,13 @@ void fn_802A6700(ts_Actor* ts, int animation, int frame, unsigned flags, unsigne
     player->current = player->next;
     if (player->flags & kAnimMirrored) groupMask &= Instance__RemapBoneMask(player->current->groupMask, (int*)ts->skeleton->mirrorGroups);
     else groupMask &= player->current->groupMask;
-    fn_802B102C(ts->mixer, (void*)fn_802AFDE8, 0, priority, groupMask, player, entry);
+    AnimMixer__AddAnimation(ts->mixer, (void*)AnimPlayer__Apply, 0, priority, groupMask, player, entry);
 }
 
 // Stops the animation of player 0.
 int AnimScript__OpStopAnimation(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
-    fn_8026F8BC(ts, 0);
+    Instance__StopAnimation(ts, 0);
     return 0;
 }
 
@@ -135,7 +135,7 @@ int AnimScript__OpPop(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Starts an animation with a blend time. Stack: animation, frame, flags, blend time in frames.
-int fn_802A6AC0(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpStartAnimationBlended(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int blendFrames = t->PopInt();
@@ -151,14 +151,14 @@ int fn_802A6AC0(ts_Actor* ts, int thread, S32** pc) {
         case kStartPlayer2: player = 2; break;
         case kStartPlayer3: player = 3; break;
         }
-        fn_802A6700(ts, animation, frame, flags, 0xFFFFFFFF);
-        fn_802B02D0(&ts->players[player], (U16)blendFrames);
+        AnimScript__StartAnimation(ts, animation, frame, flags, 0xFFFFFFFF);
+        AnimPlayer__StartBlend(&ts->players[player], (U16)blendFrames);
     }
     return 0;
 }
 
 // Waits. Stack: number of frames.
-int fn_802A6BF4(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpWaitFrames(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     unsigned frames = t->PopInt();
@@ -174,7 +174,7 @@ int AnimScript__OpEnd(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Drops three values without any other effect.
-int fn_802A6CEC(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpDrop3(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     t->sp -= 3;
@@ -182,7 +182,7 @@ int fn_802A6CEC(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Pops a vector without any other effect.
-int fn_802A6D30(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpDropVector(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     float z = t->PopFloat();
@@ -202,7 +202,7 @@ int AnimScript__OpJump(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Goes to an entry of the script and makes it the current one. Stack: script id, the entry is in the high byte.
-int fn_802A6E44(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpGotoEntry(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     unsigned script = t->PopInt();
@@ -217,10 +217,10 @@ int fn_802A6E44(ts_Actor* ts, int thread, S32** pc) {
     return 0;
 }
 
-int fn_802A6F00(ts_Actor* ts, int thread, S32** pc) { return 0; }
+int AnimScript__OpNop(ts_Actor* ts, int thread, S32** pc) { return 0; }
 
 // Jumps when the last test was true. Stack: code offset of the target.
-int fn_802A6F08(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpJumpIfTrue(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int target = t->PopInt();
@@ -229,7 +229,7 @@ int fn_802A6F08(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Jumps when the last test was false. Stack: code offset of the target.
-int fn_802A6F94(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpJumpIfFalse(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int target = t->PopInt();
@@ -237,8 +237,8 @@ int fn_802A6F94(ts_Actor* ts, int thread, S32** pc) {
     return 0;
 }
 
-// The same as fn_802A6F94.
-int fn_802A7020(ts_Actor* ts, int thread, S32** pc) {
+// The same as AnimScript__OpJumpIfFalse.
+int AnimScript__OpJumpIfFalse2(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int target = t->PopInt();
@@ -275,7 +275,7 @@ int AnimScript__OpWaitActorReady(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Has no effect.
-int fn_802A71A4(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpNop2(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
     return 0;
 }
@@ -299,7 +299,7 @@ int AnimScript__OpWaitAnimFrame(ts_Actor* ts, int thread, S32** pc) {
     }
     AnimPlayer* player = &ts->players[0];
     unsigned frame = ((S32*)t->stack)[t->sp];
-    if (Animation__IsFinished(player) || (Animation__TryLoop(player) && (unsigned)fn_802AFFB4((char*)player) >= frame)) {
+    if (Animation__IsFinished(player) || (Animation__TryLoop(player) && (unsigned)AnimPlayer__GetFrame((char*)player) >= frame)) {
         t->sp--;
         return 0;
     }
@@ -309,7 +309,7 @@ int AnimScript__OpWaitAnimFrame(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Waits until the animation of player 0 is over.
-int fn_802A7350(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpWaitAnimFinished(ts_Actor* ts, int thread, S32** pc) {
     int hasDebugWord = 0;
     ts_Thread* t = ts->threads[thread];
     if (t && t->script->labelText) {

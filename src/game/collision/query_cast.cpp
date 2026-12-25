@@ -7,7 +7,7 @@
 
 enum { kProfileCollision = 4 };
 
-// The argument list of fn_8021E48C and fn_8021E898. The game was built with an older va_arg than that of
+// The argument list of CCollisionMgr__MakeIgnoreList and CQuery__MakeIgnoreList. The game was built with an older va_arg than that of
 // newlib/stdarg.h (src/libc/vfiprintf_va.h has it): the counters are signed.
 typedef struct __va_list_tag {
     S8 gpr;                         // number of general registers that are used up, 8 at most
@@ -33,13 +33,13 @@ typedef struct __va_list_tag {
     p; }))
 
 extern "C" {
-int fn_8021DB80(float margin, const OctreeCube* cube, const Vec3f* from, const Vec3f* to, Vec3f* out);
-int fn_8021DF08(float margin, const OctreeCube* cube, const Vec3f* from, const Vec3f* to, Vec3f* out);
+int OctreeCube__FindSegmentEntry(float margin, const OctreeCube* cube, const Vec3f* from, const Vec3f* to, Vec3f* out);
+int OctreeCube__FindSegmentExit(float margin, const OctreeCube* cube, const Vec3f* from, const Vec3f* to, Vec3f* out);
 }
 
 static inline bool IsQuery(const CStageEntity* entity) { return ((entity->type.value & kClass_Query->mask) ^ kClass_Query->value) == 0; }
 
-// The layout of StageVolume in types without constructors: the constructors of Vec3f change the code of CCollisionMgr_Cast.
+// The layout of StageVolume in types without constructors: the constructors of Vec3f change the code of CCollisionMgr__Cast.
 struct QueryVolume {
     struct Point { F32 x, y, z; };
     S32 kind;
@@ -126,9 +126,9 @@ static inline IgnoreList* NewIgnoreList(MarkPool* pool)
 
 extern "C" {
 // Tests the query against the actors near it, then against the static boxes and the terrain. Adds the contacts to the list.
-void CCollisionMgr_Cast(CCollisionMgr* self, PooledListChunk* out, MarkPool* pool, CQuery* query)
+void CCollisionMgr__Cast(CCollisionMgr* self, PooledListChunk* out, MarkPool* pool, CQuery* query)
 {
-    Profiler_Start(kProfileCollision);
+    Profiler__Start(kProfileCollision);
     bool isQuery = false;
     if (IsQuery(query)) isQuery = true;
     if (isQuery) query->Begin();
@@ -139,56 +139,56 @@ void CCollisionMgr_Cast(CCollisionMgr* self, PooledListChunk* out, MarkPool* poo
         GP(GP(CStageEntity)) found;
         int count = FindEntities(self->entities, found, volume);
         for (int i = 0; i < count; i++) {
-            Contact* contact = (Contact*)fn_8021EC98(query, found[i], pool);
+            Contact* contact = (Contact*)CStageEntity__TestContact(query, found[i], pool);
             if (contact) AddContact(out, contact, 1);
         }
     }
-    Contact* contact = (Contact*)fn_8021EC98(query, &self->statics, pool);
+    Contact* contact = (Contact*)CStageEntity__TestContact(query, &self->statics, pool);
     if (contact) AddContact(out, contact, 1);
-    contact = (Contact*)fn_8021EC98(query, &self->terrain, pool);
+    contact = (Contact*)CStageEntity__TestContact(query, &self->terrain, pool);
     if (contact) AddContact(out, contact, 1);
     if (isQuery) query->End();
-    Profiler_Stop(kProfileCollision);
+    Profiler__Stop(kProfileCollision);
 }
 
 // The same with the actors of a list, from the node `first` on, in place of the actors near the query.
-void fn_8021D828(CCollisionMgr* self, PooledListChunk* out, MarkPool* pool, CQuery* query, ActorList* list, ActorListNode* first)
+void CCollisionMgr__CastList(CCollisionMgr* self, PooledListChunk* out, MarkPool* pool, CQuery* query, ActorList* list, ActorListNode* first)
 {
-    Profiler_Start(kProfileCollision);
+    Profiler__Start(kProfileCollision);
     bool isQuery = IsQuery(query);
     if (isQuery) query->Begin();
     for (ActorListNode* node = first; node; node = list->Next(node)) {
-        Contact* contact = (Contact*)fn_8021EC98(query, node->actor, pool);
+        Contact* contact = (Contact*)CStageEntity__TestContact(query, node->actor, pool);
         if (contact) AddContact(out, contact, 1);
     }
-    Contact* contact = (Contact*)fn_8021EC98(query, &self->statics, pool);
+    Contact* contact = (Contact*)CStageEntity__TestContact(query, &self->statics, pool);
     if (contact) AddContact(out, contact, 1);
-    contact = (Contact*)fn_8021EC98(query, &self->terrain, pool);
+    contact = (Contact*)CStageEntity__TestContact(query, &self->terrain, pool);
     if (contact) AddContact(out, contact, 1);
     if (isQuery) query->End();
-    Profiler_Stop(kProfileCollision);
+    Profiler__Stop(kProfileCollision);
 }
 
 // Cuts the segment off at the faces of the cube, 0.01 inside of them; 0 if it misses the cube.
-int fn_8021D9C8(const OctreeCube* cube, Vec3f* from, Vec3f* to)
+int OctreeCube__ClipSegment(const OctreeCube* cube, Vec3f* from, Vec3f* to)
 {
     int fromInside = Contains(cube, from);
     int toInside = Contains(cube, to);
     Vec3f p;
     if (fromInside && toInside) return 1;
     if (!fromInside) {
-        if (!fn_8021DB80(-0.01f, cube, from, to, &p)) return 0;
+        if (!OctreeCube__FindSegmentEntry(-0.01f, cube, from, to, &p)) return 0;
         *from = p;
     }
     if (!toInside) {
-        if (!fn_8021DF08(-0.01f, cube, from, to, &p)) return 0;
+        if (!OctreeCube__FindSegmentExit(-0.01f, cube, from, to, &p)) return 0;
         *to = p;
     }
     return 1;
 }
 
 // The point where the segment enters the cube, which is grown by margin; 0 if it misses the cube.
-int fn_8021DB80(float margin, const OctreeCube* cube, const Vec3f* from, const Vec3f* to, Vec3f* out)
+int OctreeCube__FindSegmentEntry(float margin, const OctreeCube* cube, const Vec3f* from, const Vec3f* to, Vec3f* out)
 {
     Vec3f d = *to - *from;
     float half = cube->half + margin;
@@ -230,7 +230,7 @@ int fn_8021DB80(float margin, const OctreeCube* cube, const Vec3f* from, const V
 }
 
 // The point where the segment leaves the cube, which is grown by margin; 0 if it misses the cube.
-int fn_8021DF08(float margin, const OctreeCube* cube, const Vec3f* from, const Vec3f* to, Vec3f* out)
+int OctreeCube__FindSegmentExit(float margin, const OctreeCube* cube, const Vec3f* from, const Vec3f* to, Vec3f* out)
 {
     Vec3f d = *to - *from;
     float half = cube->half + margin;
@@ -272,7 +272,7 @@ int fn_8021DF08(float margin, const OctreeCube* cube, const Vec3f* from, const V
 }
 
 // The face through which a segment that starts in the cube leaves it: 0 to 2 for +x, +y, +z, 3 to 5 for -x, -y, -z.
-int fn_8021E284(const OctreeCube* cube, const Vec3f* from, const Vec3f* to)
+int OctreeCube__FindExitFace(const OctreeCube* cube, const Vec3f* from, const Vec3f* to)
 {
     Vec3f d = *to - *from;
     int upX = d.x > 0.0f;
@@ -307,7 +307,7 @@ int fn_8021E284(const OctreeCube* cube, const Vec3f* from, const Vec3f* to)
 }
 
 // The actors up to the first 0 as a list in the pool of the collision world; 0 if there are none.
-IgnoreList* fn_8021E48C(CActor* first, ...)
+IgnoreList* CCollisionMgr__MakeIgnoreList(CActor* first, ...)
 {
     va_list args;
     IgnoreList* list = NewIgnoreList(gCollisionInner);
@@ -327,7 +327,7 @@ IgnoreList* fn_8021E48C(CActor* first, ...)
 }
 
 // The same in the given pool, or on the heap if pool is 0.
-IgnoreList* fn_8021E898(MarkPool* pool, ...)
+IgnoreList* CQuery__MakeIgnoreList(MarkPool* pool, ...)
 {
     va_list args;
     IgnoreList* list = NewIgnoreList(pool);

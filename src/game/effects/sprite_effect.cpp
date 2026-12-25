@@ -6,12 +6,12 @@
 #include "game/water.h"
 
 extern "C" {
-extern char lbl_803E0290[];             // the text that fn_803069EC returns
+extern char lbl_803E0290[];             // the text that SpriteEffectVars__LayerFieldName returns
 
 // Constructor of WaterRipple. The times are seconds, the angles degrees; growTime, shrinkTime and so on are lengths.
 WaterRipple* NewRipple(void* memory, int texture, const Vec3f* pos, float life, float angle, float angleVar, float spin,
                        float spinVar, float growTime, float sustainTime, float size0, U32 blendMode, float size1, float size2,
-                       float fadeInTime, float alphaSustainTime, float alpha0, float alpha1, float alpha2) asm("fn_803040FC");
+                       float fadeInTime, float alphaSustainTime, float alpha0, float alpha1, float alpha2) asm("WaterRipple__ctor");
 }
 
 // The settings with this name; they are created and loaded if there are none yet.
@@ -21,34 +21,34 @@ static inline SpriteEffectVars* FindSettings(TuningTableList* tables, const char
     if (!table) {
         table = new SpriteEffectVars;
         TuningTable__Load(table, name, extension);
-        fn_801CDA84(tables, table);
+        TuningTableList__Add(tables, table);
     }
     return table;
 }
 
 extern "C" {
 // Constructor
-SpriteEffect* fn_80306678(SpriteEffect* self, const char* name)
+SpriteEffect* SpriteEffect__ctor(SpriteEffect* self, const char* name)
 {
     self->settings = FindSettings(gTuning, name, "var")->Settings();
     return self;
 }
 
 // Destructor
-void fn_8030670C(SpriteEffect* self, int flags)
+void SpriteEffect__dtor(SpriteEffect* self, int flags)
 {
     if (flags & 1) delete self;
 }
 
 // Starts the sprites of all layers in a water pool: at pos, moved at random within RandRadius and by dir * VelAdj.
-void fn_80306734(SpriteEffect* self, int poolIndex, Vec3f* pos, Vec3f* dir)
+void SpriteEffect__Spawn(SpriteEffect* self, int poolIndex, Vec3f* pos, Vec3f* dir)
 {
     WaterPool* pool = gSplashes->pools.At(poolIndex);
     for (int l = 0; l <= 2; l++) {
         if (self->settings->layers[l].Count == 0) continue;
         for (int i = 0; i < self->settings->layers[l].Count; i++) {
-            float dx = fn_8020CA60();
-            float dz = fn_8020CA60();
+            float dx = Random__Float();
+            float dz = Random__Float();
             dx -= 0.5f;
             dz -= 0.5f;
             dx *= self->settings->layers[l].RandRadius * 2.0f;
@@ -73,13 +73,13 @@ void fn_80306734(SpriteEffect* self, int poolIndex, Vec3f* pos, Vec3f* dir)
                 self->settings->layers[l].AlphaSustainTime * self->settings->layers[l].Duration,
                 self->settings->layers[l].InitialAlpha, self->settings->layers[l].SustainAlpha,
                 self->settings->layers[l].FinalAlpha);
-            fn_802FFFB0(pool, ripple);
+            WaterPool__AddRipple(pool, ripple);
         }
     }
 }
 
 // Name of a setting of one layer. The text is valid until the next call.
-char* fn_803069EC(const char* name, int layer)
+char* SpriteEffectVars__LayerFieldName(const char* name, int layer)
 {
     sprintf(lbl_803E0290, "Sprite%d_%s", layer, name);
     return lbl_803E0290;

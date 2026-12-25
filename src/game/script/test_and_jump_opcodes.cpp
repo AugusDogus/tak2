@@ -25,38 +25,38 @@ int AnimScript__OpClearActorFlags(ts_Actor* ts, int thread, S32** pc) {
 
 // Opcodes 22 to 35, 37 to 39 and 47 do nothing in this game, except that they take their arguments from the stack.
 
-int fn_802A74B0(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op22Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     t->sp -= 2;
     return 0;
 }
 
-int fn_802A74F4(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op23Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     t->sp--;
     return 0;
 }
 
-int fn_802A7538(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op24Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     t->sp--;
     return 0;
 }
 
-int fn_802A757C(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op25Unused(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
     return 0;
 }
 
-int fn_802A75B4(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op26Unused(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
     return 0;
 }
 
-int fn_802A75EC(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op27Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     float z = t->PopFloat();
@@ -66,7 +66,7 @@ int fn_802A75EC(ts_Actor* ts, int thread, S32** pc) {
     return 0;
 }
 
-int fn_802A7680(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op28Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     float z = t->PopFloat();
@@ -76,7 +76,7 @@ int fn_802A7680(ts_Actor* ts, int thread, S32** pc) {
     return 0;
 }
 
-int fn_802A7714(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op29Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     float z = t->PopFloat();
@@ -86,19 +86,19 @@ int fn_802A7714(ts_Actor* ts, int thread, S32** pc) {
     return 0;
 }
 
-int fn_802A77A8(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op30Unused(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
     return 0;
 }
 
-int fn_802A77E0(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op31Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     t->sp--;
     return 0;
 }
 
-int fn_802A7824(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op32Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     float z = t->PopFloat();
@@ -108,34 +108,34 @@ int fn_802A7824(ts_Actor* ts, int thread, S32** pc) {
     return 0;
 }
 
-int fn_802A78B8(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op33Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     Vec3f unused(t->PopFloat(), 0.0f, 0.0f);
     return 0;
 }
 
-int fn_802A792C(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op34Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     Vec3f unused(0.0f, t->PopFloat(), 0.0f);
     return 0;
 }
 
-int fn_802A79A0(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op35Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     Vec3f unused(0.0f, 0.0f, t->PopFloat());
     return 0;
 }
 
-int fn_802A7A14() { return 0; }
-int fn_802A7A1C() { return 0; }
-int fn_802A7A24() { return 0; }
-int fn_802A7A2C() { return 0; }
+int AnimScript__Op37Unused() { return 0; }
+int AnimScript__Op47Unused() { return 0; }
+int AnimScript__Op38Unused() { return 0; }
+int AnimScript__Op39Unused() { return 0; }
 
 // Waits until the first player has finished blending to its next animation: the opcode is run again each tick.
-int fn_802A7A34(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpWaitBlendFinished(ts_Actor* ts, int thread, S32** pc) {
     int skipped = 0;
     ts_Thread* t = ts->threads[thread];
     if (t && t->script->labelText) {
@@ -150,28 +150,28 @@ int fn_802A7A34(ts_Actor* ts, int thread, S32** pc) {
 
 // Opcodes 41 to 44 only drop their arguments.
 
-int fn_802A7ACC(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op42Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     t->sp--;
     return 0;
 }
 
-int fn_802A7B10(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op41Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     t->sp -= 3;
     return 0;
 }
 
-int fn_802A7B54(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op43Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     t->sp -= 2;
     return 0;
 }
 
-int fn_802A7B98(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op44Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     t->sp--;
@@ -195,7 +195,7 @@ int AnimScript__OpJumpIfLess(ts_Actor* ts, int thread, S32** pc) {
     return 0;
 }
 
-int fn_802A7CF4(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpJumpIfNotEqual(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int target = t->PopInt();
@@ -229,9 +229,9 @@ int AnimScript__OpRandomInt(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // The position of the first player, in frames.
-int fn_802A7F20(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpGetAnimFrame(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
-    int frame = fn_802AFFB4((char*)&ts->players[0]);
+    int frame = AnimPlayer__GetFrame((char*)&ts->players[0]);
     ts->threads[thread]->condition = frame;
     return 0;
 }
@@ -270,7 +270,7 @@ int AnimScript__OpTestLabelGroup(ts_Actor* ts, int thread, S32** pc) {
     return 0;
 }
 
-int fn_802A8148(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op59TestAnimFinished(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
     int finished = Animation__IsFinished(&ts->players[0]);
     ts->threads[thread]->condition = finished;
@@ -282,12 +282,12 @@ int AnimScript__OpRandomChance(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     float chance = t->PopFloat();
-    t->condition = fn_801CE028(lbl_80405F88) < chance;
+    t->condition = Rand__Float(lbl_80405F88) < chance;
     return 0;
 }
 
 // Tests whether the first player has reached a frame.
-int fn_802A8254(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpTestAnimFrameReached(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     unsigned frame = t->PopInt();
@@ -296,7 +296,7 @@ int fn_802A8254(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Tests whether the first player has finished blending to its next animation.
-int fn_802A833C(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpTestBlendFinished(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
     int done = Animation__TryLoop(&ts->players[0]);
     ts->threads[thread]->condition = done;
@@ -318,7 +318,7 @@ int AnimScript__OpSwitch(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Opcode 64 does nothing.
-int fn_802A8450(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op64Unused(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
     return 0;
 }
@@ -331,14 +331,14 @@ int AnimScript__OpClearActorFlag292(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Opcodes 66 and 67 only drop their argument.
-int fn_802A84D0(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op66Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     t->sp--;
     return 0;
 }
 
-int fn_802A8514(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op67Unused(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     t->sp--;

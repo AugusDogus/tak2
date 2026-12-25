@@ -21,15 +21,15 @@ extern Color lbl_804058C4;                  // material colour of the debug line
 void DCFlushRange(void* data, unsigned size);
 void DCFlushRangeNoSync(void* data, unsigned size);
 void GXSetArray_stride(int array, void* data, int stride) asm("GXSetArray");
-void BindWrap(int texture, int wrapS, int wrapT, int force) asm("fn_802BFDA8");
-void BindFilter(int texture, int filter, int force) asm("fn_802BFEB4");
-void CopyToDisplay(int flags, Color* clearColor, Vec4f* viewport) asm("fn_802B39F8");
+void BindWrap(int texture, int wrapS, int wrapT, int force) asm("TexBind__SetWrap");
+void BindFilter(int texture, int filter, int force) asm("TexBind__SetFilter");
+void CopyToDisplay(int flags, Color* clearColor, Vec4f* viewport) asm("Gfx__Clear");
 
-float fn_802B40FC(View* self);
-void fn_802B557C(Model* model, Mtx44* mtx);
+float View__GetDisplayAspect(View* self);
+void Model__DrawShadowBatches(Model* model, Mtx44* mtx);
 void DebugDraw__QueueLine(const Vec3f* from, const Vec3f* to, const Color* color);
 void View__UpdateFrustum(View* self);
-void fn_802B6F70(View* self, int clear);
+void View__SetClearColorEnable(View* self, int clear);
 void View__SetViewportRect(View* self, float x, float y, float width, float height);
 Mtx44* View__ApplyProjection(View* self);
 }
@@ -146,7 +146,7 @@ static inline Mtx44 operator*(const Mat33& a, const Mtx44& b)
 // Lighting is on, unless its render state is locked at 0.
 static inline int LightingOn()
 {
-    if (fn_802B1C34(kRenderState_Lighting) == 0 && fn_802B1D60(kRenderState_Lighting) != 0) return 0;
+    if (RenderState__Get(kRenderState_Lighting) == 0 && RenderState__IsLocked(kRenderState_Lighting) != 0) return 0;
     return lbl_803D6BE4[0];
 }
 
@@ -193,12 +193,12 @@ void View__Init(View* self)
     self->fogMode = display->fogMode;
     self->fogDensity = display->fogDensity;
     self->clearColor = OFF(Color, display, 0x34);
-    fn_802B6F70(self, display->flags & 1);
+    View__SetClearColorEnable(self, display->flags & 1);
     View__SetViewportRect(self, 0.0f, 0.0f, 1.0f, 1.0f);
 }
 
 // Width of the display divided by its height.
-float fn_802B40FC(View* self)
+float View__GetDisplayAspect(View* self)
 {
     return 4.0f / 3.0f;
 }
@@ -207,7 +207,7 @@ void fn_802B4108() {}
 
 // Draws the batches of a model. A skinned model gets a position, normal and environment matrix for each bone of the
 // skeleton. While shadows are rendered, only the batches that cast one are drawn.
-void fn_802B410C(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton)
+void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton)
 {
     int flags = model->flags;
     int shadow = lbl_803D6D1C.active;
@@ -215,10 +215,10 @@ void fn_802B410C(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton)
     lbl_803DA5E4 = *mtx * lbl_803D5FB8;
     if (shadow) {
         if (flags & kModelSkinned) return;
-        if (flags & kModelShadow) fn_802B557C(model, &lbl_803DA5E4);
+        if (flags & kModelShadow) Model__DrawShadowBatches(model, &lbl_803DA5E4);
         return;
     }
-    Profiler_Start(3);
+    Profiler__Start(3);
     if ((flags & kModelLit) && !(lbl_804057E4->flags & 0x80)) {
         if (LightingOn()) channel |= 2;
     }
@@ -237,7 +237,7 @@ void fn_802B410C(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton)
             PORT_TEMP0(Mtx44, world);
             PORT_TEMP0(GXMtx, inverse);
             world.Mul(bone->world, lbl_803DA5E4);
-            fn_802BA2E4(&world, &positions[i]);
+            Matrix__ToGXMtxThunk(&world, &positions[i]);
             PSMTXInvXpose(&positions[i], &inverse);
             for (int r = 0; r < 3; r++)
                 for (int c = 0; c < 3; c++) normals[i].m[r][c] = inverse.m[r][c];
@@ -245,7 +245,7 @@ void fn_802B410C(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton)
                 Mat33 rot(world);
                 PORT_TEMP0(Mtx44, env);
                 env = rot * lbl_803DA554;
-                fn_802BA2E4(&env, &environment[i]);
+                Matrix__ToGXMtxThunk(&env, &environment[i]);
             }
             bone++;
         }
@@ -258,14 +258,14 @@ void fn_802B410C(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton)
             GXSetArray_stride(kGXTextureMatrices, environment, sizeof(GXMtx));
         }
     } else {
-        fn_802BA2C4(kMatrixStack_Model);
+        MatrixStack__Select(kMatrixStack_Model);
         MatrixStack__Load(&lbl_803DA5E4);
         if (flags & kModelEnvironmentMap) {
             Mat33 rot(lbl_803DA5E4);
             PORT_TEMP0(Mtx44, env);
             env = rot * lbl_803DA554;
             GXMtx* environment = (GXMtx*)FrameAlloc(lbl_8040586C, 0x40);
-            fn_802BA2E4(&env, environment);
+            Matrix__ToGXMtxThunk(&env, environment);
             DCFlushRange(environment, sizeof(GXMtx));
             GXSetArray_stride(kGXTextureMatrices, environment, sizeof(GXMtx));
         }
@@ -282,7 +282,7 @@ void fn_802B410C(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton)
     GXSetArray_stride(kGXTexCoord0 + 7, model->texCoords, 8);
     GXSetArray_stride(kGXColor0, colors, flags & kModelColors32 ? 4 : 2);
     GXFlush();
-    int noDepthWrite = fn_802B1C34(kRenderState_DepthWrite) == 0;
+    int noDepthWrite = RenderState__Get(kRenderState_DepthWrite) == 0;
     for (ModelBatch* batch = model->batches; batch; batch = batch->next) {
         Material* material = batch->material;
         int batchFlags = batch->flags;
@@ -297,7 +297,7 @@ void fn_802B410C(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton)
         for (int i = 0; i < count; i++, stage++) {
             BindWrap(stage->texture, stage->wrapS, stage->wrapT, 0);
             BindFilter(stage->texture, stage->filter, 0);
-            unit = fn_802C00C0(stage->texture, unit, i);
+            unit = TexBind__Bind(stage->texture, unit, i);
         }
         gGfxContext->Load(batch->tev);
         GXCallDisplayList(batch->displayList, batch->size);
@@ -305,13 +305,13 @@ void fn_802B410C(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton)
     }
     if (lbl_803D6A08.current) lbl_803D6A08.current->vertices += model->vertexCount;
     if (skeleton && lbl_803D6A08.current) lbl_803D6A08.current->bones += skeleton->boneCount;
-    Profiler_Stop(3);
+    Profiler__Stop(3);
 }
 
 // Draws the batches of a model that cast a shadow. `mtx` is the matrix from the model to the view.
-void fn_802B557C(Model* model, Mtx44* mtx)
+void Model__DrawShadowBatches(Model* model, Mtx44* mtx)
 {
-    fn_802BA2C4(kMatrixStack_Model);
+    MatrixStack__Select(kMatrixStack_Model);
     MatrixStack__Load(mtx);
     GXSetArray_stride(kGXPosition, model->positions, 12);
     GXSetArray_stride(kGXTexCoord0, model->texCoords, 8);
@@ -341,16 +341,16 @@ static inline void SendColor(U8 r, U8 g, U8 b, U8 a) { GX_PIPE.u8 = r; GX_PIPE.u
 extern "C" {
 
 // Draws the queued debug lines and empties the queue.
-int fn_802B56C4()
+int DebugDraw__Flush()
 {
     if (lbl_804058BC) {
         if (!lbl_804058C0) {
             Material material;
             material.count = 0;
-            lbl_804058C0 = (TevMaterial*)fn_802BCDF0(gGfxContext, &material, 0, 0);
+            lbl_804058C0 = (TevMaterial*)TevMaterialCache__Get(gGfxContext, &material, 0, 0);
         }
         RenderState__Change(kRenderState_CullMode, 2);
-        RenderState__Change(kRenderState_KonstAlpha0, fn_802B1F64(1.0f));
+        RenderState__Change(kRenderState_KonstAlpha0, RenderState__FloatToBits(1.0f));
         gGfxContext->Load(lbl_804058C0);
         Gfx__SetMaterialChannel(gGfxContext, 1, &lbl_804058C4);
         GXSetLineWidth(12, 0);
@@ -381,10 +381,10 @@ void DebugDraw__QueueLine(const Vec3f* from, const Vec3f* to, const Color* color
 }
 
 // Would draw a point.
-void fn_802B58C0(const Vec3f* pos, float size, const Color* color) {}
+void DebugDraw__Point_802B58C0(const Vec3f* pos, float size, const Color* color) {}
 
 // Wireframe sphere: six vertical circles and the equator.
-void fn_802B58C4(const Vec3f* center, float radius, const Color* color)
+void DebugDraw__Sphere_802B58C4(const Vec3f* center, float radius, const Color* color)
 {
     PORT_TEMP0(Mtx44, ring);
     Vec3f points[12];
@@ -414,12 +414,12 @@ void fn_802B58C4(const Vec3f* center, float radius, const Color* color)
 }
 
 // Wireframe capsule between two points: six lengthwise outlines, each a circle split at the middle, and the circles at both ends.
-void fn_802B5C64(const Vec3f* from, const Vec3f* to, float radius, const Color* color)
+void DebugDraw__Capsule(const Vec3f* from, const Vec3f* to, float radius, const Color* color)
 {
     PORT_TEMP(Vec3f, mid)((*from + *to) * 0.5f);
     Vec3f dir = *to - *from;
     if (!Normalize(dir)) {
-        fn_802B58C4(&mid, radius, color);
+        DebugDraw__Sphere_802B58C4(&mid, radius, color);
         return;
     }
     // A side axis from the two larger components of the direction.
@@ -486,7 +486,7 @@ void fn_802B5C64(const Vec3f* from, const Vec3f* to, float radius, const Color* 
 // Constructs a view with values of its own instead of those of the display.
 View* View__InitOffscreen(View* self)
 {
-    fn_802C1404((char*)&self->frustum);
+    Frustum__ctor((char*)&self->frustum);
     memset(self, 0, sizeof(View));
     self->SetAspect(4.0f / 3.0f);
     self->SetFov(65.0f);
@@ -494,7 +494,7 @@ View* View__InitOffscreen(View* self)
     self->SetFarClip(190.0f);
     self->SetFogStart(50.0f);
     self->SetFogEnd(90.0f);
-    fn_802B6F70(self, 1);
+    View__SetClearColorEnable(self, 1);
     return self;
 }
 
@@ -508,25 +508,25 @@ int View__Apply(View* self)
         self->savedFogCulls = self->frustum.fogCulls;
         self->savedFrustumFogOn = self->frustum.fogOn;
     }
-    fn_802BA2C4(kMatrixStack_Projection);
+    MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Load(View__ApplyProjection(self));
-    fn_802B1D44(kRenderState_Fog);
+    RenderState__Unlock(kRenderState_Fog);
     RenderState__Change(kRenderState_Fog, self->fogOn);
     if (self->fogOn) {
-        RenderState__Change(kRenderState_FogStart, fn_802B1F64(self->fogStart));
-        RenderState__Change(kRenderState_FogEnd, fn_802B1F64(self->fogEnd));
+        RenderState__Change(kRenderState_FogStart, RenderState__FloatToBits(self->fogStart));
+        RenderState__Change(kRenderState_FogEnd, RenderState__FloatToBits(self->fogEnd));
         RenderState__Change(kRenderState_FogColor, Gfx__PackColor(&self->fogColor));
         RenderState__Change(kRenderState_FogMode, self->fogMode);
-        RenderState__Change(kRenderState_FogDensity, fn_802B1F64(self->fogDensity));
+        RenderState__Change(kRenderState_FogDensity, RenderState__FloatToBits(self->fogDensity));
     } else {
-        fn_802B1D28(kRenderState_Fog);
+        RenderState__Lock(kRenderState_Fog);
     }
-    if (self->useViewport) fn_802B9EA4(&self->viewport.x);
+    if (self->useViewport) Gfx__SetViewportShares(&self->viewport.x);
     self->applying = 0;
 }
 
 // Copies the finished picture of the view to the display and clears for the next one.
-int fn_802B6ECC(View* self)
+int View__CopyToDisplay(View* self)
 {
     CopyToDisplay(self->clearFlags, &self->clearColor, &self->viewport);
 }
@@ -534,7 +534,7 @@ int fn_802B6ECC(View* self)
 void View__UpdateFrustum(View* self)
 {
     self->frustumDirty = 0;
-    fn_802706B4(&self->frustum, self->nearClip, self->farClip, self->fogOn, self->fogStart, self->fogEnd, self->fov, self->aspect);
+    Frustum__Setup(&self->frustum, self->nearClip, self->farClip, self->fogOn, self->fogStart, self->fogEnd, self->fov, self->aspect);
 }
 
 // Turns the fog of the culling tests off, or back to what the view was applied with.
@@ -550,7 +550,7 @@ void View__ApplyFogEnable(View* self, int on)
 }
 
 // Chooses whether the colours are cleared when the picture is copied to the display. The depth is always cleared.
-void fn_802B6F70(View* self, int clear)
+void View__SetClearColorEnable(View* self, int clear)
 {
     if (clear) self->clearFlags = 3;
     else self->clearFlags = 2;
@@ -565,7 +565,7 @@ void View__SetViewportRect(View* self, float x, float y, float width, float heig
     self->viewport.w = height;
     self->width = (int)((float)gScreenWidth.width * width);
     self->height = (int)((float)gScreenWidth.height * height);
-    float ratio = fn_802B40FC(self);
+    float ratio = View__GetDisplayAspect(self);
     self->projectionDirty = 1;
     self->useViewport = 1;
     self->frustumDirty = 1;
@@ -573,7 +573,7 @@ void View__SetViewportRect(View* self, float x, float y, float width, float heig
 }
 
 // Sets a size in pixels for a view that does not draw to the screen.
-void fn_802B7088(View* self, int width, int height)
+void View__SetPixelSize(View* self, int width, int height)
 {
     self->width = width;
     self->height = height;
@@ -584,11 +584,11 @@ void fn_802B7088(View* self, int width, int height)
 Mtx44* View__ApplyProjection(View* self)
 {
     if (self->projectionDirty) {
-        fn_802BA2C4(kMatrixStack_Projection);
+        MatrixStack__Select(kMatrixStack_Projection);
         MatrixStack__Push();
         MatrixStack__LoadIdentity();
         MatrixStack__Perspective(self->fov, self->aspect, self->nearClip, self->farClip);
-        self->projection = *(Mtx44*)fn_802BA2CC(kMatrixStack_Projection);
+        self->projection = *(Mtx44*)MatrixStack__GetTop(kMatrixStack_Projection);
         MatrixStack__Pop();
         self->projectionDirty = 0;
     }

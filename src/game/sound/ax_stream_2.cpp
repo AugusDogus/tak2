@@ -41,17 +41,17 @@ int DVDReadAsyncPrio(void* file, void* dest, unsigned size, unsigned offset, voi
 void DCFlushRange(void* start, unsigned size);
 void DCInvalidateRange(void* start, unsigned size);
 
-void fn_8026347C(AxStream* self);
+void AxStream__StopVoice(AxStream* self);
 void AxStream__ReadChunk(AxStreamBuffer* buffer, unsigned size);
 void AxStream__UploadBuffer(AxStreamBuffer* buffer);
-void fn_80263AB8(int result, AxStreamBuffer* file);
-void fn_80263D68(void* voice);
+void AxStream__OnReadComplete(int result, AxStreamBuffer* file);
+void AxStream__OnVoiceLost(void* voice);
 void AxStream__OnUploadComplete(AramRequest* request);
-void fn_80263E40(const char* path, char* out);
+void Path__ToForwardSlashes(const char* path, char* out);
 }
 
-// Volume 0..1 as input level of the mixer. fn_8026B3FC gives hundredths of a decibel, -10000 for silence.
-static inline int MixerInput(float volume) { return lbl_804070D0 * fn_8026B3FC(volume) / -10000; }
+// Volume 0..1 as input level of the mixer. Sound__VolumeToLogHundredths gives hundredths of a decibel, -10000 for silence.
+static inline int MixerInput(float volume) { return lbl_804070D0 * Sound__VolumeToLogHundredths(volume) / -10000; }
 
 int AxStream::Stop(int)
 {
@@ -64,7 +64,7 @@ int AxStream::Stop(int)
 }
 
 // Stops the voice but remembers that the stream plays.
-extern "C" void fn_8026347C(AxStream* self)
+extern "C" void AxStream__StopVoice(AxStream* self)
 {
     if (self->voice) AXSetVoiceState(self->voice, 0);
 }
@@ -75,7 +75,7 @@ int AxStream::Update()
     int discError = DVD__MapStatusToFileError(DVDGetDriveStatus(), kDiscError);
     if (discError) {
         if (!error && playing) {
-            fn_8026347C(this);
+            AxStream__StopVoice(this);
             if (buffers[0].reading) readsPending = readsPending + 1;
             if (buffers[1].reading) readsPending = readsPending + 1;
         }
@@ -144,18 +144,18 @@ static inline void Construct(AxStream* self, const char* name, const char* path)
     memset(&self->buffers[1], 0, sizeof(AxStreamBuffer));
 
     char dvdPath[0x100];
-    fn_80263E40(path, dvdPath);
+    Path__ToForwardSlashes(path, dvdPath);
     self->entry = DVDConvertPathToEntrynum(dvdPath);
     if (self->entry == -1) return;
     if (!OpenBuffer(self, 0)) return;
     if (!OpenBuffer(self, 1)) return;
-    self->voice = (_AXVPB*)AXAcquireVoice(31, (void*)fn_80263D68, self);
+    self->voice = (_AXVPB*)AXAcquireVoice(31, (void*)AxStream__OnVoiceLost, self);
     if (!self->voice) return;
 
     self->filePos = 0;
     self->fileEnd = self->buffers[0].fileLength;
     AxStream__ReadChunk(&self->buffers[0], sizeof(DspAdpcmHeader));
-    MIXInitChannel(self->voice, 0, MixerInput(fn_80262494()), -904, -904, 0x40, 0x7F, 0);
+    MIXInitChannel(self->voice, 0, MixerInput(SoundDriver__GetMasterVolume()), -904, -904, 0x40, 0x7F, 0);
 
     // The voice loops over both buffers. Addresses count nibbles; the first two are the header of the ADPCM frame.
     AxVoiceAddr addr;
@@ -177,7 +177,7 @@ static inline void Construct(AxStream* self, const char* name, const char* path)
 }
 
 // Constructor.
-extern "C" AxStream* fn_80263604(AxStream* self, const char* name, const char* path)
+extern "C" AxStream* AxStream__Construct_80263604(AxStream* self, const char* name, const char* path)
 {
     Construct(self, name, path);
     return self;
@@ -202,7 +202,7 @@ extern "C" void AxStream__ReadChunk(AxStreamBuffer* buffer, unsigned size)
         buffer->ready = 0;
         buffer->readSize = count;
         buffer->reading = 1;
-        DVDReadAsyncPrio(buffer, buffer->data, (count + 0x1F) & ~0x1F, stream->filePos, (void*)fn_80263AB8, 2);
+        DVDReadAsyncPrio(buffer, buffer->data, (count + 0x1F) & ~0x1F, stream->filePos, (void*)AxStream__OnReadComplete, 2);
         stream->filePos = stream->filePos + buffer->readSize;
         if (buffer->readSize == remaining) buffer->lastChunk = 1;
     }
@@ -234,14 +234,14 @@ static inline U32 ToFixed16(float x) { return (U32)(x * 65536.0f); }
 
 // A read from the disc is done. result is the number of bytes or a negative error.
 // The first read is the header: it sets up the decoder and starts the reads of both buffers.
-extern "C" void fn_80263AB8(int result, AxStreamBuffer* file)
+extern "C" void AxStream__OnReadComplete(int result, AxStreamBuffer* file)
 {
     AxStreamBuffer* buffer = file->self;
     AxStream* stream = buffer->stream;
     buffer->reading = 0;
     if (result < 0) {
         if (result == -1) stream->error = kDiscError;
-        if (stream->playing) fn_8026347C(stream);
+        if (stream->playing) AxStream__StopVoice(stream);
         return;
     }
     if (buffer->readSize < buffer->chunkSize) {
@@ -278,7 +278,7 @@ extern "C" void fn_80263AB8(int result, AxStreamBuffer* file)
 }
 
 // The voice was taken away by one of a higher priority.
-extern "C" void fn_80263D68(void* voice)
+extern "C" void AxStream__OnVoiceLost(void* voice)
 {
     AxStream* stream = OFF(AxStream*, voice, 0x14);     // userContext of the AXVPB
     stream->playing = 0;
@@ -303,7 +303,7 @@ extern "C" void AxStream__OnUploadComplete(AramRequest* request)
 }
 
 // Copies a path with slashes in place of the backslashes.
-extern "C" void fn_80263E40(const char* path, char* out)
+extern "C" void Path__ToForwardSlashes(const char* path, char* out)
 {
     const U8* in = (const U8*)path;
     U8 c = *in;
@@ -317,9 +317,9 @@ extern "C" void fn_80263E40(const char* path, char* out)
 }
 
 // Constructor.
-extern "C" SoundBankGcn* fn_80263E80(SoundBankGcn* self, SoundDriverGcn* driver)
+extern "C" SoundBankGcn* SoundBankGcn__Construct_80263E80(SoundBankGcn* self, SoundDriverGcn* driver)
 {
-    fn_8025E354(self, driver);
+    SoundBank__Construct(self, driver);
     OFF(void*, self, 0xC) = lbl_80382048;
     self->aramMark = driver->aramTop;
     return self;

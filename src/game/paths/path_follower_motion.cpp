@@ -16,12 +16,12 @@ extern char gAttrReader[];              // reader of the level settings
 
 PathManager* PathManager_Get() asm("GetPathMgr");
 BezierPath* FindPath(PathManager* manager, const char* name, int groups) asm("PathManager__FindPath");
-BezierPath* BezierPath_ctor(void* memory, const char* name, Vec3f* points, int count, int forceOpen) asm("fn_8026E740");
+BezierPath* BezierPath_ctor(void* memory, const char* name, Vec3f* points, int count, int forceOpen) asm("BezierPath__Construct");
 
-void fn_801FE910(PathFollower* self);
-void fn_801FEB30(PathFollower* self);
-void fn_801FF6BC(PathFollower* self, Vec3f* points, int count, int forceOpen);
-int fn_801FF768(PathFollower* self);
+void PathFollower__WrapDistance(PathFollower* self);
+void PathFollower__MakeRandomPath(PathFollower* self);
+void PathFollower__SetPathFromPoints(PathFollower* self, Vec3f* points, int count, int forceOpen);
+int PathFollower__GetSaveSize(PathFollower* self);
 }
 
 // Speeds below this one (30 miles per hour in metres per second) are slow enough for any turn.
@@ -46,7 +46,7 @@ struct PathBounds {
 
 void PathFollower::SetDistanceFromT(F32 t)
 {
-    if (path) distance = t * CPath_GetLength(path);
+    if (path) distance = t * CPath__GetLength(path);
 }
 
 // New speed: approaches targetSpeed, or slows down for a turn that is too tight.
@@ -78,11 +78,11 @@ Vec3f PathFollower::PathFollower_v06()
                 GetHitNormal(*ray, up);
             } else {
                 float y = Y(pos);
-                SetY(pos, y - fn_8026D5E8(path));
+                SetY(pos, y - SplinePath__GetHeightAboveGround(path));
             }
         } else {
             float y = Y(pos);
-            SetY(pos, y - fn_8026D5E8(path));
+            SetY(pos, y - SplinePath__GetHeightAboveGround(path));
         }
     }
     return up;
@@ -101,7 +101,7 @@ void PathFollower::PathFollower_v07()
     if (faceMovementDirection && speed < 0.0f) forward *= -1.0f;
     if (!faceForward) forward *= -1.0f;
     Mtx33 m;
-    fn_8020D3A0(&m, &forward, 2, 1, 1);
+    Matrix3__FromUnitDirection(&m, &forward, 2, 1, 1);
     Quat q;
     q.Set(m);
     *(Quat*)&orientation = q.Normalize();
@@ -114,16 +114,16 @@ void PathFollower::PathFollower_v08(F32 step)
 {
     atEndPoint = 0;
     distance += step;
-    if (distance < 0.0f || distance > CPath_GetLength(path)) {
+    if (distance < 0.0f || distance > CPath__GetLength(path)) {
         atEndPoint = 1;
-        if (fn_8026BB24(path)) {
-            fn_801FE910(this);
+        if (Path__IsClosed(path)) {
+            PathFollower__WrapDistance(this);
         } else if (reverseAtEnd) {
             speed = -speed;
             targetSpeed = -cruiseSpeed;
         } else {
             if (distance < 0.0f) distance = 0.0f;
-            else distance = CPath_GetLength(path);
+            else distance = CPath__GetLength(path);
             speed = 0.0f;
         }
     }
@@ -158,9 +158,9 @@ int PathFollower::PathFollower_v04(F32 dt)
     case kPathRun:
         PathFollower_v19(dt);
         distance += speed * dt;
-        if (distance > CPath_GetLength(path) - 0.5f) {
-            if (fn_8026BB24(path)) {
-                distance -= CPath_GetLength(path);
+        if (distance > CPath__GetLength(path) - 0.5f) {
+            if (Path__IsClosed(path)) {
+                distance -= CPath__GetLength(path);
                 wrapped = 1;
             } else {
                 state = kPathBrakeAtEnd;
@@ -239,24 +239,24 @@ int PathFollower::PathFollower_v23(F32 dt)
 
 extern "C" {
 // Goes on at the other end of a closed path. Between bounding paths it gets a new random path there.
-void fn_801FE910(PathFollower* self)
+void PathFollower__WrapDistance(PathFollower* self)
 {
     int backwards = 0;
     if (self->distance < 0.0f) {
         backwards = 1;
-        float length = CPath_GetLength(self->path);
+        float length = CPath__GetLength(self->path);
         self->distance = self->distance + length;
     } else {
-        float length = CPath_GetLength(self->path);
+        float length = CPath__GetLength(self->path);
         self->distance = self->distance - length;
     }
     if (self->resetDelay != 0.0f) self->wrapped = 1;
     if (BOUNDS(self).paths[0]) {
         float fromEnd = self->distance;
-        if (backwards) fromEnd = CPath_GetLength(self->path) - self->distance;
-        fn_801FEB30(self);
+        if (backwards) fromEnd = CPath__GetLength(self->path) - self->distance;
+        PathFollower__MakeRandomPath(self);
         self->distance = fromEnd;
-        if (backwards) self->distance = CPath_GetLength(self->path) - fromEnd;
+        if (backwards) self->distance = CPath__GetLength(self->path) - fromEnd;
         self->pos = self->path->EvaluateAtDistance(self->distance);
     }
 }
@@ -279,22 +279,22 @@ void PathFollower__SetupBoundingMatePaths(PathFollower* self)
             return;
         }
     }
-    fn_8026E8F4(BOUNDS(self).paths[0]);
-    fn_8026E8F4(BOUNDS(self).paths[1]);
+    BezierPath__MeasureSegments(BOUNDS(self).paths[0]);
+    BezierPath__MeasureSegments(BOUNDS(self).paths[1]);
     BOUNDS(self).blend = RandRange(&lbl_80405F88, 0.3f, 0.7f);
-    fn_801FEB30(self);
-    Attr_ReadInt(gAttrReader, "draw_bounding_path", "draw_bounding_path");
+    PathFollower__MakeRandomPath(self);
+    Attr__ReadInt(gAttrReader, "draw_bounding_path", "draw_bounding_path");
 }
 
 // Points and directions at a fraction of the length.
-static inline Vec3f PosAt(BezierPath* path, float u) { return path->EvaluateAtDistance(u * CPath_GetLength(path)); }
-static inline Vec3f DirAt(BezierPath* path, float u) { return path->GetTangentAtDistance(u * CPath_GetLength(path)); }
+static inline Vec3f PosAt(BezierPath* path, float u) { return path->EvaluateAtDistance(u * CPath__GetLength(path)); }
+static inline Vec3f DirAt(BezierPath* path, float u) { return path->GetTangentAtDistance(u * CPath__GetLength(path)); }
 static inline Vec3f* Points(const BezierPath* path) { return path->points; }
 static inline Vec3f* Handles(const BezierPath* path) { return path->handles; }
 
 // Makes a random closed path between the two bounding paths. Each knot of the path with more knots is blended with the point at
 // the same fraction of the other one. The blend wanders from knot to knot and comes back to its first value at the end.
-void fn_801FEB30(PathFollower* self)
+void PathFollower__MakeRandomPath(PathFollower* self)
 {
     int more = BOUNDS(self).paths[0]->pointCount < BOUNDS(self).paths[1]->pointCount;
     int other = more ^ 1;
@@ -305,8 +305,8 @@ void fn_801FEB30(PathFollower* self)
     float last = BOUNDS(self).blend;
     float maxUp = 0.0f;
     for (int i = 0; i < knots; i++) {
-        float u = fn_8026CE3C(BOUNDS(self).paths[more], i);
-        u = u / CPath_GetLength(BOUNDS(self).paths[more]);
+        float u = SplinePath__GetSegmentStart(BOUNDS(self).paths[more], i);
+        u = u / CPath__GetLength(BOUNDS(self).paths[more]);
         Vec3f p = PosAt(BOUNDS(self).paths[other], u);
         Vec3f dir = DirAt(BOUNDS(self).paths[other], u);
         float blend = RandRange(&lbl_80405F88, Max(0.0f, last - maxDown), Min(1.0f, last + maxUp));
@@ -344,8 +344,8 @@ void fn_801FEB30(PathFollower* self)
     NormFast(d);
     d *= length;
     points[total - 3] = points[total - 4] + d;
-    fn_801FF6BC(self, points, total, 0);
-    fn_8026E8F4(self->ownPath);
+    PathFollower__SetPathFromPoints(self, points, total, 0);
+    BezierPath__MeasureSegments(self->ownPath);
     delete points;
 }
 }
@@ -446,7 +446,7 @@ SIZE_CHECK(PathFollowerRecord, 0x80);
 
 extern "C" {
 // Follows a new path of its own through the points (knots with two handles after each).
-void fn_801FF6BC(PathFollower* self, Vec3f* points, int count, int forceOpen)
+void PathFollower__SetPathFromPoints(PathFollower* self, Vec3f* points, int count, int forceOpen)
 {
     delete self->ownPath;
     BezierPath* path = BezierPath_ctor(Heap_New(sizeof(BezierPath)), "From scratch", points, count, forceOpen);
@@ -457,10 +457,10 @@ void fn_801FF6BC(PathFollower* self, Vec3f* points, int count, int forceOpen)
 }
 
 // Size of the save record.
-int fn_801FF768(PathFollower* self) { return sizeof(PathFollowerRecord); }
+int PathFollower__GetSaveSize(PathFollower* self) { return sizeof(PathFollowerRecord); }
 
 // Saves the follower to the record, or restores it when save is 0. Returns the size of the record.
-int fn_801FF770(PathFollower* self, PathFollowerRecord* record, int save)
+int PathFollower__SaveRestore(PathFollower* self, PathFollowerRecord* record, int save)
 {
     if (save) {
         record->distance = self->distance;
@@ -511,6 +511,6 @@ int fn_801FF770(PathFollower* self, PathFollowerRecord* record, int save)
         self->dropOnGround = record->dropOnGround;
         self->faceForward = record->faceForward;
     }
-    return fn_801FF768(self);
+    return PathFollower__GetSaveSize(self);
 }
 }

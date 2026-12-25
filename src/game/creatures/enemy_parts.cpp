@@ -30,16 +30,16 @@ extern U8 lbl_804050C4;                 // bone "brow" of the grunt
 extern Color lbl_804050CC;              // eye glow, off
 extern Color lbl_804050D0;              // eye glow, on
 
-// Static local of fn_800D10B4 with its guard.
+// Static local of CEnemy__UpdateEyeGlow with its guard.
 extern Vec3f eyes[2] asm("lbl_803BF77C");
 extern S32 eyesAreSet asm("lbl_80405BA4");
 
-int SetParticleColor(U32 id, Color color) asm("fn_80291AAC");
+int SetParticleColor(U32 id, Color color) asm("Particle__SetOwnedColor");
 int SetParticlePos(U32 id, const Vec3f& pos) asm("Particle__SetOwnedWorldPosition");
-int SetParticleDir(U32 id, const Vec3f& dir) asm("fn_80291A40");
-void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("fn_80215348");
+int SetParticleDir(U32 id, const Vec3f& dir) asm("Particle__SetOwnedDirection");
+void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 
-void fn_800D2EEC(CEnemy* self, const char* model, const Vec3f* pos, const Vec3f* vel);
+void CEnemy__SpawnBodyPart(CEnemy* self, const char* model, const Vec3f* pos, const Vec3f* vel);
 }
 
 #define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
@@ -50,7 +50,7 @@ static inline void SetVel(CActor* actor, const Vec3f& vel) { actor->vel = vel; }
 
 extern "C" {
 // Leaves a pickup where the enemy is: a spawn feather for the tikimen, dream mana for the nightmares.
-void fn_800D0928(CEnemy* self)
+void CEnemy__DropPickup(CEnemy* self)
 {
     Vec3f pos = self->CActor::pos;
     int kind;
@@ -68,22 +68,22 @@ void fn_800D0928(CEnemy* self)
         kind = PICKUP_DREAM_MANA;
         break;
     }
-    CPickup* pickup = (CPickup*)fn_8009C264(kind, &pos, self->visibilitySet);
+    CPickup* pickup = (CPickup*)Pickup__CreateByKind(kind, &pos, self->visibilitySet);
     if (pickup) {
         pickup->respawn = 1.25f;
-        fn_8009C0C4(pickup, RANDOM(6.0f, 10.0f));
+        CPickup__SetDeathTimer(pickup, RANDOM(6.0f, 10.0f));
         pickup->excludeMask = kLayer00000001;
     }
 }
 
 // Throws count small pickups from pos. They fly away from the target, to the side that fits the blow it strikes
 // (CEnemy::unk_924 is the animation of the target).
-void fn_800D0A18(CEnemy* self, int count, Vec3f* pos, Vec3f*)
+void CEnemy__ThrowMiniPickups(CEnemy* self, int count, Vec3f* pos, Vec3f*)
 {
     Vec3f away;
     Mtx33 frame;
     away = self->Pos() - self->goal;
-    fn_8020D210(&frame, &away, 2, 1, 1);
+    Matrix3__FromDirection(&frame, &away, 2, 1, 1);
     int kind = PICKUP_MINI_DREAM_MANA;
     switch (self->kind) {
     case ENEMY_GRUNT:
@@ -118,39 +118,39 @@ void fn_800D0A18(CEnemy* self, int count, Vec3f* pos, Vec3f*)
             break;
         }
         vel = vel * frame;
-        CPickup* pickup = (CPickup*)fn_8009C264(kind, pos, self->visibilitySet);
+        CPickup* pickup = (CPickup*)Pickup__CreateByKind(kind, pos, self->visibilitySet);
         if (pickup) {
             SetVel(pickup, vel);
             pickup->respawn = 1.0f;
-            fn_8009C0C4(pickup, RANDOM(3.0f, 4.0f));
+            CPickup__SetDeathTimer(pickup, RANDOM(3.0f, 4.0f));
             pickup->excludeMask = kLayer00000001.Plus(kLayer00000020);
         }
     }
 }
 
 // Hides the effects that are attached to the enemy.
-void fn_800D0D1C(CEnemy* self)
+void CEnemy__HideEffects(CEnemy* self)
 {
     self->unk_A1C = 0;
-    fn_80284458(self, 0);
+    Attacher__SetEnabledForOwner(self, 0);
 }
 
 // Shows them again.
-void fn_800D0D48(CEnemy* self)
+void CEnemy__ShowEffects(CEnemy* self)
 {
     self->unk_A1C = 1;
-    fn_80284458(self, 1);
+    Attacher__SetEnabledForOwner(self, 1);
 }
 }
 
 // Attaches an effect to the middle of a bone. A macro, because an inline function would keep the numbers in registers.
 #define ATTACH_TO_BONE(effect, bone) \
-    (void*)fn_80286054(effect, (char*)self, fn_8023B9D0(self, CActor_GetBoneMatrixAlt(self, bone)), 0.0f, 0.5f)
+    (void*)Attacher__AttachEmitterToBone(effect, (char*)self, CActor__GetBoneById(self, CActor__GetBoneMatrixAlt(self, bone)), 0.0f, 0.5f)
 
 extern "C" {
 // Attaches the glow of the joints to arms and legs of a grunt or a shaman. The color is only for the grunt: 1 green, 2 blue,
 // -1 none.
-void fn_800D0D74(CEnemy* self, int color)
+void CEnemy__AttachJointEffects(CEnemy* self, int color)
 {
     char effect[50];
     memset(effect, 0, sizeof(effect));
@@ -182,7 +182,7 @@ void fn_800D0D74(CEnemy* self, int color)
 
 // The glow of the eyes of a grunt. It shows while the grunt is drawn, within 10 units and looks the same way as the camera
 // axis; it flickers and fades from 5 units on. unk_AD8 is set while it shows, unk_ADC is the phase of the flicker.
-void fn_800D10B4(CEnemy* self)
+void CEnemy__UpdateEyeGlow(CEnemy* self)
 {
     float distSq = LenSq(((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->pos - self->Pos());
     if ((self->ts->flags & kInstanceHidden) || self->ts->info->drawnFrame != lbl_803D6A94[0] || distSq > 100.0f) {
@@ -197,7 +197,7 @@ void fn_800D10B4(CEnemy* self)
     self->unk_ADC += dt * RANDOM(1.5f, 4.0f);
     if (!self->unk_AD8) self->unk_ADC = 0.0f;
     Mtx44 head;
-    head.Mul(*(const Mtx44*)fn_8023B9D0(self, lbl_804050C4), self->ts->mtx);
+    head.Mul(*(const Mtx44*)CActor__GetBoneById(self, lbl_804050C4), self->ts->mtx);
     Vec3f dir(head.Fwd());
     if (Dot(dir, ((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->cameraToWorld.Fwd()) <= 0.0f) {
         SetParticleColor((U32)self->eyeGlow[0], lbl_804050CC);
@@ -231,18 +231,18 @@ static inline void SetYZX(Vec3f& v, float x, float y, float z) { v.y = y; v.z = 
 // A part flies off a bone with an effect. x, y, z is its velocity relative to the enemy. Macros, because inline functions
 // would load the numbers in another order.
 #define THROW_PART(bone, model, effect, x, y, z) \
-    pos = CActor_GetBonePos(self, CActor_GetBoneMatrixAlt(self, bone)); \
+    pos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, bone)); \
     ZeroVec(vel); \
     SetYZX(vel, x, y, z); \
     vel = vel * self->Rot(); \
     vel = vel + Vel(self); \
-    fn_800D2EEC(self, model, &pos, &vel); \
+    CEnemy__SpawnBodyPart(self, model, &pos, &vel); \
     Parts(self)->endTime = gTime.prevTime + 1.5f; \
-    fn_800A09C4(Parts(self)->body, effect)
+    CShatterPieces__AttachEmitter(Parts(self)->body, effect)
 
 extern "C" {
 // Breaks one of the tikimen into its parts. Those of a grunt fly away from whoever hit it, faster with more power.
-void fn_800D16B4(CEnemy* self, float power)
+void CEnemy__BreakApart(CEnemy* self, float power)
 {
     Vec3f pos;
     Vec3f vel;
@@ -250,7 +250,7 @@ void fn_800D16B4(CEnemy* self, float power)
     if (self->hit.by) {
         Vec3f away;
         away = self->Pos() - self->hit.by->Pos();
-        fn_8020D210(&frame, &away, 2, 1, 1);
+        Matrix3__FromDirection(&frame, &away, 2, 1, 1);
     } else {
         frame.SetIdentity();
     }
@@ -275,35 +275,35 @@ void fn_800D16B4(CEnemy* self, float power)
     case ENEMY_GRUNT:
         if (self->hit.by && kClass_Enemy[0].Is(self->hit.by->type.value) && ((CEnemy*)self->hit.by)->kind == ENEMY_WARRIOR)
             power = 1.5f;
-        pos = CActor_GetBonePos(self, CActor_GetBoneMatrixAlt(self, "head"));
+        pos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "head"));
         vel.Set(0.0f, power * 4.0f, power);
         vel = vel * frame;
-        fn_800D2EEC(self, "TikimenGrunt_Head", &pos, &vel);
+        CEnemy__SpawnBodyPart(self, "TikimenGrunt_Head", &pos, &vel);
         Parts(self)->endTime = gTime.prevTime + 1.5f;
-        pos = CActor_GetBonePos(self, CActor_GetBoneMatrixAlt(self, "jaw"));
+        pos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "jaw"));
         vel.Set(0.0f, power * 5.0f, power * 2.0f);
         vel = vel * frame;
-        fn_800D2EEC(self, "TikimenGrunt_Mouth", &pos, &vel);
+        CEnemy__SpawnBodyPart(self, "TikimenGrunt_Mouth", &pos, &vel);
         Parts(self)->endTime = gTime.prevTime + 2.0f;
-        pos = CActor_GetBonePos(self, CActor_GetBoneMatrixAlt(self, "pelvis"));
+        pos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "pelvis"));
         vel.Set(0.0f, power * 3.0f, power);
         vel.x = RANDOM(-1.0f, 1.0f) * power;
         vel = vel * frame;
-        fn_800D2EEC(self, "TikimenGrunt_Pelvis", &pos, &vel);
+        CEnemy__SpawnBodyPart(self, "TikimenGrunt_Pelvis", &pos, &vel);
         Parts(self)->endTime = gTime.prevTime + 2.0f;
-        pos = CActor_GetBonePos(self, CActor_GetBoneMatrixAlt(self, "club"));
+        pos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "club"));
         vel.x = 0.0f; vel.y = power * 2.0f; vel.z = 0.0f;
         vel.x = RANDOM(-1.0f, 1.0f) * power;
         vel = vel * frame;
-        fn_800D2EEC(self, "TikimenGrunt_Club", &pos, &vel);
+        CEnemy__SpawnBodyPart(self, "TikimenGrunt_Club", &pos, &vel);
         Parts(self)->endTime = gTime.prevTime + 1.5f;
         if (self->shield) {
-            pos = CActor_GetBonePos(self, CActor_GetBoneMatrixAlt(self, "shield"));
+            pos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "shield"));
             vel.x = 0.0f; vel.z = 0.0f; vel.y = power * 4.0f;
             vel.x = RANDOM(-1.0f, 1.0f) * power;
             vel.z = power * 0.5f;
             vel = vel * frame;
-            fn_800D2EEC(self, "TikimenGrunt_Shield", &pos, &vel);
+            CEnemy__SpawnBodyPart(self, "TikimenGrunt_Shield", &pos, &vel);
         }
         break;
     }
@@ -329,7 +329,7 @@ static inline void SetMass(CRigidBody* body, float mass)
 
 extern "C" {
 // Lets go of all body parts, which then fade out.
-void fn_800D2E30(CEnemy* self, float fadeTime)
+void CEnemy__ReleaseBodyParts(CEnemy* self, float fadeTime)
 {
     if (!Parts(self)) return;
     do {
@@ -340,9 +340,9 @@ void fn_800D2E30(CEnemy* self, float fadeTime)
     } while (Parts(self));
 }
 
-// Makes a body part, first in the list of the enemy. It stays until fn_800D2E30.
+// Makes a body part, first in the list of the enemy. It stays until CEnemy__ReleaseBodyParts.
 // The gravity set here is the one of all rigid bodies.
-void fn_800D2EEC(CEnemy* self, const char* model, const Vec3f* pos, const Vec3f* vel)
+void CEnemy__SpawnBodyPart(CEnemy* self, const char* model, const Vec3f* pos, const Vec3f* vel)
 {
     Vec3f v(0.0f, 0.0f, 0.0f);
     BodyPart* part = (BodyPart*)MemAlloc(sizeof(BodyPart), 8);
@@ -350,7 +350,7 @@ void fn_800D2EEC(CEnemy* self, const char* model, const Vec3f* pos, const Vec3f*
     ModelRef* ref = (ModelRef*)LoadModelDBL(&gDataPath, (char*)model, 0, 0);
     CShatterPieces* body = new CShatterPieces(ref, *pos, self->rot, *vel, v, 3.39e38f, 1, 1, 0.0f);
     part->body = body;
-    fn_80253E94((char*)gActorMgr, body);
+    Cast__AddNonProtagonist((char*)gActorMgr, body);
     part->next = Parts(self);
     Parts(self) = part;
     part->body->saveKey = 0x40000000;
@@ -360,15 +360,15 @@ void fn_800D2EEC(CEnemy* self, const char* model, const Vec3f* pos, const Vec3f*
 }
 
 // Throws off the last of the helpers that ride on the enemy. gunkHits is their number here.
-void fn_800D3024(CEnemy* self)
+void CEnemy__ThrowHelper(CEnemy* self)
 {
     if (self->gunkHits <= 0) return;
     self->gunkHits--;
-    fn_80287308(self->trails[self->gunkHits]);
+    Attacher__FreeById(self->trails[self->gunkHits]);
     self->trails[self->gunkHits] = 0;
     CEnemy* helper = self->helpers[self->gunkHits];
-    CActor_StartAnimation(helper, 0x1600, 1, 0, 0);
-    fn_802B01AC((char*)&helper->ts->players[0], 1.0f);
+    CActor__StartAnimation(helper, 0x1600, 1, 0, 0);
+    AnimPlayer__SetRate((char*)&helper->ts->players[0], 1.0f);
     helper->rot.Assign(self->rot);
     Vec3f vel, unused;                  // unused only shows in the size of the frame
     ZeroVec(vel);
@@ -381,13 +381,13 @@ void fn_800D3024(CEnemy* self)
 
 // A blow on the ground at `at`: hits the target when it is within radius and not more than 0.5 above, and sends an area
 // attack of the kind 0x32 to the other actors.
-void fn_800D31D8(CEnemy* self, Vec3f* at, float radius, float damage)
+void CEnemy__GroundBlow(CEnemy* self, Vec3f* at, float radius, float damage)
 {
     Vec3f d;
     d = self->goal - *at;
     ShakeCamera(0.75f, 0.2f, 20.0f, 3.0f, 15.0f, gCameraMgr, *at);
-    ParticleEffect_Spawn("AxeSwing", at, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-    Sfx_Play3DAtPos("g_egg_xpld", &self->CActor::pos, 0);
+    ParticleEffect__Spawn("AxeSwing", at, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    Sfx__Play3DAtPos("g_egg_xpld", &self->CActor::pos, 0);
     if (LenXZ(d) < radius && Y(self->goal) - at->y < 0.5f) {
         BlastEvent blast;
         blast.pos = *at;
@@ -395,7 +395,7 @@ void fn_800D31D8(CEnemy* self, Vec3f* at, float radius, float damage)
         blast.radius = radius;
         blast.power = 0.25f;
         blast.knockUp = 1;
-        CEventDispatcher_SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_BLAST, (int)&blast, self,
+        CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_BLAST, (int)&blast, self,
                                 self->target);
     }
     AreaAttackEvent attack;
@@ -408,6 +408,6 @@ void fn_800D31D8(CEnemy* self, Vec3f* at, float radius, float damage)
     attack.found = 0;
     attack.unk_24 = 0.0f;
     attack.unk_28 = 0.0f;
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_AREA_ATTACK, (int)&attack, self, 0);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_AREA_ATTACK, (int)&attack, self, 0);
 }
 }

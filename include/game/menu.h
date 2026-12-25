@@ -386,7 +386,7 @@ struct FrameAnimation {
     virtual void Apply(WindowFrame* frame);             // slot 0
 };
 
-// Window that opens and closes with an animation (descriptive name; one of its functions is called BaseMenu_Transition).
+// Window that opens and closes with an animation (descriptive name; one of its functions is called BaseMenu__Transition).
 struct MenuPanel : MenuItem {
     S32 isOpen;                             // 0x019C
     WindowFrame frame;                      // 0x01A0
@@ -471,7 +471,7 @@ struct MenuListColor {
 };
 
 // Panel with a message, a scrolling list of entries and button hints (descriptive name; two of its
-// functions are called BaseMenu_AddItem and BaseMenu_SetMessage).
+// functions are called BaseMenu__AddItem_802CE8B8 and BaseMenu__SetMessage).
 struct MenuList : MenuPanel {
     TextItem message;                       // 0x5C80
     ButtonHintBar hints;                    // 0x5E6C

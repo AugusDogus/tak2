@@ -18,7 +18,7 @@ static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.G
 // Casts a segment and gives out the point, the normal and the surface type of the nearest hit; 0 if nothing was hit.
 // solid: test the entities in kLayerC0000000, actors: test those in kLayer10000000 (every CActor). The particles use it
 // for their collisions.
-extern "C" int fn_801832AC(const Vec3f* to, const Vec3f* from, Vec3f* point, Vec3f* normal, int* surface, int solid,
+extern "C" int Collision__CastSegment(const Vec3f* to, const Vec3f* from, Vec3f* point, Vec3f* normal, int* surface, int solid,
                            int actors)
 {
     CQueryLine query;
@@ -39,7 +39,7 @@ extern "C" int fn_801832AC(const Vec3f* to, const Vec3f* from, Vec3f* point, Vec
 CQueryAabb::~CQueryAabb() {}
 
 // CQueryAabb::StageEntity_v00: the volume in which entities are looked for is the box itself.
-extern "C" int fn_80183D98(CQueryAabb* self, StageVolume* out)
+extern "C" int CQueryAabb__GetStageVolume(CQueryAabb* self, StageVolume* out)
 {
     out->kind = 2;
     out->lo = self->box.Lo();

@@ -9,7 +9,7 @@ extern "C" {
 extern const F32 lbl_80406F90;          // sqrt(2)
 extern char lbl_8037FDA0[];             // vtable of SphereMeshPair
 extern char lbl_80344EA0[];             // vtable of PooledObject
-int fn_8023165C(BoxToTerrain* walk, TerrainMeshPart* part, MarkPool* pool);
+int BoxToTerrain__Begin(BoxToTerrain* walk, TerrainMeshPart* part, MarkPool* pool);
 }
 
 static inline void CopySigns(Vec3f& p, const Vec3f& s)
@@ -69,7 +69,7 @@ struct PartWalk {
         mesh = m;
         for (part = 0; part < mesh->count; part++) {
             TerrainMeshPart* p = &mesh->parts[part];
-            if (Active(mesh, p) && fn_8023165C(&walk, p, pool)) return 1;
+            if (Active(mesh, p) && BoxToTerrain__Begin(&walk, p, pool)) return 1;
         }
         return 0;
     }
@@ -80,7 +80,7 @@ struct PartWalk {
         if (t) return t;
         for (part++; part < mesh->count; part++) {
             TerrainMeshPart* p = &mesh->parts[part];
-            if (Active(mesh, p) && fn_8023165C(&walk, p, pool) && (t = Get(p->stamp.current))) return t;
+            if (Active(mesh, p) && BoxToTerrain__Begin(&walk, p, pool) && (t = Get(p->stamp.current))) return t;
         }
         return 0;
     }
@@ -158,7 +158,7 @@ static inline void End(MeshFaces& m)
     }
 }
 
-// Cross of math/geom.h with the products in local variables: the shared one gives other code in fn_802334F4.
+// Cross of math/geom.h with the products in local variables: the shared one gives other code in SphereMeshPair__Test.
 static inline Vec3f EdgeCross(const Vec3f& a, const Vec3f& b)
 {
     float x = a.y * b.z - b.y * a.z;
@@ -208,7 +208,7 @@ static inline int TouchesTriangle(const SphereShape* s, const Vec3f& n, const Ve
 
 extern "C" {
 // Tests the sphere with the box once and sets point, the point of the box nearest to the centre.
-int fn_80232E3C(SphereObbPair* self)
+int SphereObbPair__Test(SphereObbPair* self)
 {
     if (!(self->done & 2)) {
         self->done |= 2;
@@ -249,7 +249,7 @@ int fn_80232E3C(SphereObbPair* self)
 
 // Destructor of SphereMeshPair. It is not written as ~SphereMeshPair because an inline ~PooledObject, which it needs, would leave a
 // second copy of that destructor in this file.
-void fn_802331F0(SphereMeshPair* self, int flags)
+void SphereMeshPair__dtor(SphereMeshPair* self, int flags)
 {
     OFF(void*, self, 0x10) = lbl_8037FDA0;
     Release(self->walk.walk.found);
@@ -262,7 +262,7 @@ void fn_802331F0(SphereMeshPair* self, int flags)
 }
 
 // Collects the triangles of the meshes that the sphere touches.
-void fn_802334F4(SphereMeshPair* self)
+void SphereMeshPair__Test(SphereMeshPair* self)
 {
     self->done |= 1;
     SetBounds(self->sphere, self->walk.walk, lbl_80406F90);

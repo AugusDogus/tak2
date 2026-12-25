@@ -11,7 +11,7 @@
 extern "C" {
 extern Vec3f lbl_803D613C;                  // zero
 CActor* CreateActor(const char* type, const char* model, const char*, const char* script, const Vec3f& pos, int visibilitySet,
-    float yaw) asm("fn_80099780");
+    float yaw) asm("Simple__CreateFromType");
 }
 
 extern template struct FunctorA<AvatarRoamFlea>;
@@ -60,10 +60,10 @@ AvatarRoamFlea::AvatarRoamFlea(CAvatar* avatar, AvatarModeRoam* mode)
         flea = CreateActor("flea", "jibolbaflea", "", "environ\\flea\\flea.adb", lbl_803D613C, -1, 0.0f);
         LoadContext__SetBasePath(&gDataPath, directory);
         if (flea) {
-            fn_80204A04(flea);
+            CSimple__RunAIScript(flea);
             flea->excludeMask = kLayer00200000;
             flea->category |= kLayer00001000;
-            bone = CActor_GetBoneMatrixAlt(flea, "pelvis");
+            bone = CActor__GetBoneMatrixAlt(flea, "pelvis");
             if (Level() == LEVEL_D_FLEA) {
                 U8 flags = flea->ts->threads[TS_THREAD_AI]->flags;
                 flea->ts->threads[TS_THREAD_AI]->flags |= TS_STARTED;

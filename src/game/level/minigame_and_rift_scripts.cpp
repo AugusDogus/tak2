@@ -22,7 +22,7 @@ struct DistortionWave {
 
     DistortionWave(int kind, float frequency, float amplitude) {
         table = 0;
-        fn_8002E950(this, kind, frequency, amplitude);
+        DistortionWave__Init(this, kind, frequency, amplitude);
     }
 };
 SIZE_CHECK(DistortionWave, 0x14);
@@ -35,13 +35,13 @@ static inline void SetHeadScale(CAvatar* avatar, float scale) {
 
 extern "C" {
 extern const int lbl_80390B34[10][12];              // orders of the dart groups 1 to 6, each group twice
-int SpawnParticles(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter_Create");
+int SpawnParticles(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 // Distorts the picture behind a disc of rings around pos; the axis is dir. The colours are those at the centre, at
 // keyRadius and at the edge. The disc grows for attack seconds, stays for hold and shrinks for decay.
 int SpawnDistortion(const Vec3f* pos, const Vec3f* dir, int sides, int rings, float scaleY, float keyRadius, float radius,
                     float attack, float hold, float decay, float phaseScale, int randomPhase, float twist, DistortionWave* wave,
                     const Vec4f* color0, const Vec4f* color1, const Vec4f* color2, float twistPeriod, float twistPhase,
-                    int looping, float spin, float pull) asm("fn_803092F0");
+                    int looping, float spin, float pull) asm("Distort__Create");
 
 void DinkyDart__EnablePlate(ts_Actor* ts, int thread) {
     CTriggerBox* plate = (CTriggerBox*)ts_PopActor(ts, thread, 0);
@@ -54,19 +54,19 @@ void DinkyDart__EnablePlate(ts_Actor* ts, int thread) {
     { float zero = 0.0f; v->z = zero; v->y = zero; v->x = zero; }
     SpawnParticles("PPAppear", p, v, 0, 0, 0, 1, 0, -1);
     plate->enabled = 1;
-    CSimple_UpdateCollisionMask(plate);
+    CSimple__UpdateCollisionMask(plate);
     plate->Actor_v11(0);
-    fn_8020B5C8(plate, 0);
-    fn_802523D0(plate);
+    CSimple__HideShadow(plate, 0);
+    CProtagonist__EnableCollision(plate);
 }
 
 void DinkyDart__DisablePlate(ts_Actor* ts, int thread) {
     CTriggerBox* plate = (CTriggerBox*)ts_PopActor(ts, thread, 0);
     plate->enabled = 0;
-    CSimple_UpdateCollisionMask(plate);
+    CSimple__UpdateCollisionMask(plate);
     plate->Actor_v11(1);
-    fn_8020B5C8(plate, 1);
-    fn_80252418(plate);
+    CSimple__HideShadow(plate, 1);
+    CProtagonist__DisableCollision(plate);
 }
 
 // Pushes the number in the tenth and eleventh character of the actor's name.
@@ -86,14 +86,14 @@ void DinkyDart__SetupGroup(ts_Actor* ts, int thread) {
 void DinkyHead__ResetAvatarHeadSize(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
     SetHeadScale(avatar, 1.0f);
-    Bone* head = (Bone*)fn_8023B9F8(avatar, "head");
-    if (head) fn_802AD470(head, avatar->headScale);
+    Bone* head = (Bone*)CActor__GetBoneByName(avatar, "head");
+    if (head) Bone__SetScale(head, avatar->headScale);
 }
 
 void DinkyBoardingGames__ResetBoard(ts_Actor* ts, int thread) {
     AvatarBoardState* board = &((CAvatar*)ts_PopActor(ts, thread, 0))->boardMode.board;
-    fn_8016BA98(board);
-    fn_80176698(board);
+    AvatarBoardState__Reset(board);
+    AvatarBoardState__Begin(board);
 }
 }
 
@@ -199,7 +199,7 @@ void Rift__OpenCloseEffect(ts_Actor* ts, int thread) {
 void DreamCollapse__Create(ts_Actor* ts, int thread) {
     Vec3f pos(0.0f, 0.0f, 0.0f);
     Vec3f dir(0.0f, 0.0f, 1.0f);
-    CProtagonist* self = (CProtagonist*)fn_8020C470(ts);
+    CProtagonist* self = (CProtagonist*)ts_GetActor(ts);
     Vec3f& lo = self->box.box.lo;
     Vec3f& hi = self->box.box.hi;
     float width = hi.x - lo.x;

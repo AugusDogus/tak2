@@ -18,7 +18,7 @@ extern F32 lbl_80404870[];          // v at each pair of a piece
 Aabb* RenderBounds::GetBox() { return &box; }
 
 // RenderBounds::GetName. As a member it would bring a vtable of RenderBounds, which the game does not have.
-extern "C" void fn_803079A0(RenderBounds* self, Instance* inst) { strncpy(inst->info->name, self->name, sizeof(self->name)); }
+extern "C" void RenderBounds__GetName(RenderBounds* self, Instance* inst) { strncpy(inst->info->name, self->name, sizeof(self->name)); }
 
 // Moves the sphere to the place of the instance and puts the box around it.
 void RenderBounds::UpdateBounds(Instance* inst)
@@ -37,8 +37,8 @@ void RenderBounds::UpdateBoundsScaled(Instance* inst, float scale)
 // Bounds of the instance from the box; the sphere goes around the box.
 void RenderBounds::InitBounds(Instance* inst)
 {
-    fn_8026FF48(&box, &inst->box, &inst->mtx);
-    inst->center = fn_8026FCB8(&inst->box);
+    AABB__Transform(&box, &inst->box, &inst->mtx);
+    inst->center = AABB__GetCenter(&inst->box);
     inst->radius = (inst->center - inst->box.lo).Length();
 }
 
@@ -51,23 +51,23 @@ RenderNode::~RenderNode()
 
 extern "C" {
 // Sets the bounds of an instance from its effect, or from the box of its nearest model.
-void fn_80307C8C(Instance* self)
+void Instance__InitBounds(Instance* self)
 {
     if (self->state & kInstanceEffect) {
         self->effect->InitBounds(self);
     } else {
         Model* model = self->Lod(0.0f);
         if (model) {
-            fn_8026FF48(&model->box, &self->box, &self->mtx);
-            self->center = fn_8026FCB8(&self->box);
+            AABB__Transform(&model->box, &self->box, &self->mtx);
+            self->center = AABB__GetCenter(&self->box);
             self->radius = (self->center - self->box.lo).Length();
         }
     }
 }
 
 // RecordTableBase::GetTypeName and GetVersion of the table of particles for collisions
-const char* fn_80307DEC(void* self) { return "CollPart"; }
-int fn_80307DF8(void* self) { return 1; }
+const char* CollPartRecord__GetTypeName(void* self) { return "CollPart"; }
+int CollPartRecord__GetVersion(void* self) { return 1; }
 }
 
 LevelObject::~LevelObject() {}
@@ -75,7 +75,7 @@ LevelObject::~LevelObject() {}
 void LevelObject::Draw(const Mtx44& view) {}
 
 extern "C" {
-float fn_80307E38(float v, float lo, float hi)
+float Clampf(float v, float lo, float hi)
 {
     if (v < lo) return lo;
     if (v > hi) return hi;
@@ -83,9 +83,9 @@ float fn_80307E38(float v, float lo, float hi)
 }
 
 // Writes a pair of points of a tire track, the vertices index and index + 1. length: distance from the last full pair.
-void fn_80307E5C(TireTrackEffect* self, int index, Vec3f* left, Vec3f* right, float length)
+void TireTrackEffect__SetPair(TireTrackEffect* self, int index, Vec3f* left, Vec3f* right, float length)
 {
-    fn_802C0C7C(&self->vertices);
+    VertexBufferRef__BeginWrite(&self->vertices);
     self->vertices.SetColor(index, self->color);
     self->vertices.SetColor(index + 1, self->color);
     self->vertices.SetPos(index, *left);
@@ -97,6 +97,6 @@ void fn_80307E5C(TireTrackEffect* self, int index, Vec3f* left, Vec3f* right, fl
     b.y = a.x;
     self->vertices.SetTexCoord(index, a);
     self->vertices.SetTexCoord(index + 1, b);
-    fn_802C0E3C(&self->vertices);
+    VertexBufferRef__Flush(&self->vertices);
 }
 }

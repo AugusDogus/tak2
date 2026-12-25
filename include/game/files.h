@@ -164,9 +164,9 @@ struct FileHandle {
 };
 SIZE_CHECK(FileHandle, 8);
 
-// File_Open: a file read into memory as a whole, or a file written through a 64 KB buffer.
+// File__Open_801BF5C4: a file read into memory as a whole, or a file written through a 64 KB buffer.
 struct File {
-    enum { kRead = 0, kWrite = 1 };                         // mode of File_Open
+    enum { kRead = 0, kWrite = 1 };                         // mode of File__Open_801BF5C4
     enum { kFromCurrent = 0, kFromEnd = 1, kFromStart = 2 };    // whence of File__Seek
     enum { kWriteBufferSize = 0x10000 };
 
@@ -195,7 +195,7 @@ struct PathRemap {
     GP(const char) replacement;
 };
 
-// Block packed with zlib (fn_801CF234, fn_801CF2D0).
+// Block packed with zlib (Compress__PackBlock, Compress__UnpackBlock).
 struct CompressedBlock {
     char magic[4];                  // 0x00, "CMP1"
     S32 size;                       // 0x04, unpacked
@@ -228,7 +228,7 @@ enum ChunkType {
     kChunkNamedPoints = 0x201,
     kChunkPaths = 0x203,
     kChunkXml = 0x400,
-    kChunkFile = 0x500,             // any other file, for File_Open
+    kChunkFile = 0x500,             // any other file, for File__Open_801BF5C4
     kChunkDatabase = 0x998,         // the following chunks belong to the file named in the data
     kChunkSkipped = 0x999
 };
@@ -393,7 +393,7 @@ struct DatabaseObjectList {
     GP(DatabaseObjectEntry) tail;
 };
 
-// Running search over objects (fn_8027342C, fn_8027345C) and over records (Database__FindObjectByType, fn_80273668).
+// Running search over objects (Database__FirstObject, Database__NextObject) and over records (Database__FindObjectByType, Database__NextRecord).
 struct DatabaseQuery {
     GP(DatabaseObjectEntry) object; // 0x00, where to go on
     U16 objectKind;                 // 0x04
@@ -441,7 +441,7 @@ struct Partition {
     GP(Partition) next;             // 0x04
     GP(PartitionVolume) volume;     // 0x08
     GP(DatabaseFile) database;      // 0x0C
-    S32 collision;                  // 0x10, result of fn_8021CF54
+    S32 collision;                  // 0x10, result of CCollisionMgr__AddSection
     GP(char) buffer;                // 0x14
     S32 bufferSize;                 // 0x18
     F32 timeLeft;                   // 0x1C, seconds until it is unloaded when it is not wanted
@@ -501,7 +501,7 @@ extern GP(DatabaseFile) gLevelDbl[];    // the same word as gDataPath.database
 
 extern S32 gFileError;              // FileError
 extern S32 gUseGcnDataDir;          // prefix names with DATA_GCN or DATA
-extern char lbl_803A6960[];         // root directory of File_BuildPath
+extern char lbl_803A6960[];         // root directory of File__BuildPath
 extern char lbl_803D3CA0[];         // last name under DATA_GCN
 extern char lbl_803D3DA0[];         // last name under DATA
 extern DvdFileList lbl_803D40B4;

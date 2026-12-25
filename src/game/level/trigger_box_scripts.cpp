@@ -48,10 +48,10 @@ void Avatar__SetNoLedgeHang(ts_Actor* ts, int thread) {
 }
 
 // Lets the box of the script fire again.
-void TriggerBox__Reset(ts_Actor* ts) { fn_800AA4F0((int)PORT_ADDR(ts->actorInfo.actor)); }
+void TriggerBox__Reset(ts_Actor* ts) { CTriggerBox__Reset((int)PORT_ADDR(ts->actorInfo.actor)); }
 
 // The same for the box that is the argument.
-void TriggerBox__Reset2(ts_Actor* ts, int thread) { fn_800AA4F0((int)ts_PopActor(ts, thread, 0)); }
+void TriggerBox__Reset2(ts_Actor* ts, int thread) { CTriggerBox__Reset((int)ts_PopActor(ts, thread, 0)); }
 
 // Pushes the TriggerInstances of the actors <name>1, <name>2 and so on, up to the first number that is missing.
 void TriggerBox__CacheInstances(ts_Actor* ts, int thread) {
@@ -62,7 +62,7 @@ void TriggerBox__CacheInstances(ts_Actor* ts, int thread) {
     for (;;) {
         int number = count + 1;
         sprintf(name, "%s%d", baseName, number);
-        if (!fn_801D5A28(name)) break;
+        if (!CActorMgr__FindSimpleByName(name)) break;
         count = number;
     }
     if (!count) CmdCon__PrintError(gConsole, "Actor %s Cant find triggerbox instance(s) with basename: %s", ts->actorInfo.name, baseName);
@@ -72,7 +72,7 @@ void TriggerBox__CacheInstances(ts_Actor* ts, int thread) {
     lbl_80404E00 += 1 + count;
     for (int i = 0; i < instances->count; i++) {
         sprintf(name, "%s%d", baseName, i + 1);
-        CActor* actor = (CActor*)fn_801D5A28(name);
+        CActor* actor = (CActor*)CActorMgr__FindSimpleByName(name);
         instances->items[i] = actor;
         actor->deathEvents |= EVENT_TO_ACTORS;
     }
@@ -94,7 +94,7 @@ void TriggerBox__TriggerInstances(ts_Actor* ts, int thread) {
     int event = ts_PopInt(ts, thread);
     TriggerInstances* instances = (TriggerInstances*)ts_PopInt(ts, thread);
     for (int i = 0; i < instances->count; i++) {
-        if (instances->items[i]) CEventDispatcher_SendTo(&gEvents, event, 0, 0, instances->items[i]);
+        if (instances->items[i]) CEventDispatcher__SendTo(&gEvents, event, 0, 0, instances->items[i]);
     }
 }
 
@@ -112,7 +112,7 @@ void TriggerBox__PurgeInstances(ts_Actor* ts, int thread) {
 void TriggerBox__SetEnabled(ts_Actor* ts, int thread) {
     CTriggerBox* box = (CTriggerBox*)ts_PopActor(ts, thread, 0);
     box->enabled = ts_PopInt(ts, thread) == 1;
-    CSimple_UpdateCollisionMask(box);
+    CSimple__UpdateCollisionMask(box);
 }
 
 // An actor fell out of the world. Arguments: the actor, the seconds until it is removed, and the point from which
@@ -122,7 +122,7 @@ void TriggerBox__FallDie__Triggered(ts_Actor* ts, int thread) {
     float delay = ts_PopFloat(ts, thread);
     if (!(fabsf(delay) >= 1e-7f)) delay = 0.1f;
     Vec3f* eye = (Vec3f*)ts_PopInt(ts, thread);
-    CEventDispatcher_SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, (int)&delay, ts->actorInfo.actor, actor);
+    CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, (int)&delay, ts->actorInfo.actor, actor);
     if (!IsType(actor, kClass_Avatar)) return;
     if (gGame->cutscenePlayer->IsRunning()) return;
     if (!(delay >= 0.5f)) delay = 0.5f;
@@ -130,16 +130,16 @@ void TriggerBox__FallDie__Triggered(ts_Actor* ts, int thread) {
     CCameraMgr* view = ((CAvatar*)actor)->camera;
     view->SetMode(kSpectatorCam);
     Camera* camera = view->stack.cur;
-    fn_80102178(camera, actor);
-    if (eye) fn_80102158(camera, eye);
-    else fn_80102158(camera, &view->pos);
+    SpectatorCamera__SetTarget(camera, actor);
+    if (eye) SpectatorCamera__SetEye(camera, eye);
+    else SpectatorCamera__SetEye(camera, &view->pos);
 }
 
 void TriggerBox__WaterDeath__Triggered(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
-    fn_8010F108(avatar, 0);
-    CAvatar_StartAnimation(avatar, 0x3600, 1, 1, 0, 1);
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_AVATAR_DIED, 0, ts, 0);
+    CAvatar__EnableControl(avatar, 0);
+    CAvatar__StartAnimation(avatar, 0x3600, 1, 1, 0, 1);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_AVATAR_DIED, 0, ts, 0);
     avatar->healthState = 3;
 }
 }

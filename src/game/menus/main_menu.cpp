@@ -112,7 +112,7 @@ void MainMenu::OnDown() {
             break;
         }
         if (moved) {
-            Sfx_Play2D("menu_down", 1.0f, 0, 0.0f);
+            Sfx__Play2D("menu_down", 1.0f, 0, 0.0f);
             SelectionChanged();
         }
     } else {
@@ -143,7 +143,7 @@ void MainMenu::OnUp() {
             break;
         }
         if (moved) {
-            Sfx_Play2D("menu_up", 1.0f, 0, 0.0f);
+            Sfx__Play2D("menu_up", 1.0f, 0, 0.0f);
             SelectionChanged();
         }
     } else {
@@ -155,7 +155,7 @@ void MainMenu::OnUp() {
 void MainMenu::MainMenu_v37(int id) { Choose(id); }
 
 static inline int IsSet(const char* name) {
-    return CPersistentData_GetInt((char*)&gGame->persistentData, name);
+    return CPersistentData__GetInt((char*)&gGame->persistentData, name);
 }
 
 // Whether one of the first group of these values is in the persistent data.
@@ -184,22 +184,22 @@ void MainMenu::PlayMovie(const char* name) {
     gGame->moviePlaying = 1;
     Hide();
     StreamQueue__Kill(gSound);
-    fn_8025B510(gSound, 1);
+    Audio__Pause(gSound, 1);
     void* movies = FmvQueue__Construct(::operator new(sizeof(FmvQueue)));
     int done = 0;
     FmvQueue__AddMovie(movies, name, 1);
-    fn_802384E8(movies, (void*)fn_8004F378);
-    while (!done && fn_802386CC(movies, &done))
+    FmvQueue__Open(movies, (void*)GetDiscErrorText);
+    while (!done && FmvQueue__PlayNext(movies, &done))
         ;
-    fn_802388AC(movies);
+    FmvQueue__Close(movies);
     if (movies) FmvQueue__Destroy(movies, 3);
     gGame->moviePlaying = 0;
     const char* track = gLevels[LEVEL_INTRO].music;
     if (strlen(track)) gSound->music.Queue(track, 1, 4.0f, 0.0f);
     gSound->music.cycle = 0;
     gGame->idleTime = 0.0f;
-    fn_80066BB8(gWorld);
-    fn_8025B5C0(gSound, 1);
+    CWorld__SetupMainMenu(gWorld);
+    Audio__Resume(gSound, 1);
 }
 
 static inline int IsDinkyGame(int level) { return level >= LEVEL_D_PHNX && level <= LEVEL_D_TMPL; }
@@ -212,7 +212,7 @@ void MainMenu::Choose(int id) {
         gGame->menuScreen = kScreenMain;
         lbl_803C64B4.level = lbl_803C64B4.next;
         gWorld->setup->state = SETUP_LEVEL;
-        fn_800680E4(gWorld, lbl_803C64B4.level, 0);
+        CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.level, 0);
         Hide();
         break;
     case kNewAdventure:
@@ -228,7 +228,7 @@ void MainMenu::Choose(int id) {
             gGame->menuScreen = kScreenMain;
             gGame->moviePlaying = 1;
             gWorld->inGame = 1;
-            fn_80070A80(gWorld);
+            CWorld__OpenLoadMenu(gWorld);
         } else if (IsDinkyGame(lbl_803C64B4.next)) {
             Hide();
             lbl_803C64B4.level = lbl_803C64B4.next;
@@ -238,7 +238,7 @@ void MainMenu::Choose(int id) {
             gGame->menuScreen = kScreenMain;
             lbl_803C64B4.level = lbl_803C64B4.next;
             gWorld->setup->state = SETUP_LEVEL;
-            fn_800680E4(gWorld, lbl_803C64B4.level, 0);
+            CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.level, 0);
         }
         if (!IsDinkyGame(lbl_803C64B4.level)) Hide();
         break;
@@ -250,7 +250,7 @@ void MainMenu::Choose(int id) {
             gGame->unk_00C8 = 0;
             lbl_803C64B4.level = LEVEL_D_TMPL;
             gWorld->setup->state = SETUP_LEVEL;
-            fn_800680E4(gWorld, lbl_803C64B4.level, 0);
+            CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.level, 0);
         } else {
             gGame->unk_00C8 = 1;
             int askPlayers = (gLevels[lbl_803C64B4.unk_1C].flags >> 6) & 1;     // LEVEL_ONE_OR_TWO_PLAYERS
@@ -261,7 +261,7 @@ void MainMenu::Choose(int id) {
                 gGame->dinkyTemple->Reset();
                 gGame->menuScreen = kScreenMain;
                 gWorld->setup->state = SETUP_LEVEL;
-                fn_800680E4(gWorld, lbl_803C64B4.unk_1C, 0);
+                CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.unk_1C, 0);
             }
         }
         break;
@@ -269,7 +269,7 @@ void MainMenu::Choose(int id) {
         gGame->menuScreen = kScreenMain;
         gGame->moviePlaying = 1;
         gWorld->inGame = 0;
-        fn_80070A80(gWorld);
+        CWorld__OpenLoadMenu(gWorld);
         Hide();
         break;
     case kExtras:
@@ -285,7 +285,7 @@ void MainMenu::Choose(int id) {
         Hide();
         gGame->unk_00EC = 1;
         gWorld->hud->audioOptions.Setup();
-        Sfx_Play2D("menu_entry", 1.0f, 0, 0.0f);
+        Sfx__Play2D("menu_entry", 1.0f, 0, 0.0f);
         break;
     case kSpotMovie:
         gGame->menuScreen = kScreenMain;
@@ -364,23 +364,23 @@ void MainMenu::Choose(int id) {
         break;
     case kPlayMusic:
         if (lbl_803C64B4.menuItems[0] == -1) {
-            Sfx_Play2D("menu_error", 1.0f, 0, 2.0f);
+            Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
         } else {
-            fn_802602B8(gSound, 1.0f);
+            StreamQueue__FadeOut(gSound, 1.0f);
             gSound->music.cycle = 0;
             gSound->music.delayFrames = 3;
-            fn_802605D0(gSound, gGame->setup.musicVolume);
+            StreamQueue__SetVolume(gSound, gGame->setup.musicVolume);
             StreamQueue__ClearPending(gSound);
             gSound->music.Queue(lbl_80390F8C[lbl_803C64B4.menuItems[0]].sound, 1, 4.0f, 0.0f);
         }
         break;
     case kPlaySounds1:
-        if (lbl_803C64B4.menuItems[1] == -1) Sfx_Play2D("menu_error", 1.0f, 0, 2.0f);
-        else Sfx_Play2D(lbl_80391094[lbl_803C64B4.menuItems[1]].sound, 1.0f, 0, 0.0f);
+        if (lbl_803C64B4.menuItems[1] == -1) Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
+        else Sfx__Play2D(lbl_80391094[lbl_803C64B4.menuItems[1]].sound, 1.0f, 0, 0.0f);
         break;
     case kPlaySounds2:
-        if (lbl_803C64B4.menuItems[2] == -1) Sfx_Play2D("menu_error", 1.0f, 0, 2.0f);
-        else Sfx_Play2D(lbl_803910CC[lbl_803C64B4.menuItems[2]].sound, 1.0f, 0, 0.0f);
+        if (lbl_803C64B4.menuItems[2] == -1) Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
+        else Sfx__Play2D(lbl_803910CC[lbl_803C64B4.menuItems[2]].sound, 1.0f, 0, 0.0f);
         break;
     case kLockedFeature:
         break;
@@ -389,14 +389,14 @@ void MainMenu::Choose(int id) {
         gGame->dinkyTemple->Reset();
         gGame->twoPlayers = 0;
         gWorld->setup->state = SETUP_LEVEL;
-        fn_800680E4(gWorld, lbl_803C64B4.unk_1C, 0);
+        CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.unk_1C, 0);
         break;
     case kTwoPlayerGame:
         gGame->menuScreen = kScreenMain;
         gGame->dinkyTemple->Reset();
         gGame->twoPlayers = 1;
         gWorld->setup->state = SETUP_LEVEL;
-        fn_800680E4(gWorld, lbl_803C64B4.unk_1C, 0);
+        CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.unk_1C, 0);
         break;
     }
 }
@@ -407,7 +407,7 @@ void MainMenu::OnSelect() {
     MainMenuItem* item = list.GetSelected();
     float dt = (float)gTime.delta * 0.001f;
     if (item && !lbl_80405C38 && (gGame->menuScreen != kScreenArtAndMusic || list.GetItemIndex(item) <= 2))
-        Sfx_Play2D("menu_select", 1.0f, 0, 0.0f);
+        Sfx__Play2D("menu_select", 1.0f, 0, 0.0f);
     if (lbl_80405C34 > 0.0f) {
         lbl_80405C38 = 1;
         lbl_80405C34 -= dt;
@@ -557,7 +557,7 @@ void MainMenu::LayoutItems() {
                 float x = 40.0f;
                 float y = i * 53.0f + 8.0f;
                 item->unk_6C0.SetPos(x, y);
-                fn_802D89C8(&item->label, 30.0f, -4.0f, 0.0f, 0.0f, 0.0f);      // SetTextStyle
+                CTextItem__SetTextStyle(&item->label, 30.0f, -4.0f, 0.0f, 0.0f, 0.0f);      // SetTextStyle
                 item->label.SetPos(item->label.GetTextWidth() * -0.5f, item->icon.GetHeight() * 0.34f);
                 item->label.SetOffset(276.0f - lbl_8039125C[i], 5.0f);
                 item->label.SetColor(0.643f, 0.651f, 0.929f, 1.0f);
@@ -605,7 +605,7 @@ void MainMenu::LayoutItems() {
                 }
                 item->icon.SetColor(1.0f, 1.0f, 1.0f, 1.0f);
                 item->icon.SetWidth(item->icon.GetWidth() * 1.2f);
-                fn_802D89C8(&item->label, 34.5f, -4.0f, 0.0f, 0.0f, 0.0f);
+                CTextItem__SetTextStyle(&item->label, 34.5f, -4.0f, 0.0f, 0.0f, 0.0f);
                 item->label.SetColor(0.643f, 0.651f, 0.929f, 1.0f);
                 item->label.SetMaxSize(208.0f, 100.0f);
                 item->label.SetShadow(1, 0xFF, 2, 2);

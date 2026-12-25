@@ -1,7 +1,7 @@
 // Script natives of the fighters: selecting a weapon, and firing it straight or in an arc at actors, points and spreads.
 //
 // The natives that fire only store the target and the power in the fighter; the shot leaves in its next update
-// (fn_80093A50: fighter, target or 0, whether to lob, power). The power is a factor of the
+// (CFighter__FireWeapon: fighter, target or 0, whether to lob, power). The power is a factor of the
 // speed of the weapon.
 #define OWNS_800134DC
 #include "game/functions.h"
@@ -29,17 +29,17 @@ extern S32 lbl_80405F88;            // random seed
 
 void Fighter__AddWeapon(ts_Actor* ts, int thread) {
     int type = ts_PopInt(ts, thread);
-    fn_800939A8(ts->actorInfo.actor, type);
+    CFighter__AddWeapon(ts->actorInfo.actor, type);
 }
 
 void Fighter__SelectWeapon(ts_Actor* ts, int thread) {
     int type = ts_PopInt(ts, thread);
-    fn_800939CC(ts->actorInfo.actor, type);
+    CFighter__SelectWeapon(ts->actorInfo.actor, type);
 }
 
 void Fighter__EnableWeapon(ts_Actor* ts, int thread) {
     int enable = ts_PopInt(ts, thread) != 0;
-    fn_800939F8(ts->actorInfo.actor, enable);
+    CFighter__EnableWeapon(ts->actorInfo.actor, enable);
 }
 
 // Arguments: target, power, whether to aim ahead of a moving target. The time of flight is taken as distance / power.
@@ -55,9 +55,9 @@ void Fighter__FireWeapon(ts_Actor* ts, int thread) {
             float time = (self->box.Pos() - aim).Length() / power;
             aim += target->vel * time;
         }
-        fn_80093A50(self, &aim, kFireStraight, power);
+        CFighter__FireWeapon(self, &aim, kFireStraight, power);
     } else {
-        fn_80093A50(self, 0, kFireStraight, power);
+        CFighter__FireWeapon(self, 0, kFireStraight, power);
     }
 }
 
@@ -77,9 +77,9 @@ void Fighter__FireWeaponInAccurately(ts_Actor* ts, int thread) {
         turn.SetRotY(angle);
         d = d * turn;
         aim = self->pos + d;
-        fn_80093A50(self, &aim, kFireStraight, power);
+        CFighter__FireWeapon(self, &aim, kFireStraight, power);
     } else {
-        fn_80093A50(self, 0, kFireStraight, power);
+        CFighter__FireWeapon(self, 0, kFireStraight, power);
     }
 }
 
@@ -91,7 +91,7 @@ void Fighter__FireWeaponAtTarget(ts_Actor* ts, int thread) {
     aim.y = ts_PopFloat(ts, thread);
     aim.z = ts_PopFloat(ts, thread);
     float power = ts_PopFloat(ts, thread);
-    fn_80093A50(ts->actorInfo.actor, &aim, kFireStraight, power);
+    CFighter__FireWeapon(ts->actorInfo.actor, &aim, kFireStraight, power);
 }
 
 // Arguments: target, power.
@@ -99,8 +99,8 @@ void Fighter__LobWeapon(ts_Actor* ts, int thread) {
     CProtagonist* target = (CProtagonist*)ts_PopActor(ts, thread, 0);
     float power = ts_PopFloat(ts, thread);
     CActor* self = ts->actorInfo.actor;
-    if (target) fn_80093A50(self, target->box.pos, kLob, power);
-    else fn_80093A50(self, 0, kLob, power);
+    if (target) CFighter__FireWeapon(self, target->box.pos, kLob, power);
+    else CFighter__FireWeapon(self, 0, kLob, power);
 }
 
 // Arguments: target, power, largest error of the direction. Unlike in Fighter__FireWeaponInAccurately the error is in radians.
@@ -119,9 +119,9 @@ void Fighter__LobWeaponInAccurately(ts_Actor* ts, int thread) {
         turn.SetRotY(angle);
         d = d * turn;
         aim = self->pos + d;
-        fn_80093A50(self, &aim, kLob, power);
+        CFighter__FireWeapon(self, &aim, kLob, power);
     } else {
-        fn_80093A50(self, 0, kLob, power);
+        CFighter__FireWeapon(self, 0, kLob, power);
     }
 }
 
@@ -133,7 +133,7 @@ void Fighter__LobWeaponAtTarget(ts_Actor* ts, int thread) {
     aim.y = ts_PopFloat(ts, thread);
     aim.z = ts_PopFloat(ts, thread);
     float power = ts_PopFloat(ts, thread);
-    fn_80093A50(ts->actorInfo.actor, &aim, kLob, power);
+    CFighter__FireWeapon(ts->actorInfo.actor, &aim, kLob, power);
 }
 
 // One shot of a fan. Arguments: number of the shot, width of a step, power. The shot goes forward and level,
@@ -151,7 +151,7 @@ void Fighter__FireWeaponSpread(ts_Actor* ts, int thread) {
     Vec3f side = Cross(dir, up);
     dir = dir + side * width * (float)number;
     Vec3f aim = pos + dir * SPREAD_DISTANCE;
-    fn_80093A50(self, &aim, kFireStraight, power);
+    CFighter__FireWeapon(self, &aim, kFireStraight, power);
 }
 
 // Arguments: target, power, largest error on each axis.
@@ -170,31 +170,31 @@ void Fighter__FireWeaponRandomCube(ts_Actor* ts, int thread) {
             Vec3f offset(x, y, z);
             aim += offset;
         }
-        fn_80093A50(self, &aim, kFireStraight, power);
+        CFighter__FireWeapon(self, &aim, kFireStraight, power);
     } else {
-        fn_80093A50(self, 0, kFireStraight, power);
+        CFighter__FireWeapon(self, 0, kFireStraight, power);
     }
 }
 
 // Pushes whether a weapon is selected.
 void Fighter__WeaponSelected(ts_Actor* ts, int thread) {
     CFighter* self = (CFighter*)ts->actorInfo.actor;
-    ts_PushInt(ts, thread, fn_800863A8((char*)&self->weapons, 1) ? 1 : 0);
+    ts_PushInt(ts, thread, WeaponInventory__GetCurrent((char*)&self->weapons, 1) ? 1 : 0);
 }
 
 // This and the next four set CFighter::fireBone, the place that shots leave from. The argument is 0 for bone 0.
 void Fighter__SetWeaponHand(ts_Actor* ts, int thread) {
     int hand = ts_PopInt(ts, thread) != 0;
-    fn_80093B04(ts->actorInfo.actor, hand);
+    CFighter__SetWeaponHand(ts->actorInfo.actor, hand);
 }
 
-void Fighter__SetWeaponMouth(ts_Actor* ts, int thread) { fn_80093B20((int)ts->actorInfo.actor); }
+void Fighter__SetWeaponMouth(ts_Actor* ts, int thread) { CFighter__SetWeaponMouth((int)ts->actorInfo.actor); }
 
-void Fighter__SetWeaponJaw(ts_Actor* ts, int thread) { fn_80093B2C((int)ts->actorInfo.actor); }
+void Fighter__SetWeaponJaw(ts_Actor* ts, int thread) { CFighter__SetWeaponJaw((int)ts->actorInfo.actor); }
 
-void Fighter__SetWeaponHead(ts_Actor* ts, int thread) { fn_80093B38((int)ts->actorInfo.actor); }
+void Fighter__SetWeaponHead(ts_Actor* ts, int thread) { CFighter__SetWeaponHead((int)ts->actorInfo.actor); }
 
-void Fighter__SetWeaponSrlacTenticle(ts_Actor* ts, int thread) { fn_80093B44((int)ts->actorInfo.actor); }
+void Fighter__SetWeaponSrlacTenticle(ts_Actor* ts, int thread) { CFighter__SetWeaponSrlacTenticle((int)ts->actorInfo.actor); }
 
 // One shot of a row beside the target. Arguments: target, number of the shot, width of a step, power.
 // The row runs along the side axis of the target.
@@ -212,7 +212,7 @@ void Fighter__LobWeaponSpreadAtTarget(ts_Actor* ts, int thread) {
     Vec3f side = Cross(dir, up);
     dir = side * width * (float)number;
     Vec3f aim = pos + dir;
-    fn_80093A50(self, &aim, kLob, power);
+    CFighter__FireWeapon(self, &aim, kLob, power);
 }
 
 // One shot of a fan by its angle. Arguments: angle to the own heading in degrees, power, height added to the own position.
@@ -229,14 +229,14 @@ void Fighter__FireWeaponSpreadArc(ts_Actor* ts, int thread) {
     SetY(dir, 0.0f);
     dir.Normalize();
     Vec3f aim = pos + dir * SPREAD_DISTANCE;
-    fn_80093A50(self, &aim, kFireStraight, power);
+    CFighter__FireWeapon(self, &aim, kFireStraight, power);
 }
 
 // The argument is the TargetSearch of an event: the piranha offers itself as the target.
 void Fighter__PiranhaSearchForPrey(ts_Actor* ts, int thread) {
     CFighter* self = (CFighter*)ts->actorInfo.actor;
     void* search = (void*)ts_PopInt(ts, thread);
-    if (self->unk_7C4 < self->unk_7C0) fn_8007E458(search, self);
+    if (self->unk_7C4 < self->unk_7C0) TargetSearch__Consider(search, self);
 }
 
 // Pushes whether the breath of the argument, a DragonBreathEvent, reaches the fighter. The original compares the squared

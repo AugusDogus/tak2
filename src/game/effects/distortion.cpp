@@ -24,14 +24,14 @@ float floorf(float);
 float fmodf(float, float);
 short CaptureScreenTexture(int, int, float) asm("TextureMgr__CaptureScreenTexture");
 
-WorldSpaceDistortion* fn_80309718(WorldSpaceDistortion* self, const Vec3f* pos, const Vec3f* dir, int segments, int rings,
+WorldSpaceDistortion* WorldSpaceDistortion__ctor(WorldSpaceDistortion* self, const Vec3f* pos, const Vec3f* dir, int segments, int rings,
                                   float scaleY, float keyRadius, float radius, float attack, float hold, float decay,
                                   float phaseScale, int randomPhase, float twist, WaterSignal* wave, const Vec4f* color0,
                                   const Vec4f* color1, const Vec4f* color2, float twistPeriod, float twistPhase, int looping,
                                   float spin, float pull);
-int fn_80309CCC(WorldSpaceDistortion* self, float dt, Mtx44* view);
-void fn_80309E04(WorldSpaceDistortion* self, Mtx44* view);
-int fn_8030B5BC(WorldSpaceDistortion* self);
+int WorldSpaceDistortion__Update(WorldSpaceDistortion* self, float dt, Mtx44* view);
+void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view);
+int WorldSpaceDistortion__BuildStrips(WorldSpaceDistortion* self);
 void fn_8030B6A8(int construct, int priority);
 
 // Nothing is returned.
@@ -42,7 +42,7 @@ int Distort__InitializeSystem()
 }
 
 // Shuts the system down: destroys the live distortions.
-void fn_803091D4()
+void Distort__ShutdownSystem()
 {
     if (lbl_8040611C) {
         lbl_8040611C = 0;
@@ -59,26 +59,26 @@ static inline void Register(WorldSpaceDistortion* distortion)
 
 // Creates a distortion around pos, a disc with the axis dir. The colours are those at the centre, at keyRadius and at the
 // edge. It fades in for attack seconds, stays for hold and fades out for decay; without any of the three it stays forever.
-WorldSpaceDistortion* fn_803092F0(const Vec3f* pos, const Vec3f* dir, int segments, int rings, float scaleY, float keyRadius,
+WorldSpaceDistortion* Distort__Create(const Vec3f* pos, const Vec3f* dir, int segments, int rings, float scaleY, float keyRadius,
                                   float radius, float attack, float hold, float decay, float phaseScale, int randomPhase,
                                   float twist, WaterSignal* wave, const Vec4f* color0, const Vec4f* color1,
                                   const Vec4f* color2, float twistPeriod, float twistPhase, int looping, float spin, float pull)
 {
-    WorldSpaceDistortion* distortion = fn_80309718((WorldSpaceDistortion*)Heap_New(sizeof(WorldSpaceDistortion)), pos, dir,
+    WorldSpaceDistortion* distortion = WorldSpaceDistortion__ctor((WorldSpaceDistortion*)Heap_New(sizeof(WorldSpaceDistortion)), pos, dir,
         segments, rings, scaleY, keyRadius, radius, attack, hold, decay, phaseScale, randomPhase, twist, wave, color0, color1,
         color2, twistPeriod, twistPhase, looping, spin, pull);
     Register(distortion);
-    fn_802B7A88(1.0f, 0, 0);     // makes the texture for the captured screen
+    TextureMgr__GetScreenTexture(1.0f, 0, 0);     // makes the texture for the captured screen
     return distortion;
 }
 
 // Updates every distortion and destroys those that have ended.
-void fn_80309520(Mtx44* view)
+void Distort__UpdateAll(Mtx44* view)
 {
     if (!lbl_8040611C) return;
     float dt = gTime.dt;
     for (int i = lbl_80406114.r->count - 1; i >= 0; i--) {
-        if (!fn_80309CCC(lbl_80406114.At(i), dt, view)) lbl_80406114.Delete(i);
+        if (!WorldSpaceDistortion__Update(lbl_80406114.At(i), dt, view)) lbl_80406114.Delete(i);
     }
 }
 
@@ -103,16 +103,16 @@ static inline void ConstructRenderNode(RenderNode* self, const char* name)
     self->radius = 100000.0f;
     lo = self->center - self->radius;
     self->box.hi = self->center + self->radius;
-    fn_801BD8DC(self, self->instance, self->instanceInfo, 1);
+    Instance__InitFromEffect(self, self->instance, self->instanceInfo, 1);
     self->instance->flags |= 0x1408;
     self->instance->state |= 1;
     self->instance->mtx.SetIdentity();
-    fn_80307C8C(self->instance);
-    fn_8029AEA0(self->instance, 0, 0);
+    Instance__InitBounds(self->instance);
+    SceneMgr__AttachInstance(self->instance, 0, 0);
 }
 
-// Constructor. The arguments are explained at fn_803092F0; `looping` is stored but never read, see self->looping.
-WorldSpaceDistortion* fn_80309718(WorldSpaceDistortion* self, const Vec3f* pos, const Vec3f* dir, int segments, int rings,
+// Constructor. The arguments are explained at Distort__Create; `looping` is stored but never read, see self->looping.
+WorldSpaceDistortion* WorldSpaceDistortion__ctor(WorldSpaceDistortion* self, const Vec3f* pos, const Vec3f* dir, int segments, int rings,
                                   float scaleY, float keyRadius, float radius, float attack, float hold, float decay,
                                   float phaseScale, int randomPhase, float twist, WaterSignal* wave, const Vec4f* color0,
                                   const Vec4f* color1, const Vec4f* color2, float twistPeriod, float twistPhase, int looping,
@@ -158,14 +158,14 @@ WorldSpaceDistortion* fn_80309718(WorldSpaceDistortion* self, const Vec3f* pos, 
     texCoordSizes[0] = 2;
     self->vertices = new WaterVertices;
     VertexBufferRef__Create(self->vertices, self->vertexCount, 9, texCoordSizes);
-    fn_802BDD68(self->model, self->vertices);
+    ProcModel__SetVertices(self->model, self->vertices);
     if (self->randomAngles) {
         self->angles = new F32[self->vertexCount];
-        for (int i = 0; i < self->vertexCount; i++) self->angles[i] = fn_8020CA60() * kTwoPi;
+        for (int i = 0; i < self->vertexCount; i++) self->angles[i] = Random__Float() * kTwoPi;
     } else {
         self->angles = 0;
     }
-    fn_8030B5BC(self);
+    WorldSpaceDistortion__BuildStrips(self);
     return self;
 }
 
@@ -190,12 +190,12 @@ void WorldSpaceDistortion__dtor(WorldSpaceDistortion* self, int flags)
 
 // Advances the time and the level (up in attack, 1 in hold, down in decay) and rebuilds the vertices. Returns 0 once the
 // decay is over.
-int fn_80309CCC(WorldSpaceDistortion* self, float dt, Mtx44* view)
+int WorldSpaceDistortion__Update(WorldSpaceDistortion* self, float dt, Mtx44* view)
 {
     self->time += dt;
     self->age += dt;
     if (self->looping) {
-        fn_80309E04(self, view);
+        WorldSpaceDistortion__BuildVertices(self, view);
         return 1;
     }
     if (self->time > self->attack && self->attack > 0.0f) {
@@ -213,7 +213,7 @@ int fn_80309CCC(WorldSpaceDistortion* self, float dt, Mtx44* view)
         self->level = (self->decay - self->time) / self->decay;
         if (self->time > self->decay) return 0;
     }
-    fn_80309E04(self, view);
+    WorldSpaceDistortion__BuildVertices(self, view);
     return 1;
 }
 }
@@ -321,7 +321,7 @@ extern "C" {
 // the axis and pulled back along it, most at the centre, and the wave moves the vertices along the axis. The texture
 // coordinates are the places on the screen where the vertices would be without that, so that the captured screen appears
 // shifted.
-void fn_80309E04(WorldSpaceDistortion* self, Mtx44* view)
+void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view)
 {
     if (!lbl_8040610C) {
         lbl_803E7590.Set(255.0f, 255.0f, 255.0f, 255.0f);
@@ -331,10 +331,10 @@ void fn_80309E04(WorldSpaceDistortion* self, Mtx44* view)
         lbl_803E75A0.Set(0.0f, 0.0f, 0.0f, 0.0f);
         lbl_80406110 = 1;
     }
-    fn_802C0C7C(self->vertices);
+    VertexBufferRef__BeginWrite(self->vertices);
     float step = self->unk_90 / (float)self->rings;
     float radius = 0.0f;
-    Mtx44 toClip = Product(*view, *(Mtx44*)fn_802BA2CC(kMatrixStack_Projection));
+    Mtx44 toClip = Product(*view, *(Mtx44*)MatrixStack__GetTop(kMatrixStack_Projection));
     for (int i = 0; i < self->rings + 1; i++) {
         Vec4f color;
         float alpha, fade;
@@ -408,17 +408,17 @@ void fn_80309E04(WorldSpaceDistortion* self, Mtx44* view)
         }
         radius += step;
     }
-    fn_802C0E3C(self->vertices);
+    VertexBufferRef__Flush(self->vertices);
 }
 
 void Distort__DrawMesh(WorldSpaceDistortion* self, int texture, Mtx44* mtx)
 {
-    fn_802BDD70(self->model, 0, texture, 3, 0, 0, 1, kBlend_Alpha);
-    fn_802BE39C(self->model, mtx, &lbl_803D5FB8, &lbl_803E75B0, 0);
+    ProcModel__SetLayer(self->model, 0, texture, 3, 0, 0, 1, kBlend_Alpha);
+    ProcModel__DrawWithTextureMatrices(self->model, mtx, &lbl_803D5FB8, &lbl_803E75B0, 0);
 }
 
 // Adds a triangle strip for the space between each two rings. Nothing is returned.
-int fn_8030B5BC(WorldSpaceDistortion* self)
+int WorldSpaceDistortion__BuildStrips(WorldSpaceDistortion* self)
 {
     U16* indices = new U16[self->segments * 2 + 2];
     for (int i = 0; i < self->rings; i++) {
@@ -429,7 +429,7 @@ int fn_8030B5BC(WorldSpaceDistortion* self)
         }
         indices[n++] = self->segments * i;
         indices[n++] = self->segments * (i + 1);
-        fn_802BDA0C(self->model, indices, (U16)n);
+        ProcModel__AddStrip(self->model, indices, (U16)n);
     }
     if (indices) delete[] indices;
 }
@@ -461,15 +461,15 @@ void WorldSpaceDistortion::Draw(Instance* inst, Mtx44* mtx, float distance)
     int depthWrite;
     if (!lbl_803D6BF0[0]) {
         texture = CaptureScreenTexture(0, 0, 1.0f);
-        fn_802B1D44(kRenderState_DepthWrite);
-        depthWrite = fn_802B1C34(kRenderState_DepthWrite);
+        RenderState__Unlock(kRenderState_DepthWrite);
+        depthWrite = RenderState__Get(kRenderState_DepthWrite);
         RenderState__Change(kRenderState_DepthWrite, 0);
         RenderState__Change(kRenderState_DepthTest, 1);
         RenderState__Change(kRenderState_AlphaTest, 0);
     } else {
-        texture = fn_802B85E0();
+        texture = TextureMgr__GetDefaultTexture();
     }
-    RenderState__Change(kRenderState_KonstAlpha0, fn_802B1F64(1.0f));
+    RenderState__Change(kRenderState_KonstAlpha0, RenderState__FloatToBits(1.0f));
     Distort__DrawMesh(this, texture, mtx);
     RenderState__Change(kRenderState_DepthWrite, depthWrite);
     RenderState__Change(kRenderState_DepthTest, 1);

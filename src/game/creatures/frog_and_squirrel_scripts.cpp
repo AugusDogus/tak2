@@ -29,14 +29,14 @@ enum TongueState {
 extern "C" {
 extern F32 lbl_80406F70;        // pi / 2
 
-void fn_8000BCB8(S32* swoosh);
-float fn_8000BD2C(const Vec3f* start, Vec3f* end, const Vec3f* target, float speed, float limit);
-void fn_8000C024(int swoosh, Vec3f* from, Vec3f* to);
-Vec3f GetBonePos(CActor* actor, int bone) asm("fn_8023BF5C");
+void Frog__NewTongueSwoosh(S32* swoosh);
+float Frog__MoveTongueEnd(const Vec3f* start, Vec3f* end, const Vec3f* target, float speed, float limit);
+void Frog__SetTongueSwoosh(int swoosh, Vec3f* from, Vec3f* to);
+Vec3f GetBonePos(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 extern char CStageEntity__vtable[];
 extern char CQuery__vtable[];
 extern char lbl_80384B20[];         // vtable of CQueryXZ
-int GetRopeAttachment(CRope* rope, S32* node, Vec3f* pos, S32* state) asm("fn_80200778");
+int GetRopeAttachment(CRope* rope, S32* node, Vec3f* pos, S32* state) asm("CRope__GetAttachment");
 }
 
 // CQueryXZ written out for Frog__ReactToHit, which only matches when the class id is copied member by member (Id16).
@@ -161,23 +161,23 @@ void Flea__GetCollisionPickupType(ts_Actor* ts, int thread)
 }
 
 // Creates the swoosh that is drawn as the tongue of the frog, its id goes into a variable of the AI script.
-void fn_8000BC5C(CActor* frog)
+void Frog__CreateTongue(CActor* frog)
 {
     S32 swoosh = ts_GetVarInt(frog->ts, TS_THREAD_AI, "TongueSwooshHandle");
-    fn_8000BCB8(&swoosh);
+    Frog__NewTongueSwoosh(&swoosh);
     ts_SetVarInt(frog->ts, TS_THREAD_AI, "TongueSwooshHandle", swoosh);
 }
 
 // A dark red ribbon with two points. It lasts 5 seconds and is seen up to 100 units away.
-void fn_8000BCB8(S32* swoosh)
+void Frog__NewTongueSwoosh(S32* swoosh)
 {
     Color color = { 0x80, 0x20, 0x20, 0xFF };
-    *swoosh = fn_802A0DD4(2, &color, 0, 1.0f, 5.0f, 100.0f);
+    *swoosh = SwooshStreak__CreateManual(2, &color, 0, 1.0f, 5.0f, 100.0f);
 }
 
 // Moves the end of the tongue on the line from start to target; its length grows by speed units per second. limit is the
 // greatest length, or the smallest one when the speed is negative. Returns the length.
-float fn_8000BD2C(const Vec3f* start, Vec3f* end, const Vec3f* target, float speed, float limit)
+float Frog__MoveTongueEnd(const Vec3f* start, Vec3f* end, const Vec3f* target, float speed, float limit)
 {
     float length;
     {
@@ -193,16 +193,16 @@ float fn_8000BD2C(const Vec3f* start, Vec3f* end, const Vec3f* target, float spe
     return length;
 }
 
-void fn_8000BFD8(CActor* frog, Vec3f* from, Vec3f* to)
+void Frog__DrawTongue(CActor* frog, Vec3f* from, Vec3f* to)
 {
-    fn_8000C024(ts_GetVarInt(frog->ts, TS_THREAD_AI, "TongueSwooshHandle"), from, to);
+    Frog__SetTongueSwoosh(ts_GetVarInt(frog->ts, TS_THREAD_AI, "TongueSwooshHandle"), from, to);
 }
 
 // Draws the swoosh as a ribbon between two points, 0.04 wide and turned to the camera.
-void fn_8000C024(int swoosh, Vec3f* from, Vec3f* to)
+void Frog__SetTongueSwoosh(int swoosh, Vec3f* from, Vec3f* to)
 {
     if (!swoosh) return;
-    fn_802A4C90(swoosh);
+    SwooshStreak__Start(swoosh);
     Vec3f along = *from - *to;
     Vec3f toCamera = ((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->pos - *from;
     Vec3f side = Cross(along, toCamera);
@@ -211,10 +211,10 @@ void fn_8000C024(int swoosh, Vec3f* from, Vec3f* to)
     Vec3f a, b;
     a = *from + side;
     b = *from - side;
-    fn_802A4E48(swoosh, 0, &a, &b);
+    SwooshStreak__SetPoint(swoosh, 0, &a, &b);
     a = *to + side;
     b = *to - side;
-    fn_802A4E48(swoosh, 1, &a, &b);
+    SwooshStreak__SetPoint(swoosh, 1, &a, &b);
 }
 
 // One frame of a frog that catches something with its tongue. The tongue shoots out at 50 units per second when the target is not
@@ -232,7 +232,7 @@ void Frog__WatchFlea(ts_Actor* ts, int thread)
     float distance = 3.39e38f;
     U8 tongue = 0xFF;
     if (target) {
-        CActor_GetBoneMatrix(self, "tongue", &tongue);
+        CActor__GetBoneMatrix(self, "tongue", &tongue);
         Vec3f d = target->Pos() - GetBonePos(self, tongue);
         distance = d.Length();
     }
@@ -246,7 +246,7 @@ void Frog__WatchFlea(ts_Actor* ts, int thread)
         end.x = ScriptGetVariableFloat((char*)ts, thread, "fTargetX");
         end.y = ScriptGetVariableFloat((char*)ts, thread, "fTargetY");
         end.z = ScriptGetVariableFloat((char*)ts, thread, "fTargetZ");
-        if (tongue == 0xFF) CActor_GetBoneMatrix(self, "tongue", &tongue);
+        if (tongue == 0xFF) CActor__GetBoneMatrix(self, "tongue", &tongue);
         start = GetBonePos(self, tongue);
     }
     switch (state) {
@@ -260,14 +260,14 @@ void Frog__WatchFlea(ts_Actor* ts, int thread)
             if (distance <= 4.0f) {
                 self->sounds->PlaySoundNoOffset("tongue_whip");
                 state = kTongueOut;
-                if (target->actorType == ACTOR_FLEA) CEventDispatcher_Send((char*)&gEvents, 0x80155, 0, self, 0);
+                if (target->actorType == ACTOR_FLEA) CEventDispatcher__Send((char*)&gEvents, 0x80155, 0, self, 0);
                 start = GetBonePos(self, tongue);
                 Vec3f d = target->Pos() - end;    // end is not set yet, the direction is arbitrary
                 d.Normalize();
                 d *= 0.1f;
                 end = start + d;
                 save = 1;
-                fn_8000BC5C(self);
+                Frog__CreateTongue(self);
                 if (!(self->ts->scriptFlags & 0x800000)) inReach = 1;
             } else if (distance < 15.0f) {
                 if (!(self->ts->scriptFlags & 0x800000)) inReach = 1;
@@ -283,12 +283,12 @@ void Frog__WatchFlea(ts_Actor* ts, int thread)
         Vec3f* from = &start;
         Vec3f* tip = &end;
         const Vec3f* to = target ? &target->Pos() : tip;
-        float length = fn_8000BD2C(from, tip, to, 50.0f, Min(distance, 4.0f));
+        float length = Frog__MoveTongueEnd(from, tip, to, 50.0f, Min(distance, 4.0f));
         save = 1;
         draw = 1;
         if (length >= distance) {
-            if (target->actorType == ACTOR_FLEA) CEventDispatcher_Send((char*)&gEvents, 0x100BD, 0, self, 0);
-            else CEventDispatcher_Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_STOP, 0, self, (EventHandler*)target);
+            if (target->actorType == ACTOR_FLEA) CEventDispatcher__Send((char*)&gEvents, 0x100BD, 0, self, 0);
+            else CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_STOP, 0, self, (EventHandler*)target);
             state = kTongueBack;
         } else if (length >= 4.0) {
             state = kTongueBack;
@@ -298,7 +298,7 @@ void Frog__WatchFlea(ts_Actor* ts, int thread)
     case kTongueBack:
         save = 1;
         {
-            float length = fn_8000BD2C(&start, &end, &end, -25.0f, 0.1f);
+            float length = Frog__MoveTongueEnd(&start, &end, &end, -25.0f, 0.1f);
             draw = 1;
             if (length <= 0.1f) {
                 self->sounds->PlaySoundNoOffset("frog_gulp");
@@ -309,7 +309,7 @@ void Frog__WatchFlea(ts_Actor* ts, int thread)
     default:
         state = kTongueDone;
     }
-    if (draw) fn_8000BFD8(self, &start, &end);
+    if (draw) Frog__DrawTongue(self, &start, &end);
     if (state != oldState) ts_SetVarInt(ts, thread, "nCodeState", state);
     if (save) {
         ts_SetVarFloat(ts, thread, "fTargetX", end.x);
@@ -340,7 +340,7 @@ void Frog__Grindline(ts_Actor* ts, int thread)
         end.x = ScriptGetVariableFloat((char*)ts, thread, "fTargetX");
         tip->y = ScriptGetVariableFloat((char*)ts, thread, "fTargetY");
         tip->z = ScriptGetVariableFloat((char*)ts, thread, "fTargetZ");
-        CActor_GetBoneMatrix(self, "tongue", &tongue);
+        CActor__GetBoneMatrix(self, "tongue", &tongue);
         start = GetBonePos(self, tongue);
         Vec3f d = end - start;
         d.Length();         // not used
@@ -352,7 +352,7 @@ void Frog__Grindline(ts_Actor* ts, int thread)
         } else {
             self->sounds->PlaySoundNoOffset("tongue_whip");
             state = kTongueOut;
-            fn_8000BC5C(self);
+            Frog__CreateTongue(self);
         }
         break;
     case kTongueWait: {
@@ -372,13 +372,13 @@ void Frog__Grindline(ts_Actor* ts, int thread)
         draw = 1;
         Vec3f d = *target - start;
         float distance = d.Length();
-        if (fn_8000BD2C(&start, &end, target, 50.0f, distance) >= distance) state = kTongueWait;
+        if (Frog__MoveTongueEnd(&start, &end, target, 50.0f, distance) >= distance) state = kTongueWait;
         break;
     }
     case kTongueBack:
         save = 1;
         {
-            float length = fn_8000BD2C(&start, &end, &end, -50.0f, 0.1f);
+            float length = Frog__MoveTongueEnd(&start, &end, &end, -50.0f, 0.1f);
             draw = 1;
             if (length <= 0.1f) state = kTongueDone;
         }
@@ -386,7 +386,7 @@ void Frog__Grindline(ts_Actor* ts, int thread)
     default:
         state = kTongueDone;
     }
-    if (draw) fn_8000BFD8(self, &start, &end);
+    if (draw) Frog__DrawTongue(self, &start, &end);
     if (state != oldState) ts_SetVarInt(ts, thread, "nCodeState", state);
     if (save) {
         Vec3f* tip = &end;
@@ -420,7 +420,7 @@ void Frog__ReactToHit(ts_Actor* ts, int thread)
     ground.includeMask = kLayerC0000000.Plus(kLayer10000000);
     ground.Above(self->Pos(), 0.25f);
     float t;
-    if (!gCollision->Find((CStageEntity*)(void*)&ground) || (t = fn_801B6C44(Y(self->Pos()), ground.end.y, vel.y, self->gravity)) == 0.0f) {
+    if (!gCollision->Find((CStageEntity*)(void*)&ground) || (t = MathUtil__BallisticTimeToHeight(Y(self->Pos()), ground.end.y, vel.y, self->gravity)) == 0.0f) {
         ground.Destroy(2);
         return;
     }
@@ -439,7 +439,7 @@ void Frog__ReactToHit(ts_Actor* ts, int thread)
     }
     SetVel(self, vel);
     if (self->hasTarget)
-        fn_80205B5C(self, Atan2(self->targetPos.x - self->Pos().x, self->targetPos.z - self->Pos().z), t, 0.0f);
+        CSimple__RotateToYAngle(self, Atan2(self->targetPos.x - self->Pos().x, self->targetPos.z - self->Pos().z), t, 0.0f);
     ground.Destroy(2);
 }
 
@@ -478,7 +478,7 @@ void Frog__RunAlongCircle(ts_Actor* ts, int thread)
     }
     Pos(self).x = X(middle) + r * sinf(angle);
     Pos(self).z = Z(middle) + r * cosf(angle);
-    fn_80205680(self, yaw);
+    CSimple__SetAngleY(self, yaw);
     int far = 0;
     if (Abs(WrapPi(angle - otherAngle)) > Rad(150.0f)) far = 1;
     ts_PushInt(ts, thread, far);
@@ -498,7 +498,7 @@ void Squirrel__CalculateTarget(ts_Actor* ts, int thread)
         if (!path) {
             Vec3f vel(4.0f, -3.0f, 0.0f);
             self->vel = vel;
-            fn_80205680(self, Yaw(vel));
+            CSimple__SetAngleY(self, Yaw(vel));
         } else {
             float distance = path->GetNearestDistance(node->pos);
             if (self->ts->scriptFlags & 0x20) distance -= 10.0f;    // goes back along the path
@@ -514,7 +514,7 @@ void Squirrel__CalculateTarget(ts_Actor* ts, int thread)
             if (vel.y >= 0.0f) vel.y = -3.0f;
             else vel *= -3.0f / vel.y;
             SetVel(self, vel);
-            fn_80205680(self, Yaw(vel));
+            CSimple__SetAngleY(self, Yaw(vel));
         }
     }
     ts_PushFloat(ts, thread, x);
@@ -538,7 +538,7 @@ void VineAttach__CheckForAttachedRope(ts_Actor* ts, int thread)
             if (GetRopeAttachment(rope, &node, &end, &state)) {
                 Vec3f d = end - pos;
                 if (LenSq(d) < 0.1f * 0.1f) {
-                    if (other) fn_80200884(rope, &self->pos);
+                    if (other) CRope__AttachTo(rope, &self->pos);
                     found = rope;
                     break;
                 }

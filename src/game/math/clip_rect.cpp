@@ -70,7 +70,7 @@ static inline bool OnSide(const ClipRect* rect, const Vec3f* p, int onZ)
 }
 
 // Region 0 to 4
-extern "C" int fn_801C71D0(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip04(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -80,7 +80,7 @@ extern "C" int fn_801C71D0(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 0 to 5
-extern "C" int fn_801C7290(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip05(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -91,7 +91,7 @@ extern "C" int fn_801C7290(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 0 to 7
-extern "C" int fn_801C7398(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip07(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -102,7 +102,7 @@ extern "C" int fn_801C7398(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 0 to 8
-extern "C" int fn_801C74A0(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip08(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -113,7 +113,7 @@ extern "C" int fn_801C74A0(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 1 to 3
-extern "C" int fn_801C7620(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip13(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -129,7 +129,7 @@ extern "C" int fn_801C7620(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 1 to 4
-extern "C" int fn_801C76F4(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip14(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -139,7 +139,7 @@ extern "C" int fn_801C76F4(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 1 to 5
-extern "C" int fn_801C7784(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip15(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -155,7 +155,7 @@ extern "C" int fn_801C7784(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 1 to 6
-extern "C" int fn_801C785C(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip16(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -166,7 +166,7 @@ extern "C" int fn_801C785C(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 1 to 7
-extern "C" int fn_801C7964(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip17(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -176,7 +176,7 @@ extern "C" int fn_801C7964(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 1 to 8
-extern "C" int fn_801C7A0C(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip18(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -187,7 +187,7 @@ extern "C" int fn_801C7A0C(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 2 to 3
-extern "C" int fn_801C7B18(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip23(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -198,7 +198,7 @@ extern "C" int fn_801C7B18(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 2 to 4
-extern "C" int fn_801C7C20(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip24(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -208,7 +208,7 @@ extern "C" int fn_801C7C20(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 2 to 6
-extern "C" int fn_801C7CE0(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip26(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -219,7 +219,7 @@ extern "C" int fn_801C7CE0(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 2 to 7
-extern "C" int fn_801C7E60(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip27(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -230,7 +230,7 @@ extern "C" int fn_801C7E60(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 3 to 4
-extern "C" int fn_801C7F6C(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip34(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -240,7 +240,7 @@ extern "C" int fn_801C7F6C(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 3 to 5
-extern "C" int fn_801C7FFC(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip35(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -250,7 +250,7 @@ extern "C" int fn_801C7FFC(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 3 to 7
-extern "C" int fn_801C80A4(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip37(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -266,7 +266,7 @@ extern "C" int fn_801C80A4(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 3 to 8
-extern "C" int fn_801C817C(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip38(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -277,7 +277,7 @@ extern "C" int fn_801C817C(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 4 to 4: both ends are inside
-extern "C" int fn_801C8288(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip44(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     *outA = *a;
     *outB = *b;
@@ -285,7 +285,7 @@ extern "C" int fn_801C8288(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 4 to 5
-extern "C" int fn_801C82C0(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip45(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -295,7 +295,7 @@ extern "C" int fn_801C82C0(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 4 to 6
-extern "C" int fn_801C835C(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip46(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -305,7 +305,7 @@ extern "C" int fn_801C835C(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 4 to 7
-extern "C" int fn_801C842C(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip47(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -315,7 +315,7 @@ extern "C" int fn_801C842C(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 4 to 8
-extern "C" int fn_801C84C8(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip48(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -325,7 +325,7 @@ extern "C" int fn_801C84C8(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 5 to 6
-extern "C" int fn_801C8598(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip56(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
@@ -336,7 +336,7 @@ extern "C" int fn_801C8598(const ClipRect* rect, const Vec3f* a, const Vec3f* b,
 }
 
 // Region 5 to 7
-extern "C" int fn_801C86A4(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+extern "C" int ClipRect__Clip57(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);

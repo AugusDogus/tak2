@@ -14,7 +14,7 @@ struct Emitter;
 struct Particle;
 
 enum {
-    kParticleLibraries = 20         // also the result of fn_8028D2FC for a library that is not loaded
+    kParticleLibraries = 20         // also the result of ParticleMgr__FindLibrary for a library that is not loaded
 };
 
 // A value over the life of a particle (0 to 1): a cubic, linear pieces, a straight line or a constant. Name descriptive.
@@ -46,7 +46,7 @@ enum {
 };
 
 // Definition of a particle in a library (section 0x65). The values are packed: a variance of 255 stands for the
-// whole value (fn_8029243C). Name descriptive.
+// whole value (Particle__RandomizeFloat). Name descriptive.
 struct ParticleDef {
     S32 unk_000;
     U8 fps, fpsVar;                 // 0x004
@@ -469,8 +469,8 @@ enum ForceType {
 
 // Force::flags
 enum {
-    kForceAffects1 = 0x1,           // the low bits are matched with the mask of fn_80287EC4
-    kForceWorldSpace = 0x40,        // is not moved with the matrix of fn_80289F10
+    kForceAffects1 = 0x1,           // the low bits are matched with the mask of WindMgr__ApplyForces
+    kForceWorldSpace = 0x40,        // is not moved with the matrix of WindMgr__TransformForces
     kForcePending = 0x80,
     kForceEnabled = 0x200
 };

@@ -11,20 +11,20 @@ int OSDisableScheduler();
 int OSEnableScheduler();
 
 FileHandle* FileHandle__AllocSlot();
-int fn_801B8FD4(FileHandle* handle);
+int FileHandle__GetSize(FileHandle* handle);
 int FileHandle__Read(FileHandle* handle, void* buffer, int size, S32* outError);
 int FileHandle__Write(FileHandle* handle, const void* data, int size, S32* outError);
 int FileHandle__Close(FileHandle* handle, int);
 int FileHandle__OpenPath(FileHandle* handle, const char* name, S32* outError, int flags);
 
-int fn_801B92D8(const char* path, GP(DvdFile)* out, int flags);
-void fn_801B93A0(DvdFile* file);
+int DvdFile__Open(const char* path, GP(DvdFile)* out, int flags);
+void DvdFile__Close(DvdFile* file);
 int DvdFile__Seek(DvdFile* file, int pos);
-int fn_801B94C4(DvdFile* file);
-int fn_801B94D4(void* buffer, int size, DvdFile* file);
+int DvdFile__GetSize(DvdFile* file);
+int DvdFile__Read(void* buffer, int size, DvdFile* file);
 int DvdFile__Write(const void* data, int size, DvdFile* file);
 int DvdFile__WaitForCompletion(DvdFile* file, int wait, GP(void)* outBuffer, S32* outSize, S32* outError);
-void fn_801B9E58(int fromFront);
+void MemHeap__SetAllocFromFront(int fromFront);
 }
 
 inline int ToLower(int c) { return (_ctype_ + 1)[(unsigned)c] & 1 ? c - 'A' + 'a' : c; }
@@ -47,20 +47,20 @@ FileHandle* FileHandle__Open(const char* name, S32* outError, int flags) {
     return 0;
 }
 
-// Allocates memory for a whole file and starts to read it. Poll the result with fn_801B914C.
-FileHandle* UberFile_OpenAsync(const char* name, GP(void)* outBuffer, S32* outSize) {
+// Allocates memory for a whole file and starts to read it. Poll the result with FileHandle__WaitForCompletion.
+FileHandle* UberFile__OpenAsync(const char* name, GP(void)* outBuffer, S32* outSize) {
     FileHandle* handle = FileHandle__Open(name, 0, kFileOpenAsync);
     if (!handle) {
         DebugPrintf("Can't open uber file %s for async load (will load raw file instead).", name);
-        fn_801B7718((int)name, 1);
+        Debug__ReportMissingFile((int)name, 1);
     } else {
         int enabled = OSDisableInterrupts();
         OSDisableScheduler();
         OSRestoreInterrupts(enabled);
-        *outSize = fn_801B8FD4(handle);
-        fn_801B9E58(1);
+        *outSize = FileHandle__GetSize(handle);
+        MemHeap__SetAllocFromFront(1);
         *outBuffer = MemAlloc(*outSize, 0x20);
-        fn_801B9E58(0);
+        MemHeap__SetAllocFromFront(0);
         enabled = OSDisableInterrupts();
         OSEnableScheduler();
         OSRestoreInterrupts(enabled);
@@ -73,7 +73,7 @@ FileHandle* UberFile_OpenAsync(const char* name, GP(void)* outBuffer, S32* outSi
     return 0;
 }
 
-int fn_801B8E74() { return gFileError; }
+int FileHandle__GetLastError() { return gFileError; }
 
 // First free handle of the pool, or 0 with kFileNoFreeHandle.
 FileHandle* FileHandle__AllocSlot() {
@@ -86,7 +86,7 @@ FileHandle* FileHandle__AllocSlot() {
 }
 
 // Adds the name of an opened file to the log, if there is one: without a leading "\" or ".\", in lower case, with backslashes.
-void fn_801B8EDC(const char* path) {
+void FileHandle__LogOpenedFile(const char* path) {
     char line[0x100];
     if (lbl_8040561C) {
         if (path[0] == '\\') path += 1;
@@ -105,13 +105,13 @@ void fn_801B8EDC(const char* path) {
 }
 
 // Size of the file in bytes.
-int fn_801B8FD4(FileHandle* handle) {
-    if (handle->type == kHandleStream) return fn_801B7F1C(handle->file);
-    return fn_801B94C4(handle->dvd);
+int FileHandle__GetSize(FileHandle* handle) {
+    if (handle->type == kHandleStream) return FileStream__GetSize(handle->file);
+    return DvdFile__GetSize(handle->dvd);
 }
 
 // Moves to a position counted from the start of the file.
-int fn_801B9010(FileHandle* handle, int pos) {
+int FileHandle__Seek(FileHandle* handle, int pos) {
     if (handle->type == kHandleStream) return FileStream__Seek(handle->stream, pos, 2);
     return DvdFile__Seek(handle->dvd, pos);
 }
@@ -119,8 +119,8 @@ int fn_801B9010(FileHandle* handle, int pos) {
 // Returns 1 if all bytes were read, or if the read was started in an asynchronous file.
 int FileHandle__Read(FileHandle* handle, void* buffer, int size, S32* outError) {
     int ok;
-    if (handle->type == kHandleStream) ok = fn_801B7CB8(buffer, size, handle->stream) == size;
-    else ok = fn_801B94D4(buffer, size, handle->dvd);
+    if (handle->type == kHandleStream) ok = FileStream__Read(buffer, size, handle->stream) == size;
+    else ok = DvdFile__Read(buffer, size, handle->dvd);
     if (ok) return 1;
     if (outError) *outError = gFileError;
     return 0;
@@ -138,7 +138,7 @@ int FileHandle__Write(FileHandle* handle, const void* data, int size, S32* outEr
 }
 
 // Returns 1 when the pending operation is finished. See DvdFile__WaitForCompletion.
-int fn_801B914C(FileHandle* handle, int wait, GP(void)* outBuffer, S32* outSize, S32* outError) {
+int FileHandle__WaitForCompletion(FileHandle* handle, int wait, GP(void)* outBuffer, S32* outSize, S32* outError) {
     if (handle->type == kHandleStream) {
         DvdFile* file = (DvdFile*)FileStream__GetUnderlyingHandle((char*)handle->stream);
         return DvdFile__WaitForCompletion(file, wait, outBuffer, outSize, outError);
@@ -148,8 +148,8 @@ int fn_801B914C(FileHandle* handle, int wait, GP(void)* outBuffer, S32* outSize,
 
 // The callers pass 0 as a second argument, which is not used.
 int FileHandle__Close(FileHandle* handle, int) {
-    if (handle->type == kHandleStream) fn_801B7F34(handle->file);
-    else fn_801B93A0(handle->dvd);
+    if (handle->type == kHandleStream) FileStream__Close(handle->file);
+    else DvdFile__Close(handle->dvd);
     handle->type = kHandleFree;
     return 1;
 }
@@ -157,10 +157,10 @@ int FileHandle__Close(FileHandle* handle, int) {
 int FileHandle__OpenPath(FileHandle* handle, const char* name, S32* outError, int flags) {
     int ok;
     if (flags & kFileOpenLoose) {
-        ok = fn_801B92D8(fn_801B8B68((int)name), &handle->dvd, flags);
+        ok = DvdFile__Open(File__GetGcnDataPath((int)name), &handle->dvd, flags);
         if (ok) handle->type = kHandleDvd;
     } else {
-        int stream = fn_801B7C98(0, (int)name, 0, flags);
+        int stream = FileStream__Open(0, (int)name, 0, flags);
         ok = 0;
         handle->file = stream;
         if (stream) {

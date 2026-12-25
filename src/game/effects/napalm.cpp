@@ -14,7 +14,7 @@
 // NapalmBlob::kind
 enum {
     kNapalmFuel = 0,        // an explosion lights it
-    kNapalmPuddle = 1       // counts for fn_80083270
+    kNapalmPuddle = 1       // counts for NapalmManager__IsInPuddle
 };
 
 enum { kMaxStuckBlobs = 90 };
@@ -28,36 +28,36 @@ extern GP(char) lbl_80404F98[2];        // effect of a blob that lands, by kind
 extern GP(char) lbl_80404FA0[2];        // effect of a blob that is touched or absorbed, by kind
 
 int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, float, float, int, float, float, int, int, int, int)
-    asm("ParticleEffect_Spawn");
-int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter_Create");
-int KillEmitter(U32 emitter) asm("ParticleEmitter_Kill");
-int SetEmitterTime(U32 emitter, float time) asm("fn_80294D88");
-int SetVoicePosition(SfxPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("fn_8026410C");
-void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("fn_80215348");
-void Broadcast(CEventDispatcher* events, int id, void* data, CActor* sender) asm("fn_801CA8D4");
-void RegisterHandler(CEventDispatcher* events, EventHandler* handler, int groups) asm("CEventDispatcher_Register");
-ModelRef* LoadModel(LoadContext* context, const char* name, int, int) asm("fn_801CB364");
-int LoadSoundGroup(CSoundMgr* sounds, const char* name, int voices, int policy) asm("fn_8025C378");
-int FreeSoundGroup(CSoundMgr* sounds, const char* name) asm("fn_8025CD2C");
-void* CreateSfxPlayer(CSoundMgr* sounds, const char* name, const char* group) asm("fn_8025D1F4");
+    asm("ParticleEffect__Spawn");
+int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
+int SetEmitterTime(U32 emitter, float time) asm("Emitter__SetLife");
+int SetVoicePosition(SfxPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
+void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
+void Broadcast(CEventDispatcher* events, int id, void* data, CActor* sender) asm("CEventDispatcher__SendToAll");
+void RegisterHandler(CEventDispatcher* events, EventHandler* handler, int groups) asm("CEventDispatcher__Register");
+ModelRef* LoadModel(LoadContext* context, const char* name, int, int) asm("LoadContext__LoadModel");
+int LoadSoundGroup(CSoundMgr* sounds, const char* name, int voices, int policy) asm("Audio__CreateSoundGroup3D");
+int FreeSoundGroup(CSoundMgr* sounds, const char* name) asm("Audio__DestroySoundGroup");
+void* CreateSfxPlayer(CSoundMgr* sounds, const char* name, const char* group) asm("Audio__CreateSfx3DPlayer");
 int DestroySfxPlayer(CSoundMgr* sounds, void* player, int) asm("Audio__DestroySfxPlayer");
 
-void fn_80081634(NapalmBlob* self, int flags);
-int fn_800816B0(NapalmBlob* self, float dt);
-void fn_80082594(NapalmBlob* self, float time);
-void fn_800826A8(NapalmBlob* self, float angle);
-void fn_8008276C(NapalmBlob* self, float dt);
-int fn_80082848(NapalmBlob* self, float dt);
-int fn_80082908(NapalmBlob* self, float dt);
-void fn_8008308C(NapalmManager* self);
-void fn_8008338C(NapalmManager* self);
+void NapalmBlob__dtor(NapalmBlob* self, int flags);
+int NapalmBlob__Update(NapalmBlob* self, float dt);
+void NapalmBlob__Ignite(NapalmBlob* self, float time);
+void NapalmBlob__StartPulse(NapalmBlob* self, float angle);
+void NapalmBlob__UpdatePulse(NapalmBlob* self, float dt);
+int NapalmBlob__UpdateSize(NapalmBlob* self, float dt);
+int NapalmBlob__UpdateFuse(NapalmBlob* self, float dt);
+void NapalmManager__LimitCount(NapalmManager* self);
+void NapalmManager__MergeBlobs(NapalmManager* self);
 }
 
 // NapalmBlob does not declare its destructor, so the functions of its list and pool that destroy blobs are given here.
 template <> inline void NodePool<NapalmBlob>::Free(NapalmBlob* blob)
 {
     if (blob) {
-        fn_80081634(blob, 2);
+        NapalmBlob__dtor(blob, 2);
         Link(blob)->next = Link(head);
         head = blob;
     }
@@ -69,7 +69,7 @@ template <> inline void List<NapalmBlob>::Delete(NapalmBlob* blob)
     if (tail == blob) tail = blob->prev;
     else blob->next->prev = blob->prev;
     if (owns) {
-        if (blob) fn_80081634(blob, 3);
+        if (blob) NapalmBlob__dtor(blob, 3);
     } else {
         blob->prev = 0;
         blob->next = 0;
@@ -78,7 +78,7 @@ template <> inline void List<NapalmBlob>::Delete(NapalmBlob* blob)
 }
 
 static inline GP(char)& SplashEffect(int kind) { return lbl_80404FA0[kind]; }
-// The sum goes through the accessors: written with the members, the loops of fn_8008338C come out differently.
+// The sum goes through the accessors: written with the members, the loops of NapalmManager__MergeBlobs come out differently.
 static inline float Total(const Vec3f& v) { return X(v) + Y(v) + Z(v); }
 static inline void NormalizeXyz(Vec3f& v)
 {
@@ -88,7 +88,7 @@ static inline void NormalizeXyz(Vec3f& v)
 static inline int Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 
 // Destructor of NapalmBlob.
-extern "C" void fn_80081634(NapalmBlob* self, int flags)
+extern "C" void NapalmBlob__dtor(NapalmBlob* self, int flags)
 {
     if (self->emitter) KillEmitter(self->emitter);
     if (self->flags & kNapalmHasInstance) {
@@ -99,7 +99,7 @@ extern "C" void fn_80081634(NapalmBlob* self, int flags)
     if (flags & 1) delete (char*)self;
 }
 
-// CQueryLine, but the ray sets its limits between the flags. The code of fn_800816B0 needs that order.
+// CQueryLine, but the ray sets its limits between the flags. The code of NapalmBlob__Update needs that order.
 struct BlobRay : CollisionShape {
     Vec3f start, dir;
     U32 flags;
@@ -139,11 +139,11 @@ SIZE_CHECK(BlobLineQuery, sizeof(CQueryLine));
 static inline int Cast(BlobLineQuery& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 // One frame of a blob, 0 when it is used up. A flying blob falls and sticks to the first surface on its way.
-extern "C" int fn_800816B0(NapalmBlob* self, float dt)
+extern "C" int NapalmBlob__Update(NapalmBlob* self, float dt)
 {
-    if (!fn_80082908(self, dt)) return 0;
-    if (!fn_80082848(self, dt)) return 0;
-    fn_8008276C(self, dt);
+    if (!NapalmBlob__UpdateFuse(self, dt)) return 0;
+    if (!NapalmBlob__UpdateSize(self, dt)) return 0;
+    NapalmBlob__UpdatePulse(self, dt);
     Segment way;
     Vec3f gravity(0.0f, self->settings->fGravity, 0.0f);
     if (!(self->flags & kNapalmStuck)) {
@@ -163,19 +163,19 @@ extern "C" int fn_800816B0(NapalmBlob* self, float dt)
         query.excludeMask = kLayer00000001.Plus(kLayer01000000).Plus(kLayer02000000).Plus(kLayer00000020);
         if (Cast(query, hit)) {
             self->pos = hit.pos;
-            fn_800826A8(self, -lbl_80406F68);
+            NapalmBlob__StartPulse(self, -lbl_80406F68);
             self->sizeSpeed = -1.0f / self->settings->fShrinkTime;
             SpawnEffect(lbl_80404F98[self->kind], &self->pos, &hit.normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             SfxPlayer* player = (SfxPlayer*)(void*)self->mgr->sfx;
             if (player) {
                 VoiceHandle* voice = player->CreateVoiceForSound("glop");
                 SetVoicePosition(player, voice, &self->pos);
-                fn_802648D4(player, voice, 1.0f);
+                SfxPlayer__SetVoiceVolume(player, voice, 1.0f);
                 SfxPlayer__StartVoice(player, voice);
                 if (voice) VoiceHandle__Destroy(voice, 3);
             }
             ZeroVec(self->vel);
-            fn_80082594(self, 2.0f);
+            NapalmBlob__Ignite(self, 2.0f);
             self->flags |= kNapalmStuck;
             self->normal = hit.normal;
             // On an actor it starts to shrink at once.
@@ -186,7 +186,7 @@ extern "C" int fn_800816B0(NapalmBlob* self, float dt)
     self->instance.center = self->pos;
     self->instance.box.hi = self->pos + lbl_80404F90->hi * self->size;
     self->instance.box.lo = self->pos + lbl_80404F90->lo * self->size;
-    fn_8020EC80(&self->rot, &self->normal, 2, 1, 1);
+    Matrix__FromDirection(&self->rot, &self->normal, 2, 1, 1);
     Vec3f scale = self->scale * self->size;
     self->instance.mtx.SetScale(scale.x, scale.y, scale.z);
     self->instance.mtx.Mul(self->instance.mtx, self->rot);
@@ -195,7 +195,7 @@ extern "C" int fn_800816B0(NapalmBlob* self, float dt)
 }
 
 // Lights the blob: it smokes and explodes after `time` seconds. A blob that cannot burn (unk_CC is 0) gives off steam instead.
-extern "C" void fn_80082594(NapalmBlob* self, float time)
+extern "C" void NapalmBlob__Ignite(NapalmBlob* self, float time)
 {
     if (self->unk_CC) {
         if (self->fuse == 0.0f) {
@@ -213,7 +213,7 @@ extern "C" void fn_80082594(NapalmBlob* self, float time)
 }
 
 // Makes the blob wobble, larger ones less, unless it wobbles more already.
-extern "C" void fn_800826A8(NapalmBlob* self, float angle)
+extern "C" void NapalmBlob__StartPulse(NapalmBlob* self, float angle)
 {
     float amplitude = 0.35f;
     if (self->size > 1.0f && self->size < 3.0f) amplitude = (1.0f - self->size) * 0.075f + amplitude;
@@ -228,7 +228,7 @@ extern "C" void fn_800826A8(NapalmBlob* self, float angle)
 }
 
 // The wobble, once a second and weaker by 0.2 each second: height and width change against each other, the volume stays.
-extern "C" void fn_8008276C(NapalmBlob* self, float dt)
+extern "C" void NapalmBlob__UpdatePulse(NapalmBlob* self, float dt)
 {
     Approach(self->pulse, 0.0f, dt * 0.2f);
     if (self->pulse != 0.0f) {
@@ -243,7 +243,7 @@ extern "C" void fn_8008276C(NapalmBlob* self, float dt)
 }
 
 // Shrinks the blob after its lifetime; 0 when nothing is left. A blob that still flies then disappears at once.
-extern "C" int fn_80082848(NapalmBlob* self, float dt)
+extern "C" int NapalmBlob__UpdateSize(NapalmBlob* self, float dt)
 {
     if (self->sizeSpeed != 0.0f) {
         if (self->lifetime != 0.0f) {
@@ -259,7 +259,7 @@ alive:
 }
 
 // Burns the fuse. At its end the blob explodes: effect, blast, camera shake and sound by its size. Returns 0 then.
-extern "C" int fn_80082908(NapalmBlob* self, float dt)
+extern "C" int NapalmBlob__UpdateFuse(NapalmBlob* self, float dt)
 {
     if (self->fuse > 0.0f) {
         float left = self->fuse - dt;
@@ -277,8 +277,8 @@ extern "C" int fn_80082908(NapalmBlob* self, float dt)
             blast.knockUp = 1;
             Broadcast(&gEvents, kBlastToAll, &blast, 0);
             ShakeCamera(self->size, self->size * 0.25f, 20.0f, 5.0f, 15.0f, gCameraMgr, *pos);
-            if (self->size > 0.9f) Sfx_Play3DAtPos("large_explode", pos, 0);
-            else Sfx_Play3DAtPos("napalm_ignite", pos, 0);
+            if (self->size > 0.9f) Sfx__Play3DAtPos("large_explode", pos, 0);
+            else Sfx__Play3DAtPos("napalm_ignite", pos, 0);
             return 0;
         }
     }
@@ -299,7 +299,7 @@ NapalmManager::NapalmManager() : blobs(16, 16)
     }
     LoadSoundGroup(gSound, "Napalm", 8, kReclaimQuietest);
     sfx = CreateSfxPlayer(gSound, "napalm", "Napalm");
-    ((Sound3DParams*)fn_802640DC(sfx))->range = 20.0f;
+    ((Sound3DParams*)Sfx3DPlayer__GetParams(sfx))->range = 20.0f;
 }
 
 NapalmManager::~NapalmManager()
@@ -310,21 +310,21 @@ NapalmManager::~NapalmManager()
 }
 
 // Moves all blobs by the frame time, joins those that touch and limits their number.
-extern "C" void fn_80082F7C(NapalmManager* self)
+extern "C" void NapalmManager__Update(NapalmManager* self)
 {
     float dt = gTime.dt;
     if (Abs(dt) < 1e-7f) return;
     for (NapalmBlob* next = self->blobs.head; next;) {
         NapalmBlob* blob = next;
         next = next->next;
-        if (!fn_800816B0(blob, dt)) self->blobs.Free(blob);
+        if (!NapalmBlob__Update(blob, dt)) self->blobs.Free(blob);
     }
-    fn_8008338C(self);
-    fn_8008308C(self);
+    NapalmManager__MergeBlobs(self);
+    NapalmManager__LimitCount(self);
 }
 
 // With more than kMaxStuckBlobs waiting blobs, the one with the shortest rest of its lifetime starts to shrink.
-extern "C" void fn_8008308C(NapalmManager* self)
+extern "C" void NapalmManager__LimitCount(NapalmManager* self)
 {
     float least = 10000.0f;
     NapalmBlob* oldest = 0;
@@ -348,7 +348,7 @@ extern "C" void fn_8008308C(NapalmManager* self)
 }
 
 // Something steps at a point: the blobs there wobble, splash and slosh.
-extern "C" void fn_80083114(NapalmManager* self, const Vec3f* point)
+extern "C" void NapalmManager__StepAt(NapalmManager* self, const Vec3f* point)
 {
     for (NapalmBlob* next = self->blobs.head; next;) {
         NapalmBlob* blob = next;
@@ -357,17 +357,17 @@ extern "C" void fn_80083114(NapalmManager* self, const Vec3f* point)
             Vec3f d = blob->pos - *point;
             float reach = blob->size * 0.2f;
             if ((d * d).Ref().Sum() < reach * reach) {
-                fn_800826A8(blob, -lbl_80406F68);
+                NapalmBlob__StartPulse(blob, -lbl_80406F68);
                 GP(char)* effects = lbl_80404FA0;
                 SpawnEffect(effects[blob->kind], &blob->pos, &blob->normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-                Sfx_Play3DAtPos("slosh_steps", &blob->pos, 0);
+                Sfx__Play3DAtPos("slosh_steps", &blob->pos, 0);
             }
         }
     }
 }
 
 // Is the point in a puddle, a stuck blob of kind 1?
-extern "C" int fn_80083270(NapalmManager* self, const Vec3f* point)
+extern "C" int NapalmManager__IsInPuddle(NapalmManager* self, const Vec3f* point)
 {
     for (NapalmBlob* next = self->blobs.head; next;) {
         NapalmBlob* blob = next;
@@ -383,7 +383,7 @@ extern "C" int fn_80083270(NapalmManager* self, const Vec3f* point)
 
 // Stuck blobs of one kind on the same plane that touch: the larger one takes in the smaller one if they overlap, otherwise they are
 // pushed along the line between them. A blob meets at most one other in a frame.
-extern "C" void fn_8008338C(NapalmManager* self)
+extern "C" void NapalmManager__MergeBlobs(NapalmManager* self)
 {
     for (NapalmBlob* next = self->blobs.head; next;) {
         NapalmBlob* blob = next;
@@ -435,13 +435,13 @@ extern "C" void fn_8008338C(NapalmManager* self)
                     else lifetime = b->lifetime;
                     if (sizeA > sizeB) {
                         a->Grow(sizeB);
-                        fn_800826A8(a, 0.0f);
+                        NapalmBlob__StartPulse(a, 0.0f);
                         a->lifetime = lifetime;
                         SpawnEffect(SplashEffect(b->kind), &b->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
                         self->blobs.Free(b);
                     } else {
                         b->Grow(sizeA);
-                        fn_800826A8(b, 0.0f);
+                        NapalmBlob__StartPulse(b, 0.0f);
                         b->lifetime = lifetime;
                         SpawnEffect(SplashEffect(a->kind), &a->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
                         self->blobs.Free(a);
@@ -466,6 +466,6 @@ void NapalmManager::HandleEvent(int id, void* data, CActor* sender)
             Vec3f d = blast->pos - blob->pos;
             if (!(LenSq(d) <= radiusSq)) lit = 0;
         }
-        if (lit) fn_80082594(blob, 0.25f);
+        if (lit) NapalmBlob__Ignite(blob, 0.25f);
     }
 }

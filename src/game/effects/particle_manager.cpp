@@ -33,50 +33,50 @@ extern Sphere lbl_803D616C;                     // bounds for the visibility tes
 extern S32 lbl_803D6BE8[];                      // fog is allowed
 extern Color lbl_80405824;                      // white
 
-Vec3f* SceneLights_GetAmbient() asm("fn_8028AC10");
+Vec3f* SceneLights_GetAmbient() asm("SceneLights__GetAmbientColor");
 
-int fn_8028D1B0(const char* name, S32* library, S32* index, Array<ParticleName>* names, int searchSize);
-void fn_8028D870(int library, int effect, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* vel, float age, float size, float alpha,
+int ParticleMgr__FindName(const char* name, S32* library, S32* index, Array<ParticleName>* names, int searchSize);
+void ParticleMgr__QueueSpawnRequest(int library, int effect, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* vel, float age, float size, float alpha,
                  int sizeVar, int flags, float color, int view, ParticlePlanes* planes, Path* path, Emitter* box);
-int fn_8028E4C4(int library, int view, S32* quads);
-void fn_8028E6C8(int library, int view);
+int ParticleMgr__RenderLibrary(int library, int view, S32* quads);
+void ParticleMgr__CullLibrary(int library, int view);
 void ParticleMgr__FlushSpawnRequests();
 void ParticleMgr__UpdateEmitters();
 }
 
 // Finds an effect by name.
-extern "C" int fn_8028D0C0(const char* name, S32* library, S32* index)
+extern "C" int ParticleMgr__FindEffect(const char* name, S32* library, S32* index)
 {
     ParticleMgr* mgr = &gParticleSystem;
-    return fn_8028D1B0(name, library, index, mgr->names[ParticleMgr::kEffectNames], mgr->searchSizes[ParticleMgr::kEffectNames]);
+    return ParticleMgr__FindName(name, library, index, mgr->names[ParticleMgr::kEffectNames], mgr->searchSizes[ParticleMgr::kEffectNames]);
 }
 
 // Finds an emitter by name.
-extern "C" int fn_8028D0F0(const char* name, S32* library, S32* index)
+extern "C" int ParticleMgr__FindEmitter(const char* name, S32* library, S32* index)
 {
     ParticleMgr* mgr = &gParticleSystem;
-    return fn_8028D1B0(name, library, index, mgr->names[ParticleMgr::kEmitterNames], mgr->searchSizes[ParticleMgr::kEmitterNames]);
+    return ParticleMgr__FindName(name, library, index, mgr->names[ParticleMgr::kEmitterNames], mgr->searchSizes[ParticleMgr::kEmitterNames]);
 }
 
 // Finds a particle definition by name.
-extern "C" int fn_8028D120(const char* name, S32* library, S32* index)
+extern "C" int ParticleMgr__FindParticle(const char* name, S32* library, S32* index)
 {
     ParticleMgr* mgr = &gParticleSystem;
-    return fn_8028D1B0(name, library, index, mgr->names[ParticleMgr::kParticleNames], mgr->searchSizes[ParticleMgr::kParticleNames]);
+    return ParticleMgr__FindName(name, library, index, mgr->names[ParticleMgr::kParticleNames], mgr->searchSizes[ParticleMgr::kParticleNames]);
 }
 
 // Finds a swoosh by name.
-extern "C" int fn_8028D150(const char* name, S32* library, S32* index)
+extern "C" int ParticleMgr__FindSwoosh(const char* name, S32* library, S32* index)
 {
     ParticleMgr* mgr = &gParticleSystem;
-    return fn_8028D1B0(name, library, index, mgr->names[ParticleMgr::kSwooshNames], mgr->searchSizes[ParticleMgr::kSwooshNames]);
+    return ParticleMgr__FindName(name, library, index, mgr->names[ParticleMgr::kSwooshNames], mgr->searchSizes[ParticleMgr::kSwooshNames]);
 }
 
 // Finds a swoosh generator by name.
-extern "C" int fn_8028D180(const char* name, S32* library, S32* index)
+extern "C" int ParticleMgr__FindSwooshGenerator(const char* name, S32* library, S32* index)
 {
     ParticleMgr* mgr = &gParticleSystem;
-    return fn_8028D1B0(name, library, index, mgr->names[ParticleMgr::kSwooshGeneratorNames],
+    return ParticleMgr__FindName(name, library, index, mgr->names[ParticleMgr::kSwooshGeneratorNames],
                        mgr->searchSizes[ParticleMgr::kSwooshGeneratorNames]);
 }
 
@@ -88,7 +88,7 @@ static inline int CompareName(const char* name, Array<ParticleName>* names, int 
 }
 
 // Binary search without regard to case. searchSize is a power of two above the number of names.
-extern "C" int fn_8028D1B0(const char* name, S32* library, S32* index, Array<ParticleName>* names, int searchSize)
+extern "C" int ParticleMgr__FindName(const char* name, S32* library, S32* index, Array<ParticleName>* names, int searchSize)
 {
     if (names->count == 0) return 0;
     int step = searchSize >> 1;
@@ -108,7 +108,7 @@ extern "C" int fn_8028D1B0(const char* name, S32* library, S32* index, Array<Par
 }
 
 // Index of a loaded library, kParticleLibraries if it is not loaded.
-extern "C" int fn_8028D2FC(int handle)
+extern "C" int ParticleMgr__FindLibrary(int handle)
 {
     int i;
     for (i = 0; i < kParticleLibraries; i++)
@@ -130,12 +130,12 @@ extern "C" void fn_8028D378(int library)
     if (textures) fn_802B7F34((int)textures, 0);
 }
 
-extern "C" void fn_8028D3B8(ParticleCollideFn collide) { gParticleSystem.collide = collide; }
+extern "C" void ParticleMgr__SetCollideCallback(ParticleCollideFn collide) { gParticleSystem.collide = collide; }
 
 // Takes a particle from the free list and puts it on the list of the delayed ones. 0 if all are in use.
 extern "C" Particle* Particle__AllocEntry(int library)
 {
-    Particle* p = (Particle*)fn_801B79A8(&gParticleSystem.freeParticles);
+    Particle* p = (Particle*)IntrusiveList__PopFront(&gParticleSystem.freeParticles);
     if (!p) return 0;
     IntrusiveList__PushFront(&gParticleSystem.delayed[library], p);
     ParticleMgr* mgr = &gParticleSystem;
@@ -152,10 +152,10 @@ extern "C" Particle* Particle__AllocEntry(int library)
 }
 
 // Frees the particles of a library and drops its spawn requests. Handle 0 stands for all libraries.
-extern "C" void fn_8028D47C(int handle)
+extern "C" void ParticleMgr__KillLibraryParticles(int handle)
 {
     if (handle) {
-        int library = fn_8028D2FC(handle);
+        int library = ParticleMgr__FindLibrary(handle);
         if (library == kParticleLibraries) return;
         Particle* p = (Particle*)gParticleSystem.active[library].head;
         while (p) {
@@ -180,7 +180,7 @@ extern "C" void fn_8028D47C(int handle)
         }
     } else {
         for (int i = 0; i < kParticleLibraries; i++) {
-            if (gParticleSystem.libraries[i]) fn_8028D47C(gParticleSystem.libraries[i]);
+            if (gParticleSystem.libraries[i]) ParticleMgr__KillLibraryParticles(gParticleSystem.libraries[i]);
         }
     }
 }
@@ -190,14 +190,14 @@ extern "C" void ParticleMgr__KillLibraryEmitters(int handle)
 {
     int library = -1;
     if (handle) {
-        library = fn_8028D2FC(handle);
+        library = ParticleMgr__FindLibrary(handle);
         if (library == kParticleLibraries) return;
     }
     Emitter* e = (Emitter*)gParticleSystem.usedEmitters.head;
     while (e) {
         Emitter* cur = e;
         e = e->next;
-        if (!handle || cur->library == library) ParticleEmitter_Kill((void*)(unsigned)cur->id);
+        if (!handle || cur->library == library) ParticleEmitter__Kill((void*)(unsigned)cur->id);
     }
 }
 
@@ -206,7 +206,7 @@ extern "C" void ParticleMgr__KillGroupEmitters(int group, int handle)
 {
     int library = -1;
     if (handle) {
-        library = fn_8028D2FC(handle);
+        library = ParticleMgr__FindLibrary(handle);
         if (library == kParticleLibraries) return;
     }
     Emitter* e = (Emitter*)gParticleSystem.usedEmitters.head;
@@ -214,14 +214,14 @@ extern "C" void ParticleMgr__KillGroupEmitters(int group, int handle)
         Emitter* cur = e;
         e = e->next;
         if (cur->group != group) continue;
-        if (!handle || cur->library == library) ParticleEmitter_Kill((void*)(unsigned)cur->id);
+        if (!handle || cur->library == library) ParticleEmitter__Kill((void*)(unsigned)cur->id);
     }
 }
 
 // Takes an emitter from the free list. 0 if all are in use.
 extern "C" Emitter* Emitter__AllocEntry(int group)
 {
-    Emitter* e = (Emitter*)fn_801BBBB8(&gParticleSystem.freeEmitters);
+    Emitter* e = (Emitter*)SList__PopFront(&gParticleSystem.freeEmitters);
     if (!e) return 0;
     e->flags = 0;
     ParticleMgr* mgr = &gParticleSystem;
@@ -238,7 +238,7 @@ extern "C" Emitter* Emitter__AllocEntry(int group)
 }
 
 // Spawns an effect by name. Returns 0 if there is no such effect; while effects are off it returns 1.
-extern "C" int ParticleEffect_Spawn(const char* name, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* vel, float age, float size,
+extern "C" int ParticleEffect__Spawn(const char* name, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* vel, float age, float size,
                                     int sizeVar, float alpha, float color, int flags, int view, ParticlePlanes* planes, Path* path)
 {
     ParticleMgr* mgr = &gParticleSystem;
@@ -246,13 +246,13 @@ extern "C" int ParticleEffect_Spawn(const char* name, Vec3f* pos, Vec3f* dir, F3
     if (mgr->suspended) return 1;
     S32 library;
     S32 effect;
-    if (!fn_8028D0C0(name, &library, &effect)) return 0;
-    fn_8028D870(library, effect, pos, dir, speed, vel, age, size, alpha, sizeVar, flags, color, view, planes, path, 0);
+    if (!ParticleMgr__FindEffect(name, &library, &effect)) return 0;
+    ParticleMgr__QueueSpawnRequest(library, effect, pos, dir, speed, vel, age, size, alpha, sizeVar, flags, color, view, planes, path, 0);
     return 1;
 }
 
-// Queues a request to spawn an effect. Pointers may be 0. With sizeVar the size is varied, see fn_8029243C.
-extern "C" void fn_8028D870(int library, int effect, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* vel, float age, float size,
+// Queues a request to spawn an effect. Pointers may be 0. With sizeVar the size is varied, see Particle__RandomizeFloat.
+extern "C" void ParticleMgr__QueueSpawnRequest(int library, int effect, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* vel, float age, float size,
                             float alpha, int sizeVar, int flags, float color, int view, ParticlePlanes* planes, Path* path,
                             Emitter* box)
 {
@@ -261,10 +261,10 @@ extern "C" void fn_8028D870(int library, int effect, Vec3f* pos, Vec3f* dir, F32
     gParticleSystem.effectExtra.mtx = 0;
     gParticleSystem.effectExtra.target = 0;
     if (!gParticleSystem.enabled || size == 0.0f || alpha == 0.0f) return;
-    ParticleSpawnRequest* request = (ParticleSpawnRequest*)fn_801BBBB8(&gParticleSystem.freeRequests);
+    ParticleSpawnRequest* request = (ParticleSpawnRequest*)SList__PopFront(&gParticleSystem.freeRequests);
     if (!request) {
         ParticleMgr__FlushSpawnRequests();
-        request = (ParticleSpawnRequest*)fn_801BBBB8(&gParticleSystem.freeRequests);
+        request = (ParticleSpawnRequest*)SList__PopFront(&gParticleSystem.freeRequests);
     }
     request->view = view;
     request->library = library;
@@ -296,7 +296,7 @@ extern "C" void fn_8028D870(int library, int effect, Vec3f* pos, Vec3f* dir, F32
     }
     request->age = age;
     request->flags = flags;
-    if (sizeVar) request->size = fn_8029243C(size, sizeVar);
+    if (sizeVar) request->size = Particle__RandomizeFloat(size, sizeVar);
     else request->size = size;
     request->alpha = alpha;
     request->color = color;
@@ -309,7 +309,7 @@ extern "C" void fn_8028D870(int library, int effect, Vec3f* pos, Vec3f* dir, F32
 }
 
 // Spawns a single particle by name that lives until it is killed. Returns its id, 0 if that fails.
-extern "C" unsigned fn_8028DAB4(const char* name, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* vel, void (*onFree)(void*, unsigned),
+extern "C" unsigned Particle__SpawnOwned(const char* name, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* vel, void (*onFree)(void*, unsigned),
                                 void* onFreeArg, float size, float alpha)
 {
     ParticleMgr* mgr = &gParticleSystem;
@@ -319,9 +319,9 @@ extern "C" unsigned fn_8028DAB4(const char* name, Vec3f* pos, Vec3f* dir, F32* s
     mgr->particleExtra.target = 0;
     S32 library;
     S32 index;
-    if (fn_8028D120(name, &library, &index)) {
+    if (ParticleMgr__FindParticle(name, &library, &index)) {
         void* def = dblGetItem(mgr->particleDefs[library], index);
-        unsigned id = fn_8028E9B0(library, (int)pos, (int)dir, (int)speed, (int)vel, 0, 0.0f, size, alpha, 1.0f, 0.01f, (int)def,
+        unsigned id = Particle__Spawn(library, (int)pos, (int)dir, (int)speed, (int)vel, 0, 0.0f, size, alpha, 1.0f, 0.01f, (int)def,
                                   -1, (int)mtx, (int)target, 0, 0, 0);
         if (id) {
             Particle* p = mgr->GetParticle(id);
@@ -338,17 +338,17 @@ extern "C" unsigned fn_8028DAB4(const char* name, Vec3f* pos, Vec3f* dir, F32* s
 extern "C" void ParticleMgr__FlushSpawnRequests()
 {
     ParticleSpawnRequest* request = (ParticleSpawnRequest*)gParticleSystem.usedRequests.head;
-    for (; request; request = request->next) fn_80295820(request);
-    fn_801BBAB8(&gParticleSystem.freeRequests, 0);
+    for (; request; request = request->next) ParticleMgr__SpawnRequest(request);
+    SList__Init(&gParticleSystem.freeRequests, 0);
     ParticleMgr* mgr = &gParticleSystem;
     SList__LinkArray(&gParticleSystem.freeRequests, mgr->requests, mgr->requestCount, sizeof(ParticleSpawnRequest));
-    fn_801BBAB8(&mgr->usedRequests, 0);
+    SList__Init(&mgr->usedRequests, 0);
 }
 
 static inline float RealFrameTime(const Clock& clock) { return clock.delta * 0.001f; }
 
 // Update per frame. Particles that were not seen in the last frame are freed, unless their definition keeps them.
-extern "C" void fn_8028DC5C()
+extern "C" void ParticleMgr__Update()
 {
     if (gParticleSystem.paused || !gParticleSystem.enabled) return;
     gParticleSystem.dt = gTime.dt;
@@ -371,7 +371,7 @@ extern "C" void fn_8028DC5C()
     ParticleMgr__UpdateEmitters();
     ParticleMgr__FlushSpawnRequests();
     int wind = WindMgr__CollectActive(0, 3);
-    if (wind) fn_80289F10(0, 0);
+    if (wind) WindMgr__TransformForces(0, 0);
     for (i = 0; i < kParticleLibraries; i++) {
         if (!gParticleSystem.libraries[i]) continue;
         p = (Particle*)gParticleSystem.delayed[i].head;
@@ -398,7 +398,7 @@ extern "C" void fn_8028DC5C()
         }
         for (int j = 0; j < gParticleSystem.orderCount; j++) {
             cur = gParticleSystem.order[j];
-            if (cur->flags & kParticlePending) fn_80290630(cur, wind);
+            if (cur->flags & kParticlePending) Particle__Update(cur, wind);
         }
     }
     if (gParticleSystem.fade.active) {
@@ -415,7 +415,7 @@ extern "C" void ParticleMgr__UpdateEmitters()
         Emitter* cur = e;
         e = e->next;
         if (!gParticleSystem.suspended || (cur->flags & kEmitterAlways)) {
-            if (cur->flags & kEmitterActive) fn_80293840(cur);
+            if (cur->flags & kEmitterActive) Emitter__Update(cur);
         }
     }
 }
@@ -435,13 +435,13 @@ extern "C" void ParticleMgr__ResetRenderState()
 }
 
 // Draws the particles in a scene.
-extern "C" void fn_8028E024(Scene* scene)
+extern "C" void ParticleMgr__Render(Scene* scene)
 {
     int i;
     for (i = 0; i < kParticleLibraries; i++)
         if (gParticleSystem.libraries[i] && gParticleSystem.active[i].head) break;
     if (i == kParticleLibraries) return;
-    gParticleSystem.fog = fn_802B1C34(kRenderState_Fog) && lbl_803D6BE8[0];
+    gParticleSystem.fog = RenderState__Get(kRenderState_Fog) && lbl_803D6BE8[0];
     View* view = &scene->view;
     gParticleSystem.nearZ = view->fogStart;
     gParticleSystem.farZ = view->fogEnd;
@@ -469,29 +469,29 @@ extern "C" void fn_8028E024(Scene* scene)
         ambient.z = Min(ambient.z, 1.0f);
         SceneLights__ApplyAmbient(ambient, lightScale);
     }
-    fn_802BA2C4(kMatrixStack_Model);
+    MatrixStack__Select(kMatrixStack_Model);
     MatrixStack__LoadIdentity();
     RenderState__Change(kRenderState_LightsChanged, 1);
-    fn_802BA2C4(kMatrixStack_Model);
+    MatrixStack__Select(kMatrixStack_Model);
     MatrixStack__Load(&lbl_803D5FB8);
-    fn_802B1CE8();
+    RenderState__MarkAllDirty();
     RenderState__SetDefaults();
     TevMaterial__Bind(gGfxContext, 15);
-    fn_802B23A0(0);
-    fn_802BA2C4(kMatrixStack_Texture);
+    TextureStageState__SelectStage(0);
+    MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__Push();
     MatrixStack__LoadIdentity();
     RenderState__Change(21, 10);
     RenderState__Change(kRenderState_CullMode, 2);
-    fn_802BA2C4(kMatrixStack_Projection);
+    MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Push();
-    gParticleSystem.camera = *(Mtx44*)fn_802BA2CC(kMatrixStack_Projection);
+    gParticleSystem.camera = *(Mtx44*)MatrixStack__GetTop(kMatrixStack_Projection);
     gParticleSystem.eye = gParticleSystem.camera.Pos();
     gParticleSystem.eyeZ = gParticleSystem.eye.Ref().z;
     S32 quads = 0;
     gParticleSystem.quadPos = 0;
     gParticleSystem.quadColor = 0;
-    fn_80297F04(&quads);
+    ParticleMgr__BeginVertexBuffers(&quads);
     RenderState__Change(kRenderState_CullMode, 2);
     GXClearVtxDesc();
     GXSetVtxDesc(9, 3);         // position, 16-bit index
@@ -499,16 +499,16 @@ extern "C" void fn_8028E024(Scene* scene)
     GXSetVtxDesc(13, 2);        // texture coordinates, 8-bit index
     Gfx__SetMaterialChannel(gGfxContext, 1, &lbl_80405824);
     for (int j = 0; j < kParticleLibraries; j++)
-        if (gParticleSystem.libraries[j]) fn_8028E4C4(j, viewIndex, &quads);
-    fn_802BA2C4(kMatrixStack_Projection);
+        if (gParticleSystem.libraries[j]) ParticleMgr__RenderLibrary(j, viewIndex, &quads);
+    MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Pop();
-    fn_802B23A0(0);
-    fn_802BA2C4(kMatrixStack_Texture);
+    TextureStageState__SelectStage(0);
+    MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__Pop();
     ParticleMgr__FlushVertexBuffers();
-    fn_802B1C0C(kRenderState_Color);
+    RenderState__MarkDirty(kRenderState_Color);
     RenderState__Change(kRenderState_DepthWrite, 1);
-    if (gParticleSystem.fade.active) fn_8028AC74();
+    if (gParticleSystem.fade.active) SceneLights__RestoreAmbient();
 }
 
 // The list has to be reached in these steps for the code to come out right; &gParticleSystem.active[library] is the same.
@@ -517,12 +517,12 @@ static inline char* MemberAt(char* base, int offset) { return AddOffset(base, of
 
 // Draws the particles of a library, all with the same texture and draw flags in one go. *quads is the number of quads
 // already in the vertex buffers. Declared int, but returns nothing.
-extern "C" int fn_8028E4C4(int library, int view, S32* quads)
+extern "C" int ParticleMgr__RenderLibrary(int library, int view, S32* quads)
 {
     IntrusiveList* list = (IntrusiveList*)MemberAt((char*)&gParticleSystem, 0x20) + library;
     if (list->head) {
         ParticleMgr__BindTexture(0);
-        fn_8028E6C8(library, view);
+        ParticleMgr__CullLibrary(library, view);
         fn_8028D338(library);
         Particle* next = (Particle*)list->head;
         if (next) {
@@ -547,14 +547,14 @@ extern "C" int fn_8028E4C4(int library, int view, S32* quads)
                         && (p->def->flags & kParticleDefDrawMask) == drawFlags) {
                         p->flags |= kParticleSkip;
                         gParticleSystem.drawnCount++;
-                        count += fn_80295FF8(p, drawFlags, quads, (p->def->flags & kParticleDefNoQuad) != 0);
+                        count += Particle__AddQuad(p, drawFlags, quads, (p->def->flags & kParticleDefNoQuad) != 0);
                     }
                     p = p->next;
                     if ((unsigned)(count + first) >= kMaxQuads) p = 0;
                 }
                 ParticleMgr__BindTexture(texture);
                 ParticleMgr__DrawIndexedQuads(first, count * 4);
-                if ((unsigned)(count + first) >= kMaxQuads) fn_80297F04(quads);
+                if ((unsigned)(count + first) >= kMaxQuads) ParticleMgr__BeginVertexBuffers(quads);
             } while (next);
         }
         fn_8028D378(library);
@@ -566,7 +566,7 @@ static inline float Y(const Vec2f& v) { return v.y; }
 static inline float Larger(const Vec2f& v) { return Max(v.x, v.y); }
 
 // Marks the particles of a library that this view does not show with kParticleSkip, the others with kParticleSeen.
-extern "C" void fn_8028E6C8(int library, int view)
+extern "C" void ParticleMgr__CullLibrary(int library, int view)
 {
     for (Particle* p = (Particle*)gParticleSystem.active[library].head; p; p = p->next) {
         p->flags &= ~kParticleSkip;
@@ -578,7 +578,7 @@ extern "C" void fn_8028E6C8(int library, int view)
             int i = 0;
             do {
                 ParticleHideBox* box = lbl_803D6F44[i];
-                if (box && fn_8029596C(box->halfEdges, &box->center, &p->pos)) {
+                if (box && Box__ContainsPoint(box->halfEdges, &box->center, &p->pos)) {
                     p->flags |= kParticleSkip;
                     break;
                 }
@@ -589,20 +589,20 @@ extern "C" void fn_8028E6C8(int library, int view)
         lbl_803D616C.center = p->pos;
         lbl_803D616C.radius = Larger(p->size);
         lbl_803D616C.radius += p->orbitRadius;
-        View* v = (View*)fn_8029ACA4();
-        if (fn_80271F4C((char*)&v->frustum, &lbl_803D616C, 0)) p->flags |= kParticleSeen;
+        View* v = (View*)SceneMgr__GetCurrentView();
+        if (Frustum__TestSphereIn((char*)&v->frustum, &lbl_803D616C, 0)) p->flags |= kParticleSeen;
         else p->flags |= kParticleSkip;
         if (p->size.x == 0.0f || Y(p->size) == 0.0f || p->color[3] == 0) p->flags |= kParticleSkip;
     }
 }
 
-extern "C" SwooshDef* fn_8028E860(int library, int index)
+extern "C" SwooshDef* ParticleMgr__GetSwooshDef(int library, int index)
 {
     return (SwooshDef*)dblGetItem(gParticleSystem.swooshDefs[library], index);
 }
 
 // Definition of a swoosh generator.
-extern "C" void* fn_8028E894(int library, int index)
+extern "C" void* ParticleMgr__GetSwooshGeneratorDef(int library, int index)
 {
     return dblGetItem(gParticleSystem.swooshGeneratorDefs[library], index);
 }

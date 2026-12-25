@@ -67,24 +67,24 @@ SIZE_CHECK(ItemWheelEntry, 0xC);
 
 extern "C" {
 int FindNearby(CAvatar* avatar, const TypeId* type, int kind, CActor** found, float range, float angle, int attach, float height)
-    asm("fn_801169A4");
-int FindMount(CAvatar* avatar, Vec3f* pos) asm("fn_801234D0");
-void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("CGameMgr_ShowHint");
+    asm("CAvatar__FindTarget");
+int FindMount(CAvatar* avatar, Vec3f* pos) asm("CAvatar__FindCreatureToRide");
+void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("CGameMgr__ShowHint");
 int CurrentScript(ts_Actor* ts, int thread) asm("ts_GetCurrentScript");
-void SetScriptInt(CAvatar* avatar, const char* name, int value, int thread) asm("CActor_SetAnimScriptVarInt");
+void SetScriptInt(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 int GetScriptInt(CAvatar* avatar, const char* name, int thread) asm("AvatarGetScriptVarInt");
-float GetScriptFloat(CAvatar* avatar, const char* name, int thread) asm("fn_8011518C");
-int HasControl(CAvatar* avatar) asm("fn_8010F17C");
-int WasPressed(AvatarInput* input, int button) asm("fn_80119C38");
-int TestFlags(CAvatar* avatar, int flags) asm("fn_80119790");       // CAvatar::unk_218
-int SelectNextItem(AvatarInventory* inventory, int direction) asm("fn_8011A8E0");
+float GetScriptFloat(CAvatar* avatar, const char* name, int thread) asm("AvatarGetScriptVarFloat");
+int HasControl(CAvatar* avatar) asm("CAvatar__IsControlEnabled");
+int WasPressed(AvatarInput* input, int button) asm("AvatarInput__IsPressed");
+int TestFlags(CAvatar* avatar, int flags) asm("CAvatar__HasFlags");       // CAvatar::unk_218
+int SelectNextItem(AvatarInventory* inventory, int direction) asm("AvatarInventory__TurnWheel");
 
-void fn_8012BAB0(AvatarRoamStandard* self);
-void fn_8012BB9C(AvatarRoamStandard* self, int alternative);
+void AvatarRoamStandard__MidAirDash(AvatarRoamStandard* self);
+void AvatarRoamStandard__Jump(AvatarRoamStandard* self, int alternative);
 void fn_8012BF34(AvatarRoamStandard* self);
-void fn_8012BF38(AvatarRoamStandard* self);
-void fn_8012C1A4(AvatarRoamStandard* self);
-void fn_8012C2CC(AvatarRoamStandard* self, int alternative);
+void AvatarRoamStandard__StopItemEffect(AvatarRoamStandard* self);
+void AvatarRoamStandard__StartBolaSwing(AvatarRoamStandard* self);
+void AvatarRoamStandard__ReleaseBolas(AvatarRoamStandard* self, int alternative);
 }
 
 static inline void Bind(AvatarInputMap& map, int input, int event, Functor* handler) { map.handlers[input][event] = handler; }
@@ -115,13 +115,13 @@ static inline int FleaIsReady(const AvatarRoamFlea& state)
 }
 static inline bool OnSteepGround(const AvatarModeRoam* mode) { return mode->onGround && mode->steep; }
 static inline int OnGround(const AvatarModeRoam* mode) { return mode->onGround; }
-static inline bool HasJuju(AvatarInventory* inventory, float cost) { return fn_80182684(inventory, AVATAR_ITEM_JUJU) >= cost; }
+static inline bool HasJuju(AvatarInventory* inventory, float cost) { return AvatarInventory__GetAmount(inventory, AVATAR_ITEM_JUJU) >= cost; }
 static inline bool IsLate(float window, float now, float since) { return now > since + window; }
 
 extern "C" {
 // Chooses the handlers of the buttons for the next frame. X does what is possible at this place, and the hint for it is shown;
 // B and Y attack with the weapon in use. In the form of an animal nothing changes.
-void fn_8012AA6C(AvatarRoamStandard* self)
+void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
 {
     int answersEvent = 0;
     if (self->avatar->inventory->guise >= AVATAR_ITEM_BEAR && self->avatar->inventory->guise <= AVATAR_ITEM_BOAR) return;
@@ -146,7 +146,7 @@ void fn_8012AA6C(AvatarRoamStandard* self)
     } else if (self->avatar->useEvent) {
         Bind(self->inputs, INPUT_X, PRESSED, &self->mode->on_118);
     } else if (FindNearby(self->avatar, kClass_Device, DEVICE_ANIMAL_TOTEM, &self->avatar->unk_64DC, 5.0f, Rad(360.0f), 0, 5.0f)
-               && fn_80087078((char*)self->avatar->unk_64DC) && fn_801550A4((char*)self->avatar) && !TakeUnk228(self->avatar)) {
+               && CDevice__IsActive((char*)self->avatar->unk_64DC) && CAvatar__CanChangeForm((char*)self->avatar) && !TakeUnk228(self->avatar)) {
         hint = HINT_BECOME_ANIMAL;
         Bind(self->inputs, INPUT_X, PRESSED, &self->mode->on_D8);
     } else if (gWorld->setup->level == LEVEL_ST2MJINT
@@ -166,15 +166,15 @@ void fn_8012AA6C(AvatarRoamStandard* self)
     } else if (HandsFree(self->avatar->inventory)
                && FindNearby(self->avatar, kClass_Device, DEVICE_SHRINE, &self->avatar->unk_64DC, 1.5f, Rad(90.0f), 0, 1.0f)
                && (((CDevice*)self->avatar->unk_64DC)->id & self->avatar->inventory->slots[ITEM_TIKI].flags) && self->mode->onGround) {
-        if (CPersistentData_GetInt((char*)&gGame->persistentData, "phase") > 0)
+        if (CPersistentData__GetInt((char*)&gGame->persistentData, "phase") > 0)
             PersistentData__SetValue(&gGame->persistentData, "shrinevisited", "", gWorld->setup->level, 1);
         self->avatar->inventory->unk_1C0 = ITEM_TIKI;
         hint = HINT_PLACE_TIKI;
         Bind(self->inputs, INPUT_X, PRESSED, &self->mode->on_48);
-    } else if (HandsFree(self->avatar->inventory) && fn_8015C2BC(self->avatar) && self->mode->onGround) {
+    } else if (HandsFree(self->avatar->inventory) && AvatarRoamBoomDust__FindBarrel(self->avatar) && self->mode->onGround) {
         Bind(self->inputs, INPUT_X, PRESSED, &self->mode->on_B8);
         hint = HINT_CARRY_BARREL;
-    } else if (HandsFree(self->avatar->inventory) && fn_80141CC4(self->avatar) && self->mode->onGround) {
+    } else if (HandsFree(self->avatar->inventory) && CAvatar__FindSheepToPickUp(self->avatar) && self->mode->onGround) {
         Bind(self->inputs, INPUT_X, PRESSED, &self->mode->on_A8);
         hint = HINT_CARRY_SHEEP;
         hintTime = 0.75f;
@@ -199,7 +199,7 @@ void fn_8012AA6C(AvatarRoamStandard* self)
     }
     // Within 24 units of the post and at most 10 degrees off.
     if (gWorld->setup->level == LEVEL_ST1D2 && self->avatar->unk_6374 == WEAPON_BOLAS) {
-        if (!self->avatar->unk_6750) self->avatar->unk_6750 = fn_801D5A28("Grapnel_Post");
+        if (!self->avatar->unk_6750) self->avatar->unk_6750 = CActorMgr__FindSimpleByName("Grapnel_Post");
         if (self->avatar->unk_6750) {
             Vec3f toPost = ((CActor*)self->avatar->unk_6750)->pos - self->avatar->pos;
             if (LenSq(toPost) < 576.0f) {
@@ -279,7 +279,7 @@ void fn_8012AA6C(AvatarRoamStandard* self)
     // Z aims the flea, only while the avatar stands still.
     S16 script = CurrentScript(self->avatar->ts, TS_THREAD_ANIM2);
     if (self->mode->onGround && LenSq(self->avatar->vel) < 0.0001f && !self->jumping
-        && self->avatar->camera->stack.CurrentId() == kFollowCam && FleaIsReady(self->mode->flea) && !fn_8012F95C((char*)self)
+        && self->avatar->camera->stack.CurrentId() == kFollowCam && FleaIsReady(self->mode->flea) && !AvatarRoamStandard__IsWeaponShown((char*)self)
         && !HasGuise(self->avatar->inventory) && self->mode->surface != (int)gWorld->surfaceHot && script != 0x400)
         Bind(self->inputs, INPUT_Z, PRESSED, &self->mode->on_C8);
     else
@@ -290,23 +290,23 @@ void fn_8012AA6C(AvatarRoamStandard* self)
 void fn_8012B63C(AvatarRoamStandard* self)
 {
     AvatarInventory* inventory = self->avatar->inventory;
-    float juju = fn_80182684(inventory, AVATAR_ITEM_JUJU);
+    float juju = AvatarInventory__GetAmount(inventory, AVATAR_ITEM_JUJU);
     if (juju < ((ItemWheelEntry*)inventory->wheelA)[inventory->selectedA].cost) {
-        Sfx_Play2D("buzzer", 1.0f, 0, 0.0f);
+        Sfx__Play2D("buzzer", 1.0f, 0, 0.0f);
         ShowHint(&gGame->hints, HINT_NEED_MANA, 2.0f, 1);
-        fn_8006D5D8(gWorld, "GENP010", 4);
+        CWorld__PlayVoiceOver(gWorld, "GENP010", 4);
     } else
-        fn_8012BF38(self);
+        AvatarRoamStandard__StopItemEffect(self);
 }
 
 // Complains when there is less than 1 mana. Otherwise it calls an empty function.
 void fn_8012B6F4(AvatarRoamStandard* self)
 {
     float least = 1.0f;     // also the volume: one variable for both
-    if (fn_80182684(self->avatar->inventory, AVATAR_ITEM_JUJU) < least) {
-        Sfx_Play2D("buzzer", least, 0, 0.0f);
+    if (AvatarInventory__GetAmount(self->avatar->inventory, AVATAR_ITEM_JUJU) < least) {
+        Sfx__Play2D("buzzer", least, 0, 0.0f);
         ShowHint(&gGame->hints, HINT_NEED_MANA, 2.0f, 1);
-        fn_8006D5D8(gWorld, "GENP010", 4);
+        CWorld__PlayVoiceOver(gWorld, "GENP010", 4);
     } else
         fn_8012BF34(self);
 }
@@ -316,25 +316,25 @@ void fn_8012B7A0(AvatarRoamStandard* self) {}
 void fn_8012B7A4(AvatarRoamStandard* self) {}
 
 // The jump button: a jump, or a dash when the avatar can jump again in the air. Not on a steep slope or on sliding ice.
-void fn_8012B7A8(AvatarRoamStandard* self)
+void AvatarRoamStandard__OnJump(AvatarRoamStandard* self)
 {
     if (OnSteepGround(self->mode)) return;
     if (self->mode->surface == (int)gWorld->surfaceIceSlide) return;
     if (self->canDoubleJump) {
         self->jumpStartTime = gTime.prevTime;
-        fn_8011A730(self->avatar->inventory);
-        fn_8012BAB0(self);
+        AvatarInventory__WantsPower(self->avatar->inventory);
+        AvatarRoamStandard__MidAirDash(self);
     } else
-        fn_8012BB9C(self, 0);
+        AvatarRoamStandard__Jump(self, 0);
 }
 
 // Jumps at the animal that can be ridden, whose place is in goal.
-void fn_8012B850(AvatarRoamStandard* self)
+void AvatarRoamStandard__JumpAtMount(AvatarRoamStandard* self)
 {
     if (OnSteepGround(self->mode)) return;
     if (self->avatar->inventory->handItem != 1) {
         if (self->canDoubleJump) self->jumpStartTime = gTime.prevTime;
-        fn_8012BB9C(self, 0);
+        AvatarRoamStandard__Jump(self, 0);
     }
     Vec3f push = self->goal - self->avatar->pos;
     push.Normalize();
@@ -344,9 +344,9 @@ void fn_8012B850(AvatarRoamStandard* self)
 }
 
 // Dash in the air, only out of a jump that still rises fast enough.
-void fn_8012BAB0(AvatarRoamStandard* self)
+void AvatarRoamStandard__MidAirDash(AvatarRoamStandard* self)
 {
-    if (fn_801152A8((char*)self->avatar)) return;
+    if (Avatar__GetThwarkState((char*)self->avatar)) return;
     if (!self->canDoubleJump) return;
     AvatarModeRoam* mode = self->mode;
     int onGround = mode->onGround;
@@ -355,7 +355,7 @@ void fn_8012BAB0(AvatarRoamStandard* self)
     if (avatar->ts->threads[TS_THREAD_ANIM]->label != SCRIPT_JUMP) return;
     if (avatar->vel.y <= mode->tuning.form->DoubleJumpYVelocityThreshold) return;
     SetScriptInt(avatar, "bIsMidAirDashing", 1, TS_THREAD_ANIM);
-    CAvatar_StartAnimation(self->avatar, SCRIPT_DASH, self->mode->onGround ^ 1, 0, TS_THREAD_ANIM, 1);
+    CAvatar__StartAnimation(self->avatar, SCRIPT_DASH, self->mode->onGround ^ 1, 0, TS_THREAD_ANIM, 1);
     self->unk_2F0 = -1;
     self->jumpStartTime = 0.0f;
     self->unk_324 = onGround;
@@ -366,13 +366,13 @@ void fn_8012BAB0(AvatarRoamStandard* self)
 // Jumps, with script 0x3500 instead of 0x300 if alternative is set. From the ground, also a moment after leaving it, the jump
 // is a strong one (unk_324) if there is mana for it. In the air one more jump is possible (unk_320): while the first one rises
 // fast enough, or when bit 1 (at least 0.5 above the floor) or bit 2 of tripFlags allows it.
-void fn_8012BB9C(AvatarRoamStandard* self, int alternative)
+void AvatarRoamStandard__Jump(AvatarRoamStandard* self, int alternative)
 {
     if (self->avatar->healthState > 2) return;
     if (!self->jumping && !self->canDoubleJump && !IsLate(self->mode->tuning.JumpLaunchWindow, gTime.prevTime, self->leftGroundTime)
         && (self->avatar->ts->threads[TS_THREAD_ANIM]->label != SCRIPT_JUMP || !self->mode->onGround)) {
-        if (alternative) CAvatar_StartAnimation(self->avatar, SCRIPT_JUMP_ALT, self->mode->onGround ^ 1, 0, TS_THREAD_ANIM, 1);
-        else CAvatar_StartAnimation(self->avatar, SCRIPT_JUMP, self->mode->onGround ^ 1, 0, TS_THREAD_ANIM, 1);
+        if (alternative) CAvatar__StartAnimation(self->avatar, SCRIPT_JUMP_ALT, self->mode->onGround ^ 1, 0, TS_THREAD_ANIM, 1);
+        else CAvatar__StartAnimation(self->avatar, SCRIPT_JUMP, self->mode->onGround ^ 1, 0, TS_THREAD_ANIM, 1);
         self->unk_2F0 = -1;
         self->jumpStartTime = 0.0f;
         self->unk_2E4 = 0.0f;
@@ -380,15 +380,15 @@ void fn_8012BB9C(AvatarRoamStandard* self, int alternative)
         self->unk_320 = 0;
         self->mode->airborne = 0;
         self->mode->jumps = 0;
-        if (fn_8011A730(self->avatar->inventory) && HasJuju(self->avatar->inventory, self->avatar->tuning.jujuJumpCost))
+        if (AvatarInventory__WantsPower(self->avatar->inventory) && HasJuju(self->avatar->inventory, self->avatar->tuning.jujuJumpCost))
             self->unk_324 = 1;
         else
             self->unk_324 = 0;
     } else if (self->canDoubleJump && !OnGround(self->mode) && self->avatar->ts->threads[TS_THREAD_ANIM]->label == SCRIPT_JUMP
                && !self->unk_324 && !self->unk_320) {
         if (self->avatar->vel.y <= self->mode->tuning.form->DoubleJumpYVelocityThreshold) return;
-        if (alternative) CAvatar_StartAnimation(self->avatar, SCRIPT_JUMP_ALT, 1, 0, TS_THREAD_ANIM, 1);
-        else CAvatar_StartAnimation(self->avatar, SCRIPT_JUMP, 1, 0, TS_THREAD_ANIM, 1);
+        if (alternative) CAvatar__StartAnimation(self->avatar, SCRIPT_JUMP_ALT, 1, 0, TS_THREAD_ANIM, 1);
+        else CAvatar__StartAnimation(self->avatar, SCRIPT_JUMP, 1, 0, TS_THREAD_ANIM, 1);
         self->unk_2F0 = -1;
         self->jumpStartTime = 0.0f;
         self->unk_2E4 = 0.0f;
@@ -401,7 +401,7 @@ void fn_8012BB9C(AvatarRoamStandard* self, int alternative)
         F32 floor;
         self->avatar->floorHeight->Get(&floor);
         if (self->avatar->pos.y - floor <= 0.5f) return;
-        CAvatar_StartAnimation(self->avatar, SCRIPT_JUMP, self->mode->onGround ^ 1, 0, TS_THREAD_ANIM, 1);
+        CAvatar__StartAnimation(self->avatar, SCRIPT_JUMP, self->mode->onGround ^ 1, 0, TS_THREAD_ANIM, 1);
         self->unk_2F0 = -1;
         self->jumpStartTime = 0.0f;
         self->unk_2E4 = 0.0f;
@@ -410,7 +410,7 @@ void fn_8012BB9C(AvatarRoamStandard* self, int alternative)
         self->unk_320 = 1;
         self->mode->airborne = 1;
     } else if ((self->avatar->tripFlags & 4) && !self->mode->onGround && self->avatar->inventory->handItem != 1) {
-        CAvatar_StartAnimation(self->avatar, SCRIPT_JUMP, 1, 0, TS_THREAD_ANIM, 1);
+        CAvatar__StartAnimation(self->avatar, SCRIPT_JUMP, 1, 0, TS_THREAD_ANIM, 1);
         self->unk_2F0 = -1;
         self->jumpStartTime = 0.0f;
         self->unk_2E4 = 0.0f;
@@ -427,41 +427,41 @@ void fn_8012BEFC(AvatarRoamStandard* self) {}
 void fn_8012BF00(AvatarRoamStandard* self)
 {
     fn_8012BF34(self);
-    fn_8012BF38(self);
+    AvatarRoamStandard__StopItemEffect(self);
 }
 
 void fn_8012BF34(AvatarRoamStandard* self) {}
 
 // Releases the effect of the item in use.
-void fn_8012BF38(AvatarRoamStandard* self)
+void AvatarRoamStandard__StopItemEffect(AvatarRoamStandard* self)
 {
     void* emitter = (void*)self->unk_2E0;
     if (emitter) {
-        fn_80287308(emitter);
+        Attacher__FreeById(emitter);
         self->unk_2E0 = 0;
     }
 }
 
 // Selects the next item of the wheel and ends the effect of the last one.
-void fn_8012BF78(AvatarRoamStandard* self)
+void AvatarRoamStandard__SelectNextItem(AvatarRoamStandard* self)
 {
     if (SelectNextItem(self->avatar->inventory, 1)) {
         fn_8012BF34(self);
-        fn_8012BF38(self);
+        AvatarRoamStandard__StopItemEffect(self);
     }
 }
 
 // Selects the previous item of the wheel.
-void fn_8012BFC8(AvatarRoamStandard* self)
+void AvatarRoamStandard__SelectPreviousItem(AvatarRoamStandard* self)
 {
     if (SelectNextItem(self->avatar->inventory, -1)) {
         fn_8012BF34(self);
-        fn_8012BF38(self);
+        AvatarRoamStandard__StopItemEffect(self);
     }
 }
 
 // Starts to swing the bolas for a throw (bolaMode 1), unless a throw is still running.
-void fn_8012C018(AvatarRoamStandard* self)
+void AvatarRoamStandard__StartBolaThrow(AvatarRoamStandard* self)
 {
     if (WasPressed(self->avatar->input, INPUT_Z)) return;
     S16 script = CurrentScript(self->avatar->ts, TS_THREAD_ANIM);
@@ -473,11 +473,11 @@ void fn_8012C018(AvatarRoamStandard* self)
     if (mode) return;
     if (state) return;
     SetScriptInt(self->avatar, "bolaMode", 1, TS_THREAD_ANIM2);
-    fn_8012C1A4(self);
+    AvatarRoamStandard__StartBolaSwing(self);
 }
 
 // Starts to swing the bolas in bolaMode 2.
-void fn_8012C0E4(AvatarRoamStandard* self)
+void AvatarRoamStandard__StartBolaMode2(AvatarRoamStandard* self)
 {
     if (WasPressed(self->avatar->input, INPUT_Z)) return;
     if (TestFlags(self->avatar, 1)) return;
@@ -487,32 +487,32 @@ void fn_8012C0E4(AvatarRoamStandard* self)
     if (mode) return;
     if (state) return;
     SetScriptInt(self->avatar, "bolaMode", 2, TS_THREAD_ANIM2);
-    fn_8012C1A4(self);
+    AvatarRoamStandard__StartBolaSwing(self);
 }
 
 // Plays the swing of the bolas on the upper body.
-void fn_8012C1A4(AvatarRoamStandard* self)
+void AvatarRoamStandard__StartBolaSwing(AvatarRoamStandard* self)
 {
     if (!HasControl(self->avatar)) return;
     S16 script = CurrentScript(self->avatar->ts, TS_THREAD_ANIM);
     if (script == 0x4100 || script == 0x4400) return;
     CurrentScript(self->avatar->ts, TS_THREAD_ANIM2);
     if (GetScriptInt(self->avatar, "bolaState", TS_THREAD_ANIM2)) return;
-    fn_8012E60C((char*)self);
-    CAvatar_StartAnimation(self->avatar, 0x400, 0, 1, TS_THREAD_ANIM2, 1);
+    AvatarRoamStandard__StartBolaTask((char*)self);
+    CAvatar__StartAnimation(self->avatar, 0x400, 0, 1, TS_THREAD_ANIM2, 1);
 }
 
-void fn_8012C250(AvatarRoamStandard* self) { fn_8012C2CC(self, 0); }
+void AvatarRoamStandard__OnBolaRelease(AvatarRoamStandard* self) { AvatarRoamStandard__ReleaseBolas(self, 0); }
 
-void fn_8012C274(AvatarRoamStandard* self)
+void AvatarRoamStandard__OnBolaReleaseAlt(AvatarRoamStandard* self)
 {
-    if (TestFlags(self->avatar, 1)) fn_80119780(self->avatar, 1);
-    else fn_8012C2CC(self, 1);
+    if (TestFlags(self->avatar, 1)) CAvatar__ClearFlags(self->avatar, 1);
+    else AvatarRoamStandard__ReleaseBolas(self, 1);
 }
 
 // Throws the bolas that swing in bolaMode 1, with different scripts for standing and running. With the shift button held, mana
 // for the throw and at least power level 5 it is a strong throw, which looks different if alternative is set.
-void fn_8012C2CC(AvatarRoamStandard* self, int alternative)
+void AvatarRoamStandard__ReleaseBolas(AvatarRoamStandard* self, int alternative)
 {
     if (self->avatar->health == 0.0f || !HasControl(self->avatar)) {
         SetScriptInt(self->avatar, "bolaState", 0, TS_THREAD_ANIM2);
@@ -532,24 +532,24 @@ void fn_8012C2CC(AvatarRoamStandard* self, int alternative)
         case 3:
             if (upper == 0x403 || upper == 0x404) break;
             if (speed < 0.002) {
-                if (fn_8011A730(self->avatar->inventory) && HasJuju(self->avatar->inventory, self->avatar->tuning.jujuBolaThrowCost)
+                if (AvatarInventory__WantsPower(self->avatar->inventory) && HasJuju(self->avatar->inventory, self->avatar->tuning.jujuBolaThrowCost)
                     && self->avatar->powerLevel > 4) {
-                    fn_8011B0F8(self->avatar->inventory, 0, self->avatar->tuning.jujuBolaThrowCost);
-                    if (alternative == 0) CAvatar_StartAnimation(self->avatar, 0x4302, 1, 1, TS_THREAD_ANIM, 1);
-                    else CAvatar_StartAnimation(self->avatar, 0x4307, 1, 1, TS_THREAD_ANIM, 1);
+                    AvatarInventory__PayJuju(self->avatar->inventory, 0, self->avatar->tuning.jujuBolaThrowCost);
+                    if (alternative == 0) CAvatar__StartAnimation(self->avatar, 0x4302, 1, 1, TS_THREAD_ANIM, 1);
+                    else CAvatar__StartAnimation(self->avatar, 0x4307, 1, 1, TS_THREAD_ANIM, 1);
                 } else
-                    CAvatar_StartAnimation(self->avatar, 0x4301, 1, 1, TS_THREAD_ANIM, 1);
-                CAvatar_StartAnimation(self->avatar, 0x402, 1, 1, TS_THREAD_ANIM2, 1);
+                    CAvatar__StartAnimation(self->avatar, 0x4301, 1, 1, TS_THREAD_ANIM, 1);
+                CAvatar__StartAnimation(self->avatar, 0x402, 1, 1, TS_THREAD_ANIM2, 1);
             } else {
-                if (fn_8011A730(self->avatar->inventory) && HasJuju(self->avatar->inventory, self->avatar->tuning.jujuBolaThrowCost)
+                if (AvatarInventory__WantsPower(self->avatar->inventory) && HasJuju(self->avatar->inventory, self->avatar->tuning.jujuBolaThrowCost)
                     && self->avatar->powerLevel > 4) {
-                    fn_8011B0F8(self->avatar->inventory, 0, self->avatar->tuning.jujuBolaThrowCost);
-                    CAvatar_StartAnimation(self->avatar, 0x404, 1, 1, TS_THREAD_ANIM2, 1);
-                    if (alternative == 0) CAvatar_StartAnimation(self->avatar, 0x4306, 1, 1, TS_THREAD_ANIM, 1);
-                    else CAvatar_StartAnimation(self->avatar, 0x4308, 1, 1, TS_THREAD_ANIM, 1);
+                    AvatarInventory__PayJuju(self->avatar->inventory, 0, self->avatar->tuning.jujuBolaThrowCost);
+                    CAvatar__StartAnimation(self->avatar, 0x404, 1, 1, TS_THREAD_ANIM2, 1);
+                    if (alternative == 0) CAvatar__StartAnimation(self->avatar, 0x4306, 1, 1, TS_THREAD_ANIM, 1);
+                    else CAvatar__StartAnimation(self->avatar, 0x4308, 1, 1, TS_THREAD_ANIM, 1);
                 } else {
-                    CAvatar_StartAnimation(self->avatar, 0x403, 1, 1, TS_THREAD_ANIM2, 1);
-                    CAvatar_StartAnimation(self->avatar, 0x4305, 1, 1, TS_THREAD_ANIM, 1);
+                    CAvatar__StartAnimation(self->avatar, 0x403, 1, 1, TS_THREAD_ANIM2, 1);
+                    CAvatar__StartAnimation(self->avatar, 0x4305, 1, 1, TS_THREAD_ANIM, 1);
                 }
             }
         }
@@ -557,10 +557,10 @@ void fn_8012C2CC(AvatarRoamStandard* self, int alternative)
 }
 
 // Throws the bolas that swing in bolaMode 2. The swing is dropped when the game is paused, or without control or health.
-void fn_8012C58C(AvatarRoamStandard* self)
+void AvatarRoamStandard__ReleaseBolaMode2(AvatarRoamStandard* self)
 {
     if (TestFlags(self->avatar, 1)) {
-        fn_80119780(self->avatar, 1);
+        CAvatar__ClearFlags(self->avatar, 1);
         return;
     }
     if (gTime.mode == Clock::kPaused || !HasControl(self->avatar)) {
@@ -577,8 +577,8 @@ void fn_8012C58C(AvatarRoamStandard* self)
     CurrentScript(avatar->ts, TS_THREAD_ANIM);
     int state = GetScriptInt(self->avatar, "bolaState", TS_THREAD_ANIM2);
     if (GetScriptInt(self->avatar, "bolaMode", TS_THREAD_ANIM2) == 2 && state != 0 && state >= 0 && state <= 3) {
-        CAvatar_StartAnimation(self->avatar, 0x4303, 1, 1, TS_THREAD_ANIM, 1);
-        CAvatar_StartAnimation(self->avatar, 0x402, 1, 1, TS_THREAD_ANIM2, 1);
+        CAvatar__StartAnimation(self->avatar, 0x4303, 1, 1, TS_THREAD_ANIM, 1);
+        CAvatar__StartAnimation(self->avatar, 0x402, 1, 1, TS_THREAD_ANIM2, 1);
     }
 }
 }

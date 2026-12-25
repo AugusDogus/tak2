@@ -137,7 +137,7 @@ int MenuItem::CountChildren()
 // ---- Size of the menu screen ----
 
 // Sets the size of the screen that the menus see, 0: the size of the real one.
-extern "C" void fn_802D237C(float width, float height)
+extern "C" void SetMenuScreenSize(float width, float height)
 {
     gScreenWidthOverride = width;
     gScreenHeightOverride = height;
@@ -160,7 +160,7 @@ extern "C" float GetScreenHeightF()
 // ---- Items queued for drawing ----
 
 // Draws the queued items and empties the queue.
-extern "C" void fn_802D2420()
+extern "C" void MenuItem__DrawQueued()
 {
     MenuItem* item = lbl_80406380;
     for (int i = 15; i > 0; i--) lbl_803A96D8[i] = lbl_803A96D8[i - 1];
@@ -174,7 +174,7 @@ extern "C" void fn_802D2420()
 }
 
 // Empties the queue without drawing.
-extern "C" void fn_802D24B4()
+extern "C" void MenuItem__ClearDrawQueue()
 {
     for (MenuItem* item = lbl_80406380; item; item = item->nextQueued) item->queued = 0;
     lbl_80406380 = 0;
@@ -266,7 +266,7 @@ void MenuItem::DrawSelf()
     }
 }
 
-// Appends the item to the queue that fn_802D2420 draws.
+// Appends the item to the queue that MenuItem__DrawQueued draws.
 void MenuItem::QueueDraw()
 {
     if (queued) return;
@@ -358,7 +358,7 @@ void MenuItem::SetTexture(void* textures, U32 image, int, int, int)
         return;
     }
     if (!set->paletteCount) {
-        U16 id = fn_802B7F44(set, image);
+        U16 id = TextureSet__GetTexture(set, image);
         if (TexBind__TestFlags(id, kTextureRotated)) {
             props.imageWidth = TextureHeight(id);
             props.imageHeight = TextureWidth(id);

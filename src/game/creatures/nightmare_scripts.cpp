@@ -15,12 +15,12 @@
 extern "C" {
 extern S32 lbl_80405F88;            // state of the random numbers
 
-void ShakeCamera(float amplitude, float speed, float time, float near, float far, CCameraMgr* camera, Vec3f pos) asm("fn_80215348");
+void ShakeCamera(float amplitude, float speed, float time, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, float, float, int, float, float, int, int, int, int)
-    asm("ParticleEffect_Spawn");
+    asm("ParticleEffect__Spawn");
 // The matrix with z along dir and y as near to up as possible (for 2, 1, 1).
-Mtx33 FacingMatrix(const Vec3f* dir, int row, int secondRow, int upAxis) asm("fn_8020D210");
-void SendBlast(CEventDispatcher* events, int id, BlastEvent* blast, CActor* sender, CActor* to) asm("CEventDispatcher_SendTo");
+Mtx33 FacingMatrix(const Vec3f* dir, int row, int secondRow, int upAxis) asm("Matrix3__FromDirection");
+void SendBlast(CEventDispatcher* events, int id, BlastEvent* blast, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
 
 void Nightmare__IsActorSrLac(ts_Actor* ts, int thread) {
     CSimple* actor = (CSimple*)ts_PopActor(ts, thread, 0);
@@ -108,7 +108,7 @@ void Nightmare__SrlacTenticleGroundPound(ts_Actor* ts, int thread) {
     CActor* tentacle = (CActor*)ts_PopInt(ts, thread);
     Vec3f pos;
     Vec3f d;
-    pos = CActor_GetBonePos(tentacle, ((Bone*)fn_8023B9F8(tentacle, "tenticle8a"))->b.id);
+    pos = CActor__GetBonePos(tentacle, ((Bone*)CActor__GetBoneByName(tentacle, "tenticle8a"))->b.id);
     Vec3f* avatarPos = &avatar->pos;
     d = *avatarPos - pos;
     float above = 0.5f;
@@ -139,13 +139,13 @@ void Nightmare__SrlacTenticleHitTak(ts_Actor* ts, int thread) {
     Vec3f d;
     Vec3f goal;
     Mtx33 facing;                       // z away from the tentacle
-    fn_8020D210(&facing, &(d = *pos - tentacle->pos), 2, 1, 1);
+    Matrix3__FromDirection(&facing, &(d = *pos - tentacle->pos), 2, 1, 1);
     goal = offset * facing;
     goal = goal + *pos;
     float y = pos->y;
     goal.y = y;
-    fn_8010F408(avatar, &goal, y + 2.0f);
-    fn_8010F474(avatar, &goal, 0.75f);
+    CAvatar__JumpToAboveGoal(avatar, &goal, y + 2.0f);
+    CAvatar__JumpToAboveBoth(avatar, &goal, 0.75f);
     if (avatar->mode == AVATAR_MODE_ROAM) avatar->mode = AVATAR_MODE_NONE;
 }
 
@@ -160,13 +160,13 @@ void Nightmare__SrlacHeadHitTak(ts_Actor* ts, int thread) {
     Vec3f d;
     Vec3f goal;
     Mtx33 facing;                       // z away from the head
-    fn_8020D210(&facing, &(d = *pos - head->pos), 2, 1, 1);
+    Matrix3__FromDirection(&facing, &(d = *pos - head->pos), 2, 1, 1);
     goal = *o * facing;
     goal = goal + *pos;
     float y = pos->y;
     goal.y = y;
-    fn_8010F408(avatar, &goal, y + 1.0f);
-    fn_8010F474(avatar, &goal, 0.75f);
+    CAvatar__JumpToAboveGoal(avatar, &goal, y + 1.0f);
+    CAvatar__JumpToAboveBoth(avatar, &goal, 0.75f);
     if (avatar->mode == AVATAR_MODE_ROAM) avatar->mode = AVATAR_MODE_NONE;
 }
 
@@ -260,7 +260,7 @@ void Nightmare__SpawnMiniPickups(ts_Actor* ts, int thread) {
         SetVel(pickup, vel);
         pickup->excludeMask = With(With(pickup->excludeMask, kLayer00000001.v), kLayer00000020.v);
         pickup->respawn = 1.0f;
-        fn_8009C0C4(pickup, RandRange(&lbl_80405F88, 3.0f, 4.0f));
+        CPickup__SetDeathTimer(pickup, RandRange(&lbl_80405F88, 3.0f, 4.0f));
     }
 }
 }

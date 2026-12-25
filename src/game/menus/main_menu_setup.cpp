@@ -79,11 +79,11 @@ extern SoundTest lbl_803910CC[6];               // "Tak 2 Sound Effects 2"
 extern S32 lbl_80405C38;                        // an entry was chosen and waits for the delay
 extern F32 lbl_80405C34;                        // seconds until the chosen entry acts
 
-void fn_8003EA88(MainMenu* self);
+void MainMenu__Setup(MainMenu* self);
 }
 
 // Macros, since the arguments and the result of an inline function would be evaluated too early.
-#define IS_LOCKED(key) (!CPersistentData_GetInt((char*)&gGame->persistentData, key) && !gGame->unlockExtras)
+#define IS_LOCKED(key) (!CPersistentData__GetInt((char*)&gGame->persistentData, key) && !gGame->unlockExtras)
 
 // An entry that can be chosen once the key is in the persistent data.
 #define ADD_LOCKABLE(key, label, id)                                    \
@@ -91,7 +91,7 @@ void fn_8003EA88(MainMenu* self);
     else self->AddItem(label, id)
 
 // MainMenu::Setup: builds the screen gGame->menuScreen.
-extern "C" void fn_8003EA88(MainMenu* self) {
+extern "C" void MainMenu__Setup(MainMenu* self) {
     float half = 0.5f;
     lbl_80405C38 = 0;
     lbl_80405C34 = half;
@@ -377,16 +377,16 @@ void MainMenu::OnRight() {
             break;
         }
         if (moved) {
-            Sfx_Play2D("menu_up", 1.0f, 0, 0.0f);
+            Sfx__Play2D("menu_up", 1.0f, 0, 0.0f);
             SelectionChanged();
         }
     }
     MainMenuItem* item = list.GetSelected();
     if (item == list.GetItem(2) && gGame->menuScreen == kScreenArtAndMusic) {
         if (IS_LOCKED("XMenu_Music")) {
-            Sfx_Play2D("menu_error", 1.0f, 0, 2.0f);
+            Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
         } else {
-            if (IS_MENU_OPEN()) Sfx_Play2D("menu_right", 1.0f, 0, 0.0f);
+            if (IS_MENU_OPEN()) Sfx__Play2D("menu_right", 1.0f, 0, 0.0f);
             lbl_803C64B4.menuItems[0]++;
             if (lbl_803C64B4.menuItems[0] > 32) lbl_803C64B4.menuItems[0] = -1;
             list.OnRight();
@@ -400,9 +400,9 @@ void MainMenu::OnRight() {
     }
     if (item == list.GetItem(3) && gGame->menuScreen == kScreenArtAndMusic) {
         if (IS_LOCKED("XMenu_SFX1")) {
-            Sfx_Play2D("menu_error", 1.0f, 0, 2.0f);
+            Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
         } else {
-            if (IS_MENU_OPEN()) Sfx_Play2D("menu_right", 1.0f, 0, 0.0f);
+            if (IS_MENU_OPEN()) Sfx__Play2D("menu_right", 1.0f, 0, 0.0f);
             lbl_803C64B4.menuItems[1]++;
             if (lbl_803C64B4.menuItems[1] > 6) lbl_803C64B4.menuItems[1] = -1;
             list.OnRight();
@@ -416,9 +416,9 @@ void MainMenu::OnRight() {
     }
     if (item == list.GetItem(4) && gGame->menuScreen == kScreenArtAndMusic) {
         if (IS_LOCKED("XMenu_SFX2")) {
-            Sfx_Play2D("menu_error", 1.0f, 0, 2.0f);
+            Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
         } else {
-            if (IS_MENU_OPEN()) Sfx_Play2D("menu_right", 1.0f, 0, 0.0f);
+            if (IS_MENU_OPEN()) Sfx__Play2D("menu_right", 1.0f, 0, 0.0f);
             lbl_803C64B4.menuItems[2]++;
             if (lbl_803C64B4.menuItems[2] > 5) lbl_803C64B4.menuItems[2] = -1;
             list.OnRight();
@@ -459,16 +459,16 @@ void MainMenu::OnLeft() {
             break;
         }
         if (moved) {
-            Sfx_Play2D("menu_up", 1.0f, 0, 0.0f);
+            Sfx__Play2D("menu_up", 1.0f, 0, 0.0f);
             SelectionChanged();
         }
     }
     MainMenuItem* item = list.GetSelected();
     if (item == list.GetItem(2) && gGame->menuScreen == kScreenArtAndMusic) {
         if (IS_LOCKED("XMenu_Music")) {
-            Sfx_Play2D("menu_error", 1.0f, 0, 2.0f);
+            Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
         } else {
-            if (IS_MENU_OPEN()) Sfx_Play2D("menu_left", 1.0f, 0, 0.0f);
+            if (IS_MENU_OPEN()) Sfx__Play2D("menu_left", 1.0f, 0, 0.0f);
             lbl_803C64B4.menuItems[0]--;
             if (lbl_803C64B4.menuItems[0] < -1) lbl_803C64B4.menuItems[0] = 32;
             list.OnLeft();
@@ -482,9 +482,9 @@ void MainMenu::OnLeft() {
     }
     if (item == list.GetItem(3) && gGame->menuScreen == kScreenArtAndMusic) {
         if (IS_LOCKED("XMenu_SFX1")) {
-            Sfx_Play2D("menu_error", 1.0f, 0, 2.0f);
+            Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
         } else {
-            if (IS_MENU_OPEN()) Sfx_Play2D("menu_left", 1.0f, 0, 0.0f);
+            if (IS_MENU_OPEN()) Sfx__Play2D("menu_left", 1.0f, 0, 0.0f);
             lbl_803C64B4.menuItems[1]--;
             if (lbl_803C64B4.menuItems[1] < -1) lbl_803C64B4.menuItems[1] = 6;
             list.OnLeft();
@@ -498,9 +498,9 @@ void MainMenu::OnLeft() {
     }
     if (item == list.GetItem(4) && gGame->menuScreen == kScreenArtAndMusic) {
         if (IS_LOCKED("XMenu_SFX2")) {
-            Sfx_Play2D("menu_error", 1.0f, 0, 2.0f);
+            Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
         } else {
-            if (IS_MENU_OPEN()) Sfx_Play2D("menu_left", 1.0f, 0, 0.0f);
+            if (IS_MENU_OPEN()) Sfx__Play2D("menu_left", 1.0f, 0, 0.0f);
             lbl_803C64B4.menuItems[2]--;
             if (lbl_803C64B4.menuItems[2] < -1) lbl_803C64B4.menuItems[2] = 5;
             list.OnLeft();

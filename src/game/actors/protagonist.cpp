@@ -12,16 +12,16 @@
 
 extern "C" {
 float fabsf(float);
-int GetBoneIndex(CActor* self, const char* bone, U8* index) asm("CActor_GetBoneMatrix");
+int GetBoneIndex(CActor* self, const char* bone, U8* index) asm("CActor__GetBoneMatrix");
 void Attacher__FreeAllForOwner_actor(CActor* owner) asm("Attacher__FreeAllForOwner");
-void SetChainColliders(CActor* self, Colliders* colliders) asm("fn_8023D020");
-void EnterProtagonists(CActorMgr* mgr, CProtagonist* actor) asm("fn_80254690");
-void LeaveProtagonists(CActorMgr* mgr, CProtagonist* actor) asm("fn_80254B64");
+void SetChainColliders(CActor* self, Colliders* colliders) asm("CActor__SetChainUpdateMode");
+void EnterProtagonists(CActorMgr* mgr, CProtagonist* actor) asm("Cast__ToProtagonist");
+void LeaveProtagonists(CActorMgr* mgr, CProtagonist* actor) asm("Cast__ToNonProtagonist");
 
-void fn_80250B30(CProtagonist* self);
-int fn_8025155C(CProtagonist* self, Bone* bone, const Aabb* bounds);
-void fn_80251F14(CProtagonist* self);
-int fn_80252460(CProtagonist* self);
+void CProtagonist__NotifyMovedTree(CProtagonist* self);
+int CProtagonist__AddBoneVolume(CProtagonist* self, Bone* bone, const Aabb* bounds);
+void CProtagonist__UpdateVolumes(CProtagonist* self);
+int CProtagonist__OwnSaveSize(CProtagonist* self);
 }
 
 inline void* operator new(unsigned, void* at) { return at; }
@@ -143,46 +143,46 @@ void CProtagonist::Actor_v15(F32 dt)
 }
 
 // Tells the actors that stand on this one that it has moved.
-extern "C" void fn_80250AF8(CProtagonist* self)
+extern "C" void CProtagonist__NotifyAttached(CProtagonist* self)
 {
     ProtagonistNode* node = self->groupNode;
     if (node) {
         CProtagonist* child = node->links.child;
-        if (child) fn_80250B30(child);
+        if (child) CProtagonist__NotifyMovedTree(child);
     }
 }
 
 // The same for this actor, its later siblings and everything that stands on them.
-extern "C" void fn_80250B30(CProtagonist* self)
+extern "C" void CProtagonist__NotifyMovedTree(CProtagonist* self)
 {
     self->Protagonist_v44();
     if (self->groupNode) {
         CProtagonist* next = self->groupNode->links.next;
-        if (next) fn_80250B30(next);
+        if (next) CProtagonist__NotifyMovedTree(next);
         CProtagonist* child = self->groupNode->links.child;
-        if (child) fn_80250B30(child);
+        if (child) CProtagonist__NotifyMovedTree(child);
     }
 }
 
 void CProtagonist::Actor_v20()
 {
     CActor::Actor_v20();
-    fn_80250AF8(this);
+    CProtagonist__NotifyAttached(this);
 }
 
 // Attaches it to a parent, or detaches it with 0. Returns 0 when that will be done at the start of the next step, 1 if the
 // parent is the same, 2 if this actor is in no group and 3 if the parent is in none.
-extern "C" int fn_80250BD4(CProtagonist* self, CProtagonist* parent)
+extern "C" int CProtagonist__AttachTo(CProtagonist* self, CProtagonist* parent)
 {
     ProtagonistNode* node = self->groupNode;
     int result;
-    if (node) result = fn_80246434(node, (int)parent);
+    if (node) result = Attachment__SetParent(node, (int)parent);
     else result = 2;
     return result;
 }
 
 // The actor it stands on, or 0.
-extern "C" CProtagonist* fn_80250C08(CProtagonist* self)
+extern "C" CProtagonist* CProtagonist__GetParent(CProtagonist* self)
 {
     ProtagonistNode* node = self->groupNode;
     if (!node) return 0;
@@ -196,7 +196,7 @@ static inline int IsAlone(const ProtagonistNode* node)
     return alone;
 }
 // It stands on nothing and nothing stands on it.
-extern "C" int fn_80250C20(CProtagonist* self)
+extern "C" int CProtagonist__IsUnattached(CProtagonist* self)
 {
     ProtagonistNode* node = self->groupNode;
     return !node || IsAlone(node);
@@ -227,9 +227,9 @@ template <int N> struct ColliderBuffer : Colliders {
 void CProtagonist::Protagonist_v24(int force)
 {
     Vec3f lo, hi;
-    Profiler_Start(0x1B);
+    Profiler__Start(0x1B);
     ColliderBuffer<50> colliders;
-    if (fn_8023CF50(this, &lo, &hi)) {
+    if (CActor__GetChainBounds(this, &lo, &hi)) {
         gCollision->pool.Rewind();
         CQueryAabb query;
         query.box.Set(lo, hi);
@@ -238,18 +238,18 @@ void CProtagonist::Protagonist_v24(int force)
         colliders.Collect(gCollision->Find(&query));
     }
     SetChainColliders(this, &colliders);
-    Profiler_Stop(0x1B);
+    Profiler__Stop(0x1B);
     CActor::Actor_v13(force, 0);
-    if (Protagonist_v36()) fn_80251F14(this);
+    if (Protagonist_v36()) CProtagonist__UpdateVolumes(this);
 }
 
 // Makes room for volumes on bones. They replace the ones that are there.
-extern "C" void fn_8025145C(CProtagonist* self, int capacity)
+extern "C" void CProtagonist__CreateVolumes(CProtagonist* self, int capacity)
 {
     if (self->volumes) CollisionVolumeSet__Destroy(self->volumes, 3);
     if (self->volumeBones) MemFree(self->volumeBones);
     if (self->volumeCenters) MemFree(self->volumeCenters);
-    self->volumes = (CollisionVolumeSet*)fn_802C3650(operator new(sizeof(CollisionVolumeSet)), (int)&self->box, capacity);
+    self->volumes = (CollisionVolumeSet*)CollisionVolumeSet__ctor(operator new(sizeof(CollisionVolumeSet)), (int)&self->box, capacity);
     self->volumeBones = (GP(void)*)MemAlloc(capacity * sizeof(GP(void)), 8);
     self->volumeCenters = (Vec3f*)MemAlloc(capacity * sizeof(Vec3f), 8);
     self->numVolumes = 0;
@@ -257,11 +257,11 @@ extern "C" void fn_8025145C(CProtagonist* self, int capacity)
 }
 
 // Adds a volume with the bounds of the named bone; 0 if there is no such bone or no room.
-extern "C" int fn_80251500(CProtagonist* self, const char* bone)
+extern "C" int CProtagonist__AddBoneVolumeByName(CProtagonist* self, const char* bone)
 {
     U8 index;
     int added;
-    if (GetBoneIndex(self, bone, &index)) added = fn_8025155C(self, (Bone*)fn_8023B9D0(self, index), 0);
+    if (GetBoneIndex(self, bone, &index)) added = CProtagonist__AddBoneVolume(self, (Bone*)CActor__GetBoneById(self, index), 0);
     else added = 0;
     return added;
 }
@@ -294,7 +294,7 @@ static inline void SetFrame(CollisionVolume& volume, const Mtx44& m, const Vec3f
 }
 
 // Adds a volume that follows the bone. Its size and place come from bounds, or from the box of the bone if that is 0.
-extern "C" int fn_8025155C(CProtagonist* self, Bone* bone, const Aabb* bounds)
+extern "C" int CProtagonist__AddBoneVolume(CProtagonist* self, Bone* bone, const Aabb* bounds)
 {
     if (!self->volumes || self->numVolumes >= (U32)self->volumes->count) return 0;
     VolumeBox box;
@@ -316,7 +316,7 @@ extern "C" int fn_8025155C(CProtagonist* self, Bone* bone, const Aabb* bounds)
 }
 
 // Ends the adding of volumes: room that was not used is given up.
-extern "C" void fn_80251C28(CProtagonist* self)
+extern "C" void CProtagonist__EndVolumes(CProtagonist* self)
 {
     CollisionVolumeSet* volumes = self->volumes;
     U32 n = self->numVolumes;
@@ -324,12 +324,12 @@ extern "C" void fn_80251C28(CProtagonist* self)
 }
 
 // Scales the volume of a bone; 0 if the bone has none.
-extern "C" int fn_80251C44(CProtagonist* self, const char* boneName, const Vec3f* scale)
+extern "C" int CProtagonist__ScaleBoneVolume(CProtagonist* self, const char* boneName, const Vec3f* scale)
 {
     if (!self->volumes) return 0;
     U8 index;
     if (!GetBoneIndex(self, boneName, &index)) return 0;
-    void* bone = fn_8023B9D0(self, index);
+    void* bone = CActor__GetBoneById(self, index);
     unsigned i;
     for (i = 0; i < (U32)self->volumes->count; i++)
         if (bone == self->volumeBones[i]) break;
@@ -342,12 +342,12 @@ extern "C" int fn_80251C44(CProtagonist* self, const char* boneName, const Vec3f
 }
 
 // Moves the volume of a bone in the frame of the bone; 0 if the bone has none.
-extern "C" int fn_80251DF4(CProtagonist* self, const char* boneName, const Vec3f* offset)
+extern "C" int CProtagonist__MoveBoneVolume(CProtagonist* self, const char* boneName, const Vec3f* offset)
 {
     if (!self->volumes) return 0;
     U8 index;
     if (!GetBoneIndex(self, boneName, &index)) return 0;
-    void* bone = fn_8023B9D0(self, index);
+    void* bone = CActor__GetBoneById(self, index);
     unsigned i;
     for (i = 0; i < (U32)self->volumes->count; i++)
         if (bone == self->volumeBones[i]) break;
@@ -358,7 +358,7 @@ extern "C" int fn_80251DF4(CProtagonist* self, const char* boneName, const Vec3f
 
 static inline CollisionVolume& VolumeAt(CollisionVolumeSet* set, unsigned i) { return set->volumes[i]; }
 // Moves all volumes to their bones.
-extern "C" void fn_80251F14(CProtagonist* self)
+extern "C" void CProtagonist__UpdateVolumes(CProtagonist* self)
 {
     if (!self->volumes) return;
     for (unsigned i = 0; i < (U32)self->volumes->count; i++) {
@@ -370,13 +370,13 @@ extern "C" void fn_80251F14(CProtagonist* self)
 }
 
 // The bone that volume i follows.
-extern "C" Bone* fn_802523B0(CProtagonist* self, int i) { return (Bone*)self->volumeBones[i]; }
+extern "C" Bone* CProtagonist__GetVolumeBone(CProtagonist* self, int i) { return (Bone*)self->volumeBones[i]; }
 
 // The centre of volume i in the frame of its bone.
-extern "C" Vec3f* fn_802523C0(CProtagonist* self, int i) { return &self->volumeCenters[i]; }
+extern "C" Vec3f* CProtagonist__GetVolumeCenter(CProtagonist* self, int i) { return &self->volumeCenters[i]; }
 
 // Lets it collide again.
-extern "C" void fn_802523D0(CProtagonist* self)
+extern "C" void CProtagonist__EnableCollision(CProtagonist* self)
 {
     if (self->nonProtagonist) {
         EnterProtagonists(gActorMgr, self);
@@ -385,7 +385,7 @@ extern "C" void fn_802523D0(CProtagonist* self)
 }
 
 // From now on it moves without collision.
-extern "C" void fn_80252418(CProtagonist* self)
+extern "C" void CProtagonist__DisableCollision(CProtagonist* self)
 {
     if (self->nonProtagonist != 1) {
         LeaveProtagonists(gActorMgr, self);
@@ -394,14 +394,14 @@ extern "C" void fn_80252418(CProtagonist* self)
 }
 
 // Size of what CProtagonist itself adds to the save record: nothing.
-extern "C" int fn_80252460(CProtagonist*) { return 0; }
+extern "C" int CProtagonist__OwnSaveSize(CProtagonist*) { return 0; }
 
-int CProtagonist::Actor_v22() { return fn_80252460(this) + CActor::Actor_v22(); }
+int CProtagonist::Actor_v22() { return CProtagonist__OwnSaveSize(this) + CActor::Actor_v22(); }
 
 int CProtagonist::Actor_v23(void* record, int save)
 {
     char* base = (char*)record;
-    base += fn_80252460(this);
+    base += CProtagonist__OwnSaveSize(this);
     CActor::Actor_v23(base, save);
     return CProtagonist::Actor_v22();
 }

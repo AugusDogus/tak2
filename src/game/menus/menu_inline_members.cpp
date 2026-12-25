@@ -31,21 +31,21 @@ template <class T, int kOffset, int kCount> struct ArrayMember {
 extern "C" void fn_802DBFA4(int construct, int priority)
 {
     if (priority == 0xffff) {
-        if (construct) fn_802C7870((char*)&lbl_803DC248);
-        else fn_802C788C((char*)&lbl_803DC248, 2);
+        if (construct) Font__Construct((char*)&lbl_803DC248);
+        else Font__Destroy((char*)&lbl_803DC248, 2);
     }
 }
 
 // ---- Animators ----
 
 // Destructor of UiByteAnimator.
-extern "C" void fn_802DBFF8(UiByteAnimator* self, int flags) { fn_802C68FC(self, flags); }
+extern "C" void UiByteAnimator__dtor(UiByteAnimator* self, int flags) { UiAnimator__dtor(self, flags); }
 
 // Destructor of UiShortAnimator.
-extern "C" void fn_802DC018(UiShortAnimator* self, int flags) { fn_802C68FC(self, flags); }
+extern "C" void UiShortAnimator__dtor(UiShortAnimator* self, int flags) { UiAnimator__dtor(self, flags); }
 
 // Destructor of UiUIntAnimator.
-extern "C" void fn_802DC038(UiUIntAnimator* self, int flags) { fn_802C68FC(self, flags); }
+extern "C" void UiUIntAnimator__dtor(UiUIntAnimator* self, int flags) { UiAnimator__dtor(self, flags); }
 
 // ---- MenuItem ----
 
@@ -74,7 +74,7 @@ extern char lbl_80389A38[];         // vtable of TextEffect
 }
 
 // Destructor of TwirlTextEffect.
-extern "C" void fn_802DC0F8(TwirlTextEffect* self, int flags)
+extern "C" void TwirlTextEffect__dtor(TwirlTextEffect* self, int flags)
 {
     self->anim.UiAnimator::~UiAnimator();
     OFF(void*, self, 0) = lbl_80389A38;
@@ -82,7 +82,7 @@ extern "C" void fn_802DC0F8(TwirlTextEffect* self, int flags)
 }
 
 // Destructor of ArcTextEffect.
-extern "C" void fn_802DC14C(ArcTextEffect* self, int flags)
+extern "C" void ArcTextEffect__dtor(ArcTextEffect* self, int flags)
 {
     OFF(void*, self, 0) = lbl_80389A38;
     if (flags & 1) Heap_Delete(self);
@@ -91,53 +91,53 @@ extern "C" void fn_802DC14C(ArcTextEffect* self, int flags)
 // ---- Building blocks of the menus ----
 
 // Destructor of ButtonHint.
-extern "C" void fn_802DC180(ButtonHint* self, int flags)
+extern "C" void ButtonHint__dtor(ButtonHint* self, int flags)
 {
     Destroy(self->label);
     Destroy(self->icon);
-    CMenuItem_dtor(self, flags);
+    CMenuItem__dtor(self, flags);
 }
 
 void ButtonHint::SetLabelSide(int side) { labelSide = side; }
 
 // Destructor of ScrollBar.
-extern "C" void fn_802DC1D8(ScrollBar* self, int flags)
+extern "C" void ScrollBar__dtor(ScrollBar* self, int flags)
 {
     Destroy(self->thumb);
     Destroy(self->bottomCap);
     Destroy(self->topCap);
     Destroy(self->track);
-    CMenuItem_dtor(self, flags);
+    CMenuItem__dtor(self, flags);
 }
 
 // Destructor of ButtonHintBar.
-extern "C" void fn_802DC240(ButtonHintBar* self, int flags)
+extern "C" void ButtonHintBar__dtor(ButtonHintBar* self, int flags)
 {
     DESTROY_ARRAY(self, ButtonHintBar, ButtonHint, hints, ButtonHintBar::kHints);
-    CMenuItem_dtor(self, flags);
+    CMenuItem__dtor(self, flags);
 }
 
 // ---- Tree nodes and text menus ----
 
 // GetTypeName of EzNode, BaseMenu, GameMenu and DebugMenu.
-extern "C" const char* fn_802DC2B8(EzNode* self) { return "EzNode"; }
+extern "C" const char* EzNode__GetTypeName(EzNode* self) { return "EzNode"; }
 
 EzNode* EzNode::Create() { return new EzNode; }
 
-extern "C" const char* fn_802DC2EC(BaseMenu* self) { return "BaseMenu"; }
+extern "C" const char* BaseMenu__GetTypeName(BaseMenu* self) { return "BaseMenu"; }
 
 EzNode* BaseMenu::Create() { return new BaseMenu; }
 
-extern "C" const char* fn_802DC320(GameMenu* self) { return "GameMenu"; }
+extern "C" const char* GameMenu__GetTypeName(GameMenu* self) { return "GameMenu"; }
 
 EzNode* GameMenu::Create() { return new GameMenu; }
 
-extern "C" const char* fn_802DC354(DebugMenu* self) { return "DebugMenu"; }
+extern "C" const char* DebugMenu__GetTypeName(DebugMenu* self) { return "DebugMenu"; }
 
 EzNode* DebugMenu::Create() { return new DebugMenu; }
 
 // Destructor of ItemSelectorEntry.
-extern "C" void fn_802DC388(ItemSelectorEntry* self, int flags)
+extern "C" void ItemSelectorEntry__dtor(ItemSelectorEntry* self, int flags)
 {
     Destroy(self->icon);
     Destroy(self->text);
@@ -147,7 +147,7 @@ extern "C" void fn_802DC388(ItemSelectorEntry* self, int flags)
 // ---- Lists and panels ----
 
 // Destructor of MenuListEntry.
-extern "C" void fn_802DC3D8(MenuListEntry* self, int flags)
+extern "C" void MenuListEntry__dtor(MenuListEntry* self, int flags)
 {
     DESTROY_ARRAY(self, MenuListEntry, MenuItem, icons, 2);
     Destroy(self->text);
@@ -159,19 +159,19 @@ void MenuList::SetCallbackArg(void* arg) { callbackArg = arg; }
 void* MenuList::GetCallbackArg() { return callbackArg; }
 
 // Destructor of MessagePanel.
-extern "C" void fn_802DC474(MessagePanel* self, int flags)
+extern "C" void MessagePanel__dtor(MessagePanel* self, int flags)
 {
     Destroy(self->button);
     Destroy(self->message);
-    fn_802CD700(self, flags);
+    MenuPanel__dtor(self, flags);
 }
 
 // Destructor of TextPanel.
-extern "C" void fn_802DC4E0(TextPanel* self, int flags)
+extern "C" void TextPanel__dtor(TextPanel* self, int flags)
 {
     DESTROY_ARRAY(self, TextPanel, ButtonHint, buttons, 4);
     DESTROY_ARRAY(self, TextPanel, TextItem, texts, 8);
-    fn_802CD700(self, flags);
+    MenuPanel__dtor(self, flags);
 }
 
 TextEffect::~TextEffect() {}

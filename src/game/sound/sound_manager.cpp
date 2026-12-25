@@ -40,44 +40,44 @@ extern "C" {
 extern const char lbl_803821D0[];    // vtable of DialogStreamQueue
 
 // Constructors and a few functions with their real types.
-SoundDriver* CreateSoundDriver(int arg, const char* path) asm("fn_80261218");
+SoundDriver* CreateSoundDriver(int arg, const char* path) asm("SoundDriver__Create");
 int LoadBankFromImage(SoundDriver* driver, SoundBankFile* file, DatabaseChunk* chunk, SoundBank** bank) asm("SoundDriver__LoadBankFromImage");
-VoiceReclaim* GetVoiceReclaim(int policy) asm("fn_8026715C");
-SoundGroup2D* SoundGroup2D_Construct(void* self, const char* name, SoundDriver* driver, int maxChannels, VoiceReclaim* reclaim) asm("fn_802695AC");
-SoundGroup3D* SoundGroup3D_Construct(void* self, const char* name, SoundDriver* driver, int maxChannels, VoiceReclaim* reclaim) asm("fn_80269C70");
-SoundGroupAlias* SoundGroupAlias_Construct(void* self, const char* name, SoundGroup* group) asm("fn_80268CEC");
-const char* SoundGroupAlias_GetName(SoundGroupAlias* self) asm("fn_80268D30");
-SoundGroup* SoundGroupAlias_GetGroup(SoundGroupAlias* self) asm("fn_80268D34");
-const char* SoundGroup_GetName(SoundGroup* self) asm("fn_80268EC0");
-int SoundGroup_GetMaxChannels(SoundGroup* self) asm("fn_80268F20");
-void SoundGroup_Pause(SoundGroup* self) asm("fn_80269208");
-void SoundGroup_Resume(SoundGroup* self) asm("fn_8026924C");
+VoiceReclaim* GetVoiceReclaim(int policy) asm("VoiceReclaim__Get");
+SoundGroup2D* SoundGroup2D_Construct(void* self, const char* name, SoundDriver* driver, int maxChannels, VoiceReclaim* reclaim) asm("SoundGroup2D__Construct");
+SoundGroup3D* SoundGroup3D_Construct(void* self, const char* name, SoundDriver* driver, int maxChannels, VoiceReclaim* reclaim) asm("SoundGroup3D__Construct");
+SoundGroupAlias* SoundGroupAlias_Construct(void* self, const char* name, SoundGroup* group) asm("SoundGroupAlias__Construct");
+const char* SoundGroupAlias_GetName(SoundGroupAlias* self) asm("SoundGroupAlias__GetName");
+SoundGroup* SoundGroupAlias_GetGroup(SoundGroupAlias* self) asm("SoundGroupAlias__GetGroup");
+const char* SoundGroup_GetName(SoundGroup* self) asm("SoundGroup__GetName");
+int SoundGroup_GetMaxChannels(SoundGroup* self) asm("SoundGroup__GetMaxChannels");
+void SoundGroup_Pause(SoundGroup* self) asm("SoundGroup__Pause");
+void SoundGroup_Resume(SoundGroup* self) asm("SoundGroup__Resume");
 void SoundGroup_Update(SoundGroup* self) asm("SoundGroup__Update");
-Sfx2DPlayer* Sfx2DPlayer_Construct(void* self, const char* name, SoundDriver* driver, SoundGroup* group) asm("fn_80263F70");
-Sfx3DPlayer* Sfx3DPlayer_Construct(void* self, const char* name, SoundDriver* driver, SoundGroup* group) asm("fn_80264054");
-ActorSfxPlayer* ActorSfxPlayer_Construct(void* self, const char* name, SoundDriver* driver, SoundGroup* group) asm("fn_80264474");
+Sfx2DPlayer* Sfx2DPlayer_Construct(void* self, const char* name, SoundDriver* driver, SoundGroup* group) asm("Sfx2DPlayer__Construct");
+Sfx3DPlayer* Sfx3DPlayer_Construct(void* self, const char* name, SoundDriver* driver, SoundGroup* group) asm("Sfx3DPlayer__Construct");
+ActorSfxPlayer* ActorSfxPlayer_Construct(void* self, const char* name, SoundDriver* driver, SoundGroup* group) asm("ActorSfxPlayer__Construct");
 SfxEnvPlayer* SfxEnvPlayer_Construct(void* self, const char* name, SoundDriver* driver, SoundGroup* group) asm("SfxEnvPlayer__Construct");
-int SfxPlayer_IsFinishing(SfxPlayer* self) asm("fn_80264B90");
-int SfxPlayer_IsDone(SfxPlayer* self) asm("fn_80264BA4");
-const char* SfxPlayer_GetName(SfxPlayer* self) asm("fn_80264840");
+int SfxPlayer_IsFinishing(SfxPlayer* self) asm("SfxPlayer__IsFinishing");
+int SfxPlayer_IsDone(SfxPlayer* self) asm("SfxPlayer__IsDone");
+const char* SfxPlayer_GetName(SfxPlayer* self) asm("SfxPlayer__GetName");
 // The driver ignores the argument that the declaration in functions.h has; this call does not pass one.
-void CreateVoiceHandlePool() asm("fn_8026A334");
+void CreateVoiceHandlePool() asm("VoiceHandle__CreatePool");
 
 void Audio__Shutdown(CSoundMgr* self);
-void fn_8025B694(CSoundMgr* self, int keepGroups);
-float fn_8025BC9C(CSoundMgr* self);
+void Audio__StopAll(CSoundMgr* self, int keepGroups);
+float Audio__GetMasterDialogVolume(CSoundMgr* self);
 int Audio__GetMaxChannels(CSoundMgr* self);
-int fn_8025D08C(CSoundMgr* self);
-SoundGroup* fn_8025D7B4(CSoundMgr* self, const char* name);
-SoundGroupAlias* fn_8025D950(CSoundMgr* self, const char* name);
+int Audio__GetAllocatedChannels(CSoundMgr* self);
+SoundGroup* Audio__FindSoundGroup(CSoundMgr* self, const char* name);
+SoundGroupAlias* Audio__FindSoundGroupAlias(CSoundMgr* self, const char* name);
 void Audio__RecycleSoundGroup(CSoundMgr* self, SoundGroup* group);
 
 static inline void ConstructDialogQueue(DialogStreamQueue* queue) {
-    fn_8025FF6C(queue);
+    StreamQueue__Construct(queue);
     OFF(const char*, queue, 0xB0) = lbl_803821D0;
 }
 
-CSoundMgr* CSoundMgr_ctor(CSoundMgr* self) {
+CSoundMgr* CSoundMgr__ctor(CSoundMgr* self) {
     MusicStreamQueue__Construct(&self->music);
     ConstructDialogQueue(&self->dialog);
     new (&self->groups) RingRef<SoundGroup>(8, 4);
@@ -92,8 +92,8 @@ CSoundMgr* CSoundMgr_ctor(CSoundMgr* self) {
     SetPoolWord(&self->pool3D, 1);
     SetPoolWord(&self->aliasPool, 1);
     self->paused = 0;
-    fn_8026014C(&self->music, "music");
-    fn_8026014C(&self->dialog, "dialog");
+    StreamQueue__SetPath(&self->music, "music");
+    StreamQueue__SetPath(&self->dialog, "dialog");
     return self;
 }
 }
@@ -112,24 +112,24 @@ int Audio__InitializeDriver(CSoundMgr* self, int arg) {
 }
 
 void Audio__Shutdown(CSoundMgr* self) {
-    fn_8025B694(self, 0);
+    Audio__StopAll(self, 0);
     self->dialog.Shutdown();
     self->music.Shutdown();
-    fn_8026A4F0();
+    VoiceHandle__DestroyPool();
     if (self->driver) self->driver->Shutdown();
     self->driver = 0;
 }
 
 // Pauses the dialog, all sound groups and, if asked, the music.
-void fn_8025B510(CSoundMgr* self, int withMusic) {
+void Audio__Pause(CSoundMgr* self, int withMusic) {
     self->paused = 1;
     if (withMusic) StreamQueue__SetPaused(&self->music, 1);
     StreamQueue__SetPaused(&self->dialog, 1);
     for (int i = 0; i < self->groups.Count(); i++) SoundGroup_Pause(self->groups.At(i));
 }
 
-// Undoes fn_8025B510.
-void fn_8025B5C0(CSoundMgr* self, int withMusic) {
+// Undoes Audio__Pause.
+void Audio__Resume(CSoundMgr* self, int withMusic) {
     if (self->paused) {
         self->paused = 0;
         for (int i = 0; i < self->groups.Count(); i++) SoundGroup_Resume(self->groups.At(i));
@@ -140,10 +140,10 @@ void fn_8025B5C0(CSoundMgr* self, int withMusic) {
 
 // Stops the streams and all voices and deletes the players that were ending.
 // Unless keepGroups is set, all players, aliases, groups and banks go as well.
-void fn_8025B694(CSoundMgr* self, int keepGroups) {
-    fn_802602B8(&self->music, 0.0f);
+void Audio__StopAll(CSoundMgr* self, int keepGroups) {
+    StreamQueue__FadeOut(&self->music, 0.0f);
     StreamQueue__Kill(&self->music);
-    fn_802602B8(&self->dialog, 0.0f);
+    StreamQueue__FadeOut(&self->dialog, 0.0f);
     StreamQueue__Kill(&self->dialog);
     SfxPlayer* next;
     for (SfxPlayer* player = self->players.head; player; player = next) {
@@ -159,7 +159,7 @@ void fn_8025B694(CSoundMgr* self, int keepGroups) {
         for (i = 0; i < self->groups.Count(); i++) Audio__RecycleSoundGroup(self, self->groups.At(i));
         self->groups.Clear();
         if (self->driver) self->driver->UnloadAllBanks();
-        fn_8026A5A0();
+        VoiceHandle__ResetPool();
     }
     if (self->driver) {
         self->driver->SetReverbEnvironment(1, 0.0f);
@@ -168,33 +168,33 @@ void fn_8025B694(CSoundMgr* self, int keepGroups) {
 }
 
 int Audio__SetMasterSfxVolume(CSoundMgr* self, float volume) {
-    fn_80262460(Clamp(volume, 0.0f, 1.0f));
+    SoundDriver__SetMasterVolume(Clamp(volume, 0.0f, 1.0f));
     return 1;
 }
 
 // The master volume of the sound effects.
-float fn_8025BB94(CSoundMgr* self) { return fn_80262494(); }
+float Audio__GetMasterSfxVolume(CSoundMgr* self) { return SoundDriver__GetMasterVolume(); }
 
 int Audio__SetMasterMusicVolume(CSoundMgr* self, float volume) {
-    return fn_802605D0(&self->music, Clamp(volume, 0.0f, 1.0f));
+    return StreamQueue__SetVolume(&self->music, Clamp(volume, 0.0f, 1.0f));
 }
 
 // The master volume of the music.
-float fn_8025BC04(CSoundMgr* self) { return self->music.volume; }
+float Audio__GetMasterMusicVolume(CSoundMgr* self) { return self->music.volume; }
 
 int Audio__SetMasterDialogVolume(CSoundMgr* self, float volume) {
-    if (volume != fn_8025BC9C(self))
-        DebugPrintf("Master dialog volume changed from %3.2f to %3.2f\n", fn_8025BC9C(self), volume);
-    return fn_802605D0(&self->dialog, Clamp(volume, 0.0f, 1.0f));
+    if (volume != Audio__GetMasterDialogVolume(self))
+        DebugPrintf("Master dialog volume changed from %3.2f to %3.2f\n", Audio__GetMasterDialogVolume(self), volume);
+    return StreamQueue__SetVolume(&self->dialog, Clamp(volume, 0.0f, 1.0f));
 }
 
 // The master volume of the dialog.
-float fn_8025BC9C(CSoundMgr* self) { return self->dialog.volume; }
+float Audio__GetMasterDialogVolume(CSoundMgr* self) { return self->dialog.volume; }
 
 // SoundDriver::outputMode, 1: stereo.
-int fn_8025BCA4(CSoundMgr* self) { return self->driver->GetOutputMode(); }
+int Audio__GetOutputMode(CSoundMgr* self) { return self->driver->GetOutputMode(); }
 
-void fn_8025BCDC(CSoundMgr* self, int mode) { self->driver->SetOutputMode(mode); }
+void Audio__SetOutputMode(CSoundMgr* self, int mode) { self->driver->SetOutputMode(mode); }
 
 // Adds a listener with this view.
 int Audio__PushLevelScope(CSoundMgr* self, Mtx44* view) {
@@ -212,7 +212,7 @@ int Audio__PopAllLevelScopes(CSoundMgr* self) {
 }
 
 // Makes a bank of the file image in a database chunk (type 0x302); 0 if that fails.
-int fn_8025BDA4(CSoundMgr* self, SoundBankFile* file, DatabaseChunk* chunk, SoundBank** bank) {
+int Audio__LoadBankFromImage(CSoundMgr* self, SoundBankFile* file, DatabaseChunk* chunk, SoundBank** bank) {
     int result;
     if (self->driver) result = LoadBankFromImage(self->driver, file, chunk, bank);
     else result = 0;
@@ -234,35 +234,35 @@ int Audio__UnloadBank(CSoundMgr* self, SoundBank* bank) {
 }
 
 // Creates a 2D group, unless a group or alias has this name; 0 without memory. reclaim is a VoiceReclaimPolicy.
-int fn_8025BE68(CSoundMgr* self, const char* name, int maxChannels, int reclaim) {
-    if (fn_8025D7B4(self, name)) return 1;
+int Audio__CreateSoundGroup2D(CSoundMgr* self, const char* name, int maxChannels, int reclaim) {
+    if (Audio__FindSoundGroup(self, name)) return 1;
     SoundGroup2D* node = self->pool2D.Alloc();
     if (!node) return 0;
     SoundGroup* group = SoundGroup2D_Construct(node, name, self->driver, maxChannels, GetVoiceReclaim(reclaim));
     self->groups.Add(group);
-    DebugPrintf("2D Group %s created using %d channels. %d of %d channels used. %s\n", name, maxChannels, fn_8025D08C(self),
+    DebugPrintf("2D Group %s created using %d channels. %d of %d channels used. %s\n", name, maxChannels, Audio__GetAllocatedChannels(self),
                 Audio__GetMaxChannels(self),
-                fn_8025D08C(self) > Audio__GetMaxChannels(self) ? "WARNING channels overallocated!!!!" : "");
+                Audio__GetAllocatedChannels(self) > Audio__GetMaxChannels(self) ? "WARNING channels overallocated!!!!" : "");
     return 1;
 }
 
 // The same for a 3D group.
-int fn_8025C378(CSoundMgr* self, const char* name, int maxChannels, int reclaim) {
-    if (fn_8025D7B4(self, name)) return 1;
+int Audio__CreateSoundGroup3D(CSoundMgr* self, const char* name, int maxChannels, int reclaim) {
+    if (Audio__FindSoundGroup(self, name)) return 1;
     SoundGroup3D* node = self->pool3D.Alloc();
     if (!node) return 0;
     SoundGroup* group = SoundGroup3D_Construct(node, name, self->driver, maxChannels, GetVoiceReclaim(reclaim));
     self->groups.Add(group);
-    DebugPrintf("3D Group %s created using %d channels. %d of %d channels used. %s\n", name, maxChannels, fn_8025D08C(self),
+    DebugPrintf("3D Group %s created using %d channels. %d of %d channels used. %s\n", name, maxChannels, Audio__GetAllocatedChannels(self),
                 Audio__GetMaxChannels(self),
-                fn_8025D08C(self) > Audio__GetMaxChannels(self) ? "WARNING channels overallocated!!!!" : "");
+                Audio__GetAllocatedChannels(self) > Audio__GetMaxChannels(self) ? "WARNING channels overallocated!!!!" : "");
     return 1;
 }
 
 // Gives a group a second name; 0 if there is no such group.
-int fn_8025C888(CSoundMgr* self, const char* name, const char* groupName) {
-    if (fn_8025D950(self, name)) return 1;
-    SoundGroup* group = fn_8025D7B4(self, groupName);
+int Audio__CreateSoundGroupAlias(CSoundMgr* self, const char* name, const char* groupName) {
+    if (Audio__FindSoundGroupAlias(self, name)) return 1;
+    SoundGroup* group = Audio__FindSoundGroup(self, groupName);
     SoundGroupAlias* node;
     if (!group || !(node = self->aliasPool.Alloc())) return 0;
     SoundGroupAlias* alias = SoundGroupAlias_Construct(node, name, group);
@@ -271,7 +271,7 @@ int fn_8025C888(CSoundMgr* self, const char* name, const char* groupName) {
 }
 
 // Removes the alias or, if there is none, the group with this name; 0 if neither exists.
-int fn_8025CD2C(CSoundMgr* self, const char* name) {
+int Audio__DestroySoundGroup(CSoundMgr* self, const char* name) {
     int i;
     for (i = 0; i < self->aliases.Count(); i++) {
         if (!strcasecmp(SoundGroupAlias_GetName(self->aliases.At(i)), name)) {
@@ -298,7 +298,7 @@ int Audio__GetMaxChannels(CSoundMgr* self) {
 }
 
 // The number of channels that all groups together may use.
-int fn_8025D08C(CSoundMgr* self) {
+int Audio__GetAllocatedChannels(CSoundMgr* self) {
     int sum = 0;
     for (int i = 0; i < self->groups.Count(); i++) sum += SoundGroup_GetMaxChannels(self->groups.At(i));
     return sum;
@@ -306,7 +306,7 @@ int fn_8025D08C(CSoundMgr* self) {
 
 SfxPlayer* Audio__CreateSfx2DPlayer(CSoundMgr* self, const char* name, const char* groupName) {
     if (!self->driver) return 0;
-    SoundGroup* group = fn_8025D7B4(self, groupName);
+    SoundGroup* group = Audio__FindSoundGroup(self, groupName);
     if (!group) return 0;
     SfxPlayer* player = Sfx2DPlayer_Construct(operator new(sizeof(Sfx2DPlayer)), name, self->driver, group);
     if (!player) return 0;
@@ -315,9 +315,9 @@ SfxPlayer* Audio__CreateSfx2DPlayer(CSoundMgr* self, const char* name, const cha
 }
 
 // Creates a Sfx3DPlayer.
-SfxPlayer* fn_8025D1F4(CSoundMgr* self, const char* name, const char* groupName) {
+SfxPlayer* Audio__CreateSfx3DPlayer(CSoundMgr* self, const char* name, const char* groupName) {
     if (!self->driver) return 0;
-    SoundGroup* group = fn_8025D7B4(self, groupName);
+    SoundGroup* group = Audio__FindSoundGroup(self, groupName);
     if (!group) return 0;
     SfxPlayer* player = Sfx3DPlayer_Construct(operator new(sizeof(Sfx3DPlayer)), name, self->driver, group);
     if (!player) return 0;
@@ -326,9 +326,9 @@ SfxPlayer* fn_8025D1F4(CSoundMgr* self, const char* name, const char* groupName)
 }
 
 // Creates an ActorSfxPlayer.
-SfxPlayer* fn_8025D2BC(CSoundMgr* self, const char* name, const char* groupName) {
+SfxPlayer* Audio__CreateActorSfxPlayer(CSoundMgr* self, const char* name, const char* groupName) {
     if (!self->driver) return 0;
-    SoundGroup* group = fn_8025D7B4(self, groupName);
+    SoundGroup* group = Audio__FindSoundGroup(self, groupName);
     if (!group) return 0;
     SfxPlayer* player = ActorSfxPlayer_Construct(operator new(sizeof(ActorSfxPlayer)), name, self->driver, group);
     if (!player) return 0;
@@ -338,7 +338,7 @@ SfxPlayer* fn_8025D2BC(CSoundMgr* self, const char* name, const char* groupName)
 
 SfxPlayer* Audio__CreateSfxEnvPlayer(CSoundMgr* self, const char* name, const char* groupName) {
     if (!self->driver) return 0;
-    SoundGroup* group = fn_8025D7B4(self, groupName);
+    SoundGroup* group = Audio__FindSoundGroup(self, groupName);
     if (!group) return 0;
     SfxPlayer* player = SfxEnvPlayer_Construct(operator new(sizeof(SfxEnvPlayer)), name, self->driver, group);
     if (!player) return 0;
@@ -347,7 +347,7 @@ SfxPlayer* Audio__CreateSfxEnvPlayer(CSoundMgr* self, const char* name, const ch
 }
 
 // The player with this name, or 0.
-SfxPlayer* fn_8025D44C(CSoundMgr* self, const char* name) {
+SfxPlayer* Audio__FindSfxPlayer(CSoundMgr* self, const char* name) {
     for (SfxPlayer* player = self->players.head; player; player = player->next) {
         if (!strcasecmp(SfxPlayer_GetName(player), name)) return player;
     }
@@ -363,7 +363,7 @@ int Audio__DestroySfxPlayer(CSoundMgr* self, SfxPlayer* player, int finishVoices
 }
 
 // Once per frame: driver, streams, players (those that are done are deleted) and groups.
-void fn_8025D5A0(CSoundMgr* self) {
+void Audio__Update(CSoundMgr* self) {
     if (self->driver) {
         self->driver->Update();
         self->music.Update();
@@ -388,7 +388,7 @@ void Audio__ResumeAfterMovie(CSoundMgr* self) {
 }
 
 // The group with this name or alias, or 0.
-SoundGroup* fn_8025D7B4(CSoundMgr* self, const char* name) {
+SoundGroup* Audio__FindSoundGroup(CSoundMgr* self, const char* name) {
     int i;
     for (i = 0; i < self->groups.Count(); i++) {
         if (!strcasecmp(SoundGroup_GetName(self->groups.Get(i)), name)) return self->groups.Get(i);
@@ -400,7 +400,7 @@ SoundGroup* fn_8025D7B4(CSoundMgr* self, const char* name) {
 }
 
 // The alias with this name, or 0.
-SoundGroupAlias* fn_8025D950(CSoundMgr* self, const char* name) {
+SoundGroupAlias* Audio__FindSoundGroupAlias(CSoundMgr* self, const char* name) {
     for (int i = 0; i < self->aliases.Count(); i++) {
         if (strcasecmp(SoundGroupAlias_GetName(self->aliases.At(i)), name) == 0) return self->aliases.At(i);
     }

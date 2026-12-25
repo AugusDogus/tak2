@@ -46,7 +46,7 @@ void Variable::PostChangeEvent()
 {
     int id = changeEvent;
     if (id < 0) return;
-    CEventDispatcher_Send((char*)&gEvents, id, (int)GetTarget(), 0, listener);
+    CEventDispatcher__Send((char*)&gEvents, id, (int)GetTarget(), 0, listener);
 }
 
 VarRealUnit::VarRealUnit(int flags, const char* name, F32* target, const char* unit, void* toValue, void* toText,
@@ -181,7 +181,7 @@ static inline void DivideBy(unsigned& value, unsigned base) { value /= base; }
 
 // Writes an integer the way the variable wants it: signed or not, decimal or 0x and hexadecimal.
 // The text is empty if it does not fit into size bytes.
-extern "C" void fn_801C4D08(VarInteger* self, unsigned value, char* out, int size)
+extern "C" void VarInt__Format(VarInteger* self, unsigned value, char* out, int size)
 {
     if (!out) return;
     if (size <= 0) return;
@@ -237,7 +237,7 @@ int VarInt::SetFromString(const char* text)
 char* VarInt::GetAsString(char* out, int size)
 {
     if (flags & VAR_NO_READ) return 0;
-    fn_801C4D08(this, *target, out, size);
+    VarInt__Format(this, *target, out, size);
     return out;
 }
 
@@ -257,7 +257,7 @@ int VarInt32::SetFromString(const char* text)
 char* VarInt32::GetAsString(char* out, int size)
 {
     if (flags & VAR_NO_READ) return 0;
-    fn_801C4D08(this, *target, out, size);
+    VarInt__Format(this, *target, out, size);
     return out;
 }
 
@@ -275,7 +275,7 @@ int VarInt16::SetFromString(const char* text)
 char* VarInt16::GetAsString(char* out, int size)
 {
     if (flags & VAR_NO_READ) return 0;
-    fn_801C4D08(this, *target, out, size);
+    VarInt__Format(this, *target, out, size);
     return out;
 }
 
@@ -299,7 +299,7 @@ int VarInt8::SetFromString(const char* text)
 char* VarInt8::GetAsString(char* out, int size)
 {
     if (flags & VAR_NO_READ) return 0;
-    fn_801C4D08(this, *target, out, size);
+    VarInt__Format(this, *target, out, size);
     return out;
 }
 

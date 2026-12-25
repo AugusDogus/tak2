@@ -21,21 +21,21 @@ extern S32 lbl_80406058;                // random seed
 extern Sphere lbl_803D616C;             // for visibility tests
 extern Mtx33 lbl_803D60B8;              // rotation by 90 degrees about y
 
-void fn_8028E998(Mtx44* mtx);
-void fn_8028E9A4(Vec3f* target);
-float fn_8029243C(float base, int var);
-Vec3f* fn_802926DC(Particle* p);
-int fn_80293114(int library, int index, Vec3f* anchor, Vec3f* vel, Vec3f* aim, int liveDir, Vec3f* axis, int ownPos, int group, int view);
+void ParticleMgr__SetNextEffectMatrix(Mtx44* mtx);
+void ParticleMgr__SetNextEffectTarget(Vec3f* target);
+float Particle__RandomizeFloat(float base, int var);
+Vec3f* Particle__GetOrbitPosition(Particle* p);
+int Emitter__CreateFromDef(int library, int index, Vec3f* anchor, Vec3f* vel, Vec3f* aim, int liveDir, Vec3f* axis, int ownPos, int group, int view);
 int Emitter__SetSpinParams(unsigned id, float radius, float speed, Vec3f* axis);
 int Emitter__Activate(unsigned id);
-int fn_8029370C(unsigned id);
+int Emitter__IsLocked(unsigned id);
 int Emitter__SetEmitRate(unsigned id, float interval, int keepBase);
 void Emitter__ResetEmissionState(Emitter* e);
-int ParticleEmitter_Kill(unsigned id);
-int FindEmitterDef(const char* name, S32* library, S32* index) asm("fn_8028D0F0");
+int ParticleEmitter__Kill(unsigned id);
+int FindEmitterDef(const char* name, S32* library, S32* index) asm("ParticleMgr__FindEmitter");
 void SpawnParticles(int library, int effect, const Vec3f* pos, const Vec3f* dir, const F32* speed, const Vec3f* vel, float age,
                     float size, float alpha, int sizeVar, int flags, float color, int view, ParticlePlanes* planes, Path* path,
-                    Emitter* box) asm("fn_8028D870");
+                    Emitter* box) asm("ParticleMgr__QueueSpawnRequest");
 }
 
 static inline bool IsNanOrInf(float f) { return (*(unsigned*)&f & 0x7F800000) == 0x7F800000; }
@@ -50,7 +50,7 @@ static inline Vec3f Rotate(Vec3f& v, const Mtx44& m)
 
 // Creates an emitter and returns its id, or 0. anchor, vel and aim are read in each frame, unless ownPos or liveDir say otherwise.
 // view is the only view that shows it, or -1.
-extern "C" int fn_80292C40(int library, unsigned type, int effect, Vec3f* anchor, Vec3f* vel, float velScale, Vec3f* aim, float accScale,
+extern "C" int Emitter__Create(int library, unsigned type, int effect, Vec3f* anchor, Vec3f* vel, float velScale, Vec3f* aim, float accScale,
                            int liveDir, float interval, int intervalVar, float size, float distInterval, float radius, float life,
                            float nearDist, int sizeVar, int ownPos, U16 group, int view, float farDist, float boxSize,
                            float fadeStart, float fadeNear, float scaleNear, float fadeFar, float scaleFar)
@@ -67,7 +67,7 @@ extern "C" int fn_80292C40(int library, unsigned type, int effect, Vec3f* anchor
     e->effect = effect;
     e->anchor = anchor;
     e->interval = interval;
-    e->timer = fn_801CDF9C(&lbl_80406058, interval);
+    e->timer = Rand__FloatMax(&lbl_80406058, interval);
     e->distInterval = distInterval;
     e->radius = radius;
     e->baseInterval = interval;
@@ -149,14 +149,14 @@ extern "C" int fn_80292C40(int library, unsigned type, int effect, Vec3f* anchor
     return e->id;
 }
 
-// Creates the emitter with the given name in the libraries; the other arguments and the result are those of fn_80293114.
-extern "C" int ParticleEmitter_Create(const char* name, Vec3f* anchor, Vec3f* vel, Vec3f* aim, int liveDir, Vec3f* axis, int ownPos,
+// Creates the emitter with the given name in the libraries; the other arguments and the result are those of Emitter__CreateFromDef.
+extern "C" int ParticleEmitter__Create(const char* name, Vec3f* anchor, Vec3f* vel, Vec3f* aim, int liveDir, Vec3f* axis, int ownPos,
                                       int group, int view)
 {
     S32 library;
     S32 index;
     int id;
-    if (FindEmitterDef(name, &library, &index)) id = fn_80293114(library, index, anchor, vel, aim, liveDir, axis, ownPos, group, view);
+    if (FindEmitterDef(name, &library, &index)) id = Emitter__CreateFromDef(library, index, anchor, vel, aim, liveDir, axis, ownPos, group, view);
     else id = 0;
     return id;
 }
@@ -164,27 +164,27 @@ extern "C" int ParticleEmitter_Create(const char* name, Vec3f* anchor, Vec3f* ve
 static inline float UnpackS16(float max) { return max * (1.0f / 32767.0f); }
 
 // Creates an emitter from its definition in a library and returns its id, or 0. axis is that of the orbit, 0 for y.
-extern "C" int fn_80293114(int library, int index, Vec3f* anchor, Vec3f* vel, Vec3f* aim, int liveDir, Vec3f* axis, int ownPos,
+extern "C" int Emitter__CreateFromDef(int library, int index, Vec3f* anchor, Vec3f* vel, Vec3f* aim, int liveDir, Vec3f* axis, int ownPos,
                            int groupArg, int view)
 {
     U16 group = groupArg;
     if (!gParticleSystem.emitterDefs) return 0;     // never
     EmitterDef* def = (EmitterDef*)dblGetItem(gParticleSystem.emitterDefs[library], index);
-    float life = fn_8029243C((float)def->life * (30.0f / 255.0f), def->lifeVar);
+    float life = Particle__RandomizeFloat((float)def->life * (30.0f / 255.0f), def->lifeVar);
     float interval = (float)def->interval * (100.0f / 65535.0f);
     int intervalVar = def->intervalVar;
     if (!(def->flags & kEmitterDefVaryInterval)) {
-        interval = fn_8029243C(interval, intervalVar);
+        interval = Particle__RandomizeFloat(interval, intervalVar);
         intervalVar = 0;
     }
     if (def->size == 0) return 0;
     float size = (float)def->size * (10.0f / 255.0f);
     int sizeVar = def->sizeVar;
     if ((def->flags & kEmitterDefVarySize) == 0) {
-        size = fn_8029243C(size, sizeVar);
+        size = Particle__RandomizeFloat(size, sizeVar);
         sizeVar = 0;
     }
-    int id = fn_80292C40(library, def->type, def->effect, anchor, vel, (float)def->velScale * 0.01f, aim, (float)def->accScale * 0.01f,
+    int id = Emitter__Create(library, def->type, def->effect, anchor, vel, (float)def->velScale * 0.01f, aim, (float)def->accScale * 0.01f,
                          liveDir, interval, intervalVar, size, (float)def->distInterval * (10.0f / 255.0f),
                          (float)def->radius * (1000.0f / 65535.0f), life, (float)def->nearDist * (1000.0f / 65535.0f), sizeVar, ownPos,
                          group, view, (float)def->farDist * (1000.0f / 65535.0f), (float)def->boxSize * (10.0f / 255.0f),
@@ -207,7 +207,7 @@ extern "C" int Emitter__SetSpinParams(unsigned id, float radius, float speed, Ve
     ParticleMgr* mgr = &gParticleSystem;
     Emitter* e = mgr->GetEmitter(id);
     if (e->id != id) return 0;
-    e->orbitAngle = fn_801CDF9C(&lbl_80406058, kTwoPi);
+    e->orbitAngle = Rand__FloatMax(&lbl_80406058, kTwoPi);
     e->orbitRadius = radius;
     e->orbitSpeed = speed;
     e->axis = axis;
@@ -219,7 +219,7 @@ extern "C" int Emitter__Activate(unsigned id)
     Emitter* e = gParticleSystem.GetEmitter(id);
     unsigned current = e->id;
     if (current != id) return 0;
-    if (fn_8029370C(current) != 0) return 0;
+    if (Emitter__IsLocked(current) != 0) return 0;
     e->flags |= kEmitterActive;
     Emitter__ResetEmissionState(e);
     return 1;
@@ -230,7 +230,7 @@ extern "C" int Emitter__Deactivate(unsigned id)
     Emitter* e = gParticleSystem.GetEmitter(id);
     unsigned current = e->id;
     if (current != id) return 0;
-    if (fn_8029370C(current) != 0) return 0;
+    if (Emitter__IsLocked(current) != 0) return 0;
     e->flags &= ~kEmitterActive;
     return 1;
 }
@@ -243,7 +243,7 @@ extern "C" int Emitter__IsActive(unsigned id)
 }
 
 // Whether kEmitterLocked is set.
-extern "C" int fn_8029370C(unsigned id)
+extern "C" int Emitter__IsLocked(unsigned id)
 {
     Emitter* e = gParticleSystem.GetEmitter(id);
     if (e->id != id) return 0;
@@ -275,7 +275,7 @@ extern "C" void Emitter__ResetEmissionState(Emitter* e)
 }
 
 // Update of an emitter for one frame. Particles that were due since the last frame start on the way of the emitter.
-extern "C" void fn_80293840(Emitter* e)
+extern "C" void Emitter__Update(Emitter* e)
 {
     Vec3f place;
     Vec3f start;
@@ -297,7 +297,7 @@ extern "C" void fn_80293840(Emitter* e)
     if (e->life != 0.0f) {
         e->life -= dt;
         if (e->life <= 0.0f) {
-            ParticleEmitter_Kill(e->id);
+            ParticleEmitter__Kill(e->id);
             return;
         }
     }
@@ -355,20 +355,20 @@ extern "C" void fn_80293840(Emitter* e)
         }
     }
     if (e->flags & kEmitterOnParticle) {
-        e->pos = *fn_802926DC(e->particle);
+        e->pos = *Particle__GetOrbitPosition(e->particle);
         if (e->particle->flags & kParticleNew) return;
     }
 
     int visible = 0;
     lbl_803D616C.center = *e->anchor;
     lbl_803D616C.radius = e->radius;
-    char* frustum = fn_8029B680();
+    char* frustum = SceneMgr__FirstFrustum();
     while (frustum) {
-        if (fn_80271F4C(frustum, &lbl_803D616C, 0)) {
+        if (Frustum__TestSphereIn(frustum, &lbl_803D616C, 0)) {
             visible = 1;
             frustum = 0;
         } else {
-            frustum = fn_8029B6B0();
+            frustum = SceneMgr__NextFrustum();
         }
     }
     if (!visible) {
@@ -411,7 +411,7 @@ extern "C" void fn_80293840(Emitter* e)
     }
 
     float step = e->interval;
-    if (e->intervalVar) step = fn_8029243C(step, e->intervalVar);
+    if (e->intervalVar) step = Particle__RandomizeFloat(step, e->intervalVar);
     // A fast emitter emits by its way instead.
     if (e->distInterval != 0.0f && (e->nearDist == kNoNearDist || !(dist >= e->nearDist))) {
         way = place - e->last;
@@ -493,27 +493,27 @@ extern "C" void fn_80293840(Emitter* e)
             case kEmitterWake:
             case kEmitterOrbit4:
             case kEmitterFade:
-                fn_8028E998(e->mtx);
-                fn_8028E9A4(e->target);
+                ParticleMgr__SetNextEffectMatrix(e->mtx);
+                ParticleMgr__SetNextEffectTarget(e->target);
                 SpawnParticles(e->library, e->effect, &start, dir, speed, vel, -e->timer, e->size * scale, alpha, e->sizeVar, flags,
                                e->ownColor, view, e->planes, e->path, 0);
                 break;
             case kEmitterBox:
-                fn_80295050(e, view);
+                Emitter__UpdateBox(e, view);
                 break;
             case kEmitterWakePair:
                 sideStart = start;
                 sideStart.x += side.x;
                 sideStart.z += side.z;
-                fn_8028E998(e->mtx);
-                fn_8028E9A4(e->target);
+                ParticleMgr__SetNextEffectMatrix(e->mtx);
+                ParticleMgr__SetNextEffectTarget(e->target);
                 SpawnParticles(e->library, e->effect, &sideStart, &leftDir, speed, vel, -e->timer, e->size * scale, alpha, e->sizeVar,
                                flags, e->ownColor, view, e->planes, e->path, 0);
                 sideStart = start;
                 sideStart.x -= side.x;
                 sideStart.z -= side.z;
-                fn_8028E998(e->mtx);
-                fn_8028E9A4(e->target);
+                ParticleMgr__SetNextEffectMatrix(e->mtx);
+                ParticleMgr__SetNextEffectTarget(e->target);
                 SpawnParticles(e->library, e->effect, &sideStart, &rightDir, speed, vel, -e->timer, e->size * scale, alpha, e->sizeVar,
                                flags, e->ownColor, view, e->planes, e->path, 0);
                 break;
@@ -524,11 +524,11 @@ extern "C" void fn_80293840(Emitter* e)
         }
     }
     e->prev = place;
-    if (e->flags & kEmitterOnce) ParticleEmitter_Kill(e->id);
+    if (e->flags & kEmitterOnce) ParticleEmitter__Kill(e->id);
 }
 
 // Removes an emitter at once; its particles live on.
-extern "C" int ParticleEmitter_Kill(unsigned id)
+extern "C" int ParticleEmitter__Kill(unsigned id)
 {
     ParticleMgr* mgr = &gParticleSystem;
     Emitter* e = mgr->GetEmitter(id);

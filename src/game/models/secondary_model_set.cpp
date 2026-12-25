@@ -14,11 +14,11 @@ struct SceneMgr {
 extern "C" {
 extern SceneMgr lbl_803D6A08;
 
-SecondaryModel* fn_8027937C(SecondaryModel* self, ClothDef* def, Instance* owner, MeshLOD* lod, const char* section);
-void fn_80279C30(SecondaryModel* self);
-int fn_80279C40(SecondaryModel* self, float dt, int byDistance);
-void fn_8027B758(SecondaryModel* self, Vec3f* lo, Vec3f* hi, int grow);
-void fn_8027FE8C(SecondaryModel* self, U32 color);
+SecondaryModel* SecondaryModel__Construct(SecondaryModel* self, ClothDef* def, Instance* owner, MeshLOD* lod, const char* section);
+void SecondaryModel__Reset(SecondaryModel* self);
+int SecondaryModel__Update(SecondaryModel* self, float dt, int byDistance);
+void SecondaryModel__GetBounds(SecondaryModel* self, Vec3f* lo, Vec3f* hi, int grow);
+void SecondaryModel__SetColor(SecondaryModel* self, U32 color);
 }
 
 // Adds the offset to the address as numbers: `instances + i` gives another order of the operands.
@@ -28,7 +28,7 @@ static inline SecondaryModel* ModelOf(const SecondaryModelSet* set, int i) { ret
 extern "C" {
 
 // The constructor: room for `capacity` models that follow the instance `owner`.
-SecondaryModelSet* fn_8028016C(SecondaryModelSet* set, int capacity, Instance* owner)
+SecondaryModelSet* SecondaryModelSet__Construct(SecondaryModelSet* set, int capacity, Instance* owner)
 {
     set->owner = owner;
     set->capacity = capacity;
@@ -59,33 +59,33 @@ void SecondaryModelSet__Destroy(SecondaryModelSet* set, int flags)
 int SecondaryModelSet__AddModel(SecondaryModelSet* set, ClothDef* def, CActor* actor)
 {
     if (set->count >= set->capacity) return 0;
-    SecondaryModel* model = fn_8027937C((SecondaryModel*)operator new(sizeof(SecondaryModel)), def, set->owner, 0, 0);
+    SecondaryModel* model = SecondaryModel__Construct((SecondaryModel*)operator new(sizeof(SecondaryModel)), def, set->owner, 0, 0);
     InstanceInfo* info = new InstanceInfo;
-    if (!fn_801BD8DC(model, &set->instances[set->count], info, 1)) {
+    if (!Instance__InitFromEffect(model, &set->instances[set->count], info, 1)) {
         delete info;
         delete model;
         return 0;
     }
     info->actor = actor;
-    fn_8029AEA0(&set->instances[set->count], 0, 0);
+    SceneMgr__AttachInstance(&set->instances[set->count], 0, 0);
     set->count++;
     return 1;
 }
 
 void SecondaryModelSet__SetVisibilitySetByName(SecondaryModelSet* set, const char* name)
 {
-    for (int i = 0; i < set->count; i++) fn_8029AEA0(&set->instances[i], 0, (int)name);
+    for (int i = 0; i < set->count; i++) SceneMgr__AttachInstance(&set->instances[i], 0, (int)name);
 }
 
 void SecondaryModelSet__SetVisibilitySetByIndex(SecondaryModelSet* set, int index)
 {
-    for (int i = 0; i < set->count; i++) fn_8029B220(&set->instances[i], index, 0);
+    for (int i = 0; i < set->count; i++) SceneMgr__AttachInstanceToPartition(&set->instances[i], index, 0);
 }
 
 // All models show their rest pose in the next update.
-void fn_80280490(SecondaryModelSet* set)
+void SecondaryModelSet__Reset(SecondaryModelSet* set)
 {
-    for (int i = 0; i < set->count; i++) fn_80279C30(ModelOf(set, i));
+    for (int i = 0; i < set->count; i++) SecondaryModel__Reset(ModelOf(set, i));
 }
 
 // Updates the models up to the first one that runs the full simulation: those after it stand still in this frame. The
@@ -94,7 +94,7 @@ void SecondaryModelSet__Update(SecondaryModelSet* set, float dt)
 {
     set->simulated = 0;
     for (int i = 0; i < set->count; i++) {
-        set->simulated = set->simulated || fn_80279C40(ModelOf(set, i), dt, set->instances[i].info->drawnFrame == lbl_803D6A08.frame);
+        set->simulated = set->simulated || SecondaryModel__Update(ModelOf(set, i), dt, set->instances[i].info->drawnFrame == lbl_803D6A08.frame);
         Instance* inst = At(set, i);
         inst->effect->UpdateBounds(inst);
     }
@@ -107,16 +107,16 @@ void SecondaryModelSet__SetUpdateMode(SecondaryModelSet* set, Colliders* collide
 }
 
 // Grows a box by the bounds of the models, or sets it to them. The original takes the first model every time.
-void fn_8028060C(SecondaryModelSet* set, Vec3f* lo, Vec3f* hi, int grow)
+void SecondaryModelSet__GetBounds(SecondaryModelSet* set, Vec3f* lo, Vec3f* hi, int grow)
 {
-    fn_8027B758(ModelOf(set, 0), lo, hi, grow);
-    for (int i = 0; i < set->count; i++) fn_8027B758(ModelOf(set, 0), lo, hi, 1);
+    SecondaryModel__GetBounds(ModelOf(set, 0), lo, hi, grow);
+    for (int i = 0; i < set->count; i++) SecondaryModel__GetBounds(ModelOf(set, 0), lo, hi, 1);
 }
 
 // Gives all vertices of the models this colour.
-void fn_80280674(SecondaryModelSet* set, U32 color)
+void SecondaryModelSet__SetColor(SecondaryModelSet* set, U32 color)
 {
-    for (int i = 0; i < set->count; i++) fn_8027FE8C(ModelOf(set, i), color);
+    for (int i = 0; i < set->count; i++) SecondaryModel__SetColor(ModelOf(set, i), color);
 }
 
 }

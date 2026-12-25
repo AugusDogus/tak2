@@ -7,7 +7,7 @@ CProtagonist::CProtagonist(const TypeId& id) : CActor(id)
 {
     ObbShape* obb = &box;
     chainLayers.Clear();
-    fn_8022944C(obb, &rot, (int)&pos, 0);
+    OrientedBox__Construct(obb, &rot, (int)&pos, 0);
     nonProtagonist = 0;
     groupNode = 0;
     F32* v = unk_174;       // unk_174[i] for all four gives other code

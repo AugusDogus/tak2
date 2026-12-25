@@ -49,7 +49,7 @@ void TitleScreen::FadeOut() {
     logo.anims->treeColor.a.SetKey(fadeTime, 0.0f);
     logo.anims->treeColor.a.Restart(0);
     pressStart.HideSelf();
-    fn_802B3F94(1);
+    Gfx__SetClearColorEnabled(1);
 }
 
 // Called when the state of the title screen has changed: starts the fade after START, else opens the main menu.
@@ -61,14 +61,14 @@ void TitleScreen::TitleScreen_v126() {
         gGame->unk_00C8 = 0;
         gGame->dinkyLevel = LEVEL_D_PHNX;
     } else {
-        fn_80066BB8(gWorld);
+        CWorld__SetupMainMenu(gWorld);
         gWorld->setup->state = SETUP_MAIN_MENU;
         gGame->moviePlaying = 0;
         gGame->idleTime = 0.0f;
     }
 }
 
-void TitleScreen::TitleScreen_v127() { fn_802B3F94(1); }
+void TitleScreen::TitleScreen_v127() { Gfx__SetClearColorEnabled(1); }
 
 void TitleScreen::Update() {
     MenuPage::Update();
@@ -90,7 +90,7 @@ void TitleScreen::Update() {
 }
 
 // TitleScreen::Clear
-extern "C" void fn_8005F878(TitleScreen* self) { self->logo.Clear(); }
+extern "C" void TitleScreen__Clear(TitleScreen* self) { self->logo.Clear(); }
 
 void TitleScreen::MenuPage_v116() {}
 void TitleScreen::MenuPage_v117() {}

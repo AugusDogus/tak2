@@ -32,7 +32,7 @@ StickCamera::StickCamera()
 
 // Makes this the camera of its player and remembers the camera to return to.
 // Outside of the interact mode the eye is unlocked.
-extern "C" void fn_800051B0(StickCamera* self)
+extern "C" void StickCamera__Start(StickCamera* self)
 {
     CCameraMgr* camera = self->player->camera;
     int current = camera->stack.CurrentId();
@@ -42,16 +42,16 @@ extern "C" void fn_800051B0(StickCamera* self)
 }
 
 // Returns to the camera from before without a blend: transitions stay off afterwards. A FollowCamera goes on from the view of this one.
-extern "C" void fn_800052D4(StickCamera* self)
+extern "C" void StickCamera__End(StickCamera* self)
 {
     self->eyeLocked = 0;
     CCameraMgr* camera = self->player->camera;
     if (camera->stack.CurrentId() == kStickCam) {
-        fn_80215158(camera, 1.0f);
+        CCameraMgr__SetBlendTime(camera, 1.0f);
         camera->blending = 0;
         camera->SetMode(self->savedCamera);
         if (self->savedCamera == kFollowCam) {
-            FollowCamera* follow = (FollowCamera*)CameraList_Find(&camera->stack, kFollowCam);
+            FollowCamera* follow = (FollowCamera*)CameraList__Find(&camera->stack, kFollowCam);
             follow->eye = self->eye;
             follow->focus = self->look;
             follow->targetGrip = self->look;
@@ -77,23 +77,23 @@ void StickCamera::ComputeMatrix(Mtx44* out)
     SetY(look, dy * 0.25f + oldY);
     Camera__TryComputeHeadingBetweenXZPoints(&eye, look.x, Z(look), &heading);
     heading = Rad(heading);
-    fn_8021428C(&eye, &look, &up, out);
+    Mtx44__LookAt(&eye, &look, &up, out);
 }
 
 // Sets xModelOffset, which nothing here reads.
-extern "C" void fn_800055D4(StickCamera* self, float offset)
+extern "C" void StickCamera__SetXModelOffset(StickCamera* self, float offset)
 {
     if (offset != kStickCamUnset) self->xModelOffset = offset;
 }
 
 // Sets the angle in degrees and the distance; -1000 as the distance keeps the old one, as the angle it turns the angle off.
-extern "C" void fn_800055EC(StickCamera* self, float distance, float angle)
+extern "C" void StickCamera__SetDistanceAndAngle(StickCamera* self, float distance, float angle)
 {
     self->angle = angle;
     if (distance != kStickCamUnset) self->distance = distance;
 }
 
-extern "C" void fn_80005608(StickCamera* self, float height) { self->focusAboveActor = height; }
+extern "C" void StickCamera__SetFocusAboveActor(StickCamera* self, float height) { self->focusAboveActor = height; }
 
 void Camera::Camera_v02() {}
 

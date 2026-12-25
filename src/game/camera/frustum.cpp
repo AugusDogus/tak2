@@ -7,10 +7,10 @@ extern "C" {
 extern const F32 lbl_80406F70;      // pi / 2
 extern Vec3f lbl_803D60DC[8];       // the corners that are worked on
 void AABB__SetEmpty(Aabb* box);
-void fn_8026FB34(Aabb* box, const Vec3f* p, int n);
-int fn_8026FD28(const Aabb* a, const Aabb* b, Aabb* common);
+void AABB__AddPoints(Aabb* box, const Vec3f* p, int n);
+int AABB__Intersect(const Aabb* a, const Aabb* b, Aabb* common);
 int AABB__OverlapsSphereBounds(const Aabb* box, const Sphere* s);
-void fn_802709EC(Frustum* f, int fogOn, float fogStart, float fogEnd);
+void Frustum__SetFog(Frustum* f, int fogOn, float fogStart, float fogEnd);
 }
 
 // Indices of Frustum::local and Frustum::world.
@@ -41,7 +41,7 @@ static inline void SetRectangle(Vec3f* v, float x, float y, float z)
 }
 
 // Sets up the volume in camera space, looking along -z. fov is the vertical field of view in degrees.
-extern "C" void fn_802706B4(Frustum* f, float nearClip, float farClip, int fogOn, float fogStart, float fogEnd, float fov,
+extern "C" void Frustum__Setup(Frustum* f, float nearClip, float farClip, int fogOn, float fogStart, float fogEnd, float fov,
                             float aspect)
 {
     float halfY = fov * 0.5f;
@@ -62,7 +62,7 @@ extern "C" void fn_802706B4(Frustum* f, float nearClip, float farClip, int fogOn
     f->local[kPlaneRight].d = 0.0f;
     MirrorX(f->local[kPlaneLeft].n, f->local[kPlaneRight].n);
     f->local[kPlaneLeft].d = 0.0f;
-    fn_802709EC(f, fogOn, fogStart, fogEnd);
+    Frustum__SetFog(f, fogOn, fogStart, fogEnd);
     float slopeY = tanf(halfY);
     float slopeX = tanf(halfX);
     float z = -nearClip;
@@ -75,7 +75,7 @@ extern "C" void fn_802706B4(Frustum* f, float nearClip, float farClip, int fogOn
 }
 
 // Sets the fog planes. Fog that ends before the far plane hides what is behind its end.
-extern "C" void fn_802709EC(Frustum* f, int fogOn, float fogStart, float fogEnd)
+extern "C" void Frustum__SetFog(Frustum* f, int fogOn, float fogStart, float fogEnd)
 {
     if (fogOn) {
         if (fogEnd < -f->local[kPlaneFar].d) {
@@ -104,7 +104,7 @@ static inline Vec3f RotateTo(Vec3f& r, const Vec3f& v, const Mtx44& m)
 }
 
 // Moves the planes and corners to world space and rebuilds the bounds.
-extern "C" void fn_80270A7C(Frustum* f, const Mtx44* cameraToWorld)
+extern "C" void Frustum__TransformToWorld(Frustum* f, const Mtx44* cameraToWorld)
 {
     Vec3f p;
     for (int i = 0; i < 8; i++) {
@@ -115,11 +115,11 @@ extern "C" void fn_80270A7C(Frustum* f, const Mtx44* cameraToWorld)
     }
     for (int i = 0; i < 8; i++) lbl_803D60DC[i] = cameraToWorld->Transform(f->corners[i]);
     AABB__SetEmpty(&f->bounds);
-    fn_8026FB34(&f->bounds, lbl_803D60DC, 8);
+    AABB__AddPoints(&f->bounds, lbl_803D60DC, 8);
     // The bounds for the sky: the near rectangle and the one at the depth of the sky.
     for (int i = 0; i < 4; i++) lbl_803D60DC[4 + i] = cameraToWorld->Transform(f->skyCorners[i]);
     AABB__SetEmpty(&f->skyBounds);
-    fn_8026FB34(&f->skyBounds, lbl_803D60DC, 8);
+    AABB__AddPoints(&f->skyBounds, lbl_803D60DC, 8);
 }
 
 // Distance of a point from a world plane, positive outside. As a macro, because Plane::Dist loads the members in another order.
@@ -148,7 +148,7 @@ static inline int RejectSphere()
 
 // Sphere against the volume: 0 outside, 1 its centre is inside, 2 only a part of it is inside. When given, `crossed` receives
 // 1 + the first plane that cuts the sphere, 0 for none. The last parameter is not used.
-extern "C" int fn_80270DF8(Frustum* f, const Sphere* s, U8* crossed, int)
+extern "C" int Frustum__TestSphere(Frustum* f, const Sphere* s, U8* crossed, int)
 {
     float r = s->radius;
     float minusR = -r;
@@ -210,7 +210,7 @@ done:
 
 // Box against the volume: 0 when it is outside one of the planes, else 1. When given, `crossed` receives 1 + the first plane
 // that cuts the box, 0 for none.
-extern "C" int fn_8027144C(Frustum* f, const Aabb* box, U8* crossed)
+extern "C" int Frustum__TestAABB(Frustum* f, const Aabb* box, U8* crossed)
 {
     int i;
     lbl_803D60DC[0] = box->lo;
@@ -285,12 +285,12 @@ static inline void SelectBounds(int sky)
     }
 }
 
-// The tests below use the current frustum (fn_802720AC) and return 0 for what is outside.
+// The tests below use the current frustum (Frustum__SetCurrent) and return 0 for what is outside.
 extern "C" int Frustum__TestAABBCurrent(const Aabb* box, int sky)
 {
     SelectBounds(sky);
     int visible;
-    if (fn_8026FD28(lbl_80406068->testBounds, box, 0)) visible = fn_8027144C(lbl_80406068, box, 0);
+    if (AABB__Intersect(lbl_80406068->testBounds, box, 0)) visible = Frustum__TestAABB(lbl_80406068, box, 0);
     else visible = 0;
     return visible;
 }
@@ -301,30 +301,30 @@ extern "C" int Frustum__TestSphereCurrent(const Sphere* s, int sky)
     int overlaps = AABB__OverlapsSphereBounds(lbl_80406068->testBounds, s);
     int visible = 0;
     if (overlaps != 0) {
-        int result = fn_80270DF8(lbl_80406068, s, 0, 0);
+        int result = Frustum__TestSphere(lbl_80406068, s, 0, 0);
         visible = 1;
         if (result == 0) visible = 0;
     }
     return visible;
 }
 
-extern "C" int fn_80271F0C(const Sphere* s, int sky) { return Frustum__TestSphereCurrent(s, sky); }
+extern "C" int Frustum__IsSphereVisible(const Sphere* s, int sky) { return Frustum__TestSphereCurrent(s, sky); }
 
-extern "C" int fn_80271F2C(const Aabb* box, int sky) { return Frustum__TestAABBCurrent(box, sky); }
+extern "C" int Frustum__IsAABBVisible(const Aabb* box, int sky) { return Frustum__TestAABBCurrent(box, sky); }
 
-extern "C" void fn_802720AC(Frustum* f);
+extern "C" void Frustum__SetCurrent(Frustum* f);
 
 // The same with a given frustum, which becomes the current one.
-extern "C" int fn_80271F4C(Frustum* f, const Sphere* s, int sky)
+extern "C" int Frustum__TestSphereIn(Frustum* f, const Sphere* s, int sky)
 {
-    fn_802720AC(f);
-    return fn_80271F0C(s, sky);
+    Frustum__SetCurrent(f);
+    return Frustum__IsSphereVisible(s, sky);
 }
 
-extern "C" int fn_80271F88(Frustum* f, const Aabb* box, int sky)
+extern "C" int Frustum__TestAABBIn(Frustum* f, const Aabb* box, int sky)
 {
-    fn_802720AC(f);
-    return fn_80271F2C(box, sky);
+    Frustum__SetCurrent(f);
+    return Frustum__IsAABBVisible(box, sky);
 }
 
 // For an object with both: the planes are tested with the box only when the centre of the sphere is outside. `crossed` is just
@@ -332,19 +332,19 @@ extern "C" int fn_80271F88(Frustum* f, const Aabb* box, int sky)
 extern "C" int Frustum__TestSphereAndAABBCurrent(const Sphere* s, const Aabb* box, U8* crossed, int unused, int sky)
 {
     SelectBounds(sky);
-    if (fn_8026FD28(lbl_80406068->testBounds, box, 0) == 0) return 0;
+    if (AABB__Intersect(lbl_80406068->testBounds, box, 0) == 0) return 0;
     if (crossed) *crossed = 0;
-    int result = fn_80270DF8(lbl_80406068, s, 0, unused);
+    int result = Frustum__TestSphere(lbl_80406068, s, 0, unused);
     if (result == 0) return 0;
     int visible = 1;
-    if (result != 1) visible = fn_8027144C(lbl_80406068, box, 0);
+    if (result != 1) visible = Frustum__TestAABB(lbl_80406068, box, 0);
     return visible;
 }
 
 // Sets the current frustum.
-extern "C" void fn_802720AC(Frustum* f) { lbl_80406068 = f; }
+extern "C" void Frustum__SetCurrent(Frustum* f) { lbl_80406068 = f; }
 
-extern "C" int fn_802720B4(const Sphere* s, const Aabb* box, U8* crossed, int unused, int sky)
+extern "C" int Frustum__IsSphereAndAABBVisible(const Sphere* s, const Aabb* box, U8* crossed, int unused, int sky)
 {
     return Frustum__TestSphereAndAABBCurrent(s, box, crossed, unused, sky);
 }

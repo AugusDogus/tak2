@@ -29,7 +29,7 @@ struct EnemyGroup {
     Array<EnemyGroupMember> members; // 0x04
 };
 
-static inline EnemyGroup* FindGroup(int id) { return (EnemyGroup*)fn_800B6220(id); }
+static inline EnemyGroup* FindGroup(int id) { return (EnemyGroup*)EnemyGroup__Find(id); }
 
 extern "C" {
 extern S32 gShadows;
@@ -67,7 +67,7 @@ void Enemy__SetState(ts_Actor* ts, int thread) {
 
 void Enemy__AddToGroup(ts_Actor* ts, int thread) {
     CActor* enemy = ts_PopActor(ts, thread, 0);
-    fn_800B64AC((char*)enemy, ts_PopInt(ts, thread));
+    CEnemy__SetGroup((char*)enemy, ts_PopInt(ts, thread));
 }
 
 // Pushes whether the actor is an enemy and the number of its group; 0 and -1 without an actor.
@@ -93,14 +93,14 @@ void Enemy__GetHealth(ts_Actor* ts, int thread) {
 void Enemy__SetSpawnedHeadingAndVelocity(ts_Actor* ts, int thread) {
     CEnemy* enemy = (CEnemy*)ts_PopInt(ts, thread);
     CSimple* spawner = (CSimple*)ts_PopActor(ts, thread, 1);
-    fn_80205B5C(enemy, spawner->angles.y, 0.0f, 0.0f);
+    CSimple__RotateToYAngle(enemy, spawner->angles.y, 0.0f, 0.0f);
     Vec3f vel;
     Vec3f* v = &vel;
     v->x = 0.0f;
     v->y = v->z = 3.0f;
     vel = vel * spawner->rot;
     enemy->vel = vel;
-    CEnemy_SetState(enemy, 0x1B);
+    CEnemy__SetState(enemy, 0x1B);
 }
 
 // Removes the enemies that were not placed in the level.
@@ -108,7 +108,7 @@ void Enemy__KillAllSpawned() {
     ActorListNode* n = gActorMgr->protagonists.Next(0);
     while (n) {
         CEnemy* enemy = (CEnemy*)(CActor*)n->actor;
-        if (IsType(enemy, kClass_Enemy) && enemy->unk_864 == 1) CActor_MarkForDeath(enemy, 0.0f);
+        if (IsType(enemy, kClass_Enemy) && enemy->unk_864 == 1) CActor__MarkForDeath(enemy, 0.0f);
         n = gActorMgr->protagonists.Next(n);
     }
 }
@@ -130,11 +130,11 @@ void EnemyGroup__Activate(ts_Actor* ts, int thread) {
             case 1:
                 enemy->envActive = 0;
                 enemy->envActiveLocked = mode;
-                CSimple_UpdateCollisionMask(enemy);
+                CSimple__UpdateCollisionMask(enemy);
                 enemy->Actor_v11(1);
                 break;
             case 2:
-                CActor_MarkForDeath(enemy, 0.0f);
+                CActor__MarkForDeath(enemy, 0.0f);
                 break;
             }
         }
@@ -151,7 +151,7 @@ void EnemyGroup__GetCount(ts_Actor* ts, int thread) {
 void EnemyGroup__GetNumShaman(ts_Actor* ts, int thread) {
     int count = 0;
     EnemyGroup* group = FindGroup(ts_PopInt(ts, thread));
-    if (group) count = fn_800D8010((char*)group, ENEMY_SHAMAN);
+    if (group) count = EnemyGroup__CountKind((char*)group, ENEMY_SHAMAN);
     ts_PushInt(ts, thread, count);
 }
 
@@ -185,7 +185,7 @@ void EnemyGroup__SurroundTak(ts_Actor* ts, int thread) {
                                                 WrapPi(angle + lbl_80406F68), -1);
             Cast__AddProtagonist(gActorMgr, catapult);
             SetDeleteWhenUnlisted(catapult, 1);
-            fn_800E7118((char*)catapult);
+            CCatapult__SetAutomatic((char*)catapult);
         }
     }
     EnemyGroup* group = FindGroup(wave);

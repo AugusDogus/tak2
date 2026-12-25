@@ -33,13 +33,13 @@ SIZE_CHECK(AvatarWaterPart, sizeof(WaterPoolFloater));
 #include "game/avatar_modes.h"
 
 extern "C" {
-void SetInventoryOwner(AvatarInventory* inventory, CAvatar* avatar) asm("fn_8011A85C");
+void SetInventoryOwner(AvatarInventory* inventory, CAvatar* avatar) asm("AvatarInventory__SetAvatar");
 }
 
 // Also clears the handles of the spirit attack: that has to happen before the text item behind them is made.
 inline AvatarVoicePart::AvatarVoicePart(CAvatar* avatar)
 {
-    fn_801C9E10(this, avatar);
+    AvatarVoice__Construct(this, avatar);
     avatar->spiritEmitter = 0;
     avatar->spiritSounds[0] = 0;
     avatar->spiritSounds[1] = 0;
@@ -109,6 +109,6 @@ CAvatar::CAvatar(AvatarInventory* items)
     selectShape = 0;
     restoring = 0;
     useEvent = 0;
-    fn_80118F64(this);
+    CAvatar__ResetDoorTimer(this);
     unk_6540 = 0.0f;
 }

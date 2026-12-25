@@ -59,7 +59,7 @@ struct DistortionWave {
 
     DistortionWave(int kind, float frequency, float amplitude) {
         table = 0;
-        fn_8002E950(this, kind, frequency, amplitude);
+        DistortionWave__Init(this, kind, frequency, amplitude);
     }
 };
 SIZE_CHECK(DistortionWave, 0x14);
@@ -73,69 +73,69 @@ extern S32 lbl_80406030;            // lbl_803D5B94 is set
 extern Vec3f lbl_803D5BC4[4];       // corners of the last scene that was faded
 extern S32 lbl_80406034;            // lbl_803D5BC4 was constructed
 
-void fn_80299760(int flags, Color from, Color to, float seconds, int additive, int gameTime, int scene, float distortSize, float distortAmplitude);
-void fn_80299798(int flags, Color to, float seconds, int additive, int gameTime, int scene, float distortSize, float distortAmplitude);
-Color fn_802998F0(int scene);
+void Fade__StartOutColors(int flags, Color from, Color to, float seconds, int additive, int gameTime, int scene, float distortSize, float distortAmplitude);
+void Fade__StartInColors(int flags, Color to, float seconds, int additive, int gameTime, int scene, float distortSize, float distortAmplitude);
+Color Fade__GetColor(int scene);
 void Fade__Kill(ScreenFade* fade);
-ScreenFade* fn_80299A44(int scene);
-void fn_80299A9C(U32 flags, float seconds, Color from, Color to, int additive, float distortSize, float distortAmplitude, int gameTime, int scene);
-Scene* fn_8029ABE0(U32 handle);
+ScreenFade* Fade__Find(int scene);
+void Fade__Start(U32 flags, float seconds, Color from, Color to, int additive, float distortSize, float distortAmplitude, int gameTime, int scene);
+Scene* SceneMgr__GetScene(U32 handle);
 
 // Starts fade out number `preset` of the table. For all functions here scene 0 is the whole screen.
-void fn_80299590(int preset, int gameTime, int scene) {
-    fn_80299760(lbl_803A8D54.fades[preset].flags, lbl_803A8D54.fades[preset].from, lbl_803A8D54.fades[preset].to,
+void Fade__StartOutPreset(int preset, int gameTime, int scene) {
+    Fade__StartOutColors(lbl_803A8D54.fades[preset].flags, lbl_803A8D54.fades[preset].from, lbl_803A8D54.fades[preset].to,
                 lbl_803A8D54.fades[preset].duration,
                 lbl_803A8D54.fades[preset].additive, gameTime, scene,
                 lbl_803A8D54.fades[preset].distortSize, lbl_803A8D54.fades[preset].distortAmplitude);
 }
 
 // Starts the fade in that belongs to fade out `preset`.
-void fn_80299610(int preset, int gameTime, int scene) {
-    fn_80299798(lbl_803A8D54.fades[preset].flags, lbl_803A8D54.fades[preset].from, lbl_803A8D54.fades[preset].duration,
+void Fade__StartInPreset(int preset, int gameTime, int scene) {
+    Fade__StartInColors(lbl_803A8D54.fades[preset].flags, lbl_803A8D54.fades[preset].from, lbl_803A8D54.fades[preset].duration,
                 lbl_803A8D54.fades[preset].additive, gameTime, scene,
                 lbl_803A8D54.fades[preset].distortSize, lbl_803A8D54.fades[preset].distortAmplitude);
 }
 
 // Fades out to a colour.
-void fn_80299680(int flags, float seconds, Color color, int additive, float distortSize, float distortAmplitude, int gameTime, int scene) {
-    fn_80299A9C(flags, seconds, color, color, additive, distortSize, distortAmplitude, gameTime, scene);
+void Fade__StartOut(int flags, float seconds, Color color, int additive, float distortSize, float distortAmplitude, int gameTime, int scene) {
+    Fade__Start(flags, seconds, color, color, additive, distortSize, distortAmplitude, gameTime, scene);
 }
 
 // Fades in from the colour that the last fade ended with.
-void fn_802996C4(int flags, float seconds, int additive, float distortSize, float distortAmplitude, int gameTime, int scene) {
-    Color color = fn_802998F0(scene);
-    fn_80299A9C(flags | kScreenFade_In, seconds, color, color, additive, distortSize, distortAmplitude, gameTime, scene);
+void Fade__StartIn(int flags, float seconds, int additive, float distortSize, float distortAmplitude, int gameTime, int scene) {
+    Color color = Fade__GetColor(scene);
+    Fade__Start(flags | kScreenFade_In, seconds, color, color, additive, distortSize, distortAmplitude, gameTime, scene);
 }
 
 // Fades out while the colour goes from one to another.
-void fn_80299760(int flags, Color from, Color to, float seconds, int additive, int gameTime, int scene, float distortSize, float distortAmplitude) {
-    fn_80299A9C(flags, seconds, from, to, additive, distortSize, distortAmplitude, gameTime, scene);
+void Fade__StartOutColors(int flags, Color from, Color to, float seconds, int additive, int gameTime, int scene, float distortSize, float distortAmplitude) {
+    Fade__Start(flags, seconds, from, to, additive, distortSize, distortAmplitude, gameTime, scene);
 }
 
 // Fades in while the colour goes from that of the last fade to another.
-void fn_80299798(int flags, Color to, float seconds, int additive, int gameTime, int scene, float distortSize, float distortAmplitude) {
-    Color from = fn_802998F0(scene);
-    fn_80299A9C(flags | kScreenFade_In, seconds, from, to, additive, distortSize, distortAmplitude, gameTime, scene);
+void Fade__StartInColors(int flags, Color to, float seconds, int additive, int gameTime, int scene, float distortSize, float distortAmplitude) {
+    Color from = Fade__GetColor(scene);
+    Fade__Start(flags | kScreenFade_In, seconds, from, to, additive, distortSize, distortAmplitude, gameTime, scene);
 }
 
 // Is the scene covered by a fade out that has ended?
-int fn_80299838(int scene) { return (fn_80299A44(scene)->flags >> 7) & 1; }
+int Fade__IsFadedOut(int scene) { return (Fade__Find(scene)->flags >> 7) & 1; }
 
 // Is a fade running?
-int fn_80299860(int scene) { return fn_80299A44(scene)->duration != 0.0f; }
+int Fade__IsActive(int scene) { return Fade__Find(scene)->duration != 0.0f; }
 
 int Fade__IsFadingOut(int scene) {
     int result = 0;
-    if (!(fn_80299A44(scene)->flags & kScreenFade_In))
-        if (fn_80299860(scene)) result = 1;
+    if (!(Fade__Find(scene)->flags & kScreenFade_In))
+        if (Fade__IsActive(scene)) result = 1;
     return result;
 }
 
 // Colour at the end of the last fade.
-Color fn_802998F0(int scene) { return fn_80299A44(scene)->to; }
+Color Fade__GetColor(int scene) { return Fade__Find(scene)->to; }
 
 // Lets the fade run in game time or in real time.
-void fn_8029992C(int gameTime, int scene) { fn_80299A44(scene)->useGameTime = gameTime; }
+void Fade__SetUseGameTime(int gameTime, int scene) { Fade__Find(scene)->useGameTime = gameTime; }
 
 void Fade__KillAll() {
     for (int i = 0; i < lbl_803D6BE0.fadeCount; i++) Fade__Kill(&lbl_803D6BE0.fades[i]);
@@ -146,7 +146,7 @@ void Fade__Kill(ScreenFade* fade) {
     if (fade->duration == 0.0f) return;
     U32 flags = fade->flags;
     fade->duration = 0.0f;
-    if (flags & kScreenFade_Distort) fn_802F8504();
+    if (flags & kScreenFade_Distort) ScreenRipples__Stop();
     flags = fade->flags;
     if (flags & kScreenFade_In) {
         if (fade->sprite) {
@@ -160,7 +160,7 @@ void Fade__Kill(ScreenFade* fade) {
 }
 
 // The fade of a scene, or that of the whole screen if the scene never had one.
-ScreenFade* fn_80299A44(int scene) {
+ScreenFade* Fade__Find(int scene) {
     if (scene) {
         for (int i = 1; i < lbl_803D6BE0.fadeCount; i++)
             if (scene == lbl_803D6BE0.fades[i].id) return &lbl_803D6BE0.fades[i];
@@ -169,7 +169,7 @@ ScreenFade* fn_80299A44(int scene) {
 }
 
 // Starts a fade. Distortion needs kScreenFade_Distort: distortSize belongs to its grid, distortAmplitude to its two waves.
-void fn_80299A9C(U32 flags, float seconds, Color from, Color to, int additive, float distortSize, float distortAmplitude, int gameTime, int scene) {
+void Fade__Start(U32 flags, float seconds, Color from, Color to, int additive, float distortSize, float distortAmplitude, int gameTime, int scene) {
     int i = 0;
     if (scene) {
         for (i = 1; i < lbl_803D6BE0.fadeCount; i++)
@@ -184,7 +184,7 @@ void fn_80299A9C(U32 flags, float seconds, Color from, Color to, int additive, f
     fade->flags = flags;
     if ((flags & kScreenFade_KindMask) == kFadeRandom) {
         fade->flags = flags & ~kScreenFade_KindMask;
-        fade->flags |= fn_8020CB54(0, 4);
+        fade->flags |= Random__IntRange(0, 4);
     }
     if (!fade->sprite) {
         if (!lbl_80406030) {
@@ -206,7 +206,7 @@ void fn_80299A9C(U32 flags, float seconds, Color from, Color to, int additive, f
                 for (int n = 4; n > 0; n--) {}      // the empty constructors of the static array
                 lbl_80406034 = 1;
             }
-            Vec4f& rect = fn_8029ABE0(scene)->view.viewport;
+            Vec4f& rect = SceneMgr__GetScene(scene)->view.viewport;
             lbl_803D5BC4[0].Set(rect.x, rect.y, 0.0f);
             lbl_803D5BC4[1].Set(rect.x + rect.z, rect.y, 0.0f);
             lbl_803D5BC4[2].Set(rect.x + rect.z, rect.y + rect.w, 0.0f);
@@ -214,7 +214,7 @@ void fn_80299A9C(U32 flags, float seconds, Color from, Color to, int additive, f
             corners = lbl_803D5BC4;
         }
         int priority = 0xFDFF - i;
-        fade->sprite = fn_8029F2E4(kQuadNoTexture, 0, (U16)priority, additive ? kQuadAdditive : 0, corners, 0, lbl_803A8EE4, -1);
+        fade->sprite = EffectHandle__Create(kQuadNoTexture, 0, (U16)priority, additive ? kQuadAdditive : 0, corners, 0, lbl_803A8EE4, -1);
         EffectHandle__GetInfo(fade->sprite, 0, 0, 0, &fade->colors);
         if (!fade->sprite) return;
     }
@@ -222,10 +222,10 @@ void fn_80299A9C(U32 flags, float seconds, Color from, Color to, int additive, f
         float attack = 0.0f, decay = 0.0f;
         if (flags & kScreenFade_In) decay = seconds;
         else attack = seconds;
-        fn_802F8128(20, 15, 0, distortSize);
-        fn_802F8F3C(0, 0.5f, 0.5f, 0.0f, 0.5f, attack, 0, 0.0f, decay, 1, 0,
+        ScreenRipples__Start(20, 15, 0, distortSize);
+        ScreenRipples__Add(0, 0.5f, 0.5f, 0.0f, 0.5f, attack, 0, 0.0f, decay, 1, 0,
                      new DistortionWave(DistortionWave::kSine, 0.8f, distortAmplitude));
-        fn_802F8F3C(1, 0.5f, 0.5f, 0.0f, 0.5f, attack, 0, 0.0f, decay, 1, 0,
+        ScreenRipples__Add(1, 0.5f, 0.5f, 0.0f, 0.5f, attack, 0, 0.0f, decay, 1, 0,
                      new DistortionWave(DistortionWave::kSine, 0.8f, distortAmplitude));
     }
     if (seconds == 0.0f) seconds = 0.001f;
@@ -234,19 +234,19 @@ void fn_80299A9C(U32 flags, float seconds, Color from, Color to, int additive, f
     if (fade->flags & kScreenFade_In) fade->time = -0.1f;
     fade->from = from;
     fade->to = to;
-    fade->lastTick = fn_801BC6C4();
+    fade->lastTick = Timer__GetMilliseconds();
     fade->useGameTime = gameTime;
     fade->flags |= kScreenFade_SkipStep;
 }
 
 // Moves all fades on and sets the colours of their sprites. A wipe has two passes of half the time, each for two of
 // the corners. When the game clock stands still, a fade in game time also stops those behind it.
-void fn_80299ED0() {
+void Fade__UpdateAll() {
     RenderSettings* settings = &lbl_803D6BE0;
     for (int i = 0; i < lbl_803D6BE0.fadeCount; i++) {
         ScreenFade* fade = &settings->fades[i];
         if (fade->duration == 0.0f) continue;
-        int now = fn_801BC6C4();
+        int now = Timer__GetMilliseconds();
         U32 ticks = now - fade->lastTick;
         fade->lastTick = now;
         float dt = (float)ticks * 0.001f;

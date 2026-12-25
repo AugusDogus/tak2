@@ -10,17 +10,17 @@ void CopyBytes(void*, const void*, unsigned) asm("memcpy");
 FileHandle* OpenHandle(const char* name, S32* error, int flags) asm("FileHandle__Open");
 char* FindSection(int type, const char* name, DatabaseFile* database, S32* size) asm("dblFindSection");
 
-File* fn_801C02A8(const char* name);
-CompressedBlock* fn_801C02F8(const char* name);
-int fn_801C0280(File* file, const char* name);
-int fn_801BF63C(File* file, const char* name, int mode, int);
+File* File__FindRegistered(const char* name);
+CompressedBlock* CompressedBlock__FindRegistered(const char* name);
+int File__Register(File* file, const char* name);
+int File__Open_801BF63C(File* file, const char* name, int mode, int);
 int File__Release(File* file);
 void File__Flush(File* file);
-int File_Write(File* file, const char* data, int size);
+int File__Write(File* file, const char* data, int size);
 void File__RemapPath(char* path, const char* name);
 
 // Makes an empty file.
-File* fn_801BF4E4(File* file) {
+File* File__Construct(File* file) {
     file->data = 0;
     file->ownsData = 1;
     file->pos = 0;
@@ -32,24 +32,24 @@ File* fn_801BF4E4(File* file) {
 }
 
 // Bit 0 of `flags`: also frees the File itself.
-void File_Close(File* file, int flags) {
+void File__Close(File* file, int flags) {
     File__Release(file);
     if (flags & 1) Heap_Delete(file);
 }
 
 // Whether the file exists. If the name is replaced by File__RemapPath, this loads the database of that name.
-int fn_801BF550(const char* name) {
+int File__Exists_801BF550(const char* name) {
     char path[128];
     File__RemapPath(path, name);
-    if (!strcasecmp(path, name)) return fn_801B8BE8(name);
+    if (!strcasecmp(path, name)) return File__Exists_801B8BE8(name);
     return dblLoad(path, 0, 0) != 0;
 }
 
 // Opens a new File, 0 when that fails. The last parameter is not used.
-File* File_Open(const char* name, int mode, int unused) {
-    File* file = fn_801BF4E4((File*)operator new(sizeof(File)));
-    if (file && !fn_801BF63C(file, name, mode, unused)) {
-        File_Close(file, 3);
+File* File__Open_801BF5C4(const char* name, int mode, int unused) {
+    File* file = File__Construct((File*)operator new(sizeof(File)));
+    if (file && !File__Open_801BF63C(file, name, mode, unused)) {
+        File__Close(file, 3);
         return 0;
     }
     return file;
@@ -57,7 +57,7 @@ File* File_Open(const char* name, int mode, int unused) {
 
 // Opens `name` in an existing File. Reading looks for a registered file of that name, then for a registered packed block,
 // then for the database that File__RemapPath gives, and then for the file itself.
-int fn_801BF63C(File* file, const char* name, int mode, int) {
+int File__Open_801BF63C(File* file, const char* name, int mode, int) {
     char path[128];
     S32 error;
     S32 size;
@@ -73,7 +73,7 @@ int fn_801BF63C(File* file, const char* name, int mode, int) {
         file->writeCount = 0;
         return file->handle != 0;
     }
-    File* registered = fn_801C02A8(name);
+    File* registered = File__FindRegistered(name);
     if (registered) {
         file->data = registered->data;
         file->size = registered->size;
@@ -81,11 +81,11 @@ int fn_801BF63C(File* file, const char* name, int mode, int) {
         file->pos = 0;
         return 1;
     }
-    CompressedBlock* packed = fn_801C02F8(name);
+    CompressedBlock* packed = CompressedBlock__FindRegistered(name);
     if (packed) {
         file->size = Compress__GetUnpackedSize((char*)packed);
         file->data = (char*)MemAlloc(file->size, 0x20);
-        fn_801CF2D0((char*)packed, file->data);
+        Compress__UnpackBlock((char*)packed, file->data);
         file->ownsData = 1;
         file->pos = 0;
         return 1;
@@ -96,7 +96,7 @@ int fn_801BF63C(File* file, const char* name, int mode, int) {
     if (!database) {
         FileHandle* handle = OpenHandle(name, &error, 0);
         if (!handle) return 0;
-        size = fn_801B8FD4((int*)handle);
+        size = FileHandle__GetSize((int*)handle);
         if (size <= 0) {
             FileHandle__Close(handle, 0);
             return 0;
@@ -143,7 +143,7 @@ void File__Flush(File* file) {
     }
 }
 
-int fn_801BF94C(File* file) { return file->size; }
+int File__GetSize(File* file) { return file->size; }
 
 // Moves the position; 0 when the new one is outside the file. From the current position only the end is checked.
 int File__Seek(File* file, int offset, int whence) {
@@ -167,12 +167,12 @@ int File__Seek(File* file, int offset, int whence) {
         file->pos = offset;
         break;
     }
-    if (!file->data) fn_801B9010((int*)file->handle, file->pos);
+    if (!file->data) FileHandle__Seek((int*)file->handle, file->pos);
     return 1;
 }
 
 // Only for a file opened for writing.
-int File_Write(File* file, const char* data, int size) {
+int File__Write(File* file, const char* data, int size) {
     if (file->data) return 0;
     int end = file->pos + size;
     file->pos = end;
@@ -197,16 +197,16 @@ int File_Write(File* file, const char* data, int size) {
 }
 
 // Writes formatted text, which must not be longer than 1023 characters.
-void fn_801BFB08(File* file, const char* format, ...) {
+void File__Printf(File* file, const char* format, ...) {
     va_list args;
     va_start(args, format);
     char text[0x400];
     vsprintf(text, format, args);
-    File_Write(file, text, strlen(text));
+    File__Write(file, text, strlen(text));
 }
 
 // Reads up to `size` bytes; the result is the number of bytes read.
-int File_Read(File* file, void* out, int size) {
+int File__Read(File* file, void* out, int size) {
     if (!out || !file->data) return 0;
     int left = file->size - file->pos;
     if (!left) return 0;
@@ -217,7 +217,7 @@ int File_Read(File* file, void* out, int size) {
 }
 
 // Reads a line with its '\n', at most size - 1 characters; 0 at the end of the file.
-int fn_801BFC48(File* file, char* out, int size) {
+int File__ReadLine(File* file, char* out, int size) {
     if (!out || !file->data) return 0;
     int left = file->size - file->pos;
     if (!left) return 0;
@@ -255,32 +255,32 @@ void File__RemapPath(char* path, const char* name) {
     }
 }
 
-// Registers a file under its name, so that later File_Open calls share its contents. They are `data` when it is not null
+// Registers a file under its name, so that later File__Open_801BF5C4 calls share its contents. They are `data` when it is not null
 // (the File does not own them), else the file is read. A file that is registered already is returned as it is.
-File* fn_801BFD8C(const char* name, char* data, int size) {
-    File* registered = fn_801C02A8(name);
+File* File__OpenRegistered(const char* name, char* data, int size) {
+    File* registered = File__FindRegistered(name);
     if (registered) return registered;
     File* file;
     if (data) {
-        file = fn_801BF4E4((File*)operator new(sizeof(File)));
+        file = File__Construct((File*)operator new(sizeof(File)));
         file->data = data;
         file->size = size;
         file->ownsData = 0;
         file->pos = 0;
     } else {
-        file = File_Open(name, File::kRead, 0);
+        file = File__Open_801BF5C4(name, File::kRead, 0);
     }
     if (!file) return 0;
-    fn_801C0280(file, name);
+    File__Register(file, name);
     return file;
 }
 
 // Closes the registered files; the persistent ones only when `all` is 1.
 void File__DestroyAll(int all) {
-    for (File* file = (File*)fn_8027342C(kObjectFile); file; file = (File*)fn_8027345C()) {
+    for (File* file = (File*)Database__FirstObject(kObjectFile); file; file = (File*)Database__NextObject()) {
         if (!file->persistent || all == 1) {
             Database__UnloadType(file);
-            if (file) File_Close(file, 3);
+            if (file) File__Close(file, 3);
         }
     }
 }

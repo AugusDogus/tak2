@@ -113,7 +113,7 @@ typedef FindTargetEvent AreaAttackEvent;
 SIZE_CHECK(FindTargetEvent, 0x2C);
 
 // Receiver of events, a base of actors, managers and tuning tables (descriptive name). The constructor adds the object
-// to the list of all handlers, CEventDispatcher_Register makes it receive event groups.
+// to the list of all handlers, CEventDispatcher__Register makes it receive event groups.
 class EventHandler {
 public:
     GP(EventHandler) prev;        // registered receivers

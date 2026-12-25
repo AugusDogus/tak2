@@ -15,8 +15,8 @@
 extern "C" {
 extern S32 lbl_80405F88;                // state of the random numbers
 int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, float, float, int, float, float, int, int, int, int)
-    asm("ParticleEffect_Spawn");
-void ShakeCamera(float seconds, float amplitude, float speed, float near, float far, CCameraMgr* camera, Vec3f pos) asm("fn_80215348");
+    asm("ParticleEffect__Spawn");
+void ShakeCamera(float seconds, float amplitude, float speed, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 
 void Sheep__IsActorSheep(ts_Actor* ts, int thread) {
     CSimple* actor = (CSimple*)ts_PopActor(ts, thread, 0);
@@ -104,7 +104,7 @@ void Sheep__MovingForward(ts_Actor* ts) {
             dir = d;
             dir.Normalize();
             forward.Normalize();
-            if (Dot(dir, forward) > 0.866f) CEventDispatcher_SendTo(&gEvents, 0x2007F, 0, self, other);
+            if (Dot(dir, forward) > 0.866f) CEventDispatcher__SendTo(&gEvents, 0x2007F, 0, self, other);
         }
     }
 }
@@ -192,7 +192,7 @@ void Path__TFromPoint(ts_Actor* ts, int thread) {
     p->y = ts_PopFloat(ts, thread);
     p->z = ts_PopFloat(ts, thread);
     float distance = path->GetNearestDistance(point);
-    ts_PushFloat(ts, thread, distance / CPath_GetLength(path));
+    ts_PushFloat(ts, thread, distance / CPath__GetLength(path));
 }
 }
 
@@ -229,7 +229,7 @@ void PathORB__SetSpeed(ts_Actor* ts, int thread) {
     float wantedLead = ts_PopFloat(ts, thread);
     Path* path = (Path*)ts_PopInt(ts, thread);
     float scale = ts_PopFloat(ts, thread);
-    float length = CPath_GetLength(path);
+    float length = CPath__GetLength(path);
     float oldSpeed = self->speed;
     float lead = orbT * length - avatarT * length;
     float speed;
@@ -254,15 +254,15 @@ void Get_LevelScriptValue(ts_Actor* ts, int thread) {
     char path[0x80];
     int sectionOwned, nameOwned;
     float value;
-    sprintf(level, CWorld_GetLevelDir(fn_80066874()));
+    sprintf(level, CWorld__GetLevelDir(CWorld__GetInstance()));
     char* section = ts_PopString(ts, thread, &sectionOwned);
     char* name = ts_PopString(ts, thread, &nameOwned);
-    fn_80068070(gWorld, path, level);
-    fn_801C1D78(gConsole, section);
-    fn_801C211C(gConsole, section, path);
-    CConsole_BindFloat(1.0f, gConsole, section, name, &value, 0, 0, -1, 0);
-    CConsole_ExecVarFile(gConsole, section);
-    fn_801C1D78(gConsole, section);
+    CWorld__GetLevelFilePath(gWorld, path, level);
+    CmdCon__RemoveContext(gConsole, section);
+    CmdCon__SetContextScriptPath(gConsole, section, path);
+    CConsole__BindFloat(1.0f, gConsole, section, name, &value, 0, 0, -1, 0);
+    CConsole__ExecVarFile(gConsole, section);
+    CmdCon__RemoveContext(gConsole, section);
     if (sectionOwned && section) delete[] section;
     if (nameOwned && name) delete[] name;
     ts_PushFloat(ts, thread, value);
@@ -288,7 +288,7 @@ void Explode(ts_Actor* ts, int thread) {
     blast.innerRadius = innerRadius;
     blast.radius = radius;
     blast.power = power;
-    fn_801CA8D4(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_BLAST, &blast, self);
+    CEventDispatcher__SendToAll(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_BLAST, &blast, self);
     ShakeCamera(0.6f, 0.25f, 20.0f, 3.0f, 15.0f, gCameraMgr, pos);
     if (owned) delete effect;
 }

@@ -11,12 +11,12 @@ extern S32 lbl_80404E94;            // the card was just formatted: the menus ca
 extern S32 lbl_80404E84;            // the player went on without a save because the card is full
 extern void* lbl_80405F20;          // the running task
 
-void fn_800463DC(int result, void* arg);
-void fn_8004671C();
-void fn_800467F0(int task);
+void MemoryCardMenu__OnResult(int result, void* arg);
+void MemoryCardMenu__RunTask();
+void MemoryCardMenu__OnTaskExit(int task);
 
-void* Task_Start(void (*run)(), void (*onExit)(int task), int, int, int, int, int) asm("fn_801BBF5C");
-void SaveGame_SetSlotError(SaveGame* save, int slot, int error) asm("fn_80181DE0");
+void* Task_Start(void (*run)(), void (*onExit)(int task), int, int, int, int, int) asm("Task__Create");
+void SaveGame_SetSlotError(SaveGame* save, int slot, int error) asm("SaveGame__SetSlotError");
 }
 
 // Images in shell\gadgets.dbl.
@@ -74,7 +74,7 @@ static inline InputDevice* GetPlayerPad(int player) {
 
 static inline void StartNewGame(CWorld* world) {
     gGame->saveGame->anyValid = 0;
-    fn_80070D2C(world, 1);
+    CWorld__NewGame(world, 1);
 }
 
 void MemoryCardMenu::PickNewGame() {
@@ -91,7 +91,7 @@ void MemoryCardMenu::StartAction(Action a) {
     StopTask();
     if (!a) action = &MemoryCardMenu::MemoryCardMenu_v142;
     else action = a;
-    task = Task_Start(fn_8004671C, fn_800467F0, 0, 0, 0x10000, 0x10000, 3);
+    task = Task_Start(MemoryCardMenu__RunTask, MemoryCardMenu__OnTaskExit, 0, 0, 0x10000, 0x10000, 3);
 }
 
 void MemoryCardMenu::StopTask() {
@@ -110,18 +110,18 @@ void MemoryCardMenu::Update() {
     if (confirmList.IsOpen()) list = &confirmList;
     if (!list) return;
     int oldGame = games.games.GetSelectedId();
-    if (fn_8003CD40(0)) {
-        Sfx_Play2D("menu_up", 1.0f, 0, 2.0f);
+    if (MenuInput__UpPressed(0)) {
+        Sfx__Play2D("menu_up", 1.0f, 0, 2.0f);
         list->OnUp();
     }
-    if (fn_8003CE3C(0)) {
-        Sfx_Play2D("menu_down", 1.0f, 0, 2.0f);
+    if (MenuInput__DownPressed(0)) {
+        Sfx__Play2D("menu_down", 1.0f, 0, 2.0f);
         list->OnDown();
     }
-    if (fn_8003CF38(0)) list->OnLeft();
-    if (fn_8003D034(0)) list->OnRight();
-    if (fn_8003D130(0)) list->OnSelect();
-    if (fn_8003D1BC(0)) {
+    if (MenuInput__LeftPressed(0)) list->OnLeft();
+    if (MenuInput__RightPressed(0)) list->OnRight();
+    if (MenuInput__SelectPressed(0)) list->OnSelect();
+    if (MenuInput__CancelPressed(0)) {
         list->OnCancel();
         return;
     }
@@ -130,12 +130,12 @@ void MemoryCardMenu::Update() {
         if (!gGame->saveGame->slotErrors[slot] && slot <= 2) {
             games.Transition(0.2f, 0);
             confirmList.Init(games.GetTextures(), kGadgetPanel, 0, 1, 1);
-            confirmList.SetMessage(CMenuItem_Printf("Do you really want to delete Game %d?", slot + 1));
+            confirmList.SetMessage(CMenuItem__Printf("Do you really want to delete Game %d?", slot + 1));
             confirmList.message.SetWrapWidth(confirmList.GetWidth() * 0.8f);
             confirmList.SetMessageStyle(32.0f, -4.0f, 0.5f);
             confirmList.SetMessageShadow(1, 0xFF, 2, 2);
             confirmList.SetMessageColor(1.0f, 0.75f, 0.3f, 1.0f);
-            confirmList.SetTitle(CMenuItem_Printf("Delete Game %d", slot + 1));
+            confirmList.SetTitle(CMenuItem__Printf("Delete Game %d", slot + 1));
             confirmList.SetTitleColor(0.82f, 0.48f, 0.14f, 1.0f);
             confirmList.SetTitleStyle(48.0f, -4.0f, 0.5f);
             confirmList.SetTitleShadow(1, 0xFF, 2, 2);
@@ -149,7 +149,7 @@ void MemoryCardMenu::Update() {
             confirmList.SetIdleAnimation(1);
             confirmList.SetLayer(0xF000);
             confirmList.SetCancelId(kRefuseDelete);
-            confirmList.SetCallback(fn_800463DC, (int)this);
+            confirmList.SetCallback(MemoryCardMenu__OnResult, (int)this);
             confirmList.SetMargins(8.0f, 8.0f, 0.0f, 48.0f);
             confirmList.hints.SetHint(0, "Move", games.GetTextures(), kGadgetStick);
             confirmList.hints.SetHint(1, "Select", games.GetTextures(), kGadgetSelect);
@@ -157,7 +157,7 @@ void MemoryCardMenu::Update() {
             confirmList.hints.SetLabelStyles(32.0f, -4.0f, 0.0f);
         }
     }
-    int empty = gGfx->IsEmpty();
+    int empty = gMemoryCard->IsEmpty();
     if (empty == 1 && cardStatus == 0) {
         if (list == &games.games || list == &errorList) {
             list->Choose(kRetry);
@@ -168,7 +168,7 @@ void MemoryCardMenu::Update() {
     }
     cardStatus = empty;
     if (oldGame != games.games.GetSelectedId()) MemoryCardMenu_v140();
-    if (fn_8003D130(0)) list->OnSelect();
+    if (MenuInput__SelectPressed(0)) list->OnSelect();
 }
 
 void MemoryCardMenu::MemoryCardMenu_v142() {}
@@ -176,8 +176,8 @@ void MemoryCardMenu::MemoryCardMenu_v142() {}
 void MemoryCardMenu::FormatCard() {
     gEngine->resetBlocked = 1;
     ShowStatus("Formatting", "Please wait...\nDo not remove the Memory Card in Slot A or press the POWER Button.");
-    fn_801BC184(1.0f);
-    int error = gGfx->Format();
+    Task__SleepSeconds(1.0f);
+    int error = gMemoryCard->Format();
     gEngine->resetBlocked = 0;
     if (error && error != CARD_NO_FILE) {
         ((CardErrorMenu*)this)->ShowError(error);
@@ -185,7 +185,7 @@ void MemoryCardMenu::FormatCard() {
     }
     statusPanel.Transition(0.2f, 0);
     ShowStatus("Formatting", "Format Successful");
-    fn_801BC184(3.0f);
+    Task__SleepSeconds(3.0f);
     statusPanel.Transition(0.2f, 0);
     if (cardFormatted) {
         if (games.IsOpen()) games.Transition(0.2f, 0);
@@ -207,18 +207,18 @@ void MemoryCardMenu::MemoryCardMenu_v144() {}
 void MemoryCardMenu::DeleteGame() {
     gEngine->resetBlocked = 1;
     ShowStatus("Deleting Game", "Please wait...\nDo not remove the Memory Card in Slot A or press the POWER Button.");
-    int error = gGfx->MountSlot(0);
+    int error = gMemoryCard->MountSlot(0);
     float time = 0.0f;
     while (!error) {
-        fn_801BC144(0);
+        Task__SleepSteps(0);
         time += (float)gTime.delta * 0.001f;
         if (!(time <= 2.75f)) break;
-        error = gGfx->IsEmpty();
+        error = gMemoryCard->IsEmpty();
     }
     SaveGame* save = gGame->saveGame;
     if (!error) {
         SaveGame_SetSlotError(save, games.games.GetSelectedId() - kGame1, 1);
-        error = fn_80071A48(gGame->saveGame);
+        error = SaveGame__WriteToCard(gGame->saveGame);
         gGame->saveGame->anyValid = 0;
     }
     gEngine->resetBlocked = 0;
@@ -236,27 +236,27 @@ void MemoryCardMenu::DeleteGame() {
 void MemoryCardMenu::DeleteGameFile() {
     ShowStatus("Deleting File", "The Tak 2: The Staff of Dreams file is being deleted. Do not remove the Memory Card in Slot A or press the POWER Button.");
     gEngine->resetBlocked = 1;
-    int error = gGfx->MountSlot(0);
+    int error = gMemoryCard->MountSlot(0);
     if (error) {
         ShowCardStatus(error);
         return;
     }
     float time = 0.0f;
     while (!error) {
-        fn_801BC144(0);
+        Task__SleepSteps(0);
         time += (float)gTime.delta * 0.001f;
         if (!(time <= 4.0f)) break;
-        error = gGfx->IsSlotEmpty(0);
+        error = gMemoryCard->IsSlotEmpty(0);
     }
     SaveGame* save = gGame->saveGame;
-    fn_80181DD8(save, 0);
-    for (int i = 0; i <= 2; i++) fn_80181DB4(save, i);
+    SaveGame__SetAnyValid(save, 0);
+    for (int i = 0; i <= 2; i++) SaveGame__MarkSlotInvalid(save, i);
     if (!error) {
         save = gGame->saveGame;
-        fn_80181DD8(save, 0);
-        for (int i = 0; i <= 2; i++) fn_80181DB4(save, i);
+        SaveGame__SetAnyValid(save, 0);
+        for (int i = 0; i <= 2; i++) SaveGame__MarkSlotInvalid(save, i);
         save->anyValid = 0;
-        error = gGfx->DeleteFile();
+        error = gMemoryCard->DeleteFile();
     }
     gEngine->resetBlocked = 0;
     statusPanel.Transition(0.2f, 0);
@@ -266,7 +266,7 @@ void MemoryCardMenu::DeleteGameFile() {
 }
 
 // Result of any list of a memory card screen (arg).
-extern "C" void fn_800463DC(int result, void* arg) {
+extern "C" void MemoryCardMenu__OnResult(int result, void* arg) {
     MemoryCardMenu* menu = (MemoryCardMenu*)arg;
     if (!menu) return;
     menu->errorList.Transition(0.2f, 0);
@@ -274,13 +274,13 @@ extern "C" void fn_800463DC(int result, void* arg) {
     case kContinueWithoutSave:
         gWorld->hud->CloseMessage();
         gGame->setup.unk_24 = 2;
-        fn_800680E4(gWorld, -1, 0);
+        CWorld__LeaveLevel_800680E4(gWorld, -1, 0);
         break;
     case kContinueCardFull:
         lbl_80404E84 = 1;
         gWorld->hud->CloseMessage();
         gGame->setup.unk_24 = 2;
-        fn_800680E4(gWorld, -1, 0);
+        CWorld__LeaveLevel_800680E4(gWorld, -1, 0);
         break;
     case kConfirmOverwrite: menu->ConfirmOverwrite(); break;
     case kRefuseOverwrite: menu->RefuseOverwrite(); break;
@@ -320,7 +320,7 @@ extern "C" void fn_800463DC(int result, void* arg) {
 }
 
 // The task of StartAction: runs the action of the screen that owns it.
-extern "C" void fn_8004671C() {
+extern "C" void MemoryCardMenu__RunTask() {
     for (MemoryCardMenu* menu = lbl_80404E9C; menu; menu = menu->nextMenu) {
         if (menu->task == lbl_80405F20) {
             if (!menu->action) menu->action = &MemoryCardMenu::MemoryCardMenu_v142;
@@ -331,7 +331,7 @@ extern "C" void fn_8004671C() {
 }
 
 // Called when a task ends: its screen forgets it.
-extern "C" void fn_800467F0(int task) {
+extern "C" void MemoryCardMenu__OnTaskExit(int task) {
     for (MemoryCardMenu* menu = lbl_80404E9C; menu; menu = menu->nextMenu)
         if (menu->task == (void*)task) menu->task = 0;
 }

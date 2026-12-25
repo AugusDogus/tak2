@@ -14,7 +14,7 @@
 #include "game/world.h"
 
 extern "C" {
-// Tables by avatar surface type, the result of fn_80140F58.
+// Tables by avatar surface type, the result of AvatarRoamTuning__GetFootEffect.
 extern S32 lbl_803A2D90[21];                // not zero: footprints stay on it
 extern GP(const char) lbl_803A2DE4[21];     // step effects, walking: the foot that touched down
 extern GP(const char) lbl_803A2E38[21];     // the other foot
@@ -25,13 +25,13 @@ extern GP(const char) lbl_803A3084[21];     // landing effects
 extern GP(const char) lbl_803A30D8[21];     // slide effects
 extern F32 lbl_80406F8C;                    // 180 / pi
 
-void fn_80139748(AvatarModeRoam* self, Vec3f* pos);
-void fn_8013C2A4(AvatarModeRoam* self, CActor* ground);
-void fn_8013C8CC(AvatarModeRoam* self, int surface);
+void AvatarModeRoam__StepOnNapalm(AvatarModeRoam* self, Vec3f* pos);
+void AvatarModeRoam__SetGround(AvatarModeRoam* self, CActor* ground);
+void AvatarModeRoam__PlayStepSound(AvatarModeRoam* self, int surface);
 
-Vec3f BoneStart(CActor* actor, int bone) asm("fn_8023BAB8");            // model space
-Vec3f BoneEnd(CActor* actor, int bone) asm("fn_8023BA5C");              // model space
-Vec3f BoneWorldPosition(CActor* actor, int bone) asm("fn_8023BF5C");
+Vec3f BoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");            // model space
+Vec3f BoneEnd(CActor* actor, int bone) asm("CActor__GetBoneEndModelPos");              // model space
+Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 }
 
 // Feet in the arguments of the scripts.
@@ -40,12 +40,12 @@ enum {
     kRightFoot = 2
 };
 
-static inline int SurfaceType(AvatarModeRoam* self) { return fn_80140F58((char*)&self->tuning, self->surface); }
-static inline void PushResult(CAvatar* avatar, int value, int thread) { fn_8011507C((char*)avatar, value, thread); }
-static inline int PopInt(CAvatar* avatar, int thread) { return fn_801150AC((char*)avatar, thread); }
+static inline int SurfaceType(AvatarModeRoam* self) { return AvatarRoamTuning__GetFootEffect((char*)&self->tuning, self->surface); }
+static inline void PushResult(CAvatar* avatar, int value, int thread) { AvatarPushInt((char*)avatar, value, thread); }
+static inline int PopInt(CAvatar* avatar, int thread) { return AvatarPopInt((char*)avatar, thread); }
 static inline void SpawnEffect(const char* name, Vec3f* pos, float scale)
 {
-    ParticleEffect_Spawn(name, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, scale, 0, -1, 0, 0);
+    ParticleEffect__Spawn(name, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, scale, 0, -1, 0, 0);
 }
 
 extern "C" {
@@ -64,12 +64,12 @@ void MidAirDashLaunch(AvatarModeRoam* self)
             SetY(delta, 0.0f);
             self->avatar->vel += delta;
         }
-        fn_8013C2A4(self, 0);
+        AvatarModeRoam__SetGround(self, 0);
         self->unk_2830 = 0.0f;
         self->unk_28C8 = 1;
         self->unk_28CC = 1;
         PushResult(self->avatar, 1, 0);
-        Sfx_Play3D("Tak_glide", self->avatar, 1.0f, 0.0f, 0);
+        Sfx__Play3D("Tak_glide", self->avatar, 1.0f, 0.0f, 0);
     } else {
         PushResult(self->avatar, 0, 0);
     }
@@ -87,7 +87,7 @@ void TestFootprint(AvatarModeRoam* self)
         ts->threads[TS_THREAD_ANIM]->condition = 0;
         return;
     }
-    int length = fn_802AFEBC(ts->players[0].current);
+    int length = Animation__GetFrameCount(ts->players[0].current);
     int end = (first + 3) % length;
     if (end < first ? ((frame >= 0 && frame < end) || (frame >= first && frame < length)) : (frame >= first && frame < end)) {
         self->unk_2958 = foot;
@@ -103,7 +103,7 @@ void Footprint(AvatarModeRoam* self)
     int feet = PopInt(self->avatar, 0);
     if (!self->onGround && self->airborne) return;
     int surface = SurfaceType(self);
-    fn_8013C8CC(self, surface);
+    AvatarModeRoam__PlayStepSound(self, surface);
     Vec3f left = BoneWorldPosition(self->avatar, self->avatar->leftFootBone);
     SetY(left, self->avatar->CActor::pos.y + 0.05f);
     Vec3f right = BoneWorldPosition(self->avatar, self->avatar->rightFootBone);
@@ -126,21 +126,21 @@ void Footprint(AvatarModeRoam* self)
         if (allowed) {
             if (feet & kLeftFoot) {
                 ((GroundDecalSet*)(char*)self->avatar->footprints)->model = self->avatar->leftFootprint;
-                fn_802EABA0(self->avatar->footprints, &left, self->avatar->yaw * lbl_80406F8C);
+                GroundDecalSet__AddOnGround(self->avatar->footprints, &left, self->avatar->yaw * lbl_80406F8C);
             }
             if (feet & kRightFoot) {
                 ((GroundDecalSet*)(char*)self->avatar->footprints)->model = self->avatar->rightFootprint;
-                fn_802EABA0(self->avatar->footprints, &right, self->avatar->yaw * lbl_80406F8C);
+                GroundDecalSet__AddOnGround(self->avatar->footprints, &right, self->avatar->yaw * lbl_80406F8C);
             }
         }
     }
     if (feet & kLeftFoot) {
         Vec3f pos = left;
-        fn_80139748(self, &pos);
+        AvatarModeRoam__StepOnNapalm(self, &pos);
     }
     if (feet & kRightFoot) {
         Vec3f pos = right;
-        fn_80139748(self, &pos);
+        AvatarModeRoam__StepOnNapalm(self, &pos);
     }
     const char* stepping;
     const char* other;
@@ -167,8 +167,8 @@ void Footprint(AvatarModeRoam* self)
         leftEffect = stepping;
         break;
     }
-    ParticleEffect_Spawn(leftEffect, &left, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, self->avatar->light.intensity, 0, -1, 0, 0);
-    ParticleEffect_Spawn(rightEffect, &right, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, self->avatar->light.intensity, 0, -1, 0, 0);
+    ParticleEffect__Spawn(leftEffect, &left, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, self->avatar->light.intensity, 0, -1, 0, 0);
+    ParticleEffect__Spawn(rightEffect, &right, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, self->avatar->light.intensity, 0, -1, 0, 0);
 }
 
 void RollParticle(AvatarModeRoam* self)
@@ -199,12 +199,12 @@ void SlideParticle(AvatarModeRoam* self)
 }
 
 // Tells the napalm of the level where a foot touched down.
-void fn_80139748(AvatarModeRoam* self, Vec3f* pos)
+void AvatarModeRoam__StepOnNapalm(AvatarModeRoam* self, Vec3f* pos)
 {
     CWorld* world = gWorld;
     if (world->napalm) {
         Vec3f point = *pos;
-        fn_80083114((char*)(NapalmManager*)world->napalm, &point);
+        NapalmManager__StepAt((char*)(NapalmManager*)world->napalm, &point);
     }
 }
 
@@ -215,7 +215,7 @@ void HitTripWire(AvatarModeRoam* self)
     U32 flags = avatar->tripFlags;
     if (flags & 1) {
         avatar->tripFlags = flags & ~1;
-        CAvatar_StartAnimation(self->avatar, 0x1500, 0, 0, 0, 1);
+        CAvatar__StartAnimation(self->avatar, 0x1500, 0, 0, 0, 1);
     }
 }
 

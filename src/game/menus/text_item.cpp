@@ -8,16 +8,16 @@
 // The screen quads with the types used here. A quad is held as an id, 0 for none.
 extern "C" {
 EffectHandle* CreateQuad(int texture, int group, int priority, int flags, Vec3f* pos, Vec2f* texCoord, Color* colors,
-                         int sprite) asm("fn_8029F2E4");
+                         int sprite) asm("EffectHandle__Create");
 int UpdateQuad(EffectHandle* quad, int group, int priority, int flags, Vec3f* pos, Vec2f* texCoord,
-               Color* colors) asm("fn_8029F578");
+               Color* colors) asm("EffectHandle__Update");
 int GetQuadInfo(EffectHandle* quad, U32* flags, Vec3f** pos, Vec2f** texCoord,
                 Color** colors) asm("EffectHandle__GetInfo");
 int ShowQuad(EffectHandle* quad) asm("EffectHandle__ClearFrontPriority");
 int HideQuad(EffectHandle* quad) asm("EffectHandle__SetFrontPriority");
 int ReleaseQuad(EffectHandle* quad) asm("EffectHandle__Release");
 int SelectTextures(void* textures) asm("EffectHandle__SelectTextureSet");
-Font* GetDefaultFont() asm("fn_802C792C");
+Font* GetDefaultFont() asm("DefaultFont__Get");
 }
 
 // The bits of a float: a cheap test for zero and sign, and an ordered compare of positive values.

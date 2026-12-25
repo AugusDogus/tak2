@@ -17,14 +17,14 @@ extern void* lbl_80382318[];      // vtable of FadeCurve
 extern void* lbl_803822C8[];      // vtable of FadeInCurve
 extern void* lbl_803822F0[];      // vtable of FadeOutCurve
 
-SoundListener* fn_8025DF84(void* mem, Mtx44* view);
-SoundBank* fn_8025E354(void* mem, SoundDriver* driver);
-int fn_8025E3E0(SoundBank* bank);
-SoundSample* fn_8025E3EC(SoundBank* bank, int i);
+SoundListener* SoundListener__Construct(void* mem, Mtx44* view);
+SoundBank* SoundBank__Construct(void* mem, SoundDriver* driver);
+int SoundBank__GetSampleCount(SoundBank* bank);
+SoundSample* SoundBank__GetSample(SoundBank* bank, int i);
 SoundDef* SoundBank__FindSound(SoundBank* bank, const char* name);
 void Dba__BuildPath(const char* name, const char* directory, char* out);
-int SoundSample_Pause(SoundSample* sample) asm("fn_80262B6C");
-int SoundSample_Resume(SoundSample* sample) asm("fn_80262BB4");
+int SoundSample_Pause(SoundSample* sample) asm("SoundSample__PauseChannels");
+int SoundSample_Resume(SoundSample* sample) asm("SoundSample__ResumeChannels");
 }
 
 // Constructor.
@@ -58,7 +58,7 @@ int SoundDriver::Shutdown()
     return 1;
 }
 
-unsigned SoundDriver::GetTime() { return fn_801BC6C4(); }
+unsigned SoundDriver::GetTime() { return Timer__GetMilliseconds(); }
 
 void SoundDriver::Update()
 {
@@ -73,12 +73,12 @@ void* SoundDriver::LoadBank(const char* name)
     int size;
     int done;
     Dba__BuildPath(name, GetBankDirectory(), path);
-    void* file = UberFile_OpenAsync(path, &data, &size);
+    void* file = UberFile__OpenAsync(path, &data, &size);
     void* bank;
     if (file) {
         do {
             LoadIdleCallback();
-        } while (fn_801B914C(file, 0, 0, 0, &done) != 1);
+        } while (FileHandle__WaitForCompletion(file, 0, 0, 0, &done) != 1);
         FileHandle__Close(file, 0);
         int database = Database__LoadFromMemory(path, data, size, 0, 0, 0);
         bank = dblFindSection(kChunkSoundBank, "1000", (void*)database, 0);
@@ -180,7 +180,7 @@ float SoundDriver::ListenerDistanceSq(Vec3f* pos)
 
 SoundListener* SoundDriver::CreateListener(Mtx44* view)
 {
-    return fn_8025DF84(operator new(sizeof(SoundListener)), view);
+    return SoundListener__Construct(operator new(sizeof(SoundListener)), view);
 }
 
 void SoundDriver::ReleaseLevelScope(SoundListener* listener) { delete listener; }
@@ -190,8 +190,8 @@ void SoundDriver::PauseChannels()
 {
     for (int i = 0; i < banks.Count(); i++) {
         SoundBank* bank = banks.At(i);
-        for (int j = 0; j < fn_8025E3E0(bank); j++) {
-            SoundSample* sample = fn_8025E3EC(bank, j);
+        for (int j = 0; j < SoundBank__GetSampleCount(bank); j++) {
+            SoundSample* sample = SoundBank__GetSample(bank, j);
             if (sample) SoundSample_Pause(sample);
         }
     }
@@ -201,8 +201,8 @@ void SoundDriver::ResumeChannels()
 {
     for (int i = 0; i < banks.Count(); i++) {
         SoundBank* bank = banks.At(i);
-        for (int j = 0; j < fn_8025E3E0(bank); j++) {
-            SoundSample* sample = fn_8025E3EC(bank, j);
+        for (int j = 0; j < SoundBank__GetSampleCount(bank); j++) {
+            SoundSample* sample = SoundBank__GetSample(bank, j);
             if (sample) SoundSample_Resume(sample);
         }
     }
@@ -238,7 +238,7 @@ extern "C" int EaxEnvironment__FromName(const char* name)
 
 SoundBank* SoundDriver::CreateBank()
 {
-    return fn_8025E354(operator new(sizeof(SoundBank)), this);
+    return SoundBank__Construct(operator new(sizeof(SoundBank)), this);
 }
 
 // Deletes unloaded banks from the end of the list up to the first one that is still in use: the samples are a stack.
@@ -290,7 +290,7 @@ static inline void ConstructFadeOut(FadeOutCurve* curve)
 }
 
 // Constructor of StreamQueue.
-extern "C" StreamQueue* fn_8025FF6C(StreamQueue* self)
+extern "C" StreamQueue* StreamQueue__Construct(StreamQueue* self)
 {
     OFF(void**, self, 0xB0) = lbl_80382250;
     ConstructFadeIn(&self->fadeIn);

@@ -14,87 +14,87 @@ enum {
 // The library functions with their real types.
 SoundBank* Audio__LoadBank(CSoundMgr*, const char* name) asm("Audio__LoadBank");
 int Audio__UnloadBank(CSoundMgr*, SoundBank*) asm("Audio__UnloadBank");
-int CreateGroup2D(CSoundMgr*, const char* name, int maxChannels, int reclaimPolicy) asm("fn_8025BE68");
-int CreateGroup3D(CSoundMgr*, const char* name, int maxChannels, int reclaimPolicy) asm("fn_8025C378");
-int DestroyGroup(CSoundMgr*, const char* name) asm("fn_8025CD2C");
+int CreateGroup2D(CSoundMgr*, const char* name, int maxChannels, int reclaimPolicy) asm("Audio__CreateSoundGroup2D");
+int CreateGroup3D(CSoundMgr*, const char* name, int maxChannels, int reclaimPolicy) asm("Audio__CreateSoundGroup3D");
+int DestroyGroup(CSoundMgr*, const char* name) asm("Audio__DestroySoundGroup");
 Sfx2DPlayer* Audio__CreateSfx2DPlayer(CSoundMgr*, const char* name, const char* group) asm("Audio__CreateSfx2DPlayer");
-Sfx3DPlayer* CreateSfx3DPlayer(CSoundMgr*, const char* name, const char* group) asm("fn_8025D1F4");
+Sfx3DPlayer* CreateSfx3DPlayer(CSoundMgr*, const char* name, const char* group) asm("Audio__CreateSfx3DPlayer");
 SfxEnvPlayer* Audio__CreateSfxEnvPlayer(CSoundMgr*, const char* name, const char* group) asm("Audio__CreateSfxEnvPlayer");
 int Audio__DestroySfxPlayer(CSoundMgr*, SfxPlayer*, int) asm("Audio__DestroySfxPlayer");
-Sound3DParams* GetParams(Sfx3DPlayer*) asm("fn_802640DC");
-void SetOcclusion(Sound3DParams*, SoundOcclusion*) asm("fn_80263F68");
-void SetSurface(SoundOcclusion*, int surface, const SurfaceOcclusion*) asm("fn_8026B0BC");
-int SetVoiceVolume(SfxPlayer*, VoiceHandle*, float volume) asm("fn_802648D4");
-int SetVoicePitch(SfxPlayer*, VoiceHandle*, float pitch) asm("fn_8026491C");
-int SetVoicePosSource(Sfx3DPlayer*, VoiceHandle*, const Vec3f* pos) asm("fn_80264154");
-int SetVoiceVelSource(Sfx3DPlayer*, VoiceHandle*, const Vec3f* vel) asm("fn_802641E4");
-int SetVoicePosition(Sfx3DPlayer*, VoiceHandle*, const Vec3f* pos) asm("fn_8026410C");
-int HasVoice(SfxPlayer*, VoiceHandle*) asm("fn_80264A50");
+Sound3DParams* GetParams(Sfx3DPlayer*) asm("Sfx3DPlayer__GetParams");
+void SetOcclusion(Sound3DParams*, SoundOcclusion*) asm("Sound3DParams__SetOcclusion");
+void SetSurface(SoundOcclusion*, int surface, const SurfaceOcclusion*) asm("SoundOcclusion__SetSurface");
+int SetVoiceVolume(SfxPlayer*, VoiceHandle*, float volume) asm("SfxPlayer__SetVoiceVolume");
+int SetVoicePitch(SfxPlayer*, VoiceHandle*, float pitch) asm("SfxPlayer__SetVoicePitch");
+int SetVoicePosSource(Sfx3DPlayer*, VoiceHandle*, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePositionSource");
+int SetVoiceVelSource(Sfx3DPlayer*, VoiceHandle*, const Vec3f* vel) asm("Sfx3DPlayer__SetVoiceVelocitySource");
+int SetVoicePosition(Sfx3DPlayer*, VoiceHandle*, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
+int HasVoice(SfxPlayer*, VoiceHandle*) asm("SfxPlayer__HasVoice");
 int SfxPlayer__SetVoiceVolumeAndPitch(SfxPlayer*, VoiceHandle*, float volume, float pitch) asm("SfxPlayer__SetVoiceVolumeAndPitch");
 int SfxPlayer__StopVoice(SfxPlayer*, GP(VoiceHandle)*) asm("SfxPlayer__StopVoice");
-Voice* GetVoice(VoiceHandle*) asm("fn_8026A61C");
-SfxPlayer* GetPlayer(Voice*) asm("fn_80268480");
+Voice* GetVoice(VoiceHandle*) asm("VoiceHandle__GetVoice");
+SfxPlayer* GetPlayer(Voice*) asm("Voice__GetPlayer");
 
 extern "C" {
-void fn_801C0790(int on);
-void fn_801C07F8(Sfx3DPlayer* player);
-int Sfx_Play2D(const char* name, float volume, GP(VoiceHandle)* handle, float pitch);
-int fn_801C0A78(const char* name, const Vec3f* pos, const Vec3f* vel, GP(VoiceHandle)* handle);
+void Sfx__SetOcclusionEnabled(int on);
+void Sfx__ApplyOcclusion(Sfx3DPlayer* player);
+int Sfx__Play2D(const char* name, float volume, GP(VoiceHandle)* handle, float pitch);
+int Sound__Play3D(const char* name, const Vec3f* pos, const Vec3f* vel, GP(VoiceHandle)* handle);
 int Sound__Play3DWithVolumePitch(const char* name, const Vec3f* pos, const Vec3f* vel, GP(VoiceHandle)* handle, float volume, float pitch);
 int Sound__Play3DWithSourceAndVolumePitch(const char* name, const Vec3f* pos, float volume, float pitch, GP(VoiceHandle)* handle);
 SfxPlayer* Sound__GetHandleVoice(VoiceHandle* handle);
-const char* fn_801C0F68();
-const char* fn_801C0F74();
-const char* fn_801C0F80();
-void fn_801C0F8C(GP(VoiceHandle)* handle);
+const char* Sfx__Get2DGroupName();
+const char* Sfx__Get3DGroupName();
+const char* Sfx__GetEnvGroupName();
+void Sound__ClearHandle(GP(VoiceHandle)* handle);
 void Sound__StoreHandle(GP(VoiceHandle)* to, VoiceHandle* handle);
 
 // Loads the bank of the 2D sounds and makes their player.
-int Sfx_Init2D(const char* bank, int maxChannels)
+int Sfx__Init2D(const char* bank, int maxChannels)
 {
     lbl_8040568C = Audio__LoadBank(gSound, bank);
-    CreateGroup2D(gSound, fn_801C0F68(), maxChannels, kReclaimFirst);
-    gSfx2DGroup = Audio__CreateSfx2DPlayer(gSound, "Sfx2D", fn_801C0F68());
+    CreateGroup2D(gSound, Sfx__Get2DGroupName(), maxChannels, kReclaimFirst);
+    gSfx2DGroup = Audio__CreateSfx2DPlayer(gSound, "Sfx2D", Sfx__Get2DGroupName());
     return gSfx2DGroup != 0;
 }
 
 // Loads the bank of the level and makes the players of the 3D sounds and of the environment sounds. The background sounds of the
 // environment go through the 2D player.
-int Sfx_Init3D(const char* bank, int maxChannels3D, int maxChannelsEnv)
+int Sfx__Init3D(const char* bank, int maxChannels3D, int maxChannelsEnv)
 {
     lbl_80405688 = Audio__LoadBank(gSound, bank);
-    CreateGroup3D(gSound, fn_801C0F74(), maxChannels3D, kReclaimQuietest);
-    CreateGroup3D(gSound, fn_801C0F80(), maxChannelsEnv, kReclaimQuietest);
-    gSfx3DGroup = CreateSfx3DPlayer(gSound, "Sfx3D", fn_801C0F74());
-    gSfxEnvGroup = Audio__CreateSfxEnvPlayer(gSound, "SfxEnv", fn_801C0F80());
-    if (gSfxEnvGroup) fn_80266304(gSfxEnvGroup, gSfx2DGroup);
-    fn_801C0790(lbl_8040569C);
+    CreateGroup3D(gSound, Sfx__Get3DGroupName(), maxChannels3D, kReclaimQuietest);
+    CreateGroup3D(gSound, Sfx__GetEnvGroupName(), maxChannelsEnv, kReclaimQuietest);
+    gSfx3DGroup = CreateSfx3DPlayer(gSound, "Sfx3D", Sfx__Get3DGroupName());
+    gSfxEnvGroup = Audio__CreateSfxEnvPlayer(gSound, "SfxEnv", Sfx__GetEnvGroupName());
+    if (gSfxEnvGroup) SfxEnvPlayer__SetAmbientPlayer(gSfxEnvGroup, gSfx2DGroup);
+    Sfx__SetOcclusionEnabled(lbl_8040569C);
     return lbl_80405688 && gSfx3DGroup && gSfxEnvGroup;
 }
 
-// Undoes Sfx_Init3D.
-void fn_801C0708()
+// Undoes Sfx__Init3D.
+void Sfx__Shutdown3D()
 {
     Audio__DestroySfxPlayer(gSound, gSfxEnvGroup, 0);
     gSfxEnvGroup = 0;
     Audio__DestroySfxPlayer(gSound, gSfx3DGroup, 0);
     gSfx3DGroup = 0;
-    DestroyGroup(gSound, fn_801C0F74());
-    DestroyGroup(gSound, fn_801C0F80());
+    DestroyGroup(gSound, Sfx__Get3DGroupName());
+    DestroyGroup(gSound, Sfx__GetEnvGroupName());
     Audio__UnloadBank(gSound, lbl_80405688);
     lbl_80405688 = 0;
 }
 
 // Switches the occlusion of sounds by the level geometry on or off.
-void fn_801C0790(int on)
+void Sfx__SetOcclusionEnabled(int on)
 {
     lbl_8040569C = on;
-    fn_801C07F8(gSfx3DGroup);
-    fn_801C07F8(gSfxEnvGroup);
+    Sfx__ApplyOcclusion(gSfx3DGroup);
+    Sfx__ApplyOcclusion(gSfxEnvGroup);
 }
 
 // Sets how much of a sound's volume and pitch passes through a surface of this type.
-void fn_801C07C0(int surface, float volume, float pitch)
+void Sfx__SetSurfaceOcclusion(int surface, float volume, float pitch)
 {
     SurfaceOcclusion effect;
     effect.volume = volume;
@@ -103,7 +103,7 @@ void fn_801C07C0(int surface, float volume, float pitch)
 }
 
 // Gives the player the occlusion test, or takes it away, as lbl_8040569C says.
-void fn_801C07F8(Sfx3DPlayer* player)
+void Sfx__ApplyOcclusion(Sfx3DPlayer* player)
 {
     if (player) {
         if (lbl_8040569C) SetOcclusion(GetParams(player), &lbl_803D4A50);
@@ -119,24 +119,24 @@ int Sound__RegisterEnvSoundTables(DatabaseFile* database)
     if (table) {
         for (unsigned i = 0; i < table->count; i++) {
             void* sound = dblGetItem(table, i);
-            if (sound) fn_8026648C(gSfxEnvGroup, sound);
+            if (sound) SfxEnvPlayer__AddEmitter(gSfxEnvGroup, sound);
         }
     }
     table = (DatabaseTable*)dblFindSection(kChunkEnvZones, "1000", database, 0);
     if (table) {
         for (unsigned i = 0; i < table->count; i++) {
             void* zone = dblGetItem(table, i);
-            if (zone) fn_802665C8(gSfxEnvGroup, zone);
+            if (zone) SfxEnvPlayer__AddZone(gSfxEnvGroup, zone);
         }
     }
     return 1;
 }
 
 // Builds the search trees of the environment player, after its sounds and zones have been added.
-int fn_801C093C()
+int Sound__BuildEnvSoundTrees()
 {
     if (gSfxEnvGroup) {
-        fn_80266594(gSfxEnvGroup);
+        SfxEnvPlayer__BuildEmitterGrid(gSfxEnvGroup);
         SfxEnvPlayer__BuildTriggerTree(gSfxEnvGroup);
     }
     return 1;
@@ -144,14 +144,14 @@ int fn_801C093C()
 
 // In all the calls that start a sound, `handle` may be 0: then the sound cannot be changed or stopped later.
 // The pitch is in semitones. They return 0 if there is no such sound.
-void fn_801C0974(const char* name, GP(VoiceHandle)* handle)
+void Sfx__Play2DDefault(const char* name, GP(VoiceHandle)* handle)
 {
-    Sfx_Play2D(name, 1.0f, handle, 0.0f);
+    Sfx__Play2D(name, 1.0f, handle, 0.0f);
 }
 
-int Sfx_Play2D(const char* name, float volume, GP(VoiceHandle)* handle, float pitch)
+int Sfx__Play2D(const char* name, float volume, GP(VoiceHandle)* handle, float pitch)
 {
-    fn_801C0F8C(handle);
+    Sound__ClearHandle(handle);
     if (gSfx2DGroup && name && name[0]) {
         VoiceHandle* voice = gSfx2DGroup->CreateVoiceForSound(name);
         if (voice) {
@@ -166,14 +166,14 @@ int Sfx_Play2D(const char* name, float volume, GP(VoiceHandle)* handle, float pi
 }
 
 // Plays a sound that follows *pos and *vel, which must live as long as it does.
-int fn_801C0A78(const char* name, const Vec3f* pos, const Vec3f* vel, GP(VoiceHandle)* handle)
+int Sound__Play3D(const char* name, const Vec3f* pos, const Vec3f* vel, GP(VoiceHandle)* handle)
 {
     return Sound__Play3DWithVolumePitch(name, pos, vel, handle, 1.0f, 0.0f);
 }
 
 int Sound__Play3DWithVolumePitch(const char* name, const Vec3f* pos, const Vec3f* vel, GP(VoiceHandle)* handle, float volume, float pitch)
 {
-    fn_801C0F8C(handle);
+    Sound__ClearHandle(handle);
     if (gSfx3DGroup && name && name[0]) {
         VoiceHandle* voice = gSfx3DGroup->CreateVoiceForSound(name);
         if (voice) {
@@ -190,18 +190,18 @@ int Sound__Play3DWithVolumePitch(const char* name, const Vec3f* pos, const Vec3f
 }
 
 // Plays a sound that follows an actor.
-int fn_801C0BA4(const char* name, CActor* actor, GP(VoiceHandle)* handle)
+int Sfx__Play3DDefault(const char* name, CActor* actor, GP(VoiceHandle)* handle)
 {
-    return fn_801C0A78(name, &actor->pos, &actor->vel, handle);
+    return Sound__Play3D(name, &actor->pos, &actor->vel, handle);
 }
 
-int Sfx_Play3D(const char* name, CActor* actor, float volume, float pitch, GP(VoiceHandle)* handle)
+int Sfx__Play3D(const char* name, CActor* actor, float volume, float pitch, GP(VoiceHandle)* handle)
 {
     return Sound__Play3DWithVolumePitch(name, &actor->pos, &actor->vel, handle, volume, pitch);
 }
 
 // Plays a sound at a fixed place.
-int Sfx_Play3DAtPos(const char* name, const Vec3f* pos, GP(VoiceHandle)* handle)
+int Sfx__Play3DAtPos(const char* name, const Vec3f* pos, GP(VoiceHandle)* handle)
 {
     return Sound__Play3DWithSourceAndVolumePitch(name, pos, 1.0f, 0.0f, handle);
 }
@@ -209,7 +209,7 @@ int Sfx_Play3DAtPos(const char* name, const Vec3f* pos, GP(VoiceHandle)* handle)
 // Despite its name the sound does not follow *pos: the position is copied.
 int Sound__Play3DWithSourceAndVolumePitch(const char* name, const Vec3f* pos, float volume, float pitch, GP(VoiceHandle)* handle)
 {
-    fn_801C0F8C(handle);
+    Sound__ClearHandle(handle);
     if (gSfx3DGroup && name && name[0]) {
         VoiceHandle* voice = gSfx3DGroup->CreateVoiceForSound(name);
         if (voice) {
@@ -225,7 +225,7 @@ int Sound__Play3DWithSourceAndVolumePitch(const char* name, const Vec3f* pos, fl
 }
 
 // Does the handle still have a voice?
-int fn_801C0D14(VoiceHandle* handle)
+int Sound__IsHandlePlaying(VoiceHandle* handle)
 {
     SfxPlayer* player = Sound__GetHandleVoice(handle);
     if (!player) return 0;
@@ -233,7 +233,7 @@ int fn_801C0D14(VoiceHandle* handle)
 }
 
 // Sets the volume of a sound, 0 to 1. Returns 0 if the sound has ended.
-int fn_801C0D58(VoiceHandle* handle, float volume)
+int Sound__SetHandleVolume(VoiceHandle* handle, float volume)
 {
     SfxPlayer* player = Sound__GetHandleVoice(handle);
     if (!player) return 0;
@@ -242,7 +242,7 @@ int fn_801C0D58(VoiceHandle* handle, float volume)
 }
 
 // Sets the pitch of a sound, in semitones. Returns 0 if the sound has ended.
-int fn_801C0DB0(VoiceHandle* handle, float pitch)
+int Sound__SetHandlePitch(VoiceHandle* handle, float pitch)
 {
     SfxPlayer* player = Sound__GetHandleVoice(handle);
     if (!player) return 0;
@@ -259,7 +259,7 @@ int Sound__SetHandleVolumeAndPitch(VoiceHandle* handle, float volume, float pitc
 }
 
 // Stops the sound and releases the handle.
-void SfxLoop_Stop(GP(VoiceHandle)* handle)
+void SfxLoop__Stop(GP(VoiceHandle)* handle)
 {
     if (*handle) {
         SfxPlayer* player = Sound__GetHandleVoice(*handle);
@@ -270,13 +270,13 @@ void SfxLoop_Stop(GP(VoiceHandle)* handle)
 }
 
 // Releases the handle; the sound plays on.
-void fn_801C0ED8(GP(VoiceHandle)* handle)
+void Sound__ReleaseHandle(GP(VoiceHandle)* handle)
 {
     delete *handle;
     *handle = 0;
 }
 
-SfxEnvPlayer* fn_801C0F1C() { return gSfxEnvGroup; }
+SfxEnvPlayer* Sound__GetEnvPlayer() { return gSfxEnvGroup; }
 
 // The player (not the voice) that the sound of the handle belongs to, 0 if the sound has ended.
 SfxPlayer* Sound__GetHandleVoice(VoiceHandle* handle)
@@ -287,11 +287,11 @@ SfxPlayer* Sound__GetHandleVoice(VoiceHandle* handle)
     return GetPlayer(voice);
 }
 
-const char* fn_801C0F68() { return "Sfx2DGroup"; }
-const char* fn_801C0F74() { return "Sfx3DGroup"; }
-const char* fn_801C0F80() { return "SfxEnvGroup"; }
+const char* Sfx__Get2DGroupName() { return "Sfx2DGroup"; }
+const char* Sfx__Get3DGroupName() { return "Sfx3DGroup"; }
+const char* Sfx__GetEnvGroupName() { return "SfxEnvGroup"; }
 
-void fn_801C0F8C(GP(VoiceHandle)* handle)
+void Sound__ClearHandle(GP(VoiceHandle)* handle)
 {
     if (handle) *handle = 0;
 }

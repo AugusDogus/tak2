@@ -9,7 +9,7 @@
 class CConsole;
 
 extern "C" {
-unsigned fn_801BC6C4();               // milliseconds since the start
+unsigned Timer__GetMilliseconds();               // milliseconds since the start
 extern U8 lbl_803D6C40[];             // length of a single step, in 1/60 s
 }
 
@@ -54,7 +54,7 @@ struct Clock {
     }
 
     void Tick() {
-        now = fn_801BC6C4();
+        now = Timer__GetMilliseconds();
         if (now < last) last = now;
         delta = now - last;
         last = now;
@@ -311,7 +311,7 @@ SIZE_CHECK(ControllerMap, 0x224);
 OFFSET_CHECK(ControllerMap, keys, 0x98);
 OFFSET_CHECK(ControllerMap, filterX, 0x200);
 
-// Start settings of the engine, filled in by fn_801AC37C and GameApp::Configure (descriptive name).
+// Start settings of the engine, filled in by EngineConfig__SetDefaults and GameApp::Configure (descriptive name).
 struct EngineConfig {
     S32 unk_00;
     S32 unk_04;
@@ -506,7 +506,7 @@ extern GP(ProfilerSection) gProfilerRecords;
 extern S32 gProfilerRunning;
 extern S32 gProfilerDepth;                    // entries of gProfilerStack
 extern S32 gProfilerStack[];
-extern long long gTimerLo_A;                  // time of the last fn_801BC6C4 call, in ticks
+extern long long gTimerLo_A;                  // time of the last Timer__GetMilliseconds call, in ticks
 }
 
 #endif

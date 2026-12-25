@@ -13,7 +13,7 @@ enum {
 };
 
 extern "C" {
-void fn_80104D2C(BoardCamera* self);
+void BoardCamera__Reset(BoardCamera* self);
 extern F32 lbl_80406F8C;                    // 180 / pi
 extern S32 lbl_8040514C;                    // debug switch of the board ride: the camera stands still
 extern F32 lbl_804050FC;                    // 360: change of the turn speed in degrees per second squared
@@ -90,10 +90,10 @@ static inline int CastRay(CQueryLine& query, RayHit& hit) { return hit.Fill(quer
 BoardCamera::BoardCamera()
 {
     target = 0;
-    fn_80104D2C(this);
+    BoardCamera__Reset(this);
 }
 
-extern "C" void fn_80104D2C(BoardCamera* self)
+extern "C" void BoardCamera__Reset(BoardCamera* self)
 {
     self->unk_014.Set(0.0f, 90.0f, 0.0f);
     self->unk_020.Set(0.0f, 0.0f, 0.0f);
@@ -207,7 +207,7 @@ void BoardCamera::ComputeMatrix(Mtx44* out)
         }
     }
     from = eye;
-    fn_8021428C(&from, &look, &up, out);
+    Mtx44__LookAt(&from, &look, &up, out);
     this->eye = from;
     heading = yaw;
 }
@@ -215,7 +215,7 @@ void BoardCamera::ComputeMatrix(Mtx44* out)
 extern "C" {
 
 // The target jumps: from now on the eye is lifted by the change of its vertical velocity.
-void fn_80106A3C(BoardCamera* self)
+void BoardCamera__StartRise(BoardCamera* self)
 {
     CAvatar* target = self->target;
     self->rising = 1;
@@ -226,6 +226,6 @@ void fn_80106A3C(BoardCamera* self)
 }
 
 // The target landed: the eye comes down again.
-void fn_80106A60(BoardCamera* self) { self->rising = 0; }
+void BoardCamera__EndRise(BoardCamera* self) { self->rising = 0; }
 
 }

@@ -27,34 +27,34 @@ void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float ini
     asm("AvatarConfig__RegisterFloatSetting");
 void RegisterVector(AvatarTuning* tuning, Vec3f* value, const char* name, int, float x, float y, float z, float minX, float minY,
     float minZ, float maxX, float maxY, float maxZ) asm("TunableVec3");
-Camera* FindCamera(CameraStack* stack, int type) asm("CameraList_Find");
-Vec3f HandWeaponPosition(AvatarWeapons* weapons) asm("fn_8011E364");
-int PlaySound(const char* name, Vec3f* pos, Vec3f* vel, S32* handle) asm("fn_801C0A78");
-int PlaySoundAt(const char* name, CActor* actor, S32* handle) asm("fn_801C0BA4");
+Camera* FindCamera(CameraStack* stack, int type) asm("CameraList__Find");
+Vec3f HandWeaponPosition(AvatarWeapons* weapons) asm("AvatarWeapons__GetWeaponPos");
+int PlaySound(const char* name, Vec3f* pos, Vec3f* vel, S32* handle) asm("Sound__Play3D");
+int PlaySoundAt(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");
 float call_sinf(float) asm("sinf");
 float call_cosf(float) asm("cosf");
 
-void fn_80142EF8(AvatarModeRope* self);
-void fn_80142F0C(AvatarModeRope* self, float dt);
-void fn_80143094(AvatarModeRope* self);
-void fn_80143200(AvatarModeRope* self);
-void fn_80143278(AvatarModeRope* self, float dt);
-void fn_8014344C(AvatarModeRope* self, float dt);
-void fn_80143574(AvatarModeRope* self);
-void fn_801435F0(AvatarModeRope* self);
-int fn_801438C0(AvatarModeRope* self, CActor* other, Contact* contact, int arg);
-int fn_80143D50(AvatarModeRope* self, CRope* rope);
-int fn_801444E0(AvatarModeRope* self, CRope* rope);
-int fn_80144698(AvatarModeRope* self);
-int fn_801450CC(AvatarModeRope* self);
-int fn_80145608(AvatarModeRope* self);
-void fn_80145A58(AvatarRopeState* self, int flags);
+void AvatarModeRope__BeginStep(AvatarModeRope* self);
+void AvatarModeRope__Step(AvatarModeRope* self, float dt);
+void AvatarModeRope__EndStep(AvatarModeRope* self);
+void AvatarModeRope__AfterSteps(AvatarModeRope* self);
+void AvatarModeRope__ClimbDown(AvatarModeRope* self, float dt);
+void AvatarModeRope__ClimbUp(AvatarModeRope* self, float dt);
+void AvatarModeRope__ReleaseRope(AvatarModeRope* self);
+void AvatarModeRope__UpdateRopeNodes(AvatarModeRope* self);
+int AvatarModeRope__ResolveContact(AvatarModeRope* self, CActor* other, Contact* contact, int arg);
+int AvatarModeRope__Retrieve(AvatarModeRope* self, CRope* rope);
+int AvatarModeRope__AttachToRope(AvatarModeRope* self, CRope* rope);
+int AvatarModeRope__PlaceAvatar(AvatarModeRope* self);
+int AvatarModeRope__GetSwingState(AvatarModeRope* self);
+int AvatarModeRope__GetRecordSize(AvatarModeRope* self);
+void AvatarRopeState__dtor(AvatarRopeState* self, int flags);
 }
 
 extern template struct FunctorA<AvatarRopeState>;
 extern template struct FunctorB<AvatarRopeState>;
 
-// How the avatar swings, result of fn_801450CC, for the scripts.
+// How the avatar swings, result of AvatarModeRope__GetSwingState, for the scripts.
 enum RopeSwing {
     ROPE_FORWARD_NEAR_TOP = 0,          // in the upper part, where the rope hardly swings
     ROPE_FORWARD = 1,
@@ -139,11 +139,11 @@ AvatarModeRope::AvatarModeRope(CAvatar* avatar) : AvatarMode(avatar), state(avat
 }
 
 // Destructor of AvatarModeRope; that of the state is not declared.
-extern "C" void fn_80142708(AvatarModeRope* self, int flags)
+extern "C" void AvatarModeRope__dtor(AvatarModeRope* self, int flags)
 {
     OFF(char*, self, 4) = lbl_8036E1F8;
-    if (self->sound) SfxLoop_Stop(&self->sound);
-    fn_80145A58(&self->state, 2);
+    if (self->sound) SfxLoop__Stop(&self->sound);
+    AvatarRopeState__dtor(&self->state, 2);
     if (flags & 1) Heap_Delete(self);
 }
 
@@ -188,12 +188,12 @@ AvatarState* AvatarModeRope::Begin()
         FollowCamera* camera = (FollowCamera*)FindCamera(&view->stack, kFollowCam);
         savedCameraDistance = camera->defaultDistance;
         savedCameraHeight = camera->defaultHeight;
-        fn_800FE714(camera, 0, -3.5f, 1.0f);
-        fn_800FE834(camera, 0, 1.85f);
+        FollowCamera__SetDistance(camera, 0, -3.5f, 1.0f);
+        FollowCamera__SetHeight(camera, 0, 1.85f);
     }
     rope = next;
-    fn_80250BD4(avatar, rope);
-    fn_80144698(this);
+    CProtagonist__AttachTo(avatar, rope);
+    AvatarModeRope__PlaceAvatar(this);
     avatar->angVel.Zero();
     // At least 1500 constraint passes per second while the avatar hangs on the rope.
     RopeChain* chain = &rope->chain;
@@ -217,14 +217,14 @@ AvatarState* AvatarModeRope::Begin()
                 pos = HandWeaponPosition(&avatar->weapons);
                 avatar->carried->Actor_v11(0);
             }
-            fn_8011BDD8(avatar->inventory, AVATAR_ITEM_NONE);
+            AvatarInventory__ClearHand(avatar->inventory, AVATAR_ITEM_NONE);
         }
     }
     if (!(gLevels[Level()].flags & LEVEL_DINKY_GAME)) {
-        if (rope->pump) CGameMgr_ShowHint((char*)&gGame->hints, HINT_SWING_ROPE, 0.0f, 0);
-        else CGameMgr_ShowHint((char*)&gGame->hints, HINT_CLIMB_ROPE, 0.0f, 0);
+        if (rope->pump) CGameMgr__ShowHint((char*)&gGame->hints, HINT_SWING_ROPE, 0.0f, 0);
+        else CGameMgr__ShowHint((char*)&gGame->hints, HINT_CLIMB_ROPE, 0.0f, 0);
     }
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_LEVEL | EVENT_ROPE_TAKEN, 0, avatar, 0);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | EVENT_ROPE_TAKEN, 0, avatar, 0);
     return &state;
 }
 
@@ -245,20 +245,20 @@ static inline void RestoreCamera(void* viewOrCamera, AvatarModeRope* self)
         return;
     }
     viewOrCamera = FindCamera(stack, kFollowCam);
-    fn_800FE714(viewOrCamera, 0, self->savedCameraDistance, 1.0f);
-    fn_800FE834(viewOrCamera, 0, self->savedCameraHeight);
+    FollowCamera__SetDistance(viewOrCamera, 0, self->savedCameraDistance, 1.0f);
+    FollowCamera__SetHeight(viewOrCamera, 0, self->savedCameraHeight);
 }
 
 void AvatarModeRope::End()
 {
-    fn_80143574(this);
-    SfxLoop_Stop(&sound);
-    fn_80146658((char*)&state);
-    CGameMgr_ShowHint((char*)&gGame->hints, HINT_NONE, 0.0f, 0);
+    AvatarModeRope__ReleaseRope(this);
+    SfxLoop__Stop(&sound);
+    AvatarRopeState__StopSound((char*)&state);
+    CGameMgr__ShowHint((char*)&gGame->hints, HINT_NONE, 0.0f, 0);
     RestoreCamera(avatar->camera, this);
-    fn_8010F520((char*)avatar, 0);
+    CAvatar__SetNoCollideActor((char*)avatar, 0);
     avatar->ignoreActor = 0;
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_LEVEL | EVENT_ROPE_LEFT, 0, avatar, 0);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | EVENT_ROPE_LEFT, 0, avatar, 0);
 }
 
 AvatarState* AvatarModeRope::Continue() { return &state; }
@@ -266,7 +266,7 @@ AvatarState* AvatarModeRope::Continue() { return &state; }
 static inline void ReleaseRetrieved(AvatarModeRope* self)
 {
     if (self->retrieved) {
-        fn_8020069C((char*)(CRope*)self->retrieved);
+        CRope__OnReleased((char*)(CRope*)self->retrieved);
         self->retrieved = 0;
     }
 }
@@ -286,42 +286,42 @@ void AvatarModeRope::Update(F32 dt)
 
 extern "C" {
 // Remembers the place on the rope at the start of a step.
-void fn_80142EF8(AvatarModeRope* self)
+void AvatarModeRope__BeginStep(AvatarModeRope* self)
 {
     self->oldSegment = self->segment;
     self->oldDistance = self->distance;
 }
 
 // A step: turns the avatar and climbs, then puts it to its place on the rope.
-void fn_80142F0C(AvatarModeRope* self, float dt)
+void AvatarModeRope__Step(AvatarModeRope* self, float dt)
 {
     if (Level() == LEVEL_D_VINE) self->avatar->yaw = WrapPi(self->heading + self->headingRate * dt);
     else self->avatar->yaw = WrapPi(self->avatar->stepYaw + self->headingRate * dt);
     self->unk_A8 = 0;
-    if (self->speed > 0.0f) fn_8014344C(self, dt);
-    else if (self->speed < 0.0f) fn_80143278(self, dt);
-    fn_80144698(self);
+    if (self->speed > 0.0f) AvatarModeRope__ClimbUp(self, dt);
+    else if (self->speed < 0.0f) AvatarModeRope__ClimbDown(self, dt);
+    AvatarModeRope__PlaceAvatar(self);
 }
 
 // End of a step: the avatar gets the velocity of its rope segment. At the lower end it lets go of the rope.
-void fn_80143094(AvatarModeRope* self)
+void AvatarModeRope__EndStep(AvatarModeRope* self)
 {
     if (self->unk_A8 != 0) {
         self->next = 0;
         return;
     }
-    fn_801435F0(self);
+    AvatarModeRope__UpdateRopeNodes(self);
     self->avatar->vel = NodeVelocity(self->rope, self->segment);
 }
 
 // Makes the rope creak when the swing state changes.
-void fn_80143200(AvatarModeRope* self)
+void AvatarModeRope__AfterSteps(AvatarModeRope* self)
 {
-    int swing = fn_801450CC(self);
+    int swing = AvatarModeRope__GetSwingState(self);
     if (swing == self->unk_60) return;
-    if (!fn_801C0D14(self->sound)) {
+    if (!Sound__IsHandlePlaying(self->sound)) {
         S32* sound = &self->sound;
-        SfxLoop_Stop(sound);
+        SfxLoop__Stop(sound);
         CAvatar* avatar = self->avatar;
         PlaySound("rope_creaks", &avatar->CActor::pos, &avatar->vel, sound);
     }
@@ -329,7 +329,7 @@ void fn_80143200(AvatarModeRope* self)
 }
 
 // Climbs down for a time. At the end of the rope the avatar stays where it was and unk_A8 is set.
-void fn_80143278(AvatarModeRope* self, float dt)
+void AvatarModeRope__ClimbDown(AvatarModeRope* self, float dt)
 {
     self->segment = self->oldSegment;
     self->distance = self->oldDistance - self->speed * dt;
@@ -348,7 +348,7 @@ void fn_80143278(AvatarModeRope* self, float dt)
 }
 
 // Climbs up for a time, at most to the start of the first segment.
-void fn_8014344C(AvatarModeRope* self, float dt)
+void AvatarModeRope__ClimbUp(AvatarModeRope* self, float dt)
 {
     self->distance = self->oldDistance - self->speed * dt;
     self->segment = self->oldSegment;
@@ -364,15 +364,15 @@ void fn_8014344C(AvatarModeRope* self, float dt)
 }
 
 // Lets go of the rope, which cannot be taken again for a second.
-void fn_80143574(AvatarModeRope* self)
+void AvatarModeRope__ReleaseRope(AvatarModeRope* self)
 {
     self->segment = -1;
-    fn_801435F0(self);
+    AvatarModeRope__UpdateRopeNodes(self);
     self->rope->chain.iterationRate = self->unk_88;
     self->unk_74 = 1.0f;
     self->unk_80 = (int)(CRope*)self->rope;
-    fn_80250BD4(self->avatar, 0);
-    fn_8020069C((char*)(CRope*)self->rope);
+    CProtagonist__AttachTo(self->avatar, 0);
+    CRope__OnReleased((char*)(CRope*)self->rope);
     self->rope = 0;
     self->next = 0;
     self->avatar->ignoreActor = 0;
@@ -386,7 +386,7 @@ static inline U32 ControlMask(DynamicBoneChain& chain, int i)
 
 // Tells the simulation where the avatar hangs: there is no wind on the rope above it, and the node at the feet weighs 20
 // instead of 1.
-void fn_801435F0(AvatarModeRope* self)
+void AvatarModeRope__UpdateRopeNodes(AvatarModeRope* self)
 {
     if (!self->rope) return;
     if (self->segment == self->unk_6C) return;
@@ -408,14 +408,14 @@ void fn_801435F0(AvatarModeRope* self)
 
 // Contact of the avatar while it hangs on the rope: moves it out along the normal, pulls the rope to its hands and
 // feet, and finds its new place on the rope.
-int fn_801438C0(AvatarModeRope* self, CActor* other, Contact* contact, int arg)
+int AvatarModeRope__ResolveContact(AvatarModeRope* self, CActor* other, Contact* contact, int arg)
 {
     F32 t;
     Vec3f point, normal;
-    if (!fn_80114794(self->avatar, (char*)other, &contact, arg, &t) || !Contact__GetPlane(contact, &point, &normal))
+    if (!CAvatar__NeedsPushOut(self->avatar, (char*)other, &contact, arg, &t) || !Contact__GetPlane(contact, &point, &normal))
         return lbl_80407084;
     F32 depthA, depthB;
-    fn_802C217C(contact, &point, &normal, &depthA, &depthB);
+    Contact__GetDepths(contact, &point, &normal, &depthA, &depthB);
     float push = 0.001f;
     if (self->avatar == contact->b) {
         Negate(normal);
@@ -429,14 +429,14 @@ int fn_801438C0(AvatarModeRope* self, CActor* other, Contact* contact, int arg)
     self->avatar->Actor_v17();
     if (self->segment < self->rope->chain.Count() - 1) {
         Vec3f feet = self->RopeFootPos * self->avatar->rot + self->avatar->CActor::pos;
-        fn_80200618(self->rope, &feet, self->unk_68);
+        CRope__BendTo(self->rope, &feet, self->unk_68);
     }
     {
         Vec3f hands = self->RopeGrabPos * self->avatar->rot + self->avatar->CActor::pos;
-        fn_80200618(self->rope, &hands, self->segment);
+        CRope__BendTo(self->rope, &hands, self->segment);
         Vec3f hit;
         F32 fraction;
-        int segment = fn_802005CC(self->rope, &hands, &hit, &fraction, self->RopeGrabRadius);
+        int segment = CRope__FindLinkNear(self->rope, &hands, &hit, &fraction, self->RopeGrabRadius);
         if (!segment) {
             self->segment = 1;
             self->distance = 0.0f;
@@ -446,7 +446,7 @@ int fn_801438C0(AvatarModeRope* self, CActor* other, Contact* contact, int arg)
                 * (self->rope->chain.Pos(self->segment) - self->rope->chain.Pos(self->segment - 1)).Length();
         }
     }
-    fn_80144698(self);
+    AvatarModeRope__PlaceAvatar(self);
     return lbl_80407094;
 }
 
@@ -458,11 +458,11 @@ static inline bool HasGuise(AvatarInventory* inventory)
 }
 
 // Pulls in a rope, unless the avatar wears a guise or has just let go of this rope.
-int fn_80143CD8(AvatarModeRope* self, CRope* rope)
+int AvatarModeRope__TryRetrieve(AvatarModeRope* self, CRope* rope)
 {
     if (HasGuise(self->avatar->inventory)) return 0;
     if ((int)rope == self->unk_80 && self->unk_74 != 0.0f) return 0;
-    return fn_80143D50(self, rope);
+    return AvatarModeRope__Retrieve(self, rope);
 }
 
 // A direction in the frame of m.
@@ -474,9 +474,9 @@ static inline Vec3f ToLocal(const Vec3f& v, const Mtx33& m)
 }
 static inline void Creak(AvatarModeRope* self)
 {
-    if (!fn_801C0D14(self->sound)) {
+    if (!Sound__IsHandlePlaying(self->sound)) {
         S32* sound = &self->sound;
-        SfxLoop_Stop(sound);
+        SfxLoop__Stop(sound);
         PlaySound("rope_creaks", &self->avatar->CActor::pos, &self->avatar->vel, sound);
     }
 }
@@ -484,14 +484,14 @@ static inline void Creak(AvatarModeRope* self)
 // Pulls a rope to the avatar. The first call finds the rope near RopeRetrievePos; the next ones shorten the way to the
 // hands and feet by RopeRetrieveRate until it is 0; the call after that takes the rope. Returns 0 if there is no rope to
 // pull or it is lost.
-int fn_80143D50(AvatarModeRope* self, CRope* rope)
+int AvatarModeRope__Retrieve(AvatarModeRope* self, CRope* rope)
 {
     if (rope->unk_610) {
         if (rope != self->retrieved) {
             Vec3f probe = self->RopeRetrievePos * self->avatar->rot + self->avatar->CActor::pos;
             Vec3f hit;
             F32 fraction;
-            int segment = fn_802005CC(rope, &probe, &hit, &fraction, self->RopeRetrieveRadius);
+            int segment = CRope__FindLinkNear(rope, &probe, &hit, &fraction, self->RopeRetrieveRadius);
             if (segment > 0 && segment < rope->chain.Count() - 1) {
                 self->unk_C0 = segment;
                 self->retrieved = rope;
@@ -509,7 +509,7 @@ int fn_80143D50(AvatarModeRope* self, CRope* rope)
                 self->retrieveState = 2;
                 self->retrieveTime = gTime.time;
                 self->unk_C4 = 0;
-                fn_80200640(self->retrieved);
+                CRope__ReleaseAttach(self->retrieved);
                 Creak(self);
                 return 1;
             }
@@ -527,27 +527,27 @@ int fn_80143D50(AvatarModeRope* self, CRope* rope)
                 CRope* pulled = self->retrieved;
                 Vec3f hands = (self->RopeGrabPos + self->unk_CC * self->retrieveLength) * self->avatar->rot
                     + self->avatar->CActor::pos;
-                self->unk_C0 = fn_80200618(pulled, &hands, self->unk_C0);
+                self->unk_C0 = CRope__BendTo(pulled, &hands, self->unk_C0);
             }
             if (self->unk_C0 >= 0) {
                 {
                     CRope* pulled = self->retrieved;
                     Vec3f feet = (self->RopeFootPos + self->unk_D8 * (self->unk_B8 * self->retrieveLength)) * self->avatar->rot
                         + self->avatar->CActor::pos;
-                    fn_80200618(pulled, &feet, self->unk_C0);
+                    CRope__BendTo(pulled, &feet, self->unk_C0);
                 }
                 if (self->unk_C4 == 0 || --self->unk_C4 != 0) {
                     self->retrieveState = 2;
                     return 1;
                 }
-                if (fn_801444E0(self, self->retrieved)) {
+                if (AvatarModeRope__AttachToRope(self, self->retrieved)) {
                     self->retrieved = 0;
                     self->retrieveState = 0;
                     Creak(self);
                     return 1;
                 }
             }
-            fn_8020069C((char*)(CRope*)self->retrieved);
+            CRope__OnReleased((char*)(CRope*)self->retrieved);
             self->retrieved = 0;
             self->retrieveState = 0;
         }
@@ -556,12 +556,12 @@ int fn_80143D50(AvatarModeRope* self, CRope* rope)
 }
 
 // Takes a rope at the place nearest to the hands, not below the segment that was pulled in when that is the last one.
-int fn_801444E0(AvatarModeRope* self, CRope* rope)
+int AvatarModeRope__AttachToRope(AvatarModeRope* self, CRope* rope)
 {
     Vec3f hands = self->RopeGrabPos * self->avatar->rot + self->avatar->CActor::pos;
     Vec3f hit;
     F32 fraction;
-    int segment = fn_802005CC(rope, &hands, &hit, &fraction, self->RopeGrabRadius);
+    int segment = CRope__FindLinkNear(rope, &hands, &hit, &fraction, self->RopeGrabRadius);
     if (segment == rope->chain.count - 1 && segment > self->unk_C0) {
         segment = self->unk_C0;
         fraction = 1.0f;
@@ -575,13 +575,13 @@ int fn_801444E0(AvatarModeRope* self, CRope* rope)
     return 1;
 }
 
-static inline void GetDirection(RopeChain* chain, int i, Vec3f& direction) { fn_802417A4(chain, i, &direction); }
+static inline void GetDirection(RopeChain* chain, int i, Vec3f& direction) { BoneChain__GetLinkDirection(chain, i, &direction); }
 static inline void SetRight(Mtx33& m, const Vec3f& v) { m.m[0] = v.x; m.m[1] = v.y; m.m[2] = v.z; }
 static inline void SetUp(Mtx33& m, const Vec3f& v) { m.m[3] = v.x; m.m[4] = v.y; m.m[5] = v.z; }
 static inline void SetFwd(Mtx33& m, const Vec3f& v) { m.m[6] = v.x; m.m[7] = v.y; m.m[8] = v.z; }
 
 // Puts the avatar to its place on the rope: upright along the line from its feet to its hands, turned to its heading.
-int fn_80144698(AvatarModeRope* self)
+int AvatarModeRope__PlaceAvatar(AvatarModeRope* self)
 {
     Vec3f up;
     GetDirection(&self->rope->chain, self->segment, up);
@@ -592,7 +592,7 @@ int fn_80144698(AvatarModeRope* self)
         Vec3f feet = hands + (self->RopeFootPos - self->RopeGrabPos) * self->avatar->rot;
         Vec3f nearest;
         F32 fraction;
-        fn_80242708(chain, &feet, &nearest, (int*)&self->unk_68, &fraction);
+        BoneChain__FindNearestPointFrom(chain, &feet, &nearest, (int*)&self->unk_68, &fraction);
         if (self->unk_68 > self->segment) {
             nearest = hands - nearest;
             if (Normalize(nearest)) up = nearest;
@@ -651,7 +651,7 @@ void RopeLaunch(AvatarModeRope* self)
     if (Level() == LEVEL_D_VINE) {
         F32 side;
         F32 stickY;
-        fn_8010F210(self->avatar, &side, &stickY);
+        CAvatar__GetStick(self->avatar, &side, &stickY);
         if (!(side >= 0.0f)) side = -1.0f;
         else side = 1.0f;
         self->avatar->yaw -= side * lbl_80406F70;
@@ -666,13 +666,13 @@ void RopeLaunch(AvatarModeRope* self)
 
 void RopeSwingState(AvatarModeRope* self)
 {
-    int swing = fn_801450CC(self);
+    int swing = AvatarModeRope__GetSwingState(self);
     AvatarSetScriptVarFloat(self->avatar, "swingState", (float)swing, 0);
 }
 
 // How the avatar swings, a RopeSwing. While it climbs it does not swing. A turning point is where the rope hangs more
 // than 30 degrees from the vertical and moves with less than 1 unit per second.
-int fn_801450CC(AvatarModeRope* self)
+int AvatarModeRope__GetSwingState(AvatarModeRope* self)
 {
     if (!self->state.stopped) return ROPE_NO_SWING;
     int old = AvatarGetScriptVarInt((char*)(CAvatar*)self->avatar, "curSwingState", 0);
@@ -726,16 +726,16 @@ void AvatarModeRope::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, in
     }
     if (!(avatar->health - power > 0.0f)) {
         unk_74 = 10.0f;
-        fn_80145D90((char*)&state);
+        AvatarRopeState__LockClimb((char*)&state);
     } else {
-        fn_80115880(avatar, -power);
-        fn_80115E5C((char*)(CAvatar*)avatar, "hit_grunt", 1.0f);
+        CAvatar__AdjustHealth(avatar, -power);
+        CAvatar__Say((char*)(CAvatar*)avatar, "hit_grunt", 1.0f);
     }
 }
 
-extern "C" int fn_80145608(AvatarModeRope* self) { return sizeof(RopeModeRecord); }
+extern "C" int AvatarModeRope__GetRecordSize(AvatarModeRope* self) { return sizeof(RopeModeRecord); }
 
-int AvatarModeRope::GetSaveSize() { return fn_80145608(this); }
+int AvatarModeRope::GetSaveSize() { return AvatarModeRope__GetRecordSize(this); }
 
 int AvatarModeRope::Save(void* data, int save)
 {
@@ -792,11 +792,11 @@ int AvatarModeRope::Save(void* data, int save)
         unk_6C = record->shownSegment;
         oldSegment = record->oldSegment;
         unk_A8 = record->atEnd;
-        if (record->next) next = (CRope*)fn_802A5D44(record->next);
-        if (record->rope) rope = (CRope*)fn_802A5D44(record->rope);
-        if (record->lastRope) unk_80 = (int)fn_802A5D44(record->lastRope);
-        if (record->retrieved) retrieved = (CRope*)fn_802A5D44(record->retrieved);
-        fn_80143D50(this, next);
+        if (record->next) next = (CRope*)CActorMgr__FindBySaveKey(record->next);
+        if (record->rope) rope = (CRope*)CActorMgr__FindBySaveKey(record->rope);
+        if (record->lastRope) unk_80 = (int)CActorMgr__FindBySaveKey(record->lastRope);
+        if (record->retrieved) retrieved = (CRope*)CActorMgr__FindBySaveKey(record->retrieved);
+        AvatarModeRope__Retrieve(this, next);
         Begin();
     }
     return AvatarModeRope::GetSaveSize();
@@ -817,10 +817,10 @@ AvatarRopeState::AvatarRopeState(CAvatar* avatar, AvatarModeRope* mode)
 }
 
 // Destructor of AvatarRopeState, which the class does not declare.
-extern "C" void fn_80145A58(AvatarRopeState* self, int flags)
+extern "C" void AvatarRopeState__dtor(AvatarRopeState* self, int flags)
 {
     OFF(char*, self, 4) = lbl_8036E278;
-    if (self->sound) SfxLoop_Stop(&self->sound);
+    if (self->sound) SfxLoop__Stop(&self->sound);
     if (flags & 1) Heap_Delete(self);
 }
 
@@ -838,10 +838,10 @@ void AvatarRopeState::Init()
 void AvatarRopeState::Begin()
 {
     int swings = 0;
-    CAvatar_StartAnimation(avatar, ANIM_ROPE_GRAB, 0, 0, 0, 1);
-    fn_802B01AC((char*)&avatar->ts->players[0], 1.0f);
-    fn_8010F194(avatar, &inputs);
-    if (mode->rope->pump && fn_8010F1A8((char*)(CAvatar*)avatar, INPUT_B)) swings = 1;
+    CAvatar__StartAnimation(avatar, ANIM_ROPE_GRAB, 0, 0, 0, 1);
+    AnimPlayer__SetRate((char*)&avatar->ts->players[0], 1.0f);
+    CAvatar__SetInputMap(avatar, &inputs);
+    if (mode->rope->pump && CAvatar__IsInputHeld((char*)(CAvatar*)avatar, INPUT_B)) swings = 1;
     stopped = swings;
     locked = 0;
     gear = ROPE_STAYS;
@@ -849,14 +849,14 @@ void AvatarRopeState::Begin()
     PlaySoundAt("grab_object", avatar, 0);
 }
 
-void AvatarRopeState::Think() { fn_80145E04((int)this); }
+void AvatarRopeState::Think() { AvatarRopeState__Swing((int)this); }
 
 static inline int CurrentAnimation(CAvatar* avatar) { return avatar->ts->threads[TS_THREAD_ANIM]->label; }
 
 // Starts the animation for what the avatar does on the rope.
 void AvatarRopeState::BeginStep(F32 dt)
 {
-    fn_80142EF8(mode);
+    AvatarModeRope__BeginStep(mode);
     CAvatar* a = avatar;
     int anim = CurrentAnimation(a);
     if (locked) {
@@ -880,10 +880,10 @@ void AvatarRopeState::BeginStep(F32 dt)
         if (!stopped) anim = ANIM_ROPE_SWING_END;
         break;
     }
-    if (anim != CurrentAnimation(avatar)) CAvatar_StartAnimation(avatar, (U16)anim, 1, 0, 0, 1);
+    if (anim != CurrentAnimation(avatar)) CAvatar__StartAnimation(avatar, (U16)anim, 1, 0, 0, 1);
 }
 
-void AvatarRopeState::Step(F32 dt) { fn_80142F0C(mode, dt); }
-void AvatarRopeState::EndStep(F32 dt) { fn_80143094(mode); }
-void AvatarRopeState::AfterSteps() { fn_80143200(mode); }
-int AvatarRopeState::AvatarState_v16(CActor* other, Contact* contact, int arg) { return fn_801438C0(mode, other, contact, arg); }
+void AvatarRopeState::Step(F32 dt) { AvatarModeRope__Step(mode, dt); }
+void AvatarRopeState::EndStep(F32 dt) { AvatarModeRope__EndStep(mode); }
+void AvatarRopeState::AfterSteps() { AvatarModeRope__AfterSteps(mode); }
+int AvatarRopeState::AvatarState_v16(CActor* other, Contact* contact, int arg) { return AvatarModeRope__ResolveContact(mode, other, contact, arg); }

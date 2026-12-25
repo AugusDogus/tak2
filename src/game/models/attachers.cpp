@@ -17,7 +17,7 @@ struct AttacherId {
 
 // The lights of an instance, set up by their constructor.
 struct NewLightSet : LightSet {
-    NewLightSet() asm("fn_802776E0");
+    NewLightSet() asm("LightSet__Construct");
 };
 
 extern "C" {
@@ -27,15 +27,15 @@ extern char lbl_8037FE18[];             // vtable of RayObbPair
 extern U32 raySideMask asm("lbl_80406FD4");
 extern U32 rayModeMask asm("lbl_80406FD8");
 
-U32 CreateEmitter(const char* effect, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter_Create");
-Vec3f GetBoneStart(CActor* actor, int bone) asm("fn_8023BF5C");
-Vec3f GetBoneEnd(CActor* actor, int bone) asm("CActor_GetBonePos");
+U32 CreateEmitter(const char* effect, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+Vec3f GetBoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
+Vec3f GetBoneEnd(CActor* actor, int bone) asm("CActor__GetBonePos");
 
-void fn_802844B8();
-int fn_80286A2C(CProtagonist* actor, const Vec3f* start, const Vec3f* dir, Attacher* self);
-int fn_80286FFC(CActor* actor, Bone* bone, float t, Attacher* self);
-void fn_8028734C(Attacher* self);
-void fn_8028741C(U32 id, int enable);
+void Attacher__FreeAll();
+int Attacher__PlaceAtHit(CProtagonist* actor, const Vec3f* start, const Vec3f* dir, Attacher* self);
+int Attacher__PlaceOnBone(CActor* actor, Bone* bone, float t, Attacher* self);
+void Attacher__Free(Attacher* self);
+void Attacher__SetEnabled(U32 id, int enable);
 }
 
 static inline AttacherId* IdParts(Attacher* self) { return (AttacherId*)&self->id; }
@@ -57,7 +57,7 @@ static inline void SetEulerZXY(Mtx44& m, const Vec3f& a)
 
 static inline void SetRecords(AttacherMgr& mgr, Attacher* records) { mgr.records = records; }
 
-// Instance::UpdateBounds with the distance passed on as a double, which the code of fn_8028646C needs.
+// Instance::UpdateBounds with the distance passed on as a double, which the code of Attacher__AttachActorToBone needs.
 static inline Model* Lod(Instance* inst, double distance)
 {
     if (!(inst->flags & kInstanceLods)) return inst->model;
@@ -144,16 +144,16 @@ struct LocalRayObbPair {
 extern "C" {
 
 // Sets up the manager with room for count attachers.
-int fn_80284200(int count)
+int AttacherMgr__Initialize(int count)
 {
     memset(&lbl_803D61E8, 0, sizeof(AttacherMgr));
     if (!count) return 1;
     AttacherMgr* mgr = &lbl_803D61E8;
     mgr->count = count;
     SetRecords(lbl_803D61E8, (Attacher*)MemAlloc(count * sizeof(Attacher), 8));
-    fn_801BBAB8(&mgr->free, 4);
+    SList__Init(&mgr->free, 4);
     SList__LinkArray(&mgr->free, mgr->records, mgr->count, sizeof(Attacher));
-    fn_801BBAB8(&mgr->used, 4);
+    SList__Init(&mgr->used, 4);
     Attacher* a = lbl_803D61E8.records;
     for (int i = 0; i < lbl_803D61E8.count; i++, a++) {
         a->id = 0;
@@ -163,27 +163,27 @@ int fn_80284200(int count)
 }
 
 // Frees all attachers and clears the ids of the free ones.
-void fn_802842C8()
+void AttacherMgr__Reset()
 {
-    fn_802844B8();
+    Attacher__FreeAll();
     for (Attacher* a = lbl_803D61E8.free.head; a; a = a->next) a->id = 0;
 }
 
 // Frees all attachers and the memory of the manager.
-void fn_8028430C()
+void AttacherMgr__Shutdown()
 {
-    fn_802844B8();
+    Attacher__FreeAll();
     AttacherMgr* mgr = &lbl_803D61E8;
     if (mgr->records) MemFree(mgr->records);
     memset(mgr, 0, sizeof(AttacherMgr));
 }
 
 // Takes an attacher from the free list and gives it a new id; 0 if there is none left.
-Attacher* fn_8028435C()
+Attacher* Attacher__Alloc()
 {
     AttacherMgr* mgr = &lbl_803D61E8;
     if (!mgr->free.head) return 0;
-    Attacher* self = (Attacher*)fn_801BBBB8(&mgr->free);
+    Attacher* self = (Attacher*)SList__PopFront(&mgr->free);
     IdParts(self)->index = self - mgr->records;
     IdParts(self)->serial = mgr->serial++;
     if (self->id == 0) IdParts(self)->serial = mgr->serial++;    // 0 means no attacher
@@ -198,25 +198,25 @@ void Attacher__FreeAllForOwner(CActor* owner)
     while (next) {
         Attacher* a = next;
         next = next->next;
-        if (a->owner == owner) fn_8028734C(a);
+        if (a->owner == owner) Attacher__Free(a);
     }
 }
 
 // Enables or disables everything that is attached to the actor.
-void fn_80284458(CActor* owner, int enable)
+void Attacher__SetEnabledForOwner(CActor* owner, int enable)
 {
     for (Attacher* a = lbl_803D61E8.used.head; a; a = a->next)
-        if (a->owner == owner) fn_8028741C(a->id, enable);
+        if (a->owner == owner) Attacher__SetEnabled(a->id, enable);
 }
 
 // Frees all attachers.
-void fn_802844B8()
+void Attacher__FreeAll()
 {
-    while (lbl_803D61E8.used.head) fn_8028734C(lbl_803D61E8.used.head);
+    while (lbl_803D61E8.used.head) Attacher__Free(lbl_803D61E8.used.head);
 }
 
 // Moves everything that is attached along with its bone, once per frame, and frees the attachers whose time is over.
-void fn_80284508()
+void Attacher__UpdateAll()
 {
     if (!lbl_803D61E8.used.head) return;
     float dt = gTime.dt;
@@ -227,7 +227,7 @@ void fn_80284508()
         if (a->life != 0.0f) {
             a->life -= dt;
             if (a->life <= 0.0f) {
-                fn_8028734C(a);
+                Attacher__Free(a);
                 continue;
             }
         }
@@ -273,12 +273,12 @@ void fn_80284508()
 
 // Attaches a model where the segment start, start + dir hits the actor. Returns the id of the attacher, 0 if it misses.
 // life is in seconds here and below, 0 for ever.
-U32 fn_80285920(Model* model, CProtagonist* actor, const Vec3f* start, const Vec3f* dir, float life)
+U32 Attacher__AttachModelAtHit(Model* model, CProtagonist* actor, const Vec3f* start, const Vec3f* dir, float life)
 {
-    Attacher* self = fn_8028435C();
+    Attacher* self = Attacher__Alloc();
     if (!self) return 0;
-    if (!fn_80286A2C(actor, start, dir, self) || !(self->instance = (PooledInstance*)InstancePool__Alloc(self))) {
-        fn_8028734C(self);
+    if (!Attacher__PlaceAtHit(actor, start, dir, self) || !(self->instance = (PooledInstance*)InstancePool__Alloc(self))) {
+        Attacher__Free(self);
         return 0;
     }
     self->instance->inst.model = model;
@@ -286,7 +286,7 @@ U32 fn_80285920(Model* model, CProtagonist* actor, const Vec3f* start, const Vec
     self->instance->inst.mtx.SetIdentity();
     self->instance->inst.mtx.SetTranslate(self->pos);
     self->instance->inst.UpdateBounds();
-    fn_8029AEA0(&self->instance->inst, 0, 0);
+    SceneMgr__AttachInstance(&self->instance->inst, 0, 0);
     self->owner = actor;
     self->flags = kAttacherInstance;
     self->life = life;
@@ -294,12 +294,12 @@ U32 fn_80285920(Model* model, CProtagonist* actor, const Vec3f* start, const Vec
 }
 
 // Attaches a model to a bone, at the fraction t of its length and turned by angles. A lit model takes the light mask of the actor.
-U32 fn_80285C44(Model* model, CActor* actor, Bone* bone, float t, const Vec3f* angles, float life)
+U32 Attacher__AttachModelToBone(Model* model, CActor* actor, Bone* bone, float t, const Vec3f* angles, float life)
 {
-    Attacher* self = fn_8028435C();
+    Attacher* self = Attacher__Alloc();
     if (!self) return 0;
-    if (!fn_80286FFC(actor, bone, t, self) || !(self->instance = (PooledInstance*)InstancePool__Alloc(self))) {
-        fn_8028734C(self);
+    if (!Attacher__PlaceOnBone(actor, bone, t, self) || !(self->instance = (PooledInstance*)InstancePool__Alloc(self))) {
+        Attacher__Free(self);
         return 0;
     }
     self->instance->inst.model = model;
@@ -309,7 +309,7 @@ U32 fn_80285C44(Model* model, CActor* actor, Bone* bone, float t, const Vec3f* a
     else self->instance->inst.lightMask = 0x11;
     self->instance->inst.lights = new NewLightSet;
     self->instance->inst.UpdateBounds();
-    fn_8029AEA0(&self->instance->inst, 0, 0);
+    SceneMgr__AttachInstance(&self->instance->inst, 0, 0);
     self->owner = actor;
     self->flags = kAttacherInstance;
     self->life = life;
@@ -318,11 +318,11 @@ U32 fn_80285C44(Model* model, CActor* actor, Bone* bone, float t, const Vec3f* a
 }
 
 // Attaches a particle effect where the segment start, start + dir hits the actor.
-U32 fn_80285F8C(const char* effect, CProtagonist* actor, const Vec3f* start, const Vec3f* dir, float life)
+U32 Attacher__AttachEmitterAtHit(const char* effect, CProtagonist* actor, const Vec3f* start, const Vec3f* dir, float life)
 {
-    Attacher* self = fn_8028435C();
+    Attacher* self = Attacher__Alloc();
     if (!self) return 0;
-    if (fn_80286A2C(actor, start, dir, self)) {
+    if (Attacher__PlaceAtHit(actor, start, dir, self)) {
         self->emitter = CreateEmitter(effect, &self->pos, &actor->vel, 0, 0, 0, 0, 0, -1);
         if (self->emitter) {
             self->owner = actor;
@@ -331,14 +331,14 @@ U32 fn_80285F8C(const char* effect, CProtagonist* actor, const Vec3f* start, con
             return self->id;
         }
     }
-    fn_8028734C(self);
+    Attacher__Free(self);
     return 0;
 }
 
 // Attaches a particle effect to a bone, at the fraction t of the way from its start to its end.
-U32 fn_80286054(const char* effect, CActor* actor, Bone* bone, float life, float t)
+U32 Attacher__AttachEmitterToBone(const char* effect, CActor* actor, Bone* bone, float life, float t)
 {
-    Attacher* self = fn_8028435C();
+    Attacher* self = Attacher__Alloc();
     if (self) {
         Vec3f start = GetBoneStart(actor, bone->b.id);
         Vec3f end = GetBoneEnd(actor, bone->b.id);
@@ -355,17 +355,17 @@ U32 fn_80286054(const char* effect, CActor* actor, Bone* bone, float life, float
             self->life = life;
             return self->id;
         }
-        fn_8028734C(self);
+        Attacher__Free(self);
     }
     return 0;
 }
 
 // Attaches another actor to a bone, at the fraction t of the way from its start to its end.
 // notify: update the attached actor each time it is moved.
-U32 fn_8028646C(CActor* attached, CActor* actor, Bone* bone, int notify, float life, float t)
+U32 Attacher__AttachActorToBone(CActor* attached, CActor* actor, Bone* bone, int notify, float life, float t)
 {
     Attacher* self;
-    if (!attached || !(self = fn_8028435C())) return 0;
+    if (!attached || !(self = Attacher__Alloc())) return 0;
     Vec3f start = GetBoneStart(actor, bone->b.id);
     Vec3f end = GetBoneEnd(actor, bone->b.id);
     self->pos = start + (end - start) * t;
@@ -386,11 +386,11 @@ U32 fn_8028646C(CActor* attached, CActor* actor, Bone* bone, int notify, float l
 
 // Places an attacher where the segment start, start + dir hits the volumes of the actor, on the bone of the volume.
 // Returns 0 if it hits none.
-int fn_80286A2C(CProtagonist* actor, const Vec3f* start, const Vec3f* dir, Attacher* self)
+int Attacher__PlaceAtHit(CProtagonist* actor, const Vec3f* start, const Vec3f* dir, Attacher* self)
 {
     CollisionVolumeSet* volumes = actor->volumes;
     if (!volumes) return 0;
-    if (!actor->useVolumes) fn_80251F14(actor);
+    if (!actor->useVolumes) CProtagonist__UpdateVolumes(actor);
     LocalRayObbPair hit;
     lbl_803D61E8.rayStart = *start;
     lbl_803D61E8.rayDir = *dir;
@@ -403,10 +403,10 @@ int fn_80286A2C(CProtagonist* actor, const Vec3f* start, const Vec3f* dir, Attac
     ray.SetFlags(kRayFromT0, kRayRangeMask);
     ray.SetFlags(kRayNearest, rayModeMask);
     ray.t1 = 1.0f;
-    int i = fn_802C3820(volumes, &ray, &hit);
+    int i = CollisionVolumeSet__CastRay(volumes, &ray, &hit);
     if (i < 0) return 0;
     self->pos = hit.Get()->pos;
-    self->bone = (Bone*)fn_802523B0(actor, i);
+    self->bone = (Bone*)CProtagonist__GetVolumeBone(actor, i);
     Mtx44 inverse;
     inverse.Mul(self->bone->world, actor->ts->mtx);
     if (!inverse.Invert()) {}       // the original tests the result without using it
@@ -415,7 +415,7 @@ int fn_80286A2C(CProtagonist* actor, const Vec3f* start, const Vec3f* dir, Attac
 }
 
 // Places an attacher on a bone, at the fraction t of its length.
-int fn_80286FFC(CActor* actor, Bone* bone, float t, Attacher* self)
+int Attacher__PlaceOnBone(CActor* actor, Bone* bone, float t, Attacher* self)
 {
     self->bone = bone;
     BoneDef* def = bone->def;
@@ -428,28 +428,28 @@ int fn_80286FFC(CActor* actor, Bone* bone, float t, Attacher* self)
 }
 
 // Frees the attacher with an id and what it holds.
-void fn_80287308(U32 id)
+void Attacher__FreeById(U32 id)
 {
     Attacher* self = &lbl_803D61E8.records[id >> 16];
-    if (self->id == id) fn_8028734C(self);
+    if (self->id == id) Attacher__Free(self);
 }
 
 // Frees an attacher and what it holds; an attached actor stays.
-void fn_8028734C(Attacher* self)
+void Attacher__Free(Attacher* self)
 {
     switch (self->flags & kAttacherKindMask) {
     case kAttacherInstance:
         SceneMgr__DetachInstance(&self->instance->inst, 0);
-        if (self->instance->inst.lights) fn_80277718(self->instance->inst.lights, 3);
-        fn_8028BEF8(self->instance);
+        if (self->instance->inst.lights) LightSet__Destroy(self->instance->inst.lights, 3);
+        InstancePool__Free(self->instance);
         self->instance = 0;
         break;
     case kAttacherEmitter:
-        ParticleEmitter_Kill((void*)self->emitter);
+        ParticleEmitter__Kill((void*)self->emitter);
         self->emitter = 0;
         break;
     case kAttacherWind:
-        fn_8028A934(self->wind);
+        WindMgr__FreeByHandle(self->wind);
         self->wind = 0;
         break;
     }
@@ -460,7 +460,7 @@ void fn_8028734C(Attacher* self)
 }
 
 // Enables or disables an attacher: shows or hides the model, starts or stops the emitter or the wind.
-void fn_8028741C(U32 id, int enable)
+void Attacher__SetEnabled(U32 id, int enable)
 {
     Attacher* self = &lbl_803D61E8.records[id >> 16];
     if (self->id != id) return;
@@ -469,8 +469,8 @@ void fn_8028741C(U32 id, int enable)
     else self->flags |= kAttacherDisabled;
     switch (self->flags & kAttacherKindMask) {
     case kAttacherInstance:
-        if (enable) fn_80275DD0(&self->instance->inst);
-        else fn_80275DE0(&self->instance->inst);
+        if (enable) Instance__Show_80275DD0(&self->instance->inst);
+        else Instance__Hide_80275DE0(&self->instance->inst);
         break;
     case kAttacherEmitter:
         if (enable) {
@@ -489,7 +489,7 @@ void fn_8028741C(U32 id, int enable)
 }
 
 // The id of the emitter (or the object) that an attacher holds, 0 if the attacher is gone.
-U32 fn_80287730(U32 id)
+U32 Attacher__GetEmitter(U32 id)
 {
     Attacher* self = &lbl_803D61E8.records[id >> 16];
     if (self->id != id) return 0;
@@ -497,7 +497,7 @@ U32 fn_80287730(U32 id)
 }
 
 // Lets an attached actor take its rotation from the angles of the bone.
-void fn_8028775C(U32 id)
+void Attacher__UseEulerRotation(U32 id)
 {
     Attacher* self = &lbl_803D61E8.records[id >> 16];
     if (self->id != id) return;

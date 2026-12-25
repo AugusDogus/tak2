@@ -13,7 +13,7 @@ enum BallisticSolveMode {
     BALLISTIC_KEEP_SPEED        // the length of the velocity is given
 };
 
-// Function of one variable for fn_801B751C, for example the one that shapes a hanging rope (descriptive name).
+// Function of one variable for MathUtil__FindRootSecant, for example the one that shapes a hanging rope (descriptive name).
 struct RootFunction {
     virtual int RootFunction_v00();                 // fn_801B7684
     virtual int Eval(float x, F32* y) = 0;          // 0 if there is no value at x
@@ -32,12 +32,12 @@ SIZE_CHECK(RowTable, 0x14);
 extern "C" {
 extern const char lbl_80379B90[];                   // vtable of RowTable
 extern const char lbl_80379BC0[];                   // vtable of its base
-// Static local of fn_801B6B30 and its guard.
+// Static local of MathUtil__GetBallisticPathPosition and its guard.
 extern Vec3f sPathPosition asm("lbl_803D3C88");
 extern S32 sPathPositionReady asm("lbl_80405F18");
 
-int fn_801B6580(BallisticPath* path, const Vec3f* from, const Vec3f* to, Vec3f* vel, float gravity, int rising);
-int fn_801B66EC(BallisticPath* path, const Vec3f* from, const Vec3f* to, Vec3f* vel, int onlyRise, int rising, float gravity);
+int MathUtil__StartBallisticPathWithRise(BallisticPath* path, const Vec3f* from, const Vec3f* to, Vec3f* vel, float gravity, int rising);
+int MathUtil__StartBallisticPathWithSpeed(BallisticPath* path, const Vec3f* from, const Vec3f* to, Vec3f* vel, int onlyRise, int rising, float gravity);
 
 // ---- Polynomials ----
 
@@ -45,7 +45,7 @@ int fn_801B66EC(BallisticPath* path, const Vec3f* from, const Vec3f* to, Vec3f* 
 // gives the pair (r, 0). a[0..degree] are the coefficients, lowest power first; they are destroyed. `work` has room for
 // 2 * (degree + 1) floats. p and q are the first guess. Returns the degree without leading zeros, -1 if a factor needs more than
 // maxIterations steps, -2 if the polynomial is constant.
-int fn_801B5FC4(int degree, F32* a, F32* factors, F32* work, int maxIterations, float p, float q, float toleranceP, float toleranceQ)
+int MathUtil__FactorPolynomial(int degree, F32* a, F32* factors, F32* work, int maxIterations, float p, float q, float toleranceP, float toleranceQ)
 {
     int i;
     while (degree > 0 && Abs(a[degree]) <= ROOT_EPSILON) degree--;
@@ -124,7 +124,7 @@ int fn_801B5FC4(int degree, F32* a, F32* factors, F32* work, int maxIterations, 
 }
 
 // Roots of x^2 - p x - q. Returns 0 if they are complex; with wantComplex, root1 and root2 are then the real and the imaginary part.
-int fn_801B6330(float p, float q, F32* root1, F32* root2, int wantComplex)
+int MathUtil__SolveQuadratic(float p, float q, F32* root1, F32* root2, int wantComplex)
 {
     if (Abs(q) < ROOT_EPSILON) {
         *root1 = p;
@@ -145,15 +145,15 @@ int fn_801B6330(float p, float q, F32* root1, F32* root2, int wantComplex)
     return 1;
 }
 
-// Real roots of a polynomial. The parameters are those of fn_801B5FC4. Returns the number of roots, or its negative error code.
-int fn_801B6420(int degree, F32* a, F32* roots, F32* work, float p, float q, int maxIterations, float toleranceP, float toleranceQ)
+// Real roots of a polynomial. The parameters are those of MathUtil__FactorPolynomial. Returns the number of roots, or its negative error code.
+int MathUtil__SolvePolynomial(int degree, F32* a, F32* roots, F32* work, float p, float q, int maxIterations, float toleranceP, float toleranceQ)
 {
-    int found = fn_801B5FC4(degree, a, roots, work, maxIterations, p, q, toleranceP, toleranceQ);
+    int found = MathUtil__FactorPolynomial(degree, a, roots, work, maxIterations, p, q, toleranceP, toleranceQ);
     if (found < 0) return found;
     // The roots replace the factors in the same array.
     int count = 0;
     for (int i = 0; i < found; i += 2) {
-        if (fn_801B6330(roots[i], roots[i + 1], &roots[count], &roots[count + 1], 0)) count += 2;
+        if (MathUtil__SolveQuadratic(roots[i], roots[i + 1], &roots[count], &roots[count + 1], 0)) count += 2;
     }
     // With an odd degree the last root is the 0 that filled up a pair.
     if (found & 1) return count - 1;
@@ -164,7 +164,7 @@ int fn_801B6420(int degree, F32* a, F32* roots, F32* work, float p, float q, int
 // Gravity is an acceleration along y, negative for down.
 
 // Starts a path without a target.
-void fn_801B64C4(BallisticPath* path, const Vec3f* from, const Vec3f* vel, float gravity)
+void MathUtil__StartBallisticPath(BallisticPath* path, const Vec3f* from, const Vec3f* vel, float gravity)
 {
     path->from = *from;
     ZeroVec(path->to);
@@ -178,17 +178,17 @@ void fn_801B64C4(BallisticPath* path, const Vec3f* from, const Vec3f* vel, float
 
 // Starts a path from `from` to `to`; `mode` is a BallisticSolveMode. *vel gives the vertical speed or the speed and receives the velocity
 // at the start. With `rising`, a target above the start is met on the way up. Returns 0 if the target is out of reach.
-int fn_801B6534(BallisticPath* path, const Vec3f* from, const Vec3f* to, Vec3f* vel, int mode, int rising, float gravity)
+int MathUtil__StartBallisticPathTo(BallisticPath* path, const Vec3f* from, const Vec3f* to, Vec3f* vel, int mode, int rising, float gravity)
 {
     switch (mode) {
-    case BALLISTIC_KEEP_RISE: return fn_801B6580(path, from, to, vel, gravity, rising);
-    case BALLISTIC_KEEP_SPEED: return fn_801B66EC(path, from, to, vel, 0, rising, gravity);
+    case BALLISTIC_KEEP_RISE: return MathUtil__StartBallisticPathWithRise(path, from, to, vel, gravity, rising);
+    case BALLISTIC_KEEP_SPEED: return MathUtil__StartBallisticPathWithSpeed(path, from, to, vel, 0, rising, gravity);
     default: return 0;
     }
 }
 
 // Starts a path to `to` with the vertical speed vel->y; sets the horizontal velocity.
-int fn_801B6580(BallisticPath* path, const Vec3f* from, const Vec3f* to, Vec3f* vel, float gravity, int rising)
+int MathUtil__StartBallisticPathWithRise(BallisticPath* path, const Vec3f* from, const Vec3f* to, Vec3f* vel, float gravity, int rising)
 {
     float fall = -gravity;
     float disc = vel->y * vel->y - 2.0f * fall * (to->y - from->y);
@@ -216,7 +216,7 @@ int fn_801B6580(BallisticPath* path, const Vec3f* from, const Vec3f* to, Vec3f* 
 
 // Starts a path to `to` with the speed |*vel|, by the angle with the shorter flight. With onlyRise it sets vel->y, clears the horizontal
 // velocity and does not start the path. Returns 0 if the target is out of reach.
-int fn_801B66EC(BallisticPath* path, const Vec3f* from, const Vec3f* to, Vec3f* vel, int onlyRise, int rising, float gravity)
+int MathUtil__StartBallisticPathWithSpeed(BallisticPath* path, const Vec3f* from, const Vec3f* to, Vec3f* vel, int onlyRise, int rising, float gravity)
 {
     float speed = vel->Length();
     float dy = to->y - from->y;
@@ -267,7 +267,7 @@ int fn_801B66EC(BallisticPath* path, const Vec3f* from, const Vec3f* to, Vec3f* 
         vel->z = 0.0f;
         return 1;
     }
-    return fn_801B6580(path, from, to, vel, gravity, rising);
+    return MathUtil__StartBallisticPathWithRise(path, from, to, vel, gravity, rising);
 }
 
 // Moves *pos and *vel along the path by dt seconds; the time of the path itself is advanced by MathUtil__AdvanceBallisticPathTime. `drag`
@@ -299,7 +299,7 @@ void MathUtil__AdvanceBallisticPathTime(BallisticPath* path, float dt)
 }
 
 // Position on the path at the time t. The result is overwritten by the next call.
-Vec3f* fn_801B6B30(const BallisticPath* path, float t)
+Vec3f* MathUtil__GetBallisticPathPosition(const BallisticPath* path, float t)
 {
     if (!sPathPositionReady) sPathPositionReady = 1;
     Vec3f line;
@@ -311,7 +311,7 @@ Vec3f* fn_801B6B30(const BallisticPath* path, float t)
 }
 
 // Vertical speed that is needed to rise from y0 to y1; 0 if y1 is not above y0.
-float fn_801B6C00(float y0, float y1, float gravity)
+float MathUtil__YVelocityToReachHeight(float y0, float y1, float gravity)
 {
     float none = 0.0f;
     float dy = y1 - y0;
@@ -323,7 +323,7 @@ float fn_801B6C00(float y0, float y1, float gravity)
 }
 
 // Seconds until something that starts at y0 with the vertical speed vy comes down to y1; 0 if it never gets there.
-float fn_801B6C44(float y0, float y1, float vy, float gravity)
+float MathUtil__BallisticTimeToHeight(float y0, float y1, float vy, float gravity)
 {
     float fall = -gravity;
     float dy = y1 - y0;
@@ -342,7 +342,7 @@ static inline int PackedRow(int size, int row)
 }
 
 // Factors the matrix in place into L D L^T. Returns 0 if a pivot is smaller than epsilon.
-int fn_801B6CAC(F32* matrix, int size, float epsilon)
+int MathUtil__FactorSymmetricMatrix(F32* matrix, int size, float epsilon)
 {
     int i, j, k, row;
     int at = 0;
@@ -370,7 +370,7 @@ int fn_801B6CAC(F32* matrix, int size, float epsilon)
     return 1;
 }
 
-// Solves a system that fn_801B6CAC has factored. `values` holds the right side and receives the solution.
+// Solves a system that MathUtil__FactorSymmetricMatrix has factored. `values` holds the right side and receives the solution.
 void MathUtil__SolveFactoredSystem(F32* matrix, F32* values, int size)
 {
     int i, j;
@@ -391,7 +391,7 @@ void MathUtil__SolveFactoredSystem(F32* matrix, F32* values, int size)
 // Solves a symmetric system; the matrix is destroyed. Returns 0 if it has no unique solution.
 int MathUtil__SolveSymmetricSystem(F32* matrix, F32* values, int size, float epsilon)
 {
-    if (fn_801B6CAC(matrix, size, epsilon)) {
+    if (MathUtil__FactorSymmetricMatrix(matrix, size, epsilon)) {
         MathUtil__SolveFactoredSystem(matrix, values, size);
         return 1;
     }
@@ -417,7 +417,7 @@ void Assert__Destroy(RowTable* self, int flags)
 
 // Factors the matrix in place into L U, with row pivots relative to the largest element of each row (rowMax receives those). Counts the
 // swapped rows in *swaps. Returns 0 if a relative pivot is smaller than epsilon.
-int fn_801B7050(F32* a, S32* order, S32* swaps, F32* rowMax, int size, float epsilon)
+int MathUtil__FactorMatrix(F32* a, S32* order, S32* swaps, F32* rowMax, int size, float epsilon)
 {
     int i, j, k;
     int pivot;                      // a row, then its offset in the matrix
@@ -466,8 +466,8 @@ int fn_801B7050(F32* a, S32* order, S32* swaps, F32* rowMax, int size, float eps
     return Abs(a[pivot * size + i] / rowMax[pivot]) >= epsilon;
 }
 
-// Solves a system that fn_801B7050 has factored. `values` holds the right side and receives the solution.
-void fn_801B72C8(F32* a, S32* order, F32* values, F32* work, int size)
+// Solves a system that MathUtil__FactorMatrix has factored. `values` holds the right side and receives the solution.
+void MathUtil__SolveFactoredMatrix(F32* a, S32* order, F32* values, F32* work, int size)
 {
     int i, j;
     int offset;
@@ -494,11 +494,11 @@ void fn_801B72C8(F32* a, S32* order, F32* values, F32* work, int size)
 }
 
 // Solves a system; the matrix is destroyed. `order` and `work` have room for `size` elements. Returns 0 if there is no unique solution.
-int fn_801B7434(F32* a, F32* values, S32* order, F32* work, int size, float epsilon)
+int MathUtil__SolveLinearSystem(F32* a, F32* values, S32* order, F32* work, int size, float epsilon)
 {
     int swaps;
-    if (!fn_801B7050(a, order, &swaps, work, size, epsilon)) return 0;
-    fn_801B72C8(a, order, values, work, size);
+    if (!MathUtil__FactorMatrix(a, order, &swaps, work, size, epsilon)) return 0;
+    MathUtil__SolveFactoredMatrix(a, order, values, work, size);
     return 1;
 }
 
@@ -514,7 +514,7 @@ void MathUtil__OffsetPointXZByAngle(float angle, float distance, Vec3f* from, Ve
 
 // Finds a root of the function by the secant method, starting from *x and *x - step. Returns 0 if the function has no value somewhere,
 // gives the same value twice, or does not converge within maxIterations.
-int fn_801B751C(RootFunction* f, F32* x, float step, float tolerance, int maxIterations)
+int MathUtil__FindRootSecant(RootFunction* f, F32* x, float step, float tolerance, int maxIterations)
 {
     float y0;
     float y1;

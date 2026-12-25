@@ -48,20 +48,20 @@ extern char* lbl_803A36D8[];            // 14 remarks on a combo that is too lon
 extern char* lbl_80405198;              // "Sweet Juju!"
 extern S32 lbl_80405F88;                // random seed
 
-float fn_801795D8(float from, float to);
-int fn_801795E0(int degrees);
-int fn_80179630(int degrees);
-void fn_80179680();
-void fn_8017969C(const char* s);
-char* fn_80179708();
-char* fn_80179750(int final);
-float fn_8017975C(float tricks);
-int fn_8017A6A0(AvatarTrickTracker* self);
+float TrickScore__Difference(float from, float to);
+int TrickScore__DegreesToTurns(int degrees);
+int TrickScore__DegreesToHalfTurns(int degrees);
+void TrickText__Clear();
+void TrickText__Append(const char* s);
+char* TrickText__GetRandomRemark();
+char* TrickText__Get(int final);
+float TrickScore__GetFactor(float tricks);
+int AvatarTrickTracker__GetSaveSize(AvatarTrickTracker* self);
 
-float fn_801795D8(float from, float to) { return to - from; }
+float TrickScore__Difference(float from, float to) { return to - from; }
 
 // Rounds degrees to whole turns.
-int fn_801795E0(int degrees)
+int TrickScore__DegreesToTurns(int degrees)
 {
     int turns;
     if (degrees < 0) turns = (degrees - 180) / 360;
@@ -70,7 +70,7 @@ int fn_801795E0(int degrees)
 }
 
 // Rounds degrees to half turns.
-int fn_80179630(int degrees)
+int TrickScore__DegreesToHalfTurns(int degrees)
 {
     int halfTurns;
     if (degrees < 0) halfTurns = (degrees - 90) / 180;
@@ -79,14 +79,14 @@ int fn_80179630(int degrees)
 }
 
 // Empties the text of the combo.
-void fn_80179680()
+void TrickText__Clear()
 {
     strcpy(lbl_803C6F28, "");
     lbl_80405C5C = 0;
 }
 
 // Appends to the text of the combo.
-void fn_8017969C(const char* s)
+void TrickText__Append(const char* s)
 {
     char* text = lbl_803C6F28;
     unsigned length = strlen(s);
@@ -96,13 +96,13 @@ void fn_8017969C(const char* s)
 }
 
 // A random remark in place of a text that is too long.
-char* fn_80179708() { return lbl_803A36D8[Rand__RangeInt((int*)&lbl_80405F88, 1, 14) - 1]; }
+char* TrickText__GetRandomRemark() { return lbl_803A36D8[Rand__RangeInt((int*)&lbl_80405F88, 1, 14) - 1]; }
 
 // The text of the combo. The parameter is not used.
-char* fn_80179750(int final) { return lbl_803C6F28; }
+char* TrickText__Get(int final) { return lbl_803C6F28; }
 
 // Factor of the score for the number of tricks in the combo.
-float fn_8017975C(float tricks)
+float TrickScore__GetFactor(float tricks)
 {
     if (tricks < 1.0f) {
         tricks += 0.5f;
@@ -121,7 +121,7 @@ static inline int IAbs(int x) { return (int)__builtin_fabs(x); }
 // Computes the score of the combo in self->holds and shows it with the names of its tricks; returns the score. A grind ends
 // a group, and the rotation is counted for each group: about x and y in half turns, about z (the flips) in whole turns.
 // final: the combo is over. landed: the points count, otherwise the text turns red.
-extern "C" int fn_801797C4(AvatarTrickTracker* self, int landed, int final, TrickResult* out)
+extern "C" int AvatarTrickTracker__ScoreCombo(AvatarTrickTracker* self, int landed, int final, TrickResult* out)
 {
     char* buf = lbl_803C7328;
     TrickHold* n;
@@ -129,7 +129,7 @@ extern "C" int fn_801797C4(AvatarTrickTracker* self, int landed, int final, Tric
     int doneX = 0, doneY = 0, doneZ = 0;
     int score = 0;
     float tricks = 0.0f;
-    fn_80179680();
+    TrickText__Clear();
     int total = 0;
     for (n = (TrickHold*)self->holds; n; n = n->next) {
         if (n->trick && n->trick->kind == TRICK_GRIND && n->time > 0.0f) {
@@ -166,13 +166,13 @@ extern "C" int fn_801797C4(AvatarTrickTracker* self, int landed, int final, Tric
         int sumZ = 0, sumY = 0, sumX = 0;
         n = first;
         while (1) {
-            int d = (int)fn_801795D8((float)doneX, n->start.x);
+            int d = (int)TrickScore__Difference((float)doneX, n->start.x);
             sumX += d;
             doneX += d;
-            d = (int)fn_801795D8((float)doneY, n->start.y);
+            d = (int)TrickScore__Difference((float)doneY, n->start.y);
             sumY += d;
             doneY += d;
-            d = (int)fn_801795D8((float)doneZ, n->start.z);
+            d = (int)TrickScore__Difference((float)doneZ, n->start.z);
             sumZ += d;
             doneZ += d;
             if (n == end) break;
@@ -180,9 +180,9 @@ extern "C" int fn_801797C4(AvatarTrickTracker* self, int landed, int final, Tric
         }
         // Half turns about each axis, and the axis with the fewest of them.
         int count = 0;
-        int x = fn_80179630(sumX);
-        int y = fn_80179630(sumY);
-        int z = fn_801795E0(sumZ) * 2;
+        int x = TrickScore__DegreesToHalfTurns(sumX);
+        int y = TrickScore__DegreesToHalfTurns(sumY);
+        int z = TrickScore__DegreesToTurns(sumZ) * 2;
         if (x) count++;
         if (y) count++;
         if (z) count++;
@@ -207,14 +207,14 @@ extern "C" int fn_801797C4(AvatarTrickTracker* self, int landed, int final, Tric
             if (n->trick && n->time > 0.0f) any = 1;
             if (n == end) break;
         }
-        if (any && first != (TrickHold*)self->holds) fn_8017969C(" + ");
+        if (any && first != (TrickHold*)self->holds) TrickText__Append(" + ");
         if ((first->trick && first->time > 0.0f) || count) {
             if (count == 2) {
                 // Turns about two axes at once: a "Misty", with an odd half turn on its own before it.
                 if (half & 1) {
                     sprintf(buf, "%d + ", half * 180);
                     score += half * 100;
-                    fn_8017969C(buf);
+                    TrickText__Append(buf);
                     if (y > 0) y--;
                     else y++;
                     half--;
@@ -227,7 +227,7 @@ extern "C" int fn_801797C4(AvatarTrickTracker* self, int landed, int final, Tric
                 if (count == 2) {
                     tricks += (float)half * 0.5f;
                     sprintf(buf, "Misty %d ", half * 180);
-                    fn_8017969C(buf);
+                    TrickText__Append(buf);
                     score += half * 400;
                     if (x >= half) x -= half;
                     if (x <= -half) x += half;
@@ -251,7 +251,7 @@ extern "C" int fn_801797C4(AvatarTrickTracker* self, int landed, int final, Tric
                         count++;
                         half = IAbs(z);
                     }
-                    if (count) fn_8017969C("+ ");
+                    if (count) TrickText__Append("+ ");
                 }
             }
             if (count == 1) {
@@ -282,7 +282,7 @@ extern "C" int fn_801797C4(AvatarTrickTracker* self, int landed, int final, Tric
                     sprintf(buf, "%d ", half * 180);
                     score += half * 200;
                 }
-                fn_8017969C(buf);
+                TrickText__Append(buf);
             }
             // The tricks. Only the first one with buttons counts for the factor.
             int more = 0;
@@ -298,15 +298,15 @@ extern "C" int fn_801797C4(AvatarTrickTracker* self, int landed, int final, Tric
                         tricks += 1.0f;
                     }
                     score += (int)((float)n->trick->points * n->time);
-                    if (more) fn_8017969C(" + ");
-                    fn_8017969C(n->trick->name);
+                    if (more) TrickText__Append(" + ");
+                    TrickText__Append(n->trick->name);
                     more = 1;
                 }
                 if (n == end) break;
             }
         }
     }
-    if (strlen(fn_80179750(final))) {
+    if (strlen(TrickText__Get(final))) {
         int feathers = self->unk_4C - ((TrickHold*)self->holds)->feathers;
         delete self->text;
         self->text = new TextItem;
@@ -320,15 +320,15 @@ extern "C" int fn_801797C4(AvatarTrickTracker* self, int landed, int final, Tric
         if (gGame->IsTwoPlayerLevel(gWorld->setup->level))
             self->text->SetPos(160.0f, (float)(U32)self->owner->avatar->playerIndex * 240.0f + 160.0f);
         else self->text->SetPos(320.0f, (float)(U32)self->owner->avatar->playerIndex * 240.0f + 160.0f);
-        self->text->SetText(fn_80179750(final));
+        self->text->SetText(TrickText__Get(final));
         self->text->SetJustify(0.5f);
         // More than two lines are too long.
         float height = self->text->GetTextHeight();
         self->text->SetText("1\n2");
         if (height > self->text->GetTextHeight() + 5.0f) lbl_80405C5C = 1;
-        total = (int)((float)score * fn_8017975C((float)feathers * 0.25f + tricks));
+        total = (int)((float)score * TrickScore__GetFactor((float)feathers * 0.25f + tricks));
         if (lbl_80405C5C) {
-            if (final) strcpy(lbl_803C6F28, fn_80179708());
+            if (final) strcpy(lbl_803C6F28, TrickText__GetRandomRemark());
             else strcpy(lbl_803C6F28, lbl_80405198);
         }
         if (feathers > 0) {
@@ -351,7 +351,7 @@ extern "C" int fn_801797C4(AvatarTrickTracker* self, int landed, int final, Tric
             sprintf(buf, "\n%d  ", total);
             strcat(lbl_803C6F28, buf);
         }
-        self->text->SetText(fn_80179750(final));
+        self->text->SetText(TrickText__Get(final));
         self->text->Draw();
         self->labelTime = 0.0f;
         delete self->label;
@@ -389,12 +389,12 @@ struct TrickTrackerRecord {
 
 extern "C" {
 // Size of the save record in bytes.
-int fn_8017A6A0(AvatarTrickTracker* self) { return sizeof(TrickTrackerRecord); }
+int AvatarTrickTracker__GetSaveSize(AvatarTrickTracker* self) { return sizeof(TrickTrackerRecord); }
 
 // Writes the record or, if save is 0, reads it.
-void fn_8017A6A8(AvatarTrickTracker* self, TrickTrackerRecord* record, int save)
+void AvatarTrickTracker__Save(AvatarTrickTracker* self, TrickTrackerRecord* record, int save)
 {
-    fn_8017A6A0(self);
+    AvatarTrickTracker__GetSaveSize(self);
     if (save) {
         record->angles.x = self->angles.x; record->angles.y = self->angles.y; record->angles.z = self->angles.z;
         record->unk_14.x = self->unk_14.x; record->unk_14.y = self->unk_14.y; record->unk_14.z = self->unk_14.z;

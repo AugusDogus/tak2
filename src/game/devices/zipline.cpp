@@ -10,7 +10,7 @@
 #include "game/script.h"
 #include "game/world.h"
 
-// Event number: the sender touched the receiver (fn_8020B2D8).
+// Event number: the sender touched the receiver (CSimple__SendTouchEvents).
 enum { kEventTouched = 0x027 };
 
 extern "C" {
@@ -23,20 +23,20 @@ extern GP(char) lbl_803A1390[];         // values of the setting zipline_pitch: 
 
 void AdvanceScript(ts_Actor* ts, int thread, U16 ticks) asm("ts_Advance");
 
-int fn_800AEC94(ZiplineChain* self, Instance* model, const char* name, const Mtx44* world);
-void fn_800AEEE8(ZiplineChain* self, const Vec3f* from, const Vec3f* to);
-void fn_800AF69C(ZiplineChain* self, const Vec3f* point, float mass);
-void fn_800AF8D8(ZiplineChain* self, float distance);
-void fn_800AF930(ZiplineChain* self, const Vec3f* from);
-void fn_800AFCD8(ZiplineChain* self);
-Vec3f* fn_800AFE64(ZiplineChain* self);
-Vec3f* fn_800AFE88(ZiplineChain* self, const Vec3f* point);
-void fn_800B03A8(ZiplineChain* self);
-void fn_800B0534(ZiplineChain* self, float dt);
+int ZiplineChain__Init(ZiplineChain* self, Instance* model, const char* name, const Mtx44* world);
+void ZiplineChain__Hang(ZiplineChain* self, const Vec3f* from, const Vec3f* to);
+void ZiplineChain__AttachLoad(ZiplineChain* self, const Vec3f* point, float mass);
+void ZiplineChain__MoveLoad(ZiplineChain* self, float distance);
+void ZiplineChain__Pull(ZiplineChain* self, const Vec3f* from);
+void ZiplineChain__ReleaseLoad(ZiplineChain* self);
+Vec3f* ZiplineChain__GetLoadPoint(ZiplineChain* self);
+Vec3f* ZiplineChain__ClosestPoint(ZiplineChain* self, const Vec3f* point);
+void ZiplineChain__BeginStep(ZiplineChain* self);
+void ZiplineChain__Step(ZiplineChain* self, float dt);
 
-void fn_800AE22C(CZipline* self);
-void fn_800AE4B4(CZipline* self, const Vec3f* from);
-void fn_800AE500(CZipline* self);
+void CZipline__UpdateBox(CZipline* self);
+void CZipline__Pluck(CZipline* self, const Vec3f* from);
+void CZipline__Release(CZipline* self);
 }
 
 // Value of a setting that is missing, and coordinate of a missing end.
@@ -72,7 +72,7 @@ CZipline::CZipline() : CSimple(*kClass_Zipline) {}
 // A setting that is missing leaves the default.
 #define READ_SETTING(name, key, setter) \
     { \
-        float value = Attr_ReadFloat(gAttrReader, name, key); \
+        float value = Attr__ReadFloat(gAttrReader, name, key); \
         if (value != kNotSet) setter(value); \
     }
 
@@ -84,12 +84,12 @@ int CZipline::Simple_v45()
     category |= kLayer00200000;
     if (!envActiveLocked) {
         envActive = 1;
-        CSimple_UpdateCollisionMask(this);
+        CSimple__UpdateCollisionMask(this);
     }
     vel.Set(0.0f, 0.0f, 0.0f);
     angVel.Set(0.0f, 0.0f, 0.0f);
     pitch = -1;
-    fn_800AEC94(&chain, ts, "Rope", 0);
+    ZiplineChain__Init(&chain, ts, "Rope", 0);
     if (hasAttributes) {
         fn_801E1DFC(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "zipline_info");
@@ -101,7 +101,7 @@ int CZipline::Simple_v45()
         READ_SETTING("zipline_obb_width", "obb_width", chain.SetObbWidth)
         READ_SETTING("zipline_transfer_point", "transfer_point", chain.SetTransferPoint)
         // Finds the string in the table, but never stores its number.
-        char* pitchName = Attr_ReadString(gAttrReader, "zipline_pitch", "pitch");
+        char* pitchName = Attr__ReadString(gAttrReader, "zipline_pitch", "pitch");
         if (pitchName) {
             int i = 0;
             while (lbl_803A1390[i][0] && strcmp(pitchName, lbl_803A1390[i])) i++;
@@ -113,20 +113,20 @@ int CZipline::Simple_v45()
     if (hasAttributes) {
         fn_801E1DFC(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "zipline_info");
-        char* attachType = Attr_ReadString(gAttrReader, "zipline_attach_type", "attach_type");
-        char* attachName = Attr_ReadString(gAttrReader, "zipline_attach_name", "attach_name");
+        char* attachType = Attr__ReadString(gAttrReader, "zipline_attach_type", "attach_type");
+        char* attachName = Attr__ReadString(gAttrReader, "zipline_attach_name", "attach_name");
         if (attachType && *attachType && attachName && *attachName) {
             if (strcasecmp(attachType, "point") == 0) {
                 Vec3f* point = NamedPoint__FindByName((char*)&gDataPath, attachName, 0);
                 if (point) to = *point;
             } else if (strcasecmp(attachType, "instance") == 0) {
-                Instance* instance = (Instance*)fn_801CBA50((char*)&gDataPath, attachName, 0, 0);
+                Instance* instance = (Instance*)LoadContext__FindInstanceByName((char*)&gDataPath, attachName, 0, 0);
                 if (instance) to = instance->mtx.Pos();
             }
         }
     }
-    fn_800AEEE8(&chain, &pos, &to);
-    fn_8023F858(&chain);
+    ZiplineChain__Hang(&chain, &pos, &to);
+    BoneChain__PoseBones(&chain);
     Bone__UpdateTransform(ts->skeleton);
     level = Abs(chain.Start().y - chain.End().y) < 0.1f;
     rot.SetIdentity();
@@ -153,14 +153,14 @@ int CZipline::Simple_v45()
         Min(chain.Start().z, chain.End().z) - chain.MaxSag());
     ts->box.hi.Set(Max(chain.Start().x, chain.End().x) + chain.MaxSag(), Max(chain.Start().y, chain.End().y) + chain.MaxSag(),
         Max(chain.Start().z, chain.End().z) + chain.MaxSag());
-    fn_80207D58(this, "rope", 0);
-    fn_80252418(this);
+    CSimple__SetSurfaceTypeByName(this, "rope", 0);
+    CProtagonist__DisableCollision(this);
     return 1;
 }
 
 extern "C" {
 // Makes the box as thick as the rope sags.
-void fn_800AE22C(CZipline* self)
+void CZipline__UpdateBox(CZipline* self)
 {
     ZiplineChain* chain = &self->chain;
     ObbShape* obb = &self->box;
@@ -174,43 +174,43 @@ void fn_800AE22C(CZipline* self)
 }
 
 // Can the rope be grabbed from a point: is it within reach, and at least 1 away from the end of the rope?
-int fn_800AE304(CZipline* self, const Vec3f* point, float reach)
+int CZipline__CanGrab(CZipline* self, const Vec3f* point, float reach)
 {
-    Vec3f nearest = *fn_800AFE88(&self->chain, point);
+    Vec3f nearest = *ZiplineChain__ClosestPoint(&self->chain, point);
     if (LenSq(nearest - *point) > reach * reach) return 0;
     return LenSq(nearest - self->chain.end) >= 1.0f;
 }
 
 // Hangs a load on the rope near a point, returns its place.
-Vec3f* fn_800AE444(CZipline* self, const Vec3f* point, float mass)
+Vec3f* CZipline__AttachLoad(CZipline* self, const Vec3f* point, float mass)
 {
     ZiplineChain* chain = &self->chain;
-    fn_800AF69C(chain, point, mass);
-    return fn_800AFE64(chain);
+    ZiplineChain__AttachLoad(chain, point, mass);
+    return ZiplineChain__GetLoadPoint(chain);
 }
 
 // Moves the load along the rope, returns its place.
-Vec3f* fn_800AE47C(CZipline* self, float distance)
+Vec3f* CZipline__MoveLoad(CZipline* self, float distance)
 {
     ZiplineChain* chain = &self->chain;
-    fn_800AF8D8(chain, distance);
-    return fn_800AFE64(chain);
+    ZiplineChain__MoveLoad(chain, distance);
+    return ZiplineChain__GetLoadPoint(chain);
 }
 
 // Plucks the rope when nobody hangs on it.
-void fn_800AE4B4(CZipline* self, const Vec3f* from)
+void CZipline__Pluck(CZipline* self, const Vec3f* from)
 {
     ZiplineChain* chain = &self->chain;
     if (chain->loadMass == 0.0f) {
-        fn_800AF930(chain, from);
-        fn_800AE500(self);
+        ZiplineChain__Pull(chain, from);
+        CZipline__Release(self);
     }
 }
 
 // Lets the rope swing freely and plays its string of the current chord.
-void fn_800AE500(CZipline* self)
+void CZipline__Release(CZipline* self)
 {
-    fn_800AFCD8(&self->chain);
+    ZiplineChain__ReleaseLoad(&self->chain);
     if (self->pitch != -1) {
         Segment* rope = (Segment*)&self->chain.start;
         Vec3f middle = (rope->a + rope->b) * 0.5f;
@@ -234,8 +234,8 @@ void CZipline::Actor_v14()
             int hit = 0;
             ObbShape* obb = (ObbShape*)ActorInterface_v14();
             LocalObbPair pair(obb, (ObbShape*)avatar->ActorInterface_v14());
-            hit = fn_8022961C(&pair);
-            if (hit) fn_80153C80(mode, this);
+            hit = ObbObbPair__Test(&pair);
+            if (hit) AvatarModeZipline__Grab(mode, this);
         }
     }
 }
@@ -244,19 +244,19 @@ void CZipline::Actor_v14()
 void CZipline::Protagonist_v25(F32 dt)
 {
     ZiplineChain* rope = &chain;
-    if (rope->loaded) fn_800B03A8(rope);
+    if (rope->loaded) ZiplineChain__BeginStep(rope);
 }
 
 void CZipline::Protagonist_v26(F32 dt)
 {
     ZiplineChain* rope = &chain;
-    if (rope->loaded) fn_800B0534(rope, dt);
+    if (rope->loaded) ZiplineChain__Step(rope, dt);
 }
 
 void CZipline::Protagonist_v27(F32 dt)
 {
     ZiplineChain* rope = &chain;
-    if (rope->loaded) fn_800B0C60(rope);
+    if (rope->loaded) ZiplineChain__UpdateLinks(rope);
 }
 
 void CZipline::Actor_v16()
@@ -264,7 +264,7 @@ void CZipline::Actor_v16()
     if (chain.loaded) {
         CSimple::Actor_v16();
         Bone__UpdateTransform(ts->skeleton);
-        fn_800AE22C(this);
+        CZipline__UpdateBox(this);
     }
 }
 
@@ -274,12 +274,12 @@ void CZipline::HandleEvent(int id, void* data, CActor* sender)
 {
     switch (id) {
     case EVENT_TO_ACTORS | kEventTouched:
-        if (IsType(sender, kClass_Missile)) fn_800AE4B4(this, &sender->pos);
+        if (IsType(sender, kClass_Missile)) CZipline__Pluck(this, &sender->pos);
         break;
     case EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST: {
         BlastEvent* blast = (BlastEvent*)data;
         const Segment& rope = *(const Segment*)&chain.start;
-        if (rope.DistSq(blast->pos) < blast->radius * blast->radius) fn_800AE4B4(this, &blast->pos);
+        if (rope.DistSq(blast->pos) < blast->radius * blast->radius) CZipline__Pluck(this, &blast->pos);
         if (pitch == 0) {
             lbl_804050A0++;
             if (lbl_804050A0 > 3) lbl_804050A0 = 0;

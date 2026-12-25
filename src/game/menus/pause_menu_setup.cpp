@@ -72,6 +72,6 @@ void PauseMenu::Setup() {
 
 void PauseMenu::Draw() {
     GameSetup* setup = gWorld->setup;
-    if (setup->state == SETUP_LEVEL && setup->level == LEVEL_INTRO) ((MenuPage*)fn_8005F8AC())->Clear();
+    if (setup->state == SETUP_LEVEL && setup->level == LEVEL_INTRO) ((MenuPage*)MenuPage__GetFirst())->Clear();
     MenuItem::Draw();
 }

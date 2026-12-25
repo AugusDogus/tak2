@@ -43,7 +43,7 @@ extern "C" {
 // The next four functions place a quad on a screen of 512 x 448 and give its corners as parts of the screen.
 
 // The fill, 16 high and as long as the shown value.
-void fn_800F0B7C(DinkMeters* self, DinkMeter* meter, Vec3f* corners, Vec2f* uvs) {
+void DinkMeters__GetFillQuad(DinkMeters* self, DinkMeter* meter, Vec3f* corners, Vec2f* uvs) {
     float u0 = meter->u0, u1 = meter->u1;
     float u = meter->shown * (u1 - u0) + u0;
     if (u < u0) u = u0;
@@ -65,7 +65,7 @@ void fn_800F0B7C(DinkMeters* self, DinkMeter* meter, Vec3f* corners, Vec2f* uvs)
 }
 
 // The frame.
-void fn_800F0C84(DinkMeters* self, DinkMeter* meter, Vec3f* corners, Vec2f* uvs) {
+void DinkMeters__GetFrameQuad(DinkMeters* self, DinkMeter* meter, Vec3f* corners, Vec2f* uvs) {
     float left = meter->x;
     float right;
     float width = meter->width;
@@ -82,7 +82,7 @@ void fn_800F0C84(DinkMeters* self, DinkMeter* meter, Vec3f* corners, Vec2f* uvs)
 }
 
 // The icon, 32 wide, at the far end of the meter.
-void fn_800F0D40(DinkMeters* self, DinkMeter* meter, Vec3f* corners, Vec2f* uvs) {
+void DinkMeters__GetIconQuad(DinkMeters* self, DinkMeter* meter, Vec3f* corners, Vec2f* uvs) {
     float x = meter->x;
     float width = 32.0f;
     float left;
@@ -102,7 +102,7 @@ void fn_800F0D40(DinkMeters* self, DinkMeter* meter, Vec3f* corners, Vec2f* uvs)
 }
 
 // Cell i of the row below the meter, 32 wide.
-void fn_800F0E3C(DinkMeters* self, DinkMeter* meter, Vec3f* corners, Vec2f* uvs, int i) {
+void DinkMeters__GetCellQuad(DinkMeters* self, DinkMeter* meter, Vec3f* corners, Vec2f* uvs, int i) {
     float x = (float)i * 32.0f + meter->x;
     float right = x + 32.0f;
     float y = meter->height + meter->y;
@@ -116,7 +116,7 @@ void fn_800F0E3C(DinkMeters* self, DinkMeter* meter, Vec3f* corners, Vec2f* uvs,
 }
 
 // Image with the portrait of the character that the player chose.
-int fn_800F0F1C(int player) {
+int DinkMeters__GetPortraitImage(int player) {
     switch (gGame->characters[player]) {
     case 1: return 4;
     case 2: return 8;
@@ -131,27 +131,27 @@ int fn_800F0F1C(int player) {
 }
 
 // Makes the quads of the first meter only, for DinkMeters__ArenaStart.
-void fn_800F0FB8(DinkMeters* self) {
+void DinkMeters__CreateArena(DinkMeters* self) {
     EffectHandle__SelectTextureSet((int)self->textures);
     self->meters[0].x = 200.0f;
     self->meters[0].y = 30.0f;
-    int portrait = fn_800F0F1C(0);
+    int portrait = DinkMeters__GetPortraitImage(0);
     Vec3f corners[4];
     Vec2f uvs[4];
     DinkMeter* meter = &self->meters[0];
-    fn_800F0B7C(self, meter, corners, uvs);
-    self->meters[0].fill = (EffectHandle*)fn_8029F2E4(kImageFill, kMeterGroup, 0x2000, kMeterQuadFlags, corners, uvs, 0, -1);
-    fn_800F0C84(self, meter, corners, uvs);
-    self->meters[0].frame = (EffectHandle*)fn_8029F2E4(kImageFrame, kMeterGroup, 0x2001, kMeterQuadFlags, corners, uvs, 0, -1);
-    fn_800F0D40(self, meter, corners, uvs);
-    self->meters[0].icon = (EffectHandle*)fn_8029F2E4(portrait, kMeterGroup, 0x2002, kMeterQuadFlags, corners, uvs, 0, -1);
-    fn_8029F8BC(self->meters[0].fill, 0);
-    fn_8029F8BC(self->meters[0].frame, 0x7F);
-    fn_8029F8BC(self->meters[0].icon, 0x7F);
+    DinkMeters__GetFillQuad(self, meter, corners, uvs);
+    self->meters[0].fill = (EffectHandle*)EffectHandle__Create(kImageFill, kMeterGroup, 0x2000, kMeterQuadFlags, corners, uvs, 0, -1);
+    DinkMeters__GetFrameQuad(self, meter, corners, uvs);
+    self->meters[0].frame = (EffectHandle*)EffectHandle__Create(kImageFrame, kMeterGroup, 0x2001, kMeterQuadFlags, corners, uvs, 0, -1);
+    DinkMeters__GetIconQuad(self, meter, corners, uvs);
+    self->meters[0].icon = (EffectHandle*)EffectHandle__Create(portrait, kMeterGroup, 0x2002, kMeterQuadFlags, corners, uvs, 0, -1);
+    EffectHandle__SetAlpha(self->meters[0].fill, 0);
+    EffectHandle__SetAlpha(self->meters[0].frame, 0x7F);
+    EffectHandle__SetAlpha(self->meters[0].icon, 0x7F);
 }
 
 // Makes the quads of all meters, for DinkMeters__FightStart: two in a level for two players, otherwise three.
-void fn_800F1110(DinkMeters* self) {
+void DinkMeters__CreateFight(DinkMeters* self) {
     int count = 3;
     if (gGame->IsTwoPlayerLevel(gWorld->setup->level)) count = 2;
     EffectHandle__SelectTextureSet((int)self->textures);
@@ -159,10 +159,10 @@ void fn_800F1110(DinkMeters* self) {
         int icon = 0;
         switch (i) {
         case 0:
-            icon = fn_800F0F1C(0);
+            icon = DinkMeters__GetPortraitImage(0);
             break;
         case 1:
-            if (count == 2) icon = fn_800F0F1C(1);
+            if (count == 2) icon = DinkMeters__GetPortraitImage(1);
             else icon = kImageSecondIcon;
             break;
         case 2:
@@ -171,20 +171,20 @@ void fn_800F1110(DinkMeters* self) {
         }
         Vec3f corners[4];
         Vec2f uvs[4];
-        fn_800F0B7C(self, &self->meters[i], corners, uvs);
-        self->meters[i].fill = (EffectHandle*)fn_8029F2E4(kImageFill, kMeterGroup, 0x2000, kMeterQuadFlags, corners, uvs, 0, -1);
-        fn_800F0C84(self, &self->meters[i], corners, uvs);
-        self->meters[i].frame = (EffectHandle*)fn_8029F2E4(kImageFrame, kMeterGroup, 0x2001, kMeterQuadFlags, corners, uvs, 0, -1);
-        fn_800F0D40(self, &self->meters[i], corners, uvs);
-        self->meters[i].icon = (EffectHandle*)fn_8029F2E4(icon, kMeterGroup, 0x2002, kMeterQuadFlags, corners, uvs, 0, -1);
-        fn_8029F8BC(self->meters[i].fill, 0);
-        fn_8029F8BC(self->meters[i].frame, 0x7F);
-        fn_8029F8BC(self->meters[i].icon, 0x7F);
+        DinkMeters__GetFillQuad(self, &self->meters[i], corners, uvs);
+        self->meters[i].fill = (EffectHandle*)EffectHandle__Create(kImageFill, kMeterGroup, 0x2000, kMeterQuadFlags, corners, uvs, 0, -1);
+        DinkMeters__GetFrameQuad(self, &self->meters[i], corners, uvs);
+        self->meters[i].frame = (EffectHandle*)EffectHandle__Create(kImageFrame, kMeterGroup, 0x2001, kMeterQuadFlags, corners, uvs, 0, -1);
+        DinkMeters__GetIconQuad(self, &self->meters[i], corners, uvs);
+        self->meters[i].icon = (EffectHandle*)EffectHandle__Create(icon, kMeterGroup, 0x2002, kMeterQuadFlags, corners, uvs, 0, -1);
+        EffectHandle__SetAlpha(self->meters[i].fill, 0);
+        EffectHandle__SetAlpha(self->meters[i].frame, 0x7F);
+        EffectHandle__SetAlpha(self->meters[i].icon, 0x7F);
     }
 }
 
 // Shows count cells of the given kind, at most four, below the meter of a player.
-void fn_800F131C(DinkMeters* self, int count, int kind, int player) {
+void DinkMeters__SetCells(DinkMeters* self, int count, int kind, int player) {
     if (count == self->unk_A50[player] && kind == self->unk_A58[player]) return;
     self->unk_A50[player] = count;
     self->unk_A58[player] = kind;
@@ -196,13 +196,13 @@ void fn_800F131C(DinkMeters* self, int count, int kind, int player) {
     for (i = 0; i < count; i++) {
         Vec3f corners[4];
         Vec2f uvs[4];
-        fn_800F0E3C(self, &self->meters[player], corners, uvs, i);
-        self->digits[player][i] = (EffectHandle*)fn_8029F2E4(kind + kImageFirstCell, kMeterGroup, 0x2000, kMeterQuadFlags, corners, uvs, 0, -1);
+        DinkMeters__GetCellQuad(self, &self->meters[player], corners, uvs, i);
+        self->digits[player][i] = (EffectHandle*)EffectHandle__Create(kind + kImageFirstCell, kMeterGroup, 0x2000, kMeterQuadFlags, corners, uvs, 0, -1);
     }
 }
 
 // Moves the first meter towards its value, by at most 0.1. An empty meter is half transparent, without a fill.
-void fn_800F1444(DinkMeters* self) {
+void DinkMeters__UpdateArena(DinkMeters* self) {
     EffectHandle__SelectTextureSet((int)self->textures);
     float change = self->meters[0].value - self->meters[0].shown;
     if (Abs(change) < 1e-7f) return;
@@ -211,21 +211,21 @@ void fn_800F1444(DinkMeters* self) {
     else self->meters[0].shown -= step;
     Vec3f corners[4];
     Vec2f uvs[4];
-    fn_800F0B7C(self, &self->meters[0], corners, uvs);
-    fn_8029F578((int)self->meters[0].fill, kMeterGroup, 0x2000, kMeterQuadFlags, corners, uvs, 0);
+    DinkMeters__GetFillQuad(self, &self->meters[0], corners, uvs);
+    EffectHandle__Update((int)self->meters[0].fill, kMeterGroup, 0x2000, kMeterQuadFlags, corners, uvs, 0);
     if (self->meters[0].value > 0.0f) {
-        fn_8029F8BC(self->meters[0].fill, 0xFF);
-        fn_8029F8BC(self->meters[0].frame, 0xFF);
-        fn_8029F8BC(self->meters[0].icon, 0xFF);
+        EffectHandle__SetAlpha(self->meters[0].fill, 0xFF);
+        EffectHandle__SetAlpha(self->meters[0].frame, 0xFF);
+        EffectHandle__SetAlpha(self->meters[0].icon, 0xFF);
     } else {
-        fn_8029F8BC(self->meters[0].fill, 0);
-        fn_8029F8BC(self->meters[0].frame, 0x7F);
-        fn_8029F8BC(self->meters[0].icon, 0x7F);
+        EffectHandle__SetAlpha(self->meters[0].fill, 0);
+        EffectHandle__SetAlpha(self->meters[0].frame, 0x7F);
+        EffectHandle__SetAlpha(self->meters[0].icon, 0x7F);
     }
 }
 
 // The same for all meters.
-void fn_800F1588(DinkMeters* self) {
+void DinkMeters__UpdateFight(DinkMeters* self) {
     int count = 3;
     if (gGame->IsTwoPlayerLevel(gWorld->setup->level)) count = 2;
     EffectHandle__SelectTextureSet((int)self->textures);
@@ -237,51 +237,51 @@ void fn_800F1588(DinkMeters* self) {
         else self->meters[i].shown -= step;
         Vec3f corners[4];
         Vec2f uvs[4];
-        fn_800F0B7C(self, &self->meters[i], corners, uvs);
-        fn_8029F578((int)self->meters[i].fill, kMeterGroup, 0x2000, kMeterQuadFlags, corners, uvs, 0);
+        DinkMeters__GetFillQuad(self, &self->meters[i], corners, uvs);
+        EffectHandle__Update((int)self->meters[i].fill, kMeterGroup, 0x2000, kMeterQuadFlags, corners, uvs, 0);
         if (self->meters[i].value > 0.0f) {
-            fn_8029F8BC(self->meters[i].fill, 0xFF);
-            fn_8029F8BC(self->meters[i].frame, 0xFF);
-            fn_8029F8BC(self->meters[i].icon, 0xFF);
+            EffectHandle__SetAlpha(self->meters[i].fill, 0xFF);
+            EffectHandle__SetAlpha(self->meters[i].frame, 0xFF);
+            EffectHandle__SetAlpha(self->meters[i].icon, 0xFF);
         } else {
-            fn_8029F8BC(self->meters[i].fill, 0);
-            fn_8029F8BC(self->meters[i].frame, 0x7F);
-            fn_8029F8BC(self->meters[i].icon, 0x7F);
+            EffectHandle__SetAlpha(self->meters[i].fill, 0);
+            EffectHandle__SetAlpha(self->meters[i].frame, 0x7F);
+            EffectHandle__SetAlpha(self->meters[i].icon, 0x7F);
         }
     }
 }
 
 // Prepares the two hidden lines of text in the middle of the screen.
-void fn_800F176C(DinkMeters* self) {
+void DinkMeters__CreateWhoWon_800F176C(DinkMeters* self) {
     self->title.SetShadow(1, 0xFF, 2, 2);
     self->title.SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
     self->title.SetScale(1.5f, 1.5f);
     self->title.SetPivot(0.5f, 0.5f);
     self->title.SetPos(320.0f, 200.0f);
-    fn_802D89C8(&self->title, 32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    CTextItem__SetTextStyle(&self->title, 32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
     self->title.Hide();
     self->subtitle.SetShadow(1, 0xFF, 2, 2);
     self->subtitle.SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
     self->subtitle.SetPivot(0.5f, 0.5f);
     self->subtitle.SetPos(320.0f, 240.0f);
-    fn_802D89C8(&self->subtitle, 32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    CTextItem__SetTextStyle(&self->subtitle, 32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
     self->subtitle.Hide();
 }
 
 // Counts the win of a player, 1 or 2, and shows it, with the length of a winning streak below.
-void fn_800F18B4(DinkMeters* self, int player) {
+void DinkMeters__ShowWhoWon_800F18B4(DinkMeters* self, int player) {
     TextItem* title = &self->title;
-    fn_800688C0(gWorld, player - 1);
-    CTextItem_SetText(title, CMenuItem_Printf("Player %i wins", player));
+    CWorld__CountResult(gWorld, player - 1);
+    CTextItem__SetText(title, CMenuItem__Printf("Player %i wins", player));
     int streak = gWorld->numSameResults;
     if (streak > 1) {
         TextItem* subtitle = &self->subtitle;
-        CTextItem_SetText(subtitle, CMenuItem_Printf("Player %i has won %i games in a row", player, streak));
-        fn_802D3DC0(subtitle);
-        CMenuItem_Draw(subtitle);
+        CTextItem__SetText(subtitle, CMenuItem__Printf("Player %i has won %i games in a row", player, streak));
+        CMenuItem__Show(subtitle);
+        CMenuItem__Draw(subtitle);
     }
-    fn_802D3DC0(title);
-    CMenuItem_Draw(title);
+    CMenuItem__Show(title);
+    CMenuItem__Draw(title);
 }
 
 }

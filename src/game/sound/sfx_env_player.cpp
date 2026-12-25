@@ -9,20 +9,20 @@ extern "C" {
 void SfxEnvPlayer__UpdateEnvironmentZones(SfxEnvPlayer* self, const Vec3f* pos, unsigned now);
 void SfxEnvPlayer__ReserveTriggerQuery(SfxEnvPlayer* self, int count);
 void SfxEnvPlayer__ApplyEnvironment(SfxEnvPlayer* self, int environment, float gain);
-void fn_80266CB4(SfxEnvPlayer* self, const Vec3f* pos, EnvSourceLists* lists, unsigned now);
+void SfxEnvPlayer__UpdateEmitters(SfxEnvPlayer* self, const Vec3f* pos, EnvSourceLists* lists, unsigned now);
 void SfxEnvPlayer__AllocSourceLists(SfxEnvPlayer* self, EnvSourceLists* lists, int capacity);
-void fn_80267088(SfxEnvPlayer* self, EnvSourceLists* lists);
+void SfxEnvPlayer__SwapSourceLists(SfxEnvPlayer* self, EnvSourceLists* lists);
 }
 
 // Builds the grid of the zones and tells the driver which reverb environments the level uses.
 extern "C" int SfxEnvPlayer__BuildTriggerTree(SfxEnvPlayer* self)
 {
-    if (self->zones) fn_802C497C(self->zones);
+    if (self->zones) SpatialGrid__Build(self->zones);
     self->driver->BeginEnvironments();
     self->driver->AddEnvironment(self->defaultEnvironment);
     if (self->zones) {
-        for (int i = 0; i < fn_802C4FC8(self->zones); i++) {
-            EnvZone* zone = (EnvZone*)fn_802C4FD4(self->zones, i);
+        for (int i = 0; i < SpatialGrid__GetZoneCount(self->zones); i++) {
+            EnvZone* zone = (EnvZone*)SpatialGrid__GetZone(self->zones, i);
             self->driver->AddEnvironment(zone->environment);
         }
     }
@@ -40,22 +40,22 @@ void SfxEnvPlayer::Update()
     if (paused == 0) {
         Sfx3DPlayer::Update();
         unsigned now = driver->GetTime();
-        fn_80264E3C(&mixer, now);
+        AmbientMixer__Update(&mixer, now);
         if (now >= nextUpdate) {
             nextUpdate = now + 100;
             if (driver->GetListenerCount() == 1)
                 SfxEnvPlayer__UpdateEnvironmentZones(this, &driver->GetListener(0)->pos, now);
             for (int i = 0; i < driver->GetListenerCount(); i++)
-                fn_80266CB4(this, &driver->GetListener(i)->pos, &sources[i], now);
+                SfxEnvPlayer__UpdateEmitters(this, &driver->GetListener(i)->pos, &sources[i], now);
             for (EnvSoundPoint* point = points.head; point; point = point->next)
                 EnvSoundSource__Update(point, driver, this, now);
         }
     }
 }
 
-extern "C" void fn_80266860(SfxEnvPlayer* self) { self->paused = 1; }
+extern "C" void SfxEnvPlayer__Pause(SfxEnvPlayer* self) { self->paused = 1; }
 
-extern "C" void fn_8026686C(SfxEnvPlayer* self) { self->paused = 0; }
+extern "C" void SfxEnvPlayer__Resume(SfxEnvPlayer* self) { self->paused = 0; }
 
 struct Extent : Aabb {
     Extent(const Vec3f& a, const Vec3f& b) { lo = a; hi = b; }
@@ -82,13 +82,13 @@ struct ZoneShape : ObbShape {
 };
 
 // Creates the zone described by def and enters it in the grid (made on first use, cells of 8 m or more); 0 when that fails.
-extern "C" EnvZone* fn_80266878(SfxEnvPlayer* self, EnvZoneDef* def)
+extern "C" EnvZone* SfxEnvPlayer__CreateZone(SfxEnvPlayer* self, EnvZoneDef* def)
 {
     if (self->zones == 0) {
         void* mem = operator new(sizeof(ZoneGrid));
         RectXZ rect;
-        fn_8021D270(&rect, gCollision);
-        self->zones = (ZoneGrid*)fn_802C44FC(mem, &rect, 8.0f, 32);
+        CCollisionMgr__GetArea(&rect, gCollision);
+        self->zones = (ZoneGrid*)SpatialGrid__ctor(mem, &rect, 8.0f, 32);
         if (self->zones == 0) return 0;
     }
     AmbientTrack ambient;
@@ -100,9 +100,9 @@ extern "C" EnvZone* fn_80266878(SfxEnvPlayer* self, EnvZoneDef* def)
     Vec3f unused0, unused1, unused2, unused3, unused4;  // the stack frame needs them
     box.ownRot.Assign(def->rot);
     box.SetPos(def->pos);
-    EnvZone* zone = (EnvZone*)fn_802656C0(operator new(sizeof(EnvZone)), self->nextZoneId++, &box, environment, gain, (int)&ambient, def->falloff);
+    EnvZone* zone = (EnvZone*)EnvZone__Construct(operator new(sizeof(EnvZone)), self->nextZoneId++, &box, environment, gain, (int)&ambient, def->falloff);
     if (!zone) return 0;
-    fn_802C4864(self->zones, zone);
+    SpatialGrid__AddZone(self->zones, zone);
     return zone;
 }
 
@@ -111,17 +111,17 @@ static inline void ApplyDefault(SfxEnvPlayer* self) { SfxEnvPlayer__ApplyEnviron
 // Plays the smallest active zone at the position, or the default environment when there is none.
 extern "C" void SfxEnvPlayer__UpdateEnvironmentZones(SfxEnvPlayer* self, const Vec3f* pos, unsigned now)
 {
-    if (self->zones == 0 || fn_802C4FC8(self->zones) == 0) {
+    if (self->zones == 0 || SpatialGrid__GetZoneCount(self->zones) == 0) {
         ApplyDefault(self);
         return;
     }
-    SfxEnvPlayer__ReserveTriggerQuery(self, fn_802C4FC8(self->zones));
+    SfxEnvPlayer__ReserveTriggerQuery(self, SpatialGrid__GetZoneCount(self->zones));
     if (self->foundZones == 0) {
         ApplyDefault(self);
         return;
     }
     EnvZone* best = 0;
-    int count = fn_802C502C(self->zones, (int)pos, self->foundZones, self->foundCapacity, 0);
+    int count = SpatialGrid__FindZones(self->zones, (int)pos, self->foundZones, self->foundCapacity, 0);
     for (int i = 0; i < count; i++) {
         EnvZone* zone = self->foundZones[i];
         if (zone->IsActive() && (best == 0 || zone->volume < best->volume)) best = zone;
@@ -130,7 +130,7 @@ extern "C" void SfxEnvPlayer__UpdateEnvironmentZones(SfxEnvPlayer* self, const V
         ApplyDefault(self);
         return;
     }
-    SfxEnvPlayer__ApplyEnvironment(self, best->environment, fn_80265804(best, (Vec3f*)pos));
+    SfxEnvPlayer__ApplyEnvironment(self, best->environment, EnvZone__GetReverbGain(best, (Vec3f*)pos));
     AmbientMixer__QueueTrack(&self->mixer, &best->ambient);
 }
 
@@ -157,12 +157,12 @@ extern "C" void SfxEnvPlayer__ApplyEnvironment(SfxEnvPlayer* self, int environme
 
 // Updates the emitters around one listener: stops those it no longer hears, starts the others when they are due.
 // Both hit lists are sorted by zone id.
-extern "C" void fn_80266CB4(SfxEnvPlayer* self, const Vec3f* pos, EnvSourceLists* lists, unsigned now)
+extern "C" void SfxEnvPlayer__UpdateEmitters(SfxEnvPlayer* self, const Vec3f* pos, EnvSourceLists* lists, unsigned now)
 {
-    if (!self->emitters || !fn_802C4FC8(self->emitters)) return;
+    if (!self->emitters || !SpatialGrid__GetZoneCount(self->emitters)) return;
     int next = 1;
-    SfxEnvPlayer__AllocSourceLists(self, lists, fn_802C5024(self->emitters));
-    lists->now->count = fn_802C502C(self->emitters, (int)pos, lists->now->data, lists->capacity, 1);
+    SfxEnvPlayer__AllocSourceLists(self, lists, SpatialGrid__GetMaxZones(self->emitters));
+    lists->now->count = SpatialGrid__FindZones(self->emitters, (int)pos, lists->now->data, lists->capacity, 1);
     EnvSoundEmitter* old = lists->old->Get(0);
     for (int i = 0; i < lists->now->count; i++) {
         EnvSoundEmitter* emitter = lists->now->At(i);
@@ -180,7 +180,7 @@ extern "C" void fn_80266CB4(SfxEnvPlayer* self, const Vec3f* pos, EnvSourceLists
         old->StopVoice();
         old = lists->old->Get(next++);
     }
-    fn_80267088(self, lists);
+    SfxEnvPlayer__SwapSourceLists(self, lists);
 }
 
 extern "C" void SfxEnvPlayer__InitSourceLists(SfxEnvPlayer* self, EnvSourceLists* lists)
@@ -210,7 +210,7 @@ extern "C" void SfxEnvPlayer__FreeSourceLists(SfxEnvPlayer* self, EnvSourceLists
 }
 
 // The emitters heard now become the old ones.
-extern "C" void fn_80267088(SfxEnvPlayer* self, EnvSourceLists* lists)
+extern "C" void SfxEnvPlayer__SwapSourceLists(SfxEnvPlayer* self, EnvSourceLists* lists)
 {
     ZoneHits* now = lists->now;
     ZoneHits* old = lists->old;

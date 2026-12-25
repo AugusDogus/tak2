@@ -6,7 +6,7 @@
 #include "game/path.h"
 #include "game/script.h"
 
-extern "C" void SetStationary(CFloater* floater, int stationary) asm("fn_801E3D78");
+extern "C" void SetStationary(CFloater* floater, int stationary) asm("CFloater__SetStationary");
 
 static inline CFloater* Floater(ts_Actor* ts) { return (CFloater*)ts->actorInfo.actor; }
 static inline CFloater* PopFloater(ts_Actor* ts, int thread) { return (CFloater*)ts_PopActor(ts, thread, 0); }
@@ -37,15 +37,15 @@ void Floater__SetPathKeepOriginalOrientActor(ts_Actor* ts, int thread) {
 void Floater__GetPathPointFromT(ts_Actor* ts, int thread) {
     float t = ts_PopFloat(ts, thread);
     Path* path = Floater(ts)->path;
-    Vec3f point = path->EvaluateAtDistance(t * CPath_GetLength(path));
+    Vec3f point = path->EvaluateAtDistance(t * CPath__GetLength(path));
     PushVec(ts, thread, point);
 }
 
-// Point on any path. The distance is limited to the path, or wrapped if the path is closed (fn_8026DCDC).
+// Point on any path. The distance is limited to the path, or wrapped if the path is closed (SplinePath__WrapDistance).
 void Floater__GetPathPointFromDistance(ts_Actor* ts, int thread) {
     float distance = ts_PopFloat(ts, thread);
     Path* path = (Path*)ts_PopInt(ts, thread);
-    distance = fn_8026DCDC(path, distance);
+    distance = SplinePath__WrapDistance(path, distance);
     Vec3f point = path->EvaluateAtDistance(distance);
     PushVec(ts, thread, point);
 }
@@ -62,7 +62,7 @@ void Floater__GetPathHeadingOrPitchFromDistance(ts_Actor* ts, int thread) {
     int heading = ts_PopInt(ts, thread) != 0;
     float distance = ts_PopFloat(ts, thread);
     Path* path = (Path*)ts_PopInt(ts, thread);
-    distance = fn_8026DCDC(path, distance);
+    distance = SplinePath__WrapDistance(path, distance);
     Vec3f dir = path->GetTangentAtDistance(distance);
     float angle;
     if (heading) {

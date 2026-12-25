@@ -18,7 +18,7 @@ struct BufferOwner {
 
 extern "C" {
 extern const char lbl_8037B988[];
-void fn_801CA60C(CEventDispatcher* self, EventHandler* handler);
+void CEventDispatcher__Unregister(CEventDispatcher* self, EventHandler* handler);
 void EventDispatcher__LinkListener(CEventDispatcher* self, EventHandler* handler);
 void EventDispatcher__UnlinkListener(CEventDispatcher* self, EventHandler* handler);
 
@@ -44,15 +44,15 @@ EventHandler::EventHandler() {
 
 EventHandler::~EventHandler() {
     if (dispatcher) {
-        fn_801CA60C(dispatcher, this);
+        CEventDispatcher__Unregister(dispatcher, this);
         dispatcher = 0;
     }
     EventDispatcher__UnlinkListener(&gEvents, this);
 }
 
 extern "C" {
-// Constructor of the dispatcher; CEventDispatcher_Init sets the rest.
-CEventDispatcher* fn_801CA4CC(CEventDispatcher* self) {
+// Constructor of the dispatcher; CEventDispatcher__Init sets the rest.
+CEventDispatcher* CEventDispatcher__Construct(CEventDispatcher* self) {
     self->first = 0;
     self->allowedGroups = 0;
     self->lastAll = 0;
@@ -60,11 +60,11 @@ CEventDispatcher* fn_801CA4CC(CEventDispatcher* self) {
 }
 
 // Destructor of the dispatcher.
-void fn_801CA4E4(CEventDispatcher* self, int flags) {
+void CEventDispatcher__Destroy(CEventDispatcher* self, int flags) {
     if (flags & 1) delete self;
 }
 
-void CEventDispatcher_Init(CEventDispatcher* self, U32 allowedGroups, EventHandler* (*resolve)(CActor*)) {
+void CEventDispatcher__Init(CEventDispatcher* self, U32 allowedGroups, EventHandler* (*resolve)(CActor*)) {
     self->first = 0;
     self->usedGroups = 0;
     self->singleGroups = 0;
@@ -76,7 +76,7 @@ void CEventDispatcher_Init(CEventDispatcher* self, U32 allowedGroups, EventHandl
 }
 
 // Makes a handler receive the events of the given groups. Does nothing if it is registered already.
-void CEventDispatcher_Register(CEventDispatcher* self, EventHandler* handler, U32 groups) {
+void CEventDispatcher__Register(CEventDispatcher* self, EventHandler* handler, U32 groups) {
     if (handler->dispatcher) return;
     U32 allowed = groups & self->allowedGroups;
     handler->dispatcher = self;
@@ -113,7 +113,7 @@ void CEventDispatcher_Register(CEventDispatcher* self, EventHandler* handler, U3
 }
 
 // Takes a handler out of its groups. The groups stay marked as used.
-void fn_801CA60C(CEventDispatcher* self, EventHandler* handler) {
+void CEventDispatcher__Unregister(CEventDispatcher* self, EventHandler* handler) {
     if (handler == self->first) self->first = handler->next;
     if (handler->prev) handler->prev->next = handler->next;
     if (handler->next) handler->next->prev = handler->prev;
@@ -141,7 +141,7 @@ void EventDispatcher__UnlinkListener(CEventDispatcher* self, EventHandler* handl
 }
 
 // Sends an event to one handler, or without one to every handler registered for a group of the event.
-void CEventDispatcher_Send(CEventDispatcher* self, int id, void* data, CActor* sender, EventHandler* receiver) {
+void CEventDispatcher__Send(CEventDispatcher* self, int id, void* data, CActor* sender, EventHandler* receiver) {
     if (receiver) {
         receiver->HandleEvent(id, data, sender);
         return;
@@ -170,22 +170,22 @@ void CEventDispatcher_Send(CEventDispatcher* self, int id, void* data, CActor* s
 }
 
 // Sends an event to an actor, or without one to the groups of the event.
-void CEventDispatcher_SendTo(CEventDispatcher* self, int id, void* data, CActor* sender, CActor* receiver) {
+void CEventDispatcher__SendTo(CEventDispatcher* self, int id, void* data, CActor* sender, CActor* receiver) {
     if (!receiver) {
-        CEventDispatcher_Send(self, id, data, sender, 0);
+        CEventDispatcher__Send(self, id, data, sender, 0);
         return;
     }
     if (IsType(receiver, kClass_Simple)) {
         EventHandler& handler = *(CSimple*)receiver;
-        CEventDispatcher_Send(self, id, data, sender, &handler);
+        CEventDispatcher__Send(self, id, data, sender, &handler);
     } else if (self->resolve) {
         EventHandler* handler = self->resolve(receiver);
-        if (handler) CEventDispatcher_Send(self, id, data, sender, handler);
+        if (handler) CEventDispatcher__Send(self, id, data, sender, handler);
     }
 }
 
 // Sends an event to every handler, registered or not.
-void fn_801CA8D4(CEventDispatcher* self, int id, void* data, CActor* sender) {
+void CEventDispatcher__SendToAll(CEventDispatcher* self, int id, void* data, CActor* sender) {
     for (EventHandler* handler = self->lastAll; handler; handler = handler->prevAll) handler->HandleEvent(id, data, sender);
 }
 }

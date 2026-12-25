@@ -74,7 +74,7 @@ public:
     S32 eventLabel;                 // 0x370, entry point of the AI script for events, negative for none
     GP(ActorInterface) ignoreInterface; // 0x374, of ignoredActor
     GP(CActor) ignoredActor;        // 0x378, Simple__IgnoreActorForCollision
-    Flags collisionLayers;          // 0x37C, for CSimple_UpdateCollisionMask
+    Flags collisionLayers;          // 0x37C, for CSimple__UpdateCollisionMask
     Vec3f targetPos;                // 0x380
     F32 targetYVel;                 // 0x38C, level setting target_yvel
     F32 targetPeakHeight;           // 0x390, level setting target_peak_height

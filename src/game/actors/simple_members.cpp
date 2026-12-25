@@ -76,9 +76,9 @@ extern char gAttrReader[];          // reader of the level settings
 }
 
 // Size of the part of the save record that belongs to CSimple.
-extern "C" int fn_8020B6F8(CSimple*) { return sizeof(SimpleRecord); }
+extern "C" int CSimple__RecordSize(CSimple*) { return sizeof(SimpleRecord); }
 
-int CSimple::Actor_v22() { return fn_8020B6F8(this) + CProtagonist::Actor_v22(); }
+int CSimple::Actor_v22() { return CSimple__RecordSize(this) + CProtagonist::Actor_v22(); }
 
 int CSimple::Actor_v23(void* record, int save)
 {
@@ -158,7 +158,7 @@ int CSimple::Actor_v23(void* record, int save)
         eventLabel = rec->eventLabel;
         surfaceType = rec->surfaceType;
         carrier = 0;
-        if (rec->carrierKey) carrier = (CActor*)fn_802A5D44(rec->carrierKey);
+        if (rec->carrierKey) carrier = (CActor*)CActorMgr__FindBySaveKey(rec->carrierKey);
         carrierBone = rec->carrierBone;
         carrierBoneBlend = rec->carrierBoneBlend;
         rotatingToX = rec->rotatingToX;
@@ -186,22 +186,22 @@ int CSimple::Actor_v23(void* record, int save)
         ignoreInterface = 0;
         ignoredActor = 0;
         if (rec->ignoredActorKey) {
-            ignoredActor = (CActor*)fn_802A5D44(rec->ignoredActorKey);
+            ignoredActor = (CActor*)CActorMgr__FindBySaveKey(rec->ignoredActorKey);
             if (ignoredActor) ignoreInterface = (ActorInterface*)ignoredActor->collision;
         }
-        CSimple_UpdateCollisionMask(this);
+        CSimple__UpdateCollisionMask(this);
     }
-    CProtagonist::Actor_v23((char*)record + fn_8020B6F8(this), save);
+    CProtagonist::Actor_v23((char*)record + CSimple__RecordSize(this), save);
     return CSimple::Actor_v22();
 }
 
 // The actor is not kept in a saved game (SAVE_GAME_NONE).
-extern "C" void fn_8020BE38(CActor* self) { self->saveKey &= SAVE_GAME_NUMBER_MASK; }
+extern "C" void CActor__ClearSaveState(CActor* self) { self->saveKey &= SAVE_GAME_NUMBER_MASK; }
 
 // Compiler-made: constructs the globals of the original file, which is only gAttrReader.
 extern "C" void fn_8020BE48(int construct, int priority)
 {
-    if (priority == 0xFFFF && construct) fn_801E1C5C(gAttrReader);
+    if (priority == 0xFFFF && construct) PropertyStream__ctor(gAttrReader);
 }
 
 void CSimple::Simple_v48(CActor* who, F32) { ProtagonistOn(who); }
@@ -235,9 +235,9 @@ void CSimple::Simple_v53() {}
 
 int CSimple::Simple_v54() { return 1; }
 
-extern "C" int fn_8020C018(CSimple* self) { return self->hasTarget; }
+extern "C" int CSimple__HasTarget(CSimple* self) { return self->hasTarget; }
 
-extern "C" void fn_8020C020(CSimple* self, int fade) { self->fadeOutBeforeRemoval = fade; }
+extern "C" void CSimple__SetFadeOutBeforeRemoval(CSimple* self, int fade) { self->fadeOutBeforeRemoval = fade; }
 
 Vec3f CSimple::ActorInterface_v06(const Vec3f& point) { return ObbShape::Rows(point - pos, rot); }
 
@@ -263,15 +263,15 @@ void PathFollower::PathFollower_v22() { ((BezierPath*)path)->DebugDrawCurve(0.25
 
 int CFloater::Simple_v54() { return stationary; }
 
-extern "C" int fn_8020C440(CMover* self) { return self->ignoreGroundCol; }
+extern "C" int CMover__GetIgnoreGroundCol(CMover* self) { return self->ignoreGroundCol; }
 
 // The destructor of RopeChain.
-extern "C" void fn_8020C448(RopeChain* self, int flags) { DynamicBoneChain__Destroy(self, flags); }
+extern "C" void RopeChain__dtor(RopeChain* self, int flags) { DynamicBoneChain__Destroy(self, flags); }
 
 int CRope::Simple_v55() { return 7; }
 
 // The actor that a script instance belongs to.
-extern "C" CActor* fn_8020C470(ts_Actor* ts) { return ts->actorInfo.actor; }
+extern "C" CActor* ts_GetActor(ts_Actor* ts) { return ts->actorInfo.actor; }
 
 static inline void SetBoxAround(StageVolume* out, const Vec3f& center, const Vec3f& half)
 {
@@ -280,7 +280,7 @@ static inline void SetBoxAround(StageVolume* out, const Vec3f& center, const Vec
 }
 
 // CQueryObbChildList::StageEntity_v00: the bounding box of the volumes, along the axes of the world.
-extern "C" int fn_8020C478(CQueryObbChildList* self, StageVolume* out)
+extern "C" int CQueryObbChildList__GetBounds(CQueryObbChildList* self, StageVolume* out)
 {
     CollisionVolumeSet* volumes = OFF(CollisionVolumeSet*, self, 0x5C);
     out->kind = 2;
@@ -314,7 +314,7 @@ CollisionInterface* CQueryObbChildList::StageEntity_v01(CStageEntity* other)
 const char* CQueryObbChildList::GetTypeName() { return "ObbChildList"; }
 
 // Whether a value that moves from `from` to `now` has reached or passed `goal`, in either direction.
-extern "C" int fn_8020C650(float goal, float from, float now)
+extern "C" int HasReachedValue(float goal, float from, float now)
 {
     int reached = 0;
     if ((goal <= from && goal >= now) || (!(goal < from) && !(goal > now))) reached = 1;

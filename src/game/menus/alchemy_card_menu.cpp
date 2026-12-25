@@ -77,9 +77,9 @@ struct StyledText : MenuItem {
 extern "C" {
 extern AlchemyCard lbl_8039A5CC[kAlchemyCards];
 
-void SetTextStyle(TextItem* text, float height, float spacing, float justify, float wrapWidth, float unused) asm("fn_802D89C8");
+void SetTextStyle(TextItem* text, float height, float spacing, float justify, float wrapWidth, float unused) asm("CTextItem__SetTextStyle");
 
-void fn_80061688(AlchemyCardMenu* self);
+void AlchemyCardMenu__FindCollectedCards(AlchemyCardMenu* self);
 }
 
 static inline AvatarInventory* Items(CAvatar* player) { return player->inventory; }
@@ -102,7 +102,7 @@ static inline void SetText(TextItem* text, const char* s) { text->TextItem::SetT
 static inline void SetWrapWidth(TextItem* text, float width) { text->SetWrapWidth(width); }
 
 // Marks a card as found and puts it into the inventory if it is not there.
-extern "C" void fn_80060A38(int card)
+extern "C" void AlchemyCard__MarkFound(int card)
 {
     int flag = 1;
     lbl_8039A5CC[card].found = flag;
@@ -115,7 +115,7 @@ extern "C" void fn_80060A38(int card)
         flag <<= card - 32;
     }
     CAvatar* player = gWorld->GetPlayer(0);
-    if (!HasItem(Items(player), item, flag)) fn_8011B9B8(player->inventory, item, flag, 1.0f);
+    if (!HasItem(Items(player), item, flag)) AvatarInventory__AddItem(player->inventory, item, flag, 1.0f);
 }
 
 AlchemyCardMenu::AlchemyCardMenu()
@@ -213,7 +213,7 @@ void AlchemyCardMenu::Open()
     }
     Show();
     Refresh();
-    Sfx_Play2D("menu_entry", 1.0f, 0, 0.0f);
+    Sfx__Play2D("menu_entry", 1.0f, 0, 0.0f);
 }
 
 void AlchemyCardMenu::Close()
@@ -281,15 +281,15 @@ void AlchemyCardMenu::FindSelectedCard()
 }
 
 // Marks the cards in the inventory of the player as found. With 30 cards the second loop does nothing.
-extern "C" void fn_80061688(AlchemyCardMenu* self)
+extern "C" void AlchemyCardMenu__FindCollectedCards(AlchemyCardMenu* self)
 {
     CAvatar* player = gWorld->GetPlayer(0);
     int i;
     for (i = 0; i <= 31; i++) {
-        if (HasItem(Items(player), kItemCards0, 1 << i)) fn_80060A38(i);
+        if (HasItem(Items(player), kItemCards0, 1 << i)) AlchemyCard__MarkFound(i);
     }
     for (i = 32; i < kAlchemyCards; i++) {
-        if (HasItem(Items(player), kItemCards32, 1 << (i - 32))) fn_80060A38(i);
+        if (HasItem(Items(player), kItemCards32, 1 << (i - 32))) AlchemyCard__MarkFound(i);
     }
 }
 
@@ -303,29 +303,29 @@ void AlchemyCardMenu::UpdateMixedCards()
         if (reward == kRewardOnePlayerGame) {
             int onePlayer, twoPlayer;
             if (lbl_8039A5CC[i].rewardId != -1) {
-                fn_8004E300(lbl_8039A5CC[i].rewardId, &onePlayer, &twoPlayer);
+                DinkyTemple__IsLevelUnlocked(lbl_8039A5CC[i].rewardId, &onePlayer, &twoPlayer);
                 if (onePlayer) unlocked = 1;
             }
         } else if (reward == kRewardTwoPlayerGame) {
             int onePlayer, twoPlayer;
             if (lbl_8039A5CC[i].rewardId != -1) {
-                fn_8004E300(lbl_8039A5CC[i].rewardId, &onePlayer, &twoPlayer);
+                DinkyTemple__IsLevelUnlocked(lbl_8039A5CC[i].rewardId, &onePlayer, &twoPlayer);
                 if (twoPlayer) unlocked = 1;
             }
         } else if (reward == kRewardBothGames) {
             int onePlayer, twoPlayer;
             if (lbl_8039A5CC[i].rewardId != -1) {
-                fn_8004E300(lbl_8039A5CC[i].rewardId, &onePlayer, &twoPlayer);
+                DinkyTemple__IsLevelUnlocked(lbl_8039A5CC[i].rewardId, &onePlayer, &twoPlayer);
                 if (onePlayer && twoPlayer) unlocked = 1;
             }
         } else if (reward == kRewardCharacter) {
-            if (fn_8004E460(lbl_8039A5CC[i].rewardId)) unlocked = 1;
+            if (DinkyTemple__IsCharacterUnlocked(lbl_8039A5CC[i].rewardId)) unlocked = 1;
         } else if (reward == kRewardFlag || reward == kRewardFlagWithEvent) {
-            if (CPersistentData_GetInt((char*)&gGame->persistentData, lbl_8039A5CC[i].rewardFlag)) unlocked = 1;
+            if (CPersistentData__GetInt((char*)&gGame->persistentData, lbl_8039A5CC[i].rewardFlag)) unlocked = 1;
         }
         if (unlocked) {
             lbl_8039A5CC[i].mixed = 1;
-            fn_80060A38(i);
+            AlchemyCard__MarkFound(i);
         }
     }
 }
@@ -339,7 +339,7 @@ void AlchemyCardMenu::Setup()
     if (levelId > LEVEL_FINAL) levelId = -1;
     selection = 0;
     cardCount = kAlchemyCards;
-    fn_80061688(this);
+    AlchemyCardMenu__FindCollectedCards(this);
     UpdateMixedCards();
     NumberCards();
     FindSelectedCard();
@@ -579,9 +579,9 @@ void AlchemyCardMenu::Refresh()
 {
     if (!messageShown) CloseMessage(0);
     CAvatar* player = gWorld->GetPlayer(0);
-    ownedCount0.SetText(CMenuItem_Printf("%d", (unsigned)player->inventory->slots[kItemIngredient2].amount));
-    ownedCount1.SetText(CMenuItem_Printf("%d", (unsigned)player->inventory->slots[kItemIngredient1].amount));
-    ownedCount2.SetText(CMenuItem_Printf("%d", (unsigned)player->inventory->slots[kItemIngredient0].amount));
+    ownedCount0.SetText(CMenuItem__Printf("%d", (unsigned)player->inventory->slots[kItemIngredient2].amount));
+    ownedCount1.SetText(CMenuItem__Printf("%d", (unsigned)player->inventory->slots[kItemIngredient1].amount));
+    ownedCount2.SetText(CMenuItem__Printf("%d", (unsigned)player->inventory->slots[kItemIngredient0].amount));
     if (mixing) {
         mixedText.HideSelf();
         backLabel.SetText("Exit Card");
@@ -590,9 +590,9 @@ void AlchemyCardMenu::Refresh()
         cardDescription.HideSelf();
         unk_3484.HideSelf();
         selectLabel.SetText("Mix");
-        neededCount2.SetText(CMenuItem_Printf("%d", amounts[0]));
-        neededCount1.SetText(CMenuItem_Printf("%d", amounts[1]));
-        neededCount0.SetText(CMenuItem_Printf("%d", amounts[2]));
+        neededCount2.SetText(CMenuItem__Printf("%d", amounts[0]));
+        neededCount1.SetText(CMenuItem__Printf("%d", amounts[1]));
+        neededCount0.SetText(CMenuItem__Printf("%d", amounts[2]));
         float x, y;
         int chosen = ingredient;
         if (chosen == 0) neededIcon2.GetPos(&x, &y);
@@ -633,9 +633,9 @@ void AlchemyCardMenu::Refresh()
     }
     selectLabel.SetText("Mix");
     if (lbl_8039A5CC[card].found) {
-        neededCount0.SetText(CMenuItem_Printf("%d", lbl_8039A5CC[card].cost[0]));
-        neededCount1.SetText(CMenuItem_Printf("%d", lbl_8039A5CC[card].cost[1]));
-        neededCount2.SetText(CMenuItem_Printf("%d", lbl_8039A5CC[card].cost[2]));
+        neededCount0.SetText(CMenuItem__Printf("%d", lbl_8039A5CC[card].cost[0]));
+        neededCount1.SetText(CMenuItem__Printf("%d", lbl_8039A5CC[card].cost[1]));
+        neededCount2.SetText(CMenuItem__Printf("%d", lbl_8039A5CC[card].cost[2]));
     } else {
         neededCount0.SetText("?");
         neededCount1.SetText("?");
@@ -665,7 +665,7 @@ void AlchemyCardMenu::PrevCard()
     nextArrow.ShowSelf();
     nextLabel.ShowSelf();
     if (selection < 0) {
-        Sfx_Play2D("menu_error", 1.0f, 0, 0.0f);
+        Sfx__Play2D("menu_error", 1.0f, 0, 0.0f);
         selection = 0;
     } else {
         if (selection == 0) {
@@ -675,7 +675,7 @@ void AlchemyCardMenu::PrevCard()
             prevArrow.ShowSelf();
             prevLabel.ShowSelf();
         }
-        Sfx_Play2D("menu_left", 1.0f, 0, 0.0f);
+        Sfx__Play2D("menu_left", 1.0f, 0, 0.0f);
     }
     FindSelectedCard();
     Refresh();
@@ -687,7 +687,7 @@ void AlchemyCardMenu::NextCard()
     prevLabel.ShowSelf();
     selection++;
     if (selection > shownCount) {
-        Sfx_Play2D("menu_error", 1.0f, 0, 0.0f);
+        Sfx__Play2D("menu_error", 1.0f, 0, 0.0f);
         selection = shownCount;
     } else {
         if (selection == shownCount) {
@@ -697,7 +697,7 @@ void AlchemyCardMenu::NextCard()
             nextArrow.ShowSelf();
             nextLabel.ShowSelf();
         }
-        Sfx_Play2D("menu_right", 1.0f, 0, 0.0f);
+        Sfx__Play2D("menu_right", 1.0f, 0, 0.0f);
     }
     FindSelectedCard();
     Refresh();
@@ -705,14 +705,14 @@ void AlchemyCardMenu::NextCard()
 
 void AlchemyCardMenu::PrevIngredient()
 {
-    Sfx_Play2D("menu_left", 1.0f, 0, 0.0f);
+    Sfx__Play2D("menu_left", 1.0f, 0, 0.0f);
     if (--ingredient < 0) ingredient = kIngredients - 1;
     Refresh();
 }
 
 void AlchemyCardMenu::NextIngredient()
 {
-    Sfx_Play2D("menu_right", 1.0f, 0, 0.0f);
+    Sfx__Play2D("menu_right", 1.0f, 0, 0.0f);
     if (++ingredient > kIngredients - 1) ingredient = 0;
     Refresh();
 }
@@ -747,9 +747,9 @@ void AlchemyCardMenu::OnUp()
     int chosen = ingredient;
     if (amounts[chosen] > GetOwnedCount(chosen)) {
         amounts[ingredient] = GetOwnedCount(ingredient);
-        Sfx_Play2D("menu_error", 1.0f, 0, 0.0f);
+        Sfx__Play2D("menu_error", 1.0f, 0, 0.0f);
     } else {
-        Sfx_Play2D("menu_up", 1.0f, 0, 0.0f);
+        Sfx__Play2D("menu_up", 1.0f, 0, 0.0f);
     }
     Refresh();
 }
@@ -765,10 +765,10 @@ void AlchemyCardMenu::OnDown()
     if (!mixing) return;
     amounts[ingredient]--;
     if (amounts[ingredient] < 0) {
-        Sfx_Play2D("menu_error", 1.0f, 0, 0.0f);
+        Sfx__Play2D("menu_error", 1.0f, 0, 0.0f);
         amounts[ingredient] = 0;
     } else {
-        Sfx_Play2D("menu_down", 1.0f, 0, 0.0f);
+        Sfx__Play2D("menu_down", 1.0f, 0, 0.0f);
     }
     Refresh();
 }
@@ -880,31 +880,31 @@ int AlchemyCardMenu::CanMix(int card)
 // Takes the ingredients from the player and unlocks the reward of the card.
 void AlchemyCardMenu::Mix(int card, int sound)
 {
-    if (sound) Sfx_Play2D("menu_select", 1.0f, 0, 0.0f);
+    if (sound) Sfx__Play2D("menu_select", 1.0f, 0, 0.0f);
     CAvatar* player = gWorld->GetPlayer(0);
-    fn_8011BC54(player->inventory, kItemIngredient2, 0, (float)lbl_8039A5CC[card].cost[0]);
-    fn_8011BC54(player->inventory, kItemIngredient1, 0, (float)lbl_8039A5CC[card].cost[1]);
-    fn_8011BC54(player->inventory, kItemIngredient0, 0, (float)lbl_8039A5CC[card].cost[2]);
+    AvatarInventory__UseItem(player->inventory, kItemIngredient2, 0, (float)lbl_8039A5CC[card].cost[0]);
+    AvatarInventory__UseItem(player->inventory, kItemIngredient1, 0, (float)lbl_8039A5CC[card].cost[1]);
+    AvatarInventory__UseItem(player->inventory, kItemIngredient0, 0, (float)lbl_8039A5CC[card].cost[2]);
     lbl_8039A5CC[card].mixed = 1;
-    fn_80060A38(card);
+    AlchemyCard__MarkFound(card);
     int reward = lbl_8039A5CC[card].reward;
     if (reward == kRewardOnePlayerGame) {
-        if (lbl_8039A5CC[card].rewardId != -1) fn_8004E3E8(lbl_8039A5CC[card].rewardId, 1);
+        if (lbl_8039A5CC[card].rewardId != -1) DinkyTemple__UnlockLevel(lbl_8039A5CC[card].rewardId, 1);
     } else if (reward == kRewardTwoPlayerGame) {
-        if (lbl_8039A5CC[card].rewardId != -1) fn_8004E3E8(lbl_8039A5CC[card].rewardId, 0);
+        if (lbl_8039A5CC[card].rewardId != -1) DinkyTemple__UnlockLevel(lbl_8039A5CC[card].rewardId, 0);
     } else if (reward == kRewardBothGames) {
         int level = lbl_8039A5CC[card].rewardId;
         if (level != -1) {
-            fn_8004E3E8(level, 1);
-            fn_8004E3E8(level, 0);
+            DinkyTemple__UnlockLevel(level, 1);
+            DinkyTemple__UnlockLevel(level, 0);
         }
     } else if (reward == kRewardCharacter) {
-        fn_8004E4F0(lbl_8039A5CC[card].rewardId);
+        DinkyTemple__UnlockCharacter(lbl_8039A5CC[card].rewardId);
     } else if (reward == kRewardFlag) {
-        fn_80055000(&gGame->persistentData, lbl_8039A5CC[card].rewardFlag, 1);
+        CPersistentData__SetInt(&gGame->persistentData, lbl_8039A5CC[card].rewardFlag, 1);
     } else if (reward == kRewardFlagWithEvent) {
-        fn_80055000(&gGame->persistentData, lbl_8039A5CC[card].rewardFlag, 1);
-        CEventDispatcher_Send((char*)&gEvents, 0x10150, lbl_8039A5CC[card].rewardId, 0, 0);
+        CPersistentData__SetInt(&gGame->persistentData, lbl_8039A5CC[card].rewardFlag, 1);
+        CEventDispatcher__Send((char*)&gEvents, 0x10150, lbl_8039A5CC[card].rewardId, 0, 0);
     }
     if (isOpen) Refresh();
 }
@@ -919,7 +919,7 @@ void AlchemyCardMenu::MixSelectedCard()
         ShowMessage("You must find this card in the \"%s\" world to learn the recipe before you can mix it.",
                     gLevels[lbl_8039A5CC[selected].level].title);
     } else if (CanMix(selected)) {
-        Sfx_Play2D("alchemy_mix", 1.0f, 0, 0.0f);
+        Sfx__Play2D("alchemy_mix", 1.0f, 0, 0.0f);
         Mix(card, 1);
     } else {
         ShowMessage("You do not have enough ingredients to mix this recipe.", 0);
@@ -942,7 +942,7 @@ void AlchemyCardMenu::MixAmounts()
     } else if (lbl_8039A5CC[match].mixed) {
         ShowMessage("This recipe has already been mixed on card \"%s\".", lbl_8039A5CC[match].name);
     } else if (CanMix(match)) {
-        Sfx_Play2D("alchemy_mix", 1.0f, 0, 0.0f);
+        Sfx__Play2D("alchemy_mix", 1.0f, 0, 0.0f);
         Mix(match, 1);
         NumberCards();
         ShowMessage("You just mixed the recipe for card \"%s\".", lbl_8039A5CC[match].name);
@@ -955,18 +955,18 @@ void AlchemyCardMenu::MixAmounts()
 void AlchemyCardMenu::ShowMessage(const char* format, const char* arg)
 {
     if (messageShown) return;
-    Sfx_Play2D("menu_error", 1.0f, 0, 0.0f);
+    Sfx__Play2D("menu_error", 1.0f, 0, 0.0f);
     messageShown = 1;
     messageTime = 4.0f;
     messageBack.ShowSelf();
     message.DisableShadow();
-    message.SetText(CMenuItem_Printf(format, arg));
+    message.SetText(CMenuItem__Printf(format, arg));
     message.ShowSelf();
 }
 
 void AlchemyCardMenu::CloseMessage(int sound)
 {
-    if (sound) Sfx_Play2D("menu_select", 1.0f, 0, 0.0f);
+    if (sound) Sfx__Play2D("menu_select", 1.0f, 0, 0.0f);
     messageShown = 0;
     messageTime = 0.0f;
     messageBack.HideSelf();

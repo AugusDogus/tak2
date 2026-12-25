@@ -50,17 +50,17 @@ inline void* operator new(unsigned int, void* storage) { return storage; }
 
 extern "C" {
 // Constructor, with storage from the caller.
-EnemyGroup* fn_800D7EB4(void* storage, int id) { return new (storage) EnemyGroup(id); }
+EnemyGroup* EnemyGroup__ctor(void* storage, int id) { return new (storage) EnemyGroup(id); }
 
 // Destructor.
-void fn_800D7FA4(EnemyGroup* self, int flags)
+void EnemyGroup__dtor(EnemyGroup* self, int flags)
 {
     self->~EnemyGroup();
     if (flags & 1) delete (char*)self;
 }
 
 // Number of members of a kind.
-int fn_800D8010(EnemyGroup* self, int kind)
+int EnemyGroup__CountKind(EnemyGroup* self, int kind)
 {
     int n = 0;
     for (int i = 0; i < self->members.count; i++)

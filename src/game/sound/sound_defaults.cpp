@@ -22,7 +22,7 @@ extern VoiceReclaimFarthest lbl_80405FFC;
 inline void* operator new(unsigned, void* at) { return at; }
 
 // Static initialisation of the original file.
-extern "C" void fn_8026B434(int construct, int priority)
+extern "C" void VoiceReclaim__ConstructStatics(int construct, int priority)
 {
     if (priority == 0xFFFF && construct) {
         new (&lbl_80405FEC) VoiceReclaimNone;
@@ -34,7 +34,7 @@ extern "C" void fn_8026B434(int construct, int priority)
 }
 
 // Whether a sample format has one of the flags in mask.
-extern "C" int fn_8026B48C(SampleFormat* format, int mask)
+extern "C" int SoundFlags__Test(SampleFormat* format, int mask)
 {
     if (format->flags & mask) return 1;
     return 0;
@@ -68,11 +68,11 @@ Stream::~Stream() {}
 int Stream::SetEffectSend(float reverb, float dry) { return 1; }
 
 // GetKind of Sfx2DPlayer and Sfx3DPlayer.
-extern "C" int fn_8026B668(Sfx2DPlayer* self) { return kSound2D; }
-extern "C" int fn_8026B670(Sfx3DPlayer* self) { return kSound3D; }
+extern "C" int Sfx2DPlayer__GetKind(Sfx2DPlayer* self) { return kSound2D; }
+extern "C" int Sfx3DPlayer__GetKind(Sfx3DPlayer* self) { return kSound3D; }
 
 // Some destructors are written out with the vtable that they leave behind: they contain the one of the base class.
-extern "C" void fn_8026B678(EnvZone* self, int flags)
+extern "C" void EnvZone__Destroy(EnvZone* self, int flags)
 {
     OFF(const char*, self, 0x04) = zoneVtable;
     if (flags & 1) operator delete(self);
@@ -80,7 +80,7 @@ extern "C" void fn_8026B678(EnvZone* self, int flags)
 
 int EnvZone::IsActive() { return 1; }
 
-extern "C" void fn_8026B6B4(RandomSoundSpawner* self, int flags)
+extern "C" void RandomSoundSpawner__Destroy(RandomSoundSpawner* self, int flags)
 {
     OFF(const char*, self, 0x00) = envSoundSpawnerVtable;
     if (flags & 1) operator delete(self);
@@ -88,12 +88,12 @@ extern "C" void fn_8026B6B4(RandomSoundSpawner* self, int flags)
 
 static inline void DestroyZone(Zone& zone) { OFF(const char*, &zone, 0x04) = zoneVtable; }
 
-extern "C" void fn_8026B6E8(EnvSoundEmitter* self, int flags)
+extern "C" void EnvSoundEmitter__Destroy(EnvSoundEmitter* self, int flags)
 {
     OFF(const char*, self, 0x30) = envSoundEmitterZoneVtable;
     OFF(const char*, self, 0x28) = envSoundEmitterVtable;
     DestroyZone(*self);
-    fn_80265AF8(self, flags);
+    EnvSoundSource__Destroy(self, flags);
 }
 
 int EnvSoundEmitter::EnvSoundSource_v01() { return 0; }
@@ -104,13 +104,13 @@ int EnvSoundPoint::EnvSoundSource_v01() { return 1; }
 FadeCurve::~FadeCurve() {}
 void FadeCurve::SetStart(float now) { start = now; }
 
-extern "C" void fn_8026B778(FadeOutCurve* self, int flags)
+extern "C" void FadeOutCurve__Destroy(FadeOutCurve* self, int flags)
 {
     OFF(const char*, self, 0x08) = fadeCurveVtable;
     if (flags & 1) operator delete(self);
 }
 
-extern "C" void fn_8026B7AC(FadeInCurve* self, int flags)
+extern "C" void FadeInCurve__Destroy(FadeInCurve* self, int flags)
 {
     OFF(const char*, self, 0x08) = fadeCurveVtable;
     if (flags & 1) operator delete(self);
@@ -129,7 +129,7 @@ int AxStream::SetEffectSend(float reverb, float dry)
     return SoundDriver__ApplyReverbSend(lbl_80405794, voice, reverb > 0.0f, dry > 0.0f);
 }
 
-extern "C" void fn_8026B868(SineCurve* self, int flags)
+extern "C" void SineCurve__Destroy(SineCurve* self, int flags)
 {
     OFF(const char*, self, 0x08) = fadeCurveVtable;
     if (flags & 1) operator delete(self);

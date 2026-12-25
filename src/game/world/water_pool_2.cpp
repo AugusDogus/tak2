@@ -17,52 +17,52 @@ extern const char lbl_8036E640[];    // vtable of WaterPoolFloater
 extern char lbl_803E752C[];          // buffer for the names of settings, 100 characters
 
 float SampleFloatMap(WaterPoolFloatMap* map, float x, float z) asm("Bilinear__SampleFloatGrid");
-int AddWaterSurface(CWaterMgr* self, const WaterPoolDef* def, const char* name, int cellX, int cellZ) asm("fn_802DCB94");
-void WaterPoolSurface_Update(WaterPoolSurface* self, float dt, CCameraMgr* camera) asm("fn_80305BB0");
+int AddWaterSurface(CWaterMgr* self, const WaterPoolDef* def, const char* name, int cellX, int cellZ) asm("Water__AddPoolSurface");
+void WaterPoolSurface_Update(WaterPoolSurface* self, float dt, CCameraMgr* camera) asm("WaterPoolSurface__Update");
 
 int BindByte(CConsole* self, const char* context, const char* name, U8* target, int hex, int flags, int isSigned,
-             int changeEvent, EventHandler* listener) asm("fn_801C28EC");
+             int changeEvent, EventHandler* listener) asm("VarInt8__Create");
 int BindInt(CConsole* self, const char* context, const char* name, S32* target, int hex, int flags, int isSigned,
-            int changeEvent, EventHandler* listener) asm("fn_801C2714");
+            int changeEvent, EventHandler* listener) asm("VarInt__Create");
 int BindUInt(CConsole* self, const char* context, const char* name, S32* target, int hex, int flags, int isSigned,
-             int changeEvent, EventHandler* listener) asm("fn_801C2800");
+             int changeEvent, EventHandler* listener) asm("VarInt32__Create");
 int BindBool(CConsole* self, const char* context, const char* name, S32* target, int flags, int changeEvent,
              EventHandler* listener) asm("VarBool__Create");
 int BindString(CConsole* self, const char* context, const char* name, char* target, int size, int flags, int changeEvent,
-               EventHandler* listener) asm("fn_801C307C");
+               EventHandler* listener) asm("VarString__Create");
 int BindVector(CConsole* self, const char* context, const char* name, Vec3f* target, int normalize, int flags, int changeEvent,
-               EventHandler* listener) asm("fn_801C3164");
+               EventHandler* listener) asm("VarVector__Create");
 
-int fn_802FAB84(WaterPoolSurface* self, const Segment* seg, Vec3f* hit);
-void fn_802FC62C(WaterPoolSurface* self, const Vec3f* pos, float height);
+int WaterPoolSurface__CastSegment(WaterPoolSurface* self, const Segment* seg, Vec3f* hit);
+void WaterPoolSurface__SplatPhysicsHeight(WaterPoolSurface* self, const Vec3f* pos, float height);
 void WaterCell__SetPhysicsHeight(WaterPoolSurface* self, int x, int z, float height);
-int fn_802FD2C8(WaterPool* self, int unused, const WaterPoolDef* def, const char* name, int cellX, int cellZ);
-void fn_802FDC60(WaterPoolDef* def);
+int WaterPool__AddCell(WaterPool* self, int unused, const WaterPoolDef* def, const char* name, int cellX, int cellZ);
+void WaterPoolDef__SetDefaults(WaterPoolDef* def);
 int Water__ExecutePoolScript(const char* directory, const char* name, WaterPoolDef* def);
-void fn_802FDF9C(const char* section, WaterPoolDef* def);
-char* fn_802FEF04(const char* prefix, int i, const char* suffix);
-char* fn_802FEF50(const char* prefix, int i, int j, const char* suffix);
+void WaterPoolDef__BindVariables(const char* section, WaterPoolDef* def);
+char* Water__FormatLayerKey(const char* prefix, int i, const char* suffix);
+char* Water__FormatCellKey(const char* prefix, int i, int j, const char* suffix);
 void Water__JoinPath(const char* directory, const char* name, char* out);
-void fn_802FF5FC(WaterPool* self, float dt);
-void fn_802FF800(WaterPool* self, float dt);
+void WaterPool__StepWaves(WaterPool* self, float dt);
+void WaterPool__StepRipples(WaterPool* self, float dt);
 }
 
 static inline F32& ValueAt(WaterPoolFloatMap& map, int i) { return ((F32*)map.data)[i]; }
 
 extern "C" {
 // Sets the height of the physics grid around a point in world space, if the point is in the bounds of the cell.
-void fn_802FC504(WaterPoolSurface* self, Vec3f* pos, float height)
+void WaterPoolSurface__SetPhysicsHeightAt(WaterPoolSurface* self, Vec3f* pos, float height)
 {
     if (self->usePhysics) {
         if (self->instance->box.Contains(*pos)) {
             Vec3f local = self->toLocal.TransformOnce(*pos);
-            fn_802FC62C(self, &local, height);
+            WaterPoolSurface__SplatPhysicsHeight(self, &local, height);
         }
     }
 }
 
 // Spreads a height over the four grid points around a point of the unit square.
-void fn_802FC62C(WaterPoolSurface* self, const Vec3f* pos, float height)
+void WaterPoolSurface__SplatPhysicsHeight(WaterPoolSurface* self, const Vec3f* pos, float height)
 {
     float cells = (float)self->grid.cells;
     float x = pos->x * cells;
@@ -88,7 +88,7 @@ void WaterCell__SetPhysicsHeight(WaterPoolSurface* self, int x, int z, float hei
 }
 
 // Starts without physics.
-void fn_802FC7C8(WaterPoolSurface* self)
+void WaterPoolSurface__ClearPhysics(WaterPoolSurface* self)
 {
     self->gridHeights = 0;
     self->gridSteps = 0;
@@ -98,7 +98,7 @@ void fn_802FC7C8(WaterPoolSurface* self)
 }
 
 // Height of a point of the physics grid, for a sum over neighbours: *count grows by 1 if the point exists.
-float fn_802FC7E4(WaterPoolSurface* self, int x, int z, F32* count)
+float WaterPoolSurface__GetGridHeight(WaterPoolSurface* self, int x, int z, F32* count)
 {
     if (x < 0 || x >= self->grid.width || z < 0 || z >= self->grid.width) return 0.0f;
     *count += 1.0f;
@@ -106,24 +106,24 @@ float fn_802FC7E4(WaterPoolSurface* self, int x, int z, F32* count)
 }
 
 // Height of the physics grid at a point of the unit square.
-float fn_802FC844(WaterPoolSurface* self, float x, float z) { return SampleFloatMap(&self->grid, x, z); }
+float WaterPoolSurface__SamplePhysicsHeight(WaterPoolSurface* self, float x, float z) { return SampleFloatMap(&self->grid, x, z); }
 
 // Step of the physics grid: each point is drawn towards the mean of its neighbours one and two points away.
-void fn_802FC868(WaterPoolSurface* self, float dt)
+void WaterPoolSurface__StepPhysics(WaterPoolSurface* self, float dt)
 {
     int x, z;
     int i = 0;
     for (z = 0; z < self->grid.width; z++) {
         for (x = 0; x < self->grid.width; x++) {
             F32 count = 0.0f;
-            float sum = fn_802FC7E4(self, x - 2, z, &count)
-                      + fn_802FC7E4(self, x, z - 2, &count)
-                      + fn_802FC7E4(self, x + 2, z, &count)
-                      + fn_802FC7E4(self, x, z + 2, &count)
-                      + fn_802FC7E4(self, x - 1, z, &count)
-                      + fn_802FC7E4(self, x, z - 1, &count)
-                      + fn_802FC7E4(self, x + 1, z, &count)
-                      + fn_802FC7E4(self, x, z + 1, &count);
+            float sum = WaterPoolSurface__GetGridHeight(self, x - 2, z, &count)
+                      + WaterPoolSurface__GetGridHeight(self, x, z - 2, &count)
+                      + WaterPoolSurface__GetGridHeight(self, x + 2, z, &count)
+                      + WaterPoolSurface__GetGridHeight(self, x, z + 2, &count)
+                      + WaterPoolSurface__GetGridHeight(self, x - 1, z, &count)
+                      + WaterPoolSurface__GetGridHeight(self, x, z - 1, &count)
+                      + WaterPoolSurface__GetGridHeight(self, x + 1, z, &count)
+                      + WaterPoolSurface__GetGridHeight(self, x, z + 1, &count);
             self->gridVels[i] += sum - count * self->gridHeights[i];
             self->gridVels[i] *= self->gridDamping;
             self->gridSteps[i] = self->gridVels[i] * dt;
@@ -140,7 +140,7 @@ void fn_802FC868(WaterPoolSurface* self, float dt)
 }
 
 // Constructor of WaterPool. It owns its surfaces, ripples and waves, not the floaters.
-WaterPool* fn_802FCAD8(WaterPool* self)
+WaterPool* WaterPool__Construct(WaterPool* self)
 {
     new (&self->surfaces) RingRef<WaterPoolSurface>(8, 8, 1);
     new (&self->ripples) RingRef<WaterRipple>(10, 1, 1);
@@ -171,7 +171,7 @@ template <class T> static inline void Destroy(RingRef<T>& list) { list.~RingRef<
 
 extern "C" {
 // Destructor of WaterPool.
-void fn_802FCC64(WaterPool* self, int flags)
+void WaterPool__Destroy(WaterPool* self, int flags)
 {
     if (self->wakePoints) delete[] self->wakePoints;
     if (self->name) delete[] self->name;
@@ -183,7 +183,7 @@ void fn_802FCC64(WaterPool* self, int flags)
 }
 
 // Frame update: moves the level towards its target, then steps the waves, the ripples, the wakes and the surfaces.
-void fn_802FD048(WaterPool* self, float dt, CCameraMgr* camera)
+void WaterPool__Update(WaterPool* self, float dt, CCameraMgr* camera)
 {
     unsigned count = self->surfaces.Count();
     self->time += dt;
@@ -205,24 +205,24 @@ void fn_802FD048(WaterPool* self, float dt, CCameraMgr* camera)
     self->prevVolume.pos = self->volume.pos;
     Vec3f& pos = self->prevVolume.pos;
     pos.y += self->level;
-    fn_802FF5FC(self, dt);
-    fn_802FF800(self, dt);
-    fn_8030033C(self);
+    WaterPool__StepWaves(self, dt);
+    WaterPool__StepRipples(self, dt);
+    WaterPool__UpdateFloaters(self);
     for (unsigned i = 0; i < count; i++) WaterPoolSurface_Update(self->surfaces.At(i), dt, camera);
 }
 
 // Sets a pool of one cell up from its settings file; 0 if that fails.
-int fn_802FD238(WaterPool* self, const char* directory, const char* name)
+int WaterPool__InitFromFile(WaterPool* self, const char* directory, const char* name)
 {
     WaterPoolDef def;
-    fn_802FDC60(&def);
+    WaterPoolDef__SetDefaults(&def);
     if (!Water__ExecutePoolScript(directory, name, &def)) return 0;
     def.angle = Rad(def.angle);
-    return fn_802FD2C8(self, 1, &def, name, -1, -1);
+    return WaterPool__AddCell(self, 1, &def, name, -1, -1);
 }
 
 // Takes the place and the size of the cells from the settings and makes the water surface of one cell.
-int fn_802FD2C8(WaterPool* self, int unused, const WaterPoolDef* def, const char* name, int cellX, int cellZ)
+int WaterPool__AddCell(WaterPool* self, int unused, const WaterPoolDef* def, const char* name, int cellX, int cellZ)
 {
     self->cellSizeX = def->cellSizeX;
     self->cellSizeZ = def->cellSizeZ;
@@ -253,7 +253,7 @@ static inline void CopyBox(WaterPoolVolume& to, const WaterPoolVolume& from)
 
 extern "C" {
 // Sets a pool up from its settings: volume, frames, rings, noise, name and a water surface for each used cell. Always 1.
-int fn_802FD370(WaterPool* self, const WaterPoolDef* def, const char* name)
+int WaterPool__Init(WaterPool* self, const WaterPoolDef* def, const char* name)
 {
     int ok = 1;
     int i, j;
@@ -312,11 +312,11 @@ int fn_802FD370(WaterPool* self, const WaterPoolDef* def, const char* name)
     frame->SetIdentity();
     frame->RotateY(self->angle);
     frame->SetPos(self->position);
-    fn_8020E6CC(world, &self->invWorld);
-    fn_8020E6CC(frame, &self->invFrame);
+    Matrix__InvertAffine(world, &self->invWorld);
+    Matrix__InvertAffine(frame, &self->invFrame);
     for (i = 0; i < def->cellsX; i++) {
         for (j = 0; j < def->cellsZ; j++) {
-            if (def->cells[i][j].inUse) ok = ok && fn_802FD2C8(self, 1, def, name, i, j);
+            if (def->cells[i][j].inUse) ok = ok && WaterPool__AddCell(self, 1, def, name, i, j);
         }
     }
     self->noiseScale = def->noiseScale;
@@ -327,7 +327,7 @@ int fn_802FD370(WaterPool* self, const WaterPoolDef* def, const char* name)
 }
 
 // Default settings: one cell, small wakes and rings, no noise.
-void fn_802FDC60(WaterPoolDef* def)
+void WaterPoolDef__SetDefaults(WaterPoolDef* def)
 {
     int i, j, next;
     memset(def, 0, sizeof(WaterPoolDef));
@@ -405,11 +405,11 @@ void fn_802FDC60(WaterPoolDef* def)
 int Water__ExecutePoolScript(const char* directory, const char* name, WaterPoolDef* def)
 {
     char path[0x100];
-    fn_802FDF9C(name, def);
+    WaterPoolDef__BindVariables(name, def);
     Water__JoinPath(directory, name, path);
-    fn_801C211C(gConsole, (char*)name, path);
-    int ok = CConsole_ExecVarFile(gConsole, (char*)name);
-    fn_801C1D78(gConsole, (char*)name);
+    CmdCon__SetContextScriptPath(gConsole, (char*)name, path);
+    int ok = CConsole__ExecVarFile(gConsole, (char*)name);
+    CmdCon__RemoveContext(gConsole, (char*)name);
     def->dampenSubDivisions = 1;
     def->subDivNodes = 1;
     def->shadowSubDivisions = 0;
@@ -422,22 +422,22 @@ static inline CConsole* Console() { return gConsole; }
 // Values whose name is the name of the field
 #define BIND_BYTE(field) BindByte(Console(), section, #field, &def->field, 0, 0, 0, -1, 0)
 #define BIND_BOOL(field) BindBool(Console(), section, #field, &def->field, 0, -1, 0)
-#define BIND_FLOAT(field) CConsole_BindFloat(1.0f, Console(), section, #field, &def->field, 0, 0, -1, 0)
+#define BIND_FLOAT(field) CConsole__BindFloat(1.0f, Console(), section, #field, &def->field, 0, 0, -1, 0)
 #define BIND_VECTOR(field) BindVector(Console(), section, #field, &def->field, 0, 0, -1, 0)
 // cell_<i>_<j>_<field>
 #define BIND_CELL(field) \
-    BindByte(Console(), section, fn_802FEF50("cell_", i, j, "_" #field), &def->cells[i][j].field, 0, 0, 0, -1, 0)
+    BindByte(Console(), section, Water__FormatCellKey("cell_", i, j, "_" #field), &def->cells[i][j].field, 0, 0, 0, -1, 0)
 // Layer<i>_<field>
-#define LAYER_NAME(field) fn_802FEF04("Layer", i, "_" #field)
+#define LAYER_NAME(field) Water__FormatLayerKey("Layer", i, "_" #field)
 #define BIND_LAYER_STRING(field) \
     BindString(Console(), section, LAYER_NAME(field), def->layers[i].field, sizeof(def->layers[i].field) - 1, 0, -1, 0)
 #define BIND_LAYER_BOOL(field) BindBool(Console(), section, LAYER_NAME(field), &def->layers[i].field, 0, -1, 0)
 #define BIND_LAYER_FLOAT(field) \
-    CConsole_BindFloat(1.0f, Console(), section, LAYER_NAME(field), &def->layers[i].field, 0, 0, -1, 0)
+    CConsole__BindFloat(1.0f, Console(), section, LAYER_NAME(field), &def->layers[i].field, 0, 0, -1, 0)
 #define BIND_LAYER_VECTOR(field) BindVector(Console(), section, LAYER_NAME(field), &def->layers[i].field, 0, 0, -1, 0)
 
 // Binds the settings of a pool to console variables of the context `section`.
-void fn_802FDF9C(const char* section, WaterPoolDef* def)
+void WaterPoolDef__BindVariables(const char* section, WaterPoolDef* def)
 {
     int i, j;
     BIND_BOOL(disableVisRegion);
@@ -517,14 +517,14 @@ void fn_802FDF9C(const char* section, WaterPoolDef* def)
 }
 
 // Name of a setting of a layer, in a buffer that the next call uses again.
-char* fn_802FEF04(const char* prefix, int i, const char* suffix)
+char* Water__FormatLayerKey(const char* prefix, int i, const char* suffix)
 {
     sprintf(lbl_803E752C, "%s%d%s", prefix, i, suffix);
     return lbl_803E752C;
 }
 
 // Name of a setting of a cell, in the same buffer.
-char* fn_802FEF50(const char* prefix, int i, int j, const char* suffix)
+char* Water__FormatCellKey(const char* prefix, int i, int j, const char* suffix)
 {
     sprintf(lbl_803E752C, "%s%d_%d%s", prefix, i, j, suffix);
     return lbl_803E752C;
@@ -573,13 +573,13 @@ static inline int MeetsVolume(const WaterPoolVolume& volume, const Vec3f& start,
 
 extern "C" {
 // First surface of the pool that a segment hits; 0 if there is none.
-int fn_802FEFA4(WaterPool* self, const Segment* seg, Vec3f* hit)
+int WaterPool__CastSegment(WaterPool* self, const Segment* seg, Vec3f* hit)
 {
     Vec3f v = seg->b - seg->a;       // the direction, then the hit
     if (MeetsVolume(self->prevVolume, seg->a, v)) {
         int count = self->surfaces.Count();
         for (int i = 0; i < count; i++) {
-            if (fn_802FAB84(self->surfaces.At(i), seg, &v)) {
+            if (WaterPoolSurface__CastSegment(self->surfaces.At(i), seg, &v)) {
                 if (hit) *hit = v;
                 return 1;
             }
@@ -598,7 +598,7 @@ void Water__JoinPath(const char* directory, const char* name, char* out)
 }
 
 // Steps the wave generators and deletes those that have ended.
-void fn_802FF5FC(WaterPool* self, float dt)
+void WaterPool__StepWaves(WaterPool* self, float dt)
 {
     float dx = self->waveDriftX * dt;
     float dz = self->waveDriftZ * dt;
@@ -612,11 +612,11 @@ void fn_802FF5FC(WaterPool* self, float dt)
 }
 
 // Steps the ripples and deletes those whose time is up.
-void fn_802FF800(WaterPool* self, float dt)
+void WaterPool__StepRipples(WaterPool* self, float dt)
 {
     for (int i = self->ripples.Count() - 1; i >= 0; i--) {
         WaterRipple* ripple = self->ripples.At(i);
-        fn_8030518C(ripple, dt);
+        WaterRipple__Step(ripple, dt);
         if (ripple->timeLeft > 0.0f) {
             ripple->timeLeft -= dt;
             if (ripple->timeLeft <= 0.0f) Ripples(self).Delete(i);
@@ -634,7 +634,7 @@ static inline void SetPos(WaterRingHit& ring, const Vec3f& pos)
 
 extern "C" {
 // Starts a ring at a point in world space, in the place of the oldest one.
-void fn_802FF9B0(WaterPool* self, Vec3f pos)
+void WaterPool__StartRing(WaterPool* self, Vec3f pos)
 {
     int oldest = 0;
     for (int i = 1; i <= 2; i++) {
@@ -655,7 +655,7 @@ static inline float Distance(const WaterRingHit& ring, float x, float z)
 extern "C" {
 // Height of the rings at a point, whose place is given in cells. A ring is a band of cosine waves, highest in its middle, that
 // moves outwards; it rises during ringAttack seconds, stays for ringSustain and falls during ringRelease.
-float fn_802FFA9C(WaterPool* self, float time, float x, float z)
+float WaterPool__GetRingHeight(WaterPool* self, float time, float x, float z)
 {
     float height = 0.0f;
     float releaseTime = self->ringAttack + self->ringSustain;

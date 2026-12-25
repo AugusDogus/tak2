@@ -87,7 +87,7 @@ public:
     virtual void ComputeMatrix(Mtx44* out);  // 0x80218E30
     virtual int Camera_v04();             // 0x80218E70
 
-    int SetCurrent(int type) asm("fn_80214620");  // 1 when there is a camera of that type
+    int SetCurrent(int type) asm("CameraStack__SetCurrent");  // 1 when there is a camera of that type
     // Type of the current camera, 0 without one.
     int CurrentId()
     {

@@ -10,30 +10,30 @@
 #include "math/geom.h"
 
 extern "C" {
-int fn_80106BA0(FlexibleCamera* self, int stage, FCB_Behavior* behavior, float weight, float seconds);
-void fn_80106D1C(FlexibleCamera* self, int stage, float seconds);
-void fn_80106E28(FlexibleCamera* self, FCBEntry* entry, float weight, float seconds);
-void fn_80106E6C(FlexibleCamera* self, int, float dt);
-Vec3f fn_8010744C(FlexibleCamera* self, int stage, Vec3f rest, float dt, Array<Vec3f>* values);
-void fn_80107734(FlexibleCamera* self);
-void fn_8010779C(FlexibleCamera* self, float dt);
-void fn_801078C8(FlexibleCamera* self, int index);
-void fn_8010817C(FCB_CollisionSphere* self, PooledListChunk* contacts, int second);
-Vec3f fn_80108248(FCB_CollisionSphere* self);
-PooledListChunk* fn_801084D4(FCB_CollisionSphere* self, float radius);
-void fn_80108950(FCB_CollisionSphere* self, Contact* contact, int second);
-void fn_80108BC0(FCB_CollisionSphere* self, Contact* contact, int second);
-int fn_80108C38(FCB_CollisionSphere* self, const Vec3f* normal, const Vec3f* a, const Vec3f* b, Vec3f* out);
-void fn_80108EA0(FCB_CollisionSphere* self, Vec3f* point, int second);
-void fn_80108ED0(FCB_CollisionSphere* self, Vec3f* point);
-void fn_801090CC(FCB_CollisionSphere* self, Vec3f* point);
+int FlexibleCamera__AddBehavior_80106BA0(FlexibleCamera* self, int stage, FCB_Behavior* behavior, float weight, float seconds);
+void FlexibleCamera__RemoveBehaviors(FlexibleCamera* self, int stage, float seconds);
+void FlexibleCamera__FadeWeight(FlexibleCamera* self, FCBEntry* entry, float weight, float seconds);
+void FlexibleCamera__Evaluate(FlexibleCamera* self, int, float dt);
+Vec3f FlexibleCamera__EvaluateStage(FlexibleCamera* self, int stage, Vec3f rest, float dt, Array<Vec3f>* values);
+void FlexibleCamera__StartBehaviors(FlexibleCamera* self);
+void FlexibleCamera__UpdateWeights(FlexibleCamera* self, float dt);
+void FlexibleCamera__RemoveBehaviorAt(FlexibleCamera* self, int index);
+void FCB_CollisionSphere__CollectContacts(FCB_CollisionSphere* self, PooledListChunk* contacts, int second);
+Vec3f FCB_CollisionSphere__ComputePush(FCB_CollisionSphere* self);
+PooledListChunk* FCB_CollisionSphere__CastSphere(FCB_CollisionSphere* self, float radius);
+void FCB_CollisionSphere__AddTerrainContact(FCB_CollisionSphere* self, Contact* contact, int second);
+void FCB_CollisionSphere__AddStaticBoxContact(FCB_CollisionSphere* self, Contact* contact, int second);
+int FCB_CollisionSphere__NearestOnEdge(FCB_CollisionSphere* self, const Vec3f* normal, const Vec3f* a, const Vec3f* b, Vec3f* out);
+void FCB_CollisionSphere__AddPoint(FCB_CollisionSphere* self, Vec3f* point, int second);
+void FCB_CollisionSphere__AddSecondPoint(FCB_CollisionSphere* self, Vec3f* point);
+void FCB_CollisionSphere__AddNearestPoint(FCB_CollisionSphere* self, Vec3f* point);
 
 PathManager* GetPathManager() asm("GetPathMgr");
-int FindGroupMask(PathManager* paths, const char* group) asm("fn_8026C1CC");
-int GroupMaskOf(PathManager* paths, Path* path) asm("fn_8026C43C");
+int FindGroupMask(PathManager* paths, const char* group) asm("PathManager__GetGroupMask");
+int GroupMaskOf(PathManager* paths, Path* path) asm("PathManager__GetMaskOfPath");
 Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 Path* FindNearestPath(PathManager* paths, Vec3f pos, int groupMask) asm("PathManager__FindNearestPath");
-void SetMeasureHeight(PathManager* paths, int on, int groupMask) asm("fn_8026C61C");
+void SetMeasureHeight(PathManager* paths, int on, int groupMask) asm("PathManager__SetMeasureHeight");
 }
 
 // Below this a time or a rate counts as zero.
@@ -50,7 +50,7 @@ FlexibleCamera::FlexibleCamera() : anchors(8), behaviors(8)
 
 FlexibleCamera::~FlexibleCamera()
 {
-    fn_80106D1C(this, kFCBAll, 0.0f);
+    FlexibleCamera__RemoveBehaviors(this, kFCBAll, 0.0f);
 }
 
 void FlexibleCamera::Camera_v02() { reset = 1; }
@@ -58,7 +58,7 @@ void FlexibleCamera::Camera_v02() { reset = 1; }
 void FlexibleCamera::Camera_v03() { reset = 1; }
 
 // Adds a behaviour to a stage (FCBStage); its weight grows from 0 in the given time. Returns the id of the entry.
-extern "C" int fn_80106BA0(FlexibleCamera* self, int stage, FCB_Behavior* behavior, float weight, float seconds)
+extern "C" int FlexibleCamera__AddBehavior_80106BA0(FlexibleCamera* self, int stage, FCB_Behavior* behavior, float weight, float seconds)
 {
     FCBEntry e;
     e.removeWhenDone = 0;
@@ -66,20 +66,20 @@ extern "C" int fn_80106BA0(FlexibleCamera* self, int stage, FCB_Behavior* behavi
     e.stage = stage;
     e.behavior = behavior;
     e.id = self->nextId++;
-    fn_80106E28(self, &e, weight, seconds);
+    FlexibleCamera__FadeWeight(self, &e, weight, seconds);
     behavior->FCB_Behavior_v01();
     self->behaviors.Add(e);
     return e.id;
 }
 
 // Removes the behaviours of a stage or all of them (kFCBAll), at once or after a fade.
-extern "C" void fn_80106D1C(FlexibleCamera* self, int stage, float seconds)
+extern "C" void FlexibleCamera__RemoveBehaviors(FlexibleCamera* self, int stage, float seconds)
 {
     int i = 0;
     if (seconds == 0.0f) {
         while (i < self->behaviors.Count()) {
             FCBEntry* e = &self->behaviors[i];
-            if (stage == kFCBAll || e->stage == stage) fn_801078C8(self, i);
+            if (stage == kFCBAll || e->stage == stage) FlexibleCamera__RemoveBehaviorAt(self, i);
             else i++;
         }
     } else {
@@ -87,14 +87,14 @@ extern "C" void fn_80106D1C(FlexibleCamera* self, int stage, float seconds)
             FCBEntry* e = &self->behaviors[j];
             if (stage == kFCBAll || e->stage == stage) {
                 e->removeWhenDone = 1;
-                fn_80106E28(self, e, 0.0f, seconds);
+                FlexibleCamera__FadeWeight(self, e, 0.0f, seconds);
             }
         }
     }
 }
 
 // Makes the weight of an entry go to a new value in the given time.
-extern "C" void fn_80106E28(FlexibleCamera* self, FCBEntry* entry, float weight, float seconds)
+extern "C" void FlexibleCamera__FadeWeight(FlexibleCamera* self, FCBEntry* entry, float weight, float seconds)
 {
     entry->wantedWeight = weight;
     if (__builtin_fabsf(seconds) < kTiny) {
@@ -107,17 +107,17 @@ extern "C" void fn_80106E28(FlexibleCamera* self, FCBEntry* entry, float weight,
 
 // Evaluates the stages one after the other; the int is not used. The smoothing stages find their input in goal and the old
 // value in pos.
-extern "C" void fn_80106E6C(FlexibleCamera* self, int, float dt)
+extern "C" void FlexibleCamera__Evaluate(FlexibleCamera* self, int, float dt)
 {
-    self->anchor = fn_8010744C(self, kFCBAnchor, Vec3f(0.0f, 0.0f, 0.0f), dt, &self->anchors);
+    self->anchor = FlexibleCamera__EvaluateStage(self, kFCBAnchor, Vec3f(0.0f, 0.0f, 0.0f), dt, &self->anchors);
     self->pos = self->look;
-    self->nextLook = fn_8010744C(self, kFCBLook, self->anchor, dt, 0);
+    self->nextLook = FlexibleCamera__EvaluateStage(self, kFCBLook, self->anchor, dt, 0);
     self->pos = self->eye;
-    self->nextEye = fn_8010744C(self, kFCBEye, self->anchor - Vec3f(0.0f, 0.0f, 1.0f), dt, 0);
+    self->nextEye = FlexibleCamera__EvaluateStage(self, kFCBEye, self->anchor - Vec3f(0.0f, 0.0f, 1.0f), dt, 0);
     self->pos = self->nextEye;
-    self->nextEye = fn_8010744C(self, kFCBEyeCollide, self->nextEye, dt, 0);
+    self->nextEye = FlexibleCamera__EvaluateStage(self, kFCBEyeCollide, self->nextEye, dt, 0);
     self->pos = self->up;
-    self->nextUp = fn_8010744C(self, kFCBUp, Vec3f(0.0f, 1.0f, 0.0f), dt, 0);
+    self->nextUp = FlexibleCamera__EvaluateStage(self, kFCBUp, Vec3f(0.0f, 1.0f, 0.0f), dt, 0);
     if (self->reset) {
         self->look = self->nextLook;
         self->eye = self->nextEye;
@@ -126,34 +126,34 @@ extern "C" void fn_80106E6C(FlexibleCamera* self, int, float dt)
     } else {
         self->pos = self->look;
         self->goal = self->nextLook;
-        self->look = fn_8010744C(self, kFCBLookSmooth, self->nextLook, dt, 0);
+        self->look = FlexibleCamera__EvaluateStage(self, kFCBLookSmooth, self->nextLook, dt, 0);
         self->pos = self->eye;
         self->goal = self->nextEye;
-        self->eye = fn_8010744C(self, kFCBEyeSmooth, self->nextEye, dt, 0);
+        self->eye = FlexibleCamera__EvaluateStage(self, kFCBEyeSmooth, self->nextEye, dt, 0);
         self->pos = self->up;
         self->goal = self->nextUp;
-        self->up = fn_8010744C(self, kFCBUpSmooth, self->nextUp, dt, 0);
+        self->up = FlexibleCamera__EvaluateStage(self, kFCBUpSmooth, self->nextUp, dt, 0);
     }
     self->pos = self->eye;
-    self->eye = fn_8010744C(self, kFCBEyeFinal8, self->eye, dt, 0);
+    self->eye = FlexibleCamera__EvaluateStage(self, kFCBEyeFinal8, self->eye, dt, 0);
     self->pos = self->eye;
-    self->eye = fn_8010744C(self, kFCBEyeFinal9, self->eye, dt, 0);
+    self->eye = FlexibleCamera__EvaluateStage(self, kFCBEyeFinal9, self->eye, dt, 0);
     self->pos = self->eye;
-    self->eye = fn_8010744C(self, kFCBEyeFinal10, self->eye, dt, 0);
+    self->eye = FlexibleCamera__EvaluateStage(self, kFCBEyeFinal10, self->eye, dt, 0);
 }
 
 void FlexibleCamera::ComputeMatrix(Mtx44* out)
 {
     float dt = gTime.dt;
-    fn_8010779C(this, dt);
-    if (reset) fn_80107734(this);
-    fn_80106E6C(this, 0, dt);
-    fn_8021428C(&eye, &look, &up, out);
+    FlexibleCamera__UpdateWeights(this, dt);
+    if (reset) FlexibleCamera__StartBehaviors(this);
+    FlexibleCamera__Evaluate(this, 0, dt);
+    Mtx44__LookAt(&eye, &look, &up, out);
 }
 
 // Weighted sum of the behaviours of a stage. If the weights do not reach 1, rest gets what is missing, otherwise the sum
 // is divided by them. The single values are put into the array values if there is one.
-extern "C" Vec3f fn_8010744C(FlexibleCamera* self, int stage, Vec3f rest, float dt, Array<Vec3f>* values)
+extern "C" Vec3f FlexibleCamera__EvaluateStage(FlexibleCamera* self, int stage, Vec3f rest, float dt, Array<Vec3f>* values)
 {
     float weight = 0.0f;
     Vec3f sum(0.0f, 0.0f, 0.0f);
@@ -172,13 +172,13 @@ extern "C" Vec3f fn_8010744C(FlexibleCamera* self, int stage, Vec3f rest, float 
 }
 
 // Tells all behaviours that the camera starts.
-extern "C" void fn_80107734(FlexibleCamera* self)
+extern "C" void FlexibleCamera__StartBehaviors(FlexibleCamera* self)
 {
     for (int i = self->behaviors.count - 1; i >= 0; i--) self->behaviors[i].behavior->FCB_Behavior_v01();
 }
 
 // Moves the weights. A behaviour with a time starts to fade out when its fade in is done, and is removed after that.
-extern "C" void fn_8010779C(FlexibleCamera* self, float dt)
+extern "C" void FlexibleCamera__UpdateWeights(FlexibleCamera* self, float dt)
 {
     for (int i = self->behaviors.count - 1; i >= 0; i--) {
         FCBEntry* e = &self->behaviors[i];
@@ -192,17 +192,17 @@ extern "C" void fn_8010779C(FlexibleCamera* self, float dt)
                 done = 1;
             }
         } else if (e->behavior->time > 0.0f) {
-            fn_80106E28(self, e, 0.0f, e->behavior->time);
+            FlexibleCamera__FadeWeight(self, e, 0.0f, e->behavior->time);
             e->removeWhenDone = 1;
         } else {
             done = 1;
         }
-        if (done && e->removeWhenDone) fn_801078C8(self, i);
+        if (done && e->removeWhenDone) FlexibleCamera__RemoveBehaviorAt(self, i);
     }
 }
 
 // Deletes a behaviour and its entry.
-extern "C" void fn_801078C8(FlexibleCamera* self, int index)
+extern "C" void FlexibleCamera__RemoveBehaviorAt(FlexibleCamera* self, int index)
 {
     Array<FCBEntry>& list = self->behaviors;
     delete list[index].behavior;
@@ -211,7 +211,7 @@ extern "C" void fn_801078C8(FlexibleCamera* self, int index)
 
 // Looks in the groups "name" and "Aname" for the path nearest to the anchor. A path of the group "Aname" is replaced by
 // its partner in "Bname", whose name differs in the first letter. Without a path the anchor itself is the value.
-extern "C" Vec3f fn_80107980(FCB_SplineBased* self, FlexibleCamera* camera, float dt)
+extern "C" Vec3f FCB_SplineBased__Evaluate(FCB_SplineBased* self, FlexibleCamera* camera, float dt)
 {
     char buffer[0x68];
     PathManager* paths = GetPathManager();
@@ -251,14 +251,14 @@ void FCB_SplineBased::FCB_Behavior_v01()
 
 static inline float Sign(float v)
 {
-    if (fn_8018123C(v, kTiny)) return 0.0f;
+    if (IsNearZero(v, kTiny)) return 0.0f;
     if (v > 0.0f) return 1.0f;
     return -1.0f;
 }
 
 // The force on each axis is the distance to the goal raised to a power. The velocity is damped per frame, not per second,
 // and set to zero when it and its change are both below 0.1.
-extern "C" Vec3f fn_80107BA0(FCB_MassMovement* self, FlexibleCamera* camera, float dt)
+extern "C" Vec3f FCB_MassMovement__Evaluate(FCB_MassMovement* self, FlexibleCamera* camera, float dt)
 {
     Vec3f p = camera->Pos();
     Vec3f goal = camera->Goal();
@@ -278,7 +278,7 @@ extern "C" Vec3f fn_80107BA0(FCB_MassMovement* self, FlexibleCamera* camera, flo
 extern "C" Vec3f fn_80107F4C(FCB_Behavior_36E7E8* self, FlexibleCamera* camera, float dt) { return self->actor->pos; }
 
 // Point behind the anchor, on the line from the look point, raised by the height.
-extern "C" Vec3f fn_80107F74(FCB_LineOfSite* self, FlexibleCamera* camera, float dt)
+extern "C" Vec3f FCB_LineOfSite__Evaluate(FCB_LineOfSite* self, FlexibleCamera* camera, float dt)
 {
     Vec3f p = camera->Anchor();
     Vec3f d = p - camera->NextLook();
@@ -291,7 +291,7 @@ extern "C" Vec3f fn_80107F74(FCB_LineOfSite* self, FlexibleCamera* camera, float
 
 // Goes through the contacts of the sphere query: the first pass finds the nearest point, the second one a point on the
 // other side of the centre.
-extern "C" void fn_8010817C(FCB_CollisionSphere* self, PooledListChunk* contacts, int second)
+extern "C" void FCB_CollisionSphere__CollectContacts(FCB_CollisionSphere* self, PooledListChunk* contacts, int second)
 {
     if (second) {
         self->secondDist = kFarAway;
@@ -301,14 +301,14 @@ extern "C" void fn_8010817C(FCB_CollisionSphere* self, PooledListChunk* contacts
     }
     for (Contact* c = Contact::First(contacts); c; c = c->next) {
         U32 type = c->b->type.value;
-        if (kClass_Terrain[0].Is(type)) fn_80108950(self, c, second);
-        else if (kClass_40000000[0].Is(type)) fn_80108BC0(self, c, second);
+        if (kClass_Terrain[0].Is(type)) FCB_CollisionSphere__AddTerrainContact(self, c, second);
+        else if (kClass_40000000[0].Is(type)) FCB_CollisionSphere__AddStaticBoxContact(self, c, second);
     }
 }
 
 // Movement that takes the nearest point out of the sphere. Between two contacts the part along the line through them
 // is left out.
-extern "C" Vec3f fn_80108248(FCB_CollisionSphere* self)
+extern "C" Vec3f FCB_CollisionSphere__ComputePush(FCB_CollisionSphere* self)
 {
     Vec3f r(0.0f, 0.0f, 0.0f);
     if (self->nearestDist >= self->radius * self->radius) return r;
@@ -326,7 +326,7 @@ extern "C" Vec3f fn_80108248(FCB_CollisionSphere* self)
 }
 
 // Contacts of a sphere around pos with the terrain and the static boxes, 0 without any.
-extern "C" PooledListChunk* fn_801084D4(FCB_CollisionSphere* self, float radius)
+extern "C" PooledListChunk* FCB_CollisionSphere__CastSphere(FCB_CollisionSphere* self, float radius)
 {
     CQuerySphere q;
     SphereShape& s = q.sphere;
@@ -336,22 +336,22 @@ extern "C" PooledListChunk* fn_801084D4(FCB_CollisionSphere* self, float radius)
 }
 
 // Position of the camera, pushed out of the scene.
-extern "C" Vec3f fn_80108824(FCB_CollisionSphere* self, FlexibleCamera* camera, float dt)
+extern "C" Vec3f FCB_CollisionSphere__Evaluate(FCB_CollisionSphere* self, FlexibleCamera* camera, float dt)
 {
     if (__builtin_fabsf(dt) < kTiny) return camera->pos;
     self->pos = camera->Pos();
-    PooledListChunk* contacts = fn_801084D4(self, self->radius);
+    PooledListChunk* contacts = FCB_CollisionSphere__CastSphere(self, self->radius);
     if (contacts) {
-        fn_8010817C(self, contacts, 0);
-        fn_8010817C(self, contacts, 1);
-        Vec3f d = fn_80108248(self);
+        FCB_CollisionSphere__CollectContacts(self, contacts, 0);
+        FCB_CollisionSphere__CollectContacts(self, contacts, 1);
+        Vec3f d = FCB_CollisionSphere__ComputePush(self);
         return self->pos + d;
     }
     return self->pos;
 }
 
 // Reports the nearest point of each terrain triangle that the centre is in front of.
-extern "C" void fn_80108950(FCB_CollisionSphere* self, Contact* contact, int second)
+extern "C" void FCB_CollisionSphere__AddTerrainContact(FCB_CollisionSphere* self, Contact* contact, int second)
 {
     for (Touch* t = contact->touches; t; t = t->next) {
         MeshFaces& faces = ((SphereMeshPair*)(CollisionPair*)t->pair)->touching;
@@ -366,26 +366,26 @@ extern "C" void fn_80108950(FCB_CollisionSphere* self, Contact* contact, int sec
             Vec3f p(self->pos - a);
             float d = Dot(normal, p);
             if (d <= 0.0f) continue;
-            if (!fn_80108C38(self, &normal, &a, &b, &p) && !fn_80108C38(self, &normal, &b, &c, &p) &&
-                !fn_80108C38(self, &normal, &c, &a, &p))
+            if (!FCB_CollisionSphere__NearestOnEdge(self, &normal, &a, &b, &p) && !FCB_CollisionSphere__NearestOnEdge(self, &normal, &b, &c, &p) &&
+                !FCB_CollisionSphere__NearestOnEdge(self, &normal, &c, &a, &p))
                 p = self->pos - normal * d;
-            fn_80108EA0(self, &p, second);
+            FCB_CollisionSphere__AddPoint(self, &p, second);
         }
     }
 }
 
 // Reports the nearest point of each static box.
-extern "C" void fn_80108BC0(FCB_CollisionSphere* self, Contact* contact, int second)
+extern "C" void FCB_CollisionSphere__AddStaticBoxContact(FCB_CollisionSphere* self, Contact* contact, int second)
 {
     for (Touch* t = contact->touches; t; t = t->next) {
         SphereObbPair* pair = (SphereObbPair*)(CollisionPair*)t->pair;
         if (pair->kind == kPairSphereObb && ((StaticBox*)(ObbShape*)pair->box)->surface != self->noCollide)
-            fn_80108EA0(self, &pair->point, second);
+            FCB_CollisionSphere__AddPoint(self, &pair->point, second);
     }
 }
 
 // If pos is outside of the edge from a to b of a triangle, puts the nearest point of the edge into out. Else returns 0.
-extern "C" int fn_80108C38(FCB_CollisionSphere* self, const Vec3f* normal, const Vec3f* a, const Vec3f* b, Vec3f* out)
+extern "C" int FCB_CollisionSphere__NearestOnEdge(FCB_CollisionSphere* self, const Vec3f* normal, const Vec3f* a, const Vec3f* b, Vec3f* out)
 {
     Vec3f edge = *b - *a;
     Vec3f side = Cross(edge, *normal);
@@ -404,16 +404,16 @@ extern "C" int fn_80108C38(FCB_CollisionSphere* self, const Vec3f* normal, const
 }
 
 // Takes a contact point in the first or the second pass.
-extern "C" void fn_80108EA0(FCB_CollisionSphere* self, Vec3f* point, int second)
+extern "C" void FCB_CollisionSphere__AddPoint(FCB_CollisionSphere* self, Vec3f* point, int second)
 {
-    if (second) fn_80108ED0(self, point);
-    else fn_801090CC(self, point);
+    if (second) FCB_CollisionSphere__AddSecondPoint(self, point);
+    else FCB_CollisionSphere__AddNearestPoint(self, point);
 }
 
 static inline bool Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 
 // Second pass: of the points on the other side of the centre keeps the one closest to the nearest point.
-extern "C" void fn_80108ED0(FCB_CollisionSphere* self, Vec3f* point)
+extern "C" void FCB_CollisionSphere__AddSecondPoint(FCB_CollisionSphere* self, Vec3f* point)
 {
     if (Same(*point, self->nearest)) return;
     Vec3f a, b;
@@ -428,7 +428,7 @@ extern "C" void fn_80108ED0(FCB_CollisionSphere* self, Vec3f* point)
 }
 
 // First pass: keeps the point nearest to the centre.
-extern "C" void fn_801090CC(FCB_CollisionSphere* self, Vec3f* point)
+extern "C" void FCB_CollisionSphere__AddNearestPoint(FCB_CollisionSphere* self, Vec3f* point)
 {
     Vec3f d = self->pos - *point;
     float dist = LenSq(d);
@@ -441,15 +441,15 @@ extern "C" void fn_801090CC(FCB_CollisionSphere* self, Vec3f* point)
 
 // First the inner sphere, then the outer one with its share of the push. The push is still measured against the inner radius,
 // so a contact between the two radii does nothing.
-extern "C" Vec3f fn_80109190(FCB_DoubleCollisionSphere* self, FlexibleCamera* camera, float dt)
+extern "C" Vec3f FCB_DoubleCollisionSphere__Evaluate(FCB_DoubleCollisionSphere* self, FlexibleCamera* camera, float dt)
 {
     if (__builtin_fabsf(dt) < kTiny) return camera->pos;
-    self->pos = fn_80108824(self, camera, dt);
-    PooledListChunk* contacts = fn_801084D4(self, self->outerRadius);
+    self->pos = FCB_CollisionSphere__Evaluate(self, camera, dt);
+    PooledListChunk* contacts = FCB_CollisionSphere__CastSphere(self, self->outerRadius);
     if (contacts) {
-        fn_8010817C(self, contacts, 0);
-        fn_8010817C(self, contacts, 1);
-        Vec3f d = fn_80108248(self) * self->outerPush;
+        FCB_CollisionSphere__CollectContacts(self, contacts, 0);
+        FCB_CollisionSphere__CollectContacts(self, contacts, 1);
+        Vec3f d = FCB_CollisionSphere__ComputePush(self) * self->outerPush;
         return self->pos + d;
     }
     return self->pos;

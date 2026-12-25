@@ -10,7 +10,7 @@ extern char lbl_803736A8[], lbl_80344EA0[];     // vtables of ObbObbPair and Poo
 extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B20[];   // the last one is of CQueryXZ
 extern char lbl_80344E68[], lbl_80344E50[];     // vtables of SingleShapeInterface and PooledListChunk
 
-int fn_801FCD24(MoverNavigator* nav, MoverNavigator* record, int save);
+int MoverNavigator__Serialize(MoverNavigator* nav, MoverNavigator* record, int save);
 }
 
 // Saved state of a mover, in front of the record of CFloater.
@@ -238,7 +238,7 @@ static inline void SetUnitX(Vec3f& v) { v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; }
 
 // Pushes the mover sideways out of every floater whose box overlaps its own, by the size of both boxes, and puts it
 // back on the ground. Large ones (half diagonal above 31.6) are left out.
-extern "C" void fn_801F8C58(CMover* self)
+extern "C" void CMover__PushOutOfOthers(CMover* self)
 {
     float size = SquaredLength(self->box.box.hi);
     ActorListNode* node = gActorMgr->protagonists.Next(0);
@@ -252,7 +252,7 @@ extern "C" void fn_801F8C58(CMover* self)
         Vec3f away = self->Pos() - other->Pos();
         if (SquaredLength(away) >= size + otherSize) continue;
         LocalObbPair pair(self->Shape(), other->Shape());
-        if (fn_8022961C(&pair)) {
+        if (ObbObbPair__Test(&pair)) {
             SetY(away, 0.0f);
             if (!NormalizeXYZ(away)) SetUnitX(away);
             away *= sqrtf(size + otherSize);
@@ -270,14 +270,14 @@ extern "C" void fn_801F8C58(CMover* self)
 }
 
 // Size of the mover's part of the record, a multiple of 16.
-extern "C" int fn_801F989C(CMover* self)
+extern "C" int CMover__OwnSaveSize(CMover* self)
 {
     int size = sizeof(MoverRecord);
     if (self->navigator) size = sizeof(MoverRecord) + sizeof(MoverNavigator);
     return Align16(size);
 }
 
-int CMover::Actor_v22() { return fn_801F989C(this) + CFloater::Actor_v22(); }
+int CMover::Actor_v22() { return CMover__OwnSaveSize(this) + CFloater::Actor_v22(); }
 
 int CMover::Actor_v23(void* data, int save)
 {
@@ -309,7 +309,7 @@ int CMover::Actor_v23(void* data, int save)
         record->pushedHint = pushedHint;
         if (navigator) {
             record->hasNavigator = 1;
-            fn_801FCD24(navigator, (MoverNavigator*)((char*)record + size), 1);
+            MoverNavigator__Serialize(navigator, (MoverNavigator*)((char*)record + size), 1);
             size = sizeof(MoverRecord) + sizeof(MoverNavigator);
         }
         size = Align16(size);
@@ -332,16 +332,16 @@ int CMover::Actor_v23(void* data, int save)
         planeFitAlwaysVertical = record->planeFitAlwaysVertical;
         positionLocked = record->positionLocked;
         mount = 0;
-        if (record->mount) mount = (CMover*)fn_802A5D44(record->mount);
+        if (record->mount) mount = (CMover*)CActorMgr__FindBySaveKey(record->mount);
         ignoreSupport = 0;
-        if (record->ignoreSupport) ignoreSupport = (CActor*)fn_802A5D44(record->ignoreSupport);
+        if (record->ignoreSupport) ignoreSupport = (CActor*)CActorMgr__FindBySaveKey(record->ignoreSupport);
         playerDisplace = record->playerDisplace;
         pushedHint = record->pushedHint;
         int hasNavigator = record->hasNavigator;
         if (hasNavigator) {
             MoverNavigator* saved = (MoverNavigator*)((char*)record + sizeof(MoverRecord));
-            if (!navigator) fn_801F8B64((char*)this);
-            fn_801FCD24(navigator, saved, 0);
+            if (!navigator) CMover__EnsureNavigator((char*)this);
+            MoverNavigator__Serialize(navigator, saved, 0);
             size = sizeof(MoverRecord) + sizeof(MoverNavigator);
         } else {
             if (navigator) delete navigator;
@@ -354,10 +354,10 @@ int CMover::Actor_v23(void* data, int save)
 }
 
 // CMover::GetTypeName. As a member it would emit the vtables of the class here.
-extern "C" const char* fn_801F9C9C() { return "Mover"; }
+extern "C" const char* CMover__GetTypeName() { return "Mover"; }
 
 // Removes a mover that has flown more than 30 units (in the plane) from where the flight started.
-extern "C" void fn_801F9CA8(CMover* self)
+extern "C" void CMover__CheckBallisticRange(CMover* self)
 {
     Vec3f start, now, flown;
     start.Zero();
@@ -366,5 +366,5 @@ extern "C" void fn_801F9CA8(CMover* self)
     start = self->ballistic.from;
     now = self->CActor::pos;
     flown = now - start;
-    if (LenXZ(flown) > 30.0f) CActor_MarkForDeath(self, 0.0f);
+    if (LenXZ(flown) > 30.0f) CActor__MarkForDeath(self, 0.0f);
 }

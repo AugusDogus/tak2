@@ -32,7 +32,7 @@ enum {
 
 enum {
     kMaxActorsInside = 16,              // CTriggerBox::actorsInside
-    kSettingMissing = 0x7FFFFFFF        // result of Attr_ReadInt
+    kSettingMissing = 0x7FFFFFFF        // result of Attr__ReadInt
 };
 
 // Events that a box with a list of the actors inside receives from an actor.
@@ -78,30 +78,30 @@ extern S32 steppedOnNormalIsSet asm("lbl_80405B94");
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 Vec3f* FindPoint(LoadContext* files, const char* name, int) asm("NamedPoint__FindByName");
-Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("fn_801CBA50");
-float KnotDistance(Path* path, int knot) asm("fn_8026CE3C");    // distance along the path
-CActor* FindActorBySaveKey(U32 key) asm("fn_802A5D44");
-void SetCameraEye(GeneralCamera* camera, const Vec3f& eye) asm("fn_80217548");
-void SetCameraLook(GeneralCamera* camera, const Vec3f& look) asm("fn_80217520");
-int ShapesTouch(void* pair) asm("fn_8022961C");
-void RegisterHandler(CEventDispatcher* events, EventHandler& handler, int groups) asm("CEventDispatcher_Register");
-void SendToHandler(CEventDispatcher* events, int id, const void* data, CActor* sender, EventHandler& to) asm("CEventDispatcher_Send");
-void SendToActor(CEventDispatcher* events, int id, const void* data, CActor* sender, CActor* to) asm("CEventDispatcher_SendTo");
-void SendToEveryone(CEventDispatcher* events, int id, const void* data, CActor* sender) asm("fn_801CA8D4");
+Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
+float KnotDistance(Path* path, int knot) asm("SplinePath__GetSegmentStart");    // distance along the path
+CActor* FindActorBySaveKey(U32 key) asm("CActorMgr__FindBySaveKey");
+void SetCameraEye(GeneralCamera* camera, const Vec3f& eye) asm("GeneralCamera__SetEye");
+void SetCameraLook(GeneralCamera* camera, const Vec3f& look) asm("GeneralCamera__SetLook");
+int ShapesTouch(void* pair) asm("ObbObbPair__Test");
+void RegisterHandler(CEventDispatcher* events, EventHandler& handler, int groups) asm("CEventDispatcher__Register");
+void SendToHandler(CEventDispatcher* events, int id, const void* data, CActor* sender, EventHandler& to) asm("CEventDispatcher__Send");
+void SendToActor(CEventDispatcher* events, int id, const void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
+void SendToEveryone(CEventDispatcher* events, int id, const void* data, CActor* sender) asm("CEventDispatcher__SendToAll");
 
-int fn_800AA430(CTriggerBox* self);
-int fn_800AA44C(CTriggerBox* self);
-int fn_800AA468(CTriggerBox* self);
-int fn_800AA484(CTriggerBox* self);
-const void* fn_800AA4A0(CTriggerBox* self);
-int fn_800AA4D4(CTriggerBox* self);
-void fn_800AA50C(CTriggerBox* self, int fire, int stopAtFirst);
-void fn_800AAB4C(CTriggerBox* self, int fire, int stopAtFirst);
-void fn_800AAF14(CTriggerBox* self, CSimple* other);
-void fn_800AB214(CTriggerBox* self, CActor* other, const Vec3f& normal, int force);
-void fn_800AB520(CTriggerBox* self);
-void fn_800AB580(CTriggerBox* self, int which);
-int fn_800ABF0C(CTriggerBox* self);
+int CTriggerBox__GetKind(CTriggerBox* self);
+int CTriggerBox__GetEnterEvent(CTriggerBox* self);
+int CTriggerBox__GetLeaveEvent(CTriggerBox* self);
+int CTriggerBox__GetActorType(CTriggerBox* self);
+const void* CTriggerBox__GetEventData(CTriggerBox* self);
+int CTriggerBox__GetSurface(CTriggerBox* self);
+void CTriggerBox__CheckAvatars(CTriggerBox* self, int fire, int stopAtFirst);
+void CTriggerBox__CheckActors(CTriggerBox* self, int fire, int stopAtFirst);
+void CTriggerBox__CheckActor(CTriggerBox* self, CSimple* other);
+void CTriggerBox__Touch(CTriggerBox* self, CActor* other, const Vec3f& normal, int force);
+void CTriggerBox__Fire(CTriggerBox* self);
+void CTriggerBox__SendEvent(CTriggerBox* self, int which);
+int CTriggerBox__RecordSize(CTriggerBox* self);
 }
 
 // ObbObbPair with an inline destructor.
@@ -141,7 +141,7 @@ static inline Vec3f CenterOf(const CSimple* actor) { return actor->obbCenter; }
 static inline int NumPlayers(CWorld* world) { return world->setup->numPlayers; }
 static inline int KindOf(CTriggerBox* self) { return lbl_803A0E18[self->typeIndex].kind; }
 static inline void SwitchCamera(CCameraMgr* mgr, int type) { if (mgr->stack.SetCurrent(type)) mgr->BlendFromHere(); }
-static inline char* Setting(const char* key) { return Attr_ReadString(gAttrReader, key, key); }
+static inline char* Setting(const char* key) { return Attr__ReadString(gAttrReader, key, key); }
 
 // Takes an actor off the list of those inside. Always 0.
 static inline int RemoveInside(CTriggerBox* self, CActor* actor)
@@ -235,14 +235,14 @@ int CTriggerBox::Simple_v45()
     if (!CFloater::Simple_v45()) return 0;
     category |= kLayer00000004;
     enabled = 1;
-    CSimple_UpdateCollisionMask(this);
+    CSimple__UpdateCollisionMask(this);
     fired = 0;
     occupied = 0;
     activeLOD = 3;
     fn_801E1DFC(gAttrReader);
     AttribReader_BeginSection(gAttrReader, "trigger_info");
     typeIndex = -1;
-    char* type = Attr_ReadString(gAttrReader, "trigger_type", "type");
+    char* type = Attr__ReadString(gAttrReader, "trigger_type", "type");
     if (type) {
         for (int i = 0; strlen(lbl_803A0E18[i].name); i++) {
             if (strcasecmp(type, lbl_803A0E18[i].name) == 0) {
@@ -255,7 +255,7 @@ int CTriggerBox::Simple_v45()
     if (NumPlayers(gWorld) > 1 && (flags & kTriggerWatchesPlayers)) flags |= kTriggerWatchesActors;
     if (gWorld->setup->level == LEVEL_ST1D3 && strcmp(lbl_803A0E18[typeIndex].name, "pressure plate") == 0)
         flags |= kTriggerPressurePlate;
-    int hidden = Attr_ReadInt(gAttrReader, "trigger_hidden", "hidden");
+    int hidden = Attr__ReadInt(gAttrReader, "trigger_hidden", "hidden");
     if (hidden != kSettingMissing && hidden) Actor_v11(1);
     char* path = Setting("spline_path");
     splinePath = 0;
@@ -286,7 +286,7 @@ int CTriggerBox::Simple_v45()
         hasCamera = 1;
         READ_PLACE("trigger_camera_loc", "trigger_camera_loc_name", cameraLocation)
         READ_PLACE("trigger_camera_focus", "trigger_camera_focus_name", cameraFocus)
-        cameraTime = Attr_ReadFloat(gAttrReader, "trigger_camera_time", "trigger_camera_time");
+        cameraTime = Attr__ReadFloat(gAttrReader, "trigger_camera_time", "trigger_camera_time");
         if (cameraTime == 3.39e38f) cameraTime = 5.0f;      // the setting is missing
     } else {
         hasCamera = 0;
@@ -294,13 +294,13 @@ int CTriggerBox::Simple_v45()
     if (flags & kTriggerRemove) category |= kLayer02000000;
     if (flags & kTriggerListens) RegisterHandler(&gEvents, *this, EVENT_TO_ACTORS);
     if (flags & kTriggerVolumetric) {
-        fn_80252418(this);
+        CProtagonist__DisableCollision(this);
         if (flags & kTriggerWatchesActors) {
             actorsInside = (CActor**)MemAlloc((kMaxActorsInside + 1) * sizeof(CActor*), 8);
             memset(actorsInside, 0, (kMaxActorsInside + 1) * sizeof(CActor*));
         }
     }
-    if (fn_800AA4D4(this) != -1) fn_80207D58(this, lbl_8040509C[fn_800AA4D4(this)], 0);
+    if (CTriggerBox__GetSurface(this) != -1) CSimple__SetSurfaceTypeByName(this, lbl_8040509C[CTriggerBox__GetSurface(this)], 0);
     Flags layers = kLayer00400000;
     if (!(flags & kTriggerNoContacts)) {
         if (flags & kTriggerAvatar) layers |= kLayer04000000;
@@ -309,11 +309,11 @@ int CTriggerBox::Simple_v45()
     }
     SetCollisionLayers(this, layers);
     int none = 0;       // set before the call
-    CSimple_UpdateCollisionMask(this);
+    CSimple__UpdateCollisionMask(this);
     unk_534 = none;
     if (flags & kTriggerStartsDisabled) {
         enabled = 0;
-        CSimple_UpdateCollisionMask(this);
+        CSimple__UpdateCollisionMask(this);
     }
     if (flags & kTriggerSteppedOn) category &= Not(kLayer00000004);
     delay = 0.0f;
@@ -323,22 +323,22 @@ int CTriggerBox::Simple_v45()
 
 extern "C" {
 
-int fn_800AA430(CTriggerBox* self) { return lbl_803A0E18[self->typeIndex].kind; }
-int fn_800AA44C(CTriggerBox* self) { return lbl_803A0E18[self->typeIndex].enterEvent; }
-int fn_800AA468(CTriggerBox* self) { return lbl_803A0E18[self->typeIndex].leaveEvent; }
-int fn_800AA484(CTriggerBox* self) { return lbl_803A0E18[self->typeIndex].actorType; }
+int CTriggerBox__GetKind(CTriggerBox* self) { return lbl_803A0E18[self->typeIndex].kind; }
+int CTriggerBox__GetEnterEvent(CTriggerBox* self) { return lbl_803A0E18[self->typeIndex].enterEvent; }
+int CTriggerBox__GetLeaveEvent(CTriggerBox* self) { return lbl_803A0E18[self->typeIndex].leaveEvent; }
+int CTriggerBox__GetActorType(CTriggerBox* self) { return lbl_803A0E18[self->typeIndex].actorType; }
 
 // Data of the events: the actor that fired the trigger, or the address of the data in the table.
-const void* fn_800AA4A0(CTriggerBox* self)
+const void* CTriggerBox__GetEventData(CTriggerBox* self)
 {
     if (lbl_803A0E18[self->typeIndex].eventData == -1) return self->toucher;
     return &lbl_803A0E18[self->typeIndex].eventData;
 }
 
-int fn_800AA4D4(CTriggerBox* self) { return lbl_803A0E18[self->typeIndex].surface; }
+int CTriggerBox__GetSurface(CTriggerBox* self) { return lbl_803A0E18[self->typeIndex].surface; }
 
 // Lets the trigger fire again.
-void fn_800AA4F0(CTriggerBox* self)
+void CTriggerBox__Reset(CTriggerBox* self)
 {
     self->fired = 0;
     if (self->flags & kTriggerVolumetric) self->occupied = 0;
@@ -350,7 +350,7 @@ static inline int IsBehind(const Vec3f& a, const Vec3f& b) { return Y(Cross(a, b
 
 // Tests the avatars. With a list only those that have just come in count. fire: they fire the trigger;
 // stopAtFirst: sets touchedNow at the first one and stops.
-void fn_800AA50C(CTriggerBox* self, int fire, int stopAtFirst)
+void CTriggerBox__CheckAvatars(CTriggerBox* self, int fire, int stopAtFirst)
 {
     if (!self->enabled) return;
     for (int i = 0; i < NumPlayers(gWorld); i++) {
@@ -418,7 +418,7 @@ void fn_800AA50C(CTriggerBox* self, int fire, int stopAtFirst)
         }
         if (inside) {
             if (fire) {
-                fn_800AB214(self, avatar, lbl_803D613C, 0);
+                CTriggerBox__Touch(self, avatar, lbl_803D613C, 0);
                 SetOccupied(self, 1);
             }
             if (stopAtFirst) {
@@ -430,10 +430,10 @@ void fn_800AA50C(CTriggerBox* self, int fire, int stopAtFirst)
 }
 
 // The same for the other actors: those of the wanted type that are awake and can move, by the center of their box.
-void fn_800AAB4C(CTriggerBox* self, int fire, int stopAtFirst)
+void CTriggerBox__CheckActors(CTriggerBox* self, int fire, int stopAtFirst)
 {
     if (!self->enabled) return;
-    int wanted = fn_800AA484(self);
+    int wanted = CTriggerBox__GetActorType(self);
     ActorListNode* node = gActorMgr->protagonists.head;
     while (node) {
         CSimple* actor = (CSimple*)node->actor;
@@ -459,7 +459,7 @@ void fn_800AAB4C(CTriggerBox* self, int fire, int stopAtFirst)
         }
         if (inside) {
             if (fire) {
-                fn_800AB214(self, actor, lbl_803D613C, 0);
+                CTriggerBox__Touch(self, actor, lbl_803D613C, 0);
                 self->occupied = 1;
             }
             if (stopAtFirst) {
@@ -471,7 +471,7 @@ void fn_800AAB4C(CTriggerBox* self, int fire, int stopAtFirst)
 }
 
 // Tests one actor, which fires the trigger if it is inside, whatever its class. With a list only if it has just come in.
-void fn_800AAF14(CTriggerBox* self, CSimple* other)
+void CTriggerBox__CheckActor(CTriggerBox* self, CSimple* other)
 {
     int inside = 0;
     if (self->flags & kTriggerInsideBox) {
@@ -491,25 +491,25 @@ void fn_800AAF14(CTriggerBox* self, CSimple* other)
         }
     }
     if (inside) {
-        fn_800AB214(self, other, lbl_803D613C, 1);
+        CTriggerBox__Touch(self, other, lbl_803D613C, 1);
         self->occupied = 1;
     }
 }
 
-static inline int WantsType(CTriggerBox* self, int type) { return type == fn_800AA484(self); }
+static inline int WantsType(CTriggerBox* self, int type) { return type == CTriggerBox__GetActorType(self); }
 
 // Something touches the box. Fires the trigger if the actor is of a class that may do it, or always with force. A box
 // with a camera shows its place first and sends the event a second later.
-void fn_800AB214(CTriggerBox* self, CActor* other, const Vec3f& normal, int force)
+void CTriggerBox__Touch(CTriggerBox* self, CActor* other, const Vec3f& normal, int force)
 {
     if (self->eventData) lbl_803A0E18[self->typeIndex].eventData = self->eventData;
     int ok = force;
     if ((self->flags & kTriggerAvatar) && IsType(other, kClass_Avatar)) ok = 1;
     if ((self->flags & kTriggerEnvActor) && IsType(other, kClass_Simple)) {
-        if (fn_800AA484(self) == -1 || WantsType(self, ((CSimple*)other)->actorType)) ok = 1;
+        if (CTriggerBox__GetActorType(self) == -1 || WantsType(self, ((CSimple*)other)->actorType)) ok = 1;
     }
     if ((self->flags & kTriggerMissile) && IsType(other, kClass_Missile)) {
-        if (fn_800AA484(self) == -1 || WantsType(self, ((CMissile*)other)->weapon->def->type)) ok = 1;
+        if (CTriggerBox__GetActorType(self) == -1 || WantsType(self, ((CMissile*)other)->weapon->def->type)) ok = 1;
     }
     if (!ok) return;
     if ((self->flags & kTriggerOnce) && self->fired) return;
@@ -520,44 +520,44 @@ void fn_800AB214(CTriggerBox* self, CActor* other, const Vec3f& normal, int forc
     self->toucher = other;
     if (self->hasCamera) {
         self->savedCameraMode = gCameraMgr->stack.CurrentId();
-        fn_80215158(gCameraMgr, 1.0f);
+        CCameraMgr__SetBlendTime(gCameraMgr, 1.0f);
         SwitchCamera(gCameraMgr, kGeneralCam);
         GeneralCamera* camera = (GeneralCamera*)gCameraMgr->stack.cur;
         SetCameraEye(camera, self->cameraLocation);
         SetCameraLook(camera, self->cameraFocus);
-        fn_80066AC8(gWorld, 0);
+        CWorld__SetPlayerControl(gWorld, 0);
         self->delay = 1.0f;
         if (self->flags & kTriggerSendToToucher) {
-            int id = fn_800AA44C(self);
-            SendToActor(&gEvents, id, fn_800AA4A0(self), self, other);
+            int id = CTriggerBox__GetEnterEvent(self);
+            SendToActor(&gEvents, id, CTriggerBox__GetEventData(self), self, other);
         }
     } else {
-        fn_800AB520(self);
+        CTriggerBox__Fire(self);
     }
 }
 
 // Sends the event of a trigger that has fired; one that is not needed any more goes away.
-void fn_800AB520(CTriggerBox* self)
+void CTriggerBox__Fire(CTriggerBox* self)
 {
-    fn_800AB580(self, kEnterEvent);
-    if ((self->flags & kTriggerRemove) && !self->hasCamera) CActor_MarkForDeath(self, 0.0f);
+    CTriggerBox__SendEvent(self, kEnterEvent);
+    if ((self->flags & kTriggerRemove) && !self->hasCamera) CActor__MarkForDeath(self, 0.0f);
     self->toucher = 0;
 }
 
 // Sends one of the two events (TriggerEvent) of the trigger to those that the flags name.
-void fn_800AB580(CTriggerBox* self, int which)
+void CTriggerBox__SendEvent(CTriggerBox* self, int which)
 {
     if (!(self->flags & (kTriggerSendToAll | kTriggerSend | kTriggerSendToToucher))) return;
     int id;
     switch (which) {
-    case kEnterEvent: id = fn_800AA44C(self); break;
-    case kLeaveEvent: id = fn_800AA468(self); break;
+    case kEnterEvent: id = CTriggerBox__GetEnterEvent(self); break;
+    case kLeaveEvent: id = CTriggerBox__GetLeaveEvent(self); break;
     default: id = 0; break;
     }
     if (!id) return;
-    if (self->flags & kTriggerSend) SendToHandler(&gEvents, id, fn_800AA4A0(self), self->toucher, *self);
-    else if (self->flags & kTriggerSendToToucher) SendToActor(&gEvents, id, fn_800AA4A0(self), self, self->toucher);
-    if (self->flags & kTriggerSendToAll) SendToEveryone(&gEvents, id, fn_800AA4A0(self), self);
+    if (self->flags & kTriggerSend) SendToHandler(&gEvents, id, CTriggerBox__GetEventData(self), self->toucher, *self);
+    else if (self->flags & kTriggerSendToToucher) SendToActor(&gEvents, id, CTriggerBox__GetEventData(self), self, self->toucher);
+    if (self->flags & kTriggerSendToAll) SendToEveryone(&gEvents, id, CTriggerBox__GetEventData(self), self);
 }
 
 }
@@ -569,7 +569,7 @@ static inline int CanPress(CTriggerBox* self, U32 flags, CActor* who)
     if (flags & kTriggerAvatar) ok = IsType(who, kClass_Avatar);
     if (flags & kTriggerEnvActor) {
         if (IsType(who, kClass_Simple)) {
-            if (fn_800AA484(self) == -1 || WantsType(self, ((CSimple*)who)->actorType)) ok = 1;
+            if (CTriggerBox__GetActorType(self) == -1 || WantsType(self, ((CSimple*)who)->actorType)) ok = 1;
         }
     }
     return ok;
@@ -586,7 +586,7 @@ void CTriggerBox::ProtagonistOn(CActor* who)
             steppedOnNormal.Set(0.0f, -1.0f, 0.0f);
             steppedOnNormalIsSet = 1;
         }
-        fn_800AB214(this, who, steppedOnNormal, 0);
+        CTriggerBox__Touch(this, who, steppedOnNormal, 0);
     }
     CSimple::ProtagonistOn(who);
 }
@@ -598,7 +598,7 @@ void CTriggerBox::ProtagonistOff(CActor* who)
         if (!CanPress(this, flags, who)) return;
     }
     if (--unk_534 <= 0) {
-        if ((flags & kTriggerSteppedOn) && fn_800AA468(this)) SendToHandler(&gEvents, fn_800AA468(this), 0, who, *this);
+        if ((flags & kTriggerSteppedOn) && CTriggerBox__GetLeaveEvent(this)) SendToHandler(&gEvents, CTriggerBox__GetLeaveEvent(this), 0, who, *this);
         unk_534 = 0;
     }
     CSimple::ProtagonistOff(who);
@@ -608,7 +608,7 @@ static inline void SetAwake(CTriggerBox* self, int awake)
 {
     if (!self->envActiveLocked) {
         self->envActive = awake;
-        CSimple_UpdateCollisionMask(self);
+        CSimple__UpdateCollisionMask(self);
     }
 }
 
@@ -636,7 +636,7 @@ struct InstanceRect : RectXZ {
 void CTriggerBox::Actor_v19(const F32* rect)
 {
     InstanceRect bounds(ts);
-    if (((const RectXZ*)rect)->Overlaps(&bounds)) fn_80229490(BoxOf(this), 4);
+    if (((const RectXZ*)rect)->Overlaps(&bounds)) OrientedBox__DebugDraw(BoxOf(this), 4);
 }
 
 // Counts down the times and, for a box that watches its volume, looks who is inside. The event for leaving is sent
@@ -649,17 +649,17 @@ void CTriggerBox::Actor_v14()
         cameraTimeLeft -= gTime.dt;
         if (cameraTimeLeft <= 0.0f) {
             cameraTimeLeft = 0.0f;
-            fn_80215158(gCameraMgr, 1.0f);
-            if (savedCameraMode == kFollowCam) fn_800FC350(CameraList_Find(&gCameraMgr->stack, kFollowCam));
+            CCameraMgr__SetBlendTime(gCameraMgr, 1.0f);
+            if (savedCameraMode == kFollowCam) FollowCamera__Reset(CameraList__Find(&gCameraMgr->stack, kFollowCam));
             SwitchCamera(gCameraMgr, savedCameraMode);
-            fn_80066AC8(gWorld, 1);
-            if (flags & kTriggerRemove) CActor_MarkForDeath(this, 0.0f);
+            CWorld__SetPlayerControl(gWorld, 1);
+            if (flags & kTriggerRemove) CActor__MarkForDeath(this, 0.0f);
         }
     }
     if (delay > 0.0f) {
         delay -= gTime.dt;
         if (delay <= 0.0f) {
-            fn_800AB520(this);
+            CTriggerBox__Fire(this);
             delay = 0.0f;
             if (hasCamera) cameraTimeLeft = cameraTime;
         }
@@ -667,17 +667,17 @@ void CTriggerBox::Actor_v14()
     if (flags & kTriggerVolumetric) {
         if (!(flags & kTriggerWatchesActors)) {
             touchedNow = 0;
-            if (flags & kTriggerAvatar) fn_800AA50C(this, occupied == 0, 1);
-            if (!touchedNow && (flags & kTriggerEnvActor)) fn_800AAB4C(this, occupied == 0, 1);
+            if (flags & kTriggerAvatar) CTriggerBox__CheckAvatars(this, occupied == 0, 1);
+            if (!touchedNow && (flags & kTriggerEnvActor)) CTriggerBox__CheckActors(this, occupied == 0, 1);
             if (occupied && !touchedNow) {
-                fn_800AB580(this, kLeaveEvent);
+                CTriggerBox__SendEvent(this, kLeaveEvent);
                 occupied = 0;
             }
         } else {
-            if (flags & kTriggerAvatar) fn_800AA50C(this, 1, 0);
-            if (flags & kTriggerEnvActor) fn_800AAB4C(this, 1, 0);
+            if (flags & kTriggerAvatar) CTriggerBox__CheckAvatars(this, 1, 0);
+            if (flags & kTriggerEnvActor) CTriggerBox__CheckActors(this, 1, 0);
             if (occupied && !actorsInside[0]) {
-                fn_800AB580(this, kLeaveEvent);
+                CTriggerBox__SendEvent(this, kLeaveEvent);
                 occupied = 0;
             }
         }
@@ -687,7 +687,7 @@ void CTriggerBox::Actor_v14()
 // Every protagonist passes through, except that a plate is solid.
 int CTriggerBox::Protagonist_v30(CActor* other, Contact* contact, U32* mine, U32* theirs)
 {
-    if (enabled && IsType(other, kClass_Protagonist) && fn_800AA430(this) != kTriggerKindPlate) return 1;
+    if (enabled && IsType(other, kClass_Protagonist) && CTriggerBox__GetKind(this) != kTriggerKindPlate) return 1;
     return 0;
 }
 
@@ -696,7 +696,7 @@ void CTriggerBox::Protagonist_v33(CActor* other, Contact* contact)
     if (enabled && IsType(other, kClass_Protagonist)) {
         PORT_TEMP0(Vec3f, point);
         PORT_TEMP0(Vec3f, normal);
-        if (Contact__GetPlane(contact, &point, &normal)) fn_800AB214(this, other, normal, 0);
+        if (Contact__GetPlane(contact, &point, &normal)) CTriggerBox__Touch(this, other, normal, 0);
     }
 }
 
@@ -730,7 +730,7 @@ void CTriggerBox::HandleEvent(int id, void* data, CActor* sender)
         }
         break;
     case EVENT_CHECK_TRIGGER:
-        if ((flags & kTriggerKeepsList) == kTriggerKeepsList) fn_800AAF14(this, (CSimple*)sender);
+        if ((flags & kTriggerKeepsList) == kTriggerKeepsList) CTriggerBox__CheckActor(this, (CSimple*)sender);
         break;
     }
     CSimple::HandleEvent(id, data, sender);
@@ -739,9 +739,9 @@ void CTriggerBox::HandleEvent(int id, void* data, CActor* sender)
 const char* CTriggerBox::GetTypeName() { return "TriggerBox"; }
 
 // Size of the TriggerBoxRecord in a saved game, rounded up.
-extern "C" int fn_800ABF0C(CTriggerBox* self) { return 32; }
+extern "C" int CTriggerBox__RecordSize(CTriggerBox* self) { return 32; }
 
-int CTriggerBox::Actor_v22() { return fn_800ABF0C(this) + CFloater::Actor_v22(); }
+int CTriggerBox::Actor_v22() { return CTriggerBox__RecordSize(this) + CFloater::Actor_v22(); }
 
 int CTriggerBox::Actor_v23(void* record, int save)
 {
@@ -774,6 +774,6 @@ int CTriggerBox::Actor_v23(void* record, int save)
         checkpointOnce = r->checkpointOnce;
         if (r->toucherKey) toucher = FindActorBySaveKey(r->toucherKey);
     }
-    CFloater::Actor_v23((char*)record + fn_800ABF0C(this), save);
+    CFloater::Actor_v23((char*)record + CTriggerBox__RecordSize(this), save);
     return CTriggerBox::Actor_v22();
 }

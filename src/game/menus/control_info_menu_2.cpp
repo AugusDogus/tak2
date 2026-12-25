@@ -352,12 +352,12 @@ void ControlInfoMenu::PollInput() {
         if (numPlayers == 2 && gGame->menuDevice != i) continue;
         InputDevice* device = gInput->HasDevice(i) ? gInput->GetPlayerDevice(i) : 0;
         if (!device) continue;
-        if (fn_8003CD40(i)) OnUp();
-        if (fn_8003CE3C(i)) OnDown();
-        if (fn_8003CF38(i)) OnLeft();
-        if (fn_8003D034(i)) OnRight();
-        if (fn_8003D1BC(i)) OnCancel();
-        if (fn_8003D130(i)) OnSelect();
+        if (MenuInput__UpPressed(i)) OnUp();
+        if (MenuInput__DownPressed(i)) OnDown();
+        if (MenuInput__LeftPressed(i)) OnLeft();
+        if (MenuInput__RightPressed(i)) OnRight();
+        if (MenuInput__CancelPressed(i)) OnCancel();
+        if (MenuInput__SelectPressed(i)) OnSelect();
     }
 }
 

@@ -49,20 +49,20 @@ enum StageProfile {
 extern "C" void Profiler__InitStageTimingBars(CActorMgr* self)
 {
     fn_80246A68((char*)&self->physics);
-    Profiler_SetName(kProfileAdvance, "Stage profile: ADVANCE", 0);
-    Profiler_SetName(kProfileBeginFrame, "Stage profile: BEGIN_FRAME", 0);
-    Profiler_SetName(kProfileBuildCluster, "Stage profile: BUILD_CLUSTER", 0);
-    Profiler_SetName(kProfileProtagonist, "Stage profile: PROTAGONIST", 0);
-    Profiler_SetName(kProfileFirstScatter, "Stage profile: FIRST_SCATTER", 0);
-    Profiler_SetName(kProfileCluster, "Stage profile: CLUSTER", 0);
-    Profiler_SetName(kProfileLastScatter, "Stage profile: LAST_SCATTER", 0);
-    Profiler_SetName(kProfileNonProtagonist, "Stage profile: NON_PROTAGONIST", 0);
-    Profiler_SetName(kProfileAnimate, "Stage profile: ANIMATE", 0);
-    Profiler_SetName(kProfileChainObb, "Stage profile: CHAIN_OBB", 0);
-    Profiler_SetName(kProfileChainPrep, "Stage profile: CHAIN_PREP", 0);
-    Profiler_SetName(kProfileAnimProcess, "Stage profile: ANIM_PROCESS", 0);
-    Profiler_SetName(kProfileChainSim, "Stage profile: CHAIN_SIM", 0);
-    Profiler_SetName(kProfileGarbage, "Stage profile: GARBAGE", 0);
-    Profiler_SetName(kProfileDebug, "Stage profile: DEBUG", 0);
-    Profiler_SetName(kProfileEndFrame, "Stage profile: END_FRAME", 0);
+    Profiler__SetName(kProfileAdvance, "Stage profile: ADVANCE", 0);
+    Profiler__SetName(kProfileBeginFrame, "Stage profile: BEGIN_FRAME", 0);
+    Profiler__SetName(kProfileBuildCluster, "Stage profile: BUILD_CLUSTER", 0);
+    Profiler__SetName(kProfileProtagonist, "Stage profile: PROTAGONIST", 0);
+    Profiler__SetName(kProfileFirstScatter, "Stage profile: FIRST_SCATTER", 0);
+    Profiler__SetName(kProfileCluster, "Stage profile: CLUSTER", 0);
+    Profiler__SetName(kProfileLastScatter, "Stage profile: LAST_SCATTER", 0);
+    Profiler__SetName(kProfileNonProtagonist, "Stage profile: NON_PROTAGONIST", 0);
+    Profiler__SetName(kProfileAnimate, "Stage profile: ANIMATE", 0);
+    Profiler__SetName(kProfileChainObb, "Stage profile: CHAIN_OBB", 0);
+    Profiler__SetName(kProfileChainPrep, "Stage profile: CHAIN_PREP", 0);
+    Profiler__SetName(kProfileAnimProcess, "Stage profile: ANIM_PROCESS", 0);
+    Profiler__SetName(kProfileChainSim, "Stage profile: CHAIN_SIM", 0);
+    Profiler__SetName(kProfileGarbage, "Stage profile: GARBAGE", 0);
+    Profiler__SetName(kProfileDebug, "Stage profile: DEBUG", 0);
+    Profiler__SetName(kProfileEndFrame, "Stage profile: END_FRAME", 0);
 }

@@ -40,24 +40,24 @@ extern GP(const char) lbl_803A2BA0[8];                  // voice-over for each n
 extern Vec3f lbl_803D6148;                              // direction used when there is none
 extern F32 lbl_80406F8C;                                // 180 / pi
 
-int fn_8010C2A0(CAvatar* self);
-void fn_8010C1D0(CAvatar* self, int first, int show);
-void fn_8010C340(CAvatar* self, PickupTouch* touch, CActor* sender);
-void fn_8010F268(CAvatar* self);
-void fn_8010F408(CAvatar* self, const Vec3f& pos, float height);
-CActor* fn_8010F4E0(CAvatar* self);
-void fn_8010F520(CAvatar* self, CActor* other);
+int CAvatar__DestroyPowerEffect(CAvatar* self);
+void CAvatar__CreatePowerEffect(CAvatar* self, int first, int show);
+void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender);
+void CAvatar__TuningChanged(CAvatar* self);
+void CAvatar__JumpToAboveGoal(CAvatar* self, const Vec3f& pos, float height);
+CActor* CAvatar__GetNoCollideActor(CAvatar* self);
+void CAvatar__SetNoCollideActor(CAvatar* self, CActor* other);
 
-int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter_Create");
-int FindTrackSet(TireTrackMgr* tracks, const char* name) asm("fn_802F702C");
+int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+int FindTrackSet(TireTrackMgr* tracks, const char* name) asm("TireTrackMgr__FindSet");
 int LoadDecal(GroundDecalMgr* decals, LoadContext* files, const char* name) asm("GroundDecalMgr__LoadDecalModel");
-int ScaleVolume(CAvatar* self, const char* bone, const Vec3f& scale) asm("fn_80251C44");
-int MoveVolume(CAvatar* self, const char* bone, const Vec3f& offset) asm("fn_80251DF4");
-void AddWaterFloater(CSplashMgr* splashes, AvatarInterface* floater) asm("fn_802FC268");
-Vec3f BonePosition(CActor* actor, int bone) asm("fn_8023BAB8");
-Vec3f BoneWorldPosition(CActor* actor, int bone) asm("fn_8023BF5C");
-void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher_Send");
-void SendEventToAll(CEventDispatcher* events, int id, void* data, void* sender) asm("fn_801CA8D4");
+int ScaleVolume(CAvatar* self, const char* bone, const Vec3f& scale) asm("CProtagonist__ScaleBoneVolume");
+int MoveVolume(CAvatar* self, const char* bone, const Vec3f& offset) asm("CProtagonist__MoveBoneVolume");
+void AddWaterFloater(CSplashMgr* splashes, AvatarInterface* floater) asm("Water__AddWakeActor");
+Vec3f BonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");
+Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
+void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
+void SendEventToAll(CEventDispatcher* events, int id, void* data, void* sender) asm("CEventDispatcher__SendToAll");
 void GetPickupTouch(PickupTouch* touch, CPickup** pickup, Vec3f* pos, Vec3f* vel, S32** taken) asm("Pickup__GetHitResponseData");
 }
 
@@ -92,7 +92,7 @@ enum {
 static inline void DestroyBoardMode(AvatarModeBoard* mode)
 {
     OFF(char*, mode, 4) = lbl_8036AB78;
-    fn_80177934(mode);
+    AvatarModeBoard__End(mode);
     mode->board.~AvatarBoardState();
 }
 static inline void DestroyFloater(AvatarInterface& floater) { OFF(char*, &floater, 0x18) = lbl_8036E640; }
@@ -106,7 +106,7 @@ static inline void SetFrame(ObbShape& box, Mtx33* rot, Vec3f* pos)
 static inline void GetPath(const LoadContext* files, char* path) { strcpy(path, files->path); }
 static inline int IsUnlocked(const char* name)
 {
-    int value = CPersistentData_GetInt((char*)&gGame->persistentData, name);
+    int value = CPersistentData__GetInt((char*)&gGame->persistentData, name);
     int unlocked = 1;
     if (!value) unlocked = 0;
     return unlocked;
@@ -121,29 +121,29 @@ void CAvatar__dtor(CAvatar* self, int flags)
     OFF(char*, self, 0x1AC) = lbl_8036A910;
     OFF(char*, self, 0x1C8) = lbl_8036A8E8;
     OFF(char*, self, 0x30) = CAvatar__vtable;
-    fn_80111158(self, 0);
-    fn_8004FA08();
+    CAvatar__EndTransformations(self, 0);
+    ItemDisplay__Destroy();
     self->held = 0;
     self->state->End();
     if (self->input && self->input->owned) delete self->input;
     Task__KillMatching(0x1B000000, 0xFF000000);
     if (self->powerSound) {
-        SfxLoop_Stop(&self->powerSound);
+        SfxLoop__Stop(&self->powerSound);
         self->powerSound = 0;
     }
     if (self->tether) {
-        fn_802A4D94(self->tether);
+        SwooshStreak__Free(self->tether);
         self->tether = 0;
     }
     if (self->snowTrack) delete self->snowTrack;
-    fn_8011A85C(self->inventory, 0);
-    fn_8010C2A0(self);
-    fn_80052074(self->playerIndex);
-    if (gGame->guise) fn_80052810();
+    AvatarInventory__SetAvatar(self->inventory, 0);
+    CAvatar__DestroyPowerEffect(self);
+    JujuGauge__Destroy(self->playerIndex);
+    if (gGame->guise) GuiseIcon__Destroy();
     if (self->ts->skeleton == lbl_803C5550[0]) self->ts->skeleton = 0;
-    SfxLoop_Stop(&self->spiritSounds[0]);
-    SfxLoop_Stop(&self->spiritSounds[1]);
-    SfxLoop_Stop(&self->scriptSound);
+    SfxLoop__Stop(&self->spiritSounds[0]);
+    SfxLoop__Stop(&self->spiritSounds[1]);
+    SfxLoop__Stop(&self->scriptSound);
     for (int i = 0; i < self->cameraOverrides.Count(); i++) {
         AvatarCameraOverride* first = self->cameraOverrides[0];
         self->cameraOverrides.RemoveAt(0);
@@ -174,10 +174,10 @@ void CAvatar__dtor(CAvatar* self, int flags)
 extern "C" {
 // Sets the avatar up after its constructor: model, functions for its scripts, what the level needs, modes, bones, effects.
 // The result is that of the base class.
-int fn_8010B368(CAvatar* self, const char* character, char* directory, ModelRef* model, int onLayer04000000, AvatarInput* input,
+int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRef* model, int onLayer04000000, AvatarInput* input,
     int playerIndex, WeaponRegistry* weapons, CCameraMgr* camera)
 {
-    int result = fn_802503A4(self, model);
+    int result = CProtagonist__Init(self, model);
     strcpy(self->ts->actorInfo.name, "Avatar");
     self->category |= kLayer08000000.Plus(kLayer01000000).Plus(kLayer02000000);
     int none = 0;                       // the literal in its place gives other code
@@ -216,8 +216,8 @@ int fn_8010B368(CAvatar* self, const char* character, char* directory, ModelRef*
     REGISTER_FUNCTION(AvatarCheckCamNoY);
     REGISTER_FUNCTION(AvatarOnSurface);
     REGISTER_FUNCTION(DebugSignal);
-    fn_8011D9E4((char*)&self->weapons, (int)weapons);
-    fn_8011A05C((char*)&self->guises);
+    AvatarWeapons__Init((char*)&self->weapons, (int)weapons);
+    AvatarGuises__Init((char*)&self->guises);
     ZeroVec(self->camTarget);
     self->unk_1E4 = 0.0f;
     self->snowTrack = 0;
@@ -231,16 +231,16 @@ int fn_8010B368(CAvatar* self, const char* character, char* directory, ModelRef*
         if (gTracks) {
             int set = FindTrackSet(gTracks, "miscobj\\snowtrak.dbl");
             if (set >= 0) {
-                self->snowTrack = (char*)fn_802F70E8(gTracks, set);
+                self->snowTrack = (char*)TireTrackMgr__CreateTrack(gTracks, set);
                 if (self->snowTrack) ((TireTrack*)self->snowTrack)->SetWidth(0.25f);
             }
         }
         break;
     case LEVEL_ST2RR3: case LEVEL_ST1RR2: case LEVEL_D_KRASHKOURSE:
-        fn_8025145C(self, 2);
-        fn_80251500(self, "kayak");
-        fn_80251500(self, "pelvis");
-        fn_80251C28(self);
+        CProtagonist__CreateVolumes(self, 2);
+        CProtagonist__AddBoneVolumeByName(self, "kayak");
+        CProtagonist__AddBoneVolumeByName(self, "pelvis");
+        CProtagonist__EndVolumes(self);
         self->Protagonist_v37(1);
         ScaleVolume(self, "kayak", Vec3f(0.75f, 0.5f, 1.0f));
         MoveVolume(self, "kayak", Vec3f(0.0f, 0.125f, 0.0f));
@@ -254,13 +254,13 @@ int fn_8010B368(CAvatar* self, const char* character, char* directory, ModelRef*
     }
     self->noCollideValue.Init(self, &CAvatar::ComputeNoCollide);
     self->noCollide = &self->noCollideValue;
-    fn_8010F520(self, 0);
+    CAvatar__SetNoCollideActor(self, 0);
     self->mode = AVATAR_MODE_NONE;
-    fn_8011CACC((char*)&self->tuning, name, directory, self);
-    fn_8023B708((char*)self, name, name, 0xFFFF, (int)alternative, 0xFFFF);
+    AvatarTuning__Register((char*)&self->tuning, name, directory, self);
+    CActor__LoadMotion((char*)self, name, name, 0xFFFF, (int)alternative, 0xFFFF);
     for (int i = 0; i < 12; i++) self->modes[i]->Init();
-    fn_8011D124((char*)&self->tuning);
-    fn_8010F268(self);
+    AvatarTuning__Load((char*)&self->tuning);
+    CAvatar__TuningChanged(self);
     ZeroVec(self->pos);
     self->rot.SetIdentity();
     ZeroVec(self->vel);
@@ -273,16 +273,16 @@ int fn_8010B368(CAvatar* self, const char* character, char* directory, ModelRef*
     AvatarSetScriptVarFloat(self, "currentTime", gTime.time, 0);
     self->forceAnimation = 1;
     SetFrame(self->box, &self->rot, &self->worldCenter);
-    fn_8010FA04(self);
+    CAvatar__ResetBounds(self);
     self->Actor_v17();
     self->invulnerableTime = 0.0f;
     self->maxHealth = 1.0f;
-    fn_80115A54(self, 1.0f);
-    fn_8023C384(self, 1);
+    CAvatar__SetHealth(self, 1.0f);
+    CActor__SetLightSource(self, 1);
     self->light.floor = 0.3f;
-    self->light.baseAmbient = fn_8028AC10();
+    self->light.baseAmbient = SceneLights__GetAmbientColor();
     EventHandler& handler = *self;
-    CEventDispatcher_Register((char*)&gEvents, (char*)&handler, EVENT_TO_AVATARS);
+    CEventDispatcher__Register((char*)&gEvents, (char*)&handler, EVENT_TO_AVATARS);
     self->rings = 10;
     self->minRadius = 0.25f;
     self->maxRadius = 2.0f;
@@ -290,18 +290,18 @@ int fn_8010B368(CAvatar* self, const char* character, char* directory, ModelRef*
     self->weight = -0.75f;
     AvatarInterface& floater = *self;
     AddWaterFloater(gSplashes, &floater);
-    if (CActor_GetBoneMatrix(self, "thwark", &self->thwarkBone)) fn_8023BD50((char*)self, self->thwarkBone, 1);
-    if (CActor_GetBoneMatrix(self, "snowboard", &self->snowboardBone)) fn_8023BD50((char*)self, self->snowboardBone, 0);
-    if (CActor_GetBoneMatrix(self, "barrel", &self->barrelBone)) fn_8023BD50((char*)self, self->barrelBone, 0);
-    if (CActor_GetBoneMatrix(self, "kayak", &self->kayakBone)) fn_8023BD50((char*)self, self->kayakBone, 0);
-    if (CActor_GetBoneMatrix(self, "dreamshaker", &self->dreamshakerBone)) fn_8023BD50((char*)self, self->dreamshakerBone, 0);
-    if (CActor_GetBoneMatrix(self, "thwark", &self->thwarkBone)) fn_8023BD50((char*)self, self->thwarkBone, 0);
-    if (CActor_GetBoneMatrix(self, "bolas", &self->bolasBone)) fn_8023BD50((char*)self, self->bolasBone, 0);
-    if (CActor_GetBoneMatrix(self, "claws", &self->clawsBone)) fn_8023BD50((char*)self, self->clawsBone, 0);
-    CActor_GetBoneMatrix(self, "bigf!2", &self->featherBone);
+    if (CActor__GetBoneMatrix(self, "thwark", &self->thwarkBone)) CActor__ShowBone((char*)self, self->thwarkBone, 1);
+    if (CActor__GetBoneMatrix(self, "snowboard", &self->snowboardBone)) CActor__ShowBone((char*)self, self->snowboardBone, 0);
+    if (CActor__GetBoneMatrix(self, "barrel", &self->barrelBone)) CActor__ShowBone((char*)self, self->barrelBone, 0);
+    if (CActor__GetBoneMatrix(self, "kayak", &self->kayakBone)) CActor__ShowBone((char*)self, self->kayakBone, 0);
+    if (CActor__GetBoneMatrix(self, "dreamshaker", &self->dreamshakerBone)) CActor__ShowBone((char*)self, self->dreamshakerBone, 0);
+    if (CActor__GetBoneMatrix(self, "thwark", &self->thwarkBone)) CActor__ShowBone((char*)self, self->thwarkBone, 0);
+    if (CActor__GetBoneMatrix(self, "bolas", &self->bolasBone)) CActor__ShowBone((char*)self, self->bolasBone, 0);
+    if (CActor__GetBoneMatrix(self, "claws", &self->clawsBone)) CActor__ShowBone((char*)self, self->clawsBone, 0);
+    CActor__GetBoneMatrix(self, "bigf!2", &self->featherBone);
     self->unk_6334 = 1.0f;
     self->unk_6338 = 1.0f;
-    if (CActor_GetBoneMatrix(self, "spine1", &self->spineBone)) {
+    if (CActor__GetBoneMatrix(self, "spine1", &self->spineBone)) {
         self->feetOffset = BonePosition(self, self->spineBone);
         // A default if the bone is not where it should be.
         const Vec3f& offset = self->feetOffset;
@@ -315,10 +315,10 @@ int fn_8010B368(CAvatar* self, const char* character, char* directory, ModelRef*
     self->tetherTarget = 0;
     self->tether = 0;
     self->unk_6750 = 0;
-    CActor_GetBoneMatrix(self, "head", &self->headBone);
-    CActor_GetBoneMatrix(self, "handright", &self->rightHandBone);
-    CActor_GetBoneMatrix(self, "footLeft", &self->leftFootBone);
-    CActor_GetBoneMatrix(self, "footRight", &self->rightFootBone);
+    CActor__GetBoneMatrix(self, "head", &self->headBone);
+    CActor__GetBoneMatrix(self, "handright", &self->rightHandBone);
+    CActor__GetBoneMatrix(self, "footLeft", &self->leftFootBone);
+    CActor__GetBoneMatrix(self, "footRight", &self->rightFootBone);
     if (self->ts->textureAnim) self->ts->textureAnim->frameTime = -1;
 
     char path[0x78];
@@ -332,15 +332,15 @@ int fn_8010B368(CAvatar* self, const char* character, char* directory, ModelRef*
     ((GroundDecalSet*)self->footprints)->flags = 1;
     ((GroundDecalSet*)self->footprints)->SetTimes(5.0f, 1.0f);
     LoadContext__SetBasePath(files, path);
-    void* bone = fn_8023B9D0(self, self->leftFootBone);
+    void* bone = CActor__GetBoneById(self, self->leftFootBone);
     if (bone) {
-        self->hotFootEffects[0] = (char*)fn_80286054("hotfoot", (char*)self, bone, 0.0f, 0.0f);
-        if (self->hotFootEffects[0]) fn_8028741C(self->hotFootEffects[0], 0);
+        self->hotFootEffects[0] = (char*)Attacher__AttachEmitterToBone("hotfoot", (char*)self, bone, 0.0f, 0.0f);
+        if (self->hotFootEffects[0]) Attacher__SetEnabled(self->hotFootEffects[0], 0);
     }
-    bone = fn_8023B9D0(self, self->rightFootBone);
+    bone = CActor__GetBoneById(self, self->rightFootBone);
     if (bone) {
-        self->hotFootEffects[1] = (char*)fn_80286054("hotfoot", (char*)self, bone, 0.0f, 0.0f);
-        if (self->hotFootEffects[1]) fn_8028741C(self->hotFootEffects[1], 0);
+        self->hotFootEffects[1] = (char*)Attacher__AttachEmitterToBone("hotfoot", (char*)self, bone, 0.0f, 0.0f);
+        if (self->hotFootEffects[1]) Attacher__SetEnabled(self->hotFootEffects[1], 0);
     }
     self->ignoreActor = 0;
     self->ts->lightMask = 15;
@@ -360,39 +360,39 @@ int fn_8010B368(CAvatar* self, const char* character, char* directory, ModelRef*
     if (Level() == LEVEL_D_PULT || Level() == LEVEL_D_GLIDE || Level() == LEVEL_D_MUMMY || Level() == LEVEL_D_FRENZY ||
         Level() == LEVEL_D_HEAD || Level() == LEVEL_D_DART || Level() == LEVEL_D_TENNIS || Level() == LEVEL_D_ARENA)
         powers = 1;
-    fn_80051CB0(self->playerIndex, powers);
-    if (gGame->guise) fn_80052554(powers, (char*)self);
+    JujuGauge__Create(self->playerIndex, powers);
+    if (gGame->guise) GuiseIcon__Create(powers, (char*)self);
     self->inventory->powersAllowed = powers;
-    fn_8010C1D0(self, 1, powers);
+    CAvatar__CreatePowerEffect(self, 1, powers);
     self->saveKey |= SAVE_GAME_STATE;
     return result;
 }
 
 // Creates the effect at the right hand that shows that a power can be used, hidden at first. `first`: there is no old one.
-void fn_8010C1D0(CAvatar* self, int first, int show)
+void CAvatar__CreatePowerEffect(CAvatar* self, int first, int show)
 {
     if (first) self->powerEffect = 0;
     if (show) {
-        fn_8010C2A0(self);
+        CAvatar__DestroyPowerEffect(self);
         if (self->hasParticle)
-            self->powerEffect = (char*)fn_80286054("UnlockedJujuOn", (char*)self, fn_8023B9F8(self, "handright"), 0.0f, 0.0f);
+            self->powerEffect = (char*)Attacher__AttachEmitterToBone("UnlockedJujuOn", (char*)self, CActor__GetBoneByName(self, "handright"), 0.0f, 0.0f);
         else
-            self->powerEffect = (char*)fn_80286054("JujuOn", (char*)self, fn_8023B9F8(self, "handright"), 0.0f, 0.0f);
-        fn_8028741C(self->powerEffect, 0);
+            self->powerEffect = (char*)Attacher__AttachEmitterToBone("JujuOn", (char*)self, CActor__GetBoneByName(self, "handright"), 0.0f, 0.0f);
+        Attacher__SetEnabled(self->powerEffect, 0);
     }
     self->powerSoundVolume = 0.0f;
     self->powerSound = 0;
 }
 
 // Ends that effect. Declared with a result that it does not set.
-int fn_8010C2A0(CAvatar* self)
+int CAvatar__DestroyPowerEffect(CAvatar* self)
 {
-    if (self->powerEffect) fn_80287308(self->powerEffect);
+    if (self->powerEffect) Attacher__FreeById(self->powerEffect);
     self->powerEffect = 0;
 }
 
 // World position of the spine bone, or that of the avatar if the model has none.
-Vec3f fn_8010C2E0(CAvatar* self)
+Vec3f CAvatar__GetSpinePosition(CAvatar* self)
 {
     int bone = self->spineBone;
     if (bone == 0xFF) return self->pos;
@@ -410,7 +410,7 @@ static inline void Hold(CAvatar* self, CPickup* pickup)
 }
 static inline bool HasGuise(const AvatarInventory* inventory) { return inventory->guise != 0; }
 static inline bool HasFreeHand(const AvatarInventory* inventory) { return inventory->handItem == 0 || inventory->handItem == 5; }
-static inline void Start(AvatarModeInteract* interact, int step) { fn_80146D00((char*)&interact->state, step); }
+static inline void Start(AvatarModeInteract* interact, int step) { AvatarInteractState__Start((char*)&interact->state, step); }
 static inline void SetPickupKind(AvatarModeInteract* interact, int kind)
 {
     interact->state.unk_278 = kind;
@@ -425,7 +425,7 @@ static inline AvatarModeRoam* Roam(CAvatar* self) { return (AvatarModeRoam*)self
 extern "C" {
 // Takes a pickup that the avatar touched: health, juju, feathers, alchemy ingredients, things for the hand. In the mini
 // games the good and the bad pickups act on that game.
-void fn_8010C340(CAvatar* self, PickupTouch* touch, CActor* sender)
+void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender)
 {
     int done = 0;
     Vec3f pos;
@@ -447,14 +447,14 @@ void fn_8010C340(CAvatar* self, PickupTouch* touch, CActor* sender)
     if (Is(pickup, PICKUP_DINKY_GOOD)) {
         *taken = 1;
         if (Level() == LEVEL_D_FRENZY) self->unk_6540 = 3.0f;
-        if (Level() == LEVEL_D_KUALIFIER) fn_80115880(self, 0.4f);
-        if (Level() == LEVEL_D_KRASHKOURSE) fn_8011B154(self->inventory, 1, 300.0f);
+        if (Level() == LEVEL_D_KUALIFIER) CAvatar__AdjustHealth(self, 0.4f);
+        if (Level() == LEVEL_D_KRASHKOURSE) AvatarInventory__AddJuju(self->inventory, 1, 300.0f);
         if (Level() > LEVEL_D_PHNX && Level() <= LEVEL_D_SNOWTRICK) {
             self->boardMode.board.adrenaline += 0.5f;
             if (self->boardMode.board.adrenaline > 1.0f) self->boardMode.board.adrenaline = 1.0f;
         }
-        if (Level() == LEVEL_D_PULT) fn_8011B154(self->inventory, 1, 2000.0f);
-        if (Level() == LEVEL_D_GLIDE) fn_8011B154(self->inventory, 1, 300.0f);
+        if (Level() == LEVEL_D_PULT) AvatarInventory__AddJuju(self->inventory, 1, 2000.0f);
+        if (Level() == LEVEL_D_GLIDE) AvatarInventory__AddJuju(self->inventory, 1, 300.0f);
         if (Level() == LEVEL_D_HEAD) {
             // The head shrinks by one step.
             done = 1;
@@ -469,20 +469,20 @@ void fn_8010C340(CAvatar* self, PickupTouch* touch, CActor* sender)
     }
     if (Is(pickup, PICKUP_DINKY_BAD)) {
         *taken = 1;
-        if (Level() == LEVEL_D_HEAD && self->mode == AVATAR_MODE_ROAM) fn_801380EC((char*)self->modes[AVATAR_MODE_ROAM]);
+        if (Level() == LEVEL_D_HEAD && self->mode == AVATAR_MODE_ROAM) AvatarModeRoam__HitByMagicSphere((char*)self->modes[AVATAR_MODE_ROAM]);
         if (Level() > LEVEL_D_PHNX && Level() <= LEVEL_D_SNOWTRICK) {
             self->boardMode.board.adrenaline -= 0.5f;
             if (self->boardMode.board.adrenaline < 0.0f) self->boardMode.board.adrenaline = 0.0f;
         }
-        if (Level() == LEVEL_D_PULT) fn_8011B2A8(self->inventory, self->inventory->slots[AVATAR_ITEM_JUJU].amount);
+        if (Level() == LEVEL_D_PULT) AvatarInventory__TakeJuju(self->inventory, self->inventory->slots[AVATAR_ITEM_JUJU].amount);
         if (Level() == LEVEL_D_FRENZY) self->unk_6540 = 0.0f;
-        if (Level() == LEVEL_D_KUALIFIER) fn_80115880(self, -0.4f);
-        if (Level() == LEVEL_D_KRASHKOURSE) fn_8011B2A8(self->inventory, 300.0f);
-        if (Level() == LEVEL_D_GLIDE) fn_8011B2A8(self->inventory, 300.0f);
+        if (Level() == LEVEL_D_KUALIFIER) CAvatar__AdjustHealth(self, -0.4f);
+        if (Level() == LEVEL_D_KRASHKOURSE) AvatarInventory__TakeJuju(self->inventory, 300.0f);
+        if (Level() == LEVEL_D_GLIDE) AvatarInventory__TakeJuju(self->inventory, 300.0f);
     }
     if (pickup->kind == PICKUP_YELLOW_FEATHER) {
-        fn_80115A54(self, self->maxHealth * 0.1f);
-        ParticleEffect_Spawn("HealthShrineOn", &self->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        CAvatar__SetHealth(self, self->maxHealth * 0.1f);
+        ParticleEffect__Spawn("HealthShrineOn", &self->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         *taken = 1;
     }
     if (Is(pickup, PICKUP_HEAD_SHRINKER)) {
@@ -499,91 +499,91 @@ void fn_8010C340(CAvatar* self, PickupTouch* touch, CActor* sender)
         }
         *taken = 1;
         if (Is(pickup, PICKUP_FEATHER) || Is(pickup, PICKUP_DREAM_MANA)) {
-            fn_8011B9B8(self->inventory, ITEM_FEATHERS, 0, 3.0f);
+            AvatarInventory__AddItem(self->inventory, ITEM_FEATHERS, 0, 3.0f);
             done = 1;
-            fn_8011B154(self->inventory, 1, 150.0f);
-            fn_80115880(self, 0.05f);
+            AvatarInventory__AddJuju(self->inventory, 1, 150.0f);
+            CAvatar__AdjustHealth(self, 0.05f);
         }
         if (Is(pickup, PICKUP_MINI_SPAWN_FEATHER) || Is(pickup, PICKUP_MINI_DREAM_MANA)) {
-            fn_8011B9B8(self->inventory, ITEM_FEATHERS, 0, 1.0f);
+            AvatarInventory__AddItem(self->inventory, ITEM_FEATHERS, 0, 1.0f);
             done = 1;
-            fn_8011B154(self->inventory, 1, 25.0f);
-            fn_80115880(self, 0.005f);
+            AvatarInventory__AddJuju(self->inventory, 1, 25.0f);
+            CAvatar__AdjustHealth(self, 0.005f);
         }
         if (Is(pickup, PICKUP_PURPLE_FEATHER) || Is(pickup, PICKUP_SPAWN_FEATHER)) {
-            fn_8011B9B8(self->inventory, ITEM_FEATHERS, 0, 1.0f);
+            AvatarInventory__AddItem(self->inventory, ITEM_FEATHERS, 0, 1.0f);
             done = 1;
-            fn_8011B154(self->inventory, 1, 100.0f);
-            fn_80115880(self, 0.1f);
+            AvatarInventory__AddJuju(self->inventory, 1, 100.0f);
+            CAvatar__AdjustHealth(self, 0.1f);
         }
         if (Is(pickup, PICKUP_BLUE_FEATHER)) {
-            fn_8011B9B8(self->inventory, ITEM_FEATHERS, 0, 10.0f);
+            AvatarInventory__AddItem(self->inventory, ITEM_FEATHERS, 0, 10.0f);
             done = 1;
-            fn_8011B154(self->inventory, 1, 200.0f);
-            fn_80115880(self, 0.025f);
+            AvatarInventory__AddJuju(self->inventory, 1, 200.0f);
+            CAvatar__AdjustHealth(self, 0.025f);
         }
         if (pickup->info->flags & kPickupWheelA) {
             done = 1;
-            fn_8011AF60(self->inventory, pickup->id);
+            AvatarInventory__AddItemB(self->inventory, pickup->id);
         } else if (pickup->info->flags & kPickupWheelB) {
             done = 1;
-            fn_8011AFE4(self->inventory, pickup->id);
+            AvatarInventory__AddItemA(self->inventory, pickup->id);
         }
         switch (pickup->kind) {
         case PICKUP_ALCHEMY_LIVE_ANIMAL:
             for (int i = 0; i < 10; i++)
                 if (strcasecmp(lbl_803A2A38[i].model, pickup->modelName) == 0)
-                    fn_8011B9B8(self->inventory, ITEM_ALCHEMY_ANIMAL, 0, lbl_803A2A38[i].amount);
+                    AvatarInventory__AddItem(self->inventory, ITEM_ALCHEMY_ANIMAL, 0, lbl_803A2A38[i].amount);
             return;
         case PICKUP_ALCHEMY_ANIMAL:
-            fn_8011B9B8(self->inventory, ITEM_ALCHEMY_ANIMAL, 0, 10.0f);
+            AvatarInventory__AddItem(self->inventory, ITEM_ALCHEMY_ANIMAL, 0, 10.0f);
             return;
         case PICKUP_ALCHEMY_MINERAL:
             for (int i = 10; i < 20; i++)
                 if (strcasecmp(lbl_803A2A38[i].model, pickup->modelName) == 0) {
-                    fn_8011B9B8(self->inventory, ITEM_ALCHEMY_MINERAL, 0, lbl_803A2A38[i].amount);
+                    AvatarInventory__AddItem(self->inventory, ITEM_ALCHEMY_MINERAL, 0, lbl_803A2A38[i].amount);
                     return;
                 }
-            fn_8011B9B8(self->inventory, ITEM_ALCHEMY_MINERAL, 0, 10.0f);
+            AvatarInventory__AddItem(self->inventory, ITEM_ALCHEMY_MINERAL, 0, 10.0f);
             return;
         case PICKUP_ALCHEMY_VEGETABLE:
             for (int i = 20; i < 30; i++)
                 if (strcasecmp(lbl_803A2A38[i].model, pickup->modelName) == 0) {
-                    fn_8011B9B8(self->inventory, ITEM_ALCHEMY_VEGETABLE, 0, lbl_803A2A38[i].amount);
+                    AvatarInventory__AddItem(self->inventory, ITEM_ALCHEMY_VEGETABLE, 0, lbl_803A2A38[i].amount);
                     return;
                 }
-            fn_8011B9B8(self->inventory, ITEM_ALCHEMY_VEGETABLE, 0, 10.0f);
+            AvatarInventory__AddItem(self->inventory, ITEM_ALCHEMY_VEGETABLE, 0, 10.0f);
             return;
         case PICKUP_ALCHEMY_SCROLL:
             done = 1;
-            if (pickup->id <= 31) fn_8011B9B8(self->inventory, ITEM_ALCHEMY_SCROLLS_A, 1 << pickup->id, 1.0f);
-            else fn_8011B9B8(self->inventory, ITEM_ALCHEMY_SCROLLS_B, 1 << (pickup->id - 32), 1.0f);
+            if (pickup->id <= 31) AvatarInventory__AddItem(self->inventory, ITEM_ALCHEMY_SCROLLS_A, 1 << pickup->id, 1.0f);
+            else AvatarInventory__AddItem(self->inventory, ITEM_ALCHEMY_SCROLLS_B, 1 << (pickup->id - 32), 1.0f);
             return;
         case PICKUP_RIFT_PIECE:
             PersistentData__AddValue(&gGame->persistentData, "riftPieces", "", Level(), 1);
             SendEvent(&gEvents, EVENT_TO_LEVEL | 0x11C, 0, 0, 0);
-            fn_8011B9B8(self->inventory, ITEM_RIFT_PIECE, 0, 1.0f);
+            AvatarInventory__AddItem(self->inventory, ITEM_RIFT_PIECE, 0, 1.0f);
             break;
         case PICKUP_TIKI:
         case PICKUP_BOLA_HEAD:
             // Not while it holds a sheep or is transformed.
-            if ((self->mode == AVATAR_MODE_ROAM && fn_8013D230(self->modes[AVATAR_MODE_ROAM]) == 1) || HasGuise(self->inventory)) {
+            if ((self->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(self->modes[AVATAR_MODE_ROAM]) == 1) || HasGuise(self->inventory)) {
                 *taken = 0;
                 return;
             }
             if (!Has(pickup, kPickupWheelA) && !Has(pickup, kPickupWheelB)) {
-                if (!fn_8011B9B8(self->inventory, pickup->info->inventoryId, pickup->id, 1.0f)) {
+                if (!AvatarInventory__AddItem(self->inventory, pickup->info->inventoryId, pickup->id, 1.0f)) {
                     *taken = 0;
                     return;
                 }
             }
-            fn_8011B8B0((char*)self->inventory, 1);
+            AvatarInventory__EmptyHand((char*)self->inventory, 1);
             Hold(self, pickup);
             switch (pickup->kind) {
             case PICKUP_TIKI:
                 PersistentData__AddValue(&gGame->persistentData, "tiki", "", Level(), 1);
                 if (PersistentData__TallyDataByNameImpl(&gGame->persistentData, "tiki") == 1)
-                    CActor_SetAnimScriptVarInt((char*)self, "bPostPickupVO", 1, 0);
+                    CActor__SetAnimScriptVarInt((char*)self, "bPostPickupVO", 1, 0);
                 break;
             case PICKUP_BOLA_HEAD:
                 PersistentData__AddValue(&gGame->persistentData, "bolahead", "", Level(), 1);
@@ -591,7 +591,7 @@ void fn_8010C340(CAvatar* self, PickupTouch* touch, CActor* sender)
             }
             Start(&self->interactMode, 1);
             SetPickupKind(&self->interactMode, pickup->kind);
-            fn_8011C600(self->inventory);
+            AvatarInventory__TakeCarried(self->inventory);
             self->unk_64D4 = 0;
             if (self->mode == AVATAR_MODE_ROAM) {
                 S32 onGround;
@@ -606,21 +606,21 @@ void fn_8010C340(CAvatar* self, PickupTouch* touch, CActor* sender)
             }
             return;
         default:
-            if (!done) fn_8011B9B8(self->inventory, pickup->info->inventoryId, pickup->id, pickup->info->amount);
+            if (!done) AvatarInventory__AddItem(self->inventory, pickup->info->inventoryId, pickup->id, pickup->info->amount);
             return;
         }
     } else if (pickup->info->flags & kPickupHeld) {
         int allowed = 1;
         if (self->mode == AVATAR_MODE_MOUNT) allowed = 0;
-        if (self->mode == AVATAR_MODE_ROAM && fn_8013D230(self->modes[AVATAR_MODE_ROAM]) == 1) allowed = 0;
+        if (self->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(self->modes[AVATAR_MODE_ROAM]) == 1) allowed = 0;
         if (!HasFreeHand(self->inventory)) allowed = 0;
         if (pickup->percentSubmerged > 0.5f && (pickup->info->flags & kPickupNotUnderWater)) allowed = 0;
         if (allowed) {
-            fn_8011B8B0((char*)self->inventory, 1);
+            AvatarInventory__EmptyHand((char*)self->inventory, 1);
             Hold(self, pickup);
-            fn_8009C0C4(pickup, 0.0f);
+            CPickup__SetDeathTimer(pickup, 0.0f);
             if (pickup->unk_63C) fn_80118F90(self, pickup);
-            fn_8011C600(self->inventory);
+            AvatarInventory__TakeCarried(self->inventory);
             *taken = 1;
             if (pickup->info->flags & kPickupRemove) self->carried = 0;
         }
@@ -647,7 +647,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
 {
     switch ((unsigned)(U16)id) {
     case 0x74:
-        fn_8010C340(this, (PickupTouch*)data, sender);
+        CAvatar__TakePickup(this, (PickupTouch*)data, sender);
         break;
     case EVENT_FIND_NEAREST_AVATAR: {
         FindNearestEvent* find = (FindNearestEvent*)data;
@@ -659,7 +659,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         break;
     }
     case 0x10:
-        fn_8010F268(this);
+        CAvatar__TuningChanged(this);
         Actor_v17();
         break;
     case 0x1:
@@ -696,12 +696,12 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
     }
     case 0xAD: {                        // the sender takes the sheep that the avatar carries on its nose
         DIRECTION_TO(sender);
-        if (mode == AVATAR_MODE_ROAM && fn_8013D230(modes[AVATAR_MODE_ROAM]) == 1) {
+        if (mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(modes[AVATAR_MODE_ROAM]) == 1) {
             state->HandleEvent(EVENT_TO_AVATARS | 0x2B, held, this);
-            fn_801E3D78(held, 0);
+            CFloater__SetStationary(held, 0);
             U8 bone;
-            CActor_GetBoneMatrix(sender, "nose", &bone);
-            fn_80208F18(held, sender, bone, 0.5f);
+            CActor__GetBoneMatrix(sender, "nose", &bone);
+            CSimple__SetCarrier(held, sender, bone, 0.5f);
             SendEvent(&gEvents, EVENT_TO_ACTORS | 0x2A, 0, sender, Handler(held));
             SendEvent(&gEvents, EVENT_TO_ACTORS | 0xF0, 0, held, Handler(sender));
         } else if (mode == AVATAR_MODE_ROAM) {
@@ -717,7 +717,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
     }
     case 0xCF: {                        // the direction is not used
         DIRECTION_TO(sender);
-        fn_80115880(this, -0.2f);
+        CAvatar__AdjustHealth(this, -0.2f);
         break;
     }
     case 0x17:
@@ -727,14 +727,14 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         bool removed = false;
         if (dying && holdCount <= 0) removed = true;
         if (!removed) {
-            fn_80115E5C((char*)this, "fall_to_death", 1.0f);
-            CActor_SetAnimScriptVarInt((char*)this, "falling_to_death", 1, 0);
+            CAvatar__Say((char*)this, "fall_to_death", 1.0f);
+            CActor__SetAnimScriptVarInt((char*)this, "falling_to_death", 1, 0);
         }
         if (held) state->HandleEvent(id, held, sender);
         else state->HandleEvent(id, 0, sender);
-        if (data) CActor_MarkForDeath(this, *(F32*)data);
-        else CActor_MarkForDeath(this, 0.5f);
-        fn_8010F7AC(this, 0);
+        if (data) CActor__MarkForDeath(this, *(F32*)data);
+        else CActor__MarkForDeath(this, 0.5f);
+        CAvatar__UseGlideCamera(this, 0);
         break;
     }
     case 0x22:
@@ -743,30 +743,30 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
     case EVENT_ACTOR_REMOVED:
         if (sender == carried) {
             carried = 0;
-            fn_8011BDD8(inventory, 0);
+            AvatarInventory__ClearHand(inventory, 0);
         }
         if (sender == held) {
             state->HandleEvent(EVENT_TO_AVATARS | 0x2B, sender, this);
             held = 0;
         }
         if (IsType(sender, kClass_Exploder) && ((CSimple*)sender)->actorType == ACTOR_EXPLODINGBARREL)
-            fn_8015C6EC(&Roam(this)->carry, (int)sender);
+            AvatarRoamBoomDust__ForgetBarrel(&Roam(this)->carry, (int)sender);
         if (sender == ignoreActor) ignoreActor = 0;
-        if (sender == fn_8010F4E0(this)) fn_8010F520(this, 0);
+        if (sender == CAvatar__GetNoCollideActor(this)) CAvatar__SetNoCollideActor(this, 0);
         state->HandleEvent(id, data, sender);
         break;
     case 0xF3:
         unk_5BA0 = data != 0;
         break;
     case 0x56:
-        fn_801115D8((char*)this);
+        CAvatar__SetSafePlaceHere((char*)this);
         break;
     case EVENT_SET_START:
         if (data) {
             Instance* start = *(Instance**)data;
             Vec3f from;
             F32 heading;
-            fn_80118760((char*)this, &from.x, &heading);
+            CAvatar__GetStart((char*)this, &from.x, &heading);
             CmdCon__PrintNotify(gConsole, "StartCoord: %f, %f, %f Heading %f", from.x, Y(from), Z(from), heading);
             if (start) {
                 Vec3f goal;
@@ -789,19 +789,19 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
     case EVENT_AVATAR_TRIGGER_CHECKPOINT:
         CmdCon__PrintNotify(gConsole, "EVENT_AVATAR_TRIGGER_CHECKPOINT");
         if (safeUsed[0] == 1) {
-            fn_8006CBE0(fn_80066874(), playerIndex);
+            CWorld__RespawnPlayer(CWorld__GetInstance(), playerIndex);
             switch (Level()) {
             case LEVEL_ST2RAA: case LEVEL_ST2RWA: case LEVEL_ST2RAB: case LEVEL_ST2RWB: case LEVEL_ST2RWC: case LEVEL_ST2RR3:
             case LEVEL_HOLOJON:
                 SendEvent(&gEvents, EVENT_TO_ACTORS | 0xEF, 0, 0, 0);
                 break;
             }
-            fn_800FC350(CameraList_Find(&camera->stack, kFollowCam));
+            FollowCamera__Reset(CameraList__Find(&camera->stack, kFollowCam));
         }
         break;
     case 0x57:
         Start(&interactMode, 10);
-        CAvatar_StartAnimation(this, 0x102, 1, 1, 0, 1);
+        CAvatar__StartAnimation(this, 0x102, 1, 1, 0, 1);
         break;
     case 0x8D: {                        // stands where the actor `data` is and follows it
         CActor* leader = (CActor*)data;
@@ -815,18 +815,18 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         interactMode.state.goal = *(Vec3f*)data;
         interactMode.state.goalDistance = 6.0f;
         Start(&interactMode, 12);
-        CAvatar_StartAnimation(this, 0x2800, 1, 1, 0, 1);
+        CAvatar__StartAnimation(this, 0x2800, 1, 1, 0, 1);
         break;
     case EVENT_GAIN_HEALTH: {
-        fn_80115A54(this, maxHealth);
-        fn_8011B154(inventory, 0, -10.0f);
+        CAvatar__SetHealth(this, maxHealth);
+        AvatarInventory__AddJuju(inventory, 0, -10.0f);
         char* effect = (char*)CreateEmitter("GainHealth", &pos, &vel, 0, 0, 0, 0, 0, -1);
-        if (effect) fn_80294D88(effect, 2.0f);
+        if (effect) Emitter__SetLife(effect, 2.0f);
         break;
     }
     case 0x70:
         headScaleRest = 1.0f;
-        BoneChainSet__DeactivateAll((char*)chains);
+        BoneChainSet__ActivateAll((char*)chains);
         break;
     case 0xA7: case 0xA8: case 0xA9: case 0xAA: case 0xAB:
         if (mode == AVATAR_MODE_ROAM) {
@@ -838,16 +838,16 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         tetherTarget = (CActor*)data;
         break;
     case 0xCC:
-        CAvatar_StartAnimation(this, 0x4304, 1, 1, 0, 1);
+        CAvatar__StartAnimation(this, 0x4304, 1, 1, 0, 1);
         break;
     case 0x68:
-        if (((CWorld*)fn_80066874())->setup->level > LEVEL_D_PHNX && ((CWorld*)fn_80066874())->setup->level <= LEVEL_D_SNOWTRICK)
+        if (((CWorld*)CWorld__GetInstance())->setup->level > LEVEL_D_PHNX && ((CWorld*)CWorld__GetInstance())->setup->level <= LEVEL_D_SNOWTRICK)
             state->HandleEvent(id, data, sender);
         break;
     case 0xD5:                          // stops beside the sender, within 1.5 units, once it stands on the same ground
         if (mode == AVATAR_MODE_ROAM) {
             AvatarModeRoam* roam = Roam(this);
-            if (fn_8013D230(roam) == 0) {
+            if (AvatarModeRoam__GetStateId(roam) == 0) {
                 Vec3f d = Pos() - sender->Pos();
                 if (LenSqXZ(d) < 2.25f) {
                     int stop = 1;
@@ -882,26 +882,26 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
     case 0xD9: {                        // hit by the sender, `data` is the change of the health
         DIRECTION_TO(sender);
         float amount = *(F32*)data;
-        fn_80115880(this, amount);
+        CAvatar__AdjustHealth(this, amount);
         CurrentMode()->Hit(sender->pos, dir, -1, -1, 0, 0.0f, amount);
         break;
     }
     case 0xF9:
         if (data) {
-            CAvatar_StartAnimation(this, 0x2300, 0, 1, 0, 1);
-            fn_80115880(this, -0.05f);
+            CAvatar__StartAnimation(this, 0x2300, 0, 1, 0, 1);
+            CAvatar__AdjustHealth(this, -0.05f);
         } else if ((S16)ts_GetCurrentScript((char*)ts, 0) == 0x2300) {
-            CAvatar_StartAnimation(this, 0x101, 0, 1, 0, 1);
+            CAvatar__StartAnimation(this, 0x101, 0, 1, 0, 1);
         }
         break;
     case EVENT_FIND_TARGET:
         if (sender != (CActor*)(void*)ts) {
             FindTargetEvent* find = (FindTargetEvent*)data;
-            if (fn_8002F420(find, this)) find->found = this;
+            if (FindTargetEvent__TestActor(find, this)) find->found = this;
         }
         break;
     case 0xFE:
-        if (inventory->guise == AVATAR_ITEM_SQUIRREL) fn_8010F7AC(this, 1);
+        if (inventory->guise == AVATAR_ITEM_SQUIRREL) CAvatar__UseGlideCamera(this, 1);
         break;
     case 0x102:
         unk_5BA8 = sender;
@@ -922,15 +922,15 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         powerLevel = (int)data;
         break;
     case 0x146:
-        fn_80117C80(this);
+        CAvatar__RaisePowerLevel(this);
         if (powerLevel == 5) maxHealth = 1.5f;
         break;
     case 0x147:
-        fn_801198E4((char*)this, gLevels[Level()].avatarLevel);
+        CAvatar__SetPowerLevel((char*)this, gLevels[Level()].avatarLevel);
         break;
     case 0x12B:                         // leaves the boar with a jump to the point that the sender names
         if (mode == AVATAR_MODE_MOUNT) {
-            CSimple* mounted = (CSimple*)(CActor*)CAvatar_GetMount((char*)modes[AVATAR_MODE_MOUNT]);
+            CSimple* mounted = (CSimple*)(CActor*)CAvatar__GetMount((char*)modes[AVATAR_MODE_MOUNT]);
             if (mounted && mounted->actorType == ACTOR_BOAR) {
                 state->HandleEvent(EVENT_TO_AVATARS | 0x2C, data, sender);
                 int owned;
@@ -938,7 +938,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
                 if (name && *name) {
                     Vec3f* point = NamedPoint__FindByName((char*)&gDataPath, name, 0);
                     if (point) {
-                        fn_8010F408(this, *point, 1.5f);
+                        CAvatar__JumpToAboveGoal(this, *point, 1.5f);
                         SendEvent(&gEvents, EVENT_TO_ACTORS | 0x12C, 0, this, 0);
                     }
                 }
@@ -960,28 +960,28 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
             case 7: hint = 60; break;
             case 8: hint = 61; break;
             }
-            fn_800557AC((char*)&gGame->hints);
-            CGameMgr_ShowHint((char*)&gGame->hints, hint, 6.0f, 1);
+            HintTable__Clear((char*)&gGame->hints);
+            CGameMgr__ShowHint((char*)&gGame->hints, hint, 6.0f, 1);
             if (power >= 1 && power <= 8) {
-                fn_8003371C(&gVoiceOver, lbl_803A2BA0[power - 1], 1);
+                VoiceOverDB__Play(&gVoiceOver, lbl_803A2BA0[power - 1], 1);
                 Start(&interactMode, 22);
             }
         }
         break;
     case EVENT_REFRESH_UNLOCKABLES:
-        hasFeatherColor = CPersistentData_GetInt((char*)&gGame->persistentData, "UnlockableFeatherColor") != 0;
-        hasStrongerMagnet = CPersistentData_GetInt((char*)&gGame->persistentData, "UnlockableStrongerMagnet") != 0;
-        hasParticle = CPersistentData_GetInt((char*)&gGame->persistentData, "UnlockableParticle") != 0;
-        fn_8010C1D0(this, 0, 1);
+        hasFeatherColor = CPersistentData__GetInt((char*)&gGame->persistentData, "UnlockableFeatherColor") != 0;
+        hasStrongerMagnet = CPersistentData__GetInt((char*)&gGame->persistentData, "UnlockableStrongerMagnet") != 0;
+        hasParticle = CPersistentData__GetInt((char*)&gGame->persistentData, "UnlockableParticle") != 0;
+        CAvatar__CreatePowerEffect(this, 0, 1);
         break;
     case 0x152:
         if (mode == AVATAR_MODE_SWIM) SendEvent(&gEvents, EVENT_TO_ACTORS | 0xC3, 0, this, Handler(sender));
         break;
     case 0x159:
-        fn_80052118(playerIndex, 0);
+        JujuGauge__SetEnabled(playerIndex, 0);
         break;
     case 0x15A:
-        fn_80052118(playerIndex, 1);
+        JujuGauge__SetEnabled(playerIndex, 1);
         break;
     }
 }
@@ -989,7 +989,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
 extern "C" {
 // Lets the player control the avatar or not; no effect while a script has disabled the input. When the control ends, the
 // handlers of the buttons that are held are called.
-void fn_8010F108(CAvatar* self, int enable)
+void CAvatar__EnableControl(CAvatar* self, int enable)
 {
     if (gWorld->inputDisabled) return;
     AvatarInput* input = self->input;
@@ -999,11 +999,11 @@ void fn_8010F108(CAvatar* self, int enable)
     if (enable && input->pad) enabled = 1;
     input->enabled = enabled;
     input->unk_C = enabled;
-    if (wasEnabled && !enable) fn_80119B44((char*)self->input);
+    if (wasEnabled && !enable) AvatarInput__ReleaseAll((char*)self->input);
 }
 
 // Does the player control the avatar?
-int fn_8010F17C(CAvatar* self)
+int CAvatar__IsControlEnabled(CAvatar* self)
 {
     AvatarInput* input = self->input;
     int enabled = 0;
@@ -1012,17 +1012,17 @@ int fn_8010F17C(CAvatar* self)
 }
 
 // Sets what the buttons and the stick do, 0 for nothing.
-void fn_8010F194(CAvatar* self, AvatarInputMap* map)
+void CAvatar__SetInputMap(CAvatar* self, AvatarInputMap* map)
 {
     AvatarInput* input = self->input;
     if (input) input->map = map;
 }
 
 // Is the button of one of the 19 inputs held?
-int fn_8010F1A8(CAvatar* self, int input)
+int CAvatar__IsInputHeld(CAvatar* self, int input)
 {
     AvatarInput* avatarInput = self->input;
-    if (avatarInput) return fn_80119BE8((char*)avatarInput, input);
+    if (avatarInput) return AvatarInput__IsHeld((char*)avatarInput, input);
     return 0;
 }
 
@@ -1030,16 +1030,16 @@ int fn_8010F1A8(CAvatar* self, int input)
 int fn_8010F1DC(CAvatar* self)
 {
     AvatarInput* input = self->input;
-    if (input) return fn_80119C88((char*)input);
+    if (input) return AvatarInput__IsShiftHeld((char*)input);
     return 0;
 }
 
 // Position of the stick.
-void fn_8010F210(CAvatar* self, F32* x, F32* y)
+void CAvatar__GetStick(CAvatar* self, F32* x, F32* y)
 {
     AvatarInput* input = self->input;
     if (input) {
-        fn_80119D18((char*)input, x, y);
+        AvatarInput__GetStick((char*)input, x, y);
     } else {
         *x = 0.0f;
         *y = 0.0f;
@@ -1047,7 +1047,7 @@ void fn_8010F210(CAvatar* self, F32* x, F32* y)
 }
 
 // The controller map of the player; AvatarInput::pad has the wrong type.
-ControllerMap* fn_8010F250(CAvatar* self)
+ControllerMap* CAvatar__GetControllerMap(CAvatar* self)
 {
     AvatarInput* input = self->input;
     if (!input) return 0;
@@ -1055,14 +1055,14 @@ ControllerMap* fn_8010F250(CAvatar* self)
 }
 
 // The settings were read again.
-void fn_8010F268(CAvatar* self)
+void CAvatar__TuningChanged(CAvatar* self)
 {
-    fn_8011D364((char*)&self->tuning);
+    AvatarTuning__Changed((char*)&self->tuning);
     for (int i = 0; i < 12; i++) self->modes[i]->TuningChanged();
 }
 
 // Puts the avatar into a column of rising air; a negative strength for none.
-void fn_8010F2C8(CAvatar* self, float strength, float bottom, float top, Vec3f* pos)
+void CAvatar__SetUpdraft(CAvatar* self, float strength, float bottom, float top, Vec3f* pos)
 {
     AvatarUpdraft updraft;
     updraft.strength = strength;
@@ -1073,7 +1073,7 @@ void fn_8010F2C8(CAvatar* self, float strength, float bottom, float top, Vec3f* 
 }
 
 // Jumps to a point, with this vertical speed at the start.
-void fn_8010F330(CAvatar* self, const Vec3f& pos, float speed)
+void CAvatar__JumpToWithSpeed(CAvatar* self, const Vec3f& pos, float speed)
 {
     AvatarGoal goal;
     goal.pos = pos;
@@ -1084,7 +1084,7 @@ void fn_8010F330(CAvatar* self, const Vec3f& pos, float speed)
 }
 
 // Jumps to a point, this high above the place it starts from.
-void fn_8010F39C(CAvatar* self, const Vec3f& pos, float height)
+void CAvatar__JumpToWithHeight(CAvatar* self, const Vec3f& pos, float height)
 {
     AvatarGoal goal;
     goal.pos = pos;
@@ -1095,7 +1095,7 @@ void fn_8010F39C(CAvatar* self, const Vec3f& pos, float height)
 }
 
 // Jumps to a point, this high above the point.
-void fn_8010F408(CAvatar* self, const Vec3f& pos, float height)
+void CAvatar__JumpToAboveGoal(CAvatar* self, const Vec3f& pos, float height)
 {
     AvatarGoal goal;
     goal.pos = pos;
@@ -1106,7 +1106,7 @@ void fn_8010F408(CAvatar* self, const Vec3f& pos, float height)
 }
 
 // Jumps to a point, this high above the start or the point, whichever is higher.
-void fn_8010F474(CAvatar* self, const Vec3f& pos, float height)
+void CAvatar__JumpToAboveBoth(CAvatar* self, const Vec3f& pos, float height)
 {
     AvatarGoal goal;
     goal.pos = pos;
@@ -1117,7 +1117,7 @@ void fn_8010F474(CAvatar* self, const Vec3f& pos, float height)
 }
 
 // The actor that the avatar does not collide with until their boxes are apart.
-CActor* fn_8010F4E0(CAvatar* self)
+CActor* CAvatar__GetNoCollideActor(CAvatar* self)
 {
     CActor* other;
     self->noCollide->Get(&other);
@@ -1125,7 +1125,7 @@ CActor* fn_8010F4E0(CAvatar* self)
 }
 
 // Sets that actor, 0 for none. The avatar will be told when it is removed.
-void fn_8010F520(CAvatar* self, CActor* other)
+void CAvatar__SetNoCollideActor(CAvatar* self, CActor* other)
 {
     LazyValueBase* noCollide = self->noCollide;
     CActor* value = other;

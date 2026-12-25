@@ -39,13 +39,13 @@ AvatarUpdraftFan_36C370::AvatarUpdraftFan_36C370(CAvatar* avatar, AvatarModeUpdr
 
 extern "C" {
 // Inputs 0 and 1 do nothing.
-void fn_8017B558() {}
+void AvatarArenaUpdraft__IgnoreInput() {}
 
 // Input 4 pressed: forward thrust.
-void fn_8017B55C(AvatarUpdraftFan_36C370* self) { self->unk_1B8 = self->FanUpdraftForwardThrust; }
+void AvatarArenaUpdraft__ThrustOn(AvatarUpdraftFan_36C370* self) { self->unk_1B8 = self->FanUpdraftForwardThrust; }
 
 // Input 4 released.
-void fn_8017B568(AvatarUpdraftFan_36C370* self) { self->unk_1B8 = 0.0f; }
+void AvatarArenaUpdraft__ThrustOff(AvatarUpdraftFan_36C370* self) { self->unk_1B8 = 0.0f; }
 }
 
 static inline void Bind(AvatarInputMap& map, int input, int event, Functor* handler) { map.handlers[input][event] = handler; }
@@ -137,7 +137,7 @@ void AvatarUpdraftFan_36C370::TuningChanged()
         a[2][3] = 1.0f; a[2][2] = end; a[2][1] = end * end; a[2][0] = end * end * end;
         a[3][3] = 0.0f; a[3][2] = 1.0f; a[3][1] = 2.0f * peak; a[3][0] = 3.0f * peak * peak;
         c[0] = FanUpdraftBreakpointHorizSpeed; c[1] = FanUpdraftPeakHorizSpeed; c[2] = 0.0f; c[3] = 0.0f;
-        if (fn_801B7434(a[0], c, (int*)perm, scale, 4, 0.0001f)) {
+        if (MathUtil__SolveLinearSystem(a[0], c, (int*)perm, scale, 4, 0.0001f)) {
             float p = FanUpdraftBreakpointHorizPitch;
             float startSlope = (3.0f * c[0] * p + 2.0f * c[1]) * p + c[2];
             float endSlope = (3.0f * c[0] * end + 2.0f * c[1]) * end + c[2];
@@ -203,17 +203,17 @@ static inline CCameraMgr* PlayerCamera(int player)
     address += (int)(CCameraMgr*)gCameraMgr;
     return (CCameraMgr*)address;
 }
-static inline int CanPay(AvatarInventory* inventory, float cost) { return fn_80182684(inventory, AVATAR_ITEM_JUJU) >= cost; }
+static inline int CanPay(AvatarInventory* inventory, float cost) { return AvatarInventory__GetAmount(inventory, AVATAR_ITEM_JUJU) >= cost; }
 
 // The stick: the avatar flies forward and to the side with 2 units per second, 4 while it pays with juju, and leans that way.
 // Outside the Wanderlands it stays at a height of 60 over a rectangle of 7.5 by 5.5 units.
-extern "C" void fn_8017BCDC(AvatarUpdraftFan_36C370* self, float x, float y)
+extern "C" void AvatarArenaUpdraft__OnStick(AvatarUpdraftFan_36C370* self, float x, float y)
 {
     float speed = 2.0f;
-    if (fn_8011A730(self->avatar->inventory)) {
+    if (AvatarInventory__WantsPower(self->avatar->inventory)) {
         if (CanPay(self->avatar->inventory, self->avatar->tuning.jujuMoveCostPerSecond)) {
             speed = 4.0f;
-            fn_8011B0F8(self->avatar->inventory, 0, self->avatar->tuning.jujuMoveCostPerSecond * gTime.dt);
+            AvatarInventory__PayJuju(self->avatar->inventory, 0, self->avatar->tuning.jujuMoveCostPerSecond * gTime.dt);
         }
     }
     SetPitch(self->mode, y * lbl_80406F70 * 0.25f, self->FanUpdraftPitchTimeConstant);
@@ -233,15 +233,15 @@ extern "C" void fn_8017BCDC(AvatarUpdraftFan_36C370* self, float x, float y)
 
 void AvatarUpdraftFan_36C370::Begin()
 {
-    fn_8010F194(avatar, &inputs);
-    CActor_SetAnimScriptVarInt((char*)avatar, "underControl", 1, 0);
-    CAvatar_StartAnimation(avatar, 0x6700, 1, 1, 0, 1);
+    CAvatar__SetInputMap(avatar, &inputs);
+    CActor__SetAnimScriptVarInt((char*)avatar, "underControl", 1, 0);
+    CAvatar__StartAnimation(avatar, 0x6700, 1, 1, 0, 1);
     {
         LazyValueBase* control = avatar->control;
         S32 on = 1;
         control->Set(&on);
     }
-    unk_1B8 = fn_80054618(fn_8010F250((char*)avatar), 0, 0) ? FanUpdraftForwardThrust : 0.0f;
+    unk_1B8 = ControllerMap__IsHeld(CAvatar__GetControllerMap((char*)avatar), 0, 0) ? FanUpdraftForwardThrust : 0.0f;
     if (unk_1BC) {
         PlayerCamera(avatar->playerIndex)->SetMode(kFlexibleCam);
         SetYaw(mode, Rad(-90.0f), 0.001f);
@@ -287,7 +287,7 @@ void AvatarUpdraftFan_36C370::BeginStep(F32 dt)
         if (back) SetSpeed(mode, -speed, FanUpdraftHorizontalTimeConstant);
         else SetSpeed(mode, speed, FanUpdraftHorizontalTimeConstant);
     }
-    fn_80151F18(mode);
+    AvatarModeUpdraft__BeginStep(mode);
 }
 
 // Counts down the time for which the avatar is stunned. At the end it is visible again and the players get control back.
@@ -297,8 +297,8 @@ void AvatarUpdraftFan_36C370::AvatarState_v04()
         Approach(avatar->stunTime, 0.0f, gTime.dt);
         if (avatar->stunTime == 0.0f) {
             avatar->Actor_v11(0);
-            fn_80066AC8(gWorld, 1);
-            CAvatar_StartAnimation(avatar, 0x6700, 1, 1, 0, 1);
+            CWorld__SetPlayerControl(gWorld, 1);
+            CAvatar__StartAnimation(avatar, 0x6700, 1, 1, 0, 1);
         }
     }
 }

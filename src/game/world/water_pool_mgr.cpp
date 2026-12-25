@@ -29,23 +29,23 @@ struct WaterPoolRecord {
 SIZE_CHECK(WaterPoolRecord, 0x60);
 
 extern "C" {
-void fn_802FBA34(WaterPoolDef* def);
-int fn_802FBA54(const char* directory, const char* name, WaterPoolDef* def);
-WaterPool* fn_802FBA74(CSplashMgr* self, WaterPoolDef* def, const char* name);
-WaterPool* fn_802FBC08(CSplashMgr* self, const char* directory, const char* name);
-int fn_802FC454(CSplashMgr* self, const char* name);
-WaterPool* fn_802FCAD8(void* memory);
-void fn_802FCC64(WaterPool* self, int flags);
-void fn_802FD048(WaterPool* self, float dt, CCameraMgr* camera);
-int fn_802FD238(WaterPool* self, const char* directory, const char* name);
-int fn_802FD370(WaterPool* self, const WaterPoolDef* def, const char* name);
-void fn_802FDC60(WaterPoolDef* def);
+void Water__ResetPoolDef(WaterPoolDef* def);
+int Water__LoadPoolDef(const char* directory, const char* name, WaterPoolDef* def);
+WaterPool* Water__AddPool(CSplashMgr* self, WaterPoolDef* def, const char* name);
+WaterPool* Water__AddPoolFromFile(CSplashMgr* self, const char* directory, const char* name);
+int Water__FindPoolByName(CSplashMgr* self, const char* name);
+WaterPool* WaterPool__Construct(void* memory);
+void WaterPool__Destroy(WaterPool* self, int flags);
+void WaterPool__Update(WaterPool* self, float dt, CCameraMgr* camera);
+int WaterPool__InitFromFile(WaterPool* self, const char* directory, const char* name);
+int WaterPool__Init(WaterPool* self, const WaterPoolDef* def, const char* name);
+void WaterPoolDef__SetDefaults(WaterPoolDef* def);
 int Water__ExecutePoolScript(const char* directory, const char* name, WaterPoolDef* def);
-int fn_802FEFA4(WaterPool* self, const Segment* seg, Vec3f* hit);
+int WaterPool__CastSegment(WaterPool* self, const Segment* seg, Vec3f* hit);
 void Water__JoinPath(const char* directory, const char* name, char* out);
-void fn_802FF9B0(WaterPool* self, Vec3f pos);
+void WaterPool__StartRing(WaterPool* self, Vec3f pos);
 
-SpriteEffect* SpriteEffect_Construct(void* memory, const char* name, const char* directory) asm("fn_80306678");
+SpriteEffect* SpriteEffect_Construct(void* memory, const char* name, const char* directory) asm("SpriteEffect__ctor");
 
 // Constructor. Both lists own their elements.
 CSplashMgr* Water__Construct(CSplashMgr* self)
@@ -57,10 +57,10 @@ CSplashMgr* Water__Construct(CSplashMgr* self)
 }
 
 // Default settings.
-void fn_802FBA34(WaterPoolDef* def) { fn_802FDC60(def); }
+void Water__ResetPoolDef(WaterPoolDef* def) { WaterPoolDef__SetDefaults(def); }
 
 // Settings from a .var file.
-int fn_802FBA54(const char* directory, const char* name, WaterPoolDef* def)
+int Water__LoadPoolDef(const char* directory, const char* name, WaterPoolDef* def)
 {
     return Water__ExecutePoolScript(directory, name, def);
 }
@@ -68,14 +68,14 @@ int fn_802FBA54(const char* directory, const char* name, WaterPoolDef* def)
 
 // The header declares the elements as SpriteEffectVars, but they are SpriteEffects.
 static inline RingRef<SpriteEffect>& Effects(CSplashMgr* self) { return (RingRef<SpriteEffect>&)self->effects; }
-static inline void Destroy(WaterPool* pool) { if (pool) fn_802FCC64(pool, 3); }
+static inline void Destroy(WaterPool* pool) { if (pool) WaterPool__Destroy(pool, 3); }
 
 extern "C" {
 // Adds a pool made from settings. A water surface with the same name shows its ripples.
-WaterPool* fn_802FBA74(CSplashMgr* self, WaterPoolDef* def, const char* name)
+WaterPool* Water__AddPool(CSplashMgr* self, WaterPoolDef* def, const char* name)
 {
-    WaterPool* pool = fn_802FCAD8(operator new(sizeof(WaterPool)));
-    if (!fn_802FD370(pool, def, name)) {
+    WaterPool* pool = WaterPool__Construct(operator new(sizeof(WaterPool)));
+    if (!WaterPool__Init(pool, def, name)) {
         Destroy(pool);
         return 0;
     }
@@ -84,7 +84,7 @@ WaterPool* fn_802FBA74(CSplashMgr* self, WaterPoolDef* def, const char* name)
         return 0;
     }
     strcpy(pool->name, name);
-    int id = fn_802FC454(gSplashes, name);
+    int id = Water__FindPoolByName(gSplashes, name);
     WaterMesh* surface = (WaterMesh*)Water__FindSurfaceByName((int)gWater, name);
     if (surface) surface->pool = id;
     pool->id = id;
@@ -92,17 +92,17 @@ WaterPool* fn_802FBA74(CSplashMgr* self, WaterPoolDef* def, const char* name)
 }
 
 // The same with the settings of a .var file. A pool whose file fails is not deleted.
-WaterPool* fn_802FBC08(CSplashMgr* self, const char* directory, const char* name)
+WaterPool* Water__AddPoolFromFile(CSplashMgr* self, const char* directory, const char* name)
 {
-    WaterPool* pool = fn_802FCAD8(operator new(sizeof(WaterPool)));
-    if (!fn_802FD238(pool, directory, name)) return 0;
+    WaterPool* pool = WaterPool__Construct(operator new(sizeof(WaterPool)));
+    if (!WaterPool__InitFromFile(pool, directory, name)) return 0;
     if (!self->pools.Add(pool)) {
         Destroy(pool);
         return 0;
     }
     pool->name = new char[strlen(name) + 1];
     strcpy(pool->name, name);
-    int id = fn_802FC454(gSplashes, name);
+    int id = Water__FindPoolByName(gSplashes, name);
     WaterMesh* surface = (WaterMesh*)Water__FindSurfaceByName((int)gWater, name);
     if (surface) surface->pool = id;
     pool->id = id;
@@ -110,7 +110,7 @@ WaterPool* fn_802FBC08(CSplashMgr* self, const char* directory, const char* name
 }
 
 // Loads the splash effects and the pools of a level: those in its database, or else those with .var files.
-int fn_802FBDB4(CSplashMgr* self, char* directory)
+int Water__LoadPools(CSplashMgr* self, char* directory)
 {
     char name[0x20];
     char path[0x100];
@@ -119,7 +119,7 @@ int fn_802FBDB4(CSplashMgr* self, char* directory)
         LoadIdleCallback();
         sprintf(name, "watere%d", i);
         Water__JoinPath("var", name, path);
-        if (fn_801C2160(gConsole, path))
+        if (CmdCon__VarFileExists(gConsole, path))
             Effects(self).Add(SpriteEffect_Construct(operator new(sizeof(SpriteEffect)), name, "var"));
     }
     DatabaseTable* table = (DatabaseTable*)dblFindSection(kSectionWaterPools, "1000", gLevelDbl[0], 0);
@@ -129,8 +129,8 @@ int fn_802FBDB4(CSplashMgr* self, char* directory)
             WaterPoolRecord* record = (WaterPoolRecord*)dblGetItem(table, k);
             if (record) {
                 WaterPoolDef def;
-                fn_802FBA34(&def);
-                if (fn_802FBA54(directory, record->settings, &def)) {
+                Water__ResetPoolDef(&def);
+                if (Water__LoadPoolDef(directory, record->settings, &def)) {
                     def.position = record->position;
                     def.cellSizeX = record->sizeX;
                     def.cellSizeZ = record->sizeZ;
@@ -144,7 +144,7 @@ int fn_802FBDB4(CSplashMgr* self, char* directory)
                             def.layers[j].vWrap *= scaleV;
                         }
                     }
-                    fn_802FBA74(gSplashes, &def, record->name);
+                    Water__AddPool(gSplashes, &def, record->name);
                 }
             }
         }
@@ -153,26 +153,26 @@ int fn_802FBDB4(CSplashMgr* self, char* directory)
             LoadIdleCallback();
             sprintf(name, "waterp%d", i);
             Water__JoinPath(directory, name, path);
-            if (fn_801C2160(gConsole, path)) fn_802FBC08(self, directory, name);
+            if (CmdCon__VarFileExists(gConsole, path)) Water__AddPoolFromFile(self, directory, name);
         }
     }
     return 1;
 }
 
 // Frame update of all pools.
-void fn_802FC0DC(CSplashMgr* self, CCameraMgr* camera)
+void Water__UpdatePools(CSplashMgr* self, CCameraMgr* camera)
 {
     float dt = gTime.dt;
     unsigned count = self->pools.Count();
-    for (unsigned i = 0; i < count; i++) fn_802FD048(self->pools.Get(i), dt, camera);
+    for (unsigned i = 0; i < count; i++) WaterPool__Update(self->pools.Get(i), dt, camera);
 }
 
 // First pool that a segment hits, -1 if there is none. The pools have no current: *flow is set to 0.
-int fn_802FC184(CSplashMgr* self, const Segment* seg, Vec3f* hit, Vec3f* flow)
+int Water__CastSegmentPools(CSplashMgr* self, const Segment* seg, Vec3f* hit, Vec3f* flow)
 {
     unsigned count = self->pools.Count();
     for (unsigned i = 0; i < count; i++) {
-        if (fn_802FEFA4(self->pools.At(i), seg, hit)) {
+        if (WaterPool__CastSegment(self->pools.At(i), seg, hit)) {
             if (flow) flow->Zero();
             return i;
         }
@@ -181,29 +181,29 @@ int fn_802FC184(CSplashMgr* self, const Segment* seg, Vec3f* hit, Vec3f* flow)
 }
 
 // Something that floats and makes wakes in every pool.
-void fn_802FC268(CSplashMgr* self, WaterPoolFloater* floater)
+void Water__AddWakeActor(CSplashMgr* self, WaterPoolFloater* floater)
 {
     unsigned count = self->pools.Count();
     for (unsigned i = 0; i < count; i++) WaterPool__AddWakeActor(self->pools.Get(i), (int)floater);
 }
 
 // Starts a ring at a point of a pool.
-void fn_802FC2FC(CSplashMgr* self, int pool, Vec3f pos)
+void Water__StartRing(CSplashMgr* self, int pool, Vec3f pos)
 {
-    if (pool >= 0 && pool < gSplashes->pools.Count()) fn_802FF9B0(self->pools.At(pool), pos);
+    if (pool >= 0 && pool < gSplashes->pools.Count()) WaterPool__StartRing(self->pools.At(pool), pos);
 }
 
 // Shows a splash effect (number of the file watere%d.var) in a pool.
-void fn_802FC390(CSplashMgr* self, int effect, int pool, Vec3f* pos, Vec3f* vel)
+void Water__SpawnSplash(CSplashMgr* self, int effect, int pool, Vec3f* pos, Vec3f* vel)
 {
     if (pool >= 0 && pool < gSplashes->pools.Count() && effect >= 0 && effect < Effects(self).Count())
-        fn_80306734(Effects(self).Get(effect), pool, pos, vel);
+        SpriteEffect__Spawn(Effects(self).Get(effect), pool, pos, vel);
 }
 
-WaterPool* fn_802FC418(CSplashMgr* self, int pool) { return self->pools.At(pool); }
+WaterPool* Water__GetPool(CSplashMgr* self, int pool) { return self->pools.At(pool); }
 
 // Number of the pool with this name, or -1.
-int fn_802FC454(CSplashMgr* self, const char* name)
+int Water__FindPoolByName(CSplashMgr* self, const char* name)
 {
     int count = self->pools.Count();
     for (int i = 0; i < count; i++) {

@@ -19,7 +19,7 @@ extern char lbl_8039A3F8[];
 inline GameApp::~GameApp() {}
 
 // Forgets the characters that the players chose.
-extern "C" void fn_80052B68(CGameMgr* self) {
+extern "C" void CGameMgr__ResetCharacters(CGameMgr* self) {
     int none = 0;
     for (int i = 1; i >= 0; i--) self->characters[i] = none;
 }

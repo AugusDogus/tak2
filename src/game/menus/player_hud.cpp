@@ -16,8 +16,8 @@ extern GP(void) lbl_80404EBC;           // screen quad, never made
 extern S32 lbl_80404ECC[2];             // images of the juju gauge: frame, fill
 extern S32 lbl_80404F00;                // the loading screen is up
 
-void fn_8005241C(int player, int hide);
-void fn_80052A6C(int hide);
+void JujuGauge__SetHidden(int player, int hide);
+void GuiseIcon__SetHidden(int hide);
 }
 
 // Sprites of the adrenaline meter.
@@ -131,13 +131,13 @@ static inline int IsSplitLevel(CWorld* world) {
 
 // Updates the adrenaline meter of a player on the board; amount is 0 to 1. At 0.5 the first fill covers the whole meter,
 // above that the second fill replaces it.
-extern "C" void fn_8004FFCC(float amount, int player) {
+extern "C" void BoardMeter__Update(float amount, int player) {
     CGameMgr* game = gGame;
     float shrink = 1.0f;
     if (game->IsTwoPlayerLevel(gWorld->GetLevel())) shrink = 2.0f;
     float top = 0.0f;
     if (player == 1) top = 240.0f;
-    if (lbl_804050E8 || !fn_8010F17C((char*)gWorld->GetPlayer(player))) {
+    if (lbl_804050E8 || !CAvatar__IsControlEnabled((char*)gWorld->GetPlayer(player))) {
         HideSet(lbl_803BF7B8[player]);
         DrawSet(lbl_803BF7B8[player]);
         return;
@@ -186,7 +186,7 @@ extern "C" void fn_8004FFCC(float amount, int player) {
 }
 
 // Makes the sprites of the adrenaline meter of a player that do not exist yet.
-extern "C" void fn_80050A04(int player) {
+extern "C" void BoardMeter__Create(int player) {
     CGameMgr* game = gGame;
     float shrink = 1.0f;
     if (game->IsTwoPlayerLevel(gWorld->GetLevel())) shrink = 2.0f;
@@ -256,19 +256,19 @@ extern "C" void fn_80050A04(int player) {
 }
 
 // Deletes the adrenaline meter of a player.
-extern "C" void fn_800512BC(int player) {
+extern "C" void BoardMeter__Destroy(int player) {
     DeleteSet(lbl_803BF7B8[player]);
 }
 
 // Updates the bar that shows how far the catapult of a player is loaded. The bar is full at an amount of 0.5; above that
 // it starts again.
-extern "C" void fn_800513F8(float amount, int player) {
+extern "C" void CatapultBar__Update(float amount, int player) {
     CGameMgr* game = gGame;
     float shrink = 1.0f;
     if (game->IsTwoPlayerLevel(gWorld->GetLevel())) shrink = 2.0f;
     float top = 0.0f;
     if (player == 1) top = 240.0f;
-    if (lbl_804050E8 || !fn_8010F17C((char*)gWorld->GetPlayer(player))) {
+    if (lbl_804050E8 || !CAvatar__IsControlEnabled((char*)gWorld->GetPlayer(player))) {
         HideBar(lbl_803BF7E8[player]);
         DrawBar(lbl_803BF7E8[player]);
         return;
@@ -295,7 +295,7 @@ extern "C" void fn_800513F8(float amount, int player) {
 }
 
 // Makes the sprites of the catapult bar of a player that do not exist yet.
-extern "C" void fn_80051848(int player) {
+extern "C" void CatapultBar__Create(int player) {
     CGameMgr* game = gGame;
     float shrink = 1.0f;
     if (game->IsTwoPlayerLevel(gWorld->GetLevel())) shrink = 2.0f;
@@ -324,7 +324,7 @@ extern "C" void fn_80051848(int player) {
 }
 
 // Deletes the catapult bar of a player.
-extern "C" void fn_80051B70(int player) {
+extern "C" void CatapultBar__Destroy(int player) {
     HudBar& bar = lbl_803BF7E8[player];
     delete bar.frame;
     delete bar.fill;
@@ -344,7 +344,7 @@ extern "C" void fn_80051C00() {
 }
 
 // Makes the juju gauge of a player. Without enable, and in the Vine Climb, there is none.
-extern "C" void fn_80051CB0(int player, int enable) {
+extern "C" void JujuGauge__Create(int player, int enable) {
     if (enable && gWorld->setup->level != LEVEL_D_VINE) {
         for (int i = 0; i < 2; i++) {
             lbl_803C6B10[player].sprites[i] = new MenuItem;
@@ -379,7 +379,7 @@ extern "C" void fn_80051CB0(int player, int enable) {
         lbl_803C6B10[player].hidden = 1;
         if (lbl_80404F00) {
             lbl_803C6B10[player].active = 1;
-            fn_8005241C(player, 1);
+            JujuGauge__SetHidden(player, 1);
         }
     } else {
         lbl_803C6B10[player].used = 0;
@@ -388,7 +388,7 @@ extern "C" void fn_80051CB0(int player, int enable) {
 }
 
 // Deletes the juju gauge of a player.
-extern "C" void fn_80052074(int player) {
+extern "C" void JujuGauge__Destroy(int player) {
     if (lbl_803C6B10[player].used) {
         for (int i = 0; i < 2; i++) SAFE_DELETE(lbl_803C6B10[player].sprites[i]);
         lbl_803C6B10[player].used = 0;
@@ -396,28 +396,28 @@ extern "C" void fn_80052074(int player) {
     }
 }
 
-// Switches the juju gauge of a player on or off. While it is off, fn_8005241C leaves it alone.
-extern "C" void fn_80052118(int player, int on) {
+// Switches the juju gauge of a player on or off. While it is off, JujuGauge__SetHidden leaves it alone.
+extern "C" void JujuGauge__SetEnabled(int player, int on) {
     if (lbl_803C6B10[player].used) {
         lbl_803C6B10[player].on = 1;
-        fn_8005241C(player, on == 0);
+        JujuGauge__SetHidden(player, on == 0);
         lbl_803C6B10[player].on = on;
     }
 }
 
 // Updates the juju gauge of a player; amount is 0 to 1. Below a quarter it blinks with a sound if warn is set, faster
 // the less is left.
-extern "C" void fn_80052178(int player, int warn, float amount) {
+extern "C" void JujuGauge__Update(int player, int warn, float amount) {
     if (!lbl_803C6B10[player].on) return;
     if (lbl_803C6B10[player].active) {
         int loading = lbl_80404F00;
         if (!loading) {
-            fn_8005241C(player, 0);
+            JujuGauge__SetHidden(player, 0);
             lbl_803C6B10[player].active = loading;
         }
     }
     if (gGame->cutscenePlayer->bits.running) {
-        fn_8005241C(player, 1);
+        JujuGauge__SetHidden(player, 1);
         return;
     }
     if (amount == 0.0f) {
@@ -432,13 +432,13 @@ extern "C" void fn_80052178(int player, int warn, float amount) {
     lbl_803C6B10[player].blinkTime += gTime.dt;
     if (amount < 0.25f && warn) {
         if (lbl_803C6B10[player].blinkTime > Max(amount * 5.0f, 0.1f)) {
-            fn_8005241C(player, lbl_803C6B10[player].hidden);
+            JujuGauge__SetHidden(player, lbl_803C6B10[player].hidden);
             lbl_803C6B10[player].blinkTime = 0.0f;
-            if (lbl_803C6B10[player].hidden) Sfx_Play2D("low_mana_warning_on", 1.0f, 0, 0.0f);
-            else Sfx_Play2D("low_mana_warning_off", 1.0f, 0, 0.0f);
+            if (lbl_803C6B10[player].hidden) Sfx__Play2D("low_mana_warning_on", 1.0f, 0, 0.0f);
+            else Sfx__Play2D("low_mana_warning_off", 1.0f, 0, 0.0f);
         }
     } else {
-        fn_8005241C(player, 0);
+        JujuGauge__SetHidden(player, 0);
     }
 }
 
@@ -446,7 +446,7 @@ extern "C" void fn_80052178(int player, int warn, float amount) {
 extern "C" void fn_80052418(int, int) {}
 
 // Hides or shows the juju gauge of a player. HudGauge::hidden is the other way round: 1 while it can be seen.
-extern "C" void fn_8005241C(int player, int hide) {
+extern "C" void JujuGauge__SetHidden(int player, int hide) {
     if (!lbl_803C6B10[player].on) return;
     for (int i = 0; i < 2; i++) {
         if (hide) {
@@ -463,7 +463,7 @@ extern "C" void fn_8005241C(int player, int hide) {
 }
 
 // Makes the icon of the animal guise, which is shown while there is enough juju for its attack.
-extern "C" void fn_80052554(int create, CAvatar* avatar) {
+extern "C" void GuiseIcon__Create(int create, CAvatar* avatar) {
     if (create) {
         HudExtraGauge* gauge = &lbl_803C6B58;
         gauge->sprite = new MenuItem;
@@ -496,14 +496,14 @@ extern "C" void fn_80052554(int create, CAvatar* avatar) {
         lbl_803C6B58.shown = 1;
         lbl_803C6B58.width = height;
         lbl_803C6B58.hidden = 1;
-        if (lbl_80404F00 && gGame->guise) fn_80052A6C(1);
+        if (lbl_80404F00 && gGame->guise) GuiseIcon__SetHidden(1);
     } else {
         lbl_803C6B58.shown = create;
     }
 }
 
 // Deletes the icon of the guise.
-extern "C" void fn_80052810() {
+extern "C" void GuiseIcon__Destroy() {
     if (lbl_803C6B58.shown && lbl_803C6B58.sprite) {
         delete lbl_803C6B58.sprite;
         lbl_803C6B58.sprite = 0;
@@ -512,14 +512,14 @@ extern "C" void fn_80052810() {
 }
 
 // Updates the icon of the guise for an amount of juju.
-extern "C" void fn_80052884(float juju) {
+extern "C" void GuiseIcon__Update(float juju) {
     HudExtraGauge* gauge = &lbl_803C6B58;
     if (!gauge->shown) return;
-    if (gGame->guise) fn_80052A6C(0);
+    if (gGame->guise) GuiseIcon__SetHidden(0);
     if ((gGame->cutscenePlayer->bits.running) || lbl_80404F00) {
         if (gGame->guise) {
             gauge->unk_0C = 0;
-            fn_80052A6C(1);
+            GuiseIcon__SetHidden(1);
         }
         return;
     }
@@ -538,7 +538,7 @@ extern "C" void fn_80052884(float juju) {
 }
 
 // Hides or shows the icon of the guise. HudExtraGauge::hidden is 1 while it can be seen.
-extern "C" void fn_80052A6C(int hide) {
+extern "C" void GuiseIcon__SetHidden(int hide) {
     HudExtraGauge* gauge = &lbl_803C6B58;
     if (!gauge->shown) return;
     if (hide) {

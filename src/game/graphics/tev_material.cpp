@@ -138,7 +138,7 @@ static inline void SetFadeStage(TevStage* s, int coord)
 }
 
 // Default constructor.
-extern "C" TevMaterial* fn_802BBDE4(TevMaterial* self)
+extern "C" TevMaterial* TevMaterial__Construct(TevMaterial* self)
 {
     TevMaterial__InitDefaults(self);
     return self;
@@ -146,7 +146,7 @@ extern "C" TevMaterial* fn_802BBDE4(TevMaterial* self)
 
 // Constructor: the setup that draws all layers of a material in one pass. `environment` allows layers whose texture coordinates
 // come from the normal. A setup is only shared by materials with the same `owner`.
-extern "C" TevMaterial* fn_802BBE14(TevMaterial* self, Material* material, int environment, int owner)
+extern "C" TevMaterial* TevMaterial__ConstructFromMaterial(TevMaterial* self, Material* material, int environment, int owner)
 {
     TevMaterial__InitDefaults(self);
     int stages = 0;
@@ -213,7 +213,7 @@ extern "C" TevMaterial* fn_802BBE14(TevMaterial* self, Material* material, int e
 
 // Constructor: draws two materials in one pass, `over` on top of `base` by its alpha. The first uses colour channel 0 and
 // register 1, the second colour channel 1.
-extern "C" TevMaterial* fn_802BC2C8(TevMaterial* self, Material* base, Material* over, int environment, int owner)
+extern "C" TevMaterial* TevMaterial__ConstructFromMaterialPair(TevMaterial* self, Material* base, Material* over, int environment, int owner)
 {
     TevMaterial__InitDefaults(self);
     int stages = 0;
@@ -330,7 +330,7 @@ extern "C" void TevMaterial__InitDefaults(TevMaterial* self)
 }
 
 // Called when a display list does not fit: stops with an invalid instruction.
-extern "C" void fn_802BC948()
+extern "C" void TevMaterial__OnListOverflow()
 {
     asm volatile(".long 1");
 }
@@ -342,7 +342,7 @@ extern "C" void TevMaterial__BuildDisplayList(TevMaterial* self)
     GDLObj list;
     GDInitGDLObj(&list, self->list, kTevListSize);
     __GDCurrentDL = &list;
-    GDSetOverflowCallback((void*)fn_802BC948);
+    GDSetOverflowCallback((void*)TevMaterial__OnListOverflow);
     // Two stages share a register for the order and for the constants.
     TevStage* s = self->stages;
     TevStage* next = self->stages + 1;
@@ -378,7 +378,7 @@ static inline int BeginList(char** list)
     return start;
 }
 
-extern "C" CGfxContext* CGfxContext_ctor(CGfxContext* self)
+extern "C" CGfxContext* CGfxContext__ctor(CGfxContext* self)
 {
     self->materials.tail = 0;
     self->materials.head = 0;
@@ -400,8 +400,8 @@ extern "C" CGfxContext* CGfxContext_ctor(CGfxContext* self)
     self->channelLights = -1;
 
     // One texture without a colour.
-    fn_801BBAA8(32);
-    self->colorMaterial = fn_802BBDE4(new TevMaterial);
+    Heap__SetNextAlign(32);
+    self->colorMaterial = TevMaterial__Construct(new TevMaterial);
     self->colorMaterial->textureCount = 0;
     self->colorMaterial->stageCount = 1;
     self->colorMaterial->channelCount = 1;
@@ -415,8 +415,8 @@ extern "C" CGfxContext* CGfxContext_ctor(CGfxContext* self)
     TevMaterial__BuildDisplayList(self->colorMaterial);
 
     // The colour in register 2 without a texture.
-    fn_801BBAA8(32);
-    self->textureMaterial = fn_802BBDE4(new TevMaterial);
+    Heap__SetNextAlign(32);
+    self->textureMaterial = TevMaterial__Construct(new TevMaterial);
     self->textureMaterial->textureCount = 1;
     self->textureMaterial->stageCount = 1;
     self->textureMaterial->channelCount = 0;
@@ -432,7 +432,7 @@ extern "C" CGfxContext* CGfxContext_ctor(CGfxContext* self)
     GDLObj list;
     GDInitGDLObj(&list, self->matrixList, kTevListSize);
     __GDCurrentDL = &list;
-    GDSetOverflowCallback((void*)fn_802BC948);
+    GDSetOverflowCallback((void*)TevMaterial__OnListOverflow);
     int start = ListUsed();
     GDSetCurrentMtx(GX_PNMTX0, GX_TEXMTX0, GX_IDENTITY, GX_IDENTITY, GX_IDENTITY, GX_IDENTITY, GX_IDENTITY, GX_IDENTITY, GX_IDENTITY);
     GDPadCurr32();
@@ -454,10 +454,10 @@ extern "C" CGfxContext* CGfxContext_ctor(CGfxContext* self)
 }
 
 // The cached setup for a material; it is built if there is none that is equal.
-extern "C" TevMaterial* fn_802BCDF0(CGfxContext* self, Material* material, int environment, int owner)
+extern "C" TevMaterial* TevMaterialCache__Get(CGfxContext* self, Material* material, int environment, int owner)
 {
-    fn_801BBAA8(32);
-    TevMaterial* made = fn_802BBE14(new TevMaterial, material, environment, self->unk_38 ? owner : 0);
+    Heap__SetNextAlign(32);
+    TevMaterial* made = TevMaterial__ConstructFromMaterial(new TevMaterial, material, environment, self->unk_38 ? owner : 0);
     MemDebugStub(made);
     for (TevMaterial* t = self->materials.head; t; t = t->next) {
         if (*t == *made) {
@@ -470,10 +470,10 @@ extern "C" TevMaterial* fn_802BCDF0(CGfxContext* self, Material* material, int e
 }
 
 // The same for two materials that are drawn in one pass.
-extern "C" TevMaterial* fn_802BD1B0(CGfxContext* self, Material* base, Material* over, int environment, int owner)
+extern "C" TevMaterial* TevMaterialCache__GetPair(CGfxContext* self, Material* base, Material* over, int environment, int owner)
 {
-    fn_801BBAA8(32);
-    TevMaterial* made = fn_802BC2C8(new TevMaterial, base, over, environment, self->unk_38 ? owner : 0);
+    Heap__SetNextAlign(32);
+    TevMaterial* made = TevMaterial__ConstructFromMaterialPair(new TevMaterial, base, over, environment, self->unk_38 ? owner : 0);
     MemDebugStub(made);
     for (TevMaterial* t = self->materials.head; t; t = t->next) {
         if (*t == *made) {

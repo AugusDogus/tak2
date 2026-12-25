@@ -21,7 +21,7 @@ enum {
     kStateIdle = 1,
     kStateAlert = 2,
     kStateDying = 5,
-    kStateSpecial = 16,             // what it is depends on the kind, see fn_800CB088
+    kStateSpecial = 16,             // what it is depends on the kind, see CEnemy__UpdateSpecial
     kStateSpecialEnd = 17           // a grunt that was thrown, a shaman that bursts
 };
 
@@ -50,25 +50,25 @@ extern U32 lbl_80405708;                // event groups that hear of the removal
 extern Vec3f lbl_803D613C;              // zero
 extern const F32 kTwoPi asm("lbl_80406F6C");    // const, unlike in math/geom.h, for the order of the loads
 
-void TurnToward(CEnemy* self, Vec3f point) asm("CEnemy_TurnToward");
-int IsWayBlocked(CEnemy* self, Vec3f to) asm("fn_800D4CD4");
-unsigned GetFrame(const AnimPlayer* player) asm("fn_802AFFB4");
-int IsActionPressed(ControllerMap* map, int action, int raw) asm("fn_800543DC");
-int IsActionDown(ControllerMap* map, int action, int raw) asm("fn_80054618");
+void TurnToward(CEnemy* self, Vec3f point) asm("CEnemy__TurnToward");
+int IsWayBlocked(CEnemy* self, Vec3f to) asm("CActor__IsWayBlocked");
+unsigned GetFrame(const AnimPlayer* player) asm("AnimPlayer__GetFrame");
+int IsActionPressed(ControllerMap* map, int action, int raw) asm("ControllerMap__IsPressed");
+int IsActionDown(ControllerMap* map, int action, int raw) asm("ControllerMap__IsHeld");
 
-void fn_800CB168(CEnemy* self);
-void fn_800CB4AC(CEnemy* self);
-void fn_800CBB54(CEnemy* self);
-void fn_800CBC34(CEnemy* self);
-void fn_800CBED0(CEnemy* self);
-void fn_800CC7F8(CEnemy* self);
-void fn_800CC9C0(CEnemy* self);
-void fn_800CCAB4(CEnemy* self);
-void fn_800CCC6C(CEnemy* self);
-void fn_800CCF98(CEnemy* self);
-void fn_800CD7D8(CEnemy* self);
-void fn_800CDA28(CEnemy* self);
-void fn_800CDC4C(CEnemy* self);
+void SpiderAngler__UpdateSpecial(CEnemy* self);
+void Spider__UpdateSpecial(CEnemy* self);
+void Puffer__UpdateDrainJuju(CEnemy* self);
+void Octopus__UpdateFlyOver(CEnemy* self);
+void Angler__UpdateSwallow(CEnemy* self);
+void Shaman__UpdateTeleport(CEnemy* self);
+void Shaman__UpdateBurst(CEnemy* self);
+void Grunt__UpdateCarried(CEnemy* self);
+void Grunt__UpdateMount(CEnemy* self);
+void Warrior__UpdatePickUpGrunt(CEnemy* self);
+void Spider__UpdateAttackActor(CEnemy* self);
+void Stalker__UpdateAttackActor(CEnemy* self);
+void Imp__UpdateAttackActor(CEnemy* self);
 }
 
 #define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
@@ -109,41 +109,41 @@ static inline void IgnoreActor(CSimple* self, ActorInterface* other)
 
 extern "C" {
 // Runs the special move for the kind of the enemy.
-void fn_800CB088(CEnemy* self)
+void CEnemy__UpdateSpecial(CEnemy* self)
 {
     switch (self->kind) {
     case ENEMY_GRUNT:
-        if (self->state == kStateSpecial) fn_800CCC6C(self);
-        else fn_800CCAB4(self);
+        if (self->state == kStateSpecial) Grunt__UpdateMount(self);
+        else Grunt__UpdateCarried(self);
         break;
     case ENEMY_WARRIOR:
-        fn_800CCF98(self);
+        Warrior__UpdatePickUpGrunt(self);
         break;
     case ENEMY_SHAMAN:
-        if (self->state == kStateSpecial) fn_800CC7F8(self);
-        else fn_800CC9C0(self);
+        if (self->state == kStateSpecial) Shaman__UpdateTeleport(self);
+        else Shaman__UpdateBurst(self);
         break;
     case ENEMY_ANGLER:
-        fn_800CBED0(self);
+        Angler__UpdateSwallow(self);
         break;
     case ENEMY_OCTOPUS:
-        fn_800CBC34(self);
+        Octopus__UpdateFlyOver(self);
         break;
     case ENEMY_PUFFER:
-        fn_800CBB54(self);
+        Puffer__UpdateDrainJuju(self);
         break;
     case ENEMY_SPIDER:
-        fn_800CB4AC(self);
+        Spider__UpdateSpecial(self);
         break;
     case ENEMY_SPIDER_ANG:
-        fn_800CB168(self);
+        SpiderAngler__UpdateSpecial(self);
         break;
     }
 }
 
 // Angler spider: shoots at the avatar every 0.1 seconds, with the left and the right hand in turn, until frame 60 of the
 // animation. Then it disappears and goes on at the next named point.
-void fn_800CB168(CEnemy* self)
+void SpiderAngler__UpdateSpecial(CEnemy* self)
 {
     if (self->busy) return;
     switch (self->statePhase) {
@@ -153,9 +153,9 @@ void fn_800CB168(CEnemy* self)
         self->turnOn = 1;
         self->moveOn = 0;
         self->wantedYaw = self->targetYaw;
-        CMover_MoveForward(self, 0.0f);
-        CActor_StartAnimation(self, 0x400, 1, 0, 0);
-        fn_800B6808(self, 1);
+        CMover__MoveForward(self, 0.0f);
+        CActor__StartAnimation(self, 0x400, 1, 0, 0);
+        CEnemy__SetPhase(self, 1);
         self->busyUntil = 0.0f;
         self->event = 0;
         self->fireBone = kPartHandLeft;
@@ -170,14 +170,14 @@ void fn_800CB168(CEnemy* self)
                 self->unk_A34 = 0.0f;
                 self->turnOn = 1;
                 self->wantedYaw = self->targetYaw;
-                fn_800939CC(self, kWeaponSpiderAngler);
+                CFighter__SelectWeapon(self, kWeaponSpiderAngler);
                 Vec3f at;
                 ZeroVec(at);
                 SetY(at, 1.0f);
                 CActor* target = self->target;
                 at = at * target->rot;
                 at = at + target->pos;
-                fn_80093A50(self, &at, 0, 4.0f);
+                CFighter__FireWeapon(self, &at, 0, 4.0f);
                 self->busyUntil = clock->prevTime + 0.1f;
                 if (self->event) {
                     self->fireBone = kPartHandLeft;
@@ -188,7 +188,7 @@ void fn_800CB168(CEnemy* self)
                 }
             }
         } else {
-            fn_800B6808(self, 5);
+            CEnemy__SetPhase(self, 5);
             WaitForAnim(self);
         }
         break;
@@ -197,9 +197,9 @@ void fn_800CB168(CEnemy* self)
         pos = self->CActor::pos;
         AddY(pos, 0.8f);
         NextNamedPoint(self);
-        fn_800B6A34(self, 4);
-        ParticleEffect_Spawn("NMAnglerFadeIn", &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-        CEnemy_SetState(self, kStateIdle);
+        CEnemy__StartPhasing(self, 4);
+        ParticleEffect__Spawn("NMAnglerFadeIn", &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        CEnemy__SetState(self, kStateIdle);
         break;
     }
     }
@@ -207,17 +207,17 @@ void fn_800CB168(CEnemy* self)
 
 // Spider: shoots every 0.15 seconds, with both hands in turn, at points around the avatar until frame 50 of the animation.
 // It does so three times and jumps to another place 2.2 m from its start in between.
-void fn_800CB4AC(CEnemy* self)
+void Spider__UpdateSpecial(CEnemy* self)
 {
     Vec3f v;
     if (self->busy) return;
     switch (self->statePhase) {
     case 0:
         self->moveOn = 0;
-        CMover_MoveForward(self, 0.0f);
-        if (Target(self)->inventory->guise != AVATAR_ITEM_BOAR) fn_800B6A34(self, 2);
-        CActor_StartAnimation(self, 0x400, 1, 0, 0);
-        fn_800B6808(self, 1);
+        CMover__MoveForward(self, 0.0f);
+        if (Target(self)->inventory->guise != AVATAR_ITEM_BOAR) CEnemy__StartPhasing(self, 2);
+        CActor__StartAnimation(self, 0x400, 1, 0, 0);
+        CEnemy__SetPhase(self, 1);
         self->event = 0;
         self->fireBone = kPartHandLeft;
         self->busyUntil = 0.0f;
@@ -230,14 +230,14 @@ void fn_800CB4AC(CEnemy* self)
                 self->unk_A34 = 0.0f;
                 self->turnOn = 1;
                 self->wantedYaw = self->targetYaw;
-                fn_800939CC(self, kWeaponSpider);
+                CFighter__SelectWeapon(self, kWeaponSpider);
                 float x = RANDOM(-0.5f, 0.5f);
                 float y = RANDOM(-0.25f, 0.5f);
                 float z = RANDOM(-2.0f, 0.0f);
                 Vec3f at(x, y + 1.0f, z);
                 at = at * self->Rot();
                 at = self->goal + at;
-                fn_80093A50(self, &at, 0, 7.0f);
+                CFighter__FireWeapon(self, &at, 0, 7.0f);
                 self->busyUntil = gTime.prevTime + 0.15f;
                 if (self->event) {
                     self->fireBone = kPartHandLeft;
@@ -257,12 +257,12 @@ void fn_800CB4AC(CEnemy* self)
                 turn.SetRotY(RANDOM(0.0f, kTwoPi));
                 v = v * turn;
                 self->aim = v + self->startPos;
-                CActor_StartAnimation(self, 0x1300, 0, 0, 0);
-                fn_800B6808(self, 3);
+                CActor__StartAnimation(self, 0x1300, 0, 0, 0);
+                CEnemy__SetPhase(self, 3);
                 WaitForAnim(self);
             } else {
                 self->unk_948 = -1.0f;
-                fn_800B6808(self, 5);
+                CEnemy__SetPhase(self, 5);
             }
         }
         break;
@@ -278,38 +278,38 @@ void fn_800CB4AC(CEnemy* self)
             self->vel = v;
         }
         if (CurrentAnim(self) == 0x1302) {
-            fn_800B6808(self, 0);
+            CEnemy__SetPhase(self, 0);
         } else if (IsWayBlocked(self, self->aim)) {
             ZeroVec(v);
             self->vel = v;
-            fn_800B6808(self, 0);
+            CEnemy__SetPhase(self, 0);
         }
         break;
     case 5:
         self->event = 0;
-        CEnemy_SetState(self, kStateAlert);
+        CEnemy__SetState(self, kStateAlert);
         break;
     }
 }
 
 // Puffer that holds the avatar: takes 100 juju every second until the avatar is dead, then it dies too.
-void fn_800CBB54(CEnemy* self)
+void Puffer__UpdateDrainJuju(CEnemy* self)
 {
     switch (self->statePhase) {
     case 0:
         self->busyUntil = gTime.prevTime + 1.0f;
-        fn_800B6808(self, 5);
+        CEnemy__SetPhase(self, 5);
         break;
     case 5: {
-        fn_800939F8(self, 0);
+        CFighter__EnableWeapon(self, 0);
         float now = gTime.prevTime;
         if (now > self->busyUntil) {
             self->busyUntil = now + 1.0f;
-            fn_8011B0F8(Target(self)->inventory, 1, 100.0f);
+            AvatarInventory__PayJuju(Target(self)->inventory, 1, 100.0f);
         }
         if (Target(self)->health <= 0.0f) {
-            fn_802066D8(self, 0.0f);
-            CEnemy_SetState(self, kStateDying);
+            CSimple__SetRotVelY(self, 0.0f);
+            CEnemy__SetState(self, kStateDying);
         }
         break;
     }
@@ -317,7 +317,7 @@ void fn_800CBB54(CEnemy* self)
 }
 
 // Octopus: rises 5 m, flies to the avatar at 6 m/s and drops when it is nearly above it.
-void fn_800CBC34(CEnemy* self)
+void Octopus__UpdateFlyOver(CEnemy* self)
 {
     Vec3f v;
     if (self->busy) return;
@@ -329,8 +329,8 @@ void fn_800CBC34(CEnemy* self)
         self->wantedYaw = self->targetYaw;
         self->turnOn = 1;
         self->unk_A34 = 0.0f;
-        CActor_StartAnimation(self, 0x300, 1, 0, 0);
-        fn_800B6808(self, 1);
+        CActor__StartAnimation(self, 0x300, 1, 0, 0);
+        CEnemy__SetPhase(self, 1);
         WaitForAnim(self);
         break;
     case 1:
@@ -357,7 +357,7 @@ void fn_800CBC34(CEnemy* self)
             self->wantedSpeed = 6.0f;
         } else {
             self->event = 0;
-            fn_800B6808(self, 5);
+            CEnemy__SetPhase(self, 5);
         }
         break;
     case 5:
@@ -367,7 +367,7 @@ void fn_800CBC34(CEnemy* self)
             break;
         }
         if (self->onGround) {
-            CEnemy_SetState(self, kStateIdle);
+            CEnemy__SetState(self, kStateIdle);
             WaitForAnim(self);
         } else {
             self->unk_A28 = 1;
@@ -406,19 +406,19 @@ static inline void RefreshPad(AvatarInput* input)
 static inline ControllerMap* Controls(AvatarInput* input) { return (ControllerMap*)PORT_ADDR(input->pad); }
 static inline void PutDown(CAvatar* avatar, Vec3f& at)
 {
-    fn_8010F408(avatar, &at, at.y + 1.0f);
-    fn_8010F474(avatar, &at, 0.75f);
+    CAvatar__JumpToAboveGoal(avatar, &at, at.y + 1.0f);
+    CAvatar__JumpToAboveBoth(avatar, &at, 0.75f);
 }
 
 extern "C" {
 // Angler that has swallowed the avatar, who loses 0.05 health and 100 juju every second. 16 hits without a pause of a second
 // make the angler spit it out; with more than 50 juju the avatar can also blow the angler up by holding action 4 or the shift
 // button for 2 seconds.
-void fn_800CBED0(CEnemy* self)
+void Angler__UpdateSwallow(CEnemy* self)
 {
     Vec3f v;
     if (self->unk_8F0 || CurrentAnim((CEnemy*)Target(self)) == 0x6F00) {
-        CEnemy_SetState(self, kStateIdle);
+        CEnemy__SetState(self, kStateIdle);
         return;
     }
     AvatarInput* input = Target(self)->input;
@@ -431,27 +431,27 @@ void fn_800CBED0(CEnemy* self)
             controls->device->StartRumbleFor(2000, 406, 0);
         }
         if (gWorld->setup->level == LEVEL_ST1N3) {
-            fn_8003371C(&gVoiceOver, "DR3_300", 2);
-            fn_8003371C(&gVoiceOver, "DR3_270", 2);
-            fn_8003371C(&gVoiceOver, "DR3_280", 2);
-            fn_8003371C(&gVoiceOver, "DR3_290", 2);
+            VoiceOverDB__Play(&gVoiceOver, "DR3_300", 2);
+            VoiceOverDB__Play(&gVoiceOver, "DR3_270", 2);
+            VoiceOverDB__Play(&gVoiceOver, "DR3_280", 2);
+            VoiceOverDB__Play(&gVoiceOver, "DR3_290", 2);
         }
         self->event = 0;
         self->wantedYaw = self->targetYaw;
         self->unk_A34 = 0.0f;
         self->unk_A28 = 1;
         self->turnOn = 1;
-        CActor_StartAnimation(self, 0x800, 1, 0, 0);
-        fn_800B6808(self, 1);
+        CActor__StartAnimation(self, 0x800, 1, 0, 0);
+        CEnemy__SetPhase(self, 1);
         WaitForAnim(self);
         break;
     case 1: {
         if ((self->target->ts->flags & kInstanceHidden) == 0) {
             Target(self)->Actor_v11(1);
             IgnoreActor(self, Interface(Target(self)));
-            fn_80111894(Target(self), &self->CActor::pos, Target(self)->yaw);
-            fn_8010F108(Target(self), 1);
-            fn_8010F108(Target(self), 0);
+            CAvatar__PlaceAt(Target(self), &self->CActor::pos, Target(self)->yaw);
+            CAvatar__EnableControl(Target(self), 1);
+            CAvatar__EnableControl(Target(self), 0);
             gWorld->inputDisabled = 1;
             input = Target(self)->input;
             RefreshPad(input);
@@ -464,46 +464,46 @@ void fn_800CBED0(CEnemy* self)
         float now = gTime.prevTime;
         if (now > self->unk_948) {
             self->unk_948 = now + 1.0f;
-            fn_80115A54(Target(self), Target(self)->health - 0.05f);
+            CAvatar__SetHealth(Target(self), Target(self)->health - 0.05f);
             gWorld->hud->ShowHealth(0);
-            fn_8011B0F8(Target(self)->inventory, 1, 100.0f);
+            AvatarInventory__PayJuju(Target(self)->inventory, 1, 100.0f);
             if (Target(self)->health <= 0.0f) {
                 IgnoreActor(self, 0);
                 gWorld->inputDisabled = 0;
-                fn_8010F108(Target(self), 1);
-                CEnemy_SetState(self, kStateIdle);
+                CAvatar__EnableControl(Target(self), 1);
+                CEnemy__SetState(self, kStateIdle);
             }
         }
         // respawnTime is when the hits are forgotten, gunkHits counts them.
         if (IsActionPressed(controls, 1, 1)) {
             Vec3f pos = self->CActor::pos;
             pos.y += 0.7f;
-            ParticleEffect_Spawn("NMAnglerInsideHit", &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-            CActor_StartAnimation(self, 0xE00, 1, 0, 0);
+            ParticleEffect__Spawn("NMAnglerInsideHit", &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            CActor__StartAnimation(self, 0xE00, 1, 0, 0);
             self->respawnTime = now + 1.0f;
             self->gunkHits++;
             if (self->gunkHits > 15) {
                 self->event = kAnglerOpens;
-                fn_800B6808(self, 5);
+                CEnemy__SetPhase(self, 5);
             }
         } else if (self->respawnTime != 0.0f && now > self->respawnTime) {
             self->respawnTime = 0.0f;
             self->gunkHits = 0;
-            CActor_StartAnimation(self, 0xD00, 0, 0, 0);
+            CActor__StartAnimation(self, 0xD00, 0, 0, 0);
         }
         if ((IsActionDown(controls, 4, 1) || IsActionDown(controls, ACTION_SHIFT, 1)) &&
             Target(self)->inventory->slots[AVATAR_ITEM_JUJU].amount > 50.0f) {
             if (self->busyUntil == 0.0f) {
-                CActor_StartAnimation(self, 0xF00, 0, 0, 0);
+                CActor__StartAnimation(self, 0xF00, 0, 0, 0);
                 self->busyUntil = now + 2.0f;
             } else if (now > self->busyUntil) {
-                CActor_StartAnimation(self, 0xC00, 0, 0, 0);
-                fn_800B6808(self, 5);
+                CActor__StartAnimation(self, 0xC00, 0, 0, 0);
+                CEnemy__SetPhase(self, 5);
                 self->event = kAnglerExplodes;
                 WaitForAnim(self);
             }
         } else if (self->busyUntil != 0.0f) {
-            CActor_StartAnimation(self, 0x1000, 0, 0, 0);
+            CActor__StartAnimation(self, 0x1000, 0, 0, 0);
             self->busyUntil = 0.0f;
         }
         break;
@@ -512,14 +512,14 @@ void fn_800CBED0(CEnemy* self)
         gWorld->inputDisabled = 0;
         if (self->event == kAnglerOpens) {
             self->event = kAnglerSpitsOut;
-            CActor_StartAnimation(self, 0xA00, 1, 0, 0);
+            CActor__StartAnimation(self, 0xA00, 1, 0, 0);
             WaitForAnim(self);
         } else if (self->event == kAnglerSpitsOut) {
             SetYZ(v, 0.0f, 5.5f);
             v = v * self->Rot();
             CAvatar* avatar = Target(self);
             v = v + self->Pos();
-            fn_8010F108(avatar, 1);
+            CAvatar__EnableControl(avatar, 1);
             avatar->Actor_v11(0);
             PutDown(avatar, v);
             if (avatar->mode == AVATAR_MODE_ROAM) avatar->mode = AVATAR_MODE_NONE;
@@ -529,17 +529,17 @@ void fn_800CBED0(CEnemy* self)
             Vec3f pos = self->CActor::pos;
             pos.y += 1.0f;
             Target(self)->Actor_v11(0);
-            fn_8010F108(Target(self), 1);
-            Sfx_Play3DAtPos("angler_explode", &self->CActor::pos, 0);
-            ParticleEffect_Spawn("BarrelExp", &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-            CActor_MarkForDeath(self, 0.0f);
+            CAvatar__EnableControl(Target(self), 1);
+            Sfx__Play3DAtPos("angler_explode", &self->CActor::pos, 0);
+            ParticleEffect__Spawn("BarrelExp", &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            CActor__MarkForDeath(self, 0.0f);
         } else if (self->event == kAnglerLeaves) {
             Vec3f pos = self->CActor::pos;
             pos.y += 0.8f;
             NextNamedPoint(self);
-            fn_800B6A34(self, 4);
-            ParticleEffect_Spawn("NMAnglerFadeIn", &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-            CEnemy_SetState(self, kStateIdle);
+            CEnemy__StartPhasing(self, 4);
+            ParticleEffect__Spawn("NMAnglerFadeIn", &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            CEnemy__SetState(self, kStateIdle);
         }
         break;
     }
@@ -547,56 +547,56 @@ void fn_800CBED0(CEnemy* self)
 
 // Shaman: disappears and comes back at the place in aim, then returns to the state in event. With named points it turns to
 // the next one first. A stationary shaman without such points stays where it is.
-void fn_800CC7F8(CEnemy* self)
+void Shaman__UpdateTeleport(CEnemy* self)
 {
     if (self->busy) return;
     if (self->isStationary && !self->teleportPoints) {
-        CEnemy_SetState(self, kStateIdle);
+        CEnemy__SetState(self, kStateIdle);
         return;
     }
     switch (self->statePhase) {
     case 0:
-        fn_80252418(self);
+        CProtagonist__DisableCollision(self);
         if (self->teleportPoints) {
             NextNamedPoint(self);
             TurnToward(self, *self->namedPoints[self->namedPoint]);
         }
-        CActor_StartAnimation(self, 0xB00, 1, 0, 0);
-        fn_800B6808(self, 1);
+        CActor__StartAnimation(self, 0xB00, 1, 0, 0);
+        CEnemy__SetPhase(self, 1);
         WaitForAnim(self);
         break;
     case 1:
         self->moveOn = 0;
-        CMover_MoveForward(self, 0.0f);
-        if (self->unk_8F0) CEventDispatcher_SendTo(&gEvents, EVENT_TO_ACTORS | 0x148, 0, self, (void*)self->unk_8F0);
-        fn_8023B16C((char*)self, &self->aim, &self->angles);
-        CActor_StartAnimation(self, 0xB00, 1, 0, 0);
-        fn_800B6808(self, 5);
+        CMover__MoveForward(self, 0.0f);
+        if (self->unk_8F0) CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | 0x148, 0, self, (void*)self->unk_8F0);
+        CActor__PlaceEuler((char*)self, &self->aim, &self->angles);
+        CActor__StartAnimation(self, 0xB00, 1, 0, 0);
+        CEnemy__SetPhase(self, 5);
         WaitForAnim(self);
         break;
     case 5:
-        fn_802523D0(self);
-        CEnemy_SetState(self, self->event);
+        CProtagonist__EnableCollision(self);
+        CEnemy__SetState(self, self->event);
         break;
     }
 }
 
 // Shaman that bursts: the model is replaced by its pieces, and it dies a second later.
-void fn_800CC9C0(CEnemy* self)
+void Shaman__UpdateBurst(CEnemy* self)
 {
     switch (self->statePhase) {
     case 0:
-        fn_800D0D1C((char*)self);
+        CEnemy__HideEffects((char*)self);
         self->Actor_v11(1);
-        fn_800D16B4(self, 1.0f);
-        fn_80252418(self);
+        CEnemy__BreakApart(self, 1.0f);
+        CProtagonist__DisableCollision(self);
         self->vel = lbl_803D613C;
         self->respawnTime = gTime.prevTime + 1.0f;
-        fn_800B6808(self, 1);
+        CEnemy__SetPhase(self, 1);
         break;
     case 1:
         if (self->respawnTime < gTime.prevTime) {
-            CEnemy_SetState(self, kStateDying);
+            CEnemy__SetState(self, kStateDying);
             self->stateFlags |= kShamanHasBurst;
         }
         break;
@@ -605,43 +605,43 @@ void fn_800CC9C0(CEnemy* self)
 
 // Grunt that a warrior (partner) carries: it takes part in the animation 0xB00 of the warrior. When it is thrown or falls off
 // (0x1500, 0x1600) its box becomes small until it has landed.
-void fn_800CCAB4(CEnemy* self)
+void Grunt__UpdateCarried(CEnemy* self)
 {
     CEnemy* warrior = self->partner;
     Vec3f unused;       // the original has room for it
     if (self->busy) {
-        if (gTime.prevTime - self->busySince > 6.0f) CEnemy_SetState(self, kStateIdle);
+        if (gTime.prevTime - self->busySince > 6.0f) CEnemy__SetState(self, kStateIdle);
         return;
     }
     switch (self->statePhase) {
     case 0:
         self->event = CurrentAnim(self);
-        fn_800B6808(self, 1);
+        CEnemy__SetPhase(self, 1);
         break;
     case 1:
         if (CurrentAnim(self) == 0x1500 || CurrentAnim(self) == 0x1600) {
-            fn_800D7AF4(self, 0.5f, 0.1f, 0.5f, -100.0f);
+            CEnemy__SetBox(self, 0.5f, 0.1f, 0.5f, -100.0f);
             self->gravity = -9.81f;
-            fn_800B6808(self, 5);
+            CEnemy__SetPhase(self, 5);
             self->busy = 1;
             self->health = 1.2f;
             self->busySince = gTime.prevTime;
         } else {
-            if (CurrentAnim(self) != self->event) CActor_StartAnimation(self, (U16)self->event, 1, 0, 0);
-            if (CurrentAnim(warrior) == 0xB00) fn_802B01AC((char*)&self->ts->players[0], 1.0f);
-            else fn_802B01AC((char*)&self->ts->players[0], 0.0f);
+            if (CurrentAnim(self) != self->event) CActor__StartAnimation(self, (U16)self->event, 1, 0, 0);
+            if (CurrentAnim(warrior) == 0xB00) AnimPlayer__SetRate((char*)&self->ts->players[0], 1.0f);
+            else AnimPlayer__SetRate((char*)&self->ts->players[0], 0.0f);
         }
         break;
     case 5:
-        fn_800D7AF4(self, 0.5f, 0.8f, 0.5f, -100.0f);
-        CEnemy_SetState(self, kStateIdle);
+        CEnemy__SetBox(self, 0.5f, 0.8f, 0.5f, -100.0f);
+        CEnemy__SetState(self, kStateIdle);
         break;
     }
 }
 
 // Grunt that a warrior (partner) picks up: waits for it, climbs onto it from its place and takes the pose for its number
 // (event, from 1).
-void fn_800CCC6C(CEnemy* self)
+void Grunt__UpdateMount(CEnemy* self)
 {
     CEnemy* warrior = self->partner;
     Vec3f v;
@@ -649,48 +649,48 @@ void fn_800CCC6C(CEnemy* self)
         ZeroVec(v);
         self->vel = v;
         self->moveOn = 0;
-        CEnemy_SetState(self, kStateSpecialEnd);
+        CEnemy__SetState(self, kStateSpecialEnd);
         return;
     }
     if (self->busy) {
-        if (gTime.prevTime - self->busySince > 6.0f) CEnemy_SetState(self, kStateIdle);
+        if (gTime.prevTime - self->busySince > 6.0f) CEnemy__SetState(self, kStateIdle);
         return;
     }
     switch (self->statePhase) {
     case 0:
         self->moveOn = 0;
         self->wantedSpeed = 0.0f;
-        CActor_StartAnimation(self, 0x100, 0, 0, 0);
-        fn_800B6808(self, 4);
+        CActor__StartAnimation(self, 0x100, 0, 0, 0);
+        CEnemy__SetPhase(self, 4);
         break;
     case 4:
         // The warrior sets phase 1.
-        if (warrior && warrior->state != kStateSpecial) CEnemy_SetState(self, kStateIdle);
+        if (warrior && warrior->state != kStateSpecial) CEnemy__SetState(self, kStateIdle);
         break;
     case 1:
         self->rot.Assign(warrior->rot);
         self->CActor::pos = warrior->CActor::pos;
-        CActor_StartAnimation(self, 0xE00, 0, 0, 0);
-        fn_800B6808(self, 5);
+        CActor__StartAnimation(self, 0xE00, 0, 0, 0);
+        CEnemy__SetPhase(self, 5);
         WaitForAnim(self);
         break;
     case 5:
         if (CurrentAnim(self) == 0xF00 || CurrentAnim(self) == 0x1100 || CurrentAnim(self) == 0x1300) {
             switch (self->event) {
-            case 1: CActor_StartAnimation(self, 0x1000, 1, 0, 0); break;
-            case 2: CActor_StartAnimation(self, 0x1200, 1, 0, 0); break;
-            case 3: CActor_StartAnimation(self, 0x1400, 1, 0, 0); break;
+            case 1: CActor__StartAnimation(self, 0x1000, 1, 0, 0); break;
+            case 2: CActor__StartAnimation(self, 0x1200, 1, 0, 0); break;
+            case 3: CActor__StartAnimation(self, 0x1400, 1, 0, 0); break;
             }
-            CEnemy_SetState(self, kStateSpecialEnd);
+            CEnemy__SetState(self, kStateSpecialEnd);
         } else {
             ZeroVec(v);
             self->gravity = 0.0f;
             self->onGround = 0;
             self->ts->scriptFlags &= ~0x10000000;
             switch (self->event) {
-            case 1: CActor_StartAnimation(self, 0xF00, 0, 0, 0); break;
-            case 2: CActor_StartAnimation(self, 0x1100, 0, 0, 0); break;
-            case 3: CActor_StartAnimation(self, 0x1300, 0, 0, 0); break;
+            case 1: CActor__StartAnimation(self, 0xF00, 0, 0, 0); break;
+            case 2: CActor__StartAnimation(self, 0x1100, 0, 0, 0); break;
+            case 3: CActor__StartAnimation(self, 0x1300, 0, 0, 0); break;
             }
             WaitForAnim(self);
         }
@@ -700,12 +700,12 @@ void fn_800CCC6C(CEnemy* self)
 
 // Warrior: goes to a grunt (partner), picks it up when it is within 2 m and ties it to the bone for riders. Gives up when the
 // way is blocked or the grunt is more than 10 m away.
-void fn_800CCF98(CEnemy* self)
+void Warrior__UpdatePickUpGrunt(CEnemy* self)
 {
     if (self->busy) {
         if (gGame->cutscenePlayer->flags & kCutsceneRunning) {
             self->busy = 0;
-            CEnemy_SetState(self, kStateIdle);
+            CEnemy__SetState(self, kStateIdle);
         }
         return;
     }
@@ -715,14 +715,14 @@ void fn_800CCF98(CEnemy* self)
         self->wantedYaw = self->aimYaw;
         self->unk_A34 = Abs(self->aimTurn) * 0.125f;
         self->unk_A28 = 1;
-        CActor_StartAnimation(self, 0x600, 0, 0, 0);
-        fn_800B6808(self, 1);
+        CActor__StartAnimation(self, 0x600, 0, 0, 0);
+        CEnemy__SetPhase(self, 1);
         WaitForAnim(self);
         break;
     case 1: {
         float distSq = LenSq(self->Pos() - self->partner->CActor::pos);
         if (distSq > 4.0f) {
-            if (CurrentAnim(self) != 0x200 && CurrentAnim(self) != 0xA00) CActor_StartAnimation(self, 0x200, 1, 0, 0);
+            if (CurrentAnim(self) != 0x200 && CurrentAnim(self) != 0xA00) CActor__StartAnimation(self, 0x200, 1, 0, 0);
             self->moveOn = 1;
             self->wantedSpeed = 2.5f;
         }
@@ -730,38 +730,38 @@ void fn_800CCF98(CEnemy* self)
         self->unk_A34 = 0.0f;
         self->unk_A28 = 1;
         self->turnOn = 1;
-        if (fn_800D5BC8(self, 1.5f)) {
+        if (CActor__IsWayAheadBlocked(self, 1.5f)) {
             self->teleportPoints = 0;       // for a warrior: collects grunts
             self->moveOn = 0;
-            CMover_MoveForward(self, 0.0f);
-            CEnemy_SetState(self, kStateIdle);
+            CMover__MoveForward(self, 0.0f);
+            CEnemy__SetState(self, kStateIdle);
             break;
         }
         if (distSq > 100.0f) {
-            CEnemy_SetState(self, kStateIdle);
+            CEnemy__SetState(self, kStateIdle);
             break;
         }
         if (distSq < 4.0f || CurrentAnim(self) == 0xA00) {
             if (CurrentAnim(self) != 0xA00) {
-                CMover_MoveForward(self, 0.0f);
+                CMover__MoveForward(self, 0.0f);
                 self->moveOn = 0;
-                CActor_StartAnimation(self, 0xA00, 1, 0, 0);
+                CActor__StartAnimation(self, 0xA00, 1, 0, 0);
                 WaitForAnim(self);
             } else {
                 CEnemy* grunt = self->partner;
                 ActorInterface& body = *self;
                 IgnoreActor(grunt, &body);
                 grunt->CActor::pos = self->CActor::pos;
-                fn_80250BD4(grunt, self);
-                fn_800B6808(grunt, 1);
+                CProtagonist__AttachTo(grunt, self);
+                CEnemy__SetPhase(grunt, 1);
                 // gunkHits is the number of helpers here.
                 self->helpers[self->gunkHits] = grunt;
                 self->gunkHits++;
-                fn_800B6830(grunt, self);
-                fn_800B6838((char*)grunt, self->gunkHits);
-                CMover_MoveForward(self, 0.0f);
+                CEnemy__SetPartner(grunt, self);
+                CEnemy__SetEvent((char*)grunt, self->gunkHits);
+                CMover__MoveForward(self, 0.0f);
                 self->moveOn = 0;
-                fn_800B6808(self, 5);
+                CEnemy__SetPhase(self, 5);
                 WaitForAnim(self);
             }
         }
@@ -770,36 +770,36 @@ void fn_800CCF98(CEnemy* self)
     case 5:
         if (!self->trails[self->gunkHits - 1]) {
             U8 bone;
-            CActor_GetBoneMatrix(self, "riderbone", &bone);
-            self->trails[self->gunkHits - 1] = fn_8028646C(self->partner, self, fn_8023B9D0(self, bone), 0, 0.0f, 0.0f);
+            CActor__GetBoneMatrix(self, "riderbone", &bone);
+            self->trails[self->gunkHits - 1] = Attacher__AttachActorToBone(self->partner, self, CActor__GetBoneById(self, bone), 0, 0.0f, 0.0f);
             WaitForAnim(self);
         } else {
-            CEnemy_SetState(self, kStateIdle);
+            CEnemy__SetState(self, kStateIdle);
         }
         break;
     }
 }
 
 // State "holdingbridge": only an animation.
-void fn_800CD408(CEnemy* self)
+void CEnemy__UpdateHoldBridge(CEnemy* self)
 {
     if (self->statePhase == 0) {
-        CActor_StartAnimation(self, 0x1800, 1, 0, 0);
-        fn_800B6808(self, 1);
+        CActor__StartAnimation(self, 0x1800, 1, 0, 0);
+        CEnemy__SetPhase(self, 1);
     }
 }
 
 // State "jumptopoint": jumps to the point in effectPos, turns to the nearest avatar after the landing and unlocks the state.
-void fn_800CD45C(CEnemy* self)
+void CEnemy__UpdateJumpToPoint(CEnemy* self)
 {
     if (self->busy) return;
     switch (self->statePhase) {
     case 0: {
-        if (self->kind == ENEMY_GRUNT) CActor_StartAnimation(self, 0x1600, 0, 0, 0);
+        if (self->kind == ENEMY_GRUNT) CActor__StartAnimation(self, 0x1600, 0, 0, 0);
         Vec3f* vel = &self->vel;
         float up = RANDOM(4.0f, 6.0f);
         vel->Set(0.0f, up, 0.0f);
-        fn_801B6534(&self->ballistic, &self->CActor::pos, &self->effectPos, vel, 0, 0, self->gravity);
+        MathUtil__StartBallisticPathTo(&self->ballistic, &self->CActor::pos, &self->effectPos, vel, 0, 0, self->gravity);
         TurnToward(self, self->effectPos);
         self->wantedYaw = self->aimYaw;
         self->unk_A34 = 0.25f;
@@ -812,67 +812,67 @@ void fn_800CD45C(CEnemy* self)
         if (!self->onGround) return;
         self->vel = lbl_803D613C;
         Vec3f point = self->CActor::pos;
-        point = ((CActor*)fn_80118788(&point))->pos;
-        CEnemy_TurnToward(self, &point);
+        point = ((CActor*)FindNearestAvatar(&point))->pos;
+        CEnemy__TurnToward(self, &point);
         self->wantedYaw = self->aimYaw;
         self->unk_A28 = 1;
         self->turnOn = 1;
         switch (self->kind) {
         case ENEMY_GRUNT:
-            CActor_StartAnimation(self, 0x400, 1, 0, 0);
+            CActor__StartAnimation(self, 0x400, 1, 0, 0);
             WaitForAnim(self);
             self->unk_A34 = Abs(self->aimTurn) * (1.0f / 9.0f);
             break;
         case ENEMY_WARRIOR:
-            CActor_StartAnimation(self, 0x600, 1, 0, 0);
+            CActor__StartAnimation(self, 0x600, 1, 0, 0);
             WaitForAnim(self);
             self->unk_A34 = Abs(self->aimTurn) * (1.0f / 8.0f);
             break;
         }
-        fn_800B6808(self, 5);
+        CEnemy__SetPhase(self, 5);
         break;
     }
     case 5:
         self->stateLocked = 0;
-        CEnemy_SetState(self, kStateIdle);
+        CEnemy__SetState(self, kStateIdle);
         break;
     }
 }
 
 // State "freeze": stands still and is not updated any more.
-void fn_800CD6BC(CEnemy* self)
+void CEnemy__UpdateFreeze(CEnemy* self)
 {
     if (self->statePhase) return;
     switch (self->kind) {
     case ENEMY_GRUNT:
-        CActor_StartAnimation(self, 0x800, 1, 0, 0);
+        CActor__StartAnimation(self, 0x800, 1, 0, 0);
         break;
     case ENEMY_SHAMAN:
-        CActor_StartAnimation(self, 0x400, 1, 0, 0);
+        CActor__StartAnimation(self, 0x400, 1, 0, 0);
         break;
     }
     self->moveOn = 0;
     self->turnOn = 0;
-    fn_8020B5C8(self, 1);
-    fn_801E3D78(self, 1);
+    CSimple__HideShadow(self, 1);
+    CFloater__SetStationary(self, 1);
     self->envActive = 0;
     self->envActiveLocked = 1;
-    CSimple_UpdateCollisionMask(self);
-    fn_800B6808(self, 1);
+    CSimple__UpdateCollisionMask(self);
+    CEnemy__SetPhase(self, 1);
 }
 
 // State "AttackActor": the actor to attack is in partner. Runs the attack for the kind of the enemy.
-void fn_800CD780(CEnemy* self)
+void CEnemy__UpdateAttackActor(CEnemy* self)
 {
     switch (self->kind) {
-    case ENEMY_IMP: fn_800CDC4C(self); break;
-    case ENEMY_STALKER: fn_800CDA28(self); break;
-    case ENEMY_SPIDER: fn_800CD7D8(self); break;
+    case ENEMY_IMP: Imp__UpdateAttackActor(self); break;
+    case ENEMY_STALKER: Stalker__UpdateAttackActor(self); break;
+    case ENEMY_SPIDER: Spider__UpdateAttackActor(self); break;
     }
 }
 
 // Spider: hits with the right hand in the first 15 frames of the attack, then with the left one.
-void fn_800CD7D8(CEnemy* self)
+void Spider__UpdateAttackActor(CEnemy* self)
 {
     ts_Actor* ts = self->ts;
     if (ts->threads[TS_THREAD_ANIM]->label == 0x300) {
@@ -884,7 +884,7 @@ void fn_800CD7D8(CEnemy* self)
     case 0:
         self->event = 0;
         TurnToward(self, self->partner->CActor::pos);
-        fn_800B6808(self, 1);
+        CEnemy__SetPhase(self, 1);
         break;
     case 1:
         if (!self->event) {
@@ -892,7 +892,7 @@ void fn_800CD7D8(CEnemy* self)
             self->turnOn = 1;
             self->wantedYaw = self->aimYaw;
             self->unk_A34 = 0.25f;
-            CActor_StartAnimation(self, 0xB00, 1, 0, 0);
+            CActor__StartAnimation(self, 0xB00, 1, 0, 0);
             self->event = 1;
         } else {
             TurnToward(self, self->partner->CActor::pos);
@@ -904,8 +904,8 @@ void fn_800CD7D8(CEnemy* self)
             self->unk_A34 = 0.0f;
             if (self->aimDistSq <= self->attackRangeSq) {
                 self->moveOn = 0;
-                CMover_MoveForward(self, 0.0f);
-                fn_800B6808(self, 5);
+                CMover__MoveForward(self, 0.0f);
+                CEnemy__SetPhase(self, 5);
                 self->event = 2;
             }
         }
@@ -917,9 +917,9 @@ void fn_800CD7D8(CEnemy* self)
         self->unk_A28 = 1;
         self->turnOn = 1;
         if (self->aimDistSq > self->attackRangeSq + 1.5f) {
-            fn_800B6808(self, 0);
+            CEnemy__SetPhase(self, 0);
         } else {
-            CActor_StartAnimation(self, 0x300, 1, 0, 0);
+            CActor__StartAnimation(self, 0x300, 1, 0, 0);
             WaitForAnim(self);
         }
         break;
@@ -927,14 +927,14 @@ void fn_800CD7D8(CEnemy* self)
 }
 
 // Stalker: walks to the actor at 1 m/s and hits with the right hand.
-void fn_800CDA28(CEnemy* self)
+void Stalker__UpdateAttackActor(CEnemy* self)
 {
     if (self->busy) return;
     switch (self->statePhase) {
     case 0:
         self->event = 0;
         TurnToward(self, self->partner->CActor::pos);
-        fn_800B6808(self, 1);
+        CEnemy__SetPhase(self, 1);
         break;
     case 1:
         if (!self->event) {
@@ -942,7 +942,7 @@ void fn_800CDA28(CEnemy* self)
             self->turnOn = 1;
             self->wantedYaw = self->aimYaw;
             self->unk_A34 = 0.25f;
-            CActor_StartAnimation(self, 0x900, 1, 0, 0);
+            CActor__StartAnimation(self, 0x900, 1, 0, 0);
             self->event = 1;
         } else {
             TurnToward(self, self->partner->CActor::pos);
@@ -954,8 +954,8 @@ void fn_800CDA28(CEnemy* self)
             self->unk_A34 = 0.0f;
             if (self->aimDistSq <= self->attackRangeSq) {
                 self->moveOn = 0;
-                CMover_MoveForward(self, 0.0f);
-                fn_800B6808(self, 5);
+                CMover__MoveForward(self, 0.0f);
+                CEnemy__SetPhase(self, 5);
                 self->event = 2;
             }
         }
@@ -967,10 +967,10 @@ void fn_800CDA28(CEnemy* self)
         self->unk_A28 = 1;
         self->turnOn = 1;
         if (self->aimDistSq > self->attackRangeSq + 1.5f) {
-            fn_800B6808(self, 0);
+            CEnemy__SetPhase(self, 0);
         } else {
             self->fireBone = kPartHandRight;
-            CActor_StartAnimation(self, 0x500, 1, 0, 0);
+            CActor__StartAnimation(self, 0x500, 1, 0, 0);
             WaitForAnim(self);
         }
         break;
@@ -978,7 +978,7 @@ void fn_800CDA28(CEnemy* self)
 }
 
 // Imp: runs to the actor at 4.83 m/s and attacks. The part that hits depends on the animation.
-void fn_800CDC4C(CEnemy* self)
+void Imp__UpdateAttackActor(CEnemy* self)
 {
     switch (CurrentAnim(self)) {
     case 0xA00: self->fireBone = kPartFootLeft; break;
@@ -991,7 +991,7 @@ void fn_800CDC4C(CEnemy* self)
     case 0:
         self->event = 0;
         TurnToward(self, self->partner->CActor::pos);
-        fn_800B6808(self, 1);
+        CEnemy__SetPhase(self, 1);
         break;
     case 1:
         if (!self->event) {
@@ -999,7 +999,7 @@ void fn_800CDC4C(CEnemy* self)
             self->turnOn = 1;
             self->wantedYaw = self->aimYaw;
             self->unk_A34 = 0.25f;
-            CActor_StartAnimation(self, 0x200, 1, 0, 0);
+            CActor__StartAnimation(self, 0x200, 1, 0, 0);
             self->event = 1;
         } else {
             TurnToward(self, self->partner->CActor::pos);
@@ -1011,8 +1011,8 @@ void fn_800CDC4C(CEnemy* self)
             self->unk_A34 = 0.0f;
             if (self->aimDistSq <= self->attackRangeSq) {
                 self->moveOn = 0;
-                CMover_MoveForward(self, 0.0f);
-                fn_800B6808(self, 5);
+                CMover__MoveForward(self, 0.0f);
+                CEnemy__SetPhase(self, 5);
                 self->event = 2;
             }
         }
@@ -1024,9 +1024,9 @@ void fn_800CDC4C(CEnemy* self)
         self->unk_A28 = 1;
         self->turnOn = 1;
         if (self->aimDistSq > self->attackRangeSq + 1.5f) {
-            fn_800B6808(self, 0);
+            CEnemy__SetPhase(self, 0);
         } else {
-            CActor_StartAnimation(self, 0x800, 1, 0, 0);
+            CActor__StartAnimation(self, 0x800, 1, 0, 0);
             WaitForAnim(self);
         }
         break;

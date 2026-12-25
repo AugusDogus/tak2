@@ -5,7 +5,7 @@
 
 inline void* operator new(unsigned, void* p) { return p; }
 
-extern "C" GroundDecalSet* fn_802EA7DC(GroundDecalSet* self, GroundDecalMgr* mgr)
+extern "C" GroundDecalSet* GroundDecalSet__Construct(GroundDecalSet* self, GroundDecalMgr* mgr)
 {
     new (&self->decals) PoolList<GroundDecal>(16, 32);
     self->mgr = mgr;

@@ -11,7 +11,7 @@
 #include "game/weapons.h"
 #include "game/world.h"
 
-// Where the holder has the weapon: the bone that fn_80084CC0 looks up.
+// Where the holder has the weapon: the bone that Weapon__GetBone looks up.
 enum WeaponPart {
     kPartHandLeft = 0,
     kPartHandRight = 1,
@@ -48,7 +48,7 @@ enum {
     kWeaponAtBoneStart = 4      // held at the start of the bone, not at its end
 };
 
-// Flag of fn_80086118.
+// Flag of Weapon__StartAnimation.
 enum { kWeaponAnimSecondPlayer = 0x100 };
 
 // The last level that can have a bit in WeaponRecord::levels.
@@ -71,20 +71,20 @@ template <int N> struct ColliderBuffer : Colliders {
 };
 
 extern "C" {
-Vec3f GetBoneStart(void* actor, int bone) asm("fn_8023BF5C");
+Vec3f GetBoneStart(void* actor, int bone) asm("CActor__GetBoneStartPos");
 void SortPointers(void*, int, int, int (*)(const void*, const void*)) asm("qsort");
 
-void fn_80084C18(Weapon* self);
-int fn_80084CB0(Weapon* self);
-Vec3f fn_80086178(Weapon* self, CActor* owner, int part, U8* boneOut);
-Weapon* fn_80086448(WeaponInventory* self);
-int fn_800864C0(WeaponInventory* self);
-int fn_80086538(WeaponInventory* self, int type);
-int fn_80086580(WeaponInventory* self, int slot);
-WeaponDef* fn_800869D8(WeaponRegistry* self, U32 type);
-Weapon* fn_80086A68(WeaponRegistry* self, int type);
-void fn_80086AB0(WeaponRegistry* self, GP(Weapon)* slot);
-int fn_80086AF4(const void* a, const void* b);
+void Weapon__Hide(Weapon* self);
+int Weapon__IsHidden(Weapon* self);
+Vec3f Weapon__GetBonePos(Weapon* self, CActor* owner, int part, U8* boneOut);
+Weapon* WeaponInventory__SelectNext(WeaponInventory* self);
+int WeaponInventory__FindEmptySlot(WeaponInventory* self);
+int WeaponInventory__FindSlot(WeaponInventory* self, int type);
+int WeaponInventory__Refill(WeaponInventory* self, int slot);
+WeaponDef* WeaponRegistry__Find(WeaponRegistry* self, U32 type);
+Weapon* WeaponRegistry__CreateWeapon(WeaponRegistry* self, int type);
+void WeaponRegistry__DestroyWeapon(WeaponRegistry* self, GP(Weapon)* slot);
+int WeaponRegistry__CompareTypes(const void* a, const void* b);
 }
 
 // ---- Definitions ----
@@ -122,7 +122,7 @@ void WeaponDef::Init(const WeaponParams* params)
 }
 
 // Deletes a weapon that the definition made.
-extern "C" void fn_8008490C(WeaponDef* self, Weapon* weapon)
+extern "C" void WeaponDef__DestroyWeapon(WeaponDef* self, Weapon* weapon)
 {
     if (weapon) {
         weapon->~Weapon();
@@ -150,21 +150,21 @@ Weapon::Weapon(WeaponDef* d)
     ref.lods = 0;
     if (ref.model) {
         Instance__Initialize((char*)model, 0, 3);
-        fn_801BD5C4(&ref, model, &Ts(this)->actorInfo, 1);
-        int skeleton = fn_8026F790((char*)model);
+        Instance__InitFromModel(&ref, model, &Ts(this)->actorInfo, 1);
+        int skeleton = Instance__GetSkeleton((char*)model);
         if (skeleton) ((ts_Actor*)model)->mixer = (AnimMixer*)AnimMixer__Create(3, skeleton);
         chains = (BoneChainSet*)BoneChainSet__CreateFromModel(model);
         if (chains) BoneChainSet__SetupAll((char*)chains);
         model->mtx.SetIdentity();
-        fn_80084C18(this);
-        fn_8029AEA0(model, 0, 0);
+        Weapon__Hide(this);
+        SceneMgr__AttachInstance(model, 0, 0);
         if (d->flags & kWeaponHolographic) Instance__SetHolographic(model, 1);
     } else {
         Instance__Initialize((char*)model, 0, 0);
         chains = 0;
         memset(model, 0, sizeof(Instance));
         model->mtx.SetIdentity();
-        fn_80084C18(this);
+        Weapon__Hide(this);
     }
     unk_08 = 0.0f;
     count = def->maxCount;
@@ -175,9 +175,9 @@ Weapon::~Weapon()
     if (model) {
         if (def->modelId) {
             SceneMgr__DetachInstance(model, 0);
-            fn_801BDA3C(model);
+            Instance__Release(model);
         }
-        fn_8026F764((char*)model);
+        Instance__DestroyMixer((char*)model);
         MemFree(model);
         model = 0;
         if (chains) BoneChainSet__Destroy((char*)chains, 3);
@@ -185,14 +185,14 @@ Weapon::~Weapon()
 }
 
 // Hides the weapon and stops its emitter.
-extern "C" void fn_80084C18(Weapon* self)
+extern "C" void Weapon__Hide(Weapon* self)
 {
     self->model->flags |= kInstanceHidden;
     if (self->emitter) Emitter__Deactivate((void*)self->emitter);
 }
 
 // Shows the weapon at its first size and starts its emitter.
-extern "C" void fn_80084C54(Weapon* self)
+extern "C" void Weapon__Show(Weapon* self)
 {
     self->scale = self->def->startScale;
     self->model->flags &= ~kInstanceHidden;
@@ -201,97 +201,97 @@ extern "C" void fn_80084C54(Weapon* self)
 }
 
 // Whether the weapon is hidden.
-extern "C" int fn_80084CB0(Weapon* self) { return self->model->flags & kInstanceHidden; }
+extern "C" int Weapon__IsHidden(Weapon* self) { return self->model->flags & kInstanceHidden; }
 
 // Id of the bone of the owner that is meant by a WeaponPart; 0 if there is none.
-extern "C" U8 fn_80084CC0(Weapon* self, CActor* owner, int part)
+extern "C" U8 Weapon__GetBone(Weapon* self, CActor* owner, int part)
 {
     U8 bone = 0;
     switch (part) {
     case kPartHandLeft:
-        CActor_GetBoneMatrix(owner, "handleft", &bone);
+        CActor__GetBoneMatrix(owner, "handleft", &bone);
         break;
     case kPartHandRight:
-        CActor_GetBoneMatrix(owner, "handright", &bone);
+        CActor__GetBoneMatrix(owner, "handright", &bone);
         break;
     case kPartCannon:
-        CActor_GetBoneMatrix(owner, "cannon", &bone);
+        CActor__GetBoneMatrix(owner, "cannon", &bone);
         break;
     case kPartMouth:
-        CActor_GetBoneMatrix(owner, "mouth", &bone);
+        CActor__GetBoneMatrix(owner, "mouth", &bone);
         break;
     case kPartBlowgun:
-        CActor_GetBoneMatrix(owner, "blowgun", &bone);
+        CActor__GetBoneMatrix(owner, "blowgun", &bone);
         break;
     case kPartEyeball:
-        CActor_GetBoneMatrix(owner, "at eyeball", &bone);
-        if (bone == 0) CActor_GetBoneMatrix(owner, "eyeball", &bone);
+        CActor__GetBoneMatrix(owner, "at eyeball", &bone);
+        if (bone == 0) CActor__GetBoneMatrix(owner, "eyeball", &bone);
         break;
     case kPartMain:
-        CActor_GetBoneMatrix(owner, "main", &bone);
+        CActor__GetBoneMatrix(owner, "main", &bone);
         break;
     case kPartNamed:
-        CActor_GetBoneMatrix(owner, self->unk_10, &bone);
+        CActor__GetBoneMatrix(owner, self->unk_10, &bone);
         break;
     case kPartRattle:
-        CActor_GetBoneMatrix(owner, "rattle", &bone);
+        CActor__GetBoneMatrix(owner, "rattle", &bone);
         break;
     case kPartHead:
-        CActor_GetBoneMatrix(owner, "head", &bone);
+        CActor__GetBoneMatrix(owner, "head", &bone);
         break;
     case kPartBarrel:
-        CActor_GetBoneMatrix(owner, "Barrel", &bone);
+        CActor__GetBoneMatrix(owner, "Barrel", &bone);
         break;
     case kPartPelvis:
-        CActor_GetBoneMatrix(owner, "Pelvis", &bone);
+        CActor__GetBoneMatrix(owner, "Pelvis", &bone);
         break;
     case kPartStaff:
-        CActor_GetBoneMatrix(owner, "Staff", &bone);
+        CActor__GetBoneMatrix(owner, "Staff", &bone);
         break;
     case kPartJaw:
-        CActor_GetBoneMatrix(owner, "jaw", &bone);
+        CActor__GetBoneMatrix(owner, "jaw", &bone);
         break;
     case kPartClub:
-        CActor_GetBoneMatrix(owner, "club", &bone);
+        CActor__GetBoneMatrix(owner, "club", &bone);
         break;
     case kPartClub1:
-        CActor_GetBoneMatrix(owner, "club1", &bone);
+        CActor__GetBoneMatrix(owner, "club1", &bone);
         break;
     case kPartFootRight:
-        CActor_GetBoneMatrix(owner, "footright", &bone);
+        CActor__GetBoneMatrix(owner, "footright", &bone);
         break;
     case kPartFootLeft:
-        CActor_GetBoneMatrix(owner, "footleft", &bone);
+        CActor__GetBoneMatrix(owner, "footleft", &bone);
         break;
     case kPartHandRight2:
-        CActor_GetBoneMatrix(owner, "handright", &bone);
+        CActor__GetBoneMatrix(owner, "handright", &bone);
         break;
     case kPartNeck3:
-        CActor_GetBoneMatrix(owner, "neck3", &bone);
+        CActor__GetBoneMatrix(owner, "neck3", &bone);
         break;
     case kPartNeck6:
-        CActor_GetBoneMatrix(owner, "neck6", &bone);
+        CActor__GetBoneMatrix(owner, "neck6", &bone);
         break;
     case kPartThwark:
-        CActor_GetBoneMatrix(owner, "thwark", &bone);
+        CActor__GetBoneMatrix(owner, "thwark", &bone);
         break;
     case kPartBicepLeft:
-        CActor_GetBoneMatrix(owner, "bicepleft", &bone);
+        CActor__GetBoneMatrix(owner, "bicepleft", &bone);
         break;
     case kPartTail1:
-        CActor_GetBoneMatrix(owner, "tail1", &bone);
+        CActor__GetBoneMatrix(owner, "tail1", &bone);
         break;
     case kPartTentacle:
-        CActor_GetBoneMatrix(owner, "tenticle6a", &bone);
+        CActor__GetBoneMatrix(owner, "tenticle6a", &bone);
         break;
     case kPartWeapon:
-        CActor_GetBoneMatrix(owner, "weapon", &bone);
+        CActor__GetBoneMatrix(owner, "weapon", &bone);
         break;
     case kPartTongue:
-        CActor_GetBoneMatrix(owner, "tongue3", &bone);
+        CActor__GetBoneMatrix(owner, "tongue3", &bone);
         break;
     case kPartDreamshaker:
-        CActor_GetBoneMatrix(owner, "dreamshaker", &bone);
+        CActor__GetBoneMatrix(owner, "dreamshaker", &bone);
         break;
     }
     return bone;
@@ -308,13 +308,13 @@ static inline Vec3f LinkVelocity(const DynamicBoneChain* chain, int i)
 // Poses the weapon at a part of its owner, lets it grow, moves its chains against the objects around them, and advances
 // its animation by `ticks`. Gives the place, the rotation of the hand, and that rotation behind the fixed angles of the
 // definition. Returns 0 while the weapon is hidden or when the bone is scaled to nothing. The last argument is not used.
-extern "C" int fn_80084FD0(Weapon* self, CActor* owner, int part, Mat33* hand, Mat33* turned, Vec3f* place, int ticks, S32*)
+extern "C" int Weapon__UpdatePose(Weapon* self, CActor* owner, int part, Mat33* hand, Mat33* turned, Vec3f* place, int ticks, S32*)
 {
     int hasBones = 1;
     if (!owner->ts->skeleton) hasBones = 0;
-    if (fn_80084CB0(self)) return 0;
+    if (Weapon__IsHidden(self)) return 0;
     U8 bone;
-    if (hasBones) *place = fn_80086178(self, owner, part, &bone);
+    if (hasBones) *place = Weapon__GetBonePos(self, owner, part, &bone);
     else *place = owner->pos;
 
     if (self->def->flags & kWeaponGrowByFactor) self->scale += self->scale * self->def->growRate * gTime.dt;
@@ -326,9 +326,9 @@ extern "C" int fn_80084FD0(Weapon* self, CActor* owner, int part, Mat33* hand, M
     if (LenSq(self->def->angles) > 0.0f) fixed.SetEuler(self->def->angles);
     if (!(self->def->flags & kWeaponFollowActor) && hasBones) {
         Mat33 r;
-        fn_8023BCCC(owner, bone, &r);
+        CActor__GetBoneModelRotation(owner, bone, &r);
         if (Abs(r.m[0]) < 1e-7f && Abs(r.m[4]) < 1e-7f && Abs(r.m[8]) < 1e-7f) return 0;
-        fn_8020CDD8(&r);
+        Matrix3__Orthonormalize(&r);
         *hand = r * owner->Rot();
     } else {
         *hand = owner->rot;
@@ -345,8 +345,8 @@ extern "C" int fn_80084FD0(Weapon* self, CActor* owner, int part, Mat33* hand, M
         Vec3f lo;
         Vec3f hi;
         BoneChainSet__SetTimeScale(self->chains, gTime.dt);
-        if (WindMgr__CollectActive(0, 0x10)) fn_80289F10(0, 0);
-        fn_80239E6C(self->chains, &lo, &hi, 0);
+        if (WindMgr__CollectActive(0, 0x10)) WindMgr__TransformForces(0, 0);
+        BoneChainSet__GetBounds(self->chains, &lo, &hi, 0);
         CQueryAabb query;
         query.box.Set(lo, hi);
         gCollision->pool.Rewind();
@@ -363,29 +363,29 @@ extern "C" int fn_80084FD0(Weapon* self, CActor* owner, int part, Mat33* hand, M
     if (Ts(self)->mixer) {
         if (self->def->flags & kWeaponAnimateWithOwner) {
             Ts(self)->players[0].frame = owner->ts->players[0].frame;
-            fn_802B0D6C(Ts(self)->mixer, 0, 1);
+            AnimMixer__Update(Ts(self)->mixer, 0, 1);
         } else {
-            fn_802B0D6C(Ts(self)->mixer, ticks, 1);
+            AnimMixer__Update(Ts(self)->mixer, ticks, 1);
         }
     }
     return 1;
 }
 
 // Plays an animation on the weapon. allBones: also those that the animation does not name.
-extern "C" void fn_80086118(Weapon* self, void* animation, int flags, int allBones)
+extern "C" void Weapon__StartAnimation(Weapon* self, void* animation, int flags, int allBones)
 {
     if (flags & kWeaponAnimSecondPlayer) Instance__StartAnimation(self, self->model, animation, flags, allBones, 0, 1);
     else Instance__StartAnimation(self, self->model, animation, flags, allBones, 0, 0);
 }
 
 // Place of a WeaponPart of the owner in the world. boneOut may be 0.
-extern "C" Vec3f fn_80086178(Weapon* self, CActor* owner, int part, U8* boneOut)
+extern "C" Vec3f Weapon__GetBonePos(Weapon* self, CActor* owner, int part, U8* boneOut)
 {
-    U8 bone = fn_80084CC0(self, owner, part);
+    U8 bone = Weapon__GetBone(self, owner, part);
     if (boneOut) *boneOut = bone;
     Vec3f pos;
     if (self->def->flags & kWeaponAtBoneStart) pos = GetBoneStart(owner, bone);
-    else pos = CActor_GetBonePos(owner, bone);
+    else pos = CActor__GetBonePos(owner, bone);
     return pos;
 }
 
@@ -401,18 +401,18 @@ WeaponInventory::WeaponInventory(WeaponRegistry* r)
 
 WeaponInventory::~WeaponInventory()
 {
-    for (unsigned i = 0; i < kWeaponNone; i++) fn_80086AB0(registry, &slots[i]);
+    for (unsigned i = 0; i < kWeaponNone; i++) WeaponRegistry__DestroyWeapon(registry, &slots[i]);
 }
 
 // Gives a weapon of a type, or fills up the one that is there. 0 if that fails.
-extern "C" int fn_800862D4(WeaponInventory* self, int type)
+extern "C" int WeaponInventory__Add(WeaponInventory* self, int type)
 {
-    int slot = fn_80086538(self, type);
-    if (slot != kWeaponNone) return fn_80086580(self, slot);
-    int empty = fn_800864C0(self);
+    int slot = WeaponInventory__FindSlot(self, type);
+    if (slot != kWeaponNone) return WeaponInventory__Refill(self, slot);
+    int empty = WeaponInventory__FindEmptySlot(self);
     int added = 0;
     if (empty) {
-        Weapon* weapon = fn_80086A68(self->registry, type);
+        Weapon* weapon = WeaponRegistry__CreateWeapon(self->registry, type);
         self->slots[empty] = weapon;
         added = 1;
         if (!weapon) added = 0;
@@ -421,9 +421,9 @@ extern "C" int fn_800862D4(WeaponInventory* self, int type)
 }
 
 // Selects the weapon of a type and returns it. Without one nothing is selected.
-extern "C" Weapon* fn_80086358(WeaponInventory* self, int type)
+extern "C" Weapon* WeaponInventory__Select(WeaponInventory* self, int type)
 {
-    int slot = fn_80086538(self, type);
+    int slot = WeaponInventory__FindSlot(self, type);
     Weapon* weapon;
     if (slot != kWeaponNone) {
         self->current = slot;
@@ -437,17 +437,17 @@ extern "C" Weapon* fn_80086358(WeaponInventory* self, int type)
 
 // The selected weapon. If its slot has become empty, the next one with shots left is selected.
 // All callers pass 1 as the second argument, which is not used.
-extern "C" Weapon* fn_800863A8(WeaponInventory* self, int)
+extern "C" Weapon* WeaponInventory__GetCurrent(WeaponInventory* self, int)
 {
     if (self->current == kWeaponNone) return 0;
-    if (!self->slots[self->current]) fn_80086448(self);
+    if (!self->slots[self->current]) WeaponInventory__SelectNext(self);
     return self->slots[self->current];
 }
 
 // Type of the selected weapon, kWeaponNone without one.
-extern "C" int fn_8008640C(WeaponInventory* self)
+extern "C" int WeaponInventory__GetCurrentType(WeaponInventory* self)
 {
-    Weapon* weapon = fn_800863A8(self, 1);
+    Weapon* weapon = WeaponInventory__GetCurrent(self, 1);
     int type;
     if (weapon) type = weapon->def->type;
     else type = kWeaponNone;
@@ -464,7 +464,7 @@ static inline int NextSlot(int i)
 }
 
 // Selects the next weapon that has shots left and returns it; 0 if there is no other.
-extern "C" Weapon* fn_80086448(WeaponInventory* self)
+extern "C" Weapon* WeaponInventory__SelectNext(WeaponInventory* self)
 {
     int i = NextSlot(self->current);
     do {
@@ -479,7 +479,7 @@ extern "C" Weapon* fn_80086448(WeaponInventory* self)
 }
 
 // An empty slot: the selected one, or the first one after it. 0 if all are taken.
-extern "C" int fn_800864C0(WeaponInventory* self)
+extern "C" int WeaponInventory__FindEmptySlot(WeaponInventory* self)
 {
     if (self->current != kWeaponNone && !self->slots[self->current]) return self->current;
     int start = self->current;
@@ -492,7 +492,7 @@ extern "C" int fn_800864C0(WeaponInventory* self)
 }
 
 // Slot with a weapon of a type, or kWeaponNone.
-extern "C" int fn_80086538(WeaponInventory* self, int type)
+extern "C" int WeaponInventory__FindSlot(WeaponInventory* self, int type)
 {
     int i;
     for (i = 0; i < kWeaponNone; i++) {
@@ -503,7 +503,7 @@ extern "C" int fn_80086538(WeaponInventory* self, int type)
 }
 
 // Fills up the weapon in a slot. 0 if the slot is empty.
-extern "C" int fn_80086580(WeaponInventory* self, int slot)
+extern "C" int WeaponInventory__Refill(WeaponInventory* self, int slot)
 {
     Weapon* weapon;
     if (!slot || !(weapon = self->slots[slot])) return 0;
@@ -520,14 +520,14 @@ static inline void Init(WeaponRegistry* self, int n, int owns)
 }
 
 // Constructor of WeaponRegistry.
-extern "C" WeaponRegistry* fn_800865B8(WeaponRegistry* self)
+extern "C" WeaponRegistry* WeaponRegistry__ctor(WeaponRegistry* self)
 {
     Init(self, 8, 1);
     return self;
 }
 
 // Destructor of WeaponRegistry.
-extern "C" void fn_80086624(WeaponRegistry* self, int flags)
+extern "C" void WeaponRegistry__dtor(WeaponRegistry* self, int flags)
 {
     if (self->ownsDefs) {
         unsigned n = self->defs->count;
@@ -550,7 +550,7 @@ static inline void Sort(Array<WeaponDef*>* defs, int (*compare)(const void*, con
 static inline int Register(WeaponRegistry* self, WeaponDef* def) { return self->defs->Add(def); }
 
 // Makes the definitions of the rows that the level needs and sorts them by type. 0 if one could not be made.
-extern "C" int fn_8008674C(WeaponRegistry* self, WeaponRecord* records, unsigned n)
+extern "C" int WeaponRegistry__Load(WeaponRegistry* self, WeaponRecord* records, unsigned n)
 {
     if (n) {
         int level = gWorld->setup->level;
@@ -561,8 +561,8 @@ extern "C" int fn_8008674C(WeaponRegistry* self, WeaponRecord* records, unsigned
             if (r->levels & mask) {
                 if (r->model) {
                     int* ref;
-                    if (r->unk_04) ref = fn_801CB550((void*)"Replace\\", (int)r->model, 0, 0);
-                    else ref = fn_801CB550((void*)"Weapons\\", (int)r->model, 0, 0);
+                    if (r->unk_04) ref = Model__LoadFromDirectory((void*)"Replace\\", (int)r->model, 0, 0);
+                    else ref = Model__LoadFromDirectory((void*)"Weapons\\", (int)r->model, 0, 0);
                     r->params.modelId = *ref;
                 } else {
                     r->params.modelId = (int)r->model;
@@ -581,13 +581,13 @@ extern "C" int fn_8008674C(WeaponRegistry* self, WeaponRecord* records, unsigned
                 if (!Register(self, def)) return 0;
             }
         }
-        Sort(self->defs, fn_80086AF4);
+        Sort(self->defs, WeaponRegistry__CompareTypes);
     }
     return 1;
 }
 
 // The definition of a type, 0 if the level has none. The array is sorted.
-extern "C" WeaponDef* fn_800869D8(WeaponRegistry* self, U32 type)
+extern "C" WeaponDef* WeaponRegistry__Find(WeaponRegistry* self, U32 type)
 {
     int lo = 0;
     int hi = self->defs->count - 1;
@@ -605,9 +605,9 @@ extern "C" WeaponDef* fn_800869D8(WeaponRegistry* self, U32 type)
 }
 
 // Makes a weapon of a type, 0 if the level has no definition for it.
-extern "C" Weapon* fn_80086A68(WeaponRegistry* self, int type)
+extern "C" Weapon* WeaponRegistry__CreateWeapon(WeaponRegistry* self, int type)
 {
-    WeaponDef* def = fn_800869D8(self, type);
+    WeaponDef* def = WeaponRegistry__Find(self, type);
     Weapon* weapon;
     if (def) weapon = def->Create();
     else weapon = 0;
@@ -615,16 +615,16 @@ extern "C" Weapon* fn_80086A68(WeaponRegistry* self, int type)
 }
 
 // Deletes the weapon in a slot and empties the slot.
-extern "C" void fn_80086AB0(WeaponRegistry* self, GP(Weapon)* slot)
+extern "C" void WeaponRegistry__DestroyWeapon(WeaponRegistry* self, GP(Weapon)* slot)
 {
     if (*slot) {
-        fn_8008490C((*slot)->def, *slot);
+        WeaponDef__DestroyWeapon((*slot)->def, *slot);
         *slot = 0;
     }
 }
 
 // Order of the definitions, for qsort.
-extern "C" int fn_80086AF4(const void* a, const void* b)
+extern "C" int WeaponRegistry__CompareTypes(const void* a, const void* b)
 {
     return (*(WeaponDef* const*)a)->type - (*(WeaponDef* const*)b)->type;
 }

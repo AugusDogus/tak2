@@ -15,21 +15,21 @@ extern char surfacePairTableVtable[] asm("_vt.16SurfacePairTable");
 
 void NameList__Clear(SurfaceTypeTable* table);
 int NameList__AddName(SurfaceTypeTable* table, const char* name, int length);
-int CSurfaceTable_FindType(NameTable* table, const char* name, int length);
+int CSurfaceTable__FindType(NameTable* table, const char* name, int length);
 void TableSet__ClearAll(SurfacePairTable* table);
-int fn_801CEBB8(SurfacePairTable* table, char* token, char** row, char** column);
-void fn_801CEC80(TableReader* reader);
-TableReader* fn_801CEC8C(TableReader* reader, const char* name);
-void fn_801CECC4(TableReader* reader, int flags);
+int TableSet__ParsePairToken(SurfacePairTable* table, char* token, char** row, char** column);
+void TableReader__Construct(TableReader* reader);
+TableReader* TableReader__ConstructAndOpen(TableReader* reader, const char* name);
+void TableReader__Destroy(TableReader* reader, int flags);
 int TableReader__Open(TableReader* reader, const char* name);
 void TableReader__Close(TableReader* reader);
-void fn_801CEDB0(TableReader* reader);
-int fn_801CEDE4(TableReader* reader, char* out, int size);
+void TableReader__Rewind(TableReader* reader);
+int TableReader__ReadToken(TableReader* reader, char* out, int size);
 
 // ---- List of names ----
 
 // Constructor.
-SurfaceTypeTable* fn_801CE078(SurfaceTypeTable* table) {
+SurfaceTypeTable* NameList__Construct(SurfaceTypeTable* table) {
     OFF(void*, table, 0x4) = surfaceTypeTableVtable;
     table->count = 0;
     table->entries = 0;
@@ -37,7 +37,7 @@ SurfaceTypeTable* fn_801CE078(SurfaceTypeTable* table) {
 }
 
 // Destructor. Bit 0 of the flags frees the memory of the object, here and in the other destructors.
-void fn_801CE098(SurfaceTypeTable* table, int flags) {
+void NameList__Destroy(SurfaceTypeTable* table, int flags) {
     OFF(void*, table, 0x4) = surfaceTypeTableVtable;
     NameList__Clear(table);
     OFF(void*, table, 0x4) = nameTableVtable;
@@ -57,39 +57,39 @@ void NameList__Clear(SurfaceTypeTable* table) {
 }
 
 // Fills an empty list with the tokens of a file, each name once.
-void fn_801CE17C(SurfaceTypeTable* table, const char* fileName) {
+void NameList__Load(SurfaceTypeTable* table, const char* fileName) {
     if (table->entries == 0) {
         char token[0x100];
         TableReader reader;
         int tokens = 0;
-        fn_801CEC8C(&reader, fileName);
+        TableReader__ConstructAndOpen(&reader, fileName);
         if (reader.IsOpen()) {
-            while (fn_801CEDE4(&reader, token, sizeof(token)) > 0) tokens++;
+            while (TableReader__ReadToken(&reader, token, sizeof(token)) > 0) tokens++;
         }
         if (tokens <= 0) {
-            fn_801CECC4(&reader, 2);
+            TableReader__Destroy(&reader, 2);
             return;
         }
         table->entries = new SurfaceTypeTable::Entry[tokens];
         if (!table->entries) {
-            fn_801CECC4(&reader, 2);
+            TableReader__Destroy(&reader, 2);
             return;
         }
         table->count = 0;
         if (reader.IsOpen()) {
-            fn_801CEDB0(&reader);
+            TableReader__Rewind(&reader);
             int length;
-            while ((length = fn_801CEDE4(&reader, token, sizeof(token))) > 0) {
-                if (CSurfaceTable_FindType(table, token, -1) < 0) {
+            while ((length = TableReader__ReadToken(&reader, token, sizeof(token))) > 0) {
+                if (CSurfaceTable__FindType(table, token, -1) < 0) {
                     if (table->count >= tokens || !NameList__AddName(table, token, length)) {
                         NameList__Clear(table);
-                        fn_801CECC4(&reader, 2);
+                        TableReader__Destroy(&reader, 2);
                         return;
                     }
                 }
             }
         }
-        fn_801CECC4(&reader, 2);
+        TableReader__Destroy(&reader, 2);
     }
 }
 
@@ -118,7 +118,7 @@ const char* SurfaceTypeTable::GetEntryName(int i) {
 extern "C" {
 // Number of the entry with this name in any letter case, -1 if there is none. A length of 0 or more compares only so many
 // characters.
-int CSurfaceTable_FindType(NameTable* table, const char* name, int length) {
+int CSurfaceTable__FindType(NameTable* table, const char* name, int length) {
     if (!name || !*name) return -1;
     int i;
     if (length >= 0) {
@@ -140,7 +140,7 @@ int CSurfaceTable_FindType(NameTable* table, const char* name, int length) {
 // Number of the entry with this name. If there is none, the result is i, or 0 if i is not valid either, and its name is
 // written to the buffer of `size` bytes.
 int EnumTable__ResolveName(NameTable* table, char* name, int i, int size) {
-    int found = CSurfaceTable_FindType(table, name, size - 1);
+    int found = CSurfaceTable__FindType(table, name, size - 1);
     if (found >= 0) return found;
     const char* entry;
     if (i >= 0 && i < table->count) {
@@ -163,9 +163,9 @@ int EnumTable__ResolveName(NameTable* table, char* name, int i, int size) {
 // ---- Table of pairs ----
 
 // Constructor.
-SurfacePairTable* fn_801CE59C(SurfacePairTable* table) {
+SurfacePairTable* TableSet__Construct(SurfacePairTable* table) {
     OFF(void*, table, 0x10) = surfacePairTableVtable;
-    fn_801CEC80(&table->reader);
+    TableReader__Construct(&table->reader);
     table->records = 0;
     table->pairCount = 0;
     return table;
@@ -174,7 +174,7 @@ SurfacePairTable* fn_801CE59C(SurfacePairTable* table) {
 
 SurfacePairTable::~SurfacePairTable() {
     SurfacePairTable::Clear();
-    fn_801CECC4(&reader, 2);
+    TableReader__Destroy(&reader, 2);
 }
 
 void SurfacePairTable::Clear() {
@@ -189,15 +189,15 @@ void TableSet__NotifyBeginLoad(SurfacePairTable* table) {
 }
 
 // Reads a file into the cells of all records; 0 if it cannot be opened. Properties of unknown pairs are skipped.
-int fn_801CE6D4(SurfacePairTable* table, const char* fileName) {
+int TableSet__ReadFile(SurfacePairTable* table, const char* fileName) {
     char token[0x100];
     char* row;
     char* column;
     TableReader__Open(&table->reader, fileName);
     if (!table->reader.IsOpen()) return 0;
     int pair = -1;
-    while (fn_801CEDE4(&table->reader, token, sizeof(token)) > 0) {
-        if (fn_801CEBB8(table, token, &row, &column)) {
+    while (TableReader__ReadToken(&table->reader, token, sizeof(token)) > 0) {
+        if (TableSet__ParsePairToken(table, token, &row, &column)) {
             pair = table->GetPair(table->FindRow(row), table->FindColumn(column));
         } else if (pair >= 0) {
             for (SurfaceRecord* record = table->records; record; record = record->next) {
@@ -210,45 +210,45 @@ int fn_801CE6D4(SurfacePairTable* table, const char* fileName) {
 }
 
 // Allocates the cells of the records and reads the file.
-void fn_801CE824(SurfacePairTable* table, const char* fileName) {
+void TableSet__Load(SurfacePairTable* table, const char* fileName) {
     TableSet__NotifyBeginLoad(table);
-    fn_801CE6D4(table, fileName);
+    TableSet__ReadFile(table, fileName);
 }
 
 // Writes the table to a file under DATA.
-void fn_801CE860(SurfacePairTable* table, const char* fileName) {
+void TableSet__Save(SurfacePairTable* table, const char* fileName) {
     const char* row;
     const char* column;
-    char* path = fn_801B8BA0((int)fileName);
-    int useGcnDirectory = fn_801B8BE0();
-    fn_801B8BD8(0);
-    table->output = (File*)File_Open(path, File::kWrite, 1);
-    fn_801B8BD8(useGcnDirectory);
+    char* path = File__GetDataPath((int)fileName);
+    int useGcnDirectory = File__GetUseGcnDataDir();
+    File__SetUseGcnDataDir(0);
+    table->output = (File*)File__Open_801BF5C4(path, File::kWrite, 1);
+    File__SetUseGcnDataDir(useGcnDirectory);
     if (table->output) {
         // Fields for the version control system. They are in pieces so that it does not fill them in here.
-        File_Write(table->output, "#\n", 2);
-        File_Write(table->output, "#   $", 5);
-        File_Write(table->output, "Archive: $\n", 11);
-        File_Write(table->output, "#  $", 4);
-        File_Write(table->output, "Revision: $\n", 12);
-        File_Write(table->output, "#      $", 8);
-        File_Write(table->output, "Date: $\n", 8);
-        File_Write(table->output, "#    $", 6);
-        File_Write(table->output, "Author: $\n", 10);
-        File_Write(table->output, "#\n", 2);
-        File_Write(table->output, "\n", 1);
+        File__Write(table->output, "#\n", 2);
+        File__Write(table->output, "#   $", 5);
+        File__Write(table->output, "Archive: $\n", 11);
+        File__Write(table->output, "#  $", 4);
+        File__Write(table->output, "Revision: $\n", 12);
+        File__Write(table->output, "#      $", 8);
+        File__Write(table->output, "Date: $\n", 8);
+        File__Write(table->output, "#    $", 6);
+        File__Write(table->output, "Author: $\n", 10);
+        File__Write(table->output, "#\n", 2);
+        File__Write(table->output, "\n", 1);
         for (int i = 0; i < table->pairCount; i++) {
             if (table->GetPairNames(i, &row, &column)) {
-                File_Write(table->output, "~", 1);
-                File_Write(table->output, row, strlen(row));
-                File_Write(table->output, ":", 1);
-                File_Write(table->output, column, strlen(column));
-                File_Write(table->output, "\n", 1);
+                File__Write(table->output, "~", 1);
+                File__Write(table->output, row, strlen(row));
+                File__Write(table->output, ":", 1);
+                File__Write(table->output, column, strlen(column));
+                File__Write(table->output, "\n", 1);
                 for (SurfaceRecord* record = table->records; record; record = record->next) record->WriteProperties(i);
             }
         }
         File__Release(table->output);
-        if (table->output) File_Close(table->output, 3);
+        if (table->output) File__Close(table->output, 3);
         table->output = 0;
     }
 }
@@ -259,24 +259,24 @@ void TableSet__ClearAll(SurfacePairTable* table) {
 }
 
 // Adds a record to the table.
-void fn_801CEB18(SurfacePairTable* table, SurfaceRecord* record) {
+void TableSet__AddRecord(SurfacePairTable* table, SurfaceRecord* record) {
     record->table = table;
     record->next = table->records;
     table->records = record;
 }
 
 // Reads the next token of the file, for the values of a property.
-int fn_801CEB2C(SurfacePairTable* table, char* out, int size) { return fn_801CEDE4(&table->reader, out, size); }
+int TableSet__ReadToken(SurfacePairTable* table, char* out, int size) { return TableReader__ReadToken(&table->reader, out, size); }
 
 // Writes one line of a property, indented with a tab.
 void TableFile__WriteToken(SurfacePairTable* table, const char* text, int length) {
-    File_Write(table->output, "\t", 1);
-    File_Write(table->output, text, length);
-    File_Write(table->output, "\n", 1);
+    File__Write(table->output, "\t", 1);
+    File__Write(table->output, text, length);
+    File__Write(table->output, "\n", 1);
 }
 
 // Splits a token ~row:column in place; 0 if it is something else.
-int fn_801CEBB8(SurfacePairTable* table, char* token, char** row, char** column) {
+int TableSet__ParsePairToken(SurfacePairTable* table, char* token, char** row, char** column) {
     if (token[0] != '~') return 0;
     *row = token + 1;
     *column = 0;
@@ -297,50 +297,50 @@ extern "C" {
 // ---- Token reader ----
 
 // Constructor.
-void fn_801CEC80(TableReader* reader) { reader->file = 0; }
+void TableReader__Construct(TableReader* reader) { reader->file = 0; }
 
 // Constructor that opens a file.
-TableReader* fn_801CEC8C(TableReader* reader, const char* name) {
+TableReader* TableReader__ConstructAndOpen(TableReader* reader, const char* name) {
     reader->file = 0;
     TableReader__Open(reader, name);
     return reader;
 }
 
 // Destructor.
-void fn_801CECC4(TableReader* reader, int flags) {
+void TableReader__Destroy(TableReader* reader, int flags) {
     TableReader__Close(reader);
     if (flags & 1) delete (void*)reader;
 }
 
 int TableReader__Open(TableReader* reader, const char* name) {
     TableReader__Close(reader);
-    reader->file = (File*)File_Open((char*)name, File::kRead, 1);
+    reader->file = (File*)File__Open_801BF5C4((char*)name, File::kRead, 1);
     return reader->IsOpen();
 }
 
 void TableReader__Close(TableReader* reader) {
     if (reader->file) {
         File__Release(reader->file);
-        if (reader->file) File_Close(reader->file, 3);
+        if (reader->file) File__Close(reader->file, 3);
         reader->file = 0;
     }
 }
 
 // Back to the start of the file.
-void fn_801CEDB0(TableReader* reader) {
+void TableReader__Rewind(TableReader* reader) {
     if (reader->file) File__Seek((int)reader->file, 0, File::kFromStart);
 }
 
 // Reads the next token: a run of printable characters or a string in quotes, which may be empty. # starts a comment up to
 // the end of the line. The result is the length without what does not fit into `size` bytes, -1 at the end of the file.
-int fn_801CEDE4(TableReader* reader, char* out, int size) {
+int TableReader__ReadToken(TableReader* reader, char* out, int size) {
     unsigned char c;        // the two casts to char are needed for the same code
     if (reader->file == 0) return -1;
     for (;;) {
-        if (File_Read(reader->file, &c, 1) != 1) return -1;
+        if (File__Read(reader->file, &c, 1) != 1) return -1;
         if ((char)c == '#') {
             for (;;) {
-                if (File_Read(reader->file, &c, 1) != 1) return -1;
+                if (File__Read(reader->file, &c, 1) != 1) return -1;
                 if (c == '\n') break;
             }
             continue;
@@ -351,7 +351,7 @@ int fn_801CEDE4(TableReader* reader, char* out, int size) {
     size--;
     int length = 0;
     if ((char)c == '"') {
-        while (File_Read(reader->file, &c, 1) == 1 && c != '"') {
+        while (File__Read(reader->file, &c, 1) == 1 && c != '"') {
             if (length < size) out[length++] = c;
         }
     } else {
@@ -362,7 +362,7 @@ int fn_801CEDE4(TableReader* reader, char* out, int size) {
                 break;
             }
             if (length < size) out[length++] = c;
-        } while (File_Read(reader->file, &c, 1) == 1);
+        } while (File__Read(reader->file, &c, 1) == 1);
     }
     out[length] = 0;
     return length;

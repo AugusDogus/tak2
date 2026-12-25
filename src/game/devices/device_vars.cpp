@@ -22,7 +22,7 @@ struct GameTimer {
 
 extern "C" {
 void BindFloat(TuningTable* table, F32* value, const char* name, float initial, float min, float max, int event)
-    asm("CTuningSet_BindFloat");
+    asm("CTuningSet__BindFloat");
 void BindInt(TuningTable* table, S32* value, const char* name, int initial, int min, int max, int event) asm("DataVarInt");
 void BindBool(TuningTable* table, S32* value, const char* name, int initial, int event) asm("DataVarBool");
 void BindVector(TuningTable* table, Vec3f* value, const char* name, float x, float y, float z, float minX, float minY, float minZ,
@@ -48,15 +48,15 @@ struct NewWheel {
         wheel->body = 0;
         wheel->mount.Set(0.0f, 0.0f, 0.0f);
         wheel->mountRot.SetIdentity();
-        fn_80187EE8(wheel, 1.0f, 1.0f, 1.0f, 1.0f, -1.0f);
-        fn_80187F20(wheel, 1.0f, 1.0f, 0, 0.0f);
-        fn_80187F40(wheel, 0, 0.0f, 2.0f, 1.0f);
-        fn_80187FB8(wheel, -1.0f, 1.0f, -1.0f);
-        fn_80187E80(wheel, 0.0f);
+        Wheel__SetSuspension(wheel, 1.0f, 1.0f, 1.0f, 1.0f, -1.0f);
+        Wheel__SetDrive(wheel, 1.0f, 1.0f, 0, 0.0f);
+        Wheel__SetBrakeTorques(wheel, 0, 0.0f, 2.0f, 1.0f);
+        Wheel__SetTravel(wheel, -1.0f, 1.0f, -1.0f);
+        Wheel__SetBrake(wheel, 0.0f);
         fn_80187ED0(wheel, 0);
         fn_80187ED8(wheel, 0);
         fn_80187EE0(wheel, 0);
-        fn_80187E24(wheel);
+        Wheel__Reset(wheel);
         wheel->track = 0;
     }
 };
@@ -68,7 +68,7 @@ struct NewWheelSlot {
 };
 
 // Constructor of a wheel with its bone: at the origin of the body, unit stiffness and damping, brakes released.
-extern "C" void* fn_80184254(void* self) { return new (self) NewWheelSlot; }
+extern "C" void* WheelSlot__ctor(void* self) { return new (self) NewWheelSlot; }
 
 ActorInterface* CCatapult::ActorInterface_v18() { return 0; }
 
@@ -78,7 +78,7 @@ CActor* CCatapult::ActorInterface_v05() {}
 void CCatapult::Catapult_v49() {}
 
 // The destructors of the tables were made by the compiler and only pass on to the base.
-extern "C" void fn_801843A4(NapalmBlobVars* self, int flags) { TuningTable_dtor(self, flags); }
+extern "C" void NapalmBlobVars__dtor(NapalmBlobVars* self, int flags) { TuningTable_dtor(self, flags); }
 
 void NapalmBlobVars::Register() {
     BindFloat(this, &values.fStickiness, "fStickiness", 0.49f, 0.0f, 1.0f, -1);
@@ -100,7 +100,7 @@ int CRiverRunWoody::Actor_v23(void* record, int save) {
 
 // Corners and texture coordinates of the part of the timer picture below `top` (a share of the height), turned about the pivot.
 // The rectangle is in pixels, the corners are parts of the screen.
-extern "C" void fn_8018453C(GameTimer* self, const Mtx33* swing, Vec3f* corners, F32* uv, float x, float y, float width, float height,
+extern "C" void GameTimer__GetCorners(GameTimer* self, const Mtx33* swing, Vec3f* corners, F32* uv, float x, float y, float width, float height,
                             float top) {
     float x0 = x * PIXEL_WIDTH;
     float x1 = (x + width) * PIXEL_WIDTH;
@@ -117,9 +117,9 @@ extern "C" void fn_8018453C(GameTimer* self, const Mtx33* swing, Vec3f* corners,
     for (int i = 0; i < 4; i++) corners[i] = (corners[i] - self->pivot) * *swing + self->pivot;
 }
 
-extern "C" void fn_801846B4(TrampolineVars* self, int flags) { TuningTable_dtor(self, flags); }
+extern "C" void TrampolineVars__dtor(TrampolineVars* self, int flags) { TuningTable_dtor(self, flags); }
 
-extern "C" void fn_801846D4(TrampolineTargetVars* self, int flags) { TuningTable_dtor(self, flags); }
+extern "C" void TrampolineTargetVars__dtor(TrampolineTargetVars* self, int flags) { TuningTable_dtor(self, flags); }
 
 // The console changed a value: updates those that are computed from the frequency and the time constants.
 void TrampolineVars::HandleEvent(int id, void* data, CActor* sender) {
@@ -148,7 +148,7 @@ void TrampolineTargetVars::Register() {
     BindFloat(this, &values.MaxMiss, "MaxMiss", 0.5f, 0.0f, 10.0f, -1);
 }
 
-extern "C" void fn_801849CC(RiverRunWoodyVars* self, int flags) { TuningTable_dtor(self, flags); }
+extern "C" void RiverRunWoodyVars__dtor(RiverRunWoodyVars* self, int flags) { TuningTable_dtor(self, flags); }
 
 void RiverRunWoodyVars::Register() {
     BindFloat(this, &values.min_distance_between_buddies, "min_distance_between_buddies", 2.0f, 0.0f, 4.0f, -1);
@@ -179,22 +179,22 @@ const char* WheelParticleRecord::GetTypeName() { return "WhlPart"; }
 int WheelParticleRecord::GetVersion() { return 1; }
 
 // Finds the surface under a wheel; -1 while the wheel is in the air. Without ground the last one is kept.
-extern "C" void fn_80184CE0(Wheel* wheel) {
+extern "C" void Wheel__UpdateMaterial(Wheel* wheel) {
     if (wheel->ground) wheel->material = wheel->ground->ActorInterface_v11(wheel->hitPos, -wheel->hitNormal, wheel->hitPart);
     if (wheel->state & 8) wheel->material = -1;
 }
 
 // Slots 3 (Load) and 7 (GetCell) of the editor side of the tyre tables.
-extern "C" int fn_80184D78(RecordTable<WheelParticle>* self, char* name) { return fn_8017E4E0(self, name); }
+extern "C" int WheelParticleTable__Load(RecordTable<WheelParticle>* self, char* name) { return WheelParticleGrid__Load(self, name); }
 
 // The cells of this table have two bytes each.
-extern "C" S16* fn_80184D98(RecordTable<WheelParticle>* self, int row, int column) {
+extern "C" S16* WheelParticleTable__GetCell(RecordTable<WheelParticle>* self, int row, int column) {
     return (S16*)(void*)self->cells + (row * self->columnCount + column);
 }
 
-extern "C" int fn_80184DB4(RecordTable<WheelSurface>* self, char* name) { return fn_8017EDB4(self, name); }
+extern "C" int WheelSurfaceTable__Load(RecordTable<WheelSurface>* self, char* name) { return WheelSurfaceGrid__Load(self, name); }
 
-extern "C" WheelSurface* fn_80184DD4(RecordTable<WheelSurface>* self, int row, int column) {
+extern "C" WheelSurface* WheelSurfaceTable__GetCell(RecordTable<WheelSurface>* self, int row, int column) {
     return &self->cells[row * self->columnCount + column];
 }
 

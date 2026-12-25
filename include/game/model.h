@@ -39,7 +39,7 @@ struct BoneDef {
     char name[0x18];                // 0xB0: 16 characters are compared
     U8 group;                       // 0xC8: bone group for the animation channels
     U8 id;                          // 0xC9
-    // Bones that follow the rotation of one or two others (fn_802ADD1C).
+    // Bones that follow the rotation of one or two others (Bone__UpdateFollow).
     U8 followEuler;                 // 0xCA
     U8 followPercent[3];            // 0xCB
     U8 followBone[2];               // 0xCE
@@ -483,7 +483,7 @@ extern InstancePool lbl_803D6F24;           // instances for the attachers
 extern MeshLOD lbl_803D61C4;                // detail levels of the soft bodies
 extern GP(Instance) lbl_804057E4;           // the instance that is being drawn
 extern ModelRef lbl_80405F74;               // result of Model__FindLoaded
-extern ModelRef lbl_80405F7C;               // result of fn_801CB550
+extern ModelRef lbl_80405F7C;               // result of Model__LoadFromDirectory
 }
 
 #endif

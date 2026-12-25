@@ -14,14 +14,14 @@ extern "C" {
 // Puts the mover on the ground below it, raised by the height the script passes.
 void Mover__PlaceOnGround(ts_Actor* ts, int thread) {
     CMover* mover = (CMover*)ts->actorInfo.actor;
-    fn_801E8C54(mover, ts_PopFloat(ts, thread));
+    CActor__PlaceOnGround(mover, ts_PopFloat(ts, thread));
 }
 
 // Pitches the mover towards the slope between two points, given as distances along its forward axis.
 void Mover__AlignWithGround(ts_Actor* ts, int thread) {
     float second = ts_PopFloat(ts, thread);
     float first = ts_PopFloat(ts, thread);
-    fn_801E9488((char*)ts->actorInfo.actor, first, second);
+    CSimple__AlignWithGround((char*)ts->actorInfo.actor, first, second);
 }
 
 // The heading of a free direction out of `directions` around the mover: nothing in the way for `distance`, and ground at
@@ -30,7 +30,7 @@ void Mover__FindBestEscapeAngle(ts_Actor* ts, int thread) {
     float drop = ts_PopFloat(ts, thread);
     float distance = ts_PopFloat(ts, thread);
     int directions = ts_PopInt(ts, thread);
-    ts_PushFloat(ts, thread, fn_801F488C((char*)ts->actorInfo.actor, directions, distance, drop));
+    ts_PushFloat(ts, thread, CMover__FindBestEscapeAngle((char*)ts->actorInfo.actor, directions, distance, drop));
 }
 
 void Mover__SetIgnoreGroundCol(ts_Actor* ts, int thread) {
@@ -44,23 +44,23 @@ void Mover__SetPlayerDisplace(ts_Actor* ts, int thread) {
     ((CMover*)ts->actorInfo.actor)->playerDisplace = displace;
 }
 
-void Instance__Show(ts_Actor* ts, int thread) { fn_80275DD0((Instance*)ts_PopInt(ts, thread)); }
+void Instance__Show(ts_Actor* ts, int thread) { Instance__Show_80275DD0((Instance*)ts_PopInt(ts, thread)); }
 
-void Instance__Hide(ts_Actor* ts, int thread) { fn_80275DE0((Instance*)ts_PopInt(ts, thread)); }
+void Instance__Hide(ts_Actor* ts, int thread) { Instance__Hide_80275DE0((Instance*)ts_PopInt(ts, thread)); }
 
 void Instance__ShowByName(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    Instance* instance = (Instance*)fn_801CBA50((char*)&gDataPath, name, 0, 0);
-    if (instance) fn_80275DD0(instance);
+    Instance* instance = (Instance*)LoadContext__FindInstanceByName((char*)&gDataPath, name, 0, 0);
+    if (instance) Instance__Show_80275DD0(instance);
     if (owned && name) delete[] name;
 }
 
 void Instance__HideByName(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    Instance* instance = (Instance*)fn_801CBA50((char*)&gDataPath, name, 0, 0);
-    if (instance) fn_80275DE0(instance);
+    Instance* instance = (Instance*)LoadContext__FindInstanceByName((char*)&gDataPath, name, 0, 0);
+    if (instance) Instance__Hide_80275DE0(instance);
     if (owned && name) delete[] name;
 }
 
@@ -75,7 +75,7 @@ void Instance__SetAlphaOther(ts_Actor* ts, int thread) {
 void Instance__ExistsByName(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    if (fn_801CBA50((char*)&gDataPath, name, 0, 0) == 0) ts_PushInt(ts, thread, 0);
+    if (LoadContext__FindInstanceByName((char*)&gDataPath, name, 0, 0) == 0) ts_PushInt(ts, thread, 0);
     else ts_PushInt(ts, thread, 1);
     if (owned && name) delete[] name;
 }
@@ -95,7 +95,7 @@ void Instance__UVTextureScroll(ts_Actor* ts, int thread) {
     float u = ts_PopFloat(ts, thread);
     Instance* instance = (Instance*)ts_PopInt(ts, thread);
     if (!instance->textureAnim) {
-        Model* model = (Model*)fn_8027606C((char*)instance);
+        Model* model = (Model*)Instance__GetModel((char*)instance);
         instance->textureAnim = (TextureAnim*)TextureAnim__CreateForSet((int)model->textures);
     }
     TextureAnim* anim = instance->textureAnim;
@@ -107,15 +107,15 @@ void Instance__UVTextureScroll(ts_Actor* ts, int thread) {
     TextureAnim__RefreshUvFlag((char*)anim);
 }
 
-void Rope__SetFixedAttach(ts_Actor* ts) { fn_802007D0((int)ts->actorInfo.actor); }
+void Rope__SetFixedAttach(ts_Actor* ts) { CRope__SetFixedAttach((int)ts->actorInfo.actor); }
 
 // The rope's attach node follows the actor that runs the script.
 void Rope__SetMovingAttach(ts_Actor* ts, int thread) {
     CRope* rope = (CRope*)ts_PopActor(ts, thread, 0);
-    fn_80200950((char*)rope, (char*)&ts->actorInfo.actor->pos);
+    CRope__SetMovingAttach((char*)rope, (char*)&ts->actorInfo.actor->pos);
 }
 
-void Rope__ReleaseAttach(ts_Actor* ts, int thread) { fn_80200640(ts_PopActor(ts, thread, 0)); }
+void Rope__ReleaseAttach(ts_Actor* ts, int thread) { CRope__ReleaseAttach(ts_PopActor(ts, thread, 0)); }
 
 void Rope__SetGrabable(ts_Actor* ts, int thread) {
     int grabable = ts_PopInt(ts, thread) != 0;

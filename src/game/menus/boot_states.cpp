@@ -28,14 +28,14 @@ extern S32 lbl_803C64DC[];
 extern S32 lbl_80404E80, lbl_80404E98;
 extern S32 lbl_80404EE4, lbl_80404EE8;  // if one of them is set, the title and the card check are skipped
 
-void fn_8003C64C(TitleState* self);
-int fn_8003C758(TitleState* self, float dt);
-void fn_8003C794(TitleState* self);
-int fn_8003C8D8(TitleState* self, float dt);
-int fn_8003C944(TitleState* self, float dt);
-void fn_8003C94C(TitleState* self);
-int fn_8003C950(TitleState* self, float dt);
-int fn_8003C960(TitleState* self, float dt);
+void TitleState__StartBlack(TitleState* self);
+int TitleState__UpdateBlack(TitleState* self, float dt);
+void TitleState__StartCopyright(TitleState* self);
+int TitleState__UpdateCopyright(TitleState* self, float dt);
+int TitleState__UpdateDone(TitleState* self, float dt);
+void TitleState__StartDone(TitleState* self);
+int TitleState__UpdateStep4(TitleState* self, float dt);
+int TitleState__UpdateStep5(TitleState* self, float dt);
 void fn_8003CD2C();
 }
 
@@ -56,11 +56,11 @@ struct TitleItems {
 static inline void DrawScreen(float dt)
 {
     UiAnimator__UpdateAll(dt);
-    fn_802D2420();
-    fn_80299120(1);
-    fn_80299188();
-    fn_80299188();
-    fn_80299120(0);
+    MenuItem__DrawQueued();
+    RenderSettings__SetClearScreen(1);
+    Render__DrawFrame();
+    Render__DrawFrame();
+    RenderSettings__SetClearScreen(0);
 }
 
 TitleState::TitleState(CGameMgr* game, GameSetup* setup) : game(game), setup(setup)
@@ -69,7 +69,7 @@ TitleState::TitleState(CGameMgr* game, GameSetup* setup) : game(game), setup(set
 }
 
 // The destructor of TitleState. It is written out because ~AppState is inlined here.
-extern "C" void fn_8003C384(TitleState* self, int flags)
+extern "C" void TitleState__dtor(TitleState* self, int flags)
 {
     OFF(char*, self, 0) = lbl_80370760;
     ((TitleItems*)self)->~TitleItems();
@@ -80,17 +80,17 @@ extern "C" void fn_8003C384(TitleState* self, int flags)
 // Loads the font and shows the copyright text, only the first time.
 int TitleState::Init()
 {
-    fn_802C78D8("fonts\\karavan");
+    DefaultFont__Load("fonts\\karavan");
     sprites = 0;
     clearColor[0] = 0;
     clearColor[1] = 0;
     clearColor[2] = 0;
     clearColor[3] = 0xFF;
     Color color = *(Color*)clearColor;
-    fn_802B3F84(&color);
-    fn_802B3F94(1);
+    Gfx__SetClearColor(&color);
+    Gfx__SetClearColorEnabled(1);
     if (!lbl_80404EE4 && !lbl_80404EE8) {
-        fn_802D237C(640.0f, 480.0f);
+        SetMenuScreenSize(640.0f, 480.0f);
         text.SetPivot(0.5f, 0.5f);
         text.SetScreenPos(0.5f, 0.5f);
         text.SetWrapWidth(GetScreenWidthF() * 0.8f);
@@ -103,14 +103,14 @@ int TitleState::Init()
         text.Draw();
         gTime.Reset(17);
         if (gRequestedLevel[0] == -1) {
-            fn_8003C794(this);
+            TitleState__StartCopyright(this);
         } else {
             step = TITLE_DONE;
-            fn_8003C94C(this);
+            TitleState__StartDone(this);
         }
     } else {
         step = TITLE_DONE;
-        fn_8003C94C(this);
+        TitleState__StartDone(this);
     }
     return 1;
 }
@@ -130,7 +130,7 @@ static inline void ShowBlackBackground(TitleState* self)
 }
 
 // Starts TITLE_BLACK: only the background. The time is not used.
-extern "C" void fn_8003C64C(TitleState* self)
+extern "C" void TitleState__StartBlack(TitleState* self)
 {
     self->step = TITLE_BLACK;
     ShowBlackBackground(self);
@@ -138,7 +138,7 @@ extern "C" void fn_8003C64C(TitleState* self)
 }
 
 // Update of TITLE_BLACK.
-extern "C" int fn_8003C758(TitleState* self, float dt)
+extern "C" int TitleState__UpdateBlack(TitleState* self, float dt)
 {
     self->text.ClearText();
     self->step = TITLE_DONE;
@@ -146,7 +146,7 @@ extern "C" int fn_8003C758(TitleState* self, float dt)
 }
 
 // Starts TITLE_COPYRIGHT.
-extern "C" void fn_8003C794(TitleState* self)
+extern "C" void TitleState__StartCopyright(TitleState* self)
 {
     self->step = TITLE_COPYRIGHT;
     ShowBlackBackground(self);
@@ -165,7 +165,7 @@ extern "C" void fn_8003C794(TitleState* self)
 }
 
 // Update of TITLE_COPYRIGHT.
-extern "C" int fn_8003C8D8(TitleState* self, float dt)
+extern "C" int TitleState__UpdateCopyright(TitleState* self, float dt)
 {
     if (self->timeLeft > 0.0f) {
         self->timeLeft -= dt;
@@ -173,23 +173,23 @@ extern "C" int fn_8003C8D8(TitleState* self, float dt)
     }
     self->step = TITLE_BLACK;
     self->text.ClearText();
-    fn_8003C64C(self);
+    TitleState__StartBlack(self);
     return 1;
 }
 
 // Update of TITLE_DONE.
-extern "C" int fn_8003C944(TitleState* self, float dt) { return 0; }
+extern "C" int TitleState__UpdateDone(TitleState* self, float dt) { return 0; }
 
 // Starts TITLE_DONE.
-extern "C" void fn_8003C94C(TitleState* self) {}
+extern "C" void TitleState__StartDone(TitleState* self) {}
 
-extern "C" int fn_8003C950(TitleState* self, float dt)
+extern "C" int TitleState__UpdateStep4(TitleState* self, float dt)
 {
     self->step = TITLE_STEP_5;
     return 0;
 }
 
-extern "C" int fn_8003C960(TitleState* self, float dt) { return 1; }
+extern "C" int TitleState__UpdateStep5(TitleState* self, float dt) { return 1; }
 
 // The result is not set for an unknown step.
 int TitleState::Update()
@@ -197,11 +197,11 @@ int TitleState::Update()
     float dt = gTime.dt;
     int running;
     switch (step) {
-    case TITLE_BLACK: running = fn_8003C758(this, dt); break;
-    case TITLE_COPYRIGHT: running = fn_8003C8D8(this, dt); break;
-    case TITLE_STEP_4: running = fn_8003C950(this, dt); break;
-    case TITLE_DONE: running = fn_8003C944(this, dt); break;
-    case TITLE_STEP_5: running = fn_8003C960(this, dt); break;
+    case TITLE_BLACK: running = TitleState__UpdateBlack(this, dt); break;
+    case TITLE_COPYRIGHT: running = TitleState__UpdateCopyright(this, dt); break;
+    case TITLE_STEP_4: running = TitleState__UpdateStep4(this, dt); break;
+    case TITLE_DONE: running = TitleState__UpdateDone(this, dt); break;
+    case TITLE_STEP_5: running = TitleState__UpdateStep5(this, dt); break;
     }
     DrawScreen(dt);
     return running;
@@ -210,7 +210,7 @@ int TitleState::Update()
 // A second TitleState runs after the one with the copyright text, then the memory card is checked.
 int TitleState::Exit()
 {
-    fn_802C7904();
+    DefaultFont__Release();
     LevelRequest* request = &lbl_803C64B4;
     if (request->level == -1) {
         request->level = kLevelTitleShown;
@@ -226,7 +226,7 @@ int TitleState::Exit()
 CardCheckState::CardCheckState(CGameMgr* game, GameSetup* setup) : game(game), setup(setup) {}
 
 // The destructor of CardCheckState. It is written out because ~AppState is inlined here.
-extern "C" void fn_8003CB08(CardCheckState* self, int flags)
+extern "C" void CardCheckState__dtor(CardCheckState* self, int flags)
 {
     MemoryCardBootCheck* menu = &self->menu;
     OFF(char*, self, 0) = lbl_80370730;
@@ -242,9 +242,9 @@ int CardCheckState::Init()
     clearColor[2] = clearColor[1] = clearColor[0] = 0;
     clearColor[3] = 0xFF;
     Color color = *(Color*)clearColor;
-    fn_802B3F84(&color);
-    fn_802B3F94(1);
-    fn_802C78D8("fonts\\karavan");
+    Gfx__SetClearColor(&color);
+    Gfx__SetClearColorEnabled(1);
+    DefaultFont__Load("fonts\\karavan");
     menu.Setup();
     menu.StartFirstAction();
     return 1;
@@ -255,7 +255,7 @@ int CardCheckState::Update()
     Clock* clock = &gTime;
     float dt = clock->dt;
     if (!lbl_80404EE4 && !lbl_80404EE8) {
-        fn_801BC2BC(clock->mode == Clock::kPaused, (float)clock->delta * 0.001f, dt);
+        Task__UpdateAll(clock->mode == Clock::kPaused, (float)clock->delta * 0.001f, dt);
         menu.Draw();
         fn_8003CD2C();
         DrawScreen(dt);
@@ -267,9 +267,9 @@ int CardCheckState::Update()
 // Goes on with the main menu.
 int CardCheckState::Exit()
 {
-    fn_802C7904();
+    DefaultFont__Release();
     gRequestedLevel[0] = LEVEL_INTRO;
-    fn_8025B694(gSound, 1);
+    Audio__StopAll(gSound, 1);
     return CGameMgr::kIntroMovies;
 }
 
@@ -278,4 +278,4 @@ extern "C" void fn_8003CD24(int value) { lbl_80404E80 = value; }
 // Called every frame while menus are shown, does nothing.
 extern "C" void fn_8003CD2C() {}
 
-extern "C" void fn_8003CD30(int value) { lbl_80404E98 = value; }
+extern "C" void MenuInput__SetEnabled(int value) { lbl_80404E98 = value; }

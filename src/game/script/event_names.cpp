@@ -9,7 +9,7 @@ EventName* EventNameRegistry__Insert(EventNameRegistry* registry, const char* na
 EventName* EventNameRegistry__FindById(EventNameRegistry* registry, int id);
 
 // Constructor of the registry; EventNameRegistry__Initialize does the rest.
-void fn_8028BF40(EventNameRegistry* registry)
+void EventNameRegistry__Construct(EventNameRegistry* registry)
 {
     registry->initialised = 0;
 }

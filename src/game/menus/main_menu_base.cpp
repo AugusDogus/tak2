@@ -25,7 +25,7 @@ extern S32 lbl_803910FC[kCheatLength];      // Y L X B R X Y L: the extras
 extern S32 lbl_8039111C[kCheatLength];      // L R X Y R B B X: the Dinky Games
 extern S32 lbl_8039113C[kCheatLength];      // B X Y L L X R B: the characters
 
-void fn_8003E428(MainMenuBase* self);
+void MainMenuBase__RefreshTexture(MainMenuBase* self);
 }
 
 // Selects the entry below, the first if none is selected. The last one stays selected.
@@ -36,7 +36,7 @@ void MainMenuList::SelectNext() {
     } else {
         selected = (MainMenuItem*)selected->next;
         if (!selected) SelectLast();
-        else if (gRequestedLevel[0] == LEVEL_INTRO) Sfx_Play2D("menu_down", 1.0f, 0, 2.0f);
+        else if (gRequestedLevel[0] == LEVEL_INTRO) Sfx__Play2D("menu_down", 1.0f, 0, 2.0f);
     }
 }
 
@@ -48,7 +48,7 @@ void MainMenuList::SelectPrev() {
     } else {
         selected = (MainMenuItem*)selected->prev;
         if (!selected) SelectFirst();
-        else if (gRequestedLevel[0] == LEVEL_INTRO) Sfx_Play2D("menu_up", 1.0f, 0, 2.0f);
+        else if (gRequestedLevel[0] == LEVEL_INTRO) Sfx__Play2D("menu_up", 1.0f, 0, 2.0f);
     }
 }
 
@@ -120,7 +120,7 @@ void MainMenuBase::AddItem(const char* label, int id) { list.AddItem(label, id);
 #define CHECK_CHEAT(code, unlock)                                                                                  \
     for (j = 0; j < kCheatLength && (code[j] & lbl_8039115C[(j + lbl_80404E8C) % kCheatLength]); j++) {            \
         if (j == kCheatLength - 1) {                                                                               \
-            Sfx_Play2D("menu_entry", 1.0f, 0, 0.0f);                                                               \
+            Sfx__Play2D("menu_entry", 1.0f, 0, 0.0f);                                                               \
             unlock = 1;                                                                                            \
         }                                                                                                          \
     }
@@ -155,10 +155,10 @@ void MainMenuBase::PollInput() {
                     CHECK_CHEAT(lbl_8039113C, gGame->unlockCharacters)
                 }
             }
-            if (fn_8003CD40(i)) OnStickUp();
-            if (fn_8003CE3C(i)) OnStickDown();
-            if (fn_8003CF38(i)) OnStickLeft();
-            if (fn_8003D034(i)) OnStickRight();
+            if (MenuInput__UpPressed(i)) OnStickUp();
+            if (MenuInput__DownPressed(i)) OnStickDown();
+            if (MenuInput__LeftPressed(i)) OnStickLeft();
+            if (MenuInput__RightPressed(i)) OnStickRight();
             if (pad->IsPressed(PADKEY_Y)) DebugTextPager_v15();
             if (pad->IsPressed(PADKEY_A)) DebugTextPager_v18();
             if (pad->IsPressed(PADKEY_B)) DebugTextPager_v17();
@@ -182,7 +182,7 @@ void MainMenuBase::SelectionChanged() {
 }
 
 // MainMenuBase::RefreshTexture
-extern "C" void fn_8003E428(MainMenuBase* self) {
+extern "C" void MainMenuBase__RefreshTexture(MainMenuBase* self) {
     self->DebugTextPager::RefreshTexture();
     self->list.Draw();
     self->hints.Draw();

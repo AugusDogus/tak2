@@ -42,12 +42,12 @@ extern F32 lbl_803916FC[kNumPlaces];
 static inline bool IsMessageShown(int place) { return lbl_803916DC[place] > 0.0f; }
 
 extern "C" {
-void fn_8004F318() { lbl_80404EA0 = (void*)dblLoad("fluff\\inventoryicons_gcn.dbl", 0, 0); }
+void ItemDisplay__LoadIcons() { lbl_80404EA0 = (void*)dblLoad("fluff\\inventoryicons_gcn.dbl", 0, 0); }
 
-void fn_8004F34C(const char* name) { lbl_80404EA4 = (void*)dblLoad(name, 0, 0); }
+void ItemDisplay__LoadCatapultSprites(const char* name) { lbl_80404EA4 = (void*)dblLoad(name, 0, 0); }
 
 // The text for an error of the disc drive.
-const char* fn_8004F378(unsigned error) {
+const char* GetDiscErrorText(unsigned error) {
     switch (error) {
     case 13: return "The Disc Cover is open. If you want to continue the game, please close the Disc Cover.";
     case 14:
@@ -58,12 +58,12 @@ const char* fn_8004F378(unsigned error) {
 }
 
 // Units of the screen to pixels. The player makes no difference.
-float fn_8004F3D0(int player, float x) { return x * 640.0f; }
+float ItemDisplay__ScreenX(int player, float x) { return x * 640.0f; }
 
-float fn_8004F3E0(int player, float y) { return y * 448.0f; }
+float ItemDisplay__ScreenY(int player, float y) { return y * 448.0f; }
 
 // Makes a white text; the position is in pixels.
-TextItem* fn_8004F3F0(float x, float y, float height) {
+TextItem* ItemDisplay__CreateText(float x, float y, float height) {
     TextItem* text = new TextItem;
     text->SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
     text->SetScale(1.0f, 1.0f);
@@ -76,14 +76,14 @@ TextItem* fn_8004F3F0(float x, float y, float height) {
 }
 
 // Shows a counter, as "3 / 20" if there is a goal. A count of 0 is hidden unless showZero is set.
-void fn_8004F538(int player, unsigned count, int place, int showZero, unsigned goal) {
+void ItemDisplay__SetCounter(int player, unsigned count, int place, int showZero, unsigned goal) {
     if (!lbl_8039165C[place]) {
         if (goal) {
-            float x = fn_8004F3D0(player, lbl_8039166C[place]) + lbl_8039168C[place];
-            lbl_8039165C[place] = fn_8004F3F0(x, fn_8004F3E0(player, lbl_8039167C[place]) + lbl_8039169C[place], 28.0f);
+            float x = ItemDisplay__ScreenX(player, lbl_8039166C[place]) + lbl_8039168C[place];
+            lbl_8039165C[place] = ItemDisplay__CreateText(x, ItemDisplay__ScreenY(player, lbl_8039167C[place]) + lbl_8039169C[place], 28.0f);
         } else {
-            float x = fn_8004F3D0(player, lbl_8039166C[place]) + lbl_8039168C[place];
-            lbl_8039165C[place] = fn_8004F3F0(x, fn_8004F3E0(player, lbl_8039167C[place]) + lbl_8039169C[place], 40.0f);
+            float x = ItemDisplay__ScreenX(player, lbl_8039166C[place]) + lbl_8039168C[place];
+            lbl_8039165C[place] = ItemDisplay__CreateText(x, ItemDisplay__ScreenY(player, lbl_8039167C[place]) + lbl_8039169C[place], 40.0f);
         }
     }
     char text[128];
@@ -105,10 +105,10 @@ void fn_8004F538(int player, unsigned count, int place, int showZero, unsigned g
 }
 
 // Shows a message for three seconds.
-void fn_8004F784(int player, const char* message, int place) {
+void ItemDisplay__ShowMessage(int player, const char* message, int place) {
     if (!lbl_803916AC[place]) {
-        float x = fn_8004F3D0(player, lbl_803916BC[place]) + lbl_803916EC[place];
-        lbl_803916AC[place] = fn_8004F3F0(x, fn_8004F3E0(player, lbl_803916CC[place]) + lbl_803916FC[place], 40.0f);
+        float x = ItemDisplay__ScreenX(player, lbl_803916BC[place]) + lbl_803916EC[place];
+        lbl_803916AC[place] = ItemDisplay__CreateText(x, ItemDisplay__ScreenY(player, lbl_803916CC[place]) + lbl_803916FC[place], 40.0f);
     }
     lbl_803916AC[place]->SetText(message);
     lbl_803916AC[place]->Show();
@@ -118,7 +118,7 @@ void fn_8004F784(int player, const char* message, int place) {
 }
 
 // Draws the counters and messages. The picture and its counter go away with their message.
-void fn_8004F8BC() {
+void ItemDisplay__Draw() {
     float dt = gTime.dt;
     for (int i = 0; i < kNumPlaces; i++) {
         if (lbl_8039165C[i]) lbl_8039165C[i]->Draw();
@@ -139,7 +139,7 @@ void fn_8004F8BC() {
     }
 }
 
-void fn_8004FA08() {
+void ItemDisplay__Destroy() {
     DELETE_ITEM(lbl_80404EB4);
     for (int i = 0; i < kNumPlaces; i++) {
         DELETE_ITEM(lbl_8039165C[i]);
@@ -149,12 +149,12 @@ void fn_8004FA08() {
 
 // Shows the icon of an item with its counter in place of the last one, a negative item only removes that. Nothing is
 // shown in the first call after the results were closed.
-void fn_8004FADC(void* avatar, int player, int item, int count, int showZero) {
+void ItemDisplay__ShowIcon(void* avatar, int player, int item, int count, int showZero) {
     int special = 0;
     int normal = 0;
     if (lbl_80404EAC[player]) {
-        if ((unsigned)(fn_8029F7FC(lbl_80404EAC[player]) - 7) <= 2) fn_8004F538(player, 0, kPlaceSpecialItem, 0, 0);
-        else fn_8004F538(player, 0, kPlaceItem, 0, 0);
+        if ((unsigned)(EffectHandle__GetSprite(lbl_80404EAC[player]) - 7) <= 2) ItemDisplay__SetCounter(player, 0, kPlaceSpecialItem, 0, 0);
+        else ItemDisplay__SetCounter(player, 0, kPlaceItem, 0, 0);
         EffectHandle__Release((void*)lbl_80404EAC[player]);
         lbl_80404EAC[player] = 0;
     }
@@ -162,30 +162,30 @@ void fn_8004FADC(void* avatar, int player, int item, int count, int showZero) {
         if ((unsigned)(item - 7) <= 2) {
             special = 1;
             void* textures = lbl_80404EA0;
-            float x = fn_8004F3D0(player, lbl_8039166C[kPlaceSpecialItem] - 0.02f);
-            lbl_80404EAC[player] = fn_802A0348(textures, item, x, fn_8004F3E0(player, lbl_8039167C[kPlaceSpecialItem] - 0.06f),
+            float x = ItemDisplay__ScreenX(player, lbl_8039166C[kPlaceSpecialItem] - 0.02f);
+            lbl_80404EAC[player] = Sprite__CreateQuads(textures, item, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceSpecialItem] - 0.06f),
                                                0.75f, 0.75f, 0x4200, 0x2000, 0xFFFFFF, 0xAA);
         } else {
             normal = 1;
             if (item == kItemWithGoal) {
                 void* textures = lbl_80404EA0;
-                float x = fn_8004F3D0(player, lbl_8039166C[kPlaceItem] - 0.21f);
-                lbl_80404EAC[player] = fn_802A0348(textures, kItemWithGoal, x, fn_8004F3E0(player, lbl_8039167C[kPlaceItem] - 0.1f),
+                float x = ItemDisplay__ScreenX(player, lbl_8039166C[kPlaceItem] - 0.21f);
+                lbl_80404EAC[player] = Sprite__CreateQuads(textures, kItemWithGoal, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceItem] - 0.1f),
                                                    0.75f, 0.75f, 0x4200, 0x2000, 0xFFFFFF, 0xAA);
             } else {
                 void* textures = lbl_80404EA0;
-                float x = fn_8004F3D0(player, lbl_8039166C[kPlaceItem] - 0.15f);
-                lbl_80404EAC[player] = fn_802A0348(textures, item, x, fn_8004F3E0(player, lbl_8039167C[kPlaceItem] - 0.1f),
+                float x = ItemDisplay__ScreenX(player, lbl_8039166C[kPlaceItem] - 0.15f);
+                lbl_80404EAC[player] = Sprite__CreateQuads(textures, item, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceItem] - 0.1f),
                                                    0.75f, 0.75f, 0x4200, 0x2000, 0xFFFFFF, 0xAA);
             }
         }
     }
     // volatile: the original reads the flag again here
     if (!*(volatile S32*)&gWorld->hud->resultsClosed) {
-        if (special) fn_8004F538(player, (U16)count, kPlaceSpecialItem, showZero, 0);
+        if (special) ItemDisplay__SetCounter(player, (U16)count, kPlaceSpecialItem, showZero, 0);
         if (normal) {
-            if (item == kItemWithGoal) fn_8004F538(player, (U16)count, kPlaceItem, showZero, 20);
-            else fn_8004F538(player, (U16)count, kPlaceItem, showZero, 0);
+            if (item == kItemWithGoal) ItemDisplay__SetCounter(player, (U16)count, kPlaceItem, showZero, 20);
+            else ItemDisplay__SetCounter(player, (U16)count, kPlaceItem, showZero, 0);
         }
     }
     S32* closed = &gWorld->hud->resultsClosed;
@@ -197,7 +197,7 @@ void fn_8004FD80(void* avatar, int player) {}
 void fn_8004FD84(void* avatar, int player) {}
 
 // Shows the picture of an item with a counter and a message for three seconds.
-void fn_8004FD88(void* avatar, int player, int image, int count, const char* message, int rotated) {
+void ItemDisplay__ShowPicture(void* avatar, int player, int image, int count, const char* message, int rotated) {
     if (image < 0) return;
     if (lbl_80404EB4) {
         delete lbl_80404EB4;
@@ -206,15 +206,15 @@ void fn_8004FD88(void* avatar, int player, int image, int count, const char* mes
     lbl_80404EB4 = new MenuItem;
     lbl_80404EB4->Init(lbl_80404EA0, image, 0, 1, 1);
     if (gWorld->setup->level == LEVEL_FINAL && lbl_80404E08) {
-        lbl_80404EB4->SetPos(fn_8004F3D0(player, 0.9f) - 10.0f, fn_8004F3E0(player, 0.2f) + 105.0f);
+        lbl_80404EB4->SetPos(ItemDisplay__ScreenX(player, 0.9f) - 10.0f, ItemDisplay__ScreenY(player, 0.2f) + 105.0f);
     } else {
-        lbl_80404EB4->SetPos(fn_8004F3D0(player, 0.9f), fn_8004F3E0(player, 0.2f) + 10.0f);
+        lbl_80404EB4->SetPos(ItemDisplay__ScreenX(player, 0.9f), ItemDisplay__ScreenY(player, 0.2f) + 10.0f);
     }
     lbl_80404EB4->SetPivot(0.5f, 0.5f);
     lbl_80404EB4->EnableShadow();
     if (rotated) lbl_80404EB4->SetRotation(90.0f);
     lbl_80404EB4->Draw();
-    fn_8004F538(player, (U16)count, kPlacePicture, 0, 0);
-    fn_8004F784(player, message, kPlacePicture);
+    ItemDisplay__SetCounter(player, (U16)count, kPlacePicture, 0, 0);
+    ItemDisplay__ShowMessage(player, message, kPlacePicture);
 }
 }

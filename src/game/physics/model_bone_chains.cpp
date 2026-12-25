@@ -19,14 +19,14 @@ enum {
 extern "C" {
 extern void* lbl_803813D0[];        // vtable of ModelBoneChain
 
-BoneChainSet* fn_80239820(BoneChainSet* self);
+BoneChainSet* BoneChainSet__ctor(BoneChainSet* self);
 void BoneChainSet__Destroy(BoneChainSet* self, int flags);
 void BoneChainSet__RegisterSkeletonCallback(BoneChainSet* self, ts_Actor* ts, int groups);
-void fn_80239C30(BoneChainSet* self, Skeleton* skeleton, int group, AnimPlayer* player);
+void BoneChainSet__AnimGroupCallback(BoneChainSet* self, Skeleton* skeleton, int group, AnimPlayer* player);
 void BoneChainSet__OnBoneUpdated(BoneChainSet* self, int group, AnimPlayer* player);
-int fn_8023A238(ModelBoneChain* self, ts_Actor* ts, const char* name);
-U8 fn_8023A764(ModelBoneChain* self);
-int BoneGroupOf(ModelBoneChain* chain) asm("fn_8023A764");
+int BoneChain__CreateFromModel(ModelBoneChain* self, ts_Actor* ts, const char* name);
+U8 BoneChain__GetBoneGroup(ModelBoneChain* self);
+int BoneGroupOf(ModelBoneChain* chain) asm("BoneChain__GetBoneGroup");
 void BoneChain__UpdateForBone(ModelBoneChain* self, AnimPlayer* player);
 }
 
@@ -42,14 +42,14 @@ static inline ModelBoneChain* NextOfAll(ModelBoneChain* chain)
 // Keeps the set sorted by bone group.
 static inline void Insert(BoneChainSet* set, ModelBoneChain* chain)
 {
-    unsigned group = fn_8023A764(chain);
-    if (group < fn_8023A764(set->first)) {
+    unsigned group = BoneChain__GetBoneGroup(chain);
+    if (group < BoneChain__GetBoneGroup(set->first)) {
         chain->next = set->first;
         set->first = chain;
     } else {
         ModelBoneChain* prev = set->first;
         ModelBoneChain* next;
-        while ((next = prev->next) != 0 && group >= fn_8023A764(next)) prev = next;
+        while ((next = prev->next) != 0 && group >= BoneChain__GetBoneGroup(next)) prev = next;
         chain->next = next;
         prev->next = chain;
     }
@@ -57,7 +57,7 @@ static inline void Insert(BoneChainSet* set, ModelBoneChain* chain)
 
 extern "C" {
 // Constructor of BoneChainSet.
-BoneChainSet* fn_80239820(BoneChainSet* self)
+BoneChainSet* BoneChainSet__ctor(BoneChainSet* self)
 {
     self->first = 0;
     self->mixer = 0;
@@ -93,7 +93,7 @@ BoneChainSet* BoneChainSet__CreateFromModel(ts_Actor* ts)
                 name[j] = 0;
                 if (set == 0 || !set->first->HasName(name)) {
                     ModelBoneChain* chain = new ModelBoneChain;
-                    if (chain == 0 || !fn_8023A238(chain, ts, name)) {
+                    if (chain == 0 || !BoneChain__CreateFromModel(chain, ts, name)) {
                         delete chain;
                         Delete(set);
                         return 0;
@@ -108,7 +108,7 @@ BoneChainSet* BoneChainSet__CreateFromModel(ts_Actor* ts)
                     }
                     if (same == 0) {
                         if (set == 0) {
-                            set = fn_80239820((BoneChainSet*)Heap_New(sizeof(BoneChainSet)));
+                            set = BoneChainSet__ctor((BoneChainSet*)Heap_New(sizeof(BoneChainSet)));
                             if (set == 0) {
                                 delete chain;
                                 return 0;
@@ -128,7 +128,7 @@ BoneChainSet* BoneChainSet__CreateFromModel(ts_Actor* ts)
         int groups = 0;
         for (ModelBoneChain* chain = set->first; chain != 0; chain = chain->next) {
             for (BoneChain* child = chain->child; child != 0; child = child->child) ((ModelBoneChain*)child)->next = chain->next;
-            groups |= 1 << fn_8023A764(chain);
+            groups |= 1 << BoneChain__GetBoneGroup(chain);
         }
         BoneChainSet__RegisterSkeletonCallback(set, ts, groups);
     }
@@ -138,7 +138,7 @@ BoneChainSet* BoneChainSet__CreateFromModel(ts_Actor* ts)
 // Applies the tuning values to all chains.
 void BoneChainSet__SetupAll(BoneChainSet* self)
 {
-    for (ModelBoneChain* chain = self->first; chain; chain = NextOfAll(chain)) fn_8024929C(chain);
+    for (ModelBoneChain* chain = self->first; chain; chain = NextOfAll(chain)) DynamicBoneChain__LoadParams(chain);
 }
 
 // Lets the mixer of the model call the set for each of its bone groups (a bit mask).
@@ -151,12 +151,12 @@ void BoneChainSet__RegisterSkeletonCallback(BoneChainSet* self, ts_Actor* ts, in
         }
         AnimMixer* mixer = ts->mixer;
         self->mixer = mixer;
-        fn_802B102C(mixer, (void*)fn_80239C30, (int)self, kChainPriority, groups, 0, callback);
+        AnimMixer__AddAnimation(mixer, (void*)BoneChainSet__AnimGroupCallback, (int)self, kChainPriority, groups, 0, callback);
     }
 }
 
 // The callback of the mixer, an AnimGroupFunc.
-void fn_80239C30(BoneChainSet* self, Skeleton* skeleton, int group, AnimPlayer* player)
+void BoneChainSet__AnimGroupCallback(BoneChainSet* self, Skeleton* skeleton, int group, AnimPlayer* player)
 {
     BoneChainSet__OnBoneUpdated(self, group, player);
 }
@@ -181,13 +181,13 @@ void BoneChainSet__ResetAll(BoneChainSet* self)
 }
 
 // Disables all chains, in spite of the name.
-void BoneChainSet__ActivateAll(BoneChainSet* self)
+void BoneChainSet__DeactivateAll(BoneChainSet* self)
 {
     for (ModelBoneChain* chain = self->first; chain; chain = NextOfAll(chain)) chain->disabled = 1;
 }
 
 // Enables all chains, in spite of the name, and puts them back to the pose of the bones.
-void BoneChainSet__DeactivateAll(BoneChainSet* self)
+void BoneChainSet__ActivateAll(BoneChainSet* self)
 {
     ModelBoneChain* chain;
     for (chain = self->first; chain; chain = NextOfAll(chain)) chain->disabled = 0;
@@ -217,7 +217,7 @@ void BoneChainSet__SetExternalForceScale(BoneChainSet* self, float scale)
 static inline void AddBounds(ModelBoneChain* chain, Vec3f* lo, Vec3f* hi, int extend)
 {
     if (chain->child) {
-        fn_802595E4(chain->child, lo, hi, extend);
+        BoneChain__GetBounds(chain->child, lo, hi, extend);
         extend = 1;
     }
     if (extend) {
@@ -231,7 +231,7 @@ static inline void AddBounds(ModelBoneChain* chain, Vec3f* lo, Vec3f* hi, int ex
 
 extern "C" {
 // The box around all chains. With `extend` it is added to the box that lo and hi hold.
-void fn_80239E6C(BoneChainSet* self, Vec3f* lo, Vec3f* hi, int extend)
+void BoneChainSet__GetBounds(BoneChainSet* self, Vec3f* lo, Vec3f* hi, int extend)
 {
     ModelBoneChain* chain = self->first;
     if (!chain) return;
@@ -241,9 +241,9 @@ void fn_80239E6C(BoneChainSet* self, Vec3f* lo, Vec3f* hi, int extend)
 }
 
 // Constructor of ModelBoneChain.
-extern "C" ModelBoneChain* fn_8023A170(ModelBoneChain* self)
+extern "C" ModelBoneChain* BoneChain__ctor_8023A170(ModelBoneChain* self)
 {
-    fn_80248CD0(self);
+    DynamicBoneChain__Construct(self);
     float zero = 0.0f;
     OFF(void*, self, 0x34) = lbl_803813D0;
     self->next = 0;
@@ -261,7 +261,7 @@ extern "C" {
 // Builds the chain from the bones "<name>!1", "<name>!2", ... Link n can have one control bone:
 // "<name>@n" sets kChainPinned, "<name>#n" kChainSpring, "<name>&n" both. Link 0 takes only @ and &.
 // The error texts are formatted but not printed. All bones must be in one group.
-int fn_8023A238(ModelBoneChain* self, ts_Actor* ts, const char* name)
+int BoneChain__CreateFromModel(ModelBoneChain* self, ts_Actor* ts, const char* name)
 {
     char boneName[0x18];
     char message[0x100];
@@ -346,20 +346,20 @@ int ModelBoneChain::HasName(const char* name)
 
 extern "C" {
 // The bone group of the chain.
-U8 fn_8023A764(ModelBoneChain* self) { return self->links[1].bone->def->group; }
+U8 BoneChain__GetBoneGroup(ModelBoneChain* self) { return self->links[1].bone->def->group; }
 
 // Steps the chain after its bones have been posed. With kAnimResetsChains it is reset instead.
 void BoneChain__UpdateForBone(ModelBoneChain* self, AnimPlayer* player)
 {
     if (!self->disabled) {
-        Profiler_Start(kProfileChains);
+        Profiler__Start(kProfileChains);
         if (player->flags & kAnimResetsChains) {
             self->Reset();
             player->blendLeft = 0;
         } else {
             DynamicBoneChain__Update(self, self->stepTime, (int)(Colliders*)self->colliders);
         }
-        Profiler_Stop(kProfileChains);
+        Profiler__Stop(kProfileChains);
     }
 }
 }

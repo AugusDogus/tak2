@@ -60,7 +60,7 @@ AvatarMode_344CE0::AvatarMode_344CE0(CAvatar* avatar) : AvatarMode(avatar), stat
 
 AvatarState* AvatarMode_344CE0::Begin()
 {
-    fn_8010F194(avatar, 0);
+    CAvatar__SetInputMap(avatar, 0);
     AvatarState_344D60* s = &state;     // the same as s->Begin()
     s->landed = 0;
     s->stopTime = gTime.prevTime + 5.0f;
@@ -106,7 +106,7 @@ float Bilinear__SampleFloatGrid(WaterPoolFloatMap* map, float u, float v)
 }
 
 // The same for a map of bytes; the result is cut to a byte.
-U8 fn_80003D10(WaterPoolByteMap* map, float u, float v)
+U8 Bilinear__SampleByteGrid(WaterPoolByteMap* map, float u, float v)
 {
     int width = map->width;
     float cells = (float)map->cells;
@@ -137,7 +137,7 @@ void* SingleShapeInterface::CollisionInterface_v00() { return shape; }
 
 // Destructor of PooledListChunk: deletes the contacts that belong to the list. It is not written as ~PooledListChunk
 // because an inline ~PooledObject, which it needs, would leave a second copy of that destructor in this file.
-extern "C" void fn_80003EC8(PooledListChunk* self, int flags)
+extern "C" void PooledListChunk__dtor(PooledListChunk* self, int flags)
 {
     OFF(void*, self, 0x10) = lbl_80344E50;
     while (self->items) {
@@ -156,7 +156,7 @@ extern "C" void fn_80003EC8(PooledListChunk* self, int flags)
 CQueryXZ::~CQueryXZ() {}
 
 // The empty virtuals of the modes. Init is not written as a member, that would put the vtable of the base class into this file.
-extern "C" void fn_80004238(AvatarMode* self) {}
+extern "C" void AvatarMode__Init(AvatarMode* self) {}
 void AvatarMode::TuningChanged() {}
 int AvatarMode::AcceptsStart(Vec3f* pos, float heading) { return 0; }
 void AvatarMode::Update(F32 dt) {}
@@ -165,7 +165,7 @@ int AvatarMode::GetSaveSize() { return 0; }
 int AvatarMode::Save(void* data, int save) { return 0; }
 
 // The same of the states, Init first.
-extern "C" void fn_80004260(AvatarState* self) {}
+extern "C" void AvatarState__Init(AvatarState* self) {}
 void AvatarState::TuningChanged() {}
 void AvatarState::Place(Vec3f* pos, float heading) {}
 void AvatarState::AvatarState_v03() {}

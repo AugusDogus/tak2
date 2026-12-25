@@ -4,7 +4,7 @@
 #include "game/sound.h"
 
 extern "C" {
-void fn_80268564(Voice* self, int now);
+void Voice__ScheduleRetry(Voice* self, int now);
 void Voice__StopChannel(Voice* self);
 void Voice__StopForRestart(Voice* self);
 }
@@ -13,37 +13,37 @@ void Voice__StopForRestart(Voice* self);
 extern "C" void Voice__Reclaim(Voice* self, int now)
 {
     if (self->channel) {
-        fn_80262554(self->channel, 1);
+        SoundChannel__Stop(self->channel, 1);
         SoundChannel* channel = self->channel;
         SoundChannel__Release(channel->sample, channel);
         self->channel = 0;
     }
     self->state = kVoiceStopped;
-    fn_80268564(self, now);
+    Voice__ScheduleRetry(self, now);
 }
 
 // Time (ms) at which a looped voice without a channel tries to start again; other voices never do.
-extern "C" U32 fn_80268548(Voice* self)
+extern "C" U32 Voice__GetNextRetry(Voice* self)
 {
     if (self->looped) return self->nextRetry;
     return -1;
 }
 
 // Schedules the next try after a random part, at least half, of the retry delay.
-extern "C" void fn_80268564(Voice* self, int now)
+extern "C" void Voice__ScheduleRetry(Voice* self, int now)
 {
     int delay = self->retryDelay;
-    now += fn_8020CB54((unsigned)delay >> 1, delay);
+    now += Random__IntRange((unsigned)delay >> 1, delay);
     self->nextRetry = now;
 }
 
-extern "C" int fn_802685A8(Voice* self) { return self->state == kVoiceFinished; }
+extern "C" int Voice__IsFinished(Voice* self) { return self->state == kVoiceFinished; }
 
 // Ends the voice for good.
 extern "C" void Voice__StopChannel(Voice* self)
 {
     if (self->channel) {
-        fn_80262554(self->channel, 1);
+        SoundChannel__Stop(self->channel, 1);
         SoundChannel* channel = self->channel;
         SoundChannel__Release(channel->sample, channel);
         self->channel = 0;
@@ -57,9 +57,9 @@ int Voice::Start()
     return 1;
 }
 
-extern "C" U32 fn_8026864C(Voice* self) { return self->startTime; }
+extern "C" U32 Voice__GetStartTime(Voice* self) { return self->startTime; }
 
-extern "C" U32 fn_80268654(Voice* self) { return self->nextUpdate; }
+extern "C" U32 Voice__GetNextUpdate(Voice* self) { return self->nextUpdate; }
 
 // Ends a voice that is not looped once its channel has played to the end.
 void Voice::Update(unsigned now)
@@ -75,9 +75,9 @@ extern "C" void Voice__SetVolume(Voice* self, float volume)
     self->ApplyVolume();
 }
 
-extern "C" float fn_80268734(Voice* self) { return self->ComputeVolume(); }
+extern "C" float Voice__GetVolume(Voice* self) { return self->ComputeVolume(); }
 
-extern "C" void fn_80268768(Voice* self, float reverb, float dry)
+extern "C" void Voice__SetEffectSend(Voice* self, float reverb, float dry)
 {
     self->reverb = ClampN(reverb, 0.0f, 1.0f);
     self->dry = ClampN(dry, 0.0f, 1.0f);
@@ -85,15 +85,15 @@ extern "C" void fn_80268768(Voice* self, float reverb, float dry)
 }
 
 // pitch is in semitones.
-extern "C" void fn_8026880C(Voice* self, float pitch)
+extern "C" void Voice__SetPitch(Voice* self, float pitch)
 {
     self->pitch = pitch;
     self->ApplyPitch();
 }
 
-extern "C" void fn_80268844(Voice* self, VoiceHandle* handle) { self->handle = handle; }
+extern "C" void Voice__SetHandle(Voice* self, VoiceHandle* handle) { self->handle = handle; }
 
-extern "C" VoiceHandle* fn_8026884C(Voice* self) { return self->handle; }
+extern "C" VoiceHandle* Voice__GetHandle(Voice* self) { return self->handle; }
 
 // Starts the channel, from the beginning if it was playing; 0 without a channel.
 int Voice::PlayChannel(int now)
@@ -107,7 +107,7 @@ int Voice::PlayChannel(int now)
     ApplyAll();
     startTime = now + fn_80262948((int)(SoundChannel*)channel);
     if (oneShot) nextUpdate = startTime;
-    SoundChannel__Start((char*)(SoundChannel*)channel, fn_8026849C(this));
+    SoundChannel__Start((char*)(SoundChannel*)channel, Voice__IsLooped_8026849C(this));
     return 1;
 }
 
@@ -115,31 +115,31 @@ int Voice::PlayChannel(int now)
 extern "C" void Voice__StopForRestart(Voice* self)
 {
     if (self->state == kVoicePlaying) {
-        if (self->channel) fn_80262554(self->channel, 1);
+        if (self->channel) SoundChannel__Stop(self->channel, 1);
         self->state = kVoiceStopped;
     }
 }
 
-extern "C" void fn_80268964(Voice* self)
+extern "C" void Voice__Pause(Voice* self)
 {
     if (self->state == kVoicePlaying) SoundChannel__Pause(self->channel);
     self->paused = 1;
 }
 
-extern "C" void fn_802689A8(Voice* self)
+extern "C" void Voice__Resume(Voice* self)
 {
     if (self->state == kVoicePlaying) SoundChannel__Resume(self->channel);
     self->paused = 0;
 }
 
-extern "C" int fn_802689EC(Voice* self) { return self->paused; }
+extern "C" int Voice__IsPaused(Voice* self) { return self->paused; }
 
-extern "C" int fn_802689F4(Voice* self) { return self->oneShot; }
+extern "C" int Voice__IsOneShot(Voice* self) { return self->oneShot; }
 
-extern "C" int fn_802689FC(Voice* self) { return self->looped; }
+extern "C" int Voice__IsLooped_802689FC(Voice* self) { return self->looped; }
 
 // A locked voice never loses its channel to another one.
-extern "C" int fn_80268A04(Voice* self) { return self->locked > 0; }
+extern "C" int Voice__IsLocked(Voice* self) { return self->locked > 0; }
 
 // Picks volume and pitch from the ranges of the sound.
 void Voice::RandomizeVariation()
@@ -150,10 +150,10 @@ void Voice::RandomizeVariation()
 
 float Voice::ComputeVolume()
 {
-    return ClampN(fn_80264844(player) * randomVolume * volume, 0.0f, 1.0f);
+    return ClampN(SfxPlayer__GetVolume(player) * randomVolume * volume, 0.0f, 1.0f);
 }
 
-float Voice::ComputePitch() { return fn_8026484C(player) + randomPitch + pitch; }
+float Voice::ComputePitch() { return SfxPlayer__GetPitch(player) + randomPitch + pitch; }
 
 void Voice::ApplyVolume()
 {
@@ -171,7 +171,7 @@ void Voice::ApplyEffectSend()
 
 void Voice::ApplyPitch()
 {
-    if (channel) fn_802627C4(channel, ComputePitch());
+    if (channel) SoundChannel__SetPitch(channel, ComputePitch());
 }
 
 void Voice::ApplyAll()

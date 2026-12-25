@@ -19,9 +19,9 @@ struct WebFlags {
 enum { WEB_JUMP_HELD = 0x80000000 };
 
 extern "C" {
-void fn_80151604(AvatarRoamWeb* self);
-int PlaySoundOn(const char* name, CActor* actor, int) asm("fn_801C0BA4");
-float GetScriptVarFloat(CAvatar* avatar, const char* name, int thread) asm("fn_8011518C");
+void AvatarRoamWeb__UpdateJumpScale(AvatarRoamWeb* self);
+int PlaySoundOn(const char* name, CActor* actor, int) asm("Sfx__Play3DDefault");
+float GetScriptVarFloat(CAvatar* avatar, const char* name, int thread) asm("AvatarGetScriptVarFloat");
 }
 
 // on_110 and on_120 set and clear the flag of the button.
@@ -50,12 +50,12 @@ static inline void FindWeb(AvatarRoamWeb* self)
 
 void AvatarRoamWeb::Begin()
 {
-    fn_8010F194(avatar, &inputs);
-    if (fn_8010F1A8((char*)avatar, INPUT_JUMP)) flags |= WEB_JUMP_HELD;
+    CAvatar__SetInputMap(avatar, &inputs);
+    if (CAvatar__IsInputHeld((char*)avatar, INPUT_JUMP)) flags |= WEB_JUMP_HELD;
     else flags &= ~WEB_JUMP_HELD;
-    CAvatar_StartAnimation(avatar, ANIM_WEB, 1, 1, 0, 1);
-    fn_80140B64((char*)&mode->tuning, (char*)&mode->tuning.Upright);
-    fn_80140BC0((char*)&mode->tuning, (char*)&mode->tuning.StandardAir);
+    CAvatar__StartAnimation(avatar, ANIM_WEB, 1, 1, 0, 1);
+    AvatarRoamTuning__SetForm((char*)&mode->tuning, (char*)&mode->tuning.Upright);
+    AvatarRoamTuning__SetAir((char*)&mode->tuning, (char*)&mode->tuning.StandardAir);
     FindWeb(this);
 }
 
@@ -64,15 +64,15 @@ void AvatarRoamWeb::End() { PlaySoundOn("web_jump", avatar, 0); }
 void AvatarRoamWeb::Think()
 {
     mode->On_80130734();
-    fn_80131CCC(mode);
-    fn_80151604(this);
+    AvatarModeRoam__UpdateScriptLimits(mode);
+    AvatarRoamWeb__UpdateJumpScale(this);
 }
 
 void AvatarRoamWeb::BeginStep(F32)
 {
     FindWeb(this);
-    fn_80151604(this);
-    fn_80131DD0((char*)mode);
+    AvatarRoamWeb__UpdateJumpScale(this);
+    AvatarModeRoam__BeginStep((char*)mode);
 }
 
 // In the air: if the web has a target the avatar is sent there.
@@ -82,24 +82,24 @@ void AvatarRoamWeb::EndStep(F32 dt)
         Vec3f target;
         F32 unused;     // only takes room on the stack
         F32 minHeight, maxSpeed, maxMiss;
-        if (fn_800A95C8((char*)web, &target, &minHeight, &maxSpeed, &maxMiss))
-            fn_80130AD8((char*)mode, &target, minHeight, maxSpeed, maxMiss);
+        if (CTrampoline__GetTarget((char*)web, &target, &minHeight, &maxSpeed, &maxMiss))
+            AvatarModeRoam__StartGoTo((char*)mode, &target, minHeight, maxSpeed, maxMiss);
     }
-    fn_80135FC0(mode, dt);
+    AvatarModeRoam__EndStep(mode, dt);
 }
 
 // Moves the bottom of the box to the position of the avatar, as far as the smallest box of the body allows.
 void AvatarRoamWeb::AfterSteps()
 {
-    fn_80136478(mode);
-    fn_80110104(avatar, 0.0f);
+    AvatarModeRoam__AfterSteps(mode);
+    CAvatar__SetBoundsMinY(avatar, 0.0f);
     avatar->Actor_v17();
 }
 
 extern "C" {
 // Sets how high the web throws the avatar: with the button TrampJumpScale, else a part of TrampRoamScale that grows with the
 // walking speed up to TrampRoamSpeedLimit.
-void fn_80151604(AvatarRoamWeb* self)
+void AvatarRoamWeb__UpdateJumpScale(AvatarRoamWeb* self)
 {
     CTrampoline* web = (CTrampoline*)(CActor*)self->web;
     if (!web) return;

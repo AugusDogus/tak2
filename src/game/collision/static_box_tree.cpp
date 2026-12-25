@@ -16,10 +16,10 @@ SIZE_CHECK(QuadtreeFile, 0xA0);
 
 extern "C" {
 TerrainQuadtree* TerrainQuadtree__Construct(TerrainQuadtree* self, U32* layers, QuadtreeFile* file, char* trees);
-void fn_8023078C(StaticBoxNode* node, StaticBoxArray* out, const Vec3f* start, const Vec3f* dir);
-void fn_80230BC0(StaticBoxNode* node, StaticBoxArray* out, const RectXZ* rect);
-void fn_80230E14(StaticBoxNode* node);
-void fn_80231084(StaticBox* box);
+void StaticBoxNode__CollectLine(StaticBoxNode* node, StaticBoxArray* out, const Vec3f* start, const Vec3f* dir);
+void StaticBoxNode__CollectRect(StaticBoxNode* node, StaticBoxArray* out, const RectXZ* rect);
+void StaticBoxNode__Load(StaticBoxNode* node);
+void StaticBox__Load(StaticBox* box);
 }
 
 // The files are little-endian.
@@ -130,7 +130,7 @@ void TerrainQuadtree__QueryLine(TerrainQuadtree* self, StaticBoxArray* out, cons
 {
     for (int i = 0; i < self->count; i++) {
         TerrainQuadtree::Part* part = &self->parts[i];
-        if (*self->layers & part->layer) fn_8023078C(part->root, out, start, dir);
+        if (*self->layers & part->layer) StaticBoxNode__CollectLine(part->root, out, start, dir);
     }
 }
 
@@ -139,7 +139,7 @@ void TerrainQuadtree__QueryRect(TerrainQuadtree* self, StaticBoxArray* out, cons
 {
     for (int i = 0; i < self->count; i++) {
         TerrainQuadtree::Part* part = &self->parts[i];
-        if (*self->layers & part->layer) fn_80230BC0(part->root, out, rect);
+        if (*self->layers & part->layer) StaticBoxNode__CollectRect(part->root, out, rect);
     }
 }
 
@@ -153,7 +153,7 @@ TerrainQuadtree* TerrainQuadtree__Construct(TerrainQuadtree* self, U32* layers, 
         if (size[1] != 0) {
             self->parts[self->count].root = (StaticBoxNode*)tree;
             self->parts[self->count].layer = 1 << i;
-            fn_80230E14(self->parts[self->count].root);
+            StaticBoxNode__Load(self->parts[self->count].root);
             tree += size[1];
             self->count++;
         }
@@ -162,7 +162,7 @@ TerrainQuadtree* TerrainQuadtree__Construct(TerrainQuadtree* self, U32* layers, 
 }
 
 // Collects the boxes of every node that the segment from start to start + dir crosses, seen from above.
-void fn_8023078C(StaticBoxNode* node, StaticBoxArray* out, const Vec3f* start, const Vec3f* dir)
+void StaticBoxNode__CollectLine(StaticBoxNode* node, StaticBoxArray* out, const Vec3f* start, const Vec3f* dir)
 {
     float t0, t1;
     if (!ClipRay(node->rect, *start, *dir, t0, t1)) return;
@@ -174,14 +174,14 @@ void fn_8023078C(StaticBoxNode* node, StaticBoxArray* out, const Vec3f* start, c
         if (!slot) return;
         for (unsigned i = 0; i < node->count; i++) *slot++ = &node->boxes[i];
     }
-    if (node->children[0]) fn_8023078C(node->children[0], out, start, dir);
-    if (node->children[1]) fn_8023078C(node->children[1], out, start, dir);
-    if (node->children[2]) fn_8023078C(node->children[2], out, start, dir);
-    if (node->children[3]) fn_8023078C(node->children[3], out, start, dir);
+    if (node->children[0]) StaticBoxNode__CollectLine(node->children[0], out, start, dir);
+    if (node->children[1]) StaticBoxNode__CollectLine(node->children[1], out, start, dir);
+    if (node->children[2]) StaticBoxNode__CollectLine(node->children[2], out, start, dir);
+    if (node->children[3]) StaticBoxNode__CollectLine(node->children[3], out, start, dir);
 }
 
 // Collects the boxes of every node that overlaps the rectangle.
-void fn_80230BC0(StaticBoxNode* node, StaticBoxArray* out, const RectXZ* rect)
+void StaticBoxNode__CollectRect(StaticBoxNode* node, StaticBoxArray* out, const RectXZ* rect)
 {
     if (!node->rect.Overlaps(rect)) return;
     int count = node->count;
@@ -190,14 +190,14 @@ void fn_80230BC0(StaticBoxNode* node, StaticBoxArray* out, const RectXZ* rect)
         if (!slot) return;
         for (unsigned i = 0; i < node->count; i++) *slot++ = &node->boxes[i];
     }
-    if (node->children[0]) fn_80230BC0(node->children[0], out, rect);
-    if (node->children[1]) fn_80230BC0(node->children[1], out, rect);
-    if (node->children[2]) fn_80230BC0(node->children[2], out, rect);
-    if (node->children[3]) fn_80230BC0(node->children[3], out, rect);
+    if (node->children[0]) StaticBoxNode__CollectRect(node->children[0], out, rect);
+    if (node->children[1]) StaticBoxNode__CollectRect(node->children[1], out, rect);
+    if (node->children[2]) StaticBoxNode__CollectRect(node->children[2], out, rect);
+    if (node->children[3]) StaticBoxNode__CollectRect(node->children[3], out, rect);
 }
 
 // Byte-swaps a node with its boxes and children, and turns its offsets into pointers.
-void fn_80230E14(StaticBoxNode* node)
+void StaticBoxNode__Load(StaticBoxNode* node)
 {
     node->rect.minX = Swap(node->rect.minX);
     node->rect.minZ = Swap(node->rect.minZ);
@@ -208,28 +208,28 @@ void fn_80230E14(StaticBoxNode* node)
     node->count = Swap(node->count);
     if (node->boxes) {
         Relocate(&node->boxes, node);
-        for (unsigned i = 0; i < node->count; i++) fn_80231084(&node->boxes[i]);
+        for (unsigned i = 0; i < node->count; i++) StaticBox__Load(&node->boxes[i]);
     }
     if (node->children[0]) {
         Relocate(&node->children[0], node);
-        fn_80230E14(node->children[0]);
+        StaticBoxNode__Load(node->children[0]);
     }
     if (node->children[1]) {
         Relocate(&node->children[1], node);
-        fn_80230E14(node->children[1]);
+        StaticBoxNode__Load(node->children[1]);
     }
     if (node->children[2]) {
         Relocate(&node->children[2], node);
-        fn_80230E14(node->children[2]);
+        StaticBoxNode__Load(node->children[2]);
     }
     if (node->children[3]) {
         Relocate(&node->children[3], node);
-        fn_80230E14(node->children[3]);
+        StaticBoxNode__Load(node->children[3]);
     }
 }
 
 // Byte-swaps a box and points it to its own frame.
-void fn_80231084(StaticBox* box)
+void StaticBox__Load(StaticBox* box)
 {
     if (Swap(box->type) != kShapeObb) return;
     box->material = Swap(box->material);
@@ -253,8 +253,8 @@ void fn_80231084(StaticBox* box)
 }
 
 // Draws the edges of a shape if it is an oriented box.
-void fn_80231630(CollisionShape* shape, int color)
+void CollisionShape__DebugDraw(CollisionShape* shape, int color)
 {
-    if (shape->type == kShapeObb) fn_80229490(shape, color);
+    if (shape->type == kShapeObb) OrientedBox__DebugDraw(shape, color);
 }
 }

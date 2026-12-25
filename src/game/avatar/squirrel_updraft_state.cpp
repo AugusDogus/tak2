@@ -21,13 +21,13 @@ extern "C" {
 extern const F32 lbl_80406F70;          // pi / 2
 extern F32 lbl_80406F8C;                // 180 / pi
 extern F32 lbl_80405C54;                // forward acceleration of the last step
-void SetAnimVar(CActor* actor, const char* name, int value, int) asm("CActor_SetAnimScriptVarInt");
+void SetAnimVar(CActor* actor, const char* name, int value, int) asm("CActor__SetAnimScriptVarInt");
 
-void fn_80155080(AvatarItemUse* self, const char* name);
-void fn_801550A0(AvatarItemUse* self);
-void fn_801550F8(AvatarItemUse* self, float costScale);
-void fn_801554D0(AvatarItemUse* self);
-void fn_80157A98(AvatarUpdraftSquirrel* self);
+void AvatarItemUse__Begin(AvatarItemUse* self, const char* name);
+void AvatarItemUse__BeginStep(AvatarItemUse* self);
+void AvatarItemUse__AfterSteps(AvatarItemUse* self, float costScale);
+void AvatarItemUse__End(AvatarItemUse* self);
+void AvatarUpdraftSquirrel__EndUpdraft(AvatarUpdraftSquirrel* self);
 }
 
 inline void* operator new(unsigned, void* p) { return p; }
@@ -86,19 +86,19 @@ void AvatarUpdraftSquirrel::TuningChanged() {}
 
 extern "C" {
 // Button pressed: flaps, in a weak updraft that starts at the floor.
-void fn_80157384(AvatarUpdraftSquirrel* self)
+void AvatarUpdraftSquirrel__FlapPressed(AvatarUpdraftSquirrel* self)
 {
     F32 floor;
     SetAnimVar(self->avatar, "squirrelFlap", 1, 0);
     self->avatar->floorHeight->Get(&floor);
     CAvatar* avatar = self->avatar;
-    fn_8010F2C8((char*)avatar, self->SquirrelUpdraftUpdraftScale, floor, 10000.0f, &avatar->CActor::pos);
+    CAvatar__SetUpdraft((char*)avatar, self->SquirrelUpdraftUpdraftScale, floor, 10000.0f, &avatar->CActor::pos);
 }
 
 // Button released, except while the game is paused.
-void fn_80157404(AvatarUpdraftSquirrel* self)
+void AvatarUpdraftSquirrel__FlapReleased(AvatarUpdraftSquirrel* self)
 {
-    if (gTime.mode != Clock::kPaused) fn_80157A98(self);
+    if (gTime.mode != Clock::kPaused) AvatarUpdraftSquirrel__EndUpdraft(self);
 }
 }
 
@@ -121,15 +121,15 @@ static inline int Level() { return gWorld->setup->level; }
 // The dinky game Glide Ride has a flight model of its own.
 void AvatarUpdraftSquirrel::Begin()
 {
-    fn_80155080(ItemUse(this), "AnmlBoundSq");
-    fn_8010F194(avatar, &inputs);
+    AvatarItemUse__Begin(ItemUse(this), "AnmlBoundSq");
+    CAvatar__SetInputMap(avatar, &inputs);
     SetAnimVar(avatar, "underControl", 1, 0);
-    CAvatar_StartAnimation(avatar, kAnimGlideStart, 1, 1, 0, 1);
+    CAvatar__StartAnimation(avatar, kAnimGlideStart, 1, 1, 0, 1);
     S32 control = 1;
     avatar->control->Set(&control);
     SetAnimVar(avatar, "onGround", 0, 0);
     SetAnimVar(avatar, "squirrelFlap", 1, 0);
-    CAvatar_StartAnimation(avatar, kAnimGlide, 0, 0, 0, 1);
+    CAvatar__StartAnimation(avatar, kAnimGlide, 0, 0, 0, 1);
     SetPitch(mode, 0.0f, 0.0f);
     FreeVelocity(mode);
     if (Level() == LEVEL_D_GLIDE) {
@@ -142,13 +142,13 @@ void AvatarUpdraftSquirrel::Begin()
 
 void AvatarUpdraftSquirrel::BeginStep(F32 dt)
 {
-    fn_80151F18(mode);
-    fn_801550A0(ItemUse(this));
+    AvatarModeUpdraft__BeginStep(mode);
+    AvatarItemUse__BeginStep(ItemUse(this));
 }
 
 // Lift coefficient for an angle of attack in degrees. It rises up to SquirrelUpdraftMaxAOA and falls again from there; beyond
 // twice that angle the excess goes to *excess. Below 0 there is no lift, but half the slope in Glide Ride.
-extern "C" float fn_80157604(AvatarUpdraftSquirrel* self, F32* excess, float angle)
+extern "C" float AvatarUpdraftSquirrel__LiftCoefficient(AvatarUpdraftSquirrel* self, F32* excess, float angle)
 {
     float lift = self->SquirrelUpdraftLiftMinimum;
     if (angle < 0.0f) {
@@ -202,7 +202,7 @@ void AvatarUpdraftSquirrel::Step(F32 dt)
     float path = -(Climb(avatar->vel) * lbl_80406F8C);      // degrees, positive on the way down
     float pathSin = sinf(Rad(path));
     float pathCos = cosf(Rad(path));
-    float liftFactor = fn_80157604(this, &unk_190, path - pitch * lbl_80406F8C);
+    float liftFactor = AvatarUpdraftSquirrel__LiftCoefficient(this, &unk_190, path - pitch * lbl_80406F8C);
     float rho = SquirrelUpdraftSRho;
     float dragFactor = SquirrelUpdraftParasiticDragCoefficient + liftFactor * liftFactor / SquirrelUpdraftInducedDragCoefficient;
     float lift = liftFactor * rho * speedSq;
@@ -225,30 +225,30 @@ void AvatarUpdraftSquirrel::Step(F32 dt)
 // with 45 degrees in radians (0.785), so it lies at 38 degrees.
 void AvatarUpdraftSquirrel::AfterSteps()
 {
-    fn_801550F8(ItemUse(this), 2.0f);
+    AvatarItemUse__AfterSteps(ItemUse(this), 2.0f);
     avatar->isOnGround->Get(&onGround);
     if (onGround) {
         RayHit hit;
         avatar->groundHit->Get(&hit);
-        if (hit.surface != 0xFF && hit.normal.y >= Rad(45.0f)) fn_80157A98(this);
+        if (hit.surface != 0xFF && hit.normal.y >= Rad(45.0f)) AvatarUpdraftSquirrel__EndUpdraft(this);
     }
-    if (avatar->inventory->guise != AVATAR_ITEM_SQUIRREL) fn_80157A98(this);
+    if (avatar->inventory->guise != AVATAR_ITEM_SQUIRREL) AvatarUpdraftSquirrel__EndUpdraft(this);
     SetAnimVar(avatar, "squirrelFlap", 1, 0);
 }
 
 // Ends the updraft.
-extern "C" void fn_80157A98(AvatarUpdraftSquirrel* self)
+extern "C" void AvatarUpdraftSquirrel__EndUpdraft(AvatarUpdraftSquirrel* self)
 {
     CAvatar* avatar = self->avatar;
-    fn_8010F2C8((char*)avatar, -1.0f, 100.0f, 1000.0f, &avatar->CActor::pos);
+    CAvatar__SetUpdraft((char*)avatar, -1.0f, 100.0f, 1000.0f, &avatar->CActor::pos);
 }
 
 void AvatarUpdraftSquirrel::End()
 {
-    fn_801554D0(ItemUse(this));
+    AvatarItemUse__End(ItemUse(this));
     CAvatar* a = avatar;
     if (a->inventory->guise == AVATAR_ITEM_SQUIRREL) SetAnimVar(a, "squirrelFlap", 0, 0);
-    fn_80157A98(this);
+    AvatarUpdraftSquirrel__EndUpdraft(this);
 }
 
 static inline void SetYawRate(AvatarModeUpdraft* mode, float rate, float timeConstant)
@@ -259,7 +259,7 @@ static inline void SetYawRate(AvatarModeUpdraft* mode, float rate, float timeCon
 }
 
 // The stick. Beyond the largest angle of attack the nose goes down by itself.
-extern "C" void fn_80157B38(AvatarUpdraftSquirrel* self, float x, float y)
+extern "C" void AvatarUpdraftSquirrel__Stick(AvatarUpdraftSquirrel* self, float x, float y)
 {
     float pitch = Rad(self->SquirrelUpdraftNeutralPitch) + y * Rad(self->SquirrelUpdraftMaxPitch)
         + self->unk_190 * gTime.dt * self->SquirrelUpdraftOutsideOfEnvelopeFactor;

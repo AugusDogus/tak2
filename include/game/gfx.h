@@ -103,7 +103,7 @@ enum VertexStreamKind {
     kVertexStream_Position = 0,
     kVertexStream_Color = 1,
     kVertexStream_Normal = 2,
-    kVertexStream_TexCoord = 3           // of the unit selected with fn_802B8E64
+    kVertexStream_TexCoord = 3           // of the unit selected with VertexStream__SelectTexCoord
 };
 
 // Array that immediate drawing takes its vertices from (name as in the recovered function names).

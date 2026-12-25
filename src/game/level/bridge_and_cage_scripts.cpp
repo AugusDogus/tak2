@@ -37,9 +37,9 @@ extern char lbl_8036E0E8[];         // vtable of AvatarRoamState
 extern char lbl_8036D630[];         // vtable of AvatarRoamTrampoline
 extern char lbl_80345CF0[];         // vtable of FunctorB<AvatarRoamState>
 
-Vec3f GetBonePos(CActor* actor, int bone) asm("fn_8023BF5C");
-int SpawnParticles(const char* name, const Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter_Create");
-int KillParticles(int emitter) asm("ParticleEmitter_Kill");
+Vec3f GetBonePos(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
+int SpawnParticles(const char* name, const Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+int KillParticles(int emitter) asm("ParticleEmitter__Kill");
 float SinOf(float) asm("sinf");
 }
 
@@ -73,16 +73,16 @@ void WoodyBridge__AdjustRopes(ts_Actor* ts, int thread)
     CActor* self = ts->actorInfo.actor;
     U8 bone;
     Vec3f right(0.0f, 0.0f, 0.0f);
-    CRope* rope = (CRope*)fn_801D5A28(rightName);
+    CRope* rope = (CRope*)CActorMgr__FindSimpleByName(rightName);
     if (rope) {
-        CActor_GetBoneMatrix(self, "roperight", &bone);
+        CActor__GetBoneMatrix(self, "roperight", &bone);
         right = GetBonePos(self, bone);
         Hang(rope, right);
     }
     Vec3f left(0.0f, 0.0f, 0.0f);
-    rope = (CRope*)fn_801D5A28(leftName);
+    rope = (CRope*)CActorMgr__FindSimpleByName(leftName);
     if (rope) {
-        CActor_GetBoneMatrix(self, "ropeleft", &bone);
+        CActor__GetBoneMatrix(self, "ropeleft", &bone);
         left = GetBonePos(self, bone);
         Hang(rope, left);
     }
@@ -107,9 +107,9 @@ void WoodyBridge__SetRopes(ts_Actor* ts, int thread)
     left.x = ts_PopFloat(ts, thread);
     left.y = ts_PopFloat(ts, thread);
     left.z = ts_PopFloat(ts, thread);
-    CRope* rope = (CRope*)fn_801D5A28(leftName);
+    CRope* rope = (CRope*)CActorMgr__FindSimpleByName(leftName);
     if (rope) Hang(rope, left);
-    rope = (CRope*)fn_801D5A28(rightName);
+    rope = (CRope*)CActorMgr__FindSimpleByName(rightName);
     if (rope) Hang(rope, right);
     if (ownsLeft && leftName) delete[] leftName;
     if (ownsRight && rightName) delete[] rightName;
@@ -127,10 +127,10 @@ void HangingBridge__Advance(ts_Actor* ts, int thread)
     names[3] = ts_PopString(ts, thread, &owned[3]);
     float time = ts_PopFloat(ts, thread);
     CActor* self = ts->actorInfo.actor;
-    fn_80205680(self, SinOf(time * 0.5f) * Rad(5.0f));
+    CSimple__SetAngleY(self, SinOf(time * 0.5f) * Rad(5.0f));
     int i;
     for (i = 0; i < 4; i++) {
-        CRope* rope = (CRope*)fn_801D5A28(names[i]);
+        CRope* rope = (CRope*)CActorMgr__FindSimpleByName(names[i]);
         if (rope) {
             if (!lbl_80405B54) {
                 lbl_80405B54 = 1;
@@ -144,7 +144,7 @@ void HangingBridge__Advance(ts_Actor* ts, int thread)
                 corner->Set(-1.8f, 0.0f, 1.0f);
             }
             Vec3f pos = self->Pos() + lbl_803BEC24[i] * self->Rot();
-            fn_80200884(rope, &pos);
+            CRope__AttachTo(rope, &pos);
         }
     }
     for (i = 0; i < 4; i++) {
@@ -168,7 +168,7 @@ void Stink__InitializeFly(ts_Actor* ts, int thread)
     vel.x = RANDOM(-1.0f, 1.0f);
     vel.y = RANDOM(-1.0f, 1.0f);
     vel.z = RANDOM(-1.0f, 1.0f);
-    int fly = fn_8028DAB4("StinkFly", &pos, &vel, 0, 0, 0, 0, 1.0f, 1.0f);
+    int fly = Particle__SpawnOwned("StinkFly", &pos, &vel, 0, 0, 0, 0, 1.0f, 1.0f);
     x -= c->x;
     y -= c->y;
     z -= c->z;
@@ -189,7 +189,7 @@ void Stink__UpdateFly(ts_Actor* ts, int thread)
     float z = ts_PopFloat(ts, thread);
     if (fly) {
         CActor* self = ts->actorInfo.actor;
-        Vec3f old = fn_80291928(fly);
+        Vec3f old = Particle__GetOwnedWorldPosition(fly);
         Vec3f* o = &old;
         Vec3f pos = Moved(self->pos, x, y, z);
         float rise = pos.y - o->y;
@@ -213,7 +213,7 @@ void Cage__AdvanceMagicEmitter(ts_Actor* ts, int thread)
     if (!emitter) {
         if (gTime.prevTime > startTime) {
             bool drawn = WasDrawn(self);
-            EnemyGroup* group = (EnemyGroup*)fn_800B6220(groupId);
+            EnemyGroup* group = (EnemyGroup*)EnemyGroup__Find(groupId);
             if (group) {
                 if (group->members.Count() > 0) {
                     for (int i = 0; !drawn && i < group->members.Count(); i++) {
@@ -232,7 +232,7 @@ void Cage__AdvanceMagicEmitter(ts_Actor* ts, int thread)
         }
     }
     if (emitter) {
-        Vec3f pos = fn_80294D1C(emitter);
+        Vec3f pos = Emitter__GetWorldPosition(emitter);
         Vec3f goal = *self->box.pos;
         goal.y += self->box.box.hi.y * 0.5f;
         float distance = (goal - pos).Length();
@@ -273,13 +273,13 @@ void AlchemyAnimal__GiveAlchemyAmount(ts_Actor* ts, int thread)
 {
     CAvatar* avatar = (CAvatar*)ts_PopInt(ts, thread);
     float amount = ts_PopFloat(ts, thread);
-    if (avatar) fn_8011B9B8(avatar->inventory, 15, 0, amount);
+    if (avatar) AvatarInventory__AddItem(avatar->inventory, 15, 0, amount);
 }
 
 // The static constructors of the file: there are none.
-void fn_8000FB9C(int construct, unsigned priority) {}
+void StaticInit__LevelScripts(int construct, unsigned priority) {}
 
-Mtx44* Mtx44_Copy(Mtx44* d, const Mtx44* s)
+Mtx44* Mtx44__Copy(Mtx44* d, const Mtx44* s)
 {
     d->m[0][0] = s->m[0][0];
     d->m[0][1] = s->m[0][1];
@@ -352,7 +352,7 @@ struct TrampolineCopy : RoamStateCopy {
 };
 SIZE_CHECK(TrampolineCopy, 0x130);
 
-extern "C" TrampolineCopy* fn_8000FC28(TrampolineCopy* self, const TrampolineCopy* other)
+extern "C" TrampolineCopy* AvatarRoamTrampoline__CopyConstruct(TrampolineCopy* self, const TrampolineCopy* other)
 {
     return new (self) TrampolineCopy(*other);
 }
@@ -362,4 +362,4 @@ void AvatarState::Step(F32 dt) {}
 
 template <> void FunctorB<AvatarRoamState>::Call() { (owner->*fn)(); }
 
-extern "C" void fn_8000FDE0() { fn_8000FB9C(1, 0xFFFF); }
+extern "C" void GlobalCtor__LevelScripts() { StaticInit__LevelScripts(1, 0xFFFF); }

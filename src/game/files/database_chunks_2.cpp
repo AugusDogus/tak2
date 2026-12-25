@@ -103,13 +103,13 @@ extern "C" {
 void Database__FixupChunk98Element(LodSet* set, DatabaseTable* models);
 void Database__FixupChunk97Element(InstanceGroup* group, DatabaseTable* instances, GP(char)* lists);
 void ParticleLibrary__ResolveDefs(ParticleEffectDef* effect, DatabaseTable* particles);
-void fn_802838C8(ParticleDef* def);
-void fn_80283A18(SwooshDef* def);
+void ParticleDef__Fixup(ParticleDef* def);
+void SwooshDef__Fixup(SwooshDef* def);
 void SceneTree__Relocate(SceneNode* node);
 
-ObbShape* ObbShape_Construct(void* self, Mtx33* rot, Vec3f* pos, Vec3f* half) asm("fn_8022944C");
-S16 ScreenTexture(int, int, F32) asm("fn_802B7A88");
-TextureSet* CurrentTextureSet() asm("fn_802B7EE4");
+ObbShape* ObbShape_Construct(void* self, Mtx33* rot, Vec3f* pos, Vec3f* half) asm("OrientedBox__Construct");
+S16 ScreenTexture(int, int, F32) asm("TextureMgr__GetScreenTexture");
+TextureSet* CurrentTextureSet() asm("TextureMgr__GetCurrentSet");
 }
 
 static inline DatabaseTable* FindTable(int type, DatabaseChunk* chunk)
@@ -155,7 +155,7 @@ extern "C" void PartitionVolume__SetActive(LevelVolume* self, int active)
         else node->flags |= kNodeHidden;
         if (active) {
             self->flags |= kVolumeActive;
-            if (self->fileNumber != -1) fn_801CC3CC(&gDataPath, (int)self);
+            if (self->fileNumber != -1) PartitionMgr__RequestPartition(&gDataPath, (int)self);
         } else {
             self->flags &= ~kVolumeActive;
         }
@@ -163,10 +163,10 @@ extern "C" void PartitionVolume__SetActive(LevelVolume* self, int active)
 }
 
 // Draws the box of the volume unless it is a huge one.
-extern "C" void fn_8028308C(LevelVolume* self, int color)
+extern "C" void PartitionVolume__DebugDrawBox(LevelVolume* self, int color)
 {
     ObbShape* box = self->box;
-    if (box->radius < 10000.0f) fn_80229490(box, color);
+    if (box->radius < 10000.0f) OrientedBox__DebugDraw(box, color);
 }
 
 // Loader of the sets of levels of detail (kChunkLodSets).
@@ -233,56 +233,56 @@ extern "C" void Database__FixupChunk97Element(InstanceGroup* group, DatabaseTabl
 }
 
 // Loader of the paths (kChunkPaths).
-extern "C" int fn_80283410(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadPaths(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     return Keep(table, chunk, out, size);
 }
 
 // Loader of the chunk type 0x210.
-extern "C" int fn_80283464(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadChunk528(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     return Keep(table, chunk, out, size);
 }
 
 // Loader of the named points (kChunkNamedPoints).
-extern "C" int fn_802834B8(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadNamedPoints(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     return Keep(table, chunk, out, size);
 }
 
 // Loader of the environment sounds (0x600).
-extern "C" int fn_8028350C(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadEnvSounds(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     return Result(table, chunk, out, size);
 }
 
 // Loader of the zones of the environment sounds (0x601).
-extern "C" int fn_80283554(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadEnvZones(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     return Result(table, chunk, out, size);
 }
 
 // Loader of the lamp glows (0x608).
-extern "C" int fn_8028359C(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadLightGlows(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     return Result(table, chunk, out, size);
 }
 
 // Loader of the water surfaces (0x610).
-extern "C" int fn_802835E4(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadWaterSurfaces(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     return Result(table, chunk, out, size);
 }
 
 // Loader of the chunk type 0x63.
-extern "C" int fn_8028362C(void* data, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadChunk99(void* data, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     return Keep(data, chunk, out, size);
 }
@@ -308,23 +308,23 @@ extern "C" void ParticleLibrary__ResolveDefs(ParticleEffectDef* effect, Database
 }
 
 // Loader of the particles (kChunkParticles).
-extern "C" int fn_80283764(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int ParticleLibrary__LoadParticleDefs(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
-    for (U16 i = 0; i < table->count; i++) fn_802838C8((ParticleDef*)dblGetItem(table, i));
+    for (U16 i = 0; i < table->count; i++) ParticleDef__Fixup((ParticleDef*)dblGetItem(table, i));
     return Keep(table, chunk, out, size);
 }
 
 // Loader of the swooshes (kChunkSwooshes).
-extern "C" int fn_802837EC(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int ParticleLibrary__LoadSwooshDefs(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
-    for (U16 i = 0; i < table->count; i++) fn_80283A18((SwooshDef*)dblGetItem(table, i));
+    for (U16 i = 0; i < table->count; i++) SwooshDef__Fixup((SwooshDef*)dblGetItem(table, i));
     return Keep(table, chunk, out, size);
 }
 
 // Loader of the swoosh generators (kChunkSwooshGenerators).
-extern "C" int fn_80283874(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int ParticleLibrary__LoadSwooshGeneratorDefs(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     return Keep(table, chunk, out, size);
@@ -332,35 +332,35 @@ extern "C" int fn_80283874(DatabaseTable* table, DatabaseChunk* chunk, GP(void)*
 
 // Prepares a particle: turns the numbers of its textures into texture ids, sets normal gravity with the flag 8, and puts
 // the factor 3 into the inner points of its cubic curves.
-extern "C" void fn_802838C8(ParticleDef* def)
+extern "C" void ParticleDef__Fixup(ParticleDef* def)
 {
     S16 id;
     switch (def->firstTexture) {
     case kTextureFramebuffer:
-        id = fn_802B7ED8();
-        if (id == 0) id = fn_802B85E0();
+        id = TextureMgr__GetFramebufferTextureId();
+        if (id == 0) id = TextureMgr__GetDefaultTexture();
         def->firstTexture = id;
         def->lastTexture = id;
         break;
     case kTextureNone:
         id = fn_802B7ED0();
-        if (id == 0) id = fn_802B85E0();
+        if (id == 0) id = TextureMgr__GetDefaultTexture();
         def->firstTexture = id;
         def->lastTexture = id;
         break;
     case kTextureScreen:
         id = ScreenTexture(0, 0, 1.0f);
-        if (id == 0) id = fn_802B85E0();
+        if (id == 0) id = TextureMgr__GetDefaultTexture();
         def->firstTexture = id;
         def->lastTexture = id;
         break;
     case kTextureDefault:
-        def->firstTexture = fn_802B85E0();
-        def->lastTexture = fn_802B85E0();
+        def->firstTexture = TextureMgr__GetDefaultTexture();
+        def->lastTexture = TextureMgr__GetDefaultTexture();
         break;
     default:
-        def->firstTexture = fn_802B7F44(CurrentTextureSet(), def->firstTexture);
-        def->lastTexture = fn_802B7F44(CurrentTextureSet(), def->lastTexture);
+        def->firstTexture = TextureSet__GetTexture(CurrentTextureSet(), def->firstTexture);
+        def->lastTexture = TextureSet__GetTexture(CurrentTextureSet(), def->lastTexture);
         break;
     }
     if (def->flags & 8) def->gravity = -9.8f;
@@ -374,62 +374,62 @@ extern "C" void fn_802838C8(ParticleDef* def)
 }
 
 // Turns the numbers of the first and the last texture of a swoosh into texture ids.
-extern "C" void fn_80283A18(SwooshDef* def)
+extern "C" void SwooshDef__Fixup(SwooshDef* def)
 {
     S16 id;
     switch (def->texture) {
     case kTextureFramebuffer:
-        id = fn_802B7ED8();
-        if (id == 0) id = fn_802B85E0();
+        id = TextureMgr__GetFramebufferTextureId();
+        if (id == 0) id = TextureMgr__GetDefaultTexture();
         def->texture = id;
         OFF(U16, def, 0x08) = id;
         break;
     case kTextureNone:
         id = fn_802B7ED0();
-        if (id == 0) id = fn_802B85E0();
+        if (id == 0) id = TextureMgr__GetDefaultTexture();
         def->texture = id;
         OFF(U16, def, 0x08) = id;
         break;
     case kTextureScreen:
         id = ScreenTexture(0, 0, 1.0f);
-        if (id == 0) id = fn_802B85E0();
+        if (id == 0) id = TextureMgr__GetDefaultTexture();
         def->texture = id;
         OFF(U16, def, 0x08) = id;
         break;
     case kTextureDefault:
-        def->texture = fn_802B85E0();
-        OFF(U16, def, 0x08) = fn_802B85E0();
+        def->texture = TextureMgr__GetDefaultTexture();
+        OFF(U16, def, 0x08) = TextureMgr__GetDefaultTexture();
         break;
     default:
-        def->texture = fn_802B7F44(CurrentTextureSet(), def->texture);
-        OFF(U16, def, 0x08) = fn_802B7F44(CurrentTextureSet(), OFF(U16, def, 0x08));
+        def->texture = TextureSet__GetTexture(CurrentTextureSet(), def->texture);
+        OFF(U16, def, 0x08) = TextureSet__GetTexture(CurrentTextureSet(), OFF(U16, def, 0x08));
         break;
     }
 }
 
 // Loader of the emitter definitions (kChunkEmitterDefs).
-extern "C" int fn_80283B10(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int ParticleLibrary__LoadEmitterDefs(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     return Keep(table, chunk, out, size);
 }
 
 // Loader of the chunk type 0x206.
-extern "C" int fn_80283B64(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadChunk518(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     return Keep(table, chunk, out, size);
 }
 
 // Loader of the chunk type 0x207.
-extern "C" int fn_80283BB8(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadChunk519(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     return Keep(table, chunk, out, size);
 }
 
 // Loader of the chunk type 0x208.
-extern "C" int fn_80283C0C(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadChunk520(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     return Keep(table, chunk, out, size);
@@ -437,7 +437,7 @@ extern "C" int fn_80283C0C(DatabaseTable* table, DatabaseChunk* chunk, GP(void)*
 
 // Loader of the chunk type 0x205: turns the instance and item numbers of its records into pointers. The tables 0x207 and
 // 0x208 are looked up but not used.
-extern "C" int fn_80283C60(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadChunk517(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     U16 i = 0;
     Database__FixupPointerArray(table);
@@ -466,21 +466,21 @@ extern "C" int fn_80283C60(DatabaseTable* table, DatabaseChunk* chunk, GP(void)*
 }
 
 // Loader of the emitters of a level (kChunkEmitters).
-extern "C" int fn_80283D98(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadLevelEmitters(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     return Keep(table, chunk, out, size);
 }
 
 // Loader of the chunk type 0x91.
-extern "C" int fn_80283DEC(void* data, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadChunk145(void* data, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     return Keep(data, chunk, out, size);
 }
 
 // Sets up a bone of a skeleton in the rest pose, then its children and its next bones. The bones have the order of the
 // definitions; `parentDef` is not used.
-extern "C" void fn_80283E0C(Bone* bones, Bone* bone, Bone* parent, Skeleton* skeleton, BoneDef* defs, BoneDef* def,
+extern "C" void Bone__InitTree(Bone* bones, Bone* bone, Bone* parent, Skeleton* skeleton, BoneDef* defs, BoneDef* def,
                             BoneDef* parentDef)
 {
     bone->world.SetIdentity();
@@ -501,16 +501,16 @@ extern "C" void fn_80283E0C(Bone* bones, Bone* bone, Bone* parent, Skeleton* ske
     bone->track = 0;
     if (def->child) {
         bone->child = &bones[def->child - defs];
-        fn_80283E0C(bones, bone->child, bone, skeleton, defs, def->child, def);
+        Bone__InitTree(bones, bone->child, bone, skeleton, defs, def->child, def);
     }
     if (def->next) {
         bone->next = &bones[def->next - defs];
-        fn_80283E0C(bones, bone->next, parent, skeleton, defs, def->next, parentDef);
+        Bone__InitTree(bones, bone->next, parent, skeleton, defs, def->next, parentDef);
     }
 }
 
 // Appends a bone, its children and its next bones to the lists of their groups.
-extern "C" void fn_80283FE4(Bone* bone, BoneGroup* groups)
+extern "C" void Bone__AddToGroups(Bone* bone, BoneGroup* groups)
 {
     unsigned id = bone->def->group;
     if (id <= 31) {
@@ -527,15 +527,15 @@ extern "C" void fn_80283FE4(Bone* bone, BoneGroup* groups)
             }
         }
     }
-    if (bone->child) fn_80283FE4(bone->child, groups);
-    if (bone->next) fn_80283FE4(bone->next, groups);
+    if (bone->child) Bone__AddToGroups(bone->child, groups);
+    if (bone->next) Bone__AddToGroups(bone->next, groups);
 }
 
 // Loader of the scene tree (kChunkSceneTree). The data starts with the root.
 extern "C" int SceneTree__LoadChunk(SceneNode* root, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     DatabaseTable* instances = FindTable(kChunkInstances, chunk);
-    fn_80282010((int)root, (int)root, (int)instances);
+    SceneTree__SetRelocationBase((int)root, (int)root, (int)instances);
     SceneTree__Relocate(root);
     return Keep(root, chunk, out, size);
 }

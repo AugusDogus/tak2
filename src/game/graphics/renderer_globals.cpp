@@ -38,13 +38,13 @@ extern S32 lbl_80406058;            // state of the random numbers for the parti
 extern S32 lbl_8040605C;            // state of the random numbers for the effects
 
 // Constructs the globals, or destroys them in the opposite order.
-void fn_802B1210(int construct, int priority) {
+void Renderer__InitGlobals(int construct, int priority) {
     if (priority != kDefaultInitPriority) return;
     if (construct) {
         new (&lbl_803D617C) EightPoints;
         LightMgr__Construct(&lbl_803D617C);
-        fn_80280890((char*)&lbl_803D61C4);
-        fn_801CDE2C(&lbl_80406058, 0);
+        MeshLOD__Construct((char*)&lbl_803D61C4);
+        Rand__Construct(&lbl_80406058, 0);
         fn_8029A2C0(lbl_803D68C0);
         new (lbl_803D6AB4) FourPoints;
         new (lbl_803D6AB4) FourPoints;
@@ -56,7 +56,7 @@ void fn_802B1210(int construct, int priority) {
         corner->Set(1.0f, 1.0f);
         corner++;
         corner->Set(0.0f, 1.0f);
-        fn_801CDE2C(&lbl_8040605C, 0);
+        Rand__Construct(&lbl_8040605C, 0);
         IdGenerator__Construct(&gScriptSystem);
         AnimSample* sample = &lbl_803D6AE4;
         sample->pos.Set(0.0f, 0.0f, 0.0f);
@@ -64,27 +64,27 @@ void fn_802B1210(int construct, int priority) {
         ((Vec3f*)sample->rot)->Set(0.0f, 0.0f, 0.0f);
         sample->rot[3] = 1.0f;
     } else {
-        fn_802A52A0(&gScriptSystem, 2);
+        IdGenerator__Destroy(&gScriptSystem, 2);
         fn_8029A340(lbl_803D68C0, 2);
-        fn_802808B0((char*)&lbl_803D61C4, 2);
+        MeshLOD__Destroy((char*)&lbl_803D61C4, 2);
         LightMgr__Destroy((char*)&lbl_803D617C, 2);
     }
 }
 
 // Shows a distance that is stored squared: the console variables of the detail levels.
-float fn_802B1374(float squared) { return sqrtf(squared); }
+float MeshLOD__SquaredToDistance(float squared) { return sqrtf(squared); }
 
 // Stores a distance squared.
-float fn_802B1394(float value) { return value * value; }
+float MeshLOD__DistanceToSquared(float value) { return value * value; }
 
-View* fn_802B16C0(View* to, const View* from);
+View* View__Copy(View* to, const View* from);
 
 // Copies a scene.
-Scene* fn_802B139C(Scene* to, const Scene* from) {
+Scene* Scene__Copy(Scene* to, const Scene* from) {
     to->next = from->next;
     to->handle = from->handle;
     to->camera = from->camera;
-    fn_802B16C0(&to->view, &from->view);
+    View__Copy(&to->view, &from->view);
     to->cameraToWorld = from->cameraToWorld;
     to->pos = from->pos;
     to->root = from->root;
@@ -119,19 +119,19 @@ Aabb* SecondaryModel::GetBox() { return &box; }
 extern "C" {
 
 // The place of a vertex in the rest pose.
-Vec3f* fn_802B165C(SecondaryModel* self, int i) { return &self->def->verts[i].pos; }
+Vec3f* SecondaryModel__GetRestPosition(SecondaryModel* self, int i) { return &self->def->verts[i].pos; }
 
 // The present place of a vertex, in the render mesh.
 Vec3f* SecondaryModel__GetVertexPosition(SecondaryModel* self, int i) { return &self->verts[i].refs->Pos(); }
 
 }
 
-int MeshLOD::GetLevel(const Vec3f* pos) { return fn_80280BD0(this, (Vec3f*)pos, 1); }
+int MeshLOD::GetLevel(const Vec3f* pos) { return MeshLOD__ComputeLevel(this, (Vec3f*)pos, 1); }
 
 extern "C" {
 
 // Copies a view.
-View* fn_802B16C0(View* to, const View* from) {
+View* View__Copy(View* to, const View* from) {
     to->nearClip = from->nearClip;
     to->farClip = from->farClip;
     to->fov = from->fov;
@@ -160,7 +160,7 @@ View* fn_802B16C0(View* to, const View* from) {
 }
 
 // Run at the start and at the end of the program.
-void fn_802B1888() { fn_802B1210(1, kDefaultInitPriority); }
-void fn_802B18B4() { fn_802B1210(0, kDefaultInitPriority); }
+void Renderer__ConstructGlobals() { Renderer__InitGlobals(1, kDefaultInitPriority); }
+void Renderer__DestroyGlobals() { Renderer__InitGlobals(0, kDefaultInitPriority); }
 
 }

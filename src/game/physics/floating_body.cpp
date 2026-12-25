@@ -22,19 +22,19 @@ extern "C" {
 extern const S32 lbl_80407090;  // 4: not handled here, push the actor out as usual
 extern const S32 lbl_80407098;  // 2: handled
 
-void fn_800DA96C(FloatingBody* self);
-void fn_800DAA04(FloatingBody* self);
-void fn_800DAA7C(FloatingBody* self);
-void fn_800DC3A8(FloatingBody* self, Vec3f* up, Vec3f* forward);
-RayHit* fn_800DC4AC(FloatingBody* self);
-void fn_800DD944(FloatingBody* self, Vec3f* point, Vec3f* normal, float depth);
+void FloatingBody__Reset(FloatingBody* self);
+void FloatingBody__EnableRiverLayers(FloatingBody* self);
+void FloatingBody__RestoreLayers(FloatingBody* self);
+void FloatingBody__SetSurfaceFrame(FloatingBody* self, Vec3f* up, Vec3f* forward);
+RayHit* FloatingBody__FindSurface(FloatingBody* self);
+void FloatingBody__Bounce(FloatingBody* self, Vec3f* point, Vec3f* normal, float depth);
 }
 
-FloatingBody::FloatingBody(CActor* a, AvatarFloatTuning* t) : tuning(t), actor(a) { fn_800DA96C(this); }
+FloatingBody::FloatingBody(CActor* a, AvatarFloatTuning* t) : tuning(t), actor(a) { FloatingBody__Reset(this); }
 
 extern "C" {
 // Resets the state.
-void fn_800DA96C(FloatingBody* self)
+void FloatingBody__Reset(FloatingBody* self)
 {
     self->surface.SetIdentity();
     self->inWater = 1;
@@ -48,22 +48,22 @@ void fn_800DA96C(FloatingBody* self)
 }
 
 // Before a search for the surface: switches from collision layer 0 to the layer of the tuning. unk_050 adds layer 3.
-void fn_800DAA04(FloatingBody* self)
+void FloatingBody__EnableRiverLayers(FloatingBody* self)
 {
     if (self->tuning->CollisionLayer) {
-        fn_8021D2EC(gCollision, 0, 0);
-        fn_8021D2EC(gCollision, self->tuning->CollisionLayer, 1);
+        CCollisionMgr__SetLayer(gCollision, 0, 0);
+        CCollisionMgr__SetLayer(gCollision, self->tuning->CollisionLayer, 1);
     }
-    if (self->unk_050) fn_8021D2EC(gCollision, 3, 1);
+    if (self->unk_050) CCollisionMgr__SetLayer(gCollision, 3, 1);
 }
 
 // After the search: switches the layers back.
-void fn_800DAA7C(FloatingBody* self)
+void FloatingBody__RestoreLayers(FloatingBody* self)
 {
-    if (self->unk_050) fn_8021D2EC(gCollision, 3, 0);
+    if (self->unk_050) CCollisionMgr__SetLayer(gCollision, 3, 0);
     if (self->tuning->CollisionLayer) {
-        fn_8021D2EC(gCollision, 0, 1);
-        fn_8021D2EC(gCollision, self->tuning->CollisionLayer, 0);
+        CCollisionMgr__SetLayer(gCollision, 0, 1);
+        CCollisionMgr__SetLayer(gCollision, self->tuning->CollisionLayer, 0);
     }
 }
 }
@@ -73,11 +73,11 @@ static inline int Cast(CQueryLine& line, RayHit& hit) { return hit.Fill(line.Get
 static inline int CastSelf(CQueryLine& line, RayHit& hit) { return hit.Fill(Self(line.GetRay()), gCollision->Find(&line)); }
 
 // Casts a line against the layers of the river; 0 if it hits nothing.
-extern "C" int fn_800DAAF4(FloatingBody* self, RayHit* hit, CQueryLine* line)
+extern "C" int FloatingBody__CastLine(FloatingBody* self, RayHit* hit, CQueryLine* line)
 {
-    fn_800DAA04(self);
+    FloatingBody__EnableRiverLayers(self);
     int found = CastSelf(*line, *hit);
-    fn_800DAA7C(self);
+    FloatingBody__RestoreLayers(self);
     return found;
 }
 
@@ -108,10 +108,10 @@ void FloatingBody::Step(float dt)
 {
     if (gCameraMgr->stack.CurrentId() == kPathCam) return;
     if (IsLevel(gWorld->setup, LEVEL_D_KRASHKOURSE) || IsLevel(gWorld->setup, LEVEL_D_KUALIFIER)) {
-        if (!fn_80066B3C(gWorld)) return;
+        if (!CWorld__IsAnyPlayerControlled(gWorld)) return;
     }
     if (Abs(dt) < 1e-7f) return;
-    RayHit* hit = fn_800DC4AC(this);
+    RayHit* hit = FloatingBody__FindSurface(this);
     Vec3f flowDir, forward, normal, point, flowForce;
     float flowSpeed;
     if (hit->surface != kNoSurface) {
@@ -124,7 +124,7 @@ void FloatingBody::Step(float dt)
         flowForce *= lastSubmersion * tuning->FlowForceScale;
         forward = flowDir;
         forward.Normalize();
-        fn_800DC3A8(this, &normal, &forward);
+        FloatingBody__SetSurfaceFrame(this, &normal, &forward);
     } else {
         normal.Set(0.0f, 1.0f, 0.0f);
         flowDir.Set(0.0f, 0.0f, 0.0f);
@@ -167,9 +167,9 @@ void FloatingBody::Step(float dt)
     if (!(Abs(angle) < 1e-7f)) {
         PORT_TEMP(Vec3f, axis)(turn * (1.0f / angle));
         PORT_TEMP0(Quat, q);
-        fn_8020F374(&axis, &q, angle);
+        Quat__FromAxisAngle(&axis, &q, angle);
         PORT_TEMP0(Mtx44, rotation);
-        fn_8020FA64(&q, &rotation);
+        Quat__ToMatrix(&q, &rotation);
         Mtx33& rot = actor->rot;
         SetRotation(rot, matrix * rotation);
     }
@@ -198,7 +198,7 @@ void FloatingBody::Step(float dt)
 }
 
 // Sets the frame of the surface.
-extern "C" void fn_800DC3A8(FloatingBody* self, Vec3f* up, Vec3f* forward)
+extern "C" void FloatingBody__SetSurfaceFrame(FloatingBody* self, Vec3f* up, Vec3f* forward)
 {
     self->surface.SetIdentity();
     self->surface.SetRight(Cross(*up, *forward));
@@ -232,7 +232,7 @@ static inline const RayHit& Nearer(const RayHit& a, const RayHit& b)
 
 // Looks for the surface up to 16 units above and below the actor: along its own y axis, or along the world's if the
 // surface is hard. Actors do not count. Returns surfaceHit with the nearer hit.
-extern "C" RayHit* fn_800DC4AC(FloatingBody* self)
+extern "C" RayHit* FloatingBody__FindSurface(FloatingBody* self)
 {
     self->surfaceHitTime = gTime.time;
     Vec3f pos = self->actor->pos;
@@ -256,10 +256,10 @@ extern "C" RayHit* fn_800DC4AC(FloatingBody* self)
     gCollision->pool.Rewind();
     int foundAbove = 0, foundBelow = 0;     // not read, but the code comes out right only with them
     if (!self->unk_054) {
-        fn_800DAA04(self);
+        FloatingBody__EnableRiverLayers(self);
         foundAbove = Cast(up, above);
         foundBelow = Cast(down, below);
-        fn_800DAA7C(self);
+        FloatingBody__RestoreLayers(self);
     }
     if (above.actor) above.surface = kNoSurface;
     if (below.actor) below.surface = kNoSurface;
@@ -282,15 +282,15 @@ int FloatingBody::Touch(CStageEntity* other, Contact* contact, int skip)
     }
     PORT_TEMP0(F32, a);
     PORT_TEMP0(F32, b);
-    fn_802C217C(contact, &point, &normal, &a, &b);
-    fn_800DD944(this, &point, &normal, a - b);
+    Contact__GetDepths(contact, &point, &normal, &a, &b);
+    FloatingBody__Bounce(this, &point, &normal, a - b);
     return lbl_80407098;
 }
 
 // Bounces off a plane: takes the part along the normal out of the velocity, gives back some of the lost speed
 // (MomentumMaintainWeight), and moves the actor and its collision volumes out by the depth and 5 percent more, at least 0.001
 // and at most 0.1 units.
-extern "C" void fn_800DD944(FloatingBody* self, Vec3f* point, Vec3f* normal, float depth)
+extern "C" void FloatingBody__Bounce(FloatingBody* self, Vec3f* point, Vec3f* normal, float depth)
 {
     float dot = Dot(*normal, self->actor->vel);
     Vec3f along = *normal * dot;

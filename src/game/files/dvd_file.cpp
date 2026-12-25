@@ -23,8 +23,8 @@ int DVDGetCommandBlockStatus(void* info);
 int DVDGetDriveStatus();
 void DCStoreRange(void* start, int size);
 
-void fn_801B8EDC(const char* path);
-void fn_801B964C(int result, char* info);
+void FileHandle__LogOpenedFile(const char* path);
+void DvdFile__ReadCallback(int result, char* info);
 int DVD__MapStatusToFileError(int status, int other);
 int DvdFile__PollStatus(DvdFile* file, S32* outTransferred);
 int DvdFile__WaitForCompletion(DvdFile* file, int wait, GP(void)* outBuffer, S32* outSize, S32* outError);
@@ -47,10 +47,10 @@ inline int OpenOnDisc(const char* path, DvdFile* file) {
 }
 
 extern "C" {
-DvdFile* fn_801B92B4() { return new DvdFile; }
+DvdFile* DvdFile__New() { return new DvdFile; }
 
 // Opens a file by its full path on the disc.
-int fn_801B92D8(const char* path, GP(DvdFile)* out, int flags) {
+int DvdFile__Open(const char* path, GP(DvdFile)* out, int flags) {
     gFileError = kFileOk;
     *out = 0;
     DvdFile* file = DvdFile__Create();
@@ -64,7 +64,7 @@ int fn_801B92D8(const char* path, GP(DvdFile)* out, int flags) {
             file->self = file;
             file->size = file->length;
             *out = file;
-            fn_801B8EDC(path);
+            FileHandle__LogOpenedFile(path);
             return 1;
         }
         DvdFile__Destroy(file);
@@ -73,7 +73,7 @@ int fn_801B92D8(const char* path, GP(DvdFile)* out, int flags) {
     return 0;
 }
 
-void fn_801B93A0(DvdFile* file) {
+void DvdFile__Close(DvdFile* file) {
     gFileError = kFileOk;
     DVDClose(file->info);
     DvdFile__Destroy(file);
@@ -111,13 +111,13 @@ int DvdFile__Seek(DvdFile* file, int pos) {
 }
 
 // Size of the file in bytes.
-int fn_801B94C4(DvdFile* file) {
+int DvdFile__GetSize(DvdFile* file) {
     gFileError = kFileOk;
     return file->size;
 }
 
 // Reads from the current position. Whole blocks go directly into the buffer, the rest through lbl_803D48C0.
-int fn_801B94D4(void* buffer, int size, DvdFile* file) {
+int DvdFile__Read(void* buffer, int size, DvdFile* file) {
     if (file->busy) {
         gFileError = kFileBusy;
         file->error = kFileBusy;
@@ -134,9 +134,9 @@ int fn_801B94D4(void* buffer, int size, DvdFile* file) {
     file->alignedSize = alignedSize;
     if (file->alignedSize == 0) {
         file->restSize = 0;
-        if (!DVDReadAsyncPrio(file->info, lbl_803D48C0, kDvdBlockSize, file->pos, fn_801B964C, kDvdReadPriority)) SetReadError(file);
+        if (!DVDReadAsyncPrio(file->info, lbl_803D48C0, kDvdBlockSize, file->pos, DvdFile__ReadCallback, kDvdReadPriority)) SetReadError(file);
     } else {
-        if (!DVDReadAsyncPrio(file->info, buffer, alignedSize, file->pos, fn_801B964C, kDvdReadPriority)) SetReadError(file);
+        if (!DVDReadAsyncPrio(file->info, buffer, alignedSize, file->pos, DvdFile__ReadCallback, kDvdReadPriority)) SetReadError(file);
     }
     if (file->flags & kFileOpenAsync) return 1;
     return DvdFile__WaitForCompletion(file, -1, 0, 0, 0);
@@ -158,7 +158,7 @@ int DvdFile__Write(const void* data, int size, DvdFile* file) {
 }
 
 // Called by the DVD library at the end of a read: starts the read of the last block, or copies it into the buffer.
-void fn_801B964C(int result, char* info) {
+void DvdFile__ReadCallback(int result, char* info) {
     DvdFile* file = OFF(GP(DvdFile), info, 0x2C);       // DVDFileInfo::userData
     if (result < 0) {
         file->busy = 0;
@@ -170,7 +170,7 @@ void fn_801B964C(int result, char* info) {
     }
     int restSize = file->restSize;
     if (restSize != 0) {
-        DVDReadAsyncPrio(info, lbl_803D48C0, kDvdBlockSize, file->pos + file->alignedSize, fn_801B964C, kDvdReadPriority);
+        DVDReadAsyncPrio(info, lbl_803D48C0, kDvdBlockSize, file->pos + file->alignedSize, DvdFile__ReadCallback, kDvdReadPriority);
         file->restSize = 0;
         return;
     }
@@ -237,10 +237,10 @@ int DvdFile__PollStatus(DvdFile* file, S32* outTransferred) {
 }
 
 // Stores the name of the game.
-void fn_801B9918(const char* name) { strcpy(lbl_803A6A60, name); }
+void App__SetTitle(const char* name) { strcpy(lbl_803A6A60, name); }
 
 // Path of a data file on the disc. Without gUseGcnDataDir the name is used as it is.
-void File_BuildPath(const char* name, char* out, int platformData) {
+void File__BuildPath(const char* name, char* out, int platformData) {
     if (!gUseGcnDataDir) {
         strcpy(out, name);
     } else {
@@ -279,14 +279,14 @@ again:              // as a loop statement this compiles to other code
         goto again;
     }
     // Reads the clock, but never gives up.
-    fn_801BC6C4();
-    while (!DvdFile__PollStatus(file, 0)) fn_801BC6C4();
+    Timer__GetMilliseconds();
+    while (!DvdFile__PollStatus(file, 0)) Timer__GetMilliseconds();
     goto again;
 }
 
 // New file at the end of the list of open files.
 DvdFile* DvdFile__Create() {
-    DvdFile* file = fn_801B92B4();
+    DvdFile* file = DvdFile__New();
     if (!file) return 0;
     DvdFileList* list = &lbl_803D40B4;
     if (!list->head) {

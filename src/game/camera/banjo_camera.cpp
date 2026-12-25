@@ -11,14 +11,14 @@ extern "C" {
 extern F32 lbl_803A9390[];              // 1: how far in front of the eye the feelers start
 extern Vec3f lbl_803D6148;              // y axis
 
-// The query of fn_80210214 is a static local there.
+// The query of BanjoCamera__IsLevelBetween is a static local there.
 extern CQueryLine sBetweenQuery asm("lbl_803D5610");
 extern S32 sBetweenQueryReady asm("lbl_80405FB0");
 
-void fn_802105E0(Vec3f* feelers);
-Vec3f fn_80211FB8(BanjoCamera* self, const Vec3f* move);
-Vec3f fn_80212554(BanjoCamera* self, const Vec3f* eye, const Vec3f* at);
-void fn_8021428C(const Vec3f* eye, const Vec3f* at, const Vec3f* worldUp, Mtx44* out);
+void BanjoCamera__InitFeelers(Vec3f* feelers);
+Vec3f BanjoCamera__ComputeLook(BanjoCamera* self, const Vec3f* move);
+Vec3f BanjoCamera__ComputeEye(BanjoCamera* self, const Vec3f* eye, const Vec3f* at);
+void Mtx44__LookAt(const Vec3f* eye, const Vec3f* at, const Vec3f* worldUp, Mtx44* out);
 }
 
 inline void* operator new(unsigned, void* p) { return p; }
@@ -27,17 +27,17 @@ static inline int IsInfOrNan(float f) { return (*(unsigned*)&f & 0x7f800000) == 
 
 // ---- Tests against the level ----
 
-// Destroys the query of fn_80210214 at exit.
-extern "C" void fn_802101E8() { sBetweenQuery.~CQueryLine(); }
+// Destroys the query of BanjoCamera__IsLevelBetween at exit.
+extern "C" void BanjoCamera__DestroyBetweenQuery() { sBetweenQuery.~CQueryLine(); }
 
 // 1 if the level has something between the two points.
-extern "C" int fn_80210214(const Vec3f* a, const Vec3f* b)
+extern "C" int BanjoCamera__IsLevelBetween(const Vec3f* a, const Vec3f* b)
 {
     gCollision->pool.Rewind();
     if (!sBetweenQueryReady) {
         new (&sBetweenQuery) CQueryLine;
         sBetweenQueryReady = 1;
-        atexit((void*)fn_802101E8);
+        atexit((void*)BanjoCamera__DestroyBetweenQuery);
     }
     CQueryLine& q = sBetweenQuery;
     q.includeMask = kLayerC0000000;
@@ -47,7 +47,7 @@ extern "C" int fn_80210214(const Vec3f* a, const Vec3f* b)
 }
 
 // Sets the directions of the wall test. Only the first eight are used; the last four repeat some of them.
-extern "C" void fn_802105E0(Vec3f* feelers)
+extern "C" void BanjoCamera__InitFeelers(Vec3f* feelers)
 {
     feelers[0].Set(0.0f, 1.0f, 0.0f);
     feelers[1].Set(0.0f, -1.0f, 0.0f);
@@ -152,13 +152,13 @@ struct LineQuery : LineQueryTable {
         ApplyIgnored();
     }
     LineQuery* Self() { return this; }      // the destructor call needs it for the right registers
-    ~LineQuery() { CastQuery_dtor_a(Self(), 2); }
+    ~LineQuery() { CastQuery__dtor_a(Self(), 2); }
 };
 SIZE_CHECK(LineQuery, 0x90);
 
-extern "C" void CastLine(CCollisionMgr* self, PooledListChunk* out, MarkPool* p, LineQuery* query) asm("CCollisionMgr_Cast");
+extern "C" void CastLine(CCollisionMgr* self, PooledListChunk* out, MarkPool* p, LineQuery* query) asm("CCollisionMgr__Cast");
 
-// PooledListChunk whose constructor sets the pool before the vtable, for fn_802107B0.
+// PooledListChunk whose constructor sets the pool before the vtable, for BanjoCamera__ComputeWallPush.
 struct LineQueryResult {
     GP(MarkPool) pool;
     S32 prev, self, end;
@@ -192,12 +192,12 @@ template <class Maker> inline PooledListChunk* FindLine(CCollisionMgr* collision
 
 // Push away from the walls around the eye. Casts the first eight feelers, turned into the frame of the view, from a point in
 // front of the eye and returns half the sum of the hit points (in world space, not relative to the eye).
-extern "C" Vec3f fn_802107B0(const Vec3f* feelers, const Vec3f* eye, const Vec3f* at)
+extern "C" Vec3f BanjoCamera__ComputeWallPush(const Vec3f* feelers, const Vec3f* eye, const Vec3f* at)
 {
     Vec3f d(*eye - *at);
     NormFast(d);
     Mtx33 rot;
-    fn_8020D3A0(&rot, &d, 2, 1, 1);
+    Matrix3__FromUnitDirection(&rot, &d, 2, 1, 1);
     Vec3f from = -d * lbl_803A9390[0] + *eye;
     Vec3f sum(0.0f, 0.0f, 0.0f);
     Vec3f p;                            // keeps its value when the hit is of another kind
@@ -244,11 +244,11 @@ BanjoCamera::BanjoCamera()
 }
 
 // Sets the target and starts beside it. Callers also pass a distance and a height, which are not used.
-extern "C" void fn_80210F9C(BanjoCamera* self, CActor* target, float, float)
+extern "C" void BanjoCamera__SetTarget(BanjoCamera* self, CActor* target, float, float)
 {
     self->target = target;
     self->BanjoCamera_v05(0);
-    fn_802105E0(self->feelers);
+    BanjoCamera__InitFeelers(self->feelers);
 }
 
 // When a wall is between the target and the side it starts on, the camera tries the next side: 1, 2, 4, 3.
@@ -314,7 +314,7 @@ void BanjoCamera::BanjoCamera_v05(Vec3f* start)
 }
 
 // Sets the distance, for all banjo cameras; returns the old one.
-extern "C" float fn_80211868(BanjoCamera*, float distance)
+extern "C" float BanjoCamera__SetDistance(BanjoCamera*, float distance)
 {
     float old = lbl_80405710;
     lbl_80405710 = distance;
@@ -322,7 +322,7 @@ extern "C" float fn_80211868(BanjoCamera*, float distance)
 }
 
 // Sets how far ahead of the target the cameras look; returns the old value.
-extern "C" float fn_80211878(BanjoCamera*, float distance)
+extern "C" float BanjoCamera__SetLeadDistance(BanjoCamera*, float distance)
 {
     float old = lbl_80405720;
     lbl_80405720 = distance;
@@ -330,7 +330,7 @@ extern "C" float fn_80211878(BanjoCamera*, float distance)
 }
 
 // Sets the height within MinHeight and MaxHeight unless it is locked; returns the old one.
-extern "C" float fn_80211888(BanjoCamera* self, float height)
+extern "C" float BanjoCamera__SetHeight(BanjoCamera* self, float height)
 {
     if (self->heightLocked) return self->height;
     if (height > lbl_8040571C) height = lbl_8040571C;
@@ -341,7 +341,7 @@ extern "C" float fn_80211888(BanjoCamera* self, float height)
 }
 
 // Sets the share of the target's movement that the eye takes over; returns the old one.
-extern "C" float fn_802118D4(BanjoCamera* self, float follow)
+extern "C" float BanjoCamera__SetFollow(BanjoCamera* self, float follow)
 {
     float old = self->follow;
     self->follow = follow;
@@ -349,28 +349,28 @@ extern "C" float fn_802118D4(BanjoCamera* self, float follow)
 }
 
 // Loads the settings from a file and starts with the height and the distance in it.
-extern "C" void fn_802118E4(BanjoCamera* self, char* file)
+extern "C" void BanjoCamera__LoadSettings(BanjoCamera* self, char* file)
 {
     char* section = "PlatCam";
-    fn_801C1D78(gConsole, section);
-    fn_801C211C(gConsole, section, file);
-    CConsole_BindFloat(1.0f, gConsole, section, "Distance", &lbl_80405710, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "Height", &lbl_80405714, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "MinHeight", &lbl_80405718, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "MaxHeight", &lbl_8040571C, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "LeadDistance", &lbl_80405720, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "LeadHeight", &lbl_80405724, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "LeadGain", &lbl_80405728, 0, 0, -1, 0);
-    CConsole_ExecFile(gConsole, file);
-    fn_801C1D78(gConsole, section);
-    fn_801C1D78(gConsole, section);
+    CmdCon__RemoveContext(gConsole, section);
+    CmdCon__SetContextScriptPath(gConsole, section, file);
+    CConsole__BindFloat(1.0f, gConsole, section, "Distance", &lbl_80405710, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "Height", &lbl_80405714, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "MinHeight", &lbl_80405718, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "MaxHeight", &lbl_8040571C, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "LeadDistance", &lbl_80405720, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "LeadHeight", &lbl_80405724, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "LeadGain", &lbl_80405728, 0, 0, -1, 0);
+    CConsole__ExecFile(gConsole, file);
+    CmdCon__RemoveContext(gConsole, section);
+    CmdCon__RemoveContext(gConsole, section);
     self->height = lbl_80405714;
     self->radius = lbl_80405710;
 }
 
 // Turns the camera around the target. The spin is the angle still to turn, in radians; decay is the share of it that is
 // turned per second.
-extern "C" void fn_80211AA0(BanjoCamera* self, float spin, float decay)
+extern "C" void BanjoCamera__SetSpin(BanjoCamera* self, float spin, float decay)
 {
     self->spin = spin;
     self->decay = decay;
@@ -384,7 +384,7 @@ extern "C" void fn_80211AA0(BanjoCamera* self, float spin, float decay)
 void BanjoCamera::ComputeMatrix(Mtx44* out)
 {
     if (fixed) {
-        fn_8021428C(&viewEye, &look, &lbl_803D6148, out);
+        Mtx44__LookAt(&viewEye, &look, &lbl_803D6148, out);
         return;
     }
     float dt = gTime.dt;
@@ -394,8 +394,8 @@ void BanjoCamera::ComputeMatrix(Mtx44* out)
     }
     Vec3f move, at;
     move = *target->Actor_v10() - lastFocus;
-    at = fn_80211FB8(this, &move);
-    eye = fn_80212554(this, &eye, &at);
+    at = BanjoCamera__ComputeLook(this, &move);
+    eye = BanjoCamera__ComputeEye(this, &eye, &at);
     float dist = (eye - target->pos).Length();
     if (dist > sqrtf(lbl_80405710 * lbl_80405710 + lbl_8040571C * lbl_8040571C) * 1.5f) BanjoCamera_v05(0);
     if (easeLeft > 0.0f) {
@@ -409,12 +409,12 @@ void BanjoCamera::ComputeMatrix(Mtx44* out)
         b -= easeLook;
         b *= k;
         b += easeLook;
-        fn_8021428C(&a, &b, &lbl_803D6148, out);
+        Mtx44__LookAt(&a, &b, &lbl_803D6148, out);
         easeLeft -= dt;
         easeEye = a;
         easeLook = b;
     } else {
-        fn_8021428C(&viewEye, &at, &lbl_803D6148, out);
+        Mtx44__LookAt(&viewEye, &at, &lbl_803D6148, out);
     }
     lastFocus = *target->Actor_v10();
     look = at;
@@ -422,7 +422,7 @@ void BanjoCamera::ComputeMatrix(Mtx44* out)
 
 // Next look point: goes to a point ahead of and above the target, on top of the target's own movement. The point is lower
 // the more the target faces the camera. The height is eased on its own.
-extern "C" Vec3f fn_80211FB8(BanjoCamera* self, const Vec3f* move)
+extern "C" Vec3f BanjoCamera__ComputeLook(BanjoCamera* self, const Vec3f* move)
 {
     Vec3f pos = *self->target->Actor_v10();
     Vec3f ahead;
@@ -459,7 +459,7 @@ extern "C" Vec3f fn_80211FB8(BanjoCamera* self, const Vec3f* move)
 // Next eye point: takes over a share of the target's movement, turns around `at` unless a wall is beside it and eases to the
 // wanted height, as long as there is a metre of room above or below. A wall within a metre behind the eye moves it in; one
 // within a metre in front of it moves it out and starts a turn of pi / 4 away from it.
-extern "C" Vec3f fn_80212554(BanjoCamera* self, const Vec3f* eye, const Vec3f* at)
+extern "C" Vec3f BanjoCamera__ComputeEye(BanjoCamera* self, const Vec3f* eye, const Vec3f* at)
 {
     Vec3f pos = *eye;
     Vec3f move = *self->target->Actor_v10();
@@ -509,7 +509,7 @@ extern "C" Vec3f fn_80212554(BanjoCamera* self, const Vec3f* eye, const Vec3f* a
         a.y = now;
         Vec3f b(a);
         b.y += 1.0f;
-        if (!fn_80210214(&a, &b)) {
+        if (!BanjoCamera__IsLevelBetween(&a, &b)) {
             float k = gTime.dt * 4.0f;
             AddY(pos, (want - now) * k);
         }
@@ -518,7 +518,7 @@ extern "C" Vec3f fn_80212554(BanjoCamera* self, const Vec3f* eye, const Vec3f* a
         a.y = now;
         Vec3f b(a);
         b.y -= 1.0f;
-        if (fn_80210214(&a, &b)) {
+        if (BanjoCamera__IsLevelBetween(&a, &b)) {
             SetY(pos, now);
         } else {
             float k = gTime.dt * 4.0f;
@@ -537,7 +537,7 @@ extern "C" Vec3f fn_80212554(BanjoCamera* self, const Vec3f* eye, const Vec3f* a
             }
         }
     }
-    Vec3f push = fn_802107B0(self->feelers, &pos, at);
+    Vec3f push = BanjoCamera__ComputeWallPush(self->feelers, &pos, at);
     int blocked = 0;
     pos += push;
     gCollision->pool.Rewind();
@@ -563,10 +563,10 @@ extern "C" Vec3f fn_80212554(BanjoCamera* self, const Vec3f* eye, const Vec3f* a
             Vec3f s = Cross(d, n);
             if (s.y > 0.0f) {
                 float limit = lbl_80406F68 * 0.25f;
-                if (self->spin >= -0.01f && self->spin < limit) fn_80211AA0(self, limit, 1.0f);
+                if (self->spin >= -0.01f && self->spin < limit) BanjoCamera__SetSpin(self, limit, 1.0f);
             } else {
                 float limit = -lbl_80406F68 * 0.25f;
-                if (self->spin <= 0.01f && self->spin > limit) fn_80211AA0(self, limit, 1.0f);
+                if (self->spin <= 0.01f && self->spin > limit) BanjoCamera__SetSpin(self, limit, 1.0f);
             }
             blocked = 1;
             pos += d;

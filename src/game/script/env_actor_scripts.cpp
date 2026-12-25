@@ -17,7 +17,7 @@ void OtherActorCreateAttacher(ts_Actor* ts, int thread) {
     char* boneName = ts_PopString(ts, thread, &ownsBoneName);
     char* effectName = ts_PopString(ts, thread, &ownsEffectName);
     Skeleton__FindBoneByName(other->ts->skeleton, &bone, boneName);
-    int attacher = fn_80286054(effectName, (char*)other, bone, 0.0f, 0.0f);
+    int attacher = Attacher__AttachEmitterToBone(effectName, (char*)other, bone, 0.0f, 0.0f);
     ts_PushInt(ts, thread, attacher);
     if (ownsEffectName && effectName) delete[] effectName;
     if (ownsBoneName && boneName) delete[] boneName;
@@ -49,7 +49,7 @@ void GetOtherActorXZDistanceSquared(ts_Actor* ts, int thread) {
 void GetEnvActorFromInstance(ts_Actor* ts, int thread) {
     Instance* instance = (Instance*)ts_PopInt(ts, thread);
     char* actor = 0;
-    if (instance) actor = fn_801D5A28(instance->info->name);
+    if (instance) actor = CActorMgr__FindSimpleByName(instance->info->name);
     ts_PushInt(ts, thread, (int)actor);
 }
 
@@ -57,7 +57,7 @@ void GetEnvActorFromInstance(ts_Actor* ts, int thread) {
 void GetEnvActorFromInstanceIfExists(ts_Actor* ts, int thread) {
     Instance* instance = (Instance*)ts_PopInt(ts, thread);
     char* actor = 0;
-    if (instance) actor = fn_801D5A28(instance->info->name);
+    if (instance) actor = CActorMgr__FindSimpleByName(instance->info->name);
     ts_PushInt(ts, thread, (int)actor);
 }
 
@@ -69,7 +69,7 @@ void GetEnvActorFromInstanceName(ts_Actor* ts, int thread) {
     if (name == 0 || strcasecmp(name, "") == 0) {
         actor = 0;
     } else {
-        actor = fn_801D5A28(name);
+        actor = CActorMgr__FindSimpleByName(name);
         if (owned) delete[] name;
     }
     ts_PushInt(ts, thread, (int)actor);
@@ -81,7 +81,7 @@ void IsEnvActorFromInstanceNameAvailable(ts_Actor* ts, int thread) {
     int found = 0;
     char* name = ts_PopString(ts, thread, &owned);
     char* actor = 0;
-    if (name) actor = fn_801D5A28(name);
+    if (name) actor = CActorMgr__FindSimpleByName(name);
     if (actor) found = 1;
     if (owned && name) delete[] name;
     ts_PushInt(ts, thread, found);
@@ -91,7 +91,7 @@ void IsEnvActorFromInstanceNameAvailable(ts_Actor* ts, int thread) {
 void GetInstanceFromName(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    char* instance = fn_801CBA50((char*)&gDataPath, name, 0, 0);
+    char* instance = LoadContext__FindInstanceByName((char*)&gDataPath, name, 0, 0);
     if (owned && name) delete[] name;
     ts_PushInt(ts, thread, (int)instance);
 }
@@ -111,18 +111,18 @@ void RegisterEventEntryPoint(ts_Actor* ts, int thread) {
 
 // Entry point that is called before the state of the thread is restored from save data.
 void RegisterPreScriptRestoreEntryPoint(ts_Actor* ts, int thread) {
-    fn_802A6560(ts, (void*)thread, ts_PopInt(ts, thread));
+    AnimScript__SetPreRestoreEntryPoint(ts, (void*)thread, ts_PopInt(ts, thread));
 }
 
 // Entry point that is called after it.
 void RegisterPostScriptRestoreEntryPoint(ts_Actor* ts, int thread) {
-    fn_802A657C(ts, (void*)thread, ts_PopInt(ts, thread));
+    AnimScript__SetPostRestoreEntryPoint(ts, (void*)thread, ts_PopInt(ts, thread));
 }
 
 void StartEnvActorAnimation(ts_Actor* ts, int thread) {
     int animation = ts_PopInt(ts, thread);
     CActor* other = ts_PopActor(ts, thread, 1);
-    if (other) CActor_StartAnimation(other, animation & 0xFFFF, 1, 0, 0);
+    if (other) CActor__StartAnimation(other, animation & 0xFFFF, 1, 0, 0);
 }
 
 // Goes on at another entry point of the script, the high byte of a script id. Without restart nothing happens if it is the current one.

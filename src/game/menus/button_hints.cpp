@@ -36,7 +36,7 @@ void ButtonHint::SetHint(const char* text, void* textures, int imageOn, int imag
 }
 
 // ButtonHint::DrawSelf
-extern "C" void fn_802C8248(ButtonHint* self) {
+extern "C" void ButtonHint__DrawSelf(ButtonHint* self) {
     self->MenuItem::DrawSelf();
     int image = self->imageOn;
     if (!self->on) image = self->imageOff;
@@ -135,7 +135,7 @@ int ScrollBar::GetValue() { return value; }
 void ScrollBar::AddValue(int d) { SetValue(GetValue() + d); }
 
 // ScrollBar::DrawSelf
-extern "C" void fn_802C87BC(ScrollBar* self) {
+extern "C" void ScrollBar__DrawSelf(ScrollBar* self) {
     self->MenuItem::DrawSelf();
     self->Layout();
 }
@@ -233,7 +233,7 @@ void ButtonHintBar::SetLabelShadows(int on, int alpha, int x, int y) {
 // ButtonHintBar::UpdateSprites: spreads the hints that are not empty over the width of the bar, and shrinks them if they
 // do not fit. Two hints get a third of the free space before and between them, a single one stands in the middle. A bar
 // without a size gets the size of its hints. Stacked hints are only aligned by the justification of their text.
-extern "C" void fn_802C8EE8(ButtonHintBar* self) {
+extern "C" void ButtonHintBar__UpdateSprites(ButtonHintBar* self) {
     struct { F32 w, h; } size[ButtonHintBar::kHints];
     float maxHeight = 0.0f;
     float total = 0.0f;

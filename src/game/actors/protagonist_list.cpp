@@ -17,11 +17,11 @@ enum {
 extern "C" {
 extern char lbl_80344EA0[];             // vtable of PooledObject
 extern char lbl_8037FE78[];             // vtable of Contact
-Contact* FindContact(CStageEntity* a, CStageEntity* b, MarkPool* pool) asm("fn_8021EC98");
+Contact* FindContact(CStageEntity* a, CStageEntity* b, MarkPool* pool) asm("CStageEntity__TestContact");
 
-unsigned fn_80252904(ProtagonistList* self, CProtagonist* actor, GP(PooledListChunk)* out);
-void fn_80253468(ProtagonistList* self, CProtagonist* actor, PooledListChunk* contacts);
-Contact* fn_802538AC(ProtagonistList* self, PooledListChunk* contacts, CStageEntity* a, CStageEntity* b);
+unsigned ProtagonistList__ResolveStaticContacts(ProtagonistList* self, CProtagonist* actor, GP(PooledListChunk)* out);
+void ProtagonistList__ReportContacts(ProtagonistList* self, CProtagonist* actor, PooledListChunk* contacts);
+Contact* ProtagonistList__ChainContacts(ProtagonistList* self, PooledListChunk* contacts, CStageEntity* a, CStageEntity* b);
 }
 
 // Not near enough to be updated.
@@ -74,10 +74,10 @@ void ProtagonistList::ActorList_v02()
                 actor->Protagonist_v26(dt);
                 GP(PooledListChunk) contacts = 0;
                 unsigned result = 0;
-                if (dt > 0.0f) result = fn_80252904(this, actor, &contacts);
+                if (dt > 0.0f) result = ProtagonistList__ResolveStaticContacts(this, actor, &contacts);
                 if (!(result & kResolvedTooFar) && (t >= hi || (result & kResolvedAccept))) {
                     SetTrying(actor, 0);
-                    if (contacts) fn_80253468(this, actor, contacts);
+                    if (contacts) ProtagonistList__ReportContacts(this, actor, contacts);
                     goto fits;
                 }
                 if (hi - lo <= 0.01f) {
@@ -190,7 +190,7 @@ static inline Contact* NewContact(MarkPool* p)
     if (p) return (Contact*)(void*)new (p) LocalContact(p, 0);
     return (Contact*)(void*)new LocalContact(p, 0);
 }
-// PoolMark, but Release reads the node once more through a getter, which gives other code in fn_80252904.
+// PoolMark, but Release reads the node once more through a getter, which gives other code in ProtagonistList__ResolveStaticContacts.
 struct StepMark : PoolMark {
     void Release()
     {
@@ -216,7 +216,7 @@ static inline CActor* Terrain() { return (CActor*)(CStageEntity*)&gCollision->te
 
 // Lets the actor react to its contacts with the static world and the terrain, up to five times while that moves it. A contact with
 // several touches is split, so that the actor gets one touch at a time. Returns the result bits and all contacts in *out.
-extern "C" unsigned fn_80252904(ProtagonistList*, CProtagonist* actor, GP(PooledListChunk)* out)
+extern "C" unsigned ProtagonistList__ResolveStaticContacts(ProtagonistList*, CProtagonist* actor, GP(PooledListChunk)* out)
 {
     MarkPool* pool = &gCollision->pool;
     pool->Rewind();
@@ -271,20 +271,20 @@ extern "C" unsigned fn_80252904(ProtagonistList*, CProtagonist* actor, GP(Pooled
 }
 
 // Tells the actor what it touched: the terrain, then the static world.
-extern "C" void fn_80253468(ProtagonistList* self, CProtagonist* actor, PooledListChunk* contacts)
+extern "C" void ProtagonistList__ReportContacts(ProtagonistList* self, CProtagonist* actor, PooledListChunk* contacts)
 {
     PoolMark mark;
     mark.Set(&gCollision->pool);
-    Contact* chain = fn_802538AC(self, contacts, actor, Terrain());
+    Contact* chain = ProtagonistList__ChainContacts(self, contacts, actor, Terrain());
     if (chain) actor->Protagonist_v33(Terrain(), chain);
-    chain = fn_802538AC(self, contacts, actor, Statics());
+    chain = ProtagonistList__ChainContacts(self, contacts, actor, Statics());
     if (chain) actor->Protagonist_v33(Statics(), chain);
     mark.Release();
     mark.Release();
 }
 
 // Links the contacts of a with b through Contact::chain and returns the first, 0 if there are none.
-extern "C" Contact* fn_802538AC(ProtagonistList*, PooledListChunk* contacts, CStageEntity* a, CStageEntity* b)
+extern "C" Contact* ProtagonistList__ChainContacts(ProtagonistList*, PooledListChunk* contacts, CStageEntity* a, CStageEntity* b)
 {
     LocalContact first(0);
     first.SetChain(0);

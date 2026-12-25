@@ -73,14 +73,14 @@ extern "C" {
 
 // Loader of kChunkAnimations: moves the data to the virtual heap, or keeps it in the file buffer if there is no room, and
 // converts it in place.
-int fn_80281598(AnimationTable* table, DatabaseChunk* chunk, GP(AnimationTable)* out, S32* outSize)
+int AnimationTable__LoadChunk(AnimationTable* table, DatabaseChunk* chunk, GP(AnimationTable)* out, S32* outSize)
 {
     int enabled = OSDisableInterrupts();
     OSDisableScheduler();
     OSRestoreInterrupts(enabled);
-    int heap = MemPool_SetCurrent((int)PORT_ADDR(gVirtualPool[0]));
+    int heap = MemPool__SetCurrent((int)PORT_ADDR(gVirtualPool[0]));
     AnimationTable* copy = (AnimationTable*)MemAlloc(chunk->size, 8);
-    MemPool_SetCurrent(heap);
+    MemPool__SetCurrent(heap);
     enabled = OSDisableInterrupts();
     OSEnableScheduler();
     OSRestoreInterrupts(enabled);

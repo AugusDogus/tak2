@@ -21,7 +21,7 @@ void Camera__SetSpectatorMode(ts_Actor* ts, int thread) {
     float y = ts_PopFloat(ts, thread);
     float z = ts_PopFloat(ts, thread);
     int owned = 0;
-    char* target = fn_801D5A28(ts_PopString(ts, thread, &owned));
+    char* target = CActorMgr__FindSimpleByName(ts_PopString(ts, thread, &owned));
     Vec3f eye;
     for (int i = 0; i < NumPlayers(gWorld); i++) {
         CAvatar* avatar = gWorld->GetPlayer(i);
@@ -31,14 +31,14 @@ void Camera__SetSpectatorMode(ts_Actor* ts, int thread) {
                 eye.Set(x, y, z);
                 camera->SetMode(kSpectatorCam);
                 Camera* spectator = camera->GetStack().cur;
-                fn_80102178(spectator, target);
-                fn_80102158(spectator, &eye);
+                SpectatorCamera__SetTarget(spectator, target);
+                SpectatorCamera__SetEye(spectator, &eye);
             } else {
                 eye.Set(x, y, z);
                 camera->SetMode(kSpectatorCam);
                 Camera* spectator = camera->GetStack().cur;
-                fn_80102178(spectator, avatar);
-                fn_80102158(spectator, &eye);
+                SpectatorCamera__SetTarget(spectator, avatar);
+                SpectatorCamera__SetEye(spectator, &eye);
             }
         } else {
             camera->SetMode(kFollowCam);
@@ -50,13 +50,13 @@ void Camera__SetSpectatorMode(ts_Actor* ts, int thread) {
 void BolasCreateSwoosh(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
     Color color = { 0xB9, 0xB9, 0xB9, 0xFF };
-    if (!avatar->tether) avatar->tether = (char*)fn_802A0DD4(2, &color, 0, 0.3f, 5.0f, 100.0f);
-    else fn_802A4C90((unsigned)avatar->tether);
+    if (!avatar->tether) avatar->tether = (char*)SwooshStreak__CreateManual(2, &color, 0, 0.3f, 5.0f, 100.0f);
+    else SwooshStreak__Start((unsigned)avatar->tether);
 }
 
 void BolasDeleteSwoosh(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
-    if (avatar->tether) fn_802A4D0C((unsigned)avatar->tether, 1);
+    if (avatar->tether) SwooshStreak__Stop((unsigned)avatar->tether, 1);
     if (avatar->tetherTarget) avatar->tetherTarget = 0;
 }
 }
@@ -78,7 +78,7 @@ extern "C" {
 // the avatar; a blobbie with bCanGrapple and a grapnel pole pull the avatar to them.
 void BolasGrapnelPull(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
-    fn_80119448((char*)avatar);
+    CAvatar__HideTether((char*)avatar);
     CSimple* target = (CSimple*)avatar->tetherTarget;
     avatar->tetherTarget = 0;
     if (!target) return;
@@ -97,13 +97,13 @@ void BolasGrapnelPull(ts_Actor* ts, int thread) {
             if (enemy->state == 0x10) return;
             if (enemy->state == 0x11) return;
         }
-        if (fn_800B6218((char*)target)) {
-            fn_800B607C((char*)target);
+        if (CEnemy__HasShield((char*)target)) {
+            CEnemy__DropShield((char*)target);
         } else {
             Vec3f goal = avatar->pos;
             MathUtil__OffsetPointXZByAngle(avatar->yaw * lbl_80406F8C, 2.0f, &avatar->pos, &goal);
-            if (above > 0.5f) fn_801E4E28((char*)target, &goal, 6.0f);
-            else fn_801E4E28((char*)target, &goal, 3.0f);
+            if (above > 0.5f) CMover__JumpTo((char*)target, &goal, 6.0f);
+            else CMover__JumpTo((char*)target, &goal, 3.0f);
         }
         break;
     case ACTOR_BLOBBIE:
@@ -119,7 +119,7 @@ void BolasGrapnelPull(ts_Actor* ts, int thread) {
         float height = (d.Length() - 10.0f) * 0.1375f + 0.25f;
         height = Max(height, 0.25f);
         height = Min(height, 3.0f);
-        fn_8010F474(avatar, &goal, height);
+        CAvatar__JumpToAboveBoth(avatar, &goal, height);
         ((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM])->goTo.target = target;
     }
 }
@@ -128,7 +128,7 @@ void BolasGrapnelPull(ts_Actor* ts, int thread) {
 void FlexibleCamera__RemoveAllBehaviors(ts_Actor* ts, int thread) {
     float seconds = ts_PopFloat(ts, thread);
     int stage = ts_PopInt(ts, thread);
-    fn_80106D1C(gWorld->flexibleCameras, stage, seconds);
+    FlexibleCamera__RemoveBehaviors(gWorld->flexibleCameras, stage, seconds);
 }
 
 // Arguments: FCBStage, weight, seconds to fade in, the behaviour from one of the functions below.
@@ -137,13 +137,13 @@ void FlexibleCamera__AddBehavior(ts_Actor* ts, int thread) {
     float weight = ts_PopFloat(ts, thread);
     float seconds = ts_PopFloat(ts, thread);
     FCB_Behavior* behavior = (FCB_Behavior*)ts_PopInt(ts, thread);
-    fn_80106BA0(gWorld->flexibleCameras, stage, behavior, weight, seconds);
+    FlexibleCamera__AddBehavior_80106BA0(gWorld->flexibleCameras, stage, behavior, weight, seconds);
 }
 }
 
 inline FCB_CollisionSphere::FCB_CollisionSphere(float r) {
     radius = r;
-    noCollide = CSurfaceTable_FindType(gSurfaces, "CamNoCollide", -1);
+    noCollide = CSurfaceTable__FindType(gSurfaces, "CamNoCollide", -1);
 }
 inline FCB_DoubleCollisionSphere::FCB_DoubleCollisionSphere(float r, float outer, float push) : FCB_CollisionSphere(r) {
     outerRadius = outer;

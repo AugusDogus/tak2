@@ -23,8 +23,8 @@ enum {
 enum { INPUT_SWIM = 4 };                    // index in AvatarInputMap::handlers
 
 extern "C" {
-void fn_80123E18(AvatarSwimSubmerged* self, float x, float y);
-void fn_80123EF0(AvatarSwimSubmerged* self);
+void AvatarSwimSubmerged__OnStick(AvatarSwimSubmerged* self, float x, float y);
+void AvatarSwimSubmerged__QueueStroke(AvatarSwimSubmerged* self);
 void RegisterSetting(AvatarTuning* tuning, F32* value, const char* name, float initial, float min, float max, int flag)
     asm("AvatarConfig__RegisterFloatSetting");
 }
@@ -73,34 +73,34 @@ void AvatarSwimSubmerged::TuningChanged()
 void AvatarSwimSubmerged::Begin()
 {
     AvatarInputMap* map = &inputs;
-    fn_8015124C((char*)&mode->tuning, (char*)&mode->tuning.swimLimits);
+    AvatarSwimTuning__SetLimits((char*)&mode->tuning, (char*)&mode->tuning.swimLimits);
     mode->TuningChanged();
-    fn_8010F194(avatar, map);
+    CAvatar__SetInputMap(avatar, map);
     F32 x;
     F32 y;
-    fn_8010F210(avatar, &x, &y);
-    fn_80123E18(this, x, y);
+    CAvatar__GetStick(avatar, &x, &y);
+    AvatarSwimSubmerged__OnStick(this, x, y);
     if (mode->unk_5BC) {
         map->handlers[INPUT_SWIM][0] = &on_134;
         map->handlers[INPUT_SWIM][1] = &on_114;
-        int held = fn_8010F1A8((char*)avatar, INPUT_SWIM);
+        int held = CAvatar__IsInputHeld((char*)avatar, INPUT_SWIM);
         if (held) unk_1A8 = 1;
         else unk_1A8 = held;
         unk_1AC = SwimStrokeWindow;
         unk_1E0 = 0.0f;
         unk_1A4 = SWIM_DIVE;
-        CActor_SetAnimScriptVarInt((char*)avatar, "swimCommand", SWIM_STROKE, 0);
-        CAvatar_StartAnimation(avatar, ANIM_SWIM_DIVE, 1, 1, 0, 1);
+        CActor__SetAnimScriptVarInt((char*)avatar, "swimCommand", SWIM_STROKE, 0);
+        CAvatar__StartAnimation(avatar, ANIM_SWIM_DIVE, 1, 1, 0, 1);
     } else {
-        if (fn_8010F1A8((char*)avatar, INPUT_SWIM)) fn_80124038((char*)this);
-        else fn_80124098((char*)this);
-        CAvatar_StartAnimation(avatar, ANIM_SWIM_SUBMERGED, 1, 1, 0, 1);
+        if (CAvatar__IsInputHeld((char*)avatar, INPUT_SWIM)) AvatarSwimSubmerged__StartKick((char*)this);
+        else AvatarSwimSubmerged__StartGlide((char*)this);
+        CAvatar__StartAnimation(avatar, ANIM_SWIM_SUBMERGED, 1, 1, 0, 1);
     }
 }
 
 extern "C" {
 // The stick: x sets the turn rate, y the pitch. The pitch stays 0 during the dive.
-void fn_80123E18(AvatarSwimSubmerged* self, float x, float y)
+void AvatarSwimSubmerged__OnStick(AvatarSwimSubmerged* self, float x, float y)
 {
     if (Abs(x) < 0.0001f) x = 0.0f;
     AvatarModeSwim* swim = self->mode;
@@ -111,18 +111,18 @@ void fn_80123E18(AvatarSwimSubmerged* self, float x, float y)
 }
 
 // The button was pressed while gliding: starts a stroke.
-void fn_80123E8C(AvatarSwimSubmerged* self)
+void AvatarSwimSubmerged__StartStroke(AvatarSwimSubmerged* self)
 {
     AvatarInputMap* map = &self->inputs;
     map->handlers[INPUT_SWIM][0] = &self->on_134;
     map->handlers[INPUT_SWIM][1] = &self->on_114;
-    CActor_SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_STROKE, 0);
+    CActor__SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_STROKE, 0);
     self->unk_1A4 = SWIM_STROKE;
-    fn_80123EF0(self);
+    AvatarSwimSubmerged__QueueStroke(self);
 }
 
 // The button was pressed during a stroke or a dive. Another stroke follows if this one ends within SwimStrokeWindow.
-void fn_80123EF0(AvatarSwimSubmerged* self)
+void AvatarSwimSubmerged__QueueStroke(AvatarSwimSubmerged* self)
 {
     self->unk_1A8 = 1;
     self->unk_1AC = self->SwimStrokeWindow;

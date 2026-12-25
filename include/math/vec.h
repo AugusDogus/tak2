@@ -37,7 +37,7 @@ struct Vec2f {
     void Normalize();                                     // math/mtx.h
     void SetPerp(const Vec2f& o) { x = o.y; y = -o.x; }   // o turned by a quarter
     const Vec2f& Ref() const { return *this; }
-    // The results are named locals, not the 2-float constructor (proved by fn_800B0534).
+    // The results are named locals, not the 2-float constructor (proved by ZiplineChain__Step).
     Vec2f operator+(const Vec2f& o) const { Vec2f r; r.x = x + o.x; r.y = y + o.y; return r; }
     Vec2f operator-(const Vec2f& o) const { Vec2f r; r.x = x - o.x; r.y = y - o.y; return r; }
     void operator*=(float k) { x *= k; y *= k; }

@@ -74,23 +74,23 @@ void SetGameTimerSpeed(ts_Actor* ts, int thread) {
 
 // Switches the first player to the user camera. The argument is a UserCameraMode.
 void Camera__UserCamStart(ts_Actor* ts, int thread) {
-    char* camera = CameraList_Find(&gCameraMgr->GetStack(), kUserCam);
-    fn_80103000(camera, ts_PopInt(ts, thread));
+    char* camera = CameraList__Find(&gCameraMgr->GetStack(), kUserCam);
+    UserCamera__Start(camera, ts_PopInt(ts, thread));
 }
 
 // Returns to the camera that was used before.
-void Camera__UserCamEnd() { fn_8010329C(CameraList_Find(&gCameraMgr->GetStack(), kUserCam)); }
+void Camera__UserCamEnd() { UserCamera__End(CameraList__Find(&gCameraMgr->GetStack(), kUserCam)); }
 
 // The same two for the player whose avatar is the first argument.
 void Camera__UserCamStartPlayer(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
     int mode = ts_PopInt(ts, thread);
-    fn_80103000(CameraList_Find(&gCameraMgr[avatar->playerIndex].GetStack(), kUserCam), mode);
+    UserCamera__Start(CameraList__Find(&gCameraMgr[avatar->playerIndex].GetStack(), kUserCam), mode);
 }
 
 void Camera__UserCamEndPlayer(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
-    fn_8010329C(CameraList_Find(&gCameraMgr[avatar->playerIndex].GetStack(), kUserCam));
+    UserCamera__End(CameraList__Find(&gCameraMgr[avatar->playerIndex].GetStack(), kUserCam));
 }
 }
 
@@ -123,7 +123,7 @@ void SwingingBlock__RammedActor(ts_Actor* ts, int thread) {
     float z = ts_PopFloat(ts, thread);
     CSimple* self = (CSimple*)(CActor*)ts->actorInfo.actor;
     if (IsType(actor, kClass_Exploder)) {
-        fn_8008D7F0(actor, &self->vel);
+        CExploder__Break(actor, &self->vel);
         return;
     }
     if (!IsType(actor, kClass_Mover) && !IsType(actor, kClass_Avatar)) return;
@@ -134,23 +134,23 @@ void SwingingBlock__RammedActor(ts_Actor* ts, int thread) {
     goal += actor->pos;
     if (IsType(actor, kClass_Mover)) {
         // Keeps the velocity of the throw, not the path.
-        fn_801E4E28((char*)actor, &goal, 5.0f);
+        CMover__JumpTo((char*)actor, &goal, 5.0f);
         ((CMover*)actor)->ballistic.active = 0;
         return;
     }
     CAvatar* avatar = (CAvatar*)actor;
-    fn_8010F39C(avatar, &goal, 3.0f);
-    if (fn_8013D230(avatar->modes[avatar->mode]) != AVATAR_ROAM_SHEEP) return;
+    CAvatar__JumpToWithHeight(avatar, &goal, 3.0f);
+    if (AvatarModeRoam__GetStateId(avatar->modes[avatar->mode]) != AVATAR_ROAM_SHEEP) return;
     if (!avatar->held) return;
     angles = Angles(self);
     float yaw = angles->y;
-    if (fn_801CDF4C(&lbl_80405F88) < 0.5f) yaw -= lbl_80406F88 * 30.0f;
+    if (Rand__FloatInclusive(&lbl_80405F88) < 0.5f) yaw -= lbl_80406F88 * 30.0f;
     else yaw += lbl_80406F88 * 30.0f;
     goal.Set(sinf(yaw), 0.0f, cosf(yaw));
     goal *= 3.75f;
     goal += avatar->pos;
     IgnoreActor((CSimple*)(CActor*)avatar->held, avatar);
-    fn_801E4E28((char*)(CActor*)avatar->held, &goal, 8.0f);
+    CMover__JumpTo((char*)(CActor*)avatar->held, &goal, 8.0f);
     ((CMover*)(CActor*)avatar->held)->ballistic.active = 0;
 }
 

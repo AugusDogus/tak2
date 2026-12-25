@@ -12,14 +12,14 @@ extern char lbl_803663C8[];     // vtables of WheelParticleRecord
 extern char lbl_80366348[];
 
 // Reads the rest of the line of the table file.
-int ReadValue(SurfacePairTable* table, char* buf, int size) asm("fn_801CEB2C");
+int ReadValue(SurfacePairTable* table, char* buf, int size) asm("TableSet__ReadToken");
 void WriteText(SurfacePairTable* table, const char* text, int length) asm("TableFile__WriteToken");
-int WriteTable(SurfacePairTable* table, const char* path) asm("fn_801CE860");
-char* GetRowName(SurfacePairTable* table, int row) asm("fn_800EDDB8");
-char* GetColumnName(SurfacePairTable* table, int column) asm("fn_800EDDF0");
+int WriteTable(SurfacePairTable* table, const char* path) asm("TableSet__Save");
+char* GetRowName(SurfacePairTable* table, int row) asm("WheelSurfaceTable__GetRowName");
+char* GetColumnName(SurfacePairTable* table, int column) asm("WheelSurfaceTable__GetColumnName");
 
-void fn_800E998C(WheelSurfaceRecord* self);
-void fn_800E9FE4(WheelParticleRecord* self);
+void WheelSurfaceRecord__FreeCells(WheelSurfaceRecord* self);
+void WheelParticleRecord__FreeCells(WheelParticleRecord* self);
 }
 
 // Frees the names and the cells that the editor side of a record holds.
@@ -76,12 +76,12 @@ template <class Record> static inline void CopyNames(Record* self)
 
 extern "C" {
 // Constructor.
-WheelSurfaceRecord* fn_800E941C(WheelSurfaceRecord* self)
+WheelSurfaceRecord* WheelSurfaceRecord__ctor(WheelSurfaceRecord* self)
 {
     self->table = 0;
     self->next = 0;
     OFF(void*, self, 0x8) = lbl_8037B8C0;
-    fn_8017DF30((char*)self + 0xC);
+    WheelSurfaceGrid__ctor((char*)self + 0xC);
     OFF(void*, self, 0xC) = lbl_803664B8;
     OFF(void*, self, 0x8) = lbl_80366538;
     self->properties = 0;
@@ -89,17 +89,17 @@ WheelSurfaceRecord* fn_800E941C(WheelSurfaceRecord* self)
 }
 
 // Destructor.
-void fn_800E9484(WheelSurfaceRecord* self, int flags)
+void WheelSurfaceRecord__dtor(WheelSurfaceRecord* self, int flags)
 {
     OFF(void*, self, 0xC) = lbl_803664B8;
     OFF(void*, self, 0x8) = lbl_80366538;
-    fn_800E998C(self);
-    fn_8017DF64((char*)self + 0xC, 0);
-    fn_801CEC4C(self, flags);
+    WheelSurfaceRecord__FreeCells(self);
+    WheelSurfaceGrid__dtor((char*)self + 0xC, 0);
+    SurfaceRecord__Destroy(self, flags);
 }
 
 // The friction of a tread on a surface type, 0 if the table has no such pair.
-WheelSurface* fn_800E94E4(WheelSurfaceRecord* self, int tread, int surface)
+WheelSurface* WheelSurfaceRecord__Find(WheelSurfaceRecord* self, int tread, int surface)
 {
     int pair = self->table->GetPair(tread, surface);
     if (pair >= 0) return self->properties + pair;
@@ -168,14 +168,14 @@ void WheelSurfaceRecord::WriteProperties(int pair)
     WriteText(table, text, strlen(text));
 }
 
-extern "C" void fn_800E998C(WheelSurfaceRecord* self)
+extern "C" void WheelSurfaceRecord__FreeCells(WheelSurfaceRecord* self)
 {
     if (self->properties) delete[] self->properties;
     self->properties = 0;
 }
 
 // Takes the names from the pair table once it is read.
-extern "C" void fn_800E99CC(WheelSurfaceRecord* self) { CopyNames(self); }
+extern "C" void WheelSurfaceRecord__CopyNames(WheelSurfaceRecord* self) { CopyNames(self); }
 
 void WheelSurfaceRecord::RecordTable_v12() {}
 
@@ -222,12 +222,12 @@ int WheelSurfaceRecord::Save(const char* name)
 
 extern "C" {
 // Constructor.
-WheelParticleRecord* fn_800E9DAC(WheelParticleRecord* self)
+WheelParticleRecord* WheelParticleRecord__ctor(WheelParticleRecord* self)
 {
     self->table = 0;
     self->next = 0;
     OFF(void*, self, 0x8) = lbl_8037B8C0;
-    fn_8017E0F4((char*)self + 0xC);
+    WheelParticleGrid__ctor((char*)self + 0xC);
     OFF(void*, self, 0xC) = lbl_80366348;
     OFF(void*, self, 0x8) = lbl_803663C8;
     self->sideSprayIDs = 0;
@@ -235,13 +235,13 @@ WheelParticleRecord* fn_800E9DAC(WheelParticleRecord* self)
 }
 
 // Destructor.
-void fn_800E9E14(WheelParticleRecord* self, int flags)
+void WheelParticleRecord__dtor(WheelParticleRecord* self, int flags)
 {
     OFF(void*, self, 0xC) = lbl_80366348;
     OFF(void*, self, 0x8) = lbl_803663C8;
-    fn_800E9FE4(self);
-    fn_8017E128((char*)self + 0xC, 0);
-    fn_801CEC4C(self, flags);
+    WheelParticleRecord__FreeCells(self);
+    WheelParticleGrid__dtor((char*)self + 0xC, 0);
+    SurfaceRecord__Destroy(self, flags);
 }
 }
 
@@ -270,14 +270,14 @@ void WheelParticleRecord::WriteProperties(int pair)
     WriteText(table, text, strlen(text));
 }
 
-extern "C" void fn_800E9FE4(WheelParticleRecord* self)
+extern "C" void WheelParticleRecord__FreeCells(WheelParticleRecord* self)
 {
     if (self->sideSprayIDs) delete[] self->sideSprayIDs;
     self->sideSprayIDs = 0;
 }
 
 // Takes the names from the pair table once it is read.
-extern "C" void fn_800EA024(WheelParticleRecord* self) { CopyNames(self); }
+extern "C" void WheelParticleRecord__CopyNames(WheelParticleRecord* self) { CopyNames(self); }
 
 void WheelParticleRecord::RecordTable_v12() {}
 

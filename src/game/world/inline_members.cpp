@@ -18,7 +18,7 @@ extern char lbl_80344EA0[];         // vtable of PooledObject
 extern S32 lbl_80404EE0;            // value of CGameMgr::GameApp_v03, 1 at the start
 extern const F32 lbl_80406F90;      // square root of 2
 
-void SaveGame_SetSlotError(SaveGame* self, int slot, int error) asm("fn_80181DE0");
+void SaveGame_SetSlotError(SaveGame* self, int slot, int error) asm("SaveGame__SetSlotError");
 }
 
 // Destroys a member without a virtual call.
@@ -28,7 +28,7 @@ static inline void Destroy(TextItem& item) { item.TextItem::~TextItem(); }
 // ---- UnusedStatusScreen ----
 
 // Destructor of UnusedStatusScreen.
-extern "C" void fn_80181060(UnusedStatusScreen* self, int flags)
+extern "C" void UnusedStatusScreen__dtor(UnusedStatusScreen* self, int flags)
 {
     Destroy(self->texts[10]);
     Destroy(self->texts[9]);
@@ -59,13 +59,13 @@ extern "C" void fn_80181060(UnusedStatusScreen* self, int flags)
     Destroy(self->sprites[0]);
     self->frame.WindowFrame::~WindowFrame();
     self->hints.ButtonHintBar::~ButtonHintBar();
-    CMenuItem_dtor(self, flags);
+    CMenuItem__dtor(self, flags);
 }
 
 // ---- States and texts ----
 
 // Whether v is within tolerance of 0.
-extern "C" int fn_8018123C(float v, float tolerance) { return Abs(v) < tolerance; }
+extern "C" int IsNearZero(float v, float tolerance) { return Abs(v) < tolerance; }
 
 AppState::~AppState() {}
 
@@ -98,7 +98,7 @@ TextItem& TextItem::operator=(const TextItem& o)
 PooledObject::PooledObject(MarkPool* p) { pool = p; }
 
 // Destructor of ObbObbPair.
-extern "C" void fn_80181448(ObbObbPair* self, int flags)
+extern "C" void ObbObbPair__dtor(ObbObbPair* self, int flags)
 {
     OFF(void*, self, 0x10) = lbl_80344EA0;
     if (flags & 1) Heap_Delete(self);
@@ -127,14 +127,14 @@ void* ActorInterface::CollisionInterface_v00() { return ActorInterface_v14(); }
 // ---- Water pools ----
 
 // Destructor of CSplashMgr: deletes the effect settings, then the pools.
-extern "C" void fn_8018151C(CSplashMgr* self, int flags)
+extern "C" void CSplashMgr__dtor(CSplashMgr* self, int flags)
 {
     RingRef<SpriteEffectVars>& effects = self->effects;
     if (effects.owns) {
         U32 n = effects.r->count;
         for (U32 i = 0; i < n; i++) {
             SpriteEffectVars* e = effects.r->Get(i);
-            if (e) fn_8030670C(e, 3);
+            if (e) SpriteEffect__dtor(e, 3);
         }
     }
     effects.r->Clear();
@@ -145,7 +145,7 @@ extern "C" void fn_8018151C(CSplashMgr* self, int flags)
         U32 n = pools.r->count;
         for (U32 i = 0; i < n; i++) {
             WaterPool* pool = pools.r->Get(i);
-            if (pool) fn_802FCC64(pool, 3);
+            if (pool) WaterPool__Destroy(pool, 3);
         }
     }
     pools.r->Clear();
@@ -182,7 +182,7 @@ static inline int SetRect(StageVolume* out, const ObbShape& box)
 }
 
 // CQueryObb::StageEntity_v00.
-extern "C" int fn_80181914(CQueryObb* self, StageVolume* out) { return SetRect(out, self->box); }
+extern "C" int CQueryObb__GetBounds(CQueryObb* self, StageVolume* out) { return SetRect(out, self->box); }
 
 const char* CQueryObb::GetTypeName() { return "Obb"; }
 
@@ -195,7 +195,7 @@ static inline void SetCube(StageVolume* out, const Vec3f& center, float half)
 }
 
 // CQuerySphere::StageEntity_v00: a box around the sphere, larger than needed by the square root of 2.
-extern "C" int fn_80181CFC(CQuerySphere* self, StageVolume* out)
+extern "C" int CQuerySphere__GetBounds(CQuerySphere* self, StageVolume* out)
 {
     out->kind = 2;
     SetCube(out, self->sphere.center, self->sphere.radius * lbl_80406F90);
@@ -207,11 +207,11 @@ const char* CQuerySphere::GetTypeName() { return "Sphere"; }
 // ---- Save game ----
 
 // Marks a save slot as not valid.
-extern "C" void fn_80181DB4(SaveGame* self, int slot) { SaveGame_SetSlotError(self, slot, 1); }
+extern "C" void SaveGame__MarkSlotInvalid(SaveGame* self, int slot) { SaveGame_SetSlotError(self, slot, 1); }
 
-extern "C" void fn_80181DD8(SaveGame* self, int anyValid) { self->anyValid = anyValid; }
+extern "C" void SaveGame__SetAnyValid(SaveGame* self, int anyValid) { self->anyValid = anyValid; }
 
-extern "C" void fn_80181DE0(SaveGame* self, int slot, int error) { self->slotErrors[slot] = error; }
+extern "C" void SaveGame__SetSlotError(SaveGame* self, int slot, int error) { self->slotErrors[slot] = error; }
 
 // ---- CGameMgr ----
 

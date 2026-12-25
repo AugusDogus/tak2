@@ -45,7 +45,7 @@ void ScrollingText::Draw() {
 
 void ScrollingText::SetFont(Font* font, float height, float spacing) {
     this->font = font;
-    if (!font) this->font = (Font*)fn_802C792C();
+    if (!font) this->font = (Font*)DefaultFont__Get();
     SetLineHeight(height);
     SetSpacing(spacing);
 }

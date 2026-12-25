@@ -25,11 +25,11 @@ extern "C" {
 extern EnemyModel lbl_803A13B0[];       // by EnemyKind
 extern S32 lbl_80405F88;                // random seed
 extern U8 lbl_804050C4;                 // bone "brow" of the grunts, between the glowing eyes
-extern F32 lbl_804050C8;                // an enemy that is this far below its home has fallen off
+extern F32 gEnemyFallLimit;                // an enemy that is this far below its home has fallen off
 extern Color lbl_804050CC;              // colour of an eye glow that is off
 
 ModelRef* LoadModel(LoadContext* context, const char* name, int, int) asm("LoadModelDBL");
-int Particle_SetColor(unsigned id, Color color) asm("fn_80291AAC");
+int Particle_SetColor(unsigned id, Color color) asm("Particle__SetOwnedColor");
 }
 
 #define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
@@ -76,10 +76,10 @@ static inline CAvatar* GetPlayer(CWorld* world, U32 i) { return i < world->numPl
 // A puffer that goes while it holds the avatar gives it back its normal head.
 CEnemy::~CEnemy()
 {
-    fn_800D2E30(this, 0.0f);
+    CEnemy__ReleaseBodyParts(this, 0.0f);
     int i;
     for (i = 0; i < 5; i++)
-        if (trails[i] != 0) fn_80287308(trails[i]);
+        if (trails[i] != 0) Attacher__FreeById(trails[i]);
     for (i = 0; i < 2; i++)
         if (eyeGlow[i] != 0) Particle__KillOwned(eyeGlow[i], 0);
     if (kind == ENEMY_PUFFER && holding) {
@@ -88,21 +88,21 @@ CEnemy::~CEnemy()
         GetPlayer(world, 0)->headScaleRest = 1.0f;
         CAvatar* avatar = GetPlayer(world, 0);
         StepHeadScale(avatar);
-        char* head = fn_8023B9F8(avatar, "head");
-        if (head != 0) fn_802AD470(head, avatar->headScale);
+        char* head = CActor__GetBoneByName(avatar, "head");
+        if (head != 0) Bone__SetScale(head, avatar->headScale);
     }
-    if (group != 0) fn_800B64D0((char*)this);
+    if (group != 0) CEnemy__LeaveGroup((char*)this);
     if (unk_820 != 0) unk_820 = 0;
-    SfxLoop_Stop(&loopSounds[0]);
-    SfxLoop_Stop(&loopSounds[1]);
-    if (effects[0] != 0) ParticleEmitter_Kill((void*)effects[0]);
-    if (effects[1] != 0) ParticleEmitter_Kill((void*)effects[1]);
+    SfxLoop__Stop(&loopSounds[0]);
+    SfxLoop__Stop(&loopSounds[1]);
+    if (effects[0] != 0) ParticleEmitter__Kill((void*)effects[0]);
+    if (effects[1] != 0) ParticleEmitter__Kill((void*)effects[1]);
 }
 
 static inline void SetScale(CEnemy* self, Vec3f& v, float scale)
 {
     v.z = v.y = v.x = scale;
-    fn_802068F8((char*)self, &v);
+    CSimple__SetSourceScale((char*)self, &v);
 }
 
 // Setup: reads the settings, loads the animations, and attaches the shield of a grunt, the mana of anglers and the eye glow.
@@ -110,15 +110,15 @@ int CEnemy::Simple_v45()
 {
     category |= kLayer00000800;
     int ok = CFighter::Simple_v45();
-    if (gWorld->setup->level == LEVEL_ARENA) lbl_804050C8 = 50.0f;
-    else lbl_804050C8 = 250.0f;
+    if (gWorld->setup->level == LEVEL_ARENA) gEnemyFallLimit = 50.0f;
+    else gEnemyFallLimit = 250.0f;
     EventHandler& handler = *this;
-    CEventDispatcher_Register((char*)&gEvents, (char*)&handler, EVENT_TO_ACTORS);
+    CEventDispatcher__Register((char*)&gEvents, (char*)&handler, EVENT_TO_ACTORS);
     if (ok != 0) {
-        fn_800B4DAC((char*)this);
+        CEnemy__ReadSettings((char*)this);
         if (startInactive != 0) {
             Actor_v11(1);
-            fn_80252418(this);
+            CProtagonist__DisableCollision(this);
         }
         Vec3f v;
         if (randomScale != 0) {
@@ -126,18 +126,18 @@ int CEnemy::Simple_v45()
             s.x = RANDOM(0.85f, 1.25f);
             s.y = RANDOM(0.85f, 1.25f);
             s.z = s.x;
-            fn_802068F8((char*)this, &s);
+            CSimple__SetSourceScale((char*)this, &s);
         } else {
             SetScale(this, v, 1.0f);
         }
         if (kind == ENEMY_HAPPY && patrol != 0) SetScale(this, v, scaleHappy);
-        fn_800B6374((char*)this);
+        CEnemy__JoinGroup((char*)this);
         if (kind == ENEMY_NONE) return 0;
         unk_8F0 = 0;
-        fn_8023B764(this, lbl_803A13B0[kind].path, lbl_803A13B0[kind].animations, lbl_803A13B0[kind].animScript,
+        CActor__LoadMotionFrom(this, lbl_803A13B0[kind].path, lbl_803A13B0[kind].animations, lbl_803A13B0[kind].animScript,
                     lbl_803A13B0[kind].scriptEntry, 0, 0xFFFF);
         stateLocked = 0;
-        CEnemy_SetState(this, 0);
+        CEnemy__SetState(this, 0);
         event = -1;
         unk_948 = -1.0f;
         partner = 0;
@@ -147,30 +147,30 @@ int CEnemy::Simple_v45()
         busy = 0;
         busyUntil = 0.0f;
         int bone;
-        if (kind == ENEMY_ANGLER) bone = CActor_GetBoneMatrixAlt(this, "neck6");
-        else if (kind == ENEMY_SPIDER_ANG) bone = CActor_GetBoneMatrixAlt(this, "neck5");
-        else bone = CActor_GetBoneMatrixAlt(this, "shield");
+        if (kind == ENEMY_ANGLER) bone = CActor__GetBoneMatrixAlt(this, "neck6");
+        else if (kind == ENEMY_SPIDER_ANG) bone = CActor__GetBoneMatrixAlt(this, "neck5");
+        else bone = CActor__GetBoneMatrixAlt(this, "shield");
         if (bone != 0) {
-            int hasShield = fn_800B6218((char*)this);
+            int hasShield = CEnemy__HasShield((char*)this);
             if (hasShield != 0 || kind == ENEMY_ANGLER || kind == ENEMY_SPIDER_ANG) {
                 Vec3f angles;
                 angles.x = 0.0f;
                 angles.y = 0.0f;
                 angles.z = 0.0f;
-                v = CActor_GetBonePos(this, bone);
+                v = CActor__GetBonePos(this, bone);
                 switch (kind) {
                 case ENEMY_GRUNT: {
                     ModelRef* ref = LoadModel(&gDataPath, "TikimenGrunt_Shield", 0, 0);
                     angles.z = Rad(45.0f);
                     Model* model = ref->model;
-                    shieldModel = fn_80285C44(model, this, fn_8023B9D0(this, bone), 0.0f, &angles, 0.0f);
+                    shieldModel = Attacher__AttachModelToBone(model, this, CActor__GetBoneById(this, bone), 0.0f, &angles, 0.0f);
                     break;
                 }
                 case ENEMY_ANGLER:
                 case ENEMY_SPIDER_ANG: {
                     Model* model = LoadModel(&gDataPath, "DreamMana", 0, 0)->model;
-                    shieldModel = fn_80285C44(model, this, fn_8023B9D0(this, bone), 0.7f, &angles, 0.0f);
-                    trails[0] = (void*)fn_80286054("NMHappyBallTrail", (char*)this, fn_8023B9D0(this, bone), 0.0f, 1.0f);
+                    shieldModel = Attacher__AttachModelToBone(model, this, CActor__GetBoneById(this, bone), 0.7f, &angles, 0.0f);
+                    trails[0] = (void*)Attacher__AttachEmitterToBone("NMHappyBallTrail", (char*)this, CActor__GetBoneById(this, bone), 0.0f, 1.0f);
                     break;
                 }
                 }
@@ -180,16 +180,16 @@ int CEnemy::Simple_v45()
         } else {
             shieldModel = 0;
         }
-        fn_800B5C74((char*)this);
-        light.baseAmbient = fn_8028AC10();
-        fn_8023C384(this, 1);
+        CEnemy__TakeWeapon((char*)this);
+        light.baseAmbient = SceneLights__GetAmbientColor();
+        CActor__SetLightSource(this, 1);
         unk_AC4 = 0;
         if (kind == ENEMY_GRUNT) {
-            lbl_804050C4 = CActor_GetBoneMatrixAlt(this, "brow");
+            lbl_804050C4 = CActor__GetBoneMatrixAlt(this, "brow");
             eyeGlowOn = 1;
             int i;
             for (i = 0; i < 2; i++) {
-                eyeGlow[i] = (void*)fn_8028DAB4("WoodyEyeGlow", 0, 0, 0, 0, 0, 0, 1.0f, 1.0f);
+                eyeGlow[i] = (void*)Particle__SpawnOwned("WoodyEyeGlow", 0, 0, 0, 0, 0, 0, 1.0f, 1.0f);
                 if (eyeGlow[i] == 0) eyeGlowOn = 0;
             }
             if (eyeGlowOn == 0) {
@@ -203,10 +203,10 @@ int CEnemy::Simple_v45()
             }
         }
         if (kind == ENEMY_HAPPY) event = 0;
-        fn_800CA9FC((char*)this, 0.0f, 0.0f, 0.0f, 0.0f);
+        CEnemy__StartSwing((char*)this, 0.0f, 0.0f, 0.0f, 0.0f);
         holding = 0;
     }
-    fn_800B83D0((char*)this);
+    CEnemy__UpdateState((char*)this);
     return ok;
 }
 

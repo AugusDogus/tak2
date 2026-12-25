@@ -59,10 +59,10 @@ extern const F32 kPi asm("lbl_80406F68");     // const, the compiler loads it on
 extern const F32 kHalfPi asm("lbl_80406F70");
 extern const F32 kQuarterPi asm("lbl_80406F74");
 
-Vec3f fn_8015E00C(AvatarRoamFrog* self);
+Vec3f AvatarRoamFrog__GetTongueRoot(AvatarRoamFrog* self);
 void fn_8015FEE8(AvatarRoamFrog* self);
-void fn_8015FEEC(AvatarRoamFrog* self);
-int fn_80160494(AvatarRoamFrog* self);
+void AvatarRoamFrog__CollectTonguePoints(AvatarRoamFrog* self);
+int AvatarRoamFrog__FindTonguePoint(AvatarRoamFrog* self);
 }
 
 extern template struct FunctorA<AvatarRoamFrog>;
@@ -79,7 +79,7 @@ static inline bool OnSteepGround(AvatarModeRoam* mode)
 }
 
 // The jaw, where the tongue begins.
-extern "C" Vec3f fn_8015E00C(AvatarRoamFrog* self) { return CActor_GetBonePos(self->avatar, self->unk_1BC); }
+extern "C" Vec3f AvatarRoamFrog__GetTongueRoot(AvatarRoamFrog* self) { return CActor__GetBonePos(self->avatar, self->unk_1BC); }
 
 AvatarRoamFrog::AvatarRoamFrog(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
@@ -102,20 +102,20 @@ void AvatarRoamFrog::Init()
     map.handlers[1][0] = &on_140;
     map.handlers[0][1] = &on_150;
     map.handlers[1][1] = &on_150;
-    fn_8015FEEC(this);
+    AvatarRoamFrog__CollectTonguePoints(this);
 }
 
 void AvatarRoamFrog::TuningChanged() {}
 
 extern "C" {
 // Jump pressed: jumps from the ground, and once more in the air while the first jump still rises.
-void fn_8015E1B0(AvatarRoamFrog* self)
+void AvatarRoamFrog__OnJumpPressed(AvatarRoamFrog* self)
 {
     int steep = OnSteepGround(self->mode);
     if (steep) return;
     int onGround = self->mode->onGround;
     if (onGround) {
-        CAvatar_StartAnimation(self->avatar, ANIM_JUMP, 0, 0, 0, 1);
+        CAvatar__StartAnimation(self->avatar, ANIM_JUMP, 0, 0, 0, 1);
         self->unk_1F8 = 1;
         self->unk_1FC = steep;
         self->mode->airborne = steep;
@@ -123,27 +123,27 @@ void fn_8015E1B0(AvatarRoamFrog* self)
     }
     if (!self->unk_1F8) return;
     if (self->avatar->vel.y <= 0.0f) return;
-    CAvatar_StartAnimation(self->avatar, ANIM_JUMP, 1, 0, 0, 1);
+    CAvatar__StartAnimation(self->avatar, ANIM_JUMP, 1, 0, 0, 1);
     self->unk_1FC = 1;
     self->mode->airborne = 1;
     self->unk_1F8 = onGround;
 }
 
 // Tongue released.
-void fn_8015E29C(AvatarRoamFrog* self) { self->tonguePhase = TONGUE_RELEASE; }
+void AvatarRoamFrog__OnTongueReleased(AvatarRoamFrog* self) { self->tonguePhase = TONGUE_RELEASE; }
 
 static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 // Throws the tongue: at the best point of the level or, if none is near, 15 units ahead, up to the first thing in the way.
-void fn_8015E2A8(AvatarRoamFrog* self)
+void AvatarRoamFrog__OnTonguePressed(AvatarRoamFrog* self)
 {
     if (self->tonguePhase) return;
-    CAvatar_StartAnimation(self->avatar, ANIM_TONGUE_THROW, 1, 1, 0, 1);
-    fn_8000BCB8((int*)&self->tongue);
+    CAvatar__StartAnimation(self->avatar, ANIM_TONGUE_THROW, 1, 1, 0, 1);
+    Frog__NewTongueSwoosh((int*)&self->tongue);
     self->tonguePhase = TONGUE_THROWN;
     self->avatar->sounds->PlaySoundNoOffset("tongue_whip");
-    self->tip = fn_8015E00C(self);
-    int i = fn_80160494(self);
+    self->tip = AvatarRoamFrog__GetTongueRoot(self);
+    int i = AvatarRoamFrog__FindTonguePoint(self);
     if (i >= 0) {
         self->target = Points(self)[i].Pos();
         self->targetKind = Points(self)[i].kind;
@@ -171,12 +171,12 @@ void fn_8015E2A8(AvatarRoamFrog* self)
 
 void AvatarRoamFrog::Begin()
 {
-    fn_80155080((char*)&item, "AnmlBoundFr");
+    AvatarItemUse__Begin((char*)&item, "AnmlBoundFr");
     CAvatar* owner = avatar;
     footBones[1] = owner->rightFootBone;
     footBones[0] = owner->leftFootBone;
-    CActor_GetBoneMatrix(owner, "footLeft", &owner->leftFootBone);
-    CActor_GetBoneMatrix(avatar, "footRight", &avatar->rightFootBone);
+    CActor__GetBoneMatrix(owner, "footLeft", &owner->leftFootBone);
+    CActor__GetBoneMatrix(avatar, "footRight", &avatar->rightFootBone);
     AvatarModeRoam* roam = mode;
     CAvatar* feet = avatar;
     footBones[2] = roam->toesLeftBone;
@@ -184,25 +184,25 @@ void AvatarRoamFrog::Begin()
     U8 left = feet->leftFootBone, right = feet->rightFootBone;
     roam->toesLeftBone = left;
     roam->toesRightBone = right;
-    fn_80140B64((char*)&mode->tuning, (char*)&mode->tuning.Frog);
-    fn_80140BC0((char*)&mode->tuning, (char*)&mode->tuning.StandardAir);
-    fn_8010F194(avatar, &inputs);
-    CActor_SetAnimScriptVarInt((char*)avatar, "underControl", 1, 0);
-    CAvatar_StartAnimation(avatar, ANIM_STAND, 1, 1, 0, 1);
+    AvatarRoamTuning__SetForm((char*)&mode->tuning, (char*)&mode->tuning.Frog);
+    AvatarRoamTuning__SetAir((char*)&mode->tuning, (char*)&mode->tuning.StandardAir);
+    CAvatar__SetInputMap(avatar, &inputs);
+    CActor__SetAnimScriptVarInt((char*)avatar, "underControl", 1, 0);
+    CAvatar__StartAnimation(avatar, ANIM_STAND, 1, 1, 0, 1);
     {
         LazyValueBase* control = avatar->control;
         S32 on = 1;
         control->Set(&on);
     }
-    CGameMgr_ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+    CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
     tonguePhase = TONGUE_IDLE;
     tongue = 0;
-    unk_1BC = CActor_GetBoneMatrixAlt(avatar, "jaw");
+    unk_1BC = CActor__GetBoneMatrixAlt(avatar, "jaw");
     unk_1FC = 0;
     unk_1F8 = 0;
 }
 
-void AvatarRoamFrog::BeginStep(F32 dt) { fn_80131DD0((char*)mode); }
+void AvatarRoamFrog::BeginStep(F32 dt) { AvatarModeRoam__BeginStep((char*)mode); }
 
 // The swing moves the avatar itself.
 void AvatarRoamFrog::Step(F32 dt)
@@ -226,8 +226,8 @@ static inline void SetGoalSpeed(AvatarModeRoam* mode, int speedMode, float speed
 // arm and the vertical at the start) and back.
 void AvatarRoamFrog::AfterSteps()
 {
-    fn_80136478(mode);
-    fn_801550F8((char*)&item, 1.0f);
+    AvatarModeRoam__AfterSteps(mode);
+    AvatarItemUse__AfterSteps((char*)&item, 1.0f);
     fn_8015FEE8(this);
     if (tonguePhase == TONGUE_IDLE) return;
     float speed, limit;
@@ -242,7 +242,7 @@ void AvatarRoamFrog::AfterSteps()
                     unk_1C8 = 0.0f;
                 } else {
                     tonguePhase = TONGUE_PULL;
-                    CAvatar_StartAnimation(avatar, ANIM_TONGUE_PULL, 1, 1, 0, 1);
+                    CAvatar__StartAnimation(avatar, ANIM_TONGUE_PULL, 1, 1, 0, 1);
                 }
                 avatar->sounds->PlaySoundNoOffset("tongue_impact");
             } else {
@@ -305,7 +305,7 @@ void AvatarRoamFrog::AfterSteps()
             axis = axis * m;
             arm = arm * m;
         }
-        Vec3f offset = fn_8020FFEC(angle, &arm, &axis);
+        Vec3f offset = Vec3__RotateAboutAxis(angle, &arm, &axis);
         Vec3f place = offset + target;
         avatar->vel = (place - avatar->pos) * (1.2f / dt);
         float v = LenXZ(avatar->vel);
@@ -322,25 +322,25 @@ void AvatarRoamFrog::AfterSteps()
         break;
     }
     {
-        Vec3f root(fn_8015E00C(this));
-        length = fn_8000BD2C(&root, &tip, &target, speed, limit);
+        Vec3f root(AvatarRoamFrog__GetTongueRoot(this));
+        length = Frog__MoveTongueEnd(&root, &tip, &target, speed, limit);
     }
     {
         int swoosh = (int)tongue;
-        Vec3f root(fn_8015E00C(this));
-        fn_8000C024(swoosh, &root, &tip);
+        Vec3f root(AvatarRoamFrog__GetTongueRoot(this));
+        Frog__SetTongueSwoosh(swoosh, &root, &tip);
     }
     if (speed < 0.0f && length < 1.0f) {
-        if (tongue) fn_802A4D94(tongue);
+        if (tongue) SwooshStreak__Free(tongue);
         tongue = 0;
         tonguePhase = TONGUE_IDLE;
-        CAvatar_StartAnimation(avatar, ANIM_STAND, 1, 1, 0, 1);
+        CAvatar__StartAnimation(avatar, ANIM_STAND, 1, 1, 0, 1);
     }
 }
 
 void AvatarRoamFrog::End()
 {
-    fn_801554D0((char*)&item);
+    AvatarItemUse__End((char*)&item);
     avatar->rightFootBone = footBones[1];
     avatar->leftFootBone = footBones[0];
     U8 left = footBones[2];
@@ -348,17 +348,17 @@ void AvatarRoamFrog::End()
     AvatarModeRoam* roam = mode;
     roam->toesLeftBone = left;
     roam->toesRightBone = right;
-    if (tongue) fn_802A4D94(tongue);
+    if (tongue) SwooshStreak__Free(tongue);
 }
 
 extern "C" {
 // The stick, ignored while the tongue is out.
-void fn_8015FEA0(AvatarRoamFrog* self, float x, float y)
+void AvatarRoamFrog__OnStick(AvatarRoamFrog* self, float x, float y)
 {
     switch (self->tonguePhase) {
     case TONGUE_IDLE:
     case TONGUE_RELEASE:
-        fn_8013DE5C((char*)self, x, y);
+        AvatarRoamState__OnStick((char*)self, x, y);
         break;
     case TONGUE_THROWN:
     case TONGUE_PULL:
@@ -374,11 +374,11 @@ void fn_8015FEE8(AvatarRoamFrog* self) {}
 
 // Collects the named points of the level for the tongue. "FrogTongueGrapnel..." is one to be pulled to, "FrogTongueSwing<key>" one to
 // swing on. "FrogTongueSwingDir<key>" gives the direction of that swing, the distance to "FrogTongueSwingGnd<key>" its range.
-void fn_8015FEEC(AvatarRoamFrog* self)
+void AvatarRoamFrog__CollectTonguePoints(AvatarRoamFrog* self)
 {
-    int n = fn_801CC30C((char*)&gDataPath, 0);
+    int n = NamedPoint__GetCount((char*)&gDataPath, 0);
     for (int i = 0; i < n; i++) {
-        NamedPoint* point = (NamedPoint*)fn_801CC2A8((char*)&gDataPath, i, 0);
+        NamedPoint* point = (NamedPoint*)NamedPoint__GetByIndex((char*)&gDataPath, i, 0);
         if (strncasecmp(point->name, "FrogTongueGrapnel", 17) == 0) {
             TonguePoint mark;
             mark.pos = point->pos;
@@ -392,7 +392,7 @@ void fn_8015FEEC(AvatarRoamFrog* self)
             mark.kind = TONGUE_POINT_SWING;
             mark.rangeSq = 3.39e38f;
             for (int j = 0; j < n; j++) {
-                NamedPoint* other = (NamedPoint*)fn_801CC2A8((char*)&gDataPath, j, 0);
+                NamedPoint* other = (NamedPoint*)NamedPoint__GetByIndex((char*)&gDataPath, j, 0);
                 if (strncasecmp(other->name, "FrogTongueSwingDir", 18) == 0 && strcasecmp(point->name + 15, other->name + 18) == 0) {
                     mark.kind = TONGUE_POINT_SWING_ALONG;
                     Vec3f d = point->pos - other->pos;
@@ -403,7 +403,7 @@ void fn_8015FEEC(AvatarRoamFrog* self)
             }
             Array<TonguePoint>* marks = &Points(self);
             for (int j = 0; j < n; j++) {
-                NamedPoint* other = (NamedPoint*)fn_801CC2A8((char*)&gDataPath, j, 0);
+                NamedPoint* other = (NamedPoint*)NamedPoint__GetByIndex((char*)&gDataPath, j, 0);
                 if (strncasecmp(other->name, "FrogTongueSwingGnd", 18) == 0 && strcasecmp(point->name + 15, other->name + 18) == 0) {
                     Vec3f d = point->pos - other->pos;
                     mark.rangeSq = LenSq(d);
@@ -417,7 +417,7 @@ void fn_8015FEEC(AvatarRoamFrog* self)
 
 // The best point for the tongue, -1 for none: closer than 15 units and less than 45 degrees off the heading of the avatar, with the
 // least sum of squared distance and angle.
-int fn_80160494(AvatarRoamFrog* self)
+int AvatarRoamFrog__FindTonguePoint(AvatarRoamFrog* self)
 {
     int n = Points(self).count;
     float heading = WrapPi(self->avatar->yaw);

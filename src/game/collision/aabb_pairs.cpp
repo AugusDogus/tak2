@@ -59,7 +59,7 @@ struct PartWalk {
         mesh = m;
         for (part = 0; part < mesh->count; part++) {
             TerrainMeshPart* p = &mesh->parts[part];
-            if (Active(mesh, p) && fn_8023165C(&walk, p, pool)) return 1;
+            if (Active(mesh, p) && BoxToTerrain__Begin(&walk, p, pool)) return 1;
         }
         return 0;
     }
@@ -70,7 +70,7 @@ struct PartWalk {
         if (t) return t;
         for (part++; part < mesh->count; part++) {
             TerrainMeshPart* p = &mesh->parts[part];
-            if (Active(mesh, p) && fn_8023165C(&walk, p, pool) && (t = Get(p->stamp.current))) return t;
+            if (Active(mesh, p) && BoxToTerrain__Begin(&walk, p, pool) && (t = Get(p->stamp.current))) return t;
         }
         return 0;
     }
@@ -151,7 +151,7 @@ static inline void End(MeshFaces& m)
 // Half size h of the first box plus the reach of the half sizes e of the second along one axis.
 static inline float Reach(float h, const Vec3f& e, float a, float b, float c) { return h + e.x * a + e.y * b + e.z * c; }
 
-// Cross of math/geom.h with the products in local variables: the shared one gives other code in fn_802198D0.
+// Cross of math/geom.h with the products in local variables: the shared one gives other code in AabbMeshPair__Test.
 static inline Vec3f EdgeCross(const Vec3f& a, const Vec3f& b)
 {
     Vec3f r;
@@ -211,7 +211,7 @@ static inline bool TouchesTriangle(const Aabb& box, const Vec3f& p0, const Vec3f
 
 extern "C" {
 // Separating axis test of the two boxes, done once: the axes of the first box, of the second, then their cross products.
-int fn_8021912C(AabbObbPair* self)
+int AabbObbPair__Test(AabbObbPair* self)
 {
     if (self->done & 1) return self->hit;
     self->done |= 1;
@@ -254,7 +254,7 @@ int fn_8021912C(AabbObbPair* self)
 
 // Destructor of AabbMeshPair. It is not written as ~AabbMeshPair because an inline ~PooledObject, which it needs, would leave a
 // second copy of that destructor in this file.
-void fn_802195CC(AabbMeshPair* self, int flags)
+void AabbMeshPair__dtor(AabbMeshPair* self, int flags)
 {
     OFF(void*, self, 0x10) = lbl_8037FE90;
     Release(self->walk.walk.found);
@@ -267,7 +267,7 @@ void fn_802195CC(AabbMeshPair* self, int flags)
 }
 
 // Collects the triangles of the meshes that touch the box.
-void fn_802198D0(AabbMeshPair* self)
+void AabbMeshPair__Test(AabbMeshPair* self)
 {
     self->done |= 1;
     ((Aabb*)&self->walk.walk.min)->Set(self->box->box.lo, self->box->box.hi);
@@ -287,12 +287,12 @@ void fn_802198D0(AabbMeshPair* self)
 }
 
 // Debug display: tests the box if that has not been done and draws the edges of the triangles it touches.
-void fn_8021B6E4(AabbMeshPair* self)
+void AabbMeshPair__DebugDraw(AabbMeshPair* self)
 {
     if (self->done & 1) {  // the inverted test gives other code
     } else {
-        fn_802198D0(self);
+        AabbMeshPair__Test(self);
     }
-    fn_80237434(&self->touching, 1);
+    MeshFaces__DebugDrawEdges(&self->touching, 1);
 }
 }

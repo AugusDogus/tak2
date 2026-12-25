@@ -50,11 +50,11 @@ struct GameTimer {
         for (int i = 0; i < 2; i++) {
             Vec3f corners[4];
             Vec2f uv[4];
-            fn_8018453C(this, &swing, corners, uv, x, y, width, height, 0.0f);
-            quads[i] = fn_8029F2E4(i, 0x8000, (U16)(i + 0x1FFE), kTimerQuadFlags, corners, uv, 0, -1);
+            GameTimer__GetCorners(this, &swing, corners, uv, x, y, width, height, 0.0f);
+            quads[i] = EffectHandle__Create(i, 0x8000, (U16)(i + 0x1FFE), kTimerQuadFlags, corners, uv, 0, -1);
         }
     }
-    // The same as fn_8018453C: the part of the picture below `top`, turned about the pivot.
+    // The same as GameTimer__GetCorners: the part of the picture below `top`, turned about the pivot.
     void GetCorners(const Mtx33& swing, Vec3f* corners, Vec2f* uv, float x, float y, float width, float height, float top) {
         float x0 = x * PIXEL_WIDTH;
         float x1 = (x + width) * PIXEL_WIDTH;
@@ -88,9 +88,9 @@ inline void GameTimer::Update(float value) {
     float top = Limit(value * (topAtOne - topAtZero) + topAtZero, topAtZero, topAtOne);
     swing.SetRotZ(sinf(gTime.prevTime * swingSpeed) * swingAngle);
     GetCorners(swing, corners, uv, x, y, width, height, 0.0f);
-    fn_8029F578(quads[0], 0x8000, 0x1FFE, kTimerQuadFlags, corners, uv, 0);
+    EffectHandle__Update(quads[0], 0x8000, 0x1FFE, kTimerQuadFlags, corners, uv, 0);
     GetCorners(swing, corners, uv, x, y, width, height, top);
-    fn_8029F578(quads[1], 0x8000, 0x1FFF, kTimerQuadFlags, corners, uv, 0);
+    EffectHandle__Update(quads[1], 0x8000, 0x1FFF, kTimerQuadFlags, corners, uv, 0);
 }
 
 extern "C" {
@@ -101,7 +101,7 @@ void PauseMusic(ts_Actor* ts, int thread) {
 
 // Fades the music out in a second and forgets the queued pieces.
 void StopMusic() {
-    fn_802602B8(gSound, 1.0f);
+    StreamQueue__FadeOut(gSound, 1.0f);
     StreamQueue__ClearPending(gSound);
 }
 
@@ -181,8 +181,8 @@ void CActor__ChainsActive(ts_Actor* ts, int thread) {
     int active = ts_PopInt(ts, thread);
     BoneChainSet* chains = ts->actorInfo.actor->chains;
     if (chains) {
-        if (active) BoneChainSet__DeactivateAll((char*)chains);
-        else BoneChainSet__ActivateAll((char*)chains);
+        if (active) BoneChainSet__ActivateAll((char*)chains);
+        else BoneChainSet__DeactivateAll((char*)chains);
     }
 }
 }

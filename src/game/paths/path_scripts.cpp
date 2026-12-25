@@ -6,7 +6,7 @@
 
 extern "C" {
 PathManager* GetPathManager() asm("GetPathMgr");
-int GetGroupMask(PathManager* paths, const char* group) asm("fn_8026C1CC");
+int GetGroupMask(PathManager* paths, const char* group) asm("PathManager__GetGroupMask");
 Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 Path* FindNearestPath(PathManager* paths, Vec3f* pos, int groupMask) asm("PathManager__FindNearestPath");
 }
@@ -52,12 +52,12 @@ void GetPathTNearestPoint(ts_Actor* ts, int thread) {
     float z = ts_PopFloat(ts, thread);
     Path* path = (Path*)ts_PopInt(ts, thread);
     float distance = path->GetNearestDistance(Vec3f(x, y, z));
-    ts_PushFloat(ts, thread, distance / CPath_GetLength(path));
+    ts_PushFloat(ts, thread, distance / CPath__GetLength(path));
 }
 
 void GetPathDistanceFromT(ts_Actor* ts, int thread) {
     float t = ts_PopFloat(ts, thread);
-    ts_PushFloat(ts, thread, t * CPath_GetLength((Path*)ts_PopInt(ts, thread)));
+    ts_PushFloat(ts, thread, t * CPath__GetLength((Path*)ts_PopInt(ts, thread)));
 }
 
 void GetPathPointFromDistance(ts_Actor* ts, int thread) {

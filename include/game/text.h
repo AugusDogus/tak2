@@ -271,7 +271,7 @@ struct MenuItem {
     virtual void MultiplyScale(float x, float y);               // slot 24, 0x802D3240
     virtual void SetRotation(float degrees);                    // slot 25, 0x802D31EC
     virtual void Rotate(float degrees);                         // slot 26, 0x802D3284
-    virtual void SetPivot(float x, float y);                    // slot 27, 0x802D309C (function CMenuItem_SetSize)
+    virtual void SetPivot(float x, float y);                    // slot 27, 0x802D309C (function CMenuItem__SetPivot)
     virtual void SetOffset(float x, float y);                   // slot 28, 0x802D30A8
     virtual void GetOffset(F32* x, F32* y);                     // slot 29, 0x802D30B4
     virtual void CopyColor(const MenuItem* from);               // slot 30

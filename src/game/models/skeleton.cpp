@@ -32,12 +32,12 @@ struct RenderStats {
 extern "C" {
 extern RenderStats lbl_803D6B0C;
 int AnimationTrack__Sample(AnimSample* out, AnimationTrack* track, int time, int mirrored);
-void fn_802AD1F0(Bone* bone);
+void Bone__ResetHierarchy(Bone* bone);
 void Bone__MarkHierarchyDirty(Bone* bone);
-void fn_802AD8FC(Bone* bone);
+void Bone__ResetTransform(Bone* bone);
 void Bone__UpdateTransform(Skeleton* skeleton);
-void fn_802ADAF8(Bone* bone);
-void fn_802ADD1C(Bone* bone);
+void Bone__UpdateHierarchy(Bone* bone);
+void Bone__UpdateFollow(Bone* bone);
 }
 
 static inline void Transpose(Mat33& m) {
@@ -57,7 +57,7 @@ static inline void MarkDirty(Bone* bone) {
 extern "C" {
 
 // Rotation from the space of the parent to that of the bone in the bind pose.
-void fn_802AC4EC(Bone* bone, Mat33* out) {
+void Bone__GetBindRotationFromParent(Bone* bone, Mat33* out) {
     if (bone->parent) {
         Mat33 own(bone->def->inverseBind);
         Mat33 parent(bone->parent->def->inverseBind);
@@ -69,10 +69,10 @@ void fn_802AC4EC(Bone* bone, Mat33* out) {
 }
 
 // Sets the rest pose of a bone to the rotation that an animation file gives for it.
-void fn_802AC7BC(Bone* bone, Mat33* rotation) {
-    fn_8020E6CC(&bone->def->inverseBind, &bone->bind);
+void Bone__SetRestRotation(Bone* bone, Mat33* rotation) {
+    Matrix__InvertAffine(&bone->def->inverseBind, &bone->bind);
     Mat33 toBone;
-    fn_802AC4EC(bone, &toBone);
+    Bone__GetBindRotationFromParent(bone, &toBone);
     Mat33 turn;
     Mtx44 m;
     turn = *rotation * toBone;
@@ -81,10 +81,10 @@ void fn_802AC7BC(Bone* bone, Mat33* rotation) {
 }
 
 // The local transform that gives a bone the sampled position, scale and rotation.
-void fn_802ACB30(Bone* bone, Mtx44* out, AnimSample sample) {
+void Bone__ComputeLocalFromSample(Bone* bone, Mtx44* out, AnimSample sample) {
     Mtx44 pose;
     Mtx44 inModel;
-    fn_8020FA64((Quat*)sample.rot, &pose);
+    Quat__ToMatrix((Quat*)sample.rot, &pose);
     pose.PreScale(sample.scale);
     pose.SetPos(sample.pos);
     inModel.Mul(pose, bone->bind);
@@ -92,33 +92,33 @@ void fn_802ACB30(Bone* bone, Mtx44* out, AnimSample sample) {
 }
 
 // The local transform of a bone at a time of a track. Returns whether the track has a position.
-int fn_802AD030(AnimationTrack* track, Bone* bone, Mtx44* out, int time, int mirrored, Vec3f* scale) {
+int Bone__SampleTrack(AnimationTrack* track, Bone* bone, Mtx44* out, int time, int mirrored, Vec3f* scale) {
     AnimSample sample;
     int moves = AnimationTrack__Sample(&sample, track, time, mirrored);
     if (bone->b.moveScale != 0 && sample.pos.Y() != 0.0f) sample.pos *= (float)bone->b.moveScale * (1.0f / 128.0f);
     if (scale) *scale = sample.scale;
-    fn_802ACB30(bone, out, sample);
+    Bone__ComputeLocalFromSample(bone, out, sample);
     return moves;
 }
 
 // Puts a bone and all below it into the rest pose and updates the skeleton.
-void fn_802AD1B4(Bone* bone) {
+void Bone__ResetHierarchyAndUpdate(Bone* bone) {
     if (bone) {
-        fn_802AD1F0(bone);
+        Bone__ResetHierarchy(bone);
         Bone__UpdateTransform(bone->skeleton);
     }
 }
 
 // Puts a bone, its siblings and all below them into the rest pose.
-void fn_802AD1F0(Bone* bone) {
+void Bone__ResetHierarchy(Bone* bone) {
     if (bone) {
         if (!(bone->flags & kBoneIdentity)) {
             bone->local.SetIdentity();
             bone->flags |= kBoneIdentity | kBoneDirty;
         }
     }
-    if (bone->child) fn_802AD1F0(bone->child);
-    if (bone->next) fn_802AD1F0(bone->next);
+    if (bone->child) Bone__ResetHierarchy(bone->child);
+    if (bone->next) Bone__ResetHierarchy(bone->next);
 }
 
 // To be called after a change of Bone::local.
@@ -138,13 +138,13 @@ void Bone__MarkHierarchyDirty(Bone* bone) {
 }
 
 // The name is the wrong way round: the bone is shown when the argument is set. It then starts in the rest pose.
-void Bone__SetHidden(Bone* bone, int visible) {
+void Bone__SetVisible(Bone* bone, int visible) {
     if (!bone) return;
     int scale = 0;
     if (visible) scale = kBoneFullScale;
     if (bone->b.scale == scale) return;
     bone->b.scale = scale;
-    if (scale == kBoneFullScale) fn_802AD8FC(bone);
+    if (scale == kBoneFullScale) Bone__ResetTransform(bone);
     MarkDirty(bone);
     bone->skeleton->dirty = 1;
 }
@@ -159,7 +159,7 @@ int Bone__IsRenderable(Bone* bone) {
 }
 
 // Sets the size of a bone: 0 hides it, 1 is normal, the largest is almost 8.
-void fn_802AD470(Bone* bone, float size) {
+void Bone__SetScale(Bone* bone, float size) {
     unsigned scale = (unsigned)(size * 32.0f);
     if (scale > 0xFF) scale = 0xFF;
     if (bone) {
@@ -172,7 +172,7 @@ void fn_802AD470(Bone* bone, float size) {
 }
 
 // Applies the size of a bone to its world transform, about the start of the bone.
-void fn_802AD530(Bone* bone) {
+void Bone__ApplyScale(Bone* bone) {
     float scale = (float)(int)bone->b.scale * (1.0f / 32.0f);
     Mtx44 m;
     m.SetScale(scale, scale, scale);
@@ -195,7 +195,7 @@ int Bone__SetTransformMatrix(Bone* bone, const Mtx44* m) {
 }
 
 // Puts a single bone into the rest pose.
-void fn_802AD8FC(Bone* bone) {
+void Bone__ResetTransform(Bone* bone) {
     if (!bone) return;
     if (bone->flags & kBoneIdentity) return;
     bone->local.SetIdentity();
@@ -204,7 +204,7 @@ void fn_802AD8FC(Bone* bone) {
     bone->skeleton->dirty = 1;
 }
 
-Mtx44* fn_802AD9C0(Bone* bone) {
+Mtx44* Bone__GetTransformMatrix(Bone* bone) {
     if (bone) return &bone->local;
     return 0;
 }
@@ -220,36 +220,36 @@ void Bone__UpdateTransform(Skeleton* skeleton) {
     Bone* root = skeleton->bones;
     if (root->flags & kBoneDirty) {
         root->world = root->local;
-        if (root->b.scale != kBoneFullScale) fn_802AD530(root);
+        if (root->b.scale != kBoneFullScale) Bone__ApplyScale(root);
         root->flags &= ~kBoneDirty;
     }
-    if (root->child) fn_802ADAF8(root->child);
+    if (root->child) Bone__UpdateHierarchy(root->child);
     skeleton->dirty = 0;
 }
 
 // The same for a bone below the root, its siblings and all below them.
-void fn_802ADAF8(Bone* bone) {
-    if (bone->def->followBone[0]) fn_802ADD1C(bone);
+void Bone__UpdateHierarchy(Bone* bone) {
+    if (bone->def->followBone[0]) Bone__UpdateFollow(bone);
     if (bone->flags & kBoneDirty) {
         bone->world.Mul(bone->local, bone->parent->world);
-        if (bone->b.scale != kBoneFullScale) fn_802AD530(bone);
+        if (bone->b.scale != kBoneFullScale) Bone__ApplyScale(bone);
         bone->flags &= ~kBoneDirty;
         lbl_803D6B0C.bonesUpdated++;
     }
-    if (bone->child) fn_802ADAF8(bone->child);
-    if (bone->next) fn_802ADAF8(bone->next);
+    if (bone->child) Bone__UpdateHierarchy(bone->child);
+    if (bone->next) Bone__UpdateHierarchy(bone->next);
 }
 
 // Turns a bone by a part of the rotation of one or two others, about its own start. With followEuler each axis has
 // its own percentage; otherwise the first two are for the two bones, and the third, used alone, is for the x axis.
-void fn_802ADD1C(Bone* bone) {
+void Bone__UpdateFollow(Bone* bone) {
     BoneDef* def = bone->def;
     Quat none;
     Quat source;
     Quat turn;
     Mtx44 toStart;
     Mtx44 m;
-    fn_8020F814(fn_802AD9C0(Skeleton__GetBoneById(bone->skeleton, def->followBone[0])), &source);
+    Quat__FromMatrix(Bone__GetTransformMatrix(Skeleton__GetBoneById(bone->skeleton, def->followBone[0])), &source);
     if (def->followEuler) {
         float px = (float)(int)def->followPercent[0];
         float py = (float)(int)def->followPercent[1];
@@ -260,22 +260,22 @@ void fn_802ADD1C(Bone* bone) {
         turn.z = pz * z;
         turn.w = 1.0f;
     } else if (def->followPercent[0]) {
-        fn_8020F138(&none);
-        fn_8020FC30(&none, &source, (float)(int)def->followPercent[0] * 0.01f, &turn);
+        Quat__SetIdentity(&none);
+        Quat__SlerpShortest(&none, &source, (float)(int)def->followPercent[0] * 0.01f, &turn);
         if (def->followPercent[1] && def->followBone[1]) {
             Quat first = turn;
             Quat second;
-            fn_8020F814(fn_802AD9C0(Skeleton__GetBoneById(bone->skeleton, def->followBone[1])), &source);
-            fn_8020F138(&none);
-            fn_8020FC30(&none, &source, (float)(int)def->followPercent[1] * 0.01f, &second);
-            fn_8020F41C(&first, &second, &turn);
+            Quat__FromMatrix(Bone__GetTransformMatrix(Skeleton__GetBoneById(bone->skeleton, def->followBone[1])), &source);
+            Quat__SetIdentity(&none);
+            Quat__SlerpShortest(&none, &source, (float)(int)def->followPercent[1] * 0.01f, &second);
+            Quat__Multiply(&first, &second, &turn);
         }
     } else if (def->followPercent[2]) {
-        fn_8020F138(&turn);
+        Quat__SetIdentity(&turn);
         float x = source.x * 0.01f;
         turn.x = (float)(int)def->followPercent[2] * x;
     }
-    fn_8020FA64(&turn, &m);
+    Quat__ToMatrix(&turn, &m);
     const Vec3f& start = def->start;
     toStart.SetTranslate(start.x, start.y, start.z);
     m.Mul(m, toStart);
@@ -284,15 +284,15 @@ void fn_802ADD1C(Bone* bone) {
 }
 
 // The world transform of a bone, brought up to date together with its parents.
-Mtx44* fn_802AE24C(Bone* bone) {
+Mtx44* Bone__GetWorldMatrix(Bone* bone) {
     if (bone->flags & kBoneDirty) {
         if (bone->parent) {
-            fn_802AE24C(bone->parent);
+            Bone__GetWorldMatrix(bone->parent);
             bone->world.Mul(bone->local, bone->parent->world);
         } else {
             bone->world = bone->local;
         }
-        if (bone->b.scale != kBoneFullScale) fn_802AD530(bone);
+        if (bone->b.scale != kBoneFullScale) Bone__ApplyScale(bone);
         bone->flags &= ~kBoneDirty;
         lbl_803D6B0C.bonesUpdated++;
     }
@@ -300,13 +300,13 @@ Mtx44* fn_802AE24C(Bone* bone) {
 }
 
 // The place of a bone in the space of its parent, or of the model for the root.
-void fn_802AE4D8(Bone* bone, Mtx44* out) {
+void Bone__GetParentSpaceMatrix(Bone* bone, Mtx44* out) {
     out->Mul(bone->def->bind, bone->local);
     if (bone->parent) out->MulInverse(*out, bone->parent->def->bind);
 }
 
 // The same in the bind pose.
-void fn_802AE88C(Bone* bone, Mtx44* out) {
+void Bone__GetBindParentSpaceMatrix(Bone* bone, Mtx44* out) {
     if (bone->parent) {
         *out = bone->def->bind.RelativeTo(bone->parent->def->bind);
     } else {
@@ -314,15 +314,15 @@ void fn_802AE88C(Bone* bone, Mtx44* out) {
     }
 }
 
-// Moves a bone to a place in the space of its parent: the reverse of fn_802AE4D8.
-void fn_802AEC24(Bone* bone, const Mtx44* place) {
+// Moves a bone to a place in the space of its parent: the reverse of Bone__GetParentSpaceMatrix.
+void Bone__SetParentSpaceMatrix(Bone* bone, const Mtx44* place) {
     if (!bone) return;
     bone->local = bone->def->bind.InverseMul(*place);
     if (bone->parent) bone->local.Mul(bone->local, bone->parent->def->bind);
     Bone__MarkTransformDirty(bone);
 }
 
-BoneDef* fn_802AF104(Bone* bone) { return bone->def; }
+BoneDef* Bone__GetDef(Bone* bone) { return bone->def; }
 
 int Skeleton__FindBoneByName(Skeleton* skeleton, Bone** out, const char* name) {
     if (skeleton) {
@@ -336,7 +336,7 @@ int Skeleton__FindBoneByName(Skeleton* skeleton, Bone** out, const char* name) {
 }
 
 // The number of the first bone whose name begins with the text; 0xFF and result 0 if there is none.
-int fn_802AF19C(Skeleton* skeleton, U8* id, const char* name) {
+int Skeleton__FindBoneIdByName(Skeleton* skeleton, U8* id, const char* name) {
     BoneDef* def = skeleton->defs;
     for (int i = 0; i < skeleton->boneCount; i++, def++) {
         const char* boneName = def->name;
@@ -354,7 +354,7 @@ int fn_802AF19C(Skeleton* skeleton, U8* id, const char* name) {
 
 int Skeleton__GetBoneWorldMatrix(Skeleton* skeleton, int id, Mtx44* out) {
     Bone* bone = Skeleton__GetBoneById(skeleton, id);
-    if (bone) *out = *fn_802AE24C(bone);
+    if (bone) *out = *Bone__GetWorldMatrix(bone);
 }
 
 // The whole world transform of the parent, or of the bone itself if it is the root.
@@ -363,21 +363,21 @@ int Skeleton__GetBoneWorldRotation(Skeleton* skeleton, int id, Mtx44* out) {
     if (bone) {
         Bone* parent = bone->parent;
         if (!parent) parent = bone;
-        *out = *fn_802AE24C(parent);
+        *out = *Bone__GetWorldMatrix(parent);
     }
 }
 
 // The place of a bone in model space.
-int fn_802AF3BC(Skeleton* skeleton, int id, Mtx44* out) {
+int Skeleton__GetBoneModelMatrix(Skeleton* skeleton, int id, Mtx44* out) {
     Bone* bone = Skeleton__GetBoneById(skeleton, id);
-    if (bone) out->Mul(bone->def->bind, *fn_802AE24C(bone));
+    if (bone) out->Mul(bone->def->bind, *Bone__GetWorldMatrix(bone));
 }
 
 // The end of a bone in model space.
 void Skeleton__GetBoneModelOffsetPosition(Skeleton* skeleton, int id, Vec3f* out) {
     Bone* bone = Skeleton__GetBoneById(skeleton, id);
     if (bone) {
-        Mtx44* world = fn_802AE24C(bone);
+        Mtx44* world = Bone__GetWorldMatrix(bone);
         *out = world->TransformOnce(bone->def->end);
     }
 }
@@ -386,28 +386,28 @@ void Skeleton__GetBoneModelOffsetPosition(Skeleton* skeleton, int id, Vec3f* out
 int Skeleton__GetBoneModelPosition(Skeleton* skeleton, int id, Vec3f* out) {
     Bone* bone = Skeleton__GetBoneById(skeleton, id);
     if (bone) {
-        Mtx44* world = fn_802AE24C(bone);
+        Mtx44* world = Bone__GetWorldMatrix(bone);
         *out = world->TransformOnce(bone->def->start);
     }
 }
 
 // The end of a bone in the bind pose, in model space.
-void fn_802AF730(Bone* bone, Vec3f* out) {
+void Bone__GetBindEnd(Bone* bone, Vec3f* out) {
     if (!bone) return;
     *out = bone->def->end;
 }
 
 // The start of a bone in the bind pose, in model space.
-void fn_802AF75C(Bone* bone, Vec3f* out) {
+void Bone__GetBindStart(Bone* bone, Vec3f* out) {
     if (!bone) return;
     *out = bone->def->start;
 }
 
 // The place of a bone in model space.
-int fn_802AF788(Bone* bone, Mtx44* out) { out->Mul(bone->def->bind, *fn_802AE24C(bone)); }
+int Bone__GetModelMatrix(Bone* bone, Mtx44* out) { out->Mul(bone->def->bind, *Bone__GetWorldMatrix(bone)); }
 
 // Sets whether a bone keeps its last pose instead of blending back to the rest pose.
-int fn_802AF940(Bone* bone, int on) {
+int Bone__SetNoRest(Bone* bone, int on) {
     if (bone) {
         ((BoneFlagBits*)&bone->flags)->noRest = on;
         return 1;

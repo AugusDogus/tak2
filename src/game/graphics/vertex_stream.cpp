@@ -41,7 +41,7 @@ extern volatile GxPipe GXWGFifo[];
 __asm__(".set GXWGFifo,0xCC008000");
 extern S32 lbl_803A9588[];              // GXPrimitive per primitive type
 
-int fn_802B8D54(int type);
+int VertexStream__GetComponentSize(int type);
 }
 
 inline void CGfxContext::Load(TevMaterial* t)
@@ -62,7 +62,7 @@ extern "C" {
 int fn_802B8D50() {}
 
 // Bytes per component.
-int fn_802B8D54(int type)
+int VertexStream__GetComponentSize(int type)
 {
     switch (type) {
     case kVertexComponent_F32: return 4;
@@ -92,7 +92,7 @@ void VertexStream__Disable(int kind)
 }
 
 // Selects the texture coordinate (0 or 1) that the other calls change.
-void fn_802B8E64(int unit) { lbl_804058D4 = unit; }
+void VertexStream__SelectTexCoord(int unit) { lbl_804058D4 = unit; }
 
 // `count` components of `type` (VertexComponent) per vertex, `gap` unused bytes between the vertices.
 void VertexStream__SetPositionArray(int count, int type, int gap, void* data)
@@ -102,7 +102,7 @@ void VertexStream__SetPositionArray(int count, int type, int gap, void* data)
     stream->type = type;
     stream->data = data;
     stream->frac = gap;
-    stream->stride = count * fn_802B8D54(type);
+    stream->stride = count * VertexStream__GetComponentSize(type);
     stream->stride8 = (U8)stream->stride + gap;
     GXSetArray(GX_VA_POS, stream->data, stream->stride8);
 }
@@ -115,7 +115,7 @@ void VertexStream__SetNormalArray(int count, int type, int gap, void* data)
     stream->type = type;
     stream->data = data;
     stream->frac = gap;
-    stream->stride = count * fn_802B8D54(type);
+    stream->stride = count * VertexStream__GetComponentSize(type);
     stream->stride8 = (U8)stream->stride + gap;
     GXSetArray(GX_VA_CLR0, stream->data, stream->stride8);
 }
@@ -127,13 +127,13 @@ void VertexStream__SetTexCoordArray(int count, int type, int gap, void* data)
     lbl_803A9550[unit].type = type;
     lbl_803A9550[unit].frac = gap;
     lbl_803A9550[unit].data = data;
-    lbl_803A9550[unit].stride = count * fn_802B8D54(type);
+    lbl_803A9550[unit].stride = count * VertexStream__GetComponentSize(type);
     lbl_803A9550[unit].stride8 = (U8)lbl_803A9550[unit].stride + gap;
     GXSetArray(unit + GX_VA_TEX0, lbl_803A9550[unit].data, lbl_803A9550[unit].stride8);
 }
 
 // Draws `count` vertices from number `first` on, with the enabled arrays and the textures of the first two texture stages.
-void fn_802B8FE0(int primitive, int first, int count)
+void VertexStream__Draw(int primitive, int first, int count)
 {
     enum { kColor = 1, kNormal = 2, kTexCoord0 = 4, kTexCoord1 = 8 };
     int arrays = 0;
@@ -141,20 +141,20 @@ void fn_802B8FE0(int primitive, int first, int count)
     material.count = 0;
     int i;
     for (i = 0; i <= 1; i++) {
-        int on = fn_802B24C4(i, kTextureStage_Enabled);
+        int on = TextureStageState__Get(i, kTextureStage_Enabled);
         if (lbl_803A9550[i].enabled && on == 1) {
             material.count++;
-            material.stages[i].texture = fn_802B24C4(i, kTextureStage_Texture);
-            material.stages[i].tevMode = fn_802B24C4(i, kTextureStage_TevMode);
+            material.stages[i].texture = TextureStageState__Get(i, kTextureStage_Texture);
+            material.stages[i].tevMode = TextureStageState__Get(i, kTextureStage_TevMode);
             material.stages[i].flags = 0;
         }
     }
-    TevMaterial* tev = (TevMaterial*)fn_802BCDF0(gGfxContext, &material, 0, 0);
+    TevMaterial* tev = (TevMaterial*)TevMaterialCache__Get(gGfxContext, &material, 0, 0);
     int channelMode = 0;                // CGfxContext::channelMode
     RenderState__Change(kRenderState_CullMode, 2);
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, GX_INDEX16);
-    if (fn_802B1C34(kRenderState_Lighting) == 1 && lbl_80406060 && lbl_803A9534.enabled) channelMode = 2;
+    if (RenderState__Get(kRenderState_Lighting) == 1 && lbl_80406060 && lbl_803A9534.enabled) channelMode = 2;
     Color color;
     if (lbl_803A9518.enabled) {
         GXSetVtxDesc(GX_VA_CLR0, GX_INDEX16);
@@ -166,7 +166,7 @@ void fn_802B8FE0(int primitive, int first, int count)
         channelMode |= 1;
     } else {
         Color c;
-        fn_802B209C(&c, fn_802B1C34(kRenderState_Color));
+        Gfx__UnpackColor(&c, RenderState__Get(kRenderState_Color));
         color.r = c.r;
         color.g = c.g;
         color.b = c.b;
@@ -178,7 +178,7 @@ void fn_802B8FE0(int primitive, int first, int count)
         GXSetVtxDesc(GX_VA_NRM, GX_INDEX16);
     }
     for (i = 0; i <= 1; i++) {
-        int on = fn_802B24C4(i, kTextureStage_Enabled);
+        int on = TextureStageState__Get(i, kTextureStage_Enabled);
         if (lbl_803A9550[i].enabled && on == 1) {
             GXSetVtxDesc(i + GX_VA_TEX0, GX_INDEX16);
             arrays |= kTexCoord0 << i;
@@ -187,15 +187,15 @@ void fn_802B8FE0(int primitive, int first, int count)
     GXFlush();
     int unit;
     for (i = 0, unit = 0; i <= 1; i++) {
-        int on = fn_802B24C4(i, kTextureStage_Enabled);
+        int on = TextureStageState__Get(i, kTextureStage_Enabled);
         if (lbl_803A9550[i].enabled && on == 1) {
-            U16 texture = fn_802B24C4(i, kTextureStage_Texture);
-            U16 wrapS = fn_802B24C4(i, kTextureStage_WrapS);
-            U16 wrapT = fn_802B24C4(i, kTextureStage_WrapT);
-            fn_802BFDA8(texture, wrapS, wrapT, 0);
-            U16 filter = fn_802B24C4(i, kTextureStage_Filter);
-            fn_802BFEB4(texture, filter, 0);
-            unit = fn_802C00C0(texture, unit, i);
+            U16 texture = TextureStageState__Get(i, kTextureStage_Texture);
+            U16 wrapS = TextureStageState__Get(i, kTextureStage_WrapS);
+            U16 wrapT = TextureStageState__Get(i, kTextureStage_WrapT);
+            TexBind__SetWrap(texture, wrapS, wrapT, 0);
+            U16 filter = TextureStageState__Get(i, kTextureStage_Filter);
+            TexBind__SetFilter(texture, filter, 0);
+            unit = TexBind__Bind(texture, unit, i);
         }
     }
     gGfxContext->Load(tev);

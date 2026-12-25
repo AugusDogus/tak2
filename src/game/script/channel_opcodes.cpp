@@ -28,7 +28,7 @@ enum { kNoAnimation = 0xFFFF };
 extern "C" {
 
 // Stops the thread for a number of seconds.
-int fn_802AA3A0(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpWaitSeconds(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -39,7 +39,7 @@ int fn_802AA3A0(ts_Actor* ts, int thread, S32** pc)
 
 // Starts an animation on the bone groups of a mask. Pops the mask, the flags, the first frame and the animation.
 // Frame -1 keeps the relative position of the animation before, -2 is the end.
-int fn_802AA42C(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpStartAnimationMasked(ts_Actor* ts, int thread, S32** pc)
 {
     int start = 0; // a second variable for the frame: the code depends on it
     ts_Thread* t = ts->threads[thread];
@@ -54,7 +54,7 @@ int fn_802AA42C(ts_Actor* ts, int thread, S32** pc)
         ts->startedAnim[channel] = anim;
         ts->startedFrame[channel] = start;
         ts->startedFlags[channel] = flags;
-        fn_802A6700(ts, anim, start, flags, groupMask);
+        AnimScript__StartAnimation(ts, anim, start, flags, groupMask);
     }
     return 0;
 }
@@ -63,12 +63,12 @@ int AnimScript__OpStopAnimationOnChannel(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
-    fn_8026F8BC(ts, t->PopInt());
+    Instance__StopAnimation(ts, t->PopInt());
     return 0;
 }
 
 // Sets the condition when the animation of a player is over.
-int fn_802AA5D0(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpTestAnimFinishedOnChannel(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -78,7 +78,7 @@ int fn_802AA5D0(ts_Actor* ts, int thread, S32** pc)
 }
 
 // Sets the condition when a player has reached a frame. Pops the player and the frame.
-int fn_802AA66C(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpTestAnimFrameOnChannel(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -92,7 +92,7 @@ int fn_802AA66C(ts_Actor* ts, int thread, S32** pc)
 // until the condition is met.
 
 // Waits for the end of the animation of a player.
-int fn_802AA77C(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpWaitAnimFinishedOnChannel(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     int hasDebugWord = 0;
@@ -122,7 +122,7 @@ int AnimScript__OpWaitAnimFrameOnChannel(ts_Actor* ts, int thread, S32** pc)
     int channel = *(S32*)&t->stack[t->sp];
     unsigned frame = *(S32*)&t->stack[t->sp - 1];
     AnimPlayer* player = &ts->players[channel];
-    if (Animation__IsFinished(player) || (Animation__TryLoop(player) && (unsigned)fn_802AFFB4((char*)player) >= frame)) {
+    if (Animation__IsFinished(player) || (Animation__TryLoop(player) && (unsigned)AnimPlayer__GetFrame((char*)player) >= frame)) {
         t->sp -= 2;
         return 0;
     }
@@ -131,9 +131,9 @@ int AnimScript__OpWaitAnimFrameOnChannel(ts_Actor* ts, int thread, S32** pc)
     return 1;
 }
 
-// Like fn_802AA42C, but blends to the animation for a number of frames. Pops the mask, the frames of the blend, the flags,
+// Like AnimScript__OpStartAnimationMasked, but blends to the animation for a number of frames. Pops the mask, the frames of the blend, the flags,
 // the first frame and the animation.
-int fn_802AA92C(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpBlendAnimationMasked(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -144,14 +144,14 @@ int fn_802AA92C(ts_Actor* ts, int thread, S32** pc)
     int anim = t->PopInt();
     if (anim != kNoAnimation) {
         int channel = PlayerFromFlags(flags);
-        fn_802A6700(ts, anim, frame, flags, groupMask);
-        fn_802B02D0(&ts->players[channel], (U16)blendFrames);
+        AnimScript__StartAnimation(ts, anim, frame, flags, groupMask);
+        AnimPlayer__StartBlend(&ts->players[channel], (U16)blendFrames);
     }
     return 0;
 }
 
 // Waits until a player has blended to its new animation.
-int fn_802AAA78(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpWaitBlendOnChannel(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     int hasDebugWord = 0;
@@ -188,17 +188,17 @@ int AnimScript__OpDisableChannelFlag(ts_Actor* ts, int thread, S32** pc)
 }
 
 // Sets the condition to the current frame of a player.
-int fn_802AAC0C(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpGetAnimFrameOnChannel(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
-    int frame = fn_802AFFB4((char*)&ts->players[t->PopInt()]);
+    int frame = AnimPlayer__GetFrame((char*)&ts->players[t->PopInt()]);
     ts->threads[thread]->condition = frame;
     return 0;
 }
 
 // Replaces two numbers by the smaller one.
-int fn_802AACA8(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpMin(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -221,7 +221,7 @@ int fn_802AACA8(ts_Actor* ts, int thread, S32** pc)
 }
 
 // Replaces two numbers by the larger one.
-int fn_802AADE8(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpMax(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);

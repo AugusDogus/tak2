@@ -47,10 +47,10 @@ void SceneTree__Render(SceneNode* node)
     lbl_80406010 = 1;
     switch (flags & kNodeKindMask) {
     case kNodeInstance:
-        fn_8029BDBC(node, flags);
+        SceneMgr__QueueNode(node, flags);
         break;
     case kNodeGroup:
-        lbl_80406010 = fn_80271F2C(node->index, ((unsigned)flags >> 29) & 1);
+        lbl_80406010 = Frustum__IsAABBVisible(node->index, ((unsigned)flags >> 29) & 1);
         break;
     case 2:
     case 3:
@@ -67,12 +67,12 @@ void SceneTree__DebugDrawBounds(SceneNode* node)
         lbl_80406014 = 1;
         switch (node->Kind()) {
         case kNodeInstance:
-            fn_802704B8(&node->instance->box);
+            AABB__DebugDraw(&node->instance->box);
             break;
         case kNodeGroup:
-            lbl_80406014 = fn_80271F2C((int)node->bounds, (node->flags >> 29) & 1);
+            lbl_80406014 = Frustum__IsAABBVisible((int)node->bounds, (node->flags >> 29) & 1);
             if (lbl_80406014 == 0) return;
-            fn_802704B8(node->bounds);
+            AABB__DebugDraw(node->bounds);
             break;
         case 2:
             break;

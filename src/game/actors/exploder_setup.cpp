@@ -17,7 +17,7 @@ struct SpawnTypeName {
 };
 
 enum {
-    kSettingMissing = 0x7FFFFFFF,       // Attr_ReadInt without settings to read
+    kSettingMissing = 0x7FFFFFFF,       // Attr__ReadInt without settings to read
     kCategory00000400 = 0x400,          // in CStageEntity::category: set if no weapon, blast or special attack breaks it
     kScriptFlag10000000 = 0x10000000    // ts_Actor::scriptFlags
 };
@@ -28,10 +28,10 @@ extern const S32 lbl_80407070;          // CProtagonist::pushHint: 2
 extern SpawnTypeName lbl_803A0558[];
 
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
-Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("fn_801CBA50");
+Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
 
-void fn_8008BA90(const char* name, BreakPiece** pieces);
-void fn_8008BBC0(const char* name, BreakPiece** pieces);
+void BreakPiece__FindAll(const char* name, BreakPiece** pieces);
+void BreakPiece__HideAll(const char* name, BreakPiece** pieces);
 }
 
 // Names in the defaults of the types, in writable arrays. The size of the short ones puts them in small data.
@@ -58,9 +58,9 @@ extern char bigPillarSound[4] asm("lbl_8040504C");                  // ""
 }
 
 // Next setting of the section. As inline functions these would load the arguments in another order.
-#define READ_STRING(key) Attr_ReadString(gAttrReader, key, key)
-#define READ_INT(key) Attr_ReadInt(gAttrReader, key, key)
-#define READ_FLOAT(key) Attr_ReadFloat(gAttrReader, key, key)
+#define READ_STRING(key) Attr__ReadString(gAttrReader, key, key)
+#define READ_INT(key) Attr__ReadInt(gAttrReader, key, key)
+#define READ_FLOAT(key) Attr__ReadFloat(gAttrReader, key, key)
 
 static inline Flags Not(const Flags& layers)
 {
@@ -144,11 +144,11 @@ int CExploder::Simple_v45()
     char* respawnSound = 0;
     char* respawnEffect = 0;
     EventHandler& handler = *this;
-    CEventDispatcher_Register((char*)&gEvents, (char*)&handler, EVENT_TO_ACTORS);
+    CEventDispatcher__Register((char*)&gEvents, (char*)&handler, EVENT_TO_ACTORS);
     if (!CMover::Simple_v45()) return 0;
     pushHint = lbl_80407070;
     category &= Not(kLayer01000000);
-    fn_801E3D78(this, 1);
+    CFloater__SetStationary(this, 1);
     breakPending = 0;
     breakDelay = 0.0f;
     category |= kLayer00000008;
@@ -171,27 +171,27 @@ int CExploder::Simple_v45()
         if (subTypeName) {
             if (strcasecmp(subTypeName, "RR1 - Log Jam A") == 0) {
                 subType = EXPLODER_LOG_JAM_A;
-                fn_80207D58(this, "Slow", 1);
+                CSimple__SetSurfaceTypeByName(this, "Slow", 1);
                 ReadLogJamSettings();
             } else if (strcasecmp(subTypeName, "RR1 - Log Jam B") == 0) {
                 subType = EXPLODER_LOG_JAM_B;
-                fn_80207D58(this, "Sand", 1);
+                CSimple__SetSurfaceTypeByName(this, "Sand", 1);
                 ReadLogJamSettings();
             } else if (strcasecmp(subTypeName, "RR2 - Breakable A") == 0) {
                 subType = EXPLODER_RR2_BREAKABLE_A;
-                fn_80207D58(this, "Sand", 1);
+                CSimple__SetSurfaceTypeByName(this, "Sand", 1);
                 ReadRiver2Settings();
             } else if (strcasecmp(subTypeName, "RR2 - Breakable B") == 0) {
                 subType = EXPLODER_RR2_BREAKABLE_B;
-                fn_80207D58(this, "Sand", 1);
+                CSimple__SetSurfaceTypeByName(this, "Sand", 1);
                 ReadRiver2Settings();
             } else if (strcasecmp(subTypeName, "RR3 - Breakable A") == 0) {
                 subType = EXPLODER_RR3_BREAKABLE_A;
-                fn_80207D58(this, "Sand", 1);
+                CSimple__SetSurfaceTypeByName(this, "Sand", 1);
                 ReadRiver3Settings();
             } else if (strcasecmp(subTypeName, "RR3 - Breakable B") == 0) {
                 subType = EXPLODER_RR3_BREAKABLE_B;
-                fn_80207D58(this, "Sand", 1);
+                CSimple__SetSurfaceTypeByName(this, "Sand", 1);
                 ReadRiver3Settings();
             } else if (strcasecmp(subTypeName, "AnmlTmpl - Natural Bridge") == 0) {
                 subType = EXPLODER_NATURAL_BRIDGE;
@@ -220,7 +220,7 @@ int CExploder::Simple_v45()
             specialAttacks = 0;
             specialAttackType = -1;
         }
-        if (READ_INT("MovesInWorld") == 1) fn_80092600(this);
+        if (READ_INT("MovesInWorld") == 1) CExploder__SetMovesInWorld(this);
         throneBreaks = READ_INT("Thronebreaks") == 1;
         riftBreaks = READ_INT("Riftbreaks") == 1;
         projectileBreaks = READ_INT("ProjectileBreaks") == 1;
@@ -250,7 +250,7 @@ int CExploder::Simple_v45()
             meleeBreaks = 1;
             hitsLeft = READ_INT("bush_number_of_hits");
             AnimScript__LoadActorThread(ts, "environ\\pickups\\AlchemyBush.adb", 0);
-            fn_80204A04(this);
+            CSimple__RunAIScript(this);
         } else if (!projectileBreaks) {
             hitsLeft = 1;
         }
@@ -298,7 +298,7 @@ int CExploder::Simple_v45()
             specialAttacks = 1;
             catapultBreaks = 1;
             catapultStoneBreaks = 1;
-            fn_80092600(this);
+            CExploder__SetMovesInWorld(this);
             break;
         case ACTOR_EXPLODINGDUMMY:
             baseName = dummyPiece;
@@ -322,13 +322,13 @@ int CExploder::Simple_v45()
             specialAttacks = 1;
             catapultBreaks = 1;
             catapultStoneBreaks = 1;
-            fn_80092600(this);
+            CExploder__SetMovesInWorld(this);
             break;
         case ACTOR_TARGET_DUMMY:
             onGround = 0;
             ts->scriptFlags &= ~kScriptFlag10000000;
             gravity = 0.0f;
-            fn_80092600(this);
+            CExploder__SetMovesInWorld(this);
             break;
         case ACTOR_FINAL_BOSS_PILLAR_EXPLODE_SMALL:
             baseName = 0;
@@ -424,25 +424,25 @@ int CExploder::Simple_v45()
     if (pieceEffect) strcpy(pieceEmitter, pieceEffect);
     if (respawnEffect) strcpy(respawnPartfx, respawnEffect);
     if (respawnSound) strcpy(respawnSoundName, respawnSound);
-    if (FindActorType(name) != ACTOR_RIFT_KILL_FLOATER_DELAY) fn_8008BA90(basePiece, &pieces);
-    else fn_8008BBC0(basePiece, &pieces);
+    if (FindActorType(name) != ACTOR_RIFT_KILL_FLOATER_DELAY) BreakPiece__FindAll(basePiece, &pieces);
+    else BreakPiece__HideAll(basePiece, &pieces);
     if (!specialAttacks && !meleeBreaks && !projectileBreaks && !exploderBreaks && !catapultStoneBreaks) category.v |= kCategory00000400;
     return 1;
 }
 
 extern "C" {
 // Script Exploder__SetupPieces: other pieces, in front of those it has.
-void fn_8008AA00(CExploder* self, const char* name)
+void CExploder__SetupPieces(CExploder* self, const char* name)
 {
     memset(self->basePiece, 0, sizeof(self->basePiece));
     if (name) {
         strcpy(self->basePiece, name);
-        fn_8008BA90(self->basePiece, &self->pieces);
+        BreakPiece__FindAll(self->basePiece, &self->pieces);
     }
 }
 
 // Script Exploder__SetupParticles.
-void fn_8008AA60(CExploder* self, const char* baseEmitter, const char* pieceEmitter)
+void CExploder__SetupParticles(CExploder* self, const char* baseEmitter, const char* pieceEmitter)
 {
     memset(self->baseEmitter, 0, sizeof(self->baseEmitter));
     memset(self->pieceEmitter, 0, sizeof(self->pieceEmitter));
@@ -451,14 +451,14 @@ void fn_8008AA60(CExploder* self, const char* baseEmitter, const char* pieceEmit
 }
 
 // Script Exploder__SetupSound.
-void fn_8008AADC(CExploder* self, const char* name)
+void CExploder__SetupSound(CExploder* self, const char* name)
 {
     memset(self->soundName, 0, sizeof(self->soundName));
     if (name) strcpy(self->soundName, name);
 }
 
 // Script Exploder__SetSpecialAttack: the special attack that breaks it, -1 for none.
-void fn_8008AB2C(CExploder* self, int type)
+void CExploder__SetSpecialAttack(CExploder* self, int type)
 {
     if (type == -1) {
         self->specialAttacks = 0;
@@ -535,7 +535,7 @@ struct HeapBreakPiece : BreakPiece {
 extern "C" {
 // Finds the instances of the level called name0, name1, ..., hides them and puts them in front of the list. A single
 // missing number is skipped, two in a row end the search.
-void fn_8008BA90(const char* name, BreakPiece** pieces)
+void BreakPiece__FindAll(const char* name, BreakPiece** pieces)
 {
     int done = 0;
     int number = 0;
@@ -563,7 +563,7 @@ void fn_8008BA90(const char* name, BreakPiece** pieces)
 }
 
 // Only hides these instances: the object gets no pieces.
-void fn_8008BBC0(const char* name, BreakPiece** pieces)
+void BreakPiece__HideAll(const char* name, BreakPiece** pieces)
 {
     int done = 0;
     int number = 0;

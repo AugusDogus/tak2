@@ -21,7 +21,7 @@ CopiedBezierPath::~CopiedBezierPath()
 }
 
 // Moves the knots and handles to the original ones transformed by the matrix. The segments and the length stay as they are.
-extern "C" void fn_8026F560(CopiedBezierPath* path, const Mtx44* transform)
+extern "C" void CopiedBezierPath__Transform(CopiedBezierPath* path, const Mtx44* transform)
 {
     for (int i = 0; i < path->handleCount; i++) path->handles[i] = path->sourceHandles[i] * *transform;
     for (int i = 0; i < path->pointCount; i++) path->points[i] = path->sourcePoints[i] * *transform;

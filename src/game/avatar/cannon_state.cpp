@@ -16,7 +16,7 @@ enum {
     kAnimLeave = 0x300,
     kAnimEnter = 0x6E00,
     kHintCannon = 62,
-    kUserCamCannon = 3                  // argument of fn_80103000
+    kUserCamCannon = 3                  // argument of UserCamera__Start
 };
 
 extern template struct LazyValue<AvatarMountState_36BA40, S32>;
@@ -24,9 +24,9 @@ extern template struct FunctorA<AvatarMountState_36BA40>;
 
 extern "C" {
 extern U32 lbl_80405708;                // event groups that hear of the removal of an ignored actor
-CPowerCannon* GetCannon(AvatarModeMount* mode) asm("CAvatar_GetMount");
+CPowerCannon* GetCannon(AvatarModeMount* mode) asm("CAvatar__GetMount");
 
-void fn_80155DCC(AvatarMountState_36BA40* self);
+void AvatarMountState_36BA40__GetOut(AvatarMountState_36BA40* self);
 }
 
 AvatarMountState_36BA40::AvatarMountState_36BA40(CAvatar* avatar, AvatarModeMount* mode)
@@ -80,26 +80,26 @@ static inline void IgnoreInterface(CSimple* self, ActorInterface* other)
 void AvatarMountState_36BA40::Begin()
 {
     AvatarInputMap* map = &inputs;
-    fn_8010F194(avatar, map);
+    CAvatar__SetInputMap(avatar, map);
     if (gWorld->setup->level != LEVEL_D_SKEE) SetHandler(map, kInputLeave, &on_114);
-    CAvatar_StartAnimation(avatar, kAnimEnter, 1, 0, 0, 1);
-    fn_80250BD4(avatar, GetCannon(mode));
-    fn_800DE194((char*)GetCannon(mode), (int)fn_8010F250((char*)(CAvatar*)avatar));
+    CAvatar__StartAnimation(avatar, kAnimEnter, 1, 0, 0, 1);
+    CProtagonist__AttachTo(avatar, GetCannon(mode));
+    CPowerCannon__Enter((char*)GetCannon(mode), (int)CAvatar__GetControllerMap((char*)(CAvatar*)avatar));
     GetCannon(mode)->gunner = avatar;
     GetCannon(mode)->rider = (CMover*)(CActor*)(CAvatar*)avatar;
     CameraStack* cameras = &avatar->camera->stack;
-    unk_110 = ((FollowCamera*)CameraList_Find(cameras, kFollowCam))->defaultDistance;
-    UserCamera* camera = (UserCamera*)CameraList_Find(cameras, kUserCam);
+    unk_110 = ((FollowCamera*)CameraList__Find(cameras, kFollowCam))->defaultDistance;
+    UserCamera* camera = (UserCamera*)CameraList__Find(cameras, kUserCam);
     camera->player = avatar;
-    fn_80103000(camera, kUserCamCannon);
+    UserCamera__Start(camera, kUserCamCannon);
     SetMount(avatar, GetCannon(mode));
     IgnoreInterface(GetCannon(mode), (ActorInterface*)(CollisionInterface*)avatar->collision);
-    if (!(gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME)) CGameMgr_ShowHint((char*)&gGame->hints, kHintCannon, 5.0f, 1);
+    if (!(gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME)) CGameMgr__ShowHint((char*)&gGame->hints, kHintCannon, 5.0f, 1);
 }
 
 void AvatarMountState_36BA40::End()
 {
-    if (avatar->healthState > 2) fn_80155DCC(this);
+    if (avatar->healthState > 2) AvatarMountState_36BA40__GetOut(this);
     avatar->ignoreActor = 0;
     if (GetCannon(mode)) {
         CPowerCannon* cannon = GetCannon(mode);
@@ -108,11 +108,11 @@ void AvatarMountState_36BA40::End()
         cannon->ignoredActor = 0;
     }
     CameraStack* cameras = &avatar->camera->stack;
-    UserCamera* camera = (UserCamera*)CameraList_Find(cameras, kUserCam);
+    UserCamera* camera = (UserCamera*)CameraList__Find(cameras, kUserCam);
     camera->player = avatar;
-    fn_8010329C(camera);
-    fn_800FC350(CameraList_Find(cameras, kFollowCam));
-    fn_800557AC((char*)&gGame->hints);
+    UserCamera__End(camera);
+    FollowCamera__Reset(CameraList__Find(cameras, kFollowCam));
+    HintTable__Clear((char*)&gGame->hints);
 }
 
 // Keeps the avatar on its seat until the cannon is reset or the avatar is dead.
@@ -132,16 +132,16 @@ void AvatarMountState_36BA40::Step(F32 dt)
         } else {
             avatar->yaw = Rad(GetCannon(mode)->lastHeading);
         }
-        if (GetCannon(mode)->resetting || avatar->health == 0.0f) fn_80155DCC(this);
+        if (GetCannon(mode)->resetting || avatar->health == 0.0f) AvatarMountState_36BA40__GetOut(this);
     }
-    fn_8012A154(mode, dt);
+    AvatarModeMount__Step(mode, dt);
 }
 
 // Gets out: 0.75 up and 1.75 behind the cannon.
-extern "C" void fn_80155DCC(AvatarMountState_36BA40* self)
+extern "C" void AvatarMountState_36BA40__GetOut(AvatarMountState_36BA40* self)
 {
-    CAvatar_StartAnimation(self->avatar, kAnimLeave, 1, 1, 0, 1);
-    fn_800DE1CC((char*)GetCannon(self->mode));
+    CAvatar__StartAnimation(self->avatar, kAnimLeave, 1, 1, 0, 1);
+    CPowerCannon__Leave((char*)GetCannon(self->mode));
     Vec3f vel = GetCannon(self->mode)->vel;
     Vec3f n = vel;
     self->avatar->vel = n;
@@ -167,8 +167,8 @@ extern "C" void fn_80155DCC(AvatarMountState_36BA40* self)
         cannon->ignoreActor = 0;
         cannon->ignoredActor = 0;
     }
-    fn_8012A15C(self->mode, 0);
-    fn_80250BD4(self->avatar, 0);
+    AvatarModeMount__SetMount(self->mode, 0);
+    CProtagonist__AttachTo(self->avatar, 0);
 }
 
 ActorInterface* AvatarMountState_36BA40::AvatarState_v19() { return GetCannon(mode); }
@@ -180,6 +180,6 @@ void AvatarMountState_36BA40::HandleEvent(int id, void* data, CActor* sender)
         LazyValueBase* control = avatar->control;
         S32 none = 0;
         control->Set(&none);
-        fn_80155DCC(this);
+        AvatarMountState_36BA40__GetOut(this);
     }
 }

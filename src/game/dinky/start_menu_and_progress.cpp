@@ -29,7 +29,7 @@ extern DinkyMenuPlace lbl_803A1518[13];
 extern DinkyMenu lbl_803A15E8[26];          // by menu number
 extern DinkyMenu* lbl_804050EC;             // the one on the screen
 
-int fn_800F0F1C(int player);
+int DinkMeters__GetPortraitImage(int player);
 }
 
 static inline int IsSplitSideBySide() { return (gLevels[gWorld->setup->level].flags & LEVEL_SPLIT_SIDE_BY_SIDE) != 0; }
@@ -70,8 +70,8 @@ DinkyProgressMeters::DinkyProgressMeters() {
         corners[1].Set(left + caps[0].width, top, 0.0f);
         corners[2].Set(left + caps[0].width, top + caps[0].height, 0.0f);
         corners[3].Set(left, top + caps[0].height, 0.0f);
-        caps[0].quad = (EffectHandle*)fn_8029F2E4(0x12, kDinkyQuadGroup, 0x2002, kDinkyQuadFlags, corners, uvs, 0, -1);
-        fn_8029F8BC(caps[0].quad, 0);
+        caps[0].quad = (EffectHandle*)EffectHandle__Create(0x12, kDinkyQuadGroup, 0x2002, kDinkyQuadFlags, corners, uvs, 0, -1);
+        EffectHandle__SetAlpha(caps[0].quad, 0);
     }
     {
         float left = caps[1].x, top = caps[1].y;
@@ -79,18 +79,18 @@ DinkyProgressMeters::DinkyProgressMeters() {
         corners[1].Set(left + caps[1].width, top, 0.0f);
         corners[2].Set(left + caps[1].width, top + caps[1].height, 0.0f);
         corners[3].Set(left, top + caps[1].height, 0.0f);
-        caps[1].quad = (EffectHandle*)fn_8029F2E4(0x13, kDinkyQuadGroup, 0x2002, kDinkyQuadFlags, corners, uvs, 0, -1);
-        fn_8029F8BC(caps[1].quad, 0);
+        caps[1].quad = (EffectHandle*)EffectHandle__Create(0x13, kDinkyQuadGroup, 0x2002, kDinkyQuadFlags, corners, uvs, 0, -1);
+        EffectHandle__SetAlpha(caps[1].quad, 0);
     }
     for (int i = 0; i < 2; i++) {
-        int portrait = fn_800F0F1C(i);
+        int portrait = DinkMeters__GetPortraitImage(i);
         float left = markers[i].x, top = markers[i].y;
         corners[0].Set(left, top, 0.0f);
         corners[1].Set(left + markers[i].width, top, 0.0f);
         corners[2].Set(left + markers[i].width, top + markers[i].height, 0.0f);
         corners[3].Set(left, top + markers[i].height, 0.0f);
-        markers[i].quad = (EffectHandle*)fn_8029F2E4(portrait, kDinkyQuadGroup, 0x2002, kDinkyQuadFlags, corners, uvs, 0, -1);
-        fn_8029F8BC(markers[i].quad, 0);
+        markers[i].quad = (EffectHandle*)EffectHandle__Create(portrait, kDinkyQuadGroup, 0x2002, kDinkyQuadFlags, corners, uvs, 0, -1);
+        EffectHandle__SetAlpha(markers[i].quad, 0);
     }
     float half = bar.height * 0.5f;
     float left = bar.x, top = bar.y - half;
@@ -99,8 +99,8 @@ DinkyProgressMeters::DinkyProgressMeters() {
     corners[1].Set(right, top, 0.0f);
     corners[2].Set(right, bottom, 0.0f);
     corners[3].Set(left, bottom, 0.0f);
-    bar.quad = (EffectHandle*)fn_8029F2E4(0x15, kDinkyQuadGroup, 0x2001, kDinkyQuadFlags, corners, uvs, 0, -1);
-    fn_8029F8BC(bar.quad, 0);
+    bar.quad = (EffectHandle*)EffectHandle__Create(0x15, kDinkyQuadGroup, 0x2001, kDinkyQuadFlags, corners, uvs, 0, -1);
+    EffectHandle__SetAlpha(bar.quad, 0);
     progress[0] = 0.0f;
     progress[1] = 0.0f;
 }
@@ -119,11 +119,11 @@ DinkyProgressMeters::~DinkyProgressMeters() {
 }
 
 static inline void SetAlpha(DinkyProgressMeters* meters, int alpha) {
-    fn_8029F8BC(meters->markers[0].quad, alpha);
-    fn_8029F8BC(meters->markers[1].quad, alpha);
-    fn_8029F8BC(meters->bar.quad, alpha);
-    fn_8029F8BC(meters->caps[0].quad, alpha);
-    fn_8029F8BC(meters->caps[1].quad, alpha);
+    EffectHandle__SetAlpha(meters->markers[0].quad, alpha);
+    EffectHandle__SetAlpha(meters->markers[1].quad, alpha);
+    EffectHandle__SetAlpha(meters->bar.quad, alpha);
+    EffectHandle__SetAlpha(meters->caps[0].quad, alpha);
+    EffectHandle__SetAlpha(meters->caps[1].quad, alpha);
 }
 
 // Moves the portraits of the players along the bar. The meters are hidden while a modal element is up.
@@ -144,7 +144,7 @@ void DinkyProgressMeters::Update() {
 extern "C" {
 
 // Image of the controller in the database of the level, always the first.
-int fn_800F1EFC() {
+int DinkyMenu__GetControllerImage() {
     switch (gWorld->setup->level) {
     case LEVEL_ST1RR1: return 0;
     case LEVEL_ST1RR2: return 0;
@@ -175,7 +175,7 @@ int fn_800F1EFC() {
 
 // Shows the next page of a menu: first the goal of the game and what its good and bad power ups do, then the controller
 // with the use of every button. Returns 0 when the controller is on the screen already.
-int fn_800F1FC8(int number) {
+int DinkyMenu__ShowNextPage(int number) {
     lbl_804050EC = &lbl_803A15E8[number];
     if (!lbl_804050EC->back) {
         lbl_804050EC->back = new MenuItem;
@@ -263,7 +263,7 @@ int fn_800F1FC8(int number) {
     }
     if (lbl_804050EC->listBack) return 0;
     lbl_804050EC->listBack = new MenuItem;
-    lbl_804050EC->listBack->Init(lbl_80406424, fn_800F1EFC(), 0, 1, 1);
+    lbl_804050EC->listBack->Init(lbl_80406424, DinkyMenu__GetControllerImage(), 0, 1, 1);
     lbl_804050EC->listBack->SetPivot(0.5f, 0.5f);
     lbl_804050EC->listBack->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.5f);
     lbl_804050EC->listBack->SetLayer(0x2000);
@@ -290,7 +290,7 @@ int fn_800F1FC8(int number) {
 }
 
 // Removes the menu. The pointers to text1 and text2 are not cleared.
-void fn_800F2E70() {
+void DinkyMenu__Close() {
     if (lbl_804050EC->back) {
         delete lbl_804050EC->back;
         lbl_804050EC->back = 0;
@@ -322,7 +322,7 @@ void fn_800F2E70() {
     lbl_804050EC = 0;
 }
 
-int fn_800F3060() { return lbl_804050EC != 0; }
+int DinkyMenu__IsOpen() { return lbl_804050EC != 0; }
 
 }
 
@@ -368,8 +368,8 @@ DinkySplitScreenBorder::DinkySplitScreenBorder() {
     uvs[1].Set(1.0f, 0.0f);
     uvs[2].Set(1.0f, 1.0f);
     uvs[3].Set(0.0f, 1.0f);
-    bar.quad = (EffectHandle*)fn_8029F2E4(0x15, kDinkyQuadGroup, 0x2001, kDinkyQuadFlags, corners, uvs, 0, -1);
-    fn_8029F8BC(bar.quad, 0);
+    bar.quad = (EffectHandle*)EffectHandle__Create(0x15, kDinkyQuadGroup, 0x2001, kDinkyQuadFlags, corners, uvs, 0, -1);
+    EffectHandle__SetAlpha(bar.quad, 0);
 }
 
 DinkySplitScreenBorder::~DinkySplitScreenBorder() {
@@ -378,8 +378,8 @@ DinkySplitScreenBorder::~DinkySplitScreenBorder() {
 }
 
 void DinkySplitScreenBorder::Update() {
-    if (lbl_804050E8) fn_8029F8BC(bar.quad, 0);
-    else fn_8029F8BC(bar.quad, 0xFF);
+    if (lbl_804050E8) EffectHandle__SetAlpha(bar.quad, 0);
+    else EffectHandle__SetAlpha(bar.quad, 0xFF);
 }
 
-void DinkySplitScreenBorder::Hide() { fn_8029F8BC(bar.quad, 0); }
+void DinkySplitScreenBorder::Hide() { EffectHandle__SetAlpha(bar.quad, 0); }

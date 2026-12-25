@@ -4,10 +4,10 @@
 #include "game/save.h"
 
 extern "C" {
-int fn_80071190(SaveGame* self, int levelKey);
+int SaveGame__GetRecordIndex(SaveGame* self, int levelKey);
 int SaveGame__VerifySmallBlockHash(SaveGame* self, SaveFile* file, SaveRecord* records);
 int SaveGame__FindStorageFileIndex(SaveGame* self, const char* name, U32* index);
-void fn_80073A40(SaveGame* self, int levelKey);
+void SaveGame__RemovePackedRecord(SaveGame* self, int levelKey);
 }
 
 static inline int Align16(int n) { return n + (((n ^ 0xF) + 1) & 0xF); }
@@ -38,11 +38,11 @@ extern "C" int SaveGame__FindStorageFileIndex(SaveGame* self, const char* name, 
 }
 
 // Removes a packed record from the save file and moves those after it down. The checkpoint has a fixed place.
-extern "C" void fn_80073A40(SaveGame* self, int levelKey)
+extern "C" void SaveGame__RemovePackedRecord(SaveGame* self, int levelKey)
 {
     SaveRecord* records = self->records;
     if (levelKey == SAVE_KEY_CHECKPOINT) return;
-    int index = fn_80071190(self, levelKey);
+    int index = SaveGame__GetRecordIndex(self, levelKey);
     SaveRecord* removed = &records[index];
     if (!removed->used) return;
     int packedSize = removed->packedSize;
@@ -62,40 +62,40 @@ extern "C" void fn_80073A40(SaveGame* self, int levelKey)
 }
 
 // Packs the current record into the save file.
-extern "C" void fn_80073B24(SaveGame* self, int levelKey)
+extern "C" void SaveGame__PackRecord(SaveGame* self, int levelKey)
 {
     if (levelKey != SAVE_KEY_CHECKPOINT) {
-        if (self->record->used) fn_80073A40(self, levelKey);
+        if (self->record->used) SaveGame__RemovePackedRecord(self, levelKey);
         self->record->packedSize =
-            fn_801CF234(self->unpacked, self->record->size, self->packed + self->dataUsed, self->record->size);
+            Compress__PackBlock(self->unpacked, self->record->size, self->packed + self->dataUsed, self->record->size);
         self->record->packedOffset = self->dataUsed;
         SaveRecord* record = self->record;
         self->dataUsed += Align16(record->packedSize);
         record->used = 1;
     } else {
         self->record->packedSize =
-            fn_801CF234(self->unpacked, self->record->size, self->packed + SaveFile::kCardDataSize, self->record->size);
+            Compress__PackBlock(self->unpacked, self->record->size, self->packed + SaveFile::kCardDataSize, self->record->size);
         self->record->packedOffset = SaveFile::kCardDataSize;
         self->record->used = 1;
     }
 }
 
 // Reads the record of the level from the card, without changing the records in memory. Returns a CardResult.
-extern "C" int fn_80073C10(SaveGame* self, SaveRecord* out)
+extern "C" int SaveGame__ReadRecordHead(SaveGame* self, SaveRecord* out)
 {
     int valid = 1;
-    int index = fn_80071190(self, SAVE_KEY_CHECKPOINT);
+    int index = SaveGame__GetRecordIndex(self, SAVE_KEY_CHECKPOINT);
     SaveRecord checkpoint = self->records[index];
-    int error = gGfx->SetFileName(self->fileName);
+    int error = gMemoryCard->SetFileName(self->fileName);
     if (error) return error;
-    gGfx->MountSlot(0);
-    gGfx->SelectSlot(0);
-    SaveFile* head = (SaveFile*)gGfx->Alloc(SaveFile::kHeadSize);
-    error = gGfx->ReadFile(head, SaveFile::kHeadSize, 0);
+    gMemoryCard->MountSlot(0);
+    gMemoryCard->SelectSlot(0);
+    SaveFile* head = (SaveFile*)gMemoryCard->Alloc(SaveFile::kHeadSize);
+    error = gMemoryCard->ReadFile(head, SaveFile::kHeadSize, 0);
     self->records[index] = checkpoint;
     if (error == 0) valid = SaveGame__VerifySmallBlockHash(self, head, head->records);
     if (!valid) error = CARD_DAMAGED_FILE;
     *out = head->records[0];
-    gGfx->Free(head);
+    gMemoryCard->Free(head);
     return error;
 }

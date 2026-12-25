@@ -40,9 +40,9 @@ typedef Array<ParticleName> ParticleNames;
 extern "C" {
 extern GP(void) lbl_803D6F44[5];        // boxes that hide the particles of a single view
 
-void fn_8028CBB4(int library);
-void fn_8028CDF8(int library, int index, int chunk, ParticleNames* names);
-void fn_8028CFCC(int index, ParticleNames* names);
+void ParticleMgr__UnloadLibrary(int library);
+void ParticleMgr__AddLibraryNames(int library, int index, int chunk, ParticleNames* names);
+void ParticleMgr__RemoveLibraryNames(int index, ParticleNames* names);
 }
 
 // The number of names decides how many steps the search takes.
@@ -58,7 +58,7 @@ template <int kind> static inline void UpdateSearchSize()
 
 extern "C" {
 // Sets the system up with room for so many particles, emitters and spawn requests.
-int fn_8028C19C(int particleCount, int emitterCount, int requestCount)
+int ParticleMgr__Initialize(int particleCount, int emitterCount, int requestCount)
 {
     int i;
     memset(&gParticleSystem, 0, sizeof(ParticleMgr));
@@ -83,22 +83,22 @@ int fn_8028C19C(int particleCount, int emitterCount, int requestCount)
 
     gParticleSystem.particleCount = particleCount;
     gParticleSystem.particles = (Particle*)MemAlloc(particleCount * sizeof(Particle), 8);
-    fn_801B7878(&gParticleSystem.freeParticles, kParticleNext, kParticlePrev);
-    fn_801B7890(&gParticleSystem.freeParticles, gParticleSystem.particles, gParticleSystem.particleCount, sizeof(Particle));
+    IntrusiveList__Init(&gParticleSystem.freeParticles, kParticleNext, kParticlePrev);
+    IntrusiveList__LinkArray(&gParticleSystem.freeParticles, gParticleSystem.particles, gParticleSystem.particleCount, sizeof(Particle));
     for (i = 0; i < kParticleLibraries; i++) {
-        fn_801B7878(&gParticleSystem.active[i], kParticleNext, kParticlePrev);
-        fn_801B7878(&gParticleSystem.delayed[i], kParticleNext, kParticlePrev);
+        IntrusiveList__Init(&gParticleSystem.active[i], kParticleNext, kParticlePrev);
+        IntrusiveList__Init(&gParticleSystem.delayed[i], kParticleNext, kParticlePrev);
     }
     gParticleSystem.emitterCount = emitterCount;
     gParticleSystem.emitters = (Emitter*)MemAlloc(emitterCount * sizeof(Emitter), 8);
-    fn_801BBAB8(&gParticleSystem.freeEmitters, kEmitterNext);
+    SList__Init(&gParticleSystem.freeEmitters, kEmitterNext);
     SList__LinkArray(&gParticleSystem.freeEmitters, gParticleSystem.emitters, gParticleSystem.emitterCount, sizeof(Emitter));
-    fn_801BBAB8(&gParticleSystem.usedEmitters, kEmitterNext);
+    SList__Init(&gParticleSystem.usedEmitters, kEmitterNext);
     gParticleSystem.requestCount = requestCount;
     gParticleSystem.requests = (ParticleSpawnRequest*)MemAlloc(requestCount * sizeof(ParticleSpawnRequest), 8);
-    fn_801BBAB8(&gParticleSystem.freeRequests, kRequestNext);
+    SList__Init(&gParticleSystem.freeRequests, kRequestNext);
     SList__LinkArray(&gParticleSystem.freeRequests, gParticleSystem.requests, gParticleSystem.requestCount, sizeof(ParticleSpawnRequest));
-    fn_801BBAB8(&gParticleSystem.usedRequests, kRequestNext);
+    SList__Init(&gParticleSystem.usedRequests, kRequestNext);
     gParticleSystem.order = (GP(Particle)*)MemAlloc(gParticleSystem.particleCount * sizeof(Particle*), 8);
 
     Particle* particle = gParticleSystem.particles;
@@ -118,9 +118,9 @@ int fn_8028C19C(int particleCount, int emitterCount, int requestCount)
 }
 
 // Removes all particles and emitters and unloads the libraries. The pools stay.
-void fn_8028C4E8()
+void ParticleMgr__Reset()
 {
-    fn_8028D47C(0);
+    ParticleMgr__KillLibraryParticles(0);
     ParticleMgr__KillLibraryEmitters(0);
     ParticleMgr* system = &gParticleSystem;
     system->enabled = 1;
@@ -128,7 +128,7 @@ void fn_8028C4E8()
     system->suspended = 0;
     system->paused = 0;
     for (int i = 0; i < kParticleLibraries; i++) {
-        if (system->libraries[i]) fn_8028CBB4(system->libraries[i]);
+        if (system->libraries[i]) ParticleMgr__UnloadLibrary(system->libraries[i]);
     }
     ParticleMgr* mgr = &gParticleSystem;    // a second pointer, as the code needs it
     mgr->nextGroup = kFirstParticleGroup;
@@ -152,11 +152,11 @@ void fn_8028C4E8()
 }
 
 // Unloads the libraries and frees all memory of the system.
-void fn_8028C644()
+void ParticleMgr__Shutdown()
 {
     if (!gParticleSystem.particles) return;
     for (int i = 0; i < kParticleLibraries; i++)
-        if (gParticleSystem.libraries[i]) fn_8028CBB4(gParticleSystem.libraries[i]);
+        if (gParticleSystem.libraries[i]) ParticleMgr__UnloadLibrary(gParticleSystem.libraries[i]);
     MemFree(gParticleSystem.particles);
     MemFree(gParticleSystem.emitters);
     MemFree(gParticleSystem.requests);
@@ -180,13 +180,13 @@ void fn_8028C644()
 }
 
 // While the system is suspended, no new effects start.
-void fn_8028C858(int suspended)
+void ParticleMgr__SetSuspended(int suspended)
 {
     gParticleSystem.suspended = suspended;
 }
 
 // Loads a particle library; returns its database handle, 0 if it is missing or all places are taken.
-int fn_8028C864(const char* file)
+int ParticleMgr__LoadLibrary(const char* file)
 {
     int index;
     for (index = 0; index < kParticleLibraries; index++)
@@ -203,11 +203,11 @@ int fn_8028C864(const char* file)
     gParticleSystem.particleDefs[index] = dblFindSection(kChunkParticles, "1000", (void*)library, 0);
     gParticleSystem.swooshDefs[index] = dblFindSection(kChunkSwooshes, "1000", (void*)library, 0);
     gParticleSystem.swooshGeneratorDefs[index] = dblFindSection(kChunkSwooshGenerators, "1000", (void*)library, 0);
-    fn_8028CDF8(library, index, kChunkParticleNames, gParticleSystem.names[ParticleMgr::kParticleNames]);
-    fn_8028CDF8(library, index, kChunkEffectNames, gParticleSystem.names[ParticleMgr::kEffectNames]);
-    fn_8028CDF8(library, index, kChunkEmitterNames, gParticleSystem.names[ParticleMgr::kEmitterNames]);
-    fn_8028CDF8(library, index, kChunkSwooshNames, gParticleSystem.names[ParticleMgr::kSwooshNames]);
-    fn_8028CDF8(library, index, kChunkSwooshGeneratorNames, gParticleSystem.names[ParticleMgr::kSwooshGeneratorNames]);
+    ParticleMgr__AddLibraryNames(library, index, kChunkParticleNames, gParticleSystem.names[ParticleMgr::kParticleNames]);
+    ParticleMgr__AddLibraryNames(library, index, kChunkEffectNames, gParticleSystem.names[ParticleMgr::kEffectNames]);
+    ParticleMgr__AddLibraryNames(library, index, kChunkEmitterNames, gParticleSystem.names[ParticleMgr::kEmitterNames]);
+    ParticleMgr__AddLibraryNames(library, index, kChunkSwooshNames, gParticleSystem.names[ParticleMgr::kSwooshNames]);
+    ParticleMgr__AddLibraryNames(library, index, kChunkSwooshGeneratorNames, gParticleSystem.names[ParticleMgr::kSwooshGeneratorNames]);
     UpdateSearchSize<ParticleMgr::kParticleNames>();
     UpdateSearchSize<ParticleMgr::kEffectNames>();
     UpdateSearchSize<ParticleMgr::kEmitterNames>();
@@ -217,31 +217,31 @@ int fn_8028C864(const char* file)
 }
 
 // Unloads a library and removes everything that was made from it.
-void fn_8028CBB4(int library)
+void ParticleMgr__UnloadLibrary(int library)
 {
-    int index = fn_8028D2FC(library);
+    int index = ParticleMgr__FindLibrary(library);
     if (index == kParticleLibraries) return;
-    fn_8028D47C(library);
+    ParticleMgr__KillLibraryParticles(library);
     ParticleMgr__KillLibraryEmitters(library);
     SwooshStreak__KillLibraryStreaks(library);
     SwooshStreak__FreeLibraryAssets(library);
-    fn_8028CFCC(index, gParticleSystem.names[ParticleMgr::kParticleNames]);
-    fn_8028CFCC(index, gParticleSystem.names[ParticleMgr::kEffectNames]);
-    fn_8028CFCC(index, gParticleSystem.names[ParticleMgr::kEmitterNames]);
-    fn_8028CFCC(index, gParticleSystem.names[ParticleMgr::kSwooshNames]);
-    fn_8028CFCC(index, gParticleSystem.names[ParticleMgr::kSwooshGeneratorNames]);
+    ParticleMgr__RemoveLibraryNames(index, gParticleSystem.names[ParticleMgr::kParticleNames]);
+    ParticleMgr__RemoveLibraryNames(index, gParticleSystem.names[ParticleMgr::kEffectNames]);
+    ParticleMgr__RemoveLibraryNames(index, gParticleSystem.names[ParticleMgr::kEmitterNames]);
+    ParticleMgr__RemoveLibraryNames(index, gParticleSystem.names[ParticleMgr::kSwooshNames]);
+    ParticleMgr__RemoveLibraryNames(index, gParticleSystem.names[ParticleMgr::kSwooshGeneratorNames]);
     UpdateSearchSize<ParticleMgr::kParticleNames>();
     UpdateSearchSize<ParticleMgr::kEffectNames>();
     UpdateSearchSize<ParticleMgr::kEmitterNames>();
     UpdateSearchSize<ParticleMgr::kSwooshNames>();
     UpdateSearchSize<ParticleMgr::kSwooshGeneratorNames>();
-    fn_80274C38((void*)library, 0);
+    Database__UnloadFile((void*)library, 0);
     gParticleSystem.libraries[index] = 0;
     gParticleSystem.textureSets[index] = 0;
 }
 
 // Adds the names in a section of a library to a list, which stays sorted.
-void fn_8028CDF8(int library, int index, int chunk, ParticleNames* names)
+void ParticleMgr__AddLibraryNames(int library, int index, int chunk, ParticleNames* names)
 {
     DatabaseTable* table = (DatabaseTable*)dblFindSection((U16)chunk, "1000", (void*)library, 0);
     if (table) {
@@ -261,7 +261,7 @@ void fn_8028CDF8(int library, int index, int chunk, ParticleNames* names)
 }
 
 // Removes the names of a library from a list.
-void fn_8028CFCC(int index, ParticleNames* names)
+void ParticleMgr__RemoveLibraryNames(int index, ParticleNames* names)
 {
     for (int i = names->count - 1; i >= 0; i--) {
         if (names->Get(i).library == index) names->RemoveAt(i);

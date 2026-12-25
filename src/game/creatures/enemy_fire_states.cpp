@@ -27,21 +27,21 @@ extern const F32 kPi asm("lbl_80406F68");
 extern const F32 kHalfPi asm("lbl_80406F70");
 
 U32 CreateEmitter(const char* effect, const Vec3f* pos, const char*, const Vec3f* velocity, int, int, int, int, int)
-    asm("ParticleEmitter_Create");
-int KillEmitter(U32 id) asm("ParticleEmitter_Kill");
+    asm("ParticleEmitter__Create");
+int KillEmitter(U32 id) asm("ParticleEmitter__Kill");
 
-void fn_800CE054(CEnemy* self);
-void fn_800CE3F8(CEnemy* self);
-void fn_800CE818(CEnemy* self);
-void fn_800CEBE0(CEnemy* self);
-void fn_800CEFC0(CEnemy* self);
-void fn_800CF3F0(CEnemy* self);
-void fn_800CF808(CEnemy* self);
-void fn_800CFCC8(CEnemy* self);
-void fn_800CFCCC(CEnemy* self);
-void fn_800CFCD0(CEnemy* self);
-void fn_800D0100(CEnemy* self);
-void fn_800D0530(CEnemy* self);
+void CEnemy__OnFireGrunt(CEnemy* self);
+void CEnemy__OnFireWarrior(CEnemy* self);
+void CEnemy__OnFireShaman(CEnemy* self);
+void CEnemy__OnFireStalker(CEnemy* self);
+void CEnemy__OnFireAngler(CEnemy* self);
+void CEnemy__OnFireImp(CEnemy* self);
+void CEnemy__OnFirePuffer(CEnemy* self);
+void CEnemy__OnFireSpawner(CEnemy* self);
+void CEnemy__OnFireOctopus(CEnemy* self);
+void CEnemy__OnFireSpider(CEnemy* self);
+void CEnemy__OnFireSpiderAngler(CEnemy* self);
+void CEnemy__OnFireHappy(CEnemy* self);
 }
 
 static inline void SetUp(Vec3f& v, float y) { v.x = 0.0f; v.z = 0.0f; v.y = y; }
@@ -59,29 +59,29 @@ static inline float Square(float x) { return x * x; }
 
 extern "C" {
 // State 26: the enemy burns. The fire sound starts with the state, the rest depends on the kind.
-void fn_800CDEB0(CEnemy* self)
+void CEnemy__StateOnFire(CEnemy* self)
 {
     if (self->statePhase == kPhaseStart) {
         self->envActive = 1;
         self->envActiveLocked = 1;
-        CSimple_UpdateCollisionMask(self);
-        if (self->loopSounds[0]) SfxLoop_Stop(&self->loopSounds[0]);
-        Sfx_Play3D("on_fire_loop", self, 1.0f, 0.0f, &self->loopSounds[0]);
-        Sfx_Play3D("ignite_fire", self, 1.0f, 0.0f, 0);
+        CSimple__UpdateCollisionMask(self);
+        if (self->loopSounds[0]) SfxLoop__Stop(&self->loopSounds[0]);
+        Sfx__Play3D("on_fire_loop", self, 1.0f, 0.0f, &self->loopSounds[0]);
+        Sfx__Play3D("ignite_fire", self, 1.0f, 0.0f, 0);
     }
     switch (self->kind) {
-    case ENEMY_GRUNT: fn_800CE054(self); break;
-    case ENEMY_WARRIOR: fn_800CE3F8(self); break;
-    case ENEMY_SHAMAN: fn_800CE818(self); break;
-    case ENEMY_STALKER: fn_800CEBE0(self); break;
-    case ENEMY_ANGLER: fn_800CEFC0(self); break;
-    case ENEMY_IMP: fn_800CF3F0(self); break;
-    case ENEMY_PUFFER: fn_800CF808(self); break;
-    case ENEMY_SPAWNER: fn_800CFCC8(self); break;
-    case ENEMY_OCTOPUS: fn_800CFCCC(self); break;
-    case ENEMY_SPIDER: fn_800CFCD0(self); break;
-    case ENEMY_SPIDER_ANG: fn_800D0100(self); break;
-    case ENEMY_HAPPY: fn_800D0530(self); break;
+    case ENEMY_GRUNT: CEnemy__OnFireGrunt(self); break;
+    case ENEMY_WARRIOR: CEnemy__OnFireWarrior(self); break;
+    case ENEMY_SHAMAN: CEnemy__OnFireShaman(self); break;
+    case ENEMY_STALKER: CEnemy__OnFireStalker(self); break;
+    case ENEMY_ANGLER: CEnemy__OnFireAngler(self); break;
+    case ENEMY_IMP: CEnemy__OnFireImp(self); break;
+    case ENEMY_PUFFER: CEnemy__OnFirePuffer(self); break;
+    case ENEMY_SPAWNER: CEnemy__OnFireSpawner(self); break;
+    case ENEMY_OCTOPUS: CEnemy__OnFireOctopus(self); break;
+    case ENEMY_SPIDER: CEnemy__OnFireSpider(self); break;
+    case ENEMY_SPIDER_ANG: CEnemy__OnFireSpiderAngler(self); break;
+    case ENEMY_HAPPY: CEnemy__OnFireHappy(self); break;
     }
 }
 
@@ -90,33 +90,33 @@ void fn_800CDEB0(CEnemy* self)
 // a heading when unk_A28 is set and an angle to turn by when it is not.
 
 // A grunt burns for 5 seconds.
-void fn_800CE054(CEnemy* self)
+void CEnemy__OnFireGrunt(CEnemy* self)
 {
     Vec3f d;
     switch (self->statePhase) {
     case kPhaseStart:
         self->busyUntil = gTime.prevTime + 5.0f;
         self->unk_948 = gTime.prevTime + 0.25f;
-        CActor_StartAnimation(self, 0x300, 0, 0, 0);
+        CActor__StartAnimation(self, 0x300, 0, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
-        self->effectPos = CActor_GetBonePos(self, CActor_GetBoneMatrixAlt(self, "head"));
+        self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "head"));
         SetYZ(d, 2.0f, 1.0f);
         self->effects[0] = CreateEmitter("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
-        fn_800B6808(self, kPhaseRun);
+        CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
         SetYZ(d, 0.0f, 0.1f);
         d = d * self->Rot();
-        self->effectPos = fn_8023BE1C(self, CActor_GetBoneMatrixAlt(self, "head"), &d);
+        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "head"), &d);
         if (gTime.prevTime > self->busyUntil) {
-            fn_800B6808(self, kPhaseEnd);
+            CEnemy__SetPhase(self, kPhaseEnd);
             break;
         }
         if (gTime.prevTime > self->unk_948) {
-            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx_Play3D("woody_on_fire_voice", self, 1.0f, 1.0f, 0);
+            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("woody_on_fire_voice", self, 1.0f, 1.0f, 0);
             self->unk_948 = gTime.prevTime + 0.25f;
             self->health -= 0.1f;
-            if (self->health <= 0.0f) fn_800B6808(self, kPhaseEnd);
+            if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
         self->wantedSpeed = 4.0f;
         self->moveOn = 1;
@@ -137,42 +137,42 @@ void fn_800CE054(CEnemy* self)
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
         RemoveFire(self);
-        if (self->health <= 0.0f) CEnemy_SetState(self, kStateDying);
-        else CEnemy_SetState(self, kStateAlerted);
+        if (self->health <= 0.0f) CEnemy__SetState(self, kStateDying);
+        else CEnemy__SetState(self, kStateAlerted);
         break;
     }
 }
 
 // A warrior burns for 5 seconds.
-void fn_800CE3F8(CEnemy* self)
+void CEnemy__OnFireWarrior(CEnemy* self)
 {
     Vec3f d;
     switch (self->statePhase) {
     case kPhaseStart:
         self->busyUntil = gTime.prevTime + 5.0f;
         self->unk_948 = gTime.prevTime + 0.25f;
-        CActor_StartAnimation(self, 0x1300, 0, 0, 0);
+        CActor__StartAnimation(self, 0x1300, 0, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
-        self->effectPos = CActor_GetBonePos(self, CActor_GetBoneMatrixAlt(self, "head"));
+        self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "head"));
         AddY(self->effectPos, 1.0f);
         SetUp(d, 2.0f);
         self->effects[0] = CreateEmitter("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
-        fn_800B6808(self, kPhaseRun);
+        CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
         SetZY(d, 0.1f, 0.75f);
         d = d * self->Rot();
-        self->effectPos = CActor_GetBonePos(self, CActor_GetBoneMatrixAlt(self, "head"));
+        self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "head"));
         self->effectPos += d;
         if (gTime.prevTime > self->busyUntil) {
-            fn_800B6808(self, kPhaseEnd);
+            CEnemy__SetPhase(self, kPhaseEnd);
             break;
         }
         if (gTime.prevTime > self->unk_948) {
-            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx_Play3D("warrior_on_fire_voice", self, 1.0f, 1.0f, 0);
+            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("warrior_on_fire_voice", self, 1.0f, 1.0f, 0);
             self->unk_948 = gTime.prevTime + 0.25f;
             self->health -= 0.05f;
-            if (self->health <= 0.0f) fn_800B6808(self, kPhaseEnd);
+            if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
         self->moveOn = 1;
         self->wantedSpeed = 3.0f;
@@ -193,41 +193,41 @@ void fn_800CE3F8(CEnemy* self)
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
         RemoveFire(self);
-        if (self->health <= 0.0f) CEnemy_SetState(self, kStateDying);
-        else CEnemy_SetState(self, kStateAlerted);
+        if (self->health <= 0.0f) CEnemy__SetState(self, kStateDying);
+        else CEnemy__SetState(self, kStateAlerted);
         break;
     }
 }
 
 // A shaman burns for 5 seconds. It always runs away, and after half a second it loses health in every frame, since the time of
 // the next step is not set again.
-void fn_800CE818(CEnemy* self)
+void CEnemy__OnFireShaman(CEnemy* self)
 {
     Vec3f d;
     switch (self->statePhase) {
     case kPhaseStart:
         self->busyUntil = gTime.prevTime + 5.0f;
         self->unk_948 = gTime.prevTime + 0.5f;
-        CActor_StartAnimation(self, 0x300, 0, 0, 0);
+        CActor__StartAnimation(self, 0x300, 0, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
-        self->effectPos = CActor_GetBonePos(self, CActor_GetBoneMatrixAlt(self, "head"));
+        self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "head"));
         SetYZ(d, 2.0f, 1.0f);
         d = d * self->Rot();
         self->effects[0] = CreateEmitter("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
-        fn_800B6808(self, kPhaseRun);
+        CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
         SetYZ(d, 0.0f, 0.1f);
         d = d * self->Rot();
-        self->effectPos = fn_8023BE1C(self, CActor_GetBoneMatrixAlt(self, "head"), &d);
+        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "head"), &d);
         if (gTime.prevTime > self->busyUntil) {
-            fn_800B6808(self, kPhaseEnd);
+            CEnemy__SetPhase(self, kPhaseEnd);
             break;
         }
         if (gTime.prevTime > self->unk_948) {
-            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 50.0f) Sfx_Play3D("shaman_on_fire_voice", self, 1.0f, 1.0f, 0);
+            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 50.0f) Sfx__Play3D("shaman_on_fire_voice", self, 1.0f, 1.0f, 0);
             self->health -= 0.1f;
-            if (self->health <= 0.0f) fn_800B6808(self, kPhaseEnd);
+            if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
         self->moveOn = 1;
         self->wantedSpeed = 4.0f;
@@ -242,41 +242,41 @@ void fn_800CE818(CEnemy* self)
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
         RemoveFire(self);
-        if (self->health <= 0.0f) CEnemy_SetState(self, kStateDying);
-        else CEnemy_SetState(self, kStateAlerted);
+        if (self->health <= 0.0f) CEnemy__SetState(self, kStateDying);
+        else CEnemy__SetState(self, kStateAlerted);
         break;
     }
 }
 
 // A stalker burns for 3 seconds, without a cry.
-void fn_800CEBE0(CEnemy* self)
+void CEnemy__OnFireStalker(CEnemy* self)
 {
     Vec3f d;
     switch (self->statePhase) {
     case kPhaseStart:
-        if (self->phasingState != 0) fn_800B6A34(self, 0);
+        if (self->phasingState != 0) CEnemy__StartPhasing(self, 0);
         self->busyUntil = gTime.prevTime + 3.0f;
         self->unk_948 = gTime.prevTime + 0.25f;
-        CActor_StartAnimation(self, 0x1200, 0, 0, 0);
+        CActor__StartAnimation(self, 0x1200, 0, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
-        self->effectPos = CActor_GetBonePos(self, CActor_GetBoneMatrixAlt(self, "pelvis"));
+        self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "pelvis"));
         SetYZ(d, 2.0f, 1.0f);
         d = d * self->Rot();
         self->effects[0] = CreateEmitter("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
-        fn_800B6808(self, kPhaseRun);
+        CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
         SetYZ(d, 0.0f, 0.1f);
         d = d * self->Rot();
-        self->effectPos = fn_8023BE1C(self, CActor_GetBoneMatrixAlt(self, "pelvis"), &d);
+        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), &d);
         if (gTime.prevTime > self->busyUntil) {
-            fn_800B6808(self, kPhaseEnd);
+            CEnemy__SetPhase(self, kPhaseEnd);
             break;
         }
         if (gTime.prevTime > self->unk_948) {
             self->unk_948 = gTime.prevTime + 0.5f;
             self->health -= 0.1f;
-            if (self->health <= 0.0f) fn_800B6808(self, kPhaseEnd);
+            if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
         self->moveOn = 1;
         self->wantedSpeed = 4.0f;
@@ -297,42 +297,42 @@ void fn_800CEBE0(CEnemy* self)
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
         RemoveFire(self);
-        if (self->health <= 0.0f) CEnemy_SetState(self, kStateDying);
-        else CEnemy_SetState(self, kStateAlerted);
+        if (self->health <= 0.0f) CEnemy__SetState(self, kStateDying);
+        else CEnemy__SetState(self, kStateAlerted);
         break;
     }
 }
 
 // An angler burns for 5 seconds.
-void fn_800CEFC0(CEnemy* self)
+void CEnemy__OnFireAngler(CEnemy* self)
 {
     Vec3f d;
     switch (self->statePhase) {
     case kPhaseStart:
-        if (self->phasingState == 4) fn_800B6A34(self, 0);
+        if (self->phasingState == 4) CEnemy__StartPhasing(self, 0);
         self->busyUntil = gTime.prevTime + 5.0f;
         self->unk_948 = gTime.prevTime + 0.25f;
-        CActor_StartAnimation(self, 0x500, 0, 0, 0);
+        CActor__StartAnimation(self, 0x500, 0, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
-        self->effectPos = CActor_GetBonePos(self, CActor_GetBoneMatrixAlt(self, "pelvis"));
+        self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "pelvis"));
         SetYZ(d, 2.0f, 1.0f);
         d = d * self->Rot();
         self->effects[0] = CreateEmitter("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
-        fn_800B6808(self, kPhaseRun);
+        CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
         SetYZ(d, 0.0f, 0.1f);
         d = d * self->Rot();
-        self->effectPos = fn_8023BE1C(self, CActor_GetBoneMatrixAlt(self, "pelvis"), &d);
+        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), &d);
         if (gTime.prevTime > self->busyUntil) {
-            fn_800B6808(self, kPhaseEnd);
+            CEnemy__SetPhase(self, kPhaseEnd);
             break;
         }
         if (gTime.prevTime > self->unk_948) {
-            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx_Play3D("angler_on_fire_voice", self, 1.0f, 1.0f, 0);
+            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("angler_on_fire_voice", self, 1.0f, 1.0f, 0);
             self->unk_948 = gTime.prevTime + 0.5f;
             self->health -= 0.1f;
-            if (self->health <= 0.0f) fn_800B6808(self, kPhaseEnd);
+            if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
         self->moveOn = 1;
         self->wantedSpeed = 4.0f;
@@ -353,41 +353,41 @@ void fn_800CEFC0(CEnemy* self)
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
         RemoveFire(self);
-        if (self->health <= 0.0f) CEnemy_SetState(self, kStateDying);
-        else CEnemy_SetState(self, kStateAlerted);
+        if (self->health <= 0.0f) CEnemy__SetState(self, kStateDying);
+        else CEnemy__SetState(self, kStateAlerted);
         break;
     }
 }
 
 // An imp burns for 5 seconds.
-void fn_800CF3F0(CEnemy* self)
+void CEnemy__OnFireImp(CEnemy* self)
 {
     Vec3f d;
     switch (self->statePhase) {
     case kPhaseStart:
         self->busyUntil = gTime.prevTime + 5.0f;
         self->unk_948 = gTime.prevTime + 0.25f;
-        CActor_StartAnimation(self, 0x200, 0, 0, 0);
+        CActor__StartAnimation(self, 0x200, 0, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
-        self->effectPos = CActor_GetBonePos(self, CActor_GetBoneMatrixAlt(self, "pelvis"));
+        self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "pelvis"));
         SetYZ(d, 2.0f, 1.0f);
         d = d * self->Rot();
         self->effects[0] = CreateEmitter("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
-        fn_800B6808(self, kPhaseRun);
+        CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
         SetYZ(d, 0.0f, 0.1f);
         d = d * self->Rot();
-        self->effectPos = fn_8023BE1C(self, CActor_GetBoneMatrixAlt(self, "pelvis"), &d);
+        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), &d);
         if (gTime.prevTime > self->busyUntil) {
-            fn_800B6808(self, kPhaseEnd);
+            CEnemy__SetPhase(self, kPhaseEnd);
             break;
         }
         if (gTime.prevTime > self->unk_948) {
-            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx_Play3D("imp_on_fire_voice", self, 1.0f, 1.0f, 0);
+            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("imp_on_fire_voice", self, 1.0f, 1.0f, 0);
             self->unk_948 = gTime.prevTime + 0.5f;
             self->health -= 0.1f;
-            if (self->health <= 0.0f) fn_800B6808(self, kPhaseEnd);
+            if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
         self->moveOn = 1;
         self->wantedSpeed = 6.0f;
@@ -408,26 +408,26 @@ void fn_800CF3F0(CEnemy* self)
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
         RemoveFire(self);
-        if (self->health <= 0.0f) CEnemy_SetState(self, kStateDying);
-        else CEnemy_SetState(self, kStateAlerted);
+        if (self->health <= 0.0f) CEnemy__SetState(self, kStateDying);
+        else CEnemy__SetState(self, kStateAlerted);
         break;
     }
 }
 
 // A puffer is thrown away from its target and burns until its health is gone. Without a target near it dies at once.
-void fn_800CF808(CEnemy* self)
+void CEnemy__OnFirePuffer(CEnemy* self)
 {
     if (self->targetDistSq > 1000000.0f) {
-        CEnemy_SetState(self, kStateDying);
+        CEnemy__SetState(self, kStateDying);
         return;
     }
     Vec3f d;
     switch (self->statePhase) {
     case kPhaseStart:
         self->unk_948 = gTime.prevTime + 0.25f;
-        CActor_StartAnimation(self, 0x300, 1, 0, 0);
+        CActor__StartAnimation(self, 0x300, 1, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
-        self->effectPos = CActor_GetBonePos(self, CActor_GetBoneMatrixAlt(self, "pelvis"));
+        self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "pelvis"));
         SetYZ(d, 2.0f, 1.0f);
         d = d * self->Rot();
         self->effects[0] = CreateEmitter("BurningHappy", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
@@ -437,63 +437,63 @@ void fn_800CF808(CEnemy* self)
         d *= 9.0f;
         self->vel = d;
         self->gravity = -2.0f;
-        fn_800B6808(self, kPhaseRun);
+        CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
         SetYZ(d, 0.0f, 0.1f);
         d = d * self->Rot();
-        self->effectPos = fn_8023BE1C(self, CActor_GetBoneMatrixAlt(self, "pelvis"), &d);
+        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), &d);
         if (self->health <= 0.0f) {
-            fn_800B6808(self, kPhaseEnd);
+            CEnemy__SetPhase(self, kPhaseEnd);
         } else if (gTime.prevTime > self->unk_948) {
             self->unk_948 = gTime.prevTime + 0.5f;
             self->health -= 0.1f;
-            if (self->health <= 0.0f) fn_800B6808(self, kPhaseEnd);
+            if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
         break;
     case kPhaseEnd:
         RemoveFire(self);
-        CEnemy_SetState(self, kStateDying);
+        CEnemy__SetState(self, kStateDying);
         break;
     }
 }
 
 // A spawner does not burn.
-void fn_800CFCC8(CEnemy* self) {}
+void CEnemy__OnFireSpawner(CEnemy* self) {}
 
 // Nor does an octopus.
-void fn_800CFCCC(CEnemy* self) {}
+void CEnemy__OnFireOctopus(CEnemy* self) {}
 
 // A spider burns for 3.5 seconds.
-void fn_800CFCD0(CEnemy* self)
+void CEnemy__OnFireSpider(CEnemy* self)
 {
     Vec3f d;
     switch (self->statePhase) {
     case kPhaseStart:
-        if (self->phasingState != 0) fn_800B6A34(self, 0);
+        if (self->phasingState != 0) CEnemy__StartPhasing(self, 0);
         self->busyUntil = gTime.prevTime + 3.5f;
         self->unk_948 = gTime.prevTime + 0.25f;
-        CActor_StartAnimation(self, 0xB00, 0, 0, 0);
+        CActor__StartAnimation(self, 0xB00, 0, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
-        self->effectPos = CActor_GetBonePos(self, CActor_GetBoneMatrixAlt(self, "pelvis"));
+        self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "pelvis"));
         SetYZ(d, 2.0f, 1.0f);
         d = d * self->Rot();
         self->effects[0] = CreateEmitter("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
-        fn_800B6808(self, kPhaseRun);
+        CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
         SetYZ(d, 0.0f, 0.1f);
         d = d * self->Rot();
-        self->effectPos = fn_8023BE1C(self, CActor_GetBoneMatrixAlt(self, "pelvis"), &d);
+        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), &d);
         if (gTime.prevTime > self->busyUntil) {
-            fn_800B6808(self, kPhaseEnd);
+            CEnemy__SetPhase(self, kPhaseEnd);
             break;
         }
         if (gTime.prevTime > self->unk_948) {
-            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx_Play3D("spider_on_fire_voice", self, 1.0f, 1.0f, 0);
+            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("spider_on_fire_voice", self, 1.0f, 1.0f, 0);
             self->unk_948 = gTime.prevTime + 0.5f;
             self->health -= 0.1f;
-            if (self->health <= 0.0f) fn_800B6808(self, kPhaseEnd);
+            if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
         self->moveOn = 1;
         self->wantedSpeed = 4.0f;
@@ -514,42 +514,42 @@ void fn_800CFCD0(CEnemy* self)
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
         RemoveFire(self);
-        if (self->health <= 0.0f) CEnemy_SetState(self, kStateDying);
-        else CEnemy_SetState(self, kStateAlerted);
+        if (self->health <= 0.0f) CEnemy__SetState(self, kStateDying);
+        else CEnemy__SetState(self, kStateAlerted);
         break;
     }
 }
 
 // A spider angler burns for 2.5 seconds.
-void fn_800D0100(CEnemy* self)
+void CEnemy__OnFireSpiderAngler(CEnemy* self)
 {
     Vec3f d;
     switch (self->statePhase) {
     case kPhaseStart:
-        if (self->phasingState == 4) fn_800B6A34(self, 0);
+        if (self->phasingState == 4) CEnemy__StartPhasing(self, 0);
         self->busyUntil = gTime.prevTime + 2.5f;
         self->unk_948 = gTime.prevTime + 0.25f;
-        CActor_StartAnimation(self, 0xA00, 0, 0, 0);
+        CActor__StartAnimation(self, 0xA00, 0, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
-        self->effectPos = CActor_GetBonePos(self, CActor_GetBoneMatrixAlt(self, "pelvis"));
+        self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "pelvis"));
         SetYZ(d, 2.0f, 1.0f);
         d = d * self->Rot();
         self->effects[0] = CreateEmitter("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
-        fn_800B6808(self, kPhaseRun);
+        CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
         SetYZ(d, 0.0f, 0.1f);
         d = d * self->Rot();
-        self->effectPos = fn_8023BE1C(self, CActor_GetBoneMatrixAlt(self, "pelvis"), &d);
+        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), &d);
         if (gTime.prevTime > self->busyUntil) {
-            fn_800B6808(self, kPhaseEnd);
+            CEnemy__SetPhase(self, kPhaseEnd);
             break;
         }
         if (gTime.prevTime > self->unk_948) {
-            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx_Play3D("spiderAngler_on_fire_voice", self, 1.0f, 1.0f, 0);
+            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("spiderAngler_on_fire_voice", self, 1.0f, 1.0f, 0);
             self->unk_948 = gTime.prevTime + 0.5f;
             self->health -= 0.1f;
-            if (self->health <= 0.0f) fn_800B6808(self, kPhaseEnd);
+            if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
         self->moveOn = 1;
         self->wantedSpeed = 4.0f;
@@ -570,17 +570,17 @@ void fn_800D0100(CEnemy* self)
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
         RemoveFire(self);
-        if (self->health <= 0.0f) CEnemy_SetState(self, kStateDying);
-        else CEnemy_SetState(self, kStateAlerted);
+        if (self->health <= 0.0f) CEnemy__SetState(self, kStateDying);
+        else CEnemy__SetState(self, kStateAlerted);
         break;
     }
 }
 
 // A happy dies at once.
-void fn_800D0530(CEnemy* self) { CEnemy_SetState(self, kStateDying); }
+void CEnemy__OnFireHappy(CEnemy* self) { CEnemy__SetState(self, kStateDying); }
 
 // Takes the kind of the enemy from its actor type and gives it the settings of that kind.
-void fn_800D0554(CEnemy* self)
+void CEnemy__SetDefaultSettings(CEnemy* self)
 {
     self->kind = self->actorType - ACTOR_TIKIMENGRUNT;
     switch (self->kind) {
@@ -668,37 +668,37 @@ void fn_800D0554(CEnemy* self)
 }
 
 // State 27: thrown by a script, until it reaches the ground or water.
-void fn_800D07BC(CEnemy* self)
+void CEnemy__StateFalling(CEnemy* self)
 {
     char unused[16];                    // only shows in the size of the frame
     switch (self->statePhase) {
     case kPhaseStart:
-        if (self->kind == ENEMY_IMP) CActor_StartAnimation(self, 0x1200, 0, 0, 0);
-        fn_800B6808(self, kPhaseRun);
+        if (self->kind == ENEMY_IMP) CActor__StartAnimation(self, 0x1200, 0, 0, 0);
+        CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
-        if (self->onGround || self->percentSubmerged > 0.05) fn_800B6808(self, kPhaseEnd);
+        if (self->onGround || self->percentSubmerged > 0.05) CEnemy__SetPhase(self, kPhaseEnd);
         break;
     case kPhaseEnd:
-        CEnemy_SetState(self, kStateIdle);
+        CEnemy__SetState(self, kStateIdle);
         break;
     }
 }
 
 // State 28: stands still with endless health, until something sets the health to 0.
-void fn_800D0880(CEnemy* self)
+void CEnemy__StateInvulnerable(CEnemy* self)
 {
     switch (self->statePhase) {
     case kPhaseStart:
         self->health = 3.39e38f;
-        fn_800B6808(self, kPhaseRun);
-        CActor_StartAnimation(self, 0x2000, 0, 0, 0);
+        CEnemy__SetPhase(self, kPhaseRun);
+        CActor__StartAnimation(self, 0x2000, 0, 0, 0);
         self->moveOn = 0;
         self->turnOn = 0;
         break;
     case kPhaseRun:
         if (self->health <= 0.0f) {
-            CEnemy_SetState(self, kStateDying);
+            CEnemy__SetState(self, kStateDying);
             self->stateFlags |= 2;
         }
         break;

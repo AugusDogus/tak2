@@ -34,7 +34,7 @@ extern "C" {
 void Exploder__Explode(ts_Actor* ts, int thread) {
     CActor* exploder = ts_PopActor(ts, thread, 0);
     Vec3f push(0.0f, 1.0f, 0.0f);
-    fn_8008D7F0(exploder, &push);
+    CExploder__Break(exploder, &push);
 }
 
 // Arguments: exploder, name of the instances that are its pieces.
@@ -42,7 +42,7 @@ void Exploder__SetupPieces(ts_Actor* ts, int thread) {
     int owned = 0;
     CActor* exploder = ts_PopActor(ts, thread, 0);
     char* basePiece = ts_PopString(ts, thread, &owned);
-    fn_8008AA00((char*)exploder, basePiece);
+    CExploder__SetupPieces((char*)exploder, basePiece);
     if (owned && basePiece) delete[] basePiece;
 }
 
@@ -53,7 +53,7 @@ void Exploder__SetupParticles(ts_Actor* ts, int thread) {
     CActor* exploder = ts_PopActor(ts, thread, 0);
     char* baseEmitter = ts_PopString(ts, thread, &baseOwned);
     char* pieceEmitter = ts_PopString(ts, thread, &pieceOwned);
-    fn_8008AA60((char*)exploder, baseEmitter, pieceEmitter);
+    CExploder__SetupParticles((char*)exploder, baseEmitter, pieceEmitter);
     if (baseOwned && baseEmitter) delete[] baseEmitter;
     if (pieceOwned && pieceEmitter) delete[] pieceEmitter;
 }
@@ -62,14 +62,14 @@ void Exploder__SetupSound(ts_Actor* ts, int thread) {
     int owned = 0;
     CActor* exploder = ts_PopActor(ts, thread, 0);
     char* sound = ts_PopString(ts, thread, &owned);
-    fn_8008AADC((char*)exploder, sound);
+    CExploder__SetupSound((char*)exploder, sound);
     if (owned && sound) delete[] sound;
 }
 
 // Arguments: exploder, type of the special attack that breaks it, -1 for none.
 void Exploder__SetSpecialAttack(ts_Actor* ts, int thread) {
     CActor* exploder = ts_PopActor(ts, thread, 0);
-    fn_8008AB2C((char*)exploder, ts_PopInt(ts, thread));
+    CExploder__SetSpecialAttack((char*)exploder, ts_PopInt(ts, thread));
 }
 
 // The object breaks at the next hit. If it is breakable it also leaves the layer 0x400.
@@ -188,7 +188,7 @@ void MirrorImage__Update(ts_Actor* ts, int thread) {
                 if (found == original->ts->skeleton->boneCount) found = -1;
                 if (i == 0) found = i;
                 map->Add(found);
-                if (found == -1) Bone__SetHidden(bone, 0);
+                if (found == -1) Bone__SetVisible(bone, 0);
             }
         }
         Bone* bone = image->ts->skeleton->bones;

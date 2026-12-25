@@ -18,7 +18,7 @@ extern "C" { extern Vec4f lbl_803A92F0; }        // ambient colour as it was ask
 // Lighting is on, or may be switched on: its render state is not locked at 0.
 static inline int LightingEnabled()
 {
-    if (!fn_802B1C34(kRenderState_Lighting) && fn_802B1D60(kRenderState_Lighting)) return 0;
+    if (!RenderState__Get(kRenderState_Lighting) && RenderState__IsLocked(kRenderState_Lighting)) return 0;
     return lbl_803D6BE4[0];
 }
 
@@ -38,7 +38,7 @@ extern "C" void fn_802BA700(int) {}
 extern "C" void fn_802BA704() {}
 
 // Sets the ambient colour. The chip gets it 1.2 times as bright, and so does the caller's vector.
-extern "C" void fn_802BA708(Vec3f* color)
+extern "C" void HwLight__SetAmbient(Vec3f* color)
 {
     lbl_803A92F0.x = color->x;
     lbl_803A92F0.y = color->y;
@@ -57,7 +57,7 @@ extern "C" void fn_802BA708(Vec3f* color)
 
 // Adds a hardware light to the active ones if it is on and a slot is free. viewPos gets only the rotation of the view,
 // also for a point light.
-extern "C" void fn_802BA81C(HwLight* light)
+extern "C" void HwLight__AddToActive(HwLight* light)
 {
     if (lbl_8040584C >= kLightSlots) return;
     if ((light->flags & kHwLight_On) && (light->flags & (kHwLight_Point | kHwLight_Directional))) {
@@ -70,7 +70,7 @@ extern "C" void fn_802BA81C(HwLight* light)
 
 // Loads a light of the level into a slot, 1.1 times as bright. `attenuation` scales the falloff of a point light;
 // a directional light is scaled with the hardware lights.
-extern "C" void fn_802BA8E8(int slot, Light* light, float attenuation)
+extern "C" void HwLight__LoadLevelLight(int slot, Light* light, float attenuation)
 {
     GXLightObj obj;
     ColorF c;
@@ -93,7 +93,7 @@ extern "C" void fn_802BA8E8(int slot, Light* light, float attenuation)
                         light->quadraticAttenuation * attenuation);
         break;
     case kLight_Directional:
-        fn_8028ACEC(&changed, &scale);
+        SceneLights__GetChanged(&changed, &scale);
         c = light->color * light->intensity * scale;
         c = ColorF().SetScale(c, 1.1f);
         color.r = (int)(Min(c.r, 1.0f) * 255.0f);
@@ -130,13 +130,13 @@ extern "C" void HwLight__RemoveFromActive(HwLight* light)
 }
 
 // Loads the active hardware lights into their slots if they or the scale of their colours changed.
-extern "C" void fn_802BAEFC()
+extern "C" void HwLight__LoadActive()
 {
     if (!LightingEnabled()) return;
     if (!lbl_8040584C) return;
     int changed;
     float scale;
-    fn_8028ACEC(&changed, &scale);
+    SceneLights__GetChanged(&changed, &scale);
     if (!changed && !lbl_80405850) return;
     lbl_80406060 = 0;
     for (int i = 0; i < lbl_8040584C; i++) {
@@ -173,12 +173,12 @@ extern "C" void fn_802BAEFC()
             GXLoadLightObjImm(&obj, 1 << i);
         }
     }
-    fn_8028AD18();
+    SceneLights__ClearChanged();
     lbl_80405850 = 0;
 }
 
 // Updates viewPos of the active lights after a change of the view. Returns nothing.
-extern "C" int fn_802BB2BC()
+extern "C" int HwLight__UpdateViewPositions()
 {
     for (int i = 0; i < lbl_8040584C; i++) {
         HwLight* light = lbl_803DAA34[i];

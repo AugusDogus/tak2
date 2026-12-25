@@ -7,8 +7,8 @@
 #include "game/weapons.h"
 
 extern "C" {
-int PlaySound(const char* name, CActor* actor, int, float volume) asm("fn_801C0BA4");
-int fn_8008465C(CWeapon* self);
+int PlaySound(const char* name, CActor* actor, int, float volume) asm("Sfx__Play3DDefault");
+int CWeapon__GetRecordSize(CWeapon* self);
 }
 
 CWeapon::CWeapon(const TypeId& type) : CRigidBody(type)
@@ -73,7 +73,7 @@ void CWeapon::Setup(ModelRef* model, const MissileBodyDef* body, Weapon* newWeap
 }
 
 // Puts the body at a place with a velocity.
-extern "C" void fn_800842E0(CWeapon* self, const Mtx33* rot, const Vec3f* pos, const Vec3f* vel, const Vec3f* angVel)
+extern "C" void CWeapon__Launch(CWeapon* self, const Mtx33* rot, const Vec3f* pos, const Vec3f* vel, const Vec3f* angVel)
 {
     self->rot.Assign(*rot);
     self->pos = *pos;
@@ -100,9 +100,9 @@ void CWeapon::Protagonist_v25(F32 dt)
     AddLocalTorque(this, damping);
 }
 
-extern "C" void fn_8008462C(CActor* self, const char* sound, float volume) { PlaySound(sound, self, 0, volume); }
+extern "C" void Actor__PlaySound3D(CActor* self, const char* sound, float volume) { PlaySound(sound, self, 0, volume); }
 
 // Size of the part of the save record that CWeapon adds to the one of CRigidBody.
-extern "C" int fn_8008465C(CWeapon* self) { return 16; }
+extern "C" int CWeapon__GetRecordSize(CWeapon* self) { return 16; }
 
-int CWeapon::Actor_v22() { return fn_8008465C(this) + CRigidBody::Actor_v22(); }
+int CWeapon::Actor_v22() { return CWeapon__GetRecordSize(this) + CRigidBody::Actor_v22(); }

@@ -37,27 +37,27 @@ extern Vec3f lbl_803D613C;              // zero
 extern BreakSound lbl_803A0280[7];
 
 int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, float, float, int, float, float, int, int, int, int)
-    asm("ParticleEffect_Spawn");
-int PlaySoundAt(const char* name, const Vec3f* pos, int, int) asm("fn_801C0A78");
-void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("fn_80215348");
+    asm("ParticleEffect__Spawn");
+int PlaySoundAt(const char* name, const Vec3f* pos, int, int) asm("Sound__Play3D");
+void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 CSimple* CreateActor(const char* type, const char* model, const char*, const char*, const Vec3f& pos, int visibilitySet, float yaw)
-    asm("fn_80099780");
+    asm("Simple__CreateFromType");
 
-void fn_8008D518(CExploder* self);
-void fn_8008D7F0(CExploder* self, const Vec3f& push);
-void fn_8008E2D4(CExploder* self, const Vec3f& push);
-void fn_8008E868(CExploder* self);
-void fn_8008EC84(CExploder* self, const Vec3f& target, const Vec3f& impact);
-void fn_8008F3E8(CExploder* self);
-void fn_8008F990(CExploder* self, int count, const Vec3f& vel);
-void fn_8008FAFC(CExploder* self, int count);
-void fn_80090034(CExploder* self);
-void fn_80090BC4(CExploder* self);
-void fn_80091754(CExploder* self);
-void fn_800922E4(CExploder* self, float delay);
-void fn_80092420(CExploder* self);
-int fn_80092678(CExploder* self);
-int fn_800929F8(CExploder* self);
+void CExploder__BreakInPlace(CExploder* self);
+void CExploder__Break(CExploder* self, const Vec3f& push);
+void CExploder__BreakPinata(CExploder* self, const Vec3f& push);
+void CExploder__BreakGunk(CExploder* self);
+void CExploder__BreakToward(CExploder* self, const Vec3f& target, const Vec3f& impact);
+void CExploder__SpawnContents(CExploder* self);
+void CExploder__DropFeathers(CExploder* self, int count, const Vec3f& vel);
+void CExploder__ScatterFeathers(CExploder* self, int count);
+void CExploder__SpawnFloatersRR1(CExploder* self);
+void CExploder__SpawnFloatersRR2(CExploder* self);
+void CExploder__SpawnFloatersRR3(CExploder* self);
+void CExploder__RemoveBroken(CExploder* self, float delay);
+void CExploder__UpdateRespawn(CExploder* self);
+int CExploder__IsRespawnBlocked(CExploder* self);
+int CExploder__GetOwnSaveSize(CExploder* self);
 }
 
 #define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
@@ -66,7 +66,7 @@ static inline bool HasLayer(const Flags& layers, const Flags& layer) { return (l
 static inline int HasType(const CSimple* actor, int type) { return actor->actorType == type; }
 static inline void SendEvent(int id, CActor* data, CActor* sender, EventHandler* to)
 {
-    CEventDispatcher_Send((char*)&gEvents, id, (int)data, sender, to);
+    CEventDispatcher__Send((char*)&gEvents, id, (int)data, sender, to);
 }
 
 // Tells the AI script of the object how many hits are left.
@@ -83,7 +83,7 @@ void CExploder::Protagonist_v33(CActor* other, Contact* contact)
 {
     if (landingBreaks) {
         if (LenSq(oldVel) > 4.0f) {
-            fn_8008D7F0(this, vel);
+            CExploder__Break(this, vel);
             return;
         }
     }
@@ -95,12 +95,12 @@ void CExploder::Protagonist_v33(CActor* other, Contact* contact)
             return;
         case 0x36:      // egg
             if (!exploderBreaks) return;
-            fn_8008D7F0(this, lbl_803D613C);
+            CExploder__Break(this, lbl_803D613C);
             return;
         case 0x3B:      // catapult stone
             if (!specialAttacks) return;
             if (specialAttackType != kSpecialCatapultStone) return;
-            fn_8008D7F0(this, lbl_803D613C);
+            CExploder__Break(this, lbl_803D613C);
             return;
         default: {
             if (!projectileBreaks) {
@@ -112,14 +112,14 @@ void CExploder::Protagonist_v33(CActor* other, Contact* contact)
             SetY(down, -1.0f);
             hitsLeft--;
             if (hitsLeft <= 0) {
-                if (pinata) fn_8008F990(this, 4, down);
+                if (pinata) CExploder__DropFeathers(this, 4, down);
                 if (alchemyBush) {
-                    if (hitsLeft == 0) fn_8008F3E8(this);
+                    if (hitsLeft == 0) CExploder__SpawnContents(this);
                 } else
-                    fn_8008D7F0(this, down);
+                    CExploder__Break(this, down);
             } else {
-                if (pinata) fn_8008F990(this, 2, down);
-                if (alchemyBush) fn_8008F3E8(this);
+                if (pinata) CExploder__DropFeathers(this, 2, down);
+                if (alchemyBush) CExploder__SpawnContents(this);
                 if (strcasecmp(name, "spawn generator exp") == 0) CMover::HandleEvent(0x200A3, 0, this);
             }
             return;
@@ -130,13 +130,13 @@ void CExploder::Protagonist_v33(CActor* other, Contact* contact)
         if (avatarBreaks != 1) return;
         if (subType >= EXPLODER_LOG_JAM_A && subType <= EXPLODER_RR3_BREAKABLE_B) {
             Vec3f push = other->vel;
-            fn_8008D7F0(this, push);
+            CExploder__Break(this, push);
             if (riverFloatersCollide != 1) return;
-            if (subType == EXPLODER_LOG_JAM_A || subType == EXPLODER_LOG_JAM_B) fn_80090034(this);
-            else if (subType == EXPLODER_RR2_BREAKABLE_A || subType == EXPLODER_RR2_BREAKABLE_B) fn_80090BC4(this);
-            else if (subType == EXPLODER_RR3_BREAKABLE_A || subType == EXPLODER_RR3_BREAKABLE_B) fn_80091754(this);
+            if (subType == EXPLODER_LOG_JAM_A || subType == EXPLODER_LOG_JAM_B) CExploder__SpawnFloatersRR1(this);
+            else if (subType == EXPLODER_RR2_BREAKABLE_A || subType == EXPLODER_RR2_BREAKABLE_B) CExploder__SpawnFloatersRR2(this);
+            else if (subType == EXPLODER_RR3_BREAKABLE_A || subType == EXPLODER_RR3_BREAKABLE_B) CExploder__SpawnFloatersRR3(this);
         } else
-            fn_8008D518(this);
+            CExploder__BreakInPlace(this);
         return;
     }
     if (HasLayer(other->category, kLayer00000002)) {
@@ -146,7 +146,7 @@ void CExploder::Protagonist_v33(CActor* other, Contact* contact)
             SendEvent(0x20036, 0, this, catapult);
             Vec3f push(0.0f, 0.0f, catapult->CRigidBody::state.vel.Length() * 1.5f);
             push = push * catapult->Rot();
-            fn_8008D7F0(this, push);
+            CExploder__Break(this, push);
         } else if (IsType(other, kClass_Mover)) {
             CMover* mount = (CMover*)other;
             if (mount->actorType != ACTOR_RHINO && mount->actorType != ACTOR_BOAR) return;
@@ -158,13 +158,13 @@ void CExploder::Protagonist_v33(CActor* other, Contact* contact)
             }
             Vec3f push(0.0f, 0.0f, speed * 1.5f);
             push = push * mount->Rot();
-            fn_8008D7F0(this, push);
+            CExploder__Break(this, push);
         }
     } else if (IsType(other, kClass_Mover)) {
         CMover* mover = (CMover*)other;
         if (riftBreaks) {
             if (mover->actorType != ACTOR_RIFT_KILL_FLOATER) return;
-            fn_8008EC84(this, mover->CActor::pos, Unit(mover->rot.Fwd()));
+            CExploder__BreakToward(this, mover->CActor::pos, Unit(mover->rot.Fwd()));
         } else {
             if (mover->actorType != ACTOR_EXPLODINGDUMMY) return;
             SendEvent(0x20036, 0, this, mover);
@@ -212,16 +212,16 @@ int CExploder::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* 
                 }
                 hitsLeft--;
                 if (hitsLeft <= 0) {
-                    if (pinata) fn_8008FAFC(this, 6);
+                    if (pinata) CExploder__ScatterFeathers(this, 6);
                     away = From(this, by->pos);
                     away.Normalize();
                     away *= 1.5f;
-                    fn_8008E2D4(this, away);
+                    CExploder__BreakPinata(this, away);
                 } else {
-                    if (pinata) fn_8008FAFC(this, 3);
+                    if (pinata) CExploder__ScatterFeathers(this, 3);
                 }
             } else if (alchemyBush) {
-                if (hitsLeft > 0) fn_8008F3E8(this);
+                if (hitsLeft > 0) CExploder__SpawnContents(this);
                 hitsLeft--;
             } else {
                 hitCount++;
@@ -229,8 +229,8 @@ int CExploder::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* 
                     away = From(this, by->pos);
                     away.Normalize();
                     away *= 1.5f;
-                    if (HasType(this, ACTOR_CIRCUITGUNK) || HasType(this, ACTOR_CIRCUITFUSEGUNK)) fn_8008E868(this);
-                    else fn_8008D7F0(this, away);
+                    if (HasType(this, ACTOR_CIRCUITGUNK) || HasType(this, ACTOR_CIRCUITFUSEGUNK)) CExploder__BreakGunk(this);
+                    else CExploder__Break(this, away);
                 } else {
                     CMover::HandleEvent(0x200A3, 0, this);
                 }
@@ -248,16 +248,16 @@ void CExploder::Actor_v14()
     if (breakPending) {
         float left = breakDelay - gTime.dt;
         breakDelay = left;
-        if (!(left > 0.0f)) fn_8008D7F0(this, lbl_803D613C);
+        if (!(left > 0.0f)) CExploder__Break(this, lbl_803D613C);
     }
-    if (landingBreaks && percentSubmerged == 1.0f) fn_8008D7F0(this, lbl_803D613C);
+    if (landingBreaks && percentSubmerged == 1.0f) CExploder__Break(this, lbl_803D613C);
     CMover::Actor_v14();
 }
 
 void CExploder::Protagonist_v25(F32 dt)
 {
-    fn_80092420(this);
-    fn_801E4FF0(this);      // CMover::Protagonist_v25, without its dt
+    CExploder__UpdateRespawn(this);
+    CMover__BeginStep(this);      // CMover::Protagonist_v25, without its dt
 }
 
 static inline bool IsCarried(CSimple* actor)
@@ -307,7 +307,7 @@ void CExploder::HandleEvent(int id, void* data, CActor* sender)
                 if (!(LenXZ(away) >= attack->range)) {
                     away.Normalize();
                     away *= 1.5f;
-                    fn_8008D7F0(this, away);
+                    CExploder__Break(this, away);
                 }
             } else if (specialAttackType == kSpecialAreaAttack) {
                 if (attack->kind == 0x2E && !(LenXZ(away) >= attack->range)) {
@@ -315,7 +315,7 @@ void CExploder::HandleEvent(int id, void* data, CActor* sender)
                     else {
                         away.Normalize();
                         away *= 1.5f;
-                        fn_8008D7F0(this, away);
+                        CExploder__Break(this, away);
                     }
                 }
             } else if (specialAttackType == 3) {
@@ -324,7 +324,7 @@ void CExploder::HandleEvent(int id, void* data, CActor* sender)
                     else {
                         away.Normalize();
                         away *= 1.5f;
-                        fn_8008D7F0(this, away);
+                        CExploder__Break(this, away);
                     }
                 }
             }
@@ -350,13 +350,13 @@ void CExploder::HandleEvent(int id, void* data, CActor* sender)
     }
     if (id == 0x20142) {
         CActor* target = (CActor*)data;
-        fn_8008EC84(this, target->pos, Unit(target->rot.Fwd()));
+        CExploder__BreakToward(this, target->pos, Unit(target->rot.Fwd()));
         return;
     }
     if (id == (EVENT_TO_ACTORS | EVENT_FIND_TARGET)) {
         if (ts->flags & 1) return;
         FindTargetEvent* find = (FindTargetEvent*)data;
-        if (fn_8002F420(find, this)) find->found = this;
+        if (FindTargetEvent__TestActor(find, this)) find->found = this;
         return;
     }
     if (!intact) {
@@ -397,7 +397,7 @@ static inline void PlayBreakSound(CExploder* self)
     if (strcmp(self->soundName, "") == 0) {
         for (unsigned i = 0; i <= 6; i++) {
             if (strcasecmp(lbl_803A0280[i].basePiece, self->basePiece) == 0) {
-                Sfx_Play3D(lbl_803A0280[i].sound, self, lbl_803A0280[i].volume, 0.0f, 0);
+                Sfx__Play3D(lbl_803A0280[i].sound, self, lbl_803A0280[i].volume, 0.0f, 0);
                 break;
             }
         }
@@ -408,14 +408,14 @@ static inline void PlayBreakSound(CExploder* self)
 
 static inline void RemoveBroken(CExploder* self)
 {
-    fn_800922E4(self, 0.0f);
+    CExploder__RemoveBroken(self, 0.0f);
     self->intact = 0;
     self->breakPending = 0;
 }
 
 static inline void SendBroken(CExploder* self)
 {
-    CSimple_UpdateCollisionMask(self);
+    CSimple__UpdateCollisionMask(self);
     EventHandler& handler = *self;
     SendEvent(EVENT_TO_ACTORS | EVENT_BROKEN, self, self, &handler);
 }
@@ -428,7 +428,7 @@ static inline void SetMass(CRigidBody* body, float mass, float invMass)
 
 extern "C" {
 // Breaks the object into pieces that fall straight down.
-void fn_8008D518(CExploder* self)
+void CExploder__BreakInPlace(CExploder* self)
 {
     Vec3f at;
     Vec3f zero(0.0f, 0.0f, 0.0f);
@@ -438,7 +438,7 @@ void fn_8008D518(CExploder* self)
         Database__GetReferenceStorage(piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, zero, zero, self->pieceLifeTime,
                                            self->piecesCollide, self->piecesApplyLighting, 2.0f);
-        fn_80253E94((char*)gActorMgr, piece->debris);
+        Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
     }
     if (self->baseEmitter[0]) {
         Vec3f up;
@@ -455,7 +455,7 @@ void fn_8008D518(CExploder* self)
 
 // Breaks the object. The pieces fly up and to the sides in the river levels, down at the natural bridge and outwards
 // everywhere else; push is added to their velocity.
-void fn_8008D7F0(CExploder* self, const Vec3f& push)
+void CExploder__Break(CExploder* self, const Vec3f& push)
 {
     Vec3f at;
     for (BreakPiece* piece = self->pieces; piece; piece = piece->next) {
@@ -492,8 +492,8 @@ void fn_8008D7F0(CExploder* self, const Vec3f& push)
         Database__GetReferenceStorage(piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, vel, spin, self->pieceLifeTime,
                                            self->piecesCollide, self->piecesApplyLighting, 2.0f);
-        fn_80253E94((char*)gActorMgr, piece->debris);
-        if (self->pieceEmitter[0]) fn_800A09C4(piece->debris, self->pieceEmitter);
+        Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
+        if (self->pieceEmitter[0]) CShatterPieces__AttachEmitter(piece->debris, self->pieceEmitter);
         if (self->baseEmitter[0] && self->useAsPieceEffect) {
             Vec3f up;
             ZeroVec(up);
@@ -511,7 +511,7 @@ void fn_8008D7F0(CExploder* self, const Vec3f& push)
         PlayBreakEffect(self, at, &up);
     }
     PlayBreakSound(self);
-    if (self->spawn) fn_8008F3E8(self);
+    if (self->spawn) CExploder__SpawnContents(self);
     RemoveBroken(self);
     if (self->splashDamage) {
         BlastEvent blast;
@@ -521,14 +521,14 @@ void fn_8008D7F0(CExploder* self, const Vec3f& push)
         blast.radius = self->splashRadius;
         blast.power = self->splashDamageAmount;
         blast.knockUp = 1;
-        fn_801CA8D4(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_BLAST, &blast, self);
+        CEventDispatcher__SendToAll(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_BLAST, &blast, self);
         ShakeCamera(0.5f, 0.25f, 20.0f, 5.0f, 15.0f, gCameraMgr, self->CActor::pos);
     }
     SendBroken(self);
 }
 
 // Breaks a pinata: the pieces fly outwards faster and fade sooner.
-void fn_8008E2D4(CExploder* self, const Vec3f& push)
+void CExploder__BreakPinata(CExploder* self, const Vec3f& push)
 {
     Vec3f at;
     for (BreakPiece* piece = self->pieces; piece; piece = piece->next) {
@@ -545,8 +545,8 @@ void fn_8008E2D4(CExploder* self, const Vec3f& push)
         Database__GetReferenceStorage(piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, vel, spin, self->pieceLifeTime,
                                            self->piecesCollide, self->piecesApplyLighting, 0.5f);
-        fn_80253E94((char*)gActorMgr, piece->debris);
-        if (self->pieceEmitter[0]) fn_800A09C4(piece->debris, self->pieceEmitter);
+        Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
+        if (self->pieceEmitter[0]) CShatterPieces__AttachEmitter(piece->debris, self->pieceEmitter);
     }
     if (self->baseEmitter[0]) {
         Vec3f up;
@@ -557,7 +557,7 @@ void fn_8008E2D4(CExploder* self, const Vec3f& push)
         PlayBreakEffect(self, at, &up);
     }
     PlayBreakSound(self);
-    if (self->spawn) fn_8008F3E8(self);
+    if (self->spawn) CExploder__SpawnContents(self);
     RemoveBroken(self);
     if (self->splashDamage) {
         BlastEvent blast;
@@ -567,14 +567,14 @@ void fn_8008E2D4(CExploder* self, const Vec3f& push)
         blast.radius = self->splashRadius;
         blast.power = self->splashDamageAmount;
         blast.knockUp = 1;
-        fn_801CA8D4(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_BLAST, &blast, self);
+        CEventDispatcher__SendToAll(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_BLAST, &blast, self);
         ShakeCamera(0.5f, 0.25f, 20.0f, 5.0f, 15.0f, gCameraMgr, self->CActor::pos);
     }
     SendBroken(self);
 }
 
 // Breaks the gunk of a circuit: the pieces drop and spin.
-void fn_8008E868(CExploder* self)
+void CExploder__BreakGunk(CExploder* self)
 {
     Vec3f at;
     Vec3f vel;
@@ -591,8 +591,8 @@ void fn_8008E868(CExploder* self)
         Database__GetReferenceStorage(piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, vel, spin, self->pieceLifeTime,
                                            self->piecesCollide, self->piecesApplyLighting, 2.0f);
-        fn_80253E94((char*)gActorMgr, piece->debris);
-        if (self->pieceEmitter[0]) fn_800A09C4(piece->debris, self->pieceEmitter);
+        Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
+        if (self->pieceEmitter[0]) CShatterPieces__AttachEmitter(piece->debris, self->pieceEmitter);
     }
     if (self->baseEmitter[0]) {
         at = self->CActor::pos;
@@ -605,7 +605,7 @@ void fn_8008E868(CExploder* self)
 
 // Breaks the object into light pieces without collision that fly to target and turn across the direction of the impact.
 // Sets the gravity of the physics to 10 against that direction, and to -0.1 in y.
-void fn_8008EC84(CExploder* self, const Vec3f& target, const Vec3f& impact)
+void CExploder__BreakToward(CExploder* self, const Vec3f& target, const Vec3f& impact)
 {
     Vec3f at;
     Vec3f gravity;
@@ -615,7 +615,7 @@ void fn_8008EC84(CExploder* self, const Vec3f& target, const Vec3f& impact)
     SetY(gravity, -0.1f);
     up.Set(0.0f, 1.0f, 0.0f);
     side = -Cross(impact, up);
-    fn_8008BA90(self->basePiece, &self->pieces);
+    BreakPiece__FindAll(self->basePiece, &self->pieces);
     for (BreakPiece* piece = self->pieces; piece; piece = piece->next) {
         Vec3f vel;
         Vec3f spin;
@@ -634,8 +634,8 @@ void fn_8008EC84(CExploder* self, const Vec3f& target, const Vec3f& impact)
         Physics__SetGravity(gravity);
         SetMass(piece->debris, 0.001f, 1.0f / 0.001f);
         piece->debris->pushHint = lbl_8040706C;
-        fn_80253E94((char*)gActorMgr, piece->debris);
-        if (self->pieceEmitter[0]) fn_800A09C4(piece->debris, self->pieceEmitter);
+        Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
+        if (self->pieceEmitter[0]) CShatterPieces__AttachEmitter(piece->debris, self->pieceEmitter);
     }
     if (self->baseEmitter[0]) {
         Vec3f up;
@@ -646,9 +646,9 @@ void fn_8008EC84(CExploder* self, const Vec3f& target, const Vec3f& impact)
         PlayBreakEffect(self, at, &up);
     }
     PlayBreakSound(self);
-    if (self->spawn) fn_8008F3E8(self);
+    if (self->spawn) CExploder__SpawnContents(self);
     RemoveBroken(self);
-    CSimple_UpdateCollisionMask(self);
+    CSimple__UpdateCollisionMask(self);
 }
 }
 
@@ -658,7 +658,7 @@ void fn_8008EC84(CExploder* self, const Vec3f& target, const Vec3f& impact)
 extern "C" {
 // Spawns what the setting spawn_type names: 0x55 "feather", 0x57 "bluefeather" and "maxfeather", 0x5E "ALCMY_Animal",
 // 0x5F "ALCMY_Mineral", 0x65 "ALCMY_Vegetable", 0x67 "dreammana".
-void fn_8008F3E8(CExploder* self)
+void CExploder__SpawnContents(CExploder* self)
 {
     CPickup* pickup;
     switch (self->spawnType) {
@@ -666,7 +666,7 @@ void fn_8008F3E8(CExploder* self)
         Vec3f vel;
         ZeroVec(vel);
         SetY(vel, 4.0f);
-        fn_8009BF00(&self->CActor::pos, &vel, self->visibilitySet, -1, 10.0f);
+        Pickup__SpawnFeather(&self->CActor::pos, &vel, self->visibilitySet, -1, 10.0f);
         break;
     }
     case 0x57: {
@@ -702,9 +702,9 @@ void fn_8008F3E8(CExploder* self)
             scale.x = Random__FloatRange(0.75f, 1.25f);
             scale.y = Random__FloatRange(0.75f, 1.25f);
             scale.z = Random__FloatRange(0.75f, 1.25f);
-            fn_80206B40(animal, &scale, 0.01f, 0.0f, 0);
-            fn_8020B5C8(animal, 1);
-            fn_802052A4(animal, 0.5f);
+            CSimple__ScaleToTarget(animal, &scale, 0.01f, 0.0f, 0);
+            CSimple__HideShadow(animal, 1);
+            CSimple__SetBoxSizeY(animal, 0.5f);
         }
         break;
     }
@@ -717,11 +717,11 @@ void fn_8008F3E8(CExploder* self)
             pickup = new CPickup(PICKUP_ALCHEMY_MINERAL, at, self->visibilitySet);
             if (!pickup) return;
             pickup->vel = vel;
-            fn_8020B5C8(pickup, 1);
-            fn_80205190(pickup, 0.5f);
-            fn_802052A4(pickup, 0.5f);
-            fn_802053BC(pickup, 0.5f);
-            fn_801E4CF0(pickup, 0.1f);
+            CSimple__HideShadow(pickup, 1);
+            CSimple__SetBoxSizeX(pickup, 0.5f);
+            CSimple__SetBoxSizeY(pickup, 0.5f);
+            CSimple__SetBoxSizeZ(pickup, 0.5f);
+            CMover__SetStepUpHeight(pickup, 0.1f);
             switch (i) {
             case 0:
                 JITTER(at.x, self->Pos().x, 0.1f, 0.75f)
@@ -755,9 +755,9 @@ void fn_8008F3E8(CExploder* self)
         pickup = new CPickup(PICKUP_ALCHEMY_VEGETABLE, at, self->visibilitySet);
         if (!pickup) return;
         pickup->vel = vel;
-        fn_8009A874(pickup, 0);
-        fn_802052A4(pickup, 0.5f);
-        fn_801E4CF0(pickup, 0.1f);
+        CPickup__SetStationary(pickup, 0);
+        CSimple__SetBoxSizeY(pickup, 0.5f);
+        CMover__SetStepUpHeight(pickup, 0.1f);
         break;
     }
     }
@@ -791,7 +791,7 @@ static inline Vec3f NodeVel(const DynamicBoneChain* chain, int i)
 extern "C" {
 // Drops feathers with the velocity vel from the end of the bone chain, or beside the object if it has none. The sign starts
 // at 0, so they are never moved to the positive side.
-void fn_8008F990(CExploder* self, int count, const Vec3f& vel)
+void CExploder__DropFeathers(CExploder* self, int count, const Vec3f& vel)
 {
     for (int i = 0; i < count; i++) {
         Vec3f at;
@@ -806,12 +806,12 @@ void fn_8008F990(CExploder* self, int count, const Vec3f& vel)
             Self(at).z = ScatterZ(self->Pos().z, sign);
             Self(at).y = self->Pos().y - 1.0f;
         }
-        fn_8009BF00(&at, (Vec3f*)&vel, self->visibilitySet, -1, 10.0f);
+        Pickup__SpawnFeather(&at, (Vec3f*)&vel, self->visibilitySet, -1, 10.0f);
     }
 }
 
 // The same with a random velocity for each. From a chain they fly off its end, turned by 2 to 4 radians.
-void fn_8008FAFC(CExploder* self, int count)
+void CExploder__ScatterFeathers(CExploder* self, int count)
 {
     for (int i = 0; i < count; i++) {
         Vec3f vel;
@@ -841,7 +841,7 @@ void fn_8008FAFC(CExploder* self, int count)
             at.z = ScatterZ(self->Pos().z, sign);
             at.y = self->Pos().y - 1.0f;
         }
-        fn_8009BF00(&at, &vel, self->visibilitySet, -1, 10.0f);
+        Pickup__SpawnFeather(&at, &vel, self->visibilitySet, -1, 10.0f);
     }
 }
 }
@@ -851,8 +851,8 @@ void fn_8008FAFC(CExploder* self, int count)
     {                                                                                                                    \
         floater = CreateActor("River Floater", model, "", "", pos, -1, yaw);                                             \
         if (!floater) return;                                                                                            \
-        fn_800DF4AC(floater, self->riverFloaterLifespan);                                                                \
-        fn_800DF4B4(floater, self->riverId);                                                                             \
+        CRiverFloater__SetLifeTime(floater, self->riverFloaterLifespan);                                                                \
+        CRiverFloater__SetRiverId(floater, self->riverId);                                                                             \
     }
 
 // Spawns the floater that riverFloaters[slot] asks for. The six models of a river have the numbers from `first` on.
@@ -875,12 +875,12 @@ void fn_8008FAFC(CExploder* self, int count)
 static inline void SetCollisionLayers(CSimple* actor, Flags layers)
 {
     actor->collisionLayers = layers.Only(kLayer1FBFFFFF.Plus(kLayer00400000));
-    CSimple_UpdateCollisionMask(actor);
+    CSimple__UpdateCollisionMask(actor);
 }
 
 extern "C" {
 // River Run 1: up to five floaters in a diagonal row through the object. The first one that fails ends it.
-void fn_80090034(CExploder* self)
+void CExploder__SpawnFloatersRR1(CExploder* self)
 {
     CSimple* floater;
     SPAWN_FLOATER(0, "RR1", 1, self->CActor::pos, 0.0f)
@@ -891,7 +891,7 @@ void fn_80090034(CExploder* self)
 }
 
 // River Run 2.
-void fn_80090BC4(CExploder* self)
+void CExploder__SpawnFloatersRR2(CExploder* self)
 {
     CSimple* floater;
     SPAWN_FLOATER(0, "RR2", 7, self->CActor::pos, 0.0f)
@@ -902,7 +902,7 @@ void fn_80090BC4(CExploder* self)
 }
 
 // River Run 3.
-void fn_80091754(CExploder* self)
+void CExploder__SpawnFloatersRR3(CExploder* self)
 {
     CSimple* floater;
     SPAWN_FLOATER(0, "RR3", 13, self->CActor::pos, 0.0f)
@@ -914,66 +914,66 @@ void fn_80091754(CExploder* self)
 
 // Takes the broken object away after a delay. One that respawns, the gunk, the cages and everything in Catapult Chaos are
 // only hidden. The first avatar stops standing on it or hanging from it.
-void fn_800922E4(CExploder* self, float delay)
+void CExploder__RemoveBroken(CExploder* self, float delay)
 {
     if (self->actorType == ACTOR_CIRCUITGUNK || HasType(self, ACTOR_CIRCUITFUSEGUNK) || self->actorType == ACTOR_CAGE) {
         self->Actor_v11(1);
-        fn_80252418(self);
+        CProtagonist__DisableCollision(self);
     } else if (self->respawn || gWorld->setup->level == LEVEL_D_PULT) {
         self->Actor_v11(1);
-        fn_80252418(self);
-        fn_802E8418(gShadows, self->shadow, 0.0f, 0.01f);
+        CProtagonist__DisableCollision(self);
+        Render__FadeShadow(gShadows, self->shadow, 0.0f, 0.01f);
         self->respawnPending = 0;
         self->respawnLeft = self->respawnTime;
     } else {
-        CActor_MarkForDeath(self, delay);
+        CActor__MarkForDeath(self, delay);
     }
     GP(AvatarMode)* modes = gWorld->GetPlayer(0)->modes;
     if (((AvatarModeRoam*)modes[AVATAR_MODE_ROAM])->ground == self) {
-        fn_8013C2A4(modes[AVATAR_MODE_ROAM], 0);
-        fn_80252418(self);
+        AvatarModeRoam__SetGround(modes[AVATAR_MODE_ROAM], 0);
+        CProtagonist__DisableCollision(self);
     }
     if (((AvatarModeLedge*)modes[AVATAR_MODE_LEDGE])->hang.base == self)
-        fn_80128EE8((char*)&((AvatarModeLedge*)modes[AVATAR_MODE_LEDGE])->hang);
+        AvatarLedgeState__LetGo((char*)&((AvatarModeLedge*)modes[AVATAR_MODE_LEDGE])->hang);
 }
 
 // Counts down to the respawn. The object then waits until nothing is near, and grows from nothing in 1.5 seconds.
-void fn_80092420(CExploder* self)
+void CExploder__UpdateRespawn(CExploder* self)
 {
     if (!self->respawn) return;
     if (self->respawnLeft > 0.0f) {
         Approach(self->respawnLeft, 0.0f, gTime.dt);
         if (self->respawnLeft == 0.0f) self->respawnPending = 1;
     }
-    if (self->respawnPending && !self->respawnBlocked && !fn_80092678(self)) {
+    if (self->respawnPending && !self->respawnBlocked && !CExploder__IsRespawnBlocked(self)) {
         self->respawnPending = 0;
         self->intact = 1;
         self->breakPending = 0;
         self->Actor_v11(0);
-        fn_802523D0(self);
-        CSimple_UpdateCollisionMask(self);
+        CProtagonist__EnableCollision(self);
+        CSimple__UpdateCollisionMask(self);
         Vec3f scale;
         scale.Set(0.001f, 0.001f, 0.001f);
-        fn_8020679C(self, &scale);
+        CSimple__SetScale(self, &scale);
         scale.Set(1.0f, 1.0f, 1.0f);
-        fn_80206B40(self, &scale, 1.5f, 0.0f, 0);
-        fn_802E8418(gShadows, self->shadow, 1.0f, 2.5f);
+        CSimple__ScaleToTarget(self, &scale, 1.5f, 0.0f, 0);
+        Render__FadeShadow(gShadows, self->shadow, 1.0f, 2.5f);
         SpawnEffect(self->respawnPartfx, &self->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         PlaySoundAt(self->respawnSoundName, &self->CActor::pos, 0, 0);
     }
 }
 
 // Makes it move and collide like any other mover (setting MovesInWorld).
-void fn_80092600(CExploder* self)
+void CExploder__SetMovesInWorld(CExploder* self)
 {
     self->pushHint = 0;
     self->category |= kLayer01000000;
     SetCollisionLayers(self, kLayer10000000);
-    fn_801E3D78(self, 0);
+    CFloater__SetStationary(self, 0);
 }
 
 // Is a mover, an avatar or a missile within 2 units?
-int fn_80092678(CExploder* self)
+int CExploder__IsRespawnBlocked(CExploder* self)
 {
     CQuerySphere query;
     SphereShape& sphere = query.sphere;
@@ -985,14 +985,14 @@ int fn_80092678(CExploder* self)
 }
 
 // CExploder::GetTypeName. As a member it would emit the vtables here.
-extern "C" const char* fn_800929EC(CExploder* self) { return "Exploder"; }
+extern "C" const char* CExploder__GetTypeName(CExploder* self) { return "Exploder"; }
 
-extern "C" int fn_800929F8(CExploder* self) { return 16; }
+extern "C" int CExploder__GetOwnSaveSize(CExploder* self) { return 16; }
 
-int CExploder::Actor_v22() { return fn_800929F8(this) + CMover::Actor_v22(); }
+int CExploder::Actor_v22() { return CExploder__GetOwnSaveSize(this) + CMover::Actor_v22(); }
 
 int CExploder::Actor_v23(void* record, int save)
 {
-    CMover::Actor_v23((char*)record + fn_800929F8(this), save);
+    CMover::Actor_v23((char*)record + CExploder__GetOwnSaveSize(this), save);
     return CExploder::Actor_v22();
 }

@@ -160,7 +160,7 @@ struct TrampolineRiders {
 };
 SIZE_CHECK(TrampolineRiders, 0x18);
 
-// Phase of the oscillation, see fn_800A8C2C.
+// Phase of the oscillation, see CTrampoline__Move.
 enum TrampolineMode {
     kTrampolineDriven = 0,          // grows towards the asymptote speed
     kTrampolineFree = 1,

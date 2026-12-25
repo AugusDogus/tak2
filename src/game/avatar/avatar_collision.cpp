@@ -57,7 +57,7 @@ extern S32 lbl_80407084;                // 0: ignored
 extern S32 lbl_80407090;                // 4: the avatar has to be pushed out of the contact
 extern S32 lbl_80407094;                // 3: it was pushed out
 
-int fn_80114794(CAvatar* self, CActor* other, Contact** contact, int test, F32* share);
+int CAvatar__NeedsPushOut(CAvatar* self, CActor* other, Contact** contact, int test, F32* share);
 void AvatarSetScriptVarFloat(CAvatar* self, const char* name, float value, int thread);
 }
 
@@ -71,7 +71,7 @@ void CAvatar::Actor_v12()
     Vec3f hi;
     state->AvatarState_v13();
     NearbyShapes nearby;
-    if (fn_8023CF50(this, &lo, &hi)) {
+    if (CActor__GetChainBounds(this, &lo, &hi)) {
         gCollision->pool.Rewind();
         CQueryAabb query;
         query.Ignore(this);
@@ -79,19 +79,19 @@ void CAvatar::Actor_v12()
         query.box.Set(lo, hi);
         nearby.Collect(gCollision->Find(&query));
     }
-    fn_8023D020(this, &nearby);
+    CActor__SetChainUpdateMode(this, &nearby);
     if (mode != AVATAR_MODE_SWIM) AvatarSetScriptVarFloat(this, "currentTime", gTime.time, TS_THREAD_ANIM);
     if (stunTime > 0.0f) forceAnimation = 1;
-    fn_8023CA50(this, forceAnimation, 0);
+    CActor__Animate(this, forceAnimation, 0);
     forceAnimation = 0;
     Actor_v20();
     ts->UpdateBounds();
-    if (!(gGame->cutscenePlayer->flags & 0x800)) fn_8011E3FC((char*)&weapons);     // not while a cutscene runs
-    if (Protagonist_v36()) fn_80251F14(this);
+    if (!(gGame->cutscenePlayer->flags & 0x800)) AvatarWeapons__UpdateWeapon((char*)&weapons);     // not while a cutscene runs
+    if (Protagonist_v36()) CProtagonist__UpdateVolumes(this);
 }
 
 // CAvatar::StageEntity_v01. The state chooses the shapes, the box of the avatar if it has no choice.
-extern "C" CollisionInterface* fn_80113E44(CAvatar* self, CStageEntity* other)
+extern "C" CollisionInterface* CAvatar__GetCollisionInterface(CAvatar* self, CStageEntity* other)
 {
     if (other == self->ignoreActor) return 0;
     CollisionInterface* shapes = self->state->AvatarState_v14(other);
@@ -126,9 +126,9 @@ int CAvatar::Protagonist_v31(CActor* other, Contact* contact, int arg)
         F32 front;
         Vec3f point;
         Vec3f normal;
-        if (!fn_80114794(this, other, &contact, arg, &share) || !Contact__GetPlane(contact, &point, &normal))
+        if (!CAvatar__NeedsPushOut(this, other, &contact, arg, &share) || !Contact__GetPlane(contact, &point, &normal))
             return lbl_80407084;
-        fn_802C217C(contact, &point, &normal, &back, &front);
+        Contact__GetDepths(contact, &point, &normal, &back, &front);
         float push = 0.01f;
         if (this == contact->b) {
             Negate(normal);
@@ -153,11 +153,11 @@ int CAvatar::Protagonist_v32(CActor* other, Contact* contact)
     if (healthState > 2) return 0;
     if (IsType(other, kClass_Rope)) {
         int current = mode;
-        if (current == AVATAR_MODE_ROAM || current == AVATAR_MODE_SWIM) return fn_80143CD8((char*)&ropeMode, other);
+        if (current == AVATAR_MODE_ROAM || current == AVATAR_MODE_SWIM) return AvatarModeRope__TryRetrieve((char*)&ropeMode, other);
     }
     if (IsType(other, kClass_Zipline)) {
         int current = mode;
-        if (current == AVATAR_MODE_ROAM || current == AVATAR_MODE_SWIM) return fn_80153C34((char*)&ziplineMode, other);
+        if (current == AVATAR_MODE_ROAM || current == AVATAR_MODE_SWIM) return AvatarModeZipline__TryGrab((char*)&ziplineMode, other);
     }
     return state->AvatarState_v17(other, contact);
 }
@@ -168,7 +168,7 @@ void CAvatar::Protagonist_v33(CActor* other, Contact* contact)
 {
     if (kClass_Simple[0].Is(other->type.value) && ((CSimple*)other)->actorType == ACTOR_RIFT_KILL_FLOATER &&
         mode != AVATAR_MODE_INTERACT) {
-        CEventDispatcher_Send((char*)&gEvents, EVENT_TO_ACTORS | 0xEE, 0, this, Handler(other));
+        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | 0xEE, 0, this, Handler(other));
         interactMode.state.goal = Unit(other->rot.Fwd());
         interactMode.state.goal *= -13.0f;
         interactMode.state.goal += Center((CSimple*)other);
@@ -177,9 +177,9 @@ void CAvatar::Protagonist_v33(CActor* other, Contact* contact)
         interactMode.state.goalVelocity *= 6.5f;
         interactMode.state.unk_278 = 0;
         AddY(pos, 0.1f);
-        fn_80146D00((char*)&interactMode.state, kInteractRiftKill);
-        CActor_MarkForDeath(this, 3.5f);
-        if (camera->stack.CurrentId() == kStickCam) ((StickCamera*)CameraList_Find(&camera->stack, kStickCam))->eyeLocked = 1;
+        AvatarInteractState__Start((char*)&interactMode.state, kInteractRiftKill);
+        CActor__MarkForDeath(this, 3.5f);
+        if (camera->stack.CurrentId() == kStickCam) ((StickCamera*)CameraList__Find(&camera->stack, kStickCam))->eyeLocked = 1;
     }
     state->Touch(other, contact);
 }
@@ -187,7 +187,7 @@ void CAvatar::Protagonist_v33(CActor* other, Contact* contact)
 extern "C" {
 // Whether the avatar has to move out of a contact, 0 if not. With `test` the two are tested again and *contact becomes
 // the new contact. *share: 0 if the avatar only moves back to the plane of the contact, -1 if by the whole overlap.
-int fn_80114794(CAvatar* self, CActor* other, Contact** contact, int test, F32* share)
+int CAvatar__NeedsPushOut(CAvatar* self, CActor* other, Contact** contact, int test, F32* share)
 {
     *share = -1.0f;
     if (IsType(other, kClass_Protagonist)) {
@@ -201,7 +201,7 @@ int fn_80114794(CAvatar* self, CActor* other, Contact** contact, int test, F32* 
             if (test) {
                 MarkPool* pool = &gCollision->pool;
                 pool->Rewind();
-                *contact = (Contact*)fn_8021EC98(self, other, pool);
+                *contact = (Contact*)CStageEntity__TestContact(self, other, pool);
                 if (!*contact) return 0;
             } else if (self == (*contact)->a) {
                 *share = 0.0f;
@@ -219,8 +219,8 @@ int CAvatar::Damage(CActor* by, int kind, Vec3f* point, int normal, F32 damage, 
     charge = 0.0f;
     bool removed = false;
     if (by->dying && by->holdCount <= 0) removed = true;
-    if (!removed) CEventDispatcher_SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | 0x37, 0, this, by);
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_LEVEL | 0x37, 0, this, 0);
+    if (!removed) CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | 0x37, 0, this, by);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0x37, 0, this, 0);
     if (invulnerableTime == 0.0f && mode != AVATAR_MODE_NONE)
         ((HitMode*)(AvatarMode*)modes[mode])->Hit(*point, *(Vec3f*)normal, force, damage, kind, -1, c);
     return 1;
@@ -240,7 +240,7 @@ int CAvatar::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* no
             weapon->deflected = 1;
             ProjectileWeaponDef* def = (ProjectileWeaponDef*)(WeaponDef*)weapon->def;
             if (def->missile.blockEffect)
-                ParticleEffect_Spawn(def->missile.blockEffect, point, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                ParticleEffect__Spawn(def->missile.blockEffect, point, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             return 0;
         }
     }
@@ -261,4 +261,4 @@ int CAvatar::ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int part) 
 ActorInterface* CAvatar::ActorInterface_v18() { return state->AvatarState_v19(); }
 
 // Computes noCollide: keeps the value that is there.
-extern "C" void fn_80115010(CAvatar* self) { self->noCollideValue.valid = 1; }
+extern "C" void CAvatar__ComputeNoCollide(CAvatar* self) { self->noCollideValue.valid = 1; }

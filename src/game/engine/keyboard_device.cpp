@@ -48,8 +48,8 @@ public:
 OFFSET_CHECK(KeyboardDevice, layout, 0xF0);
 
 extern "C" {
-void fn_801AC6B8(KeyboardDevice* self, F32* axis, int positiveKey, int negativeKey);
-void fn_801AC6C8(KeyboardDevice* self, int key, int code);
+void KeyboardDevice__ReadAxis(KeyboardDevice* self, F32* axis, int positiveKey, int negativeKey);
+void KeyboardDevice__ReadKey(KeyboardDevice* self, int key, int code);
 }
 
 int KeyboardDevice::SetResponse(int axis, int curve, float gain, float lead, float tail) { return 1; }
@@ -58,36 +58,36 @@ int KeyboardDevice::IsConnected() { return 1; }
 
 void KeyboardDevice::BeginFrame() {
     KeyboardLayout* k = &layout;
-    fn_801AC6B8(this, &axes[PADAXIS_STICK_Y], k->stickUp, k->stickDown);
-    fn_801AC6B8(this, &axes[PADAXIS_STICK_X], k->stickRight, k->stickLeft);
-    fn_801AC6B8(this, &axes[PADAXIS_C_Y], k->cUp, k->cDown);
-    fn_801AC6B8(this, &axes[PADAXIS_C_X], k->cRight, k->cLeft);
-    fn_801AC6C8(this, PADKEY_DOWN, k->down);
-    fn_801AC6C8(this, PADKEY_UP, k->up);
-    fn_801AC6C8(this, PADKEY_LEFT, k->left);
-    fn_801AC6C8(this, PADKEY_RIGHT, k->right);
-    fn_801AC6C8(this, PADKEY_B, k->b);
-    fn_801AC6C8(this, PADKEY_A, k->a);
-    fn_801AC6C8(this, PADKEY_X, k->x);
-    fn_801AC6C8(this, PADKEY_Y, k->y);
-    fn_801AC6C8(this, PADKEY_L, k->l);
-    fn_801AC6C8(this, PADKEY_R, k->r);
-    fn_801AC6C8(this, 11, k->key11);
-    fn_801AC6C8(this, 12, k->key12);
-    fn_801AC6C8(this, 15, k->key15);
-    fn_801AC6C8(this, 16, k->key16);
-    fn_801AC6C8(this, PADKEY_START, k->start);
-    fn_801AC6C8(this, 14, k->key14);
+    KeyboardDevice__ReadAxis(this, &axes[PADAXIS_STICK_Y], k->stickUp, k->stickDown);
+    KeyboardDevice__ReadAxis(this, &axes[PADAXIS_STICK_X], k->stickRight, k->stickLeft);
+    KeyboardDevice__ReadAxis(this, &axes[PADAXIS_C_Y], k->cUp, k->cDown);
+    KeyboardDevice__ReadAxis(this, &axes[PADAXIS_C_X], k->cRight, k->cLeft);
+    KeyboardDevice__ReadKey(this, PADKEY_DOWN, k->down);
+    KeyboardDevice__ReadKey(this, PADKEY_UP, k->up);
+    KeyboardDevice__ReadKey(this, PADKEY_LEFT, k->left);
+    KeyboardDevice__ReadKey(this, PADKEY_RIGHT, k->right);
+    KeyboardDevice__ReadKey(this, PADKEY_B, k->b);
+    KeyboardDevice__ReadKey(this, PADKEY_A, k->a);
+    KeyboardDevice__ReadKey(this, PADKEY_X, k->x);
+    KeyboardDevice__ReadKey(this, PADKEY_Y, k->y);
+    KeyboardDevice__ReadKey(this, PADKEY_L, k->l);
+    KeyboardDevice__ReadKey(this, PADKEY_R, k->r);
+    KeyboardDevice__ReadKey(this, 11, k->key11);
+    KeyboardDevice__ReadKey(this, 12, k->key12);
+    KeyboardDevice__ReadKey(this, 15, k->key15);
+    KeyboardDevice__ReadKey(this, 16, k->key16);
+    KeyboardDevice__ReadKey(this, PADKEY_START, k->start);
+    KeyboardDevice__ReadKey(this, 14, k->key14);
 }
 
 void KeyboardDevice::EndFrame() {}
 
 extern "C" {
 // Sets an axis from a pair of keys: always centred here.
-void fn_801AC6B8(KeyboardDevice* self, F32* axis, int positiveKey, int negativeKey) { *axis = 0.0f; }
+void KeyboardDevice__ReadAxis(KeyboardDevice* self, F32* axis, int positiveKey, int negativeKey) { *axis = 0.0f; }
 
 // Sets a button from a key: always released here.
-void fn_801AC6C8(KeyboardDevice* self, int key, int code) {
+void KeyboardDevice__ReadKey(KeyboardDevice* self, int key, int code) {
     self->keys[key].was = self->keys[key].now;
     self->keys[key].now = 0;
 }

@@ -11,7 +11,7 @@
 extern "C" {
 extern const char* lbl_80390AEC[18];                // "arena1" to "arena18", the pictures of the mini games
 extern S32 lbl_80405F88;                            // state of the random numbers
-void OpenHintBox(PauseMenu* hud, const char* text) asm("fn_8005EF08");
+void OpenHintBox(PauseMenu* hud, const char* text) asm("PauseMenu__OpenHintBox");
 }
 
 static inline TextItem* Text(MenuItem* item) { return (TextItem*)item; }
@@ -46,10 +46,10 @@ void DinkyTemple__GetNumberOfRounds(ts_Actor* ts, int thread) { ts_PushInt(ts, t
 void DinkyTemple__SetNumberOfRounds(ts_Actor* ts, int thread) { gGame->dinkyTemple->numRounds = ts_PopInt(ts, thread); }
 
 void DinkyTemple__StartDinkyGame() {
-    int character = fn_8004E554(gGame->dinkyTemple->characters[0]);
+    int character = DinkyTemple__GetCharacterModel(gGame->dinkyTemple->characters[0]);
     CGameMgr* game = gGame;
     game->characters[0] = character;
-    if (game->twoPlayers) gGame->characters[1] = fn_8004E554(game->dinkyTemple->characters[1]);
+    if (game->twoPlayers) gGame->characters[1] = DinkyTemple__GetCharacterModel(game->dinkyTemple->characters[1]);
     gGame->dinkyTemple->StartGame();
 }
 
@@ -59,7 +59,7 @@ void DinkyTemple__LeaveDinkyTemple() {
     CWorld* world = gWorld;
     gGame->menuDevice = 0;
     world->hud->OpenMessage("Leave the Temple", "Do you want to leave the Temple?", "Leave", "Stay", 0x16D, 0x16E,
-                            (PauseMenu::ResultFunction)fn_8005CBE4, 0, 0);
+                            (PauseMenu::ResultFunction)PauseMenu__ResultCallback, 0, 0);
 }
 
 void DinkyTemple__PromptForReset() {
@@ -69,12 +69,12 @@ void DinkyTemple__PromptForReset() {
         gWorld->hud->OpenMessage("Restart the Temple",
                                  "Do you want to restart the temple?  All current Dinky Game settings will be lost.",
                                  "Restart Temple", "Return to Challenge", 0x181, 0x17D,
-                                 (PauseMenu::ResultFunction)fn_8005CBE4, 0, 0);
+                                 (PauseMenu::ResultFunction)PauseMenu__ResultCallback, 0, 0);
     else
         gWorld->hud->OpenMessage("Restart the Temple",
                                  "Do you want to restart the temple?  All current Dinky Game settings will be lost.",
                                  "Restart Temple", "Return to Free Mode", 0x181, 0x17D,
-                                 (PauseMenu::ResultFunction)fn_8005CBE4, 0, 0);
+                                 (PauseMenu::ResultFunction)PauseMenu__ResultCallback, 0, 0);
 }
 
 // Not the number but whether there are two players; the same for the next function.
@@ -83,7 +83,7 @@ void DinkyTemple__SetNumberOfPlayers(ts_Actor* ts, int thread) { gGame->twoPlaye
 void DinkyTemple__GetNumberOfPlayers(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, gGame->twoPlayers); }
 
 void DinkyTemple__ChracterUnlocked(ts_Actor* ts, int thread) {
-    int unlocked = fn_8004E460(ts_PopInt(ts, thread));
+    int unlocked = DinkyTemple__IsCharacterUnlocked(ts_PopInt(ts, thread));
     if (gGame->unlockCharacters) unlocked = 1;
     ts_PushInt(ts, thread, unlocked);
 }
@@ -98,11 +98,11 @@ void DinkyTemple__GetCharacterNumber(ts_Actor* ts, int thread) {
 // Character 0 for the first player, 4 for the second.
 void DinkyTemple__SetDefaultPlayer() {
     gGame->dinkyTemple->characters[0] = 0;
-    int character = fn_8004E554(0);
+    int character = DinkyTemple__GetCharacterModel(0);
     CGameMgr* game = gGame;
     game->characters[0] = character;
     game->dinkyTemple->characters[1] = 4;
-    gGame->characters[1] = fn_8004E554(4);
+    gGame->characters[1] = DinkyTemple__GetCharacterModel(4);
 }
 
 // Moves the choice of a player to the next unlocked character, in the order
@@ -142,10 +142,10 @@ void DinkyTemple__SelectNextCharacter(ts_Actor* ts, int thread) {
     } while (taken);
     if (player == 0) {
         gGame->dinkyTemple->characters[0] = character;
-        gGame->characters[0] = fn_8004E554(character);
+        gGame->characters[0] = DinkyTemple__GetCharacterModel(character);
     } else {
         gGame->dinkyTemple->characters[1] = character;
-        gGame->characters[1] = fn_8004E554(character);
+        gGame->characters[1] = DinkyTemple__GetCharacterModel(character);
     }
     ts_PushInt(ts, thread, character);
 }
@@ -383,7 +383,7 @@ void DinkyTemple__CheckForUnlockedGamesandCharacters() { gGame->dinkyTemple->Ref
 
 void DinkyTemple__Play2DSound(ts_Actor* ts, int thread) {
     int owned;
-    Sfx_Play2D(ts_PopString(ts, thread, &owned), 1.0f, 0, 0.0f);
+    Sfx__Play2D(ts_PopString(ts, thread, &owned), 1.0f, 0, 0.0f);
 }
 
 // A bug of the original: the name is used after it has been freed.
@@ -395,7 +395,7 @@ void DinkyTemple__Play3DSound(ts_Actor* ts, int thread) {
     float z = ts_PopFloat(ts, thread);
     Vec3f pos(x, y, z);
     if (owned && name) delete[] name;
-    Sfx_Play3DAtPos(name, &pos, 0);
+    Sfx__Play3DAtPos(name, &pos, 0);
 }
 
 // Creates the texts and button pictures of the temple, all hidden.

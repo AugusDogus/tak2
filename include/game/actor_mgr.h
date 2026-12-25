@@ -6,7 +6,7 @@
 #include "game/pool.h"
 #include "game/rigid_body.h"
 
-// All actors of the stage and their update order (class name by analogy with CActorMgr_Advance).
+// All actors of the stage and their update order (class name by analogy with CActorMgr__Advance).
 class CActorMgr : public ActorListOwner {
 public:
     NodePool<ActorListNode> nodePool; // 0x04

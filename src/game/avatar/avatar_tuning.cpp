@@ -23,13 +23,13 @@ void AvatarConfig__RegisterFloatSetting(AvatarTuning* self, F32* target, const c
 void AvatarConfig__RegisterStringSetting(AvatarTuning* self, char* target, const char* name, const char* value, int size, int notify);
 
 int AddFloat(CConsole* console, const char* context, const char* name, F32* target, int, int, int changeEvent, EventHandler* listener,
-    float value, float min, float max) asm("fn_801C29D8");
+    float value, float min, float max) asm("VarRealUnit__CreateWithUnit");
 int AddInt(CConsole* console, const char* context, const char* name, S32* target, int, int, int changeEvent, EventHandler* listener)
-    asm("fn_801C26E8");
+    asm("VarInt__CreateSigned");
 int AddString(CConsole* console, const char* context, const char* name, char* target, int size, int, int changeEvent,
-    EventHandler* listener) asm("fn_801C307C");
+    EventHandler* listener) asm("VarString__Create");
 int AddVector(CConsole* console, const char* context, const char* name, Vec3f* target, int, int, int changeEvent, EventHandler* listener,
-    float x, float y, float z, float minX, float minY, float minZ, float maxX, float maxY) asm("fn_801C3164");
+    float x, float y, float z, float minX, float minY, float minZ, float maxX, float maxY) asm("VarVector__Create");
 }
 
 // Sent when the console changes a setting with `notify`.
@@ -40,13 +40,13 @@ AvatarTuning::AvatarTuning()
     fileName = 0;
     avatar = 0;
     if (!lbl_8040511C) {
-        gAvatarSurfaceTypes = (SurfaceTypeTable*)fn_801CE078(operator new(sizeof(SurfaceTypeTable)));
-        fn_801CE17C((char*)gAvatarSurfaceTypes, "tables\\AvaType.tbl");
-        lbl_80406414 = (SurfaceTable*)fn_8011D528(operator new(sizeof(SurfaceTable)));
-        fn_8011D5B8((char*)lbl_80406414, (int*)gAvatarSurfaceTypes, (int*)gSurfaces);
-        lbl_8040513C = lbl_80406418 = (SurfaceRecord*)fn_80149CE4(operator new(0x30));
-        fn_801CEB18((char*)lbl_80406414, (char*)lbl_80406418);
-        fn_801CE824(lbl_80406414, "tables\\AvaSurf.tbd");
+        gAvatarSurfaceTypes = (SurfaceTypeTable*)NameList__Construct(operator new(sizeof(SurfaceTypeTable)));
+        NameList__Load((char*)gAvatarSurfaceTypes, "tables\\AvaType.tbl");
+        lbl_80406414 = (SurfaceTable*)AvatarSurfaceTable__ctor(operator new(sizeof(SurfaceTable)));
+        AvatarSurfaceTable__SetTypes((char*)lbl_80406414, (int*)gAvatarSurfaceTypes, (int*)gSurfaces);
+        lbl_8040513C = lbl_80406418 = (SurfaceRecord*)AvatarSurfaceRecord__ctor(operator new(0x30));
+        TableSet__AddRecord((char*)lbl_80406414, (char*)lbl_80406418);
+        TableSet__Load(lbl_80406414, "tables\\AvaSurf.tbd");
         fn_8014A70C((char*)lbl_80406418);
     }
     lbl_8040511C++;
@@ -59,7 +59,7 @@ AvatarTuning::~AvatarTuning()
         fileName = 0;
     }
     if (lbl_8040511C == 1) {
-        if (gAvatarSurfaceTypes) fn_801CE098((char*)gAvatarSurfaceTypes, 3);
+        if (gAvatarSurfaceTypes) NameList__Destroy((char*)gAvatarSurfaceTypes, 3);
         delete lbl_80406414;
         delete lbl_80406418;
     }
@@ -69,7 +69,7 @@ AvatarTuning::~AvatarTuning()
 extern "C" {
 // Names the variable file, in a directory if one is given, and registers all settings with their default, minimum and maximum.
 // The scripts of the avatar can call UpdateCollision after that.
-void fn_8011CACC(AvatarTuning* self, const char* name, const char* directory, CAvatar* avatar)
+void AvatarTuning__Register(AvatarTuning* self, const char* name, const char* directory, CAvatar* avatar)
 {
     char path[128];
     self->UseCollision = 0;
@@ -83,8 +83,8 @@ void fn_8011CACC(AvatarTuning* self, const char* name, const char* directory, CA
         } else {
             strcpy(path, self->fileName);
         }
-        fn_801C1D78(gConsole, self->fileName);
-        fn_801C211C(gConsole, self->fileName, path);
+        CmdCon__RemoveContext(gConsole, self->fileName);
+        CmdCon__SetContextScriptPath(gConsole, self->fileName, path);
         VarToggle__Create(gConsole, self->fileName, "UseCollision", &self->UseCollision, -1, 0);
     }
     AvatarConfig__RegisterFloatSetting(self, &self->minCollision.halfWidth, "MinCollisionHalfWidth", 0.1f, 0.0f, 2.0f, 1);
@@ -136,11 +136,11 @@ void fn_8011CACC(AvatarTuning* self, const char* name, const char* directory, CA
 }
 
 // Reads the variable file and starts with the boxes from it.
-void fn_8011D124(AvatarTuning* self)
+void AvatarTuning__Load(AvatarTuning* self)
 {
     if (self->fileName) {
-        CConsole_ExecVarFile(gConsole, self->fileName);
-        fn_801C1D78(gConsole, self->fileName);
+        CConsole__ExecVarFile(gConsole, self->fileName);
+        CmdCon__RemoveContext(gConsole, self->fileName);
     }
     self->minCollisionNow = self->minCollision;
     self->minExtents = &self->minCollision;
@@ -181,10 +181,10 @@ void TunableVec3(AvatarTuning* self, Vec3f* target, const char* name, int notify
 }
 
 // After a change of the settings: chooses the box again and looks up the surface of the body.
-void fn_8011D364(AvatarTuning* self)
+void AvatarTuning__Changed(AvatarTuning* self)
 {
     if (self->UseCollision) self->extents = &self->collision;
     else self->extents = &self->collisionNow;
-    self->collisionSurfaceId = fn_80257444((char*)gSurfaces, self->CollisionSurface, self->collisionSurfaceId, sizeof(self->CollisionSurface));
+    self->collisionSurfaceId = SurfaceType__ResolveKineticName((char*)gSurfaces, self->CollisionSurface, self->collisionSurfaceId, sizeof(self->CollisionSurface));
 }
 }

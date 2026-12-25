@@ -18,10 +18,10 @@ extern GP(void) lbl_80406444;           // meters.dbl, for a third display
 #define LoadModel(name) LoadModelDBL(&gDataPath, name, 0, 0)
 #define LoadDatabase(file) ((void*)dblLoad(file, 0, 0))
 // Keeps the file in memory for the code that opens it later.
-#define LoadFile(file) fn_801BFD8C(file, 0, 0)
+#define LoadFile(file) File__OpenRegistered(file, 0, 0)
 
 // Tiki men: grunts.
-extern "C" void fn_8006E1BC() {
+extern "C" void Preload__TikimenGrunt() {
     LoadModel("tikimengrunt");
     LoadDatabase("Environ\\tikimen\\tikimengrunt.sdb");
     LoadDatabase("Environ\\tikimen\\tikimengrunt.mdb");
@@ -34,7 +34,7 @@ extern "C" void fn_8006E1BC() {
 }
 
 // Nightmare stalkers.
-extern "C" void fn_8006E2B4() {
+extern "C" void Preload__NightmareStalker() {
     LoadModel("nightmarestalker");
     LoadDatabase("environ\\nightmare\\nightmarestalker.mdb");
     LoadDatabase("environ\\nightmare\\nightmarestalker.sdb");
@@ -42,7 +42,7 @@ extern "C" void fn_8006E2B4() {
 }
 
 // Nightmare puffers.
-extern "C" void fn_8006E334() {
+extern "C" void Preload__NightmarePuffer() {
     LoadModel("nightmarepuffer");
     LoadDatabase("environ\\nightmare\\nightmarepuffer.mdb");
     LoadDatabase("environ\\nightmare\\nightmarepuffer.sdb");
@@ -50,7 +50,7 @@ extern "C" void fn_8006E334() {
 }
 
 // Nightmare imps.
-extern "C" void fn_8006E3B4() {
+extern "C" void Preload__NightmareImp() {
     LoadModel("nightmareimp");
     LoadDatabase("environ\\nightmare\\nightmareimp.mdb");
     LoadDatabase("environ\\nightmare\\nightmareimp.sdb");
@@ -58,7 +58,7 @@ extern "C" void fn_8006E3B4() {
 }
 
 // The loose parts of the tiki men shamans.
-extern "C" void fn_8006E434() {
+extern "C" void Preload__TikimenShamanParts() {
     LoadModel("tikimenshaman_head_a");
     LoadModel("tikimenshaman_head_b");
     LoadModel("tikimenshaman_head_c");
@@ -67,7 +67,7 @@ extern "C" void fn_8006E434() {
 }
 
 // The loose parts of the tiki men warriors.
-extern "C" void fn_8006E4D4() {
+extern "C" void Preload__TikimenWarriorParts() {
     LoadModel("tikimenwarrior_body_a");
     LoadModel("tikimenwarrior_body_b");
     LoadModel("tikimenwarrior_body_c");
@@ -81,7 +81,7 @@ extern "C" void fn_8006E4D4() {
 }
 
 // Exploding barrels.
-extern "C" void fn_8006E5EC() {
+extern "C" void Preload__ExplodingBarrel() {
     LoadModel("explodingbarrel");
     LoadDatabase("environ\\pickups\\explodingbarrel.adb");
     LoadDatabase("environ\\pickups\\explodingbarrel.mdb");
@@ -89,8 +89,8 @@ extern "C" void fn_8006E5EC() {
 }
 
 // Everything the level of self needs; also sets the texture databases above.
-extern "C" void fn_8006E660(CWorld* self) {
-    CPersistentData_GetInt((char*)&gGame->persistentData, "phase");
+extern "C" void CWorld__PreloadLevel(CWorld* self) {
+    CPersistentData__GetInt((char*)&gGame->persistentData, "phase");
     if (self->setup->level != LEVEL_D_SNOWTRICK && self->setup->level != LEVEL_D_SNOW && self->setup->level != LEVEL_D_SANDAIR) {
         LoadModel("SpawnFeather");
         LoadModel("BlueFeather");
@@ -139,10 +139,10 @@ extern "C" void fn_8006E660(CWorld* self) {
         LoadModel("squirrel");
         LoadDatabase("environ\\squirrel\\squirrel.mdb");
         LoadDatabase("players\\dave\\squirrelTak.sdb");
-        fn_8006E1BC();
-        fn_8006E2B4();
-        fn_8006E3B4();
-        fn_8006E434();
+        Preload__TikimenGrunt();
+        Preload__NightmareStalker();
+        Preload__NightmareImp();
+        Preload__TikimenShamanParts();
         LoadModel("buirrel");
         LoadModel("propflora");
         LoadModel("propfauna");
@@ -224,9 +224,9 @@ extern "C" void fn_8006E660(CWorld* self) {
     LoadModel("cube");
     if (self->setup->level != LEVEL_D_SNOWTRICK && self->setup->level != LEVEL_D_SNOW && self->setup->level != LEVEL_D_SANDAIR &&
         self->setup->level != LEVEL_D_KUALIFIER && self->setup->level != LEVEL_D_KRASHKOURSE && self->setup->level != LEVEL_ST2RAA) {
-        fn_8006E1BC();
-        fn_8006E434();
-        fn_8006E4D4();
+        Preload__TikimenGrunt();
+        Preload__TikimenShamanParts();
+        Preload__TikimenWarriorParts();
     }
     if ((self->setup->level >= LEVEL_D_PHNX && self->setup->level <= LEVEL_D_FLEA) || self->setup->level == LEVEL_ST1N4 ||
         self->setup->level == LEVEL_ST1RR1 || self->setup->level == LEVEL_ST1RR2 || self->setup->level == LEVEL_ST2RR3 ||
@@ -246,12 +246,12 @@ extern "C" void fn_8006E660(CWorld* self) {
         break;
     case LEVEL_HOLOJIM:
         LoadDatabase("worlds\\d_phnx\\meters.dbl");
-        fn_8006E3B4();
-        fn_8006E334();
+        Preload__NightmareImp();
+        Preload__NightmarePuffer();
         break;
     case LEVEL_D_VINE:
         lbl_80406444 = LoadDatabase("worlds\\d_phnx\\meters.dbl");
-        fn_8006E5EC();
+        Preload__ExplodingBarrel();
     case LEVEL_D_DART:
         lbl_80406440 = LoadDatabase("worlds\\d_phnx\\meters.dbl");
         break;
@@ -263,8 +263,8 @@ extern "C" void fn_8006E660(CWorld* self) {
         lbl_80406444 = LoadDatabase("worlds\\d_phnx\\meters.dbl");
         break;
     case LEVEL_D_ARENA:
-        fn_8006E1BC();
-        fn_8006E2B4();
+        Preload__TikimenGrunt();
+        Preload__NightmareStalker();
         LoadModel("tikimenshaman");
         LoadModel("tikimenwarrior");
         LoadDatabase("Environ\\tikimen\\tikimenshaman.sdb");
@@ -281,7 +281,7 @@ extern "C" void fn_8006E660(CWorld* self) {
         LoadDatabase("worlds\\d_phnx\\meters.dbl");
         break;
     case LEVEL_DRMTWR:
-        fn_8006E3B4();
+        Preload__NightmareImp();
         LoadDatabase("environ\\guardian\\GrdBrkBlock.adb");
         LoadDatabase("environ\\nightmare\\impprojectile.adb");
         LoadDatabase("environ\\nightmare\\nightmareimpfall.adb");
@@ -337,9 +337,9 @@ extern "C" void fn_8006E660(CWorld* self) {
         LoadDatabase("players\\dave\\jibolbaTak.sdb");
         LoadDatabase("players\\dave\\lokTak.sdb");
         LoadDatabase("players\\dave\\dave.dbl");
-        fn_8006E3B4();
-        fn_8006E2B4();
-        fn_8006E334();
+        Preload__NightmareImp();
+        Preload__NightmareStalker();
+        Preload__NightmarePuffer();
         LoadModel("nightmarespider");
         LoadDatabase("environ\\nightmare\\nightmarespider.mdb");
         LoadDatabase("environ\\nightmare\\nightmarespider.sdb");
@@ -348,10 +348,10 @@ extern "C" void fn_8006E660(CWorld* self) {
     case LEVEL_D_SANDAIR:
     case LEVEL_D_SNOWTRICK:
         lbl_80406440 = LoadDatabase("worlds\\d_phnx\\meters.dbl");
-        fn_8004F34C("fluff\\snowsprites_GCN.dbl");
+        ItemDisplay__LoadCatapultSprites("fluff\\snowsprites_GCN.dbl");
         break;
     case LEVEL_PLNTRM1A:
-        fn_8006E5EC();
+        Preload__ExplodingBarrel();
         LoadModel("propjibolba");
         LoadModel("propJBIntercom");
     case LEVEL_PLNTRM1B:
@@ -421,7 +421,7 @@ extern "C" void fn_8006E660(CWorld* self) {
         LoadModel("proplok");
     case LEVEL_ST2RWB:
     case LEVEL_ST2RWC:
-        fn_8006E5EC();
+        Preload__ExplodingBarrel();
         LoadModel("big_cone");
         LoadModel("small_cone");
         LoadModel("MiniDreamMana");
@@ -457,9 +457,9 @@ extern "C" void fn_8006E660(CWorld* self) {
         LoadDatabase("Environ\\pinz\\pinzdummy.adb");
         LoadDatabase("Environ\\pinz\\pinz.mdb");
         LoadDatabase("Environ\\pinz\\pinz.sdb");
-        fn_8006E3B4();
-        fn_8006E2B4();
-        fn_8006E334();
+        Preload__NightmareImp();
+        Preload__NightmareStalker();
+        Preload__NightmarePuffer();
         LoadModel("nightmarespawner");
         LoadDatabase("environ\\nightmare\\nightmarespawner.mdb");
         LoadDatabase("environ\\nightmare\\nightmarespawner.sdb");
@@ -509,7 +509,7 @@ extern "C" void fn_8006E660(CWorld* self) {
         LoadModel("PropSpear");
         break;
     case LEVEL_ARENA:
-        fn_8006E5EC();
+        Preload__ExplodingBarrel();
         LoadModel("PropCagedJuju");
         LoadModel("PropLok");
         LoadModel("PropElevator");
@@ -571,9 +571,9 @@ extern "C" void fn_8006E660(CWorld* self) {
         LoadModel("Princess");
     case LEVEL_ST1N2:
     case LEVEL_ST1N3:
-        fn_8006E3B4();
-        fn_8006E334();
-        fn_8006E2B4();
+        Preload__NightmareImp();
+        Preload__NightmarePuffer();
+        Preload__NightmareStalker();
         LoadModel("NightmareAngler");
         LoadDatabase("Environ\\Nightmare\\NightmareAngler.sdb");
         LoadDatabase("Environ\\Nightmare\\NightmareAngler.mdb");
@@ -606,11 +606,11 @@ extern "C" void fn_8006E660(CWorld* self) {
         LoadFile("tables\\WhlType.tbl");
         LoadFile("tables\\WhlSurf.tbd");
         LoadFile("var\\catapult.var");
-        fn_8004F34C("fluff\\catapultsprites.dbl");
+        ItemDisplay__LoadCatapultSprites("fluff\\catapultsprites.dbl");
     }
     if ((gLevels[self->setup->level].flags & LEVEL_DINKY_GAME) && gWorld->setup->level != LEVEL_D_TMPL)
         LoadDatabase("worlds\\d_phnx\\meters.dbl");
-    fn_80088748(self->splashes, self->setup->level, 0);
+    SplashSpawner__LoadModels(self->splashes, self->setup->level, 0);
     if (self->setup->level >= LEVEL_ANMLTMPL && self->setup->level <= LEVEL_FINAL) {
         LoadModel("SpiritEagle");
         LoadDatabase("environ\\spiriteagle\\spiriteagle.mdb");

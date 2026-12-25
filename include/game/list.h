@@ -95,7 +95,7 @@ template <class T> struct List {
 };
 
 // Doubly linked list of nodes whose link words are at the byte offsets nextOff and prevOff.
-// The functions that work on it are fn_801B7878 (set up), fn_801B7890 (link an array) and IntrusiveList__*.
+// The functions that work on it are IntrusiveList__Init (set up), IntrusiveList__LinkArray (link an array) and IntrusiveList__*.
 struct IntrusiveList {
     GP(char) head;
     GP(char) tail;
@@ -108,7 +108,7 @@ typedef IntrusiveList IList;
 SIZE_CHECK(IntrusiveList, 0x10);
 
 // Singly linked list of nodes whose link word is at the byte offset nextOff.
-// The functions that work on it are fn_801BBAB8 (set up) and SList__*.
+// The functions that work on it are SList__Init (set up) and SList__*.
 struct SList {
     GP(char) head;
     S32 nextOff;

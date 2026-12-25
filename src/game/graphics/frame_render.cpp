@@ -5,7 +5,7 @@
 #include "game/engine.h"
 #include "game/gfx.h"
 
-// Function that the game wants called at a stage of the frame (set by fn_80299138, removed by fn_80299160).
+// Function that the game wants called at a stage of the frame (set by FrameHook__Set, removed by FrameHook__Clear).
 struct FrameHook {
     S32 enabled;
     GFN(void, func, (void*));
@@ -13,7 +13,7 @@ struct FrameHook {
 };
 enum FrameHookStage {
     kFrameHook_Begin = 0,
-    // 1 and 2 are called by fn_8029C0F8 for every scene, before and after its instances
+    // 1 and 2 are called by Scene__Render for every scene, before and after its instances
     kFrameHook_AfterScenes = 3,
     kFrameHook_AfterSprites = 4,
     kFrameHook_End = 5,
@@ -27,49 +27,49 @@ extern S32 lbl_803D6C3C[];              // a texture is being projected
 extern S32 lbl_803D6C44[];              // clear the screen once per frame, also without a scene
 extern void (*gLoadIdleCallback[])();
 
-void fn_80299ED0();
+void Fade__UpdateAll();
 void SceneMgr__RenderAll();
-void fn_8029BAB8();
-void fn_8029BAC8();
+void RenderStats__BeginFrame();
+void RenderStats__EndFrame();
 }
 
 extern "C" {
 
 // Draws a frame: shadows, scenes, screen blur, screen distortion and sprites, with the hooks between them.
-void fn_80299188() {
-    if (!fn_802B3250()) return;
-    fn_8029BAB8();
-    fn_8029EBC0();
+void Render__DrawFrame() {
+    if (!Gfx__BeginFrame()) return;
+    RenderStats__BeginFrame();
+    EffectHandle__SwapBuffers();
     FrameHook* hooks = lbl_803D6B98;
     if (hooks[kFrameHook_Begin].enabled) hooks[kFrameHook_Begin].func(hooks[kFrameHook_Begin].arg);
-    fn_80299ED0();
-    Profiler_Start(PROFILE_CREATE_SHADOWS);
-    fn_8029DC84();
-    Profiler_Stop(PROFILE_CREATE_SHADOWS);
-    if (lbl_803D6C44[0]) fn_802B39F8(gScreenWidth.flags, (char*)&gScreenWidth.unk_34, 0);
+    Fade__UpdateAll();
+    Profiler__Start(PROFILE_CREATE_SHADOWS);
+    ShadowMgr__RenderTextures();
+    Profiler__Stop(PROFILE_CREATE_SHADOWS);
+    if (lbl_803D6C44[0]) Gfx__Clear(gScreenWidth.flags, (char*)&gScreenWidth.unk_34, 0);
     SceneMgr__RenderAll();
     if (hooks[kFrameHook_AfterScenes].enabled) hooks[kFrameHook_AfterScenes].func(hooks[kFrameHook_AfterScenes].arg);
-    fn_802B3734();
-    fn_802F9D98();
-    fn_802F9CF4();
-    Profiler_Start(PROFILE_SPRITE_RENDER);
-    fn_8029EBE8();
-    Profiler_Stop(PROFILE_SPRITE_RENDER);
+    Gfx__DrawBlur();
+    ScreenRipples__Update();
+    ScreenRipples__Draw();
+    Profiler__Start(PROFILE_SPRITE_RENDER);
+    EffectHandle__DrawAll();
+    Profiler__Stop(PROFILE_SPRITE_RENDER);
     if (hooks[kFrameHook_AfterSprites].enabled) hooks[kFrameHook_AfterSprites].func(hooks[kFrameHook_AfterSprites].arg);
     if (hooks[kFrameHook_End].enabled) hooks[kFrameHook_End].func(hooks[kFrameHook_End].arg);
-    fn_8029BAC8();
+    RenderStats__EndFrame();
     gfxFifoHangCheck(0);
 }
 
 // Sets how far the paused game clock goes in a single step, in 1/60 s.
-void fn_802992A8(int length) { lbl_803D6C40[0] = length; }
+void Clock__SetSingleStepLength(int length) { lbl_803D6C40[0] = length; }
 
 // Starts projecting a texture: everything is drawn with the plain colour material and a texture matrix.
 // With fromClipSpace the matrix begins with the step from -1..1 to 0..1.
-void fn_802992B4(int fromClipSpace) {
+void ProjectedTexture__Begin(int fromClipSpace) {
     lbl_803D6C3C[0] = 1;
-    fn_802B23A0(0);
-    fn_802BA2C4(kMatrixStack_Texture);
+    TextureStageState__SelectStage(0);
+    MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__LoadIdentity();
     if (fromClipSpace) {
         MatrixStack__Translate(0.5f, 0.5f, 0.0f);
@@ -91,55 +91,55 @@ void fn_802992B4(int fromClipSpace) {
     gGfxContext->channelLocked = 1;
 }
 
-// Ends what fn_802992B4 started.
-void fn_8029939C() {
+// Ends what ProjectedTexture__Begin started.
+void ProjectedTexture__End() {
     lbl_803D6C3C[0] = 0;
-    fn_802B23A0(0);
-    fn_802BA2C4(kMatrixStack_Texture);
+    TextureStageState__SelectStage(0);
+    MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__LoadIdentity();
     CGfxContext* gfx = gGfxContext;
     gfx->tevLocked = 0;
     gfx->channelLocked = 0;
 }
 
-int fn_802993EC() { return lbl_803D6C3C[0]; }
+int ProjectedTexture__IsActive() { return lbl_803D6C3C[0]; }
 
 // Sets and locks the render states for drawing instances again with a projected texture.
 void ProjectedTexture__BeginPass(int blendMode) {
     RenderState__Change(kRenderState_BlendMode, blendMode);
-    RenderState__Change(25, fn_802B1F64(1.0f));
+    RenderState__Change(25, RenderState__FloatToBits(1.0f));
     RenderState__Change(kRenderState_Lighting, 0);
-    fn_802B1C0C(kRenderState_Color);
+    RenderState__MarkDirty(kRenderState_Color);
     RenderState__Change(kRenderState_Color, -1);
     if (lbl_803D6C30[0]) RenderState__Change(kRenderState_Color, 0xFF8080FF);
     RenderState__Change(kRenderState_DepthTest, 1);
     RenderState__Change(kRenderState_DepthWrite, 0);
-    fn_802B1D28(kRenderState_BlendMode);
-    fn_802B1D28(25);
-    fn_802B1D28(kRenderState_Lighting);
-    fn_802B1D28(kRenderState_Color);
-    fn_802B1D28(kRenderState_DepthTest);
-    fn_802B1D28(kRenderState_DepthWrite);
-    fn_802B1D28(kRenderState_DepthFunc);
+    RenderState__Lock(kRenderState_BlendMode);
+    RenderState__Lock(25);
+    RenderState__Lock(kRenderState_Lighting);
+    RenderState__Lock(kRenderState_Color);
+    RenderState__Lock(kRenderState_DepthTest);
+    RenderState__Lock(kRenderState_DepthWrite);
+    RenderState__Lock(kRenderState_DepthFunc);
     TextureStageState__ResetAll();
     VertexStream__Enable(kVertexStream_Position);
     VertexStream__Disable(kVertexStream_Normal);
     VertexStream__Disable(kVertexStream_Color);
-    fn_802B8E64(1);
+    VertexStream__SelectTexCoord(1);
     VertexStream__Disable(kVertexStream_TexCoord);
-    fn_802B8E64(0);
+    VertexStream__SelectTexCoord(0);
     VertexStream__Enable(kVertexStream_TexCoord);
 }
 
 // Unlocks the states of ProjectedTexture__BeginPass and goes back to the defaults.
-void fn_80299504() {
-    fn_802B1D44(kRenderState_BlendMode);
-    fn_802B1D44(25);
-    fn_802B1D44(kRenderState_Lighting);
-    fn_802B1D44(kRenderState_Color);
-    fn_802B1D44(kRenderState_DepthTest);
-    fn_802B1D44(kRenderState_DepthWrite);
-    fn_802B1D44(kRenderState_DepthFunc);
+void ProjectedTexture__EndPass() {
+    RenderState__Unlock(kRenderState_BlendMode);
+    RenderState__Unlock(25);
+    RenderState__Unlock(kRenderState_Lighting);
+    RenderState__Unlock(kRenderState_Color);
+    RenderState__Unlock(kRenderState_DepthTest);
+    RenderState__Unlock(kRenderState_DepthWrite);
+    RenderState__Unlock(kRenderState_DepthFunc);
     RenderState__SetDefaults();
 }
 

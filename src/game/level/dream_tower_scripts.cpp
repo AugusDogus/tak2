@@ -31,13 +31,13 @@ enum { kNumWallPieces = 35 };
 extern "C" {
 extern FloorRange lbl_80390D50[kNumWallPieces][2];  // the floor pieces that hold each wall piece
 int GetActorTypeId(const char* name) asm("ActorTypeIdFromName");
-CSimple* FindActorByName(const char* name) asm("fn_801D5A28");
-CSimple* FindNearestActor(int* types, int count, CActor* from, CActor* except, int filter) asm("fn_8002F040");
+CSimple* FindActorByName(const char* name) asm("CActorMgr__FindSimpleByName");
+CSimple* FindNearestActor(int* types, int count, CActor* from, CActor* except, int filter) asm("CActorMgr__FindNearestOfTypes");
 Path* FindPath(PathManager* mgr, const char* name, int group) asm("PathManager__FindPath");
 PathManager* GetPathManager() asm("GetPathMgr");
 // The strength swings from min to max with the sine of an angle; without a lifetime the wind stays.
 int CreateWind(Vec3f* dir, int flags, int effects, int type, float strength, float angle, float angleStep, float min, float max,
-               float damping, float lifetime) asm("fn_80288AD0");
+               float damping, float lifetime) asm("GlobalWind__Spawn");
 }
 
 // Vertical segment through a point.
@@ -91,9 +91,9 @@ void Simple__HidePtr(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 0);
     if (ts_PopInt(ts, thread) == 0) hide = 0;
     actor->Actor_v11(hide);
-    fn_8020B5C8(actor, hide);
-    if (hide) fn_80252418(actor);
-    else fn_802523D0(actor);
+    CSimple__HideShadow(actor, hide);
+    if (hide) CProtagonist__DisableCollision(actor);
+    else CProtagonist__EnableCollision(actor);
 }
 
 // Arguments: offset in the space of the actor that runs the script, size of the splash (0 to 3).
@@ -113,16 +113,16 @@ void Simple__CreateSplash(ts_Actor* ts, int thread) {
     Vec3f pos = self->Pos() + offset * self->Rot();
     VerticalSegment ray(pos, 5.0f);
     WaterHit hit;
-    if (fn_802DD678(gWater, &ray, &hit, 0) || fn_802FC184(gSplashes, &ray, &hit, 0) != -1) {
+    if (Water__CastSegment(gWater, &ray, &hit, 0) || Water__CastSegmentPools(gSplashes, &ray, &hit, 0) != -1) {
         if (gLevels[gWorld->setup->level].water == 2) hit.pos.y += 0.1f;
-        fn_80088880(gWorld->splashes, kind, &hit.pos);
+        SplashSpawner__Spawn(gWorld->splashes, kind, &hit.pos);
     }
 }
 
 void Simple__SetBoundingSphereRadius(ts_Actor* ts, int thread) {
     CSimple* actor = (CSimple*)ts_PopActor(ts, thread, 0);
     actor->boundingRadius = ts_PopFloat(ts, thread);
-    fn_80207E18((char*)actor);
+    CSimple__UpdateInstanceBounds((char*)actor);
 }
 
 // Arguments: x of the tower axis, height above the player, z of the axis. Puts the camera of the player on the
@@ -144,12 +144,12 @@ void DreamTower__SetStageOneCamera(ts_Actor* ts, int thread) {
     eye.y += height;
     camera->SetMode(kSpectatorCam);
     Camera* spectator = camera->stack.cur;
-    fn_80102178(spectator, player);
-    fn_80102158(spectator, &v);
-    fn_8006DB70(2);
+    SpectatorCamera__SetTarget(spectator, player);
+    SpectatorCamera__SetEye(spectator, &v);
+    CWorld__SetScreenEffect(2);
 }
 
-void Effect__SetFullScreenEffect(ts_Actor* ts, int thread) { fn_8006DB70(ts_PopInt(ts, thread)); }
+void Effect__SetFullScreenEffect(ts_Actor* ts, int thread) { CWorld__SetScreenEffect(ts_PopInt(ts, thread)); }
 
 // The same arguments. Keeps the camera 11 away from the axis, and takes the follow camera along.
 void DreamTower__UpdateStageOneCamera(ts_Actor* ts, int thread) {
@@ -170,13 +170,13 @@ void DreamTower__UpdateStageOneCamera(ts_Actor* ts, int thread) {
     Vec3f pos = axis - away;
     v = pos;
     eye->y += height;
-    char* spectator = CameraList_Find(&camera->stack, kSpectatorCam);
-    fn_80102178(spectator, player);
-    fn_80102158(spectator, eye);
+    char* spectator = CameraList__Find(&camera->stack, kSpectatorCam);
+    SpectatorCamera__SetTarget(spectator, player);
+    SpectatorCamera__SetEye(spectator, eye);
     if (camera->stack.CurrentId() == kSpectatorCam) {
-        FollowCamera* follow = (FollowCamera*)CameraList_Find(&camera->stack, kFollowCam);
+        FollowCamera* follow = (FollowCamera*)CameraList__Find(&camera->stack, kFollowCam);
         follow->eye = v;
-        fn_800FA600(follow, &pos, 0.0f, 1);
+        FollowCamera__ComputeFocus(follow, &pos, 0.0f, 1);
     }
 }
 
@@ -189,9 +189,9 @@ void DreamTower__SetStageTwoCamera(ts_Actor* ts, int thread) {
     CCameraMgr* camera = player->camera;
     Vec3f eye(x, y, z);
     camera->SetMode(kSpectatorCam);
-    char* spectator = CameraList_Find(&camera->stack, kSpectatorCam);
-    fn_80102178(spectator, player);
-    fn_80102158(spectator, &eye);
+    char* spectator = CameraList__Find(&camera->stack, kSpectatorCam);
+    SpectatorCamera__SetTarget(spectator, player);
+    SpectatorCamera__SetEye(spectator, &eye);
 }
 
 // Moves the path with this name into the space of the spectator camera. The name is never freed.
@@ -202,9 +202,9 @@ void DreamTower__MoveSplineToCamera(ts_Actor* ts, int thread) {
     CAvatar* player = gWorld->GetPlayer(0);
     Mtx44 view;
     Mtx44 place;
-    ((Camera*)CameraList_Find(&player->camera->stack, kSpectatorCam))->ComputeMatrix(&view);
-    fn_8020E6CC(&view, &place);
-    fn_8026F560((int)path, &place);
+    ((Camera*)CameraList__Find(&player->camera->stack, kSpectatorCam))->ComputeMatrix(&view);
+    Matrix__InvertAffine(&view, &place);
+    CopiedBezierPath__Transform((int)path, &place);
 }
 
 // Turns the fall of the player on or off: a wind from below, an updraft that reaches 10 up and down, and no shadow.
@@ -216,13 +216,13 @@ void DreamTower__TurnOnFallingEffect(ts_Actor* ts, int thread) {
         CreateWind(&wind, 0, 0, 0, 0.7f, 0.0f, 3.0f, 0.5f, 1.5f, 0.0f, 0.0f);
         Vec3f* pos = &player->pos;
         float y = pos->y;
-        fn_8010F2C8((char*)player, 0.0f, y - 10.0f, y + 10.0f, pos);
-        fn_8029D624(player->ts, 0);
+        CAvatar__SetUpdraft((char*)player, 0.0f, y - 10.0f, y + 10.0f, pos);
+        ShadowMgr__SetInstanceShadowEnabled(player->ts, 0);
     } else {
-        fn_80287D5C();
+        WindMgr__FreeAll();
         Vec3f pos(0.0f, 0.0f, 0.0f);
-        fn_8010F2C8((char*)player, -1.0f, 0.0f, 0.0f, &pos);
-        fn_8029D624(player->ts, 1);
+        CAvatar__SetUpdraft((char*)player, -1.0f, 0.0f, 0.0f, &pos);
+        ShadowMgr__SetInstanceShadowEnabled(player->ts, 1);
     }
 }
 
@@ -235,7 +235,7 @@ void DreamTower__FireWeaponLead(ts_Actor* ts, int thread) {
     Vec3f vel = player->vel;
     Vec3f* v = &vel;
     float lead = sqrtf(vel.x * vel.x + v->z * v->z) * 5.0f / speed;
-    fn_8026BB30(path, 1);
+    Path__SetMeasureHeight(path, 1);
     float distance = path->GetNearestDistance(player->pos);
     Vec3f target = path->EvaluateAtDistance(distance + lead);
     ts_PushFloat(ts, thread, target.x);
@@ -265,25 +265,25 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
             if (IN_RANGE(lbl_80390D50[i][0], piece) || IN_RANGE(lbl_80390D50[i][1], piece)) {
                 sprintf(name, "Wall_piece%d", i);
                 actor = FindActorByName(name);
-                if (actor) fn_8008D7F0(actor, &push);
+                if (actor) CExploder__Break(actor, &push);
             }
             if (IN_RANGE(lbl_80390D50[i][0], piece)) {
                 for (j = lbl_80390D50[i][0].last; j > 0 && j >= lbl_80390D50[i][0].first; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = FindActorByName(name);
-                    if (actor) fn_8008D7F0(actor, &push);
+                    if (actor) CExploder__Break(actor, &push);
                 }
                 for (j = piece - 20; j > 0 && j > piece - 27; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = FindActorByName(name);
-                    if (actor) fn_8008D7F0(actor, &push);
+                    if (actor) CExploder__Break(actor, &push);
                 }
                 for (j = lbl_80390D50[i][0].last - 1; j > 0; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = FindActorByName(name);
                     if (actor && !IsRemoved(actor)) {
-                        fn_800922E4(actor, 0.0f);
-                        CActor_MarkForDeath(actor, 0.0f);
+                        CExploder__RemoveBroken(actor, 0.0f);
+                        CActor__MarkForDeath(actor, 0.0f);
                     }
                 }
             }
@@ -291,19 +291,19 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
                 for (j = lbl_80390D50[i][1].last; j > 0 && j >= lbl_80390D50[i][1].first; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = FindActorByName(name);
-                    if (actor) fn_8008D7F0(actor, &push);
+                    if (actor) CExploder__Break(actor, &push);
                 }
                 for (j = piece - 20; j > 0 && j > piece - 27; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = FindActorByName(name);
-                    if (actor) fn_8008D7F0(actor, &push);
+                    if (actor) CExploder__Break(actor, &push);
                 }
                 for (j = lbl_80390D50[i][1].last - 1; j > 0; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = FindActorByName(name);
                     if (actor && !IsRemoved(actor)) {
-                        fn_800922E4(actor, 0.0f);
-                        CActor_MarkForDeath(actor, 0.0f);
+                        CExploder__RemoveBroken(actor, 0.0f);
+                        CActor__MarkForDeath(actor, 0.0f);
                     }
                 }
             }
@@ -313,7 +313,7 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
         for (; piece > end; piece--) {
             sprintf(name, "FLR_break%d", piece);
             actor = FindActorByName(name);
-            if (actor) fn_8008D7F0(actor, &push);
+            if (actor) CExploder__Break(actor, &push);
         }
     }
 }
@@ -330,7 +330,7 @@ void DreamTower__BallisticToTarget(ts_Actor* ts, int thread) {
     float up = ts_PopFloat(ts, thread);
     Vec3f* vel = &mover->vel;
     vel->Set(0.0f, up, 0.0f);
-    fn_801B6534(ballistic, &mover->CActor::pos, to, vel, 0, 0, mover->gravity);
+    MathUtil__StartBallisticPathTo(ballistic, &mover->CActor::pos, to, vel, 0, 0, mover->gravity);
     ts_PushFloat(ts, thread, ballistic->duration);
 }
 

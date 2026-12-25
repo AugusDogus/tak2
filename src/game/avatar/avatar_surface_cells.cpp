@@ -6,10 +6,10 @@
 typedef SurfaceRecordOf<AvatarSurface> AvatarSurfaceRecord;
 
 extern "C" {
-int WriteTable(SurfacePairTable* table, const char* path) asm("fn_801CE860");
+int WriteTable(SurfacePairTable* table, const char* path) asm("TableSet__Save");
 
 // Slot 1: sets the properties of a pair of surface types.
-void fn_8014A7C4(AvatarSurfaceRecord* self, int row, int column, const AvatarSurface* v)
+void AvaSurf__SetPairProperties(AvatarSurfaceRecord* self, int row, int column, const AvatarSurface* v)
 {
     int pair = self->table->GetPair(row, column);
     if (pair < 0) return;
@@ -27,10 +27,10 @@ void fn_8014A7C4(AvatarSurfaceRecord* self, int row, int column, const AvatarSur
 }
 
 // Slot 4: names cannot be added.
-int fn_8014A8C4(AvatarSurfaceRecord* self, const char* name, int isRow) { return 1; }
+int AvaSurf__AddName(AvatarSurfaceRecord* self, const char* name, int isRow) { return 1; }
 
 // Slot 2: writes the whole pair table, not only this record, to "tables/<name without extension>.tbd".
-int fn_8014A8CC(AvatarSurfaceRecord* self, const char* name)
+int AvaSurf__Save(AvatarSurfaceRecord* self, const char* name)
 {
     char path[100];
     strcpy(path, "tables/");

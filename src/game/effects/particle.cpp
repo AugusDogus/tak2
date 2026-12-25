@@ -80,7 +80,7 @@ extern S32 lbl_80406058;                // random seed
 extern Mtx44 lbl_803D5FF8;              // camera to world
 extern Vec3f lbl_803D613C;              // zero
 extern Vec3f lbl_803D6148;              // up
-// Static locals of fn_8028E9B0 and fn_802926DC with their guards
+// Static locals of Particle__Spawn and Particle__GetOrbitPosition with their guards
 extern Vec3f sForward asm("lbl_803D5774");
 extern S32 sForwardReady asm("lbl_8040601C");
 extern Vec3f sOrbitPos asm("lbl_803D5780");
@@ -88,19 +88,19 @@ extern S32 sOrbitPosReady asm("lbl_80406020");
 
 int ParticleMgr__IsGroupIdInUse(int group);
 void Particle__FreeEntry(Particle* p);
-void fn_80291E4C(Vec3f* v, const Vec3f* axis);
-Vec3f fn_80291C08(const Vec3f* v, const Vec3f* axis);
-void fn_80291FA4(Particle* p, int index, const Vec3f* pos, const Vec3f* normal);
-float fn_802922DC(Particle* p, int curve);
-float fn_8029243C(float base, int var);
-int fn_80292544(int base, int var);
+void Particle__ReflectInPlace(Vec3f* v, const Vec3f* axis);
+Vec3f Particle__ReflectVelocity(const Vec3f* v, const Vec3f* axis);
+void Particle__SpawnFollowUp(Particle* p, int index, const Vec3f* pos, const Vec3f* normal);
+float Particle__EvaluateCurve(Particle* p, int curve);
+float Particle__RandomizeFloat(float base, int var);
+int Particle__RandomizeInt(int base, int var);
 int Particle__UpdateColor(Particle* p, float blend);
-Vec3f* fn_802926DC(Particle* p);
-int fn_80293114(int library, int index, Vec3f* anchor, Vec3f* vel, Vec3f* aim, int liveDir, Vec3f* axis, int ownPos, int group, int view);
-int ParticleEmitter_Kill(unsigned id);
+Vec3f* Particle__GetOrbitPosition(Particle* p);
+int Emitter__CreateFromDef(int library, int index, Vec3f* anchor, Vec3f* vel, Vec3f* aim, int liveDir, Vec3f* axis, int ownPos, int group, int view);
+int ParticleEmitter__Kill(unsigned id);
 void SpawnParticles(int library, int effect, const Vec3f* pos, const Vec3f* dir, const F32* speed, const Vec3f* vel, float age,
                     float size, float alpha, int sizeVar, int flags, float color, int view, ParticlePlanes* planes, Path* path,
-                    Emitter* box) asm("fn_8028D870");
+                    Emitter* box) asm("ParticleMgr__QueueSpawnRequest");
 }
 
 static inline U8 ColorByte(float v, float scale) { float c = v * 255.0f; return (U8)(int)(scale * c); }
@@ -114,7 +114,7 @@ static inline Vec3f RotateTo(Vec3f& out, const Vec3f& v, const Mtx44& m)
             v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2]);
     return out;
 }
-// Brings one angle of a rotation between -270 and 90 degrees. The code of fn_8028E9B0 needs a macro here.
+// Brings one angle of a rotation between -270 and 90 degrees. The code of Particle__Spawn needs a macro here.
 #define WRAP_ANGLE(Get, Set, rot) \
     if (Get(rot) < -kTwoPi * 0.75f) { \
         while (Get(rot) < -kTwoPi * 0.75f) Set(rot, Get(rot) + kTwoPi); \
@@ -142,17 +142,17 @@ extern "C" int ParticleMgr__IsGroupIdInUse(int group)
 }
 
 // Matrix that turns the directions of the next emitter.
-extern "C" void fn_8028E98C(Mtx44* mtx) { gParticleSystem.emitterExtra.mtx = mtx; }
+extern "C" void ParticleMgr__SetNextEmitterMatrix(Mtx44* mtx) { gParticleSystem.emitterExtra.mtx = mtx; }
 
 // Matrix that turns the directions of the next effect.
-extern "C" void fn_8028E998(Mtx44* mtx) { gParticleSystem.effectExtra.mtx = mtx; }
+extern "C" void ParticleMgr__SetNextEffectMatrix(Mtx44* mtx) { gParticleSystem.effectExtra.mtx = mtx; }
 
 // Point to which the particles of the next effect fly.
-extern "C" void fn_8028E9A4(Vec3f* target) { gParticleSystem.effectExtra.target = target; }
+extern "C" void ParticleMgr__SetNextEffectTarget(Vec3f* target) { gParticleSystem.effectExtra.target = target; }
 
 // Spawns one particle and returns its id, or 0. offset, dir, speed and addVel may be 0: then the values of the definition count.
 // The particle starts after delay seconds. view is the only view that shows it, or -1.
-extern "C" unsigned fn_8028E9B0(int library, const Vec3f* offset, const Vec3f* dir, const F32* speed, const Vec3f* addVel, unsigned flags,
+extern "C" unsigned Particle__Spawn(int library, const Vec3f* offset, const Vec3f* dir, const F32* speed, const Vec3f* addVel, unsigned flags,
                                 float firstStep, float size, float alpha, float color, float delay, ParticleDef* def, int view,
                                 Mtx44* mtx, Vec3f* target, ParticlePlanes* planes, Path* path, Emitter* box)
 {
@@ -161,8 +161,8 @@ extern "C" unsigned fn_8028E9B0(int library, const Vec3f* offset, const Vec3f* d
     if (def->spread) {
         float spread = (float)def->spread * (10.0f / 65535.0f);
         Vec3f d;
-        d.x = fn_8029243C(spread, 255);
-        d.z = fn_8029243C(spread, 255);
+        d.x = Particle__RandomizeFloat(spread, 255);
+        d.z = Particle__RandomizeFloat(spread, 255);
         if (def->flags & kDefFlatSpread) {
             SetY(d, 0.0f);
             if (dir && dir->y < 0.99f && dir->y > -0.99f) {
@@ -175,7 +175,7 @@ extern "C" unsigned fn_8028E9B0(int library, const Vec3f* offset, const Vec3f* d
                 d = d * r;
             }
         } else {
-            d.y = fn_8029243C(spread, 255);
+            d.y = Particle__RandomizeFloat(spread, 255);
         }
         pos += d;
     }
@@ -192,11 +192,11 @@ extern "C" unsigned fn_8028E9B0(int library, const Vec3f* offset, const Vec3f* d
         line.a.y -= 1.0f;
         line.b = pos;
         line.b.y += 1.0f;
-        if (fn_802FC184(gSplashes, &line, &surface, 0) != -1) {
+        if (Water__CastSegmentPools(gSplashes, &line, &surface, 0) != -1) {
             SetY(pos, surface.y);
         } else {
             WaterHit hit;
-            if (!fn_802DD678(gWater, &line, &hit, 0)) return 0;
+            if (!Water__CastSegment(gWater, &line, &hit, 0)) return 0;
             SetY(pos, hit.pos.y);
         }
     }
@@ -218,14 +218,14 @@ extern "C" unsigned fn_8028E9B0(int library, const Vec3f* offset, const Vec3f* d
     if (def->fps == 0) {
         p->flags &= ~kParticleAnimateTexture;
     } else {
-        p->textureTime = p->textureInterval = 1.0f / (float)fn_80292544(def->fps, def->fpsVar);
+        p->textureTime = p->textureInterval = 1.0f / (float)Particle__RandomizeInt(def->fps, def->fpsVar);
     }
     p->delay = delay;
     p->life = (float)def->life * (30.0f / 255.0f);
-    p->life = fn_8029243C(p->life, def->lifeVar);
+    p->life = Particle__RandomizeFloat(p->life, def->lifeVar);
     p->invLife = 1.0f / p->life;
     p->radiusSq = (float)def->radius * (500.0f / 65535.0f);
-    p->radiusSq = fn_8029243C(p->radiusSq, def->radiusVar);
+    p->radiusSq = Particle__RandomizeFloat(p->radiusSq, def->radiusVar);
     p->radiusSq *= p->radiusSq;
     if (p->radiusSq != 0.0f) {
         p->flags |= kParticleInRadius;
@@ -243,9 +243,9 @@ extern "C" unsigned fn_8028E9B0(int library, const Vec3f* offset, const Vec3f* d
         ZeroVec(side);
         if (def->spread) {
             float spread = (float)def->spread * (10.0f / 65535.0f);
-            side.x = fn_8029243C(spread, 255);
-            side.z = fn_8029243C(spread, 255);
-            if (!(def->flags & kDefFlatSpread)) side.y = fn_8029243C(spread, 255);
+            side.x = Particle__RandomizeFloat(spread, 255);
+            side.z = Particle__RandomizeFloat(spread, 255);
+            if (!(def->flags & kDefFlatSpread)) side.y = Particle__RandomizeFloat(spread, 255);
         }
     }
     if (p->flags & kParticleInBox) {
@@ -285,7 +285,7 @@ extern "C" unsigned fn_8028E9B0(int library, const Vec3f* offset, const Vec3f* d
     p->sizeScale = size;
     p->flags |= kParticleAnimateWidth;
     p->flags |= kParticleAnimateHeight;
-    p->fullWidth = fn_8029243C((float)def->width * (100.0f / 65535.0f), def->widthVar) * size * 0.5f;
+    p->fullWidth = Particle__RandomizeFloat((float)def->width * (100.0f / 65535.0f), def->widthVar) * size * 0.5f;
     if (curves[kCurveWidth].type == ParticleCurve::kConstant || p->life == 0.0f) {
         p->size.x = p->fullWidth * curves[kCurveWidth].start;
         p->flags &= ~kParticleAnimateWidth;
@@ -295,7 +295,7 @@ extern "C" unsigned fn_8028E9B0(int library, const Vec3f* offset, const Vec3f* d
         p->size.y = p->size.x;
         if (!(p->flags & kParticleAnimateWidth)) p->flags &= ~kParticleAnimateHeight;
     } else {
-        p->fullHeight = fn_8029243C((float)def->height * (100.0f / 65535.0f), def->heightVar) * size * 0.5f;
+        p->fullHeight = Particle__RandomizeFloat((float)def->height * (100.0f / 65535.0f), def->heightVar) * size * 0.5f;
         if (curves[def->heightCurve].type == ParticleCurve::kConstant || p->life == 0.0f) {
             p->size.y = p->fullHeight * curves[def->heightCurve].start;
             p->flags &= ~kParticleAnimateHeight;
@@ -310,7 +310,7 @@ extern "C" unsigned fn_8028E9B0(int library, const Vec3f* offset, const Vec3f* d
     float startSpeed;
     if (speed) startSpeed = *speed;
     else startSpeed = def->speed;
-    startSpeed = fn_8029243C(startSpeed, def->speedVar);
+    startSpeed = Particle__RandomizeFloat(startSpeed, def->speedVar);
     // Turn the direction away from the middle of a cone; 255 is 90 degrees.
     if (def->cone || def->coneVar) {
         if (!sForwardReady) {
@@ -322,11 +322,11 @@ extern "C" unsigned fn_8028E9B0(int library, const Vec3f* offset, const Vec3f* d
         Mtx44 turn;
         Mtx44 basis;
         Vec3f y, z;
-        float angle = fn_801CDF9C(&lbl_80406058, kTwoPi);
+        float angle = Rand__FloatMax(&lbl_80406058, kTwoPi);
         turn.SetRotX(angle);
         float unit = kHalfPi * (1.0f / 255.0f);
         angle = (float)def->cone * unit;
-        if (def->coneVar) angle += fn_801CDF9C(&lbl_80406058, (float)def->coneVar * unit);
+        if (def->coneVar) angle += Rand__FloatMax(&lbl_80406058, (float)def->coneVar * unit);
         {
             Mtx44 rot;
             Mtx44& r = rot;
@@ -353,7 +353,7 @@ extern "C" unsigned fn_8028E9B0(int library, const Vec3f* offset, const Vec3f* d
         p->pos = lbl_803D5FF8.Transform(p->pos);
     }
     if (def->flags & kDefRandomRotation) {
-        p->rot.Set(fn_8029243C(kTwoPi, 100), fn_8029243C(kTwoPi, 100), fn_8029243C(kTwoPi, 100));
+        p->rot.Set(Particle__RandomizeFloat(kTwoPi, 100), Particle__RandomizeFloat(kTwoPi, 100), Particle__RandomizeFloat(kTwoPi, 100));
         WRAP_ANGLE(X, SetX, p->rot)
         WRAP_ANGLE(Y, SetY, p->rot)
         WRAP_ANGLE(Z, SetZ, p->rot)
@@ -365,7 +365,7 @@ extern "C" unsigned fn_8028E9B0(int library, const Vec3f* offset, const Vec3f* d
     if (def->spinVar == 0) {
         spin = defSpin;
     } else {
-        spin.Set(fn_8029243C(defSpin.x, def->spinVar), fn_8029243C(defSpin.y, def->spinVar), fn_8029243C(defSpin.z, def->spinVar));
+        spin.Set(Particle__RandomizeFloat(defSpin.x, def->spinVar), Particle__RandomizeFloat(defSpin.y, def->spinVar), Particle__RandomizeFloat(defSpin.z, def->spinVar));
     }
     if (p->spin.x != 0.0f || spin.y != 0.0f || spin.z != 0.0f || p->def->spinDrag > 0.0f) p->flags |= kParticleSpins;
     if (def->flags & kDefDirFromVelocity) {
@@ -378,13 +378,13 @@ extern "C" unsigned fn_8028E9B0(int library, const Vec3f* offset, const Vec3f* d
         p->flags |= kParticleSettles;
     if (def->orbitRadius || def->orbitRadiusSpeed) {
         p->orbitRadius = (float)def->orbitRadius * (10.0f / 255.0f);
-        p->orbitRadius = fn_8029243C(p->orbitRadius, def->orbitRadiusVar);
+        p->orbitRadius = Particle__RandomizeFloat(p->orbitRadius, def->orbitRadiusVar);
         p->orbitRadiusSpeed = (float)def->orbitRadiusSpeed * (5.0f / 127.0f);
-        p->orbitRadiusSpeed = fn_8029243C(p->orbitRadiusSpeed, def->orbitRadiusSpeedVar);
+        p->orbitRadiusSpeed = Particle__RandomizeFloat(p->orbitRadiusSpeed, def->orbitRadiusSpeedVar);
         p->orbitAngle = 0.0f;
-        if (def->flags & kDefRandomOrbitAngle) p->orbitAngle = fn_8029243C(kTwoPi, 100);
+        if (def->flags & kDefRandomOrbitAngle) p->orbitAngle = Particle__RandomizeFloat(kTwoPi, 100);
         p->orbitSpeed = (float)def->orbitSpeed * (200.0f / 32767.0f);
-        p->orbitSpeed = fn_8029243C(p->orbitSpeed, def->orbitSpeedVar);
+        p->orbitSpeed = Particle__RandomizeFloat(p->orbitSpeed, def->orbitSpeedVar);
     } else {
         p->orbitRadius = 0.0f;
         p->orbitRadiusSpeed = 0.0f;
@@ -406,11 +406,11 @@ extern "C" unsigned fn_8028E9B0(int library, const Vec3f* offset, const Vec3f* d
             line.b = p->pos;
             line.b.y += 10.0f;
             int found = 0;
-            if (fn_802FC184(gSplashes, &line, &surface, 0) != -1) {
+            if (Water__CastSegmentPools(gSplashes, &line, &surface, 0) != -1) {
                 found = 1;
             } else {
                 WaterHit hit;
-                if (fn_802DD678(gWater, &line, &hit, 0)) {
+                if (Water__CastSegment(gWater, &line, &hit, 0)) {
                     surface = hit.pos;
                     found = 1;
                 }
@@ -446,7 +446,7 @@ extern "C" unsigned fn_8028E9B0(int library, const Vec3f* offset, const Vec3f* d
                 liveDir = 0;
             }
         }
-        if ((p->child = fn_80293114(p->library, def->emitter, &p->pos, vel, aim, liveDir, &lbl_803D6148, ownPos, 0, view))) {
+        if ((p->child = Emitter__CreateFromDef(p->library, def->emitter, &p->pos, vel, aim, liveDir, &lbl_803D6148, ownPos, 0, view))) {
             Emitter* e = &gParticleSystem.emitters[p->childIndex];
             e->particle = p;
             e->flags &= ~kEmitterActive;
@@ -462,12 +462,12 @@ extern "C" unsigned fn_8028E9B0(int library, const Vec3f* offset, const Vec3f* d
 
 static inline void Die(Particle* p)
 {
-    fn_80291FA4(p, p->def->deathFollowUp, 0, 0);
+    Particle__SpawnFollowUp(p, p->def->deathFollowUp, 0, 0);
     Particle__FreeEntry(p);
 }
 
 // Update of a particle for one frame. forces is not 0 when any force is active.
-extern "C" void fn_80290630(Particle* p, int forces)
+extern "C" void Particle__Update(Particle* p, int forces)
 {
     Vec3f prev;
     Vec3f hitPos;
@@ -520,27 +520,27 @@ extern "C" void fn_80290630(Particle* p, int forces)
             p->textureStep = 1;
         }
         p->textureTime += p->textureInterval;
-        if (p->def->flags & kDefVaryFps) p->textureInterval = 1.0f / (float)fn_80292544(p->def->fps, p->def->fpsVar);
+        if (p->def->flags & kDefVaryFps) p->textureInterval = 1.0f / (float)Particle__RandomizeInt(p->def->fps, p->def->fpsVar);
     }
     if (p->flags & (kParticleAnimateWidth | kParticleAnimateHeight)) {
         if (p->flags & kParticleAnimateWidth) {
             float width = p->fullWidth;
-            p->size.x = width * fn_802922DC(p, kCurveWidth);
+            p->size.x = width * Particle__EvaluateCurve(p, kCurveWidth);
         }
         if (p->flags & kParticleAnimateHeight) {
             float height = p->fullHeight;
-            p->size.y = height * fn_802922DC(p, p->def->heightCurve);
+            p->size.y = height * Particle__EvaluateCurve(p, p->def->heightCurve);
         }
     }
     if (p->flags & (kParticleAnimateRed | kParticleAnimateGreen | kParticleAnimateBlue | kParticleAnimateAlpha)) {
         if (p->def->flags & kDefColorCurves) {
-            if (p->flags & kParticleAnimateRed) p->color[0] = ColorByte(fn_802922DC(p, kCurveRed), p->colorScale);
-            if (p->flags & kParticleAnimateGreen) p->color[1] = ColorByte(fn_802922DC(p, kCurveGreen), p->colorScale);
-            if (p->flags & kParticleAnimateBlue) p->color[2] = ColorByte(fn_802922DC(p, kCurveBlue), p->colorScale);
+            if (p->flags & kParticleAnimateRed) p->color[0] = ColorByte(Particle__EvaluateCurve(p, kCurveRed), p->colorScale);
+            if (p->flags & kParticleAnimateGreen) p->color[1] = ColorByte(Particle__EvaluateCurve(p, kCurveGreen), p->colorScale);
+            if (p->flags & kParticleAnimateBlue) p->color[2] = ColorByte(Particle__EvaluateCurve(p, kCurveBlue), p->colorScale);
         } else if (p->flags & kParticleAnimateRed) {
-            Particle__UpdateColor(p, fn_802922DC(p, kCurveRed));
+            Particle__UpdateColor(p, Particle__EvaluateCurve(p, kCurveRed));
         }
-        if (p->flags & kParticleAnimateAlpha) p->color[3] = ColorByte(fn_802922DC(p, kCurveAlpha), p->alphaScale);
+        if (p->flags & kParticleAnimateAlpha) p->color[3] = ColorByte(Particle__EvaluateCurve(p, kCurveAlpha), p->alphaScale);
     }
     if (p->target) {
         p->vel = *p->target - p->pos;
@@ -555,11 +555,11 @@ extern "C" void fn_80290630(Particle* p, int forces)
             Vec3f pos;
             pos = p->pos;
             if (gParticleSystem.collide(&pos, &prev, &hitPos, &hitNormal, &followUp, p->def->collide & 1, (p->def->collide >> 1) & 1)) {
-                fn_80291FA4(p, followUp, &hitPos, &hitNormal);
+                Particle__SpawnFollowUp(p, followUp, &hitPos, &hitNormal);
                 switch (p->def->flags & kDefHitMask) {
                 case kDefHitBounce:
                     p->pos = prev;
-                    p->vel = fn_80291C08(&p->vel, &hitNormal);
+                    p->vel = Particle__ReflectVelocity(&p->vel, &hitNormal);
                     p->vel *= (float)p->def->bounce * (4.0f / 255.0f);
                     break;
                 case kDefHitDie:
@@ -586,14 +586,14 @@ extern "C" void fn_80290630(Particle* p, int forces)
             line.a = prev * 3.0f - p->pos * 2.0f;
             line.b = p->pos;
             Vec3f surface;
-            int pool = fn_802FC184(gSplashes, &line, &surface, 0);
+            int pool = Water__CastSegmentPools(gSplashes, &line, &surface, 0);
             if (pool != -1) {
-                if (p->def->collide & kCollideSplash) fn_802FC390(gSplashes, 3, pool, &surface, &p->vel);
+                if (p->def->collide & kCollideSplash) Water__SpawnSplash(gSplashes, 3, pool, &surface, &p->vel);
                 Die(p);
                 return;
             }
             WaterHit hit;
-            if (fn_802DD678(gWater, &line, &hit, 0)) {
+            if (Water__CastSegment(gWater, &line, &hit, 0)) {
                 Die(p);
                 return;
             }
@@ -606,7 +606,7 @@ extern "C" void fn_80290630(Particle* p, int forces)
             Vec3f vel;
             pos = p->pos;
             vel = p->vel;
-            fn_80287EC4(&pos, &vel, mask);
+            WindMgr__ApplyForces(&pos, &vel, mask);
             p->pos = pos;
             p->vel = vel;
         }
@@ -629,11 +629,11 @@ extern "C" void fn_80290630(Particle* p, int forces)
         line.a.y -= 1.0f;
         line.b = p->pos;
         line.b.y += 1.0f;
-        if (fn_802FC184(gSplashes, &line, &surface, 0) != -1) {
+        if (Water__CastSegmentPools(gSplashes, &line, &surface, 0) != -1) {
             SetY(p->pos, surface.y);
         } else {
             WaterHit hit;
-            if (!fn_802DD678(gWater, &line, &hit, 0)) {
+            if (!Water__CastSegment(gWater, &line, &hit, 0)) {
                 Die(p);
                 return;
             }
@@ -643,7 +643,7 @@ extern "C" void fn_80290630(Particle* p, int forces)
     }
     if (p->flags & kParticleOnPath) {
         p->pathDist += p->speed * dt;
-        if (p->pathDist >= CPath_GetLength(p->path)) {
+        if (p->pathDist >= CPath__GetLength(p->path)) {
             Die(p);
             return;
         }
@@ -684,14 +684,14 @@ extern "C" int Particle__SetOwnedWorldPosition(unsigned id, const Vec3f* pos)
     return 1;
 }
 
-extern "C" Vec3f fn_80291928(unsigned id)
+extern "C" Vec3f Particle__GetOwnedWorldPosition(unsigned id)
 {
     Particle* p = gParticleSystem.GetParticle(id);
     if (p->id != id) return lbl_803D613C;
     return p->pos;
 }
 
-extern "C" int fn_8029198C(unsigned id, const Vec3f* vel)
+extern "C" int Particle__SetOwnedVelocity(unsigned id, const Vec3f* vel)
 {
     Particle* p = gParticleSystem.GetParticle(id);
     if (p->id != id) return 0;
@@ -699,7 +699,7 @@ extern "C" int fn_8029198C(unsigned id, const Vec3f* vel)
     return 1;
 }
 
-extern "C" int fn_802919D8(unsigned id, float speed)
+extern "C" int Particle__SetOwnedOrbitSpeed(unsigned id, float speed)
 {
     Particle* p = gParticleSystem.GetParticle(id);
     if (p->id != id) return 0;
@@ -707,7 +707,7 @@ extern "C" int fn_802919D8(unsigned id, float speed)
     return 1;
 }
 
-extern "C" float fn_80291A0C(unsigned id)
+extern "C" float Particle__GetOwnedOrbitSpeed(unsigned id)
 {
     Particle* p = gParticleSystem.GetParticle(id);
     if (p->id != id) return 0.0f;
@@ -715,7 +715,7 @@ extern "C" float fn_80291A0C(unsigned id)
 }
 
 // Has no effect on a particle that is drawn along its velocity.
-extern "C" int fn_80291A40(unsigned id, const Vec3f* dir)
+extern "C" int Particle__SetOwnedDirection(unsigned id, const Vec3f* dir)
 {
     Particle* p = gParticleSystem.GetParticle(id);
     if (p->id != id) return 0;
@@ -725,7 +725,7 @@ extern "C" int fn_80291A40(unsigned id, const Vec3f* dir)
     return 1;
 }
 
-extern "C" int fn_80291AAC(unsigned id, Color color)
+extern "C" int Particle__SetOwnedColor(unsigned id, Color color)
 {
     Particle* p = gParticleSystem.GetParticle(id);
     if (p->id != id) return 0;
@@ -745,7 +745,7 @@ extern "C" int Particle__KillOwned(unsigned id, int notify)
 
 extern "C" void Particle__FreeEntry(Particle* p)
 {
-    if (p->child) ParticleEmitter_Kill(p->child);
+    if (p->child) ParticleEmitter__Kill(p->child);
     if (p->onFree) p->onFree(p->onFreeArg, p->id);
     float delay = p->delay;
     p->id = 0;
@@ -756,7 +756,7 @@ extern "C" void Particle__FreeEntry(Particle* p)
 }
 
 // v mirrored at the plane with the normal axis. A vector without length stays as it is.
-extern "C" Vec3f fn_80291C08(const Vec3f* v, const Vec3f* axis)
+extern "C" Vec3f Particle__ReflectVelocity(const Vec3f* v, const Vec3f* axis)
 {
     float len = v->Length();
     Vec3f out = *v;
@@ -773,7 +773,7 @@ extern "C" Vec3f fn_80291C08(const Vec3f* v, const Vec3f* axis)
 }
 
 // The same in place, without the special case.
-extern "C" void fn_80291E4C(Vec3f* v, const Vec3f* axis)
+extern "C" void Particle__ReflectInPlace(Vec3f* v, const Vec3f* axis)
 {
     Vec3f back = *v;
     Vec3f n = *axis;
@@ -784,13 +784,13 @@ extern "C" void fn_80291E4C(Vec3f* v, const Vec3f* axis)
 }
 
 // Starts the effect that follows when a particle dies or hits something. pos and normal may be 0.
-extern "C" void fn_80291FA4(Particle* p, int index, const Vec3f* pos, const Vec3f* normal)
+extern "C" void Particle__SpawnFollowUp(Particle* p, int index, const Vec3f* pos, const Vec3f* normal)
 {
     if (index >= p->def->followUpCount) return;
     if ((p->def->followUps[index].flags & kFollowUpUsed) == 0) return;
     if (!pos) {
         if (p->orbitRadius == 0.0f) pos = &p->pos;
-        else pos = fn_802926DC(p);
+        else pos = Particle__GetOrbitPosition(p);
     }
     Vec3f dirValue;
     F32 speedValue;
@@ -813,7 +813,7 @@ extern "C" void fn_80291FA4(Particle* p, int index, const Vec3f* pos, const Vec3
         float scale = (float)p->def->followUps[index].speed * (4.0f / 255.0f);
         switch (p->def->followUps[index].flags & kFollowUpMask) {
         case kFollowUpReflected:
-            if (normal) fn_80291E4C(&dirValue, normal);
+            if (normal) Particle__ReflectInPlace(&dirValue, normal);
             else dirValue *= -1.0f;
             speedValue *= scale;
             break;
@@ -829,7 +829,7 @@ extern "C" void fn_80291FA4(Particle* p, int index, const Vec3f* pos, const Vec3
 }
 
 // Value of a curve of the definition at the age of the particle.
-extern "C" float fn_802922DC(Particle* p, int curve)
+extern "C" float Particle__EvaluateCurve(Particle* p, int curve)
 {
     ParticleCurve* c = &p->def->curves[curve];
     float t = 1.0f - p->life * p->invLife;
@@ -866,7 +866,7 @@ extern "C" float fn_802922DC(Particle* p, int curve)
 }
 
 // base changed at random by up to var percent; the sign stays. A var of 255 gives any value from -base to base.
-extern "C" float fn_8029243C(float base, int var)
+extern "C" float Particle__RandomizeFloat(float base, int var)
 {
     if (var) {
         float r = RandRange(&lbl_80406058, -1.0f, 1.0f);
@@ -886,7 +886,7 @@ extern "C" float fn_8029243C(float base, int var)
 }
 
 // The same for whole numbers, not below 0 except with a var of 255.
-extern "C" int fn_80292544(int base, int var)
+extern "C" int Particle__RandomizeInt(int base, int var)
 {
     if (var) {
         float r = RandRange(&lbl_80406058, -1.0f, 1.0f);
@@ -914,7 +914,7 @@ extern "C" int Particle__UpdateColor(Particle* p, float blend)
 }
 
 // Place on the orbit around the position of the particle. The result is overwritten by the next call.
-extern "C" Vec3f* fn_802926DC(Particle* p)
+extern "C" Vec3f* Particle__GetOrbitPosition(Particle* p)
 {
     if (sOrbitPosReady == 0) sOrbitPosReady = 1;
     float angle = p->orbitAngle;

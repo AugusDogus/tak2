@@ -10,17 +10,17 @@
 #include "game/world.h"
 
 extern "C" {
-CWorld* GetWorld() asm("fn_80066874");
-float SetDistance(BanjoCamera* self, float distance) asm("fn_80211868");
-float SetLeadDistance(BanjoCamera* self, float distance) asm("fn_80211878");
+CWorld* GetWorld() asm("CWorld__GetInstance");
+float SetDistance(BanjoCamera* self, float distance) asm("BanjoCamera__SetDistance");
+float SetLeadDistance(BanjoCamera* self, float distance) asm("BanjoCamera__SetLeadDistance");
 
-Vec3f fn_8010099C(TakFirstPersonCamera* self);
-void fn_80100F10(TakBanjoCamera* self, float spin, float decay);
-void fn_80100F3C(TakBanjoCamera* self, float heading);
-void fn_80101194(TakBanjoCamera* self, int fixed);
-void fn_801011E4(TakBanjoCamera* self, int close);
-void fn_801012F8(TakBanjoCamera* self);
-void fn_80101C5C(TakBanjoCamera* self);
+Vec3f TakFirstPersonCamera__GetEyePos(TakFirstPersonCamera* self);
+void TakBanjoCamera__Spin(TakBanjoCamera* self, float spin, float decay);
+void TakBanjoCamera__SetHeading(TakBanjoCamera* self, float heading);
+void TakBanjoCamera__SetFixedDirection(TakBanjoCamera* self, int fixed);
+void TakBanjoCamera__SetCloseMode(TakBanjoCamera* self, int close);
+void TakBanjoCamera__ToggleCloseMode(TakBanjoCamera* self);
+void TakBanjoCamera__SwingBehindTarget(TakBanjoCamera* self);
 }
 
 // ---- Free and tether camera ----
@@ -39,7 +39,7 @@ void TakFreeCamera::Camera_v02()
 void TakFreeCamera::ComputeMatrix(Mtx44* out) { FreeCamera::ComputeMatrix(out); }
 
 // Starts behind the target.
-void TakTetherCamera::Camera_v02() { fn_80218B80(this, 3); }
+void TakTetherCamera::Camera_v02() { TetherCamera__PlaceBeside(this, 3); }
 
 // ---- First person camera ----
 
@@ -60,33 +60,33 @@ void TakFirstPersonCamera::ComputeMatrix(Mtx44* out)
     float turn = -device->GetAxis(PADAXIS_STICK_X);
     turn = turn * (Abs(turn) * dt);
     player->yaw = heading + turn;
-    fn_80215F50((char*)this, turn);
-    fn_802161F4((char*)this, pitch);
+    FirstPersonCamera__Turn((char*)this, turn);
+    FirstPersonCamera__Tilt((char*)this, pitch);
     FirstPersonCamera::ComputeMatrix(out);
 }
 
 // Starts at the neck of the player, in the direction the player faces.
 void TakFirstPersonCamera::Camera_v02()
 {
-    eye = fn_8010099C(this);
+    eye = TakFirstPersonCamera__GetEyePos(this);
     dir = player->rot.Fwd();
     yaw = player->yaw;
 }
 
 // Half a metre above the neck of the player.
-extern "C" Vec3f fn_8010099C(TakFirstPersonCamera* self)
+extern "C" Vec3f TakFirstPersonCamera__GetEyePos(TakFirstPersonCamera* self)
 {
     U8 neck;
-    CActor_GetBoneMatrix(self->player, "neck", &neck);
+    CActor__GetBoneMatrix(self->player, "neck", &neck);
     Vec3f offset(0.0f, 0.5f, 0.0f);
     Vec3f r;
-    fn_8023BEE0(&r, (char*)(CAvatar*)self->player, neck, &offset);
+    CActor__GetBoneStartPosOffset(&r, (char*)(CAvatar*)self->player, neck, &offset);
     return r;
 }
 
 // Free flight with the first controller: the stick turns the view, the C stick moves the eye along it, at most 4 m/s.
 // Nothing calls it.
-extern "C" void fn_80100A30(FirstPersonCamera* self, Mtx44* out)
+extern "C" void FirstPersonCamera__FlyWithPad(FirstPersonCamera* self, Mtx44* out)
 {
     float dt = gTime.dt;
     InputDevice* device = gInput->GetPlayerDevice(0);
@@ -101,7 +101,7 @@ extern "C" void fn_80100A30(FirstPersonCamera* self, Mtx44* out)
     self->eye += self->dir * (move * speed);
     Vec3f at(self->eye + self->dir);
     Vec3f up(0.0f, 1.0f, 0.0f);
-    fn_8021428C(&self->eye, &at, &up, out);
+    Mtx44__LookAt(&self->eye, &at, &up, out);
 }
 
 // ---- Banjo camera ----
@@ -119,17 +119,17 @@ TakBanjoCamera::TakBanjoCamera()
     unk_17C = 0.0f;
     stillTime = 0.0f;
     seated = 1;
-    fn_802118D4((char*)this, 0.5f);
+    BanjoCamera__SetFollow((char*)this, 0.5f);
 }
 
-// Turns the camera around the target, unless fn_80101194 has fixed its direction.
-extern "C" void fn_80100F10(TakBanjoCamera* self, float spin, float decay)
+// Turns the camera around the target, unless TakBanjoCamera__SetFixedDirection has fixed its direction.
+extern "C" void TakBanjoCamera__Spin(TakBanjoCamera* self, float spin, float decay)
 {
-    if (self->unk_148 == 0) fn_80211AA0((char*)self, spin, decay);
+    if (self->unk_148 == 0) BanjoCamera__SetSpin((char*)self, spin, decay);
 }
 
 // Moves the eye around the target to a heading, in radians.
-extern "C" void fn_80100F3C(TakBanjoCamera* self, float heading)
+extern "C" void TakBanjoCamera__SetHeading(TakBanjoCamera* self, float heading)
 {
     Vec3f d = self->eye;
     d -= *self->target->Actor_v10();
@@ -141,44 +141,44 @@ extern "C" void fn_80100F3C(TakBanjoCamera* self, float heading)
 }
 
 // With 1 the eye takes over all of the target's movement and cannot be turned, with 0 half of it.
-extern "C" void fn_80101194(TakBanjoCamera* self, int fixed)
+extern "C" void TakBanjoCamera__SetFixedDirection(TakBanjoCamera* self, int fixed)
 {
     if (fixed == self->unk_148) return;
     self->unk_148 = fixed;
-    if (fixed) fn_802118D4((char*)self, 1.0f);
-    else fn_802118D4((char*)self, 0.5f);
+    if (fixed) BanjoCamera__SetFollow((char*)self, 1.0f);
+    else BanjoCamera__SetFollow((char*)self, 0.5f);
 }
 
 // Switches closeMode: twice the distance, no lead, and a fixed view from the +z side. 0 restores the distances from before.
-extern "C" void fn_801011E4(TakBanjoCamera* self, int close)
+extern "C" void TakBanjoCamera__SetCloseMode(TakBanjoCamera* self, int close)
 {
     if (close == self->closeMode) return;
     if (close == 0) {
         SetDistance(self, self->savedDistance);
         SetLeadDistance(self, self->savedLeadDistance);
-        fn_802118D4((char*)self, 0.5f);
+        BanjoCamera__SetFollow((char*)self, 0.5f);
         self->BanjoCamera_v05(0);
-        fn_80101194(self, 0);
+        TakBanjoCamera__SetFixedDirection(self, 0);
         self->closeMode = close;
     } else {
         float distance = lbl_80405710 + lbl_80405710;
         self->savedLeadDistance = SetLeadDistance(self, 0.0f);
         self->savedDistance = SetDistance(self, distance);
-        fn_802118D4((char*)self, 1.0f);
+        BanjoCamera__SetFollow((char*)self, 1.0f);
         self->BanjoCamera_v05(0);
-        fn_80100F3C(self, 0.0f);
-        fn_80101194(self, 1);
+        TakBanjoCamera__SetHeading(self, 0.0f);
+        TakBanjoCamera__SetFixedDirection(self, 1);
         self->closeMode = 1;
     }
 }
 
-extern "C" void fn_801012F8(TakBanjoCamera* self) { fn_801011E4(self, self->closeMode ^ 1); }
+extern "C" void TakBanjoCamera__ToggleCloseMode(TakBanjoCamera* self) { TakBanjoCamera__SetCloseMode(self, self->closeMode ^ 1); }
 
 // Sets the target and the height at which the camera starts. The distance is not used.
-extern "C" void fn_80101320(TakBanjoCamera* self, CActor* target, float distance, float height)
+extern "C" void TakBanjoCamera__SetTarget(TakBanjoCamera* self, CActor* target, float distance, float height)
 {
     self->startHeight = height;
-    fn_80210F9C((char*)self, (int)target, distance, height);
+    BanjoCamera__SetTarget((char*)self, (int)target, distance, height);
 }
 
 void TakBanjoCamera::HandleEvent(int, void*, CActor*) {}
@@ -194,7 +194,7 @@ void TakBanjoCamera::BanjoCamera_v05(Vec3f* start)
 void TakBanjoCamera::ComputeMatrix(Mtx44* out)
 {
     if (toggleMode) {
-        fn_801012F8(this);
+        TakBanjoCamera__ToggleCloseMode(this);
         toggleMode = 0;
     }
     InputDevice* device = gInput->GetPlayerDevice(((CAvatar*)(CActor*)target)->playerIndex);
@@ -203,10 +203,10 @@ void TakBanjoCamera::ComputeMatrix(Mtx44* out)
     float dt = gTime.dt;
     float rise = y * dt * 2.0f;
     height += rise;
-    fn_80211888(this, height + rise);     // the step counts twice
+    BanjoCamera__SetHeight(this, height + rise);     // the step counts twice
     dt *= 10.0f;
     float turn = x * dt;
-    if (turn != 0.0f) fn_80100F10(this, turn, 3.0f);
+    if (turn != 0.0f) TakBanjoCamera__Spin(this, turn, 3.0f);
     BanjoCamera::ComputeMatrix(out);
     CQueryLine q;
     q.includeMask = kLayerC0000000;
@@ -215,10 +215,10 @@ void TakBanjoCamera::ComputeMatrix(Mtx44* out)
     ray.SetMode(kRayAny);
     CCollisionMgr* collision = gCollision;    // CastQuery gives other registers here
     collision->pool.Rewind();
-    if (collision->Find(&q)) fn_80101C5C(this);
+    if (collision->Find(&q)) TakBanjoCamera__SwingBehindTarget(this);
     Vec3f pos = target->pos;
     if ((lastPos - pos).Length() < 0.001f) {
-        if (!seated && stillTime > 2.0f) fn_80101C5C(this);
+        if (!seated && stillTime > 2.0f) TakBanjoCamera__SwingBehindTarget(this);
         stillTime += gTime.dt;
     } else {
         seated = 0;
@@ -251,11 +251,11 @@ void TakBanjoCamera::Camera_v03()
     strcpy(file, "worlds\\");
     strcat(file, name);
     strcat(file, "\\PlatCam");
-    fn_802118E4((char*)this, file);
+    BanjoCamera__LoadSettings((char*)this, file);
 }
 
 // Turns the camera towards the place behind the target.
-extern "C" void fn_80101C5C(TakBanjoCamera* self)
+extern "C" void TakBanjoCamera__SwingBehindTarget(TakBanjoCamera* self)
 {
     Vec3f d = self->eye;
     CActor* target = self->target;
@@ -275,7 +275,7 @@ extern "C" void fn_80101C5C(TakBanjoCamera* self)
     if (c < -1.0f) c = -1.0f;
     float angle = lbl_80406F68 - ACos(c);
     if (side < 0.0f) angle = -angle;
-    fn_80100F10(self, angle, 1.0f);
+    TakBanjoCamera__Spin(self, angle, 1.0f);
     self->seated = 1;
 }
 
@@ -306,9 +306,9 @@ void SpectatorCamera::ComputeMatrix(Mtx44* out)
             if (at.x < limit) at.x = limit;
         }
     }
-    fn_8021428C(&eye, &at, &up, out);
+    Mtx44__LookAt(&eye, &at, &up, out);
 }
 
-extern "C" void fn_80102158(SpectatorCamera* self, const Vec3f* eye) { self->eye = *eye; }
+extern "C" void SpectatorCamera__SetEye(SpectatorCamera* self, const Vec3f* eye) { self->eye = *eye; }
 
-extern "C" void fn_80102178(SpectatorCamera* self, CActor* target) { self->target = target; }
+extern "C" void SpectatorCamera__SetTarget(SpectatorCamera* self, CActor* target) { self->target = target; }

@@ -10,9 +10,9 @@ extern "C" {
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 // Moves on the axes of the mask (1 x, 2 y, 4 z); seconds 0: takes the time that CFloater::moveSpeed needs.
-int MoveOnAxes(CFloater* floater, Vec3f* to, float seconds, int axes) asm("fn_801E236C");
-void MoveSmoothly(CFloater* floater, Vec3f* to, Vec3f* startVel, Vec3f* endVel, float seconds) asm("fn_801E26B4");
-void SetMovingToPos(CFloater* floater, int moving) asm("fn_801E2870");
+int MoveOnAxes(CFloater* floater, Vec3f* to, float seconds, int axes) asm("CFloater__MoveToPosOnAxes");
+void MoveSmoothly(CFloater* floater, Vec3f* to, Vec3f* startVel, Vec3f* endVel, float seconds) asm("CFloater__MoveToPosOnCurve");
+void SetMovingToPos(CFloater* floater, int moving) asm("CFloater__SetMovingToPos");
 }
 
 // The actor that the script runs on.
@@ -200,7 +200,7 @@ void Floater__ClearMoveToPos(ts_Actor* ts, int thread) {
 // Despite its name it pushes the place on the path as a fraction: 0 at the start, 1 at the end.
 void Floater__GetPathDistanceFromT(ts_Actor* ts, int thread) {
     PathFollower& follower = *Self(ts);
-    float length = CPath_GetLength(follower.path);
+    float length = CPath__GetLength(follower.path);
     ts_PushFloat(ts, thread, follower.distance / length);
 }
 
@@ -219,7 +219,7 @@ void Floater__SetPathSetAtEndPoint(ts_Actor* ts, int thread) {
 void Floater__GetPathAndDistance(ts_Actor* ts, int thread) {
     PathFollower& follower = *PopFloater(ts, thread);
     float distance = 0.0f;
-    if (follower.path) distance = fn_8026DCDC(follower.path, follower.distance);
+    if (follower.path) distance = SplinePath__WrapDistance(follower.path, follower.distance);
     ts_PushInt(ts, thread, (int)(Path*)follower.path);
     ts_PushFloat(ts, thread, distance);
 }
@@ -246,7 +246,7 @@ void Floater__SetPathAndDistanceActor(ts_Actor* ts, int thread) {
 void Floater__GetPathCurrentSegment(ts_Actor* ts, int thread) {
     PathFollower& follower = *Self(ts);
     Path* path = follower.path;
-    ts_PushInt(ts, thread, fn_8026DE20(path, fn_8026DCDC(path, follower.distance)));
+    ts_PushInt(ts, thread, SplinePath__FindSegment(path, SplinePath__WrapDistance(path, follower.distance)));
 }
 
 void Floater__GetPathCurrentSpeed(ts_Actor* ts, int thread) {
@@ -266,7 +266,7 @@ void Floater__SetPathCurrentSpeedActor(ts_Actor* ts, int thread) {
 }
 
 void Floater__GetPathLength(ts_Actor* ts, int thread) {
-    ts_PushFloat(ts, thread, CPath_GetLength(Self(ts)->path));
+    ts_PushFloat(ts, thread, CPath__GetLength(Self(ts)->path));
 }
 
 // Pushes 1 at the end of the path, or when a closed path has been passed once.
@@ -280,7 +280,7 @@ void Floater__GetPathNearestT(ts_Actor* ts, int thread) {
     CFloater* self = Self(ts);
     float t = 0.0f;
     Path* path = self->path;
-    if (path) t = path->GetNearestDistance(self->CActor::pos) / CPath_GetLength(path);
+    if (path) t = path->GetNearestDistance(self->CActor::pos) / CPath__GetLength(path);
     ts_PushFloat(ts, thread, t);
 }
 

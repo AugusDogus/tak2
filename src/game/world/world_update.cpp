@@ -53,25 +53,25 @@ extern F32 lbl_80404F6C;                // phase of the field of view under wate
 extern DatabaseTable* lbl_804057B4;     // paths of the level
 
 int HasAnyInput(InputDevice* device) asm("Controller__HasAnyInput");
-int FmvQueue_Update(FmvQueue* movies, S32* done) asm("fn_802387BC");
+int FmvQueue_Update(FmvQueue* movies, S32* done) asm("FmvQueue__PlayNextIdle");
 void UpdateLevelObjects(List<LevelObject>* objects, CCameraMgr* camera) asm("LevelObjectList__UpdateAll");
 void UpdateProjectedShadows(void* shadows, CCameraMgr* camera) asm("Render__UpdateObjects");
 void UpdateGroundDecals(GroundDecalMgr* decals, CCameraMgr* camera) asm("GroundDecalMgr__Update");
-void UpdateSplashes(CSplashMgr* splashes, CCameraMgr* camera) asm("fn_802FC0DC");
+void UpdateSplashes(CSplashMgr* splashes, CCameraMgr* camera) asm("Water__UpdatePools");
 PathManager* PathMgr() asm("GetPathMgr");
-int AddPathGroup(PathManager* paths, const char* name, unsigned mask, int kind) asm("fn_8026C088");
-int LoadPaths(PathManager* paths, DatabaseTable* table) asm("fn_8026C1F0");
-int LoadLevelDatabase(LoadContext* context, const char* path, int) asm("fn_801CB330");
-int LoadCollision(CCollisionMgr* collision, DatabaseFile* database) asm("fn_8021C004");
-void SetDefaultSurface(SurfaceMap* map, const char* name) asm("fn_80248C88");
+int AddPathGroup(PathManager* paths, const char* name, unsigned mask, int kind) asm("PathManager__AddGroup");
+int LoadPaths(PathManager* paths, DatabaseTable* table) asm("PathManager__LoadPaths");
+int LoadLevelDatabase(LoadContext* context, const char* path, int) asm("LoadContext__LoadWorldDatabase");
+int LoadCollision(CCollisionMgr* collision, DatabaseFile* database) asm("CCollisionMgr__Load");
+void SetDefaultSurface(SurfaceMap* map, const char* name) asm("SurfaceMap__SetDefaultSurfaceByName");
 
-void fn_80067760(CWorld* self, float dt);
-void fn_8006797C(CWorld* self, void* data);
-char* fn_80067FA8(CWorld* self, char* path);
-void fn_800680E4(CWorld* self, int level, int fade);
-void fn_80068360(CWorld* self);
-char* CWorld_GetLevelDir(CWorld* self);
-void fn_8006AAA8(CWorld* self);
+void CWorld__UpdateVolumeFade(CWorld* self, float dt);
+void CWorld__ApplyFieldOfView(CWorld* self, void* data);
+char* CWorld__GetLevelPath(CWorld* self, char* path);
+void CWorld__LeaveLevel_800680E4(CWorld* self, int level, int fade);
+void CWorld__ApplyPause(CWorld* self);
+char* CWorld__GetLevelDir(CWorld* self);
+void CWorld__UpdateGameSpeed(CWorld* self);
 }
 
 static inline void MoveToZero(F32& v, float d) {
@@ -88,34 +88,34 @@ static inline void MoveToZero(F32& v, float d) {
 int CWorld::Update() {
     float dt = gTime.dt;
     if (++frame >= fadeInFrame) {
-        fn_80299610(0, 0, 0);
+        Fade__StartInPreset(0, 0, 0);
         fadeInFrame = kNoFrame;
     }
-    if (showProfiler) Profiler_Print();
-    Profiler_Start(PROFILE_GAME_LOGIC);
-    fn_8006AAA8(this);
+    if (showProfiler) Profiler__Print();
+    Profiler__Start(PROFILE_GAME_LOGIC);
+    CWorld__UpdateGameSpeed(this);
     MoveToZero(lbl_8040506C, gTime.dt);
-    fn_80054084();
-    if (!fn_8006B484(this)) fn_8006B2F0(this);
-    fn_800EDE28();
-    if (leaving) fn_80067760(this, 0.1f);
-    else fn_80067760(this, dt);
-    fn_8006D948(this);
-    fn_80088718((char*)environment);
-    fn_800554DC((char*)&gGame->hints, gTime.dt);
-    fn_80058188(&banner, gTime.dt);
+    ControllerMap__UpdateAll();
+    if (!fn_8006B484(this)) CWorld__UpdateMenus(this);
+    DinkyHud__Update();
+    if (leaving) CWorld__UpdateVolumeFade(this, 0.1f);
+    else CWorld__UpdateVolumeFade(this, dt);
+    CWorld__UpdateDucking(this);
+    Environment__Update((char*)environment);
+    HintTable__Update((char*)&gGame->hints, gTime.dt);
+    ScrollingBanner__Update(&banner, gTime.dt);
     UiAnimator__UpdateAll((float)gTime.delta * 0.001f);
-    fn_8006E140(this, gTime.dt);
+    CWorld__UpdateScreenTint(this, gTime.dt);
     Plant__RefreshParameters();
-    fn_801BC2BC(gTime.mode == Clock::kPaused, (float)gTime.delta * 0.001f, gTime.dt);
-    if (gWorld->updateActors) CActorMgr_Advance(gActorMgr);
-    fn_8003BDDC((char*)gGame->cutscenePlayer);
-    if (script && !paused) fn_800995DC((char*)script);
+    Task__UpdateAll(gTime.mode == Clock::kPaused, (float)gTime.delta * 0.001f, gTime.dt);
+    if (gWorld->updateActors) CActorMgr__Advance(gActorMgr);
+    CutscenePlayer__Update((char*)gGame->cutscenePlayer);
+    if (script && !paused) LevelScript__Update((char*)script);
     if (leaving) {
-        fn_8029992C(0, 0);
+        Fade__SetUseGameTime(0, 0);
         if (!Fade__IsFadingOut(0)) {
             leaving = 0;
-            fn_800680E4(this, -1, -1);
+            CWorld__LeaveLevel_800680E4(this, -1, -1);
         }
     }
     // The title screen plays a movie after 30 seconds without input.
@@ -132,9 +132,9 @@ int CWorld::Update() {
             S32 done = 0;
             FmvQueue__AddMovie(movies, lbl_8039AA7C[gGame->nextIdleMovie], 1);
             if (++gGame->nextIdleMovie > 3) gGame->nextIdleMovie = 0;
-            fn_802384E8(movies, (void*)fn_8004F378);
+            FmvQueue__Open(movies, (void*)GetDiscErrorText);
             while (!done && FmvQueue_Update(movies, &done)) {}
-            fn_802388AC(movies);
+            FmvQueue__Close(movies);
             if (movies) FmvQueue__Destroy(movies, 3);
             gGame->moviePlaying = 0;
             const char* track = gLevels[LEVEL_INTRO].music;
@@ -147,16 +147,16 @@ int CWorld::Update() {
     if (!done) {
         if (gWorld->updateCameras) {
             for (unsigned i = 0; i < setup->numViews; i++) {
-                fn_80214814(&gCameraMgr[i]);
-                if (setup->numPlayers > setup->numViews) fn_80214814(&gCameraMgr[1]);
+                CCameraMgr__Update(&gCameraMgr[i]);
+                if (setup->numPlayers > setup->numViews) CCameraMgr__Update(&gCameraMgr[1]);
                 orbitCameras[i].yaw += dt * 0.4f;
-                char* controls = fn_80053F68(i);
+                char* controls = ControllerMap__Get(i);
                 WaterHit hit;
                 Vec3f above = gCameraMgr[i].pos;
                 Vec3f eye = above;
                 above.y += 1000.0f;
                 Segment up(eye, above);
-                if (fn_802DD678(gWater, &up, &hit, 0)) {
+                if (Water__CastSegment(gWater, &up, &hit, 0)) {
                     cameraUnderWater = 1;
                     viewLighting[i] = 1;
                 } else {
@@ -172,45 +172,45 @@ int CWorld::Update() {
                     float fast = sinf(phase);
                     float slow = sinf(slowPhase);
                     // For the second view this reads previousFieldOfView, as in the original.
-                    fn_802B3F2C(slow * amplitude + (fast * amplitude + ((WorldFieldsOfView*)this)->fieldsOfView[i]));
+                    Gfx__SetFov(slow * amplitude + (fast * amplitude + ((WorldFieldsOfView*)this)->fieldsOfView[i]));
                 }
-                if (gCameraMgr[i].stack.CurrentId() == kFollowCam && fn_80054618(controls, kActionFollowCameraTest, 0))
+                if (gCameraMgr[i].stack.CurrentId() == kFollowCam && ControllerMap__IsHeld(controls, kActionFollowCameraTest, 0))
                     fn_800F6478(&followCameras[i]);
             }
         }
         CCameraMgr* camera = gCameraMgr;
-        fn_802F55DC(gScreenWidth.fov, 1.3333334f, gScreenWidth.nearZ, gScreenWidth.farZ);
+        Projection__Set(gScreenWidth.fov, 1.3333334f, gScreenWidth.nearZ, gScreenWidth.farZ);
         UpdateLevelObjects(&levelObjects, camera);
         UpdateProjectedShadows(gShadows, camera);
         UpdateGroundDecals(gWorldFx40, camera);
-        fn_802F3B00(lbl_803E0370);
-        if (gWater) fn_802DD3E4(gWater, camera);
+        DisplayShake__Update(lbl_803E0370);
+        if (gWater) Water__Update(gWater, camera);
         if (gSplashes) UpdateSplashes(gSplashes, camera);
-        fn_802EE810(gWorldFx612, camera, 0);
+        LeafSystem__Update(gWorldFx612, camera, 0);
         hud->Draw();
-        fn_80066C10(this);
-        if (setup->level == LEVEL_D_TMPL) fn_80066D00(this);
+        CWorld__DrawMenus(this);
+        if (setup->level == LEVEL_D_TMPL) CWorld__UpdateDinkyTemple(this);
         if (leaving) {
-            fn_8029992C(0, 0);
+            Fade__SetUseGameTime(0, 0);
             pausePending = 0;
         }
-        if (napalm) fn_80082F7C((char*)napalm);
-        Profiler_Start(PROFILE_ENGINE_ADVANCE);
-        fn_80272438();
-        Profiler_Stop(PROFILE_ENGINE_ADVANCE);
-        fn_8006B48C(this);
-        if (PathMgr()) fn_8026C868(PathMgr());
-        fn_802D2420();
-        Profiler_Start(PROFILE_RENDER_MANAGER);
-        fn_80299188();
-        Profiler_Stop(PROFILE_RENDER_MANAGER);
-        Profiler_Stop(PROFILE_GAME_LOGIC);
+        if (napalm) NapalmManager__Update((char*)napalm);
+        Profiler__Start(PROFILE_ENGINE_ADVANCE);
+        RenderSystem__Update();
+        Profiler__Stop(PROFILE_ENGINE_ADVANCE);
+        CWorld__DebugProbes(this);
+        if (PathMgr()) PathManager__DebugDraw(PathMgr());
+        MenuItem__DrawQueued();
+        Profiler__Start(PROFILE_RENDER_MANAGER);
+        Render__DrawFrame();
+        Profiler__Stop(PROFILE_RENDER_MANAGER);
+        Profiler__Stop(PROFILE_GAME_LOGIC);
         if (hud->resultsDone) hud->PauseMenu_v120();
     }
     if (done) return 0;
-    fn_80278B1C(&lbl_803D617C);
+    LightMgr__Update(&lbl_803D617C);
     if (pausePending && !leaving) {
-        fn_80068360(this);
+        CWorld__ApplyPause(this);
         pausePending = 0;
     }
     return 1;
@@ -218,8 +218,8 @@ int CWorld::Update() {
 
 extern "C" {
 // Ends the level at once.
-void fn_800675BC(CWorld* self) {
-    fn_80055000(&gGame->persistentData, "bossFightRunning", 0);
+void CWorld__EndLevel(CWorld* self) {
+    CPersistentData__SetInt(&gGame->persistentData, "bossFightRunning", 0);
     self->done = 1;
 }
 }
@@ -239,12 +239,12 @@ int CWorld::Exit() {
 
 extern "C" {
 // Starts to fade the volumes out, or back to where they were, in so many seconds; ignored while a fade runs.
-void fn_80067674(CWorld* self, int out, float time) {
+void CWorld__StartVolumeFade(CWorld* self, int out, float time) {
     if (!self->volumeFadeOn) {
         if (out) {
             self->sfxFadeTarget = self->musicFadeTarget = 0.001f;
-            self->musicVolume = fn_8025BC04(gSound);
-            self->sfxVolume = fn_8025BB94(gSound);
+            self->musicVolume = Audio__GetMasterMusicVolume(gSound);
+            self->sfxVolume = Audio__GetMasterSfxVolume(gSound);
         } else {
             self->musicFadeTarget = self->musicVolume;
             self->sfxFadeTarget = self->sfxVolume;
@@ -265,13 +265,13 @@ void fn_80067674(CWorld* self, int out, float time) {
 }
 
 // One step of the volume fade.
-void fn_80067760(CWorld* self, float dt) {
+void CWorld__UpdateVolumeFade(CWorld* self, float dt) {
     int sfxDone = 0;
     int musicDone = 0;
     const float zero = 0.0f;
     if (self->volumeFadeOn) {
-        float sfx = fn_8025BB94(gSound);
-        float music = fn_8025BC04(gSound);
+        float sfx = Audio__GetMasterSfxVolume(gSound);
+        float music = Audio__GetMasterMusicVolume(gSound);
         sfx = self->sfxFadeRate * dt + sfx;
         music = self->musicFadeRate * dt + music;
         if (self->sfxFadeRate <= zero && self->musicFadeRate <= zero) {
@@ -308,18 +308,18 @@ void fn_80067760(CWorld* self, float dt) {
 void CWorld::HandleEvent(int id, void* data, CActor* sender) {
     switch ((unsigned)id) {
     case EVENT_AVATAR_RESET:
-        fn_80066AC8(this, 1);
+        CWorld__SetPlayerControl(this, 1);
         break;
     case EVENT_END_WORLD:
         done = 1;
         break;
     case EVENT_FIELD_OF_VIEW:
-        fn_8006797C(this, data);
+        CWorld__ApplyFieldOfView(this, data);
         break;
     case EVENT_RESET_VIEW:
-        fn_8028AAE8();
-        fn_802F7BEC((char*)&lighting[viewLighting[0]], 1);
-        View__Init(&((Scene*)fn_8029ABE0(views[0]))->view);
+        SceneLights__Reset();
+        WorldLighting__Apply((char*)&lighting[viewLighting[0]], 1);
+        View__Init(&((Scene*)SceneMgr__GetScene(views[0]))->view);
         unk_1BBC = 15.0f;
         break;
     }
@@ -327,36 +327,36 @@ void CWorld::HandleEvent(int id, void* data, CActor* sender) {
 
 extern "C" {
 // Gives the field of view to every scene that is drawn on the screen.
-void fn_8006797C(CWorld* self, void*) {
-    fn_802B3F2C(self->fieldOfView);
+void CWorld__ApplyFieldOfView(CWorld* self, void*) {
+    Gfx__SetFov(self->fieldOfView);
     for (Scene* scene = (Scene*)SceneMgr__FindSceneByType(kSceneScreen); scene;
          scene = (Scene*)SceneMgr__FindSceneInListByType(scene, kSceneScreen))
         scene->view.SetFov(self->fieldOfView);
 }
 
 // Changes the field of view, in degrees; returns the old one.
-float fn_800679F0(CWorld* self, float fov) {
+float CWorld__SetFieldOfView(CWorld* self, float fov) {
     float old = self->fieldOfView;
     self->fieldOfView = fov;
     self->previousFieldOfView = old;
-    CEventDispatcher_Send((char*)&gEvents, EVENT_FIELD_OF_VIEW, 0, 0, 0);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_FIELD_OF_VIEW, 0, 0, 0);
     return self->previousFieldOfView;
 }
 
 // Loads the database, collision, surface types and paths of the level. The paths are put into groups by the start of
 // their name; the level decides which groups there are. 0 if the level has no data.
-int fn_80067A48(CWorld* self) {
+int CWorld__LoadLevelData(CWorld* self) {
     char path[0x100];
-    fn_80067FA8(self, path);
-    strcat(path, CWorld_GetLevelDir(self));
+    CWorld__GetLevelPath(self, path);
+    strcat(path, CWorld__GetLevelDir(self));
     if (!LoadLevelDatabase(&gDataPath, path, 0) || !LoadCollision(gCollision, gDataPath.database)) return 0;
     char table[0x100];
     strcpy(table, "tables\\SurfType.tbl");
-    fn_80256EBC(gSurfaces, gDataPath.database, table);
+    SurfaceType__Load(gSurfaces, gDataPath.database, table);
     SurfacePairMap__Build(gSurfaceMaterials, gSurfaces);
     SetDefaultSurface(gWorldObj410, "asphalt");
     lbl_804057B4 = (DatabaseTable*)dblFindSection(kChunkPaths, "1000", gDataPath.database, 0);
-    fn_8026C008();
+    PathManager__CreateInstance();
     switch (self->setup->level) {
     case LEVEL_DRMTWR:
         AddPathGroup(PathMgr(), "guardian_idle", 0x20, kPathKindCopied);
@@ -429,49 +429,49 @@ int fn_80067A48(CWorld* self) {
     AddPathGroup(PathMgr(), "GM_", 8, kPathKindBezier);
     AddPathGroup(PathMgr(), "path", 0x10, kPathKindBezier);
     LoadPaths(PathMgr(), lbl_804057B4);
-    fn_80278358(&lbl_803D617C);
+    LightMgr__LoadLevelLights(&lbl_803D617C);
     lbl_803D617C.enabled = 0;
     return 1;
 }
 
 // Writes the directory of the level, worlds\NAME\, to path.
-char* fn_80067FA8(CWorld* self, char* path) {
+char* CWorld__GetLevelPath(CWorld* self, char* path) {
     strcpy(path, "worlds\\");
-    strcat(path, CWorld_GetLevelDir(self));
+    strcat(path, CWorld__GetLevelDir(self));
     strcat(path, "\\");
     return path;
 }
 
-// The same as fn_80067FA8.
-char* fn_8006800C(CWorld* self, char* path) {
+// The same as CWorld__GetLevelPath.
+char* CWorld__GetLevelPath2(CWorld* self, char* path) {
     strcpy(path, "worlds\\");
-    strcat(path, CWorld_GetLevelDir(self));
+    strcat(path, CWorld__GetLevelDir(self));
     strcat(path, "\\");
     return path;
 }
 
 // Writes the path of a file in the directory of the level.
-char* fn_80068070(CWorld* self, char* path, const char* file) {
+char* CWorld__GetLevelFilePath(CWorld* self, char* path, const char* file) {
     strcpy(path, "worlds\\");
-    strcat(path, CWorld_GetLevelDir(self));
+    strcat(path, CWorld__GetLevelDir(self));
     strcat(path, "\\");
     strcat(path, file);
     return path;
 }
 
 // Leaves for another level (-1: the one already requested) after a fade of the given preset, or at once with -1.
-void fn_800680E4(CWorld* self, int level, int fade) {
+void CWorld__LeaveLevel_800680E4(CWorld* self, int level, int fade) {
     if (level != -1) gRequestedLevel[0] = level;
     if (fade == -1) {
         if (!self->backToIntro) self->quit = 1;
         self->done = 1;
     } else {
-        if (!Fade__IsFadingOut(0) && !fn_80299838(0)) {
-            fn_80299590(fade, 0, 0);
-            fn_802602B8(gSound, 1.0f);
+        if (!Fade__IsFadingOut(0) && !Fade__IsFadedOut(0)) {
+            Fade__StartOutPreset(fade, 0, 0);
+            StreamQueue__FadeOut(gSound, 1.0f);
         }
         self->leaving = 1;
-        fn_80055000(&gGame->persistentData, "last_fade", fade);
+        CPersistentData__SetInt(&gGame->persistentData, "last_fade", fade);
         gTime.SetMode(Clock::kPaused);
         self->currentGameSpeed = 0.0f;
         self->gameSpeed = 0.0f;
@@ -481,25 +481,25 @@ void fn_800680E4(CWorld* self, int level, int fade) {
 }
 
 // Pauses at the end of the frame, or goes on at once. Neither is done during a fade.
-void fn_800682D0(CWorld* self, int on, int showMenu, int stopSound) {
-    if (on && fn_80299860(0)) return;
-    if (fn_80299838(0)) return;
+void CWorld__SetPaused(CWorld* self, int on, int showMenu, int stopSound) {
+    if (on && Fade__IsActive(0)) return;
+    if (Fade__IsFadedOut(0)) return;
     self->pauseOn = on;
     self->pauseShowsMenu = showMenu;
     self->pauseStopsSound = stopSound;
     if (on) self->pausePending = 1;
-    else fn_80068360(self);
+    else CWorld__ApplyPause(self);
 }
 
-// Does what fn_800682D0 asked for.
-void fn_80068360(CWorld* self) {
+// Does what CWorld__SetPaused asked for.
+void CWorld__ApplyPause(CWorld* self) {
     int on = self->pauseOn;
     int showMenu = self->pauseShowsMenu;
     int stopSound = self->pauseStopsSound;
     if (on) {
         if (!self->hud->messageOpen) {
             if (!self->paused) {
-                self->controlWasOff = fn_80066B3C(self) ^ 1;
+                self->controlWasOff = CWorld__IsAnyPlayerControlled(self) ^ 1;
                 self->paused = 1;
             }
             self->hud->unk_6CF10 = showMenu;
@@ -507,12 +507,12 @@ void fn_80068360(CWorld* self) {
             self->currentGameSpeed = 0.0f;
             self->gameSpeed = 0.0f;
             if (stopSound) {
-                fn_8025B510(gSound, 0);
-                fn_802605D0(gSound, gGame->setup.musicVolume * 0.25f);
-                fn_80266860((char*)fn_801C0F1C());
+                Audio__Pause(gSound, 0);
+                StreamQueue__SetVolume(gSound, gGame->setup.musicVolume * 0.25f);
+                SfxEnvPlayer__Pause((char*)Sound__GetEnvPlayer());
             }
             for (unsigned i = 0; i < self->setup->numPlayers;) gInput->GetPlayerDevice(i++)->StopRumble(1);
-            fn_80066AC8(self, 0);
+            CWorld__SetPlayerControl(self, 0);
             if (showMenu) {
                 self->hud->messageOpen = 1;
                 self->hud->OpenPauseList();
@@ -529,11 +529,11 @@ void fn_80068360(CWorld* self) {
         self->currentGameSpeed = 1.0f;
         self->gameSpeed = 1.0f;
         if (stopSound) {
-            fn_802605D0(gSound, gGame->setup.musicVolume);
-            fn_8025B5C0(gSound, 1);
-            fn_8026686C((char*)fn_801C0F1C());
+            StreamQueue__SetVolume(gSound, gGame->setup.musicVolume);
+            Audio__Resume(gSound, 1);
+            SfxEnvPlayer__Resume((char*)Sound__GetEnvPlayer());
         }
-        if (!self->controlWasOff) fn_80066AC8(self, 1);
+        if (!self->controlWasOff) CWorld__SetPlayerControl(self, 1);
         self->hud->ClosePauseList();
         MenuItemAnimSet* anims = self->hud->unk_6CF38.anims;
         if (anims) anims->StartAll(0);
@@ -541,16 +541,16 @@ void fn_80068360(CWorld* self) {
 }
 
 // Stops the game and opens the alchemy cards, or closes them; then the game stays paused.
-void fn_8006871C(CWorld* self, int open) {
+void CWorld__ShowAlchemyCards(CWorld* self, int open) {
     if (open) {
         gTime.SetMode(Clock::kPaused);
         self->currentGameSpeed = 0.0f;
         self->gameSpeed = 0.0f;
         unsigned i = 0;
-        fn_8025B510(gSound, 0);
+        Audio__Pause(gSound, 0);
         self->hud->messageOpen = 1;
         while (i < self->setup->numPlayers) gInput->GetPlayerDevice(i++)->StopRumble(1);
-        fn_80066AC8(self, 0);
+        CWorld__SetPlayerControl(self, 0);
         self->hud->unk_6CF38.anims->StopAll();
         self->hud->alchemy.Setup();
         self->hud->alchemy.Open();
@@ -559,7 +559,7 @@ void fn_8006871C(CWorld* self, int open) {
 }
 
 // Counts the result of a round (0 or 1), also how often it came in a row.
-void fn_800688C0(CWorld* self, int result) {
+void CWorld__CountResult(CWorld* self, int result) {
     if (self->lastResult == result || self->lastResult == 2) self->numSameResults++;
     else {
         self->lastResult = result;
@@ -569,7 +569,7 @@ void fn_800688C0(CWorld* self, int result) {
 }
 
 // Name of the directory of the level.
-char* CWorld_GetLevelDir(CWorld* self) {
+char* CWorld__GetLevelDir(CWorld* self) {
     return (char*)gLevels[self->setup->level].name;
 }
 }

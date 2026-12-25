@@ -6,7 +6,7 @@
 extern "C" {
 void IntrusiveList__Remove(IntrusiveList* list, char* node);
 
-void fn_801B7878(IntrusiveList* list, int nextOff, int prevOff) {
+void IntrusiveList__Init(IntrusiveList* list, int nextOff, int prevOff) {
     list->head = 0;
     list->tail = 0;
     list->nextOff = nextOff;
@@ -14,7 +14,7 @@ void fn_801B7878(IntrusiveList* list, int nextOff, int prevOff) {
 }
 
 // Makes the list out of an array of `count` nodes of `stride` bytes.
-void fn_801B7890(IntrusiveList* list, char* node, int count, int stride) {
+void IntrusiveList__LinkArray(IntrusiveList* list, char* node, int count, int stride) {
     for (int i = 0; i < count; i++) {
         if (i == 0) {
             list->head = node;
@@ -48,7 +48,7 @@ void IntrusiveList__Remove(IntrusiveList* list, char* node) {
 }
 
 // Takes the first node out; 0 if the list is empty.
-char* fn_801B79A8(IntrusiveList* list) {
+char* IntrusiveList__PopFront(IntrusiveList* list) {
     char* node = list->head;
     if (!node) return 0;
     IntrusiveList__Remove(list, node);

@@ -25,10 +25,10 @@ struct VoiceOverLineName { char text[kLineNameSize]; };
 extern "C" {
 extern S32 lbl_80405F88;            // random number stream
 extern const S32 lbl_80390DF0[];    // kStepCount primes from 101 to 199
-int fn_80033774(VoiceOverDB* db, const char* text);
-void fn_800337F4(VoiceOverDB* db, char* to, const char* text, int size);
-const char* fn_8003389C(VoiceOverDB* db, const char* name);
-void fn_80033A40(VoiceOverEntry* group, int randomStart);
+int VoiceOverDB__GetLineType(VoiceOverDB* db, const char* text);
+void VoiceOverDB__GetQuotedText(VoiceOverDB* db, char* to, const char* text, int size);
+const char* VoiceOverDB__NextLine(VoiceOverDB* db, const char* name);
+void VoiceOverEntry__StartRound(VoiceOverEntry* group, int randomStart);
 }
 
 static inline void AddLine(VoiceOverEntry* group, char* line) { group->lines.Add(line); }
@@ -38,7 +38,7 @@ static inline void AddLineName(VoiceOverEntry* group, const char* name)
     VoiceOverLineName* line = PORT_NEW(VoiceOverLineName);
     strcpy(line->text, name);
     AddLine(group, line->text);
-    if (group->mode == kVoiceOverRandomIteration) fn_80033A40(group, 1);
+    if (group->mode == kVoiceOverRandomIteration) VoiceOverEntry__StartRound(group, 1);
 }
 
 static inline VoiceOverEntry* NewGroup(int mode, const char* name)
@@ -60,7 +60,7 @@ static inline VoiceOverEntry* NewGroup(int mode, const char* name)
 }
 
 // Constructor of VoiceOverDB.
-extern "C" VoiceOverDB* fn_80033030(VoiceOverDB* db)
+extern "C" VoiceOverDB* VoiceOverDB__ctor(VoiceOverDB* db)
 {
     db->grow = 64;
     db->data = 0;
@@ -72,14 +72,14 @@ extern "C" VoiceOverDB* fn_80033030(VoiceOverDB* db)
 }
 
 // Destructor of VoiceOverDB. The groups are not freed.
-extern "C" void fn_80033058(VoiceOverDB* db, int flags)
+extern "C" void VoiceOverDB__dtor(VoiceOverDB* db, int flags)
 {
     if (db->data) operator delete(db->data);
     if (flags & 1) operator delete(db);
 }
 
 // Reads the table file. A group starts with its name; the mode has to stand before its first line.
-extern "C" void fn_800330A4(VoiceOverDB* db, char* path)
+extern "C" void VoiceOverDB__Load(VoiceOverDB* db, char* path)
 {
     PORT_TEMP0(char, text[kTextSize]);
     PORT_TEMP0(char, name[kTextSize]);
@@ -91,14 +91,14 @@ extern "C" void fn_800330A4(VoiceOverDB* db, char* path)
     } else if (!path[0]) {
         DebugPrintf("\tInvalid filename (Zero Length) - Load cannot proceed\n");
     } else {
-        char* file = (char*)File_Open(path, File::kRead, 1);
+        char* file = (char*)File__Open_801BF5C4(path, File::kRead, 1);
         if (file) {
             memset(name, 0, kTextSize);
             memset(modeName, 0, kTextSize);
             memset(line, 0, kTextSize);
             VoiceOverEntry* group = 0;
-            while (fn_801BFC48(file, text, kTextSize)) {
-                switch (fn_80033774(db, text)) {
+            while (File__ReadLine(file, text, kTextSize)) {
+                switch (VoiceOverDB__GetLineType(db, text)) {
                 case kLineOther:
                     break;
                 case kLineGroup:
@@ -108,17 +108,17 @@ extern "C" void fn_800330A4(VoiceOverDB* db, char* path)
                         memset(name, 0, kTextSize);
                         memset(modeName, 0, kTextSize);
                         memset(line, 0, kTextSize);
-                        fn_800337F4(db, name, text, kTextSize);
+                        VoiceOverDB__GetQuotedText(db, name, text, kTextSize);
                     } else {
-                        fn_800337F4(db, name, text, kTextSize);
+                        VoiceOverDB__GetQuotedText(db, name, text, kTextSize);
                     }
                     break;
                 case kLineMode:
-                    if (!group) fn_800337F4(db, modeName, text, kTextSize);
+                    if (!group) VoiceOverDB__GetQuotedText(db, modeName, text, kTextSize);
                     break;
                 case kLineEntry:
                     if (group) {
-                        fn_800337F4(db, line, text, kTextSize);
+                        VoiceOverDB__GetQuotedText(db, line, text, kTextSize);
                         AddLineName(group, line);
                     } else {
                         int mode = kVoiceOverRandom;
@@ -128,7 +128,7 @@ extern "C" void fn_800330A4(VoiceOverDB* db, char* path)
                             else if (!strcasecmp(modeName, "Sequential_Loop")) mode = kVoiceOverSequentialLoop;
                         }
                         group = NewGroup(mode, name);
-                        fn_800337F4(db, line, text, kTextSize);
+                        VoiceOverDB__GetQuotedText(db, line, text, kTextSize);
                         AddLineName(group, line);
                     }
                     break;
@@ -146,15 +146,15 @@ extern "C" void fn_800330A4(VoiceOverDB* db, char* path)
 }
 
 // Plays the next line of the group with this name, or the line `name` itself if there is no such group.
-extern "C" void fn_8003371C(VoiceOverDB* db, const char* name, int flags)
+extern "C" void VoiceOverDB__Play(VoiceOverDB* db, const char* name, int flags)
 {
-    const char* line = fn_8003389C(db, name);
-    if (line) fn_8006D5D8(gWorld, line, flags);
-    else fn_8006D5D8(gWorld, name, flags);
+    const char* line = VoiceOverDB__NextLine(db, name);
+    if (line) CWorld__PlayVoiceOver(gWorld, line, flags);
+    else CWorld__PlayVoiceOver(gWorld, name, flags);
 }
 
 // The VoiceOverLineType of a line of the table file.
-extern "C" int fn_80033774(VoiceOverDB* db, const char* text)
+extern "C" int VoiceOverDB__GetLineType(VoiceOverDB* db, const char* text)
 {
     if (!text) return kLineOther;
     for (int i = 0; text[i]; i++) {
@@ -170,7 +170,7 @@ extern "C" int fn_80033774(VoiceOverDB* db, const char* text)
 }
 
 // Copies what stands between quotes in `text`, cut to size - 1 characters.
-extern "C" void fn_800337F4(VoiceOverDB* db, char* to, const char* text, int size)
+extern "C" void VoiceOverDB__GetQuotedText(VoiceOverDB* db, char* to, const char* text, int size)
 {
     if (!text) return;
     int n = 0;
@@ -195,7 +195,7 @@ extern "C" void fn_800337F4(VoiceOverDB* db, char* to, const char* text, int siz
 }
 
 // The next line of the group with this name; 0 if there is no such group or it is empty.
-extern "C" const char* fn_8003389C(VoiceOverDB* db, const char* name)
+extern "C" const char* VoiceOverDB__NextLine(VoiceOverDB* db, const char* name)
 {
     for (int i = 0; i < db->count; i++) {
         if (strcasecmp((*db)[i]->name, name) == 0) {
@@ -210,7 +210,7 @@ extern "C" const char* fn_8003389C(VoiceOverDB* db, const char* name)
             case kVoiceOverRandomIteration:
                 group->current = (group->current + group->step) % count;
                 line = group->current;
-                if (line == group->start) fn_80033A40(group, 0);
+                if (line == group->start) VoiceOverEntry__StartRound(group, 0);
                 break;
             case kVoiceOverSequential:
                 line = group->current;
@@ -229,17 +229,17 @@ extern "C" const char* fn_8003389C(VoiceOverDB* db, const char* name)
 }
 
 // Static construction and destruction of gVoiceOver, as the compiler writes it.
-extern "C" void fn_800339EC(int construct, int priority)
+extern "C" void VoiceOverDB__StaticInitAndDestroy(int construct, int priority)
 {
     if (priority == 0xffff) {
-        if (construct) fn_80033030(&gVoiceOver);
-        else fn_80033058(&gVoiceOver, 2);
+        if (construct) VoiceOverDB__ctor(&gVoiceOver);
+        else VoiceOverDB__dtor(&gVoiceOver, 2);
     }
 }
 
 // Starts a round of kVoiceOverRandomIteration. The step is a prime above 100 modulo the number of lines, so that a group of
 // up to 100 lines plays each of them once per round.
-extern "C" void fn_80033A40(VoiceOverEntry* group, int randomStart)
+extern "C" void VoiceOverEntry__StartRound(VoiceOverEntry* group, int randomStart)
 {
     int count = group->lines.count;
     if (randomStart) {
@@ -253,7 +253,7 @@ extern "C" void fn_80033A40(VoiceOverEntry* group, int randomStart)
 }
 
 // Entry of the constructor table.
-extern "C" void fn_80033AC8() { fn_800339EC(1, 0xffff); }
+extern "C" void VoiceOverDB__StaticInit() { VoiceOverDB__StaticInitAndDestroy(1, 0xffff); }
 
 // Entry of the destructor table.
-extern "C" void fn_80033AF4() { fn_800339EC(0, 0xffff); }
+extern "C" void VoiceOverDB__StaticDestroy() { VoiceOverDB__StaticInitAndDestroy(0, 0xffff); }

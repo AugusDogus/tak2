@@ -46,7 +46,7 @@ extern "C" {
 extern OscillatorPool lbl_803D6E88;
 extern F32 gSecPerTick;
 
-void fn_80287864(Oscillator* self);
+void Oscillator__Free(Oscillator* self);
 void Oscillator__Evaluate(Oscillator* self);
 
 int OscillatorPool__Initialize(int count)
@@ -55,9 +55,9 @@ int OscillatorPool__Initialize(int count)
     if (!count) return 1;
     OscillatorPool* pool = &lbl_803D6E88;
     pool->records = (Oscillator*)MemAlloc(count * sizeof(Oscillator), 8);
-    fn_801BBAB8(&pool->free, 0x28);
+    SList__Init(&pool->free, 0x28);
     SList__LinkArray(&pool->free, pool->records, count, sizeof(Oscillator));
-    fn_801BBAB8(&pool->used, 0x28);
+    SList__Init(&pool->used, 0x28);
     pool->updating = (GP(Oscillator)*)MemAlloc(count * sizeof(Oscillator*), 8);
     Oscillator* o = pool->records;
     for (int i = 0; i < count; i++, o++) {
@@ -69,7 +69,7 @@ int OscillatorPool__Initialize(int count)
 }
 
 // Gives an oscillator back to the pool.
-void fn_80287864(Oscillator* self)
+void Oscillator__Free(Oscillator* self)
 {
     SList__Remove(&lbl_803D6E88.used, self);
     SList__PushFront(&lbl_803D6E88.free, self);
@@ -77,7 +77,7 @@ void fn_80287864(Oscillator* self)
 }
 
 // Updates all oscillators by one frame. gSecPerTick is the length of the frame here.
-void fn_802878B4()
+void OscillatorPool__Update()
 {
     Oscillator* o;
     if (!lbl_803D6E88.FirstUsed()) return;
@@ -109,7 +109,7 @@ void fn_802878B4()
         }
         Oscillator__Evaluate(o);
         if (o->value <= 0.0f && (o->flags & kOscillatorFaded)) ended = 1;
-        if (ended) fn_80287864(o);
+        if (ended) Oscillator__Free(o);
     }
 }
 

@@ -4,7 +4,7 @@
 #include "game/list.h"
 
 extern "C" {
-void fn_801BBAB8(SList* list, int nextOff) {
+void SList__Init(SList* list, int nextOff) {
     list->head = 0;
     list->tail = 0;
     list->nextOff = nextOff;
@@ -47,7 +47,7 @@ void SList__Remove(SList* list, char* node) {
 }
 
 // Takes the first node out; 0 if the list is empty.
-char* fn_801BBBB8(SList* list) {
+char* SList__PopFront(SList* list) {
     char* node = list->head;
     if (!node) return 0;
     SList__Remove(list, node);

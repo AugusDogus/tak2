@@ -20,15 +20,15 @@ extern char lbl_803825E0[];     // vtable of SfxPlayer
 
 Voice* GetVoice(SfxPlayer* player, VoiceHandle* handle) asm("SfxPlayer__GetVoice");
 
-Voice2D* fn_80264024(Sfx2DPlayer* self, VoiceHandle* handle);
-void fn_802640F8(Sfx3DPlayer* self);
-void fn_80264104(Sfx3DPlayer* self, Vec3f* vel);
+Voice2D* Sfx2DPlayer__GetVoice(Sfx2DPlayer* self, VoiceHandle* handle);
+void Sfx3DPlayer__ClearFrame(Sfx3DPlayer* self);
+void Sfx3DPlayer__SetFrameVelocity(Sfx3DPlayer* self, Vec3f* vel);
 Voice3D* Sfx3DPlayer__GetVoice(Sfx3DPlayer* self, VoiceHandle* handle);
 Voice* ActorSfxPlayer__FindPlayingVoice(ActorSfxPlayer* self, const char* sound);
 SfxPlayer* SfxPlayer__ConstructBase(SfxPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group);
 }
 
-static inline Voice* FirstVoice(SfxPlayer* player) { return (Voice*)fn_80269408(player->group, player); }
+static inline Voice* FirstVoice(SfxPlayer* player) { return (Voice*)SoundGroup__FirstVoiceForPlayer(player->group, player); }
 static inline Voice* NextVoice(SfxPlayer* player, Voice* voice)
 {
     return (Voice*)SoundGroup__NextVoiceForPlayer(player->group, player, voice);
@@ -37,7 +37,7 @@ static inline Voice* NextVoice(SfxPlayer* player, Voice* voice)
 // Frees the channel of a voice and the handle on it.
 static inline void StopVoice(Voice* voice)
 {
-    VoiceHandle* handle = (VoiceHandle*)fn_8026884C(voice);
+    VoiceHandle* handle = (VoiceHandle*)Voice__GetHandle(voice);
     Voice__StopChannel(voice);
     delete handle;
 }
@@ -58,17 +58,17 @@ extern "C" Sound3DParams* Sound3DParams__SetDefaults(Sound3DParams* self)
     return self;
 }
 
-extern "C" float fn_80263F58(Sound3DParams* self) { return self->reverb; }
+extern "C" float Sound3DParams__GetReverb(Sound3DParams* self) { return self->reverb; }
 
-extern "C" float fn_80263F60(Sound3DParams* self) { return self->dry; }
+extern "C" float Sound3DParams__GetDry(Sound3DParams* self) { return self->dry; }
 
-extern "C" void fn_80263F68(Sound3DParams* self, SoundOcclusion* occlusion) { self->occlusion = occlusion; }
+extern "C" void Sound3DParams__SetOcclusion(Sound3DParams* self, SoundOcclusion* occlusion) { self->occlusion = occlusion; }
 
 // ---------------------------------------------------------------------------------------------
 // Sfx2DPlayer
 
 // Constructor.
-extern "C" Sfx2DPlayer* fn_80263F70(Sfx2DPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
+extern "C" Sfx2DPlayer* Sfx2DPlayer__Construct(Sfx2DPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
 {
     SfxPlayer__ConstructBase(self, name, driver, group);
     OFF(void*, self, 0x3C) = lbl_80382538;
@@ -78,15 +78,15 @@ extern "C" Sfx2DPlayer* fn_80263F70(Sfx2DPlayer* self, const char* name, SoundDr
 Sfx2DPlayer::~Sfx2DPlayer() {}
 
 // -1 is left, 1 is right.
-extern "C" int fn_80263FDC(Sfx2DPlayer* self, VoiceHandle* handle, float pan)
+extern "C" int Sfx2DPlayer__SetPan(Sfx2DPlayer* self, VoiceHandle* handle, float pan)
 {
-    Voice2D* voice = fn_80264024(self, handle);
+    Voice2D* voice = Sfx2DPlayer__GetVoice(self, handle);
     if (!voice) return 0;
     Voice2D__SetPan(voice, pan);
     return 1;
 }
 
-extern "C" Voice2D* fn_80264024(Sfx2DPlayer* self, VoiceHandle* handle)
+extern "C" Voice2D* Sfx2DPlayer__GetVoice(Sfx2DPlayer* self, VoiceHandle* handle)
 {
     Voice* voice = GetVoice(self, handle);
     if (!voice) return 0;
@@ -97,34 +97,34 @@ extern "C" Voice2D* fn_80264024(Sfx2DPlayer* self, VoiceHandle* handle)
 // Sfx3DPlayer
 
 // Constructor.
-extern "C" Sfx3DPlayer* fn_80264054(Sfx3DPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
+extern "C" Sfx3DPlayer* Sfx3DPlayer__Construct(Sfx3DPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
 {
     SfxPlayer__ConstructBase(self, name, driver, group);
     OFF(void*, self, 0x3C) = lbl_80382490;
     Sound3DParams__SetDefaults(&self->params);
-    fn_802640F8(self);
-    fn_80264104(self, 0);
+    Sfx3DPlayer__ClearFrame(self);
+    Sfx3DPlayer__SetFrameVelocity(self, 0);
     return self;
 }
 
 Sfx3DPlayer::~Sfx3DPlayer() {}
 
-extern "C" Sound3DParams* fn_802640DC(Sfx3DPlayer* self) { return &self->params; }
+extern "C" Sound3DParams* Sfx3DPlayer__GetParams(Sfx3DPlayer* self) { return &self->params; }
 
 // The positions of the voices are relative to this frame from now on. The player keeps the pointers.
-extern "C" void fn_802640E4(Sfx3DPlayer* self, Mtx33* rot, Vec3f* pos)
+extern "C" void Sfx3DPlayer__SetFrame(Sfx3DPlayer* self, Mtx33* rot, Vec3f* pos)
 {
     self->frameMode = kFrameFollow;
     self->frameRotSource = rot;
     self->framePosSource = pos;
 }
 
-extern "C" void fn_802640F8(Sfx3DPlayer* self) { self->frameMode = kFrameNone; }
+extern "C" void Sfx3DPlayer__ClearFrame(Sfx3DPlayer* self) { self->frameMode = kFrameNone; }
 
-extern "C" void fn_80264104(Sfx3DPlayer* self, Vec3f* vel) { self->frameVelSource = vel; }
+extern "C" void Sfx3DPlayer__SetFrameVelocity(Sfx3DPlayer* self, Vec3f* vel) { self->frameVelSource = vel; }
 
 // The setters of a voice return 0 if the voice is gone.
-extern "C" int fn_8026410C(Sfx3DPlayer* self, VoiceHandle* handle, const Vec3f* pos)
+extern "C" int Sfx3DPlayer__SetVoicePosition(Sfx3DPlayer* self, VoiceHandle* handle, const Vec3f* pos)
 {
     Voice3D* voice = Sfx3DPlayer__GetVoice(self, handle);
     if (!voice) return 0;
@@ -133,16 +133,16 @@ extern "C" int fn_8026410C(Sfx3DPlayer* self, VoiceHandle* handle, const Vec3f* 
 }
 
 // The voice reads its position from *pos at each update.
-extern "C" int fn_80264154(Sfx3DPlayer* self, VoiceHandle* handle, Vec3f* pos)
+extern "C" int Sfx3DPlayer__SetVoicePositionSource(Sfx3DPlayer* self, VoiceHandle* handle, Vec3f* pos)
 {
     Voice3D* voice = Sfx3DPlayer__GetVoice(self, handle);
     if (!voice) return 0;
-    fn_802678B0(voice, pos);
+    Voice3D__SetPositionSource(voice, pos);
     return 1;
 }
 
 // Constant velocity. Voice3D__SetFixedPosition has a wrong name, it stores Voice3D::vel.
-extern "C" int fn_8026419C(Sfx3DPlayer* self, VoiceHandle* handle, const Vec3f* vel)
+extern "C" int Sfx3DPlayer__SetVoiceVelocity(Sfx3DPlayer* self, VoiceHandle* handle, const Vec3f* vel)
 {
     Voice3D* voice = Sfx3DPlayer__GetVoice(self, handle);
     if (!voice) return 0;
@@ -151,16 +151,16 @@ extern "C" int fn_8026419C(Sfx3DPlayer* self, VoiceHandle* handle, const Vec3f* 
 }
 
 // The voice reads its velocity from *vel at each update.
-extern "C" int fn_802641E4(Sfx3DPlayer* self, VoiceHandle* handle, Vec3f* vel)
+extern "C" int Sfx3DPlayer__SetVoiceVelocitySource(Sfx3DPlayer* self, VoiceHandle* handle, Vec3f* vel)
 {
     Voice3D* voice = Sfx3DPlayer__GetVoice(self, handle);
     if (!voice) return 0;
-    fn_8026791C(voice, vel);
+    Voice3D__SetVelocitySource(voice, vel);
     return 1;
 }
 
 // Sets Voice3D::panReductionOffset.
-extern "C" int fn_8026422C(Sfx3DPlayer* self, VoiceHandle* handle, float offset)
+extern "C" int Sfx3DPlayer__SetVoicePanReductionOffset(Sfx3DPlayer* self, VoiceHandle* handle, float offset)
 {
     Voice3D* voice = Sfx3DPlayer__GetVoice(self, handle);
     if (!voice) return 0;
@@ -169,7 +169,7 @@ extern "C" int fn_8026422C(Sfx3DPlayer* self, VoiceHandle* handle, float offset)
 }
 
 // Sets Voice3D::innerRadiusOffset.
-extern "C" int fn_80264274(Sfx3DPlayer* self, VoiceHandle* handle, float offset)
+extern "C" int Sfx3DPlayer__SetVoiceInnerRadiusOffset(Sfx3DPlayer* self, VoiceHandle* handle, float offset)
 {
     Voice3D* voice = Sfx3DPlayer__GetVoice(self, handle);
     if (!voice) return 0;
@@ -178,11 +178,11 @@ extern "C" int fn_80264274(Sfx3DPlayer* self, VoiceHandle* handle, float offset)
 }
 
 // Sets Voice3D::range.
-extern "C" int fn_802642BC(Sfx3DPlayer* self, VoiceHandle* handle, float range)
+extern "C" int Sfx3DPlayer__SetVoiceRange(Sfx3DPlayer* self, VoiceHandle* handle, float range)
 {
     Voice3D* voice = Sfx3DPlayer__GetVoice(self, handle);
     if (!voice) return 0;
-    fn_802679F8(voice, range);
+    Voice3D__SetRange(voice, range);
     return 1;
 }
 
@@ -191,7 +191,7 @@ void Sfx3DPlayer::Update() { SfxPlayer::Update(); }
 // The owner goes away: the voices drop their pointers to it and end where they are.
 int Sfx3DPlayer::Activate()
 {
-    for (Voice* voice = FirstVoice(this); voice; voice = NextVoice(this, voice)) fn_80267940(voice);
+    for (Voice* voice = FirstVoice(this); voice; voice = NextVoice(this, voice)) Voice3D__ClearSources(voice);
     frameVelSource = 0;
     if (frameMode == kFrameFollow) {
         frameMode = kFrameFrozen;
@@ -219,9 +219,9 @@ extern "C" Voice3D* Sfx3DPlayer__GetVoice(Sfx3DPlayer* self, VoiceHandle* handle
 // ActorSfxPlayer
 
 // Constructor.
-extern "C" ActorSfxPlayer* fn_80264474(ActorSfxPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
+extern "C" ActorSfxPlayer* ActorSfxPlayer__Construct(ActorSfxPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
 {
-    fn_80264054(self, name, driver, group);
+    Sfx3DPlayer__Construct(self, name, driver, group);
     OFF(void*, self, 0x3C) = lbl_80382458;
     return self;
 }
@@ -239,10 +239,10 @@ VoiceHandle* ActorSfxPlayer::CreateVoiceForSound(const char* sound)
 }
 
 // Gives up the handle of a sound that ends by itself. A looped sound keeps it, so that it can be stopped.
-extern "C" void fn_80264590(ActorSfxPlayer* self, VoiceHandle* handle)
+extern "C" void ActorSfxPlayer__ReleaseUnlessLooped(ActorSfxPlayer* self, VoiceHandle* handle)
 {
     if (handle) {
-        if (!fn_80264A80(self, (int)handle)) delete handle;
+        if (!SfxPlayer__IsVoiceLooped(self, (int)handle)) delete handle;
     }
 }
 
@@ -258,9 +258,9 @@ extern "C" int ActorSfxPlayer__StopSound(ActorSfxPlayer* self, const char* sound
     return stopped;
 }
 
-extern "C" bool fn_80264638(ActorSfxPlayer* self, const char* sound) { return ActorSfxPlayer__FindPlayingVoice(self, sound) != 0; }
+extern "C" bool ActorSfxPlayer__IsSoundPlaying(ActorSfxPlayer* self, const char* sound) { return ActorSfxPlayer__FindPlayingVoice(self, sound) != 0; }
 
-extern "C" int fn_80264668(ActorSfxPlayer* self, const char* sound, float volume)
+extern "C" int ActorSfxPlayer__SetSoundVolume(ActorSfxPlayer* self, const char* sound, float volume)
 {
     Voice* voice = ActorSfxPlayer__FindPlayingVoice(self, sound);
     if (!voice) return 0;
@@ -268,19 +268,19 @@ extern "C" int fn_80264668(ActorSfxPlayer* self, const char* sound, float volume
     return 1;
 }
 
-extern "C" int fn_802646B0(ActorSfxPlayer* self, const char* sound, float pitch)
+extern "C" int ActorSfxPlayer__SetSoundPitch(ActorSfxPlayer* self, const char* sound, float pitch)
 {
     Voice* voice = ActorSfxPlayer__FindPlayingVoice(self, sound);
     if (!voice) return 0;
-    fn_8026880C(voice, pitch);
+    Voice__SetPitch(voice, pitch);
     return 1;
 }
 
 extern "C" Voice* ActorSfxPlayer__FindPlayingVoice(ActorSfxPlayer* self, const char* sound)
 {
     for (Voice* voice = FirstVoice(self); voice; voice = NextVoice(self, voice)) {
-        if (!fn_802685A8(voice)) {
-            if (!strcasecmp(fn_80268490(voice), sound)) return voice;
+        if (!Voice__IsFinished(voice)) {
+            if (!strcasecmp(Voice__GetName(voice), sound)) return voice;
         }
     }
     return 0;
@@ -305,8 +305,8 @@ extern "C" SfxPlayer* SfxPlayer__ConstructBase(SfxPlayer* self, const char* name
 
 SfxPlayer::~SfxPlayer() { SfxPlayer__StopAllVoices(this); }
 
-extern "C" char* fn_80264840(SfxPlayer* self) { return self->name; }
+extern "C" char* SfxPlayer__GetName(SfxPlayer* self) { return self->name; }
 
-extern "C" float fn_80264844(SfxPlayer* self) { return self->volume; }
+extern "C" float SfxPlayer__GetVolume(SfxPlayer* self) { return self->volume; }
 
-extern "C" float fn_8026484C(SfxPlayer* self) { return self->pitch; }
+extern "C" float SfxPlayer__GetPitch(SfxPlayer* self) { return self->pitch; }

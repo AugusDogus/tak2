@@ -42,7 +42,7 @@ extern TypeId lbl_803C5C5C[], lbl_803C5C7C[], lbl_803C5CBC[], lbl_803C5CCC[], lb
     lbl_803C5DFC[], lbl_803C5E0C[], lbl_803C5E1C[], lbl_803C5E2C[], lbl_803C5E4C[], lbl_803C5E6C[], lbl_803C5E7C[], lbl_803C5E9C[];
 }
 
-// Collision layers and actor categories, set by StaticInit_GameMgrAndLayers. A name holds the value of the flag; what is
+// Collision layers and actor categories, set by StaticInit__GameMgrAndLayers. A name holds the value of the flag; what is
 // known about the users of a layer is in the comment.
 #define kLayer80000000 lbl_80405BC0
 #define kLayer40000000 lbl_80405BC4

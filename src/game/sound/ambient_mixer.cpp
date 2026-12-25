@@ -9,9 +9,9 @@ extern char lbl_80382318[];             // vtables of FadeCurve, FadeInCurve and
 extern char lbl_803822C8[];
 extern char lbl_803822F0[];
 
-int SetVoicePan(float pan, SfxPlayer* player, VoiceHandle* voice) asm("fn_80263FDC");
+int SetVoicePan(float pan, SfxPlayer* player, VoiceHandle* voice) asm("Sfx2DPlayer__SetPan");
 
-int fn_802648D4(SfxPlayer* player, VoiceHandle* voice, float volume);
+int SfxPlayer__SetVoiceVolume(SfxPlayer* player, VoiceHandle* voice, float volume);
 int SfxPlayer__StartVoice(SfxPlayer* player, VoiceHandle* voice);
 int SfxPlayer__StopVoice(SfxPlayer* player, GP(VoiceHandle)* voice);
 
@@ -23,21 +23,21 @@ void AmbientMixer__SwitchToPendingTrack(AmbientMixer* self, unsigned now);
 unsigned AmbientMixer__ComputeNextTriggerTime(AmbientMixer* self, unsigned now);
 
 int AmbientTrack__Reset(AmbientTrack* self);
-int fn_8026556C(AmbientTrack* self);
+int AmbientTrack__IsEmpty(AmbientTrack* self);
 int AmbientTrack__Differs(AmbientTrack* a, AmbientTrack* b);
 AmbientTrack* AmbientTrack__Copy(AmbientTrack* self, const AmbientTrack* other);
 int AmbientTrack__HasRepeatDelay(AmbientTrack* self);
-char* fn_8026568C(AmbientTrack* self);
-int fn_80265690(AmbientTrack* self);
-float fn_80265698(AmbientTrack* self);
-int fn_802656A0(AmbientTrack* self);
-int fn_802656A8(AmbientTrack* self);
-float fn_802656B0(AmbientTrack* self);
-float fn_802656B8(AmbientTrack* self);
+char* AmbientTrack__GetName(AmbientTrack* self);
+int AmbientTrack__IsStereo(AmbientTrack* self);
+float AmbientTrack__GetVolume(AmbientTrack* self);
+int AmbientTrack__GetMinDelay(AmbientTrack* self);
+int AmbientTrack__GetMaxDelay(AmbientTrack* self);
+float AmbientTrack__GetFadeIn(AmbientTrack* self);
+float AmbientTrack__GetFadeOut(AmbientTrack* self);
 }
 
 static inline float Seconds(unsigned ms) { return (float)ms * 0.001f; }
-static inline int HasSound(AmbientTrack* track) { return fn_8026556C(track) == 0; }
+static inline int HasSound(AmbientTrack* track) { return AmbientTrack__IsEmpty(track) == 0; }
 
 // Constructor of a FadeInCurve or FadeOutCurve; the base class sets its own vtable and the scale.
 template <class Curve> static inline void InitCurve(Curve* curve, void* vtable)
@@ -52,7 +52,7 @@ template <class Curve> static inline void InitCurve(Curve* curve, void* vtable)
 extern "C" {
 
 // Constructor.
-AmbientMixer* fn_80264CB8(AmbientMixer* self)
+AmbientMixer* AmbientMixer__Construct(AmbientMixer* self)
 {
     InitCurve(&self->fadeIn, lbl_803822C8);
     InitCurve(&self->fadeOut, lbl_803822F0);
@@ -67,7 +67,7 @@ AmbientMixer* fn_80264CB8(AmbientMixer* self)
 }
 
 // Destructor.
-void fn_80264D64(AmbientMixer* self, int flags)
+void AmbientMixer__Destroy(AmbientMixer* self, int flags)
 {
     AmbientMixer__StopVoices(self);
     OFF(void*, &self->fadeOut, 8) = lbl_80382318;
@@ -75,34 +75,34 @@ void fn_80264D64(AmbientMixer* self, int flags)
     if (flags & 1) delete (char*)self;
 }
 
-void fn_80264DB4(AmbientMixer* self, SfxPlayer* player) { self->player = player; }
+void AmbientMixer__SetPlayer(AmbientMixer* self, SfxPlayer* player) { self->player = player; }
 
 // Stops the sound at once and forgets the next one.
-void fn_80264DBC(AmbientMixer* self)
+void AmbientMixer__Stop(AmbientMixer* self)
 {
     AmbientMixer__StopVoices(self);
     AmbientTrack__Reset(&self->pending);
 }
 
-// Asks for another background sound; fn_80264E3C fades over to it.
+// Asks for another background sound; AmbientMixer__Update fades over to it.
 void AmbientMixer__QueueTrack(AmbientMixer* self, AmbientTrack* track)
 {
     if (AmbientTrack__Differs(track, &self->current)) AmbientTrack__Copy(&self->pending, track);
 }
 
 // Update, now in ms.
-void fn_80264E3C(AmbientMixer* self, unsigned now)
+void AmbientMixer__Update(AmbientMixer* self, unsigned now)
 {
     int state = self->state;
     if (state == kAmbientIdle) {
-        if (fn_8026556C(&self->pending) != 1) AmbientMixer__SwitchToPendingTrack(self, now);
+        if (AmbientTrack__IsEmpty(&self->pending) != 1) AmbientMixer__SwitchToPendingTrack(self, now);
     } else if (state == kAmbientFadeIn) {
         FadeInCurve* curve = &self->fadeIn;
         float time = Seconds(now);
         float volume = curve->Get(time);
         if (self->player) {
-            fn_802648D4(self->player, self->left, volume);
-            fn_802648D4(self->player, self->right, volume);
+            SfxPlayer__SetVoiceVolume(self->player, self->left, volume);
+            SfxPlayer__SetVoiceVolume(self->player, self->right, volume);
         }
         if (time - curve->start - curve->length > 0.0f) self->state = kAmbientPlaying;
     } else if (state == kAmbientFadeOut) {
@@ -110,8 +110,8 @@ void fn_80264E3C(AmbientMixer* self, unsigned now)
         float time = Seconds(now);
         float volume = curve->Get(time);
         if (self->player) {
-            fn_802648D4(self->player, self->left, volume);
-            fn_802648D4(self->player, self->right, volume);
+            SfxPlayer__SetVoiceVolume(self->player, self->left, volume);
+            SfxPlayer__SetVoiceVolume(self->player, self->right, volume);
         }
         if (time - curve->start - curve->length > 0.0f) AmbientMixer__StopVoices(self);
     } else if (state == kAmbientPlaying) {
@@ -120,7 +120,7 @@ void fn_80264E3C(AmbientMixer* self, unsigned now)
             AmbientMixer__StartTrack(self, 1.0f);
             self->nextTrigger = AmbientMixer__ComputeNextTriggerTime(self, now);
         }
-        if (fn_8026556C(&self->pending) != 1) {
+        if (AmbientTrack__IsEmpty(&self->pending) != 1) {
             if (AmbientTrack__HasRepeatDelay(&self->current)) AmbientMixer__StopVoices(self);
             else AmbientMixer__BeginFadeOut(self, now);
         }
@@ -146,24 +146,24 @@ void AmbientMixer__StartTrack(AmbientMixer* self, float volume)
     if (!HasSound(track)) return;
     SfxPlayer__StopVoice(self->player, &self->left);
     SfxPlayer__StopVoice(self->player, &self->right);
-    if (!fn_80265690(track)) {
-        self->left = self->player->CreateVoiceForSound(fn_8026568C(track));
-        fn_802648D4(self->player, self->left, fn_80265698(track) * volume);
+    if (!AmbientTrack__IsStereo(track)) {
+        self->left = self->player->CreateVoiceForSound(AmbientTrack__GetName(track));
+        SfxPlayer__SetVoiceVolume(self->player, self->left, AmbientTrack__GetVolume(track) * volume);
         SfxPlayer__StartVoice(self->player, self->left);
         return;
     }
     char leftName[40];
     char rightName[40];
-    strcpy(leftName, fn_8026568C(track));
+    strcpy(leftName, AmbientTrack__GetName(track));
     strcat(leftName, "L");
-    strcpy(rightName, fn_8026568C(track));
+    strcpy(rightName, AmbientTrack__GetName(track));
     strcat(rightName, "R");
     self->left = self->player->CreateVoiceForSound(leftName);
-    fn_802648D4(self->player, self->left, fn_80265698(track) * volume);
+    SfxPlayer__SetVoiceVolume(self->player, self->left, AmbientTrack__GetVolume(track) * volume);
     SetVoicePan(-1.0f, self->player, self->right);      // a slip of the original: the left voice is meant
     SfxPlayer__StartVoice(self->player, self->left);
     self->right = self->player->CreateVoiceForSound(rightName);
-    fn_802648D4(self->player, self->right, fn_80265698(track) * volume);
+    SfxPlayer__SetVoiceVolume(self->player, self->right, AmbientTrack__GetVolume(track) * volume);
     SetVoicePan(1.0f, self->player, self->right);
     SfxPlayer__StartVoice(self->player, self->right);
 }
@@ -173,7 +173,7 @@ void AmbientMixer__BeginFadeIn(AmbientMixer* self, unsigned now, float volume)
     FadeInCurve* curve = &self->fadeIn;
     curve->Go(Seconds(now));
     curve->scale = volume;
-    curve->length = fn_802656B0(&self->current);
+    curve->length = AmbientTrack__GetFadeIn(&self->current);
     self->state = kAmbientFadeIn;
 }
 
@@ -183,7 +183,7 @@ void AmbientMixer__BeginFadeOut(AmbientMixer* self, unsigned now)
 {
     FadeOutCurve* curve = &self->fadeOut;
     curve->Go(Seconds(now));
-    self->fadeIn.length = fn_802656B8(&self->current);
+    self->fadeIn.length = AmbientTrack__GetFadeOut(&self->current);
     self->state = kAmbientFadeOut;
 }
 
@@ -200,7 +200,7 @@ void AmbientMixer__SwitchToPendingTrack(AmbientMixer* self, unsigned now)
         self->state = kAmbientPlaying;
     } else {
         AmbientMixer__StartTrack(self, 0.0f);
-        AmbientMixer__BeginFadeIn(self, now, fn_80265698(current));
+        AmbientMixer__BeginFadeIn(self, now, AmbientTrack__GetVolume(current));
         self->nextTrigger = repeats;
     }
 }
@@ -209,9 +209,9 @@ void AmbientMixer__SwitchToPendingTrack(AmbientMixer* self, unsigned now)
 unsigned AmbientMixer__ComputeNextTriggerTime(AmbientMixer* self, unsigned now)
 {
     AmbientTrack* track = &self->current;
-    int minDelay = fn_802656A0(track);
-    int maxDelay = fn_802656A8(track);
-    return now + fn_8020CB54(minDelay, maxDelay);
+    int minDelay = AmbientTrack__GetMinDelay(track);
+    int maxDelay = AmbientTrack__GetMaxDelay(track);
+    return now + Random__IntRange(minDelay, maxDelay);
 }
 
 // Constructor from a record of the zone table.
@@ -240,7 +240,7 @@ int AmbientTrack__Reset(AmbientTrack* self)
 }
 
 // Whether there is no sound.
-int fn_8026556C(AmbientTrack* self) { return self->name[0] == 0; }
+int AmbientTrack__IsEmpty(AmbientTrack* self) { return self->name[0] == 0; }
 
 // Ignores the fade times.
 int AmbientTrack__Differs(AmbientTrack* a, AmbientTrack* b)
@@ -263,18 +263,18 @@ AmbientTrack* AmbientTrack__Copy(AmbientTrack* self, const AmbientTrack* other)
 
 int AmbientTrack__HasRepeatDelay(AmbientTrack* self) { return self->minDelay || self->maxDelay; }
 
-char* fn_8026568C(AmbientTrack* self) { return self->name; }
+char* AmbientTrack__GetName(AmbientTrack* self) { return self->name; }
 
-int fn_80265690(AmbientTrack* self) { return self->stereo; }
+int AmbientTrack__IsStereo(AmbientTrack* self) { return self->stereo; }
 
-float fn_80265698(AmbientTrack* self) { return self->volume; }
+float AmbientTrack__GetVolume(AmbientTrack* self) { return self->volume; }
 
-int fn_802656A0(AmbientTrack* self) { return self->minDelay; }
+int AmbientTrack__GetMinDelay(AmbientTrack* self) { return self->minDelay; }
 
-int fn_802656A8(AmbientTrack* self) { return self->maxDelay; }
+int AmbientTrack__GetMaxDelay(AmbientTrack* self) { return self->maxDelay; }
 
-float fn_802656B0(AmbientTrack* self) { return self->fadeIn; }
+float AmbientTrack__GetFadeIn(AmbientTrack* self) { return self->fadeIn; }
 
-float fn_802656B8(AmbientTrack* self) { return self->fadeOut; }
+float AmbientTrack__GetFadeOut(AmbientTrack* self) { return self->fadeOut; }
 
 }

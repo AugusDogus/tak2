@@ -5,16 +5,16 @@
 #include "game/pool.h"
 
 // Makes room for `streakCount` swooshes and `generatorCount` generators.
-extern "C" int fn_802A0504(int streakCount, int generatorCount)
+extern "C" int SwooshStreak__InitializeSystem(int streakCount, int generatorCount)
 {
     memset(&lbl_803D7078, 0, sizeof(lbl_803D7078));
     if (streakCount) {
         lbl_803D7078.count = streakCount;
         lbl_803D7078.generatorCount = generatorCount;
         lbl_803D7078.streaks = (SwooshStreak*)MemAlloc(streakCount * sizeof(SwooshStreak), 8);
-        fn_801BBAB8(&lbl_803D7078.free, 4);
+        SList__Init(&lbl_803D7078.free, 4);
         SList__LinkArray(&lbl_803D7078.free, lbl_803D7078.streaks, lbl_803D7078.count, sizeof(SwooshStreak));
-        fn_801BBAB8(&lbl_803D7078.used, 4);
+        SList__Init(&lbl_803D7078.used, 4);
         SwooshStreak* s = lbl_803D7078.streaks;
         for (int i = 0; i < lbl_803D7078.count; i++, s++) {
             s->id = 0;

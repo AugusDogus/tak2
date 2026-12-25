@@ -5,10 +5,10 @@
 #include "game/menu.h"
 
 extern "C" {
-void CallMethod(MenuTarget* target, MenuMethod method) asm("fn_802C77CC");
-void CallMethodWithArg(MenuTarget* target, MenuArgMethod method, int arg) asm("fn_802C7780");
+void CallMethod(MenuTarget* target, MenuMethod method) asm("CallMethod_802C77CC");
+void CallMethodWithArg(MenuTarget* target, MenuArgMethod method, int arg) asm("CallMethodWithArg_802C7780");
 int StrGreater(const char* a, const char* b) asm("EzString__StrGreater");
-int StrCompare(const char* a, const char* b) asm("fn_802D6458");
+int StrCompare(const char* a, const char* b) asm("EzString__StrCompare");
 }
 
 typedef void (BaseMenu::*SetMethodWithThirdArg)(MenuTarget* o, MenuArgMethod m, int arg);
@@ -136,8 +136,8 @@ void BaseMenu::Execute() {
         if (method) CallMethod(target, method);
         if (argMethod) CallMethodWithArg(target, argMethod, arg);
     } else {
-        if (function) fn_802C7844((void*)function);
-        if (argFunction) fn_802C7814((void*)argFunction, arg);
+        if (function) CallFunction((void*)function);
+        if (argFunction) CallFunctionWithArg((void*)argFunction, arg);
         if (callback) callback(callbackArg, arg);
     }
     command.EzString_v08();
@@ -304,7 +304,7 @@ void* GameMenu::LoadTextures(const char* name) {
 
 int GameMenu::ReleaseTextures() {
     if (textures == ownTextures) textures = 0;
-    if (ownTextures) fn_80274C38(ownTextures, 0);
+    if (ownTextures) Database__UnloadFile(ownTextures, 0);
     ownTextures = 0;
     return 0;
 }
@@ -400,7 +400,7 @@ void GameMenu::Draw() {
                 rowBars[i]->ShowSelf();
                 rowTexts[i]->ShowSelf();
                 if (item->GetColumnText(1))
-                    rowTexts[i]->SetText(CMenuItem_Printf("%s (%s)", item->GetColumnText(0), item->GetColumnText(1)));
+                    rowTexts[i]->SetText(CMenuItem__Printf("%s (%s)", item->GetColumnText(0), item->GetColumnText(1)));
                 else
                     rowTexts[i]->SetText(item->GetColumnText(0));
                 rowFills[i]->SetColorRGBA8(0, 0, 0, 0x80);

@@ -49,20 +49,20 @@ extern RollAngles userRoll asm("lbl_803BF73C");
 extern S32 userRollIsSet asm("lbl_80405B90");
 
 // Point and direction of a cubic Bezier curve at t from 0 to 1.
-void EvaluateCurve(const Vec3f* curve, Vec3f* point, Vec3f* direction, float t) asm("fn_801C9980");
-Vec3f GetBonePosition(CActor* actor, int bone) asm("fn_8023BAB8");
+void EvaluateCurve(const Vec3f* curve, Vec3f* point, Vec3f* direction, float t) asm("BezierCurve__Evaluate");
+Vec3f GetBonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");
 
-int fn_800A2B4C(CSuspensionBridge* bridge, int rail, const char* name);
-int fn_800A2D20(CSuspensionBridge* bridge, int rail);
-void fn_800A2D9C(CSuspensionBridge* bridge);
-void fn_800A3208(CSuspensionBridge* bridge);
-void fn_800A3A40(CSuspensionBridge* bridge);
-void fn_800A4158(CSuspensionBridge* bridge, const Vec3f* curve, int table, int count);
-float fn_800A43A0(CSuspensionBridge* bridge, int end);
-void fn_800A447C(CSuspensionBridge* bridge, BridgeCable* cable, int end);
-void fn_800A4A98(CSuspensionBridge* bridge, const Vec3f& load);
-void fn_800A4D44(CSuspensionBridge* bridge, const Vec3f& load);
-void fn_800A5068(CSuspensionBridge* bridge, Vec3f point);
+int CSuspensionBridge__CreateRail(CSuspensionBridge* bridge, int rail, const char* name);
+int CSuspensionBridge__DeleteRail(CSuspensionBridge* bridge, int rail);
+void CSuspensionBridge__ComputeRailOffsets(CSuspensionBridge* bridge);
+void CSuspensionBridge__PoseBoards(CSuspensionBridge* bridge);
+void CSuspensionBridge__UpdateUserBone(CSuspensionBridge* bridge);
+void CSuspensionBridge__BuildCurveTable(CSuspensionBridge* bridge, const Vec3f* curve, int table, int count);
+float CSuspensionBridge__GetCableAngle(CSuspensionBridge* bridge, int end);
+void CSuspensionBridge__UpdateCableEnd(CSuspensionBridge* bridge, BridgeCable* cable, int end);
+void CSuspensionBridge__LocateLoad(CSuspensionBridge* bridge, const Vec3f& load);
+void CSuspensionBridge__ApplyLoad(CSuspensionBridge* bridge, const Vec3f& load);
+void CSuspensionBridge__Shake(CSuspensionBridge* bridge, Vec3f point);
 }
 
 static inline void LowerY(Vec3f& v, float d) { v.y -= d; }
@@ -79,7 +79,7 @@ int CSuspensionBridge::Simple_v45()
 {
     int i;
     if (!CSimple::Simple_v45()) return 0;
-    fn_80207D58(this, "Bridge", 0);
+    CSimple__SetSurfaceTypeByName(this, "Bridge", 0);
     int missingCount = 0;
     U8 bones[16];
     S32 missing[16];
@@ -87,11 +87,11 @@ int CSuspensionBridge::Simple_v45()
         char boneName[16];
         for (boardCount = 0; boardCount < kMaxBoards; boardCount++) {
             sprintf(boneName, "Board%d", boardCount + 1);
-            CActor_GetBoneMatrix(this, boneName, &bones[boardCount]);
+            CActor__GetBoneMatrix(this, boneName, &bones[boardCount]);
             missing[boardCount] = 0;
             if (bones[boardCount] == kNoBone) {
                 sprintf(boneName, "MissingBoard%d", boardCount + 1);
-                CActor_GetBoneMatrix(this, boneName, &bones[boardCount]);
+                CActor__GetBoneMatrix(this, boneName, &bones[boardCount]);
                 if (bones[boardCount] != kNoBone) {
                     missingCount++;
                     missing[boardCount] = 1;
@@ -111,13 +111,13 @@ int CSuspensionBridge::Simple_v45()
         modelInfo->ready = 1;
         for (i = 0; i < boardCount; i++) {
             modelInfo->boardBones[i] = bones[i];
-            fn_802AE4D8(fn_8023B9D0(this, modelInfo->boardBones[i]), &modelInfo->boardMatrices[i]);
+            Bone__GetParentSpaceMatrix(CActor__GetBoneById(this, modelInfo->boardBones[i]), &modelInfo->boardMatrices[i]);
             modelInfo->boardPositions[i] = GetBonePosition(this, modelInfo->boardBones[i]);
         }
     }
     if (!envActiveLocked) {
         envActive = 1;
-        CSimple_UpdateCollisionMask(this);
+        CSimple__UpdateCollisionMask(this);
     }
     ZeroVec(vel);
     ZeroVec(angVel);
@@ -130,13 +130,13 @@ int CSuspensionBridge::Simple_v45()
         fn_801E1DFC(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "suspension_bridge_info");
         if (!sourceInstance) {
-            float degrees = Attr_ReadFloat(gAttrReader, "unsupported_key", "y_rotation");
+            float degrees = Attr__ReadFloat(gAttrReader, "unsupported_key", "y_rotation");
             if (degrees != kNoSetting) {
                 SetY(angles, Rad(degrees));
                 rot.SetRotY(Y(angles));
             }
         }
-        float setting = Attr_ReadFloat(gAttrReader, "suspension_bridge_sag", "sag");
+        float setting = Attr__ReadFloat(gAttrReader, "suspension_bridge_sag", "sag");
         if (setting != kNoSetting) {
             sag = setting;
             sagAngle = (setting - 1.0f) * 20.0f;
@@ -164,7 +164,7 @@ int CSuspensionBridge::Simple_v45()
         LowerY(c.points[1], 2.0f);
         LowerY(c.points[2], 2.0f);
         for (i = 0; i <= 1; i++) {
-            c.restAngle[i] = fn_800A43A0(this, i);
+            c.restAngle[i] = CSuspensionBridge__GetCableAngle(this, i);
             if (i == 0) c.restLength[i] = (c.points[1] - c.points[0]).Length();
             else c.restLength[i] = (c.points[2] - c.points[3]).Length();
             c.goalAngle[i] = c.angle[i] = c.restAngle[i];
@@ -187,18 +187,18 @@ int CSuspensionBridge::Simple_v45()
     userBox.hi.Set(0.1f, 1.5f, 1.0f);
     boardBox.lo.Set(-0.1f, -0.75f, 0.5f);
     boardBox.hi.Set(0.1f, 0.75f, 3.5f);
-    fn_8025145C(this, boardCount - missingCount + 1);
+    CProtagonist__CreateVolumes(this, boardCount - missingCount + 1);
     for (i = 0; i < boardCount; i++)
-        if (!missing[i]) fn_8025155C(this, fn_8023B9D0(this, modelInfo->boardBones[i]), &boardBox);
-    fn_8025155C(this, &userBone, &userBox);
-    fn_80251C28(this);
+        if (!missing[i]) CProtagonist__AddBoneVolume(this, CActor__GetBoneById(this, modelInfo->boardBones[i]), &boardBox);
+    CProtagonist__AddBoneVolume(this, &userBone, &userBox);
+    CProtagonist__EndVolumes(this);
     Protagonist_v37(1);
-    fn_800A2B4C(this, 0, "railb");
-    fn_800A2B4C(this, 1, "raila");
+    CSuspensionBridge__CreateRail(this, 0, "railb");
+    CSuspensionBridge__CreateRail(this, 1, "raila");
     postCount = 0;
     for (i = 0; i <= 1; i++)
         if (rails[i]) postCount = rails[i]->count;
-    if (postCount) fn_800A2D9C(this);
+    if (postCount) CSuspensionBridge__ComputeRailOffsets(this);
     OFF(U32, this, 0x768) |= kMoving | kLoadOnLeft;
     Actor_v20();
     Actor_v16();
@@ -211,7 +211,7 @@ void CSuspensionBridge::Simple_v46()
 {
     windScale = 0.0f;
     windy = 0;
-    Vec3f* wind = fn_8028A884();
+    Vec3f* wind = WindMgr__GetWindDirection();
     if (!wind) return;
     windScale = sinf(WrapPi(Yaw(*wind) - heading));
     if (windScale < 0.0f) windScale = MinN(windScale, -0.1f);
@@ -235,11 +235,11 @@ static inline int PowerOfTen(int digits)
 
 // Makes the chain of a rail from the bones "<name>1", "<name>2", ... Without them the bridge has no such rail and the result
 // is 0. The name of a bone has 16 characters, which limits the number.
-int fn_800A2B4C(CSuspensionBridge* bridge, int rail, const char* name)
+int CSuspensionBridge__CreateRail(CSuspensionBridge* bridge, int rail, const char* name)
 {
     bridge->rails[rail] = (DynamicBoneChain*)new BoneChain;
     if (!bridge->rails[rail]) return 0;
-    if (!BoneChain__SetName(bridge->rails[rail], (char*)name)) return fn_800A2D20(bridge, rail);
+    if (!BoneChain__SetName(bridge->rails[rail], (char*)name)) return CSuspensionBridge__DeleteRail(bridge, rail);
     int limit = PowerOfTen(16 - strlen(name));
     Skeleton* skeleton = bridge->ts->skeleton;
     char boneName[24];
@@ -249,18 +249,18 @@ int fn_800A2B4C(CSuspensionBridge* bridge, int rail, const char* name)
         sprintf(boneName, "%s%d", name, count);
         if (!Skeleton__FindBoneByName(skeleton, &bone, boneName)) break;
     }
-    if (!bridge->rails[rail]->AllocateBones(count)) return fn_800A2D20(bridge, rail);
+    if (!bridge->rails[rail]->AllocateBones(count)) return CSuspensionBridge__DeleteRail(bridge, rail);
     for (int i = 1; i < count; i++) {
         sprintf(boneName, "%s%d", name, i);
         Skeleton__FindBoneByName(skeleton, &bone, boneName);
-        if (!bridge->rails[rail]->SetBone(i, bone)) return fn_800A2D20(bridge, rail);
+        if (!bridge->rails[rail]->SetBone(i, bone)) return CSuspensionBridge__DeleteRail(bridge, rail);
     }
-    if (!bridge->rails[rail]->Attach(bridge->ts, &bridge->ts->mtx)) return fn_800A2D20(bridge, rail);
+    if (!bridge->rails[rail]->Attach(bridge->ts, &bridge->ts->mtx)) return CSuspensionBridge__DeleteRail(bridge, rail);
     return 1;
 }
 
 // Deletes a rail that could not be made; returns 0.
-int fn_800A2D20(CSuspensionBridge* bridge, int rail)
+int CSuspensionBridge__DeleteRail(CSuspensionBridge* bridge, int rail)
 {
     bridge->rails[rail]->ClearBones();
     delete bridge->rails[rail];
@@ -280,9 +280,9 @@ static inline void SetRailAnchors(Vec3f* first, float x0, float y0, float z0, fl
 
 // Works out where the posts of the rails stand, relative to the deck. A rail hangs between its two anchors like the deck
 // between its ends, but bends sideways and sags a little more.
-void fn_800A2D9C(CSuspensionBridge* bridge)
+void CSuspensionBridge__ComputeRailOffsets(CSuspensionBridge* bridge)
 {
-    fn_800A4158(bridge, bridge->cables[0].points, 0, bridge->boardCount);
+    CSuspensionBridge__BuildCurveTable(bridge, bridge->cables[0].points, 0, bridge->boardCount);
     CurvePoints deckPoints;
     int i;
     for (i = 0; i < bridge->boardCount + 1; i++) EvaluateCurve(bridge->cables[0].points, &deckPoints.at[i], 0, lbl_803C6E88[0][i]);
@@ -319,7 +319,7 @@ void fn_800A2D9C(CSuspensionBridge* bridge)
         rail.farInner = rail.farEnd + (bridge->cables[0].points[2] - bridge->cables[0].points[3]);
         rail.farInner.x += lbl_803A0E08[bridge->modelIndex][r];
         rail.farInner.y -= lbl_80405094[bridge->modelIndex];
-        fn_800A4158(bridge, &rail.nearEnd, 0, bridge->postCount - 1);
+        CSuspensionBridge__BuildCurveTable(bridge, &rail.nearEnd, 0, bridge->postCount - 1);
         for (i = 0; i < bridge->postCount; i++) {
             Vec3f point;
             EvaluateCurve(&rail.nearEnd, &point, 0, lbl_803C6E88[0][i]);
@@ -332,10 +332,10 @@ static inline ChainLink& Link(BoneChain* chain, int i) { return chain->links[i];
 
 // Lays the boards along the two cables, each with its pitch and roll, and the posts of the rails next to them.
 // The axes of a board's bone are y, z and x of the bridge.
-void fn_800A3208(CSuspensionBridge* bridge)
+void CSuspensionBridge__PoseBoards(CSuspensionBridge* bridge)
 {
-    fn_800A4158(bridge, bridge->cables[0].points, 0, bridge->boardCount);
-    fn_800A4158(bridge, bridge->cables[1].points, 1, bridge->boardCount);
+    CSuspensionBridge__BuildCurveTable(bridge, bridge->cables[0].points, 0, bridge->boardCount);
+    CSuspensionBridge__BuildCurveTable(bridge, bridge->cables[1].points, 1, bridge->boardCount);
     Vec3f cur[2];
     cur[0] = bridge->cables[0].points[0];
     cur[1] = bridge->cables[1].points[0];
@@ -357,7 +357,7 @@ void fn_800A3208(CSuspensionBridge* bridge)
             move.SetPos(mid.y, mid.z, mid.x);
             Mtx44 world;
             world.Mul(move, bridge->modelInfo->boardMatrices[i]);
-            fn_802AEC24(fn_8023B9D0(bridge, bridge->modelInfo->boardBones[i]), &world);
+            Bone__SetParentSpaceMatrix(CActor__GetBoneById(bridge, bridge->modelInfo->boardBones[i]), &world);
             if (i < bridge->postCount) {
                 for (int j = 0; j < 2; j++) {
                     BoneChain* rail = bridge->rails[j];
@@ -377,17 +377,17 @@ void fn_800A3208(CSuspensionBridge* bridge)
                 Vec3f post = cur[j] + bridge->modelInfo->railOffsets[j][bridge->boardCount];
                 Link(bridge->rails[j], bridge->boardCount).pos = bridge->ts->mtx.Transform(post);
             }
-            fn_8023F858(bridge->rails[j]);
+            BoneChain__PoseBones(bridge->rails[j]);
         }
     }
-    fn_800A3A40(bridge);
+    CSuspensionBridge__UpdateUserBone(bridge);
 }
 
 // The flag loadOnLeft as a masked word: the bit field gives other code.
 static inline U32 IsLoadOnLeft(const CSuspensionBridge* bridge) { return OFF(U32, bridge, 0x768) & kLoadOnLeft; }
 
 // Moves the bone of the user's collision box to the rail beside the load, leaning by a fixed angle.
-void fn_800A3A40(CSuspensionBridge* bridge)
+void CSuspensionBridge__UpdateUserBone(CSuspensionBridge* bridge)
 {
     int side = !IsLoadOnLeft(bridge);
     Vec3f pos;
@@ -435,7 +435,7 @@ void fn_800A3A40(CSuspensionBridge* bridge)
 
 // Fills a table with the curve parameters at which 0/count, 1/count, ... of the length of the curve are covered. The curve is
 // measured in nine steps; within a step the length counts as linear.
-void fn_800A4158(CSuspensionBridge* bridge, const Vec3f* curve, int table, int count)
+void CSuspensionBridge__BuildCurveTable(CSuspensionBridge* bridge, const Vec3f* curve, int table, int count)
 {
     F32 length[kCurveSteps + 1];
     length[0] = 0.0f;
@@ -465,7 +465,7 @@ void fn_800A4158(CSuspensionBridge* bridge, const Vec3f* curve, int table, int c
 }
 
 // Angle of cable 0 at an end. For a hanging cable it is positive at the near end and negative at the far one.
-float fn_800A43A0(CSuspensionBridge* bridge, int end)
+float CSuspensionBridge__GetCableAngle(CSuspensionBridge* bridge, int end)
 {
     if (!end) {
         const Vec3f& inner = bridge->cables[0].points[1];
@@ -479,7 +479,7 @@ float fn_800A43A0(CSuspensionBridge* bridge, int end)
 }
 
 // Places the inner point of a cable near one end, from the angle and length of its arm and the sway of the bridge.
-void fn_800A447C(CSuspensionBridge* bridge, BridgeCable* cable, int end)
+void CSuspensionBridge__UpdateCableEnd(CSuspensionBridge* bridge, BridgeCable* cable, int end)
 {
     Mat33 rot;
     rot.SetRotX(cable->angle[end]);
@@ -512,7 +512,7 @@ static inline Vec3f ClosestBetween(const Vec3f& p, const Vec3f& a, const Vec3f& 
 }
 
 // Works out how far along the bridge a load is, its offset from the middle line and on which side it is.
-void fn_800A4A98(CSuspensionBridge* bridge, const Vec3f& load)
+void CSuspensionBridge__LocateLoad(CSuspensionBridge* bridge, const Vec3f& load)
 {
     Vec3f point = ClosestBetween(load, bridge->start, bridge->end);
     bridge->loadPosition = (point - bridge->start).Length() / bridge->length;
@@ -539,9 +539,9 @@ static inline float SagAngle(float t)
 
 // Sets the angles and lengths that the cables take under a load. Away from the ends a load beside the middle line tilts
 // the bridge to its side.
-void fn_800A4D44(CSuspensionBridge* bridge, const Vec3f& load)
+void CSuspensionBridge__ApplyLoad(CSuspensionBridge* bridge, const Vec3f& load)
 {
-    fn_800A4A98(bridge, load);
+    CSuspensionBridge__LocateLoad(bridge, load);
     for (int i = 0; i < 2; i++) {
         float t = i == 0 ? bridge->loadPosition : 1.0f - bridge->loadPosition;
         float angle = SagAngle(t) + bridge->sagAngle;
@@ -580,7 +580,7 @@ void fn_800A4D44(CSuspensionBridge* bridge, const Vec3f& load)
 
 // Something hits the bridge at a point: the cables jump at random and, when nobody is on it, the bridge
 // starts to sway, in a direction that depends on the side of the point.
-void fn_800A5068(CSuspensionBridge* bridge, Vec3f point)
+void CSuspensionBridge__Shake(CSuspensionBridge* bridge, Vec3f point)
 {
     bridge->cables[0].angleSpeed[0] += RandRange(&lbl_80405F88, -3.0f, 2.0f);
     bridge->cables[0].angleSpeed[1] += RandRange(&lbl_80405F88, -2.0f, 3.0f);
@@ -604,7 +604,7 @@ void CSuspensionBridge::ProtagonistOn(CActor* who)
     user = who;
     lastUser = 0;
     moving = 1;
-    fn_800A4D44(this, who->pos);
+    CSuspensionBridge__ApplyLoad(this, who->pos);
     for (int i = 0; i < 2; i++) {
         BridgeCable* cable = &cables[i];
         for (int k = 0; k < 2; k++) {
@@ -658,8 +658,8 @@ void CSuspensionBridge::Protagonist_v25(F32 dt)
         }
         lastSway = sway;
         lastSwaySpeed = swaySpeed;
-        if (user) fn_800A4D44(this, user->pos);
-        else if (lastUser) fn_800A4A98(this, lastUser->pos);
+        if (user) CSuspensionBridge__ApplyLoad(this, user->pos);
+        else if (lastUser) CSuspensionBridge__LocateLoad(this, lastUser->pos);
     }
 }
 
@@ -687,7 +687,7 @@ void CSuspensionBridge::Protagonist_v26(F32 dt)
     float damping = -lbl_80405088 * lastSwaySpeed;
     float push = 0.0f;
     if (windy && windScale != 0.0f && !user && !lastUser) {
-        Vec3f* wind = fn_8028A868();
+        Vec3f* wind = WindMgr__GetWindVelocity();
         if (wind) {
             Vec3f v(wind->x, wind->y, wind->z);
             push = windScale * v.Length() * 0.4f;
@@ -721,7 +721,7 @@ void CSuspensionBridge::Protagonist_v27(F32 dt)
     for (int i = 0; i <= 1; i++) {
         BridgeCable* cable = &cables[i];
         int k;
-        for (k = 0; k <= 1; k++) fn_800A447C(this, cable, k);
+        for (k = 0; k <= 1; k++) CSuspensionBridge__UpdateCableEnd(this, cable, k);
         if (!user && Abs(cable->angle[0] - cable->restAngle[0]) < 0.001f && Abs(cable->angleSpeed[0]) < 0.001f
             && Abs(cable->length[0] - cable->restLength[0]) < 0.001f && Abs(cable->lengthSpeed[0]) < 0.001f
             && Abs(cable->angle[1] - cable->restAngle[1]) < 0.001f && Abs(cable->angleSpeed[1]) < 0.001f
@@ -738,7 +738,7 @@ void CSuspensionBridge::Protagonist_v27(F32 dt)
             sway = 0.0f;
             swaySpeed = 0.0f;
             loadPosition = 0.0f;
-            fn_800A3A40(this);
+            CSuspensionBridge__UpdateUserBone(this);
             lastUser = 0;
             SetMoving(this, 0);
         }
@@ -749,7 +749,7 @@ void CSuspensionBridge::Protagonist_v27(F32 dt)
 void CSuspensionBridge::Actor_v16()
 {
     if (moving) {
-        fn_800A3208(this);
+        CSuspensionBridge__PoseBoards(this);
         CSimple::Actor_v16();
         Bone__UpdateTransform(ts->skeleton);
     }
@@ -776,9 +776,9 @@ void CSuspensionBridge::HandleEvent(int id, void* data, CActor* sender)
     if (id == (EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST)) {
         BlastEvent* blast = (BlastEvent*)data;
         float distanceSq = LenSq(blast->pos.Ref().Ref() - ClosestOnSegment(blast->pos, start, end));
-        if (distanceSq < blast->radius * blast->radius) fn_800A5068(this, blast->pos);
+        if (distanceSq < blast->radius * blast->radius) CSuspensionBridge__Shake(this, blast->pos);
     }
 }
 
 // CSuspensionBridge::GetTypeName
-extern "C" const char* fn_800A5E54(CSuspensionBridge* bridge) { return "SuspensionBridge"; }
+extern "C" const char* CSuspensionBridge__GetTypeName(CSuspensionBridge* bridge) { return "SuspensionBridge"; }

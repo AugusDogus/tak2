@@ -54,7 +54,7 @@ struct LocalRayObbPair : LocalPooledObject {
     LocalRayObbPair() { vtable = lbl_8037FE18; kind = kPairRayObb; ray = 0; box = 0; linked = 0; done = 0; }
     ~LocalRayObbPair() { vtable = lbl_8037FE18; Unlink(); }
     void Set(RayShape* r, ObbShape* b) { Unlink(); box = b; linked = 0; done = 0; ray = r; }
-    int Test() { fn_802250D8(this); return hit; }
+    int Test() { RayObbPair__Test(this); return hit; }
     int Test(RayShape* r, ObbShape* b) { Set(r, b); return Test(); }
 };
 SIZE_CHECK(LocalRayObbPair, sizeof(RayObbPair));
@@ -111,13 +111,13 @@ void CQueryLine::Begin()
 void CQueryLine::End() { ray.End(); }
 
 // The bounds. (CQueryLine::StageEntity_v00; written as a member it would put the vtable into this file.)
-extern "C" int fn_802C3544(CQueryLine* self, StageVolume* out) { return GetSegment(self->ray, out); }
+extern "C" int CQueryLine__GetBounds(CQueryLine* self, StageVolume* out) { return GetSegment(self->ray, out); }
 
 const char* CQueryLine::GetTypeName() { return "Line"; }
 
 extern "C" {
 // Constructor of CollisionVolumeSet.
-CollisionVolumeSet* fn_802C3650(CollisionVolumeSet* self, ObbShape* bounds, int count)
+CollisionVolumeSet* CollisionVolumeSet__ctor(CollisionVolumeSet* self, ObbShape* bounds, int count)
 {
     self->capacity = count;
     self->count = count;
@@ -138,12 +138,12 @@ void CollisionVolumeSet__Destroy(CollisionVolumeSet* self, int flags)
 
 void CollisionVolumeSet__DebugDraw(CollisionVolumeSet* self, int color)
 {
-    fn_80229490(self->bounds, 6);
-    for (unsigned i = 0; i < (unsigned)self->count; i++) fn_80229490(Box(self->volumes[i]), color);
+    OrientedBox__DebugDraw(self->bounds, 6);
+    for (unsigned i = 0; i < (unsigned)self->count; i++) OrientedBox__DebugDraw(Box(self->volumes[i]), color);
 }
 
 // The shape that is tested first. (CollisionVolumeSet::CollisionInterface_v00; written as a member it would put the vtable into this file.)
-ObbShape* fn_802C37C0(CollisionVolumeSet* self) { return self->bounds; }
+ObbShape* CollisionVolumeSet__GetShape(CollisionVolumeSet* self) { return self->bounds; }
 }
 
 // Rejects the pair with the bounds: only the volumes count.
@@ -168,7 +168,7 @@ CollisionInterface* CollisionVolumeSet::CollisionInterface_v03()
 
 // Index of the volume that the ray hits, -1 if there is none. With a ray that keeps the nearest hit it is the nearest one. The pair of
 // the hit is copied to out.
-extern "C" int fn_802C3820(CollisionVolumeSet* self, RayShape* ray, RayObbPair* out)
+extern "C" int CollisionVolumeSet__CastRay(CollisionVolumeSet* self, RayShape* ray, RayObbPair* out)
 {
     LocalRayObbPair pair;
     int best = -1;
@@ -194,8 +194,8 @@ void CQueryXZ::End()
     ray.At(ray.t, end);
 }
 
-// The bounds: a rectangle without extent. (CQueryXZ::StageEntity_v00, see fn_802C3544)
-extern "C" int fn_802C3D6C(CQueryXZ* self, StageVolume* out)
+// The bounds: a rectangle without extent. (CQueryXZ::StageEntity_v00, see CQueryLine__GetBounds)
+extern "C" int CQueryXZ__GetBounds(CQueryXZ* self, StageVolume* out)
 {
     out->kind = 0;
     RectXZ& r = *(RectXZ*)&out->x0;

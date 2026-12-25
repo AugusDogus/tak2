@@ -26,9 +26,9 @@ extern "C" {
 // Arguments: the three angles, then the actor.
 void Simple__SetRot(ts_Actor* ts, int thread) {
     CSimple* actor = PopSimple(ts, thread);
-    fn_80205704(actor, ts_PopFloat(ts, thread));
-    fn_80205680(actor, ts_PopFloat(ts, thread));
-    fn_80205600(actor, ts_PopFloat(ts, thread));
+    CSimple__SetAngleZ(actor, ts_PopFloat(ts, thread));
+    CSimple__SetAngleY(actor, ts_PopFloat(ts, thread));
+    CSimple__SetAngleX(actor, ts_PopFloat(ts, thread));
     actor->Actor_v20();
     actor->Actor_v17();
 }
@@ -38,7 +38,7 @@ void Simple__GetRot(ts_Actor* ts, int thread) { PushVector(ts, thread, PopSimple
 void Simple__SetRotVel(ts_Actor* ts, int thread) {
     Vec3f vel;
     PopVector(ts, thread, vel);
-    fn_80206750((char*)PopSimple(ts, thread), &vel.x);
+    CSimple__SetRotVel((char*)PopSimple(ts, thread), &vel.x);
 }
 
 void Simple__GetRotVel(ts_Actor* ts, int thread) { PushVector(ts, thread, PopSimple(ts, thread)->angVel); }
@@ -67,17 +67,17 @@ void Simple__ResetOBBYCenter(ts_Actor* ts) {
 
 void Simple__SetOBBXSize(ts_Actor* ts, int thread) {
     float size = ts_PopFloat(ts, thread);
-    fn_80205190(Self(ts), size);
+    CSimple__SetBoxSizeX(Self(ts), size);
 }
 
 void Simple__SetOBBYSize(ts_Actor* ts, int thread) {
     float size = ts_PopFloat(ts, thread);
-    fn_802052A4(Self(ts), size);
+    CSimple__SetBoxSizeY(Self(ts), size);
 }
 
 void Simple__SetOBBZSize(ts_Actor* ts, int thread) {
     float size = ts_PopFloat(ts, thread);
-    fn_802053BC(Self(ts), size);
+    CSimple__SetBoxSizeZ(Self(ts), size);
 }
 
 // Moves the box with the actor, also when obbInWorldLocked is set.
@@ -112,7 +112,7 @@ void Simple__GetVectorAwayFromTarget(ts_Actor* ts, int thread) {
     Vec3f target;
     Vec3f away;
     PopVector(ts, thread, target);
-    fn_8020794C((char*)Self(ts), &target.x, &away.x);
+    CSimple__GetVectorAwayFrom((char*)Self(ts), &target.x, &away.x);
     PushVector(ts, thread, away);
 }
 
@@ -121,14 +121,14 @@ void Simple__YRotateToFaceTarget(ts_Actor* ts, int thread) {
     float seconds = ts_PopFloat(ts, thread);
     Vec3f target;
     PopVector(ts, thread, target);
-    fn_80206454((char*)Self(ts), &target.x, seconds, 0.0f);
+    CSimple_YRotateToFaceTarget((char*)Self(ts), &target.x, seconds, 0.0f);
 }
 
 void Simple__YRotateToFaceAwayFromTarget(ts_Actor* ts, int thread) {
     float seconds = ts_PopFloat(ts, thread);
     Vec3f target;
     PopVector(ts, thread, target);
-    fn_80206514((char*)Self(ts), &target.x, seconds, 0.0f);
+    CSimple_YRotateToFaceAwayFromTarget((char*)Self(ts), &target.x, seconds, 0.0f);
 }
 
 // Arguments: point, turning speed in radians per second.
@@ -136,7 +136,7 @@ void Simple__YRotateToFaceTargetRotVel(ts_Actor* ts, int thread) {
     float speed = ts_PopFloat(ts, thread);
     Vec3f target;
     PopVector(ts, thread, target);
-    fn_802065D4((char*)Self(ts), &target.x, speed, 0.0f);
+    CSimple_YRotateToFaceTargetRotVel((char*)Self(ts), &target.x, speed, 0.0f);
 }
 
 // RotateTo<axis>Angle takes the angle, the seconds that the turn takes and the seconds before it starts. The forms with Actor
@@ -145,35 +145,35 @@ void Simple__RotateToXAngle(ts_Actor* ts, int thread) {
     float delay = ts_PopFloat(ts, thread);
     float seconds = ts_PopFloat(ts, thread);
     float angle = ts_PopFloat(ts, thread);
-    fn_802057D4(Self(ts), angle, seconds, delay);
+    CSimple__RotateToXAngle(Self(ts), angle, seconds, delay);
 }
 
 void Simple__RotateToXAngleActor(ts_Actor* ts, int thread) {
     float delay = ts_PopFloat(ts, thread);
     float seconds = ts_PopFloat(ts, thread);
     float angle = ts_PopFloat(ts, thread);
-    fn_802057D4(PopSimple(ts, thread), angle, seconds, delay);
+    CSimple__RotateToXAngle(PopSimple(ts, thread), angle, seconds, delay);
 }
 
 void Simple__RotateToXAngleRotVel(ts_Actor* ts, int thread) {
     float delay = ts_PopFloat(ts, thread);
     float speed = ts_PopFloat(ts, thread);
     float angle = ts_PopFloat(ts, thread);
-    fn_80205974((char*)Self(ts), angle, speed, delay, 0.0f);
+    CSimple__RotateToXAngleRotVel((char*)Self(ts), angle, speed, delay, 0.0f);
 }
 
 void Simple__RotateToYAngle(ts_Actor* ts, int thread) {
     float delay = ts_PopFloat(ts, thread);
     float seconds = ts_PopFloat(ts, thread);
     float angle = ts_PopFloat(ts, thread);
-    fn_80205B5C(Self(ts), angle, seconds, delay);
+    CSimple__RotateToYAngle(Self(ts), angle, seconds, delay);
 }
 
 void Simple__RotateToYAngleActor(ts_Actor* ts, int thread) {
     float delay = ts_PopFloat(ts, thread);
     float seconds = ts_PopFloat(ts, thread);
     float angle = ts_PopFloat(ts, thread);
-    fn_80205B5C(PopSimple(ts, thread), angle, seconds, delay);
+    CSimple__RotateToYAngle(PopSimple(ts, thread), angle, seconds, delay);
 }
 
 // The angle is added to the current one.
@@ -181,35 +181,35 @@ void Simple__RotateToYAngleRelative(ts_Actor* ts, int thread) {
     float delay = ts_PopFloat(ts, thread);
     float seconds = ts_PopFloat(ts, thread);
     float angle = ts_PopFloat(ts, thread);
-    fn_802062BC(Self(ts), angle, seconds, delay);
+    CSimple__RotateToYAngleRelative(Self(ts), angle, seconds, delay);
 }
 
 void Simple__RotateToYAngleRotVel(ts_Actor* ts, int thread) {
     float delay = ts_PopFloat(ts, thread);
     float speed = ts_PopFloat(ts, thread);
     float angle = ts_PopFloat(ts, thread);
-    fn_80205D20(Self(ts), angle, speed, delay, 0.0f);
+    CSimple__RotateToYAngleRotVel(Self(ts), angle, speed, delay, 0.0f);
 }
 
 void Simple__RotateToZAngle(ts_Actor* ts, int thread) {
     float delay = ts_PopFloat(ts, thread);
     float seconds = ts_PopFloat(ts, thread);
     float angle = ts_PopFloat(ts, thread);
-    fn_80205F14((char*)Self(ts), angle, seconds, delay);
+    CSimple__RotateToZAngle((char*)Self(ts), angle, seconds, delay);
 }
 
 void Simple__RotateToZAngleActor(ts_Actor* ts, int thread) {
     float delay = ts_PopFloat(ts, thread);
     float seconds = ts_PopFloat(ts, thread);
     float angle = ts_PopFloat(ts, thread);
-    fn_80205F14((char*)PopSimple(ts, thread), angle, seconds, delay);
+    CSimple__RotateToZAngle((char*)PopSimple(ts, thread), angle, seconds, delay);
 }
 
 void Simple__RotateToZAngleRotVel(ts_Actor* ts, int thread) {
     float delay = ts_PopFloat(ts, thread);
     float speed = ts_PopFloat(ts, thread);
     float angle = ts_PopFloat(ts, thread);
-    fn_802060C4((char*)Self(ts), angle, speed, delay, 0.0f);
+    CSimple__RotateToZAngleRotVel((char*)Self(ts), angle, speed, delay, 0.0f);
 }
 
 void Simple__RotatingToAngle(ts_Actor* ts, int thread) {
@@ -226,5 +226,5 @@ void Simple__RotatingToYAngle(ts_Actor* ts, int thread) { ts_PushInt(ts, thread,
 void Simple__RotatingToZAngle(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, Self(ts)->rotatingToZ); }
 
 // Stops all turning, also that of Simple__SetRotVel.
-void Simple__ClearRotateToAngle(ts_Actor* ts) { fn_8020B4F8(Self(ts)); }
+void Simple__ClearRotateToAngle(ts_Actor* ts) { CSimple__ClearRotateToAngle(Self(ts)); }
 }

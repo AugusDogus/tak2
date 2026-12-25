@@ -41,7 +41,7 @@ static const int kScriptPlaying = 1;    // ts_Actor::scriptFlags, an animation r
 
 // The definition of the stone, copied for the search of the aim.
 struct AimWeaponDef : public ProjectileWeaponDef {
-    AimWeaponDef(const ProjectileWeaponDef& def) asm("fn_80182FF0");
+    AimWeaponDef(const ProjectileWeaponDef& def) asm("ProjectileWeaponDef__copy_ctor");
     virtual ~AimWeaponDef();            // 0x800805F0, the one of the base
 };
 
@@ -53,28 +53,28 @@ extern S32 lbl_80405BA8;                // not zero: it is set
 extern S32 lbl_80407084;                // result of Protagonist_v31 for a contact that is ignored: 0
 
 int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, float, float, int, float, float, int, int, int, int)
-    asm("ParticleEffect_Spawn");
+    asm("ParticleEffect__Spawn");
 
-void fn_800E53BC(CCatapult* self);
-void fn_800E53F0(CCatapult* self, CActor* actor);
-void fn_800E5484(CCatapult* self);
-void fn_800E5EB8(CCatapult* self, Wheel* wheel, float dt);
-void fn_800E62BC(CCatapult* self);
-void fn_800E6894(CCatapult* self);
-void fn_800E68FC(CCatapult* self);
-int fn_800E6F0C(CCatapult* self);
-void fn_800E7034(CCatapult* self);
-void fn_800E7190(CCatapult* self);
-void fn_800E787C(CCatapult* self);
-void fn_800E7C10(CCatapult* self);
-void fn_800E7CA0(CCatapult* self);
-void fn_800E7E38(CCatapult* self, float minFade, float maxFade, float minSpeed, float maxSpeed, float scale, float lift, Vec3f pos,
+void CCatapult__ClearGround(CCatapult* self);
+void CCatapult__AddGroundWheel(CCatapult* self, CActor* actor);
+void CCatapult__UpdatePlatform(CCatapult* self);
+void CCatapult__ApplyWheelForce(CCatapult* self, Wheel* wheel, float dt);
+void CCatapult__SteerFrontWheels(CCatapult* self);
+void CCatapult__ShowWeapon(CCatapult* self);
+void CCatapult__LaunchWeapon(CCatapult* self);
+int CCatapult__WindUp(CCatapult* self);
+void CCatapult__Relax(CCatapult* self);
+void CCatapult__UpdateAutomatic(CCatapult* self);
+void CCatapult__UpdateSurfaces(CCatapult* self);
+void CCatapult__EjectDriver(CCatapult* self);
+void CCatapult__Break(CCatapult* self);
+void CCatapult__SpawnPieces(CCatapult* self, float minFade, float maxFade, float minSpeed, float maxSpeed, float scale, float lift, Vec3f pos,
                  Vec3f vel, Mtx33 rot, const char* effect, const char* smoke);
 }
 
 static inline ControllerMap* Controls(const CCatapult* self) { return (ControllerMap*)(InputDevice*)self->pad; }
-static inline int Released(const CCatapult* self, int action) { return fn_80054500(Controls(self), action, 0); }
-static inline unsigned Held(const CCatapult* self, int action) { return fn_80054618((char*)Controls(self), action, 0); }
+static inline int Released(const CCatapult* self, int action) { return ControllerMap__IsReleased(Controls(self), action, 0); }
+static inline unsigned Held(const CCatapult* self, int action) { return ControllerMap__IsHeld((char*)Controls(self), action, 0); }
 static inline int CurrentLevel(CWorld* world) { return world->setup->level; }
 static inline CAvatar* Driver(const CCatapult* self)
 {
@@ -82,7 +82,7 @@ static inline CAvatar* Driver(const CCatapult* self)
     if (self->avatarIndex <= 1) avatar = gWorld->GetPlayer(self->avatarIndex);
     return avatar;
 }
-static inline int CanPay(AvatarInventory* items, float cost) { return fn_80182684(items, AVATAR_ITEM_JUJU) >= cost; }
+static inline int CanPay(AvatarInventory* items, float cost) { return AvatarInventory__GetAmount(items, AVATAR_ITEM_JUJU) >= cost; }
 // 0 with the arm relaxed, 1 with full tension.
 static inline float Charge(const CCatapult* self) { return 1.0f - (self->tension - 0.25f) * 1.3333334f; }
 static inline int TuningChanged(CatapultTuning& tuning)
@@ -110,28 +110,28 @@ static inline void* Dust(const Wheel& wheel) { return (void*)wheel.dust; }
 static inline int IsAnimating(const CCatapult* self) { return self->ts->scriptFlags & kScriptPlaying; }
 static inline void LoadWeapon(CCatapult* self, int type)
 {
-    fn_800862D4((char*)&self->weapons, type);
-    fn_80086358(&self->weapons, type);
+    WeaponInventory__Add((char*)&self->weapons, type);
+    WeaponInventory__Select(&self->weapons, type);
 }
-static inline Weapon* CurrentWeapon(CCatapult* self) { return (Weapon*)fn_800863A8((char*)&self->weapons, 0); }
+static inline Weapon* CurrentWeapon(CCatapult* self) { return (Weapon*)WeaponInventory__GetCurrent((char*)&self->weapons, 0); }
 
 // One frame: tension display, driving with the pad of the driver, firing, brakes, sounds. Juju makes the engine and the
 // shot stronger while the driver has enough of it.
 void CCatapult::Actor_v14()
 {
-    if (automatic) fn_800E7190(this);
+    if (automatic) CCatapult__UpdateAutomatic(this);
     float charge = (tension - 0.25f) * 1.3333334f;
     charge = 1.0f - charge;
     charge *= 0.5f;
     if (avatarIndex <= 1 && CurrentLevel(gWorld) != LEVEL_D_PULT)
-        fn_800513F8(charge, gWorld->GetPlayer(avatarIndex)->playerIndex, 0.0f, 0.0f);
+        CatapultBar__Update(charge, gWorld->GetPlayer(avatarIndex)->playerIndex, 0.0f, 0.0f);
     float dt = gTime.dt;
-    if (TuningChanged(tuning)) fn_800E37E8(this);
+    if (TuningChanged(tuning)) CCatapult__ApplyTuning(this);
     float drive = 0.0f;
     if (!gTime.mode && hasPad) {
         if (Released(this, kActionFire) || Released(this, kActionFireShift)) fireWanted = 1;
     }
-    if (hasPad && fn_80066B3C(gWorld)) {
+    if (hasPad && CWorld__IsAnyPlayerControlled(gWorld)) {
         steering = -Controls(this)->stickX;
         if (unk_2B50 >= -0.6f) {
             drive = Held(this, kActionForward);
@@ -145,9 +145,9 @@ void CCatapult::Actor_v14()
                     fireWanted = 0;
                     CAvatar* driver = Driver(this);
                     float cost = tuning.jujuFireCost * Charge(this);
-                    if (driver && fn_8011A730(driver->inventory) && CanPay(driver->inventory, cost) &&
+                    if (driver && AvatarInventory__WantsPower(driver->inventory) && CanPay(driver->inventory, cost) &&
                         CurrentLevel(gWorld) != LEVEL_D_PULT) {
-                        fn_8011B0F8(driver->inventory, 0, cost);
+                        AvatarInventory__PayJuju(driver->inventory, 0, cost);
                         jujuShot = 1;
                     } else {
                         jujuShot = 0;
@@ -156,21 +156,21 @@ void CCatapult::Actor_v14()
                     if (CurrentLevel(gWorld) == LEVEL_D_PULT && stickY < -0.5f) {
                         fireBackwards = 1;
                         LoadWeapon(this, kWeaponChaosStoneBackwards);
-                        CActor_StartAnimation(this, kAnimFireBackwards, 0, 0, 0);
+                        CActor__StartAnimation(this, kAnimFireBackwards, 0, 0, 0);
                     } else {
                         fireBackwards = 0;
                         if (CurrentLevel(gWorld) == LEVEL_D_PULT) LoadWeapon(this, kWeaponChaosStone);
                         else LoadWeapon(this, kWeaponStone);
-                        CActor_StartAnimation(this, kAnimFire, 0, 0, 0);
+                        CActor__StartAnimation(this, kAnimFire, 0, 0, 0);
                     }
                 } else if (Held(this, kActionFire) || Held(this, kActionFireShift)) {
                     fireWanted = 0;
-                    CActor_StartAnimation(this, kAnimWind, 0, 0, 0);
-                    fn_800E6F0C(this);
+                    CActor__StartAnimation(this, kAnimWind, 0, 0, 0);
+                    CCatapult__WindUp(this);
                 }
             } else {
                 int label = ts->threads[TS_THREAD_ANIM]->label;
-                if (label == kAnimFire || label == kAnimFireBackwards) fn_800E7034(this);
+                if (label == kAnimFire || label == kAnimFireBackwards) CCatapult__Relax(this);
             }
         }
     } else {
@@ -178,8 +178,8 @@ void CCatapult::Actor_v14()
         drive = 0.0f;
     }
     CAvatar* driver = Driver(this);
-    if (drive > 0.0f && driver && fn_8011A730(driver->inventory) && CanPay(driver->inventory, tuning.jujuMoveCost)) {
-        fn_8011B0F8(driver->inventory, 0, tuning.jujuMoveCost);
+    if (drive > 0.0f && driver && AvatarInventory__WantsPower(driver->inventory) && CanPay(driver->inventory, tuning.jujuMoveCost)) {
+        AvatarInventory__PayJuju(driver->inventory, 0, tuning.jujuMoveCost);
         engineTorque = drive * tuning.maxJujuEngineTorque;
     } else {
         engineTorque = drive * tuning.maxEngineTorque;
@@ -208,7 +208,7 @@ void CCatapult::Actor_v14()
         tiltSpeed = 1.0f;
     }
     unk_2904 -= dt;
-    fn_800E787C(this);
+    CCatapult__UpdateSurfaces(this);
 }
 
 // The sums of CRigidBody are kept in the frame of its principal axes, the arguments are in world axes relative to the body.
@@ -238,8 +238,8 @@ void CCatapult::Protagonist_v25(F32 dt)
         SetY(turnTorque, 0.0f);
         for (int i = 0; i < 2; i++) {
             for (int j = 0; j < 2; j++) {
-                fn_800EBB84(&axles[i].side[j].wheel);
-                fn_800E5EB8(this, &axles[i].side[j].wheel, 0.0f);
+                Wheel__UpdateLoad(&axles[i].side[j].wheel);
+                CCatapult__ApplyWheelForce(this, &axles[i].side[j].wheel, 0.0f);
             }
         }
         return;
@@ -248,7 +248,7 @@ void CCatapult::Protagonist_v25(F32 dt)
     int anyOnGround = 0;
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 2; j++) {
-            fn_800EBB84(&axles[i].side[j].wheel);
+            Wheel__UpdateLoad(&axles[i].side[j].wheel);
             if (!(lbl_80406467 & State(axles[i].side[j].wheel))) anyOnGround = 1;
         }
     }
@@ -256,7 +256,7 @@ void CCatapult::Protagonist_v25(F32 dt)
         ApplyTorque(this, turnTorque);
         SetY(turnTorque, 0.0f);
     }
-    if (!anyOnGround && hasPad && fn_80066B3C(gWorld) && clock > tuning.aeroControlDelay) {
+    if (!anyOnGround && hasPad && CWorld__IsAnyPlayerControlled(gWorld) && clock > tuning.aeroControlDelay) {
         // In the air the stick pitches it.
         if (Controls(this)->stickY != 0.0f) {
             float push = gTime.dt * 50000.0f;
@@ -275,7 +275,7 @@ void CCatapult::Protagonist_v25(F32 dt)
     if (anyOnGround) {
         for (i = 0; i < 2; i++) {
             for (j = 0; j < 2; j++) {
-                if (!(lbl_80406467 & State(axles[i].side[j].wheel))) fn_800E5EB8(this, &axles[i].side[j].wheel, 0.0f);
+                if (!(lbl_80406467 & State(axles[i].side[j].wheel))) CCatapult__ApplyWheelForce(this, &axles[i].side[j].wheel, 0.0f);
             }
         }
         clock = 0.0f;
@@ -285,7 +285,7 @@ void CCatapult::Protagonist_v25(F32 dt)
 
 extern "C" {
 // Forgets what the wheels stand on.
-void fn_800E53BC(CCatapult* self)
+void CCatapult__ClearGround(CCatapult* self)
 {
     for (int i = 0; i < 4; i++) {
         self->ground[i] = 0;
@@ -296,7 +296,7 @@ void fn_800E53BC(CCatapult* self)
 }
 
 // Counts a wheel that stands on the actor.
-void fn_800E53F0(CCatapult* self, CActor* actor)
+void CCatapult__AddGroundWheel(CCatapult* self, CActor* actor)
 {
     if (!actor) return;
     int i;
@@ -319,7 +319,7 @@ void fn_800E53F0(CCatapult* self, CActor* actor)
 }
 
 // Rides on the actor that carries at least two wheels.
-void fn_800E5484(CCatapult* self)
+void CCatapult__UpdatePlatform(CCatapult* self)
 {
     CActor* carrier = 0;
     if (self->maxGroundWheels > 1) carrier = self->ground[self->mainGround];
@@ -331,7 +331,7 @@ void fn_800E5484(CCatapult* self)
     old = (CSimple*)(CActor*)self->platform;
     if (old) {
         old->ProtagonistOn(self);
-        fn_80250BD4(self, self->platform);
+        CProtagonist__AttachTo(self, self->platform);
         self->platform->deathEvents |= EVENT_TO_ACTORS;
     }
 }
@@ -342,13 +342,13 @@ void fn_800E5484(CCatapult* self)
 void CCatapult::Protagonist_v27(F32 dt)
 {
     CRigidBody::Protagonist_v27(dt);
-    fn_800E53BC(this);
+    CCatapult__ClearGround(this);
     Vec3f normals(0.0f, 0.0f, 0.0f);
     for (int i = 0; i < 2; i++) {
         for (int j = 0; j < 2; j++) {
-            fn_800ED734(&axles[i].side[j].wheel, dt);
-            if (fn_800EA674(&axles[i].side[j].wheel)) {
-                fn_800E53F0(this, Ground(axles[i].side[j].wheel));
+            Wheel__UpdateSpin(&axles[i].side[j].wheel, dt);
+            if (Wheel__ProbeGround(&axles[i].side[j].wheel)) {
+                CCatapult__AddGroundWheel(this, Ground(axles[i].side[j].wheel));
                 normals += axles[i].side[j].wheel.HitNormal();
                 if (Dust(axles[i].side[j].wheel)) Emitter__Activate(Dust(axles[i].side[j].wheel));
             } else {
@@ -356,8 +356,8 @@ void CCatapult::Protagonist_v27(F32 dt)
             }
         }
     }
-    fn_800E5484(this);
-    fn_800E62BC(this);
+    CCatapult__UpdatePlatform(this);
+    CCatapult__SteerFrontWheels(this);
     clock += dt;
 }
 
@@ -388,7 +388,7 @@ void CCatapult::Actor_v16()
     CRigidBody::Actor_v16();
     for (int i = 0; i < 2; i++) {
         for (int j = 0; j < 2; j++) {
-            fn_800ED93C(&axles[i].side[j].wheel);
+            Wheel__UpdateTrack(&axles[i].side[j].wheel);
             float angle;
             if (j == 0) angle = axles[i].side[j].wheel.SpinAngle();
             else angle = -axles[i].side[j].wheel.SpinAngle();
@@ -401,7 +401,7 @@ void CCatapult::Actor_v16()
             center += axles[i].side[j].wheel.Mount();
             SetRotation(pose, spin * axles[i].side[j].wheel.boneRot * MountRotation(axles[i].side[j].wheel) * bodyBoneInverse);
             pose.SetPos((center - bodyBonePosition) * bodyBoneInverse);
-            fn_802AEC24(axles[i].side[j].bone, &pose);
+            Bone__SetParentSpaceMatrix(axles[i].side[j].bone, &pose);
         }
     }
     if (wheelsMoved) wheelsMoved = 0;
@@ -412,36 +412,36 @@ static inline bool TakesAnyTorque(const Wheel* wheel) { return wheel->unk_0A4 ||
 extern "C" {
 // Adds the force of a wheel to the body. Tries the force models in turn: the static and the locked one hold only for an
 // engine torque between low and high, then comes the rolling one, and sliding is left.
-void fn_800E5EB8(CCatapult* self, Wheel* wheel, float dt)
+void CCatapult__ApplyWheelForce(CCatapult* self, Wheel* wheel, float dt)
 {
     TireForce result;
     F32 low;
     F32 high;
-    fn_800EC6F0(wheel);
-    if (!(fn_800ECE60(wheel, &low, &high, &result, dt) &&
+    Wheel__UpdateContactFrame(wheel);
+    if (!(Wheel__SolveStatic(wheel, &low, &high, &result, dt) &&
           (TakesAnyTorque(wheel) || (self->engineTorque >= low && self->engineTorque <= high))) &&
-        !(fn_800ED060(wheel, &result.contactForce, &low, &high, dt, &result) &&
+        !(Wheel__SolveLockedSlide(wheel, &result.contactForce, &low, &high, dt, &result) &&
           (TakesAnyTorque(wheel) || (self->engineTorque >= low && self->engineTorque <= high)))) {
-        if (!fn_800ED140(wheel, self->engineTorque, dt, &result)) fn_800ED2E0(wheel, &result, self->engineTorque, dt);
+        if (!Wheel__SolveRolling(wheel, self->engineTorque, dt, &result)) Wheel__SolveSpinSlide(wheel, &result, self->engineTorque, dt);
     }
     if (self->engineTorque == 0.0f) ZeroVec(result.grip);
     TireForce applied(result);
-    fn_800ED52C(wheel, &applied);
+    Wheel__ApplyTireForce(wheel, &applied);
     if (!self->automatic) ApplyForce(self, wheel->Force(), wheel->LocalPos());
 }
 
 static inline void SetMountRotation(Wheel& wheel, const Mat33& r)
 {
     wheel.mountRot = r;
-    fn_800EC160(&wheel);
+    Wheel__UpdatePosition(&wheel);
 }
 
 // Turns the front wheels. The angle gets smaller with the speed, down to a tenth.
-void fn_800E62BC(CCatapult* self)
+void CCatapult__SteerFrontWheels(CCatapult* self)
 {
     if (!gTime.mode) return;
     float angle = 0.0f;
-    if (self->hasPad && fn_80066B3C(gWorld)) {
+    if (self->hasPad && CWorld__IsAnyPlayerControlled(gWorld)) {
         self->dragScale = LenSq(self->vel);     // the drag grows with the square of the speed
         angle = self->steering * (self->tuning.maxSteerAngle / Clamp(self->dragScale * 0.03f, 1.0f, 10.0f));
     }
@@ -464,40 +464,40 @@ static inline Vec3f MovedX(const Vec3f& v, float dx) { return Vec3f(v.x + dx, v.
 
 extern "C" {
 // World position of the driver's seat.
-void fn_800E67B0(CCatapult* self, Vec3f* out)
+void CCatapult__GetSeatPosition(CCatapult* self, Vec3f* out)
 {
     Vec3f zero(0.0f, 0.0f, 0.0f);
     *out = MovedX(self->tuning.driverSeat, zero.x) * self->rot + self->CActor::pos;
 }
 
 // Shows the stone in the spoon.
-void fn_800E6894(CCatapult* self)
+void CCatapult__ShowWeapon(CCatapult* self)
 {
     Weapon* weapon = CurrentWeapon(self);
-    if (weapon) fn_80084C54((char*)weapon);
+    if (weapon) Weapon__Show((char*)weapon);
 }
 
 // Hides it.
-void fn_800E68C8(CCatapult* self)
+void CCatapult__HideWeapon(CCatapult* self)
 {
     Weapon* weapon = CurrentWeapon(self);
-    if (weapon) fn_80084C18((char*)weapon);
+    if (weapon) Weapon__Hide((char*)weapon);
 }
 
 // Lets the stone go forward, or backwards. The shot leaves with the next Actor_v12.
-void fn_800E68FC(CCatapult* self)
+void CCatapult__LaunchWeapon(CCatapult* self)
 {
     self->shotDirection = self->rot.Fwd();
     if (self->fireBackwards) self->shotDirection *= -1.0f;
     self->shotPending = 1;
-    Sfx_Play3DAtPos("cata_rls_3", &self->CActor::pos, 0);
+    Sfx__Play3DAtPos("cata_rls_3", &self->CActor::pos, 0);
 }
 }
 
 // Updates the weapon, which fires a pending shot, and the animation of the steering.
 void CCatapult::Actor_v12()
 {
-    fn_8023CA50(this, 1, 0);
+    CActor__Animate(this, 1, 0);
     Weapon* weapon = CurrentWeapon(this);
     if (weapon) {
         short ticks = (short)(int)(gTime.dt * 300.0f);
@@ -513,7 +513,7 @@ void CCatapult::Actor_v12()
         frame = 1.0f - frame;
     } else
         frame = 0.5f;
-    fn_8023BDF4((char*)this, frame);
+    CActor__SetFrameFraction1((char*)this, frame);
 }
 
 static inline int IsDead(const CActor* actor)
@@ -536,8 +536,8 @@ void CCatapult::Catapult_v48(ActorInterface* other, const Vec3f& point, const Ve
     float speedSq = LenSq(vel);
     float unused = LenSq(vel);      // computed twice in the original
     if (IsDead(this)) return;
-    fn_800E7C10(this);
-    fn_800E7CA0(this);
+    CCatapult__EjectDriver(this);
+    CCatapult__Break(this);
     if (other->ActorInterface_v05()) return;
     other->ActorInterface_v11(point, dir, -1);
     PlayBump(this, speedSq);
@@ -561,7 +561,7 @@ int CCatapult::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* 
 
 extern "C" {
 // Winds the arm up; returns 1 when it is latched.
-int fn_800E6F0C(CCatapult* self)
+int CCatapult__WindUp(CCatapult* self)
 {
     if (!self->latched) {
         float dt = gTime.dt;
@@ -569,16 +569,16 @@ int fn_800E6F0C(CCatapult* self)
         float k = dt * 2.5f;
         self->tension -= left * k;
         if (CurrentLevel(gWorld) != LEVEL_D_PULT) {
-            if (!self->tensionSound) Sfx_Play3D("cata_clik_1", self, 1.0f, 0.0f, &self->tensionSound);
+            if (!self->tensionSound) Sfx__Play3D("cata_clik_1", self, 1.0f, 0.0f, &self->tensionSound);
             if (!(self->tension > 0.25f)) {
                 self->tension = 0.25f;
                 self->latched = 1;
-                SfxLoop_Stop(&self->tensionSound);
+                SfxLoop__Stop(&self->tensionSound);
                 Sound__Play3DWithSourceAndVolumePitch("cata_latch2", &self->CActor::pos, 0.9f, 0.0f, 0);
                 self->tensionPitch = 0.0f;
             } else {
                 self->tensionPitch = 8.0f - self->tension * 8.0f;
-                fn_8026491C(self->soundPlayer, (void*)self->tensionSound, self->tensionPitch);
+                SfxPlayer__SetVoicePitch(self->soundPlayer, (void*)self->tensionSound, self->tensionPitch);
             }
         }
     }
@@ -586,37 +586,37 @@ int fn_800E6F0C(CCatapult* self)
 }
 
 // Relaxes the arm after a shot.
-void fn_800E7034(CCatapult* self)
+void CCatapult__Relax(CCatapult* self)
 {
-    if (self->tensionSound) SfxLoop_Stop(&self->tensionSound);
+    if (self->tensionSound) SfxLoop__Stop(&self->tensionSound);
     self->tension += gTime.dt;
     if (self->tension > 1.0f) self->tension = 1.0f;
     self->latched = 0;
 }
 
 // Four callbacks in the table at 0x803A14D0; each returns 0.
-int fn_800E70A4(CCatapult* self)
+int CCatapult__OnShowWeapon(CCatapult* self)
 {
-    fn_800E6894(self);
+    CCatapult__ShowWeapon(self);
     return 0;
 }
 
-int fn_800E70C8(CCatapult* self)
+int CCatapult__OnLaunchWeapon(CCatapult* self)
 {
-    fn_800E68FC(self);
+    CCatapult__LaunchWeapon(self);
     return 0;
 }
 
 int fn_800E70EC() { return 0; }
 
-int fn_800E70F4(CCatapult* self)
+int CCatapult__OnRelax(CCatapult* self)
 {
-    fn_800E7034(self);
+    CCatapult__Relax(self);
     return 0;
 }
 
 // Makes it stand still and shoot at the avatar by itself.
-void fn_800E7118(CCatapult* self)
+void CCatapult__SetAutomatic(CCatapult* self)
 {
     self->automatic = 1;
     self->fireTime = 5.0f;
@@ -628,7 +628,7 @@ void fn_800E7118(CCatapult* self)
 
 // The automatic catapult: carries its rider, wakes up after wakeTime, turns towards the first player and fires when
 // fireTime is over. The tension is searched by halving the step until the shot lands within 1 of the player.
-void fn_800E7190(CCatapult* self)
+void CCatapult__UpdateAutomatic(CCatapult* self)
 {
     if (self->rider) {
         if (!lbl_80405BA8) {
@@ -643,9 +643,9 @@ void fn_800E7190(CCatapult* self)
         self->wakeTime -= gTime.dt;
         if (self->wakeTime > 0.0f) return;
         self->Actor_v11(0);
-        if (self->shadow) fn_802E83C8(gShadows, self->shadow);
-        fn_800E6894(self);
-        fn_802523D0(self);
+        if (self->shadow) Render__ShowShadow(gShadows, self->shadow);
+        CCatapult__ShowWeapon(self);
+        CProtagonist__EnableCollision(self);
         self->fireTime = 3.0f;
     }
     CAvatar* target = gWorld->GetPlayer(0);
@@ -677,7 +677,7 @@ void fn_800E7190(CCatapult* self)
         launch += aim.launchOffset.Ref();
         launch *= aim.speed;
         launch *= 0.7f / self->tension;
-        float time = fn_801B6C44(2.8f, 0.0f, launch.y, aim.gravity);
+        float time = MathUtil__BallisticTimeToHeight(2.8f, 0.0f, launch.y, aim.gravity);
         float range = sqrtf(launch.x * launch.x + launch.z * launch.z) * time;
         error = Abs(distance - range);
         if (error > 1.0f) {
@@ -688,13 +688,13 @@ void fn_800E7190(CCatapult* self)
         if (!(error > 1.0f)) break;
         if (Abs(step) < 0.01f) break;
     }
-    CActor_StartAnimation(self, kAnimFire, 0, 0, 0);
+    CActor__StartAnimation(self, kAnimFire, 0, 0, 0);
     self->fireTime = 5.0f;
 }
 
 // Chooses the spray of each wheel and the rolling sound by the surface, and breaks a catapult without a driver
 // that falls more than 50 below the place where it left the ground.
-void fn_800E787C(CCatapult* self)
+void CCatapult__UpdateSurfaces(CCatapult* self)
 {
     int current = -1;
     S32 surfaces[4];
@@ -706,15 +706,15 @@ void fn_800E787C(CCatapult* self)
             if (surfaces[i * 2 + j] != self->wheelSurfaces[i * 2 + j]) {
                 if (surfaces[i * 2 + j] == -1 || surfaces[i * 2 + j] == self->stoneSurface ||
                     surfaces[i * 2 + j] == self->woodSurface || surfaces[i * 2 + j] == self->bounceSurface) {
-                    fn_800EA62C(&axle.side[j].wheel);
-                    fn_800EA53C(&axle.side[j].wheel);
+                    Wheel__StopGrass(&axle.side[j].wheel);
+                    Wheel__StopDust(&axle.side[j].wheel);
                 } else if (surfaces[i * 2 + j] == self->dirtSurface || surfaces[i * 2 + j] == 0) {
-                    fn_800EA62C(&axle.side[j].wheel);
-                    fn_800EA4F4(&axle.side[j].wheel);
+                    Wheel__StopGrass(&axle.side[j].wheel);
+                    Wheel__StartDust(&axle.side[j].wheel);
                 } else if (surfaces[i * 2 + j] == self->grassSurface || surfaces[i * 2 + j] == self->iceSurface ||
                            surfaces[i * 2 + j] == self->snowSurface) {
-                    fn_800EA53C(&axle.side[j].wheel);
-                    fn_800EA5E4(&axle.side[j].wheel);
+                    Wheel__StopDust(&axle.side[j].wheel);
+                    Wheel__StartGrass(&axle.side[j].wheel);
                 }
             }
             if (surfaces[i * 2 + j] != -1) current = surfaces[i * 2 + j];
@@ -729,18 +729,18 @@ void fn_800E787C(CCatapult* self)
             self->rollSound = 0;
         }
         if (current == self->woodSurface || current == self->stoneSurface || current == self->bounceSurface || current == 0)
-            Sfx_Play3D("rolling_01", self, 0.0f, 0.0f, &self->rollSound);
+            Sfx__Play3D("rolling_01", self, 0.0f, 0.0f, &self->rollSound);
         else if (current == self->grassSurface)
-            Sfx_Play3D("rolling_d1", self, 0.0f, 0.0f, &self->rollSound);
+            Sfx__Play3D("rolling_d1", self, 0.0f, 0.0f, &self->rollSound);
         else if (current == self->dirtSurface || current == self->iceSurface || current == self->snowSurface)
-            Sfx_Play3D("rolling_d1", self, 0.0f, 0.0f, &self->rollSound);
+            Sfx__Play3D("rolling_d1", self, 0.0f, 0.0f, &self->rollSound);
     }
     float volume = Clamp(self->driveSpeed * 0.045f, 0.0f, 0.55f);
     float pitch = Clamp(self->driveSpeed * 3.0f - 24.0f, -24.0f, 24.0f);
     if (current == -1) volume = 0.0f;
     if (self->soundPlayer && self->rollSound) {
-        fn_802648D4(self->soundPlayer, (void*)self->rollSound, volume);
-        fn_8026491C(self->soundPlayer, (void*)self->rollSound, pitch);
+        SfxPlayer__SetVoiceVolume(self->soundPlayer, (void*)self->rollSound, volume);
+        SfxPlayer__SetVoicePitch(self->soundPlayer, (void*)self->rollSound, pitch);
     }
     self->rollSurface = current;
     if (current == -1) {
@@ -753,19 +753,19 @@ void fn_800E787C(CCatapult* self)
 }
 
 // Tells the driver to get out.
-void fn_800E7C10(CCatapult* self)
+void CCatapult__EjectDriver(CCatapult* self)
 {
     CAvatar* driver = gWorld->GetPlayer(self->avatarIndex);
-    Sfx_Play3DAtPos("eject_drvr", &self->CActor::pos, 0);
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_AVATARS | 0x2C, 0, self, (EventHandler*)driver);
+    Sfx__Play3DAtPos("eject_drvr", &self->CActor::pos, 0);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_AVATARS | 0x2C, 0, self, (EventHandler*)driver);
 }
 
 // Breaks it into its pieces, which keep a thousandth of its velocity.
-void fn_800E7CA0(CCatapult* self)
+void CCatapult__Break(CCatapult* self)
 {
-    CActor_MarkForDeath(self, 0.0f);
+    CActor__MarkForDeath(self, 0.0f);
     self->vel *= 0.001f;
-    fn_800E7E38(self, 0.5f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f, self->CActor::pos, self->vel, self->rot, "TRK_EXPLODE",
+    CCatapult__SpawnPieces(self, 0.5f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f, self->CActor::pos, self->vel, self->rot, "TRK_EXPLODE",
                 "TRK_PART_SMOKE");
     self->sounds->PlaySoundNoOffset("cata_boom");
 }
@@ -773,7 +773,7 @@ void fn_800E7CA0(CCatapult* self)
 // Random numbers with a seed of their own.
 struct RandomSource {
     S32 seed;
-    RandomSource(int s) { fn_801CDE2C(&seed, s); }
+    RandomSource(int s) { Rand__Construct(&seed, s); }
     float Range(float lo, float hi) { return RandRange(&seed, lo, hi); }
 };
 
@@ -781,7 +781,7 @@ static inline Instance* PartOf(const BreakPiece* piece) { return (Instance*)piec
 
 // Throws the pieces from their places around pos, `scale` times as far from it and `lift` higher. Each flies away from
 // the middle at minSpeed to maxSpeed times its distance and fades for minFade to maxFade seconds. smoke is not used.
-void fn_800E7E38(CCatapult* self, float minFade, float maxFade, float minSpeed, float maxSpeed, float scale, float lift, Vec3f pos,
+void CCatapult__SpawnPieces(CCatapult* self, float minFade, float maxFade, float minSpeed, float maxSpeed, float scale, float lift, Vec3f pos,
                  Vec3f vel, Mtx33 rot, const char* effect, const char* smoke)
 {
     Vec3f unused0, unused1;     // they have their place on the stack
@@ -805,7 +805,7 @@ void fn_800E7E38(CCatapult* self, float minFade, float maxFade, float minSpeed, 
         ModelRef model;
         Database__GetReferenceStorage(piece->model, &model);
         piece->debris = new CShatterPieces(&model, pos + offset, pieceRot.Times(rot), vel + away, spin, 1.0f, 1, 1, fade);
-        fn_80253E94((char*)gActorMgr, piece->debris);
+        Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
     }
 }
 }

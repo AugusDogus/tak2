@@ -76,24 +76,24 @@ extern "C" {
 extern F32 lbl_80406F70;        // pi / 2
 float asinf(float);
 
-int WaterMgr_CastSegment(CWaterMgr* water, const Segment* segment, WaterHit* hit, Vec3f* flow) asm("fn_802DD678");
+int WaterMgr_CastSegment(CWaterMgr* water, const Segment* segment, WaterHit* hit, Vec3f* flow) asm("Water__CastSegment");
 // Returns the number of the pool, or WATER_NONE.
-int WaterMgr_FindPool(CWaterMgr* water, const Segment* segment, WaterHit* hit) asm("fn_802DD79C");
-int SplashMgr_CastSegment(CSplashMgr* pools, const Segment* segment, WaterHit* hit, Vec3f* flow) asm("fn_802FC184");
-int SplashMgr_StartRing(CSplashMgr* pools, int pool, Vec3f pos) asm("fn_802FC2FC");
+int WaterMgr_FindPool(CWaterMgr* water, const Segment* segment, WaterHit* hit) asm("Water__CastSegmentGetPool");
+int SplashMgr_CastSegment(CSplashMgr* pools, const Segment* segment, WaterHit* hit, Vec3f* flow) asm("Water__CastSegmentPools");
+int SplashMgr_StartRing(CSplashMgr* pools, int pool, Vec3f pos) asm("Water__StartRing");
 void RegisterFloat(AvatarTuning* file, F32* value, const char* name, float start, float min, float max, int flag)
     asm("AvatarConfig__RegisterFloatSetting");
 
-int fn_8014F9D4(Vec3f* pos, F32* height, S32* pool, Vec3f* flow, float floor, float ceiling);
-int fn_80150430(AvatarModeSwim* self, Vec3f* wanted, float dt, Vec3f* step, Vec3f* vel, int force);
-int fn_801505CC(AvatarModeSwim* self, Vec3f* pos);
-int fn_801506D0();
-int fn_80150A28(AvatarModeSwim* self);
-void fn_80150A48(AvatarModeSwim* self, int state);
-void fn_8014E92C(AvatarModeSwim* self);
-void fn_8014E9A8(AvatarModeSwim* self);
-void fn_8014ED4C(AvatarModeSwim* self, float dt);
-void fn_8014F670(AvatarModeSwim* self);
+int Water__FindSurfaceNear(Vec3f* pos, F32* height, S32* pool, Vec3f* flow, float floor, float ceiling);
+int AvatarModeSwim__DragStep(AvatarModeSwim* self, Vec3f* wanted, float dt, Vec3f* step, Vec3f* vel, int force);
+int AvatarModeSwim__FindSurfacePoint(AvatarModeSwim* self, Vec3f* pos);
+int AvatarModeSwim__RecordSize();
+int AvatarModeSwim__GetStateIndex(AvatarModeSwim* self);
+void AvatarModeSwim__SetStateIndex(AvatarModeSwim* self, int state);
+void AvatarModeSwim__TrackWaterLevel(AvatarModeSwim* self);
+void AvatarModeSwim__BeginStep(AvatarModeSwim* self);
+void AvatarModeSwim__Step(AvatarModeSwim* self, float dt);
+void AvatarModeSwim__EndStep(AvatarModeSwim* self);
 }
 
 static inline int Cast(CQueryXZ& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
@@ -122,7 +122,7 @@ int AvatarModeSwim::AcceptsStart(Vec3f* pos, float)
     gCollision->pool.Rewind();
     if (Cast(query, hit)) ceiling = hit.pos.y;
     int deep = 0;
-    if (fn_8014F9D4(pos, &height, &pool, 0, floor, ceiling)) {
+    if (Water__FindSurfaceNear(pos, &height, &pool, 0, floor, ceiling)) {
         float ground = hit.pos.y;
         deep = height - ground >= tuning.depths->WadeEnterDepth;
     }
@@ -196,10 +196,10 @@ AvatarState* AvatarModeSwim::Begin()
     diving = 1;
     unk_5B4 = 0;
     AvatarInventory* inventory = avatar->inventory;
-    if (inventory->defs[inventory->handItem].flags & ITEM_NOT_IN_WATER) fn_8011BDD8(inventory, 0);
+    if (inventory->defs[inventory->handItem].flags & ITEM_NOT_IN_WATER) AvatarInventory__ClearHand(inventory, 0);
     inventory = avatar->inventory;
-    if (inventory->defs[inventory->guise].flags & ITEM_NOT_IN_WATER) fn_8011BC54(inventory, inventory->guise, 0, 1.0f);
-    CGameMgr_ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+    if (inventory->defs[inventory->guise].flags & ITEM_NOT_IN_WATER) AvatarInventory__UseItem(inventory, inventory->guise, 0, 1.0f);
+    CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
     const Mtx33& rot = avatar->rot;
     Vec3f v;
     v = rot.Fwd();
@@ -220,7 +220,7 @@ AvatarState* AvatarModeSwim::Begin()
     underWater = unk_560 == SWIM_ENTERED ||
                  (unk_560 == SWIM_FREE && surfaceHeight - avatar->feet.y < tuning.depths->BobThreshold);
     avatar->waterMaterial->Get(&material);
-    if (material != WATER_NONE) unk_5C8 = fn_802DD1A8((char*)gWater, material);
+    if (material != WATER_NONE) unk_5C8 = Water__GetPoolLevel((char*)gWater, material);
     unk_5C0 = 0.0f;
     wantedPitch = pitch;
     yawIsTarget = 0;
@@ -228,26 +228,26 @@ AvatarState* AvatarModeSwim::Begin()
     ZeroVec(velocity);
     unk_5BC = 0;
     Vec3f hit;
-    int pool = fn_801505CC(this, &hit);
+    int pool = AvatarModeSwim__FindSurfacePoint(this, &hit);
     if (pool != WATER_NONE) {
         if (avatar->vel.y < -1.0f) {
-            fn_80088880(gWorld->splashes, 1, &hit);
-            Sfx_Play3DAtPos("g_entr_wtr", &hit, 0);
+            SplashSpawner__Spawn(gWorld->splashes, 1, &hit);
+            Sfx__Play3DAtPos("g_entr_wtr", &hit, 0);
             if (pool != WATER_NO_POOL) {
-                fn_802FC390(gSplashes, WATER_EFFECT_SPLASH, pool, &hit, &avatar->vel);
+                Water__SpawnSplash(gSplashes, WATER_EFFECT_SPLASH, pool, &hit, &avatar->vel);
                 SplashMgr_StartRing(gSplashes, pool, hit);
             } else {
-                fn_802FC390(gSplashes, WATER_EFFECT_SPLASH, WATER_NO_POOL, &hit, &avatar->vel);
+                Water__SpawnSplash(gSplashes, WATER_EFFECT_SPLASH, WATER_NO_POOL, &hit, &avatar->vel);
                 SplashMgr_StartRing(gSplashes, WATER_NO_POOL, hit);
             }
         } else {
-            ParticleEffect_Spawn("Jump_out", &hit, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-            Sfx_Play3DAtPos("water_enter", &hit, 0);
+            ParticleEffect__Spawn("Jump_out", &hit, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            Sfx__Play3DAtPos("water_enter", &hit, 0);
             if (pool != WATER_NO_POOL) {
-                fn_802FC390(gSplashes, WATER_EFFECT_SOFT, pool, &hit, &avatar->vel);
+                Water__SpawnSplash(gSplashes, WATER_EFFECT_SOFT, pool, &hit, &avatar->vel);
                 SplashMgr_StartRing(gSplashes, pool, hit);
             } else {
-                fn_802FC390(gSplashes, WATER_EFFECT_SOFT, WATER_NO_POOL, &hit, &avatar->vel);
+                Water__SpawnSplash(gSplashes, WATER_EFFECT_SOFT, WATER_NO_POOL, &hit, &avatar->vel);
                 SplashMgr_StartRing(gSplashes, WATER_NO_POOL, hit);
             }
         }
@@ -256,11 +256,11 @@ AvatarState* AvatarModeSwim::Begin()
         F32 floor;
         avatar->floorHeight->Get(&floor);
         if (Y(avatar->CActor::pos) - floor > 1.0f) {
-            void* bubbles = ParticleEmitter_Create("swim_bubbles", &avatar->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
-            if (bubbles) fn_80294D88((char*)bubbles, 1.0f);
+            void* bubbles = ParticleEmitter__Create("swim_bubbles", &avatar->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
+            if (bubbles) Emitter__SetLife((char*)bubbles, 1.0f);
         }
     }
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_ACTORS | 0xC3, 0, avatar, 0);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | 0xC3, 0, avatar, 0);
     if (underWater) next = &surface;
     else next = &submerged;
     state = next;
@@ -272,14 +272,14 @@ void AvatarModeSwim::End()
 {
     state->End();
     diving = 0;
-    fn_8010F520((char*)avatar, 0);
+    CAvatar__SetNoCollideActor((char*)avatar, 0);
     Vec3f hit;
-    int pool = fn_801505CC(this, &hit);
+    int pool = AvatarModeSwim__FindSurfacePoint(this, &hit);
     if (pool != WATER_NONE) {
-        ParticleEffect_Spawn("Jump_out", &hit, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-        Sfx_Play3DAtPos("water_exit", &hit, 0);
-        if (pool != WATER_NO_POOL) fn_802FC390(gSplashes, WATER_EFFECT_SOFT, pool, &hit, &avatar->vel);
-        else fn_802FC390(gSplashes, WATER_EFFECT_SOFT, WATER_NO_POOL, &hit, &avatar->vel);
+        ParticleEffect__Spawn("Jump_out", &hit, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        Sfx__Play3DAtPos("water_exit", &hit, 0);
+        if (pool != WATER_NO_POOL) Water__SpawnSplash(gSplashes, WATER_EFFECT_SOFT, pool, &hit, &avatar->vel);
+        else Water__SpawnSplash(gSplashes, WATER_EFFECT_SOFT, WATER_NO_POOL, &hit, &avatar->vel);
     }
     unk_560 = SWIM_FREE;
 }
@@ -298,19 +298,19 @@ AvatarState* AvatarModeSwim::Continue()
 }
 
 extern "C" {
-// How far the level of the pool has changed since fn_8014F670. The next step moves the avatar with it.
-void fn_8014E92C(AvatarModeSwim* self)
+// How far the level of the pool has changed since AvatarModeSwim__EndStep. The next step moves the avatar with it.
+void AvatarModeSwim__TrackWaterLevel(AvatarModeSwim* self)
 {
     if (self->material == WATER_NONE) return;
     S32 value;
     self->avatar->waterMaterial->Get(&value);
     int pool = value;
-    if (pool == self->material) self->unk_5C0 = fn_802DD1A8((char*)gWater, pool) - self->unk_5C8;
+    if (pool == self->material) self->unk_5C0 = Water__GetPoolLevel((char*)gWater, pool) - self->unk_5C8;
 }
 
 // Start of a time step: the acceleration from the wanted velocity in body space, with separate drag forward and across, and the
 // lift, which is never less than minus the gravity.
-void fn_8014E9A8(AvatarModeSwim* self)
+void AvatarModeSwim__BeginStep(AvatarModeSwim* self)
 {
     float dt = gTime.dt;
     self->oldPitch = self->pitch;
@@ -319,8 +319,8 @@ void fn_8014E9A8(AvatarModeSwim* self)
     Vec3f v = self->avatar->stepVel;
     if (WindMgr__CollectActive(0, 1) && !IsZero(dt, 1.0f)) {
         Vec3f wind(0.0f, 0.0f, 0.0f);   // not used afterwards
-        fn_80289F10(0, 0);
-        fn_80287EC4(&self->oldFeet, &wind, 1);
+        WindMgr__TransformForces(0, 0);
+        WindMgr__ApplyForces(&self->oldFeet, &wind, 1);
     }
     v = ObbShape::Rows(v, self->avatar->stepRot);
     Vec3f slowed = v * Mat33(Vec3f(self->drag, self->drag, self->forwardDrag));
@@ -349,9 +349,9 @@ static inline float MaxPitchRate(const AvatarSwimTuning& tuning) { return tuning
 static inline void GetFlow(const CAvatar* avatar, Vec3f& flow) { avatar->waterFlow->Get(&flow); }
 
 // A time step: turns toward the wanted heading or at the wanted rate, pitches toward the wanted pitch, and moves. When the avatar
-// sinks fast it is only slowed down (fn_80150430), else half of the acceleration acts before and half after the move. The current
+// sinks fast it is only slowed down (AvatarModeSwim__DragStep), else half of the acceleration acts before and half after the move. The current
 // of the water pulls at the velocity.
-void fn_8014ED4C(AvatarModeSwim* self, float dt)
+void AvatarModeSwim__Step(AvatarModeSwim* self, float dt)
 {
     if (self->yawIsTarget) {
         float turn = self->yawInput - self->avatar->stepYaw;
@@ -379,7 +379,7 @@ void fn_8014ED4C(AvatarModeSwim* self, float dt)
     self->avatar->rot.RotateY(self->avatar->yaw);
     Vec3f step;
     self->unk_5B4 = Y(self->avatar->stepVel) < 0.0f &&
-                    fn_80150430(self, &self->avatar->stepVel, dt, &step, &self->avatar->vel, self->unk_5B8);
+                    AvatarModeSwim__DragStep(self, &self->avatar->stepVel, dt, &step, &self->avatar->vel, self->unk_5B8);
     if (!self->unk_5B4) {
         Vec3f half = self->acceleration * (dt * 0.5f);
         Vec3f v = half + self->avatar->stepVel;
@@ -401,7 +401,7 @@ void fn_8014ED4C(AvatarModeSwim* self, float dt)
 
 // End of a time step: finds the surface again. Out of the water it is taken to be as far above the feet as before (at least
 // SurfaceThreshold). Also ends SWIM_DIVING when the avatar is deep enough or rises.
-void fn_8014F670(AvatarModeSwim* self)
+void AvatarModeSwim__EndStep(AvatarModeSwim* self)
 {
     S32 wet;
     self->avatar->inWater->Get(&wet);
@@ -420,7 +420,7 @@ void fn_8014F670(AvatarModeSwim* self)
     a = self->avatar->feet;
     if (depth < self->depth) a.y = self->surfaceHeight - self->depth;
     self->avatar->waterMaterial->Get(&self->material);
-    if (self->material != WATER_NONE) self->unk_5C8 = fn_802DD1A8((char*)gWater, self->material);
+    if (self->material != WATER_NONE) self->unk_5C8 = Water__GetPoolLevel((char*)gWater, self->material);
     self->unk_5C0 = 0.0f;
 }
 }
@@ -430,15 +430,15 @@ void AvatarModeSwim::Hit(const Vec3f&, const Vec3f&, int, int, int, float, float
 {
     enum { HEALTH_LOW = 2, ANIM_RESPAWNED = 0x3700, SWIM_COMMAND_HURT = 3 };
     if (avatar->healthState <= HEALTH_LOW && avatar->ts->threads[0]->label != ANIM_RESPAWNED) {
-        fn_80115880(avatar, -power);
-        fn_80118E08((char*)avatar);
-        CActor_SetAnimScriptVarInt((char*)avatar, "swimCommand", SWIM_COMMAND_HURT, 0);
+        CAvatar__AdjustHealth(avatar, -power);
+        PlayHitVoiceOver((char*)avatar);
+        CActor__SetAnimScriptVarInt((char*)avatar, "swimCommand", SWIM_COMMAND_HURT, 0);
     }
 }
 
 extern "C" {
 // Computes the four values of the avatar that describe the water around its center.
-void fn_8014F8A8(AvatarModeSwim* self)
+void AvatarModeSwim__ComputeWater(AvatarModeSwim* self)
 {
     Vec3f flow;
     F32 floor, ceiling;
@@ -446,7 +446,7 @@ void fn_8014F8A8(AvatarModeSwim* self)
     S32 pool, wet;
     self->avatar->floorHeight->Get(&floor);
     self->avatar->ceilingHeight->Get(&ceiling);
-    wet = fn_8014F9D4(&self->avatar->worldCenter, &height, &pool, &flow, floor, ceiling);
+    wet = Water__FindSurfaceNear(&self->avatar->worldCenter, &height, &pool, &flow, floor, ceiling);
     self->avatar->inWater->Set(&wet);
     self->avatar->waterHeight->Set(&height);
     self->avatar->waterMaterial->Set(&pool);
@@ -464,7 +464,7 @@ static inline void SetSegment(RayShape& ray, const Vec3f& a, const Vec3f& b)
 // Finds the water surface above or below pos, whichever is nearer: from pos down to the floor, then from pos up to the ceiling.
 // Returns 0 if there is none. With flow it also reads the current, which is painted into the colors of the ground: the color of the
 // triangle up to 16 below pos, times -0.2.
-int fn_8014F9D4(Vec3f* pos, F32* height, S32* pool, Vec3f* flow, float floor, float ceiling)
+int Water__FindSurfaceNear(Vec3f* pos, F32* height, S32* pool, Vec3f* flow, float floor, float ceiling)
 {
     *height = -100000.0f;
     WaterHit hit;
@@ -508,7 +508,7 @@ int fn_8014F9D4(Vec3f* pos, F32* height, S32* pool, Vec3f* flow, float floor, fl
 
 // The step of an avatar that is only slowed down, by a drag that grows with the square of the speed. Returns 0 for a slow avatar:
 // below minSpeedSq, with force (the last step was such a step) below stopSpeedSq.
-int fn_80150430(AvatarModeSwim* self, Vec3f* wanted, float dt, Vec3f* step, Vec3f* vel, int force)
+int AvatarModeSwim__DragStep(AvatarModeSwim* self, Vec3f* wanted, float dt, Vec3f* step, Vec3f* vel, int force)
 {
     float speedSq = LenSq(*wanted);
     if (speedSq < self->stopSpeedSq || (!force && speedSq < self->minSpeedSq)) return 0;
@@ -522,7 +522,7 @@ int fn_80150430(AvatarModeSwim* self, Vec3f* wanted, float dt, Vec3f* step, Vec3
 
 // Looks for a water surface up to 10 above and below the avatar. Returns the number of the pool, WATER_NO_POOL for a surface of
 // CWaterMgr or WATER_NONE.
-int fn_801505CC(AvatarModeSwim* self, Vec3f* pos)
+int AvatarModeSwim__FindSurfacePoint(AvatarModeSwim* self, Vec3f* pos)
 {
     Vec3f top = self->avatar->CActor::pos;
     Vec3f bottom = top;
@@ -538,10 +538,10 @@ int fn_801505CC(AvatarModeSwim* self, Vec3f* pos)
 }
 
 // Size of a SwimRecord, rounded up to 16 bytes.
-int fn_801506D0() { return (sizeof(SwimRecord) + 15) & ~15; }
+int AvatarModeSwim__RecordSize() { return (sizeof(SwimRecord) + 15) & ~15; }
 }
 
-int AvatarModeSwim::GetSaveSize() { return fn_801506D0(); }
+int AvatarModeSwim::GetSaveSize() { return AvatarModeSwim__RecordSize(); }
 
 int AvatarModeSwim::Save(void* data, int save)
 {
@@ -564,7 +564,7 @@ int AvatarModeSwim::Save(void* data, int save)
         record->minSpeedSq = minSpeedSq;
         record->stopSpeedSq = stopSpeedSq;
         record->depth = depth;
-        record->state = fn_80150A28(this);
+        record->state = AvatarModeSwim__GetStateIndex(this);
         record->buoyancy = unk_560;
         record->yawInput = *(S32*)&yawInput;
         record->yawIsTarget = yawIsTarget;
@@ -574,7 +574,7 @@ int AvatarModeSwim::Save(void* data, int save)
         record->unk_5B8 = unk_5B8;
     } else {
         Begin();
-        fn_80150A48(this, record->state);
+        AvatarModeSwim__SetStateIndex(this, record->state);
         velocity = record->velocity;
         acceleration = record->acceleration;
         oldFeet = record->oldFeet;
@@ -605,13 +605,13 @@ int AvatarModeSwim::Save(void* data, int save)
 
 extern "C" {
 // Number of the state for the record: 0 at the surface, 1 under water.
-int fn_80150A28(AvatarModeSwim* self)
+int AvatarModeSwim__GetStateIndex(AvatarModeSwim* self)
 {
     if (self->state == &self->surface) return 0;
     return 1;
 }
 
-void fn_80150A48(AvatarModeSwim* self, int state)
+void AvatarModeSwim__SetStateIndex(AvatarModeSwim* self, int state)
 {
     self->state->End();
     switch (state) {
@@ -630,21 +630,21 @@ void fn_80150A48(AvatarModeSwim* self, int state)
 
 AvatarSwimState::AvatarSwimState(CAvatar* avatar, AvatarModeSwim* m) : AvatarState(avatar) { mode = m; }
 
-void AvatarSwimState::Begin() { fn_8010F194(avatar, &inputs); }
+void AvatarSwimState::Begin() { CAvatar__SetInputMap(avatar, &inputs); }
 
-void AvatarSwimState::Think() { fn_8014E92C(mode); }
+void AvatarSwimState::Think() { AvatarModeSwim__TrackWaterLevel(mode); }
 
-void AvatarSwimState::BeginStep(F32) { fn_8014E9A8(mode); }
+void AvatarSwimState::BeginStep(F32) { AvatarModeSwim__BeginStep(mode); }
 
-void AvatarSwimState::Step(F32 dt) { fn_8014ED4C(mode, dt); }
+void AvatarSwimState::Step(F32 dt) { AvatarModeSwim__Step(mode, dt); }
 
-void AvatarSwimState::EndStep(F32) { fn_8014F670(mode); }
+void AvatarSwimState::EndStep(F32) { AvatarModeSwim__EndStep(mode); }
 
 void AvatarSwimState::AfterSteps() {}
 
 extern "C" {
 // Registers the settings with their start values and ranges, and selects the sets of the avatar without a power.
-int fn_80150BE0(AvatarSwimTuning* self, AvatarTuning* file)
+int AvatarSwimTuning__Register(AvatarSwimTuning* self, AvatarTuning* file)
 {
     RegisterFloat(file, &self->swim.WadeEnterDepth, "WadeEnterDepth", 0.7f, -2.0f, 2.0f, 0);
     RegisterFloat(file, &self->swim.WadeExitDepth, "WadeExitDepth", 0.6f, -2.0f, 2.0f, 0);
@@ -690,22 +690,22 @@ int fn_80150BE0(AvatarSwimTuning* self, AvatarTuning* file)
 }
 
 // Changes the set of depths, 0 for the normal one. The avatar is told that its settings changed.
-void fn_801511F0(AvatarSwimTuning* self, AvatarSwimDepths* depths)
+void AvatarSwimTuning__SetDepths(AvatarSwimTuning* self, AvatarSwimDepths* depths)
 {
     if (!depths) depths = &self->swim;
     if (depths != self->depths) {
         self->depths = depths;
-        CEventDispatcher_Send((char*)&gEvents, EVENT_TO_AVATARS | 0x10, 0, 0, 0);
+        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_AVATARS | 0x10, 0, 0, 0);
     }
 }
 
 // The same for the limits.
-void fn_8015124C(AvatarSwimTuning* self, AvatarSwimLimits* limits)
+void AvatarSwimTuning__SetLimits(AvatarSwimTuning* self, AvatarSwimLimits* limits)
 {
     if (!limits) limits = &self->swimLimits;
     if (limits != self->limits) {
         self->limits = limits;
-        CEventDispatcher_Send((char*)&gEvents, EVENT_TO_AVATARS | 0x10, 0, 0, 0);
+        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_AVATARS | 0x10, 0, 0, 0);
     }
 }
 }

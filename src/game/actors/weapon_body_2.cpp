@@ -14,8 +14,8 @@ struct WeaponBodyRecord {
 };
 
 extern "C" {
-int fn_800862D4(WeaponInventory* self, int type);
-Weapon* fn_80086358(WeaponInventory* self, int type);
+int WeaponInventory__Add(WeaponInventory* self, int type);
+Weapon* WeaponInventory__Select(WeaponInventory* self, int type);
 }
 
 static inline CAvatar* Player(CWorld* world, unsigned i) { return i < world->numPlayers ? world->players[i] : 0; }
@@ -32,8 +32,8 @@ int CWeapon::Actor_v23(void* record, int save)
         surfaceType = ((WeaponBodyRecord*)record)->surfaceType;
         if (((WeaponBodyRecord*)record)->weaponType != -1) {
             WeaponInventory* inventory = &Player(gWorld, 0)->weapons.inventory;
-            fn_800862D4(inventory, ((WeaponBodyRecord*)record)->weaponType);
-            weapon = fn_80086358(inventory, ((WeaponBodyRecord*)record)->weaponType);
+            WeaponInventory__Add(inventory, ((WeaponBodyRecord*)record)->weaponType);
+            weapon = WeaponInventory__Select(inventory, ((WeaponBodyRecord*)record)->weaponType);
         }
         WeaponDef* def = weapon->def;
         ModelRef model;
@@ -46,4 +46,4 @@ int CWeapon::Actor_v23(void* record, int save)
 }
 
 // CWeapon::GetTypeName
-extern "C" const char* fn_80084780(CWeapon*) { return "Weapon"; }
+extern "C" const char* CWeapon__GetTypeName(CWeapon*) { return "Weapon"; }

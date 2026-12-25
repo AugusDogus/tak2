@@ -13,25 +13,25 @@
 enum { kInstanceUnk80 = 0x80 };
 
 extern "C" {
-void fn_800A0B50(CShatterPieces* self);
-void fn_800A1250(CShatterPieces* self);
+void CShatterPieces__InitBody(CShatterPieces* self);
+void CShatterPieces__UpdateGroundLight(CShatterPieces* self);
 }
 
 inline CRigidBody::~CRigidBody() {}
 
 CShatterPieces::~CShatterPieces()
 {
-    if (emitter) ParticleEmitter_Kill((void*)emitter);
+    if (emitter) ParticleEmitter__Kill((void*)emitter);
 }
 
 int CShatterPieces::Actor_v07(ModelRef* model)
 {
     int created = CProtagonist::Actor_v07(model);
     maxStep = 1.0f;
-    light.baseAmbient = fn_8028AC10();
-    fn_8023C384(this, 1);       // light from the floor
-    fn_800A0B50(this);
-    fn_801B05A4(this);          // pos and rot from the state of the body
+    light.baseAmbient = SceneLights__GetAmbientColor();
+    CActor__SetLightSource(this, 1);       // light from the floor
+    CShatterPieces__InitBody(this);
+    CRigidBody__ActorFromState(this);          // pos and rot from the state of the body
     Actor_v17();
     Actor_v20();
     deleteWhenUnlisted = 1;
@@ -80,7 +80,7 @@ static inline void SetInertia(CShatterPieces* self, float k)
 
 // Sets up the rigid body: the box is that of the model, with the centre of mass in its middle. Mass and inertia are the
 // same for all pieces, and so is the surface, "throne". Also raises the gravity of all rigid bodies from 9.81 to 14.
-void fn_800A0B50(CShatterPieces* self)
+void CShatterPieces__InitBody(CShatterPieces* self)
 {
     Vec3f lo = self->ts->GetModel(0.0f)->box.lo;
     Vec3f hi = self->ts->GetModel(0.0f)->box.hi;
@@ -96,7 +96,7 @@ void fn_800A0B50(CShatterPieces* self)
     SetBoxFrame(self, center, identity);
     lbl_804055D0 = 14.0f;
     char surface[0x40] = "throne";
-    self->surfaceType = fn_80257444((char*)(CSurfaceTable*)gSurfaces, surface, -1, sizeof(surface));
+    self->surfaceType = SurfaceType__ResolveKineticName((char*)(CSurfaceTable*)gSurfaces, surface, -1, sizeof(surface));
     SetMass(self, 10.0f);
     SetInertia(self, 10000.0f);
     self->fading = 0;
@@ -127,7 +127,7 @@ static inline U16 HitMaterial(const RayShape* ray, PooledListChunk* hits)
 }
 
 // Gives the piece the light of the ground below it. The material of the ground is its colour, RGB 565.
-void fn_800A1250(CShatterPieces* self)
+void CShatterPieces__UpdateGroundLight(CShatterPieces* self)
 {
     if (self->applyLighting == 1 && !(self->ts->flags & kInstanceUnk80) && self->light.source == 1) {
         gCollision->pool.Rewind();
@@ -136,8 +136,8 @@ void fn_800A1250(CShatterPieces* self)
         const RayShape* ray = &query.ray;
         query.Above(self->pos, 0.1f);
         PooledListChunk* hits = gCollision->Find(&query);
-        if (hits) fn_8023C578(self, HitMaterial(ray, hits));
-        else fn_8023C578(self, 0xffff);
+        if (hits) CActor__SetFloorLightColor(self, HitMaterial(ray, hits));
+        else CActor__SetFloorLightColor(self, 0xffff);
     }
 }
 
@@ -170,13 +170,13 @@ void CShatterPieces::Protagonist_v25(F32 dt)
 // Counts down the life, then fades the piece out and removes it.
 void CShatterPieces::Actor_v16()
 {
-    fn_800A1250(this);
+    CShatterPieces__UpdateGroundLight(this);
     if (!unk_35C && !(timeLeft < 0.0f)) timeLeft -= gTime.dt;
     if (fading) {
         if (!(timeLeft >= 0.0f)) {
             timeLeft = 0.0f;
             Actor_v11(1);
-            CActor_MarkForDeath(this, 0.0f);
+            CActor__MarkForDeath(this, 0.0f);
         } else {
             ts->alpha = timeLeft / fadeTime;
         }
@@ -184,7 +184,7 @@ void CShatterPieces::Actor_v16()
         fading = 1;
         timeLeft = fadeTime;
         if (emitter) {
-            ParticleEmitter_Kill((void*)emitter);
+            ParticleEmitter__Kill((void*)emitter);
             emitter = 0;
         }
     }

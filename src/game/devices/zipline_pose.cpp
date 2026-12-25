@@ -12,7 +12,7 @@ static inline Vec3f Lerp(const Vec3f& a, const Vec3f& b, float t) { return a + (
 // Places the links: the rest shape moved by the swing, which is given across the rope and up. An empty rope swings as a
 // parabola. With a load the links within one link length of it move fully, those up to two lengths away change over to the
 // straight line from the load to the end of the rope, and the others are on that line.
-extern "C" void fn_800B0C60(ZiplineChain* self)
+extern "C" void ZiplineChain__UpdateLinks(ZiplineChain* self)
 {
     Vec3f offset(X(self->swing.pos) * cosf(self->yaw), Y(self->swing.pos), X(self->swing.pos) * -sinf(self->yaw));
     if (self->loadMass == 0.0f) {
@@ -79,9 +79,9 @@ extern "C" void fn_800B0C60(ZiplineChain* self)
             }
         }
     }
-    if (self->indicator) self->transferPos = *fn_800AFFF4(self, self->transferPoint);
-    fn_8023F858(self);
+    if (self->indicator) self->transferPos = *ZiplineChain__GetPoint(self, self->transferPoint);
+    BoneChain__PoseBones(self);
 }
 
 // CZipline::GetTypeName
-extern "C" const char* fn_800B1620(CZipline* self) { return "Zipline"; }
+extern "C" const char* CZipline__GetTypeName(CZipline* self) { return "Zipline"; }

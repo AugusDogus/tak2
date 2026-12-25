@@ -6,7 +6,7 @@
 extern "C" {
 void MatrixStack__MultMatrix(const Mtx44* m);
 void MatrixStack__Upload();
-void fn_802BA0AC(unsigned x, unsigned y, unsigned w, unsigned h);
+void Gfx__SetViewport(unsigned x, unsigned y, unsigned w, unsigned h);
 void Matrix__ToGXMtx(const Mtx44* m, F32 (*to)[4]);
 void GXLoadPosMtxImm(F32 (*m)[4], int id);
 void GXLoadNrmMtxImm(F32 (*m)[4], int id);
@@ -49,7 +49,7 @@ static inline void Transpose(Mtx44& a)
 static inline void Invert(Mtx44& a)
 {
     Mtx44 inverse;
-    if (fn_8020E088(a.m[0], inverse.m[0])) a = inverse;
+    if (Matrix__Invert(a.m[0], inverse.m[0])) a = inverse;
 }
 
 static inline void SetProjectionType(int type)
@@ -119,7 +119,7 @@ extern "C" void MatrixStack__Ortho(float left, float right, float bottom, float 
 }
 
 // Viewport and scissor from x, y, width and height as shares of the screen.
-extern "C" void fn_802B9EA4(const Vec4f* rect)
+extern "C" void Gfx__SetViewportShares(const Vec4f* rect)
 {
     float width = (float)gScreenWidth.width;
     float height = (float)gScreenWidth.height;
@@ -128,13 +128,13 @@ extern "C" void fn_802B9EA4(const Vec4f* rect)
 }
 
 // Viewport and scissor of the whole screen.
-extern "C" void fn_802BA074()
+extern "C" void Gfx__SetFullViewport()
 {
-    fn_802BA0AC(0, 0, gScreenWidth.width, gScreenWidth.height);
+    Gfx__SetViewport(0, 0, gScreenWidth.width, gScreenWidth.height);
 }
 
 // Viewport and scissor in pixels. The arguments are unsigned: a negative position becomes a huge one.
-extern "C" void fn_802BA0AC(unsigned x, unsigned y, unsigned w, unsigned h)
+extern "C" void Gfx__SetViewport(unsigned x, unsigned y, unsigned w, unsigned h)
 {
     GXSetViewport((float)x, (float)y, (float)w, (float)h, 0.0f, 1.0f);
     GXSetScissor(x, y, w, h);
@@ -169,12 +169,12 @@ extern "C" void MatrixStack__Pop()
 }
 
 // Selects the matrix stack that the other functions change.
-extern "C" void fn_802BA2C4(int stack) { lbl_804058D8 = stack; }
+extern "C" void MatrixStack__Select(int stack) { lbl_804058D8 = stack; }
 
 // The top of a matrix stack.
-extern "C" Mtx44* fn_802BA2CC(int stack) { return lbl_803DAF58[stack].top; }
+extern "C" Mtx44* MatrixStack__GetTop(int stack) { return lbl_803DAF58[stack].top; }
 
-extern "C" void fn_802BA2E4(const Mtx44* m, F32 (*to)[4]) { Matrix__ToGXMtx(m, to); }
+extern "C" void Matrix__ToGXMtxThunk(const Mtx44* m, F32 (*to)[4]) { Matrix__ToGXMtx(m, to); }
 
 // Loads the current matrix into GX: as projection, as position and normal matrix, or as matrix of the current texture stage.
 extern "C" void MatrixStack__Upload()
@@ -196,7 +196,7 @@ extern "C" void MatrixStack__Upload()
         GXLoadNrmMtxImm(gx, GX_PNMTX0);
     } else if (stack == kMatrixStack_Texture) {
         Matrix__ToGXMtx(lbl_803DAF58[kMatrixStack_Texture].top, gx);
-        GXLoadTexMtxImm(gx, lbl_803A95CC[fn_802B217C()], GX_MTX3x4);
+        GXLoadTexMtxImm(gx, lbl_803A95CC[TextureStageState__GetCurrentStage()], GX_MTX3x4);
     }
 }
 

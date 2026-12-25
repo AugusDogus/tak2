@@ -32,7 +32,7 @@ extern "C" void SoundDriver__InitSampleFormat(SampleFormat* format, DspAdpcmHead
 }
 
 // Constructor.
-extern "C" SoundBank* fn_8025E354(void* mem, SoundDriver* driver)
+extern "C" SoundBank* SoundBank__Construct(void* mem, SoundDriver* driver)
 {
     SoundBank* self = new (mem) SoundBank;
     self->driver = driver;
@@ -46,19 +46,19 @@ SoundBank::~SoundBank()
     SoundBank__Release(this);
 }
 
-extern "C" SoundSample* fn_8025E3C4(SoundDef* def) { return def->sample->sample; }
+extern "C" SoundSample* SoundDef__GetSample(SoundDef* def) { return def->sample->sample; }
 
 // Whether the sample is looped.
-extern "C" int fn_8025E3D0(SoundDef* def) { return def->sample->flags & 1; }
+extern "C" int SoundDef__IsLooped(SoundDef* def) { return def->sample->flags & 1; }
 
-extern "C" int fn_8025E3E0(SoundBank* self) { return self->data->sampleCount; }
+extern "C" int SoundBank__GetSampleCount(SoundBank* self) { return self->data->sampleCount; }
 
-extern "C" SoundSample* fn_8025E3EC(SoundBank* self, int i) { return self->data->samples[i].sample; }
+extern "C" SoundSample* SoundBank__GetSample(SoundBank* self, int i) { return self->data->samples[i].sample; }
 
 // A random volume in the range of the sound, 0 to 1.
 extern "C" float SoundDef__RandomVolume(SoundDef* def)
 {
-    float r = fn_8020CA60();
+    float r = Random__Float();
     int lo = def->minVolume;
     int hi = def->maxVolume;
     float base = (float)lo;
@@ -69,7 +69,7 @@ extern "C" float SoundDef__RandomVolume(SoundDef* def)
 // A random pitch in the range of the sound, in semitones.
 extern "C" float SoundDef__RandomPitch(SoundDef* def)
 {
-    float r = fn_8020CA60();
+    float r = Random__Float();
     int lo = def->minPitch;
     int hi = def->maxPitch;
     float base = (float)lo;
@@ -89,7 +89,7 @@ extern "C" float SoundDef__GetMaxDistance(SoundDef* def)
 }
 
 // The range of the sound; 0 if it has none of its own.
-extern "C" float fn_8025E640(SoundDef* def) { return (float)def->range; }
+extern "C" float SoundDef__GetRange(SoundDef* def) { return (float)def->range; }
 
 // The file has offsets, less 1, from the pointer itself; 0 is null.
 #define RELOCATE(T, p) if (p) p = (T*)((int)p + (int)&p + 1)
@@ -171,7 +171,7 @@ extern "C" SoundDef* SoundBank__ResolveEntry(SoundBank* self, SoundVariation* va
     int n, i, pick;
     switch (variation->mode) {
     case kVariationRandom:
-        def = variation->entries[fn_8020CAE0(variation->count)];
+        def = variation->entries[Random__IntBelow(variation->count)];
         break;
     case kVariationShuffle:
         n = 0;
@@ -183,16 +183,16 @@ extern "C" SoundDef* SoundBank__ResolveEntry(SoundBank* self, SoundVariation* va
         }
         if (n == 0) {
             variation->last = n;
-            pick = fn_8020CAE0(variation->count);
+            pick = Random__IntBelow(variation->count);
         } else {
-            pick = unused[fn_8020CAE0(n)];
+            pick = unused[Random__IntBelow(n)];
         }
         variation->last = variation->last | (1 << pick);
         def = variation->entries[pick];
         break;
     case kVariationSequential:
-        if (fn_8020CAE0(100) < 20) {
-            pick = fn_8020CAE0(variation->count);
+        if (Random__IntBelow(100) < 20) {
+            pick = Random__IntBelow(variation->count);
         } else {
             pick = (variation->last + 1) % (unsigned)variation->count;
         }

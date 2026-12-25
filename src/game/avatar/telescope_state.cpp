@@ -24,16 +24,16 @@ extern S32 overlayCornersAreSet asm("lbl_80405B48");
 extern Vec2f overlayUv[4] asm("lbl_803BEA78");
 extern S32 overlayUvIsSet asm("lbl_80405B4C");
 
-GeneralCamera* FindGeneralCamera(CameraStack* stack, int type) asm("CameraList_Find");
-void SetCameraEye(GeneralCamera* camera, const Vec3f& eye) asm("fn_80217548");
-void SetCameraUp(GeneralCamera* camera, const Vec3f& up) asm("fn_80217568");
-void SetCameraDirection(GeneralCamera* camera, const Vec3f& direction) asm("fn_802174F8");
-const Vec3f& GetCameraEye(GeneralCamera* camera) asm("fn_80217590");
-const Vec3f& GetCameraUp(GeneralCamera* camera) asm("fn_80217598");
-CWorld* GetWorld() asm("fn_80066874");
-float SetFieldOfView(CWorld* world, float degrees) asm("fn_800679F0");     // returns the previous one
-Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("fn_801CBA50");
-CActor* FindSimple(const char* name) asm("fn_801D5A28");
+GeneralCamera* FindGeneralCamera(CameraStack* stack, int type) asm("CameraList__Find");
+void SetCameraEye(GeneralCamera* camera, const Vec3f& eye) asm("GeneralCamera__SetEye");
+void SetCameraUp(GeneralCamera* camera, const Vec3f& up) asm("GeneralCamera__SetUp");
+void SetCameraDirection(GeneralCamera* camera, const Vec3f& direction) asm("GeneralCamera__SetDir");
+const Vec3f& GetCameraEye(GeneralCamera* camera) asm("GeneralCamera__GetEye");
+const Vec3f& GetCameraUp(GeneralCamera* camera) asm("GeneralCamera__GetUp");
+CWorld* GetWorld() asm("CWorld__GetInstance");
+float SetFieldOfView(CWorld* world, float degrees) asm("CWorld__SetFieldOfView");     // returns the previous one
+Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
+CActor* FindSimple(const char* name) asm("CActorMgr__FindSimpleByName");
 }
 
 extern template struct FunctorA<AvatarRoam_345088>;
@@ -77,9 +77,9 @@ static inline Vec3f* SetQuad(Vec3f* corner, float x0, float y0, float x1, float 
 // view of the player. Four mirrored quads, one for each quarter of the screen, make up the overlay.
 void AvatarRoam_345088::Begin()
 {
-    fn_8010F194(avatar, &inputs);
+    CAvatar__SetInputMap(avatar, &inputs);
     target = avatar->unk_64DC;
-    CGameMgr_ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+    CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
 
     avatar->camera->SetMode(kGeneralCam);
     GeneralCamera* camera = FindGeneralCamera(&avatar->camera->stack, kGeneralCam);
@@ -130,9 +130,9 @@ void AvatarRoam_345088::Begin()
         (++uv)->Set(-0.35f, 1.0f);
         overlayUvIsSet = 1;
     }
-    int texture = fn_8029FEEC(0x13);
+    int texture = Sprite__GetTextureIndex(0x13);
     for (int i = 0; i < 4; i++)
-        overlay[i] = (void*)fn_8029F2E4(texture, 0, 0xFFFE, 0x20, overlayCorners[i], overlayUv, &lbl_80404CE0, -1);
+        overlay[i] = (void*)EffectHandle__Create(texture, 0, 0xFFFE, 0x20, overlayCorners[i], overlayUv, &lbl_80404CE0, -1);
 }
 
 void AvatarRoam_345088::End()
@@ -140,7 +140,7 @@ void AvatarRoam_345088::End()
     SetCameraUp(FindGeneralCamera(&avatar->camera->stack, kGeneralCam), eye);
     SetFieldOfView(GetWorld(), savedFov);
     avatar->camera->SetMode(kFollowCam);
-    fn_800FC350(&gWorld->followCameras[avatar->playerIndex]);
+    FollowCamera__Reset(&gWorld->followCameras[avatar->playerIndex]);
     for (int i = 0; i < 4; i++) {
         if (overlay[i]) EffectHandle__Release(overlay[i]);
         overlay[i] = 0;
@@ -159,14 +159,14 @@ static inline float LimitedAngle(float rest, float offset)
 
 extern "C" {
 // Button handler: back to the standard state.
-void fn_80004BDC(AvatarRoam_345088* self) { fn_80130734(self->mode); }
+void AvatarRoamTelescope__OnLeave(AvatarRoam_345088* self) { AvatarModeRoam__StartStandard(self->mode); }
 
 // Stick handler: turns the view up to 45 degrees away from the rest direction, 5 to 30 degrees per second depending on
 // the zoom. The other stick changes the zoom, a field of view of 5 to 40 degrees.
-void fn_80004C00(AvatarRoam_345088* self, float x, float y)
+void AvatarRoamTelescope__OnStick(AvatarRoam_345088* self, float x, float y)
 {
     float zoomX, zoomY;
-    fn_80119D54((char*)(AvatarInput*)self->avatar->input, &zoomX, &zoomY);
+    AvatarInput__GetCStick((char*)(AvatarInput*)self->avatar->input, &zoomX, &zoomY);
     zoomX = 0.0f;
     if (Avatar__AreInputAxesNearZero(x, y) && Avatar__AreInputAxesNearZero(zoomX, zoomY)) return;
 

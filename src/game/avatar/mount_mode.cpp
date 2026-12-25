@@ -27,14 +27,14 @@ extern template struct LazyValue<AvatarModeMount, CActor*>;
 extern template struct LazyValue<AvatarModeMount, void*>;
 
 extern "C" {
-void fn_8012A150(AvatarModeMount* self, F32 dt);
-void fn_8012A154(AvatarModeMount* self, F32 dt);
-void fn_8012A158(AvatarModeMount* self, F32 dt);
-int fn_8012A15C(AvatarModeMount* self, CActor* mount);
-int fn_8012A23C(AvatarModeMount* self);
-int fn_8012A338();
-int fn_8012A3F8(AvatarModeMount* self);
-void fn_8012A43C(AvatarModeMount* self, int state);
+void AvatarModeMount__BeginStep(AvatarModeMount* self, F32 dt);
+void AvatarModeMount__Step(AvatarModeMount* self, F32 dt);
+void AvatarModeMount__EndStep(AvatarModeMount* self, F32 dt);
+int AvatarModeMount__SetMount(AvatarModeMount* self, CActor* mount);
+int AvatarModeMount__IsCatapult(AvatarModeMount* self);
+int AvatarModeMount__SaveRecordSize();
+int AvatarModeMount__GetStateId(AvatarModeMount* self);
+void AvatarModeMount__SetStateId(AvatarModeMount* self, int state);
 }
 
 static inline int IsRemoved(CAvatar* avatar)
@@ -116,7 +116,7 @@ int AvatarModeMount::WantsControl()
             case 15:    // not in the table of type names
                 if (onGround) return 0;
                 SelectState(this, &ride);
-                fn_8012A15C(this, actor);
+                AvatarModeMount__SetMount(this, actor);
                 return 1;
             case ACTOR_RHINO:
                 if (onGround) return 0;
@@ -125,39 +125,39 @@ int AvatarModeMount::WantsControl()
                     return 0;
                 }
                 SelectState(this, &ride);
-                fn_8012A15C(this, actor);
+                AvatarModeMount__SetMount(this, actor);
                 return 1;
             case ACTOR_PHOENIX:
                 if (onGround) return 0;
                 if (((CMover*)actor)->rider) return 0;
                 if (ts_GetVarInt(actor->ts, TS_THREAD_AI, "controlActor")) return 0;
                 SelectState(this, &ride);
-                fn_8012A15C(this, actor);
+                AvatarModeMount__SetMount(this, actor);
                 return 1;
             case ACTOR_BOAR:
                 if (onGround) return 0;
                 if (!(actor->ts->scriptFlags & 0x10)) return 0;
                 SelectState(this, &ride);
-                fn_8012A15C(this, actor);
+                AvatarModeMount__SetMount(this, actor);
                 return 1;
             case ACTOR_POWERCANNON:
                 if (((CPowerCannon*)actor)->occupied == 1) return 0;
                 if (((CPowerCannon*)actor)->manned == 0) return 0;
                 mount = actor;
                 SelectState(this, &seat);
-                fn_8012A15C(this, actor);
+                AvatarModeMount__SetMount(this, actor);
                 return 1;
             case ACTOR_NUTCRACKER:
                 mount = actor;
                 SelectState(this, &throne);
-                fn_8012A15C(this, actor);
+                AvatarModeMount__SetMount(this, actor);
                 return 1;
             }
         } else if (IsType(actor, kClass_Catapult)) {
             if (onGround) return 0;
             if (((CCatapult*)actor)->unk_2BC4 == 0) return 0;
             SelectState(this, &ride);
-            fn_8012A15C(this, actor);
+            AvatarModeMount__SetMount(this, actor);
             return 1;
         }
     }
@@ -182,7 +182,7 @@ void AvatarModeMount::End()
 {
     SetIsOnGround(avatar, 0);
     state->End();
-    fn_8012A15C(this, 0);
+    AvatarModeMount__SetMount(this, 0);
 }
 
 AvatarState* AvatarModeMount::Continue()
@@ -199,12 +199,12 @@ AvatarState* AvatarModeMount::Continue()
 
 extern "C" {
 // What the mode itself does in the three parts of a step: nothing.
-void fn_8012A150(AvatarModeMount* self, F32 dt) {}
-void fn_8012A154(AvatarModeMount* self, F32 dt) {}
-void fn_8012A158(AvatarModeMount* self, F32 dt) {}
+void AvatarModeMount__BeginStep(AvatarModeMount* self, F32 dt) {}
+void AvatarModeMount__Step(AvatarModeMount* self, F32 dt) {}
+void AvatarModeMount__EndStep(AvatarModeMount* self, F32 dt) {}
 
 // Sets the mount, 0 for none, and what kind it is: unk_53C a mover, unk_540 a catapult.
-int fn_8012A15C(AvatarModeMount* self, CActor* mount)
+int AvatarModeMount__SetMount(AvatarModeMount* self, CActor* mount)
 {
     self->mount = mount;
     if (mount) {
@@ -225,30 +225,30 @@ int fn_8012A15C(AvatarModeMount* self, CActor* mount)
 }
 
 // Is the mount a mover?
-int fn_8012A234(AvatarModeMount* self) { return self->unk_53C; }
+int AvatarModeMount__IsMover(AvatarModeMount* self) { return self->unk_53C; }
 
 // Is the mount a catapult?
-int fn_8012A23C(AvatarModeMount* self) { return self->unk_540; }
+int AvatarModeMount__IsCatapult(AvatarModeMount* self) { return self->unk_540; }
 
 // The mount if it is a mover, otherwise 0.
-CMover* CAvatar_GetMount(AvatarModeMount* self)
+CMover* CAvatar__GetMount(AvatarModeMount* self)
 {
     if (self->unk_53C) return (CMover*)self->mount;
     return 0;
 }
 
 // The mount if it is a catapult, otherwise 0.
-CCatapult* fn_8012A260(AvatarModeMount* self)
+CCatapult* AvatarModeMount__GetCatapult(AvatarModeMount* self)
 {
     if (self->unk_540) return (CCatapult*)self->mount;
     return 0;
 }
 
 // AvatarModeMount::ComputeMount: the value of CAvatar::mount is the mount of this mode.
-void fn_8012A27C(AvatarModeMount* self) { self->avatar->mount->Set(&self->mount); }
+void AvatarModeMount__ComputeMount(AvatarModeMount* self) { self->avatar->mount->Set(&self->mount); }
 
 // The model instance of the mount.
-ts_Actor* fn_8012A2BC(AvatarModeMount* self)
+ts_Actor* AvatarModeMount__GetMountInstance(AvatarModeMount* self)
 {
     CActor* mount = self->mount;
     if (mount) {
@@ -259,7 +259,7 @@ ts_Actor* fn_8012A2BC(AvatarModeMount* self)
 }
 
 // The mount as a receiver of events.
-EventHandler* fn_8012A2F0(AvatarModeMount* self)
+EventHandler* AvatarModeMount__GetMountEventHandler(AvatarModeMount* self)
 {
     CActor* mount = self->mount;
     if (mount) {
@@ -270,23 +270,23 @@ EventHandler* fn_8012A2F0(AvatarModeMount* self)
 }
 
 // AvatarModeMount::ComputeMountShape: the value stays as it was set.
-void fn_8012A32C(AvatarModeMount* self) { self->onShape.valid = 1; }
+void AvatarModeMount__ComputeMountShape(AvatarModeMount* self) { self->onShape.valid = 1; }
 
 // Size of the save record in bytes.
-int fn_8012A338() { return sizeof(MountSaveRecord); }
+int AvatarModeMount__SaveRecordSize() { return sizeof(MountSaveRecord); }
 }
 
-int AvatarModeMount::GetSaveSize() { return fn_8012A338(); }
+int AvatarModeMount::GetSaveSize() { return AvatarModeMount__SaveRecordSize(); }
 
 int AvatarModeMount::Save(void* data, int save)
 {
     MountSaveRecord* record = (MountSaveRecord*)data;
     if (save) {
         if (mount) record->mountKey = mount->saveKey;
-        record->state = fn_8012A3F8(this);
+        record->state = AvatarModeMount__GetStateId(this);
     } else {
-        if (record->mountKey) mount = (CActor*)fn_802A5D44(record->mountKey);
-        fn_8012A43C(this, record->state);
+        if (record->mountKey) mount = (CActor*)CActorMgr__FindBySaveKey(record->mountKey);
+        AvatarModeMount__SetStateId(this, record->state);
         Begin();
     }
     return AvatarModeMount::GetSaveSize();
@@ -294,7 +294,7 @@ int AvatarModeMount::Save(void* data, int save)
 
 extern "C" {
 // Number of the state that runs. The seat of the power cannon is saved as MOUNT_STATE_RIDE.
-int fn_8012A3F8(AvatarModeMount* self)
+int AvatarModeMount__GetStateId(AvatarModeMount* self)
 {
     AvatarMountState* state = self->state;
     if (state == &self->ride) return MOUNT_STATE_RIDE;
@@ -303,7 +303,7 @@ int fn_8012A3F8(AvatarModeMount* self)
     return MOUNT_STATE_RIDE;
 }
 
-void fn_8012A43C(AvatarModeMount* self, int state)
+void AvatarModeMount__SetStateId(AvatarModeMount* self, int state)
 {
     switch (state) {
     case MOUNT_STATE_RIDE:
@@ -319,17 +319,17 @@ void fn_8012A43C(AvatarModeMount* self, int state)
 // Only the driver of a catapult is hurt, others are protected by their mount.
 void AvatarModeMount::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float up, float power)
 {
-    if (fn_8012A23C(this) && avatar->healthState <= 2) {
-        fn_80115880(avatar, -power);
-        fn_80118E08((char*)avatar);
+    if (AvatarModeMount__IsCatapult(this) && avatar->healthState <= 2) {
+        CAvatar__AdjustHealth(avatar, -power);
+        PlayHitVoiceOver((char*)avatar);
     }
 }
 
 AvatarMountState::AvatarMountState(CAvatar* avatar, AvatarModeMount* mode) : AvatarState(avatar) { this->mode = mode; }
 
-void AvatarMountState::Begin() { fn_8010F194(avatar, &inputs); }
+void AvatarMountState::Begin() { CAvatar__SetInputMap(avatar, &inputs); }
 void AvatarMountState::Think() {}
-void AvatarMountState::BeginStep(F32 dt) { fn_8012A150(mode, dt); }
-void AvatarMountState::Step(F32 dt) { fn_8012A154(mode, dt); }
-void AvatarMountState::EndStep(F32 dt) { fn_8012A158(mode, dt); }
+void AvatarMountState::BeginStep(F32 dt) { AvatarModeMount__BeginStep(mode, dt); }
+void AvatarMountState::Step(F32 dt) { AvatarModeMount__Step(mode, dt); }
+void AvatarMountState::EndStep(F32 dt) { AvatarModeMount__EndStep(mode, dt); }
 void AvatarMountState::AfterSteps() {}

@@ -49,7 +49,7 @@ void Simple__IgnoreActorForCollision(ts_Actor* ts, int thread) {
 void Simple__GetDistanceSquaredToTarget(ts_Actor* ts, int thread) {
     Vec3f target;
     PopVector(ts, thread, target);
-    ts_PushFloat(ts, thread, fn_80207A54((char*)Self(ts), &target.x));
+    ts_PushFloat(ts, thread, CSimple__GetDistanceSquaredTo((char*)Self(ts), &target.x));
 }
 
 // The XZ forms take x and z of the point.
@@ -59,7 +59,7 @@ void Simple__GetXZDistanceSquaredToTarget(ts_Actor* ts, int thread) {
     target.x = ts_PopFloat(ts, thread);
     CSimple* self = Self(ts);
     SetY(target, self->pos.y);
-    ts_PushFloat(ts, thread, fn_80207A54((char*)self, &target.x));
+    ts_PushFloat(ts, thread, CSimple__GetDistanceSquaredTo((char*)self, &target.x));
 }
 
 void Simple__GetXZDistanceToTarget(ts_Actor* ts, int thread) {
@@ -72,7 +72,7 @@ void Simple__GetXZDistanceToTarget(ts_Actor* ts, int thread) {
     ts_PushFloat(ts, thread, delta.Length());
 }
 
-void Simple__ClearCarrier(ts_Actor* ts) { fn_80208F18(Self(ts), 0, 0xFF, 1.0f); }
+void Simple__ClearCarrier(ts_Actor* ts) { CSimple__SetCarrier(Self(ts), 0, 0xFF, 1.0f); }
 
 // Arguments: actor, seconds until it has the heading of its carrier.
 void Simple__ActorAlignToCarrier(ts_Actor* ts, int thread) {
@@ -80,7 +80,7 @@ void Simple__ActorAlignToCarrier(ts_Actor* ts, int thread) {
     PopSimple(ts, thread)->alignToCarrier = seconds;
 }
 
-void Simple__ActorDestroyShadow(ts_Actor* ts, int thread) { fn_8020B644(PopSimple(ts, thread)); }
+void Simple__ActorDestroyShadow(ts_Actor* ts, int thread) { CSimple__DestroyShadow(PopSimple(ts, thread)); }
 
 void Simple__SetCarrierDelta(ts_Actor* ts, int thread) {
     Vec3f delta;
@@ -122,31 +122,31 @@ void Simple__GetCurrentLOD(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, Po
 void Simple__AddShadow(ts_Actor* ts, int thread) {
     float width = ts_PopFloat(ts, thread);
     float length = ts_PopFloat(ts, thread);
-    fn_8020B538(Self(ts), width, length);
+    CSimple__AddShadow(Self(ts), width, length);
 }
 
 // The argument is inverted: a nonzero value shows the shadow.
 void Simple__HideShadow(ts_Actor* ts, int thread) {
     int show = ts_PopInt(ts, thread) != 0;
-    fn_8020B5C8(Self(ts), show);
+    CSimple__HideShadow(Self(ts), show);
 }
 
 void Simple__SetShadowAlpha(ts_Actor* ts, int thread) {
     float alpha = ts_PopFloat(ts, thread);
-    fn_8020B614((char*)Self(ts), alpha);
+    CSimple__SetShadowAlpha((char*)Self(ts), alpha);
 }
 
 // Arguments: alpha, seconds until it is reached.
 void Simple__ShadowAlphaToTarget(ts_Actor* ts, int thread) {
     float seconds = ts_PopFloat(ts, thread);
     float alpha = ts_PopFloat(ts, thread);
-    fn_802E8418(gShadows, Self(ts)->shadow, alpha, seconds);
+    Render__FadeShadow(gShadows, Self(ts)->shadow, alpha, seconds);
 }
 
 void Simple__SetSurfaceType(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    fn_80207D58(Self(ts), name, 0);
+    CSimple__SetSurfaceTypeByName(Self(ts), name, 0);
     if (owned) Heap_Delete(name);
 }
 
@@ -154,7 +154,7 @@ void Simple__SetSurfaceType(ts_Actor* ts, int thread) {
 void Simple__SetScale(ts_Actor* ts, int thread) {
     Vec3f scale;
     PopVector(ts, thread, scale);
-    fn_8020679C(PopSimple(ts, thread), &scale);
+    CSimple__SetScale(PopSimple(ts, thread), &scale);
 }
 
 // Pushes the scale with the source scale in it.
@@ -168,7 +168,7 @@ void Simple__GetScale(ts_Actor* ts, int thread) {
 void Simple__SetSourceScale(ts_Actor* ts, int thread) {
     Vec3f scale;
     PopVector(ts, thread, scale);
-    fn_802068F8((char*)Self(ts), &scale);
+    CSimple__SetSourceScale((char*)Self(ts), &scale);
 }
 
 // Arguments: scale, seconds until it is reached, whether the actor dies then.
@@ -177,12 +177,12 @@ void Simple__ScaleToTarget(ts_Actor* ts, int thread) {
     float seconds = ts_PopFloat(ts, thread);
     Vec3f scale;
     PopVector(ts, thread, scale);
-    fn_80206B40(Self(ts), &scale, seconds, 0.0f, die);
+    CSimple__ScaleToTarget(Self(ts), &scale, seconds, 0.0f, die);
 }
 
 void Simple__SetAlpha(ts_Actor* ts, int thread) {
     float alpha = ts_PopFloat(ts, thread);
-    fn_80206BCC(Self(ts), alpha);
+    CSimple__SetAlpha(Self(ts), alpha);
 }
 
 // Arguments: alpha, seconds until it is reached, whether the actor dies then.
@@ -190,7 +190,7 @@ void Simple__AlphaToTarget(ts_Actor* ts, int thread) {
     int die = ts_PopInt(ts, thread) != 0;
     float seconds = ts_PopFloat(ts, thread);
     float alpha = ts_PopFloat(ts, thread);
-    fn_80206BE4(Self(ts), alpha, seconds, die);
+    CSimple__AlphaToTarget(Self(ts), alpha, seconds, die);
 }
 
 void Simple__GetProtagonistOn(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, (int)Self(ts)->protagonistOn); }
@@ -209,6 +209,6 @@ void Simple__SetAndLockEnvActive(ts_Actor* ts, int thread) {
     CSimple* actor = PopSimple(ts, thread);
     actor->envActive = active;
     actor->envActiveLocked = 1;
-    CSimple_UpdateCollisionMask(actor);
+    CSimple__UpdateCollisionMask(actor);
 }
 }

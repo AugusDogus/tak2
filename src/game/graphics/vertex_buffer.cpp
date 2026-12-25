@@ -36,10 +36,10 @@ extern Vec3f lbl_803DA624[12];          // unit circle in the xy plane, in steps
 
 void DCFlushRange(void* data, int size);
 
-VertexBuffer* fn_802C0E68(VertexBuffer* self);
-void fn_802C0EAC(VertexBuffer* self, int flags);
+VertexBuffer* VertexBuffer__ctor(VertexBuffer* self);
+void VertexBuffer__dtor(VertexBuffer* self, int flags);
 int VertexBuffer__Configure(VertexBuffer* self, int count, unsigned mask, const U32* texCoordTypes);
-int fn_802C1074(VertexBuffer* self, unsigned mask, const U32* texCoordTypes);
+int VertexBuffer__SetLayout(VertexBuffer* self, unsigned mask, const U32* texCoordTypes);
 }
 
 // Frees p once the GPU is done with the frame that is built now.
@@ -60,7 +60,7 @@ static inline void FreeAfterFrame(FrameMemory* memory, void* p)
 
 extern "C" {
 // Constructor of VertexBufferRef.
-VertexBufferRef* fn_802C0BCC(VertexBufferRef* self)
+VertexBufferRef* VertexBufferRef__ctor(VertexBufferRef* self)
 {
     self->buffer = 0;
     return self;
@@ -69,21 +69,21 @@ VertexBufferRef* fn_802C0BCC(VertexBufferRef* self)
 // Destructor of VertexBufferRef; the swooshes are only one of its users.
 void SwooshStreak__DestroyResource(VertexBufferRef* self, int flags)
 {
-    if (self->buffer) fn_802C0EAC(self->buffer, 3);
+    if (self->buffer) VertexBuffer__dtor(self->buffer, 3);
     if (flags & 1) delete self;
 }
 
 // Makes a buffer for `count` vertices. The arguments are those of VertexBuffer__Configure. Nothing is returned.
 int VertexBufferRef__Create(VertexBufferRef* self, int count, unsigned mask, const U32* texCoordTypes)
 {
-    VertexBuffer* buffer = fn_802C0E68((VertexBuffer*)Heap_New(sizeof(VertexBuffer)));
+    VertexBuffer* buffer = VertexBuffer__ctor((VertexBuffer*)Heap_New(sizeof(VertexBuffer)));
     self->buffer = buffer;
     VertexBuffer__Configure(buffer, count, mask, texCoordTypes);
 }
 
 // Call before the vertices are changed. If the GPU may be reading them, the buffer gets a copy of the data; the old data is
 // freed after the frame.
-void fn_802C0C7C(VertexBufferRef* self)
+void VertexBufferRef__BeginWrite(VertexBufferRef* self)
 {
     if (self->buffer->data == 0 || self->buffer->drawn != 0) {
         char* data = (char*)MemAlloc(self->buffer->size, 8);
@@ -97,13 +97,13 @@ void fn_802C0C7C(VertexBufferRef* self)
 }
 
 // Call after the vertices were changed: writes them from the cache to memory.
-void fn_802C0E3C(VertexBufferRef* self)
+void VertexBufferRef__Flush(VertexBufferRef* self)
 {
     DCFlushRange(self->buffer->data, self->buffer->size);
 }
 
 // Constructor of VertexBuffer.
-VertexBuffer* fn_802C0E68(VertexBuffer* self)
+VertexBuffer* VertexBuffer__ctor(VertexBuffer* self)
 {
     int none = -1;
     int zero = 0;
@@ -124,23 +124,23 @@ VertexBuffer* fn_802C0E68(VertexBuffer* self)
 }
 
 // Destructor of VertexBuffer.
-void fn_802C0EAC(VertexBuffer* self, int flags)
+void VertexBuffer__dtor(VertexBuffer* self, int flags)
 {
     if (self->data) FreeAfterFrame(lbl_8040586C, self->data);
     if (flags & 1) PORT_DELETE(self);
 }
 
-// Sets the layout and the number of vertices. The data is allocated by fn_802C0C7C.
+// Sets the layout and the number of vertices. The data is allocated by VertexBufferRef__BeginWrite.
 int VertexBuffer__Configure(VertexBuffer* self, int count, unsigned mask, const U32* texCoordTypes)
 {
-    fn_802C1074(self, mask, texCoordTypes);
+    VertexBuffer__SetLayout(self, mask, texCoordTypes);
     self->count = count;
     self->size = self->stride * count;
     return 1;
 }
 
 // Lays out a vertex: position, normal, first and second colour, then up to eight texture coordinates.
-int fn_802C1074(VertexBuffer* self, unsigned mask, const U32* texCoordTypes)
+int VertexBuffer__SetLayout(VertexBuffer* self, unsigned mask, const U32* texCoordTypes)
 {
     self->mask = mask;
     self->texCoordType[0] = texCoordTypes[0];
@@ -228,7 +228,7 @@ void fn_802C120C(int construct, int priority)
 }
 
 // Copies a matrix and returns the copy.
-Mtx44* fn_802C137C(Mtx44* to, const Mtx44* from)
+Mtx44* Mtx44__Copy2(Mtx44* to, const Mtx44* from)
 {
     to->m[0][0] = from->m[0][0];
     to->m[0][1] = from->m[0][1];
@@ -250,7 +250,7 @@ Mtx44* fn_802C137C(Mtx44* to, const Mtx44* from)
 }
 
 // Constructor of Frustum: only the empty loops over its planes and corners are left.
-void fn_802C1404(Frustum* frustum)
+void Frustum__ctor(Frustum* frustum)
 {
     new (frustum) FrustumArrays;
 }

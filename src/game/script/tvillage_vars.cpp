@@ -21,12 +21,12 @@ SIZE_CHECK(DistortionWave, 0x14);
 
 extern "C" {
 void BindFloat(TuningTable* table, F32* value, const char* name, float initial, float min, float max, int event)
-    asm("CTuningSet_BindFloat");
+    asm("CTuningSet__BindFloat");
 void BindInt(TuningTable* table, S32* value, const char* name, int initial, int min, int max, int event) asm("DataVarInt");
 void TuningTable_dtor(TuningTable* self, int flags) asm("TuningTable__Destroy");
 
 // Construction of the static objects of the unit; there is nothing to construct.
-void fn_8002E784(int initialize, unsigned int priority) {}
+void ScriptNatives__StaticInit(int initialize, unsigned int priority) {}
 
 // Adds the entities of this node and the nodes below it whose rectangles overlap r.
 void SpatialTree__CollectEntriesOverlappingBounds(SpatialNode* node, Array<GP(CStageEntity)>* out, RectXZ* r) {
@@ -34,19 +34,19 @@ void SpatialTree__CollectEntriesOverlappingBounds(SpatialNode* node, Array<GP(CS
 }
 
 // Sets up a wave; without frequency or amplitude it is none. The noise table is made for the last two kinds.
-void fn_8002E950(DistortionWave* wave, int kind, float frequency, float amplitude) {
+void DistortionWave__Init(DistortionWave* wave, int kind, float frequency, float amplitude) {
     if (frequency == 0.0f || amplitude == 0.0f) kind = DistortionWave::kNone;
     wave->amplitude = amplitude;
     wave->kind = kind;
     wave->frequency = frequency;
-    if (kind == DistortionWave::kTable || kind == DistortionWave::kSmoothTable) fn_802EA668(&wave->table, frequency, 128);
+    if (kind == DistortionWave::kTable || kind == DistortionWave::kSmoothTable) NoiseTable__Fill(&wave->table, frequency, 128);
 }
 }
 
 CQueryLine::~CQueryLine() {}
 
 // The destructors of the two tables were made by the compiler and only pass on to the base.
-extern "C" void fn_8002EBC4(PinzTVillageVars* self, int flags) { TuningTable_dtor(self, flags); }
+extern "C" void PinzTVillageVars__dtor(PinzTVillageVars* self, int flags) { TuningTable_dtor(self, flags); }
 
 void PinzTVillageVars::Register() {
     BindFloat(this, &values.RotateSpeed, "RotateSpeed", 0.1f, 0.0f, 20.0f, -1);
@@ -63,7 +63,7 @@ void PinzTVillageVars::Register() {
     BindInt(this, &values.HitsUntilDeath, "HitsUntilDeath", 0, 0, 20, -1);
 }
 
-extern "C" void fn_8002EDE0(NeedlzTVillageVars* self, int flags) { TuningTable_dtor(self, flags); }
+extern "C" void NeedlzTVillageVars__dtor(NeedlzTVillageVars* self, int flags) { TuningTable_dtor(self, flags); }
 
 void NeedlzTVillageVars::Register() {
     BindFloat(this, &values.RotateSpeed, "RotateSpeed", 0.1f, 0.0f, 20.0f, -1);
@@ -89,6 +89,6 @@ void PinzTVillageVars::HandleEvent(int id, void* data, CActor* sender) {}
 int PinzTVillageVars::GetDataSize() { return sizeof(values); }
 
 // Runs when the game starts.
-extern "C" void fn_8002F014() {
-    fn_8002E784(1, 0xFFFF);
+extern "C" void ScriptNatives__GlobalCtor() {
+    ScriptNatives__StaticInit(1, 0xFFFF);
 }

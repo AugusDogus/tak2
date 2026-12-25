@@ -16,13 +16,13 @@ inline void* operator new(unsigned, void* place) { return place; }
 
 extern "C" {
 void GroundDecalSet__Destroy(GroundDecalSet* self, int flags);
-int fn_802EAE90(GroundDecalSet* self, const Vec3f* pos, const Vec3f* right, const Vec3f* up, const Vec3f* forward);
+int GroundDecalSet__AddDecal(GroundDecalSet* self, const Vec3f* pos, const Vec3f* right, const Vec3f* up, const Vec3f* forward);
 void GroundDecalSet__ReleaseDecal(GroundDecalSet* self, GroundDecal* decal);
-float fn_802EB94C(GroundDecalSet* self, const Vec3f* pos, Vec3f* normal);
-ModelRef* fn_802EC368(GroundDecalMgr* self, int index);
+float GroundDecalSet__FindGround(GroundDecalSet* self, const Vec3f* pos, Vec3f* normal);
+ModelRef* GroundDecalMgr__GetModel(GroundDecalMgr* self, int index);
 
-ModelRef* LoadModel(LoadContext* files, const char* name, int, int) asm("fn_801CB364");
-GroundDecalSet* ConstructSet(void* place, GroundDecalMgr* mgr) asm("fn_802EA7DC");
+ModelRef* LoadModel(LoadContext* files, const char* name, int, int) asm("LoadContext__LoadModel");
+GroundDecalSet* ConstructSet(void* place, GroundDecalMgr* mgr) asm("GroundDecalSet__Construct");
 }
 
 // GroundDecalSet does not declare its destructor, so the function of its list that deletes sets is given here.
@@ -55,21 +55,21 @@ extern "C" void GroundDecalSet__Destroy(GroundDecalSet* self, int flags)
 }
 
 // Puts a decal on the ground at pos, turned to the heading `angle` in degrees.
-extern "C" void fn_802EABA0(GroundDecalSet* self, const Vec3f* pos, float angle)
+extern "C" void GroundDecalSet__AddOnGround(GroundDecalSet* self, const Vec3f* pos, float angle)
 {
-    angle += fn_8020CAB0() * self->angleVar;
+    angle += Random__FloatSigned() * self->angleVar;
     Vec3f normal;
     float x = pos->x;
-    Vec3f place(x, fn_802EB94C(self, pos, &normal) + self->groundOffset, pos->z);
+    Vec3f place(x, GroundDecalSet__FindGround(self, pos, &normal) + self->groundOffset, pos->z);
     angle *= lbl_80406F88;
     Vec3f heading(sinf(angle), 0.0f, cosf(angle));
     Vec3f right(Cross(normal, heading));
     Vec3f forward(Cross(right, normal));
-    fn_802EAE90(self, &place, &right, &normal, &forward);
+    GroundDecalSet__AddDecal(self, &place, &right, &normal, &forward);
 }
 
 // Fades out the oldest decals above maxDecals, and those that have expired. The camera is not used.
-extern "C" void fn_802EAD10(GroundDecalSet* self, CCameraMgr* camera)
+extern "C" void GroundDecalSet__Update(GroundDecalSet* self, CCameraMgr* camera)
 {
     GroundDecal* decal = self->decals.head;
     int extra = self->count - self->maxDecals;
@@ -127,13 +127,13 @@ static inline void ScaleX(Mtx44& m, float x) { Mtx44 s; SetScaleX(s, x); m.Mul(m
 static inline void ScaleZ(Mtx44& m, float z) { Mtx44 s; SetScaleZ(s, z); m.Mul(m, s); }
 
 // Adds a decal with the given place and axes to the scene. 0 if the model or the memory is missing.
-extern "C" int fn_802EAE90(GroundDecalSet* self, const Vec3f* pos, const Vec3f* right, const Vec3f* up, const Vec3f* forward)
+extern "C" int GroundDecalSet__AddDecal(GroundDecalSet* self, const Vec3f* pos, const Vec3f* right, const Vec3f* up, const Vec3f* forward)
 {
-    ModelRef* model = fn_802EC368(self->mgr, self->model);
+    ModelRef* model = GroundDecalMgr__GetModel(self->mgr, self->model);
     if (!model) return 0;
     GroundDecal* decal = NewDecal(self->decals.pool);
     if (!decal) return 0;
-    fn_801BD5C4(model, decal, &decal->ownInfo, 1);
+    Instance__InitFromModel(model, decal, &decal->ownInfo, 1);
     decal->mtx.SetIdentity();
     decal->mtx.SetRight(*right);
     decal->mtx.SetUp(*up);
@@ -146,7 +146,7 @@ extern "C" int fn_802EAE90(GroundDecalSet* self, const Vec3f* pos, const Vec3f* 
     decal->state |= 0x80 | kInstanceNoZWrite;
     decal->startTime = gTime.time;
     decal->alpha = self->alpha;
-    fn_8029AEA0(decal, 0, 0);
+    SceneMgr__AttachInstance(decal, 0, 0);
     self->decals.AddTail(decal);
     self->count++;
     return 1;
@@ -157,14 +157,14 @@ extern "C" void GroundDecalSet__ReleaseDecal(GroundDecalSet* self, GroundDecal* 
 {
     if (decal) {
         SceneMgr__DetachInstance(decal, 0);
-        fn_801BDA3C(decal);
+        Instance__Release(decal);
         self->decals.Remove(decal);
         self->decals.pool.Free(decal);
     }
 }
 
 // Height and normal of the ground under pos, searched from rayHeight above it. Without ground the height of pos and up.
-extern "C" float fn_802EB94C(GroundDecalSet* self, const Vec3f* pos, Vec3f* normal)
+extern "C" float GroundDecalSet__FindGround(GroundDecalSet* self, const Vec3f* pos, Vec3f* normal)
 {
     gCollision->pool.Rewind();
     CQueryXZ query;
@@ -195,10 +195,10 @@ extern "C" void GroundDecalMgr__Destroy(GroundDecalMgr* self, int flags)
 }
 
 // Called after the construction; there is nothing left to set up.
-extern "C" int fn_802EC010(GroundDecalMgr* self) { return 1; }
+extern "C" int GroundDecalMgr__Init(GroundDecalMgr* self) { return 1; }
 
 // Deletes all sets and unloads the models.
-extern "C" void fn_802EC018(GroundDecalMgr* self)
+extern "C" void GroundDecalMgr__Clear(GroundDecalMgr* self)
 {
     GroundDecalSet* next = self->sets.head;
     while (next) {
@@ -207,13 +207,13 @@ extern "C" void fn_802EC018(GroundDecalMgr* self)
         self->sets.Remove(set);
         if (set) GroundDecalSet__Destroy(set, 3);
     }
-    for (int i = 0; i < self->models.count; i++) fn_801CB5D4((char*)&gDataPath, &self->models[i]);
+    for (int i = 0; i < self->models.count; i++) LoadContext__UnloadObject((char*)&gDataPath, &self->models[i]);
     self->models.Clear();
 }
 
 extern "C" void GroundDecalMgr__Update(GroundDecalMgr* self, CCameraMgr* camera)
 {
-    for (GroundDecalSet* set = self->sets.head; set; set = set->next) fn_802EAD10(set, camera);
+    for (GroundDecalSet* set = self->sets.head; set; set = set->next) GroundDecalSet__Update(set, camera);
 }
 
 // A ModelRef that is assigned member by member.
@@ -244,7 +244,7 @@ extern "C" GroundDecalSet* GroundDecalMgr__CreateSet(GroundDecalMgr* self, int m
 }
 
 // The model with this index, 0 if there is none.
-extern "C" ModelRef* fn_802EC368(GroundDecalMgr* self, int index)
+extern "C" ModelRef* GroundDecalMgr__GetModel(GroundDecalMgr* self, int index)
 {
     if (index < 0 || index >= self->models.count) return 0;
     return self->models.Slot(index);

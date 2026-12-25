@@ -17,8 +17,8 @@ extern "C" {
 extern char lbl_8037FDD0[];             // vtable of ObbMeshPair
 extern char lbl_80344EA0[];             // vtable of PooledObject
 extern U8 lbl_80407010, lbl_80407011, lbl_80407012, lbl_80407013, lbl_80407014, lbl_80407015;
-int fn_8022BB40(ObbMeshPair* self);
-void fn_8022E5F4(ObbMeshPair* self);
+int ObbMeshPair__Test(ObbMeshPair* self);
+void ObbMeshPair__ComputeNormalSum(ObbMeshPair* self);
 }
 // Bits of the corners in PlaneCut::valid
 #define kCorner0 lbl_80407010           // 0x01
@@ -74,7 +74,7 @@ struct PartWalk {
     {
         for (part = 0; part < mesh->count; part++) {
             TerrainMeshPart* p = &mesh->parts[part];
-            if (Active(mesh, p) && fn_8023165C(&walk, p, pool)) return true;
+            if (Active(mesh, p) && BoxToTerrain__Begin(&walk, p, pool)) return true;
         }
         return false;
     }
@@ -85,7 +85,7 @@ struct PartWalk {
         if (t) return t;
         for (part++; part < mesh->count; part++) {
             TerrainMeshPart* p = &mesh->parts[part];
-            if (Active(mesh, p) && fn_8023165C(&walk, p, pool)) {
+            if (Active(mesh, p) && BoxToTerrain__Begin(&walk, p, pool)) {
                 TerrainTriangle* next = NextTriangle(walk.found, p->stamp.current);
                 if (next) {
                     t = next;
@@ -206,7 +206,7 @@ static inline void SetBounds(ObbMeshPair* pair)
     ((Aabb*)&pair->walk.walk)->SetAround(*box->pos, e.Ref());
 }
 
-// Cross of math/geom.h with the products in local variables: the shared one gives other code in fn_8022BB40.
+// Cross of math/geom.h with the products in local variables: the shared one gives other code in ObbMeshPair__Test.
 static inline Vec3f EdgeCross(const Vec3f& a, const Vec3f& b)
 {
     Vec3f r;
@@ -405,7 +405,7 @@ struct PlaneCut {
 static inline int Side(float bx, float by, float x, float y, float ax, float ay)
 {
     float ex = bx - ax, ey = by - ay, dx = x - bx, dy = y - by;
-    return fn_80237A84(ex * dy - ey * dx);
+    return Triangle__EdgeSign(ex * dy - ey * dx);
 }
 // Whether v is inside the triangle a, b, c, seen along one axis.
 static inline int InYZ(const Vec3f& a, const Vec3f& b, const Vec3f& c, const Vec3f& v)
@@ -430,7 +430,7 @@ static inline int InXY(const Vec3f& a, const Vec3f& b, const Vec3f& c, const Vec
     return Triangle__IsInsideFromEdgeSigns(s0, s1, s2);
 }
 
-// Cursor over the contact points of a pair: triangle by triangle, corner by corner of the cut (for fn_8022E6E0 and fn_8022E754).
+// Cursor over the contact points of a pair: triangle by triangle, corner by corner of the cut (for ObbMeshPair__FirstContactPoint and ObbMeshPair__NextContactPoint).
 struct ContactCursor {
     S32 face;
     PlaneCut cut;               // 0x04
@@ -509,7 +509,7 @@ static inline Vec3f VertexPos(const MeshFaces& m, int i) { return Vertex(m, i).p
 extern "C" {
 // Destructor of ObbMeshPair. It is not written as ~ObbMeshPair because an inline ~PooledObject, which it needs, would leave a second copy
 // of that destructor in this file.
-void fn_8022B6A4(ObbMeshPair* self, unsigned flags)
+void ObbMeshPair__dtor(ObbMeshPair* self, unsigned flags)
 {
     OFF(void*, self, 0x10) = lbl_8037FDD0;
     Delete(self->inner);
@@ -521,7 +521,7 @@ void fn_8022B6A4(ObbMeshPair* self, unsigned flags)
 }
 
 // Collects the triangles that touch the box, with their normal and corners in its frame, and makes room for the contact points.
-int fn_8022BB40(ObbMeshPair* self)
+int ObbMeshPair__Test(ObbMeshPair* self)
 {
     self->done |= kDoneTriangles;
     DeletePoints(self);
@@ -556,17 +556,17 @@ int fn_8022BB40(ObbMeshPair* self)
 }
 
 // The sum of the normals of the triangles that touch the box, computed once.
-const Vec3f* fn_8022E5A8(ObbMeshPair* self)
+const Vec3f* ObbMeshPair__GetNormalSum(ObbMeshPair* self)
 {
     int done = self->done;
     if ((done & kDoneNormalSum) == 0) {
-        if ((done & kDoneTriangles) == 0) fn_8022BB40(self);
-        fn_8022E5F4(self);
+        if ((done & kDoneTriangles) == 0) ObbMeshPair__Test(self);
+        ObbMeshPair__ComputeNormalSum(self);
     }
     return &self->normalSum;
 }
 
-void fn_8022E5F4(ObbMeshPair* self)
+void ObbMeshPair__ComputeNormalSum(ObbMeshPair* self)
 {
     self->done |= kDoneNormalSum;
     ZeroVec(self->normalSum);
@@ -575,9 +575,9 @@ void fn_8022E5F4(ObbMeshPair* self)
 }
 
 // Sets the cursor before the first contact point; 0 if no triangle touches the box.
-int fn_8022E6E0(ObbMeshPair* self, ContactCursor* cursor)
+int ObbMeshPair__FirstContactPoint(ObbMeshPair* self, ContactCursor* cursor)
 {
-    if ((self->done & kDoneTriangles) == 0) fn_8022BB40(self);
+    if ((self->done & kDoneTriangles) == 0) ObbMeshPair__Test(self);
     if (self->touching.Count() <= 0) return 0;
     cursor->face = 0;
     cursor->corner = 0;
@@ -586,7 +586,7 @@ int fn_8022E6E0(ObbMeshPair* self, ContactCursor* cursor)
 
 // The next contact point: a corner of the cut between the plane of a triangle and the box, if it is inside the triangle. Gives the
 // triangle and the point in world space; 0 at the end.
-int fn_8022E754(ObbMeshPair* self, ContactCursor* cursor, TerrainTriangle** triangle, Vec3f* pos)
+int ObbMeshPair__NextContactPoint(ObbMeshPair* self, ContactCursor* cursor, TerrainTriangle** triangle, Vec3f* pos)
 {
     for (; cursor->face < self->touching.Count(); cursor->face++) {
         MeshFace* f = &Face(self->touching, cursor->face);
@@ -610,13 +610,13 @@ int fn_8022E754(ObbMeshPair* self, ContactCursor* cursor, TerrainTriangle** tria
 }
 
 // Collects the points where the edges of the touching triangles cross the surface of the box.
-void fn_8022F704(ObbMeshPair* self)
+void ObbMeshPair__CollectCrossings(ObbMeshPair* self)
 {
     self->done |= kDoneCrossings;
-    if ((self->done & kDoneTriangles) == 0) fn_8022BB40(self);
+    if ((self->done & kDoneTriangles) == 0) ObbMeshPair__Test(self);
     if (!self->crossings) return;
-    if (!fn_80236DB8(&self->touching)) return;
-    if (!fn_80237184(&self->touching)) return;
+    if (!MeshFaces__BuildVertices(&self->touching)) return;
+    if (!MeshFaces__BuildEdges(&self->touching)) return;
     int n = EdgeCount(self->touching);
     for (int i = 0; i < n; i++) {
         const MeshEdge& edge = Edge(self->touching, i);
@@ -642,12 +642,12 @@ void fn_8022F704(ObbMeshPair* self)
 }
 
 // Collects the corners of the touching triangles that are inside the box.
-void fn_80230130(ObbMeshPair* self)
+void ObbMeshPair__CollectInnerVertices(ObbMeshPair* self)
 {
     self->done |= kDoneInner;
-    if ((self->done & kDoneTriangles) == 0) fn_8022BB40(self);
+    if ((self->done & kDoneTriangles) == 0) ObbMeshPair__Test(self);
     if (!self->inner) return;
-    if (!fn_80236DB8(&self->touching)) return;
+    if (!MeshFaces__BuildVertices(&self->touching)) return;
     int n = VertexCount(self->touching);
     for (int i = 0; i < n; i++) {
         Vec3f p = Vertex(self->touching, i).pos;
@@ -660,10 +660,10 @@ void fn_80230130(ObbMeshPair* self)
 }
 
 // Draws the edges of the touching triangles.
-void fn_80230478(ObbMeshPair* self)
+void ObbMeshPair__DebugDraw(ObbMeshPair* self)
 {
-    if ((self->done & kDoneTriangles) == 0) fn_8022BB40(self);
-    fn_80237434(&self->touching, 1);
+    if ((self->done & kDoneTriangles) == 0) ObbMeshPair__Test(self);
+    MeshFaces__DebugDrawEdges(&self->touching, 1);
 }
 }
 

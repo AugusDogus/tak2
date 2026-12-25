@@ -24,7 +24,7 @@ void DynamicBoneChain__CollideAllWithBoxes(DynamicBoneChain* self, Colliders* co
 void BindInt(TuningTable* table, S32* value, const char* name, int initial, int min, int max, int event) asm("DataVarInt");
 void BindBool(TuningTable* table, S32* value, const char* name, int initial, int event) asm("DataVarBool");
 void BindFloat(TuningTable* table, F32* value, const char* name, float initial, float min, float max, int event)
-    asm("CTuningSet_BindFloat");
+    asm("CTuningSet__BindFloat");
 void BindString(TuningTable* table, char* value, const char* name, const char* initial, int size, int event)
     asm("TuningTable__AddString");
 void BindVector(TuningTable* table, Vec3f* value, const char* name, float x, float y, float z, float minX, float minY, float minZ,
@@ -49,7 +49,7 @@ extern "C" void DynamicBoneChain__ClearForces(DynamicBoneChain* self)
 // Moves a chain and the chains below it out of the boxes, without a pass over the link lengths.
 extern "C" void DynamicBoneChain__CollideAllWithBoxes(DynamicBoneChain* self, Colliders* colliders)
 {
-    fn_8024C648(self, colliders, 0);
+    DynamicBoneChain__SatisfyConstraints(self, colliders, 0);
     if (self->nextChain) DynamicBoneChain__CollideAllWithBoxes(self->nextChain, colliders);
 }
 
@@ -104,15 +104,15 @@ void CProtagonist::Protagonist_v42(F32 dt)
 // ---- ProtagonistGroup ----
 
 // First subgroup of a list.
-extern "C" ProtagonistSubgroup* fn_80259990(List<ProtagonistSubgroup>* list) { return list->head; }
+extern "C" ProtagonistSubgroup* ProtagonistSubgroupList__First(List<ProtagonistSubgroup>* list) { return list->head; }
 
 // True if a list of subgroups is empty.
-extern "C" int fn_80259998(List<ProtagonistSubgroup>* list) { return list->head == 0; }
+extern "C" int ProtagonistSubgroupList__IsEmpty(List<ProtagonistSubgroup>* list) { return list->head == 0; }
 
 ProtagonistList::~ProtagonistList() {}
 
 // ActorListOwner_v00: creates a node from the pool.
-extern "C" ActorListNode* fn_802599D8(ProtagonistGroup* self, CActor* actor, ActorList* list)
+extern "C" ActorListNode* ProtagonistGroup__CreateNode(ProtagonistGroup* self, CActor* actor, ActorList* list)
 {
     return new (self->nodes.Alloc()) ProtagonistNode(actor, list);
 }
@@ -123,7 +123,7 @@ void ProtagonistGroup::ActorListOwner_v01(ActorListNode* node) { nodes.Free((Pro
 // ---- SurfaceMap: the level geometry does not move, so its local space is the world ----
 
 // Destructor.
-extern "C" void fn_80259DC8(SurfaceMap* self, int flags)
+extern "C" void SurfaceMap__Destroy(SurfaceMap* self, int flags)
 {
     OFF(void*, self, 0) = lbl_80373600;
     if (flags & 1) operator delete(self);
@@ -157,18 +157,18 @@ int SurfaceMap::ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int par
 // ---- CActorMgr ----
 
 // ActorListOwner_v00: creates a node from the pool.
-extern "C" ActorListNode* fn_80259F2C(CActorMgr* self, CActor* actor, ActorList* list)
+extern "C" ActorListNode* CActorMgr__CreateNode(CActorMgr* self, CActor* actor, ActorList* list)
 {
     return new (self->nodePool.Alloc()) ActorListNode(actor, list);
 }
 
 // ActorListOwner_v01: destroys a node and gives it back to the pool.
-extern "C" void fn_8025A2C4(CActorMgr* self, ActorListNode* node) { self->nodePool.Free(node); }
+extern "C" void CActorMgr__FreeNode(CActorMgr* self, ActorListNode* node) { self->nodePool.Free(node); }
 
 // ---- DynamicBoneChainParams ----
 
 // Destructor.
-extern "C" void fn_8025A31C(DynamicBoneChainParams* self, int flags)
+extern "C" void DynamicBoneChainParams__Destroy(DynamicBoneChainParams* self, int flags)
 {
     delete[] self->values.nodes;
     TuningTable_dtor(self, flags);

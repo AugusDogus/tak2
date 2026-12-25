@@ -5,12 +5,12 @@
 #include "game/floater.h"
 
 extern "C" {
-void fn_800D34A0(CEnemy* self);
-int fn_800D43A8(CActor* self, float range);
-int fn_800D7278(CEnemy* self);
-int fn_800D7AF4(CEnemy* self, float x, float y, float z, float height);
-void fn_800D7C30(CEnemy* self, const Vec3f* halfSize, float height);
-int fn_800D7DD8(int kind);
+void CEnemy__DropDreamMana(CEnemy* self);
+int CActor__CountDreamManaNear(CActor* self, float range);
+int CEnemy__GetRecordSize(CEnemy* self);
+int CEnemy__SetBox(CEnemy* self, float x, float y, float z, float height);
+void CEnemy__SetBoxFromVector(CEnemy* self, const Vec3f* halfSize, float height);
+int EnemyKind__GetTargetRank(int kind);
 }
 
 // CEnemy::state
@@ -76,9 +76,9 @@ static inline int State(CEnemy* enemy) { return enemy->state; }
 static inline void SetObbCenter(CSimple* actor, const Vec3f& center) { actor->obbCenter = center; }
 static inline void MoveObbCenter(CSimple* actor) { actor->obbCenter = actor->obbCenterLocal * actor->rot + actor->pos; }
 
-extern "C" int fn_800D7278(CEnemy* self) { return sizeof(EnemyRecord); }
+extern "C" int CEnemy__GetRecordSize(CEnemy* self) { return sizeof(EnemyRecord); }
 
-int CEnemy::Actor_v22() { return fn_800D7278(this) + CFighter::Actor_v22(); }
+int CEnemy::Actor_v22() { return CEnemy__GetRecordSize(this) + CFighter::Actor_v22(); }
 
 // Effects, sounds and helpers are not saved. After loading, a warrior gets its collision volumes again, a half transparent or
 // invisible enemy its look, and enemies in the middle of an attack with a partner start again.
@@ -121,48 +121,48 @@ int CEnemy::Actor_v23(void* data, int save)
         namedPoint = record->namedPoint;
         unk_AC4 = record->unk_1D4;
         height = record->height;
-        fn_800D7C30(this, &record->halfSize, height);
+        CEnemy__SetBoxFromVector(this, &record->halfSize, height);
         strcpy(happySpawner, record->happySpawner);
         if (kind == ENEMY_WARRIOR) {
-            fn_8025145C(this, 9);
-            fn_80251500(this, "thighright");
-            fn_80251500(this, "thighleft");
-            fn_80251500(this, "bicepright");
-            fn_80251500(this, "handright");
-            fn_80251500(this, "bicepleft");
-            fn_80251500(this, "handleft");
-            fn_80251500(this, "head");
-            fn_80251500(this, "spine1");
-            fn_80251500(this, "club3");
-            fn_80251C28(this);
+            CProtagonist__CreateVolumes(this, 9);
+            CProtagonist__AddBoneVolumeByName(this, "thighright");
+            CProtagonist__AddBoneVolumeByName(this, "thighleft");
+            CProtagonist__AddBoneVolumeByName(this, "bicepright");
+            CProtagonist__AddBoneVolumeByName(this, "handright");
+            CProtagonist__AddBoneVolumeByName(this, "bicepleft");
+            CProtagonist__AddBoneVolumeByName(this, "handleft");
+            CProtagonist__AddBoneVolumeByName(this, "head");
+            CProtagonist__AddBoneVolumeByName(this, "spine1");
+            CProtagonist__AddBoneVolumeByName(this, "club3");
+            CProtagonist__EndVolumes(this);
             Vec3f scale;
             scale.Set(0.5f, 0.5f, 0.5f);
-            fn_80251C44(this, "head", &scale);
+            CProtagonist__ScaleBoneVolume(this, "head", &scale);
             scale.Set(0.25f, 0.25f, 0.25f);
-            fn_80251C44(this, "club3", &scale);
+            CProtagonist__ScaleBoneVolume(this, "club3", &scale);
             Protagonist_v37(1);
         }
         if (phasingState == kPhasingInvisible) {
-            fn_80206BCC(this, 0.0f);
-            if (Cast__IsProtagonist(this)) fn_80252418(this);
-            if (kind == ENEMY_ANGLER && fn_800D43A8(this, 6.0f) <= 9) fn_800D34A0(this);
-            if (kind == ENEMY_SPIDER_ANG && fn_800D43A8(this, 6.0f) <= 4) fn_800D34A0(this);
+            CSimple__SetAlpha(this, 0.0f);
+            if (Cast__IsProtagonist(this)) CProtagonist__DisableCollision(this);
+            if (kind == ENEMY_ANGLER && CActor__CountDreamManaNear(this, 6.0f) <= 9) CEnemy__DropDreamMana(this);
+            if (kind == ENEMY_SPIDER_ANG && CActor__CountDreamManaNear(this, 6.0f) <= 4) CEnemy__DropDreamMana(this);
         } else if (phasingState == kPhasingTransparent) {
-            fn_80206BCC(this, 0.35f);
+            CSimple__SetAlpha(this, 0.35f);
             Instance__SetHolographic(ts, 1);
-            if (!Cast__IsProtagonist(this)) fn_802523D0(this);
+            if (!Cast__IsProtagonist(this)) CProtagonist__EnableCollision(this);
         }
     }
-    CFighter::Actor_v23((char*)record + fn_800D7278(this), save);
+    CFighter::Actor_v23((char*)record + CEnemy__GetRecordSize(this), save);
     if (!save) {
         if (kind == ENEMY_GRUNT && (State(this) == kEnemyWithPartner || State(this) == kEnemyCarried)) {
-            fn_800D7AF4(this, 0.5f, 0.8f, 0.5f, NO_HEIGHT);
+            CEnemy__SetBox(this, 0.5f, 0.8f, 0.5f, NO_HEIGHT);
             gravity = -9.81f;
             health = 1.2f;
             CActor::pos = home;
-            CEnemy_SetState(this, kEnemyIdle);
+            CEnemy__SetState(this, kEnemyIdle);
         } else if (kind == ENEMY_WARRIOR && state == kEnemyWithPartner) {
-            CEnemy_SetState(this, kEnemyIdle);
+            CEnemy__SetState(this, kEnemyIdle);
         }
     }
     return CEnemy::Actor_v22();
@@ -170,21 +170,21 @@ int CEnemy::Actor_v23(void* data, int save)
 
 extern "C" {
 // Whether an enemy is a better target than another one, by their kinds. Either can be 0.
-int fn_800D7A8C(CEnemy* enemy, CEnemy* other)
+int CEnemy__IsBetterTarget(CEnemy* enemy, CEnemy* other)
 {
     if (!enemy) return 0;
     if (!other) return 1;
-    int rank = fn_800D7DD8(enemy->kind);
-    return rank > fn_800D7DD8(other->kind);
+    int rank = EnemyKind__GetTargetRank(enemy->kind);
+    return rank > EnemyKind__GetTargetRank(other->kind);
 }
 
 // Sets the half size of the collision box and the height of its center above the origin of the enemy.
-int fn_800D7AF4(CEnemy* self, float x, float y, float z, float height)
+int CEnemy__SetBox(CEnemy* self, float x, float y, float z, float height)
 {
     Vec3f center(0.0f, height, 0.0f);
     self->halfSize.Set(x, y, z);
     self->height = height;
-    fn_80205134((char*)self, x, y, z);
+    CSimple__SetBoxSize((char*)self, x, y, z);
     if (height != NO_HEIGHT) {
         self->obbCenterLocal = center;
         SetObbCenter(self, self->obbCenterLocal * self->rot + self->CActor::pos);
@@ -192,7 +192,7 @@ int fn_800D7AF4(CEnemy* self, float x, float y, float z, float height)
 }
 
 // The same with a vector; a size of zero changes nothing.
-void fn_800D7C30(CEnemy* self, const Vec3f* halfSize, float height)
+void CEnemy__SetBoxFromVector(CEnemy* self, const Vec3f* halfSize, float height)
 {
     Vec3f center;
     ZeroVec(center);
@@ -200,14 +200,14 @@ void fn_800D7C30(CEnemy* self, const Vec3f* halfSize, float height)
     if (halfSize->Length() <= 0.0f) return;
     self->halfSize = *halfSize;
     self->height = height;
-    fn_80205134((char*)self, halfSize->x, halfSize->y, halfSize->z);
+    CSimple__SetBoxSize((char*)self, halfSize->x, halfSize->y, halfSize->z);
     if (height == NO_HEIGHT) return;
     self->obbCenterLocal = center;
     MoveObbCenter(self);
 }
 
 // Rank of an enemy kind as a target, -1 for no enemy.
-int fn_800D7DD8(int kind)
+int EnemyKind__GetTargetRank(int kind)
 {
     switch (kind) {
     case ENEMY_HAPPY: return 0;

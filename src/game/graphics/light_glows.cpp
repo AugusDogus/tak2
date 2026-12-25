@@ -43,35 +43,35 @@ extern F32 lbl_80406410;            // 1 / (far - near)
 extern char lbl_8038B200[];         // vtable of LightGlowSet
 extern char lbl_8038B220[];         // vtable of LevelObject
 
-void fn_802EC7A0(LightGlowSet* self, MovingLightGlow* glow);
-void fn_802EC928(LightGlowSet* self);
-void fn_802ECE70(LightGlowSet* self, const Mtx44* viewProjection, const Vec3f* camera, const Vec3f* forward, U32* used,
+void LightGlowSet__DeleteMovingGlow(LightGlowSet* self, MovingLightGlow* glow);
+void LightGlowSet__DeleteMovingGlows(LightGlowSet* self);
+void LightGlowSet__DrawGlow(LightGlowSet* self, const Mtx44* viewProjection, const Vec3f* camera, const Vec3f* forward, U32* used,
                  const Vec3f* eye, LightGlow* glow);
-int fn_802ED5A4(LightGlowSet* self, const Mtx44* viewProjection, const Vec3f* camera, const Vec3f* forward, const Vec3f* eye,
+int LightGlowSet__DrawMovingGlow(LightGlowSet* self, const Mtx44* viewProjection, const Vec3f* camera, const Vec3f* forward, const Vec3f* eye,
                 MovingLightGlow* glow);
-void fn_802EE134(S32* sprite);
-void fn_802EE140(S32* sprite, int flags);
-void fn_802EE180(S32* sprite, int texture, unsigned flags);
-void fn_802EE26C(S32* sprite);
-void fn_802EE2AC(S32* sprite, float x, float y, float size, float aspect, float angle, Color* color);
+void GlowSprite__Construct(S32* sprite);
+void GlowSprite__Destroy(S32* sprite, int flags);
+void GlowSprite__Create(S32* sprite, int texture, unsigned flags);
+void GlowSprite__Release(S32* sprite);
+void GlowSprite__Show(S32* sprite, float x, float y, float size, float aspect, float angle, Color* color);
 
-int CreateQuad(int texture, int group, int priority, int flags, Vec3f* pos, Vec2f* texCoord, Color* color, int) asm("fn_8029F2E4");
-int ChangeQuad(int id, int group, int priority, int flags, Vec3f* pos, Vec2f* texCoord, Color* colors) asm("fn_8029F578");
+int CreateQuad(int texture, int group, int priority, int flags, Vec3f* pos, Vec2f* texCoord, Color* color, int) asm("EffectHandle__Create");
+int ChangeQuad(int id, int group, int priority, int flags, Vec3f* pos, Vec2f* texCoord, Color* colors) asm("EffectHandle__Update");
 int ReleaseQuad(int id) asm("EffectHandle__Release");
 int ShowQuad(int id) asm("EffectHandle__ClearFrontPriority");
 int HideQuad(int id) asm("EffectHandle__SetFrontPriority");
-void ReleaseQuadGroup(int group) asm("fn_8029FA4C");
+void ReleaseQuadGroup(int group) asm("EffectHandle__ReleaseGroup");
 DatabaseTable* FindTable(int type, const char* name, DatabaseFile* database, int) asm("dblFindSection");
 LightGlowRecord* GetRecord(DatabaseTable* table, int index) asm("dblGetItem");
-Vec3f GlowPosition(LightGlowSet* self, MovingLightGlow* glow) asm("fn_803088F8");
-Vec3f GlowDirection(LightGlowSet* self, MovingLightGlow* glow) asm("fn_803089D0");
+Vec3f GlowPosition(LightGlowSet* self, MovingLightGlow* glow) asm("LightGlowSet__GetGlowPosition");
+Vec3f GlowDirection(LightGlowSet* self, MovingLightGlow* glow) asm("LightGlowSet__GetGlowDirection");
 }
 
 // MovingLightGlow does not declare its destructor, which releases the sprite.
 static inline void DeleteGlow(MovingLightGlow* glow)
 {
     if (glow) {
-        fn_802EE140(&glow->sprite, 2);
+        GlowSprite__Destroy(&glow->sprite, 2);
         delete (char*)glow;
     }
 }
@@ -98,7 +98,7 @@ extern "C" LightGlowSet* LevelAlo__Construct(LightGlowSet* self)
     S32* sprite = self->sprites;
     int more = kMaxShownGlows - 1;
     do {
-        fn_802EE134(sprite);
+        GlowSprite__Construct(sprite);
         sprite++;
     } while (more-- != 0);
     new (&self->moving) List<MovingLightGlow>;
@@ -113,13 +113,13 @@ extern "C" LightGlowSet* LevelAlo__Construct(LightGlowSet* self)
 struct GlowSprites {
     struct Sprite {
         S32 id;
-        ~Sprite() { fn_802EE140(&id, 0); }
+        ~Sprite() { GlowSprite__Destroy(&id, 0); }
     } sprites[kMaxShownGlows];
 };
 SIZE_CHECK(GlowSprites, 0x28);
 
 // Destructor.
-extern "C" void fn_802EC438(LightGlowSet* self, int flags)
+extern "C" void LightGlowSet__Destroy(LightGlowSet* self, int flags)
 {
     OFF(char*, self, 8) = lbl_8038B200;
     if (self->textureSet) ReleaseQuadGroup(kGlowGroup);
@@ -128,7 +128,7 @@ extern "C" void fn_802EC438(LightGlowSet* self, int flags)
         delete[] self->glows;
         self->glows = 0;
     }
-    fn_802EC928(self);
+    LightGlowSet__DeleteMovingGlows(self);
     self->moving.~List<MovingLightGlow>();
     ((GlowSprites*)self->sprites)->~GlowSprites();
     OFF(char*, self, 8) = lbl_8038B220;
@@ -136,7 +136,7 @@ extern "C" void fn_802EC438(LightGlowSet* self, int flags)
 }
 
 // Loads the textures of the glows, 0 if that fails.
-extern "C" int fn_802EC59C(LightGlowSet* self, const char* database)
+extern "C" int LightGlowSet__LoadTextures(LightGlowSet* self, const char* database)
 {
     if (!database) return 0;
     self->textureSet = dblLoad(database, 0, 0);
@@ -146,7 +146,7 @@ extern "C" int fn_802EC59C(LightGlowSet* self, const char* database)
 
 // Reads the glows of the level and creates the sprites. Sprite i takes its flags from glow i, also when there are fewer than
 // ten glows, although it shows any glow that is in sight.
-extern "C" int fn_802EC5F4(LightGlowSet* self, DatabaseFile* database, int texture)
+extern "C" int LightGlowSet__Load(LightGlowSet* self, DatabaseFile* database, int texture)
 {
     DatabaseTable* table = FindTable(kChunkLightGlows, "1000", database, 0);
     if (table) {
@@ -168,16 +168,16 @@ extern "C" int fn_802EC5F4(LightGlowSet* self, DatabaseFile* database, int textu
             }
         }
         EffectHandle__SelectTextureSet(self->textureSet);
-        for (i = 0; i < kMaxShownGlows; i++) fn_802EE180(&self->sprites[i], texture, (S16)self->glows[i].flags);
+        for (i = 0; i < kMaxShownGlows; i++) GlowSprite__Create(&self->sprites[i], texture, (S16)self->glows[i].flags);
     }
     return 1;
 }
 
 // Deletes a moving glow.
-extern "C" void fn_802EC7A0(LightGlowSet* self, MovingLightGlow* glow)
+extern "C" void LightGlowSet__DeleteMovingGlow(LightGlowSet* self, MovingLightGlow* glow)
 {
     if (glow) {
-        fn_802EE26C(&glow->sprite);
+        GlowSprite__Release(&glow->sprite);
         IgnoreList* ignore = (IgnoreList*)glow->ignore;
         if (ignore) PoolDelete(ignore);
         self->moving.Remove(glow);
@@ -186,10 +186,10 @@ extern "C" void fn_802EC7A0(LightGlowSet* self, MovingLightGlow* glow)
 }
 
 // Deletes all moving glows.
-extern "C" void fn_802EC928(LightGlowSet* self)
+extern "C" void LightGlowSet__DeleteMovingGlows(LightGlowSet* self)
 {
     MovingLightGlow* glow;
-    while ((glow = self->moving.head) != 0) fn_802EC7A0(self, glow);
+    while ((glow = self->moving.head) != 0) LightGlowSet__DeleteMovingGlow(self, glow);
 }
 
 static inline Mtx44 Product(const Mtx44& a, const Mtx44& b) { Mtx44 r; r.MulFull(a, b); return r; }
@@ -211,11 +211,11 @@ void LightGlowSet::Draw(const Mtx44& view)
     if (count) {
         U32 used = 0;
         for (U32 i = 0; i < count && used < kMaxShownGlows; i++)
-            fn_802ECE70(this, &viewProjection, &camera, &forward, &used, &eye, &glows[i]);
+            LightGlowSet__DrawGlow(this, &viewProjection, &camera, &forward, &used, &eye, &glows[i]);
         for (U32 j = used; j < kMaxShownGlows; j++) HideQuad(sprites[j]);
     }
     for (MovingLightGlow* glow = moving.head; glow; glow = glow->next) {
-        if (!fn_802ED5A4(this, &viewProjection, &camera, &forward, &eye, glow)) HideQuad(glow->sprite);
+        if (!LightGlowSet__DrawMovingGlow(this, &viewProjection, &camera, &forward, &eye, glow)) HideQuad(glow->sprite);
     }
 }
 
@@ -246,7 +246,7 @@ static inline void SetSegment(RayShape& ray, const Vec3f& a, const Vec3f& b)
 }
 
 // Shows a glow of the level with the next free sprite if it is in sight. `camera` is not used, it is the same point as `eye`.
-extern "C" void fn_802ECE70(LightGlowSet* self, const Mtx44* viewProjection, const Vec3f* camera, const Vec3f* forward, U32* used,
+extern "C" void LightGlowSet__DrawGlow(LightGlowSet* self, const Mtx44* viewProjection, const Vec3f* camera, const Vec3f* forward, U32* used,
                             const Vec3f* eye, LightGlow* glow)
 {
     Vec2f screen;
@@ -271,11 +271,11 @@ extern "C" void fn_802ECE70(LightGlowSet* self, const Mtx44* viewProjection, con
     query.GetRay().t1 = 0.98f;
     query.GetRay().SetMode(kRayAny);
     if (CastQuery(&query)) return;
-    fn_802EE2AC(&self->sprites[(*used)++], screen.x, screen.y, size, lbl_80406404, angle, &glow->color);
+    GlowSprite__Show(&self->sprites[(*used)++], screen.x, screen.y, size, lbl_80406404, angle, &glow->color);
 }
 
 // Moves a moving glow and shows it if it is in sight. Returns 1 when it is shown.
-extern "C" int fn_802ED5A4(LightGlowSet* self, const Mtx44* viewProjection, const Vec3f* camera, const Vec3f* forward,
+extern "C" int LightGlowSet__DrawMovingGlow(LightGlowSet* self, const Mtx44* viewProjection, const Vec3f* camera, const Vec3f* forward,
                            const Vec3f* eye, MovingLightGlow* glow)
 {
     if (glow->driver) ((GlowDriver*)glow->driver)->Update();
@@ -307,17 +307,17 @@ extern "C" int fn_802ED5A4(LightGlowSet* self, const Mtx44* viewProjection, cons
     query.GetRay().t1 = 0.98f;
     query.GetRay().SetMode(kRayAny);
     if (CastQuery(&query)) return 0;
-    fn_802EE2AC(&glow->sprite, screen.x, screen.y, size, lbl_80406404, angle, &glow->color);
+    GlowSprite__Show(&glow->sprite, screen.x, screen.y, size, lbl_80406404, angle, &glow->color);
     return 1;
 }
 
 // The five functions of a glow sprite, an S32 that holds the id of an EffectHandle or 0: constructor, destructor, creation,
 // release and showing.
-extern "C" void fn_802EE134(S32* sprite) { *sprite = 0; }
+extern "C" void GlowSprite__Construct(S32* sprite) { *sprite = 0; }
 
-extern "C" void fn_802EE140(S32* sprite, int flags)
+extern "C" void GlowSprite__Destroy(S32* sprite, int flags)
 {
-    fn_802EE26C(sprite);
+    GlowSprite__Release(sprite);
     if (flags & 1) delete (char*)sprite;
 }
 
@@ -327,7 +327,7 @@ struct GlowQuad {
 };
 
 // Creates the sprite without a size and hides it. `flags` are those of the glow.
-extern "C" void fn_802EE180(S32* sprite, int texture, unsigned flags)
+extern "C" void GlowSprite__Create(S32* sprite, int texture, unsigned flags)
 {
     Color color;
     color.r = 255; color.g = 255; color.b = 255; color.a = 255;
@@ -341,7 +341,7 @@ extern "C" void fn_802EE180(S32* sprite, int texture, unsigned flags)
     HideQuad(*sprite);
 }
 
-extern "C" void fn_802EE26C(S32* sprite)
+extern "C" void GlowSprite__Release(S32* sprite)
 {
     if (*sprite) {
         ReleaseQuad(*sprite);
@@ -351,7 +351,7 @@ extern "C" void fn_802EE26C(S32* sprite)
 
 // Shows the sprite with its middle at (x, y) of the screen. The height is size * aspect. The texture is turned by `angle`
 // (radians) about its middle; the quad is not.
-extern "C" void fn_802EE2AC(S32* sprite, float x, float y, float size, float aspect, float angle, Color* color)
+extern "C" void GlowSprite__Show(S32* sprite, float x, float y, float size, float aspect, float angle, Color* color)
 {
     ShowQuad(*sprite);
     Vec3f corners[4];

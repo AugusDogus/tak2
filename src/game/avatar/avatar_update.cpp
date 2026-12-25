@@ -16,20 +16,20 @@ extern "C" {
 extern char lbl_803736A8[], lbl_80344EA0[];     // vtables of ObbObbPair and PooledObject
 extern const U32 lbl_80407018;                  // ObbObbPair::done: the spheres were compared
 
-void fn_8010FA04(CAvatar* self);
-void fn_80110C5C(CAvatar* self, int notify);
-void fn_801110C8(CAvatar* self);
-void fn_80111158(CAvatar* self, int show);
-void fn_80111894(CAvatar* self, Vec3f* pos, float heading);
-void fn_80111B44(CAvatar* self);
-void fn_80111B88(CAvatar* self, int on);
+void CAvatar__ResetBounds(CAvatar* self);
+void CAvatar__Kill(CAvatar* self, int notify);
+void CAvatar__Die(CAvatar* self);
+void CAvatar__EndTransformations(CAvatar* self, int show);
+void CAvatar__PlaceAt(CAvatar* self, Vec3f* pos, float heading);
+void CAvatar__CallMode_v05(CAvatar* self);
+void CAvatar__FadePowerSound(CAvatar* self, int on);
 
-void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher_Send");
-void SendEventToAll(CEventDispatcher* events, int id, void* data, void* sender) asm("fn_801CA8D4");
-void SetLinkActors(LinkCamera* camera, CActor* target, CActor* other, int) asm("fn_8021764C");
-void* FindEmitter(U32 id) asm("fn_80287730");
-void ShowEmitter(U32 id, int show) asm("fn_8028741C");
-int SetSoundVolume(int sound, float volume) asm("fn_801C0D58");
+void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
+void SendEventToAll(CEventDispatcher* events, int id, void* data, void* sender) asm("CEventDispatcher__SendToAll");
+void SetLinkActors(LinkCamera* camera, CActor* target, CActor* other, int) asm("LinkCamera__SetTargets");
+void* FindEmitter(U32 id) asm("Attacher__GetEmitter");
+void ShowEmitter(U32 id, int show) asm("Attacher__SetEnabled");
+int SetSoundVolume(int sound, float volume) asm("Sound__SetHandleVolume");
 }
 
 // First argument of the functions that change the distance, height and focal height of the follow camera.
@@ -49,11 +49,11 @@ struct AvatarValueTable {
 
 static inline int Level() { return gWorld->setup->level; }
 static inline bool IsNonZero(float f) { return __builtin_fabsf(f) >= 1e-7f; }
-static inline FollowCamera* GetFollowCamera(CCameraMgr* mgr) { return (FollowCamera*)CameraList_Find(&mgr->stack, kFollowCam); }
+static inline FollowCamera* GetFollowCamera(CCameraMgr* mgr) { return (FollowCamera*)CameraList__Find(&mgr->stack, kFollowCam); }
 
 extern "C" {
 // Adds camera distances for the glide (on), or removes those of the owner, a script. The last one added is used.
-void fn_8010F578(CAvatar* self, int on, void* owner, float back, float height, float focalHeight)
+void CAvatar__SetGlideCameraOverride(CAvatar* self, int on, void* owner, float back, float height, float focalHeight)
 {
     if (on) {
         AvatarCameraOverride* o = new AvatarCameraOverride;
@@ -76,7 +76,7 @@ void fn_8010F578(CAvatar* self, int on, void* owner, float back, float height, f
 }
 
 // Gives the follow camera the distances for the glide, or restores the earlier ones. Zeros in an override change nothing.
-void fn_8010F7AC(CAvatar* self, int on)
+void CAvatar__UseGlideCamera(CAvatar* self, int on)
 {
     CCameraMgr* mgr = self->camera;
     if (mgr->stack.CurrentId() != kFollowCam) return;
@@ -88,29 +88,29 @@ void fn_8010F7AC(CAvatar* self, int on)
         gCameraMgr[self->playerIndex].blending = 1;
         int last = self->cameraOverrides.count - 1;
         if (last >= 0) {
-            if (IsNonZero(self->cameraOverrides[last]->distance)) fn_800FE91C(camera, kCameraLock, self->cameraOverrides[last]->distance);
-            if (IsNonZero(self->cameraOverrides[last]->height)) fn_800FE834(camera, kCameraLock, self->cameraOverrides[last]->height);
-            if (IsNonZero(self->cameraOverrides[last]->back)) fn_800FE714(camera, kCameraLock, self->cameraOverrides[last]->back, 1.0f);
+            if (IsNonZero(self->cameraOverrides[last]->distance)) FollowCamera__SetFocalHeight(camera, kCameraLock, self->cameraOverrides[last]->distance);
+            if (IsNonZero(self->cameraOverrides[last]->height)) FollowCamera__SetHeight(camera, kCameraLock, self->cameraOverrides[last]->height);
+            if (IsNonZero(self->cameraOverrides[last]->back)) FollowCamera__SetDistance(camera, kCameraLock, self->cameraOverrides[last]->back, 1.0f);
         } else {
-            fn_800FE91C(camera, kCameraLock, 2.0f);
-            if (Level() == LEVEL_D_GLIDE) fn_800FE834(camera, kCameraLock, 1.0f);
-            else fn_800FE834(camera, kCameraLock, 3.0f);
-            fn_800FE714(camera, kCameraLock, -3.0f, 1.0f);
+            FollowCamera__SetFocalHeight(camera, kCameraLock, 2.0f);
+            if (Level() == LEVEL_D_GLIDE) FollowCamera__SetHeight(camera, kCameraLock, 1.0f);
+            else FollowCamera__SetHeight(camera, kCameraLock, 3.0f);
+            FollowCamera__SetDistance(camera, kCameraLock, -3.0f, 1.0f);
         }
         gCameraMgr[self->playerIndex].blending = 0;
         self->cameraOverridden = 1;
     } else if (self->cameraOverridden && !on) {
         gCameraMgr[self->playerIndex].blending = 1;
-        fn_800FE714(camera, kCameraUnlock, self->savedCameraBack, 1.0f);
-        fn_800FE834(camera, kCameraUnlock, self->savedCameraHeight);
-        fn_800FE91C(camera, kCameraUnlock, self->savedCameraDistance);
+        FollowCamera__SetDistance(camera, kCameraUnlock, self->savedCameraBack, 1.0f);
+        FollowCamera__SetHeight(camera, kCameraUnlock, self->savedCameraHeight);
+        FollowCamera__SetFocalHeight(camera, kCameraUnlock, self->savedCameraDistance);
         gCameraMgr[self->playerIndex].blending = 0;
         self->cameraOverridden = 0;
     }
 }
 
 // Makes the box large enough for the body and for the smallest box that is allowed.
-void fn_8010FA04(CAvatar* self)
+void CAvatar__ResetBounds(CAvatar* self)
 {
     Vec3f lo, hi, minLo, minHi;
     self->tuning.Bounds(lo, hi);
@@ -130,7 +130,7 @@ static inline void GetBounds(const CAvatar* self, Vec3f& lo, Vec3f& hi)
 extern "C" {
 // The next six move one side of the box, in the space of the avatar, and return where it is then. A side goes outward
 // without a limit, but inward only to the smallest box.
-float fn_8010FC70(CAvatar* self, float x)
+float CAvatar__SetBoundsMinX(CAvatar* self, float x)
 {
     Vec3f lo, hi;
     GetBounds(self, lo, hi);
@@ -144,7 +144,7 @@ float fn_8010FC70(CAvatar* self, float x)
     return X(lo);
 }
 
-float fn_8010FEBC(CAvatar* self, float x)
+float CAvatar__SetBoundsMaxX(CAvatar* self, float x)
 {
     Vec3f lo, hi;
     GetBounds(self, lo, hi);
@@ -158,7 +158,7 @@ float fn_8010FEBC(CAvatar* self, float x)
     return X(hi);
 }
 
-float fn_80110104(CAvatar* self, float y)
+float CAvatar__SetBoundsMinY(CAvatar* self, float y)
 {
     Vec3f lo, hi;
     GetBounds(self, lo, hi);
@@ -172,7 +172,7 @@ float fn_80110104(CAvatar* self, float y)
     return Y(lo);
 }
 
-float fn_8011034C(CAvatar* self, float z)
+float CAvatar__SetBoundsMinZ(CAvatar* self, float z)
 {
     Vec3f lo, hi;
     GetBounds(self, lo, hi);
@@ -186,7 +186,7 @@ float fn_8011034C(CAvatar* self, float z)
     return Z(lo);
 }
 
-float fn_80110594(CAvatar* self, float z)
+float CAvatar__SetBoundsMaxZ(CAvatar* self, float z)
 {
     Vec3f lo, hi;
     GetBounds(self, lo, hi);
@@ -201,7 +201,7 @@ float fn_80110594(CAvatar* self, float z)
 }
 
 // Only raises the bottom.
-float fn_801107DC(CAvatar* self, float y)
+float CAvatar__RaiseBoundsMinY(CAvatar* self, float y)
 {
     Vec3f lo, hi;
     GetBounds(self, lo, hi);
@@ -218,7 +218,7 @@ float fn_801107DC(CAvatar* self, float y)
 }
 
 // Height of the center above the bottom of the box.
-float fn_80110A24(CAvatar* self)
+float CAvatar__GetCenterHeight(CAvatar* self)
 {
     Vec3f lo, hi;
     GetBounds(self, lo, hi);
@@ -234,7 +234,7 @@ void CAvatar::Actor_v17()
 
 int CAvatar::Actor_v08()
 {
-    fn_801110C8(this);
+    CAvatar__Die(this);
     return 0;
 }
 
@@ -242,11 +242,11 @@ int CAvatar::Actor_v08()
 static inline void EndForm(CAvatar* self, int item)
 {
     if (self->inventory->Has(item)) {
-        fn_8011BC54(self->inventory, item, 0, 1.0f);
-        CAvatar_StartAnimation(self, 0x100, 1, 1, 0, 1);
+        AvatarInventory__UseItem(self->inventory, item, 0, 1.0f);
+        CAvatar__StartAnimation(self, 0x100, 1, 1, 0, 1);
     }
 }
-static inline void UseUp(AvatarInventory* inventory, int item) { fn_8011BC54(inventory, item, 0, inventory->slots[item].amount); }
+static inline void UseUp(AvatarInventory* inventory, int item) { AvatarInventory__UseItem(inventory, item, 0, inventory->slots[item].amount); }
 static inline void MoveTo(CActor* actor, const Vec3f& pos)
 {
     actor->pos = pos;
@@ -257,7 +257,7 @@ static inline void MoveTo(CActor* actor, const Vec3f& pos)
 extern "C" {
 // Death: ends the powers, puts the carried actor back, returns to the first safe place if there is one, and starts the dead
 // mode with the head at its normal size. All handlers get event 0x39 if notify is set.
-void fn_80110C5C(CAvatar* self, int notify)
+void CAvatar__Kill(CAvatar* self, int notify)
 {
     int player = self->playerIndex;
     EndForm(self, AVATAR_ITEM_BEAR);
@@ -273,48 +273,48 @@ void fn_80110C5C(CAvatar* self, int notify)
     CActor* carried = self->carried;
     if (carried) {
         carried->Actor_v11(0);
-        fn_8011BDD8(self->inventory, 0);
+        AvatarInventory__ClearHand(self->inventory, 0);
         MoveTo(carried, self->carriedPos);
     }
-    if (self->guises.current != GUISE_GUARDIAN) fn_80111158(self, 0);
+    if (self->guises.current != GUISE_GUARDIAN) CAvatar__EndTransformations(self, 0);
     if (self->powerSound) {
-        SfxLoop_Stop(&self->powerSound);
+        SfxLoop__Stop(&self->powerSound);
         self->powerSound = 0;
     }
     if (notify) SendEventToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_GAME | 0x39, &player, self);
-    fn_8006CBE0(fn_80066874(), self->playerIndex);
+    CWorld__RespawnPlayer(CWorld__GetInstance(), self->playerIndex);
     if (self->safeUsed[0] == 1) {
         CmdCon__PrintNotify(gConsole, "Fall To Death - SpawnActive TRUE");
-        fn_80111894(self, &self->safePos[0], self->safeYaw[0]);
+        CAvatar__PlaceAt(self, &self->safePos[0], self->safeYaw[0]);
     }
     self->mode = AVATAR_MODE_NONE;
     self->headScale = 1.0f;
     self->headScaleRest = 1.0f;
     self->headScaleSpeed = 0.0f;
-    if (Level() == LEVEL_ANMLPZZL) fn_8010F2C8((char*)self, -1.0f, 0.0f, 0.0f, &self->pos);
+    if (Level() == LEVEL_ANMLPZZL) CAvatar__SetUpdraft((char*)self, -1.0f, 0.0f, 0.0f, &self->pos);
 }
 
 // The avatar dies. A cutscene that runs will give the view back to the follow camera. Outside the mini games the checkpoint
 // is loaded.
-void fn_801110C8(CAvatar* self)
+void CAvatar__Die(CAvatar* self)
 {
-    fn_8003C2D8((char*)gGame->cutscenePlayer);
-    fn_8010F7AC(self, 0);
-    fn_80115A54(self, 0.0f);
-    fn_80110C5C(self, 1);
-    if (!(gLevels[Level()].flags & LEVEL_DINKY_GAME)) fn_80071874((char*)gGame->saveGame);
+    CutscenePlayer__UseFollowCamera((char*)gGame->cutscenePlayer);
+    CAvatar__UseGlideCamera(self, 0);
+    CAvatar__SetHealth(self, 0.0f);
+    CAvatar__Kill(self, 1);
+    if (!(gLevels[Level()].flags & LEVEL_DINKY_GAME)) SaveGame__RespawnActors((char*)gGame->saveGame);
 }
 }
 
 static inline int EndPower(AvatarInventory* inventory, int item)
 {
-    fn_8011BC54(inventory, item, 0, 1.0f);
+    AvatarInventory__UseItem(inventory, item, 0, 1.0f);
     return 1;
 }
 
 extern "C" {
 // Ends all forms and guises. With show there is an effect and a sound if one was in use.
-void fn_80111158(CAvatar* self, int show)
+void CAvatar__EndTransformations(CAvatar* self, int show)
 {
     int any = 0;
     if (self->inventory->Has(AVATAR_ITEM_BEAR)) any = EndPower(self->inventory, AVATAR_ITEM_BEAR);
@@ -328,19 +328,19 @@ void fn_80111158(CAvatar* self, int show)
     if (self->inventory->Has(AVATAR_ITEM_DEAD_JUJU)) any = EndPower(self->inventory, AVATAR_ITEM_DEAD_JUJU);
     if (self->inventory->Has(AVATAR_ITEM_TLALOC)) any = EndPower(self->inventory, AVATAR_ITEM_TLALOC);
     if (show && any) {
-        ParticleEffect_Spawn("transform", &self->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-        Sfx_Play3DAtPos("transform", &self->pos, 0);
+        ParticleEffect__Spawn("transform", &self->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        Sfx__Play3DAtPos("transform", &self->pos, 0);
     }
 }
 
 // Forgets the safe places.
-void fn_801115B8(CAvatar* self)
+void CAvatar__ClearSafePlaces(CAvatar* self)
 {
     for (int i = 0; i < 20; i++) self->safeUsed[i] = 0;
 }
 
 // Makes the place where the avatar stands the first safe place. In some levels event 0x5D tells the actors.
-void fn_801115D8(CAvatar* self)
+void CAvatar__SetSafePlaceHere(CAvatar* self)
 {
     self->safeUsed[0] = 1;
     self->safePos[0] = self->pos;
@@ -352,7 +352,7 @@ void fn_801115D8(CAvatar* self)
 }
 
 // The same for another place.
-void fn_8011167C(CAvatar* self, Vec3f pos, float heading)
+void CAvatar__SetSafePlace(CAvatar* self, Vec3f pos, float heading)
 {
     self->safeUsed[0] = 1;
     self->safePos[0] = pos;
@@ -364,7 +364,7 @@ void fn_8011167C(CAvatar* self, Vec3f pos, float heading)
 }
 
 // Returns the avatar to the nearest safe place, 0 if there is none. A place less than 50 above the floor is lowered to it.
-int fn_80111714(CAvatar* self)
+int CAvatar__ReturnToSafePlace(CAvatar* self)
 {
     int best = -1;
     float bestDistance = 3.39e+38f;
@@ -378,12 +378,12 @@ int fn_80111714(CAvatar* self)
         }
     }
     if (best >= 0) {
-        fn_80111894(self, &self->safePos[best], self->safeYaw[best]);
+        CAvatar__PlaceAt(self, &self->safePos[best], self->safeYaw[best]);
         F32 floor;
         self->floorHeight->Get(&floor);
         if (Y(self->safePos[best]) > floor && Y(self->safePos[best]) - floor < 50.0f) {
             SetY(self->safePos[best], floor);
-            fn_80111894(self, &self->safePos[best], self->safeYaw[best]);
+            CAvatar__PlaceAt(self, &self->safePos[best], self->safeYaw[best]);
         }
         return 1;
     }
@@ -391,7 +391,7 @@ int fn_80111714(CAvatar* self)
 }
 
 // Puts the avatar at a place, in the first mode that can start there.
-void fn_80111894(CAvatar* self, Vec3f* pos, float heading)
+void CAvatar__PlaceAt(CAvatar* self, Vec3f* pos, float heading)
 {
     int i;
     AvatarValueTable& values = (AvatarValueTable&)self->isOnGround;
@@ -414,21 +414,21 @@ void fn_80111894(CAvatar* self, Vec3f* pos, float heading)
     }
     self->Actor_v17();
     self->Actor_v20();
-    fn_800FC350(&((CWorld*)fn_80066874())->followCameras[self->playerIndex]);
-    fn_8023D070(self);
+    FollowCamera__Reset(&((CWorld*)CWorld__GetInstance())->followCameras[self->playerIndex]);
+    CActor__ResetChains(self);
 }
 
-void fn_80111B00(CAvatar* self) { self->CurrentMode()->AvatarMode_v04(); }
+void CAvatar__CallMode_v04(CAvatar* self) { self->CurrentMode()->AvatarMode_v04(); }
 
-void fn_80111B44(CAvatar* self) { self->CurrentMode()->AvatarMode_v05(); }
+void CAvatar__CallMode_v05(CAvatar* self) { self->CurrentMode()->AvatarMode_v05(); }
 
 // Fades the sound of the juju power in or out, 0.05 in a frame.
-void fn_80111B88(CAvatar* self, int on)
+void CAvatar__FadePowerSound(CAvatar* self, int on)
 {
     if (on) {
         int sound = self->powerSound;
         if (sound == 0) {
-            Sfx_Play3D("Juju_loop", self, self->powerSoundVolume, 0.0f, (int*)&self->powerSound);
+            Sfx__Play3D("Juju_loop", self, self->powerSoundVolume, 0.0f, (int*)&self->powerSound);
         } else {
             self->powerSoundVolume = MinN(self->powerSoundVolume + 0.05f, 1.0f);
             SetSoundVolume(sound, self->powerSoundVolume);
@@ -439,7 +439,7 @@ void fn_80111B88(CAvatar* self, int on)
         self->powerSoundVolume = MaxN(self->powerSoundVolume - 0.05f, 0.0f);
         SetSoundVolume(sound, self->powerSoundVolume);
         if (self->powerSoundVolume > 0.0f) return;
-        SfxLoop_Stop(&self->powerSound);
+        SfxLoop__Stop(&self->powerSound);
         self->powerSound = 0;
     }
 }
@@ -467,38 +467,38 @@ static inline void SwitchCamera(CCameraMgr* mgr, int type) { if (mgr->stack.SetC
 void CAvatar::Actor_v14()
 {
     int i;
-    inWorld = fn_8029B7F4(&pos);
+    inWorld = SceneMgr__IsOutsidePartitions(&pos);
     if (!inWorld) return;
-    if ((S16)ts_GetCurrentScript((char*)ts, 0) == 1) fn_801110C8(this);
-    fn_80116428(this);
-    fn_8011B3E8(inventory);
-    if (!(inventory->guise >= AVATAR_ITEM_BEAR && inventory->guise <= AVATAR_ITEM_BOAR) && fn_8011A730(inventory)) {
+    if ((S16)ts_GetCurrentScript((char*)ts, 0) == 1) CAvatar__Die(this);
+    CAvatar__UpdateNearby(this);
+    AvatarInventory__Update(inventory);
+    if (!(inventory->guise >= AVATAR_ITEM_BEAR && inventory->guise <= AVATAR_ITEM_BOAR) && AvatarInventory__WantsPower(inventory)) {
         float cost = MoveCost(tuning);
-        if (fn_80182684(inventory, AVATAR_ITEM_JUJU) >= cost) {
+        if (AvatarInventory__GetAmount(inventory, AVATAR_ITEM_JUJU) >= cost) {
             if (powerEffect) {
                 ShowEmitter((U32)powerEffect, 1);
                 Emitter__Activate(FindEmitter((U32)powerEffect));
             }
-            fn_80111B88(this, 1);
+            CAvatar__FadePowerSound(this, 1);
         } else {
             if (powerEffect) Emitter__Deactivate(FindEmitter((U32)powerEffect));
-            fn_80111B88(this, 0);
+            CAvatar__FadePowerSound(this, 0);
         }
     } else {
         if (!HasGuise(inventory) || inventory->guise == AVATAR_ITEM_LOK || inventory->guise == AVATAR_ITEM_JIBOLBA
             || inventory->guise == AVATAR_ITEM_DEAD_JUJU)
-            fn_8011B154(inventory, 0, ReplenishAmount(tuning) * gTime.dt);
+            AvatarInventory__AddJuju(inventory, 0, ReplenishAmount(tuning) * gTime.dt);
         if (powerEffect) Emitter__Deactivate(FindEmitter((U32)powerEffect));
-        fn_80111B88(this, 0);
+        CAvatar__FadePowerSound(this, 0);
     }
     float juju = inventory->JujuShare(2000.0f);
-    fn_80052178(playerIndex, fn_8011A730(inventory), juju);
-    if (gGame->guise) fn_80052884(inventory->slots[AVATAR_ITEM_JUJU].amount);
-    if ((mode == AVATAR_MODE_ROAM && fn_8013D230(ModeOf(this, AVATAR_MODE_ROAM)) == 15) || mode == AVATAR_MODE_DEAD || Level() == LEVEL_ST1N1) {
-        fn_8005241C(playerIndex, 1);
-        if (gGame->guise) fn_80052A6C(1);
+    JujuGauge__Update(playerIndex, AvatarInventory__WantsPower(inventory), juju);
+    if (gGame->guise) GuiseIcon__Update(inventory->slots[AVATAR_ITEM_JUJU].amount);
+    if ((mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(ModeOf(this, AVATAR_MODE_ROAM)) == 15) || mode == AVATAR_MODE_DEAD || Level() == LEVEL_ST1N1) {
+        JujuGauge__SetHidden(playerIndex, 1);
+        if (gGame->guise) GuiseIcon__SetHidden(1);
     }
-    if (input) fn_80119978((char*)input);
+    if (input) AvatarInput__Update((char*)input);
     for (i = 0; i < 12; i++) ModeOf(this, i)->Update(gTime.dt);
     if (Level() == LEVEL_D_VINE) pos.z = 0.0f;
     for (i = 0; i < 12; i++) {
@@ -507,7 +507,7 @@ void CAvatar::Actor_v14()
                 if (mode <= AVATAR_MODE_ROAM) ModeOf(this, mode)->End();
                 state = ModeOf(this, i)->Begin();
                 mode = i;
-                if (input) fn_80119978((char*)input);
+                if (input) AvatarInput__Update((char*)input);
             } else {
                 state = ModeOf(this, i)->Continue();
             }
@@ -519,8 +519,8 @@ void CAvatar::Actor_v14()
         if (values.all[i]) values.all[i]->valid = 0;
     }
     if (nextCamera && cameraState != state) {
-        fn_80215158(camera, 1.0f);
-        if (nextCamera == kFollowCam) fn_800FC350(GetFollowCamera(camera));
+        CCameraMgr__SetBlendTime(camera, 1.0f);
+        if (nextCamera == kFollowCam) FollowCamera__Reset(GetFollowCamera(camera));
         SwitchCamera(camera, nextCamera);
         nextCamera = 0;
     }
@@ -533,7 +533,7 @@ void CAvatar::Actor_v14()
                 next = kFollowCam;
             } else {
                 // The receivers may change it, 0 for nothing to look at.
-                CActor* other = ((LinkCamera*)CameraList_Find(&gCameraMgr->stack, kLinkCam))->other;
+                CActor* other = ((LinkCamera*)CameraList__Find(&gCameraMgr->stack, kLinkCam))->other;
                 SendEvent(&gEvents, EVENT_TO_ACTORS | 0x3, &other, this, 0);
                 if (other) next = kLinkCam;
             }
@@ -547,20 +547,20 @@ void CAvatar::Actor_v14()
             event.pos = pos;
             event.found = 0;
             SendEvent(&gEvents, EVENT_TO_ACTORS | 0x4, &event, this, 0);
-            SetLinkActors((LinkCamera*)CameraList_Find(&gCameraMgr->stack, kLinkCam), this, event.found, 0);
+            SetLinkActors((LinkCamera*)CameraList__Find(&gCameraMgr->stack, kLinkCam), this, event.found, 0);
         }
         if (next != -1) SwitchCamera(gCameraMgr, next);
         cameraRequest = 0;
     }
     if (!(gLevels[Level()].flags & LEVEL_DINKY_GAME) || Level() == LEVEL_D_HEAD || Level() == LEVEL_D_GLIDE
         || (Level() == LEVEL_D_FRENZY && unk_6540 > 0.0f))
-        fn_801188B0(this, 3.0f);
+        CAvatar__AttractPickups(this, 3.0f);
     if (gWorld->GetLevel() == LEVEL_D_FRENZY && unk_6540 > 0.0f) unk_6540 -= gTime.dt;
-    fn_80111B44(this);
+    CAvatar__CallMode_v05(this);
     if (IsNotZero(invulnerableTime)) Approach(invulnerableTime, 0.0f, gTime.dt);
-    fn_8011DA3C(&weapons);
+    AvatarWeapons__UpdateHits(&weapons);
     state->Think();
-    fn_8011D460((char*)&tuning);
+    AvatarTuning__BlendCollision((char*)&tuning);
 }
 
 // The states do not get the length of the step here, unlike in the next two.
@@ -573,7 +573,7 @@ struct StepStarter {
 void CAvatar::Protagonist_v25(F32 dt)
 {
     if (!inWorld) return;
-    fn_8010FA04(this);
+    CAvatar__ResetBounds(this);
     stepYaw = yaw;
     stepPos = pos;
     stepRot.Assign(rot);
@@ -651,9 +651,9 @@ void CAvatar::Actor_v16()
 {
     if (!inWorld) return;
     UpdateHeadScale(this);
-    char* head = fn_8023B9F8(this, "head");
-    if (head) fn_802AD470(head, headScale);
-    fn_80119034(this);
+    char* head = CActor__GetBoneByName(this, "head");
+    if (head) Bone__SetScale(head, headScale);
+    CAvatar__UpdateTether(this);
     TextureAnim* feathers = ts->textureAnim;
     if (feathers) {
         // The second half of the frames is for the other color.
@@ -662,16 +662,16 @@ void CAvatar::Actor_v16()
         else TextureAnim__SetFrame(feathers, (U16)(health / maxHealth * (float)(count - 1)));
     }
     state->AfterSteps();
-    fn_8023BFA4(this);
-    CActor* other = (CActor*)fn_8010F4E0((char*)this);
+    CActor__EndStep(this);
+    CActor* other = (CActor*)CAvatar__GetNoCollideActor((char*)this);
     if (other) {
         if (!other->collision) {
-            fn_8010F520((char*)this, 0);
+            CAvatar__SetNoCollideActor((char*)this, 0);
         } else {
             ObbShape* shape = (ObbShape*)((ActorInterface*)(CollisionInterface*)other->collision)->ActorInterface_v14();
             if (shape) {
                 LocalObbPair pair(shape, &box);
-                if (!pair.SpheresTouch()) fn_8010F520((char*)this, 0);
+                if (!pair.SpheresTouch()) CAvatar__SetNoCollideActor((char*)this, 0);
             }
         }
     }
@@ -682,9 +682,9 @@ void CAvatar::Actor_v16()
         query.excludeMask = kLayer02000000;
         query.Above(pos, 1.0f);
         RayHit hit;
-        if (!Cast(query, hit)) fn_8023C578(this, 0xFFFF);
-        else if (hit.actor) fn_8023C734((char*)this, &hit.actor->light.color);
-        else fn_8023C578(this, hit.material);
+        if (!Cast(query, hit)) CActor__SetFloorLightColor(this, 0xFFFF);
+        else if (hit.actor) CActor__SetLightColor((char*)this, &hit.actor->light.color);
+        else CActor__SetFloorLightColor(this, hit.material);
     }
     if (lookOn) {
         Vec3f offset(0.0f, 0.0f, -10.0f);

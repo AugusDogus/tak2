@@ -7,4 +7,4 @@
 inline void* operator new(unsigned, void* p) { return p; }
 
 // The list does not own its objects.
-extern "C" List<LevelObject>* fn_802F5748(List<LevelObject>* self) { return new (self) List<LevelObject>(0); }
+extern "C" List<LevelObject>* LevelObjectList__Construct(List<LevelObject>* self) { return new (self) List<LevelObject>(0); }

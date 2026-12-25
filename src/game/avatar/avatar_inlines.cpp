@@ -16,7 +16,7 @@ void SheepIsOn_state(AvatarRoamSheep* state) asm("SheepIsOn");
 void SheepIsOff_state(AvatarRoamSheep* state) asm("SheepIsOff");
 void SheepWearShrinkDave_state(AvatarRoamSheep* state) asm("SheepWearShrinkDave");
 
-MeleeWeaponDef* fn_8018267C(MeleeWeapon* self);
+MeleeWeaponDef* MeleeWeapon__GetDef(MeleeWeapon* self);
 }
 
 // Script callback of AvatarRegisterScriptMethod. The functor gets the thread number, which its method ignores.
@@ -34,8 +34,8 @@ void AvatarMode_36B3A0::End() {}
 void AvatarModeZipline::AvatarMode_v04() {}
 void AvatarModeZipline::AvatarMode_v05() {}
 
-// Input handler: the button that stops the avatar on the rope (fn_80145D9C) was released.
-extern "C" void fn_801825BC(AvatarRopeState* self) { self->stopped = 0; }
+// Input handler: the button that stops the avatar on the rope (AvatarRopeState__StartSwing) was released.
+extern "C" void AvatarRopeState__StopReleased(AvatarRopeState* self) { self->stopped = 0; }
 
 void AvatarModeRope::AvatarMode_v04() {}
 void AvatarModeRope::AvatarMode_v05() {}
@@ -51,18 +51,18 @@ const U32* AvatarRoamState::AvatarRoamState_v28() { return &kLayerAll.v; }
 int MeleeWeaponDef::GetKind() { return 0; }
 
 void MeleeWeapon::DetachMissiles(CActor* owner, Weapon* weapon) {}
-float MeleeWeapon::GetDamage() { return fn_8018267C(this)->damage; }
-float MeleeWeapon::GetForce() { return fn_8018267C(this)->force; }
+float MeleeWeapon::GetDamage() { return MeleeWeapon__GetDef(this)->damage; }
+float MeleeWeapon::GetForce() { return MeleeWeapon__GetDef(this)->force; }
 
-extern "C" MeleeWeaponDef* fn_8018267C(MeleeWeapon* self) { return (MeleeWeaponDef*)self->def; }
+extern "C" MeleeWeaponDef* MeleeWeapon__GetDef(MeleeWeapon* self) { return (MeleeWeaponDef*)self->def; }
 
 // How much of an item the avatar has.
-extern "C" float fn_80182684(AvatarInventory* self, int item) { return self->slots[item].amount; }
+extern "C" float AvatarInventory__GetAmount(AvatarInventory* self, int item) { return self->slots[item].amount; }
 
 void CPickup::Actor_v11(int hide)
 {
-    fn_8023D904(this, hide);
-    CSimple_UpdateCollisionMask(this);
+    CActor__Hide(this, hide);
+    CSimple__UpdateCollisionMask(this);
 }
 
 extern "C" void ScriptThunk_MoveSheepToTarget(ts_Actor* ts, int thread, AvatarRoamSheep* state) { MoveSheepToTarget_state(state); }
@@ -72,13 +72,13 @@ extern "C" void ScriptThunk_SheepIsOff(ts_Actor* ts, int thread, AvatarRoamSheep
 extern "C" void ScriptThunk_SheepWearShrinkDave(ts_Actor* ts, int thread, AvatarRoamSheep* state) { SheepWearShrinkDave_state(state); }
 
 // Input handlers: button 4 of the input map was pressed, or released. The highest flag says that it is down.
-extern "C" void fn_8018277C(AvatarRoamWeb* self) { self->flags |= 0x80000000; }
-extern "C" void fn_8018278C(AvatarRoamWeb* self) { self->flags &= ~0x80000000; }
+extern "C" void AvatarRoamWeb__ButtonPressed(AvatarRoamWeb* self) { self->flags |= 0x80000000; }
+extern "C" void AvatarRoamWeb__ButtonReleased(AvatarRoamWeb* self) { self->flags &= ~0x80000000; }
 
 int AvatarRoam_36D4E0::AvatarState_v22() { return 1; }
 
 // AvatarUpdraftState::AvatarState_v04. As a member it would put the vtable of the class into this file.
-extern "C" void fn_801827A4(AvatarUpdraftState* self) {}
+extern "C" void AvatarUpdraftState__AvatarState_v04(AvatarUpdraftState* self) {}
 int AvatarUpdraftSquirrel::AvatarState_v23() { return 1; }
 int AvatarUpdraftChicken::AvatarState_v23() { return 1; }
 

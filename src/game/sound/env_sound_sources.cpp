@@ -12,16 +12,16 @@ extern char lbl_803823D0[];             // vtable of EnvSoundSource
 extern char lbl_803823A8[];             // vtables of EnvSoundEmitter
 extern char lbl_80382368[];
 
-int SetVoicePosition(Sfx3DPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("fn_8026410C");
-int SetVoiceVelocity(Sfx3DPlayer* player, VoiceHandle* voice, const Vec3f* vel) asm("fn_8026419C");
-int SetVoicePanReduction(Sfx3DPlayer* player, VoiceHandle* voice, float offset) asm("fn_8026422C");
-int SetVoiceInnerRadius(float offset, Sfx3DPlayer* player, VoiceHandle* voice) asm("fn_80264274");
-int SetVoiceRange(float range, Sfx3DPlayer* player, VoiceHandle* voice) asm("fn_802642BC");
+int SetVoicePosition(Sfx3DPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
+int SetVoiceVelocity(Sfx3DPlayer* player, VoiceHandle* voice, const Vec3f* vel) asm("Sfx3DPlayer__SetVoiceVelocity");
+int SetVoicePanReduction(Sfx3DPlayer* player, VoiceHandle* voice, float offset) asm("Sfx3DPlayer__SetVoicePanReductionOffset");
+int SetVoiceInnerRadius(float offset, Sfx3DPlayer* player, VoiceHandle* voice) asm("Sfx3DPlayer__SetVoiceInnerRadiusOffset");
+int SetVoiceRange(float range, Sfx3DPlayer* player, VoiceHandle* voice) asm("Sfx3DPlayer__SetVoiceRange");
 
-int fn_802648D4(SfxPlayer* player, VoiceHandle* voice, float volume);
-int fn_8026491C(SfxPlayer* player, VoiceHandle* voice, float pitch);
+int SfxPlayer__SetVoiceVolume(SfxPlayer* player, VoiceHandle* voice, float volume);
+int SfxPlayer__SetVoicePitch(SfxPlayer* player, VoiceHandle* voice, float pitch);
 int SfxPlayer__StartVoice(SfxPlayer* player, VoiceHandle* voice);
-int fn_80264A80(SfxPlayer* player, VoiceHandle* voice);
+int SfxPlayer__IsVoiceLooped(SfxPlayer* player, VoiceHandle* voice);
 int SfxPlayer__StopVoice(SfxPlayer* player, GP(VoiceHandle)* voice);
 AmbientTrack* AmbientTrack__Copy(AmbientTrack* self, const AmbientTrack* other);
 }
@@ -31,10 +31,10 @@ static inline float SmallestOf(float a, float b, float c) { return MinN(MinN(a, 
 
 // Constructor of EnvZone. The reverb falls off from innerRadius to the corners of the box; falloff 0 to 1 is the part of the
 // way from the nearest side to the corner that it takes.
-extern "C" EnvZone* fn_802656C0(EnvZone* self, int id, const ObbShape* box, int environment, float reverbGain,
+extern "C" EnvZone* EnvZone__Construct(EnvZone* self, int id, const ObbShape* box, int environment, float reverbGain,
                                 const AmbientTrack* ambient, float falloff)
 {
-    fn_802C401C(self, id, (void*)box);
+    ZoneBox__ctor(self, id, (void*)box);
     OFF(void*, self, 4) = lbl_80382418;
     self->environment = environment;
     self->reverbGain = reverbGain;
@@ -55,7 +55,7 @@ extern "C" EnvZone* fn_802656C0(EnvZone* self, int id, const ObbShape* box, int 
 }
 
 // Reverb gain at a place.
-extern "C" float fn_80265804(EnvZone* self, const Vec3f* pos)
+extern "C" float EnvZone__GetReverbGain(EnvZone* self, const Vec3f* pos)
 {
     if (!self->hasFalloff) return self->reverbGain;
     Vec3f d = *pos - self->box.Pos();
@@ -67,12 +67,12 @@ extern "C" float fn_80265804(EnvZone* self, const Vec3f* pos)
 int RandomSoundSpawner::Spawn(SoundListener* listener, unsigned now, EnvSoundSpawn* out)
 {
     if (now < nextSpawn) return 0;
-    nextSpawn = now + fn_8020CB54(minDelay, maxDelay);
+    nextSpawn = now + Random__IntRange(minDelay, maxDelay);
     out->pos = listener->pos;
-    out->pos += Vec3f(fn_8020CAB0() * radius, fn_8020CA60() * height, fn_8020CAB0() * radius);
+    out->pos += Vec3f(Random__FloatSigned() * radius, Random__Float() * height, Random__FloatSigned() * radius);
     ZeroVec(out->vel);
-    out->volume = ClampN(volume + fn_8020CAB0() * volumeVariation * volume, 0.0f, 1.0f);
-    out->pitch = pitch + fn_8020CAB0() * pitchVariation * pitch;
+    out->volume = ClampN(volume + Random__FloatSigned() * volumeVariation * volume, 0.0f, 1.0f);
+    out->pitch = pitch + Random__FloatSigned() * pitchVariation * pitch;
     out->panReductionOffset = panReductionOffset;
     out->innerRadiusOffset = innerRadiusOffset;
     return 1;
@@ -94,9 +94,9 @@ EnvSoundSource::~EnvSoundSource() { EnvSoundSource::StopVoice(); }
 void EnvSoundSource::StopVoice()
 {
     if (!voice) return;
-    Voice* playing = (Voice*)fn_8026A61C(voice);
+    Voice* playing = (Voice*)VoiceHandle__GetVoice(voice);
     if (playing) {
-        SfxPlayer__StopVoice((SfxPlayer*)fn_80268480(playing), &voice);
+        SfxPlayer__StopVoice((SfxPlayer*)Voice__GetPlayer(playing), &voice);
     } else {
         delete voice;
         voice = 0;
@@ -104,12 +104,12 @@ void EnvSoundSource::StopVoice()
 }
 
 // Constructor of EnvSoundEmitter. The delays between two plays are in seconds, both 0 for a looped sound.
-extern "C" EnvSoundEmitter* fn_80265BB0(EnvSoundEmitter* self, int id, const char* name, const Vec3f* pos, float range,
+extern "C" EnvSoundEmitter* EnvSoundEmitter__Construct(EnvSoundEmitter* self, int id, const char* name, const Vec3f* pos, float range,
                                         float volume, float pitch, float panReductionOffset, float innerRadiusOffset,
                                         int minDelay, int maxDelay)
 {
     EnvSoundSource__Construct(self, name);
-    fn_802C3DA8((char*)self + 0x2C, id, (void*)pos, range);
+    ZoneSphere__ctor((char*)self + 0x2C, id, (void*)pos, range);
     OFF(void*, self, 0x30) = lbl_80382368;
     OFF(void*, self, 0x28) = lbl_803823A8;
     self->volume = volume;
@@ -134,7 +134,7 @@ extern "C" int EnvSoundSource__CheckTriggerTime(EnvSoundEmitter* self, unsigned 
     if (timed) {
         int maxDelay = self->maxDelay;
         if (now > next + maxDelay * 2) {
-            self->nextPlay = now + fn_8020CAE0(maxDelay);
+            self->nextPlay = now + Random__IntBelow(maxDelay);
             return 0;
         }
     }
@@ -147,25 +147,25 @@ extern "C" void EnvSoundSource__Start(EnvSoundEmitter* self, Sfx3DPlayer* player
 {
     if (self->HasVoice()) self->StopVoice();
     self->voice = player->CreateVoiceForSound(self->name);
-    fn_802648D4(player, self->voice, self->volume);
-    fn_8026491C(player, self->voice, self->pitch);
+    SfxPlayer__SetVoiceVolume(player, self->voice, self->volume);
+    SfxPlayer__SetVoicePitch(player, self->voice, self->pitch);
     SetVoicePanReduction(player, self->voice, self->panReductionOffset);
     SetVoiceInnerRadius(self->innerRadiusOffset, player, self->voice);
     SetVoicePosition(player, self->voice, &self->center);
     SetVoiceRange(self->radius, player, self->voice);
     SfxPlayer__StartVoice(player, self->voice);
-    if (!fn_80264A80(player, self->voice)) {
+    if (!SfxPlayer__IsVoiceLooped(player, self->voice)) {
         if (!self->IsTimed()) {
             self->minDelay = 5000;
             self->maxDelay = 10000;
             DebugPrintf("Set a min/max trigger time for unlooped source %s [%d %d]\n", self->name, 5000, 10000);
         }
     }
-    if (!fn_80264A80(player, self->voice)) {
+    if (!SfxPlayer__IsVoiceLooped(player, self->voice)) {
         delete self->voice;
         self->voice = 0;
     }
-    if (self->IsTimed()) self->nextPlay = now + fn_8020CB54(self->minDelay, self->maxDelay);
+    if (self->IsTimed()) self->nextPlay = now + Random__IntRange(self->minDelay, self->maxDelay);
 }
 
 EnvSoundPoint::~EnvSoundPoint() { delete spawner; }
@@ -181,14 +181,14 @@ extern "C" void EnvSoundSource__Update(EnvSoundPoint* self, SoundDriver* driver,
         return;
     }
     self->voice = player->CreateVoiceForSound(self->name);
-    fn_802648D4(player, self->voice, self->spawn.volume);
-    fn_8026491C(player, self->voice, self->spawn.pitch);
+    SfxPlayer__SetVoiceVolume(player, self->voice, self->spawn.volume);
+    SfxPlayer__SetVoicePitch(player, self->voice, self->spawn.pitch);
     SetVoicePosition(player, self->voice, &self->spawn.pos);
     SetVoiceVelocity(player, self->voice, &self->spawn.vel);
     SetVoicePanReduction(player, self->voice, self->spawn.panReductionOffset);
     SetVoiceInnerRadius(self->spawn.innerRadiusOffset, player, self->voice);
     SfxPlayer__StartVoice(player, self->voice);
-    if (!fn_80264A80(player, self->voice)) {
+    if (!SfxPlayer__IsVoiceLooped(player, self->voice)) {
         delete self->voice;
         self->voice = 0;
     }

@@ -140,20 +140,20 @@ void Collide__ConstructOrDestroyStatics(int construct, int priority)
 }
 
 // ~AabbAabbPair
-void fn_80237A1C(AabbAabbPair* self, int flags) { Destroy(self, flags); }
+void AabbAabbPair__dtor(AabbAabbPair* self, int flags) { Destroy(self, flags); }
 
 // ~AabbObbPair
-void fn_80237A50(AabbObbPair* self, int flags) { Destroy(self, flags); }
+void AabbObbPair__dtor(AabbObbPair* self, int flags) { Destroy(self, flags); }
 
 // Sign of f: 0 negative, 1 about zero (within 0.001), 2 positive.
-int fn_80237A84(float f)
+int Triangle__EdgeSign(float f)
 {
     if (f < lbl_8037FF40[0]) return 0;
     if (f > lbl_8037FF44[0]) return 2;
     return 1;
 }
 
-// Whether a point is in a triangle, from the signs (fn_80237A84) of its distances to the three edges.
+// Whether a point is in a triangle, from the signs (Triangle__EdgeSign) of its distances to the three edges.
 int Triangle__IsInsideFromEdgeSigns(int sign0, int sign1, int sign2)
 {
     int bit = sign0 + sign1 * 3 + sign2 * 9;
@@ -163,7 +163,7 @@ int Triangle__IsInsideFromEdgeSigns(int sign0, int sign1, int sign2)
 }
 
 // Sets the number of the mesh part, the index into the tables of the corners and colours.
-void fn_80237AF0(TerrainTriangle* self, unsigned char part) { self->part = part; }
+void TerrainTriangle__SetPart(TerrainTriangle* self, unsigned char part) { self->part = part; }
 
 // Gives the scratch memory of the pool back.
 void CollideStack__ReleaseMarker(TriangleCells* self)
@@ -173,19 +173,19 @@ void CollideStack__ReleaseMarker(TriangleCells* self)
 }
 
 // ~RayObbPair
-void fn_80237B44(RayObbPair* self, int flags) { DestroyRayPair(self, flags, lbl_8037FE18); }
+void RayObbPair__dtor(RayObbPair* self, int flags) { DestroyRayPair(self, flags, lbl_8037FE18); }
 
 // ~RayAabbPair
-void fn_80237C00(RayAabbPair* self, int flags) { DestroyRayPair(self, flags, lbl_8037FE00); }
+void RayAabbPair__dtor(RayAabbPair* self, int flags) { DestroyRayPair(self, flags, lbl_8037FE00); }
 
 // ~RaySpherePair
-void fn_80237CBC(RaySpherePair* self, int flags) { DestroyRayPair(self, flags, lbl_8037FDE8); }
+void RaySpherePair__dtor(RaySpherePair* self, int flags) { DestroyRayPair(self, flags, lbl_8037FDE8); }
 
 // ~SphereObbPair
-void fn_80237D78(SphereObbPair* self, int flags) { Destroy(self, flags); }
+void SphereObbPair__dtor(SphereObbPair* self, int flags) { Destroy(self, flags); }
 
 // ~Touch
-void fn_80237DAC(Touch* self, int flags)
+void Touch__dtor(Touch* self, int flags)
 {
     SetVtable(self, lbl_8037FE60);
     if (self->ownsPair) {
@@ -195,7 +195,7 @@ void fn_80237DAC(Touch* self, int flags)
 }
 
 // ~Contact: deletes the touches that belong to it.
-void fn_80237ED8(Contact* self, int flags)
+void Contact__dtor(Contact* self, int flags)
 {
     SetVtable(self, lbl_8037FE78);
     while (self->touches) {
@@ -211,17 +211,17 @@ void fn_80237ED8(Contact* self, int flags)
 }
 
 // GetTypeName of CStageTerrain.
-const char* fn_80238030() { return "Terrain"; }
+const char* CStageTerrain__GetTypeName() { return "Terrain"; }
 
 // StageEntity_v03 of CStageTerrain: draws the triangles that the contact touches.
-void fn_8023803C(CStageTerrain* self, Contact* contact)
+void CStageTerrain__DebugDrawContact(CStageTerrain* self, Contact* contact)
 {
     for (Touch* touch = contact->touches; touch; touch = touch->next) {
         CollisionPair* pair = touch->pair;
         switch (pair->kind) {
-        case kPairRayMesh: fn_80228C34(pair); break;
-        case kPairObbMesh: fn_80230478(pair); break;
-        case kPairAabbMesh: fn_8021B6E4((char*)pair); break;
+        case kPairRayMesh: RayMeshPair__DebugDraw(pair); break;
+        case kPairObbMesh: ObbMeshPair__DebugDraw(pair); break;
+        case kPairAabbMesh: AabbMeshPair__DebugDraw((char*)pair); break;
         }
     }
 }
@@ -229,14 +229,14 @@ void fn_8023803C(CStageTerrain* self, Contact* contact)
 // CollisionInterface_v00: an interface without a shape.
 void* fn_802380B8() { return 0; }
 
-void fn_802380C0(PooledArray<Segment>* self, int flags) { DestroyArray(self, flags, lbl_8037FBC8); }
-void fn_80238130(PooledArray<Vec3f>* self, int flags) { DestroyArray(self, flags, lbl_8037FBE0); }
-void fn_802381A0(PooledArray<GP(StaticBox)>* self, int flags) { DestroyArray(self, flags, lbl_8037FC60); }
-void fn_80238210(PooledArray<TriangleHit>* self, int flags) { DestroyArray(self, flags, lbl_8037FE30); }
-void fn_80238280(PooledArray<MeshFace>* self, int flags) { DestroyArray(self, flags, lbl_8037FEA8); }
-void fn_802382F0(PooledArray<MeshVertex>* self, int flags) { DestroyArray(self, flags, lbl_8037FEC0); }
-void fn_80238360(PooledArray<MeshEdge>* self, int flags) { DestroyArray(self, flags, lbl_8037FED8); }
+void PooledArray_Segment__dtor(PooledArray<Segment>* self, int flags) { DestroyArray(self, flags, lbl_8037FBC8); }
+void PooledArray_Vec3f__dtor(PooledArray<Vec3f>* self, int flags) { DestroyArray(self, flags, lbl_8037FBE0); }
+void PooledArray_StaticBox__dtor(PooledArray<GP(StaticBox)>* self, int flags) { DestroyArray(self, flags, lbl_8037FC60); }
+void PooledArray_TriangleHit__dtor(PooledArray<TriangleHit>* self, int flags) { DestroyArray(self, flags, lbl_8037FE30); }
+void PooledArray_MeshFace__dtor(PooledArray<MeshFace>* self, int flags) { DestroyArray(self, flags, lbl_8037FEA8); }
+void PooledArray_MeshVertex__dtor(PooledArray<MeshVertex>* self, int flags) { DestroyArray(self, flags, lbl_8037FEC0); }
+void PooledArray_MeshEdge__dtor(PooledArray<MeshEdge>* self, int flags) { DestroyArray(self, flags, lbl_8037FED8); }
 
 // The entry in the list of global constructors.
-void fn_802383D0() { Collide__ConstructOrDestroyStatics(1, 0xffff); }
+void Collide__StaticInit() { Collide__ConstructOrDestroyStatics(1, 0xffff); }
 }

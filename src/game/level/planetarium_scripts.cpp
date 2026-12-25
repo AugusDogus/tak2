@@ -11,9 +11,9 @@
 #include "game/world.h"
 
 extern "C" {
-int GetMountState(AvatarMode* mode) asm("fn_8012A3F8");     // 0 rides, 1 is attached, 2 sits on the throne
-CActor* GetMount(AvatarMode* mode) asm("CAvatar_GetMount");
-CSimple* FindActorByName(const char* name) asm("fn_801D5A28");
+int GetMountState(AvatarMode* mode) asm("AvatarModeMount__GetStateId");     // 0 rides, 1 is attached, 2 sits on the throne
+CActor* GetMount(AvatarMode* mode) asm("CAvatar__GetMount");
+CSimple* FindActorByName(const char* name) asm("CActorMgr__FindSimpleByName");
 }
 
 static inline float GetScriptFloat(CActor* actor, const char* name) {
@@ -46,8 +46,8 @@ void Planetarium__MonitorLOD(ts_Actor* ts, int thread) {
             d = actor->pos - center;
             float distSq = LenSq(d);
             if (distSq > rangeSq) {
-                CEventDispatcher_SendTo(&gEvents, EVENT_TO_ACTORS | 0x14F, 0, 0, actor);
-                fn_80252418(actor);
+                CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | 0x14F, 0, 0, actor);
+                CProtagonist__DisableCollision(actor);
                 node = prev;
             }
         }
@@ -61,8 +61,8 @@ void Planetarium__MonitorLOD(ts_Actor* ts, int thread) {
             d = actor->pos - center;
             float distSq = LenSq(d);
             if (distSq < rangeSq) {
-                CEventDispatcher_SendTo(&gEvents, EVENT_TO_ACTORS | 0x14F, 1, 0, actor);
-                fn_802523D0(actor);
+                CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | 0x14F, 1, 0, actor);
+                CProtagonist__EnableCollision(actor);
                 node = prev;
             }
         }
@@ -119,7 +119,7 @@ void Planetarium__GetNtcrkrDistFromT(ts_Actor* ts, int thread) {
         GP(AvatarMode)* modes = player->modes;
         if (GetMountState(modes[AVATAR_MODE_MOUNT]) == 2) {
             PathFollower& follower = *(CNutcracker*)GetMount(modes[player->mode]);
-            t = follower.distance / CPath_GetLength(follower.path);
+            t = follower.distance / CPath__GetLength(follower.path);
         }
     }
     ts_PushFloat(ts, thread, t);
@@ -163,14 +163,14 @@ void Planetarium__RotateBoneVelTower(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     float angle = ts_PopFloat(ts, thread);
-    Bone* bone = (Bone*)fn_8023B9F8(actor, name);
+    Bone* bone = (Bone*)CActor__GetBoneByName(actor, name);
     Vec3f rest;
     Mtx44 r;
     Vec3f origin = bone->def->bind.Pos();
     Mtx44& m = bone->local;
     // To the space of the rest pose, the turn, and back.
     m.SetTranslate(-origin);
-    fn_8020EB48(&bone->def->bind, &rest);
+    Matrix__ToEulerAngles(&bone->def->bind, &rest);
     r.SetRotY(-Y(rest));
     m = m * r;
     r.SetRotX(-rest.x);

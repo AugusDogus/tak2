@@ -8,7 +8,7 @@
 
 enum { kMaxAmbientLights = 2, kMaxLights = 3 };
 
-// game/light.h calls this flag kLightSet_Unlit, but it says that fn_80277740 has filled the set.
+// game/light.h calls this flag kLightSet_Unlit, but it says that LightSet__Fill has filled the set.
 enum { kLightSet_Filled = 8 };
 
 // Bits of Instance::lightMask
@@ -26,8 +26,8 @@ extern Vec3f lbl_803A8D18;          // ambient colour without ambient lights: bl
 extern F32 lbl_804057FC;            // a light that is attenuated more than this is left out
 extern S32 lbl_80405800;            // draw lines to the lights in use
 
-void fn_80277740(LightSet* set, U32 mask);
-void fn_80277C90(LightSet* set, int max, Light* light);
+void LightSet__Fill(LightSet* set, U32 mask);
+void LightSet__InsertLight(LightSet* set, int max, Light* light);
 void LightMgr__Clear(LightMgr* mgr);
 }
 
@@ -52,21 +52,21 @@ void LightMgr__Clear(LightMgr* mgr);
 extern "C" {
 
 // Constructor of LightSet.
-LightSet* fn_802776E0(LightSet* self)
+LightSet* LightSet__Construct(LightSet* self)
 {
     memset(self, 0, sizeof(LightSet));
     return self;
 }
 
 // Destructor of LightSet.
-void fn_80277718(LightSet* self, int flags)
+void LightSet__Destroy(LightSet* self, int flags)
 {
     if (flags & 1) delete self;
 }
 
 // Fills a set. For each type it takes all lights of the level if there are few enough of them; the set then keeps them.
 // A type that the mask leaves out counts as chosen.
-void fn_80277740(LightSet* set, U32 mask)
+void LightSet__Fill(LightSet* set, U32 mask)
 {
     set->flags = 0;
     set->ambientCount = 0;
@@ -117,7 +117,7 @@ void fn_80277740(LightSet* set, U32 mask)
 }
 
 // Chooses the nearest lights for an instance at pos. A posed instance gets at most two dynamic lights.
-void fn_80277998(LightSet* set, Vec3f* pos, U32 mask, int posed)
+void LightSet__Update(LightSet* set, Vec3f* pos, U32 mask, int posed)
 {
     unsigned i;
     if (!lbl_803D617C.IsActive()) return;
@@ -131,7 +131,7 @@ void fn_80277998(LightSet* set, Vec3f* pos, U32 mask, int posed)
     if (set->flags & kLightSet_Point) {
         if (lbl_803D617C.dynamicCount) set->flags &= ~kLightSet_Point;
     } else if (lbl_803D617C.dynamicCount == 0 && lbl_803D617C.pointCount <= 2) {
-        fn_80277740(set, mask);
+        LightSet__Fill(set, mask);
     }
     if (set->flags == (kLightSet_Ambient | kLightSet_Point | kLightSet_Directional | kLightSet_Filled)) return;
     if (!(set->flags & kLightSet_Ambient)) {
@@ -150,17 +150,17 @@ void fn_80277998(LightSet* set, Vec3f* pos, U32 mask, int posed)
     if (posed) max = 2;
     for (i = 0; i < lbl_803D617C.count; i++) {
         Light* light = lbl_803D617C.lights[i];
-        if (light->flags & kLight_On) fn_80277C90(set, 2, light);
+        if (light->flags & kLight_On) LightSet__InsertLight(set, 2, light);
     }
     for (i = 0; i < lbl_803D617C.dynamicCount; i++) {
         Light* light = lbl_803D617C.Dynamic(i);
-        if (light->flags & kLight_On) fn_80277C90(set, max, light);
+        if (light->flags & kLight_On) LightSet__InsertLight(set, max, light);
     }
 }
 
 // Inserts a light into its list, which is sorted by distance. `max` is the limit for point lights.
 // Quirk of the original: all types are tested against the mask bit of the point lights.
-void fn_80277C90(LightSet* set, int max, Light* light)
+void LightSet__InsertLight(LightSet* set, int max, Light* light)
 {
     float dist = DistSq(light->Pos(), lbl_803D61B8);
     switch (light->type) {
@@ -218,7 +218,7 @@ void fn_80277C90(LightSet* set, int max, Light* light)
 
 // Loads the lights of a set into the hardware. Two ambient lights are blended by their distance.
 // A posed instance is lit by point lights only when the camera is nearer than 25 units and the light is not too weak.
-void fn_80277F80(LightSet* set, int posed, float scale, float viewDistance)
+void LightSet__Apply(LightSet* set, int posed, float scale, float viewDistance)
 {
     int slot = 0;
     if (lbl_803D617C.count == 0 && lbl_803D617C.dynamicCount == 0) return;
@@ -230,16 +230,16 @@ void fn_80277F80(LightSet* set, int posed, float scale, float viewDistance)
             color = set->ambient[0].light->color * (d1 / sum) + set->ambient[1].light->color * (d0 / sum);
             Vec3f ambient;
             ambient = color.Rgb();
-            fn_802BA708(&ambient);
+            HwLight__SetAmbient(&ambient);
         } else {
             Vec3f ambient;
             ambient = set->ambient[0].light->color.Rgb();
-            fn_802BA708(&ambient);
+            HwLight__SetAmbient(&ambient);
         }
     } else {
         Vec3f ambient;
         ambient = lbl_803A8D18;
-        fn_802BA708(&ambient);
+        HwLight__SetAmbient(&ambient);
     }
     unsigned i;
     for (i = 0; i < set->pointCount; i++) {
@@ -247,15 +247,15 @@ void fn_80277F80(LightSet* set, int posed, float scale, float viewDistance)
             if (!(viewDistance >= 25.0f)) {
                 Light* light = POINT_LIGHT(set, i);
                 if (!(light->quadraticAttenuation * light->quadraticAttenuation * POINT_DIST(set, i) >= lbl_804057FC))
-                    fn_802BA8E8(slot++, light, scale);
+                    HwLight__LoadLevelLight(slot++, light, scale);
             }
         } else {
-            fn_802BA8E8(slot, POINT_LIGHT(set, i), scale);
+            HwLight__LoadLevelLight(slot, POINT_LIGHT(set, i), scale);
             slot++;
         }
     }
-    for (i = 0; i < set->directionalCount; i++, slot++) fn_802BA8E8(slot, set->directional[i].light, scale);
-    fn_8027933C(&lbl_803D617C, slot);
+    for (i = 0; i < set->directionalCount; i++, slot++) HwLight__LoadLevelLight(slot, set->directional[i].light, scale);
+    LightMgr__DisableHwLightsFrom(&lbl_803D617C, slot);
 }
 
 }
@@ -308,7 +308,7 @@ void LightMgr__Clear(LightMgr* self)
 
 // Takes the lights of the level file, chunk 0x200 "1000": switches them on, multiplies the colours by the intensity
 // and counts them by type.
-void fn_80278358(LightMgr* self)
+void LightMgr__LoadLevelLights(LightMgr* self)
 {
     self->count = 0;
     if (self->loaded) return;
@@ -341,7 +341,7 @@ void fn_80278358(LightMgr* self)
 }
 
 // Debug: draws a line in its colour from the instance to each light of the set.
-void fn_80278618(LightSet* set, int posed, Vec3f* from, U32)
+void LightSet__DebugDraw(LightSet* set, int posed, Vec3f* from, U32)
 {
     if (!lbl_80405800) return;
     unsigned i;
@@ -388,7 +388,7 @@ static inline void InsertAt(Array<Light*>& list, int i, Light* const& light)
 extern "C" {
 
 // Adds a light that was made while the level runs. It starts switched off.
-void fn_802787E8(LightMgr* self, Light* light)
+void LightMgr__AddDynamicLight(LightMgr* self, Light* light)
 {
     char name[0x20];
     sprintf(name, "dynamic Light #%ld", self->dynamicSerial);
@@ -401,7 +401,7 @@ void fn_802787E8(LightMgr* self, Light* light)
 }
 
 // Removes a dynamic light; the caller deletes it.
-void fn_80278990(LightMgr* self, Light* light)
+void LightMgr__RemoveDynamicLight(LightMgr* self, Light* light)
 {
     if (light) {
         Array<Light*>& list = self->dynamicLights;

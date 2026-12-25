@@ -101,7 +101,7 @@ void OSEnableScheduler();
 int CARDUnmount(int chan);
 int CARDDeleteFile(int chan, const char* fileName) asm("CARDDelete");
 
-int fn_801ADA44(MemoryCard* card, int slot, int size);
+int MemoryCard__CreateFileInSlot(MemoryCard* card, int slot, int size);
 int MemoryCard__TranslateCardResult(MemoryCard* card, int error);
 }
 
@@ -143,10 +143,10 @@ char* MemoryCard::Alloc(int size) {
     int enabled = OSDisableInterrupts();
     OSDisableScheduler();
     OSRestoreInterrupts(enabled);
-    int pool = MemPool_SetCurrent(gVirtualPool[0]);
+    int pool = MemPool__SetCurrent(gVirtualPool[0]);
     int bytes = BytesToBlocks(((size + 7) & ~7) + kDataOverhead) << kBlockShift;
     char* data = (char*)MemAlloc(bytes, 8);
-    MemPool_SetCurrent(pool);
+    MemPool__SetCurrent(pool);
     if (!data) data = (char*)MemAlloc(bytes, 8);
     enabled = OSDisableInterrupts();
     OSEnableScheduler();
@@ -341,7 +341,7 @@ int MemoryCard::ReadFile(void* data, int size, int unused) { return ReadFileInSl
 int MemoryCard::WriteFileInSlot(int slot, void* data, int size) {
     int error = CARDOpen(slot, fileName, &file);
     if (error == kCardNoFile) {
-        int result = fn_801ADA44(this, slot, size);
+        int result = MemoryCard__CreateFileInSlot(this, slot, size);
         if (result != CARD_OK) {
             results[slot] = result;
             return result;
@@ -403,7 +403,7 @@ extern "C" {
 
 // Creates the save file for size bytes of data: the header block with banner, icons and comment, then a first data
 // block without a valid stamp.
-int fn_801ADA44(MemoryCard* card, int slot, int size) {
+int MemoryCard__CreateFileInSlot(MemoryCard* card, int slot, int size) {
     int blocks = card->BytesToBlocks(((size + 7) & ~7) + kDataOverhead);
     int error = CARDCreate(slot, card->fileName, (blocks + 1) << kBlockShift, &card->file);
     if (error != 0) {
@@ -420,12 +420,12 @@ int fn_801ADA44(MemoryCard* card, int slot, int size) {
         return result;
     }
 
-    File* bannerFile = (File*)File_Open(card->banner, File::kRead, 0);
-    int length = fn_801BF94C(bannerFile);
+    File* bannerFile = (File*)File__Open_801BF5C4(card->banner, File::kRead, 0);
+    int length = File__GetSize(bannerFile);
     char* image = (char*)MemAlloc(length, 0x20);
-    File_Read(bannerFile, image, length);
+    File__Read(bannerFile, image, length);
     File__Release(bannerFile);
-    if (bannerFile) File_Close(bannerFile, 3);
+    if (bannerFile) File__Close(bannerFile, 3);
 
     memset(card->work, 0, kBlockSize);
     CardHeader* header = (CardHeader*)card->work;
@@ -491,12 +491,12 @@ int MemoryCard::SetCommentInSlot(int slot, const char* newComment) {
         return result;
     }
 
-    File* bannerFile = (File*)File_Open(banner, File::kRead, 0);
-    int length = fn_801BF94C(bannerFile);
+    File* bannerFile = (File*)File__Open_801BF5C4(banner, File::kRead, 0);
+    int length = File__GetSize(bannerFile);
     char* image = (char*)MemAlloc(length, 0x20);
-    File_Read(bannerFile, image, length);
+    File__Read(bannerFile, image, length);
     File__Release(bannerFile);
-    if (bannerFile) File_Close(bannerFile, 3);
+    if (bannerFile) File__Close(bannerFile, 3);
 
     memset(work, 0, kBlockSize);
     CardHeader* header = (CardHeader*)work;

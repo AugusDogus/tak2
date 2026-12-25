@@ -5,7 +5,7 @@
 
 extern "C" Voice* SfxPlayer__GetVoice(SfxPlayer* self, VoiceHandle* handle);
 
-static inline Voice* FirstVoice(SfxPlayer* player) { return (Voice*)fn_80269408(player->group, player); }
+static inline Voice* FirstVoice(SfxPlayer* player) { return (Voice*)SoundGroup__FirstVoiceForPlayer(player->group, player); }
 static inline Voice* NextVoice(SfxPlayer* player, Voice* voice)
 {
     return (Voice*)SoundGroup__NextVoiceForPlayer(player->group, player, voice);
@@ -19,13 +19,13 @@ extern "C" VoiceHandle* SfxPlayer__CreateVoiceForSound(SfxPlayer* self, const ch
     if (!def) return 0;
     Voice* voice = (Voice*)SoundGroup__CreateVoice(self->group, self, def);
     if (!voice) return 0;
-    return (VoiceHandle*)fn_8026884C(voice);
+    return (VoiceHandle*)Voice__GetHandle(voice);
 }
 
 extern "C" {
 
 // Sets the volume of a voice. This and the next functions return 0 if the voice is gone.
-int fn_802648D4(SfxPlayer* self, VoiceHandle* handle, float volume)
+int SfxPlayer__SetVoiceVolume(SfxPlayer* self, VoiceHandle* handle, float volume)
 {
     Voice* voice = SfxPlayer__GetVoice(self, handle);
     if (!voice) return 0;
@@ -34,11 +34,11 @@ int fn_802648D4(SfxPlayer* self, VoiceHandle* handle, float volume)
 }
 
 // Sets the pitch of a voice in semitones.
-int fn_8026491C(SfxPlayer* self, VoiceHandle* handle, float pitch)
+int SfxPlayer__SetVoicePitch(SfxPlayer* self, VoiceHandle* handle, float pitch)
 {
     Voice* voice = SfxPlayer__GetVoice(self, handle);
     if (!voice) return 0;
-    fn_8026880C(voice, pitch);
+    Voice__SetPitch(voice, pitch);
     return 1;
 }
 
@@ -47,7 +47,7 @@ int SfxPlayer__SetVoiceVolumeAndPitch(SfxPlayer* self, VoiceHandle* handle, floa
 {
     Voice* voice = SfxPlayer__GetVoice(self, handle);
     if (!voice) return 0;
-    fn_80268768(voice, reverb, dry);
+    Voice__SetEffectSend(voice, reverb, dry);
     return 1;
 }
 
@@ -60,13 +60,13 @@ int SfxPlayer__StartVoice(SfxPlayer* self, VoiceHandle* handle)
 }
 
 // Whether the voice still exists and belongs to the player.
-int fn_80264A50(SfxPlayer* self, VoiceHandle* handle) { return SfxPlayer__GetVoice(self, handle) != 0; }
+int SfxPlayer__HasVoice(SfxPlayer* self, VoiceHandle* handle) { return SfxPlayer__GetVoice(self, handle) != 0; }
 
 // Whether the voice plays a looped sample.
-int fn_80264A80(SfxPlayer* self, VoiceHandle* handle)
+int SfxPlayer__IsVoiceLooped(SfxPlayer* self, VoiceHandle* handle)
 {
     Voice* voice = SfxPlayer__GetVoice(self, handle);
-    return voice ? fn_8026849C(voice) : 0;
+    return voice ? Voice__IsLooped_8026849C(voice) : 0;
 }
 
 // Stops the voice, deletes its handle and clears the caller's pointer to it. Returns nothing.
@@ -94,9 +94,9 @@ int SfxPlayer::Activate()
     return 1;
 }
 
-extern "C" int fn_80264B90(SfxPlayer* self) { return self->state == kPlayerFinishing; }
+extern "C" int SfxPlayer__IsFinishing(SfxPlayer* self) { return self->state == kPlayerFinishing; }
 
-extern "C" int fn_80264BA4(SfxPlayer* self) { return self->state == kPlayerDone; }
+extern "C" int SfxPlayer__IsDone(SfxPlayer* self) { return self->state == kPlayerDone; }
 
 // A closed player is done once all its voices have finished or play a looped sample.
 void SfxPlayer::Update()
@@ -104,7 +104,7 @@ void SfxPlayer::Update()
     if (state != kPlayerFinishing) return;
     int done = 1;
     for (Voice* voice = FirstVoice(this); voice && done; voice = NextVoice(this, voice)) {
-        if (!fn_802685A8(voice) && !fn_8026849C(voice)) done = 0;
+        if (!Voice__IsFinished(voice) && !Voice__IsLooped_8026849C(voice)) done = 0;
     }
     if (done) state = kPlayerDone;
 }
@@ -113,8 +113,8 @@ void SfxPlayer::Update()
 extern "C" Voice* SfxPlayer__GetVoice(SfxPlayer* self, VoiceHandle* handle)
 {
     if (!handle) return 0;
-    Voice* voice = (Voice*)fn_8026A61C(handle);
+    Voice* voice = (Voice*)VoiceHandle__GetVoice(handle);
     if (!voice) return 0;
-    if ((SfxPlayer*)fn_80268480(voice) != self) return 0;
+    if ((SfxPlayer*)Voice__GetPlayer(voice) != self) return 0;
     return voice;
 }

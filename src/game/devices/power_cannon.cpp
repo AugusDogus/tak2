@@ -41,14 +41,14 @@ struct ControlSurface {
 SIZE_CHECK(ControlSurface, 0x44);
 
 extern "C" {
-Vec3f BoneWorldPosition(CActor* actor, int bone) asm("fn_8023BF5C");
-int PlayLoop(const char* name, CActor* actor, S32* handle) asm("fn_801C0BA4");  // without volume and pitch, as the original
-void* CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, Vec3f* dir, int, int, int, int, int) asm("ParticleEmitter_Create");
+Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
+int PlayLoop(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");  // without volume and pitch, as the original
+void* CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, Vec3f* dir, int, int, int, int, int) asm("ParticleEmitter__Create");
 CSimple* CreateActor(const char* type, const char* model, const char*, const char* script, const Vec3f* pos, int visibilitySet,
-                     float yaw) asm("fn_80099780");
+                     float yaw) asm("Simple__CreateFromType");
 
-void fn_800DF054(CPowerCannon* self);
-int fn_800DF184(CPowerCannon* self);
+void CPowerCannon__StopMoving(CPowerCannon* self);
+int CPowerCannon__GetRecordSize(CPowerCannon* self);
 }
 
 // CPowerCannon::aimPad is the ControllerMap of the gunner.
@@ -56,7 +56,7 @@ static inline ControllerMap* Controls(CPowerCannon* self) { return (ControllerMa
 static inline void StopTurnSound(CPowerCannon* self)
 {
     if (self->turnSound) {
-        SfxLoop_Stop(&self->turnSound);
+        SfxLoop__Stop(&self->turnSound);
         self->turnSound = 0;
     }
 }
@@ -73,7 +73,7 @@ int CPowerCannon::Simple_v45()
 {
     if (!CFighter::Simple_v45()) return 0;
     char surface[] = "throne";
-    surfaceType = fn_80257444((char*)(void*)gSurfaces, surface, -1, sizeof(surface));
+    surfaceType = SurfaceType__ResolveKineticName((char*)(void*)gSurfaces, surface, -1, sizeof(surface));
     SetZ(aimAngles, 0.0f);
     SetY(aimAngles, Atan2(rot.m[6], rot.m[8]));
     aimAngles.x = 0.0f;
@@ -82,7 +82,7 @@ int CPowerCannon::Simple_v45()
     large = 0;
     turnSound = 0;
     EventHandler& handler = *this;
-    CEventDispatcher_Register((char*)&gEvents, (char*)&handler, EVENT_TO_ACTORS);
+    CEventDispatcher__Register((char*)&gEvents, (char*)&handler, EVENT_TO_ACTORS);
     manned = 0;
     occupied = 0;
     aimPad = 0;
@@ -95,14 +95,14 @@ int CPowerCannon::Simple_v45()
     unk_86C = 0;
     nextWatcher = 0;
     for (int i = 0; i < kNumWatchers; i++) watchers[i] = 0;
-    fn_8020B538(this, 0.75f, 0.75f);
+    CSimple__AddShadow(this, 0.75f, 0.75f);
     if (envActiveLocked == 0) {
         envActive = 1;
-        CSimple_UpdateCollisionMask(this);
+        CSimple__UpdateCollisionMask(this);
     }
     followingPath = 0;
     gravity = 0.0f;
-    fn_800DF054(this);
+    CPowerCannon__StopMoving(this);
     unk_8A8 = 0;
     firing = 0;
     cooldown = 0.0f;
@@ -118,10 +118,10 @@ void CPowerCannon::HandleEvent(int id, void* data, CActor* sender)
         break;
     case EVENT_TO_ACTORS | 0x0F:
         if (occupied) {
-            fn_80115880(gunner, -0.1f);
+            CAvatar__AdjustHealth(gunner, -0.1f);
             CAvatar* avatar = gunner;
             if (avatar->healthState <= 2) {
-                CAvatar_StartAnimation(avatar, 0x6E00, 1, 1, 0, 1);
+                CAvatar__StartAnimation(avatar, 0x6E00, 1, 1, 0, 1);
                 Sound__Play3DWithSourceAndVolumePitch("hit_grunt", &gunner->CActor::pos, 1.0f, 0.0f, 0);
             }
         }
@@ -134,7 +134,7 @@ void CPowerCannon::HandleEvent(int id, void* data, CActor* sender)
 
 extern "C" {
 // An avatar gets in.
-void fn_800DE194(CPowerCannon* self, ControllerMap* controls)
+void CPowerCannon__Enter(CPowerCannon* self, ControllerMap* controls)
 {
     self->aimPad = (InputDevice*)(void*)controls;
     self->unk_884 = 0.0f;
@@ -145,7 +145,7 @@ void fn_800DE194(CPowerCannon* self, ControllerMap* controls)
 }
 
 // The avatar gets out.
-void fn_800DE1CC(CPowerCannon* self)
+void CPowerCannon__Leave(CPowerCannon* self)
 {
     StopTurnSound(self);
     self->aimPad = 0;
@@ -179,13 +179,13 @@ void CPowerCannon::Actor_v14()
     float dt = gTime.dt;
     if (resetting) {
         resetTime += dt;
-        if (resetTime > 0.3f) fn_800DF054(this);
+        if (resetTime > 0.3f) CPowerCannon__StopMoving(this);
     }
     if (!manned) return;
-    if (aimPad && fn_80066B3C(gWorld)) {
+    if (aimPad && CWorld__IsAnyPlayerControlled(gWorld)) {
         turnInput = -Controls(this)->stickX;
         tiltInput = Controls(this)->stickY;
-        if (cooldown == 0.0f && !firing && fn_80054618((char*)Controls(this), kActionFire, 1)) {
+        if (cooldown == 0.0f && !firing && ControllerMap__IsHeld((char*)Controls(this), kActionFire, 1)) {
             if (!large) {
                 fireAnimation = kWeaponCannonSmall;
                 PlayLoop("elec_bang", this, 0);
@@ -198,29 +198,29 @@ void CPowerCannon::Actor_v14()
             firing = 0;
             cooldown = 0.125f;
             U8 bone;
-            CActor_GetBoneMatrix(this, "cannon", &bone);
+            CActor__GetBoneMatrix(this, "cannon", &bone);
             Vec3f base = BoneWorldPosition(this, bone);
-            Vec3f tip = CActor_GetBonePos(this, bone);
+            Vec3f tip = CActor__GetBonePos(this, bone);
             CSimple* chicken =
                 CreateActor("chicken", "chicken", "", "environ\\chicken\\chickenProjectile.adb", &base, -1, Y(aimAngles));
             Vec3f velocity = (tip - base) * 45.0f;
             SetVelocity(chicken, velocity);
             Vec3f size(1.5f, 1.5f, 1.5f);
-            fn_8020679C(chicken, &size);
-            fn_80204A04(chicken);
+            CSimple__SetScale(chicken, &size);
+            CSimple__RunAIScript(chicken);
             U8 flags = MarkStarted(chicken->ts->threads[TS_THREAD_AI]);
             ts_SetVarInt(chicken->ts, TS_THREAD_AI, "avatarID", (int)(CAvatar*)gunner);
             chicken->ts->threads[TS_THREAD_AI]->flags = flags;
             Vec3f up(0.0f, 2.0f, 0.0f);
             Vec3f dir = tip - base;
-            fn_80294D88((char*)CreateEmitter("ChickCanShoot", &tip, &up, &dir, 0, 0, 1, 0, -1), 1.0f);
+            Emitter__SetLife((char*)CreateEmitter("ChickCanShoot", &tip, &up, &dir, 0, 0, 1, 0, -1), 1.0f);
         } else if (firing && cooldown == 0.0f) {
             firing = 0;
             cooldown = 1.0f;
-            fn_800939A8(this, fireAnimation);
-            fn_800939CC(this, fireAnimation);
-            fn_800939F8(this, 1);
-            fn_80093A50(this, 0, 0, 10.0f);
+            CFighter__AddWeapon(this, fireAnimation);
+            CFighter__SelectWeapon(this, fireAnimation);
+            CFighter__EnableWeapon(this, 1);
+            CFighter__FireWeapon(this, 0, 0, 10.0f);
         } else if (cooldown > 0.0f) {
             cooldown -= dt;
             if (cooldown < 0.0f) cooldown = 0.0f;
@@ -234,7 +234,7 @@ void CPowerCannon::Actor_v14()
     if ((turnInput != 0.0f || tiltInput != 0.0f) && !turnSound) {
         PlayLoop("cannon_turn", this, &turnSound);
     } else if (turnInput == 0.0f && tiltInput == 0.0f && turnSound) {
-        SfxLoop_Stop(&turnSound);
+        SfxLoop__Stop(&turnSound);
         turnSound = 0;
     }
     float turnSpeed = turnInput * 0.9f;
@@ -260,7 +260,7 @@ void CPowerCannon::Mover_v59(Vec3f* out)
 {
     if (mountSet == 0) {
         F32 scaleX, scaleY, scaleZ, shearXY, shearXZ, shearYZ;
-        fn_8020F088(&riderBone->bone->def->bind, &mountRotation, &mountPosition, &scaleX, &scaleY, &scaleZ, &shearXY, &shearXZ,
+        Matrix__Decompose(&riderBone->bone->def->bind, &mountRotation, &mountPosition, &scaleX, &scaleY, &scaleZ, &shearXY, &shearXZ,
                     &shearYZ);
         large = ts_GetVarInt(ts, TS_THREAD_AI, "cannonType");
         if (large == 0) mountPosition += Vec3f(0.0f, -0.25f, 0.85f);
@@ -275,7 +275,7 @@ void CPowerCannon::Mover_v60(Mtx33* out) { out->Assign(mountRotation * rot); }
 
 extern "C" {
 // Stops it, and ends the reset.
-void fn_800DF054(CPowerCannon* self)
+void CPowerCannon__StopMoving(CPowerCannon* self)
 {
     self->PathFollower_v12(0.0f);
     self->moveSpeed = 0.0f;
@@ -286,18 +286,18 @@ void fn_800DF054(CPowerCannon* self)
 }
 
 // Remembers an actor in place of the oldest of the last three, which gets a message to go (event 0xF1).
-void fn_800DF0F4(CPowerCannon* self, CActor* watcher)
+void CPowerCannon__AddWatcher(CPowerCannon* self, CActor* watcher)
 {
     int i = self->nextWatcher % kNumWatchers;
-    if (self->watchers[i]) CEventDispatcher_SendTo(&gEvents, EVENT_TO_ACTORS | 0xF1, 0, self, self->watchers[i]);
+    if (self->watchers[i]) CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | 0xF1, 0, self, self->watchers[i]);
     self->watchers[i] = watcher;
     self->nextWatcher++;
 }
 
-int fn_800DF184(CPowerCannon* self) { return sizeof(PowerCannonRecord); }
+int CPowerCannon__GetRecordSize(CPowerCannon* self) { return sizeof(PowerCannonRecord); }
 }
 
-int CPowerCannon::Actor_v22() { return fn_800DF184(this) + CFighter::Actor_v22(); }
+int CPowerCannon::Actor_v22() { return CPowerCannon__GetRecordSize(this) + CFighter::Actor_v22(); }
 
 int CPowerCannon::Actor_v23(void* data, int save)
 {
@@ -318,9 +318,9 @@ int CPowerCannon::Actor_v23(void* data, int save)
         large = record->large;
         occupied = record->occupied;
         for (i = 0; i < kNumWatchers; i++) {
-            if (record->watchers[i] != -1) watchers[i] = (CActor*)fn_802A5D44(record->watchers[i]);
+            if (record->watchers[i] != -1) watchers[i] = (CActor*)CActorMgr__FindBySaveKey(record->watchers[i]);
         }
     }
-    CFighter::Actor_v23((char*)record + fn_800DF184(this), save);
+    CFighter::Actor_v23((char*)record + CPowerCannon__GetRecordSize(this), save);
     return CPowerCannon::Actor_v22();
 }

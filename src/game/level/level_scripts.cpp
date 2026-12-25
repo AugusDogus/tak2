@@ -12,7 +12,7 @@
 
 extern "C" {
 extern const char* lbl_80390900[42];                // the bones of the tower's gunk
-void RespawnWoody(CActor* woody) asm("fn_800E144C");
+void RespawnWoody(CActor* woody) asm("CRiverRunWoody__Respawn");
 
 // Sends event 0x2000C to every actor called <name><number>.
 void Level__EnvActorGoToSet(ts_Actor* ts, int thread) {
@@ -28,8 +28,8 @@ void Level__EnvActorGoToSet(ts_Actor* ts, int thread) {
     strcpy(full, name);
     strcat(full, number);
     Array<char*>* actors = new Array<char*>(8, 8);
-    int count = fn_801D5B38(actors, full);
-    for (int i = 0; i < count; i++) CEventDispatcher_SendTo(&gEvents, 0x2000C, 0, self, (*actors)[i]);
+    int count = CActorMgr__FindSimplesByPrefix(actors, full);
+    for (int i = 0; i < count; i++) CEventDispatcher__SendTo(&gEvents, 0x2000C, 0, self, (*actors)[i]);
     if (owned && name) delete[] name;
     if (full) delete[] full;
     if (actors) {
@@ -51,11 +51,11 @@ void Day2__Start() {
     CWorld* world = gWorld;
     CAvatar* avatar = 0;
     if (world->numPlayers) avatar = world->players[0];
-    fn_80146D00(OFF(char*, avatar, 0x414) + 8, 0x14);
+    AvatarInteractState__Start(OFF(char*, avatar, 0x414) + 8, 0x14);
 }
 
 void Day2__LowerBearPlatform() {
-    CFloater* log = (CFloater*)fn_801D5A28("log_017");
+    CFloater* log = (CFloater*)CActorMgr__FindSimpleByName("log_017");
     if (log) {
         Vec3f pos = log->CActor::pos;
         Vec3f* p = &pos;
@@ -67,19 +67,19 @@ void Day2__LowerBearPlatform() {
 void RR1LevelEndMenu() {
     CWorld* world = gWorld;
     PauseMenu* menu = world->hud;
-    fn_800682D0(world, 1, 0, 1);
-    menu->OpenChoice("End of Level", "Restart", "Quit", 0x113, 0x102, (PauseMenu::ResultFunction)fn_8005CBE4, menu);
+    CWorld__SetPaused(world, 1, 0, 1);
+    menu->OpenChoice("End of Level", "Restart", "Quit", 0x113, 0x102, (PauseMenu::ResultFunction)PauseMenu__ResultCallback, menu);
 }
 
-void RR2_MarkAllWoodiesAsWeak() { fn_800E19C4(); }
+void RR2_MarkAllWoodiesAsWeak() { CRiverRunWoody__MarkAllAsWeak(); }
 
-void RR2_KillAllWoodies() { fn_800E1950(); }
+void RR2_KillAllWoodies() { CRiverRunWoody__KillAll(); }
 
-void RR2_GetWoodyCount(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, fn_800E1A1C(ts)); }
+void RR2_GetWoodyCount(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, CRiverRunWoody__GetCount(ts)); }
 
 void RRWoody__RespawnOnSpline(ts_Actor* ts, int thread) { RespawnWoody(ts_PopActor(ts, thread, 0)); }
 
-void RR_TakAttak(ts_Actor* ts, int thread) { fn_800E1770(ts_PopInt(ts, thread) != 0); }
+void RR_TakAttak(ts_Actor* ts, int thread) { CRiverRunWoody__AttackAll(ts_PopInt(ts, thread) != 0); }
 
 void IsTakInABarrel(ts_Actor* ts, int thread) {
     int result = 0;
@@ -127,7 +127,7 @@ void Level__GetEnvActorByBaseNameAndID(ts_Actor* ts, int thread) {
     char* full = (char*)MemAlloc(length + 1, 8);
     strcpy(full, name);
     strcat(full, number);
-    if (name && strcasecmp(name, "")) actor = fn_801D5A28(full);
+    if (name && strcasecmp(name, "")) actor = CActorMgr__FindSimpleByName(full);
     if (owned && name) delete[] name;
     if (full) delete[] full;
     ts_PushInt(ts, thread, (int)actor);
@@ -142,7 +142,7 @@ void Level__MoverMoveToPosSeconds(ts_Actor* ts, int thread) {
     p->y = ts_PopFloat(ts, thread);
     p->z = ts_PopFloat(ts, thread);
     mover->gravity = 0.0f;
-    fn_801E3D78(mover, 0);
+    CFloater__SetStationary(mover, 0);
     mover->Floater_v56(p, seconds);
 }
 
@@ -151,7 +151,7 @@ void Level__MoverMovingToPos(ts_Actor* ts, int thread) {
     CMover* mover = (CMover*)ts_PopInt(ts, thread);
     int moving = mover->movingToPos;
     if (!moving) {
-        fn_801E3D78(mover, 1);
+        CFloater__SetStationary(mover, 1);
         mover->vel = Vec3f(0.0f, 0.0f, 0.0f);
     }
     ts_PushInt(ts, thread, moving);
@@ -164,7 +164,7 @@ static inline void GetLocalPos(Vec3f& p, Bone* bone) {
     BoneDef* def = bone->def;
     p.Set(def->bind.m[3][0], def->bind.m[3][1], def->bind.m[3][2]);
 }
-static inline Bone* TowerBone(CActor* tower, int i) { return (Bone*)fn_8023B9F8(tower, lbl_80390900[i]); }
+static inline Bone* TowerBone(CActor* tower, int i) { return (Bone*)CActor__GetBoneByName(tower, lbl_80390900[i]); }
 static inline void PushVec(ts_Actor* ts, int thread, Vec3f& p) {
     ts_PushFloat(ts, thread, p.x);
     ts_PushFloat(ts, thread, p.y);
@@ -210,7 +210,7 @@ void Planetarium__TowerFindGunkBonePosHide(ts_Actor* ts, int thread) {
     p += Pos(tower);
     int hidden = Bone__IsRenderable(bone) ^ 1;
     ts_PushInt(ts, thread, hidden);
-    if (!hidden && best < range) Bone__SetHidden(bone, 0);
+    if (!hidden && best < range) Bone__SetVisible(bone, 0);
     PushVec(ts, thread, p);
 }
 
@@ -251,7 +251,7 @@ void Planetarium__TowerFindGunkBonePosShow(ts_Actor* ts, int thread) {
     p += Pos(tower);
     int hidden = Bone__IsRenderable(bone) ^ 1;
     ts_PushInt(ts, thread, hidden);
-    if (hidden && best < range) Bone__SetHidden(bone, 1);
+    if (hidden && best < range) Bone__SetVisible(bone, 1);
     PushVec(ts, thread, p);
 }
 
@@ -269,11 +269,11 @@ void Planetarium__TowerIsAllGunkClear(ts_Actor* ts, int thread) {
 
 void Planetarium__TowerHideAllGunk(ts_Actor* ts, int thread) {
     CActor* tower = ts_PopActor(ts, thread, 0);
-    for (int i = 0; i < 42; i++) Bone__SetHidden(TowerBone(tower, i), 0);
+    for (int i = 0; i < 42; i++) Bone__SetVisible(TowerBone(tower, i), 0);
 }
 }
 
-static inline CSimple* SpawnMana(Vec3f pos) { return (CSimple*)fn_80099AD4(::operator new(0x648), 0xD, &pos, -2); }
+static inline CSimple* SpawnMana(Vec3f pos) { return (CSimple*)CPickup__ctorFromKind(::operator new(0x648), 0xD, &pos, -2); }
 
 extern "C" {
 // Spawns mana at every section point with this name.
@@ -282,7 +282,7 @@ void Night4__SpawnManaForSectionFromBasename(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     Array<char*>* points = new Array<char*>(8, 8);
     int count = 0;
-    if (name && strcasecmp(name, "")) count = fn_801CBF50((char*)&gDataPath, points, name, 0);
+    if (name && strcasecmp(name, "")) count = NamedPoint__FindAllByPrefix((char*)&gDataPath, points, name, 0);
     for (int i = 0; i < count; i++) {
         CSimple* mana = SpawnMana(*(Vec3f*)(*points)[i]);
         Flags mask(0x04000012);
@@ -290,7 +290,7 @@ void Night4__SpawnManaForSectionFromBasename(ts_Actor* ts, int thread) {
         Flags all = kLayer1FBFFFFF | kLayer00400000;
         layers = all & mask;
         mana->collisionLayers = layers;
-        CSimple_UpdateCollisionMask(mana);
+        CSimple__UpdateCollisionMask(mana);
     }
     if (points) {
         points->Clear();

@@ -113,19 +113,19 @@ extern SceneMgr lbl_803D6A08;
 extern FrameCounters lbl_803D6B0C;
 extern S32 lbl_803D6C44[];              // the screen has been cleared already
 
-void AddSceneNode(SceneNode* parent, SceneNode* node) asm("fn_80281F80");
+void AddSceneNode(SceneNode* parent, SceneNode* node) asm("SceneNode__AddChild");
 SceneNode* FindSceneNode(SceneNode* root, Instance* instance) asm("SceneNode__FindChild");
 void CopyTextureTarget() asm("TexBind__CopyFramebuffer");
-void SetRenderTarget(U16 texture, int) asm("fn_802C0368");
-void DrawBucket(Scene* scene, int bucket, Frustum* frustum, Instance* skip) asm("fn_8029CBFC");
+void SetRenderTarget(U16 texture, int) asm("TexBind__BeginRenderTarget");
+void DrawBucket(Scene* scene, int bucket, Frustum* frustum, Instance* skip) asm("Scene__RenderBucketCulled");
 
 void SceneMgr__LayoutBuckets();
-void fn_8029A88C(U32 handle);
-void fn_8029A9C0(S32* sizes);
-Scene* fn_8029ABE0(U32 handle);
+void SceneMgr__InitSceneBuckets(U32 handle);
+void SceneMgr__GrowBuckets(S32* sizes);
+Scene* SceneMgr__GetScene(U32 handle);
 Scene* SceneMgr__FindSceneByType(int type);
-Frustum* fn_8029B6B0();
-Scene* fn_8029B984();
+Frustum* SceneMgr__NextFrustum();
+Scene* SceneMgr__AllocScene();
 SceneNode* SceneMgr__AllocSceneNode();
 }
 
@@ -204,32 +204,32 @@ void fn_8029A340(UnusedStatic* self, int flags) {
 }
 
 // Sets up the manager with room for a number of scenes and of instances in them.
-void fn_8029A404(int sceneCount, int nodeCount) {
+void SceneMgr__Initialize(int sceneCount, int nodeCount) {
     memset(&lbl_803D6A08, 0, sizeof(SceneMgr));
     lbl_803D6A08.recordCount = sceneCount;
     lbl_803D6A08.records = (Scene*)MemAlloc(sceneCount * sizeof(Scene), 8);
-    fn_801BBAB8(&lbl_803D6A08.free, 0);
+    SList__Init(&lbl_803D6A08.free, 0);
     SList__LinkArray(&lbl_803D6A08.free, lbl_803D6A08.records, lbl_803D6A08.recordCount, sizeof(Scene));
-    fn_801BBAB8(&lbl_803D6A08.used, 0);
+    SList__Init(&lbl_803D6A08.used, 0);
     for (Scene* scene = lbl_803D6A08.free.head; scene; scene = scene->next) scene->handle = 0;
     SceneMgr* mgr = &lbl_803D6A08;
     mgr->nodeCount = nodeCount;
     mgr->nodes = (SceneNode*)MemAlloc(nodeCount * sizeof(SceneNode), 8);
-    for (int i = 0; i < lbl_803D6A08.nodeCount; i++) fn_80281F58(&lbl_803D6A08.nodes[i]);
+    for (int i = 0; i < lbl_803D6A08.nodeCount; i++) SceneNode__Init(&lbl_803D6A08.nodes[i]);
     lbl_803D6A08.drawing = 1;
     lbl_803D6A08.attaching = 1;
 }
 
 // Removes all scenes and nodes, and the bucket lists except the reserved ones.
-void fn_8029A510() {
+void SceneMgr__Reset() {
     Scene* scene;
-    for (scene = lbl_803D6A08.used.head; scene; scene = scene->next) fn_8029C638(scene);
-    fn_801BBAB8(&lbl_803D6A08.free, 0);
+    for (scene = lbl_803D6A08.used.head; scene; scene = scene->next) Scene__FreeOverlay(scene);
+    SList__Init(&lbl_803D6A08.free, 0);
     SceneMgr* mgr = &lbl_803D6A08;
     SList__LinkArray(&lbl_803D6A08.free, mgr->records, mgr->recordCount, sizeof(Scene));
-    fn_801BBAB8(&mgr->used, 0);
+    SList__Init(&mgr->used, 0);
     for (scene = mgr->free.head; scene; scene = scene->next) scene->handle = 0;
-    for (int i = 0; i < lbl_803D6A08.nodeCount; i++) fn_80281F58(&lbl_803D6A08.nodes[i]);
+    for (int i = 0; i < lbl_803D6A08.nodeCount; i++) SceneNode__Init(&lbl_803D6A08.nodes[i]);
     SceneMgr* m = &lbl_803D6A08;
     if (m->lists && m->lists != m->reservedLists) {
         MemFree(m->lists);
@@ -251,8 +251,8 @@ void fn_8029A510() {
 }
 
 // Shuts the manager down and frees its memory.
-void fn_8029A6A0() {
-    for (Scene* scene = lbl_803D6A08.used.head; scene; scene = scene->next) fn_8029C638(scene);
+void SceneMgr__Shutdown() {
+    for (Scene* scene = lbl_803D6A08.used.head; scene; scene = scene->next) Scene__FreeOverlay(scene);
     SceneMgr* mgr = &lbl_803D6A08;
     if (mgr->records) MemFree(mgr->records);
     if (mgr->nodes) MemFree(mgr->nodes);
@@ -272,8 +272,8 @@ void SceneMgr__LayoutBuckets() {
 }
 
 // Creates a scene and returns its handle, 0 if there are too many. A kSceneTexture is drawn into a texture.
-U32 fn_8029A7A4(Mtx44* camera, int type, int texture) {
-    Scene* scene = fn_8029B984();
+U32 SceneMgr__CreateScene(Mtx44* camera, int type, int texture) {
+    Scene* scene = SceneMgr__AllocScene();
     if (!scene) return 0;
     SList__PushFront(&lbl_803D6A08.used, scene);
     scene->type = type;
@@ -284,14 +284,14 @@ U32 fn_8029A7A4(Mtx44* camera, int type, int texture) {
     scene->cullPartitions = 0;
     scene->enabled = 0;
     scene->locked = 0;
-    fn_8029A88C(scene->handle);
+    SceneMgr__InitSceneBuckets(scene->handle);
     return scene->handle;
 }
 
-void fn_8029A82C(U32 handle) {
-    Scene* scene = fn_8029ABE0(handle);
+void SceneMgr__DestroyScene(U32 handle) {
+    Scene* scene = SceneMgr__GetScene(handle);
     if (scene) {
-        fn_8029C638(scene);
+        Scene__FreeOverlay(scene);
         scene->handle = 0;
         SList__Remove(&lbl_803D6A08.used, scene);
         SList__PushFront(&lbl_803D6A08.free, scene);
@@ -305,8 +305,8 @@ static inline int SliceCount(const View& view, float size) {
 }
 
 // Sets the slices of the buckets for a scene, and makes room for them. Transparent instances are sorted by distance.
-void fn_8029A88C(U32 handle) {
-    Scene* scene = fn_8029ABE0(handle);
+void SceneMgr__InitSceneBuckets(U32 handle) {
+    Scene* scene = SceneMgr__GetScene(handle);
     if (!scene) return;
     for (int i = 0; i < kBucketCount; i++) {
         scene->lodMode[i] = 0;
@@ -321,11 +321,11 @@ void fn_8029A88C(U32 handle) {
         }
         if (lbl_803D6A08.useReserved) scene->lodCount[i] = lbl_803D6A08.reservedSizes.n[i];
     }
-    fn_8029A9C0(scene->lodCount);
+    SceneMgr__GrowBuckets(scene->lodCount);
 }
 
 // Makes the buckets at least as large as `sizes`.
-void fn_8029A9C0(S32* sizes) {
+void SceneMgr__GrowBuckets(S32* sizes) {
     int total = 0;
     int grown = 0;
     SceneMgr* mgr = &lbl_803D6A08;
@@ -352,7 +352,7 @@ void SceneMgr__RenderAll() {
     if (!mgr->drawing) return;
     mgr->frame++;
     if (!mgr->used.head && !lbl_803D6C44[0]) {
-        fn_802B39F8(gScreenWidth.flags, (char*)&gScreenWidth.unk_34, 0);
+        Gfx__Clear(gScreenWidth.flags, (char*)&gScreenWidth.unk_34, 0);
         return;
     }
     ParticleMgr__ResetRenderState();
@@ -360,12 +360,12 @@ void SceneMgr__RenderAll() {
     for (scene = lbl_803D6A08.used.head; scene; scene = scene->next) {
         if (scene->type == kSceneTexture) {
             SetRenderTarget(scene->texture, 0);
-            fn_8029C0F8(scene, 0);
+            Scene__Render(scene, 0);
             CopyTextureTarget();
         }
     }
     for (scene = lbl_803D6A08.used.head; scene; scene = scene->next)
-        if (scene->type == kSceneScreen) fn_8029C0F8(scene, 0);
+        if (scene->type == kSceneScreen) Scene__Render(scene, 0);
     lbl_803D6A08.current = 0;
 }
 
@@ -375,7 +375,7 @@ void SceneMgr__RenderAllBucketsCulled(Scene* scene, Frustum* frustum, Instance* 
 }
 
 // The scene of a handle, 0 if it does not exist any more.
-Scene* fn_8029ABE0(U32 handle) {
+Scene* SceneMgr__GetScene(U32 handle) {
     Scene* scene = &lbl_803D6A08.records[handle >> 16];
     if (scene->handle != handle) return 0;
     return scene;
@@ -398,15 +398,15 @@ Scene* SceneMgr__FindSceneInListByType(Scene* scene, int type) {
 }
 
 // View of the scene that is being drawn.
-View* fn_8029ACA4() {
+View* SceneMgr__GetCurrentView() {
     if (!lbl_803D6A08.current) return 0;
     return &lbl_803D6A08.current->view;
 }
 
 // Sets the tree and the partitions of a scene, of all scenes for handle 0.
-int fn_8029ACC0(SceneNode* root, DatabaseTable* partitions, U32 handle) {
+int SceneMgr__SetSceneTree(SceneNode* root, DatabaseTable* partitions, U32 handle) {
     if (handle) {
-        Scene* scene = fn_8029ABE0(handle);
+        Scene* scene = SceneMgr__GetScene(handle);
         if (!scene) return 0;
         if (scene->locked) return 1;
         scene->root = root;
@@ -429,13 +429,13 @@ int fn_8029ACC0(SceneNode* root, DatabaseTable* partitions, U32 handle) {
     }
     int result = 1;
     for (Scene* scene = lbl_803D6A08.used.head; scene; scene = scene->next)
-        if (!fn_8029ACC0(root, partitions, scene->handle)) result = 0;
+        if (!SceneMgr__SetSceneTree(root, partitions, scene->handle)) result = 0;
     return result;
 }
 
 // Node of the instance in the tree of the scene or in one of its partitions.
 SceneNode* SceneMgr__IsInstanceInScene(Instance* instance, U32 handle) {
-    Scene* scene = fn_8029ABE0(handle);
+    Scene* scene = SceneMgr__GetScene(handle);
     if (!scene) return 0;
     if (!scene->root) return 0;
     SceneNode* node = FindSceneNode(Root(scene), instance);
@@ -453,10 +453,10 @@ static inline float Volume(const Vec3f& size) { return size.x * size.y * size.z;
 
 // Adds an instance to a scene, or with handle 0 to all. With partitions it goes into the one called `name`; without a
 // name into the one that shares the most volume with its box, the smaller one of two equals.
-int fn_8029AEA0(Instance* instance, U32 handle, const char* name) {
+int SceneMgr__AttachInstance(Instance* instance, U32 handle, const char* name) {
     if (!lbl_803D6A08.attaching) return 0;
     if (handle) {
-        Scene* scene = fn_8029ABE0(handle);
+        Scene* scene = SceneMgr__GetScene(handle);
         if (!scene) return 0;
         if (scene->locked) return 1;
         if (!scene->root) return 0;
@@ -480,7 +480,7 @@ int fn_8029AEA0(Instance* instance, U32 handle, const char* name) {
                 for (int i = 0; i < scene->partitionCount; i++) {
                     ScenePartition* partition = GetPartition(scene, i);
                     Aabb common;
-                    if (fn_8026FD28(&partition->box, &instance->box, &common)) {
+                    if (AABB__Intersect(&partition->box, &instance->box, &common)) {
                         Vec3f d = common.hi - common.lo;
                         float shared = d.x * d.y * d.z;
                         if (!(shared < most)) {
@@ -517,7 +517,7 @@ int fn_8029AEA0(Instance* instance, U32 handle, const char* name) {
         int result = 1;
         for (scene = lbl_803D6A08.used.head; scene; scene = scene->next) {
             if (scene->root && !(Root(scene)->flags & kSceneNode_Done)) {
-                if (!fn_8029AEA0(instance, scene->handle, name)) result = 0;
+                if (!SceneMgr__AttachInstance(instance, scene->handle, name)) result = 0;
                 Root(scene)->flags |= kSceneNode_Done;
             }
         }
@@ -526,11 +526,11 @@ int fn_8029AEA0(Instance* instance, U32 handle, const char* name) {
 }
 
 // The same with the index of the partition, -1 for none.
-int fn_8029B220(Instance* instance, int partition, U32 handle) {
+int SceneMgr__AttachInstanceToPartition(Instance* instance, int partition, U32 handle) {
     if (!lbl_803D6A08.attaching) return 0;
     Scene* scene;
     if (handle) {
-        Scene* scene = fn_8029ABE0(handle);
+        Scene* scene = SceneMgr__GetScene(handle);
         if (!scene) return 0;
         if (!scene->locked) {
             if (!scene->root) return 0;
@@ -552,7 +552,7 @@ int fn_8029B220(Instance* instance, int partition, U32 handle) {
     int result = 1;
     for (scene = lbl_803D6A08.used.head; scene; scene = scene->next) {
         if (scene->root && !(Root(scene)->flags & kSceneNode_Done)) {
-            if (!fn_8029B220(instance, partition, scene->handle)) result = 0;
+            if (!SceneMgr__AttachInstanceToPartition(instance, partition, scene->handle)) result = 0;
             Root(scene)->flags |= kSceneNode_Done;
         }
     }
@@ -562,7 +562,7 @@ int fn_8029B220(Instance* instance, int partition, U32 handle) {
 // Takes an instance out of a scene, or with handle 0 out of all.
 void SceneMgr__DetachInstance(Instance* instance, U32 handle) {
     if (handle) {
-        Scene* scene = fn_8029ABE0(handle);
+        Scene* scene = SceneMgr__GetScene(handle);
         if (!scene) return;
         if (scene->locked) return;
         if (!scene->root) return;
@@ -587,7 +587,7 @@ void SceneMgr__DetachInstance(Instance* instance, U32 handle) {
 // Is the instance in the scene, or with handle 0 in any?
 int SceneMgr__FindSceneOfInstance(Instance* instance, U32 handle) {
     if (handle) {
-        Scene* scene = fn_8029ABE0(handle);
+        Scene* scene = SceneMgr__GetScene(handle);
         if (!scene) return 0;
         if (!scene->root) return 0;
         return SceneMgr__IsInstanceInScene(instance, handle) != 0;
@@ -600,12 +600,12 @@ int SceneMgr__FindSceneOfInstance(Instance* instance, U32 handle) {
 // Chooses the partition of an instance again after it has moved.
 void SceneMgr__ReattachInstance(Instance* instance, U32 handle) {
     if (handle) {
-        Scene* scene = fn_8029ABE0(handle);
+        Scene* scene = SceneMgr__GetScene(handle);
         if (!scene) return;
         if (!scene->partitions) return;
         if (!SceneMgr__FindSceneOfInstance(instance, handle)) return;
         SceneMgr__DetachInstance(instance, handle);
-        fn_8029AEA0(instance, handle, 0);
+        SceneMgr__AttachInstance(instance, handle, 0);
         return;
     }
     Scene* scene;
@@ -619,14 +619,14 @@ void SceneMgr__ReattachInstance(Instance* instance, U32 handle) {
     }
 }
 
-// Goes through the scenes for their frustums: this gives the first one, fn_8029B6B0 the next, 0 at the end.
-Frustum* fn_8029B680() {
+// Goes through the scenes for their frustums: this gives the first one, SceneMgr__NextFrustum the next, 0 at the end.
+Frustum* SceneMgr__FirstFrustum() {
     SceneMgr* mgr = &lbl_803D6A08;
     mgr->iterator = mgr->used.head;
-    return fn_8029B6B0();
+    return SceneMgr__NextFrustum();
 }
 
-Frustum* fn_8029B6B0() {
+Frustum* SceneMgr__NextFrustum() {
     SceneMgr* mgr = &lbl_803D6A08;
     Scene* scene = mgr->iterator;
     Frustum* frustum;
@@ -639,7 +639,7 @@ Frustum* fn_8029B6B0() {
 }
 
 // Allocates the reserved bucket lists, which are kept when the scenes are removed.
-void fn_8029B6DC(int first, int opaque, int transparent, int last, int special) {
+void SceneMgr__ReserveBuckets(int first, int opaque, int transparent, int last, int special) {
     SceneMgr* mgr = &lbl_803D6A08;
     if (mgr->lists && mgr->lists == mgr->reservedLists) {
         mgr->lists = 0;
@@ -665,13 +665,13 @@ void fn_8029B6DC(int first, int opaque, int transparent, int last, int special) 
 }
 
 // Lets new scenes take the sizes of the reserved bucket lists.
-void fn_8029B7E8(int on) { lbl_803D6A08.useReserved = on; }
+void SceneMgr__UseReservedBuckets(int on) { lbl_803D6A08.useReserved = on; }
 
 // Is the point outside of all partitions that have a file of their own? The last partition is not looked at.
 // Always 1 for a level without such partitions.
-int fn_8029B7F4(Vec3f* point) {
+int SceneMgr__IsOutsidePartitions(Vec3f* point) {
     Scene* scene = SceneMgr__FindSceneByType(kSceneScreen);
-    if (!fn_8029D254(scene)) return 1;
+    if (!Scene__CullsPartitions(scene)) return 1;
     for (int i = 0; i < ((DatabaseTable*)scene->partitions)->count - 1; i++) {
         ScenePartition* partition = GetPartition(scene, i);
         if (partition->flags & kPartitionNoFile) continue;
@@ -688,8 +688,8 @@ struct SceneHead {
 };
 
 // Takes a scene from the free list and gives it a new handle, never 0.
-Scene* fn_8029B984() {
-    Scene* scene = (Scene*)fn_801BBBB8(&lbl_803D6A08.free);
+Scene* SceneMgr__AllocScene() {
+    Scene* scene = (Scene*)SList__PopFront(&lbl_803D6A08.free);
     Scene* result = 0;
     if (scene) {
         memset(scene, 0, sizeof(Scene));
@@ -706,7 +706,7 @@ Scene* fn_8029B984() {
 SceneNode* SceneMgr__AllocSceneNode() {
     for (int i = 0; i < lbl_803D6A08.nodeCount; i++) {
         if (lbl_803D6A08.nodes[i].flags & kSceneNode_Used) continue;
-        fn_80281F58(&lbl_803D6A08.nodes[i]);
+        SceneNode__Init(&lbl_803D6A08.nodes[i]);
         lbl_803D6A08.nodes[i].flags |= kSceneNode_Used;
         return &lbl_803D6A08.nodes[i];
     }
@@ -714,10 +714,10 @@ SceneNode* SceneMgr__AllocSceneNode() {
 }
 
 // Forgets which scenes were drawn, at the beginning of a frame.
-void fn_8029BAB8() { lbl_803D6B0C.sceneCount = 0; }
+void RenderStats__BeginFrame() { lbl_803D6B0C.sceneCount = 0; }
 
 // Counts the frame and adds up the counters of its scenes.
-void fn_8029BAC8() {
+void RenderStats__EndFrame() {
     FrameCounters* frame = &lbl_803D6B0C;
     lbl_803D6B0C.frame++;
     if (frame->sceneCount == 1) {
@@ -749,14 +749,14 @@ void fn_8029BAC8() {
 }
 
 // Notes that a scene is drawn in this frame and clears its counters.
-void fn_8029BCC8(Scene* scene) {
+void RenderStats__AddScene(Scene* scene) {
     FrameCounters* frame = &lbl_803D6B0C;
     frame->scenes[frame->sceneCount++] = scene;
     memset(&scene->stats, 0, sizeof(SceneStats));
 }
 
-// How fn_8029CDB4 chooses the partitions to draw: 0 those around the camera, 1 all of them blinking, 2 all, above 2 as 0
+// How Scene__UpdatePartitionVolumes chooses the partitions to draw: 0 those around the camera, 1 all of them blinking, 2 all, above 2 as 0
 // but with outlines.
-void fn_8029BD18(int mode) { lbl_803D6A08.partitionMode = mode; }
+void SceneMgr__SetPartitionMode(int mode) { lbl_803D6A08.partitionMode = mode; }
 
 }

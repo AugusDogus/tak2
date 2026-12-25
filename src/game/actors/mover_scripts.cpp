@@ -7,15 +7,15 @@
 #include "game/script.h"
 
 extern "C" {
-void FleeInsidePaths(CMover* mover, CActor* from, float speed) asm("fn_801F68EC");
-void ReturnToPath(CMover* mover, float speed, int direction, int* backwards, int* done) asm("fn_801F820C");
-void MoveBackward(CMover* mover, float speed) asm("fn_801E8BF0");
-int FindPits(CMover* mover, const Flags& ignoredLayers, float radius, float drop) asm("fn_801EA1A8");
-int FindObstacles(CMover* mover, float length, float height) asm("fn_801F09EC");
-void Mount(CMover* rider, CMover* mount) asm("fn_801E5C38");
-void Dismount(CMover* rider) asm("fn_801E5CE4");
-void SetSeatOffset(CMover* mount, Vec3f* offset) asm("fn_801E5D38");
-float FindFreeHeading(CMover* mover, float heading, float length, float drop) asm("fn_801F3434");
+void FleeInsidePaths(CMover* mover, CActor* from, float speed) asm("CMover__FleeActor_InsidePaths");
+void ReturnToPath(CMover* mover, float speed, int direction, int* backwards, int* done) asm("CMover__ReturnToPath");
+void MoveBackward(CMover* mover, float speed) asm("CMover__MoveBackward");
+int FindPits(CMover* mover, const Flags& ignoredLayers, float radius, float drop) asm("CMover__AvoidPit");
+int FindObstacles(CMover* mover, float length, float height) asm("CMover__AvoidObstacle");
+void Mount(CMover* rider, CMover* mount) asm("CMover__Mount");
+void Dismount(CMover* rider) asm("CMover__Dismount");
+void SetSeatOffset(CMover* mount, Vec3f* offset) asm("CMover__SetSeatOffset");
+float FindFreeHeading(CMover* mover, float heading, float length, float drop) asm("CMover__AdjustHeadingToAvoidObstacles");
 }
 
 static inline CMover* Mover(ts_Actor* ts) { return (CMover*)ts->actorInfo.actor; }
@@ -57,7 +57,7 @@ void Mover__ReturnToPath(ts_Actor* ts, int thread) {
 
 void Mover__MoveForward(ts_Actor* ts, int thread) {
     float speed = ts_PopFloat(ts, thread);
-    CMover_MoveForward(Mover(ts), speed);
+    CMover__MoveForward(Mover(ts), speed);
 }
 
 void Mover__MoveBackward(ts_Actor* ts, int thread) {

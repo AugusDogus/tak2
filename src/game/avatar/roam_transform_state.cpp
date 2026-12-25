@@ -12,9 +12,9 @@ enum {
 };
 
 extern "C" {
-void fn_8013DEC4(AvatarRoamState* self, float x, float y, float maxSpeed);
-void fn_80140B64(AvatarRoamTuning* self, AvatarRoamForm* form);
-void fn_80140BC0(AvatarRoamTuning* self, AvatarAirTuning* air);
+void AvatarRoamState__SteerFromStick(AvatarRoamState* self, float x, float y, float maxSpeed);
+void AvatarRoamTuning__SetForm(AvatarRoamTuning* self, AvatarRoamForm* form);
+void AvatarRoamTuning__SetAir(AvatarRoamTuning* self, AvatarAirTuning* air);
 }
 
 extern template struct FunctorA<AvatarRoamTransform>;
@@ -38,19 +38,19 @@ void AvatarRoamTransform::Init()
 void AvatarRoamTransform::TuningChanged() {}
 
 // Handler for pressing input 4: once the avatar is on the ground.
-extern "C" void fn_8013E620(AvatarRoamTransform* self)
+extern "C" void AvatarRoamTransform__OnButton(AvatarRoamTransform* self)
 {
     if (AvatarGetScriptVarInt((char*)(CAvatar*)self->avatar, "onGround", 0)) {
-        CAvatar_StartAnimation(self->avatar, kAnimTransformLanded, 1, 1, 0, 1);
-        CActor_SetAnimScriptVarInt((char*)(CAvatar*)self->avatar, "onGround", 0, 0);
+        CAvatar__StartAnimation(self->avatar, kAnimTransformLanded, 1, 1, 0, 1);
+        CActor__SetAnimScriptVarInt((char*)(CAvatar*)self->avatar, "onGround", 0, 0);
     }
 }
 
 void AvatarRoamTransform::Begin()
 {
-    fn_80140B64(&mode->tuning, &mode->tuning.Upright);
-    fn_80140BC0(&mode->tuning, &mode->tuning.StandardAir);
-    fn_8010F194(avatar, &inputs);
+    AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Upright);
+    AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.StandardAir);
+    CAvatar__SetInputMap(avatar, &inputs);
     step = -1;
     LazyValueBase* control = avatar->control;
     S32 on = 1;
@@ -61,26 +61,26 @@ void AvatarRoamTransform::Begin()
 void AvatarRoamTransform::BeginStep(F32 dt)
 {
     if (avatar->inventory->guise != step) {
-        CAvatar_StartAnimation(avatar, kAnimTransform, 1, 1, 0, 1);
+        CAvatar__StartAnimation(avatar, kAnimTransform, 1, 1, 0, 1);
         step = avatar->inventory->guise;
         time = gTime.prevTime;
-        ParticleEffect_Spawn("transform", &avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-        Sfx_Play3DAtPos("transform", &avatar->CActor::pos, 0);
+        ParticleEffect__Spawn("transform", &avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        Sfx__Play3DAtPos("transform", &avatar->CActor::pos, 0);
     }
-    fn_80131DD0((char*)(AvatarModeRoam*)mode);
+    AvatarModeRoam__BeginStep((char*)(AvatarModeRoam*)mode);
 }
 
-void AvatarRoamTransform::AfterSteps() { fn_80136478(mode); }
+void AvatarRoamTransform::AfterSteps() { AvatarModeRoam__AfterSteps(mode); }
 void AvatarRoamTransform::End() {}
 void AvatarRoamTransform::AvatarState_v13() {}
 
 extern "C" {
 // Stick handler: moves with at most 5 units per second.
-void fn_8013E82C(AvatarRoamTransform* self, float x, float y) { fn_8013DEC4(self, x, y, 5.0f); }
+void AvatarRoamTransform__OnStick(AvatarRoamTransform* self, float x, float y) { AvatarRoamState__SteerFromStick(self, x, y, 5.0f); }
 
 // The next three are in the table of guises, for the chicken, the rhino and the sheep. They turn an animation of the
 // avatar into the one of the animal, -1 if it has none.
-int fn_8013E854(int animation)
+int Guise__MapChickenAnimation(int animation)
 {
     switch (animation) {
     case kAnimTransform: return 0xA00;
@@ -98,7 +98,7 @@ int fn_8013E854(int animation)
     return -1;
 }
 
-int fn_8013E908(int animation)
+int Guise__MapRhinoAnimation(int animation)
 {
     switch (animation) {
     case kAnimTransform: return 0xC00;
@@ -116,7 +116,7 @@ int fn_8013E908(int animation)
     return -1;
 }
 
-int fn_8013E9BC(int animation)
+int Guise__MapSheepAnimation(int animation)
 {
     switch (animation) {
     case kAnimTransform: return 0x1400;

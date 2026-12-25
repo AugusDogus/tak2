@@ -13,12 +13,12 @@
 
 extern "C" {
 extern F32 lbl_80406F70;            // pi / 2
-extern const F32 lbl_8037CCC8[8];   // 0, 10, 30, 60, 90, 120, 150, 180: degrees to both sides that fn_801F3434 tries
+extern const F32 lbl_8037CCC8[8];   // 0, 10, 30, 60, 90, 120, 150, 180: degrees to both sides that CMover__AdjustHeadingToAvoidObstacles tries
 extern char lbl_80344EA0[];         // vtable of PooledObject
 extern char lbl_80344E50[];         // vtable of PooledListChunk
 }
 
-// Result of fn_802DD678 (water surfaces) and fn_802FC184 (water pools).
+// Result of Water__CastSegment (water surfaces) and Water__CastSegmentPools (water pools).
 struct WaterHit {
     Vec3f pos;
     Vec3f normal;
@@ -152,7 +152,7 @@ static inline ObbShape* BoxOf(ActorInterface& i) { return (ObbShape*)i.ActorInte
 
 // Turns a heading by growing steps to both sides until a probe of length `len` hits nothing and has ground without water at most
 // `drop` below its end. Returns the heading unchanged if there is none.
-extern "C" float fn_801F3434(CMover* self, float yaw, float len, float drop)
+extern "C" float CMover__AdjustHeadingToAvoidObstacles(CMover* self, float yaw, float len, float drop)
 {
     Vec3f from, ahead;
     gCollision->pool.Rewind();
@@ -183,7 +183,7 @@ extern "C" float fn_801F3434(CMover* self, float yaw, float len, float drop)
                 blocked = !Cast(q, hit);
                 if (!blocked) {
                     WaterHit water;
-                    if (fn_802DD678(gWater, &s, &water, 0) || fn_802FC184(gSplashes, &s, &water, 0) != -1) {
+                    if (Water__CastSegment(gWater, &s, &water, 0) || Water__CastSegmentPools(gSplashes, &s, &water, 0) != -1) {
                         if (hit.pos.y < water.pos.y) blocked = true;
                     }
                     if (!blocked) return angle;
@@ -198,7 +198,7 @@ extern "C" float fn_801F3434(CMover* self, float yaw, float len, float drop)
 // Probes n directions around the mover, 36 if n is not in 1 to 36: a direction is free when a horizontal segment of length `len` hits
 // nothing and has ground without water at most `drop` below its end. Returns the free angle that is nearest to the present heading
 // and to the middle of its run of free directions, or the heading if no direction or every direction is free.
-extern "C" float fn_801F488C(CMover* self, int n, float len, float drop)
+extern "C" float CMover__FindBestEscapeAngle(CMover* self, int n, float len, float drop)
 {
     int runs = 0;
     if (n < 1 || n > 36) n = 36;
@@ -234,7 +234,7 @@ extern "C" float fn_801F488C(CMover* self, int n, float len, float drop)
             blocked[i] = !Cast(q, hit);
             if (!blocked[i]) {
                 WaterHit water;
-                if (fn_802DD678(gWater, &s, &water, 0) || fn_802FC184(gSplashes, &s, &water, 0) != -1) {
+                if (Water__CastSegment(gWater, &s, &water, 0) || Water__CastSegmentPools(gSplashes, &s, &water, 0) != -1) {
                     groundY = hit.pos.y;
                     if (groundY < water.pos.y) blocked[i] = 1;
                 }
@@ -319,7 +319,7 @@ static inline int Between(const Vec3f& p, const Vec3f& a, const Vec3f& b, float 
 
 // Runs away from `from` without leaving the corridor between its path and the mate of that path (unk_10 and unk_14, set by
 // PathFollower__SetupBoundingMatePaths). Several results are not used.
-extern "C" void fn_801F68EC(CMover* self, CMover* from, float speed)
+extern "C" void CMover__FleeActor_InsidePaths(CMover* self, CMover* from, float speed)
 {
     Vec3f pos = self->CActor::pos;
     Vec3f sideDir, sidePt, otherDir, otherPt, next, a, b;
@@ -327,7 +327,7 @@ extern "C" void fn_801F68EC(CMover* self, CMover* from, float speed)
     int inside = 1;
     float turnSpeed = 3.14f;
     if (!self->unk_10) {
-        CMover_MoveForward(self, 0.0f);
+        CMover__MoveForward(self, 0.0f);
         return;
     }
     Path* side;     // the nearer border
@@ -416,7 +416,7 @@ extern "C" void fn_801F68EC(CMover* self, CMover* from, float speed)
         }
     }
     if (outside || !inside) {
-        fn_80205D20(self, yaw, turnSpeed, 0.0f, 0.0f);
+        CSimple__RotateToYAngleRotVel(self, yaw, turnSpeed, 0.0f, 0.0f);
     } else {
         Mat33 m;
         m.SetIdentity();
@@ -427,15 +427,15 @@ extern "C" void fn_801F68EC(CMover* self, CMover* from, float speed)
         a = side->EvaluateAtDistance(side->GetNearestDistance(next));
         b = other->EvaluateAtDistance(other->GetNearestDistance(next));
         nextWidthSq = LenSq(a - b);
-        if (Between(next, a, b, nextWidthSq)) fn_80205D20(self, yaw, turnSpeed, 0.0f, 0.0f);
+        if (Between(next, a, b, nextWidthSq)) CSimple__RotateToYAngleRotVel(self, yaw, turnSpeed, 0.0f, 0.0f);
     }
-    if (!inside) CMover_MoveForward(self, 0.0f);
-    else CMover_MoveForward(self, speed);
+    if (!inside) CMover__MoveForward(self, 0.0f);
+    else CMover__MoveForward(self, speed);
 }
 
 // Steers the mover back to its path, to a point ahead that is farther along the path the nearer the mover is. mode 1 always goes forward,
 // mode 2 always backward, another one the way it faces. *back tells that it goes backward, *done that it is within 1 of the path.
-extern "C" void fn_801F820C(CMover* self, float speed, int mode, S32* back, S32* done)
+extern "C" void CMover__ReturnToPath(CMover* self, float speed, int mode, S32* back, S32* done)
 {
     Path* path = self->path;
     *back = 0;
@@ -460,15 +460,15 @@ extern "C" void fn_801F820C(CMover* self, float speed, int mode, S32* back, S32*
         self->distance = t;
         *done = 1;
     } else {
-        fn_80205D20(self, Atan2(target.x - pos.x, target.Ref().z - pos.z), 2.0f, 0.0f, 0.0f);
-        CMover_MoveForward(self, speed);
+        CSimple__RotateToYAngleRotVel(self, Atan2(target.x - pos.x, target.Ref().z - pos.z), 2.0f, 0.0f, 0.0f);
+        CMover__MoveForward(self, speed);
         *done = 0;
     }
 }
 
 // Sets percentSubmerged from the water above or in the box of the model and returns the buoyancy, an acceleration upward. An actor
 // that is fully under water counts as dry when there is something between it and the surface.
-extern "C" float fn_801F85D8(CMover* self)
+extern "C" float CMover__UpdateBuoyancy(CMover* self)
 {
     WaterHit water;
     Vec3f top = self->CActor::pos;
@@ -476,7 +476,7 @@ extern "C" float fn_801F85D8(CMover* self)
     bottom.y = self->ts->box.lo.y;
     top.y += 1000.0f;
     Segment s(bottom, top);
-    if (fn_802DD678(gWater, &s, &water, 0) || fn_802FC184(gSplashes, &s, &water, 0) != -1) {
+    if (Water__CastSegment(gWater, &s, &water, 0) || Water__CastSegmentPools(gSplashes, &s, &water, 0) != -1) {
         if (Y(water.pos) < self->ts->box.hi.y)
             self->percentSubmerged = 1.0f - (self->ts->box.hi.y - Y(water.pos)) / (self->ts->box.hi.y - self->ts->box.lo.y);
         else
@@ -502,16 +502,16 @@ extern "C" float fn_801F85D8(CMover* self)
 }
 
 // Creates the navigator on first use; returns whether there is one.
-extern "C" int fn_801F8B64(CMover* self)
+extern "C" int CMover__EnsureNavigator(CMover* self)
 {
-    if (!self->navigator) self->navigator = (MoverNavigator*)fn_801F9DC8(Heap_New(sizeof(MoverNavigator)), self);
+    if (!self->navigator) self->navigator = (MoverNavigator*)MoverNavigator__ctor(Heap_New(sizeof(MoverNavigator)), self);
     int r = 1;
     if (!self->navigator) r = 0;
     return r;
 }
 
 // Friction between two surface types, from tables\SurfSurf.tbd.
-extern "C" float fn_801F8BC0(CMover* self, int surface, int ground)
+extern "C" float CMover__GetSurfaceFriction(CMover* self, int surface, int ground)
 {
     SurfacePair* pair = (SurfacePair*)SurfSurf__GetPairCell(&lbl_803D3C58, surface, ground);
     if (pair) return pair->cog * 2.0f;
@@ -519,7 +519,7 @@ extern "C" float fn_801F8BC0(CMover* self, int surface, int ground)
 }
 
 // Name of the surface that the mover stands on, 0 in the air.
-extern "C" const char* fn_801F8C04(CMover* self)
+extern "C" const char* CMover__GetGroundSurfaceName(CMover* self)
 {
     const char* name;
     if (self->onGround) name = gSurfaces->GetEntryName(self->groundSurface);

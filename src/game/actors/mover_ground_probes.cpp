@@ -63,7 +63,7 @@ static inline PooledListChunk* FindInList(CCollisionMgr* mgr, CStageEntity* quer
     MarkPool* p = &mgr->pool;
     PooledListChunk* n = CCollisionMgr::NewResult(p);
     if (!n) return 0;
-    fn_8021D828(mgr, n, p, query, list, list->head);
+    CCollisionMgr__CastList(mgr, n, p, query, list, list->head);
     if (!n->items) {
         PoolDelete(n);
         n = 0;
@@ -74,7 +74,7 @@ static inline PooledListChunk* FindInList(CCollisionMgr* mgr, CStageEntity* quer
 extern "C" {
 // Sets the speed along the heading. On the ground the velocity follows the slope the mover stands on, unless it is moving up;
 // otherwise only x and z change.
-void CMover_MoveForward(CMover* self, float speed)
+void CMover__MoveForward(CMover* self, float speed)
 {
     if (self->onGround && !(self->vel.Ref().y > 0.0f)) {
         Vec3f v(0.0f, 0.0f, speed);
@@ -90,7 +90,7 @@ void CMover_MoveForward(CMover* self, float speed)
 }
 
 // Mover__MoveBackward: sets x and z of the velocity against the heading.
-void fn_801E8BF0(CMover* self, float speed)
+void CMover__MoveBackward(CMover* self, float speed)
 {
     Vec3f& angles = self->angles;
     Vec3f& vel = self->vel;
@@ -99,7 +99,7 @@ void fn_801E8BF0(CMover* self, float speed)
 }
 
 // Mover__PlaceOnGround: puts the actor `offset` above the ground, which is looked for from one unit above it downwards.
-void fn_801E8C54(CActor* self, float offset)
+void CActor__PlaceOnGround(CActor* self, float offset)
 {
     gCollision->pool.Rewind();
     CQueryXZ query;
@@ -114,7 +114,7 @@ static inline float AngleDiff(float a, float b) { return WrapPi(a - b); }
 
 // Mover__AlignWithGround: turns the pitch by a fifth of the way to the slope between two points of the ground, `front` and `back`
 // along the forward axis. Nothing happens if there is no ground or the new pitch is above 20 degrees.
-void fn_801E9488(CSimple* self, float front, float back)
+void CSimple__AlignWithGround(CSimple* self, float front, float back)
 {
     gCollision->pool.Rewind();
     CQueryXZ query;
@@ -135,12 +135,12 @@ void fn_801E9488(CSimple* self, float front, float back)
     if (Abs(AngleDiff(0.0f, pitch)) > Rad(20.0f)) return;
     // Both branches are the same in the original.
     if (Abs(AngleDiff(0.0f, pitch)) < Rad(5.0f))
-        fn_80205600(self, pitch);
+        CSimple__SetAngleX(self, pitch);
     else
-        fn_80205600(self, pitch);
+        CSimple__SetAngleX(self, pitch);
 }
 
-// One direction of fn_801EA1A8: a ray of length `radius` along the forward axis of `dir`, and if that is free, one from its end down
+// One direction of CMover__AvoidPit: a ray of length `radius` along the forward axis of `dir`, and if that is free, one from its end down
 // by `drop`. The bit is set for an obstacle, for a missing floor, for a floor under water and for one with a surface that the
 // mover avoids. The last two clear the bits of the directions before. SET is = for the first direction and |= for the others.
 #define PROBE_DIRECTION(bit, SET) \
@@ -162,7 +162,7 @@ void fn_801E9488(CSimple* self, float front, float back)
             blocked SET bit; \
         } else { \
             WaterHit water; \
-            if (fn_802DD678(gWater, &seg, &water, 0) || fn_802FC184(gSplashes, &seg, &water, 0) != -1) { \
+            if (Water__CastSegment(gWater, &seg, &water, 0) || Water__CastSegmentPools(gSplashes, &seg, &water, 0) != -1) { \
                 if (!(hit.pos.y >= water.pos.y)) blocked = bit; \
             } else { \
                 for (int i = 0; i < ((const Array<S32>&)self->unk_5A4).Count(); i++) \
@@ -176,7 +176,7 @@ void fn_801E9488(CSimple* self, float front, float back)
 // Mover__AvoidPit: looks for obstacles and pits around the front of the mover. Bits 0 to 4 are the directions from -60 to 60 degrees
 // in steps of 30 (positive to +x), bits 5 and 6 say that there is no ground within `drop` under the lower front corners of the
 // box at +x and -x. The rays forward do not see the layers in ignoredLayers.
-int fn_801EA1A8(CMover* self, const Flags* ignoredLayers, float radius, float drop)
+int CMover__AvoidPit(CMover* self, const Flags* ignoredLayers, float radius, float drop)
 {
     Mat33 dir, turn;
     Vec3f start, left, right, end;
@@ -204,7 +204,7 @@ int fn_801EA1A8(CMover* self, const Flags* ignoredLayers, float radius, float dr
     around.includeMask = kLayer10000000;
     PooledListChunk* list = gCollision->Find(&around);
     if (list)
-        for (Contact* c = Contact::First(list); c; c = c->next) fn_8023DEF8(&nearActors, c->b);
+        for (Contact* c = Contact::First(list); c; c = c->next) ActorList__Add(&nearActors, c->b);
     gCollision->pool.Rewind();
 
     turn.SetIdentity();
@@ -247,7 +247,7 @@ static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.G
 
 // Mover__AvoidObstacle: looks for the static world around the front of the mover, `height` above the bottom of its box. Bits 16
 // to 20 are the directions from -60 to 60 degrees in steps of 30 (positive to +x) in which something is nearer than `length`.
-int fn_801F09EC(CMover* self, float length, float height)
+int CMover__AvoidObstacle(CMover* self, float length, float height)
 {
     int blocked = 0;
     Mat33 dir;

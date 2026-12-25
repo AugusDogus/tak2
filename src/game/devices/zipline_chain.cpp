@@ -21,15 +21,15 @@ extern S32 lbl_80405B98, lbl_80405B9C, lbl_80405BA0;
 
 int SetChainName(BoneChain* self, const char* name) asm("BoneChain__SetName");
 int FindBoneByName(Skeleton* skeleton, GP(Bone)* bone, const char* name) asm("Skeleton__FindBoneByName");
-U32 CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter_Create");
-int KillEmitter(U32 emitter) asm("ParticleEmitter_Kill");
+U32 CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
 // Ordinary calls: the compiler reorders those to the functions it knows.
 float CallCos(float) asm("cosf");
 float CallSin(float) asm("sinf");
 
 void fn_800AEC44(ZiplineChain* self);
 void fn_800AEC48();
-Vec3f* fn_800AFFF4(ZiplineChain* self, float t);
+Vec3f* ZiplineChain__GetPoint(ZiplineChain* self, float t);
 }
 
 static inline float Fabs(float x) { return __builtin_fabs(x); }
@@ -63,9 +63,9 @@ static inline float SwingAngle(const Vec2f& v) { return Atan2(v.x, -v.y); }
 
 extern "C" {
 // Constructor.
-ZiplineChain* fn_800AEB94(ZiplineChain* self)
+ZiplineChain* ZiplineChain__ctor(ZiplineChain* self)
 {
-    BoneChain* base = (BoneChain*)fn_8023E714(self);
+    BoneChain* base = (BoneChain*)BoneChain__ctor_8023E714(self);
     self->rest = 0;
     OFF(void*, self, 0x34) = lbl_803686E0;
     fn_800AEC44((ZiplineChain*)base);
@@ -96,7 +96,7 @@ int ZiplineChain::ClearBones()
 extern "C" {
 // Builds the chain from the bones "<name>1", "<name>2", ... of a model and sets the defaults of the settings. world is
 // the matrix of the model if it is 0. Returns 0 after an error.
-int fn_800AEC94(ZiplineChain* self, Instance* model, const char* name, const Mtx44* world)
+int ZiplineChain__Init(ZiplineChain* self, Instance* model, const char* name, const Mtx44* world)
 {
     char boneName[0x18];
     PORT_TEMP0(GP(Bone), bone);
@@ -152,7 +152,7 @@ int fn_800AEC94(ZiplineChain* self, Instance* model, const char* name, const Mtx
 
 // Hangs the rope between two points (without the second one: 10 along x and 3 down). The links are spread evenly, the
 // last bone keeps its length. Then makes the effect at the transfer point.
-void fn_800AEEE8(ZiplineChain* self, const Vec3f* from, const Vec3f* to)
+void ZiplineChain__Hang(ZiplineChain* self, const Vec3f* from, const Vec3f* to)
 {
     self->start = *from;
     self->end = *to;
@@ -189,7 +189,7 @@ void fn_800AEEE8(ZiplineChain* self, const Vec3f* from, const Vec3f* to)
 }
 
 // Hangs a load on the rope, at the place nearest to a point.
-void fn_800AF69C(ZiplineChain* self, const Vec3f* point, float mass)
+void ZiplineChain__AttachLoad(ZiplineChain* self, const Vec3f* point, float mass)
 {
     Vec3f nearest = ClosestOnLine(self->start, self->end, *point);
     self->loadPos = (nearest - self->start).Length() / self->length;
@@ -201,7 +201,7 @@ void fn_800AF69C(ZiplineChain* self, const Vec3f* point, float mass)
 }
 
 // Moves the load along the rope.
-void fn_800AF8D8(ZiplineChain* self, float distance)
+void ZiplineChain__MoveLoad(ZiplineChain* self, float distance)
 {
     self->loadPos += distance / self->length;
     self->loadPos = Max(self->loadPos, 0.0f);
@@ -209,7 +209,7 @@ void fn_800AF8D8(ZiplineChain* self, float distance)
 }
 
 // Pulls a rope without a load out as far as it goes, in the direction from a point to the start of the rope.
-void fn_800AF930(ZiplineChain* self, const Vec3f* from)
+void ZiplineChain__Pull(ZiplineChain* self, const Vec3f* from)
 {
     if (self->loadMass != 0.0f) return;
     Vec3f d = self->start - *from;
@@ -235,7 +235,7 @@ void fn_800AF930(ZiplineChain* self, const Vec3f* from)
 }
 
 // Takes the load off, the rope goes on swinging around its middle.
-void fn_800AFCD8(ZiplineChain* self)
+void ZiplineChain__ReleaseLoad(ZiplineChain* self)
 {
     float value = 0.5f;     // one variable for both numbers: one register in the original
     self->loadPos = value;
@@ -247,7 +247,7 @@ void fn_800AFCD8(ZiplineChain* self)
 }
 
 // Has the load reached one of the ends?
-int fn_800AFD0C(ZiplineChain* self)
+int ZiplineChain__LoadAtEnd(ZiplineChain* self)
 {
     float t = self->loadPos;
     if (t == 0.0f) return 1;
@@ -256,7 +256,7 @@ int fn_800AFD0C(ZiplineChain* self)
 }
 
 // A tenth of the velocity of the swing, in the world: what the load keeps when it lets go.
-Vec3f* fn_800AFD88(ZiplineChain* self)
+Vec3f* ZiplineChain__GetSwingVelocity(ZiplineChain* self)
 {
     if (!lbl_80405B98) lbl_80405B98 = 1;
     const Vec2f& vel = self->swing.vel;
@@ -271,10 +271,10 @@ Vec3f* fn_800AFD88(ZiplineChain* self)
 }
 
 // Place of the load.
-Vec3f* fn_800AFE64(ZiplineChain* self) { return fn_800AFFF4(self, self->loadPos); }
+Vec3f* ZiplineChain__GetLoadPoint(ZiplineChain* self) { return ZiplineChain__GetPoint(self, self->loadPos); }
 
 // The point nearest to another one on the straight line through the ends of the rope.
-Vec3f* fn_800AFE88(ZiplineChain* self, const Vec3f* point)
+Vec3f* ZiplineChain__ClosestPoint(ZiplineChain* self, const Vec3f* point)
 {
     if (!lbl_80405B9C) lbl_80405B9C = 1;
     lbl_803BF764 = ClosestOnLine(self->start, self->end, *point);
@@ -282,7 +282,7 @@ Vec3f* fn_800AFE88(ZiplineChain* self, const Vec3f* point)
 }
 
 // Point of the hanging rope at t, 0 to 1.
-Vec3f* fn_800AFFF4(ZiplineChain* self, float t)
+Vec3f* ZiplineChain__GetPoint(ZiplineChain* self, float t)
 {
     int i = (int)((float)self->count * t);
     if (i < 0) {
@@ -305,7 +305,7 @@ Vec3f* fn_800AFFF4(ZiplineChain* self, float t)
 
 // The player pushes to swing, x is the stick. A push that works against a fast swing far out stalls until the stick is
 // back in the middle.
-void fn_800B01E0(ZiplineChain* self, float x)
+void ZiplineChain__Push(ZiplineChain* self, float x)
 {
     if (x > 0.8f) x = 0.8f;
     else if (x < -0.8f) x = -0.8f;
@@ -327,7 +327,7 @@ void fn_800B01E0(ZiplineChain* self, float x)
 
 // Start of a step: how far the rope can sag at the place of the load, less near its ends. When the limit grows the swing
 // grows with it.
-void fn_800B03A8(ZiplineChain* self)
+void ZiplineChain__BeginStep(ZiplineChain* self)
 {
     self->prevSwing.pos = self->swing.pos;
     self->prevSwing.vel = self->swing.vel;
@@ -349,7 +349,7 @@ void fn_800B03A8(ZiplineChain* self)
 }
 
 // One step of the swing.
-void fn_800B0534(ZiplineChain* self, float dt)
+void ZiplineChain__Step(ZiplineChain* self, float dt)
 {
     if (dt == 0.0f) return;
     if (self->loadMass == 0.0f) {

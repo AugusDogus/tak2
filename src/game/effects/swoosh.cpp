@@ -29,41 +29,41 @@ extern Mtx44 lbl_803D5F38;          // identity matrix
 
 void SwooshStreak__FreeLibraryAssets(int library);
 void SwooshStreak__KillLibraryStreaks(int library);
-int fn_802A0EB0(int library, int index, Vec3f* from, Vec3f* to, float detail);
-SwooshGenerator* fn_802A1768(SwooshGenerator* self);
+int SwooshStreak__CreateFromDef(int library, int index, Vec3f* from, Vec3f* to, float detail);
+SwooshGenerator* SwooshGenerator__Construct(SwooshGenerator* self);
 void SwooshGenerator__Destroy(SwooshGenerator* self, int flags);
-void fn_802A1900(SwooshGenerator* self, SwooshGeneratorDef* def, int library, Vec3f* center, int copyCenter);
-void fn_802A19BC(SwooshGenerator* self, SwooshGeneratorDef* def);
-void fn_802A1B94(SwooshGenerator* self, SwooshGeneratorDef* def);
-void fn_802A1BE4(SwooshGenerator* self, SwooshGeneratorDef* def);
-int fn_802A1D20(SwooshGenerator* self, float dt);
-int fn_802A1F68(SwooshGenerator* self, float dt);
-int fn_802A2520(SwooshGenerator* self, float dt);
-void fn_802A2784(SwooshGenerator* self);
-SwooshStreak* fn_802A2830(SwooshDef* def, int library, float detail, int count, Color* color, float alpha, float life, int additive, float range);
-void fn_802A2C8C(SwooshStreak* self, float dt);
-void fn_802A3A04(SwooshStreak* self, float dt);
-void fn_802A3DD8(SwooshStreak* self, float dt, Vec3f* ends);
-void fn_802A3FD0(SwooshStreak* self, SwooshPoint* a, SwooshPoint* b);
-void fn_802A470C(SwooshStreak* self, float dt);
+void SwooshGenerator__Init(SwooshGenerator* self, SwooshGeneratorDef* def, int library, Vec3f* center, int copyCenter);
+void SwooshGenerator__InitSpirals(SwooshGenerator* self, SwooshGeneratorDef* def);
+void SwooshGenerator__InitRings(SwooshGenerator* self, SwooshGeneratorDef* def);
+void SwooshGenerator__CreateSwooshes(SwooshGenerator* self, SwooshGeneratorDef* def);
+int SwooshGenerator__Advance(SwooshGenerator* self, float dt);
+int SwooshGenerator__AdvanceSpirals(SwooshGenerator* self, float dt);
+int SwooshGenerator__AdvanceRings(SwooshGenerator* self, float dt);
+void SwooshGenerator__Stop(SwooshGenerator* self);
+SwooshStreak* SwooshStreak__Create(SwooshDef* def, int library, float detail, int count, Color* color, float alpha, float life, int additive, float range);
+void SwooshStreak__Advance(SwooshStreak* self, float dt);
+void SwooshStreak__AddFramePoint(SwooshStreak* self, float dt);
+void SwooshStreak__AddPoint(SwooshStreak* self, float dt, Vec3f* ends);
+void SwooshStreak__AddCurvePoints(SwooshStreak* self, SwooshPoint* a, SwooshPoint* b);
+void SwooshStreak__BuildFromArc(SwooshStreak* self, float dt);
 void SwooshStreak__FreeEntry(SwooshStreak* self);
-Vec3f fn_802A49D8(SwooshPoint* point, Vec3f* neighbour);
-void fn_802A4C90(unsigned id);
-void fn_802A4D0C(unsigned id, int now);
-int fn_802A4D94(unsigned id);
-float fn_802A4F04(SwooshDef* def, int curve, float t);
-void fn_802A507C(SwooshDef* def, U8* color, float t);
-float fn_802A5174(float value, int variance);
+Vec3f SwooshPoint__GetTangent(SwooshPoint* point, Vec3f* neighbour);
+void SwooshStreak__Start(unsigned id);
+void SwooshStreak__Stop(unsigned id, int now);
+int SwooshStreak__Free(unsigned id);
+float SwooshDef__EvalCurve(SwooshDef* def, int curve, float t);
+void SwooshDef__MixColor(SwooshDef* def, U8* color, float t);
+float Swoosh__RandomVary(float value, int variance);
 
-int FindSwoosh(const char* name, int* library, int* index) asm("fn_8028D150");
-int FindSwooshGenerator(const char* name, int* library, int* index) asm("fn_8028D180");
-Vec3f GetBoneStart(void* actor, int bone) asm("fn_8023BF5C");
+int FindSwoosh(const char* name, int* library, int* index) asm("ParticleMgr__FindSwoosh");
+int FindSwooshGenerator(const char* name, int* library, int* index) asm("ParticleMgr__FindSwooshGenerator");
+Vec3f GetBoneStart(void* actor, int bone) asm("CActor__GetBoneStartPos");
 void* memset_varargs(void*, int, ...) asm("memset");
-void SetTexture(void* model, int stage, short texture, int tevMode, int wrapS, int wrapT, int filter, int blend) asm("fn_802BDD70");
-void AddStrip(void* model, U16* indices, unsigned short count) asm("fn_802BDA0C");
+void SetTexture(void* model, int stage, short texture, int tevMode, int wrapS, int wrapT, int filter, int blend) asm("ProcModel__SetLayer");
+void AddStrip(void* model, U16* indices, unsigned short count) asm("ProcModel__AddStrip");
 }
 
-static inline SwooshDef* GetSwooshDef(int library, int index) { return (SwooshDef*)fn_8028E860(library, index); }
+static inline SwooshDef* GetSwooshDef(int library, int index) { return (SwooshDef*)ParticleMgr__GetSwooshDef(library, index); }
 
 // The pool and the list destroy a generator with SwooshGenerator__Destroy.
 template <> inline void NodePool<SwooshGenerator>::Free(SwooshGenerator* p)
@@ -101,7 +101,7 @@ extern "C" void SwooshStreak__ResetSystem()
 }
 
 // Shuts the system down.
-extern "C" void fn_802A0880()
+extern "C" void SwooshStreak__ShutdownSystem()
 {
     SwooshStreak__KillLibraryStreaks(0);
     SwooshStreak__FreeLibraryAssets(0);
@@ -112,7 +112,7 @@ extern "C" void fn_802A0880()
 }
 
 // Gives the swoosh a new id, which is not 0, and puts it on the list of those in use. The returned 0 is needed for the
-// order of the instructions in fn_802A0A78.
+// order of the instructions in SwooshStreak__AllocateEntry.
 static inline int Register(SwooshMgr* mgr, SwooshStreak* s)
 {
     unsigned short serial = mgr->nextSerial;
@@ -130,11 +130,11 @@ static inline int Register(SwooshMgr* mgr, SwooshStreak* s)
 }
 
 // A cleared swoosh from the free list, or 0.
-extern "C" SwooshStreak* fn_802A0A78()
+extern "C" SwooshStreak* SwooshStreak__AllocateEntry()
 {
     SwooshMgr* mgr = &lbl_803D7078;
     if (!mgr->free.head) return 0;
-    SwooshStreak* s = (SwooshStreak*)fn_801BBBB8(mgr);
+    SwooshStreak* s = (SwooshStreak*)SList__PopFront(mgr);
     s->index = s - mgr->streaks;
     int none = Register(mgr, s);
     s->vertices = (VertexBufferRef*)none;
@@ -152,7 +152,7 @@ extern "C" void SwooshStreak__FreeLibraryAssets(int library)
 {
     int index = -1;
     if (library) {
-        index = fn_8028D2FC(library);
+        index = ParticleMgr__FindLibrary(library);
         if (index == kNoLibrary) return;
     }
     SwooshStreak* s = (SwooshStreak*)lbl_803D7078.used.head;
@@ -168,7 +168,7 @@ extern "C" void SwooshStreak__KillLibraryStreaks(int library)
 {
     int index = -1;
     if (library) {
-        index = fn_8028D2FC(library);
+        index = ParticleMgr__FindLibrary(library);
         if (index == kNoLibrary) return;
     }
     SwooshGenerator* g = lbl_803D7078.generators->head;
@@ -181,9 +181,9 @@ extern "C" void SwooshStreak__KillLibraryStreaks(int library)
 
 // Creates a swoosh without a definition that follows the part from start to end (0 to 1) of a bone.
 // These functions return the id of the swoosh, 0 if there is none left.
-extern "C" int fn_802A0CE8(CActor* actor, int bone, Color* color, float alpha, float life, float detail, float range, float start, float end, int additive)
+extern "C" int SwooshStreak__CreateOnBone(CActor* actor, int bone, Color* color, float alpha, float life, float detail, float range, float start, float end, int additive)
 {
-    SwooshStreak* s = fn_802A2830(0, -1, detail, 0, color, alpha, life, additive, range);
+    SwooshStreak* s = SwooshStreak__Create(0, -1, detail, 0, color, alpha, life, additive, range);
     if (!s) return 0;
     s->actor = actor;
     s->bone = bone;
@@ -194,29 +194,29 @@ extern "C" int fn_802A0CE8(CActor* actor, int bone, Color* color, float alpha, f
     return s->id;
 }
 
-// Creates a swoosh of `count` points that the caller sets with fn_802A4E48.
-extern "C" int fn_802A0DD4(int count, Color* color, int additive, float alpha, float life, float range)
+// Creates a swoosh of `count` points that the caller sets with SwooshStreak__SetPoint.
+extern "C" int SwooshStreak__CreateManual(int count, Color* color, int additive, float alpha, float life, float range)
 {
-    SwooshStreak* s = fn_802A2830(0, -1, 1.0f, count, color, alpha, life, additive, range);
+    SwooshStreak* s = SwooshStreak__Create(0, -1, 1.0f, count, color, alpha, life, additive, range);
     if (!s) return 0;
     s->flags |= kSwooshKeepEnd | kSwooshManual;
     return s->id;
 }
 
 // Creates the named swoosh; it follows two points of the caller.
-extern "C" int fn_802A0E44(const char* name, Vec3f* from, Vec3f* to, float detail)
+extern "C" int SwooshStreak__CreateByName(const char* name, Vec3f* from, Vec3f* to, float detail)
 {
     int library;
     int index;
     int id;
-    if (FindSwoosh(name, &library, &index)) id = fn_802A0EB0(library, index, from, to, detail);
+    if (FindSwoosh(name, &library, &index)) id = SwooshStreak__CreateFromDef(library, index, from, to, detail);
     else id = 0;
     return id;
 }
 
-extern "C" int fn_802A0EB0(int library, int index, Vec3f* from, Vec3f* to, float detail)
+extern "C" int SwooshStreak__CreateFromDef(int library, int index, Vec3f* from, Vec3f* to, float detail)
 {
-    SwooshStreak* s = fn_802A2830(GetSwooshDef(library, index), library, detail, 0, 0, 0.0f, 0.0f, 0, 0.0f);
+    SwooshStreak* s = SwooshStreak__Create(GetSwooshDef(library, index), library, detail, 0, 0, 0.0f, 0.0f, 0, 0.0f);
     int id;
     if (s) {
         unsigned short flags = s->flags;
@@ -232,12 +232,12 @@ extern "C" int fn_802A0EB0(int library, int index, Vec3f* from, Vec3f* to, float
 }
 
 // Creates the named swoosh on the part from start to end (0 to 1) of a bone.
-extern "C" int fn_802A0F40(const char* name, CActor* actor, int bone, float start, float end, float detail)
+extern "C" int SwooshStreak__CreateByNameOnBone(const char* name, CActor* actor, int bone, float start, float end, float detail)
 {
     int library;
     int index;
     if (!FindSwoosh(name, &library, &index)) return 0;
-    SwooshStreak* s = fn_802A2830(GetSwooshDef(library, index), library, detail, 0, 0, 0.0f, 0.0f, 0, 0.0f);
+    SwooshStreak* s = SwooshStreak__Create(GetSwooshDef(library, index), library, detail, 0, 0, 0.0f, 0.0f, 0, 0.0f);
     if (!s) return 0;
     s->actor = actor;
     s->bone = bone;
@@ -251,7 +251,7 @@ extern "C" int fn_802A0F40(const char* name, CActor* actor, int bone, float star
 static inline SwooshGenerator* Construct(SwooshGenerator* g)
 {
     if (!g) return 0;
-    return fn_802A1768(g);
+    return SwooshGenerator__Construct(g);
 }
 static inline SwooshGenerator* NewGenerator(PoolList<SwooshGenerator>* list)
 {
@@ -261,21 +261,21 @@ static inline SwooshGenerator* NewGenerator(PoolList<SwooshGenerator>* list)
 }
 
 // Creates the named generator. It follows `center`, or stays where that is now.
-extern "C" SwooshGenerator* fn_802A1054(const char* name, Vec3f* center, int copyCenter)
+extern "C" SwooshGenerator* SwooshGenerator__Create(const char* name, Vec3f* center, int copyCenter)
 {
     int library;
     int index;
     if (!FindSwooshGenerator(name, &library, &index)) return 0;
     SwooshGenerator* g = NewGenerator(lbl_803D7078.generators);
     if (!g) return 0;
-    fn_802A1900(g, (SwooshGeneratorDef*)fn_8028E894(library, index), library, center, copyCenter);
+    SwooshGenerator__Init(g, (SwooshGeneratorDef*)ParticleMgr__GetSwooshGeneratorDef(library, index), library, center, copyCenter);
     return g;
 }
 
 extern "C" void SwooshGenerator__Remove(SwooshGenerator* self) { lbl_803D7078.generators->Free(self); }
 
 // Advances the generators, then the swooshes.
-extern "C" void fn_802A1544()
+extern "C" void SwooshStreak__AdvanceAll()
 {
     float dt = gTime.dt;
     if (dt == 0.0f) return;
@@ -283,9 +283,9 @@ extern "C" void fn_802A1544()
     while (g) {
         SwooshGenerator* cur = g;
         g = cur->next;
-        if (!fn_802A1D20(cur, dt)) lbl_803D7078.generators->Free(cur);
+        if (!SwooshGenerator__Advance(cur, dt)) lbl_803D7078.generators->Free(cur);
     }
-    for (SwooshStreak* s = (SwooshStreak*)lbl_803D7078.used.head; s; s = s->next) fn_802A2C8C(s, dt);
+    for (SwooshStreak* s = (SwooshStreak*)lbl_803D7078.used.head; s; s = s->next) SwooshStreak__Advance(s, dt);
 }
 
 extern "C" int SwooshStreak__RenderAll()
@@ -294,25 +294,25 @@ extern "C" int SwooshStreak__RenderAll()
     if (mgr->used.head) {
         fn_8028D338(0);
         RenderState__Change(kRenderState_DepthWrite, 0);
-        fn_802B1D28(kRenderState_DepthWrite);
+        RenderState__Lock(kRenderState_DepthWrite);
         SwooshStreak* s = (SwooshStreak*)mgr->used.head;
         while (s) {
             SwooshStreak* cur = s;
             s = s->next;
             if ((cur->flags & (kSwooshActive | kSwooshVisible)) == (kSwooshActive | kSwooshVisible)) {
                 if (!cur->opacity || *cur->opacity != 0.0f) {
-                    if (fn_80271F88(&((View*)fn_8029ACA4())->frustum, (int)&cur->box, 0))
-                        fn_802BE39C(cur->model, &lbl_803D5F38, &lbl_803D5FB8, &lbl_803D5F38, 0);
+                    if (Frustum__TestAABBIn(&((View*)SceneMgr__GetCurrentView())->frustum, (int)&cur->box, 0))
+                        ProcModel__DrawWithTextureMatrices(cur->model, &lbl_803D5F38, &lbl_803D5FB8, &lbl_803D5F38, 0);
                 }
             }
         }
         fn_8028D378(0);
-        fn_802B1D44(kRenderState_DepthWrite);
+        RenderState__Unlock(kRenderState_DepthWrite);
     }
 }
 
 // Constructor
-extern "C" SwooshGenerator* fn_802A1768(SwooshGenerator* self)
+extern "C" SwooshGenerator* SwooshGenerator__Construct(SwooshGenerator* self)
 {
     self->swooshes = 0;
     self->from = 0;
@@ -331,7 +331,7 @@ extern "C" SwooshGenerator* fn_802A1768(SwooshGenerator* self)
 extern "C" void SwooshGenerator__Destroy(SwooshGenerator* self, int flags)
 {
     if (self->swooshes) {
-        for (int i = 0; i < self->count; i++) fn_802A4D94(self->swooshes[i]);
+        for (int i = 0; i < self->count; i++) SwooshStreak__Free(self->swooshes[i]);
         MemFree(self->swooshes);
         self->swooshes = 0;
     }
@@ -348,7 +348,7 @@ extern "C" void SwooshGenerator__Destroy(SwooshGenerator* self, int flags)
 }
 
 // Sets a new generator up. It counts as stopped until its first update near a camera.
-extern "C" void fn_802A1900(SwooshGenerator* self, SwooshGeneratorDef* def, int library, Vec3f* center, int copyCenter)
+extern "C" void SwooshGenerator__Init(SwooshGenerator* self, SwooshGeneratorDef* def, int library, Vec3f* center, int copyCenter)
 {
     self->library = library;
     if (copyCenter) {
@@ -357,19 +357,19 @@ extern "C" void fn_802A1900(SwooshGenerator* self, SwooshGeneratorDef* def, int 
     } else {
         self->center = center;
     }
-    self->delay = fn_802A5174(def->delay, def->delayVar);
+    self->delay = Swoosh__RandomVary(def->delay, def->delayVar);
     self->rangeSq = def->range * def->range;
     unsigned flags = def->type & kGeneratorTypeMask;
     flags |= kGeneratorActive | kGeneratorStopped;
     self->flags = flags;
     switch (flags & kGeneratorTypeMask) {
-    case kGeneratorRising: fn_802A19BC(self, def); break;
-    case kGeneratorRings: fn_802A1B94(self, def); break;
+    case kGeneratorRising: SwooshGenerator__InitSpirals(self, def); break;
+    case kGeneratorRings: SwooshGenerator__InitRings(self, def); break;
     }
 }
 
 // Sets up the rising spirals: enough swooshes for the time that one of them rises and fades out.
-extern "C" void fn_802A19BC(SwooshGenerator* self, SwooshGeneratorDef* def)
+extern "C" void SwooshGenerator__InitSpirals(SwooshGenerator* self, SwooshGeneratorDef* def)
 {
     self->orbitRadius = def->orbitRadius;
     self->orbitRadiusVar = def->orbitRadiusVar;
@@ -391,7 +391,7 @@ extern "C" void fn_802A19BC(SwooshGenerator* self, SwooshGeneratorDef* def)
         t -= self->interval;
         self->count += self->perInterval;
     }
-    fn_802A1BE4(self, def);
+    SwooshGenerator__CreateSwooshes(self, def);
     self->heights = (F32*)MemAlloc(self->count * sizeof(F32), 8);
     self->angles = (F32*)MemAlloc(self->count * sizeof(F32), 8);
     self->radii = (F32*)MemAlloc(self->count * sizeof(F32), 8);
@@ -406,17 +406,17 @@ extern "C" void fn_802A19BC(SwooshGenerator* self, SwooshGeneratorDef* def)
 }
 
 // Sets up the three rings.
-extern "C" void fn_802A1B94(SwooshGenerator* self, SwooshGeneratorDef* def)
+extern "C" void SwooshGenerator__InitRings(SwooshGenerator* self, SwooshGeneratorDef* def)
 {
     self->count = 3;
-    fn_802A1BE4(self, def);
+    SwooshGenerator__CreateSwooshes(self, def);
     self->time = 0.0f;
     self->flags = (self->flags & ~kGeneratorTypeMask) | kGeneratorRings;
 }
 
 // Creates the swooshes. If the definition has a limit and it is reached, the generator gets none; it takes them from a
-// stopped generator in fn_802A1D20.
-extern "C" void fn_802A1BE4(SwooshGenerator* self, SwooshGeneratorDef* def)
+// stopped generator in SwooshGenerator__Advance.
+extern "C" void SwooshGenerator__CreateSwooshes(SwooshGenerator* self, SwooshGeneratorDef* def)
 {
     int i;
     for (i = 0; i < SwooshMgr::kLimits; i++) if ((int)def == lbl_803D7078.limitDefs[i]) break;
@@ -431,11 +431,11 @@ extern "C" void fn_802A1BE4(SwooshGenerator* self, SwooshGeneratorDef* def)
     self->from = (Vec3f*)MemAlloc(self->count * sizeof(Vec3f), 8);
     self->to = (Vec3f*)MemAlloc(self->count * sizeof(Vec3f), 8);
     for (i = 0; i < self->count; i++)
-        self->swooshes[i] = fn_802A0EB0(self->library, def->swoosh, &self->from[i], &self->to[i], 1.0f);
+        self->swooshes[i] = SwooshStreak__CreateFromDef(self->library, def->swoosh, &self->from[i], &self->to[i], 1.0f);
 }
 
 // Advances a generator; 0 when it is to be removed.
-extern "C" int fn_802A1D20(SwooshGenerator* self, float dt)
+extern "C" int SwooshGenerator__Advance(SwooshGenerator* self, float dt)
 {
     if (!(self->flags & kGeneratorActive)) return 1;
     // `delay` is in fact the time that the generator lives; 0 is for ever.
@@ -450,7 +450,7 @@ extern "C" int fn_802A1D20(SwooshGenerator* self, float dt)
         if (distSq < nearest) nearest = distSq;
     }
     if (nearest > self->rangeSq) {
-        fn_802A2784(self);
+        SwooshGenerator__Stop(self);
         return 1;
     }
     if (!self->swooshes) {
@@ -479,8 +479,8 @@ extern "C" int fn_802A1D20(SwooshGenerator* self, float dt)
     int type = self->flags & kGeneratorTypeMask;
     self->flags &= ~kGeneratorStopped;
     switch (type) {
-    case kGeneratorRising: return fn_802A1F68(self, dt);
-    case kGeneratorRings: return fn_802A2520(self, dt);
+    case kGeneratorRising: return SwooshGenerator__AdvanceSpirals(self, dt);
+    case kGeneratorRings: return SwooshGenerator__AdvanceRings(self, dt);
     }
     return 1;
 }
@@ -488,32 +488,32 @@ extern "C" int fn_802A1D20(SwooshGenerator* self, float dt)
 static inline void Move(Vec3f& v, float x, float y, float z) { v.Set(v.x + x, v.y + y, v.z + z); }
 
 // Rising spirals: starts `perInterval` swooshes at each interval and moves the active ones.
-extern "C" int fn_802A1F68(SwooshGenerator* self, float dt)
+extern "C" int SwooshGenerator__AdvanceSpirals(SwooshGenerator* self, float dt)
 {
     self->time -= dt;
     if (self->time <= 0.0f) {
         float step = lbl_80406F6C / (float)self->perInterval;
         float angle = self->firstAngle;
         for (int i = 0; i < self->perInterval; i++) {
-            fn_802A4D0C(self->swooshes[self->current], 1);
-            fn_802A4C90(self->swooshes[self->current]);
+            SwooshStreak__Stop(self->swooshes[self->current], 1);
+            SwooshStreak__Start(self->swooshes[self->current]);
             // With a `heightOffset`, which is the life of a swoosh, it starts at a random height and angle.
             if (self->heightOffset == 0.0f) {
                 self->heights[self->current] = 0.0f;
                 self->angles[self->current] = angle;
-                self->radii[self->current] = fn_802A5174(self->orbitRadius, self->orbitRadiusVar);
-                self->riseSpeeds[self->current] = fn_802A5174(self->riseSpeed, self->riseSpeedVar);
+                self->radii[self->current] = Swoosh__RandomVary(self->orbitRadius, self->orbitRadiusVar);
+                self->riseSpeeds[self->current] = Swoosh__RandomVary(self->riseSpeed, self->riseSpeedVar);
                 self->heightOffsets[self->current] = 0.0f;
             } else {
-                self->heights[self->current] = fn_801CDF9C(&lbl_8040605C, self->height);
-                self->angles[self->current] = fn_801CDF9C(&lbl_8040605C, lbl_80406F6C);
-                self->radii[self->current] = fn_802A5174(self->orbitRadius, self->orbitRadiusVar);
-                self->riseSpeeds[self->current] = fn_802A5174(self->riseSpeed, self->riseSpeedVar);
-                self->heightOffsets[self->current] = fn_802A5174(self->heightOffset, self->heightOffsetVar);
+                self->heights[self->current] = Rand__FloatMax(&lbl_8040605C, self->height);
+                self->angles[self->current] = Rand__FloatMax(&lbl_8040605C, lbl_80406F6C);
+                self->radii[self->current] = Swoosh__RandomVary(self->orbitRadius, self->orbitRadiusVar);
+                self->riseSpeeds[self->current] = Swoosh__RandomVary(self->riseSpeed, self->riseSpeedVar);
+                self->heightOffsets[self->current] = Swoosh__RandomVary(self->heightOffset, self->heightOffsetVar);
             }
             if (self->riseSpeeds[self->current] <= 0.0f) self->riseSpeeds[self->current] = 0.1f;
             // The ribbon is at a right angle to its path.
-            float half = fn_802A5174(self->width, self->widthVar) * 0.5f;
+            float half = Swoosh__RandomVary(self->width, self->widthVar) * 0.5f;
             float slope = Atan2(-(self->radii[self->current] * self->orbitSpeed), self->riseSpeeds[self->current]);
             float s = sinf(slope);
             float c = cosf(slope);
@@ -538,11 +538,11 @@ extern "C" int fn_802A1F68(SwooshGenerator* self, float dt)
             Vec3f across(self->halfWidths[i] * c, self->halfHeights[i], self->halfWidths[i] * -s);
             self->from[i] = p + across;
             self->to[i] = p - across;
-            if (self->heights[i] >= self->height) fn_802A4D0C(self->swooshes[i], 0);
+            if (self->heights[i] >= self->height) SwooshStreak__Stop(self->swooshes[i], 0);
             // heightOffsets holds the time that is left to a swoosh, 0 for one that ends at the top.
             if (self->heightOffsets[i] != 0.0f) {
                 self->heightOffsets[i] -= dt;
-                if (self->heightOffsets[i] <= 0.0f) fn_802A4D0C(self->swooshes[i], 0);
+                if (self->heightOffsets[i] <= 0.0f) SwooshStreak__Stop(self->swooshes[i], 0);
             }
         }
     }
@@ -552,7 +552,7 @@ extern "C" int fn_802A1F68(SwooshGenerator* self, float dt)
 static inline void SetOffset(Vec3f& v, const Vec3f& p, float x, float y, float z) { v.Set(p.x + x, p.y + y, p.z + z); }
 
 // Three pairs of points circle the center, at the distances 2 and 3, one pair in each coordinate plane.
-extern "C" int fn_802A2520(SwooshGenerator* self, float dt)
+extern "C" int SwooshGenerator__AdvanceRings(SwooshGenerator* self, float dt)
 {
     self->time += dt;
     float angle = WrapPi(self->time * 3.0f);
@@ -565,35 +565,35 @@ extern "C" int fn_802A2520(SwooshGenerator* self, float dt)
     SetOffset(self->to[1], *self->center, 0.0f, s * 2.0f, c * 2.0f);
     SetOffset(self->from[2], *self->center, s * 3.0f, c * 3.0f, 0.0f);
     SetOffset(self->to[2], *self->center, s * 2.0f, c * 2.0f, 0.0f);
-    for (int i = 0; i < self->count; i++) fn_802A4C90(self->swooshes[i]);
+    for (int i = 0; i < self->count; i++) SwooshStreak__Start(self->swooshes[i]);
     return 1;
 }
 
-extern "C" void fn_802A2744(SwooshGenerator* self) { self->flags |= kGeneratorActive; }
+extern "C" void SwooshGenerator__Activate(SwooshGenerator* self) { self->flags |= kGeneratorActive; }
 
-extern "C" void fn_802A2754(SwooshGenerator* self)
+extern "C" void SwooshGenerator__Deactivate(SwooshGenerator* self)
 {
     self->flags &= ~kGeneratorActive;
-    fn_802A2784(self);
+    SwooshGenerator__Stop(self);
 }
 
 // Lets the swooshes fade out.
-extern "C" void fn_802A2784(SwooshGenerator* self)
+extern "C" void SwooshGenerator__Stop(SwooshGenerator* self)
 {
     if (self->flags & kGeneratorStopped) return;
     self->flags |= kGeneratorStopped;
     self->stopSerial = lbl_803D7078.nextStopSerial++;
     for (int i = 0; i < self->count; i++) {
         SwooshStreak* s = lbl_803D7078.Get(self->swooshes[i]);
-        if (s->flags & kSwooshActive) fn_802A4D0C(s->id, 0);
+        if (s->flags & kSwooshActive) SwooshStreak__Stop(s->id, 0);
     }
 }
 
 // Creates a swoosh, not started. `detail` is the number of points per frame at 30 frames per second; `count` sets
 // their number directly. With a definition, color, alpha (0 to 1), life (seconds), additive and range are ignored.
-extern "C" SwooshStreak* fn_802A2830(SwooshDef* def, int library, float detail, int count, Color* color, float alpha, float life, int additive, float range)
+extern "C" SwooshStreak* SwooshStreak__Create(SwooshDef* def, int library, float detail, int count, Color* color, float alpha, float life, int additive, float range)
 {
-    SwooshStreak* s = fn_802A0A78();
+    SwooshStreak* s = SwooshStreak__AllocateEntry();
     if (!s) return 0;
     s->library = library;
     s->flags = 0;
@@ -617,7 +617,7 @@ extern "C" SwooshStreak* fn_802A2830(SwooshDef* def, int library, float detail, 
     s->current = 0;
     int i;
     for (i = 0; i < n; i++) s->points[i].alpha = 1.0f;
-    s->vertices = (VertexBufferRef*)fn_802C0BCC(operator new(sizeof(VertexBufferRef)));
+    s->vertices = (VertexBufferRef*)VertexBufferRef__ctor(operator new(sizeof(VertexBufferRef)));
     s->model = new ProcModel;
     U32 texCoordSizes[8];
     U32* sizes = texCoordSizes;
@@ -625,17 +625,17 @@ extern "C" SwooshStreak* fn_802A2830(SwooshDef* def, int library, float detail, 
     texCoordSizes[0] = 2;
     int vertexCount = n * 2;
     VertexBufferRef__Create(s->vertices, vertexCount, 1, sizes);
-    fn_802C0C7C(s->vertices);
+    VertexBufferRef__BeginWrite(s->vertices);
     for (i = 0; i < vertexCount; i += 2) {
         if (!lbl_80406048) { lbl_80406040.Set(0.0f, 0.0f); lbl_80406048 = 1; }
         if (!lbl_80406054) { lbl_8040604C.Set(1.0f, 0.0f); lbl_80406054 = 1; }
         s->vertices->TexCoord(i) = lbl_80406040;
         s->vertices->TexCoord(i + 1) = lbl_8040604C;
     }
-    fn_802C0E3C(s->vertices);
+    VertexBufferRef__Flush(s->vertices);
     int texture;
     if (def) texture = def->texture;
-    else texture = fn_802B85E0();
+    else texture = TextureMgr__GetDefaultTexture();
     s->colorScale = 1.0f;
     s->alphaScale = 1.0f;
     if (def) {
@@ -644,12 +644,12 @@ extern "C" SwooshStreak* fn_802A2830(SwooshDef* def, int library, float detail, 
     }
     ProcModel__AllocateGeometry(s->model, 0);
     SetTexture(s->model, 0, texture, 3, 1, 1, 1, additive ? kBlend_Add : kBlend_Alpha);
-    fn_802BDD68(s->model, s->vertices);
+    ProcModel__SetVertices(s->model, s->vertices);
     U16* indices = (U16*)MemAlloc(vertexCount * sizeof(U16), 8);
     for (i = 0; i < vertexCount; i++) indices[i] = i;
     AddStrip(s->model, indices, vertexCount);
     MemFree(indices);
-    fn_802A4D0C(s->id, 0);
+    SwooshStreak__Stop(s->id, 0);
     return s;
 }
 
@@ -660,16 +660,16 @@ static inline void Scale(Color& c, float k)
     c.g = (int)(k * ToFloat(c.g));
     c.b = (int)(k * ToFloat(c.b));
 }
-static inline float Channel(SwooshDef* def, int curve, float t) { float v = fn_802A4F04(def, curve, t) * 255.0f; return v; }
+static inline float Channel(SwooshDef* def, int curve, float t) { float v = SwooshDef__EvalCurve(def, curve, t) * 255.0f; return v; }
 
 // Ages the points, adds the new ones and writes both edges to the vertex buffer.
-extern "C" void fn_802A2C8C(SwooshStreak* self, float dt)
+extern "C" void SwooshStreak__Advance(SwooshStreak* self, float dt)
 {
     if (!(self->flags & kSwooshActive)) return;
     // Distance to the nearest camera, from the box of the last frame or from the start.
     if (self->flags & kSwooshHasBounds) {
         Vec3f center;
-        center = fn_8026FCB8(&self->box);
+        center = AABB__GetCenter(&self->box);
         float nearest = 3.39e38f;
         for (Scene* scene = (Scene*)SceneMgr__FindSceneByType(kSceneScreen); scene; scene = (Scene*)SceneMgr__FindSceneInListByType(scene, kSceneScreen)) {
             float distSq = LenSq(scene->pos - center);
@@ -709,18 +709,18 @@ extern "C" void fn_802A2C8C(SwooshStreak* self, float dt)
             self->flags |= kSwooshTooFar;
             self->flags &= ~kSwooshVisible;
         } else {
-            fn_802A4D0C(self->id, 1);
+            SwooshStreak__Stop(self->id, 1);
         }
         return;
     }
-    if ((self->flags & (kSwooshGrowing | kSwooshTooFar)) == (kSwooshGrowing | kSwooshTooFar)) fn_802A4C90(self->id);
+    if ((self->flags & (kSwooshGrowing | kSwooshTooFar)) == (kSwooshGrowing | kSwooshTooFar)) SwooshStreak__Start(self->id);
     int grow = (self->flags >> 4) & 1;
-    if (!(self->flags & kSwooshSourceMask) && !fn_8023BD8C(self->actor, (U8)self->bone)) grow = 0;
+    if (!(self->flags & kSwooshSourceMask) && !CActor__IsBoneRenderable(self->actor, (U8)self->bone)) grow = 0;
     if (grow) {
         switch (self->flags & kSwooshSourceMask) {
         case kSwooshBone:
-        case kSwooshPoints: fn_802A3A04(self, dt); break;
-        case kSwooshArc: fn_802A470C(self, dt); break;
+        case kSwooshPoints: SwooshStreak__AddFramePoint(self, dt); break;
+        case kSwooshArc: SwooshStreak__BuildFromArc(self, dt); break;
         case kSwooshManual: break;
         }
     }
@@ -741,14 +741,14 @@ extern "C" void fn_802A2C8C(SwooshStreak* self, float dt)
     int n = 0;
     AABB__SetEmpty(&self->box);
     self->flags |= kSwooshHasBounds;
-    fn_802C0C7C(self->vertices);
+    VertexBufferRef__BeginWrite(self->vertices);
     int i = self->current;
     SwooshPoint* point = &self->points[i];
     while (point->time > 0.0f) {
         float left = point->time / self->life;
         float t = 1.0f - left;
         float width = point->width;
-        if (self->def) width *= fn_802A4F04(self->def, kCurveWidth, t);
+        if (self->def) width *= SwooshDef__EvalCurve(self->def, kCurveWidth, t);
         else width *= left;
         if (self->def) {
             if ((int)self->def->flags < 0) {
@@ -756,7 +756,7 @@ extern "C" void fn_802A2C8C(SwooshStreak* self, float dt)
                 color.g = (int)(brightness * Channel(self->def, kCurveGreen, t));
                 color.b = (int)(brightness * Channel(self->def, kCurveBlue, t));
             } else {
-                fn_802A507C(self->def, &color.r, fn_802A4F04(self->def, kCurveRed, t));
+                SwooshDef__MixColor(self->def, &color.r, SwooshDef__EvalCurve(self->def, kCurveRed, t));
                 Scale(color, brightness);
             }
             color.a = (int)(opacity * Channel(self->def, kCurveAlpha, t) * self->points[i].alpha);
@@ -764,7 +764,7 @@ extern "C" void fn_802A2C8C(SwooshStreak* self, float dt)
             color.a = (int)(opacity * self->alpha * left * self->points[i].alpha);
         }
         Vec3f p = point->pos + point->dir * width;
-        fn_8026FA30(&self->box, &p);
+        AABB__AddPoint(&self->box, &p);
         self->vertices->Pos(n) = p;
         self->vertices->Color(n) = color.Word();
         n++;
@@ -773,7 +773,7 @@ extern "C" void fn_802A2C8C(SwooshStreak* self, float dt)
         color.b = (int)(ToFloat(color.b) * self->colorScale);
         color.a = (int)(ToFloat(color.a) * self->alphaScale);
         p = point->pos - point->dir * width;
-        fn_8026FA30(&self->box, &p);
+        AABB__AddPoint(&self->box, &p);
         self->vertices->Pos(n) = p;
         self->vertices->Color(n) = color.Word();
         n++;
@@ -797,23 +797,23 @@ extern "C" void fn_802A2C8C(SwooshStreak* self, float dt)
             }
         }
     }
-    fn_802C0E3C(self->vertices);
+    VertexBufferRef__Flush(self->vertices);
 }
 
 static inline void SubY(Vec3f& v, float d) { v.y -= d; }
 
 // Adds the points of this frame, from the bone or from the two points.
-extern "C" void fn_802A3A04(SwooshStreak* self, float dt)
+extern "C" void SwooshStreak__AddFramePoint(SwooshStreak* self, float dt)
 {
     Vec3f ends[2];
     switch (self->flags & kSwooshSourceMask) {
     case kSwooshBone:
         if (self->flags & kSwooshReversed) {
-            ends[0] = CActor_GetBonePos(self->actor, (U8)self->bone);
+            ends[0] = CActor__GetBonePos(self->actor, (U8)self->bone);
             ends[1] = GetBoneStart(self->actor, (U8)self->bone);
         } else {
             ends[0] = GetBoneStart(self->actor, (U8)self->bone);
-            ends[1] = CActor_GetBonePos(self->actor, (U8)self->bone);
+            ends[1] = CActor__GetBonePos(self->actor, (U8)self->bone);
         }
         if (self->flags & kSwooshInset) {
             Vec3f bone[2];
@@ -838,11 +838,11 @@ extern "C" void fn_802A3A04(SwooshStreak* self, float dt)
     case kSwooshArc:
         break;
     }
-    fn_802A3DD8(self, dt, ends);
+    SwooshStreak__AddPoint(self, dt, ends);
 }
 
 // Adds a point between the two ends, and those on the curve from the last one to it.
-extern "C" void fn_802A3DD8(SwooshStreak* self, float dt, Vec3f* ends)
+extern "C" void SwooshStreak__AddPoint(SwooshStreak* self, float dt, Vec3f* ends)
 {
     SwooshPoint* last = &self->points[self->current];
     self->current++;
@@ -854,12 +854,12 @@ extern "C" void fn_802A3DD8(SwooshStreak* self, float dt, Vec3f* ends)
     if (point->width != 0.0f) point->dir *= 1.0f / point->width;
     point->time = self->life + dt;
     point->normal.x = 3.39e38f;
-    fn_802A3FD0(self, last, point);
+    SwooshStreak__AddCurvePoints(self, last, point);
 }
 
 // Fills the space between two points with a cubic curve. The steps are 0.1 long, up to 5.1 at the end of the range.
 // b, the current point, is written again behind the new ones.
-extern "C" void fn_802A3FD0(SwooshStreak* self, SwooshPoint* a, SwooshPoint* b)
+extern "C" void SwooshStreak__AddCurvePoints(SwooshStreak* self, SwooshPoint* a, SwooshPoint* b)
 {
     if (self->flags & kSwooshStraight) return;
     if (a->time <= 0.0f) return;
@@ -867,8 +867,8 @@ extern "C" void fn_802A3FD0(SwooshStreak* self, SwooshPoint* a, SwooshPoint* b)
     if (self->distance > 5.0f) spacing += (self->distance - 5.0f) / (self->range - 5.0f) * 5.0f;
     float distSq = LenSq((b->pos - a->pos).Ref());
     if (distSq <= spacing * spacing) return;
-    Vec3f tangentA = fn_802A49D8(a, &b->pos);
-    Vec3f tangentB = fn_802A49D8(b, &a->pos);
+    Vec3f tangentA = SwooshPoint__GetTangent(a, &b->pos);
+    Vec3f tangentB = SwooshPoint__GetTangent(b, &a->pos);
     float length = sqrtf(distSq);
     int n = (int)(length / spacing);
     float k = length * 0.25f;
@@ -916,7 +916,7 @@ extern "C" void fn_802A3FD0(SwooshStreak* self, SwooshPoint* a, SwooshPoint* b)
 }
 
 // Takes all points from the path of a thrown object. The ribbon is horizontal.
-extern "C" void fn_802A470C(SwooshStreak* self, float dt)
+extern "C" void SwooshStreak__BuildFromArc(SwooshStreak* self, float dt)
 {
     self->current = 0;
     Vec3f vel = self->arc->vel;
@@ -927,10 +927,10 @@ extern "C" void fn_802A470C(SwooshStreak* self, float dt)
     Vec3f ends[2];
     float t = 0.0f;
     while (self->current < self->pointCount - 1) {
-        Vec3f p = *fn_801B6B30(self->arc, t);
+        Vec3f p = *MathUtil__GetBallisticPathPosition(self->arc, t);
         ends[0] = p - side;
         ends[1] = p + side;
-        fn_802A3DD8(self, dt, ends);
+        SwooshStreak__AddPoint(self, dt, ends);
         t += self->arcStep;
     }
 }
@@ -951,7 +951,7 @@ extern "C" void SwooshStreak__FreeEntry(SwooshStreak* self)
 
 // Unit tangent of the curve at a point, at a right angle to the ribbon's width. The first call for a point takes the
 // direction to its neighbour and stores it; the call for the other side returns the opposite, so the curve has no kink.
-extern "C" Vec3f fn_802A49D8(SwooshPoint* point, Vec3f* neighbour)
+extern "C" Vec3f SwooshPoint__GetTangent(SwooshPoint* point, Vec3f* neighbour)
 {
     if (X(point->normal) != 3.39e38f) return -point->normal;
     Vec3f q = *neighbour - point->dir * Dot(*neighbour - point->pos, point->dir);
@@ -964,7 +964,7 @@ extern "C" Vec3f fn_802A49D8(SwooshPoint* point, Vec3f* neighbour)
 }
 
 // Starts a swoosh; its old points disappear.
-extern "C" void fn_802A4C90(unsigned id)
+extern "C" void SwooshStreak__Start(unsigned id)
 {
     SwooshStreak* s = lbl_803D7078.Get(id);
     if (s->id != id) return;
@@ -974,7 +974,7 @@ extern "C" void fn_802A4C90(unsigned id)
 }
 
 // Ends a swoosh now, or lets it fade out.
-extern "C" void fn_802A4D0C(unsigned id, int now)
+extern "C" void SwooshStreak__Stop(unsigned id, int now)
 {
     SwooshStreak* s = lbl_803D7078.Get(id);
     if (s->id != id) return;
@@ -982,7 +982,7 @@ extern "C" void fn_802A4D0C(unsigned id, int now)
     else s->flags &= ~kSwooshGrowing;
 }
 
-extern "C" int fn_802A4D54(unsigned id)
+extern "C" int SwooshStreak__IsActive(unsigned id)
 {
     SwooshStreak* s = lbl_803D7078.Get(id);
     if (s->id != id) return 0;
@@ -990,14 +990,14 @@ extern "C" int fn_802A4D54(unsigned id)
     return 0;
 }
 
-extern "C" int fn_802A4D94(unsigned id)
+extern "C" int SwooshStreak__Free(unsigned id)
 {
     SwooshStreak* s = lbl_803D7078.Get(id);
     if (s->id == id) SwooshStreak__FreeEntry(s);
 }
 
 // Multiplies the alpha by a value that the caller owns, read in each frame.
-extern "C" void fn_802A4DD8(unsigned id, F32* opacity)
+extern "C" void SwooshStreak__SetOpacityPtr(unsigned id, F32* opacity)
 {
     SwooshStreak* s = lbl_803D7078.Get(id);
     if (s->id != id) return;
@@ -1005,7 +1005,7 @@ extern "C" void fn_802A4DD8(unsigned id, F32* opacity)
 }
 
 // Makes the ribbon upright: only the middle and the length of the bone are used.
-extern "C" void fn_802A4E00(unsigned id, int on)
+extern "C" void SwooshStreak__SetVertical(unsigned id, int on)
 {
     SwooshStreak* s = lbl_803D7078.Get(id);
     if (s->id != id) return;
@@ -1013,8 +1013,8 @@ extern "C" void fn_802A4E00(unsigned id, int on)
     else s->flags &= ~kSwooshVertical;
 }
 
-// Sets the two edges at one point of a swoosh from fn_802A0DD4.
-extern "C" void fn_802A4E48(unsigned id, int index, Vec3f* from, Vec3f* to)
+// Sets the two edges at one point of a swoosh from SwooshStreak__CreateManual.
+extern "C" void SwooshStreak__SetPoint(unsigned id, int index, Vec3f* from, Vec3f* to)
 {
     SwooshStreak* s = lbl_803D7078.Get(id);
     if (s->id != id) return;
@@ -1023,12 +1023,12 @@ extern "C" void fn_802A4E48(unsigned id, int index, Vec3f* from, Vec3f* to)
     Vec3f ends[2];
     ends[0] = *from;
     ends[1] = *to;
-    fn_802A3DD8(s, 0.0f, ends);
+    SwooshStreak__AddPoint(s, 0.0f, ends);
     s->current = 0;
 }
 
 // Value of a curve at t, 0 to 1.
-extern "C" float fn_802A4F04(SwooshDef* def, int curve, float t)
+extern "C" float SwooshDef__EvalCurve(SwooshDef* def, int curve, float t)
 {
     ParticleCurve& c = def->curves[curve];
     float v;
@@ -1063,7 +1063,7 @@ extern "C" float fn_802A4F04(SwooshDef* def, int curve, float t)
 }
 
 // Mixes the two colours of the definition.
-extern "C" void fn_802A507C(SwooshDef* def, U8* color, float t)
+extern "C" void SwooshDef__MixColor(SwooshDef* def, U8* color, float t)
 {
     U8* end = def->colorEnd;
     U8* start = def->colorStart;
@@ -1073,7 +1073,7 @@ extern "C" void fn_802A507C(SwooshDef* def, U8* color, float t)
 }
 
 // Changes a value at random by up to `variance` percent; the sign stays. 255 gives anything between -value and value.
-extern "C" float fn_802A5174(float value, int variance)
+extern "C" float Swoosh__RandomVary(float value, int variance)
 {
     if (variance) {
         float r = RandRange(&lbl_8040605C, -1.0f, 1.0f);

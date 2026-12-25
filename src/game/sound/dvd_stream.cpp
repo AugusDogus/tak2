@@ -35,7 +35,7 @@ void AISetStreamPlayState(int on);
 
 void DvdStream__PrepareCallback(int result, DvdFileInfo* file);
 void DvdStream__CommandCallback(int result, DvdCommandBlock* command);
-void fn_80263290(const unsigned char* from, unsigned char* to);
+void DvdStream__ConvertPath(const unsigned char* from, unsigned char* to);
 }
 
 // The library functions with their real types.
@@ -128,14 +128,14 @@ int DvdStream::SetVolume(float v)
 }
 
 // Constructor. Stream::opened tells whether the file could be opened.
-extern "C" DvdStream* fn_802630E8(DvdStream* self, const char* path, int looped)
+extern "C" DvdStream* DvdStream__Construct_802630E8(DvdStream* self, const char* path, int looped)
 {
     char dvdPath[256];
     OFF(void*, self, 0x28) = lbl_803826B8;
     strncpy(self->name, path, 0x1F);
     self->name[0x1F] = 0;
     OFF(void*, self, 0x28) = lbl_80382070;
-    fn_80263290((const unsigned char*)path, (unsigned char*)dvdPath);
+    DvdStream__ConvertPath((const unsigned char*)path, (unsigned char*)dvdPath);
     self->statusPending = 0;
     self->looped = looped;
     self->playing = 0;
@@ -185,7 +185,7 @@ extern "C" void DvdStream__CommandCallback(int result, DvdCommandBlock* command)
 }
 
 // Copies a path and turns its backslashes into slashes.
-extern "C" void fn_80263290(const unsigned char* from, unsigned char* to)
+extern "C" void DvdStream__ConvertPath(const unsigned char* from, unsigned char* to)
 {
     for (; *from; from++, to++) {
         if (*from == '\\') *to = '/';

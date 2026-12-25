@@ -9,7 +9,7 @@ MenuListEntry::MenuListEntry(int id) {
 }
 
 // MenuListEntry::SetId
-extern "C" void fn_802CE2B4(MenuListEntry* self, int id) { self->id = id; }
+extern "C" void MenuListEntry__SetId(MenuListEntry* self, int id) { self->id = id; }
 
 int MenuListEntry::GetId() { return id; }
 

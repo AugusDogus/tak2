@@ -5,8 +5,8 @@
 #include "game/engine.h"
 
 extern "C" {
-ActorListNode* fn_8023DEF8(ActorList* self, CActor* actor);
-void fn_8023E5B8(ActorListNode* self, ActorList* list, ActorListNode* after);
+ActorListNode* ActorList__Add(ActorList* self, CActor* actor);
+void ActorNode__MoveToList(ActorListNode* self, ActorList* list, ActorListNode* after);
 }
 
 static inline void DeleteIfUnlisted(CActor* actor)
@@ -53,13 +53,13 @@ ActorList::ActorList(ActorListOwner* o)
 ActorList::~ActorList() { Clear(this); }
 
 // Adds an actor and returns its node.
-extern "C" ActorListNode* fn_8023DEF8(ActorList* self, CActor* actor)
+extern "C" ActorListNode* ActorList__Add(ActorList* self, CActor* actor)
 {
     return self->owner->ActorListOwner_v00(actor, self);
 }
 
 // Removes an actor, and deletes it if this was its last list and it wants that. Returns 0 if it is not in the list.
-extern "C" int fn_8023DF34(ActorList* self, CActor* actor)
+extern "C" int ActorList__Remove(ActorList* self, CActor* actor)
 {
     for (ActorListNode* node = self->head; node; node = node->next) {
         if (actor == node->actor) {
@@ -71,9 +71,9 @@ extern "C" int fn_8023DF34(ActorList* self, CActor* actor)
     return 0;
 }
 
-// Moves an actor to the list to, or removes it like fn_8023DF34 if to is 0. Returns 0 if it is not in this list.
+// Moves an actor to the list to, or removes it like ActorList__Remove if to is 0. Returns 0 if it is not in this list.
 // The node is kept when both lists have the same owner.
-extern "C" int fn_8023E000(ActorList* self, CActor* actor, ActorList* to)
+extern "C" int ActorList__MoveTo(ActorList* self, CActor* actor, ActorList* to)
 {
     for (ActorListNode* node = self->head; node; node = node->next) {
         if (actor == node->actor) {
@@ -84,9 +84,9 @@ extern "C" int fn_8023E000(ActorList* self, CActor* actor, ActorList* to)
                 ActorListOwner* owner = self->owner;
                 if (to->owner != owner) {
                     owner->ActorListOwner_v01(node);
-                    fn_8023DEF8(to, actor);
+                    ActorList__Add(to, actor);
                 } else {
-                    fn_8023E5B8(node, to, 0);
+                    ActorNode__MoveToList(node, to, 0);
                 }
             }
             return 1;
@@ -95,7 +95,7 @@ extern "C" int fn_8023E000(ActorList* self, CActor* actor, ActorList* to)
     return 0;
 }
 
-extern "C" void fn_8023E12C(ActorList* self) { Clear(self); }
+extern "C" void ActorList__Clear(ActorList* self) { Clear(self); }
 
 void ActorList::ActorList_v01()
 {
@@ -139,7 +139,7 @@ void ActorList::ActorList_v04()
 }
 
 // Deletes the actors that are marked for death and that nothing holds.
-extern "C" void fn_8023E3A4(ActorList* self)
+extern "C" void ActorList__DeleteDying(ActorList* self)
 {
     ActorListNode* node = self->head;
     while (node) {
@@ -152,7 +152,7 @@ extern "C" void fn_8023E3A4(ActorList* self)
 }
 
 // Takes an actor out of all lists. Does not delete it.
-extern "C" void fn_8023E42C(CActor* actor)
+extern "C" void CActor__RemoveFromLists(CActor* actor)
 {
     while (actor->listNodes) {
         ActorListNode* node = actor->listNodes;
@@ -189,7 +189,7 @@ ActorListNode::~ActorListNode()
 }
 
 // Moves a node to a list, behind the node after or to the front if after is 0.
-extern "C" void fn_8023E5B8(ActorListNode* self, ActorList* list, ActorListNode* after)
+extern "C" void ActorNode__MoveToList(ActorListNode* self, ActorList* list, ActorListNode* after)
 {
     UnlinkFromActor(self);
     UnlinkFromList(self);

@@ -25,7 +25,7 @@ static inline float ClampCosine(float c)
 
 // The CSimple nearest to `from` whose type is one of the `count` types, 0 if there is none. `from` and `exclude` are skipped.
 // With `filter`, pickups that are taken do not count, and squirrels, bees, bears and frogs skip some targets by their script flags.
-extern "C" CSimple* fn_8002F040(S32* types, int count, CActor* from, CActor* exclude, int filter)
+extern "C" CSimple* CActorMgr__FindNearestOfTypes(S32* types, int count, CActor* from, CActor* exclude, int filter)
 {
     int fromType = -1;
     if (IsType(from, kClass_Simple)) fromType = ((CSimple*)from)->actorType;
@@ -80,7 +80,7 @@ extern "C" CSimple* fn_8002F040(S32* types, int count, CActor* from, CActor* exc
 }
 
 // The CSimple nearest to a point whose type is one of the `count` types, 0 if there is none. `exclude` is skipped.
-extern "C" CSimple* fn_8002F2A4(S32* types, int count, Vec3f* point, CActor* exclude)
+extern "C" CSimple* CActorMgr__FindNearestOfTypesToPoint(S32* types, int count, Vec3f* point, CActor* exclude)
 {
     float bestDistSq = 3.39e38f;
     CSimple* best = 0;
@@ -115,7 +115,7 @@ extern "C" CSimple* fn_8002F2A4(S32* types, int count, Vec3f* point, CActor* exc
 // the cone than that. If so, stores its angle; the caller stores the actor. Members of the request without a name:
 // unk_14 is the full width of the cone in degrees (negative: the cone points backwards), unk_18 its heading in radians,
 // unk_24 the angle of the best actor so far in degrees, unk_28 the largest angle above or below the horizontal in degrees, 0 for any.
-extern "C" int fn_8002F420(FindTargetEvent* find, CActor* actor)
+extern "C" int FindTargetEvent__TestActor(FindTargetEvent* find, CActor* actor)
 {
     Vec3f delta, dir, level;
     delta = actor->Pos() - find->pos;

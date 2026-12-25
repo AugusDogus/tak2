@@ -15,7 +15,7 @@ struct ScreenWave {
 
     ScreenWave(int kind, float frequency, float amplitude) {
         table = 0;
-        fn_8002E950(this, kind, frequency, amplitude);
+        DistortionWave__Init(this, kind, frequency, amplitude);
     }
 };
 SIZE_CHECK(ScreenWave, 0x14);
@@ -25,26 +25,26 @@ SIZE_CHECK(ScreenWave, 0x14);
 #define kCenterY 0.5f
 
 extern "C" {
-void fn_8006E0C8(CWorld* self);
-void fn_8006E118(CWorld* self, float edge0, float radius0, float edge1, float radius1, float time);
+void CWorld__ApplyScreenTint(CWorld* self);
+void CWorld__AnimateScreenTint(CWorld* self, float edge0, float radius0, float edge1, float radius1, float time);
 
 // Adds a ripple of the points along an axis (0: x, 1: y). It is full within radius of the center and fades out over edge;
 // outside: the other way round. attack, hold and decay of 0 keep it running. scatter: each point has a phase of its own,
 // otherwise the phase follows the position. layer 1 is drawn with the last frame.
 int AddRipple(int axis, int outside, float x, float y, float radius, float edge, float attack, float hold, float decay,
-              int scatter, int layer, ScreenWave* wave) asm("fn_802F8F3C");
+              int scatter, int layer, ScreenWave* wave) asm("ScreenRipples__Add");
 
 // Starts an effect and ends the one before; 0 for none. The levels have it in LevelInfo::screenEffect, the scripts call it
 // through Effect__SetFullScreenEffect. There is no effect on a split screen.
-void fn_8006DB70(int effect) {
-    fn_802F8504();
+void CWorld__SetScreenEffect(int effect) {
+    ScreenRipples__Stop();
     gWorld->effectTimeLeft = 0.0f;
     if (gWorld->numViews > 1) return;
     switch (effect) {
     case 0:
         return;
     case 1:
-        fn_802F8128(21, 15, 0, 0.5f);
+        ScreenRipples__Start(21, 15, 0, 0.5f);
         gWorld->effectColor1 = 0xF0707083;
         gWorld->effectColor2 = 0x00707070;
         gWorld->effectY = 0.31f;
@@ -53,7 +53,7 @@ void fn_8006DB70(int effect) {
         AddRipple(1, 1, kCenterX, kCenterY, 0.1f, 0.4f, 0.0f, 0.0f, 0.0f, 1, 1, new ScreenWave(ScreenWave::kSine, 0.8f, 0.015f));
         break;
     case 6:
-        fn_802F8128(21, 15, 3, 0.5f);
+        ScreenRipples__Start(21, 15, 3, 0.5f);
         gWorld->effectColor1 = 0x80808080;
         gWorld->effectColor2 = 0x00808080;
         gWorld->effectY = 0.3f;
@@ -62,7 +62,7 @@ void fn_8006DB70(int effect) {
         AddRipple(1, 0, kCenterX, kCenterY, 0.0f, 0.6f, 0.0f, 0.0f, 0.0f, 1, 0, new ScreenWave(ScreenWave::kSine, 0.6f, 0.015f));
         break;
     case 5:
-        fn_802F8128(21, 15, 0, 0.5f);
+        ScreenRipples__Start(21, 15, 0, 0.5f);
         gWorld->effectColor1 = 0x80303030;
         gWorld->effectColor2 = 0x00808080;
         gWorld->effectY = 0.3f;
@@ -71,15 +71,15 @@ void fn_8006DB70(int effect) {
         AddRipple(1, 1, kCenterX, kCenterY, 0.0f, 0.6f, 0.0f, 0.0f, 0.0f, 1, 0, new ScreenWave(ScreenWave::kSine, 0.6f, 0.015f));
         break;
     case 2:     // the dream; the only one that opens over time
-        fn_802F8128(21, 15, 0, 0.85f);
+        ScreenRipples__Start(21, 15, 0, 0.85f);
         gWorld->effectColor1 = 0xF0505050;
         gWorld->effectColor2 = 0x20808080;
-        fn_8006E118(gWorld, 0.0f, 0.0f, 0.15f, 0.3f, 2.0f);
+        CWorld__AnimateScreenTint(gWorld, 0.0f, 0.0f, 0.15f, 0.3f, 2.0f);
         AddRipple(0, 1, kCenterX, kCenterY, 0.1f, 0.4f, 0.0f, 0.0f, 0.0f, 1, 1, new ScreenWave(ScreenWave::kSine, 1.0f, 0.02f));
         AddRipple(1, 1, kCenterX, kCenterY, 0.1f, 0.4f, 0.0f, 0.0f, 0.0f, 1, 1, new ScreenWave(ScreenWave::kSine, 0.8f, 0.015f));
         break;
     case 3:
-        fn_802F8128(21, 15, 0, 0.85f);
+        ScreenRipples__Start(21, 15, 0, 0.85f);
         gWorld->effectColor1 = 0x80502020;
         gWorld->effectColor2 = 0x20707070;
         gWorld->effectY = 0.31f;
@@ -88,7 +88,7 @@ void fn_8006DB70(int effect) {
         AddRipple(1, 1, kCenterX, kCenterY, 0.1f, 0.4f, 0.0f, 0.0f, 0.0f, 1, 1, new ScreenWave(ScreenWave::kSine, 0.8f, 0.015f));
         break;
     case 4:     // no movement
-        fn_802F8128(21, 15, 4, 0.5f);
+        ScreenRipples__Start(21, 15, 4, 0.5f);
         gWorld->effectColor1 = 0x80808080;
         gWorld->effectColor2 = 0x00808080;
         gWorld->effectY = 0.3f;
@@ -96,21 +96,21 @@ void fn_8006DB70(int effect) {
         AddRipple(0, 1, kCenterX, kCenterY, 0.1f, 0.4f, 0.0f, 0.0f, 0.0f, 1, 0, new ScreenWave(ScreenWave::kNone, 1.0f, 1.0f));
         break;
     }
-    fn_8006E0C8(gWorld);
+    CWorld__ApplyScreenTint(gWorld);
 }
 
 // Tints the screen with effectColor1 and the middle with effectColor2. effectY is the radius of the middle, effectX the width
 // of the edge in which the colours blend.
-void fn_8006E0C8(CWorld* self) {
-    fn_802F8DF4(self->effectColor1);
+void CWorld__ApplyScreenTint(CWorld* self) {
+    ScreenRipples__SetColor(self->effectColor1);
     int middle = self->effectColor2;
     float radius = self->effectY;
     float edge = self->effectX;
-    fn_802F8990(kCenterX, kCenterY, radius, edge, middle);
+    ScreenRipples__BlendColor(kCenterX, kCenterY, radius, edge, middle);
 }
 
 // Changes the size of the middle over time seconds.
-void fn_8006E118(CWorld* self, float edge0, float radius0, float edge1, float radius1, float time) {
+void CWorld__AnimateScreenTint(CWorld* self, float edge0, float radius0, float edge1, float radius1, float time) {
     self->effectSpeedY = (radius1 - radius0) / time;
     self->effectX = edge0;
     self->effectTimeLeft = time;
@@ -119,16 +119,16 @@ void fn_8006E118(CWorld* self, float edge0, float radius0, float edge1, float ra
 }
 
 // One step of that change.
-void fn_8006E140(CWorld* self, float dt) {
+void CWorld__UpdateScreenTint(CWorld* self, float dt) {
     if (self->effectTimeLeft > 0.0f) {
         if (self->effectTimeLeft < dt) dt = self->effectTimeLeft;
         self->effectTimeLeft = self->effectTimeLeft - dt;
         self->effectX = self->effectSpeedX * dt + self->effectX;
         self->effectY = self->effectSpeedY * dt + self->effectY;
-        fn_8006E0C8(self);
+        CWorld__ApplyScreenTint(self);
     }
 }
 
 // Shows a line of the debug overlay; empty in this build.
-void fn_8006E1B8(int line, const char* text) {}
+void DebugOverlay__SetLine(int line, const char* text) {}
 }

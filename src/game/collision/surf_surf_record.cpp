@@ -31,17 +31,17 @@ extern char lbl_80379610[];     // vtable of SurfacePairGrid
 extern GP(char) lbl_804055D4;   // directory of the .var files, "var/"
 
 // Reads the rest of the line of the table file.
-int ReadValue(SurfacePairTable* table, char* buf, int size) asm("fn_801CEB2C");
+int ReadValue(SurfacePairTable* table, char* buf, int size) asm("TableSet__ReadToken");
 void WriteText(SurfacePairTable* table, const char* text, int length) asm("TableFile__WriteToken");
-int WriteTable(SurfacePairTable* table, const char* path) asm("fn_801CE860");
-char* GetRowName(SurfacePairTable* table, int row) asm("fn_80256CD0");
-char* GetColumnName(SurfacePairTable* table, int column) asm("fn_80256D14");
-int WriteData(void* file, const void* data, int size) asm("File_Write");
+int WriteTable(SurfacePairTable* table, const char* path) asm("TableSet__Save");
+char* GetRowName(SurfacePairTable* table, int row) asm("SurfacePairMap__GetRowName");
+char* GetColumnName(SurfacePairTable* table, int column) asm("SurfacePairMap__GetColumnName");
+int WriteData(void* file, const void* data, int size) asm("File__Write");
 
-SurfacePairGrid* fn_801B5134(SurfacePairGrid* self);
-void fn_801B5168(SurfacePairGrid* self, int flags);
-void fn_801B52F8(SurfacePairGrid* self, char* name);
-void fn_801B5A18(SurfacePairGrid* self, const char* name, GP(char)** names, S32* count);
+SurfacePairGrid* SurfSurfGrid__Construct(SurfacePairGrid* self);
+void SurfSurfGrid__Destroy(SurfacePairGrid* self, int flags);
+void SurfSurfGrid__SetPath(SurfacePairGrid* self, char* name);
+void SurfSurfGrid__AppendName(SurfacePairGrid* self, const char* name, GP(char)** names, S32* count);
 }
 
 // Frees the names and the cells.
@@ -67,13 +67,13 @@ static inline void FreeCells(SurfacePairGrid& grid)
 
 extern "C" {
 // Constructor.
-SurfSurfRecord* fn_801B4934(SurfSurfRecord* self)
+SurfSurfRecord* SurfSurf__Construct(SurfSurfRecord* self)
 {
     self->table = 0;
     self->next = 0;
     OFF(void*, self, 0x8) = lbl_8037B8C0;
     SurfacePairGrid& grid = *self;
-    fn_801B5134(&grid);
+    SurfSurfGrid__Construct(&grid);
     OFF(void*, self, 0xC) = lbl_80379520;
     OFF(void*, self, 0x8) = lbl_803795A0;
     self->properties = 0;
@@ -81,14 +81,14 @@ SurfSurfRecord* fn_801B4934(SurfSurfRecord* self)
 }
 
 // Destructor.
-void fn_801B499C(SurfSurfRecord* self, int flags)
+void SurfSurf__Destroy(SurfSurfRecord* self, int flags)
 {
     OFF(void*, self, 0xC) = lbl_80379520;
     OFF(void*, self, 0x8) = lbl_803795A0;
     self->SurfSurfRecord::FreeCells();
     SurfacePairGrid& grid = *self;
-    fn_801B5168(&grid, 0);
-    fn_801CEC4C(self, flags);
+    SurfSurfGrid__Destroy(&grid, 0);
+    SurfaceRecord__Destroy(self, flags);
 }
 
 // What happens between two surface types, 0 if the table has no such pair.
@@ -153,8 +153,8 @@ void SurfSurfRecord::FreeCells()
     properties = 0;
 }
 
-// Gives the editor side the size and copies of the names of the pair table. fn_801B4EC4 frees them.
-extern "C" void fn_801B4D80(SurfSurfRecord* self)
+// Gives the editor side the size and copies of the names of the pair table. SurfSurf__FreeNames frees them.
+extern "C" void SurfSurf__CopyNames(SurfSurfRecord* self)
 {
     self->rowCount = ((SurfacePairMap*)(SurfacePairTable*)self->table)->rowCount;
     self->columnCount = ((SurfacePairMap*)(SurfacePairTable*)self->table)->columnCount;
@@ -181,7 +181,7 @@ extern "C" void fn_801B4D80(SurfSurfRecord* self)
     self->Refresh();
 }
 
-extern "C" void fn_801B4EC4(SurfSurfRecord* self)
+extern "C" void SurfSurf__FreeNames(SurfSurfRecord* self)
 {
     FreeNames(*self);
     FreeCells(*self);
@@ -233,7 +233,7 @@ int SurfSurfRecord::Save(const char* name)
 
 extern "C" {
 // Constructor.
-SurfacePairGrid* fn_801B5134(SurfacePairGrid* self)
+SurfacePairGrid* SurfSurfGrid__Construct(SurfacePairGrid* self)
 {
     OFF(void*, self, 0) = lbl_80379610;
     self->cells = 0;
@@ -247,7 +247,7 @@ SurfacePairGrid* fn_801B5134(SurfacePairGrid* self)
 }
 
 // Destructor, slot 6.
-void fn_801B5168(SurfacePairGrid* self, int flags)
+void SurfSurfGrid__Destroy(SurfacePairGrid* self, int flags)
 {
     OFF(void*, self, 0) = lbl_80379610;
     delete self->path;
@@ -260,7 +260,7 @@ void fn_801B5168(SurfacePairGrid* self, int flags)
 void fn_801B526C(SurfacePairGrid* self) {}
 
 // Refresh, slot 10: the first call sets the table up.
-void fn_801B5270(SurfacePairGrid* self)
+void SurfSurfGrid__Refresh(SurfacePairGrid* self)
 {
     if (self->ready) self->RecordTable_v11();
     else {
@@ -271,7 +271,7 @@ void fn_801B5270(SurfacePairGrid* self)
 }
 
 // Sets path to the .var file of a table; cuts the extension off `name`.
-void fn_801B52F8(SurfacePairGrid* self, char* name)
+void SurfSurfGrid__SetPath(SurfacePairGrid* self, char* name)
 {
     for (char* p = name; *p; p++) {
         if (*p == '.') {
@@ -285,50 +285,50 @@ void fn_801B52F8(SurfacePairGrid* self, char* name)
 }
 
 // Read, slot 13: one cell of the file.
-int fn_801B53BC(SurfacePairGrid* self, void* file, void* cell, int size) { return File_Read(file, cell, size); }
+int SurfSurfGrid__ReadCell(SurfacePairGrid* self, void* file, void* cell, int size) { return File__Read(file, cell, size); }
 
 // Loads the names and the cells from the .var file; the table is empty if there is no such file.
-int fn_801B53E8(SurfacePairGrid* self, char* name)
+int SurfSurfGrid__LoadFile(SurfacePairGrid* self, char* name)
 {
     int i;
     FreeNames(*self);
     FreeCells(*self);
-    fn_801B52F8(self, name);
-    File* file = (File*)File_Open(self->path, File::kRead, 0);
+    SurfSurfGrid__SetPath(self, name);
+    File* file = (File*)File__Open_801BF5C4(self->path, File::kRead, 0);
     if (!file) {
         self->columnCount = 0;
         self->rowCount = 0;
     } else {
         int version;
         int length;
-        File_Read(file, &version, 4);
-        File_Read(file, &self->rowCount, 4);
-        File_Read(file, &self->columnCount, 4);
+        File__Read(file, &version, 4);
+        File__Read(file, &self->rowCount, 4);
+        File__Read(file, &self->columnCount, 4);
         self->rowNames = (GP(char)*)new char[self->rowCount * 4];
         self->columnNames = (GP(char)*)new char[self->columnCount * 4];
         for (i = 0; i < self->rowCount; i++) {
-            File_Read(file, &length, 4);
+            File__Read(file, &length, 4);
             self->rowNames[i] = new char[length];
-            File_Read(file, self->rowNames[i], length);
+            File__Read(file, self->rowNames[i], length);
         }
         for (i = 0; i < self->columnCount; i++) {
-            File_Read(file, &length, 4);
+            File__Read(file, &length, 4);
             self->columnNames[i] = new char[length];
-            File_Read(file, self->columnNames[i], length);
+            File__Read(file, self->columnNames[i], length);
         }
         self->cells = (SurfacePair*)new char[self->rowCount * self->columnCount * sizeof(SurfacePair)];
-        File_Read(file, &length, 4);
+        File__Read(file, &length, 4);
         for (i = 0; i < self->rowCount; i++)
             for (int j = 0; j < self->columnCount; j++)
                 ((VersionedReader*)self)->Read(file, &self->cells[i * self->columnCount + j], length, version);
-        if (file) File_Close(file, 3);
+        if (file) File__Close(file, 3);
     }
     self->Refresh();
     return 1;
 }
 
 // Apply, slot 5: gives one value to a whole row or column.
-int fn_801B56F4(SurfacePairGrid* self, SurfaceEdit* edit)
+int SurfSurfGrid__ApplyEdit(SurfacePairGrid* self, SurfaceEdit* edit)
 {
     if (edit->isRow) {
         for (int i = 0; i < self->columnCount; i++) self->SetCellOf(edit->row, i, &edit->value);
@@ -339,15 +339,15 @@ int fn_801B56F4(SurfacePairGrid* self, SurfaceEdit* edit)
 }
 
 // Save, slot 2: writes the .var file. 0 without cells or if the file cannot be made; the message is not shown.
-int fn_801B57BC(SurfacePairGrid* self, char* name)
+int SurfSurfGrid__SaveFile(SurfacePairGrid* self, char* name)
 {
     char message[100];
     if (!self->cells) {
         sprintf(message, "Cannot save table <%s>.", self->GetTypeName());
         return 0;
     }
-    fn_801B52F8(self, name);
-    void* file = File_Open(self->path, File::kWrite, 0);
+    SurfSurfGrid__SetPath(self, name);
+    void* file = File__Open_801BF5C4(self->path, File::kWrite, 0);
     if (!file) {
         sprintf(message, "Error creating '%s' for output.", (char*)self->path);
         return 0;
@@ -374,7 +374,7 @@ int fn_801B57BC(SurfacePairGrid* self, char* name)
     for (i = 0; i < self->rowCount; i++)
         for (int j = 0; j < self->columnCount; j++)
             WriteData(file, &self->cells[i * self->columnCount + j], sizeof(SurfacePair));
-    if (file) File_Close(file, 3);
+    if (file) File__Close(file, 3);
     return 1;
 }
 }
@@ -387,7 +387,7 @@ static inline void CopyString(GP(char)& to, const char* from)
 
 extern "C" {
 // Appends a copy of a name to an array of names.
-void fn_801B5A18(SurfacePairGrid* self, const char* name, GP(char)** names, S32* count)
+void SurfSurfGrid__AppendName(SurfacePairGrid* self, const char* name, GP(char)** names, S32* count)
 {
     GP(char)* grown = new GP(char)[*count + 1];
     int i;
@@ -399,10 +399,10 @@ void fn_801B5A18(SurfacePairGrid* self, const char* name, GP(char)** names, S32*
 }
 
 // AddName, slot 4: adds a row or a column. Its cells are not set.
-int fn_801B5AD4(SurfacePairGrid* self, const char* name, int isRow)
+int SurfSurfGrid__AddName(SurfacePairGrid* self, const char* name, int isRow)
 {
-    if (isRow) fn_801B5A18(self, name, &self->rowNames, &self->rowCount);
-    else fn_801B5A18(self, name, &self->columnNames, &self->columnCount);
+    if (isRow) SurfSurfGrid__AppendName(self, name, &self->rowNames, &self->rowCount);
+    else SurfSurfGrid__AppendName(self, name, &self->columnNames, &self->columnCount);
     SurfacePair* cells = (SurfacePair*)new char[self->rowCount * self->columnCount * sizeof(SurfacePair)];
     int rows = self->rowCount, columns = self->columnCount;
     if (isRow) rows = rows - 1;
@@ -415,7 +415,7 @@ int fn_801B5AD4(SurfacePairGrid* self, const char* name, int isRow)
 }
 
 // Made by the compiler in the original: constructs and destroys the globals of the file.
-void fn_801B5BDC(int construct, int priority)
+void StaticInit__RigidBody(int construct, int priority)
 {
     if (priority == 0xFFFF) {
         if (construct) {
@@ -425,9 +425,9 @@ void fn_801B5BDC(int construct, int priority)
             lbl_803D3C4C.x = 0.0f;
             lbl_803D3C4C.y = -9.81f;
             lbl_803D3C4C.z = 0.0f;
-            fn_801B4934(&lbl_803D3C58);
+            SurfSurf__Construct(&lbl_803D3C58);
         } else {
-            fn_801B499C(&lbl_803D3C58, 2);
+            SurfSurf__Destroy(&lbl_803D3C58, 2);
         }
     }
 }

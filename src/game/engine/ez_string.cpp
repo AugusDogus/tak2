@@ -40,7 +40,7 @@ extern "C" int EzString__StrNCopy(char* to, const char* from, int max)
 }
 
 // Compares two texts: 0 if equal, else the first difference as b - a, the reverse of strcmp.
-extern "C" int fn_802D6458(const signed char* a, const signed char* b)
+extern "C" int EzString__StrCompare(const signed char* a, const signed char* b)
 {
     if (a == b) return 0;
     if (a && !b) return *a;
@@ -60,7 +60,7 @@ static inline int ToLower(int c)
 }
 
 // The same without regard to case. The difference returned is that of the characters as they are.
-extern "C" int fn_802D64E0(const signed char* a, const unsigned char* b)
+extern "C" int EzString__StrCompareNoCase(const signed char* a, const unsigned char* b)
 {
     if (a == (const signed char*)b) return 0;
     if (a && !b) return *a;
@@ -142,12 +142,12 @@ void EzString::Assign(const char* s)
 
 void EzString::AssignInt(int v)
 {
-    Assign(CMenuItem_Printf("%d", v));
+    Assign(CMenuItem__Printf("%d", v));
 }
 
 void EzString::AssignFloat(double v)
 {
-    Assign(CMenuItem_Printf("%f", v));
+    Assign(CMenuItem__Printf("%f", v));
 }
 
 // The text, null if there is no buffer.
@@ -185,7 +185,7 @@ float EzString::EzString_v12()
 // Equality with a text. The tests return -1 for true.
 int EzString::EzString_v13(const char* s)
 {
-    int difference = fn_802D6458((const signed char*)buf, (const signed char*)s);
+    int difference = EzString__StrCompare((const signed char*)buf, (const signed char*)s);
     int equal = -1;
     if (difference == 0) return equal;
     return 0;
@@ -221,7 +221,7 @@ int EzString::OperatorNotEquals(const char* s)
 // Order of two texts: 0 if equal, positive if s comes after this one.
 int EzString::EzString_v15(const char* s)
 {
-    return fn_802D6458((const signed char*)buf, (const signed char*)s);
+    return EzString__StrCompare((const signed char*)buf, (const signed char*)s);
 }
 
 int EzString::CompareEzString(EzString* s)
@@ -232,7 +232,7 @@ int EzString::CompareEzString(EzString* s)
 // The same without regard to case.
 int EzString::EzString_v17(const char* s)
 {
-    return fn_802D64E0((const signed char*)buf, (const unsigned char*)s);
+    return EzString__StrCompareNoCase((const signed char*)buf, (const unsigned char*)s);
 }
 
 int EzString::CompareNoCaseEzString(EzString* s)

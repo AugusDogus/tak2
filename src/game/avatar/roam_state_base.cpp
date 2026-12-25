@@ -11,18 +11,18 @@
 #include "math/geom.h"
 
 extern "C" {
-CActor* GetGroundActor(CAvatar* avatar) asm("fn_8010F4E0");
-CollisionInterface* GetShapeTree(AvatarModeRoam* mode, CStageEntity* other) asm("fn_80136688");
-int FilterContact(AvatarModeRoam* mode, CActor* other, Contact* contact, int arg) asm("fn_801366C8");
-void TouchActor(AvatarModeRoam* mode, CActor* other) asm("fn_80137EC0");
-void StepMode(AvatarModeRoam* mode, float dt) asm("fn_80133728");
+CActor* GetGroundActor(CAvatar* avatar) asm("CAvatar__GetNoCollideActor");
+CollisionInterface* GetShapeTree(AvatarModeRoam* mode, CStageEntity* other) asm("AvatarModeRoam__GetCollision");
+int FilterContact(AvatarModeRoam* mode, CActor* other, Contact* contact, int arg) asm("AvatarModeRoam__ResolveContact");
+void TouchActor(AvatarModeRoam* mode, CActor* other) asm("AvatarModeRoam__Touch");
+void StepMode(AvatarModeRoam* mode, float dt) asm("AvatarModeRoam__Step");
 
-void fn_8013C9B0(AvatarModeRoam* mode);
-void fn_8013DEC4(AvatarRoamState* self, float x, float y, float maxSpeed);
-void fn_80140B64(AvatarRoamTuning* self, AvatarRoamForm* form);
-void fn_80140BC0(AvatarRoamTuning* self, AvatarAirTuning* air);
-float fn_80140D4C(AvatarRoamTuning* self, int surface);
-float fn_80140E24(AvatarRoamTuning* self, int surface, int onGround);
+void AvatarModeRoam__DrawDebug(AvatarModeRoam* mode);
+void AvatarRoamState__SteerFromStick(AvatarRoamState* self, float x, float y, float maxSpeed);
+void AvatarRoamTuning__SetForm(AvatarRoamTuning* self, AvatarRoamForm* form);
+void AvatarRoamTuning__SetAir(AvatarRoamTuning* self, AvatarAirTuning* air);
+float AvatarRoamTuning__GetMaxTurnRate(AvatarRoamTuning* self, int surface);
+float AvatarRoamTuning__GetMaxSpeed(AvatarRoamTuning* self, int surface, int onGround);
 }
 
 extern template struct FunctorB<AvatarRoamState>;
@@ -35,17 +35,17 @@ AvatarRoamState::AvatarRoamState(CAvatar* avatar, AvatarModeRoam* m)
 
 void AvatarRoamState::Begin()
 {
-    fn_8010F194(avatar, &inputs);
-    fn_80140B64(&mode->tuning, &mode->tuning.Upright);
-    fn_80140BC0(&mode->tuning, &mode->tuning.StandardAir);
+    CAvatar__SetInputMap(avatar, &inputs);
+    AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Upright);
+    AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.StandardAir);
     unk_10C = 0.0f;
 }
 
-void AvatarRoamState::Think() { fn_80131CCC(mode); }
-void AvatarRoamState::BeginStep(F32 dt) { fn_80131DD0((char*)(AvatarModeRoam*)mode); }
+void AvatarRoamState::Think() { AvatarModeRoam__UpdateScriptLimits(mode); }
+void AvatarRoamState::BeginStep(F32 dt) { AvatarModeRoam__BeginStep((char*)(AvatarModeRoam*)mode); }
 void AvatarRoamState::Step(F32 dt) { StepMode(mode, dt); }
-void AvatarRoamState::EndStep(F32 dt) { fn_80135FC0(mode, dt); }
-void AvatarRoamState::AfterSteps() { fn_80136478(mode); }
+void AvatarRoamState::EndStep(F32 dt) { AvatarModeRoam__EndStep(mode, dt); }
+void AvatarRoamState::AfterSteps() { AvatarModeRoam__AfterSteps(mode); }
 CollisionInterface* AvatarRoamState::AvatarState_v14(CStageEntity* other) { return GetShapeTree(mode, other); }
 int AvatarRoamState::AvatarState_v16(CActor* other, Contact* contact, int arg) { return FilterContact(mode, other, contact, arg); }
 void AvatarRoamState::Touch(CActor* other, Contact* contact) { TouchActor(mode, other); }
@@ -58,8 +58,8 @@ ActorInterface* AvatarRoamState::AvatarState_v19()
     return 0;
 }
 
-void AvatarRoamState::AvatarState_v20(int arg) { fn_801380B4((char*)(AvatarModeRoam*)mode); }
-void AvatarRoamState::AvatarState_v27() { fn_8013C9B0(mode); }
+void AvatarRoamState::AvatarState_v20(int arg) { AvatarModeRoam__ForceOnGround((char*)(AvatarModeRoam*)mode); }
+void AvatarRoamState::AvatarState_v27() { AvatarModeRoam__DrawDebug(mode); }
 
 static inline void SetYaw(AvatarModeRoam* mode, int yawMode, float turnRate)
 {
@@ -83,16 +83,16 @@ static inline float ViewYaw(const CCameraMgr* camera) { return Atan2(-camera->ro
 
 extern "C" {
 // Stick handler: moves with the top speed on the surface or in the air.
-void fn_8013DE5C(AvatarRoamState* self, float x, float y)
+void AvatarRoamState__OnStick(AvatarRoamState* self, float x, float y)
 {
     AvatarModeRoam* mode = self->mode;
-    fn_8013DEC4(self, x, y, fn_80140E24(&mode->tuning, mode->surface, mode->onGround));
+    AvatarRoamState__SteerFromStick(self, x, y, AvatarRoamTuning__GetMaxSpeed(&mode->tuning, mode->surface, mode->onGround));
 }
 
 // Sets the goal of the mode from the stick. With most cameras the avatar turns to the direction of the stick as seen on the
 // screen; with the others x turns it and y moves it forward. Up to NoSpeedThreshold the stick only turns the avatar.
 // While moving is set, the avatar turns no more and keeps stickSpeed.
-void fn_8013DEC4(AvatarRoamState* self, float x, float y, float maxSpeed)
+void AvatarRoamState__SteerFromStick(AvatarRoamState* self, float x, float y, float maxSpeed)
 {
     CCameraMgr* camera = self->avatar->camera;
     int view = 0;
@@ -106,7 +106,7 @@ void fn_8013DEC4(AvatarRoamState* self, float x, float y, float maxSpeed)
                view == kUserCam || view == kSidePathCam || view == kStickCam) {
         if (!(self->avatar->ts->scriptFlags & 0x1000)) {
             float threshold = self->mode->tuning.form->NoSpeedThreshold;
-            float amount = fn_80119E68(x, y);
+            float amount = Avatar__GetInputLength(x, y);
             float yaw;
             if (view == kStickCam) {
                 StickCamera* stick = (StickCamera*)(Camera*)camera->stack.cur;
@@ -120,9 +120,9 @@ void fn_8013DEC4(AvatarRoamState* self, float x, float y, float maxSpeed)
                     ((UserCamera*)(Camera*)camera->stack.cur)->mode == kUserCamBehind || view == kSidePathCam)
                     yaw = WrapPi(ViewYaw(camera) + Avatar__GetInputAngleRadians(x, y));
                 else if (((UserCamera*)(Camera*)camera->stack.cur)->mode == kUserCamFront)
-                    yaw = WrapPi(fn_80102308(camera->stack.cur) + Avatar__GetInputAngleRadians(x, y));
+                    yaw = WrapPi(UserCamera__GetHeading(camera->stack.cur) + Avatar__GetInputAngleRadians(x, y));
                 else yaw = 0.0f;
-            } else yaw = WrapPi(fn_800FA5F0(camera->stack.cur) + Avatar__GetInputAngleRadians(x, y));
+            } else yaw = WrapPi(FollowCamera__GetHeadingRadians(camera->stack.cur) + Avatar__GetInputAngleRadians(x, y));
             if (amount < threshold) {
                 SetYaw(self->mode, 0, 0.0f, amount / threshold, yaw);
                 SetSpeed(self->mode, 0, 0.0f);
@@ -136,7 +136,7 @@ void fn_8013DEC4(AvatarRoamState* self, float x, float y, float maxSpeed)
             SetSpeed(self->mode, 0, 0.0f);
         }
     } else {
-        float turnRate = fn_80140D4C(&self->mode->tuning, self->mode->surface);
+        float turnRate = AvatarRoamTuning__GetMaxTurnRate(&self->mode->tuning, self->mode->surface);
         if (fabsf(x) < 0.0001f) x = 0.0f;
         SetYaw(self->mode, 3, -x * turnRate);
         SetSpeed(self->mode, 0, y * maxSpeed);

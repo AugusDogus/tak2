@@ -10,7 +10,7 @@ void DynamicBoneChainParams__RegisterRealVariable(TuningTable* table, F32* targe
                                                   float min, float max, int changeEvent) {
     *target = value;
     if (table->name) {
-        fn_801C29D8(gConsole, (int)table->name, (int)name, target, 1, 0, changeEvent, (int)table, value, min, max);
+        VarRealUnit__CreateWithUnit(gConsole, (int)table->name, (int)name, target, 1, 0, changeEvent, (int)table, value, min, max);
     }
 }
 }

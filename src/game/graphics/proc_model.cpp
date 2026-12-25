@@ -46,9 +46,9 @@ extern "C" {
 extern GDLObj* __GDCurrentDL;
 extern Color lbl_804058E8;               // white
 void Gfx__SetMaterialChannel(CGfxContext* context, int mode, Color* color);
-TevMaterial* fn_802BCDF0(CGfxContext* context, Material* material, int environment, int owner);
-void fn_802BE39C(ProcModel* self, const Mtx44* world, const Mtx44* view, const Mtx44* texture, int frame);
-void fn_802BE8DC(Geometry* geometry, VertexBuffer* vertices, int mode);
+TevMaterial* TevMaterialCache__Get(CGfxContext* context, Material* material, int environment, int owner);
+void ProcModel__DrawWithTextureMatrices(ProcModel* self, const Mtx44* world, const Mtx44* view, const Mtx44* texture, int frame);
+void ProcGeometry__BuildDisplayList(Geometry* geometry, VertexBuffer* vertices, int mode);
 }
 
 inline void CGfxContext::Load(TevMaterial* t)
@@ -163,7 +163,7 @@ extern "C" int ProcModel__AllocateGeometry(ProcModel* self, int mode)
 }
 
 // Adds a strip and returns its number.
-extern "C" int fn_802BDA0C(ProcModel* self, U16* indices, unsigned count)
+extern "C" int ProcModel__AddStrip(ProcModel* self, U16* indices, unsigned count)
 {
     StripRun run;
     GetGeometry(self)->indices.AddRun(run, indices, count);
@@ -172,10 +172,10 @@ extern "C" int fn_802BDA0C(ProcModel* self, U16* indices, unsigned count)
     return GetGeometry(self)->strips.count - 1;
 }
 
-extern "C" void fn_802BDD68(ProcModel* self, VertexBufferRef* vertices) { self->vertices = vertices; }
+extern "C" void ProcModel__SetVertices(ProcModel* self, VertexBufferRef* vertices) { self->vertices = vertices; }
 
 // Sets the texture of a layer and how it is drawn.
-extern "C" void fn_802BDD70(ProcModel* self, int layer, U16 texture, int tevMode, int wrapS, int wrapT, int filter, int blend)
+extern "C" void ProcModel__SetLayer(ProcModel* self, int layer, U16 texture, int tevMode, int wrapS, int wrapT, int filter, int blend)
 {
     Material material;
     material.count = texture != 0;
@@ -186,7 +186,7 @@ extern "C" void fn_802BDD70(ProcModel* self, int layer, U16 texture, int tevMode
     material.stages[0].filter = filter;
     material.stages[0].blendMode = blend;
     material.stages[0].flags = 0;
-    self->geometry->materials[layer] = fn_802BCDF0(gGfxContext, &material, 0, 0);
+    self->geometry->materials[layer] = TevMaterialCache__Get(gGfxContext, &material, 0, 0);
     self->geometry->textures[layer] = texture;
     self->geometry->wrapS[layer] = wrapS;
     self->geometry->wrapT[layer] = wrapT;
@@ -195,7 +195,7 @@ extern "C" void fn_802BDD70(ProcModel* self, int layer, U16 texture, int tevMode
 }
 
 // Removes all strips.
-extern "C" void fn_802BDE44(ProcModel* self)
+extern "C" void ProcModel__ClearStrips(ProcModel* self)
 {
     GetGeometry(self)->strips.Free();
     GetGeometry(self)->indices.Free();
@@ -204,7 +204,7 @@ extern "C" void fn_802BDE44(ProcModel* self)
 
 // Replaces a strip. If the new one is longer, its indices go to the end of the index array; the count of a strip that gets
 // shorter does not change.
-extern "C" int fn_802BE000(ProcModel* self, int strip, U16* indices, unsigned count)
+extern "C" int ProcModel__ReplaceStrip(ProcModel* self, int strip, U16* indices, unsigned count)
 {
     ProcStrip run = GetGeometry(self)->strips[strip];
     if (count <= (unsigned)run.count) {
@@ -223,7 +223,7 @@ void ProcModel::Draw(Instance*, const Mtx44* mtx, const Mtx44* view, float)
 {
     Mtx44 texture[8];
     for (int i = 0; i < 8; i++) texture[i].SetIdentity();
-    fn_802BE39C(this, mtx, view, texture, 0);
+    ProcModel__DrawWithTextureMatrices(this, mtx, view, texture, 0);
 }
 
 // A matrix that is copied as words, not as floats.
@@ -236,22 +236,22 @@ static inline U8 GetStride(const VertexBuffer* v) { return ((const U8*)&v->frame
 
 // Draws all strips once for each textured layer. texture is a matrix per layer, frame the copy of the vertices to use.
 // The original tests self->vertices only after it has used it.
-extern "C" void fn_802BE39C(ProcModel* self, const Mtx44* world, const Mtx44* view, const Mtx44* texture, int frame)
+extern "C" void ProcModel__DrawWithTextureMatrices(ProcModel* self, const Mtx44* world, const Mtx44* view, const Mtx44* texture, int frame)
 {
     VertexBuffer* v = self->vertices->buffer;
     if (GetGeometry(self)->strips.count == 0 || !self->vertices) return;
-    if (!GetGeometry(self)->displayList) fn_802BE8DC(GetGeometry(self), v, self->mode);
+    if (!GetGeometry(self)->displayList) ProcGeometry__BuildDisplayList(GetGeometry(self), v, self->mode);
     PORT_TEMP0(Mtx44, modelView);
     *(MatrixWords*)&modelView = *(const MatrixWords*)&(const Mtx44&)(*world * *view);
     RenderState__Change(kRenderState_CullMode, 2);
-    fn_802B23A0(0);
-    fn_802BA2C4(kMatrixStack_Texture);
+    TextureStageState__SelectStage(0);
+    MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__Push();
-    fn_802BA2C4(kMatrixStack_Model);
+    MatrixStack__Select(kMatrixStack_Model);
     MatrixStack__Push();
     MatrixStack__Load(&modelView);
     int channel = 0;
-    if (fn_802B1C34(kRenderState_Lighting) == 1 && (v->mask & kVertex_Normal)) channel = 2;
+    if (RenderState__Get(kRenderState_Lighting) == 1 && (v->mask & kVertex_Normal)) channel = 2;
     if (v->mask & kVertex_Color) channel |= 1;
     Gfx__SetMaterialChannel(gGfxContext, channel, &lbl_804058E8);
     GXSetArray(GX_VA_POS, v->data + frame * v->frameSize, GetStride(v));
@@ -261,30 +261,30 @@ extern "C" void fn_802BE39C(ProcModel* self, const Mtx44* world, const Mtx44* vi
     for (U32 i = 0; i < layers; i++) {
         if (v->texCoordType[i] && GetGeometry(self)->textures[i]) {
             GXSetArray(GX_VA_TEX0, v->data + frame * v->frameSize + v->texCoordOffset[i], GetStride(v));
-            fn_802B23A0(0);
-            fn_802BA2C4(kMatrixStack_Texture);
+            TextureStageState__SelectStage(0);
+            MatrixStack__Select(kMatrixStack_Texture);
             MatrixStack__Load((void*)&texture[i]);
             RenderState__Change(kRenderState_BlendMode, GetGeometry(self)->blend[i]);
-            fn_802BFDA8(GetGeometry(self)->textures[i], GetGeometry(self)->wrapS[i], GetGeometry(self)->wrapT[i], 0);
-            fn_802BFEB4(GetGeometry(self)->textures[i], GetGeometry(self)->filter[i], 0);
-            fn_802C00C0((U16)GetGeometry(self)->textures[i], 0, 0);
+            TexBind__SetWrap(GetGeometry(self)->textures[i], GetGeometry(self)->wrapS[i], GetGeometry(self)->wrapT[i], 0);
+            TexBind__SetFilter(GetGeometry(self)->textures[i], GetGeometry(self)->filter[i], 0);
+            TexBind__Bind((U16)GetGeometry(self)->textures[i], 0, 0);
             gGfxContext->Load(GetGeometry(self)->materials[i]);
             GXCallDisplayList(GetGeometry(self)->displayList, GetGeometry(self)->displayListSize);
             v->drawn = 1;
         }
     }
-    fn_802B23A0(0);
-    fn_802BA2C4(kMatrixStack_Texture);
+    TextureStageState__SelectStage(0);
+    MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__Pop();
-    fn_802BA2C4(kMatrixStack_Model);
+    MatrixStack__Select(kMatrixStack_Model);
     MatrixStack__Pop();
 }
 
 // Sets how many layers are drawn, -1 for all of the vertex buffer.
-extern "C" void fn_802BE8CC(ProcModel* self, int count) { self->layerCount = count; }
+extern "C" void ProcModel__SetLayerCount(ProcModel* self, int count) { self->layerCount = count; }
 
 // Called when a display list does not fit: stops with an invalid instruction.
-extern "C" void fn_802BE8D4()
+extern "C" void ProcModel__OnListOverflow()
 {
     asm volatile(".long 1");
 }
@@ -314,7 +314,7 @@ static inline void WriteBegin(int primitive, int format, U16 count)
 static inline void WriteIndex(U16 i) { WriteU16(i); }
 
 // Builds the display list of a model. All attributes of a vertex have the same index.
-extern "C" void fn_802BE8DC(Geometry* geometry, VertexBuffer* vertices, int mode)
+extern "C" void ProcGeometry__BuildDisplayList(Geometry* geometry, VertexBuffer* vertices, int mode)
 {
     int size = 0;
     int stripCount = geometry->strips.count;
@@ -335,7 +335,7 @@ extern "C" void fn_802BE8DC(Geometry* geometry, VertexBuffer* vertices, int mode
     PORT_TEMP0(GDLObj, list);
     GDInitGDLObj(&list, geometry->displayList, size);
     __GDCurrentDL = &list;
-    GDSetOverflowCallback((void*)fn_802BE8D4);
+    GDSetOverflowCallback((void*)ProcModel__OnListOverflow);
     desc.Add(GX_VA_POS, GX_INDEX16);
     if (vertices->mask & kVertex_Normal) desc.Add(GX_VA_NRM, GX_INDEX16);
     if (vertices->mask & kVertex_Color) desc.Add(GX_VA_CLR0, GX_INDEX16);

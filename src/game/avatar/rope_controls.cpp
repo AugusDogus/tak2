@@ -38,17 +38,17 @@ ActorInterface* AvatarRopeState::AvatarState_v19()
 
 extern "C" {
 // Button handler: no climbing from now on.
-void fn_80145D90(AvatarRopeState* self) { self->locked = 1; }
+void AvatarRopeState__LockClimb(AvatarRopeState* self) { self->locked = 1; }
 
 // Button handler: stops climbing and starts to swing, on a rope that allows it.
-void fn_80145D9C(AvatarRopeState* self)
+void AvatarRopeState__StartSwing(AvatarRopeState* self)
 {
     CRope* rope = self->mode->rope;
     if (rope && rope->pump) self->stopped = 1;
 }
 
 // Button handler.
-int fn_80145DC4(AvatarRopeState* self) { return CAvatar_StartAnimation(self->avatar, 0xC08, 1, 0, 0, 1); }
+int fn_80145DC4(AvatarRopeState* self) { return CAvatar__StartAnimation(self->avatar, 0xC08, 1, 0, 0, 1); }
 
 void fn_80145DFC(AvatarRopeState* self) {}
 void fn_80145E00(AvatarRopeState* self) {}
@@ -56,7 +56,7 @@ void fn_80145E00(AvatarRopeState* self) {}
 // Swings the rope: a force on the node that the avatar holds, along its heading and in the direction in which the node
 // already moves. It gets weaker as the rope swings out and ends at 25 degrees from the vertical. The part of the swing to
 // the side is damped. A rope with a target is swung towards the target if the avatar about faces it.
-void fn_80145E04(AvatarRopeState* self)
+void AvatarRopeState__Swing(AvatarRopeState* self)
 {
     if (!self->stopped) return;
     Vec3f hang = self->mode->rope->chain.Pos(0) - self->mode->rope->chain.Pos(self->mode->segment);
@@ -75,7 +75,7 @@ void fn_80145E04(AvatarRopeState* self)
             else heading = self->mode->rope->targetHeading;
         } else {
             float stickX, stickY;
-            fn_8010F210(self->avatar, &stickX, &stickY);
+            CAvatar__GetStick(self->avatar, &stickX, &stickY);
             if (gWorld->setup->level == LEVEL_D_VINE) heading = stickX * kHalfPi;
             else heading = self->avatar->yaw;
         }
@@ -97,7 +97,7 @@ void fn_80145E04(AvatarRopeState* self)
 
 static inline void StopClimbing(AvatarRopeState* self)
 {
-    if (self->gear != ROPE_GEAR_IDLE && self->sound) SfxLoop_Stop(&self->sound);
+    if (self->gear != ROPE_GEAR_IDLE && self->sound) SfxLoop__Stop(&self->sound);
     self->gear = ROPE_GEAR_IDLE;
     if (self->mode->rope->slippery) self->mode->speed = -self->mode->RopeSlipperySlipRate;
     else self->mode->speed = 0.0f;
@@ -105,13 +105,13 @@ static inline void StopClimbing(AvatarRopeState* self)
 
 // Stick handler: x turns the avatar around the rope, y climbs, each beyond a dead zone of 0.2. Climbing is three times as
 // fast in the vine level. A slippery rope has its own rates, and the avatar always slips down on it.
-void fn_80146380(AvatarRopeState* self, float x, float y)
+void AvatarRopeState__Climb(AvatarRopeState* self, float x, float y)
 {
     if (x < -0.2f || !(x <= 0.2f)) self->mode->headingRate = -x * self->mode->RopeMaxHeadingRate;
     else self->mode->headingRate = 0.0f;
     if (!self->locked && !self->stopped) {
         if (!(y <= 0.2f)) {
-            if (self->gear != ROPE_GEAR_UP && self->sound) SfxLoop_Stop(&self->sound);
+            if (self->gear != ROPE_GEAR_UP && self->sound) SfxLoop__Stop(&self->sound);
             self->gear = ROPE_GEAR_UP;
             if (self->mode->rope->slippery)
                 self->mode->speed = ((y - 0.2f) * self->mode->RopeSlipperyMaxAscentRate -
@@ -123,7 +123,7 @@ void fn_80146380(AvatarRopeState* self, float x, float y)
                 self->mode->speed = self->mode->RopeMaxAscentRate * (y - 0.2f) * 1.25f;
         } else if (!(y >= -0.2f)) {
             if (self->gear != ROPE_GEAR_DOWN && !self->sound)
-                Sfx_Play3D("slippery_rope", self->avatar, 1.0f, 0.0f, &self->sound);
+                Sfx__Play3D("slippery_rope", self->avatar, 1.0f, 0.0f, &self->sound);
             self->gear = ROPE_GEAR_DOWN;
             if (self->mode->rope->slippery)
                 self->mode->speed = ((y + 0.2f) * self->mode->RopeSlipperyMaxDescentRate -
@@ -139,5 +139,5 @@ void fn_80146380(AvatarRopeState* self, float x, float y)
 }
 
 // Stops the sound of climbing down.
-void fn_80146658(AvatarRopeState* self) { if (self->sound) SfxLoop_Stop(&self->sound); }
+void AvatarRopeState__StopSound(AvatarRopeState* self) { if (self->sound) SfxLoop__Stop(&self->sound); }
 }

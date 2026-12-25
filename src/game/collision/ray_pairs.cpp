@@ -159,18 +159,18 @@ struct LinePartWalk {
         mesh = m;
         for (part = 0; part < mesh->count; part++) {
             TerrainMeshPart* p = &mesh->parts[part];
-            if (mesh->Active(*p) && fn_80231B58(&walk, p, (int)pool)) return 1;
+            if (mesh->Active(*p) && LineToTerrain__Begin(&walk, p, (int)pool)) return 1;
         }
         return 0;
     }
     TerrainTriangle* Next()
     {
-        TerrainTriangle* t = (TerrainTriangle*)fn_80232068(&walk, Stamp(mesh->parts[part]));
+        TerrainTriangle* t = (TerrainTriangle*)LineToTerrain__Next(&walk, Stamp(mesh->parts[part]));
         if (t) return t;
         while (++part < mesh->count) {
             TerrainMeshPart* p = &mesh->parts[part];
-            if (mesh->Active(*p) && fn_80231B58(&walk, p, (int)pool)) {
-                t = (TerrainTriangle*)fn_80232068(&walk, p->stamp.current);
+            if (mesh->Active(*p) && LineToTerrain__Begin(&walk, p, (int)pool)) {
+                t = (TerrainTriangle*)LineToTerrain__Next(&walk, p->stamp.current);
                 if (t) return t;
             }
         }
@@ -209,7 +209,7 @@ struct LineMeshWalk {
     void SetHitPoint(Vec3f* p) { LineToTerrain__SetHitPoint(&parts.walk, p); }
 };
 SIZE_CHECK(LineMeshWalk, sizeof(LineTerrainWalk));
-// A macro, because an inline function gives other code in fn_80226984.
+// A macro, because an inline function gives other code in RayMeshPair__Test.
 #define WALK(pair) ((LineMeshWalk*)&(pair)->walk)
 
 static inline PooledArray<TriangleHit>* NewHits(MarkPool* pool)
@@ -241,7 +241,7 @@ static inline void RemoveLast(PooledArray<TriangleHit>* hits, int n)
     hits->count -= n;
 }
 
-// Dot and RayShape::HitPlane with one Ref more: the shared ones give other code in the loops of fn_80226984.
+// Dot and RayShape::HitPlane with one Ref more: the shared ones give other code in the loops of RayMeshPair__Test.
 static inline float LoopDot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Ref().Sum(); }
 static inline bool HitPlane(const RayShape* ray, const Vec3f& n, const Vec3f& p, F32* out)
 {
@@ -264,7 +264,7 @@ static inline bool HitPlaneOf(const RayShape* ray, GP(TerrainTriangle)& triangle
 static inline bool HitTriangle(RayMeshPair* pair, TriangleHit* hit)
 {
     bool r = false;
-    if (HitPlaneOf(pair->ray, hit->triangle, &hit->t, &hit->pos) && fn_80236A28(hit->triangle, &hit->pos)) r = true;
+    if (HitPlaneOf(pair->ray, hit->triangle, &hit->t, &hit->pos) && TerrainTriangle__ContainsPoint(hit->triangle, &hit->pos)) r = true;
     return r;
 }
 // The same for pair->current, written out because a pointer to it gives other code.
@@ -272,7 +272,7 @@ static inline bool HitCurrent(RayMeshPair* pair)
 {
     bool r = false;
     if (HitPlaneOf(pair->ray, pair->current.triangle, &pair->current.t, &pair->current.pos) &&
-        fn_80236A28(pair->current.triangle, &pair->current.pos)) r = true;
+        TerrainTriangle__ContainsPoint(pair->current.triangle, &pair->current.pos)) r = true;
     return r;
 }
 // Finds the next triangle that the ray hits and puts it into current.
@@ -315,7 +315,7 @@ static inline bool StartAny(RayMeshPair* pair)
 
 extern "C" {
 // Ray against an axis-aligned box. The original takes the box as centred on the world origin: it reads box.hi as half size and never box.lo.
-void fn_8022411C(RayAabbPair* pair)
+void RayAabbPair__Test(RayAabbPair* pair)
 {
     pair->done |= 1;
     if (Clip(pair) && Overlaps(pair->ray, pair->entry.t, pair->exit.t)) {
@@ -369,7 +369,7 @@ void fn_8022411C(RayAabbPair* pair)
 }
 
 // Ray against an oriented box.
-void fn_802250D8(RayObbPair* pair)
+void RayObbPair__Test(RayObbPair* pair)
 {
     pair->done |= 1;
     if (!Clip(pair) || !Overlaps(pair->ray, pair->entry.t, pair->exit.t)) {
@@ -425,7 +425,7 @@ void fn_802250D8(RayObbPair* pair)
 
 // Ray against a sphere. The discriminant has r * r where a * r * r is right, so the result only holds for a direction of length 1.
 // farT is the larger root, where the ray leaves, but it is the one that kRayHitFront and the nearest mode look at first.
-void fn_8022615C(RaySpherePair* pair)
+void RaySpherePair__Test(RaySpherePair* pair)
 {
     pair->done |= 1;
     Vec3f d = pair->ray->start - pair->sphere->center;
@@ -487,7 +487,7 @@ miss:
 }
 
 // Ray against the terrain meshes. kRayAll collects the hits in an array, the other modes keep one in best. Returns whether there is a hit.
-int fn_80226984(RayMeshPair* pair)
+int RayMeshPair__Test(RayMeshPair* pair)
 {
     switch (pair->ray->flags & kRayModeMask) {
     case 0: {       // kRayAll

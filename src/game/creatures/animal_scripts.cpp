@@ -35,7 +35,7 @@ struct WaterHit {
 };
 SIZE_CHECK(WaterHit, 0x20);
 
-// Room for a copy of the trampoline state of the avatar, whose copy constructor is fn_8000FC28.
+// Room for a copy of the trampoline state of the avatar, whose copy constructor is AvatarRoamTrampoline__CopyConstruct.
 struct TrampolineStateCopy {
     char unk_0[0x12C];
     S32 bounce;                 // 0x12C, by the speed of the fall: 0 slow, 1, 2 fast
@@ -87,12 +87,12 @@ extern Vec3f waterProbe asm("lbl_803BEC18");
 extern S32 waterProbeIsSet asm("lbl_80405B50");
 
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
-void SendEvent(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher_Send");
-Vec3f BoneWorldPosition(CActor* actor, int bone) asm("fn_8023BF5C");
-int SplashMgr_CastSegment(CSplashMgr* pools, const Segment* segment, void* hit, Vec3f* flow) asm("fn_802FC184");
-void CopyTrampolineState(TrampolineStateCopy* to, const AvatarRoamTrampoline* from) asm("fn_8000FC28");
+void SendEvent(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher__Send");
+Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
+int SplashMgr_CastSegment(CSplashMgr* pools, const Segment* segment, void* hit, Vec3f* flow) asm("Water__CastSegmentPools");
+void CopyTrampolineState(TrampolineStateCopy* to, const AvatarRoamTrampoline* from) asm("AvatarRoamTrampoline__CopyConstruct");
 
-void fn_800078E4(CSimple* self);
+void Animal__UpdateHeadControl(CSimple* self);
 }
 
 // Angle of a direction to the ground, negative for up.
@@ -152,7 +152,7 @@ void Animal__CheckForActor(ts_Actor* ts, int thread)
         int avatars = 0;
         S32 type = FindActorType(name);
         if (type != ACTOR_NONE) {
-            target = (CActor*)fn_8002F040((int*)&type, 1, self, exclude, 1);
+            target = (CActor*)CActorMgr__FindNearestOfTypes((int*)&type, 1, self, exclude, 1);
         } else if (strcasecmp(name, "avatar") == 0) {
             avatars = 1;
         } else if (strcmp(name, "beetargets") == 0) {
@@ -172,7 +172,7 @@ void Animal__CheckForActor(ts_Actor* ts, int thread)
             if (!(self->ts->scriptFlags & kBoarBreaksThings)) count = 5;
         }
         if (types || avatars) {
-            if (types) target = (CActor*)fn_8002F040((int*)types, count, self, exclude, 1);
+            if (types) target = (CActor*)CActorMgr__FindNearestOfTypes((int*)types, count, self, exclude, 1);
             if (avatars) {
                 FindNearestEvent nearest;
                 nearest.found = 0;
@@ -246,59 +246,59 @@ void Animal__CheckCollision(ts_Actor* ts, int thread)
     ts_PushInt(ts, thread, result);
 }
 
-// Registers fn_800078E4 with the animation mixer, switched off, and looks up what it needs for this type.
+// Registers Animal__UpdateHeadControl with the animation mixer, switched off, and looks up what it needs for this type.
 void Animal__InitHeadControl(ts_Actor* ts, int thread)
 {
     CSimple* self = Self(ts);
     int handle = 0;
-    fn_802B102C(self->ts->mixer, (void*)fn_800078E4, (int)self, 3, 8, 0, &handle);
+    AnimMixer__AddAnimation(self->ts->mixer, (void*)Animal__UpdateHeadControl, (int)self, 3, 8, 0, &handle);
     self->ts->scriptFlags &= ~kHeadControl;
     switch (self->actorType) {
     case ACTOR_FROG:
-        CActor_GetBoneMatrix(self, "head", &frogHead);
-        CActor_GetBoneMatrix(self, "spine3", &frogSpine);
-        fn_802AE4D8(fn_8023B9D0(self, frogHead), &frogRest);
-        frogTarget = fn_802ABC08(self->ts, TS_THREAD_AI, "pWatchTarget");
-        frogFrames = fn_802ABC08(self->ts, TS_THREAD_AI, "nInterpFrames");
+        CActor__GetBoneMatrix(self, "head", &frogHead);
+        CActor__GetBoneMatrix(self, "spine3", &frogSpine);
+        Bone__GetParentSpaceMatrix(CActor__GetBoneById(self, frogHead), &frogRest);
+        frogTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
+        frogFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
         break;
     case ACTOR_SKUNK:
-        CActor_GetBoneMatrix(self, "head", &skunkHead);
-        CActor_GetBoneMatrix(self, "spine1", &skunkSpine);
-        fn_802AE4D8(fn_8023B9D0(self, skunkHead), &skunkRest);
-        skunkTarget = fn_802ABC08(self->ts, TS_THREAD_AI, "pWatchTarget");
-        skunkFrames = fn_802ABC08(self->ts, TS_THREAD_AI, "nInterpFrames");
-        skunkLastYaw = fn_802ABC08(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
+        CActor__GetBoneMatrix(self, "head", &skunkHead);
+        CActor__GetBoneMatrix(self, "spine1", &skunkSpine);
+        Bone__GetParentSpaceMatrix(CActor__GetBoneById(self, skunkHead), &skunkRest);
+        skunkTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
+        skunkFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
+        skunkLastYaw = ts_GetVarIndex(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
         break;
     case ACTOR_BOAR:
-        CActor_GetBoneMatrix(self, "head", &boarHead);
-        CActor_GetBoneMatrix(self, "spine1", &boarSpine);
-        fn_802AE4D8(fn_8023B9D0(self, boarHead), &boarRest);
-        boarTarget = fn_802ABC08(self->ts, TS_THREAD_AI, "pWatchTarget");
-        boarFrames = fn_802ABC08(self->ts, TS_THREAD_AI, "nInterpFrames");
-        boarLastYaw = fn_802ABC08(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
+        CActor__GetBoneMatrix(self, "head", &boarHead);
+        CActor__GetBoneMatrix(self, "spine1", &boarSpine);
+        Bone__GetParentSpaceMatrix(CActor__GetBoneById(self, boarHead), &boarRest);
+        boarTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
+        boarFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
+        boarLastYaw = ts_GetVarIndex(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
         break;
     case ACTOR_BEAR:
-        CActor_GetBoneMatrix(self, "head", &bearHead);
-        CActor_GetBoneMatrix(self, "spine4", &bearSpine);
-        fn_802AE4D8(fn_8023B9D0(self, bearHead), &bearRest);
-        bearTarget = fn_802ABC08(self->ts, TS_THREAD_AI, "pWatchTarget");
-        bearFrames = fn_802ABC08(self->ts, TS_THREAD_AI, "nInterpFrames");
-        bearLastYaw = fn_802ABC08(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
+        CActor__GetBoneMatrix(self, "head", &bearHead);
+        CActor__GetBoneMatrix(self, "spine4", &bearSpine);
+        Bone__GetParentSpaceMatrix(CActor__GetBoneById(self, bearHead), &bearRest);
+        bearTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
+        bearFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
+        bearLastYaw = ts_GetVarIndex(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
         break;
     case ACTOR_BEAVER:
-        CActor_GetBoneMatrix(self, "head", &beaverHead);
-        CActor_GetBoneMatrix(self, "spine4", &beaverSpine);
-        fn_802AE4D8(fn_8023B9D0(self, beaverHead), &beaverRest);
-        beaverTarget = fn_802ABC08(self->ts, TS_THREAD_AI, "pWatchTarget");
-        beaverFrames = fn_802ABC08(self->ts, TS_THREAD_AI, "nInterpFrames");
-        beaverLastYaw = fn_802ABC08(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
+        CActor__GetBoneMatrix(self, "head", &beaverHead);
+        CActor__GetBoneMatrix(self, "spine4", &beaverSpine);
+        Bone__GetParentSpaceMatrix(CActor__GetBoneById(self, beaverHead), &beaverRest);
+        beaverTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
+        beaverFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
+        beaverLastYaw = ts_GetVarIndex(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
         break;
     case ACTOR_GATOR:
-        CActor_GetBoneMatrix(self, "head", &gatorHead);
-        CActor_GetBoneMatrix(self, "neck", &gatorNeck);
-        fn_802AE4D8(fn_8023B9D0(self, gatorHead), &gatorRest);
-        gatorTarget = fn_802ABC08(self->ts, TS_THREAD_AI, "pWatchTarget");
-        gatorFrames = fn_802ABC08(self->ts, TS_THREAD_AI, "nInterpFrames");
+        CActor__GetBoneMatrix(self, "head", &gatorHead);
+        CActor__GetBoneMatrix(self, "neck", &gatorNeck);
+        Bone__GetParentSpaceMatrix(CActor__GetBoneById(self, gatorHead), &gatorRest);
+        gatorTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
+        gatorFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
         break;
     }
 }
@@ -309,7 +309,7 @@ static inline AnimMixerEntry* FindHeadControl(AnimMixer* mixer)
 {
     AnimMixerEntry* entry = 0;
     for (unsigned i = 0; i < mixer->count; i++) {
-        if (mixer->entries[i].func == (void*)fn_800078E4) {
+        if (mixer->entries[i].func == (void*)Animal__UpdateHeadControl) {
             entry = &mixer->entries[i];
             break;
         }
@@ -339,13 +339,13 @@ void Animal__EnableHeadControl(ts_Actor* ts, int thread)
     case ACTOR_BEAVER: frames = 4; framesVar = beaverFrames; lastYawVar = beaverLastYaw; break;
     case ACTOR_GATOR: framesVar = gatorFrames; frames = 8; break;
     }
-    fn_802ABA48(self->ts, TS_THREAD_AI, framesVar, frames);
-    if (lastYawVar != -1) fn_802ABA90(self->ts, TS_THREAD_AI, lastYawVar, 0.0f);
+    ts_SetVarIntByIndex(self->ts, TS_THREAD_AI, framesVar, frames);
+    if (lastYawVar != -1) ts_SetVarFloatByIndex(self->ts, TS_THREAD_AI, lastYawVar, 0.0f);
 }
 
 // Turns the head to the actor in the script variable pWatchTarget, relative to the spine and within the limits of the type.
 // Called by the animation mixer.
-void fn_800078E4(CSimple* self)
+void Animal__UpdateHeadControl(CSimple* self)
 {
     int head = 0xff, spine = 0xff;
     Mtx44* rest = 0;
@@ -425,13 +425,13 @@ void fn_800078E4(CSimple* self)
     }
 
     Vec3f headPos = BoneWorldPosition(self, head);
-    CActor* target = (CActor*)fn_802ABB90(self->ts, TS_THREAD_AI, targetVar);
+    CActor* target = (CActor*)ts_GetVarIntByIndex(self->ts, TS_THREAD_AI, targetVar);
     if (!target) return;
     Vec3f d = target->Pos() - headPos;
     float yaw = Atan2(d.x, d.z);
     float pitch = Atan2(-d.y, LenXZ(d));
     Mat33 rot;
-    rot.Set(*(Mtx44*)fn_8023B9D0(self, spine));
+    rot.Set(*(Mtx44*)CActor__GetBoneById(self, spine));
     rot = Product(rot, self->Rot());
     Vec3f forward;
     forward = rot.Fwd();
@@ -444,16 +444,16 @@ void fn_800078E4(CSimple* self)
     yaw = Max(yaw, yawMin);
     yaw = Min(yaw, yawMax);
 
-    int frames = fn_802ABB90(self->ts, TS_THREAD_AI, framesVar);
+    int frames = ts_GetVarIntByIndex(self->ts, TS_THREAD_AI, framesVar);
     if (lastYawVar != -1) {
         // Also blend when the yaw jumps by more than 45 degrees.
-        if (frames <= 1 && Abs(yaw - fn_802ABBCC(self->ts, TS_THREAD_AI, lastYawVar)) > Rad(45.0f)) frames = 4;
-        fn_802ABA90(self->ts, TS_THREAD_AI, lastYawVar, yaw);
+        if (frames <= 1 && Abs(yaw - ts_GetVarFloatByIndex(self->ts, TS_THREAD_AI, lastYawVar)) > Rad(45.0f)) frames = 4;
+        ts_SetVarFloatByIndex(self->ts, TS_THREAD_AI, lastYawVar, yaw);
     }
     if (frames > 1) {
         // Go one of the remaining steps from where the head points now.
         Mat33 headRot;
-        headRot.Set(*(Mtx44*)fn_8023B9D0(self, head));
+        headRot.Set(*(Mtx44*)CActor__GetBoneById(self, head));
         headRot = Product(headRot, self->Rot());
         Vec3f headForward;
         headForward = headRot.Fwd();
@@ -463,16 +463,16 @@ void fn_800078E4(CSimple* self)
         headPitch = WrapPi(headPitch - spinePitch);
         yaw = headYaw + WrapPi(yaw - headYaw) / (float)frames;
         pitch = headPitch + WrapPi(pitch - headPitch) / (float)frames;
-        fn_802ABA48(self->ts, TS_THREAD_AI, framesVar, frames - 1);
+        ts_SetVarIntByIndex(self->ts, TS_THREAD_AI, framesVar, frames - 1);
     }
 
     Mtx44 turn;
     turn.SetRotZ(yaw);
     turn.RotateX(pitch);
-    void* bone = fn_8023B9D0(self, head);
+    void* bone = CActor__GetBoneById(self, head);
     Mtx44 place;
     place.Mul(turn, *rest);
-    fn_802AEC24(bone, &place);
+    Bone__SetParentSpaceMatrix(bone, &place);
 }
 
 // Puts the actor on its path and chooses the direction that leads away from the scary actor, or forwards without one. Pushes
@@ -502,13 +502,13 @@ void Animal__StartRunFromScaryActor(ts_Actor* ts, int thread)
     case ACTOR_SKUNK: backwards = 0x10; break;
     }
     int hasScary = scary != 0;
-    if (hasScary && !fn_8026BB24(path) && (distance < 5.0f || distance > CPath_GetLength(path) - 5.0f)) {
+    if (hasScary && !Path__IsClosed(path) && (distance < 5.0f || distance > CPath__GetLength(path) - 5.0f)) {
         // Near an end of an open path: run to the other one.
-        if (distance < CPath_GetLength(path) - distance) self->ts->scriptFlags &= ~backwards;
+        if (distance < CPath__GetLength(path) - distance) self->ts->scriptFlags &= ~backwards;
         else self->ts->scriptFlags |= backwards;
-    } else if (!fn_8026BB24(path) && distance < 0.5f) {
+    } else if (!Path__IsClosed(path) && distance < 0.5f) {
         self->ts->scriptFlags &= ~backwards;
-    } else if (!fn_8026BB24(path) && distance > CPath_GetLength(path) - 0.5f) {
+    } else if (!Path__IsClosed(path) && distance > CPath__GetLength(path) - 0.5f) {
         self->ts->scriptFlags |= backwards;
     } else {
         Vec3f away = self->CActor::pos - from;
@@ -520,7 +520,7 @@ void Animal__StartRunFromScaryActor(ts_Actor* ts, int thread)
     ts_PushFloat(ts, thread, heading);
 }
 
-void Animal__GetEnemyGroupCount(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, fn_800B653C(ts_PopInt(ts, thread))); }
+void Animal__GetEnemyGroupCount(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, EnemyGroup__CountLeft(ts_PopInt(ts, thread))); }
 
 void Animal__IsActorExplodingBarrel(ts_Actor* ts, int thread)
 {
@@ -552,7 +552,7 @@ void Bear__RammedAvatar(ts_Actor* ts, int thread)
     Vec3f to = ts->actorInfo.actor->rot.Fwd();
     to *= 5.0f;
     to += avatar->pos;
-    fn_8010F39C(avatar, &to, 3.0f);
+    CAvatar__JumpToWithHeight(avatar, &to, 3.0f);
 }
 
 // Pushes x and z of the point 1.5 units from the beehive, away from its dead tree, or towards the bear if it has none.
@@ -580,8 +580,8 @@ void Bear__GrabTak(ts_Actor* ts, int thread)
     int attack = ts_PopInt(ts, thread);
     CActor* self = ts->actorInfo.actor;
     if (bearRightHand == 0xff) {
-        CActor_GetBoneMatrix(self, "handright", &bearRightHand);
-        CActor_GetBoneMatrix(self, "handleft", &bearLeftHand);
+        CActor__GetBoneMatrix(self, "handright", &bearRightHand);
+        CActor__GetBoneMatrix(self, "handleft", &bearLeftHand);
     }
     int hand;
     float reach;
@@ -598,7 +598,7 @@ void Bear__GrabTak(ts_Actor* ts, int thread)
     SendEvent(&gEvents, EVENT_TO_AVATARS | EVENT_FIND_NEAREST_AVATAR, &nearest, self, 0);
     CActor* avatar = nearest.found;
     U8 neck;
-    CActor_GetBoneMatrix(avatar, "neck", &neck);
+    CActor__GetBoneMatrix(avatar, "neck", &neck);
     Vec3f neckPos = BoneWorldPosition(avatar, neck);
     Vec3f handPos = BoneWorldPosition(self, hand);
     Vec3f d = neckPos - handPos;
@@ -642,7 +642,7 @@ void Bear__SetTrampolineDelayTimes(ts_Actor* ts, int thread)
 // Turns a heading by 30 degrees to a random side.
 static inline void Veer(float& heading)
 {
-    if (fn_801CDF4C((int*)&lbl_80405F88) < 0.5f) heading -= Rad(30.0f);
+    if (Rand__FloatInclusive((int*)&lbl_80405F88) < 0.5f) heading -= Rad(30.0f);
     else heading += Rad(30.0f);
 }
 static inline float Heading(const CSimple* actor) { return Y(actor->angles); }
@@ -657,7 +657,7 @@ void Boar__RammedActor(ts_Actor* ts, int thread)
     int straight = ts_PopInt(ts, thread) != 0;
     CSimple* self = Self(ts);
     if (IsType(other, kClass_Exploder)) {
-        fn_8008D7F0(other, &self->vel);
+        CExploder__Break(other, &self->vel);
         return;
     }
     if (!IsType(other, kClass_Mover) && !IsType(other, kClass_Avatar)) return;
@@ -668,20 +668,20 @@ void Boar__RammedActor(ts_Actor* ts, int thread)
     to *= 5.0f;
     to += other->CActor::pos;
     if (IsType(other, kClass_Mover)) {
-        fn_801E4E28((char*)other, &to, 5.0f);
+        CMover__JumpTo((char*)other, &to, 5.0f);
         other->ballistic.active = 0;
     } else {
         CAvatar* avatar = (CAvatar*)(CActor*)other;
         if (avatar->mode != AVATAR_MODE_ROAM) return;
-        fn_80115880(avatar, -0.4f);
-        if (avatar->healthState <= 2) fn_8010F39C(avatar, &to, 3.0f);
-        if (fn_8013D230(avatar->modes[avatar->mode]) == AVATAR_ROAM_SHEEP && avatar->held) {
+        CAvatar__AdjustHealth(avatar, -0.4f);
+        if (avatar->healthState <= 2) CAvatar__JumpToWithHeight(avatar, &to, 3.0f);
+        if (AvatarModeRoam__GetStateId(avatar->modes[avatar->mode]) == AVATAR_ROAM_SHEEP && avatar->held) {
             heading = Heading(self);
             Veer(heading);
             to.Set(sinf(heading), 0.0f, cosf(heading));
             to *= 3.75f;
             to += avatar->pos;
-            CEventDispatcher_SendTo(&gEvents, 0x300c8, 0, self, avatar->held);
+            CEventDispatcher__SendTo(&gEvents, 0x300c8, 0, self, avatar->held);
             CSimple* sheep = (CSimple*)(CActor*)avatar->held;
             // The sheep does not collide with the avatar on its way.
             sheep->ignoreInterface = Interface(avatar);
@@ -693,11 +693,11 @@ void Boar__RammedActor(ts_Actor* ts, int thread)
                 sheep->ignoreActor = 0;
                 sheep->ignoredActor = 0;
             }
-            fn_801E4E28((char*)(CActor*)avatar->held, &to, 8.0f);
+            CMover__JumpTo((char*)(CActor*)avatar->held, &to, 8.0f);
             ((CMover*)(CActor*)avatar->held)->ballistic.active = 0;
         }
     }
-    CEventDispatcher_SendTo(&gEvents, 0x300c8, 0, self, other);
+    CEventDispatcher__SendTo(&gEvents, 0x300c8, 0, self, other);
 }
 
 // Next point on the way to an actor, 0.1 units ahead. If that is inside a circle, the boar stays where it is, or goes 0.5 units
@@ -806,7 +806,7 @@ void Boar__IgnoreCarriedSheep(ts_Actor* ts, int thread)
     CSimple* self = Self(ts);
     if (!IsType(avatar, kClass_Avatar)) return;
     if (avatar->mode != AVATAR_MODE_ROAM) return;
-    if (fn_8013D230(avatar->modes[avatar->mode]) != AVATAR_ROAM_SHEEP) return;
+    if (AvatarModeRoam__GetStateId(avatar->modes[avatar->mode]) != AVATAR_ROAM_SHEEP) return;
     ActorInterface* sheep = (CSimple*)(CActor*)avatar->held;
     self->ignoreInterface = sheep;
     if (sheep) {
@@ -832,7 +832,7 @@ void Gator__GetLeaperGuard2Position(ts_Actor* ts, int thread)
     float pitch = 0.5235987306f;
     vel *= cosf(pitch) * 10.0f;
     vel.y = sinf(pitch) * 10.0f;
-    float time = fn_801B6C44(0.0f, 0.0f, vel.y, self->gravity);
+    float time = MathUtil__BallisticTimeToHeight(0.0f, 0.0f, vel.y, self->gravity);
     Vec3f& v = vel;
     v.y = 0.0f;
     p += vel * time;
@@ -841,7 +841,7 @@ void Gator__GetLeaperGuard2Position(ts_Actor* ts, int thread)
     Vec3f& landing = p;
     probe.a.y = landing.y + 5.0f;
     probe.b.y = landing.y - 5.0f;
-    if (!fn_802DD678(gWater, &probe, &hit, 0) && SplashMgr_CastSegment(gSplashes, &probe, &hit, 0) == -1) {
+    if (!Water__CastSegment(gWater, &probe, &hit, 0) && SplashMgr_CastSegment(gSplashes, &probe, &hit, 0) == -1) {
         ZeroVec(p);
         self->ts->scriptFlags |= kGatorOverLand;
     }
@@ -865,9 +865,9 @@ void Gator__Leap(ts_Actor* ts, int thread)
     vel *= cosf(pitch) * 10.0f;
     vel.y = sinf(pitch) * 10.0f;
     self->vel = vel;
-    fn_801B64C4(&self->ballistic, &self->CActor::pos, &self->vel, self->gravity);
-    fn_80205680(self, Yaw(self->vel));
-    fn_80205600(self, Pitch(self->vel));
+    MathUtil__StartBallisticPath(&self->ballistic, &self->CActor::pos, &self->vel, self->gravity);
+    CSimple__SetAngleY(self, Yaw(self->vel));
+    CSimple__SetAngleX(self, Pitch(self->vel));
 
     self->ignoreInterface = Interface(target);
     if (self->ignoreInterface) {
@@ -881,13 +881,13 @@ void Gator__Leap(ts_Actor* ts, int thread)
     self->ts->scriptFlags &= ~kGatorHasBitten;
 
     U8 nose;
-    CActor_GetBoneMatrix(self, "nose", &nose);
-    Vec3f nosePos = CActor_GetBonePos(self, nose);
+    CActor__GetBoneMatrix(self, "nose", &nose);
+    Vec3f nosePos = CActor__GetBonePos(self, nose);
     WaterHit hit;
     Segment probe(nosePos, self->CActor::pos);
     probe.a += probe.a - probe.b;
-    if (fn_802DD678(gWater, &probe, &hit, 0) || SplashMgr_CastSegment(gSplashes, &probe, &hit, 0) != -1)
-        fn_80088880(gWorld->splashes, 0, &hit.pos);
+    if (Water__CastSegment(gWater, &probe, &hit, 0) || SplashMgr_CastSegment(gSplashes, &probe, &hit, 0) != -1)
+        SplashSpawner__Spawn(gWorld->splashes, 0, &hit.pos);
     ts_PushFloat(ts, thread, nosePos.y);
 }
 
@@ -898,24 +898,24 @@ void Gator__CheckLeap(ts_Actor* ts, int thread)
     CProtagonist* target = (CProtagonist*)ts_PopInt(ts, thread);
     float probeBelow = ts_PopFloat(ts, thread);
     CMover* self = (CMover*)Self(ts);
-    fn_80205680(self, Yaw(self->vel));
-    fn_80205600(self, Pitch(self->vel));
+    CSimple__SetAngleY(self, Yaw(self->vel));
+    CSimple__SetAngleX(self, Pitch(self->vel));
     if (!(self->ts->scriptFlags & kGatorHasBitten)) {
         U8 nose;
-        CActor_GetBoneMatrix(self, "nose", &nose);
-        Vec3f nosePos = CActor_GetBonePos(self, nose);
+        CActor__GetBoneMatrix(self, "nose", &nose);
+        Vec3f nosePos = CActor__GetBonePos(self, nose);
         const Vec3f* center = target->box.pos;
         Vec3f to(center->x, center->y, center->z);
         Vec3f d = nosePos - to;
         if (LenSq(d) < 1.0f) {
-            CEventDispatcher_SendTo(&gEvents, 0x300ad, 0, self, target);
+            CEventDispatcher__SendTo(&gEvents, 0x300ad, 0, self, target);
             self->ts->scriptFlags |= kGatorHasBitten;
             self->sounds->PlaySoundNoOffset("gator_bite");
         }
     }
     if (Y(self->vel) < 0.0f && self->collisionParticipating != -1) {
         self->collisionParticipating = -1;
-        CSimple_UpdateCollisionMask(self);
+        CSimple__UpdateCollisionMask(self);
     }
     int result = 0;
     const Vec3f& vel = self->vel;
@@ -923,18 +923,18 @@ void Gator__CheckLeap(ts_Actor* ts, int thread)
     self->requestedVel.z = vel.z;
     if (Y(self->vel) < 0.0f) {
         U8 nose;
-        CActor_GetBoneMatrix(self, "nose", &nose);
-        Vec3f nosePos = CActor_GetBonePos(self, nose);
+        CActor__GetBoneMatrix(self, "nose", &nose);
+        Vec3f nosePos = CActor__GetBonePos(self, nose);
         if (!(self->ts->scriptFlags & kGatorOverLand) && nosePos.y < probeBelow) {
             WaterHit hit;
             Segment probe(nosePos, nosePos);
             probe.a.y = nosePos.y + 5.0f;
-            if (fn_802DD678(gWater, &probe, &hit, 0) || SplashMgr_CastSegment(gSplashes, &probe, &hit, 0) != -1) {
+            if (Water__CastSegment(gWater, &probe, &hit, 0) || SplashMgr_CastSegment(gSplashes, &probe, &hit, 0) != -1) {
                 self->ts->scriptFlags ^= kGatorSplashed;
                 result = 2;
                 Vec3f p = self->CActor::pos;
                 p.y = hit.pos.y;
-                fn_80088880(gWorld->splashes, 0, &p);
+                SplashSpawner__Spawn(gWorld->splashes, 0, &p);
             }
         }
         if (self->ts->scriptFlags & kGatorOverLand) {
@@ -946,8 +946,8 @@ void Gator__CheckLeap(ts_Actor* ts, int thread)
                 if (nosePos.y - query.end.y < 0.25f) {
                     result = 3;
                     self->vel = lbl_803D613C;
-                    fn_8020B4F8(self);
-                    fn_802057D4(self, 0.0f, 0.1f, 0.0f);
+                    CSimple__ClearRotateToAngle(self);
+                    CSimple__RotateToXAngle(self, 0.0f, 0.1f, 0.0f);
                 }
             }
         }
@@ -970,11 +970,11 @@ void DeathGator__IsWaterValid(ts_Actor* ts, int thread)
         char* water = 0;
         WaterHit hit;
         Vec3f flow;
-        if (fn_802DD678(gWater, &probe, &hit, 0)) {
+        if (Water__CastSegment(gWater, &probe, &hit, 0)) {
             water = hit.mesh->instanceInfo->name;
         } else {
             int pool = SplashMgr_CastSegment(gSplashes, &probe, &flow, &flow);
-            if (pool != -1) water = ((WaterPool*)fn_802FC418(gSplashes, pool))->name;
+            if (pool != -1) water = ((WaterPool*)Water__GetPool(gSplashes, pool))->name;
         }
         if (water && gWorld->setup->level == LEVEL_ST2RAB && !strcasecmp(water, "clear_water")) isValid = 0;
     }

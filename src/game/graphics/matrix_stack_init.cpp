@@ -5,7 +5,7 @@
 
 extern "C" {
 // Allocates one block for the matrices of all stacks. The projection stack also remembers the GX projection type of each level.
-void fn_802B95F0()
+void MatrixStack__InitAll()
 {
     int total = 0;
     int i;

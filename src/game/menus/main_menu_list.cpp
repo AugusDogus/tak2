@@ -12,10 +12,10 @@ MainMenuItem::MainMenuItem(int id) : id(id) {
 }
 
 // MainMenuItem::GetNextItem
-extern "C" MainMenuItem* fn_8003D72C(MainMenuItem* self) { return (MainMenuItem*)self->next; }
+extern "C" MainMenuItem* MainMenuItem__GetNextItem(MainMenuItem* self) { return (MainMenuItem*)self->next; }
 
 // MainMenuItem::GetPrevItem
-extern "C" MainMenuItem* fn_8003D734(MainMenuItem* self) { return (MainMenuItem*)self->prev; }
+extern "C" MainMenuItem* MainMenuItem__GetPrevItem(MainMenuItem* self) { return (MainMenuItem*)self->prev; }
 
 MainMenuList::MainMenuList() {
     selected = 0;

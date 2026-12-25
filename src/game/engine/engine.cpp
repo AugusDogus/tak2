@@ -17,26 +17,26 @@ extern char lbl_80378E18[];         // vtable of CEngine
 extern char lbl_803791E8[];         // vtable of EngineBase
 extern S32 lbl_804055B8;            // only cleared here
 extern S32 lbl_804055BC;            // the controllers exist
-void fn_801AC37C(EngineConfig* config);
-EngineBase* EngineBase_ctor(EngineBase* self) asm("fn_801AC8A0");
-MemoryCard* CGfxMgr_ctor(MemoryCard* self);
-void fn_801AC8F4(EngineBase* self);
+void EngineConfig__SetDefaults(EngineConfig* config);
+EngineBase* EngineBase_ctor(EngineBase* self) asm("EngineBase__ctor");
+MemoryCard* MemoryCard__ctor(MemoryCard* self);
+void EngineBase__Quit(EngineBase* self);
 int fn_801AC490(CEngine* self);
 int Platform__CreateControllers(CEngine* self);
-int fn_801AC4E4(CEngine* self);
+int Platform__InitializeAudio(CEngine* self);
 int fn_801AC51C(CEngine* self);
 
-CEngine* CEngine_ctor(CEngine* self) {
+CEngine* CEngine__ctor(CEngine* self) {
     EngineBase_ctor(self);
     OFF(char*, self, 0x384) = lbl_80378E18;
-    fn_801AE734(&self->input);
-    CSoundMgr_ctor((char*)&self->sound);
-    CGfxMgr_ctor(&self->card);
-    fn_801AC37C(&self->config);
+    CInputMgr__ctor(&self->input);
+    CSoundMgr__ctor((char*)&self->sound);
+    MemoryCard__ctor(&self->card);
+    EngineConfig__SetDefaults(&self->config);
     self->startPath = 0;
     gInput = &self->input;
     gSound = &self->sound;
-    gGfx = &self->card;
+    gMemoryCard = &self->card;
     CConsole* console = new CConsole;
     self->console = console;
     gConsole = console;
@@ -46,7 +46,7 @@ CEngine* CEngine_ctor(CEngine* self) {
 }
 
 // Destructor of CEngine.
-void fn_801ABF7C(CEngine* self, int flags) {
+void CEngine__dtor(CEngine* self, int flags) {
     OFF(char*, self, 0x384) = lbl_80378E18;
     if (self->startPath) delete[] self->startPath;
     delete self->console;
@@ -68,34 +68,34 @@ int CEngine::Init(const char* commandLine) {
     gGameStatic->Configure(&config);
     if (console) {
         consoleLink = new ConsoleLink(console);
-        fn_801C1A40((char*)(CConsole*)console, (int)(ConsoleLink*)consoleLink);
+        CmdCon__SetOutput((char*)(CConsole*)console, (int)(ConsoleLink*)consoleLink);
         fn_801AC51C(this);
-        fn_801C20F8((char*)(CConsole*)console, config.varDir);
+        CmdCon__SetDirectory((char*)(CConsole*)console, config.varDir);
     }
-    fn_801B88BC(config.unk_20);
-    fn_801B8898(config.unk_24);
-    fn_801B888C(config.unk_28);
+    App__SetMaxOpenFiles(config.unk_20);
+    App__SetHeapHandles(config.unk_24);
+    App__SetHeapSize(config.unk_28);
     fn_801B88A4(config.unk_2C);
     fn_801B88B0(config.unk_30);
     if (!App__InitializeRuntime()) return 0;
     if (!fn_801AC490(this)) return 0;
-    fn_80272494(config.unk_34);
-    fn_802724A0(config.unk_38);
-    fn_80272488(config.unk_3C);
-    fn_802724AC(config.unk_40);
-    fn_802724B8(config.unk_44);
-    fn_802724C4(config.unk_48);
-    fn_802724D0(config.unk_4C);
-    fn_8027247C(config.unk_54);
-    fn_80272470(config.unk_50);
-    fn_802724F4(config.unk_58);
-    fn_802724DC(config.unk_5C);
-    fn_802724E8(config.unk_60);
-    fn_80272524(config.unk_64);
-    fn_80272500(config.unk_68);
-    fn_8027250C(config.unk_6C);
-    fn_80272518(config.unk_70);
-    if (!fn_80272128()) return 0;
+    RenderSystem__SetParticleCount(config.unk_34);
+    RenderSystem__SetEmitterCount(config.unk_38);
+    RenderSystem__SetEffectHandleCount(config.unk_3C);
+    RenderSystem__SetForceCount(config.unk_40);
+    RenderSystem__SetAttacherCount(config.unk_44);
+    RenderSystem__SetSwooshStreakCount(config.unk_48);
+    RenderSystem__SetSwooshGeneratorCount(config.unk_4C);
+    RenderSystem__SetSceneNodeCount(config.unk_54);
+    RenderSystem__SetSceneCount(config.unk_50);
+    RenderSystem__SetTextureCount(config.unk_58);
+    RenderSystem__SetDatabaseObjectCount(config.unk_5C);
+    RenderSystem__SetDatabaseRecordCount(config.unk_60);
+    RenderSystem__SetChunkHandlerCount(config.unk_64);
+    RenderSystem__SetMatrixCount(config.unk_68);
+    RenderSystem__SetViewCount(config.unk_6C);
+    RenderSystem__SetAttacherInstanceCount(config.unk_70);
+    if (!RenderSystem__Initialize()) return 0;
     if (!gGameStatic->Init()) return 0;
     lbl_804055B8 = 0;
     fn_801B88C8();
@@ -104,9 +104,9 @@ int CEngine::Init(const char* commandLine) {
 
 extern "C" {
 // Starts the controllers and the sound. A failure of the sound is ignored.
-int fn_801AC1EC(CEngine* self) {
+int Platform__InitializeDevices(CEngine* self) {
     if (!Platform__CreateControllers(self)) return 0;
-    fn_801AC4E4(self);
+    Platform__InitializeAudio(self);
     return 1;
 }
 }
@@ -114,9 +114,9 @@ int fn_801AC1EC(CEngine* self) {
 void CEngine::Shutdown() {
     gGameStatic->Shutdown();
     Audio__Shutdown((char*)&sound);
-    fn_801AE860((char*)&input);
+    CInputMgr__Shutdown((char*)&input);
     if (consoleLink) {
-        fn_801C1A40((char*)(CConsole*)console, 0);
+        CmdCon__SetOutput((char*)(CConsole*)console, 0);
         delete consoleLink;
         consoleLink = 0;
     }
@@ -124,20 +124,20 @@ void CEngine::Shutdown() {
         delete unk_818;
         unk_818 = 0;
     }
-    fn_802723C0();
+    RenderSystem__Shutdown();
 }
 
 void CEngine::RunFrame() {
     input.BeginFrame();
-    fn_8025D5A0(&sound);
-    if (!gGameStatic->Update()) fn_801AC8F4(this);
+    Audio__Update(&sound);
+    if (!gGameStatic->Update()) EngineBase__Quit(this);
     PartitionMgr__Update(&gDataPath);
     input.EndFrame();
 }
 
 extern "C" {
 // Default settings.
-void fn_801AC37C(EngineConfig* config) {
+void EngineConfig__SetDefaults(EngineConfig* config) {
     memset(config, 0, sizeof(EngineConfig));
     config->unk_00 = 1;
     config->unk_1C = 0;
@@ -176,13 +176,13 @@ int fn_801AC490(CEngine* self) { return 1; }
 
 int Platform__CreateControllers(CEngine* self) {
     if (!lbl_804055BC) {
-        if (!CInputMgr_Init(&self->input)) return 0;
+        if (!CInputMgr__Init(&self->input)) return 0;
         lbl_804055BC = 1;
     }
     return 1;
 }
 
-int fn_801AC4E4(CEngine* self) {
+int Platform__InitializeAudio(CEngine* self) {
     if (!Audio__InitializeDriver(&self->sound, 0)) return 0;
     return 1;
 }
@@ -191,5 +191,5 @@ int fn_801AC4E4(CEngine* self) {
 int fn_801AC51C(CEngine* self) { return 1; }
 
 // Search order for FileStream__InitializePools.
-int fn_801AC524(CEngine* self) { return 1; }
+int Platform__GetFileSearchOrder(CEngine* self) { return 1; }
 }

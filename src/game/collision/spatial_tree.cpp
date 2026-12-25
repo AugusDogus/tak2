@@ -1,5 +1,5 @@
 // The quadtree of the moving entities: puts an entry into the smallest node that holds it, and moves the entries when the
-// entities have moved. CActorMgr_Advance contains the same steps for the root.
+// entities have moved. CActorMgr__Advance contains the same steps for the root.
 #define OWNS_80253DD4
 #include "game/functions.h"
 #include "game/collision.h"
@@ -38,9 +38,9 @@ template <> inline SpatialNode* NodePool<SpatialNode>::Alloc()
 }
 
 extern "C" {
-int fn_80257860(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry);
-void fn_80257F24(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry);
-void fn_802585E4(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialNode* parent);
+int SpatialTree__InsertEntry(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry);
+void SpatialTree__SinkEntry(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry);
+void SpatialTree__Rebalance(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialNode* parent);
 }
 
 static inline float MidX(const RectXZ& r) { return (r.minX + r.maxX) * 0.5f; }
@@ -135,7 +135,7 @@ static inline SpatialNode* CreateNode(NodePool<SpatialNode>* pool, const RectXZ&
     node->children[0] = 0;
     return node;
 }
-// One level of fn_80257F24.
+// One level of SpatialTree__SinkEntry.
 static inline void Sink(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry)
 {
     int quadrant = Quadrant(node, entry->rect);
@@ -143,7 +143,7 @@ static inline void Sink(SpatialNode* node, NodePool<SpatialNode>* pool, float mi
     if (Contains(r, entry->rect)) {
         if (!node->children[quadrant]) node->children[quadrant] = CreateNode(pool, r, minArea);
         if (node->children[quadrant]) {
-            fn_80257F24(node->children[quadrant], pool, minArea, entry);
+            SpatialTree__SinkEntry(node->children[quadrant], pool, minArea, entry);
             return;
         }
     }
@@ -172,13 +172,13 @@ static inline void FreeNode(NodePool<SpatialNode>* pool, SpatialNode* node)
 }
 
 // Puts an entry into the smallest node below this one that holds it. Makes nodes down to minArea.
-extern "C" int fn_80257860(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry)
+extern "C" int SpatialTree__InsertEntry(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry)
 {
     int quadrant = Quadrant(node, entry->rect);
     RectXZ r = ChildRect(node, quadrant);
     if (Contains(r, entry->rect)) {
         if (!node->children[quadrant]) node->children[quadrant] = CreateNode(pool, r, minArea);
-        if (node->children[quadrant]) return fn_80257860(node->children[quadrant], pool, minArea, entry);
+        if (node->children[quadrant]) return SpatialTree__InsertEntry(node->children[quadrant], pool, minArea, entry);
     }
     entry->node = node;
     node->entries.AddTail(entry);
@@ -186,14 +186,14 @@ extern "C" int fn_80257860(SpatialNode* node, NodePool<SpatialNode>* pool, float
 }
 
 // The same without a result, for entries that are in the tree already.
-extern "C" void fn_80257F24(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry)
+extern "C" void SpatialTree__SinkEntry(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry)
 {
     int quadrant = Quadrant(node, entry->rect);
     RectXZ r = ChildRect(node, quadrant);
     if (Contains(r, entry->rect)) {
         if (!node->children[quadrant]) node->children[quadrant] = CreateNode(pool, r, minArea);
         if (node->children[quadrant]) {
-            fn_80257F24(node->children[quadrant], pool, minArea, entry);
+            SpatialTree__SinkEntry(node->children[quadrant], pool, minArea, entry);
             return;
         }
     }
@@ -203,12 +203,12 @@ extern "C" void fn_80257F24(SpatialNode* node, NodePool<SpatialNode>* pool, floa
 
 // Moves the entries of a subtree to the nodes that fit them now, from the leaves up. Children that are empty afterwards go
 // back to the pool.
-extern "C" void fn_802585E4(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialNode* parent)
+extern "C" void SpatialTree__Rebalance(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialNode* parent)
 {
-    if (node->children[0]) fn_802585E4(node->children[0], pool, minArea, node);
-    if (node->children[1]) fn_802585E4(node->children[1], pool, minArea, node);
-    if (node->children[2]) fn_802585E4(node->children[2], pool, minArea, node);
-    if (node->children[3]) fn_802585E4(node->children[3], pool, minArea, node);
+    if (node->children[0]) SpatialTree__Rebalance(node->children[0], pool, minArea, node);
+    if (node->children[1]) SpatialTree__Rebalance(node->children[1], pool, minArea, node);
+    if (node->children[2]) SpatialTree__Rebalance(node->children[2], pool, minArea, node);
+    if (node->children[3]) SpatialTree__Rebalance(node->children[3], pool, minArea, node);
     SpatialEntry* next;
     for (SpatialEntry* entry = node->entries.head; entry; entry = next) {
         next = entry->next;

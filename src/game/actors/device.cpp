@@ -20,10 +20,10 @@ extern char gAttrReader[];              // reader of the level settings
 extern S32 lbl_803D6A94[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 extern S32 lbl_80405F88;                // random seed
 
-void fn_80086FA8(CDevice* self, CAvatar* user);
-int fn_80087078(CDevice* self);
-void fn_800872A0(CDevice* self);
-int fn_80087388(CDevice* self);
+void CDevice__Use(CDevice* self, CAvatar* user);
+int CDevice__IsActive(CDevice* self);
+void CDevice__StartTotemEffect(CDevice* self);
+int CDevice__GetOwnSaveSize(CDevice* self);
 }
 
 CDevice::CDevice() : CFloater(*kClass_Device)
@@ -57,7 +57,7 @@ int CDevice::Simple_v45()
         }
     if (!deviceType) deviceType = &lbl_803A01D8[i];
     id = 0;
-    unsigned number = Attr_ReadInt(gAttrReader, "device_ID", "ID");
+    unsigned number = Attr__ReadInt(gAttrReader, "device_ID", "ID");
     if (number <= 31) id = 1 << number;
     extraInfo = 0;
     strcpy(linkedInstance, "");
@@ -65,22 +65,22 @@ int CDevice::Simple_v45()
     case DEVICE_ANIMAL_TOTEM: {
         S32 totemIds[4] = { 9, 10, 11, 12 };
         id = totemIds[number];
-        extraInfo = Attr_ReadInt(gAttrReader, "device_extraInfo", "extraInfo");
+        extraInfo = Attr__ReadInt(gAttrReader, "device_extraInfo", "extraInfo");
         enemiesLeft = 0;
         int level = gWorld->setup->level;
         int waits = 0;
         if (level == LEVEL_ST2RAA || level == LEVEL_ST2RAB) waits = 1;
         needsSaveValue = waits;
         if (waits) {
-            strcpy(saveValueName, CWorld_GetLevelDir(gWorld));
+            strcpy(saveValueName, CWorld__GetLevelDir(gWorld));
             strcat(saveValueName, "TotemsActivated");
         }
         category |= kLayer00000004;
-        fn_80205134((char*)this, 0.0f, 0.0f, 0.0f);
+        CSimple__SetBoxSize((char*)this, 0.0f, 0.0f, 0.0f);
         break;
     }
     case DEVICE_TELESCOPE: {
-        char* linked = Attr_ReadString(gAttrReader, "device_linked_instance", "linked_instance");
+        char* linked = Attr__ReadString(gAttrReader, "device_linked_instance", "linked_instance");
         if (linked) {
             strncpy(linkedInstance, linked, sizeof(linkedInstance));
             linkedInstance[sizeof(linkedInstance) - 1] = 0;
@@ -104,7 +104,7 @@ void CDevice::Simple_v46()
     case DEVICE_WARP_SHRINE: {
         bool hidden = ts_GetVarInt(ts, TS_THREAD_AI, "bHidden");
         if (!hidden) {
-            if (!fn_80055060(&gGame->persistentData, "warp", ts->info->name, gWorld->setup->level, 0, kWarpMatch))
+            if (!PersistentData__FindFirst(&gGame->persistentData, "warp", ts->info->name, gWorld->setup->level, 0, kWarpMatch))
                 PersistentData__SetValue(&gGame->persistentData, "warp", ts->info->name, gWorld->setup->level, kWarpKnown);
         }
         break;
@@ -117,11 +117,11 @@ void CDevice::Simple_v46()
 
 extern "C" {
 // The player uses the device.
-void fn_80086FA8(CDevice* self, CAvatar*)
+void CDevice__Use(CDevice* self, CAvatar*)
 {
     switch (self->kind) {
     case DEVICE_ANIMAL_TOTEM:
-        fn_800872A0(self);
+        CDevice__StartTotemEffect(self);
         self->used = 1;
         break;
     case DEVICE_SHRINE:
@@ -129,11 +129,11 @@ void fn_80086FA8(CDevice* self, CAvatar*)
         break;
     case DEVICE_WARP_SHRINE:
         PersistentData__SetValue(&gGame->persistentData, "warp", self->ts->info->name, gWorld->setup->level, kWarpUsed);
-        fn_8005EA18(gWorld->hud, (char*)self);
+        PauseMenu__OpenWarpDialog(gWorld->hud, (char*)self);
         break;
     case DEVICE_CHOOSE_ANIMAL:
-        fn_80055000(&gGame->persistentData, "takanimal", self->id);
-        fn_80252418(self);
+        CPersistentData__SetInt(&gGame->persistentData, "takanimal", self->id);
+        CProtagonist__DisableCollision(self);
         break;
     case DEVICE_HEALTH_SHRINE:
     case DEVICE_TELESCOPE:
@@ -143,7 +143,7 @@ void fn_80086FA8(CDevice* self, CAvatar*)
 
 // Whether the device is active: a shrine after its use, a totem when its enemies are gone and its saved value is set (it
 // is used at once then), any other device always.
-int fn_80087078(CDevice* self)
+int CDevice__IsActive(CDevice* self)
 {
     int active = 1;
     int kind = self->kind;
@@ -151,9 +151,9 @@ int fn_80087078(CDevice* self)
     case DEVICE_ANIMAL_TOTEM:
         active = 0;
         if (self->enemiesLeft == 0 &&
-            (self->needsSaveValue == 0 || CPersistentData_GetInt((char*)&gGame->persistentData, self->saveValueName)))
+            (self->needsSaveValue == 0 || CPersistentData__GetInt((char*)&gGame->persistentData, self->saveValueName)))
             active = 1;
-        if (active && !self->used) fn_80086FA8(self, 0);
+        if (active && !self->used) CDevice__Use(self, 0);
         break;
     case DEVICE_SHRINE:
         active = self->used;
@@ -177,17 +177,17 @@ void CDevice::Actor_v14()
             float slow = sinf(time + time);
             float three = 3.0f;         // for the time, the longest turn and the speed: one register in the original
             float fast = sinf(hoverTime * three);
-            fn_801E2320((char*)this, (slow + fast) * 0.15f + home.y);
+            CFloater__SetHeight((char*)this, (slow + fast) * 0.15f + home.y);
             if (!(spinTimeLeft > 0.0f)) {
                 spinTimeLeft = RandRange(&lbl_80405F88, 1.0f, three);
                 if (Rand__RangeInt(&lbl_80405F88, 0, 10) <= 4) spinSpeed = three;
                 else spinSpeed = -3.0f;
             }
-            fn_802066D8(this, spinSpeed);
+            CSimple__SetRotVelY(this, spinSpeed);
         }
     }
     if (kind == DEVICE_ANIMAL_TOTEM && extraInfo) {
-        int left = fn_800B653C(extraInfo);
+        int left = EnemyGroup__CountLeft(extraInfo);
         enemiesLeft = left;
         ts->alpha = 1.0f / ((float)left + 1.0f);
     }
@@ -195,7 +195,7 @@ void CDevice::Actor_v14()
 
 extern "C" {
 // Starts the particles that show the animal of a totem.
-void fn_800872A0(CDevice* self)
+void CDevice__StartTotemEffect(CDevice* self)
 {
     if (self->emitter == 0) {
         int animal;
@@ -206,7 +206,7 @@ void fn_800872A0(CDevice* self)
         case 12: animal = 3; break;
         }
         const char* effects[4] = { "TotemIndicatorBear", "TotemIndicatorSquirrel", "TotemIndicatorFrog", "TotemIndicatorBoar" };
-        self->emitter = (U32)ParticleEmitter_Create(effects[animal], &self->CActor::pos, 0, 0, 0, 0, 1, 0, -1);
+        self->emitter = (U32)ParticleEmitter__Create(effects[animal], &self->CActor::pos, 0, 0, 0, 0, 1, 0, -1);
     }
 }
 }
@@ -215,15 +215,15 @@ const char* CDevice::GetTypeName() { return "Device"; }
 
 extern "C" {
 // Size of the part of the save record that belongs to CDevice.
-int fn_80087388(CDevice*) { return 16; }
+int CDevice__GetOwnSaveSize(CDevice*) { return 16; }
 }
 
-int CDevice::Actor_v22() { return fn_80087388(this) + CFloater::Actor_v22(); }
+int CDevice::Actor_v22() { return CDevice__GetOwnSaveSize(this) + CFloater::Actor_v22(); }
 
 int CDevice::Actor_v23(void* record, int save)
 {
     if (save) *(S32*)record = used;
     else used = *(S32*)record;
-    CFloater::Actor_v23((char*)record + fn_80087388(this), save);
+    CFloater::Actor_v23((char*)record + CDevice__GetOwnSaveSize(this), save);
     return CDevice::Actor_v22();
 }

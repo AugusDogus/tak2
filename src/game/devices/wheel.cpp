@@ -14,12 +14,12 @@ enum {
 };
 
 extern "C" {
-int SpawnParticles(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter_Create");
+int SpawnParticles(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int IsEmitting(U32 emitter) asm("Emitter__IsActive");
 int StartEmitter(U32 emitter) asm("Emitter__Activate");
 int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
-int KillEmitter(U32 emitter) asm("ParticleEmitter_Kill");
-WheelSurface* FindFriction(WheelSurfaceRecord* record, int tread, int surface) asm("fn_800E94E4");
+int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
+WheelSurface* FindFriction(WheelSurfaceRecord* record, int tread, int surface) asm("WheelSurfaceRecord__Find");
 }
 
 static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
@@ -44,7 +44,7 @@ static inline void Ignore(CQuery& query, CActor* actor)
 
 extern "C" {
 // Destructor.
-void fn_800EA37C(Wheel* self, int flags)
+void Wheel__dtor(Wheel* self, int flags)
 {
     if (self->track) delete self->track;
     if (self->dust) KillEmitter(self->dust);
@@ -54,7 +54,7 @@ void fn_800EA37C(Wheel* self, int flags)
 }
 
 // Drops the references to an actor that goes away.
-void fn_800EA3F8(Wheel* self, CActor* actor)
+void Wheel__ForgetActor(Wheel* self, CActor* actor)
 {
     if (actor == self->hitActor) {
         self->hitGround = 0;
@@ -74,39 +74,39 @@ void fn_800EA434(Wheel* self, const char* name)
     self->dust = name ? SpawnParticles(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
 }
 
-void fn_800EA494(Wheel* self, const char* name)
+void Wheel__CreateDustEmitter(Wheel* self, const char* name)
 {
     self->unk_234 = name ? SpawnParticles(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
 }
 
-void fn_800EA4F4(Wheel* self)
+void Wheel__StartDust(Wheel* self)
 {
     if (self->unk_234 && !IsEmitting(self->unk_234)) StartEmitter(self->unk_234);
 }
 
-void fn_800EA53C(Wheel* self)
+void Wheel__StopDust(Wheel* self)
 {
     if (self->unk_234 && IsEmitting(self->unk_234)) StopEmitter(self->unk_234);
 }
 
-void fn_800EA584(Wheel* self, const char* name)
+void Wheel__CreateGrassEmitter(Wheel* self, const char* name)
 {
     self->unk_238 = name ? SpawnParticles(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
 }
 
-void fn_800EA5E4(Wheel* self)
+void Wheel__StartGrass(Wheel* self)
 {
     if (self->unk_238 && !IsEmitting(self->unk_238)) StartEmitter(self->unk_238);
 }
 
-void fn_800EA62C(Wheel* self)
+void Wheel__StopGrass(Wheel* self)
 {
     if (self->unk_238 && IsEmitting(self->unk_238)) StopEmitter(self->unk_238);
 }
 
 // Casts the suspension axis from its top to its lowest point and keeps the nearest hit, or that lowest point. Returns whether
 // something was hit; pickups do not count.
-int fn_800EA674(Wheel* self)
+int Wheel__ProbeGround(Wheel* self)
 {
     self->worldMount = self->body->pos + self->mount * self->body->rot;
     self->worldMountRot = self->mountRot * self->body->rot;
@@ -162,7 +162,7 @@ int fn_800EA674(Wheel* self)
 
 // Computes the load of the suspension from the last hit, chooses the state and looks up the friction. A tyre that was in the air or
 // comes onto other ground takes hold at the hit point; else the grip point moves with the ground.
-void fn_800EBB84(Wheel* self)
+void Wheel__UpdateLoad(Wheel* self)
 {
     if (self->hitGround) {
         if ((self->state & kWheelInAir) || self->ground != self->hitGround) {
@@ -216,7 +216,7 @@ void fn_800EBB84(Wheel* self)
 
 // Moves the mount and the hit point with the body. With the spring loaded the length changes so that the hit point stays in the
 // plane of the ground.
-void fn_800EC160(Wheel* self)
+void Wheel__UpdatePosition(Wheel* self)
 {
     self->worldMount = self->body->pos + self->mount * self->body->rot;
     self->worldMountRot = self->mountRot * self->body->rot;
@@ -234,7 +234,7 @@ void fn_800EC160(Wheel* self)
 }
 
 // Computes the contact frame, and in it the slip, the offsets of grip and spring, and the stiffness and damping across and along.
-void fn_800EC6F0(Wheel* self)
+void Wheel__UpdateContactFrame(Wheel* self)
 {
     Vec3f normal = self->worldMountRot * self->hitNormal;
     Vec3f forward(0.0f, -normal.Ref().z, normal.Ref().y);

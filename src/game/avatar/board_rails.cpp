@@ -10,7 +10,7 @@ U32 strlen(const char* s);
 float cosf(float a);
 PathManager* PathMgr() asm("GetPathMgr");
 Path* FindPathInGroup(PathManager* paths, const char* name, int mask) asm("PathManager__FindPath");
-int GroupMask(PathManager* paths, const char* group) asm("fn_8026C1CC");
+int GroupMask(PathManager* paths, const char* group) asm("PathManager__GetGroupMask");
 }
 
 static inline Vec3f operator/(const Vec3f& v, float s) { return v * (1.0f / s); }
@@ -23,7 +23,7 @@ static inline bool SameSign(float a, float b)
 
 extern "C" {
 // The other path of the rail.
-Path* fn_8016AB04(Path* path)
+Path* Rail__GetOtherPath(Path* path)
 {
     char name[64];
     strcpy(name, path->name);
@@ -33,9 +33,9 @@ Path* fn_8016AB04(Path* path)
 }
 
 // Point in the middle of the rail.
-Vec3f fn_8016ABE8(Path* path, float distance)
+Vec3f Rail__EvaluateAtDistance(Path* path, float distance)
 {
-    Path* other = fn_8016AB04(path);
+    Path* other = Rail__GetOtherPath(path);
     Vec3f a, b, middle;
     a = path->EvaluateAtDistance(distance);
     b = other->EvaluateAtDistance(distance);
@@ -44,9 +44,9 @@ Vec3f fn_8016ABE8(Path* path, float distance)
 }
 
 // Direction of the rail, the mean of the two tangents.
-Vec3f fn_8016AD48(Path* path, float distance)
+Vec3f Rail__GetTangentAtDistance(Path* path, float distance)
 {
-    Path* other = fn_8016AB04(path);
+    Path* other = Rail__GetOtherPath(path);
     Vec3f a, b, direction;
     a = path->GetTangentAtDistance(distance);
     b = other->GetTangentAtDistance(distance);
@@ -55,13 +55,13 @@ Vec3f fn_8016AD48(Path* path, float distance)
 }
 
 // Whether something that moves with velocity leaves the rail: it is within 0.5 of an end and moves out over it.
-int fn_8016AE94(Path* path, float distance, Vec3f* velocity)
+int Rail__IsLeavingAtEnd(Path* path, float distance, Vec3f* velocity)
 {
     float margin = 0.5f;
     int leaves = 0;
-    if (distance <= margin || distance >= CPath_GetLength(path) - margin) {
+    if (distance <= margin || distance >= CPath__GetLength(path) - margin) {
         Vec3f direction;
-        direction = fn_8016AD48(path, distance);
+        direction = Rail__GetTangentAtDistance(path, distance);
         Vec3f& out = direction;
         if (distance < margin) out = Vec3f(-out.x, -out.y, -out.z);
         if (Dot(*velocity, out) > 0.0f) leaves = 1;
@@ -71,7 +71,7 @@ int fn_8016AE94(Path* path, float distance, Vec3f* velocity)
 
 // The way in which something that moves with velocity takes the rail: 1 along its direction, -1 against it. On a course with the
 // path "TheRightWay" the rail is taken forward along the course, unless the velocity is within 60 degrees of the way back.
-float fn_8016AFE0(const Vec3f* velocity, const Vec3f* direction, const Vec3f* pos)
+float Rail__GetRideDirection(const Vec3f* velocity, const Vec3f* direction, const Vec3f* pos)
 {
     Vec3f v;
     float limit = 0.0f;

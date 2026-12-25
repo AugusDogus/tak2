@@ -1,4 +1,4 @@
-// CMenuItem_Printf: formats a text into a static buffer.
+// CMenuItem__Printf: formats a text into a static buffer.
 #define OWNS_802D4B74
 #include "game/functions.h"
 #include "newlib/stdarg.h"
@@ -10,7 +10,7 @@ char* __builtin_saveregs();             // with this type va_start copies in pla
 }
 
 // The result stays valid for the next seven calls. A text must be shorter than 0x200 characters.
-extern "C" char* CMenuItem_Printf(const char* format, ...)
+extern "C" char* CMenuItem__Printf(const char* format, ...)
 {
     va_list args;
     va_start(args, format);

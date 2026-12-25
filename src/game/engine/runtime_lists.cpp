@@ -13,11 +13,11 @@ extern List<Task> lbl_803D40C4;     // the active tasks
 extern List<Task> lbl_803D40D4;     // the free tasks
 extern List<Task> lbl_803D40E4;     // the tasks that ended, until their stack is freed
 
-unsigned fn_801BD404(const MemBlock* block);
+unsigned MemBlock__GetAlignment(const MemBlock* block);
 
 // Constructs the lists if `construct` is set, else destroys them. The compiler of the original made this function and
 // its two callers below from the definitions of the lists; 0xFFFF is the default priority of a global object.
-void fn_801BD064(int construct, int priority) {
+void Runtime__ConstructGlobalLists(int construct, int priority) {
     if (priority != 0xFFFF) return;
     if (construct) {
         new (&openDiscFiles) List<DvdFile>(0);
@@ -35,43 +35,43 @@ void fn_801BD064(int construct, int priority) {
 // Bytes to skip after the header until the payload is aligned.
 unsigned MemBlock__AlignmentPadding(const MemBlock* block) {
     unsigned padding = 0;
-    unsigned align = fn_801BD404(block);
+    unsigned align = MemBlock__GetAlignment(block);
     unsigned rest = ((unsigned)block + sizeof(block->hdr)) % align;
     if (rest) padding = align - rest;
     return padding;
 }
 
 // Size of the payload.
-int fn_801BD370(const MemBlock* block) {
+int MemBlock__GetSize(const MemBlock* block) {
     return block->Size();
 }
 
 int MemBlock__GetSizePlusPadding(const MemBlock* block) {
     int size = block->Size();
     unsigned padding = 0;
-    unsigned align = fn_801BD404(block);
+    unsigned align = MemBlock__GetAlignment(block);
     unsigned rest = ((unsigned)block + sizeof(block->hdr)) % align;
     if (rest) padding = align - rest;
     return size + padding;
 }
 
 // Alignment - 1.
-unsigned fn_801BD3EC(const MemBlock* block) {
+unsigned MemBlock__GetAlignMask(const MemBlock* block) {
     return ~(~0u << (block->hdr >> 27));
 }
 
 // Alignment of the payload in bytes.
-unsigned fn_801BD404(const MemBlock* block) {
+unsigned MemBlock__GetAlignment(const MemBlock* block) {
     return 1u << (block->hdr >> 27);
 }
 
 // Called at the start of the program.
-void fn_801BD418() {
-    fn_801BD064(1, 0xFFFF);
+void Runtime__InitGlobals() {
+    Runtime__ConstructGlobalLists(1, 0xFFFF);
 }
 
 // Called at the end of the program.
-void fn_801BD444() {
-    fn_801BD064(0, 0xFFFF);
+void Runtime__DestroyGlobals() {
+    Runtime__ConstructGlobalLists(0, 0xFFFF);
 }
 }

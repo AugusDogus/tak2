@@ -1,14 +1,14 @@
 // The stack switch of the tasks, written in assembly in the original.
 
-// void fn_801BD470(TaskContext* to, TaskContext* from)
+// void Task__SwitchContext(TaskContext* to, TaskContext* from)
 // Saves f14 to f31, r14 to r31, lr and cr in a frame of 0xE8 bytes on the current stack, puts the stack pointer in
 // from->frame (0x04), then takes the stack pointer from to->frame and restores the same registers from there.
-// Task__Exit jumps to fn_801BD470 + 0xA8, where the second half begins: it has no context to save.
+// Task__Exit jumps to Task__SwitchContext + 0xA8, where the second half begins: it has no context to save.
 asm(".section \".text\"\n\
 \t.align 2\n\
-\t.globl fn_801BD470\n\
-\t.type fn_801BD470,@function\n\
-fn_801BD470:\n\
+\t.globl Task__SwitchContext\n\
+\t.type Task__SwitchContext,@function\n\
+Task__SwitchContext:\n\
 	subi 1, 1, 0xe8\n\
 	stfd 14, 0x10(1)\n\
 	stfd 15, 0x18(1)\n\
@@ -94,4 +94,4 @@ fn_801BD470:\n\
 	mtcrf 255, 0\n\
 	addi 1, 1, 0xe8\n\
 	blr\n\
-\t.size fn_801BD470,.-fn_801BD470\n");
+\t.size Task__SwitchContext,.-Task__SwitchContext\n");

@@ -36,7 +36,7 @@ SIZE_CHECK(WheelSurface, 0x14);
 // The tyre table, tables\WhlSurf.tbd: rows are treads, columns are surfaces. vtable 0x803665F0
 class WheelSurfaceTable : public SurfaceTable {
 public:
-    WheelSurfaceTable() asm("fn_800EDB58");
+    WheelSurfaceTable() asm("WheelSurfaceTable__ctor");
     virtual ~WheelSurfaceTable();                               // slot 0, 0x800EDBA0
     virtual void Clear();                                       // slot 1, 0x800EDC44
     virtual int FindRow(const char* name);                      // slot 2, 0x800EDC84
@@ -49,7 +49,7 @@ SIZE_CHECK(WheelSurfaceTable, 0x24);
 // Friction part of the tyre table. vtables 0x80366538 and 0x803664B8
 class WheelSurfaceRecord : public SurfaceRecordOf<WheelSurface> {
 public:
-    WheelSurfaceRecord() asm("fn_800E941C");
+    WheelSurfaceRecord() asm("WheelSurfaceRecord__ctor");
     virtual ~WheelSurfaceRecord();                              // slot 0, 0x800E9484
     virtual void AllocateCells(int count);                      // slot 1, 0x800E9544
     virtual int ReadProperty(const char* name, int pair);       // slot 2, 0x800E95EC
@@ -75,7 +75,7 @@ class WheelParticleRecord : public SurfaceRecord, public RecordTable<WheelPartic
 public:
     GP(U16) sideSprayIDs;       // 0x2C one for every pair, 0xFFFF for none
 
-    WheelParticleRecord() asm("fn_800E9DAC");
+    WheelParticleRecord() asm("WheelParticleRecord__ctor");
     virtual ~WheelParticleRecord();                             // slot 0, 0x800E9E14
     virtual void AllocateCells(int count);                      // slot 1, 0x800E9E74
     virtual int ReadProperty(const char* name, int pair);       // slot 2, 0x800E9EE4
@@ -178,7 +178,7 @@ struct Wheel {
     S32 material;               // 0x880 surface id under the wheel, -1 in the air
     Mat33 boneRot;              // 0x884 inverse frame of the wheel's bone
 
-    ~Wheel() asm("fn_800EA37C");
+    ~Wheel() asm("Wheel__dtor");
     float Radius() const { return radius; }
     float Length() const { return length; }
     float SpinAngle() const { return spinAngle; }
@@ -226,7 +226,7 @@ struct WheelSlot {
     GP(Bone) bone;
     Wheel wheel; // 0x04
 
-    WheelSlot() asm("fn_80184254");
+    WheelSlot() asm("WheelSlot__ctor");
     ~WheelSlot() {}
 };
 SIZE_CHECK(WheelSlot, 0x8AC);
@@ -297,8 +297,8 @@ struct CatapultTuning {
     F32 jujuFireCost;               // 0x138
     F32 jujuFireMultiplier;         // 0x13C
 
-    CatapultTuning() asm("fn_800E84FC");    // loads the tyre tables for the first one
-    ~CatapultTuning() asm("fn_800E85F0");   // frees them with the last one
+    CatapultTuning() asm("CatapultTuning__ctor");    // loads the tyre tables for the first one
+    ~CatapultTuning() asm("CatapultTuning__dtor");   // frees them with the last one
 };
 SIZE_CHECK(CatapultTuning, 0x140);
 OFFSET_CHECK(CatapultTuning, axle, 0x8C);

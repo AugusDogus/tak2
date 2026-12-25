@@ -5,9 +5,9 @@
 #include "game/text.h"
 
 extern "C" {
-File* File_Construct(File* file) asm("fn_801BF4E4");
-int File_OpenNamed(File* file, const char* name, int mode, int) asm("fn_801BF63C");
-char* TextureSet_GetTexture(char* set, int i) asm("fn_802B7F44");
+File* File_Construct(File* file) asm("File__Construct");
+int File_OpenNamed(File* file, const char* name, int mode, int) asm("File__Open_801BF63C");
+char* TextureSet_GetTexture(char* set, int i) asm("TextureSet__GetTexture");
 unsigned Texture_GetWidth(char* texture) asm("TexBind__GetWidth");
 unsigned Texture_GetHeight(char* texture) asm("TexBind__GetHeight");
 }
@@ -46,13 +46,13 @@ Font::~Font() { Release(); }
 extern "C" {
 
 // Loads the default font.
-void fn_802C78D8(const char* name) { lbl_803DC248.Load(name); }
+void DefaultFont__Load(const char* name) { lbl_803DC248.Load(name); }
 
 // Releases the default font.
-void fn_802C7904() { lbl_803DC248.Release(); }
+void DefaultFont__Release() { lbl_803DC248.Release(); }
 
 // The default font.
-Font* fn_802C792C() { return &lbl_803DC248; }
+Font* DefaultFont__Get() { return &lbl_803DC248; }
 
 }
 
@@ -61,12 +61,12 @@ int Font::Load(const char* name) {
     Release();
     File stream;
     File_Construct(&stream);
-    if (!File_OpenNamed(&stream, CMenuItem_Printf("%s.fnt", name), File::kRead, 0)) {
-        File_Close(&stream, 2);
+    if (!File_OpenNamed(&stream, CMenuItem__Printf("%s.fnt", name), File::kRead, 0)) {
+        File__Close(&stream, 2);
         return 0;
     }
     FontFile* table = &file;
-    File_Read(&stream, table, sizeof(FontFile));
+    File__Read(&stream, table, sizeof(FontFile));
     int loaded = 0;
     File__Release(&stream);
     int i;
@@ -86,7 +86,7 @@ int Font::Load(const char* name) {
     SwapBytes(table->unk_1C04[1]);
     SwapBytes(table->unk_1C04[2]);
     SwapBytes(table->descent);
-    textures = (void*)dblLoad(CMenuItem_Printf("%s.dbl", name), 0, 0);
+    textures = (void*)dblLoad(CMenuItem__Printf("%s.dbl", name), 0, 0);
     if (textures) {
         char* set = dblFindSection(0x82, "1000", textures, 0);
         if (!set) set = dblFindSection(0x86, "1000", textures, 0);
@@ -120,13 +120,13 @@ int Font::Load(const char* name) {
     unk_4028[1] = file.unk_1C04[1] * kFixedToFloat;
     unk_4028[2] = file.unk_1C04[2] * kFixedToFloat;
     descent = file.descent * kFixedToFloat;
-    File_Close(&stream, 2);
+    File__Close(&stream, 2);
     return loaded;
 }
 
 void Font::Release() {
     if (textures) {
-        fn_80274C38(textures, 0);
+        Database__UnloadFile(textures, 0);
         textures = 0;
     }
 }

@@ -18,41 +18,41 @@ static inline ControllerMap* Pad(const AvatarInput* input) { return (ControllerM
 
 extern "C" {
 // Is the button of an input held?
-int fn_80119BE8(AvatarInput* self, int input)
+int AvatarInput__IsHeld(AvatarInput* self, int input)
 {
     int held;
     if (!self->enabled) held = 0;
-    else held = fn_80054618((char*)Pad(self), lbl_8035FF84[input].action, lbl_8035FF84[input].raw);
+    else held = ControllerMap__IsHeld((char*)Pad(self), lbl_8035FF84[input].action, lbl_8035FF84[input].raw);
     return held;
 }
 
 // Was it pressed in this frame?
-int fn_80119C38(AvatarInput* self, int input)
+int AvatarInput__IsPressed(AvatarInput* self, int input)
 {
     int pressed;
     if (!self->enabled) pressed = 0;
-    else pressed = fn_800543DC(Pad(self), lbl_8035FF84[input].action, lbl_8035FF84[input].raw);
+    else pressed = ControllerMap__IsPressed(Pad(self), lbl_8035FF84[input].action, lbl_8035FF84[input].raw);
     return pressed;
 }
 
 // Is the shift button held?
-int fn_80119C88(AvatarInput* self)
+int AvatarInput__IsShiftHeld(AvatarInput* self)
 {
-    if (self->enabled) return fn_80054618((char*)Pad(self), ACTION_SHIFT, 1);
+    if (self->enabled) return ControllerMap__IsHeld((char*)Pad(self), ACTION_SHIFT, 1);
     return 0;
 }
 
 // Was it released in this frame?
-int fn_80119CC8(AvatarInput* self, int input)
+int AvatarInput__IsReleased(AvatarInput* self, int input)
 {
     int released;
     if (!self->enabled) released = 0;
-    else released = fn_80054500(Pad(self), lbl_8035FF84[input].action, lbl_8035FF84[input].raw);
+    else released = ControllerMap__IsReleased(Pad(self), lbl_8035FF84[input].action, lbl_8035FF84[input].raw);
     return released;
 }
 
 // Position of the main stick.
-void fn_80119D18(AvatarInput* self, F32* x, F32* y)
+void AvatarInput__GetStick(AvatarInput* self, F32* x, F32* y)
 {
     if (self->enabled) {
         *x = Pad(self)->stickX;
@@ -64,7 +64,7 @@ void fn_80119D18(AvatarInput* self, F32* x, F32* y)
 }
 
 // Position of the C stick. It is not switched off by `enabled` but by the word after it.
-void fn_80119D54(AvatarInput* self, F32* x, F32* y)
+void AvatarInput__GetCStick(AvatarInput* self, F32* x, F32* y)
 {
     if (self->unk_C) {
         InputDevice* device = Pad(self)->device;
@@ -94,7 +94,7 @@ float Avatar__GetInputAngleRadians(float x, float y)
 }
 
 // How far the stick is pushed, at most 1.
-float fn_80119E68(float x, float y)
+float Avatar__GetInputLength(float x, float y)
 {
     float length = sqrtf(x * x + y * y);
     if (length > 1.0f) length = 1.0f;

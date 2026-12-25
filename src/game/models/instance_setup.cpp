@@ -15,7 +15,7 @@ enum {
 
 extern "C" {
 // With `clear` the instance and its info are zeroed first. Always 1.
-int fn_801BD5C4(const ModelRef* ref, Instance* inst, InstanceInfo* info, int clear) {
+int Instance__InitFromModel(const ModelRef* ref, Instance* inst, InstanceInfo* info, int clear) {
     Model* model;
     if (clear) {
         memset(inst, 0, sizeof(Instance));
@@ -62,7 +62,7 @@ int fn_801BD5C4(const ModelRef* ref, Instance* inst, InstanceInfo* info, int cle
             }
         }
     }
-    inst->lights = (LightSet*)fn_802776E0(new LightSet);
+    inst->lights = (LightSet*)LightSet__Construct(new LightSet);
     // For a set of levels of detail this reads the flags out of the LodSet.
     if (inst->model->flags & kModelLit) {
         inst->lightMask |= 1 | 2 | 4;
@@ -72,7 +72,7 @@ int fn_801BD5C4(const ModelRef* ref, Instance* inst, InstanceInfo* info, int cle
 }
 
 // The same for an instance that draws an effect.
-int fn_801BD8DC(RenderEffect* effect, Instance* inst, InstanceInfo* info, int clear) {
+int Instance__InitFromEffect(RenderEffect* effect, Instance* inst, InstanceInfo* info, int clear) {
     if (clear) {
         memset(inst, 0, sizeof(Instance));
         memset(info, 0, sizeof(InstanceInfo));
@@ -95,7 +95,7 @@ int fn_801BD8DC(RenderEffect* effect, Instance* inst, InstanceInfo* info, int cl
 }
 
 // Frees what the instance owns, not the instance itself.
-int fn_801BDA3C(Instance* inst) {
+int Instance__Release(Instance* inst) {
     RenderInstance__FreeInstanceData(inst);
     RenderInstance__ReleaseRuntimeData(inst);
     return 1;

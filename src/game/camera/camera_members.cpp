@@ -26,7 +26,7 @@ extern "C" void TakTetherCamera__dtor(TakTetherCamera* self, int flags) { Destro
 
 extern "C" void TakFirstPersonCamera__dtor(TakFirstPersonCamera* self, int flags) { Destroy(self, flags); }
 
-// Destructor of the first person camera with the matrix function fn_80100A30, which nothing uses.
+// Destructor of the first person camera with the matrix function FirstPersonCamera__FlyWithPad, which nothing uses.
 extern "C" void fn_8018236C(FirstPersonCamera* self, int flags) { Destroy(self, flags); }
 
 TakBanjoCamera::~TakBanjoCamera() {}

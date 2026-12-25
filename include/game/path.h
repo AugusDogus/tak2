@@ -74,7 +74,7 @@ public:
     GP(Vec3f) points;               // 0x1C
     S32 segmentCount;               // 0x20
     GP(PathSegment) segments;       // 0x24
-    F32 heightAboveGround;          // 0x28, mean height of the knots, above 1e37 until fn_8026D5E8 has measured it
+    F32 heightAboveGround;          // 0x28, mean height of the knots, above 1e37 until SplinePath__GetHeightAboveGround has measured it
     F32 unk_02C;                    // set to 1e38
     Vec3f cachedPoint;              // 0x30
     F32 cachedDistanceSquared;      // 0x3C, from cachedPoint to the path
@@ -140,7 +140,7 @@ public:
 };
 SIZE_CHECK(TrackPath, 0x84);
 
-// Path that keeps a copy of its original points, so that fn_8026F560 can place it with a matrix. Descriptive name.
+// Path that keeps a copy of its original points, so that CopiedBezierPath__Transform can place it with a matrix. Descriptive name.
 class CopiedBezierPath : public BezierPath {
 public:
     GP(Vec3f) sourceHandles;        // 0x78
@@ -192,7 +192,7 @@ public:
 SIZE_CHECK(PathManager, 0x9C);
 OFFSET_CHECK(PathManager, unk_088, 0x88);
 
-// Bezier segment with its four control points, evaluated by fn_801C9980.
+// Bezier segment with its four control points, evaluated by BezierCurve__Evaluate.
 struct BezierCurve {
     Vec3f p[4];
 };
@@ -212,7 +212,7 @@ struct KeyCurve {
 };
 OFFSET_CHECK(KeyCurve, keys, 0x1C);
 
-// Reads a KeyCurve in increasing time, see fn_801C6F94.
+// Reads a KeyCurve in increasing time, see KeyCurveReader__Evaluate.
 struct KeyCurveReader {
     GP(KeyCurve) curve;
     GP(KeyCurveKey) key;            // 0x04, start of the current segment

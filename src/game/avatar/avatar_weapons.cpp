@@ -14,10 +14,10 @@ extern "C" {
 void RegisterMethod(CAvatar* avatar, Functor* handler, const char* name, int) asm("AvatarRegisterScriptMethod");
 
 void fn_8011DA38(AvatarWeapons* self, int level);
-void fn_8011E288(AvatarWeapons* self, int always);
-void fn_8011E308(AvatarWeapons* self, int);
-void fn_8011E528(AvatarWeapons* self);
-void fn_8011E590(AvatarWeapons* self, int type, int hand);
+void AvatarWeapons__Show(AvatarWeapons* self, int always);
+void AvatarWeapons__Hide(AvatarWeapons* self, int);
+void AvatarWeapons__Launch(AvatarWeapons* self);
+void AvatarWeapons__SetWeapon(AvatarWeapons* self, int type, int hand);
 }
 
 // Weapon with power before target in Update: the arguments are loaded in this order.
@@ -31,10 +31,10 @@ public:
 
 extern template struct EventFunctor<AvatarWeapons>;
 
-static inline Weapon* CurrentWeapon(AvatarWeapons* self) { return (Weapon*)fn_800863A8((char*)&self->inventory, 1); }
+static inline Weapon* CurrentWeapon(AvatarWeapons* self) { return (Weapon*)WeaponInventory__GetCurrent((char*)&self->inventory, 1); }
 static inline void Rumble(CAvatar* avatar, int strength)
 {
-    ((ControllerMap*)fn_8010F250((char*)avatar))->device->StartRumbleFor(500, strength, 0);
+    ((ControllerMap*)CAvatar__GetControllerMap((char*)avatar))->device->StartRumbleFor(500, strength, 0);
 }
 static inline int FindActor(const RingRef<CActor>& actors, CActor* actor)
 {
@@ -74,11 +74,11 @@ AvatarWeapons::AvatarWeapons(CAvatar* a) : inventory(0), hitActors(8)
 }
 
 extern "C" {
-void fn_8011D9E4(AvatarWeapons* self, WeaponRegistry* registry)
+void AvatarWeapons__Init(AvatarWeapons* self, WeaponRegistry* registry)
 {
     if (registry) {
         self->inventory.registry = registry;
-        fn_8011DA38(self, (U16)((CWorld*)fn_80066874())->setup->level);
+        fn_8011DA38(self, (U16)((CWorld*)CWorld__GetInstance())->setup->level);
     }
     self->launch = 0;
     self->collisionEnabled = 0;
@@ -88,7 +88,7 @@ void fn_8011DA38(AvatarWeapons* self, int level) {}
 
 // Every frame: tests what the current weapon touches and hits it. A melee weapon hits each actor only once in a swing, with
 // sound, rumble and the script variable meleeWeaponHit; hitActors is emptied when the collision is disabled.
-void fn_8011DA3C(AvatarWeapons* self)
+void AvatarWeapons__UpdateHits(AvatarWeapons* self)
 {
     Weapon* weapon = CurrentWeapon(self);
     if (weapon) {
@@ -103,10 +103,10 @@ void fn_8011DA3C(AvatarWeapons* self)
                         mark.Take(&gCollision->pool);
                         self->hitActors.Add(hit.actor);
                         if (!weapon->def->GetKind()) {
-                            fn_80078084(weapon, &hit.pos);
-                            CActor_SetAnimScriptVarInt((char*)self->avatar, "meleeWeaponHit", 1, TS_THREAD_ANIM);
+                            MeleeWeapon__PlayHitEffects(weapon, &hit.pos);
+                            CActor__SetAnimScriptVarInt((char*)self->avatar, "meleeWeaponHit", 1, TS_THREAD_ANIM);
                             if (HasSecondAnimation(self->avatar->ts))
-                                CActor_SetAnimScriptVarInt((char*)self->avatar, "meleeWeaponHit", 1, TS_THREAD_ANIM2);
+                                CActor__SetAnimScriptVarInt((char*)self->avatar, "meleeWeaponHit", 1, TS_THREAD_ANIM2);
                             if (self->avatar->hitFlags & 8) Rumble(self->avatar, 456);
                             else if (self->avatar->hitFlags & 2) Rumble(self->avatar, 406);
                             else Rumble(self->avatar, 336);
@@ -131,26 +131,26 @@ void fn_8011DA3C(AvatarWeapons* self)
 }
 
 // Shows the current weapon if it is hidden: a melee weapon only with `always`.
-void fn_8011E288(AvatarWeapons* self, int always)
+void AvatarWeapons__Show(AvatarWeapons* self, int always)
 {
     Weapon* weapon = CurrentWeapon(self);
     if (!weapon) return;
     if (!weapon->def->GetKind() && !always) return;
-    if (weapon->model->flags & kInstanceHidden) fn_80084C54((char*)weapon);
+    if (weapon->model->flags & kInstanceHidden) Weapon__Show((char*)weapon);
 }
 
 // Hides the current weapon. The second argument is not used.
-void fn_8011E308(AvatarWeapons* self, int)
+void AvatarWeapons__Hide(AvatarWeapons* self, int)
 {
     Weapon* weapon = CurrentWeapon(self);
     if (weapon) {
         weapon->def->GetKind();
-        fn_80084C18((char*)weapon);
+        Weapon__Hide((char*)weapon);
     }
 }
 
 // Position of the current weapon, not set if there is none.
-Vec3f fn_8011E364(AvatarWeapons* self)
+Vec3f AvatarWeapons__GetWeaponPos(AvatarWeapons* self)
 {
     Weapon* weapon = CurrentWeapon(self);
     Vec3f pos;
@@ -159,7 +159,7 @@ Vec3f fn_8011E364(AvatarWeapons* self)
 }
 
 // Every frame: moves the current weapon with the hand and fires it if a launch was asked for.
-void fn_8011E3FC(AvatarWeapons* self)
+void AvatarWeapons__UpdateWeapon(AvatarWeapons* self)
 {
     Weapon* weapon = CurrentWeapon(self);
     if (weapon) {
@@ -170,49 +170,49 @@ void fn_8011E3FC(AvatarWeapons* self)
             self->avatar->weapons.scale = 1.0f;
             self->launch = 0;
             // Item 13 is put away as soon as it is thrown.
-            if (self->avatar->inventory->Has(13)) fn_8011BDD8(self->avatar->inventory, 1);
+            if (self->avatar->inventory->Has(13)) AvatarInventory__ClearHand(self->avatar->inventory, 1);
         }
     }
 }
 
 // Launches the weapon in this frame.
-void fn_8011E528(AvatarWeapons* self) { self->launch = 1; }
+void AvatarWeapons__Launch(AvatarWeapons* self) { self->launch = 1; }
 
 // Script method: hand and type of the new weapon.
 void NewWeapon(AvatarWeapons* self, int thread)
 {
     int hand = ts_PopInt(self->avatar->ts, thread);
     int type = ts_PopInt(self->avatar->ts, thread);
-    fn_8011E590(self, type, hand);
+    AvatarWeapons__SetWeapon(self, type, hand);
 }
 
 // Adds a weapon of this type and selects it.
-void fn_8011E590(AvatarWeapons* self, int type, int hand)
+void AvatarWeapons__SetWeapon(AvatarWeapons* self, int type, int hand)
 {
     WeaponInventory* inventory = &self->inventory;
-    fn_800862D4((char*)inventory, type);
-    fn_80086358(inventory, type);
+    WeaponInventory__Add((char*)inventory, type);
+    WeaponInventory__Select(inventory, type);
     self->hand = hand;
 }
 
-void WeaponHide(AvatarWeapons* self) { fn_8011E308(self, 0); }
+void WeaponHide(AvatarWeapons* self) { AvatarWeapons__Hide(self, 0); }
 
-void WeaponShow(AvatarWeapons* self) { fn_8011E288(self, 1); }
+void WeaponShow(AvatarWeapons* self) { AvatarWeapons__Show(self, 1); }
 
-void WeaponLaunch(AvatarWeapons* self) { fn_8011E528(self); }
+void WeaponLaunch(AvatarWeapons* self) { AvatarWeapons__Launch(self); }
 
 // The same for the states of the avatar.
-void fn_8011E644(AvatarWeapons* self) { fn_8011E528(self); }
+void fn_8011E644(AvatarWeapons* self) { AvatarWeapons__Launch(self); }
 
 void WeaponEnableCollision(AvatarWeapons* self, int thread)
 {
-    self->collisionEnabled = fn_801150AC((char*)self->avatar, thread) != 0;
+    self->collisionEnabled = AvatarPopInt((char*)self->avatar, thread) != 0;
 }
 
-void fn_8011E6A8(AvatarWeapons* self, int enable) { self->collisionEnabled = enable; }
+void AvatarWeapons__SetCollisionEnabled(AvatarWeapons* self, int enable) { self->collisionEnabled = enable; }
 
 // Can the avatar tie itself to this actor (CAvatar::tetherTarget)?
-int fn_8011E6B0(AvatarWeapons* self, CActor* actor)
+int AvatarWeapons__CanTether(AvatarWeapons* self, CActor* actor)
 {
     bool removed = false;
     if (actor->dying && actor->holdCount <= 0) removed = true;

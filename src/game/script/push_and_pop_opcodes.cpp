@@ -19,7 +19,7 @@ template <class T> static inline void Swap(T* items, int a, int b)
 extern "C" {
 
 // Pushes the condition of the thread.
-int fn_802A85A8(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpPushFlag(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int value = ts->threads[thread]->condition;
@@ -38,7 +38,7 @@ int AnimScript__OpPopFlag(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Replaces the address on the top of the stack by the value stored there.
-int fn_802A8688(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpLoadIndirectInt(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     const F32* address = *(F32**)&t->stack[t->sp];
@@ -47,7 +47,7 @@ int fn_802A8688(ts_Actor* ts, int thread, S32** pc) {
     return 0;
 }
 
-int fn_802A86F8(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__Op125LoadIndirectInt(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     const F32* address = *(F32**)&t->stack[t->sp];
@@ -66,7 +66,7 @@ int AnimScript__OpLoadIndirectFloat(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Pushes the integer that follows in the code.
-int fn_802A87D8(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpPushInt(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     S32* code = *pc;
@@ -89,7 +89,7 @@ int AnimScript__OpPushFloat(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Pushes a string of the script. Its number follows in the code.
-int fn_802A88CC(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpPushString(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     S32* code = *pc;
@@ -103,7 +103,7 @@ int fn_802A88CC(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Drops the top of the stack, and frees it if it is a temporary string.
-int fn_802A895C(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpDrop(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     if (t->stackTypes[t->sp] == TS_TEMP_STRING) {
@@ -115,7 +115,7 @@ int fn_802A895C(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Exchanges the top of the stack with the value `depth` slots below it.
-int fn_802A8A08(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpSwap(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int depth = t->PopInt();

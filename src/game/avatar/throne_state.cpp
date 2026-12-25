@@ -10,10 +10,10 @@
 #include "math/geom.h"
 
 extern "C" {
-CMover* GetMountedMover(AvatarModeMount* mode) asm("CAvatar_GetMount");
-FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraList_Find");
-UserCamera* FindUserCamera(CameraStack* stack, int type) asm("CameraList_Find");
-void fn_8017AFB4(AvatarMountState_36B560* self);
+CMover* GetMountedMover(AvatarModeMount* mode) asm("CAvatar__GetMount");
+FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraList__Find");
+UserCamera* FindUserCamera(CameraStack* stack, int type) asm("CameraList__Find");
+void AvatarThroneState__GetOff(AvatarMountState_36B560* self);
 }
 
 enum { kEventReset = 0x1002C };
@@ -49,8 +49,8 @@ void AvatarMountState_36B560::Init()
 void AvatarMountState_36B560::AvatarState_v13()
 {
     if (mode->mount) {
-        fn_8023BDC4(avatar, 0, Throne(this)->steering);
-        fn_8023BDF4((char*)avatar, Throne(this)->lean);
+        CActor__SetFrameFraction(avatar, 0, Throne(this)->steering);
+        CActor__SetFrameFraction1((char*)avatar, Throne(this)->lean);
         GetMountedMover(mode)->Mover_v59(&avatar->pos);
         GetMountedMover(mode)->Mover_v60(&avatar->rot);
         avatar->vel = OFF(Vec3f, Throne(this), 0x63C);
@@ -67,18 +67,18 @@ void AvatarMountState_36B560::AvatarState_v13()
 
 void AvatarMountState_36B560::Begin()
 {
-    fn_8010F194(avatar, &inputs);
-    CAvatar_StartAnimation(avatar, 0x2E00, 1, 1, 0, 1);
-    fn_80250BD4(avatar, mode->mount);
+    CAvatar__SetInputMap(avatar, &inputs);
+    CAvatar__StartAnimation(avatar, 0x2E00, 1, 1, 0, 1);
+    CProtagonist__AttachTo(avatar, mode->mount);
     CNutcracker* throne = Throne(this);
-    fn_800F3780((char*)throne, fn_8010F250((char*)avatar));
+    CNutcracker__StartRide((char*)throne, CAvatar__GetControllerMap((char*)avatar));
     GetMountedMover(mode)->rider = (CMover*)(CActor*)avatar;
     CameraStack* cameras = &avatar->camera->stack;
     unk_110 = FindFollowCamera(cameras, kFollowCam)->defaultDistance;
     UserCamera* camera = FindUserCamera(cameras, kUserCam);
     fn_80103440((char*)camera);
     camera->player = avatar;
-    fn_80103000(camera, kUserCamChaseFar);
+    UserCamera__Start(camera, kUserCamChaseFar);
 }
 
 void AvatarMountState_36B560::End()
@@ -86,8 +86,8 @@ void AvatarMountState_36B560::End()
     CameraStack* cameras = &avatar->camera->stack;
     UserCamera* camera = FindUserCamera(cameras, kUserCam);
     camera->player = avatar;
-    fn_8010329C(camera);
-    fn_800FC350(FindFollowCamera(cameras, kFollowCam));
+    UserCamera__End(camera);
+    FollowCamera__Reset(FindFollowCamera(cameras, kFollowCam));
 }
 
 // As AvatarState_v13, without the animation. The ride ends when the throne goes back to its start.
@@ -105,18 +105,18 @@ void AvatarMountState_36B560::Step(F32 dt)
         } else {
             avatar->yaw = Rad(Throne(this)->startHeading);
         }
-        if (Throne(this)->resetting) fn_8017AFB4(this);
+        if (Throne(this)->resetting) AvatarThroneState__GetOff(this);
     }
-    fn_8012A154(mode, dt);
+    AvatarModeMount__Step(mode, dt);
 }
 
 // Gets off, also on input 0. If unk_690 is set the throne throws the avatar off to the side, 7 units per second and against
 // the direction of travel; otherwise the avatar keeps the velocity of the throne.
-extern "C" void fn_8017AFB4(AvatarMountState_36B560* self)
+extern "C" void AvatarThroneState__GetOff(AvatarMountState_36B560* self)
 {
-    if (Throne(self)->unk_690) CAvatar_StartAnimation(self->avatar, 0x2D00, 1, 1, 0, 1);
-    else CAvatar_StartAnimation(self->avatar, 0x300, 1, 1, 0, 1);
-    fn_800F38C0((char*)Throne(self));
+    if (Throne(self)->unk_690) CAvatar__StartAnimation(self->avatar, 0x2D00, 1, 1, 0, 1);
+    else CAvatar__StartAnimation(self->avatar, 0x300, 1, 1, 0, 1);
+    CNutcracker__EndRide((char*)Throne(self));
     if (Throne(self)->unk_690) {
         Vec3f side;
         side = self->avatar->rot.Right();
@@ -132,8 +132,8 @@ extern "C" void fn_8017AFB4(AvatarMountState_36B560* self)
         AddY(self->avatar->vel, 2.0f);
         AddY(self->avatar->pos, 0.5f);
     }
-    fn_8012A15C(self->mode, 0);
-    fn_80250BD4(self->avatar, 0);
+    AvatarModeMount__SetMount(self->mode, 0);
+    CProtagonist__AttachTo(self->avatar, 0);
 }
 
 // What the avatar does not collide with: its throne.
@@ -148,6 +148,6 @@ void AvatarMountState_36B560::HandleEvent(int id, void* data, CActor* sender)
         LazyValueBase* control = avatar->control;
         S32 on = 0;
         control->Set(&on);
-        fn_8017AFB4(this);
+        AvatarThroneState__GetOff(this);
     }
 }

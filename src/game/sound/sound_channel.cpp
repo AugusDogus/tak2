@@ -16,7 +16,7 @@ extern S32 lbl_804070BC;                                    // 0x10007: default 
 extern S32 lbl_804070D0;                                    // -904: silence, in 0.1 dB
 
 // Defined in sound_driver_gcn.cpp or further down.
-AxVoiceNode* fn_80261F80(SoundDriverGcn* driver, SoundSampleData* sample);
+AxVoiceNode* SoundDriver__AcquireAxVoice(SoundDriverGcn* driver, SoundSampleData* sample);
 int SoundDriver__ApplyReverbSend(SoundDriverGcn* driver, _AXVPB* voice, int reverb, int dry);
 void SoundDriver__ReleaseAxVoice(SoundDriverGcn* driver, AxVoiceNode* node);
 void SoundDriver__LinkActiveChannel(SoundDriverRef* ref, SoundChannel* channel);
@@ -38,7 +38,7 @@ extern "C" int SoundChannel__Start(SoundChannel* self, int highPriority)
     return 1;
 }
 
-extern "C" int fn_80262554(SoundChannel* self)
+extern "C" int SoundChannel__Stop(SoundChannel* self)
 {
     if (self->node->voice) AXSetVoiceState(self->node->voice, kVoiceStateStop);
     return 1;
@@ -83,7 +83,7 @@ extern "C" int SoundChannel__SetVolume(SoundChannel* self, float volume)
 {
     self->volume = volume;
     if (self->node->voice) {
-        int mix = lbl_804070D0 * fn_8026B3FC(volume * gMasterVolume) / -10000;
+        int mix = lbl_804070D0 * Sound__VolumeToLogHundredths(volume * gMasterVolume) / -10000;
         MIXSetInput(self->node->voice, mix);
     }
     return 1;
@@ -114,7 +114,7 @@ static inline int ClampRate(int rate, int lo, int hi)
 }
 
 // pitch: in semitones from the sample's own rate.
-extern "C" void fn_802627C4(SoundChannel* self, float pitch)
+extern "C" void SoundChannel__SetPitch(SoundChannel* self, float pitch)
 {
     self->pitch = pitch;
     pitch += lbl_8040579C;
@@ -145,7 +145,7 @@ extern "C" int SoundChannel__SetEffectSend(SoundChannel* self, float reverb, flo
 
 extern "C" int fn_80262948() { return 0; }
 
-extern "C" SoundChannel* fn_80262950(SoundChannel* self, SoundSample* sample, AxVoiceNode* node)
+extern "C" SoundChannel* SoundChannel__Construct(SoundChannel* self, SoundSample* sample, AxVoiceNode* node)
 {
     self->volume = 0.0f;
     self->pan = 64.0f;          // middle of the hardware's range, not of SoundChannel__SetPan's
@@ -165,14 +165,14 @@ SoundChannel::~SoundChannel()
 // Makes a stopped channel for the sample; 0 when no voice is free.
 extern "C" SoundChannel* SoundChannel__Create(SoundSample* sample)
 {
-    AxVoiceNode* node = fn_80261F80(sample->ref->driver, sample);
+    AxVoiceNode* node = SoundDriver__AcquireAxVoice(sample->ref->driver, sample);
     if (!node) return 0;
-    SoundChannel* channel = fn_80262950((SoundChannel*)::operator new(sizeof(SoundChannel)), sample, node);
+    SoundChannel* channel = SoundChannel__Construct((SoundChannel*)::operator new(sizeof(SoundChannel)), sample, node);
     if (!channel) {
         SoundDriver__ReleaseAxVoice(sample->ref->driver, node);
         return 0;
     }
-    if (fn_8026B48C(&sample->format, lbl_804070A8)) SoundDriver__LinkActiveChannel(sample->ref, channel);
+    if (SoundFlags__Test(&sample->format, lbl_804070A8)) SoundDriver__LinkActiveChannel(sample->ref, channel);
     else sample->channels.AddHead(channel);
     return channel;
 }
@@ -182,13 +182,13 @@ extern "C" void SoundChannel__Release(SoundSample* sample, SoundChannel* channel
     sample->channels.Delete(channel);
 }
 
-extern "C" int fn_80262B6C(SoundSample* sample)
+extern "C" int SoundSample__PauseChannels(SoundSample* sample)
 {
     for (SoundChannel* channel = sample->channels.head; channel; channel = channel->next) SoundChannel__Pause(channel);
     return 1;
 }
 
-extern "C" int fn_80262BB4(SoundSample* sample)
+extern "C" int SoundSample__ResumeChannels(SoundSample* sample)
 {
     for (SoundChannel* channel = sample->channels.head; channel; channel = channel->next) SoundChannel__Resume(channel);
     return 1;
@@ -205,7 +205,7 @@ static inline U32 SilenceAddress(SoundSampleData* self) { return (self->ref->dri
 
 // Turns the .dsp header into voice addresses and copies the decoder state.
 // aram: address of the sample data in bytes; the voice counts in nibbles.
-extern "C" SoundSampleData* fn_80262BFC(SoundSampleData* self, SoundDriverRef* ref, const DspAdpcmHeader* header, U32 aram, const SampleFormat* format)
+extern "C" SoundSampleData* SoundSampleData__Construct(SoundSampleData* self, SoundDriverRef* ref, const DspAdpcmHeader* header, U32 aram, const SampleFormat* format)
 {
     ((SampleVtable*)self)->vtable = lbl_80382728;
     self->ref = ref;

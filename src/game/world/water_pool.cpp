@@ -12,9 +12,9 @@ extern S32 lbl_80405980;                // changes between 0 and 1 with every up
 extern char lbl_803E3BFC[];             // tables of the noise
 extern char lbl_803736A8[], lbl_80344EA0[];     // vtables of ObbObbPair and PooledObject
 
-int TestBoxPair(void* pair) asm("fn_8022961C");
-void fn_803042D4(WaterRipple* self, int flags);
-void fn_80305134(WaterRipple* self, WaterPool* pool);
+int TestBoxPair(void* pair) asm("ObbObbPair__Test");
+void WaterRipple__dtor(WaterRipple* self, int flags);
+void WaterRipple__SetPool(WaterRipple* self, WaterPool* pool);
 }
 
 // ObbObbPair with an inline destructor, for a test on the stack.
@@ -66,7 +66,7 @@ struct TestObb {
 SIZE_CHECK(TestObb, sizeof(ObbShape));
 
 static inline void SetXZ(Vec2f& v, const Vec3f& from) { float x = from.x, z = from.z; v.x = x; v.y = z; }
-static inline void Destroy(WaterRipple* ripple) { if (ripple) fn_803042D4(ripple, 3); }
+static inline void Destroy(WaterRipple* ripple) { if (ripple) WaterRipple__dtor(ripple, 3); }
 // RingRef::Delete with the destructor of WaterRipple and the order of branches that this code has.
 static inline void RemoveAt(Array<GP(WaterRipple)>* ripples, int i)
 {
@@ -97,7 +97,7 @@ static inline float Len(const Vec3f& v) { return sqrtf((v * v).Ref().Ref().Sum()
 
 extern "C" {
 // Starts a wake point at the world point `pos`; the oldest one makes room.
-void fn_802FFC48(WaterPool* self, Vec3f pos, Vec3f vel, float amp)
+void WaterPool__AddWakePoint(WaterPool* self, Vec3f pos, Vec3f vel, float amp)
 {
     Vec3f p = self->InvWorld().Transform(pos);
     Vec3f v = self->InvWorld().Rotate(vel);
@@ -110,7 +110,7 @@ void fn_802FFC48(WaterPool* self, Vec3f pos, Vec3f vel, float amp)
 }
 
 // Height that the wakes add at (x, z): the highest one counts. Notes whether any wake point is left.
-float fn_802FFDD4(WaterPool* self, float time, float x, float z)
+float WaterPool__GetWakeHeight(WaterPool* self, float time, float x, float z)
 {
     if (!self->wakeActive) return 0.0f;
     Vec2f point(x, z);
@@ -133,19 +133,19 @@ float fn_802FFDD4(WaterPool* self, float time, float x, float z)
 }
 
 // Height that the noise adds at (x, z).
-float fn_802FFF0C(WaterPool* self, float time, float x, float z)
+float WaterPool__GetNoiseHeight(WaterPool* self, float time, float x, float z)
 {
     char* noise = lbl_803E3BFC;
     Vec3f* scale = &self->noiseScale;
     float amp = scale->y;
-    float height = fn_802F4288(noise, time * self->noiseFrequency, x * self->noiseScale.x);
-    height *= fn_802F4288(noise, time * self->noiseFrequency, z * scale->z + 100.0f);
+    float height = PerlinNoise__Noise2(noise, time * self->noiseFrequency, x * self->noiseScale.x);
+    height *= PerlinNoise__Noise2(noise, time * self->noiseFrequency, z * scale->z + 100.0f);
     return amp * height;
 }
 
 // Adds a ripple. When the pool is full, the one with the least time left makes room, which can be the new one. A ripple that does not
 // end has 0 there and goes first.
-void fn_802FFFB0(WaterPool* self, WaterRipple* ripple)
+void WaterPool__AddRipple(WaterPool* self, WaterRipple* ripple)
 {
     int n = self->ripples.r->count;
     if (n == kMaxRipples) {
@@ -168,7 +168,7 @@ void fn_802FFFB0(WaterPool* self, WaterRipple* ripple)
         }
     }
     self->ripples.Add(ripple);
-    fn_80305134(ripple, self);
+    WaterRipple__SetPool(ripple, self);
 }
 
 void WaterPool__AddWakeActor(WaterPool* self, WaterPoolFloater* floater)
@@ -178,7 +178,7 @@ void WaterPool__AddWakeActor(WaterPool* self, WaterPoolFloater* floater)
 
 // Lets the floaters disturb the pool: those in its box push the grids of the surfaces, and those whose box touches it and that are fast
 // enough start two wake points, one on each side.
-void fn_8030033C(WaterPool* self)
+void WaterPool__UpdateFloaters(WaterPool* self)
 {
     int surfaceCount = self->surfaces.r->count;
     int floaterCount = self->floaters.r->count;
@@ -199,7 +199,7 @@ void fn_8030033C(WaterPool* self)
             pos -= vel * self->physicsTrailAffector;
             float force = speed * self->physicsForce;
             if (!IsSmall(force, 1e-7f)) {
-                for (int j = 0; j < surfaceCount; j++) fn_802FC504(self->surfaces.At(j), &pos, force);
+                for (int j = 0; j < surfaceCount; j++) WaterPoolSurface__SetPhysicsHeightAt(self->surfaces.At(j), &pos, force);
             }
         }
         if (self->wakePoints && touches) {
@@ -213,8 +213,8 @@ void fn_8030033C(WaterPool* self)
                 Self(up).Set(0.0f, 1.0f, 0.0f);
                 Vec3f side = Cross(dir, up) * speed * self->wakePerpendicularContribution;
                 Vec3f ahead = dir * (1.0f - speed) * self->wakeForwardContribution;
-                fn_802FFC48(self, pos, side + ahead, speed);
-                fn_802FFC48(self, pos, -side + ahead, speed);
+                WaterPool__AddWakePoint(self, pos, side + ahead, speed);
+                WaterPool__AddWakePoint(self, pos, -side + ahead, speed);
             }
         }
     }

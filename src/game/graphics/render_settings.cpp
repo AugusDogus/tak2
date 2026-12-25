@@ -42,7 +42,7 @@ extern S32 lbl_803D6C68[];                      // fades[0].to
 }
 
 // Sets the defaults and removes all fades and hooks.
-extern "C" int fn_8029901C()
+extern "C" int RenderSettings__SetDefaults()
 {
     lbl_803D6BE0 = lbl_803A8D54;
     lbl_803D6BE0.fadeCount = 1;
@@ -51,10 +51,10 @@ extern "C" int fn_8029901C()
 }
 
 // The same, but the colour that the screen was faded to stays.
-extern "C" void fn_802990C8()
+extern "C" void RenderSettings__Reset()
 {
     int color = lbl_803D6C68[0];
-    fn_8029901C();
+    RenderSettings__SetDefaults();
     lbl_803D6C68[0] = color;
     fn_802B4108();
 }
@@ -63,19 +63,19 @@ extern "C" void fn_802990C8()
 extern "C" void fn_80299100() { fn_802B4108(); }
 
 // Whether the screen is cleared once per frame, also without a scene.
-extern "C" void fn_80299120(int clear) { lbl_803D6C44[0] = clear; }
+extern "C" void RenderSettings__SetClearScreen(int clear) { lbl_803D6C44[0] = clear; }
 
-extern "C" void fn_8029912C(void* database) { lbl_803D6BE0.database = database; }
+extern "C" void RenderSettings__SetDatabase(void* database) { lbl_803D6BE0.database = database; }
 
 // Sets and removes the function that is called at a FrameHookStage.
-extern "C" void fn_80299138(int stage, int func, char* arg)
+extern "C" void FrameHook__Set(int stage, int func, char* arg)
 {
     lbl_803D6B98[stage].enabled = 1;
     lbl_803D6B98[stage].func = func;
     lbl_803D6B98[stage].arg = arg;
 }
 
-extern "C" void fn_80299160(int stage)
+extern "C" void FrameHook__Clear(int stage)
 {
     lbl_803D6B98[stage].enabled = 0;
     lbl_803D6B98[stage].func = 0;

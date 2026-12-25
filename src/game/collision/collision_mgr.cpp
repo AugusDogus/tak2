@@ -14,8 +14,8 @@ struct CollisionWorld;
 extern "C" {
 CollisionBounds* LoadSection(int id, const char* type, DatabaseFile* file, S32* size) asm("dblFindSection");
 
-CollisionSection* fn_8021CF54(CollisionWorld* self, int id, int file);
-void fn_8021D368(CCollisionMgr* self);
+CollisionSection* CCollisionMgr__AddSection(CollisionWorld* self, int id, int file);
+void CCollisionMgr__ClearLayerCallback(CCollisionMgr* self);
 }
 
 // ---- The pool ----
@@ -269,7 +269,7 @@ struct CollisionWorld {
     CollisionWorld() : terrain(&layers), statics(&layers)
     {
         layers = 1;
-        fn_8021D368((CCollisionMgr*)this);
+        CCollisionMgr__ClearLayerCallback((CCollisionMgr*)this);
     }
     ~CollisionWorld() {}
     void* operator new(unsigned, void* at) { return at; }
@@ -311,10 +311,10 @@ static inline void SwapAt(Vec3f& v)
 
 extern "C" {
 // Only layer 0 is on at first.
-CollisionWorld* CCollisionMgr_ctor(CollisionWorld* self) { return new (self) CollisionWorld; }
+CollisionWorld* CCollisionMgr__ctor(CollisionWorld* self) { return new (self) CollisionWorld; }
 
 // Destructor of CCollisionMgr.
-void fn_8021B96C(CollisionWorld* self, int flags)
+void CCollisionMgr__dtor(CollisionWorld* self, int flags)
 {
     self->~CollisionWorld();
     if (flags & 1) delete (char*)self;
@@ -322,7 +322,7 @@ void fn_8021B96C(CollisionWorld* self, int flags)
 
 // Loads the bounds of the level, sets up the pool and, the first time, the quadtree, and adds the level's own section, which has
 // the id 0. Returns 0 if the file has no bounds.
-int fn_8021C004(CollisionWorld* self, DatabaseFile* file)
+int CCollisionMgr__Load(CollisionWorld* self, DatabaseFile* file)
 {
     S32 size;
     CollisionBounds* bounds = LoadSection(0x283, "1000", file, &size);
@@ -341,13 +341,13 @@ int fn_8021C004(CollisionWorld* self, DatabaseFile* file)
     self->pool.Create(0x1C000);
     self->statics.found.SetPool(&self->pool);
     self->entities.Create(GetArea(self->bounds));
-    fn_8021CF54(self, 0, (int)file);
-    fn_8021D368((CCollisionMgr*)self);
+    CCollisionMgr__AddSection(self, 0, (int)file);
+    CCollisionMgr__ClearLayerCallback((CCollisionMgr*)self);
     return 1;
 }
 
 // Frees the collision data of the level.
-void fn_8021CA04(CollisionWorld* self)
+void CCollisionMgr__Unload(CollisionWorld* self)
 {
     self->terrain.mesh.meshes.DeleteAll();
     self->statics.parts.DeleteAll();
@@ -357,7 +357,7 @@ void fn_8021CA04(CollisionWorld* self)
 }
 
 // Loads the terrain mesh and the static boxes of a level section.
-CollisionSection* fn_8021CF54(CollisionWorld* self, int id, int file)
+CollisionSection* CCollisionMgr__AddSection(CollisionWorld* self, int id, int file)
 {
     CollisionSection* section = new CollisionSection;
     section->id = id;
@@ -373,7 +373,7 @@ CollisionSection* fn_8021CF54(CollisionWorld* self, int id, int file)
 }
 
 // Removes a section and frees its collision data.
-void fn_8021D0B0(CollisionWorld* self, CollisionSection* section)
+void CCollisionMgr__RemoveSection(CollisionWorld* self, CollisionSection* section)
 {
     if (section) {
         if (section->mesh) self->terrain.mesh.meshes.Delete(section->mesh);
@@ -383,14 +383,14 @@ void fn_8021D0B0(CollisionWorld* self, CollisionSection* section)
 }
 
 // The area of the level on the ground plane, a large square if no level is loaded.
-GroundRect fn_8021D270(CCollisionMgr* self)
+GroundRect CCollisionMgr__GetArea(CCollisionMgr* self)
 {
     if (self->bounds) return GetArea(self->bounds);
     return GroundRect(-10000.0f, -10000.0f, 10000.0f, 10000.0f);
 }
 
 // Switches the meshes and static boxes of a layer on or off; 0 if there is no such layer.
-int fn_8021D2EC(CCollisionMgr* self, unsigned layer, int on)
+int CCollisionMgr__SetLayer(CCollisionMgr* self, unsigned layer, int on)
 {
     if (layer > 31) return 0;
     unsigned bit = 1u << layer;
@@ -401,7 +401,7 @@ int fn_8021D2EC(CCollisionMgr* self, unsigned layer, int on)
 }
 
 // Removes the callback for changes of the layers.
-void fn_8021D368(CCollisionMgr* self)
+void CCollisionMgr__ClearLayerCallback(CCollisionMgr* self)
 {
     self->onLayerChange = 0;
     self->onLayerChangeArg = 0;

@@ -6,7 +6,7 @@
 
 extern "C" { extern char lbl_80381460[]; }  // vtable of BoneChain
 
-extern "C" BoneChain* fn_8023E714(BoneChain* self)
+extern "C" BoneChain* BoneChain__ctor_8023E714(BoneChain* self)
 {
     OFF(char*, self, 0x34) = lbl_80381460;
     self->child = 0;

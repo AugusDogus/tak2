@@ -44,7 +44,7 @@ public:
     virtual void End();                                                 // slot 7, 0x80232DC4, after it
 
     // The actors up to the first 0, 0 if there are none.
-    static IgnoreList* MakeIgnoreList(MarkPool* pool, ...) asm("fn_8021E898");
+    static IgnoreList* MakeIgnoreList(MarkPool* pool, ...) asm("CQuery__MakeIgnoreList");
 
     // One ignored actor is compared by the narrow test itself; more than one need slot 1.
     void ApplyIgnored()
@@ -170,7 +170,7 @@ public:
         selectShape = 0;
         SetShape(&ray);
     }
-    ~CQueryLine();                                                      // CastQuery_dtor_a
+    ~CQueryLine();                                                      // CastQuery__dtor_a
     RayShape& GetRay() { return ray; }
     virtual int StageEntity_v00(StageVolume* out);                      // 0x802C3544
     virtual const char* GetTypeName();                                  // 0x802C3644
@@ -239,7 +239,7 @@ struct CollisionBounds {
     Section sections[1];            // 0x20
 };
 
-// The collision world, gCollision (0x534 in CWorld, constructor CCollisionMgr_ctor; the class name is descriptive).
+// The collision world, gCollision (0x534 in CWorld, constructor CCollisionMgr__ctor; the class name is descriptive).
 class CCollisionMgr {
 public:
     typedef void (*LayerFunc)(unsigned layer, int on, void* arg);
@@ -255,9 +255,9 @@ public:
     LayerFunc onLayerChange;        // 0x10FC
     GP(void) onLayerChangeArg;      // 0x1100
 
-    CCollisionMgr() asm("CCollisionMgr_ctor");
+    CCollisionMgr() asm("CCollisionMgr__ctor");
     // Puts the contacts of the query into the list. A line keeps only its nearest or farthest hit.
-    void Cast(PooledListChunk* out, MarkPool* p, CStageEntity* query) asm("CCollisionMgr_Cast");
+    void Cast(PooledListChunk* out, MarkPool* p, CStageEntity* query) asm("CCollisionMgr__Cast");
 
     static PooledListChunk* NewResult(MarkPool* p)
     {

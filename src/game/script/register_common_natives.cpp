@@ -26,8 +26,8 @@ void PreloadFile(ts_Actor* ts, int thread);
 // The scripts know a function by the name it has here. The last argument, passed on to the function, is always 0.
 #define NATIVE(function) ts_RegisterNative((void*)function, #function, 0)
 
-// Called once at startup, just before fn_8002F9E4 registers the rest. Mover__SetGravity is registered twice.
-extern "C" void fn_80093D68()
+// Called once at startup, just before Script__RegisterGameNatives registers the rest. Mover__SetGravity is registered twice.
+extern "C" void Script__RegisterCommonNatives()
 {
     // Actors
     NATIVE(Actor__GetPointer);

@@ -30,29 +30,29 @@ enum {
 extern "C" {
 Color PackColor(CWaterMgr* self, S32* rgba, ...) asm("Color__PackFromInt4");
 int BindVectorVar(CConsole* console, const char* context, const char* name, Vec3f* target, int normalize, int flags,
-                  int changeEvent, EventHandler* listener) asm("fn_801C3164");
+                  int changeEvent, EventHandler* listener) asm("VarVector__Create");
 int BindStringVar(CConsole* console, const char* context, const char* name, char* target, int size, int flags,
-                  int changeEvent, EventHandler* listener) asm("fn_801C307C");
+                  int changeEvent, EventHandler* listener) asm("VarString__Create");
 int BindIntVar(CConsole* console, const char* context, const char* name, S32* target, int hex, int flags,
-               int changeEvent, EventHandler* listener) asm("fn_801C26E8");
+               int changeEvent, EventHandler* listener) asm("VarInt__CreateSigned");
 int BindBoolVar(CConsole* console, const char* context, const char* name, S32* target, int flags,
                 int changeEvent, EventHandler* listener) asm("VarBool__Create");
 int BindFloatVar(float scale, CConsole* console, const char* context, const char* name, F32* target, int inverse, int flags,
-                 int changeEvent, EventHandler* listener) asm("CConsole_BindFloat");
+                 int changeEvent, EventHandler* listener) asm("CConsole__BindFloat");
 
 void WaterSurface__ResetLayer(CWaterMgr* self, WaterLayerDef* layer);
-void fn_802DE2D8(CWaterMgr* self, const char* context, WaterSurfaceDef* def);
-void fn_802DE948(CWaterMgr* self, const char* context, int index, WaterLayerDef* layer);
-void fn_802DEDA8(CWaterMgr* self, const char* context, const char* name, WaterSignalDef* signal);
-void fn_802DEEA4(CWaterMgr* self, const char* directory, const char* name, char* out);
-char* fn_802DEF14(CWaterMgr* self, const char* name, const char* suffix, char* out);
-char* fn_802DEF58(CWaterMgr* self, const char* name, int index, char* out);
-int fn_802DF2E0(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def);
+void WaterSurface__BindSettings(CWaterMgr* self, const char* context, WaterSurfaceDef* def);
+void WaterSurface__BindLayer(CWaterMgr* self, const char* context, int index, WaterLayerDef* layer);
+void WaterSurface__BindSignal(CWaterMgr* self, const char* context, const char* name, WaterSignalDef* signal);
+void WaterSurface__JoinPath(CWaterMgr* self, const char* directory, const char* name, char* out);
+char* WaterSurface__SignalVarName(CWaterMgr* self, const char* name, const char* suffix, char* out);
+char* WaterSurface__LayerVarName(CWaterMgr* self, const char* name, int index, char* out);
+int Water__SetupMaterial(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def);
 int Water__SetupSurfaceWaves(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def);
-int fn_802DF448(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def);
-int fn_802DF510(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def);
-int fn_802DF544(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def);
-int fn_802DF580(CWaterMgr* self, WaterLayerDef* def, WaterLayerParams* params);
+int Water__SetupLayerSignals(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def);
+int Water__SetupLODs(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def);
+int Water__SetupPhysics(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def);
+int MaterialLayer__Parse(CWaterMgr* self, WaterLayerDef* def, WaterLayerParams* params);
 }
 
 static inline bool IsNegligible(float f) { return __builtin_fabsf(f) < 1e-7f; }
@@ -81,7 +81,7 @@ static inline void SetEulerDegrees(Mtx44& m, const Vec3f& angles)
 
 extern "C" {
 // Default settings.
-void fn_802DD8BC(CWaterMgr* self, WaterSurfaceDef* def)
+void WaterSurface__SetDefaults(CWaterMgr* self, WaterSurfaceDef* def)
 {
     memset(def, 0, sizeof(WaterSurfaceDef));
     def->xGridSize = 1.0f;
@@ -122,14 +122,14 @@ void WaterSurface__ResetLayer(CWaterMgr* self, WaterLayerDef* layer)
 }
 
 // Reads the settings from the file name.var in the directory; 0 if it fails.
-int fn_802DDA0C(CWaterMgr* self, const char* directory, char* name, WaterSurfaceDef* def)
+int WaterSurface__LoadSettings(CWaterMgr* self, const char* directory, char* name, WaterSurfaceDef* def)
 {
     char path[0x100];
-    fn_802DE2D8(self, name, def);
-    fn_802DEEA4(self, directory, name, path);
-    fn_801C211C(gConsole, name, path);
-    int ok = CConsole_ExecVarFile(gConsole, name);
-    fn_801C1D78(gConsole, name);
+    WaterSurface__BindSettings(self, name, def);
+    WaterSurface__JoinPath(self, directory, name, path);
+    CmdCon__SetContextScriptPath(gConsole, name, path);
+    int ok = CConsole__ExecVarFile(gConsole, name);
+    CmdCon__RemoveContext(gConsole, name);
     return ok;
 }
 
@@ -145,7 +145,7 @@ int WaterSurface__GetMeshKind(CWaterMgr* self, WaterSurfaceDef* def)
 
 // Makes a surface; 0 if it fails. With fromPool, layerCount is the number of layers of the pool settings, else that of the
 // layers with a valid method.
-WaterMesh* fn_802DDAD0(CWaterMgr* self, WaterSurfaceDef* def, int fromPool)
+WaterMesh* WaterSurface__Create(CWaterMgr* self, WaterSurfaceDef* def, int fromPool)
 {
     int kind = WaterSurface__GetMeshKind(self, def);
     if (kind == kMeshKind_None) return 0;
@@ -154,13 +154,13 @@ WaterMesh* fn_802DDAD0(CWaterMgr* self, WaterSurfaceDef* def, int fromPool)
     else mesh = new WaterPathMesh;
     if (!mesh) return 0;
     if (fromPool) mesh->layerCount = def->layerCount;
-    if (!fn_802DF2E0(self, mesh, def)) {
+    if (!Water__SetupMaterial(self, mesh, def)) {
         delete mesh;
         return 0;
     }
     if (!fromPool) mesh->layerCount = def->layerCount;
     Color vertexColor = PackColor(self, def->defaultVertexColor);
-    if (!fn_802E0DF4(mesh, def->xPoints, def->yPoints, def->xGridSize, def->yGridSize, def->lighting, def->lockEdges,
+    if (!WaterMesh__Create(mesh, def->xPoints, def->yPoints, def->xGridSize, def->yGridSize, def->lighting, def->lockEdges,
                      def->wantVertexColors, def->isSeeThru, def->isVisible, &vertexColor)) {
         delete mesh;
         return 0;
@@ -179,24 +179,24 @@ WaterMesh* fn_802DDAD0(CWaterMgr* self, WaterSurfaceDef* def, int fromPool)
             const Mtx44& translation = place;
             world.Mul(world, translation);
         }
-        fn_802E1AA0(mesh, &world);
+        WaterMesh__SetTransform(mesh, &world);
     }
     // A flat box gets some height.
     Vec3f& lo = mesh->instance->box.lo;
     Vec3f& hi = mesh->instance->box.hi;
     if (__builtin_fabsf(hi.y - lo.y) < 0.05f) hi.y = lo.y + 0.05f;
-    if (!Water__SetupSurfaceWaves(self, mesh, def) || !fn_802DF448(self, mesh, def) || !fn_802DF510(self, mesh, def)
-        || !fn_802DF544(self, mesh, def)) {
+    if (!Water__SetupSurfaceWaves(self, mesh, def) || !Water__SetupLayerSignals(self, mesh, def) || !Water__SetupLODs(self, mesh, def)
+        || !Water__SetupPhysics(self, mesh, def)) {
         delete mesh;
         return 0;
     }
-    if (def->castShadows && def->wantVertexColors) fn_802DF724(self, mesh, def);
-    if (def->autoFindSurfaces && def->usePhysics) fn_802E0290(self, mesh, def);
+    if (def->castShadows && def->wantVertexColors) Water__BakeShadows(self, mesh, def);
+    if (def->autoFindSurfaces && def->usePhysics) Water__AutoFindSurfaces(self, mesh, def);
     return mesh;
 }
 
 // Binds the settings to the variables of a context.
-void fn_802DE2D8(CWaterMgr* self, const char* context, WaterSurfaceDef* def)
+void WaterSurface__BindSettings(CWaterMgr* self, const char* context, WaterSurfaceDef* def)
 {
     BIND_VECTOR(context, "position", &def->position);
     BIND_VECTOR(context, "euler", &def->euler);
@@ -234,51 +234,51 @@ void fn_802DE2D8(CWaterMgr* self, const char* context, WaterSurfaceDef* def)
     BIND_FLOAT(context, "geometryAnimateLOD", &def->geometryAnimateLOD);
     BIND_FLOAT(context, "textureAnimateLOD", &def->textureAnimateLOD);
     BIND_FLOAT(context, "nothingLOD", &def->nothingLOD);
-    fn_802DEDA8(self, context, "wave", &def->wave);
-    fn_802DEDA8(self, context, "xSignal", &def->xSignal);
-    fn_802DEDA8(self, context, "ySignal", &def->ySignal);
+    WaterSurface__BindSignal(self, context, "wave", &def->wave);
+    WaterSurface__BindSignal(self, context, "xSignal", &def->xSignal);
+    WaterSurface__BindSignal(self, context, "ySignal", &def->ySignal);
     BIND_STRING(context, "textureFile", def->textureFile);
     WaterLayerDef* layer = def->layers;
     for (int i = 0; i <= 5; i++) {
-        fn_802DE948(self, context, i, layer);
+        WaterSurface__BindLayer(self, context, i, layer);
         layer++;
     }
 }
 
 // Binds the settings of a texture layer: Layer0_textureIndex and so on.
-void fn_802DE948(CWaterMgr* self, const char* context, int index, WaterLayerDef* layer)
+void WaterSurface__BindLayer(CWaterMgr* self, const char* context, int index, WaterLayerDef* layer)
 {
     char name[0x40];
-    BIND_INT(context, fn_802DEF58(self, "textureIndex", index, name), &layer->textureIndex);
-    BIND_STRING(context, fn_802DEF58(self, "method", index, name), layer->method);
-    BIND_STRING(context, fn_802DEF58(self, "blend", index, name), layer->blend);
-    BIND_BOOL(context, fn_802DEF58(self, "noFilter", index, name), &layer->noFilter);
-    BIND_BOOL(context, fn_802DEF58(self, "diffuseMap", index, name), &layer->diffuseMap);
-    BIND_FLOAT(context, fn_802DEF58(self, "uWrap", index, name), &layer->uWrap);
-    BIND_FLOAT(context, fn_802DEF58(self, "vWrap", index, name), &layer->vWrap);
-    BIND_STRING(context, fn_802DEF58(self, "mapType", index, name), layer->mapType);
-    BIND_VECTOR(context, fn_802DEF58(self, "light", index, name), &layer->light);
-    BIND_FLOAT(context, fn_802DEF58(self, "lowHeight", index, name), &layer->lowHeight);
-    BIND_FLOAT(context, fn_802DEF58(self, "highHeight", index, name), &layer->highHeight);
-    BIND_FLOAT(context, fn_802DEF58(self, "turbXFactor", index, name), &layer->turbXFactor);
-    BIND_FLOAT(context, fn_802DEF58(self, "turbYFactor", index, name), &layer->turbYFactor);
-    fn_802DEDA8(self, context, fn_802DEF58(self, "uSignal", index, name), &layer->uSignal);
-    fn_802DEDA8(self, context, fn_802DEF58(self, "vSignal", index, name), &layer->vSignal);
-    BIND_FLOAT(context, fn_802DEF58(self, "uFlow", index, name), &layer->uFlow);
-    BIND_FLOAT(context, fn_802DEF58(self, "vFlow", index, name), &layer->vFlow);
+    BIND_INT(context, WaterSurface__LayerVarName(self, "textureIndex", index, name), &layer->textureIndex);
+    BIND_STRING(context, WaterSurface__LayerVarName(self, "method", index, name), layer->method);
+    BIND_STRING(context, WaterSurface__LayerVarName(self, "blend", index, name), layer->blend);
+    BIND_BOOL(context, WaterSurface__LayerVarName(self, "noFilter", index, name), &layer->noFilter);
+    BIND_BOOL(context, WaterSurface__LayerVarName(self, "diffuseMap", index, name), &layer->diffuseMap);
+    BIND_FLOAT(context, WaterSurface__LayerVarName(self, "uWrap", index, name), &layer->uWrap);
+    BIND_FLOAT(context, WaterSurface__LayerVarName(self, "vWrap", index, name), &layer->vWrap);
+    BIND_STRING(context, WaterSurface__LayerVarName(self, "mapType", index, name), layer->mapType);
+    BIND_VECTOR(context, WaterSurface__LayerVarName(self, "light", index, name), &layer->light);
+    BIND_FLOAT(context, WaterSurface__LayerVarName(self, "lowHeight", index, name), &layer->lowHeight);
+    BIND_FLOAT(context, WaterSurface__LayerVarName(self, "highHeight", index, name), &layer->highHeight);
+    BIND_FLOAT(context, WaterSurface__LayerVarName(self, "turbXFactor", index, name), &layer->turbXFactor);
+    BIND_FLOAT(context, WaterSurface__LayerVarName(self, "turbYFactor", index, name), &layer->turbYFactor);
+    WaterSurface__BindSignal(self, context, WaterSurface__LayerVarName(self, "uSignal", index, name), &layer->uSignal);
+    WaterSurface__BindSignal(self, context, WaterSurface__LayerVarName(self, "vSignal", index, name), &layer->vSignal);
+    BIND_FLOAT(context, WaterSurface__LayerVarName(self, "uFlow", index, name), &layer->uFlow);
+    BIND_FLOAT(context, WaterSurface__LayerVarName(self, "vFlow", index, name), &layer->vFlow);
 }
 
 // Binds the settings of a signal: <name>Freq, <name>Amp and <name>Type.
-void fn_802DEDA8(CWaterMgr* self, const char* context, const char* name, WaterSignalDef* signal)
+void WaterSurface__BindSignal(CWaterMgr* self, const char* context, const char* name, WaterSignalDef* signal)
 {
     char variable[0x40];
-    BIND_FLOAT(context, fn_802DEF14(self, name, "Freq", variable), &signal->Freq);
-    BIND_FLOAT(context, fn_802DEF14(self, name, "Amp", variable), &signal->Amp);
-    BIND_STRING(context, fn_802DEF14(self, name, "Type", variable), signal->Type);
+    BIND_FLOAT(context, WaterSurface__SignalVarName(self, name, "Freq", variable), &signal->Freq);
+    BIND_FLOAT(context, WaterSurface__SignalVarName(self, name, "Amp", variable), &signal->Amp);
+    BIND_STRING(context, WaterSurface__SignalVarName(self, name, "Type", variable), signal->Type);
 }
 
 // Joins a directory and a file name.
-void fn_802DEEA4(CWaterMgr* self, const char* directory, const char* name, char* out)
+void WaterSurface__JoinPath(CWaterMgr* self, const char* directory, const char* name, char* out)
 {
     strcpy(out, directory);
     int length = strlen(out);
@@ -288,7 +288,7 @@ void fn_802DEEA4(CWaterMgr* self, const char* directory, const char* name, char*
     strcat(out, name);
 }
 
-char* fn_802DEF14(CWaterMgr* self, const char* name, const char* suffix, char* out)
+char* WaterSurface__SignalVarName(CWaterMgr* self, const char* name, const char* suffix, char* out)
 {
     strcpy(out, name);
     strcat(out, suffix);
@@ -296,14 +296,14 @@ char* fn_802DEF14(CWaterMgr* self, const char* name, const char* suffix, char* o
 }
 
 // Name of the variable of a texture layer.
-char* fn_802DEF58(CWaterMgr* self, const char* name, int index, char* out)
+char* WaterSurface__LayerVarName(CWaterMgr* self, const char* name, int index, char* out)
 {
     sprintf(out, "Layer%d_%s", index, name);
     return out;
 }
 
 // WaterSignalType of a signal, kWaterSignal_None if its frequency or amplitude is 0.
-int fn_802DEF9C(CWaterMgr* self, WaterSignalDef* signal)
+int WaterSurface__ParseSignalType(CWaterMgr* self, WaterSignalDef* signal)
 {
     if (IsNegligible(signal->Amp) || IsNegligible(signal->Freq)) return kWaterSignal_None;
     if (strcasecmp(signal->Type, "SIN") == 0) return kWaterSignal_Sin;
@@ -350,61 +350,61 @@ int MaterialLayer__ParseMapType(CWaterMgr* self, const char* mapType)
 }
 
 // Makes the material from the valid layers and stores their number in the settings.
-int fn_802DF2E0(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def)
+int Water__SetupMaterial(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def)
 {
     Color color = PackColor(self, def->baseColor);
     WaterLayerParams layers[6];
     int count = 0;
     for (int i = 0; i < 6; i++) {
-        if (fn_802DF580(self, &def->layers[i], &layers[count])) count++;
+        if (MaterialLayer__Parse(self, &def->layers[i], &layers[count])) count++;
     }
     def->layerCount = count;
-    if (!count || !def->textureFile[0]) return fn_802E0A08(mesh, &color, 0, 0, 0);
-    return fn_802E0A08(mesh, &color, def->textureFile, count, layers);
+    if (!count || !def->textureFile[0]) return WaterMesh__SetupMaterial(mesh, &color, 0, 0, 0);
+    return WaterMesh__SetupMaterial(mesh, &color, def->textureFile, count, layers);
 }
 
 int Water__SetupSurfaceWaves(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def)
 {
-    int type = fn_802DEF9C(self, &def->wave);
+    int type = WaterSurface__ParseSignalType(self, &def->wave);
     WaterMesh__SetHeightWave(mesh, type, def->wave.Freq, def->wave.Amp);
-    int xType = fn_802DEF9C(self, &def->xSignal);
-    int yType = fn_802DEF9C(self, &def->ySignal);
-    fn_802E1E3C(mesh, xType, def->xSignal.Freq, def->xSignal.Amp, def->ySignal.Freq, def->ySignal.Amp, yType);
+    int xType = WaterSurface__ParseSignalType(self, &def->xSignal);
+    int yType = WaterSurface__ParseSignalType(self, &def->ySignal);
+    WaterMesh__SetXYWaves(mesh, xType, def->xSignal.Freq, def->xSignal.Amp, def->ySignal.Freq, def->ySignal.Amp, yType);
     return 1;
 }
 
 // Passes the signals and the flow of the valid layers to the mesh.
-int fn_802DF448(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def)
+int Water__SetupLayerSignals(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def)
 {
     int layer = 0;
     for (int i = 0; i < 6; i++) {
         S32 params[sizeof(WaterLayerParams) / 4];    // without the constructor, which would change the code
-        if (fn_802DF580(self, &def->layers[i], (WaterLayerParams*)params)) {
-            int uType = fn_802DEF9C(self, &def->layers[i].uSignal);
-            int vType = fn_802DEF9C(self, &def->layers[i].vSignal);
-            fn_802E1F10(mesh, layer, uType, vType, def->layers[i].uSignal.Freq, def->layers[i].uSignal.Amp,
+        if (MaterialLayer__Parse(self, &def->layers[i], (WaterLayerParams*)params)) {
+            int uType = WaterSurface__ParseSignalType(self, &def->layers[i].uSignal);
+            int vType = WaterSurface__ParseSignalType(self, &def->layers[i].vSignal);
+            WaterMesh__SetLayerWaves(mesh, layer, uType, vType, def->layers[i].uSignal.Freq, def->layers[i].uSignal.Amp,
                         def->layers[i].vSignal.Freq, def->layers[i].vSignal.Amp);
-            fn_802E1FF8(mesh, layer, def->layers[i].uFlow, def->layers[i].vFlow);
+            WaterMesh__SetLayerFlow(mesh, layer, def->layers[i].uFlow, def->layers[i].vFlow);
             layer++;
         }
     }
     return 1;
 }
 
-int fn_802DF510(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def)
+int Water__SetupLODs(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def)
 {
-    fn_802E1DCC(mesh, def->geometryAnimateLOD, def->textureAnimateLOD, def->nothingLOD);
+    WaterMesh__SetLODDistances(mesh, def->geometryAnimateLOD, def->textureAnimateLOD, def->nothingLOD);
     return 1;
 }
 
-int fn_802DF544(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def)
+int Water__SetupPhysics(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def)
 {
-    if (def->usePhysics) fn_802E14FC(mesh, def->waveSpeed, def->viscosity);
+    if (def->usePhysics) WaterMesh__EnablePhysics(mesh, def->waveSpeed, def->viscosity);
     return 1;
 }
 
 // Parses the settings of a layer; 0 if its method is not valid.
-int fn_802DF580(CWaterMgr* self, WaterLayerDef* def, WaterLayerParams* params)
+int MaterialLayer__Parse(CWaterMgr* self, WaterLayerDef* def, WaterLayerParams* params)
 {
     params->tevMode = MaterialLayer__ParseTevMode(self, def->method);
     if (params->tevMode < 0) return 0;

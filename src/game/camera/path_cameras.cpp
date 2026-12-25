@@ -10,10 +10,10 @@ extern "C" {
 void* PathMgr() asm("GetPathMgr");
 Path* FindPath(void* mgr, const char* name, int id) asm("PathManager__FindPath");
 
-void fn_80100168(AttachedCamera* self, CActor* actor);
+void AttachedCamera__Init(AttachedCamera* self, CActor* actor);
 void fn_801001A4(AttachedCamera* self);
-void fn_801001A8(AttachedCamera* self, CActor* actor);
-void fn_80100610(AttachedCamera* self);
+void AttachedCamera__SetTarget(AttachedCamera* self, CActor* actor);
+void AttachedCamera__Reset(AttachedCamera* self);
 }
 
 static inline bool Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
@@ -29,13 +29,13 @@ PathCamera::PathCamera()
 }
 
 // Goes to the end of the path.
-extern "C" void fn_800FF80C(PathCamera* self)
+extern "C" void PathCamera__GoToEnd(PathCamera* self)
 {
-    if (self->path) self->distance = CPath_GetLength(self->path);
+    if (self->path) self->distance = CPath__GetLength(self->path);
 }
 
 // Starts at the beginning of the named path. Without such a path the camera keeps the old one, and the result is 0.
-extern "C" int fn_800FF848(PathCamera* self, const char* name)
+extern "C" int PathCamera__SetPath(PathCamera* self, const char* name)
 {
     Path* old = self->path;
     self->path = FindPath(PathMgr(), name, -1);
@@ -62,16 +62,16 @@ void PathCamera::ComputeMatrix(Mtx44* out)
     }
     Vec3f at;
     distance += speed * gTime.dt;
-    if (distance >= CPath_GetLength(path)) {
-        if (fn_8026BB24(path)) {
-            distance = fn_8026DCDC(path, distance);
+    if (distance >= CPath__GetLength(path)) {
+        if (Path__IsClosed(path)) {
+            distance = SplinePath__WrapDistance(path, distance);
             active = 1;
         } else {
             active = 0;
-            distance = CPath_GetLength(path);
+            distance = CPath__GetLength(path);
             if (target) {
                 Vec3f v;
-                fn_8026F918(target, &v);
+                Instance__GetPosition(target, &v);
                 if (!Same(v, focus)) {
                     v = v - focus;
                     chaseSpeed = v.Length() * 1.3333334f;
@@ -85,7 +85,7 @@ void PathCamera::ComputeMatrix(Mtx44* out)
     eye.y += height;
     if (!active) {
         if (target) {
-            fn_8026F918(target, &at);
+            Instance__GetPosition(target, &at);
             if (!caught && !Same(focus, at)) {
                 Vec3f d;
                 d = at - focus;
@@ -94,21 +94,21 @@ void PathCamera::ComputeMatrix(Mtx44* out)
                 at = focus + d * (chaseSpeed * gTime.dt);
             }
         } else if (look) {
-            fn_8026F918(look, &at);
+            Instance__GetPosition(look, &at);
         } else {
             at = eye + path->GetTangentAtDistance(distance);
         }
     } else {
         caught = 0;
         if (look) {
-            fn_8026F918(look, &at);
+            Instance__GetPosition(look, &at);
         } else {
             at = eye + path->GetTangentAtDistance(distance);
         }
     }
     Vec3f up(0.0f, 1.0f, 0.0f);
     focus = at;
-    fn_8021428C(&eye, &at, &up, out);
+    Mtx44__LookAt(&eye, &at, &up, out);
 }
 
 SidePathCamera::SidePathCamera()
@@ -132,44 +132,44 @@ void SidePathCamera::ComputeMatrix(Mtx44* out)
         }
         distance = 0.0f;
     }
-    if (distance >= CPath_GetLength(path)) {
-        if (fn_8026BB24(path)) distance = fn_8026DCDC(path, distance);
-        else distance = CPath_GetLength(path);
+    if (distance >= CPath__GetLength(path)) {
+        if (Path__IsClosed(path)) distance = SplinePath__WrapDistance(path, distance);
+        else distance = CPath__GetLength(path);
     }
     Vec3f at;
     Vec3f eye = path->EvaluateAtDistance(distance);
     eye.y += height;
-    if (target) fn_8026F918(target, &at);
+    if (target) Instance__GetPosition(target, &at);
     else at = eye + path->GetTangentAtDistance(distance);
     distance = path->GetNearestDistanceInRange(at, 5.0f, 1);
     Vec3f up(0.0f, 1.0f, 0.0f);
     look = at;
-    fn_8021428C(&eye, &at, &up, out);
+    Mtx44__LookAt(&eye, &at, &up, out);
 }
 
 AttachedCamera::AttachedCamera(CActor* actor)
 {
     id = kAttachedCam;
-    if (actor) fn_80100168(this, actor);
-    else fn_80100610(this);
+    if (actor) AttachedCamera__Init(this, actor);
+    else AttachedCamera__Reset(this);
 }
 
 inline Camera::~Camera() {}
 
 AttachedCamera::~AttachedCamera() { fn_801001A4(this); }
 
-extern "C" void fn_80100168(AttachedCamera* self, CActor* actor)
+extern "C" void AttachedCamera__Init(AttachedCamera* self, CActor* actor)
 {
-    fn_80100610(self);
-    fn_801001A8(self, actor);
+    AttachedCamera__Reset(self);
+    AttachedCamera__SetTarget(self, actor);
 }
 
 // Called by the destructor, does nothing.
 extern "C" void fn_801001A4(AttachedCamera*) {}
 
-extern "C" void fn_801001A8(AttachedCamera* self, CActor* actor) { self->target = actor; }
+extern "C" void AttachedCamera__SetTarget(AttachedCamera* self, CActor* actor) { self->target = actor; }
 
-extern "C" void fn_801001B0(AttachedCamera* self, const Vec3f* offset) { self->offset = *offset; }
+extern "C" void AttachedCamera__SetOffset(AttachedCamera* self, const Vec3f* offset) { self->offset = *offset; }
 
 // Offset and rotation are in the frame of the target.
 void AttachedCamera::ComputeMatrix(Mtx44* out)
@@ -185,11 +185,11 @@ void AttachedCamera::ComputeMatrix(Mtx44* out)
     at += eye;
     Vec3f up;
     up = m.Up();
-    fn_8021428C(&eye, &at, &up, out);
+    Mtx44__LookAt(&eye, &at, &up, out);
 }
 
 // No target, no offset, no rotation.
-extern "C" void fn_80100610(AttachedCamera* self)
+extern "C" void AttachedCamera__Reset(AttachedCamera* self)
 {
     self->target = 0;
     self->offset.Zero();

@@ -7,20 +7,20 @@ extern "C" {
 extern const char _ctype_[];                       // character classes of the C library; bit 1: lower case
 extern S32 lbl_804055F0;                            // only ever cleared, by FileStream__ShutdownPools
 void* CopyBytes(void*, const void*, unsigned) asm("memcpy");
-void fn_801B7C3C(int searchOrder);
+void Archive__SetDefaultSearchOrder(int searchOrder);
 int FileStream__Seek(FileStream* stream, int offset, int whence);
-int fn_801B7F34(FileStream* stream);
+int FileStream__Close(FileStream* stream);
 void Archive__Close(Archive* archive);
-FileStream* fn_801B8040(Archive* owner, const char* name, int load, int flags);
+FileStream* FileStream__OpenInternal(Archive* owner, const char* name, int load, int flags);
 FileStream* FileStream__OpenLooseFile(const char* name, int load, int flags);
-FileStream* fn_801B82E0(Archive* archive, ArchiveEntry* entry, int load);
+FileStream* FileStream__OpenArchiveEntry(Archive* archive, ArchiveEntry* entry, int load);
 FileStream* FileStream__FindFreeSlot();
 void FileStream__CloseSlot(FileStream* stream);
 void FileStream__NormalizeArchivePath(const char* path, char* out);
 ArchiveEntry* Archive__FindEntry(Archive* archive, const char* name);
 int Archive__CloseBackingSource(Archive* archive);
-char* fn_801B8B68(const char* name);
-char* fn_801B8BA0(const char* name);
+char* File__GetGcnDataPath(const char* name);
+char* File__GetDataPath(const char* name);
 
 static inline int ToUpper(int c) { return (_ctype_ + 1)[(unsigned)c] & 2 ? c - 'a' + 'A' : c; }
 
@@ -35,7 +35,7 @@ int FileStream__InitializePools(int archives, int streams, int searchOrder) {
     lbl_804055EC = streams;
     if (!(lbl_804055E8 = (FileStream*)MemAlloc(streamBytes, 8))) return 0;
     memset(lbl_804055E8, 0, streamBytes);
-    fn_801B7C3C(searchOrder);
+    Archive__SetDefaultSearchOrder(searchOrder);
     return 1;
 }
 
@@ -56,28 +56,28 @@ void FileStream__ShutdownPools() {
     lbl_804055F4 = kArchiveOnly;
 }
 
-int fn_801B7C34() { return lbl_804055E4; }
+int Archive__GetPoolSize() { return lbl_804055E4; }
 
 // Sets the search order of the archives that have none of their own.
-void fn_801B7C3C(int searchOrder) {
+void Archive__SetDefaultSearchOrder(int searchOrder) {
     if (searchOrder == kArchiveDefault) lbl_804055F4 = kArchiveOnly;
     else lbl_804055F4 = searchOrder;
 }
 
 // Whether the file can be opened.
-int fn_801B7C58(Archive* owner, const char* name) {
-    FileStream* stream = fn_801B8040(owner, name, 0, 0);
+int FileStream__Exists(Archive* owner, const char* name) {
+    FileStream* stream = FileStream__OpenInternal(owner, name, 0, 0);
     if (!stream) return 0;
     FileStream__CloseSlot(stream);
     return 1;
 }
 
-FileStream* fn_801B7C98(Archive* owner, const char* name, int load, int flags) {
-    return fn_801B8040(owner, name, load, flags);
+FileStream* FileStream__Open(Archive* owner, const char* name, int load, int flags) {
+    return FileStream__OpenInternal(owner, name, load, flags);
 }
 
 // Reads up to `size` bytes; the result is the number of bytes read, 0 after an error.
-int fn_801B7CB8(void* out, int size, FileStream* stream) {
+int FileStream__Read(void* out, int size, FileStream* stream) {
     if (!stream) return 0;
     S32 error;
     int count;
@@ -86,20 +86,20 @@ int fn_801B7CB8(void* out, int size, FileStream* stream) {
     switch (stream->type) {
     case kStreamNested:
         FileStream__Seek(stream->stream, stream->offset + stream->pos, File::kFromStart);
-        if (fn_801B7CB8(out, count, stream->stream) != count) return 0;
+        if (FileStream__Read(out, count, stream->stream) != count) return 0;
         break;
     case kStreamLoose:
         error = 0;
-        if (!DvdFile__Seek(stream->dvd, stream->offset + stream->pos)) error = fn_801B8E74();
+        if (!DvdFile__Seek(stream->dvd, stream->offset + stream->pos)) error = FileHandle__GetLastError();
         if (stream->flags & kFileOpenAsync) DvdFile__WaitForCompletion(stream->dvd, -1, 0, 0, (int)&error);
         if (error != 0) return 0;
-        if (!fn_801B94D4(out, count, stream->dvd)) return 0;
+        if (!DvdFile__Read(out, count, stream->dvd)) return 0;
         break;
     case kStreamArchive:
         DvdFile__Seek(stream->dvd, stream->offset + stream->pos);
         DvdFile__WaitForCompletion(stream->dvd, -1, 0, 0, (int)&error);
         if (error != 0) return 0;
-        fn_801B94D4(out, count, stream->dvd);
+        DvdFile__Read(out, count, stream->dvd);
         if (!(stream->flags & kFileOpenAsync)) {
             DvdFile__WaitForCompletion(stream->dvd, -1, 0, 0, (int)&error);
             if (error != 0) return 0;
@@ -142,12 +142,12 @@ int FileStream__Seek(FileStream* stream, int offset, int whence) {
     return 1;
 }
 
-int fn_801B7F1C(FileStream* stream) {
+int FileStream__GetSize(FileStream* stream) {
     if (!stream) return -1;
     return stream->size;
 }
 
-int fn_801B7F34(FileStream* stream) {
+int FileStream__Close(FileStream* stream) {
     if (!stream) return 0;
     FileStream__CloseSlot(stream);
     return 1;
@@ -187,7 +187,7 @@ void Archive__Close(Archive* archive) {
 
 // Opens a file of one archive, or without an owner of any archive that is not hidden. The search order says whether a
 // loose file on the disc is tried before, after or not at all.
-FileStream* fn_801B8040(Archive* owner, const char* name, int load, int flags) {
+FileStream* FileStream__OpenInternal(Archive* owner, const char* name, int load, int flags) {
     int ownerInMemory = 0;
     Archive* archive = owner;
     int searchOrder;
@@ -219,10 +219,10 @@ FileStream* fn_801B8040(Archive* owner, const char* name, int load, int flags) {
         }
         return 0;
     }
-    stream = fn_801B82E0(archive, entry, load);
+    stream = FileStream__OpenArchiveEntry(archive, entry, load);
     if (stream) {
         stream->flags = flags;
-        fn_801B8EDC(name);
+        FileHandle__LogOpenedFile(name);
     }
     return stream;
 }
@@ -230,15 +230,15 @@ FileStream* fn_801B8040(Archive* owner, const char* name, int load, int flags) {
 // Opens a file on the disc, under DATA_GCN or else under DATA. With `load` it is read into memory and closed again.
 FileStream* FileStream__OpenLooseFile(const char* name, int load, int flags) {
     int dvd;
-    if (!fn_801B92D8(fn_801B8B68(name), &dvd, flags)) {
-        if (!fn_801B92D8(fn_801B8BA0(name), &dvd, flags)) return 0;
+    if (!DvdFile__Open(File__GetGcnDataPath(name), &dvd, flags)) {
+        if (!DvdFile__Open(File__GetDataPath(name), &dvd, flags)) return 0;
     }
     FileStream* stream = FileStream__FindFreeSlot();
     if (!stream) {
-        fn_801B93A0(dvd);
+        DvdFile__Close(dvd);
         return 0;
     }
-    int size = fn_801B94C4(dvd);
+    int size = DvdFile__GetSize(dvd);
     stream->pos = 0;
     stream->size = size;
     stream->flags = flags;
@@ -250,19 +250,19 @@ FileStream* FileStream__OpenLooseFile(const char* name, int load, int flags) {
         stream->type = kStreamLooseInMemory;
         char* data = (char*)MemAlloc(size, 8);
         stream->data = data;
-        if (!data || !fn_801B94D4(data, stream->size, (void*)dvd)) {
-            fn_801B93A0(dvd);
+        if (!data || !DvdFile__Read(data, stream->size, (void*)dvd)) {
+            DvdFile__Close(dvd);
             FileStream__CloseSlot(stream);
             return 0;
         }
         if (flags & kFileOpenAsync) DvdFile__WaitForCompletion((void*)dvd, -1, 0, 0, 0);
-        fn_801B93A0(dvd);
+        DvdFile__Close(dvd);
     }
     return stream;
 }
 
 // Opens an entry of an archive. `load` has no effect here.
-FileStream* fn_801B82E0(Archive* archive, ArchiveEntry* entry, int) {
+FileStream* FileStream__OpenArchiveEntry(Archive* archive, ArchiveEntry* entry, int) {
     FileStream* stream = FileStream__FindFreeSlot();
     if (!stream) return 0;
     stream->size = entry->size;
@@ -297,7 +297,7 @@ FileStream* FileStream__FindFreeSlot() {
 void FileStream__CloseSlot(FileStream* stream) {
     switch (stream->type) {
     case kStreamFree: return;
-    case kStreamLoose: fn_801B93A0((int)stream->dvd); break;
+    case kStreamLoose: DvdFile__Close((int)stream->dvd); break;
     case kStreamArchive:
     case kStreamNested: break;
     case kStreamLooseInMemory: MemFree(stream->data); break;
@@ -335,10 +335,10 @@ ArchiveEntry* Archive__FindEntry(Archive* archive, const char* name) {
 
 int Archive__CloseBackingSource(Archive* archive) {
     if (archive->flags & kArchiveLoose) {
-        if (archive->dvd) fn_801B93A0((int)archive->dvd);
+        if (archive->dvd) DvdFile__Close((int)archive->dvd);
         archive->dvd = 0;
     } else if (archive->flags & kArchiveNested) {
-        fn_801B7F34(archive->stream);
+        FileStream__Close(archive->stream);
         archive->stream = 0;
     } else {
         archive->file = 0;

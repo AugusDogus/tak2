@@ -19,7 +19,7 @@ static inline int Contains(IgnoreList* list, CStageEntity* entity)
 
 // The shape of the query, 0 for an ignored actor.
 // (CQuery::StageEntity_v01; written as a member it would put the vtable into this file.)
-extern "C" CollisionInterface* fn_80232DC8(CQuery* self, CStageEntity* other)
+extern "C" CollisionInterface* CQuery__GetCollisionInterface(CQuery* self, CStageEntity* other)
 {
     if (Contains(self->ignored, other)) return 0;
     return &self->single;

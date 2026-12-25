@@ -52,11 +52,11 @@ void* CopyBytes(void* to, const void* from, unsigned size) asm("memcpy");
 
 ActorTypeInfo* FindActorTypeInfo(const char* name);
 int ActorTypeIdFromName(const char* name);
-Flags fn_80087624(const char* name);
+Flags ActorTypeCategoryFromName(const char* name);
 CSimple* CreateActorByTypeName(const char* name);
-void fn_80088368(Environment* self, CSimple* actor);
+void Environment__SetActorType(Environment* self, CSimple* actor);
 int Environment__InitializeTypeProperties(const char* name, int, int);
-void fn_80088748(SplashSpawner* self, int level, int unused);
+void SplashSpawner__LoadModels(SplashSpawner* self, int level, int unused);
 
 // Row of the type table, 0 for an unknown name. The first call sorts the table by name.
 ActorTypeInfo* FindActorTypeInfo(const char* name)
@@ -109,7 +109,7 @@ const char* ActorTypeNameFromId(int type)
 }
 
 // Layers that an actor of this type is in (CStageEntity::category).
-Flags fn_80087624(const char* name)
+Flags ActorTypeCategoryFromName(const char* name)
 {
     ActorTypeInfo* info = FindActorTypeInfo(name);
     if (info) return Flags(info->category);
@@ -154,11 +154,11 @@ CSimple* CreateActorByTypeName(const char* name)
     default: break;
     }
     if (actor) {
-        fn_8020206C((char*)actor, name);
+        CSimple__SetName((char*)actor, name);
         actor->actorType = info->type;
         Flags layers(info->layers);
         actor->collisionLayers = layers.Only(kLayer1FBFFFFF.Plus(kLayer00400000));
-        CSimple_UpdateCollisionMask(actor);
+        CSimple__UpdateCollisionMask(actor);
     }
     return actor;
 }
@@ -173,17 +173,17 @@ static inline int IsNull(void* p) { return p == 0; }
 
 // Creates all actors of a level and takes them through the passes. Those that the current phase of the game does not have
 // are removed at the end. Returns 0 if there is no level file.
-int fn_80087A0C(Environment* self, char* level)
+int Environment__Load(Environment* self, char* level)
 {
     CSimple* actor;
     int i;
     self->actors = new Array<EnvironmentActor>(128);
-    if (!fn_801E1C78((char*)&gAttrReader, level)) return 0;
+    if (!PropertyStream__Open((char*)&gAttrReader, level)) return 0;
     self->loaded = gAttrReader.IsOpen();
-    int phase = CPersistentData_GetInt((char*)&gGame->persistentData, "phase");
+    int phase = CPersistentData__GetInt((char*)&gGame->persistentData, "phase");
 
     gAttrReader.unk_08 = 0;
-    char* name = fn_801E1D38((char*)&gAttrReader);
+    char* name = PropertyStream__ReadFirstEnvName((char*)&gAttrReader);
     if (name) {
         do {
             LoadIdleCallback();
@@ -192,9 +192,9 @@ int fn_80087A0C(Environment* self, char* level)
                 entry.settings[0] = name;
                 actor = CreateActorByTypeName(name);
                 if (actor) {
-                    fn_801E1DDC(&gAttrReader, actor);
+                    PropertyStream__SetHasAttributes(&gAttrReader, actor);
                     int created = actor->Simple_v45();
-                    actor->category |= fn_80087624(name);
+                    actor->category |= ActorTypeCategoryFromName(name);
                     if (created) {
                         entry.actor = actor;
                         entry.settingsSize[0] = gAttrReader.pos - entry.settings[0];
@@ -209,17 +209,17 @@ int fn_80087A0C(Environment* self, char* level)
     }
     gAttrReader.unk_08 = 1;
     fn_801E1C98(&gAttrReader);
-    for (i = 0; i < self->actors->Count(); i++) fn_80088368(self, self->actors->At(i).actor);
+    for (i = 0; i < self->actors->Count(); i++) Environment__SetActorType(self, self->actors->At(i).actor);
 
     gAttrReader.unk_08 = 0;
     for (i = 0; i < self->actors->Count(); i++) {
         LoadIdleCallback();
         actor = self->actors->At(i).actor;
         self->actors->At(i).settings[1] = gAttrReader.Pos();
-        fn_8020496C((char*)actor, 0);
+        CSimple__LoadAIScript((char*)actor, 0);
         if (actor->ts->threads[TS_THREAD_AI]) {
             actor->ts->threads[TS_THREAD_AI]->flags |= TS_STARTED;
-            fn_80204A28(actor);
+            CSimple__ReadAIParameters(actor);
             actor->ts->threads[TS_THREAD_AI]->flags &= ~TS_STARTED;
         }
         self->actors->At(i).settingsSize[1] = gAttrReader.Pos() - self->actors->At(i).settings[1];
@@ -230,7 +230,7 @@ int fn_80087A0C(Environment* self, char* level)
         LoadIdleCallback();
         actor = self->actors->At(i).actor;
         self->actors->At(i).settings[2] = gAttrReader.Pos();
-        if (actor->ts->threads[TS_THREAD_AI]) fn_80204A04(actor);
+        if (actor->ts->threads[TS_THREAD_AI]) CSimple__RunAIScript(actor);
         self->actors->At(i).settingsSize[2] = gAttrReader.Pos() - self->actors->At(i).settings[2];
     }
 
@@ -259,7 +259,7 @@ int fn_80087A0C(Environment* self, char* level)
         LoadIdleCallback();
         actor = self->actors->At(i).actor;
         if (actor->actorType == ACTOR_GATOR && ts_GetVarInt(actor->ts, TS_THREAD_AI, "bLeaper") == 1) {
-            fn_80088748(gWorld->splashes, CGameMgr_FindLevel(gGame, level), 1);
+            SplashSpawner__LoadModels(gWorld->splashes, CGameMgr__FindLevel(gGame, level), 1);
             break;
         }
     }
@@ -267,7 +267,7 @@ int fn_80087A0C(Environment* self, char* level)
 }
 
 // Sets the type of an actor from its name. Chickens are pushed in another way than the rest.
-void fn_80088368(Environment*, CSimple* actor)
+void Environment__SetActorType(Environment*, CSimple* actor)
 {
     int type = ActorTypeIdFromName(actor->name);
     actor->actorType = type;
@@ -275,15 +275,15 @@ void fn_80088368(Environment*, CSimple* actor)
 }
 
 // Index of an actor, -1 if it is not from the level file.
-int fn_800883AC(Environment* self, CSimple* actor)
+int Environment__FindActor(Environment* self, CSimple* actor)
 {
     for (int i = 0; i < self->actors->Count(); i++)
         if (actor == self->actors->Get(i).actor) return i;
     return -1;
 }
 
-// Bytes that fn_80088498 copies.
-int fn_80088418(Environment* self, int index)
+// Bytes that Environment__CopySettings copies.
+int Environment__GetSettingsSize(Environment* self, int index)
 {
     if (index == -1 || !self->loaded) return 0;
     EnvironmentActor& entry = self->actors->At(index);
@@ -292,8 +292,8 @@ int fn_80088418(Environment* self, int index)
     return size;
 }
 
-// Copies the settings of an actor in the order of the passes, for the save game. fn_8008855C creates the actor from them.
-int fn_80088498(Environment* self, int index, char* out)
+// Copies the settings of an actor in the order of the passes, for the save game. Environment__CreateActorFromSettings creates the actor from them.
+int Environment__CopySettings(Environment* self, int index, char* out)
 {
     if (index == -1 || !self->loaded) return 0;
     EnvironmentActor& entry = self->actors->At(index);
@@ -308,32 +308,32 @@ int fn_80088498(Environment* self, int index, char* out)
     return size;
 }
 
-// Creates one actor from settings that fn_80088498 copied.
-CSimple* fn_8008855C(Environment* self, char* settings, int)
+// Creates one actor from settings that Environment__CopySettings copied.
+CSimple* Environment__CreateActorFromSettings(Environment* self, char* settings, int)
 {
-    fn_801E1D20((char*)&gAttrReader, (int)settings);
-    char* name = Attr_ReadString((char*)&gAttrReader, 0, 0);
+    PropertyStream__SetData((char*)&gAttrReader, (int)settings);
+    char* name = Attr__ReadString((char*)&gAttrReader, 0, 0);
     CSimple* actor = CreateActorByTypeName(name);
     if (!actor) return 0;
     actor->hasAttributes = 1;
     if (!actor->Simple_v45()) {
         delete actor;
-        fn_801E1D20((char*)&gAttrReader, 0);
+        PropertyStream__SetData((char*)&gAttrReader, 0);
         return 0;
     }
-    Flags category = fn_80087624(name);
+    Flags category = ActorTypeCategoryFromName(name);
     actor->category |= category;
-    fn_80088368(self, actor);
-    fn_8020496C((char*)actor, 0);
+    Environment__SetActorType(self, actor);
+    CSimple__LoadAIScript((char*)actor, 0);
     ts_Thread* thread = actor->ts->threads[TS_THREAD_AI];
     if (thread) {
         thread->flags |= TS_STARTED;
-        fn_80204A28(actor);
+        CSimple__ReadAIParameters(actor);
         actor->ts->threads[TS_THREAD_AI]->flags &= ~TS_STARTED;
-        if (actor->ts->threads[TS_THREAD_AI]) fn_80204A04(actor);
+        if (actor->ts->threads[TS_THREAD_AI]) CSimple__RunAIScript(actor);
     }
     actor->Simple_v46();
-    fn_801E1D20((char*)&gAttrReader, 0);
+    PropertyStream__SetData((char*)&gAttrReader, 0);
     return actor;
 }
 
@@ -347,5 +347,5 @@ void Environment__ClearEntityList(Environment* self)
 }
 
 // Called in every frame.
-void fn_80088718(Environment*) {}
+void Environment__Update(Environment*) {}
 }

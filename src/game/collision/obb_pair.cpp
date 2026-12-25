@@ -22,7 +22,7 @@ extern BoxCorner lbl_803A80A4[8];
 extern BoxEdge lbl_803A8104[12];
 extern S32 lbl_80407024;                // kDoneRelative
 extern S32 lbl_80407028;                // kDonePoints
-void fn_8022A744(ObbObbPair* self, const Vec3f& center, const Vec3f& half, ObbShape* box, int tag);
+void ObbObbPair__ClipEdge(ObbObbPair* self, const Vec3f& center, const Vec3f& half, ObbShape* box, int tag);
 }
 
 static inline Mtx44& Relative(ObbObbPair* pair) { return *(Mtx44*)pair->relative; }
@@ -129,7 +129,7 @@ ObbShape* OrientedBox__InitFromCenterExtents(ObbShape* self, const Aabb* box)
 }
 
 // Constructor of ObbShape with a frame that belongs to someone else.
-ObbShape* fn_8022944C(ObbShape* self, Mtx33* rot, Vec3f* pos, const Aabb* box)
+ObbShape* OrientedBox__Construct(ObbShape* self, Mtx33* rot, Vec3f* pos, const Aabb* box)
 {
     OrientedBox__InitFromCenterExtents(self, box);
     self->rot = rot;
@@ -138,16 +138,16 @@ ObbShape* fn_8022944C(ObbShape* self, Mtx33* rot, Vec3f* pos, const Aabb* box)
 }
 
 // Draws the twelve edges.
-void fn_80229490(ObbShape* self, int color)
+void OrientedBox__DebugDraw(ObbShape* self, int color)
 {
     Vec3f corners[8];
     GetCorners(self, corners);
-    for (unsigned i = 0; i < 12; i++) fn_801BDA74(&corners[lbl_803A8104[i].a], &corners[lbl_803A8104[i].b], color);
+    for (unsigned i = 0; i < 12; i++) DebugDraw__Line_801BDA74(&corners[lbl_803A8104[i].a], &corners[lbl_803A8104[i].b], color);
 }
 
 // Tests the boxes once on their 15 separating axes: the axes of a, the axes of b and the cross products of both. Keeps the overlap on each
 // axis and, if the boxes touch, the frame of a relative to b.
-int fn_8022961C(ObbObbPair* self)
+int ObbObbPair__Test(ObbObbPair* self)
 {
     if (self->done & kDoneBoxes) return self->hit;
     self->hit = 0;
@@ -265,7 +265,7 @@ int fn_8022961C(ObbObbPair* self)
 }
 
 // Clips the twelve edges of the box with the frame m and the half lengths half against the other box, in the frame of the latter.
-void fn_8022A118(ObbObbPair* self, const Mtx44* m, const Vec3f* half, ObbShape* box, int tag)
+void ObbObbPair__ClipBoxEdges(ObbObbPair* self, const Mtx44* m, const Vec3f* half, ObbShape* box, int tag)
 {
     Vec3f x, y, z;
     x = m->Right();
@@ -277,26 +277,26 @@ void fn_8022A118(ObbObbPair* self, const Mtx44* m, const Vec3f* half, ObbShape* 
     Vec3f center;
     center = m->Pos();
     Vec3f t = center + y;
-    fn_8022A744(self, t + z, x, box, tag);
-    fn_8022A744(self, t - z, x, box, tag);
+    ObbObbPair__ClipEdge(self, t + z, x, box, tag);
+    ObbObbPair__ClipEdge(self, t - z, x, box, tag);
     t = center - y;
-    fn_8022A744(self, t + z, x, box, tag);
-    fn_8022A744(self, t - z, x, box, tag);
+    ObbObbPair__ClipEdge(self, t + z, x, box, tag);
+    ObbObbPair__ClipEdge(self, t - z, x, box, tag);
     t = center + x;
-    fn_8022A744(self, t + z, y, box, tag);
-    fn_8022A744(self, t - z, y, box, tag);
-    fn_8022A744(self, t + y, z, box, tag);
-    fn_8022A744(self, t - y, z, box, tag);
+    ObbObbPair__ClipEdge(self, t + z, y, box, tag);
+    ObbObbPair__ClipEdge(self, t - z, y, box, tag);
+    ObbObbPair__ClipEdge(self, t + y, z, box, tag);
+    ObbObbPair__ClipEdge(self, t - y, z, box, tag);
     t = center - x;
-    fn_8022A744(self, t + z, y, box, tag);
-    fn_8022A744(self, t - z, y, box, tag);
-    fn_8022A744(self, t + y, z, box, tag);
-    fn_8022A744(self, t - y, z, box, tag);
+    ObbObbPair__ClipEdge(self, t + z, y, box, tag);
+    ObbObbPair__ClipEdge(self, t - z, y, box, tag);
+    ObbObbPair__ClipEdge(self, t + y, z, box, tag);
+    ObbObbPair__ClipEdge(self, t - y, z, box, tag);
 }
 
 // Clips one edge (centre and half of its length as a vector, in the frame of box) against box. Its ends inside the edge become contact
 // points in world space.
-void fn_8022A744(ObbObbPair* self, const Vec3f& center, const Vec3f& half, ObbShape* box, int tag)
+void ObbObbPair__ClipEdge(ObbObbPair* self, const Vec3f& center, const Vec3f& half, ObbShape* box, int tag)
 {
     Vec3f start = center - half;
     Vec3f dir = half + half;
@@ -320,7 +320,7 @@ void fn_8022A744(ObbObbPair* self, const Vec3f& center, const Vec3f& half, ObbSh
 
 // Sets pushAxis, not normalised: the sum of the normals of the faces that cut edges, pointing from b to a. Without contact points it is the
 // distance of the centres.
-void fn_8022AE00(ObbObbPair* self)
+void ObbObbPair__ComputePushAxis(ObbObbPair* self)
 {
     if (self->count > 0) {
         Vec3f n[2];             // of the faces of a and of b
@@ -353,8 +353,8 @@ void fn_8022AE00(ObbObbPair* self)
 }
 
 // Contact point and unit normal of the two boxes: centre and normal of a plane through the contact points. Computed once. Without an
-// earlier test (fn_8022961C) the relative frame gets only the rotation, as if both centres were at one place.
-void fn_8022B108(ObbObbPair* self, Vec3f* pos, Vec3f* normal)
+// earlier test (ObbObbPair__Test) the relative frame gets only the rotation, as if both centres were at one place.
+void ObbObbPair__GetContact(ObbObbPair* self, Vec3f* pos, Vec3f* normal)
 {
     if (!(self->done & kDoneNormal)) {
         if (!(self->done & kDonePoints)) {
@@ -364,14 +364,14 @@ void fn_8022B108(ObbObbPair* self, Vec3f* pos, Vec3f* normal)
                 self->done |= lbl_80407024;
             }
             Mtx44 inverse;
-            fn_8022A118(self, &Relative(self), &self->a->box.hi, self->b, kFaceOfB);
+            ObbObbPair__ClipBoxEdges(self, &Relative(self), &self->a->box.hi, self->b, kFaceOfB);
             Matrix__InvertOrthonormal(&Relative(self), &inverse);
-            fn_8022A118(self, &inverse, &self->b->box.hi, self->a, 0);
+            ObbObbPair__ClipBoxEdges(self, &inverse, &self->b->box.hi, self->a, 0);
             self->done |= lbl_80407028;
         }
-        if (!(self->done & kDoneAxis)) fn_8022AE00(self);
+        if (!(self->done & kDoneAxis)) ObbObbPair__ComputePushAxis(self);
         if (self->count > 0) {
-            self->fit = fn_801C877C(self->count, self->points, &self->pushAxis, &self->pos, &self->normal);
+            self->fit = Points__FitPlane(self->count, self->points, &self->pushAxis, &self->pos, &self->normal);
         } else {
             self->normal = self->pushAxis;
             if (!Normalize(self->normal)) self->normal.Set(0.0f, 1.0f, 0.0f);

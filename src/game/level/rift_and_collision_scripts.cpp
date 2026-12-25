@@ -34,8 +34,8 @@ void ClearAttackButtonComboArray(ts_Actor* ts) {
     CAvatar* self = (CAvatar*)(CActor*)ts->actorInfo.actor;
     if (self->mode == AVATAR_MODE_ROAM) {
         GP(AvatarMode)* modes = self->modes;
-        if (fn_8013D230(modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_STANDARD)
-            fn_8012EC78(OFF(AvatarState*, modes[self->mode], 0x638), 0);
+        if (AvatarModeRoam__GetStateId(modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_STANDARD)
+            AvatarRoamStandard__PushComboButton(OFF(AvatarState*, modes[self->mode], 0x638), 0);
     }
 }
 
@@ -43,7 +43,7 @@ void ClearAttackButtonComboArray(ts_Actor* ts) {
 void Planetarium__GunkFuseRegisterHit(ts_Actor* ts, int thread) {
     CActor* cannon = ts_PopActor(ts, thread, 0);
     ts_PopInt(ts, thread);
-    fn_800DF0F4((char*)cannon, (char*)(CActor*)ts->actorInfo.actor);
+    CPowerCannon__AddWatcher((char*)cannon, (char*)(CActor*)ts->actorInfo.actor);
 }
 
 // Arguments: avatar, rift, speed. Lets the avatar fly to the middle of the rift. In the levels with a catapult it leaves
@@ -59,26 +59,26 @@ void RiftWorld_LaunchTakIntoRift(ts_Actor* ts, int thread) {
     } else if (level == LEVEL_ST1N4) {
         if (avatar->mode == AVATAR_MODE_MOUNT) {
             GP(AvatarMode)* modes = avatar->modes;
-            if (fn_8012A23C((char*)(AvatarMode*)modes[AVATAR_MODE_MOUNT])) {
-                void* catapult = fn_8012A260(modes[avatar->mode]);
-                fn_800E7C10(catapult);
-                fn_800E7CA0(catapult);
+            if (AvatarModeMount__IsCatapult((char*)(AvatarMode*)modes[AVATAR_MODE_MOUNT])) {
+                void* catapult = AvatarModeMount__GetCatapult(modes[avatar->mode]);
+                CCatapult__EjectDriver(catapult);
+                CCatapult__Break(catapult);
             }
         }
     } else if (level == LEVEL_ST2RAA) {
         if (avatar->mode == AVATAR_MODE_MOUNT) {
             GP(AvatarMode)* modes = avatar->modes;
-            if (fn_8012A23C((char*)(AvatarMode*)modes[AVATAR_MODE_MOUNT])) fn_800E7C10(fn_8012A260(modes[avatar->mode]));
+            if (AvatarModeMount__IsCatapult((char*)(AvatarMode*)modes[AVATAR_MODE_MOUNT])) CCatapult__EjectDriver(AvatarModeMount__GetCatapult(modes[avatar->mode]));
         }
     }
-    fn_8010F7AC(avatar, 0);
+    CAvatar__UseGlideCamera(avatar, 0);
     Vec3f dir;
     avatar->interactMode.state.goal = Center(rift);
     dir = avatar->interactMode.state.goal - avatar->pos;
     dir.Normalize();
     avatar->interactMode.state.goalVelocity = dir * speed;
     avatar->interactMode.state.unk_278 = kind;
-    fn_80146D00((char*)&avatar->interactMode.state, 21);
+    AvatarInteractState__Start((char*)&avatar->interactMode.state, 21);
     Vec3f& pos = avatar->pos;
     pos.y += 0.1f;
 }

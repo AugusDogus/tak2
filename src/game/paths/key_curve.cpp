@@ -18,7 +18,7 @@ static inline float Bezier(float u, float p0, float p1, float p2, float p3)
 }
 
 // Starts reading a curve.
-extern "C" void fn_801C6F7C(KeyCurveReader* reader, KeyCurve* curve)
+extern "C" void KeyCurveReader__Start(KeyCurveReader* reader, KeyCurve* curve)
 {
     reader->curve = curve;
     reader->key = curve->keys;
@@ -27,7 +27,7 @@ extern "C" void fn_801C6F7C(KeyCurveReader* reader, KeyCurve* curve)
 
 // Value of the curve at a time; before the first and after the last key it is the value of that key.
 // Within a segment the time is a Bezier function too: it is inverted with a table of 10 samples and linear interpolation.
-extern "C" float fn_801C6F94(KeyCurveReader* reader, float time)
+extern "C" float KeyCurveReader__Evaluate(KeyCurveReader* reader, float time)
 {
     KeyCurve* curve = reader->curve;
     if (time <= curve->startTime) return curve->keys[0].value;

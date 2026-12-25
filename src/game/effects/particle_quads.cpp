@@ -25,14 +25,14 @@ extern S32 lbl_80406024;                                        // guard of lbl_
 extern Vec2f lbl_803D578C[4];                                   // texture coordinates of the corners
 extern U16 lbl_80405828;                                        // texture bound last
 void DCFlushRangeNoSync(void* p, unsigned size);
-void fn_8029618C(Particle* p, Vec3f* centre, Vec3f* quad, Vec3f* normal, int options);
+void Particle__ComputeQuad(Particle* p, Vec3f* centre, Vec3f* quad, Vec3f* normal, int options);
 }
 
 struct BoxFace { Vec3f normal, point; };
 struct BoxFaces { BoxFace x0, x1, y0, y1, z0, z1; };
 
 // Is the point inside the box with the given centre? `axes` are the vectors from the centre to three of its faces.
-extern "C" int fn_8029596C(Vec3f* axes, Vec3f* centre, Vec3f* point)
+extern "C" int Box__ContainsPoint(Vec3f* axes, Vec3f* centre, Vec3f* point)
 {
     BoxFaces box;
     Vec3f v;
@@ -66,14 +66,14 @@ extern "C" int fn_8029596C(Vec3f* axes, Vec3f* centre, Vec3f* point)
 }
 
 // Adds the quad of a particle to the buffers at vertex *next. Returns 0 if it is hidden or beyond the end of the fog.
-extern "C" int fn_80295FF8(Particle* p, int options, S32* next, int hidden)
+extern "C" int Particle__AddQuad(Particle* p, int options, S32* next, int hidden)
 {
     if (hidden) return 0;
     int first = *next;
     Vec3f* quad = &gParticleSystem.quadPos[first];
     U32* color = &gParticleSystem.quadColor[first >> 2];
     Vec3f centre, normal;
-    fn_8029618C(p, &centre, quad, &normal, options);
+    Particle__ComputeQuad(p, &centre, quad, &normal, options);
     *color = *(U32*)p->color;
     if (gParticleSystem.fog) {
         Vec3f mid = (quad[0] + quad[2]) * 0.5f;
@@ -122,7 +122,7 @@ static inline float PitchX(const Vec3f& v) { return Atan2N(Y(v), LengthXZ(v)); }
 
 // The centre and the four corners of the quad of a particle. With 0x800 in `options` also the normal of a quad that does
 // not face the camera.
-extern "C" void fn_8029618C(Particle* p, Vec3f* centre, Vec3f* quad, Vec3f* normal, int options)
+extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* centre, Vec3f* quad, Vec3f* normal, int options)
 {
     Vec3f src[2];
     ParticleDef* def = p->def;
@@ -183,7 +183,7 @@ extern "C" void fn_8029618C(Particle* p, Vec3f* centre, Vec3f* quad, Vec3f* norm
                 m.Mul(turn, m);
             }
         } else if (p->flags & kParticleHasDir) {
-            fn_8020EE2C(&m, &p->dir, 1, 2, -1);
+            Matrix__FromUnitDirection(&m, &p->dir, 1, 2, -1);
             if (p->flags & kParticleSpins) {
                 Mtx44 turn;
                 SetEuler(turn, p->rot);
@@ -226,7 +226,7 @@ extern "C" void fn_8029618C(Particle* p, Vec3f* centre, Vec3f* quad, Vec3f* norm
     }
     Vec3f* pos;
     if (p->orbitRadius == 0.0f) pos = &p->pos;
-    else pos = fn_802926DC(p);
+    else pos = Particle__GetOrbitPosition(p);
     *centre = *pos;
     quad[0] = *pos;
     quad[1] = *pos;
@@ -284,7 +284,7 @@ static inline char* FrameAlloc(FrameMemory* memory, unsigned n)
 }
 
 // Starts new vertex buffers for up to 200 quads: positions, one colour for each quad, and the shared texture coordinates.
-extern "C" int fn_80297F04(S32* next)
+extern "C" int ParticleMgr__BeginVertexBuffers(S32* next)
 {
     if (lbl_80406024 == 0) {
         Vec2f* corner = lbl_803D578C;
@@ -348,10 +348,10 @@ extern "C" void ParticleMgr__BindTexture(unsigned id)
     material.stages[0].flags = none;
     material.stages[0].texture = id;
     material.stages[0].tevMode = 3;
-    TevMaterial* tev = (TevMaterial*)fn_802BCDF0(gGfxContext, &material, 0, 0);
-    fn_802BFDA8(lbl_80405828, 0, 0, 0);
-    fn_802BFEB4(lbl_80405828, 1, 0);
-    fn_802C00C0(lbl_80405828, 0, 0);
+    TevMaterial* tev = (TevMaterial*)TevMaterialCache__Get(gGfxContext, &material, 0, 0);
+    TexBind__SetWrap(lbl_80405828, 0, 0, 0);
+    TexBind__SetFilter(lbl_80405828, 1, 0);
+    TexBind__Bind(lbl_80405828, 0, 0);
     CGfxContext* gfx = gGfxContext;
     if (gfx->tevLocked) return;
     if (gfx->current == tev) return;

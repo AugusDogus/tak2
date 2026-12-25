@@ -10,22 +10,22 @@
 extern "C" {
 void DrawCylinder(const Vec3f* a, const Vec3f* b, int color, float radius) asm("DebugDraw__Cylinder");
 
-void fn_8024A03C(DynamicBoneChain* chain);
-void fn_8024AE10(DynamicBoneChain* chain, float dt, Colliders* colliders);
+void DynamicBoneChain__BeginStep(DynamicBoneChain* chain);
+void DynamicBoneChain__Integrate(DynamicBoneChain* chain, float dt, Colliders* colliders);
 void DynamicBoneChain__ApplyResults(DynamicBoneChain* chain);
-void fn_8024C5BC(DynamicBoneChain* chain);
-void fn_8024C648(DynamicBoneChain* chain, Colliders* colliders, int passes);
-void fn_8024D6EC(DynamicBoneChain* chain, int i, ObbShape* box);
-int fn_8024DE20(DynamicBoneChain* chain, ObbShape* box, Vec3f* center, Vec3f* half, Vec3f* ext, F32* depthSq, Vec3f* push);
-void fn_8024E238(DynamicBoneChain* chain, ObbShape* box, Vec3f* pos, Vec3f* local, Vec3f* ext, float radius);
-void fn_8024E380(DynamicBoneChain* chain, ObbShape* box, int i, Vec3f* local, Vec3f* center, Vec3f* half, Vec3f* ext);
-int fn_8024E5AC(DynamicBoneChain* chain, Vec3f* p, Vec3f* ext);
-int fn_8024E620(DynamicBoneChain* chain, Vec3f* p, Vec3f* ext);
-void fn_8024E710(DynamicBoneChain* chain, int side, ObbShape* box, Vec3f* local, Vec3f* ext, Vec3f* pos);
-int fn_8024EE5C(DynamicBoneChain* chain, Vec3f* p, int i, S32* low);
+void DynamicBoneChain__DrawBox(DynamicBoneChain* chain);
+void DynamicBoneChain__SatisfyConstraints(DynamicBoneChain* chain, Colliders* colliders, int passes);
+void DynamicBoneChain__CollideLinkWithBox(DynamicBoneChain* chain, int i, ObbShape* box);
+int DynamicBoneChain__TestSegmentBox(DynamicBoneChain* chain, ObbShape* box, Vec3f* center, Vec3f* half, Vec3f* ext, F32* depthSq, Vec3f* push);
+void DynamicBoneChain__PointToBoxSpace(DynamicBoneChain* chain, ObbShape* box, Vec3f* pos, Vec3f* local, Vec3f* ext, float radius);
+void DynamicBoneChain__SegmentToBoxSpace(DynamicBoneChain* chain, ObbShape* box, int i, Vec3f* local, Vec3f* center, Vec3f* half, Vec3f* ext);
+int DynamicBoneChain__IsInsideBox(DynamicBoneChain* chain, Vec3f* p, Vec3f* ext);
+int DynamicBoneChain__NearestBoxSide(DynamicBoneChain* chain, Vec3f* p, Vec3f* ext);
+void DynamicBoneChain__MoveToBoxSide(DynamicBoneChain* chain, int side, ObbShape* box, Vec3f* local, Vec3f* ext, Vec3f* pos);
+int DynamicBoneChain__BendLinkToPoint(DynamicBoneChain* chain, Vec3f* p, int i, S32* low);
 }
 
-// Result of fn_8024DE20.
+// Result of DynamicBoneChain__TestSegmentBox.
 enum BoxContact {
     kContactNone = 0,
     kContactPosX = 1,
@@ -65,7 +65,7 @@ static inline int FollowsSkeleton(const DynamicBoneChain* chain, int i)
 static inline Vec3f operator+=(Vec3f& v, float s) { v = v + s; return v; }
 static inline Vec3f operator-=(Vec3f& v, float s) { v = v - s; return v; }
 
-// Sums that read the components through getters: with the operators of Vec3f the loop of fn_8024AE10 forms the addresses
+// Sums that read the components through getters: with the operators of Vec3f the loop of DynamicBoneChain__Integrate forms the addresses
 // of the wind and the gravity again for every node.
 static inline Vec3f Plus(const Vec3f& a, const Vec3f& b) { return Vec3f(a.X() + b.X(), a.Y() + b.Y(), a.Z() + b.Z()); }
 static inline Vec3f Minus(const Vec3f& a, const Vec3f& b) { return Vec3f(a.X() - b.X(), a.Y() - b.Y(), a.Z() - b.Z()); }
@@ -127,19 +127,19 @@ static inline void SetEulerZXY(Mtx44& m, const Vec3f& angles)
     m.Mul(z, xy);
 }
 
-static inline const Mtx44& BoneMatrix(Bone* bone) { return *(const Mtx44*)fn_802AE24C(bone); }
+static inline const Mtx44& BoneMatrix(Bone* bone) { return *(const Mtx44*)Bone__GetWorldMatrix(bone); }
 
 // One step of dt seconds.
 extern "C" void DynamicBoneChain__Update(DynamicBoneChain* chain, float dt, Colliders* colliders)
 {
-    fn_8024A03C(chain);
-    fn_8024AE10(chain, dt, colliders);
+    DynamicBoneChain__BeginStep(chain);
+    DynamicBoneChain__Integrate(chain, dt, colliders);
     DynamicBoneChain__ApplyResults(chain);
 }
 
 // Start of a step: velocities from the last step, the wind at the mean position of the nodes that feel it, the frame of
 // the box, and the number of links that follow the skeleton.
-extern "C" void fn_8024A03C(DynamicBoneChain* chain)
+extern "C" void DynamicBoneChain__BeginStep(DynamicBoneChain* chain)
 {
     if (!IsZero(chain->dt, chain->globalDamping)) {
         float inv = chain->globalDamping / chain->dt;
@@ -169,7 +169,7 @@ extern "C" void fn_8024A03C(DynamicBoneChain* chain)
         float k = 1.0f / (float)n;
         pos *= k;
         vel *= k;
-        fn_80287EC4(&pos, &chain->wind, 0x10);
+        WindMgr__ApplyForces(&pos, &chain->wind, 0x10);
         if (!IsZero(gTime.dt, 1.0f)) chain->wind *= 1.0f / gTime.dt;
         else ZeroVec(chain->wind);
         Vec3f d = chain->wind - vel;
@@ -177,7 +177,7 @@ extern "C" void fn_8024A03C(DynamicBoneChain* chain)
     }
     if (chain->boxUsed && chain->interactiveBox) {
         U8 id;
-        if (fn_802AF19C(chain->links[0].bone->skeleton, &id, chain->boxParent)) {
+        if (Skeleton__FindBoneIdByName(chain->links[0].bone->skeleton, &id, chain->boxParent)) {
             chain->boxBone = (Bone*)Skeleton__GetBoneById(chain->links[0].bone->skeleton, id);
             SetEulerZXY(chain->boxLocal, chain->boxOrientation);
             chain->boxLocal.SetPos(chain->boxLocation);
@@ -185,19 +185,19 @@ extern "C" void fn_8024A03C(DynamicBoneChain* chain)
             chain->boxBone = 0;
             SetEulerZXY(chain->box, chain->boxOrientation);
             chain->box.SetPos(chain->boxLocation);
-            fn_8020E6CC(&chain->box, &chain->boxInverse);
+            Matrix__InvertAffine(&chain->box, &chain->boxInverse);
         }
     }
     if (chain->nodes[0].controlMask & kChainSpring) chain->nodes[0].controlMask |= kChainPinned;
     chain->skeletonLinks = chain->count - 1;
     while (chain->skeletonLinks > 0 && !FollowsSkeleton(chain, chain->skeletonLinks)) chain->skeletonLinks--;
-    if (chain->nextChain) fn_8024A03C(chain->nextChain);
+    if (chain->nextChain) DynamicBoneChain__BeginStep(chain->nextChain);
 }
 
 // Moves the nodes by dt seconds, then keeps the links at their length. Held nodes go to their control. The others take
 // up wind, drag and gravity; with kChainSpring a damped spring pulls them to a goal, which is the control or, without
 // kChainPinned, the place where the skeleton would have the end of the link.
-extern "C" void fn_8024AE10(DynamicBoneChain* chain, float dt, Colliders* colliders)
+extern "C" void DynamicBoneChain__Integrate(DynamicBoneChain* chain, float dt, Colliders* colliders)
 {
     chain->dt = dt;
     if (Bone__IsRenderable(chain->links[1].bone)) {
@@ -208,7 +208,7 @@ extern "C" void fn_8024AE10(DynamicBoneChain* chain, float dt, Colliders* collid
             F32 scaleX, scaleY, scaleZ, shearX, shearY, shearZ;
             Bone* root = chain->links[0].bone;
             m = MulElements(root->def->bind, BoneMatrix(root)) * *chain->world;
-            fn_8020F088(&m, &frame, &pos, &scaleX, &scaleY, &scaleZ, &shearX, &shearY, &shearZ);
+            Matrix__Decompose(&m, &frame, &pos, &scaleX, &scaleY, &scaleZ, &shearX, &shearY, &shearZ);
         }
         Mtx44 boneMtx;
         Mat33 linkFrame;        // stays that of the last skeleton link for the links behind it
@@ -246,7 +246,7 @@ extern "C" void fn_8024AE10(DynamicBoneChain* chain, float dt, Colliders* collid
                             goal = chain->nodes[i].controlPos;
                     } else {
                         if (chain->nodes[i].control) {
-                            fn_802AE4D8(chain->nodes[i].control, &boneMtx);
+                            Bone__GetParentSpaceMatrix(chain->nodes[i].control, &boneMtx);
                             boneMtx.GetRot(chain->links[i].rot);
                         }
                         goal = linkFrame.Fwd();
@@ -282,8 +282,8 @@ extern "C" void fn_8024AE10(DynamicBoneChain* chain, float dt, Colliders* collid
                 frame = swing * linkFrame;
             }
         }
-        fn_8024C648(chain, colliders, (int)(chain->iterationRate * chain->dt) + 1);
-        if (chain->nextChain) fn_8024AE10(chain->nextChain, chain->dt, colliders);
+        DynamicBoneChain__SatisfyConstraints(chain, colliders, (int)(chain->iterationRate * chain->dt) + 1);
+        if (chain->nextChain) DynamicBoneChain__Integrate(chain->nextChain, chain->dt, colliders);
     }
 }
 
@@ -292,23 +292,23 @@ extern "C" void DynamicBoneChain__ApplyResults(DynamicBoneChain* chain)
 {
     for (int i = 0; i < chain->count; i++) ZeroVec(chain->nodes[i].force);
     if (chain->nextChain) DynamicBoneChain__ClearForces(chain->nextChain);
-    fn_8023F858(chain);
-    fn_8024C5BC(chain);
+    BoneChain__PoseBones(chain);
+    DynamicBoneChain__DrawBox(chain);
 }
 
 // Draws the box of the chain and of those that follow it.
-extern "C" void fn_8024C5BC(DynamicBoneChain* chain)
+extern "C" void DynamicBoneChain__DrawBox(DynamicBoneChain* chain)
 {
     if (chain->interactiveBox || chain->unk_74) {
         Vec3f lo = -chain->boxSize;
-        fn_801BDE90(&chain->boxSize, &lo, &chain->box, 6);
+        DebugDraw__BoxTransformed(&chain->boxSize, &lo, &chain->box, 6);
     }
-    if (chain->nextChain) fn_8024C5BC(chain->nextChain);
+    if (chain->nextChain) DynamicBoneChain__DrawBox(chain->nextChain);
 }
 
 // Brings the links to their length in a number of passes, moves the nodes out of the oriented boxes among the colliders
 // and into the box of the chain, and updates the bounds.
-extern "C" void fn_8024C648(DynamicBoneChain* chain, Colliders* colliders, int passes)
+extern "C" void DynamicBoneChain__SatisfyConstraints(DynamicBoneChain* chain, Colliders* colliders, int passes)
 {
     Vec3f d;
     int i;
@@ -334,23 +334,23 @@ extern "C" void fn_8024C648(DynamicBoneChain* chain, Colliders* colliders, int p
             if (Collides(chain, 0)) {
                 if (!Collides(chain, 1)) {
                     Vec3f ext;
-                    fn_8024E238(chain, box, &chain->links[0].pos, &lbl_803D575C, &ext, chain->scale * chain->nodes[0].radius);
-                    if (fn_8024E5AC(chain, &lbl_803D575C, &ext)) {
-                        int side = fn_8024E620(chain, &lbl_803D575C, &ext);
-                        fn_8024E710(chain, side, box, &lbl_803D575C, &ext, &chain->links[0].pos);
+                    DynamicBoneChain__PointToBoxSpace(chain, box, &chain->links[0].pos, &lbl_803D575C, &ext, chain->scale * chain->nodes[0].radius);
+                    if (DynamicBoneChain__IsInsideBox(chain, &lbl_803D575C, &ext)) {
+                        int side = DynamicBoneChain__NearestBoxSide(chain, &lbl_803D575C, &ext);
+                        DynamicBoneChain__MoveToBoxSide(chain, side, box, &lbl_803D575C, &ext, &chain->links[0].pos);
                         chain->collided = 1;
                     }
                 } else {
                     lbl_803D575C = MulRows(chain->links[0].pos - *box->pos, *box->rot);
                 }
             }
-            for (i = 1; i < chain->count; i++) fn_8024D6EC(chain, i, box);
+            for (i = 1; i < chain->count; i++) DynamicBoneChain__CollideLinkWithBox(chain, i, box);
         }
     }
     if (chain->boxUsed) {
         if (chain->boxBone) {
             chain->box = MulElements(chain->boxLocal * chain->boxBone->def->bind, BoneMatrix(chain->boxBone)) * *chain->world;
-            fn_8020E6CC(&chain->box, &chain->boxInverse);
+            Matrix__InvertAffine(&chain->box, &chain->boxInverse);
         }
         for (i = 0; i < chain->count; i++) {
             if (!IsHeld(chain, i) && (chain->nodes[i].controlMask & kChainBox)) {
@@ -375,16 +375,16 @@ extern "C" void fn_8024C648(DynamicBoneChain* chain, Colliders* colliders, int p
 
 // Moves link i out of a box. lbl_803D575C holds the node before it in the space of the box, from the call for that link.
 // When both nodes collide the segment between them is pushed out, otherwise only the end point.
-extern "C" void fn_8024D6EC(DynamicBoneChain* chain, int i, ObbShape* box)
+extern "C" void DynamicBoneChain__CollideLinkWithBox(DynamicBoneChain* chain, int i, ObbShape* box)
 {
     if (!Collides(chain, i - 1)) {
         if (!Collides(chain, i)) return;
         if (i == chain->count - 1 || !Collides(chain, i + 1)) {
             Vec3f ext;
-            fn_8024E238(chain, box, &chain->links[i].pos, &lbl_803D575C, &ext, chain->scale * chain->nodes[i].radius);
-            if (fn_8024E5AC(chain, &lbl_803D575C, &ext)) {
-                int side = fn_8024E620(chain, &lbl_803D575C, &ext);
-                fn_8024E710(chain, side, box, &lbl_803D575C, &ext, &chain->links[i].pos);
+            DynamicBoneChain__PointToBoxSpace(chain, box, &chain->links[i].pos, &lbl_803D575C, &ext, chain->scale * chain->nodes[i].radius);
+            if (DynamicBoneChain__IsInsideBox(chain, &lbl_803D575C, &ext)) {
+                int side = DynamicBoneChain__NearestBoxSide(chain, &lbl_803D575C, &ext);
+                DynamicBoneChain__MoveToBoxSide(chain, side, box, &lbl_803D575C, &ext, &chain->links[i].pos);
                 chain->collided = 1;
             }
         } else {
@@ -399,8 +399,8 @@ extern "C" void fn_8024D6EC(DynamicBoneChain* chain, int i, ObbShape* box)
     Vec3f ext;
     Vec3f push;
     F32 depthSq;
-    fn_8024E380(chain, box, i, &p, &center, &half, &ext);
-    switch (fn_8024DE20(chain, box, &center, &half, &ext, &depthSq, &push)) {
+    DynamicBoneChain__SegmentToBoxSpace(chain, box, i, &p, &center, &half, &ext);
+    switch (DynamicBoneChain__TestSegmentBox(chain, box, &center, &half, &ext, &depthSq, &push)) {
     case kContactNone:
         lbl_803D575C = p;
         return;
@@ -441,7 +441,7 @@ extern "C" void fn_8024D6EC(DynamicBoneChain* chain, int i, ObbShape* box)
 
 // Separating axis test of a segment (center and half of it, in the space of the box) against a box of half size ext.
 // Returns a BoxContact; push is the way out for kContactEdge. depthSq gets the square of the smallest overlap.
-extern "C" int fn_8024DE20(DynamicBoneChain* chain, ObbShape* box, Vec3f* center, Vec3f* half, Vec3f* ext, F32* depthSq,
+extern "C" int DynamicBoneChain__TestSegmentBox(DynamicBoneChain* chain, ObbShape* box, Vec3f* center, Vec3f* half, Vec3f* ext, F32* depthSq,
     Vec3f* push)
 {
     Vec3f a;
@@ -529,7 +529,7 @@ extern "C" int fn_8024DE20(DynamicBoneChain* chain, ObbShape* box, Vec3f* center
 }
 
 // Brings a point into the space of a box. ext is the half size of the box, grown by the radius of the node.
-extern "C" void fn_8024E238(DynamicBoneChain* chain, ObbShape* box, Vec3f* pos, Vec3f* local, Vec3f* ext, float radius)
+extern "C" void DynamicBoneChain__PointToBoxSpace(DynamicBoneChain* chain, ObbShape* box, Vec3f* pos, Vec3f* local, Vec3f* ext, float radius)
 {
     *local = MulRows(*pos - *box->pos, *box->rot);
     *ext = box->box.hi * chain->constraintScale;
@@ -537,7 +537,7 @@ extern "C" void fn_8024E238(DynamicBoneChain* chain, ObbShape* box, Vec3f* pos, 
 }
 
 // The same for link i, with the middle and the half of the segment that starts at the node before it (lbl_803D575C).
-extern "C" void fn_8024E380(DynamicBoneChain* chain, ObbShape* box, int i, Vec3f* local, Vec3f* center, Vec3f* half,
+extern "C" void DynamicBoneChain__SegmentToBoxSpace(DynamicBoneChain* chain, ObbShape* box, int i, Vec3f* local, Vec3f* center, Vec3f* half,
     Vec3f* ext)
 {
     *local = MulRows(chain->links[i].pos - *box->pos, *box->rot);
@@ -548,7 +548,7 @@ extern "C" void fn_8024E380(DynamicBoneChain* chain, ObbShape* box, int i, Vec3f
 }
 
 // True when p is inside a box of half size ext.
-extern "C" int fn_8024E5AC(DynamicBoneChain* chain, Vec3f* p, Vec3f* ext)
+extern "C" int DynamicBoneChain__IsInsideBox(DynamicBoneChain* chain, Vec3f* p, Vec3f* ext)
 {
     int r = 0;
     if (p->x > -ext->x && p->y > -ext->y && p->z > -ext->z && p->x < ext->x && p->y < ext->y) r = p->z < ext->z;
@@ -556,7 +556,7 @@ extern "C" int fn_8024E5AC(DynamicBoneChain* chain, Vec3f* p, Vec3f* ext)
 }
 
 // The side of the box that is nearest to p: 0 to 2 for -x, -y and -z, 3 to 5 for +x, +y and +z.
-extern "C" int fn_8024E620(DynamicBoneChain* chain, Vec3f* p, Vec3f* ext)
+extern "C" int DynamicBoneChain__NearestBoxSide(DynamicBoneChain* chain, Vec3f* p, Vec3f* ext)
 {
     Vec3f d = *p + *ext;
     int side = 0;
@@ -582,8 +582,8 @@ extern "C" int fn_8024E620(DynamicBoneChain* chain, Vec3f* p, Vec3f* ext)
     return side;
 }
 
-// Moves a point in the space of the box onto a side of it (see fn_8024E620); pos gets its place in the world.
-extern "C" void fn_8024E710(DynamicBoneChain* chain, int side, ObbShape* box, Vec3f* local, Vec3f* ext, Vec3f* pos)
+// Moves a point in the space of the box onto a side of it (see DynamicBoneChain__NearestBoxSide); pos gets its place in the world.
+extern "C" void DynamicBoneChain__MoveToBoxSide(DynamicBoneChain* chain, int side, ObbShape* box, Vec3f* local, Vec3f* ext, Vec3f* pos)
 {
     switch (side) {
     case 0: local->x = -ext->x; break;
@@ -600,7 +600,7 @@ extern "C" void fn_8024E710(DynamicBoneChain* chain, int side, ObbShape* box, Ve
 // Bends the chain to the point p, in a number of steps, at the link that is nearest to it. The search starts at link
 // start and skips held links; with a negative start it covers the whole chain. Returns the link, or -1 when p is out of
 // reach.
-extern "C" int fn_8024E848(DynamicBoneChain* chain, Vec3f* p, int start, int steps)
+extern "C" int DynamicBoneChain__BendToPoint(DynamicBoneChain* chain, Vec3f* p, int start, int steps)
 {
     float best = chain->count * chain->maxLinkLength;
     best *= best;
@@ -627,7 +627,7 @@ extern "C" int fn_8024E848(DynamicBoneChain* chain, Vec3f* p, int start, int ste
         }
         if (cur < 0) return -1;
         low = cur;
-        if (!fn_8024EE5C(chain, p, cur, &low)) return -1;
+        if (!DynamicBoneChain__BendLinkToPoint(chain, p, cur, &low)) return -1;
     } else if (IsHeld(chain, cur)) {
         // The nearest free link by number.
         int below = start - 1;
@@ -668,7 +668,7 @@ extern "C" int fn_8024E848(DynamicBoneChain* chain, Vec3f* p, int start, int ste
             best = distSq;
             j = cur + 1;
         }
-        if (!fn_8024EE5C(chain, p, cur, &low)) return -1;
+        if (!DynamicBoneChain__BendLinkToPoint(chain, p, cur, &low)) return -1;
     }
     return cur;
 }
@@ -676,7 +676,7 @@ extern "C" int fn_8024E848(DynamicBoneChain* chain, Vec3f* p, int start, int ste
 // Moves link i, or the two ends of the segment next to it, so that the chain passes through p, then brings the links
 // from *low on back to their length. *low becomes the first link that moved. Returns 0 when p is beyond an end of the
 // chain.
-extern "C" int fn_8024EE5C(DynamicBoneChain* chain, Vec3f* p, int i, S32* low)
+extern "C" int DynamicBoneChain__BendLinkToPoint(DynamicBoneChain* chain, Vec3f* p, int i, S32* low)
 {
     Vec3f toA, toB, segA, segB;
     float ta, tb;       // place of p along the segments before and after the link, -0.5 to 0.5
@@ -737,10 +737,10 @@ extern "C" int fn_8024EE5C(DynamicBoneChain* chain, Vec3f* p, int i, S32* low)
 
 // Draws the shapes that collide: capsules between free nodes, a sphere for a free node between held ones. The color goes
 // up by one for each; lines adds the links and their ends.
-extern "C" void fn_8024F700(DynamicBoneChain* chain, int color, int lines)
+extern "C" void DynamicBoneChain__DebugDraw(DynamicBoneChain* chain, int color, int lines)
 {
     if (!IsHeld(chain, 0) && IsHeld(chain, 1)) {
-        fn_801BDB9C(&chain->links[0].pos, color % 7, chain->constraintScale * chain->scale * chain->nodes[0].radius);
+        DebugDraw__Sphere_801BDB9C(&chain->links[0].pos, color % 7, chain->constraintScale * chain->scale * chain->nodes[0].radius);
         color++;
     }
     for (int i = 1; i < chain->count; i++) {
@@ -748,7 +748,7 @@ extern "C" void fn_8024F700(DynamicBoneChain* chain, int color, int lines)
         int drawn = 0;
         if (IsHeld(chain, i - 1)) {
             if (!IsHeld(chain, i) && (i == chain->count - 1 || IsHeld(chain, i + 1))) {
-                fn_801BDB9C(&chain->links[i].pos, color % 7, chain->constraintScale * chain->scale * chain->nodes[i].radius);
+                DebugDraw__Sphere_801BDB9C(&chain->links[i].pos, color % 7, chain->constraintScale * chain->scale * chain->nodes[i].radius);
                 drawn = 1;
             }
         } else if (!IsHeld(chain, i)) {
@@ -759,9 +759,9 @@ extern "C" void fn_8024F700(DynamicBoneChain* chain, int color, int lines)
             drawn = 1;
         }
         if (lines) {
-            fn_801BDA74(&chain->links[i - 1].pos, &chain->links[i].pos, c);
-            fn_801BDB48(&chain->links[i - 1].pos, c, 0.05f);
-            fn_801BDB48(&chain->links[i].pos, c, 0.05f);
+            DebugDraw__Line_801BDA74(&chain->links[i - 1].pos, &chain->links[i].pos, c);
+            DebugDraw__Point_801BDB48(&chain->links[i - 1].pos, c, 0.05f);
+            DebugDraw__Point_801BDB48(&chain->links[i].pos, c, 0.05f);
             drawn = 1;
         }
         if (drawn) color++;
@@ -782,7 +782,7 @@ extern "C" void DynamicBoneChain__SetRootTransform(DynamicBoneChain* chain, Bone
 
 // Puts the nodes at the given points, the held ones at their controls, brings the links to their length and leaves
 // everything at rest.
-extern "C" void fn_8024FBB0(DynamicBoneChain* chain, Vec3f* points, int passes)
+extern "C" void DynamicBoneChain__SetPositions(DynamicBoneChain* chain, Vec3f* points, int passes)
 {
     int i;
     for (i = 0; i < chain->count; i++) {
@@ -798,14 +798,14 @@ extern "C" void fn_8024FBB0(DynamicBoneChain* chain, Vec3f* points, int passes)
         }
     }
     chain->boxUsed = 0;
-    fn_8024C648(chain, 0, passes);
+    DynamicBoneChain__SatisfyConstraints(chain, 0, passes);
     for (i = 0; i < chain->count; i++) {
         chain->nodes[i].pos = chain->links[i].pos;
         chain->nodes[i].prevGoal = chain->nodes[i].pos;
         chain->nodes[i].goal = chain->nodes[i].prevGoal;
         ZeroVec(chain->nodes[i].vel);
     }
-    fn_8023F858(chain);
+    BoneChain__PoseBones(chain);
 }
 
 // Makes the chain of the bones "<name>1", "<name>2", ... of an instance. world defaults to the matrix of the instance.

@@ -11,7 +11,7 @@ extern char lbl_803E02F4[];         // listeners for impacts
 
 // Tells the listeners: speed along the normal and across it, the two actors (0 for none) and their surface types.
 void ReportImpact(void* listeners, float speed, float slide, const Vec3f* p, const Vec3f* n, CActor* a, CActor* b, U8 surfaceA,
-    U8 surfaceB) asm("fn_802E7828");
+    U8 surfaceB) asm("ImpactListeners__OnImpact");
 SurfacePair* SurfSurf__GetPairCell(SurfSurfRecord* self, int a, int b);
 }
 
@@ -79,7 +79,7 @@ void RigidBodyInterface::ResolveContact(const Vec3f& p, const Vec3f& vel, const 
 
 extern "C" {
 // Contact of a body with something that the contact does not move.
-void fn_801B30B4(RigidBodyInterface* self, ActorInterface* other, const Vec3f& p, const Vec3f& n)
+void RigidBodyInterface__CollideWithFixed(RigidBodyInterface* self, ActorInterface* other, const Vec3f& p, const Vec3f& n)
 {
     Vec3f vel = other->ActorInterface_v08(p);
     int surface = other->ActorInterface_v11(p, -n, -1);
@@ -87,7 +87,7 @@ void fn_801B30B4(RigidBodyInterface* self, ActorInterface* other, const Vec3f& p
 }
 
 // Contact of two bodies at the point p, n points to a. Solves for the angular momenta of both, then for their common impulse.
-void fn_801B3174(RigidBodyInterface* a, RigidBodyInterface* b, const Vec3f& p, const Vec3f& n)
+void RigidBodyInterface__CollideBodies(RigidBodyInterface* a, RigidBodyInterface* b, const Vec3f& p, const Vec3f& n)
 {
     Vec3f pointVelA = a->ActorInterface_v08(p);
     Vec3f pointVelB = b->ActorInterface_v08(p);
@@ -179,7 +179,7 @@ static inline void SetBox(CollisionVolume& volume, const OwnedObbShape& box) { C
 
 // Slot 15 of RigidBodyInterface: gives the body its own copy of the boxes, or no volumes if there are no boxes. 0 if the
 // memory runs out.
-extern "C" int fn_801B47B4(RigidBodyInterface* self, const OwnedObbShape* boxes, int count)
+extern "C" int RigidBodyInterface__SetVolumes(RigidBodyInterface* self, const OwnedObbShape* boxes, int count)
 {
     if (self->volumes) CollisionVolumeSet__Destroy(self->volumes, 3);
     if (!boxes) {
@@ -187,7 +187,7 @@ extern "C" int fn_801B47B4(RigidBodyInterface* self, const OwnedObbShape* boxes,
         return 1;
     }
     void* bounds = self->ActorInterface_v14();
-    self->volumes = (CollisionVolumeSet*)fn_802C3650(operator new(sizeof(CollisionVolumeSet)), (int)bounds, count);
+    self->volumes = (CollisionVolumeSet*)CollisionVolumeSet__ctor(operator new(sizeof(CollisionVolumeSet)), (int)bounds, count);
     CollisionVolumeSet* set = self->volumes;
     if (!set) return 0;
     set->count = count;

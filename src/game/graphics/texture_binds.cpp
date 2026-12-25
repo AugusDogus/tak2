@@ -56,22 +56,22 @@ extern char lbl_803DA513[];             // 31 bytes after the start of the buffe
 int GXGetTexBufferSize(unsigned short width, unsigned short height, int format, int mipmap, int maxLod);
 
 // The texture that the TextureMgr replaces by another.
-int IsTextureReplaced() asm("fn_802B874C");
-unsigned short ReplacedTexture() asm("fn_802B8728");
-unsigned short ReplacementTexture() asm("fn_802B871C");
-char* ReplaceName() asm("fn_802B8734");
-int IsReplaceSearchOn() asm("fn_802B8740");
-void SetReplacedTexture(unsigned short id) asm("fn_802B8758");
-void SetTextureStage(int stage, int slot, int value) asm("fn_802B24E0");
+int IsTextureReplaced() asm("TextureMgr__IsReplaceOn");
+unsigned short ReplacedTexture() asm("TextureMgr__GetReplaceFrom");
+unsigned short ReplacementTexture() asm("TextureMgr__GetReplaceTo");
+char* ReplaceName() asm("TextureMgr__GetReplaceName");
+int IsReplaceSearchOn() asm("TextureMgr__IsReplaceSearching");
+void SetReplacedTexture(unsigned short id) asm("TextureMgr__StartReplace");
+void SetTextureStage(int stage, int slot, int value) asm("TextureStageState__Store");
 
 TexBindBlock* TexBind__FindBlock(TexBindTable* table, int id);
-void fn_802BF038(int id, int force);
-void fn_802BFDA8(unsigned short id, int wrapS, int wrapT, int force);
-void fn_802BFEB4(unsigned short id, int filter, int force);
-void fn_802C0538(TexBind* bind);
-void fn_802C06E0(TexBind* bind, int unit, int coord);
+void TexBind__Release(int id, int force);
+void TexBind__SetWrap(unsigned short id, int wrapS, int wrapT, int force);
+void TexBind__SetFilter(unsigned short id, int filter, int force);
+void TexBind__FreeLists(TexBind* bind);
+void TexBind__BuildList(TexBind* bind, int unit, int coord);
 void TexBind__ComputeTmemCacheRegions(TexBind* bind, int unit, S32* even, S32* evenSize, S32* odd, S32* oddSize);
-void fn_802C0A80(int unit, S32* tmem);
+void TexBind__ComputeTlutAddress(int unit, S32* tmem);
 }
 
 static inline TexBind* FindTexBind(TexBindTable* table, int id)
@@ -147,11 +147,11 @@ void TexBind__InitTable()
 }
 
 // Releases all textures. `force` includes the persistent ones and deletes the table.
-void fn_802BEDAC(int force)
+void TexBind__ReleaseAll(int force)
 {
     unsigned short id = NextUsed(0);
     while (id) {
-        fn_802BF038(id, force);
+        TexBind__Release(id, force);
         id = NextUsed(id);
     }
     if (force) {
@@ -173,7 +173,7 @@ void fn_802BEF44() {}
 void fn_802BEF48() {}
 
 // Takes a free texture id, kNoTexture if there is none. The binds of a block are allocated with its first id.
-unsigned short fn_802BEF4C()
+unsigned short TexBind__Alloc()
 {
     TexBindTable* table = gGfxState244;
     TexBindBlock* block = table->blocks;
@@ -209,10 +209,10 @@ done:
 
 // Releases a texture id with its image, palette and display lists. A persistent texture only loses its display lists,
 // unless `force` is set.
-void fn_802BF038(int id, int force)
+void TexBind__Release(int id, int force)
 {
     TexBind* bind = FindTexBind(gGfxState244, id);
-    fn_802C0538(bind);
+    TexBind__FreeLists(bind);
     if (force == 0 && (bind->flags & kTexBind_Persistent)) return;
     if (bind->flags & kTexBind_Used) {
         if (bind->state & kTexBind_OwnsImage) FreeAfterFrame(lbl_8040586C, bind->image);
@@ -249,7 +249,7 @@ int TexBind__TestFlags(int id, int flags)
 
 // Sets up a texture from its description. With `copy` it gets an image and a palette of its own, which are not filled;
 // otherwise it uses those of the description. With `skip` it does nothing. Always returns 1.
-int fn_802BF5E4(unsigned short id, int skip, TextureDesc* desc, int copy)
+int TexBind__Create(unsigned short id, int skip, TextureDesc* desc, int copy)
 {
     TextureDesc* mips = desc->mips;
     if (skip) return 1;
@@ -348,7 +348,7 @@ int fn_802BF5E4(unsigned short id, int skip, TextureDesc* desc, int copy)
     bind->wrapS = 0;
     bind->wrapT = 0;
     int noLevels = 0;
-    fn_802BFDA8(id, 0, 0, 1);
+    TexBind__SetWrap(id, 0, 0, 1);
     bind->filter = 1;
     bind->levels = noLevels;
     while (mips) {
@@ -356,7 +356,7 @@ int fn_802BF5E4(unsigned short id, int skip, TextureDesc* desc, int copy)
         bind->filter = 5;
         bind->levels++;
     }
-    fn_802BFEB4(id, bind->filter, 1);
+    TexBind__SetFilter(id, bind->filter, 1);
     bind->state |= kTexBind_Dirty;
     if (IsReplaceSearchOn() && strstr(desc->name, ReplaceName())) SetReplacedTexture(id);
     return 1;
@@ -364,7 +364,7 @@ int fn_802BF5E4(unsigned short id, int skip, TextureDesc* desc, int copy)
 
 // Sets up a texture that uses `pixels`, with 1 to 4 bytes per pixel. Only 2 (intensity and alpha) and 4 (RGBA8) have a
 // GX format.
-void fn_802BF9BC(unsigned short id, unsigned short width, unsigned short height, int bytesPerPixel, char* pixels)
+void TexBind__CreateFromPixels(unsigned short id, unsigned short width, unsigned short height, int bytesPerPixel, char* pixels)
 {
     TextureDesc desc;
     memset(&desc, 0, sizeof(TextureDesc));
@@ -382,7 +382,7 @@ void fn_802BF9BC(unsigned short id, unsigned short width, unsigned short height,
     desc.unk_20 = 0;
     desc.unk_22 = 0;
     desc.unk_24 = 0;
-    fn_802BF5E4(id, 0, &desc, 0);
+    TexBind__Create(id, 0, &desc, 0);
 }
 
 // Makes the texture show the image and the palette of the description, which must have the same size and format.
@@ -417,7 +417,7 @@ void* TexBind__GetImageData(int id, int)
 }
 
 // Sets the wrap modes: 1 repeats, everything else clamps. `force` sets them even if they are the same.
-void fn_802BFDA8(unsigned short id, int wrapS, int wrapT, int force)
+void TexBind__SetWrap(unsigned short id, int wrapS, int wrapT, int force)
 {
     TexBind* bind = GetTexBind(id);
     if (lbl_804060C0 & kTexLock_Wrap) return;
@@ -433,7 +433,7 @@ void fn_802BFDA8(unsigned short id, int wrapS, int wrapT, int force)
 
 // Sets the filter. 0: nearest, 1: linear. With mip levels, 2: nearest level, 3: nearest texel between two levels,
 // 4: linear in the nearest level, 5: linear between two levels. GX cannot blend the levels of a palette texture.
-void fn_802BFEB4(unsigned short id, int filter, int force)
+void TexBind__SetFilter(unsigned short id, int filter, int force)
 {
     TexBind* bind = GetTexBind(id);
     int locked = lbl_804060C0 & kTexLock_Filter;
@@ -511,19 +511,19 @@ void fn_802BFEB4(unsigned short id, int filter, int force)
 }
 
 // Locks what the bits name: 1 binding, 2 wrap modes, 4 filters.
-void fn_802C00A0(int locks)
+void TexBind__Lock(int locks)
 {
     lbl_804060C0 |= locks;
 }
 
-void fn_802C00B0(int locks)
+void TexBind__Unlock(int locks)
 {
     lbl_804060C0 &= ~locks;
 }
 
 // Loads a texture into a texture unit, with texture coordinate `coord`. A texture with a second image takes the next unit
 // too. Returns the unit after it.
-int fn_802C00C0(unsigned short id, int unit, int coord)
+int TexBind__Bind(unsigned short id, int unit, int coord)
 {
     TexBind* bind = GetTexBind(id);
     if (lbl_804060C0 & kTexLock_Bind) {
@@ -535,10 +535,10 @@ int fn_802C00C0(unsigned short id, int unit, int coord)
         return bind->state & kTexBind_SecondImage ? unit + 2 : unit + 1;
     }
     if ((bind->state & kTexBind_Dirty) || bind->coords[unit] != coord) {
-        fn_802C0538(bind);
+        TexBind__FreeLists(bind);
         bind->state &= ~kTexBind_Dirty;
     }
-    if (!bind->lists[unit]) fn_802C06E0(bind, unit, coord);
+    if (!bind->lists[unit]) TexBind__BuildList(bind, unit, coord);
     lbl_803DAFA0[unit] = bind;
     bind->coords[unit] = coord;
     GXCallDisplayList(bind->lists[unit], bind->listSizes[unit]);
@@ -557,7 +557,7 @@ int TexBind__IsPaletteAllocated(int id)
 // target get the second one and the same texture.
 void TextureMgr__InitRenderTargetSlot(TextureRenderTarget* target, int, int, int, int width, int height, int format)
 {
-    int id = fn_802BEF4C();
+    int id = TexBind__Alloc();
     target->secondFormat = format;
     target->format = format;
     target->secondWidth = width;
@@ -571,19 +571,19 @@ void TextureMgr__InitRenderTargetSlot(TextureRenderTarget* target, int, int, int
     desc.width = width;
     desc.height = height;
     desc.format = kFormat_Color | 2;
-    fn_802BF5E4(target->secondBind, 0, &desc, 1);
+    TexBind__Create(target->secondBind, 0, &desc, 1);
 }
 
 // Starts drawing into a texture: the viewport gets its size, TexBind__CopyFramebuffer copies to it.
-void fn_802C0368(int id)
+void TexBind__BeginRenderTarget(int id)
 {
     lbl_804060BC = id;
     int width = TexBind__GetWidth(id);
     int height = TexBind__GetHeight(id);
-    fn_802BA0AC(0, 0, width, height);
+    Gfx__SetViewport(0, 0, width, height);
 }
 
-// Copies the frame buffer to the texture of fn_802C0368, without clearing it.
+// Copies the frame buffer to the texture of TexBind__BeginRenderTarget, without clearing it.
 void TexBind__CopyFramebuffer()
 {
     // GetTexBind written out: the table has to be read before the id.
@@ -604,21 +604,21 @@ void TexBind__CopyFramebuffer()
 void TexBind__CreateWhite(TextureMgr* textures)
 {
     DebugPrintf("Loading %d x %d 32-bit all-white texture\n", 4, 4);
-    textures->defaultTexture = fn_802BEF4C();
+    textures->defaultTexture = TexBind__Alloc();
     char* pixels = (char*)((unsigned)lbl_803DA513 & ~31);
     memset(pixels, 0xFF, 4 * 4 * 4);
-    fn_802BF9BC(textures->defaultTexture, 4, 4, 4, pixels);
+    TexBind__CreateFromPixels(textures->defaultTexture, 4, 4, 4, pixels);
 }
 
 // Releases the default texture.
-void fn_802C04FC(TextureMgr* textures)
+void TexBind__ReleaseWhite(TextureMgr* textures)
 {
-    fn_802BF038(textures->defaultTexture, 0);
+    TexBind__Release(textures->defaultTexture, 0);
     textures->defaultTexture = 0;
 }
 
 // Frees the display lists of a texture.
-void fn_802C0538(TexBind* bind)
+void TexBind__FreeLists(TexBind* bind)
 {
     int unit;
     for (unit = 0; unit < 8; unit++) {
@@ -631,13 +631,13 @@ void fn_802C0538(TexBind* bind)
 }
 
 // Overflow callback of the display lists: stops the game with an illegal instruction.
-void fn_802C06D8()
+void TexBind__ListOverflow()
 {
     asm volatile(".long 1");
 }
 
 // Builds the display list that loads a texture into a unit, and its second image or palette into the next one.
-void fn_802C06E0(TexBind* bind, int unit, int coord)
+void TexBind__BuildList(TexBind* bind, int unit, int coord)
 {
     int size = 45;
     if (bind->flags & kTexBind_Palette) size = 80;
@@ -649,7 +649,7 @@ void fn_802C06E0(TexBind* bind, int unit, int coord)
     GDLObj writer;
     GDInitGDLObj(&writer, list, size);
     __GDCurrentDL = &writer;
-    GDSetOverflowCallback((void*)fn_802C06D8);
+    GDSetOverflowCallback((void*)TexBind__ListOverflow);
     S32 even, evenSize, odd, oddSize;
     GDSetTexLookupMode(unit, bind->gxWrapS, bind->gxWrapT, bind->minFilter, bind->magFilter, 0.0f, (float)bind->levels, 0.0f,
                        0, bind->edgeLod, bind->anisotropy);
@@ -659,7 +659,7 @@ void fn_802C06E0(TexBind* bind, int unit, int coord)
     GDSetTexCached(unit, even, evenSize, odd, oddSize);
     if (bind->flags & kTexBind_Palette) {
         S32 tmem;
-        fn_802C0A80(unit, &tmem);
+        TexBind__ComputeTlutAddress(unit, &tmem);
         GDSetTexTlut(unit, tmem, bind->tlutFormat[0]);
         GDLoadTlut(bind->tlut, tmem, bind->tlutEntries);
     }
@@ -675,7 +675,7 @@ void fn_802C06E0(TexBind* bind, int unit, int coord)
         GDSetTexCached(second, even, evenSize, odd, oddSize);
         if (bind->flags & kTexBind_Palette) {
             S32 tmem;
-            fn_802C0A80(unit + 1, &tmem);
+            TexBind__ComputeTlutAddress(unit + 1, &tmem);
             GDSetTexTlut(second, tmem, bind->tlutFormat[1]);
             GDLoadTlut(bind->tlut + bind->tlutSize, tmem, bind->tlutEntries);
         }
@@ -713,51 +713,51 @@ void TexBind__ComputeTmemCacheRegions(TexBind* bind, int unit, S32* even, S32* e
 }
 
 // Address of the palette of a unit in texture memory.
-void fn_802C0A80(int unit, S32* tmem)
+void TexBind__ComputeTlutAddress(int unit, S32* tmem)
 {
     *tmem = (unit << 13) + 0xC0000;
 }
 
 // Selects the current texture stage.
-void fn_802C0A90(int stage)
+void TextureStageState__SetCurrent(int stage)
 {
     lbl_80405858 = stage;
 }
 
 // The setters that TextureStageState__Change calls, one for each TextureStageSlot. They only store the value.
-void fn_802C0A98(int stage, int enabled)
+void TextureStageState__SetEnabled(int stage, int enabled)
 {
     SetTextureStage(stage, kTextureStage_Enabled, enabled);
 }
 
-void fn_802C0AC0(int stage, int texture)
+void TextureStageState__SetTexture(int stage, int texture)
 {
-    fn_802B24C4(stage, kTextureStage_Enabled);      // the result is not used
+    TextureStageState__Get(stage, kTextureStage_Enabled);      // the result is not used
     SetTextureStage(stage, kTextureStage_Texture, texture);
 }
 
-void fn_802C0B04(int stage, int mode)
+void TextureStageState__SetTevMode(int stage, int mode)
 {
     SetTextureStage(stage, kTextureStage_TevMode, mode);
 }
 
-void fn_802C0B2C(int stage, int wrap)
+void TextureStageState__SetWrapS(int stage, int wrap)
 {
     SetTextureStage(stage, kTextureStage_WrapS, wrap);
 }
 
-void fn_802C0B54(int stage, int wrap)
+void TextureStageState__SetWrapT(int stage, int wrap)
 {
     SetTextureStage(stage, kTextureStage_WrapT, wrap);
 }
 
-void fn_802C0B7C(int stage, int filter)
+void TextureStageState__SetFilter(int stage, int filter)
 {
     SetTextureStage(stage, kTextureStage_Filter, filter);
 }
 
 // Slot 6, whose meaning is not known.
-void fn_802C0BA4(int stage, int value)
+void TextureStageState__SetSlot6(int stage, int value)
 {
     SetTextureStage(stage, 6, value);
 }

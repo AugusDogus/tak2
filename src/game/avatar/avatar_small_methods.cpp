@@ -52,8 +52,8 @@ void AvatarModeUpdraft::AvatarMode_v04() {}
 // ---- In the water ----
 
 // Input handlers: the swim button was pressed, or released. unk_1A8 says that it is down, a stroke then goes on with a kick.
-extern "C" void fn_80182964(AvatarSwimSubmerged* self) { self->unk_1A8 = 1; }
-extern "C" void fn_80182970(AvatarSwimSubmerged* self) { self->unk_1A8 = 0; }
+extern "C" void AvatarSwimSubmerged__OnSwimPressed(AvatarSwimSubmerged* self) { self->unk_1A8 = 1; }
+extern "C" void AvatarSwimSubmerged__OnSwimReleased(AvatarSwimSubmerged* self) { self->unk_1A8 = 0; }
 
 void AvatarModeSwim::AvatarMode_v04() {}
 void AvatarModeSwim::AvatarMode_v05() {}
@@ -117,8 +117,8 @@ void AvatarModeLedge::AvatarMode_v05() {}
 AvatarWeapons::~AvatarWeapons() {}
 
 // Type name and version of the records in tables\AvaSurf.tbd.
-extern "C" const char* fn_80182C0C(AvatarSurfaceRecord* self) { return "AvaSurf"; }
-extern "C" int fn_80182C18(AvatarSurfaceRecord* self) { return 1; }
+extern "C" const char* AvaSurf__GetTypeName(AvatarSurfaceRecord* self) { return "AvaSurf"; }
+extern "C" int AvaSurf__GetVersion(AvatarSurfaceRecord* self) { return 1; }
 
 // ---- On the snowboard ----
 

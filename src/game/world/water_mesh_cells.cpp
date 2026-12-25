@@ -21,11 +21,11 @@ Color Color__PackFromInt4(CWaterMgr* self, S32* rgba)
     return c;
 }
 
-WaterCell* fn_80308024(WaterMesh* self, int x, int y) { return self->Cell(x, y); }
+WaterCell* WaterMesh__GetCell(WaterMesh* self, int x, int y) { return self->Cell(x, y); }
 
 // Texture coordinates of a specular map: how near the reflected light is to the direction of the camera. Both are
 // 2 * (cos^2 - 0.75), limited to 0..1.
-void fn_80308040(WaterMesh* self, int x, int y, Vec3f* localCamera, WaterMeshLayer* layer, Vec2f* out)
+void WaterMesh__GetSpecularCoord(WaterMesh* self, int x, int y, Vec3f* localCamera, WaterMeshLayer* layer, Vec2f* out)
 {
     WaterCell* cell = self->Cell(x, y);
     float s = Dot(Reflect(*cell->normals[0], layer->light), cell->view);
@@ -38,7 +38,7 @@ static inline float ToMap(float v, float size) { return (v * 0.5f + 0.5f) * size
 
 extern "C" {
 // Texture coordinates of an environment map: the direction to the camera, reflected by the surface.
-void fn_80308198(WaterMesh* self, WaterCell* cell, Vec3f* localCamera, WaterMeshLayer* layer, Vec2f* out)
+void WaterMesh__GetEnvironmentCoord(WaterMesh* self, WaterCell* cell, Vec3f* localCamera, WaterMeshLayer* layer, Vec2f* out)
 {
     Vec3f dir = Reflect(*cell->normals[0], cell->view);
     const Vec3f& d = dir;
@@ -47,7 +47,7 @@ void fn_80308198(WaterMesh* self, WaterCell* cell, Vec3f* localCamera, WaterMesh
 }
 
 // Texture coordinates of the height maps: 0..0.5 for the height between the limits of the layer, which are in localLight.
-void fn_80308274(WaterMesh* self, int x, int y, WaterCell* cell, WaterMeshLayer* layer, Vec2f* out)
+void WaterMesh__GetHeightCoord(WaterMesh* self, int x, int y, WaterCell* cell, WaterMeshLayer* layer, Vec2f* out)
 {
     float height = cell->height + self->vertices.Pos(x + y * self->xPoints).z;
     float v;
@@ -61,7 +61,7 @@ void fn_80308274(WaterMesh* self, int x, int y, WaterCell* cell, WaterMeshLayer*
 }
 
 // Texture coordinates of a turbulence map: the slope of the surface times the factors of the layer, which are in localLight.
-void fn_8030833C(WaterMesh* self, WaterCell* cell, WaterMeshLayer* layer, Vec2f* out)
+void WaterMesh__GetTurbulenceCoord(WaterMesh* self, WaterCell* cell, WaterMeshLayer* layer, Vec2f* out)
 {
     Vec3f* normal = cell->normals[0];
     float u = Clamp(__builtin_fabsf(normal->x) * layer->localLight.x, 0.0f, 1.0f);

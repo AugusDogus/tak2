@@ -24,18 +24,18 @@ extern GP(char) gShadows;
 
 int CreateShadow(char* shadows, int texture, Vec3f* pos, Mtx33* rot, float width, float length, void*, int, int, float, float,
                  float, float, float) asm("Render__CreateProjectedObject");
-int SetShadowStrength(char* shadows, int shadow, float strength) asm("fn_802E8454");
-int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter_Create");
+int SetShadowStrength(char* shadows, int shadow, float strength) asm("Render__SetShadowFadeStart");
+int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
-void SendEvent(CEventDispatcher* to, int id, void* data, CActor* sender, EventHandler* receiver) asm("CEventDispatcher_Send");
-void SendEventTo(CEventDispatcher* to, int id, void* data, CActor* sender, CActor* receiver) asm("CEventDispatcher_SendTo");
+void SendEvent(CEventDispatcher* to, int id, void* data, CActor* sender, EventHandler* receiver) asm("CEventDispatcher__Send");
+void SendEventTo(CEventDispatcher* to, int id, void* data, CActor* sender, CActor* receiver) asm("CEventDispatcher__SendTo");
 
-int fn_80080204(CMissile* self);
-int fn_80084664(CWeapon* self);
-CMissile* fn_80080810(ProjectileWeaponDef* def, Mtx33* rot, Vec3f* start, Vec3f* velocity, const Vec3f& angVel, CActor* owner, Weapon* weapon,
+int CMissile__GetRecordSize(CMissile* self);
+int CWeapon__GetSaveSize(CWeapon* self);
+CMissile* ProjectileWeaponDef__FireMissile(ProjectileWeaponDef* def, Mtx33* rot, Vec3f* start, Vec3f* velocity, const Vec3f& angVel, CActor* owner, Weapon* weapon,
                       Vec3f* target, int keepSpeed);
-void fn_800842E0(CWeapon* self, const Mtx33* rot, const Vec3f* pos, const Vec3f* vel, const Vec3f* angVel);
-void fn_8008462C(CActor* self, const char* sound, float volume);
+void CWeapon__Launch(CWeapon* self, const Mtx33* rot, const Vec3f* pos, const Vec3f* vel, const Vec3f* angVel);
+void Actor__PlaySound3D(CActor* self, const char* sound, float volume);
 }
 
 static inline void* operator new(unsigned size, int alignment) throw() { return MemAlloc(size, alignment); }
@@ -59,13 +59,13 @@ struct MissileRecord {
 };
 SIZE_CHECK(MissileRecord, 0x70);
 
-extern "C" int fn_80080204(CMissile* self) { return sizeof(MissileRecord); }
+extern "C" int CMissile__GetRecordSize(CMissile* self) { return sizeof(MissileRecord); }
 
-int CMissile::Actor_v22() { return fn_80080204(this) + fn_80084664(this); }
+int CMissile::Actor_v22() { return CMissile__GetRecordSize(this) + CWeapon__GetSaveSize(this); }
 
 // Saves or restores the missile. Restoring finds the owner and the carried pickup by their numbers and makes a new shadow and trail.
 // Slot 23 of CMissile.
-extern "C" int fn_80080248(CMissile* self, MissileRecord* record, int save)
+extern "C" int CMissile__SaveRestore(CMissile* self, MissileRecord* record, int save)
 {
     record = (MissileRecord*)((char*)record + self->CWeapon::Actor_v23(record, save));
     if (save) {
@@ -96,9 +96,9 @@ extern "C" int fn_80080248(CMissile* self, MissileRecord* record, int save)
         self->inWater = record->inWater;
         self->owner = 0;
         self->carried = 0;
-        if (record->owner) self->owner = (CActor*)fn_802A5D44(record->owner);
+        if (record->owner) self->owner = (CActor*)CActorMgr__FindBySaveKey(record->owner);
         self->ignoreActor = self->owner;
-        if (record->carried) self->carried = (CPickup*)fn_802A5D44(record->carried);
+        if (record->carried) self->carried = (CPickup*)CActorMgr__FindBySaveKey(record->carried);
         ProjectileWeaponDef* weaponDef = (ProjectileWeaponDef*)(WeaponDef*)self->weapon->def;
         MissileDef* missileDef = 0;
         if (weaponDef->GetKind() == kWeaponProjectile) missileDef = &weaponDef->missile;
@@ -118,7 +118,7 @@ extern "C" int fn_80080248(CMissile* self, MissileRecord* record, int save)
 }
 
 // Slot 4 of CMissile, GetTypeName.
-extern "C" const char* fn_800805A8(CMissile* self) { return "Missile"; }
+extern "C" const char* CMissile__GetTypeName(CMissile* self) { return "Missile"; }
 
 ProjectileWeaponDef::ProjectileWeaponDef() {}
 
@@ -146,7 +146,7 @@ void ProjectileWeaponDef::InitRecord(void* data)
     Copy(unk_064, record->unk_18);
     unk_0E0 = record->unk_98;
     body.density = record->density;
-    body.surface = CSurfaceTable_FindType(gSurfaces, record->surface, -1);
+    body.surface = CSurfaceTable__FindType(gSurfaces, record->surface, -1);
     missile.life = record->life;
     missile.breakSpeed = record->breakSpeed;
     missile.damage = record->damage;
@@ -175,7 +175,7 @@ void ProjectileWeaponDef::InitRecord(void* data)
 
 // Makes a missile and sends it off. With a target its velocity is changed so that it lands there, if that is possible: with keepSpeed 0
 // the height of the arc stays, with 1 the launch speed. A pickup that the avatar carries flies with the missile.
-extern "C" CMissile* fn_80080810(ProjectileWeaponDef* def, Mtx33* rot, Vec3f* start, Vec3f* velocity, const Vec3f& angVel, CActor* owner,
+extern "C" CMissile* ProjectileWeaponDef__FireMissile(ProjectileWeaponDef* def, Mtx33* rot, Vec3f* start, Vec3f* velocity, const Vec3f& angVel, CActor* owner,
                                  Weapon* weapon, Vec3f* target, int keepSpeed)
 {
     ModelRef model;
@@ -186,7 +186,7 @@ extern "C" CMissile* fn_80080810(ProjectileWeaponDef* def, Mtx33* rot, Vec3f* st
     if (missile) {
         Vec3f vel = *velocity;
         if (def->missile.record->spinBone)
-            fn_802AF19C((void*)fn_8026F790((char*)(ts_Actor*)missile->ts), &missile->spinBone, def->missile.record->spinBone);
+            Skeleton__FindBoneIdByName((void*)Instance__GetSkeleton((char*)(ts_Actor*)missile->ts), &missile->spinBone, def->missile.record->spinBone);
         else
             missile->spinBone = 0xff;
         missile->pushHint = lbl_8040706C;
@@ -195,15 +195,15 @@ extern "C" CMissile* fn_80080810(ProjectileWeaponDef* def, Mtx33* rot, Vec3f* st
             from = *start;
             int reached;
             if (def->type == kWeaponMagicSphere && IsType(owner, kClass_Avatar))
-                reached = fn_801B6534(&missile->path, &from, target, &vel, keepSpeed, 0, -9.8f);
+                reached = MathUtil__StartBallisticPathTo(&missile->path, &from, target, &vel, keepSpeed, 0, -9.8f);
             else
-                reached = fn_801B6534(&missile->path, &from, target, &vel, keepSpeed, 0, def->gravity);
+                reached = MathUtil__StartBallisticPathTo(&missile->path, &from, target, &vel, keepSpeed, 0, def->gravity);
             if (!reached) vel = *velocity;
         }
         Mtx33 orient;
         if (def->flags & kWeaponFixedAngles) orient.SetEuler(def->angles);
         else orient.Assign(*rot);
-        fn_800842E0(missile, &orient, start, &vel, &angVel);
+        CWeapon__Launch(missile, &orient, start, &vel, &angVel);
         Cast__AddProtagonist(gActorMgr, missile);
         missile->deleteWhenUnlisted = 1;
         if (IsType(owner, kClass_Avatar)) {
@@ -211,20 +211,20 @@ extern "C" CMissile* fn_80080810(ProjectileWeaponDef* def, Mtx33* rot, Vec3f* st
             CActor* carried = avatar->carried;
             if (carried) {
                 missile->carried = (CPickup*)carried;
-                fn_8011BDD8(avatar->inventory, 0);
+                AvatarInventory__ClearHand(avatar->inventory, 0);
                 missile->carried->Actor_v11(1);
-                fn_8009A874(missile->carried, 1);
+                CPickup__SetStationary(missile->carried, 1);
             } else {
                 AvatarInventory* inventory = avatar->inventory;
-                if (inventory->defs[inventory->handItem].flags & 0x8000) fn_8011BDD8(inventory, 0);
+                if (inventory->defs[inventory->handItem].flags & 0x8000) AvatarInventory__ClearHand(inventory, 0);
             }
         }
         missile->ts->UpdateBounds();
     }
-    if (def->missile.fireSound) fn_8008462C(missile, def->missile.fireSound, 0.75f);
+    if (def->missile.fireSound) Actor__PlaySound3D(missile, def->missile.fireSound, 0.75f);
     if (def->missile.flySound && *def->missile.flySound) missile->PlayFlySound(def->missile.flySound);
     if (def->missile.muzzleEffect && *def->missile.muzzleEffect)
-        ParticleEffect_Spawn(def->missile.muzzleEffect, start, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        ParticleEffect__Spawn(def->missile.muzzleEffect, start, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     if (def->missile.trailEmitter && *def->missile.trailEmitter && !missile->emitter)
         missile->emitter = CreateEmitter(def->missile.trailEmitter, &missile->pos, &missile->vel, 0, 0, 0, 0, 0, -1);
     if (IsType(owner, kClass_Avatar)) SendEvent(&gEvents, EVENT_TO_ACTORS | 0x29, missile, owner, 0);
@@ -250,7 +250,7 @@ static inline const Vec3f& Velocity(const CActor* actor) { return actor->vel; }
 // It leaves only when the holder's animation is past the frame def->rank (in ticks), unless *fire is set. An avatar whose Thwark is hidden
 // puts a Thwark weapon away instead.
 // Slot 1 of ProjectileWeapon.
-extern "C" void fn_80080F60(ProjectileWeapon* self, CActor* owner, int part, int active, Vec3f* dir, int ticks, S32* fire, float power,
+extern "C" void ProjectileWeapon__Update(ProjectileWeapon* self, CActor* owner, int part, int active, Vec3f* dir, int ticks, S32* fire, float power,
                             Vec3f* target, int keepSpeed)
 {
     int putAway = 0;
@@ -259,13 +259,13 @@ extern "C" void fn_80080F60(ProjectileWeapon* self, CActor* owner, int part, int
         CAvatar* avatar = (CAvatar*)owner;
         WeaponInventory* inventory = &avatar->weapons.inventory;
         AvatarWeapons* weapons = &avatar->weapons;
-        unsigned type = fn_8008640C(inventory);
+        unsigned type = WeaponInventory__GetCurrentType(inventory);
         int thwark = 0;
         if (type <= kWeaponLastThwark) thwark = type >= kWeaponFirstThwark;
-        if (thwark && !fn_8023BD8C(owner, fn_8011551C(owner))) {
-            fn_8011E308(weapons, 0);
+        if (thwark && !CActor__IsBoneRenderable(owner, Avatar__GetThwarkBone(owner))) {
+            AvatarWeapons__Hide(weapons, 0);
             putAway = 1;
-            fn_80086358(inventory, kWeaponNone);
+            WeaponInventory__Select(inventory, kWeaponNone);
             weapons->hand = putAway;
             return;
         }
@@ -273,7 +273,7 @@ extern "C" void fn_80080F60(ProjectileWeapon* self, CActor* owner, int part, int
     Mtx33 barrel;
     Mtx33 rot;
     Vec3f start;
-    if (!fn_80084FD0(self, (char*)owner, part, &barrel, &rot, &start, ticks, (int*)&unused)) return;
+    if (!Weapon__UpdatePose(self, (char*)owner, part, &barrel, &rot, &start, ticks, (int*)&unused)) return;
     if (owner->ts->players[0].frame <= ((ProjectileWeaponDef*)(WeaponDef*)self->def)->rank && !*fire) return;
     ProjectileWeaponDef* d = (ProjectileWeaponDef*)(WeaponDef*)self->def;
     Vec3f v;
@@ -317,8 +317,8 @@ extern "C" void fn_80080F60(ProjectileWeapon* self, CActor* owner, int part, int
             if (reserve < 0.0f) v.y += 1.0f;
         } while (reserve < 0.0f);
     }
-    fn_80080810(d, &rot, &start, &v, Vec3f(0.0f, 0.0f, 0.0f), owner, self, target, keepSpeed);
-    fn_80084C18((char*)self);
+    ProjectileWeaponDef__FireMissile(d, &rot, &start, &v, Vec3f(0.0f, 0.0f, 0.0f), owner, self, target, keepSpeed);
+    Weapon__Hide((char*)self);
 }
 
 // The missiles of this owner or weapon forget who fired them and are removed.
@@ -332,7 +332,7 @@ void ProjectileWeapon::DetachMissiles(CActor* owner, Weapon* weapon)
         if (IsType(missile, kClass_Missile) && (missile->owner == owner || missile->weapon == weapon)) {
             missile->owner = 0;
             missile->ignoreActor = 0;
-            CActor_MarkForDeath(missile, 0.0f);
+            CActor__MarkForDeath(missile, 0.0f);
             int dead = 0;
             if (missile->dying && missile->holdCount <= 0) dead = 1;
             if (dead) delete missile;

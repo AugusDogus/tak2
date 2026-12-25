@@ -21,11 +21,11 @@ extern "C" {
 extern Vec3f lbl_803D6148;                // world up, y axis
 extern Vec3f lbl_803D56A0;                // (0, 1, 0), not used
 
-Vec3f GetBoneStart(CActor* actor, int bone) asm("fn_8023BF5C");
+Vec3f GetBoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 
-void fn_802154B0(Mtx33* out, const Vec3f* fwd);
-int fn_80217BAC(LinkCamera* self, Vec3f* out);
-void fn_80218B4C(TetherCamera* self);
+void Mtx33__LookAlong(Mtx33* out, const Vec3f* fwd);
+int LinkCamera__GetLookPoint(LinkCamera* self, Vec3f* out);
+void TetherCamera__SetDefaults(TetherCamera* self);
 void fn_80218DBC(int construct, int priority);
 }
 
@@ -55,7 +55,7 @@ FirstPersonCamera::FirstPersonCamera()
 }
 
 // Turns the view about the y axis, angle in radians.
-extern "C" void fn_80215F50(FirstPersonCamera* self, float angle)
+extern "C" void FirstPersonCamera__Turn(FirstPersonCamera* self, float angle)
 {
     Mat33 turn;
     turn.Ref().SetIdentity();
@@ -64,11 +64,11 @@ extern "C" void fn_80215F50(FirstPersonCamera* self, float angle)
 }
 
 // Tilts the view up or down, angle in radians. The y component of the direction stays between -0.6 and 0.7.
-extern "C" void fn_802161F4(FirstPersonCamera* self, float angle)
+extern "C" void FirstPersonCamera__Tilt(FirstPersonCamera* self, float angle)
 {
     Mat33 look;
     Vec3f v = -self->dir;
-    fn_802154B0(&look, &v);
+    Mtx33__LookAlong(&look, &v);
     Mat33 tilt;
     tilt.SetIdentity();
     tilt.RotateX(angle);
@@ -82,7 +82,7 @@ extern "C" void fn_802161F4(FirstPersonCamera* self, float angle)
 void FirstPersonCamera::ComputeMatrix(Mtx44* out)
 {
     Vec3f at = eye + dir;
-    fn_8021428C(&eye, &at, &up, out);
+    Mtx44__LookAt(&eye, &at, &up, out);
 }
 
 // ---- Free camera ----
@@ -165,7 +165,7 @@ void FreeCamera::ComputeMatrix(Mtx44* out)
     eye += ahead + side + up;
     Vec3f& pos = eye;
     at += pos;
-    fn_8021428C(&pos, &at, &lbl_803D6148, out);
+    Mtx44__LookAt(&pos, &at, &lbl_803D6148, out);
     if (showText) {
         char text[100];
         sprintf(text, "{Pos} %.2f, %.2f, %.2f", pos.x, pos.y, pos.z);
@@ -194,7 +194,7 @@ void FixedCamera::ComputeMatrix(Mtx44* out)
     Vec3f fwd(0.0f, 0.0f, 1.0f);
     Vec3f at = rot.Transform(fwd);
     at += eye;
-    fn_8021428C(&eye, &at, &lbl_803D6148, out);
+    Mtx44__LookAt(&eye, &at, &lbl_803D6148, out);
 }
 
 // ---- General camera ----
@@ -220,32 +220,32 @@ void GeneralCamera::ComputeMatrix(Mtx44* out)
         at = look;
         break;
     }
-    fn_8021428C(&eye, &at, &up, out);
+    Mtx44__LookAt(&eye, &at, &up, out);
 }
 
 // Sets a direction to look along.
-extern "C" int fn_802174F8(GeneralCamera* self, const Vec3f& dir)
+extern "C" int GeneralCamera__SetDir(GeneralCamera* self, const Vec3f& dir)
 {
     self->dir = dir;
     self->useLook = 0;
 }
 
 // Sets a point to look at.
-extern "C" void fn_80217520(GeneralCamera* self, const Vec3f& look)
+extern "C" void GeneralCamera__SetLook(GeneralCamera* self, const Vec3f& look)
 {
     self->look = look;
     self->useLook = 1;
 }
 
-extern "C" void fn_80217548(GeneralCamera* self, const Vec3f& eye) { self->eye = eye; }
+extern "C" void GeneralCamera__SetEye(GeneralCamera* self, const Vec3f& eye) { self->eye = eye; }
 
-extern "C" void fn_80217568(GeneralCamera* self, const Vec3f& up) { self->up = up; }
+extern "C" void GeneralCamera__SetUp(GeneralCamera* self, const Vec3f& up) { self->up = up; }
 
-extern "C" const Vec3f& fn_80217588(GeneralCamera* self) { return self->dir; }
+extern "C" const Vec3f& GeneralCamera__GetDir(GeneralCamera* self) { return self->dir; }
 
-extern "C" const Vec3f& fn_80217590(GeneralCamera* self) { return self->eye; }
+extern "C" const Vec3f& GeneralCamera__GetEye(GeneralCamera* self) { return self->eye; }
 
-extern "C" const Vec3f& fn_80217598(GeneralCamera* self) { return self->up; }
+extern "C" const Vec3f& GeneralCamera__GetUp(GeneralCamera* self) { return self->up; }
 
 // ---- Link camera ----
 
@@ -263,7 +263,7 @@ LinkCamera::LinkCamera()
     offset.Set(0.0f, 0.0f, 1.0f);
 }
 
-extern "C" void fn_8021764C(LinkCamera* self, CActor* target, CActor* other, int port)
+extern "C" void LinkCamera__SetTargets(LinkCamera* self, CActor* target, CActor* other, int port)
 {
     self->target = target;
     self->other = other;
@@ -274,7 +274,7 @@ extern "C" void fn_8021764C(LinkCamera* self, CActor* target, CActor* other, int
 void LinkCamera::Camera_v02()
 {
     Vec3f at;
-    fn_80217BAC(this, &at);
+    LinkCamera__GetLookPoint(this, &at);
     Vec3f d = gCameraMgr->pos - at;
     yaw = Yaw(d);
     pitch = Elevation(d);
@@ -296,20 +296,20 @@ void LinkCamera::ComputeMatrix(Mtx44* out)
         yaw += x * dt;
     }
     Vec3f at;
-    fn_80217BAC(this, &at);
+    LinkCamera__GetLookPoint(this, &at);
     Mat33 rot;
     rot.SetRotX(-pitch);
     rot.RotateY(yaw);
     Vec3f v = offset * rot;
     v *= 5.0f;
     Vec3f from = at + v;
-    fn_8021428C(&from, &at, &lbl_803D6148, out);
+    Mtx44__LookAt(&from, &at, &lbl_803D6148, out);
     eye = from;
     look = at;
 }
 
 // The look point: the middle between the two actors, raised by the height.
-extern "C" int fn_80217BAC(LinkCamera* self, Vec3f* out)
+extern "C" int LinkCamera__GetLookPoint(LinkCamera* self, Vec3f* out)
 {
     Vec3f a = self->target->pos;
     Vec3f b;
@@ -324,13 +324,13 @@ extern "C" int fn_80217BAC(LinkCamera* self, Vec3f* out)
 
 // ModelCamera::ComputeMatrix. A hundredth of a unit of bone length is 1 mm of focal length for 35 mm film (17.5 is half of its
 // width). Three quarters of the horizontal angle are the vertical one, which is set in all scenes that go to the screen.
-extern "C" void fn_80217CA8(ModelCamera* self, Mtx44* out)
+extern "C" void ModelCamera__ComputeMatrix(ModelCamera* self, Mtx44* out)
 {
     if (!self->model) {
         out->SetIdentity();
         return;
     }
-    Vec3f at = CActor_GetBonePos(self->model, 1);     // the end of the bone
+    Vec3f at = CActor__GetBonePos(self->model, 1);     // the end of the bone
     Vec3f from = GetBoneStart(self->model, 1);
     float length = (at - from).Length();
     float halfWidth = atanf(17.5f / (length * 100.0f));
@@ -340,7 +340,7 @@ extern "C" void fn_80217CA8(ModelCamera* self, Mtx44* out)
         scene->view.SetFov(fov);
     }
     Vec3f up(0.0f, 1.0f, 0.0f);
-    fn_8021428C(&from, &at, &up, out);
+    Mtx44__LookAt(&from, &at, &up, out);
 }
 
 // ---- Orbit camera ----
@@ -372,16 +372,16 @@ void OrbitCamera::ComputeMatrix(Mtx44* out)
     } else {
         v = v * rot + look;
     }
-    fn_8021428C(&v, &look, &lbl_803D6148, out);
+    Mtx44__LookAt(&v, &look, &lbl_803D6148, out);
 }
 
 // ---- Watch camera ----
 
 // WatchCamera::ComputeMatrix.
-extern "C" void fn_802185C8(WatchCamera* self, Mtx44* out)
+extern "C" void WatchCamera__ComputeMatrix(WatchCamera* self, Mtx44* out)
 {
     Vec3f at = *self->target->Actor_v10();
-    fn_8021428C(&self->eye, &at, &lbl_803D6148, out);
+    Mtx44__LookAt(&self->eye, &at, &lbl_803D6148, out);
 }
 
 // ---- Tether camera ----
@@ -389,7 +389,7 @@ extern "C" void fn_802185C8(WatchCamera* self, Mtx44* out)
 TetherCamera::TetherCamera()
 {
     target = 0;
-    fn_80218B4C(this);
+    TetherCamera__SetDefaults(this);
     eye.Set(0.0f, 10.0f, -10.0f);
     wantedEye = eye;
     look.Set(0.0f, 10.0f, -7.0f);
@@ -424,11 +424,11 @@ void TetherCamera::ComputeMatrix(Mtx44* out)
     AddY(at, lookHeight);
     wantedEye = eye;
     look = at;
-    fn_8021428C(&viewEye, &at, &lbl_803D6148, out);
+    Mtx44__LookAt(&viewEye, &at, &lbl_803D6148, out);
 }
 
 // Takes over the default settings.
-extern "C" void fn_80218B4C(TetherCamera* self)
+extern "C" void TetherCamera__SetDefaults(TetherCamera* self)
 {
     float closest = lbl_80405740;
     float minDist = lbl_8040573C;
@@ -445,7 +445,7 @@ extern "C" void fn_80218B4C(TetherCamera* self)
 }
 
 // Places the eye on a side of the target: 1, 2 or 3 against its x, y or z axis, negative along the axis. 3 is behind it.
-extern "C" void fn_80218B80(TetherCamera* self, int side)
+extern "C" void TetherCamera__PlaceBeside(TetherCamera* self, int side)
 {
     if (!self->target) return;
     Vec3f p = self->target->pos;
@@ -471,7 +471,7 @@ extern "C" void fn_80218DBC(int construct, int priority)
 
 // ---- Camera stack ----
 
-extern "C" void fn_80218DFC(CameraStack* self, int flags) { Destroy(self, flags); }
+extern "C" void CameraStack__dtor(CameraStack* self, int flags) { Destroy(self, flags); }
 
 void CameraStack::ComputeMatrix(Mtx44* out)
 {
@@ -489,7 +489,7 @@ int CameraStack::Camera_v04()
 
 // ---- Destructors ----
 
-extern "C" void fn_80218EB8(BanjoCamera* self, int flags) { Destroy(self, flags); }
+extern "C" void BanjoCamera__dtor(BanjoCamera* self, int flags) { Destroy(self, flags); }
 
 FirstPersonCamera::~FirstPersonCamera() {}
 
@@ -503,11 +503,11 @@ LinkCamera::~LinkCamera() {}
 
 OrbitCamera::~OrbitCamera() {}
 
-extern "C" void fn_80219064(WatchCamera* self, int flags) { Destroy(self, flags); }
+extern "C" void WatchCamera__dtor(WatchCamera* self, int flags) { Destroy(self, flags); }
 
 TetherCamera::~TetherCamera() {}
 
-extern "C" void fn_802190CC(ModelCamera* self, int flags) { Destroy(self, flags); }
+extern "C" void ModelCamera__dtor(ModelCamera* self, int flags) { Destroy(self, flags); }
 
 // Entry of the constructor table.
 extern "C" void fn_80219100() { fn_80218DBC(1, 0xffff); }

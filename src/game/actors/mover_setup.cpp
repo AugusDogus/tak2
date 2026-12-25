@@ -24,7 +24,7 @@ enum { kScriptOnGround = 0x10000000 };
 // FloaterMove::axes
 enum { kAxisX = 1, kAxisY = 2, kAxisZ = 4 };
 
-#define NO_FLOAT 3.39e38f           // what Attr_ReadFloat gives for a missing value
+#define NO_FLOAT 3.39e38f           // what Attr__ReadFloat gives for a missing value
 #define NO_GROUND (-100000.0f)
 
 extern "C" {
@@ -33,9 +33,9 @@ extern U32 moverLayer asm("lbl_80405BDC");      // kLayer01000000, as a plain nu
 
 void fn_801E1DFC(PropertyStream* reader);
 void AttribReader_BeginSection(PropertyStream* reader, const char* section);
-float Attr_ReadFloat(PropertyStream* reader, const char* key, const char* otherKey);
-int fn_801E236C(CFloater* self, Vec3f* to, float seconds, int axes);
-void fn_801E4CF0(CMover* self, float height);
+float Attr__ReadFloat(PropertyStream* reader, const char* key, const char* otherKey);
+int CFloater__MoveToPosOnAxes(CFloater* self, Vec3f* to, float seconds, int axes);
+void CMover__SetStepUpHeight(CMover* self, float height);
 }
 
 // ballistic.active is cleared before the array is made, probably by a constructor of BallisticPath.
@@ -81,10 +81,10 @@ int CMover::Simple_v45() {
     if (hasAttributes) {
         fn_801E1DFC(&gAttrReader);
         AttribReader_BeginSection(&gAttrReader, "mover_info");
-        float height = Attr_ReadFloat(&gAttrReader, "mover_step_up", "stepup_height");
-        if (height != NO_FLOAT) fn_801E4CF0(this, height);
+        float height = Attr__ReadFloat(&gAttrReader, "mover_step_up", "stepup_height");
+        if (height != NO_FLOAT) CMover__SetStepUpHeight(this, height);
     } else {
-        fn_801E4CF0(this, 0.0f);
+        CMover__SetStepUpHeight(this, 0.0f);
     }
     riderBone = new ControlSurface("riderbone", ts->skeleton);
     if (!riderBone->bone) {
@@ -153,7 +153,7 @@ static inline void SetBounds(ObbShape& shape, const Aabb& box) {
 
 extern "C" {
 // Raises the bottom of the collision box to the height of the steps that the mover climbs. The top stays where it is.
-void fn_801E4CF0(CMover* self, float height) {
+void CMover__SetStepUpHeight(CMover* self, float height) {
     self->stepUpHeight = height;
     Aabb bounds;
     ObbShape* shape = &self->box;
@@ -167,12 +167,12 @@ void fn_801E4CF0(CMover* self, float height) {
 }
 
 // Starts a jump to a point with the given upward speed. Returns 0 if that speed does not reach the height of the point.
-int fn_801E4E28(CMover* self, Vec3f* target, float speedUp) {
+int CMover__JumpTo(CMover* self, Vec3f* target, float speedUp) {
     Vec3f* vel = &self->vel;
     vel->y = speedUp;
-    fn_801B6534(&self->ballistic, &self->CActor::pos, target, vel, 0, 0, self->gravity);
+    MathUtil__StartBallisticPathTo(&self->ballistic, &self->CActor::pos, target, vel, 0, 0, self->gravity);
     self->oldBallistic = self->ballistic.active;
-    CSimple_UpdateCollisionMask(self);
+    CSimple__UpdateCollisionMask(self);
     return self->oldBallistic;
 }
 }
@@ -185,7 +185,7 @@ void CMover::Simple_v50() {
         if (canMove && gravity < 0.0f && percentSubmerged == 0.0f && !followingPath) {
             if (!envActiveLocked) {
                 envActive = 1;
-                CSimple_UpdateCollisionMask(this);
+                CSimple__UpdateCollisionMask(this);
             }
             return;
         }
@@ -195,20 +195,20 @@ void CMover::Simple_v50() {
 
 // With gravity the move leaves the height alone.
 int CMover::Floater_v56(Vec3f* to, F32 seconds) {
-    if (gravity < 0.0f) return fn_801E236C(this, to, seconds, kAxisX | kAxisZ);
+    if (gravity < 0.0f) return CFloater__MoveToPosOnAxes(this, to, seconds, kAxisX | kAxisZ);
     return CFloater::Floater_v56(to, seconds);
 }
 
 void CMover::Actor_v14() {
     CSimple::Actor_v14();
     if (envActive) {
-        CActor* standsOn = (CActor*)fn_80250C08(this);
+        CActor* standsOn = (CActor*)CProtagonist__GetParent(this);
         int now = ballistic.active;
         int before = oldBallistic;
         support = standsOn;
         if (before != now) {
             oldBallistic = now;
-            CSimple_UpdateCollisionMask(this);
+            CSimple__UpdateCollisionMask(this);
         }
     }
 }

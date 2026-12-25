@@ -17,7 +17,7 @@ extern const char vtableActorInterface[] asm("_vt.14CRiverRunWoody.14ActorInterf
 extern const char vtableEventHandler[] asm("_vt.14CRiverRunWoody.12EventHandler");
 extern const char vtablePathFollower[] asm("_vt.14CRiverRunWoody.12PathFollower");
 
-FloatingBody* InitFloatingBody(FloatingBody* self, CActor* actor, AvatarFloatTuning* tuning) asm("fn_800DA920");
+FloatingBody* InitFloatingBody(FloatingBody* self, CActor* actor, AvatarFloatTuning* tuning) asm("FloatingBody__ctor");
 }
 
 // The tuning table of the game, read from its file the first time.
@@ -27,13 +27,13 @@ static inline RiverRunWoodyVars* FindTuning(TuningTableList* tables, const char*
     if (!table) {
         table = new RiverRunWoodyVars;
         TuningTable__Load(table, name, extension);
-        fn_801CDA84(tables, table);
+        TuningTableList__Add(tables, table);
     }
     return table;
 }
 
 // Constructor. Written out because AvatarVoice has no declared constructor.
-extern "C" CRiverRunWoody* fn_800DF6B8(CRiverRunWoody* self)
+extern "C" CRiverRunWoody* CRiverRunWoody__ctor(CRiverRunWoody* self)
 {
     CFighter__ctor(self);
     OFF(const void*, self, 0x190) = vtableActorInterface;
@@ -41,9 +41,9 @@ extern "C" CRiverRunWoody* fn_800DF6B8(CRiverRunWoody* self)
     OFF(const void*, self, 0x4AC) = vtablePathFollower;
     OFF(const void*, self, 0x30) = vtable;
     InitFloatingBody(&self->body, self, &self->floatTuning);
-    fn_801C9E10(&self->voice, self);
+    AvatarVoice__Construct(&self->voice, self);
     AvatarFloatTuning* t = &self->floatTuning;
-    fn_80169070((char*)t);
+    AvatarFloatTuning__SetDefaults((char*)t);
     t->CollisionLayer = 1;
     t->HardSurface = 0;
     t->InverseAvatarMass = 2.1f;
@@ -81,8 +81,8 @@ void CRiverRunWoody::Protagonist_v25(F32 dt)
     if (onRiver) {
         body.Start();
         collisionParticipating = 7;
-        CSimple_UpdateCollisionMask(this);
+        CSimple__UpdateCollisionMask(this);
         collisionLayers.v = 0x80000000;
-        CSimple_UpdateCollisionMask(this);
+        CSimple__UpdateCollisionMask(this);
     }
 }

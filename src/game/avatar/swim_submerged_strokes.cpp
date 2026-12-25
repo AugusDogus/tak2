@@ -20,19 +20,19 @@ enum { INTERACT_PICK_UP = 9 };                              // AvatarInteractSta
 enum { PICKUP_BY_BUTTON = 0x1 };                            // PickupType::flags: taken with the button, not by touch
 
 extern "C" {
-void fn_80124038(AvatarSwimSubmerged* self);
-void fn_80124098(AvatarSwimSubmerged* self);
+void AvatarSwimSubmerged__StartKick(AvatarSwimSubmerged* self);
+void AvatarSwimSubmerged__StartGlide(AvatarSwimSubmerged* self);
 
 // Event at the end of a stroke: another one if the button was pressed again in the last SwimStrokeWindow seconds (unk_1AC is
 // what remains of them), a kick if it is only held (unk_1A8), else a glide.
 void CompleteStroke(AvatarSwimSubmerged* self, int thread)
 {
     if (!self->unk_1A8) {
-        fn_80124098(self);
+        AvatarSwimSubmerged__StartGlide(self);
     } else if (!(self->unk_1AC > 0.0f)) {
-        fn_80124038(self);
+        AvatarSwimSubmerged__StartKick(self);
     } else {
-        CActor_SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_STROKE, thread);
+        CActor__SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_STROKE, thread);
         self->unk_1A4 = SWIM_STROKE;
     }
 }
@@ -48,38 +48,38 @@ void MidDive(AvatarSwimSubmerged* self)
 void CompleteDive(AvatarSwimSubmerged* self, int thread)
 {
     self->mode->unk_5BC = 0;
-    fn_8014C46C((char*)self->mode, self->SwimDivePitch);
+    AvatarModeSwim__SetPitch((char*)self->mode, self->SwimDivePitch);
     if (!self->unk_1A8) {
-        fn_80124098(self);
+        AvatarSwimSubmerged__StartGlide(self);
     } else if (!(self->unk_1AC > 0.0f)) {
-        fn_80124038(self);
+        AvatarSwimSubmerged__StartKick(self);
     } else {
-        CActor_SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_STROKE, thread);
+        CActor__SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_STROKE, thread);
         self->unk_1A4 = SWIM_STROKE;
     }
 }
 
 // Starts to kick. Releasing the button ends it.
-void fn_80124038(AvatarSwimSubmerged* self)
+void AvatarSwimSubmerged__StartKick(AvatarSwimSubmerged* self)
 {
     int held = 1;
     self->unk_1A4 = SWIM_KICK;
     AvatarInputMap* inputs = &self->inputs;
     inputs->handlers[INPUT_SWIM][INPUT_PRESSED] = &self->on_104;
     inputs->handlers[INPUT_SWIM][INPUT_RELEASED] = &self->on_154;
-    CActor_SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_KICK, 0);
+    CActor__SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_KICK, 0);
     self->unk_1A8 = held;
 }
 
 // Starts to glide. Pressing the button starts a stroke.
-void fn_80124098(AvatarSwimSubmerged* self)
+void AvatarSwimSubmerged__StartGlide(AvatarSwimSubmerged* self)
 {
     int held = 0;
     self->unk_1A4 = SWIM_GLIDE;
     AvatarInputMap* inputs = &self->inputs;
     inputs->handlers[INPUT_SWIM][INPUT_PRESSED] = &self->on_124;
     inputs->handlers[INPUT_SWIM][INPUT_RELEASED] = &self->on_114;
-    CActor_SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_GLIDE, 0);
+    CActor__SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_GLIDE, 0);
     self->unk_1A8 = held;
 }
 }
@@ -113,24 +113,24 @@ void AvatarSwimSubmerged::BeginStep(F32 dt)
         break;
     }
     }
-    fn_8014E9A8(mode);
+    AvatarModeSwim__BeginStep(mode);
 }
 
 void AvatarSwimSubmerged::Step(F32 dt)
 {
     if (unk_1A4 == SWIM_STROKE || unk_1A4 == SWIM_DIVE) unk_1AC = unk_1B0 - dt;
-    fn_8014ED4C((int)mode, dt);
+    AvatarModeSwim__Step((int)mode, dt);
 }
 
 // Button handler: with empty hands, picks up an object in front of the swimmer, within 1.5 units and 90 degrees to each side.
-extern "C" void fn_8012425C(AvatarSwimSubmerged* self)
+extern "C" void AvatarSwimSubmerged__TryPickUp(AvatarSwimSubmerged* self)
 {
     CAvatar* avatar = self->avatar;
     if (avatar->inventory->handItem) return;
-    if (!fn_801169A4(avatar, kClass_Pickup, -1, (char*)&avatar->unk_64D4, 1.5f, Rad(90.0f), 0, 1.0f)) return;
+    if (!CAvatar__FindTarget(avatar, kClass_Pickup, -1, (char*)&avatar->unk_64D4, 1.5f, Rad(90.0f), 0, 1.0f)) return;
     avatar = self->avatar;
     if (((CPickup*)(CActor*)avatar->unk_64D4)->info->flags & PICKUP_BY_BUTTON)
-        fn_80146D00((char*)&avatar->interactMode.state, INTERACT_PICK_UP);
+        AvatarInteractState__Start((char*)&avatar->interactMode.state, INTERACT_PICK_UP);
 }
 
 // Debug display: a yellow cross at the position, half a unit to each side.
@@ -142,14 +142,14 @@ void AvatarSwimSubmerged::AvatarState_v27()
     Vec3f b;
     a.Set(pos->x + 0.5f, pos->y, pos->z);
     b.Set(pos->x - 0.5f, pos->y, pos->z);
-    fn_801BDA74(&a, &b, yellow);
+    DebugDraw__Line_801BDA74(&a, &b, yellow);
     a.Set(pos->x, pos->y + 0.5f, pos->z);
     b.Set(pos->x, pos->y - 0.5f, pos->z);
-    fn_801BDA74(&a, &b, yellow);
+    DebugDraw__Line_801BDA74(&a, &b, yellow);
     a.Set(pos->x, pos->y, pos->z + 0.5f);
     // The locals keep the order of the stores.
     float x = pos->x;
     float y = pos->y;
     b.Set(x, y, pos->z - 0.5f);
-    fn_801BDA74(&a, &b, yellow);
+    DebugDraw__Line_801BDA74(&a, &b, yellow);
 }

@@ -14,7 +14,7 @@ void DebugMenu::FocusChild() {
     if (delta == 0.0f) delta = (item->maxValue - item->minValue) * 0.05f;
     float value = (float)atof(item->GetColumnText(1)) + delta;
     if (value > item->maxValue) value = item->maxValue;
-    item->SetValueText(1, CMenuItem_Printf("%.4f", value));
+    item->SetValueText(1, CMenuItem__Printf("%.4f", value));
     BaseMenu::Activate();
 }
 
@@ -169,12 +169,12 @@ void DebugMenu::SetValueText(int column, const char* s) {
 
 // The value of the variable bound to the column, else the text of the column. A variable bound with BindBool is not shown.
 const char* DebugMenu::GetColumnText(int column) {
-    if (u8.column == column && u8.value) return CMenuItem_Printf("%d", *u8.value);
-    if (s8.column == column && s8.value) return CMenuItem_Printf("%d", *s8.value);
-    if (u16.column == column && u16.value) return CMenuItem_Printf("%d", *u16.value);
-    if (s16.column == column && s16.value) return CMenuItem_Printf("%d", *s16.value);
-    if (u32.column == column && u32.value) return CMenuItem_Printf("%d", *u32.value);
-    if (s32.column == column && s32.value) return CMenuItem_Printf("%d", *s32.value);
-    if (f32.column == column && f32.value) return CMenuItem_Printf("%0.4f", *f32.value);
+    if (u8.column == column && u8.value) return CMenuItem__Printf("%d", *u8.value);
+    if (s8.column == column && s8.value) return CMenuItem__Printf("%d", *s8.value);
+    if (u16.column == column && u16.value) return CMenuItem__Printf("%d", *u16.value);
+    if (s16.column == column && s16.value) return CMenuItem__Printf("%d", *s16.value);
+    if (u32.column == column && u32.value) return CMenuItem__Printf("%d", *u32.value);
+    if (s32.column == column && s32.value) return CMenuItem__Printf("%d", *s32.value);
+    if (f32.column == column && f32.value) return CMenuItem__Printf("%0.4f", *f32.value);
     return BaseMenu::GetColumnText(column);
 }

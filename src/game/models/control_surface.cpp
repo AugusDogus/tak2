@@ -20,7 +20,7 @@ ControlSurface::ControlSurface(const char* boneName, Skeleton* skeleton) { BindB
 ControlSurface::~ControlSurface() {}
 
 void ControlSurface::BindBone(const char* boneName, Skeleton* skeleton) {
-    if (Skeleton__FindBoneByName(skeleton, &bone, (char*)boneName)) fn_802AE4D8(bone, &rest);
+    if (Skeleton__FindBoneByName(skeleton, &bone, (char*)boneName)) Bone__GetParentSpaceMatrix(bone, &rest);
     else bone = 0;
 }
 
@@ -30,5 +30,5 @@ void ControlSurface::SetAngle(float angle) {
     Mtx44 place;
     place.SetRotZ(angle);
     place = place * rest;
-    fn_802AEC24(bone, &place);
+    Bone__SetParentSpaceMatrix(bone, &place);
 }

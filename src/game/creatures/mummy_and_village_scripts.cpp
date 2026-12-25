@@ -27,9 +27,9 @@ extern const F32 lbl_80406F74;              // pi / 4
 extern const char* lbl_80390D14[15];        // bones of the mummy that a weapon can stick in
 
 // Both attach something to the bone box that the ray from start along dir hits; life is in seconds, 0 for ever.
-int AttachEmitterAtHit(const char* name, CActor* actor, const Vec3f* start, const Vec3f* dir, float life) asm("fn_80285F8C");
-int AttachModelAtHit(Model* model, CActor* actor, const Vec3f* start, const Vec3f* dir, float life) asm("fn_80285920");
-Vec3f GetBonePosition(CActor* actor, int bone) asm("fn_8023BF5C");
+int AttachEmitterAtHit(const char* name, CActor* actor, const Vec3f* start, const Vec3f* dir, float life) asm("Attacher__AttachEmitterAtHit");
+int AttachModelAtHit(Model* model, CActor* actor, const Vec3f* start, const Vec3f* dir, float life) asm("Attacher__AttachModelAtHit");
+Vec3f GetBonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 
 // Pushes 1 for a hit by a melee weapon of type 0 or 2, nothing for other melee weapons and 0 for the rest. A projectile
 // sets fire to the mummy and sticks in it.
@@ -56,20 +56,20 @@ void Mummy__AttachWeapon(ts_Actor* ts, int thread) {
     WeaponHitEvent* hit = (WeaponHitEvent*)ts_PopInt(ts, thread);
     CActor* actor = hit->actor;
     Model* model = hit->weapon->model->model;
-    char* bone = fn_8023B9F8(actor, name);
+    char* bone = CActor__GetBoneByName(actor, name);
     Vec3f angles;
     Vec3f* a = &angles;
     angles.x = RandRange(&lbl_80405F88, 0.0f, lbl_80406F74);
     a->y = RandRange(&lbl_80405F88, 0.0f, lbl_80406F6C);
     a->z = RandRange(&lbl_80405F88, 0.0f, lbl_80406F74);
-    fn_80285C44(model, actor, bone, RandRange(&lbl_80405F88, 0.0f, 1.0f), a, 0.0f);
+    Attacher__AttachModelToBone(model, actor, bone, RandRange(&lbl_80405F88, 0.0f, 1.0f), a, 0.0f);
 }
 
 // Throws the head up as a pickup and pushes it.
 void Mummy__HeadFallOff(ts_Actor* ts, int thread) {
     CActor* self = ts->actorInfo.actor;
     U8 bone;
-    CActor_GetBoneMatrix(self, "head", &bone);
+    CActor__GetBoneMatrix(self, "head", &bone);
     Vec3f pos = GetBonePosition(self, bone);
     CPickup* head = new CPickup("mumhead", pos);
     head->category |= kLayer01000000;
@@ -92,7 +92,7 @@ void Mummy__ShouldFollowDave(ts_Actor* ts, int thread) {
 // Removes the head that lies around. The vector is not used.
 void Mummy__HeadReAttach(ts_Actor* ts, int thread) {
     Vec3f offset(0.0f, 0.3f, 0.0f);
-    CActor_MarkForDeath(ts_PopActor(ts, thread, 0), 0.0f);
+    CActor__MarkForDeath(ts_PopActor(ts, thread, 0), 0.0f);
 }
 }
 
@@ -102,7 +102,7 @@ template <class T> static inline T* GetTuningTable(TuningTableList* tables, cons
     if (!table) {
         table = new T;
         TuningTable__Load(table, name, extension);
-        fn_801CDA84(tables, table);
+        TuningTableList__Add(tables, table);
     }
     return table;
 }
@@ -152,7 +152,7 @@ void TVillage__ThrowAvatar(ts_Actor* ts, int thread) {
         d.Normalize();
         d *= distance;
         MoveXZ(goal, d);
-        fn_8010F39C(avatar, &goal, 0.5f);
+        CAvatar__JumpToWithHeight(avatar, &goal, 0.5f);
     }
 }
 }

@@ -6,8 +6,8 @@
 extern "C" {
 int rand(void);
 float asinf(float);
-int fn_8020D3A0(Mtx33* m, const Vec3f* dir, int row, int second, int axis);
-int fn_8020EE2C(Mtx44* m, const Vec3f* dir, int row, int second, int axis);
+int Matrix3__FromUnitDirection(Mtx33* m, const Vec3f* dir, int row, int second, int axis);
+int Matrix__FromUnitDirection(Mtx44* m, const Vec3f* dir, int row, int second, int axis);
 }
 
 // Sets row i; the switch is part of the original.
@@ -24,7 +24,7 @@ static inline void SetAxis(Mtx33& m, int i, const Vec3f& v)
 static inline Vec3f SetCopy(Vec3f& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; return v; }
 
 // View matrix of a camera at eye that looks at target: world to camera space, with the camera looking along -z.
-extern "C" void fn_8020C6D4(const Vec3f* eye, const Vec3f* target, const Vec3f* up, Mtx44* view)
+extern "C" void Matrix__LookAt(const Vec3f* eye, const Vec3f* target, const Vec3f* up, Mtx44* view)
 {
     Vec3f x, y, z;
     z = *eye - *target;
@@ -51,35 +51,35 @@ extern "C" void fn_8020C6D4(const Vec3f* eye, const Vec3f* target, const Vec3f* 
     view->m[3][3] = 1.0f;
 }
 
-extern "C" int fn_8020CA40() { return rand(); }
+extern "C" int Random__Int() { return rand(); }
 
 // Random number from 0 to 1.
-extern "C" float fn_8020CA60() { return (float)fn_8020CA40() * (1.0f / 2147483648.0f); }
+extern "C" float Random__Float() { return (float)Random__Int() * (1.0f / 2147483648.0f); }
 
 // Random number from -1 to 1.
-extern "C" float fn_8020CAB0()
+extern "C" float Random__FloatSigned()
 {
-    float r = fn_8020CA60();
+    float r = Random__Float();
     return 1.0f - (r + r);
 }
 
 // Random integer from 0 to n - 1, 0 when n is 0.
-extern "C" int fn_8020CAE0(int n)
+extern "C" int Random__IntBelow(int n)
 {
     int r;
-    if (n) r = fn_8020CA40() % n;
+    if (n) r = Random__Int() % n;
     else r = 0;
     return r;
 }
 
 // Random number from 0 to max.
-extern "C" float fn_8020CB24(float max) { return fn_8020CA60() * max; }
+extern "C" float Random__FloatBelow(float max) { return Random__Float() * max; }
 
 // Random integer from lo to hi - 1, lo when the range is empty.
-extern "C" int fn_8020CB54(int lo, int hi)
+extern "C" int Random__IntRange(int lo, int hi)
 {
     int r;
-    if (lo < hi) r = lo + fn_8020CAE0(hi - lo);
+    if (lo < hi) r = lo + Random__IntBelow(hi - lo);
     else r = lo;
     return r;
 }
@@ -88,7 +88,7 @@ extern "C" int fn_8020CB54(int lo, int hi)
 extern "C" float Random__FloatRange(float lo, float hi)
 {
     float r;
-    if (lo < hi) r = lo + fn_8020CB24(hi - lo);
+    if (lo < hi) r = lo + Random__FloatBelow(hi - lo);
     else r = lo;
     return r;
 }
@@ -109,7 +109,7 @@ static inline void Adjoint(const F32* s, F32* d)
 static inline void Divide(Mtx33* m, float s) { m->Scale(1.0f / s); }
 
 // Inverse of a 3x3 matrix; 0 when it is singular, with inv unchanged.
-extern "C" int fn_8020CBE0(const Mtx33* m, Mtx33* inv)
+extern "C" int Matrix3__Invert(const Mtx33* m, Mtx33* inv)
 {
     float det = m->Det();
     if (det == 0.0f) return 0;
@@ -126,7 +126,7 @@ extern "C" int Matrix3__Transpose(const Mtx33* m, Mtx33* out)
 }
 
 // Makes the columns orthonormal again. The first one keeps its direction.
-extern "C" void fn_8020CDD8(Mtx33* m)
+extern "C" void Matrix3__Orthonormalize(Mtx33* m)
 {
     Vec3f x, y, z;
     x = m->Col(0);
@@ -149,22 +149,22 @@ extern "C" int Matrix3__ToEulerAngles(const Mtx33* m, Vec3f* angles)
     return 1;
 }
 
-// As fn_8020D3A0 for a direction of any length. Returns 0 and the identity when it has none.
-extern "C" int fn_8020D210(Mtx33* m, const Vec3f* dir, int row, int second, int axis)
+// As Matrix3__FromUnitDirection for a direction of any length. Returns 0 and the identity when it has none.
+extern "C" int Matrix3__FromDirection(Mtx33* m, const Vec3f* dir, int row, int second, int axis)
 {
     Vec3f v = *dir;
     if (!Normalize(v)) {
         m->SetIdentity();
         return 0;
     }
-    return fn_8020D3A0(m, &v, row, second, axis);
+    return Matrix3__FromUnitDirection(m, &v, row, second, axis);
 }
 
 // Rotation matrix from a unit vector. Row number `row` becomes dir, row number `second` the vector perpendicular to it that is nearest to
 // the coordinate axis number `axis` (0 to 2), and the third row completes the right-handed frame: 2, 1, 1 looks along dir with y up.
 // Without a valid axis, or with one parallel to dir, the axis with the smallest component of dir is used.
 // Returns 0 and the identity when row and second are not two different row numbers.
-extern "C" int fn_8020D3A0(Mtx33* m, const Vec3f* dir, int row, int second, int axis)
+extern "C" int Matrix3__FromUnitDirection(Mtx33* m, const Vec3f* dir, int row, int second, int axis)
 {
     if (row < 0 || row > 2 || second < 0 || second > 2 || row == second) {
         m->SetIdentity();
@@ -218,7 +218,7 @@ static inline void Negate(Mtx33 r)
 
 // Splits a matrix into a rotation, the scale of its rows and the shears between them (Gram-Schmidt). Returns 0 when it is singular.
 // For a mirrored matrix the scales change sign, but the rotation stays mirrored: the original negates only a copy of it.
-extern "C" int fn_8020DA38(const Mtx33* m, Mtx33* rot, F32* scaleX, F32* scaleY, F32* scaleZ, F32* shearXY, F32* shearXZ, F32* shearYZ)
+extern "C" int Matrix3__Decompose(const Mtx33* m, Mtx33* rot, F32* scaleX, F32* scaleY, F32* scaleZ, F32* shearXY, F32* shearXZ, F32* shearYZ)
 {
     float k = m->Det();
     if (!(k >= 0.000001f) && !(k <= -0.000001f)) return 0;
@@ -273,7 +273,7 @@ static inline void Divide(Mtx44* m, float s)
 }
 
 // Inverse of any 4x4 matrix by cofactors; 0 when it is singular, with inv unchanged.
-extern "C" int fn_8020E088(const Mtx44* matrix, Mtx44* inv)
+extern "C" int Matrix__Invert(const Mtx44* matrix, Mtx44* inv)
 {
     float det = Det4(matrix);
     if (det == 0.0f) return 0;
@@ -299,7 +299,7 @@ extern "C" int fn_8020E088(const Mtx44* matrix, Mtx44* inv)
 }
 
 // Inverse of an affine matrix; 0 when it is singular, with inv unchanged.
-extern "C" int fn_8020E6CC(const Mtx44* m, Mtx44* inv)
+extern "C" int Matrix__InvertAffine(const Mtx44* m, Mtx44* inv)
 {
     Mtx33 r;
     r.Set(*m);
@@ -341,7 +341,7 @@ extern "C" int Matrix__InvertOrthonormal(const Mtx44* m, Mtx44* inv)
 }
 
 // Matrix3__ToEulerAngles for the rotation of a 4x4 matrix.
-extern "C" int fn_8020EB48(const Mtx44* m, Vec3f* angles)
+extern "C" int Matrix__ToEulerAngles(const Mtx44* m, Vec3f* angles)
 {
     S16 unused[3];   // the original has an unused local of this size
     if (m->m[2][1] > 1.0f) return 0;
@@ -349,22 +349,22 @@ extern "C" int fn_8020EB48(const Mtx44* m, Vec3f* angles)
     return 1;
 }
 
-// fn_8020D210 for a 4x4 matrix without translation.
-extern "C" int fn_8020EC80(Mtx44* m, const Vec3f* dir, int row, int second, int axis)
+// Matrix3__FromDirection for a 4x4 matrix without translation.
+extern "C" int Matrix__FromDirection(Mtx44* m, const Vec3f* dir, int row, int second, int axis)
 {
     Vec3f v = *dir;
     if (!Normalize(v)) {
         m->SetIdentity();
         return 0;
     }
-    return fn_8020EE2C(m, &v, row, second, axis);
+    return Matrix__FromUnitDirection(m, &v, row, second, axis);
 }
 
-// fn_8020D3A0 for a 4x4 matrix without translation.
-extern "C" int fn_8020EE2C(Mtx44* m, const Vec3f* dir, int row, int second, int axis)
+// Matrix3__FromUnitDirection for a 4x4 matrix without translation.
+extern "C" int Matrix__FromUnitDirection(Mtx44* m, const Vec3f* dir, int row, int second, int axis)
 {
     Mtx33 r;
-    if (!fn_8020D3A0(&r, dir, row, second, axis)) {
+    if (!Matrix3__FromUnitDirection(&r, dir, row, second, axis)) {
         m->SetIdentity();
         return 0;
     }
@@ -396,12 +396,12 @@ extern "C" void Matrix__RotateVectors(const Mtx44* m, const Vec3f* in, Vec3f* ou
     }
 }
 
-// fn_8020DA38 for an affine matrix, with its translation.
-extern "C" int fn_8020F088(const Mtx44* m, Mtx33* rot, Vec3f* pos, F32* scaleX, F32* scaleY, F32* scaleZ, F32* shearXY, F32* shearXZ,
+// Matrix3__Decompose for an affine matrix, with its translation.
+extern "C" int Matrix__Decompose(const Mtx44* m, Mtx33* rot, Vec3f* pos, F32* scaleX, F32* scaleY, F32* scaleZ, F32* shearXY, F32* shearXZ,
                            F32* shearYZ)
 {
     Mtx33 r;
     r.Set(*m);
     pos->Set(m->m[3][0], m->m[3][1], m->m[3][2]);
-    return fn_8020DA38(&r, rot, scaleX, scaleY, scaleZ, shearXY, shearXZ, shearYZ);
+    return Matrix3__Decompose(&r, rot, scaleX, scaleY, scaleZ, shearXY, shearXZ, shearYZ);
 }

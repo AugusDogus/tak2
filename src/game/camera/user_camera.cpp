@@ -22,18 +22,18 @@ enum { kScriptFlagCameraSwing = 0x20000 };
 
 extern "C" {
 extern const F32 kPi asm("lbl_80406F68");   // const, unlike the declaration in math/geom.h: the order of the code depends on it
-void fn_801023F8(UserCamera* self);
-void fn_80102520(UserCamera* self);
-void fn_801027C8(UserCamera* self, Mtx44* out);
-void fn_80102AF0(UserCamera* self);
-void fn_80102E90(UserCamera* self);
-void fn_801035FC(UserCamera* self);
-void fn_80103938(UserCamera* self);
-void fn_801039E4(UserCamera* self);
-void fn_80103DB4(UserCamera* self);
-void fn_80104A14(UserCamera* self);
-void fn_80104A24(UserCamera* self);
-void fn_80104BA8(UserCamera* self);
+void UserCamera__UpdatePlayer(UserCamera* self);
+void UserCamera__UpdateMove(UserCamera* self);
+void UserCamera__UpdateChaseFar(UserCamera* self, Mtx44* out);
+void UserCamera__UpdateChase(UserCamera* self);
+void UserCamera__UpdateBehind(UserCamera* self);
+void UserCamera__UpdateSmooth(UserCamera* self);
+void UserCamera__StartSmooth(UserCamera* self);
+void UserCamera__StartSwing(UserCamera* self);
+void UserCamera__UpdateSwing(UserCamera* self);
+void UserCamera__StartFront(UserCamera* self);
+void UserCamera__UpdateFront(UserCamera* self);
+void UserCamera__UpdateReverse(UserCamera* self);
 }
 
 // Smoothstep (3t^2 - 2t^3) from a to b.
@@ -64,26 +64,26 @@ void UserCamera::ComputeMatrix(Mtx44* out)
 {
     up.Set(0.0f, 1.0f, 0.0f);
     switch (mode) {
-    case kUserCamChaseFar: fn_801027C8(this, out); break;
-    case kUserCamMove: fn_80102520(this); break;
-    case kUserCamChase: fn_80102AF0(this); break;
-    case kUserCamSmooth: fn_801035FC(this); break;
-    case kUserCamBehind: fn_80102E90(this); break;
-    case kUserCamSwing: fn_80103DB4(this); break;
-    case kUserCamFront: fn_80104A24(this); break;
-    case kUserCamReverse: fn_80104BA8(this); break;
+    case kUserCamChaseFar: UserCamera__UpdateChaseFar(this, out); break;
+    case kUserCamMove: UserCamera__UpdateMove(this); break;
+    case kUserCamChase: UserCamera__UpdateChase(this); break;
+    case kUserCamSmooth: UserCamera__UpdateSmooth(this); break;
+    case kUserCamBehind: UserCamera__UpdateBehind(this); break;
+    case kUserCamSwing: UserCamera__UpdateSwing(this); break;
+    case kUserCamFront: UserCamera__UpdateFront(this); break;
+    case kUserCamReverse: UserCamera__UpdateReverse(this); break;
     case kUserCamPlayer:
-    default: fn_801023F8(this); break;
+    default: UserCamera__UpdatePlayer(this); break;
     }
     Vec3f* from = &eye;
-    fn_80215160((char*)gCameraMgr, from);   // advances the shake, but the shaken position is dropped
-    fn_8021428C(from, &look, &up, out);
+    CCameraMgr__UpdateShake((char*)gCameraMgr, from);   // advances the shake, but the shaken position is dropped
+    Mtx44__LookAt(from, &look, &up, out);
 }
 
 extern "C" {
 
 // Heading of the view in radians.
-float fn_80102308(UserCamera* self)
+float UserCamera__GetHeading(UserCamera* self)
 {
     if (self->mode == kUserCamReverse) {
         Vec3f d;
@@ -94,7 +94,7 @@ float fn_80102308(UserCamera* self)
 }
 
 // kUserCamPlayer: looks at a point half a metre above the player from two metres behind it.
-void fn_801023F8(UserCamera* self)
+void UserCamera__UpdatePlayer(UserCamera* self)
 {
     Vec3f* look = &self->look;
     *look = self->player->pos;
@@ -105,7 +105,7 @@ void fn_801023F8(UserCamera* self)
 }
 
 // kUserCamMove: look point and eye move at their velocities and snap to the goal when it is less than half a metre away.
-void fn_80102520(UserCamera* self)
+void UserCamera__UpdateMove(UserCamera* self)
 {
     if (self->arrived) return;
     int lookThere = 0, eyeThere = 0;
@@ -126,7 +126,7 @@ void fn_80102520(UserCamera* self)
 
 // kUserCamChaseFar: looks one metre above the player from 4.5 metres behind and two above. The eye goes half of the way
 // per call.
-void fn_801027C8(UserCamera* self, Mtx44*)
+void UserCamera__UpdateChaseFar(UserCamera* self, Mtx44*)
 {
     Vec3f old = self->eye;
     Vec3f right, fwd, up;
@@ -146,7 +146,7 @@ void fn_801027C8(UserCamera* self, Mtx44*)
 }
 
 // kUserCamChase: the same from three metres behind; in Chuckin' Chickens from six, looking two metres above the player.
-void fn_80102AF0(UserCamera* self)
+void UserCamera__UpdateChase(UserCamera* self)
 {
     Vec3f old = self->eye;
     self->look = self->player->pos;
@@ -172,7 +172,7 @@ void fn_80102AF0(UserCamera* self)
 }
 
 // kUserCamBehind: the eye three metres behind the actor and two above, the look point one metre in front and one above.
-void fn_80102E90(UserCamera* self)
+void UserCamera__UpdateBehind(UserCamera* self)
 {
     self->eye = self->behindActor->pos;
     self->look = self->eye;
@@ -186,7 +186,7 @@ void fn_80102E90(UserCamera* self)
 
 // Makes this the camera of its player, in the given UserCameraMode, and remembers the camera to return to. Coming from
 // the FollowCamera it goes on from that view. If it is already on it keeps its mode, although the new one is set up.
-void fn_80103000(UserCamera* self, int mode)
+void UserCamera__Start(UserCamera* self, int mode)
 {
     CCameraMgr* camera = self->player->camera;
     if (camera->stack.CurrentId() != kUserCam) {
@@ -195,7 +195,7 @@ void fn_80103000(UserCamera* self, int mode)
         self->mode = mode;
         self->arrived = 0;
         if (current == kFollowCam) {
-            FollowCamera* follow = (FollowCamera*)CameraList_Find(&camera->stack, kFollowCam);
+            FollowCamera* follow = (FollowCamera*)CameraList__Find(&camera->stack, kFollowCam);
             self->look = follow->focus;
             self->eye = follow->eye;
             Segment unused;                 // takes stack space in the original, never used
@@ -206,23 +206,23 @@ void fn_80103000(UserCamera* self, int mode)
     } else {
         self->arrived = 0;
     }
-    if (mode == kUserCamSmooth) fn_80103938(self);
-    else if (mode == kUserCamSwing) fn_801039E4(self);
-    else if (mode == kUserCamFront) fn_80104A14(self);
+    if (mode == kUserCamSmooth) UserCamera__StartSmooth(self);
+    else if (mode == kUserCamSwing) UserCamera__StartSwing(self);
+    else if (mode == kUserCamFront) UserCamera__StartFront(self);
     camera->SetMode(kUserCam);
 }
 
 // Returns to the camera from before, with a blend of one second except after kUserCamFront. After most modes a
 // FollowCamera goes on from the view of this one.
-void fn_8010329C(UserCamera* self)
+void UserCamera__End(UserCamera* self)
 {
     CCameraMgr* camera = self->player->camera;
-    fn_80215158(camera, 1.0f);
+    CCameraMgr__SetBlendTime(camera, 1.0f);
     if (self->mode != kUserCamFront) camera->blending = 1;
     else camera->blending = 0;
     camera->SetMode(self->savedCamera);
     if (self->savedCamera == kFollowCam && self->mode != kUserCamSmooth && self->mode != kUserCamFront) {
-        FollowCamera* follow = (FollowCamera*)CameraList_Find(&camera->stack, kFollowCam);
+        FollowCamera* follow = (FollowCamera*)CameraList__Find(&camera->stack, kFollowCam);
         follow->eye = self->eye;
         follow->focus = self->look;
         follow->targetGrip = self->look;
@@ -233,7 +233,7 @@ void fn_8010329C(UserCamera* self)
 void fn_80103440() {}
 
 // Goal of the eye for kUserCamMove, reached in the blend time of the player's view.
-void fn_80103444(UserCamera* self, const Vec3f* eye)
+void UserCamera__MoveEyeTo(UserCamera* self, const Vec3f* eye)
 {
     CCameraMgr* camera = self->player->camera;
     self->wantEye = *eye;
@@ -242,7 +242,7 @@ void fn_80103444(UserCamera* self, const Vec3f* eye)
 }
 
 // The same for the look point.
-void fn_80103520(UserCamera* self, const Vec3f* look)
+void UserCamera__MoveLookTo(UserCamera* self, const Vec3f* look)
 {
     CCameraMgr* camera = self->player->camera;
     self->wantLook = *look;
@@ -251,7 +251,7 @@ void fn_80103520(UserCamera* self, const Vec3f* look)
 }
 
 // kUserCamSmooth: eye and look point ease from their start to their goal, each in its own time.
-void fn_801035FC(UserCamera* self)
+void UserCamera__UpdateSmooth(UserCamera* self)
 {
     float t = 1.0f;
     if (Abs(self->eyeDuration) >= 1e-07f) {
@@ -276,7 +276,7 @@ void fn_801035FC(UserCamera* self)
 }
 
 // Starts an eased move of the eye, in seconds.
-void fn_80103850(UserCamera* self, Vec3f eye, float duration)
+void UserCamera__SmoothEyeTo(UserCamera* self, Vec3f eye, float duration)
 {
     self->eyeFrom = self->eye;
     self->eyeTo = eye;
@@ -285,7 +285,7 @@ void fn_80103850(UserCamera* self, Vec3f eye, float duration)
 }
 
 // Starts an eased move of the look point, in seconds.
-void fn_801038A0(UserCamera* self, Vec3f look, float duration)
+void UserCamera__SmoothLookTo(UserCamera* self, Vec3f look, float duration)
 {
     self->lookFrom = self->look;
     self->lookTo = look;
@@ -293,12 +293,12 @@ void fn_801038A0(UserCamera* self, Vec3f look, float duration)
     self->lookStart = gTime.time;
 }
 
-Vec3f fn_801038F0(UserCamera* self) { return self->eye; }
+Vec3f UserCamera__GetEye(UserCamera* self) { return self->eye; }
 
-Vec3f fn_80103914(UserCamera* self) { return self->look; }
+Vec3f UserCamera__GetLook(UserCamera* self) { return self->look; }
 
 // Start of kUserCamSmooth: stands still.
-void fn_80103938(UserCamera* self)
+void UserCamera__StartSmooth(UserCamera* self)
 {
     self->eyeFrom = self->eye;
     self->eyeTo = self->eye;
@@ -312,7 +312,7 @@ void fn_80103938(UserCamera* self)
 
 // Start of kUserCamSwing: the angle from the direction of the view to the heading of the player. If that is less than
 // 90 degrees the camera goes the long way round in four seconds, otherwise the short way in two.
-void fn_801039E4(UserCamera* self)
+void UserCamera__StartSwing(UserCamera* self)
 {
     gCameraMgr->blending = 0;
     self->swingFlags = kSwingActive;
@@ -339,7 +339,7 @@ void fn_801039E4(UserCamera* self)
 
 // kUserCamSwing: the eye goes round the player, 2.5 metres above it. Its distance changes to 2.5 metres during the swing and
 // to 5 after it. When the eye touches something, or the game is paused, the swing ends and the eye goes back to its start.
-void fn_80103DB4(UserCamera* self)
+void UserCamera__UpdateSwing(UserCamera* self)
 {
     Vec3f eye, d, focus, offset, dir;
     Mat33 turn;
@@ -400,11 +400,11 @@ void fn_80103DB4(UserCamera* self)
 }
 
 // Start of kUserCamFront.
-void fn_80104A14(UserCamera* self) { self->angle = 0.0f; }
+void UserCamera__StartFront(UserCamera* self) { self->angle = 0.0f; }
 
 // kUserCamFront: the eye at the other actor, the look point half a metre above the player. With an angle the look point is
 // put at that angle from the eye instead, at the same distance.
-void fn_80104A24(UserCamera* self)
+void UserCamera__UpdateFront(UserCamera* self)
 {
     Vec3f* eye = &self->eye;
     Vec3f* look = &self->look;
@@ -421,17 +421,17 @@ void fn_80104A24(UserCamera* self)
     Camera__TryComputeHeadingBetweenXZPoints(eye, look->x, look->z, &self->heading);
 }
 
-void fn_80104B84(UserCamera* self, CActor* actor) { self->frontActor = actor; }
+void UserCamera__SetFrontActor(UserCamera* self, CActor* actor) { self->frontActor = actor; }
 
 // Angle in degrees, or -1000 for none. The offset, which nothing here reads, is kept if the argument is -1000.
-void fn_80104B8C(UserCamera* self, float offset, float angle)
+void UserCamera__SetFrontAngleAndOffset(UserCamera* self, float offset, float angle)
 {
     self->angle = angle;
     if (offset != kUserCamUnset) self->frontOffset = offset;
 }
 
 // kUserCamReverse: looks at the player from four metres behind it and half a metre above.
-void fn_80104BA8(UserCamera* self)
+void UserCamera__UpdateReverse(UserCamera* self)
 {
     Vec3f v(0.0f, 0.0f, -4.0f);
     Vec3f* eye = &v;

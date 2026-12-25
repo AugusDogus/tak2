@@ -13,10 +13,10 @@
 #include "game/texture.h"
 #include "game/variables.h"
 
-#define kNoSetting 3.39e38f         // what Attr_ReadFloat returns for a missing value
+#define kNoSetting 3.39e38f         // what Attr__ReadFloat returns for a missing value
 
 enum {
-    kNoIntSetting = 0x7FFFFFFF,     // what Attr_ReadInt returns for a missing value
+    kNoIntSetting = 0x7FFFFFFF,     // what Attr__ReadInt returns for a missing value
     kModelLit = 0x100,              // Model::flags
     kAiParameters = 8,              // most parameters that a level gives to an AI script
     kInstanceStateCopied = 0x80,    // bits of Instance::state taken from the instance of the level
@@ -34,82 +34,82 @@ extern "C" {
 extern S32 gShadows;
 extern char gAttrReader[];          // reader of the level settings
 extern VisibilityState lbl_803D6A08;
-extern char lbl_803A8040[0x64];     // directory of the models, set by fn_802020E4, may be empty
+extern char lbl_803A8040[0x64];     // directory of the models, set by CSimple__SetModelPath, may be empty
 extern S32 lbl_804056EC;            // id of the event that an object gets when it is destroyed, 0 for none
 extern const S32 lbl_80407060;      // kChainWind
 
-// Places for the point names "dummy" to "dummy3", static in fn_80204A28, and their guards.
+// Places for the point names "dummy" to "dummy3", static in CSimple__ReadAIParameters, and their guards.
 extern Vec3f lbl_803D5568, lbl_803D5578, lbl_803D5588, lbl_803D5598;
 extern S32 lbl_80405F94, lbl_80405F98, lbl_80405F9C, lbl_80405FA0;
 
 ModelRef* LoadModel(LoadContext* files, const char* name, const char* path, int) asm("LoadModelDBL");
-Instance* FindInstance(LoadContext* files, const char* name, int, int) asm("fn_801CBA50");
+Instance* FindInstance(LoadContext* files, const char* name, int, int) asm("LoadContext__FindInstanceByName");
 Vec3f* FindPoint(LoadContext* files, const char* name, int) asm("NamedPoint__FindByName");
-CSimple* FindActor(const char* name) asm("fn_801D5A28");
+CSimple* FindActor(const char* name) asm("CActorMgr__FindSimpleByName");
 TextureAnim* CreateTextureAnim(TextureSet* set) asm("TextureAnim__CreateForSet");
 void RefreshUvFlag(TextureAnim* anim) asm("TextureAnim__RefreshUvFlag");
 void SetVarString(ts_Actor* ts, int thread, const char* name, const char* value) asm("Script__SetStringVariable");
 
-void fn_802020A8(CSimple* self, const char* name);
-int fn_80204F30(CSimple* self);
-int fn_80205190(CSimple* self, float size);
-void fn_802052A4(CSimple* self, float size);
-int fn_802053BC(CSimple* self, float size);
-void fn_802054D4(CSimple* self);
-void fn_80205600(CSimple* self, float angle);
-void fn_80205680(CSimple* self, float angle);
-void fn_80205704(CSimple* self, float angle);
-void fn_8020669C(CSimple* self, float speed);
-void fn_802066D8(CSimple* self, float speed);
-void fn_80206714(CSimple* self, float speed);
-void fn_8020679C(CSimple* self, const Vec3f* scale);
+void CSimple__SetModelName(CSimple* self, const char* name);
+int CSimple__ReadTarget(CSimple* self);
+int CSimple__SetBoxSizeX(CSimple* self, float size);
+void CSimple__SetBoxSizeY(CSimple* self, float size);
+int CSimple__SetBoxSizeZ(CSimple* self, float size);
+void CSimple__TightenBoxXZ(CSimple* self);
+void CSimple__SetAngleX(CSimple* self, float angle);
+void CSimple__SetAngleY(CSimple* self, float angle);
+void CSimple__SetAngleZ(CSimple* self, float angle);
+void CSimple__SetRotVelX(CSimple* self, float speed);
+void CSimple__SetRotVelY(CSimple* self, float speed);
+void CSimple__SetRotVelZ(CSimple* self, float speed);
+void CSimple__SetScale(CSimple* self, const Vec3f* scale);
 }
 
 // Next setting of the section, by either of two names.
-#define READ_STRING(key, oldKey) Attr_ReadString(gAttrReader, key, oldKey)
-#define READ_INT(key, oldKey) Attr_ReadInt(gAttrReader, key, oldKey)
-#define READ_FLOAT(key, oldKey) Attr_ReadFloat(gAttrReader, key, oldKey)
+#define READ_STRING(key, oldKey) Attr__ReadString(gAttrReader, key, oldKey)
+#define READ_INT(key, oldKey) Attr__ReadInt(gAttrReader, key, oldKey)
+#define READ_FLOAT(key, oldKey) Attr__ReadFloat(gAttrReader, key, oldKey)
 
 // Inlined where an actor is destroyed.
 inline ActorInterface::~ActorInterface() {}
 
 CSimple::~CSimple()
 {
-    CProtagonist* parent = (CProtagonist*)fn_80250C08(this);
+    CProtagonist* parent = (CProtagonist*)CProtagonist__GetParent(this);
     if (parent) {
         if (IsType(parent, kClass_Simple)) ((CSimple*)parent)->ProtagonistOff(this);
-        fn_80250BD4(this, 0);
+        CProtagonist__AttachTo(this, 0);
     }
     if (shadow) {
-        if (gShadows) fn_802E8364((void*)gShadows, (int*)&shadow);
+        if (gShadows) Render__DeleteShadow((void*)gShadows, (int*)&shadow);
     }
     if (lbl_804056EC) CSimple::HandleEvent(lbl_804056EC, 0, this);
 }
 
 extern "C" {
 // Sets the name.
-void fn_8020206C(CSimple* self, const char* name)
+void CSimple__SetName(CSimple* self, const char* name)
 {
     strncpy(self->name, name, sizeof(self->name));
     self->name[sizeof(self->name) - 1] = 0;
 }
 
 // Sets the name of the model.
-void fn_802020A8(CSimple* self, const char* name)
+void CSimple__SetModelName(CSimple* self, const char* name)
 {
     strncpy(self->modelName, name, sizeof(self->modelName));
     self->modelName[sizeof(self->modelName) - 1] = 0;
 }
 
 // Sets the directory that the setup loads models from. It is cut off after 31 characters.
-int fn_802020E4(void* unused, const char* path)
+int CSimple__SetModelPath(void* unused, const char* path)
 {
     strncpy(lbl_803A8040, path, sizeof(lbl_803A8040));
     lbl_803A8040[0x1F] = 0;
 }
 
 // Forgets the settings, when their file is closed.
-void fn_80202124(CSimple* self)
+void CSimple__ClearAttributes(CSimple* self)
 {
     self->hasAttributes = 0;
     self->readerArg1 = 0;
@@ -203,7 +203,7 @@ int CSimple::Simple_v45()
     activeLOD = 2;
     forceFirstFrame = 1;
     shadow = 0;
-    if (hasAttributes) instName = fn_801E1F28(gAttrReader);
+    if (hasAttributes) instName = PropertyStream__ReadInstanceName(gAttrReader);
     if (!instName) {
         CmdCon__PrintNotify(gConsole, ">>>>>>>>>>>>>>No instance name found in XML/OA entity\n<<<<<<<<<<<<<<<<");
         return 0;
@@ -230,7 +230,7 @@ int CSimple::Simple_v45()
         }
         model = *found;
         ownModel = 1;
-        fn_802020A8(this, used);
+        CSimple__SetModelName(this, used);
     } else {
         ts->unk_98 = sourceInstance->unk_98;
         ts->unk_98 = sourceInstance->unk_98;
@@ -248,7 +248,7 @@ int CSimple::Simple_v45()
             if (found) {
                 model = *found;
                 ownModel = 1;
-                fn_802020A8(this, s);
+                CSimple__SetModelName(this, s);
             }
         }
     }
@@ -259,7 +259,7 @@ int CSimple::Simple_v45()
 
     if (sourceInstance) {
         F32 sx, sy, sz, a, b, c;
-        fn_8020F088(&sourceInstance->mtx, &rot, &pos, &sx, &sy, &sz, &a, &b, &c);
+        Matrix__Decompose(&sourceInstance->mtx, &rot, &pos, &sx, &sy, &sz, &a, &b, &c);
         if (!(Abs(sx - 1.0f) >= 0.0001f)) sx = 1.0f;
         if (!(Abs(sy - 1.0f) >= 0.0001f)) sy = 1.0f;
         if (!(Abs(sz - 1.0f) >= 0.0001f)) sz = 1.0f;
@@ -332,7 +332,7 @@ int CSimple::Simple_v45()
     alphaRate = 0.0f;
     dieAtTargetAlpha = 0;
     fadeOutBeforeRemoval = 0;
-    fn_80207D58(this, "Default", 0);
+    CSimple__SetSurfaceTypeByName(this, "Default", 0);
     skipScatterUpdate = 0;
     envActiveLocked = 0;
     support = 0;
@@ -367,7 +367,7 @@ int CSimple::Simple_v45()
     scale.Set(1.0f, 1.0f, 1.0f);
     if (X(sourceScale) != 1.0f || Y(sourceScale) != 1.0f || Z(sourceScale) != 1.0f) {
         PORT_TEMP(Vec3f, one)(1.0f, 1.0f, 1.0f);
-        fn_8020679C(this, &one);
+        CSimple__SetScale(this, &one);
     }
     if (sourceInstance && (sourceInstance->flags & kInstanceHidden)) Actor_v11(1);
     ignoreInterface = 0;
@@ -393,26 +393,26 @@ int CSimple::Simple_v45()
         actorType = -1;
         // Degrees per second
         f = READ_FLOAT("simple_x_rotation", "x_rotation");
-        if (f != kNoSetting) fn_8020669C(this, Rad(f));
+        if (f != kNoSetting) CSimple__SetRotVelX(this, Rad(f));
         f = READ_FLOAT("simple_y_rotation", "y_rotation");
-        if (f != kNoSetting) fn_802066D8(this, Rad(f));
+        if (f != kNoSetting) CSimple__SetRotVelY(this, Rad(f));
         f = READ_FLOAT("simple_z_rotation", "z_rotation");
-        if (f != kNoSetting) fn_80206714(this, Rad(f));
+        if (f != kNoSetting) CSimple__SetRotVelZ(this, Rad(f));
         // Degrees
         int v = READ_INT("simple_x_init_rotation_override", "x_init_rotation_override");
         if (v != kNoIntSetting && v) {
             f = READ_FLOAT("simple_x_init_rotation", "x_init_rotation");
-            if (f != kNoSetting) fn_80205600(this, WrapPi(Rad(f)));
+            if (f != kNoSetting) CSimple__SetAngleX(this, WrapPi(Rad(f)));
         }
         v = READ_INT("simple_y_init_rotation_override", "y_init_rotation_override");
         if (v != kNoIntSetting && v) {
             f = READ_FLOAT("simple_y_init_rotation", "y_init_rotation");
-            if (f != kNoSetting) fn_80205680(this, WrapPi(Rad(f)));
+            if (f != kNoSetting) CSimple__SetAngleY(this, WrapPi(Rad(f)));
         }
         v = READ_INT("simple_z_init_rotation_override", "z_init_rotation_override");
         if (v != kNoIntSetting && v) {
             f = READ_FLOAT("simple_z_init_rotation", "z_init_rotation");
-            if (f != kNoSetting) fn_80205704(this, WrapPi(Rad(f)));
+            if (f != kNoSetting) CSimple__SetAngleZ(this, WrapPi(Rad(f)));
         }
         if (turned) {
             rot.SetRotX(angles.x);
@@ -420,9 +420,9 @@ int CSimple::Simple_v45()
             TurnY(rot, Y(angles));
             turned = 0;
         }
-        fn_80204F30(this);
+        CSimple__ReadTarget(this);
         s = READ_STRING("SurfaceType", "SurfaceType");
-        if (s && *s && strcasecmp(s, "none")) fn_80207D58(this, s, 0);
+        if (s && *s && strcasecmp(s, "none")) CSimple__SetSurfaceTypeByName(this, s, 0);
         // Stiff chains: every link after the first is pulled to its goal by a spring and moved by the wind.
         if (READ_INT("simple_stiffen_chains", "stiffen_chains") == 1 && chains) {
             ModelBoneChain* chain = chains->first;
@@ -464,7 +464,7 @@ int CSimple::Simple_v45()
         v = READ_INT("billboard", "unsupported_key");
         if (v != kNoIntSetting && v) {
             ts->flags |= kInstanceBillboardY;
-            fn_80205680(this, 0.0f);
+            CSimple__SetAngleY(this, 0.0f);
         }
     }
     if (hasAttributes) {
@@ -479,11 +479,11 @@ int CSimple::Simple_v45()
         SetSaveKind(this, SAVE_GAME_RESPAWN);
     }
     Actor_v20();
-    fn_8023CE74(this, 0.0f);
+    CActor__UpdateSecondaryModels(this, 0.0f);
     ts->UpdateBounds();
 
     if (visibilitySet != -2) {
-        fn_8023AE8C(this, visibilitySet);
+        CActor__SetVisibilitySetByIndex(this, visibilitySet);
     } else {
         int useParts = 1;
         char* set = 0;
@@ -493,7 +493,7 @@ int CSimple::Simple_v45()
             set = READ_STRING("visibility_set_specific_set", "unsupported_key");
         }
         lbl_803D6A08.useParts = useParts;
-        fn_8023AE1C(this, set);
+        CActor__SetVisibilitySetByName(this, set);
         lbl_803D6A08.useParts = 0;
     }
     Cast__AddProtagonist(gActorMgr, this);
@@ -503,7 +503,7 @@ int CSimple::Simple_v45()
     if (hasAttributes) {
         fn_801E1DFC(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "simple_info");
-        if (READ_INT("simple_non_protagonist", "non_protagonist") == 1) fn_80252418(this);
+        if (READ_INT("simple_non_protagonist", "non_protagonist") == 1) CProtagonist__DisableCollision(this);
         if (READ_INT("always_on_stage", "always_on_stage") == 1) alwaysOnStage = 1;
         fn_801E1DFC(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "animation");
@@ -515,15 +515,15 @@ int CSimple::Simple_v45()
             PORT_TEMP0(char, oldPath[0x100]);
             GetPath(oldPath);
             LoadContext__SetBasePath(&gDataPath, "environ\\");
-            fn_8023B764(this, subdir, s, script, (U16)action, 0, 0xFFFF);
+            CActor__LoadMotionFrom(this, subdir, s, script, (U16)action, 0, 0xFFFF);
             LoadContext__SetBasePath(&gDataPath, oldPath);
         }
         fn_801E1DFC(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "bounding_box");
-        if (READ_INT("bounding_x_override", "xsize_enable") == 1) fn_80205190(this, READ_FLOAT("bounding_x_size", "xsize"));
-        if (READ_INT("bounding_y_override", "ysize_enable") == 1) fn_802052A4(this, READ_FLOAT("bounding_y_size", "ysize"));
-        if (READ_INT("bounding_z_override", "zsize_enable") == 1) fn_802053BC(this, READ_FLOAT("bounding_z_size", "zsize"));
-        if (READ_INT("bounding_tight_xz", "tightxz") == 1) fn_802054D4(this);
+        if (READ_INT("bounding_x_override", "xsize_enable") == 1) CSimple__SetBoxSizeX(this, READ_FLOAT("bounding_x_size", "xsize"));
+        if (READ_INT("bounding_y_override", "ysize_enable") == 1) CSimple__SetBoxSizeY(this, READ_FLOAT("bounding_y_size", "ysize"));
+        if (READ_INT("bounding_z_override", "zsize_enable") == 1) CSimple__SetBoxSizeZ(this, READ_FLOAT("bounding_z_size", "zsize"));
+        if (READ_INT("bounding_tight_xz", "tightxz") == 1) CSimple__TightenBoxXZ(this);
         f = READ_FLOAT("bounding_x_center", "xcenter");
         if (f != kNoSetting) ShiftBox(this, Vec3f(f, 0.0f, 0.0f));
         f = READ_FLOAT("bounding_y_center", "ycenter");
@@ -541,7 +541,7 @@ int CSimple::Simple_v45()
     }
     unk_274 = 0;
     unk_278 = 0;
-    CSimple_UpdateCollisionMask(this);
+    CSimple__UpdateCollisionMask(this);
     return 1;
 }
 
@@ -565,7 +565,7 @@ void CSimple::Simple_v46()
 
 extern "C" {
 // Loads the AI script that the settings name. Returns 1 when there is none, else the result of the load.
-int fn_8020496C(CSimple* self, int arg)
+int CSimple__LoadAIScript(CSimple* self, int arg)
 {
     fn_801E1DF8(gAttrReader, self->readerArg0, self->readerArg1);
     fn_801E1DFC(gAttrReader);
@@ -576,11 +576,11 @@ int fn_8020496C(CSimple* self, int arg)
 }
 
 // Starts the AI script.
-void fn_80204A04(CSimple* self) { AnimScript__RunActorThread((char*)self->ts); }
+void CSimple__RunAIScript(CSimple* self) { AnimScript__RunActorThread((char*)self->ts); }
 
 // Gives the AI script its parameters: type, name of the variable and value of each. A parameter without a value is "" or 0.
 // Values of the types "env" (an actor), "instance" and "point" are names, the script gets the address of the object.
-void fn_80204A28(CSimple* self)
+void CSimple__ReadAIParameters(CSimple* self)
 {
     if (!self->ts->threads[TS_THREAD_AI]) return;
     fn_801E1DF8(gAttrReader, self->readerArg0, self->readerArg1);
@@ -646,7 +646,7 @@ void fn_80204A28(CSimple* self)
 
 // Reads the target: a named point or instance of the level, and the vertical speed or the height of the way there. Without
 // both of these there is no target.
-int fn_80204F30(CSimple* self)
+int CSimple__ReadTarget(CSimple* self)
 {
     self->hasTarget = 0;
     char* type = READ_STRING("target_type", "target_type");

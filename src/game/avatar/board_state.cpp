@@ -16,12 +16,12 @@ extern "C" {
 extern U32 lbl_803A150C[3];             // colours of the two players and of a tie, RGBA
 extern F32 lbl_80406F8C;                // 180 / pi
 
-void fn_8016BA98(AvatarBoardState* self);
+void AvatarBoardState__Reset(AvatarBoardState* self);
 
-int BindInt(CConsole* console, const char* group, const char* name, S32* value, int, int, int, int) asm("fn_801C26E8");
-int PlaySound(const char* name, float volume, void** sound, float pitch) asm("Sfx_Play2D");
-Vec3f BoneStart(CActor* actor, int bone) asm("fn_8023BAB8");            // model space
-Vec3f BoneEnd(CActor* actor, int bone) asm("fn_8023BA5C");              // model space
+int BindInt(CConsole* console, const char* group, const char* name, S32* value, int, int, int, int) asm("VarInt__CreateSigned");
+int PlaySound(const char* name, float volume, void** sound, float pitch) asm("Sfx__Play2D");
+Vec3f BoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");            // model space
+Vec3f BoneEnd(CActor* actor, int bone) asm("CActor__GetBoneEndModelPos");              // model space
 }
 
 enum { ITEM_FEATHERS = 3 };             // AvatarItem
@@ -76,15 +76,15 @@ AvatarBoardState::AvatarBoardState(CAvatar* avatar, AvatarModeBoard* mode)
 
 AvatarBoardState::~AvatarBoardState()
 {
-    SfxLoop_Stop(&sounds[5]);
-    SfxLoop_Stop(&sounds[6]);
-    SfxLoop_Stop(&sounds[0]);
-    SfxLoop_Stop(&sounds[1]);
-    SfxLoop_Stop(&sounds[3]);
-    SfxLoop_Stop(&sounds[4]);
-    SfxLoop_Stop(&sounds[2]);
-    SfxLoop_Stop(&sounds[7]);
-    fn_80177B80((char*)&tracker, 2);
+    SfxLoop__Stop(&sounds[5]);
+    SfxLoop__Stop(&sounds[6]);
+    SfxLoop__Stop(&sounds[0]);
+    SfxLoop__Stop(&sounds[1]);
+    SfxLoop__Stop(&sounds[3]);
+    SfxLoop__Stop(&sounds[4]);
+    SfxLoop__Stop(&sounds[2]);
+    SfxLoop__Stop(&sounds[7]);
+    AvatarTrickTracker__dtor((char*)&tracker, 2);
 }
 
 // Puts the avatar at the origin, at rest and without a rotation: the zeroed position also serves as the angles.
@@ -103,27 +103,27 @@ void AvatarBoardState::AvatarBoardState_v28()
 void AvatarBoardState::Init()
 {
     char path[0x80];
-    fn_80068070(gWorld, path, "snow");
-    fn_801C1D78(gConsole, "snow");
-    fn_801C211C(gConsole, "snow", path);
+    CWorld__GetLevelFilePath(gWorld, path, "snow");
+    CmdCon__RemoveContext(gConsole, "snow");
+    CmdCon__SetContextScriptPath(gConsole, "snow", path);
     turboSpeedMultiplier = 0.2f;
-    CConsole_BindFloat(1.0f, gConsole, "snow", "turboSpeedMultiplier", &turboSpeedMultiplier, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, "snow", "turboSpeedMultiplier", &turboSpeedMultiplier, 0, 0, -1, 0);
     adrenalineMaxScore = 20000;
     BindInt(gConsole, "snow", "adrenalineMaxScore", &adrenalineMaxScore, 0, 0, -1, 0);
     adrenalineDrainPerSecond = 0.2f;
-    CConsole_BindFloat(1.0f, gConsole, "snow", "adrenalineDrainPerSecond", &adrenalineDrainPerSecond, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, "snow", "adrenalineDrainPerSecond", &adrenalineDrainPerSecond, 0, 0, -1, 0);
     driftSpeed = 2.5f;
-    CConsole_BindFloat(1.0f, gConsole, "snow", "driftSpeed", &driftSpeed, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, "snow", "driftSpeed", &driftSpeed, 0, 0, -1, 0);
     featherMultiplier2 = 8000;
     BindInt(gConsole, "snow", "featherMultiplier2", &featherMultiplier2, 0, 0, -1, 0);
     featherMultiplier3 = 16000;
     BindInt(gConsole, "snow", "featherMultiplier3", &featherMultiplier3, 0, 0, -1, 0);
     featherMultiplier4 = 32000;
     BindInt(gConsole, "snow", "featherMultiplier4", &featherMultiplier4, 0, 0, -1, 0);
-    CConsole_ExecVarFile(gConsole, "snow");
-    fn_801C1D78(gConsole, "snow");
+    CConsole__ExecVarFile(gConsole, "snow");
+    CmdCon__RemoveContext(gConsole, "snow");
     AvatarBoardState_v29();
-    fn_8016BA98(this);
+    AvatarBoardState__Reset(this);
     AvatarInputMap& map = inputs;
     map.stick = &on_F0;
     map.handlers[4][0] = &on_100;
@@ -135,7 +135,7 @@ void AvatarBoardState::Init()
 }
 
 // Resets the ride and lays out the texts of the HUD in the half of the screen that belongs to the player, 240 pixels high.
-extern "C" void fn_8016BA98(AvatarBoardState* self)
+extern "C" void AvatarBoardState__Reset(AvatarBoardState* self)
 {
     self->slope = 150.0f;
     self->slopeFlags = 0;
@@ -192,16 +192,16 @@ extern "C" void fn_8016BA98(AvatarBoardState* self)
     self->scoreText.SetText("");
     self->scoreText.Draw();
 
-    fn_80177BC0(&self->tracker);
+    AvatarTrickTracker__ClearScore(&self->tracker);
     self->unk_934 = 0.0f;
     self->unk_938 = 10.0f;
     self->airTime = 0.0f;
     self->unk_93C = 0;
-    fn_80177BD4(&self->tracker);
+    AvatarTrickTracker__Clear(&self->tracker);
     if (self->avatar->snowTrack) {
-        fn_802F59D4(self->avatar->snowTrack);
+        TireTrack__FreePiece(self->avatar->snowTrack);
         // The last player clears the tracks of all.
-        if ((U32)self->avatar->playerIndex + 1 == gWorld->setup->numPlayers) fn_802F7158(gTracks);
+        if ((U32)self->avatar->playerIndex + 1 == gWorld->setup->numPlayers) TireTrackMgr__FreeAllPieces(gTracks);
     }
     self->unk_960 = 0;
 }
@@ -221,12 +221,12 @@ void AvatarBoardState::Place(Vec3f* pos, float heading)
     wasGrounded = 0;
     unk_960 = 0;
     AvatarTrickTracker* tricks = &tracker;
-    fn_80177C6C(tricks, 0);
-    fn_80177F34(tricks, 0.0f, 0);
-    fn_80177F34(tricks, 0.0f, 1);
-    fn_80177F34(tricks, 0.0f, 2);
+    AvatarTrickTracker__Reset(tricks, 0);
+    AvatarTrickTracker__SetAngle(tricks, 0.0f, 0);
+    AvatarTrickTracker__SetAngle(tricks, 0.0f, 1);
+    AvatarTrickTracker__SetAngle(tricks, 0.0f, 2);
     Vec3f angles(0.0f, 0.0f, 0.0f);
-    fn_8016F8F8(this, &angles);
+    AvatarBoardState__RotateModel(this, &angles);
     tricks->enabled = 1;
     ZeroVec(velocity);
     Vec3f origin;
@@ -238,7 +238,7 @@ void AvatarBoardState::Place(Vec3f* pos, float heading)
     MathUtil__OffsetPointXZByAngle(heading * lbl_80406F8C + 90.0f, 1.0f, &origin, &forward);
     SetY(forward, 0.0f);
     NormFast(forward);
-    fn_80173DE4(this, forward, up);
+    AvatarBoardState__SetOrientation(this, forward, up);
     roll = 0.0f;
     pitch = 0.0f;
     flipped = 0;
@@ -246,8 +246,8 @@ void AvatarBoardState::Place(Vec3f* pos, float heading)
     warningText.Hide();
     warningText.Draw();
     unk_A10 = 0.0f;
-    SfxLoop_Stop(&sounds[4]);
-    fn_80050A04(avatar->playerIndex);
+    SfxLoop__Stop(&sounds[4]);
+    BoardMeter__Create(avatar->playerIndex);
     unk_93C = 0;
     airTime = 0.0f;
     unk_938 = 10.0f;
@@ -259,13 +259,13 @@ void AvatarBoardState::AvatarState_v03()
     if (avatar->unk_636C > 0) {
         avatar->Actor_v11(1);
         avatar->stunTime = 1.0f;
-        fn_8010F108(avatar, 0);
-        ParticleEffect_Spawn("TakAppear", &avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        CAvatar__EnableControl(avatar, 0);
+        ParticleEffect__Spawn("TakAppear", &avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         void* sound;
         PlaySound("tak_respawn", 1.0f, &sound, 0.0f);
         Sound__SetHandleVolumeAndPitch(sound, 1.0f, 1.0f);
         if (sound) VoiceHandle__Destroy(sound, 3);
-        fn_80118C20((char*)(CAvatar*)avatar);
+        PlayRespawnVoiceOver((char*)(CAvatar*)avatar);
     }
     avatar->unk_636C++;
 }
@@ -277,7 +277,7 @@ void AvatarBoardState::AvatarState_v04()
         Approach(avatar->stunTime, 0.0f, gTime.dt);
         if (avatar->stunTime == 0.0f) {
             avatar->Actor_v11(0);
-            fn_8010F108(avatar, 1);
+            CAvatar__EnableControl(avatar, 1);
         }
     }
 }
@@ -297,9 +297,9 @@ void BoardWallSplatRepel(AvatarBoardState* self)
     AvatarTrickTracker* tricks = &self->tracker;
     self->avatar->vel.Zero();
     self->velocity.Zero();
-    fn_80177E74(tricks, 0, 0.0f);
-    fn_80177E74(tricks, 1, 0.0f);
-    fn_80177E74(tricks, 2, 0.0f);
+    AvatarTrickTracker__TurnTo(tricks, 0, 0.0f);
+    AvatarTrickTracker__TurnTo(tricks, 1, 0.0f);
+    AvatarTrickTracker__TurnTo(tricks, 2, 0.0f);
     self->unk_944 = 0;
     self->velocity.x = -2.0f;
 }
@@ -310,7 +310,7 @@ void GetBoardProneOrientation(AvatarBoardState* self, int thread)
     Vec3f end = BoneEnd(self->avatar, self->avatar->spineBone);
     float z = end.z;
     Vec3f start = BoneStart(self->avatar, self->avatar->spineBone);
-    if (z > start.z) fn_8011507C((char*)(CAvatar*)self->avatar, 1, thread);
-    else fn_8011507C((char*)(CAvatar*)self->avatar, 0, thread);
+    if (z > start.z) AvatarPushInt((char*)(CAvatar*)self->avatar, 1, thread);
+    else AvatarPushInt((char*)(CAvatar*)self->avatar, 0, thread);
 }
 }

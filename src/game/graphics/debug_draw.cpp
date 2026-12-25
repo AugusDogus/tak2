@@ -25,15 +25,15 @@ enum DebugColor {
 
 extern "C" {
 void QueueLine(const Vec3f& a, const Vec3f& b, const Color* color) asm("DebugDraw__QueueLine");
-void DrawPoint(const Vec3f& p, float size, const Color* color) asm("fn_802B58C0");      // does nothing in this build
-void DrawSphere(const Vec3f& center, float radius, const Color* color) asm("fn_802B58C4");
-void DrawCapsule(const Vec3f& a, const Vec3f& b, float radius, const Color* color) asm("fn_802B5C64");
-void fn_801BF34C(int color, Color* out);
+void DrawPoint(const Vec3f& p, float size, const Color* color) asm("DebugDraw__Point_802B58C0");      // does nothing in this build
+void DrawSphere(const Vec3f& center, float radius, const Color* color) asm("DebugDraw__Sphere_802B58C4");
+void DrawCapsule(const Vec3f& a, const Vec3f& b, float radius, const Color* color) asm("DebugDraw__Capsule");
+void DebugDraw__GetColor(int color, Color* out);
 
 // Line.
-void fn_801BDA74(const Vec3f& a, const Vec3f& b, int color) {
+void DebugDraw__Line_801BDA74(const Vec3f& a, const Vec3f& b, int color) {
     Color c;
-    fn_801BF34C(color, &c);
+    DebugDraw__GetColor(color, &c);
     QueueLine(a, b, &c);
 }
 
@@ -48,16 +48,16 @@ void DebugDraw__LineRgb(const Vec3f& a, const Vec3f& b, const Vec3f& rgb) {
 }
 
 // Point.
-void fn_801BDB48(const Vec3f& p, int color, float size) {
+void DebugDraw__Point_801BDB48(const Vec3f& p, int color, float size) {
     Color c;
-    fn_801BF34C(color, &c);
+    DebugDraw__GetColor(color, &c);
     DrawPoint(p, size, &c);
 }
 
 // Sphere.
-void fn_801BDB9C(const Vec3f& center, int color, float radius) {
+void DebugDraw__Sphere_801BDB9C(const Vec3f& center, int color, float radius) {
     Color c;
-    fn_801BF34C(color, &c);
+    DebugDraw__GetColor(color, &c);
     DrawSphere(center, radius, &c);
 }
 
@@ -74,21 +74,21 @@ void fn_801BDB9C(const Vec3f& center, int color, float radius) {
     c[7].Set(hi.x, hi.y, hi.z)
 
 #define DRAW_BOX_EDGES(c, color) \
-    fn_801BDA74(c[0], c[1], color); \
-    fn_801BDA74(c[1], c[3], color); \
-    fn_801BDA74(c[3], c[2], color); \
-    fn_801BDA74(c[2], c[0], color); \
-    fn_801BDA74(c[4], c[5], color); \
-    fn_801BDA74(c[5], c[7], color); \
-    fn_801BDA74(c[7], c[6], color); \
-    fn_801BDA74(c[6], c[4], color); \
-    fn_801BDA74(c[0], c[4], color); \
-    fn_801BDA74(c[1], c[5], color); \
-    fn_801BDA74(c[2], c[6], color); \
-    fn_801BDA74(c[3], c[7], color)
+    DebugDraw__Line_801BDA74(c[0], c[1], color); \
+    DebugDraw__Line_801BDA74(c[1], c[3], color); \
+    DebugDraw__Line_801BDA74(c[3], c[2], color); \
+    DebugDraw__Line_801BDA74(c[2], c[0], color); \
+    DebugDraw__Line_801BDA74(c[4], c[5], color); \
+    DebugDraw__Line_801BDA74(c[5], c[7], color); \
+    DebugDraw__Line_801BDA74(c[7], c[6], color); \
+    DebugDraw__Line_801BDA74(c[6], c[4], color); \
+    DebugDraw__Line_801BDA74(c[0], c[4], color); \
+    DebugDraw__Line_801BDA74(c[1], c[5], color); \
+    DebugDraw__Line_801BDA74(c[2], c[6], color); \
+    DebugDraw__Line_801BDA74(c[3], c[7], color)
 
 // Box, turned by `rot` and then moved by `offset`; either may be null.
-void fn_801BDBF0(const Vec3f& lo, const Vec3f& hi, const Mtx33* rot, const Vec3f* offset, int color) {
+void DebugDraw__Box(const Vec3f& lo, const Vec3f& hi, const Mtx33* rot, const Vec3f* offset, int color) {
     Vec3f corners[8];
     SET_BOX_CORNERS(corners, lo, hi);
     if (rot) {
@@ -101,7 +101,7 @@ void fn_801BDBF0(const Vec3f& lo, const Vec3f& hi, const Mtx33* rot, const Vec3f
 }
 
 // Box in the space of `mtx`.
-void fn_801BDE90(const Vec3f& lo, const Vec3f& hi, const Mtx44& mtx, int color) {
+void DebugDraw__BoxTransformed(const Vec3f& lo, const Vec3f& hi, const Mtx44& mtx, int color) {
     Vec3f corners[8];
     SET_BOX_CORNERS(corners, lo, hi);
     for (int i = 0; i < 8; i++) corners[i] = mtx.Transform(corners[i]);
@@ -111,13 +111,13 @@ void fn_801BDE90(const Vec3f& lo, const Vec3f& hi, const Mtx44& mtx, int color) 
 // Line from p along dir * scale with a point at its end.
 void DebugDraw__Vector(const Vec3f& p, const Vec3f& dir, int color, float scale) {
     Vec3f end = p + dir * scale;
-    fn_801BDA74(p, end, color);
-    fn_801BDB48(end, color, 0.05f);
+    DebugDraw__Line_801BDA74(p, end, color);
+    DebugDraw__Point_801BDB48(end, color, 0.05f);
 }
 
 // Point of a surface: its normal forwards and backwards, each `size` long, and in the plane a cross in a square of
 // twice that size.
-void fn_801BE16C(const Vec3f& p, const Vec3f& normal, int frontColor, int backColor, int planeColor, float size) {
+void DebugDraw__SurfacePoint(const Vec3f& p, const Vec3f& normal, int frontColor, int backColor, int planeColor, float size) {
     Vec3f u, n, v;
     float l = sqrtf(normal.y * normal.y + normal.z * normal.z);
     if (IsZero(l, 1.0f)) {
@@ -132,29 +132,29 @@ void fn_801BE16C(const Vec3f& p, const Vec3f& normal, int frontColor, int backCo
     u *= size;
     n = normal * size;
     v *= size;
-    fn_801BDA74(p, p + n, frontColor);
-    fn_801BDA74(p, p - n, backColor);
-    fn_801BDA74(p - u, p + u, planeColor);
-    fn_801BDA74(p - v, p + v, planeColor);
-    fn_801BDA74(p - v - u, p - v + u, planeColor);
-    fn_801BDA74(p + v - u, p + v + u, planeColor);
-    fn_801BDA74(p - v - u, p + v - u, planeColor);
-    fn_801BDA74(p - v + u, p + v + u, planeColor);
+    DebugDraw__Line_801BDA74(p, p + n, frontColor);
+    DebugDraw__Line_801BDA74(p, p - n, backColor);
+    DebugDraw__Line_801BDA74(p - u, p + u, planeColor);
+    DebugDraw__Line_801BDA74(p - v, p + v, planeColor);
+    DebugDraw__Line_801BDA74(p - v - u, p - v + u, planeColor);
+    DebugDraw__Line_801BDA74(p + v - u, p + v + u, planeColor);
+    DebugDraw__Line_801BDA74(p - v - u, p + v - u, planeColor);
+    DebugDraw__Line_801BDA74(p - v + u, p + v + u, planeColor);
 }
 
 // In fact a capsule: the ends are half spheres.
 void DebugDraw__Cylinder(const Vec3f& a, const Vec3f& b, int color, float radius) {
     Color c;
-    fn_801BF34C(color, &c);
+    DebugDraw__GetColor(color, &c);
     DrawCapsule(a, b, radius, &c);
 }
 
 // Triangle as an inner triangle with lines from its corners to a, b and c. The distance between the sides is `inset`, at
 // most the part `fraction` (0 to 1) of the radius of the inscribed circle. A triangle with a side of length 0 is only
 // outlined.
-void fn_801BE82C(const Vec3f& a, const Vec3f& b, const Vec3f& c, int color, float inset, float fraction) {
+void DebugDraw__Triangle(const Vec3f& a, const Vec3f& b, const Vec3f& c, int color, float inset, float fraction) {
     Color rgba;
-    fn_801BF34C(color, &rgba);
+    DebugDraw__GetColor(color, &rgba);
     Vec3f ab = b - a;
     Vec3f bc = c - b;
     Vec3f ca = a - c;
@@ -195,17 +195,17 @@ void fn_801BE82C(const Vec3f& a, const Vec3f& b, const Vec3f& c, int color, floa
     m.SetCol(2, normal);
     m.SetCol(0, ab + ca);
     m.SetCol(1, Cross(normal, ab));
-    if (fn_8020CBE0(&m, &inverse)) innerA = a + inward * inverse;
+    if (Matrix3__Invert(&m, &inverse)) innerA = a + inward * inverse;
     else innerA = a;
     Vec3f innerB;
     m.SetCol(0, bc + ab);
     m.SetCol(1, Cross(normal, bc));
-    if (fn_8020CBE0(&m, &inverse)) innerB = b + inward * inverse;
+    if (Matrix3__Invert(&m, &inverse)) innerB = b + inward * inverse;
     else innerB = b;
     Vec3f innerC;
     m.SetCol(0, ca + bc);
     m.SetCol(1, Cross(normal, ca));
-    if (fn_8020CBE0(&m, &inverse)) innerC = c + inward * inverse;
+    if (Matrix3__Invert(&m, &inverse)) innerC = c + inward * inverse;
     else innerC = c;
     QueueLine(a, innerA, &rgba);
     QueueLine(b, innerB, &rgba);
@@ -216,7 +216,7 @@ void fn_801BE82C(const Vec3f& a, const Vec3f& b, const Vec3f& c, int color, floa
 }
 
 // The bytes of a DebugColor. Any other number is an opaque black.
-void fn_801BF34C(int color, Color* out) {
+void DebugDraw__GetColor(int color, Color* out) {
     memset(out, 0, sizeof(Color));
     out->a = 255;
     switch (color) {

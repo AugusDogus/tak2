@@ -10,30 +10,30 @@
 #include "game/world.h"
 
 extern "C" {
-void fn_8006D900(CWorld* self, float music, float sfx, int duckMusic, int duckSfx);
+void CWorld__DuckVolume(CWorld* self, float music, float sfx, int duckMusic, int duckSfx);
 
 // The names are pointers here.
-int AddSoundAlias(CSoundMgr* sound, const char* alias, char* group) asm("fn_8025C888");
-int AddSoundGroup(CSoundMgr* sound, const char* name, int voices, int reclaim) asm("fn_8025C378");
-Sfx3DPlayer* CreateSfx3DPlayer(CSoundMgr* sound, const char* name, const char* group) asm("fn_8025D1F4");
-int RemoveSoundGroup(CSoundMgr* sound, const char* name) asm("fn_8025CD2C");
-char* GetSfx3DGroupName() asm("fn_801C0F74");
-Sound3DParams* GetSound3DParams(Sfx3DPlayer* player) asm("fn_802640DC");
+int AddSoundAlias(CSoundMgr* sound, const char* alias, char* group) asm("Audio__CreateSoundGroupAlias");
+int AddSoundGroup(CSoundMgr* sound, const char* name, int voices, int reclaim) asm("Audio__CreateSoundGroup3D");
+Sfx3DPlayer* CreateSfx3DPlayer(CSoundMgr* sound, const char* name, const char* group) asm("Audio__CreateSfx3DPlayer");
+int RemoveSoundGroup(CSoundMgr* sound, const char* name) asm("Audio__DestroySoundGroup");
+char* GetSfx3DGroupName() asm("Sfx__Get3DGroupName");
+Sound3DParams* GetSound3DParams(Sfx3DPlayer* player) asm("Sfx3DPlayer__GetParams");
 int DestroySfxPlayer(CSoundMgr* sound, void* player, int) asm("Audio__DestroySfxPlayer");
 int PushListener(CSoundMgr* sound, CCameraMgr* view) asm("Audio__PushLevelScope");
 int PopAllListeners(CSoundMgr* sound) asm("Audio__PopAllLevelScopes");
 PersistentEntry* FindNextValue(PersistentData* data, const char* name, const char* key, int level, int value, int match,
-                               PersistentEntry* after) asm("fn_80055084");
+                               PersistentEntry* after) asm("PersistentData__FindNext");
 }
 
 // Opens the sound bank of the level, <first letter>\<name>, and one listener for each player.
 // (For the level "none" the path is not set.)
-extern "C" int fn_8006D1E4(CWorld* self) {
+extern "C" int CWorld__InitSound(CWorld* self) {
     char path[0x80];
     char name[0x80];
     strcpy(name, gLevels[self->setup->level].name);
     if (strcasecmp(name, "none")) sprintf(path, "%1.1s\\%s", name, name);
-    Sfx_Init3D(path, 25, 16);
+    Sfx__Init3D(path, 25, 16);
     AddSoundAlias(gSound, "EnvironmentalAI", GetSfx3DGroupName());
     AddSoundGroup(gSound, "Plants", 4, 3);
     Sfx3DPlayer* plants = CreateSfx3DPlayer(gSound, "plants", "Plants");
@@ -45,56 +45,56 @@ extern "C" int fn_8006D1E4(CWorld* self) {
 }
 
 // How the first 20 surface types change a sound behind them (volume, pitch), and the environment sounds of the level.
-extern "C" void fn_8006D308(CWorld* self) {
-    fn_801C07C0(0, 0.5f, 1.0f);
-    fn_801C07C0(1, 0.75f, 1.0f);
-    fn_801C07C0(2, 0.5f, 1.0f);
-    fn_801C07C0(3, 0.75f, 1.0f);
-    fn_801C07C0(4, 0.5f, 1.0f);
-    fn_801C07C0(5, 0.5f, 1.0f);
-    fn_801C07C0(6, 0.4f, 1.0f);
-    fn_801C07C0(7, 0.4f, 1.0f);
-    fn_801C07C0(8, 0.5f, 1.0f);
-    fn_801C07C0(9, 0.5f, 1.0f);
-    fn_801C07C0(10, 0.5f, 1.0f);
-    fn_801C07C0(11, 0.5f, 1.0f);
-    fn_801C07C0(12, 0.9f, 1.0f);
-    fn_801C07C0(13, 0.9f, 1.0f);
-    fn_801C07C0(14, 0.5f, 1.0f);
-    fn_801C07C0(15, 0.5f, 1.0f);
-    fn_801C07C0(16, 1.0f, 1.0f);
-    fn_801C07C0(17, 1.0f, 1.0f);
-    fn_801C07C0(18, 1.0f, 1.0f);
-    fn_801C07C0(19, 0.9f, 1.0f);
-    fn_801C07C0(19, 1.0f, 1.0f);        // replaces the line before
-    fn_801C0790(1);
+extern "C" void CWorld__InitSoundOcclusion(CWorld* self) {
+    Sfx__SetSurfaceOcclusion(0, 0.5f, 1.0f);
+    Sfx__SetSurfaceOcclusion(1, 0.75f, 1.0f);
+    Sfx__SetSurfaceOcclusion(2, 0.5f, 1.0f);
+    Sfx__SetSurfaceOcclusion(3, 0.75f, 1.0f);
+    Sfx__SetSurfaceOcclusion(4, 0.5f, 1.0f);
+    Sfx__SetSurfaceOcclusion(5, 0.5f, 1.0f);
+    Sfx__SetSurfaceOcclusion(6, 0.4f, 1.0f);
+    Sfx__SetSurfaceOcclusion(7, 0.4f, 1.0f);
+    Sfx__SetSurfaceOcclusion(8, 0.5f, 1.0f);
+    Sfx__SetSurfaceOcclusion(9, 0.5f, 1.0f);
+    Sfx__SetSurfaceOcclusion(10, 0.5f, 1.0f);
+    Sfx__SetSurfaceOcclusion(11, 0.5f, 1.0f);
+    Sfx__SetSurfaceOcclusion(12, 0.9f, 1.0f);
+    Sfx__SetSurfaceOcclusion(13, 0.9f, 1.0f);
+    Sfx__SetSurfaceOcclusion(14, 0.5f, 1.0f);
+    Sfx__SetSurfaceOcclusion(15, 0.5f, 1.0f);
+    Sfx__SetSurfaceOcclusion(16, 1.0f, 1.0f);
+    Sfx__SetSurfaceOcclusion(17, 1.0f, 1.0f);
+    Sfx__SetSurfaceOcclusion(18, 1.0f, 1.0f);
+    Sfx__SetSurfaceOcclusion(19, 0.9f, 1.0f);
+    Sfx__SetSurfaceOcclusion(19, 1.0f, 1.0f);        // replaces the line before
+    Sfx__SetOcclusionEnabled(1);
     Sound__RegisterEnvSoundTables((int)(DatabaseFile*)gLevelDbl[0]);
-    fn_801C093C();
+    Sound__BuildEnvSoundTrees();
 }
 
-// Undoes fn_8006D1E4.
-extern "C" void fn_8006D4A8(CWorld* self) {
-    fn_8025B694(gSound, 1);
+// Undoes CWorld__InitSound.
+extern "C" void CWorld__ShutdownSound(CWorld* self) {
+    Audio__StopAll(gSound, 1);
     DestroySfxPlayer(gSound, self->environmentSounds, 0);
     self->environmentSounds = 0;
     RemoveSoundGroup(gSound, "Plants");
     RemoveSoundGroup(gSound, "EnvironmentalAI");
-    fn_801C0708();
+    Sfx__Shutdown3D();
     PopAllListeners(gSound);
 }
 
 // Starts the music of the level. restart: ends the current music first, over a second.
-extern "C" void fn_8006D520(CWorld* self, int restart) {
+extern "C" void CWorld__StartMusic(CWorld* self, int restart) {
     if (restart) {
-        fn_802602B8(&gSound->music, 1.0f);
+        StreamQueue__FadeOut(&gSound->music, 1.0f);
         MusicStreamQueue* queue = &gSound->music;
         queue->cycle = 0;
         queue->delayFrames = 30;
     }
-    fn_802605D0(&gSound->music, gGame->setup.musicVolume);
+    StreamQueue__SetVolume(&gSound->music, gGame->setup.musicVolume);
     StreamQueue__ClearPending(&gSound->music);
     const char* music = gLevels[self->setup->level].music;
-    if (strlen(music)) fn_8025DC20((char*)&gSound->music, music, 1, 4.0f, 0.0f);
+    if (strlen(music)) MusicStreamQueue__Queue((char*)&gSound->music, music, 1, 4.0f, 0.0f);
 }
 
 // Flags of a voice-over. Without one it is VOICE_INTERRUPT.
@@ -127,10 +127,10 @@ static inline int NumVoiceOvers(CSoundMgr* sound) { return (sound->dialog.stream
 
 // Plays a voice-over line; returns 0 if the flags forbid it. Counts the line and lowers the music.
 // voiceOverLocked says that the last line had VOICE_YIELDS; a line that stops such a one ignores its own limit.
-extern "C" int fn_8006D5D8(CWorld* self, const char* name, unsigned flags) {
+extern "C" int CWorld__PlayVoiceOver(CWorld* self, const char* name, unsigned flags) {
     int play = 1;
     int stop = 0;
-    PersistentEntry* entry = (PersistentEntry*)fn_80055060(&gGame->persistentData, "voiceover", name, -1, 0, MATCH_NAME | MATCH_KEY);
+    PersistentEntry* entry = (PersistentEntry*)PersistentData__FindFirst(&gGame->persistentData, "voiceover", name, -1, 0, MATCH_NAME | MATCH_KEY);
     int value = 0;
     if (entry) value = entry->value;
     int count = value & 0xFF;
@@ -163,12 +163,12 @@ extern "C" int fn_8006D5D8(CWorld* self, const char* name, unsigned flags) {
     } else if (flags & VOICE_INTERRUPT) {
         stop = 1;
     }
-    if (stop) fn_802602B8(&gSound->dialog, 0.0f);
+    if (stop) StreamQueue__FadeOut(&gSound->dialog, 0.0f);
     if (play) {
         float reverb;
         if (flags & VOICE_REVERB) reverb = 1.0f;
         else reverb = 0.0f;
-        fn_80261150((char*)&gSound->dialog, (char*)name, 0, 0.0f, reverb);
+        DialogStreamQueue__Queue((char*)&gSound->dialog, (char*)name, 0, 0.0f, reverb);
         if (entry || (flags & VOICE_COUNTED)) {
             count++;
             if (count > 0xFF) count = 0xFF;
@@ -178,15 +178,15 @@ extern "C" int fn_8006D5D8(CWorld* self, const char* name, unsigned flags) {
         }
         if (flags & VOICE_YIELDS) self->voiceOverLocked = 1;
         else self->voiceOverLocked = 0;
-        if (!(flags & VOICE_NO_DUCKING)) fn_8006D900(self, 0.5f, 0.6f, 1, 0);
+        if (!(flags & VOICE_NO_DUCKING)) CWorld__DuckVolume(self, 0.5f, 0.6f, 1, 0);
         return 1;
     }
     return 0;
 }
 
 // Sets the play count of all voice-overs with this scope back to 0.
-extern "C" void fn_8006D858(CWorld* self, int scope) {
-    for (PersistentEntry* entry = (PersistentEntry*)fn_80055060(&gGame->persistentData, "voiceover", "", -1, 0, MATCH_NAME); entry;
+extern "C" void CWorld__ResetVoiceOverCounts(CWorld* self, int scope) {
+    for (PersistentEntry* entry = (PersistentEntry*)PersistentData__FindFirst(&gGame->persistentData, "voiceover", "", -1, 0, MATCH_NAME); entry;
          entry = FindNextValue(&gGame->persistentData, "voiceover", "", -1, 0, MATCH_NAME, entry)) {
         int value = entry->value & VOICE_SCOPE_MASK;
         if (value == scope) entry->value = value;
@@ -195,7 +195,7 @@ extern "C" void fn_8006D858(CWorld* self, int scope) {
 }
 
 // Lowers the music or the sound effects to a part of their volume until the voice-over ends.
-extern "C" void fn_8006D900(CWorld* self, float music, float sfx, int duckMusic, int duckSfx) {
+extern "C" void CWorld__DuckVolume(CWorld* self, float music, float sfx, int duckMusic, int duckSfx) {
     if (!duckMusic && !duckSfx) return;
     if (duckMusic) self->duckFlags = (self->duckFlags & ~(DUCK_MUSIC_WAIT | DUCK_MUSIC_UP)) | DUCK_MUSIC_DOWN;
     if (duckSfx) self->duckFlags = (self->duckFlags & ~(DUCK_SFX_WAIT | DUCK_SFX_UP)) | DUCK_SFX_DOWN;
@@ -204,7 +204,7 @@ extern "C" void fn_8006D900(CWorld* self, float music, float sfx, int duckMusic,
 }
 
 // Moves the lowered volumes, once per frame. Each way takes half a second.
-extern "C" void fn_8006D948(CWorld* self) {
+extern "C" void CWorld__UpdateDucking(CWorld* self) {
     if (self->duckFlags == 0) return;
     float dt = gTime.dt;
     if (dt == 0.0f) return;
@@ -212,7 +212,7 @@ extern "C" void fn_8006D948(CWorld* self) {
     if (self->duckFlags & DUCK_MUSIC_DOWN) {
         full = gGame->setup.musicVolume;
         speed = (1.0f - self->duckMusic) * full * 2.0f;
-        volume = fn_8025BC04(gSound) - speed * dt;
+        volume = Audio__GetMasterMusicVolume(gSound) - speed * dt;
         low = self->duckMusic * full;
         if (volume <= low) {
             volume = low;
@@ -223,7 +223,7 @@ extern "C" void fn_8006D948(CWorld* self) {
     if (self->duckFlags & DUCK_SFX_DOWN) {
         full = gGame->setup.sfxVolume;
         speed = (1.0f - self->duckSfx) * full * 2.0f;
-        volume = fn_8025BB94(gSound) - speed * dt;
+        volume = Audio__GetMasterSfxVolume(gSound) - speed * dt;
         low = self->duckSfx * full;
         if (volume <= low) {
             volume = low;
@@ -240,7 +240,7 @@ extern "C" void fn_8006D948(CWorld* self) {
     if (self->duckFlags & DUCK_MUSIC_UP) {
         full = gGame->setup.musicVolume;
         speed = (1.0f - self->duckMusic) * full * 2.0f;
-        volume = speed * dt + fn_8025BC04(gSound);
+        volume = speed * dt + Audio__GetMasterMusicVolume(gSound);
         if (volume >= full) {
             volume = full;
             self->duckFlags &= ~DUCK_MUSIC_UP;
@@ -250,7 +250,7 @@ extern "C" void fn_8006D948(CWorld* self) {
     if (self->duckFlags & DUCK_SFX_UP) {
         full = gGame->setup.sfxVolume;
         speed = (1.0f - self->duckSfx) * full * 2.0f;
-        volume = speed * dt + fn_8025BB94(gSound);
+        volume = speed * dt + Audio__GetMasterSfxVolume(gSound);
         if (volume >= full) {
             volume = full;
             self->duckFlags &= ~DUCK_SFX_UP;

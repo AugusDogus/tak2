@@ -4,7 +4,7 @@
 #include "game/menu.h"
 
 // The size of the two images of the bar next to each other. Not written as a member, that would put the vtable into this file.
-extern "C" void fn_8017D588(UnusedStatusScreen* self)
+extern "C" void UnusedStatusScreen__Reset(UnusedStatusScreen* self)
 {
     self->MenuItem::Reset();
     self->SetSize((float)self->sprites[0].props.imageWidth + (float)self->sprites[1].props.imageWidth,

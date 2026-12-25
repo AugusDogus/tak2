@@ -20,14 +20,14 @@ extern "C" {
 extern const U32 lbl_80406F94, lbl_80406F9C, lbl_80406FDC, lbl_80406FE8, lbl_80406FFC, lbl_80407018, lbl_80407034, lbl_80407048,
     lbl_80407050;
 
-int fn_8021EF84(CStageEntity* a, CStageEntity* b, GP(Contact)* out, MarkPool* pool);
-int fn_802203CC(CStageEntity* tree, CStageEntity* single, int treeFirst, GP(Contact)* out, MarkPool* pool);
-void fn_80220564(Contact* contact, CollisionInterface* node, CollisionShape* shape, int nodeFirst, MarkPool* pool);
-int fn_80222848(CStageEntity* a, CStageEntity* b, GP(Contact)* out, MarkPool* pool);
-void fn_80222A60(Contact* contact, CollisionInterface* a, CollisionInterface* b, MarkPool* pool);
-void fn_8022411C(RayAabbPair* pair);
-void fn_802250D8(RayObbPair* pair);
-void fn_8022615C(RaySpherePair* pair);
+int CStageEntity__TestShapes(CStageEntity* a, CStageEntity* b, GP(Contact)* out, MarkPool* pool);
+int CStageEntity__TestTreeWithShape(CStageEntity* tree, CStageEntity* single, int treeFirst, GP(Contact)* out, MarkPool* pool);
+void Contact__AddTreeWithShape(Contact* contact, CollisionInterface* node, CollisionShape* shape, int nodeFirst, MarkPool* pool);
+int CStageEntity__TestTrees(CStageEntity* a, CStageEntity* b, GP(Contact)* out, MarkPool* pool);
+void Contact__AddTrees(Contact* contact, CollisionInterface* a, CollisionInterface* b, MarkPool* pool);
+void RayAabbPair__Test(RayAabbPair* pair);
+void RayObbPair__Test(RayObbPair* pair);
+void RaySpherePair__Test(RaySpherePair* pair);
 }
 
 // ---- Layers ----
@@ -53,7 +53,7 @@ static inline void Delete(PooledObject* object)
 static inline int Test(RayMeshPair* pair) { return pair->Test(); }
 static inline int Test(RayObbPair* pair)
 {
-    if (!(pair->done & kRayObbTested)) fn_802250D8(pair);
+    if (!(pair->done & kRayObbTested)) RayObbPair__Test(pair);
     return pair->hit;
 }
 static inline int Test(ObbMeshPair* pair)
@@ -64,12 +64,12 @@ static inline int Test(ObbMeshPair* pair)
 static inline int Test(ObbObbPair* pair) { return pair->Test(); }
 static inline int Test(RayAabbPair* pair)
 {
-    if (!(pair->done & kRayAabbTested)) fn_8022411C(pair);
+    if (!(pair->done & kRayAabbTested)) RayAabbPair__Test(pair);
     return pair->hit;
 }
 static inline int Test(AabbMeshPair* pair)
 {
-    if (!(pair->done & kAabbMeshTested)) fn_802198D0(pair);
+    if (!(pair->done & kAabbMeshTested)) AabbMeshPair__Test(pair);
     return pair->hit;
 }
 static inline int Test(AabbObbPair* pair) { return pair->Test(); }
@@ -82,12 +82,12 @@ static inline int Test(AabbAabbPair* pair)
 }
 static inline int Test(RaySpherePair* pair)
 {
-    if (!(pair->done & kRaySphereTested)) fn_8022615C(pair);
+    if (!(pair->done & kRaySphereTested)) RaySpherePair__Test(pair);
     return pair->hit;
 }
 static inline int Test(SphereMeshPair* pair)
 {
-    if (!(pair->done & kSphereMeshTested)) fn_802334F4(pair);
+    if (!(pair->done & kSphereMeshTested)) SphereMeshPair__Test(pair);
     return pair->hit;
 }
 static inline int Test(SphereObbPair* pair) { return pair->Test(); }
@@ -205,7 +205,7 @@ static inline Touch* NewTouch(MarkPool* pool, CollisionShape* a, CollisionShape*
 
 extern "C" {
 // Tests two entities. Returns their contact, or 0 if the masks exclude them or no shapes touch.
-Contact* fn_8021EC98(CStageEntity* a, CStageEntity* b, MarkPool* pool)
+Contact* CStageEntity__TestContact(CStageEntity* a, CStageEntity* b, MarkPool* pool)
 {
     if (a == b) return 0;
     if (!Accepts(a, b)) return 0;
@@ -213,10 +213,10 @@ Contact* fn_8021EC98(CStageEntity* a, CStageEntity* b, MarkPool* pool)
     GP(Contact) contact = 0;
     int ok;
     switch ((U32)a->selectShape << 1 | b->selectShape) {
-    case 0: ok = fn_8021EF84(a, b, &contact, pool); break;
-    case 1: ok = fn_802203CC(b, a, 0, &contact, pool); break;
-    case 2: ok = fn_802203CC(a, b, 1, &contact, pool); break;
-    case 3: ok = fn_80222848(a, b, &contact, pool); break;
+    case 0: ok = CStageEntity__TestShapes(a, b, &contact, pool); break;
+    case 1: ok = CStageEntity__TestTreeWithShape(b, a, 0, &contact, pool); break;
+    case 2: ok = CStageEntity__TestTreeWithShape(a, b, 1, &contact, pool); break;
+    case 3: ok = CStageEntity__TestTrees(a, b, &contact, pool); break;
     }
     // The goto keeps this exit in front, as in the game.
     if (!contact) {
@@ -233,7 +233,7 @@ Contact* fn_8021EC98(CStageEntity* a, CStageEntity* b, MarkPool* pool)
 }
 
 // Two entities with one shape each. The contact gets at most one touch.
-int fn_8021EF84(CStageEntity* a, CStageEntity* b, GP(Contact)* out, MarkPool* pool)
+int CStageEntity__TestShapes(CStageEntity* a, CStageEntity* b, GP(Contact)* out, MarkPool* pool)
 {
     if (b == (void*)a->ignoreActor || a == (void*)b->ignoreActor) return 0;
     Contact* contact = NewContact(pool);
@@ -254,14 +254,14 @@ int fn_8021EF84(CStageEntity* a, CStageEntity* b, GP(Contact)* out, MarkPool* po
 }
 
 // An entity with a shape tree and one with a single shape. treeFirst: the shapes of the tree come first in the touches.
-int fn_802203CC(CStageEntity* tree, CStageEntity* single, int treeFirst, GP(Contact)* out, MarkPool* pool)
+int CStageEntity__TestTreeWithShape(CStageEntity* tree, CStageEntity* single, int treeFirst, GP(Contact)* out, MarkPool* pool)
 {
     if (tree == (void*)single->ignoreActor) return 0;
     CollisionInterface* root = tree->StageEntity_v01(single);
     if (root) {
         *out = NewContact(pool);
         if (*out) {
-            fn_80220564(*out, root, (CollisionShape*)single->shape, treeFirst, pool);
+            Contact__AddTreeWithShape(*out, root, (CollisionShape*)single->shape, treeFirst, pool);
             return tree->StageEntity_v02(*out);
         }
         tree->StageEntity_v02(0);
@@ -270,7 +270,7 @@ int fn_802203CC(CStageEntity* tree, CStageEntity* single, int treeFirst, GP(Cont
 }
 
 // Tests the shape with the node and everything below it.
-void fn_80220564(Contact* contact, CollisionInterface* node, CollisionShape* shape, int nodeFirst, MarkPool* pool)
+void Contact__AddTreeWithShape(Contact* contact, CollisionInterface* node, CollisionShape* shape, int nodeFirst, MarkPool* pool)
 {
     CollisionShape* own = (CollisionShape*)node->CollisionInterface_v00();
     if (own) {
@@ -292,11 +292,11 @@ void fn_80220564(Contact* contact, CollisionInterface* node, CollisionShape* sha
         }
     }
     CollisionInterface* child;
-    while ((child = node->CollisionInterface_v03()) != 0) fn_80220564(contact, child, shape, nodeFirst, pool);
+    while ((child = node->CollisionInterface_v03()) != 0) Contact__AddTreeWithShape(contact, child, shape, nodeFirst, pool);
 }
 
 // Two entities with shape trees.
-int fn_80222848(CStageEntity* a, CStageEntity* b, GP(Contact)* out, MarkPool* pool)
+int CStageEntity__TestTrees(CStageEntity* a, CStageEntity* b, GP(Contact)* out, MarkPool* pool)
 {
     CollisionInterface* rootA = a->StageEntity_v01(b);
     if (!rootA) return 0;
@@ -311,23 +311,23 @@ int fn_80222848(CStageEntity* a, CStageEntity* b, GP(Contact)* out, MarkPool* po
         b->StageEntity_v02(0);
         return 0;
     }
-    fn_80222A60(*out, rootA, rootB, pool);
+    Contact__AddTrees(*out, rootA, rootB, pool);
     return a->StageEntity_v02(*out) && b->StageEntity_v02(*out);
 }
 
 // Tests every shape of the tree a with every shape of the tree b. Nodes without a shape only lead to their children.
-void fn_80222A60(Contact* contact, CollisionInterface* a, CollisionInterface* b, MarkPool* pool)
+void Contact__AddTrees(Contact* contact, CollisionInterface* a, CollisionInterface* b, MarkPool* pool)
 {
     CollisionInterface* child;
     CollisionShape* x = (CollisionShape*)a->CollisionInterface_v00();
     if (!x) {
-        while ((child = a->CollisionInterface_v03()) != 0) fn_80222A60(contact, child, b, pool);
+        while ((child = a->CollisionInterface_v03()) != 0) Contact__AddTrees(contact, child, b, pool);
         return;
     }
     CollisionShape* y = (CollisionShape*)b->CollisionInterface_v00();
     if (!y) {
         a->CollisionInterface_v02(kReportNoShape, 0);
-        while ((child = b->CollisionInterface_v03()) != 0) fn_80222A60(contact, a, child, pool);
+        while ((child = b->CollisionInterface_v03()) != 0) Contact__AddTrees(contact, a, child, pool);
         return;
     }
     CollisionPair* pair = MakePair(x, y, pool);
@@ -353,10 +353,10 @@ void fn_80222A60(Contact* contact, CollisionInterface* a, CollisionInterface* b,
     child = a->CollisionInterface_v03();
     if (child) {
         do {
-            fn_80222A60(contact, child, b, pool);
+            Contact__AddTrees(contact, child, b, pool);
         } while ((child = a->CollisionInterface_v03()) != 0);
     } else {
-        while ((child = b->CollisionInterface_v03()) != 0) fn_80222A60(contact, a, child, pool);
+        while ((child = b->CollisionInterface_v03()) != 0) Contact__AddTrees(contact, a, child, pool);
     }
 }
 }

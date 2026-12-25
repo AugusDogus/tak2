@@ -43,9 +43,9 @@ template <> void FunctorA<AvatarBoardState>::Call() { (owner->*fn)(); }
 template <> void FunctorB<AvatarBoardState>::Call() { (owner->*fn)(); }
 
 // Slots 3 (Load) and 7 (GetCell) of the editor side of the table of avatar surfaces.
-extern "C" int fn_8018505C(RecordTable<AvatarSurface>* self, char* name) { return fn_8017F734(self, name); }
+extern "C" int AvatarSurfaceTable__Load(RecordTable<AvatarSurface>* self, char* name) { return AvatarSurfaceGrid__Load(self, name); }
 
-extern "C" AvatarSurface* fn_8018507C(RecordTable<AvatarSurface>* self, int row, int column) {
+extern "C" AvatarSurface* AvatarSurfaceTable__GetCell(RecordTable<AvatarSurface>* self, int row, int column) {
     return &self->cells[row * self->columnCount + column];
 }
 

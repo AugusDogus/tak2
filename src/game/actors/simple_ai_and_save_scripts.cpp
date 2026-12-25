@@ -9,8 +9,8 @@ extern "C" {
 void RunAiThread(ts_Actor* ts) asm("AnimScript__RunActorThread");
 void SetVarString(ts_Actor* ts, int thread, const char* name, const char* value) asm("Script__SetStringVariable");
 float GetVarFloat(ts_Actor* ts, int thread, const char* name) asm("ScriptGetVariableFloat");
-int FindBone(CActor* actor, const char* name, U8* bone) asm("CActor_GetBoneMatrix");
-Vec3f BoneWorldPosition(CActor* actor, int bone) asm("fn_8023BF5C");
+int FindBone(CActor* actor, const char* name, U8* bone) asm("CActor__GetBoneMatrix");
+Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 }
 
 // The actor that the script runs on.
@@ -110,12 +110,12 @@ void Simple__SetCollisionParticipating(ts_Actor* ts, int thread) {
     int bits = ts_PopInt(ts, thread);
     CSimple* self = Self(ts);
     self->collisionParticipating = bits;
-    CSimple_UpdateCollisionMask(self);
+    CSimple__UpdateCollisionMask(self);
 }
 
 // Sets the save mode to SAVE_GAME_NONE.
 void Simple__DestroyUponTaksDeath(ts_Actor* ts, int thread) {
-    fn_8020BE38(ts_PopActor(ts, thread, 0));
+    CActor__ClearSaveState(ts_PopActor(ts, thread, 0));
 }
 
 void Simple__SetSaveGameSaveState(ts_Actor* ts, int thread) {
@@ -214,6 +214,6 @@ void Actor__GetBonePosition(ts_Actor* ts, int thread) {
 
 void Actor__SetAlpha(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 0);
-    fn_80206BCC(actor, ts_PopFloat(ts, thread));
+    CSimple__SetAlpha(actor, ts_PopFloat(ts, thread));
 }
 }

@@ -13,22 +13,22 @@ extern S32 lbl_804058C8;                    // new texture animations are enable
 extern S32 lbl_804058CC;
 extern U16 lbl_804058D0;                    // the texture loaded last
 extern S32 lbl_80406090;                    // set once lbl_803DA4B4 exists
-extern Mtx44 lbl_803DA4B4;                  // result of fn_802B7538
+extern Mtx44 lbl_803DA4B4;                  // result of TextureAnim__GetMatrix
 
-U16 AllocateTexture() asm("fn_802BEF4C");
-int CreateTextureLevel(U16 id, int level, const TextureDesc* desc, int allocate) asm("fn_802BF5E4");
+U16 AllocateTexture() asm("TexBind__Alloc");
+int CreateTextureLevel(U16 id, int level, const TextureDesc* desc, int allocate) asm("TexBind__Create");
 int SetTextureImage(int id, const TextureDesc* desc) asm("TexBind__SetImageData");
 int GetTextureImage(int id) asm("TexBind__GetImageData");
 void AddTextureFlags(int id, int flags) asm("TexBind__AddFlags");
 
 int TextureAnim__SetFrame(TextureAnim* self, U16 frame);
 void TextureAnim__Apply(TextureAnim* self);
-void fn_802B7720();
+void TextureMgr__CreateDefaults();
 void TextureMgr__ReleaseScreenTextures();
 short TextureMgr__CaptureScreenTexture();
-TextureSet* fn_802B7EE4();
-U16 fn_802B7F44(TextureSet* set, int index);
-void fn_802B807C(TextureAnim* anim);
+TextureSet* TextureMgr__GetCurrentSet();
+U16 TextureSet__GetTexture(TextureSet* set, int index);
+void TextureMgr__DeleteAnim(TextureAnim* anim);
 U16 gfxTexCache__LoadTexture(TextureSet* set, int index, TextureDesc* desc, TextureSetFile* file, int unused);
 
 // Constructor. The animation starts at `frame` and shows each frame for `frameTime` milliseconds.
@@ -54,13 +54,13 @@ TextureAnim* TextureAnim__Init(TextureAnim* self, TextureSet* set, TextureAnimFi
 }
 
 // Destructor; bit 0 of the flags frees the memory.
-void fn_802B7224(TextureAnim* self, int flags)
+void TextureAnim__dtor(TextureAnim* self, int flags)
 {
     if (flags & 1) Heap_Delete(self);
 }
 
 // Advances the frame and the texture coordinates by `dt` milliseconds.
-void fn_802B724C(TextureAnim* self, int dt)
+void TextureAnim__Update(TextureAnim* self, int dt)
 {
     if (self->flags & kTextureAnim_Enabled) {
         U16 frame = self->frame;
@@ -119,7 +119,7 @@ void TextureAnim__Apply(TextureAnim* self)
 }
 
 // Texture coordinate matrix of the animation. It is valid until the next call.
-Mtx44* fn_802B7538(TextureAnim* self)
+Mtx44* TextureAnim__GetMatrix(TextureAnim* self)
 {
     if (!lbl_80406090) lbl_80406090 = 1;
     if (self->angle == 0.0f) lbl_803DA4B4.SetIdentity();
@@ -130,27 +130,27 @@ Mtx44* fn_802B7538(TextureAnim* self)
 }
 
 // Sets the manager up with room for `setCount` texture sets.
-int fn_802B7678(int setCount)
+int TextureMgr__Init(int setCount)
 {
     memset(&lbl_803DAE68, 0, sizeof(TextureMgr));
     lbl_803DAE68.defaultTexture = 0;
     lbl_803DAE68.targetsChanged = 0;
     lbl_803DAE68.setCount = setCount;
     lbl_803DAE68.sets = (TextureSet*)MemAlloc(setCount * sizeof(TextureSet), 8);
-    fn_801BBAB8(&lbl_803DAE68.freeSets, 0);
+    SList__Init(&lbl_803DAE68.freeSets, 0);
     SList__LinkArray(&lbl_803DAE68.freeSets, lbl_803DAE68.sets, lbl_803DAE68.setCount, sizeof(TextureSet));
-    fn_801BBAB8(&lbl_803DAE68.usedSets, 0);
-    fn_801BBAB8(&lbl_803DAE68.anims, 0);
+    SList__Init(&lbl_803DAE68.usedSets, 0);
+    SList__Init(&lbl_803DAE68.anims, 0);
     TexBind__InitTable();
-    fn_802B7720();
+    TextureMgr__CreateDefaults();
     return 1;
 }
 
 // Creates the render targets and the default texture.
-void fn_802B7720()
+void TextureMgr__CreateDefaults()
 {
     fn_802BEF48();
-    fn_802B8770();
+    TextureMgr__CreateRenderTargets();
     TexBind__CreateWhite((char*)&lbl_803DAE68);
 }
 
@@ -161,16 +161,16 @@ void TextureMgr__UnloadAll(int force)
     while (next) {
         TextureAnim* anim = next;
         next = next->next;
-        fn_802B807C(anim);
+        TextureMgr__DeleteAnim(anim);
     }
-    fn_802B88F4();
-    fn_802C04FC(&lbl_803DAE68);
+    TextureMgr__DestroyRenderTargets();
+    TexBind__ReleaseWhite(&lbl_803DAE68);
     TextureMgr__ReleaseScreenTextures();
-    fn_802BEDAC(force);
+    TexBind__ReleaseAll(force);
 }
 
 // Shuts the manager down.
-void fn_802B77B8()
+void TextureMgr__Shutdown()
 {
     TextureMgr* mgr = &lbl_803DAE68;
     if (mgr->sets) {
@@ -182,7 +182,7 @@ void fn_802B77B8()
 void TextureMgr__UpdateAnimations()
 {
     short dt = (int)(gTime.dt * 1000.0f);
-    for (TextureAnim* anim = lbl_803DAE68.anims.head; anim; anim = anim->next) fn_802B724C(anim, dt);
+    for (TextureAnim* anim = lbl_803DAE68.anims.head; anim; anim = anim->next) TextureAnim__Update(anim, dt);
 }
 
 void fn_802B7870() {}
@@ -199,9 +199,9 @@ void TextureSet__RelocatePointers(TextureDesc* desc, char* base)
 }
 
 // Loads a texture set (chunk types 0x82 and 0x86) and creates its textures group by group. 0 if a texture fails.
-int fn_802B78D4(const char* name, TextureSetFile* file, DatabaseChunk* chunk, TextureSet** out, S32* outSize)
+int TextureMgr__LoadTextureSet(const char* name, TextureSetFile* file, DatabaseChunk* chunk, TextureSet** out, S32* outSize)
 {
-    TextureSet* set = (TextureSet*)fn_801BBBB8(&lbl_803DAE68.freeSets);
+    TextureSet* set = (TextureSet*)SList__PopFront(&lbl_803DAE68.freeSets);
     int none = 0;                           // a separate variable: the order of the stores needs it
     SList__PushFront(&lbl_803DAE68.usedSets, set);
     set->count = file->count;
@@ -210,7 +210,7 @@ int fn_802B78D4(const char* name, TextureSetFile* file, DatabaseChunk* chunk, Te
     set->unk_48 = 0;
     set->persistent = none;
     strcpy(set->name, file->name);
-    fn_801BBAB8(&set->anims, 0);
+    SList__Init(&set->anims, 0);
     set->ids = (U16*)MemAlloc(set->count * sizeof(U16), 8);
     if (set->paletteCount) {
         char* palettes = (char*)file + file->paletteOffset;
@@ -235,12 +235,12 @@ int fn_802B78D4(const char* name, TextureSetFile* file, DatabaseChunk* chunk, Te
 }
 
 // The texture for copies of the back buffer, created again if the format changes. The default is format 2, RGB565.
-short fn_802B7A88(int unused, unsigned format)
+short TextureMgr__GetScreenTexture(int unused, unsigned format)
 {
     if (!(format & 0x3F)) format |= 2;
     if (lbl_803DAE68.screenTexture) {
         if (lbl_803DAE68.screenFormat == format) return lbl_803DAE68.screenTexture;
-        fn_802BF038(lbl_803DAE68.screenTexture, 0);
+        TexBind__Release(lbl_803DAE68.screenTexture, 0);
     }
     lbl_803DAE68.screenTexture = AllocateTexture();
     lbl_803DAE68.screenFormat = format;
@@ -256,7 +256,7 @@ short fn_802B7A88(int unused, unsigned format)
 }
 
 // The texture for copies of the frame buffer, created if there is none.
-short fn_802B7B4C()
+short TextureMgr__GetFramebufferTexture()
 {
     TextureMgr* mgr = &lbl_803DAE68;
     short result;
@@ -284,15 +284,15 @@ void TextureMgr__ReleaseScreenTextures()
 {
     TextureMgr* mgr = &lbl_803DAE68;
     if (OFF(U16, mgr, 0x14)) {
-        fn_802BF038(OFF(U16, mgr, 0x14), 0);
+        TexBind__Release(OFF(U16, mgr, 0x14), 0);
         OFF(U16, mgr, 0x14) = 0;
     }
     if (mgr->screenTexture) {
-        fn_802BF038(mgr->screenTexture, 0);
+        TexBind__Release(mgr->screenTexture, 0);
         mgr->screenTexture = 0;
     }
     if (mgr->framebufferTexture) {
-        fn_802BF038(mgr->framebufferTexture, 0);
+        TexBind__Release(mgr->framebufferTexture, 0);
         mgr->framebufferTexture = 0;
         mgr->framebufferCaptured = 0;
     }
@@ -317,7 +317,7 @@ short TextureMgr__CaptureScreenTexture()
 }
 
 // The callers pass arguments that are not used.
-int fn_802B7D20()
+int TextureMgr__CaptureScreen()
 {
     return TextureMgr__CaptureScreenTexture();
 }
@@ -344,12 +344,12 @@ short TextureMgr__CaptureFramebufferTexture()
 }
 
 // Whether the frame buffer texture holds a picture.
-int fn_802B7DF8()
+int TextureMgr__IsFramebufferCaptured()
 {
     return lbl_803DAE68.framebufferCaptured;
 }
 
-void fn_802B7E04(int captured)
+void TextureMgr__SetFramebufferCaptured(int captured)
 {
     lbl_803DAE68.framebufferCaptured = captured;
 }
@@ -357,10 +357,10 @@ void fn_802B7E04(int captured)
 // Registers the chunk of an animated texture with the texture set loaded last. The name is wrong: the chunk is not a set.
 int TextureMgr__RegisterTextureSet(TextureAnimFile* file, DatabaseChunk* chunk, TextureAnimFile** out, S32* outSize)
 {
-    SList__PushFront(&fn_802B7EE4()->anims, file);
+    SList__PushFront(&TextureMgr__GetCurrentSet()->anims, file);
     TextureDesc* desc = file->frames;
     for (int i = 0; i < file->count; i++, desc++) TextureSet__RelocatePointers(desc, (char*)file);
-    file->target.id = fn_802B7F44(fn_802B7EE4(), file->target.index);
+    file->target.id = TextureSet__GetTexture(TextureMgr__GetCurrentSet(), file->target.index);
     AddTextureFlags(file->target.id, 0x10);
     file->current = 0xFFFF;
     chunk->flags &= ~kChunkDiscard;
@@ -374,19 +374,19 @@ int fn_802B7ED0()
     return 0;
 }
 
-U16 fn_802B7ED8()
+U16 TextureMgr__GetFramebufferTextureId()
 {
     return lbl_803DAE68.framebufferTexture;
 }
 
 // The texture set loaded or used last.
-TextureSet* fn_802B7EE4()
+TextureSet* TextureMgr__GetCurrentSet()
 {
     return lbl_803DAE68.usedSets.head;
 }
 
 // Moves a texture set to the front of the list of sets in use.
-void fn_802B7EF0(TextureSet* set)
+void TextureMgr__MakeSetCurrent(TextureSet* set)
 {
     SList__Remove(&lbl_803DAE68.usedSets, set);
     SList__PushFront(&lbl_803DAE68.usedSets, set);
@@ -402,13 +402,13 @@ void fn_802B7F34()
 void fn_802B7F40() {}
 
 // Texture id of a texture of the set.
-U16 fn_802B7F44(TextureSet* set, int index)
+U16 TextureSet__GetTexture(TextureSet* set, int index)
 {
     return set->ids[index];
 }
 
 // Table of the set with 16 bytes per entry; screen sprites find their place in the texture there.
-char* fn_802B7F54(TextureSet* set)
+char* TextureSet__GetSprites(TextureSet* set)
 {
     return set->palettes;
 }
@@ -423,13 +423,13 @@ void TextureSet__SetPersistent(TextureSet* set)
 // Frees a texture set with its textures and the animations that use it.
 void TextureMgr__UnloadTextureSet(TextureSet* set)
 {
-    fn_8029F2C0((int)set);
-    for (int i = 0; i < set->count; i++) fn_802BF038(set->ids[i], 1);
+    EffectHandle__ForgetTextureSet((int)set);
+    for (int i = 0; i < set->count; i++) TexBind__Release(set->ids[i], 1);
     TextureAnim* next = lbl_803DAE68.anims.head;
     while (next) {
         TextureAnim* anim = next;
         next = next->next;
-        if (anim->set == set) fn_802B807C(anim);
+        if (anim->set == set) TextureMgr__DeleteAnim(anim);
     }
     MemFree(set->ids);
     if (set->palettes) MemFree(set->palettes);
@@ -438,11 +438,11 @@ void TextureMgr__UnloadTextureSet(TextureSet* set)
 }
 
 // Deletes a texture animation.
-void fn_802B807C(TextureAnim* anim)
+void TextureMgr__DeleteAnim(TextureAnim* anim)
 {
     if (anim) {
         SList__Remove(&lbl_803DAE68.anims, anim);
-        fn_802B7224(anim, 3);
+        TextureAnim__dtor(anim, 3);
     }
 }
 

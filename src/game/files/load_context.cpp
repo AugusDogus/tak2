@@ -24,16 +24,16 @@ enum {
 
 extern "C" {
 void Partition__Destroy(Partition* self, int flags);
-void fn_801CADA8(LoadContext* self);
+void LoadContext__Clear(LoadContext* self);
 int Asset__LoadWorldDatabase(LoadContext* self, const char* directory, const char* name, const char* unused);
-ModelRef* fn_801CB550(const char* directory, const char* name, const char* unused, int persistent);
-int fn_801CB600(LoadContext* self, const char* directory, ts_Actor* ts, const char* motions, const char* script0, int start0,
+ModelRef* Model__LoadFromDirectory(const char* directory, const char* name, const char* unused, int persistent);
+int LoadContext__LoadActorMotionFrom(LoadContext* self, const char* directory, ts_Actor* ts, const char* motions, const char* script0, int start0,
                 const char* script1, int start1);
 char* Path__JoinWithExtension(char* out, const char* directory, const char* name, const char* extension);
 Instance* Instance__FindInArrayByName(LoadContext* self, DatabaseTable* table, const char* name);
-int fn_801CBDF4(LoadContext* self, Array<GP(Instance)>* out, DatabaseTable* table, const char* prefix, int length);
+int Instance__CollectFromArrayByPrefix(LoadContext* self, Array<GP(Instance)>* out, DatabaseTable* table, const char* prefix, int length);
 NamedPoint* NamedPoint__FindInArrayByName(LoadContext* self, DatabaseTable* table, const char* name);
-int fn_801CC150(LoadContext* self, DatabaseTable* table, const char* prefix, int length, Array<GP(NamedPoint)>* out);
+int NamedPoint__CollectFromArrayByPrefix(LoadContext* self, DatabaseTable* table, const char* prefix, int length, Array<GP(NamedPoint)>* out);
 }
 
 static inline void DeleteNode(Partition* node) { if (node) Partition__Destroy(node, 3); }
@@ -98,13 +98,13 @@ static inline DatabaseTable* FindTable(int type, const char* name, DatabaseFile*
 extern "C" {
 // Destructor.
 void Partition__Destroy(Partition* self, int flags) {
-    if (self->database) fn_80274C38(self->database, 0);
+    if (self->database) Database__UnloadFile(self->database, 0);
     else if (self->buffer) MemFree(self->buffer);
     if (flags & 1) delete self;
 }
 
 // Constructor. The lists of partitions do not own their nodes, which come from the pool.
-LoadContext* fn_801CA9A4(LoadContext* self) {
+LoadContext* LoadContext__Construct(LoadContext* self) {
     PartitionList* loaded = &self->loaded;
     PartitionList* wanted = &self->wanted;
     PartitionList* toRead = &self->toRead;
@@ -130,7 +130,7 @@ LoadContext* fn_801CA9A4(LoadContext* self) {
 
 // Destructor.
 void LoadContext__Destroy(LoadContext* self, unsigned flags) {
-    fn_801CADA8(self);
+    LoadContext__Clear(self);
     PartitionCallbackList* added = &self->callbacks;
     while (added->head) RemoveFirst(added, added->head);
     // The destructors of the lists.
@@ -150,7 +150,7 @@ void LoadContext__Destroy(LoadContext* self, unsigned flags) {
 }
 
 // Unloads all partitions and frees the pool and the paths.
-void fn_801CADA8(LoadContext* self) {
+void LoadContext__Clear(LoadContext* self) {
     delete[] self->path;
     self->path = 0;
     delete[] self->unk_00C;
@@ -222,23 +222,23 @@ void LoadContext__CopyCurrentPath(LoadContext* self, GP(char)* out) {
 }
 
 // Loads the level's database from a path that is complete.
-int fn_801CB330(LoadContext* self, const char* name, const char* unused) {
+int LoadContext__LoadWorldDatabase(LoadContext* self, const char* name, const char* unused) {
     const char* arg = unused;
     if (!arg) arg = self->unk_00C;
     return Asset__LoadWorldDatabase(self, 0, name, arg);
 }
 
 // Loads a model from the current directory.
-ModelRef* fn_801CB364(LoadContext* self, const char* name, const char* unused, int persistent) {
+ModelRef* LoadContext__LoadModel(LoadContext* self, const char* name, const char* unused, int persistent) {
     const char* directory = self->path;
     if (!unused) unused = self->unk_00C;
-    return fn_801CB550(directory, name, unused, persistent);
+    return Model__LoadFromDirectory(directory, name, unused, persistent);
 }
 
 // Loads the motions and scripts of an actor from the current directory.
 int LoadContext__LoadActorMotion(LoadContext* self, ts_Actor* ts, const char* motions, const char* script0, int start0,
                                  const char* script1, int start1) {
-    return fn_801CB600(self, self->path, ts, motions, script0, start0, script1, start1);
+    return LoadContext__LoadActorMotionFrom(self, self->path, ts, motions, script0, start0, script1, start1);
 }
 
 // Loads the level's database. Returns 0 if it is missing, or if its first model is neither of type 0x11 nor has flag 0x20.
@@ -252,8 +252,8 @@ int Asset__LoadWorldDatabase(LoadContext* self, const char* directory, const cha
     char path[0x100];
     self->database = (DatabaseFile*)dblLoad(Path__JoinWithExtension(path, directory, name, "dbl"), 0, 0);
     if (!self->database) return 0;
-    fn_802B8288();
-    fn_8029912C(self->database);
+    TextureMgr__RememberLevelSets();
+    RenderSettings__SetDatabase(self->database);
     fn_8027534C(self->database);
     Model* model = (Model*)dblFindSection(kChunkModels22, "1000", self->database, 0);
     if (!model) model = (Model*)dblFindSection(kChunkModels23, "1000", self->database, 0);
@@ -272,7 +272,7 @@ int Asset__LoadWorldDatabase(LoadContext* self, const char* directory, const cha
 }
 
 // Loads a model. The result is valid until the next call; 0 if the file is missing.
-ModelRef* fn_801CB550(const char* directory, const char* name, const char* unused, int persistent) {
+ModelRef* Model__LoadFromDirectory(const char* directory, const char* name, const char* unused, int persistent) {
     char buf[0x100];
     char* path = Path__JoinWithExtension(buf, directory, name, "dbl");
     DatabaseFile* database = (DatabaseFile*)dblLoad(path, 0, 0);
@@ -283,11 +283,11 @@ ModelRef* fn_801CB550(const char* directory, const char* name, const char* unuse
 }
 
 // Unloads the file that an object came from.
-int fn_801CB5D4(LoadContext* self, void* object) { return fn_80274C38(Database__FindFileContainingObject(object), 0); }
+int LoadContext__UnloadObject(LoadContext* self, void* object) { return Database__UnloadFile(Database__FindFileContainingObject(object), 0); }
 
 // Loads the motions (.mdb) and up to two scripts (.sdb) of an actor from a directory. An empty name is skipped. A script
 // starts at the given script id unless it is 0xFFFF. Returns 1 if any of them was loaded.
-int fn_801CB600(LoadContext* self, const char* directory, ts_Actor* ts, const char* motions, const char* script0, int start0,
+int LoadContext__LoadActorMotionFrom(LoadContext* self, const char* directory, ts_Actor* ts, const char* motions, const char* script0, int start0,
                 const char* script1, int start1) {
     char buf[0x100];
     int loaded = 0;
@@ -355,12 +355,12 @@ ModelRef* LoadModelDBL(LoadContext* self, const char* name, const char* director
     strcat(buf, ".dbl");
     ModelRef* model = (ModelRef*)Model__FindLoaded(buf);
     if (model == 0) {
-        if (fn_80273A0C(kDbFileLoadedOnly) != 0) {
+        if (DBFileMgr__TestFlags(kDbFileLoadedOnly) != 0) {
             if (dblFind(buf) == 0) return 0;
         }
-        model = fn_801CB364(&gDataPath, buf, 0, persistent);
+        model = LoadContext__LoadModel(&gDataPath, buf, 0, persistent);
         if (model != 0) {
-            fn_801C035C(model, (int)buf);
+            ModelRef__Register(model, (int)buf);
             CmdCon__PrintNotify(gConsole, " >>>>>>>> Overriding %s with file: %s\n", name, buf);
         }
     }
@@ -368,7 +368,7 @@ ModelRef* LoadModelDBL(LoadContext* self, const char* name, const char* director
 }
 
 // Finds an instance of the level or of a loaded partition, and with searchActors also that of an actor.
-Instance* fn_801CBA50(LoadContext* self, const char* name, const char* section, int searchActors) {
+Instance* LoadContext__FindInstanceByName(LoadContext* self, const char* name, const char* section, int searchActors) {
     DatabaseTable* table = FindTable(kChunkInstances, section, self->database);
     if (table) {
         Instance* found = Instance__FindInArrayByName(self, table, name);
@@ -397,15 +397,15 @@ Instance* Instance__FindInArrayByName(LoadContext* self, DatabaseTable* table, c
     return 0;
 }
 
-// Adds to out all instances whose names start with prefix, from the places fn_801CBA50 searches. Returns their number.
-int fn_801CBBE8(LoadContext* self, Array<GP(Instance)>* out, const char* prefix, const char* section, int searchActors) {
+// Adds to out all instances whose names start with prefix, from the places LoadContext__FindInstanceByName searches. Returns their number.
+int LoadContext__FindInstancesByPrefix(LoadContext* self, Array<GP(Instance)>* out, const char* prefix, const char* section, int searchActors) {
     int length = strlen(prefix);
     int count = 0;
     DatabaseTable* table = FindTable(kChunkInstances, section, self->database);
-    if (table) count = fn_801CBDF4(self, out, table, prefix, length);
+    if (table) count = Instance__CollectFromArrayByPrefix(self, out, table, prefix, length);
     for (Partition* partition = self->loaded.head; partition; partition = partition->next) {
         table = FindTable(kChunkInstances, section, partition->database);
-        if (table) count += fn_801CBDF4(self, out, table, prefix, length);
+        if (table) count += Instance__CollectFromArrayByPrefix(self, out, table, prefix, length);
     }
     if (searchActors) {
         for (ActorListNode* node = gActorMgr->all.Next(0); node; node = gActorMgr->all.Next(node)) {
@@ -420,7 +420,7 @@ int fn_801CBBE8(LoadContext* self, Array<GP(Instance)>* out, const char* prefix,
 }
 
 // Adds to out the instances of one table whose names start with prefix. Returns their number.
-int fn_801CBDF4(LoadContext* self, Array<GP(Instance)>* out, DatabaseTable* table, const char* prefix, int length) {
+int Instance__CollectFromArrayByPrefix(LoadContext* self, Array<GP(Instance)>* out, DatabaseTable* table, const char* prefix, int length) {
     int count = 0;
     for (unsigned i = 0; i < table->count; i++) {
         Instance* instance = (Instance*)dblGetItem(table, i);
@@ -434,14 +434,14 @@ int fn_801CBDF4(LoadContext* self, Array<GP(Instance)>* out, DatabaseTable* tabl
 }
 
 // Adds to out all named points of the level and the loaded partitions whose names start with prefix. Returns their number.
-int fn_801CBF50(LoadContext* self, Array<GP(NamedPoint)>* out, const char* prefix, const char* section) {
+int NamedPoint__FindAllByPrefix(LoadContext* self, Array<GP(NamedPoint)>* out, const char* prefix, const char* section) {
     int length = strlen(prefix);
     int count = 0;
     DatabaseTable* table = FindTable(kChunkNamedPoints, section, self->database);
-    if (table) count = fn_801CC150(self, table, prefix, length, out);
+    if (table) count = NamedPoint__CollectFromArrayByPrefix(self, table, prefix, length, out);
     for (Partition* partition = self->loaded.head; partition; partition = partition->next) {
         table = FindTable(kChunkNamedPoints, section, partition->database);
-        if (table) count += fn_801CC150(self, table, prefix, length, out);
+        if (table) count += NamedPoint__CollectFromArrayByPrefix(self, table, prefix, length, out);
     }
     return count;
 }
@@ -471,7 +471,7 @@ NamedPoint* NamedPoint__FindInArrayByName(LoadContext* self, DatabaseTable* tabl
 }
 
 // Adds to out the named points of one table whose names start with prefix. Returns their number.
-int fn_801CC150(LoadContext* self, DatabaseTable* table, const char* prefix, int length, Array<GP(NamedPoint)>* out) {
+int NamedPoint__CollectFromArrayByPrefix(LoadContext* self, DatabaseTable* table, const char* prefix, int length, Array<GP(NamedPoint)>* out) {
     int count = 0;
     for (unsigned i = 0; i < table->count; i++) {
         NamedPoint* point = (NamedPoint*)dblGetItem(table, i);
@@ -485,14 +485,14 @@ int fn_801CC150(LoadContext* self, DatabaseTable* table, const char* prefix, int
 }
 
 // Named point i of the level's own database, 0 if there is none. The partitions are not searched.
-NamedPoint* fn_801CC2A8(LoadContext* self, int i, const char* section) {
+NamedPoint* NamedPoint__GetByIndex(LoadContext* self, int i, const char* section) {
     DatabaseTable* table = FindTable(kChunkNamedPoints, section, self->database);
     if (table && table->count > i) return (NamedPoint*)dblGetItem(table, i);
     return 0;
 }
 
 // Number of named points in the level's own database.
-int fn_801CC30C(LoadContext* self, const char* section) {
+int NamedPoint__GetCount(LoadContext* self, const char* section) {
     DatabaseTable* table = FindTable(kChunkNamedPoints, section, self->database);
     int count;
     if (!table) count = 0;

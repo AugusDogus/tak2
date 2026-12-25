@@ -22,7 +22,7 @@ void fn_800A1EAC();
 // Not a constructor: BridgeCable::points, an array, would add a loop that the original does not have.
 CSuspensionBridge* CSuspensionBridge__ctor(CSuspensionBridge* self)
 {
-    fn_80201DFC((char*)self, (char*)kClass_SuspensionBridge);
+    CSimple__ctor_TypeId((char*)self, (char*)kClass_SuspensionBridge);
     OFF(const char*, self, 0x190) = lbl_803674A0;
     OFF(const char*, self, 0x1AC) = lbl_80367480;
     OFF(const char*, self, 0x30) = CSuspensionBridge__vtable;

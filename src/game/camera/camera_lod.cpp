@@ -28,7 +28,7 @@ void CameraLOD__SetCamera(CameraLOD* self, int index, CCameraMgr* camera);
 void CameraLOD__LoadSettings(CameraLOD* self, const char* name);
 
 // name: .var file with the distances
-void fn_801CD4A8(CameraLOD* self, CCameraMgr* camera, const char* name)
+void CameraLOD__Initialize(CameraLOD* self, CCameraMgr* camera, const char* name)
 {
     CameraLOD__SetCamera(self, 0, camera);
     CameraLOD__LoadSettings(self, name);
@@ -46,14 +46,14 @@ void CameraLOD__LoadSettings(CameraLOD* self, const char* name)
 {
     char* file = (char*)name;
     self->behind = -0.1f;
-    fn_801C211C(gConsole, file, file);
-    CConsole_BindFloat(1.0f, gConsole, file, "LODScale", &self->LODScale, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, file, "ONCAMERA", &self->ONCAMERA, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, file, "NEARCAMERA", &self->NEARCAMERA, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, file, "MEDIUMCAMERA", &self->MEDIUMCAMERA, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, file, "FARCAMERA", &self->FARCAMERA, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, file, "OFFCAMERA", &self->OFFCAMERA, 0, 0, -1, 0);
-    CConsole_ExecVarFile(gConsole, file);
+    CmdCon__SetContextScriptPath(gConsole, file, file);
+    CConsole__BindFloat(1.0f, gConsole, file, "LODScale", &self->LODScale, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, file, "ONCAMERA", &self->ONCAMERA, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, file, "NEARCAMERA", &self->NEARCAMERA, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, file, "MEDIUMCAMERA", &self->MEDIUMCAMERA, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, file, "FARCAMERA", &self->FARCAMERA, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, file, "OFFCAMERA", &self->OFFCAMERA, 0, 0, -1, 0);
+    CConsole__ExecVarFile(gConsole, file);
     // The six values from ONCAMERA to behind are right before their squares.
     F32* square = self->squared;
     for (int i = 0; i < 6; i++) {
@@ -64,7 +64,7 @@ void CameraLOD__LoadSettings(CameraLOD* self, const char* name)
 }
 
 // Level of the point p for one camera: 0 to 3 up to the four distances ONCAMERA to FARCAMERA, 4 beyond, 5 behind the camera.
-int fn_801CD6C0(CameraLOD* self, const Vec3f& p, const Mtx44& view)
+int CameraLOD__ComputeLevelForCamera(CameraLOD* self, const Vec3f& p, const Mtx44& view)
 {
     if (self->level != kLodComputed) return self->level;
     Vec3f v = view.Transform(p);
@@ -85,7 +85,7 @@ int CameraLOD::ComputeLevel(const Vec3f& p)
     for (int i = 0; i < cameraCount; i++) {
         CCameraMgr* camera = cameras[i];
         if (camera) {
-            int l = fn_801CD6C0(this, p, camera->view);
+            int l = CameraLOD__ComputeLevelForCamera(this, p, camera->view);
             if (l < best) best = l;
         }
     }

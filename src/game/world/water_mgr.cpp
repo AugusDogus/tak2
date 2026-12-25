@@ -26,10 +26,10 @@ extern const F32 kDegreesPerRadian asm("lbl_80406F8C");
 int Water__AddSurface(CWaterMgr* self, WaterMesh* mesh);
 WaterMesh* Water__FindPoolByNumber(CWaterMgr* self, int pool);
 void Water__RemoveInteractingActor(CWaterMgr* self, CActor* actor);
-void fn_802DD8BC(CWaterMgr* self, WaterSurfaceDef* def);
-int fn_802DDA0C(CWaterMgr* self, const char* directory, char* name, WaterSurfaceDef* def);
-WaterMesh* fn_802DDAD0(CWaterMgr* self, WaterSurfaceDef* def, int fromPool);
-void fn_802DEEA4(CWaterMgr* self, const char* directory, const char* name, char* out);
+void WaterSurface__SetDefaults(CWaterMgr* self, WaterSurfaceDef* def);
+int WaterSurface__LoadSettings(CWaterMgr* self, const char* directory, char* name, WaterSurfaceDef* def);
+WaterMesh* WaterSurface__Create(CWaterMgr* self, WaterSurfaceDef* def, int fromPool);
+void WaterSurface__JoinPath(CWaterMgr* self, const char* directory, const char* name, char* out);
 int MaterialLayer__ParseTevMode(CWaterMgr* self, const char* method);
 }
 
@@ -40,7 +40,7 @@ static inline void SinCos(float angle, float& s, float& c)
     s = sinf(angle);
     c = cosf(angle);
 }
-// Mtx44::SetRotY gives other stack slots in fn_802DCB94.
+// Mtx44::SetRotY gives other stack slots in Water__AddPoolSurface.
 static inline void SetRotY(Mtx44& rot, float angle)
 {
     float s, c;
@@ -53,7 +53,7 @@ static inline void SetRotY(Mtx44& rot, float angle)
 
 extern "C" {
 // Constructor. The lists do not own their nodes, the destructor deletes them.
-CWaterMgr* fn_802DC628(CWaterMgr* self)
+CWaterMgr* Water__ctor(CWaterMgr* self)
 {
     new (&self->surfaces) List<WaterMesh>(0);
     new (&self->actors) List<WaterActor>(0);
@@ -63,7 +63,7 @@ CWaterMgr* fn_802DC628(CWaterMgr* self)
 }
 
 // Destructor.
-void fn_802DC678(CWaterMgr* self, int flags)
+void Water__dtor(CWaterMgr* self, int flags)
 {
     WaterActor* actor = self->actors.head;
     while (actor) {
@@ -115,23 +115,23 @@ WaterMesh* Water__FindPoolByNumber(CWaterMgr* self, int pool)
 }
 
 // Makes a surface from its settings file; the name is also the name of the instance. 0 if it fails.
-int fn_802DCADC(CWaterMgr* self, const char* directory, char* name)
+int Water__LoadSurface(CWaterMgr* self, const char* directory, char* name)
 {
     WaterSurfaceDef def;
-    fn_802DD8BC(self, &def);
-    if (!fn_802DDA0C(self, directory, name, &def)) return 0;
-    WaterMesh* mesh = fn_802DDAD0(self, &def, 0);
+    WaterSurface__SetDefaults(self, &def);
+    if (!WaterSurface__LoadSettings(self, directory, name, &def)) return 0;
+    WaterMesh* mesh = WaterSurface__Create(self, &def, 0);
     if (!mesh) return 0;
-    fn_8029AEA0(mesh->instance, 0, 0);
+    SceneMgr__AttachInstance(mesh->instance, 0, 0);
     strncpy(mesh->instanceInfo->name, name, 0x20);
     return Water__AddSurface(self, mesh);
 }
 
 // Makes a surface for one cell of a water pool, from the settings of the pool.
-int fn_802DCB94(CWaterMgr* self, WaterPoolDef* pool, const char* name, int cellX, int cellZ)
+int Water__AddPoolSurface(CWaterMgr* self, WaterPoolDef* pool, const char* name, int cellX, int cellZ)
 {
     WaterSurfaceDef def;
-    fn_802DD8BC(self, &def);
+    WaterSurface__SetDefaults(self, &def);
     self->layerCount = 0;
     Vec3f offset((float)cellX * pool->cellSizeX, 0.0f, (float)cellZ * pool->cellSizeZ);
     Vec3f pos;
@@ -201,16 +201,16 @@ int fn_802DCB94(CWaterMgr* self, WaterPoolDef* pool, const char* name, int cellX
     strcpy(def.layers[0].vSignal.Type, "NONE");
     strcpy(def.textureFile, pool->textureFile);
     def.layerCount = self->layerCount;
-    WaterMesh* mesh = fn_802DDAD0(self, &def, 1);
+    WaterMesh* mesh = WaterSurface__Create(self, &def, 1);
     if (!mesh) return 0;
     mesh->layerCount = self->layerCount;
-    fn_8029AEA0(mesh->instance, 0, 0);
+    SceneMgr__AttachInstance(mesh->instance, 0, 0);
     strncpy(mesh->instanceInfo->name, name, 0x20);
     return Water__AddSurface(self, mesh);
 }
 
 // Current level of the surface that shows a pool, -1 if there is none.
-float fn_802DD1A8(CWaterMgr* self, int pool)
+float Water__GetPoolLevel(CWaterMgr* self, int pool)
 {
     WaterMesh* mesh = Water__FindPoolByNumber(self, pool);
     float level;
@@ -220,14 +220,14 @@ float fn_802DD1A8(CWaterMgr* self, int pool)
 }
 
 // Makes the surfaces of a level: water0 to water15, as far as their settings files exist.
-int fn_802DD1E0(CWaterMgr* self, const char* directory)
+int Water__LoadLevelSurfaces(CWaterMgr* self, const char* directory)
 {
     char name[0x100];
     char path[0x100];
     for (int i = 0; i < 16; i++) {
         sprintf(name, "water%d", i);
-        fn_802DEEA4(self, directory, name, path);
-        if (fn_801C2160(gConsole, path)) fn_802DCADC(self, directory, name);
+        WaterSurface__JoinPath(self, directory, name, path);
+        if (CmdCon__VarFileExists(gConsole, path)) Water__LoadSurface(self, directory, name);
     }
     return 1;
 }
@@ -258,11 +258,11 @@ void Water__RemoveInteractingActor(CWaterMgr* self, CActor* actor)
 }
 
 // Makes the waves of the actors and points, then animates all surfaces.
-void fn_802DD3E4(CWaterMgr* self, Mtx44* view)
+void Water__Update(CWaterMgr* self, Mtx44* view)
 {
     float dt = gTime.dt;
     if (gTime.mode == Clock::kPaused) return;
-    Profiler_Start(kProfileAnimatedHeightFields);
+    Profiler__Start(kProfileAnimatedHeightFields);
     for (WaterActor* node = self->actors.head; node; node = node->next) {
         Vec3f copy = node->actor->vel;
         Vec3f& vel = copy;
@@ -270,7 +270,7 @@ void fn_802DD3E4(CWaterMgr* self, Mtx44* view)
         float speed = Clamp(vel.Length() / node->maxSpeed, 0.0f, 1.0f);
         if (!IsNegligible(speed)) {
             float power = speed * node->power;
-            for (WaterMesh* mesh = self->surfaces.head; mesh; mesh = mesh->next) fn_802E2010(mesh, &node->actor->pos, power);
+            for (WaterMesh* mesh = self->surfaces.head; mesh; mesh = mesh->next) WaterMesh__AddImpulseAt(mesh, &node->actor->pos, power);
         }
     }
     for (WaterPoint* point = self->points.head; point; point = point->next) {
@@ -279,18 +279,18 @@ void fn_802DD3E4(CWaterMgr* self, Mtx44* view)
         else speed = Clamp(point->vel->Length() / point->maxSpeed, 0.0f, 1.0f);
         if (!IsNegligible(speed)) {
             float power = speed * point->power;
-            for (WaterMesh* mesh = self->surfaces.head; mesh; mesh = mesh->next) fn_802E2010(mesh, point->pos, power);
+            for (WaterMesh* mesh = self->surfaces.head; mesh; mesh = mesh->next) WaterMesh__AddImpulseAt(mesh, point->pos, power);
         }
     }
-    for (WaterMesh* mesh = self->surfaces.head; mesh; mesh = mesh->next) fn_802E2140(mesh, dt, view);
-    Profiler_Stop(kProfileAnimatedHeightFields);
+    for (WaterMesh* mesh = self->surfaces.head; mesh; mesh = mesh->next) WaterMesh__Update(mesh, dt, view);
+    Profiler__Stop(kProfileAnimatedHeightFields);
 }
 
 // Nearest hit of a segment with a surface; returns whether there is one. flow may be 0.
-int fn_802DD678(CWaterMgr* self, const Segment* segment, WaterHit* hit, Vec3f* flow)
+int Water__CastSegment(CWaterMgr* self, const Segment* segment, WaterHit* hit, Vec3f* flow)
 {
     WaterHit found;
-    Profiler_Start(kProfileAnimatedHeightFields);
+    Profiler__Start(kProfileAnimatedHeightFields);
     hit->mesh = 0;
     hit->t = 100000.0f;
     for (WaterMesh* mesh = self->surfaces.head; mesh; mesh = mesh->next) {
@@ -299,17 +299,17 @@ int fn_802DD678(CWaterMgr* self, const Segment* segment, WaterHit* hit, Vec3f* f
             if (found.t < hit->t) *hit = *f;
         }
     }
-    Profiler_Stop(kProfileAnimatedHeightFields);
+    Profiler__Stop(kProfileAnimatedHeightFields);
     int any = 1;
     if (!hit->mesh) any = 0;
     return any;
 }
 
 // The same without flow; returns the number of the pool that the surface shows, -1 if nothing was hit.
-int fn_802DD79C(CWaterMgr* self, const Segment* segment, WaterHit* hit)
+int Water__CastSegmentGetPool(CWaterMgr* self, const Segment* segment, WaterHit* hit)
 {
     WaterHit found;
-    Profiler_Start(kProfileAnimatedHeightFields);
+    Profiler__Start(kProfileAnimatedHeightFields);
     hit->mesh = 0;
     hit->t = 100000.0f;
     for (WaterMesh* mesh = self->surfaces.head; mesh; mesh = mesh->next) {
@@ -318,7 +318,7 @@ int fn_802DD79C(CWaterMgr* self, const Segment* segment, WaterHit* hit)
             if (found.t < hit->t) *hit = *f;
         }
     }
-    Profiler_Stop(kProfileAnimatedHeightFields);
+    Profiler__Stop(kProfileAnimatedHeightFields);
     if (hit->mesh) return hit->mesh->pool;
     return -1;
 }

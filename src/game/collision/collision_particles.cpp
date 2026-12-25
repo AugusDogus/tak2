@@ -64,11 +64,11 @@ extern char lbl_8038B258[];     // vtables of CollPartRecord
 extern char lbl_8038B2D8[];
 
 // Reads the rest of the line of the table file.
-int ReadValue(SurfacePairTable* table, char* buf, int size) asm("fn_801CEB2C");
+int ReadValue(SurfacePairTable* table, char* buf, int size) asm("TableSet__ReadToken");
 void WriteText(SurfacePairTable* table, const char* text, int length) asm("TableFile__WriteToken");
-int WriteTable(SurfacePairTable* table, const char* path) asm("fn_801CE860");
-char* GetRowName(SurfacePairTable* table, int row) asm("fn_80256CD0");
-char* GetColumnName(SurfacePairTable* table, int column) asm("fn_80256D14");
+int WriteTable(SurfacePairTable* table, const char* path) asm("TableSet__Save");
+char* GetRowName(SurfacePairTable* table, int row) asm("SurfacePairMap__GetRowName");
+char* GetColumnName(SurfacePairTable* table, int column) asm("SurfacePairMap__GetColumnName");
 }
 
 // Frees the names and the cells.
@@ -115,12 +115,12 @@ void ImpactListeners::OnImpact(const Vec3f* pos, const Vec3f* normal, CActor* a,
 
 extern "C" {
 // Constructor.
-CollPartRecord* fn_802E7918(CollPartRecord* self)
+CollPartRecord* CollPartRecord__Construct(CollPartRecord* self)
 {
     self->table = 0;
     self->next = 0;
     OFF(void*, self, 0x8) = lbl_8037B8C0;
-    fn_80306A34((char*)self + 0xC);
+    CollPartTable__ctor((char*)self + 0xC);
     OFF(void*, self, 0xC) = lbl_8038B258;
     OFF(void*, self, 0x8) = lbl_8038B2D8;
     self->effectIDs = 0;
@@ -128,13 +128,13 @@ CollPartRecord* fn_802E7918(CollPartRecord* self)
 }
 
 // Destructor.
-void fn_802E7980(CollPartRecord* self, int flags)
+void CollPartRecord__Destroy(CollPartRecord* self, int flags)
 {
     OFF(void*, self, 0xC) = lbl_8038B258;
     OFF(void*, self, 0x8) = lbl_8038B2D8;
     self->CollPartRecord::FreeCells();
-    fn_80306A68((char*)self + 0xC, 0);
-    fn_801CEC4C(self, flags);
+    CollPartTable__dtor((char*)self + 0xC, 0);
+    SurfaceRecord__Destroy(self, flags);
 }
 }
 
@@ -169,8 +169,8 @@ void CollPartRecord::FreeCells()
     effectIDs = 0;
 }
 
-// Gives the editor side the size and copies of the names of the pair table. fn_802E7CD4 frees them.
-extern "C" void fn_802E7B90(CollPartRecord* self)
+// Gives the editor side the size and copies of the names of the pair table. CollPartRecord__FreeNames frees them.
+extern "C" void CollPartRecord__CopyNames(CollPartRecord* self)
 {
     self->rowCount = ((SurfacePairMap*)(SurfacePairTable*)self->table)->rowCount;
     self->columnCount = ((SurfacePairMap*)(SurfacePairTable*)self->table)->columnCount;
@@ -197,7 +197,7 @@ extern "C" void fn_802E7B90(CollPartRecord* self)
     self->Refresh();
 }
 
-extern "C" void fn_802E7CD4(CollPartRecord* self)
+extern "C" void CollPartRecord__FreeNames(CollPartRecord* self)
 {
     FreeNames(*self);
     FreeGridCells(*self);

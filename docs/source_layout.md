@@ -51,8 +51,8 @@ Some headers are split because one class holds another by value: `CFighter` (`fl
   is the slot, the prefix the class that introduces it. A comment such as `// 0x1C4` is the offset of the member.
 - `fn_ADDRESS`, `lbl_ADDRESS`: symbols without a recovered name. A few headers give such a constant a readable name with a `#define`
   (`kRayNearest`, `kLayer02000000`); drop it when the symbol is renamed.
-- Known wrong symbol: `gGfx` is the `MemoryCard`, not a graphics object. `BoneChainSet__ActivateAll` disables the chains and `DeactivateAll` enables them.
-- An emitter is held as an id, not a pointer: `ParticleEmitter_Create` returns `index << 16 | serial`. Such members say "id of an Emitter".
+- Known wrong symbol: `gMemoryCard` is the `MemoryCard`, not a graphics object. `BoneChainSet__DeactivateAll` disables the chains and `DeactivateAll` enables them.
+- An emitter is held as an id, not a pointer: `ParticleEmitter__Create` returns `index << 16 | serial`. Such members say "id of an Emitter".
 
 ## Checking an edit
 
@@ -88,7 +88,7 @@ Inlining and copies
 
 Order and constants
 - A float constant in an inline function takes a number from the compiler's label counter, even if the function is never used. The numbers
-  decide the order in which some constant addresses are loaded. One more such constant in `math/vec.h` broke `fn_802A2C8C`; it failed at 4 of
+  decide the order in which some constant addresses are loaded. One more such constant in `math/vec.h` broke `SwooshStreak__Advance`; it failed at 4 of
   the 130 counts tried. After adding an inline with a constant to a shared header, or moving functions into another file, compare every
   function again. If only two `lis` instructions are swapped, this is the likely cause.
 - `!(a <= b)` and `a > b` give the same code with `-ffast-math`: rewriting 927 such compares in 400 files changed nothing.

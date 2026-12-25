@@ -52,25 +52,25 @@ AvatarModeFloat::AvatarModeFloat(CAvatar* a) : AvatarMode(a), body(a, 0), state(
 // Loads the three tuning sets and takes the one of the level. A level without rivers has none.
 void AvatarModeFloat::Init()
 {
-    fn_80168258((char*)&Float, (char*)&avatar->tuning, "Float");
-    fn_80168258((char*)&Kayak, (char*)&avatar->tuning, "Kayak");
-    fn_80168258((char*)&RR3, (char*)&avatar->tuning, "RR3");
+    AvatarFloatTuning__Register((char*)&Float, (char*)&avatar->tuning, "Float");
+    AvatarFloatTuning__Register((char*)&Kayak, (char*)&avatar->tuning, "Kayak");
+    AvatarFloatTuning__Register((char*)&RR3, (char*)&avatar->tuning, "RR3");
     switch (gWorld->setup->level) {
     case LEVEL_ST1RR1:
     case LEVEL_D_KUALIFIER:
         tuning = &Float;
-        CActor_SetAnimScriptVarInt((char*)avatar, "bUseKayakAnims", 0, 0);
+        CActor__SetAnimScriptVarInt((char*)avatar, "bUseKayakAnims", 0, 0);
         available = 1;
         break;
     case LEVEL_ST1RR2:
     case LEVEL_D_KRASHKOURSE:
         tuning = &Kayak;
-        CActor_SetAnimScriptVarInt((char*)avatar, "bUseKayakAnims", 1, 0);
+        CActor__SetAnimScriptVarInt((char*)avatar, "bUseKayakAnims", 1, 0);
         available = 1;
         break;
     case LEVEL_ST2RR3:
         tuning = &RR3;
-        CActor_SetAnimScriptVarInt((char*)avatar, "bUseKayakAnims", 1, 0);
+        CActor__SetAnimScriptVarInt((char*)avatar, "bUseKayakAnims", 1, 0);
         available = 1;
         break;
     default:
@@ -109,13 +109,13 @@ int AvatarModeFloat::AcceptsStart(Vec3f* pos, float heading)
         RayHit ground;
         gCollision->pool.Rewind();
         if (tuning->CollisionLayer) {
-            fn_8021D2EC(gCollision, 0, 0);
-            fn_8021D2EC(gCollision, tuning->CollisionLayer, 1);
+            CCollisionMgr__SetLayer(gCollision, 0, 0);
+            CCollisionMgr__SetLayer(gCollision, tuning->CollisionLayer, 1);
         }
         int found = Cast(query, ground);
         if (tuning->CollisionLayer) {
-            fn_8021D2EC(gCollision, 0, 1);
-            fn_8021D2EC(gCollision, tuning->CollisionLayer, 0);
+            CCollisionMgr__SetLayer(gCollision, 0, 1);
+            CCollisionMgr__SetLayer(gCollision, tuning->CollisionLayer, 0);
         }
         if (found && ground.hasColor && ground.shade < 1.0f) return 1;
     }
@@ -136,15 +136,15 @@ void AvatarModeFloat::Place(Vec3f* pos, float heading)
     query.ray.SetSides(kRayHitFront);
     query.includeMask = kLayer80000000;
     gCollision->pool.Rewind();
-    fn_800DAAF4((char*)&body, &ground, &query);
+    FloatingBody__CastLine((char*)&body, &ground, &query);
     avatar->CActor::pos.Set(X(ground.pos), Y(ground.pos), Z(ground.pos));
     AddY(avatar->CActor::pos, tuning->WaterDepth);
     ZeroVec(avatar->vel);
     ZeroVec(avatar->angVel);
-    fn_800DA96C(&body);
+    FloatingBody__Reset(&body);
     Next(this) = &state;
     Next(this)->Place(&avatar->CActor::pos, heading);
-    fn_80167D8C(this, 0, kAnimPlaced, 0.0f);
+    AvatarModeFloat__PlayEvent(this, 0, kAnimPlaced, 0.0f);
 }
 
 void AvatarModeFloat::AvatarMode_v04() { Next(this)->AvatarState_v03(); }
@@ -180,22 +180,22 @@ int AvatarModeFloat::Save(void* data, int save) { return AvatarModeFloat::GetSav
 
 extern "C" {
 // AvatarModeFloat::ComputeHit: the value of CAvatar::floatHit is the surface of the river at the avatar.
-void fn_80166D60(AvatarModeFloat* self)
+void AvatarModeFloat__ComputeHit(AvatarModeFloat* self)
 {
-    void* surface = fn_800DC4AC(&self->body);
+    void* surface = FloatingBody__FindSurface(&self->body);
     self->avatar->floatHit->Set(surface);
 }
 
 // AvatarModeFloat::ComputeRiverDistance: the value of CAvatar::riverDistance is the distance along the path "ATiki",
 // which follows the river, or 0 without that path.
-void fn_80166DB4(AvatarModeFloat* self)
+void AvatarModeFloat__ComputeRiverDistance(AvatarModeFloat* self)
 {
     F32 distance = 0.0f;
     PathManager* paths = GetPathManager();
     if (paths) {
         Path* river = FindPath(paths, "ATiki", PathManager::kAllGroups);
         if (river) {
-            fn_8026BB30(river, 1);
+            Path__SetMeasureHeight(river, 1);
             distance = river->GetNearestDistance(self->avatar->CActor::pos);
         }
     }
@@ -216,7 +216,7 @@ void AvatarModeFloat::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, i
     if (ts_GetCurrentScript((char*)(ts_Actor*)avatar->ts, 0) == kAnimCrash) return;
     const Mtx44& surface = body.surface;
     Push(this, surface.ToLocal(dir) * 5.0f);
-    fn_80167D8C(this, "Float_WoodyHit", kAnimWoodyHit, tuning->RRWoodySpearDamage);
+    AvatarModeFloat__PlayEvent(this, "Float_WoodyHit", kAnimWoodyHit, tuning->RRWoodySpearDamage);
 }
 
 static inline const Vec3f& Velocity(const AvatarModeFloat* mode) { return mode->body.velocity; }
@@ -229,31 +229,31 @@ void fn_80167060(AvatarModeFloat* self) {}
 // The float touches a surface, given by its type. Without HardSurface this is a crash: the damage depends on the type and on
 // the speed along the normal, and the last letter of the effect (A, B or C) on the damage of the type alone. The camera is
 // kicked away from the surface in both cases, but not by "Slow". Feathers and pickups do nothing.
-void fn_80167064(AvatarModeFloat* self, int surface, const Vec3f* pos, const Vec3f* normal)
+void AvatarModeFloat__Crash(AvatarModeFloat* self, int surface, const Vec3f* pos, const Vec3f* normal)
 {
-    if (surface == CSurfaceTable_FindType(gSurfaces, "Feather", -1) || surface == CSurfaceTable_FindType(gSurfaces, "pickup", -1)) return;
+    if (surface == CSurfaceTable__FindType(gSurfaces, "Feather", -1) || surface == CSurfaceTable__FindType(gSurfaces, "pickup", -1)) return;
     float strength = Min(Abs(Dot(*normal, Velocity(self))) / self->tuning->MaxCrashDamageSpeed, 1.0f);
     int kick = 1;
     if (!IsHard(self->tuning)) {
         if (ts_GetCurrentScript((char*)(ts_Actor*)self->avatar->ts, 0) == kAnimCrash) return;
         const char* name = "Float_Crash";
         float damage = self->tuning->CrashDamage;
-        if (surface == CSurfaceTable_FindType(gSurfaces, "Wood", -1) || surface == CSurfaceTable_FindType(gSurfaces, "CamNoCollide", -1)) {
+        if (surface == CSurfaceTable__FindType(gSurfaces, "Wood", -1) || surface == CSurfaceTable__FindType(gSurfaces, "CamNoCollide", -1)) {
             name = "Float_Crash_Wood";
             damage = self->tuning->WoodCrashDamage;
-        } else if (surface == CSurfaceTable_FindType(gSurfaces, "Stone", -1)) {
+        } else if (surface == CSurfaceTable__FindType(gSurfaces, "Stone", -1)) {
             name = "Float_Crash_Stone";
             damage = self->tuning->StoneCrashDamage;
-        } else if (surface == CSurfaceTable_FindType(gSurfaces, "sand", -1)) {
+        } else if (surface == CSurfaceTable__FindType(gSurfaces, "sand", -1)) {
             name = "Float_Crash_Sand";
             damage = self->tuning->SandCrashDamage;
-        } else if (surface == CSurfaceTable_FindType(gSurfaces, "Dirt", -1)) {
+        } else if (surface == CSurfaceTable__FindType(gSurfaces, "Dirt", -1)) {
             name = "Float_Crash_Dirt";
             damage = self->tuning->DirtCrashDamage;
-        } else if (surface == CSurfaceTable_FindType(gSurfaces, "wetbeach", -1)) {
+        } else if (surface == CSurfaceTable__FindType(gSurfaces, "wetbeach", -1)) {
             name = "Float_Crash_WetBeach";
             damage = self->tuning->WetBeachCrashDamage;
-        } else if (surface == CSurfaceTable_FindType(gSurfaces, "Slow", -1)) {
+        } else if (surface == CSurfaceTable__FindType(gSurfaces, "Slow", -1)) {
             name = "Float_Crash_Slow";
             damage = self->tuning->SlowCrashDamage;
             kick = 0;
@@ -263,12 +263,12 @@ void fn_80167064(AvatarModeFloat* self, int surface, const Vec3f* pos, const Vec
         if (damage > self->tuning->Min2CrashForEffect) size = 'A';
         char effect[100];
         sprintf(effect, "%s%c", name, size);
-        fn_80167D8C(self, effect, kAnimCrash, damage * strength);
+        AvatarModeFloat__PlayEvent(self, effect, kAnimCrash, damage * strength);
     }
     if (kick) {
-        fn_80106D1C(&gWorld->flexibleCameras[self->avatar->playerIndex], kFCBEyeFinal8, 0.0f);
+        FlexibleCamera__RemoveBehaviors(&gWorld->flexibleCameras[self->avatar->playerIndex], kFCBEyeFinal8, 0.0f);
         FlexibleCamera* camera = &gWorld->flexibleCameras[self->avatar->playerIndex];
-        fn_80106BA0(camera, kFCBEyeFinal8, new CameraKick(0.125f, *normal * Min(strength, 5.0f) * -0.1f), 1.0f, 0.0f);
+        FlexibleCamera__AddBehavior_80106BA0(camera, kFCBEyeFinal8, new CameraKick(0.125f, *normal * Min(strength, 5.0f) * -0.1f), 1.0f, 0.0f);
     }
 }
 }

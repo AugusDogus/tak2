@@ -12,7 +12,7 @@ CShatterPieces::CShatterPieces(ModelRef* model, const Vec3f& position, const Mtx
     selectShape = 0;
     category |= kLayer01000000;
     includeMask = kLayerC0000000;
-    fn_8023B620((char*)this, (void*)&position, (void*)&rotation);
+    CActor__Place((char*)this, (void*)&position, (void*)&rotation);
     vel = velocity;
     angVel = spin;
     lifeTime = life;
@@ -24,8 +24,8 @@ CShatterPieces::CShatterPieces(ModelRef* model, const Vec3f& position, const Mtx
 
 extern "C" {
 // Lets an emitter follow the pieces. Declared int, but returns nothing.
-int fn_800A09C4(CShatterPieces* self, const char* emitterName)
+int CShatterPieces__AttachEmitter(CShatterPieces* self, const char* emitterName)
 {
-    self->emitter = (U32)ParticleEmitter_Create(emitterName, &self->pos, 0, 0, 0, 0, 0, 0, -1);
+    self->emitter = (U32)ParticleEmitter__Create(emitterName, &self->pos, 0, 0, 0, 0, 0, 0, -1);
 }
 }

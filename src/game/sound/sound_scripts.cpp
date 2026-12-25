@@ -35,8 +35,8 @@ static inline float Heading(const Vec3f& from, const Vec3f& to) { return Atan2(t
 
 extern "C" {
 // The handle of the started sound goes to *handle. Without one the sound is not tracked.
-int PlaySfx2D(const char* name, float volume, S32* handle, float pitch) asm("Sfx_Play2D");
-int PlaySfx3D(const char* name, CActor* source, float volume, float pitch, S32* handle) asm("Sfx_Play3D");
+int PlaySfx2D(const char* name, float volume, S32* handle, float pitch) asm("Sfx__Play2D");
+int PlaySfx3D(const char* name, CActor* source, float volume, float pitch, S32* handle) asm("Sfx__Play3D");
 
 // Pushes 1 if the popped pointer is an actor that still exists and is no pickup that has been taken.
 void CheckActorValid(ts_Actor* ts, int thread) {
@@ -103,7 +103,7 @@ void Sound__Play3DSfxExclusive(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     float volume = ts_PopFloat(ts, thread);
     int current = ts_PopInt(ts, thread);
-    int playing = fn_801C0D14(current);
+    int playing = Sound__IsHandlePlaying(current);
     if (playing) {
         ts_PushInt(ts, thread, current);
     } else {
@@ -129,17 +129,17 @@ void Sound__Play3DSfxLoop(ts_Actor* ts, int thread) {
 void Sound__PlayVoiceOver(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    fn_8003371C(&gVoiceOver, name, 0);
+    VoiceOverDB__Play(&gVoiceOver, name, 0);
     if (owned && name) delete[] name;
 }
 
-// The flags are those of fn_8006D5D8. The line ANT_310 also starts step 22 of the first player's scripted moves.
+// The flags are those of CWorld__PlayVoiceOver. The line ANT_310 also starts step 22 of the first player's scripted moves.
 void Sound__PlayVoiceOverFlags(ts_Actor* ts, int thread) {
     int flags = ts_PopInt(ts, thread);
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    fn_8003371C(&gVoiceOver, name, flags);
-    if (!strcasecmp(name, "ANT_310")) fn_80146D00((char*)&gWorld->GetPlayer(0)->interactMode.state, 22);
+    VoiceOverDB__Play(&gVoiceOver, name, flags);
+    if (!strcasecmp(name, "ANT_310")) AvatarInteractState__Start((char*)&gWorld->GetPlayer(0)->interactMode.state, 22);
     if (owned && name) delete[] name;
 }
 
@@ -161,24 +161,24 @@ void Sound__IsVoiceOverPlaying(ts_Actor* ts, int thread) {
 
 void Sound__Kill2DSfxLoop(ts_Actor* ts, int thread) {
     S32 handle = ts_PopInt(ts, thread);
-    if (handle) SfxLoop_Stop(&handle);
+    if (handle) SfxLoop__Stop(&handle);
 }
 
 void Sound__Kill3DSfxLoop(ts_Actor* ts, int thread) {
     S32 handle = ts_PopInt(ts, thread);
-    if (handle) SfxLoop_Stop(&handle);
+    if (handle) SfxLoop__Stop(&handle);
 }
 
 void Sound__ChangePitch(ts_Actor* ts, int thread) {
     float pitch = ts_PopFloat(ts, thread);
     int handle = ts_PopInt(ts, thread);
-    if (handle) fn_801C0DB0((char*)handle, pitch);
+    if (handle) Sound__SetHandlePitch((char*)handle, pitch);
 }
 
 void Sound__ChangeVolume(ts_Actor* ts, int thread) {
     float volume = ts_PopFloat(ts, thread);
     int handle = ts_PopInt(ts, thread);
-    if (handle) fn_801C0D58((void*)handle, volume);
+    if (handle) Sound__SetHandleVolume((void*)handle, volume);
 }
 
 // Turns an avatar to a point and makes it jump there. The jump rises this high above the start or the point, whichever is higher.
@@ -188,7 +188,7 @@ void Launch__AvatarTarget(ts_Actor* ts, int thread) {
     Vec3f* target = (Vec3f*)ts_PopInt(ts, thread);
     Vec3f pos = avatar->pos;
     avatar->yaw = WrapPi(Heading(pos, *target));
-    fn_8010F474(avatar, target, height);
+    CAvatar__JumpToAboveBoth(avatar, target, height);
 }
 
 // Loads a database file ahead of its use: the model Replace\NAME.dbl of the data directory if the flag is set, otherwise the file NAME.

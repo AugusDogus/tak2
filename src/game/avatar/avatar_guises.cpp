@@ -21,11 +21,11 @@ struct GuiseInfo {
 extern "C" {
 extern const GuiseInfo lbl_80376308[GUISE_COUNT];
 
-void fn_8011A2B4(char* out, const char* directory, const char* name);
-void fn_8011A3AC(AvatarGuises* self, int guise);
+void AvatarGuises__MakePath(char* out, const char* directory, const char* name);
+void AvatarGuises__Load(AvatarGuises* self, int guise);
 
-ModelRef* LoadModel(LoadContext* files, const char* path, int, int) asm("fn_801CB364");
-int SetModelName(ModelRef* model, const char* path) asm("fn_801C035C");
+ModelRef* LoadModel(LoadContext* files, const char* path, int, int) asm("LoadContext__LoadModel");
+int SetModelName(ModelRef* model, const char* path) asm("ModelRef__Register");
 int LoadMotion(LoadContext* files, ts_Actor* ts, const char* motion, const char* motion2, int, const char* motion3, int)
     asm("LoadContext__LoadActorMotion");
 void* memset(void*, int, unsigned);
@@ -50,18 +50,18 @@ AvatarGuises::AvatarGuises(CAvatar* a)
 AvatarGuises::~AvatarGuises()
 {
     if (current && models[0].model) {
-        fn_8023AEF8((char*)avatar, models[0].model);
+        CActor__ReplaceInstance((char*)avatar, models[0].model);
         avatar->chains = models[0].chains;
     }
     if (directory) delete[] directory;
     for (int i = 1; i < GUISE_COUNT; i++) {
         if (models[i].chains) BoneChainSet__Destroy((char*)models[i].chains, 3);
         if (models[i].model) {
-            fn_8023D6B0(avatar, models[i].model);
+            CActor__ClearModelSlots(avatar, models[i].model);
             for (int k = 0; k < TS_THREAD_COUNT; k++) {
-                if (models[i].model->threads[k]) fn_802A57D4((char*)models[i].model, k);
+                if (models[i].model->threads[k]) AnimScript__DestroyThread((char*)models[i].model, k);
             }
-            fn_802B0D28(models[i].model->mixer);
+            AnimMixer__Destroy(models[i].model->mixer);
             RenderInstance__FreeInstanceData(models[i].model);
             MemFree(models[i].model);
         }
@@ -70,7 +70,7 @@ AvatarGuises::~AvatarGuises()
 
 extern "C" {
 // Takes the model that the avatar has now as the first one, and the current directory as the one of the character.
-void fn_8011A05C(AvatarGuises* self)
+void AvatarGuises__Init(AvatarGuises* self)
 {
     LoadContext__CopyCurrentPath((char*)&gDataPath, (char*)&self->directory);
     CAvatar* avatar = self->avatar;
@@ -82,11 +82,11 @@ void fn_8011A05C(AvatarGuises* self)
 
 // Changes to a guise and loads it if it was not used before. Returns 0 if there is no model for it. The variables of the
 // scripts are copied to the new model from all those that were used after it, the last one at the end.
-int fn_8011A0B8(AvatarGuises* self, int guise)
+int AvatarGuises__Change(AvatarGuises* self, int guise)
 {
     if (guise != self->current) {
-        if (self->current != GUISE_FISH) CAvatar_StartAnimation(self->avatar, 0x2100, 1, 1, 0, 1);
-        if (!self->models[guise].loaded) fn_8011A3AC(self, guise);
+        if (self->current != GUISE_FISH) CAvatar__StartAnimation(self->avatar, 0x2100, 1, 1, 0, 1);
+        if (!self->models[guise].loaded) AvatarGuises__Load(self, guise);
         if (!self->models[guise].model) return 0;
         int i;
         for (i = 0; self->recent[i] != guise && self->recent[i] != GUISE_COUNT; i++) {}
@@ -96,7 +96,7 @@ int fn_8011A0B8(AvatarGuises* self, int guise)
         }
         if (self->current == GUISE_NONE && self->avatar->mode == AVATAR_MODE_LEDGE) self->avatar->ts->scriptFlags &= ~0x200;
         self->recent[0] = guise;
-        fn_8023AEF8((char*)self->avatar, self->models[guise].model);
+        CActor__ReplaceInstance((char*)self->avatar, self->models[guise].model);
         self->avatar->unk_1CC = lbl_80376308[guise].mapAnimation;
         self->avatar->chains = self->models[guise].chains;
         self->current = guise;
@@ -108,12 +108,12 @@ int fn_8011A0B8(AvatarGuises* self, int guise)
                 (U16)(share * (float)((U32)self->avatar->ts->textureAnim->file->count - 1)));
         }
     }
-    fn_801197A8((char*)self->avatar);
+    CAvatar__FindBones((char*)self->avatar);
     return 1;
 }
 
 // Puts a directory in front of a file name. A name with a path of its own stays as it is.
-void fn_8011A2B4(char* out, const char* directory, const char* name)
+void AvatarGuises__MakePath(char* out, const char* directory, const char* name)
 {
     char* end = out;
     *end = 0;
@@ -131,7 +131,7 @@ void fn_8011A2B4(char* out, const char* directory, const char* name)
 
 // Loads a guise: its model and its motions. The current directory is the root meanwhile. Without the model file the guise
 // counts as loaded but has no model.
-void fn_8011A3AC(AvatarGuises* self, int guise)
+void AvatarGuises__Load(AvatarGuises* self, int guise)
 {
     char oldPath[256];
     self->models[guise].loaded = 1;
@@ -141,10 +141,10 @@ void fn_8011A3AC(AvatarGuises* self, int guise)
     char motion[256] = "";
     char motion2[256] = "";
     char motion3[256] = "";
-    fn_8011A2B4(model, self->directory, lbl_80376308[guise].model);
-    fn_8011A2B4(motion, self->directory, lbl_80376308[guise].motion);
-    fn_8011A2B4(motion2, self->directory, lbl_80376308[guise].motion2);
-    fn_8011A2B4(motion3, self->directory, lbl_80376308[guise].motion3);
+    AvatarGuises__MakePath(model, self->directory, lbl_80376308[guise].model);
+    AvatarGuises__MakePath(motion, self->directory, lbl_80376308[guise].motion);
+    AvatarGuises__MakePath(motion2, self->directory, lbl_80376308[guise].motion2);
+    AvatarGuises__MakePath(motion3, self->directory, lbl_80376308[guise].motion3);
     char path[256];
     strcpy(path, model);
     strcat(path, ".dbl");
@@ -159,7 +159,7 @@ void fn_8011A3AC(AvatarGuises* self, int guise)
     }
     self->models[guise].model = (ts_Actor*)MemAlloc(sizeof(ts_Actor), 8);
     memset(self->models[guise].model, 0, sizeof(ts_Actor));
-    fn_801BD5C4(file, self->models[guise].model, &self->models[guise].model->actorInfo, 0);
+    Instance__InitFromModel(file, self->models[guise].model, &self->models[guise].model->actorInfo, 0);
     self->models[guise].model->modelSlots[0] = *file;
     self->models[guise].model->modelSlotState[0] = self->models[guise].model->lodData[0][0];
     self->models[guise].model->actorInfo.actor = self->avatar;
@@ -170,12 +170,12 @@ void fn_8011A3AC(AvatarGuises* self, int guise)
         self->models[guise].model->mixer = 0;
     self->models[guise].chains = (BoneChainSet*)BoneChainSet__CreateFromModel(self->models[guise].model);
     if (self->models[guise].chains) BoneChainSet__SetupAll((char*)self->models[guise].chains);
-    fn_802B01AC((char*)&self->models[guise].model->players[0], 1.0f);
-    fn_802B01AC((char*)&self->models[guise].model->players[1], 1.0f);
+    AnimPlayer__SetRate((char*)&self->models[guise].model->players[0], 1.0f);
+    AnimPlayer__SetRate((char*)&self->models[guise].model->players[1], 1.0f);
     LoadMotion(&gDataPath, self->models[guise].model, motion, motion2, 0xFFFF, motion3, 0xFFFF);
     LoadContext__SetBasePath(&gDataPath, oldPath);
 }
 
 // The item that brings a guise.
-int fn_8011A670(int guise) { return lbl_80376308[guise].item; }
+int AvatarGuises__GetItem(int guise) { return lbl_80376308[guise].item; }
 }

@@ -118,13 +118,13 @@ void MenuItem::RebuildSprites()
             if (!Parts(props.textureSet) || props.image == kNoImage) {
                 SetSpriteCount(1);
                 if (sprites.quads[0]) EffectHandle__Release(sprites.quads[0]);
-                sprites.quads[0] = (EffectHandle*)fn_8029F2E4(props.image, 0, 0, 0, newQuadPos, newQuadUv, newQuadColors, -1);
+                sprites.quads[0] = (EffectHandle*)EffectHandle__Create(props.image, 0, 0, 0, newQuadPos, newQuadUv, newQuadColors, -1);
                 if (sprites.quads[0]) EffectHandle__SetFlags((int)sprites.quads[0], 0);
             } else {
                 SetSpriteCount(Parts(props.textureSet)[props.image].partsAfter + 1);
                 for (int i = 0; i < sprites.count; i++) {
                     if (sprites.quads[i]) EffectHandle__Release(sprites.quads[i]);
-                    sprites.quads[i] = (EffectHandle*)fn_8029F2E4(Parts(props.textureSet)[props.image + i].texture, 0, 0, 0,
+                    sprites.quads[i] = (EffectHandle*)EffectHandle__Create(Parts(props.textureSet)[props.image + i].texture, 0, 0, 0,
                                                                   newQuadPos, newQuadUv, newQuadColors, -1);
                     if (sprites.quads[i]) EffectHandle__SetFlags((int)sprites.quads[i], 0);
                 }
@@ -219,9 +219,9 @@ void MenuItem::UpdateSprites()
     for (int i = 0; i < sprites.count; i++) {
         if (!sprites.quads[i]) continue;
         if (sprites.image == kNoImage) {
-            fn_8029F578((int)sprites.quads[i], 0, priority, 0, pos, 0, colors);
-        } else if (!TexBind__TestFlags(fn_802B7F44(sprites.textureSet, sprites.image), kTexBind_Turned)) {
-            fn_8029F578((int)sprites.quads[i], 0, priority, 0, pos, uv, colors);
+            EffectHandle__Update((int)sprites.quads[i], 0, priority, 0, pos, 0, colors);
+        } else if (!TexBind__TestFlags(TextureSet__GetTexture(sprites.textureSet, sprites.image), kTexBind_Turned)) {
+            EffectHandle__Update((int)sprites.quads[i], 0, priority, 0, pos, uv, colors);
         } else {
             QuadUv turned[4];
             turned[0].u = uv[0].v;
@@ -232,7 +232,7 @@ void MenuItem::UpdateSprites()
             turned[2].v = uv[2].u;
             turned[3].u = uv[3].v;
             turned[3].v = uv[3].u;
-            fn_8029F578((int)sprites.quads[i], 0, priority, 0, pos, turned, colors);
+            EffectHandle__Update((int)sprites.quads[i], 0, priority, 0, pos, turned, colors);
         }
         EffectHandle__ClearFrontPriority((int)sprites.quads[i]);
     }
@@ -318,7 +318,7 @@ int MenuItem::CreateShadowSprites()
     Color* colors;
     for (int i = 0; i < sprites.shadowCount; i++) {
         GetQuadArrays(sprites.quads[i], 0, &pos, &uv, &colors);
-        sprites.shadowQuads[i] = (EffectHandle*)fn_8029F2E4(EffectHandle__GetTexBind((int)sprites.quads[i]), 0, 0, kQuadTextureId, pos, uv, colors, -1);
+        sprites.shadowQuads[i] = (EffectHandle*)EffectHandle__Create(EffectHandle__GetTexBind((int)sprites.quads[i]), 0, 0, kQuadTextureId, pos, uv, colors, -1);
         if (sprites.shadowQuads[i]) {
             GetQuadArrays(sprites.shadowQuads[i], 0, 0, 0, &colors);
             for (int k = 0; k < 4; k++) {

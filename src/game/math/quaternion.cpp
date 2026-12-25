@@ -6,17 +6,17 @@
 
 extern "C" {
 float call_sqrtf(float) asm("sqrtf");   // not the built-in function of the compiler
-void fn_8020F658(Quat* a, Quat* b, float t, Quat* out);
-void fn_8020FD74(const Quat* a, const Quat* b, float t, Quat* out);
+void Quat__Lerp(Quat* a, Quat* b, float t, Quat* out);
+void Quat__Slerp(const Quat* a, const Quat* b, float t, Quat* out);
 }
 
 static inline float Square(float f) { return f * f; }
 
 // Sets the quaternion to no rotation.
-extern "C" void fn_8020F138(Quat* q) { q->Set(0.0f, 0.0f, 0.0f, 1.0f); }
+extern "C" void Quat__SetIdentity(Quat* q) { q->Set(0.0f, 0.0f, 0.0f, 1.0f); }
 
 // Scales the quaternion to length 1. Returns 0 when it is shorter than 0.001, unchanged.
-extern "C" int fn_8020F15C(Quat* q)
+extern "C" int Quat__Normalize(Quat* q)
 {
     float len = sqrtf(LenSq(q->V()) + q->w * q->w);
     if (len < 0.001f && len > -0.001f) return 0;
@@ -27,7 +27,7 @@ extern "C" int fn_8020F15C(Quat* q)
 }
 
 // From Euler angles in degrees.
-extern "C" void fn_8020F25C(Quat* q, float x, float y, float z)
+extern "C" void Quat__FromEulerDegrees(Quat* q, float x, float y, float z)
 {
     x *= 0.5f;
     y *= 0.5f;
@@ -47,7 +47,7 @@ extern "C" void fn_8020F25C(Quat* q, float x, float y, float z)
 }
 
 // Rotation by an angle in degrees about a unit axis. Returns nothing, although its callers declare an int.
-extern "C" int fn_8020F374(const Vec3f* axis, Quat* q, float angle)
+extern "C" int Quat__FromAxisAngle(const Vec3f* axis, Quat* q, float angle)
 {
     float half = angle * 0.5f;
     float s = sinf(Rad(half));
@@ -59,7 +59,7 @@ extern "C" int fn_8020F374(const Vec3f* axis, Quat* q, float angle)
 
 // Product a * b with 8 multiplications. The original has a mistake: C needs b->y + b->z, so out->y is only right when b->z is 0
 // (or a->x equals a->w).
-extern "C" void fn_8020F41C(const Quat* a, const Quat* b, Quat* out)
+extern "C" void Quat__Multiply(const Quat* a, const Quat* b, Quat* out)
 {
     float A = (a->w + a->x) * (b->w + b->x);
     float B = (a->z - a->y) * (b->y - b->z);
@@ -76,25 +76,25 @@ extern "C" void fn_8020F41C(const Quat* a, const Quat* b, Quat* out)
 }
 
 // Linear interpolation along the shorter arc.
-extern "C" void fn_8020F514(Quat* a, Quat* b, float t, Quat* out)
+extern "C" void Quat__LerpShortest(Quat* a, Quat* b, float t, Quat* out)
 {
     Quat negative;
     float sum = LenSq(a->V() + b->V()) + Square(a->w + b->w);
     float difference = LenSq(a->V() - b->V()) + Square(a->w - b->w);
     if (sum > difference) {
-        fn_8020F658(a, b, t, out);
+        Quat__Lerp(a, b, t, out);
     } else {
         negative.V() = -b->V();
         negative.w = -b->w;
-        fn_8020F658(a, &negative, t, out);
+        Quat__Lerp(a, &negative, t, out);
     }
 }
 
 // Linear interpolation along the shorter arc. Normalises a and b in place, but not the result; does nothing when one has no length.
-extern "C" void fn_8020F658(Quat* a, Quat* b, float t, Quat* out)
+extern "C" void Quat__Lerp(Quat* a, Quat* b, float t, Quat* out)
 {
-    int okA = fn_8020F15C(a);
-    int okB = fn_8020F15C(b);
+    int okA = Quat__Normalize(a);
+    int okB = Quat__Normalize(b);
     if (!okA || !okB) return;
     Vec3f v;
     float w;
@@ -112,7 +112,7 @@ extern "C" void fn_8020F658(Quat* a, Quat* b, float t, Quat* out)
 }
 
 // From a rotation matrix. Without a positive trace the largest element of the diagonal decides which part is computed first.
-extern "C" void fn_8020F814(const Mtx44* m, Quat* q)
+extern "C" void Quat__FromMatrix(const Mtx44* m, Quat* q)
 {
     float trace = m->m[0][0] + m->m[1][1] + m->m[2][2];
     if (trace > 0.0f) {
@@ -156,9 +156,9 @@ extern "C" void fn_8020F814(const Mtx44* m, Quat* q)
 }
 
 // To a rotation matrix; the identity when the quaternion has no length. Normalises q in place.
-extern "C" void fn_8020FA64(Quat* q, Mtx44* m)
+extern "C" void Quat__ToMatrix(Quat* q, Mtx44* m)
 {
-    if (!fn_8020F15C(q)) {
+    if (!Quat__Normalize(q)) {
         m->SetIdentity();
         return;
     }
@@ -173,22 +173,22 @@ extern "C" void fn_8020FA64(Quat* q, Mtx44* m)
 }
 
 // Spherical interpolation along the shorter arc.
-extern "C" void fn_8020FC30(const Quat* a, const Quat* b, float t, Quat* out)
+extern "C" void Quat__SlerpShortest(const Quat* a, const Quat* b, float t, Quat* out)
 {
     Quat negative;
     float sum = LenSq(a->V() + b->V()) + Square(a->w + b->w);
     float difference = LenSq(a->V() - b->V()) + Square(a->w - b->w);
     if (sum > difference) {
-        fn_8020FD74(a, b, t, out);
+        Quat__Slerp(a, b, t, out);
     } else {
         negative.V() = -b->V();
         negative.w = -b->w;
-        fn_8020FD74(a, &negative, t, out);
+        Quat__Slerp(a, &negative, t, out);
     }
 }
 
 // Spherical interpolation. The original has a mistake: the dot product takes x, y, z of a twice instead of those of a and b.
-extern "C" void fn_8020FD74(const Quat* a, const Quat* b, float t, Quat* out)
+extern "C" void Quat__Slerp(const Quat* a, const Quat* b, float t, Quat* out)
 {
     float ka, kb;
     float c = Dot(a->V(), a->V()) + a->w * b->w;
@@ -219,7 +219,7 @@ extern "C" void fn_8020FD74(const Quat* a, const Quat* b, float t, Quat* out)
 }
 
 // v rotated about a unit axis by an angle in radians (Rodrigues' formula).
-extern "C" Vec3f fn_8020FFEC(float angle, const Vec3f& v, const Vec3f& axis)
+extern "C" Vec3f Vec3__RotateAboutAxis(float angle, const Vec3f& v, const Vec3f& axis)
 {
     float s = sinf(angle);
     float c = cosf(angle);

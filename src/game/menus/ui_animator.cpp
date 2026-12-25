@@ -7,11 +7,11 @@ extern "C" {
 extern UiAnimator* lbl_80405920;        // running animators, linked by nextRunning
 extern S8 lbl_80405924;                 // lowest layer that runs
 
-UiKeyframe* fn_802C6838(UiKeyframe* self, float time, float value);
+UiKeyframe* UiKeyframe__ctor(UiKeyframe* self, float time, float value);
 void UiKeyframe__Destroy(UiKeyframe* self, int flags);
 }
 
-static inline UiKeyframe* NewKey(float time) { return fn_802C6838(new UiKeyframe, time, 0.0f); }
+static inline UiKeyframe* NewKey(float time) { return UiKeyframe__ctor(new UiKeyframe, time, 0.0f); }
 static inline void ClearFlag(U8& flags, int flag) { flags &= ~flag; }
 static inline void SetFlag(U8& flags, int flag, int on)
 {
@@ -21,7 +21,7 @@ static inline void SetFlag(U8& flags, int flag, int on)
 static inline void DeleteKey(UiKeyframe* key) { if (key) UiKeyframe__Destroy(key, 3); }
 
 // Constructor of UiKeyframe.
-extern "C" UiKeyframe* fn_802C6838(UiKeyframe* self, float time, float value)
+extern "C" UiKeyframe* UiKeyframe__ctor(UiKeyframe* self, float time, float value)
 {
     self->prev = 0;
     self->next = 0;
@@ -67,7 +67,7 @@ extern "C" void UiAnimator__UpdateAll(float dt)
 }
 
 // Sets the lowest layer that runs; animators below it stand still.
-extern "C" void fn_802C69C4(int layer)
+extern "C" void UiAnimator__SetMinLayer(int layer)
 {
     lbl_80405924 = layer;
 }

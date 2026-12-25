@@ -40,12 +40,12 @@ enum {
 const float kNoPeakHeight = 3.39e38f;
 
 extern "C" {
-void JumpWithHeight(CAvatar* avatar, const Vec3f& to, float height) asm("fn_8010F474");
-void JumpWithSpeed(CAvatar* avatar, const Vec3f& to, float speed) asm("fn_8010F330");
-int HasJumpTarget(CSimple* actor) asm("fn_8020C018");
-void SetFollowHeight(FollowCamera* camera, int mode, float height) asm("fn_800FE834");
-float LaunchSpeed(float from, float to, float gravity) asm("fn_801B6C00");
-void ReturnToStandard(AvatarModeRoam* mode) asm("fn_80130734");
+void JumpWithHeight(CAvatar* avatar, const Vec3f& to, float height) asm("CAvatar__JumpToAboveBoth");
+void JumpWithSpeed(CAvatar* avatar, const Vec3f& to, float speed) asm("CAvatar__JumpToWithSpeed");
+int HasJumpTarget(CSimple* actor) asm("CSimple__HasTarget");
+void SetFollowHeight(FollowCamera* camera, int mode, float height) asm("FollowCamera__SetHeight");
+float LaunchSpeed(float from, float to, float gravity) asm("MathUtil__YVelocityToReachHeight");
+void ReturnToStandard(AvatarModeRoam* mode) asm("AvatarModeRoam__StartStandard");
 }
 
 static inline CSimple* Simple(CActor* actor) { return (CSimple*)actor; }
@@ -132,7 +132,7 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
             avatar->yaw = Simple(pad)->angles.y;
             SetFacing(mode, avatar->yaw, 0.0f, 1.0f);
             BoneChainSet__ResetAll(avatar->chains);
-            CAvatar_StartAnimation(avatar, SCRIPT_THROWN, 1, 0, 0, 1);
+            CAvatar__StartAnimation(avatar, SCRIPT_THROWN, 1, 0, 0, 1);
             CSimple* target;
             if (HasProp(pad, "bPermanentTrampoline")) {
                 target = Simple(pad);
@@ -161,7 +161,7 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
             break;
         }
         case STEP_BOUNCE: {
-            FollowCamera* camera = (FollowCamera*)CameraList_Find(&avatar->camera->stack, kFollowCam);
+            FollowCamera* camera = (FollowCamera*)CameraList__Find(&avatar->camera->stack, kFollowCam);
             savedCameraDistance = camera->defaultHeight;    // a height, in spite of the name
             SetFollowHeight(camera, 0, 5.0f);
             float height = JumpHeight(this);
@@ -185,8 +185,8 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
                 avatar->yaw += Rad(-45.0f);
             avatar->yaw = WrapPi(avatar->yaw);
             BoneChainSet__ResetAll(avatar->chains);
-            fn_8029D624(avatar->ts, 1);
-            CAvatar_StartAnimation(avatar, SCRIPT_SLIDE, 1, 0, 0, 1);
+            ShadowMgr__SetInstanceShadowEnabled(avatar->ts, 1);
+            CAvatar__StartAnimation(avatar, SCRIPT_SLIDE, 1, 0, 0, 1);
             step = STEP_SLIDE;
             timer = 0.0f;
             Coast(mode, 3.0f);
@@ -196,7 +196,7 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
         }
     }
     unk_118 = 0;
-    fn_80135FC0(mode, dt);
+    AvatarModeRoam__EndStep(mode, dt);
 }
 
 static inline U32 Number(int id) { return (U16)id; }

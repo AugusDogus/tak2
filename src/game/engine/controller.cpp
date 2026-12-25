@@ -5,12 +5,12 @@
 #include "game/engine.h"
 
 extern "C" {
-extern U32 lbl_80405658;                        // time of the last fn_801BC6C4 call in milliseconds
+extern U32 lbl_80405658;                        // time of the last Timer__GetMilliseconds call in milliseconds
 
 void PADReset(U32 mask);
 
-int CInputMgr_Init(CInputMgr* manager);
-void fn_801AE860(CInputMgr* manager);
+int CInputMgr__Init(CInputMgr* manager);
+void CInputMgr__Shutdown(CInputMgr* manager);
 }
 
 // Buttons in PadState::button.
@@ -71,7 +71,7 @@ const char* InputDevicePad::GetName() {
 // Fills the response curve of an axis. In each direction the first lead percent of the way read 0, the last tail percent
 // 1; curve and gain set the shape between them.
 int InputDevicePad::SetResponse(int axis, int curve, float gain, float lead, float tail) {
-    fn_801AB300(this, curves[axis], 256, curve, gain, lead, tail);
+    Controller__BuildResponseCurve(this, curves[axis], 256, curve, gain, lead, tail);
     return 1;
 }
 
@@ -173,11 +173,11 @@ CInputMgr::CInputMgr() {
     for (int i = 0; i < kNumDevices; i++) devices[i] = 0;
 }
 
-CInputMgr::~CInputMgr() { fn_801AE860(this); }
+CInputMgr::~CInputMgr() { CInputMgr__Shutdown(this); }
 
 extern "C" {
 
-int CInputMgr_Init(CInputMgr* manager) {
+int CInputMgr__Init(CInputMgr* manager) {
     for (int i = 0; i < CInputMgr::kNumDevices; i++) {
         manager->devices[i] = new InputDevicePad(i, manager);
         manager->numDevices++;
@@ -186,7 +186,7 @@ int CInputMgr_Init(CInputMgr* manager) {
 }
 
 // Deletes the devices.
-void fn_801AE860(CInputMgr* manager) {
+void CInputMgr__Shutdown(CInputMgr* manager) {
     for (int i = 0; i < CInputMgr::kNumDevices; i++) {
         if (manager->devices[i]) {
             delete manager->devices[i];

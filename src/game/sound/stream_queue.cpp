@@ -5,12 +5,12 @@
 
 extern "C" {
 void StreamQueue__Kill(StreamQueue* self);
-int fn_80260930(StreamQueue* self, float fadeIn, const char* name, int looped, float reverb, StreamCallback onStart, StreamCallback onStop,
+int StreamQueue__AddRequest(StreamQueue* self, float fadeIn, const char* name, int looped, float reverb, StreamCallback onStart, StreamCallback onStop,
                 void* user, int kind);
 void StreamQueue__ExtractBaseName(StreamQueue* self, const char* path, char* out);
-void fn_80260B6C(StreamQueue* self);
-int fn_80260CC8(StreamQueue* self);
-void fn_80261038(StreamQueue* self);
+void StreamQueue__ApplyVolume(StreamQueue* self);
+int StreamQueue__StartNext(StreamQueue* self);
+void StreamQueue__StopCurrent(StreamQueue* self);
 
 extern S32 lbl_8040578C;                    // kStreamAx
 extern S32 lbl_804070BC;                    // SampleFormat::flags of a stream
@@ -37,7 +37,7 @@ void StreamQueue::Shutdown()
 }
 
 // Sets the directory of the stream names; 0: names are complete paths.
-extern "C" void fn_8026014C(StreamQueue* self, const char* dir)
+extern "C" void StreamQueue__SetPath(StreamQueue* self, const char* dir)
 {
     if (dir == 0) {
         self->hasPath = 0;
@@ -49,7 +49,7 @@ extern "C" void fn_8026014C(StreamQueue* self, const char* dir)
 }
 
 // Appends a directory to the path; 0: names are complete paths.
-extern "C" void fn_802601BC(StreamQueue* self, const char* dir)
+extern "C" void StreamQueue__AppendPath(StreamQueue* self, const char* dir)
 {
     if (!dir) {
         self->hasPath = 0;
@@ -64,7 +64,7 @@ extern "C" void fn_802601BC(StreamQueue* self, const char* dir)
 }
 
 // Whether the driver has a stream of this name.
-extern "C" int fn_8026022C(StreamQueue* self, const char* name)
+extern "C" int StreamQueue__StreamExists(StreamQueue* self, const char* name)
 {
     PORT_TEMP0(char, path[0x40]);
     if (self->hasPath == 0) {
@@ -77,7 +77,7 @@ extern "C" int fn_8026022C(StreamQueue* self, const char* name)
 }
 
 // Fades the current stream out from its present level; 0 if none plays.
-extern "C" int fn_802602B8(StreamQueue* self, float seconds)
+extern "C" int StreamQueue__FadeOut(StreamQueue* self, float seconds)
 {
     if (self->stream == 0) return 0;
     float level;
@@ -98,7 +98,7 @@ extern "C" int fn_802602B8(StreamQueue* self, float seconds)
 // Stops the current stream and empties the queue.
 extern "C" void StreamQueue__Kill(StreamQueue* self)
 {
-    fn_80261038(self);
+    StreamQueue__StopCurrent(self);
     self->requests.DeleteAll();
     self->paused = 0;
     self->fadeMode = kStreamSteady;
@@ -111,12 +111,12 @@ extern "C" void StreamQueue__ClearPending(StreamQueue* self)
 }
 
 // Sets the volume of the queue, 0 to 1.
-extern "C" int fn_802605D0(StreamQueue* self, float volume)
+extern "C" int StreamQueue__SetVolume(StreamQueue* self, float volume)
 {
     float v = Clamp(volume, 0.0f, 1.0f);
     if (self->volume != v) {
         self->volume = v;
-        fn_80260B6C(self);
+        StreamQueue__ApplyVolume(self);
     }
     return 1;
 }
@@ -156,11 +156,11 @@ void StreamQueue::Update()
             delayFrames--;
         } else {
             if (driver->GetTime() < nextUpdate) return;
-            if ((stream && !stream->Update()) || (fadeMode == kStreamFadeOut && FadeEnded(fadeOut, driver->GetTime()))) fn_80261038(this);
+            if ((stream && !stream->Update()) || (fadeMode == kStreamFadeOut && FadeEnded(fadeOut, driver->GetTime()))) StreamQueue__StopCurrent(this);
             if (stream == 0) {
-                nextUpdate = fn_80260CC8(this);
+                nextUpdate = StreamQueue__StartNext(this);
             } else {
-                if (fadeMode != kStreamSteady) fn_80260B6C(this);
+                if (fadeMode != kStreamSteady) StreamQueue__ApplyVolume(this);
                 if (fadeMode == kStreamFadeIn && FadeEnded(fadeIn, driver->GetTime())) fadeMode = kStreamSteady;
                 unsigned now = driver->GetTime();
                 unsigned next = now + 30;
@@ -176,7 +176,7 @@ static inline int CountRequests(List<StreamRequest>& requests) { return requests
 static inline int CountStreams(StreamQueue* self) { return (self->stream != 0) + CountRequests(self->requests); }
 
 // Queues a stream (kind: StreamRequestKind); 0 if there is no such stream.
-extern "C" int fn_80260930(StreamQueue* self, float fadeIn, const char* name, int looped, float reverb, StreamCallback onStart,
+extern "C" int StreamQueue__AddRequest(StreamQueue* self, float fadeIn, const char* name, int looped, float reverb, StreamCallback onStart,
                            StreamCallback onStop, void* user, int kind)
 {
     if (!name || !*name) return 0;
@@ -225,7 +225,7 @@ extern "C" void StreamQueue__ExtractBaseName(StreamQueue*, const char* path, cha
 }
 
 // Gives the stream its volume: queue, track and fade.
-extern "C" void fn_80260B6C(StreamQueue* self)
+extern "C" void StreamQueue__ApplyVolume(StreamQueue* self)
 {
     float v = self->volume * self->trackVolume;
     if (self->fadeMode == kStreamFadeIn)
@@ -236,7 +236,7 @@ extern "C" void fn_80260B6C(StreamQueue* self)
 }
 
 // Starts the first request; returns the time of the next update in ms.
-extern "C" int fn_80260CC8(StreamQueue* self)
+extern "C" int StreamQueue__StartNext(StreamQueue* self)
 {
     StreamRequest* request = self->requests.head;
     if (!request) return self->driver->GetTime() + 30000;
@@ -270,7 +270,7 @@ extern "C" int fn_80260CC8(StreamQueue* self)
                 self->fadeIn.Go(self->Now());
                 wait = 30;
             }
-            fn_80260B6C(self);
+            StreamQueue__ApplyVolume(self);
             self->stream->SetEffectSend(request->reverb, 1.0f);
             self->stream->Play();
         }
@@ -287,7 +287,7 @@ extern "C" int fn_80260CC8(StreamQueue* self)
 }
 
 // Stops and deletes the current stream after telling its owner.
-extern "C" void fn_80261038(StreamQueue* self)
+extern "C" void StreamQueue__StopCurrent(StreamQueue* self)
 {
     if (self->stream) {
         if (self->onStop) {
@@ -309,14 +309,14 @@ int StreamQueue::GetStreamError()
 }
 
 // DialogStreamQueue::Queue
-extern "C" void fn_80261150(DialogStreamQueue* self, const char* name, int looped, float fadeIn, float reverb)
+extern "C" void DialogStreamQueue__Queue(DialogStreamQueue* self, const char* name, int looped, float fadeIn, float reverb)
 {
-    fn_80260930(self, fadeIn, name, looped, reverb, 0, 0, 0, lbl_8040578C);
+    StreamQueue__AddRequest(self, fadeIn, name, looped, reverb, 0, 0, 0, lbl_8040578C);
 }
 
 // Queues speech with callbacks for its start and end.
-extern "C" int fn_80261180(DialogStreamQueue* self, const char* name, StreamCallback onStart, StreamCallback onStop, void* user, int looped,
+extern "C" int DialogStreamQueue__QueueWithCallbacks(DialogStreamQueue* self, const char* name, StreamCallback onStart, StreamCallback onStop, void* user, int looped,
                            float fadeIn, float reverb)
 {
-    return fn_80260930(self, fadeIn, name, looped, reverb, onStart, onStop, user, lbl_8040578C);
+    return StreamQueue__AddRequest(self, fadeIn, name, looped, reverb, onStart, onStop, user, lbl_8040578C);
 }

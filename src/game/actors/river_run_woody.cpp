@@ -20,7 +20,7 @@ enum {
 };
 
 enum {
-    EVENT_WOODY_HIT = 0xF,              // sent by fn_800E1770, the sender is the avatar
+    EVENT_WOODY_HIT = 0xF,              // sent by CRiverRunWoody__AttackAll, the sender is the avatar
     EVENT_WOODY_DIED = 0xF8             // to the level script
 };
 
@@ -30,26 +30,26 @@ extern S32 lbl_80405F88;                // state of the random numbers
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath(PathManager* paths, const char* name, int group) asm("PathManager__FindPath");
 
-void fn_800E06FC(CRiverRunWoody* self);
-void fn_800E0738(CRiverRunWoody* self);
-void fn_800E0774(CRiverRunWoody* self, CAvatar* avatar, float distance);
-void fn_800E0874(CRiverRunWoody* self, CAvatar* avatar, float distance, float dt);
-void fn_800E0B30(CRiverRunWoody* self, F32* ahead, float avatarRiverDistance);
-void fn_800E0B6C(CRiverRunWoody* self, CAvatar* avatar, float distance, float dt);
-CRiverRunWoody* fn_800E0E20(CRiverRunWoody* self, F32* distanceSq, Vec3f* offset);
-void fn_800E0F40(CRiverRunWoody* self, CRiverRunWoody* buddy, float distanceSq, float dt, Vec3f* offset);
-void fn_800E11E8(CRiverRunWoody* self, float riverDistance);
-float fn_800E1280(CRiverRunWoody* self);
-void fn_800E144C(CRiverRunWoody* self);
-void fn_800E14E4(CRiverRunWoody* self, char* name);
-void fn_800E16F4(CRiverRunWoody* self);
-void fn_800E1770(int attack);
-void fn_800E1950();
-void fn_800E19C4();
-int fn_800E1A1C();
+void CRiverRunWoody__AttackPlusX(CRiverRunWoody* self);
+void CRiverRunWoody__AttackMinusX(CRiverRunWoody* self);
+void CRiverRunWoody__UpdateAttack(CRiverRunWoody* self, CAvatar* avatar, float distance);
+void CRiverRunWoody__PushToAvatar(CRiverRunWoody* self, CAvatar* avatar, float distance, float dt);
+void CRiverRunWoody__CheckTooFarBehind(CRiverRunWoody* self, F32* ahead, float avatarRiverDistance);
+void CRiverRunWoody__PushFromAvatar(CRiverRunWoody* self, CAvatar* avatar, float distance, float dt);
+CRiverRunWoody* CRiverRunWoody__FindNearestBuddy(CRiverRunWoody* self, F32* distanceSq, Vec3f* offset);
+void CRiverRunWoody__PushFromBuddy(CRiverRunWoody* self, CRiverRunWoody* buddy, float distanceSq, float dt, Vec3f* offset);
+void CRiverRunWoody__SetRiverDistance(CRiverRunWoody* self, float riverDistance);
+float CRiverRunWoody__GetRiverDistance(CRiverRunWoody* self);
+void CRiverRunWoody__Respawn(CRiverRunWoody* self);
+void CRiverRunWoody__PlayEffect(CRiverRunWoody* self, char* name);
+void CRiverRunWoody__Die(CRiverRunWoody* self);
+void CRiverRunWoody__AttackAll(int attack);
+void CRiverRunWoody__KillAll();
+void CRiverRunWoody__MarkAllAsWeak();
+int CRiverRunWoody__GetCount();
 }
 
-static inline CAvatar* NearestAvatar(Vec3f* point, F32* distance) { return (CAvatar*)fn_8006687C(gWorld, point, distance); }
+static inline CAvatar* NearestAvatar(Vec3f* point, F32* distance) { return (CAvatar*)CWorld__FindNearestPlayer(gWorld, point, distance); }
 
 static inline bool IsRemoved(CActor* actor)
 {
@@ -81,17 +81,17 @@ void CRiverRunWoody::Protagonist_v26(F32 dt)
         F32 distance;
         CAvatar* avatar = NearestAvatar(&at, &distance);
         if (avatar) {
-            fn_800E0774(this, avatar, distance);
+            CRiverRunWoody__UpdateAttack(this, avatar, distance);
             F32 avatarRiverDistance;
             avatar->riverDistance->Get(&avatarRiverDistance);
-            F32 ahead = fn_800E1280(this) - avatarRiverDistance;
-            fn_800E0B30(this, &ahead, avatarRiverDistance);
-            fn_800E0874(this, avatar, distance, dt);
-            fn_800E0B6C(this, avatar, distance, dt);
+            F32 ahead = CRiverRunWoody__GetRiverDistance(this) - avatarRiverDistance;
+            CRiverRunWoody__CheckTooFarBehind(this, &ahead, avatarRiverDistance);
+            CRiverRunWoody__PushToAvatar(this, avatar, distance, dt);
+            CRiverRunWoody__PushFromAvatar(this, avatar, distance, dt);
         }
         F32 buddyDistanceSq;
-        CRiverRunWoody* buddy = fn_800E0E20(this, &buddyDistanceSq, &at);
-        fn_800E0F40(this, buddy, buddyDistanceSq, dt, &at);
+        CRiverRunWoody* buddy = CRiverRunWoody__FindNearestBuddy(this, &buddyDistanceSq, &at);
+        CRiverRunWoody__PushFromBuddy(this, buddy, buddyDistanceSq, dt, &at);
     }
     body.Step(dt);
 }
@@ -110,7 +110,7 @@ void CRiverRunWoody::Protagonist_v27(F32)
 {
     if (!onRiver) return;
     if (!(Abs(SubmersionOf(body)) <= 20.0f)) {
-        fn_800E16F4(this);
+        CRiverRunWoody__Die(this);
         return;
     }
     RayHit hit;
@@ -125,42 +125,42 @@ void CRiverRunWoody::Protagonist_v27(F32)
     SetY(hit.pos, -10000.0f);
     hit.surface = 0xff;
     // The line sees collision layer 2 instead of layer 0.
-    fn_8021D2EC(gCollision, 0, 0);
-    fn_8021D2EC(gCollision, 2, 1);
+    CCollisionMgr__SetLayer(gCollision, 0, 0);
+    CCollisionMgr__SetLayer(gCollision, 2, 1);
     int found = Cast(query, hit);
-    fn_8021D2EC(gCollision, 2, 0);
-    fn_8021D2EC(gCollision, 0, 1);
+    CCollisionMgr__SetLayer(gCollision, 2, 0);
+    CCollisionMgr__SetLayer(gCollision, 0, 1);
     if (found && !hit.actor) {
         float depth = (from - to).Length() - (from - hit.pos).Length();
-        fn_800DD944(&body, &hit.pos, &hit.normal, depth);
+        FloatingBody__Bounce(&body, &hit.pos, &hit.normal, depth);
     }
     ZeroVec(body.force);
 }
 
-void fn_800E06FC(CRiverRunWoody* self)
+void CRiverRunWoody__AttackPlusX(CRiverRunWoody* self)
 {
-    if (!self->deathStarted) CActor_StartAnimation(self, kWoodyAnimAttackPlusX, 1, 0, 0);
+    if (!self->deathStarted) CActor__StartAnimation(self, kWoodyAnimAttackPlusX, 1, 0, 0);
 }
 
-void fn_800E0738(CRiverRunWoody* self)
+void CRiverRunWoody__AttackMinusX(CRiverRunWoody* self)
 {
-    if (!self->deathStarted) CActor_StartAnimation(self, kWoodyAnimAttackMinusX, 1, 0, 0);
+    if (!self->deathStarted) CActor__StartAnimation(self, kWoodyAnimAttackMinusX, 1, 0, 0);
 }
 
 // Attacks to the side of the avatar when it is near. The original compares the distance with a squared one.
-void fn_800E0774(CRiverRunWoody* self, CAvatar* avatar, float distance)
+void CRiverRunWoody__UpdateAttack(CRiverRunWoody* self, CAvatar* avatar, float distance)
 {
     float range = self->tuning->attack_distance;
     if (distance >= range * range) return;
     Vec3f target = avatar->pos;
     Vec3f offset = target - self->Pos();
     Vec3f local = Unrotate(offset, self->Rot());
-    if (!(local.x >= 0.0f)) fn_800E0738(self);
-    else fn_800E06FC(self);
+    if (!(local.x >= 0.0f)) CRiverRunWoody__AttackMinusX(self);
+    else CRiverRunWoody__AttackPlusX(self);
 }
 
 // Pushes it towards an avatar that is too far away.
-void fn_800E0874(CRiverRunWoody* self, CAvatar* avatar, float distance, float dt)
+void CRiverRunWoody__PushToAvatar(CRiverRunWoody* self, CAvatar* avatar, float distance, float dt)
 {
     if (distance <= self->tuning->min_distance_from_avatar) return;
     Vec3f dir = avatar->Pos() - self->Pos();
@@ -173,13 +173,13 @@ void fn_800E0874(CRiverRunWoody* self, CAvatar* avatar, float distance, float dt
 }
 
 // Puts it back near the avatar when it is too far behind; ahead: distance along the river.
-void fn_800E0B30(CRiverRunWoody* self, F32* ahead, float)
+void CRiverRunWoody__CheckTooFarBehind(CRiverRunWoody* self, F32* ahead, float)
 {
-    if (*ahead < -self->tuning->extreme_distance_from_avatar) fn_800E144C(self);
+    if (*ahead < -self->tuning->extreme_distance_from_avatar) CRiverRunWoody__Respawn(self);
 }
 
 // Pushes it away from an avatar that is too near.
-void fn_800E0B6C(CRiverRunWoody* self, CAvatar* avatar, float distance, float dt)
+void CRiverRunWoody__PushFromAvatar(CRiverRunWoody* self, CAvatar* avatar, float distance, float dt)
 {
     if (distance >= self->tuning->min_distance_from_avatar) return;
     Vec3f dir = self->Pos() - avatar->Pos();
@@ -191,7 +191,7 @@ void fn_800E0B6C(CRiverRunWoody* self, CAvatar* avatar, float distance, float dt
 }
 
 // Nearest other Woody on the river; offset points from it to this one.
-CRiverRunWoody* fn_800E0E20(CRiverRunWoody* self, F32* distanceSq, Vec3f* offset)
+CRiverRunWoody* CRiverRunWoody__FindNearestBuddy(CRiverRunWoody* self, F32* distanceSq, Vec3f* offset)
 {
     *distanceSq = kFloatMax;
     CRiverRunWoody* nearest = 0;
@@ -210,7 +210,7 @@ CRiverRunWoody* fn_800E0E20(CRiverRunWoody* self, F32* distanceSq, Vec3f* offset
 }
 
 // Pushes it away from another Woody that is too near.
-void fn_800E0F40(CRiverRunWoody* self, CRiverRunWoody* buddy, float distanceSq, float dt, Vec3f* offset)
+void CRiverRunWoody__PushFromBuddy(CRiverRunWoody* self, CRiverRunWoody* buddy, float distanceSq, float dt, Vec3f* offset)
 {
     if (!buddy) return;
     if (distanceSq >= self->tuning->min_distance_between_buddies * self->tuning->min_distance_between_buddies) return;
@@ -224,7 +224,7 @@ void fn_800E0F40(CRiverRunWoody* self, CRiverRunWoody* buddy, float distanceSq, 
 }
 
 // Puts it on the river, the path "ATiki", at a distance from its start.
-void fn_800E11E8(CRiverRunWoody* self, float riverDistance)
+void CRiverRunWoody__SetRiverDistance(CRiverRunWoody* self, float riverDistance)
 {
     PathManager* paths = GetPathManager();
     if (!paths) return;
@@ -234,14 +234,14 @@ void fn_800E11E8(CRiverRunWoody* self, float riverDistance)
 }
 
 // Its distance from the start of the river, 0 without a river.
-float fn_800E1280(CRiverRunWoody* self)
+float CRiverRunWoody__GetRiverDistance(CRiverRunWoody* self)
 {
     float distance = 0.0f;
     PathManager* paths = GetPathManager();
     if (paths) {
         Path* river = FindPath(paths, "ATiki", PathManager::kAllGroups);
         if (river) {
-            fn_8026BB30(river, 1);
+            Path__SetMeasureHeight(river, 1);
             distance = river->GetNearestDistance(self->CActor::pos);
         }
     }
@@ -258,14 +258,14 @@ void CRiverRunWoody::HandleEvent(int id, void* data, CActor* sender)
         int roll = Rand__RangeInt(&lbl_80405F88, 0, 99);
         if (tuning->chance_to_die_when_hit_by_tak > roll) {
             if (!IsRemoved(this)) {
-                fn_800E14E4(this, "RRWoody_DieHit");
-                fn_800E16F4(this);
+                CRiverRunWoody__PlayEffect(this, "RRWoody_DieHit");
+                CRiverRunWoody__Die(this);
             }
         } else {
-            fn_800E14E4(this, "RRWoody_Hit");
+            CRiverRunWoody__PlayEffect(this, "RRWoody_Hit");
         }
     } else if (event == EVENT_GO) {
-        CActor_StartAnimation(this, kWoodyAnimFloat, 1, 0, 0);
+        CActor__StartAnimation(this, kWoodyAnimFloat, 1, 0, 0);
         onRiver = 1;
     } else {
         CSimple::HandleEvent(id, data, sender);
@@ -273,19 +273,19 @@ void CRiverRunWoody::HandleEvent(int id, void* data, CActor* sender)
 }
 
 // Puts it back on the river behind the nearest avatar.
-void fn_800E144C(CRiverRunWoody* self)
+void CRiverRunWoody__Respawn(CRiverRunWoody* self)
 {
-    fn_800939F8(self, 0);
+    CFighter__EnableWeapon(self, 0);
     Vec3f at = self->CActor::pos;
     F32 distance;
     CAvatar* avatar = NearestAvatar(&at, &distance);
     F32 riverDistance;
     avatar->riverDistance->Get(&riverDistance);
-    fn_800E11E8(self, riverDistance - self->tuning->respawn_distance_from_avatar);
+    CRiverRunWoody__SetRiverDistance(self, riverDistance - self->tuning->respawn_distance_from_avatar);
 }
 
 // Plays the sound and the particle effect `name` at its place and speaks the line `name`2.
-void fn_800E14E4(CRiverRunWoody* self, char* name)
+void CRiverRunWoody__PlayEffect(CRiverRunWoody* self, char* name)
 {
     if (!name) return;
     float full = 1.0f;
@@ -295,7 +295,7 @@ void fn_800E14E4(CRiverRunWoody* self, char* name)
     strcpy(line, name);
     strcat(line, "2");
     AvatarVoice__Say((char*)&self->voice, line, 0, full);
-    ParticleEffect_Spawn(name, at, 0, 0, 0, 0.0f, full, 0, full, full, 0, -1, 0, 0);
+    ParticleEffect__Spawn(name, at, 0, 0, 0, 0.0f, full, 0, full, full, 0, -1, 0, 0);
 }
 
 int CRiverRunWoody::Protagonist_v31(CActor* other, Contact* contact, int arg) { return body.Touch(other, contact, arg); }
@@ -304,8 +304,8 @@ int CRiverRunWoody::Protagonist_v31(CActor* other, Contact* contact, int arg) { 
 void CRiverRunWoody::Protagonist_v33(CActor*, Contact*)
 {
     if (dieWanted && !IsRemoved(this)) {
-        fn_800E14E4(this, "RRWoody_DieCrash");
-        fn_800E16F4(this);
+        CRiverRunWoody__PlayEffect(this, "RRWoody_DieCrash");
+        CRiverRunWoody__Die(this);
     }
     float now = gTime.prevTime;
     if (now - lastHitTime < 0.25f) return;
@@ -313,27 +313,27 @@ void CRiverRunWoody::Protagonist_v33(CActor*, Contact*)
     int roll = Rand__RangeInt(&lbl_80405F88, 0, 99);
     if (tuning->chance_to_die_when_colliding > roll && (OFF(U16, (ts_Actor*)ts, 0xAA) & 2)) {
         if (!IsRemoved(this)) {
-            fn_800E14E4(this, "RRWoody_DieCrash");
-            fn_800E16F4(this);
+            CRiverRunWoody__PlayEffect(this, "RRWoody_DieCrash");
+            CRiverRunWoody__Die(this);
         }
     } else {
-        fn_800E14E4(this, "RRWoody_Crash");
+        CRiverRunWoody__PlayEffect(this, "RRWoody_Crash");
     }
 }
 
 // Starts its death, once.
-void fn_800E16F4(CRiverRunWoody* self)
+void CRiverRunWoody__Die(CRiverRunWoody* self)
 {
     if (!self->deathStarted) {
-        fn_800939F8(self, 0);
-        CActor_StartAnimation(self, kWoodyAnimDie, 1, 0, 0);
-        CEventDispatcher_Send((char*)&gEvents, EVENT_TO_LEVEL | EVENT_WOODY_DIED, 0, self, 0);
+        CFighter__EnableWeapon(self, 0);
+        CActor__StartAnimation(self, kWoodyAnimDie, 1, 0, 0);
+        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | EVENT_WOODY_DIED, 0, self, 0);
         self->deathStarted = 1;
     }
 }
 
 // An attack of the avatar: hits the Woodies around it. attack: only printed.
-void fn_800E1770(int attack)
+void CRiverRunWoody__AttackAll(int attack)
 {
     for (int i = 0; i < lbl_803C6098.count; i++) {
         if (!lbl_803C6098[i]->onRiver) continue;
@@ -353,16 +353,16 @@ void fn_800E1770(int attack)
 }
 
 // Kills all Woodies on the river.
-void fn_800E1950()
+void CRiverRunWoody__KillAll()
 {
     for (int i = 0; i < lbl_803C6098.count; i++) {
         CRiverRunWoody* woody = lbl_803C6098[i];
-        if (woody->onRiver) fn_800E16F4(woody);
+        if (woody->onRiver) CRiverRunWoody__Die(woody);
     }
 }
 
 // Lets all Woodies on the river die at their next crash.
-void fn_800E19C4()
+void CRiverRunWoody__MarkAllAsWeak()
 {
     for (int i = 0; i < lbl_803C6098.count; i++) {
         CRiverRunWoody* woody = lbl_803C6098[i];
@@ -371,7 +371,7 @@ void fn_800E19C4()
 }
 
 // Number of Woodies on the river.
-int fn_800E1A1C()
+int CRiverRunWoody__GetCount()
 {
     int n = 0;
     for (int i = 0; i < lbl_803C6098.count; i++)

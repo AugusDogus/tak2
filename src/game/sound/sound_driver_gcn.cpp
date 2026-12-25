@@ -5,9 +5,9 @@
 #include "game/offset.h"
 
 extern "C" {
-void* fn_802611C0(int size);
-int fn_802611F8(void* block);
-SoundDriverGcn* fn_802612F8(SoundDriverGcn* self);
+void* SoundDriver__ReverbAlloc(int size);
+int SoundDriver__ReverbFree(void* block);
+SoundDriverGcn* SoundDriver__Construct(SoundDriverGcn* self);
 
 void ARQInit();
 void AIInit(void* stack);
@@ -25,7 +25,7 @@ extern F32 lbl_80405790;                    // output rate in Hz
 }
 
 // AXFX hook: allocates memory for the reverb.
-extern "C" void* fn_802611C0(int size)
+extern "C" void* SoundDriver__ReverbAlloc(int size)
 {
     void* block = MemAlloc(size, 32);
     MemDebugStub(block);
@@ -33,15 +33,15 @@ extern "C" void* fn_802611C0(int size)
 }
 
 // AXFX hook: frees memory of the reverb.
-extern "C" int fn_802611F8(void* block)
+extern "C" int SoundDriver__ReverbFree(void* block)
 {
     return MemFree(block);
 }
 
 // Creates and starts the driver at 32 kHz; path is the directory of the sound files. 0 on failure.
-extern "C" SoundDriver* fn_80261218(int arg, const char* path)
+extern "C" SoundDriver* SoundDriver__Create(int arg, const char* path)
 {
-    SoundDriver* driver = fn_802612F8((SoundDriverGcn*)operator new(sizeof(SoundDriverGcn)));
+    SoundDriver* driver = SoundDriver__Construct((SoundDriverGcn*)operator new(sizeof(SoundDriverGcn)));
     if (driver == 0) return 0;
     strcpy(driver->path, path);
     if (!driver->Initialize(arg)) {
@@ -65,7 +65,7 @@ template <class T> static inline void InitList(List<T>* list)
 }
 
 // Constructor of SoundDriverGcn.
-extern "C" SoundDriverGcn* fn_802612F8(SoundDriverGcn* self)
+extern "C" SoundDriverGcn* SoundDriver__Construct(SoundDriverGcn* self)
 {
     SoundDriver__ConstructBase((char*)self);
     OFF(void*, self, 0x60) = lbl_80382740;
@@ -84,7 +84,7 @@ SoundDriverGcn::~SoundDriverGcn()
 }
 
 // Callback of the auxiliary bus.
-extern "C" void fn_8026155C(int buffers, int reverb)
+extern "C" void SoundDriver__ReverbCallback(int buffers, int reverb)
 {
     AXFXReverbStdCallback(buffers, reverb);
 }
@@ -99,7 +99,7 @@ int SoundDriverGcn::Initialize(int)
     AXSetCompressor(0);
     MIXInit();
     AXRegisterCallback((void*)SoundDriver__AxFrameCallback);
-    AXFXSetHooks((void*)fn_802611C0, (void*)fn_802611F8);
+    AXFXSetHooks((void*)SoundDriver__ReverbAlloc, (void*)SoundDriver__ReverbFree);
     CEngine* engine = gEngine;
     reverbEnvironment = 0;
     int start = ((int)engine->vmemEnd + 7) & ~7;

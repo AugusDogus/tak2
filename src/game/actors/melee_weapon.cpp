@@ -9,7 +9,7 @@
 #include "game/query.h"
 #include "game/weapons.h"
 
-extern "C" ObbShape* ObbShape_Construct(ObbShape* self, Mtx33* rotation, Vec3f* position, const Vec3f* half) asm("fn_8022944C");
+extern "C" ObbShape* ObbShape_Construct(ObbShape* self, Mtx33* rotation, Vec3f* position, const Vec3f* half) asm("OrientedBox__Construct");
 
 inline void* operator new(unsigned, void* place) throw() { return place; }
 
@@ -27,9 +27,9 @@ struct BladeArray {
 };
 
 // Makes the definitions of the weapons that the level uses, 0 if one could not be made.
-extern "C" int fn_800748CC(WeaponRegistry* self)
+extern "C" int WeaponRegistry__AddLevelWeapons(WeaponRegistry* self)
 {
-    return fn_8008674C(self, (char*)lbl_8039D6F0, lbl_80404F78);
+    return WeaponRegistry__Load(self, (char*)lbl_8039D6F0, lbl_80404F78);
 }
 
 MeleeWeaponDef::MeleeWeaponDef()
@@ -299,7 +299,7 @@ public:
         selectShape = 0;
         SetShape(&ray);
     }
-    ~LineQuery();                                                       // CastQuery_dtor_a
+    ~LineQuery();                                                       // CastQuery__dtor_a
     virtual int StageEntity_v00(StageVolume* out);
     RayShape& GetRay() { return ray; }
 };
@@ -394,7 +394,7 @@ int MeleeWeapon::TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore)
             hit->actor = (CActor*)hit->entity;
             CollisionPair* pair = hit->contact->touches->pair;
             if (pair->kind == kPairObbObb) {
-                fn_8022B108(pair, &hit->pos, &hit->normal);
+                ObbObbPair__GetContact(pair, &hit->pos, &hit->normal);
             } else {
                 hit->pos = box.Pos();
                 hit->normal.Set(0.0f, 1.0f, 0.0f);
@@ -474,7 +474,7 @@ void MeleeWeapon::Update(CActor* owner, int part, int strike, Vec3f*, short tick
     Mtx33 turned;
     Mat33 hand;
     Vec3f pos;
-    if (!fn_80084FD0(this, (char*)owner, part, &hand, &turned, &pos, ticks, fire)) {
+    if (!Weapon__UpdatePose(this, (char*)owner, part, &hand, &turned, &pos, ticks, fire)) {
         active = 0;
         return;
     }
@@ -488,7 +488,7 @@ void MeleeWeapon::Update(CActor* owner, int part, int strike, Vec3f*, short tick
     Mat33 handRotation;
     F32 scaleX, scaleY, scaleZ;
     F32 shear0, shear1, shear2;
-    fn_8020DA38(&hand, &handRotation, &scaleX, &scaleY, &scaleZ, &shear0, &shear1, &shear2);
+    Matrix3__Decompose(&hand, &handRotation, &scaleX, &scaleY, &scaleZ, &shear0, &shear1, &shear2);
     Vec3f handScale(scaleX, scaleY, scaleZ);
     center = Transform(Transform(handScale, Mat33(def->offset)), hand) + pos;
     Mat33 turn;
@@ -510,11 +510,11 @@ void MeleeWeapon::Update(CActor* owner, int part, int strike, Vec3f*, short tick
 }
 
 // Sound and effect of a hit.
-extern "C" void fn_80078084(MeleeWeapon* self, Vec3f* pos)
+extern "C" void MeleeWeapon__PlayHitEffects(MeleeWeapon* self, Vec3f* pos)
 {
     MeleeRecord* record = Def(self)->record;
     const char* sound = record->hitSound;
     const char* effect = record->hitEffect;
-    if (sound) Sfx_Play3DAtPos(sound, pos, 0);
-    if (effect) ParticleEffect_Spawn(effect, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    if (sound) Sfx__Play3DAtPos(sound, pos, 0);
+    if (effect) ParticleEffect__Spawn(effect, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
 }

@@ -15,7 +15,7 @@ struct PerlinNoise {
 };
 SIZE_CHECK(PerlinNoise, 0x3838);
 
-extern "C" float fn_802F41D8(const PerlinNoise* self, float x);
+extern "C" float PerlinNoise__Noise1(const PerlinNoise* self, float x);
 
 // -1 to 1 in steps of 1 / 256
 static inline float RandomSlope() { return (float)(rand() % 512 - 256) * (1.0f / 256.0f); }
@@ -64,7 +64,7 @@ static inline float At2(const Vec2f& gradient, float rx, float ry) { return rx *
 extern "C" {
 
 // Noise in one dimension, for x above -4096.
-float fn_802F41D8(const PerlinNoise* self, float x)
+float PerlinNoise__Noise1(const PerlinNoise* self, float x)
 {
     int bx0, bx1;
     float rx0, rx1, sx, t, u, v;
@@ -80,7 +80,7 @@ float fn_802F41D8(const PerlinNoise* self, float x)
 }
 
 // Noise in two dimensions, for x and y above -4096.
-float fn_802F4288(const PerlinNoise* self, float x, float y)
+float PerlinNoise__Noise2(const PerlinNoise* self, float x, float y)
 {
     int bx0, bx1, by0, by1, b00, b10, b01, b11;
     float rx0, rx1, ry0, ry1, sx, sy, a, b, u, v;
@@ -115,8 +115,8 @@ float fn_802F4288(const PerlinNoise* self, float x, float y)
 // Noise that repeats: the value at 0 and at `period` is the same. x is between them.
 float PerlinNoise__TileableNoise1(const PerlinNoise* self, float x, float period)
 {
-    float here = fn_802F41D8(self, x);
-    float before = fn_802F41D8(self, x - period);
+    float here = PerlinNoise__Noise1(self, x);
+    float before = PerlinNoise__Noise1(self, x - period);
     return ((period - x) * here + x * before) / period;
 }
 

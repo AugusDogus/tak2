@@ -11,8 +11,8 @@ static inline void SwitchCamera(CCameraMgr* mgr, CameraStack* stack, int type) {
     if (stack->SetCurrent(type)) mgr->BlendFromHere();
 }
 
-static inline FollowCamera* GetFollowCamera() { return (FollowCamera*)CameraList_Find(&gCameraMgr->stack, kFollowCam); }
-static inline UserCamera* GetUserCamera() { return (UserCamera*)CameraList_Find(&gCameraMgr->stack, kUserCam); }
+static inline FollowCamera* GetFollowCamera() { return (FollowCamera*)CameraList__Find(&gCameraMgr->stack, kFollowCam); }
+static inline UserCamera* GetUserCamera() { return (UserCamera*)CameraList__Find(&gCameraMgr->stack, kUserCam); }
 
 static inline void PushVector(ts_Actor* ts, int thread, const Vec3f* v) {
     ts_PushFloat(ts, thread, v->x);
@@ -34,10 +34,10 @@ void Camera__Shake(ts_Actor* ts, int thread) {
 void Camera__StartShake_800170AC(ts_Actor* ts, int thread) {
     float amplitude = ts_PopFloat(ts, thread);
     float speed = ts_PopFloat(ts, thread);
-    fn_8021546C(gCameraMgr, amplitude, speed);
+    CCameraMgr__StartEndlessShake(gCameraMgr, amplitude, speed);
 }
 
-void Camera__StopShake() { fn_802154A0(gCameraMgr); }
+void Camera__StopShake() { CCameraMgr__StopShake_802154A0(gCameraMgr); }
 
 // Arguments: on (1), actor to look at on the way, actor to look at after the end, time (negative: minus the speed),
 // name of the path, blend time for the way back. Switches to the path camera or back to the one before it.
@@ -59,31 +59,31 @@ void Camera__PathCut(ts_Actor* ts, int thread) {
             CameraStack* stack = &mgr->stack;
             lbl_80405B58 = stack->CurrentId();
             if (gWorld->GetPlayer(0)->mode == AVATAR_MODE_ROAM) {
-                if (fn_8013D230(gWorld->GetPlayer(0)->CurrentMode()) == AVATAR_ROAM_FLEA) lbl_80405B58 = kFollowCam;
+                if (AvatarModeRoam__GetStateId(gWorld->GetPlayer(0)->CurrentMode()) == AVATAR_ROAM_FLEA) lbl_80405B58 = kFollowCam;
             }
-            fn_80215158(mgr, 1.0f);
+            CCameraMgr__SetBlendTime(mgr, 1.0f);
             SwitchCamera(mgr, stack, kPathCam);
             PathCamera* camera = (PathCamera*)stack->cur;
-            fn_800FF848(camera, pathName);
+            PathCamera__SetPath(camera, pathName);
             camera->look = look;
             camera->target = target;
-            if (!(time >= 0.0f)) time = CPath_GetLength(camera->path) / -time;
+            if (!(time >= 0.0f)) time = CPath__GetLength(camera->path) / -time;
             camera->speed = time;
-            fn_80066AC8(gWorld, 0);
+            CWorld__SetPlayerControl(gWorld, 0);
             gWorld->inputDisabled = 1;
         }
     } else {
         if (!(blendTime > 0.0f)) {
-            fn_80215158(mgr, 0.01f);
+            CCameraMgr__SetBlendTime(mgr, 0.01f);
         } else {
             mgr->blending = 1;
             mgr->blendOnce = 1;
-            fn_80215158(mgr, blendTime);
+            CCameraMgr__SetBlendTime(mgr, blendTime);
         }
         SwitchCamera(mgr, &mgr->stack, lbl_80405B58);
         CWorld* world = gWorld;
         world->inputDisabled = 0;
-        fn_80066AC8(world, 1);
+        CWorld__SetPlayerControl(world, 1);
     }
     if (owned && pathName) delete[] pathName;
 }
@@ -111,16 +111,16 @@ void Camera__Cut(ts_Actor* ts, int thread) {
     if (on && lbl_80405B5C != kGeneralCam) {
         lbl_80405B5C = mgr->stack.CurrentId();
         CameraStack* stack = &mgr->stack;
-        fn_80215158(mgr, 1.0f);
+        CCameraMgr__SetBlendTime(mgr, 1.0f);
         SwitchCamera(mgr, stack, kGeneralCam);
         GeneralCamera* camera = (GeneralCamera*)stack->cur;
-        fn_80217520(camera, &self->pos);
-        fn_80217548(camera, eye);
-        fn_80066AC8(gWorld, 0);
+        GeneralCamera__SetLook(camera, &self->pos);
+        GeneralCamera__SetEye(camera, eye);
+        CWorld__SetPlayerControl(gWorld, 0);
     } else {
-        fn_80215158(mgr, 1.0f);
+        CCameraMgr__SetBlendTime(mgr, 1.0f);
         SwitchCamera(mgr, &mgr->stack, lbl_80405B5C);
-        fn_80066AC8(gWorld, 1);
+        CWorld__SetPlayerControl(gWorld, 1);
     }
     ts_PushInt(ts, thread, on);
 }
@@ -133,13 +133,13 @@ void Camera__CutTarget(ts_Actor* ts, int thread) {
     int switchControl = ts_PopInt(ts, thread) == 1;
     UserCamera* camera = GetUserCamera();
     if (on) {
-        fn_80103000(camera, kUserCamMove);
-        fn_80103444(camera, eye);
-        fn_80103520(camera, &target->pos);
-        if (switchControl) fn_80066AC8(gWorld, 0);
+        UserCamera__Start(camera, kUserCamMove);
+        UserCamera__MoveEyeTo(camera, eye);
+        UserCamera__MoveLookTo(camera, &target->pos);
+        if (switchControl) CWorld__SetPlayerControl(gWorld, 0);
     } else {
-        fn_8010329C(camera);
-        if (switchControl) fn_80066AC8(gWorld, 1);
+        UserCamera__End(camera);
+        if (switchControl) CWorld__SetPlayerControl(gWorld, 1);
     }
 }
 
@@ -148,8 +148,8 @@ void Camera__GetFollowCamDist(ts_Actor* ts, int thread) { ts_PushFloat(ts, threa
 void Camera__SetFollowCamDist(ts_Actor* ts, int thread) {
     float distance = ts_PopFloat(ts, thread);
     FollowCamera* camera = GetFollowCamera();
-    fn_800FE714(camera, 0, distance, 3.39e+38f);
-    fn_800FED0C(camera, 1);
+    FollowCamera__SetDistance(camera, 0, distance, 3.39e+38f);
+    FollowCamera__SlowDown(camera, 1);
 }
 
 void Camera__GetFollowCamHeight(ts_Actor* ts, int thread) { ts_PushFloat(ts, thread, GetFollowCamera()->defaultHeight); }
@@ -157,8 +157,8 @@ void Camera__GetFollowCamHeight(ts_Actor* ts, int thread) { ts_PushFloat(ts, thr
 void Camera__SetFollowCamHeight(ts_Actor* ts, int thread) {
     float height = ts_PopFloat(ts, thread);
     FollowCamera* camera = GetFollowCamera();
-    fn_800FE834(camera, 0, height);
-    fn_800FED0C(camera, 1);
+    FollowCamera__SetHeight(camera, 0, height);
+    FollowCamera__SlowDown(camera, 1);
 }
 
 void Camera__GetFollowCamFocusHeight(ts_Actor* ts, int thread) {
@@ -168,8 +168,8 @@ void Camera__GetFollowCamFocusHeight(ts_Actor* ts, int thread) {
 void Camera__SetFollowCamFocusHeight(ts_Actor* ts, int thread) {
     float height = ts_PopFloat(ts, thread);
     FollowCamera* camera = GetFollowCamera();
-    fn_800FE91C(camera, 0, height);
-    fn_800FED0C(camera, 1);
+    FollowCamera__SetFocalHeight(camera, 0, height);
+    FollowCamera__SlowDown(camera, 1);
 }
 
 // Moves the eye and restarts the camera from there.
@@ -182,7 +182,7 @@ void Camera__SetFollowCamPos(ts_Actor* ts, int thread) {
     FollowCamera* camera = GetFollowCamera();
     camera->eye = *p;
     Vec3f focus;
-    fn_800FA600(camera, &focus, 0.0f, 1);
+    FollowCamera__ComputeFocus(camera, &focus, 0.0f, 1);
 }
 
 void Camera__GetFollowCamPos(ts_Actor* ts, int thread) {
@@ -210,7 +210,7 @@ void Camera__GetCurrentCamLook(ts_Actor* ts, int thread) {
     PushVector(ts, thread, p);
 }
 
-void Camera__FollowCamReset() { fn_800FC350(GetFollowCamera()); }
+void Camera__FollowCamReset() { FollowCamera__Reset(GetFollowCamera()); }
 
 // Adds the argument to the number of attribute volumes the player is in, 0 resets it. Returns the number.
 void Camera__InFollowCamAttribVolume(ts_Actor* ts, int thread) {
@@ -222,7 +222,7 @@ void Camera__InFollowCamAttribVolume(ts_Actor* ts, int thread) {
 
 void Camera__SetTransitionTime(ts_Actor* ts, int thread) {
     float time = ts_PopFloat(ts, thread);
-    fn_80215158(gCameraMgr, time);
+    CCameraMgr__SetBlendTime(gCameraMgr, time);
 }
 
 void Camera__EnableTransitions(ts_Actor* ts, int thread) {
@@ -236,12 +236,12 @@ void Camera__UserCamSetTargetActor(ts_Actor* ts, int thread) {
 }
 
 void Camera__SmoothBegin() {
-    fn_80103000(GetUserCamera(), kUserCamSmooth);
+    UserCamera__Start(GetUserCamera(), kUserCamSmooth);
     gCameraMgr->blending = 0;
 }
 
 void Camera__SmoothEnd() {
-    fn_8010329C(GetUserCamera());
+    UserCamera__End(GetUserCamera());
     gCameraMgr->blending = 0;
 }
 
@@ -253,7 +253,7 @@ void Camera__SmoothToPosition(ts_Actor* ts, int thread) {
     float time = ts_PopFloat(ts, thread);
     UserCamera* camera = GetUserCamera();
     Vec3f eye(x, y, z);
-    fn_80103850(camera, eye, time);
+    UserCamera__SmoothEyeTo(camera, eye, time);
 }
 
 // Arguments: x, y, z, time.
@@ -264,7 +264,7 @@ void Camera__SmoothToLook(ts_Actor* ts, int thread) {
     float time = ts_PopFloat(ts, thread);
     UserCamera* camera = GetUserCamera();
     Vec3f look(x, y, z);
-    fn_801038A0(camera, look, time);
+    UserCamera__SmoothLookTo(camera, look, time);
 }
 
 // Arguments: position, point to look at, time.
@@ -278,44 +278,44 @@ void Camera__SmoothTo(ts_Actor* ts, int thread) {
     float time = ts_PopFloat(ts, thread);
     UserCamera* camera = GetUserCamera();
     Vec3f eye(eyeX, eyeY, eyeZ);
-    fn_80103850(camera, eye, time);
+    UserCamera__SmoothEyeTo(camera, eye, time);
     Vec3f look(lookX, lookY, lookZ);
-    fn_801038A0(camera, look, time);
+    UserCamera__SmoothLookTo(camera, look, time);
 }
 
 void Camera__SmoothGetPosition(ts_Actor* ts, int thread) {
-    Vec3f eye = fn_801038F0(GetUserCamera());
+    Vec3f eye = UserCamera__GetEye(GetUserCamera());
     PushVector(ts, thread, &eye);
 }
 
 void Camera__SmoothGetLook(ts_Actor* ts, int thread) {
-    Vec3f look = fn_80103914(GetUserCamera());
+    Vec3f look = UserCamera__GetLook(GetUserCamera());
     PushVector(ts, thread, &look);
 }
 
 // Also tells the animation script of the player that a roll hit a wall.
 void Camera__DisableUserInput() {
-    fn_80066AC8(gWorld, 0);
+    CWorld__SetPlayerControl(gWorld, 0);
     CAvatar* avatar = gWorld->GetPlayer(0);
-    if (avatar) CActor_SetAnimScriptVarInt((char*)avatar, "rollHitWall", 1, 0);
+    if (avatar) CActor__SetAnimScriptVarInt((char*)avatar, "rollHitWall", 1, 0);
 }
 
-void Camera__EnableUserInput() { fn_80066AC8(gWorld, 1); }
+void Camera__EnableUserInput() { CWorld__SetPlayerControl(gWorld, 1); }
 
 void Camera__DisableUserInputMaster() {
-    fn_80066AC8(gWorld, 0);
+    CWorld__SetPlayerControl(gWorld, 0);
     CAvatar* avatar = gWorld->GetPlayer(0);
-    if (avatar) CActor_SetAnimScriptVarInt((char*)avatar, "rollHitWall", 1, 0);
+    if (avatar) CActor__SetAnimScriptVarInt((char*)avatar, "rollHitWall", 1, 0);
     gWorld->inputDisabled = 1;
 }
 
 void Camera__EnableUserInputMaster() {
     CWorld* world = gWorld;
     world->inputDisabled = 0;
-    fn_80066AC8(world, 1);
+    CWorld__SetPlayerControl(world, 1);
 }
 
-void Camera__AreControlsActive(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, fn_80066B3C(gWorld)); }
+void Camera__AreControlsActive(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, CWorld__IsAnyPlayerControlled(gWorld)); }
 
 void Camera__EnableCamInput() {
     AvatarInput* input = gWorld->GetPlayer(0)->input;
@@ -328,8 +328,8 @@ void Camera__EnableCamInput() {
 void Camera__GetFollowCamHeading(ts_Actor* ts, int thread) {
     float heading = 0.0f;
     CameraStack* stack = &gCameraMgr->stack;
-    char* camera = CameraList_Find(stack, kFollowCam);
-    if (stack->CurrentId() == kFollowCam) heading = fn_800FA5F0(camera);
+    char* camera = CameraList__Find(stack, kFollowCam);
+    if (stack->CurrentId() == kFollowCam) heading = FollowCamera__GetHeadingRadians(camera);
     ts_PushFloat(ts, thread, heading);
 }
 
@@ -349,7 +349,7 @@ void Camera__SetFOV(ts_Actor* ts, int thread) {
          scene = (Scene*)SceneMgr__FindSceneInListByType(scene, kSceneScreen)) {
         scene->view.SetFov(fov);
     }
-    fn_802B3F2C(fov);
+    Gfx__SetFov(fov);
 }
 
 }

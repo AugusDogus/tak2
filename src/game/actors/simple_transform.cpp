@@ -7,22 +7,22 @@
 #include "game/simple.h"
 
 extern "C" {
-int fn_80205190(CSimple* self, float size);
-void fn_802052A4(CSimple* self, float size);
-int fn_802053BC(CSimple* self, float size);
-void fn_80205600(CSimple* self, float angle);
-void fn_80205680(CSimple* self, float angle);
-void fn_80205704(CSimple* self, float angle);
-void fn_802057D4(CSimple* self, float angle, float seconds, float delay);
-void fn_80205B5C(CSimple* self, float angle, float seconds, float delay);
-void fn_80205D20(CSimple* self, float angle, float speed, float delay, float maxSeconds);
-void fn_8020669C(CSimple* self, float speed);
-void fn_802066D8(CSimple* self, float speed);
-void fn_80206714(CSimple* self, float speed);
-void fn_8020679C(CSimple* self, const Vec3f* factor);
-void fn_802069E0(CSimple* self, float target, float seconds, float delay, int die);
-void fn_80206A54(CSimple* self, float target, float seconds, float delay, int die);
-void fn_80206AC8(CSimple* self, float target, float seconds, float delay, int die);
+int CSimple__SetBoxSizeX(CSimple* self, float size);
+void CSimple__SetBoxSizeY(CSimple* self, float size);
+int CSimple__SetBoxSizeZ(CSimple* self, float size);
+void CSimple__SetAngleX(CSimple* self, float angle);
+void CSimple__SetAngleY(CSimple* self, float angle);
+void CSimple__SetAngleZ(CSimple* self, float angle);
+void CSimple__RotateToXAngle(CSimple* self, float angle, float seconds, float delay);
+void CSimple__RotateToYAngle(CSimple* self, float angle, float seconds, float delay);
+void CSimple__RotateToYAngleRotVel(CSimple* self, float angle, float speed, float delay, float maxSeconds);
+void CSimple__SetRotVelX(CSimple* self, float speed);
+void CSimple__SetRotVelY(CSimple* self, float speed);
+void CSimple__SetRotVelZ(CSimple* self, float speed);
+void CSimple__SetScale(CSimple* self, const Vec3f* factor);
+void CSimple__ScaleToTargetX(CSimple* self, float target, float seconds, float delay, int die);
+void CSimple__ScaleToTargetY(CSimple* self, float target, float seconds, float delay, int die);
+void CSimple__ScaleToTargetZ(CSimple* self, float target, float seconds, float delay, int die);
 }
 
 static inline void SetBox(ObbShape& shape, const Aabb& b)
@@ -50,14 +50,14 @@ static inline float AngleTo(float from, float to)
 
 extern "C" {
 // Sets the size of the box.
-void fn_80205134(CSimple* self, float x, float y, float z)
+void CSimple__SetBoxSize(CSimple* self, float x, float y, float z)
 {
-    fn_80205190(self, x);
-    fn_802052A4(self, y);
-    fn_802053BC(self, z);
+    CSimple__SetBoxSizeX(self, x);
+    CSimple__SetBoxSizeY(self, y);
+    CSimple__SetBoxSizeZ(self, z);
 }
 
-int fn_80205190(CSimple* self, float size)
+int CSimple__SetBoxSizeX(CSimple* self, float size)
 {
     Vec3f& half = Checked(&self->obbHalfSize);
     half.x = size * 0.5f;
@@ -65,10 +65,10 @@ int fn_80205190(CSimple* self, float size)
     b.hi = half;
     b.lo = -half;
     SetBox(self->box, b);
-    fn_80208090(self);
+    CSimple__UpdateObb(self);
 }
 
-void fn_802052A4(CSimple* self, float size)
+void CSimple__SetBoxSizeY(CSimple* self, float size)
 {
     Vec3f& half = Checked(&self->obbHalfSize);
     half.y = size * 0.5f;
@@ -76,10 +76,10 @@ void fn_802052A4(CSimple* self, float size)
     b.hi = half;
     b.lo = -half;
     SetBox(self->box, b);
-    fn_80208090(self);
+    CSimple__UpdateObb(self);
 }
 
-int fn_802053BC(CSimple* self, float size)
+int CSimple__SetBoxSizeZ(CSimple* self, float size)
 {
     Vec3f& half = Checked(&self->obbHalfSize);
     half.z = size * 0.5f;
@@ -87,11 +87,11 @@ int fn_802053BC(CSimple* self, float size)
     b.hi = half;
     b.lo = -half;
     SetBox(self->box, b);
-    fn_80208090(self);
+    CSimple__UpdateObb(self);
 }
 
 // Makes the box square, as wide as its narrow side.
-void fn_802054D4(CSimple* self)
+void CSimple__TightenBoxXZ(CSimple* self)
 {
     Vec3f& half = Checked(&self->obbHalfSize);
     float m = MinN(half.x, half.z);
@@ -101,38 +101,38 @@ void fn_802054D4(CSimple* self)
     b.hi = half;
     b.lo = -half;
     SetBox(self->box, b);
-    fn_80208090(self);
+    CSimple__UpdateObb(self);
 }
 
 // Sets one angle at once.
-void fn_80205600(CSimple* self, float angle)
+void CSimple__SetAngleX(CSimple* self, float angle)
 {
     self->angles.x = WrapPi(angle);
     self->turned = 1;
 }
 
-void fn_80205680(CSimple* self, float angle)
+void CSimple__SetAngleY(CSimple* self, float angle)
 {
     SetY(self->angles, WrapPi(angle));
     self->turned = 1;
 }
 
-void fn_80205704(CSimple* self, float angle)
+void CSimple__SetAngleZ(CSimple* self, float angle)
 {
     SetZ(self->angles, WrapPi(angle));
     self->turned = 1;
 }
 
 // Sets all angles.
-void fn_80205788(CSimple* self, const Vec3f* angles)
+void CSimple__SetAngles(CSimple* self, const Vec3f* angles)
 {
-    fn_80205600(self, angles->x);
-    fn_80205680(self, angles->y);
-    fn_80205704(self, angles->z);
+    CSimple__SetAngleX(self, angles->x);
+    CSimple__SetAngleY(self, angles->y);
+    CSimple__SetAngleZ(self, angles->z);
 }
 
 // Turns to an angle about x in a given time, 0 for at once.
-void fn_802057D4(CSimple* self, float angle, float seconds, float delay)
+void CSimple__RotateToXAngle(CSimple* self, float angle, float seconds, float delay)
 {
     angle = WrapPi(angle);
     if (self->angles.x != angle) {
@@ -140,7 +140,7 @@ void fn_802057D4(CSimple* self, float angle, float seconds, float delay)
         delays.x = delay;
         self->rotateDelayed = NOT_ZERO(delays);
         if (seconds == 0.0f) {
-            fn_80205600(self, angle);
+            CSimple__SetAngleX(self, angle);
         } else {
             float d = AngleTo(self->angles.x, angle);
             self->rotatingToX = 1;
@@ -152,7 +152,7 @@ void fn_802057D4(CSimple* self, float angle, float seconds, float delay)
 
 // Turns to an angle about x with a given speed, 0 for at once. When maxSeconds is above 0 and the turn would take less time,
 // it takes this time instead.
-void fn_80205974(CSimple* self, float angle, float speed, float delay, float maxSeconds)
+void CSimple__RotateToXAngleRotVel(CSimple* self, float angle, float speed, float delay, float maxSeconds)
 {
     angle = WrapPi(angle);
     if (self->angles.x != angle) {
@@ -160,7 +160,7 @@ void fn_80205974(CSimple* self, float angle, float speed, float delay, float max
         delays.x = delay;
         self->rotateDelayed = NOT_ZERO(delays);
         if (speed == 0.0f) {
-            fn_80205600(self, angle);
+            CSimple__SetAngleX(self, angle);
         } else {
             float d = AngleTo(self->angles.x, angle);
             if (maxSeconds > 0.0f) {
@@ -175,7 +175,7 @@ void fn_80205974(CSimple* self, float angle, float speed, float delay, float max
 }
 
 // The same two about y.
-void fn_80205B5C(CSimple* self, float angle, float seconds, float delay)
+void CSimple__RotateToYAngle(CSimple* self, float angle, float seconds, float delay)
 {
     angle = WrapPi(angle);
     Vec3f& angles = self->angles;
@@ -184,7 +184,7 @@ void fn_80205B5C(CSimple* self, float angle, float seconds, float delay)
         delays.y = delay;
         self->rotateDelayed = NOT_ZERO(delays);
         if (seconds == 0.0f) {
-            fn_80205680(self, angle);
+            CSimple__SetAngleY(self, angle);
         } else {
             float d = AngleTo(angles.y, angle);
             Vec3f& angVel = self->angVel;
@@ -196,7 +196,7 @@ void fn_80205B5C(CSimple* self, float angle, float seconds, float delay)
     }
 }
 
-void fn_80205D20(CSimple* self, float angle, float speed, float delay, float maxSeconds)
+void CSimple__RotateToYAngleRotVel(CSimple* self, float angle, float speed, float delay, float maxSeconds)
 {
     angle = WrapPi(angle);
     Vec3f& angles = self->angles;
@@ -205,7 +205,7 @@ void fn_80205D20(CSimple* self, float angle, float speed, float delay, float max
         delays.y = delay;
         self->rotateDelayed = NOT_ZERO(delays);
         if (speed == 0.0f) {
-            fn_80205680(self, angle);
+            CSimple__SetAngleY(self, angle);
         } else {
             float d = AngleTo(angles.y, angle);
             Vec3f& angVel = self->angVel;
@@ -220,7 +220,7 @@ void fn_80205D20(CSimple* self, float angle, float speed, float delay, float max
 }
 
 // The same two about z.
-void fn_80205F14(CSimple* self, float angle, float seconds, float delay)
+void CSimple__RotateToZAngle(CSimple* self, float angle, float seconds, float delay)
 {
     angle = WrapPi(angle);
     Vec3f& angles = self->angles;
@@ -229,7 +229,7 @@ void fn_80205F14(CSimple* self, float angle, float seconds, float delay)
         delays.z = delay;
         self->rotateDelayed = NOT_ZERO(delays);
         if (seconds == 0.0f) {
-            fn_80205704(self, angle);
+            CSimple__SetAngleZ(self, angle);
         } else {
             float d = AngleTo(angles.z, angle);
             Vec3f& angVel = self->angVel;
@@ -241,7 +241,7 @@ void fn_80205F14(CSimple* self, float angle, float seconds, float delay)
     }
 }
 
-void fn_802060C4(CSimple* self, float angle, float speed, float delay, float maxSeconds)
+void CSimple__RotateToZAngleRotVel(CSimple* self, float angle, float speed, float delay, float maxSeconds)
 {
     angle = WrapPi(angle);
     Vec3f& angles = self->angles;
@@ -250,7 +250,7 @@ void fn_802060C4(CSimple* self, float angle, float speed, float delay, float max
         delays.z = delay;
         self->rotateDelayed = NOT_ZERO(delays);
         if (speed == 0.0f) {
-            fn_80205704(self, angle);
+            CSimple__SetAngleZ(self, angle);
         } else {
             float d = AngleTo(angles.z, angle);
             Vec3f& angVel = self->angVel;
@@ -265,45 +265,45 @@ void fn_802060C4(CSimple* self, float angle, float speed, float delay, float max
 }
 
 // Turns about y by an angle.
-void fn_802062BC(CSimple* self, float angle, float seconds, float delay)
+void CSimple__RotateToYAngleRelative(CSimple* self, float angle, float seconds, float delay)
 {
-    fn_80205B5C(self, self->angles.y + angle, seconds, delay);
+    CSimple__RotateToYAngle(self, self->angles.y + angle, seconds, delay);
 }
 
 // Turns about x and y until it looks at the target.
-void fn_802062E4(CSimple* self, const Vec3f* target, float seconds, float delay)
+void CSimple__RotateToFaceTarget(CSimple* self, const Vec3f* target, float seconds, float delay)
 {
     Vec3f d = *target - self->pos;
-    fn_802057D4(self, Pitch(d), seconds, delay);
-    fn_80205B5C(self, Yaw(d), seconds, delay);
+    CSimple__RotateToXAngle(self, Pitch(d), seconds, delay);
+    CSimple__RotateToYAngle(self, Yaw(d), seconds, delay);
 }
 
 // Turns about y until it faces the target.
-void fn_80206454(CSimple* self, const Vec3f* target, float seconds, float delay)
+void CSimple_YRotateToFaceTarget(CSimple* self, const Vec3f* target, float seconds, float delay)
 {
     float dz = target->z - self->pos.z;
     float dx = target->x - self->pos.x;
-    fn_80205B5C(self, Atan2(dx, dz), seconds, delay);
+    CSimple__RotateToYAngle(self, Atan2(dx, dz), seconds, delay);
 }
 
 // Turns about y until it faces away from the target.
-void fn_80206514(CSimple* self, const Vec3f* target, float seconds, float delay)
+void CSimple_YRotateToFaceAwayFromTarget(CSimple* self, const Vec3f* target, float seconds, float delay)
 {
     float dx = self->pos.x - target->x;
     float dz = self->pos.z - target->z;
-    fn_80205B5C(self, Atan2(dx, dz), seconds, delay);
+    CSimple__RotateToYAngle(self, Atan2(dx, dz), seconds, delay);
 }
 
 // Turns about y with a given speed until it faces the target.
-void fn_802065D4(CSimple* self, const Vec3f* target, float speed, float delay)
+void CSimple_YRotateToFaceTargetRotVel(CSimple* self, const Vec3f* target, float speed, float delay)
 {
     float dz = target->z - self->pos.z;
     float dx = target->x - self->pos.x;
-    fn_80205D20(self, Atan2(dx, dz), speed, delay, 0.0f);
+    CSimple__RotateToYAngleRotVel(self, Atan2(dx, dz), speed, delay, 0.0f);
 }
 
 // Sets the turning speed about one axis, without a delay.
-void fn_8020669C(CSimple* self, float speed)
+void CSimple__SetRotVelX(CSimple* self, float speed)
 {
     Vec3f& delays = self->rotateDelay;
     self->angVel.x = speed;
@@ -311,7 +311,7 @@ void fn_8020669C(CSimple* self, float speed)
     self->rotateDelayed = NOT_ZERO(delays);
 }
 
-void fn_802066D8(CSimple* self, float speed)
+void CSimple__SetRotVelY(CSimple* self, float speed)
 {
     Vec3f& delays = self->rotateDelay;
     self->angVel.y = speed;
@@ -319,7 +319,7 @@ void fn_802066D8(CSimple* self, float speed)
     self->rotateDelayed = NOT_ZERO(delays);
 }
 
-void fn_80206714(CSimple* self, float speed)
+void CSimple__SetRotVelZ(CSimple* self, float speed)
 {
     Vec3f& delays = self->rotateDelay;
     self->angVel.z = speed;
@@ -328,15 +328,15 @@ void fn_80206714(CSimple* self, float speed)
 }
 
 // Sets the turning speed about all axes.
-void fn_80206750(CSimple* self, const Vec3f* speed)
+void CSimple__SetRotVel(CSimple* self, const Vec3f* speed)
 {
-    fn_8020669C(self, speed->x);
-    fn_802066D8(self, speed->y);
-    fn_80206714(self, speed->z);
+    CSimple__SetRotVelX(self, speed->x);
+    CSimple__SetRotVelY(self, speed->y);
+    CSimple__SetRotVelZ(self, speed->z);
 }
 
 // Sets the scale at once, relative to the source scale, and stops a change of it. A model with a scale of 0 on one axis is hidden.
-void fn_8020679C(CSimple* self, const Vec3f* factor)
+void CSimple__SetScale(CSimple* self, const Vec3f* factor)
 {
     self->scale = *factor * self->sourceScale;
     self->scaled = NotOne(self->scale);
@@ -346,12 +346,12 @@ void fn_8020679C(CSimple* self, const Vec3f* factor)
     ZeroVec(self->scaleDelay);
     self->scaling = 0;
     self->scaleDelayed = 0;
-    fn_80208090(self);
+    CSimple__UpdateObb(self);
     self->Actor_v20();
 }
 
 // Sets the source scale and keeps the scale relative to it.
-void fn_802068F8(CSimple* self, const Vec3f* sourceScale)
+void CSimple__SetSourceScale(CSimple* self, const Vec3f* sourceScale)
 {
     Vec3f v;
     Vec3f& factor = v;
@@ -360,11 +360,11 @@ void fn_802068F8(CSimple* self, const Vec3f* sourceScale)
     if (Abs(factor.y - 1.0f) < 1e-7f) factor.y = 1.0f;
     if (Abs(factor.z - 1.0f) < 1e-7f) factor.z = 1.0f;
     self->sourceScale = *sourceScale;
-    fn_8020679C(self, &v);
+    CSimple__SetScale(self, &v);
 }
 
 // Scales one axis to a value relative to the source scale in a given time, then dies if asked to.
-void fn_802069E0(CSimple* self, float target, float seconds, float delay, int die)
+void CSimple__ScaleToTargetX(CSimple* self, float target, float seconds, float delay, int die)
 {
     float t = target * self->sourceScale.x;
     if (self->scale.x == t) return;
@@ -377,7 +377,7 @@ void fn_802069E0(CSimple* self, float target, float seconds, float delay, int di
     self->dieAtTargetScale[0] = die;
 }
 
-void fn_80206A54(CSimple* self, float target, float seconds, float delay, int die)
+void CSimple__ScaleToTargetY(CSimple* self, float target, float seconds, float delay, int die)
 {
     float t = target * self->sourceScale.y;
     if (self->scale.y == t) return;
@@ -390,7 +390,7 @@ void fn_80206A54(CSimple* self, float target, float seconds, float delay, int di
     self->dieAtTargetScale[1] = die;
 }
 
-void fn_80206AC8(CSimple* self, float target, float seconds, float delay, int die)
+void CSimple__ScaleToTargetZ(CSimple* self, float target, float seconds, float delay, int die)
 {
     float t = target * self->sourceScale.z;
     if (self->scale.z == t) return;
@@ -404,15 +404,15 @@ void fn_80206AC8(CSimple* self, float target, float seconds, float delay, int di
 }
 
 // Scales all axes.
-int fn_80206B40(CSimple* self, const Vec3f* target, float seconds, float delay, int die)
+int CSimple__ScaleToTarget(CSimple* self, const Vec3f* target, float seconds, float delay, int die)
 {
-    fn_802069E0(self, target->x, seconds, delay, die);
-    fn_80206A54(self, target->y, seconds, delay, die);
-    fn_80206AC8(self, target->z, seconds, delay, die);
+    CSimple__ScaleToTargetX(self, target->x, seconds, delay, die);
+    CSimple__ScaleToTargetY(self, target->y, seconds, delay, die);
+    CSimple__ScaleToTargetZ(self, target->z, seconds, delay, die);
 }
 
 // Sets the alpha at once.
-void fn_80206BCC(CSimple* self, float alpha) { self->ts->alpha = alpha; }
+void CSimple__SetAlpha(CSimple* self, float alpha) { self->ts->alpha = alpha; }
 
-float fn_80206BD8(CSimple* self) { return self->ts->alpha; }
+float CSimple__GetAlpha(CSimple* self) { return self->ts->alpha; }
 }

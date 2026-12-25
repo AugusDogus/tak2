@@ -494,7 +494,7 @@ public:
     virtual void* GetShape();                                               // 0x80182C60
     virtual const Vec3f& GetVel();                                          // 0x80182C98
 
-    void ComputeNoCollide() asm("fn_80115010");
+    void ComputeNoCollide() asm("CAvatar__ComputeNoCollide");
 
     AvatarMode* CurrentMode() { return modes[mode]; }
     // Stands before SetBounds, otherwise the compiler does not inline it there.

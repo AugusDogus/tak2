@@ -38,7 +38,7 @@ int AnimScript__OpPushVariable(ts_Actor* ts, int thread, S32** pc)
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int index = *(*pc)++;
-    F32* value = fn_802AB4B0(t, index);
+    F32* value = Script__GetVariableAddressByIndex(t, index);
     t->sp++;
     t->stack[t->sp] = *value;
     t->stackTypes[t->sp] = t->varTypes[index];
@@ -46,12 +46,12 @@ int AnimScript__OpPushVariable(ts_Actor* ts, int thread, S32** pc)
 }
 
 // Pops the top slot into a variable. A heap string that another variable holds already is copied, so that each has its own.
-int fn_802A8BE0(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpPopVariable(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int index = *(*pc)++;
-    fn_802ABD80(t, index);
+    Script__PrepareVariableForPop(t, index);
     t->vars[index] = t->PopFloat();
     if (t->varTypes[index] == TS_HEAP_STRING) {
         for (unsigned i = 0; i < t->script->varCount; i++) {
@@ -69,7 +69,7 @@ int fn_802A8BE0(ts_Actor* ts, int thread, S32** pc)
 }
 
 // Arithmetic: two integers give an integer, everything else a float.
-int fn_802A8D1C(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpAdd(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -91,7 +91,7 @@ int fn_802A8D1C(ts_Actor* ts, int thread, S32** pc)
     return 0;
 }
 
-int fn_802A8E50(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpSubtract(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -113,7 +113,7 @@ int fn_802A8E50(ts_Actor* ts, int thread, S32** pc)
     return 0;
 }
 
-int fn_802A8F84(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpMultiply(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -135,7 +135,7 @@ int fn_802A8F84(ts_Actor* ts, int thread, S32** pc)
     return 0;
 }
 
-int fn_802A90B8(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpDivide(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -168,7 +168,7 @@ int AnimScript__OpModulo(ts_Actor* ts, int thread, S32** pc)
 }
 
 // Operations on the bits of integers.
-int fn_802A9270(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpBitAnd(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -178,7 +178,7 @@ int fn_802A9270(ts_Actor* ts, int thread, S32** pc)
     return 0;
 }
 
-int fn_802A92D8(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpBitOr(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -188,7 +188,7 @@ int fn_802A92D8(ts_Actor* ts, int thread, S32** pc)
     return 0;
 }
 
-int fn_802A9340(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpBitXor(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -198,7 +198,7 @@ int fn_802A9340(ts_Actor* ts, int thread, S32** pc)
     return 0;
 }
 
-int fn_802A93A8(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpBitNot(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -208,7 +208,7 @@ int fn_802A93A8(ts_Actor* ts, int thread, S32** pc)
 }
 
 // Logical operations: any number other than 0 is true.
-int fn_802A93FC(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpLogicalAnd(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -225,7 +225,7 @@ int fn_802A93FC(ts_Actor* ts, int thread, S32** pc)
     return 0;
 }
 
-int fn_802A954C(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpLogicalOr(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -242,7 +242,7 @@ int fn_802A954C(ts_Actor* ts, int thread, S32** pc)
     return 0;
 }
 
-int fn_802A9698(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpLogicalNot(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -255,7 +255,7 @@ int fn_802A9698(ts_Actor* ts, int thread, S32** pc)
 }
 
 // Converts the top slot to an integer.
-int fn_802A9770(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpToInt(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -268,7 +268,7 @@ int fn_802A9770(ts_Actor* ts, int thread, S32** pc)
 }
 
 // Converts the top slot to a float.
-int fn_802A97FC(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpToFloat(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -280,7 +280,7 @@ int fn_802A97FC(ts_Actor* ts, int thread, S32** pc)
 }
 
 // Replaces two numbers a, b by -1 (a < b), 0 (equal) or 1 (a > b), which the conditional jumps and calls below test.
-int fn_802A989C(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpCompareStack(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);

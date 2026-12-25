@@ -63,21 +63,21 @@ void PathFollower::PathFollower_v01(int orFirstPath)
     fn_801E1DFC(gAttrReader);
     AttribReader_BeginSection(gAttrReader, "path_info");
     path = 0;
-    const char* name = Attr_ReadString(gAttrReader, "path_name", "path_name");
+    const char* name = Attr__ReadString(gAttrReader, "path_name", "path_name");
     if (name && *name) {
-        float initSpeed = Attr_ReadFloat(gAttrReader, "path_init_speed", "initial_speed");
-        float targetSpeed = Attr_ReadFloat(gAttrReader, "path_target_speed", "target_speed");
-        float accel = Attr_ReadFloat(gAttrReader, "path_accel", "acceleration");
-        float maxG = Attr_ReadFloat(gAttrReader, "path_max_g", "max_gees");
-        float resetDelay = Attr_ReadFloat(gAttrReader, "path_reset_delay", "reset_delay");
-        int dropOnGround = Attr_ReadInt(gAttrReader, "path_drop_on_ground", "drop_on_ground");
-        int trueGroundTest = Attr_ReadInt(gAttrReader, "path_true_ground_test", "true_ground_test");
-        int keepOrient = Attr_ReadInt(gAttrReader, "path_keep_orient", "keep_orient");
-        int reverseAtEnd = Attr_ReadInt(gAttrReader, "path_reverse_at_end", "reverse_at_end");
-        int faceMovementDirection = Attr_ReadInt(gAttrReader, "path_face_movement_direction", "face_movement_direction");
-        int orientYAngleOnly = Attr_ReadInt(gAttrReader, "path_orient_y_angle_only", "orient_y_angle_only");
-        int boundedWithMate = Attr_ReadInt(gAttrReader, "path_bounded_with_mate", "bounded_with_mate");
-        int calcIn3D = Attr_ReadInt(gAttrReader, "path_calcIn3D", "calcIn3D");
+        float initSpeed = Attr__ReadFloat(gAttrReader, "path_init_speed", "initial_speed");
+        float targetSpeed = Attr__ReadFloat(gAttrReader, "path_target_speed", "target_speed");
+        float accel = Attr__ReadFloat(gAttrReader, "path_accel", "acceleration");
+        float maxG = Attr__ReadFloat(gAttrReader, "path_max_g", "max_gees");
+        float resetDelay = Attr__ReadFloat(gAttrReader, "path_reset_delay", "reset_delay");
+        int dropOnGround = Attr__ReadInt(gAttrReader, "path_drop_on_ground", "drop_on_ground");
+        int trueGroundTest = Attr__ReadInt(gAttrReader, "path_true_ground_test", "true_ground_test");
+        int keepOrient = Attr__ReadInt(gAttrReader, "path_keep_orient", "keep_orient");
+        int reverseAtEnd = Attr__ReadInt(gAttrReader, "path_reverse_at_end", "reverse_at_end");
+        int faceMovementDirection = Attr__ReadInt(gAttrReader, "path_face_movement_direction", "face_movement_direction");
+        int orientYAngleOnly = Attr__ReadInt(gAttrReader, "path_orient_y_angle_only", "orient_y_angle_only");
+        int boundedWithMate = Attr__ReadInt(gAttrReader, "path_bounded_with_mate", "bounded_with_mate");
+        int calcIn3D = Attr__ReadInt(gAttrReader, "path_calcIn3D", "calcIn3D");
         PathFollower_v02(name, initSpeed, targetSpeed, accel, maxG, resetDelay, dropOnGround, trueGroundTest, keepOrient, reverseAtEnd,
             faceMovementDirection, orientYAngleOnly, boundedWithMate, calcIn3D, orFirstPath);
     }
@@ -121,8 +121,8 @@ settings:
     dir = path->GetTangentAtDistance(distance);
     if (boundedWithMate != NO_INT && boundedWithMate != 0) PathFollower__SetupBoundingMatePaths(this);
     if (calcIn3D != NO_INT && path) {
-        if (calcIn3D != 0) fn_8026BB30(path, 1);
-        else fn_8026BB30(path, 0);
+        if (calcIn3D != 0) Path__SetMeasureHeight(path, 1);
+        else Path__SetMeasureHeight(path, 0);
     }
 }
 

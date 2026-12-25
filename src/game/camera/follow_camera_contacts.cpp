@@ -28,12 +28,12 @@ struct WaterHit {
 SIZE_CHECK(WaterHit, 0x20);
 
 extern "C" {
-void fn_800F9D80(FollowCamera* self, Contact* contact, int pass);
-void fn_800F9FF0(FollowCamera* self, Contact* contact, int pass);
-void fn_800FA068(FollowCamera* self, Contact* contact, int pass);
-int fn_800FA0CC(FollowCamera* self, const Vec3f* normal, const Vec3f* a, const Vec3f* b, Vec3f* out);
-void fn_800FA334(FollowCamera* self, const Vec3f* point, int pass);
-int fn_800FEA0C(FollowCamera* self, CStageEntity* entity, int unused);
+void FollowCamera__AddTerrainContact(FollowCamera* self, Contact* contact, int pass);
+void FollowCamera__AddStaticContact(FollowCamera* self, Contact* contact, int pass);
+void FollowCamera__AddActorContact(FollowCamera* self, Contact* contact, int pass);
+int FollowCamera__ClosestPointOnEdge(FollowCamera* self, const Vec3f* normal, const Vec3f* a, const Vec3f* b, Vec3f* out);
+void FollowCamera__AddContactPoint(FollowCamera* self, const Vec3f* point, int pass);
+int FollowCamera__IgnoresContact(FollowCamera* self, CStageEntity* entity, int unused);
 }
 
 static inline int IsHidden(CStageEntity* entity) { return ((CActor*)entity)->ts->flags & 1; }
@@ -41,7 +41,7 @@ static inline bool Equal(const Vec3f& a, const Vec3f& b) { return a.x == b.x && 
 
 // Tests a sphere of radius r around p. Returns 1 if the camera has to move, with the way out of the obstacles in `out`; when it only
 // touches water, that is the way up to the surface. The fourth argument is not used.
-extern "C" int fn_800F905C(FollowCamera* self, const Vec3f* p, float r, float, Vec3f* out)
+extern "C" int FollowCamera__FindPushOut(FollowCamera* self, const Vec3f* p, float r, float, Vec3f* out)
 {
     CQuerySphere q;
     SphereShape& s = q.sphere;
@@ -67,7 +67,7 @@ extern "C" int fn_800F905C(FollowCamera* self, const Vec3f* p, float r, float, V
             seg.a.y += 0.75f;
             seg.b.y -= 0.75f;
         }
-        if (fn_802DD678(gWater, &seg, &hit, 0) || fn_802FC184(gSplashes, &seg, &hit, 0) != -1) {
+        if (Water__CastSegment(gWater, &seg, &hit, 0) || Water__CastSegmentPools(gSplashes, &seg, &hit, 0) != -1) {
             inWater = 1;
             rise = r - (p->y - hit.pos.y);
             if (rise < 0.0f) rise = 0.0f;
@@ -80,29 +80,29 @@ extern "C" int fn_800F905C(FollowCamera* self, const Vec3f* p, float r, float, V
         self->nearestDist = 3.39e38f;
         for (c = Contact::First(result); c; c = c->next) {
             CStageEntity* e = c->b;
-            if (IsType(e, kClass_Simple) && fn_800FEA0C(self, e, 0)) continue;
+            if (IsType(e, kClass_Simple) && FollowCamera__IgnoresContact(self, e, 0)) continue;
             if (IsType(e, kClass_Terrain)) {
-                fn_800F9D80(self, c, kPassNearest);
+                FollowCamera__AddTerrainContact(self, c, kPassNearest);
             } else if (IsType(e, kClass_40000000)) {
-                fn_800F9FF0(self, c, kPassNearest);
+                FollowCamera__AddStaticContact(self, c, kPassNearest);
             } else {
                 if (IsHidden(e)) continue;
                 if (IsType(e, kClass_Simple) && (self->flags & kFollowViewBlocked)) continue;
-                fn_800FA068(self, c, kPassNearest);
+                FollowCamera__AddActorContact(self, c, kPassNearest);
             }
         }
         self->secondDist = 3.39e38f;
         for (c = Contact::First(result); c; c = c->next) {
             CStageEntity* e = c->b;
-            if (IsType(e, kClass_Simple) && fn_800FEA0C(self, e, 0)) continue;
+            if (IsType(e, kClass_Simple) && FollowCamera__IgnoresContact(self, e, 0)) continue;
             if (IsType(e, kClass_Terrain)) {
-                fn_800F9D80(self, c, kPassSecond);
+                FollowCamera__AddTerrainContact(self, c, kPassSecond);
             } else if (IsType(e, kClass_40000000)) {
-                fn_800F9FF0(self, c, kPassSecond);
+                FollowCamera__AddStaticContact(self, c, kPassSecond);
             } else {
                 if (IsHidden(e)) continue;
                 if (IsType(e, kClass_Simple) && (self->flags & kFollowViewBlocked)) continue;
-                fn_800FA068(self, c, kPassSecond);
+                FollowCamera__AddActorContact(self, c, kPassSecond);
             }
         }
         if (self->nearestDist < rr) {
@@ -131,7 +131,7 @@ extern "C" int fn_800F905C(FollowCamera* self, const Vec3f* p, float r, float, V
 
 // Contact with the terrain: the point nearest to the camera of every triangle that faces it. Triangles with the surface
 // "CamNoCollide" do not count.
-extern "C" void fn_800F9D80(FollowCamera* self, Contact* contact, int pass)
+extern "C" void FollowCamera__AddTerrainContact(FollowCamera* self, Contact* contact, int pass)
 {
     for (Touch* touch = contact->touches; touch; touch = touch->next) {
         MeshFaces* touching = &((SphereMeshPair*)(CollisionPair*)touch->pair)->touching;
@@ -146,35 +146,35 @@ extern "C" void fn_800F9D80(FollowCamera* self, Contact* contact, int pass)
             Vec3f p = self->queryPos - a;
             float dist = Dot(normal, p);
             if (dist <= 0.0f) continue;
-            if (!fn_800FA0CC(self, &normal, &a, &b, &p) && !fn_800FA0CC(self, &normal, &b, &c, &p) &&
-                !fn_800FA0CC(self, &normal, &c, &a, &p))
+            if (!FollowCamera__ClosestPointOnEdge(self, &normal, &a, &b, &p) && !FollowCamera__ClosestPointOnEdge(self, &normal, &b, &c, &p) &&
+                !FollowCamera__ClosestPointOnEdge(self, &normal, &c, &a, &p))
                 p = self->queryPos - normal * dist;
-            fn_800FA334(self, &p, pass);
+            FollowCamera__AddContactPoint(self, &p, pass);
         }
     }
 }
 
 // Contact with the static boxes of the level.
-extern "C" void fn_800F9FF0(FollowCamera* self, Contact* contact, int pass)
+extern "C" void FollowCamera__AddStaticContact(FollowCamera* self, Contact* contact, int pass)
 {
     for (Touch* touch = contact->touches; touch; touch = touch->next) {
         SphereObbPair* pair = (SphereObbPair*)(CollisionPair*)touch->pair;
         if (pair->kind == kPairSphereObb && ((StaticBox*)(ObbShape*)pair->box)->surface != self->noCollide)
-            fn_800FA334(self, &pair->point, pass);
+            FollowCamera__AddContactPoint(self, &pair->point, pass);
     }
 }
 
 // Contact with an actor.
-extern "C" void fn_800FA068(FollowCamera* self, Contact* contact, int pass)
+extern "C" void FollowCamera__AddActorContact(FollowCamera* self, Contact* contact, int pass)
 {
     for (Touch* touch = contact->touches; touch; touch = touch->next) {
         SphereObbPair* pair = (SphereObbPair*)(CollisionPair*)touch->pair;
-        if (pair->kind == kPairSphereObb) fn_800FA334(self, &pair->point, pass);
+        if (pair->kind == kPairSphereObb) FollowCamera__AddContactPoint(self, &pair->point, pass);
     }
 }
 
 // If the camera is outside the edge from a to b of a triangle, writes the point of the edge nearest to it and returns 1.
-extern "C" int fn_800FA0CC(FollowCamera* self, const Vec3f* normal, const Vec3f* a, const Vec3f* b, Vec3f* out)
+extern "C" int FollowCamera__ClosestPointOnEdge(FollowCamera* self, const Vec3f* normal, const Vec3f* a, const Vec3f* b, Vec3f* out)
 {
     Vec3f edge = *b - *a;
     Vec3f outward = Cross(edge, *normal);
@@ -197,7 +197,7 @@ extern "C" int fn_800FA0CC(FollowCamera* self, const Vec3f* normal, const Vec3f*
 
 // Takes a contact point. The first pass keeps the nearest one. The second pass looks for a point on the other side of the camera; if there is
 // one, contactState is set for the next 9 tests.
-extern "C" void fn_800FA334(FollowCamera* self, const Vec3f* point, int pass)
+extern "C" void FollowCamera__AddContactPoint(FollowCamera* self, const Vec3f* point, int pass)
 {
     if (pass != kPassNearest) {
         if (Equal(*point, self->nearest)) return;

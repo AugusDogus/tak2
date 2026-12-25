@@ -109,13 +109,13 @@ extern "C" {
 extern const F32 lbl_80406F84;          // 1e-7: squared length of the shortest segment
 float floorf(float);
 
-void fn_802318BC(BoxToTerrain* walk, const OctreeCube* cube, const OctreeNode* node, const Aabb* box);
-int fn_802323FC(LineToTerrain* walk);
-PathCell* fn_80232684(LineToTerrain* walk, const Vec3f* p);
-void fn_80232AB4(LineToTerrain* walk, OctreeBranch* cell);
+void BoxToTerrain__CollectNode(BoxToTerrain* walk, const OctreeCube* cube, const OctreeNode* node, const Aabb* box);
+int LineToTerrain__Advance(LineToTerrain* walk);
+PathCell* LineToTerrain__FindCell(LineToTerrain* walk, const Vec3f* p);
+void LineToTerrain__CollectCell(LineToTerrain* walk, OctreeBranch* cell);
 }
 
-// A macro, because an inline function gives other code in fn_80232684.
+// A macro, because an inline function gives other code in LineToTerrain__FindCell.
 #define PATH(walk) ((CellPath*)(walk)->cells)
 
 // The found cells. Their list is in the scratch memory of the pool, which one walk at a time can use.
@@ -241,13 +241,13 @@ static inline U32 Swap(U32 in)
 
 extern "C" {
 // Collects the cells of the mesh part that touch the box; 0 if there are no triangles.
-int fn_8023165C(BoxToTerrain* walk, TerrainMeshPart* part, MarkPool* pool)
+int BoxToTerrain__Begin(BoxToTerrain* walk, TerrainMeshPart* part, MarkPool* pool)
 {
     const Aabb* box = (const Aabb*)&walk->min;
     part->stamp.Next();
     Begin(walk->found, pool);
     OctreeCube cube = part->header->cube;
-    if (Touches(*box, cube)) fn_802318BC(walk, &cube, part->root, box);
+    if (Touches(*box, cube)) BoxToTerrain__CollectNode(walk, &cube, part->root, box);
     if (!Count(walk->found)) {
         Release(walk->found);
         return 0;
@@ -256,7 +256,7 @@ int fn_8023165C(BoxToTerrain* walk, TerrainMeshPart* part, MarkPool* pool)
 }
 
 // Adds the triangles of the node and visits its children that touch the box.
-void fn_802318BC(BoxToTerrain* walk, const OctreeCube* cube, const OctreeNode* node, const Aabb* box)
+void BoxToTerrain__CollectNode(BoxToTerrain* walk, const OctreeCube* cube, const OctreeNode* node, const Aabb* box)
 {
     OctreeBranch cell;
     cell.Unpack(node);
@@ -265,20 +265,20 @@ void fn_802318BC(BoxToTerrain* walk, const OctreeCube* cube, const OctreeNode* n
     for (int i = 0; i < 8; i++) {
         if (cell.children[i]) {
             OctreeCube child = cube->Child(i);
-            if (Touches(*box, child)) fn_802318BC(walk, &child, cell.children[i], box);
+            if (Touches(*box, child)) BoxToTerrain__CollectNode(walk, &child, cell.children[i], box);
         }
     }
 }
 
 // Starts the walk from walk->from to walk->to through the mesh part; 0 if it finds no triangles.
-int fn_80231B58(LineToTerrain* walk, TerrainMeshPart* part, MarkPool* pool)
+int LineToTerrain__Begin(LineToTerrain* walk, TerrainMeshPart* part, MarkPool* pool)
 {
     walk->root = part->header->cube;
     walk->node = part->root;
     walk->depth = part->header->depth;
     walk->pool = pool;
     if (LenSq(walk->to - walk->from) < lbl_80406F84) return 0;
-    if (!fn_8021D9C8(&walk->root, &walk->from, &walk->to)) return 0;
+    if (!OctreeCube__ClipSegment(&walk->root, &walk->from, &walk->to)) return 0;
     SetExtent(walk->mid, walk->extent, walk->from, walk->to);
     float cells = (float)(1 << walk->depth);
     walk->step = CellSize(walk->root, cells);
@@ -287,7 +287,7 @@ int fn_80231B58(LineToTerrain* walk, TerrainMeshPart* part, MarkPool* pool)
     walk->done = 0;
     PATH(walk)->Start(walk->root, walk->node);
     part->stamp.Next();
-    if (!fn_802323FC(walk)) {
+    if (!LineToTerrain__Advance(walk)) {
         Release(walk->found);
         return 0;
     }
@@ -295,12 +295,12 @@ int fn_80231B58(LineToTerrain* walk, TerrainMeshPart* part, MarkPool* pool)
 }
 
 // Next triangle along the segment that does not have the stamp yet; 0 at the end or behind the hit point.
-TerrainTriangle* fn_80232068(LineToTerrain* walk, int stamp)
+TerrainTriangle* LineToTerrain__Next(LineToTerrain* walk, int stamp)
 {
     TerrainTriangle* t = NextTriangle(walk->found, stamp);
     while (!t) {
         if (AtStop(walk) || walk->done) return 0;
-        fn_802323FC(walk);
+        LineToTerrain__Advance(walk);
         t = NextTriangle(walk->found, stamp);
     }
     return t;
@@ -314,20 +314,20 @@ void LineToTerrain__SetHitPoint(LineToTerrain* walk, const Vec3f* p)
 }
 
 // Moves on to the next cell with triangles or to the end of the segment; the number of cells found.
-int fn_802323FC(LineToTerrain* walk)
+int LineToTerrain__Advance(LineToTerrain* walk)
 {
     TriangleCells& found = walk->found;
     Attach(found, walk->pool);
     Clear(found);
     while (!walk->done && !Count(walk->found)) {
-        PathCell* cell = fn_80232684(walk, &walk->pos);
+        PathCell* cell = LineToTerrain__FindCell(walk, &walk->pos);
         if (!cell) {
             walk->done = 1;
             return 0;
         }
-        fn_80232AB4(walk, cell);
+        LineToTerrain__CollectCell(walk, cell);
         // The face through which the segment leaves the cell.
-        switch (fn_8021E284(&cell->cube, &walk->from, &walk->to)) {
+        switch (OctreeCube__FindExitFace(&cell->cube, &walk->from, &walk->to)) {
         case 0: MoveX(walk->pos, walk->step); break;
         case 3: MoveBackX(walk->pos, walk->step); break;
         case 1: MoveY(walk->pos, walk->step); break;
@@ -341,7 +341,7 @@ int fn_802323FC(LineToTerrain* walk)
 }
 
 // Changes the path to the smallest cell that p is in; 0 if p is outside the octree.
-PathCell* fn_80232684(LineToTerrain* walk, const Vec3f* p)
+PathCell* LineToTerrain__FindCell(LineToTerrain* walk, const Vec3f* p)
 {
     while (!PATH(walk)->Contains(*p)) {
         if (!PATH(walk)->Depth()) break;
@@ -356,7 +356,7 @@ PathCell* fn_80232684(LineToTerrain* walk, const Vec3f* p)
 }
 
 // Adds the triangles of the cell and of all cells below it.
-void fn_80232AB4(LineToTerrain* walk, OctreeBranch* cell)
+void LineToTerrain__CollectCell(LineToTerrain* walk, OctreeBranch* cell)
 {
     int count = cell->count;
     if (count) AddCell(walk->found, cell->triangles, count);
@@ -365,13 +365,13 @@ void fn_80232AB4(LineToTerrain* walk, OctreeBranch* cell)
         if (node) {
             OctreeBranch child;
             child.Load(node);
-            fn_80232AB4(walk, &child);
+            LineToTerrain__CollectCell(walk, &child);
         }
     }
 }
 
 // Converts a stored cell and the cells below it: swaps the bytes and adds base to the offsets.
-void fn_80232BF4(OctreeNode* node, unsigned base)
+void OctreeNode__Load(OctreeNode* node, unsigned base)
 {
     {
         U16 in, out;
@@ -400,6 +400,6 @@ void fn_80232BF4(OctreeNode* node, unsigned base)
     OctreeNode* children[8];
     GetChildren(node, children);
     for (int i = 0; i < 8; i++)
-        if (children[i]) fn_80232BF4(children[i], base);
+        if (children[i]) OctreeNode__Load(children[i], base);
 }
 }

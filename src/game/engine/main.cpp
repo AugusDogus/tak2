@@ -37,9 +37,9 @@ void PADInit();
 int PADRead(PadState* pads);
 void CARDInit();
 void ARInit(int* stack, int entries);
-void fn_801AC900(EngineBase* self, int argc, char** argv);
-void fn_801AC9EC(EngineBase* self);
-void fn_801ACBC8(EngineBase* self, int reset, int resetCode, int forceMenu);
+void EngineBase__InitializeSystem(EngineBase* self, int argc, char** argv);
+void EngineBase__SystemThread(EngineBase* self);
+void EngineBase__Reset(EngineBase* self, int reset, int resetCode, int forceMenu);
 }
 
 StorageDevice::StorageDevice() {
@@ -50,7 +50,7 @@ StorageDevice::StorageDevice() {
 
 extern "C" int main(int argc, char** argv) {
     CEngine* engine = gEngine;
-    fn_801AC900(engine, argc, argv);
+    EngineBase__InitializeSystem(engine, argc, argv);
     int length = 0;
     int i;
     for (i = 1; i < argc; i++) {
@@ -74,15 +74,15 @@ extern "C" int main(int argc, char** argv) {
 
 EngineBase::EngineBase() {
     quit = 0;
-    gGfxContext = (CGfxContext*)CGfxContext_ctor(operator new(sizeof(CGfxContext)));
+    gGfxContext = (CGfxContext*)CGfxContext__ctor(operator new(sizeof(CGfxContext)));
     resetBlocked = 0;
 }
 
 extern "C" {
-void fn_801AC8F4(EngineBase* self) { self->quit = 1; }
+void EngineBase__Quit(EngineBase* self) { self->quit = 1; }
 
 // Starts the libraries of the console, the virtual memory in the auxiliary RAM, and the thread.
-void fn_801AC900(EngineBase* self, int argc, char** argv) {
+void EngineBase__InitializeSystem(EngineBase* self, int argc, char** argv) {
     OSInit();
     DVDInit();
     DVDSetAutoFatalMessaging(1);
@@ -96,28 +96,28 @@ void fn_801AC900(EngineBase* self, int argc, char** argv) {
     self->mainThread = OSGetCurrentThread();
     char* stack = new char[kThreadStackSize];
     self->threadStack = stack;
-    OSCreateThread(self->thread, (void*)fn_801AC9EC, self, stack + kThreadStackSize, kThreadStackSize, 1, 1);
+    OSCreateThread(self->thread, (void*)EngineBase__SystemThread, self, stack + kThreadStackSize, kThreadStackSize, 1, 1);
     OSInitMessageQueue(self->queue, self->messages, 2);
     OSResumeThread(self->thread);
 }
 
 // Asks the thread for a reset. `request` holds the three arguments of OSResetSystem.
-void fn_801AC9C4(EngineBase* self, int* request) { OSSendMessage(self->queue, request, 1); }
+void EngineBase__RequestReset(EngineBase* self, int* request) { OSSendMessage(self->queue, request, 1); }
 
 // The thread, once per retrace: carries out requests for a reset, reads the controllers, checks the disc drive and
 // watches the reset button, which works when it is let go. The reset combo of the first controller works after 750 ms,
 // but not if it is held when the thread starts: it must be up for 500 ms first. `held` has no value until then.
-void fn_801AC9EC(EngineBase* self) {
+void EngineBase__SystemThread(EngineBase* self) {
     int buttonWasDown = 0;
-    unsigned last = fn_801BC6C4();
+    unsigned last = Timer__GetMilliseconds();
     int pending = 0;
     int grace = 500;
     unsigned held;
     for (;;) {
         VIWaitForRetrace();
         int* request;
-        if (OSReceiveMessage(self->queue, &request, 0)) fn_801ACBC8(self, request[0], request[1], request[2]);
-        unsigned now = fn_801BC6C4();
+        if (OSReceiveMessage(self->queue, &request, 0)) EngineBase__Reset(self, request[0], request[1], request[2]);
+        unsigned now = Timer__GetMilliseconds();
         int elapsed = now - last;
         last = now;
         PADRead(self->pads);
@@ -152,19 +152,19 @@ void fn_801AC9EC(EngineBase* self) {
         if (!pending) {
             if ((!buttonDown && buttonWasDown) || held > 749) {
                 if (self->resetBlocked) pending = 1;
-                else if (DVDCheckDisk()) fn_801ACBC8(self, OS_RESET_RESTART, 0, 0);
-                else fn_801ACBC8(self, OS_RESET_HOTRESET, 0, 0);
+                else if (DVDCheckDisk()) EngineBase__Reset(self, OS_RESET_RESTART, 0, 0);
+                else EngineBase__Reset(self, OS_RESET_HOTRESET, 0, 0);
             }
         } else if (!self->resetBlocked) {
-            if (DVDCheckDisk()) fn_801ACBC8(self, OS_RESET_RESTART, 0, 0);
-            else fn_801ACBC8(self, OS_RESET_HOTRESET, 0, 0);
+            if (DVDCheckDisk()) EngineBase__Reset(self, OS_RESET_RESTART, 0, 0);
+            else EngineBase__Reset(self, OS_RESET_HOTRESET, 0, 0);
         }
         buttonWasDown = buttonDown;
     }
 }
 
 // Stops the main thread, the picture and the rumble motors, then resets. Does not return.
-void fn_801ACBC8(EngineBase* self, int reset, int resetCode, int forceMenu) {
+void EngineBase__Reset(EngineBase* self, int reset, int resetCode, int forceMenu) {
     OSSuspendThread(self->mainThread);
     GXAbortFrame();
     VISetBlack(1);
@@ -186,11 +186,11 @@ void fn_801ACBC8(EngineBase* self, int reset, int resetCode, int forceMenu) {
 MemoryCard::MemoryCard() {
     banner = text + 0x21;
     fileName = text;
-    // Work areas of the CARD library for the two slots. fn_801BBAA8 sets the alignment of the next block.
-    fn_801BBAA8(0x20);
+    // Work areas of the CARD library for the two slots. Heap__SetNextAlign sets the alignment of the next block.
+    Heap__SetNextAlign(0x20);
     OFF(char*, this, 0x54) = new char[2 * 0xA000];
     OFF(char*, this, 0x58) = OFF(char*, this, 0x54) + 0xA000;
-    fn_801BBAA8(0x20);
+    Heap__SetNextAlign(0x20);
     work = new char[0x10000];
     memset(comment, ' ', sizeof(comment));
     hasComment = 0;

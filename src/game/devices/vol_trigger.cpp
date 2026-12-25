@@ -19,28 +19,28 @@ extern char gAttrReader[];              // reader of the level settings
 extern char lbl_80344EA0[];             // vtable of PooledObject
 extern char lbl_803736A8[];             // vtable of ObbObbPair
 
-U32 CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter_Create");
-int KillEmitter(U32 emitter) asm("ParticleEmitter_Kill");
+U32 CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
 int StartEmitter(U32 emitter) asm("Emitter__Activate");
 int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
 int IsEmitterActive(U32 emitter) asm("Emitter__IsActive");
 
-void fn_800AC764(CVolTrigger* self, CAvatar* avatar);
-void fn_800AC7F0(CVolTrigger* self, CAvatar* avatar);
-void fn_800AC850(CVolTrigger* self);
-void fn_800AC8A8(CVolTrigger* self, float dt);
-int fn_800AC8D4(CVolTrigger* self, CAvatar* avatar);
-void fn_800ACB24(CVolTrigger* self);
-void fn_800ACC68(CVolTrigger* self, CAvatar* avatar);
-void fn_800ACE00(CVolTrigger* self, CAvatar* avatar);
-void fn_800ACE6C(CVolTrigger* self);
-void fn_800ACFC4(CVolTrigger* self, CAvatar* avatar);
-void fn_800AD1FC(CVolTrigger* self, float dt);
-void fn_800AD47C(CVolTrigger* self, CAvatar* avatar);
-void fn_800AD4C8(CVolTrigger* self, CAvatar* avatar);
-void fn_800AD504(CVolTrigger* self);
-void fn_800AD56C(CVolTrigger* self, CAvatar* avatar);
-void fn_800AD5B8(CVolTrigger* self, CAvatar* avatar);
+void CVolTrigger__AvatarInside(CVolTrigger* self, CAvatar* avatar);
+void CVolTrigger__AvatarLeft(CVolTrigger* self, CAvatar* avatar);
+void CVolTrigger__ReadActionSettings(CVolTrigger* self);
+void CVolTrigger__StepAction(CVolTrigger* self, float dt);
+int CVolTrigger__Contains(CVolTrigger* self, CAvatar* avatar);
+void CVolTrigger__InitUpdraft(CVolTrigger* self);
+void CVolTrigger__UpdraftInside(CVolTrigger* self, CAvatar* avatar);
+void CVolTrigger__UpdraftLeft(CVolTrigger* self, CAvatar* avatar);
+void CVolTrigger__InitGeyser(CVolTrigger* self);
+void CVolTrigger__GeyserInside(CVolTrigger* self, CAvatar* avatar);
+void CVolTrigger__StepGeyser(CVolTrigger* self, float dt);
+void CVolTrigger__NotifyScriptEntered(CVolTrigger* self, CAvatar* avatar);
+void CVolTrigger__NotifyScriptLeft(CVolTrigger* self, CAvatar* avatar);
+void CVolTrigger__InitNotifyLevel(CVolTrigger* self);
+void CVolTrigger__NotifyLevelEntered(CVolTrigger* self, CAvatar* avatar);
+void CVolTrigger__NotifyLevelLeft(CVolTrigger* self, CAvatar* avatar);
 }
 
 // The box of an actor.
@@ -71,7 +71,7 @@ struct LocalObbPair : LocalPair {
     Vec3f points[48];
     char result[0x28];
     LocalObbPair(ObbShape* x, ObbShape* y) : LocalPair(0, kPairObbObb, x, y) { done = 0; }
-    int Test() { return fn_8022961C(this); }
+    int Test() { return ObbObbPair__Test(this); }
 };
 SIZE_CHECK(LocalObbPair, 0x3E0);
 
@@ -92,7 +92,7 @@ CVolTrigger::CVolTrigger() : CSimple(*kClass_VolTrigger) {}
 
 CVolTrigger::~CVolTrigger()
 {
-    SfxLoop_Stop(&sound);
+    SfxLoop__Stop(&sound);
     if (topEmitter) KillEmitter(topEmitter);
     if (bottomEmitter) KillEmitter(bottomEmitter);
     if (unk_428) SwooshGenerator__Remove(unk_428);
@@ -111,29 +111,29 @@ int CVolTrigger::Simple_v45()
     if (hasAttributes) {
         fn_801E1DFC(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "voltrigger_info");
-        char* effect = Attr_ReadString(gAttrReader, "topemitter", "topemitter");
+        char* effect = Attr__ReadString(gAttrReader, "topemitter", "topemitter");
         if (effect && effect[0]) {
             topPosition.Set(0.0f, 0.0f, 0.0f);
             topEmitter = CreateEmitter(effect, &topPosition, 0, 0, 0, 0, 0, 0, -1);
         }
-        effect = Attr_ReadString(gAttrReader, "bottomemitter", "bottomemitter");
+        effect = Attr__ReadString(gAttrReader, "bottomemitter", "bottomemitter");
         if (effect && effect[0]) {
             bottomPosition = pos;
             bottomEmitter = CreateEmitter(effect, &bottomPosition, 0, 0, 0, 0, 0, 0, -1);
         }
-        char* typeName = Attr_ReadString(gAttrReader, "triggertype", "triggertype");
+        char* typeName = Attr__ReadString(gAttrReader, "triggertype", "triggertype");
         triggerType = -1;
         if (typeName) {
             if (!strcasecmp(typeName, "AABB")) triggerType = 0;
             else if (!strcasecmp(typeName, "Path")) triggerType = 3;
         }
-        text = Attr_ReadString(gAttrReader, "triggeraction", "triggeraction");
+        text = Attr__ReadString(gAttrReader, "triggeraction", "triggeraction");
         action = -1;
         if (text) {
             for (int i = 0; lbl_803A1338[i].action; i++) {
                 if (!strcasecmp(text, lbl_803A1338[i].name)) action = lbl_803A1338[i].action;
             }
-            fn_800AC850(this);
+            CVolTrigger__ReadActionSettings(this);
         }
     }
     entered = 0;
@@ -141,10 +141,10 @@ int CVolTrigger::Simple_v45()
     float x = Box(this)->box.hi.x;
     float radius = Min(x, Box(this)->box.hi.z);
     radiusSq = radius * radius;
-    fn_80252418(this);
+    CProtagonist__DisableCollision(this);
     Actor_v11(1);
     activeLOD = 5;
-    CEventDispatcher_Register((char*)&gEvents, (char*)(EventHandler*)this, EVENT_TO_ACTORS);
+    CEventDispatcher__Register((char*)&gEvents, (char*)(EventHandler*)this, EVENT_TO_ACTORS);
     avatarIndex = -1;
     return 1;
 }
@@ -154,7 +154,7 @@ void CVolTrigger::Actor_v19(const F32* rect)
 {
     if (!enabled) return;
     GroundRect bounds(ts);
-    if (bounds.Overlaps(rect)) fn_80229490(Box(this), 4);
+    if (bounds.Overlaps(rect)) OrientedBox__DebugDraw(Box(this), 4);
 }
 
 // Moves the effects with the volume and finds out which avatar is inside. Only one avatar counts at a time.
@@ -177,11 +177,11 @@ void CVolTrigger::Actor_v14()
         CAvatar* avatar = gWorld->GetPlayer(i);
         if (!avatar) break;
         if (triggerType != 0) continue;
-        if ((avatarIndex == -1 || avatarIndex == i) && fn_800AC8D4(this, avatar)) {
-            fn_800AC764(this, avatar);
+        if ((avatarIndex == -1 || avatarIndex == i) && CVolTrigger__Contains(this, avatar)) {
+            CVolTrigger__AvatarInside(this, avatar);
             avatarIndex = i;
         } else if (entered && avatarIndex == i) {
-            fn_800AC7F0(this, avatar);
+            CVolTrigger__AvatarLeft(this, avatar);
             avatarIndex = -1;
         }
     }
@@ -190,71 +190,71 @@ void CVolTrigger::Actor_v14()
 void CVolTrigger::Protagonist_v26(F32 dt)
 {
     CSimple::Protagonist_v26(dt);
-    if (envActive) fn_800AC8A8(this, dt);
+    if (envActive) CVolTrigger__StepAction(this, dt);
 }
 
 extern "C" {
 // In every frame with an avatar inside.
-void fn_800AC764(CVolTrigger* self, CAvatar* avatar)
+void CVolTrigger__AvatarInside(CVolTrigger* self, CAvatar* avatar)
 {
     switch (self->action) {
     case VOLTRIGGER_UPDRAFT:
-        fn_800ACC68(self, avatar);
+        CVolTrigger__UpdraftInside(self, avatar);
         break;
     case VOLTRIGGER_WATER_GEYSER:
-        fn_800ACFC4(self, avatar);
+        CVolTrigger__GeyserInside(self, avatar);
         break;
     case VOLTRIGGER_NOTIFY_SCRIPT:
-        fn_800AD47C(self, avatar);
+        CVolTrigger__NotifyScriptEntered(self, avatar);
         break;
     case VOLTRIGGER_NOTIFY_LEVEL:
-        fn_800AD56C(self, avatar);
+        CVolTrigger__NotifyLevelEntered(self, avatar);
         break;
     }
     self->entered = 1;
 }
 
 // The avatar has left.
-void fn_800AC7F0(CVolTrigger* self, CAvatar* avatar)
+void CVolTrigger__AvatarLeft(CVolTrigger* self, CAvatar* avatar)
 {
     int action = self->action;
     self->entered = 0;
     switch (action) {
     case VOLTRIGGER_UPDRAFT:
-        fn_800ACE00(self, avatar);
+        CVolTrigger__UpdraftLeft(self, avatar);
         break;
     case VOLTRIGGER_NOTIFY_SCRIPT:
-        fn_800AD4C8(self, avatar);
+        CVolTrigger__NotifyScriptLeft(self, avatar);
         break;
     case VOLTRIGGER_NOTIFY_LEVEL:
-        fn_800AD5B8(self, avatar);
+        CVolTrigger__NotifyLevelLeft(self, avatar);
         break;
     }
 }
 
 // Reads the settings of the action.
-void fn_800AC850(CVolTrigger* self)
+void CVolTrigger__ReadActionSettings(CVolTrigger* self)
 {
     switch (self->action) {
     case VOLTRIGGER_UPDRAFT:
-        fn_800ACB24(self);
+        CVolTrigger__InitUpdraft(self);
         break;
     case VOLTRIGGER_WATER_GEYSER:
-        fn_800ACE6C(self);
+        CVolTrigger__InitGeyser(self);
         break;
     case VOLTRIGGER_NOTIFY_LEVEL:
-        fn_800AD504(self);
+        CVolTrigger__InitNotifyLevel(self);
         break;
     }
 }
 
-void fn_800AC8A8(CVolTrigger* self, float dt)
+void CVolTrigger__StepAction(CVolTrigger* self, float dt)
 {
-    if (self->action == VOLTRIGGER_WATER_GEYSER) fn_800AD1FC(self, dt);
+    if (self->action == VOLTRIGGER_WATER_GEYSER) CVolTrigger__StepGeyser(self, dt);
 }
 
 // Whether the avatar is inside: an updraft is an upright cylinder that ends 1 above its box, the others are boxes.
-int fn_800AC8D4(CVolTrigger* self, CAvatar* avatar)
+int CVolTrigger__Contains(CVolTrigger* self, CAvatar* avatar)
 {
     if (self->action == VOLTRIGGER_UPDRAFT) {
         float lo = BoxBottom(self);
@@ -272,7 +272,7 @@ int fn_800AC8D4(CVolTrigger* self, CAvatar* avatar)
 }
 
 // Settings of an updraft. The effect at the bottom is made for a height of 20: in a lower box it starts further down.
-void fn_800ACB24(CVolTrigger* self)
+void CVolTrigger__InitUpdraft(CVolTrigger* self)
 {
     float top = Box(self)->box.hi.y;
     float height = top - Box(self)->box.lo.y;
@@ -280,8 +280,8 @@ void fn_800ACB24(CVolTrigger* self)
     if (self->hasAttributes) {
         fn_801E1DFC(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "voltrigger_info");
-        self->maxUpdraft = Attr_ReadFloat(gAttrReader, "maxupdraft", "maxupdraft");
-        falloff = Attr_ReadFloat(gAttrReader, "falloff", "falloff");
+        self->maxUpdraft = Attr__ReadFloat(gAttrReader, "maxupdraft", "maxupdraft");
+        falloff = Attr__ReadFloat(gAttrReader, "falloff", "falloff");
     }
     if (IsZero(falloff, self->maxUpdraft)) self->updraftRate = 3.39e38f;
     else self->updraftRate = self->maxUpdraft / falloff;
@@ -289,10 +289,10 @@ void fn_800ACB24(CVolTrigger* self)
 }
 
 // Lifts an avatar in the chicken suit, less near the top of the volume.
-void fn_800ACC68(CVolTrigger* self, CAvatar* avatar)
+void CVolTrigger__UpdraftInside(CVolTrigger* self, CAvatar* avatar)
 {
     if (!avatar->inventory->Has(AVATAR_ITEM_CHICKEN_SUIT)) return;
-    if (!self->sound) Sfx_Play3D("airgeyser2_L", self, 0.3f, 0.0f, &self->sound);
+    if (!self->sound) Sfx__Play3D("airgeyser2_L", self, 0.3f, 0.0f, &self->sound);
     Vec3f& p = avatar->pos;
     float top = BoxTop(self);
     float lift = (top - p.y) * self->updraftRate;
@@ -300,31 +300,31 @@ void fn_800ACC68(CVolTrigger* self, CAvatar* avatar)
     if (lift > self->maxUpdraft) lift = self->maxUpdraft;
     float bottom = BoxBottom(self);
     Vec3f& place = self->pos;
-    fn_8010F2C8((char*)avatar, lift, p.y - bottom, top - place.y, &place);
+    CAvatar__SetUpdraft((char*)avatar, lift, p.y - bottom, top - place.y, &place);
 }
 
 // The avatar has left the updraft: a lift of -1 ends it.
-void fn_800ACE00(CVolTrigger* self, CAvatar* avatar)
+void CVolTrigger__UpdraftLeft(CVolTrigger* self, CAvatar* avatar)
 {
     Vec3f none;
     ZeroVec(none);
-    SfxLoop_Stop(&self->sound);
-    fn_8010F2C8((char*)avatar, -1.0f, 0.0f, 0.0f, &none);
+    SfxLoop__Stop(&self->sound);
+    CAvatar__SetUpdraft((char*)avatar, -1.0f, 0.0f, 0.0f, &none);
 }
 
 // Settings of a water geyser. It starts below the ground, by the height of its box. The effect at the bottom is made for
 // a height of 21: in a lower box it starts further down.
-void fn_800ACE6C(CVolTrigger* self)
+void CVolTrigger__InitGeyser(CVolTrigger* self)
 {
     float top = Box(self)->box.hi.y;
     float height = top - Box(self)->box.lo.y;
     if (self->hasAttributes) {
         fn_801E1DFC(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "voltrigger_info");
-        self->triggerDelay = Attr_ReadFloat(gAttrReader, "triggerdelay", "triggerdelay");
-        self->maxRiseSpeed = Attr_ReadFloat(gAttrReader, "maxrisespeed", "maxrisespeed");
-        self->acceleration = Attr_ReadFloat(gAttrReader, "acceleration", "acceleration");
-        self->activeTime = Attr_ReadFloat(gAttrReader, "activetime", "activetime");
+        self->triggerDelay = Attr__ReadFloat(gAttrReader, "triggerdelay", "triggerdelay");
+        self->maxRiseSpeed = Attr__ReadFloat(gAttrReader, "maxrisespeed", "maxrisespeed");
+        self->acceleration = Attr__ReadFloat(gAttrReader, "acceleration", "acceleration");
+        self->activeTime = Attr__ReadFloat(gAttrReader, "activetime", "activetime");
         Vec3f& place = self->pos;
         float rise = self->obbHalfSize.y + self->obbHalfSize.y;
         self->riseHeight = rise;
@@ -337,7 +337,7 @@ void fn_800ACE6C(CVolTrigger* self)
 }
 
 // Throws the avatar away from the geyser.
-void fn_800ACFC4(CVolTrigger* self, CAvatar* avatar)
+void CVolTrigger__GeyserInside(CVolTrigger* self, CAvatar* avatar)
 {
     Vec3f v, d;
     Mtx33 turn;
@@ -357,7 +357,7 @@ static inline void Accelerate(CVolTrigger* self, float dt)
 
 // Moves a geyser: it waits below for triggerDelay seconds, rises, stays up for activeTime seconds and sinks. A disabled
 // one stays below.
-void fn_800AD1FC(CVolTrigger* self, float dt)
+void CVolTrigger__StepGeyser(CVolTrigger* self, float dt)
 {
     self->phaseTime += dt;
     if (!self->enabled) {
@@ -367,7 +367,7 @@ void fn_800AD1FC(CVolTrigger* self, float dt)
     }
     switch (self->phase) {
     case kGeyserBottom:
-        SfxLoop_Stop(&self->sound);
+        SfxLoop__Stop(&self->sound);
         EmitterOff(self->topEmitter);
         EmitterOff(self->bottomEmitter);
         if (self->phaseTime >= self->triggerDelay) {
@@ -377,7 +377,7 @@ void fn_800AD1FC(CVolTrigger* self, float dt)
         }
         break;
     case kGeyserRising: {
-        if (!self->sound) Sfx_Play3D("wtrgeyser1_L", self, 1.0f, 0.0f, &self->sound);
+        if (!self->sound) Sfx__Play3D("wtrgeyser1_L", self, 1.0f, 0.0f, &self->sound);
         EmitterOn(self->topEmitter);
         EmitterOn(self->bottomEmitter);
         Accelerate(self, dt);
@@ -416,39 +416,39 @@ void fn_800AD1FC(CVolTrigger* self, float dt)
 }
 
 // The messages to the script go to the volume itself, those to the level carry the number of the volume.
-void fn_800AD47C(CVolTrigger* self, CAvatar* avatar)
+void CVolTrigger__NotifyScriptEntered(CVolTrigger* self, CAvatar* avatar)
 {
     if (!self->entered) {
         EventHandler& script = *self;
-        CEventDispatcher_Send((char*)&gEvents, EVENT_TO_ACTORS | kEventVolumeEntered, 0, avatar, &script);
+        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | kEventVolumeEntered, 0, avatar, &script);
     }
 }
 
-void fn_800AD4C8(CVolTrigger* self, CAvatar* avatar)
+void CVolTrigger__NotifyScriptLeft(CVolTrigger* self, CAvatar* avatar)
 {
     EventHandler& script = *self;
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_ACTORS | kEventVolumeLeft, 0, avatar, &script);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | kEventVolumeLeft, 0, avatar, &script);
 }
 
 // Settings of a volume that tells the level.
-void fn_800AD504(CVolTrigger* self)
+void CVolTrigger__InitNotifyLevel(CVolTrigger* self)
 {
     if (self->hasAttributes) {
         fn_801E1DFC(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "voltrigger_info");
-        self->id = Attr_ReadInt(gAttrReader, "id", "id");
+        self->id = Attr__ReadInt(gAttrReader, "id", "id");
     }
 }
 
-void fn_800AD56C(CVolTrigger* self, CAvatar* avatar)
+void CVolTrigger__NotifyLevelEntered(CVolTrigger* self, CAvatar* avatar)
 {
     if (!self->entered)
-        CEventDispatcher_Send((char*)&gEvents, EVENT_TO_LEVEL | kEventVolumeEntered, (int)&self->id, avatar, 0);
+        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | kEventVolumeEntered, (int)&self->id, avatar, 0);
 }
 
-void fn_800AD5B8(CVolTrigger* self, CAvatar* avatar)
+void CVolTrigger__NotifyLevelLeft(CVolTrigger* self, CAvatar* avatar)
 {
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_LEVEL | kEventVolumeLeft, (int)&self->id, avatar, 0);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | kEventVolumeLeft, (int)&self->id, avatar, 0);
 }
 }
 
@@ -465,7 +465,7 @@ void CVolTrigger::HandleEvent(int id, void* data, CActor* sender)
             entered = 0;
             EmitterOff(topEmitter);
             EmitterOff(bottomEmitter);
-            if (unk_428) fn_802A2754(unk_428);
+            if (unk_428) SwooshGenerator__Deactivate(unk_428);
         }
     } else if (id == (EVENT_TO_ACTORS | EVENT_GO)) {
         if (!enabled) {
@@ -473,7 +473,7 @@ void CVolTrigger::HandleEvent(int id, void* data, CActor* sender)
             entered = 0;
             EmitterOn(topEmitter);
             EmitterOn(bottomEmitter);
-            if (unk_428) fn_802A2744((char*)(void*)unk_428);
+            if (unk_428) SwooshGenerator__Activate((char*)(void*)unk_428);
         }
     }
 }

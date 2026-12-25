@@ -13,14 +13,14 @@ extern "C" {
 void WorldLighting__SetLight(WorldLighting* self, unsigned index, int on, int infinite, Vec3f* pos, Vec3f* color,
                              float falloffStart, float falloff);
 int WorldLighting__RegisterLightVariables(WorldLighting* self, const char* section, unsigned index, WorldLight* light);
-void fn_802F8064(WorldLighting* self, WorldLight* light, HwLight* hwLight);
+void WorldLighting__InitHwLight(WorldLighting* self, WorldLight* light, HwLight* hwLight);
 
-int BindVector(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("fn_801C3164");
+int BindVector(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
 int BindBool(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
-void SetClearColor(Color color) asm("fn_802B3F84");
+void SetClearColor(Color color) asm("Gfx__SetClearColor");
 
 // Constructor: the default settings, with two directional lights.
-WorldLighting* fn_802F7794(WorldLighting* self)
+WorldLighting* WorldLighting__Construct(WorldLighting* self)
 {
     new (self) WorldLighting;           // the empty constructors of the lights
     self->skyColor.Set(148.0f, 176.0f, 180.0f);
@@ -52,22 +52,22 @@ WorldLighting* fn_802F7794(WorldLighting* self)
 }
 
 // Reads the settings from a section of a variable file. They are console variables only while the file is read.
-int fn_802F79BC(WorldLighting* self, char* path, char* section, int)
+int WorldLighting__Load(WorldLighting* self, char* path, char* section, int)
 {
-    fn_801C211C(gConsole, section, path);
+    CmdCon__SetContextScriptPath(gConsole, section, path);
     BindVector(gConsole, section, "skyColor", &self->skyColor, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "clipNear", &self->clipNear, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "clipFar", &self->clipFar, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "fogDensity", &self->fogDensity, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "fogStart", &self->fogStart, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "fogEnd", &self->fogEnd, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "clipNear", &self->clipNear, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "clipFar", &self->clipFar, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "fogDensity", &self->fogDensity, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "fogStart", &self->fogStart, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "fogEnd", &self->fogEnd, 0, 0, -1, 0);
     BindVector(gConsole, section, "fogColor", &self->fogColor, 0, 0, -1, 0);
     BindVector(gConsole, section, "shadowColor", &self->shadowColor, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "shadowAlpha", &self->shadowAlpha, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "shadowAlpha", &self->shadowAlpha, 0, 0, -1, 0);
     BindVector(gConsole, section, "ambient", &self->ambient, 0, 0, -1, 0);
     for (int i = 0; i < kWorldLights; i++) WorldLighting__RegisterLightVariables(self, section, i, &self->lights[i]);
-    CConsole_ExecVarFile(gConsole, section);
-    fn_801C1D78(gConsole, section);
+    CConsole__ExecVarFile(gConsole, section);
+    CmdCon__RemoveContext(gConsole, section);
     return 1;
 }
 }
@@ -84,7 +84,7 @@ static inline Color ToColor(const Vec3f& v)
 
 extern "C" {
 // Makes these settings the current ones; the lights only if withLights is set. Only the directional lights are used.
-void fn_802F7BEC(WorldLighting* self, int withLights)
+void WorldLighting__Apply(WorldLighting* self, int withLights)
 {
     if (!(self->fogEnd >= self->fogStart)) self->fogEnd = self->fogStart;
     float clipFar = self->clipFar;
@@ -93,27 +93,27 @@ void fn_802F7BEC(WorldLighting* self, int withLights)
     float farPlane = clipFar;
     if (!(fogEnd > farPlane)) farPlane = fogEnd + 100.0f;
     Vec3f& shadow = self->shadowColor;
-    fn_8029D518(shadow.x * (1.0f / 255.0f), shadow.y * (1.0f / 255.0f), shadow.z * (1.0f / 255.0f),
+    ShadowMgr__SetColor(shadow.x * (1.0f / 255.0f), shadow.y * (1.0f / 255.0f), shadow.z * (1.0f / 255.0f),
                 self->shadowAlpha * (1.0f / 255.0f));
-    fn_802B3F14(self->clipNear);
-    fn_802B3F20(farPlane);
+    Gfx__SetNearZ(self->clipNear);
+    Gfx__SetFarZ(farPlane);
     Color sky = ToColor(self->skyColor);
     SetClearColor(sky);
-    fn_802B3F50(1);
-    fn_802B3F38(fogStart);
-    fn_802B3F44(fogEnd);
+    Gfx__SetFogEnabled(1);
+    Gfx__SetFogStart(fogStart);
+    Gfx__SetFogEnd(fogEnd);
     Color fog = ToColor(self->fogColor);
-    fn_802B3F5C(fog);
-    fn_802B3F6C(0);
-    fn_802B3F78(self->fogDensity);
+    Gfx__SetFogColor(fog);
+    Gfx__SetFogMode(0);
+    Gfx__SetFogDensity(self->fogDensity);
     if (withLights) {
         SceneLights__SetAmbientColor(&self->ambient);
         int used = 0;
         for (int i = 0; i < kWorldLights; i++) {
             if (used <= kWorldLights - 1 && self->lights[i].infinite == 1) {
-                fn_802F8064(self, &self->lights[i], &self->hwLights[used]);
-                if (self->handles[used]) fn_8028B01C(self->handles[used]);
-                self->handles[used] = fn_8028AD28(&self->hwLights[used]);
+                WorldLighting__InitHwLight(self, &self->lights[i], &self->hwLights[used]);
+                if (self->handles[used]) SceneLights__RemoveLight(self->handles[used]);
+                self->handles[used] = SceneLights__AddLight(&self->hwLights[used]);
                 used++;
             }
         }
@@ -148,14 +148,14 @@ int WorldLighting__RegisterLightVariables(WorldLighting* self, const char* secti
         sprintf(name, "%d%s", number, "color");
         BindVector(gConsole, section, name, &light->color, 0, 0, -1, 0);
         sprintf(name, "%d%s", number, "falloffStart");
-        CConsole_BindFloat(1.0f, gConsole, section, name, &light->falloffStart, 0, 0, -1, 0);
+        CConsole__BindFloat(1.0f, gConsole, section, name, &light->falloffStart, 0, 0, -1, 0);
         sprintf(name, "%d%s", number, "falloff");
-        CConsole_BindFloat(1.0f, gConsole, section, name, &light->falloff, 0, 0, -1, 0);
+        CConsole__BindFloat(1.0f, gConsole, section, name, &light->falloff, 0, 0, -1, 0);
     }
 }
 
 // Converts a light of the settings.
-void fn_802F8064(WorldLighting* self, WorldLight* light, HwLight* hwLight)
+void WorldLighting__InitHwLight(WorldLighting* self, WorldLight* light, HwLight* hwLight)
 {
     memset(hwLight, 0, sizeof(HwLight));
     if (light->on) hwLight->flags |= kHwLight_On;

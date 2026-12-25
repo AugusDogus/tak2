@@ -10,18 +10,18 @@
 static const float kBoneScaleUnit = 0.03125f;
 
 extern "C" {
-void fn_8023ED30(BoneChain* self);
+void BoneChain__ResetLinks(BoneChain* self);
 void BoneChain__ApplyRootTransform(BoneChain* self);
 int BoneChain__CheckParent(BoneChain* self, int i, Model* model, Vec3f* extent);
-int fn_80240344(BoneChain* self, F32* scale, Mtx44* unscaledBind, Mtx33* rot, Mtx44* inverse);
-void fn_80240DCC(BoneChain* self, int i, const Mat33* frame, Mat33* out);
-void fn_80241530(BoneChain* self, Model* model, BoneDef* bone, int withFollowers, Vec3f* extent);
+int BoneChain__GetRootFrame(BoneChain* self, F32* scale, Mtx44* unscaledBind, Mtx33* rot, Mtx44* inverse);
+void BoneChain__GetLinkRotation(BoneChain* self, int i, const Mat33* frame, Mat33* out);
+void BoneChain__MeasureBone(BoneChain* self, Model* model, BoneDef* bone, int withFollowers, Vec3f* extent);
 void BoneChain__ClampJointAngles(BoneChain* self, BoneDef* bone, Vec3f* extent);
-float fn_802423F0(BoneChain* self, const Vec3f* point, Vec3f* nearest, S32* link, F32* fraction);
+float BoneChain__FindNearestPoint(BoneChain* self, const Vec3f* point, Vec3f* nearest, S32* link, F32* fraction);
 
 int DecomposeMatrix(const Mtx44* m, Mtx33* rot, Vec3f* pos, F32* scaleX, F32* scaleY, F32* scaleZ, F32* shearXY, F32* shearXZ,
-                    F32* shearYZ) asm("fn_8020F088");
-const Mtx44* Bone_World(Bone* bone) asm("fn_802AE24C");
+                    F32* shearYZ) asm("Matrix__Decompose");
+const Mtx44* Bone_World(Bone* bone) asm("Bone__GetWorldMatrix");
 }
 
 static inline Vec3f operator-=(Vec3f& v, float s) { v = v - s; return v; }
@@ -126,7 +126,7 @@ int BoneChain::SetBone(int i, Bone* bone)
         return 0;
     }
     links[i].bone = bone;
-    fn_802AE88C(bone, &place);
+    Bone__GetBindParentSpaceMatrix(bone, &place);
     links[i].rot.Set(place);
     if (i == 1) links[0].bone = links[1].bone->parent;
     return 1;
@@ -159,7 +159,7 @@ extern "C" int BoneChain__CheckParent(BoneChain* self, int i, Model* model, Vec3
         CmdCon__PrintNotify(gConsole, text);
         return 0;
     }
-    fn_80241530(self, model, bone->def, 0, extent);
+    BoneChain__MeasureBone(self, model, bone->def, 0, extent);
     float lengthSq = LenSq(*extent);
     if (lengthSq > self->maxLinkLength) self->maxLinkLength = lengthSq;
     return 1;
@@ -191,19 +191,19 @@ extern "C" int BoneChain__LinkIfSameRoot(BoneChain* self, BoneChain* other)
 void BoneChain::Reset()
 {
     if (Bone__IsRenderable(links[1].bone)) {
-        fn_8023ED30(this);
+        BoneChain__ResetLinks(this);
         BoneChain__ApplyRootTransform(this);
     }
 }
 
 // Puts the bones into the rest pose and takes the links and the box from them. The first bone also replaces the scale and
 // the shear of its parent by one uniform scale.
-extern "C" void fn_8023ED30(BoneChain* self)
+extern "C" void BoneChain__ResetLinks(BoneChain* self)
 {
     PORT_TEMP0(Mat33, rot);
     PORT_TEMP0(Mtx44, unscaledBind);
     PORT_TEMP0(Mtx44, inverse);
-    if (!fn_80240344(self, &self->scale, &unscaledBind, &rot, &inverse)) return;
+    if (!BoneChain__GetRootFrame(self, &self->scale, &unscaledBind, &rot, &inverse)) return;
     PORT_TEMP0(Mtx44, local);
     local.SetScale(self->scale, self->scale, self->scale);
     local.MulInverse(local, self->links[0].bone->def->bind);
@@ -218,8 +218,8 @@ extern "C" void fn_8023ED30(BoneChain* self)
     self->links[1].pos = self->links[1].bone->def->end * place;
     GrowBox(self, self->links[1].pos);
     for (int i = 2; i < self->count; i++) {
-        fn_802AD470(self->links[i].bone, 1.0f);
-        fn_802AD8FC(self->links[i].bone);
+        Bone__SetScale(self->links[i].bone, 1.0f);
+        Bone__ResetTransform(self->links[i].bone);
         self->links[i].pos = self->links[i].bone->def->end * place;
         GrowBox(self, self->links[i].pos);
     }
@@ -234,15 +234,15 @@ extern "C" void BoneChain__ApplyRootTransform(BoneChain* self)
 }
 
 // Poses the bones so that they follow the positions of the links, then does the same for the next chain.
-extern "C" void fn_8023F858(BoneChain* self)
+extern "C" void BoneChain__PoseBones(BoneChain* self)
 {
     if (!Bone__IsRenderable(self->links[1].bone)) return;
     PORT_TEMP0(Mat33, frame);
     PORT_TEMP0(Mtx44, unscaledBind);
     PORT_TEMP0(Mtx44, inverse);
-    if (!fn_80240344(self, &self->scale, &unscaledBind, &frame, &inverse)) return;
+    if (!BoneChain__GetRootFrame(self, &self->scale, &unscaledBind, &frame, &inverse)) return;
     PORT_TEMP0(Mat33, rot);
-    fn_80240DCC(self, 1, &frame, &rot);
+    BoneChain__GetLinkRotation(self, 1, &frame, &rot);
     PORT_TEMP0(Mtx44, place);
     place.Set(rot * self->scale);
     place.SetPos(self->links[0].pos * inverse);
@@ -252,17 +252,17 @@ extern "C" void fn_8023F858(BoneChain* self)
     float inverseScale = 1.0f / self->scale;
     for (int i = 2; i < self->count; i++) {
         frame = rot * frame;
-        fn_80240DCC(self, i, &frame, &rot);
+        BoneChain__GetLinkRotation(self, i, &frame, &rot);
         place.Set(rot);
         place.SetPos(MulRows((self->links[i - 1].pos - self->links[i - 2].pos) * inverseScale, frame));
-        fn_802AEC24(self->links[i].bone, &place);
+        Bone__SetParentSpaceMatrix(self->links[i].bone, &place);
     }
-    if (self->child) fn_8023F858(self->child);
+    if (self->child) BoneChain__PoseBones(self->child);
 }
 
 // Splits the place of the bone of link 0 into its rotation and what is left: its bind matrix without the scale and the shear,
 // the matrix from the world to its space, and the mean scale. 0 if a scale is 0.
-extern "C" int fn_80240344(BoneChain* self, F32* scale, Mtx44* unscaledBind, Mtx33* rot, Mtx44* inverse)
+extern "C" int BoneChain__GetRootFrame(BoneChain* self, F32* scale, Mtx44* unscaledBind, Mtx33* rot, Mtx44* inverse)
 {
     PORT_TEMP0(Mtx44, place);
     PORT_TEMP0(Vec3f, pos);
@@ -290,7 +290,7 @@ extern "C" int fn_80240344(BoneChain* self, F32* scale, Mtx44* unscaledBind, Mtx
 }
 
 // Rotation of the bone of link i in the frame of the bone before it: its z axis is turned towards the link.
-extern "C" void fn_80240DCC(BoneChain* self, int i, const Mat33* frame, Mat33* out)
+extern "C" void BoneChain__GetLinkRotation(BoneChain* self, int i, const Mat33* frame, Mat33* out)
 {
     Mat33 toBone;
     toBone = self->links[i].rot * *frame;
@@ -317,7 +317,7 @@ extern "C" void fn_80240DCC(BoneChain* self, int i, const Mat33* frame, Mat33* o
 
 // The largest distances from the origin of a bone along its axes that its end and its box reach, at least 0.005. With
 // withFollowers also those of the boxes of the bones that follow its rotation.
-extern "C" void fn_80241530(BoneChain* self, Model* model, BoneDef* bone, int withFollowers, Vec3f* extent)
+extern "C" void BoneChain__MeasureBone(BoneChain* self, Model* model, BoneDef* bone, int withFollowers, Vec3f* extent)
 {
     *extent = bone->bind.ToLocal(bone->end);
     if (extent->x < 0.0f) extent->x = -extent->x;
@@ -349,7 +349,7 @@ extern "C" void BoneChain__ClampJointAngles(BoneChain* self, BoneDef* bone, Vec3
 }
 
 // The z axis of the bone of link i in the world; (0, 0, 1) if there is no such link.
-extern "C" void fn_802417A4(BoneChain* self, int i, Vec3f* dir)
+extern "C" void BoneChain__GetLinkDirection(BoneChain* self, int i, Vec3f* dir)
 {
     if (i >= 0 && i < self->count) {
         PORT_TEMP0(Mtx44, place);
@@ -362,7 +362,7 @@ extern "C" void fn_802417A4(BoneChain* self, int i, Vec3f* dir)
 }
 
 // Debug display: the box of every bone at its link in changing colours, with withLinks also the links.
-extern "C" void fn_80241E34(BoneChain* self, int firstColor, int withLinks)
+extern "C" void BoneChain__DebugDraw(BoneChain* self, int firstColor, int withLinks)
 {
     for (int i = 1; i < self->count; firstColor++, i++) {
         int color = firstColor % 7;
@@ -370,18 +370,18 @@ extern "C" void fn_80241E34(BoneChain* self, int firstColor, int withLinks)
         BoneDef* def = bone->def;
         PORT_TEMP(Mtx44, place)(Product(def->bind, *Bone_World(bone)) * *self->world);
         place.SetPos(self->links[i - 1].pos);
-        fn_801BDE90(&def->box.lo, &def->box.hi, &place, color);
+        DebugDraw__BoxTransformed(&def->box.lo, &def->box.hi, &place, color);
         if (withLinks) {
-            fn_801BDA74(&self->links[i - 1].pos, &self->links[i].pos, color);
-            fn_801BDB48(&self->links[i - 1].pos, color, 0.05f);
-            fn_801BDB48(&self->links[i].pos, color, 0.05f);
+            DebugDraw__Line_801BDA74(&self->links[i - 1].pos, &self->links[i].pos, color);
+            DebugDraw__Point_801BDB48(&self->links[i - 1].pos, color, 0.05f);
+            DebugDraw__Point_801BDB48(&self->links[i].pos, color, 0.05f);
         }
     }
 }
 
 // The point of the chain that is nearest to a point; returns the squared distance. *link is the link at the end of the segment
 // with that point, *fraction its place on the segment, 0 to 1.
-extern "C" float fn_802423F0(BoneChain* self, const Vec3f* point, Vec3f* nearest, S32* link, F32* fraction)
+extern "C" float BoneChain__FindNearestPoint(BoneChain* self, const Vec3f* point, Vec3f* nearest, S32* link, F32* fraction)
 {
     *link = self->count - 1;
     *fraction = 1.0f;
@@ -421,9 +421,9 @@ extern "C" float fn_802423F0(BoneChain* self, const Vec3f* point, Vec3f* nearest
 
 // The same search from the *link of the last one: it walks along the chain in both directions as long as that brings it
 // nearer. Searches the whole chain if *link is out of range.
-extern "C" float fn_80242708(BoneChain* self, const Vec3f* point, Vec3f* nearest, S32* link, F32* fraction)
+extern "C" float BoneChain__FindNearestPointFrom(BoneChain* self, const Vec3f* point, Vec3f* nearest, S32* link, F32* fraction)
 {
-    if (*link < 0 || *link >= self->count) return fn_802423F0(self, point, nearest, link, fraction);
+    if (*link < 0 || *link >= self->count) return BoneChain__FindNearestPoint(self, point, nearest, link, fraction);
     int start = *link;
     if (start == 0) start = 1;
     int prev = start - 1;

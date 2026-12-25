@@ -28,7 +28,7 @@ int SurfaceType__AddEntry(CSurfaceTable* self, const char* name, int length, int
 
 SurfacePairMap* SurfacePairMap__Construct(SurfacePairMap* self)
 {
-    fn_801CE59C(self);
+    TableSet__Construct(self);
     self->types = 0;
     self->rowCount = 0;
     self->columnCount = 0;
@@ -118,7 +118,7 @@ void SurfacePairMap::Clear()
 int SurfacePairMap::FindRow(const char* name)
 {
     int type;
-    if (types) type = CSurfaceTable_FindType(types, name, -1);
+    if (types) type = CSurfaceTable__FindType(types, name, -1);
     else type = -1;
     return type;
 }
@@ -126,7 +126,7 @@ int SurfacePairMap::FindRow(const char* name)
 int SurfacePairMap::FindColumn(const char* name)
 {
     int type;
-    if (types) type = CSurfaceTable_FindType(types, name, -1);
+    if (types) type = CSurfaceTable__FindType(types, name, -1);
     else type = -1;
     return type;
 }
@@ -170,10 +170,10 @@ int SurfacePairMap::GetPairNames(int pair, const char** row, const char** column
 
 extern "C" {
 // Name of a row.
-const char* fn_80256CD0(SurfacePairMap* self, int row) { return self->types->GetEntryName(self->toType[row]); }
+const char* SurfacePairMap__GetRowName(SurfacePairMap* self, int row) { return self->types->GetEntryName(self->toType[row]); }
 
 // Name of a column.
-const char* fn_80256D14(SurfacePairMap* self, int column) { return self->types->GetEntryName(self->toType[column]); }
+const char* SurfacePairMap__GetColumnName(SurfacePairMap* self, int column) { return self->types->GetEntryName(self->toType[column]); }
 
 // The number of the pair of a row and a column, in any order; -1 if neither is kinetic.
 int SurfacePairMap__GetCompactPairIndex(SurfacePairMap* self, int a, int b)
@@ -200,7 +200,7 @@ CSurfaceTable* SurfaceType__Construct(CSurfaceTable* self)
 }
 
 // Destructor.
-void fn_80256DCC(CSurfaceTable* self, int flags)
+void SurfaceType__Destroy(CSurfaceTable* self, int flags)
 {
     OFF(char*, self, 0x4) = surfaceTableVtable;
     SurfaceType__Clear(self);
@@ -225,58 +225,58 @@ void SurfaceType__Clear(CSurfaceTable* self)
 
 // Fills an empty table with the surface names of the level database, then with the entries "name" or "name:state" of a
 // text file. The file can also set the state of a type of the level.
-void fn_80256EBC(CSurfaceTable* self, void* database, const char* path)
+void SurfaceType__Load(CSurfaceTable* self, void* database, const char* path)
 {
     if (self->entries) return;
     char message[0x80];         // never shown
     if (!path || !path[0]) sprintf(message, "Loading surface type table without file.\n");
     int levelTypes;
-    if (database) levelTypes = fn_80272CD0(database);
+    if (database) levelTypes = Database__GetSurfaceTypeCount(database);
     else levelTypes = 0;
     int total = levelTypes;
     char token[0x100];
     TableReader reader;
-    fn_801CEC8C((char*)&reader, (int)path);
+    TableReader__ConstructAndOpen((char*)&reader, (int)path);
     if (reader.IsOpen()) {
-        while (fn_801CEDE4((char*)&reader, token, sizeof(token)) > 0) {
+        while (TableReader__ReadToken((char*)&reader, token, sizeof(token)) > 0) {
             SurfaceType__SplitKeyValue(self, token);
             int i;
             for (i = 0; i < levelTypes; i++) {
-                if (strcasecmp(token, fn_80272CF8(database, i)) == 0) break;
+                if (strcasecmp(token, Database__GetSurfaceTypeName(database, i)) == 0) break;
             }
             if (i >= levelTypes) total++;
         }
     }
     if (total <= 0) {
-        fn_801CECC4(&reader, 2);
+        TableReader__Destroy(&reader, 2);
         return;
     }
     self->entries = new CSurfaceTable::Entry[total];
     if (!self->entries) {
-        fn_801CECC4(&reader, 2);
+        TableReader__Destroy(&reader, 2);
         return;
     }
     self->count = 0;
     self->kineticCount = 0;
     while (self->count < levelTypes) {
-        char* name = fn_80272CF8(database, self->count);
+        char* name = Database__GetSurfaceTypeName(database, self->count);
         if (self->count >= total || !SurfaceType__AddEntry(self, name, strlen(name), 1, kSurfaceDefault)) {
             SurfaceType__Clear(self);
-            fn_801CECC4(&reader, 2);
+            TableReader__Destroy(&reader, 2);
             return;
         }
     }
     if (reader.IsOpen()) {
-        fn_801CEDB0(&reader);
+        TableReader__Rewind(&reader);
         int length;
-        while ((length = fn_801CEDE4((char*)&reader, token, sizeof(token))) > 0) {
+        while ((length = TableReader__ReadToken((char*)&reader, token, sizeof(token))) > 0) {
             int state = SurfaceType__ParseKinetic(self, SurfaceType__SplitKeyValue(self, token));
-            int i = CSurfaceTable_FindType(self, token, -1);
+            int i = CSurfaceTable__FindType(self, token, -1);
             if (i < 0) {
                 // The length still counts the state, but the text ends after the name.
                 if (self->count >= total || !SurfaceType__AddEntry(self, token, length, 0, state)) {
                     SurfaceType__Clear(self);
-                    fn_801CECC4(&reader, 2);
+                    TableReader__Destroy(&reader, 2);
                     return;
                 }
             } else if (state == kSurfaceStatic) {
@@ -290,7 +290,7 @@ void fn_80256EBC(CSurfaceTable* self, void* database, const char* path)
             }
         }
     }
-    fn_801CECC4(&reader, 2);
+    TableReader__Destroy(&reader, 2);
 }
 
 // Ends the text at the first colon and returns what follows it, 0 if there is no colon.
@@ -352,9 +352,9 @@ const char* CSurfaceTable::GetEntryName(int i)
 
 // Number of the kinetic type with this name. If there is none, the result is i, or the first kinetic type if i is not
 // one, and its name is written to the buffer of `size` bytes.
-extern "C" int fn_80257444(CSurfaceTable* self, char* name, int i, int size)
+extern "C" int SurfaceType__ResolveKineticName(CSurfaceTable* self, char* name, int i, int size)
 {
-    int found = CSurfaceTable_FindType(self, name, size - 1);
+    int found = CSurfaceTable__FindType(self, name, size - 1);
     if (found >= 0 && self->entries[found].kinetic) return found;
     const char* entry;
     if (i >= 0 && i < self->count) {
@@ -437,4 +437,4 @@ SurfaceMap::SurfaceMap()
 }
 
 // Sets the surface of the parts that are not in the map.
-extern "C" void fn_802577F0(SurfaceMap* self, int surface) { self->defaultSurface = surface; }
+extern "C" void SurfaceMap__SetDefaultSurface(SurfaceMap* self, int surface) { self->defaultSurface = surface; }

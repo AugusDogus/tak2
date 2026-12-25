@@ -7,7 +7,7 @@
 extern "C" {
 
 // The value between a key and the next one.
-float fn_802ABF28(AnimCurve* curve, unsigned time, int key) {
+float AnimCurve__Interpolate(AnimCurve* curve, unsigned time, int key) {
     AnimKey* keys = curve->keys;
     float t = ((float)time - (float)keys[key].time) / ((float)keys[key + 1].time - (float)keys[key].time);
     float a = (float)keys[key].value * curve->scale;
@@ -16,7 +16,7 @@ float fn_802ABF28(AnimCurve* curve, unsigned time, int key) {
 }
 
 // The value of a curve. The search starts at the key that the last call found.
-float fn_802ABFF8(AnimCurve* curve, unsigned time) {
+float AnimCurve__Evaluate(AnimCurve* curve, unsigned time) {
     if (!curve->keys) return curve->scale;
     if (time >= curve->keys[curve->count - 1].time) return (float)curve->keys[curve->count - 1].value * curve->scale;
     if (time <= curve->keys[0].time) return (float)curve->keys[0].value * curve->scale;
@@ -32,7 +32,7 @@ float fn_802ABFF8(AnimCurve* curve, unsigned time) {
             }
             if (time < curve->keys[i + 1].time) {
                 curve->current = i;
-                return fn_802ABF28(curve, time, i);
+                return AnimCurve__Interpolate(curve, time, i);
             }
         }
         return (float)curve->keys[curve->count - 1].value * curve->scale;
@@ -48,7 +48,7 @@ float fn_802ABFF8(AnimCurve* curve, unsigned time) {
         }
         if (time > curve->keys[i].time) {
             curve->current = i;
-            return fn_802ABF28(curve, time, i);
+            return AnimCurve__Interpolate(curve, time, i);
         }
     }
     return (float)curve->keys[0].value * curve->scale;
@@ -62,26 +62,26 @@ int AnimationTrack__Sample(AnimSample* out, AnimationTrack* track, int time, int
     int moves = 0;
     if (mask & kTrackPosition) {
         moves = 1;
-        if (mask & 0x001) out->pos.x = fn_802ABFF8(curve++, time);
-        if (mask & 0x002) out->pos.y = fn_802ABFF8(curve++, time);
-        if (mask & 0x004) out->pos.z = fn_802ABFF8(curve++, time);
+        if (mask & 0x001) out->pos.x = AnimCurve__Evaluate(curve++, time);
+        if (mask & 0x002) out->pos.y = AnimCurve__Evaluate(curve++, time);
+        if (mask & 0x004) out->pos.z = AnimCurve__Evaluate(curve++, time);
     }
     if (mask & kTrackScale) {
-        if (mask & 0x008) out->scale.x = fn_802ABFF8(curve++, time);
-        if (mask & 0x010) out->scale.y = fn_802ABFF8(curve++, time);
-        if (mask & 0x020) out->scale.z = fn_802ABFF8(curve++, time);
+        if (mask & 0x008) out->scale.x = AnimCurve__Evaluate(curve++, time);
+        if (mask & 0x010) out->scale.y = AnimCurve__Evaluate(curve++, time);
+        if (mask & 0x020) out->scale.z = AnimCurve__Evaluate(curve++, time);
     }
-    if (mask & 0x040) out->rot[0] = fn_802ABFF8(curve++, time);
+    if (mask & 0x040) out->rot[0] = AnimCurve__Evaluate(curve++, time);
     Quat* rot = (Quat*)out->rot;    // only y and z are written through it: the code depends on that
-    if (mask & 0x080) rot->y = fn_802ABFF8(curve++, time);
-    if (mask & 0x100) rot->z = fn_802ABFF8(curve++, time);
-    if (mask & 0x200) out->rot[3] = fn_802ABFF8(curve, time);
+    if (mask & 0x080) rot->y = AnimCurve__Evaluate(curve++, time);
+    if (mask & 0x100) rot->z = AnimCurve__Evaluate(curve++, time);
+    if (mask & 0x200) out->rot[3] = AnimCurve__Evaluate(curve, time);
     if (mirrored) {
         out->rot[0] = -out->rot[0];
         out->rot[3] = -out->rot[3];
         out->pos.x = -out->pos.x;
     }
-    fn_8020F15C(rot);
+    Quat__Normalize(rot);
     return moves;
 }
 

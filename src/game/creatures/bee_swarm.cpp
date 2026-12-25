@@ -6,22 +6,22 @@
 #include "game/particle.h"
 
 enum { kSwarmSize = 35 };
-// Sent when an avatar is taken out of the game (fn_80110C5C).
+// Sent when an avatar is taken out of the game (CAvatar__Kill).
 enum { kEventAvatarOut = EVENT_TO_LEVEL | EVENT_TO_GAME | 0x39 };
 
 extern "C" {
 extern S32 lbl_80405F88;                // random seed
 
 unsigned SpawnParticle(const char* name, Vec3f* pos, Vec3f* vel, F32* speed, Vec3f*, void (*onFree)(CBeeSwarm*, unsigned), void* arg,
-                       float, float) asm("fn_8028DAB4");
-int Particle_SetVelocity(unsigned id, const Vec3f* vel) asm("fn_8029198C");
+                       float, float) asm("Particle__SpawnOwned");
+int Particle_SetVelocity(unsigned id, const Vec3f* vel) asm("Particle__SetOwnedVelocity");
 
-Vec3f fn_800B1768(CBeeSwarm* self, Vec3f center);
-void fn_800B1910(CBeeSwarm* self, unsigned particle);
-void fn_800B1938(CBeeSwarm* self, unsigned particle);
-int fn_800B1A1C(CBeeSwarm* self, int index);
-int fn_800B1E70(CBeeSwarm* self, int index);
-int fn_800B2600(CBeeSwarm* self);
+Vec3f CBeeSwarm__RandomPointNear(CBeeSwarm* self, Vec3f center);
+void CBeeSwarm__OnParticleFreed(CBeeSwarm* self, unsigned particle);
+void CBeeSwarm__ForgetParticle(CBeeSwarm* self, unsigned particle);
+int CBeeSwarm__AddBee(CBeeSwarm* self, int index);
+int CBeeSwarm__RemoveBee(CBeeSwarm* self, int index);
+int CBeeSwarm__OwnSaveSize(CBeeSwarm* self);
 }
 
 // SwarmBee::particle holds the id of a Particle.
@@ -36,11 +36,11 @@ CBeeSwarm::CBeeSwarm() : bees(8, 8)
 
 CBeeSwarm::~CBeeSwarm()
 {
-    for (int i = bees.count - 1; i >= 0; i--) fn_800B1E70(this, i);
+    for (int i = bees.count - 1; i >= 0; i--) CBeeSwarm__RemoveBee(this, i);
 }
 
 // Random point near center, on the side of the positive axes: three random weights with the sum 1, scaled by at most radius.
-extern "C" Vec3f fn_800B1768(CBeeSwarm* self, Vec3f center)
+extern "C" Vec3f CBeeSwarm__RandomPointNear(CBeeSwarm* self, Vec3f center)
 {
     int a = Rand__RangeInt(&lbl_80405F88, 0, 20000);
     int b = Rand__RangeInt(&lbl_80405F88, 0, 20000);
@@ -55,13 +55,13 @@ extern "C" Vec3f fn_800B1768(CBeeSwarm* self, Vec3f center)
 }
 
 // Called by the particle system when the particle of a bee is freed.
-extern "C" void fn_800B1910(CBeeSwarm* self, unsigned particle)
+extern "C" void CBeeSwarm__OnParticleFreed(CBeeSwarm* self, unsigned particle)
 {
-    if (self) fn_800B1938(self, particle);
+    if (self) CBeeSwarm__ForgetParticle(self, particle);
 }
 
 // Forgets the bee with this particle.
-extern "C" void fn_800B1938(CBeeSwarm* self, unsigned particle)
+extern "C" void CBeeSwarm__ForgetParticle(CBeeSwarm* self, unsigned particle)
 {
     int count = self->bees.Count();
     for (int i = 0; i < count; i++)
@@ -77,28 +77,28 @@ static inline int InsertBee(Array<SwarmBee>& bees, int i, const SwarmBee& bee)
 
 // Adds a bee before element index. It appears at the previous position of the swarm and flies to a random point near the
 // present one. Every second bee circles the other way round.
-extern "C" int fn_800B1A1C(CBeeSwarm* self, int index)
+extern "C" int CBeeSwarm__AddBee(CBeeSwarm* self, int index)
 {
     SwarmBee bee;
     InsertBee(self->bees, index, bee);
     self->bees[index].position = self->startPosition;
-    self->bees[index].goal = fn_800B1768(self, self->lastPosition);
+    self->bees[index].goal = CBeeSwarm__RandomPointNear(self, self->lastPosition);
     self->bees[index].leash = RandRange(&lbl_80405F88, 0.2f, 0.35f);
     Vec3f way = self->bees[index].goal - self->bees[index].position;
     if (way.Length() > self->bees[index].leash) self->bees[index].velocity = Unit(way) * self->bees[index].leash;
     else self->bees[index].velocity = way;
     self->bees[index].age = 0.0f;       // the speed of the particle
     self->bees[index].particle = (Particle*)SpawnParticle("BeeSwarm", &self->bees[index].position, &self->bees[index].velocity,
-                                                          &self->bees[index].age, 0, fn_800B1910, self, 1.0f, 1.0f);
+                                                          &self->bees[index].age, 0, CBeeSwarm__OnParticleFreed, self, 1.0f, 1.0f);
     if ((index & 1) == 0) {
-        float orbitSpeed = fn_80291A0C(ParticleId(self->bees[index]));
-        fn_802919D8(ParticleId(self->bees[index]), -orbitSpeed);
+        float orbitSpeed = Particle__GetOwnedOrbitSpeed(ParticleId(self->bees[index]));
+        Particle__SetOwnedOrbitSpeed(ParticleId(self->bees[index]), -orbitSpeed);
     }
     return 1;
 }
 
 // Removes bee index and its particle; 0 if there is no such bee.
-extern "C" int fn_800B1E70(CBeeSwarm* self, int index)
+extern "C" int CBeeSwarm__RemoveBee(CBeeSwarm* self, int index)
 {
     int removed = 1;
     if (index >= self->bees.Count()) {
@@ -115,7 +115,7 @@ extern "C" int fn_800B1E70(CBeeSwarm* self, int index)
 void CBeeSwarm::HandleEvent(int id, void* data, CActor* sender)
 {
     if (id == kEventAvatarOut) {
-        CActor_MarkForDeath(this, 0.0f);
+        CActor__MarkForDeath(this, 0.0f);
         gone = 1;
     }
     CSimple::HandleEvent(id, data, sender);
@@ -152,19 +152,19 @@ void CBeeSwarm::Protagonist_v27(F32 dt)
         if (count < n) n = count;
         int index = count - 1;
         while (n > 0) {
-            fn_800B1E70(this, index);
+            CBeeSwarm__RemoveBee(this, index);
             index--;
             n--;
         }
         if (bees.Count() == 0) {
             gone = 1;
-            CActor_MarkForDeath(this, 0.0f);
+            CActor__MarkForDeath(this, 0.0f);
         }
     } else if (arriving == 1) {
         int n = BeesPerFrame(this, dt);
         if (n <= 0) n = 1;
         if (bees.Count() + n > maxBees) n = maxBees - bees.Count();
-        for (int i = 0; i < n; i++) fn_800B1A1C(this, bees.Count());
+        for (int i = 0; i < n; i++) CBeeSwarm__AddBee(this, bees.Count());
         if (bees.Count() == kSwarmSize) arriving = 0;
     }
     if (gone) return;
@@ -181,7 +181,7 @@ void CBeeSwarm::Protagonist_v27(F32 dt)
             bee.position = bee.position + bee.velocity;
         } else {
             bee.position = bee.goal;
-            bee.goal = fn_800B1768(this, lastPosition);
+            bee.goal = CBeeSwarm__RandomPointNear(this, lastPosition);
         }
         Particle_SetVelocity(ParticleId(bee), &bee.velocity);
         Particle__SetOwnedWorldPosition(ParticleId(bee), &bee.position);
@@ -198,7 +198,7 @@ int CBeeSwarm::Actor_v08()
 
 int CBeeSwarm::Actor_v23(void* record, int save) { return CBeeSwarm::Actor_v22(); }
 
-int CBeeSwarm::Actor_v22() { return fn_800B2600(this); }
+int CBeeSwarm::Actor_v22() { return CBeeSwarm__OwnSaveSize(this); }
 
 // Size of the swarm's own save record: nothing is saved, the values of the base classes are left out too.
-extern "C" int fn_800B2600(CBeeSwarm* self) { return 0; }
+extern "C" int CBeeSwarm__OwnSaveSize(CBeeSwarm* self) { return 0; }

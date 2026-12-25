@@ -109,9 +109,9 @@ struct LevelInfo {
     GP(const char) title;         // 0x08, shown to the player
     GP(const char) music;         // 0x0C, stream that starts with the level
     S32 next;                     // 0x10, level id
-    S32 unk_14;                   // passed to fn_802B3F94
+    S32 unk_14;                   // passed to Gfx__SetClearColorEnabled
     S32 unk_18;
-    S32 screenEffect;             // 0x1C, passed to fn_8006DB70: 0 none, 2 dream, 5
+    S32 screenEffect;             // 0x1C, passed to CWorld__SetScreenEffect: 0 none, 2 dream, 5
     U32 flags;                    // 0x20, LevelFlag
     GP(const char) unk_24;        // "snow" or null
     F32 loadTime;                 // 0x28, expected seconds of the loading screen
@@ -216,7 +216,7 @@ public:
     F32 length;                   // 0x18
     F32 time;                     // 0x1C
     char name[0x20];              // 0x20
-    GP(void) databases[3];        // 0x40, released by fn_8003AC08
+    GP(void) databases[3];        // 0x40, released by CutscenePlayer__Unload
     union {                       // 0x4C
         U32 flags;
         struct {

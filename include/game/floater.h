@@ -389,7 +389,7 @@ public:
     F32 targetYaw;                  // 0x91C
     F32 targetTurn;                 // 0x920, targetYaw relative to its own yaw
     U32 unk_924;
-    S32 state;                      // 0x928, CEnemy_SetState
+    S32 state;                      // 0x928, CEnemy__SetState
     S32 prevState;                  // 0x92C
     S32 unk_930;
     S32 statePhase;                 // 0x934, step inside the state
@@ -403,10 +403,10 @@ public:
     S32 busy;                       // 0x960
     F32 busySince;                  // 0x964
     F32 busyUntil;                  // 0x968
-    S32 stateLocked;                // 0x96C, CEnemy_SetState does nothing
+    S32 stateLocked;                // 0x96C, CEnemy__SetState does nothing
     S32 armed;                      // 0x970
     U32 stateFlags;                 // 0x974
-    Vec3f aim;                      // 0x978, CEnemy_TurnToward
+    Vec3f aim;                      // 0x978, CEnemy__TurnToward
     F32 aimYaw;                     // 0x984
     F32 aimTurn;                    // 0x988, aimYaw relative to its own yaw
     F32 aimDistSq;                  // 0x98C

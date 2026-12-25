@@ -23,7 +23,7 @@ void DinkMeters__ArenaStart() {
     DatabaseFile* textures = (DatabaseFile*)dblLoad("worlds\\d_phnx\\meters.dbl", 0, 0);
     DinkMeters* meters = gDinkMeters;
     meters->textures = textures;
-    fn_800F0FB8((char*)meters);
+    DinkMeters__CreateArena((char*)meters);
 }
 
 void DinkMeters__ArenaEnd() {
@@ -38,7 +38,7 @@ void DinkMeters__ArenaUpdate() {
     if (meters) {
         CAvatar* player = gWorld->GetPlayer(0);
         meters->meters[0].value = player->health / player->maxHealth;
-        fn_800F1444((char*)meters);
+        DinkMeters__UpdateArena((char*)meters);
     }
 }
 
@@ -49,7 +49,7 @@ void DinkMeters__FightStart() {
     DatabaseFile* textures = (DatabaseFile*)dblLoad("worlds\\d_phnx\\meters.dbl", 0, 0);
     DinkMeters* meters = gDinkMeters;
     meters->textures = textures;
-    fn_800F1110((char*)meters);
+    DinkMeters__CreateFight((char*)meters);
 }
 
 void DinkMeters__FightEnd() {
@@ -70,7 +70,7 @@ void DinkMeters__FightUpdate() {
             CAvatar* second = gWorld->GetPlayer(1);
             gDinkMeters->meters[1].value = second->health / second->maxHealth;
         }
-        fn_800F1588((char*)gDinkMeters);
+        DinkMeters__UpdateFight((char*)gDinkMeters);
     }
 }
 
@@ -80,7 +80,7 @@ void DinkMeters__FightSetToZero(ts_Actor* ts, int thread) {
     DinkMeters* meters = gDinkMeters;
     if (meters) {
         meters->meters[i].value = 0.0f;
-        fn_800F1588((char*)meters);
+        DinkMeters__UpdateFight((char*)meters);
     }
 }
 
@@ -95,7 +95,7 @@ void DinkMeters__UpdateMeters(ts_Actor* ts, int thread) {
     DinkMeters* meters = gDinkMeters;
     if (meters) {
         if (IsType(actor, kClass_Avatar)) {
-            if (gWorld->setup->level == LEVEL_D_PHNX) fn_800F131C((char*)meters, count, picture, side);
+            if (gWorld->setup->level == LEVEL_D_PHNX) DinkMeters__SetCells((char*)meters, count, picture, side);
         } else if (IsType(actor, kClass_Simple)) {
             if (((CSimple*)actor)->actorType == ACTOR_PINZ) meters->meters[1].value = value;
             else if (((CSimple*)actor)->actorType == ACTOR_NEEDLZ) meters->meters[2].value = value;
@@ -159,7 +159,7 @@ void DinkPhoenix__FindSunspriteTarget(ts_Actor* ts, int thread) {
         node = gActorMgr->protagonists.Next(node);
     }
     CActor* target = 0;
-    if (count) target = found[fn_8020CAE0(count)];
+    if (count) target = found[Random__IntBelow(count)];
     ts_PushInt(ts, thread, (int)target);
 }
 
@@ -173,7 +173,7 @@ void DinkPhoenix__KillMissiles() {
     ActorListNode* node = gActorMgr->all.head;
     while (node) {
         CActor* actor = node->actor;
-        if (actor && IsType(actor, kClass_Missile)) CActor_MarkForDeath(actor, 0.0f);
+        if (actor && IsType(actor, kClass_Missile)) CActor__MarkForDeath(actor, 0.0f);
         node = gActorMgr->all.Next(node);
     }
 }
@@ -184,12 +184,12 @@ void DinkMeters__ShowWhoWon(ts_Actor* ts, int thread) {
     DinkMeters* meters = gDinkMeters;
     if (meters) {
         if (winner == 0) winner = 2;
-        fn_800F18B4((char*)meters, winner);
+        DinkMeters__ShowWhoWon_800F18B4((char*)meters, winner);
     }
 }
 
 // Sets up the two texts of ShowWhoWon.
 void DinkMeters__CreateWhoWon() {
-    if (gDinkMeters) fn_800F176C((char*)gDinkMeters);
+    if (gDinkMeters) DinkMeters__CreateWhoWon_800F176C((char*)gDinkMeters);
 }
 }

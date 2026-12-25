@@ -19,7 +19,7 @@ struct RotTrans {
 
 extern "C" {
 unsigned short Animation__GetLength(Animation* animation);
-void fn_802AFF58(AnimPlayer* player, unsigned short ticks);
+void AnimPlayer__SetTicks(AnimPlayer* player, unsigned short ticks);
 short Animation__ApplyRate(AnimPlayer* player, int ticks);
 int Animation__TryLoop(AnimPlayer* player);
 char* Instance__GetMirroredBoneName(char* name, BoneMirrorTable* mirror);
@@ -30,33 +30,33 @@ void Matrix__DecomposeRotTrans(Mtx44* m, RotTrans* out);
 unsigned short Animation__GetLength(Animation* animation) { return (int)((float)(int)animation->length * TICKS_PER_FRAME); }
 
 // Length in frames.
-unsigned short fn_802AFEBC(Animation* animation) { return animation->length; }
+unsigned short Animation__GetFrameCount(Animation* animation) { return animation->length; }
 
 // Moves a looping animation to a place from 0 to 1.
 void Animation__SetFrameFraction(AnimPlayer* player, float fraction) {
     if (player->current) {
         if (player->flags & kAnimLoop) {
             unsigned length = Animation__GetLength(player->current);
-            fn_802AFF58(player, (int)((float)length * fraction));
+            AnimPlayer__SetTicks(player, (int)((float)length * fraction));
         }
     }
 }
 
 // Sets the position in ticks.
-void fn_802AFF58(AnimPlayer* player, unsigned short ticks) { player->frame = ticks; }
+void AnimPlayer__SetTicks(AnimPlayer* player, unsigned short ticks) { player->frame = ticks; }
 
 // Sets the position in frames.
-void fn_802AFF60(AnimPlayer* player, int frame) { player->frame = (int)((float)frame * TICKS_PER_FRAME); }
+void AnimPlayer__SetFrame(AnimPlayer* player, int frame) { player->frame = (int)((float)frame * TICKS_PER_FRAME); }
 
 // The position in frames.
-unsigned short fn_802AFFB4(AnimPlayer* player) { return (int)((float)(unsigned)player->frame * 0.1f); }
+unsigned short AnimPlayer__GetFrame(AnimPlayer* player) { return (int)((float)(unsigned)player->frame * 0.1f); }
 
 // The position in ticks.
-unsigned short fn_802B0008(AnimPlayer* player) { return player->frame; }
+unsigned short AnimPlayer__GetTicks(AnimPlayer* player) { return player->frame; }
 
 // Advances the blend or, without one, the animation. kAnimClamp stops at the ends, unless the last position was within a
 // frame of the end already.
-void fn_802B0010(AnimPlayer* player, int ticks) {
+void AnimPlayer__Advance(AnimPlayer* player, int ticks) {
     int step = Animation__ApplyRate(player, ticks);
     if (!Animation__TryLoop(player)) {
         if (player->flags & kAnimAdvanceInBlend) player->frame += step;
@@ -77,10 +77,10 @@ void fn_802B0010(AnimPlayer* player, int ticks) {
 }
 
 // Sets the rate; 1 is the normal speed.
-void fn_802B01AC(AnimPlayer* player, float rate) { player->rate = (int)(rate * 256.0f); }
+void AnimPlayer__SetRate(AnimPlayer* player, float rate) { player->rate = (int)(rate * 256.0f); }
 
 // Sets the weight for kAnimFixedBlend, 0 to 1. Declared int, but has no result.
-int fn_802B01D4(AnimPlayer* player, float weight) { player->blend = (int)(weight * 32767.0f); }
+int AnimPlayer__SetBlend(AnimPlayer* player, float weight) { player->blend = (int)(weight * 32767.0f); }
 
 // Ticks multiplied by the rate, limited to 16 bits.
 short Animation__ApplyRate(AnimPlayer* player, int ticks) {
@@ -112,7 +112,7 @@ int Animation__TryLoop(AnimPlayer* player) {
 }
 
 // Starts a blend that takes a number of frames. Declared int, but has no result.
-int fn_802B02D0(AnimPlayer* player, unsigned frames) {
+int AnimPlayer__StartBlend(AnimPlayer* player, unsigned frames) {
     unsigned ticks = (unsigned)(frames * TICKS_PER_FRAME);
     if (ticks > 0x7FFF) player->blendLeft = 0x7FFF;
     else player->blendLeft = ticks;
@@ -120,7 +120,7 @@ int fn_802B02D0(AnimPlayer* player, unsigned frames) {
 }
 
 // Goes back to the start. Declared int, but has no result.
-int fn_802B0364(AnimPlayer* player) { player->frame = 0; }
+int AnimPlayer__Rewind(AnimPlayer* player) { player->frame = 0; }
 
 // The name of the bone on the other side, or the name itself when it has none.
 char* Instance__GetMirroredBoneName(char* name, BoneMirrorTable* mirror) {
@@ -147,7 +147,7 @@ void Instance__BindAnimationTracks(Animation* animation, Skeleton* skeleton, int
             if (flags & kAnimMirrored) name = Instance__GetMirroredBoneName(bone->def->name, skeleton->mirror);
             else name = bone->def->name;
             bone->track = (AnimationTrack*)AnimationData__FindTrack(animation, name);
-            if (bone->track) fn_802AC7BC(bone, (char*)bone->track->joint->rotation);
+            if (bone->track) Bone__SetRestRotation(bone, (char*)bone->track->joint->rotation);
         }
         BoneGroup* groups = skeleton->groups;
         groups[group].boundAnimation = BindingKey(animation, flags);
@@ -166,7 +166,7 @@ static inline int IsIdentity(const Mtx44& a) {
 
 // Moves the bones of a group from their present pose towards that of an animation at `time`, by the share num / den.
 // Bone 0 only turns back to its rest pose.
-void fn_802B0510(Animation* animation, Skeleton* skeleton, int time, int num, int den, unsigned flags, int group) {
+void Instance__BlendAnimation(Animation* animation, Skeleton* skeleton, int time, int num, int den, unsigned flags, int group) {
     float t = (float)num / (float)den;
     if (t <= 0.0f) t = 0.0f;
     if (t > 1.0f) t = 1.0f;
@@ -182,35 +182,35 @@ void fn_802B0510(Animation* animation, Skeleton* skeleton, int time, int num, in
                 Matrix__DecomposeRotTrans(&bone->local, &from);
                 identity.SetIdentity();
                 Matrix__DecomposeRotTrans(&identity, &to);
-                fn_8020F514(&from.rot, &to.rot, t, &blended.rot);
-                fn_8020FA64(&blended.rot, &bone->local);
+                Quat__LerpShortest(&from.rot, &to.rot, t, &blended.rot);
+                Quat__ToMatrix(&blended.rot, &bone->local);
                 Bone__MarkTransformDirty(bone);
             }
         } else {
             Mtx44 present;
             Mtx44 target;
             Mtx44 result;
-            fn_802AE4D8(bone, &present);
+            Bone__GetParentSpaceMatrix(bone, &present);
             Matrix__DecomposeRotTrans(&present, &from);
             Vec3f presentScale;
             Vec3f scale = present.Row(0);
             const Vec3f& right = scale;
             presentScale.Set(Length(right), Length(present.Row(1)), Length(present.Row(2)));
             if (bone->track) {
-                fn_802AD030(bone->track, bone, &bone->local, time, (flags >> 4) & 1, &scale);
+                Bone__SampleTrack(bone->track, bone, &bone->local, time, (flags >> 4) & 1, &scale);
             } else {
                 bone->local.SetIdentity();
                 scale.Set(1.0f, 1.0f, 1.0f);
             }
-            fn_802AE4D8(bone, &target);
+            Bone__GetParentSpaceMatrix(bone, &target);
             Matrix__DecomposeRotTrans(&target, &to);
-            fn_8020FC30(&from.rot, &to.rot, t, &blended.rot);
-            fn_8020FA64(&blended.rot, &result);
+            Quat__SlerpShortest(&from.rot, &to.rot, t, &blended.rot);
+            Quat__ToMatrix(&blended.rot, &result);
             Vec3f pos(from.pos.x * rest + to.pos.x * t, from.pos.y * rest + to.pos.y * t, from.pos.z * rest + to.pos.z * t);
             Vec3f blendedScale = presentScale * rest + scale * t;
             result.SetPos(pos);
             result.PreScale(blendedScale);
-            fn_802AEC24(bone, &result);
+            Bone__SetParentSpaceMatrix(bone, &result);
         }
     }
 }
@@ -220,17 +220,17 @@ void Instance__ApplyAnimation(Animation* animation, Skeleton* skeleton, int time
     Instance__BindAnimationTracks(animation, skeleton, group, flags);
     for (Bone* bone = skeleton->groups[group].first; bone; bone = bone->nextInGroup) {
         if (bone->track) {
-            fn_802AD030(bone->track, bone, &bone->local, time, !!(flags & kAnimMirrored), 0);
+            Bone__SampleTrack(bone->track, bone, &bone->local, time, !!(flags & kAnimMirrored), 0);
             Bone__MarkTransformDirty(bone);
         } else {
-            fn_802AD8FC(bone);
+            Bone__ResetTransform(bone);
         }
     }
 }
 
 // Splits a matrix into rotation and translation.
 void Matrix__DecomposeRotTrans(Mtx44* m, RotTrans* out) {
-    fn_8020F814(m, &out->rot);
+    Quat__FromMatrix(m, &out->rot);
     Vec3f& pos = out->pos;
     pos.x = m->m[3][0];
     pos.y = m->m[3][1];

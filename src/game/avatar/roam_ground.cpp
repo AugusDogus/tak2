@@ -20,7 +20,7 @@ struct SurfaceVolumes {
 
 extern "C" {
 extern char lbl_80344E50[];                 // vtable of PooledListChunk
-// Tables by avatar surface type, the result of fn_80140F58.
+// Tables by avatar surface type, the result of AvatarRoamTuning__GetFootEffect.
 extern SurfaceVolumes lbl_803A2BEC[21];
 extern GP(const char) lbl_803A2F34[21];     // sounds of steps, walking
 extern GP(const char) lbl_803A2F88[21];     // running
@@ -195,7 +195,7 @@ static inline void CopyHit(RayHit& to, const RayHit& from)
 extern "C" {
 // Searches the ground around a point with one downward segment for each sample direction, from `above` over the point to `below` (negative
 // when it is under the point). The hit nearest to the start is left in *out. Returns 0 if there is none.
-int fn_80139A78(AvatarModeRoam* self, Vec3f* pos, float above, float below, RayHit* out)
+int AvatarModeRoam__FindGround(AvatarModeRoam* self, Vec3f* pos, float above, float below, RayHit* out)
 {
     CQueryLine query;
     RayHit hit;
@@ -220,7 +220,7 @@ int fn_80139A78(AvatarModeRoam* self, Vec3f* pos, float above, float below, RayH
 }
 
 // CAvatar::groundHit: the highest hit of rays that start at the top of the avatar. Without a hit the height is -10000 and the surface 0xFF.
-void fn_8013A7AC(AvatarModeRoam* self)
+void AvatarModeRoam__ComputeGroundHit(AvatarModeRoam* self)
 {
     gCollision->pool.Rewind();
     RayHit best;
@@ -229,7 +229,7 @@ void fn_8013A7AC(AvatarModeRoam* self)
     query.excludeMask = kLayer0A000000;
     query.Ignore(self->avatar);
     float top = self->avatar->CActor::pos.y;
-    top += fn_80110A24(self->avatar);
+    top += CAvatar__GetCenterHeight(self->avatar);
     query.SetTop(top);
     best.pos.y = -10000.0f;
     best.surface = 0xff;
@@ -243,7 +243,7 @@ void fn_8013A7AC(AvatarModeRoam* self)
 }
 
 // CAvatar::isOnGround: the avatar is less than StepHeight above and less than CollisionBuffer below the ground.
-void fn_8013B4F4(AvatarModeRoam* self)
+void AvatarModeRoam__ComputeIsOnGround(AvatarModeRoam* self)
 {
     RayHit hit;
     self->avatar->groundHit->Get(&hit);
@@ -257,7 +257,7 @@ void fn_8013B4F4(AvatarModeRoam* self)
 }
 
 // CAvatar::floorHeight
-void fn_8013B5D8(AvatarModeRoam* self)
+void AvatarModeRoam__ComputeFloorHeight(AvatarModeRoam* self)
 {
     RayHit hit;
     self->avatar->groundHit->Get(&hit);
@@ -266,7 +266,7 @@ void fn_8013B5D8(AvatarModeRoam* self)
 }
 
 // CAvatar::ceilingHeight: the first static thing above the center of the avatar, 10000 if there is none.
-void fn_8013B658(AvatarModeRoam* self)
+void AvatarModeRoam__ComputeCeilingHeight(AvatarModeRoam* self)
 {
     gCollision->pool.Rewind();
     RayHit hit;
@@ -283,13 +283,13 @@ void fn_8013B658(AvatarModeRoam* self)
 }
 
 // CAvatar::control: marks the stored value as valid, it is set elsewhere.
-void fn_8013C298(AvatarModeRoam* self) { self->control.valid = 1; }
+void AvatarModeRoam__ComputeControl(AvatarModeRoam* self) { self->control.valid = 1; }
 
 // Changes the actor that the avatar stands on, 0 for none, and tells the old and the new one.
-void fn_8013C2A4(AvatarModeRoam* self, CActor* ground)
+void AvatarModeRoam__SetGround(AvatarModeRoam* self, CActor* ground)
 {
     if (ground == self->ground) return;
-    fn_80250BD4(self->avatar, ground);
+    CProtagonist__AttachTo(self->avatar, ground);
     CActor* old = self->ground;
     if (old && IsType(old, kClass_Simple)) ((CSimple*)old)->ProtagonistOff(self->avatar);
     self->ground = ground;
@@ -298,7 +298,7 @@ void fn_8013C2A4(AvatarModeRoam* self, CActor* ground)
 
 // Takes over the plane of the ground: its normal, the height of the avatar above it, and the surface. A steep slope counts as the slick
 // surface.
-void fn_8013C37C(AvatarModeRoam* self, RayHit* hit)
+void AvatarModeRoam__SetGroundPlane(AvatarModeRoam* self, RayHit* hit)
 {
     self->groundNormal = hit->normal;
     Vec3f* normal = &self->groundNormal;
@@ -310,7 +310,7 @@ void fn_8013C37C(AvatarModeRoam* self, RayHit* hit)
 }
 
 // Velocity of an actor at a point in world space.
-void fn_8013C474(AvatarModeRoam* self, CActor* actor, Vec3f* point, Vec3f* out)
+void AvatarModeRoam__GetActorVelocityAt(AvatarModeRoam* self, CActor* actor, Vec3f* point, Vec3f* out)
 {
     if (actor->collision) {
         *out = ((ActorInterface*)(CollisionInterface*)actor->collision)->ActorInterface_v08(*point);
@@ -328,12 +328,12 @@ void fn_8013C474(AvatarModeRoam* self, CActor* actor, Vec3f* point, Vec3f* out)
 
 // Leaves a trampoline: the vertical speed becomes the one that a throw from the height and with the speed of the trampoline has at the
 // place of the avatar. If the throw does not get that high the speed is 0, and the height of the throw is added to the place of the avatar.
-void fn_8013C610(AvatarModeRoam* self)
+void AvatarModeRoam__LeaveTrampoline(AvatarModeRoam* self)
 {
     CActor* trampoline = self->oldGround;
     if (!trampoline || !IsType(trampoline, kClass_Trampoline)) return;
     F32 height, speed;
-    fn_800A9624(trampoline, &height, &speed);
+    CTrampoline__GetRebound(trampoline, &height, &speed);
     CAvatar* avatar = self->avatar;
     Vec3f& pos = self->groundPos;
     float square = speed * speed - (avatar->tuning.Gravity + avatar->tuning.Gravity) * (pos.y - height);
@@ -348,12 +348,12 @@ void fn_8013C610(AvatarModeRoam* self)
 
 // Changes the time constant and the damping of turning on surfaces whose first setting is 5 or more (probably slippery ones). On the
 // ground the turn (radians) also limits the speed: 45% for more than 10 degrees below speed 1, else down to 30% at 125 degrees.
-void fn_8013C708(AvatarModeRoam* self, F32* timeConstant, F32* damping, int enabled, int onGround, float turn)
+void AvatarModeRoam__AdjustSlipperyTurn(AvatarModeRoam* self, F32* timeConstant, F32* damping, int enabled, int onGround, float turn)
 {
     if (enabled == 0) return;
     F32 slipperiness;
     F32 unused;
-    fn_80140F9C(&self->tuning, self->oldSurface, &slipperiness, &unused);
+    AvatarRoamTuning__GetFriction(&self->tuning, self->oldSurface, &slipperiness, &unused);
     if (slipperiness < 5.0f) return;
     float speed = self->avatar->stepVel.Length();
     if (onGround) {
@@ -382,7 +382,7 @@ void fn_8013C708(AvatarModeRoam* self, F32* timeConstant, F32* damping, int enab
 }
 
 // Sound of a step on the surface.
-void fn_8013C8CC(AvatarModeRoam* self, int surface)
+void AvatarModeRoam__PlayStepSound(AvatarModeRoam* self, int surface)
 {
     const char* sound;
     float volume;
@@ -397,7 +397,7 @@ void fn_8013C8CC(AvatarModeRoam* self, int surface)
 }
 
 // Sound of landing on the surface.
-void fn_8013C960(AvatarModeRoam* self, int surface, float volume)
+void AvatarModeRoam__PlayLandSound(AvatarModeRoam* self, int surface, float volume)
 {
     const char* sound = lbl_803A2FDC[surface];
     if (sound) Sound__Play3DWithSourceAndVolumePitch(sound, &self->avatar->CActor::pos, volume, 0.0f, 0);

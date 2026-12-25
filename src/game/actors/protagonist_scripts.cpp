@@ -12,25 +12,25 @@ extern "C" {
 extern S32 lbl_8040706C;        // 1, impotent
 extern S32 lbl_80407070;        // 2, juggernaut: cannot be pushed
 
-int MoveChildBox(CProtagonist* actor, const char* bone, Vec3f* offset) asm("fn_80251DF4");
+int MoveChildBox(CProtagonist* actor, const char* bone, Vec3f* offset) asm("CProtagonist__MoveBoneVolume");
 
 // A child OBB is a box that follows a bone; together they replace the single box around the actor. The list is made with
 // its capacity, then filled, then finished and enabled.
 void Protagonist__StartOBBChildList(ts_Actor* ts, int thread)
 {
     int capacity = ts_PopInt(ts, thread);
-    fn_8025145C(ts->actorInfo.actor, capacity);
+    CProtagonist__CreateVolumes(ts->actorInfo.actor, capacity);
 }
 
 void Protagonist__AddChildOBB(ts_Actor* ts, int thread)
 {
     int owned;
     char* bone = ts_PopString(ts, thread, &owned);
-    fn_80251500(ts->actorInfo.actor, bone);
+    CProtagonist__AddBoneVolumeByName(ts->actorInfo.actor, bone);
     if (owned && bone) delete[] bone;
 }
 
-void Protagonist__FinishOBBChildList(ts_Actor* ts) { fn_80251C28(ts->actorInfo.actor); }
+void Protagonist__FinishOBBChildList(ts_Actor* ts) { CProtagonist__EndVolumes(ts->actorInfo.actor); }
 
 void Protagonist__EnableOBBChildList(ts_Actor* ts, int thread)
 {
@@ -46,7 +46,7 @@ void Protagonist__ScaleChildOBB(ts_Actor* ts, int thread)
     SetY(scale, ts_PopFloat(ts, thread));
     scale.x = ts_PopFloat(ts, thread);
     char* bone = ts_PopString(ts, thread, &owned);
-    fn_80251C44(ts->actorInfo.actor, bone, &scale);
+    CProtagonist__ScaleBoneVolume(ts->actorInfo.actor, bone, &scale);
     if (owned && bone) delete[] bone;
 }
 
@@ -73,7 +73,7 @@ void Protagonist__CreateAttacher(ts_Actor* ts, int thread)
     char* boneName = ts_PopString(ts, thread, &boneOwned);
     CActor* actor = ts->actorInfo.actor;
     Skeleton__FindBoneByName(actor->ts->skeleton, &bone, boneName);
-    int id = fn_80286054(emitter, (char*)actor, bone, 0.0f, along);
+    int id = Attacher__AttachEmitterToBone(emitter, (char*)actor, bone, 0.0f, along);
     ts_PushInt(ts, thread, id);
     if (emitterOwned && emitter) delete[] emitter;
     if (boneOwned && boneName) delete[] boneName;
@@ -92,7 +92,7 @@ void Protagonist__CreateModelAttacher(ts_Actor* ts, int thread)
     ZeroVec(angles);
     Skeleton__FindBoneByName(actor->ts->skeleton, &bone, boneName);
     ModelRef* model = (ModelRef*)LoadModelDBL(&gDataPath, modelName, 0, 0);
-    int id = fn_80285C44(model->model, actor, bone, along, &angles, 0.0f);
+    int id = Attacher__AttachModelToBone(model->model, actor, bone, along, &angles, 0.0f);
     ts_PushInt(ts, thread, id);
     if (owned) {
         if (modelName) delete[] modelName;
@@ -103,7 +103,7 @@ void Protagonist__CreateModelAttacher(ts_Actor* ts, int thread)
 void Protagonist__DestroyAttacher(ts_Actor* ts, int thread)
 {
     int id = ts_PopInt(ts, thread);
-    if (id) fn_80287308((void*)id);
+    if (id) Attacher__FreeById((void*)id);
 }
 
 // Switches all attachers of an actor on or off.
@@ -111,7 +111,7 @@ void Protagonist__EnableAttachers(ts_Actor* ts, int thread)
 {
     CActor* actor = ts_PopActor(ts, thread, 1);
     int enable = ts_PopInt(ts, thread) != 0;
-    fn_80284458(actor, enable);
+    Attacher__SetEnabledForOwner(actor, enable);
 }
 
 void Protagonist__SetInteractionHintImpotent(ts_Actor* ts)
@@ -149,9 +149,9 @@ void Simple__Hide(ts_Actor* ts, int thread)
     if (ts_PopInt(ts, thread) == 0) hide = 0;
     CSimple* actor = (CSimple*)ts->actorInfo.actor;
     actor->Actor_v11(hide);
-    fn_8020B5C8(actor, hide);
-    if (hide) fn_80252418(actor);
-    else fn_802523D0(actor);
+    CSimple__HideShadow(actor, hide);
+    if (hide) CProtagonist__DisableCollision(actor);
+    else CProtagonist__EnableCollision(actor);
 }
 
 void Simple__SetPos(ts_Actor* ts, int thread)

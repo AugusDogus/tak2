@@ -29,13 +29,13 @@ void Light__CreatePointLight(ts_Actor* ts, int thread) {
     light->color = color;
     light->SetPos(pos);
     light->SetAttenuation(0.0f, 0.0f, attenuation);
-    fn_802787E8((char*)&lbl_803D617C, light);
+    LightMgr__AddDynamicLight((char*)&lbl_803D617C, light);
     ts_PushInt(ts, thread, (int)light);
 }
 
 void Light__DestroyPointLight(ts_Actor* ts, int thread) {
     Light* light = PopLight(ts, thread);
-    fn_80278990((char*)&lbl_803D617C, (char*)light);
+    LightMgr__RemoveDynamicLight((char*)&lbl_803D617C, (char*)light);
     if (light) delete light;
 }
 

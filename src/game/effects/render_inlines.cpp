@@ -61,7 +61,7 @@ extern char lbl_8038B0F8[];         // vtable of WaterWaveGenerator
 extern char lbl_8038B748[];         // vtable of the interface of the impact listeners
 
 void BindFloat(TuningTable* table, F32* value, const char* name, float initial, float min, float max, int event)
-    asm("CTuningSet_BindFloat");
+    asm("CTuningSet__BindFloat");
 void BindInt(TuningTable* table, S32* value, const char* name, int initial, int min, int max, int event) asm("DataVarInt");
 void TuningTable_dtor(TuningTable* self, int flags) asm("TuningTable__Destroy");
 }
@@ -90,7 +90,7 @@ extern "C" void Render__GetProjectedObjectGroundXZ(GroundShadow* shadow, F32* x,
 // Alpha of a shadow on ground at height groundY, seen from a distance (squared). It falls with the height of the owner above
 // the ground and with the distance, and follows the running fade; a shadow that has faded out is hidden.
 // Declared with a result, but returns none.
-extern "C" int fn_8030869C(GroundShadow* shadow, float groundY, float distanceSq)
+extern "C" int Render__UpdateProjectedObjectAlpha(GroundShadow* shadow, float groundY, float distanceSq)
 {
     float alpha;
     if (shadow->heightFadeScale == 0.0f) {
@@ -105,11 +105,11 @@ extern "C" int fn_8030869C(GroundShadow* shadow, float groundY, float distanceSq
     }
     if (shadow->fadeRate != 0.0f) {
         shadow->fade += shadow->fadeRate * gTime.dt;
-        fn_802E8880(shadow);
+        GroundShadow__ClearHiddenFlag(shadow);
         if (shadow->IsFadeDone()) {
             shadow->fadeRate = 0.0f;
             shadow->fade = shadow->fadeTarget;
-            if (shadow->fade == 0.0f) fn_802E8870(shadow);
+            if (shadow->fade == 0.0f) GroundShadow__SetHiddenFlag(shadow);
         }
     }
     alpha *= shadow->fade;
@@ -118,7 +118,7 @@ extern "C" int fn_8030869C(GroundShadow* shadow, float groundY, float distanceSq
 }
 
 // Alpha of a shadow that stays where it was placed: only the distance changes it. Declared with a result, but returns none.
-extern "C" int fn_80308860(GroundShadow* shadow, float distanceSq)
+extern "C" int Render__UpdatePlacedObjectAlpha(GroundShadow* shadow, float distanceSq)
 {
     if (!(distanceSq >= shadow->viewFadeStart * shadow->viewFadeStart)) {
         shadow->alpha = shadow->baseAlpha * shadow->heightAlpha;
@@ -131,7 +131,7 @@ extern "C" int fn_80308860(GroundShadow* shadow, float distanceSq)
 }
 
 // Position of a moving glow.
-extern "C" Vec3f fn_803088F8(LightGlowSet* self, MovingLightGlow* glow)
+extern "C" Vec3f LightGlowSet__GetGlowPosition(LightGlowSet* self, MovingLightGlow* glow)
 {
     if (!glow->attached) return *glow->pos;
     const Vec3f& v = glow->local;
@@ -144,7 +144,7 @@ extern "C" Vec3f fn_803088F8(LightGlowSet* self, MovingLightGlow* glow)
 }
 
 // Direction a moving glow shines in, zero when it shines all around.
-extern "C" Vec3f fn_803089D0(LightGlowSet* self, MovingLightGlow* glow)
+extern "C" Vec3f LightGlowSet__GetGlowDirection(LightGlowSet* self, MovingLightGlow* glow)
 {
     Vec3f dir;
     switch (glow->axis) {
@@ -166,7 +166,7 @@ extern "C" Vec3f fn_803089D0(LightGlowSet* self, MovingLightGlow* glow)
 }
 
 // Destructor of WaterWaveGenerator.
-extern "C" void fn_80308B38(WaterWaveGenerator* self, int flags)
+extern "C" void WaterWaveGenerator__dtor(WaterWaveGenerator* self, int flags)
 {
     OFF(void*, self, 0x28) = lbl_8038B0F8;
     if (flags & 1) delete (void*)self;
@@ -175,12 +175,12 @@ extern "C" void fn_80308B38(WaterWaveGenerator* self, int flags)
 void WaterWaveGenerator::WaterWaveGenerator_v03() {}
 
 // Destructor of SpriteEffectVars, made by the compiler: it only passes on to the base.
-extern "C" void fn_80308B70(SpriteEffectVars* self, int flags) { TuningTable_dtor(self, flags); }
+extern "C" void SpriteEffectVars__dtor(SpriteEffectVars* self, int flags) { TuningTable_dtor(self, flags); }
 
 // The names in the file are "Sprite0_TextureIndex" and so on.
 void SpriteEffectVars::Register()
 {
-#define NAME(field) fn_803069EC(field, i)
+#define NAME(field) SpriteEffectVars__LayerFieldName(field, i)
     for (int i = 0; i < 3; i++) {
         BindInt(this, &values.layers[i].TextureIndex, NAME("TextureIndex"), 0, 1, 10, -1);
         BindInt(this, &values.layers[i].Count, NAME("Count"), 0, 1, 10, -1);
@@ -212,12 +212,12 @@ int SpriteEffectVars::GetDataSize() { return sizeof(values); }
 
 extern "C" {
 // Slots 3 (Load) and 7 (GetCell) of the editor side of the table of collision particles. A cell has two bytes.
-int fn_803090A8(RecordTable<U16>* self, char* name) { return fn_80306D80(self, name); }
+int CollPartTable__Load_803090A8(RecordTable<U16>* self, char* name) { return CollPartTable__Load_80306D80(self, name); }
 
-U16* fn_803090C8(RecordTable<U16>* self, int row, int column) { return &self->cells[row * self->columnCount + column]; }
+U16* CollPartTable__GetCell(RecordTable<U16>* self, int row, int column) { return &self->cells[row * self->columnCount + column]; }
 
 // Destructor of the interface of the impact listeners (lbl_803E02F4 is the list that passes impacts on to all of them).
-void fn_803090E4(void* self, int flags)
+void ImpactListener__dtor(void* self, int flags)
 {
     OFF(void*, self, 0) = lbl_8038B748;
     if (flags & 1) delete self;

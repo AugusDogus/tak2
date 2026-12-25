@@ -13,18 +13,18 @@ extern template struct LazyValue<AvatarModeSwim, Vec3f>;
 
 extern "C" {
 extern char lbl_8036BE68[];     // vtable of AvatarModeSwim
-AvatarSwimSurface* fn_8014A984(AvatarSwimSurface* self, CAvatar* avatar, AvatarModeSwim* mode);
+AvatarSwimSurface* AvatarSwimSurface__Construct(AvatarSwimSurface* self, CAvatar* avatar, AvatarModeSwim* mode);
 }
 
 inline void* operator new(unsigned, void* p) { return p; }
 
 // Constructor. The material of the water has a value type of its own; that it is unsigned is a guess.
-extern "C" AvatarModeSwim* fn_8014C13C(AvatarModeSwim* self, CAvatar* avatar)
+extern "C" AvatarModeSwim* AvatarModeSwim__Construct(AvatarModeSwim* self, CAvatar* avatar)
 {
     self->avatar = avatar;
     OFF(void*, self, 0x4) = lbl_8036BE68;
-    fn_8014A984(&self->surface, avatar, self);
-    fn_801238AC((char*)&self->submerged, (int)avatar, self);
+    AvatarSwimSurface__Construct(&self->surface, avatar, self);
+    AvatarSwimSubmerged__ctor((char*)&self->submerged, (int)avatar, self);
     new (&self->inWater) LazyValue<AvatarModeSwim, S32>;
     new (&self->waterHeight) LazyValue<AvatarModeSwim, F32>;
     new (&self->waterMaterial) LazyValue<AvatarModeSwim, U32>;
@@ -56,7 +56,7 @@ void AvatarModeSwim::Init()
     avatar->waterMaterial = &waterMaterial;
     Bind(waterFlow, this, &AvatarModeSwim::ComputeWater);
     avatar->waterFlow = &waterFlow;
-    fn_80150BE0((char*)&tuning, (char*)&avatar->tuning);
+    AvatarSwimTuning__Register((char*)&tuning, (char*)&avatar->tuning);
     depth = 3.0f;
     surface.AvatarSwimSurface::Init();
     submerged.AvatarSwimSubmerged::Init();
@@ -95,7 +95,7 @@ void AvatarModeSwim::TuningChanged()
 static inline void PlaceOnFeet(CAvatar* avatar) { avatar->pos = avatar->feet - avatar->feetOffset * avatar->rot; }
 
 // Turns the body to the pitch and the yaw of the avatar. The feet stay where they are.
-extern "C" void fn_8014C46C(AvatarModeSwim* self, float pitch)
+extern "C" void AvatarModeSwim__SetPitch(AvatarModeSwim* self, float pitch)
 {
     self->pitch = pitch;
     self->avatar->rot.SetRotX(pitch);

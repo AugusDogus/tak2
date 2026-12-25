@@ -75,7 +75,7 @@ void DinkyGames__UpdateProgressMeters(ts_Actor* ts, int thread) {
     CAvatar* player = gWorld->GetPlayer(i);
     float distance = path->GetNearestDistance(player->pos);
     int index = player->playerIndex;
-    float rest = (CPath_GetLength(path) - distance) / CPath_GetLength(path);
+    float rest = (CPath__GetLength(path) - distance) / CPath__GetLength(path);
     meters->progress[index] = 1.0f - rest;
     meters->Update();
 }
@@ -91,7 +91,7 @@ void DinkyGames__UpdateProgressMetersWithLaps(ts_Actor* ts, int thread) {
     int oldLap = ts_PopInt(ts, thread);
     CAvatar* player = gWorld->GetPlayer(i);
     float distance = path->GetNearestDistance(player->pos);
-    float length = CPath_GetLength(path);
+    float length = CPath__GetLength(path);
     int lap = oldLap;
     if (previous > length * 0.9f && distance < length * 0.1f) lap++;
     if (previous < length * 0.1f && distance > length * 0.9f) {
@@ -126,15 +126,15 @@ void DinkyGames__UpdateGoingWrongWay(ts_Actor* ts, int thread) {
     float dot = Dot(dir, vel);
     int wrongWay = 0;
     if (dot < -cosf(Rad(30.0f))) wrongWay = player->stunTime <= 0.0f;
-    fn_800F03A0(message, wrongWay, gTime.dt);
+    DinkyGoingWrongWay__SetWrongWay(message, wrongWay, gTime.dt);
 }
 
 // Turns the split screen on or off in a level for two players.
 void DinkyGames__SplitScreen(ts_Actor* ts, int thread) {
     int split = ts_PopInt(ts, thread);
     if (gGame->IsTwoPlayerLevel(gWorld->setup->level)) {
-        if (split) fn_80065968(gWorld, 1);
-        else fn_80065968(gWorld, 0);
+        if (split) CWorld__SetSplitScreen(gWorld, 1);
+        else CWorld__SetSplitScreen(gWorld, 0);
     }
 }
 
@@ -208,7 +208,7 @@ void DinkyGames__ShowScoreWithIcon(ts_Actor* ts, int thread) {
 // Arguments: DinkyLap, lap from 0.
 void DinkyGames__SetLap(ts_Actor* ts, int thread) {
     int counter = ts_PopInt(ts, thread);
-    fn_800F0090(counter, ts_PopInt(ts, thread));
+    DinkyLap__SetLap(counter, ts_PopInt(ts, thread));
 }
 
 // Arguments: player, number of laps.
@@ -265,7 +265,7 @@ void DinkyGames__ShowWinLossMessage(ts_Actor* ts, int thread) {
         case 6: line = "DJU_080"; break;
         case 7: line = "TLA_080"; break;
         }
-        if (gGame->twoPlayers || gGame->dinkyTemple->lastWinner == 0) fn_8006D5D8(gWorld, line, 1);
+        if (gGame->twoPlayers || gGame->dinkyTemple->lastWinner == 0) CWorld__PlayVoiceOver(gWorld, line, 1);
     }
     if (gGame->dinkyTemple->lastWinner == 0) gGame->dinkyTemple->numWins[0]++;
     if (gGame->dinkyTemple->lastWinner == 1) gGame->dinkyTemple->numWins[1]++;
@@ -280,7 +280,7 @@ void DinkyGames__ArenaShowRound(ts_Actor* ts, int thread) {
 }
 
 // Deletes all elements of the display.
-void DinkyGames__CleanMenus() { fn_800EE01C(); }
+void DinkyGames__CleanMenus() { DinkyHud__Clear(); }
 
 // Whether the actor has the name, in upper or lower case.
 void DinkyGames__IsTriggerBoxName(ts_Actor* ts, int thread) {

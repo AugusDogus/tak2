@@ -49,14 +49,14 @@ extern "C" {
 extern S32 lbl_8040580C;            // a mirror table is loaded
 extern S32 lbl_80405810;            // the mirror groups are loaded
 
-int fn_80282594(Model* model, BoneDef* bones);
-void fn_80282664(ClothDef* cloth, DatabaseTable* materials, DatabaseTable* levelMaterials);
-void fn_8028278C(Model* model, DatabaseTable* materials, DatabaseTable* levelMaterials);
-BoneDef* fn_80282998(Model* model);
-void fn_802829CC(BoneDef* bones, BoneDef* bone, BoneDef* parent, int count, U32* groups);
-U16 fn_80282EC0(U32 mask);
+int Model__CreateSkeleton(Model* model, BoneDef* bones);
+void ClothDef__Fixup(ClothDef* cloth, DatabaseTable* materials, DatabaseTable* levelMaterials);
+void Model__Fixup(Model* model, DatabaseTable* materials, DatabaseTable* levelMaterials);
+BoneDef* Model__GetBoneDefs(Model* model);
+void BoneDef__FixupTree(BoneDef* bones, BoneDef* bone, BoneDef* parent, int count, U32* groups);
+U16 BoneGroupMask__GetCount(U32 mask);
 
-TextureSet* CurrentTextureSet() asm("fn_802B7EE4");
+TextureSet* CurrentTextureSet() asm("TextureMgr__GetCurrentSet");
 }
 
 // Turns the offset from the object at `base` that the file has in place of the pointer p into the pointer.
@@ -73,7 +73,7 @@ static inline DatabaseTable* FindLevelTable(int type, DatabaseChunk* chunk, Load
 }
 
 // Loader of the chunks with one model (0x20, 0x21, 0x27).
-extern "C" int fn_80282280(Model* model, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadModel(Model* model, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     DatabaseTable* materials = FindTable(kChunkMaterials, chunk);
     DatabaseTable* levelMaterials = 0;
@@ -81,16 +81,16 @@ extern "C" int fn_80282280(Model* model, DatabaseChunk* chunk, GP(void)* out, S3
     if (level->database) levelMaterials = FindLevelTable(kChunkMaterials, chunk, level);
     switch (model->type) {
     case kObjectRenderModel:
-        fn_8028278C(model, materials, levelMaterials);
+        Model__Fixup(model, materials, levelMaterials);
         break;
     case kObjectSecondaryModel:
-        fn_80282664((ClothDef*)model, materials, levelMaterials);
+        ClothDef__Fixup((ClothDef*)model, materials, levelMaterials);
         break;
     case kObjectModel10:
     case kObjectModel13:
         break;
     }
-    if (model->flags & kModelSkinned) fn_80282594(model, fn_80282998(model));
+    if (model->flags & kModelSkinned) Model__CreateSkeleton(model, Model__GetBoneDefs(model));
     chunk->flags &= ~kChunkDiscard;
     *out = model;
     *size = chunk->size;
@@ -98,7 +98,7 @@ extern "C" int fn_80282280(Model* model, DatabaseChunk* chunk, GP(void)* out, S3
 }
 
 // Loader of the tables of models (0x22, 0x23, 0x28).
-extern "C" int fn_80282384(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadModelTable(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Model* skinned = 0;
     Database__FixupPointerArray(table);
@@ -110,10 +110,10 @@ extern "C" int fn_80282384(DatabaseTable* table, DatabaseChunk* chunk, GP(void)*
         Model* model = (Model*)dblGetItem(table, i);
         switch (model->type) {
         case kObjectRenderModel:
-            fn_8028278C(model, materials, levelMaterials);
+            Model__Fixup(model, materials, levelMaterials);
             break;
         case kObjectSecondaryModel:
-            fn_80282664((ClothDef*)model, materials, levelMaterials);
+            ClothDef__Fixup((ClothDef*)model, materials, levelMaterials);
             break;
         case kObjectModel10:
         case kObjectModel13:
@@ -121,7 +121,7 @@ extern "C" int fn_80282384(DatabaseTable* table, DatabaseChunk* chunk, GP(void)*
         }
         if (model->flags & kModelSkinned) {
             if ((model->flags & kModelSharedSkeleton) == 0) {
-                fn_80282594(model, fn_80282998(model));
+                Model__CreateSkeleton(model, Model__GetBoneDefs(model));
                 skinned = model;
             } else {
                 model->skeleton = skinned->skeleton;
@@ -170,7 +170,7 @@ extern "C" int Database__LoadChunk259(U32* groups, DatabaseChunk* chunk, GP(void
 }
 
 // Makes the skeleton of a model. The file keeps the number of bones in the id of the first one.
-extern "C" int fn_80282594(Model* model, BoneDef* bones)
+extern "C" int Model__CreateSkeleton(Model* model, BoneDef* bones)
 {
     int none = 0;
     U32 groups = 0;
@@ -185,8 +185,8 @@ extern "C" int fn_80282594(Model* model, BoneDef* bones)
     skeleton->mirror = (BoneMirrorTable*)Database__FindObjectInLoadedFiles(kChunkMirrorTable, (int)"1000", 0);
     skeleton->mirrorGroups = (U32*)Database__FindObjectInLoadedFiles(kChunkMirrorGroups, (int)"1000", 0);
     skeleton->dirty = none;
-    fn_802829CC(bones, bones, 0, count, &groups);
-    int groupCount = fn_80282EC0(groups);
+    BoneDef__FixupTree(bones, bones, 0, count, &groups);
+    int groupCount = BoneGroupMask__GetCount(groups);
     if (groupCount <= 0) groupCount = 1;
     skeleton->groupCount = groupCount;
     model->skeleton = skeleton;
@@ -194,7 +194,7 @@ extern "C" int fn_80282594(Model* model, BoneDef* bones)
 }
 
 // Turns the offsets and the material numbers of a cloth into pointers.
-extern "C" void fn_80282664(ClothDef* cloth, DatabaseTable* materials, DatabaseTable* levelMaterials)
+extern "C" void ClothDef__Fixup(ClothDef* cloth, DatabaseTable* materials, DatabaseTable* levelMaterials)
 {
     RELOCATE(cloth->verts, cloth);
     RELOCATE(cloth->edges, cloth);
@@ -217,7 +217,7 @@ extern "C" void fn_80282664(ClothDef* cloth, DatabaseTable* materials, DatabaseT
 
 // Turns the offsets and the material numbers of a model into pointers, makes the TEV setup of each batch, and records the
 // textures with the flags 4 and 0x10 as parts of the model.
-extern "C" void fn_8028278C(Model* model, DatabaseTable* materials, DatabaseTable* levelMaterials)
+extern "C" void Model__Fixup(Model* model, DatabaseTable* materials, DatabaseTable* levelMaterials)
 {
     OFF(S32, model, 0x5C) = 0;
     OFF(S32, model, 0x58) = 0;
@@ -237,9 +237,9 @@ extern "C" void fn_8028278C(Model* model, DatabaseTable* materials, DatabaseTabl
                 else
                     OFF(GP(void), batch, 0x08) = dblGetItem(materials, OFF(S32, batch, 0x08));
                 batch->tev =
-                    (TevMaterial*)fn_802BD1B0((int)gGfxContext, batch->material, OFF(S32, batch, 0x08), 1, model);
+                    (TevMaterial*)TevMaterialCache__GetPair((int)gGfxContext, batch->material, OFF(S32, batch, 0x08), 1, model);
             } else {
-                batch->tev = (TevMaterial*)fn_802BCDF0(gGfxContext, batch->material, 1, (int)model);
+                batch->tev = (TevMaterial*)TevMaterialCache__Get(gGfxContext, batch->material, 1, (int)model);
                 OFF(S32, batch, 0x08) = 0;
             }
             MaterialStage* stage = batch->material->stages;
@@ -262,7 +262,7 @@ extern "C" void fn_8028278C(Model* model, DatabaseTable* materials, DatabaseTabl
 }
 
 // The bones of a skinned model, which follow its texture coordinates.
-extern "C" BoneDef* fn_80282998(Model* model)
+extern "C" BoneDef* Model__GetBoneDefs(Model* model)
 {
     char* end = (char*)model->texCoords + OFF(S32, model, 0x8C) * sizeof(Vec2f);
     unsigned bones = (unsigned)end;
@@ -292,7 +292,7 @@ static inline void SwapBytes(Vec3f& v)
 // Prepares a bone, its children and its next bones: links them to their parent and turns the bone numbers into pointers.
 // Adds the bit of each group to `groups`. A box whose values only make sense in the other byte order is swapped; an empty
 // one (hi -3.39e38, lo 3.39e38) stays. `count` is not used.
-extern "C" void fn_802829CC(BoneDef* bones, BoneDef* bone, BoneDef* parent, int count, U32* groups)
+extern "C" void BoneDef__FixupTree(BoneDef* bones, BoneDef* bone, BoneDef* parent, int count, U32* groups)
 {
     if (bone->group <= 31) *groups |= 1 << bone->group;
     OFF(GP(BoneDef), bone, 0xC4) = parent;
@@ -321,16 +321,16 @@ extern "C" void fn_802829CC(BoneDef* bones, BoneDef* bone, BoneDef* parent, int 
     }
     if (bone->child) {
         bone->child = bones + (int)PORT_ADDR(bone->child);
-        fn_802829CC(bones, bone->child, bone, count, groups);
+        BoneDef__FixupTree(bones, bone->child, bone, count, groups);
     }
     if (bone->next) {
         bone->next = bones + (int)PORT_ADDR(bone->next);
-        fn_802829CC(bones, bone->next, parent, count, groups);
+        BoneDef__FixupTree(bones, bone->next, parent, count, groups);
     }
 }
 
 // Number of bone groups for a mask of the groups in use: the highest one + 1, but 0 when all 32 are used.
-extern "C" U16 fn_80282EC0(U32 mask)
+extern "C" U16 BoneGroupMask__GetCount(U32 mask)
 {
     int gap = 0;
     U16 used = 0;

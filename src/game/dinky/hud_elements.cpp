@@ -24,10 +24,10 @@ extern void* const lbl_8036A220[];      // DinkyScore
 extern void* const lbl_8036A1D8[];      // DinkyLap
 extern void* const lbl_8036A1B8[];      // DinkyGoingWrongWay
 
-void fn_800EDED0(DinkyHudElement* element);
-void fn_800EDF50(int slot);
+void DinkyHud__Add(DinkyHudElement* element);
+void DinkyHud__Remove(int slot);
 }
-void CloseStartUpMenu() asm("fn_800F2E70");
+void CloseStartUpMenu() asm("DinkyMenu__Close");
 void SelectTextures(int textures) asm("EffectHandle__SelectTextureSet");
 
 // The parts of constructors and destructors that the compiler writes. The constructors that use them set the members of the
@@ -44,20 +44,20 @@ static inline void DestroyElement(DinkyHudElement* self, int flags)
 }
 
 // Runs the elements, only the modal ones while there are any, and deletes the finished ones.
-extern "C" void fn_800EDE28()
+extern "C" void DinkyHud__Update()
 {
     for (int i = 0; i < kMaxElements; i++) {
         DinkyHudElement* element = lbl_803A14E4[i];
         if (element) {
             if (!lbl_804050E8) element->Update();
             else if (element->modal) element->Update();
-            if (element->finished) fn_800EDF50(element->slot);
+            if (element->finished) DinkyHud__Remove(element->slot);
         }
     }
 }
 
 // Puts an element into the first free place of the list. A modal one pauses the game.
-extern "C" void fn_800EDED0(DinkyHudElement* element)
+extern "C" void DinkyHud__Add(DinkyHudElement* element)
 {
     for (int i = 0; i < kMaxElements; i++) {
         if (lbl_803A14E4[i] == 0) {
@@ -65,7 +65,7 @@ extern "C" void fn_800EDED0(DinkyHudElement* element)
             element->slot = i;
             if (element->modal) {
                 lbl_804050E8 = 1;
-                fn_800682D0(gWorld, 1, 0, 0);
+                CWorld__SetPaused(gWorld, 1, 0, 0);
             }
             break;
         }
@@ -73,7 +73,7 @@ extern "C" void fn_800EDED0(DinkyHudElement* element)
 }
 
 // Deletes an element. The game goes on after the last modal one.
-extern "C" void fn_800EDF50(int slot)
+extern "C" void DinkyHud__Remove(int slot)
 {
     DinkyHudElement* element = lbl_803A14E4[slot];
     int wasModal = element->modal;
@@ -86,13 +86,13 @@ extern "C" void fn_800EDF50(int slot)
     }
     if (!anyModal) {
         lbl_804050E8 = anyModal;
-        if (wasModal) fn_800682D0(gWorld, 0, 0, 1);
+        if (wasModal) CWorld__SetPaused(gWorld, 0, 0, 1);
     } else
         lbl_804050E8 = 1;
 }
 
 // Deletes all elements.
-extern "C" void fn_800EE01C()
+extern "C" void DinkyHud__Clear()
 {
     int none = 0;
     for (int i = 0; i < kMaxElements; i++) {
@@ -121,10 +121,10 @@ DinkyCountDown::DinkyCountDown(int seconds, int isModal)
     digit->Hide();
     digit->Draw();
     modal = isModal;
-    fn_800EDED0(this);
+    DinkyHud__Add(this);
 }
 
-extern "C" void fn_800EE22C(DinkyCountDown* self, int flags)
+extern "C" void DinkyCountDown__dtor(DinkyCountDown* self, int flags)
 {
     SetVtable(self, lbl_8036A2F0);
     self->digit->Hide();
@@ -161,11 +161,11 @@ DinkyStartUpMenu::DinkyStartUpMenu(int menuId, int isModal)
     lbl_804050E4 = 1;
     modal = isModal;
     menu = menuId;
-    fn_800F1FC8(menuId);
-    fn_800EDED0(this);
+    DinkyMenu__ShowNextPage(menuId);
+    DinkyHud__Add(this);
 }
 
-extern "C" void fn_800EE568(DinkyStartUpMenu* self, int flags)
+extern "C" void DinkyStartUpMenu__dtor(DinkyStartUpMenu* self, int flags)
 {
     SetVtable(self, lbl_8036A2D0);
     lbl_804050E4 = 0;
@@ -179,16 +179,16 @@ void DinkyStartUpMenu::Update()
     for (int i = 0; i < (int)gWorld->setup->numPlayers; i++) {
         InputDevice* pad = gInput->GetPlayerDevice(i);
         if (pad->IsPressed(PADKEY_A) || pad->IsPressed(PADKEY_B) || pad->IsPressed(PADKEY_X) || pad->IsPressed(PADKEY_Y)) {
-            if (gWorld->hud->messageOpen == 0 && fn_800F1FC8(menu) == 0) {
+            if (gWorld->hud->messageOpen == 0 && DinkyMenu__ShowNextPage(menu) == 0) {
                 finished = 1;
-                fn_801CA8D4(&gEvents, kMsgDinkyMenuClosed, 0, 0);
+                CEventDispatcher__SendToAll(&gEvents, kMsgDinkyMenuClosed, 0, 0);
             }
         }
     }
 }
 
 // At the top of the screen, in the middle or on the right.
-extern "C" DinkyTimeLimit* fn_800EE720(DinkyTimeLimit* self, int seconds, int centered)
+extern "C" DinkyTimeLimit* DinkyTimeLimit__ctor(DinkyTimeLimit* self, int seconds, int centered)
 {
     self->finished = 0;
     self->modal = 0;
@@ -208,11 +208,11 @@ extern "C" DinkyTimeLimit* fn_800EE720(DinkyTimeLimit* self, int seconds, int ce
     self->scale = 1.0f;
     self->modal = 0;
     self->bellPlayed = 0;
-    fn_800EDED0(self);
+    DinkyHud__Add(self);
     return self;
 }
 
-extern "C" void fn_800EE90C(DinkyTimeLimit* self, int flags)
+extern "C" void DinkyTimeLimit__dtor(DinkyTimeLimit* self, int flags)
 {
     SetVtable(self, lbl_8036A298);
     self->text->SetText(0);
@@ -233,12 +233,12 @@ void DinkyTimeLimit::Update()
     rest -= (float)(minutes * 60);
     int seconds = (int)rest;
     if (!(time >= nextTick) && !(time <= 1.5)) {
-        Sfx_Play2D("Timer", 1.0f, 0, 0.0f);
+        Sfx__Play2D("Timer", 1.0f, 0, 0.0f);
         nextTick -= 1.0f;
         pulseTime = 0.5f;
     }
     if (!bellPlayed && !(time >= 1.0f)) {
-        Sfx_Play2D("Bell", 1.0f, 0, 0.0f);
+        Sfx__Play2D("Bell", 1.0f, 0, 0.0f);
         bellPlayed = 1;
     }
     if (!(pulseTime <= 0.0f)) {
@@ -253,12 +253,12 @@ void DinkyTimeLimit::Update()
     text->Draw();
     if (!(time <= 0.0f) && running) {
         time -= gTime.dt;
-        if (!(time > 0.0f)) CEventDispatcher_Send((char*)&gEvents, kMsgTimeLimitOver, 0, 0, 0);
+        if (!(time > 0.0f)) CEventDispatcher__Send((char*)&gEvents, kMsgTimeLimitOver, 0, 0, 0);
     }
 }
 
 // At the top of the screen, in the middle or on the right.
-extern "C" DinkyTime* fn_800EEC68(DinkyTime* self, int centered)
+extern "C" DinkyTime* DinkyTime__ctor(DinkyTime* self, int centered)
 {
     self->finished = 0;
     self->modal = 0;
@@ -274,11 +274,11 @@ extern "C" DinkyTime* fn_800EEC68(DinkyTime* self, int centered)
     self->text->Hide();
     self->modal = 0;
     self->time = 0.0f;
-    fn_800EDED0(self);
+    DinkyHud__Add(self);
     return self;
 }
 
-extern "C" void fn_800EEE08(DinkyTime* self, int flags)
+extern "C" void DinkyTime__dtor(DinkyTime* self, int flags)
 {
     SetVtable(self, lbl_8036A260);
     self->text->SetText(0);
@@ -315,10 +315,10 @@ DinkyMessage::DinkyMessage(const char* message, int x, int y, int color, float s
     text->SetPos((float)x, (float)y);
     text->SetText(message);
     text->Draw();
-    fn_800EDED0(this);
+    DinkyHud__Add(this);
 }
 
-extern "C" void fn_800EF1A8(DinkyMessage* self, int flags)
+extern "C" void DinkyMessage__dtor(DinkyMessage* self, int flags)
 {
     SetVtable(self, lbl_8036A240);
     delete self->text;
@@ -357,14 +357,14 @@ DinkyScoreWithIcon::DinkyScoreWithIcon(int playerIndex, int left, int top, float
     x = left;
     y = top;
     player = playerIndex;
-    fn_800EDED0(this);
+    DinkyHud__Add(this);
     pulseTime = 0.0f;
     value = lbl_8040641C[player];
     color = textColor;
     scale = textScale;
 }
 
-extern "C" void fn_800EF4DC(DinkyScoreWithIcon* self, int flags)
+extern "C" void DinkyScoreWithIcon__dtor(DinkyScoreWithIcon* self, int flags)
 {
     SetVtable(self, lbl_8036A1F8);
     if (self->text) {
@@ -384,7 +384,7 @@ void DinkyScoreWithIcon::MakeIcon(int playerIndex)
     SelectTextures((int)textures);
     icon = new MenuItem;
     if (gWorld->setup->level == LEVEL_D_TENNIS) icon->Init(textures, 0x10, 0, 1, 1);
-    else icon->Init(textures, fn_800F0F1C(playerIndex), 0, 1, 1);
+    else icon->Init(textures, DinkMeters__GetPortraitImage(playerIndex), 0, 1, 1);
     icon->SetPivot(0.5f, 0.5f);
     icon->SetPos((float)x, (float)y);
     icon->SetLayer(0x2002);
@@ -419,7 +419,7 @@ void DinkyScoreWithIcon::Update()
     text->Draw();
 }
 
-extern "C" DinkyScore* fn_800EF94C(DinkyScore* self, int playerIndex, int x, int y, float textScale, U32 textColor, int goalScore)
+extern "C" DinkyScore* DinkyScore__ctor(DinkyScore* self, int playerIndex, int x, int y, float textScale, U32 textColor, int goalScore)
 {
     char buf[0x20];
     self->finished = 0;
@@ -436,7 +436,7 @@ extern "C" DinkyScore* fn_800EF94C(DinkyScore* self, int playerIndex, int x, int
     self->text->SetPos((float)x, (float)y);
     self->text->SetText(buf);
     self->text->Draw();
-    fn_800EDED0(self);
+    DinkyHud__Add(self);
     self->player = playerIndex;
     self->goal = goalScore;
     self->pulseTime = 0.0f;
@@ -446,7 +446,7 @@ extern "C" DinkyScore* fn_800EF94C(DinkyScore* self, int playerIndex, int x, int
     return self;
 }
 
-extern "C" void fn_800EFBA0(DinkyScore* self, int flags)
+extern "C" void DinkyScore__dtor(DinkyScore* self, int flags)
 {
     SetVtable(self, lbl_8036A220);
     delete self->text;
@@ -493,11 +493,11 @@ DinkyLap::DinkyLap(int x, int y, int color, U32 numLaps, float scale)
     text->SetPos((float)x, (float)y);
     text->SetText("");
     text->Draw();
-    fn_800EDED0(this);
+    DinkyHud__Add(this);
     unk_14 = numLaps;
 }
 
-extern "C" void fn_800F0014(DinkyLap* self, int flags)
+extern "C" void DinkyLap__dtor(DinkyLap* self, int flags)
 {
     SetVtable(self, lbl_8036A1D8);
     delete self->text;
@@ -505,7 +505,7 @@ extern "C" void fn_800F0014(DinkyLap* self, int flags)
 }
 
 // Shows a lap, counted from 0.
-extern "C" void fn_800F0090(DinkyLap* self, int lap)
+extern "C" void DinkyLap__SetLap(DinkyLap* self, int lap)
 {
     char buf[0x20];
     lap++;
@@ -532,11 +532,11 @@ DinkyGoingWrongWay::DinkyGoingWrongWay(int x, int y, int color, float scale)
     text->SetText("Wrong Way");
     text->Hide();
     text->Draw();
-    fn_800EDED0(this);
+    DinkyHud__Add(this);
     unk_14 = 0.0f;
 }
 
-extern "C" void fn_800F0324(DinkyGoingWrongWay* self, int flags)
+extern "C" void DinkyGoingWrongWay__dtor(DinkyGoingWrongWay* self, int flags)
 {
     SetVtable(self, lbl_8036A1B8);
     delete self->text;
@@ -544,7 +544,7 @@ extern "C" void fn_800F0324(DinkyGoingWrongWay* self, int flags)
 }
 
 // Shows the message after a second in the wrong direction, and hides it at the first step in the right one.
-extern "C" void fn_800F03A0(DinkyGoingWrongWay* self, int wrongWay, float dt)
+extern "C" void DinkyGoingWrongWay__SetWrongWay(DinkyGoingWrongWay* self, int wrongWay, float dt)
 {
     if (wrongWay) {
         self->unk_14 = self->unk_14 + dt;

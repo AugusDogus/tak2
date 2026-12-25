@@ -11,9 +11,9 @@ char* strcpy(char* to, const char* from);
 }
 
 // Constructor.
-extern "C" DynamicBoneChain* fn_80248CD0(DynamicBoneChain* self)
+extern "C" DynamicBoneChain* DynamicBoneChain__Construct(DynamicBoneChain* self)
 {
-    fn_8023E714(self);
+    BoneChain__ctor_8023E714(self);
     OFF(void*, self, 0x34) = lbl_80381418;
     self->nextChain = 0;
     self->nodes = 0;
@@ -130,14 +130,14 @@ static inline void SetPos(Mtx44& m, const Vec3f& p)
 
 // Takes the tunables from the table with the name of the chain. The first chain of a name creates that table: the file is
 // read straight into the chain and the table gets a copy. Then sets up the box, on its bone or in the instance.
-extern "C" void fn_8024929C(DynamicBoneChain* self)
+extern "C" void DynamicBoneChain__LoadParams(DynamicBoneChain* self)
 {
     DynamicBoneChainParams* params = (DynamicBoneChainParams*)TuningTable__FindByName(gTuning, self->name, sizeof(ChainVars));
     if (!params) {
         params = new DynamicBoneChainParams;
         params->Settings()->chain = self;
         TuningTable__Load(params, self->name, "var");
-        fn_801CDA84(gTuning, params);
+        TuningTableList__Add(gTuning, params);
         ChainVars& vars = params->values;
         vars.count = self->count;
         vars.nodes = new ChainNodeVars[self->count];
@@ -177,7 +177,7 @@ extern "C" void fn_8024929C(DynamicBoneChain* self)
         self->constraintScale = vars.constraintScale;
     }
     U8 id;
-    if (fn_802AF19C(self->links[0].bone->skeleton, &id, self->boxParent)) {
+    if (Skeleton__FindBoneIdByName(self->links[0].bone->skeleton, &id, self->boxParent)) {
         self->boxBone = (Bone*)Skeleton__GetBoneById(self->links[0].bone->skeleton, id);
         SetEulerZXY(self->boxLocal, self->boxOrientation);
         SetPos(self->boxLocal, self->boxLocation);
@@ -185,7 +185,7 @@ extern "C" void fn_8024929C(DynamicBoneChain* self)
         self->boxBone = 0;
         SetEulerZXY(self->box, self->boxOrientation);
         SetPos(self->box, self->boxLocation);
-        fn_8020E6CC(&self->box, &self->boxInverse);
+        Matrix__InvertAffine(&self->box, &self->boxInverse);
     }
 }
 
@@ -204,7 +204,7 @@ extern "C" int DynamicBoneChain__LinkIfSameRoot(DynamicBoneChain* self, DynamicB
 void DynamicBoneChain::Reset()
 {
     if (Bone__IsRenderable(links[1].bone)) {
-        fn_8023ED30(this);
+        BoneChain__ResetLinks(this);
         nodes[0].pos = links[0].pos;
         nodes[0].vel.Zero();
         for (int i = 1; i < count; i++) {

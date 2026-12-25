@@ -17,14 +17,14 @@ extern F32 lbl_80406F8C;                                // 180 / pi
 extern const S32 lbl_8040706C;                          // 1: CProtagonist::pushHint while the sheep is carried
 extern GP(Task) lbl_80405F20;                           // the task that runs
 
-Vec3f BoneWorldPosition(CActor* actor, int bone) asm("fn_8023BF5C");
-FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraList_Find");
-void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher_Send");
-Task* StartTask(void (*run)(), int, int id, int, int, int, int) asm("fn_801BBF5C");
+Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
+FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraList__Find");
+void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
+Task* StartTask(void (*run)(), int, int id, int, int, int, int) asm("Task__Create");
 
 void SheepIsOff(AvatarRoamSheep* self);
 void SheepWearShrinkDave(AvatarRoamSheep* self);
-void fn_80142464();
+void SheepThrow__Task();
 }
 
 // AvatarRoamSheep::flags
@@ -72,7 +72,7 @@ static inline CMover* Sheep(CAvatar* avatar) { return (CMover*)(CActor*)avatar->
 
 // AvatarRoamSheep::Init: one button puts the sheep down, four others make it bleat. Not written as a member, that would
 // put the vtable into this file.
-extern "C" void fn_801411A0(AvatarRoamSheep* self)
+extern "C" void AvatarRoamSheep__Init(AvatarRoamSheep* self)
 {
     AvatarInputMap& map = self->inputs;
     self->flags = 0;
@@ -91,23 +91,23 @@ void AvatarRoamSheep::Begin()
     unk_130 = Sheep(avatar)->pushHint;
     Sheep(avatar)->pushHint = lbl_8040706C;
     Sheep(avatar)->ignoreGroundCol = 1;
-    fn_8010F194(avatar, &inputs);
-    CAvatar_StartAnimation(avatar, 0x1800, 0, 0, 0, 1);
+    CAvatar__SetInputMap(avatar, &inputs);
+    CAvatar__StartAnimation(avatar, 0x1800, 0, 0, 0, 1);
     SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_SHEEP_PICKED_UP, 0, avatar, Sheep(avatar));
     Vec3f pos = Sheep(avatar)->CActor::pos;
     MathUtil__OffsetPointXZByAngle(avatar->yaw * lbl_80406F8C, 0.75f, &avatar->CActor::pos, &pos);
-    fn_801E2328(avatar->held, &pos);
+    CFloater__SetPosition(avatar->held, &pos);
     Sheep(avatar)->vel.Zero();
     flags |= SHEEP_STARTED;
-    fn_80140B64((char*)&mode->tuning, (char*)&mode->tuning.Sheep);
-    fn_80140BC0((char*)&mode->tuning, (char*)&mode->tuning.StandardAir);
+    AvatarRoamTuning__SetForm((char*)&mode->tuning, (char*)&mode->tuning.Sheep);
+    AvatarRoamTuning__SetAir((char*)&mode->tuning, (char*)&mode->tuning.StandardAir);
     Sheep(avatar)->allowDisplace = 0;
-    fn_801E3D78(avatar->held, 1);
+    CFloater__SetStationary(avatar->held, 1);
     CCameraMgr* view = avatar->camera;
     if (view->stack.CurrentId() == kFollowCam) {
         FollowCamera* camera = FindFollowCamera(&view->stack, kFollowCam);
         distance = camera->defaultDistance;
-        fn_800FE714(camera, 0, -3.5f, 3.39e+38f);
+        FollowCamera__SetDistance(camera, 0, -3.5f, 3.39e+38f);
     }
 }
 
@@ -116,15 +116,15 @@ void AvatarRoamSheep::End()
 {
     Bone* spine;
     Skeleton__FindBoneByName(avatar->ts->skeleton, &spine, "spine1");
-    fn_802AD470(spine, 1.0f);
-    if (emitter) SfxLoop_Stop(&emitter);
+    Bone__SetScale(spine, 1.0f);
+    if (emitter) SfxLoop__Stop(&emitter);
     if (avatar->held) {
         Sheep(avatar)->pushHint = unk_130;
         if ((flags & (SHEEP_LET_GO | SHEEP_IS_ON)) != SHEEP_LET_GO)
             SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_AVATAR_RELEASED, 0, avatar, Sheep(avatar));
         if (!Sheep(avatar)->ballistic.active) {
-            fn_8020B4F8(avatar->held);
-            fn_802066D8(avatar->held, 0.0f);
+            CSimple__ClearRotateToAngle(avatar->held);
+            CSimple__SetRotVelY(avatar->held, 0.0f);
         }
         CMover* sheep = Sheep(avatar);
         if (!(sheep->ts->scriptFlags & SHEEP_SCRIPT_FLOATS)) {
@@ -156,14 +156,14 @@ void AvatarRoamSheep::Think()
         step = dt * 0.45f;
         float rate = lbl_80406F88 * 60.0f;
         float turn = rate * dt;
-        CActor_GetBoneMatrix(avatar, "pelvis", &bone);
+        CActor__GetBoneMatrix(avatar, "pelvis", &bone);
         Vec3f pelvis = BoneWorldPosition(avatar, bone);
         SetY(to, pelvis.y - 0.25f);
         if (flags & SHEEP_IS_ON) {
             pos = to;
-            fn_80205680(avatar->held, avatar->yaw);
+            CSimple__SetAngleY(avatar->held, avatar->yaw);
             if (mode->goalSpeed != 0.0f && mode->onGround && avatar->ts->threads[TS_THREAD_ANIM]->label != 0x1802)
-                CAvatar_StartAnimation(avatar, 0x1802, 0, 0, 0, 1);
+                CAvatar__StartAnimation(avatar, 0x1802, 0, 0, 0, 1);
         } else {
             avatar->held->vel.Set(0.0f, 0.0f, 0.0f);
             d = pos - to;
@@ -181,10 +181,10 @@ void AvatarRoamSheep::Think()
             if (Abs(diff) > lbl_80406F88 * 5.0f) {
                 if (diff > 0.0f) yaw -= turn;
                 else yaw += turn;
-                fn_80205680(avatar->held, yaw);
+                CSimple__SetAngleY(avatar->held, yaw);
             }
         }
-        fn_801E2328(avatar->held, &pos);
+        CFloater__SetPosition(avatar->held, &pos);
         avatar->held->Actor_v20();
         avatar->held->Actor_v17();
     } else if (flags & SHEEP_FROM_HANDS) {
@@ -205,11 +205,11 @@ void AvatarRoamSheep::Think()
             else pos.z += step;
         }
         if (Abs(d.x) < 0.2f && Abs(d.z) < 0.2f) flags &= ~SHEEP_FROM_HANDS;
-        fn_801E2328(avatar->held, &pos);
+        CFloater__SetPosition(avatar->held, &pos);
     } else if (!(flags & SHEEP_LET_GO)) {
         avatar->held->vel.Set(0.0f, 0.0f, 0.0f);
     }
-    fn_80131CCC(mode);
+    AvatarModeRoam__UpdateScriptLimits(mode);
 }
 
 static inline bool IsFrozen(CAvatar* avatar)
@@ -222,20 +222,20 @@ static inline bool IsFrozen(CAvatar* avatar)
 
 static inline bool HasAmount(AvatarInventory* inventory, int item, float amount)
 {
-    return !(fn_80182684(inventory, item) < amount);
+    return !(AvatarInventory__GetAmount(inventory, item) < amount);
 }
 
 // Limits the speed to 2, or to 3 while the avatar runs with juju power and has enough of it.
 void AvatarRoamSheep::BeginStep(F32 dt)
 {
     if (avatar->mode == AVATAR_MODE_ROAM) {
-        if (fn_8011A730(avatar->inventory) && HasAmount(avatar->inventory, AVATAR_ITEM_JUJU, avatar->tuning.jujuMoveCostPerSecond)
+        if (AvatarInventory__WantsPower(avatar->inventory) && HasAmount(avatar->inventory, AVATAR_ITEM_JUJU, avatar->tuning.jujuMoveCostPerSecond)
             && mode->goalSpeed > 3.0f)
             mode->goalSpeed = 3.0f;
         else if (mode->goalSpeed > 2.0f)
             mode->goalSpeed = 2.0f;
     }
-    fn_80131DD0((char*)mode);
+    AvatarModeRoam__BeginStep((char*)mode);
     if (flags & SHEEP_IS_ON) {
         if (IsFrozen(avatar)) mode->speedMode = 4;
     }
@@ -244,12 +244,12 @@ void AvatarRoamSheep::BeginStep(F32 dt)
 // Lifts the sheep with the avatar while it is in the air.
 void AvatarRoamSheep::AfterSteps()
 {
-    fn_80136478(mode);
+    AvatarModeRoam__AfterSteps(mode);
     if (mode->onGround) return;
     if ((flags & (SHEEP_IS_ON | SHEEP_TO_HANDS)) != (SHEEP_IS_ON | SHEEP_TO_HANDS)) return;
     Vec3f pos = avatar->CActor::pos;
     AddY(pos, 0.2f);
-    fn_801E2328(avatar->held, &pos);
+    CFloater__SetPosition(avatar->held, &pos);
     avatar->held->Actor_v20();
     avatar->held->Actor_v17();
 }
@@ -257,7 +257,7 @@ void AvatarRoamSheep::AfterSteps()
 extern "C" {
 // Finds a sheep that the avatar can pick up and stores it in CAvatar::held: at most 0.25 higher or lower, within 1.15,
 // in front of the avatar, with headings that differ by less than 90 degrees.
-int fn_80141CC4(CAvatar* avatar)
+int CAvatar__FindSheepToPickUp(CAvatar* avatar)
 {
     if ((avatar->nearbyKinds & NEARBY_SHEEP) == 0) return 0;
     int n = avatar->nearby.count;
@@ -300,7 +300,7 @@ void AvatarRoamSheep::HandleEvent(int id, void* data, CActor* sender)
         if (data != avatar->held) break;
         if (flags & SHEEP_THIN_SPINE) SheepWearShrinkDave(this);
         SheepIsOff(this);
-        CEventDispatcher_SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, 0, this, avatar->held);
+        CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, 0, this, avatar->held);
         break;
     }
 }
@@ -318,7 +318,7 @@ void MoveSheepFromTarget(AvatarRoamSheep* self)
     MathUtil__OffsetPointXZByAngle(self->avatar->yaw * lbl_80406F8C, 0.5f, &zero, &vel);
     Sheep(self->avatar)->gravity = -20.0f;
     Sheep(self->avatar)->ignoreGroundCol = 0;
-    Task* task = StartTask(fn_80142464, 0, 0x1B000004, 1, 0x1000, 0xC0, 0);
+    Task* task = StartTask(SheepThrow__Task, 0, 0x1B000004, 1, 0x1000, 0xC0, 0);
     ((SheepThrow*)task->buf)->sheep = Sheep(self->avatar);
     float x = vel.x;
     ((SheepThrow*)task->buf)->x = x;
@@ -331,7 +331,7 @@ void SheepIsOn(AvatarRoamSheep* self)
     self->flags |= SHEEP_IS_ON;
     CCameraMgr* view = self->avatar->camera;
     if (view->stack.CurrentId() == kFollowCam)
-        fn_800FE714(FindFollowCamera(&view->stack, kFollowCam), 0, self->distance, 3.39e+38f);
+        FollowCamera__SetDistance(FindFollowCamera(&view->stack, kFollowCam), 0, self->distance, 3.39e+38f);
     CAvatar* avatar = self->avatar;
     SendEvent(&gEvents, EVENT_TO_LEVEL | EVENT_SHEEP_IS_ON, avatar->held, avatar, 0);
 }
@@ -339,7 +339,7 @@ void SheepIsOn(AvatarRoamSheep* self)
 // Goes back to the standard state.
 void SheepIsOff(AvatarRoamSheep* self)
 {
-    fn_80130734(self->mode);
+    AvatarModeRoam__StartStandard(self->mode);
     self->flags &= ~SHEEP_IS_ON;
 }
 
@@ -349,16 +349,16 @@ void SheepWearShrinkDave(AvatarRoamSheep* self)
     Bone* spine;
     Skeleton__FindBoneByName(self->avatar->ts->skeleton, &spine, "spine1");
     if (!(self->flags & SHEEP_THIN_SPINE)) {
-        fn_802AD470(spine, 0.2f);
+        Bone__SetScale(spine, 0.2f);
         self->flags |= SHEEP_THIN_SPINE;
     } else {
-        fn_802AD470(spine, 1.0f);
+        Bone__SetScale(spine, 1.0f);
         self->flags &= ~SHEEP_THIN_SPINE;
     }
 }
 
 // Button: puts the sheep down.
-void fn_8014233C(AvatarRoamSheep* self)
+void AvatarRoamSheep__OnPutDown(AvatarRoamSheep* self)
 {
     U32 flags = self->flags;
     if (!(flags & SHEEP_IS_ON)) return;
@@ -366,18 +366,18 @@ void fn_8014233C(AvatarRoamSheep* self)
     Sheep(self->avatar)->pushHint = self->unk_130;
     self->flags |= SHEEP_LET_GO;
     Sheep(self->avatar)->allowDisplace = 1;
-    CAvatar_StartAnimation(self->avatar, 0x1801, 1, 0, 0, 1);
+    CAvatar__StartAnimation(self->avatar, 0x1801, 1, 0, 0, 1);
     SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_SHEEP_PUT_DOWN, 0, self->avatar, Sheep(self->avatar));
 }
 
 // Button: the sheep bleats, unless it still does.
-void fn_801423F0(AvatarRoamSheep* self)
+void AvatarRoamSheep__OnBleat(AvatarRoamSheep* self)
 {
     U32 flags = self->flags;
     if (!(flags & SHEEP_IS_ON)) return;
     if (flags & SHEEP_LET_GO) return;
     int sound = (int)(char*)self->emitter;
-    if (!sound || !fn_801C0D14(sound)) Sfx_Play3D("bleet_button", self->avatar, 1.0f, 1.0f, (int*)&self->emitter);
+    if (!sound || !Sound__IsHandlePlaying(sound)) Sfx__Play3D("bleet_button", self->avatar, 1.0f, 1.0f, (int*)&self->emitter);
 }
 
 static inline bool IsRemoved(CActor* actor)
@@ -388,7 +388,7 @@ static inline bool IsRemoved(CActor* actor)
 }
 
 // Task that throws the sheep: gives it the velocity, waits until it is on the ground and stops it there.
-void fn_80142464()
+void SheepThrow__Task()
 {
     SheepThrow* args = (SheepThrow*)lbl_80405F20->buf;
     CMover* sheep = args->sheep;
@@ -399,7 +399,7 @@ void fn_80142464()
     }
     Vec3f* vel = &sheep->vel;
     *vel = start;
-    while (sheep->onGround == 0 && !IsRemoved(sheep)) fn_801BC144(0);
+    while (sheep->onGround == 0 && !IsRemoved(sheep)) Task__SleepSteps(0);
     if (!IsRemoved(sheep)) {
         if (!(sheep->ts->scriptFlags & SHEEP_SCRIPT_FLOATS)) {
             sheep->gravity = -9.8f;
@@ -411,8 +411,8 @@ void fn_80142464()
         }
         vel->x = 0.0f;
         vel->z = 0.0f;
-        fn_8020B4F8(sheep);
-        fn_802066D8(sheep, 0.0f);
+        CSimple__ClearRotateToAngle(sheep);
+        CSimple__SetRotVelY(sheep, 0.0f);
     }
     Task__Exit();
 }
@@ -429,7 +429,7 @@ int AvatarRoamSheep::Save(void* data, int save)
     } else {
         flags = record->flags;
         distance = record->distance;
-        fn_8010F194(avatar, &inputs);
+        CAvatar__SetInputMap(avatar, &inputs);
         U32 f = flags;
         if (f & SHEEP_THIN_SPINE) {
             flags = f & ~SHEEP_THIN_SPINE;

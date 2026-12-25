@@ -17,7 +17,7 @@ struct PersistentEntry {
 };
 SIZE_CHECK(PersistentEntry, 0x40);
 
-// Which fields fn_80055084 compares.
+// Which fields PersistentData__FindNext compares.
 enum PersistentMatch {
     MATCH_NAME = 1,
     MATCH_KEY = 2,
@@ -155,7 +155,7 @@ struct CardFile {
 };
 SIZE_CHECK(CardFile, 0x14);
 
-// Save file on a GameCube memory card (name from the matched functions). Part of the engine at 0x700, gGfx points to it.
+// Save file on a GameCube memory card (name from the matched functions). Part of the engine at 0x700, gMemoryCard points to it.
 class MemoryCard : public StorageDevice {
 public:
     char text[0x4C];      // 0x10, buffer of fileName and banner
@@ -331,7 +331,7 @@ public:
     GP(SaveRecord) records;       // 0x30, file->records
     GP(char) data;                // 0x34, file->data
     GP(Environment) environment;  // 0x38
-    GP(CActor) foundActor;        // 0x3C, result of fn_800737E4
+    GP(CActor) foundActor;        // 0x3C, result of SaveGame__FindActor
     GP(SaveFile) file;            // 0x40
     S32 numValidSlots;            // 0x44
     S32 slot;                     // 0x48, last valid or chosen save slot
@@ -350,7 +350,7 @@ OFFSET_CHECK(SaveGame, slotErrors, 0x60);
 OFFSET_CHECK(SaveGame, fileNames, 0xAC);
 
 extern "C" {
-extern GP(MemoryCard) gGfx;
+extern GP(MemoryCard) gMemoryCard;
 }
 
 #endif

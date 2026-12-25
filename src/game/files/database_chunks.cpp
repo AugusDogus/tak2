@@ -8,7 +8,7 @@ extern "C" {
 extern S32 lbl_80406070;            // the file has the other byte order
 
 void Database__DiscardBufferBytes(int size);
-void fn_80275914(int size);
+void Database__SkipBufferBytes(int size);
 void Database__FixupPointerArray(DatabaseTable* table);
 }
 
@@ -53,17 +53,17 @@ int Database__ReadObjectHeader(GP(char)* data)
     else size = chunk->flags & kChunkNamed ? 0x2A : 0xA;
     memcpy(&lbl_803D6DE0.chunk, chunk, size);
     if (!(lbl_803D6DE0.flags & kDbFileKeepAlignment) || (size & 0xA)) Database__DiscardBufferBytes(size);
-    else fn_80275914(size);
+    else Database__SkipBufferBytes(size);
     *data = lbl_803D6DE0.cur;
     return 1;
 }
 
 // Goes on to the next chunk: drops the data of the current one, or leaves it in the buffer.
-void fn_80275818(char*)
+void Database__FinishChunk(char*)
 {
     DBFileMgr* mgr = &lbl_803D6DE0;
     if (mgr->chunk.flags & kChunkDiscard) Database__DiscardBufferBytes(mgr->chunk.size);
-    else fn_80275914(mgr->chunk.size);
+    else Database__SkipBufferBytes(mgr->chunk.size);
 }
 
 // Removes bytes at the read position. A compact buffer moves the rest down and can give back its end.
@@ -75,7 +75,7 @@ void Database__DiscardBufferBytes(int size)
         DCStoreRangeNoSync(mgr->cur, mgr->available - size);
         if (lbl_803D6DE0.flags & kDbFileShrink) {
             int used = (mgr->cur - mgr->data) + (mgr->available - size);
-            if (used) fn_801BA914(mgr->data, used);
+            if (used) MemResize(mgr->data, used);
         }
     } else {
         mgr->cur += size;
@@ -84,7 +84,7 @@ void Database__DiscardBufferBytes(int size)
 }
 
 // Moves the read position and keeps the bytes in the buffer.
-void fn_80275914(int size)
+void Database__SkipBufferBytes(int size)
 {
     DBFileMgr* mgr = &lbl_803D6DE0;
     mgr->cur += size;
@@ -103,13 +103,13 @@ int Database__FinishLoadBuffer(int empty, int keep)
         mgr->data = 0;
     } else {
         DBFileMgr* mgr = &lbl_803D6DE0;
-        if (!(mgr->flags & kDbFileShrink)) fn_801BA914(mgr->data, mgr->cur - mgr->data);
+        if (!(mgr->flags & kDbFileShrink)) MemResize(mgr->data, mgr->cur - mgr->data);
     }
     return 1;
 }
 
 // Loader of the chunks 0x83 to 0x85 and 0x88 to 0x8B: a table that stays in the buffer.
-int fn_802759C4(DatabaseTable* table, DatabaseChunk* chunk, GP(DatabaseTable)* out, S32* size)
+int Database__LoadPointerTableChunk(DatabaseTable* table, DatabaseChunk* chunk, GP(DatabaseTable)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     chunk->flags &= ~kChunkDiscard;
@@ -128,7 +128,7 @@ void Database__FixupPointerArray(DatabaseTable* table)
 }
 
 // The same for a table with the other byte order.
-void fn_80275A68(DatabaseTable* table)
+void Database__SwapAndFixupPointerArray(DatabaseTable* table)
 {
     Swap(table->count);
     Swap(table->flags);

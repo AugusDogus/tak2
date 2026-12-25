@@ -24,19 +24,19 @@ struct LinePartWalk {
         part = 0;
         while (part < mesh->count) {
             TerrainMeshPart* p = &mesh->parts[part];
-            if (mesh->Active(*p) && fn_80231B58(&walk, p, (int)pool)) return true;
+            if (mesh->Active(*p) && LineToTerrain__Begin(&walk, p, (int)pool)) return true;
             part++;
         }
         return false;
     }
     TerrainTriangle* Next()
     {
-        TerrainTriangle* t = (TerrainTriangle*)fn_80232068(&walk, Stamp(mesh->parts[part]));
+        TerrainTriangle* t = (TerrainTriangle*)LineToTerrain__Next(&walk, Stamp(mesh->parts[part]));
         if (t) return t;
         while (++part < mesh->count) {
             TerrainMeshPart* p = &mesh->parts[part];
-            if (mesh->Active(*p) && fn_80231B58(&walk, p, (int)pool)) {
-                t = (TerrainTriangle*)fn_80232068(&walk, p->stamp.current);
+            if (mesh->Active(*p) && LineToTerrain__Begin(&walk, p, (int)pool)) {
+                t = (TerrainTriangle*)LineToTerrain__Next(&walk, p->stamp.current);
                 if (t) return t;
             }
         }
@@ -86,18 +86,18 @@ static inline bool HitPlane(const RayShape* ray, Vec3f n, const Vec3f& p, F32* t
 }
 
 // Draws every triangle that the ray crosses, not only the kept hit.
-extern "C" void fn_80228C34(RayMeshPair* self)
+extern "C" void RayMeshPair__DebugDraw(RayMeshPair* self)
 {
     if (!Start(self, self->ray->At(self->ray->t0), self->ray->At(self->ray->t1))) return;
     DrawnEdges drawn;
-    fn_80235FE8(self->mesh, self->pool, &drawn);
+    MeshShape__BeginHitEdges(self->mesh, self->pool, &drawn);
     TerrainTriangle* triangle;
     while ((triangle = Walk(self)->Next()) != 0) {
         F32 t;
         Vec3f pos;
-        if (HitPlane(self->ray, triangle->Normal(), triangle->P0(), &t, &pos) && fn_80236A28(triangle, &pos)) {
-            if (!fn_80235FF8(self->mesh, triangle, &drawn)) return;
+        if (HitPlane(self->ray, triangle->Normal(), triangle->P0(), &t, &pos) && TerrainTriangle__ContainsPoint(triangle, &pos)) {
+            if (!MeshShape__SetHitTriangleEdges(self->mesh, triangle, &drawn)) return;
         }
     }
-    fn_80236398(self->mesh, &drawn);
+    MeshShape__EndHitEdges(self->mesh, &drawn);
 }

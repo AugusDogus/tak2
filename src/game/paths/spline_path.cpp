@@ -19,15 +19,15 @@ extern F32 lbl_804057C8;        // end of the longer side
 extern F32 lbl_804057CC;        // start of the longer side
 extern Vec3f lbl_803D5768;      // moves the middle of the shorter side to that of the longer one
 
-int fn_8026BB24(Path* self);
-void fn_8026BB30(Path* self, int measureHeight);
+int Path__IsClosed(Path* self);
+void Path__SetMeasureHeight(Path* self, int measureHeight);
 float Path__DistanceSquared(Path* self, const Vec3f* a, const Vec3f* b);
-float fn_8026BBA8(Path* self, const Vec3f* p, const Vec3f* a, const Vec3f* b, F32* along);
-float fn_8026DCDC(SplinePath* self, float distance);
-int fn_8026DE20(SplinePath* self, float distance);
+float Path__DistanceSquaredToSegment(Path* self, const Vec3f* p, const Vec3f* a, const Vec3f* b, F32* along);
+float SplinePath__WrapDistance(SplinePath* self, float distance);
+int SplinePath__FindSegment(SplinePath* self, float distance);
 int SplinePath__FindNearestControlPoint(SplinePath* self, Vec3f p);
-int fn_8026DFC0(SplinePath* self, Vec3f p, int axis, float limit);
-void fn_8026E158(SplinePath* self);
+int SplinePath__FindNearestControlPointInRange(SplinePath* self, Vec3f p, int axis, float limit);
+void SplinePath__BuildSegments(SplinePath* self);
 }
 
 static inline int Round(float f) { return (int)(f + 0.5f); }
@@ -44,7 +44,7 @@ SplinePath::SplinePath(const char* name, Vec3f* from, int count, int step, int f
         flags &= ~kPathClosed;
     }
     segmentCount = (count - 1) / step;
-    if (fn_8026BB24(this)) pointCount = segmentCount;
+    if (Path__IsClosed(this)) pointCount = segmentCount;
     else pointCount = segmentCount + 1;
     points = new Vec3f[pointCount];
     flags |= kPathOwnsPoints;
@@ -52,7 +52,7 @@ SplinePath::SplinePath(const char* name, Vec3f* from, int count, int step, int f
     for (i = 0; i < pointCount; i++) points[i] = from[i * step];
     segments = new PathSegment[segmentCount];
     flags |= kPathOwnsSegments;
-    fn_8026E158(this);
+    SplinePath__BuildSegments(this);
     heightAboveGround = 1e38f;
     unk_02C = 1e38f;
     cachedPoint.Set(0.0f, 0.0f, 0.0f);
@@ -103,33 +103,33 @@ SplinePath::~SplinePath()
 }
 
 // Distance along the path of the knot at which a segment starts.
-extern "C" float fn_8026CE3C(SplinePath* self, int segment) { return self->segments[segment].start; }
+extern "C" float SplinePath__GetSegmentStart(SplinePath* self, int segment) { return self->segments[segment].start; }
 
 Vec3f SplinePath::EvaluateAtDistance(float distance)
 {
-    Profiler_Start(lbl_804057B0);
+    Profiler__Start(lbl_804057B0);
     if (cachedDistance != distance) {
-        int i = fn_8026DE20(this, distance);
+        int i = SplinePath__FindSegment(this, distance);
         cachedDistance = distance;
         cachedSegment = i;
         Vec3f point;
         point = *segments[i].from + segments[i].dir * (distance - segments[i].start);
         cachedPoint = point;
     }
-    Profiler_Stop(lbl_804057B0);
+    Profiler__Stop(lbl_804057B0);
     return cachedPoint;
 }
 
 Vec3f SplinePath::GetTangentAtDistance(float distance)
 {
-    Profiler_Start(lbl_804057B0);
-    distance = fn_8026DCDC(this, distance);
+    Profiler__Start(lbl_804057B0);
+    distance = SplinePath__WrapDistance(this, distance);
     if (cachedDistance != distance) {
-        int i = fn_8026DE20(this, distance);
+        int i = SplinePath__FindSegment(this, distance);
         cachedDistance = distance;
         cachedSegment = i;
     }
-    Profiler_Stop(lbl_804057B0);
+    Profiler__Stop(lbl_804057B0);
     return segments[cachedSegment].dir;
 }
 
@@ -143,13 +143,13 @@ float SplinePath::GetNearestDistance(Vec3f p)
         DebugPrintf("WARNING: Bike in boonies (%5g, %5g, %5g), warping to (%5g, %5g, %5g)\n", p.x, p.y, p.z, points->x, points->y, points->z);
         p = *points;
     }
-    Profiler_Start(lbl_804057B0);
+    Profiler__Start(lbl_804057B0);
     Vec3f& last = cachedPoint;
     if (last.x != p.x || last.y != p.y || last.z != p.z) {
         int next = SplinePath__FindNearestControlPoint(this, p);
         int knot = next;
         int prev;
-        if (fn_8026BB24(this)) {
+        if (Path__IsClosed(this)) {
             if (next == 0) prev = segmentCount - 1;
             else prev = next - 1;
         } else if (next == 0) {
@@ -165,8 +165,8 @@ float SplinePath::GetNearestDistance(Vec3f p)
         Vec3f* prevTo = segments[prev].to;
         Vec3f* nextFrom = segments[next].from;
         Vec3f* nextTo = segments[next].to;
-        float prevDistance = fn_8026BBA8(this, &p, prevFrom, prevTo, &prevT);
-        float nextDistance = fn_8026BBA8(this, &p, nextFrom, nextTo, &nextT);
+        float prevDistance = Path__DistanceSquaredToSegment(this, &p, prevFrom, prevTo, &prevT);
+        float nextDistance = Path__DistanceSquaredToSegment(this, &p, nextFrom, nextTo, &nextT);
         float distance, t;
         int nearest;
         if (prevDistance < nextDistance) {
@@ -188,7 +188,7 @@ float SplinePath::GetNearestDistance(Vec3f p)
         cachedPrevSegment = prev;
         cachedNextSegment = next;
     }
-    Profiler_Stop(lbl_804057B0);
+    Profiler__Stop(lbl_804057B0);
     return cachedDistance;
 }
 
@@ -200,13 +200,13 @@ float SplinePath::GetNearestDistanceInRange(Vec3f p, float limit, int axis)
                     points[0].z);
         p = points[0];
     }
-    Profiler_Start(lbl_804057B0);
+    Profiler__Start(lbl_804057B0);
     Vec3f& last = cachedPoint;
     if (last.x != p.x || last.y != p.y || last.z != p.z) {
-        int next = fn_8026DFC0(this, p, axis, limit);
+        int next = SplinePath__FindNearestControlPointInRange(this, p, axis, limit);
         int knot = next;
         int prev;
-        if (fn_8026BB24(this)) {
+        if (Path__IsClosed(this)) {
             if (next == 0) prev = segmentCount - 1;
             else prev = next - 1;
         } else {
@@ -222,8 +222,8 @@ float SplinePath::GetNearestDistanceInRange(Vec3f p, float limit, int axis)
         Vec3f* prevTo = segments[prev].to;
         Vec3f* nextFrom = segments[next].from;
         Vec3f* nextTo = segments[next].to;
-        float prevDistance = fn_8026BBA8(this, &p, prevFrom, prevTo, &prevT);
-        float nextDistance = fn_8026BBA8(this, &p, nextFrom, nextTo, &nextT);
+        float prevDistance = Path__DistanceSquaredToSegment(this, &p, prevFrom, prevTo, &prevT);
+        float nextDistance = Path__DistanceSquaredToSegment(this, &p, nextFrom, nextTo, &nextT);
         float distance, t;
         int nearest;
         if (prevDistance < nextDistance) {
@@ -244,7 +244,7 @@ float SplinePath::GetNearestDistanceInRange(Vec3f p, float limit, int axis)
         cachedPrevSegment = prev;
         cachedNextSegment = next;
     }
-    Profiler_Stop(lbl_804057B0);
+    Profiler__Stop(lbl_804057B0);
     return cachedDistance;
 }
 
@@ -263,13 +263,13 @@ float SplinePath::GetDistanceAtPoint(Vec3f p)
 
 void SplinePath::GetSegmentBounds(S32* first, S32* next, float distance)
 {
-    int i = fn_8026DE20(this, distance);
+    int i = SplinePath__FindSegment(this, distance);
     *first = i;
     if (i < pointCount - 1) *next = i + 1;
     else *next = i;
 }
 
-// Downward ray of fn_8026D5E8: CQueryXZ, RayShape and CCollisionMgr::Find with the vtable pointers as plain members. The classes of
+// Downward ray of SplinePath__GetHeightAboveGround: CQueryXZ, RayShape and CCollisionMgr::Find with the vtable pointers as plain members. The classes of
 // game/query.h give other code in that loop.
 extern "C" {
 extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B20[], lbl_80344E68[], lbl_80344E50[];
@@ -455,7 +455,7 @@ static inline GroundHits* FindGround(CCollisionMgr* world, GroundQuery* query)
 extern "C" {
 // Mean height of the knots above the ground, measured once. The ray starts 1 above the knot, or at the default height of CQueryXZ if
 // that hits nothing. A knot below the ground counts as 0, one without ground is left out.
-float fn_8026D5E8(SplinePath* self)
+float SplinePath__GetHeightAboveGround(SplinePath* self)
 {
     if (self->heightAboveGround > 1e37f) {
         int misses = 0;
@@ -482,7 +482,7 @@ float fn_8026D5E8(SplinePath* self)
 }
 
 // Brings a distance into the range of the path: around a closed path, else to the nearer end.
-float fn_8026DCDC(SplinePath* self, float distance)
+float SplinePath__WrapDistance(SplinePath* self, float distance)
 {
     if (distance < -1000000.0f || distance > 1000000.0f) {
         DebugPrintf("WARNING: Bike in boonies (d = %g), warping back to (d = 0)\n", distance);
@@ -492,7 +492,7 @@ float fn_8026DCDC(SplinePath* self, float distance)
         float end = self->segments[self->segmentCount - 1].start + self->segments[self->segmentCount - 1].length;
         if (distance < self->segments[0].start) distance = self->segments[0].start;
         else if (distance > end) distance = end;
-    } else if (fn_8026BB24(self)) {
+    } else if (Path__IsClosed(self)) {
         while (distance < 0.0f) distance += self->length;
         while (distance > self->length) distance -= self->length;
     } else {
@@ -503,9 +503,9 @@ float fn_8026DCDC(SplinePath* self, float distance)
 }
 
 // The segment at a distance: a guess from the mean length of the segments, then a search from there.
-int fn_8026DE20(SplinePath* self, float distance)
+int SplinePath__FindSegment(SplinePath* self, float distance)
 {
-    distance = fn_8026DCDC(self, distance);
+    distance = SplinePath__WrapDistance(self, distance);
     int i = (int)((distance - self->segments[0].start) * (float)(self->segmentCount - 1) / self->length);
     if (distance < self->segments[i].start) {
         while (i > 0 && distance < self->segments[i].start) i--;
@@ -531,7 +531,7 @@ int SplinePath__FindNearestControlPoint(SplinePath* self, Vec3f p)
 
 // The nearest knot among those closer than limit on an axis (0 x, 1 y, 2 z), or among all if there is none.
 // Leaves measureHeight switched on.
-int fn_8026DFC0(SplinePath* self, Vec3f p, int axis, float limit)
+int SplinePath__FindNearestControlPointInRange(SplinePath* self, Vec3f p, int axis, float limit)
 {
     int nearest = 0;
     float best = 1e38f;
@@ -548,7 +548,7 @@ int fn_8026DFC0(SplinePath* self, Vec3f p, int axis, float limit)
             axisDistance = Abs(self->points[i].z - p.z);
             break;
         }
-        fn_8026BB30(self, 1);
+        Path__SetMeasureHeight(self, 1);
         float distance = sqrtf(Path__DistanceSquared(self, &self->points[i], &p));
         if (distance < best && axisDistance < limit) {
             best = distance;
@@ -560,10 +560,10 @@ int fn_8026DFC0(SplinePath* self, Vec3f p, int axis, float limit)
 }
 
 // Sets up the segments between the knots and the length of the path.
-void fn_8026E158(SplinePath* self)
+void SplinePath__BuildSegments(SplinePath* self)
 {
     int i;
-    if (fn_8026BB24(self)) {
+    if (Path__IsClosed(self)) {
         for (i = 0; i < self->segmentCount - 1; i++) {
             self->segments[i].from = &self->points[i];
             self->segments[i].to = &self->points[i + 1];
@@ -603,14 +603,14 @@ void SplinePath::DebugDraw()
         Vec3f from = points[i];
         Vec3f to;
         if (i == pointCount - 1) {
-            if (fn_8026BB24(this)) to = points[0];
+            if (Path__IsClosed(this)) to = points[0];
             else to = from;
         } else {
             to = points[i + 1];
         }
-        fn_801BDA74(&from, &to, kDebugCyan);
-        fn_801BDB48(&from, kDebugCyan, 0.025f);
-        if (i == 0) fn_801BDB48(&from, kDebugGreen, 0.025f);
-        if (i == pointCount - 1) fn_801BDB48(&to, kDebugRed, 0.025f);
+        DebugDraw__Line_801BDA74(&from, &to, kDebugCyan);
+        DebugDraw__Point_801BDB48(&from, kDebugCyan, 0.025f);
+        if (i == 0) DebugDraw__Point_801BDB48(&from, kDebugGreen, 0.025f);
+        if (i == pointCount - 1) DebugDraw__Point_801BDB48(&to, kDebugRed, 0.025f);
     }
 }

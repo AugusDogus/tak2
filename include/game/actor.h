@@ -87,7 +87,7 @@ public:
     U32 saveKey;                    // 0x108, number of the actor, how it is saved in the top byte
     U32 deathEvents;                // 0x10C, event groups that are told about the removal
     S32 serial;                     // 0x110
-    F32 deathDelay;                 // 0x114, seconds until CActor_MarkForDeath takes effect, 0 for none
+    F32 deathDelay;                 // 0x114, seconds until CActor__MarkForDeath takes effect, 0 for none
     S32 unk_118;
     S32 unk_11C;
     char unk_120[4];

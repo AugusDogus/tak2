@@ -10,7 +10,7 @@ enum {
 };
 
 extern "C" {
-unsigned short fn_802B85E0() { return lbl_803DAE68.defaultTexture; }
+unsigned short TextureMgr__GetDefaultTexture() { return lbl_803DAE68.defaultTexture; }
 
 // Starts an animation of a texture set at `frame`; frameTime in milliseconds, -1 for one that does not advance.
 TextureAnim* TextureAnim__Create(TextureSet* set, TextureAnimFile* file, int frame, int frameTime)
@@ -38,7 +38,7 @@ static inline TextureAnimFile* FindAnimFile(TextureSet* set, int texture)
 }
 
 // Starts the animation of texture number `texture` of the set; 0 if it has none.
-TextureAnim* fn_802B86B0(TextureSet* set, int texture, int frame, int frameTime)
+TextureAnim* TextureAnim__CreateForTexture(TextureSet* set, int texture, int frame, int frameTime)
 {
     TextureAnimFile* file = FindAnimFile(set, texture);
     if (file) return TextureAnim__Create(set, file, frame, frameTime);
@@ -46,14 +46,14 @@ TextureAnim* fn_802B86B0(TextureSet* set, int texture, int frame, int frameTime)
 }
 
 // While a replacement is on, replaceTo is used wherever replaceFrom is asked for.
-unsigned short fn_802B871C() { return lbl_803DAE68.replaceTo; }
-unsigned short fn_802B8728() { return lbl_803DAE68.replaceFrom; }
-char* fn_802B8734() { return lbl_803DAE68.replaceName; }
-unsigned short fn_802B8740() { return lbl_803DAE68.replaceSearch; }
-unsigned short fn_802B874C() { return lbl_803DAE68.replaceOn; }
+unsigned short TextureMgr__GetReplaceTo() { return lbl_803DAE68.replaceTo; }
+unsigned short TextureMgr__GetReplaceFrom() { return lbl_803DAE68.replaceFrom; }
+char* TextureMgr__GetReplaceName() { return lbl_803DAE68.replaceName; }
+unsigned short TextureMgr__IsReplaceSearching() { return lbl_803DAE68.replaceSearch; }
+unsigned short TextureMgr__IsReplaceOn() { return lbl_803DAE68.replaceOn; }
 
 // Replaces `texture` from now on; called when a texture with replaceName in its name is loaded.
-void fn_802B8758(short texture)
+void TextureMgr__StartReplace(short texture)
 {
     TextureMgr* mgr = &lbl_803DAE68;
     mgr->replaceOn = 1;
@@ -61,7 +61,7 @@ void fn_802B8758(short texture)
 }
 
 // Clears the texture replacement and creates the render targets that targetDescs asks for.
-void fn_802B8770()
+void TextureMgr__CreateRenderTargets()
 {
     strcpy(lbl_803DAE68.replaceName, "none");
     lbl_803DAE68.replaceFrom = 0;
@@ -86,13 +86,13 @@ void fn_802B8770()
 }
 
 // Releases the textures of all render targets and frees the targets.
-void fn_802B88F4()
+void TextureMgr__DestroyRenderTargets()
 {
     for (int kind = 0; kind < kRenderTargetKinds; kind++) {
         if (lbl_803DAE68.targets[kind]) {
             for (int i = 0; i < lbl_803DAE68.targetCounts[kind]; i++) {
-                if (lbl_803DAE68.targets[kind][i].bind) fn_802BF038(lbl_803DAE68.targets[kind][i].bind, 0);
-                if (lbl_803DAE68.targets[kind][i].secondBind) fn_802BF038(lbl_803DAE68.targets[kind][i].secondBind, 0);
+                if (lbl_803DAE68.targets[kind][i].bind) TexBind__Release(lbl_803DAE68.targets[kind][i].bind, 0);
+                if (lbl_803DAE68.targets[kind][i].secondBind) TexBind__Release(lbl_803DAE68.targets[kind][i].secondBind, 0);
             }
             MemFree(lbl_803DAE68.targets[kind]);
             lbl_803DAE68.targets[kind] = 0;
@@ -101,8 +101,8 @@ void fn_802B88F4()
     }
 }
 
-// Asks for `count` render targets of a kind; fn_802B8B18 creates them. Without a second size it is the same as the first.
-void fn_802B89D8(int kind, int count, int format, int width, int height, int secondFormat, int secondWidth, int secondHeight)
+// Asks for `count` render targets of a kind; TextureMgr__ApplyRenderTargetDescs creates them. Without a second size it is the same as the first.
+void TextureMgr__SetRenderTargetDesc(int kind, int count, int format, int width, int height, int secondFormat, int secondWidth, int secondHeight)
 {
     if (!count) {
         if (lbl_803DAE68.targetDescs[kind].count) lbl_803DAE68.targetsChanged = 1;
@@ -129,12 +129,12 @@ void fn_802B89D8(int kind, int count, int format, int width, int height, int sec
 }
 
 // Unloads all textures and starts the manager again if the wanted render targets have changed.
-void fn_802B8B18()
+void TextureMgr__ApplyRenderTargetDescs()
 {
     TextureMgr* mgr = &lbl_803DAE68;
     if (mgr->targetsChanged) {
         TextureMgr__UnloadAll(0);
-        fn_802B7720();
+        TextureMgr__CreateDefaults();
         mgr->targetsChanged = 0;
     }
 }
@@ -148,7 +148,7 @@ static inline TextureRenderTarget* GetTarget(int kind, unsigned handle)
 // Makes a render target the current one, with a viewport of its size. The callee ignores arg.
 void TextureMgr__BindRenderTarget(int kind, int handle, int arg)
 {
-    fn_802C0368(lbl_803DAE68.targets[kind][handle & kRenderTargetIndex].bind, arg);
+    TexBind__BeginRenderTarget(lbl_803DAE68.targets[kind][handle & kRenderTargetIndex].bind, arg);
 }
 
 // Texture id, size and format of a render target; each pointer may be null.

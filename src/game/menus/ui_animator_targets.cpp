@@ -16,7 +16,7 @@ extern "C" void UiShortAnimator__Apply(UiShortAnimator* self) {
 void UiUIntAnimator::SetUIntTarget(U32* p) { uintTarget = p; }
 
 // UiUIntAnimator::Apply
-extern "C" void fn_802C7700(UiUIntAnimator* self) {
+extern "C" void UiUIntAnimator__Apply(UiUIntAnimator* self) {
     self->UiAnimator::Apply();
     U32* target = self->uintTarget;
     if (target) *target = (unsigned)self->value;
@@ -27,19 +27,19 @@ extern "C" {
 // The only virtual function of the class with the vtable at 0x80385590.
 void fn_802C777C() {}
 
-void fn_802C7780(MenuTarget* target, MenuArgMethod method, int arg) {
+void CallMethodWithArg_802C7780(MenuTarget* target, MenuArgMethod method, int arg) {
     if (target && method) (target->*method)(arg);
 }
 
-void fn_802C77CC(MenuTarget* target, MenuMethod method) {
+void CallMethod_802C77CC(MenuTarget* target, MenuMethod method) {
     if (target && method) (target->*method)();
 }
 
-void fn_802C7814(MenuArgFunction function, int arg) {
+void CallFunctionWithArg(MenuArgFunction function, int arg) {
     if (function) function(arg);
 }
 
-void fn_802C7844(MenuFunction function) {
+void CallFunction(MenuFunction function) {
     if (function) function();
 }
 

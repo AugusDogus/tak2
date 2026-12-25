@@ -7,7 +7,7 @@ extern "C" {
 
 unsigned HashString(const char* text, unsigned length, unsigned seed) asm("Hash__Buffer32");
 
-void fn_802ABD80(ts_Thread* t, int index);
+void Script__PrepareVariableForPop(ts_Thread* t, int index);
 
 // A type tag that is copied as a struct.
 struct TypeTag {
@@ -22,7 +22,7 @@ static inline void PushVariable(ts_Thread* t, int index) {
 }
 
 // The address of a variable.
-F32* fn_802AB4B0(ts_Thread* t, int index) { return t->vars + index; }
+F32* Script__GetVariableAddressByIndex(ts_Thread* t, int index) { return t->vars + index; }
 
 // The index of a variable, -1 if the script has none of that name.
 int ts_FindVar(ts_Thread* t, const char* name) {
@@ -92,14 +92,14 @@ void Script__PopToVariable(ts_Actor* ts, int thread, const char* name) {
     ts_Thread* t = ts->threads[thread];
     int index = ts_FindVar(t, name);
     if (index != -1) {
-        fn_802ABD80(t, index);
+        Script__PrepareVariableForPop(t, index);
         t->vars[index] = t->PopFloat();
     }
 }
 
-void fn_802AB804(ts_Actor* ts, int thread, int index) {
+void Script__PopToVariableByIndex(ts_Actor* ts, int thread, int index) {
     ts_Thread* t = ts->threads[thread];
-    fn_802ABD80(t, index);
+    Script__PrepareVariableForPop(t, index);
     t->vars[index] = t->PopFloat();
 }
 
@@ -110,7 +110,7 @@ void Script__PushVariable(ts_Actor* ts, int thread, const char* name) {
     if (index != -1) PushVariable(t, index);
 }
 
-void fn_802AB8F0(ts_Actor* ts, int thread, int index) {
+void Script__PushVariableByIndex(ts_Actor* ts, int thread, int index) {
     ts_Thread* t = ts->threads[thread];
     PushVariable(t, index);
 }
@@ -133,14 +133,14 @@ void Script__SetStringVariable(ts_Actor* ts, int thread, const char* name, const
     Script__PopToVariable(ts, thread, name);
 }
 
-void fn_802ABA48(ts_Actor* ts, int thread, int index, int value) {
+void ts_SetVarIntByIndex(ts_Actor* ts, int thread, int index, int value) {
     ts_PushInt(ts, thread, value);
-    fn_802AB804(ts, thread, index);
+    Script__PopToVariableByIndex(ts, thread, index);
 }
 
-void fn_802ABA90(ts_Actor* ts, int thread, int index, float value) {
+void ts_SetVarFloatByIndex(ts_Actor* ts, int thread, int index, float value) {
     ts_PushFloat(ts, thread, value);
-    fn_802AB804(ts, thread, index);
+    Script__PopToVariableByIndex(ts, thread, index);
 }
 
 // The getters by name do not test the name: if it is unknown they pop whatever is on top of the stack.
@@ -159,17 +159,17 @@ char* ScriptGetVariableString(ts_Actor* ts, int thread, const char* name, int* o
     return ts_PopString(ts, thread, owned);
 }
 
-int fn_802ABB90(ts_Actor* ts, int thread, int index) {
-    fn_802AB8F0(ts, thread, index);
+int ts_GetVarIntByIndex(ts_Actor* ts, int thread, int index) {
+    Script__PushVariableByIndex(ts, thread, index);
     return ts_PopInt(ts, thread);
 }
 
-float fn_802ABBCC(ts_Actor* ts, int thread, int index) {
-    fn_802AB8F0(ts, thread, index);
+float ts_GetVarFloatByIndex(ts_Actor* ts, int thread, int index) {
+    Script__PushVariableByIndex(ts, thread, index);
     return ts_PopFloat(ts, thread);
 }
 
-int fn_802ABC08(ts_Actor* ts, int thread, const char* name) { return ts_FindVar(ts->threads[thread], name); }
+int ts_GetVarIndex(ts_Actor* ts, int thread, const char* name) { return ts_FindVar(ts->threads[thread], name); }
 
 // The name must exist: there is no test for -1.
 F32* Script__GetVariableAddress(ts_Actor* ts, int thread, const char* name) {
@@ -207,7 +207,7 @@ int ts_RegisterNative(void* fn, const char* name, int arg) {
 
 // Prepares a variable for the value on top of the stack: frees the heap string it owns, unless that string is the new value,
 // and converts between int and float. A variable that holds a string takes the type of the value.
-void fn_802ABD80(ts_Thread* t, int index) {
+void Script__PrepareVariableForPop(ts_Thread* t, int index) {
     if (t->varTypes[index] == TS_HEAP_STRING) {
         int release = 1;
         int text = *(S32*)&t->vars[index];

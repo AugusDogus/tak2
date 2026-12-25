@@ -6,7 +6,7 @@
 enum { kPlaybackStopped = 4 };
 
 extern "C" {
-extern S32 lbl_8040564C;            // fn_801BC6C4 returns lbl_80405650 instead of the real time
+extern S32 lbl_8040564C;            // Timer__GetMilliseconds returns lbl_80405650 instead of the real time
 extern S32 lbl_80405650;            // recorded time in milliseconds
 extern S32 lbl_803D5260[];
 void* memcpy_plain(void* to, const void* from, unsigned long size) asm("memcpy");
@@ -16,7 +16,7 @@ void GameApp__EndCurrentLoop(GameApp* self);
 
 // Copies the recorded state of the input device and returns its size. The copy starts one word into the device and is
 // one word too long at the end: it overwrites the vtable pointer, which this compiler puts behind the members.
-int fn_801AB5F4(GameApp* self, char* data) {
+int GameApp__ReadRecordedInput(GameApp* self, char* data) {
     memcpy_plain((char*)(InputDevice*)self->recordDevice + 4, data, 0xE8);
     return 0xE8;
 }
@@ -31,7 +31,7 @@ void GameApp__PlaybackRecordedFrameTime(GameApp* self) {
             self->recordCursor = data;
             lbl_8040564C = 1;
         }
-        int size = fn_801AB5F4(self, self->recordCursor);
+        int size = GameApp__ReadRecordedInput(self, self->recordCursor);
         int pos = self->recordPos;
         char* cursor = self->recordCursor;
         int timePos = pos + size;
@@ -53,7 +53,7 @@ void GameApp__PlaybackRecordedFrameTime(GameApp* self) {
 }
 
 // Sets the use of recorded input (GameApp::Recording, 0 for none) and starts the clock with a step of 17 ms.
-void fn_801AB6F8(GameApp* self, int recording, const char* name, InputDevice* device) {
+void GameApp__SetRecording(GameApp* self, int recording, const char* name, InputDevice* device) {
     self->recording = recording;
     self->recordSize = 0;
     self->recordPos = 0;
@@ -69,7 +69,7 @@ GameApp::GameApp() {
     state = 0;
     nextState = 0;
     quit = 0;
-    fn_801AB6F8(this, 0, 0, 0);
+    GameApp__SetRecording(this, 0, 0, 0);
 }
 
 int GameApp::Init() {

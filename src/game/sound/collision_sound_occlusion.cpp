@@ -23,12 +23,12 @@ extern char lbl_8037A2F8[];             // vtable of CollisionSoundOcclusion
 extern char lbl_80344EA0[];             // vtable of PooledObject
 extern List<UnusedNode> lbl_803D4A40;
 
-void fn_801C146C(Clock* clock);
+void Clock__Reset(Clock* clock);
 
 // Constructor of CollisionSoundOcclusion.
-CollisionSoundOcclusion* fn_801C0FE0(CollisionSoundOcclusion* self)
+CollisionSoundOcclusion* CollisionSoundOcclusion__ctor(CollisionSoundOcclusion* self)
 {
-    fn_8026B020((char*)self);
+    SoundOcclusion__Construct((char*)self);
     self->hits = 0;
     OFF(void*, self, 0x800) = lbl_8037A2F8;
     return self;
@@ -154,10 +154,10 @@ void Sound__ConstructOrDestroyStatics(int construct, unsigned priority)
     if (priority == 0xFFFF) {
         if (construct) {
             new (&lbl_803D4A40) List<UnusedNode>;
-            fn_801C0FE0(&lbl_803D4A50);
+            CollisionSoundOcclusion__ctor(&lbl_803D4A50);
             gTime.maxDelta = 100;
             SetSmoothing(gTime, 0.95f, 1.0f);
-            fn_801C146C(&gTime);
+            Clock__Reset(&gTime);
             return;
         }
         lbl_803D4A50.CollisionSoundOcclusion::~CollisionSoundOcclusion();
@@ -166,7 +166,7 @@ void Sound__ConstructOrDestroyStatics(int construct, unsigned priority)
 }
 
 // Starts the clock at 0, with a first frame of 17 ms.
-void fn_801C146C(Clock* clock)
+void Clock__Reset(Clock* clock)
 {
     unsigned step = 17;
     clock->frame = 0;
@@ -184,7 +184,7 @@ void fn_801C146C(Clock* clock)
 }
 
 // Constructor of LineToTerrain.
-LineToTerrain* fn_801C14E8(LineToTerrain* self)
+LineToTerrain* LineToTerrain__ctor(LineToTerrain* self)
 {
     new (self) EmptyLineToTerrain;
     return self;
@@ -192,7 +192,7 @@ LineToTerrain* fn_801C14E8(LineToTerrain* self)
 
 // Destructor of RayMeshPair. It is not written as ~RayMeshPair because an inline ~PooledObject, which it needs, would leave a second
 // copy of that destructor in this file. If the pair is the kept hit of its ray, the ray gets back the hit and the limit from before.
-void fn_801C1554(RayMeshPair* self, int flags)
+void RayMeshPair__dtor(RayMeshPair* self, int flags)
 {
     OFF(void*, self, 0x10) = lbl_8037A2E0;
     if (self->best.triangle) {
@@ -212,6 +212,6 @@ void fn_801C1554(RayMeshPair* self, int flags)
     if (flags & 1) delete (char*)self;
 }
 
-void fn_801C173C() { Sound__ConstructOrDestroyStatics(1, 0xFFFF); }
-void fn_801C1768() { Sound__ConstructOrDestroyStatics(0, 0xFFFF); }
+void Sound__ConstructStatics() { Sound__ConstructOrDestroyStatics(1, 0xFFFF); }
+void Sound__DestroyStatics() { Sound__ConstructOrDestroyStatics(0, 0xFFFF); }
 }

@@ -14,9 +14,9 @@ extern "C" {
 float sinf(float);
 float cosf(float);
 // Library functions that the inline members call.
-Mtx44* Mtx44_Copy(Mtx44* d, const Mtx44* s);          // the out-of-line element copy at the end of Mtx44::Mul
-Mtx44* fn_802C137C(Mtx44* d, const Mtx44* s);         // a second copy of it, used by Mtx44::MulFull
-int fn_8020E6CC(const Mtx44* s, Mtx44* d);            // affine inverse; 0 when singular
+Mtx44* Mtx44__Copy(Mtx44* d, const Mtx44* s);          // the out-of-line element copy at the end of Mtx44::Mul
+Mtx44* Mtx44__Copy2(Mtx44* d, const Mtx44* s);         // a second copy of it, used by Mtx44::MulFull
+int Matrix__InvertAffine(const Mtx44* s, Mtx44* d);            // affine inverse; 0 when singular
 int Matrix3__Transpose(const Mtx33* s, Mtx33* d);     // always 1
 }
 
@@ -74,7 +74,7 @@ struct Mtx44 {
         SetRow(2, o.Row(2));
     }
 
-    // Rotation without translation, in the store order of fn_8020FA64.
+    // Rotation without translation, in the store order of Quat__ToMatrix.
     void SetRot(float a, float b, float c, float d, float e, float f, float g, float h, float i)
     {
         m[0][0] = a; m[0][1] = b; m[0][2] = c; m[1][0] = d;
@@ -100,7 +100,7 @@ struct Mtx44 {
         m[2][0] = r.m[6]; m[2][1] = r.m[7]; m[2][2] = r.m[8]; m[2][3] = 0.0f;
         m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
     }
-    void SetByValue(Mat33 r);   // copies its argument first (proved by fn_8022B108); defined below
+    void SetByValue(Mat33 r);   // copies its argument first (proved by ObbObbPair__GetContact); defined below
     void Set(const Mtx33& r, const Vec3f& t)
     {
         m[0][0] = r.m[0]; m[0][1] = r.m[1]; m[0][2] = r.m[2]; m[0][3] = 0.0f;
@@ -115,7 +115,7 @@ struct Mtx44 {
         m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = z; m[2][3] = 0.0f;
         m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
     }
-    Mtx44& SetScaleY(float y)   // returns itself so that it can be the argument of Mul (proved by fn_80309E04)
+    Mtx44& SetScaleY(float y)   // returns itself so that it can be the argument of Mul (proved by WorldSpaceDistortion__BuildVertices)
     {
         m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = y; m[1][2] = 0.0f; m[1][3] = 0.0f;
@@ -239,7 +239,7 @@ struct Mtx44 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        Mtx44_Copy(this, &t);
+        Mtx44__Copy(this, &t);
     }
     // *this = a * b with all 16 elements (projections).
     void MulFull(const Mtx44& a, const Mtx44& b)
@@ -270,7 +270,7 @@ struct Mtx44 {
         r.m[3][1] = x * b01 + y * b11 + z * b21 + w * b31;
         r.m[3][2] = x * b02 + y * b12 + z * b22 + w * b32;
         r.m[3][3] = x * b03 + y * b13 + z * b23 + w * b33;
-        fn_802C137C(this, &r);
+        Mtx44__Copy2(this, &r);
     }
     Mtx44 operator*(const Mtx44& b) const { PORT_TEMP0(Mtx44, r); r.Mul(*this, b); return r; }
 
@@ -363,7 +363,7 @@ struct Mtx44 {
     int Invert()
     {
         PORT_TEMP0(Mtx44, t);
-        if (!fn_8020E6CC(this, &t)) return 0;
+        if (!Matrix__InvertAffine(this, &t)) return 0;
         *this = t;
         return 1;
     }
@@ -433,7 +433,7 @@ inline Vec3f Mtx33::Up() const { return Vec3f(m[3], m[4], m[5]); }
 inline Vec3f Mtx33::Fwd() const { return Vec3f(m[6], m[7], m[8]); }
 inline Vec3f Mtx33::Row(int i) const { return Vec3f(m[i * 3], m[i * 3 + 1], m[i * 3 + 2]); }
 inline Vec3f Mtx33::Col(int i) const { return Vec3f(m[i], m[i + 3], m[i + 6]); }
-// Row chosen by a switch (proved by fn_80218B80).
+// Row chosen by a switch (proved by TetherCamera__PlaceBeside).
 inline void Mtx33::GetAxis(int i, Vec3f& v) const
 {
     switch (i) {

@@ -75,29 +75,29 @@ typedef Vec3f* (SecondaryModel::*VertexGetter)(int);
 
 extern "C" {
 // A texture that is shown in place of another one while the first function says so.
-unsigned short IsTextureReplaced() asm("fn_802B874C");
-unsigned short ReplacedTexture() asm("fn_802B8728");
-unsigned short ReplacementTexture() asm("fn_802B871C");
-void AddStrip(ProcModel* model, U16* indices, unsigned short count) asm("fn_802BDA0C");
+unsigned short IsTextureReplaced() asm("TextureMgr__IsReplaceOn");
+unsigned short ReplacedTexture() asm("TextureMgr__GetReplaceFrom");
+unsigned short ReplacementTexture() asm("TextureMgr__GetReplaceTo");
+void AddStrip(ProcModel* model, U16* indices, unsigned short count) asm("ProcModel__AddStrip");
 
-void fn_80279F90(SecondaryModel* self);
-void fn_8027A224(SecondaryModel* self, float dt);
-void fn_8027A6C0(SecondaryModel* self, float dt, unsigned control);
-void fn_8027B60C(SecondaryModel* self, const Vec3f* p, int grow);
-void fn_8027BA84(SecondaryModel* self);
-int fn_8027BEB8(SecondaryModel* self, int vertex, Vec3f* out, VertexGetter get);
-void fn_8027C8FC(SecondaryModel* self, int vertex);
-void fn_8027CBAC(SecondaryModel* self, ObbShape* box, int index, int alongDir);
-void fn_8027EB54(SecondaryModel* self, ObbShape* box, int index, int alongDir);
-void fn_8027F898(SecondaryModel* self, ObbShape* box, int index, int alongDir);
+void SecondaryModel__SetRestPose(SecondaryModel* self);
+void SecondaryModel__Relax(SecondaryModel* self, float dt);
+void SecondaryModel__Simulate(SecondaryModel* self, float dt, unsigned control);
+void SecondaryModel__AddToBounds(SecondaryModel* self, const Vec3f* p, int grow);
+void SecondaryModel__ComputeRestLengths(SecondaryModel* self);
+int SecondaryModel__ComputeVertexNormal(SecondaryModel* self, int vertex, Vec3f* out, VertexGetter get);
+void SecondaryModel__CopyToDuplicates(SecondaryModel* self, int vertex);
+void SecondaryModel__CollideTriangle(SecondaryModel* self, ObbShape* box, int index, int alongDir);
+void SecondaryModel__CollideEdge(SecondaryModel* self, ObbShape* box, int index, int alongDir);
+void SecondaryModel__CollideVertex(SecondaryModel* self, ObbShape* box, int index, int alongDir);
 }
 
 #define MESH(self, i) ((ClothMesh*)(self)->def->meshes)[i]
-static inline const Mtx44& BoneMatrix(Bone* bone) { return *(Mtx44*)fn_802AE24C(bone); }
+static inline const Mtx44& BoneMatrix(Bone* bone) { return *(Mtx44*)Bone__GetWorldMatrix(bone); }
 
 // The constructor: makes a vertex buffer and a model of strips for each mesh, then for each vertex of the cloth the list of
 // the render vertices made from it. Without a MeshLOD the common one picks the level of detail.
-extern "C" SecondaryModel* fn_8027937C(SecondaryModel* self, ClothDef* def, Instance* owner, MeshLOD* lod, const char* section)
+extern "C" SecondaryModel* SecondaryModel__Construct(SecondaryModel* self, ClothDef* def, Instance* owner, MeshLOD* lod, const char* section)
 {
     self->owner = owner;
     OFF(void*, self, 0) = lbl_80384488;
@@ -115,14 +115,14 @@ extern "C" SecondaryModel* fn_8027937C(SecondaryModel* self, ClothDef* def, Inst
             sizes.size[j] = j < layers ? 2 : 0;
         }
         VertexBufferRef__Create(&self->buffers[i], count, 3, sizes.size);
-        fn_802C0C7C(&self->buffers[i]);
+        VertexBufferRef__BeginWrite(&self->buffers[i]);
         for (j = 0; j < count; j++) {
             self->buffers[i].Color(j) = 0xFFFFFFFF;
             for (k = 0; k < layers; k++) {
                 self->buffers[i].TexCoord(j, k) = MESH(self, i).texCoords[j * layers + k];
             }
         }
-        fn_802C0E3C(&self->buffers[i]);
+        VertexBufferRef__Flush(&self->buffers[i]);
         ProcModel__AllocateGeometry(&self->strips[i], 0);
         self->strips[i].Set04(OFF(S32, self->def, 0x20), OFF(S32, self->def, 0x24));
         for (j = 0; j < layers; j++) {
@@ -132,9 +132,9 @@ extern "C" SecondaryModel* fn_8027937C(SecondaryModel* self, ClothDef* def, Inst
             if (IsTextureReplaced()) {
                 if ((S16)stage->texture == ReplacedTexture()) texture = ReplacementTexture();
             }
-            fn_802BDD70(&self->strips[i], j, texture, stage->tevMode, stage->wrapS, stage->wrapT, stage->filter, stage->blendMode);
+            ProcModel__SetLayer(&self->strips[i], j, texture, stage->tevMode, stage->wrapS, stage->wrapT, stage->filter, stage->blendMode);
         }
-        fn_802BDD68(&self->strips[i], &self->buffers[i]);
+        ProcModel__SetVertices(&self->strips[i], &self->buffers[i]);
         int start = 0;
         for (j = 0; j < MESH(self, i).stripCount; j++) {
             int end = MESH(self, i).stripEnds[j];
@@ -186,8 +186,8 @@ extern "C" SecondaryModel* fn_8027937C(SecondaryModel* self, ClothDef* def, Inst
     else self->linkRadius = 0;
     self->flags = kSecondaryModelReset | kSecondaryModelStale;
     self->params = (SoftBodyParams*)SoftBodyParams__Acquire(self, self->def->name, (int)section);
-    fn_8027B60C(self, &self->def->verts[0].pos, 0);
-    for (i = 0; i < self->def->vertCount; i++) fn_8027B60C(self, &self->def->verts[i].pos, 1);
+    SecondaryModel__AddToBounds(self, &self->def->verts[0].pos, 0);
+    for (i = 0; i < self->def->vertCount; i++) SecondaryModel__AddToBounds(self, &self->def->verts[i].pos, 1);
     if (lod) self->lod = lod;
     else self->lod = &lbl_803D61C4;
     return self;
@@ -195,7 +195,7 @@ extern "C" SecondaryModel* fn_8027937C(SecondaryModel* self, ClothDef* def, Inst
 
 SecondaryModel::~SecondaryModel()
 {
-    fn_80281074(this);
+    SoftBodyParams__Release(this);
     delete[] linkRadius;
     delete[] triRadius;
     delete[] edgeLengthSq;
@@ -208,43 +208,43 @@ SecondaryModel::~SecondaryModel()
 extern "C" {
 
 // The next update shows the rest pose.
-void fn_80279C30(SecondaryModel* self)
+void SecondaryModel__Reset(SecondaryModel* self)
 {
     self->flags |= kSecondaryModelReset;
 }
 
 // Update of a frame: moves the vertices as the level of detail says, then the normals and the duplicates. Returns whether
 // it ran the full simulation with collisions.
-int fn_80279C40(SecondaryModel* self, float dt, int byDistance)
+int SecondaryModel__Update(SecondaryModel* self, float dt, int byDistance)
 {
     unsigned i;
-    for (i = 0; i < self->def->meshCount; i++) fn_802C0C7C(&self->buffers[i]);
+    for (i = 0; i < self->def->meshCount; i++) VertexBufferRef__BeginWrite(&self->buffers[i]);
     U8 control;
     if (self->flags & kSecondaryModelReset) {
         control = kClothRestPose | kClothNormals | kClothDuplicates;
     } else {
-        control = self->params->controlFlags[fn_80280BD0(self->lod, &self->verts[self->def->lodVertex].refs->Pos(), byDistance)];
+        control = self->params->controlFlags[MeshLOD__ComputeLevel(self->lod, &self->verts[self->def->lodVertex].refs->Pos(), byDistance)];
         if ((kClothMoveMask & control) && (self->flags & kSecondaryModelStale)) {
             control &= ~kClothSimulate;
             control |= kClothRestPose | kClothNormals;
         }
     }
     if (kClothMoveMask & control) {
-        if (self->flags & kSecondaryModelStale) fn_8027BA84(self);
-        if (kClothSimulate & control) fn_8027A6C0(self, dt, control);
-        else if (kClothRestPose & control) fn_80279F90(self);
-        else fn_8027A224(self, dt);
+        if (self->flags & kSecondaryModelStale) SecondaryModel__ComputeRestLengths(self);
+        if (kClothSimulate & control) SecondaryModel__Simulate(self, dt, control);
+        else if (kClothRestPose & control) SecondaryModel__SetRestPose(self);
+        else SecondaryModel__Relax(self, dt);
         self->flags = 0;
     } else
         self->flags |= kSecondaryModelStale;
     if (kClothNormals & control) {
         for (i = 0; i < self->def->vertCount; i++) {
-            fn_8027BEB8(self, i, &self->verts[i].refs->Normal(), &SecondaryModel::CurPos);
+            SecondaryModel__ComputeVertexNormal(self, i, &self->verts[i].refs->Normal(), &SecondaryModel::CurPos);
         }
     }
     if (kClothDuplicates & control)
-        for (i = 0; i < self->def->vertCount; i++) fn_8027C8FC(self, i);
-    for (i = 0; i < self->def->meshCount; i++) fn_802C0E3C(&self->buffers[i]);
+        for (i = 0; i < self->def->vertCount; i++) SecondaryModel__CopyToDuplicates(self, i);
+    for (i = 0; i < self->def->meshCount; i++) VertexBufferRef__Flush(&self->buffers[i]);
     return (kClothSimulate & control) && (kClothCollide & control);
 }
 
@@ -258,7 +258,7 @@ void SecondaryModel::Draw(Instance* inst, Mtx44* mtx, float distance)
 extern "C" {
 
 // Puts every vertex at its rest place: through its bone if it has one, else through the matrix of the owner.
-void fn_80279F90(SecondaryModel* self)
+void SecondaryModel__SetRestPose(SecondaryModel* self)
 {
     for (unsigned i = 0; i < self->def->vertCount; i++) {
         Vec3f& pos = self->verts[i].refs->Pos();
@@ -271,13 +271,13 @@ void fn_80279F90(SecondaryModel* self)
             vel.y = 0.0f;
             vel.z = 0.0f;
         }
-        fn_8027B60C(self, &pos, i ? 1 : 0);
+        SecondaryModel__AddToBounds(self, &pos, i ? 1 : 0);
     }
 }
 
 // Moves the vertices without a simulation step: those on bones and the fixed ones go to their rest place, the others are
 // pulled towards it.
-void fn_8027A224(SecondaryModel* self, float dt)
+void SecondaryModel__Relax(SecondaryModel* self, float dt)
 {
     float speed, scale;
     bool moves = !IsZero(dt, 1.0f);
@@ -296,13 +296,13 @@ void fn_8027A224(SecondaryModel* self, float dt)
             self->Vel(i) = (self->Next(i) - pos) * speed;
             pos = self->Next(i);
         }
-        fn_8027B60C(self, &pos, i ? 1 : 0);
+        SecondaryModel__AddToBounds(self, &pos, i ? 1 : 0);
     }
 }
 
 // One step of the simulation: wind and gravity move the vertices, then the edges are brought back to their length and the
 // vertices out of the colliders, several times over; the way of each vertex gives its new speed.
-void fn_8027A6C0(SecondaryModel* self, float dt, unsigned control)
+void SecondaryModel__Simulate(SecondaryModel* self, float dt, unsigned control)
 {
     Vec3f wind;
     wind.Set(0.0f, 0.0f, 0.0f);
@@ -314,7 +314,7 @@ void fn_8027A6C0(SecondaryModel* self, float dt, unsigned control)
         rate = 1.0f / dt;
         if (kClothWind & control) {
             Vec3f p = self->verts[self->def->windVertex].refs->Pos();
-            fn_80287EC4(&p, &wind, 0x20);
+            WindMgr__ApplyForces(&p, &wind, 0x20);
             self->verts[self->def->windVertex].refs->Pos() = p;
             wind *= rate;
             drag = self->params->dragCoefficient * (wind - self->Vel(self->def->windVertex)).Length();
@@ -365,9 +365,9 @@ void fn_8027A6C0(SecondaryModel* self, float dt, unsigned control)
             int alongDir = (kClothPushAlong & control) ? 1 : 0;
             if (self->colliders) {
                 for (ObbShape* box = (ObbShape*)self->colliders->First(); box; box = (ObbShape*)self->colliders->Next()) {
-                    for (i = 0; i < self->def->triCount; i++) fn_8027CBAC(self, box, i, alongDir);
-                    for (i = 0; i < self->def->linkCount; i++) fn_8027EB54(self, box, i, alongDir);
-                    for (i = 0; i < self->def->pointCount; i++) fn_8027F898(self, box, i, alongDir);
+                    for (i = 0; i < self->def->triCount; i++) SecondaryModel__CollideTriangle(self, box, i, alongDir);
+                    for (i = 0; i < self->def->linkCount; i++) SecondaryModel__CollideEdge(self, box, i, alongDir);
+                    for (i = 0; i < self->def->pointCount; i++) SecondaryModel__CollideVertex(self, box, i, alongDir);
                 }
             }
         }
@@ -381,16 +381,16 @@ void fn_8027A6C0(SecondaryModel* self, float dt, unsigned control)
                 self->verts[i].vel = (self->verts[i].next - pos) * speed;
                 pos = self->Next(i);
             }
-            fn_8027B60C(self, &pos, i ? 1 : 0);
+            SecondaryModel__AddToBounds(self, &pos, i ? 1 : 0);
         }
     } else {
-        fn_8027B60C(self, &self->verts[0].refs->Pos(), 0);
-        for (i = 1; i < self->def->vertCount; i++) fn_8027B60C(self, &self->verts[i].refs->Pos(), 1);
+        SecondaryModel__AddToBounds(self, &self->verts[0].refs->Pos(), 0);
+        for (i = 1; i < self->def->vertCount; i++) SecondaryModel__AddToBounds(self, &self->verts[i].refs->Pos(), 1);
     }
 }
 
 // Grows the bounds of the cloth by a point, or starts them at that point.
-void fn_8027B60C(SecondaryModel* self, const Vec3f* p, int grow)
+void SecondaryModel__AddToBounds(SecondaryModel* self, const Vec3f* p, int grow)
 {
     if (grow) {
         self->box.lo = Min(self->box.lo, *p);
@@ -402,7 +402,7 @@ void fn_8027B60C(SecondaryModel* self, const Vec3f* p, int grow)
 }
 
 // Grows a box by the bounds of the cloth, or sets it to them.
-void fn_8027B758(SecondaryModel* self, Vec3f* lo, Vec3f* hi, int grow)
+void SecondaryModel__GetBounds(SecondaryModel* self, Vec3f* lo, Vec3f* hi, int grow)
 {
     if (grow) {
         *lo = Min(*lo, self->box.lo);
@@ -435,7 +435,7 @@ void SecondaryModel::InitBounds(Instance* inst) { UpdateBounds(inst); }
 extern "C" {
 
 // Computes the lengths of the edges and the radii for the collision in the rest pose, in the scale of the owner.
-void fn_8027BA84(SecondaryModel* self)
+void SecondaryModel__ComputeRestLengths(SecondaryModel* self)
 {
     Mat33 mtx;
     mtx.Set(self->owner->mtx);
@@ -449,7 +449,7 @@ void fn_8027BA84(SecondaryModel* self)
     for (i = 0; i < self->def->vertCount; i++) {
         if (self->def->verts[i].flags & kClothVertexRadius) {
             Vec3f n;
-            if (fn_8027BEB8(self, i, &n, &SecondaryModel::RestPos))
+            if (SecondaryModel__ComputeVertexNormal(self, i, &n, &SecondaryModel::RestPos))
                 self->verts[i].radius = (n * self->def->verts[i].radius * mtx).Length();
             else
                 self->verts[i].radius = self->def->verts[i].radius;
@@ -468,7 +468,7 @@ void fn_8027BA84(SecondaryModel* self)
 
 // The normal of a vertex, from the corners around it; 0 if it is on no triangle. Two triangles in a row are taken as one
 // four-sided face, whose normal is the product of its diagonals.
-int fn_8027BEB8(SecondaryModel* self, int vertex, Vec3f* out, VertexGetter get)
+int SecondaryModel__ComputeVertexNormal(SecondaryModel* self, int vertex, Vec3f* out, VertexGetter get)
 {
     Vec3f* center = (self->*get)(vertex);
     int found = 0;
@@ -523,7 +523,7 @@ int fn_8027BEB8(SecondaryModel* self, int vertex, Vec3f* out, VertexGetter get)
 
 // Copies the place and normal of a vertex to its other render vertices. Those of the back get the opposite normal and
 // are set off by the radius of the vertex, which gives the cloth its thickness.
-void fn_8027C8FC(SecondaryModel* self, int vertex)
+void SecondaryModel__CopyToDuplicates(SecondaryModel* self, int vertex)
 {
     ClothVertexRef* first = self->verts[vertex].refs;
     Vec3f* pos = &first->Pos();
@@ -644,7 +644,7 @@ static inline void PushEdge(float& a1, float& a2, float& b1, float& b2, float& c
     }
 }
 
-// These work on the locals of fn_8027CBAC: `v0` to `v2` in one axis go to the outside of a face; edge `k` goes to the
+// These work on the locals of SecondaryModel__CollideTriangle: `v0` to `v2` in one axis go to the outside of a face; edge `k` goes to the
 // outside of an edge of the box that is parallel to `axis`.
 #define PUSH_ABOVE(axis, face) { \
     p0 = v0.axis(); p1 = v1.axis(); p2 = v2.axis(); \
@@ -673,7 +673,7 @@ static inline void PushEdge(float& a1, float& a2, float& b1, float& b2, float& c
 // Pushes a triangle of the cloth out of a box that is widened by the radius of the triangle. It overlaps the box if it
 // does so along all 13 axes: the 3 of the box, the normal of the triangle and the products of its edges with the box
 // axes. It goes out along constraintDir or along the axis of least depth.
-extern "C" void fn_8027CBAC(SecondaryModel* self, ObbShape* box, int index, int alongDir)
+extern "C" void SecondaryModel__CollideTriangle(SecondaryModel* self, ObbShape* box, int index, int alongDir)
 {
     int i0 = self->def->tris[index].a, i1 = self->def->tris[index].b, i2 = self->def->tris[index].c;
     Vec3f v0, v1, v2;
@@ -817,7 +817,7 @@ static inline void PushAcross(float& a1, float& a2, float& b1, float& b2, float 
 
 // Pushes an edge of the cloth out of a box that is widened by the radius of the edge: along constraintDir, or along the
 // axis of least depth of the 3 box axes and the products of the edge with them.
-extern "C" void fn_8027EB54(SecondaryModel* self, ObbShape* box, int index, int alongDir)
+extern "C" void SecondaryModel__CollideEdge(SecondaryModel* self, ObbShape* box, int index, int alongDir)
 {
     int i0 = self->def->links[index].a;
     int i1 = self->def->links[index].b;
@@ -918,7 +918,7 @@ extern "C" {
 
 // Pushes a vertex of the cloth out of a box that is widened by the radius of the vertex: along constraintDir, or through
 // the nearest face.
-void fn_8027F898(SecondaryModel* self, ObbShape* box, int index, int alongDir)
+void SecondaryModel__CollideVertex(SecondaryModel* self, ObbShape* box, int index, int alongDir)
 {
     int vertex = self->def->points[index];
     Vec3f p;
@@ -954,37 +954,37 @@ void fn_8027F898(SecondaryModel* self, ObbShape* box, int index, int alongDir)
 }
 
 // Gives all render vertices this colour.
-void fn_8027FE8C(SecondaryModel* self, U32 color)
+void SecondaryModel__SetColor(SecondaryModel* self, U32 color)
 {
     for (unsigned i = 0; i < self->def->meshCount; i++) {
         unsigned count = MESH(self, i).vertCount;
-        fn_802C0C7C(&self->buffers[i]);
+        VertexBufferRef__BeginWrite(&self->buffers[i]);
         for (unsigned j = 0; j < count; j++) self->buffers[i].Color(j) = color;
-        fn_802C0E3C(&self->buffers[i]);
+        VertexBufferRef__Flush(&self->buffers[i]);
     }
 }
 
 // Debug drawing: vertices on bones in magenta, other fixed ones in red, and what collides: triangles in white, edges in
 // green, vertices in blue.
-void fn_8027FF44(SecondaryModel* self)
+void SecondaryModel__DebugDraw(SecondaryModel* self)
 {
     unsigned i;
     for (i = 0; i < self->def->vertCount; i++) {
         if (self->verts[i].bone) {
-            fn_801BDB9C(&self->verts[i].refs->Pos(), 4, 0.025f);
+            DebugDraw__Sphere_801BDB9C(&self->verts[i].refs->Pos(), 4, 0.025f);
         } else if (self->def->verts[i].flags & kClothVertexFixed) {
-            fn_801BDB9C(&self->verts[i].refs->Pos(), 0, 0.025f);
+            DebugDraw__Sphere_801BDB9C(&self->verts[i].refs->Pos(), 0, 0.025f);
         }
     }
     for (i = 0; i < self->def->triCount; i++) {
-        fn_801BE82C(&self->verts[self->def->tris[i].a].next, &self->verts[self->def->tris[i].b].next,
+        DebugDraw__Triangle(&self->verts[self->def->tris[i].a].next, &self->verts[self->def->tris[i].b].next,
                     &self->verts[self->def->tris[i].c].next, 6, 0.025f, 0.5f);
     }
     for (i = 0; i < self->def->linkCount; i++) {
-        fn_801BDA74(&self->verts[self->def->links[i].a].next, &self->verts[self->def->links[i].b].next, 1);
+        DebugDraw__Line_801BDA74(&self->verts[self->def->links[i].a].next, &self->verts[self->def->links[i].b].next, 1);
     }
     for (i = 0; i < self->def->pointCount; i++) {
-        fn_801BDB9C(&self->verts[self->def->points[i]].next, 2, 0.025f);
+        DebugDraw__Sphere_801BDB9C(&self->verts[self->def->points[i]].next, 2, 0.025f);
     }
 }
 

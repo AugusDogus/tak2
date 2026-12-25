@@ -187,12 +187,12 @@ void DeRefVect3PP(ts_Actor* ts, int thread) {
 // Switches the mesh parts and static boxes of a layer (0 to 31) on.
 void Collision__EnableLayer(ts_Actor* ts, int thread) {
     int layer = ts_PopInt(ts, thread);
-    fn_8021D2EC(gCollision, layer, 1);
+    CCollisionMgr__SetLayer(gCollision, layer, 1);
 }
 
 void Collision__DisableLayer(ts_Actor* ts, int thread) {
     int layer = ts_PopInt(ts, thread);
-    fn_8021D2EC(gCollision, layer, 0);
+    CCollisionMgr__SetLayer(gCollision, layer, 0);
 }
 
 // Wraps an angle to -pi to pi. A value beyond 1000 gives 0.
@@ -297,7 +297,7 @@ void ScriptDrawSphere(ts_Actor* ts, int thread) {
     r.z = ts_PopFloat(ts, thread);
     float radius = ts_PopFloat(ts, thread);
     int color = ts_PopInt(ts, thread);
-    fn_801BDB9C(&r, color, radius);
+    DebugDraw__Sphere_801BDB9C(&r, color, radius);
 }
 
 // Debug line from a point in the direction of a heading. The colors are those of ScriptDrawSphere.
@@ -313,7 +313,7 @@ void ScriptDrawHeading(ts_Actor* ts, int thread) {
     Vec3f ahead(0.0f, 0.0f, length);
     Vec3f from(x, y, z);
     Vec3f to = from + ahead * rot;
-    fn_801BDA74(&from, &to, color);
+    DebugDraw__Line_801BDA74(&from, &to, color);
 }
 
 // Rotates a vector about x, then z, then y. Both arguments have z on top of the stack, first the angles, then the vector.

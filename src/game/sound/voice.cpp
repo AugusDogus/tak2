@@ -7,10 +7,10 @@
 extern "C" {
 extern const char voiceVtable[] asm("_vt.5Voice");
 
-int fn_8026849C(Voice* self);
+int Voice__IsLooped_8026849C(Voice* self);
 }
 
-extern "C" Voice* fn_80268384(Voice* self, SfxPlayer* player, SoundDef* def)
+extern "C" Voice* Voice__Construct(Voice* self, SfxPlayer* player, SoundDef* def)
 {
     self->state = kVoiceNew;
     self->channel = 0;
@@ -24,8 +24,8 @@ extern "C" Voice* fn_80268384(Voice* self, SfxPlayer* player, SoundDef* def)
     self->reverb = 0.0f;
     self->dry = 1.0f;
     self->pitch = 0.0f;
-    self->oneShot = fn_8026849C(self) ^ 1;
-    self->looped = fn_8026849C(self);
+    self->oneShot = Voice__IsLooped_8026849C(self) ^ 1;
+    self->looped = Voice__IsLooped_8026849C(self);
     self->retryDelay = 1000;
     self->locked = 0;
     self->nextRetry = 0;
@@ -38,15 +38,15 @@ extern "C" Voice* fn_80268384(Voice* self, SfxPlayer* player, SoundDef* def)
 
 Voice::~Voice() { Voice__StopChannel(this); }
 
-extern "C" SfxPlayer* fn_80268480(Voice* self) { return self->player; }
+extern "C" SfxPlayer* Voice__GetPlayer(Voice* self) { return self->player; }
 
-extern "C" SoundDef* fn_80268488(Voice* self) { return self->def; }
+extern "C" SoundDef* Voice__GetDef(Voice* self) { return self->def; }
 
-extern "C" char* fn_80268490(Voice* self) { return self->def->name; }
+extern "C" char* Voice__GetName(Voice* self) { return self->def->name; }
 
 // Whether the sample is looped.
-extern "C" int fn_8026849C(Voice* self) { return fn_8025E3D0((char*)(SoundDef*)self->def); }
+extern "C" int Voice__IsLooped_8026849C(Voice* self) { return SoundDef__IsLooped((char*)(SoundDef*)self->def); }
 
-extern "C" int fn_802684C0(Voice* self) { return self->channel != 0; }
+extern "C" int Voice__HasChannel(Voice* self) { return self->channel != 0; }
 
-extern "C" void fn_802684D8(Voice* self, SoundChannel* channel) { self->channel = channel; }
+extern "C" void Voice__SetChannel(Voice* self, SoundChannel* channel) { self->channel = channel; }

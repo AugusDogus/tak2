@@ -11,8 +11,8 @@ extern GP(char) lbl_804057DC[1];        // names of the only paths to draw, no l
 
 int CreateBoolVariable(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
 
-int fn_8026BE50(const char* a, const char* b);
-int fn_8026C088(PathManager* self, const char* name, unsigned mask, int kind);
+int Path__ComparePrefix(const char* a, const char* b);
+int PathManager__AddGroup(PathManager* self, const char* name, unsigned mask, int kind);
 PathGroup* PathGroup__Construct(PathGroup* self, const char* name, unsigned mask, int kind);
 void PathGroup__Destroy(PathGroup* self, int flags);
 void PathGroup__AddPath(PathGroup* self, PathData* data, SplinePath* track);
@@ -38,12 +38,12 @@ Path::~Path()
 }
 
 extern "C" {
-float CPath_GetLength(Path* self) { return self->length; }
+float CPath__GetLength(Path* self) { return self->length; }
 
 // Nonzero if the end of the path is joined to its start.
-int fn_8026BB24(Path* self) { return ((S32)self->flags >> 1) & 1; }
+int Path__IsClosed(Path* self) { return ((S32)self->flags >> 1) & 1; }
 
-void fn_8026BB30(Path* self, int measureHeight) { self->measureHeight = measureHeight; }
+void Path__SetMeasureHeight(Path* self, int measureHeight) { self->measureHeight = measureHeight; }
 
 float Path__DistanceSquared(Path* self, const Vec3f* a, const Vec3f* b)
 {
@@ -60,7 +60,7 @@ float Path__DistanceSquared(Path* self, const Vec3f* a, const Vec3f* b)
 
 // Squared distance from p to the segment a..b. `along` receives the place on the segment that is nearest to p, 0 at a and 1 at b;
 // it is not limited to that range.
-float fn_8026BBA8(Path* self, const Vec3f* p, const Vec3f* a, const Vec3f* b, F32* along)
+float Path__DistanceSquaredToSegment(Path* self, const Vec3f* p, const Vec3f* a, const Vec3f* b, F32* along)
 {
     Vec3f ab = *b - *a;
     Vec3f& side = ab;
@@ -100,7 +100,7 @@ static inline int ToLower(int c)
 }
 
 // Compares two names without regard to case up to the end of the shorter one: 0 if one starts with the other.
-extern "C" int fn_8026BE50(const char* a, const char* b)
+extern "C" int Path__ComparePrefix(const char* a, const char* b)
 {
     while (*a && *b) {
         if (ToLower(*a) != ToLower(*b)) return *b - *a;
@@ -117,7 +117,7 @@ PathManager::PathManager()
     unk_004 = 0;
     for (int i = 0; i < kMaxGroups; i++) groups[i] = 0;
     circuit = 0;
-    fn_8026C088(this, "CIRCUIT", kCircuitGroup, kPathKindBezier);
+    PathManager__AddGroup(this, "CIRCUIT", kCircuitGroup, kPathKindBezier);
     unk_088 = -1;
     unk_08C = 0;
     unk_090 = 0;
@@ -137,7 +137,7 @@ static inline GP(PathGroup)& Slot(GP(PathGroup)* groups, int i) { return groups[
 
 extern "C" {
 // Creates the path manager.
-void fn_8026C008() { gPathMgr = new PathManager; }
+void PathManager__CreateInstance() { gPathMgr = new PathManager; }
 
 PathManager* GetPathMgr() { return gPathMgr; }
 
@@ -149,7 +149,7 @@ void PathManager__DestroyInstance()
 
 // Adds a group for the paths whose names start with `name`. Fails (0) if a group with a bit of `mask` exists, for the kind -1, and
 // if all places are taken.
-int fn_8026C088(PathManager* self, const char* name, unsigned mask, int kind)
+int PathManager__AddGroup(PathManager* self, const char* name, unsigned mask, int kind)
 {
     int slot = -1;
     for (int i = 0; i < PathManager::kMaxGroups; i++) {
@@ -178,18 +178,18 @@ PathGroup* PathManager__FindGroup(PathManager* self, const char* name)
 {
     for (int i = 0; i < PathManager::kMaxGroups; i++) {
         if (self->groups[i]) {
-            if (!fn_8026BE50(name, self->groups[i]->name)) return self->groups[i];
+            if (!Path__ComparePrefix(name, self->groups[i]->name)) return self->groups[i];
         }
     }
     return 0;
 }
 
 // The mask of a group. The group must exist.
-int fn_8026C1CC(PathManager* self, const char* name) { return PathManager__FindGroup(self, name)->mask; }
+int PathManager__GetGroupMask(PathManager* self, const char* name) { return PathManager__FindGroup(self, name)->mask; }
 
 // Creates the paths of a level and the console variables that show them. Returns 0 if a path has no group; the text for that case is
 // made but not printed.
-int fn_8026C1F0(PathManager* self, PathDataTable* table)
+int PathManager__LoadPaths(PathManager* self, PathDataTable* table)
 {
     int ok = 1;
     if (!table) return 0;
@@ -210,7 +210,7 @@ int fn_8026C1F0(PathManager* self, PathDataTable* table)
         sprintf(buf, "Path%d", i);
         CreateBoolVariable(gConsole, "paths", buf, &lbl_803A8BF8[i], 0, -1, 0);
     }
-    CConsole_BindFloat(1.0f, gConsole, "paths", "arcLength", &lbl_804057D8, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, "paths", "arcLength", &lbl_804057D8, 0, 0, -1, 0);
     CreateBoolVariable(gConsole, "paths", "drawSplines", &lbl_804057D4, 0, -1, 0);
     CreateBoolVariable(gConsole, "paths", "drawSegments", &lbl_804057D0, 0, -1, 0);
     return ok;
@@ -231,7 +231,7 @@ Path* PathManager__FindPath(PathManager* self, const char* name, int groupMask)
 }
 
 // The mask of the group that holds a path, 0 if there is none.
-int fn_8026C43C(PathManager* self, Path* path)
+int PathManager__GetMaskOfPath(PathManager* self, Path* path)
 {
     if (path) {
         for (int i = 0; i < PathManager::kMaxGroups; i++) {
@@ -246,14 +246,14 @@ int fn_8026C43C(PathManager* self, Path* path)
 }
 
 // The path list of the first group whose first path has a name that starts with `name`.
-PathNode* fn_8026C4B0(PathManager* self, const char* name)
+PathNode* PathManager__FindFirstPath(PathManager* self, const char* name)
 {
     for (int i = 0; i < PathManager::kMaxGroups; i++) {
         PathGroup* group = self->groups[i];
         if (group) {
             PathNode* node = group->paths;
             if (node) {
-                if (!fn_8026BE50(name, node->path->name)) return node;
+                if (!Path__ComparePrefix(name, node->path->name)) return node;
             }
         }
     }
@@ -283,12 +283,12 @@ Path* PathManager__FindNearestPath(PathManager* self, const Vec3f* pos, int grou
 }
 
 // Sets Path::measureHeight of all paths in the groups of the mask.
-void fn_8026C61C(PathManager* self, int measureHeight, int groupMask)
+void PathManager__SetMeasureHeight(PathManager* self, int measureHeight, int groupMask)
 {
     for (int i = 0; i < PathManager::kMaxGroups; i++) {
         PathGroup* group = self->groups[i];
         if (group && (groupMask & group->mask)) {
-            for (PathNode* node = group->paths; node; node = node->next) fn_8026BB30(node->path, measureHeight);
+            for (PathNode* node = group->paths; node; node = node->next) Path__SetMeasureHeight(node->path, measureHeight);
         }
     }
 }
@@ -338,7 +338,7 @@ void PathGroup__AddPath(PathGroup* self, PathData* data, SplinePath* track)
 }
 
 // Draws the paths of the groups that are switched on in the console section "paths".
-void fn_8026C868(PathManager* self)
+void PathManager__DebugDraw(PathManager* self)
 {
     if (lbl_804057D0 || lbl_804057D4) {
         for (int i = 0; i < PathManager::kMaxGroups; i++) {

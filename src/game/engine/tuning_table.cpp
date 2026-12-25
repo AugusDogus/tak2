@@ -6,17 +6,17 @@
 extern "C" {
 // Each creates a variable `name` in the context of that name. unit: 0 real, 1 its reciprocal, 2 degrees, 3 reciprocal of degrees.
 int BindFloat(CConsole* console, const char* context, const char* name, F32* target, int unit, int flags, int changeEvent,
-              EventHandler* listener) asm("fn_801C29D8");
+              EventHandler* listener) asm("VarRealUnit__CreateWithUnit");
 int BindInt(CConsole* console, const char* context, const char* name, S32* target, int hex, int flags, int changeEvent,
-            EventHandler* listener) asm("fn_801C26E8");
+            EventHandler* listener) asm("VarInt__CreateSigned");
 int BindBool(CConsole* console, const char* context, const char* name, S32* target, int flags, int changeEvent,
              EventHandler* listener) asm("VarBool__Create");
 int BindString(CConsole* console, const char* context, const char* name, char* target, int size, int flags, int changeEvent,
-               EventHandler* listener) asm("fn_801C307C");
+               EventHandler* listener) asm("VarString__Create");
 int BindVector(CConsole* console, const char* context, const char* name, Vec3f* target, int normalize, int flags, int changeEvent,
-               EventHandler* listener) asm("fn_801C3164");
+               EventHandler* listener) asm("VarVector__Create");
 
-TuningTableList* fn_801CD958(TuningTableList* self)
+TuningTableList* TuningTableList__Construct(TuningTableList* self)
 {
     self->first = 0;
     return self;
@@ -45,7 +45,7 @@ TuningTable* TuningTable__FindByName(TuningTableList* self, const char* name, in
     return 0;
 }
 
-void fn_801CDA84(TuningTableList* self, TuningTable* table)
+void TuningTableList__Add(TuningTableList* self, TuningTable* table)
 {
     table->next = self->first;
     self->first = table;
@@ -81,21 +81,21 @@ void TuningTable__Load(TuningTable* self, const char* name, const char* director
         } else {
             strcpy(path, self->name);
         }
-        fn_801C1D78(gConsole, self->name);
-        fn_801C211C(gConsole, self->name, path);
+        CmdCon__RemoveContext(gConsole, self->name);
+        CmdCon__SetContextScriptPath(gConsole, self->name, path);
     } else {
         self->name = 0;
     }
     self->Register();
     if (self->name) {
-        CConsole_ExecVarFile(gConsole, self->name);
-        fn_801C1D78(gConsole, self->name);
+        CConsole__ExecVarFile(gConsole, self->name);
+        CmdCon__RemoveContext(gConsole, self->name);
     }
 }
 
 // The functions below set a value to its default and give it a name in the file. The limits are not used.
 // changeEvent: sent to the table when the console changes the value, -1 for none.
-void CTuningSet_BindFloat(TuningTable* self, F32* target, const char* name, float value, float min, float max, int changeEvent)
+void CTuningSet__BindFloat(TuningTable* self, F32* target, const char* name, float value, float min, float max, int changeEvent)
 {
     *target = value;
     if (self->name) BindFloat(gConsole, self->name, name, target, 0, 0, changeEvent, self);

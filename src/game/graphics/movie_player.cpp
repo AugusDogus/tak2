@@ -12,11 +12,11 @@ enum {
     kThreadStackSize = 0x8000,
     kThreadPriority = 20
 };
-enum { kDrawQuads = 5 };                // primitive of fn_802B8FE0
+enum { kDrawQuads = 5 };                // primitive of VertexStream__Draw
 enum { kBinkSurface32A = 5 };           // pixel format of BinkCopyToBuffer: 32 bits with alpha
 enum { kMovieTextureFormat = 0x1C };    // TextureDesc::format
 
-// Asked after each frame, with the context given to fn_80238D98: nonzero stops the movie.
+// Asked after each frame, with the context given to MoviePlayer__Play: nonzero stops the movie.
 typedef int (*SkipTest)(void* context);
 // Gives the text to show for a FileError.
 typedef const char* (*DiscErrorText)(int error);
@@ -48,7 +48,7 @@ struct DiscMessage {
     DiscMessage()
     {
         background.AddChild(&text);
-        background.SetTexture(((Font*)fn_802C792C())->textures, kNoImage, 0, 1, 1);
+        background.SetTexture(((Font*)DefaultFont__Get())->textures, kNoImage, 0, 1, 1);
         background.SetCornerColor(0, 0.0f, 0.0f, 0.0f, 1.0f);
         background.SetCornerColor(1, 0.0f, 0.0f, 0.0f, 1.0f);
         background.SetCornerColor(2, 0.0f, 0.0f, 0.0f, 1.0f);
@@ -96,24 +96,24 @@ void GXInvalidateTexAll();
 
 Bink* OpenBink(const char* path, int flags) asm("BinkOpen");
 void CloseBink(Bink* movie) asm("BinkClose");
-U16 NewTextureId() asm("fn_802BEF4C");
+U16 NewTextureId() asm("TexBind__Alloc");
 void* TextureImage(int id) asm("TexBind__GetImageData");
-void ClearFrame(int flags, Color* color, F32* rect) asm("fn_802B39F8");
+void ClearFrame(int flags, Color* color, F32* rect) asm("Gfx__Clear");
 
-int fn_80238F54();
-void fn_8023960C();
+int MoviePlayer__ThreadMain();
+void MoviePlayer__SetupRendering();
 }
 
 // Stops the program. The word is not a valid instruction.
 #define TRAP() asm volatile (".long 1")
 
 // Memory functions of the Bink library.
-extern "C" void* fn_80238B2C(int size) { return MemAlloc(size, 32); }
+extern "C" void* MoviePlayer__BinkAlloc(int size) { return MemAlloc(size, 32); }
 
-extern "C" int fn_80238B50(void* memory) { return MemFree(memory); }
+extern "C" int MoviePlayer__BinkFree(void* memory) { return MemFree(memory); }
 
 // Gives Bink ARAM behind the samples of the game. It is never freed: each movie starts again at the same address.
-extern "C" int fn_80238B70(int size)
+extern "C" int MoviePlayer__AllocAram(int size)
 {
     int address = lbl_80405FDC;
     if (address == -1) TRAP();
@@ -122,18 +122,18 @@ extern "C" int fn_80238B70(int size)
     return address;
 }
 
-extern "C" void fn_80238B9C() {}
+extern "C" void MoviePlayer__FreeAram() {}
 
 // Constructor and destructor of the player, which has no members.
-extern "C" void* fn_80238BA0(void* self) { return self; }
+extern "C" void* MoviePlayer__Construct(void* self) { return self; }
 
-extern "C" void fn_80238BA4(void* self, int flags)
+extern "C" void MoviePlayer__Destroy(void* self, int flags)
 {
     if (flags & 1) ::operator delete(self);
 }
 
 // Makes the path on the disc from the name of a movie.
-extern "C" void fn_80238BCC(const char* name, char* path)
+extern "C" void MoviePlayer__BuildPath(const char* name, char* path)
 {
     strcpy(path, "data_gcn/fmv/");
     strcat(path, name);
@@ -145,24 +145,24 @@ extern "C" void fn_80238BCC(const char* name, char* path)
 }
 
 // Whether a movie is on the disc.
-extern "C" int fn_80238C4C(const char* name)
+extern "C" int MoviePlayer__MovieExists(const char* name)
 {
     char path[0x80];
-    fn_80238BCC(name, path);
+    MoviePlayer__BuildPath(name, path);
     return DVDConvertPathToEntrynum(path) != -1;
 }
 
 // Sets up the Bink library and the render states for movies.
-extern "C" int fn_80238C88(void* self, DiscErrorText errorText, float volume)
+extern "C" int MoviePlayer__Open(void* self, DiscErrorText errorText, float volume)
 {
-    BinkSoundMemory memory = { fn_80238B70, fn_80238B9C };
-    RADSetMemory((void*)fn_80238B2C, (void*)fn_80238B50);
+    BinkSoundMemory memory = { MoviePlayer__AllocAram, MoviePlayer__FreeAram };
+    RADSetMemory((void*)MoviePlayer__BinkAlloc, (void*)MoviePlayer__BinkFree);
     lbl_80405FD0 = volume;
     lbl_80405FDC = -1;
     lbl_80405FD4 = 0;
     BinkSetSoundSystem((void*)BinkOpenNGCSound, &memory);
     lbl_80405FD8 = 0;
-    fn_8023960C();
+    MoviePlayer__SetupRendering();
     lbl_80405FE0 = errorText;
     GXFlush();
     GXDisableBreakPt();
@@ -170,8 +170,8 @@ extern "C" int fn_80238C88(void* self, DiscErrorText errorText, float volume)
     return 1;
 }
 
-// Ends the last frame and takes back the matrices of fn_8023960C.
-extern "C" void fn_80238D28(void* self)
+// Ends the last frame and takes back the matrices of MoviePlayer__SetupRendering.
+extern "C" void MoviePlayer__Close(void* self)
 {
     char* read;
     char* write;
@@ -179,25 +179,25 @@ extern "C" void fn_80238D28(void* self)
     GXGetFifoPtrs(gScreenWidth.fifo, &read, &write);
     GXEnableBreakPt(write);
     gfxFifoHangCheck(0);
-    fn_802BA2C4(kMatrixStack_Projection);
+    MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Pop();
-    fn_802BA2C4(kMatrixStack_Model);
+    MatrixStack__Select(kMatrixStack_Model);
     MatrixStack__Pop();
-    fn_802B23A0(0);
-    fn_802BA2C4(kMatrixStack_Texture);
+    TextureStageState__SelectStage(0);
+    MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__Pop();
 }
 
 // Plays a movie to its end and watches the disc drive meanwhile. failed is set if the thread cannot be created or if the
 // drive reports an error before the movie is open.
-extern "C" int fn_80238D98(void* self, const char* name, S32* failed, SkipTest skip, void* context)
+extern "C" int MoviePlayer__Play(void* self, const char* name, S32* failed, SkipTest skip, void* context)
 {
     char path[0x80];
     OSThread thread;
     void* result[2];
     lbl_80405FDC = (lbl_80405794->aramTop + 31) & ~31;
     *failed = 0;
-    fn_80238BCC(name, path);
+    MoviePlayer__BuildPath(name, path);
     lbl_80405FBC = path;
     lbl_80405FC0 = skip;
     lbl_80405FC4 = context;
@@ -205,7 +205,7 @@ extern "C" int fn_80238D98(void* self, const char* name, S32* failed, SkipTest s
     lbl_80405FCC = 0;
 
     char* stack = (char*)MemAlloc(kThreadStackSize, 8);
-    if (!OSCreateThread(&thread, (void*)fn_80238F54, 0, stack + kThreadStackSize, kThreadStackSize, kThreadPriority, 0)) {
+    if (!OSCreateThread(&thread, (void*)MoviePlayer__ThreadMain, 0, stack + kThreadStackSize, kThreadStackSize, kThreadPriority, 0)) {
         MemFree(stack);
         *failed = 1;
         return 0;
@@ -215,7 +215,7 @@ extern "C" int fn_80238D98(void* self, const char* name, S32* failed, SkipTest s
         if (OSIsThreadTerminated(&thread)) {
             OSJoinThread(&thread, result);
             MemFree(stack);
-            if (lbl_80405FD8) fn_802BF038(lbl_80405FD8, 0);
+            if (lbl_80405FD8) TexBind__Release(lbl_80405FD8, 0);
             lbl_80405FD8 = 0;
             return 1;
         }
@@ -224,7 +224,7 @@ extern "C" int fn_80238D98(void* self, const char* name, S32* failed, SkipTest s
             OSCancelThread(&thread);
             if (lbl_80405FD4) CloseBink(lbl_80405FD4);
             lbl_80405FD4 = 0;
-            if (lbl_80405FD8) fn_802BF038(lbl_80405FD8, 0);
+            if (lbl_80405FD8) TexBind__Release(lbl_80405FD8, 0);
             lbl_80405FD8 = 0;
             *failed = 1;
             return 1;
@@ -238,16 +238,16 @@ extern "C" int fn_80238D98(void* self, const char* name, S32* failed, SkipTest s
 
 // The movie thread: draws the movie as a textured quad, in the middle of the screen if it is smaller, until it ends or the
 // skip test stops it. After a read error it shows a message until the drive is ready, then plays the movie from the start.
-extern "C" int fn_80238F54()
+extern "C" int MoviePlayer__ThreadMain()
 {
-    fn_802992A8(1);                     // clock steps of 1/60 s
+    Clock__SetSingleStepLength(1);                     // clock steps of 1/60 s
     lbl_80405FD4 = OpenBink(lbl_80405FBC, 0);
     if (!lbl_80405FD4) return 0;
     BinkSetVolume(lbl_80405FD4, 0, (int)(lbl_80405FD0 * 32768.0f));
     int width = lbl_80405FD4->width;
     int height = lbl_80405FD4->height;
     if (lbl_80405FD8) {
-        fn_802BF038(lbl_80405FD8, 0);
+        TexBind__Release(lbl_80405FD8, 0);
         lbl_80405FD8 = 0;
     }
     lbl_80405FD8 = NewTextureId();
@@ -257,7 +257,7 @@ extern "C" int fn_80238F54()
     desc.format = kMovieTextureFormat;
     desc.width = width;
     desc.height = height;
-    fn_802BF5E4(lbl_80405FD8, 0, &desc, 1);
+    TexBind__Create(lbl_80405FD8, 0, &desc, 1);
     void* image = TextureImage(lbl_80405FD8);
     int imageSize = TexBind__GetImageSize(lbl_80405FD8);
     TextureStageState__SetupStage(0, 1, lbl_80405FD8, 2, 0, 0, 1);
@@ -290,7 +290,7 @@ extern "C" int fn_80238F54()
         BinkCopyToBuffer(lbl_80405FD4, image, width * 4, height, 0, 0, kBinkSurface32A);
         DCFlushRange(image, imageSize);
         GXInvalidateTexAll();
-        fn_802B8FE0(kDrawQuads, 0, 4);
+        VertexStream__Draw(kDrawQuads, 0, 4);
         gfxFifoHangCheck(1);
         if (lbl_80405FD4->frameNum == lbl_80405FD4->frames) {
             CloseBink(lbl_80405FD4);
@@ -318,12 +318,12 @@ extern "C" int fn_80238F54()
             DiscMessage* message = new DiscMessage;
             while (lbl_80405FC8) {
                 ClearFrame(3, &black, 0);
-                fn_8029EBC0();
+                EffectHandle__SwapBuffers();
                 message->text.SetText(lbl_80405FE0(lbl_80405FC8));
                 message->background.Draw();
                 UiAnimator__UpdateAll(33.333336f);
-                fn_802D2420();
-                fn_8029EBE8();
+                MenuItem__DrawQueued();
+                EffectHandle__DrawAll();
                 gfxFifoHangCheck(1);
             }
             DVDCancel(&file);
@@ -332,7 +332,7 @@ extern "C" int fn_80238F54()
             lbl_80405FD4 = OpenBink(lbl_80405FBC, 0);
             if (!lbl_80405FD4) return 0;
             BinkSetVolume(lbl_80405FD4, 0, (int)(lbl_80405FD0 * 32768.0f));
-            fn_8023960C();
+            MoviePlayer__SetupRendering();
             TextureStageState__SetupStage(0, 1, lbl_80405FD8, 2, 0, 0, 1);
         } else {
             while (BinkWait(lbl_80405FD4)) {}
@@ -340,18 +340,18 @@ extern "C" int fn_80238F54()
     }
 }
 
-// Sets the matrices, render states and vertex arrays for the quad. The matrices are pushed, fn_80238D28 pops them.
-extern "C" void fn_8023960C()
+// Sets the matrices, render states and vertex arrays for the quad. The matrices are pushed, MoviePlayer__Close pops them.
+extern "C" void MoviePlayer__SetupRendering()
 {
-    fn_802BA2C4(kMatrixStack_Projection);
+    MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Push();
     MatrixStack__LoadIdentity();
     MatrixStack__Ortho(0.0f, 1.0f, 0.0f, 1.0f, -1.0f, 1.0f);
-    fn_802BA2C4(kMatrixStack_Model);
+    MatrixStack__Select(kMatrixStack_Model);
     MatrixStack__Push();
     MatrixStack__LoadIdentity();
-    fn_802B23A0(0);
-    fn_802BA2C4(kMatrixStack_Texture);
+    TextureStageState__SelectStage(0);
+    MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__Push();
     MatrixStack__LoadIdentity();
     RenderState__Change(kRenderState_CullMode, 2);

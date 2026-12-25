@@ -37,14 +37,14 @@ extern char lbl_8038B1E0[];             // vtable of LensFlare
 
 // Bind a value to a console variable.
 int BindBool(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
-int BindVec3(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("fn_801C3164");
+int BindVec3(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
 
-int fn_802F34BC(LensFlare* self, const LensFlareDef* defs, unsigned count);
+int LensFlare__CreateElements(LensFlare* self, const LensFlareDef* defs, unsigned count);
 int LensFlare__SetEnabled(LensFlare* self, unsigned on);
-void fn_802F372C(LensFlare* self, int texture);
-void fn_802F3884(LensFlare* self, float facing, float closeness);
-void fn_802F3990(LensFlare* self);
-float fn_802F41D8(PerlinNoise* noise, float x);
+void LensFlare__CreateBlindSprite(LensFlare* self, int texture);
+void LensFlare__UpdateBlindSprite(LensFlare* self, float facing, float closeness);
+void LensFlare__HideBlindSprite(LensFlare* self);
+float PerlinNoise__Noise1(PerlinNoise* noise, float x);
 }
 
 static inline Vec2f& HalfSize(LensFlareElement* self) { return *(Vec2f*)&self->halfWidth; }
@@ -61,7 +61,7 @@ FlareElement::~FlareElement() {}
 extern "C" {
 
 // Sets the element up and creates its sprite in the current texture set.
-void fn_802F1B8C(LensFlareElement* self, const LensFlareDef* def, float aspect)
+void LensFlareElement__Init(LensFlareElement* self, const LensFlareDef* def, float aspect)
 {
     self->texture = def->texture;
     self->colors[0].r = def->color.r;
@@ -82,12 +82,12 @@ void fn_802F1B8C(LensFlareElement* self, const LensFlareDef* def, float aspect)
     self->alpha = (float)def->color.a * (1.0f / 255.0f);
     self->shownAlpha = 0.0f;
     self->threshold = def->threshold;
-    self->sprite = fn_8029F2E4(self->texture, kFlareGroup, kFlarePriority, kFlareQuad, self->corners, self->texCoords,
+    self->sprite = EffectHandle__Create(self->texture, kFlareGroup, kFlarePriority, kFlareQuad, self->corners, self->texCoords,
                                self->colors, -1);
 }
 
 // Places the element around (x, y), turns its texture and fades towards `alpha` by at most 7 per second.
-void fn_802F1CC8(LensFlareElement* self, float x, float y, float cosine, float sine, float scale, float alpha)
+void LensFlareElement__Update(LensFlareElement* self, float x, float y, float cosine, float sine, float scale, float alpha)
 {
     Vec2f half;
     half = HalfSize(self) * scale;
@@ -113,7 +113,7 @@ void fn_802F1CC8(LensFlareElement* self, float x, float y, float cosine, float s
         self->shownAlpha += change;
         self->colors[0].a = self->colors[1].a = self->colors[2].a = self->colors[3].a = (int)(self->shownAlpha * 255.0f);
     }
-    fn_8029F578(self->sprite, kFlareGroup, kFlarePriority, kFlareQuad, 0, 0, self->colors);
+    EffectHandle__Update(self->sprite, kFlareGroup, kFlarePriority, kFlareQuad, 0, 0, self->colors);
 }
 
 // Makes the element transparent at once.
@@ -121,13 +121,13 @@ void LensFlareElement__HideEffect(LensFlareElement* self)
 {
     self->shownAlpha = 0.0f;
     self->colors[0].a = self->colors[1].a = self->colors[2].a = self->colors[3].a = 0;
-    fn_8029F578(self->sprite, kFlareGroup, kFlarePriority, kFlareQuad, 0, 0, self->colors);
+    EffectHandle__Update(self->sprite, kFlareGroup, kFlarePriority, kFlareQuad, 0, 0, self->colors);
 }
 
 inline void* operator new(unsigned, void* p) { return p; }
 
 // Constructor.
-LensFlare* fn_802F1F68(LensFlare* self)
+LensFlare* LensFlare__Construct(LensFlare* self)
 {
     OFF(char*, self, 0x08) = lbl_8038B1E0;
     new (&self->seeThrough) Array<S32>(1, 1);
@@ -156,7 +156,7 @@ inline LevelObject::~LevelObject() {}
 
 LensFlare::~LensFlare()
 {
-    if (textureSet) fn_8029FA4C(kFlareGroup);
+    if (textureSet) EffectHandle__ReleaseGroup(kFlareGroup);
     delete[] (FlareElement*)elements;
     if (blindSprite) EffectHandle__Release((void*)blindSprite);
 }
@@ -164,7 +164,7 @@ LensFlare::~LensFlare()
 extern "C" {
 
 // Loads the textures of the elements.
-int fn_802F2118(LensFlare* self, const char* database)
+int LensFlare__LoadTextures(LensFlare* self, const char* database)
 {
     if (database == 0) return 0;
     self->textureSet = dblLoad(database, 0, 0);
@@ -176,20 +176,20 @@ int fn_802F2118(LensFlare* self, const char* database)
 int LensFlare__ExecuteScript(LensFlare* self, char* file, const LensFlareDef* defs, int count)
 {
     char* section = "flare";
-    fn_801C211C(gConsole, section, file);
+    CmdCon__SetContextScriptPath(gConsole, section, file);
     BindBool(gConsole, section, "enabled", &self->enabled, 0, -1, 0);
     BindVec3(gConsole, section, "Source", &self->Source, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "blindCone", &self->blindCone, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "blindCone", &self->blindCone, 0, 0, -1, 0);
     if (file != 0 && file[0] != '\0') {
-        CConsole_ExecVarFile(gConsole, section);
-        fn_801C1D78(gConsole, section);
+        CConsole__ExecVarFile(gConsole, section);
+        CmdCon__RemoveContext(gConsole, section);
     }
     if (self->enabled == 0) return 1;
     if (defs == 0) {
         count = lbl_80405958;
         defs = lbl_803A9718;
     }
-    return fn_802F34BC(self, defs, count);
+    return LensFlare__CreateElements(self, defs, count);
 }
 
 }
@@ -271,7 +271,7 @@ void LensFlare::Draw(const Mtx44& view)
     else {
         float speed = (camera - lastCamera).Length() / (gTime.time - lastTime) / flickerSpeed;
         if (speed > 1.0f) speed = 1.0f;
-        pulse = Abs(fn_802F41D8(&lbl_803E03C4, gTime.time * flickerRate)) * flickerAmount + (1.0f - speed);
+        pulse = Abs(PerlinNoise__Noise1(&lbl_803E03C4, gTime.time * flickerRate)) * flickerAmount + (1.0f - speed);
         if (pulse > 1.0f) pulse = 1.0f;
     }
     for (unsigned i = 0; i < count; i++) {
@@ -280,16 +280,16 @@ void LensFlare::Draw(const Mtx44& view)
         float y = dy * k + 0.5f;
         float size;
         if (!elements[i].sizeVaries) size = 1.0f;
-        else size = fn_80307E38((elements[i].maxSize - elements[i].minSize) * (fade * fade * fade) + elements[i].minSize,
+        else size = Clampf((elements[i].maxSize - elements[i].minSize) * (fade * fade * fade) + elements[i].minSize,
                                 elements[i].minSize, elements[i].maxSize);
         float alpha;
         if (blocked) alpha = 0.0f;
-        else alpha = fn_80307E38((elements[i].maxAlpha - elements[i].minAlpha) * fade + elements[i].minAlpha,
+        else alpha = Clampf((elements[i].maxAlpha - elements[i].minAlpha) * fade + elements[i].minAlpha,
                                  elements[i].minAlpha, elements[i].maxAlpha) * pulse;
-        fn_802F1CC8(&elements[i], x, y, cosine, sine, size, alpha);
+        LensFlareElement__Update(&elements[i], x, y, cosine, sine, size, alpha);
     }
-    if (blocked) fn_802F3990(this);
-    else fn_802F3884(this, facing, 1.0f - off);
+    if (blocked) LensFlare__HideBlindSprite(this);
+    else LensFlare__UpdateBlindSprite(this, facing, 1.0f - off);
     lastCamera = camera;
     lastTime = gTime.time;
 }
@@ -304,7 +304,7 @@ static inline int Larger(int a, int b)
 extern "C" {
 
 // Creates the elements and the white screen; 0 without textures or definitions.
-int fn_802F34BC(LensFlare* self, const LensFlareDef* defs, unsigned count)
+int LensFlare__CreateElements(LensFlare* self, const LensFlareDef* defs, unsigned count)
 {
     if (count == 0 || defs == 0 || self->textureSet == 0) return 0;
     self->count = count;
@@ -319,13 +319,13 @@ int fn_802F34BC(LensFlare* self, const LensFlareDef* defs, unsigned count)
             def.color.b = Larger(def.color.b * 2, 0xff);
             def.color.a = Larger(def.color.a * 2, 0xff);
         }
-        fn_802F1B8C(&self->elements[i], &def, lbl_80406404);
+        LensFlareElement__Init(&self->elements[i], &def, lbl_80406404);
     }
-    fn_802F372C(self, 0);
+    LensFlare__CreateBlindSprite(self, 0);
     return 1;
 }
 
-// Shows or hides all elements. The white screen is hidden with them, but fn_802F3884 has to show it.
+// Shows or hides all elements. The white screen is hidden with them, but LensFlare__UpdateBlindSprite has to show it.
 int LensFlare__SetEnabled(LensFlare* self, unsigned on)
 {
     if (self->shown != on) {
@@ -341,7 +341,7 @@ int LensFlare__SetEnabled(LensFlare* self, unsigned on)
 }
 
 // Creates the white screen, hidden. It shows the middle of the texture.
-void fn_802F372C(LensFlare* self, int texture)
+void LensFlare__CreateBlindSprite(LensFlare* self, int texture)
 {
     Color colors[4];
     memset(colors, 0, sizeof(colors));
@@ -357,13 +357,13 @@ void fn_802F372C(LensFlare* self, int texture)
     texCoords[1].Set(center.x + half.x, center.y - half.y);
     texCoords[2].Set(center.x + half.x, center.y + half.y);
     texCoords[3].Set(center.x - half.x, center.y + half.y);
-    self->blindSprite = fn_8029F2E4(texture, kBlindGroup, kFlarePriority, kBlindQuad, corners, texCoords, colors, -1);
+    self->blindSprite = EffectHandle__Create(texture, kBlindGroup, kFlarePriority, kBlindQuad, corners, texCoords, colors, -1);
     EffectHandle__SetFrontPriority(self->blindSprite);
 }
 
 // Makes the screen white when the camera looks into the source: `facing` is the cosine of the angle to it, `closeness` goes
 // from 0 (behind the camera) to 1 (straight ahead).
-void fn_802F3884(LensFlare* self, float facing, float closeness)
+void LensFlare__UpdateBlindSprite(LensFlare* self, float facing, float closeness)
 {
     if (facing < 0.0f || closeness < self->blindCone) {
         EffectHandle__SetFrontPriority(self->blindSprite);
@@ -379,10 +379,10 @@ void fn_802F3884(LensFlare* self, float facing, float closeness)
     colors[2] = colors[0];
     colors[3] = colors[0];
     EffectHandle__ClearFrontPriority(self->blindSprite);
-    fn_8029F578(self->blindSprite, kBlindGroup, kFlarePriority, kBlindQuad, 0, 0, colors);
+    EffectHandle__Update(self->blindSprite, kBlindGroup, kFlarePriority, kBlindQuad, 0, 0, colors);
 }
 
 // Hides the white screen.
-void fn_802F3990(LensFlare* self) { EffectHandle__SetFrontPriority(self->blindSprite); }
+void LensFlare__HideBlindSprite(LensFlare* self) { EffectHandle__SetFrontPriority(self->blindSprite); }
 
 }

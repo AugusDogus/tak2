@@ -4,8 +4,8 @@
 #include "game/variables.h"
 
 extern "C" {
-Variable* fn_801C63BC(VariableContext* self, const char* name);
-int fn_801C6488(VariableContext* self, const char* name);
+Variable* VariableContext__FindVariable(VariableContext* self, const char* name);
+int VariableContext__FindVariableIndex(VariableContext* self, const char* name);
 void fn_801C6544(VariableContext* self);
 }
 
@@ -62,9 +62,9 @@ extern "C" int VariableContext__SetScriptPath(VariableContext* self, const char*
 }
 
 // Adds a variable; 0 if the context has one of that name.
-extern "C" int fn_801C6260(VariableContext* self, Variable* variable)
+extern "C" int VariableContext__AddVariable(VariableContext* self, Variable* variable)
 {
-    if (fn_801C63BC(self, variable->GetName())) return 0;
+    if (VariableContext__FindVariable(self, variable->GetName())) return 0;
     int added = self->variables.Add(variable);
     fn_801C6544(self);
     return added;
@@ -74,15 +74,15 @@ extern "C" int fn_801C6260(VariableContext* self, Variable* variable)
 extern "C" void fn_801C63AC(VariableContext* self) { self->variables.r->f14 = 1; }
 
 // The variable of that name, null if there is none.
-extern "C" Variable* fn_801C63BC(VariableContext* self, const char* name)
+extern "C" Variable* VariableContext__FindVariable(VariableContext* self, const char* name)
 {
-    int i = fn_801C6488(self, name);
+    int i = VariableContext__FindVariableIndex(self, name);
     if (i < 0) return 0;
     return self->variables.At(i);
 }
 
 // Walks through the variables: returns number *next and advances it, null at the end.
-extern "C" Variable* fn_801C6424(VariableContext* self, int* next)
+extern "C" Variable* VariableContext__NextVariable(VariableContext* self, int* next)
 {
     if (*next >= self->variables.r->count) return 0;
     int i = *next;
@@ -91,7 +91,7 @@ extern "C" Variable* fn_801C6424(VariableContext* self, int* next)
 }
 
 // Index of the variable of that name, ignoring case, or -1.
-extern "C" int fn_801C6488(VariableContext* self, const char* name)
+extern "C" int VariableContext__FindVariableIndex(VariableContext* self, const char* name)
 {
     for (int i = 0; i < self->variables.Count(); i++)
         if (!strcasecmp(self->variables.At(i)->GetName(), name)) return i;
@@ -102,7 +102,7 @@ extern "C" int fn_801C6488(VariableContext* self, const char* name)
 extern "C" void fn_801C6544(VariableContext* self) {}
 
 // Records the address of a value. The global context records each address only once. The name is not used.
-extern "C" void fn_801C6548(VariableContext* self, void* target, const char* name)
+extern "C" void VariableContext__AddTarget(VariableContext* self, void* target, const char* name)
 {
     if (self->checkTargets) {
         for (int i = 0; i < self->targets->Count(); i++)
@@ -114,7 +114,7 @@ extern "C" void fn_801C6548(VariableContext* self, void* target, const char* nam
 }
 
 // Address of value i, null if there is none.
-extern "C" void* fn_801C66B0(VariableContext* self, unsigned i)
+extern "C" void* VariableContext__GetTarget(VariableContext* self, unsigned i)
 {
     if (i >= self->targets->count) return 0;
     return self->targets->At(i);

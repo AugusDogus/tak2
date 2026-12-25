@@ -70,41 +70,41 @@ enum {
 extern "C" {
 extern F32 lbl_80406F70;                // pi / 2
 
-void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("fn_80215348");
+void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 
-void CEnemy_SetState(CEnemy* self, int state);
-void fn_800B6808(CEnemy* self, int phase);
-void fn_800B6A34(CEnemy* self, int phasing);
-int fn_800B7140(CEnemy* self, int anim);
-int fn_800B740C(CEnemy* self);
-int fn_800B74C4(CEnemy* self);
-int fn_800B751C(CEnemy* self);
-int fn_800B75CC(CEnemy* self);
-int fn_800B76AC(CEnemy* self);
-int fn_800B7704(CEnemy* self);
-int fn_800B78E0(CEnemy* self);
-int fn_800B7994(CEnemy* self);
-int fn_800B7A1C(CEnemy* self, int anim);
+void CEnemy__SetState(CEnemy* self, int state);
+void CEnemy__SetPhase(CEnemy* self, int phase);
+void CEnemy__StartPhasing(CEnemy* self, int phasing);
+int CEnemy__IsShieldBreakAnim(CEnemy* self, int anim);
+int CEnemy__HitByGrapnelBola(CEnemy* self);
+int CEnemy__HitByMervBola(CEnemy* self);
+int CEnemy__HitByStun(CEnemy* self);
+int CEnemy__HitByBola(CEnemy* self);
+int CEnemy__HitByBindBola(CEnemy* self);
+int CEnemy__HitBySkull(CEnemy* self);
+int CEnemy__ReactInSpecialState(CEnemy* self);
+int CEnemy__BreakPhasingOrShield(CEnemy* self);
+int CEnemy__LoseShieldToAnim(CEnemy* self, int anim);
 }
 
 static inline int CurrentAnim(const CActor* actor) { return actor->ts->threads[TS_THREAD_ANIM]->label; }
 // Two tests of a value side by side would be merged into one range test.
 static inline int HasState(const CEnemy* enemy, int state) { return enemy->state == state; }
 static inline int HasKind(const CEnemy* enemy, int kind) { return enemy->kind == kind; }
-static inline int HasShield(CEnemy* enemy) { return fn_800B6218((char*)enemy); }
+static inline int HasShield(CEnemy* enemy) { return CEnemy__HasShield((char*)enemy); }
 static inline void TakeDamage(CEnemy* enemy, float damage) { enemy->health -= damage; }
-static inline void DropShield(CEnemy* enemy) { fn_800B607C((char*)enemy); }
+static inline void DropShield(CEnemy* enemy) { CEnemy__DropShield((char*)enemy); }
 static inline void KillEffect(U32& id)
 {
     if (id != 0) {
-        ParticleEmitter_Kill((void*)id);
+        ParticleEmitter__Kill((void*)id);
         id = 0;
     }
 }
 
 extern "C" {
 // Does nothing while stateLocked is set. A puffer that holds the avatar only dies or changes to kEnemyStateSpecialA.
-void CEnemy_SetState(CEnemy* self, int state)
+void CEnemy__SetState(CEnemy* self, int state)
 {
     if (self->stateLocked) return;
     if (self->kind == ENEMY_PUFFER && self->holding && state != kEnemyStateDying && state != kEnemyStateSpecialA) return;
@@ -116,10 +116,10 @@ void CEnemy_SetState(CEnemy* self, int state)
     }
     self->busy = 0;
     self->stateFlags = 0;
-    fn_800B6808(self, 0);
+    CEnemy__SetPhase(self, 0);
     self->state = state;
     self->stateTime = gTime.prevTime;
-    if (self->group) self->groupCount = fn_800DA568((char*)(void*)self->group, state, -1);
+    if (self->group) self->groupCount = EnemyGroup__CountInState((char*)(void*)self->group, state, -1);
     else self->groupCount = 0;
     switch (self->state) {
     case kEnemyStateJumpToPoint:
@@ -152,11 +152,11 @@ void Enemy_SetStateByName(CEnemy* self, const char* name, CEnemy* partner, const
     } else if (strcasecmp(name, "idle") == 0) {
         state = kEnemyStateIdle;
     }
-    if (state != -1) CEnemy_SetState(self, state);
+    if (state != -1) CEnemy__SetState(self, state);
 }
 
 // Sets statePhase and keeps the old one.
-void fn_800B6808(CEnemy* self, int phase)
+void CEnemy__SetPhase(CEnemy* self, int phase)
 {
     int old = self->statePhase;
     if (phase == old) return;
@@ -168,35 +168,35 @@ void fn_800B6808(CEnemy* self, int phase)
     OFF(S32, self, 0x93C) = old;
 }
 
-void fn_800B6830(CEnemy* self, CEnemy* partner) { self->partner = partner; }
+void CEnemy__SetPartner(CEnemy* self, CEnemy* partner) { self->partner = partner; }
 
-void fn_800B6838(CEnemy* self, int event) { self->event = event; }
+void CEnemy__SetEvent(CEnemy* self, int event) { self->event = event; }
 
 // Applies the movement that the state asked for: the speed ahead, and one turn to or by wantedYaw.
-void fn_800B6840(CEnemy* self)
+void CEnemy__ApplyMovement(CEnemy* self)
 {
-    if (self->moveOn && self->wantedSpeed != 0.0f) CMover_MoveForward(self, self->wantedSpeed);
+    if (self->moveOn && self->wantedSpeed != 0.0f) CMover__MoveForward(self, self->wantedSpeed);
     if (self->turnOn) {
-        if (self->unk_A28) fn_80205B5C(self, self->wantedYaw, self->unk_A34, 0.0f);
-        else fn_802062BC(self, self->wantedYaw, self->unk_A34, 0.0f);
+        if (self->unk_A28) CSimple__RotateToYAngle(self, self->wantedYaw, self->unk_A34, 0.0f);
+        else CSimple__RotateToYAngleRelative(self, self->wantedYaw, self->unk_A34, 0.0f);
         self->turnOn = 0;
     }
 }
 
 // Follows the alpha of a phasing enemy: it is drawn as a hologram below 0.4 and has no collision while it is invisible.
-void fn_800B68E0(CEnemy* self)
+void CEnemy__UpdatePhasing(CEnemy* self)
 {
     switch (self->phasingState) {
     case kPhasingToHalf:
         if (!(self->ts->alpha > 0.4f)) Instance__SetHolographic(self->ts, 1);
         if (self->ts->alpha == 0.35f) {
-            if (!Cast__IsProtagonist(self)) fn_802523D0(self);
+            if (!Cast__IsProtagonist(self)) CProtagonist__EnableCollision(self);
             self->phasingState = kPhasingHalf;
         }
         break;
     case kPhasingToInvisible:
         if (!(Abs(self->ts->alpha) >= 0.001f)) {
-            if (Cast__IsProtagonist(self)) fn_80252418(self);
+            if (Cast__IsProtagonist(self)) CProtagonist__DisableCollision(self);
             self->phasingState = kPhasingInvisible;
             self->ts->alpha = 0.0f;
         }
@@ -204,7 +204,7 @@ void fn_800B68E0(CEnemy* self)
     case kPhasingToOpaque:
         if (!(self->ts->alpha < 0.4f)) {
             Instance__SetHolographic(self->ts, 0);
-            if (!Cast__IsProtagonist(self)) fn_802523D0(self);
+            if (!Cast__IsProtagonist(self)) CProtagonist__EnableCollision(self);
         }
         if (!(self->ts->alpha < 0.9f)) self->phasingState = kPhasingOpaque;
         break;
@@ -212,41 +212,41 @@ void fn_800B68E0(CEnemy* self)
 }
 
 // Starts to fade, with a sound, to one of kPhasingOpaque, kPhasingHalf and kPhasingInvisible.
-void fn_800B6A34(CEnemy* self, int phasing)
+void CEnemy__StartPhasing(CEnemy* self, int phasing)
 {
     switch (self->kind) {
     case ENEMY_SPIDER_ANG:
-        Sfx_Play3D("spiderangler_phase", self, 1.0f, 0.0f, 0);
+        Sfx__Play3D("spiderangler_phase", self, 1.0f, 0.0f, 0);
         break;
     case ENEMY_SPIDER:
-        Sfx_Play3D("spider_phase", self, 1.0f, 0.0f, 0);
+        Sfx__Play3D("spider_phase", self, 1.0f, 0.0f, 0);
         break;
     case ENEMY_ANGLER:
-        Sfx_Play3D("angler_phase", self, 1.0f, 0.0f, 0);
+        Sfx__Play3D("angler_phase", self, 1.0f, 0.0f, 0);
         break;
     case ENEMY_STALKER:
-        Sfx_Play3D("stalker_phase", self, 1.0f, 0.0f, 0);
+        Sfx__Play3D("stalker_phase", self, 1.0f, 0.0f, 0);
         break;
     }
     switch (phasing) {
     case kPhasingOpaque:
-        if (self->phasingState == kPhasingHalf) fn_80206BE4(self, 1.0f, 1.0f, 0);
-        else fn_80206BE4(self, 1.0f, 2.0f, 0);
+        if (self->phasingState == kPhasingHalf) CSimple__AlphaToTarget(self, 1.0f, 1.0f, 0);
+        else CSimple__AlphaToTarget(self, 1.0f, 2.0f, 0);
         self->phasingState = kPhasingToOpaque;
         break;
     case kPhasingHalf:
-        fn_80206BE4(self, 0.35f, 2.0f, 0);
+        CSimple__AlphaToTarget(self, 0.35f, 2.0f, 0);
         self->phasingState = kPhasingToHalf;
         break;
     case kPhasingInvisible:
-        fn_80206BE4(self, 0.0f, 1.0f, 0);
+        CSimple__AlphaToTarget(self, 0.0f, 1.0f, 0);
         self->phasingState = kPhasingToInvisible;
         break;
     }
 }
 
 // Records a hit. The hit flags of an avatar give the strength: 4, 1, or 2, which shakes the camera.
-void fn_800B6BC8(CEnemy* self, CActor* by, Vec3f* normal, Vec3f* point, Weapon* weapon)
+void CEnemy__RecordHit(CEnemy* self, CActor* by, Vec3f* normal, Vec3f* point, Weapon* weapon)
 {
     int kind = weapon->def->type;
     self->hit.kind = kind;
@@ -292,7 +292,7 @@ void fn_800B6BC8(CEnemy* self, CActor* by, Vec3f* normal, Vec3f* point, Weapon* 
 
 // Reaction to a hit by the state of the enemy. Returns 1 if the hit has no further effect. A puffer that is already dying
 // bursts.
-int fn_800B6DB0(CEnemy* self)
+int CEnemy__ReactByState(CEnemy* self)
 {
     if (self->kind == ENEMY_SPIDER && (S16)ts_GetCurrentScript((char*)(void*)self->ts, TS_THREAD_ANIM) == 0x1200) {
         KillEffect(self->effects[0]);
@@ -300,10 +300,10 @@ int fn_800B6DB0(CEnemy* self)
     switch (self->state) {
     case kEnemyStateDying:
         if (self->kind == ENEMY_PUFFER && (self->statePhase == 5 || self->statePhase == 1)) {
-            fn_800D0928(self);
-            Sfx_Play3DAtPos("puffer_explode", &self->CActor::pos, 0);
-            ParticleEffect_Spawn("NMOctoDie", &self->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-            CActor_MarkForDeath(self, 0.0f);
+            CEnemy__DropPickup(self);
+            Sfx__Play3DAtPos("puffer_explode", &self->CActor::pos, 0);
+            ParticleEffect__Spawn("NMOctoDie", &self->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            CActor__MarkForDeath(self, 0.0f);
         }
         return 1;
     case kEnemyStateOnFire:
@@ -311,45 +311,45 @@ int fn_800B6DB0(CEnemy* self)
         return 1;
     case kEnemyStateStunned:
     case kEnemyStateBolaStunned:
-        if (self->effects[1] != 0) ParticleEmitter_Kill((void*)self->effects[1]);
+        if (self->effects[1] != 0) ParticleEmitter__Kill((void*)self->effects[1]);
         return 0;
     case kEnemyStateSpecialA:
     case kEnemyStateSpecialB:
-        if (fn_800B78E0(self) == 0) break;
+        if (CEnemy__ReactInSpecialState(self) == 0) break;
     case kEnemyStateRespawn:
     case kEnemyStateMerv:
     case kEnemyStateBound:
         return 1;
     case kEnemyStateHoldBridge:
-        CEventDispatcher_Send((char*)&gEvents, EVENT_TO_LEVEL | 0xD2, 0, self, 0);
+        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0xD2, 0, self, 0);
         return 0;
     }
     return 0;
 }
 
 // Reaction to a hit by the kind of weapon. Returns 1 if the hit has no further effect.
-int fn_800B6F84(CEnemy* self)
+int CEnemy__ReactToWeapon(CEnemy* self)
 {
     switch (self->hit.kind) {
     case kHitGrapnelBola:
-        if (fn_800B740C(self)) return 1;
+        if (CEnemy__HitByGrapnelBola(self)) return 1;
         break;
     case kHitMervBola:
-        if (fn_800B74C4(self)) return 1;
+        if (CEnemy__HitByMervBola(self)) return 1;
         break;
     case kHitShamanFire:
     case kHitThwarkThrow:
     case kHitThwarkThrow2:
-        if (fn_800B751C(self)) return 1;
+        if (CEnemy__HitByStun(self)) return 1;
         break;
     case kHitBola:
-        if (fn_800B75CC(self)) return 1;
+        if (CEnemy__HitByBola(self)) return 1;
         break;
     case kHitSkull:
-        if (fn_800B7704(self)) return 1;
+        if (CEnemy__HitBySkull(self)) return 1;
         break;
     case kHitBindBola:
-        if (fn_800B76AC(self)) return 1;
+        if (CEnemy__HitByBindBola(self)) return 1;
         break;
     case kHitThwarkShot:
     case kHitThwarkCharged:
@@ -359,27 +359,27 @@ int fn_800B6F84(CEnemy* self)
 }
 
 // Reaction to a hit by an avatar. Returns 1 if the hit has no further effect. A warrior blocks every hit from the front.
-int fn_800B7044(CEnemy* self)
+int CEnemy__ReactToAvatar(CEnemy* self)
 {
     CActor* avatar = self->hit.by;
-    int breaksShield = fn_800B7140(self, CurrentAnim(avatar));
+    int breaksShield = CEnemy__IsShieldBreakAnim(self, CurrentAnim(avatar));
     if (self->kind == ENEMY_WARRIOR) {
         if (!(Abs(self->targetTurn) >= lbl_80406F70)) {
-            Sfx_Play3DAtPos("warrior_hit", &self->CActor::pos, 0);
+            Sfx__Play3DAtPos("warrior_hit", &self->CActor::pos, 0);
             return 1;
         }
         int anim = CurrentAnim(self);
         if (anim == 0x1400) return 1;
         if (anim == 0x1500) return 1;
     }
-    if (self->hit.unk_C) return fn_800B7994(self);
+    if (self->hit.unk_C) return CEnemy__BreakPhasingOrShield(self);
     if (!breaksShield) return 0;
-    if (fn_800B7A1C(self, CurrentAnim(avatar))) return 1;
+    if (CEnemy__LoseShieldToAnim(self, CurrentAnim(avatar))) return 1;
     return 0;
 }
 
 // Transparent enemies, except those that turn opaque, are not hurt.
-int fn_800B7120(CEnemy* self)
+int CEnemy__IsPhased(CEnemy* self)
 {
     int phasing = self->phasingState;
     if (phasing != kPhasingOpaque) {
@@ -389,7 +389,7 @@ int fn_800B7120(CEnemy* self)
 }
 
 // The animations of an avatar whose attack knocks a shield away.
-int fn_800B7140(CEnemy* self, int anim)
+int CEnemy__IsShieldBreakAnim(CEnemy* self, int anim)
 {
     switch (anim) {
     case 0x3E04:
@@ -412,17 +412,17 @@ void CEnemy::Fighter_v67()
     if (state == kEnemyStateOnFire) return;
     if (state == kEnemyStateDying) return;
     KillEffect(effects[1]);
-    fn_800D0A18(this, 3, &HIT_POINT(this), &hit.normal);
+    CEnemy__ThrowMiniPickups(this, 3, &HIT_POINT(this), &hit.normal);
     switch (kind) {
     case ENEMY_SPAWNER:
     case ENEMY_OCTOPUS: {
         float left = health - 0.05f;
         health = left;
-        if (!(left > 0.0f)) CEnemy_SetState(this, kEnemyStateDying);
+        if (!(left > 0.0f)) CEnemy__SetState(this, kEnemyStateDying);
         break;
     }
     default:
-        CEnemy_SetState(this, kEnemyStateOnFire);
+        CEnemy__SetState(this, kEnemyStateOnFire);
         break;
     }
 }
@@ -456,10 +456,10 @@ void CEnemy::Fighter_v66()
         break;
     }
     if (!(health > 0.0f)) {
-        CEnemy_SetState(this, kEnemyStateDying);
+        CEnemy__SetState(this, kEnemyStateDying);
     } else {
-        CEnemy_SetState(this, kEnemyStateHurt);
-        fn_800B6808(this, 0);
+        CEnemy__SetState(this, kEnemyStateHurt);
+        CEnemy__SetPhase(this, 0);
     }
 }
 
@@ -468,14 +468,14 @@ int CEnemy::Fighter_v65() { return state == kEnemyStateDying; }
 extern "C" {
 // Reaction to a grapnel bola. A shield stops it; grunts without gravity and grunts at work are not moved, a warrior may
 // move again.
-int fn_800B740C(CEnemy* self)
+int CEnemy__HitByGrapnelBola(CEnemy* self)
 {
     if (HasShield(self)) return 1;
     switch (self->kind) {
     case ENEMY_GRUNT:
         if (self->gravity >= 0.0f || self->state == kEnemyStateSpecialA || self->state == kEnemyStateSpecialB) return 1;
     case ENEMY_IMP:
-        CEnemy_SetState(self, kEnemyStateGrappled);
+        CEnemy__SetState(self, kEnemyStateGrappled);
         return 1;
     case ENEMY_SPAWNER:
     case ENEMY_OCTOPUS:
@@ -489,31 +489,31 @@ int fn_800B740C(CEnemy* self)
 }
 
 // Reaction to a MERV bola.
-int fn_800B74C4(CEnemy* self)
+int CEnemy__HitByMervBola(CEnemy* self)
 {
     switch (self->kind) {
     case ENEMY_GRUNT:
     case ENEMY_SHAMAN:
     case ENEMY_STALKER:
     case ENEMY_IMP:
-        CEnemy_SetState(self, kEnemyStateMerv);
+        CEnemy__SetState(self, kEnemyStateMerv);
         return 1;
     }
     return 0;
 }
 
 // Reaction to the shots that stun: the fire of a shaman and the thrown thwark.
-int fn_800B751C(CEnemy* self)
+int CEnemy__HitByStun(CEnemy* self)
 {
     switch (self->kind) {
     case ENEMY_STALKER:
         if (self->phasingState == kPhasingInvisible || self->phasingState == kPhasingHalf) return 1;
-        fn_800B6A34(self, kPhasingOpaque);
+        CEnemy__StartPhasing(self, kPhasingOpaque);
     case ENEMY_GRUNT:
     case ENEMY_SHAMAN:
     case ENEMY_IMP:
     case ENEMY_SPIDER:
-        CEnemy_SetState(self, kEnemyStateStunned);
+        CEnemy__SetState(self, kEnemyStateStunned);
     case ENEMY_SPAWNER:
     case ENEMY_OCTOPUS:
         return 1;
@@ -523,24 +523,24 @@ int fn_800B751C(CEnemy* self)
 }
 
 // Reaction to a bola.
-int fn_800B75CC(CEnemy* self)
+int CEnemy__HitByBola(CEnemy* self)
 {
     switch (self->kind) {
     case ENEMY_GRUNT:
     case ENEMY_SHAMAN:
     case ENEMY_IMP:
-        CEnemy_SetState(self, kEnemyStateBolaStunned);
+        CEnemy__SetState(self, kEnemyStateBolaStunned);
         return 1;
     case ENEMY_STALKER:
         if (self->phasingState != kPhasingInvisible) {
-            fn_800B6A34(self, kPhasingOpaque);
-            CEnemy_SetState(self, kEnemyStateBolaStunned);
+            CEnemy__StartPhasing(self, kPhasingOpaque);
+            CEnemy__SetState(self, kEnemyStateBolaStunned);
         }
         return 1;
     case ENEMY_SPIDER:
         if (self->phasingState != kPhasingHalf) {
-            fn_800B6A34(self, kPhasingOpaque);
-            CEnemy_SetState(self, kEnemyStateBolaStunned);
+            CEnemy__StartPhasing(self, kPhasingOpaque);
+            CEnemy__SetState(self, kEnemyStateBolaStunned);
         }
         return 1;
     case ENEMY_ANGLER:
@@ -554,29 +554,29 @@ int fn_800B75CC(CEnemy* self)
 }
 
 // Reaction to a bola that ties up.
-int fn_800B76AC(CEnemy* self)
+int CEnemy__HitByBindBola(CEnemy* self)
 {
     switch (self->kind) {
     case ENEMY_GRUNT:
     case ENEMY_SHAMAN:
     case ENEMY_STALKER:
     case ENEMY_IMP:
-        CEnemy_SetState(self, kEnemyStateBound);
+        CEnemy__SetState(self, kEnemyStateBound);
         return 1;
     }
     return 0;
 }
 
 // Reaction to a shot that kills at once.
-int fn_800B7704(CEnemy* self)
+int CEnemy__HitBySkull(CEnemy* self)
 {
     self->health = 0.0f;
-    CEnemy_SetState(self, kEnemyStateDying);
+    CEnemy__SetState(self, kEnemyStateDying);
     return 1;
 }
 
 // A hit on an enemy with a shield: a grunt stops and holds the shield towards its target. Returns 1.
-int fn_800B773C(CEnemy* self, Vec3f* point, Vec3f* normal)
+int CEnemy__BlockWithShield(CEnemy* self, Vec3f* point, Vec3f* normal)
 {
     if (self->kind != ENEMY_GRUNT) return 1;
     // This test is always true.
@@ -586,10 +586,10 @@ int fn_800B773C(CEnemy* self, Vec3f* point, Vec3f* normal)
         self->unk_A34 = 0.0f;
         self->turnOn = 1;
         self->moveOn = 0;
-        CMover_MoveForward(self, 0.0f);
-        ParticleEffect_Spawn("rhino_hit", point, (int)normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-        CActor_StartAnimation(self, 0xA00, 1, 0, 0);
-        Sfx_Play3DAtPos("Shield_Hit", &self->CActor::pos, 0);
+        CMover__MoveForward(self, 0.0f);
+        ParticleEffect__Spawn("rhino_hit", point, (int)normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        CActor__StartAnimation(self, 0xA00, 1, 0, 0);
+        Sfx__Play3DAtPos("Shield_Hit", &self->CActor::pos, 0);
         self->busy = 1;
         self->busySince = gTime.prevTime;
         return 1;
@@ -598,14 +598,14 @@ int fn_800B773C(CEnemy* self, Vec3f* point, Vec3f* normal)
 
 // Reaction to a hit by another enemy. Returns 1 if the hit has no further effect. Puffers and spawners hurt no enemy, and an
 // enemy that was sent to attack an actor which is no enemy is not hurt at all. A warrior kills a grunt.
-int fn_800B783C(CEnemy* self, CEnemy* by)
+int CEnemy__ReactToEnemy(CEnemy* self, CEnemy* by)
 {
     if (self->state != kEnemyStateAttackActor || IsType(self->partner, kClass_Enemy)) {
         switch (by->kind) {
         case ENEMY_WARRIOR:
             if (self->kind != ENEMY_GRUNT) return 0;
             self->health = 0.0f;
-            CEnemy_SetState(self, kEnemyStateDying);
+            CEnemy__SetState(self, kEnemyStateDying);
             return 1;
         case ENEMY_PUFFER:
         case ENEMY_SPAWNER:
@@ -620,17 +620,17 @@ hurt:
 }
 
 // Reaction to a hit in one of the special states. Returns 1 if the hit has no further effect.
-int fn_800B78E0(CEnemy* self)
+int CEnemy__ReactInSpecialState(CEnemy* self)
 {
     int stop = 0;
     switch (self->kind) {
     case ENEMY_ANGLER:
     case ENEMY_SPIDER_ANG:
-        if (stop) fn_800B6808(self, 5);
+        if (stop) CEnemy__SetPhase(self, 5);
         return 1;
     case ENEMY_PUFFER:
         if (self->target->ts->threads[TS_THREAD_ANIM2]->label == 0x500) self->health -= 0.25f;
-        if (!(self->health > 0.0f)) CEnemy_SetState(self, kEnemyStateDying);
+        if (!(self->health > 0.0f)) CEnemy__SetState(self, kEnemyStateDying);
         return 1;
     case ENEMY_GRUNT:
         return 1;
@@ -640,11 +640,11 @@ int fn_800B78E0(CEnemy* self)
 
 // Reaction to an attack that reveals: a phasing enemy turns opaque and, unless it is a spider, stays so; others lose the
 // shield. Returns 1 if there was a shield.
-int fn_800B7994(CEnemy* self)
+int CEnemy__BreakPhasingOrShield(CEnemy* self)
 {
     if (self->phasing && self->phasingState) {
         if (self->kind != ENEMY_SPIDER) self->phasing = 0;
-        fn_800B6A34(self, kPhasingOpaque);
+        CEnemy__StartPhasing(self, kPhasingOpaque);
         return 0;
     }
     if (!HasShield(self)) return 0;
@@ -652,8 +652,8 @@ int fn_800B7994(CEnemy* self)
     return 1;
 }
 
-// Drops the shield if the animation of the avatar is one of those in fn_800B7140. Returns 1 if there was one.
-int fn_800B7A1C(CEnemy* self, int anim)
+// Drops the shield if the animation of the avatar is one of those in CEnemy__IsShieldBreakAnim. Returns 1 if there was one.
+int CEnemy__LoseShieldToAnim(CEnemy* self, int anim)
 {
     switch (anim) {
     case 0x3E04:
@@ -686,11 +686,11 @@ static inline void SetAreaHit(CEnemy* self, AreaAttackEvent* attack, int type, i
 
 extern "C" {
 // Area attack of an avatar. Kind 0x32 only hurts and knocks the shield away, all others kill. Returns 1.
-int fn_800B7A94(CEnemy* self, AreaAttackEvent* attack)
+int CEnemy__HandleAreaAttack(CEnemy* self, AreaAttackEvent* attack)
 {
     if (self->phasingState != kPhasingOpaque) return 1;
     if (self->state == kEnemyStateDying || HasState(self, kEnemyStateRespawn)) return 1;
-    if (fn_8002F420(attack, self) == 0) return 1;
+    if (FindTargetEvent__TestActor(attack, self) == 0) return 1;
     if (self->kind == ENEMY_GRUNT && (self->state == kEnemyStateSpecialA || HasState(self, kEnemyStateSpecialB))) return 1;
     attack->found = 0;
     if (attack->kind == 0x32) {
@@ -698,19 +698,19 @@ int fn_800B7A94(CEnemy* self, AreaAttackEvent* attack)
         if (HasShield(self) != 0) DropShield(self);
         // In this state partner is the effect of the bola.
         if (self->state == kEnemyStateBound && self->partner != 0) SwooshGenerator__Remove(self->partner);
-        CEnemy_SetState(self, kEnemyStateHurt);
+        CEnemy__SetState(self, kEnemyStateHurt);
         return 1;
     } else {
         self->health = 0.0f;
         SetAreaHit(self, attack, 1, 4);
-        CEnemy_SetState(self, kEnemyStateHurt);
+        CEnemy__SetState(self, kEnemyStateHurt);
         return 1;
     }
 }
 
 // Reaction to a blast up to twice its radius: thrown away from it, twice as hard inside the inner radius. A grunt that
 // survives is only alarmed, not hurt. Returns 0 when the enemy is too far away or drives a catapult.
-int fn_800B7C04(CEnemy* self, BlastEvent* blast)
+int CEnemy__HandleBlast(CEnemy* self, BlastEvent* blast)
 {
     Vec3f d;
     d = self->Pos() - blast->pos;
@@ -719,7 +719,7 @@ int fn_800B7C04(CEnemy* self, BlastEvent* blast)
     if (gWorld->setup->level == LEVEL_PLNTRM1A && self->kind == ENEMY_WARRIOR && blast->kind == 1 &&
         !(dist >= blast->radius * 2.0f)) {
         self->health = 0.0f;
-        CEnemy_SetState(self, kEnemyStateDying);
+        CEnemy__SetState(self, kEnemyStateDying);
         return 1;
     }
     if (self->kind == ENEMY_SPIDER && (S16)ts_GetCurrentScript((char*)(void*)self->ts, TS_THREAD_ANIM) == 0x1200) {
@@ -738,17 +738,17 @@ int fn_800B7C04(CEnemy* self, BlastEvent* blast)
         KillEffect(self->effects[1]);
         break;
     case kEnemyStateCatapultDriver:
-        CActor_StartAnimation(self, 0x2100, 0, 0, 0);
+        CActor__StartAnimation(self, 0x2100, 0, 0, 0);
         return 0;
     }
-    if (self->state == kEnemyStateHoldBridge) CEventDispatcher_Send((char*)&gEvents, EVENT_TO_LEVEL | 0xD2, 0, self, 0);
+    if (self->state == kEnemyStateHoldBridge) CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0xD2, 0, self, 0);
     if (self->phasing != 0 && self->phasingState != kPhasingOpaque) {
         if (self->kind != ENEMY_SPIDER) self->phasing = 0;
-        fn_800B6A34(self, kPhasingOpaque);
-        SfxLoop_Stop(&self->loopSounds[0]);
+        CEnemy__StartPhasing(self, kPhasingOpaque);
+        SfxLoop__Stop(&self->loopSounds[0]);
         if (self->kind == ENEMY_STALKER || HasKind(self, ENEMY_ANGLER) || self->kind == ENEMY_SPIDER_ANG ||
             HasKind(self, ENEMY_SPIDER))
-            CEnemy_SetState(self, kEnemyStateStunned);
+            CEnemy__SetState(self, kEnemyStateStunned);
         return 1;
     }
     switch (self->kind) {
@@ -779,32 +779,32 @@ int fn_800B7C04(CEnemy* self, BlastEvent* blast)
         else SetY(d, 0.0f);
         TakeDamage(self, blast->power);
     }
-    CMover_MoveForward(self, 0.0f);
+    CMover__MoveForward(self, 0.0f);
     self->vel = d;
     self->hit.by = 0;
     HIT_FROM(self) = blast->pos;
     self->hit.kind = kHitEgg;
     if (!(self->health > 0.0f)) {
-        CEnemy_SetState(self, kEnemyStateDying);
+        CEnemy__SetState(self, kEnemyStateDying);
         return 1;
     }
     if (self->kind == ENEMY_GRUNT) {
-        CEnemy_SetState(self, kEnemyStateAlert);
+        CEnemy__SetState(self, kEnemyStateAlert);
         if (!(dist >= blast->radius)) {
-            if (self->group != 0) fn_800DA1F0(self->group, self);
+            if (self->group != 0) EnemyGroup__ReleaseAttackPoint(self->group, self);
             d = blast->pos - self->Pos();
             float yaw = Yaw(d);
             self->unk_A28 = 1;
             self->turnOn = 1;
             self->wantedYaw = yaw;
             self->unk_A34 = 0.0f;
-            CActor_StartAnimation(self, 0x1A00, 1, 0, 0);
+            CActor__StartAnimation(self, 0x1A00, 1, 0, 0);
             self->busy = 1;
             self->busySince = gTime.prevTime;
         }
     } else {
         if (self->kind == ENEMY_PUFFER && self->state == kEnemyStateSpecialA) return 1;
-        CEnemy_SetState(self, kEnemyStateHurt);
+        CEnemy__SetState(self, kEnemyStateHurt);
     }
     return 1;
 }

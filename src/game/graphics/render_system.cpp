@@ -8,7 +8,7 @@ enum RenderSystemState {
     kRenderSystemStopped = 0x12345678
 };
 
-// Sizes of the pools, read by fn_80272128. The engine sets most of them before the start.
+// Sizes of the pools, read by RenderSystem__Initialize. The engine sets most of them before the start.
 struct RenderSystemConfig {
     S32 scenes;                     // 0x00
     S32 sceneNodes;                 // 0x04
@@ -42,11 +42,11 @@ extern Mtx44 lbl_803D5F38;          // identity
 extern Mtx33 lbl_803D60B8;          // rotation by 90 degrees about y
 extern Vec3f lbl_803D613C;          // origin
 extern Vec3f lbl_803D6148;          // up
-void fn_80272D24(int objects, int records);
-void fn_80272DEC();
+void Database__Initialize(int objects, int records);
+void Database__ResetQueries();
 
 // Sets the constant matrices and vectors and starts the subsystems. 0 if the runtime or the graphics fail.
-int fn_80272128() {
+int RenderSystem__Initialize() {
     RenderSystemConfig* config = &lbl_803A8C78;
     config->state = kRenderSystemRunning;
     lbl_803D5F38.SetIdentity();
@@ -55,101 +55,101 @@ int fn_80272128() {
     lbl_803D6148.Set(0.0f, 1.0f, 0.0f);
     if (!App__InitializeRuntime()) return 0;
     if (!Gfx__Initialize()) return 0;
-    fn_8029901C();
-    fn_802B7678(config->textures);
-    fn_8029A404(config->scenes, config->sceneNodes);
-    fn_8029D2E8(config->shadows);
-    fn_80298354(config->reflections);
+    RenderSettings__SetDefaults();
+    TextureMgr__Init(config->textures);
+    SceneMgr__Initialize(config->scenes, config->sceneNodes);
+    ShadowMgr__Initialize(config->shadows);
+    ReflectionMgr__Init(config->reflections);
     EffectHandle__InitializeSystem(config->effectHandles);
-    fn_8028C19C(config->particles, config->emitters, config->particleSpawnRequests);
+    ParticleMgr__Initialize(config->particles, config->emitters, config->particleSpawnRequests);
     SceneLights__Initialize(config->lights);
     OscillatorPool__Initialize(config->oscillators);
     WindMgr__Initialize(config->forces);
     DBFileMgr__Initialize(config->chunkHandlers);
-    fn_80272D24(config->databaseObjects, config->databaseRecords);
-    fn_80284200(config->attachers);
-    fn_802A0504(config->swooshStreaks, config->swooshGenerators);
+    Database__Initialize(config->databaseObjects, config->databaseRecords);
+    AttacherMgr__Initialize(config->attachers);
+    SwooshStreak__InitializeSystem(config->swooshStreaks, config->swooshGenerators);
     MatrixPool__Initialize(config->matrices);
-    fn_8028BA6C(config->views);
-    fn_8028BC3C(config->attacherInstances);
+    FrustumPool__Initialize(config->views);
+    InstancePool__Initialize(config->attacherInstances);
     return 1;
 }
 
 // Empties the subsystems before another game mode starts. Persistent databases stay loaded.
-void fn_80272310() {
-    fn_802842C8();
+void RenderSystem__Reset() {
+    AttacherMgr__Reset();
     SwooshStreak__ResetSystem();
-    fn_8028C4E8();
+    ParticleMgr__Reset();
     DBFileMgr__UnloadAll(0);
     ShadowMgr__Reset();
     TextureMgr__UnloadAll(0);
-    fn_802990C8();
+    RenderSettings__Reset();
     ReflectionMgr__Reset();
-    fn_8029A510();
+    SceneMgr__Reset();
     EffectHandle__ResetSystem();
-    fn_8028AAE8();
+    SceneLights__Reset();
     WindMgr__Reset();
-    fn_801B8800();
-    fn_8028B920();
-    fn_8028BAF8();
-    fn_8028BDF4();
-    fn_80272DEC();
+    App__ResetRuntime();
+    MatrixPool__Reset();
+    FrustumPool__Reset();
+    InstancePool__Reset();
+    Database__ResetQueries();
     if (lbl_80405794) lbl_80405794->SetReverbEnvironment(0, 0.0f);
     gfxFifoHangCheck(0);
     gfxFifoHangCheck(0);
     App__HasMemoryHeaps();
-    fn_802B7720();
+    TextureMgr__CreateDefaults();
 }
 
 // Shuts the subsystems and the runtime down.
-void fn_802723C0() {
+void RenderSystem__Shutdown() {
     lbl_803A8C78.state = kRenderSystemStopped;
-    fn_8028430C();
-    fn_8028C644();
-    fn_802A0880();
-    fn_80273990();
-    fn_802B77B8();
+    AttacherMgr__Shutdown();
+    ParticleMgr__Shutdown();
+    SwooshStreak__ShutdownSystem();
+    DBFileMgr__Shutdown();
+    TextureMgr__Shutdown();
     fn_80299100();
-    fn_80298450();
-    fn_8029A6A0();
+    ReflectionMgr__Shutdown();
+    SceneMgr__Shutdown();
     ShadowMgr__Shutdown();
     EffectHandle__ShutdownSystem();
-    fn_8028AB48();
+    SceneLights__Shutdown();
     WindMgr__Shutdown();
-    fn_8028B970();
-    fn_8028BB48();
-    fn_8028BE44();
+    MatrixPool__Shutdown();
+    FrustumPool__Shutdown();
+    InstancePool__Shutdown();
     Database__Shutdown();
-    fn_802B3F00(1);
+    Gfx__MarkStopped(1);
     App__ShutdownRuntime();
 }
 
 // Update of a frame: time, attachers, forces, swooshes, particles, oscillators and animated textures.
-void fn_80272438() {
+void RenderSystem__Update() {
     Timer__UpdateFrameDelta();
-    fn_80284508();
-    fn_8028901C();
-    fn_802A1544();
-    fn_8028DC5C();
-    fn_802878B4();
+    Attacher__UpdateAll();
+    WindMgr__Update();
+    SwooshStreak__AdvanceAll();
+    ParticleMgr__Update();
+    OscillatorPool__Update();
     TextureMgr__UpdateAnimations();
 }
 
 // Setters of the pool sizes; they take effect at the start.
-void fn_80272470(int count) { lbl_803A8C78.scenes = count; }
-void fn_8027247C(int count) { lbl_803A8C78.sceneNodes = count; }
-void fn_80272488(int count) { lbl_803A8C78.effectHandles = count; }
-void fn_80272494(int count) { lbl_803A8C78.particles = count; }
-void fn_802724A0(int count) { lbl_803A8C78.emitters = count; }
-void fn_802724AC(int count) { lbl_803A8C78.forces = count; }
-void fn_802724B8(int count) { lbl_803A8C78.attachers = count; }
-void fn_802724C4(int count) { lbl_803A8C78.swooshStreaks = count; }
-void fn_802724D0(int count) { lbl_803A8C78.swooshGenerators = count; }
-void fn_802724DC(int count) { lbl_803A8C78.databaseObjects = count; }
-void fn_802724E8(int count) { lbl_803A8C78.databaseRecords = count; }
-void fn_802724F4(int count) { lbl_803A8C78.textures = count; }
-void fn_80272500(int count) { lbl_803A8C78.matrices = count; }
-void fn_8027250C(int count) { lbl_803A8C78.views = count; }
-void fn_80272518(int count) { lbl_803A8C78.attacherInstances = count; }
-void fn_80272524(int count) { lbl_803A8C78.chunkHandlers = count; }
+void RenderSystem__SetSceneCount(int count) { lbl_803A8C78.scenes = count; }
+void RenderSystem__SetSceneNodeCount(int count) { lbl_803A8C78.sceneNodes = count; }
+void RenderSystem__SetEffectHandleCount(int count) { lbl_803A8C78.effectHandles = count; }
+void RenderSystem__SetParticleCount(int count) { lbl_803A8C78.particles = count; }
+void RenderSystem__SetEmitterCount(int count) { lbl_803A8C78.emitters = count; }
+void RenderSystem__SetForceCount(int count) { lbl_803A8C78.forces = count; }
+void RenderSystem__SetAttacherCount(int count) { lbl_803A8C78.attachers = count; }
+void RenderSystem__SetSwooshStreakCount(int count) { lbl_803A8C78.swooshStreaks = count; }
+void RenderSystem__SetSwooshGeneratorCount(int count) { lbl_803A8C78.swooshGenerators = count; }
+void RenderSystem__SetDatabaseObjectCount(int count) { lbl_803A8C78.databaseObjects = count; }
+void RenderSystem__SetDatabaseRecordCount(int count) { lbl_803A8C78.databaseRecords = count; }
+void RenderSystem__SetTextureCount(int count) { lbl_803A8C78.textures = count; }
+void RenderSystem__SetMatrixCount(int count) { lbl_803A8C78.matrices = count; }
+void RenderSystem__SetViewCount(int count) { lbl_803A8C78.views = count; }
+void RenderSystem__SetAttacherInstanceCount(int count) { lbl_803A8C78.attacherInstances = count; }
+void RenderSystem__SetChunkHandlerCount(int count) { lbl_803A8C78.chunkHandlers = count; }
 }

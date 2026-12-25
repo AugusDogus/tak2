@@ -50,6 +50,6 @@ void DebugMenu::FocusParent() {
     if (delta == 0.0f) delta = (item->maxValue - item->minValue) * 0.05f;
     float value = (float)atof(item->GetColumnText(1)) - delta;
     if (value < item->minValue) value = item->minValue;
-    item->SetValueText(1, CMenuItem_Printf("%.4f", value));
+    item->SetValueText(1, CMenuItem__Printf("%.4f", value));
     BaseMenu::Activate();
 }

@@ -47,8 +47,8 @@ extern F32 lbl_80406F70;            // pi / 2
 extern F32 lbl_80406F8C;            // 180 / pi
 
 CMissile* FireMissile(WeaponDef* def, Mtx33* rot, Vec3f* pos, Vec3f* vel, Vec3f* angVel, CActor* owner, Weapon* weapon,
-                      Vec3f* target, int arg) asm("fn_80080810");
-Weapon* SelectWeapon(WeaponInventory* weapons, int type) asm("fn_80086358");
+                      Vec3f* target, int arg) asm("ProjectileWeaponDef__FireMissile");
+Weapon* SelectWeapon(WeaponInventory* weapons, int type) asm("WeaponInventory__Select");
 
 // Arguments: x, y, z, radius, power. Sends the blast to every event handler and shakes the camera.
 void TriggerGrenadeBlast(ts_Actor* ts, int thread) {
@@ -61,9 +61,9 @@ void TriggerGrenadeBlast(ts_Actor* ts, int thread) {
     blast.innerRadius = radius * 0.5f;
     blast.power = ts_PopFloat(ts, thread);
     blast.knockUp = 1;
-    fn_801CA8D4(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST, &blast, ts->actorInfo.actor);
+    CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST, &blast, ts->actorInfo.actor);
     Vec3f pos = blast.pos;
-    fn_80215348(0.75f, 0.2f, 20.0f, 3.0f, 15.0f, gCameraMgr, &pos);
+    CCameraMgr__ShakeFrom(0.75f, 0.2f, 20.0f, 3.0f, 15.0f, gCameraMgr, &pos);
 }
 
 // The argument is a BlastEvent. Pushes a BlastRange for the model of the script.
@@ -148,10 +148,10 @@ void AttackEnemyRadius(ts_Actor* ts, int thread) {
     attack.unk_18 = ts_PopFloat(ts, thread);
     attack.found = 0;
     attack.unk_28 = attack.unk_24 = 0.0f;
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_AREA_ATTACK, (int)&attack, ts, 0);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_AREA_ATTACK, (int)&attack, ts, 0);
 }
 
-// Members of FindTargetEvent, as fn_8002F420 reads them: unk_14 is the width of the arc in degrees, unk_18 its heading in
+// Members of FindTargetEvent, as FindTargetEvent__TestActor reads them: unk_14 is the width of the arc in degrees, unk_18 its heading in
 // radians, unk_24 the angle of the best target so far, unk_28 the largest angle above or below in degrees, 0 for any.
 //
 // Looks for the target nearest to the middle of an arc. Arguments: x, y, z, range, arc, kind, heading of the arc.
@@ -171,7 +171,7 @@ void KungLaoEnemyTargetCheck(ts_Actor* ts, int thread) {
     search.unk_C = zero;
     search.unk_24 = zero;
     search.unk_28 = zero;
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, (int)&search, ts, 0);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, (int)&search, ts, 0);
     if (!search.found) {
         ts_PushInt(ts, thread, 0);
         ts_PushFloat(ts, thread, zero);
@@ -208,7 +208,7 @@ static inline bool IsTarget(ts_Actor* ts, CActor* actor) {
     int ok = 1;
     {
         S32 answer = ok;
-        CEventDispatcher_SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_CHECK_TARGET, (int)&answer, ts, actor);
+        CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_CHECK_TARGET, (int)&answer, ts, actor);
         ok = answer;
     }
     return ok == 1;
@@ -235,15 +235,15 @@ void ThwarkThrowTargetCheck(ts_Actor* ts, int thread) {
         CActor* actor = node->actor;
         if (IsType(actor, kClass_Avatar)) {
             if ((int)gWorld->setup->numPlayers > 1) {
-                CEventDispatcher_SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, (int)&search, ts, gWorld->GetPlayer(0));
-                CEventDispatcher_SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, (int)&search, ts, gWorld->GetPlayer(1));
+                CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, (int)&search, ts, gWorld->GetPlayer(0));
+                CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, (int)&search, ts, gWorld->GetPlayer(1));
             }
         } else if (IsType(actor, kClass_Enemy)) {
-            CEventDispatcher_SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, (int)&search, ts, actor);
+            CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, (int)&search, ts, actor);
         } else if (IsType(actor, kClass_Exploder)) {
             CExploder* exploder = (CExploder*)actor;
             if (exploder->projectileBreaks || exploder->takGrenadeBreaks) {
-                if (fn_8002F420(&search, actor)) search.found = actor;
+                if (FindTargetEvent__TestActor(&search, actor)) search.found = actor;
             }
         } else if (IsType(actor, kClass_Simple)) {
             switch (((CSimple*)actor)->actorType) {
@@ -263,7 +263,7 @@ void ThwarkThrowTargetCheck(ts_Actor* ts, int thread) {
             case ACTOR_ALCHEMY_DREAM_SPAWNER:
             case ACTOR_TLALOC:
             case ACTOR_POWERSWITCH:
-                if (fn_8002F420(&search, actor)) {
+                if (FindTargetEvent__TestActor(&search, actor)) {
                     if (IsTarget(ts, actor)) search.found = actor;
                 }
                 break;
@@ -327,11 +327,11 @@ void LightningStrike(ts_Actor* ts, int thread) {
         if (actor->ts->flags & kInstanceHidden) continue;
         int inArc = 0;
         if (IsType(actor, kClass_Fighter)) {
-            if (fn_8002F420(&search, actor)) inArc = 1;
+            if (FindTargetEvent__TestActor(&search, actor)) inArc = 1;
         } else if (IsType(actor, kClass_Enemy)) {
-            if (fn_8002F420(&search, actor)) inArc = 1;
+            if (FindTargetEvent__TestActor(&search, actor)) inArc = 1;
         } else if (IsType(actor, kClass_Exploder)) {
-            if (fn_8002F420(&search, actor)) inArc = 1;
+            if (FindTargetEvent__TestActor(&search, actor)) inArc = 1;
         }
         search.found = 0;
         if (inArc) {
@@ -358,7 +358,7 @@ void LightningStrike(ts_Actor* ts, int thread) {
     if (found) {
         for (i = 0; i < count; i++) {
             if (!targets[i].actor) continue;
-            fn_800862D4((char*)&avatar->weapons.inventory, kWeaponLightning);
+            WeaponInventory__Add((char*)&avatar->weapons.inventory, kWeaponLightning);
             weapon = SelectWeapon(&avatar->weapons.inventory, kWeaponLightning);
             def = weapon->def;
             pos = targets[i].actor->pos;
@@ -373,7 +373,7 @@ void LightningStrike(ts_Actor* ts, int thread) {
     } else {
         WeaponInventory* weapons = &avatar->weapons.inventory;
         Vec3f* from = &avatar->pos;
-        fn_800862D4((char*)weapons, kWeaponLightning);
+        WeaponInventory__Add((char*)weapons, kWeaponLightning);
         weapon = SelectWeapon(weapons, kWeaponLightning);
         def = weapon->def;
         pos = *from;
@@ -381,7 +381,7 @@ void LightningStrike(ts_Actor* ts, int thread) {
         MathUtil__OffsetPointXZByAngle((avatar->yaw + 1.57f) * lbl_80406F8C, 1.5f, from, &pos);
         CMissile* missile = FireMissile(def, &rot, &pos, &vel, &angVel, avatar, weapon, 0, 0);
         if (missile) missile->target = 0;
-        fn_800862D4((char*)weapons, kWeaponLightning);
+        WeaponInventory__Add((char*)weapons, kWeaponLightning);
         weapon = SelectWeapon(weapons, kWeaponLightning);
         def = weapon->def;
         pos = *from;

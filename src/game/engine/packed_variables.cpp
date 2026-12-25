@@ -33,7 +33,7 @@ enum { kChunkPackedVariables = 0x404 };
 extern "C" {
 extern GP(VariableContext) lbl_804056AC;    // context of the values that are read
 void* CopyBytes(void*, const void*, unsigned) asm("memcpy");
-int fn_801C68EC();
+int PackedVars__ReadValue();
 }
 
 // Size of a string in a record, with its terminator and padding.
@@ -50,16 +50,16 @@ extern "C" void VariableContext__LoadWorldDbv(const char* world)
 }
 
 // Ends the reading of packed variables.
-extern "C" void fn_801C6760() { lbl_804056A8 = 0; }
+extern "C" void VariableContext__CloseWorldDbv() { lbl_804056A8 = 0; }
 
 // Reads the context records at the cursor, the last one stays selected.
-extern "C" void fn_801C676C()
+extern "C" void PackedVars__ReadContexts()
 {
     char* record = lbl_804056A8;
     if (!record) return;
     while (*(S32*)record == kPackedContext) {
         lbl_804056A8 = record + 4;
-        lbl_804056AC = (VariableContext*)fn_801C1E9C(gConsole, record + 4);
+        lbl_804056AC = (VariableContext*)CmdCon__FindContext(gConsole, record + 4);
         int size = PACKED_STRING_SIZE(lbl_804056A8);
         char* text = lbl_804056A8;
         lbl_804056A8 = text + size;
@@ -68,49 +68,49 @@ extern "C" void fn_801C676C()
 }
 
 // Whether the file record at the cursor has this name; its own name is returned in found.
-extern "C" int fn_801C67E0(const char* name, GP(char)* found)
+extern "C" int PackedVars__IsFileNamed(const char* name, GP(char)* found)
 {
     *found = lbl_804056A8 + 8;
     return strcmp(name, lbl_804056A8 + 8) == 0;
 }
 
 // Whether the file of the record at the cursor exists.
-extern "C" int fn_801C681C()
+extern "C" int PackedVars__FileExists()
 {
     return *(S32*)(lbl_804056A8 + 4) == kPackedFile;
 }
 
 // Skips the header and the name of a file record.
-extern "C" void fn_801C6834()
+extern "C" void PackedVars__SkipFileRecord()
 {
     lbl_804056A8 += 8;
     lbl_804056A8 += PACKED_STRING_SIZE(lbl_804056A8);
 }
 
 // Reads all values of a file. Returns 0 if the next record is for another file or the file does not exist.
-extern "C" int fn_801C6878(const char* name)
+extern "C" int PackedVars__ReadFile(const char* name)
 {
     char* found;
-    if (!fn_801C67E0(name, &found)) return 0;
-    int exists = fn_801C681C();
-    fn_801C6834();
+    if (!PackedVars__IsFileNamed(name, &found)) return 0;
+    int exists = PackedVars__FileExists();
+    PackedVars__SkipFileRecord();
     if (!exists) return 0;
-    while (*(S32*)lbl_804056A8 && fn_801C68EC()) {}
-    fn_801C6834();
+    while (*(S32*)lbl_804056A8 && PackedVars__ReadValue()) {}
+    PackedVars__SkipFileRecord();
     return 1;
 }
 
 // Reads one value into its variable. Returns 0 if there is no such variable, 1 also at the end of a file.
-extern "C" int fn_801C68EC()
+extern "C" int PackedVars__ReadValue()
 {
     if (!lbl_804056A8) return 0;
-    fn_801C676C();
+    PackedVars__ReadContexts();
     if (!lbl_804056AC) return 0;
     U32 header = *(U32*)lbl_804056A8;
     if (!header) return 1;
     lbl_804056A8 += 4;
     int type = header >> 16;
-    void* target = fn_801C66B0(lbl_804056AC, header & 0xFFFF);
+    void* target = VariableContext__GetTarget(lbl_804056AC, header & 0xFFFF);
     if (!target) return 0;
     int value;
     switch (type) {

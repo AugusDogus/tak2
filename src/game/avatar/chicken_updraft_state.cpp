@@ -14,8 +14,8 @@ extern template struct FunctorB<AvatarUpdraftChicken>;
 
 extern "C" {
 extern const F32 lbl_80406F70;          // pi / 2
-char* CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter_Create");
-void SetAnimVar(CActor* actor, const char* name, int value, int) asm("CActor_SetAnimScriptVarInt");
+char* CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+void SetAnimVar(CActor* actor, const char* name, int value, int) asm("CActor__SetAnimScriptVarInt");
 }
 
 AvatarUpdraftChicken::AvatarUpdraftChicken(CAvatar* avatar, AvatarModeUpdraft* mode)
@@ -57,7 +57,7 @@ void AvatarUpdraftChicken::Init()
 
 extern "C" {
 // Button pressed: a stroke adds to the speed. Without an updraft of at least 1 unit there is nothing to gain.
-void fn_801565DC(AvatarUpdraftChicken* self)
+void AvatarUpdraftChicken__FlapPressed(AvatarUpdraftChicken* self)
 {
     self->unk_12C = 1;
     SetAnimVar(self->avatar, "chickenFlap", 1, 0);
@@ -74,7 +74,7 @@ void fn_801565DC(AvatarUpdraftChicken* self)
 }
 
 // Button released.
-void fn_801566A4(AvatarUpdraftChicken* self) { self->unk_12C = 0; }
+void AvatarUpdraftChicken__FlapReleased(AvatarUpdraftChicken* self) { self->unk_12C = 0; }
 }
 
 // Lets the pitch approach an angle, at most a quarter turn.
@@ -93,14 +93,14 @@ void AvatarUpdraftChicken::Begin()
     effect = CreateEmitter("Suit_Displacement", &avatar->CActor::pos, &avatar->vel, 0, 0, 0, 0, 0, -1);
     SetAnimVar(avatar, "chickenFlap", 0, 0);
     unk_128 = 0.0f;
-    unk_12C = fn_80054618(fn_8010F250((char*)(CAvatar*)avatar), 0, 0);
+    unk_12C = ControllerMap__IsHeld(CAvatar__GetControllerMap((char*)(CAvatar*)avatar), 0, 0);
     F32 share;
     avatar->chickenMeter->Get(&share);
     speed = share * (ChickenUpdraftMaxSpeed - ChickenUpdraftTargetReleasedSpeed) + ChickenUpdraftTargetReleasedSpeed;
-    fn_8010F194(avatar, &inputs);
+    CAvatar__SetInputMap(avatar, &inputs);
     SetAnimVar(avatar, "underControl", 1, 0);
     SetAnimVar(avatar, "onGround", 0, 0);
-    CAvatar_StartAnimation(avatar, kAnimFly, 1, 1, 0, 1);
+    CAvatar__StartAnimation(avatar, kAnimFly, 1, 1, 0, 1);
     S32 control = 1;
     avatar->control->Set(&control);
     SetPitch(mode, 0.0f, 0.0f);
@@ -122,7 +122,7 @@ void AvatarUpdraftChicken::BeginStep(F32 dt)
     AvatarModeUpdraft* m = mode;
     m->climb = climb;
     m->climbTimeConstant = timeConstant;
-    fn_80151F18(mode);
+    AvatarModeUpdraft__BeginStep(mode);
 }
 
 // The speed approaches ChickenUpdraftTargetPressedSpeed, or 0 where the updraft is lower than 1 unit. The wings rest when the
@@ -151,7 +151,7 @@ void AvatarUpdraftChicken::AfterSteps()
 // Gives the glide of the chicken form the share that Begin reads.
 void AvatarUpdraftChicken::End()
 {
-    if (effect) ParticleEmitter_Kill(effect);
+    if (effect) ParticleEmitter__Kill(effect);
     float last = ChickenUpdraftOvershootSpeed;
     float released = ChickenUpdraftTargetReleasedSpeed;
     speed = last;
@@ -185,7 +185,7 @@ static inline void FreeVelocity(AvatarModeUpdraft* mode)
 
 // The stick. First the avatar is pulled with 2 units per second to the axis of the updraft, until it is within 0.2 of it. From
 // then on the stick moves it back and forth.
-extern "C" void fn_80156AD4(AvatarUpdraftChicken* self, float x, float y)
+extern "C" void AvatarUpdraftChicken__Stick(AvatarUpdraftChicken* self, float x, float y)
 {
     Vec3f toAxis;
     AvatarUpdraft updraft;
@@ -205,7 +205,7 @@ extern "C" void fn_80156AD4(AvatarUpdraftChicken* self, float x, float y)
             self->centred = 1;
         }
     } else {
-        fn_8015DD10((char*)&self->avatar->roamMode.chicken, 1);
+        AvatarRoamChicken__SetCamera((char*)&self->avatar->roamMode.chicken, 1);
         if (Abs(x) < 0.0001f) x = 0.0f;
         SetYawRate(self->mode, -x * self->ChickenUpdraftMaxTurnRate, self->ChickenUpdraftTurnTimeConstant);
         SetSpeed(self->mode, y * self->ChickenUpdraftMaxFlapSpeed, self->ChickenUpdraftHorizontalTimeConstant);

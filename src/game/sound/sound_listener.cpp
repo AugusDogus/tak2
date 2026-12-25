@@ -15,7 +15,7 @@ static inline Vec3f MulCol(const Mtx44& m, const Vec3f& v)
 }
 
 // Constructor.
-extern "C" SoundListener* fn_8025DF84(void* mem, Mtx44* view)
+extern "C" SoundListener* SoundListener__Construct(void* mem, Mtx44* view)
 {
     SoundListener* self = new (mem) SoundListener;
     self->view = view;

@@ -16,11 +16,11 @@ int MemoryCard__GetBlocksForPayload(MemoryCard* self, int size);
 enum { kDefaultInitPriority = 0xFFFF };
 
 // Constructs (init is not 0) or destroys gEngineStatic.
-extern "C" void fn_801AE9FC(int init, int priority)
+extern "C" void gEngineStatic__InitOrDestroy(int init, int priority)
 {
     if (priority == kDefaultInitPriority) {
-        if (init) CEngine_ctor((char*)&gEngineStatic);
-        else fn_801ABF7C((char*)&gEngineStatic, 2);
+        if (init) CEngine__ctor((char*)&gEngineStatic);
+        else CEngine__dtor((char*)&gEngineStatic, 2);
     }
 }
 
@@ -92,7 +92,7 @@ InputDevice* CInputMgr::GetPlayerDevice(unsigned int player)
 }
 
 // Destructor of ConsoleLink. Only the vtable store of its base is left.
-extern "C" void fn_801AEC54(ConsoleLink* self, int flags)
+extern "C" void ConsoleLink__dtor(ConsoleLink* self, int flags)
 {
     OFF(void*, self, 0x4) = lbl_803792E0;
     if (flags & 1) Heap_Delete(self);
@@ -101,7 +101,7 @@ extern "C" void fn_801AEC54(ConsoleLink* self, int flags)
 // StorageDevice: a device that has no comments and does not know its size.
 
 // StorageDevice::SetComment. As a member it would emit the vtable here.
-extern "C" int fn_801AEC88(StorageDevice* self, const char* comment) { return 0; }
+extern "C" int StorageDevice__SetComment(StorageDevice* self, const char* comment) { return 0; }
 
 int StorageDevice::SetCommentInSlot(int slot, const char* comment) { return 0; }
 
@@ -157,24 +157,24 @@ extern "C" int MemoryCard__GetBlocksForPayload(MemoryCard* self, int size)
 }
 
 // Destructor of the keyboard, an InputDevice. Only the vtable store of the base is left.
-extern "C" void fn_801AEDE8(InputDevice* self, int flags)
+extern "C" void InputDeviceKeyboard__dtor(InputDevice* self, int flags)
 {
     OFF(void*, self, 0xE8) = lbl_80379218;
     if (flags & 1) Heap_Delete(self);
 }
 
 // GetName of the keyboard.
-extern "C" const char* fn_801AEE1C(InputDevice* self) { return "Keyboard"; }
+extern "C" const char* InputDeviceKeyboard__GetName(InputDevice* self) { return "Keyboard"; }
 
 // Destructor of the base of ConsoleLink.
-extern "C" void fn_801AEE28(ConsoleLink* self, int flags)
+extern "C" void ConsoleLinkBase__dtor(ConsoleLink* self, int flags)
 {
     OFF(void*, self, 0x4) = lbl_803792E0;
     if (flags & 1) Heap_Delete(self);
 }
 
 // Entry in the list of static constructors.
-extern "C" void fn_801AEE5C() { fn_801AE9FC(1, kDefaultInitPriority); }
+extern "C" void gEngineStatic__GlobalCtor() { gEngineStatic__InitOrDestroy(1, kDefaultInitPriority); }
 
 // Entry in the list of static destructors.
-extern "C" void fn_801AEE88() { fn_801AE9FC(0, kDefaultInitPriority); }
+extern "C" void gEngineStatic__GlobalDtor() { gEngineStatic__InitOrDestroy(0, kDefaultInitPriority); }

@@ -8,7 +8,7 @@
 
 // Pulls the wanted focus p in when it is too far from the focus of the last step: at most speed * dt times the distance to it.
 // Does nothing while the script flag 0x200 of the target is set.
-extern "C" void fn_800FF4B0(FollowCamera* self, Vec3f* p, float dt)
+extern "C" void FollowCamera__LimitFocusStep(FollowCamera* self, Vec3f* p, float dt)
 {
     Vec3f d, n;
     d = *p - self->focus;

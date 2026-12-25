@@ -9,12 +9,12 @@ NoiseTable::~NoiseTable()
 }
 
 // Fills the table with `count` values of tileable noise with this period, scaled to -1..1.
-extern "C" void fn_802EA668(NoiseTable* self, float period, int count)
+extern "C" void NoiseTable__Fill(NoiseTable* self, float period, int count)
 {
     char noise[0x3838];     // state of the noise generator
     if (self->values) MemFree(self->values);
     self->values = (F32*)MemAlloc(count * sizeof(F32), 8);
-    fn_802F3DB4(noise);
+    PerlinNoise__Construct(noise);
     self->last = count - 1;
     float step = period / self->last;
     float x = 0.0f;

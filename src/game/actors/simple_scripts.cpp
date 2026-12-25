@@ -18,19 +18,19 @@ extern S32 gShadows;
 extern char gAttrReader[];              // reader of the level settings
 extern char lbl_80404DF8[4];            // ""
 
-int FindBone(CActor* actor, const char* name, U8* bone) asm("CActor_GetBoneMatrix");
-void ShowBone(CActor* actor, int bone, int show) asm("fn_8023BD50");
-Vec3f BoneWorldPosition(CActor* actor, int bone) asm("fn_8023BF5C");
+int FindBone(CActor* actor, const char* name, U8* bone) asm("CActor__GetBoneMatrix");
+void ShowBone(CActor* actor, int bone, int show) asm("CActor__ShowBone");
+Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 void PushString(ts_Actor* ts, int thread, const char* text, int temporary, int heap) asm("ScriptPushPointer");
 // The parts of the event data that a hit script gets as its message; those with a null pointer are left out.
 void GetWeaponHit(int message, Weapon** weapon, S32** response, CActor** target, Vec3f* pos, Vec3f* normal, Vec3f* unk_10,
     S32* unk_14) asm("Simple__GetWeaponHitInfo");
 void GetPickupHit(int message, CPickup** pickup, Vec3f* pos, Vec3f* vel, S32** response) asm("Pickup__GetHitResponseData");
-CActor* FindNearestActor(S32* types, int count, CActor* from, CActor* exclude, int conditions) asm("fn_8002F040");
+CActor* FindNearestActor(S32* types, int count, CActor* from, CActor* exclude, int conditions) asm("CActorMgr__FindNearestOfTypes");
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
 void SetSettings(void* reader, int arg0, int arg1) asm("fn_801E1DF8");
-char* ReadString(void* reader, const char* key, int unused) asm("Attr_ReadString");
-int ReadInt(void* reader, const char* key, int unused) asm("Attr_ReadInt");
+char* ReadString(void* reader, const char* key, int unused) asm("Attr__ReadString");
+int ReadInt(void* reader, const char* key, int unused) asm("Attr__ReadInt");
 }
 
 static inline void PushVec(ts_Actor* ts, int thread, const Vec3f& v) {
@@ -123,12 +123,12 @@ void Actor__QueryFlowVector(ts_Actor* ts, int thread) {
     SetY(below.pos, -10000.0f);
     below.surface = kNoSurface;
     gCollision->pool.Rewind();
-    fn_8021D2EC(gCollision, 0, 0);
-    fn_8021D2EC(gCollision, 1, 1);
+    CCollisionMgr__SetLayer(gCollision, 0, 0);
+    CCollisionMgr__SetLayer(gCollision, 1, 1);
     CastLine(up, above);
     CastLine(down, below);
-    fn_8021D2EC(gCollision, 1, 0);
-    fn_8021D2EC(gCollision, 0, 1);
+    CCollisionMgr__SetLayer(gCollision, 1, 0);
+    CCollisionMgr__SetLayer(gCollision, 0, 1);
     if (above.actor) above.surface = kNoSurface;
     if (below.actor) below.surface = kNoSurface;
     RayHit* hit;
@@ -162,7 +162,7 @@ void Actor__SetInstanceName(ts_Actor* ts, int thread) {
     }
 }
 
-void Simple__GetAlpha(ts_Actor* ts, int thread) { ts_PushFloat(ts, thread, fn_80206BD8(ts->actorInfo.actor)); }
+void Simple__GetAlpha(ts_Actor* ts, int thread) { ts_PushFloat(ts, thread, CSimple__GetAlpha(ts->actorInfo.actor)); }
 
 void Simple__GetHiddenFromActor(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 0);
@@ -389,14 +389,14 @@ void Catapult__Create(ts_Actor* ts, int thread) {
     ts_PushInt(ts, thread, (int)catapult);
 }
 
-void Catapult__ShowWeapon(ts_Actor* ts) { fn_800E6894(ts->actorInfo.actor); }
+void Catapult__ShowWeapon(ts_Actor* ts) { CCatapult__ShowWeapon(ts->actorInfo.actor); }
 
-void Catapult__LaunchWeapon(ts_Actor* ts) { fn_800E68FC((int)(CActor*)ts->actorInfo.actor); }
+void Catapult__LaunchWeapon(ts_Actor* ts) { CCatapult__LaunchWeapon((int)(CActor*)ts->actorInfo.actor); }
 }
 
 // Asks all avatars; the nearest one to event->pos enters itself. The range that the callers set is no limit.
 static inline void SendFindAvatar(ts_Actor* ts, FindNearestEvent* event) {
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_AVATARS | EVENT_FIND_NEAREST_AVATAR, (int)event, ts->actorInfo.actor, 0);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_AVATARS | EVENT_FIND_NEAREST_AVATAR, (int)event, ts->actorInfo.actor, 0);
 }
 // The number of the script that its animation thread runs.
 static inline int GetAction(CActor* actor) { return actor->ts->threads[TS_THREAD_ANIM]->label; }

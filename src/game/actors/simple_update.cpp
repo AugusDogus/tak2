@@ -58,34 +58,34 @@ extern char lbl_803D55A8[0x40];         // name of the last surface type that wa
 extern void* gShadows;                  // manager of the projected ground shadows
 
 // Whether now is at or past the target when it started at from.
-int Reached(CSimple* self, float target, float from, float now) asm("fn_8020C650");
-CActor* StandsOn(CActor* self) asm("fn_80250C08");
-int SetStandsOn(CActor* self, CActor* other) asm("fn_80250BD4");
-Vec3f BoneStart(CActor* actor, int bone) asm("fn_8023BF5C");
-Vec3f BoneEnd(CActor* actor, int bone) asm("CActor_GetBonePos");
+int Reached(CSimple* self, float target, float from, float now) asm("HasReachedValue");
+CActor* StandsOn(CActor* self) asm("CProtagonist__GetParent");
+int SetStandsOn(CActor* self, CActor* other) asm("CProtagonist__AttachTo");
+Vec3f BoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
+Vec3f BoneEnd(CActor* actor, int bone) asm("CActor__GetBonePos");
 int ResolveSurface(CSurfaceTable* table, char* name, int fallback, int size) asm("EnumTable__ResolveName");
-int ResolveKineticSurface(CSurfaceTable* table, char* name, int fallback, int size) asm("fn_80257444");
+int ResolveKineticSurface(CSurfaceTable* table, char* name, int fallback, int size) asm("SurfaceType__ResolveKineticName");
 void AdvanceScript(ts_Actor* ts, int thread, unsigned ticks) asm("ts_Advance");
 
 // The shadow is drawn from pos and rot. It fades out while the actor rises from fadeStart to fadeEnd above the ground.
 void* CreateShadow(void* mgr, void* model, const Vec3f* pos, const Mtx33* rot, float width, float depth, const F32* alpha, int, int,
     float fadeStart, float fadeEnd, float viewDistance, float startHeight, float lift) asm("Render__CreateProjectedObject");
-int SetShadowFade(void* mgr, void* shadow, float start) asm("fn_802E8454");
-int FadeShadow(void* mgr, void* shadow, float target, float seconds) asm("fn_802E8418");
-int HideShadow(void* mgr, void* shadow) asm("fn_802E83A8");
-int ShowShadow(void* mgr, void* shadow) asm("fn_802E83C8");
-int SetShadowAlpha(void* mgr, void* shadow, float alpha) asm("fn_802E83FC");
-int DeleteShadow(void* mgr, GP(void)* shadow) asm("fn_802E8364");
+int SetShadowFade(void* mgr, void* shadow, float start) asm("Render__SetShadowFadeStart");
+int FadeShadow(void* mgr, void* shadow, float target, float seconds) asm("Render__FadeShadow");
+int HideShadow(void* mgr, void* shadow) asm("Render__HideShadow");
+int ShowShadow(void* mgr, void* shadow) asm("Render__ShowShadow");
+int SetShadowAlpha(void* mgr, void* shadow, float alpha) asm("Render__SetShadowStrength");
+int DeleteShadow(void* mgr, GP(void)* shadow) asm("Render__DeleteShadow");
 
-// sqrtf as an ordinary call, not the built-in function: fn_80207E18 needs it.
+// sqrtf as an ordinary call, not the built-in function: CSimple__UpdateInstanceBounds needs it.
 float SquareRoot(float) asm("sqrtf");
 
-int fn_80208334(CSimple* self, float target, float from, float now);
-void fn_80207E18(CSimple* self);
-void fn_80208090(CSimple* self);
-void fn_802083D0(CSimple* self, int force, int exact);
-void fn_8020B2D8(CSimple* self, Vec3f* pos, Vec3f* normal, int surface, CActor* other);
-void CSimple_UpdateCollisionMask(CSimple* self);
+int CSimple__AngleReached(CSimple* self, float target, float from, float now);
+void CSimple__UpdateInstanceBounds(CSimple* self);
+void CSimple__UpdateObb(CSimple* self);
+void CSimple__UpdateObbFromVolumes(CSimple* self, int force, int exact);
+void CSimple__SendTouchEvents(CSimple* self, Vec3f* pos, Vec3f* normal, int surface, CActor* other);
+void CSimple__UpdateCollisionMask(CSimple* self);
 }
 
 static inline int IsNonZero(const Vec3f& v)
@@ -106,7 +106,7 @@ static inline void SetBox(ObbShape& shape, const Aabb& box)
 
 extern "C" {
 // Changes the alpha to the target in the given time; die: the actor is removed when it gets there.
-void fn_80206BE4(CSimple* self, float target, float seconds, int die)
+void CSimple__AlphaToTarget(CSimple* self, float target, float seconds, int die)
 {
     ts_Actor* ts = self->ts;
     if (ts->alpha == target) return;
@@ -116,7 +116,7 @@ void fn_80206BE4(CSimple* self, float target, float seconds, int die)
 }
 
 // Advances scale, alpha and rotation from their values at the start of the step.
-void fn_80206C10(CSimple* self, float dt)
+void CSimple__AdvanceTransform(CSimple* self, float dt)
 {
     if (!self->envActive) return;
     self->scale = self->oldScale;
@@ -196,11 +196,11 @@ void fn_80206C10(CSimple* self, float dt)
             float y = WrapPi(Y(self->angles));
             float z = WrapPi(Z(self->angles));
             self->angles.Set(x, y, z);
-            if (self->rotatingToX && fn_80208334(self, self->targetAngles.x, self->oldAngles.x, self->angles.x))
+            if (self->rotatingToX && CSimple__AngleReached(self, self->targetAngles.x, self->oldAngles.x, self->angles.x))
                 self->angles.x = self->targetAngles.x;
-            if (self->rotatingToY && fn_80208334(self, Y(self->targetAngles), Y(self->oldAngles), Y(self->angles)))
+            if (self->rotatingToY && CSimple__AngleReached(self, Y(self->targetAngles), Y(self->oldAngles), Y(self->angles)))
                 SetY(self->angles, Y(self->targetAngles));
-            if (self->rotatingToZ && fn_80208334(self, Z(self->targetAngles), Z(self->oldAngles), Z(self->angles)))
+            if (self->rotatingToZ && CSimple__AngleReached(self, Z(self->targetAngles), Z(self->oldAngles), Z(self->angles)))
                 SetZ(self->angles, Z(self->targetAngles));
         } else {
             self->angles = self->oldAngles;
@@ -234,7 +234,7 @@ void fn_80206C10(CSimple* self, float dt)
 }
 
 // Unit vector from a point to the actor.
-void fn_8020794C(CSimple* self, const Vec3f* from, Vec3f* out)
+void CSimple__GetVectorAwayFrom(CSimple* self, const Vec3f* from, Vec3f* out)
 {
     Vec3f d = self->pos - *from;
     *out = d;
@@ -242,7 +242,7 @@ void fn_8020794C(CSimple* self, const Vec3f* from, Vec3f* out)
     *out *= 1.0f / length;
 }
 
-float fn_80207A54(CSimple* self, const Vec3f* point) { return DistSq(*point, self->pos); }
+float CSimple__GetDistanceSquaredTo(CSimple* self, const Vec3f* point) { return DistSq(*point, self->pos); }
 }
 
 void CSimple::ProtagonistOn(CActor* who)
@@ -250,7 +250,7 @@ void CSimple::ProtagonistOn(CActor* who)
     if (!protagonistOn) {
         int event = lbl_80405700;
         protagonistOn = who;
-        if (event) CEventDispatcher_SendTo(&gEvents, event, 0, who, this);
+        if (event) CEventDispatcher__SendTo(&gEvents, event, 0, who, this);
     }
 }
 
@@ -258,14 +258,14 @@ void CSimple::ProtagonistOff(CActor* who)
 {
     int event = lbl_80405704;
     protagonistOn = 0;
-    if (event) CEventDispatcher_SendTo(&gEvents, event, 0, who, this);
+    if (event) CEventDispatcher__SendTo(&gEvents, event, 0, who, this);
 }
 
 static inline void WakeUp(CSimple* self)
 {
     if (!self->envActiveLocked) {
         self->envActive = 1;
-        CSimple_UpdateCollisionMask(self);
+        CSimple__UpdateCollisionMask(self);
     }
 }
 
@@ -292,9 +292,9 @@ int CSimple::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* no
         hit.vel = (Vec3f*)xf;
         hit.normal = normal;
         EventHandler& handler = *this;
-        CEventDispatcher_Send((char*)&gEvents, lbl_804056F0, (int)&hit, by, &handler);
+        CEventDispatcher__Send((char*)&gEvents, lbl_804056F0, (int)&hit, by, &handler);
     }
-    CEventDispatcher_SendTo(&gEvents, lbl_804056F4, 0, this, by);
+    CEventDispatcher__SendTo(&gEvents, lbl_804056F4, 0, this, by);
     return 1;
 }
 
@@ -315,7 +315,7 @@ void Simple__GetWeaponHitInfo(WeaponHitEvent* hit, Weapon** weapon, S32** result
 
 // Sets the surface type by name, "Default" for an empty one. Returns the name of the type that was found. Without any only
 // the kinetic types are good.
-char* fn_80207D58(CSimple* self, const char* name, int any)
+char* CSimple__SetSurfaceTypeByName(CSimple* self, const char* name, int any)
 {
     if (strlen(name) != 0) strncpy(lbl_803D55A8, name, sizeof(lbl_803D55A8));
     else strcpy(lbl_803D55A8, "Default");
@@ -326,7 +326,7 @@ char* fn_80207D58(CSimple* self, const char* name, int any)
 }
 
 // Updates the bounding sphere and box of the instance.
-void fn_80207E18(CSimple* self)
+void CSimple__UpdateInstanceBounds(CSimple* self)
 {
     float box = LenSq(self->box.box.hi);
     float radius = self->boundingRadius * LargestSide(self->scale);
@@ -343,7 +343,7 @@ static inline void SetScaledBox(ObbShape& shape, const Aabb& box)
 }
 
 // Makes the bounding box for the current scale.
-void fn_80208090(CSimple* self)
+void CSimple__UpdateObb(CSimple* self)
 {
     Aabb box;
     SetProduct(box.hi, self->obbHalfSize, self->scale);
@@ -351,11 +351,11 @@ void fn_80208090(CSimple* self)
     SetScaledBox(self->box, box);
     self->obbCenterLocal = self->obbCenterUnscaled * Mat33(self->scale);
     self->UpdateObbCenter();
-    fn_80207E18(self);
+    CSimple__UpdateInstanceBounds(self);
 }
 
 // Moves the model relative to the actor; local: the offset turns with the actor.
-void fn_802082D8(CSimple* self, const Vec3f* offset, int local)
+void CSimple__SetModelOffset(CSimple* self, const Vec3f* offset, int local)
 {
     int shifted = 0;
     self->modelOffset = *offset;
@@ -365,7 +365,7 @@ void fn_802082D8(CSimple* self, const Vec3f* offset, int local)
 }
 
 // Whether the target angle lies between two angles that are less than half a turn apart, also across pi.
-int fn_80208334(CSimple*, float target, float from, float now)
+int CSimple__AngleReached(CSimple*, float target, float from, float now)
 {
     if (Abs(from - now) > lbl_80406F68) {
         if (from < 0.0f) {
@@ -382,7 +382,7 @@ int fn_80208334(CSimple*, float target, float from, float now)
 static inline const CollisionVolume& At(const CollisionVolumeSet* volumes, int i) { return volumes->volumes[i]; }
 
 // Makes the bounding box from the volumes on the bones. exact: from the corners of the volumes, not from their spheres.
-void fn_802083D0(CSimple* self, int force, int exact)
+void CSimple__UpdateObbFromVolumes(CSimple* self, int force, int exact)
 {
     CollisionVolumeSet* volumes = self->volumes;
     if (!volumes) return;
@@ -404,23 +404,23 @@ void fn_802083D0(CSimple* self, int force, int exact)
             p[6] = b.Hi(); p[6].z = b.Lo().z;
             p[7] = b.Hi();
             Mtx44 m;
-            BoneDef* def = ((Bone*)fn_802523B0(self, i))->def;
-            m.Mul(def->bind, ((Bone*)fn_802523B0(self, i))->world);
-            for (int k = 0; k < 8; k++) p[k] = m.Transform(p[k] + *fn_802523C0(self, i));
-            fn_8026FB34(&box, p, 8);
+            BoneDef* def = ((Bone*)CProtagonist__GetVolumeBone(self, i))->def;
+            m.Mul(def->bind, ((Bone*)CProtagonist__GetVolumeBone(self, i))->world);
+            for (int k = 0; k < 8; k++) p[k] = m.Transform(p[k] + *CProtagonist__GetVolumeCenter(self, i));
+            AABB__AddPoints(&box, p, 8);
         }
     } else {
         for (unsigned i = 0; i < (U32)volumes->count; i++) {
             float r = At(volumes, i).box.radius;
             Mtx44 m;
-            BoneDef* def = ((Bone*)fn_802523B0(self, i))->def;
-            m.Mul(def->bind, ((Bone*)fn_802523B0(self, i))->world);
-            Vec3f center = m.Transform(*fn_802523C0(self, i));
+            BoneDef* def = ((Bone*)CProtagonist__GetVolumeBone(self, i))->def;
+            m.Mul(def->bind, ((Bone*)CProtagonist__GetVolumeBone(self, i))->world);
+            Vec3f center = m.Transform(*CProtagonist__GetVolumeCenter(self, i));
             Vec3f extent(r, r, r);
             Vec3f lo = center - extent;
             Vec3f hi = center + extent;
-            fn_8026FA30(&box, &lo);
-            fn_8026FA30(&box, &hi);
+            AABB__AddPoint(&box, &lo);
+            AABB__AddPoint(&box, &hi);
         }
     }
     Vec3f half = (box.hi - box.lo) * 0.5f;
@@ -436,7 +436,7 @@ void fn_802083D0(CSimple* self, int force, int exact)
 }
 
 // Attaches the actor to a bone of the carrier, or detaches it when that is 0. blend is the place between the two ends of the bone.
-void fn_80208F18(CSimple* self, CActor* carrier, U8 bone, float blend)
+void CSimple__SetCarrier(CSimple* self, CActor* carrier, U8 bone, float blend)
 {
     if (carrier) {
         self->carrierBone = bone;
@@ -464,7 +464,7 @@ void fn_80208F18(CSimple* self, CActor* carrier, U8 bone, float blend)
         SetStandsOn(self, 0);
         if (self->shadow) FadeShadow(gShadows, self->shadow, 1.0f, 0.5f);
     }
-    CSimple_UpdateCollisionMask(self);
+    CSimple__UpdateCollisionMask(self);
 }
 }
 
@@ -494,7 +494,7 @@ int CSimple::Actor_v08()
     if (!fadeOutBeforeRemoval) {
         removeNow = 1;
     } else {
-        fn_80206BE4(this, 0.0f, fadeOutTime, 1);
+        CSimple__AlphaToTarget(this, 0.0f, fadeOutTime, 1);
         fadeOutBeforeRemoval = 0;
         removeNow = 0;
     }
@@ -509,15 +509,15 @@ void CSimple::Actor_v14()
     if (forceFirstFrame != 0 || currentLOD <= activeLOD || deathDelay > 0.0f) awake = 1;
     if (!envActiveLocked) {
         envActive = awake;
-        CSimple_UpdateCollisionMask(this);
+        CSimple__UpdateCollisionMask(this);
     }
     if (!envActive && !envActiveLocked) Simple_v50();
     if (!alwaysOnStage && onActiveList != envActive) {
         if (envActive) {
-            fn_80253EE0((int)(CActorMgr*)gActorMgr, this);
+            Cast__QueueWake((int)(CActorMgr*)gActorMgr, this);
             onActiveList = 1;
         } else {
-            fn_80253F04((int)(CActorMgr*)gActorMgr, this);
+            Cast__QueueSleep((int)(CActorMgr*)gActorMgr, this);
             onActiveList = 0;
         }
     }
@@ -548,7 +548,7 @@ void CSimple::Protagonist_v25(F32 dt)
 void CSimple::Protagonist_v26(F32 dt)
 {
     if (envActive) {
-        fn_80206C10(this, dt);
+        CSimple__AdvanceTransform(this, dt);
         UpdateObbCenter();
     }
 }
@@ -593,18 +593,18 @@ void CSimple::Actor_v16()
     }
     if (rotateDelayed) rotateDelayed = IsNonZero(rotateDelay);
     if (scaling) {
-        fn_80208090(this);
+        CSimple__UpdateObb(this);
         if (scaleRate.x != 0.0f && Abs(scale.x - targetScale.x) < 0.0001f) {
             scaleRate.x = 0.0f;
-            if (dieAtTargetScale[0]) CActor_MarkForDeath(this, 0.0f);
+            if (dieAtTargetScale[0]) CActor__MarkForDeath(this, 0.0f);
         }
         if (Y(scaleRate) != 0.0f && Abs(scale.y - targetScale.y) < 0.0001f) {
             ::SetY(scaleRate, 0.0f);
-            if (dieAtTargetScale[1]) CActor_MarkForDeath(this, 0.0f);
+            if (dieAtTargetScale[1]) CActor__MarkForDeath(this, 0.0f);
         }
         if (Z(scaleRate) != 0.0f && Abs(scale.z - targetScale.z) < 0.0001f) {
             ::SetZ(scaleRate, 0.0f);
-            if (dieAtTargetScale[2]) CActor_MarkForDeath(this, 0.0f);
+            if (dieAtTargetScale[2]) CActor__MarkForDeath(this, 0.0f);
         }
         int scales = 0;
         if (scaleRate.x != 0.0f || Y(scaleRate) != 0.0f || Z(scaleRate) != 0.0f) scales = 1;
@@ -616,7 +616,7 @@ void CSimple::Actor_v16()
     }
     if (alphaRate != 0.0f && Abs(ts->alpha - targetAlpha) < 0.0001f) {
         alphaRate = 0.0f;
-        if (dieAtTargetAlpha) CActor_MarkForDeath(this, 0.0f);
+        if (dieAtTargetAlpha) CActor__MarkForDeath(this, 0.0f);
     }
     if (light.source == kLightFloor || light.source == kLightFloorOnce) {
         CQueryXZ query;
@@ -625,13 +625,13 @@ void CSimple::Actor_v16()
         query.Above(pos, 1.0f);
         PooledListChunk* list = CastQuery(&query);
         if (list) {
-            fn_8023C578(this, GetHitMaterial(ray, list));
-            if (light.source == kLightFloorOnce) fn_8023C384(this, kLightFloorRead);
+            CActor__SetFloorLightColor(this, GetHitMaterial(ray, list));
+            if (light.source == kLightFloorOnce) CActor__SetLightSource(this, kLightFloorRead);
         } else {
-            fn_8023C578(this, kNoMaterial);
+            CActor__SetFloorLightColor(this, kNoMaterial);
         }
     }
-    fn_8023BFA4(this);      // CActor::Actor_v16
+    CActor__EndStep(this);      // CActor::Actor_v16
     if (frameEvent >= 0) HandleEvent(frameEvent, 0, this);
 }
 
@@ -683,7 +683,7 @@ void CSimple::Actor_v12()
         pos = at + delta;
         if (carrierOrientToBone) {
             PORT_TEMP0(Mtx44, bone);
-            fn_802AF788(fn_8023B9D0(carrier, carrierBone), &bone);
+            Bone__GetModelMatrix(CActor__GetBoneById(carrier, carrierBone), &bone);
             PORT_TEMP0(Mtx44, m);
             m = bone * carrier->rot;
             const Vec3f& a = carrierBoneAngles;
@@ -700,8 +700,8 @@ void CSimple::Actor_v12()
             AddY(angles, carrierYaw);
         }
     }
-    fn_80250C5C(this, forceFirstFrame);
-    fn_802083D0(this, 0, 0);
+    CProtagonist__Animate(this, forceFirstFrame);
+    CSimple__UpdateObbFromVolumes(this, 0, 0);
     forceFirstFrame = 0;
 }
 
@@ -714,28 +714,28 @@ void CSimple::Protagonist_v33(CActor* other, Contact* contact)
     Vec3f at = pos;
     Vec3f normal(0.0f, 1.0f, 0.0f);
     if (contact->touches && contact->touches->pair->kind == kPairObbMesh) {
-        normal = *fn_8022E5A8(contact->touches->pair);
+        normal = *ObbMeshPair__GetNormalSum(contact->touches->pair);
         if (!Normalize(normal)) normal.Set(0.0f, 1.0f, 0.0f);
     }
-    fn_8020B2D8(this, &at, &normal, 0, protagonist);
+    CSimple__SendTouchEvents(this, &at, &normal, 0, protagonist);
     touched = 1;
 }
 
 extern "C" {
 // Sends the events of a collision to the actor itself and to the other one, if there is one.
-void fn_8020B2D8(CSimple* self, Vec3f* pos, Vec3f* normal, int surface, CActor* other)
+void CSimple__SendTouchEvents(CSimple* self, Vec3f* pos, Vec3f* normal, int surface, CActor* other)
 {
     TouchEvent touch;
     touch.pos = pos;
     touch.normal = normal;
     touch.surface = surface;
     EventHandler& handler = *self;
-    CEventDispatcher_Send((char*)&gEvents, lbl_804056F8, (int)&touch, other, &handler);
-    if (other) CEventDispatcher_SendTo(&gEvents, lbl_804056FC, (int)&touch, self, other);
+    CEventDispatcher__Send((char*)&gEvents, lbl_804056F8, (int)&touch, other, &handler);
+    if (other) CEventDispatcher__SendTo(&gEvents, lbl_804056FC, (int)&touch, self, other);
 }
 
 // Sets the layers that the actor collides with.
-void CSimple_UpdateCollisionMask(CSimple* self)
+void CSimple__UpdateCollisionMask(CSimple* self)
 {
     int use = self->Simple_v55();
     Flags layers;
@@ -786,7 +786,7 @@ void CSimple::HandleEvent(int id, void* data, CActor* sender)
 
 extern "C" {
 // Stops all rotation.
-void fn_8020B4F8(CSimple* self)
+void CSimple__ClearRotateToAngle(CSimple* self)
 {
     self->rotatingToX = 0;
     self->rotatingToY = 0;
@@ -796,13 +796,13 @@ void fn_8020B4F8(CSimple* self)
     self->rotateDelayed = 0;
 }
 
-void fn_8020B538(CSimple* self, float width, float depth)
+void CSimple__AddShadow(CSimple* self, float width, float depth)
 {
     self->shadow = CreateShadow(gShadows, 0, &self->pos, &self->rot, width, depth, &self->ts->alpha, 0, 0, 1.0f, 10.0f, 20.0f, 0.5f, 0.05f);
     SetShadowFade(gShadows, self->shadow, 0.8f);
 }
 
-void fn_8020B5C8(CSimple* self, int hide)
+void CSimple__HideShadow(CSimple* self, int hide)
 {
     void* shadow = self->shadow;
     if (shadow) {
@@ -811,13 +811,13 @@ void fn_8020B5C8(CSimple* self, int hide)
     }
 }
 
-void fn_8020B614(CSimple* self, float alpha)
+void CSimple__SetShadowAlpha(CSimple* self, float alpha)
 {
     void* shadow = self->shadow;
     if (shadow) SetShadowAlpha(gShadows, shadow, alpha);
 }
 
-void fn_8020B644(CSimple* self)
+void CSimple__DestroyShadow(CSimple* self)
 {
     if (self->shadow) {
         if (gShadows) {
@@ -828,7 +828,7 @@ void fn_8020B644(CSimple* self)
 }
 
 // CSimple::GetTypeName. As a member it would put the vtables of the class into this file.
-const char* fn_8020B694(CSimple*) { return "Simple"; }
+const char* CSimple__GetTypeName(CSimple*) { return "Simple"; }
 }
 
 // Appends the name in parentheses.

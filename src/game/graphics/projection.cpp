@@ -15,7 +15,7 @@ extern F32 lbl_80406408;                // near and far distance
 extern F32 lbl_8040640C;
 extern F32 lbl_80406410;                // 1 / (far - near)
 
-void fn_802F562C(Mtx44* m, float fov, float aspect, float nearZ, float farZ);
+void Mtx44__SetPerspective(Mtx44* m, float fov, float aspect, float nearZ, float farZ);
 
 // Constructor.
 UnusedRecord* fn_802F55C8(UnusedRecord* self)
@@ -26,19 +26,19 @@ UnusedRecord* fn_802F55C8(UnusedRecord* self)
 }
 
 // Sets the projection. fov is the vertical angle in degrees.
-int fn_802F55DC(float fov, float aspect, float nearZ, float farZ)
+int Projection__Set(float fov, float aspect, float nearZ, float farZ)
 {
     float range = farZ - nearZ;
     lbl_80406408 = nearZ;
     lbl_8040640C = farZ;
     lbl_80406410 = 1.0f / range;
     lbl_80406404 = aspect;
-    fn_802F562C(&lbl_803E744C, fov, aspect, nearZ, farZ);
+    Mtx44__SetPerspective(&lbl_803E744C, fov, aspect, nearZ, farZ);
     return 1;
 }
 
 // Makes a perspective matrix that looks along -z and gives depths from -1 to 1.
-void fn_802F562C(Mtx44* m, float fov, float aspect, float nearZ, float farZ)
+void Mtx44__SetPerspective(Mtx44* m, float fov, float aspect, float nearZ, float farZ)
 {
     m->SetIdentity();
     float half = Rad(fov) * 0.5f;

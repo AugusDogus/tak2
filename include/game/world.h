@@ -87,7 +87,7 @@ public:
     S32 controlWasOff;                        // 0x0038, player control was off when the pause began
     S32 playerControl;                        // 0x003C
     S32 leaving;                              // 0x0040, a level change waits for the fade
-    S32 lastResult;                           // 0x0044, counted by fn_800688C0; 2 for none
+    S32 lastResult;                           // 0x0044, counted by CWorld__CountResult; 2 for none
     S32 numResults[2];                        // 0x0048
     S32 numSameResults;                       // 0x0050
     Vec3f startPos[kMaxPlayers];              // 0x0054, setting startPos%d
@@ -99,7 +99,7 @@ public:
     S32 updateCameras;                        // 0x0398
     GP(CGameMgr) game;                        // 0x039C
     GP(GameSetup) setup;                      // 0x03A0
-    S32 pausePending;                         // 0x03A4, the next three are for fn_80068360
+    S32 pausePending;                         // 0x03A4, the next three are for CWorld__ApplyPause
     S32 pauseOn;                              // 0x03A8
     S32 pauseShowsMenu;                       // 0x03AC
     S32 pauseStopsSound;                      // 0x03B0
@@ -136,7 +136,7 @@ public:
     LightGlowSet lightGlows;                  // 0x1B58
     List<LevelObject> levelObjects;           // 0x1BAC
     F32 unk_1BBC;
-    F32 effectSpeedX;                         // 0x1BC0, the next seven are for the water surface of fn_8006DB70
+    F32 effectSpeedX;                         // 0x1BC0, the next seven are for the water surface of CWorld__SetScreenEffect
     F32 effectSpeedY;                         // 0x1BC4
     F32 effectX;                              // 0x1BC8
     F32 effectY;                              // 0x1BCC

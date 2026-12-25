@@ -32,8 +32,8 @@ extern Vec3f lbl_803C5EAC[4];           // scale of the model
 
 CSimple* CreateActorByTypeName(const char* name);
 int ActorTypeIdFromName(const char* name);
-Flags fn_80087624(const char* name);
-int GetFirstTextureSet() asm("fn_802B7EE4");
+Flags ActorTypeCategoryFromName(const char* name);
+int GetFirstTextureSet() asm("TextureMgr__GetCurrentSet");
 }
 
 SplashSpawner::SplashSpawner() {}
@@ -42,7 +42,7 @@ SplashSpawner::~SplashSpawner() {}
 
 extern "C" {
 // Loads the models and animations of the splashes for the water of a level.
-void fn_80088748(SplashSpawner*, int level, int)
+void SplashSpawner__LoadModels(SplashSpawner*, int level, int)
 {
     switch (gLevels[level].water) {
     case 2:     // dirty
@@ -69,7 +69,7 @@ void fn_80088748(SplashSpawner*, int level, int)
 
 // Makes a splash at a point. The model fades in for 0.1 s, plays its animation and is removed after 0.5 s.
 // Returns 0 if the model is not loaded or the actor cannot be created.
-int fn_80088880(SplashSpawner*, int kind, Vec3f* pos)
+int SplashSpawner__Spawn(SplashSpawner*, int kind, Vec3f* pos)
 {
     const char* model = gWorld->setup->level == LEVEL_ST1D3 ? (const char*)lbl_803A0228[kind] : (const char*)lbl_803A0218[kind];
     if (model != 0 && model[0] != 0) {
@@ -80,18 +80,18 @@ int fn_80088880(SplashSpawner*, int kind, Vec3f* pos)
         if (actor == 0) return 0;
         Mtx33 rot;
         rot.SetIdentity();
-        fn_8023B620((char*)actor, pos, &rot);
-        fn_8020206C((char*)actor, model);
+        CActor__Place((char*)actor, pos, &rot);
+        CSimple__SetName((char*)actor, model);
         actor->Simple_v45();
         actor->actorType = ActorTypeIdFromName("Splash");
-        Flags category = fn_80087624("Splash");
+        Flags category = ActorTypeCategoryFromName("Splash");
         actor->category |= category;
-        fn_80252418(actor);
+        CProtagonist__DisableCollision(actor);
         actor->ts->flags |= 0x400;
         actor->ts->flags |= 0x2000;
         actor->ts->state |= kInstanceNoZWrite;
         Vec3f scale = lbl_803C5EAC[kind];
-        fn_8020679C(actor, &scale);
+        CSimple__SetScale(actor, &scale);
         ts_Actor* ts = actor->ts;
         if (ts->textureAnim == 0) ts->textureAnim = (TextureAnim*)TextureAnim__CreateForSet(GetFirstTextureSet());
         TextureAnim* anim = actor->ts->textureAnim;
@@ -99,15 +99,15 @@ int fn_80088880(SplashSpawner*, int kind, Vec3f* pos)
         TextureAnim__RefreshUvFlag((char*)anim);
         char motion[100];
         sprintf(motion, "%s.mdb", (const char*)lbl_803A0218[kind]);
-        fn_8023B764(actor, "Environ\\WaterEffects", motion, 0, 0, 0, 0xFFFF);
-        fn_8023B800((char*)actor, 0, 0x20, 1, 0, 0);
-        fn_80206BCC(actor, 0.0f);
-        fn_80206BE4(actor, 1.0f, 0.1f, 0);
+        CActor__LoadMotionFrom(actor, "Environ\\WaterEffects", motion, 0, 0, 0, 0xFFFF);
+        CActor__StartAnimationById((char*)actor, 0, 0x20, 1, 0, 0);
+        CSimple__SetAlpha(actor, 0.0f);
+        CSimple__AlphaToTarget(actor, 1.0f, 0.1f, 0);
         actor->fadeOutTime = 0.1f;
-        fn_8020C020((char*)actor, 1);
-        CActor_MarkForDeath(actor, 0.5f);
+        CSimple__SetFadeOutBeforeRemoval((char*)actor, 1);
+        CActor__MarkForDeath(actor, 0.5f);
     }
-    ParticleEffect_Spawn(lbl_803A0238[kind], pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    ParticleEffect__Spawn(lbl_803A0238[kind], pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     return 1;
 }
 }

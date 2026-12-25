@@ -315,29 +315,41 @@ class RealGameTest(unittest.TestCase):
             run = subprocess.run([sys.executable, PROJECT / "tools" / "match" / "strict.py", path, *pairs], capture_output=True, text=True)
         return run.returncode, run.stdout + run.stderr
 
+    @staticmethod
+    def name(address):
+        """What symbols.txt calls this address at the moment: the judge rejects any other name for a named address."""
+        symbols = (PROJECT / "config" / GAME / "symbols.txt").read_text()
+        return re.search(rf"(?m)^(\S+) = \S+?:0x{address:08X};", symbols)[1]
+
     def test_globals_and_calls(self):
+        do, world, start = self.name(0x800058C4), self.name(0x80404F64), self.name(0x80146D00)
         source = """struct Sub { char pad[1044]; char* p; }; struct World { char pad[988]; Sub* sub; int pad2; int flag; };
-            extern World* gWorld; extern void Play(char*, int);
-            extern "C" void %s() { Sub* s = 0; if (gWorld->flag) s = gWorld->sub; Play(s->p + 8, 20); }"""
-        status, output = self.match(source % "Day2__Start", "Day2__Start=0x800058c4")
+            extern World* %s; extern "C" void %s(char*, int);
+            extern "C" void %s() { Sub* s = 0; if (%s->flag) s = %s->sub; %s(s->p + 8, 20); }"""
+        status, output = self.match(source % (world, start, do, world, world, start), f"{do}=0x800058c4")
         self.assertEqual(status, 0, output)
-        self.assertIn("assumed Play__FPci=0x80146d00", output)
-        status, output = self.match(source % "Day3__Start", "Day3__Start=0x800058c4")
+        self.assertNotIn("assumed", output)
+        status, output = self.match(source % (world, start, "wrong", world, world, start), "wrong=0x800058c4")
         self.assertEqual(status, 1, output)
-        self.assertIn("Day2__Start", output)
+        self.assertIn(do, output)
+        status, output = self.match(source % (world, "wrong", do, world, world, "wrong"), f"{do}=0x800058c4")
+        self.assertEqual(status, 1, output)
+        self.assertIn(start, output)
 
     def test_float(self):
-        source = "float width(float x) { return x * %s; } float height(float x) { return x * 448.0f; }"
-        pairs = ("width__Ff=0x8004f3d0", "height__Ff=0x8004f3e0")
+        width, height = self.name(0x8004F3D0), self.name(0x8004F3E0)
+        source = f'extern "C" {{ float {width}(float x) {{ return x * %s; }} float {height}(float x) {{ return x * 448.0f; }} }}'
+        pairs = (f"{width}=0x8004f3d0", f"{height}=0x8004f3e0")
         self.assertEqual(self.match(source % "640.0f", *pairs)[0], 0)
         status, output = self.match(source % "512.0f", *pairs)
         self.assertEqual(status, 1, output)
         self.assertIn("(640)", output)
 
     def test_string(self):
-        source = 'const char* name() { return "%s"; } float after(float x) { return x * 3.0f; }'
-        self.assertEqual(self.match(source % "Weapon", "name__Fv=0x80084780")[0], 0)
-        self.assertEqual(self.match(source % "Weapo", "name__Fv=0x80084780")[0], 1)
+        name = self.name(0x80084780)
+        source = f'extern "C" const char* {name}() {{ return "%s"; }} float after(float x) {{ return x * 3.0f; }}'
+        self.assertEqual(self.match(source % "Weapon", f"{name}=0x80084780")[0], 0)
+        self.assertEqual(self.match(source % "Weapo", f"{name}=0x80084780")[0], 1)
 
 
 if __name__ == "__main__":

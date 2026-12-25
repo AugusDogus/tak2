@@ -24,7 +24,7 @@ void PersistentData__Get(ts_Actor* ts, int thread) {
     int nameOwned, keyOwned;
     char* name = ts_PopString(ts, thread, &nameOwned);
     char* key = ts_PopString(ts, thread, &keyOwned);
-    ts_PushInt(ts, thread, fn_80054E80(&gGame->persistentData, name, key, gWorld->setup->level));
+    ts_PushInt(ts, thread, PersistentData__GetValue(&gGame->persistentData, name, key, gWorld->setup->level));
     if (nameOwned && name) delete[] name;
     if (keyOwned && key) delete[] key;
 }
@@ -47,7 +47,7 @@ void PersistentData__GetLevel(ts_Actor* ts, int thread) {
     char* key = ts_PopString(ts, thread, &keyOwned);
     char* level = ts_PopString(ts, thread, &levelOwned);
     CGameMgr* game = gGame;
-    ts_PushInt(ts, thread, fn_80054E80(&game->persistentData, name, key, CGameMgr_FindLevel(game, level)));
+    ts_PushInt(ts, thread, PersistentData__GetValue(&game->persistentData, name, key, CGameMgr__FindLevel(game, level)));
     if (nameOwned && name) delete[] name;
     if (keyOwned && key) delete[] key;
     if (levelOwned && level) delete[] level;
@@ -61,7 +61,7 @@ void PersistentData__SetLevel(ts_Actor* ts, int thread) {
     char* level = ts_PopString(ts, thread, &levelOwned);
     int value = ts_PopInt(ts, thread);
     CGameMgr* game = gGame;
-    PersistentData__SetValue(&game->persistentData, name, key, CGameMgr_FindLevel(game, level), value);
+    PersistentData__SetValue(&game->persistentData, name, key, CGameMgr__FindLevel(game, level), value);
     ts_PushInt(ts, thread, value);
     if (nameOwned && name) delete[] name;
     if (keyOwned && key) delete[] key;
@@ -73,14 +73,14 @@ void PersistentData__SetGlobal(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     int value = ts_PopInt(ts, thread);
-    fn_80055000(&gGame->persistentData, name, value);
+    CPersistentData__SetInt(&gGame->persistentData, name, value);
     if (owned && name) delete[] name;
 }
 
 void PersistentData__GetGlobal(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    ts_PushInt(ts, thread, CPersistentData_GetInt((char*)&gGame->persistentData, name));
+    ts_PushInt(ts, thread, CPersistentData__GetInt((char*)&gGame->persistentData, name));
     if (owned && name) delete[] name;
 }
 
@@ -89,7 +89,7 @@ void PersistentData__AddGlobal(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     int amount = ts_PopInt(ts, thread);
-    ts_PushInt(ts, thread, fn_80055030((char*)&gGame->persistentData, name, amount));
+    ts_PushInt(ts, thread, CPersistentData__AddInt((char*)&gGame->persistentData, name, amount));
     if (owned && name) delete[] name;
 }
 

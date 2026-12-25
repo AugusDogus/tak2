@@ -12,16 +12,16 @@ extern char lbl_80344EA0[];             // vtable of PooledObject
 extern char lbl_8037FEF0[];             // vtable of AabbObbPair
 void SortZones(GP(Zone)* zones, int count, int size, int (*compare)(GP(Zone)*, GP(Zone)*)) asm("qsort");
 
-int fn_802C553C(const ZoneSphere* self, float x0, float z0, float x1, float z1);
-int fn_802C497C(ZoneGrid* self);
-int fn_802C51EC(GP(Zone)* a, GP(Zone)* b);
+int ZoneSphere__IntersectsSegmentXZ(const ZoneSphere* self, float x0, float z0, float x1, float z1);
+int SpatialGrid__Build(ZoneGrid* self);
+int Zone__CompareIds(GP(Zone)* a, GP(Zone)* b);
 int SpatialGrid__GetCell(ZoneGrid* self, const Vec3f* p, S32* x, S32* z);
 void SpatialGrid__GetClampedCell(ZoneGrid* self, float px, float pz, S32* x, S32* z);
-RectXZ fn_802C5320(ZoneGrid* self, int x, int z);
+RectXZ SpatialGrid__GetCellBounds(ZoneGrid* self, int x, int z);
 void SpatialGrid__GetCellRange(ZoneGrid* self, const RectXZ* rect, S32* x0, S32* z0, S32* x1, S32* z1);
 int SpatialGrid__IsBoundsInCell(ZoneGrid* self, const RectXZ* rect);
 void SpatialGrid__InitCellList(ZoneGrid::Cell* cell, GP(Zone)* zones, int count);
-int fn_802C55E4(ZoneGrid* self, int x, int z);
+int SpatialGrid__GetCellIndex(ZoneGrid* self, int x, int z);
 void SpatialGrid__AddToCellList(ZoneGrid::Cell* cell, Zone* zone);
 }
 
@@ -124,7 +124,7 @@ static inline float Depth(const RectXZ& r) { return r.maxZ - r.minZ; }
 
 extern "C" {
 // Constructor of ZoneSphere.
-ZoneSphere* fn_802C3DA8(ZoneSphere* self, int id, const Vec3f* center, float radius)
+ZoneSphere* ZoneSphere__ctor(ZoneSphere* self, int id, const Vec3f* center, float radius)
 {
     self->id = id;
     OFF(void*, self, 4) = lbl_80384C60;
@@ -157,8 +157,8 @@ int ZoneSphere::IntersectsRect(const RectXZ& r)
     float x = center.x;
     float z = center.z;
     if (!(x < r.minX) && !(x > r.maxX) && !(z < r.minZ)) inside = z <= r.maxZ;
-    if (inside || fn_802C553C(this, r.minX, r.minZ, r.maxX, r.minZ) || fn_802C553C(this, r.maxX, r.minZ, r.maxX, r.maxZ) ||
-        fn_802C553C(this, r.maxX, r.maxZ, r.minX, r.maxZ) || fn_802C553C(this, r.minX, r.maxZ, r.minX, r.minZ))
+    if (inside || ZoneSphere__IntersectsSegmentXZ(this, r.minX, r.minZ, r.maxX, r.minZ) || ZoneSphere__IntersectsSegmentXZ(this, r.maxX, r.minZ, r.maxX, r.maxZ) ||
+        ZoneSphere__IntersectsSegmentXZ(this, r.maxX, r.maxZ, r.minX, r.maxZ) || ZoneSphere__IntersectsSegmentXZ(this, r.minX, r.maxZ, r.minX, r.minZ))
         result = 1;
     return result;
 }
@@ -167,15 +167,15 @@ int ZoneSphere::Contains(const Vec3f& p) { return DistSq(p, center) < radius * r
 
 void ZoneSphere::DebugDraw()
 {
-    if (IsActive()) fn_801BDB9C(&center, 0, radius);
-    else fn_801BDB9C(&center, 2, radius);
+    if (IsActive()) DebugDraw__Sphere_801BDB9C(&center, 0, radius);
+    else DebugDraw__Sphere_801BDB9C(&center, 2, radius);
 }
 
 // ---- ZoneBox ----
 
 extern "C" {
 // Constructor of ZoneBox. The frame of the box is copied.
-ZoneBox* fn_802C401C(ZoneBox* self, int id, const ObbShape* box)
+ZoneBox* ZoneBox__ctor(ZoneBox* self, int id, const ObbShape* box)
 {
     self->id = id;
     OFF(void*, self, 4) = lbl_80384C20;
@@ -207,22 +207,22 @@ int ZoneBox::IntersectsRect(const RectXZ& r)
     hi.y = 10000.0f;
     hi.z = z;
     LocalAabbObbPair pair(&column, &box);
-    return fn_8021912C(&pair);
+    return AabbObbPair__Test(&pair);
 }
 
 int ZoneBox::Contains(const Vec3f& p) { return box.Contains(p); }
 
 void ZoneBox::DebugDraw()
 {
-    if (IsActive()) fn_80229490(&box, 0);
-    else fn_80229490(&box, 2);
+    if (IsActive()) OrientedBox__DebugDraw(&box, 0);
+    else OrientedBox__DebugDraw(&box, 2);
 }
 
 // ---- ZoneGrid ----
 
 extern "C" {
 // Constructor of ZoneGrid: a grid over the rectangle with cells of the given size, but at most maxCells in each direction.
-ZoneGrid* fn_802C44FC(ZoneGrid* self, const RectXZ* rect, float cellSize, int maxCells)
+ZoneGrid* SpatialGrid__ctor(ZoneGrid* self, const RectXZ* rect, float cellSize, int maxCells)
 {
     Create(self->zones, 8, 8, 1);
     SetOrdered(self->rect, rect->minX, rect->minZ, rect->maxX, rect->maxZ);
@@ -249,7 +249,7 @@ ZoneGrid* fn_802C44FC(ZoneGrid* self, const RectXZ* rect, float cellSize, int ma
 }
 
 // Destructor of ZoneGrid; deletes the zones as well.
-void fn_802C46E0(ZoneGrid* self, int flags)
+void SpatialGrid__dtor(ZoneGrid* self, int flags)
 {
     if (self->table) delete[] self->table;
     if (self->lists) delete[] self->lists;
@@ -259,7 +259,7 @@ void fn_802C46E0(ZoneGrid* self, int flags)
 }
 
 // Adds a zone; 0 if the cells have been built already.
-int fn_802C4864(ZoneGrid* self, Zone* zone)
+int SpatialGrid__AddZone(ZoneGrid* self, Zone* zone)
 {
     if (self->built || !zone) return 0;
     self->zones.Add(zone);
@@ -267,7 +267,7 @@ int fn_802C4864(ZoneGrid* self, Zone* zone)
 }
 
 // Builds the cells: counts the zones of every cell, then makes the lists. 0 if there is no memory.
-int fn_802C497C(ZoneGrid* self)
+int SpatialGrid__Build(ZoneGrid* self)
 {
     int everywhere = 0;
     S32* counts = new S32[self->countZ * self->countX];
@@ -286,9 +286,9 @@ int fn_802C497C(ZoneGrid* self)
             SpatialGrid__GetCellRange(self, &r, &x0, &z0, &x1, &z1);
             for (int z = z0; z <= z1; z++) {
                 for (int x = x0; x <= x1; x++) {
-                    RectXZ cell = fn_802C5320(self, x, z);
+                    RectXZ cell = SpatialGrid__GetCellBounds(self, x, z);
                     if (self->zones.Get(i)->IntersectsRect(cell)) {
-                        int k = fn_802C55E4(self, x, z);
+                        int k = SpatialGrid__GetCellIndex(self, x, z);
                         if (counts[k] == 0) used++;
                         counts[k]++;
                         total++;
@@ -334,9 +334,9 @@ int fn_802C497C(ZoneGrid* self)
             SpatialGrid__GetCellRange(self, &r, &x0, &z0, &x1, &z1);
             for (int z = z0; z <= z1; z++) {
                 for (int x = x0; x <= x1; x++) {
-                    RectXZ cell = fn_802C5320(self, x, z);
+                    RectXZ cell = SpatialGrid__GetCellBounds(self, x, z);
                     if (self->zones.Get(i)->IntersectsRect(cell)) {
-                        int k = fn_802C55E4(self, x, z);
+                        int k = SpatialGrid__GetCellIndex(self, x, z);
                         if (self->table[k] == 0) {
                             self->table[k] = &self->cells[next];
                             next++;
@@ -358,23 +358,23 @@ int fn_802C497C(ZoneGrid* self)
 }
 
 // Number of zones.
-int fn_802C4FC8(ZoneGrid* self) { return self->zones.Count(); }
+int SpatialGrid__GetZoneCount(ZoneGrid* self) { return self->zones.Count(); }
 
 // Zone i, 0 if there is no such zone.
-Zone* fn_802C4FD4(ZoneGrid* self, int i)
+Zone* SpatialGrid__GetZone(ZoneGrid* self, int i)
 {
     if (i < 0 || i >= self->zones.Count()) return 0;
     return self->zones.Get(i);
 }
 
 // The largest number of zones that a search can find.
-int fn_802C5024(ZoneGrid* self) { return self->maxZones; }
+int SpatialGrid__GetMaxZones(ZoneGrid* self) { return self->maxZones; }
 
 // Writes the zones that contain the point to out, at most max, sorted by id if sort is set. The result is their number; 0 outside of
 // the grid.
-int fn_802C502C(ZoneGrid* self, const Vec3f* p, GP(Zone)* out, int max, int sort)
+int SpatialGrid__FindZones(ZoneGrid* self, const Vec3f* p, GP(Zone)* out, int max, int sort)
 {
-    if (!self->built) fn_802C497C(self);
+    if (!self->built) SpatialGrid__Build(self);
     S32 x, z;
     if (!SpatialGrid__GetCell(self, p, &x, &z)) return 0;
     int n = 0;
@@ -383,19 +383,19 @@ int fn_802C502C(ZoneGrid* self, const Vec3f* p, GP(Zone)* out, int max, int sort
         Zone* zone = self->everywhere->zones[i];
         if (zone->Contains(*p)) out[n++] = zone;
     }
-    ZoneGrid::Cell* cell = self->table[fn_802C55E4(self, x, z)];
+    ZoneGrid::Cell* cell = self->table[SpatialGrid__GetCellIndex(self, x, z)];
     if (cell) {
         for (i = 0; i < cell->count && n != max; i++) {
             Zone* zone = cell->zones[i];
             if (zone->Contains(*p)) out[n++] = zone;
         }
-        if (sort) SortZones(out, n, sizeof(GP(Zone)), fn_802C51EC);
+        if (sort) SortZones(out, n, sizeof(GP(Zone)), Zone__CompareIds);
     }
     return n;
 }
 
 // Compares two zones by id, for qsort.
-int fn_802C51EC(GP(Zone)* a, GP(Zone)* b) { return (*a)->Id() - (*b)->Id(); }
+int Zone__CompareIds(GP(Zone)* a, GP(Zone)* b) { return (*a)->Id() - (*b)->Id(); }
 
 // The cell that the point is in; 0 outside of the grid.
 int SpatialGrid__GetCell(ZoneGrid* self, const Vec3f* p, S32* x, S32* z)
@@ -428,7 +428,7 @@ void SpatialGrid__GetClampedCell(ZoneGrid* self, float px, float pz, S32* x, S32
 }
 
 // The rectangle of a cell.
-RectXZ fn_802C5320(ZoneGrid* self, int x, int z) return r;
+RectXZ SpatialGrid__GetCellBounds(ZoneGrid* self, int x, int z) return r;
 {
     float size = self->cellSize;
     float minX = (float)x * size + self->rect.minX;
@@ -472,24 +472,24 @@ void SpatialGrid__InitCellList(ZoneGrid::Cell* cell, GP(Zone)* zones, int count)
 }
 
 // Destructor of ZoneSphere.
-void fn_802C54CC(ZoneSphere* self, int flags)
+void ZoneSphere__dtor(ZoneSphere* self, int flags)
 {
     OFF(void*, self, 4) = lbl_80382AC8;
     if (flags & 1) delete (char*)self;
 }
 
 // Destructor of ZoneBox.
-void fn_802C5500(ZoneBox* self, int flags)
+void ZoneBox__dtor(ZoneBox* self, int flags)
 {
     OFF(void*, self, 4) = lbl_80382AC8;
     if (flags & 1) delete (char*)self;
 }
 
 // The shape of a volume. (CollisionVolume::CollisionInterface_v00; written as a member it would put the vtable into this file.)
-ObbShape* fn_802C5534(CollisionVolume* self) { return &self->box; }
+ObbShape* CollisionVolume__GetShape(CollisionVolume* self) { return &self->box; }
 
 // Whether the circle of the sphere touches the segment on the ground plane.
-int fn_802C553C(const ZoneSphere* self, float x0, float z0, float x1, float z1)
+int ZoneSphere__IntersectsSegmentXZ(const ZoneSphere* self, float x0, float z0, float x1, float z1)
 {
     // The segment is start + t * dir; its distance from the centre is the radius where a t^2 + 2 b t + c is 0.
     float dirZ = z1 - z0;
@@ -509,7 +509,7 @@ int fn_802C553C(const ZoneSphere* self, float x0, float z0, float x1, float z1)
 }
 
 // Index of a cell in ZoneGrid::table.
-int fn_802C55E4(ZoneGrid* self, int x, int z) { return z * self->countX + x; }
+int SpatialGrid__GetCellIndex(ZoneGrid* self, int x, int z) { return z * self->countX + x; }
 
 // Puts the zone into the first free place of the list.
 void SpatialGrid__AddToCellList(ZoneGrid::Cell* cell, Zone* zone)

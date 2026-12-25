@@ -8,7 +8,7 @@
 // SurfacePairTable with the constructor that its header does not declare.
 class SurfacePairTableBase : public SurfacePairTable {
 public:
-    SurfacePairTableBase() asm("fn_801CE59C");
+    SurfacePairTableBase() asm("TableSet__Construct");
     virtual ~SurfacePairTableBase();                        // GridBase__Destroy
 };
 
@@ -35,17 +35,17 @@ extern "C" {
 // Script method: a new box from the script stack, bottom, top, half width and front (the back is the same). It is used at once.
 void UpdateCollision_8011D3C0(AvatarTuning* self, int thread)
 {
-    self->collisionGoal.bottom = fn_801150D0((char*)self->avatar, thread);
-    self->collisionGoal.top = fn_801150D0((char*)self->avatar, thread);
-    self->collisionGoal.halfWidth = fn_801150D0((char*)self->avatar, thread);
-    float front = fn_801150D0((char*)self->avatar, thread);
+    self->collisionGoal.bottom = AvatarPopFloat((char*)self->avatar, thread);
+    self->collisionGoal.top = AvatarPopFloat((char*)self->avatar, thread);
+    self->collisionGoal.halfWidth = AvatarPopFloat((char*)self->avatar, thread);
+    float front = AvatarPopFloat((char*)self->avatar, thread);
     self->collisionGoal.front = front;
     self->collisionGoal.back = -front;
     self->collisionNow = self->collisionGoal;
 }
 
 // Every frame: moves the box toward collisionGoal while collisionBlend is above 0, then takes the goal itself.
-void fn_8011D460(AvatarTuning* self)
+void AvatarTuning__BlendCollision(AvatarTuning* self)
 {
     float blend = self->collisionBlend;
     if (blend <= 0.0f) return;
@@ -73,7 +73,7 @@ AvatarSurfaceTable::~AvatarSurfaceTable() { AvatarSurfaceTable::Clear(); }
 
 extern "C" {
 // Sets the two type lists; 0 if one is missing or the table has them already.
-int fn_8011D5B8(AvatarSurfaceTable* self, NameTable* rowTypes, NameTable* columnTypes)
+int AvatarSurfaceTable__SetTypes(AvatarSurfaceTable* self, NameTable* rowTypes, NameTable* columnTypes)
 {
     if (self->rowTypes || !rowTypes || self->columnTypes || !columnTypes) return 0;
     self->rowTypes = rowTypes;
@@ -96,9 +96,9 @@ void AvatarSurfaceTable::Clear()
     columnCount = 0;
 }
 
-int AvatarSurfaceTable::FindRow(const char* name) { return CSurfaceTable_FindType(rowTypes, name, -1); }
+int AvatarSurfaceTable::FindRow(const char* name) { return CSurfaceTable__FindType(rowTypes, name, -1); }
 
-int AvatarSurfaceTable::FindColumn(const char* name) { return CSurfaceTable_FindType(columnTypes, name, -1); }
+int AvatarSurfaceTable::FindColumn(const char* name) { return CSurfaceTable__FindType(columnTypes, name, -1); }
 
 int AvatarSurfaceTable::GetPair(int row, int column)
 {
@@ -117,4 +117,4 @@ int AvatarSurfaceTable::GetPairNames(int pair, const char** row, const char** co
 }
 
 // Name of a surface type of the level.
-extern "C" const char* fn_8011D788(AvatarSurfaceTable* self, int column) { return self->columnTypes->GetEntryName(column); }
+extern "C" const char* AvatarSurfaceTable__GetColumnName(AvatarSurfaceTable* self, int column) { return self->columnTypes->GetEntryName(column); }

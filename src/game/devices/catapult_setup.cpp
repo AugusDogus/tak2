@@ -62,34 +62,34 @@ extern char lbl_80379690[], CRigidBody__vtable[];   // CRigidBody and its RigidB
 extern const U32 lbl_80405708;              // event groups that are told about the removal of an ignored actor
 
 void* CreateShadow(void* shadows, void* texture, Vec3f* pos, Mtx33* rot, int, int, int, float radius, float, float, float, float, float)
-    asm("fn_802E8268");
-int SetShadowFadeStart(char* shadows, void* shadow, float part) asm("fn_802E8454");
-int ReleaseShadow(char* shadows, GP(void)* shadow) asm("fn_802E8364");
-int ShowShadow(char* shadows, void* shadow) asm("fn_802E83C8");
-int HideShadow(char* shadows, void* shadow) asm("fn_802E83A8");
+    asm("Render__CreateFixedShadow");
+int SetShadowFadeStart(char* shadows, void* shadow, float part) asm("Render__SetShadowFadeStart");
+int ReleaseShadow(char* shadows, GP(void)* shadow) asm("Render__DeleteShadow");
+int ShowShadow(char* shadows, void* shadow) asm("Render__ShowShadow");
+int HideShadow(char* shadows, void* shadow) asm("Render__HideShadow");
 int StopVoice(void* player, S32* voice) asm("SfxPlayer__StopVoice");
-int SelectWeapon(WeaponInventory* weapons, int type) asm("fn_80086358");
-int AddWeapon(WeaponInventory* weapons, int type) asm("fn_800862D4");
-void* LoadFile(LoadContext* context, const char* name, int, int) asm("fn_801CB364");
-Vec3f BonePosition(CActor* actor, int bone) asm("fn_8023BAB8");
+int SelectWeapon(WeaponInventory* weapons, int type) asm("WeaponInventory__Select");
+int AddWeapon(WeaponInventory* weapons, int type) asm("WeaponInventory__Add");
+void* LoadFile(LoadContext* context, const char* name, int, int) asm("LoadContext__LoadModel");
+Vec3f BonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");
 int FindBone(Skeleton* skeleton, GP(Bone)* bone, const char* name) asm("Skeleton__FindBoneByName");
-Mtx44* BoneMatrix(Bone* bone) asm("fn_802AF104");
-void* ConstructCannon(void* cannon, const char* bone, Skeleton* skeleton) asm("fn_801E18B4");
-int LoadTrackTexture(TireTrackMgr* tracks, const char* name, float) asm("fn_802F6EB4");
-void ForgetActor(Wheel* wheel, CActor* actor) asm("fn_800EA3F8");
+Mtx44* BoneMatrix(Bone* bone) asm("Bone__GetDef");
+void* ConstructCannon(void* cannon, const char* bone, Skeleton* skeleton) asm("ControlSurface__ctor");
+int LoadTrackTexture(TireTrackMgr* tracks, const char* name, float) asm("TireTrackMgr__AddSet");
+void ForgetActor(Wheel* wheel, CActor* actor) asm("Wheel__ForgetActor");
 void SetEnemyState(CEnemy* enemy, const char* state, int, int, float) asm("Enemy_SetStateByName");
-void SendEvent(CEventDispatcher* events, int id, int data, CActor* sender, int to) asm("CEventDispatcher_Send");
-void RegisterReceiver(CEventDispatcher* events, EventHandler* handler, int groups) asm("CEventDispatcher_Register");
-void ShowTensionMeter(int player) asm("fn_80051848");
-void HideTensionMeter(int player) asm("fn_80051B70");
-InputDevice* PlayerPad(CAvatar* player) asm("fn_8010F250");
+void SendEvent(CEventDispatcher* events, int id, int data, CActor* sender, int to) asm("CEventDispatcher__Send");
+void RegisterReceiver(CEventDispatcher* events, EventHandler* handler, int groups) asm("CEventDispatcher__Register");
+void ShowTensionMeter(int player) asm("CatapultBar__Create");
+void HideTensionMeter(int player) asm("CatapultBar__Destroy");
+InputDevice* PlayerPad(CAvatar* player) asm("CAvatar__GetControllerMap");
 float asinf(float);
 
-void fn_800E1D28(CCatapult* self, int flags);
-void fn_800E1F78(CCatapult* self, int unused, const char* prefix, InputDevice* pad, Vec3f* position, float heading, WeaponRegistry* weapons);
-void fn_800E301C(CCatapult* self);
-void fn_800E37E8(CCatapult* self);
-void fn_800E3D24(CCatapult* self, unsigned avatar);
+void CCatapult__dtor(CCatapult* self, int flags);
+void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevice* pad, Vec3f* position, float heading, WeaponRegistry* weapons);
+void CCatapult__Reset(CCatapult* self);
+void CCatapult__ApplyTuning(CCatapult* self);
+void CCatapult__SetDriver(CCatapult* self, unsigned avatar);
 }
 
 // The axles of the catapult, for its destructor.
@@ -98,7 +98,7 @@ struct AxlePair {
         GP(Bone) bone;
         struct Part {
             char wheel[sizeof(Wheel)];
-            ~Part() { fn_800EA37C(this, 2); }
+            ~Part() { Wheel__dtor(this, 2); }
         } part;
     };
     struct Side {
@@ -132,7 +132,7 @@ static inline void SetPose(Wheel& wheel, const Vec3f& mount, const Mat33& rot)
 {
     wheel.mount = mount;
     wheel.mountRot = rot;
-    fn_800EC160(&wheel);
+    Wheel__UpdatePosition(&wheel);
 }
 
 static inline void SetBrake(Wheel& wheel, float minTorque, float dynamicRatio, float torqueRange)
@@ -179,7 +179,7 @@ static inline Bone* Parent(Bone* bone) { return bone->parent; }
 static inline bool IsNull(Bone* bone) { return bone == 0; }
 static inline float MountUp(const Wheel& wheel) { return wheel.mountRot.m[4]; }
 static inline float MountZ(const Wheel& wheel) { return wheel.mount.z; }
-static inline void FindPieces(CCatapult* self, const char* name) { fn_8008BA90((char*)name, &self->pieces); }
+static inline void FindPieces(CCatapult* self, const char* name) { BreakPiece__FindAll((char*)name, &self->pieces); }
 static inline bool HasNoPieces(CCatapult* self) { return self->pieces == 0; }
 static inline bool HasAvatar(CCatapult* self, unsigned avatar) { return self->avatarIndex == avatar; }
 static inline bool IsLevel(GameSetup& setup, int level) { return setup.level == level; }
@@ -235,7 +235,7 @@ static inline void IgnoreForCollision(CSimple* self, RigidBodyInterface* other)
 static inline void StopCollision(CSimple* self)
 {
     self->collisionParticipating = 0;
-    CSimple_UpdateCollisionMask(self);
+    CSimple__UpdateCollisionMask(self);
 }
 
 // The two words at 0x2B74, which nothing else in this file uses.
@@ -270,7 +270,7 @@ CCatapult::CCatapult(int unused, const char* prefix, InputDevice* pad, void* sha
     pieces = 0;
     for (int a = 0; a <= 1; a++)
         for (int s = 0; s < 2; s++) SetBody(axles[a].side[s].wheel, this);
-    fn_800E1F78(this, unused, prefix, pad, position, heading, registry);
+    CCatapult__Setup(this, unused, prefix, pad, position, heading, registry);
     shadow = CreateShadow(shadowMgr, shadowTexture, &this->CActor::pos, &rot, 0, 0, 0, tuning.shadowRadius, 1.0f, 10.0f, 25.0f, 0.5f, 0.05f);
     SetShadowFadeStart(gShadows, shadow, 0.8f);
     RegisterReceiver(&gEvents, Events(*this), EVENT_TO_ACTORS);
@@ -278,17 +278,17 @@ CCatapult::CCatapult(int unused, const char* prefix, InputDevice* pad, void* sha
 }
 
 // The destructor: gives back the sounds, the shadow and the stones in flight, then takes the parts apart.
-void fn_800E1D28(CCatapult* self, int flags)
+void CCatapult__dtor(CCatapult* self, int flags)
 {
     OFF(char*, self, 0x190) = lbl_80367808;
     OFF(char*, self, 0x360) = lbl_803677E8;
     OFF(char*, self, 0x404) = lbl_80367718;
     OFF(char*, self, 0x30) = lbl_803678C8;
     if (self->cannon) {
-        fn_801E18E4(self->cannon, 3);
+        ControlSurface__dtor(self->cannon, 3);
         self->cannon = 0;
     }
-    fn_801CA60C(&gEvents, Events(*self));
+    CEventDispatcher__Unregister(&gEvents, Events(*self));
     for (unsigned i = 0; i < NumWeapons(); i++) {
         Weapon* weapon = GetWeapon(self->weapons, i);
         if (weapon && weapon->def->GetKind() == kWeaponProjectile) weapon->DetachMissiles(self, weapon);
@@ -307,10 +307,10 @@ void fn_800E1D28(CCatapult* self, int flags)
         MemFree(self->pieces);
         self->pieces = next;
     }
-    fn_80086274(&self->weapons, 2);
+    WeaponInventory__dtor(&self->weapons, 2);
     ((AxlePair*)self->axles)->~AxlePair();
-    fn_800E85F0((char*)&self->tuning, 2);
-    fn_801FCF3C(Follower(*self), 0);
+    CatapultTuning__dtor((char*)&self->tuning, 2);
+    PathFollower__dtor(Follower(*self), 0);
     EventListener__Destroy(Events(*self), 0);
     OFF(char*, self, 0x190) = lbl_80379690;
     OFF(char*, self, 0x30) = CRigidBody__vtable;
@@ -320,15 +320,15 @@ void fn_800E1D28(CCatapult* self, int flags)
 
 // Loads the model, reads the tuning and brings the catapult to its start: the given place, else the one of its driver.
 // The wheels are mounted by the bones of the model; both sides of an axle get the mean of the two, mirrored.
-void fn_800E1F78(CCatapult* self, int unused, const char* prefix, InputDevice* pad, Vec3f* position, float heading, WeaponRegistry* weapons)
+void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevice* pad, Vec3f* position, float heading, WeaponRegistry* weapons)
 {
     self->fireWanted = 0;
     self->grounded = 0;
     self->platform = 0;
     self->fireBackwards = 0;
     self->category |= kLayer01000000.Plus(kLayer02000000);
-    fn_802503A4(self, LoadFile(&gDataPath, "replace\\catapult.dbl", 0, 0));
-    fn_8023B764(self, "environ\\catapult", "catapult.mdb", "catapult.sdb", 0xffff, 0, 0xffff);
+    CProtagonist__Init(self, LoadFile(&gDataPath, "replace\\catapult.dbl", 0, 0));
+    CActor__LoadMotionFrom(self, "environ\\catapult", "catapult.mdb", "catapult.sdb", 0xffff, 0, 0xffff);
     if (weapons) {
         self->weapons.registry = weapons;
         AddWeapon(&self->weapons, kCatapultStone);
@@ -337,7 +337,7 @@ void fn_800E1F78(CCatapult* self, int unused, const char* prefix, InputDevice* p
         if (IsLevel(gWorld, LEVEL_D_PULT)) SelectWeapon(&self->weapons, kChaosStone);
         else SelectWeapon(&self->weapons, kCatapultStone);
     }
-    CActor_StartAnimation(self, kAnimIdle, 1, 1, 0);
+    CActor__StartAnimation(self, kAnimIdle, 1, 1, 0);
     self->shotPart = 1;
     self->unk_2AE4 = 0;
     ZeroVec(self->shotDirection);
@@ -390,8 +390,8 @@ void fn_800E1F78(CCatapult* self, int unused, const char* prefix, InputDevice* p
     int a, s, next;
     for (a = 0; a <= 1; a++) {
         for (s = 0; s <= 1; s++) {
-            fn_802AF75C(self->axles[a].side[s].bone, &hub.side[s]);
-            fn_802AF730(self->axles[a].side[s].bone, &d);
+            Bone__GetBindStart(self->axles[a].side[s].bone, &hub.side[s]);
+            Bone__GetBindEnd(self->axles[a].side[s].bone, &d);
             d -= hub.side[s];
             NormFast(d);
             angle[s] = asinf(d.y);
@@ -415,15 +415,15 @@ void fn_800E1F78(CCatapult* self, int unused, const char* prefix, InputDevice* p
         SetBoneRot(self->axles[a].side[1], 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, -1.0f, 0.0f, 0.0f);
     }
 
-    fn_800E86E0(&self->tuning);
-    fn_800E88D0(&self->tuning, prefix);
+    CatapultTuning__SetDefaults(&self->tuning);
+    CatapultTuning__Load(&self->tuning, prefix);
     fn_800E930C(&self->tuning);
     if (IsLevel(gGame->setup, LEVEL_ARENA)) {
         self->tuning.collisionFrontLength = 1.8f;
         self->tuning.collisionRearLength = 1.6f;
         self->tuning.collisionWidth = 2.2f;
     }
-    fn_800E37E8(self);
+    CCatapult__ApplyTuning(self);
     ClearControls(self);
     LoadTread(self->tuning.treadTexture);
     for (a = 0; a <= 1; a = next) {
@@ -431,10 +431,10 @@ void fn_800E1F78(CCatapult* self, int unused, const char* prefix, InputDevice* p
         for (s = 0; s <= 1; s++) {
             SetBrake(self->axles[a].side[s], 10.0f, 1.0f, 690.0f);
             Brake(self->axles[a].side[s], 0.0f);
-            fn_800EA674(&self->axles[a].side[s].wheel);
+            Wheel__ProbeGround(&self->axles[a].side[s].wheel);
             fn_800EA434((char*)&self->axles[a].side[s].wheel, 0);
-            fn_800EA494((char*)&self->axles[a].side[s].wheel, "CatWheelDust");
-            fn_800EA584((char*)&self->axles[a].side[s].wheel, "EMITTER_WHEEL_ON_GRASS");
+            Wheel__CreateDustEmitter((char*)&self->axles[a].side[s].wheel, "CatWheelDust");
+            Wheel__CreateGrassEmitter((char*)&self->axles[a].side[s].wheel, "EMITTER_WHEEL_ON_GRASS");
         }
     }
     self->unk_2AD0 = 0;
@@ -443,8 +443,8 @@ void fn_800E1F78(CCatapult* self, int unused, const char* prefix, InputDevice* p
     ZeroVec(self->hitTorque);
     ZeroVec(self->hitPosition);
     self->rot.RotateY(1.5f);
-    self->soundPlayer = fn_8025D44C((char*)gSound, "Sfx3D");
-    Sfx_Play3D("rolling_01", self, 0.0f, 0.0f, &self->rollSound);
+    self->soundPlayer = Audio__FindSfxPlayer((char*)gSound, "Sfx3D");
+    Sfx__Play3D("rolling_01", self, 0.0f, 0.0f, &self->rollSound);
     self->tensionSound = 0;
     self->rollSurface = -1;
     for (a = 0; a < 4; a++) self->wheelSurfaces[a] = -1;
@@ -459,21 +459,21 @@ void fn_800E1F78(CCatapult* self, int unused, const char* prefix, InputDevice* p
         middle += second;
         gWorld->orbitCameras[0].look = middle;
     }
-    self->dirtSurface = CSurfaceTable_FindType(gSurfaces, "Dirt", -1);
-    self->stoneSurface = CSurfaceTable_FindType(gSurfaces, "Stone", -1);
-    self->woodSurface = CSurfaceTable_FindType(gSurfaces, "Wood", -1);
-    self->grassSurface = CSurfaceTable_FindType(gSurfaces, "Grass", -1);
-    self->bounceSurface = CSurfaceTable_FindType(gSurfaces, "Bounce", -1);
-    self->iceSurface = CSurfaceTable_FindType(gSurfaces, "Ice", -1);
-    self->snowSurface = CSurfaceTable_FindType(gSurfaces, "Snow", -1);
+    self->dirtSurface = CSurfaceTable__FindType(gSurfaces, "Dirt", -1);
+    self->stoneSurface = CSurfaceTable__FindType(gSurfaces, "Stone", -1);
+    self->woodSurface = CSurfaceTable__FindType(gSurfaces, "Wood", -1);
+    self->grassSurface = CSurfaceTable__FindType(gSurfaces, "Grass", -1);
+    self->bounceSurface = CSurfaceTable__FindType(gSurfaces, "Bounce", -1);
+    self->iceSurface = CSurfaceTable__FindType(gSurfaces, "Ice", -1);
+    self->snowSurface = CSurfaceTable__FindType(gSurfaces, "Snow", -1);
     self->automatic = 0;
     self->jujuShot = 0;
     self->unk_2BC4 = 1;
-    fn_800E301C(self);
+    CCatapult__Reset(self);
 }
 
 // Puts the catapult back to its start, at rest.
-void fn_800E301C(CCatapult* self)
+void CCatapult__Reset(CCatapult* self)
 {
     ZeroVec(self->vel);
     ZeroVec(self->angVel);
@@ -486,10 +486,10 @@ void fn_800E301C(CCatapult* self)
         for (int s = 0; s <= 1; s++) {
             ResetWheel(self->axles[a].side[s].wheel);
             Brake(self->axles[a].side[s].wheel, 0.0f);
-            fn_800EA674(&self->axles[a].side[s].wheel);
+            Wheel__ProbeGround(&self->axles[a].side[s].wheel);
         }
     }
-    fn_800E62BC(self);
+    CCatapult__SteerFrontWheels(self);
     self->unk_41C = 0;
     self->unk_408 = 0;
     self->unk_40C = 0;
@@ -508,16 +508,16 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
 {
     switch ((U32)(U16)id) {
     case kEventTuningChanged:
-        fn_800E37E8(this);
+        CCatapult__ApplyTuning(this);
         break;
     case kEventRevive:
-        fn_800E301C(this);
+        CCatapult__Reset(this);
         fireTime = 5.0f;
         if (wakeTime > 0.0f) wakeTime = 0.01f;
         health = 1.0f;
         Actor_v11(0);
         if (shadow) ShowShadow(gShadows, shadow);
-        fn_800E6894(this);
+        CCatapult__ShowWeapon(this);
         break;
     case kEventMakeInvulnerable:
         health = kNever;
@@ -534,18 +534,18 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
         IgnoreForCollision((CEnemy*)rider, Interface(*this));
         ((CEnemy*)rider)->gravity = 0.0f;
         StopCollision((CEnemy*)rider);
-        fn_8020B644(rider);
+        CSimple__DestroyShadow(rider);
         break;
     }
     case EVENT_FALL_DEATH:
-        fn_800E7C10(this);
-        fn_800E7CA0(this);
+        CCatapult__EjectDriver(this);
+        CCatapult__Break(this);
         if (automatic) fireTime = kNoShot;
         break;
     case EVENT_AVATAR_DIED:
         if (avatarIndex <= 1 && sender == Driver(this)) {
-            fn_800E7C10(this);
-            fn_800E7CA0(this);
+            CCatapult__EjectDriver(this);
+            CCatapult__Break(this);
         }
         if (automatic) fireTime = kNoShot;
         break;
@@ -564,11 +564,11 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
             if (!(DistSq(CActor::pos, blast->pos) >= blast->radius * blast->radius)) {
                 health -= blast->power;
                 if (!(health >= 0.0f)) {
-                    fn_800E7E38(this, CActor::pos, vel, rot, "TRK_EXPLODE", "TRK_PART_SMOKE", 0.5f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f);
+                    CCatapult__SpawnPieces(this, CActor::pos, vel, rot, "TRK_EXPLODE", "TRK_PART_SMOKE", 0.5f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f);
                     Actor_v11(1);
                     if (shadow) HideShadow(gShadows, shadow);
-                    fn_800E68C8(this);
-                    fn_80252418(this);
+                    CCatapult__HideWeapon(this);
+                    CProtagonist__DisableCollision(this);
                     wakeTime = kNever;
                     SendEvent(&gEvents, kEventDestroyed, 0, this, 0);
                     if (rider) ((CEnemy*)rider)->health = 0.0f;
@@ -580,13 +580,13 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
     case kEventHide:
         Actor_v11(1);
         if (shadow) HideShadow(gShadows, shadow);
-        fn_800E68C8(this);
+        CCatapult__HideWeapon(this);
         break;
     }
 }
 
 // Collision box, mass, tyres and suspension from the tuning. At rest the springs of each axle carry its share of the weight.
-void fn_800E37E8(CCatapult* self)
+void CCatapult__ApplyTuning(CCatapult* self)
 {
     Mat33 identity;
     identity.SetIdentity();
@@ -605,15 +605,15 @@ void fn_800E37E8(CCatapult* self)
     self->invMass = 1.0f / mass;
     self->inertia.SetDiag(xx, yy, zz);
     self->invInertia.SetDiag(1.0f / xx, 1.0f / yy, 1.0f / zz);
-    self->bodySurface = fn_800E9310(&self->tuning);
-    self->undercarriageSurface = fn_800E9350(&self->tuning);
+    self->bodySurface = CatapultTuning__ResolveBodySurface(&self->tuning);
+    self->undercarriageSurface = CatapultTuning__ResolveUndercarriageSurface(&self->tuning);
     int a;
     for (a = 0; a <= 1; a++) {
         for (int s = 0; s <= 1; s++) {
             self->axles[a].side[s].wheel.SetSuspension(self->tuning.axle[a].suspStiffness, self->tuning.axle[a].suspDamping,
                 self->tuning.axle[a].sliderStiffness, self->tuning.axle[a].sliderDamping, self->tuning.axle[a].spinSlideClamp);
             self->axles[a].side[s].wheel.SetDrive(self->axles[a].wheelRadius, self->tuning.axle[a].wheelsInertia,
-                self->tuning.axle[a].internalDamping, fn_800E93D0(&self->tuning, a));
+                self->tuning.axle[a].internalDamping, CatapultTuning__ResolveTread(&self->tuning, a));
         }
     }
     float up[2], z[2], load[2];         // of a front and a rear wheel: slope of the suspension, place before the centre of mass, weight
@@ -635,12 +635,12 @@ void fn_800E37E8(CCatapult* self)
 }
 
 // Gives the catapult to the player avatar, or to nobody for 2 and more: input, tension meter and the arm.
-void fn_800E3D24(CCatapult* self, unsigned avatar)
+void CCatapult__SetDriver(CCatapult* self, unsigned avatar)
 {
     unsigned driver = self->avatarIndex;
     if (driver <= 1) {
         if (gWorld->GetLevel() != LEVEL_D_PULT) HideTensionMeter(Player(gWorld, driver)->playerIndex);
-        CActor_StartAnimation(self, kAnimReleased, 0, 0, 0);
+        CActor__StartAnimation(self, kAnimReleased, 0, 0, 0);
     }
     self->avatarIndex = avatar;
     if (avatar <= 1) self->pad = PlayerPad(Player(gWorld, avatar));
@@ -649,6 +649,6 @@ void fn_800E3D24(CCatapult* self, unsigned avatar)
     driver = self->avatarIndex;
     if (driver <= 1) {
         if (gWorld->GetLevel() != LEVEL_D_PULT) ShowTensionMeter(Player(gWorld, driver)->playerIndex);
-        CActor_StartAnimation(self, kAnimMounted, 0, 0, 0);
+        CActor__StartAnimation(self, kAnimMounted, 0, 0, 0);
     }
 }

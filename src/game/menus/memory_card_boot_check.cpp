@@ -47,11 +47,11 @@ struct FormatErrorView : MenuItem {
 };
 
 // Blocks on the card that a save into the slot needs.
-static inline int BlocksOfSlot(int slot) { return fn_8007487C((char*)(SaveGame*)gGame->saveGame, slot); }
+static inline int BlocksOfSlot(int slot) { return SaveGame__GetSlotBlocks((char*)(SaveGame*)gGame->saveGame, slot); }
 
 // MemoryCardBootCheck::Setup. As a member it would put the vtable and a copy of the destructor into this file.
-extern "C" void fn_80048DC0(MemoryCardBootCheck* menu) {
-    fn_80043F4C(menu);
+extern "C" void MemoryCardBootCheck__Setup(MemoryCardBootCheck* menu) {
+    MemoryCardMenu__Setup(menu);
     menu->AddChild(&menu->background);
     menu->AddChild(&menu->title);
     menu->background.Init(menu->GetTextures(), kNoImage, 0, 1, 1);
@@ -77,7 +77,7 @@ extern "C" void fn_80048DC0(MemoryCardBootCheck* menu) {
 void MemoryCardBootCheck::MemoryCardMenu_v142() {
     S32 files, blocks;
     gEngine->resetBlocked = 1;
-    fn_801BC184(0.2f);
+    Task__SleepSeconds(0.2f);
     title.anims->scale.x.ClearKeys();
     title.anims->scale.x.SetKey(0.0f, 1.1f);
     title.anims->scale.x.SetKey(0.5f, 1.0f);
@@ -95,14 +95,14 @@ void MemoryCardBootCheck::MemoryCardMenu_v142() {
     title.anims->color.a.Restart(0);
     title.SetText("Accessing Memory Card in Slot A, please wait...\n"
                   "Do not remove the Memory Card in Slot A or press the POWER Button.");
-    fn_801BC184(2.0f);
+    Task__SleepSeconds(2.0f);
     title.anims->color.a.ClearKeys();
     title.anims->color.a.SetKey(0.0f, 1.0f);
     title.anims->color.a.SetKey(0.15f, 0.0f);
     title.anims->color.a.SetSmooth(1);
     title.anims->color.a.Restart(0);
-    fn_801BC184(0.25f);
-    int status = gGfx->MountSlot(0);
+    Task__SleepSeconds(0.25f);
+    int status = gMemoryCard->MountSlot(0);
     CEngine* engine = gEngine;
     engine->resetBlocked = 0;
     if (status) {
@@ -117,14 +117,14 @@ void MemoryCardBootCheck::MemoryCardMenu_v142() {
         ShowCardStatus(status);
         return;
     }
-    gGfx->MountSlot(0);
+    gMemoryCard->MountSlot(0);
     int missing = 0;
     for (int i = 0; i < 3; i++) {
         if (gGame->saveGame->slotErrors[i]) missing++;
     }
     if (missing == 3) missing = 1;
-    U32 needed = missing * fn_8007487C((char*)(SaveGame*)gGame->saveGame, 0);
-    gGfx->GetFreeSpaceInSlot(0, &files, &blocks);
+    U32 needed = missing * SaveGame__GetSlotBlocks((char*)(SaveGame*)gGame->saveGame, 0);
+    gMemoryCard->GetFreeSpaceInSlot(0, &files, &blocks);
     if ((U32)files < (U32)missing || (U32)blocks < needed) {
         ShowCardStatus(CARD_NO_SPACE);
         return;
@@ -135,8 +135,8 @@ void MemoryCardBootCheck::MemoryCardMenu_v142() {
 void MemoryCardBootCheck::FormatCard() {
     gEngine->resetBlocked = 1;
     ShowStatus("Formatting", "Please wait...\nDo not remove the Memory Card in Slot A or press the POWER Button.");
-    fn_801BC184(1.0f);
-    int status = gGfx->Format();
+    Task__SleepSeconds(1.0f);
+    int status = gMemoryCard->Format();
     gEngine->resetBlocked = 0;
     if (status != CARD_OK && status != CARD_NO_FILE) {
         ((FormatErrorView*)(MenuItem*)this)->ShowFormatError(status);
@@ -144,7 +144,7 @@ void MemoryCardBootCheck::FormatCard() {
     }
     statusPanel.Transition(0.2f, 0);
     ShowStatus("Formatting", "Format Successful");
-    fn_801BC184(3.0f);
+    Task__SleepSeconds(3.0f);
     statusPanel.Transition(0.2f, 0);
     StartAction((CardAction)&MemoryCardBootCheck::Finish);
     lbl_80404E94 = 1;
@@ -152,7 +152,7 @@ void MemoryCardBootCheck::FormatCard() {
 
 void MemoryCardBootCheck::Finish() {
     gEngine->resetBlocked = 0;
-    fn_801BC184(0.25f);
+    Task__SleepSeconds(0.25f);
     done = 1;
 }
 
@@ -181,7 +181,7 @@ void MemoryCardBootCheck::SetupCardStatus(int status) {
         errorList.SelectItem(kRetry);
         errorList.ShowHighlight(1);
         blocks = BlocksOfSlot(0);
-        errorList.SetMessage(CMenuItem_Printf("No Memory Card found in Slot A.", blocks, allBlocks));
+        errorList.SetMessage(CMenuItem__Printf("No Memory Card found in Slot A.", blocks, allBlocks));
         errorList.frame.HideTitleBar();
         gGame->unk_00E0 = missing;
         break;
@@ -212,14 +212,14 @@ void MemoryCardBootCheck::SetupCardStatus(int status) {
         for (int i = 0; i < 3; i++)
             if (gGame->saveGame->slotErrors[i] != 0) missing++;
         if (missing < 3) {
-            errorList.SetMessage(CMenuItem_Printf("There is not enough space on the Memory Card in Slot A. In order to save "
+            errorList.SetMessage(CMenuItem__Printf("There is not enough space on the Memory Card in Slot A. In order to save "
                                                   "Tak 2: The Staff of Dreams, 1 file and %d blocks are required.  Existing "
                                                   "files may be loaded and overwritten. Up to 3 files and %d blocks are needed "
                                                   "to save 3 games.", blocks, allBlocks));
             errorList.message.SetLineGap(-11.0f);
             errorList.AddItem("Continue", kContinueWithoutSave);
         } else {
-            errorList.SetMessage(CMenuItem_Printf("There is not enough space on the Memory Card in Slot A. In order to save "
+            errorList.SetMessage(CMenuItem__Printf("There is not enough space on the Memory Card in Slot A. In order to save "
                                                   "Tak 2: The Staff of Dreams, 1 file and %d blocks are required.  Up to 3 "
                                                   "files and %d blocks are needed to save 3 games.", blocks, allBlocks));
             errorList.AddItem("Continue Without Save", kContinueWithoutSave);
@@ -232,7 +232,7 @@ void MemoryCardBootCheck::SetupCardStatus(int status) {
     }
     case CARD_WRONG_SECTOR_SIZE:
         errorList.ClearItems();
-        errorList.SetMessage(CMenuItem_Printf("No Memory Card found in Slot A.", blocks, allBlocks));
+        errorList.SetMessage(CMenuItem__Printf("No Memory Card found in Slot A.", blocks, allBlocks));
         errorList.frame.HideTitleBar();
         errorList.AddItem("Continue Without Save", kContinueWithoutSave);
         errorList.AddItem("Retry", kRetry);
@@ -254,7 +254,7 @@ void MemoryCardBootCheck::SetupCardStatus(int status) {
         errorList.AddItem("Retry", kRetry);
         errorList.ShowHighlight(1);
         errorList.frame.HideTitleBar();
-        errorList.SetMessage(CMenuItem_Printf("No Memory Card found in Slot A.", blocks, allBlocks));
+        errorList.SetMessage(CMenuItem__Printf("No Memory Card found in Slot A.", blocks, allBlocks));
         break;
     case kDamagedCard:
         errorList.ClearItems();
@@ -303,7 +303,7 @@ void MemoryCardMenu::SetupCardStatus(int status) {
     case CARD_WRONG_SECTOR_SIZE:
         blocks = BlocksOfSlot(0);
         errorList.ClearItems();
-        errorList.SetMessage(CMenuItem_Printf("No Memory Card found in Slot A.", blocks, allBlocks));
+        errorList.SetMessage(CMenuItem__Printf("No Memory Card found in Slot A.", blocks, allBlocks));
         errorList.frame.HideTitleBar();
         errorList.AddItem("Retry", kRetry);
         errorList.AddItem("Continue Without Save", kCancelMenuId);
@@ -348,13 +348,13 @@ void MemoryCardMenu::SetupCardStatus(int status) {
         for (int i = 0; i < 3; i++)
             if (gGame->saveGame->slotErrors[i] != 0) missing++;
         if (missing < slots) {
-            errorList.SetMessage(CMenuItem_Printf("There is not enough space on the Memory Card in Slot A. In order to save "
+            errorList.SetMessage(CMenuItem__Printf("There is not enough space on the Memory Card in Slot A. In order to save "
                                                   "Tak 2: The Staff of Dreams, 1 file and %d blocks are required.  Existing "
                                                   "files may be loaded and overwritten. Up to 3 files and %d blocks are needed "
                                                   "to save 3 games.", blocks, allBlocks));
             errorList.message.SetLineGap(-11.0f);
         } else {
-            errorList.SetMessage(CMenuItem_Printf("There is not enough space on the Memory Card in Slot A. In order to save "
+            errorList.SetMessage(CMenuItem__Printf("There is not enough space on the Memory Card in Slot A. In order to save "
                                                   "Tak 2: The Staff of Dreams, 1 file and %d blocks are required.  Up to 3 "
                                                   "files and %d blocks are needed to save 3 games.", blocks, allBlocks));
         }
@@ -390,7 +390,7 @@ void MemoryCardMenu::SetupCardStatus(int status) {
         break;
     default:
         errorList.frame.HideTitleBar();
-        errorList.SetMessage(CMenuItem_Printf("No Memory Card found in Slot A.", blocks, allBlocks));
+        errorList.SetMessage(CMenuItem__Printf("No Memory Card found in Slot A.", blocks, allBlocks));
         break;
     }
 }

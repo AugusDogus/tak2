@@ -20,22 +20,22 @@ static inline float Depth(const Vec3f& local) { return local.z; }
 extern "C" {
 extern F32 lbl_80406F8C;            // degrees in a radian
 int BindVector(CConsole* console, const char* context, const char* name, Vec3f* target, int normalize, int flags, int changeEvent,
-               EventHandler* listener) asm("fn_801C3164");
+               EventHandler* listener) asm("VarVector__Create");
 
-void fn_802809A0(MeshLOD* self);
-void fn_802809F4(MeshLOD* self, char* name);
-float fn_80280E64(float degrees);
+void MeshLOD__Clear(MeshLOD* self);
+void MeshLOD__LoadSettings(MeshLOD* self, char* name);
+float MeshLOD__DegreesToCosSquared(float degrees);
 float MeshLOD__CosSquaredToDegrees(float cosSq);
-SoftBodyUser* fn_80280EEC(SoftBodyUser* self);
-SoftBodyParams* fn_80280F04(SoftBodyParams* self);
-void fn_80280F24(SoftBodyParams* self, int flags);
-void fn_8028110C(SoftBodyParams* self, char* name, char* directory);
-int fn_8028146C(SoftBodyParams* self, void* body);
-void fn_802814A0(SoftBodyParams* self, void* body);
-void fn_802814FC(SoftBodyParams* self, void* body);
+SoftBodyUser* SoftBodyUser__Construct(SoftBodyUser* self);
+SoftBodyParams* SoftBodyParams__Construct(SoftBodyParams* self);
+void SoftBodyParams__Destroy(SoftBodyParams* self, int flags);
+void SoftBodyParams__Load(SoftBodyParams* self, char* name, char* directory);
+int SoftBodyParams__HasUser(SoftBodyParams* self, void* body);
+void SoftBodyParams__AddUser(SoftBodyParams* self, void* body);
+void SoftBodyParams__RemoveUser(SoftBodyParams* self, void* body);
 
 // Sets up an instance that draws nothing.
-void fn_802806DC(Instance* inst, InstanceInfo* info)
+void Instance__InitDummy(Instance* inst, InstanceInfo* info)
 {
     memset(inst, 0, sizeof(Instance));
     memset(info, 0, sizeof(InstanceInfo));
@@ -58,9 +58,9 @@ void fn_802806DC(Instance* inst, InstanceInfo* info)
 }
 
 // Draws the shapes of all soft bodies of an actor, for debugging.
-void fn_80280830(SecondaryModelSet* self)
+void SecondaryModelSet__DebugDraw(SecondaryModelSet* self)
 {
-    for (int i = 0; i < self->count; i++) fn_8027FF44(self->instances[i].effect);
+    for (int i = 0; i < self->count; i++) SecondaryModel__DebugDraw(self->instances[i].effect);
 }
 
 }
@@ -73,7 +73,7 @@ MeshLOD::MeshLOD()
 
 MeshLOD::~MeshLOD()
 {
-    fn_802809A0(this);
+    MeshLOD__Clear(this);
 }
 
 extern "C" {
@@ -89,11 +89,11 @@ void MeshLOD__Initialize(MeshLOD* self, int count, char* name)
     self->viewCount = count;
     self->views = new GP(Mtx44)[count];
     for (int i = 0; i < self->viewCount; i++) self->views[i] = 0;
-    fn_802809F4(self, name);
+    MeshLOD__LoadSettings(self, name);
 }
 
 // Frees the list of views.
-void fn_802809A0(MeshLOD* self)
+void MeshLOD__Clear(MeshLOD* self)
 {
     if (self->views) delete[] self->views;
     self->viewCount = 0;
@@ -101,13 +101,13 @@ void fn_802809A0(MeshLOD* self)
 }
 
 // Sets the world to view matrix of a view, 0 for a view that is not in use.
-void fn_802809E4(MeshLOD* self, int view, Mtx44* mtx)
+void MeshLOD__SetView(MeshLOD* self, int view, Mtx44* mtx)
 {
     self->views[view] = mtx;
 }
 
 // Default values, then the settings file.
-void fn_802809F4(MeshLOD* self, char* name)
+void MeshLOD__LoadSettings(MeshLOD* self, char* name)
 {
     self->dist[0] = 100.0f;                     // 10
     self->dist[1] = 400.0f;                     // 20
@@ -116,24 +116,24 @@ void fn_802809F4(MeshLOD* self, char* name)
     self->PeripheryRejectDist = 2500.0f;        // 50
     self->PeripheryRejectAngle = 0.42f;         // about 50 degrees
 
-    fn_801C1D78(gConsole, name);
-    fn_801C211C(gConsole, name, name);
-    VarRealUnit__Create(gConsole, name, "FocusDist", &self->dist[0], "real", (void*)fn_802B1394, (void*)fn_802B1374, 0, -1, 0);
-    VarRealUnit__Create(gConsole, name, "HighDist", &self->dist[1], "real", (void*)fn_802B1394, (void*)fn_802B1374, 0, -1, 0);
-    VarRealUnit__Create(gConsole, name, "MediumDist", &self->dist[2], "real", (void*)fn_802B1394, (void*)fn_802B1374, 0, -1, 0);
-    VarRealUnit__Create(gConsole, name, "PeripheryAcceptDist", &self->PeripheryAcceptDist, "real", (void*)fn_802B1394,
-                        (void*)fn_802B1374, 0, -1, 0);
-    VarRealUnit__Create(gConsole, name, "PeripheryRejectDist", &self->PeripheryRejectDist, "real", (void*)fn_802B1394,
-                        (void*)fn_802B1374, 0, -1, 0);
-    VarRealUnit__Create(gConsole, name, "PeripheryRejectAngle", &self->PeripheryRejectAngle, "deg", (void*)fn_80280E64,
+    CmdCon__RemoveContext(gConsole, name);
+    CmdCon__SetContextScriptPath(gConsole, name, name);
+    VarRealUnit__Create(gConsole, name, "FocusDist", &self->dist[0], "real", (void*)MeshLOD__DistanceToSquared, (void*)MeshLOD__SquaredToDistance, 0, -1, 0);
+    VarRealUnit__Create(gConsole, name, "HighDist", &self->dist[1], "real", (void*)MeshLOD__DistanceToSquared, (void*)MeshLOD__SquaredToDistance, 0, -1, 0);
+    VarRealUnit__Create(gConsole, name, "MediumDist", &self->dist[2], "real", (void*)MeshLOD__DistanceToSquared, (void*)MeshLOD__SquaredToDistance, 0, -1, 0);
+    VarRealUnit__Create(gConsole, name, "PeripheryAcceptDist", &self->PeripheryAcceptDist, "real", (void*)MeshLOD__DistanceToSquared,
+                        (void*)MeshLOD__SquaredToDistance, 0, -1, 0);
+    VarRealUnit__Create(gConsole, name, "PeripheryRejectDist", &self->PeripheryRejectDist, "real", (void*)MeshLOD__DistanceToSquared,
+                        (void*)MeshLOD__SquaredToDistance, 0, -1, 0);
+    VarRealUnit__Create(gConsole, name, "PeripheryRejectAngle", &self->PeripheryRejectAngle, "deg", (void*)MeshLOD__DegreesToCosSquared,
                         (void*)MeshLOD__CosSquaredToDegrees, 0, -1, 0);
-    CConsole_ExecVarFile(gConsole, name);
-    fn_801C1D78(gConsole, name);
+    CConsole__ExecVarFile(gConsole, name);
+    CmdCon__RemoveContext(gConsole, name);
 }
 
 // Level of detail at a point. With byDistance 0 to 3 by the distance to the nearest view; otherwise 4 if a view may see the
 // point (it is near, or in front of the view and inside the cone), 5 if none does.
-int fn_80280BD0(MeshLOD* self, const Vec3f* pos, int byDistance)
+int MeshLOD__ComputeLevel(MeshLOD* self, const Vec3f* pos, int byDistance)
 {
     if (byDistance) {
         float nearest = 3.39e38f;
@@ -165,7 +165,7 @@ int fn_80280BD0(MeshLOD* self, const Vec3f* pos, int byDistance)
 }
 
 // From degrees to the square of the cosine, the form in which PeripheryRejectAngle is stored.
-float fn_80280E64(float degrees)
+float MeshLOD__DegreesToCosSquared(float degrees)
 {
     float c = cosf(Rad(degrees));
     return c * c;
@@ -180,7 +180,7 @@ float MeshLOD__CosSquaredToDegrees(float cosSq)
 }
 
 // Constructor.
-SoftBodyUser* fn_80280EEC(SoftBodyUser* self)
+SoftBodyUser* SoftBodyUser__Construct(SoftBodyUser* self)
 {
     self->body = 0;
     self->prev = 0;
@@ -189,7 +189,7 @@ SoftBodyUser* fn_80280EEC(SoftBodyUser* self)
 }
 
 // Constructor.
-SoftBodyParams* fn_80280F04(SoftBodyParams* self)
+SoftBodyParams* SoftBodyParams__Construct(SoftBodyParams* self)
 {
     self->prev = 0;
     self->next = 0;
@@ -200,7 +200,7 @@ SoftBodyParams* fn_80280F04(SoftBodyParams* self)
 }
 
 // Destructor. flags: 1 frees the settings too
-void fn_80280F24(SoftBodyParams* self, int flags)
+void SoftBodyParams__Destroy(SoftBodyParams* self, int flags)
 {
     if (self->prev) self->prev->next = self->next;
     if (self->next) self->next->prev = self->prev;
@@ -219,39 +219,39 @@ SoftBodyParams* SoftBodyParams__Acquire(void* body, char* name, char* directory)
 {
     SoftBodyParams* params;
     for (params = lbl_80405808; params; params = params->next) {
-        if (fn_8028146C(params, body)) return params;
+        if (SoftBodyParams__HasUser(params, body)) return params;
     }
     for (params = lbl_80405808; params; params = params->next) {
         if (strncmp(params->name, name, sizeof(params->name)) == 0) {
-            fn_802814A0(params, body);
+            SoftBodyParams__AddUser(params, body);
             return params;
         }
     }
-    params = fn_80280F04((SoftBodyParams*)operator new(sizeof(SoftBodyParams)));
+    params = SoftBodyParams__Construct((SoftBodyParams*)operator new(sizeof(SoftBodyParams)));
     params->prev = 0;
     params->next = lbl_80405808;
     lbl_80405808 = params;
-    fn_8028110C(params, name, directory);
-    fn_802814A0(params, body);
+    SoftBodyParams__Load(params, name, directory);
+    SoftBodyParams__AddUser(params, body);
     return params;
 }
 
 // Takes a soft body off the settings it uses. Settings without users are freed.
-void fn_80281074(void* body)
+void SoftBodyParams__Release(void* body)
 {
     for (SoftBodyParams* params = lbl_80405808; params; params = params->next) {
-        if (fn_8028146C(params, body)) {
-            fn_802814FC(params, body);
+        if (SoftBodyParams__HasUser(params, body)) {
+            SoftBodyParams__RemoveUser(params, body);
             if (params->userCount > 0) return;
             if (params == lbl_80405808) lbl_80405808 = params->next;
-            if (params) fn_80280F24(params, 3);
+            if (params) SoftBodyParams__Destroy(params, 3);
             return;
         }
     }
 }
 
 // Default values, then the settings file: `directory` and the name, or the name alone.
-void fn_8028110C(SoftBodyParams* self, char* name, char* directory)
+void SoftBodyParams__Load(SoftBodyParams* self, char* name, char* directory)
 {
     char path[0x80];
     strncpy(self->name, name, 9);
@@ -281,26 +281,26 @@ void fn_8028110C(SoftBodyParams* self, char* name, char* directory)
         } while (0);
         section = directory;
     }
-    fn_801C1D78(gConsole, section);
-    fn_801C211C(gConsole, section, path);
-    fn_801C28EC(gConsole, section, "FocusControlFlag", &self->b.focusControlFlag, 1, 0, 0, -1, 0);
-    fn_801C28EC(gConsole, section, "HighControlFlag", &self->b.highControlFlag, 1, 0, 0, -1, 0);
-    fn_801C28EC(gConsole, section, "MediumControlFlag", &self->b.mediumControlFlag, 1, 0, 0, -1, 0);
-    fn_801C28EC(gConsole, section, "LowControlFlag", &self->b.lowControlFlag, 1, 0, 0, -1, 0);
-    fn_801C28EC(gConsole, section, "PeripheryControlFlag", &self->b.peripheryControlFlag, 1, 0, 0, -1, 0);
-    fn_801C28EC(gConsole, section, "AbsentControlFlag", &self->b.absentControlFlag, 1, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "IterationRate", &self->iterationRate, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "GlobalDamping", &self->globalDamping, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "DecayTimeConstant", &self->decayTimeConstant, 0, 0, -1, 0);
+    CmdCon__RemoveContext(gConsole, section);
+    CmdCon__SetContextScriptPath(gConsole, section, path);
+    VarInt8__Create(gConsole, section, "FocusControlFlag", &self->b.focusControlFlag, 1, 0, 0, -1, 0);
+    VarInt8__Create(gConsole, section, "HighControlFlag", &self->b.highControlFlag, 1, 0, 0, -1, 0);
+    VarInt8__Create(gConsole, section, "MediumControlFlag", &self->b.mediumControlFlag, 1, 0, 0, -1, 0);
+    VarInt8__Create(gConsole, section, "LowControlFlag", &self->b.lowControlFlag, 1, 0, 0, -1, 0);
+    VarInt8__Create(gConsole, section, "PeripheryControlFlag", &self->b.peripheryControlFlag, 1, 0, 0, -1, 0);
+    VarInt8__Create(gConsole, section, "AbsentControlFlag", &self->b.absentControlFlag, 1, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "IterationRate", &self->iterationRate, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "GlobalDamping", &self->globalDamping, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "DecayTimeConstant", &self->decayTimeConstant, 0, 0, -1, 0);
     BindVector(gConsole, section, "Gravity", &self->gravity, 0, 0, -1, 0);
-    CConsole_BindFloat(1.0f, gConsole, section, "DragCoefficient", &self->dragCoefficient, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "DragCoefficient", &self->dragCoefficient, 0, 0, -1, 0);
     BindVector(gConsole, section, "ConstraintDir", &self->constraintDir, 0, 0, -1, 0);
-    CConsole_ExecVarFile(gConsole, section);
-    fn_801C1D78(gConsole, section);
+    CConsole__ExecVarFile(gConsole, section);
+    CmdCon__RemoveContext(gConsole, section);
 }
 
 // Whether a soft body is in the list of users.
-int fn_8028146C(SoftBodyParams* self, void* body)
+int SoftBodyParams__HasUser(SoftBodyParams* self, void* body)
 {
     for (SoftBodyUser* user = (SoftBodyUser*)self->users; user; user = user->next) {
         if (user->body == body) return 1;
@@ -309,9 +309,9 @@ int fn_8028146C(SoftBodyParams* self, void* body)
 }
 
 // Adds a user at the head of the list. The old head does not get its link back.
-void fn_802814A0(SoftBodyParams* self, void* body)
+void SoftBodyParams__AddUser(SoftBodyParams* self, void* body)
 {
-    SoftBodyUser* user = fn_80280EEC((SoftBodyUser*)operator new(sizeof(SoftBodyUser)));
+    SoftBodyUser* user = SoftBodyUser__Construct((SoftBodyUser*)operator new(sizeof(SoftBodyUser)));
     user->prev = 0;
     user->next = (SoftBodyUser*)self->users;
     self->users = user;
@@ -320,7 +320,7 @@ void fn_802814A0(SoftBodyParams* self, void* body)
 }
 
 // Removes a user.
-void fn_802814FC(SoftBodyParams* self, void* body)
+void SoftBodyParams__RemoveUser(SoftBodyParams* self, void* body)
 {
     for (SoftBodyUser* user = (SoftBodyUser*)self->users; user; user = user->next) {
         if (user->body == body) {

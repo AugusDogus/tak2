@@ -72,20 +72,20 @@ extern S32 lbl_80407084;                // CProtagonist::Protagonist_v31: 0, no 
 extern GP(char) gShadows;
 extern Vec3f lbl_803D6148;              // up
 
-int PlayFollowingSound(const char* name, CActor* actor, S32* handle) asm("fn_801C0BA4");
+int PlayFollowingSound(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");
 int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, float, float, int, float, float, int, int, int, int)
-    asm("ParticleEffect_Spawn");
+    asm("ParticleEffect__Spawn");
 
-void fn_80078404(CMissile* self, ModelRef* model, const MissileBodyDef* body, MissileDef* def, Weapon* weapon, CActor* owner,
+void CMissile__Init(CMissile* self, ModelRef* model, const MissileBodyDef* body, MissileDef* def, Weapon* weapon, CActor* owner,
                  Vec3f* position);
-void fn_80078728(CMissile* self, ActorInterface* target, Vec3f* point, Vec3f* normal, Contact* contact);
-void fn_8007A134(CMissile* self);
-void fn_8007A1C0(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit);
-void fn_8007A24C(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit);
-void fn_8007A440(CMissile* self);
-void fn_8007A47C(CMissile* self);
-void fn_8007A6EC(CMissile* self);
-void fn_8007A948(CMissile* self);
+void CMissile__HitTarget(CMissile* self, ActorInterface* target, Vec3f* point, Vec3f* normal, Contact* contact);
+void Missile__ImpactRestorePartner(CMissile* self);
+void Missile__ImpactDreamBob(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit);
+void Missile__ImpactExplode(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit);
+void Missile__LaunchSendEvent(CMissile* self);
+void Missile__LaunchPest(CMissile* self);
+void Missile__LaunchPiranha(CMissile* self);
+void Missile__LaunchWithLight(CMissile* self);
 }
 
 inline CRigidBody::~CRigidBody() {}
@@ -110,7 +110,7 @@ CMissile::CMissile() : CWeapon(kClass_Missile[0])
     emitter = 0;
     shadow = 0;
     sound = 0;
-    fn_80078404(this, 0, 0, 0, 0, 0, 0);
+    CMissile__Init(this, 0, 0, 0, 0, 0, 0);
 }
 
 // With a shadow as wide as the model if the definition wants one.
@@ -123,34 +123,34 @@ CMissile::CMissile(ModelRef* model, const MissileBodyDef* body, MissileDef* def,
     emitter = 0;
     carried = 0;
     sound = 0;
-    fn_80078404(this, model, body, def, weapon, owner, position);
+    CMissile__Init(this, model, body, def, weapon, owner, position);
     shadow = 0;
     if (def->shadowRadius != 0.0f) {
         float width = model->model->radius + model->model->radius;
         shadow = Render__CreateProjectedObject(gShadows, gWorld->shadowTexture, (char*)&pos, (char*)&rot, width, width, &ts->alpha, 0, 0,
                                                5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
-        fn_802E8454(gShadows, shadow, 0.8f);
+        Render__SetShadowFadeStart(gShadows, shadow, 0.8f);
     }
 }
 
 CMissile::~CMissile()
 {
-    if (shadow) fn_802E8364(gShadows, (int*)&shadow);
+    if (shadow) Render__DeleteShadow(gShadows, (int*)&shadow);
     if (emitter) {
-        ParticleEmitter_Kill((void*)emitter);
+        ParticleEmitter__Kill((void*)emitter);
         emitter = 0;
     }
     if (trailLight) {
-        fn_80278990((char*)&lbl_803D617C, (char*)trailLight);
+        LightMgr__RemoveDynamicLight((char*)&lbl_803D617C, (char*)trailLight);
         if (trailLight) delete trailLight;
         trailLight = 0;
     }
-    fn_8007F834((char*)this);
+    CMissile__StopFlySound((char*)this);
 }
 
 // Setup of a new missile. Its hitLayers are the layers that it passes through. If lbl_80404F7C is set, that is the owner of this one
 // missile.
-void fn_80078404(CMissile* self, ModelRef* model, const MissileBodyDef* body, MissileDef* def, Weapon* weapon, CActor* owner,
+void CMissile__Init(CMissile* self, ModelRef* model, const MissileBodyDef* body, MissileDef* def, Weapon* weapon, CActor* owner,
                  Vec3f* position)
 {
     self->CWeapon::Setup(model, body, weapon);
@@ -206,8 +206,8 @@ void CMissile::Protagonist_v33(CActor* other, Contact* contact)
         normal = lbl_803D6148;
     }
     if (this == contact->b) Negate(normal);
-    if (IsType(other, kClass_Protagonist)) fn_80078728(this, Interface(other), &point, &normal, contact);
-    else fn_80078728(this, gWorldObj410, &point, &normal, contact);
+    if (IsType(other, kClass_Protagonist)) CMissile__HitTarget(this, Interface(other), &point, &normal, contact);
+    else CMissile__HitTarget(this, gWorldObj410, &point, &normal, contact);
 }
 
 static inline const Vec3f& Velocity(const CActor* actor) { return actor->vel; }
@@ -221,7 +221,7 @@ static inline void SetImpact(CMissile* self, Vec3f* point, Vec3f* normal, CActor
 
 // The missile hits an actor or, if the target has none, the level. An actor is told about the hit and decides whether the
 // missile ends. The level stops it, unless it is slower than the breakSpeed of its definition: then it bounces.
-void fn_80078728(CMissile* self, ActorInterface* target, Vec3f* point, Vec3f* normal, Contact* contact)
+void CMissile__HitTarget(CMissile* self, ActorInterface* target, Vec3f* point, Vec3f* normal, Contact* contact)
 {
     if (self->def->flags & kWeaponIgnoreHits) return;
     CActor* actor = 0;
@@ -253,8 +253,8 @@ void fn_80078728(CMissile* self, ActorInterface* target, Vec3f* point, Vec3f* no
         if (result & kHitRemoveMissile) {
             self->impactPending = 0;
             CPickup* pickup = self->carried;
-            if (pickup && pickup->holder) CEventDispatcher_SendTo(&gEvents, 0x4F, 0, pickup, pickup->holder);
-            fn_8007FA3C((char*)self);
+            if (pickup && pickup->holder) CEventDispatcher__SendTo(&gEvents, 0x4F, 0, pickup, pickup->holder);
+            CMissile__Remove((char*)self);
             return;
         }
         SetImpact(self, point, normal, actor);
@@ -271,7 +271,7 @@ void fn_80078728(CMissile* self, ActorInterface* target, Vec3f* point, Vec3f* no
         float loudSpeed = 1.5f;
         if (speed > 0.2f) {
             if (speed > loudSpeed) speed = loudSpeed;
-            fn_8008462C((char*)self, (int)self->def->bounceSound, speed / loudSpeed);
+            Actor__PlaySound3D((char*)self, (int)self->def->bounceSound, speed / loudSpeed);
         }
         if (speed < self->def->breakSpeed) return;
         SetImpact(self, point, normal, actor);
@@ -322,12 +322,12 @@ void CMissile::Protagonist_v27(F32 dt)
         query.GetRay().SetMode(kRayNearest);
         query.excludeMask = hitLayers.Plus(kLayer00000020).Plus(kLayer00000001);
         if (Cast(query, rayHit)) {
-            if (!rayHit.actor) fn_80078728(this, 0, &rayHit.pos, &rayHit.normal, rayHit.contact);
-            else fn_80078728(this, Interface(rayHit.actor), &rayHit.pos, &rayHit.normal, rayHit.contact);
+            if (!rayHit.actor) CMissile__HitTarget(this, 0, &rayHit.pos, &rayHit.normal, rayHit.contact);
+            else CMissile__HitTarget(this, Interface(rayHit.actor), &rayHit.pos, &rayHit.normal, rayHit.contact);
         }
     }
     if (impactPending) {
-        fn_8007F890((char*)this, &impactPoint, &impactNormal, (int)impactActor);
+        CMissile__Impact((char*)this, &impactPoint, &impactNormal, (int)impactActor);
         impactPending = 0;
     }
 }
@@ -339,14 +339,14 @@ void CMissile::Actor_v14()
     if (dead) return;
     if (carried) {
         if (IsDead(carried) || carried->deathDelay > 0.0f) {
-            fn_8007FA3C((char*)this);
+            CMissile__Remove((char*)this);
             return;
         }
         carried->CActor::pos = pos;
     }
     float now = gTime.time;
     if (now > endTime) {
-        fn_8007F890((char*)this, &pos, &lbl_803D6148, 0);
+        CMissile__Impact((char*)this, &pos, &lbl_803D6148, 0);
         return;
     }
     if (now > nextPuffTime && *def->puffEffect) {
@@ -356,10 +356,10 @@ void CMissile::Actor_v14()
     WaterHit waterHit;
     Segment move(pos, lastPosition);
     if (checkWater) {
-        if (fn_802DD678(gWater, &move, &waterHit, 0) || fn_802FC184(gSplashes, &move, &waterHit, 0) != -1) {
+        if (Water__CastSegment(gWater, &move, &waterHit, 0) || Water__CastSegmentPools(gSplashes, &move, &waterHit, 0) != -1) {
             Vec3f* point = &waterHit.pos;
-            fn_80088880(gWorld->splashes, 2, point);
-            Sfx_Play3DAtPos("water_splash", point, 0);
+            SplashSpawner__Spawn(gWorld->splashes, 2, point);
+            Sfx__Play3DAtPos("water_splash", point, 0);
             if (def->onWater) def->onWater(this, point, &lbl_803D6148, 0);
             Vec3f* v = &vel;
             if (v->y <= 0.0f) {
@@ -394,18 +394,18 @@ ActorInterface* CMissile::ActorInterface_v18()
 }
 
 // Impact of weapon 0x1D, whose owner is an enemy: brings the partner of the enemy back if it is hidden.
-void fn_8007A134(CMissile* self)
+void Missile__ImpactRestorePartner(CMissile* self)
 {
-    CActor* partner = (CActor*)fn_800D3B3C(self->owner);
+    CActor* partner = (CActor*)CEnemy__GetPartner(self->owner);
     if (partner->ts->flags & kInstanceHidden) {
         partner->Actor_v11(0);
-        fn_802523D0(partner);
+        CProtagonist__EnableCollision(partner);
         if (IsType(partner, kClass_Exploder)) ((CExploder*)partner)->intact = 1;
     }
 }
 
 // Impact of weapon 0x29: an effect in the dream levels, unless the missile hit an actor.
-void fn_8007A1C0(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
+void Missile__ImpactDreamBob(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
 {
     if (hit == 0) {
         int level = gWorld->setup->level;
@@ -416,7 +416,7 @@ void fn_8007A1C0(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
 
 // Impact of the weapons that explode: a blast with the force as its radius and the damage as its power, a splash if the
 // missile is in water, and a shake of the camera.
-void fn_8007A24C(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
+void Missile__ImpactExplode(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
 {
     BlastEvent blast;
     blast.kind = 2;
@@ -427,7 +427,7 @@ void fn_8007A24C(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
     blast.radius = def->force;
     blast.power = def->damage;
     if (self->trailLight) {
-        fn_80278990((char*)&lbl_803D617C, (char*)self->trailLight);
+        LightMgr__RemoveDynamicLight((char*)&lbl_803D617C, (char*)self->trailLight);
         if (self->trailLight) delete self->trailLight;
         self->trailLight = 0;
     }
@@ -438,28 +438,28 @@ void fn_8007A24C(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
         place.x = x;
         place.y = self->waterHeight;
         place.z = z;
-        fn_80088880(gWorld->splashes, 0, &place);
+        SplashSpawner__Spawn(gWorld->splashes, 0, &place);
     }
     if (hit == 0) {
         int level = gWorld->setup->level;
         if (level == LEVEL_ST1N1 || level == LEVEL_ST1N2 || level == LEVEL_ST1N3)
             SpawnEffect("NMOctoDie", point, normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     }
-    fn_801CA8D4(&gEvents, 0xB0000 | EVENT_BLAST, &blast, self);
+    CEventDispatcher__SendToAll(&gEvents, 0xB0000 | EVENT_BLAST, &blast, self);
     place = self->pos;
-    fn_80215348(0.6f, 0.25f, 20.0f, 3.0f, 15.0f, gCameraMgr, &place);
+    CCameraMgr__ShakeFrom(0.6f, 0.25f, 20.0f, 3.0f, 15.0f, gCameraMgr, &place);
 }
 
 // Launch of the bolas of weapon 0x27: tells the avatars.
-void fn_8007A440(CMissile* self)
+void Missile__LaunchSendEvent(CMissile* self)
 {
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_AVATARS | 0xCA, (int)self, self, 0);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_AVATARS | 0xCA, (int)self, self, 0);
 }
 
 #define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
 
 // Launch of the pests of weapon 0x56: a random direction, mostly up and forward, in the frame of the owner.
-void fn_8007A47C(CMissile* self)
+void Missile__LaunchPest(CMissile* self)
 {
     Vec3f dir(0.0f, 0.0f, 0.0f);
     Vec3f* p = &dir;
@@ -476,7 +476,7 @@ void fn_8007A47C(CMissile* self)
 }
 
 // Launch of the piranhas of weapon 0x55: a random direction up and forward in the frame of the owner.
-void fn_8007A6EC(CMissile* self)
+void Missile__LaunchPiranha(CMissile* self)
 {
     Vec3f dir(0.0f, 0.0f, 0.0f);
     Vec3f* p = &dir;
@@ -501,14 +501,14 @@ static inline Light* NewLight(const ColorF& color, const Vec3f& pos)
 }
 static inline void AddLight(CMissile* self, Light* light)
 {
-    fn_802787E8((char*)&lbl_803D617C, light);
+    LightMgr__AddDynamicLight((char*)&lbl_803D617C, light);
     self->trailLight = light;
     light->flags |= kLight_On;
 }
 
 // Launch of the weapons that shine. A dart takes its light, life and damage from the AI script of its owner, the shots
 // have a fixed colour for each type.
-void fn_8007A948(CMissile* self)
+void Missile__LaunchWithLight(CMissile* self)
 {
     int type = WeaponType(self);
     if (type == kMissileDart3 || type == kMissileDart0 || type == kMissileDart2 || type == kMissileDart1 || type == kMissileDart4 ||

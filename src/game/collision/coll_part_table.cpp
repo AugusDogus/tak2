@@ -30,8 +30,8 @@ extern "C" {
 extern char lbl_8038B348[];         // vtable of CollPartGrid
 extern char* lbl_80405994;          // the directory "var/"
 
-void fn_80306C90(CollPartGrid* self, char* name);
-void fn_803073B0(CollPartGrid* self, const char* name, GP(GP(char))* names, S32* count);
+void CollPartTable__SetPath(CollPartGrid* self, char* name);
+void CollPartTable__AppendName(CollPartGrid* self, const char* name, GP(GP(char))* names, S32* count);
 }
 
 // Frees the names and the cells.
@@ -60,7 +60,7 @@ static inline void CopyName(char*& to, const char* name)
 
 extern "C" {
 // Constructor
-CollPartGrid* fn_80306A34(CollPartGrid* self)
+CollPartGrid* CollPartTable__ctor(CollPartGrid* self)
 {
     OFF(void*, self, 0) = lbl_8038B348;
     self->cells = 0;
@@ -74,7 +74,7 @@ CollPartGrid* fn_80306A34(CollPartGrid* self)
 }
 
 // Destructor
-void fn_80306A68(CollPartGrid* self, int flags)
+void CollPartTable__dtor(CollPartGrid* self, int flags)
 {
     OFF(void*, self, 0) = lbl_8038B348;
     delete self->path;
@@ -86,7 +86,7 @@ void fn_80306A68(CollPartGrid* self, int flags)
 void fn_80306B6C(CollPartGrid* self) {}
 
 // Refresh: tells the table that its contents have changed, slot 11 every time, slot 12 only the first time.
-void fn_80306B70(CollPartGrid* self)
+void CollPartTable__Refresh(CollPartGrid* self)
 {
     if (self->ready) {
         self->RecordTable_v11();
@@ -110,7 +110,7 @@ WaterPoolByteMap::~WaterPoolByteMap()
 
 extern "C" {
 // Cuts the extension off `name` and makes path from the rest.
-void fn_80306C90(CollPartGrid* self, char* name)
+void CollPartTable__SetPath(CollPartGrid* self, char* name)
 {
     for (char* c = name; *c; c++) {
         if (*c == '.') {
@@ -124,15 +124,15 @@ void fn_80306C90(CollPartGrid* self, char* name)
 }
 
 // Read: one cell
-int fn_80306D54(CollPartGrid* self, void* file, void* cell, int size) { return File_Read(file, cell, size); }
+int CollPartTable__Read(CollPartGrid* self, void* file, void* cell, int size) { return File__Read(file, cell, size); }
 
 // Load: replaces the contents by those of the file: version, number of rows and columns, the names with their lengths, the
 // size of a cell in the file, the cells row by row. The table is empty when there is no such file.
-int fn_80306D80(CollPartGrid* self, char* name)
+int CollPartTable__Load_80306D80(CollPartGrid* self, char* name)
 {
     Clear(self);
-    fn_80306C90(self, name);
-    void* file = File_Open(self->path, File::kRead, 0);
+    CollPartTable__SetPath(self, name);
+    void* file = File__Open_801BF5C4(self->path, File::kRead, 0);
     if (!file) {
         self->columnCount = 0;
         self->rowCount = 0;
@@ -140,34 +140,34 @@ int fn_80306D80(CollPartGrid* self, char* name)
         S32 version;
         S32 size;
         int i;
-        File_Read(file, &version, 4);
-        File_Read(file, &self->rowCount, 4);
-        File_Read(file, &self->columnCount, 4);
+        File__Read(file, &version, 4);
+        File__Read(file, &self->rowCount, 4);
+        File__Read(file, &self->columnCount, 4);
         self->rowNames = new char*[self->rowCount];
         self->columnNames = new char*[self->columnCount];
         for (i = 0; i < self->rowCount; i++) {
-            File_Read(file, &size, 4);
+            File__Read(file, &size, 4);
             self->rowNames[i] = new char[size];
-            File_Read(file, self->rowNames[i], size);
+            File__Read(file, self->rowNames[i], size);
         }
         for (i = 0; i < self->columnCount; i++) {
-            File_Read(file, &size, 4);
+            File__Read(file, &size, 4);
             self->columnNames[i] = new char[size];
-            File_Read(file, self->columnNames[i], size);
+            File__Read(file, self->columnNames[i], size);
         }
         self->cells = new U16[self->rowCount * self->columnCount];
-        File_Read(file, &size, 4);
+        File__Read(file, &size, 4);
         for (i = 0; i < self->rowCount; i++)
             for (int j = 0; j < self->columnCount; j++)
                 ((CellReader*)self)->Read(file, &self->cells[i * self->columnCount + j], size, version);
-        if (file) File_Close(file, 3);
+        if (file) File__Close(file, 3);
     }
     self->Refresh();
     return 1;
 }
 
 // Apply: gives all cells of a row, or of a column, the same contents.
-int fn_8030708C(CollPartGrid* self, CollPartEdit* edit)
+int CollPartTable__Apply(CollPartGrid* self, CollPartEdit* edit)
 {
     if (edit->wholeRow) {
         for (int i = 0; i < self->columnCount; i++) self->SetCellOf(edit->row, i, &edit->cell);
@@ -179,15 +179,15 @@ int fn_8030708C(CollPartGrid* self, CollPartEdit* edit)
 
 // Save: writes the file that Load reads. Returns 0, with an error text that nobody sees, when there are no cells or the
 // file cannot be written.
-int fn_80307154(CollPartGrid* self, char* name)
+int CollPartTable__Save(CollPartGrid* self, char* name)
 {
     char error[104];
     if (!self->cells) {
         sprintf(error, "Cannot save table <%s>.", self->GetTypeName());
         return 0;
     }
-    fn_80306C90(self, name);
-    void* file = File_Open(self->path, File::kWrite, 0);
+    CollPartTable__SetPath(self, name);
+    void* file = File__Open_801BF5C4(self->path, File::kWrite, 0);
     if (!file) {
         sprintf(error, "Error creating '%s' for output.", (char*)self->path);
         return 0;
@@ -195,30 +195,30 @@ int fn_80307154(CollPartGrid* self, char* name)
     S32 version;
     S32 size;
     version = self->GetVersion();
-    File_Write(file, (char*)&version, 4);
-    File_Write(file, (char*)&self->rowCount, 4);
-    File_Write(file, (char*)&self->columnCount, 4);
+    File__Write(file, (char*)&version, 4);
+    File__Write(file, (char*)&self->rowCount, 4);
+    File__Write(file, (char*)&self->columnCount, 4);
     for (int i = 0; i < self->rowCount; i++) {
         size = strlen(self->rowNames[i]) + 1;
-        File_Write(file, (char*)&size, 4);
-        File_Write(file, self->rowNames[i], size);
+        File__Write(file, (char*)&size, 4);
+        File__Write(file, self->rowNames[i], size);
     }
     for (int i = 0; i < self->columnCount; i++) {
         size = strlen(self->columnNames[i]) + 1;
-        File_Write(file, (char*)&size, 4);
-        File_Write(file, self->columnNames[i], size);
+        File__Write(file, (char*)&size, 4);
+        File__Write(file, self->columnNames[i], size);
     }
     size = sizeof(U16);
-    File_Write(file, (char*)&size, 4);
+    File__Write(file, (char*)&size, 4);
     for (int row = 0; row < self->rowCount; row++)
         for (int column = 0; column < self->columnCount; column++)
-            File_Write(file, (char*)&self->cells[row * self->columnCount + column], sizeof(U16));
-    if (file) File_Close(file, 3);
+            File__Write(file, (char*)&self->cells[row * self->columnCount + column], sizeof(U16));
+    if (file) File__Close(file, 3);
     return 1;
 }
 
 // Adds a copy of `name` to an array of names.
-void fn_803073B0(CollPartGrid* self, const char* name, GP(GP(char))* names, S32* count)
+void CollPartTable__AppendName(CollPartGrid* self, const char* name, GP(GP(char))* names, S32* count)
 {
     char** grown = new char*[*count + 1];
     int i;
@@ -230,10 +230,10 @@ void fn_803073B0(CollPartGrid* self, const char* name, GP(GP(char))* names, S32*
 }
 
 // AddName: adds a row or a column. Its cells are not set.
-int fn_8030746C(CollPartGrid* self, const char* name, int isRow)
+int CollPartTable__AddName(CollPartGrid* self, const char* name, int isRow)
 {
-    if (isRow) fn_803073B0(self, name, &self->rowNames, &self->rowCount);
-    else fn_803073B0(self, name, &self->columnNames, &self->columnCount);
+    if (isRow) CollPartTable__AppendName(self, name, &self->rowNames, &self->rowCount);
+    else CollPartTable__AppendName(self, name, &self->columnNames, &self->columnCount);
     U16* grown = new U16[self->rowCount * self->columnCount];
     int rows = self->rowCount, columns = self->columnCount;
     if (isRow) rows--;

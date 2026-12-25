@@ -20,7 +20,7 @@ SIZE_CHECK(FoundBoxes, 0x10);
 extern "C" {
 void TerrainQuadtree__QueryLine(TerrainQuadtree* self, StaticBoxArray* out, const Vec3f* start, const Vec3f* dir);
 void TerrainQuadtree__QueryRect(TerrainQuadtree* self, StaticBoxArray* out, const RectXZ* rect);
-void fn_80231630(CollisionShape* shape, int color);
+void CollisionShape__DebugDraw(CollisionShape* shape, int color);
 }
 
 static inline FoundBoxes* Found(CStageStatic* stage) { return (FoundBoxes*)&stage->unk_4C; }
@@ -77,7 +77,7 @@ static inline bool Collect(FoundBoxes* found, TerrainQuadtree* tree, StageVolume
 
 extern "C" {
 // StageEntity_v01: collects the boxes near the other entity; 0 if it has no bounds.
-CollisionInterface* fn_802351B4(CStageStatic* self, CStageEntity* other)
+CollisionInterface* CStageStatic__GetCollisionInterface(CStageStatic* self, CStageEntity* other)
 {
     StageVolume volume;
     if (!other || !other->StageEntity_v00(&volume) || !Collect(Found(self), self->parts, &volume)) return 0;
@@ -86,7 +86,7 @@ CollisionInterface* fn_802351B4(CStageStatic* self, CStageEntity* other)
 }
 
 // StageEntity_v02: frees the list of boxes.
-int fn_8023541C(CStageStatic* self, Contact* contact)
+int CStageStatic__EndCollision(CStageStatic* self, Contact* contact)
 {
     FoundBoxes* found = Found(self);
     if (found->boxes) PoolDelete(found->boxes);
@@ -95,7 +95,7 @@ int fn_8023541C(CStageStatic* self, Contact* contact)
 }
 
 // CollisionInterface_v03: moves on to the next box; 0 behind the last one.
-CollisionInterface* fn_8023551C(CStageStatic* self)
+CollisionInterface* CStageStatic__NextBox(CStageStatic* self)
 {
     FoundBoxes* found = Found(self);
     FoundBoxes* next = 0;
@@ -104,14 +104,14 @@ CollisionInterface* fn_8023551C(CStageStatic* self)
 }
 
 // CollisionInterface_v00 of the found boxes: the current box.
-void* fn_8023554C(FoundBoxes* self) { return (*self->boxes)[self->current]; }
+void* StaticBoxIterator__GetShape(FoundBoxes* self) { return (*self->boxes)[self->current]; }
 
 // StageEntity_v03: draws the boxes of the contact.
-void fn_80235564(CStageStatic* self, Contact* contact)
+void CStageStatic__DebugDraw(CStageStatic* self, Contact* contact)
 {
-    for (Touch* touch = contact->touches; touch; touch = touch->next) fn_80231630(touch->b, 5);
+    for (Touch* touch = contact->touches; touch; touch = touch->next) CollisionShape__DebugDraw(touch->b, 5);
 }
 
 // GetTypeName
-const char* fn_802355AC() { return "Static"; }
+const char* CStageStatic__GetTypeName() { return "Static"; }
 }

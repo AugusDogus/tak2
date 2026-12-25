@@ -9,13 +9,13 @@
 #include "math/geom.h"
 
 extern "C" {
-void SetInputMap(CAvatar* avatar, AvatarInputMap* inputs) asm("fn_8010F194");
-void SetScriptVar(CAvatar* avatar, const char* name, int value, int) asm("CActor_SetAnimScriptVarInt");
-void SetRoamForm(AvatarRoamTuning* tuning, AvatarRoamForm* form) asm("fn_80140B64");
-void SetAirTuning(AvatarRoamTuning* tuning, AvatarAirTuning* air) asm("fn_80140BC0");
-void BeginRoamStep(AvatarModeRoam* mode) asm("fn_80131DD0");
-void AfterRoamSteps(AvatarModeRoam* mode) asm("fn_80136478");
-void TouchRoam(AvatarModeRoam* mode, CActor* other, Contact* contact) asm("fn_80137EC0");
+void SetInputMap(CAvatar* avatar, AvatarInputMap* inputs) asm("CAvatar__SetInputMap");
+void SetScriptVar(CAvatar* avatar, const char* name, int value, int) asm("CActor__SetAnimScriptVarInt");
+void SetRoamForm(AvatarRoamTuning* tuning, AvatarRoamForm* form) asm("AvatarRoamTuning__SetForm");
+void SetAirTuning(AvatarRoamTuning* tuning, AvatarAirTuning* air) asm("AvatarRoamTuning__SetAir");
+void BeginRoamStep(AvatarModeRoam* mode) asm("AvatarModeRoam__BeginStep");
+void AfterRoamSteps(AvatarModeRoam* mode) asm("AvatarModeRoam__AfterSteps");
+void TouchRoam(AvatarModeRoam* mode, CActor* other, Contact* contact) asm("AvatarModeRoam__Touch");
 }
 
 extern template struct EventFunctor<AvatarRoamWallSplat>;
@@ -40,7 +40,7 @@ void AvatarRoamWallSplat::Begin()
     SetScriptVar(avatar, "translationAllowed", 1, 0);
     SetScriptVar(avatar, "rotationAllowed", 1, 0);
     SetInputMap(avatar, &inputs);
-    CAvatar_StartAnimation(avatar, 0x200, 0, 0, 0, 1);
+    CAvatar__StartAnimation(avatar, 0x200, 0, 0, 0, 1);
     SetRoamForm(&mode->tuning, &mode->tuning.Splayed);
     SetAirTuning(&mode->tuning, &mode->tuning.StandardAir);
 }
@@ -81,7 +81,7 @@ void AvatarRoamWallSplat::Touch(CActor* other, Contact* contact)
         avatar->CActor::pos = point - local * avatar->rot;
         avatar->CActor::pos += normal * 0.01f;
         AvatarSetScriptVarFloat(avatar, "sinWallAngle", Abs(normal.y), 0);
-        CAvatar_StartAnimation(avatar, 0x1C00, 1, 0, 0, 1);
+        CAvatar__StartAnimation(avatar, 0x1C00, 1, 0, 0, 1);
     }
     TouchRoam(mode, other, contact);
 }

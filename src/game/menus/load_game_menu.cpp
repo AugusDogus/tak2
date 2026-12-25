@@ -8,8 +8,8 @@
 #include "game/world.h"
 
 extern "C" {
-void fn_800463DC(int result, void* arg);
-int SaveGame_GetBlocks(SaveGame* save, int slot) asm("fn_8007487C");
+void MemoryCardMenu__OnResult(int result, void* arg);
+int SaveGame_GetBlocks(SaveGame* save, int slot) asm("SaveGame__GetSlotBlocks");
 }
 
 // Results of the memory card functions that CardResult lacks, from MemoryCard__TranslateCardResult.
@@ -40,7 +40,7 @@ static inline PauseMenu* GetHud() { return gWorld->hud; }
 // Text and entries of the message about the state of the card. While a level runs the player can go on without
 // a save, otherwise the screen is left.
 // LoadGameMenu::SetupCardStatus. As a member it would put the vtable and a copy of the destructor into this file.
-extern "C" void fn_80046824(LoadGameMenu* menu, int status) {
+extern "C" void LoadGameMenu__SetupCardStatus(LoadGameMenu* menu, int status) {
     int blocks = SaveGame_GetBlocks(gGame->saveGame, gGame->saveGame->slot);
     int allBlocks = SaveGame_GetBlocks(gGame->saveGame, 0) + SaveGame_GetBlocks(gGame->saveGame, 1)
                   + SaveGame_GetBlocks(gGame->saveGame, 2);
@@ -79,7 +79,7 @@ extern "C" void fn_80046824(LoadGameMenu* menu, int status) {
             menu->errorList.ClearItems();
             menu->errorList.ShowHighlight(1);
             blocks = SaveGame_GetBlocks(gGame->saveGame, 0);
-            menu->errorList.SetMessage(CMenuItem_Printf("No Memory Card found in Slot A.", blocks, allBlocks));
+            menu->errorList.SetMessage(CMenuItem__Printf("No Memory Card found in Slot A.", blocks, allBlocks));
             menu->errorList.frame.HideTitleBar();
             menu->errorList.SetTitle("Problem Detected");
             float width = GetScreenWidthF() * 0.7f;
@@ -109,7 +109,7 @@ extern "C" void fn_80046824(LoadGameMenu* menu, int status) {
         break;
     case CARD_WRONG_SECTOR_SIZE:
         menu->errorList.ClearItems();
-        menu->errorList.SetMessage(CMenuItem_Printf("No Memory Card found in Slot A.", blocks, allBlocks));
+        menu->errorList.SetMessage(CMenuItem__Printf("No Memory Card found in Slot A.", blocks, allBlocks));
         menu->errorList.ShowHighlight(1);
         menu->errorList.frame.HideTitleBar();
         if (gWorld->inGame) menu->errorList.AddItem("Continue Without Save", kContinueWithoutSave);
@@ -138,11 +138,11 @@ extern "C" void fn_80046824(LoadGameMenu* menu, int status) {
             for (int i = 0; i < slots; i++)
                 if (gGame->saveGame->slotErrors[i]) empty++;
             if (empty < slots) {
-                menu->errorList.SetMessage(CMenuItem_Printf("There is not enough space on the Memory Card in Slot A. In order to save Tak 2: The Staff of Dreams, 1 file and %d blocks are required.  Existing files may be loaded and overwritten. Up to 3 files and %d blocks are needed to save 3 games.", blocks, allBlocks));
+                menu->errorList.SetMessage(CMenuItem__Printf("There is not enough space on the Memory Card in Slot A. In order to save Tak 2: The Staff of Dreams, 1 file and %d blocks are required.  Existing files may be loaded and overwritten. Up to 3 files and %d blocks are needed to save 3 games.", blocks, allBlocks));
                 menu->errorList.message.SetLineGap(-11.0f);
                 menu->errorList.AddItem("Continue", kContinueCardFull);
             } else {
-                menu->errorList.SetMessage(CMenuItem_Printf("There is not enough space on the Memory Card in Slot A. In order to save Tak 2: The Staff of Dreams, 1 file and %d blocks are required.  Up to 3 files and %d blocks are needed to save 3 games.", blocks, allBlocks));
+                menu->errorList.SetMessage(CMenuItem__Printf("There is not enough space on the Memory Card in Slot A. In order to save Tak 2: The Staff of Dreams, 1 file and %d blocks are required.  Up to 3 files and %d blocks are needed to save 3 games.", blocks, allBlocks));
                 menu->errorList.AddItem("Continue Without Save", kContinueCardFull);
             }
             menu->errorList.AddItem("Manage Memory Card", kHardReset);
@@ -167,8 +167,8 @@ extern "C" void fn_80046824(LoadGameMenu* menu, int status) {
 void LoadGameMenu::MemoryCardMenu_v142() {
     gEngine->resetBlocked = 1;
     ShowAccessing();
-    fn_801BC184(2.0f);
-    int error = gGfx->MountSlot(0);
+    Task__SleepSeconds(2.0f);
+    int error = gMemoryCard->MountSlot(0);
     gEngine->resetBlocked = 0;
     if (error) {
         ShowCardStatus(error);
@@ -178,7 +178,7 @@ void LoadGameMenu::MemoryCardMenu_v142() {
         accessPanel.Transition(0.2f, 0);
         int empty = 0;
         int first = -1;
-        gGfx->MountSlot(0);
+        gMemoryCard->MountSlot(0);
         for (int i = 0; i < 3; i++) {
             if (gGame->saveGame->slotErrors[i]) {
                 if (first == -1) first = i;
@@ -188,18 +188,18 @@ void LoadGameMenu::MemoryCardMenu_v142() {
         if (gWorld->inGame) {
             if (empty > 0) {
                 gGame->saveGame->slot = first;
-                if (fn_800746F0(gGame->saveGame, first)) ShowCardStatus(CARD_NO_SPACE);
-                else fn_800680E4(gWorld, -1, 0);
+                if (SaveGame__CheckSpaceInSlot(gGame->saveGame, first)) ShowCardStatus(CARD_NO_SPACE);
+                else CWorld__LeaveLevel_800680E4(gWorld, -1, 0);
             } else {
-                fn_800435B0(&games, 0, 1);
+                PickGameMenu__Setup(&games, 0, 1);
                 games.SetTitle("New Game");
-                games.games.SetCallback(fn_800463DC, (int)this);
+                games.games.SetCallback(MemoryCardMenu__OnResult, (int)this);
                 MemoryCardMenu_v140();
             }
         } else {
-            fn_800435B0(&games, 0, 1);
+            PickGameMenu__Setup(&games, 0, 1);
             games.SetTitle("Load Game");
-            games.games.SetCallback(fn_800463DC, (int)this);
+            games.games.SetCallback(MemoryCardMenu__OnResult, (int)this);
             MemoryCardMenu_v140();
         }
     }
@@ -220,15 +220,15 @@ void LoadGameMenu::MemoryCardMenu_v144() {
     CGameMgr* game = gGame;
     game->saveGame->anyValid = 1;
     SaveGame* save = game->saveGame;
-    fn_800743A4(save, save->slot);
-    if (fn_80071CEC(gGame->saveGame)) {
-        if (gWorld->inGame) fn_800680E4(gWorld, -1, 0);
+    SaveGame__SelectSlot(save, save->slot);
+    if (SaveGame__CheckCardFile(gGame->saveGame)) {
+        if (gWorld->inGame) CWorld__LeaveLevel_800680E4(gWorld, -1, 0);
     } else if (gWorld->inGame) {
-        GetHud()->OpenMessage(CMenuItem_Printf("Replace Game %d", gGame->saveGame->slot + 1),
+        GetHud()->OpenMessage(CMenuItem__Printf("Replace Game %d", gGame->saveGame->slot + 1),
                               "Do you want to overwrite this game on the next save?", "Yes", "No",
-                              kContinueWithoutSave, kCancelReplace, (PauseMenu::ResultFunction)fn_8005CBE4, 0, 1);
+                              kContinueWithoutSave, kCancelReplace, (PauseMenu::ResultFunction)PauseMenu__ResultCallback, 0, 1);
     } else {
-        Sfx_Play2D("menu_select", 1.0f, 0, 0.0f);
+        Sfx__Play2D("menu_select", 1.0f, 0, 0.0f);
         games.Transition(0.2f, 0);
         StartAction(&MemoryCardMenu::MemoryCardMenu_v148);
     }
@@ -239,29 +239,29 @@ void LoadGameMenu::MemoryCardMenu_v144() {
 void LoadGameMenu::MemoryCardMenu_v148() {
     float time = 1.5f;
     ShowStatus("Loading Game", "Please wait...\nDo not remove the Memory Card in Slot A or press the POWER Button.");
-    int error = gGfx->MountSlot(0);
+    int error = gMemoryCard->MountSlot(0);
     while (time > 0.0f && !error) {
-        fn_801BC144(0);
+        Task__SleepSteps(0);
         time -= (float)gTime.delta * 0.001f;
-        error = gGfx->MountSlot(0);
+        error = gMemoryCard->MountSlot(0);
     }
     lbl_803C64B4.restore = 0;
-    error = fn_80071C78(gGame->saveGame);
-    if (!error && !(error = gGfx->MountSlot(0))) {
+    error = SaveGame__LoadFromCard(gGame->saveGame);
+    if (!error && !(error = gMemoryCard->MountSlot(0))) {
         lbl_803C64B4.restore = 1;
         statusPanel.Transition(0.0f, 0);
         ShowStatus("Loading Game", "Loading Successful!");
         time = 1.0f;
         while (time > 0.0f) {
-            fn_801BC144(0);
+            Task__SleepSteps(0);
             time -= (float)gTime.delta * 0.001f;
         }
         statusPanel.Transition(0.0f, 0);
-        fn_80070A64(gWorld);
+        CWorld__FinishForLoadedGame(gWorld);
         return;
     }
     ShowCardStatus(error);
-    errorList.SetMessage(CMenuItem_Printf("%s  : %s", "Load Failed", errorList.message.GetText()));
+    errorList.SetMessage(CMenuItem__Printf("%s  : %s", "Load Failed", errorList.message.GetText()));
 }
 
 void LoadGameMenu::Leave() {
@@ -269,5 +269,5 @@ void LoadGameMenu::Leave() {
     gGame->moviePlaying = 0;
     errorList.Transition(0.2f, 0);
     StopTask();
-    fn_80066BB8(gWorld);
+    CWorld__SetupMainMenu(gWorld);
 }

@@ -21,7 +21,7 @@ void RegisterInt(GP(char)* section, S32* value, const char* name, int def, int m
 void RegisterString(GP(char)* section, char* value, const char* name, const char* def, int size, int notify)
     asm("AvatarConfig__RegisterStringSetting");
 // 0 if the pair is not in the table.
-AvatarSurface* FindAvatarSurface(SurfaceRecordOf<AvatarSurface>* surfaces, int avatarType, int surface) asm("fn_80149DD0");
+AvatarSurface* FindAvatarSurface(SurfaceRecordOf<AvatarSurface>* surfaces, int avatarType, int surface) asm("AvatarSurfaceRecord__Find");
 
 // The names of the settings are those of the members, with the name of the set in front.
 #define REGISTER_FLOAT(member, def, min, max, notify) RegisterFloat(section, &self->member, #member, def, min, max, notify)
@@ -32,7 +32,7 @@ AvatarSurface* FindAvatarSurface(SurfaceRecordOf<AvatarSurface>* surfaces, int a
     self->form.surfaceId = -1
 
 // Binds all settings.
-void fn_8013EA90(AvatarRoamTuning* self, GP(char)* section)
+void AvatarRoamTuning__Register(AvatarRoamTuning* self, GP(char)* section)
 {
     REGISTER_SURFACE(Upright);
     REGISTER_FLOAT_OF(Upright, StepHeight, 0.1f, 0.0f, 1.0f, 0);
@@ -269,29 +269,29 @@ void fn_8013EA90(AvatarRoamTuning* self, GP(char)* section)
 }
 
 // Changes the settings in use for walking and jumping, null for Upright.
-void fn_80140B64(AvatarRoamTuning* self, AvatarRoamForm* form)
+void AvatarRoamTuning__SetForm(AvatarRoamTuning* self, AvatarRoamForm* form)
 {
     if (!form) form = &self->Upright;
     if (form != self->form) {
         self->form = form;
-        CEventDispatcher_Send((char*)&gEvents, kEventTuningChanged, 0, 0, 0);
+        CEventDispatcher__Send((char*)&gEvents, kEventTuningChanged, 0, 0, 0);
     }
 }
 
 // The same for steering in the air, null for StandardAir.
-void fn_80140BC0(AvatarRoamTuning* self, AvatarAirTuning* air)
+void AvatarRoamTuning__SetAir(AvatarRoamTuning* self, AvatarAirTuning* air)
 {
     if (!air) air = &self->StandardAir;
     if (air != self->air) {
         self->air = air;
-        CEventDispatcher_Send((char*)&gEvents, kEventTuningChanged, 0, 0, 0);
+        CEventDispatcher__Send((char*)&gEvents, kEventTuningChanged, 0, 0, 0);
     }
 }
 
 #define RESOLVE_SURFACE(types, name, id) self->id = EnumTable__ResolveName((char*)types, self->name, self->id, 20)
 
 // Looks up the numbers of the surface types by their names.
-void fn_80140C1C(AvatarRoamTuning* self)
+void AvatarRoamTuning__ResolveSurfaces(AvatarRoamTuning* self)
 {
     RESOLVE_SURFACE(gSurfaces, SlickSurface, slickSurfaceId);
     RESOLVE_SURFACE(gAvatarSurfaceTypes, Upright.Surface, Upright.surfaceId);
@@ -312,7 +312,7 @@ static inline AvatarSurface* Find(AvatarRoamTuning* self, int surface)
     return FindAvatarSurface(avatarSurfaces, self->form->surfaceId, surface);
 }
 
-float fn_80140D4C(AvatarRoamTuning* self, int surface)
+float AvatarRoamTuning__GetMaxTurnRate(AvatarRoamTuning* self, int surface)
 {
     AvatarSurface* s = Find(self, surface);
     float value;
@@ -321,7 +321,7 @@ float fn_80140D4C(AvatarRoamTuning* self, int surface)
     return value;
 }
 
-float fn_80140D94(AvatarRoamTuning* self, int surface)
+float AvatarRoamTuning__GetTurnTimeConstant(AvatarRoamTuning* self, int surface)
 {
     AvatarSurface* s = Find(self, surface);
     float value;
@@ -330,7 +330,7 @@ float fn_80140D94(AvatarRoamTuning* self, int surface)
     return value;
 }
 
-float fn_80140DDC(AvatarRoamTuning* self, int surface)
+float AvatarRoamTuning__GetTurnDampingFactor(AvatarRoamTuning* self, int surface)
 {
     AvatarSurface* s = Find(self, surface);
     float value;
@@ -340,7 +340,7 @@ float fn_80140DDC(AvatarRoamTuning* self, int surface)
 }
 
 // In the air the value comes from the settings.
-float fn_80140E24(AvatarRoamTuning* self, int surface, int onGround)
+float AvatarRoamTuning__GetMaxSpeed(AvatarRoamTuning* self, int surface, int onGround)
 {
     if (!onGround) return self->air->MaxSpeed;
     AvatarSurface* s = Find(self, surface);
@@ -348,7 +348,7 @@ float fn_80140E24(AvatarRoamTuning* self, int surface, int onGround)
     return 5.0f;
 }
 
-float fn_80140E80(AvatarRoamTuning* self, int surface)
+float AvatarRoamTuning__GetSpeedTimeConstant(AvatarRoamTuning* self, int surface)
 {
     AvatarSurface* s = Find(self, surface);
     float value;
@@ -357,7 +357,7 @@ float fn_80140E80(AvatarRoamTuning* self, int surface)
     return value;
 }
 
-float fn_80140EC8(AvatarRoamTuning* self, int surface)
+float AvatarRoamTuning__GetInitialJumpThrust(AvatarRoamTuning* self, int surface)
 {
     AvatarSurface* s = Find(self, surface);
     float value;
@@ -366,7 +366,7 @@ float fn_80140EC8(AvatarRoamTuning* self, int surface)
     return value;
 }
 
-float fn_80140F10(AvatarRoamTuning* self, int surface)
+float AvatarRoamTuning__GetEscapeVelocity(AvatarRoamTuning* self, int surface)
 {
     AvatarSurface* s = Find(self, surface);
     float value;
@@ -375,14 +375,14 @@ float fn_80140F10(AvatarRoamTuning* self, int surface)
     return value;
 }
 
-int fn_80140F58(AvatarRoamTuning* self, int surface)
+int AvatarRoamTuning__GetFootEffect(AvatarRoamTuning* self, int surface)
 {
     AvatarSurface* s = Find(self, surface);
     if (s) return s->footEffectID;
     return 0;
 }
 
-void fn_80140F9C(AvatarRoamTuning* self, int surface, F32* staticCOF, F32* dynamicCOF)
+void AvatarRoamTuning__GetFriction(AvatarRoamTuning* self, int surface, F32* staticCOF, F32* dynamicCOF)
 {
     AvatarSurface* s = Find(self, surface);
     if (s) {

@@ -37,7 +37,7 @@ template <> void EventFunctor<AvatarTuning>::Call()
 }
 
 // Destructor of PooledArray<CActor*>. The elements are freed only when they are on the heap.
-extern "C" void fn_80187B58(PooledArray<CActor*>* self, int flags)
+extern "C" void PooledArray_CActor__dtor(PooledArray<CActor*>* self, int flags)
 {
     OFF(const void*, self, 0x10) = lbl_803735D0;
     if (!self->pool && self->data) delete[] self->data;

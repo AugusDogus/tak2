@@ -13,20 +13,20 @@ CActor* ts_PopActor(ts_Actor* ts, int thread, int maybeNull);
 extern S32 lbl_80405F88;                // random seed
 
 int SpawnParticles(const char* name, const Vec3f* pos, const Vec3f* dir, int, int, float, float, int, float, float, int, int, int, int)
-    asm("ParticleEffect_Spawn");
+    asm("ParticleEffect__Spawn");
 int CreateEmitter(const char* name, const Vec3f* pos, const Vec3f* vel, const Vec3f* aim, int active, int axis, int fixed, int, int)
-    asm("ParticleEmitter_Create");
+    asm("ParticleEmitter__Create");
 int ActivateEmitter(int emitter) asm("Emitter__Activate");
 int DeactivateEmitter(int emitter) asm("Emitter__Deactivate");
-int KillEmitter(int emitter) asm("ParticleEmitter_Kill");
+int KillEmitter(int emitter) asm("ParticleEmitter__Kill");
 int KillParticle(int particle, int keepCallback) asm("Particle__KillOwned");
-int SetEmitterVelocity(int emitter, const Vec3f* vel) asm("fn_80294DC4");
+int SetEmitterVelocity(int emitter, const Vec3f* vel) asm("Emitter__SetEjectVelocity");
 int FindBone(Skeleton* skeleton, GP(Bone)* bone, const char* name) asm("Skeleton__FindBoneByName");
 int CreateSwoosh(CActor* actor, int bone, S32* color, float alpha, float life, float density, float range, float insetStart,
-    float insetEnd, int additive) asm("fn_802A0CE8");
-int CreateSwooshOnBone(const char* name, CActor* actor, int bone, float insetStart, float insetEnd, float density) asm("fn_802A0F40");
-int CreateSwooshBetween(const char* name, const Vec3f* from, const Vec3f* to, float density) asm("fn_802A0E44");
-int KillSwoosh(int swoosh) asm("fn_802A4D94");
+    float insetEnd, int additive) asm("SwooshStreak__CreateOnBone");
+int CreateSwooshOnBone(const char* name, CActor* actor, int bone, float insetStart, float insetEnd, float density) asm("SwooshStreak__CreateByNameOnBone");
+int CreateSwooshBetween(const char* name, const Vec3f* from, const Vec3f* to, float density) asm("SwooshStreak__CreateByName");
+int KillSwoosh(int swoosh) asm("SwooshStreak__Free");
 }
 
 static inline CActor* Self(ts_Actor* ts) { return ts->actorInfo.actor; }
@@ -107,8 +107,8 @@ void Actor__LoadMotion(ts_Actor* ts, int thread)
     CActor* actor = Self(ts);
     strcpy(oldPath, gDataPath.path);
     LoadContext__SetBasePath(&gDataPath, "");
-    if (directory && strlen(directory)) fn_8023B764(actor, directory, motion, script, label & 0xFFFF, 0, 0xFFFF);
-    else fn_8023B708((char*)actor, motion, script, label & 0xFFFF, 0, 0xFFFF);
+    if (directory && strlen(directory)) CActor__LoadMotionFrom(actor, directory, motion, script, label & 0xFFFF, 0, 0xFFFF);
+    else CActor__LoadMotion((char*)actor, motion, script, label & 0xFFFF, 0, 0xFFFF);
     LoadContext__SetBasePath(&gDataPath, oldPath);
     if (scriptOwned) free(script);
     if (motionOwned) free(motion);
@@ -134,7 +134,7 @@ void Actor__SetAnimationRate(ts_Actor* ts, int thread)
 {
     CActor* actor = Self(ts);
     float rate = ts_PopFloat(ts, thread);
-    fn_802B01AC((char*)&actor->ts->players[0], rate);
+    AnimPlayer__SetRate((char*)&actor->ts->players[0], rate);
 }
 
 // Weight of the animation of one player.
@@ -142,14 +142,14 @@ void Actor__SetBlendRatio(ts_Actor* ts, int thread)
 {
     int player = ts_PopInt(ts, thread);
     float ratio = ts_PopFloat(ts, thread);
-    fn_802B01D4((char*)&Self(ts)->ts->players[player], ratio);
+    AnimPlayer__SetBlend((char*)&Self(ts)->ts->players[player], ratio);
 }
 
 // Starts a label unless its entry point runs already.
 int Actor__StartAnimation(ts_Actor* ts, int thread)
 {
     int label = ts_PopInt(ts, thread) & 0xFFFF;
-    return CActor_StartAnimation(Self(ts), label, 0, 0, 0);
+    return CActor__StartAnimation(Self(ts), label, 0, 0, 0);
 }
 
 // Starts a label on one of the animation threads, also if it runs already, and runs the thread for one tick.
@@ -157,14 +157,14 @@ int Actor__StartSecondaryAnimation(ts_Actor* ts, int thread)
 {
     int target = ts_PopInt(ts, thread);
     int label = ts_PopInt(ts, thread);
-    return CActor_StartAnimation(Self(ts), label & 0xFFFF, 1, 1, target);
+    return CActor__StartAnimation(Self(ts), label & 0xFFFF, 1, 1, target);
 }
 
 // Starts a label, also if it runs already.
 int Actor__ForceAnimation(ts_Actor* ts, int thread)
 {
     int label = ts_PopInt(ts, thread) & 0xFFFF;
-    return CActor_StartAnimation(Self(ts), label, 1, 0, 0);
+    return CActor__StartAnimation(Self(ts), label, 1, 0, 0);
 }
 
 // The same without the tick.
@@ -172,7 +172,7 @@ int Actor__ForceSecondaryAnimation(ts_Actor* ts, int thread)
 {
     int target = ts_PopInt(ts, thread);
     int label = ts_PopInt(ts, thread);
-    return CActor_StartAnimation(Self(ts), label & 0xFFFF, 1, 0, target);
+    return CActor__StartAnimation(Self(ts), label & 0xFFFF, 1, 0, target);
 }
 
 // Sets ActorLight::source; a number that is not known gives 0.
@@ -186,7 +186,7 @@ void Actor__SetLightColorSource(ts_Actor* ts, int thread)
     case 0:
     default: source = 0; break;
     }
-    fn_8023C384(Self(ts), source);
+    CActor__SetLightSource(Self(ts), source);
 }
 
 void Actor__OtherSetLightColorSource(ts_Actor* ts, int thread)
@@ -200,7 +200,7 @@ void Actor__OtherSetLightColorSource(ts_Actor* ts, int thread)
     case 0:
     default: source = 0; break;
     }
-    fn_8023C384(actor, source);
+    CActor__SetLightSource(actor, source);
 }
 
 // Lower limit of the brightness.
@@ -214,7 +214,7 @@ void Actor__SetLightColorFloor(ts_Actor* ts, int thread)
 void Actor__SetBaseAmbientLight(ts_Actor* ts, int thread)
 {
     CActor* actor = Self(ts);
-    actor->light.baseAmbient = fn_8028AC10();
+    actor->light.baseAmbient = SceneLights__GetAmbientColor();
 }
 
 void Actor__SetLightColor(ts_Actor* ts, int thread)
@@ -223,7 +223,7 @@ void Actor__SetLightColor(ts_Actor* ts, int thread)
     color.z = ts_PopFloat(ts, thread);
     color.y = ts_PopFloat(ts, thread);
     color.x = ts_PopFloat(ts, thread);
-    fn_8023C734((char*)Self(ts), &color);
+    CActor__SetLightColor((char*)Self(ts), &color);
 }
 
 void Actor__Hide(ts_Actor* ts, int thread)
@@ -243,9 +243,9 @@ void Actor__IsHiddenActor(ts_Actor* ts, int thread)
     ts_PushInt(ts, thread, actor->ts->flags & kInstanceHidden);
 }
 
-void Actor__ToProtagonistCast(ts_Actor* ts, int thread) { fn_802523D0(ts_PopActor(ts, thread, 0)); }
+void Actor__ToProtagonistCast(ts_Actor* ts, int thread) { CProtagonist__EnableCollision(ts_PopActor(ts, thread, 0)); }
 
-void Actor__ToNonProtagonistCast(ts_Actor* ts, int thread) { fn_80252418(ts_PopActor(ts, thread, 0)); }
+void Actor__ToNonProtagonistCast(ts_Actor* ts, int thread) { CProtagonist__DisableCollision(ts_PopActor(ts, thread, 0)); }
 
 // Pushes the height of the ground below a point, -3.39e38 if there is none.
 void Actor__FindGroundXYZ(ts_Actor* ts, int thread)
@@ -439,7 +439,7 @@ void Actor__SetBoneScale(ts_Actor* ts, int thread)
     char* name = ts_PopString(ts, thread, &owned);
     CActor* actor = ts_PopActor(ts, thread, 0);
     FindBone(actor->ts->skeleton, &bone, name);
-    fn_802AD470(bone, scale);
+    Bone__SetScale(bone, scale);
     FreeString(name, owned);
 }
 
@@ -450,8 +450,8 @@ void Actor__ShowBone(ts_Actor* ts, int thread)
     int show = ts_PopInt(ts, thread);
     char* name = ts_PopString(ts, thread, &owned);
     CActor* actor = Self(ts);
-    CActor_GetBoneMatrix(actor, name, &bone);
-    fn_8023BD50((char*)actor, bone, show == 1);
+    CActor__GetBoneMatrix(actor, name, &bone);
+    CActor__ShowBone((char*)actor, bone, show == 1);
     FreeString(name, owned);
 }
 
@@ -462,15 +462,15 @@ void Actor__ShowBoneForActor(ts_Actor* ts, int thread)
     int show = ts_PopInt(ts, thread);
     char* name = ts_PopString(ts, thread, &owned);
     CActor* actor = ts_PopActor(ts, thread, 0);
-    CActor_GetBoneMatrix(actor, name, &bone);
-    fn_8023BD50((char*)actor, bone, show == 1);
+    CActor__GetBoneMatrix(actor, name, &bone);
+    CActor__ShowBone((char*)actor, bone, show == 1);
     FreeString(name, owned);
 }
 
 void Actor__MarkActorForDeath(ts_Actor* ts, int thread)
 {
     CActor* actor = ts_PopActor(ts, thread, 0);
-    if (actor && !IsDying(actor)) CActor_MarkForDeath(actor, 0.0f);
+    if (actor && !IsDying(actor)) CActor__MarkForDeath(actor, 0.0f);
 }
 
 // Removes an actor after a delay in seconds. If it is dying already, mode 0 only shortens the delay and mode 1 replaces it.
@@ -481,7 +481,7 @@ void Actor__MarkActorForDeathDelay(ts_Actor* ts, int thread)
     CActor* actor = ts_PopActor(ts, thread, 0);
     if (actor) {
         if (!IsDying(actor)) {
-            CActor_MarkForDeath(actor, delay);
+            CActor__MarkForDeath(actor, delay);
         } else if (mode == 0) {
             if (delay < actor->deathDelay) actor->deathDelay = delay;
         } else if (mode == 1) {
@@ -527,7 +527,7 @@ void Actor__CreateSwoosh(ts_Actor* ts, int thread)
     S32 color = ts_PopInt(ts, thread);
     char* name = ts_PopString(ts, thread, &owned);
     CActor* actor = Self(ts);
-    CActor_GetBoneMatrix(actor, name, &bone);
+    CActor__GetBoneMatrix(actor, name, &bone);
     int swoosh = CreateSwoosh(actor, bone, &color, alpha, life, density, range, insetStart, insetEnd, additive);
     ts_PushInt(ts, thread, swoosh);
     FreeString(name, owned);
@@ -559,13 +559,13 @@ void Actor__CreateSwooshFromRecord(ts_Actor* ts, int thread)
     }
 }
 
-void Actor__ActivateSwoosh(ts_Actor* ts, int thread) { fn_802A4C90(ts_PopInt(ts, thread)); }
+void Actor__ActivateSwoosh(ts_Actor* ts, int thread) { SwooshStreak__Start(ts_PopInt(ts, thread)); }
 
 // Switches a swoosh off: at once, or it only stops growing and the points that it has fade away.
 void Actor__DeactivateSwoosh(ts_Actor* ts, int thread)
 {
     int atOnce = ts_PopInt(ts, thread) != 0;
-    fn_802A4D0C(ts_PopInt(ts, thread), atOnce);
+    SwooshStreak__Stop(ts_PopInt(ts, thread), atOnce);
 }
 
 void Actor__KillSwoosh(ts_Actor* ts, int thread) { KillSwoosh(ts_PopInt(ts, thread)); }
@@ -574,14 +574,14 @@ void Actor__KillSwoosh(ts_Actor* ts, int thread) { KillSwoosh(ts_PopInt(ts, thre
 void Actor__ControlSwooshConstantAlpha(ts_Actor* ts, int thread)
 {
     int swoosh = ts_PopInt(ts, thread);
-    fn_802A4DD8(swoosh, (char*)&Self(ts)->ts->alpha);
+    SwooshStreak__SetOpacityPtr(swoosh, (char*)&Self(ts)->ts->alpha);
 }
 
 // Sets kSwooshVertical.
 void Actor__SwooshBoneVertical(ts_Actor* ts, int thread)
 {
     int vertical = ts_PopInt(ts, thread) != 0;
-    fn_802A4E00(ts_PopInt(ts, thread), vertical);
+    SwooshStreak__SetVertical(ts_PopInt(ts, thread), vertical);
 }
 
 // Pushes 1 if the actor stands on a surface with this name.
@@ -590,7 +590,7 @@ void Actor__IsOnSurfaceType(ts_Actor* ts, int thread)
     int owned;
     int result = 0;
     char* name = ts_PopString(ts, thread, &owned);
-    char* surface = fn_801F8C04(Self(ts));
+    char* surface = CMover__GetGroundSurfaceName(Self(ts));
     if (surface) result = strcmp(surface, name) == 0;
     ts_PushInt(ts, thread, result);
     if (owned) Heap_Delete(name);

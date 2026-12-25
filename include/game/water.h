@@ -147,7 +147,7 @@ enum WaterMapType {
     kWaterMap_BumpMap = 7
 };
 
-// Texture layer after its settings were parsed, for fn_802E0A08 (name descriptive).
+// Texture layer after its settings were parsed, for WaterMesh__SetupMaterial (name descriptive).
 struct WaterLayerParams {
     S32 textureIndex;
     S32 tevMode;                 // MaterialStage::tevMode
@@ -661,7 +661,7 @@ struct WaterPoolSwell {
 };
 SIZE_CHECK(WaterPoolSwell, 0x24);
 
-// Byte map over the unit square, sampled by fn_80003D10.
+// Byte map over the unit square, sampled by Bilinear__SampleByteGrid.
 struct WaterPoolByteMap {
     S32 width;                   // values per row
     S32 cells;                   // cells per unit

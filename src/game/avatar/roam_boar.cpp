@@ -16,17 +16,17 @@ enum {
 };
 
 extern "C" {
-void SetInputMap(CAvatar* avatar, AvatarInputMap* inputs) asm("fn_8010F194");
-void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor_SetAnimScriptVarInt");
-int FindBone(CAvatar* avatar, const char* name, U8* bone) asm("CActor_GetBoneMatrix");
-void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("CGameMgr_ShowHint");
-void SetRoamForm(AvatarRoamTuning* tuning, AvatarRoamForm* form) asm("fn_80140B64");
-void SetAirTuning(AvatarRoamTuning* tuning, AvatarAirTuning* air) asm("fn_80140BC0");
-void BeginRoamStep(AvatarModeRoam* mode) asm("fn_80131DD0");
-void AfterRoamSteps(AvatarModeRoam* mode) asm("fn_80136478");
-void SetItemPath(AvatarItemUse* item, const char* path) asm("fn_80155080");
-void UpdateItem(AvatarItemUse* item, float rate) asm("fn_801550F8");
-void EndItem(AvatarItemUse* item) asm("fn_801554D0");
+void SetInputMap(CAvatar* avatar, AvatarInputMap* inputs) asm("CAvatar__SetInputMap");
+void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
+int FindBone(CAvatar* avatar, const char* name, U8* bone) asm("CActor__GetBoneMatrix");
+void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("CGameMgr__ShowHint");
+void SetRoamForm(AvatarRoamTuning* tuning, AvatarRoamForm* form) asm("AvatarRoamTuning__SetForm");
+void SetAirTuning(AvatarRoamTuning* tuning, AvatarAirTuning* air) asm("AvatarRoamTuning__SetAir");
+void BeginRoamStep(AvatarModeRoam* mode) asm("AvatarModeRoam__BeginStep");
+void AfterRoamSteps(AvatarModeRoam* mode) asm("AvatarModeRoam__AfterSteps");
+void SetItemPath(AvatarItemUse* item, const char* path) asm("AvatarItemUse__Begin");
+void UpdateItem(AvatarItemUse* item, float rate) asm("AvatarItemUse__AfterSteps");
+void EndItem(AvatarItemUse* item) asm("AvatarItemUse__End");
 
 void fn_8015ADD0(AvatarRoamBoar* self);
 }
@@ -66,25 +66,25 @@ void AvatarRoamBoar::TuningChanged() {}
 
 extern "C" {
 // Input A: jumps, but not from a steep slope.
-void fn_8015AA30(AvatarRoamBoar* self)
+void AvatarRoamBoar__Jump(AvatarRoamBoar* self)
 {
-    if (!OnSteepGround(self->mode) && self->mode->onGround) CAvatar_StartAnimation(self->avatar, SCRIPT_JUMP, 0, 0, 0, 1);
+    if (!OnSteepGround(self->mode) && self->mode->onGround) CAvatar__StartAnimation(self->avatar, SCRIPT_JUMP, 0, 0, 0, 1);
 }
 
 // Input B: starts script 0x6B00.
 void fn_8015AAA4(AvatarRoamBoar* self)
 {
-    if (self->mode->onGround) CAvatar_StartAnimation(self->avatar, 0x6B00, 0, 0, 0, 1);
+    if (self->mode->onGround) CAvatar__StartAnimation(self->avatar, 0x6B00, 0, 0, 0, 1);
 }
 
-int fn_8015AAEC(AvatarRoamBoar* self) { return CAvatar_StartAnimation(self->avatar, SCRIPT_STAND, 0, 0, 0, 1); }
+int fn_8015AAEC(AvatarRoamBoar* self) { return CAvatar__StartAnimation(self->avatar, SCRIPT_STAND, 0, 0, 0, 1); }
 
 void fn_8015AB24(AvatarRoamBoar* self)
 {
-    if (self->mode->onGround) CAvatar_StartAnimation(self->avatar, 0x6C00, 0, 0, 0, 1);
+    if (self->mode->onGround) CAvatar__StartAnimation(self->avatar, 0x6C00, 0, 0, 0, 1);
 }
 
-int fn_8015AB6C(AvatarRoamBoar* self) { return CAvatar_StartAnimation(self->avatar, SCRIPT_STAND, 0, 0, 0, 1); }
+int fn_8015AB6C(AvatarRoamBoar* self) { return CAvatar__StartAnimation(self->avatar, SCRIPT_STAND, 0, 0, 0, 1); }
 }
 
 // The bones of the feet are looked up again, because the model is another one. End puts the old ones back.
@@ -108,7 +108,7 @@ void AvatarRoamBoar::Begin()
     SetAirTuning(&mode->tuning, &mode->tuning.StandardAir);
     SetInputMap(avatar, &inputs);
     SetScriptVar(avatar, "underControl", 1, 0);
-    CAvatar_StartAnimation(avatar, SCRIPT_STAND, 1, 1, 0, 1);
+    CAvatar__StartAnimation(avatar, SCRIPT_STAND, 1, 1, 0, 1);
     LazyValueBase* control = avatar->control;
     S32 on = 1;
     control->Set(&on);
@@ -138,7 +138,7 @@ void AvatarRoamBoar::End()
 
 extern "C" {
 // The stick (x, y).
-void fn_8015ADB0(AvatarRoamBoar* self, float x, float y) { fn_8013DE5C((char*)self, x, y); }
+void AvatarRoamBoar__Stick(AvatarRoamBoar* self, float x, float y) { AvatarRoamState__OnStick((char*)self, x, y); }
 
 void fn_8015ADD0(AvatarRoamBoar* self) {}
 }

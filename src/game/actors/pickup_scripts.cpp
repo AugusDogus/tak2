@@ -27,7 +27,7 @@ void Pickup__SpawnFeatherFromWeaponHit(ts_Actor* ts, int thread) {
     vel.y = 5.0f;
     dir.x = RandRange(&lbl_80405F88, -1.0f, 1.0f);
     vel.z = RandRange(&lbl_80405F88, -1.0f, 1.0f);
-    fn_8009BF00(&start, &vel, self->visibilitySet, -1, 10.0f);
+    Pickup__SpawnFeather(&start, &vel, self->visibilitySet, -1, 10.0f);
 }
 
 // Replaces the emitter of the pickup by the named one.
@@ -35,7 +35,7 @@ void Pickup__OverrideEmitter(ts_Actor* ts, int thread) {
     CActor* self = ts->actorInfo.actor;
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    fn_8009BD6C(self, name);
+    CPickup__SetEmitter(self, name);
     if (owned && name) delete[] name;
 }
 
@@ -54,13 +54,13 @@ void Pickup__Create(ts_Actor* ts, int thread) {
     float life = ts_PopFloat(ts, thread);
     CPickup* pickup = new CPickup(name, pos);
     if (pickup) {
-        fn_8009A874(pickup, stationary ? 1 : 0);
+        CPickup__SetStationary(pickup, stationary ? 1 : 0);
         pickup->Simple_v46();
         Flags layers(0x04000012);
         pickup->collisionLayers = kLayer1FBFFFFF.Plus(kLayer00400000).Only(layers);
-        CSimple_UpdateCollisionMask(pickup);
+        CSimple__UpdateCollisionMask(pickup);
         if (held) pickup->holder = ts->actorInfo.actor;
-        if (life > 0.0f) fn_8009C0C4(pickup, life);
+        if (life > 0.0f) CPickup__SetDeathTimer(pickup, life);
     }
     if (owned && name) delete[] name;
     ts_PushInt(ts, thread, (int)pickup);
@@ -75,8 +75,8 @@ void Pickup__SetMagnetDelay(ts_Actor* ts, int thread) {
 void Pickup__Destroy(ts_Actor* ts, int thread) {
     CActor* pickup = ts_PopActor(ts, thread, 1);
     if (pickup) {
-        fn_8009B680(pickup);
-        CActor_MarkForDeath(pickup, 0.0f);
+        CPickup__NotifyTaken(pickup);
+        CActor__MarkForDeath(pickup, 0.0f);
     }
 }
 
@@ -85,22 +85,22 @@ void Pickup__DisableBlowUp(ts_Actor* ts, int thread) {
     if (self) self->breakable = 0;
 }
 
-// Without effect: fn_8009B6CC is empty.
+// Without effect: CPickup__SpawnedByJar is empty.
 void Pickup__SpawnedByJar(ts_Actor* ts, int thread) {
     CActor* pickup = ts_PopActor(ts, thread, 1);
-    if (pickup) fn_8009B6CC(pickup);
+    if (pickup) CPickup__SpawnedByJar(pickup);
 }
 
 void Pickup__Enable(ts_Actor* ts, int thread) {
     CActor* pickup = ts_PopActor(ts, thread, 0);
-    if (pickup) fn_8009BE7C(pickup);
+    if (pickup) CPickup__Enable(pickup);
 }
 
 // Arguments: pickup, alpha that it is still drawn with, 0 to hide it completely.
 void Pickup__Disable(ts_Actor* ts, int thread) {
     CActor* pickup = ts_PopActor(ts, thread, 0);
     float alpha = ts_PopFloat(ts, thread);
-    if (pickup) fn_8009BDE0(pickup, alpha);
+    if (pickup) CPickup__Disable(pickup, alpha);
 }
 
 // Arguments: pickup, whether it stays in place, gravity for one that does not.
@@ -110,7 +110,7 @@ void Pickup__SetStationary(ts_Actor* ts, int thread) {
     if (!ts_PopInt(ts, thread)) stationary = 0;
     float gravity = ts_PopFloat(ts, thread);
     if (pickup) {
-        fn_8009A874(pickup, stationary);
+        CPickup__SetStationary(pickup, stationary);
         if (!stationary) pickup->gravity = gravity;
     }
 }
@@ -119,14 +119,14 @@ void Pickup__SetStationary(ts_Actor* ts, int thread) {
 void Pickup__SetDeathTimer(ts_Actor* ts, int thread) {
     CActor* pickup = ts_PopActor(ts, thread, 1);
     float life = ts_PopFloat(ts, thread);
-    if (pickup) fn_8009C0C4(pickup, life);
+    if (pickup) CPickup__SetDeathTimer(pickup, life);
 }
 
 // Makes the pickup of this name come back at once if it waits for that.
 void Pickup__ForceRespawnNextFrame(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    CPickup* pickup = (CPickup*)fn_801D5A28(name);
+    CPickup* pickup = (CPickup*)CActorMgr__FindSimpleByName(name);
     if (pickup && pickup->respawnLeft > 0.0f) pickup->respawnLeft = 0.001f;
     if (owned && name) delete[] name;
 }

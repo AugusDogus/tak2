@@ -107,7 +107,7 @@ struct DistortionWave {
 
     DistortionWave(int kind, float frequency, float amplitude) {
         table = 0;
-        fn_8002E950(this, kind, frequency, amplitude);
+        DistortionWave__Init(this, kind, frequency, amplitude);
     }
 };
 SIZE_CHECK(DistortionWave, 0x14);
@@ -186,33 +186,33 @@ extern S32 lbl_80404E74;                    // animation table of the running cu
 extern ts_Actor lbl_803C5544;               // the Tak of the loading screen
 extern char lbl_803E0370[];                 // motion blur and shake of the picture
 
-int KillEmitter(int id) asm("ParticleEmitter_Kill");
+int KillEmitter(int id) asm("ParticleEmitter__Kill");
 int DeactivateEmitter(int id) asm("Emitter__Deactivate");
-int SpawnParticles(const char* name, const Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter_Create");
-void SetEmitterMatrix(const Mtx44* m) asm("fn_8028E98C");  // for the emitters created next
-void SendEvent(CEventDispatcher* to, int id, void* data, CActor* sender, CActor* receiver) asm("CEventDispatcher_SendTo");
+int SpawnParticles(const char* name, const Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+void SetEmitterMatrix(const Mtx44* m) asm("ParticleMgr__SetNextEmitterMatrix");  // for the emitters created next
+void SendEvent(CEventDispatcher* to, int id, void* data, CActor* sender, CActor* receiver) asm("CEventDispatcher__SendTo");
 float tanf(float);
 
 // The readers of the script. Those that return an int return 0 on an error.
-int ReadTokenOf(CutsceneCommand* self, int kindA, int kindB, int kindC) asm("fn_80038374");    // one of three kinds, -1 for none
-int ReadEventType(CutsceneCommand* self) asm("fn_8003A998");
-int ReadNextTime(CutsceneCommand* self) asm("fn_80038530");
-int ReadRotationType(CutsceneCommand* self) asm("fn_80038620");
-int ReadPos(CutsceneCommand* self) asm("fn_8003A27C");
-int ReadRot(CutsceneCommand* self) asm("fn_8003A328");
-int ReadColor(CutsceneCommand* self) asm("fn_8003A498");
-CActor* ReadActor(CutsceneCommand* self) asm("fn_80038F14");
-void SetRotFromAngles(CutsceneCommand* self, const Vec3f* angles) asm("fn_800386BC");
+int ReadTokenOf(CutsceneCommand* self, int kindA, int kindB, int kindC) asm("CutsceneCommand__ExpectToken");    // one of three kinds, -1 for none
+int ReadEventType(CutsceneCommand* self) asm("CutsceneCommand__ReadEventType");
+int ReadNextTime(CutsceneCommand* self) asm("CutsceneCommand__ReadNextTime");
+int ReadRotationType(CutsceneCommand* self) asm("CutsceneCommand__ReadRotationType");
+int ReadPos(CutsceneCommand* self) asm("CutsceneCommand__ReadPosition");
+int ReadRot(CutsceneCommand* self) asm("CutsceneCommand__ReadRotation");
+int ReadColor(CutsceneCommand* self) asm("CutsceneCommand__ReadColor");
+CActor* ReadActor(CutsceneCommand* self) asm("CutsceneCommand__AcquireActor");
+void SetRotFromAngles(CutsceneCommand* self, const Vec3f* angles) asm("CutsceneCommand__SetRotation");
 
-void fn_80033BBC(CutsceneCommand* self, int full);
-int fn_800344C4(CutsceneCommand* self);
-int fn_80034C68(CutsceneCommand* self);
-int fn_80034D78(CutsceneCommand* self);
-int fn_800356E8(CutsceneCommand* self);
-int fn_80035808(CutsceneCommand* self);
-int fn_80035844(CutsceneCommand* self);
-int fn_8003590C(CutsceneCommand* self);
-int fn_80035A24(CutsceneCommand* self);
+void CutsceneCommand__Reset(CutsceneCommand* self, int full);
+int CutsceneCommand__ReadActor(CutsceneCommand* self);
+int CutsceneCommand__ReadInstance(CutsceneCommand* self);
+int CutsceneCommand__ReadCamera(CutsceneCommand* self);
+int CutsceneCommand__ReadEmitter(CutsceneCommand* self);
+int CutsceneCommand__ReadParticleEffect(CutsceneCommand* self);
+int CutsceneCommand__ReadLight(CutsceneCommand* self);
+int CutsceneCommand__ReadDistortion(CutsceneCommand* self);
+int CutsceneCommand__ReadMotionBlur(CutsceneCommand* self);
 }
 
 static inline int ReadToken(CutsceneCommand* self, int kind) { return ReadTokenOf(self, kind, -1, -1); }
@@ -233,21 +233,21 @@ static inline void SetEnvActive(CSimple* simple, int active)
 {
     if (!simple->envActiveLocked) {
         simple->envActive = active;
-        CSimple_UpdateCollisionMask(simple);
+        CSimple__UpdateCollisionMask(simple);
     }
 }
 
 extern "C" {
 
 // Constructor
-CutsceneCommand* fn_80033B20(CutsceneCommand* self)
+CutsceneCommand* CutsceneCommand__ctor(CutsceneCommand* self)
 {
-    fn_80033BBC(self, 1);
+    CutsceneCommand__Reset(self, 1);
     return self;
 }
 
 // Destructor
-void fn_80033B54(CutsceneCommand* self, int flags)
+void CutsceneCommand__dtor(CutsceneCommand* self, int flags)
 {
     CutsceneTrack* tracks = self->tracks;
     if (tracks) {
@@ -260,7 +260,7 @@ void fn_80033B54(CutsceneCommand* self, int flags)
 }
 
 // Makes the record empty. A pooled one keeps its tracks unless full is set.
-void fn_80033BBC(CutsceneCommand* self, int full)
+void CutsceneCommand__Reset(CutsceneCommand* self, int full)
 {
     self->text = 0;
     self->next = 0;
@@ -285,7 +285,7 @@ void fn_80033BBC(CutsceneCommand* self, int full)
 }
 
 // Makes the record one of the pool, with room for 20 tracks.
-void fn_80033C48(CutsceneCommand* self)
+void CutsceneCommand__InitPooled(CutsceneCommand* self)
 {
     self->flags |= kCommandPooled | kCommandFree;
     self->tracks = (CutsceneTrack*)MemAlloc(20 * sizeof(CutsceneTrack), 8);
@@ -293,14 +293,14 @@ void fn_80033C48(CutsceneCommand* self)
 
 // Ends the command: gives up what it holds. An actor that the script created is deleted, any other gets back the state it
 // had before; if the script moved it, it goes to its start or stays where the cutscene has put it.
-void fn_80033C8C(CutsceneCommand* self)
+void CutsceneCommand__Release(CutsceneCommand* self)
 {
     switch (self->type) {
     case kCutsceneEmitter:
         if (self->emitter) KillEmitter(self->emitter);
         break;
     case kCutsceneDistortion:
-        fn_802F8504();
+        ScreenRipples__Stop();
         self->waves[0] = 0;
         self->waves[1] = 0;
         break;
@@ -309,7 +309,7 @@ void fn_80033C8C(CutsceneCommand* self)
         break;
     case kCutsceneFade: {
         Vec4f color = self->oldFadeColor;
-        fn_8003AA34(SceneMgr__FindSceneByType(kSceneScreen), &color, self->oldFadeMode);
+        Scene__SetFadeColor(SceneMgr__FindSceneByType(kSceneScreen), &color, self->oldFadeMode);
         break;
     }
     case kCutsceneActor: {
@@ -318,9 +318,9 @@ void fn_80033C8C(CutsceneCommand* self)
         if (IsType(actor, kClass_Avatar)) {
             CAvatar* avatar = (CAvatar*)actor;
             ((AvatarMode_36B3A0*)(AvatarMode*)avatar->modes[AVATAR_MODE_1])->active = 0;
-            if (self->flags & kCommandShowThwark) fn_8023BD50((char*)avatar, avatar->thwarkBone, 0);
-            if (self->flags & kCommandShowBolas) fn_8023BD50((char*)avatar, avatar->bolasBone, 0);
-            if (self->flags & kCommandShowDreamshaker) fn_8023BD50((char*)avatar, avatar->dreamshakerBone, 0);
+            if (self->flags & kCommandShowThwark) CActor__ShowBone((char*)avatar, avatar->thwarkBone, 0);
+            if (self->flags & kCommandShowBolas) CActor__ShowBone((char*)avatar, avatar->bolasBone, 0);
+            if (self->flags & kCommandShowDreamshaker) CActor__ShowBone((char*)avatar, avatar->dreamshakerBone, 0);
         }
         U32 flags = self->flags;
         if (flags & kCommandOwnsActor) {
@@ -331,51 +331,51 @@ void fn_80033C8C(CutsceneCommand* self)
         if (flags & (kCommandHasPos | kCommandHasRot)) {
             if (IsType(self->actor, kClass_Avatar)) {
                 if (flags & kCommandRestoreStart) {
-                    fn_80111894(self->actor, &self->startPos, self->startAngles.y);
+                    CAvatar__PlaceAt(self->actor, &self->startPos, self->startAngles.y);
                 } else {
                     Vec3f dir = self->actor->ts->mtx.Fwd();
                     float yaw = Yaw(dir);
                     Vec3f pos = self->actor->ts->mtx.Pos();
-                    fn_80111894(self->actor, &pos, yaw);
+                    CAvatar__PlaceAt(self->actor, &pos, yaw);
                 }
             } else if (flags & kCommandRestoreStart) {
                 self->actor->pos = self->startPos;
-                fn_80205788((char*)self->actor, &self->startAngles.x);
+                CSimple__SetAngles((char*)self->actor, &self->startAngles.x);
             } else {
                 Vec3f v = self->actor->ts->mtx.Pos();
                 self->actor->pos = v;
                 self->actor->ts->mtx.GetRot(self->actor->rot);
                 Matrix3__ToEulerAngles(&self->actor->rot, &v);
-                fn_80205788((char*)self->actor, &v.x);
+                CSimple__SetAngles((char*)self->actor, &v.x);
             }
         }
         self->actor->Actor_v11(0);
-        fn_8026F9B8(self->actor->ts, 0);
-        fn_8026F9CC((char*)(ts_Actor*)self->actor->ts, 1);
-        fn_8023B864(self->actor, -1, 0);
+        Instance__SelectAnimationSlot(self->actor->ts, 0);
+        Instance__ClearAnimationSlot((char*)(ts_Actor*)self->actor->ts, 1);
+        CActor__StopAnimationById(self->actor, -1, 0);
         if (self->actor->ts->skeleton) {
-            fn_802AD8FC(fn_8023B9D0(self->actor, 0));
+            Bone__ResetTransform(CActor__GetBoneById(self->actor, 0));
             if (IsType(self->actor, kClass_Avatar)) {
-                void* bone = fn_8023B9F8(self->actor, "main");
-                if (bone) fn_802AD8FC(bone);
+                void* bone = CActor__GetBoneByName(self->actor, "main");
+                if (bone) Bone__ResetTransform(bone);
             }
         }
-        if ((self->flags & kCommandRestorePose) && self->actor->ts->skeleton) fn_802AD1B4(fn_8023B9D0(self->actor, 0));
-        fn_8026F95C(self->actor->ts, 0, -1);
+        if ((self->flags & kCommandRestorePose) && self->actor->ts->skeleton) Bone__ResetHierarchyAndUpdate(CActor__GetBoneById(self->actor, 0));
+        Instance__SetScriptPaused(self->actor->ts, 0, -1);
         SendEvent(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_CUTSCENE_RELEASED, 0, 0, self->actor);
-        if (self->flags & kCommandWasProtagonist) fn_802523D0(self->actor);
+        if (self->flags & kCommandWasProtagonist) CProtagonist__EnableCollision(self->actor);
         CSimple* simple = (CSimple*)(CActor*)self->actor;
         if (IsType(simple, kClass_Simple)) {
             simple->envActiveLocked = 0;
             SetEnvActive((CSimple*)(CActor*)self->actor, (self->flags >> 7) & 1);
-            if (IsType(self->actor, kClass_Floater)) fn_801E3D78(self->actor, (self->flags >> 5) & 1);
+            if (IsType(self->actor, kClass_Floater)) CFloater__SetStationary(self->actor, (self->flags >> 5) & 1);
             CMover* mover = (CMover*)(CActor*)self->actor;
             if (IsType(mover, kClass_Mover)) {
                 mover->onGround = 0;
                 mover->ts->scriptFlags &= ~0x10000000;
             }
         }
-        fn_8023C384(self->actor, self->oldLightSource);
+        CActor__SetLightSource(self->actor, self->oldLightSource);
         if (self->actor->chains) BoneChainSet__ResetAll(self->actor->chains);
         break;
     }
@@ -384,7 +384,7 @@ void fn_80033C8C(CutsceneCommand* self)
 
 // Reads the command at text: the keyword, its number, the number of its parent, the number of curves, and what the type
 // needs. Returns 0 on an error.
-int fn_80034200(CutsceneCommand* self, const char* text, const char* textEnd, CutsceneCommand* next, CutscenePlayer* player, int)
+int CutsceneCommand__Read(CutsceneCommand* self, const char* text, const char* textEnd, CutsceneCommand* next, CutscenePlayer* player, int)
 {
     self->text = text;
     self->textEnd = textEnd;
@@ -413,19 +413,19 @@ int fn_80034200(CutsceneCommand* self, const char* text, const char* textEnd, Cu
     if (n > 0 && !self->tracks) self->tracks = (CutsceneTrack*)MemAlloc(n * sizeof(CutsceneTrack), 8);
     self->numTracks = 0;
     switch (self->type) {
-    case kCutsceneActor: if (!fn_800344C4(self)) return 0; break;
-    case kCutsceneInstance: if (!fn_80034C68(self)) return 0; break;
-    case kCutsceneCamera: if (!fn_80034D78(self)) return 0; break;
-    case kCutsceneEmitter: if (!fn_800356E8(self)) return 0; break;
-    case kCutsceneParticles: if (!fn_80035808(self)) return 0; break;
-    case kCutsceneLight: if (!fn_80035844(self)) return 0; break;
-    case kCutsceneDistortion: if (!fn_8003590C(self)) return 0; break;
-    case kCutsceneMotionBlur: if (!fn_80035A24(self)) return 0; break;
-    case kCutsceneSound: if (!fn_80035A74((char*)self)) return 0; break;
-    case kCutsceneTrigger: if (!fn_80035B58((char*)self)) return 0; break;
-    case kCutsceneDummyParent: if (!fn_80035B78((char*)self)) return 0; break;
-    case kCutsceneFade: if (!fn_80035BE0((char*)self)) return 0; break;
-    case kCutsceneActorLink: if (!fn_80035CB0((char*)self)) return 0; break;
+    case kCutsceneActor: if (!CutsceneCommand__ReadActor(self)) return 0; break;
+    case kCutsceneInstance: if (!CutsceneCommand__ReadInstance(self)) return 0; break;
+    case kCutsceneCamera: if (!CutsceneCommand__ReadCamera(self)) return 0; break;
+    case kCutsceneEmitter: if (!CutsceneCommand__ReadEmitter(self)) return 0; break;
+    case kCutsceneParticles: if (!CutsceneCommand__ReadParticleEffect(self)) return 0; break;
+    case kCutsceneLight: if (!CutsceneCommand__ReadLight(self)) return 0; break;
+    case kCutsceneDistortion: if (!CutsceneCommand__ReadDistortion(self)) return 0; break;
+    case kCutsceneMotionBlur: if (!CutsceneCommand__ReadMotionBlur(self)) return 0; break;
+    case kCutsceneSound: if (!CutsceneCommand__ReadSound((char*)self)) return 0; break;
+    case kCutsceneTrigger: if (!CutsceneCommand__ReadTrigger((char*)self)) return 0; break;
+    case kCutsceneDummyParent: if (!CutsceneCommand__ReadDummyParent((char*)self)) return 0; break;
+    case kCutsceneFade: if (!CutsceneCommand__ReadFade((char*)self)) return 0; break;
+    case kCutsceneActorLink: if (!CutsceneCommand__ReadActorLink((char*)self)) return 0; break;
     default: return 0;
     }
     return 1;
@@ -433,7 +433,7 @@ int fn_80034200(CutsceneCommand* self, const char* text, const char* textEnd, Cu
 
 // Reads an actor. It starts where it stands. If the cutscene has a fixed place or heading, the first position and rotation
 // given to the avatar decide how the whole cutscene is moved and turned.
-int fn_800344C4(CutsceneCommand* self)
+int CutsceneCommand__ReadActor(CutsceneCommand* self)
 {
     if (!ReadToken(self, kTokenName)) return 0;
     self->actor = ReadActor(self);
@@ -463,7 +463,7 @@ int fn_800344C4(CutsceneCommand* self)
         float yaw = self->rot.V().Y();
         if (self->flags & kCommandQuaternion) {
             Mtx44 m;
-            fn_8020FA64(&self->rot, &m);
+            Quat__ToMatrix(&self->rot, &m);
             yaw = Yaw(m.Fwd());
         }
         Mtx44 toOrigin;
@@ -486,7 +486,7 @@ int fn_800344C4(CutsceneCommand* self)
 }
 
 // Reads a model instance. The only one it can name is "tak", the one of the loading screen.
-int fn_80034C68(CutsceneCommand* self)
+int CutsceneCommand__ReadInstance(CutsceneCommand* self)
 {
     if (!ReadToken(self, kTokenName)) return 0;
     self->instance = 0;
@@ -495,14 +495,14 @@ int fn_80034C68(CutsceneCommand* self)
     if (!ReadRotationType(self)) return 0;
     Vec3f v = self->instance->mtx.Pos();
     self->pos = v;
-    fn_8020EB48(&self->instance->mtx, &v);
+    Matrix__ToEulerAngles(&self->instance->mtx, &v);
     SetRotFromAngles(self, &v);
     self->scale.Set(1.0f, 1.0f, 1.0f);
     return ReadNextTime(self);
 }
 
 // Reads a camera. It starts from the current view of the player.
-int fn_80034D78(CutsceneCommand* self)
+int CutsceneCommand__ReadCamera(CutsceneCommand* self)
 {
     self->pos = gCameraMgr[self->player->unk_64].pos;
     Vec3f dir = gCameraMgr[self->player->unk_64].rot.Fwd();
@@ -513,9 +513,9 @@ int fn_80034D78(CutsceneCommand* self)
     SetZ(angles, 0.0f);
     SetRotFromAngles(self, &angles);
     self->actor = 0;
-    self->generalCamera = (GeneralCamera*)CameraList_Find(&gCameraMgr[self->player->unk_64].GetStack(), kGeneralCam);
-    self->pathCamera = (PathCamera*)CameraList_Find(&gCameraMgr[self->player->unk_64].GetStack(), kPathCam);
-    self->followCamera = (FollowCamera*)CameraList_Find(&gCameraMgr[self->player->unk_64].GetStack(), kFollowCam);
+    self->generalCamera = (GeneralCamera*)CameraList__Find(&gCameraMgr[self->player->unk_64].GetStack(), kGeneralCam);
+    self->pathCamera = (PathCamera*)CameraList__Find(&gCameraMgr[self->player->unk_64].GetStack(), kPathCam);
+    self->followCamera = (FollowCamera*)CameraList__Find(&gCameraMgr[self->player->unk_64].GetStack(), kFollowCam);
     self->startPos = self->pos;
     self->startRot = self->rot;
     self->startAngles = angles;
@@ -556,7 +556,7 @@ static inline void SetZW(Quat& q, float z, float w) { q.z = z; q.w = w; }
 
 // Joins a curve of the camera to the camera of the game: the first key gets the value from the start of the cutscene, or
 // (start 0) the last key the value that the follow camera would have now. The segment there becomes a straight line.
-extern "C" void fn_80035030(CutsceneCommand* self, CutsceneTrack* track, int start)
+extern "C" void CutsceneCommand__JoinCurveToGameCamera(CutsceneCommand* self, CutsceneTrack* track, int start)
 {
     if (!LastKey(track)) return;
     int first;
@@ -576,7 +576,7 @@ extern "C" void fn_80035030(CutsceneCommand* self, CutsceneTrack* track, int sta
     } else {
         changed = 3;
         other = 0;
-        fn_800FC350(self->followCamera);
+        FollowCamera__Reset(self->followCamera);
         pos = self->followCamera->eye;
         switch (track->channel) {
         case kChannelRotX: case kChannelRotY: case kChannelRotZ: case kChannelRotW: {
@@ -585,7 +585,7 @@ extern "C" void fn_80035030(CutsceneCommand* self, CutsceneTrack* track, int sta
             rot.y = Yaw(dir);
             SetZW(rot, 0.0f, 0.0f);
             if (self->flags & kCommandQuaternion)
-                fn_8020F25C(&rot, rot.x * lbl_80406F8C, rot.y * lbl_80406F8C, rot.z * lbl_80406F8C);
+                Quat__FromEulerDegrees(&rot, rot.x * lbl_80406F8C, rot.y * lbl_80406F8C, rot.z * lbl_80406F8C);
             break;
         }
         }
@@ -626,7 +626,7 @@ extern "C" void fn_80035030(CutsceneCommand* self, CutsceneTrack* track, int sta
 extern "C" {
 
 // Reads a particle emitter and creates it, switched off. It follows the world matrix of the command.
-int fn_800356E8(CutsceneCommand* self)
+int CutsceneCommand__ReadEmitter(CutsceneCommand* self)
 {
     if (!ReadToken(self, kTokenName)) return 0;
     self->world.SetIdentity();
@@ -641,14 +641,14 @@ int fn_800356E8(CutsceneCommand* self)
 }
 
 // Reads a source of particle effects.
-int fn_80035808(CutsceneCommand* self)
+int CutsceneCommand__ReadParticleEffect(CutsceneCommand* self)
 {
     if (self->player->flags & kCutscenePlayAtPlayer) self->flags |= kCommandAtPlayer;
     return ReadNextTime(self);
 }
 
 // Reads a light. Its kind goes into the flags; point lights are not supported.
-int fn_80035844(CutsceneCommand* self)
+int CutsceneCommand__ReadLight(CutsceneCommand* self)
 {
     if (!ReadToken(self, kTokenLightType)) return 0;
     self->flags |= self->tokenInt;
@@ -662,21 +662,21 @@ int fn_80035844(CutsceneCommand* self)
 }
 
 // Reads a distortion of the screen: a grid of 20 by 15 cells, with one wave for each axis.
-int fn_8003590C(CutsceneCommand* self)
+int CutsceneCommand__ReadDistortion(CutsceneCommand* self)
 {
     self->waves[0] = new DistortionWave(DistortionWave::kSmoothTable, 0.6667f, 0.1f);
     self->waves[1] = new DistortionWave(DistortionWave::kSmoothTable, 2.0f, 0.1f);
-    fn_802F8128(20, 15, 0, 0.0f);
-    fn_802F8F3C(0, 0.5f, 0.5f, 0.0f, 0.5f, 0.0f, 0, 0.0f, 0.0f, 1, 0, self->waves[0]);
-    fn_802F8F3C(1, 0.5f, 0.5f, 0.0f, 0.5f, 0.0f, 0, 0.0f, 0.0f, 1, 0, self->waves[1]);
+    ScreenRipples__Start(20, 15, 0, 0.0f);
+    ScreenRipples__Add(0, 0.5f, 0.5f, 0.0f, 0.5f, 0.0f, 0, 0.0f, 0.0f, 1, 0, self->waves[0]);
+    ScreenRipples__Add(1, 0.5f, 0.5f, 0.0f, 0.5f, 0.0f, 0, 0.0f, 0.0f, 1, 0, self->waves[1]);
     return ReadNextTime(self);
 }
 
 // Reads a motion blur. Its strength is scale.x.
-int fn_80035A24(CutsceneCommand* self)
+int CutsceneCommand__ReadMotionBlur(CutsceneCommand* self)
 {
     self->scale.x = 0.0f;
-    fn_802F3AA4(lbl_803E0370, 1, &self->scale.x);
+    DisplayShake__AddDriven(lbl_803E0370, 1, &self->scale.x);
     return ReadNextTime(self);
 }
 

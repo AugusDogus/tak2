@@ -19,7 +19,7 @@ int PartitionVolume__LoadChunk(DatabaseTable* table, DatabaseChunk* chunk, GP(Da
 }
 
 // Chunk 0x200, the lights of a level: only the item table is relocated.
-int fn_802841AC(DatabaseTable* table, DatabaseChunk* chunk, GP(DatabaseTable)* out, S32* size)
+int SceneLights__LoadChunk(DatabaseTable* table, DatabaseChunk* chunk, GP(DatabaseTable)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     chunk->flags &= ~kChunkDiscard;

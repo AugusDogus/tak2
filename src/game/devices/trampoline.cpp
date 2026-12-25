@@ -18,11 +18,11 @@ extern "C" {
 extern char gAttrReader[];              // reader of the level settings
 extern const Flags lbl_80407070, lbl_80407074;    // CProtagonist::pushHint: 2 and 4
 
-Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("fn_801CBA50");
+Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
 
-void fn_800A83B0(CTrampoline* self);
-void fn_800A8400(CTrampoline* self);
-void fn_800A8964(CTrampoline* self, F32* decaying, F32* sine, F32* cosine, float amplitude, float u, float h, float w);
+void CTrampoline__UpdateMass(CTrampoline* self);
+void CTrampoline__CommitRiders(CTrampoline* self);
+void CTrampoline__SolveDrivenSwing(CTrampoline* self, F32* decaying, F32* sine, F32* cosine, float amplitude, float u, float h, float w);
 }
 
 CTrampoline::CTrampoline() : CSimple(*kClass_Trampoline) {}
@@ -34,7 +34,7 @@ static inline TrampolineVars* FindTuning(TuningTableList* tables, const char* na
     if (!table) {
         table = new TrampolineVars;
         TuningTable__Load(table, name, extension);
-        fn_801CDA84(tables, table);
+        TuningTableList__Add(tables, table);
     }
     return table;
 }
@@ -44,7 +44,7 @@ static inline TrampolineTargetVars* FindTarget(TuningTableList* tables, const ch
     if (!table) {
         table = new TrampolineTargetVars;
         TuningTable__Load(table, name, extension);
-        fn_801CDA84(tables, table);
+        TuningTableList__Add(tables, table);
     }
     return table;
 }
@@ -85,7 +85,7 @@ static inline bool IsMissing(float value) { return value == 3.39e38f; }
 // Reads a setting that has two names; a missing one leaves the old value.
 #define READ_SETTING(key, oldKey, assignment) \
     { \
-        float value = Attr_ReadFloat(gAttrReader, key, oldKey); \
+        float value = Attr__ReadFloat(gAttrReader, key, oldKey); \
         if (!IsMissing(value)) assignment; \
     }
 
@@ -102,7 +102,7 @@ int CTrampoline::Simple_v45()
     chainLayers = kLayerAll;
     ZeroVec(vel);
     ZeroVec(angVel);
-    surfaceType = CSurfaceTable_FindType(gSurfaces, "trampoline", -1);
+    surfaceType = CSurfaceTable__FindType(gSurfaces, "trampoline", -1);
     pushHint = lbl_80407070.v | lbl_80407074.v;
     includeMask = kLayer01000000.Plus(kLayer20000000);
     ZeroVec(anchor);
@@ -114,18 +114,18 @@ int CTrampoline::Simple_v45()
     ProtagonistOff(0);
     fn_801E1DFC(gAttrReader);
     AttribReader_BeginSection(gAttrReader, "trampoline_info");
-    char* moving = Attr_ReadString(gAttrReader, "trampoline_moving_platform", "moving_platform");
+    char* moving = Attr__ReadString(gAttrReader, "trampoline_moving_platform", "moving_platform");
     movingPlatform = IsTrue(moving);
-    axis.x = Attr_ReadFloat(gAttrReader, "trampoline_x_axis", "x_axis");
-    SetY(axis, Attr_ReadFloat(gAttrReader, "trampoline_y_axis", "y_axis"));
-    SetZ(axis, Attr_ReadFloat(gAttrReader, "trampoline_z_axis", "z_axis"));
+    axis.x = Attr__ReadFloat(gAttrReader, "trampoline_x_axis", "x_axis");
+    SetY(axis, Attr__ReadFloat(gAttrReader, "trampoline_y_axis", "y_axis"));
+    SetZ(axis, Attr__ReadFloat(gAttrReader, "trampoline_z_axis", "z_axis"));
     if (axis.x == 3.39e38f || Y(axis) == 3.39e38f || Z(axis) == 3.39e38f) axis.Set(0.0f, 1.0f, 0.0f);
     axis = rot * axis;
 
     int done = 0;
-    char* text = Attr_ReadString(gAttrReader, "trampoline_tune_in_game", "tune_in_game");
+    char* text = Attr__ReadString(gAttrReader, "trampoline_tune_in_game", "tune_in_game");
     if (text && strcmp(text, "True") == 0) {
-        char* table = Attr_ReadString(gAttrReader, "trampoline_context", "context");
+        char* table = Attr__ReadString(gAttrReader, "trampoline_context", "context");
         if (table) {
             tuning = &FindTuning(gTuning, table, "var")->values;
             done = 1;
@@ -144,9 +144,9 @@ int CTrampoline::Simple_v45()
     }
 
     done = 0;
-    char* targetKind = Attr_ReadString(gAttrReader, "tramp_target", "tramp_target");
+    char* targetKind = Attr__ReadString(gAttrReader, "tramp_target", "tramp_target");
     if (targetKind && strcmp(targetKind, "target_tune_in_game") == 0) {
-        char* table = Attr_ReadString(gAttrReader, "target_context", "target_context");
+        char* table = Attr__ReadString(gAttrReader, "target_context", "target_context");
         if (table) {
             target = &FindTarget(gTuning, table, "var")->values;
             done = 1;
@@ -156,8 +156,8 @@ int CTrampoline::Simple_v45()
         target = &FindTarget(gTuning, 0, 0)->values;
         target->HasTarget = 0;
         if (targetKind && strcmp(targetKind, "Named") == 0) {
-            char* type = Attr_ReadString(gAttrReader, "tramp_target_type", "tramp_target_type");
-            char* targetName = Attr_ReadString(gAttrReader, "tramp_target_name", "tramp_target_name");
+            char* type = Attr__ReadString(gAttrReader, "tramp_target_type", "tramp_target_type");
+            char* targetName = Attr__ReadString(gAttrReader, "tramp_target_name", "tramp_target_name");
             if (type && *type && targetName && *targetName) {
                 if (strcasecmp(type, "point") == 0) {
                     Vec3f* point = NamedPoint__FindByName((char*)&gDataPath, targetName, 0);
@@ -179,14 +179,14 @@ int CTrampoline::Simple_v45()
         }
     }
 
-    text = Attr_ReadString(gAttrReader, "trampoline_diffuse_color", "diffuse_color");
+    text = Attr__ReadString(gAttrReader, "trampoline_diffuse_color", "diffuse_color");
     if (text && strcmp(text, "True") == 0) {
         Color color;
-        color.r = Attr_ReadInt(gAttrReader, "trampoline_diffuse_red", "diffuse_red");
-        color.g = Attr_ReadInt(gAttrReader, "trampoline_diffuse_green", "diffuse_green");
-        color.b = Attr_ReadInt(gAttrReader, "trampoline_diffuse_blue", "diffuse_blue");
-        color.a = Attr_ReadInt(gAttrReader, "trampoline_diffuse_alpha", "diffuse_alpha");
-        if (secondaryModels) fn_80280674((char*)(SecondaryModelSet*)secondaryModels, color.Word());
+        color.r = Attr__ReadInt(gAttrReader, "trampoline_diffuse_red", "diffuse_red");
+        color.g = Attr__ReadInt(gAttrReader, "trampoline_diffuse_green", "diffuse_green");
+        color.b = Attr__ReadInt(gAttrReader, "trampoline_diffuse_blue", "diffuse_blue");
+        color.a = Attr__ReadInt(gAttrReader, "trampoline_diffuse_alpha", "diffuse_alpha");
+        if (secondaryModels) SecondaryModelSet__SetColor((char*)(SecondaryModelSet*)secondaryModels, color.Word());
     }
 
     extension = 0.0f;
@@ -217,7 +217,7 @@ int CTrampoline::Simple_v45()
     obbCenterLocal += toBox * shift;
     bounds.lo = -bounds.hi;
     UpdateRadius(box);
-    fn_800A83B0(this);
+    CTrampoline__UpdateMass(this);
     return 1;
 }
 
@@ -248,7 +248,7 @@ void CTrampoline::Simple_v48(CActor* who, F32 riderMass)
         riders.rider[slot].mass = riderMass;
     }
     if (unk_188) ridersChanged = 1;
-    else fn_800A8400(this);
+    else CTrampoline__CommitRiders(this);
 }
 
 void CTrampoline::ProtagonistOff(CActor* who)
@@ -258,13 +258,13 @@ void CTrampoline::ProtagonistOff(CActor* who)
         if (who == riders.rider[i].actor) {
             riders.rider[i].actor = 0;
             if (unk_188) ridersChanged = 1;
-            else fn_800A8400(this);
+            else CTrampoline__CommitRiders(this);
             return;
         }
 }
 
 // Adds up the mass of the platform and its riders.
-extern "C" void fn_800A83B0(CTrampoline* self)
+extern "C" void CTrampoline__UpdateMass(CTrampoline* self)
 {
     self->empty = 1;
     self->mass = self->tuning->EmptyMass;
@@ -277,10 +277,10 @@ extern "C" void fn_800A83B0(CTrampoline* self)
 }
 
 // Takes over a change of the riders. An empty platform stops at once.
-extern "C" void fn_800A8400(CTrampoline* self)
+extern "C" void CTrampoline__CommitRiders(CTrampoline* self)
 {
     self->lastRiders = self->riders;
-    fn_800A83B0(self);
+    CTrampoline__UpdateMass(self);
     if (self->empty) {
         self->extension = 0.0f;
         self->extensionSpeed = 0.0f;
@@ -298,7 +298,7 @@ extern "C" void fn_800A8400(CTrampoline* self)
 
 // The terms of the driven swing from its amplitude (a speed) and the terms u, h and w of Protagonist_v25: the part of
 // the amplitude that dies out, as a length, and the sine and cosine of the phase.
-extern "C" void fn_800A8964(CTrampoline* self, F32* decaying, F32* sine, F32* cosine, float amplitude, float u, float h, float w)
+extern "C" void CTrampoline__SolveDrivenSwing(CTrampoline* self, F32* decaying, F32* sine, F32* cosine, float amplitude, float u, float h, float w)
 {
     *decaying = (amplitude - self->asymptoteSpeed) / self->tuning->angularFrequency;
     if (IsZero(amplitude, u)) {
@@ -355,7 +355,7 @@ void CTrampoline::Protagonist_v25(F32 dt)
     coefficients[2] = -uSq - h * h;
     coefficients[1] = 2.0f * w * h;
     coefficients[0] = -w * w;
-    int count = fn_801B6420(4, coefficients, roots, work, 0.0f, 0.0f, 100, 0.005f, 0.005f);
+    int count = MathUtil__SolvePolynomial(4, coefficients, roots, work, 0.0f, 0.0f, 100, 0.005f, 0.005f);
     if (count == 0) {
         roots[0] = 0.0f;
         count = 1;
@@ -363,7 +363,7 @@ void CTrampoline::Protagonist_v25(F32 dt)
     float amplitude = roots[0];
     for (int i = 1; i < count; i++)
         if (roots[i] > amplitude) amplitude = roots[i];
-    fn_800A8964(this, &decayingPart, &sinePart, &cosinePart, amplitude, u, h, w);
+    CTrampoline__SolveDrivenSwing(this, &decayingPart, &sinePart, &cosinePart, amplitude, u, h, w);
 }
 
 // Moves the spring from the start of the step by dt. After a change of the riders the group repeats the step, with the
@@ -454,7 +454,7 @@ void CTrampoline::Protagonist_v27(F32 dt)
 {
     if (ridersChanged) {
         ridersChanged = 0;
-        fn_800A8400(this);
+        CTrampoline__CommitRiders(this);
     }
 }
 
@@ -472,7 +472,7 @@ void CTrampoline::Actor_v21()
 }
 
 // The place that the trampoline throws its riders to and the limits of the flight; 0 if it has none.
-extern "C" int fn_800A95C8(CTrampoline* self, Vec3f* pos, F32* minHeight, F32* maxSpeed, F32* maxMiss)
+extern "C" int CTrampoline__GetTarget(CTrampoline* self, Vec3f* pos, F32* minHeight, F32* maxSpeed, F32* maxMiss)
 {
     TrampolineTarget* target = self->target;
     if (target->HasTarget) {
@@ -485,14 +485,14 @@ extern "C" int fn_800A95C8(CTrampoline* self, Vec3f* pos, F32* minHeight, F32* m
 }
 
 // Height of the platform and the vertical speed that a rider leaves it with. The speed also goes out as an event.
-extern "C" void fn_800A9624(CTrampoline* self, F32* height, F32* speed)
+extern "C" void CTrampoline__GetRebound(CTrampoline* self, F32* height, F32* speed)
 {
     *height = self->worldAnchor.y;
     Vec3f arm = self->anchor + self->axis * self->extension;
     float y = Y((Cross(self->angVel, arm) + self->axis * self->impactSpeed) * self->rot + self->vel);
     *speed = y;
     EventHandler& handler = *self;
-    CEventDispatcher_Send((char*)&gEvents, kEventTrampolineSpeed, (int)y, self, &handler);
+    CEventDispatcher__Send((char*)&gEvents, kEventTrampolineSpeed, (int)y, self, &handler);
 }
 
 void CTrampoline::StageEntity_v03(Contact* contact)
@@ -500,9 +500,9 @@ void CTrampoline::StageEntity_v03(Contact* contact)
     ActorInterface* shape = (ActorInterface*)(CollisionInterface*)collision;
     if (shape) {
         if (shape->ActorInterface_v16()) CollisionVolumeSet__DebugDraw(shape->ActorInterface_v16(), 1);
-        else if (shape->ActorInterface_v14()) fn_80229490(shape->ActorInterface_v14(), 0);
+        else if (shape->ActorInterface_v14()) OrientedBox__DebugDraw(shape->ActorInterface_v14(), 0);
     }
-    if (secondaryModels) fn_80280830((char*)(SecondaryModelSet*)secondaryModels);
+    if (secondaryModels) SecondaryModelSet__DebugDraw((char*)(SecondaryModelSet*)secondaryModels);
 }
 
 const char* CTrampoline::GetTypeName() { return "Trampoline"; }

@@ -11,19 +11,19 @@ extern const char voice3DVtable[] asm("_vt.7Voice3D");
 
 float Voice3D__GetMinDistance(Voice3D* self);
 float Voice3D__GetMaxDistance(Voice3D* self);
-int fn_80267DC0(Voice3D* self, unsigned now);
+int Voice3D__UpdateSpatialization(Voice3D* self, unsigned now);
 void Voice3D__ApplySpatialization(Voice3D* self);
-Sfx3DPlayer* fn_8026837C(Voice3D* self);
-Voice* fn_80268384(Voice* self, SfxPlayer* player, SoundDef* def);
-int fn_8026849C(Voice* self);
+Sfx3DPlayer* Voice3D__GetPlayer(Voice3D* self);
+Voice* Voice__Construct(Voice* self, SfxPlayer* player, SoundDef* def);
+int Voice__IsLooped_8026849C(Voice* self);
 }
 
 static inline bool IsZero(float f) { return !(Abs(f) >= 0.0000001f); }
-static inline Sound3DParams* GetParams(Voice3D* voice) { return (Sound3DParams*)fn_802640DC(fn_8026837C(voice)); }
+static inline Sound3DParams* GetParams(Voice3D* voice) { return (Sound3DParams*)Sfx3DPlayer__GetParams(Voice3D__GetPlayer(voice)); }
 
 extern "C" Voice3D* Voice3D__Construct(Voice3D* self, SfxPlayer* player, SoundDef* def)
 {
-    fn_80268384(self, player, def);
+    Voice__Construct(self, player, def);
     OFF(const char*, self, 0x54) = voice3DVtable;
     self->pos.Zero();
     self->vel.Zero();
@@ -38,8 +38,8 @@ extern "C" Voice3D* Voice3D__Construct(Voice3D* self, SfxPlayer* player, SoundDe
     self->occlusionVolume = 1.0f;
     self->occlusionPitch = 1.0f;
     self->nextOcclusionTest = 1;
-    self->reverb = fn_80263F58(GetParams(self));
-    self->dry = fn_80263F60(GetParams(self));
+    self->reverb = Sound3DParams__GetReverb(GetParams(self));
+    self->dry = Sound3DParams__GetDry(GetParams(self));
     self->panReductionOffset = 0.0f;
     self->innerRadiusOffset = 0.0f;
     return self;
@@ -57,7 +57,7 @@ extern "C" void Voice3D__SetStaticPosition(Voice3D* self, const Vec3f& pos)
 }
 
 // The voice follows *source from now on.
-extern "C" void fn_802678B0(Voice3D* self, Vec3f* source)
+extern "C" void Voice3D__SetPositionSource(Voice3D* self, Vec3f* source)
 {
     self->posSource = source;
     Voice3D__ApplySpatialization(self);
@@ -72,20 +72,20 @@ extern "C" void Voice3D__SetFixedPosition(Voice3D* self, const Vec3f& vel)
 }
 
 // The velocity follows *source from now on.
-extern "C" void fn_8026791C(Voice3D* self, Vec3f* source)
+extern "C" void Voice3D__SetVelocitySource(Voice3D* self, Vec3f* source)
 {
     self->velSource = source;
     Voice3D__ApplySpatialization(self);
 }
 
 // Keeps the last position and velocity.
-extern "C" void fn_80267940(Voice3D* self)
+extern "C" void Voice3D__ClearSources(Voice3D* self)
 {
     self->posSource = 0;
     self->velSource = 0;
 }
 
-extern "C" Vec3f* fn_80267950(Voice3D* self) { return &self->worldPos; }
+extern "C" Vec3f* Voice3D__GetWorldPosition(Voice3D* self) { return &self->worldPos; }
 
 // Sets the pan reduction that is added to the one of the sound, 0 to 1.
 extern "C" void Voice3D__SetMinDistanceOffset(Voice3D* self, float offset)
@@ -101,7 +101,7 @@ extern "C" void Voice3D__SetMaxDistanceOffset(Voice3D* self, float offset)
     Voice3D__ApplySpatialization(self);
 }
 
-extern "C" void fn_802679F8(Voice3D* self, float range)
+extern "C" void Voice3D__SetRange(Voice3D* self, float range)
 {
     self->range = range;
     Voice3D__ApplySpatialization(self);
@@ -123,7 +123,7 @@ int Voice3D::PlayChannel(int now)
 int Voice3D::Start()
 {
     RandomizeVariation();
-    return fn_80267DC0(this, 0);
+    return Voice3D__UpdateSpatialization(this, 0);
 }
 
 void Voice3D::Update(unsigned now)
@@ -132,7 +132,7 @@ void Voice3D::Update(unsigned now)
     if (state != kVoicePlaying) {
         nextUpdate = 0;
     } else {
-        fn_80267DC0(this, now);
+        Voice3D__UpdateSpatialization(this, now);
         ApplyAll();
         nextUpdate = now + GetParams(this)->updateInterval;
     }
@@ -142,7 +142,7 @@ void Voice3D::Update(unsigned now)
 void Voice3D::RandomizeVariation()
 {
     Voice::RandomizeVariation();
-    if (Abs(range) < 0.0000001f) range = fn_8025E640((char*)(SoundDef*)def);
+    if (Abs(range) < 0.0000001f) range = SoundDef__GetRange((char*)(SoundDef*)def);
 }
 
 float Voice3D::ComputeVolume() { return Voice::ComputeVolume() * distanceGain * occlusionVolume; }
@@ -201,11 +201,11 @@ static inline Vec3f VelToWorld(Sfx3DPlayer* player, const Vec3f& v)
 
 // Moves the voice into world space, finds the nearest listener and computes gain, pan, occlusion and doppler pitch.
 // now is in ms, 0 forces the occlusion test. Returns whether the voice can be heard.
-extern "C" int fn_80267DC0(Voice3D* self, unsigned now)
+extern "C" int Voice3D__UpdateSpatialization(Voice3D* self, unsigned now)
 {
     if (self->posSource) self->pos = *self->posSource;
     if (self->velSource) self->vel = *self->velSource;
-    Sfx3DPlayer* player = fn_8026837C(self);
+    Sfx3DPlayer* player = Voice3D__GetPlayer(self);
     self->worldPos = PosToWorld(player, self->pos);
     self->worldVel = VelToWorld(player, self->vel);
     SoundListener* listener = player->driver->NearestListener(&self->worldPos);
@@ -214,12 +214,12 @@ extern "C" int fn_80267DC0(Voice3D* self, unsigned now)
     float innerRadius = range * Voice3D__GetMaxDistance(self);
     float panScale = params->panScale;
     panScale *= 1.0f - Voice3D__GetMinDistance(self);
-    int audible = fn_8026B1E8(listener->view, &self->worldPos, &self->pan, &self->distanceGain, panScale, innerRadius, range);
+    int audible = Sound__ComputePanAndVolume(listener->view, &self->worldPos, &self->pan, &self->distanceGain, panScale, innerRadius, range);
     SoundOcclusion* occlusion = params->occlusion;
     if (audible && occlusion) {
         if (!now || now > self->nextOcclusionTest) {
             SoundEffectParams__ComputeOcclusion(occlusion, &self->worldPos, &listener->pos, &self->occlusionVolume, &self->occlusionPitch);
-            int delay = fn_8026849C(self) ? params->loopOcclusionDelay : params->occlusionDelay;
+            int delay = Voice__IsLooped_8026849C(self) ? params->loopOcclusionDelay : params->occlusionDelay;
             if (delay) self->nextOcclusionTest = now + delay;
         }
         audible = Abs(self->occlusionVolume) >= 0.0000001f;
@@ -229,7 +229,7 @@ extern "C" int fn_80267DC0(Voice3D* self, unsigned now)
     } else {
         float rate = (U32)self->channel->sample->format.rate;
         // 12 / log10(2) semitones per factor of ten
-        self->dopplerPitch = log10f(fn_8026AF38(&self->worldPos, &self->worldVel, &listener->pos, &listener->vel, rate, params->speedOfSound) / rate) * 39.863136f;
+        self->dopplerPitch = log10f(Sound__ComputeDopplerFrequency(&self->worldPos, &self->worldVel, &listener->pos, &listener->vel, rate, params->speedOfSound) / rate) * 39.863136f;
     }
     return audible;
 }
@@ -238,9 +238,9 @@ extern "C" int fn_80267DC0(Voice3D* self, unsigned now)
 extern "C" void Voice3D__ApplySpatialization(Voice3D* self)
 {
     if (self->state == kVoicePlaying) {
-        fn_80267DC0(self, 0);
+        Voice3D__UpdateSpatialization(self, 0);
         self->ApplyAll();
     }
 }
 
-extern "C" Sfx3DPlayer* fn_8026837C(Voice3D* self) { return (Sfx3DPlayer*)(SfxPlayer*)self->player; }
+extern "C" Sfx3DPlayer* Voice3D__GetPlayer(Voice3D* self) { return (Sfx3DPlayer*)(SfxPlayer*)self->player; }

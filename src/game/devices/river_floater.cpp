@@ -8,13 +8,13 @@
 
 extern "C" {
 extern U32 lbl_80405708;            // event groups for the removal of an ignored actor
-CActor* NearestAvatar(Vec3f* pos) asm("fn_80118788");
+CActor* NearestAvatar(Vec3f* pos) asm("FindNearestAvatar");
 }
 
 CRiverFloater::CRiverFloater() : body(this, &tuning)
 {
     AvatarFloatTuning* t = &tuning;
-    fn_80169070((char*)t);
+    AvatarFloatTuning__SetDefaults((char*)t);
     t->CollisionLayer = 1;
     t->HardSurface = 0;
     activeLOD = 5;
@@ -50,10 +50,10 @@ int CRiverFloater::Simple_v45()
 }
 
 extern "C" {
-void fn_800DF4AC(CRiverFloater* self, float seconds) { self->lifeTime = seconds; }
+void CRiverFloater__SetLifeTime(CRiverFloater* self, float seconds) { self->lifeTime = seconds; }
 
 // The river of the exploder that made it.
-void fn_800DF4B4(CRiverFloater* self, int river) { self->unk_5E8 = river; }
+void CRiverFloater__SetRiverId(CRiverFloater* self, int river) { self->unk_5E8 = river; }
 }
 
 void CRiverFloater::Protagonist_v25(F32 dt)
@@ -63,7 +63,7 @@ void CRiverFloater::Protagonist_v25(F32 dt)
         int on = 1;
         envActive = on;
         envActiveLocked = on;
-        CSimple_UpdateCollisionMask(this);
+        CSimple__UpdateCollisionMask(this);
         started = on;
     }
 }
@@ -74,7 +74,7 @@ static inline void AddImpulse(FloatingBody& body, const Vec3f& impulse, float dt
 static inline void Remove(CRiverFloater* self)
 {
     if (!self->removing) {
-        CActor_MarkForDeath(self, 0.1f);
+        CActor__MarkForDeath(self, 0.1f);
         self->removing = 1;
     }
 }

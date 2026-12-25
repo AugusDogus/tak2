@@ -37,24 +37,24 @@ enum RoamSpeedMode {
 #define NEXT_STATE(mode) OFF(AvatarRoamState*, mode, 0x63C)
 
 extern "C" {
-int fn_8013228C(AvatarModeRoam* self, Vec3f* pos, Vec3f* move, Vec3f* normal, F32* yaw, F32* turnRate, Vec3f* groundVel,
+int AvatarModeRoam__FollowGround(AvatarModeRoam* self, Vec3f* pos, Vec3f* move, Vec3f* normal, F32* yaw, F32* turnRate, Vec3f* groundVel,
     F32* groundTurnRate);
-void fn_801325F0(AvatarModeRoam* self, F32 dt, F32 yaw, F32 rate, F32 timeConstant, F32 damping);
-void fn_801327AC(AvatarModeRoam* self);
-void fn_801327D8(AvatarModeRoam* self, F32 dt);
-void fn_80132880(AvatarModeRoam* self, F32 dt, F32 yaw, F32 groundTurnRate);
-void fn_80132924(AvatarModeRoam* self);
-void fn_80132944(AvatarModeRoam* self, F32 yaw, F32 groundTurnRate);
-void fn_8013296C(AvatarModeRoam* self, F32 dt, Vec3f* direction, Vec3f* normal, Vec3f* move, F32 timeConstant);
-void fn_80132B90(AvatarModeRoam* self, F32 dt, Vec3f* normal, Vec3f* move, Vec3f* pos, Vec3f* step);
-void fn_80133100(AvatarModeRoam* self, F32 dt, Vec3f* direction);
-void fn_80133154(AvatarModeRoam* self, Vec3f* step, F32 dt, F32 timeConstant);
-void fn_801333F8(AvatarModeRoam* self, F32 dt, F32 timeConstant, Vec3f* step, Vec3f* vel);
-void fn_801334E0(AvatarModeRoam* self, F32* drop, F32* speed, F32* acceleration, F32 dt);
-void fn_80133558(AvatarModeRoam* self, Vec3f* step, F32 dt);
-void fn_801335C4(AvatarModeRoam* self, F32 dt, Vec3f* pos, Vec3f* groundVel, Vec3f* step);
-void fn_80133650(AvatarModeRoam* self, Vec3f* step);
-void fn_8013368C(AvatarModeRoam* self, Vec3f* pos, Vec3f* groundVel, Vec3f* step);
+void AvatarModeRoam__YawSpring(AvatarModeRoam* self, F32 dt, F32 yaw, F32 rate, F32 timeConstant, F32 damping);
+void AvatarModeRoam__YawSet(AvatarModeRoam* self);
+void AvatarModeRoam__YawRate(AvatarModeRoam* self, F32 dt);
+void AvatarModeRoam__YawRateOnGround(AvatarModeRoam* self, F32 dt, F32 yaw, F32 groundTurnRate);
+void AvatarModeRoam__YawNoRate(AvatarModeRoam* self);
+void AvatarModeRoam__YawWithGround(AvatarModeRoam* self, F32 yaw, F32 groundTurnRate);
+void AvatarModeRoam__PushOnGround(AvatarModeRoam* self, F32 dt, Vec3f* direction, Vec3f* normal, Vec3f* move, F32 timeConstant);
+void AvatarModeRoam__StepOnGround(AvatarModeRoam* self, F32 dt, Vec3f* normal, Vec3f* move, Vec3f* pos, Vec3f* step);
+void AvatarModeRoam__PushInAir(AvatarModeRoam* self, F32 dt, Vec3f* direction);
+void AvatarModeRoam__StepInAir(AvatarModeRoam* self, Vec3f* step, F32 dt, F32 timeConstant);
+void AvatarModeRoam__AirStepXZ(AvatarModeRoam* self, F32 dt, F32 timeConstant, Vec3f* step, Vec3f* vel);
+void AvatarModeRoam__AirStepY(AvatarModeRoam* self, F32* drop, F32* speed, F32* acceleration, F32 dt);
+void AvatarModeRoam__StepFall(AvatarModeRoam* self, Vec3f* step, F32 dt);
+void AvatarModeRoam__StepFallWithGround(AvatarModeRoam* self, F32 dt, Vec3f* pos, Vec3f* groundVel, Vec3f* step);
+void AvatarModeRoam__StepStop(AvatarModeRoam* self, Vec3f* step);
+void AvatarModeRoam__StepWithGround(AvatarModeRoam* self, Vec3f* pos, Vec3f* groundVel, Vec3f* step);
 }
 
 static inline int Bool(int v) { int r = 0; if (v) r = 1; return r; }
@@ -67,7 +67,7 @@ static inline void IgnoreActor(CAvatar* a, CActor* other)
     a->ignoreActor = other;
     if (other) other->deathEvents |= EVENT_TO_AVATARS;
 }
-static inline CActor* NoCollide(CAvatar* a) { return (CActor*)fn_8010F4E0((char*)a); }
+static inline CActor* NoCollide(CAvatar* a) { return (CActor*)CAvatar__GetNoCollideActor((char*)a); }
 static inline ActorInterface* Body(CActor* a) { return (ActorInterface*)(CollisionInterface*)a->collision; }
 static inline bool IsActive(const AvatarRoamTrampoline& t) { return t.step != 0; }
 static inline void SetYaw(CAvatar* a, float yaw) { a->yaw = yaw; }
@@ -82,7 +82,7 @@ AvatarState* AvatarModeRoam::Begin()
     AvatarGoal target;
     int launched = 0;
     Read(avatar, target);
-    if (target.kind) launched = fn_8010A8D0(&goTo, &target);
+    if (target.kind) launched = AvatarRoamGoTo__Launch(&goTo, &target);
     S32 underControl = 1;
     if (!launched) avatar->isOnGround->Get(&onGround);
     else onGround = 0;
@@ -92,13 +92,13 @@ AvatarState* AvatarModeRoam::Begin()
         if (hit.surface == 0xff || !(hit.normal.y >= 1e-6f)) {
             onGround = 0;
         } else {
-            fn_8013C2A4(this, (int)hit.actor);
-            fn_8013C37C(this, &hit);
+            AvatarModeRoam__SetGround(this, (int)hit.actor);
+            AvatarModeRoam__SetGroundPlane(this, &hit);
             avatar->control->Set(&underControl);
         }
     }
     if (!onGround) {
-        fn_8013C2A4(this, 0);
+        AvatarModeRoam__SetGround(this, 0);
         unk_2830 = 0.0f;
         avatar->control->Get(&underControl);
     }
@@ -119,13 +119,13 @@ AvatarState* AvatarModeRoam::Begin()
     swinging = 0;
     if (avatar->tripFlags & 2) {
         // Back to the camera height from before the trampoline, read from a copy of the whole state.
-        char* camera = CameraList_Find(&avatar->camera->stack, kFollowCam);
+        char* camera = CameraList__Find(&avatar->camera->stack, kFollowCam);
         S32 copy[sizeof(AvatarRoamTrampoline) / 4];
-        fn_8000FC28(copy, &((AvatarModeRoam*)(AvatarMode*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
-        fn_800FE834(camera, 0, ((AvatarRoamTrampoline*)copy)->savedCameraDistance);
+        AvatarRoamTrampoline__CopyConstruct(copy, &((AvatarModeRoam*)(AvatarMode*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
+        FollowCamera__SetHeight(camera, 0, ((AvatarRoamTrampoline*)copy)->savedCameraDistance);
     }
     avatar->tripFlags &= ~2;
-    fn_80138B2C(this);
+    AvatarModeRoam__StopFootFire(this);
     if (launched) {
         underControl = 0;
         avatar->control->Set(&underControl);
@@ -143,12 +143,12 @@ AvatarState* AvatarModeRoam::Begin()
         else NEXT_STATE(this) = &standard;
     }
     CURRENT_STATE(this) = NEXT_STATE(this);
-    CActor_SetAnimScriptVarInt((char*)(CAvatar*)avatar, "onGround", Bool(onGround), 0);
-    CActor_SetAnimScriptVarInt((char*)(CAvatar*)avatar, "underControl", Bool(underControl), 0);
+    CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "onGround", Bool(onGround), 0);
+    CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "underControl", Bool(underControl), 0);
     AvatarSetScriptVarFloat(avatar, "turnRate", 0.0f, 0);
     AvatarSetScriptVarFloat(avatar, "longitudinalSpeed", 0.0f, 0);
     AvatarSetScriptVarFloat(avatar, "verticalSpeed", 0.0f, 0);
-    CActor_SetAnimScriptVarInt((char*)(CAvatar*)avatar, "jujuOn", 0, 0);
+    CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "jujuOn", 0, 0);
     unk_2958 = 0;
     CURRENT_STATE(this)->Begin();
     CURRENT_STATE(this)->moving = 0;
@@ -167,18 +167,18 @@ void AvatarModeRoam::End()
     unk_28D8 = 0.0f;
     avatar->tripFlags &= ~4;
     CURRENT_STATE(this)->End();
-    fn_8013C2A4(this, 0);
+    AvatarModeRoam__SetGround(this, 0);
     SetControl(avatar, 1);
-    fn_8010F520((char*)(CAvatar*)avatar, 0);
+    CAvatar__SetNoCollideActor((char*)(CAvatar*)avatar, 0);
     avatar->ignoreActor = 0;
-    fn_80115318(avatar, 0);
-    fn_80115440((char*)(CAvatar*)avatar, 3, 0);
+    Avatar__SetThwarkState(avatar, 0);
+    Avatar__ShowWeaponBone((char*)(CAvatar*)avatar, 3, 0);
     int emitter = AvatarGetScriptVarInt((char*)(CAvatar*)avatar, "thwarkChargeEmitterHandle", 0);
     if (emitter != 0) {
-        fn_80287308((void*)emitter);
-        CActor_SetAnimScriptVarInt((char*)(CAvatar*)avatar, "thwarkChargeEmitterHandle", 0, 0);
+        Attacher__FreeById((void*)emitter);
+        CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "thwarkChargeEmitterHandle", 0, 0);
     }
-    fn_8011539C((char*)(CAvatar*)avatar);
+    Avatar__ResetBolas((char*)(CAvatar*)avatar);
 }
 
 int AvatarModeRoam::WantsControl() { return 1; }
@@ -189,13 +189,13 @@ AvatarState* AvatarModeRoam::Continue()
     AvatarGoal target;
     Read(avatar, target);
     if (target.kind) {
-        if (fn_8010A8D0(&goTo, &target)) {
+        if (AvatarRoamGoTo__Launch(&goTo, &target)) {
             SetControl(avatar, 0);
             onGround = 0;
-            fn_8013C2A4(this, 0);
+            AvatarModeRoam__SetGround(this, 0);
             unk_2830 = 0.0f;
-            CActor_SetAnimScriptVarInt((char*)(CAvatar*)avatar, "onGround", 0, 0);
-            CActor_SetAnimScriptVarInt((char*)(CAvatar*)avatar, "underControl", 0, 0);
+            CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "onGround", 0, 0);
+            CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "underControl", 0, 0);
             NEXT_STATE(this) = &goTo;
         }
         target.kind = 0;
@@ -228,11 +228,11 @@ AvatarState* AvatarModeRoam::Continue()
 }
 
 extern "C" {
-static inline float BoneHeight(CAvatar* a, int bone) { return fn_8023BA5C((char*)a, bone).Ref().y; }
+static inline float BoneHeight(CAvatar* a, int bone) { return CActor__GetBoneEndModelPos((char*)a, bone).Ref().y; }
 
 // Every frame: what the animation script allows, and how far the animation lifts the feet off the bottom of the body
 // (unk_28D8, unk_28DC is the change). The lift is only used while unk_28D4 is set.
-void fn_80131CCC(AvatarModeRoam* self)
+void AvatarModeRoam__UpdateScriptLimits(AvatarModeRoam* self)
 {
     self->unk_281C = !AvatarGetScriptVarInt((char*)(CAvatar*)self->avatar, "rotationAllowed", 0);
     self->unk_2820 = !AvatarGetScriptVarInt((char*)(CAvatar*)self->avatar, "translationAllowed", 0);
@@ -242,7 +242,7 @@ void fn_80131CCC(AvatarModeRoam* self)
         lift = BoneHeight(self->avatar, self->toesLeftBone);
         float h = BoneHeight(self->avatar, self->toesRightBone);
         if (h < lift) lift = h;
-        h = fn_80110A24(self->avatar);
+        h = CAvatar__GetCenterHeight(self->avatar);
         if (h < lift) lift = h;
         if (lift < 0.0f) lift = 0.0f;
     }
@@ -252,7 +252,7 @@ void fn_80131CCC(AvatarModeRoam* self)
 }
 
 // Start of a step: keeps the ground of the last step, and place, facing and velocity of the avatar relative to it.
-void fn_80131DD0(AvatarModeRoam* self)
+void AvatarModeRoam__BeginStep(AvatarModeRoam* self)
 {
     self->wasOnGround = self->onGround;
     self->oldGroundPos = self->groundPos;
@@ -292,7 +292,7 @@ void fn_80131DD0(AvatarModeRoam* self)
 
 // Where the ground has taken the avatar since then: position, movement along the ground, ground normal, heading, turn rate,
 // and the velocity and turn rate of the ground there. Returns 0 in the air, also if the ground has tipped over.
-int fn_8013228C(AvatarModeRoam* self, Vec3f* pos, Vec3f* move, Vec3f* normal, F32* yaw, F32* turnRate, Vec3f* groundVel,
+int AvatarModeRoam__FollowGround(AvatarModeRoam* self, Vec3f* pos, Vec3f* move, Vec3f* normal, F32* yaw, F32* turnRate, Vec3f* groundVel,
     F32* groundTurnRate)
 {
     int standing = self->wasOnGround;
@@ -314,7 +314,7 @@ int fn_8013228C(AvatarModeRoam* self, Vec3f* pos, Vec3f* move, Vec3f* normal, F3
         Vec3f spin = self->oldGround->angVel * self->oldGround->rot;
         *groundTurnRate = spin.y;
         *turnRate = spin.y + self->unk_28A8;
-        fn_8013C474(self, self->oldGround, pos, groundVel);
+        AvatarModeRoam__GetActorVelocityAt(self, self->oldGround, pos, groundVel);
     } else {
         *pos = self->oldGroundPos;
         *yaw = self->avatar->stepYaw;
@@ -331,7 +331,7 @@ int fn_8013228C(AvatarModeRoam* self, Vec3f* pos, Vec3f* move, Vec3f* normal, F3
 
 // ROAM_YAW_SPRING: one implicit step of a damped spring that turns the avatar from yaw towards goalYaw. unk_27E8 scales the
 // time, unk_27F0 is the wanted turn rate.
-void fn_801325F0(AvatarModeRoam* self, F32 dt, F32 yaw, F32 rate, F32 timeConstant, F32 damping)
+void AvatarModeRoam__YawSpring(AvatarModeRoam* self, F32 dt, F32 yaw, F32 rate, F32 timeConstant, F32 damping)
 {
     float error = self->goalYaw - yaw;
     error = WrapPi(error);
@@ -346,14 +346,14 @@ void fn_801325F0(AvatarModeRoam* self, F32 dt, F32 yaw, F32 rate, F32 timeConsta
 }
 
 // ROAM_YAW_SET
-void fn_801327AC(AvatarModeRoam* self)
+void AvatarModeRoam__YawSet(AvatarModeRoam* self)
 {
     self->avatar->angVel.Zero();
     self->avatar->yaw = self->goalYaw;
 }
 
 // ROAM_YAW_RATE
-void fn_801327D8(AvatarModeRoam* self, F32 dt)
+void AvatarModeRoam__YawRate(AvatarModeRoam* self, F32 dt)
 {
     self->avatar->angVel.Set(0.0f, self->unk_27F0, 0.0f);
     float yaw = self->unk_27F0 * dt + self->avatar->stepYaw;
@@ -361,7 +361,7 @@ void fn_801327D8(AvatarModeRoam* self, F32 dt)
 }
 
 // ROAM_YAW_RATE_ON_GROUND
-void fn_80132880(AvatarModeRoam* self, F32 dt, F32 yaw, F32 groundTurnRate)
+void AvatarModeRoam__YawRateOnGround(AvatarModeRoam* self, F32 dt, F32 yaw, F32 groundTurnRate)
 {
     self->avatar->angVel.Set(0.0f, groundTurnRate + self->unk_27F0, 0.0f);
     float t = self->unk_27F0 * dt + yaw;
@@ -369,17 +369,17 @@ void fn_80132880(AvatarModeRoam* self, F32 dt, F32 yaw, F32 groundTurnRate)
 }
 
 // ROAM_YAW_NO_RATE
-void fn_80132924(AvatarModeRoam* self) { self->avatar->angVel.Zero(); }
+void AvatarModeRoam__YawNoRate(AvatarModeRoam* self) { self->avatar->angVel.Zero(); }
 
 // ROAM_YAW_FIXED
-void fn_80132944(AvatarModeRoam* self, F32 yaw, F32 groundTurnRate)
+void AvatarModeRoam__YawWithGround(AvatarModeRoam* self, F32 yaw, F32 groundTurnRate)
 {
     self->avatar->angVel.Set(0.0f, groundTurnRate, 0.0f);
     self->avatar->yaw = yaw;
 }
 
 // Push on the ground: direction laid into the ground, times the speed that comes from goalSpeed and the speed so far.
-void fn_8013296C(AvatarModeRoam* self, F32 dt, Vec3f* direction, Vec3f* normal, Vec3f* move, F32 timeConstant)
+void AvatarModeRoam__PushOnGround(AvatarModeRoam* self, F32 dt, Vec3f* direction, Vec3f* normal, Vec3f* move, F32 timeConstant)
 {
     self->push = *direction;
     SetY(self->push, (-(self->push.x * normal->x) - Z(self->push) * normal->z) / normal->y);
@@ -394,7 +394,7 @@ void fn_8013296C(AvatarModeRoam* self, F32 dt, Vec3f* direction, Vec3f* normal, 
 
 // Step on the ground. The force that is needed to follow the push is limited by the friction of the surface; pos is the
 // place to which the ground has taken the avatar.
-void fn_80132B90(AvatarModeRoam* self, F32 dt, Vec3f* normal, Vec3f* move, Vec3f* pos, Vec3f* step)
+void AvatarModeRoam__StepOnGround(AvatarModeRoam* self, F32 dt, Vec3f* normal, Vec3f* move, Vec3f* pos, Vec3f* step)
 {
     float half = dt * 0.5f;
     Vec3f mean = (self->push + *move) * half;
@@ -410,7 +410,7 @@ void fn_80132B90(AvatarModeRoam* self, F32 dt, Vec3f* normal, Vec3f* move, Vec3f
     } else {
         F32 stickFriction;
         F32 slideFriction;
-        fn_80140F9C(&self->tuning, self->oldSurface, &stickFriction, &slideFriction);
+        AvatarRoamTuning__GetFriction(&self->tuning, self->oldSurface, &stickFriction, &slideFriction);
         Vec3f up = *normal * pressure;
         Vec3f along = force - up;
         float len = along.Length();
@@ -434,20 +434,20 @@ void fn_80132B90(AvatarModeRoam* self, F32 dt, Vec3f* normal, Vec3f* move, Vec3f
 }
 
 // Push in the air.
-void fn_80133100(AvatarModeRoam* self, F32 dt, Vec3f* direction) { self->push = *direction * self->goalSpeed; }
+void AvatarModeRoam__PushInAir(AvatarModeRoam* self, F32 dt, Vec3f* direction) { self->push = *direction * self->goalSpeed; }
 
 // Step in the air. If it ends below the surface of the water, the avatar falls to the surface and moves on in the water for
 // the rest of the time.
-void fn_80133154(AvatarModeRoam* self, Vec3f* step, F32 dt, F32 timeConstant)
+void AvatarModeRoam__StepInAir(AvatarModeRoam* self, Vec3f* step, F32 dt, F32 timeConstant)
 {
     F32 drop, speed, acceleration;
     speed = self->avatar->vel.y;
-    fn_801334E0(self, &drop, &speed, &acceleration, dt);
+    AvatarModeRoam__AirStepY(self, &drop, &speed, &acceleration, dt);
     step->y = drop;
     self->avatar->vel.y = speed;
     F32 water;
     int id;
-    if (fn_8014F9D4(&self->avatar->stepPos, &water, &id, 0, -200000.0f, 200000.0f)) {
+    if (Water__FindSurfaceNear(&self->avatar->stepPos, &water, &id, 0, -200000.0f, 200000.0f)) {
         if (!(water <= self->avatar->stepPos.Ref().y + step->y)) {
             Vec3f fall;
             fall.Zero();
@@ -460,24 +460,24 @@ void fn_80133154(AvatarModeRoam* self, Vec3f* step, F32 dt, F32 timeConstant)
                 else t = t / acceleration;
                 drop = fall.Ref().y;
                 speed = vel.y;
-                fn_801334E0(self, &drop, &speed, &acceleration, t);
+                AvatarModeRoam__AirStepY(self, &drop, &speed, &acceleration, t);
                 SetY(fall, drop);
                 vel.y = speed;
-                fn_801333F8(self, t, timeConstant, &fall, &vel);
+                AvatarModeRoam__AirStepXZ(self, t, timeConstant, &fall, &vel);
                 rest = dt - t;
             }
             Vec3f swim;
-            if (fn_80150430(&self->avatar->swimMode, &vel, rest, &swim, &self->avatar->vel, 0)) {
+            if (AvatarModeSwim__DragStep(&self->avatar->swimMode, &vel, rest, &swim, &self->avatar->vel, 0)) {
                 *step = fall + swim;
                 return;
             }
         }
     }
-    fn_801333F8(self, dt, timeConstant, step, &self->avatar->vel);
+    AvatarModeRoam__AirStepXZ(self, dt, timeConstant, step, &self->avatar->vel);
 }
 
 // Sideways part of a step in the air: the velocity approaches the push.
-void fn_801333F8(AvatarModeRoam* self, F32 dt, F32 timeConstant, Vec3f* step, Vec3f* vel)
+void AvatarModeRoam__AirStepXZ(AvatarModeRoam* self, F32 dt, F32 timeConstant, Vec3f* step, Vec3f* vel)
 {
     float s = dt + timeConstant;
     if (IsZero(s, 1.0f)) {
@@ -493,7 +493,7 @@ void fn_801333F8(AvatarModeRoam* self, F32 dt, F32 timeConstant, Vec3f* step, Ve
 }
 
 // Vertical part of a step in the air: gravity, and drag unk_2800 on the way down.
-void fn_801334E0(AvatarModeRoam* self, F32* drop, F32* speed, F32* acceleration, F32 dt)
+void AvatarModeRoam__AirStepY(AvatarModeRoam* self, F32* drop, F32* speed, F32* acceleration, F32 dt)
 {
     *acceleration = -self->avatar->tuning.Gravity;
     if (self->avatar->stepVel.y < 0.0f) *acceleration -= self->unk_2800 * self->avatar->stepVel.y;
@@ -503,7 +503,7 @@ void fn_801334E0(AvatarModeRoam* self, F32* drop, F32* speed, F32* acceleration,
 }
 
 // ROAM_SPEED_FALL
-void fn_80133558(AvatarModeRoam* self, Vec3f* step, F32 dt)
+void AvatarModeRoam__StepFall(AvatarModeRoam* self, Vec3f* step, F32 dt)
 {
     self->avatar->vel.Set(0.0f, -self->avatar->tuning.Gravity * dt + self->avatar->stepVel.y, 0.0f);
     float half = dt * -0.5f;
@@ -512,7 +512,7 @@ void fn_80133558(AvatarModeRoam* self, Vec3f* step, F32 dt)
 }
 
 // ROAM_SPEED_FALL_WITH_GROUND
-void fn_801335C4(AvatarModeRoam* self, F32 dt, Vec3f* pos, Vec3f* groundVel, Vec3f* step)
+void AvatarModeRoam__StepFallWithGround(AvatarModeRoam* self, F32 dt, Vec3f* pos, Vec3f* groundVel, Vec3f* step)
 {
     self->avatar->vel.Set(groundVel->x, -self->avatar->tuning.Gravity * dt + self->avatar->stepVel.y, groundVel->z);
     float half = dt * -0.5f;
@@ -522,7 +522,7 @@ void fn_801335C4(AvatarModeRoam* self, F32 dt, Vec3f* pos, Vec3f* groundVel, Vec
 }
 
 // ROAM_SPEED_STOP
-void fn_80133650(AvatarModeRoam* self, Vec3f* step)
+void AvatarModeRoam__StepStop(AvatarModeRoam* self, Vec3f* step)
 {
     self->avatar->vel.Zero();
     step->Zero();
@@ -530,7 +530,7 @@ void fn_80133650(AvatarModeRoam* self, Vec3f* step)
 }
 
 // ROAM_SPEED_WITH_GROUND
-void fn_8013368C(AvatarModeRoam* self, Vec3f* pos, Vec3f* groundVel, Vec3f* step)
+void AvatarModeRoam__StepWithGround(AvatarModeRoam* self, Vec3f* pos, Vec3f* groundVel, Vec3f* step)
 {
     self->avatar->vel = *groundVel;
     *step = *pos - self->oldGroundPos;
@@ -636,7 +636,7 @@ struct GroundHit : RayHit {
 static inline float AirTurnTime(const AvatarRoamTuning& t) { return t.air->TurnTimeConstant; }
 static inline float AirTurnDamping(const AvatarRoamTuning& t) { return t.air->TurnDampingFactor; }
 // The operations of game/pool.h, with a function for each test. The number of instructions they expand to decides the stack
-// slots in fn_80133728, so the originals of game/pool.h cannot be used there.
+// slots in AvatarModeRoam__Step, so the originals of game/pool.h cannot be used there.
 static inline int IsTop(const MarkPool* p, const PooledObject* n) { return n->end == p->top; }
 static inline int IsEmpty(const MarkPool* p) { return p->last == -1; }
 static inline int IsFirst(const PooledObject* n) { return n->prev == -1; }
@@ -751,17 +751,17 @@ struct YawMatrix : Mtx33 {
 // One time step on foot: turns by yawMode, gets the wanted step by speedMode, and sweeps three rays along it, from points in
 // front of the avatar and at its sides. The avatar slides over ground it can walk on and stops at walls. Then looks for ground
 // below the new position and sets velocity, position and the height of the body above the ground.
-extern "C" void fn_80133728(AvatarModeRoam* self, F32 dt)
+extern "C" void AvatarModeRoam__Step(AvatarModeRoam* self, F32 dt)
 {
     Vec3f v = self->avatar->vel;
     SetY(v, 0.0f);
     float len = v.Length();
     float speed = len;
     self->unk_28E4 = dt;
-    fn_8013C2A4(self, (int)(CActor*)self->oldGround);
+    AvatarModeRoam__SetGround(self, (int)(CActor*)self->oldGround);
     Vec3f pos, move, normal, groundVel;
     F32 yaw, turnRate, groundTurnRate;
-    int standing = fn_8013228C(self, &pos, &move, &normal, &yaw, &turnRate, &groundVel, &groundTurnRate);
+    int standing = AvatarModeRoam__FollowGround(self, &pos, &move, &normal, &yaw, &turnRate, &groundVel, &groundTurnRate);
     self->unk_2808 = 0;
     float turn = WrapPi(self->goalYaw - yaw);
     if (!self->onGround) self->unk_2804 += dt;
@@ -798,23 +798,23 @@ extern "C" void fn_80133728(AvatarModeRoam* self, F32 dt)
     case ROAM_YAW_SPRING: {
         F32 timeConstant, damping;
         if (standing) {
-            timeConstant = fn_80140D94(&self->tuning, self->oldSurface);
-            damping = fn_80140DDC(&self->tuning, self->oldSurface);
-            fn_8013C708(self, &timeConstant, &damping, 1, 1, turn);
-            fn_801325F0(self, dt, yaw, turnRate, timeConstant, damping);
+            timeConstant = AvatarRoamTuning__GetTurnTimeConstant(&self->tuning, self->oldSurface);
+            damping = AvatarRoamTuning__GetTurnDampingFactor(&self->tuning, self->oldSurface);
+            AvatarModeRoam__AdjustSlipperyTurn(self, &timeConstant, &damping, 1, 1, turn);
+            AvatarModeRoam__YawSpring(self, dt, yaw, turnRate, timeConstant, damping);
         } else {
             timeConstant = AirTurnTime(self->tuning);
             damping = AirTurnDamping(self->tuning);
-            fn_8013C708(self, &timeConstant, &damping, 1, 0, turn);
-            fn_801325F0(self, dt, yaw, turnRate, timeConstant, damping);
+            AvatarModeRoam__AdjustSlipperyTurn(self, &timeConstant, &damping, 1, 0, turn);
+            AvatarModeRoam__YawSpring(self, dt, yaw, turnRate, timeConstant, damping);
         }
         break;
     }
-    case ROAM_YAW_SET: fn_801327AC(self); break;
-    case ROAM_YAW_RATE: fn_801327D8(self, dt); break;
-    case ROAM_YAW_RATE_ON_GROUND: fn_80132880(self, dt, yaw, groundTurnRate); break;
-    case ROAM_YAW_NO_RATE: fn_80132924(self); break;
-    case ROAM_YAW_FIXED: fn_80132944(self, yaw, groundTurnRate); break;
+    case ROAM_YAW_SET: AvatarModeRoam__YawSet(self); break;
+    case ROAM_YAW_RATE: AvatarModeRoam__YawRate(self, dt); break;
+    case ROAM_YAW_RATE_ON_GROUND: AvatarModeRoam__YawRateOnGround(self, dt, yaw, groundTurnRate); break;
+    case ROAM_YAW_NO_RATE: AvatarModeRoam__YawNoRate(self); break;
+    case ROAM_YAW_FIXED: AvatarModeRoam__YawWithGround(self, yaw, groundTurnRate); break;
     }
     self->avatar->rot.SetRotY(self->avatar->yaw);
     Vec3f step;
@@ -839,13 +839,13 @@ extern "C" void fn_80133728(AvatarModeRoam* self, F32 dt)
             }
             }
             if (standing) {
-                float timeConstant = fn_80140E80(&self->tuning, self->oldSurface);
+                float timeConstant = AvatarRoamTuning__GetSpeedTimeConstant(&self->tuning, self->oldSurface);
                 if (self->goalSpeed > 0.0f && timeConstant < 0.15f) {
                     F32 stickFriction, slideFriction;
-                    fn_80140F9C(&self->tuning, self->oldSurface, &stickFriction, &slideFriction);
+                    AvatarRoamTuning__GetFriction(&self->tuning, self->oldSurface, &stickFriction, &slideFriction);
                     if (stickFriction > 5.0f) timeConstant = 0.15f;
                 }
-                fn_8013296C(self, dt, &dir, &normal, &move, timeConstant);
+                AvatarModeRoam__PushOnGround(self, dt, &dir, &normal, &move, timeConstant);
             } else {
                 Vec3f to;
                 float a;
@@ -864,16 +864,16 @@ extern "C" void fn_80133728(AvatarModeRoam* self, F32 dt)
                 } else {
                     to = dir;
                 }
-                fn_80133100(self, dt, &to);
+                AvatarModeRoam__PushInAir(self, dt, &to);
             }
         }
-        if (standing) fn_80132B90(self, dt, &normal, &move, &pos, &step);
-        else fn_80133154(self, &step, dt, self->tuning.air->SpeedTimeConstant);
+        if (standing) AvatarModeRoam__StepOnGround(self, dt, &normal, &move, &pos, &step);
+        else AvatarModeRoam__StepInAir(self, &step, dt, self->tuning.air->SpeedTimeConstant);
         break;
-    case ROAM_SPEED_FALL: fn_80133558(self, &step, dt); break;
-    case ROAM_SPEED_FALL_WITH_GROUND: fn_801335C4(self, dt, &pos, &groundVel, &step); break;
-    case ROAM_SPEED_STOP: fn_80133650(self, &step); break;
-    case ROAM_SPEED_WITH_GROUND: fn_8013368C(self, &pos, &groundVel, &step); break;
+    case ROAM_SPEED_FALL: AvatarModeRoam__StepFall(self, &step, dt); break;
+    case ROAM_SPEED_FALL_WITH_GROUND: AvatarModeRoam__StepFallWithGround(self, dt, &pos, &groundVel, &step); break;
+    case ROAM_SPEED_STOP: AvatarModeRoam__StepStop(self, &step); break;
+    case ROAM_SPEED_WITH_GROUND: AvatarModeRoam__StepWithGround(self, &pos, &groundVel, &step); break;
     }
     Vec3f at = self->oldGroundPos;
     Vec3f left = step;              // what is left of the step
@@ -932,7 +932,7 @@ extern "C" void fn_80133728(AvatarModeRoam* self, F32 dt)
             Vec3f wallVel;
             step.x *= best.t;
             step.z *= best.t;
-            if (best.actor) fn_8013C474(self, best.actor, &at, &wallVel);
+            if (best.actor) AvatarModeRoam__GetActorVelocityAt(self, best.actor, &at, &wallVel);
             else ZeroVec(wallVel);
             float into = 1.0f / (1.0f - best.normal.y * best.normal.y);
             Vec3f away(into * best.normal.x, 0.0f, into * best.normal.z);
@@ -944,7 +944,7 @@ extern "C" void fn_80133728(AvatarModeRoam* self, F32 dt)
             }
             if (self->oldGround) {
                 Vec3f oldVel;
-                fn_8013C474(self, self->oldGround, &at, &oldVel);
+                AvatarModeRoam__GetActorVelocityAt(self, self->oldGround, &at, &oldVel);
                 Retreat(wallVel, oldVel);
             }
             into = (self->push.x - wallVel.x) * best.normal.x + (Self(self->push).z - wallVel.z) * best.normal.z;
@@ -966,7 +966,7 @@ extern "C" void fn_80133728(AvatarModeRoam* self, F32 dt)
     StopIgnoring(q);
     self->groundPos = self->oldGroundPos + step;
     int found = 0;
-    if (fn_80139A78(self, &at, self->tuning.form->StepHeight,
+    if (AvatarModeRoam__FindGround(self, &at, self->tuning.form->StepHeight,
             Self(self->groundPos).y - at.y - self->unk_2864 - self->tuning.form->CollisionBuffer, &best))
         found = best.normal.y >= self->maxSlopeCos;
     Vec3f under, rel;               // velocity of the ground, and of the avatar relative to it
@@ -983,29 +983,29 @@ extern "C" void fn_80133728(AvatarModeRoam* self, F32 dt)
             else if (oldSpeed >= 0.0f) self->avatar->vel.y = sqrtf(Self(self->avatar->vel).y);
             else self->avatar->vel.y = -sqrtf(Self(self->avatar->vel).y);
         }
-        fn_8013C2A4(self, (int)best.actor);
-        if (self->ground) fn_8013C474(self, self->ground, &self->groundPos, &under);
+        AvatarModeRoam__SetGround(self, (int)best.actor);
+        if (self->ground) AvatarModeRoam__GetActorVelocityAt(self, self->ground, &self->groundPos, &under);
         else ZeroVec(under);
         rel = self->avatar->vel - under;
         leaving = Dot(best.normal, rel);
         float over;
-        if (standing) over = leaving - fn_80140F10(&self->tuning, best.surface);
+        if (standing) over = leaving - AvatarRoamTuning__GetEscapeVelocity(&self->tuning, best.surface);
         else over = rel.y - 0.01f;
         if (over > 0.0f) {
             self->unk_2830 = 0.0f;
             found = 0;
             Self(self->groundPos).y = oldY;
             self->avatar->vel.y = oldSpeed;
-            fn_8013C610((char*)self);
-            fn_8013C2A4(self, 0);
+            AvatarModeRoam__LeaveTrampoline((char*)self);
+            AvatarModeRoam__SetGround(self, 0);
         }
     } else {
-        fn_8013C610((char*)self);
+        AvatarModeRoam__LeaveTrampoline((char*)self);
         self->unk_2830 = 0.0f;
-        fn_8013C2A4(self, 0);
+        AvatarModeRoam__SetGround(self, 0);
     }
     if (found) {
-        fn_8013C37C(self, &best);
+        AvatarModeRoam__SetGroundPlane(self, &best);
         float vertical = rel.y - leaving / self->groundNormal.Ref().y;
         if (vertical <= 1e-5f || stopped) {
             self->avatar->vel.y = vertical + under.y;
@@ -1049,7 +1049,7 @@ extern "C" void fn_80133728(AvatarModeRoam* self, F32 dt)
         self->onGround = 0;
         self->groundHeight = self->tuning.form->StepHeight;
     }
-    self->groundHeight = fn_801107DC(self->avatar, self->groundHeight + self->unk_28D8);
+    self->groundHeight = CAvatar__RaiseBoundsMinY(self->avatar, self->groundHeight + self->unk_28D8);
     if (IsLevel(LEVEL_D_VINE)) Self(self->groundPos).z = 0.0f;
     self->avatar->pos = self->groundPos;
     Self(self->avatar->pos).y -= self->unk_28D8;

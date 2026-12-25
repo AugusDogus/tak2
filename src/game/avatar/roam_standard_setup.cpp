@@ -43,7 +43,7 @@ AvatarRoamStandard::AvatarRoamStandard(CAvatar* avatar, AvatarModeRoam* mode)
 
 AvatarRoamStandard::~AvatarRoamStandard() {}
 
-// Installs the stick and the handler for pressing input 4; fn_8012AA6C chooses the others by what the avatar can do.
+// Installs the stick and the handler for pressing input 4; AvatarRoamStandard__BindInputs chooses the others by what the avatar can do.
 void AvatarRoamStandard::Init()
 {
     AvatarInputMap* map = &inputs;

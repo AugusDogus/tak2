@@ -7,7 +7,7 @@ extern "C" {
 extern S32 lbl_80405F88;                // random seed
 extern const F32 lbl_80406F70;          // pi / 2
 
-void fn_803042FC(WaterRipple* self);
+void WaterRipple__UpdateMatrix(WaterRipple* self);
 }
 
 // Clears what the constructor sets again afterwards, but also some members that it has set before.
@@ -32,7 +32,7 @@ extern "C" {
 // to angleVar and spinVar. The size goes from size0 to size1 during growTime, stays during holdTime and goes to size2 until the end; the
 // alpha does the same. But the original clears shrinkRate and the times and rates of the alpha again: the size stays after growTime
 // and the alpha is always alpha0.
-WaterRipple* fn_803040FC(WaterRipple* self, int texture, Vec3f* pos, float life, float angle, float angleVar, float spin, float spinVar,
+WaterRipple* WaterRipple__ctor(WaterRipple* self, int texture, Vec3f* pos, float life, float angle, float angleVar, float spin, float spinVar,
                          float growTime, float holdTime, float size0, S32 blendMode, float size1, float size2, float fadeInTime,
                          float fadeHoldTime, float alpha0, float alpha1, float alpha2)
 {
@@ -61,13 +61,13 @@ WaterRipple* fn_803040FC(WaterRipple* self, int texture, Vec3f* pos, float life,
 }
 
 // Destructor
-void fn_803042D4(WaterRipple* self, int flags)
+void WaterRipple__dtor(WaterRipple* self, int flags)
 {
     if (flags & 1) Heap_Delete(self);
 }
 
 // Computes the texture matrix: from the place in the pool, in cells, to the texture with its centre at the ripple.
-void fn_803042FC(WaterRipple* self)
+void WaterRipple__UpdateMatrix(WaterRipple* self)
 {
     if (!self->pool) return;
     PORT_TEMP0(Mtx44, m);
@@ -91,16 +91,16 @@ void fn_803042FC(WaterRipple* self)
 }
 
 // Puts the ripple into a pool. The texture index becomes the texture of the water surface with the number of the pool.
-void fn_80305134(WaterRipple* self, WaterPool* pool)
+void WaterRipple__SetPool(WaterRipple* self, WaterPool* pool)
 {
     self->pool = pool;
     WaterMesh* mesh = (WaterMesh*)Water__FindPoolByNumber(gWater, pool->id);
-    if (mesh) self->texture = fn_802B7F44(mesh->textures, self->texture);
-    fn_803042FC(self);
+    if (mesh) self->texture = TextureSet__GetTexture(mesh->textures, self->texture);
+    WaterRipple__UpdateMatrix(self);
 }
 
 // Turns, drifts, grows and fades the ripple over dt seconds.
-void fn_8030518C(WaterRipple* self, float dt)
+void WaterRipple__Step(WaterRipple* self, float dt)
 {
     int changed = 0;
     if ((float)__builtin_fabs(self->spin) >= 1e-7f) {
@@ -121,6 +121,6 @@ void fn_8030518C(WaterRipple* self, float dt)
     alpha = Largest(alpha, 0u);
     alpha = Smallest(alpha, 255u);
     self->color = (alpha << 24) | 0xFFFFFF;
-    if (changed) fn_803042FC(self);
+    if (changed) WaterRipple__UpdateMatrix(self);
 }
 }

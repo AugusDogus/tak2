@@ -59,16 +59,16 @@ extern BoxEdge boxEdges[12] asm("lbl_803A8104");
 extern char groundProbeVtable[] asm("_vt.17AvatarGroundProbe");
 extern char groundVolumeVtable[] asm("_vt.18AvatarGroundVolume");
 
-void DrawDebugLine(const Vec3f* from, const Vec3f* to, int color) asm("fn_801BDA74");
-void GetObbContact(CollisionPair* pair, Vec3f* pos, Vec3f* normal) asm("fn_8022B108");
+void DrawDebugLine(const Vec3f* from, const Vec3f* to, int color) asm("DebugDraw__Line_801BDA74");
+void GetObbContact(CollisionPair* pair, Vec3f* pos, Vec3f* normal) asm("ObbObbPair__GetContact");
 
-int fn_8013CD4C(AvatarModeRoam* self);
-int fn_8013D230(AvatarModeRoam* self);
-void fn_8013D374(AvatarModeRoam* self, int id);
-int fn_8013D610(AvatarModeRoam* self);
-void fn_8013D648(AvatarModeRoam* self, void* data, int save);
-void fn_8013D7F8(AvatarGroundVolume* self, ObbShape* body);
-void fn_8013D8B4(AvatarGroundVolume* self, const Vec3f* contact);
+int AvatarModeRoam__GetOwnSaveSize(AvatarModeRoam* self);
+int AvatarModeRoam__GetStateId(AvatarModeRoam* self);
+void AvatarModeRoam__RestoreState(AvatarModeRoam* self, int id);
+int AvatarModeRoam__GetStateSaveSize(AvatarModeRoam* self);
+void AvatarModeRoam__SaveState(AvatarModeRoam* self, void* data, int save);
+void AvatarGroundVolume__Init(AvatarGroundVolume* self, ObbShape* body);
+void AvatarGroundVolume__Place(AvatarGroundVolume* self, const Vec3f* contact);
 }
 
 // The state that runs, and the one that the mode wants to run.
@@ -91,7 +91,7 @@ static inline unsigned NumSamples(const AvatarRoamTuning& tuning) { return tunin
 
 extern "C" {
 // Debug drawing: the smallest box of the avatar as 12 lines, and the points where the ground is sampled as a prism.
-void fn_8013C9B0(AvatarModeRoam* self)
+void AvatarModeRoam__DrawDebug(AvatarModeRoam* self)
 {
     Vec3f c[8];
     AvatarTuning* t = &self->avatar->tuning;
@@ -127,17 +127,17 @@ void fn_8013C9B0(AvatarModeRoam* self)
 }
 
 // Size of the part of the saved game that belongs to the mode itself.
-int fn_8013CD4C(AvatarModeRoam* self) { return sizeof(RoamSave); }
+int AvatarModeRoam__GetOwnSaveSize(AvatarModeRoam* self) { return sizeof(RoamSave); }
 }
 
-int AvatarModeRoam::GetSaveSize() { return fn_8013CD4C(this) + fn_8013D610(this); }
+int AvatarModeRoam::GetSaveSize() { return AvatarModeRoam__GetOwnSaveSize(this) + AvatarModeRoam__GetStateSaveSize(this); }
 
 // Writes the mode and its state to data, or reads them. Returns the size.
 int AvatarModeRoam::Save(void* data, int save)
 {
     RoamSave* s = (RoamSave*)data;
     if (save) {
-        s->state = fn_8013D230(this);
+        s->state = AvatarModeRoam__GetStateId(this);
         s->groundNormal = groundNormal;
         s->groundPos = groundPos;
         s->oldGroundPos = oldGroundPos;
@@ -208,16 +208,16 @@ int AvatarModeRoam::Save(void* data, int save)
         unk_28D4 = s->unk_28D4;
         unk_2960 = s->unk_2960;
         unk_2964 = s->unk_2964;
-        if (s->draining) fn_80138A7C(this);
-        fn_8013D374(this, s->state);
+        if (s->draining) AvatarModeRoam__StartFootFire(this);
+        AvatarModeRoam__RestoreState(this, s->state);
     }
-    fn_8013D648(this, (char*)data + fn_8013CD4C(this), save);
+    AvatarModeRoam__SaveState(this, (char*)data + AvatarModeRoam__GetOwnSaveSize(this), save);
     return AvatarModeRoam::GetSaveSize();
 }
 
 extern "C" {
 // Number of the state that runs, AvatarRoamStateId.
-int fn_8013D230(AvatarModeRoam* self)
+int AvatarModeRoam__GetStateId(AvatarModeRoam* self)
 {
     if (ROAM_STATE(self) == &self->standard) return AVATAR_ROAM_STANDARD;
     if (ROAM_STATE(self) == &self->sheep) return AVATAR_ROAM_SHEEP;
@@ -250,20 +250,20 @@ static inline void EndState(AvatarModeRoam* self) { ROAM_STATE(self)->End(); }
 
 // Ends the state that runs and makes the state with that number the current one, without beginning it. The standard state
 // and the wall splat are only requested. The telescope is not handled.
-void fn_8013D374(AvatarModeRoam* self, int id)
+void AvatarModeRoam__RestoreState(AvatarModeRoam* self, int id)
 {
     switch (id) {
     case AVATAR_ROAM_STANDARD:
-        fn_80130734(self);
+        AvatarModeRoam__StartStandard(self);
         break;
     case AVATAR_ROAM_SHEEP:
         EndState(self);
-        fn_80130740((char*)self);
+        AvatarModeRoam__StartSheep((char*)self);
         ROAM_STATE(self) = ROAM_NEXT_STATE(self);
         break;
     case AVATAR_ROAM_CARRY:
         EndState(self);
-        fn_8013079C((char*)self);
+        AvatarModeRoam__StartCarry((char*)self);
         ROAM_STATE(self) = ROAM_NEXT_STATE(self);
         break;
     case AVATAR_ROAM_WEB:
@@ -276,7 +276,7 @@ void fn_8013D374(AvatarModeRoam* self, int id)
         SWITCH_TO(self, goTo);
         break;
     case AVATAR_ROAM_WALL_SPLAT:
-        fn_80130B38((char*)self);
+        AvatarModeRoam__StartWallSplat((char*)self);
         break;
     case AVATAR_ROAM_SQUIRREL:
         SWITCH_TO(self, squirrel);
@@ -307,8 +307,8 @@ void fn_8013D374(AvatarModeRoam* self, int id)
     }
 }
 
-int fn_8013D610(AvatarModeRoam* self) { return ROAM_STATE(self)->GetSaveSize(); }
-void fn_8013D648(AvatarModeRoam* self, void* data, int save) { ROAM_STATE(self)->Save(data, save); }
+int AvatarModeRoam__GetStateSaveSize(AvatarModeRoam* self) { return ROAM_STATE(self)->GetSaveSize(); }
+void AvatarModeRoam__SaveState(AvatarModeRoam* self, void* data, int save) { ROAM_STATE(self)->Save(data, save); }
 }
 
 // Constructor of AvatarGroundProbe. Written out, because the box gets its type before its frame.
@@ -322,7 +322,7 @@ extern "C" AvatarGroundProbe* fn_8013D680(AvatarGroundProbe* self, ObbShape* bod
     box->rot = &self->volume.box.ownRot;
     box->pos = &self->volume.box.ownPos;
     self->hit = 0;
-    fn_8013D7F8(volume, body);
+    AvatarGroundVolume__Init(volume, body);
     return self;
 }
 
@@ -343,7 +343,7 @@ int AvatarGroundProbe::CollisionInterface_v01(CollisionPair* pair)
         AvatarGroundVolume* v = &volume;
         if (OFF(GP(ObbShape), pair, 0x1C) == v->body) Negate(normal);
         if (normal.y > COS_35) {
-            fn_8013D8B4(v, &contact);
+            AvatarGroundVolume__Place(v, &contact);
             hit = 1;
             return 1;
         }
@@ -371,7 +371,7 @@ static inline void SetMatrix(Mtx33& r, float a, float b, float c, float d, float
 
 extern "C" {
 // Sets up the volume for the box of an avatar: a cube with edges of 10 units.
-void fn_8013D7F8(AvatarGroundVolume* self, ObbShape* body)
+void AvatarGroundVolume__Init(AvatarGroundVolume* self, ObbShape* body)
 {
     self->body = body;
     ObbShape& box = self->box;
@@ -382,7 +382,7 @@ void fn_8013D7F8(AvatarGroundVolume* self, ObbShape* body)
 
 // Places the cube with the middle of its bottom at the feet of the avatar. It is turned to the contact and tilted up by 35
 // degrees, so that everything in it is above a slope of that angle.
-void fn_8013D8B4(AvatarGroundVolume* self, const Vec3f* contact)
+void AvatarGroundVolume__Place(AvatarGroundVolume* self, const Vec3f* contact)
 {
     Vec3f feet = *self->body->pos;
     AddY(feet, self->body->box.lo.y);

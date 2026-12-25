@@ -13,14 +13,14 @@
 
 extern "C" {
 extern const char* lbl_80390A54[38];                // texts of the custom hints
-void StartFadeOut(int flags, float seconds, Color color, int additive, float, float, int gameTime, int view) asm("fn_80299680");
-void ShowHint(HintTable* hints, float seconds, const char* text, int locked) asm("fn_8005574C");
+void StartFadeOut(int flags, float seconds, Color color, int additive, float, float, int gameTime, int view) asm("Fade__StartOut");
+void ShowHint(HintTable* hints, float seconds, const char* text, int locked) asm("HintTable__ShowCustom");
 
 void Game__IsCurrentLevel(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     int level = gWorld->setup->level;
-    if (level == CGameMgr_FindLevel(gGame, name)) ts_PushInt(ts, thread, 1);
+    if (level == CGameMgr__FindLevel(gGame, name)) ts_PushInt(ts, thread, 1);
     else ts_PushInt(ts, thread, 0);
     if (owned && name) delete[] name;
 }
@@ -35,12 +35,12 @@ void Game__GetAvatarFromPlayerNum(ts_Actor* ts, int thread) { ts_PushInt(ts, thr
 void Game__SwitchToLevel(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    int level = CGameMgr_FindLevel(gGame, name);
+    int level = CGameMgr__FindLevel(gGame, name);
     if (owned) delete name;
-    fn_80071A1C(gGame->saveGame, level);
-    fn_80067674(fn_80066874(), 1, 0.75f);
-    fn_800680E4(fn_80066874(), level, 0);
-    if (Fade__IsFadingOut(0) || fn_80299838(0)) gWorld->fadeInFrame = 0x7FFFFFFF;
+    SaveGame__CancelRestore(gGame->saveGame, level);
+    CWorld__StartVolumeFade(CWorld__GetInstance(), 1, 0.75f);
+    CWorld__LeaveLevel_800680E4(CWorld__GetInstance(), level, 0);
+    if (Fade__IsFadingOut(0) || Fade__IsFadedOut(0)) gWorld->fadeInFrame = 0x7FFFFFFF;
 }
 
 // Arguments: the names of the level and of the shrine.
@@ -49,7 +49,7 @@ void Game__WarpToShrine(ts_Actor* ts, int thread) {
     char* level = ts_PopString(ts, thread, &levelOwned);
     char* shrine = ts_PopString(ts, thread, &shrineOwned);
     CGameMgr* game = gGame;
-    fn_80054A80(&game->persistentData, CGameMgr_FindLevel(game, level), (int)shrine, 2);
+    PersistentData__WarpTo(&game->persistentData, CGameMgr__FindLevel(game, level), (int)shrine, 2);
     if (levelOwned && level) delete[] level;
     if (shrineOwned && shrine) delete[] shrine;
 }
@@ -61,7 +61,7 @@ void Game__WarpToEntryPoint(ts_Actor* ts, int thread) {
     char entry[32];
     sprintf(entry, "EntryPoint%d", ts_PopInt(ts, thread));
     CGameMgr* game = gGame;
-    fn_80054B70(&game->persistentData, CGameMgr_FindLevel(game, level), entry);
+    PersistentData__WarpToEntryPoint(&game->persistentData, CGameMgr__FindLevel(game, level), entry);
     if (owned && level) delete[] level;
 }
 
@@ -71,17 +71,17 @@ void Game__QuitGame() {
         gTime.SetMode(Clock::kPaused);
         gWorld->currentGameSpeed = 0.0f;
         gWorld->gameSpeed = 0.0f;
-        fn_8025B510(gSound, 0);
-        fn_802605D0(gSound, gGame->setup.musicVolume * 0.25f);
-        fn_80266860((char*)fn_801C0F1C());
+        Audio__Pause(gSound, 0);
+        StreamQueue__SetVolume(gSound, gGame->setup.musicVolume * 0.25f);
+        SfxEnvPlayer__Pause((char*)Sound__GetEnvPlayer());
         for (unsigned int i = 0; i < gWorld->setup->numPlayers;) gInput->GetPlayerDevice(i++)->StopRumble(1);
-        fn_80066AC8(gWorld, 0);
+        CWorld__SetPlayerControl(gWorld, 0);
         gGame->unk_00CC = 1;
         gGame->menuDevice = 0;
         gWorld->hud->OpenMessage("Game Over", "Restart the Game or Quit?", "Restart", "Quit", 0x16B, 0x16C,
-                                 (PauseMenu::ResultFunction)fn_8005CBE4, 0, 1);
+                                 (PauseMenu::ResultFunction)PauseMenu__ResultCallback, 0, 1);
     } else {
-        fn_80070AF0(gWorld);
+        CWorld__LeaveLevel_80070AF0(gWorld);
     }
 }
 
@@ -108,28 +108,28 @@ void Game__AnyButtonPressed(ts_Actor* ts, int thread) {
 
 // Whether the first player has just pressed the action button (input 2 of the avatar).
 void Game__ActionButtonPressed(ts_Actor* ts, int thread) {
-    int pressed = fn_80119C38((char*)PORT_ADDR(gWorld->GetPlayer(0)->input), 2);
+    int pressed = AvatarInput__IsPressed((char*)PORT_ADDR(gWorld->GetPlayer(0)->input), 2);
     if (gTime.mode == Clock::kPaused) pressed = 0;
     ts_PushInt(ts, thread, pressed);
 }
 
 // Whether a player holds the action button.
 void Game__ActionButtonDown(ts_Actor* ts, int thread) {
-    int down = fn_80119BE8((char*)PORT_ADDR(gWorld->GetPlayer(ts_PopInt(ts, thread))->input), 2);
+    int down = AvatarInput__IsHeld((char*)PORT_ADDR(gWorld->GetPlayer(ts_PopInt(ts, thread))->input), 2);
     if (gTime.mode == Clock::kPaused) down = 0;
     ts_PushInt(ts, thread, down);
 }
 
 void Game__RestoreForReset() {
-    fn_8006CBE0(gWorld, 0);
+    CWorld__RespawnPlayer(gWorld, 0);
     SaveGame__RestoreForReset(gGame->saveGame);
 }
 
 // Resets the avatars and applies the save record that is kept for level 99.
 void Game__RestoreOnTaksDeath() {
-    fn_8006CBE0(gWorld, 0);
-    if (gGame->IsTwoPlayerLevel(gWorld->setup->level)) fn_8006CBE0(gWorld, 1);
-    fn_80071874((char*)PORT_ADDR(gGame->saveGame));
+    CWorld__RespawnPlayer(gWorld, 0);
+    if (gGame->IsTwoPlayerLevel(gWorld->setup->level)) CWorld__RespawnPlayer(gWorld, 1);
+    SaveGame__RespawnActors((char*)PORT_ADDR(gGame->saveGame));
 }
 
 // Arguments: the number of the text, 1 to show it or 0 to hide it, and the seconds.
@@ -139,7 +139,7 @@ void Game__ShowCustomHint(ts_Actor* ts, int thread) {
     float seconds = ts_PopFloat(ts, thread);
     if (hint) {
         if (show) ShowHint(&gGame->hints, seconds, lbl_80390A54[hint], 1);
-        else fn_800557AC((char*)&gGame->hints);
+        else HintTable__Clear((char*)&gGame->hints);
     }
 }
 }
@@ -181,22 +181,22 @@ void Game__FadeInLikeThis(ts_Actor* ts, int thread) {
     float distort1 = ts_PopFloat(ts, thread);
     float distort2 = ts_PopFloat(ts, thread);
     int gameTime = ts_PopInt(ts, thread) ? 1 : 0;
-    fn_802996C4(kind, seconds, additive, distort1, distort2, gameTime, 0);
+    Fade__StartIn(kind, seconds, additive, distort1, distort2, gameTime, 0);
 }
 
-void Game__FadeOut() { fn_80299590(0, 0, 0); }
+void Game__FadeOut() { Fade__StartOutPreset(0, 0, 0); }
 
 // Fades in with the preset that the last level change used.
-void Game__FadeIn() { fn_80299610(CPersistentData_GetInt((char*)&gGame->persistentData, "last_fade"), 0, 0); }
+void Game__FadeIn() { Fade__StartInPreset(CPersistentData__GetInt((char*)&gGame->persistentData, "last_fade"), 0, 0); }
 
-void Game__IsFading(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, fn_80299860(0)); }
+void Game__IsFading(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, Fade__IsActive(0)); }
 
 void Game__SetMusicVolume(ts_Actor* ts, int thread) {
     float volume = ts_PopFloat(ts, thread);
     Audio__SetMasterMusicVolume(gSound, volume);
 }
 
-void Game__GetMusicVolume(ts_Actor* ts, int thread) { ts_PushFloat(ts, thread, fn_8025BC04(gSound)); }
+void Game__GetMusicVolume(ts_Actor* ts, int thread) { ts_PushFloat(ts, thread, Audio__GetMasterMusicVolume(gSound)); }
 
 // Fades the music out in one second and plays the named stream. The name is never freed.
 void Game__ChangeMusic(ts_Actor* ts, int thread) {
@@ -204,20 +204,20 @@ void Game__ChangeMusic(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     if (strlen(name)) {
         StreamQueue__ClearPending(gSound);
-        fn_802602B8(gSound, 1.0f);
-        fn_8025DC20((char*)PORT_ADDR(gSound), name, 1, 0.1f, 0.0f);
+        StreamQueue__FadeOut(gSound, 1.0f);
+        MusicStreamQueue__Queue((char*)PORT_ADDR(gSound), name, 1, 0.1f, 0.0f);
     }
 }
 
 // Fades the music and the effects. The argument is the time in seconds, also for Game__FadeAudioIn.
 void Game__FadeAudioOut(ts_Actor* ts, int thread) {
     float seconds = ts_PopFloat(ts, thread);
-    fn_80067674(gWorld, 1, seconds);
+    CWorld__StartVolumeFade(gWorld, 1, seconds);
 }
 
 void Game__FadeAudioIn(ts_Actor* ts, int thread) {
     float seconds = ts_PopFloat(ts, thread);
-    fn_80067674(gWorld, 0, seconds);
+    CWorld__StartVolumeFade(gWorld, 0, seconds);
 }
 
 // Arguments: an unused number, the last result, lowest and highest number. Pushes a number that is not the last one, twice.
@@ -239,7 +239,7 @@ void Game__GetNewRandomIntList(ts_Actor* ts, int thread) {
     ts_PushInt(ts, thread, Game__GetNewRandomIntListImpl(list, count, lo, hi));
 }
 
-void SaveGame__BookmarkLevel() { fn_80071960((int)PORT_ADDR(gGame->saveGame)); }
+void SaveGame__BookmarkLevel() { SaveGame__SaveBookmark((int)PORT_ADDR(gGame->saveGame)); }
 
 void SaveGame__UseBookmarkForSaves(ts_Actor* ts, int thread) {
     int use = ts_PopInt(ts, thread) != 0;
@@ -249,6 +249,6 @@ void SaveGame__UseBookmarkForSaves(ts_Actor* ts, int thread) {
 
 void SaveGame__DisableSaveGame(ts_Actor* ts, int thread) {
     PersistentData* data = &gGame->persistentData;
-    fn_80055000(data, "savegameDisabled", ts_PopInt(ts, thread));
+    CPersistentData__SetInt(data, "savegameDisabled", ts_PopInt(ts, thread));
 }
 }

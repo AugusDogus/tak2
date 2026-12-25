@@ -17,38 +17,38 @@ void* memset(void*, int, unsigned);
 
 void BoneChainSet__Destroy(BoneChainSet* self, int flags);
 BoneChainSet* BoneChainSet__CreateFromModel(ts_Actor* ts);
-void CActor_ctor(CActor* self);
-int fn_8023ABD0(CActor* self, ModelRef* model);
-void fn_8023AD9C(CActor* self);
-void fn_8023AFB8(CActor* self);
+void CActor__ctor_8023A9C0(CActor* self);
+int CActor__CreateInstance(CActor* self, ModelRef* model);
+void CActor__ReleaseModel(CActor* self);
+void CActor__ResetPlacement(CActor* self);
 }
 
-CActor::CActor(const TypeId& id) : CStageEntity(id, 0) { CActor_ctor(this); }
+CActor::CActor(const TypeId& id) : CStageEntity(id, 0) { CActor__ctor_8023A9C0(this); }
 
 CActor::~CActor()
 {
     if (chains) BoneChainSet__Destroy(chains, 3);
-    fn_802B0D28(ts->mixer);
+    AnimMixer__Destroy(ts->mixer);
     for (int i = 0; i < TS_THREAD_COUNT; i++) {
-        if (ts->threads[i]) fn_802A57D4((char*)(ts_Actor*)ts, i);
+        if (ts->threads[i]) AnimScript__DestroyThread((char*)(ts_Actor*)ts, i);
     }
-    fn_8023AD9C(this);
-    fn_8023E42C((char*)this);
-    if (deathEvents && lbl_8040576C) fn_801CA8D4(&gEvents, deathEvents | lbl_8040576C, 0, this);
+    CActor__ReleaseModel(this);
+    CActor__RemoveFromLists((char*)this);
+    if (deathEvents && lbl_8040576C) CEventDispatcher__SendToAll(&gEvents, deathEvents | lbl_8040576C, 0, this);
     delete (CActorSoundEmitter*)sounds;
     MemFree(ts);
 }
 
 extern "C" {
 // The part of the constructor after the base class.
-void CActor_ctor(CActor* self)
+void CActor__ctor_8023A9C0(CActor* self)
 {
     ts_Actor* ts = (ts_Actor*)MemAlloc(sizeof(ts_Actor), 8);
     self->ts = ts;
     memset(ts, 0, sizeof(ts_Actor));
     self->ts->info = &self->ts->actorInfo;
     self->ts->self = self->ts;
-    fn_8023AFB8(self);
+    CActor__ResetPlacement(self);
     self->listNodes = 0;
     self->maxStep = 100.0f;
     self->deleteWhenUnlisted = 0;
@@ -65,23 +65,23 @@ void CActor_ctor(CActor* self)
     self->active = 1;
     self->saveKey = IdGenerator__Allocate((char*)&gScriptSystem);
     self->unk_118 = 0;
-    self->sounds = new CActorSoundEmitter(self, fn_801C0F80());
+    self->sounds = new CActorSoundEmitter(self, Sfx__GetEnvGroupName());
 }
 }
 
 int CActor::Actor_v07(ModelRef* model)
 {
-    if (!fn_8023ABD0(this, model)) return 0;
+    if (!CActor__CreateInstance(this, model)) return 0;
     Skeleton* skeleton = ts->skeleton;
     if (skeleton) ts->mixer = (AnimMixer*)AnimMixer__Create(kMixerEntries, (int)skeleton);
     else ts->mixer = 0;
     chains = BoneChainSet__CreateFromModel(ts);
     Actor_v18();
-    for (int i = 0; i < 4; i++) fn_802B01AC((char*)&ts->players[i], 1.0f);
+    for (int i = 0; i < 4; i++) AnimPlayer__SetRate((char*)&ts->players[i], 1.0f);
     for (int i = 0; i < TS_THREAD_COUNT; i++) ts->threads[i] = 0;
     light.source = 0;
     light.floor = 0.0f;
-    fn_8023C32C(this);
+    CActor__ResetLight(this);
     deathDelay = 0.0f;
     deathEvents = 0;
     unk_118 = (S32)(LightSet*)ts->lights;
@@ -91,11 +91,11 @@ int CActor::Actor_v07(ModelRef* model)
 extern "C" {
 // Creates the instance from a model, and the secondary model if it is one. Returns 0 if there is nothing to show.
 // The loops over the models run at most once: a reference holds one.
-int fn_8023ABD0(CActor* self, ModelRef* model)
+int CActor__CreateInstance(CActor* self, ModelRef* model)
 {
     if (!model) return 0;
     int secondary = 0;
-    fn_8023AD9C(self);
+    CActor__ReleaseModel(self);
     Model* rest = 0;
     ModelRef main = *model;
     while (main.model && main.model->type == kObjectSecondaryModel) {
@@ -104,10 +104,10 @@ int fn_8023ABD0(CActor* self, ModelRef* model)
     }
     int found = 0;
     if (main.model || main.lods) {
-        if (!fn_801BD5C4(&main, self->ts, &self->ts->actorInfo, 0)) goto failed;
+        if (!Instance__InitFromModel(&main, self->ts, &self->ts->actorInfo, 0)) goto failed;
         self->ts->actorInfo.actor = self;
         found = 1;
-        fn_8029AEA0(self->ts, 0, 0);
+        SceneMgr__AttachInstance(self->ts, 0, 0);
     }
     while (rest) {
         if (rest->type != kObjectSecondaryModel) found++;
@@ -118,11 +118,11 @@ int fn_8023ABD0(CActor* self, ModelRef* model)
         failed:     // one shared exit, as in the original
             return 0;
         }
-        fn_802806DC(self->ts, &self->ts->actorInfo);
+        Instance__InitDummy(self->ts, &self->ts->actorInfo);
         self->ts->actorInfo.actor = self;
     }
     if (secondary > 0) {
-        self->secondaryModels = (SecondaryModelSet*)fn_8028016C((char*)Heap_New(sizeof(SecondaryModelSet)), secondary,
+        self->secondaryModels = (SecondaryModelSet*)SecondaryModelSet__Construct((char*)Heap_New(sizeof(SecondaryModelSet)), secondary,
             (int)(ts_Actor*)self->ts);
         rest = model->model;
         while (rest && rest->type == kObjectSecondaryModel) {
@@ -138,9 +138,9 @@ int fn_8023ABD0(CActor* self, ModelRef* model)
 }
 
 // Takes the model off the stage and frees it.
-void fn_8023AD9C(CActor* self)
+void CActor__ReleaseModel(CActor* self)
 {
-    fn_8023D6B0(self, self->ts);
+    CActor__ClearModelSlots(self, self->ts);
     ts_Actor* ts = self->ts;
     if (ts && !self->secondaryModels) {
         SceneMgr__DetachInstance(ts, 0);
@@ -151,41 +151,41 @@ void fn_8023AD9C(CActor* self)
 }
 
 // Puts the model into the visibility set with this name.
-void fn_8023AE1C(CActor* self, const char* name)
+void CActor__SetVisibilitySetByName(CActor* self, const char* name)
 {
     ts_Actor* ts = self->ts;
-    if (ts && !self->secondaryModels) fn_8029AEA0(ts, 0, (int)name);
+    if (ts && !self->secondaryModels) SceneMgr__AttachInstance(ts, 0, (int)name);
     if (self->secondaryModels) SecondaryModelSet__SetVisibilitySetByName(self->secondaryModels, (int)name);
 }
 
 // The same with the number of the set.
-void fn_8023AE8C(CActor* self, int index)
+void CActor__SetVisibilitySetByIndex(CActor* self, int index)
 {
     ts_Actor* ts = self->ts;
-    if (ts && !self->secondaryModels) fn_8029B220(ts, index, 0);
+    if (ts && !self->secondaryModels) SceneMgr__AttachInstanceToPartition(ts, index, 0);
     if (self->secondaryModels) SecondaryModelSet__SetVisibilitySetByIndex(self->secondaryModels, index);
 }
 
 // Shows another instance in place of the current one, which it returns.
-ts_Actor* fn_8023AEF8(CActor* self, ts_Actor* ts)
+ts_Actor* CActor__ReplaceInstance(CActor* self, ts_Actor* ts)
 {
     SceneMgr__DetachInstance(self->ts, 0);
     ts_Actor* old = self->ts;
     self->ts = ts;
-    fn_8029AEA0(ts, 0, 0);
+    SceneMgr__AttachInstance(ts, 0, 0);
     ShadowMgr__ReplaceInstance(old, ts);
     return old;
 }
 
 // Has the actor deleted after a delay in seconds, or right away if that is 0 and the actor allows it.
-void CActor_MarkForDeath(CActor* self, float delay)
+void CActor__MarkForDeath(CActor* self, float delay)
 {
     if (delay > 0.0f) self->deathDelay = delay;
     else self->dying = self->Actor_v08();
 }
 
 // Places it at the origin, at rest.
-void fn_8023AFB8(CActor* self)
+void CActor__ResetPlacement(CActor* self)
 {
     self->pos.Zero();
     self->rot.SetIdentity();
@@ -209,7 +209,7 @@ void CActor::Actor_v09(F32 x, F32 z, F32 yaw)
 
 extern "C" {
 // Places it at rest. The angles are in degrees and turn it about z, then x (with the sign reversed), then y.
-void fn_8023B16C(CActor* self, const Vec3f* pos, const Vec3f* angles)
+void CActor__PlaceEuler(CActor* self, const Vec3f* pos, const Vec3f* angles)
 {
     self->pos = *pos;
     self->rot.SetRotZ(Rad(angles->z));
@@ -222,7 +222,7 @@ void fn_8023B16C(CActor* self, const Vec3f* pos, const Vec3f* angles)
 }
 
 // Places it at rest.
-void fn_8023B620(CActor* self, const Vec3f* pos, const Mtx33* rot)
+void CActor__Place(CActor* self, const Vec3f* pos, const Mtx33* rot)
 {
     self->pos = *pos;
     self->rot.Assign(*rot);
@@ -234,13 +234,13 @@ void fn_8023B620(CActor* self, const Vec3f* pos, const Mtx33* rot)
 
 // Loads the animations and up to two scripts for the first two animation threads. Each script starts at its entry, 0xFFFF for
 // none. A null or empty name loads nothing.
-void fn_8023B708(CActor* self, const char* animations, const char* script, int entry, const char* script2, int entry2)
+void CActor__LoadMotion(CActor* self, const char* animations, const char* script, int entry, const char* script2, int entry2)
 {
     LoadContext__LoadActorMotion(&gDataPath, (int)(ts_Actor*)self->ts, (int)animations, (int)script, entry, (int)script2, entry2);
 }
 
 // The same from another directory, if one is given. Returns 0 if nothing was loaded.
-int fn_8023B764(CActor* self, const char* path, const char* animations, const char* script, int entry, const char* script2, int entry2)
+int CActor__LoadMotionFrom(CActor* self, const char* path, const char* animations, const char* script, int entry, const char* script2, int entry2)
 {
     if (path) LoadContext__PushPath(&gDataPath, path);
     int loaded = LoadContext__LoadActorMotion(&gDataPath, (int)(ts_Actor*)self->ts, (int)animations, (int)script, entry,
@@ -251,7 +251,7 @@ int fn_8023B764(CActor* self, const char* path, const char* animations, const ch
 
 // Starts an animation, by its number in the table, on one of the four players. flags: kAnim bits. Without allGroups it moves
 // only the bone groups that it has tracks for.
-void fn_8023B800(CActor* self, int id, int flags, int allGroups, int priority, int player)
+void CActor__StartAnimationById(CActor* self, int id, int flags, int allGroups, int priority, int player)
 {
     ts_Actor* ts = self->ts;
     void* animation = (void*)AnimationTable__GetById(ts->animations, id);
@@ -259,7 +259,7 @@ void fn_8023B800(CActor* self, int id, int flags, int allGroups, int priority, i
 }
 
 // Stops what a player plays: any animation if id is negative, otherwise only the one with that number.
-void fn_8023B864(CActor* self, int id, int player)
+void CActor__StopAnimationById(CActor* self, int id, int player)
 {
     if (id >= 0) {
         ts_Actor* ts = self->ts;
@@ -267,6 +267,6 @@ void fn_8023B864(CActor* self, int id, int player)
         void* animation = (void*)AnimationTable__GetById(ts->animations, id);
         if (p->current != animation) return;
     }
-    fn_8026F8BC(self->ts, player);
+    Instance__StopAnimation(self->ts, player);
 }
 }

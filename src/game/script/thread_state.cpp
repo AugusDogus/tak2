@@ -42,10 +42,10 @@ int Cast__ContainsActor(void* actor) {
 }
 
 // Save value of an object of the level database, 0 when it is none.
-int fn_802A5D24(void* object) { return Database__GetLinkedValueForObject((char*)object); }
+int Database__GetObjectSaveValue(void* object) { return Database__GetLinkedValueForObject((char*)object); }
 
 // The actor with a save key, 0 when there is none.
-CActor* fn_802A5D44(int saveKey) {
+CActor* CActorMgr__FindBySaveKey(int saveKey) {
     for (ActorListNode* n = gActorMgr->all.Next(0); n; n = gActorMgr->all.Next(n)) {
         if (n->actor->saveKey == saveKey) return n->actor;
     }
@@ -53,7 +53,7 @@ CActor* fn_802A5D44(int saveKey) {
 }
 
 // Whether the actor has any script thread.
-int fn_802A5D84(ts_Actor* ts) {
+int AnimScript__HasThreads(ts_Actor* ts) {
     int found = 0;
     for (int i = 0; i < TS_THREAD_COUNT; i++) {
         if (ts->threads[i]) found = 1;
@@ -62,16 +62,16 @@ int fn_802A5D84(ts_Actor* ts) {
 }
 
 // Marks a thread as part of the save data.
-void fn_802A5DB4(ts_Actor* ts, int thread, int saved) {
+void AnimScript__SetThreadSaved(ts_Actor* ts, int thread, int saved) {
     ts_Thread* t = ts->threads[thread];
     if (t) t->saved = saved;
 }
 
 // Sets the test for actors that must not be saved by reference.
-void fn_802A5DD0(int (*isExcluded)(CActor*)) { lbl_80405840 = isExcluded; }
+void AnimScript__SetSaveExclusionTest(int (*isExcluded)(CActor*)) { lbl_80405840 = isExcluded; }
 
 // Replaces the object pointers among the variables by ids (toIds) or the ids by pointers.
-void fn_802A5DD8(ts_Actor* ts, int thread, int toIds) {
+void AnimScript__ConvertVariableReferences(ts_Actor* ts, int thread, int toIds) {
     ts_Thread* t = ts->threads[thread];
     if (!t) return;
     for (unsigned i = 0; i < t->script->varCount; i++) {
@@ -88,7 +88,7 @@ void fn_802A5DD8(ts_Actor* ts, int thread, int toIds) {
                         t->vars[i] = 0.0f;
                     }
                 } else {
-                    int value = fn_802A5D24(actor);
+                    int value = Database__GetObjectSaveValue(actor);
                     if (value) {
                         t->varTypes[i] = TS_SAVED_OBJECT;
                         *(S32*)&t->vars[i] = value;
@@ -99,7 +99,7 @@ void fn_802A5DD8(ts_Actor* ts, int thread, int toIds) {
             F32* vars = t->vars;
             int key = *(S32*)&vars[i];
             t->varTypes[i] = TS_INT;
-            *(CActor**)&vars[i] = fn_802A5D44(key);
+            *(CActor**)&vars[i] = CActorMgr__FindBySaveKey(key);
         } else if (t->varTypes[i] == TS_SAVED_OBJECT) {
             F32* vars = t->vars;
             int value = *(S32*)&vars[i];
@@ -121,14 +121,14 @@ void AnimScript__MakeStackAbsolute(int code, ts_Thread* t) {
 }
 
 // Writes the running threads that are marked as saved. Returns their bit mask.
-unsigned fn_802A5FA4(ts_Actor* ts, SavedThread* out) {
+unsigned AnimScript__SaveState(ts_Actor* ts, SavedThread* out) {
     unsigned mask = 0;
     for (int i = 0; i < TS_THREAD_COUNT; i++) {
         ts_Thread* t = 0;
         if (ts->threads[i] && ts->threads[i]->pc) t = ts->threads[i];
         if (!t) continue;
         memcpy(lbl_803D5C18, t->vars, t->script->varCount * 4);
-        fn_802A5DD8(ts, i, 1);
+        AnimScript__ConvertVariableReferences(ts, i, 1);
         if (t->saved) {
             int code = ts->threads[i] ? (int)ts->threads[i]->script->code : 0;
             mask |= 1 << i;
@@ -175,7 +175,7 @@ unsigned fn_802A5FA4(ts_Actor* ts, SavedThread* out) {
             size += AlignPadding(size);
             out = (SavedThread*)((char*)out + size);
         }
-        fn_802A5DD8(ts, i, 0);
+        AnimScript__ConvertVariableReferences(ts, i, 0);
         memcpy(t->vars, lbl_803D5C18, t->script->varCount * 4);
     }
     return mask;
@@ -189,7 +189,7 @@ void AnimScript__FreeStringVars(ts_Thread* t) {
 }
 
 // Allocates the string variables again and fills them from the save data.
-void fn_802A6344(ts_Thread* t, SavedThread* saved) {
+void AnimScript__RestoreStringVars(ts_Thread* t, SavedThread* saved) {
     if (t->script->varCount && t->stringSize) {
         char* p = (char*)saved + (t->stateSize + kSavedThreadHeader);
         for (unsigned i = 0; i < t->script->varCount; i++) {
@@ -204,7 +204,7 @@ void fn_802A6344(ts_Thread* t, SavedThread* saved) {
     }
 }
 
-// Reads the threads of the mask that fn_802A5FA4 returned. Returns the number of bytes read.
+// Reads the threads of the mask that AnimScript__SaveState returned. Returns the number of bytes read.
 int AnimScript__RestoreState(ts_Actor* ts, SavedThread* saved, unsigned mask) {
     int total = 0;
     for (int i = 0; i < TS_THREAD_COUNT; i++) {
@@ -225,25 +225,25 @@ int AnimScript__RestoreState(ts_Actor* ts, SavedThread* saved, unsigned mask) {
             ts->scriptFlags = saved->scriptFlags;
             AnimScript__FreeStringVars(t);
             memcpy(t->state, saved->state, t->stateSize);
-            fn_802A6344(t, saved);
+            AnimScript__RestoreStringVars(t, saved);
             AnimScript__MakeStackAbsolute(code, t);
             int extra = t->stringSize + kSavedThreadHeader;
             int size = t->stateSize + extra;
             size = size + AlignPadding(size);
             saved = (SavedThread*)((char*)saved + size);
             total += size;
-            fn_802A5DD8(ts, i, 0);
+            AnimScript__ConvertVariableReferences(ts, i, 0);
         }
     }
     return total;
 }
 
-void fn_802A6560(ts_Actor* ts, int thread, int entry) {
+void AnimScript__SetPreRestoreEntryPoint(ts_Actor* ts, int thread, int entry) {
     ts_Thread* t = ts->threads[thread];
     if (t) t->preRestoreEntry = entry;
 }
 
-void fn_802A657C(ts_Actor* ts, int thread, int entry) {
+void AnimScript__SetPostRestoreEntryPoint(ts_Actor* ts, int thread, int entry) {
     ts_Thread* t = ts->threads[thread];
     if (t) t->postRestoreEntry = entry;
 }

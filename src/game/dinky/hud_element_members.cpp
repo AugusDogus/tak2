@@ -6,7 +6,7 @@
 DinkyHudElement::~DinkyHudElement() {}
 
 // DinkyTimer::Start.
-extern "C" void fn_80183258(DinkyTimer* self) { self->running = 1; }
+extern "C" void DinkyTimer__Start(DinkyTimer* self) { self->running = 1; }
 
 void DinkyTimer::Stop() { running = 0; }
 

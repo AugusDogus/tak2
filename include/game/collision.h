@@ -551,7 +551,7 @@ struct LineToTerrain {
     S32 top;                        // 0x770
     TriangleCells found;            // 0x774
 
-    LineToTerrain() asm("fn_801C14E8");
+    LineToTerrain() asm("LineToTerrain__ctor");
 };
 SIZE_CHECK(LineToTerrain, 0x78C);
 OFFSET_CHECK(LineToTerrain, done, 0x6C);
@@ -600,7 +600,7 @@ struct RayMeshPair : CollisionPair {
         best.triangle = 0;
         hits = 0;
     }
-    int Test() asm("fn_80226984");
+    int Test() asm("RayMeshPair__Test");
     TriangleHit* Best() { TriangleHit* h = &best; if (!best.triangle) h = 0; return h; }
     const TriangleHit* Best() const { const TriangleHit* h = &best; if (!best.triangle) h = 0; return h; }
     virtual ~RayMeshPair();     // 0x801C1554
@@ -682,7 +682,7 @@ struct AabbObbPair : CollisionPair {
     S32 hit;                    // 0x24
 
     AabbObbPair(MarkPool* p, AabbShape* a, ObbShape* b) : CollisionPair(p, kPairAabbObb), aabb(a), obb(b) { done = 0; }
-    int Test() asm("fn_8021912C");
+    int Test() asm("AabbObbPair__Test");
     virtual ~AabbObbPair();     // 0x80237A50
 };
 SIZE_CHECK(AabbObbPair, 0x28);
@@ -718,7 +718,7 @@ struct ObbObbPair : CollisionPair {
     Vec3f normal;               // 0x3D4
 
     ObbObbPair(MarkPool* p, ObbShape* x, ObbShape* y) : CollisionPair(p, kPairObbObb), a(x), b(y) { done = 0; }
-    int Test() asm("fn_8022961C");
+    int Test() asm("ObbObbPair__Test");
     virtual ~ObbObbPair();      // 0x80181448
 };
 SIZE_CHECK(ObbObbPair, 0x3E0);
@@ -737,7 +737,7 @@ struct SphereObbPair : CollisionPair {
     Vec3f point;                // 0x30: point of the box nearest to the centre
 
     SphereObbPair(MarkPool* p, SphereShape* s, ObbShape* b) : CollisionPair(p, kPairSphereObb), sphere(s), box(b) { done = 0; }
-    int Test() asm("fn_80232E3C");
+    int Test() asm("SphereObbPair__Test");
     virtual ~SphereObbPair();   // 0x80237D78
 };
 SIZE_CHECK(SphereObbPair, 0x3C);
@@ -799,7 +799,7 @@ struct ObbMeshPair : CollisionPair {
         inner = 0;
         done = 0;
     }
-    int Test() asm("fn_8022BB40");
+    int Test() asm("ObbMeshPair__Test");
     virtual ~ObbMeshPair();     // 0x8022B6A4
 };
 SIZE_CHECK(ObbMeshPair, 0xB0);
@@ -915,7 +915,7 @@ struct Contact : PooledObject {
     GP(PooledListChunk) list;   // 0x20
     GP(Contact) prev;           // 0x24
     GP(Contact) next;           // 0x28
-    GP(Contact) chain;          // 0x2C: next contact of the same two entities (fn_80245E6C)
+    GP(Contact) chain;          // 0x2C: next contact of the same two entities (ProtagonistSubgroup__ChainPairContacts)
     S32 owned;                  // 0x30: deleted with the list
 
     Contact(MarkPool* p)
@@ -1095,7 +1095,7 @@ public:
 };
 SIZE_CHECK(SurfaceTypeTable, 0xC);
 
-// The surface types of the level, vtable 0x80381058 (named after CSurfaceTable_FindType). Names come from the level
+// The surface types of the level, vtable 0x80381058 (named after CSurfaceTable__FindType). Names come from the level
 // file and from a text file with entries name:state.
 class CSurfaceTable : public NameTable {
 public:

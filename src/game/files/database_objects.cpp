@@ -53,13 +53,13 @@ static inline void Swap(F32& x) { x = SwapFloat(x); }
 extern "C" {
 // Loads a compiled script (chunk types 0x25 and 0x26): moves it to virtual memory if there is room, converts the byte
 // order and turns the offsets into pointers. A chunk without the magic number is only converted. Always 1.
-int fn_80272530(ts_Script* script, DatabaseChunk* chunk, GP(ts_Script)* out, S32* outSize) {
+int Database__LoadScript(ts_Script* script, DatabaseChunk* chunk, GP(ts_Script)* out, S32* outSize) {
     int enabled = OSDisableInterrupts();
     OSDisableScheduler();
     OSRestoreInterrupts(enabled);
-    int previousPool = MemPool_SetCurrent(gVirtualPool[0]);
+    int previousPool = MemPool__SetCurrent(gVirtualPool[0]);
     ts_Script* copy = (ts_Script*)MemAlloc(chunk->size, 8);
-    MemPool_SetCurrent(previousPool);
+    MemPool__SetCurrent(previousPool);
     enabled = OSDisableInterrupts();
     OSEnableScheduler();
     OSRestoreInterrupts(enabled);
@@ -171,40 +171,40 @@ void* Database__GetTypedArrayElement(DatabaseFile* database, int index, unsigned
 }
 
 // Number of surface types in the database.
-int fn_80272CD0(DatabaseFile* database) {
+int Database__GetSurfaceTypeCount(DatabaseFile* database) {
     return Database__GetTypedObjectCount(database, kChunkSurfaceTypes, 0);
 }
 
 // Name of a surface type.
-char* fn_80272CF8(DatabaseFile* database, int index) {
+char* Database__GetSurfaceTypeName(DatabaseFile* database, int index) {
     return (char*)Database__GetTypedArrayElement(database, index, kChunkSurfaceTypes, 0);
 }
 
 // Called when no free record is left. Empty in this build.
-void fn_80272D20() {}
+void Database__OutOfRecords() {}
 
 // Sets up the registry with pools for this many objects and records.
-void fn_80272D24(int objects, int records) {
+void Database__Initialize(int objects, int records) {
     memset(&lbl_803D6D58, 0, sizeof(Database));
     lbl_803D6D58.objectPoolSize = objects;
     lbl_803D6D58.objectPool = (DatabaseObjectEntry*)MemAlloc(objects * sizeof(DatabaseObjectEntry), 8);
-    fn_801BBAB8(&lbl_803D6D58.freeObjects, 0);
+    SList__Init(&lbl_803D6D58.freeObjects, 0);
     SList__LinkArray(&lbl_803D6D58.freeObjects, lbl_803D6D58.objectPool, lbl_803D6D58.objectPoolSize,
                      sizeof(DatabaseObjectEntry));
-    fn_801BBAB8(&lbl_803D6D58.objects, 0);
+    SList__Init(&lbl_803D6D58.objects, 0);
     lbl_803D6D58.recordPoolSize = records;
     lbl_803D6D58.recordPool = (DatabaseRecord*)MemAlloc(records * sizeof(DatabaseRecord), 8);
-    fn_801BBAB8(&lbl_803D6D58.freeRecords, 0);
+    SList__Init(&lbl_803D6D58.freeRecords, 0);
     SList__LinkArray(&lbl_803D6D58.freeRecords, lbl_803D6D58.recordPool, lbl_803D6D58.recordPoolSize,
                      sizeof(DatabaseRecord));
     lbl_803D6D58.querySaved = 0;
-    fn_80273360();
-    fn_80273370();
+    Database__ResetObjectQuery();
+    Database__ResetRecordQuery();
 }
 
 // Ends the running searches over objects and records.
-void fn_80272DEC() {
-    fn_80273360();
-    fn_80273370();
+void Database__ResetQueries() {
+    Database__ResetObjectQuery();
+    Database__ResetRecordQuery();
 }
 }

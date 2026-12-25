@@ -12,7 +12,7 @@
 static inline TextureAnim* GetTextureAnim(CActor* actor)
 {
     if (!actor->ts->textureAnim) {
-        Model* model = (Model*)fn_8027606C((char*)actor->ts);
+        Model* model = (Model*)Instance__GetModel((char*)actor->ts);
         Instance* instance = actor->ts;
         instance->textureAnim = (TextureAnim*)TextureAnim__CreateForSet((int)model->textures);
     }
@@ -74,7 +74,7 @@ void Actor__GetXZDistanceToOtherActor(ts_Actor* ts, int thread)
 }
 
 // Says whether the state of this script thread is saved and restored.
-void Actor__RestoreScriptOnLoadGame(ts_Actor* ts, int thread) { fn_802A5DB4(ts, (void*)thread, ts_PopInt(ts, thread)); }
+void Actor__RestoreScriptOnLoadGame(ts_Actor* ts, int thread) { AnimScript__SetThreadSaved(ts, (void*)thread, ts_PopInt(ts, thread)); }
 
 // Puts a model into one of the three model slots, see Actor__SwitchModelGeometry.
 void Actor__LoadModelGeometry(ts_Actor* ts, int thread)
@@ -83,7 +83,7 @@ void Actor__LoadModelGeometry(ts_Actor* ts, int thread)
     CActor* actor = ts->actorInfo.actor;
     int slot = ts_PopInt(ts, thread);
     char* model = ts_PopString(ts, thread, &owned);
-    fn_8023D5E4((char*)actor, (int)actor->ts, slot, model);
+    CActor__LoadModelSlot((char*)actor, (int)actor->ts, slot, model);
     if (owned && model) delete[] model;
 }
 
@@ -109,16 +109,16 @@ void Actor__DirectionalAttachActor(ts_Actor* ts, int thread)
     delta.x = x;
     SetZ(delta, z);
     SetY(delta, y);
-    CActor_GetBoneMatrix(carrier, boneName, &bone);
+    CActor__GetBoneMatrix(carrier, boneName, &bone);
     other->carrierDelta = delta;
-    fn_80208F18(other, carrier, bone, 1.0f);
+    CSimple__SetCarrier(other, carrier, bone, 1.0f);
     if (owned && boneName) delete[] boneName;
 }
 
 void Actor__DetatchActor(ts_Actor* ts, int thread)
 {
     CActor* other = ts_PopActor(ts, thread, 1);
-    if (other) fn_80208F18(other, 0, 0xFF, 1.0f);
+    if (other) CSimple__SetCarrier(other, 0, 0xFF, 1.0f);
 }
 
 // Moves the texture of the actor, in texture widths and heights per second.

@@ -11,7 +11,7 @@
 #include "game/script.h"
 #include "game/world.h"
 
-// Function of one variable for fn_801B751C, which looks for its root (descriptive name).
+// Function of one variable for MathUtil__FindRootSecant, which looks for its root (descriptive name).
 struct RootFunction {
     virtual int RootFunction_v00() asm("fn_801B7684");
     virtual int Eval(float x, F32* y) = 0;          // 0 if there is no value at x
@@ -39,12 +39,12 @@ extern Vec3f lbl_803D613C;              // zero
 
 int BindNumberedBones(BoneChain* chain, Instance* model, const char* name, const Mtx44* world) asm("BoneChain__BindNumberedBones");
 void AdvanceScript(ts_Actor* ts, int thread, U16 ticks) asm("ts_Advance");
-float FindNearestPoint(BoneChain* chain, const Vec3f* point, Vec3f* nearest, S32* link, F32* fraction) asm("fn_802423F0");
-int BendChainTo(DynamicBoneChain* chain, const Vec3f* point, int startLink, int steps) asm("fn_8024E848");
+float FindNearestPoint(BoneChain* chain, const Vec3f* point, Vec3f* nearest, S32* link, F32* fraction) asm("BoneChain__FindNearestPoint");
+int BendChainTo(DynamicBoneChain* chain, const Vec3f* point, int startLink, int steps) asm("DynamicBoneChain__BendToPoint");
 
-void fn_8020041C(CRope* self);
-void fn_8020099C(CRope* self, const Vec3f* point);
-void fn_80200E94(CRope* self);
+void CRope__UpdateBox(CRope* self);
+void CRope__LayOutAttached(CRope* self, const Vec3f* point);
+void CRope__ResetAttach(CRope* self);
 int RopeCatenaryFunction__Setup(RopeCatenaryFunction* self, float length, float span, float height);
 }
 
@@ -71,7 +71,7 @@ CRope::~CRope()
     delete (Path*)unk_638;
 }
 
-static inline char* Setting(const char* name) { return Attr_ReadString(gAttrReader, name, name); }
+static inline char* Setting(const char* name) { return Attr__ReadString(gAttrReader, name, name); }
 
 // Reads the settings of the section rope_info: options, the point or instance that the attach node is tied to and the one that
 // the rope swings to. Then sets up the chain "Rope".
@@ -106,11 +106,11 @@ int CRope::Simple_v45()
                         Vec3f* point = NamedPoint__FindByName((char*)&gDataPath, name, 0);
                         if (point) { attachPoint = *point; attachFlags = kRopeAttached; }
                     } else if (!strcasecmp(type, "instance")) {
-                        Instance* instance = (Instance*)fn_801CBA50((char*)&gDataPath, name, 0, 1);
+                        Instance* instance = (Instance*)LoadContext__FindInstanceByName((char*)&gDataPath, name, 0, 1);
                         if (instance) { attachPoint = instance->mtx.Pos(); attachFlags = kRopeAttached; }
                     }
                 }
-                attachNode = Attr_ReadInt(gAttrReader, "attach_node", "attach_node");
+                attachNode = Attr__ReadInt(gAttrReader, "attach_node", "attach_node");
                 if (attachNode == kIntNotSet) attachNode = 0;
                 {
                     char* s = Setting("attach_event");
@@ -124,7 +124,7 @@ int CRope::Simple_v45()
                     char* s = Setting("rope_timed_reset");
                     if (s && !strcasecmp(s, "True")) {
                         attachFlags |= kRopeTimedReset;
-                        resetTime = Attr_ReadFloat(gAttrReader, "rope_reset_time", "rope_reset_time");
+                        resetTime = Attr__ReadFloat(gAttrReader, "rope_reset_time", "rope_reset_time");
                         if (resetTime == kNotSet) resetTime = 0.0f;
                     }
                 }
@@ -141,7 +141,7 @@ int CRope::Simple_v45()
                         Vec3f* point = NamedPoint__FindByName((char*)&gDataPath, name, 0);
                         if (point) { target = *point; hasSwingTarget = 1; }
                     } else if (!strcasecmp(type, "instance")) {
-                        Instance* instance = (Instance*)fn_801CBA50((char*)&gDataPath, name, 0, 0);
+                        Instance* instance = (Instance*)LoadContext__FindInstanceByName((char*)&gDataPath, name, 0, 0);
                         if (instance) { target = instance->mtx.Pos(); hasSwingTarget = 1; }
                     }
                 }
@@ -149,7 +149,7 @@ int CRope::Simple_v45()
         }
         { int on = 0; char* s = Setting("rope_autoSwinger"); if (s && strcasecmp(s, "False")) on = 1; autoSwinger = on; }
         if (autoSwinger) {
-            float strength = Attr_ReadFloat(gAttrReader, "rope_autoSwingStrength", "rope_autoSwingStrength");
+            float strength = Attr__ReadFloat(gAttrReader, "rope_autoSwingStrength", "rope_autoSwingStrength");
             if (strength != kNotSet) autoSwingStrength = strength;
         }
     }
@@ -172,14 +172,14 @@ int CRope::Simple_v45()
     }
     if (attachFlags & kRopeAttached) {
         if (attachNode <= 0 || attachNode >= chain.Count()) attachFlags = 0;
-        else fn_8020099C(this, &attachPoint);
+        else CRope__LayOutAttached(this, &attachPoint);
     }
     if (hasSwingTarget) {
         target -= chain.Pos(0);
         targetHeading = Atan2N(target.x, target.z);
     }
-    fn_8020041C(this);
-    fn_80207D58(this, "rope", 0);
+    CRope__UpdateBox(this);
+    CSimple__SetSurfaceTypeByName(this, "rope", 0);
     motion = kRopeMoving;
     return 1;
 }
@@ -189,7 +189,7 @@ static inline const Vec3f& Hi(const BoneChain& chain) { return chain.hi; }
 
 extern "C" {
 // Puts the box of the actor around the chain, with a margin of 0.5.
-void fn_8020041C(CRope* self)
+void CRope__UpdateBox(CRope* self)
 {
     self->obbCenter = (Lo(self->chain) + Hi(self->chain)) * 0.5f;
     ObbShape& shape = self->box;
@@ -201,7 +201,7 @@ void fn_8020041C(CRope* self)
 
 // Link of the rope that is nearest to a point, 0 if it is farther away than the radius. Also gives the nearest point and its
 // place on the link.
-int fn_802005CC(CRope* self, const Vec3f* point, Vec3f* nearest, F32* fraction, float radius)
+int CRope__FindLinkNear(CRope* self, const Vec3f* point, Vec3f* nearest, F32* fraction, float radius)
 {
     S32 link;
     float distSq = FindNearestPoint(&self->chain, point, nearest, &link, fraction);
@@ -210,10 +210,10 @@ int fn_802005CC(CRope* self, const Vec3f* point, Vec3f* nearest, F32* fraction, 
 }
 
 // Bends the rope to a point, searching from a link on. Returns the link, or -1 if the point is out of reach.
-int fn_80200618(CRope* self, const Vec3f* point, int startLink) { return BendChainTo(&self->chain, point, startLink, 1); }
+int CRope__BendTo(CRope* self, const Vec3f* point, int startLink) { return BendChainTo(&self->chain, point, startLink, 1); }
 
 // Unties the attach node if the settings allow it.
-void fn_80200640(CRope* self)
+void CRope__ReleaseAttach(CRope* self)
 {
     if ((self->attachFlags & (kRopeAttached | kRopeAllowRelease)) == (kRopeAttached | kRopeAllowRelease)) {
         self->chain.SetControlMask(self->attachNode, lbl_8040705C | lbl_80407060);
@@ -226,15 +226,15 @@ static inline EventHandler* Handler(EventHandler& handler) { return &handler; }
 
 // The avatar let go of an attached rope: sends the attach event and starts the wait for the reset. The rope itself gets the
 // event before and after the others, with 0 and 1 as data, if it has an AI script.
-void fn_8020069C(CRope* self)
+void CRope__OnReleased(CRope* self)
 {
     if (self->attachFlags & kRopeAttached) {
         if (self->attachFlags & kRopeSendEvent) {
             if (self->ts->threads[TS_THREAD_AI])
-                CEventDispatcher_Send((char*)&gEvents, self->attachEvent, 0, self, Handler(*self));
-            CEventDispatcher_Send((char*)&gEvents, self->attachEvent, (int)self, self, 0);
+                CEventDispatcher__Send((char*)&gEvents, self->attachEvent, 0, self, Handler(*self));
+            CEventDispatcher__Send((char*)&gEvents, self->attachEvent, (int)self, self, 0);
             if (self->ts->threads[TS_THREAD_AI])
-                CEventDispatcher_Send((char*)&gEvents, self->attachEvent, 1, self, Handler(*self));
+                CEventDispatcher__Send((char*)&gEvents, self->attachEvent, 1, self, Handler(*self));
         }
         if (self->attachFlags & kRopeLeaveSceneReset) {
             self->attachState = kRopeWaitLeaveScene;
@@ -246,7 +246,7 @@ void fn_8020069C(CRope* self)
 }
 
 // Gives the attach node, its place when it is tied, and the state. Returns 0 for a rope without a second point.
-int fn_80200778(CRope* self, S32* node, Vec3f* pos, S32* state)
+int CRope__GetAttachment(CRope* self, S32* node, Vec3f* pos, S32* state)
 {
     if (self->attachFlags & kRopeAttached) {
         *node = self->attachNode;
@@ -258,7 +258,7 @@ int fn_80200778(CRope* self, S32* node, Vec3f* pos, S32* state)
 }
 
 // Ties the attach node to its place again.
-void fn_802007D0(CRope* self)
+void CRope__SetFixedAttach(CRope* self)
 {
     if ((self->attachFlags & kRopeAttached) && self->attachState != kRopeFixed) {
         self->chain.SetControlPos(self->attachNode, self->attachPositions[self->attachNode]);
@@ -269,19 +269,19 @@ void fn_802007D0(CRope* self)
 }
 
 // Ties the attach node to a new place.
-void fn_80200884(CRope* self, const Vec3f* point)
+void CRope__AttachTo(CRope* self, const Vec3f* point)
 {
     if (self->attachFlags & kRopeAttached) {
         self->chain.SetControlPos(self->attachNode, self->attachPositions[self->attachNode]);
         self->chain.SetControlMask(self->attachNode, lbl_80407054);
         self->attachState = kRopeFixed;
         self->motion = kRopeMoving;
-        fn_8020099C(self, point);
+        CRope__LayOutAttached(self, point);
     }
 }
 
 // Lets the attach node follow a position, which has to stay valid.
-void fn_80200950(CRope* self, Vec3f* position)
+void CRope__SetMovingAttach(CRope* self, Vec3f* position)
 {
     if (self->attachFlags & kRopeAttached) {
         self->heldPosition = position;
@@ -296,7 +296,7 @@ static inline float Asinh(float x) { return logf(x + sqrtf(x * x + 1.0f)); }
 
 // Works out where the nodes are when the attach node is tied to a point, and moves the rope there: a catenary from the first node
 // to the point, the rest hanging straight down. If the rope is too short, only the attach node moves.
-void fn_8020099C(CRope* self, const Vec3f* point)
+void CRope__LayOutAttached(CRope* self, const Vec3f* point)
 {
     int i;
     float length = 0.0f;
@@ -305,11 +305,11 @@ void fn_8020099C(CRope* self, const Vec3f* point)
     RopeCatenaryFunction catenary;
     float span = LenXZ(d);
     F32 scale = 1.0f;
-    if (!RopeCatenaryFunction__Setup(&catenary, length, span, Y(d)) || !fn_801B751C(&catenary, &scale, 0.01f, 0.005f, 100)) {
+    if (!RopeCatenaryFunction__Setup(&catenary, length, span, Y(d)) || !MathUtil__FindRootSecant(&catenary, &scale, 0.01f, 0.005f, 100)) {
         if (!self->attachPositions) self->attachPositions = new Vec3f[self->chain.Count()];
         for (i = 0; i < self->chain.Count(); i++) self->attachPositions[i] = self->chain.Pos(i);
         self->attachPositions[self->attachNode] = *point;
-        fn_80200E94(self);
+        CRope__ResetAttach(self);
         return;
     }
     // Horizontal direction.
@@ -341,16 +341,16 @@ void fn_8020099C(CRope* self, const Vec3f* point)
         length += self->chain.RestLength(i);
         self->attachPositions[i].Set(point->x, point->y - length, point->z);
     }
-    fn_80200E94(self);
+    CRope__ResetAttach(self);
 }
 
 // Ties the attach node to its place again and moves all nodes at once.
-void fn_80200E94(CRope* self)
+void CRope__ResetAttach(CRope* self)
 {
     if (self->attachFlags & kRopeAttached) {
         self->chain.SetControlPos(self->attachNode, self->attachPositions[self->attachNode]);
         self->chain.SetControlMask(self->attachNode, lbl_80407054);
-        fn_8024FBB0(&self->chain, self->attachPositions, 10);
+        DynamicBoneChain__SetPositions(&self->chain, self->attachPositions, 10);
         self->attachState = kRopeFixed;
         self->motion = kRopeMoving;
     }
@@ -368,7 +368,7 @@ static inline void StopForces(RopeChain& chain)
 void CRope::Actor_v14()
 {
     if (ts->threads[TS_THREAD_AI]) AdvanceScript(ts, TS_THREAD_AI, (int)(gTime.dt * (float)kScriptTicksPerSecond + 0.5f));
-    if (!fn_80250C20(this) || attachState == kRopeHeld) {
+    if (!CProtagonist__IsUnattached(this) || attachState == kRopeHeld) {
         motion = kRopeMoving;
     } else if (motion != kRopeResting && motion != kRopeSwinging) {
         if (autoSwinger) {
@@ -424,7 +424,7 @@ void CRope::Actor_v14()
                 attachState = kRopeWaitTime;
                 resetTimeLeft = resetTime;
             } else {
-                fn_80200E94(this);
+                CRope__ResetAttach(this);
             }
         } else if (attachState == kRopeWaitTime && ts->info->drawnFrame == lbl_803D6A94[0]) {
             attachState = kRopeWaitLeaveScene;
@@ -438,7 +438,7 @@ void CRope::Actor_v14()
 
 void CRope::Protagonist_v25(F32 dt)
 {
-    if (motion != kRopeResting) fn_8024A03C(&chain);
+    if (motion != kRopeResting) DynamicBoneChain__BeginStep(&chain);
 }
 
 void CRope::Protagonist_v26(F32 dt)
@@ -446,8 +446,8 @@ void CRope::Protagonist_v26(F32 dt)
     hits.count = 0;
     if (motion != kRopeResting) {
         if (attachState == kRopeHeld) chain.SetControlPos(attachNode, *heldPosition);
-        fn_8024AE10(&chain, dt, 0);
-        fn_8020041C(this);
+        DynamicBoneChain__Integrate(&chain, dt, 0);
+        CRope__UpdateBox(this);
     }
 }
 
@@ -457,12 +457,12 @@ void CRope::Protagonist_v27(F32 dt)
         float end = 0.0f;
         float left = resetTimeLeft - dt;
         resetTimeLeft = left;
-        if (!(left > end)) fn_80200E94(this);
+        if (!(left > end)) CRope__ResetAttach(this);
     }
     if (motion != kRopeResting) {
         RopeChain& rope = chain;
         Colliders& shapes = hits;
-        fn_8024C648(&rope, &shapes, 0);
+        DynamicBoneChain__SatisfyConstraints(&rope, &shapes, 0);
         if (rope.nextChain) DynamicBoneChain__CollideAllWithBoxes(rope.nextChain, &shapes);
         DynamicBoneChain__ApplyResults(&rope);
     }
@@ -478,7 +478,7 @@ void CRope::Actor_v16()
 
 void CRope::Actor_v12()
 {
-    if (unk_63C) fn_801BDBF0(&chain.hi, &chain.lo, 0, 0, 2);
+    if (unk_63C) DebugDraw__Box(&chain.hi, &chain.lo, 0, 0, 2);
     if (motion != kRopeResting) {
         CActor::Actor_v12();
         ts->center = obbCenter;

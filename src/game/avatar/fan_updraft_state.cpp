@@ -19,7 +19,7 @@ AvatarMode_36B3A0::AvatarMode_36B3A0(CAvatar* avatar) : AvatarMode(avatar), stat
 // The avatar gets no input in this mode.
 AvatarState* AvatarMode_36B3A0::Begin()
 {
-    fn_8010F194(avatar, 0);
+    CAvatar__SetInputMap(avatar, 0);
     return &state;
 }
 
@@ -40,10 +40,10 @@ AvatarUpdraftFan_36C490::AvatarUpdraftFan_36C490(CAvatar* avatar, AvatarModeUpdr
 
 extern "C" {
 // Input 4 pressed: forward thrust.
-void fn_8011E8A0(AvatarUpdraftFan_36C490* self) { self->unk_1A8 = self->FanUpdraftForwardThrust; }
+void AvatarUpdraftFan__OnThrust(AvatarUpdraftFan_36C490* self) { self->unk_1A8 = self->FanUpdraftForwardThrust; }
 
 // Input 4 released.
-void fn_8011E8AC(AvatarUpdraftFan_36C490* self) { self->unk_1A8 = 0.0f; }
+void AvatarUpdraftFan__OnThrustEnd(AvatarUpdraftFan_36C490* self) { self->unk_1A8 = 0.0f; }
 }
 
 // Registers a setting of the avatar with its default and its range.
@@ -128,7 +128,7 @@ void AvatarUpdraftFan_36C490::TuningChanged()
         a[2][3] = 1.0f; a[2][2] = end; a[2][1] = end * end; a[2][0] = end * end * end;
         a[3][3] = 0.0f; a[3][2] = 1.0f; a[3][1] = 2.0f * peak; a[3][0] = 3.0f * peak * peak;
         c[0] = FanUpdraftBreakpointHorizSpeed; c[1] = FanUpdraftPeakHorizSpeed; c[2] = 0.0f; c[3] = 0.0f;
-        if (fn_801B7434(a[0], c, (int*)perm, scale, 4, 0.0001f)) {
+        if (MathUtil__SolveLinearSystem(a[0], c, (int*)perm, scale, 4, 0.0001f)) {
             float p = FanUpdraftBreakpointHorizPitch;
             float startSlope = (3.0f * c[0] * p + 2.0f * c[1]) * p + c[2];
             float endSlope = (3.0f * c[0] * end + 2.0f * c[1]) * end + c[2];
@@ -178,7 +178,7 @@ static inline void SetClimb(AvatarModeUpdraft* mode, float climb, float timeCons
 }
 
 // The stick: y is the pitch, x the turn rate.
-extern "C" void fn_8011EFE4(AvatarUpdraftFan_36C490* self, float x, float y)
+extern "C" void AvatarUpdraftFan__OnStick(AvatarUpdraftFan_36C490* self, float x, float y)
 {
     SetPitch(self->mode, y * lbl_80406F70, self->FanUpdraftPitchTimeConstant);
     SetYawRate(self->mode, -x * self->FanUpdraftMaxTurnRate, self->FanUpdraftTurnTimeConstant);
@@ -186,14 +186,14 @@ extern "C" void fn_8011EFE4(AvatarUpdraftFan_36C490* self, float x, float y)
 
 void AvatarUpdraftFan_36C490::Begin()
 {
-    fn_8010F194(avatar, &inputs);
-    CActor_SetAnimScriptVarInt((char*)avatar, "underControl", 1, 0);
-    CAvatar_StartAnimation(avatar, 0x1D00, 1, 1, 0, 1);
+    CAvatar__SetInputMap(avatar, &inputs);
+    CActor__SetAnimScriptVarInt((char*)avatar, "underControl", 1, 0);
+    CAvatar__StartAnimation(avatar, 0x1D00, 1, 1, 0, 1);
     LazyValueBase* control = avatar->control;
     S32 on = 1;
     control->Set(&on);
     float thrust;
-    if (fn_80054618(fn_8010F250((char*)avatar), 0, 0)) thrust = FanUpdraftForwardThrust;
+    if (ControllerMap__IsHeld(CAvatar__GetControllerMap((char*)avatar), 0, 0)) thrust = FanUpdraftForwardThrust;
     else thrust = 0.0f;
     unk_1A8 = thrust;
 }
@@ -226,5 +226,5 @@ void AvatarUpdraftFan_36C490::BeginStep(F32 dt)
         if (back) SetSpeed(mode, -speed, FanUpdraftHorizontalTimeConstant);
         else SetSpeed(mode, speed, FanUpdraftHorizontalTimeConstant);
     }
-    fn_80151F18(mode);
+    AvatarModeUpdraft__BeginStep(mode);
 }

@@ -8,13 +8,13 @@ inline RenderEffect::~RenderEffect() {}
 inline RenderBounds::~RenderBounds() {}
 
 extern "C" {
-void fn_802FA97C(WaterPoolSurface* self);
-float fn_802FA9B4(WaterPoolSurface* self, float x, float z);
-void fn_802FAD08(const Segment* seg, const Vec3f* a, const Vec3f* b, const Vec3f* c, Vec3f* hit, F32* best);
-int fn_802FB12C(WaterPoolSurface* self, const Segment* seg, const Vec3f* dir, Vec3f* hit);
-void fn_802FC7C8(WaterPoolSurface* self);
-float fn_802FC844(WaterPoolSurface* self, float x, float z);
-float fn_802FFA9C(WaterPool* self, float time, float x, float z);
+void WaterPoolSurface__FreeInstance(WaterPoolSurface* self);
+float WaterPoolSurface__GetHeight(WaterPoolSurface* self, float x, float z);
+void WaterPoolSurface__CastSegmentTriangle(const Segment* seg, const Vec3f* a, const Vec3f* b, const Vec3f* c, Vec3f* hit, F32* best);
+int WaterPoolSurface__CastLocalSegment(WaterPoolSurface* self, const Segment* seg, const Vec3f* dir, Vec3f* hit);
+void WaterPoolSurface__ClearPhysics(WaterPoolSurface* self);
+float WaterPoolSurface__SamplePhysicsHeight(WaterPoolSurface* self, float x, float z);
+float WaterPool__GetRingHeight(WaterPool* self, float time, float x, float z);
 }
 
 // Returns the vector by value, as the original does.
@@ -28,18 +28,18 @@ static inline void Transform(const Mtx44& m, Vec3f& out, const Vec3f& v)
 
 WaterPoolSurface::~WaterPoolSurface()
 {
-    fn_802FC7C8(this);
-    fn_802FA97C(this);
+    WaterPoolSurface__ClearPhysics(this);
+    WaterPoolSurface__FreeInstance(this);
     if (nodes) MemFree(nodes);
     if (patches) MemFree(patches);
     if (layers) delete[] layers;
-    if (lightTexture) fn_802BF038(lightTexture, 0);
+    if (lightTexture) TexBind__Release(lightTexture, 0);
     if (swells) delete swells;
 }
 
 extern "C" {
 // Frees the instance that shows the surface.
-void fn_802FA97C(WaterPoolSurface* self)
+void WaterPoolSurface__FreeInstance(WaterPoolSurface* self)
 {
     MemFree(self->instance);
     MemFree(self->instanceInfo);
@@ -47,30 +47,30 @@ void fn_802FA97C(WaterPoolSurface* self)
 
 // Height of the water at a point of the unit square. The waves, the noise, the wake, the rings and the physics grid fade out with
 // the fade map; the level of the pool and the swells do not.
-float fn_802FA9B4(WaterPoolSurface* self, float x, float z)
+float WaterPoolSurface__GetHeight(WaterPoolSurface* self, float x, float z)
 {
     float height = 0.0f;
     int count = self->pool->waves.Count();
     for (int i = 0; i < count; i++)
         height += self->pool->waves.At(i)->GetHeight(self->time, x + self->cellX, z + self->cellZ);
-    height += fn_802FFF0C(self->pool, self->time, x + self->cellX, z + self->cellZ);
-    height += fn_802FFDD4(self->pool, self->time, x + self->cellX, z + self->cellZ);
-    height += fn_802FFA9C(self->pool, self->time, x + self->cellX, z + self->cellZ);
-    if (self->usePhysics) height += fn_802FC844(self, x, z);
-    float fade = (float)fn_80003D10((char*)&self->fadeMap, x, z) / 255.0f;
+    height += WaterPool__GetNoiseHeight(self->pool, self->time, x + self->cellX, z + self->cellZ);
+    height += WaterPool__GetWakeHeight(self->pool, self->time, x + self->cellX, z + self->cellZ);
+    height += WaterPool__GetRingHeight(self->pool, self->time, x + self->cellX, z + self->cellZ);
+    if (self->usePhysics) height += WaterPoolSurface__SamplePhysicsHeight(self, x, z);
+    float fade = (float)Bilinear__SampleByteGrid((char*)&self->fadeMap, x, z) / 255.0f;
     height = height * fade + self->pool->level;
-    height += fn_80306524(self, x + self->cellX, z + self->cellZ);
+    height += WaterPoolSurface__GetSwellHeight(self, x + self->cellX, z + self->cellZ);
     return height;
 }
 
 // Nearest hit of a segment in world space with the surface; 0 if there is none.
-int fn_802FAB84(WaterPoolSurface* self, const Segment* seg, Vec3f* hit)
+int WaterPoolSurface__CastSegment(WaterPoolSurface* self, const Segment* seg, Vec3f* hit)
 {
     Segment local;
     Transform(self->toLocal, local.a, seg->a);
     Transform(self->toLocal, local.b, seg->b);
     Vec3f dir = local.b - local.a;
-    return fn_802FB12C(self, &local, &dir, hit);
+    return WaterPoolSurface__CastLocalSegment(self, &local, &dir, hit);
 }
 }
 
@@ -94,7 +94,7 @@ static inline bool HitPlane(const Segment* s, const Vec3f& a, const Vec3f& n, fl
 static inline int EdgeSide(float bx, float bz, float x, float z, float ax, float az)
 {
     float ex = bx - ax, ez = bz - az, dx = x - bx, dz = z - bz;
-    return fn_80237A84(ex * dz - ez * dx);
+    return Triangle__EdgeSign(ex * dz - ez * dx);
 }
 static inline int IsInsideXZ(const Vec3f& a, const Vec3f& b, const Vec3f& c, const Vec3f& p)
 {
@@ -107,7 +107,7 @@ static inline int IsInsideXZ(const Vec3f& a, const Vec3f& b, const Vec3f& c, con
 extern "C" {
 // Segment against a triangle, whose inside is tested in x and z. Keeps the hit if it is nearer than *best (0 to 1 along the
 // segment).
-void fn_802FAD08(const Segment* seg, const Vec3f* a, const Vec3f* b, const Vec3f* c, Vec3f* hit, F32* best)
+void WaterPoolSurface__CastSegmentTriangle(const Segment* seg, const Vec3f* a, const Vec3f* b, const Vec3f* c, Vec3f* hit, F32* best)
 {
     Vec3f normal = TriangleNormal(*a, *b, *c);
     float t;
@@ -154,12 +154,12 @@ static inline void ClampCell(int& i, float count)
     else if ((float)i >= count) i = (int)(count - 1.0f);
 }
 static inline void Swap(int& a, int& b) { int t = a; a = b; b = t; }
-static inline void SetOnWater(WaterPoolSurface* self, Vec3f& p, float x, float z) { p.Set(x, fn_802FA9B4(self, x, z), z); }
+static inline void SetOnWater(WaterPoolSurface* self, Vec3f& p, float x, float z) { p.Set(x, WaterPoolSurface__GetHeight(self, x, z), z); }
 
 extern "C" {
 // Nearest hit of a segment in the unit square with the surface, which is sampled on the finest cells of the quadtree: four
 // triangles in each. The hit is in world space. The clipped segment is not used, all cells around the whole segment are tested.
-int fn_802FB12C(WaterPoolSurface* self, const Segment* seg, const Vec3f* dir, Vec3f* hit)
+int WaterPoolSurface__CastLocalSegment(WaterPoolSurface* self, const Segment* seg, const Vec3f* dir, Vec3f* hit)
 {
     Segment inside;
     if (!((ClipRect*)&self->minX)->Clip(&seg->a, &seg->b, &inside.a, &inside.b)) return 0;
@@ -192,10 +192,10 @@ int fn_802FB12C(WaterPoolSurface* self, const Segment* seg, const Vec3f* dir, Ve
             p[4] = p[3];
             SetOnWater(self, p[3], right, z + size);
             x = right;
-            fn_802FAD08(seg, &p[0], &p[1], &p[2], hit, &best);
-            fn_802FAD08(seg, &p[0], &p[1], &p[4], hit, &best);
-            fn_802FAD08(seg, &p[0], &p[3], &p[4], hit, &best);
-            fn_802FAD08(seg, &p[0], &p[3], &p[2], hit, &best);
+            WaterPoolSurface__CastSegmentTriangle(seg, &p[0], &p[1], &p[2], hit, &best);
+            WaterPoolSurface__CastSegmentTriangle(seg, &p[0], &p[1], &p[4], hit, &best);
+            WaterPoolSurface__CastSegmentTriangle(seg, &p[0], &p[3], &p[4], hit, &best);
+            WaterPoolSurface__CastSegmentTriangle(seg, &p[0], &p[3], &p[2], hit, &best);
         }
         z = farZ;
     }
@@ -222,7 +222,7 @@ extern "C" {
 extern const char lbl_8038B0F8[];   // vtable of WaterWaveGenerator
 
 // ~WaterRingWave
-void fn_802FB7F4(WaterRingWave* self, int flags)
+void WaterRingWave__Destroy(WaterRingWave* self, int flags)
 {
     OFF(const char*, self, 0x28) = lbl_8038B0F8;
     if (flags & 1) delete (char*)self;

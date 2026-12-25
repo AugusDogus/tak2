@@ -9,7 +9,7 @@ extern "C" {
 extern void* const lbl_8036E710[];      // vtable of WeaponDef
 extern void* const lbl_8036A618[];      // vtable of ProjectileWeaponDef
 
-ProjectileWeaponDef* fn_8018321C(ProjectileWeapon* self);
+ProjectileWeaponDef* ProjectileWeapon__GetDef(ProjectileWeapon* self);
 }
 
 inline CRigidBody::~CRigidBody() {}
@@ -40,7 +40,7 @@ static inline void CopyConstruct(WeaponDef* self, const WeaponDef& other)
 }
 
 // Copy constructor.
-extern "C" ProjectileWeaponDef* fn_80182FF0(ProjectileWeaponDef* self, const ProjectileWeaponDef& other)
+extern "C" ProjectileWeaponDef* ProjectileWeaponDef__copy_ctor(ProjectileWeaponDef* self, const ProjectileWeaponDef& other)
 {
     CopyConstruct(self, other);
     OFF(void* const*, self, 0x48) = lbl_8036A618;
@@ -59,9 +59,9 @@ int ProjectileWeaponDef::GetKind() { return kWeaponProjectile; }
 
 ProjectileWeapon::~ProjectileWeapon() {}
 
-float ProjectileWeapon::GetDamage() { return fn_8018321C(this)->missile.damage; }
+float ProjectileWeapon::GetDamage() { return ProjectileWeapon__GetDef(this)->missile.damage; }
 
-float ProjectileWeapon::GetForce() { return fn_8018321C(this)->missile.force; }
+float ProjectileWeapon::GetForce() { return ProjectileWeapon__GetDef(this)->missile.force; }
 
 // The definition as the class it has in this weapon.
-extern "C" ProjectileWeaponDef* fn_8018321C(ProjectileWeapon* self) { return (ProjectileWeaponDef*)(WeaponDef*)self->def; }
+extern "C" ProjectileWeaponDef* ProjectileWeapon__GetDef(ProjectileWeapon* self) { return (ProjectileWeaponDef*)(WeaponDef*)self->def; }

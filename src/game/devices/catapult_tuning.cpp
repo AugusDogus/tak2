@@ -5,49 +5,49 @@
 #include "game/vehicle.h"
 
 extern "C" {
-void AddRecord(SurfacePairTable* table, SurfaceRecord* record) asm("fn_801CEB18");
-int SetTypes(WheelSurfaceTable* table, NameTable* rows, NameTable* columns) asm("fn_800EDBE8");
+void AddRecord(SurfacePairTable* table, SurfaceRecord* record) asm("TableSet__AddRecord");
+int SetTypes(WheelSurfaceTable* table, NameTable* rows, NameTable* columns) asm("WheelSurfaceTable__SetTypes");
 void AllocateRecords(SurfacePairTable* table) asm("TableSet__NotifyBeginLoad");
-int ReadTable(SurfacePairTable* table, const char* path) asm("fn_801CE6D4");
+int ReadTable(SurfacePairTable* table, const char* path) asm("TableSet__ReadFile");
 // Finds the type called `name`. If there is none it returns `type`, or the first kinetic type, and puts the name of that into `name`.
-int ResolveSurface(CSurfaceTable* types, char* name, int type, int size) asm("fn_80257444");
+int ResolveSurface(CSurfaceTable* types, char* name, int type, int size) asm("SurfaceType__ResolveKineticName");
 int ResolveName(NameTable* types, const char* name, int type, int size) asm("EnumTable__ResolveName");
 
-void OpenSection(CConsole* console, const char* section) asm("fn_801C1D78");
-void SetSectionFile(CConsole* console, const char* section, const char* file) asm("fn_801C211C");
-void ReadSection(CConsole* console, const char* section) asm("CConsole_ExecVarFile");
-int BindString(CConsole* console, const char* section, const char* name, char* value, int size, int, int, int) asm("fn_801C307C");
-int BindVector(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("fn_801C3164");
+void OpenSection(CConsole* console, const char* section) asm("CmdCon__RemoveContext");
+void SetSectionFile(CConsole* console, const char* section, const char* file) asm("CmdCon__SetContextScriptPath");
+void ReadSection(CConsole* console, const char* section) asm("CConsole__ExecVarFile");
+int BindString(CConsole* console, const char* section, const char* name, char* value, int size, int, int, int) asm("VarString__Create");
+int BindVector(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
 
-void fn_800E99CC(WheelSurfaceRecord* self);
-void fn_800EA024(WheelParticleRecord* self);
+void WheelSurfaceRecord__CopyNames(WheelSurfaceRecord* self);
+void WheelParticleRecord__CopyNames(WheelParticleRecord* self);
 
 // Constructor. The first catapult loads the tyre tables.
-CatapultTuning* fn_800E84FC(CatapultTuning* self)
+CatapultTuning* CatapultTuning__ctor(CatapultTuning* self)
 {
     if (!lbl_804050D8) {
-        lbl_80406430 = (NameTable*)fn_801CE078(operator new(sizeof(SurfaceTypeTable)));
+        lbl_80406430 = (NameTable*)NameList__Construct(operator new(sizeof(SurfaceTypeTable)));
         lbl_80406434 = new WheelSurfaceTable;
         lbl_804050DC = lbl_80406438 = new WheelSurfaceRecord;
         lbl_804050E0 = lbl_8040643C = new WheelParticleRecord;
-        fn_801CE17C((char*)lbl_80406430, "tables\\WhlType.tbl");
+        NameList__Load((char*)lbl_80406430, "tables\\WhlType.tbl");
         AddRecord(lbl_80406434, lbl_80406438);
         AddRecord(lbl_80406434, lbl_8040643C);
         SetTypes(lbl_80406434, lbl_80406430, gSurfaces);
         AllocateRecords(lbl_80406434);
         ReadTable(lbl_80406434, "tables\\WhlSurf.tbd");
-        fn_800E99CC(lbl_80406438);
-        fn_800EA024(lbl_8040643C);
+        WheelSurfaceRecord__CopyNames(lbl_80406438);
+        WheelParticleRecord__CopyNames(lbl_8040643C);
     }
     lbl_804050D8++;
     return self;
 }
 
 // Destructor. The last catapult frees the tyre tables.
-void fn_800E85F0(CatapultTuning* self, int flags)
+void CatapultTuning__dtor(CatapultTuning* self, int flags)
 {
     if (lbl_804050D8 == 1) {
-        if (lbl_80406430) fn_801CE098((char*)lbl_80406430, 3);
+        if (lbl_80406430) NameList__Destroy((char*)lbl_80406430, 3);
         delete lbl_80406434;
         delete lbl_80406438;
         delete lbl_8040643C;
@@ -57,7 +57,7 @@ void fn_800E85F0(CatapultTuning* self, int flags)
 }
 
 // Sets the default values.
-void fn_800E86E0(CatapultTuning* self)
+void CatapultTuning__SetDefaults(CatapultTuning* self)
 {
     self->collisionWidth = 2.8f;
     self->collisionFrontLength = 1.8f;
@@ -121,7 +121,7 @@ void fn_800E86E0(CatapultTuning* self)
 }
 
 // Binds the settings to the console section "catapult" and reads them from the file "<prefix>catapult".
-void fn_800E88D0(CatapultTuning* self, const char* prefix)
+void CatapultTuning__Load(CatapultTuning* self, const char* prefix)
 {
     char section[] = "catapult";
     char file[128];
@@ -134,7 +134,7 @@ void fn_800E88D0(CatapultTuning* self, const char* prefix)
     OpenSection(gConsole, section);
     SetSectionFile(gConsole, section, file);
     VarToggle__Create(gConsole, section, "Set", &self->set, -1, 0);
-#define BIND_FLOAT(name, field) CConsole_BindFloat(1.0f, gConsole, section, name, &self->field, 0, 0, -1, 0)
+#define BIND_FLOAT(name, field) CConsole__BindFloat(1.0f, gConsole, section, name, &self->field, 0, 0, -1, 0)
 #define BIND_VECTOR(name, field) BindVector(gConsole, section, name, &self->field, 0, 0, -1, 0)
 #define BIND_STRING(name, field) BindString(gConsole, section, name, self->field, sizeof(self->field), 0, -1, 0)
     BIND_FLOAT("CollisionWidth", collisionWidth);
@@ -202,7 +202,7 @@ void fn_800E88D0(CatapultTuning* self, const char* prefix)
 void fn_800E930C(CatapultTuning* self) {}
 
 // Looks up the surface type of the body.
-int fn_800E9310(CatapultTuning* self)
+int CatapultTuning__ResolveBodySurface(CatapultTuning* self)
 {
     int type = ResolveSurface(gSurfaces, self->bodySurface, self->bodySurfaceId, sizeof(self->bodySurface));
     self->bodySurfaceId = type;
@@ -210,14 +210,14 @@ int fn_800E9310(CatapultTuning* self)
 }
 
 // Looks up the surface type of the undercarriage, which always has the name "Undercarriage".
-int fn_800E9350(CatapultTuning* self)
+int CatapultTuning__ResolveUndercarriageSurface(CatapultTuning* self)
 {
     char name[20] = "Undercarriage";
     return self->undercarriageSurfaceId = ResolveSurface(gSurfaces, name, self->undercarriageSurfaceId, sizeof(name));
 }
 
 // Looks up the tread of an axle in the tyre table.
-int fn_800E93D0(CatapultTuning* self, int axle)
+int CatapultTuning__ResolveTread(CatapultTuning* self, int axle)
 {
     int tread = ResolveName(lbl_80406430, self->axle[axle].Tread(), self->axle[axle].treadId, sizeof(self->axle[axle].tread));
     self->axle[axle].treadId = tread;

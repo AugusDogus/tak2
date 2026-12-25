@@ -35,7 +35,7 @@ public:
     Vec3f lo;                       // 0x1C box around the links
     Vec3f hi;                       // 0x28
 
-    BoneChain() asm("fn_8023E714");
+    BoneChain() asm("BoneChain__ctor_8023E714");
     virtual ~BoneChain();                                       // slot 0, 0x8023E73C
     virtual int ClearBones();                                   // slot 1, 0x8023E7CC: also after an error, returns 0
     virtual int AllocateBones(int n);                           // slot 2, 0x8023E884
@@ -150,7 +150,7 @@ public:
     Mtx44 boxInverse;               // 0x138
     F32 constraintScale;            // 0x178 tunable
 
-    DynamicBoneChain() asm("fn_80248CD0");
+    DynamicBoneChain() asm("DynamicBoneChain__Construct");
     virtual ~DynamicBoneChain();                                // slot 0, 0x80248D1C
     virtual int ClearBones();                                   // slot 1, 0x80248D70
     virtual int AllocateBones(int n);                           // slot 2, 0x80248DB8
@@ -196,7 +196,7 @@ public:
     GP(Colliders) colliders;        // 0x184
     S32 disabled;                   // 0x188
 
-    ModelBoneChain() asm("fn_8023A170");
+    ModelBoneChain() asm("BoneChain__ctor_8023A170");
     virtual ~ModelBoneChain();                                  // slot 0, 0x8023A1C0
     virtual int HasName(const char* name);                      // slot 5, 0x8023A6E8: also asks the next chain
 
@@ -302,7 +302,7 @@ public:
     U32 indicator;          // 0xC0 effect at the transfer point; id of an Emitter
     Vec3f transferPos;              // 0xC4
 
-    ZiplineChain() asm("fn_800AEB94");
+    ZiplineChain() asm("ZiplineChain__ctor");
     virtual ~ZiplineChain();                                    // slot 0, 0x800AEBDC
     virtual int ClearBones();                                   // slot 1, 0x800AEC4C
 
@@ -368,8 +368,8 @@ struct ClothDef {
     U16 linkCount;                  // 0x2E
     U16 pointCount;                 // 0x30
     U16 meshCount;                  // 0x32
-    U16 lodVertex;                  // 0x34 its place selects the level of detail (fn_80279C40)
-    U16 windVertex;                 // 0x36 the wind is taken at its place (fn_8027A6C0)
+    U16 lodVertex;                  // 0x34 its place selects the level of detail (SecondaryModel__Update)
+    U16 windVertex;                 // 0x36 the wind is taken at its place (SecondaryModel__Simulate)
     char name[0x20];                // 0x38
 
     const Vec3f& Pos(int i) const { return verts[i].pos; }
@@ -458,7 +458,7 @@ struct SecondaryModel : public RenderEffect {
     virtual void InitBounds(Instance* inst);                            // slot 5, 0x8027BA50
     virtual Aabb* GetBox();                                             // slot 6, 0x802B1654
 
-    Vec3f* RestPos(int i) asm("fn_802B165C");                           // callbacks for the normal of a vertex
+    Vec3f* RestPos(int i) asm("SecondaryModel__GetRestPosition");                           // callbacks for the normal of a vertex
     Vec3f* CurPos(int i) asm("SecondaryModel__GetVertexPosition");
     Vec3f& Next(int i) { return verts[i].next; }
     Vec3f& Vel(int i) { return verts[i].vel; }

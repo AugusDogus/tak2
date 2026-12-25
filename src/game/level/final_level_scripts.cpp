@@ -74,11 +74,11 @@ extern S32 lbl_80405F88;                // random seed
 extern const F32 kTwoPi asm("lbl_80406F6C");    // must be const, unlike in math/geom.h
 
 CSimple* CreateActor(const char* type, const char* model, const char*, const char* script, const Vec3f* pos, int visibilitySet, float yaw)
-    asm("fn_80099780");
+    asm("Simple__CreateFromType");
 CMissile* FireMissile(WeaponDef* def, const Mtx33* rot, const Vec3f* pos, const Vec3f* velocity, const Vec3f* spin, CActor* owner,
-                      Weapon* weapon, int, CActor* target) asm("fn_80080810");
-Weapon* CFighter_GetWeapon(CActor* fighter, int weapon) asm("fn_800939CC");
-int PlaySound3D(const char* name, CActor* actor, float volume, float, int) asm("Sfx_Play3D");
+                      Weapon* weapon, int, CActor* target) asm("ProjectileWeaponDef__FireMissile");
+Weapon* CFighter_GetWeapon(CActor* fighter, int weapon) asm("CFighter__SelectWeapon");
+int PlaySound3D(const char* name, CActor* actor, float volume, float, int) asm("Sfx__Play3D");
 void SetScriptPointer(ts_Actor* ts, int thread, const char* name, void* value) asm("ts_SetVarInt");
 }
 
@@ -102,7 +102,7 @@ static inline int HasPath(const PathFollower& follower) {
 }
 static inline void FollowPoints(CFloater* floater, Vec3f* points, int count) {
     PathFollower& follower = *floater;
-    fn_801FF6BC(&follower, points, count, 0);
+    PathFollower__SetPathFromPoints(&follower, points, count, 0);
     floater->followingPath = HasPath(follower);
 }
 static inline void SetPathSpeed(CFloater* floater, float speed) {
@@ -194,11 +194,11 @@ void Simple__GetModelName(ts_Actor* ts, int thread) {
 void Avatar__SetTrampBounceCamera() {
     CAvatar* avatar = gWorld->GetPlayer(0);
     avatar->tripFlags |= 2;
-    FollowCamera* camera = (FollowCamera*)CameraList_Find(&avatar->camera->stack, kFollowCam);
+    FollowCamera* camera = (FollowCamera*)CameraList__Find(&avatar->camera->stack, kFollowCam);
     TrampolineCopy trampoline;
-    fn_8000FC28(&trampoline, &((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
+    AvatarRoamTrampoline__CopyConstruct(&trampoline, &((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
     trampoline.savedCameraDistance = camera->defaultHeight;
-    fn_800FE834(camera, 0, 5.0f);
+    FollowCamera__SetHeight(camera, 0, 5.0f);
 }
 
 // Moves the second point of the eagle's path to 0.2 above its target when the target has moved.
@@ -215,12 +215,12 @@ void Eagle__AdjustPath(ts_Actor* ts, int thread) {
     u->z = 0.0f;
     u->y = 1.0f;
     Vec3f aim;
-    fn_800B59C8(target, &aim);
+    CEnemy__GetAimPoint(target, &aim);
     Vec3f d = *point - aim;
     if (d.Length() > 0.001f) {
         *point = aim + *u * 0.2f;
-        fn_8026E158(path);
-        fn_8026E8F4(path);
+        SplinePath__BuildSegments(path);
+        BezierPath__MeasureSegments(path);
     }
     int result = 0;
     float distance = follower.distance;
@@ -237,11 +237,11 @@ void Eagle__DirectionalAttachActor(ts_Actor* ts, int thread) {
     int owned;
     char* boneName = ts_PopString(ts, thread, &owned);
     U8 bone;
-    CActor_GetBoneMatrix(self, boneName, &bone);
+    CActor__GetBoneMatrix(self, boneName, &bone);
     Vec3f aim;
-    fn_800B59C8(actor, &aim);
+    CEnemy__GetAimPoint(actor, &aim);
     SetCarrierDelta(actor, actor->pos - aim);
-    fn_80208F18(actor, self, bone, 1.0f);
+    CSimple__SetCarrier(actor, self, bone, 1.0f);
     if (owned && boneName) delete[] boneName;
 }
 
@@ -263,10 +263,10 @@ void Eagle__Create() {
     Vec3f start;
     Vec3f aim;
     Vec3f end;
-    fn_801CA8D4(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_AIM_TARGET, &query, 0);
+    CEventDispatcher__SendToAll(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_AIM_TARGET, &query, 0);
     CActor* target = query.found;
     if (target) {
-        fn_800B59C8(target, &aim);
+        CEnemy__GetAimPoint(target, &aim);
     } else {
         float yaw = Atan2(-gCameraMgr->rot.m[6], -gCameraMgr->rot.m[8]);
         Mtx33 heading;
@@ -296,13 +296,13 @@ void Eagle__Create() {
         end = aim + -side * 15.0f;
     }
     CFloater* eagle = (CFloater*)CreateActor("SpiritEagle", "SpiritEagle", "", "environ\\spiriteagle\\spiriteagle.adb", &start, -1, 0.0f);
-    fn_80206BCC(eagle, 0.0f);
-    fn_80206BE4(eagle, 0.7f, 1.5f, 0);
+    CSimple__SetAlpha(eagle, 0.0f);
+    CSimple__AlphaToTarget(eagle, 0.7f, 1.5f, 0);
     eagle->excludeMask.v = kLayerAll.v;
-    fn_802062E4(eagle, &aim, 0.0f, 0.0f);
-    fn_80204A04(eagle);
+    CSimple__RotateToFaceTarget(eagle, &aim, 0.0f, 0.0f);
+    CSimple__RunAIScript(eagle);
     PlaySound3D("eagle_screach", eagle, 1.0f, 0.0f, 0);
-    if (target) CEventDispatcher_SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_EAGLE_ATTACK, 0, eagle, target);
+    if (target) CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_EAGLE_ATTACK, 0, eagle, target);
     // The path goes through points 0, 3 and 6; the others are the handles of the curves between them.
     Vec3f path[7];
     memset(path, 0, sizeof(path));
@@ -334,9 +334,9 @@ void Avatar__StopSpiritAttack() {
     CAvatar* avatar = gWorld->GetPlayer(0);
     switch (gGame->guise) {
     case 0: break;
-    case SPIRIT_DRAGON: fn_801195CC((char*)avatar); break;
-    case SPIRIT_PIRANHA: fn_801196B0((char*)avatar); break;
-    case SPIRIT_EAGLE: fn_80119740((char*)avatar); break;
+    case SPIRIT_DRAGON: CAvatar__StopDragonAttack((char*)avatar); break;
+    case SPIRIT_PIRANHA: CAvatar__StopPiranhaAttack((char*)avatar); break;
+    case SPIRIT_EAGLE: CAvatar__StopEagleAttack((char*)avatar); break;
     }
 }
 
@@ -346,11 +346,11 @@ void Simple__OtherSimpleAlphaToTarget(ts_Actor* ts, int thread) {
     float alpha = ts_PopFloat(ts, thread);
     float seconds = ts_PopFloat(ts, thread);
     int die = ts_PopInt(ts, thread) != 0;
-    fn_80206BE4(actor, alpha, seconds, die);
+    CSimple__AlphaToTarget(actor, alpha, seconds, die);
 }
 
 void FakeCredits__Roll() {
-    fn_80057F5C(&gWorld->banner);
+    ScrollingBanner__Start(&gWorld->banner);
 }
 
 // Fires a slow missile straight up from a point. Arguments: fighter that owns it, position.
@@ -372,7 +372,7 @@ void Tlaloc__FireGroundLightning(ts_Actor* ts, int thread) {
     v->x = 0.0f;
     v->y = 13.0f;
     v->z = 0.0f;
-    fn_800939A8(fighter, kWeaponGroundLightning);
+    CFighter__AddWeapon(fighter, kWeaponGroundLightning);
     Weapon* weapon = CFighter_GetWeapon(fighter, kWeaponGroundLightning);
     WeaponDef* def = weapon->def;
     pos.Set(x, y, z);
@@ -394,9 +394,9 @@ void Tlaloc__GroundPound(ts_Actor* ts, int thread) {
     float radius = 20.0f;
     blast.radius = radius;
     blast.power = 0.5f;
-    fn_801CA8D4(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST, &blast, actor);
+    CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST, &blast, actor);
     Vec3f pos = actor->pos;
-    fn_80215348(0.6f, 0.25f, radius, 3.0f, 15.0f, gCameraMgr, &pos);
+    CCameraMgr__ShakeFrom(0.6f, 0.25f, radius, 3.0f, 15.0f, gCameraMgr, &pos);
 }
 
 // Pushes whether the avatar carries the dream shaker: in the levels from the moon juju to the fortress, and in the
@@ -436,12 +436,12 @@ void Avatar__ExitProne(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
     if (avatar->mode == AVATAR_MODE_ROAM) {
         AvatarMode** modes = avatar->modes;
-        if (fn_8013D230(modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_WALL_SPLAT) fn_80130734(modes[AVATAR_MODE_ROAM]);
+        if (AvatarModeRoam__GetStateId(modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_WALL_SPLAT) AvatarModeRoam__StartStandard(modes[AVATAR_MODE_ROAM]);
     }
 }
 
 // Arguments: avatar, attack. Attack 0 needs a power level above 6, attack 1 one above 3. Both need an inventory that
-// passes fn_8011A730, and the script flag 0x40000, which is set when the juju for the attack has been taken.
+// passes AvatarInventory__WantsPower, and the script flag 0x40000, which is set when the juju for the attack has been taken.
 void IsJujuAttackAvailable(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
     int available;
@@ -455,7 +455,7 @@ void IsJujuAttackAvailable(ts_Actor* ts, int thread) {
     default:
         goto no;
     }
-    if (fn_8011A730(avatar->inventory) == 0) goto no;
+    if (AvatarInventory__WantsPower(avatar->inventory) == 0) goto no;
     available = 1;
     if (!(avatar->ts->scriptFlags & 0x40000)) {
     no:
@@ -468,7 +468,7 @@ void IsJujuAttackAvailable(ts_Actor* ts, int thread) {
 void Avatar__PlayVoiceOver(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    if (!(gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME)) fn_8003371C(&gVoiceOver, name, 0);
+    if (!(gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME)) VoiceOverDB__Play(&gVoiceOver, name, 0);
     if (owned && name) delete[] name;
 }
 }

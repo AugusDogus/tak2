@@ -18,49 +18,49 @@ extern S32 lbl_80404EE8;
 extern S32 lbl_80404F00;                // the loading screen is up
 extern F32 lbl_803A9394[];              // far clip distance
 
-void fn_8006CB7C(CWorld* self, int player);
-void fn_8006CBE0(CWorld* self, int player);
-void fn_8006D520(CWorld* self, int restart);
-void fn_8006E1B8(int line, const char* text);
+void CWorld__ApplyLighting(CWorld* self, int player);
+void CWorld__RespawnPlayer(CWorld* self, int player);
+void CWorld__StartMusic(CWorld* self, int restart);
+void DebugOverlay__SetLine(int line, const char* text);
 
 // Like CCollisionMgr::Cast, but only with the actors of a list and the static world.
 void CastAtActors(CCollisionMgr* collision, PooledListChunk* out, MarkPool* pool, CStageEntity* query, ActorList* actors,
-                  ActorListNode* first) asm("fn_8021D828");
+                  ActorListNode* first) asm("CCollisionMgr__CastList");
 // Draws a cross and the normal at a point; the colours are for the front, the back and the cross.
-void DrawPoint(const Vec3f* pos, const Vec3f* normal, int front, int back, int cross, float size) asm("fn_801BE16C");
+void DrawPoint(const Vec3f* pos, const Vec3f* normal, int front, int back, int cross, float size) asm("DebugDraw__SurfacePoint");
 // Position and heading at the door that the entry names.
-void FindDoor(GP(void)* entry, Vec3f* pos, F32* heading) asm("fn_80054B94");
+void FindDoor(GP(void)* entry, Vec3f* pos, F32* heading) asm("PersistentData__GetWarpPosition");
 
 // The menus of the level, and the title screen of the main menu world.
-void fn_8006B2F0(CWorld* self) {
+void CWorld__UpdateMenus(CWorld* self) {
     self->hud->PollInput();
     if (self->setup->state == SETUP_RETURN_TO_MENU && self->setup->level == LEVEL_INTRO) {
         self->setup->state = SETUP_MAIN_MENU;
-        fn_80066AC8(self, 0);
-        TitleScreen* title = (TitleScreen*)fn_8005F8AC();
+        CWorld__SetPlayerControl(self, 0);
+        TitleScreen* title = (TitleScreen*)MenuPage__GetFirst();
         if (title) title->TitleScreen_v126();
     }
     if (self->setup->state == SETUP_TITLE || self->setup->state == SETUP_TITLE_CLOSING) {
         if (!lbl_80404EE4 && !lbl_80404EE8) {
-            if (fn_8003D2E8(0)) {
-                TitleScreen* title = (TitleScreen*)fn_8005F8AC();
+            if (MenuInput__JoinPressed(0)) {
+                TitleScreen* title = (TitleScreen*)MenuPage__GetFirst();
                 if (title) {
                     self->setup->state = SETUP_TITLE_CLOSING;
-                    fn_80066AC8(self, 0);
+                    CWorld__SetPlayerControl(self, 0);
                     title->TitleScreen_v126();
                 }
             }
-            if (self->setup->state == SETUP_TITLE) fn_80066AC8(self, 0);
+            if (self->setup->state == SETUP_TITLE) CWorld__SetPlayerControl(self, 0);
         } else if (self->setup->state == SETUP_TITLE) {
-            fn_80066AC8(self, 0);
+            CWorld__SetPlayerControl(self, 0);
             if (lbl_80404EE4 || lbl_80404EE8) self->setup->state = SETUP_TITLE_CLOSING;
-            TitleScreen* title = (TitleScreen*)fn_8005F8AC();
+            TitleScreen* title = (TitleScreen*)MenuPage__GetFirst();
             if (title) title->TitleScreen_v126();
         }
     }
 }
 
-// Not zero would keep fn_8006B2F0 from running.
+// Not zero would keep CWorld__UpdateMenus from running.
 int fn_8006B484(CWorld* self) { return 0; }
 }
 
@@ -191,7 +191,7 @@ static inline int CastRay(ProbeLineQuery& query, RayHit& hit) {
 // The debug probes. debugRayTest: what the camera looks at, as text in the debug overlay and as a cross at the point.
 // debugBoxTest: what is in a box of 10 units, 5 units before the camera: 1 to 3 draw all contacts of different entities,
 // 4 the triangles of the first contact.
-extern "C" void fn_8006B48C(CWorld* self) {
+extern "C" void CWorld__DebugProbes(CWorld* self) {
     int hit = 0;
     if (self->debugRayTest) {
         Vec3f back;
@@ -203,23 +203,23 @@ extern "C" void fn_8006B48C(CWorld* self) {
         hit = CastRay(q, h);
         if (hit) {
             int surface;
-            fn_8006E1B8(3, CMenuItem_Printf("ColXYZ: %.1f %.1f %.1f", h.pos.x, h.pos.y, h.pos.z));
+            DebugOverlay__SetLine(3, CMenuItem__Printf("ColXYZ: %.1f %.1f %.1f", h.pos.x, h.pos.y, h.pos.z));
             if (h.actor) {
                 surface = ((ActorInterface*)(CollisionInterface*)h.actor->collision)->ActorInterface_v11(h.pos, -h.normal, -1);
-                fn_8006E1B8(5, CMenuItem_Printf("Actor: %s", h.actor->ts->info->name));
+                DebugOverlay__SetLine(5, CMenuItem__Printf("Actor: %s", h.actor->ts->info->name));
                 Vec3f rot;
-                fn_8020EB48(&h.actor->ts->mtx, &rot);
+                Matrix__ToEulerAngles(&h.actor->ts->mtx, &rot);
                 Vec3f pos = h.actor->ts->mtx.Pos();
-                fn_8006E1B8(1, CMenuItem_Printf("ACTOR pos[XYZ]: %.3f  %.3f  %.3f", pos.x, pos.y, pos.z));
-                fn_8006E1B8(2, CMenuItem_Printf("ACTOR rot[XYZ]: %.3f  %.3f  %.3f", rot.x, rot.y, rot.z));
+                DebugOverlay__SetLine(1, CMenuItem__Printf("ACTOR pos[XYZ]: %.3f  %.3f  %.3f", pos.x, pos.y, pos.z));
+                DebugOverlay__SetLine(2, CMenuItem__Printf("ACTOR rot[XYZ]: %.3f  %.3f  %.3f", rot.x, rot.y, rot.z));
             } else {
                 surface = h.surface;
-                fn_8006E1B8(5, CMenuItem_Printf("Static collision data"));
-                fn_8006E1B8(1, CMenuItem_Printf(" "));
-                fn_8006E1B8(2, CMenuItem_Printf(" "));
+                DebugOverlay__SetLine(5, CMenuItem__Printf("Static collision data"));
+                DebugOverlay__SetLine(1, CMenuItem__Printf(" "));
+                DebugOverlay__SetLine(2, CMenuItem__Printf(" "));
             }
-            if (surface == 0xFF) fn_8006E1B8(4, CMenuItem_Printf("Material: %s", "Invalid Surface"));
-            else fn_8006E1B8(4, CMenuItem_Printf("Material: %s", gSurfaces->GetEntryName(surface)));
+            if (surface == 0xFF) DebugOverlay__SetLine(4, CMenuItem__Printf("Material: %s", "Invalid Surface"));
+            else DebugOverlay__SetLine(4, CMenuItem__Printf("Material: %s", gSurfaces->GetEntryName(surface)));
             DrawPoint(&h.pos, &h.normal, 5, 1, 3, 1.0f);
         }
     }
@@ -263,35 +263,35 @@ extern "C" void fn_8006B48C(CWorld* self) {
             PooledListChunk* result = gCollision->Find((CStageEntity*)&q);
             if (result) {
                 MeshFaces* faces = &((AabbMeshPair*)(CollisionPair*)Contact::First(result)->touches->pair)->touching;
-                fn_80237434(faces, 1);
-                fn_802374D4(faces, 5);
+                MeshFaces__DebugDrawEdges(faces, 1);
+                MeshFaces__DebugDrawNormals(faces, 5);
             }
             break;
         }
         }
-        fn_802367E4(&gCollision->terrainShape);
+        MeshShape__DebugDrawTriangles(&gCollision->terrainShape);
     }
 }
 
 extern "C" {
 // Registers the weapons.
-int fn_8006CAD8(CWorld* self) { return fn_800748CC((char*)&self->weapons); }
+int CWorld__LoadWeapons(CWorld* self) { return WeaponRegistry__AddLevelWeapons((char*)&self->weapons); }
 
 // Scene callback, before a view is drawn: switches to the light of that view.
-int fn_8006CAFC(CWorld* self) {
+int CWorld__SelectViewLighting(CWorld* self) {
     int view = lbl_803D6A44[0]->handle;
     int count = self->numViews;
     int i = 0;
     while (i < count && self->views[i] != view) i++;
     if (i == self->numViews) return 1;
-    fn_8006CB7C(self, i);
+    CWorld__ApplyLighting(self, i);
     return 1;
 }
 
 // Uses the light settings of view i.
-void fn_8006CB7C(CWorld* self, int i) {
+void CWorld__ApplyLighting(CWorld* self, int i) {
     if (self->viewLighting[i] != self->currentLighting) {
-        fn_802F7BEC((char*)&self->lighting[self->viewLighting[i]], 1);
+        WorldLighting__Apply((char*)&self->lighting[self->viewLighting[i]], 1);
         self->currentLighting = self->viewLighting[i];
     }
 }
@@ -316,24 +316,24 @@ static inline int HasEntry(const PersistentData& data) { int r = 1; if (data.unk
 
 // Puts a player into the level: at the door it comes through, or at its last safe place with at least 75 % health and full
 // juju. Resets its cameras, chooses the one of the level, and fades in unless the loading screen is up.
-extern "C" void fn_8006CBE0(CWorld* self, int i) {
+extern "C" void CWorld__RespawnPlayer(CWorld* self, int i) {
     if (HasEntry(gGame->persistentData)) {
         FindDoor((GP(void)*)&gGame->persistentData, &self->startPos[i], &self->startRot[i]);
         gGame->persistentData.unk_0000 = 0;
-        fn_80111894(self->players[i], &self->startPos[i], self->startRot[i]);
+        CAvatar__PlaceAt(self->players[i], &self->startPos[i], self->startRot[i]);
         self->banjoCameras[i].BanjoCamera_v05(0);
-        fn_800FC350(&self->followCameras[i]);
-        fn_80104D2C(&self->boardCameras[i]);
+        FollowCamera__Reset(&self->followCameras[i]);
+        BoardCamera__Reset(&self->boardCameras[i]);
         PlayerCamera(i)->SetMode(kFollowCam);
     } else {
-        if (!fn_80111714(self->players[i])) fn_80111894(self->players[i], &self->startPos[i], self->startRot[i]);
+        if (!CAvatar__ReturnToSafePlace(self->players[i])) CAvatar__PlaceAt(self->players[i], &self->startPos[i], self->startRot[i]);
         int dead = self->players[i]->health == 0.0f;
-        fn_80115A54(self->players[i], Max(self->players[i]->health, self->players[i]->maxHealth * 0.75f));
+        CAvatar__SetHealth(self->players[i], Max(self->players[i]->health, self->players[i]->maxHealth * 0.75f));
         if (dead && !(gLevels[self->setup->level].flags & LEVEL_DINKY_GAME)) gWorld->hud->ShowHealth(0);
         self->players[i]->inventory->slots[AVATAR_ITEM_JUJU].max = self->players[i]->inventory->slots[AVATAR_ITEM_JUJU].amount = 1000.0f;
-        fn_80111B00(self->players[i]);
+        CAvatar__CallMode_v04(self->players[i]);
         self->banjoCameras[i].BanjoCamera_v05(0);
-        fn_800FC350(&self->followCameras[i]);
+        FollowCamera__Reset(&self->followCameras[i]);
         switch (self->setup->level) {
         case LEVEL_ST1RR1:
         case LEVEL_ST1RR2:
@@ -348,7 +348,7 @@ extern "C" void fn_8006CBE0(CWorld* self, int i) {
             PlayerCamera(i)->SetMode(kBoardCam);
             break;
         case LEVEL_D_FROGGER:
-            fn_8011B9B8(self->players[i]->inventory, AVATAR_ITEM_FROG, 0, 1.0f);
+            AvatarInventory__AddItem(self->players[i]->inventory, AVATAR_ITEM_FROG, 0, 1.0f);
             self->players[i]->inventory->unk_208 = AVATAR_ITEM_FROG;
             PlayerCamera(i)->SetMode(kFollowCam);
             break;
@@ -381,14 +381,14 @@ extern "C" void fn_8006CBE0(CWorld* self, int i) {
         int view = 0;
         if (IsSplitScreen(self->setup->level)) view = self->views[i];
         if (!gGame->IsTwoPlayerLevel(self->setup->level) || IsSplitScreen(self->setup->level)) {
-            if (self->setup->level == LEVEL_ARENA) fn_80299610(2, 0, view);
-            else fn_80299610(CPersistentData_GetInt((char*)&gGame->persistentData, "last_fade"), 0, view);
+            if (self->setup->level == LEVEL_ARENA) Fade__StartInPreset(2, 0, view);
+            else Fade__StartInPreset(CPersistentData__GetInt((char*)&gGame->persistentData, "last_fade"), 0, view);
         }
     }
 }
 
 // Puts all players into the level and starts its music.
-extern "C" void fn_8006D18C(CWorld* self) {
-    for (unsigned i = 0; i < self->numPlayers; i++) fn_8006CBE0(self, i);
-    fn_8006D520(self, 1);
+extern "C" void CWorld__RespawnPlayers(CWorld* self) {
+    for (unsigned i = 0; i < self->numPlayers; i++) CWorld__RespawnPlayer(self, i);
+    CWorld__StartMusic(self, 1);
 }

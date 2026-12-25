@@ -16,13 +16,13 @@ extern "C" {
 extern Vec3f lbl_803D60DC[8];       // corners of the projected light that is drawn
 extern Color lbl_8040581C;          // blue
 
-int fn_8028B01C(int id);
-void fn_8028ACC8(float scale);
-void fn_8028B0A0();
-SceneLight* fn_8028B264();
+int SceneLights__RemoveLight(int id);
+void SceneLights__SetScale(float scale);
+void SceneLights__RemoveAllLights();
+SceneLight* SceneLights__AllocLight();
 void SceneLights__RebuildCache();
 void SceneLights__ClampColor(Vec3f* color);
-void fn_8028B568(SceneLight* light, Scene* scene);
+void SceneLights__RenderProjectedLight(SceneLight* light, Scene* scene);
 void SceneLights__RefreshProjectedFlag();
 }
 
@@ -32,10 +32,10 @@ extern "C" void SceneLights__Initialize(int count)
     memset(&lbl_803D6224, 0, sizeof(SceneLights));
     lbl_803D6224.count = count;
     lbl_803D6224.records = (SceneLight*)MemAlloc(count * sizeof(SceneLight), 8);
-    fn_801BBAB8(&lbl_803D6224.free, 0);
+    SList__Init(&lbl_803D6224.free, 0);
     SList__LinkArray(&lbl_803D6224.free, lbl_803D6224.records, lbl_803D6224.count, sizeof(SceneLight));
-    fn_801BBAB8(&lbl_803D6224.used, 0);
-    fn_801BBAB8(&lbl_803D6224.suspended, 0);
+    SList__Init(&lbl_803D6224.used, 0);
+    SList__Init(&lbl_803D6224.suspended, 0);
     for (SceneLight* light = lbl_803D6224.free.head; light; light = light->next) light->handle.id = 0;
     SceneLights* lights = &lbl_803D6224;
     float ambient = 0.2f;
@@ -47,20 +47,20 @@ extern "C" void SceneLights__Initialize(int count)
 }
 
 // Removes all lights and sets the ambient colour of the hardware to its default.
-extern "C" void fn_8028AAE8()
+extern "C" void SceneLights__Reset()
 {
     F32 grey[3] = { 0.2f, 0.2f, 0.2f };
     Vec3f color = *(Vec3f*)grey;
-    fn_802BA708(&color);
-    fn_8028B0A0();
+    HwLight__SetAmbient(&color);
+    SceneLights__RemoveAllLights();
 }
 
 // Frees the pool.
-extern "C" void fn_8028AB48()
+extern "C" void SceneLights__Shutdown()
 {
     SceneLights* lights = &lbl_803D6224;
     if (lights->records) {
-        fn_8028AAE8();
+        SceneLights__Reset();
         MemFree(lights->records);
         memset(lights, 0, sizeof(SceneLights));
     }
@@ -70,31 +70,31 @@ extern "C" void SceneLights__SetAmbientColor(const Vec3f* color)
 {
     lbl_803D6224.ambient = *color;
     SceneLights__ClampColor(&lbl_803D6224.ambient);
-    Vec3f c = lbl_803D6224.ambient;     // fn_802BA708 changes its argument
-    fn_802BA708(&c);
+    Vec3f c = lbl_803D6224.ambient;     // HwLight__SetAmbient changes its argument
+    HwLight__SetAmbient(&c);
 }
 
 // The ambient colour.
-extern "C" Vec3f* fn_8028AC10() { return &lbl_803D6224.ambient; }
+extern "C" Vec3f* SceneLights__GetAmbientColor() { return &lbl_803D6224.ambient; }
 
-// Sets the ambient colour of the hardware and the scale for one object; fn_8028AC74 sets them back.
+// Sets the ambient colour of the hardware and the scale for one object; SceneLights__RestoreAmbient sets them back.
 extern "C" void SceneLights__ApplyAmbient(Vec3f color, float scale)
 {
     Vec3f c = color;
-    fn_802BA708(&c);
-    fn_8028ACC8(scale);
+    HwLight__SetAmbient(&c);
+    SceneLights__SetScale(scale);
 }
 
 // Sets the ambient colour of the hardware and the scale back to those of the scene.
-extern "C" void fn_8028AC74()
+extern "C" void SceneLights__RestoreAmbient()
 {
     Vec3f c = lbl_803D6224.ambient;
-    fn_802BA708(&c);
-    fn_8028ACC8(1.0f);
+    HwLight__SetAmbient(&c);
+    SceneLights__SetScale(1.0f);
 }
 
 // Sets the scale of all light colours.
-extern "C" void fn_8028ACC8(float scale)
+extern "C" void SceneLights__SetScale(float scale)
 {
     SceneLights* lights = &lbl_803D6224;
     if (scale == lights->scale) return;
@@ -103,29 +103,29 @@ extern "C" void fn_8028ACC8(float scale)
 }
 
 // Reads whether colours have changed, and the scale. Either pointer may be 0.
-extern "C" void fn_8028ACEC(S32* changed, F32* scale)
+extern "C" void SceneLights__GetChanged(S32* changed, F32* scale)
 {
     if (changed) *changed = lbl_803D6224.changed;
     if (scale) *scale = lbl_803D6224.scale;
 }
 
-extern "C" void fn_8028AD18() { lbl_803D6224.changed = 0; }
+extern "C" void SceneLights__ClearChanged() { lbl_803D6224.changed = 0; }
 
 // Adds a copy of `desc` to the lights. Returns its handle, or 0 if the pool is empty.
-extern "C" int fn_8028AD28(const HwLight* desc)
+extern "C" int SceneLights__AddLight(const HwLight* desc)
 {
-    SceneLight* light = fn_8028B264();
+    SceneLight* light = SceneLights__AllocLight();
     if (!light) return 0;
     SList__PushFront(&lbl_803D6224.used, light);
     light->light = *desc;
     if (light->light.flags & kHwLight_Directional) NormFast(light->light.pos);
-    fn_802BA81C(&light->light);
+    HwLight__AddToActive(&light->light);
     SceneLights__RebuildCache();
     return light->handle.id;
 }
 
 // Sets the position of a light, or the direction of a directional one. Returns 0 if the light is gone.
-extern "C" int fn_8028AE7C(unsigned handle, const Vec3f* pos)
+extern "C" int SceneLights__SetLightPos(unsigned handle, const Vec3f* pos)
 {
     SceneLight* light = &lbl_803D6224.records[handle >> 16];
     if (light->handle.id != handle) return 0;
@@ -135,7 +135,7 @@ extern "C" int fn_8028AE7C(unsigned handle, const Vec3f* pos)
 }
 
 // Sets the colour of a light. Returns 0 if the light is gone.
-extern "C" int fn_8028AF88(unsigned handle, Vec3f* color)
+extern "C" int SceneLights__SetLightColor(unsigned handle, Vec3f* color)
 {
     SceneLights* lights = &lbl_803D6224;
     SceneLight* light = &lights->records[handle >> 16];
@@ -148,7 +148,7 @@ extern "C" int fn_8028AF88(unsigned handle, Vec3f* color)
 }
 
 // Removes a light. Returns 0 if it is gone already.
-extern "C" int fn_8028B01C(int id)
+extern "C" int SceneLights__RemoveLight(int id)
 {
     unsigned handle = id;
     SceneLights* lights = &lbl_803D6224;
@@ -164,19 +164,19 @@ extern "C" int fn_8028B01C(int id)
 }
 
 // Removes all lights.
-extern "C" void fn_8028B0A0()
+extern "C" void SceneLights__RemoveAllLights()
 {
-    while (lbl_803D6224.used.head) fn_8028B01C(lbl_803D6224.used.head->handle.id);
+    while (lbl_803D6224.used.head) SceneLights__RemoveLight(lbl_803D6224.used.head->handle.id);
 }
 
-// Remembers the ambient colour for fn_8028B11C.
-extern "C" void fn_8028B0F4() { OFF(Vec3f, &lbl_803D6224, 0x3C) = lbl_803D6224.ambient; }
+// Remembers the ambient colour for SceneLights__RestoreAmbientColor.
+extern "C" void SceneLights__SaveAmbientColor() { OFF(Vec3f, &lbl_803D6224, 0x3C) = lbl_803D6224.ambient; }
 
 // Brings the remembered ambient colour back.
-extern "C" void fn_8028B11C() { SceneLights__SetAmbientColor(&OFF(Vec3f, &lbl_803D6224, 0x3C)); }
+extern "C" void SceneLights__RestoreAmbientColor() { SceneLights__SetAmbientColor(&OFF(Vec3f, &lbl_803D6224, 0x3C)); }
 
-// Switches the directional lights off; fn_8028B1C4 brings them back.
-extern "C" void fn_8028B144()
+// Switches the directional lights off; SceneLights__ResumeDirectionalLights brings them back.
+extern "C" void SceneLights__SuspendDirectionalLights()
 {
     SceneLight* next = lbl_803D6224.used.head;
     while (next) {
@@ -192,28 +192,28 @@ extern "C" void fn_8028B144()
     SceneLights__RefreshProjectedFlag();
 }
 
-// Removes the directional lights and brings back those that fn_8028B144 has switched off.
-extern "C" void fn_8028B1C4()
+// Removes the directional lights and brings back those that SceneLights__SuspendDirectionalLights has switched off.
+extern "C" void SceneLights__ResumeDirectionalLights()
 {
     SceneLight* next = lbl_803D6224.used.head;
     while (next) {
         SceneLight* light = next;
         next = next->next;
-        if (light->light.flags & kHwLight_Directional) fn_8028B01C(light->handle.id);
+        if (light->light.flags & kHwLight_Directional) SceneLights__RemoveLight(light->handle.id);
     }
     while (lbl_803D6224.suspended.head) {
         SceneLight* light = lbl_803D6224.suspended.head;
         SList__Remove(&lbl_803D6224.suspended, light);
         SList__PushFront(&lbl_803D6224.used, light);
-        fn_802BA81C(&light->light);
+        HwLight__AddToActive(&light->light);
     }
     SceneLights__RebuildCache();
 }
 
 // Takes a record from the pool and gives it a handle, which is never 0. Returns 0 if all are in use.
-extern "C" SceneLight* fn_8028B264()
+extern "C" SceneLight* SceneLights__AllocLight()
 {
-    SceneLight* light = (SceneLight*)fn_801BBBB8(&lbl_803D6224.free);
+    SceneLight* light = (SceneLight*)SList__PopFront(&lbl_803D6224.free);
     if (!light) return 0;
     SceneLights* lights = &lbl_803D6224;
     light->handle.part.index = light - lights->records;
@@ -248,7 +248,7 @@ extern "C" void SceneLights__RebuildCache()
 }
 
 // The light that casts the shadows.
-extern "C" HwLight* fn_8028B3F8() { return lbl_803D6224.shadowLight; }
+extern "C" HwLight* SceneLights__GetShadowLight() { return lbl_803D6224.shadowLight; }
 
 // Lets a light with this direction and colour cast the shadows from now on, not one of the scene.
 extern "C" void SceneLights__SetDirectionalLight(const Vec3f* dir, const Vec3f* color)
@@ -284,7 +284,7 @@ extern "C" void SceneLights__RenderProjectedLights(Scene* scene)
             case 0:
                 break;
             case kHwLight_Projected:
-                fn_8028B568(light, scene);
+                SceneLights__RenderProjectedLight(light, scene);
                 break;
             }
         }
@@ -292,19 +292,19 @@ extern "C" void SceneLights__RenderProjectedLights(Scene* scene)
 }
 
 // Draws the scene with the texture of a projected light on it, and the edges of the light's view volume.
-extern "C" void fn_8028B568(SceneLight* light, Scene* scene)
+extern "C" void SceneLights__RenderProjectedLight(SceneLight* light, Scene* scene)
 {
-    fn_802992B4(0);
+    ProjectedTexture__Begin(0);
     ProjectedTexture__BeginPass(2);
     TextureStageState__SetupStage(0, 1, light->texture, 2, 0, 0, 1);
-    fn_802B2524(0, 0);
-    fn_802B2524(0, 1);
-    fn_802B2524(0, 2);
-    fn_802B2524(0, 3);
-    fn_802B2524(0, 4);
-    fn_802B2524(0, 5);
-    fn_802B23A0(0);
-    fn_802BA2C4(2);
+    TextureStageState__Lock(0, 0);
+    TextureStageState__Lock(0, 1);
+    TextureStageState__Lock(0, 2);
+    TextureStageState__Lock(0, 3);
+    TextureStageState__Lock(0, 4);
+    TextureStageState__Lock(0, 5);
+    TextureStageState__SelectStage(0);
+    MatrixStack__Select(2);
     MatrixStack__Push();
     MatrixStack__MultMatrix(&light->projection->mtx);
     MatrixStack__MultMatrix(&light->view->mtx);
@@ -325,12 +325,12 @@ extern "C" void fn_8028B568(SceneLight* light, Scene* scene)
     DebugDraw__QueueLine(&lbl_803D60DC[2], &lbl_803D60DC[6], &lbl_8040581C);
     DebugDraw__QueueLine(&lbl_803D60DC[3], &lbl_803D60DC[7], &lbl_8040581C);
     SceneMgr__RenderAllBucketsCulled((int)scene, 0, 0);
-    fn_802B23A0(0);
-    fn_802BA2C4(2);
+    TextureStageState__SelectStage(0);
+    MatrixStack__Select(2);
     MatrixStack__Pop();
-    fn_802B256C();
-    fn_8029939C();
-    fn_80299504();
+    TextureStageState__UnlockAll();
+    ProjectedTexture__End();
+    ProjectedTexture__EndPass();
 }
 
 // Looks whether any projected light is on.

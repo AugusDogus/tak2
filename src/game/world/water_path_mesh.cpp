@@ -50,7 +50,7 @@ int WaterMesh__ClampTextureCount(WaterMesh* self, int mapType)
 }
 
 // Normal of a cell, from the triangles between it and its eight neighbours.
-Vec3f fn_802E4ED0(WaterMesh* self, int x, int y)
+Vec3f WaterMesh__ComputeNormal(WaterMesh* self, int x, int y)
 {
     Vec3f* center = &self->vertices.Pos(x + y * self->xPoints);
     Vec3f normal(0.0f, 0.0f, 0.0f);
@@ -86,7 +86,7 @@ Vec3f fn_802E4ED0(WaterMesh* self, int x, int y)
 }
 
 // One step of the waves: every cell is pulled towards the heights of the cells one and two places away.
-void fn_802E5BAC(WaterMesh* self)
+void WaterMesh__StepPhysics(WaterMesh* self)
 {
     float dt = gTime.dt;
     int x, y;
@@ -122,7 +122,7 @@ void WaterMesh::Draw(Instance* inst, Mtx44* mtx, float distance)
     WaterPool* ripplePool;
     int rippleCount = 0;
     if (pool != -1) {
-        ripplePool = (WaterPool*)fn_802FC418(gSplashes, pool);
+        ripplePool = (WaterPool*)Water__GetPool(gSplashes, pool);
         rippleCount = ripplePool->ripples.Count();
     }
     if (flags & kWaterMesh_NoDraw) return;
@@ -145,11 +145,11 @@ void WaterMesh::Draw(Instance* inst, Mtx44* mtx, float distance)
             matrices.m[i] = ripplePool->ripples.At(ripple)->mtx;
             ripple++;
         }
-        fn_802BE8CC((char*)&model, end);
+        ProcModel__SetLayerCount((char*)&model, end);
     } else {
-        fn_802BE8CC((char*)&model, layerCount);
+        ProcModel__SetLayerCount((char*)&model, layerCount);
     }
-    fn_802BE39C(&model, mtx, &lbl_803D5FB8, matrices.m, 0);
+    ProcModel__DrawWithTextureMatrices(&model, mtx, &lbl_803D5FB8, matrices.m, 0);
     fn_802B7F34((int)textures, 0);
 }
 
@@ -162,16 +162,16 @@ WaterPathMesh::WaterPathMesh()
 WaterPathMesh::~WaterPathMesh() {}
 
 // Points and directions of a path; part is 0 at its start and 1 at its end.
-static inline Vec3f PointAt(Path* path, float part) { return path->EvaluateAtDistance(part * CPath_GetLength(path)); }
-static inline Vec3f TangentAt(Path* path, float part) { return path->GetTangentAtDistance(part * CPath_GetLength(path)); }
+static inline Vec3f PointAt(Path* path, float part) { return path->EvaluateAtDistance(part * CPath__GetLength(path)); }
+static inline Vec3f TangentAt(Path* path, float part) { return path->GetTangentAtDistance(part * CPath__GetLength(path)); }
 static inline Vec3f DerivativeAt(Path* path, float part)
 {
-    return ((BezierPath*)path)->GetDerivativeAtDistance(part * CPath_GetLength(path));
+    return ((BezierPath*)path)->GetDerivativeAtDistance(part * CPath__GetLength(path));
 }
 
 // Spreads the surface between two paths. Its frame stands in the middle, with y along the paths and z up or down; the rows of
 // the grid go from one path to the other.
-extern "C" int fn_802E6394(WaterPathMesh* self, Path* a, Path* b)
+extern "C" int WaterPathMesh__SpreadBetweenPaths(WaterPathMesh* self, Path* a, Path* b)
 {
     self->sidePathA = a;
     self->sidePathB = b;
@@ -188,12 +188,12 @@ extern "C" int fn_802E6394(WaterPathMesh* self, Path* a, Path* b)
     frame.SetRow(1, along);
     frame.SetRow(2, normal);
     frame.SetRow(3, middle);
-    fn_802E1AA0(self, &frame);
+    WaterMesh__SetTransform(self, &frame);
     Mtx44 toLocal;
-    fn_8020E6CC(&frame, &toLocal);
+    Matrix__InvertAffine(&frame, &toLocal);
     WaterCellChange change;
     change.mask = kCellChange_Pos;
-    fn_802C0C7C(&self->vertices);
+    VertexBufferRef__BeginWrite(&self->vertices);
     float du = 1.0f / ((float)self->xPoints - 1.0f);
     float dv = 1.0f / ((float)self->yPoints - 1.0f);
     float v = 0.0f;
@@ -207,8 +207,8 @@ extern "C" int fn_802E6394(WaterPathMesh* self, Path* a, Path* b)
             WaterMesh__TryGetCell(self, x, y, &change);
         }
     }
-    fn_802E17A0(self);
-    fn_802C0E3C(&self->vertices);
+    WaterMesh__RecalcBounds(self);
+    VertexBufferRef__Flush(&self->vertices);
     return 1;
 }
 
@@ -245,8 +245,8 @@ int WaterPathMesh::CastSegment(const Segment* seg, void* result, Vec3f* flow)
     Vec3f reach = Max(Abs(seg->a), Abs(seg->b));
     low.y = (-reach).y;
     high.y = reach.y;
-    float invLengthA = 1.0f / CPath_GetLength(sidePathA);
-    float invLengthB = 1.0f / CPath_GetLength(sidePathB);
+    float invLengthA = 1.0f / CPath__GetLength(sidePathA);
+    float invLengthB = 1.0f / CPath__GetLength(sidePathB);
     float startA = sidePathA->GetNearestDistance(low) * invLengthA;
     float startB = sidePathB->GetNearestDistance(low) * invLengthB;
     float endA = sidePathA->GetNearestDistance(high) * invLengthA;
@@ -259,7 +259,7 @@ int WaterPathMesh::CastSegment(const Segment* seg, void* result, Vec3f* flow)
     lastY = Min(yPoints - 2, lastY);
     hit->mesh = 0;
     hit->t = 10000.0f;
-    fn_802C0C7C(&vertices);
+    VertexBufferRef__BeginWrite(&vertices);
     for (int y = firstY; y <= lastY; y++) {
         for (int x = firstX; x <= lastX; x++) {
             if (WaterMesh__IsPointInCell(this, &local, x, y, hit)) {
@@ -269,7 +269,7 @@ int WaterPathMesh::CastSegment(const Segment* seg, void* result, Vec3f* flow)
             }
         }
     }
-    fn_802C0E3C(&vertices);
+    VertexBufferRef__Flush(&vertices);
     if (!hit->mesh) return 0;
     hit->pos = instance->mtx.Transform(hit->pos);
     hit->normal = instance->mtx.Rotate(hit->normal);

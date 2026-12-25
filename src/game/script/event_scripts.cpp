@@ -9,7 +9,7 @@
 
 extern "C" {
 int GetTopType(ts_Actor* ts, int thread) asm("ScriptTopType");
-void SendEventToAll(CEventDispatcher* events, int id, int data, CActor* sender) asm("fn_801CA8D4");
+void SendEventToAll(CEventDispatcher* events, int id, int data, CActor* sender) asm("CEventDispatcher__SendToAll");
 }
 
 // Pops the data of an event: a number, a string (owned: to be freed after the event), or nothing.
@@ -99,7 +99,7 @@ void TriggerEvent(ts_Actor* ts, int thread) {
         receiver = ts_PopActor(ts, thread, 0);
         break;
     }
-    CEventDispatcher_SendTo(&gEvents, event, (int)data, ts->actorInfo.actor, receiver);
+    CEventDispatcher__SendTo(&gEvents, event, (int)data, ts->actorInfo.actor, receiver);
 }
 
 // Sends an event with any data to the groups in its high half.
@@ -112,7 +112,7 @@ void TriggerEventData(ts_Actor* ts, int thread) {
         DebugPrintf("%s (%08x) sends event %08x (%d) to everybody", ts->actorInfo.name, ts, event, event & 0xFFFF);
         DebugPrintf(", pData = %08x (unknown type)", data);
     }
-    CEventDispatcher_Send((char*)&gEvents, event, data, ts->actorInfo.actor, 0);
+    CEventDispatcher__Send((char*)&gEvents, event, data, ts->actorInfo.actor, 0);
     if (owned && data) delete[] (char*)data;
 }
 
@@ -129,7 +129,7 @@ void TriggerEventDataToActor(ts_Actor* ts, int thread) {
                     to->actorInfo.name, to);
         DebugPrintf(", pData = %08x (unknown type)", data);
     }
-    CEventDispatcher_SendTo(&gEvents, event, data, ts->actorInfo.actor, receiver);
+    CEventDispatcher__SendTo(&gEvents, event, data, ts->actorInfo.actor, receiver);
     if (owned && data) delete[] (char*)data;
 }
 
@@ -148,7 +148,7 @@ void ListenForEvents(ts_Actor* ts, int thread) {
     int label = ts_PopInt(ts, thread);
     CSimple* self = (CSimple*)ts->actorInfo.actor;
     EventHandler* handler = self;
-    CEventDispatcher_Register((char*)&gEvents, (char*)handler, EVENT_TO_ACTORS);
+    CEventDispatcher__Register((char*)&gEvents, (char*)handler, EVENT_TO_ACTORS);
     self->eventLabel = label;
 }
 

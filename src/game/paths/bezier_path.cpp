@@ -10,10 +10,10 @@ enum { kDefaultInitPriority = 0xFFFF };
 extern "C" {
 extern Vec3f lbl_803D5768;              // set by the constructor of SplinePath
 
-float CPath_GetLength(Path* self);
-int fn_8026BB24(Path* self);
-float fn_8026DCDC(SplinePath* self, float distance);
-int fn_8026DE20(SplinePath* self, float distance);
+float CPath__GetLength(Path* self);
+int Path__IsClosed(Path* self);
+float SplinePath__WrapDistance(SplinePath* self, float distance);
+int SplinePath__FindSegment(SplinePath* self, float distance);
 int SplinePath__FindNearestControlPoint(SplinePath* self, Vec3f p);
 }
 
@@ -77,7 +77,7 @@ BezierPath::~BezierPath()
 }
 
 // Measures the segments along the curve, with ten chords each. Without this call the lengths are those between the knots.
-extern "C" void fn_8026E8F4(BezierPath* self)
+extern "C" void BezierPath__MeasureSegments(BezierPath* self)
 {
     self->length = 0.0f;
     for (int i = 0; i < self->segmentCount; i++) {
@@ -108,9 +108,9 @@ extern "C" void fn_8026E8F4(BezierPath* self)
 
 Vec3f BezierPath::EvaluateAtDistance(float distance)
 {
-    Profiler_Start(lbl_804057B0);
-    distance = fn_8026DCDC(this, distance);
-    int i = fn_8026DE20(this, distance);
+    Profiler__Start(lbl_804057B0);
+    distance = SplinePath__WrapDistance(this, distance);
+    int i = SplinePath__FindSegment(this, distance);
     float u;
     if (!IsZeroRef(segments[i].length, 1.0f)) u = (distance - segments[i].start) / segments[i].length;
     else u = 1.0f;
@@ -124,7 +124,7 @@ Vec3f BezierPath::EvaluateAtDistance(float distance)
     Vec3f* p1 = &handles[i * 2];
     Vec3f* p2 = &handles[i * 2 + 1];
     Vec3f* p3 = &points[i + 1];
-    if (fn_8026BB24(this) && i == pointCount - 1) p3 = &points[0];
+    if (Path__IsClosed(this) && i == pointCount - 1) p3 = &points[0];
     Vec3f point;
     point = *p0 * w0 + *p1 * w1 + *p2 * w2 + *p3 * w3;
     lastDistance = distance;
@@ -133,7 +133,7 @@ Vec3f BezierPath::EvaluateAtDistance(float distance)
     lastPoint1 = p1;
     lastPoint2 = p2;
     lastPoint3 = p3;
-    Profiler_Stop(lbl_804057B0);
+    Profiler__Stop(lbl_804057B0);
     return point;
 }
 
@@ -147,7 +147,7 @@ Vec3f BezierPath::GetTangentAtDistance(float distance)
 Vec3f BezierPath::GetDerivativeAtDistance(float distance)
 {
     if (lastDistance != distance) EvaluateAtDistance(distance);
-    Profiler_Start(lbl_804057B0);
+    Profiler__Start(lbl_804057B0);
     float u = lastU;
     float v = 1.0f - u;
     float a = v * v * 3.0f;
@@ -155,23 +155,23 @@ Vec3f BezierPath::GetDerivativeAtDistance(float distance)
     float b = u * v;
     float c = u * u * 3.0f;
     Vec3f derivative = *lastPoint0 * -a + *lastPoint1 * (a - b) + *lastPoint2 * (b - c) + *lastPoint3 * c;
-    Profiler_Stop(lbl_804057B0);
+    Profiler__Stop(lbl_804057B0);
     return derivative;
 }
 
 // Draws the curve as lines of the length step.
 void BezierPath::DebugDrawCurve(float step)
 {
-    int count = (int)ceilf(CPath_GetLength(this) / step);
+    int count = (int)ceilf(CPath__GetLength(this) / step);
     for (int i = 0; i < count; i++) {
         Vec3f from = EvaluateAtDistance((float)i * step);
         float end = (float)(i + 1) * step;
         Vec3f to = EvaluateAtDistance(end);
-        if (end > CPath_GetLength(this)) {
-            if (fn_8026BB24(this)) to = EvaluateAtDistance(0.0f);
-            else to = EvaluateAtDistance(CPath_GetLength(this));
+        if (end > CPath__GetLength(this)) {
+            if (Path__IsClosed(this)) to = EvaluateAtDistance(0.0f);
+            else to = EvaluateAtDistance(CPath__GetLength(this));
         }
-        fn_801BDA74(&from, &to, kDebugYellow);
+        DebugDraw__Line_801BDA74(&from, &to, kDebugYellow);
     }
 }
 
@@ -183,5 +183,5 @@ void BezierPath__ConstructOrDestroyStatics(int construct, int priority)
 }
 
 // Called before main.
-void fn_8026F3A4() { BezierPath__ConstructOrDestroyStatics(1, kDefaultInitPriority); }
+void BezierPath__ConstructStatics() { BezierPath__ConstructOrDestroyStatics(1, kDefaultInitPriority); }
 }

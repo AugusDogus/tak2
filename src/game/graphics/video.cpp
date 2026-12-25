@@ -23,7 +23,7 @@ OFFSET_CHECK(_GXRenderModeObj, vfilter, 0x32);
 // Engine settings for drawing, up to the members used here.
 struct RenderSettings {
     char unk_00[0x10];
-    S32 alwaysClear;             // 0x10, fn_802B39F8 always clears the colour
+    S32 alwaysClear;             // 0x10, Gfx__Clear always clears the colour
     char unk_14[0x4C];
     U8 frameRetraces;            // 0x60, least number of retraces per frame, 0: do not wait
 };
@@ -43,10 +43,10 @@ enum { GX_TEXCOORD_NULL = 0xFF, GX_TEXMAP_NULL = 0xFF, GX_COLOR0A0 = 4, GX_COLOR
 enum { GX_PERF0_NONE = 0x23, GX_PERF1_NONE = 0x16 };
 enum { VI_NTSC = 0, VI_PAL = 1, VI_MPAL = 2 };
 
-enum { kDrawQuads = 5 };                 // primitive of fn_802B8FE0
+enum { kDrawQuads = 5 };                 // primitive of VertexStream__Draw
 enum { kHangRetraces = 360 };            // the GPU counts as hung after 6 seconds at 60 Hz
 
-// Flags of fn_802B39F8.
+// Flags of Gfx__Clear.
 enum ClearFlag {
     kClear_Color = 1,
     kClear_Depth = 2
@@ -99,20 +99,20 @@ void DCInvalidateRange(void*, int);
 void DCFlushRange(void*, int);
 void* GXInit(void*, int);
 void GXDrawDone();
-void GXSetDispCopyDst_void(unsigned short, unsigned short) asm("GXSetDispCopyDst");    // fn_802B39F8 needs it without a result
+void GXSetDispCopyDst_void(unsigned short, unsigned short) asm("GXSetDispCopyDst");    // Gfx__Clear needs it without a result
 int OSReport(const char*, ...);
 
 unsigned Gfx__PackColor(const Color* color);
 void TextureStageState__SetupStage(int stage, int enabled, int texture, int tevMode, int wrapS, int wrapT, int filter);
 void RenderState__Change(int id, int value);
-void fn_802B18E0();
-void fn_802B23A0(int stage);
+void RenderState__Reset();
+void TextureStageState__SelectStage(int stage);
 void fn_802B39F0();
 void fn_802B39F4();
-void fn_802B3BD8();
+void Gfx__RetraceCallback();
 void DEMOSetGPHangMetric(int on);
-void fn_802B3CE0();
-void fn_802B3E98(S16 token);
+void Gfx__ReportGpHang();
+void Gfx__DrawSyncCallback(S16 token);
 }
 
 static inline void SetTexCoordFormats(int format)
@@ -186,10 +186,10 @@ extern "C" int gfxInitVideo()
     lbl_8040609C = 0;
     lbl_80405860 = lbl_80406094[0];
     VISetBlack(0);
-    VISetPreRetraceCallback((void*)fn_802B3BD8);
+    VISetPreRetraceCallback((void*)Gfx__RetraceCallback);
     VIWaitForRetrace();
     GXCallDisplayList(gGfxContext->matrixList, gGfxContext->matrixListSize);
-    fn_802B95F0();
+    MatrixStack__InitAll();
 
     // Vertex formats 0 and 2 have float normals, 1 and 3 have bytes; 2 and 3 have 16-bit colours.
     GXSetVtxAttrFmt(0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
@@ -240,7 +240,7 @@ extern "C" int gfxInitVideo()
     lbl_803DA554.PostScale(0.5f, -0.5f, 1.0f);
 
     DEMOSetGPHangMetric(1);
-    GXSetDrawSyncCallback((void*)fn_802B3E98);
+    GXSetDrawSyncCallback((void*)Gfx__DrawSyncCallback);
     lbl_8040609E = 0x8000;
     GXSetDrawSync(lbl_8040609E);
     GXFlush();
@@ -260,7 +260,7 @@ extern "C" int gfxInitVideo()
 }
 
 // Begins a frame.
-extern "C" int fn_802B3250()
+extern "C" int Gfx__BeginFrame()
 {
     fn_802B7870();
     gScreenWidth.frame++;
@@ -313,10 +313,10 @@ static inline void CopyToFrameBuffer(_GXRenderModeObj* mode, int buffer)
 // waitForThis: waits for this frame instead, and copies it after that.
 extern "C" int gfxFifoHangCheck(int waitForThis)
 {
-    Profiler_Start(PROFILE_RENDER_ASYNC);
+    Profiler__Start(PROFILE_RENDER_ASYNC);
     _GXRenderModeObj* mode = gScreenWidth.mode;
-    if (fn_802B7ED8()) TextureMgr__CaptureFramebufferTexture();
-    else fn_802B7E04(0);
+    if (TextureMgr__GetFramebufferTextureId()) TextureMgr__CaptureFramebufferTexture();
+    else TextureMgr__SetFramebufferCaptured(0);
     int buffer = 0;
     U16 token = (lbl_8040609E + 1) | 0x8000;
     GXFlush();
@@ -343,7 +343,7 @@ extern "C" int gfxFifoHangCheck(int waitForThis)
             OSReport("Graphics FIFO hang at Read = 0x%08X, Write = 0x%08X\n", hangRead, hangWrite);
             OSReport("  OverHi = %d, Underlow = %d, ReadIdle = %d, CmdIdle = %d, Brkpt = %d\n", overHigh, underLow, readIdle,
                      commandIdle, breakpoint);
-            fn_802B3CE0();
+            Gfx__ReportGpHang();
             asm volatile (".long 1");    // an illegal instruction: stop here
         }
     }
@@ -353,19 +353,19 @@ extern "C" int gfxFifoHangCheck(int waitForThis)
         GXResetOverflowCount();
         lbl_8040588C = 0;
     }
-    Profiler_Stop(PROFILE_RENDER_ASYNC);
+    Profiler__Stop(PROFILE_RENDER_ASYNC);
     FrameMemory* drawn = lbl_80405868;
     if (drawn) {
         FreeAll(drawn->blocks);
         FreeAll(drawn->frees);
         drawn->current = 0;
     }
-    Profiler_Start(PROFILE_VSYNC);
+    Profiler__Start(PROFILE_VSYNC);
     if (lbl_803D6BE0.frameRetraces) {
         do VIWaitForRetrace(); while (lbl_804060A0 < lbl_803D6BE0.frameRetraces);
         lbl_804060A0 = 0;
     }
-    Profiler_Stop(PROFILE_VSYNC);
+    Profiler__Stop(PROFILE_VSYNC);
     if (waitForThis) CopyToFrameBuffer(mode, buffer);
     FrameMemory* built = lbl_8040586C;
     FrameMemory* next = lbl_804060A4[0];
@@ -384,27 +384,27 @@ extern "C" int gfxFifoHangCheck(int waitForThis)
 }
 
 // Sets the blur: alpha of the last frame, 0 to switch it off, and its size in eighths of a pixel.
-extern "C" void fn_802B3720(int alpha, int size)
+extern "C" void Gfx__SetBlur(int alpha, int size)
 {
     gScreenWidth.blurAlpha = alpha;
     gScreenWidth.blurSize = size;
 }
 
 // Draws the blur: the captured last frame over the whole screen, enlarged by blurSize, with twice blurAlpha as its alpha.
-extern "C" void fn_802B3734()
+extern "C" void Gfx__DrawBlur()
 {
     DisplayInfo* display = &gScreenWidth;
     if (!display->blurAlpha) return;
-    if (!fn_802B7DF8()) return;
-    fn_802BA2C4(kMatrixStack_Projection);
+    if (!TextureMgr__IsFramebufferCaptured()) return;
+    MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Push();
     MatrixStack__LoadIdentity();
     MatrixStack__Ortho(0.0f, 1.0f, 0.0f, 1.0f, -1.0f, 1.0f);
-    fn_802BA2C4(kMatrixStack_Model);
+    MatrixStack__Select(kMatrixStack_Model);
     MatrixStack__Push();
     MatrixStack__LoadIdentity();
-    fn_802B23A0(0);
-    fn_802BA2C4(kMatrixStack_Texture);
+    TextureStageState__SelectStage(0);
+    MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__Push();
     MatrixStack__LoadIdentity();
     VertexStream__SetPositionArray(3, 1, 0, lbl_803DA594);
@@ -434,16 +434,16 @@ extern "C" void fn_802B3734()
     lbl_803DA5C4[2].y = 1.0 - v;
     lbl_803DA5C4[3].y = 1.0 - v;
     DCFlushRange(lbl_803DA5C4, sizeof(lbl_803DA5C4));
-    TextureStageState__SetupStage(0, 1, fn_802B7B4C(), 3, 0, 0, 1);
+    TextureStageState__SetupStage(0, 1, TextureMgr__GetFramebufferTexture(), 3, 0, 0, 1);
     TextureStageState__SetupStage(1, 0, 0, 0, 0, 0, 0);
     GXCallDisplayList(gGfxContext->matrixList, gGfxContext->matrixListSize);
-    fn_802B8FE0(kDrawQuads, 0, 4);
-    fn_802BA2C4(kMatrixStack_Projection);
+    VertexStream__Draw(kDrawQuads, 0, 4);
+    MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Pop();
-    fn_802BA2C4(kMatrixStack_Model);
+    MatrixStack__Select(kMatrixStack_Model);
     MatrixStack__Pop();
-    fn_802B23A0(0);
-    fn_802BA2C4(kMatrixStack_Texture);
+    TextureStageState__SelectStage(0);
+    MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__Pop();
 }
 
@@ -455,7 +455,7 @@ extern "C" void fn_802B39F4() {}
 
 // Clears the screen or a part of it (ClearFlag). rect: x, y, width and height as fractions of the screen, 0 for all of it.
 // The GPU clears while it copies, so this copies to a scratch buffer.
-extern "C" void fn_802B39F8(int flags, const Color* color, const float* rect)
+extern "C" void Gfx__Clear(int flags, const Color* color, const float* rect)
 {
     if (lbl_803D6BE0.alwaysClear) flags |= kClear_Color;
     if (!flags) return;
@@ -482,7 +482,7 @@ extern "C" void fn_802B39F8(int flags, const Color* color, const float* rect)
 }
 
 // Called by the video interface before each retrace, in the interrupt: counts it and shows the new frame.
-extern "C" void fn_802B3BD8()
+extern "C" void Gfx__RetraceCallback()
 {
     lbl_804060A0 = lbl_804060A0 + 1;
     lbl_80405864 = lbl_80405864 + 1;
@@ -493,7 +493,7 @@ extern "C" void fn_802B3BD8()
     }
 }
 
-// Sets up the counters that fn_802B3CE0 reads (from the demo library of the SDK): writes GPU registers through the fifo.
+// Sets up the counters that Gfx__ReportGpHang reads (from the demo library of the SDK): writes GPU registers through the fifo.
 // 0x61 loads a register of the blitting processor, 0x10 of the transform unit.
 extern "C" void DEMOSetGPHangMetric(int on)
 {
@@ -520,7 +520,7 @@ extern "C" void DEMOSetGPHangMetric(int on)
 }
 
 // Reports why the GPU hangs (from the demo library of the SDK): reads the counters twice to see which units still work.
-extern "C" void fn_802B3CE0()
+extern "C" void Gfx__ReportGpHang()
 {
     U8 unused, readIdle, commandIdle;
     U32 xfBottom0, xfTop0, rasReady0, setupReady0;
@@ -550,7 +550,7 @@ extern "C" void fn_802B3CE0()
 }
 
 // Draw sync callback: keeps the token the GPU has reached.
-extern "C" void fn_802B3E98(S16 token) { lbl_80405870 = token; }
+extern "C" void Gfx__DrawSyncCallback(S16 token) { lbl_80405870 = token; }
 
 // Starts the graphics; 0 when the video output cannot be started.
 extern "C" int Gfx__Initialize()
@@ -559,40 +559,40 @@ extern "C" int Gfx__Initialize()
     if (!gfxInitVideo()) return 0;
     fn_802B96B0();
     fn_802B39F4();
-    fn_802B18E0();
-    fn_802BA074();
-    fn_802BA2C4(kMatrixStack_Projection);
+    RenderState__Reset();
+    Gfx__SetFullViewport();
+    MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__LoadIdentity();
     return 1;
 }
 
 // Marks the graphics as stopped.
-extern "C" void fn_802B3F00() { lbl_803A93DC[0] = kGfxStopped; }
+extern "C" void Gfx__MarkStopped() { lbl_803A93DC[0] = kGfxStopped; }
 
 // Default view distances, field of view and fog.
-extern "C" void fn_802B3F14(float nearZ) { gScreenWidth.nearZ = nearZ; }
+extern "C" void Gfx__SetNearZ(float nearZ) { gScreenWidth.nearZ = nearZ; }
 
-extern "C" void fn_802B3F20(float farZ) { gScreenWidth.farZ = farZ; }
+extern "C" void Gfx__SetFarZ(float farZ) { gScreenWidth.farZ = farZ; }
 
-extern "C" void fn_802B3F2C(float fov) { gScreenWidth.fov = fov; }
+extern "C" void Gfx__SetFov(float fov) { gScreenWidth.fov = fov; }
 
-extern "C" void fn_802B3F38(float start) { gScreenWidth.fogStart = start; }
+extern "C" void Gfx__SetFogStart(float start) { gScreenWidth.fogStart = start; }
 
-extern "C" void fn_802B3F44(float end) { gScreenWidth.fogEnd = end; }
+extern "C" void Gfx__SetFogEnd(float end) { gScreenWidth.fogEnd = end; }
 
-extern "C" void fn_802B3F50(int on) { gScreenWidth.fog = on; }
+extern "C" void Gfx__SetFogEnabled(int on) { gScreenWidth.fog = on; }
 
-extern "C" void fn_802B3F5C(Color color) { gScreenWidth.fogColor = color; }
+extern "C" void Gfx__SetFogColor(Color color) { gScreenWidth.fogColor = color; }
 
-extern "C" void fn_802B3F6C(int mode) { gScreenWidth.fogMode = mode; }
+extern "C" void Gfx__SetFogMode(int mode) { gScreenWidth.fogMode = mode; }
 
-extern "C" void fn_802B3F78(float density) { gScreenWidth.fogDensity = density; }
+extern "C" void Gfx__SetFogDensity(float density) { gScreenWidth.fogDensity = density; }
 
 // Colour the views are cleared to.
-extern "C" void fn_802B3F84(Color color) { OFF(Color, &gScreenWidth, 0x34) = color; }
+extern "C" void Gfx__SetClearColor(Color color) { OFF(Color, &gScreenWidth, 0x34) = color; }
 
 // Whether the views clear the colour too, or only the depth.
-extern "C" void fn_802B3F94(int on)
+extern "C" void Gfx__SetClearColorEnabled(int on)
 {
     if (on) gScreenWidth.flags = kClear_Color | kClear_Depth;
     else gScreenWidth.flags = kClear_Depth;

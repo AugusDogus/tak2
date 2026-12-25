@@ -35,11 +35,11 @@ extern const S32 lbl_80407070;      // CProtagonist::pushHint: 2
 int FindNearestPath(void* manager, Vec3f* point, int group) asm("PathManager__FindNearestPath");
 void* PathMgr() asm("GetPathMgr");
 
-int fn_801E236C(CFloater* self, Vec3f* to, float seconds, int axes);
-void fn_801E2870(CFloater* self, int moving);
-void fn_801E2C4C(CFloater* self, float dt);
-void fn_801E3D78(CFloater* self, int stationary);
-int fn_801E3F88(CFloater* self);
+int CFloater__MoveToPosOnAxes(CFloater* self, Vec3f* to, float seconds, int axes);
+void CFloater__SetMovingToPos(CFloater* self, int moving);
+void CFloater__UpdateMovement(CFloater* self, float dt);
+void CFloater__SetStationary(CFloater* self, int stationary);
+int CFloater__SaveHeaderSize(CFloater* self);
 }
 
 CFloater::CFloater() : CSimple(kClass_Floater[0]) {
@@ -72,7 +72,7 @@ int CFloater::Simple_v45() {
     requestedVel.x = NO_REQUEST;
     requestedVel.y = NO_REQUEST;
     requestedVel.z = NO_REQUEST;
-    fn_801E3D78(this, 0);
+    CFloater__SetStationary(this, 0);
     followingPath = 0;
     if (hasAttributes) {
         PathFollower& follower = *this;
@@ -84,8 +84,8 @@ int CFloater::Simple_v45() {
             PathFollower_v12(distance);
             CActor::pos = follower.path->EvaluateAtDistance(distance);
             if (follower.orientYAngleOnly) {
-                fn_80205600(this, 0.0f);
-                fn_80205704(this, 0.0f);
+                CSimple__SetAngleX(this, 0.0f);
+                CSimple__SetAngleZ(this, 0.0f);
             }
         }
     }
@@ -93,17 +93,17 @@ int CFloater::Simple_v45() {
 }
 
 extern "C" {
-void fn_801E2320(CFloater* self, float y) { self->CActor::pos.y = y; }
+void CFloater__SetHeight(CFloater* self, float y) { self->CActor::pos.y = y; }
 
-void fn_801E2328(CFloater* self, Vec3f* pos) { self->CActor::pos = *pos; }
+void CFloater__SetPosition(CFloater* self, Vec3f* pos) { self->CActor::pos = *pos; }
 }
 
-int CFloater::Floater_v56(Vec3f* to, F32 seconds) { return fn_801E236C(this, to, seconds, kAxesAll); }
+int CFloater::Floater_v56(Vec3f* to, F32 seconds) { return CFloater__MoveToPosOnAxes(this, to, seconds, kAxesAll); }
 
 extern "C" {
 // Starts a straight move to a point on the given axes. Without a time it moves with moveSpeed. When it is nearer than 0.01
 // it is placed there at once. The result is not set.
-int fn_801E236C(CFloater* self, Vec3f* to, float seconds, int axes) {
+int CFloater__MoveToPosOnAxes(CFloater* self, Vec3f* to, float seconds, int axes) {
     if (!self->move) self->move = PORT_NEW(FloaterMove);
     self->move->smooth = 0;
     self->move->axes = axes;
@@ -125,7 +125,7 @@ int fn_801E236C(CFloater* self, Vec3f* to, float seconds, int axes) {
         if (axes & kAxisX) self->CActor::pos.x = to->x;
         if (axes & kAxisY) self->CActor::pos.y = to->y;
         if (axes & kAxisZ) self->CActor::pos.z = to->z;
-        fn_801E2870(self, 0);
+        CFloater__SetMovingToPos(self, 0);
     } else {
         self->move->from = self->CActor::pos;
         self->move->to = *to;
@@ -137,17 +137,17 @@ int fn_801E236C(CFloater* self, Vec3f* to, float seconds, int axes) {
         if (axes & kAxisX) self->vel.x = vel.x;
         if (axes & kAxisY) self->vel.y = vel.y;
         if (axes & kAxisZ) self->vel.z = vel.z;
-        fn_801E2870(self, 1);
+        CFloater__SetMovingToPos(self, 1);
     }
 }
 
 // Starts a move to a point along a curve that begins and ends with the given velocities.
-void fn_801E26B4(CFloater* self, Vec3f* to, Vec3f* startVel, Vec3f* endVel, float seconds) {
+void CFloater__MoveToPosOnCurve(CFloater* self, Vec3f* to, Vec3f* startVel, Vec3f* endVel, float seconds) {
     if (!self->move) self->move = PORT_NEW(FloaterMove);
     float distance = (self->CActor::pos - *to).Length();
     if (distance < 0.01f) {
         self->CActor::pos = *to;
-        fn_801E2870(self, 0);
+        CFloater__SetMovingToPos(self, 0);
     } else {
         self->move->smooth = 1;
         self->move->axes = kAxesAll;
@@ -157,12 +157,12 @@ void fn_801E26B4(CFloater* self, Vec3f* to, Vec3f* startVel, Vec3f* endVel, floa
         self->move->duration = seconds;
         self->move->startVel = *startVel;
         self->move->endVel = *endVel;
-        fn_801E2870(self, 1);
+        CFloater__SetMovingToPos(self, 1);
     }
 }
 
 // Begins or ends the move to a point. The end stops the actor on the axes of the move.
-void fn_801E2870(CFloater* self, int moving) {
+void CFloater__SetMovingToPos(CFloater* self, int moving) {
     if (moving == 0) {
         int axes = kAxesAll;
         FloaterMove* move = self->move;
@@ -213,7 +213,7 @@ struct AxisAngle {
     void Set(const Mtx33& r) {
         Mtx44 m;
         m.Set(r);
-        fn_8020F814(&m, (Quat*)this);
+        Quat__FromMatrix(&m, (Quat*)this);
     }
     Vec3f Axis() const { return axis; }
 };
@@ -241,7 +241,7 @@ static inline int CanMove(CFloater* self) {
 extern "C" {
 // Moves the actor for one step. On a path the velocity and the angular velocity are computed from the step made. During a
 // move to a point the other axes drift with the velocity. A drifting actor also moves with what it stands on.
-void fn_801E2C4C(CFloater* self, float dt) {
+void CFloater__UpdateMovement(CFloater* self, float dt) {
     if (!CanMove(self)) return;
     if (self->followingPath) {
         self->PathFollower::pos = self->oldPos;
@@ -287,7 +287,7 @@ void fn_801E2C4C(CFloater* self, float dt) {
         if (!(self->move->axes & kAxisY)) self->CActor::pos.y = drift.y;
         if (!(self->move->axes & kAxisZ)) self->CActor::pos.z = drift.z;
         if (self->move->time >= self->move->duration) {
-            fn_801E2870(self, 0);
+            CFloater__SetMovingToPos(self, 0);
             if (self->move->axes & kAxisX) {
                 Self(self->vel).x = self->move->endVel.x;
                 self->CActor::pos.x = self->move->to.x;
@@ -307,7 +307,7 @@ void fn_801E2C4C(CFloater* self, float dt) {
         TAKE_REQUEST(z)
         self->CActor::pos = self->oldPos + self->vel * dt;
         if (self->support) {
-            CActor* support = (CActor*)fn_80250C08(self);
+            CActor* support = (CActor*)CProtagonist__GetParent(self);
             if (support == self->support) {
                 Vec3f carried = self->posOnSupport * support->rot + support->pos;
                 self->CActor::pos += carried - self->oldPos;
@@ -325,9 +325,9 @@ int CFloater::Simple_v51() {
     return follower.keepOrient == 0;
 }
 
-extern "C" void fn_801E3D78(CFloater* self, int stationary) {
+extern "C" void CFloater__SetStationary(CFloater* self, int stationary) {
     self->stationary = stationary;
-    CSimple_UpdateCollisionMask(self);
+    CSimple__UpdateCollisionMask(self);
 }
 
 void CFloater::Protagonist_v25(F32 dt) {
@@ -343,8 +343,8 @@ void CFloater::Protagonist_v25(F32 dt) {
 
 void CFloater::Protagonist_v26(F32 dt) {
     if (envActive) {
-        fn_80206C10(this, dt);
-        fn_801E2C4C(this, dt);
+        CSimple__AdvanceTransform(this, dt);
+        CFloater__UpdateMovement(this, dt);
         UpdateObbCenter();
     }
 }
@@ -358,14 +358,14 @@ int CFloater::Simple_v55() {
     return 5;
 }
 
-extern "C" int fn_801E3F88(CFloater* self) { return sizeof(FloaterRecord); }
+extern "C" int CFloater__SaveHeaderSize(CFloater* self) { return sizeof(FloaterRecord); }
 
 int CFloater::Actor_v22() {
-    int size = fn_801E3F88(this);
+    int size = CFloater__SaveHeaderSize(this);
     size += CSimple::Actor_v22();
     if (move) size += sizeof(SavedFloaterMove);
     PathFollower& follower = *this;
-    if (follower.path) size += fn_801FF768(&follower);
+    if (follower.path) size += PathFollower__GetSaveSize(&follower);
     return size;
 }
 
@@ -385,7 +385,7 @@ int CFloater::Actor_v23(void* record, int save) {
         int hasMove = 1;
         if (move == 0) hasMove = 0;
         head->hasMove = hasMove;
-        size = fn_801E3F88(this);
+        size = CFloater__SaveHeaderSize(this);
         head->size = size;
         size += CSimple::Actor_v23((char*)record + size, save);
         if (head->hasMove) {
@@ -394,14 +394,14 @@ int CFloater::Actor_v23(void* record, int save) {
             saved->move = *move;
             size += sizeof(SavedFloaterMove);
         }
-        if (head->hasPath) size += fn_801FF770((PathFollower*)this, (char*)record + size, save);
+        if (head->hasPath) size += PathFollower__SaveRestore((PathFollower*)this, (char*)record + size, save);
         return size;
     } else {
         moveSpeed = head->moveSpeed;
         stationary = head->stationary;
         followingPath = head->followingPath;
         movingToPos = head->movingToPos;
-        size = fn_801E3F88(this);
+        size = CFloater__SaveHeaderSize(this);
         size += CSimple::Actor_v23((char*)record + size, 0);
         if (head->hasMove) {
             if (!move) move = PORT_NEW(FloaterMove);
@@ -409,13 +409,13 @@ int CFloater::Actor_v23(void* record, int save) {
             size += sizeof(SavedFloaterMove);
         }
         if (head->hasPath) {
-            int group = fn_8026C43C(PathMgr(), (int)PathOf(*this));
+            int group = PathManager__GetMaskOfPath(PathMgr(), (int)PathOf(*this));
             if (group) {
                 Vec3f p = CActor::pos;
                 Path* nearest = (Path*)FindNearestPath(PathMgr(), &p, group);
                 if (nearest != 0 && nearest != PathOf(*this)) PathFollower_v11(nearest);
             }
-            size += fn_801FF770((PathFollower*)this, (char*)record + size, save);
+            size += PathFollower__SaveRestore((PathFollower*)this, (char*)record + size, save);
         }
         return size;
     }

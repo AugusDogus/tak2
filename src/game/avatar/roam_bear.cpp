@@ -37,34 +37,34 @@ extern F32 lbl_80406F8C;                // 180 / pi
 extern S32 lbl_80407070;                // CProtagonist::pushHint: 2, cannot be pushed
 extern S32 lbl_80407084;                // result of Protagonist_v31: 0, no reaction
 
-void SetInputMap(CAvatar* avatar, AvatarInputMap* inputs) asm("fn_8010F194");
-void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor_SetAnimScriptVarInt");
-int FindBone(CAvatar* avatar, const char* name, U8* bone) asm("CActor_GetBoneMatrix");
+void SetInputMap(CAvatar* avatar, AvatarInputMap* inputs) asm("CAvatar__SetInputMap");
+void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
+int FindBone(CAvatar* avatar, const char* name, U8* bone) asm("CActor__GetBoneMatrix");
 int FindNearby(CAvatar* avatar, const TypeId* type, int kind, GP(CActor)* found, float range, float angle, int attach, float height)
-    asm("fn_801169A4");
-int IsHeld(AvatarInput* input, int button) asm("fn_80119BE8");
+    asm("CAvatar__FindTarget");
+int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
 int CurrentScript(ts_Actor* ts, int thread) asm("ts_GetCurrentScript");
-void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("CGameMgr_ShowHint");
-void SetRoamForm(AvatarRoamTuning* tuning, AvatarRoamForm* form) asm("fn_80140B64");
-void SetAirTuning(AvatarRoamTuning* tuning, AvatarAirTuning* air) asm("fn_80140BC0");
-float SurfaceSpeed(AvatarRoamTuning* tuning, int surface, int onGround) asm("fn_80140E24");
-void BeginRoamStep(AvatarModeRoam* mode) asm("fn_80131DD0");
-void AfterRoamSteps(AvatarModeRoam* mode) asm("fn_80136478");
-void EndRoamStep(AvatarModeRoam* mode) asm("fn_80135FC0");
-void SetItemPath(AvatarItemUse* item, const char* path) asm("fn_80155080");
-void UpdateItem(AvatarItemUse* item, float rate) asm("fn_801550F8");
-void EndItem(AvatarItemUse* item) asm("fn_801554D0");
+void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("CGameMgr__ShowHint");
+void SetRoamForm(AvatarRoamTuning* tuning, AvatarRoamForm* form) asm("AvatarRoamTuning__SetForm");
+void SetAirTuning(AvatarRoamTuning* tuning, AvatarAirTuning* air) asm("AvatarRoamTuning__SetAir");
+float SurfaceSpeed(AvatarRoamTuning* tuning, int surface, int onGround) asm("AvatarRoamTuning__GetMaxSpeed");
+void BeginRoamStep(AvatarModeRoam* mode) asm("AvatarModeRoam__BeginStep");
+void AfterRoamSteps(AvatarModeRoam* mode) asm("AvatarModeRoam__AfterSteps");
+void EndRoamStep(AvatarModeRoam* mode) asm("AvatarModeRoam__EndStep");
+void SetItemPath(AvatarItemUse* item, const char* path) asm("AvatarItemUse__Begin");
+void UpdateItem(AvatarItemUse* item, float rate) asm("AvatarItemUse__AfterSteps");
+void EndItem(AvatarItemUse* item) asm("AvatarItemUse__End");
 PathManager* GetPathManager() asm("GetPathMgr");
-int FindPathGroup(PathManager* paths, const char* name) asm("fn_8026C1CC");
-int HasPathGroup(PathManager* paths, const char* name) asm("fn_8026C4B0");
+int FindPathGroup(PathManager* paths, const char* name) asm("PathManager__GetGroupMask");
+int HasPathGroup(PathManager* paths, const char* name) asm("PathManager__FindFirstPath");
 Path* FindNearestPath(PathManager* paths, Vec3f* pos, int group) asm("PathManager__FindNearestPath");
-void SetMeasureHeight(Path* path, int on) asm("fn_8026BB30");
-void Steer(AvatarRoamState* state, float x, float y, float speed) asm("fn_8013DEC4");
+void SetMeasureHeight(Path* path, int on) asm("Path__SetMeasureHeight");
+void Steer(AvatarRoamState* state, float x, float y, float speed) asm("AvatarRoamState__SteerFromStick");
 
-void fn_80159F58(AvatarRoamBear* self);
-void fn_8015A42C(AvatarRoamBear* self, float dt);
-void fn_8015A7E0(AvatarRoamBear* self, const Vec3f* normal);
-void fn_8015A844(AvatarRoamBear* self);
+void AvatarRoamBear__FindPushTarget(AvatarRoamBear* self);
+void AvatarRoamBear__AlignToGround(AvatarRoamBear* self, float dt);
+void AvatarRoamBear__AddGroundNormal(AvatarRoamBear* self, const Vec3f* normal);
+void AvatarRoamBear__ClearGroundNormals(AvatarRoamBear* self);
 }
 
 extern template struct FunctorA<AvatarRoamBear>;
@@ -124,53 +124,53 @@ void AvatarRoamBear::TuningChanged() {}
 
 extern "C" {
 // Input A: jumps, but not from a steep slope or the ice slide.
-void fn_801591CC(AvatarRoamBear* self)
+void AvatarRoamBear__Jump(AvatarRoamBear* self)
 {
     if (OnSteepGround(self->mode)) return;
     AvatarModeRoam* mode = self->mode;
     if (mode->surface != (int)gWorld->surfaceIceSlide && mode->onGround)
-        CAvatar_StartAnimation(self->avatar, SCRIPT_JUMP, 0, 0, 0, 1);
+        CAvatar__StartAnimation(self->avatar, SCRIPT_JUMP, 0, 0, 0, 1);
 }
 
 // Input X in front of a block: pushes it.
-void fn_80159254(AvatarRoamBear* self)
+void AvatarRoamBear__PushBlock(AvatarRoamBear* self)
 {
     AvatarModeRoam* mode = self->mode;
     if (mode->onGround && mode->goalSpeed > 0.01f) {
-        CAvatar_StartAnimation(self->avatar, SCRIPT_PUSH, 0, 0, 0, 1);
+        CAvatar__StartAnimation(self->avatar, SCRIPT_PUSH, 0, 0, 0, 1);
         self->canPush = 1;
     }
 }
 
 // Input X in front of a notched tree: pushes it over.
-void fn_801592C8(AvatarRoamBear* self)
+void AvatarRoamBear__PushTreeOver(AvatarRoamBear* self)
 {
     if (self->mode->onGround) {
-        CAvatar_StartAnimation(self->avatar, SCRIPT_PUSH, 0, 1, 0, 1);
+        CAvatar__StartAnimation(self->avatar, SCRIPT_PUSH, 0, 1, 0, 1);
         CActor* tree = self->unk_1AC;
         self->unk_1A4 = 1;
-        CEventDispatcher_Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, self, Handler(tree));
+        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, self, Handler(tree));
         self->unk_1B0 = self->unk_1AC;
     }
 }
 
 // Input X in front of a tree: shakes it until the button is released.
-void fn_8015935C(AvatarRoamBear* self)
+void AvatarRoamBear__StartShakeTree(AvatarRoamBear* self)
 {
     if (self->mode->onGround) {
-        CAvatar_StartAnimation(self->avatar, SCRIPT_PUSH, 0, 1, 0, 1);
+        CAvatar__StartAnimation(self->avatar, SCRIPT_PUSH, 0, 1, 0, 1);
         CActor* tree = self->unk_1AC;
         self->unk_1A8 = 1;
-        CEventDispatcher_Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, self, Handler(tree));
+        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, self, Handler(tree));
     }
 }
 
-void fn_801593E8(AvatarRoamBear* self)
+void AvatarRoamBear__StopShakeTree(AvatarRoamBear* self)
 {
     if (self->unk_1A8) {
         CActor* tree = self->unk_1AC;
         self->unk_1A8 = 0;
-        CEventDispatcher_Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_STOP, 0, self, Handler(tree));
+        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_STOP, 0, self, Handler(tree));
     }
 }
 }
@@ -197,7 +197,7 @@ void AvatarRoamBear::Begin()
     map->handlers[INPUT_A][PRESSED] = &on_130;
     SetInputMap(avatar, map);
     SetScriptVar(avatar, "underControl", 1, 0);
-    CAvatar_StartAnimation(avatar, SCRIPT_STAND, 1, 1, 0, 1);
+    CAvatar__StartAnimation(avatar, SCRIPT_STAND, 1, 1, 0, 1);
     {
         LazyValueBase* control = avatar->control;
         S32 on = 1;
@@ -210,7 +210,7 @@ void AvatarRoamBear::Begin()
     target = 0;
     unk_1AC = 0;
     unk_1B0 = 0;
-    fn_8015A844(this);
+    AvatarRoamBear__ClearGroundNormals(this);
 }
 
 void AvatarRoamBear::BeginStep(F32 dt)
@@ -224,8 +224,8 @@ void AvatarRoamBear::BeginStep(F32 dt)
 void AvatarRoamBear::Think()
 {
     AvatarModeRoam* m = mode;
-    if (m->onGround && m->surface == (int)gWorld->surfaceIceSlide) CAvatar_StartAnimation(avatar, SCRIPT_ICE_SLIDE, 0, 0, 0, 1);
-    fn_80131CCC(mode);
+    if (m->onGround && m->surface == (int)gWorld->surfaceIceSlide) CAvatar__StartAnimation(avatar, SCRIPT_ICE_SLIDE, 0, 0, 0, 1);
+    AvatarModeRoam__UpdateScriptLimits(mode);
 }
 
 // Collects the normal of the ground. From the second step on the ice slide on, the body leans with the slope.
@@ -236,10 +236,10 @@ void AvatarRoamBear::EndStep(F32 dt)
     if (onGround) {
         RayHit hit;
         avatar->groundHit->Get(&hit);
-        fn_8015A7E0(this, &hit.normal);
-        if (mode->surface == (int)gWorld->surfaceIceSlide && unk_1BC) fn_8015A42C(this, dt);
+        AvatarRoamBear__AddGroundNormal(this, &hit.normal);
+        if (mode->surface == (int)gWorld->surfaceIceSlide && unk_1BC) AvatarRoamBear__AlignToGround(this, dt);
     } else {
-        fn_8015A844(this);
+        AvatarRoamBear__ClearGroundNormals(this);
     }
     unk_1BC = onGround;
 }
@@ -251,7 +251,7 @@ void AvatarRoamBear::AfterSteps()
     AfterRoamSteps(mode);
     UpdateItem(&item, 1.0f);
     if (avatar->inventory->guise == AVATAR_ITEM_BEAR) {
-        fn_80159F58(this);
+        AvatarRoamBear__FindPushTarget(this);
         GP(CActor) block;
         if (mode->onGround && IsHeld(avatar->input, INPUT_X) && mode->goalSpeed > 0.01f &&
             FindNearby(avatar, kClass_Mover, ACTOR_PUSHABLE_BLOCK, &block, 2.5f, Rad(90.0f), 0, 1.0f) &&
@@ -262,7 +262,7 @@ void AvatarRoamBear::AfterSteps()
         SetScriptVar(avatar, "isPushing", canPush || unk_1A8, 0);
         if (unk_1A4 && (S16)CurrentScript(avatar->ts, TS_THREAD_ANIM) != SCRIPT_PUSH) unk_1A4 = 0;
         if (unk_1A8 && (S16)CurrentScript(avatar->ts, TS_THREAD_ANIM) != SCRIPT_PUSH) unk_1A8 = 0;
-        if (canPush) CAvatar_StartAnimation(avatar, SCRIPT_PUSH, 0, 0, 0, 1);
+        if (canPush) CAvatar__StartAnimation(avatar, SCRIPT_PUSH, 0, 0, 0, 1);
     }
 }
 
@@ -281,7 +281,7 @@ void AvatarRoamBear::End()
 extern "C" {
 // The stick (x, y). On the ice slide the avatar follows the nearest path of the group "bear": BearSlideSplinePull is its
 // speed along the path, the stick adds to it. While it pushes a block it faces the block, at a tree it stands still.
-void fn_80159954(AvatarRoamBear* self, float x, float y)
+void AvatarRoamBear__Stick(AvatarRoamBear* self, float x, float y)
 {
     float speed = SurfaceSpeed(&self->mode->tuning, self->mode->surface, self->mode->onGround);
     if (self->unk_1A4 || self->unk_1A8) {
@@ -333,7 +333,7 @@ void fn_80159954(AvatarRoamBear* self, float x, float y)
 
 // Looks for something to push and installs the handler of input X for it, with a hint: a block that the avatar does not
 // stand on, a notched tree that it faces from the right side (within 22 degrees), or a tree to shake.
-void fn_80159F58(AvatarRoamBear* self)
+void AvatarRoamBear__FindPushTarget(AvatarRoamBear* self)
 {
     int hint = HINT_NONE;
     float seconds = 0.0f;
@@ -360,18 +360,18 @@ void fn_80159F58(AvatarRoamBear* self)
 }
 
 // Input B: attacks.
-void fn_8015A27C(AvatarRoamBear* self)
+void AvatarRoamBear__Attack(AvatarRoamBear* self)
 {
     S16 script = CurrentScript(self->avatar->ts, TS_THREAD_ANIM);
     if (self->mode->onGround) {
-        if (script != SCRIPT_RATTLE) CAvatar_StartAnimation(self->avatar, SCRIPT_RATTLE, 0, 1, 0, 1);
+        if (script != SCRIPT_RATTLE) CAvatar__StartAnimation(self->avatar, SCRIPT_RATTLE, 0, 1, 0, 1);
         SetScriptVar(self->avatar, "rattleSwingRequest", 1, 0);
     }
 }
 }
 
 // Contact with a block while the avatar pushes: lets the block be displaced. The class test looks inverted: blocks are movers
-// (see fn_80159F58), so this returns 0 for all of them.
+// (see AvatarRoamBear__FindPushTarget), so this returns 0 for all of them.
 int AvatarRoamBear::AvatarState_v15(CActor* other, Contact* contact, U32* mine, U32* theirs)
 {
     if (IsType(other, kClass_Mover)) return 0;
@@ -400,7 +400,7 @@ int AvatarRoamBear::AvatarState_v16(CActor* other, Contact* contact, int arg)
 extern "C" {
 // Turns the body to the slope of the ground: pitch and roll are the angles of the mean normal to the heading and to the
 // direction at a right angle to it.
-void fn_8015A42C(AvatarRoamBear* self, float dt)
+void AvatarRoamBear__AlignToGround(AvatarRoamBear* self, float dt)
 {
     Vec3f v;
     Vec3f origin;
@@ -424,7 +424,7 @@ void fn_8015A42C(AvatarRoamBear* self, float dt)
 }
 
 // Adds a ground normal to the ring of the last six.
-void fn_8015A7E0(AvatarRoamBear* self, const Vec3f* normal)
+void AvatarRoamBear__AddGroundNormal(AvatarRoamBear* self, const Vec3f* normal)
 {
     U32 i = self->nextNormal;
     self->normals[i] = *normal;
@@ -435,7 +435,7 @@ void fn_8015A7E0(AvatarRoamBear* self, const Vec3f* normal)
 }
 
 // Forgets the ground normals.
-void fn_8015A844(AvatarRoamBear* self)
+void AvatarRoamBear__ClearGroundNormals(AvatarRoamBear* self)
 {
     self->nextNormal = 0;
     self->numNormals = 0;

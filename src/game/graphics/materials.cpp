@@ -21,17 +21,17 @@ enum {
 };
 
 extern "C" {
-TextureSet* GetNewestTextureSet() asm("fn_802B7EE4");
+TextureSet* GetNewestTextureSet() asm("TextureMgr__GetCurrentSet");
 
-void fn_802B82BC(Material* material, int resolveTextures);
-void fn_802B8410(Material* material);
+void MaterialDef__SetupStages(Material* material, int resolveTextures);
+void MaterialDef__SetupStagesKeepBlend(Material* material);
 void MaterialDef__ResolveStageTextures(Material* material);
 
 // Loader of the chunks of type 0x67, a table of materials. They use the textures of the set that was loaded last.
 int Database__LoadChunk103(DatabaseTable* table, DatabaseChunk* chunk, void** out, void** size)
 {
     Database__FixupPointerArray(table);
-    for (unsigned short i = 0; i < table->count; i++) fn_802B82BC((Material*)dblGetItem(table, i), 1);
+    for (unsigned short i = 0; i < table->count; i++) MaterialDef__SetupStages((Material*)dblGetItem(table, i), 1);
     lbl_803DAE68.unk_40 = (int)table;
     TextureSet* set = GetNewestTextureSet();
     if (set) set->unk_48 = (int)table;
@@ -42,10 +42,10 @@ int Database__LoadChunk103(DatabaseTable* table, DatabaseChunk* chunk, void** ou
 }
 
 // Makes a material table the current one.
-void fn_802B827C(DatabaseTable* table) { lbl_803DAE68.unk_40 = (int)table; }
+void TextureMgr__SetMaterialTable(DatabaseTable* table) { lbl_803DAE68.unk_40 = (int)table; }
 
 // Remembers the current material table and texture set; called when the database of a world is loaded.
-void fn_802B8288()
+void TextureMgr__RememberLevelSets()
 {
     TextureSet* set = GetNewestTextureSet();
     TextureMgr* mgr = &lbl_803DAE68;
@@ -55,16 +55,16 @@ void fn_802B8288()
 }
 
 // Chooses how the layers of a material are combined. The first pass takes as many layers as there are texture stages, every
-// further layer is a pass of its own. A material that comes with blend modes keeps them (fn_802B8410).
-void fn_802B82BC(Material* material, int resolveTextures)
+// further layer is a pass of its own. A material that comes with blend modes keeps them (MaterialDef__SetupStagesKeepBlend).
+void MaterialDef__SetupStages(Material* material, int resolveTextures)
 {
     if (resolveTextures) MaterialDef__ResolveStageTextures(material);
     if (!material->count) return;
     if (material->stages[0].blendMode) {
-        fn_802B8410(material);
+        MaterialDef__SetupStagesKeepBlend(material);
         return;
     }
-    int passEnd = fn_802B2174();
+    int passEnd = TextureStageState__GetStageCount();
     int firstPass = 1;
     int passStart = 1;
     MaterialStage* stage = material->stages;
@@ -101,9 +101,9 @@ void fn_802B82BC(Material* material, int resolveTextures)
 
 // The same for a material whose blend modes are given: only the TEV modes are chosen. The second layer needs a pass of its own
 // unless it is multiplied, or blended by alpha and also has kStage_Multiply or is an environment map.
-void fn_802B8410(Material* material)
+void MaterialDef__SetupStagesKeepBlend(Material* material)
 {
-    int passSize = Min(fn_802B2174(), material->count);
+    int passSize = Min(TextureStageState__GetStageCount(), material->count);
     int inPass = 0;
     if (passSize > 1) {
         if (material->count > 1) {
@@ -160,7 +160,7 @@ void MaterialDef__ResolveStageTextures(Material* material)
         if (stage->flags & kMaterialStage_DefaultTexture)
             stage->texture = lbl_803DAE68.defaultTexture;
         else
-            stage->texture = fn_802B7F44(GetNewestTextureSet(), (S16)stage->texture);
+            stage->texture = TextureSet__GetTexture(GetNewestTextureSet(), (S16)stage->texture);
     }
 }
 }

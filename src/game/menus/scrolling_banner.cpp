@@ -5,7 +5,7 @@
 #include "game/text.h"
 #include "game/world.h"
 
-extern "C" void fn_8005812C(ScrollingBanner* self);
+extern "C" void ScrollingBanner__Stop(ScrollingBanner* self);
 
 ScrollingBanner::ScrollingBanner() {
     active = 0;
@@ -17,13 +17,13 @@ ScrollingBanner::ScrollingBanner() {
 }
 
 // Destructor of ScrollingBanner, which the class does not declare.
-extern "C" void fn_80057F1C(ScrollingBanner* self, int flags) {
-    fn_8005812C(self);
+extern "C" void ScrollingBanner__dtor(ScrollingBanner* self, int flags) {
+    ScrollingBanner__Stop(self);
     if (flags & 1) delete (void*)self;
 }
 
 // Starts the banner: it appears after 40 seconds and goes down again 13 seconds later.
-extern "C" void fn_80057F5C(ScrollingBanner* self) {
+extern "C" void ScrollingBanner__Start(ScrollingBanner* self) {
     if (!self->text) self->text = new TextItem;
     self->y = 0.01f;
     self->text->SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
@@ -59,18 +59,18 @@ extern "C" void fn_80057F5C(ScrollingBanner* self) {
 }
 
 // Removes the banner.
-extern "C" void fn_8005812C(ScrollingBanner* self) {
+extern "C" void ScrollingBanner__Stop(ScrollingBanner* self) {
     self->active = 0;
     delete self->text;
     self->text = 0;
 }
 
 // Moves the banner, up at 35 and down at 250 pixels per second, and removes it when it is off the screen.
-extern "C" void fn_80058188(ScrollingBanner* self, float dt) {
+extern "C" void ScrollingBanner__Update(ScrollingBanner* self, float dt) {
     if (!self->active) return;
     float y = self->y;
     if (y <= 0.0f) {
-        fn_8005812C(self);
+        ScrollingBanner__Stop(self);
         return;
     }
     if (gTime.time > self->hideTime) {

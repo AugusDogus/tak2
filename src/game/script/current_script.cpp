@@ -12,6 +12,6 @@ int ts_GetCurrentScript(ts_Actor* ts, int thread) {
     return 0xFFFF;
 }
 
-void fn_802ABF14(ts_Actor* ts, int thread, int script) { ts->threads[thread]->label = script; }
+void ts_SetCurrentScript(ts_Actor* ts, int thread, int script) { ts->threads[thread]->label = script; }
 
 }

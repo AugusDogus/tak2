@@ -8,8 +8,8 @@
 extern "C" {
 void MatrixStack__LoadIdentity();
 void MatrixStack__Perspective(float fov, float aspect, float nearZ, float farZ);
-void fn_802BA2C4(int stack);
-void fn_802BB850(float nearZ, float farZ);
+void MatrixStack__Select(int stack);
+void RenderState__ApplyDepthRange(float nearZ, float farZ);
 void RenderState__ApplyZMode();
 void RenderState__ApplyCullMode();
 void RenderState__ApplyFog();
@@ -31,17 +31,17 @@ enum { GX_KCOLOR0 = 0, GX_KCOLOR1 = 1 };
 // Far plane in place of the one of the scene or the display.
 #define NO_FAR_CLIP 10000.0f
 
-static inline int State(int id) { return fn_802B1C34(id); }
-static inline float FloatState(int id) { return fn_802B1F78(fn_802B1C34(id)); }
-static inline void Record(int id, int value) { fn_802B20C0(id, (void*)value); }
+static inline int State(int id) { return RenderState__Get(id); }
+static inline float FloatState(int id) { return RenderState__BitsToFloat(RenderState__Get(id)); }
+static inline void Record(int id, int value) { RenderState__Store(id, (void*)value); }
 
 static inline int LightingEnabled()
 {
-    if (!State(kRenderState_Lighting) && fn_802B1D60(kRenderState_Lighting)) return 0;
+    if (!State(kRenderState_Lighting) && RenderState__IsLocked(kRenderState_Lighting)) return 0;
     return lbl_803D6BE4[0];
 }
 
-extern "C" void fn_802BB37C(int value) { Record(21, value); }
+extern "C" void RenderState__SetState21(int value) { Record(21, value); }
 
 // Values 7 and 9 pass an uninitialised type.
 extern "C" void RenderState__SetBlendMode(int mode)
@@ -61,39 +61,39 @@ extern "C" void RenderState__SetBlendMode(int mode)
     Record(kRenderState_BlendMode, mode);
 }
 
-extern "C" void fn_802BB464(int func)
+extern "C" void RenderState__SetDepthFunc(int func)
 {
     Record(kRenderState_DepthFunc, func);
     RenderState__ApplyZMode();
 }
 
-extern "C" void fn_802BB490(int on)
+extern "C" void RenderState__SetDepthTest(int on)
 {
     Record(kRenderState_DepthTest, on);
     RenderState__ApplyZMode();
 }
 
-extern "C" void fn_802BB4BC(int on)
+extern "C" void RenderState__SetDepthWrite(int on)
 {
     Record(kRenderState_DepthWrite, on);
     RenderState__ApplyZMode();
 }
 
-extern "C" void fn_802BB4E8(int value) { Record(0, value); }
+extern "C" void RenderState__SetState0(int value) { Record(0, value); }
 
-extern "C" void fn_802BB510(int winding)
+extern "C" void RenderState__SetCullWinding(int winding)
 {
     Record(kRenderState_CullWinding, winding);
     RenderState__ApplyCullMode();
 }
 
-extern "C" void fn_802BB53C(int mode)
+extern "C" void RenderState__SetCullMode(int mode)
 {
     Record(kRenderState_CullMode, mode);
     RenderState__ApplyCullMode();
 }
 
-extern "C" void fn_802BB568(int color) { Record(kRenderState_Color, color); }
+extern "C" void RenderState__SetColor(int color) { Record(kRenderState_Color, color); }
 
 // Sets the projection of the scene again, with its far plane (on) or with one at 10000.
 extern "C" void RenderState__SetFogRange(int on)
@@ -110,63 +110,63 @@ extern "C" void RenderState__SetFogRange(int on)
         view = &scene->view;
         farZ = NO_FAR_CLIP;
     }
-    fn_802BA2C4(kMatrixStack_Projection);
+    MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__LoadIdentity();
     MatrixStack__Perspective(view->fov, view->aspect, scene->view.nearClip, farZ);
-    fn_802BA2C4(kMatrixStack_Model);
+    MatrixStack__Select(kMatrixStack_Model);
     Record(kRenderState_FogRange, on);
     RenderState__ApplyFog();
 }
 
-extern "C" void fn_802BB62C(int on)
+extern "C" void RenderState__SetFog(int on)
 {
     Record(kRenderState_Fog, on);
     RenderState__ApplyFog();
 }
 
-extern "C" void fn_802BB658(int mode)
+extern "C" void RenderState__SetFogMode(int mode)
 {
     Record(kRenderState_FogMode, mode);
     RenderState__ApplyFog();
 }
 
-extern "C" void fn_802BB684(int start)
+extern "C" void RenderState__SetFogStart(int start)
 {
     Record(kRenderState_FogStart, start);
     RenderState__ApplyFog();
 }
 
-extern "C" void fn_802BB6B0(int end)
+extern "C" void RenderState__SetFogEnd(int end)
 {
     Record(kRenderState_FogEnd, end);
     RenderState__ApplyFog();
 }
 
-extern "C" void fn_802BB6DC(int color)
+extern "C" void RenderState__SetFogColor(int color)
 {
     Record(kRenderState_FogColor, color);
     RenderState__ApplyFog();
 }
 
-extern "C" void fn_802BB708(int density)
+extern "C" void RenderState__SetFogDensity(int density)
 {
     Record(kRenderState_FogDensity, density);
     RenderState__ApplyFog();
 }
 
-extern "C" void fn_802BB734(int on)
+extern "C" void RenderState__SetAlphaTest(int on)
 {
     Record(kRenderState_AlphaTest, on);
     RenderState__ApplyAlphaTest();
 }
 
-extern "C" void fn_802BB760(int func)
+extern "C" void RenderState__SetAlphaFunc(int func)
 {
     Record(kRenderState_AlphaFunc, func);
     RenderState__ApplyAlphaTest();
 }
 
-extern "C" void fn_802BB78C(int ref)
+extern "C" void RenderState__SetAlphaRef(int ref)
 {
     Record(kRenderState_AlphaRef, ref);
     RenderState__ApplyAlphaTest();
@@ -179,30 +179,30 @@ extern "C" void RenderState__SetState23(int on)
     Record(kRenderState_Lighting, on);
 }
 
-extern "C" void fn_802BB828(int value) { Record(29, value); }
+extern "C" void RenderState__SetState29(int value) { Record(29, value); }
 
 // The depth range is not used on this console.
-extern "C" void fn_802BB850(float, float) {}
+extern "C" void RenderState__ApplyDepthRange(float, float) {}
 
 extern "C" void RenderState__SetState7(int nearBits)
 {
     float farZ = FloatState(kRenderState_DepthRangeFar);
-    fn_802BB850(fn_802B1F78(nearBits), farZ);
+    RenderState__ApplyDepthRange(RenderState__BitsToFloat(nearBits), farZ);
     Record(kRenderState_DepthRangeNear, nearBits);
 }
 
 // Records the value as the near one, a mistake of the original.
 extern "C" void RenderState__SetState8(int farBits)
 {
-    float farZ = fn_802B1F78(farBits);
-    fn_802BB850(FloatState(kRenderState_DepthRangeNear), farZ);
+    float farZ = RenderState__BitsToFloat(farBits);
+    RenderState__ApplyDepthRange(FloatState(kRenderState_DepthRangeNear), farZ);
     Record(kRenderState_DepthRangeNear, farBits);
 }
 
 // The state is a float that nothing uses here.
-extern "C" void fn_802BB908(int bits)
+extern "C" void RenderState__SetState25(int bits)
 {
-    fn_802B1F78(bits);
+    RenderState__BitsToFloat(bits);
     Record(25, bits);
 }
 
@@ -213,7 +213,7 @@ extern "C" void RenderState__SetKonstAlpha1(int bits)
     c.r = 255;
     c.g = 255;
     c.b = 255;
-    c.a = (int)(fn_802B1F78(bits) * 255.0f);
+    c.a = (int)(RenderState__BitsToFloat(bits) * 255.0f);
     GXSetTevKColor(GX_KCOLOR1, c);
     Record(kRenderState_KonstAlpha1, bits);
 }
@@ -225,14 +225,14 @@ extern "C" void RenderState__SetKonstAlpha0(int bits)
     c.r = 255;
     c.g = 255;
     c.b = 255;
-    c.a = (int)(fn_802B1F78(bits) * 255.0f);
+    c.a = (int)(RenderState__BitsToFloat(bits) * 255.0f);
     GXSetTevKColor(GX_KCOLOR0, c);
     Record(kRenderState_KonstAlpha0, bits);
 }
 
-extern "C" void fn_802BBA40(int value) { Record(27, value); }
+extern "C" void RenderState__SetState27(int value) { Record(27, value); }
 
-extern "C" void fn_802BBA68(int value) { Record(28, value); }
+extern "C" void RenderState__SetState28(int value) { Record(28, value); }
 
 extern "C" void RenderState__ApplyZMode()
 {
@@ -294,7 +294,7 @@ extern "C" void RenderState__ApplyFog()
         type = GX_FOG_NONE;
     }
     Color c;
-    fn_802B209C(&c, State(kRenderState_FogColor));
+    Gfx__UnpackColor(&c, State(kRenderState_FogColor));
     Color opaque;
     opaque.r = c.r;
     opaque.g = c.g;

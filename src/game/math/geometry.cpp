@@ -4,7 +4,7 @@
 #include "game/path.h"
 #include "math/geom.h"
 
-extern "C" void fn_801C99B4(const Vec3f* p0, const Vec3f* p1, const Vec3f* p2, const Vec3f* p3, Vec3f* point, Vec3f* tangent, float t);
+extern "C" void Bezier__Evaluate(const Vec3f* p0, const Vec3f* p1, const Vec3f* p2, const Vec3f* p3, Vec3f* point, Vec3f* tangent, float t);
 
 // The matrix times the column v.
 static inline Vec3f TimesColumn(const Mtx33& M, const Vec3f& v)
@@ -16,15 +16,15 @@ static inline Vec3f TimesColumn(const Mtx33& M, const Vec3f& v)
 
 // Results of the two fits.
 enum {
-    kFitDefault = 0,        // no points (fn_801C9088: or axis has no length); the normal is up, or the direction across axis next to it
-    kFitPoint = 1,          // the points are at one place, seen along up (fn_801C9088: along up and axis)
+    kFitDefault = 0,        // no points (Points__FitPlaneAlongAxis: or axis has no length); the normal is up, or the direction across axis next to it
+    kFitPoint = 1,          // the points are at one place, seen along up (Points__FitPlaneAlongAxis: along up and axis)
     kFitLine = 2,           // all points on one line, the plane contains it
     kFitDone = 3
 };
 
 // Fits a plane to points by least squares of the distances along up. center is the mean of the points, normal has length 1 and
 // is on the side of up. An up without length counts as +y.
-extern "C" int fn_801C877C(unsigned count, const Vec3f* points, const Vec3f* up, Vec3f* center, Vec3f* normal)
+extern "C" int Points__FitPlane(unsigned count, const Vec3f* points, const Vec3f* up, Vec3f* center, Vec3f* normal)
 {
     Vec3f axis;
     float len = up->Length();
@@ -101,7 +101,7 @@ extern "C" int fn_801C877C(unsigned count, const Vec3f* points, const Vec3f* up,
 
 // Fits a plane that is parallel to axis (of length 1) to points by least squares of the distances along up. center is the mean
 // of the points, normal has length 1 and is on the side of up. Never returns kFitLine.
-extern "C" int fn_801C9088(unsigned count, const Vec3f* points, const Vec3f* up, const Vec3f* axis, Vec3f* center, Vec3f* normal)
+extern "C" int Points__FitPlaneAlongAxis(unsigned count, const Vec3f* points, const Vec3f* up, const Vec3f* axis, Vec3f* center, Vec3f* normal)
 {
     center->x = 0.0f; center->y = 0.0f; center->z = 0.0f;
     int result = kFitDefault;
@@ -158,20 +158,20 @@ extern "C" int fn_801C9088(unsigned count, const Vec3f* points, const Vec3f* up,
 }
 
 // Mirrors a point at a plane.
-extern "C" void fn_801C98DC(const Plane* plane, const Vec3f* point, Vec3f* out)
+extern "C" void Plane__MirrorPoint(const Plane* plane, const Vec3f* point, Vec3f* out)
 {
     float d = Dot(plane->n, *point) + plane->d;
     *out = *point - plane->n * (d + d);
 }
 
-// Point and tangent of a curve, see fn_801C99B4.
-extern "C" void fn_801C9980(const BezierCurve* curve, Vec3f* point, Vec3f* tangent, float t)
+// Point and tangent of a curve, see Bezier__Evaluate.
+extern "C" void BezierCurve__Evaluate(const BezierCurve* curve, Vec3f* point, Vec3f* tangent, float t)
 {
-    fn_801C99B4(&curve->p[0], &curve->p[1], &curve->p[2], &curve->p[3], point, tangent, t);
+    Bezier__Evaluate(&curve->p[0], &curve->p[1], &curve->p[2], &curve->p[3], point, tangent, t);
 }
 
 // Point of a cubic Bezier curve at t, limited to 0..1, and the tangent there with length 1. Both results are optional.
-extern "C" void fn_801C99B4(const Vec3f* p0, const Vec3f* p1, const Vec3f* p2, const Vec3f* p3, Vec3f* point, Vec3f* tangent, float t)
+extern "C" void Bezier__Evaluate(const Vec3f* p0, const Vec3f* p1, const Vec3f* p2, const Vec3f* p3, Vec3f* point, Vec3f* tangent, float t)
 {
     if (t < 0.0f) t = 0.0f;
     else if (t > 1.0f) t = 1.0f;

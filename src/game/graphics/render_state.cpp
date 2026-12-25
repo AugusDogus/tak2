@@ -22,27 +22,27 @@ union FloatBits {
 extern "C" {
 extern RenderSettings lbl_803D6BE0;
 
-void fn_802B1C0C(int id);
-void fn_802B1C94();
-void fn_802B1CE8();
+void RenderState__MarkDirty(int id);
+void RenderState__Flush();
+void RenderState__MarkAllDirty();
 void RenderState__SetDefaults();
-int fn_802B1F64(float value);
+int RenderState__FloatToBits(float value);
 void fn_802B20BC();
-void fn_802B20C0(int id, int value);
-float fn_802B20FC(float value, float low, float high);
-void fn_802B2120(int value);
-void fn_802B2148();
-void fn_802B23FC();
+void RenderState__Store(int id, int value);
+float Gfx__Clamp(float value, float low, float high);
+void RenderState__SetState20(int value);
+void TextureStageState__Init();
+void TextureStageState__MarkAllDirty();
 void TextureStageState__ResetAll();
 }
 
 // Forgets all states and sets the defaults.
-extern "C" void fn_802B18E0()
+extern "C" void RenderState__Reset()
 {
     fn_802BA6FC();
-    fn_802B2148();
+    TextureStageState__Init();
     memset(gRenderStateCache, 0, sizeof(gRenderStateCache));
-    fn_802B1CE8();
+    RenderState__MarkAllDirty();
     RenderState__SetDefaults();
 }
 
@@ -53,41 +53,41 @@ extern "C" void RenderState__Change(int id, int value)
     RenderState* state = &gRenderStateCache[id];
     if (state->locked) return;
     if (state->value == value && !state->dirty) return;
-    if (lbl_80405848) fn_802B1C94();
+    if (lbl_80405848) RenderState__Flush();
     switch (id) {
-    case 0: fn_802BB4E8(value); break;
-    case kRenderState_CullWinding: fn_802BB510(value); break;
+    case 0: RenderState__SetState0(value); break;
+    case kRenderState_CullWinding: RenderState__SetCullWinding(value); break;
     case kRenderState_BlendMode: RenderState__SetBlendMode(value); break;
-    case kRenderState_DepthFunc: fn_802BB464(value); break;
-    case kRenderState_DepthTest: fn_802BB490(value); break;
-    case kRenderState_CullMode: fn_802BB53C(value); break;
-    case kRenderState_Color: fn_802BB568(value); break;
-    case 21: fn_802BB37C(value); break;
-    case kRenderState_LightsChanged: fn_802BAEFC(); break;
+    case kRenderState_DepthFunc: RenderState__SetDepthFunc(value); break;
+    case kRenderState_DepthTest: RenderState__SetDepthTest(value); break;
+    case kRenderState_CullMode: RenderState__SetCullMode(value); break;
+    case kRenderState_Color: RenderState__SetColor(value); break;
+    case 21: RenderState__SetState21(value); break;
+    case kRenderState_LightsChanged: HwLight__LoadActive(); break;
     case kRenderState_Fog:
         if (!lbl_803D6BE0.fog && value == 1) break;
-        fn_802BB62C(value);
-        if (fn_8029ACA4()) View__ApplyFogEnable((int)fn_8029ACA4(), value == 1);
+        RenderState__SetFog(value);
+        if (SceneMgr__GetCurrentView()) View__ApplyFogEnable((int)SceneMgr__GetCurrentView(), value == 1);
         break;
-    case kRenderState_FogMode: fn_802BB658(value); break;
-    case kRenderState_FogColor: fn_802BB6DC(value); break;
-    case kRenderState_FogStart: fn_802BB684(value); break;
-    case kRenderState_FogEnd: fn_802BB6B0(value); break;
-    case kRenderState_FogDensity: fn_802BB708(value); break;
+    case kRenderState_FogMode: RenderState__SetFogMode(value); break;
+    case kRenderState_FogColor: RenderState__SetFogColor(value); break;
+    case kRenderState_FogStart: RenderState__SetFogStart(value); break;
+    case kRenderState_FogEnd: RenderState__SetFogEnd(value); break;
+    case kRenderState_FogDensity: RenderState__SetFogDensity(value); break;
     case kRenderState_FogRange: RenderState__SetFogRange(value); break;
-    case kRenderState_AlphaTest: fn_802BB734(value); break;
-    case kRenderState_AlphaRef: fn_802BB78C(value); break;
-    case kRenderState_AlphaFunc: fn_802BB760(value); break;
-    case 20: fn_802B2120(value); break;
+    case kRenderState_AlphaTest: RenderState__SetAlphaTest(value); break;
+    case kRenderState_AlphaRef: RenderState__SetAlphaRef(value); break;
+    case kRenderState_AlphaFunc: RenderState__SetAlphaFunc(value); break;
+    case 20: RenderState__SetState20(value); break;
     case kRenderState_Lighting: RenderState__SetState23(value); break;
-    case kRenderState_DepthWrite: fn_802BB4BC(value); break;
+    case kRenderState_DepthWrite: RenderState__SetDepthWrite(value); break;
     case kRenderState_DepthRangeNear: RenderState__SetState7(value); break;
     case kRenderState_DepthRangeFar: RenderState__SetState8(value); break;
-    case 25: fn_802BB908(value); break;
+    case 25: RenderState__SetState25(value); break;
     case kRenderState_KonstAlpha1: RenderState__SetKonstAlpha1(value); break;
-    case 27: fn_802BBA40(value); break;
-    case 28: fn_802BBA68(value); break;
-    case 29: fn_802BB828(value); break;
+    case 27: RenderState__SetState27(value); break;
+    case 28: RenderState__SetState28(value); break;
+    case 29: RenderState__SetState29(value); break;
     case kRenderState_KonstAlpha0: RenderState__SetKonstAlpha0(value); break;
     case 15: break;
     default: break;
@@ -95,14 +95,14 @@ extern "C" void RenderState__Change(int id, int value)
 }
 
 // Makes the next change of a state count even if the value is the same. Locked states are left alone.
-extern "C" void fn_802B1C0C(int id)
+extern "C" void RenderState__MarkDirty(int id)
 {
     RenderState* state = &gRenderStateCache[id];
     if (!state->locked) state->dirty = 1;
 }
 
 // Value of a state.
-extern "C" int fn_802B1C34(int id)
+extern "C" int RenderState__Get(int id)
 {
     RenderState* state = &gRenderStateCache[id];
     return state->value;
@@ -119,32 +119,32 @@ extern "C" void fn_802B1C4C()
 }
 
 // Ends what fn_802B1C4C started; called before a state changes.
-extern "C" void fn_802B1C94()
+extern "C" void RenderState__Flush()
 {
     if (lbl_80405848) {
         fn_802BA704();
         lbl_80405848 = 0;
     }
     unsigned mode = gRenderStateCache[21].value - 10;
-    if (mode <= 1) fn_802B1C0C(kRenderState_Color);
+    if (mode <= 1) RenderState__MarkDirty(kRenderState_Color);
     fn_802B20BC();
 }
 
 // Marks all render states and texture stages dirty.
-extern "C" void fn_802B1CE8()
+extern "C" void RenderState__MarkAllDirty()
 {
-    for (int id = 0; id < kRenderState_Count; id++) fn_802B1C0C(id);
-    fn_802B23FC();
+    for (int id = 0; id < kRenderState_Count; id++) RenderState__MarkDirty(id);
+    TextureStageState__MarkAllDirty();
 }
 
-// Locks a state: changes are ignored until fn_802B1D44.
-extern "C" void fn_802B1D28(int id) { gRenderStateCache[id].locked = 1; }
+// Locks a state: changes are ignored until RenderState__Unlock.
+extern "C" void RenderState__Lock(int id) { gRenderStateCache[id].locked = 1; }
 
 // Unlocks a state.
-extern "C" void fn_802B1D44(int id) { gRenderStateCache[id].locked = 0; }
+extern "C" void RenderState__Unlock(int id) { gRenderStateCache[id].locked = 0; }
 
 // Whether a state is locked.
-extern "C" int fn_802B1D60(int id) { return gRenderStateCache[id].locked; }
+extern "C" int RenderState__IsLocked(int id) { return gRenderStateCache[id].locked; }
 
 extern "C" void RenderState__SetDefaults()
 {
@@ -154,13 +154,13 @@ extern "C" void RenderState__SetDefaults()
     RenderState__Change(kRenderState_Fog, 1);
     RenderState__Change(15, 0);
     RenderState__Change(kRenderState_FogRange, 1);
-    RenderState__Change(25, fn_802B1F64(1.0f));
-    RenderState__Change(kRenderState_KonstAlpha1, fn_802B1F64(1.0f));
-    RenderState__Change(kRenderState_KonstAlpha0, fn_802B1F64(1.0f));
+    RenderState__Change(25, RenderState__FloatToBits(1.0f));
+    RenderState__Change(kRenderState_KonstAlpha1, RenderState__FloatToBits(1.0f));
+    RenderState__Change(kRenderState_KonstAlpha0, RenderState__FloatToBits(1.0f));
     RenderState__Change(kRenderState_Lighting, 0);
     RenderState__Change(kRenderState_DepthWrite, 1);
-    RenderState__Change(kRenderState_DepthRangeNear, fn_802B1F64(0.0f));
-    RenderState__Change(kRenderState_DepthRangeFar, fn_802B1F64(1.0f));
+    RenderState__Change(kRenderState_DepthRangeNear, RenderState__FloatToBits(0.0f));
+    RenderState__Change(kRenderState_DepthRangeFar, RenderState__FloatToBits(1.0f));
     RenderState__Change(0, 2);
     RenderState__Change(kRenderState_CullWinding, 1);
     RenderState__Change(kRenderState_DepthFunc, 5);
@@ -177,19 +177,19 @@ extern "C" void RenderState__SetDefaults()
         RenderState__Change(kRenderState_AlphaRef, 0);
         RenderState__Change(kRenderState_AlphaTest, 1);
     }
-    RenderState__Change(20, fn_802B1F64(1.0f));
+    RenderState__Change(20, RenderState__FloatToBits(1.0f));
     TextureStageState__ResetAll();
     VertexStream__Disable(kVertexStream_Position);
     VertexStream__Disable(kVertexStream_Normal);
     VertexStream__Disable(kVertexStream_Color);
-    fn_802B8E64(1);
+    VertexStream__SelectTexCoord(1);
     VertexStream__Disable(kVertexStream_TexCoord);
-    fn_802B8E64(0);
+    VertexStream__SelectTexCoord(0);
     VertexStream__Disable(kVertexStream_TexCoord);
 }
 
 // Bits of a float, as the value of a render state.
-extern "C" int fn_802B1F64(float value)
+extern "C" int RenderState__FloatToBits(float value)
 {
     FloatBits bits;
     bits.f = value;
@@ -197,7 +197,7 @@ extern "C" int fn_802B1F64(float value)
 }
 
 // Float from the value of a render state.
-extern "C" float fn_802B1F78(int value)
+extern "C" float RenderState__BitsToFloat(int value)
 {
     FloatBits bits;
     bits.i = value;
@@ -208,10 +208,10 @@ extern "C" float fn_802B1F78(int value)
 extern "C" int Gfx__PackColorFromFloats(const float* color)
 {
     float scale = 255.0f;
-    U8 r = (U8)(int)fn_802B20FC(color[0] * scale, 0.0f, scale);
-    U8 g = (U8)(int)fn_802B20FC(color[1] * scale, 0.0f, scale);
-    U8 b = (U8)(int)fn_802B20FC(color[2] * scale, 0.0f, scale);
-    return ((int)fn_802B20FC(color[3] * scale, 0.0f, scale) << 24) | (b << 16) | (g << 8) | r;
+    U8 r = (U8)(int)Gfx__Clamp(color[0] * scale, 0.0f, scale);
+    U8 g = (U8)(int)Gfx__Clamp(color[1] * scale, 0.0f, scale);
+    U8 b = (U8)(int)Gfx__Clamp(color[2] * scale, 0.0f, scale);
+    return ((int)Gfx__Clamp(color[3] * scale, 0.0f, scale) << 24) | (b << 16) | (g << 8) | r;
 }
 
 // Packs a colour for kRenderState_Color and kRenderState_FogColor: alpha in the top byte, red in the lowest.
@@ -221,7 +221,7 @@ extern "C" unsigned Gfx__PackColor(const Color* color)
 }
 
 // Unpacks a colour of Gfx__PackColor.
-extern "C" void fn_802B209C(Color* color, unsigned packed)
+extern "C" void Gfx__UnpackColor(Color* color, unsigned packed)
 {
     U8 a = packed >> 24, b = packed >> 16, g = packed >> 8, r = packed;
     color->r = r;
@@ -234,7 +234,7 @@ extern "C" void fn_802B209C(Color* color, unsigned packed)
 extern "C" void fn_802B20BC() {}
 
 // Stores the value of a state in the cache.
-extern "C" void fn_802B20C0(int id, int value)
+extern "C" void RenderState__Store(int id, int value)
 {
     RenderState* state = &gRenderStateCache[id];
     state->value = value;
@@ -243,7 +243,7 @@ extern "C" void fn_802B20C0(int id, int value)
 }
 
 // Clamps to low..high.
-extern "C" float fn_802B20FC(float value, float low, float high)
+extern "C" float Gfx__Clamp(float value, float low, float high)
 {
     if (value < low) return low;
     if (value > high) return high;
@@ -251,4 +251,4 @@ extern "C" float fn_802B20FC(float value, float low, float high)
 }
 
 // Handler of state 20, a float that is only stored.
-extern "C" void fn_802B2120(int value) { fn_802B20C0(20, value); }
+extern "C" void RenderState__SetState20(int value) { RenderState__Store(20, value); }

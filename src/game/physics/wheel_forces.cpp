@@ -23,12 +23,12 @@ enum TireState {
 extern "C" {
 extern void* const lbl_803665F0[];      // vtable of WheelSurfaceTable
 
-int fn_800ECCD0(Wheel* wheel, float x, float z, float unused, float extraLoad, TireForce* out);
+int Wheel__SlideForce(Wheel* wheel, float x, float z, float unused, float extraLoad, TireForce* out);
 }
 
 // Dynamic friction in the direction (x, z) of the contact frame. The friction limit is an ellipse with the lateral and
 // the longitudinal coefficient as half axes. Returns 0 if the direction is zero.
-extern "C" int fn_800ECCD0(Wheel* wheel, float x, float z, float unused, float extraLoad, TireForce* out)
+extern "C" int Wheel__SlideForce(Wheel* wheel, float x, float z, float unused, float extraLoad, TireForce* out)
 {
     if (!(Abs(x) > 0.0001f) && !(Abs(z) > 0.0001f)) return 0;
     float lat = z * wheel->friction.latDynamicCOF;
@@ -46,7 +46,7 @@ extern "C" int fn_800ECCD0(Wheel* wheel, float x, float z, float unused, float e
 
 // The wheel stands still and the tyre holds: the force is that of the spring and the damper. Returns 0 if it is more than
 // the static friction. minTorque and maxTorque: the engine torques that the brake can hold.
-extern "C" int fn_800ECE60(Wheel* wheel, F32* minTorque, F32* maxTorque, TireForce* out, float extraLoad)
+extern "C" int Wheel__SolveStatic(Wheel* wheel, F32* minTorque, F32* maxTorque, TireForce* out, float extraLoad)
 {
     out->state = kTireHolds;
     Vec3f& force = out->contactForce;
@@ -66,12 +66,12 @@ extern "C" int fn_800ECE60(Wheel* wheel, F32* minTorque, F32* maxTorque, TireFor
 }
 
 // The wheel stands still and slides: against its movement, or along `direction` if it does not move. minTorque and
-// maxTorque as in fn_800ECE60.
-extern "C" int fn_800ED060(Wheel* wheel, Vec3f* direction, F32* minTorque, F32* maxTorque, float extraLoad, TireForce* out)
+// maxTorque as in Wheel__SolveStatic.
+extern "C" int Wheel__SolveLockedSlide(Wheel* wheel, Vec3f* direction, F32* minTorque, F32* maxTorque, float extraLoad, TireForce* out)
 {
     Vec3f& slip = wheel->slipVel;
-    if (!fn_800ECCD0(wheel, -slip.x, -slip.z, slip.z, extraLoad, out) &&
-        !fn_800ECCD0(wheel, direction->x, direction->z, slip.z, extraLoad, out)) return 0;
+    if (!Wheel__SlideForce(wheel, -slip.x, -slip.z, slip.z, extraLoad, out) &&
+        !Wheel__SlideForce(wheel, direction->x, direction->z, slip.z, extraLoad, out)) return 0;
     out->spinSpeed = 0.0f;
     *minTorque = out->contactForce.z * wheel->radius;
     *maxTorque = *minTorque + wheel->staticBrakeTorque;
@@ -82,7 +82,7 @@ extern "C" int fn_800ED060(Wheel* wheel, Vec3f* direction, F32* minTorque, F32* 
 
 // The wheel rolls without sliding: what the damping and the brake leave of the engine torque drives it. Returns 0 if that
 // is more than the static friction, unless the wheel accepts any force.
-extern "C" int fn_800ED140(Wheel* wheel, float engineTorque, float extraLoad, TireForce* out)
+extern "C" int Wheel__SolveRolling(Wheel* wheel, float engineTorque, float extraLoad, TireForce* out)
 {
     out->state = kTireRolls;
     float torque = engineTorque - wheel->rollSpeed * (wheel->internalDamping + wheel->friction.rollDamping);
@@ -108,7 +108,7 @@ extern "C" int fn_800ED140(Wheel* wheel, float engineTorque, float extraLoad, Ti
 // The wheel turns and slides: in the direction in which the rim moves over the ground or, if it does not, in that of the
 // force that would keep it rolling. Without either only the load acts, and the result is 0. The rest of the engine torque
 // turns the wheel.
-extern "C" int fn_800ED2E0(Wheel* wheel, TireForce* out, float engineTorque, float extraLoad)
+extern "C" int Wheel__SolveSpinSlide(Wheel* wheel, TireForce* out, float engineTorque, float extraLoad)
 {
     out->state = kTireSpinSlide;
     out->spinSpeed = wheel->spinSpeed;
@@ -118,12 +118,12 @@ extern "C" int fn_800ED2E0(Wheel* wheel, TireForce* out, float engineTorque, flo
         if (!(rimSpeed <= wheel->spinSlideClamp)) rimSpeed = wheel->spinSlideClamp;
         else if (!(rimSpeed >= -wheel->spinSlideClamp)) rimSpeed = -wheel->spinSlideClamp;
     }
-    if (!fn_800ECCD0(wheel, x, rimSpeed - wheel->slipVel.z, 0.0f, extraLoad, out)) {
+    if (!Wheel__SlideForce(wheel, x, rimSpeed - wheel->slipVel.z, 0.0f, extraLoad, out)) {
         float torque = engineTorque - wheel->spinSpeed * (wheel->internalDamping + wheel->friction.rollDamping);
         if (!(wheel->spinSpeed < 0.0f)) torque -= wheel->dynamicBrakeTorque;
         else torque += wheel->dynamicBrakeTorque;
         Vec3f& offset = wheel->springOffset;
-        if (!fn_800ECCD0(wheel, (wheel->gripOffset.x + offset.x) * wheel->stiffness.x - wheel->slipVel.x * wheel->damping.x,
+        if (!Wheel__SlideForce(wheel, (wheel->gripOffset.x + offset.x) * wheel->stiffness.x - wheel->slipVel.x * wheel->damping.x,
                          torque / wheel->radius, 0.0f, extraLoad, out)) {
             Vec3f& force = out->contactForce;
             force.x = 0.0f;
@@ -145,7 +145,7 @@ extern "C" int fn_800ED2E0(Wheel* wheel, TireForce* out, float engineTorque, flo
 }
 
 // Takes the result of a force model over: the force goes to the space of the body, the grip point to world space.
-extern "C" void fn_800ED52C(Wheel* wheel, TireForce* result)
+extern "C" void Wheel__ApplyTireForce(Wheel* wheel, TireForce* result)
 {
     wheel->force = result->force * wheel->mountRot;
     wheel->grip = wheel->contactRot * result->grip * wheel->worldMountRot + wheel->hitPos;
@@ -156,7 +156,7 @@ extern "C" void fn_800ED52C(Wheel* wheel, TireForce* result)
 
 // Turns the wheel for dt seconds. One with a torque of its own changes its speed, at most 200 radians per second; the
 // brake stops it when the torque is within what it holds.
-extern "C" void fn_800ED734(Wheel* wheel, float dt)
+extern "C" void Wheel__UpdateSpin(Wheel* wheel, float dt)
 {
     if (wheel->spinning) {
         if (wheel->spinSpeed < -0.001f || !(wheel->spinSpeed <= 0.001f)) {
@@ -183,28 +183,28 @@ extern "C" void fn_800ED734(Wheel* wheel, float dt)
     }
     wheel->spinAngle += wheel->spinSpeed * dt;
     wheel->spinAngle = WrapPiN(wheel->spinAngle);
-    fn_80184CE0(wheel);
+    Wheel__UpdateMaterial(wheel);
 }
 
 // Extends the tyre track while the wheel slides on the ground, along its movement in the plane of the ground.
-extern "C" void fn_800ED93C(Wheel* wheel)
+extern "C" void Wheel__UpdateTrack(Wheel* wheel)
 {
     if (!wheel->track) return;
     if (wheel->hitGround && (wheel->state & kTireSliding)) {
         CRigidBody* body = wheel->body;
         Vec3f vel(body->vel + Cross(body->angVel, wheel->localPos) * body->rot);
         vel -= wheel->hitNormal * Dot(wheel->hitNormal, vel);
-        fn_802F5A18(wheel->track, &wheel->hitPos, &vel, 1);
+        TireTrack__Update(wheel->track, &wheel->hitPos, &vel, 1);
     } else {
         Vec3f vel;      // not used by the call
-        fn_802F5A18(wheel->track, &wheel->hitPos, &vel, 0);
+        TireTrack__Update(wheel->track, &wheel->hitPos, &vel, 0);
     }
 }
 
 // Constructor
-extern "C" WheelSurfaceTable* fn_800EDB58(WheelSurfaceTable* self)
+extern "C" WheelSurfaceTable* WheelSurfaceTable__ctor(WheelSurfaceTable* self)
 {
-    fn_801CE59C(self);
+    TableSet__Construct(self);
     OFF(const void*, self, 0x10) = lbl_803665F0;
     self->rowTypes = 0;
     self->columnTypes = 0;
@@ -212,7 +212,7 @@ extern "C" WheelSurfaceTable* fn_800EDB58(WheelSurfaceTable* self)
 }
 
 // Destructor
-extern "C" void fn_800EDBA0(WheelSurfaceTable* self, int flags)
+extern "C" void WheelSurfaceTable__dtor(WheelSurfaceTable* self, int flags)
 {
     OFF(const void*, self, 0x10) = lbl_803665F0;
     self->WheelSurfaceTable::Clear();
@@ -220,7 +220,7 @@ extern "C" void fn_800EDBA0(WheelSurfaceTable* self, int flags)
 }
 
 // Sets the treads and the surfaces of an empty table.
-extern "C" int fn_800EDBE8(WheelSurfaceTable* self, NameTable* rows, NameTable* columns)
+extern "C" int WheelSurfaceTable__SetTypes(WheelSurfaceTable* self, NameTable* rows, NameTable* columns)
 {
     if (self->rowTypes || !rows || self->columnTypes || !columns) return 0;
     self->rowTypes = rows;
@@ -242,9 +242,9 @@ void WheelSurfaceTable::Clear()
     columnCount = 0;
 }
 
-int WheelSurfaceTable::FindRow(const char* name) { return CSurfaceTable_FindType(rowTypes, name, -1); }
+int WheelSurfaceTable::FindRow(const char* name) { return CSurfaceTable__FindType(rowTypes, name, -1); }
 
-int WheelSurfaceTable::FindColumn(const char* name) { return CSurfaceTable_FindType(columnTypes, name, -1); }
+int WheelSurfaceTable::FindColumn(const char* name) { return CSurfaceTable__FindType(columnTypes, name, -1); }
 
 int WheelSurfaceTable::GetPair(int row, int column)
 {
@@ -263,6 +263,6 @@ int WheelSurfaceTable::GetPairNames(int pair, const char** row, const char** col
     return 1;
 }
 
-extern "C" const char* fn_800EDDB8(WheelSurfaceTable* self, int row) { return self->rowTypes->GetEntryName(row); }
+extern "C" const char* WheelSurfaceTable__GetRowName(WheelSurfaceTable* self, int row) { return self->rowTypes->GetEntryName(row); }
 
-extern "C" const char* fn_800EDDF0(WheelSurfaceTable* self, int column) { return self->columnTypes->GetEntryName(column); }
+extern "C" const char* WheelSurfaceTable__GetColumnName(WheelSurfaceTable* self, int column) { return self->columnTypes->GetEntryName(column); }

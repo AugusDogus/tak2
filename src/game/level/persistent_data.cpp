@@ -28,22 +28,22 @@ struct PersistentGoal {
 };
 
 extern "C" {
-extern const F32 kPi asm("lbl_80406F68");     // const, or fn_80054B94 loads it too early
+extern const F32 kPi asm("lbl_80406F68");     // const, or PersistentData__GetWarpPosition loads it too early
 extern PersistentGoal lbl_8039AAD0[];   // ends with the name "-1", which is the only row in the game
 extern S32 lbl_80404EFC;                // text buffer used last
 extern char lbl_803BF1A4[2][0x32];
 
-void fn_80054A40(PersistentData* self);
-PersistentEntry* fn_80054E00(PersistentData* self, const char* name, const char* key, int level, int value);
-int fn_80054E80(PersistentData* self, const char* name, const char* key, int level);
+void PersistentData__Clear(PersistentData* self);
+PersistentEntry* PersistentData__AddEntry(PersistentData* self, const char* name, const char* key, int level, int value);
+int PersistentData__GetValue(PersistentData* self, const char* name, const char* key, int level);
 void PersistentData__SetValue(PersistentData* self, const char* name, const char* key, int level, int value);
 int PersistentData__AddValue(PersistentData* self, const char* name, const char* key, int level, int n);
-PersistentEntry* fn_80055060(PersistentData* self, const char* name, const char* key, int level, int value, int match);
-PersistentEntry* fn_80055084(PersistentData* self, const char* name, const char* key, int level, int value, int match,
+PersistentEntry* PersistentData__FindFirst(PersistentData* self, const char* name, const char* key, int level, int value, int match);
+PersistentEntry* PersistentData__FindNext(PersistentData* self, const char* name, const char* key, int level, int value, int match,
     PersistentEntry* after);
-void fn_800551B0(PersistentData* self, PersistentEntry* entry);
+void PersistentData__OnValueChanged(PersistentData* self, PersistentEntry* entry);
 int PersistentData__TallyDataByNameImpl(PersistentData* self, const char* name);
-int fn_80055364(PersistentData* self);
+int PersistentData__CalcSaveSize(PersistentData* self);
 }
 
 enum { MATCH_ENTRY = MATCH_NAME | MATCH_KEY | MATCH_LEVEL };
@@ -51,12 +51,12 @@ enum { MATCH_ENTRY = MATCH_NAME | MATCH_KEY | MATCH_LEVEL };
 // The destination of the last warp.
 static inline GP(PersistentEntry)& Warp(PersistentData* self) { return OFF(GP(PersistentEntry), self, 0); }
 
-PersistentData::PersistentData() { fn_80054A40(this); }
+PersistentData::PersistentData() { PersistentData__Clear(this); }
 
 PersistentData::~PersistentData() {}
 
 extern "C" {
-void fn_80054A40(PersistentData* self)
+void PersistentData__Clear(PersistentData* self)
 {
     self->unk_0000 = 0;
     self->unk_0004 = 0;
@@ -65,26 +65,26 @@ void fn_80054A40(PersistentData* self)
 }
 
 // Remembers a warp destination if it is new, and takes the players there.
-void fn_80054A80(PersistentData* self, int level, const char* key, int value)
+void PersistentData__WarpTo(PersistentData* self, int level, const char* key, int value)
 {
-    if ((Warp(self) = fn_80055060(self, "warp", key, level, 0, MATCH_ENTRY)) == 0) {
+    if ((Warp(self) = PersistentData__FindFirst(self, "warp", key, level, 0, MATCH_ENTRY)) == 0) {
         PersistentData__SetValue(&gGame->persistentData, "warp", key, level, value);
-        Warp(self) = fn_80055060(self, "warp", key, level, 0, MATCH_ENTRY);
+        Warp(self) = PersistentData__FindFirst(self, "warp", key, level, 0, MATCH_ENTRY);
     }
     if (Warp(self)->level == gWorld->GetLevel()) {
-        fn_8006CBE0(gWorld, 0);
+        CWorld__RespawnPlayer(gWorld, 0);
     } else {
-        fn_80071A1C(gGame->saveGame, Warp(self)->level);
-        fn_80067674(gWorld, 1, 0.5f);
-        fn_800680E4(gWorld, Warp(self)->level, 0);
+        SaveGame__CancelRestore(gGame->saveGame, Warp(self)->level);
+        CWorld__StartVolumeFade(gWorld, 1, 0.5f);
+        CWorld__LeaveLevel_800680E4(gWorld, Warp(self)->level, 0);
     }
 }
 
-void fn_80054B70(PersistentData* self, int level, const char* key) { fn_80054A80(self, level, key, kWarpEntryPoint); }
+void PersistentData__WarpToEntryPoint(PersistentData* self, int level, const char* key) { PersistentData__WarpTo(self, level, key, kWarpEntryPoint); }
 
 // Place and heading for the avatar at the actor of the warp destination: 3 units in front of a shrine, turned to it.
 // Leaves both alone if the level has no such actor.
-void fn_80054B94(PersistentData* self, Vec3f* pos, F32* yaw)
+void PersistentData__GetWarpPosition(PersistentData* self, Vec3f* pos, F32* yaw)
 {
     ActorListNode* node = gActorMgr->all.head;
     if (!node) return;
@@ -107,7 +107,7 @@ void fn_80054B94(PersistentData* self, Vec3f* pos, F32* yaw)
 }
 
 // Text for a warp destination: the title of its level, or what to show if there is none. Two buffers take turns.
-char* fn_80054D50(PersistentData*, PersistentEntry* warp, int isHere)
+char* PersistentData__GetWarpTitle(PersistentData*, PersistentEntry* warp, int isHere)
 {
     int i = lbl_80404EFC ^= 1;
     if (!warp) strcpy(lbl_803BF1A4[i], isHere ? "???" : "None available");
@@ -116,7 +116,7 @@ char* fn_80054D50(PersistentData*, PersistentEntry* warp, int isHere)
 }
 
 // Appends an entry, null if the table is full.
-PersistentEntry* fn_80054E00(PersistentData* self, const char* name, const char* key, int level, int value)
+PersistentEntry* PersistentData__AddEntry(PersistentData* self, const char* name, const char* key, int level, int value)
 {
     if (self->count >= PersistentData::kMaxEntries) return 0;
     PersistentEntry* entry = &self->entries[self->count++];
@@ -128,50 +128,50 @@ PersistentEntry* fn_80054E00(PersistentData* self, const char* name, const char*
 }
 
 // Value of an entry, 0 if there is none.
-int fn_80054E80(PersistentData* self, const char* name, const char* key, int level)
+int PersistentData__GetValue(PersistentData* self, const char* name, const char* key, int level)
 {
-    PersistentEntry* entry = fn_80055060(self, name, key, level, 0, MATCH_ENTRY);
+    PersistentEntry* entry = PersistentData__FindFirst(self, name, key, level, 0, MATCH_ENTRY);
     if (!entry) return 0;
     return entry->value;
 }
 
 void PersistentData__SetValue(PersistentData* self, const char* name, const char* key, int level, int value)
 {
-    PersistentEntry* entry = fn_80055060(self, name, key, level, 0, MATCH_ENTRY);
+    PersistentEntry* entry = PersistentData__FindFirst(self, name, key, level, 0, MATCH_ENTRY);
     if (!entry) {
-        entry = fn_80054E00(self, name, key, level, value);
-        if (entry) fn_800551B0(self, entry);
+        entry = PersistentData__AddEntry(self, name, key, level, value);
+        if (entry) PersistentData__OnValueChanged(self, entry);
     } else if (entry->value != value) {
         entry->value = value;
-        fn_800551B0(self, entry);
+        PersistentData__OnValueChanged(self, entry);
     }
 }
 
 // Returns the new value. Crashes if the entry is new and the table is full.
 int PersistentData__AddValue(PersistentData* self, const char* name, const char* key, int level, int n)
 {
-    PersistentEntry* entry = fn_80055060(self, name, key, level, 0, MATCH_ENTRY);
-    if (!entry) entry = fn_80054E00(self, name, key, level, n);
+    PersistentEntry* entry = PersistentData__FindFirst(self, name, key, level, 0, MATCH_ENTRY);
+    if (!entry) entry = PersistentData__AddEntry(self, name, key, level, n);
     else entry->value += n;
-    fn_800551B0(self, entry);
+    PersistentData__OnValueChanged(self, entry);
     return entry->value;
 }
 
 // The next three are for values that have only a name.
-int CPersistentData_GetInt(PersistentData* self, const char* name) { return fn_80054E80(self, name, "", -1); }
+int CPersistentData__GetInt(PersistentData* self, const char* name) { return PersistentData__GetValue(self, name, "", -1); }
 
-void fn_80055000(PersistentData* self, const char* name, int value) { PersistentData__SetValue(self, name, "", -1, value); }
+void CPersistentData__SetInt(PersistentData* self, const char* name, int value) { PersistentData__SetValue(self, name, "", -1, value); }
 
-int fn_80055030(PersistentData* self, const char* name, int n) { return PersistentData__AddValue(self, name, "", -1, n); }
+int CPersistentData__AddInt(PersistentData* self, const char* name, int n) { return PersistentData__AddValue(self, name, "", -1, n); }
 
 // First entry that has the given fields; match (PersistentMatch) tells which of them count.
-PersistentEntry* fn_80055060(PersistentData* self, const char* name, const char* key, int level, int value, int match)
+PersistentEntry* PersistentData__FindFirst(PersistentData* self, const char* name, const char* key, int level, int value, int match)
 {
-    return fn_80055084(self, name, key, level, value, match, 0);
+    return PersistentData__FindNext(self, name, key, level, value, match, 0);
 }
 
 // The same, but starts behind the entry `after`.
-PersistentEntry* fn_80055084(PersistentData* self, const char* name, const char* key, int level, int value, int match,
+PersistentEntry* PersistentData__FindNext(PersistentData* self, const char* name, const char* key, int level, int value, int match,
     PersistentEntry* after)
 {
     int start;
@@ -189,7 +189,7 @@ PersistentEntry* fn_80055084(PersistentData* self, const char* name, const char*
 }
 
 // Called for every changed entry: announces the goal it has reached.
-void fn_800551B0(PersistentData* self, PersistentEntry* entry)
+void PersistentData__OnValueChanged(PersistentData* self, PersistentEntry* entry)
 {
     int i = 0;
     if (!entry) return;
@@ -197,7 +197,7 @@ void fn_800551B0(PersistentData* self, PersistentEntry* entry)
         if (strcasecmp(lbl_8039AAD0[i].name, entry->name)) continue;
         if (lbl_8039AAD0[i].level == -1) {
             if (PersistentData__TallyDataByNameImpl(self, entry->name) != lbl_8039AAD0[i].value) continue;
-            fn_8006D5D8(gWorld, lbl_8039AAD0[i].voiceOver, 2);
+            CWorld__PlayVoiceOver(gWorld, lbl_8039AAD0[i].voiceOver, 2);
             return;
         }
         if (lbl_8039AAD0[i].level != entry->level) {
@@ -206,7 +206,7 @@ void fn_800551B0(PersistentData* self, PersistentEntry* entry)
         }
         if (entry->value != lbl_8039AAD0[i].value) return;
         gWorld->hud->ShowObjectiveCompleted();
-        if (lbl_8039AAD0[i].voiceOver) fn_8006D5D8(gWorld, lbl_8039AAD0[i].voiceOver, 2);
+        if (lbl_8039AAD0[i].voiceOver) CWorld__PlayVoiceOver(gWorld, lbl_8039AAD0[i].voiceOver, 2);
         return;
     }
 }
@@ -215,21 +215,21 @@ void fn_800551B0(PersistentData* self, PersistentEntry* entry)
 int PersistentData__TallyDataByNameImpl(PersistentData* self, const char* name)
 {
     int sum = 0;
-    for (PersistentEntry* entry = fn_80055060(self, name, "", 0, 0, MATCH_NAME); entry;
-         entry = fn_80055084(self, name, "", 0, 0, MATCH_NAME, entry))
+    for (PersistentEntry* entry = PersistentData__FindFirst(self, name, "", 0, 0, MATCH_NAME); entry;
+         entry = PersistentData__FindNext(self, name, "", 0, 0, MATCH_NAME, entry))
         sum += entry->value;
     return sum;
 }
 
 // Size of the saved data in bytes, rounded up to 16.
-int fn_80055364(PersistentData* self)
+int PersistentData__CalcSaveSize(PersistentData* self)
 {
     int size = self->count * sizeof(PersistentEntry) + sizeof(S32);
     return size + (((size ^ 0xF) + 1) & 0xF);
 }
 }
 
-int PersistentData::GetSaveSize() { return fn_80055364(this); }
+int PersistentData::GetSaveSize() { return PersistentData__CalcSaveSize(this); }
 
 // The saved data is the number of entries and the entries.
 void PersistentData::SaveState(void* data, int save)

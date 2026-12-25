@@ -71,7 +71,7 @@ void MemoryCardMenu::ShowStatus(const char* title, const char* text) {
 }
 
 // Reads the save file from the card.
-void MemoryCardMenu::MemoryCardMenu_v119() { fn_8007220C((char*)gGame->saveGame); }
+void MemoryCardMenu::MemoryCardMenu_v119() { SaveGame__ReadDataFromCard((char*)gGame->saveGame); }
 
 void MemoryCardMenu::SetSaveSlot(int i) { gGame->saveGame->slot = i; }
 
@@ -83,14 +83,14 @@ void MemoryCardMenu::MemoryCardMenu_v118() { MemoryCardMenu_v140(); }
 void MemoryCardMenu::ClearSaveSlot() {
     SaveGame* save = gGame->saveGame;
     save->slotErrors[GetSaveSlot()] = 0;
-    fn_80071A48(gGame->saveGame);
+    SaveGame__WriteToCard(gGame->saveGame);
 }
 
 // In a level the pause menu opens again.
 void MemoryCardMenu::Leave() {
     if (lbl_80404E94) return;
     games.Transition(0.2f, 0);
-    fn_802602B8(&gSound->dialog, 0.0f);
+    StreamQueue__FadeOut(&gSound->dialog, 0.0f);
     StreamQueue__Kill(&gSound->dialog);
     StopTask();
     CWorld* world = gWorld;
@@ -105,7 +105,7 @@ void MemoryCardMenu::MemoryCardMenu_v124() {
         break;
     case SETUP_TITLE:
     case SETUP_MAIN_MENU:
-        fn_80070D2C(gWorld, 1);
+        CWorld__NewGame(gWorld, 1);
         break;
     }
 }
@@ -135,7 +135,7 @@ void MemoryCardMenu::AskDelete() {
     confirmList.AddSize(80.0f, 48.0f);
     confirmList.SetTitle("Delete File");
     confirmList.ShowHighlight(1);
-    confirmList.SetMessage(CMenuItem_Printf("Do you really want to delete Game %d?", gGame->saveGame->slot + 1));
+    confirmList.SetMessage(CMenuItem__Printf("Do you really want to delete Game %d?", gGame->saveGame->slot + 1));
     confirmList.message.SetWrapWidth(GetScreenWidthF() * 0.6f);
     confirmList.SetMessageStyle(32.0f, -4.0f, 0.5f);
     confirmList.SetMessageShadow(1, 0xFF, 2, 2);
@@ -152,7 +152,7 @@ void MemoryCardMenu::AskDelete() {
     confirmList.Open(0.75f, 0);
     confirmList.SetIdleAnimation(1);
     confirmList.SetCancelId(kRefuseFormat);
-    confirmList.SetCallback(fn_800463DC, (int)this);
+    confirmList.SetCallback(MemoryCardMenu__OnResult, (int)this);
     confirmList.SetMargins(8.0f, 8.0f, 0.0f, 48.0f);
     confirmList.SetLayer(0xF000);
     confirmList.hints.SetHint(0, "Move", gadgets, kGadgetStick);
@@ -170,7 +170,7 @@ void MemoryCardMenu::HardReset() {
     message[0] = 1;
     message[1] = 0;
     message[2] = 1;
-    fn_801AC9C4(engine, message);
+    EngineBase__RequestReset(engine, message);
     for (;;)
         ;
 }
@@ -178,7 +178,7 @@ void MemoryCardMenu::HardReset() {
 // The slot of the picked game counts as invalid until the new save is written.
 void MemoryCardMenu::ConfirmOverwrite() {
     SaveGame* save = gGame->saveGame;
-    fn_80181DE0(save, (char*)(games.games.GetSelectedId() - kGame1), 1);
+    SaveGame__SetSlotError(save, (char*)(games.games.GetSelectedId() - kGame1), 1);
     confirmList.Transition(0.2f, 0);
     StartAction(&MemoryCardMenu::MemoryCardMenu_v147);
 }
@@ -198,16 +198,16 @@ void MemoryCardMenu::ConfirmNewSave() {
 
 void MemoryCardMenu::ShowGames() {
     confirmList.Transition(0.0f, 0);
-    fn_800435B0(&games, 0, 1);
+    PickGameMenu__Setup(&games, 0, 1);
     games.SetTitle("Load Game");
-    games.games.SetCallback(fn_800463DC, (int)this);
+    games.games.SetCallback(MemoryCardMenu__OnResult, (int)this);
     MemoryCardMenu_v140();
 }
 
 // Goes back to the pause menu.
 void MemoryCardMenu::MemoryCardMenu_v136() {
     confirmList.Transition(0.2f, 0);
-    fn_802602B8(&gSound->dialog, 0.0f);
+    StreamQueue__FadeOut(&gSound->dialog, 0.0f);
     StreamQueue__Kill(&gSound->dialog);
     gWorld->hud->OpenPauseList();
 }
@@ -215,7 +215,7 @@ void MemoryCardMenu::MemoryCardMenu_v136() {
 // Same as slot 136.
 void MemoryCardMenu::MemoryCardMenu_v137() {
     confirmList.Transition(0.2f, 0);
-    fn_802602B8(&gSound->dialog, 0.0f);
+    StreamQueue__FadeOut(&gSound->dialog, 0.0f);
     StreamQueue__Kill(&gSound->dialog);
     gWorld->hud->OpenPauseList();
 }

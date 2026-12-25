@@ -9,10 +9,10 @@
 #include "math/geom.h"
 
 extern "C" {
-int PlayFollowingSound(const char* name, CActor* actor, S32* handle) asm("fn_801C0BA4");
+int PlayFollowingSound(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");
 
-void fn_8015CA54(AvatarRoamChicken* self);
-void fn_8015DD10(AvatarRoamChicken* self, int on);
+void AvatarRoamChicken__DropEgg(AvatarRoamChicken* self);
+void AvatarRoamChicken__SetCamera(AvatarRoamChicken* self, int on);
 }
 
 extern template struct FunctorA<AvatarRoamChicken>;
@@ -24,7 +24,7 @@ const U32 kGliding = 0x80000000;        // has stopped flapping
 const U32 kCameraMoved = 0x40000000;    // the camera settings are changed
 const U32 kOnGround = 0x20000000;
 const U32 kEggFalling = 0x10000000;     // the sound of the egg on the ground is due
-const U32 kCameraHeld = 0x08000000;     // the button of fn_8015CD14 is held
+const U32 kCameraHeld = 0x08000000;     // the button of AvatarRoamChicken__CameraPressed is held
 
 AvatarRoamChicken::AvatarRoamChicken(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
@@ -75,17 +75,17 @@ static inline void SetShotDirection(AvatarWeapons& weapons, Vec3f direction) { w
 
 extern "C" {
 // Drops an egg, at most one per second and only in the air. It is the projectile 0x36 of the weapon inventory, shot forwards.
-void fn_8015CA54(AvatarRoamChicken* self)
+void AvatarRoamChicken__DropEgg(AvatarRoamChicken* self)
 {
     if (gTime.mode != Clock::kPaused && self->mode->onGround == 0 && self->throwCooldown == 0.0f) {
         Vec3f direction(0.0f, 0.0f, 4.25f);
         PlayFollowingSound("egg_squirt1", self->avatar, 0);
         int hand = 10;
-        fn_800862D4((char*)&self->avatar->weapons.inventory, 0x36);
+        WeaponInventory__Add((char*)&self->avatar->weapons.inventory, 0x36);
         AvatarWeapons* weapons = &self->avatar->weapons;
-        fn_80086358(&weapons->inventory, 0x36);
+        WeaponInventory__Select(&weapons->inventory, 0x36);
         weapons->hand = hand;
-        fn_8011E288(&self->avatar->weapons, 0);
+        AvatarWeapons__Show(&self->avatar->weapons, 0);
         direction = direction * self->avatar->rot;
         SetShotDirection(self->avatar->weapons, direction);
         self->avatar->weapons.hasTarget = 0;
@@ -96,13 +96,13 @@ void fn_8015CA54(AvatarRoamChicken* self)
 }
 
 // Jump button pressed in the air: one stroke of the wings. Near the greatest lift the feathers leave a trail.
-void fn_8015CBF4(AvatarRoamChicken* self)
+void AvatarRoamChicken__Flap(AvatarRoamChicken* self)
 {
     if (self->flags & kGliding) {
         self->flags &= ~kGliding;
         self->flapTimer = 0.0f;
     }
-    CActor_SetAnimScriptVarInt((char*)self->avatar, "chickenFlap", 1, 0);
+    CActor__SetAnimScriptVarInt((char*)self->avatar, "chickenFlap", 1, 0);
     float lift = self->glideSpeed;
     if (lift <= 0.0f) {
         self->glideSpeed = self->mode->tuning.LiftTargetStep;
@@ -112,43 +112,43 @@ void fn_8015CBF4(AvatarRoamChicken* self)
         self->glideSpeed = raised;
         if (raised >= tuning->LiftTargetMax * 0.7f && !self->effect) {
             CAvatar* avatar = self->avatar;
-            self->effect = (char*)ParticleEmitter_Create("FeatherTrail", &avatar->pos, (int)&avatar->vel, 0, 0, 0, 0, 0, -1);
+            self->effect = (char*)ParticleEmitter__Create("FeatherTrail", &avatar->pos, (int)&avatar->vel, 0, 0, 0, 0, 0, -1);
         }
     }
     if (self->glideSpeed > self->mode->tuning.LiftTargetMax) self->glideSpeed = self->mode->tuning.LiftTargetMax;
 }
 
 // Jump button released: the wings flap for a while longer.
-void fn_8015CD04(AvatarRoamChicken* self) { self->flapTimer = self->mode->tuning.FlapTime; }
+void AvatarRoamChicken__FlapReleased(AvatarRoamChicken* self) { self->flapTimer = self->mode->tuning.FlapTime; }
 
 // Handler of input 7, pressed: changes the camera in the air for as long as the button is held.
-void fn_8015CD14(AvatarRoamChicken* self)
+void AvatarRoamChicken__CameraPressed(AvatarRoamChicken* self)
 {
     if (!self->mode->onGround) {
         self->flags |= kCameraHeld;
-        fn_8015DD10(self, 1);
+        AvatarRoamChicken__SetCamera(self, 1);
     }
 }
 
 // Handler of input 7, released.
-void fn_8015CD58(AvatarRoamChicken* self)
+void AvatarRoamChicken__CameraReleased(AvatarRoamChicken* self)
 {
     self->flags &= ~kCameraHeld;
-    fn_8015DD10(self, 0);
+    AvatarRoamChicken__SetCamera(self, 0);
 }
 
 // Jump button pressed on the ground.
-void fn_8015CD8C(AvatarRoamChicken* self)
+void AvatarRoamChicken__Jump(AvatarRoamChicken* self)
 {
     if (self->mode->onGround) {
-        CAvatar_StartAnimation(self->avatar, 0x300, 0, 0, 0, 1);
+        CAvatar__StartAnimation(self->avatar, 0x300, 0, 0, 0, 1);
         AvatarRoamTuning* tuning = &self->mode->tuning;
         float lift = tuning->LiftTargetMax;
         self->glideSpeed = lift;
         self->unk_1AC = lift;
         self->unk_1B0 = lift;
         self->flapTimer = tuning->FlapTime;
-        CActor_SetAnimScriptVarInt((char*)self->avatar, "chickenFlap", 1, 0);
+        CActor__SetAnimScriptVarInt((char*)self->avatar, "chickenFlap", 1, 0);
     }
 }
 }
@@ -165,8 +165,8 @@ void AvatarRoamChicken::Begin()
     CAvatar* a = avatar;
     footBones[1] = a->rightFootBone;
     footBones[0] = a->leftFootBone;
-    CActor_GetBoneMatrix(a, "footLeft", &a->leftFootBone);
-    CActor_GetBoneMatrix(avatar, "footRight", &avatar->rightFootBone);
+    CActor__GetBoneMatrix(a, "footLeft", &a->leftFootBone);
+    CActor__GetBoneMatrix(avatar, "footRight", &avatar->rightFootBone);
     AvatarModeRoam* m = mode;
     CAvatar* owner = avatar;
     footBones[2] = m->toesLeftBone;
@@ -175,8 +175,8 @@ void AvatarRoamChicken::Begin()
     startTime = gTime.prevTime;
     flags &= ~kCameraHeld;
     flags &= ~kGliding;
-    fn_80140B64((char*)&mode->tuning, (char*)&mode->tuning.Chickensuit);
-    fn_80140BC0((char*)&mode->tuning, (char*)&mode->tuning.ChickenAir);
+    AvatarRoamTuning__SetForm((char*)&mode->tuning, (char*)&mode->tuning.Chickensuit);
+    AvatarRoamTuning__SetAir((char*)&mode->tuning, (char*)&mode->tuning.ChickenAir);
     avatar->chickenMeter->Get(&glideSpeed);
     unk_1B0 = unk_1AC = glideSpeed;
     flags &= ~kEggFalling;
@@ -184,24 +184,24 @@ void AvatarRoamChicken::Begin()
         flags |= kOnGround;
         AvatarInputMap* map = &inputs;
         map->handlers[4][0] = &on_150;
-        CActor_SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 0, 0);
+        CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 0, 0);
         flapTimer = 0.0f;
     } else {
         flags &= ~kOnGround;
         AvatarInputMap* map = &inputs;
         map->handlers[4][0] = &on_130;
-        if (fn_80054618(fn_8010F250((char*)(CAvatar*)avatar), 0, 0) != 0) {
+        if (ControllerMap__IsHeld(CAvatar__GetControllerMap((char*)(CAvatar*)avatar), 0, 0) != 0) {
             flapTimer = 0.0f;
-            CActor_SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 1, 0);
+            CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 1, 0);
         } else {
             flapTimer = mode->tuning.FlapTime;
-            CActor_SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 1, 0);
+            CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 1, 0);
         }
     }
     throwCooldown = 0.0f;
-    fn_8010F194(avatar, &inputs);
-    CActor_SetAnimScriptVarInt((char*)(CAvatar*)avatar, "underControl", 1, 0);
-    CAvatar_StartAnimation(avatar, 0x100, 1, 1, 0, 1);
+    CAvatar__SetInputMap(avatar, &inputs);
+    CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "underControl", 1, 0);
+    CAvatar__StartAnimation(avatar, 0x100, 1, 1, 0, 1);
     LazyValueBase* control = avatar->control;
     S32 on;
     on = 1;
@@ -213,28 +213,28 @@ void AvatarRoamChicken::BeginStep(F32 dt)
 {
     if (flags & kGliding) mode->unk_2800 = unk_1B8;
     else mode->unk_2800 = unk_1B4 * unk_1B0;
-    fn_80131DD0((char*)(AvatarModeRoam*)mode);
-    if (fn_800543DC(fn_8010F250((char*)(CAvatar*)avatar), 7, 1)) fn_8015CA54(this);
+    AvatarModeRoam__BeginStep((char*)(AvatarModeRoam*)mode);
+    if (ControllerMap__IsPressed(CAvatar__GetControllerMap((char*)(CAvatar*)avatar), 7, 1)) AvatarRoamChicken__DropEgg(this);
 }
 
 // In the air: the end of flapping, the lift, and the sound of the egg that hits the ground, if that is more than 7 units
 // below. The states of the ground and the air have different handlers for the jump button.
 void AvatarRoamChicken::AfterSteps()
 {
-    fn_80136478(mode);
+    AvatarModeRoam__AfterSteps(mode);
     if (mode->onGround == 0) {
         if (flags & kOnGround) {
             flapTimer = mode->tuning.FlapTime;
             flags &= ~kOnGround;
             inputs.handlers[4][0] = &on_130;
-            CActor_SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 1, 0);
+            CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 1, 0);
         } else {
             float dt = gTime.smoothDt;
             if (flapTimer > 0.0f) {
                 flapTimer -= dt;
                 if (flapTimer <= 0.0f) {
                     flapTimer = 0.0f;
-                    CActor_SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 0, 0);
+                    CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 0, 0);
                     flags |= kGliding;
                 }
             }
@@ -258,7 +258,7 @@ void AvatarRoamChicken::AfterSteps()
                     query.Above(p, 0.25f);
                     int hit = ground.Fill(query.GetRay(), gCollision->Find(&query));
                     if (hit && __builtin_fabsf(Y(p)) - __builtin_fabsf(ground.pos.y) > 7.0f)
-                        Sfx_Play3D("egg_drop", avatar, 0.7f, 0.0f, 0);
+                        Sfx__Play3D("egg_drop", avatar, 0.7f, 0.0f, 0);
                 }
                 if (throwCooldown < 0.0f) throwCooldown = 0.0f;
             }
@@ -270,13 +270,13 @@ void AvatarRoamChicken::AfterSteps()
         glideSpeed = mode->tuning.LiftTargetMin;
         unk_1AC = 0.0f;
         unk_1B0 = 0.0f;
-        CActor_SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 0, 0);
+        CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 0, 0);
         flapTimer = 0.0f;
-        fn_8015DD10(this, 0);
+        AvatarRoamChicken__SetCamera(this, 0);
         if (flags & kGliding) flags &= ~kGliding;
     }
     if (glideSpeed < mode->tuning.LiftTargetMax * 0.7f && effect) {
-        ParticleEmitter_Kill(effect);
+        ParticleEmitter__Kill(effect);
         effect = 0;
     }
 }
@@ -288,58 +288,58 @@ void AvatarRoamChicken::End()
     avatar->leftFootBone = footBones[0];
     SetToeBones(mode, footBones[2], footBones[3]);
     AvatarWeapons* weapons = &avatar->weapons;
-    fn_80086358(&weapons->inventory, kWeaponNone);
+    WeaponInventory__Select(&weapons->inventory, kWeaponNone);
     weapons->hand = hand;
     mode->unk_2800 = 0.0f;
     avatar->chickenMeter->Set(&unk_1B0);
-    fn_8015DD10(this, 0);
+    AvatarRoamChicken__SetCamera(this, 0);
     if (flags & kGliding) flags &= ~kGliding;
     if (effect) {
-        ParticleEmitter_Kill(effect);
+        ParticleEmitter__Kill(effect);
         effect = 0;
     }
 }
 
 extern "C" {
 // Stick handler: the speed depends on what the avatar does.
-void fn_8015DCBC(AvatarRoamChicken* self, float x, float y)
+void AvatarRoamChicken__Stick(AvatarRoamChicken* self, float x, float y)
 {
     AvatarModeRoam* mode = self->mode;
-    if (mode->onGround) fn_8013DE5C((char*)self, x, y);
-    else if (self->flags & kGliding) fn_8013DEC4((char*)self, x, y, mode->tuning.ChickenMaxGlideSpeed);
-    else fn_8013DEC4((char*)self, x, y, mode->tuning.ChickenMaxFlapSpeed);
+    if (mode->onGround) AvatarRoamState__OnStick((char*)self, x, y);
+    else if (self->flags & kGliding) AvatarRoamState__SteerFromStick((char*)self, x, y, mode->tuning.ChickenMaxGlideSpeed);
+    else AvatarRoamState__SteerFromStick((char*)self, x, y, mode->tuning.ChickenMaxFlapSpeed);
 }
 
 static inline int IsCameraMoved(AvatarRoamChicken* self) { return (self->flags >> 30) & 1; }
 
 // Moves the FollowCamera to 5 units behind the avatar and 3 above it, or back to the settings it had (unk_19C, unk_1A0 and
 // unk_1A4). The camera manager may blend during the change.
-void fn_8015DD10(AvatarRoamChicken* self, int on)
+void AvatarRoamChicken__SetCamera(AvatarRoamChicken* self, int on)
 {
     FollowCamera* camera;
     if (on && !IsCameraMoved(self)) {
         gCameraMgr[self->avatar->playerIndex].blending = 1;
-        camera = (FollowCamera*)CameraList_Find(&self->avatar->camera->stack, kFollowCam);
+        camera = (FollowCamera*)CameraList__Find(&self->avatar->camera->stack, kFollowCam);
         self->unk_19C = camera->defaultDistance;
         self->unk_1A0 = camera->defaultHeight;
         self->unk_1A4 = camera->defaultFocalHeight;
-        fn_800FE714(camera, 0, -5.0f, 3.39e38f);
-        fn_800FE834(camera, 0, 3.0f);
+        FollowCamera__SetDistance(camera, 0, -5.0f, 3.39e38f);
+        FollowCamera__SetHeight(camera, 0, 3.0f);
         gCameraMgr[self->avatar->playerIndex].blending = 0;
         self->flags |= kCameraMoved;
     } else if (IsCameraMoved(self) && !on) {
         gCameraMgr[self->avatar->playerIndex].blending = 1;
-        camera = (FollowCamera*)CameraList_Find(&self->avatar->camera->stack, kFollowCam);
-        fn_800FE714(camera, 0, self->unk_19C, 3.39e38f);
-        fn_800FE834(camera, 0, self->unk_1A0);
-        fn_800FE91C(camera, 0, self->unk_1A4);
+        camera = (FollowCamera*)CameraList__Find(&self->avatar->camera->stack, kFollowCam);
+        FollowCamera__SetDistance(camera, 0, self->unk_19C, 3.39e38f);
+        FollowCamera__SetHeight(camera, 0, self->unk_1A0);
+        FollowCamera__SetFocalHeight(camera, 0, self->unk_1A4);
         gCameraMgr[self->avatar->playerIndex].blending = 0;
         self->flags &= ~kCameraMoved;
     }
 }
 
 // The value is always valid.
-void fn_8015DE8C(AvatarRoamChicken* self) { self->glide.valid = 1; }
+void AvatarRoamChicken__ComputeGlide(AvatarRoamChicken* self) { self->glide.valid = 1; }
 }
 
 // What the state saves.

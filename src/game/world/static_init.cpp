@@ -18,14 +18,14 @@ extern ControllerMap lbl_803C4CB4[4];                   // per controller
 extern AvatarInventory lbl_803C57EC[2];                 // per player
 extern Vec3f lbl_803C5EAC[4];                           // scale of the splash models
 extern Array<GP(void)> lbl_803C605C;                    // not used elsewhere
-extern Array<GP(EnemyGroup)> lbl_803C6080;              // all groups
+extern Array<GP(EnemyGroup)> gEnemyGroups;              // all groups
 extern Array<GP(CRiverRunWoody)> lbl_803C6098;          // all Woodies on the river
 extern Vec3f lbl_803C63D0;                              // the hands on a zipline from the position of the avatar
-extern Vec3f lbl_803C63DC;                              // eye of fn_80162004 from the position of the avatar
-extern Vec3f lbl_803C63E8;                              // the launched actor of fn_801627EC, likewise
+extern Vec3f lbl_803C63DC;                              // eye of AvatarRoamFlea__Begin from the position of the avatar
+extern Vec3f lbl_803C63E8;                              // the launched actor of AvatarRoamFlea__Think, likewise
 extern Vec3f lbl_803C63F4;                              // scale of that actor
 extern U32 lbl_80405C2C;                                // all of the next six
-extern U32 lbl_8040516C, lbl_80405170, lbl_80405174, lbl_80405178, lbl_8040517C, lbl_80405180;     // result flags of fn_80178BB0
+extern U32 lbl_8040516C, lbl_80405170, lbl_80405174, lbl_80405178, lbl_8040517C, lbl_80405180;     // result flags of AvatarTrickTracker__UpdateTricks
 }
 
 inline void* operator new(unsigned, void* p) { return p; }
@@ -98,7 +98,7 @@ static inline void InitClass(const TypeId& parent, TypeId& id, int number, int l
 }
 
 // Constructs (init 1) or destroys (init 0) the objects. The compiler made this function from their definitions.
-extern "C" void StaticInit_GameMgrAndLayers(int init, int priority)
+extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
 {
     if (priority != 0xFFFF) return;
     if (init) {
@@ -118,12 +118,12 @@ extern "C" void StaticInit_GameMgrAndLayers(int init, int priority)
                 p++;
             } while (i-- != 0);
         }
-        CGameMgr_ctor((char*)&gGameMgrStatic);
+        CGameMgr__ctor((char*)&gGameMgrStatic);
         {
             ControllerMap* p = lbl_803C4CB4;
             int i = 3;
             do {
-                fn_80053F78((char*)p);
+                ControllerMap__ctor((char*)p);
                 p++;
             } while (i-- != 0);
         }
@@ -137,7 +137,7 @@ extern "C" void StaticInit_GameMgrAndLayers(int init, int priority)
             AvatarInventory* p = lbl_803C57EC;
             int i = 1;
             do {
-                fn_8011A688((char*)p);
+                AvatarInventory__ctor((char*)p);
                 p++;
             } while (i-- != 0);
         }
@@ -221,7 +221,7 @@ extern "C" void StaticInit_GameMgrAndLayers(int init, int priority)
             new (scale) Vec3f(1.0f, 1.0f, 1.0f);
         }
         new (&lbl_803C605C) Array<GP(void)>(8);
-        new (&lbl_803C6080) Array<GP(EnemyGroup)>(32, 8);
+        new (&gEnemyGroups) Array<GP(EnemyGroup)>(32, 8);
         new (&lbl_803C6098) Array<GP(CRiverRunWoody)>(8);
         {
             // Forty objects with an empty constructor.
@@ -236,16 +236,16 @@ extern "C" void StaticInit_GameMgrAndLayers(int init, int priority)
         lbl_80405C2C = lbl_8040516C | lbl_80405170 | lbl_80405174 | lbl_80405178 | lbl_8040517C | lbl_80405180;
     } else {
         lbl_803C6098.~Array();
-        lbl_803C6080.~Array();
+        gEnemyGroups.~Array();
         lbl_803C605C.~Array();
         if (lbl_803C57EC != 0) {
             AvatarInventory* p = lbl_803C57EC + 2;
-            while (p != lbl_803C57EC) fn_8011A6FC((char*)--p, 0);
+            while (p != lbl_803C57EC) AvatarInventory__dtor((char*)--p, 0);
         }
         if (lbl_803C4CB4 != 0) {
             ControllerMap* p = lbl_803C4CB4 + 4;
             while (p != lbl_803C4CB4) --p;
         }
-        fn_80052D04((char*)&gGameMgrStatic, 2);
+        CGameMgr__dtor((char*)&gGameMgrStatic, 2);
     }
 }

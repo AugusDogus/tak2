@@ -5,8 +5,8 @@
 // The scripts know a function by the name it has here. The last argument, passed on to the function, is always 0.
 #define NATIVE(function) ts_RegisterNative((void*)function, #function, 0)
 
-// Called once at startup, after the general script functions (fn_80093D68).
-extern "C" void fn_8002F9E4() {
+// Called once at startup, after the general script functions (Script__RegisterCommonNatives).
+extern "C" void Script__RegisterGameNatives() {
     // Events and time
     NATIVE(TriggerEvent);
     NATIVE(TriggerEventData);

@@ -10,7 +10,7 @@ extern "C" {
 extern F32 lbl_80405804;                // seconds of real time in which the lights were updated
 extern S32 lbl_80405F88;                // random seed
 
-void fn_80278D94(LightMgr* mgr, Light* light);
+void LightMgr__UpdatePointLight(LightMgr* mgr, Light* light);
 }
 
 #define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
@@ -43,17 +43,17 @@ Light* LightMgr__FindByName(LightMgr* mgr, const char* name)
 
 // Update of a frame: moves the point lights and hands the ambient light and the strongest directional light to the
 // hardware lights. The dynamic lights are moved twice.
-void fn_80278B1C(LightMgr* mgr)
+void LightMgr__Update(LightMgr* mgr)
 {
     if (!mgr->IsActive()) return;
-    fn_8028B0A0();
+    SceneLights__RemoveAllLights();
     lbl_80405804 += (float)gTime.delta * 0.001f;
     Light* brightest = 0;
     float most = 0.0f;
     unsigned i;
     for (i = 0; i < mgr->count; i++) {
         Light* light = mgr->lights[i];
-        if (light->type == kLight_Point) fn_80278D94(mgr, light);
+        if (light->type == kLight_Point) LightMgr__UpdatePointLight(mgr, light);
         if (light->type == kLight_Directional) {
             float brightness = (light->color * light->color).Ref().Sum();
             if (brightness > most) {
@@ -64,7 +64,7 @@ void fn_80278B1C(LightMgr* mgr)
         if (light->type == kLight_Ambient) SceneLights__SetAmbientColor(light);
     }
     for (i = 0; i < mgr->dynamicCount; i++) {
-        if (mgr->Dynamic(i)->type == kLight_Point) fn_80278D94(mgr, mgr->Dynamic(i));
+        if (mgr->Dynamic(i)->type == kLight_Point) LightMgr__UpdatePointLight(mgr, mgr->Dynamic(i));
     }
     if (brightest) {
         Vec3f rgb;
@@ -74,13 +74,13 @@ void fn_80278B1C(LightMgr* mgr)
         SceneLights__SetDirectionalLight(&pos, &color);
     }
     for (i = 0; i < mgr->dynamicCount; i++) {
-        if (mgr->Dynamic(i)->type == kLight_Point) fn_80278D94(mgr, mgr->Dynamic(i));
+        if (mgr->Dynamic(i)->type == kLight_Point) LightMgr__UpdatePointLight(mgr, mgr->Dynamic(i));
     }
 }
 
 // Animates a point light while the game is not paused: random intensity, the place on the actor or bone it is attached
 // to, and random movement around its base.
-void fn_80278D94(LightMgr*, Light* light)
+void LightMgr__UpdatePointLight(LightMgr*, Light* light)
 {
     if (gTime.mode && (light->flags & kLight_On)) {
         light->intensity = RANDOM(1.0f - light->intensityNoise, 1.0f);
@@ -106,7 +106,7 @@ void fn_80278D94(LightMgr*, Light* light)
 }
 
 // Switches off the hardware lights from this slot on, if the level has lights at all.
-void fn_8027933C(LightMgr* mgr, int slot)
+void LightMgr__DisableHwLightsFrom(LightMgr* mgr, int slot)
 {
     if (lbl_803D617C.count + lbl_803D617C.dynamicCount) HwLight__DisableFrom((void*)slot);
 }

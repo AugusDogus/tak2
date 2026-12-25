@@ -36,7 +36,7 @@ PickGameMenu::PickGameMenu() {
 }
 
 // PickGameMenu::Setup. As a member it would put the vtable and a copy of the destructor into this file.
-extern "C" void fn_800435B0(PickGameMenu* menu, int withNewGame) {
+extern "C" void PickGameMenu__Setup(PickGameMenu* menu, int withNewGame) {
     menu->LoadTextures("shell\\gadgets.dbl");
     menu->Init(menu->GetTextures(), kGadgetPanel, 0, 1, 1);
     menu->SetTitleStyle(56.0f, -4.0f, 0.5f);
@@ -87,7 +87,7 @@ extern "C" void fn_800435B0(PickGameMenu* menu, int withNewGame) {
     menu->description.SetMessageShadow(1, 0xFF, 2, 2);
     menu->description.Open(0.0f, 0);
     menu->description.message.SetWrapWidth(menu->props.width * 0.6f);
-    Sfx_Play2D("menu_fade2", 1.0f, 0, 0.0f);
+    Sfx__Play2D("menu_fade2", 1.0f, 0, 0.0f);
 }
 
 // Appends the menu to the list of all memory card menus.
@@ -128,7 +128,7 @@ void MemoryCardMenu::Setup() {
     SetSize(GetScreenWidthF(), GetScreenHeightF());
     SetPivot(0.5f, 0.5f);
     SetScreenPos(0.5f, 0.5f);
-    cardStatus = gGfx->IsEmpty();
+    cardStatus = gMemoryCard->IsEmpty();
     cardFormatted = 0;
 }
 
@@ -157,7 +157,7 @@ void MemoryCardMenu::AskFormat() {
     confirmList.Open(0.75f, 0);
     confirmList.SetIdleAnimation(1);
     confirmList.SetCancelId(kRefuseFormat);
-    confirmList.SetCallback(fn_800463DC, (int)this);
+    confirmList.SetCallback(MemoryCardMenu__OnResult, (int)this);
     confirmList.SetMargins(8.0f, 8.0f, 0.0f, 48.0f);
     confirmList.SetLayer(0x5000);
     confirmList.hints.SetHint(0, "Move", gadgets, kGadgetStick);
@@ -193,7 +193,7 @@ void MemoryCardMenu::ShowCardStatus(int status) {
     errorList.SetMessageColor(0.8f, 1.0f, 0.8f, 1.0f);
     errorList.SetMessageStyle(28.0f, -4.0f, 0.5f);
     errorList.SetMessageShadow(1, 0xFF, 2, 2);
-    errorList.SetCallback(fn_800463DC, (int)this);
+    errorList.SetCallback(MemoryCardMenu__OnResult, (int)this);
     errorList.SetMinVisible(3);
     errorList.SetLayer(0x5000);
     errorList.SetColor(0.0f, 0.0f, 0.0f, 0.0f);

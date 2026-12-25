@@ -19,22 +19,22 @@ enum HudImage {
     kImageHelpIcon = 0x12
 };
 
-const int kRiftPieceIcon = 0x14;            // item of fn_8004FADC
+const int kRiftPieceIcon = 0x14;            // item of ItemDisplay__ShowIcon
 const int kAutosaveMessage = -5677;         // MenuList::callbackArg marks which message is open
 const int kContinue = 0x127;                // entry of the message box
 const int kNoCard = 1;                      // result of MemoryCard::MountSlot
 
 extern "C" {
 extern S32 lbl_80404E08;                    // set by Tlaloc__FinalFightParams
-void ShowHudPicture(CAvatar* avatar, int player, int image, int count, const char* text, int rotated) asm("fn_8004FD88");
+void ShowHudPicture(CAvatar* avatar, int player, int image, int count, const char* text, int rotated) asm("ItemDisplay__ShowPicture");
 }
 
 static inline int Level() { return gWorld->setup->level; }
 
 static inline void ShowRiftPieces(CAvatar* avatar) {
     int player = avatar->playerIndex;
-    int pieces = fn_80054E80(&gGame->persistentData, "riftPieces", "", Level());
-    fn_8004FADC(avatar, player, kRiftPieceIcon, pieces, 1);
+    int pieces = PersistentData__GetValue(&gGame->persistentData, "riftPieces", "", Level());
+    ItemDisplay__ShowIcon(avatar, player, kRiftPieceIcon, pieces, 1);
 }
 
 // Runs every frame: shows the health, the picture of the avatar's form and the rift pieces until holdTime is over,
@@ -93,7 +93,7 @@ void PauseMenu::ShowHealth(int force) {
     if (world->numPlayers) avatar = world->players[0];
     int guardian = 0;
     float alpha = healthFrame.GetAlpha();
-    if (avatar->mode == AVATAR_MODE_ROAM) guardian = fn_8013D230(avatar->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_GUARDIAN;
+    if (avatar->mode == AVATAR_MODE_ROAM) guardian = AvatarModeRoam__GetStateId(avatar->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_GUARDIAN;
     if (healthFrame.anims) alpha *= healthFrame.props.treeColor.a;
     if (force) alpha = 0.0f;
     if (alpha == 0.0f) {
@@ -168,8 +168,8 @@ void PauseMenu::ShowRecord() {
     if (now > recordTime) {
         recordTime = now + 10.0f;
         gInput->GetPlayerDevice(0)->StartRumbleFor(500, 0x150, 0);
-        Sfx_Play2D("Help_icon1", 1.0f, 0, 0.0f);
-        Sfx_Play2D("Help_icon2", 1.0f, 0, 0.0f);
+        Sfx__Play2D("Help_icon1", 1.0f, 0, 0.0f);
+        Sfx__Play2D("Help_icon2", 1.0f, 0, 0.0f);
     }
 }
 
@@ -197,7 +197,7 @@ void PauseMenu::ShowObjectiveCompleted() {
     unk_6D124.SetText("Objective Completed");
     float x = GetScreenWidthF() * 0.5f;
     unk_6D124.SetPos(x, GetScreenHeightF() * 0.8f);
-    fn_802D89C8(&unk_6D124, 40.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    CTextItem__SetTextStyle(&unk_6D124, 40.0f, -2.0f, 0.5f, 0.0f, 0.0f);
     unk_6D124.SetPivot(0.5f, 0.5f);
     unk_6D124.EnableShadow();
     unk_6D124.EnsureAnimSet(0);
@@ -214,7 +214,7 @@ void PauseMenu::ShowBonusUnlocked() {
     unk_6D310.SetText("Bonus Feature Unlocked");
     float x = GetScreenWidthF() * 0.5f;
     unk_6D310.SetPos(x, GetScreenHeightF() * 0.9f);
-    fn_802D89C8(&unk_6D310, 20.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    CTextItem__SetTextStyle(&unk_6D310, 20.0f, -2.0f, 0.5f, 0.0f, 0.0f);
     unk_6D310.SetPivot(0.5f, 0.5f);
     unk_6D310.EnableShadow();
     unk_6D310.EnsureAnimSet(0);
@@ -229,7 +229,7 @@ static inline void MarkMessage(MenuList* box, int id) { box->callbackArg = (void
 
 // Tells that the memory card was removed and pauses the game.
 void PauseMenu::ShowAutosaveDisabled() {
-    int result = gGfx->MountSlot(0);
+    int result = gMemoryCard->MountSlot(0);
     if (result != kNoCard) return;
     CGameMgr* game = gGame;
     messageOpen = result;
@@ -257,6 +257,6 @@ void PauseMenu::ShowAutosaveDisabled() {
     messageBox.SetIdleAnimation(1);
     messageBox.SetLayer(0x6000);
     MarkMessage(&messageBox, kAutosaveMessage);
-    fn_800682D0(gWorld, 1, 0, 1);
-    messageBox.SetCallback((ResultFunction)fn_8005CBE4, (int)this);
+    CWorld__SetPaused(gWorld, 1, 0, 1);
+    messageBox.SetCallback((ResultFunction)PauseMenu__ResultCallback, (int)this);
 }

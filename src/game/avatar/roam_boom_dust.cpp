@@ -16,13 +16,13 @@
 extern "C" {
 extern Vec3f zeroVector asm("lbl_803D613C");
 extern S32 randomSeed asm("lbl_80405F88");
-int CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter_Create");
-int KillEmitter(int emitter) asm("ParticleEmitter_Kill");
+int CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+int KillEmitter(int emitter) asm("ParticleEmitter__Kill");
 int PlayLoop(const char* name, Vec3f* pos, int, S32* handle, float volume, float pitch) asm("Sound__Play3DWithVolumePitch");
-CActor* FindNearestSimple(S32* types, int count, Vec3f* pos, CActor* except) asm("fn_8002F2A4");
+CActor* FindNearestSimple(S32* types, int count, Vec3f* pos, CActor* except) asm("CActorMgr__FindNearestOfTypesToPoint");
 
-CActor* fn_8015C2BC(CAvatar* avatar);
-void fn_8015C52C(AvatarRoamBoomDust* self, int force);
+CActor* AvatarRoamBoomDust__FindBarrel(CAvatar* avatar);
+void AvatarRoamBoomDust__SpawnPuff(AvatarRoamBoomDust* self, int force);
 }
 
 // Animations of the avatar in this state.
@@ -49,22 +49,22 @@ static inline void ResetFront(AvatarTuning& tuning) { tuning.minCollisionNow.fro
 static inline bool HasMoveJuju(CAvatar* avatar)
 {
     float need = avatar->tuning.jujuMoveCostPerSecond;
-    return fn_80182684(avatar->inventory, AVATAR_ITEM_JUJU) >= need;
+    return AvatarInventory__GetAmount(avatar->inventory, AVATAR_ITEM_JUJU) >= need;
 }
 
 // Takes the barrel over, places the avatar 0.6 units in front of it and starts to lift it. Ends the state if there is none.
 void AvatarRoamBoomDust::Begin()
 {
-    carried = fn_8015C2BC(avatar);
+    carried = AvatarRoamBoomDust__FindBarrel(avatar);
     if (!carried) {
-        fn_80130734(mode);
+        AvatarModeRoam__StartStandard(mode);
         return;
     }
-    fn_80252418(carried);
+    CProtagonist__DisableCollision(carried);
     carried->ts->state |= kNoReceiveShadows;
     carried->ts->scriptFlags &= ~1u;
     carried->deathEvents |= EVENT_TO_AVATARS;
-    fn_8010F194(avatar, &inputs);
+    CAvatar__SetInputMap(avatar, &inputs);
     mode->speedMode = 5;
     mode->yawMode = 4;
     Vec3f d = carried->Pos() - avatar->Pos();
@@ -75,18 +75,18 @@ void AvatarRoamBoomDust::Begin()
     avatar->pos = carried->pos - d;
     ZeroVec(avatar->vel);
     ZeroVec(avatar->angVel);
-    CAvatar_StartAnimation(avatar, ANIM_CARRY_LIFT, 0, 0, 0, 1);
-    CActor_StartAnimation(carried, ANIM_BARREL_LIFT, 0, 0, 0);
+    CAvatar__StartAnimation(avatar, ANIM_CARRY_LIFT, 0, 0, 0, 1);
+    CActor__StartAnimation(carried, ANIM_BARREL_LIFT, 0, 0, 0);
     charging = ts_GetVarInt(carried->ts, TS_THREAD_AI, "bBoomdustTrail") ? 1 : 0;
-    CActor_GetBoneMatrix(carried, "main", &bone);
+    CActor__GetBoneMatrix(carried, "main", &bone);
     unk_4CC = 2.0f;
     charge = 1.5f;
     breaksTarget = ts_GetVarInt(carried->ts, TS_THREAD_AI, "bCheckForBoomdustPiles") ? 1 : 0;
     slowed = 0;
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_ACTORS | 0xDE, 0, avatar, (EventHandler*)(CSimple*)(CActor*)carried);
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_LEVEL | 0xFB, 0, 0, 0);
-    fn_80140B64((char*)&mode->tuning, (char*)&mode->tuning.Sheep);
-    fn_80140BC0((char*)&mode->tuning, (char*)&mode->tuning.StandardAir);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | 0xDE, 0, avatar, (EventHandler*)(CSimple*)(CActor*)carried);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0xFB, 0, 0, 0);
+    AvatarRoamTuning__SetForm((char*)&mode->tuning, (char*)&mode->tuning.Sheep);
+    AvatarRoamTuning__SetAir((char*)&mode->tuning, (char*)&mode->tuning.StandardAir);
 }
 
 // A barrel that is still carried breaks.
@@ -95,10 +95,10 @@ void AvatarRoamBoomDust::End()
     CActor* barrel = carried;
     if (barrel) {
         carried = 0;
-        fn_8008D7F0(barrel, &zeroVector);
+        CExploder__Break(barrel, &zeroVector);
     }
-    CEventDispatcher_Send((char*)&gEvents, EVENT_TO_LEVEL | 0xFC, 0, 0, 0);
-    CGameMgr_ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0xFC, 0, 0, 0);
+    CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
     ResetFront(avatar->tuning);
     avatar->tuning.minExtents = &avatar->tuning.minCollision;
 }
@@ -111,17 +111,17 @@ void AvatarRoamBoomDust::Think()
     if (carried) {
         if ((carried->ts->scriptFlags & 1) == 0) carried->ts->players[0].frame = avatar->ts->players[0].frame;
         carried->pos = avatar->pos;
-        fn_80205680(carried, avatar->yaw);
+        CSimple__SetAngleY(carried, avatar->yaw);
     }
     if (slowed == 0 && CurrentAnimation(avatar) != ANIM_CARRY_LIFT) {
         avatar->tuning.minCollisionNow.front = 1.1f;
         avatar->tuning.minExtents = &avatar->tuning.minCollisionNow;
-        CGameMgr_ShowHint((char*)&gGame->hints, 7, 3.0f, 0);
+        CGameMgr__ShowHint((char*)&gGame->hints, 7, 3.0f, 0);
         slowed = 1;
     }
     if (charging) {
         float rate = -0.25f;
-        if (fn_8011A730(avatar->inventory) && HasMoveJuju(avatar)) rate = 0.25f;
+        if (AvatarInventory__WantsPower(avatar->inventory) && HasMoveJuju(avatar)) rate = 0.25f;
         charge += rate * gTime.dt;
         charge = Max(charge, 0.0f);
         charge = Min(charge, 3.0f);
@@ -131,25 +131,25 @@ void AvatarRoamBoomDust::Think()
         mode->speedMode = 5;
         mode->yawMode = 4;
         if (mode->goalSpeed != 0.0f && mode->onGround) {
-            CAvatar_StartAnimation(avatar, ANIM_CARRY_WALK, 0, 0, 0, 1);
-            CActor_StartAnimation(carried, ANIM_BARREL_WALK, 0, 0, 0);
+            CAvatar__StartAnimation(avatar, ANIM_CARRY_WALK, 0, 0, 0, 1);
+            CActor__StartAnimation(carried, ANIM_BARREL_WALK, 0, 0, 0);
         }
         break;
     case ANIM_CARRY_WALK: {
         float maxSpeed = 2.0f;
-        if (fn_8011A730(avatar->inventory) && HasMoveJuju(avatar)) maxSpeed = 3.0f;
+        if (AvatarInventory__WantsPower(avatar->inventory) && HasMoveJuju(avatar)) maxSpeed = 3.0f;
         if (mode->goalSpeed > maxSpeed) mode->goalSpeed = maxSpeed;
         if (mode->goalSpeed == 0.0f) {
             ZeroVec(avatar->vel);
-            CAvatar_StartAnimation(avatar, ANIM_CARRY_STAND, 0, 0, 0, 1);
-            CActor_StartAnimation(carried, ANIM_BARREL_STAND, 0, 0, 0);
+            CAvatar__StartAnimation(avatar, ANIM_CARRY_STAND, 0, 0, 0, 1);
+            CActor__StartAnimation(carried, ANIM_BARREL_STAND, 0, 0, 0);
         }
         break;
     }
     case ANIM_CARRY_STAND:
         if (mode->goalSpeed != 0.0f && mode->onGround) {
-            CAvatar_StartAnimation(avatar, ANIM_CARRY_WALK, 0, 0, 0, 1);
-            CActor_StartAnimation(carried, ANIM_BARREL_WALK, 0, 0, 0);
+            CAvatar__StartAnimation(avatar, ANIM_CARRY_WALK, 0, 0, 0, 1);
+            CActor__StartAnimation(carried, ANIM_BARREL_WALK, 0, 0, 0);
         }
         break;
     case ANIM_CARRY_LIFT:
@@ -165,19 +165,19 @@ void AvatarRoamBoomDust::Think()
             Vec3f p = avatar->pos + forward * 0.6f;
             carried->pos = p;
             ZeroVec(carried->vel);
-            fn_802523D0(carried);
+            CProtagonist__EnableCollision(carried);
             carried->ts->state &= 0x7f;   // without kNoReceiveShadows
             CQueryXZ query;
             query.includeMask = kLayerC0000000;
             query.Above(carried->pos, 0.25f);
             if (CastQuery(&query)) {
                 if (carried->pos.y - 0.1f < query.end.y) {
-                    int sound = fn_80140F58((char*)&mode->tuning, mode->surface);
-                    fn_8013C960(mode, sound, 0.5f);
+                    int sound = AvatarRoamTuning__GetFootEffect((char*)&mode->tuning, mode->surface);
+                    AvatarModeRoam__PlayLandSound(mode, sound, 0.5f);
                 }
             }
-            CEventDispatcher_Send((char*)&gEvents, EVENT_TO_ACTORS | 0xDF, 0, avatar, (EventHandler*)(CSimple*)(CActor*)carried);
-            if (charging) fn_8015C52C(this, force);
+            CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | 0xDF, 0, avatar, (EventHandler*)(CSimple*)(CActor*)carried);
+            if (charging) AvatarRoamBoomDust__SpawnPuff(this, force);
             ResetFront(avatar->tuning);
             avatar->tuning.minExtents = &avatar->tuning.minCollision;
             carried = 0;
@@ -185,10 +185,10 @@ void AvatarRoamBoomDust::Think()
         break;
     }
     case ANIM_CARRY_DONE:
-        fn_80130734(mode);
+        AvatarModeRoam__StartStandard(mode);
         break;
     }
-    fn_80131CCC(mode);
+    AvatarModeRoam__UpdateScriptLimits(mode);
 }
 
 // Drops a puff of the trail every 0.05 to 0.2 seconds, 0.1 during the throw. unk_4CC is the time to the next one.
@@ -197,25 +197,25 @@ void AvatarRoamBoomDust::AfterSteps()
     if (carried && charging) {
         unk_4CC -= gTime.dt;
         if (unk_4CC <= 0.0f) {
-            fn_8015C52C(this, 0);
+            AvatarRoamBoomDust__SpawnPuff(this, 0);
             unk_4CC = RandRange(&randomSeed, 0.05f, 0.2f);
             if (CurrentAnimation(avatar) == ANIM_CARRY_THROW) unk_4CC = 0.1f;
         }
     }
-    fn_80136478(mode);
+    AvatarModeRoam__AfterSteps(mode);
 }
 
 extern "C" {
 // Moves the puffs, also when the state does not run. A puff falls to the floor and goes off at the end of its life: that
 // breaks its barrel within 0.4 units (measured without the height) and the nearest pile of boom dust within 1 unit.
-void fn_8015BE24(AvatarRoamBoomDust* self, float dt)
+void AvatarRoamBoomDust__UpdatePuffs(AvatarRoamBoomDust* self, float dt)
 {
     if (self->puffsActive) {
         int live = 0;
         for (int i = 0; i < 32; i++) {
             if (self->puffs[i].effect == 0) continue;
             live++;
-            Vec3f p = fn_80294D1C(self->puffs[i].effect);
+            Vec3f p = Emitter__GetWorldPosition(self->puffs[i].effect);
             if (!(__builtin_fabsf(Y(p) - self->puffs[i].floorHeight) < 1e-7f)) {
                 self->puffs[i].velocity.y += dt * -9.8f;
                 p += self->puffs[i].velocity * dt;
@@ -227,13 +227,13 @@ void fn_8015BE24(AvatarRoamBoomDust* self, float dt)
                 KillEmitter(self->puffs[i].effect);
                 self->puffs[i].effect = 0;
                 live--;
-                ParticleEffect_Spawn("BoomDustExp", &p, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                ParticleEffect__Spawn("BoomDustExp", &p, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
                 self->splashPos = p;
                 self->splashSoundTime = 0.5f;
                 if (self->splashSound == 0) PlayLoop("barrel_fuse_loop", &self->splashPos, 0, &self->splashSound, 0.5f, 0.0f);
                 if (self->puffs[i].target) {
                     Vec3f d = p - self->puffs[i].target->pos;
-                    if (LenSqXZ(d) < 0.4f * 0.4f) fn_8008D7F0(self->puffs[i].target, &zeroVector);
+                    if (LenSqXZ(d) < 0.4f * 0.4f) CExploder__Break(self->puffs[i].target, &zeroVector);
                 }
                 if (self->breaksTarget) {
                     S32 type = ACTOR_BOOMDUSTPILE;
@@ -244,7 +244,7 @@ void fn_8015BE24(AvatarRoamBoomDust* self, float dt)
                     }
                     if (pile && (pile->ts->flags & kInstanceHidden) == 0) {
                         Vec3f d = p - pile->pos;
-                        if (LenSq(d) < 1.0f) fn_8008D7F0(pile, &zeroVector);
+                        if (LenSq(d) < 1.0f) CExploder__Break(pile, &zeroVector);
                     }
                 }
             }
@@ -253,7 +253,7 @@ void fn_8015BE24(AvatarRoamBoomDust* self, float dt)
     }
     if (self->splashSound) {
         self->splashSoundTime -= dt;
-        if (self->splashSoundTime < 0.0f) SfxLoop_Stop(&self->splashSound);
+        if (self->splashSoundTime < 0.0f) SfxLoop__Stop(&self->splashSound);
     }
 }
 }
@@ -266,10 +266,10 @@ void AvatarRoamBoomDust::HandleEvent(int id, void* data, CActor* sender)
         if (sender != carried) break;
         goto drop;
     case 0xFD:
-        if (carried) CActor_MarkForDeath(carried, 0.0f);
+        if (carried) CActor__MarkForDeath(carried, 0.0f);
     drop:
         carried = 0;
-        fn_80130734(mode);
+        AvatarModeRoam__StartStandard(mode);
         break;
     case 0x15E:
         ResetFront(avatar->tuning);
@@ -284,7 +284,7 @@ void AvatarRoamBoomDust::HandleEvent(int id, void* data, CActor* sender)
 
 extern "C" {
 // The barrel that the avatar can lift: within 0.25 units in height, 1 unit away and 45 degrees of where it looks. 0 for none.
-CActor* fn_8015C2BC(CAvatar* avatar)
+CActor* AvatarRoamBoomDust__FindBarrel(CAvatar* avatar)
 {
     if (!(avatar->nearbyKinds & 4)) return 0;
     int n = avatar->nearby.count;
@@ -302,19 +302,19 @@ CActor* fn_8015C2BC(CAvatar* avatar)
 }
 
 // Breaks the barrel and ends the state, when the avatar is hit.
-void fn_8015C4DC(AvatarRoamBoomDust* self)
+void AvatarRoamBoomDust__BreakBarrel(AvatarRoamBoomDust* self)
 {
     CActor* barrel = self->carried;
     if (barrel) {
         self->carried = 0;
-        fn_8008D7F0(barrel, &zeroVector);
+        CExploder__Break(barrel, &zeroVector);
     }
-    fn_80130734(self->mode);
+    AvatarModeRoam__StartStandard(self->mode);
 }
 
 // Adds a puff to the trail, at the bone "main" of the barrel. It moves slowly backwards, or forwards during the throw. If all
 // 32 are in use it does nothing, or replaces the first one with force.
-void fn_8015C52C(AvatarRoamBoomDust* self, int force)
+void AvatarRoamBoomDust__SpawnPuff(AvatarRoamBoomDust* self, int force)
 {
     int i = 0;
     while (i < 32 && self->puffs[i].effect != 0) i++;
@@ -324,7 +324,7 @@ void fn_8015C52C(AvatarRoamBoomDust* self, int force)
         self->puffs[0].effect = 0;
         i = 0;
     }
-    Vec3f p = CActor_GetBonePos(self->carried, self->bone);
+    Vec3f p = CActor__GetBonePos(self->carried, self->bone);
     self->puffs[i].effect = CreateEmitter("BoomDustTrail", &p, 0, 0, 0, 0, 1, 0, -1);
     if (self->puffs[i].effect != 0) {
         self->puffs[i].target = self->carried;
@@ -340,21 +340,21 @@ void fn_8015C52C(AvatarRoamBoomDust* self, int force)
 }
 
 // The barrel is gone: its puffs forget it.
-void fn_8015C6EC(AvatarRoamBoomDust* self, CActor* barrel)
+void AvatarRoamBoomDust__ForgetBarrel(AvatarRoamBoomDust* self, CActor* barrel)
 {
     for (int i = 0; i < 32; i++)
         if (self->puffs[i].target == barrel) self->puffs[i].target = 0;
 }
 
 // Button handler: throws the barrel.
-void fn_8015C718(AvatarRoamBoomDust* self)
+void AvatarRoamBoomDust__Throw(AvatarRoamBoomDust* self)
 {
     if (self->carried) {
-        CAvatar_StartAnimation(self->avatar, ANIM_CARRY_THROW, 0, 0, 0, 1);
-        CActor_StartAnimation(self->carried, ANIM_BARREL_THROW, 0, 0, 0);
+        CAvatar__StartAnimation(self->avatar, ANIM_CARRY_THROW, 0, 0, 0, 1);
+        CActor__StartAnimation(self->carried, ANIM_BARREL_THROW, 0, 0, 0);
         self->unk_4CC = 0.0f;
     } else {
-        fn_80130734(self->mode);
+        AvatarModeRoam__StartStandard(self->mode);
     }
 }
 }

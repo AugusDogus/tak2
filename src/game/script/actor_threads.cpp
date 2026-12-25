@@ -24,7 +24,7 @@ void AnimScript__RunActorThread(ts_Actor* ts)
 }
 
 // The CSimple with this name, without regard to case, or 0. Protagonists come first.
-CActor* fn_801D5A28(const char* name)
+CActor* CActorMgr__FindSimpleByName(const char* name)
 {
     ActorListNode* node;
     for (node = gActorMgr->protagonists.Next(0); node; node = gActorMgr->protagonists.Next(node)) {
@@ -39,7 +39,7 @@ CActor* fn_801D5A28(const char* name)
 }
 
 // Adds every CSimple whose name starts with prefix to found; returns how many.
-int fn_801D5B38(Array<GP(CActor)>* found, const char* prefix)
+int CActorMgr__FindSimplesByPrefix(Array<GP(CActor)>* found, const char* prefix)
 {
     int count = 0;
     int length = strlen(prefix);
@@ -125,7 +125,7 @@ CActor* ts_PopActor(ts_Actor* ts, int thread, int maybeNull)
 {
     CActor* actor = (CActor*)ts_PopInt(ts, thread);
     if (maybeNull && actor == 0) return 0;
-    if (actor == (CActor*)-1) actor = (CActor*)fn_8020C470(ts);
+    if (actor == (CActor*)-1) actor = (CActor*)ts_GetActor(ts);
     return actor;
 }
 }

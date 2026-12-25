@@ -39,12 +39,12 @@ OFFSET_CHECK(EnemyGroup, attackers, 0x4C);
 OFFSET_CHECK(EnemyGroup, updateTime, 0x6C);
 
 extern "C" {
-extern Array<GP(EnemyGroup)> lbl_803C6080;  // all groups
+extern Array<GP(EnemyGroup)> gEnemyGroups;  // all groups
 extern S32 lbl_80405F88;                    // random seed
 
-void fn_800D8298(EnemyGroup* self, int member);
-int fn_800DA21C(int point);
-int fn_800DA2A0(EnemyGroup* self, int point);
+void EnemyGroup__OnMemberChanged(EnemyGroup* self, int member);
+int EnemyGroup__IsAttackPointTakenInAny(int point);
+int EnemyGroup__IsAttackPointTaken(EnemyGroup* self, int point);
 }
 
 static inline void SubZ(Vec3f& v, float d) { v.z -= d; }
@@ -52,7 +52,7 @@ static inline void CopyTo(Vec3f& to, const Vec3f& v) { to.x = v.x; to.y = v.y; t
 static inline void AddTo(Vec3f& to, const Vec3f& v) { to.x += v.x; to.y += v.y; to.z += v.z; }
 static inline const Vec3f& Position(const CEnemy* enemy) { return enemy->CActor::pos; }
 
-// Line query of fn_800D829C: CQueryLine, RayShape and CCollisionMgr::Find with the vtable pointers as plain members.
+// Line query of EnemyGroup__ReserveAttackPoint: CQueryLine, RayShape and CCollisionMgr::Find with the vtable pointers as plain members.
 // The classes of game/query.h give other code in its loop.
 extern "C" {
 extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
@@ -172,7 +172,7 @@ struct LineQuery : LineQueryTyped {
         ApplyIgnored();
     }
     LineRay& GetRay() { return ray; }
-    ~LineQuery();       // CastQuery_dtor_a
+    ~LineQuery();       // CastQuery__dtor_a
 };
 SIZE_CHECK(LineQuery, 0x90);
 struct LineQueryResult {
@@ -314,14 +314,14 @@ static inline int Cast(LineQuery& query, LineHit& hit)
 extern "C" {
 // Update, once per frame however many members call it: moves the attack points to the avatar nearest the origin,
 // notes the state changes of the members, and gives those whose time has come their next state.
-void fn_800D804C(EnemyGroup* self)
+void EnemyGroup__Update(EnemyGroup* self)
 {
     if (gTime.prevTime == self->updateTime) return;
     self->updateTime = gTime.prevTime;
     Vec3f origin;
     ZeroVec(origin);
     Vec3f from = origin;
-    CActor* avatar = (CActor*)fn_80118788(&from);
+    CActor* avatar = (CActor*)FindNearestAvatar(&from);
     self->attackPoints[0] = avatar->pos;
     self->attackPoints[1] = avatar->pos;
     self->attackPoints[2] = avatar->pos;
@@ -336,19 +336,19 @@ void fn_800D804C(EnemyGroup* self)
             m.state = m.enemy->state;
             m.since = gTime.prevTime;
             m.statePhase = m.enemy->statePhase;
-            fn_800D8298(self, i);
+            EnemyGroup__OnMemberChanged(self, i);
         } else if (m.enemy->statePhase != m.statePhase) {
             m.statePhase = m.enemy->statePhase;
-            fn_800D8298(self, i);
+            EnemyGroup__OnMemberChanged(self, i);
         } else if (m.nextState != -1 && m.until <= gTime.prevTime) {
             if (m.enemy->state != m.nextState) {
-                CEnemy_SetState(m.enemy, m.nextState);
+                CEnemy__SetState(m.enemy, m.nextState);
                 m.state = m.nextState;
                 m.since = gTime.prevTime;
                 m.statePhase = m.enemy->statePhase;
-                fn_800D8298(self, i);
+                EnemyGroup__OnMemberChanged(self, i);
             } else {
-                fn_800D8298(self, i);
+                EnemyGroup__OnMemberChanged(self, i);
             }
             m.until = -1.0f;
             m.nextState = -1;
@@ -357,12 +357,12 @@ void fn_800D804C(EnemyGroup* self)
 }
 
 // Called when the state or the phase of a member has changed; empty in this build.
-void fn_800D8298(EnemyGroup* self, int member) {}
+void EnemyGroup__OnMemberChanged(EnemyGroup* self, int member) {}
 
 // Reserves an attack point for an enemy; 0 if there is none for it. With `check` it takes the nearest free point that has a
 // clear way at a height of 0.25 and ground below it, and an enemy that already has a point keeps it only if that is still
 // so. Without `check` it takes the last free point.
-int fn_800D829C(EnemyGroup* self, CEnemy* enemy, int check)
+int EnemyGroup__ReserveAttackPoint(EnemyGroup* self, CEnemy* enemy, int check)
 {
     float best = 4000.0f;
     int point;
@@ -389,7 +389,7 @@ int fn_800D829C(EnemyGroup* self, CEnemy* enemy, int check)
                 if (found) return 1;
             }
             self->attackers[i] = 0;
-        } else if (!self->attackers[i] && !fn_800DA21C(i)) {
+        } else if (!self->attackers[i] && !EnemyGroup__IsAttackPointTakenInAny(i)) {
             if (!check) {
                 best = LenSq(enemy->CActor::pos - self->attackPoints[i]);
                 point = i;
@@ -425,7 +425,7 @@ int fn_800D829C(EnemyGroup* self, CEnemy* enemy, int check)
 }
 
 // Gives the attack point that an enemy has reserved; 0 if it has none.
-int fn_800DA1A0(EnemyGroup* self, CEnemy* enemy, Vec3f* out)
+int EnemyGroup__GetAttackPoint(EnemyGroup* self, CEnemy* enemy, Vec3f* out)
 {
     for (int i = 0; i < kAttackPoints; i++) {
         if (self->attackers[i] == enemy) {
@@ -437,23 +437,23 @@ int fn_800DA1A0(EnemyGroup* self, CEnemy* enemy, Vec3f* out)
 }
 
 // Gives up the attack point of an enemy.
-void fn_800DA1F0(EnemyGroup* self, CEnemy* enemy)
+void EnemyGroup__ReleaseAttackPoint(EnemyGroup* self, CEnemy* enemy)
 {
     for (int i = 0; i < kAttackPoints; i++)
         if (self->attackers[i] == enemy) self->attackers[i] = 0;
 }
 
 // Whether an attack point is reserved in any of the groups: they all stand around the same avatar.
-int fn_800DA21C(int point)
+int EnemyGroup__IsAttackPointTakenInAny(int point)
 {
-    for (int i = 0; i < lbl_803C6080.count; i++)
-        if (fn_800DA2A0(lbl_803C6080[i], point)) return 1;
+    for (int i = 0; i < gEnemyGroups.count; i++)
+        if (EnemyGroup__IsAttackPointTaken(gEnemyGroups[i], point)) return 1;
     return 0;
 }
 
-int fn_800DA2A0(EnemyGroup* self, int point) { return self->attackers[point] != 0; }
+int EnemyGroup__IsAttackPointTaken(EnemyGroup* self, int point) { return self->attackers[point] != 0; }
 
-void fn_800DA2C0(EnemyGroup* self, CEnemy* enemy)
+void EnemyGroup__AddMember(EnemyGroup* self, CEnemy* enemy)
 {
     EnemyGroupMember m;
     m.enemy = enemy;
@@ -467,7 +467,7 @@ void fn_800DA2C0(EnemyGroup* self, CEnemy* enemy)
     else AddTo(self->positionSum, enemy->CActor::pos);
 }
 
-void fn_800DA480(EnemyGroup* self, CEnemy* enemy)
+void EnemyGroup__RemoveMember(EnemyGroup* self, CEnemy* enemy)
 {
     for (int i = 0; i < self->members.Count(); i++) {
         if (self->members[i].enemy == enemy) {
@@ -478,7 +478,7 @@ void fn_800DA480(EnemyGroup* self, CEnemy* enemy)
 }
 
 // Number of members in a state, of one kind or of all kinds (-1).
-int fn_800DA568(EnemyGroup* self, int state, int kind)
+int EnemyGroup__CountInState(EnemyGroup* self, int state, int kind)
 {
     int n = 0;
     for (int i = 0; i < self->members.count; i++) {
@@ -489,7 +489,7 @@ int fn_800DA568(EnemyGroup* self, int state, int kind)
 }
 
 // Nearest other member in a state, within a squared distance of 4000; 0 if there is none.
-CEnemy* fn_800DA5B8(EnemyGroup* self, CEnemy* enemy, int state)
+CEnemy* EnemyGroup__FindNearestInState(EnemyGroup* self, CEnemy* enemy, int state)
 {
     CEnemy* best = 0;
     float bestDistSq = 4000.0f;
@@ -505,17 +505,17 @@ CEnemy* fn_800DA5B8(EnemyGroup* self, CEnemy* enemy, int state)
 }
 
 // Whether the partner of another member has this instance name.
-int fn_800DA700(EnemyGroup* self, CEnemy* enemy, const char* name)
+int EnemyGroup__IsPartnerNameTaken(EnemyGroup* self, CEnemy* enemy, const char* name)
 {
     for (int i = 0; i < self->members.Count(); i++) {
-        CActor* partner = (CActor*)fn_800D3B3C(self->members[i].enemy);
+        CActor* partner = (CActor*)CEnemy__GetPartner(self->members[i].enemy);
         if (self->members[i].enemy != enemy && partner && !strcmp(partner->ts->info->name, name)) return 1;
     }
     return 0;
 }
 
 // A random member of a kind, later ones with a higher chance; 0 if there is none.
-CEnemy* fn_800DA7AC(EnemyGroup* self, int kind)
+CEnemy* EnemyGroup__PickRandomOfKind(EnemyGroup* self, int kind)
 {
     CEnemy* best = 0;
     for (int i = 0; i < self->members.Count(); i++) {
@@ -528,12 +528,12 @@ CEnemy* fn_800DA7AC(EnemyGroup* self, int kind)
 }
 
 // Sets the state of all members of a kind that are in the state `from`; -1 stands for all kinds and all states.
-void fn_800DA868(EnemyGroup* self, int state, int kind, int from)
+void EnemyGroup__SetStateOf(EnemyGroup* self, int state, int kind, int from)
 {
     for (int i = 0; i < self->members.Count(); i++) {
         if (kind != -1 && self->members[i].enemy->kind != kind) continue;
         if (from != -1 && self->members[i].enemy->state != from) continue;
-        CEnemy_SetState(self->members[i].enemy, state);
+        CEnemy__SetState(self->members[i].enemy, state);
     }
 }
 }

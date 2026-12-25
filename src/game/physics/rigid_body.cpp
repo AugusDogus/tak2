@@ -16,12 +16,12 @@ extern S32 lbl_80407070;            // the same: 2, cannot be pushed
 extern S32 lbl_80407084;            // result of a contact: 0, ignored
 extern S32 lbl_80407088;            // result of a contact: 1, resolved
 
-void fn_801B05A4(CRigidBody* self);
-int fn_801B1874(CRigidBody* self, Vec3f& vel, Vec3f& angVel);
-void fn_801B1F34(void* self, float angle, F32* s, F32* c);
-int fn_801B21CC(void* self);
-void fn_801B30B4(RigidBodyInterface* self, ActorInterface* other, const Vec3f& p, const Vec3f& n);
-void fn_801B3174(RigidBodyInterface* a, RigidBodyInterface* b, const Vec3f& p, const Vec3f& n);
+void CRigidBody__ActorFromState(CRigidBody* self);
+int CRigidBody__RemoveEnergy(CRigidBody* self, Vec3f& vel, Vec3f& angVel);
+void Math__SinCos(void* self, float angle, F32* s, F32* c);
+int CRigidBody__GetRecordSize(void* self);
+void RigidBodyInterface__CollideWithFixed(RigidBodyInterface* self, ActorInterface* other, const Vec3f& p, const Vec3f& n);
+void RigidBodyInterface__CollideBodies(RigidBodyInterface* a, RigidBodyInterface* b, const Vec3f& p, const Vec3f& n);
 }
 
 static inline void InitInterface(RigidBodyInterface& base)
@@ -37,9 +37,9 @@ static inline void SetFrame(ObbShape& box, Mtx33* rot, Vec3f* pos)
 }
 
 // Constructor.
-extern "C" CRigidBody* fn_801AEEB4(CRigidBody* self, const TypeId* id)
+extern "C" CRigidBody* CRigidBody__Construct(CRigidBody* self, const TypeId* id)
 {
-    fn_802500A0(self, (void*)id);
+    CProtagonist__ctor(self, (void*)id);
     RigidBodyInterface& base = *self;
     InitInterface(base);
     OFF(void*, &base, 0) = lbl_80379690;
@@ -102,9 +102,9 @@ void CRigidBody::Protagonist_v26(F32 dt)
     mid = change + startState.angVel;
     Vec3f angle = mid * dt;
     F32 sx, cx, sy, cy, sz, cz;
-    fn_801B1F34(this, angle.x, &sx, &cx);
-    fn_801B1F34(this, angle.y, &sy, &cy);
-    fn_801B1F34(this, angle.z, &sz, &cz);
+    Math__SinCos(this, angle.x, &sx, &cx);
+    Math__SinCos(this, angle.y, &sy, &cy);
+    Math__SinCos(this, angle.z, &sz, &cz);
     Mat33 turn;
     turn.m[0] = cy * cz - sx * sy * sz;
     turn.m[1] = cy * sz - sx * sy * cz;
@@ -130,7 +130,7 @@ void CRigidBody::Protagonist_v26(F32 dt)
         float speedSq = LenSq(state.angVel);
         if (speedSq > 2500.0f) state.angVel = state.angVel * (50.0f / sqrtf(speedSq));
     }
-    fn_801B05A4(this);
+    CRigidBody__ActorFromState(this);
     step = dt;
 }
 
@@ -161,12 +161,12 @@ static inline void SetInverseAxesTimes(Mtx33& d, const CRigidBody* self, const M
 // Makes the orientation a rotation again after the movement.
 void CRigidBody::Actor_v16()
 {
-    fn_8020CDD8(&state.orient);
+    Matrix3__Orthonormalize(&state.orient);
     SetInverseAxesTimes(rot, this, state.orient);
     CActor::Actor_v16();
 }
 
-// The state and the frame of the box from the place and the velocities of the actor: the reverse of fn_801B05A4.
+// The state and the frame of the box from the place and the velocities of the actor: the reverse of CRigidBody__ActorFromState.
 void CRigidBody::Actor_v17()
 {
     state.center = pos + centerOffset * rot;
@@ -178,7 +178,7 @@ void CRigidBody::Actor_v17()
 }
 
 // The place and the velocities of the actor and the frame of the box from the state.
-extern "C" void fn_801B05A4(CRigidBody* self)
+extern "C" void CRigidBody__ActorFromState(CRigidBody* self)
 {
     SetInverseAxesTimes(self->rot, self, self->state.orient);
     self->pos = self->state.center - self->centerOffset * self->rot;
@@ -216,7 +216,7 @@ int CRigidBody::Protagonist_v30(CActor* other, Contact* contact, U32* mine, U32*
     }
     float back;
     float front;
-    fn_802C217C(contact, &point, &normal, &back, &front);
+    Contact__GetDepths(contact, &point, &normal, &back, &front);
     CRigidBody* a = (CRigidBody*)(CStageEntity*)contact->a;
     CRigidBody* b = (CRigidBody*)(CStageEntity*)contact->b;
     a->Translate(normal * back);
@@ -224,7 +224,7 @@ int CRigidBody::Protagonist_v30(CActor* other, Contact* contact, U32* mine, U32*
     a->ApplyEnergyLoss();
     b->ApplyEnergyLoss();
     RigidBodyInterface& first = *a;
-    fn_801B3174(&first, b, point, normal);
+    RigidBodyInterface__CollideBodies(&first, b, point, normal);
     *theirs = *mine = lbl_80407088;
     return 1;
 }
@@ -292,13 +292,13 @@ int CRigidBody::Protagonist_v31(CActor* other, Contact* contact, int arg)
     if (!Contact__GetPlane(contact, &point, &normal)) return lbl_80407084;
     float back;
     float front;
-    fn_802C217C(contact, &point, &normal, &back, &front);
+    Contact__GetDepths(contact, &point, &normal, &back, &front);
     back += front;
     if (this == contact->b) Negate(normal);
     Translate(normal * back);
     ApplyEnergyLoss();
     RigidBodyInterface& self = *this;
-    fn_801B30B4(&self, surface, point, normal);
+    RigidBodyInterface__CollideWithFixed(&self, surface, point, normal);
     return lbl_80407088;
 }
 
@@ -318,7 +318,7 @@ int CRigidBody::Translate(const Vec3f& d)
 
 void CRigidBody::ApplyEnergyLoss()
 {
-    if (fn_801B1874(this, state.vel, state.angVel)) {
+    if (CRigidBody__RemoveEnergy(this, state.vel, state.angVel)) {
         angVel = state.angVel * axes;
         vel = state.vel - Cross(angVel, centerOffset) * rot;
     }
@@ -326,7 +326,7 @@ void CRigidBody::ApplyEnergyLoss()
 
 // Takes energyLoss out of the velocities: first out of the part along gravity, the rest out of the whole motion. 0 if they
 // did not change, also after a step below 0.01 s.
-extern "C" int fn_801B1874(CRigidBody* self, Vec3f& vel, Vec3f& angVel)
+extern "C" int CRigidBody__RemoveEnergy(CRigidBody* self, Vec3f& vel, Vec3f& angVel)
 {
     if (self->step < 0.01f) {
         self->energyLoss = 0.0f;
@@ -390,7 +390,7 @@ void Math__SinCosTaylor(void* self, float x, F32* s, F32* c)
 }
 
 // Sine and cosine of any angle; one beyond 20 counts as 0.
-void fn_801B1F34(void* self, float angle, F32* s, F32* c)
+void Math__SinCos(void* self, float angle, F32* s, F32* c)
 {
     float a = angle;
     if (a > 20.0f || a < -20.0f) a = 0.0f;
@@ -429,7 +429,7 @@ void Physics__SetGravity(Vec3f gravity)
 }
 
 // CRigidBody::GetTypeName. As a member it would put the vtables into this file.
-const char* fn_801B21C0(const CRigidBody* self) { return "RigidBody"; }
+const char* CRigidBody__GetTypeName(const CRigidBody* self) { return "RigidBody"; }
 }
 
 // What a rigid body adds to the save record of an actor.
@@ -457,7 +457,7 @@ struct RigidBodyRecord {
 };
 SIZE_CHECK(RigidBodyRecord, 0x160);
 
-extern "C" int fn_801B21CC(void* self) { return sizeof(RigidBodyRecord); }
+extern "C" int CRigidBody__GetRecordSize(void* self) { return sizeof(RigidBodyRecord); }
 
 static inline void SaveBody(const CRigidBody* self, RigidBodyRecord* r)
 {
@@ -506,7 +506,7 @@ static inline void RestoreBody(CRigidBody* self, const RigidBodyRecord* r)
     self->forceAdded = r->forceAdded;
 }
 
-int CRigidBody::Actor_v22() { return fn_801B21CC(this) + CProtagonist::Actor_v22(); }
+int CRigidBody::Actor_v22() { return CRigidBody__GetRecordSize(this) + CProtagonist::Actor_v22(); }
 
 int CRigidBody::Actor_v23(void* record, int save)
 {

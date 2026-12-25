@@ -28,17 +28,17 @@ extern char lbl_8036ADD0[];     // vtables of AvatarSurfaceRecord
 extern char lbl_8036AD50[];
 
 // Reads the rest of the line of the table file.
-int ReadValue(SurfacePairTable* table, char* buf, int size) asm("fn_801CEB2C");
+int ReadValue(SurfacePairTable* table, char* buf, int size) asm("TableSet__ReadToken");
 void WriteText(SurfacePairTable* table, const char* text, int length) asm("TableFile__WriteToken");
-const char* GetColumnName(SurfacePairTable* table, int column) asm("fn_8011D788");
+const char* GetColumnName(SurfacePairTable* table, int column) asm("AvatarSurfaceTable__GetColumnName");
 
 // Constructor.
-AvatarSurfaceRecord* fn_80149CE4(AvatarSurfaceRecord* self)
+AvatarSurfaceRecord* AvatarSurfaceRecord__ctor(AvatarSurfaceRecord* self)
 {
     self->table = 0;
     self->next = 0;
     OFF(void*, self, 0x8) = lbl_8037B8C0;
-    fn_8017E2B8((char*)self + 0xC);
+    AvatarSurfaceGrid__ctor((char*)self + 0xC);
     OFF(void*, self, 0xC) = lbl_8036AD50;
     OFF(void*, self, 0x8) = lbl_8036ADD0;
     self->properties = 0;
@@ -46,20 +46,20 @@ AvatarSurfaceRecord* fn_80149CE4(AvatarSurfaceRecord* self)
 }
 
 // Destructor.
-void fn_80149D4C(AvatarSurfaceRecord* self, int flags)
+void AvatarSurfaceRecord__dtor(AvatarSurfaceRecord* self, int flags)
 {
     OFF(void*, self, 0xC) = lbl_8036AD50;
     OFF(void*, self, 0x8) = lbl_8036ADD0;
     self->AvatarSurfaceRecord::FreeCells();
-    fn_8017E2EC((char*)self + 0xC, 0);
-    fn_801CEC4C(self, flags);
+    AvatarSurfaceGrid__dtor((char*)self + 0xC, 0);
+    SurfaceRecord__Destroy(self, flags);
 }
 
 // Name of a type of level surface.
-const char* fn_80149DAC(AvatarSurfaceRecord* self, int surface) { return GetColumnName(self->table, surface); }
+const char* AvatarSurfaceRecord__GetSurfaceName(AvatarSurfaceRecord* self, int surface) { return GetColumnName(self->table, surface); }
 
 // The properties of a type of avatar surface on a type of level surface, 0 if the table has no such pair.
-AvatarSurface* fn_80149DD0(AvatarSurfaceRecord* self, int avatarSurface, int surface)
+AvatarSurface* AvatarSurfaceRecord__Find(AvatarSurfaceRecord* self, int avatarSurface, int surface)
 {
     int pair = self->table->GetPair(avatarSurface, surface);
     if (pair >= 0) return self->properties + pair;

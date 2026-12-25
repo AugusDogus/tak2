@@ -42,26 +42,26 @@ extern "C" {
 extern S32 lbl_80405F88;                // random seed
 extern F32 lbl_80406F8C;                // 180 / pi
 
-void SendToAll(CEventDispatcher* events, int id, void* data, CActor* sender) asm("fn_801CA8D4");
-void SendEvent(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher_Send");
-void SendEventTo(CEventDispatcher* events, int id, void* data, CActor* sender, CActor* to) asm("CEventDispatcher_SendTo");
-int Inventory_Add(WeaponInventory* inventory, int type) asm("fn_800862D4");
-Weapon* Inventory_Select(WeaponInventory* inventory, int type) asm("fn_80086358");
+void SendToAll(CEventDispatcher* events, int id, void* data, CActor* sender) asm("CEventDispatcher__SendToAll");
+void SendEvent(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher__Send");
+void SendEventTo(CEventDispatcher* events, int id, void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
+int Inventory_Add(WeaponInventory* inventory, int type) asm("WeaponInventory__Add");
+Weapon* Inventory_Select(WeaponInventory* inventory, int type) asm("WeaponInventory__Select");
 CMissile* Weapon_Launch(WeaponDef* def, Mtx33* rot, Vec3f* start, Vec3f* vel, Vec3f* angVel, CActor* owner, Weapon* weapon,
-                        Vec3f* target, int) asm("fn_80080810");
+                        Vec3f* target, int) asm("ProjectileWeaponDef__FireMissile");
 CEnemy* CreateActor(const char* type, const char* model, const char*, const char*, Vec3f* pos, int visibilitySet, float yaw)
-    asm("fn_80099780");
+    asm("Simple__CreateFromType");
 
-void fn_8007C440(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit);
-void fn_8007C690(CMissile* self, Vec3f* point, CActor* hit);
-void fn_8007C9A0(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit);
-void fn_8007E458(TargetSearch* search, CActor* actor);
-int fn_8007F7A8(CMissile* self);
-void fn_8007F834(CMissile* self);
-void fn_8007FA3C(CMissile* self);
-int fn_8007FB0C(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit, int type);
-void fn_8007FDD0(CMissile* self);
-void fn_8007FFC0(CMissile* self);
+void CMissile__ThrowBackAcorn(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit);
+void CMissile__TestBlocked(CMissile* self, Vec3f* point, CActor* hit);
+void CMissile__BounceOff(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit);
+void TargetSearch__Consider(TargetSearch* search, CActor* actor);
+int CMissile__IsTargetAlive(CMissile* self);
+void CMissile__StopFlySound(CMissile* self);
+void CMissile__Remove(CMissile* self);
+int CMissile__Deflect(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit, int type);
+void CMissile__FindPrey(CMissile* self);
+void CMissile__AlertEnemiesAhead(CMissile* self);
 }
 
 static inline int IsDead(CActor* actor)
@@ -104,7 +104,7 @@ static inline void SetFrame(CRigidBody* body, const Vec3f& center, const Mat33& 
 static inline void RemoveLight(CMissile* self)
 {
     if (self->trailLight) {
-        fn_80278990((char*)&lbl_803D617C, (char*)self->trailLight);
+        LightMgr__RemoveDynamicLight((char*)&lbl_803D617C, (char*)self->trailLight);
         if (self->trailLight) delete self->trailLight;
         self->trailLight = 0;
     }
@@ -115,7 +115,7 @@ static inline void SendToTlaloc(CMissile* self, CEnemy* enemy)
     if (enemy) {
         enemy->health = 1.0f;
         enemy->deathEvents |= EVENT_TO_ACTORS;
-        SendEventTo(&gEvents, 0x20119, enemy, self, (CActor*)fn_801D5A28("tlaloc"));
+        SendEventTo(&gEvents, 0x20119, enemy, self, (CActor*)CActorMgr__FindSimpleByName("tlaloc"));
     }
 }
 
@@ -123,7 +123,7 @@ static inline void SendToTlaloc(CMissile* self, CEnemy* enemy)
 // pos at up to three enemies around it, the second and third at least 25 degrees away from the first. Shots without an enemy
 // go 120 degrees from the first one, opposite to the two others, or, with no enemy at all, in three directions 120 degrees
 // apart, turned by a random angle.
-extern "C" void fn_8007B054(CAvatar* owner, Vec3f* pos, CActor* bomb)
+extern "C" void Merv__FireTripleShot(CAvatar* owner, Vec3f* pos, CActor* bomb)
 {
     GatherTargets gather;
     Mat33 rot;
@@ -238,13 +238,13 @@ extern "C" void fn_8007B054(CAvatar* owner, Vec3f* pos, CActor* bomb)
 }
 
 // onImpact of darts and fireballs: removes the light.
-extern "C" void fn_8007C0F8(CMissile* self)
+extern "C" void CMissile__ImpactRemoveLight(CMissile* self)
 {
     RemoveLight(self);
 }
 
 // onImpact of the fireballs whose owner hears of a miss: removes the light, and sends event 0x3013C if no actor was hit.
-extern "C" void fn_8007C150(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
+extern "C" void CMissile__ImpactReportMiss(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
 {
     RemoveLight(self);
     if (hit == 0) SendEventTo(&gEvents, 0x3013C, 0, self, self->owner);
@@ -252,41 +252,41 @@ extern "C" void fn_8007C150(CMissile* self, Vec3f* point, Vec3f* normal, CActor*
 
 // onImpact of dream mana: one type gives 100 juju to an avatar that it hits, the other becomes a dream mana pickup, the
 // carried one if there is one.
-extern "C" void fn_8007C1D4(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
+extern "C" void CMissile__ImpactDreamMana(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
 {
     int type = self->weapon->def->type;
     if (type == kMissileDreamManaGift) {
-        if (hit && IsType(hit, kClass_Avatar)) fn_8011B154(((CAvatar*)hit)->inventory, 1, 100.0f);
+        if (hit && IsType(hit, kClass_Avatar)) AvatarInventory__AddJuju(((CAvatar*)hit)->inventory, 1, 100.0f);
     } else if (type == kMissileDreamMana && !self->dead) {
         CPickup* pickup = self->carried;
         if (!pickup) {
-            fn_8009A874(new CPickup(PICKUP_DREAM_MANA, *point, -2), 1);
+            CPickup__SetStationary(new CPickup(PICKUP_DREAM_MANA, *point, -2), 1);
         } else {
-            fn_801E2328(pickup, point);
-            fn_8009A874(pickup, 1);
+            CFloater__SetPosition(pickup, point);
+            CPickup__SetStationary(pickup, 1);
             pickup->Actor_v11(0);
         }
     }
     self->carried = 0;
-    fn_8007FA3C(self);
+    CMissile__Remove(self);
 }
 
 // onImpact: a nightmare imp appears.
-extern "C" void fn_8007C2F0(CMissile* self, Vec3f* point)
+extern "C" void CMissile__ImpactSpawnImp(CMissile* self, Vec3f* point)
 {
     SendToTlaloc(self, CreateActor("nightmareimp", "nightmareimp", "", "", point, -1, 0.0f));
-    fn_8007FA3C(self);
+    CMissile__Remove(self);
 }
 
 // onImpact: a nightmare stalker appears.
-extern "C" void fn_8007C398(CMissile* self, Vec3f* point)
+extern "C" void CMissile__ImpactSpawnStalker(CMissile* self, Vec3f* point)
 {
     SendToTlaloc(self, CreateActor("nightmarestalker", "nightmarestalker", "", "", point, -1, 0.0f));
-    fn_8007FA3C(self);
+    CMissile__Remove(self);
 }
 
 // An avatar blocks an acorn: it throws one back at the owner of the missile.
-extern "C" void fn_8007C440(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
+extern "C" void CMissile__ThrowBackAcorn(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
 {
     Vec3f start = self->pos;
     Mat33 rot;
@@ -309,7 +309,7 @@ extern "C" void fn_8007C440(CMissile* self, Vec3f* point, Vec3f* normal, CActor*
 
 // Sets Weapon::deflected if the actor blocks the missile: a tikimen warrior blocks bolas and MERV shots from the front, a
 // nightmare octopus blocks everything.
-extern "C" void fn_8007C690(CMissile* self, Vec3f* point, CActor* hit)
+extern "C" void CMissile__TestBlocked(CMissile* self, Vec3f* point, CActor* hit)
 {
     if (!hit || !IsType(hit, kClass_Fighter)) return;
     int type = self->weapon->def->type;
@@ -335,7 +335,7 @@ extern "C" void fn_8007C690(CMissile* self, Vec3f* point, CActor* hit)
 // Bounces the missile off the actor that blocked it, at speed 10: mirrored at the direction the actor faces, or up if it
 // came from behind. It lives for another half second. The normal of the impact is not used, and neither is the direction
 // to the owner that is computed for the second case.
-extern "C" void fn_8007C9A0(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
+extern "C" void CMissile__BounceOff(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
 {
     Vec3f dir;
     Vec3f facing(*normal);
@@ -368,11 +368,11 @@ extern "C" void fn_8007C9A0(CMissile* self, Vec3f* point, Vec3f* normal, CActor*
 
 // onImpact of the tether bolas: ties the avatar that threw them to what they hit, if that can be tied. The point that is
 // computed at the end is not used.
-extern "C" void fn_8007CEFC(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
+extern "C" void CMissile__ImpactTether(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
 {
     CAvatar* avatar = (CAvatar*)self->owner;
-    fn_80119448((char*)avatar);
-    if (hit && fn_8011E6B0((char*)&avatar->weapons, (char*)hit)) {
+    CAvatar__HideTether((char*)avatar);
+    if (hit && AvatarWeapons__CanTether((char*)&avatar->weapons, (char*)hit)) {
         avatar->tetherTarget = hit;
         SendEvent(&gEvents, 0x100CC, hit, self, 0);
         Vec3f ahead = avatar->pos;
@@ -381,25 +381,25 @@ extern "C" void fn_8007CEFC(CMissile* self, Vec3f* point, Vec3f* normal, CActor*
 }
 
 // The missile becomes the pickup that it looks like, the carried one if there is one.
-extern "C" void fn_8007CFB0(CMissile* self, Vec3f* point)
+extern "C" void CMissile__BecomePickup(CMissile* self, Vec3f* point)
 {
     if (self->dead) return;
     CPickup* pickup = self->carried;
     if (!pickup) {
-        fn_8009A874(new CPickup(self->ts->info->name, *point), 0);
+        CPickup__SetStationary(new CPickup(self->ts->info->name, *point), 0);
     } else {
-        fn_801E2328(pickup, point);
-        fn_8009A874(pickup, 0);
+        CFloater__SetPosition(pickup, point);
+        CPickup__SetStationary(pickup, 0);
         pickup->Actor_v11(0);
     }
     self->carried = 0;
-    fn_8007FA3C(self);
+    CMissile__Remove(self);
 }
 
 // onThink of homing missiles, from 0.3 seconds after the launch. If the first player controls the cannon, the target is a
 // random Pinz or Needlz, or else the second player; all other missiles follow the first player. Only in the Dream Fortress
 // they also move up and down, at half the force.
-extern "C" void fn_8007D074(CMissile* self)
+extern "C" void CMissile__ThinkHoming(CMissile* self)
 {
     if (self->dead) return;
     if (self->startTime + 0.3f > gTime.time) return;
@@ -413,7 +413,7 @@ extern "C" void fn_8007D074(CMissile* self)
                     (((CFighter*)actor)->actorType == ACTOR_PINZ || ((CFighter*)actor)->actorType == ACTOR_NEEDLZ))
                     found[n++] = actor;
             }
-            if (n > 0) self->target = found[fn_8020CAE0(n)];
+            if (n > 0) self->target = found[Random__IntBelow(n)];
             else self->target = gWorld->GetPlayer(1);
         } else {
             self->target = gWorld->GetPlayer(0);
@@ -442,7 +442,7 @@ extern "C" void fn_8007D074(CMissile* self)
 
 // onThink of bolas: looks for the nearest target within 20 units, 15 degrees to each side and 10 degrees up and down, and
 // flies to it from 0.15 seconds after the launch. Enemies answer event 0x200E2 if they can be caught.
-extern "C" void fn_8007D7B4(CMissile* self)
+extern "C" void CMissile__ThinkBolas(CMissile* self)
 {
     TargetSearch search;
     if (self->dead) return;
@@ -463,14 +463,14 @@ extern "C" void fn_8007D7B4(CMissile* self)
             if (IsType(actor, kClass_Enemy)) {
                 SendEventTo(&gEvents, 0x200E2, &search, self, actor);
             } else if (IsType(actor, kClass_Fighter) || IsType(actor, kClass_Exploder)) {
-                fn_8007E458(&search, actor);
+                TargetSearch__Consider(&search, actor);
             } else if (IsType(actor, kClass_Simple)) {
                 switch (((CSimple*)actor)->actorType) {
                 case ACTOR_TENTICLE:
                 case ACTOR_TENTICLE_CANNON:
                 case ACTOR_GRAPNEL_POLE:
                 case ACTOR_POWERSWITCH:
-                    fn_8007E458(&search, actor);
+                    TargetSearch__Consider(&search, actor);
                     break;
                 }
             }
@@ -479,7 +479,7 @@ extern "C" void fn_8007D7B4(CMissile* self)
     }
     if (self->startTime + 0.15f > gTime.time) return;
     if (!self->target) return;
-    if (!fn_8007F7A8(self)) {
+    if (!CMissile__IsTargetAlive(self)) {
         self->target = 0;
         return;
     }
@@ -498,10 +498,10 @@ extern "C" void fn_8007D7B4(CMissile* self)
 }
 
 // onThink of missile type 0x62: drifts to its target without changing its height.
-extern "C" void fn_8007DF3C(CMissile* self)
+extern "C" void CMissile__ThinkDriftToTarget(CMissile* self)
 {
     if (!self->target) return;
-    if (!fn_8007F7A8(self)) {
+    if (!CMissile__IsTargetAlive(self)) {
         self->target = 0;
         return;
     }
@@ -520,14 +520,14 @@ extern "C" void fn_8007DF3C(CMissile* self)
 
 // Makes the actor the target of the search if it is in the cone and nearer than the best one so far. With keepTarget an
 // enemy of a higher rank replaces the present target at any distance up to keepDistanceSq, one of a lower rank never does.
-extern "C" void fn_8007E458(TargetSearch* search, CActor* actor)
+extern "C" void TargetSearch__Consider(TargetSearch* search, CActor* actor)
 {
     Vec3f d = actor->Pos() - search->position;
     float distanceSq = LenSq(d);
     float best = search->bestDistanceSq;
     if (search->keepTarget && search->target) {
-        if (fn_800D7A8C(actor, search->target)) best = search->keepDistanceSq;
-        else if (fn_800D7A8C(search->target, actor)) return;
+        if (CEnemy__IsBetterTarget(actor, search->target)) best = search->keepDistanceSq;
+        else if (CEnemy__IsBetterTarget(search->target, actor)) return;
         else best = search->bestDistanceSq;
     }
     if (!(distanceSq < best)) return;
@@ -540,7 +540,7 @@ extern "C" void fn_8007E458(TargetSearch* search, CActor* actor)
 }
 
 // onThink of missile type 0x56: stays 4 units in front of its owner and sends event 0x2012F to the enemies.
-extern "C" void fn_8007E748(CMissile* self)
+extern "C" void CMissile__ThinkHoverBeforeOwner(CMissile* self)
 {
     float push = 50.0f, damp = -40.0f;
     Vec3f offset(0.0f, 0.0f, 4.0f);
@@ -557,13 +557,13 @@ extern "C" void fn_8007E748(CMissile* self)
     Vec3f drag = v * damp;
     drag = MulRows(drag, self->Rot());
     PushLocal(self, drag);
-    fn_8007FFC0(self);
+    CMissile__AlertEnemiesAhead(self);
 }
 
 // onThink of a piranha. For 0.75 seconds it is pushed in the direction of the launch. Then it hunts its prey and bites it once a
 // second when it is within 2 units; without a living prey it looks for one and swarms above its owner, to another point
 // every quarter second. The model is turned to the flight direction.
-extern "C" void fn_8007ED08(CMissile* self)
+extern "C" void CMissile__ThinkPiranha(CMissile* self)
 {
     Clock* clock = &gTime;
     self->wanderTime += clock->dt;
@@ -583,8 +583,8 @@ extern "C" void fn_8007ED08(CMissile* self)
             self->wanderTime = 0.0f;
         }
     } else {
-        if (prey) fn_80093CFC(prey);
-        fn_8007FDD0(self);
+        if (prey) CFighter__RemoveChaser(prey);
+        CMissile__FindPrey(self);
         push = 50.0f;
         brake = -25.0f;
         lift = 3.0f;
@@ -606,14 +606,14 @@ extern "C" void fn_8007ED08(CMissile* self)
     Vec3f v = self->vel;
     if (Normalize(v)) {
         Mat33 look;
-        fn_8020D3A0(&look, &v, 2, 1, 1);
+        Matrix3__FromUnitDirection(&look, &v, 2, 1, 1);
         Mat33 toBody = self->state.orient;
         toBody.Invert();
         Mat33 axes = look * toBody;
         Transpose(axes);
         look = axes;
         SetFrame(self, self->centerOffset, look);
-        fn_801B05A4(self);
+        CRigidBody__ActorFromState(self);
     }
     AddY(d, lift);
     Normalize(d);
@@ -626,13 +626,13 @@ extern "C" void fn_8007ED08(CMissile* self)
 }
 
 // onThink of darts and fireballs: the light follows.
-extern "C" void fn_8007F778(CMissile* self)
+extern "C" void CMissile__ThinkMoveLight(CMissile* self)
 {
     if (self->trailLight) self->trailLight->pos = self->pos;
 }
 
 // Whether the target is still on the stage and not about to be deleted.
-extern "C" int fn_8007F7A8(CMissile* self)
+extern "C" int CMissile__IsTargetAlive(CMissile* self)
 {
     if (!self->target) return 0;
     for (ActorListNode* node = gActorMgr->protagonists.head; node; node = gActorMgr->protagonists.Next(node)) {
@@ -642,70 +642,70 @@ extern "C" int fn_8007F7A8(CMissile* self)
 }
 
 // Ends the flying sound.
-extern "C" void fn_8007F834(CMissile* self)
+extern "C" void CMissile__StopFlySound(CMissile* self)
 {
     if (self->sound) {
-        if (fn_801C0D14(self->sound)) SfxLoop_Stop(&self->sound);
-        fn_801C0ED8(&self->sound);
+        if (Sound__IsHandlePlaying(self->sound)) SfxLoop__Stop(&self->sound);
+        Sound__ReleaseHandle(&self->sound);
         self->sound = 0;
     }
 }
 
-// The missile hit something, or its time is over. A blocked missile may go on, see fn_8007FB0C; otherwise it shows its
+// The missile hit something, or its time is over. A blocked missile may go on, see CMissile__Deflect; otherwise it shows its
 // effect, tells a carried pickup and its holder with event 0x50, calls onImpact and is removed.
-extern "C" void fn_8007F890(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
+extern "C" void CMissile__Impact(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
 {
     int type = self->weapon->def->type;
-    fn_8007F834(self);
-    fn_8007C690(self, point, hit);
+    CMissile__StopFlySound(self);
+    CMissile__TestBlocked(self, point, hit);
     MissileDef* def = self->def;
     if (*def->hitEffect) {
         int deflected = self->weapon->deflected;
         if (!deflected && (!def->blockEffect || !*def->blockEffect))
-            ParticleEffect_Spawn(def->hitEffect, &self->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, deflected, deflected);
+            ParticleEffect__Spawn(def->hitEffect, &self->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, deflected, deflected);
     }
-    if (self->weapon->deflected == 1 && fn_8007FB0C(self, point, normal, hit, type)) return;
-    fn_8023B620((char*)self, &self->pos, &self->rot);
-    fn_8008462C((char*)self, (int)PORT_ADDR(self->def->hitSound), 1.0f);
+    if (self->weapon->deflected == 1 && CMissile__Deflect(self, point, normal, hit, type)) return;
+    CActor__Place((char*)self, &self->pos, &self->rot);
+    Actor__PlaySound3D((char*)self, (int)PORT_ADDR(self->def->hitSound), 1.0f);
     if (self->carried) {
         SendEvent(&gEvents, 0x50, 0, self, self->carried);
         CPickup* pickup = self->carried;
         if (pickup->holder) SendEventTo(&gEvents, 0x50, 0, pickup, pickup->holder);
     }
     if (self->def->onImpact && !self->skipImpact) self->def->onImpact(self, point, normal, hit);
-    fn_8007FA3C(self);
+    CMissile__Remove(self);
 }
 
 // Hides and removes the missile, and the carried pickup unless that is being removed already.
-extern "C" void fn_8007FA3C(CMissile* self)
+extern "C" void CMissile__Remove(CMissile* self)
 {
     if (self->dead) return;
     self->dead = 1;
     self->Actor_v11(1);
-    CActor_MarkForDeath(self, 0.0f);
+    CActor__MarkForDeath(self, 0.0f);
     if (self->carried) {
-        if (!IsDead(self->carried) && self->carried->deathDelay == 0.0f) CActor_MarkForDeath(self->carried, 0.0f);
+        if (!IsDead(self->carried) && self->carried->deathDelay == 0.0f) CActor__MarkForDeath(self->carried, 0.0f);
         self->carried = 0;
     }
     self->includeMask = kLayerNone;
-    fn_8007F834(self);
+    CMissile__StopFlySound(self);
 }
 
 // What a blocked missile does, 1 if it goes on. Acorns are thrown back by an avatar, bolas and MERV shots bounce, everything
 // else flies back to its owner at speed 8.5 and belongs to the actor that blocked it.
-extern "C" int fn_8007FB0C(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit, int type)
+extern "C" int CMissile__Deflect(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit, int type)
 {
     if (!hit) return 0;
     switch (type) {
     case kMissileAcorn:
-        fn_8007C440(self, point, normal, hit);
+        CMissile__ThrowBackAcorn(self, point, normal, hit);
         self->weapon->deflected = 0;
         return 0;
     case kMissileBolas:
     case kMissileMervShot:
     case kMissileJujuBolas:
     case kMissileJujuBolas2:
-        fn_8007C9A0(self, point, normal, hit);
+        CMissile__BounceOff(self, point, normal, hit);
         self->weapon->deflected = 0;
         return 1;
     }
@@ -728,7 +728,7 @@ extern "C" int fn_8007FB0C(CMissile* self, Vec3f* point, Vec3f* normal, CActor* 
 }
 
 // A piranha of an avatar looks for prey: event 0x2012E asks the enemies within 20 units, 135 degrees to each side.
-extern "C" void fn_8007FDD0(CMissile* self)
+extern "C" void CMissile__FindPrey(CMissile* self)
 {
     if (!IsType(self->owner, kClass_Avatar)) return;
     TargetSearch search;
@@ -748,13 +748,13 @@ extern "C" void fn_8007FDD0(CMissile* self)
 }
 
 // onImpact of a piranha: it lets go of its prey.
-extern "C" void fn_8007FF94(CMissile* self)
+extern "C" void CMissile__ImpactPiranha(CMissile* self)
 {
-    if (self->target) fn_80093CFC(self->target);
+    if (self->target) CFighter__RemoveChaser(self->target);
 }
 
 // Sends event 0x2012F to the enemies: those closer to the missile than half its distance to the avatar react to it.
-extern "C" void fn_8007FFC0(CMissile* self)
+extern "C" void CMissile__AlertEnemiesAhead(CMissile* self)
 {
     CActor* owner = self->owner;
     if (!IsType(owner, kClass_Avatar)) return;

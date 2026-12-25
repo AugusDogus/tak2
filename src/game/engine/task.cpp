@@ -28,8 +28,8 @@ extern char lbl_80405F38[12] __attribute__((section(".sbss")));     // saved con
 void* MemAlloc(int size, int align);
 int MemFree(void* memory);
 void* memset(void*, int, unsigned);
-// Second half of the context switch fn_801BD470: loads a context without saving the present one.
-void LoadContext(void* to) asm("fn_801BD470+168");
+// Second half of the context switch Task__SwitchContext: loads a context without saving the present one.
+void LoadContext(void* to) asm("Task__SwitchContext+168");
 
 int Task__InitializePool(int count) {
     Task* task = (Task*)MemAlloc(count * kTaskSize, 8);
@@ -88,7 +88,7 @@ static inline void InsertByPriority(List<Task>& list, Task* task) {
 
 // Starts a task that runs `entry`; 0 if there is no free one. Its stack is cleared, and the caller may leave
 // arguments for the task at the start of Task::buf. `flags`: TaskFlags.
-Task* fn_801BBF5C(int entry, void (*onExit)(Task*), int id, int priority, int stackSize, int extraSize, U32 flags) {
+Task* Task__Create(int entry, void (*onExit)(Task*), int id, int priority, int stackSize, int extraSize, U32 flags) {
     Task* task = lbl_803D40D4.head;
     if (!task) return 0;
     int size = stackSize + extraSize;
@@ -102,29 +102,29 @@ Task* fn_801BBF5C(int entry, void (*onExit)(Task*), int id, int priority, int st
     task->w = flags;
     task->buf = MemAlloc(size, 8);
     memset(task->buf, 0, size);
-    fn_801B7748(task->ctx, entry, (char*)task->buf, stackSize, extraSize);
+    TaskContext__Init(task->ctx, entry, (char*)task->buf, stackSize, extraSize);
     lbl_803D40D4.Remove(task);
     InsertByPriority(lbl_803D40C4, task);
     return task;
 }
 
 // The running task sleeps for a number of updates; 0 and 1 both mean until the next one.
-void fn_801BC144(int steps) {
+void Task__SleepSteps(int steps) {
     Task* task = lbl_80405F20;
     task->v = steps;
     task->w = (task->w & ~kTaskSleepMask) | kTaskSleepsSteps;
-    fn_801B7784(lbl_80405F38, task->ctx);
+    TaskContext__Switch(lbl_80405F38, task->ctx);
 }
 
 // The running task sleeps for a time in seconds.
-void fn_801BC184(float seconds) {
+void Task__SleepSeconds(float seconds) {
     Task* task = lbl_80405F20;
     task->f = seconds;
     task->w = (task->w & ~kTaskSleepMask) | kTaskSleepsSeconds;
-    fn_801B7784(lbl_80405F38, task->ctx);
+    TaskContext__Switch(lbl_80405F38, task->ctx);
 }
 
-// Ends the running task and does not return. Its stack is still in use here, so fn_801BC2BC frees it.
+// Ends the running task and does not return. Its stack is still in use here, so Task__UpdateAll frees it.
 void Task__Exit() {
     Task* task = lbl_80405F20;
     if (task->onExit) task->onExit(task);
@@ -142,7 +142,7 @@ static inline int StopsWhenPaused(Task* task) { return (task->w & kTaskRunsPause
 
 // Runs every task whose sleep is over until it sleeps again or ends, then recycles the ended ones.
 // Times in seconds: realTime since the last update, and gameTime.
-void fn_801BC2BC(int paused, float realTime, float gameTime) {
+void Task__UpdateAll(int paused, float realTime, float gameTime) {
     lbl_80405F20 = lbl_803D40C4.head;
     while (lbl_80405F20) {
         Task* next = lbl_80405F20->next;
@@ -153,14 +153,14 @@ void fn_801BC2BC(int paused, float realTime, float gameTime) {
         if ((int)lbl_80405F20->w < 0) {     // kTaskSleepsSteps
             if (--lbl_80405F20->v <= 0) {
                 lbl_80405F20->v = 0;
-                fn_801B7784(lbl_80405F20->ctx, lbl_80405F38);
+                TaskContext__Switch(lbl_80405F20->ctx, lbl_80405F38);
             }
         } else {
             if (lbl_80405F20->w & kTaskRealTime) lbl_80405F20->f -= realTime;
             else lbl_80405F20->f -= gameTime;
             if (lbl_80405F20->f <= 0.0f) {
                 lbl_80405F20->f = 0.0f;
-                fn_801B7784(lbl_80405F20->ctx, lbl_80405F38);
+                TaskContext__Switch(lbl_80405F20->ctx, lbl_80405F38);
             }
         }
         lbl_80405F20 = next;

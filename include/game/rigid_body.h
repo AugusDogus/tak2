@@ -67,7 +67,7 @@ public:
     F32 energyLoss;                 // 0x340 energy that pushing the body out of contacts gave it
     S32 forceAdded;                 // 0x344
 
-    CRigidBody(const TypeId& id) asm("fn_801AEEB4");
+    CRigidBody(const TypeId& id) asm("CRigidBody__Construct");
     virtual const char* GetTypeName();                                      // slot 4, 0x801B21C0
     virtual ~CRigidBody();                                                  // slot 6, 0x801B5C94
     virtual Vec3f* Actor_v10();                                             // slot 10, 0x801B5F14: state.center
@@ -175,7 +175,7 @@ public:
     GP(ProtagonistSubgroup) next;   // 0x10
     S32 frame;                      // 0x14 the frame in which it was used last
 
-    ProtagonistSubgroup(ActorListOwner* owner) asm("fn_80242E24");
+    ProtagonistSubgroup(ActorListOwner* owner) asm("ProtagonistSubgroup__Construct");
     virtual ~ProtagonistSubgroup();                                         // slot 0, 0x80242E6C
     virtual void ActorList_v02();                                           // slot 2, 0x80242F34
 };
@@ -258,7 +258,7 @@ public:
     List<ProtagonistSubgroup> subgroups;        // 0x3C
     NodePool<ProtagonistSubgroup> subgroupPool; // 0x4C
 
-    ProtagonistGroup() asm("fn_802465F0");
+    ProtagonistGroup() asm("ProtagonistGroup__Construct");
     virtual ActorListNode* ActorListOwner_v00(CActor* actor, ActorList* list); // slot 0, 0x802599D8
     virtual void ActorListOwner_v01(ActorListNode* node);                   // slot 1, 0x80259D70
 };

@@ -24,7 +24,7 @@ extern "C" {
 extern S32 lbl_8040564C;            // a recording is played back: the time is lbl_80405650
 extern S32 lbl_80405650;            // milliseconds, from the recording
 extern F32 gSecPerTick;             // average length of a frame in seconds, at most 0.1
-extern U32 lbl_80405658;            // result of the last fn_801BC6C4
+extern U32 lbl_80405658;            // result of the last Timer__GetMilliseconds
 extern S32 lbl_8040567C;            // the timer has never been started
 extern S32 lbl_80405F44;            // next entry of lbl_803D49B8
 extern long long lbl_80405F58;      // start of the timer, in ticks
@@ -45,17 +45,17 @@ extern GP(const char) lbl_803A6B34[kSectionColors];     // and their names
 
 long long OSGetTime();
 void Profiler__InitTimingBars();
-int Profiler_SetName(int id, const char* name, int overlapping);
-void Profiler_Start(int id);
-void Profiler_Stop(int id);
+int Profiler__SetName(int id, const char* name, int overlapping);
+void Profiler__Start(int id);
+void Profiler__Stop(int id);
 void Profiler__AccumulateSection(int id);
 
 // Starts the timer at 0.
-void fn_801BC648() {
+void Timer__Init() {
     long long ticks = OSGetTime();
     gTimerLo_A = ticks;
     lbl_80405F58 = ticks;
-    U32 now = fn_801BC6C4();
+    U32 now = Timer__GetMilliseconds();
     lbl_80405658 = now;
     if (lbl_8040567C) {
         lbl_80405F60 = now;
@@ -66,10 +66,10 @@ void fn_801BC648() {
 }
 
 // The end of the timer: nothing to do.
-void fn_801BC6C0() {}
+void Timer__Shutdown() {}
 
 // Milliseconds since the start of the timer, or the recorded time during a playback.
-unsigned fn_801BC6C4() {
+unsigned Timer__GetMilliseconds() {
     if (lbl_8040564C) return lbl_80405650;
     long long ticks = OSGetTime();
     gTimerLo_A = ticks;
@@ -80,7 +80,7 @@ unsigned fn_801BC6C4() {
 
 // Once per frame: averages the frame time over the last 15 frames.
 void Timer__UpdateFrameDelta() {
-    U32 now = fn_801BC6C4();
+    U32 now = Timer__GetMilliseconds();
     int i = lbl_80405F44;
     float seconds = (float)(now - lbl_803D49B8[i]) * (1.0f / (1000 * kTimedFrames));
     gSecPerTick = seconds;
@@ -91,7 +91,7 @@ void Timer__UpdateFrameDelta() {
 }
 
 // `sections` is the number of sections to make room for. With 0 there is no profiler: nothing can be registered or timed.
-void Profiler_Init(unsigned sections) {
+void Profiler__Init(unsigned sections) {
     if (!sections) return;
     if (sections < kMinSections) lbl_80405664 = kMinSections;
     else lbl_80405664 = sections;
@@ -108,7 +108,7 @@ void Profiler_Init(unsigned sections) {
 }
 
 // Forgets all times and all sections but the standard ones.
-void fn_801BC884() {
+void Profiler__Reset() {
     memset(gProfilerRecords, 0, lbl_80405664 * sizeof(ProfilerSection));
     lbl_80405F64 = 0;
     gProfilerRunning = 0;
@@ -122,28 +122,28 @@ void fn_801BC884() {
 // Registers the standard sections.
 void Profiler__InitTimingBars() {
     lbl_80405668 = 0;
-    Profiler_SetName(PROFILE_ENTIRE_LOOP, "Entire loop", 1);
-    Profiler_SetName(PROFILE_RENDER_ASYNC, "Render Async", 0);
-    Profiler_SetName(PROFILE_VSYNC, "Vsync", 0);
-    Profiler_SetName(PROFILE_RENDER_IMMEDIATE, "Render (immediate)", 0);
-    Profiler_SetName(PROFILE_COLLISION_TESTS, "Collision tests", 0);
-    Profiler_SetName(PROFILE_SPRITE_RENDER, "Sprite Render", 0);
-    Profiler_SetName(PROFILE_PARTICLE_RENDER, "Particle Render", 0);
-    Profiler_SetName(PROFILE_WALK_SCENE_TREE, "Walk scene tree", 0);
-    Profiler_SetName(PROFILE_RENDER_BUCKETS, "Render buckets", 0);
-    Profiler_SetName(PROFILE_RENDER_SHADOWS, "Render shadows", 0);
-    Profiler_SetName(PROFILE_CREATE_SHADOWS, "Create shadows", 0);
-    Profiler_SetName(PROFILE_MASTER_LIST, "Master list", 0);
-    Profiler_SetName(PROFILE_COPY_BONES, "Copy bones", 0);
-    Profiler_SetName(PROFILE_MOTION_PROCESSING, "Motion Processing", 0);
-    Profiler_SetName(PROFILE_SCRIPT_PROCESSING, "Script Processing", 0);
-    Profiler_SetName(PROFILE_ANIMATED_HEIGHT_FIELDS, "Animated height fields", 0);
-    Profiler_SetName(PROFILE_FILE_LOAD, "File load", 0);
-    Profiler_SetName(PROFILE_DBL_PARSE, "DBL parse", 0);
+    Profiler__SetName(PROFILE_ENTIRE_LOOP, "Entire loop", 1);
+    Profiler__SetName(PROFILE_RENDER_ASYNC, "Render Async", 0);
+    Profiler__SetName(PROFILE_VSYNC, "Vsync", 0);
+    Profiler__SetName(PROFILE_RENDER_IMMEDIATE, "Render (immediate)", 0);
+    Profiler__SetName(PROFILE_COLLISION_TESTS, "Collision tests", 0);
+    Profiler__SetName(PROFILE_SPRITE_RENDER, "Sprite Render", 0);
+    Profiler__SetName(PROFILE_PARTICLE_RENDER, "Particle Render", 0);
+    Profiler__SetName(PROFILE_WALK_SCENE_TREE, "Walk scene tree", 0);
+    Profiler__SetName(PROFILE_RENDER_BUCKETS, "Render buckets", 0);
+    Profiler__SetName(PROFILE_RENDER_SHADOWS, "Render shadows", 0);
+    Profiler__SetName(PROFILE_CREATE_SHADOWS, "Create shadows", 0);
+    Profiler__SetName(PROFILE_MASTER_LIST, "Master list", 0);
+    Profiler__SetName(PROFILE_COPY_BONES, "Copy bones", 0);
+    Profiler__SetName(PROFILE_MOTION_PROCESSING, "Motion Processing", 0);
+    Profiler__SetName(PROFILE_SCRIPT_PROCESSING, "Script Processing", 0);
+    Profiler__SetName(PROFILE_ANIMATED_HEIGHT_FIELDS, "Animated height fields", 0);
+    Profiler__SetName(PROFILE_FILE_LOAD, "File load", 0);
+    Profiler__SetName(PROFILE_DBL_PARSE, "DBL parse", 0);
 }
 
 // Frees the profiler.
-void fn_801BCA60() {
+void Profiler__Shutdown() {
     if (gProfilerRecords) {
         MemFree(gProfilerRecords);
         gProfilerRecords = 0;
@@ -156,7 +156,7 @@ void fn_801BCA60() {
 
 // Once per frame: prints the legend of the bars if sections were added, files the times of the finished frame in the
 // history and starts the next one.
-void Profiler_Print() {
+void Profiler__Print() {
     int i;
     if (!gProfilerRecords) return;
     if (lbl_80405678) {
@@ -169,7 +169,7 @@ void Profiler_Print() {
         lbl_80405678 = 0;
     }
     if (gProfilerRunning) {
-        Profiler_Stop(PROFILE_ENTIRE_LOOP);
+        Profiler__Stop(PROFILE_ENTIRE_LOOP);
         for (i = 0; i < lbl_80405668; i++) {
             gProfilerRecords[i].history[lbl_80405670] = gProfilerRecords[i].ticks[lbl_8040566C];
         }
@@ -184,11 +184,11 @@ void Profiler_Print() {
     if (lbl_8040566C >= kTimedFrames) lbl_8040566C = 0;
     for (i = 0; i < lbl_80405668; i++) gProfilerRecords[i].ticks[lbl_8040566C] = 0;
     gProfilerDepth = 0;
-    Profiler_Start(PROFILE_ENTIRE_LOOP);
+    Profiler__Start(PROFILE_ENTIRE_LOOP);
 }
 
 // Registers section `id`. Returns 0 if the id is out of range or taken.
-int Profiler_SetName(int id, const char* name, int overlapping) {
+int Profiler__SetName(int id, const char* name, int overlapping) {
     if (!gProfilerRecords) return 0;
     if (id >= lbl_80405664) return 0;
     if (strlen(gProfilerRecords[id].name) != 0) return 0;
@@ -200,11 +200,11 @@ int Profiler_SetName(int id, const char* name, int overlapping) {
     return 1;
 }
 
-// Starts timing section `id` (-1: none). The section that was running pauses until Profiler_Stop, unless `id` is an
+// Starts timing section `id` (-1: none). The section that was running pauses until Profiler__Stop, unless `id` is an
 // overlapping one.
-void Profiler_Start(int id) {
+void Profiler__Start(int id) {
     if (!gProfilerRecords || id == -1 || !gProfilerRunning) return;
-    fn_801BC6C4();
+    Timer__GetMilliseconds();
     if (gProfilerRecords[id].overlapping == 1) {
         gProfilerRecords[id].start = gTimerLo_A;
         return;
@@ -215,9 +215,9 @@ void Profiler_Start(int id) {
 }
 
 // Stops timing section `id` and resumes the one it interrupted.
-void Profiler_Stop(int id) {
+void Profiler__Stop(int id) {
     if (!gProfilerRecords || id == -1 || !gProfilerRunning) return;
-    fn_801BC6C4();
+    Timer__GetMilliseconds();
     Profiler__AccumulateSection(id);
     if (gProfilerRecords[id].overlapping != 1) {
         gProfilerDepth--;
@@ -244,7 +244,7 @@ float Profiler__ComputeSectionTime(int id) {
 }
 
 // Number of bars to draw.
-int fn_801BCFE4() {
+int Profiler__GetSectionCount() {
     if (!gProfilerRunning) return 0;
     return lbl_80405F64;
 }
@@ -255,7 +255,7 @@ U32* Profiler__GetSectionColor(int bar) {
 }
 
 // Length of a bar: 1 stands for 100 ms.
-float fn_801BD02C(int bar) {
+float Profiler__GetSectionLoad(int bar) {
     return Profiler__ComputeSectionTime(lbl_80405660[bar]) * 0.01f;
 }
 }

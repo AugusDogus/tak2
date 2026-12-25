@@ -18,10 +18,10 @@ extern "C" void AABB__SetEmpty(Aabb* box)
 }
 
 // Grows the box to hold a point.
-extern "C" void fn_8026FA30(Aabb* box, const Vec3f* p) { box->Add(*p); }
+extern "C" void AABB__AddPoint(Aabb* box, const Vec3f* p) { box->Add(*p); }
 
 // Grows the box to hold n points.
-extern "C" void fn_8026FB34(Aabb* box, const Vec3f* p, int n)
+extern "C" void AABB__AddPoints(Aabb* box, const Vec3f* p, int n)
 {
     for (int i = 0; i < n; i++, p++) box->Add(*p);
 }
@@ -37,14 +37,14 @@ extern "C" int AABB__ContainsPoint(const Aabb* box, const Vec3f* p)
 }
 
 // The centre of the box.
-extern "C" Vec3f fn_8026FCB8(const Aabb* box)
+extern "C" Vec3f AABB__GetCenter(const Aabb* box)
 {
     Vec3f sum = box->lo + box->hi;
     return sum * 0.5f;
 }
 
 // Overlap test of two boxes. Writes the common part to `common` when it is given.
-extern "C" int fn_8026FD28(const Aabb* a, const Aabb* b, Aabb* common)
+extern "C" int AABB__Intersect(const Aabb* a, const Aabb* b, Aabb* common)
 {
     if (a->Hi().x < b->Lo().x || a->Lo().x > b->Hi().x || a->Hi().z < b->Lo().z || a->Lo().z > b->Hi().z ||
         a->Hi().y < b->Lo().y || a->Lo().y > b->Hi().y)
@@ -87,35 +87,35 @@ struct Vec3Ptr {
 
 // The box around a transformed box. Quirk of the original: of the eight corners, (lo, hi, lo) and (hi, hi, lo) are left out
 // (x, y, z), while (lo, lo, hi) and (hi, lo, hi) are added twice. The result can be too small.
-extern "C" void fn_8026FF48(const Aabb* box, Aabb* out, const Mtx44* mtx)
+extern "C" void AABB__Transform(const Aabb* box, Aabb* out, const Mtx44* mtx)
 {
     AABB__SetEmpty(out);
     Vec3Ptr hi(&box->hi);
     Vec3f corner = box->lo;
     Vec3f* c = &corner;
     Vec3f p;
-    p = mtx->Transform(corner); fn_8026FA30(out, &p);
+    p = mtx->Transform(corner); AABB__AddPoint(out, &p);
     c->z = hi->z;
-    p = mtx->Transform(corner); fn_8026FA30(out, &p);
+    p = mtx->Transform(corner); AABB__AddPoint(out, &p);
     c->y = box->lo.y; c->z = hi->z;
-    p = mtx->Transform(corner); fn_8026FA30(out, &p);
+    p = mtx->Transform(corner); AABB__AddPoint(out, &p);
     c->y = hi->y;
-    p = mtx->Transform(corner); fn_8026FA30(out, &p);
+    p = mtx->Transform(corner); AABB__AddPoint(out, &p);
     corner.Set(hi->x, box->lo.y, box->lo.z);
-    p = mtx->Transform(corner); fn_8026FA30(out, &p);
+    p = mtx->Transform(corner); AABB__AddPoint(out, &p);
     c->z = hi->z;
-    p = mtx->Transform(corner); fn_8026FA30(out, &p);
+    p = mtx->Transform(corner); AABB__AddPoint(out, &p);
     c->y = box->lo.y; c->z = hi->z;
-    p = mtx->Transform(corner); fn_8026FA30(out, &p);
+    p = mtx->Transform(corner); AABB__AddPoint(out, &p);
     c->y = hi->y;
-    p = mtx->Transform(corner); fn_8026FA30(out, &p);
+    p = mtx->Transform(corner); AABB__AddPoint(out, &p);
 }
 
 // The pointer, or null when it is not wanted.
 static inline const Vec3f* Wanted(const Vec3f* p, bool on) { return on ? p : 0; }
 
 // Draws the twelve edges of the box as debug lines.
-extern "C" void fn_802704B8(const Aabb* box)
+extern "C" void AABB__DebugDraw(const Aabb* box)
 {
     const int color = 6;
     Vec3f c[8];
@@ -135,16 +135,16 @@ extern "C" void fn_802704B8(const Aabb* box)
     c[6].y = hi->y;
     c[7] = c[6];
     c[7].z = box->lo.z;
-    fn_801BDA74(&c[0], &c[1], color);
-    fn_801BDA74(&c[1], &c[2], color);
-    fn_801BDA74(&c[2], &c[3], color);
-    fn_801BDA74(&c[3], &c[0], color);
-    fn_801BDA74(&c[4], &c[5], color);
-    fn_801BDA74(&c[5], &c[6], color);
-    fn_801BDA74(&c[6], &c[7], color);
-    fn_801BDA74(&c[7], &c[4], color);
-    fn_801BDA74(&c[0], &c[4], color);
-    fn_801BDA74(&c[1], &c[5], color);
-    fn_801BDA74(&c[2], &c[6], color);
-    fn_801BDA74(&c[3], &c[7], color);
+    DebugDraw__Line_801BDA74(&c[0], &c[1], color);
+    DebugDraw__Line_801BDA74(&c[1], &c[2], color);
+    DebugDraw__Line_801BDA74(&c[2], &c[3], color);
+    DebugDraw__Line_801BDA74(&c[3], &c[0], color);
+    DebugDraw__Line_801BDA74(&c[4], &c[5], color);
+    DebugDraw__Line_801BDA74(&c[5], &c[6], color);
+    DebugDraw__Line_801BDA74(&c[6], &c[7], color);
+    DebugDraw__Line_801BDA74(&c[7], &c[4], color);
+    DebugDraw__Line_801BDA74(&c[0], &c[4], color);
+    DebugDraw__Line_801BDA74(&c[1], &c[5], color);
+    DebugDraw__Line_801BDA74(&c[2], &c[6], color);
+    DebugDraw__Line_801BDA74(&c[3], &c[7], color);
 }

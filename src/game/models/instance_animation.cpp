@@ -4,7 +4,7 @@
 #include "game/animation.h"
 #include "game/script.h"
 
-extern "C" void fn_8026F8BC(ts_Actor* ts, int player);
+extern "C" void Instance__StopAnimation(ts_Actor* ts, int player);
 
 // Clears the instance. With a skeleton it gets a mixer that can hold `mixerEntries` animations.
 extern "C" void Instance__Initialize(ts_Actor* ts, Skeleton* skeleton, int mixerEntries)
@@ -17,12 +17,12 @@ extern "C" void Instance__Initialize(ts_Actor* ts, Skeleton* skeleton, int mixer
 }
 
 // Frees the mixer.
-extern "C" void fn_8026F764(ts_Actor* ts)
+extern "C" void Instance__DestroyMixer(ts_Actor* ts)
 {
-    if (ts->mixer) fn_802B0D28(ts->mixer);
+    if (ts->mixer) AnimMixer__Destroy(ts->mixer);
 }
 
-extern "C" Skeleton* fn_8026F790(ts_Actor* ts) { return ts->skeleton; }
+extern "C" Skeleton* Instance__GetSkeleton(ts_Actor* ts) { return ts->skeleton; }
 
 // Flags of Instance__StartAnimation that are not in game/animation.h.
 enum {
@@ -36,7 +36,7 @@ enum {
 extern "C" void Instance__StartAnimation(int arg, ts_Actor* ts, Animation* anim, int flags, int allGroups, int priority, int player)
 {
     U32 groupMask = 0xFFFFFFFF;
-    fn_8026F8BC(ts, player);
+    Instance__StopAnimation(ts, player);
     if (allGroups == 0) groupMask = anim->groupMask;
     ts->players[player].next = anim;
     if (flags & kStartNoBlendIfSame) {
@@ -46,30 +46,30 @@ extern "C" void Instance__StartAnimation(int arg, ts_Actor* ts, Animation* anim,
     if (!(flags & kStartKeepCurrent)) ts->players[player].current = anim;
     AnimPlayer* p = &ts->players[player];
     ts->players[player].flags = flags;
-    fn_802B0364(p);
+    AnimPlayer__Rewind(p);
     if (flags & kAnimMirrored) groupMask = Instance__RemapBoneMask(groupMask, (int*)ts->skeleton->mirrorGroups);
-    fn_802B102C(ts->mixer, (void*)fn_802AFDE8, arg, priority, groupMask, p, &ts->mixerEntries[player]);
+    AnimMixer__AddAnimation(ts->mixer, (void*)AnimPlayer__Apply, arg, priority, groupMask, p, &ts->mixerEntries[player]);
 }
 
 // Starts an animation on player 1.
-extern "C" void fn_8026F898(int arg, ts_Actor* ts, Animation* anim, int flags, int allGroups, int priority)
+extern "C" void Instance__StartAnimation2(int arg, ts_Actor* ts, Animation* anim, int flags, int allGroups, int priority)
 {
     Instance__StartAnimation(arg, ts, anim, flags, allGroups, priority, 1);
 }
 
 // Stops one player; its bones blend out over 20 ticks (two frames).
-extern "C" void fn_8026F8BC(ts_Actor* ts, int player)
+extern "C" void Instance__StopAnimation(ts_Actor* ts, int player)
 {
     AnimMixer__RemoveAnimation(ts->mixer, &ts->mixerEntries[player], 0x14);
 }
 
 // Stops player 1.
-extern "C" void fn_8026F8F4(ts_Actor* ts) { fn_8026F8BC(ts, 1); }
+extern "C" void Instance__StopAnimation2(ts_Actor* ts) { Instance__StopAnimation(ts, 1); }
 
-extern "C" void fn_8026F918(Instance* inst, Vec3f* pos) { *pos = inst->mtx.Pos(); }
+extern "C" void Instance__GetPosition(Instance* inst, Vec3f* pos) { *pos = inst->mtx.Pos(); }
 
 // Pauses or resumes one script thread, or all of them with -1.
-extern "C" void fn_8026F95C(ts_Actor* ts, int paused, int thread)
+extern "C" void Instance__SetScriptPaused(ts_Actor* ts, int paused, int thread)
 {
     for (int i = 0; i < TS_THREAD_COUNT; i++) {
         ts_Thread* t = ts->threads[i];
@@ -81,6 +81,6 @@ extern "C" void fn_8026F95C(ts_Actor* ts, int paused, int thread)
 }
 
 // Makes the animation table of a slot the active one.
-extern "C" void fn_8026F9B8(ts_Actor* ts, int slot) { ts->animations = ts->animationSlots[slot]; }
+extern "C" void Instance__SelectAnimationSlot(ts_Actor* ts, int slot) { ts->animations = ts->animationSlots[slot]; }
 
-extern "C" void fn_8026F9CC(ts_Actor* ts, int slot) { ts->animationSlots[slot] = 0; }
+extern "C" void Instance__ClearAnimationSlot(ts_Actor* ts, int slot) { ts->animationSlots[slot] = 0; }

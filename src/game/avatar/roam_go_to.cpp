@@ -9,8 +9,8 @@
 
 extern "C" {
 void fn_80109888(AvatarRoam_36D4E0* self);
-int fn_8010A0A8(AvatarRoam_36D4E0* self, float* yaw, float* speed);
-void fn_8010AA88(AvatarRoam_36D4E0* self, const Vec3f& goal, float speedLimit);
+int AvatarRoamGoTo__ComputeSteering(AvatarRoam_36D4E0* self, float* yaw, float* speed);
+void AvatarRoamGoTo__SetGoal(AvatarRoam_36D4E0* self, const Vec3f& goal, float speedLimit);
 }
 
 // Step of AvatarInteractState that plays animation 0x7400.
@@ -46,11 +46,11 @@ void AvatarRoam_36D4E0::Begin()
 {
     AvatarGoal g;
     GetGoal(avatar, &g);
-    CActor_SetAnimScriptVarInt((char*)avatar, "translationAllowed", 1, 0);
-    CActor_SetAnimScriptVarInt((char*)avatar, "rotationAllowed", 1, 0);
-    fn_8010F194(avatar, &inputs);
-    if (g.kind == 5) CAvatar_StartAnimation(avatar, 0x7300, 1, 0, 0, 1);
-    else CAvatar_StartAnimation(avatar, 0x200, 1, 0, 0, 1);
+    CActor__SetAnimScriptVarInt((char*)avatar, "translationAllowed", 1, 0);
+    CActor__SetAnimScriptVarInt((char*)avatar, "rotationAllowed", 1, 0);
+    CAvatar__SetInputMap(avatar, &inputs);
+    if (g.kind == 5) CAvatar__StartAnimation(avatar, 0x7300, 1, 0, 0, 1);
+    else CAvatar__StartAnimation(avatar, 0x200, 1, 0, 0, 1);
     g.kind = 0;
     SetGoal(avatar, &g);
 }
@@ -62,15 +62,15 @@ static inline float TenthZ(const Vec3f& v) { return v.z * 0.1f; }
 
 // Stick handler: moves the goal by up to 0.1 per call along the axes of the avatar, and changes to the FollowCamera with a
 // height of 0.5. Does nothing on the ground or when the goal is fixed.
-extern "C" void fn_801095B4(AvatarRoam_36D4E0* self, float x, float y)
+extern "C" void AvatarRoamGoTo__OnStick(AvatarRoam_36D4E0* self, float x, float y)
 {
     if (self->mode->onGround) return;
     if (!self->active) return;
     CCameraMgr* view = self->avatar->camera;
     view->SetMode(kFollowCam);
-    FollowCamera* camera = (FollowCamera*)CameraList_Find(&view->stack, kFollowCam);
-    fn_800FC4D8((char*)camera, 0x800000);
-    fn_800FE834(camera, 0, 0.5f);
+    FollowCamera* camera = (FollowCamera*)CameraList__Find(&view->stack, kFollowCam);
+    FollowCamera__ClearFlags((char*)camera, 0x800000);
+    FollowCamera__SetHeight(camera, 0, 0.5f);
 
     AddX(self->goal, -x * TenthX(self->avatar->rot.Right()));
     AddZ(self->goal, -x * TenthZ(self->avatar->rot.Right()));
@@ -98,17 +98,17 @@ static inline void SetSpeed(AvatarModeRoam* mode, int kind, float speed, float y
 void AvatarRoam_36D4E0::BeginStep(F32 dt)
 {
     F32 yaw, speed;
-    if (fn_8010A0A8(this, &yaw, &speed)) {
+    if (AvatarRoamGoTo__ComputeSteering(this, &yaw, &speed)) {
         SetYaw(mode, 1, 0.0f, 1.0f, heading);
         SetSpeed(mode, 1, speed, yaw);
     } else {
         SetYawMode(mode, 3, 0.0f);
         NoSpeed(mode);
     }
-    fn_80131DD0((char*)(AvatarModeRoam*)mode);
+    AvatarModeRoam__BeginStep((char*)(AvatarModeRoam*)mode);
 }
 
-void AvatarRoam_36D4E0::EndStep(F32 dt) { fn_80135FC0(mode, dt); }
+void AvatarRoam_36D4E0::EndStep(F32 dt) { AvatarModeRoam__EndStep(mode, dt); }
 
 // Called when the avatar lands without control, does nothing.
 extern "C" void fn_80109888(AvatarRoam_36D4E0* self) {}
@@ -116,18 +116,18 @@ extern "C" void fn_80109888(AvatarRoam_36D4E0* self) {}
 // On the ground the state ends: in the standard state, or lying down if the player has no control.
 void AvatarRoam_36D4E0::AfterSteps()
 {
-    fn_801550F8(unk_14C, 1.0f);
+    AvatarItemUse__AfterSteps(unk_14C, 1.0f);
     if (mode->onGround) {
         S32 control;
         avatar->control->Get(&control);
         if (control) {
-            fn_80130734(mode);
+            AvatarModeRoam__StartStandard(mode);
         } else {
             fn_80109888(this);
-            fn_80130B38((char*)(AvatarModeRoam*)mode);
+            AvatarModeRoam__StartWallSplat((char*)(AvatarModeRoam*)mode);
         }
     }
-    fn_80136478(mode);
+    AvatarModeRoam__AfterSteps(mode);
 }
 
 // Pickups and ropes do not stop the flight. A floor (normal.y of 0.9 or more) or a wall in the way of the goal does: with
@@ -155,14 +155,14 @@ void AvatarRoam_36D4E0::Touch(CActor* other, Contact* contact)
                 S32 control;
                 avatar->control->Get(&control);
                 if (control) {
-                    fn_80130734(mode);
+                    AvatarModeRoam__StartStandard(mode);
                 } else if (target == other) {
-                    fn_80146D00((char*)&avatar->interactMode.state, kInteractBounceOff);
+                    AvatarInteractState__Start((char*)&avatar->interactMode.state, kInteractBounceOff);
                     NormFast(avatar->vel);
                     avatar->vel *= -1.0f;
                     avatar->vel.y = 2.0f;
                 } else {
-                    fn_80130B38((char*)(AvatarModeRoam*)mode);
+                    AvatarModeRoam__StartWallSplat((char*)(AvatarModeRoam*)mode);
                     if (!mode->onGround && normal.y < 0.9f) {
                         Vec3f local = MulRows(point - avatar->pos, avatar->rot);
                         avatar->yaw = Atan2(-normal.x, -normal.z);
@@ -170,19 +170,19 @@ void AvatarRoam_36D4E0::Touch(CActor* other, Contact* contact)
                         avatar->pos = point - local * avatar->rot;
                         avatar->pos += normal * 0.01f;
                         AvatarSetScriptVarFloat(avatar, "sinWallAngle", __builtin_fabsf(normal.y), 0);
-                        CAvatar_StartAnimation(avatar, 0x1c00, 1, 0, 0, 1);
+                        CAvatar__StartAnimation(avatar, 0x1c00, 1, 0, 0, 1);
                     }
                 }
             }
         }
     }
-    fn_80137EC0(mode, other, (char*)contact);
+    AvatarModeRoam__Touch(mode, other, (char*)contact);
 }
 
 // Finds the direction and the speed that bring the avatar over the goal in the time that it still falls. The speed follows
 // its goal with SpeedTimeConstant and is limited to distance times TargetSpeedBuffer. Returns 0 if there is no time or no
 // direction. Shortly before the end the goal becomes fixed.
-extern "C" int fn_8010A0A8(AvatarRoam_36D4E0* self, float* yaw, float* speed)
+extern "C" int AvatarRoamGoTo__ComputeSteering(AvatarRoam_36D4E0* self, float* yaw, float* speed)
 {
     float up = self->avatar->stepVel.y;
     float square = up * up + 2.0f * self->avatar->tuning.Gravity * (self->avatar->stepPos.y - Y(self->goal));
@@ -220,7 +220,7 @@ extern "C" int fn_8010A0A8(AvatarRoam_36D4E0* self, float* yaw, float* speed)
 
 // Can the avatar reach the goal from here? No if its highest point is less than minDrop above the goal. Yes if the speed
 // needed is at most maxSpeed, or if maxSpeed misses the goal by at most tolerance.
-extern "C" int fn_8010A4FC(AvatarRoam_36D4E0* self, Vec3f* goal, float minDrop, float maxSpeed, float tolerance)
+extern "C" int AvatarRoamGoTo__CanReach(AvatarRoam_36D4E0* self, Vec3f* goal, float minDrop, float maxSpeed, float tolerance)
 {
     if (minDrop <= 0.0f || maxSpeed <= 0.0f || tolerance < 0.0f) return 0;
     float up = self->avatar->vel.y;
@@ -251,7 +251,7 @@ extern "C" int fn_8010A4FC(AvatarRoam_36D4E0* self, Vec3f* goal, float minDrop, 
 // Throws the avatar to the goal. The value in AvatarGoal::radius is the speed upwards (kind 1) or the height of the jump.
 // Kind 3 measures the height from the goal, kinds 4 and 5 from the higher one of the two places, the others from the avatar.
 // Returns 0 if the goal cannot be reached.
-extern "C" int fn_8010A8D0(AvatarRoam_36D4E0* self, AvatarGoal* to)
+extern "C" int AvatarRoamGoTo__Launch(AvatarRoam_36D4E0* self, AvatarGoal* to)
 {
     float up;
     if (to->kind == 1) {
@@ -270,14 +270,14 @@ extern "C" int fn_8010A8D0(AvatarRoam_36D4E0* self, AvatarGoal* to)
     if (!IsZero(perSecond, 1.0f)) perSecond = 1.0f / perSecond;
     else perSecond = 0.0f;
     self->avatar->vel.Set(perSecond * (to->pos.x - self->avatar->pos.x), up, perSecond * (to->pos.z - self->avatar->pos.z));
-    fn_8010AA88(self, to->pos, 1000.0f);
+    AvatarRoamGoTo__SetGoal(self, to->pos, 1000.0f);
     self->active = to->unk_14;
     return 1;
 }
 
 // Sets the goal and the speed limit, a multiple of TargetSpeedBuffer (AvatarAirTuning). The avatar turns to the goal if it is
 // more than a unit away.
-extern "C" void fn_8010AA88(AvatarRoam_36D4E0* self, const Vec3f& goal, float speedLimit)
+extern "C" void AvatarRoamGoTo__SetGoal(AvatarRoam_36D4E0* self, const Vec3f& goal, float speedLimit)
 {
     self->goal = goal;
     self->distance = speedLimit;

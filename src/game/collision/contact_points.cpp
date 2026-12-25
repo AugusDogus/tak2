@@ -12,10 +12,10 @@ extern S32 lbl_80407024, lbl_80407028, lbl_8040702C;
 // Bits of ObbMeshPair::done
 extern S32 lbl_80407040, lbl_80407044;
 
-Vec3f fn_802C1760(Contact* contact, int max, Vec3f* points, S32* count);
+Vec3f Contact__CollectPoints(Contact* contact, int max, Vec3f* points, S32* count);
 // The centre of touching triangle i; the first form returns 0 if there is no such triangle.
-int TriangleCenter(MeshFaces* faces, int i, Vec3f* out) asm("fn_80237668");
-void GetTriangleCenter(Vec3f* out, MeshFaces* faces, int i) asm("fn_802377A8");      // returns *out by value
+int TriangleCenter(MeshFaces* faces, int i, Vec3f* out) asm("MeshFaces__GetFaceCenter");
+void GetTriangleCenter(Vec3f* out, MeshFaces* faces, int i) asm("MeshFaces__FaceCenter");      // returns *out by value
 }
 #define kObbRelative lbl_80407024       // 8
 #define kObbPoints lbl_80407028         // 0x10
@@ -23,7 +23,7 @@ void GetTriangleCenter(Vec3f* out, MeshFaces* faces, int i) asm("fn_802377A8"); 
 #define kMeshCrossings lbl_80407040     // 8
 #define kMeshInner lbl_80407044         // 0x10
 
-// Room for the cursor of fn_8022E6E0 and fn_8022E754 over the contact points of an ObbMeshPair.
+// Room for the cursor of ObbMeshPair__FirstContactPoint and ObbMeshPair__NextContactPoint over the contact points of an ObbMeshPair.
 struct ContactCursor {
     S32 face;
     Vec3f corners[6];
@@ -47,9 +47,9 @@ static inline void FindPoints(ObbObbPair* pair)
             pair->done |= kObbRelative;
         }
         Mtx44 inverse;
-        fn_8022A118(pair, &Relative(pair), &pair->a->box.hi, pair->b, 8);
+        ObbObbPair__ClipBoxEdges(pair, &Relative(pair), &pair->a->box.hi, pair->b, 8);
         Matrix__InvertOrthonormal(&Relative(pair), &inverse);
-        fn_8022A118(pair, &inverse, &pair->b->box.hi, pair->a, 0);
+        ObbObbPair__ClipBoxEdges(pair, &inverse, &pair->b->box.hi, pair->a, 0);
         pair->done |= kObbPoints;
     }
 }
@@ -67,7 +67,7 @@ static inline const Vec3f& PushAxis(ObbObbPair* pair)
 {
     if (!(pair->done & kObbAxis)) {
         FindPoints(pair);
-        fn_8022AE00(pair);
+        ObbObbPair__ComputePushAxis(pair);
     }
     return pair->pushAxis;
 }
@@ -76,12 +76,12 @@ static inline const Vec3f& PushAxis(ObbObbPair* pair)
 
 static inline PooledArray<Vec3f>* Crossings(ObbMeshPair* pair)
 {
-    if (!(pair->done & kMeshCrossings)) fn_8022F704(pair);
+    if (!(pair->done & kMeshCrossings)) ObbMeshPair__CollectCrossings(pair);
     return pair->crossings;
 }
 static inline PooledArray<Vec3f>* Inner(ObbMeshPair* pair)
 {
-    if (!(pair->done & kMeshInner)) fn_80230130(pair);
+    if (!(pair->done & kMeshInner)) ObbMeshPair__CollectInnerVertices(pair);
     return pair->inner;
 }
 static inline const Vec3f& At(PooledArray<Vec3f>* points, int i) { return points->data[i]; }
@@ -169,8 +169,8 @@ int Contact__GetPlane(Contact* contact, Vec3f* point, Vec3f* normal)
     if (!contact) return 0;
     Vec3f points[kMaxContactPoints];
     int count;
-    Vec3f axis = fn_802C1760(contact, kMaxContactPoints, points, &count);
-    return fn_801C877C(count, points, &axis, point, normal) == 3;
+    Vec3f axis = Contact__CollectPoints(contact, kMaxContactPoints, points, &count);
+    return Points__FitPlane(count, points, &axis, point, normal) == 3;
 }
 
 // The same for a plane that contains the direction dir.
@@ -179,12 +179,12 @@ int Contact__GetPlaneEx(Contact* contact, const Vec3f* dir, Vec3f* point, Vec3f*
     if (!contact) return 0;
     Vec3f points[kMaxContactPoints];
     int count;
-    Vec3f axis = fn_802C1760(contact, kMaxContactPoints, points, &count);
-    return fn_801C9088(count, points, &axis, dir, point, normal) == 3;
+    Vec3f axis = Contact__CollectPoints(contact, kMaxContactPoints, points, &count);
+    return Points__FitPlaneAlongAxis(count, points, &axis, dir, point, normal) == 3;
 }
 
 // Collects up to max contact points of all touching shapes. The result is the sum of the directions that push the shapes apart.
-Vec3f fn_802C1760(Contact* contact, int max, Vec3f* points, S32* count)
+Vec3f Contact__CollectPoints(Contact* contact, int max, Vec3f* points, S32* count)
 {
     *count = 0;
     Vec3f sum(0.0f, 0.0f, 0.0f);
@@ -192,11 +192,11 @@ Vec3f fn_802C1760(Contact* contact, int max, Vec3f* points, S32* count)
         CollisionPair* found = touch->pair;
         if (found->kind == kPairObbMesh) {
             ObbMeshPair* pair = (ObbMeshPair*)found;
-            sum += *fn_8022E5A8(pair);
+            sum += *ObbMeshPair__GetNormalSum(pair);
             ContactCursor cursor;
-            if (fn_8022E6E0(pair, &cursor)) {
+            if (ObbMeshPair__FirstContactPoint(pair, &cursor)) {
                 S32 triangle;
-                while (fn_8022E754(pair, &cursor, &triangle, &points[*count])) {
+                while (ObbMeshPair__NextContactPoint(pair, &cursor, &triangle, &points[*count])) {
                     (*count)++;
                     if (*count >= max) return sum;
                 }
@@ -224,7 +224,7 @@ Vec3f fn_802C1760(Contact* contact, int max, Vec3f* points, S32* count)
 
 // How far the shapes reach through the plane with the given point and normal: *back is the depth below it, *front the height above it,
 // both at least 0. Of two boxes the first gives *back and the second *front, of a box and the terrain the box gives *back.
-void fn_802C217C(Contact* contact, const Vec3f* point, const Vec3f* normal, F32* back, F32* front)
+void Contact__GetDepths(Contact* contact, const Vec3f* point, const Vec3f* normal, F32* back, F32* front)
 {
     const Vec3f& p = *point;
     const Vec3f& n = *normal;
@@ -269,7 +269,7 @@ void fn_802C217C(Contact* contact, const Vec3f* point, const Vec3f* normal, F32*
 }
 
 // Surface types of both entities at the contact point, 0xFF: none.
-void fn_802C2FD8(Contact* contact, const Vec3f* point, const Vec3f* normal, U8* surfaceA, U8* surfaceB)
+void Contact__GetSurfaces(Contact* contact, const Vec3f* point, const Vec3f* normal, U8* surfaceA, U8* surfaceB)
 {
     *surfaceA = 0xff;
     *surfaceB = 0xff;

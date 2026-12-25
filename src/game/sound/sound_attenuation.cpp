@@ -15,7 +15,7 @@ extern "C" float Sound__ComputeDistanceAttenuation(float distance, float min, fl
 
 // Pan from -1 to 1 of a point in listener space: the sine of its horizontal angle times width.
 // A point straight above, below or at the listener counts as fully to the side of +x.
-extern "C" float fn_8026B8F0(Vec3f* point, float width)
+extern "C" float Sound__ComputePan(Vec3f* point, float width)
 {
     float side;
     if (__builtin_fabsf(point->x) < 1e-7f && __builtin_fabsf(point->z) < 1e-7f) side = 1.0f;
@@ -33,4 +33,4 @@ void Zone::DebugDraw() {}
 EnvSoundSpawner::~EnvSoundSpawner() {}
 
 // The static initialiser of the original file: sets up the voice reclaim policies.
-extern "C" void fn_8026BA10() { fn_8026B434(1, 0xFFFF); }
+extern "C" void Sound__StaticInit() { VoiceReclaim__ConstructStatics(1, 0xFFFF); }

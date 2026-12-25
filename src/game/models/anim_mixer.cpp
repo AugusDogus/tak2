@@ -17,19 +17,19 @@ enum {
 
 extern "C" {
 AnimPose* AnimPose__Create(Skeleton* skeleton);
-void fn_802AF9C8(AnimPose* pose);
-void fn_802AFA00(AnimPose* pose);
+void AnimPose__Destroy(AnimPose* pose);
+void AnimPose__Apply(AnimPose* pose);
 void AnimPose__ClearBoneChannels(AnimPose* pose);
-void fn_802AFBEC(AnimPose* pose, unsigned groupMask, void* func, int arg, AnimPlayer* player, unsigned priority, int ticks,
+void AnimPose__SetChannels(AnimPose* pose, unsigned groupMask, void* func, int arg, AnimPlayer* player, unsigned priority, int ticks,
                  int apply);
 void AnimPose__ResetChannels(AnimPose* pose, unsigned groupMask, int blendTicks);
 int Animation__GetLength(Animation* animation);
-void fn_802B0010(AnimPlayer* player, int ticks);
-void fn_802B01AC(AnimPlayer* player, float rate);
+void AnimPlayer__Advance(AnimPlayer* player, int ticks);
+void AnimPlayer__SetRate(AnimPlayer* player, float rate);
 int Animation__IsFinished(AnimPlayer* player);
-int fn_802B02D0(AnimPlayer* player, unsigned frames);
-AnimMixerEntry* fn_802B0F80(AnimMixer* mixer, unsigned pass, int fixedBlend);
-int fn_802B115C(AnimMixerEntry* entry);
+int AnimPlayer__StartBlend(AnimPlayer* player, unsigned frames);
+AnimMixerEntry* AnimMixer__TakeNextEntry(AnimMixer* mixer, unsigned pass, int fixedBlend);
+int AnimMixerEntry__IsFree(AnimMixerEntry* entry);
 void AnimMixer__RemoveAnimation(AnimMixer* mixer, AnimMixerEntry** handle, int blendTicks);
 
 AnimMixer* AnimMixer__Create(int count, Skeleton* skeleton) {
@@ -45,9 +45,9 @@ AnimMixer* AnimMixer__Create(int count, Skeleton* skeleton) {
 }
 
 // Frees a mixer.
-void fn_802B0D28(AnimMixer* mixer) {
+void AnimMixer__Destroy(AnimMixer* mixer) {
     if (mixer) {
-        fn_802AF9C8(mixer->pose);
+        AnimPose__Destroy(mixer->pose);
         MemFree(mixer->entries);
         MemFree(mixer);
     }
@@ -55,33 +55,33 @@ void fn_802B0D28(AnimMixer* mixer) {
 
 // Advances all animations and poses the skeleton. Those with kAnimFixedBlend are applied over the finished pose of the
 // others. Without `apply` the bones stay as they are. Returns whether there was anything to play.
-int fn_802B0D6C(AnimMixer* mixer, int ticks, int apply) {
-    Profiler_Start(kProfileAnimMixer);
+int AnimMixer__Update(AnimMixer* mixer, int ticks, int apply) {
+    Profiler__Start(kProfileAnimMixer);
     int playing = 0;
     AnimPose__ClearBoneChannels(mixer->pose);
     lbl_80405844++;
     AnimMixerEntry* entry;
-    while ((entry = fn_802B0F80(mixer, lbl_80405844, 0)) != 0) {
-        fn_802AFBEC(mixer->pose, entry->groupMask, entry->func, entry->arg, entry->player, entry->priority, ticks, apply);
+    while ((entry = AnimMixer__TakeNextEntry(mixer, lbl_80405844, 0)) != 0) {
+        AnimPose__SetChannels(mixer->pose, entry->groupMask, entry->func, entry->arg, entry->player, entry->priority, ticks, apply);
         playing = 1;
     }
     AnimPose* overlay = 0;
-    fn_802AFA00(mixer->pose);
+    AnimPose__Apply(mixer->pose);
     lbl_80405844++;
     AnimPose__ClearBoneChannels(mixer->pose);
-    while ((entry = fn_802B0F80(mixer, lbl_80405844, 1)) != 0) {
+    while ((entry = AnimMixer__TakeNextEntry(mixer, lbl_80405844, 1)) != 0) {
         if (!overlay) overlay = AnimPose__Create(mixer->pose->skeleton);
-        fn_802AFBEC(overlay, entry->groupMask, entry->func, entry->arg, entry->player, entry->priority, ticks, apply);
+        AnimPose__SetChannels(overlay, entry->groupMask, entry->func, entry->arg, entry->player, entry->priority, ticks, apply);
         playing = 1;
     }
     if (overlay) {
-        fn_802AFA00(overlay);
-        fn_802AF9C8(overlay);
+        AnimPose__Apply(overlay);
+        AnimPose__Destroy(overlay);
     }
     for (unsigned i = 0; i < mixer->count; i++) {
         AnimMixerEntry* e = &mixer->entries[i];
         if (e->func && e->player && !(e->player->flags & kAnimPaused)) {
-            fn_802B0010(e->player, ticks);
+            AnimPlayer__Advance(e->player, ticks);
             if (Animation__IsFinished(e->player)) {
                 unsigned flags = e->player->flags;
                 if (flags & kAnimKeepFrame) {
@@ -93,13 +93,13 @@ int fn_802B0D6C(AnimMixer* mixer, int ticks, int apply) {
             }
         }
     }
-    Profiler_Stop(kProfileAnimMixer);
+    Profiler__Stop(kProfileAnimMixer);
     return playing;
 }
 
 // The entry with the lowest priority value that this pass has not applied yet, with or without kAnimFixedBlend.
 // Marks it as applied.
-AnimMixerEntry* fn_802B0F80(AnimMixer* mixer, unsigned pass, int fixedBlend) {
+AnimMixerEntry* AnimMixer__TakeNextEntry(AnimMixer* mixer, unsigned pass, int fixedBlend) {
     AnimMixerEntry* best = 0;
     unsigned lowest = 0xFFFFFFFF;
     AnimMixerEntry* entries = mixer->entries;
@@ -125,11 +125,11 @@ AnimMixerEntry* fn_802B0F80(AnimMixer* mixer, unsigned pass, int fixedBlend) {
 
 // Registers a movement for a mask of bone groups; player may be 0. The animation starts at normal speed with a blend of
 // 2 frames. Returns 0 when the mixer is full.
-int fn_802B102C(AnimMixer* mixer, void* func, int arg, int priority, int groupMask, AnimPlayer* player,
+int AnimMixer__AddAnimation(AnimMixer* mixer, void* func, int arg, int priority, int groupMask, AnimPlayer* player,
                 GP(AnimMixerEntry)* handle) {
     if (mixer) {
         for (unsigned i = 0; i < mixer->count; i++) {
-            if (fn_802B115C(&mixer->entries[i])) {
+            if (AnimMixerEntry__IsFree(&mixer->entries[i])) {
                 mixer->entries[i].priority = priority;
                 mixer->entries[i].func = func;
                 mixer->entries[i].arg = arg;
@@ -138,9 +138,9 @@ int fn_802B102C(AnimMixer* mixer, void* func, int arg, int priority, int groupMa
                 mixer->entries[i].handle = handle;
                 *handle = &mixer->entries[i];
                 if (player) {
-                    fn_802B01AC(player, 1.0f);
+                    AnimPlayer__SetRate(player, 1.0f);
                     if (!(player->flags & kAnimNoChannelBlend)) {
-                        fn_802B02D0(player, 2);
+                        AnimPlayer__StartBlend(player, 2);
                         player->next = player->current;
                         player->flags |= kAnimChannelBlend;
                     }
@@ -153,7 +153,7 @@ int fn_802B102C(AnimMixer* mixer, void* func, int arg, int priority, int groupMa
 }
 
 // Whether an entry is free.
-int fn_802B115C(AnimMixerEntry* entry) {
+int AnimMixerEntry__IsFree(AnimMixerEntry* entry) {
     if (entry) return entry->func == 0;
     return 1;
 }
@@ -162,7 +162,7 @@ int fn_802B115C(AnimMixerEntry* entry) {
 void AnimMixer__RemoveAnimation(AnimMixer* mixer, GP(AnimMixerEntry)* handle, int blendTicks) {
     AnimMixerEntry* entry = *handle;
     if (entry) {
-        if (!fn_802B115C(entry)) {
+        if (!AnimMixerEntry__IsFree(entry)) {
             AnimPlayer* player = (*handle)->player;
             if (player) player->current = 0;
             (*handle)->func = 0;

@@ -3,7 +3,7 @@
 
 #include "math/vec.h"
 
-// Oriented bounding box (fn_8029B7F4). Points are tested in box space: subtract origin,
+// Oriented bounding box (SceneMgr__IsOutsidePartitions). Points are tested in box space: subtract origin,
 // rotate by rot. Min()/Max() accessors are required for matching: each call forms the
 // pointer at its point of use.
 struct Box {

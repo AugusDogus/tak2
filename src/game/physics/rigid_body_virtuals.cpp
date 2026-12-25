@@ -5,7 +5,7 @@
 #include "game/rigid_body.h"
 #include "math/geom.h"
 
-extern "C" int LoadTable(RecordTable<SurfacePair>* table, const char* name) asm("fn_801B53E8");
+extern "C" int LoadTable(RecordTable<SurfacePair>* table, const char* name) asm("SurfSurfGrid__LoadFile");
 
 CRigidBody::~CRigidBody() {}
 
@@ -28,17 +28,17 @@ int SurfSurfRecord::GetVersion() { return 1; }
 
 extern "C" {
 // RecordTable<SurfacePair>::Load
-int fn_801B5F30(RecordTable<SurfacePair>* self, const char* name) { return LoadTable(self, name); }
+int SurfSurf__Load(RecordTable<SurfacePair>* self, const char* name) { return LoadTable(self, name); }
 
 // RecordTable<SurfacePair>::GetCell
-SurfacePair* fn_801B5F50(RecordTable<SurfacePair>* self, int row, int column)
+SurfacePair* SurfSurf__GetCell(RecordTable<SurfacePair>* self, int row, int column)
 {
     return &self->cells[row * self->columnCount + column];
 }
 
 // Entry of the constructor table.
-void fn_801B5F6C() { fn_801B5BDC(1, 0xffff); }
+void RigidBody__StaticInit() { StaticInit__RigidBody(1, 0xffff); }
 
 // Entry of the destructor table.
-void fn_801B5F98() { fn_801B5BDC(0, 0xffff); }
+void RigidBody__StaticDestroy() { StaticInit__RigidBody(0, 0xffff); }
 }

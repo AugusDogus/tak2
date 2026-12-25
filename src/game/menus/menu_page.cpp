@@ -4,7 +4,7 @@
 #include "game/menu.h"
 
 // The first page of the list, null if there is none.
-extern "C" MenuPage* fn_8005F8AC() { return lbl_80404F60; }
+extern "C" MenuPage* MenuPage__GetFirst() { return lbl_80404F60; }
 
 MenuPage::MenuPage() {
     MenuPage* last = lbl_80404F60;
@@ -95,7 +95,7 @@ int MenuPage::LoadTextures(const char* name) {
 
 void MenuPage::ReleaseTextures() {
     if (textures) {
-        fn_80274C38(textures, 0);
+        Database__UnloadFile(textures, 0);
         textures = 0;
     }
 }
@@ -121,7 +121,7 @@ void MenuPage::SetIconCount(int i, int count) {
     case 1: label = &count1; break;
     case 2: label = &count2; break;
     }
-    if (label) label->SetText(CMenuItem_Printf("%d", count));
+    if (label) label->SetText(CMenuItem__Printf("%d", count));
 }
 
 // The frame of the meter with this image, and in it the bar: dark red at the top, light yellow at the bottom.
@@ -222,7 +222,7 @@ void MenuPage::SetupCaption() {
 // Shows a twirling text for `time` seconds: it shrinks from double size while it fades in, then grows slowly and
 // fades out in the last tenth. Plays the sound "menu_error".
 void MenuPage::ShowCaption(const char* text, float time, float r, float g, float b, float a) {
-    Sfx_Play2D("menu_error", 1.0f, 0, 0.0f);
+    Sfx__Play2D("menu_error", 1.0f, 0, 0.0f);
     caption.SetText(text);
     caption.SetEffect(new TwirlTextEffect(0.8f, 1.2f, 0.5f, 60.0f, 0.0f, 1));
     caption.SetColor(r, g, b, a);

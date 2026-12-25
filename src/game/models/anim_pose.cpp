@@ -22,12 +22,12 @@ enum {
 };
 
 extern "C" {
-void fn_802AFB8C(AnimPose* pose);
+void AnimPose__ResetAllChannels(AnimPose* pose);
 void AnimPose__ResetChannels(AnimPose* pose, unsigned groupMask, int blendTicks);
-void fn_802B0010(AnimPlayer* player, int ticks);
+void AnimPlayer__Advance(AnimPlayer* player, int ticks);
 short Animation__ApplyRate(AnimPlayer* player, int ticks);
 void Instance__ApplyAnimation(Animation* animation, Skeleton* skeleton, int time, int group, unsigned flags);
-void fn_802B0510(Animation* animation, Skeleton* skeleton, int time, int num, int den, unsigned flags, int group);
+void Instance__BlendAnimation(Animation* animation, Skeleton* skeleton, int time, int num, int den, unsigned flags, int group);
 
 AnimPose* AnimPose__Create(Skeleton* skeleton) {
     AnimPose* pose = (AnimPose*)MemAlloc(sizeof(AnimPose), 8);
@@ -35,19 +35,19 @@ AnimPose* AnimPose__Create(Skeleton* skeleton) {
     pose->channels = channels;
     pose->skeleton = skeleton;
     pose->channelCount = skeleton->groupCount;
-    fn_802AFB8C(pose);
+    AnimPose__ResetAllChannels(pose);
     return pose;
 }
 
 // Frees a pose.
-void fn_802AF9C8(AnimPose* pose) {
+void AnimPose__Destroy(AnimPose* pose) {
     MemFree(pose->channels);
     MemFree(pose);
 }
 
 // Moves the bones of every channel and advances its player. A channel that changed works on its own copy of the player
 // until the blend is over.
-void fn_802AFA00(AnimPose* pose) {
+void AnimPose__Apply(AnimPose* pose) {
     int moved = 0;
     AnimPoseChannel* channels = pose->channels;
     for (unsigned i = 0; i < pose->channelCount; i++) {
@@ -73,14 +73,14 @@ void fn_802AFA00(AnimPose* pose) {
                 moved = 1;
             }
             if (channels[i].player && !channels[i].Changed()) *channels[i].player = channels[i].state;
-            else fn_802B0010(&channels[i].state, channels[i].ticks);
+            else AnimPlayer__Advance(&channels[i].state, channels[i].ticks);
         }
     }
     if (moved || pose->skeleton->dirty) Bone__UpdateTransform(pose->skeleton);
 }
 
 // Resets all channels.
-void fn_802AFB8C(AnimPose* pose) { AnimPose__ResetChannels(pose, 0xFFFFFFFF, 0); }
+void AnimPose__ResetAllChannels(AnimPose* pose) { AnimPose__ResetChannels(pose, 0xFFFFFFFF, 0); }
 
 // Lets every channel be claimed again, whatever the priority.
 void AnimPose__ClearBoneChannels(AnimPose* pose) {
@@ -94,7 +94,7 @@ static inline int ScaleTicks(AnimPlayer* player, int ticks) {
 }
 
 // Gives the channels of a group mask to a movement, except those that one with a lower priority value has claimed.
-void fn_802AFBEC(AnimPose* pose, unsigned groupMask, AnimGroupFunc func, int arg, AnimPlayer* player, unsigned priority,
+void AnimPose__SetChannels(AnimPose* pose, unsigned groupMask, AnimGroupFunc func, int arg, AnimPlayer* player, unsigned priority,
                  int ticks, int apply) {
     AnimPoseChannel* channels = pose->channels;
     ticks = ScaleTicks(player, ticks);
@@ -148,13 +148,13 @@ unsigned Instance__RemapBoneMask(unsigned groupMask, U32* mirrorGroups) {
 }
 
 // AnimGroupFunc that plays the animation of an AnimPlayer.
-void fn_802AFDE8(int arg, Skeleton* skeleton, int group, AnimPlayer* player, int ticks) {
+void AnimPlayer__Apply(int arg, Skeleton* skeleton, int group, AnimPlayer* player, int ticks) {
     int flags = player->flags;
     if (!(flags & kAnimPaused)) {
         if (flags & kAnimBlending)
-            fn_802B0510(player->next, skeleton, player->frame, ticks, player->blendLeft, flags, group);
+            Instance__BlendAnimation(player->next, skeleton, player->frame, ticks, player->blendLeft, flags, group);
         else if (flags & kAnimFixedBlend)
-            fn_802B0510(player->next, skeleton, player->frame, player->blend, 0x7FFF, flags, group);
+            Instance__BlendAnimation(player->next, skeleton, player->frame, player->blend, 0x7FFF, flags, group);
         else
             Instance__ApplyAnimation(player->current, skeleton, player->frame, group, flags);
     }

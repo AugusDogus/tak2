@@ -34,7 +34,7 @@ extern "C" {
 void fn_8017C678(AvatarRoamGuardian* self)
 {
     if (self->armed) {
-        CAvatar_StartAnimation(self->avatar, 0x6A00, 1, 1, 0, 1);
+        CAvatar__StartAnimation(self->avatar, 0x6A00, 1, 1, 0, 1);
         self->loaded = 1;
     }
 }
@@ -44,6 +44,6 @@ int fn_8017C6D0(AvatarRoamGuardian* self)
 {
     self->coolingDown = 1;
     self->cooldown = 1.5f;
-    return CAvatar_StartAnimation(self->avatar, 0x5B00, 1, 1, 0, 1);
+    return CAvatar__StartAnimation(self->avatar, 0x5B00, 1, 1, 0, 1);
 }
 }

@@ -20,19 +20,19 @@ enum { kDefaultInitPriority = 0xFFFF };
 
 extern "C" {
 extern S32 lbl_80405F88;            // seed of the shared random generator
-S32* fn_801CDE2C(S32* seed, int value);
+S32* Rand__Construct(S32* seed, int value);
 
 // The function g++ makes for the globals of a file: constructors if `construct` is set, else destructors.
 void EngineGlobals__ConstructOrDestroyStatics(int construct, int priority) {
     if (priority != kDefaultInitPriority) return;
     if (construct) {
-        fn_8028BF40((char*)&lbl_803D5328);
-        fn_801CA4CC(&gEvents);
-        fn_801CA9A4(&gDataPath);
-        fn_801CDE2C(&lbl_80405F88, -1);
+        EventNameRegistry__Construct((char*)&lbl_803D5328);
+        CEventDispatcher__Construct(&gEvents);
+        LoadContext__Construct(&gDataPath);
+        Rand__Construct(&lbl_80405F88, -1);
     } else {
         LoadContext__Destroy((char*)&gDataPath, 2);
-        fn_801CA4E4(&gEvents, 2);
+        CEventDispatcher__Destroy(&gEvents, 2);
     }
 }
 }
@@ -40,7 +40,7 @@ void EngineGlobals__ConstructOrDestroyStatics(int construct, int priority) {
 UnusedOwnedObject::~UnusedOwnedObject() {}
 
 // NameTable::FormatHeader: there is no header.
-extern "C" int fn_801D58DC(NameTable* table, char* buf, int size) { return 0; }
+extern "C" int NameTable__FormatHeader(NameTable* table, char* buf, int size) { return 0; }
 
 const char* NameTable::FormatRow(int i, char* buf, int size) { return GetEntryName(i); }
 
@@ -48,6 +48,6 @@ void TuningTable::Register() {}
 
 extern "C" {
 // Called before main and at the end of the program.
-void fn_801D591C() { EngineGlobals__ConstructOrDestroyStatics(1, kDefaultInitPriority); }
-void fn_801D5948() { EngineGlobals__ConstructOrDestroyStatics(0, kDefaultInitPriority); }
+void EngineGlobals__ConstructStatics() { EngineGlobals__ConstructOrDestroyStatics(1, kDefaultInitPriority); }
+void EngineGlobals__DestroyStatics() { EngineGlobals__ConstructOrDestroyStatics(0, kDefaultInitPriority); }
 }

@@ -5,7 +5,7 @@
 #endif
 // HUD/menu widget: vptr at +0x198 (g++ 2.95 layout: data first). Only the slots used by
 // matched code are named; vtable entry offset = 8 + 8 * slot. Text widgets are 0x1ec bytes
-// (ctor CTextItem_ctor), sprites 0x19c (ctor CMenuItem_ctor).
+// (ctor CTextItem__ctor), sprites 0x19c (ctor CMenuItem__ctor).
 struct Widget {
     char data[0x198];
     virtual void s0();

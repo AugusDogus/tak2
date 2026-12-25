@@ -3,14 +3,14 @@
 #include "game/functions.h"
 #include "game/heap.h"
 
-// Settings (written by fn_801AC00C before the start) and state of the runtime (descriptive name).
+// Settings (written by CEngine__Init before the start) and state of the runtime (descriptive name).
 struct RuntimeInfo {
     U32 heapSize;                   // 0x00, 40 MB by default, then all of the free main memory
     S32 heapHandles;                // 0x04, only printed
     GP(void) heapBase;              // 0x08
     GP(MemHeap) mainHeap;           // 0x0C
     S32 heapReady;                  // 0x10
-    S32 unk_014;                    // last argument of MemPool_Create for the main heap, which ignores it
+    S32 unk_014;                    // last argument of MemPool__Create for the main heap, which ignores it
     GP(MemHeap) virtualHeap;        // 0x18
     S32 unk_01C;                    // the same for the virtual heap
     U8 messageBufferValue;          // 0x20, for Debug__InitializeMessageBuffer
@@ -40,7 +40,7 @@ void Debug__InitializeMessageBuffer(U8 value, int fillWithOnes);
 void DebugPrintf(const char* format, ...);
 int FileStream__InitializePools(int archives, int streams, int searchOrder);
 void FileStream__ShutdownPools();
-void fn_801B8A90(int handles);
+void FileHandle__InitializePool(int handles);
 int MemInit();
 
 void fn_801B8620(int value) { lbl_80405F26 = value; }
@@ -53,11 +53,11 @@ int App__InitializeRuntime() {
     fn_801B8620(gHeapInfo.unk_024);
     int archives = gHeapInfo.archives;
     int streams = gHeapInfo.openFiles;
-    FileStream__InitializePools(archives, streams, fn_801AC524((int)gEngine));
-    fn_801B8A90(gHeapInfo.openFiles);
+    FileStream__InitializePools(archives, streams, Platform__GetFileSearchOrder((int)gEngine));
+    FileHandle__InitializePool(gHeapInfo.openFiles);
     Task__InitializePool(gHeapInfo.tasks);
-    fn_801BC648();
-    Profiler_Init(gHeapInfo.profilerSections);
+    Timer__Init();
+    Profiler__Init(gHeapInfo.profilerSections);
     return 1;
 }
 
@@ -70,34 +70,34 @@ int MemInit() {
     gHeapInfo.heapSize = (char*)arenaEnd - (char*)gHeapInfo.heapBase;
     OSSetArenaLo(arenaEnd);
     MemHeap__InitializeSystem();
-    MemHeap* heap = (MemHeap*)MemPool_Create((unsigned)gHeapInfo.heapBase, gHeapInfo.heapSize, 0, (int)"MAIN",
+    MemHeap* heap = (MemHeap*)MemPool__Create((unsigned)gHeapInfo.heapBase, gHeapInfo.heapSize, 0, (int)"MAIN",
                                              gHeapInfo.heapHandles, 0, gHeapInfo.unk_014);
     gHeapInfo.heapReady = 1;
     gHeapInfo.mainHeap = heap;
-    MemPool_SetCurrent((int)gHeapInfo.mainHeap);
+    MemPool__SetCurrent((int)gHeapInfo.mainHeap);
     void* virtualBase = lbl_80406F50;
     int virtualSize = lbl_80406F54;
     VMAlloc(virtualBase, virtualSize);
-    gHeapInfo.virtualHeap = (MemHeap*)MemPool_Create((unsigned)virtualBase, virtualSize, 0, (int)"VIRTUAL", 0xC00, 1,
+    gHeapInfo.virtualHeap = (MemHeap*)MemPool__Create((unsigned)virtualBase, virtualSize, 0, (int)"VIRTUAL", 0xC00, 1,
                                                      gHeapInfo.unk_01C);
     char* base = (char*)gHeapInfo.heapBase;
     unsigned size = gHeapInfo.heapSize;
     char* last = base + size - 1;
     int handles = gHeapInfo.heapHandles;
     DebugPrintf("Layers heap: 0x%08x to 0x%08x, %d bytes, %d handles, %d bytes available for malloc\n", base, last, size,
-                handles, fn_801B9E78(gHeapInfo.mainHeap));
+                handles, MemHeap__GetSize(gHeapInfo.mainHeap));
     return 1;
 }
 
-void fn_801B8800() {
-    fn_801BC884();
+void App__ResetRuntime() {
+    Profiler__Reset();
     Task__KillAll();
 }
 
 void App__ShutdownRuntime() {
     gHeapInfo.state = kRuntimeStopped;
-    fn_801BCA60();
-    fn_801BC6C0();
+    Profiler__Shutdown();
+    Timer__Shutdown();
     Task__ShutdownPool();
     FileStream__ShutdownPools();
     if (gHeapInfo.heapBase) {
@@ -107,15 +107,15 @@ void App__ShutdownRuntime() {
     gHeapInfo.mainHeap = 0;
 }
 
-void fn_801B888C(int size) { gHeapInfo.heapSize = size; }
+void App__SetHeapSize(int size) { gHeapInfo.heapSize = size; }
 
-void fn_801B8898(int handles) { gHeapInfo.heapHandles = handles; }
+void App__SetHeapHandles(int handles) { gHeapInfo.heapHandles = handles; }
 
 void fn_801B88A4(int value) { gHeapInfo.unk_014 = value; }
 
 void fn_801B88B0(int value) { gHeapInfo.unk_01C = value; }
 
-void fn_801B88BC(int files) { gHeapInfo.openFiles = files; }
+void App__SetMaxOpenFiles(int files) { gHeapInfo.openFiles = files; }
 
 // Has no effect: fn_801BADE4 is empty.
 int fn_801B88C8() {
@@ -137,20 +137,20 @@ int App__HasMemoryHeaps() {
 
 // Statistics of the main heap: free bytes, free blocks, used bytes and used blocks (always 0). The parameters are the
 // addresses of the results.
-int fn_801B89A0(int freeBytes, int freeBlocks, int usedBytes, int usedBlocks) {
+int MainHeap__GetStats(int freeBytes, int freeBlocks, int usedBytes, int usedBlocks) {
     return MemHeap__GetStats((int)gHeapInfo.mainHeap, freeBytes, freeBlocks, usedBytes, usedBlocks);
 }
 
 // Whether the main heap keeps track of its low-water mark.
-int fn_801B89E4() { return fn_801BAD68((int)gHeapInfo.mainHeap); }
+int MainHeap__IsLowWaterTracked() { return MemHeap__IsLowWaterTracked((int)gHeapInfo.mainHeap); }
 
 // Forgets the low-water mark of the main heap.
-void fn_801B8A0C() { fn_801BAD74((int)gHeapInfo.mainHeap); }
+void MainHeap__ResetLowWaterMark() { MemHeap__ResetLowWaterMark((int)gHeapInfo.mainHeap); }
 
 // Fewest free bytes and most used bytes of the main heap so far. The parameters are the addresses of the results, or 0.
-int fn_801B8A34(int leastFree, int mostUsed) {
+int MainHeap__GetLowWaterMark(int leastFree, int mostUsed) {
     return MemHeap__GetLowWaterMark((int)gHeapInfo.mainHeap, leastFree, mostUsed);
 }
 
-int fn_801B8A68() { return fn_801B9E78(gHeapInfo.mainHeap); }
+int MainHeap__GetSize() { return MemHeap__GetSize(gHeapInfo.mainHeap); }
 }
