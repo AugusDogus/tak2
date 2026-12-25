@@ -1,7 +1,6 @@
 // The meters of the players on the screen: adrenaline on the board, shot of the catapult, juju, and the guise.
 #include "game/functions.h"
 #include "game/avatar.h"
-#include "game/devices.h"
 #include "game/engine.h"
 #include "game/level.h"
 #include "game/menu.h"
