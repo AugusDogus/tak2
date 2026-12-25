@@ -1,20 +1,35 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-#include "game/cross.h"
-// Apply impulse J at world point P: accumulates linear (+0x324) and angular (+0x330) velocity.
-extern "C" void fn_801B5CF8(char* p, Vec3f* J, Vec3f* P) {
-    Mtx33& M = F(Mtx33, p, 0x228);
-    Vec3f w;
-    w.x = J->x * M.m[0] + J->y * M.m[1] + J->z * M.m[2];
-    w.y = J->x * M.m[3] + J->y * M.m[4] + J->z * M.m[5];
-    w.z = J->x * M.m[6] + J->y * M.m[7] + J->z * M.m[8];
-    F(Vec3f, p, 0x324) += w;
-    Vec3f d = *P - F(Vec3f, p, 0x21c);
-    Vec3f q;
-    q.x = d.x * M.m[0] + d.y * M.m[1] + d.z * M.m[2];
-    q.y = d.x * M.m[3] + d.y * M.m[4] + d.z * M.m[5];
-    q.z = d.x * M.m[6] + d.y * M.m[7] + d.z * M.m[8];
-    Vec3f c = Cross(q, w);
-    F(Vec3f, p, 0x330) += c;
-    F(int, p, 0x344) = 1;
+#include "math/vec.h"
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
+{
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+}
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
+// Matrix times column vector
+static inline Vec3f MulCol(const Mtx33& M, const Vec3f& v)
+{
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+struct Body {
+    U8 pad000[0x21c];
+    Vec3f center;    // 0x21c
+    Mtx33 orient;    // 0x228
+    U8 pad24c[0x324 - 0x24c];
+    Vec3f force;     // 0x324 (body space)
+    Vec3f torque;    // 0x330 (body space)
+    U8 pad33c[8];
+    S32 active;      // 0x344
+};
+// Add the world space force f, applied at world point p.
+extern "C" void fn_801B5CF8(Body* o, const Vec3f& f, const Vec3f& p)
+{
+    Vec3f bf = MulCol(o->orient, f);
+    o->force += bf;
+    o->torque += Cross(MulCol(o->orient, p - o->center), bf);
+    o->active = 1;
 }

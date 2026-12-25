@@ -1,98 +1,135 @@
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_SEEDSTUB=1
 #include "port/types.h"
+#include "math/vec.h"
 #include "game/vtab.h"
-#define F(T, p, off) PORT_F(T, p, off)
 extern "C" {
-extern char lbl_803D55F4[], lbl_803D53E4[], lbl_8034BB90[];
-extern const F32 lbl_8035BE08[1], lbl_8035BE0C[1], lbl_8035BE10[1];
-extern char lbl_80355724[], lbl_8035BC70[], lbl_8035BC7C[], lbl_8035BC8C[], lbl_8035BC98[], lbl_8035BCA4[], lbl_8035BCB0[], lbl_8035BCBC[], lbl_8035BCCC[], lbl_8035BCD4[], lbl_8035BCE0[], lbl_8035BCE8[], lbl_8035BCF0[], lbl_8035BCFC[], lbl_8035BD0C[], lbl_8035BD14[], lbl_8035BD24[], lbl_8035BD30[], lbl_8035BD40[], lbl_8035BD48[], lbl_8035BD58[], lbl_8035BD60[], lbl_8035BD6C[], lbl_8035BD80[], lbl_8035BD90[], lbl_8035BDA0[], lbl_8035BDB0[], lbl_8035BDC0[], lbl_8035BDD0[], lbl_8035BDDC[], lbl_8035BDEC[], lbl_8035BDFC[];
-void fn_800D0554(char*);
-void fn_801E1DF8(char*, int, int);
-int fn_801E1E04(char*, const char*, const char*);
-float fn_801E1E30(char*, const char*, const char*);
-char* fn_801E1E58(char*, const char*, const char*);
+extern char lbl_803D55F4[];              // level settings
+extern char lbl_803D53E4[];              // world (named points)
+extern const char lbl_8034BB90[];        // ""
+int fn_801E1DF8(char*, int, int);
+int fn_801E1E04(char*, const char*, const char*);      // setting int
+float fn_801E1E30(char*, const char*, const char*);    // setting float
+char* fn_801E1E58(char*, const char*, const char*);    // setting string
 int fn_80190D44(const char*, const char*);   // strcmp
 char* fn_80190DEC(char*, const char*);       // strcpy
-int fn_801CC020(char*, const char*, int);
+char* fn_801CC020(char*, const char*, int);  // named point
 char* fn_8026C034(void);
 int fn_8026C3A4(char*, char*, int);
-void fn_800B557C(char*);
-void fn_80205B5C(char*, float, float, float);
 }
-struct Slot { char pad[0xa0]; VS8(a) VS3(b) virtual void V(int); };   // object at p+0x40c, vptr at +0xa0, entry 11
+struct Mover { char p0[0xa0]; VS8(a) VS3(b) virtual void SetPath(int); };
+struct Enemy {
+    char p0[0x1b0];
+    S32 f1b0, f1b4;
+    char p1b8[0x264 - 0x1b8];
+    S32 configured;
+    char p268[0x3f0 - 0x268];
+    S32 f3f0;
+    char p3f4[0x40c - 0x3f4];
+    char mover[0x7ec - 0x40c];
+    char happySpawner[0x38];
+    S32 type, idle, alertType;
+    F32 health;
+    F32 alertDist, alertDistSq, nearDist, nearDistSq, farDist, farDistSq, attackRange, attackRangeSq;
+    F32 scaleHappy;
+    S32 groupId, startInactive, ranged, f864, patrol, stationary, teleportPoints, shield, phasing, randomScale, wander;
+    F32 maxDistance, speed;
+    S32 phasingBehavior;
+    F32 respawnTime;
+    S32 gunkHits, f898;
+    S32 f89c[3];
+    char patrolPath[0x34];
+    S32 f8dc, f8e0;
+    char p8e4[0x91c - 0x8e4];
+    F32 f91c;
+    char p920[0x990 - 0x920];
+    S32 f990[5];
+    char p9a4[0xaac - 0x9a4];
+    GP(char) points[5];
+};
+extern "C" {
+void fn_800D0554(Enemy*);
+void fn_800B557C(Enemy*);
+void fn_80205B5C(Enemy*, float, float, float);
+}
+#define READ_INT(name, member) { int v = fn_801E1E04(lbl_803D55F4, name, name); if (v != 0x7fffffff) member = v; }
+#define READ_BOOL(name, member) { int v = fn_801E1E04(lbl_803D55F4, name, name); if (v != 0x7fffffff) member = v ? 1 : 0; }
+#define READ_FLOAT(name, member) { float v = fn_801E1E30(lbl_803D55F4, name, name); if (v != 3.39e38f) member = v; }
+#define READ_STRING(name, member) { char* v = fn_801E1E58(lbl_803D55F4, name, name); if (v) fn_80190DEC(member, v); }
+#define READ_POINT(name, member) { char* v = fn_801E1E58(lbl_803D55F4, name, "named_point_1"); if (fn_80190D44(v, "")) member = fn_801CC020(lbl_803D53E4, v, 0); }
 
-// Per-frame setup of an actor of the "cycle" class: reloads its tuning values from the settings registry (integers
-// keep their old value when the registry returns the 0x7fffffff sentinel, floats when it returns lbl_8035BE08), derives
-// the squared radii, clears the work arrays and, for type 0xb, reads the extra strings; without a live registry
-// slot (p+0x264 == 0) it only restarts the controller.
-extern "C" void fn_800B4DAC(char* p) {
-    fn_800D0554(p);
-    if (F(int, p, 0x264) != 0) {
-        fn_801E1DF8(lbl_803D55F4, F(int, p, 0x1b4), F(int, p, 0x1b0));
-    { int v = fn_801E1E04(lbl_803D55F4, lbl_8035BC70, lbl_8035BC70); if (v != 0x7fffffff) F(int, p, 0x824) = v; }
-    { int v = fn_801E1E04(lbl_803D55F4, lbl_8035BC7C, lbl_8035BC7C); if (v != 0x7fffffff) F(int, p, 0x828) = v; }
-    { int v = fn_801E1E04(lbl_803D55F4, lbl_8035BC8C, lbl_8035BC8C); if (v != 0x7fffffff) F(int, p, 0x82c) = v; }
-    { float v = fn_801E1E30(lbl_803D55F4, lbl_8035BC98, lbl_8035BC98); if (v != lbl_8035BE08[0]) F(float, p, 0x834) = v; }
-    { float v = fn_801E1E30(lbl_803D55F4, lbl_8035BCA4, lbl_8035BCA4); if (v != lbl_8035BE08[0]) F(float, p, 0x83c) = v; }
-    { float v = fn_801E1E30(lbl_803D55F4, lbl_8035BCB0, lbl_8035BCB0); if (v != lbl_8035BE08[0]) F(float, p, 0x844) = v; }
-    { float v = fn_801E1E30(lbl_803D55F4, lbl_8035BCBC, lbl_8035BCBC); if (v != lbl_8035BE08[0]) F(float, p, 0x84c) = v; }
-    { float v = fn_801E1E30(lbl_803D55F4, lbl_8035BCCC, lbl_8035BCCC); if (v != lbl_8035BE08[0]) F(float, p, 0x830) = v; }
-    { int v = fn_801E1E04(lbl_803D55F4, lbl_8035BCD4, lbl_8035BCD4); if (v != 0x7fffffff) F(int, p, 0x858) = v; }
-    { int v = fn_801E1E04(lbl_803D55F4, lbl_8035BCE0, lbl_8035BCE0); if (v != 0x7fffffff) F(int, p, 0x860) = (v != 0); }
-    { int v = fn_801E1E04(lbl_803D55F4, lbl_8035BCE8, lbl_8035BCE8); if (v != 0x7fffffff) F(int, p, 0x868) = (v != 0); }
-    { int v = fn_801E1E04(lbl_803D55F4, lbl_8035BCF0, lbl_8035BCF0); if (v != 0x7fffffff) F(int, p, 0x86c) = (v != 0); }
-    { int v = fn_801E1E04(lbl_803D55F4, lbl_8035BCFC, lbl_8035BCFC); if (v != 0x7fffffff) F(int, p, 0x85c) = (v != 0); }
-    { int v = fn_801E1E04(lbl_803D55F4, lbl_8035BD0C, lbl_8035BD0C); if (v != 0x7fffffff) F(int, p, 0x874) = (v != 0); }
-    { int v = fn_801E1E04(lbl_803D55F4, lbl_8035BD14, lbl_8035BD14); if (v != 0x7fffffff) F(int, p, 0x870) = (v != 0); }
-    { int v = fn_801E1E04(lbl_803D55F4, lbl_8035BD24, lbl_8035BD24); if (v != 0x7fffffff) F(int, p, 0x878) = (v != 0); }
-    { int v = fn_801E1E04(lbl_803D55F4, lbl_8035BD30, lbl_8035BD30); if (v != 0x7fffffff) F(int, p, 0x87c) = (v != 0); }
-    { int v = fn_801E1E04(lbl_803D55F4, lbl_8035BD40, lbl_8035BD40); if (v != 0x7fffffff) F(int, p, 0x880) = (v != 0); }
-    { float v = fn_801E1E30(lbl_803D55F4, lbl_8035BD48, lbl_8035BD48); if (v != lbl_8035BE08[0]) F(float, p, 0x884) = v; }
-    { float v = fn_801E1E30(lbl_803D55F4, lbl_8035BD58, lbl_8035BD58); if (v != lbl_8035BE08[0]) F(float, p, 0x888) = v; }
-    { float v = fn_801E1E30(lbl_803D55F4, lbl_8035BD60, lbl_8035BD60); if (v != lbl_8035BE08[0]) F(float, p, 0x854) = v; }
-        F(float, p, 0x838) = F(float, p, 0x834) * F(float, p, 0x834);
-        F(float, p, 0x840) = F(float, p, 0x83c) * F(float, p, 0x83c);
-        F(float, p, 0x848) = F(float, p, 0x844) * F(float, p, 0x844);
-        F(float, p, 0x850) = F(float, p, 0x84c) * F(float, p, 0x84c);
-        F(int, p, 0x894) = 0;
-        F(int, p, 0x8dc) = 0;
-        F(int, p, 0x8e0) = 0;
-        for (int k = 0; k < 3; k++) F(int, p, 0x8a4 - 4 * k) = 0;
-        F(int, p, 0x864) = 0;
-        F(float, p, 0x890) = lbl_8035BE0C[0];
-        F(int, p, 0x898) = 0;
-        if (F(int, p, 0x878) != 0) F(int, p, 0x88c) = fn_801E1E04(lbl_803D55F4, lbl_8035BD6C, lbl_8035BD6C);
-        else F(int, p, 0x88c) = -1;
-        if (F(int, p, 0x870) != 0 && F(int, p, 0x824) != 1) {
-            for (int k = 0; k < 5; k++) F(int, p, 0xabc - 4 * k) = 0;
-            { char* s = fn_801E1E58(lbl_803D55F4, lbl_8035BD80, lbl_8035BD80); if (fn_80190D44(s, lbl_8034BB90) != 0) F(int, p, 0xaac) = fn_801CC020(lbl_803D53E4, s, 0); }
-            { char* s = fn_801E1E58(lbl_803D55F4, lbl_8035BD90, lbl_8035BD80); if (fn_80190D44(s, lbl_8034BB90) != 0) F(int, p, 0xab0) = fn_801CC020(lbl_803D53E4, s, 0); }
-            { char* s = fn_801E1E58(lbl_803D55F4, lbl_8035BDA0, lbl_8035BD80); if (fn_80190D44(s, lbl_8034BB90) != 0) F(int, p, 0xab4) = fn_801CC020(lbl_803D53E4, s, 0); }
-            { char* s = fn_801E1E58(lbl_803D55F4, lbl_8035BDB0, lbl_8035BD80); if (fn_80190D44(s, lbl_8034BB90) != 0) F(int, p, 0xab8) = fn_801CC020(lbl_803D53E4, s, 0); }
-            { char* s = fn_801E1E58(lbl_803D55F4, lbl_8035BDC0, lbl_8035BD80); if (fn_80190D44(s, lbl_8034BB90) != 0) F(int, p, 0xabc) = fn_801CC020(lbl_803D53E4, s, 0); }
+// Per-level setup of an enemy: reloads its tuning values from the level settings (a missing setting keeps the old
+// value), derives the squared radii, clears the work arrays and, for type 11, reads the extra strings. An enemy
+// without settings only restarts its controller.
+extern "C" void fn_800B4DAC(Enemy* o)
+{
+    fn_800D0554(o);
+    if (o->configured) {
+        fn_801E1DF8(lbl_803D55F4, o->f1b4, o->f1b0);
+        READ_INT("iEnemy_type", o->type)
+        READ_INT("iIdleBehavior", o->idle)
+        READ_INT("iAlertType", o->alertType)
+        READ_FLOAT("fAlertDist", o->alertDist)
+        READ_FLOAT("fNearDist", o->nearDist)
+        READ_FLOAT("fFarDist", o->farDist)
+        READ_FLOAT("fAttackRange", o->attackRange)
+        READ_FLOAT("fHealth", o->health)
+        READ_INT("iGroupID", o->groupId)
+        READ_BOOL("bRanged", o->ranged)
+        READ_BOOL("bPatrol", o->patrol)
+        READ_BOOL("bStationary", o->stationary)
+        READ_BOOL("bStartInactive", o->startInactive)
+        READ_BOOL("bShield", o->shield)
+        READ_BOOL("bTeleportPoints", o->teleportPoints)
+        READ_BOOL("bPhasing", o->phasing)
+        READ_BOOL("bRandomScale", o->randomScale)
+        READ_BOOL("bWander", o->wander)
+        READ_FLOAT("fMaxDistance", o->maxDistance)
+        READ_FLOAT("fSpeed", o->speed)
+        READ_FLOAT("fScaleHappy", o->scaleHappy)
+        o->alertDistSq = o->alertDist * o->alertDist;
+        o->nearDistSq = o->nearDist * o->nearDist;
+        o->farDistSq = o->farDist * o->farDist;
+        o->attackRangeSq = o->attackRange * o->attackRange;
+        o->f8dc = 0;
+        o->f8e0 = 0;
+        o->gunkHits = 0;
+        for (int i = 0; i < 3; i++) o->f89c[i] = 0;
+        o->respawnTime = 0.0f;
+        o->f898 = 0;
+        o->f864 = 0;
+        if (o->phasing)
+            o->phasingBehavior = fn_801E1E04(lbl_803D55F4, "iPhasingBehavior", "iPhasingBehavior");
+        else
+            o->phasingBehavior = -1;
+        if (o->teleportPoints && o->type != 1) {
+            for (int i = 0; i < 5; i++) o->points[i] = 0;
+            READ_POINT("named_point_1", o->points[0])
+            READ_POINT("named_point_2", o->points[1])
+            READ_POINT("named_point_3", o->points[2])
+            READ_POINT("named_point_4", o->points[3])
+            READ_POINT("named_point_5", o->points[4])
         }
-        if (F(int, p, 0x824) == 0xb) {
-            { int v = fn_801E1E04(lbl_803D55F4, lbl_8035BDD0, lbl_8035BDD0); if (v != 0x7fffffff) F(int, p, 0x894) = v; }
-            { float v = fn_801E1E30(lbl_803D55F4, lbl_80355724, lbl_80355724); if (v != lbl_8035BE08[0]) F(float, p, 0x890) = v; }
-            { int v = fn_801E1E04(lbl_803D55F4, lbl_8035BDDC, lbl_8035BDDC); if (v != 0x7fffffff) F(int, p, 0x870) = (v != 0); }
-            { char* s = fn_801E1E58(lbl_803D55F4, lbl_8035BDEC, lbl_8035BDEC); if (s != 0) fn_80190DEC(p + 0x7ec, s); }
+        if (o->type == 11) {
+            READ_INT("iGunkHits", o->gunkHits)
+            READ_FLOAT("fRespawnTime", o->respawnTime)
+            READ_BOOL("bHappyAttacks", o->teleportPoints)
+            READ_STRING("sHappySpawner", o->happySpawner)
         }
-        if (F(int, p, 0x868) != 0) {
-            char* q = p + 0x8a8;
-            { char* s = fn_801E1E58(lbl_803D55F4, lbl_8035BDFC, lbl_8035BDFC); if (s != 0) fn_80190DEC(q, s); }
-            int r = fn_8026C3A4(fn_8026C034(), q, -1);
-            ((Slot*)(p + 0x40c))->V(r);
+        if (o->patrol) {
+            READ_STRING("sPatrolPath", o->patrolPath)
+            int path = fn_8026C3A4(fn_8026C034(), o->patrolPath, -1);
+            ((Mover*)o->mover)->SetPath(path);
         }
-        for (int k = 0; k < 5; k++) F(int, p, 0x9a0 - 4 * k) = 0;
+        for (int i = 0; i < 5; i++) o->f990[i] = 0;
     } else {
-        fn_800B557C(p);
-        fn_80205B5C(p, F(float, p, 0x91c), lbl_8035BE0C[0], lbl_8035BE0C[0]);
-        F(int, p, 0x864) = 1;
-        F(int, p, 0x3f0) = 5;
+        fn_800B557C(o);
+        fn_80205B5C(o, o->f91c, 0.0f, 0.0f);
+        o->f864 = 1;
+        o->f3f0 = 5;
     }
-    if (F(int, p, 0x824) == 0) {
-        F(float, p, 0x84c) = lbl_8035BE10[0];
-        F(float, p, 0x850) = lbl_8035BE10[0];
+    if (o->type == 0) {
+        o->attackRange = 1.0f;
+        o->attackRangeSq = 1.0f;
     }
 }

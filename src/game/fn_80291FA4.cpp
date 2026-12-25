@@ -1,77 +1,66 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_ARGS=a1=1
 // ppcdiff-run: PPC_ARGS=a3=0
+#include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct Slot { U16 tex; U8 flags; U8 speed; };
+struct Def { char pad[0x152]; U16 count; char pad154[2]; Slot slots[1]; };
+struct Eff {
+    U32 id;
+    U32 fl;
+    S32 kind;
+    GP(Def) def;
+    Vec3f pos;
+    Vec3f vel;
+    char pad28[0x54 - 0x28];
+    F32 f54, f58, f5c;
+    char pad60[0x84 - 0x60];
+    F32 f84;
+};
 extern "C" {
-extern const float lbl_80383BB0[], lbl_80383BB4[], lbl_80383BC0[];
-Vec3f* fn_802926DC(void*);
+Vec3f* fn_802926DC(Eff*);
 void fn_80291E4C(Vec3f*, Vec3f*);
-float fn_8018CF54(float);
-void fn_8028D870(void*, int, Vec3f*, Vec3f*, F32*, void*, void*, int,
-                 float, float, float, float, int, int, int, int);
+void fn_8028D870(int kind, int tex, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* acc, float x, float y, float z, float w,
+                 int g, int flags, int id, int a, int b, int c);
 }
-static inline int Tiny(float x, float one)
+extern "C" void fn_80291FA4(Eff* o, int idx, Vec3f* pos, Vec3f* n)
 {
-    union { float f; int i; } u, k;
-    u.f = x;
-    k.f = one;
-    unsigned e = ((unsigned)u.i >> 23) & 0xff;
-    if (e != 0)
-        return !((unsigned)(e + 0x7f) > (((unsigned)k.i >> 23) & 0xff));
-    return 1;
-}
-static inline float Len2(const Vec3f& w)
-{
-    Vec3f sq(w.x * w.x, w.y * w.y, w.z * w.z);
-    return sq.x + sq.y + sq.z;
-}
-extern "C" void fn_80291FA4(char* o, unsigned idx, Vec3f* pos, Vec3f* arg6)
-{
-    char* tbl = F(char*, o, 0xc);
-    if ((int)idx >= (int)F(unsigned short, tbl, 0x152))
-        return;
-    int off = idx * 4;
-    if (!(F(unsigned char, F(char*, o, 0xc) + off, 0x158) & 1))
-        return;
+    if (idx >= o->def->count) return;
+    if ((o->def->slots[idx].flags & 1) == 0) return;
     if (!pos) {
-        if (F(float, o, 0x84) == lbl_80383BB0[0])
-            pos = (Vec3f*)(o + 0x10);
-        else
-            pos = fn_802926DC(o);
+        if (o->f84 == 0.0f) pos = &o->pos;
+        else pos = fn_802926DC(o);
     }
     Vec3f dir;
-    Vec3f* q = 0;
-    float speed;
-    F32* r = 0;
-    int c = 0;
-    unsigned kind = F(unsigned char, F(char*, o, 0xc) + off, 0x158) & 0xc0;
-    if (kind == 0x40 || kind == 0xc0) {
-        dir = F(Vec3f, o, 0x1c);
-        q = &dir;
-        float len = fn_8018CF54(Len2(dir));
-        if (!Tiny(len, lbl_80383BB4[0])) {
-            float inv = lbl_80383BB4[0] / len;
-            Vec3f n(dir.x * inv, dir.y * inv, dir.z * inv);
-            dir = n;
+    F32 speed;
+    Vec3f* pd = 0;
+    F32* ps = 0;
+    int fl = 0;
+    switch (o->def->slots[idx].flags & 0xc0) {
+    case 0:
+        break;
+    case 0x80:
+        fl = 0x10000;
+        break;
+    case 0x40:
+    case 0xc0: {
+        dir = o->vel;
+        dir.Normalize();
+        speed = o->vel.Length();
+        pd = &dir;
+        ps = &speed;
+        float s = (float)o->def->slots[idx].speed * 0.015686275f;
+        switch (o->def->slots[idx].flags & 0xc0) {
+        case 0x40:
+            if (n) fn_80291E4C(&dir, n);
+            else dir *= -1.0f;
+            speed *= s;
+            break;
+        case 0xc0:
+            speed *= s;
+            break;
         }
-        Vec3f ov = F(Vec3f, o, 0x1c);
-        r = &speed;
-        float len2 = fn_8018CF54(Len2(ov));
-        speed = len2;
-        float s = (float)F(unsigned char, F(char*, o, 0xc) + off, 0x159) * lbl_80383BC0[0];
-        if (kind == 0x40) {
-            if (arg6)
-                fn_80291E4C(q, arg6);
-            else {
-                Vec3f n(-dir.x, -dir.y, -dir.z);
-                dir = n;
-            }
-            speed = speed * s;
-        } else
-            speed = len2 * s;
-    } else if (kind == 0x80)
-        c = 0x10000;
-    fn_8028D870(F(void*, o, 8), F(unsigned short, F(char*, o, 0xc) + off, 0x156), pos, q, r, 0, 0, c,
-                lbl_80383BB0[0], F(float, o, 0x54), F(float, o, 0x58), F(float, o, 0x5c), -1, 0, 0, 0);
+        break;
+    }
+    }
+    fn_8028D870(o->kind, o->def->slots[idx].tex, pos, pd, ps, 0, 0.0f, o->f54, o->f58, o->f5c, 0, fl, -1, 0, 0, 0);
 }

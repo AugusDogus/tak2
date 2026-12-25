@@ -6,7 +6,7 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct TypeId { S32 val; S32 mask; };
 struct Mover { char pad[0x50]; virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual float Damage(); virtual float Force(); };
-struct Actor { S32 id; char pad4[0x30 - 4]; virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void Hit(int, Mover*, Vec3f*, Vec3f*, Vec3f*, S32*, char*, float, float); };
+struct Actor { S32 id; char pad4[0x30 - 4]; virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void Hit(int, void*, float, float, Vec3f*, Vec3f*, Vec3f*, int*, char*); };
 struct Target { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual Actor* GetActor(); };
 struct Body { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual Vec3f VelocityAt(Vec3f*); };
 extern "C" {
@@ -16,41 +16,42 @@ void fn_801CA81C(char*, int, int, char*, int);
 void fn_8007FA3C(char*);
 void fn_8008462C(char*, int, float);
 }
-#define IS(id, t) (((id) & (t)[0].mask) == (t)[0].val)
 #define KIND(p) (**F(GP(S32)*, p, 0x34c))
 struct V3i { S32 x, y, z; };
+static inline int Is(S32 id, const TypeId* t) { return (id & t->mask) == t->val; }
+static inline const Vec3f& Vel(char* o) { return F(Vec3f, o, 0x64); }
+static inline void Record(char* o, Vec3f* pt, Vec3f* nrm, Actor* a)
+{
+    F(int, o, 0x42c) = 1;
+    F(V3i, o, 0x430) = *(V3i*)pt;
+    F(V3i, o, 0x43c) = *(V3i*)nrm;
+    F(Actor*, o, 0x448) = a;
+}
 // Hit handler: ignore own owner, same-kind and friendly actors; otherwise apply the hit to the actor
 // (destroying this object when it reports so), or bounce/impact-sound on the world (owns its literals).
 extern "C" void fn_80078728(char* o, Target* x, Vec3f* pt, Vec3f* nrm, char* col)
 {
     if (F(unsigned, F(char*, o, 0x36c), 0x60) & 0x400) return;
-    if (F(int, o, 0x44c)) return;
     Actor* a = 0;
+    if (F(int, o, 0x44c)) return;
     if (x) a = x->GetActor();
     if (a) {
-        Actor* owner = F(Actor*, o, 0x374);
-        if (a == owner) return;
-        int aid = a->id;
-        if (KIND(o) == 0x59 && IS(aid, lbl_803C5D9C) && KIND(a) == 0x59) return;
-        if (KIND(o) == 0x62 && IS(aid, lbl_803C5D9C) && KIND(a) == 0x62) return;
-        if (IS(aid, lbl_803C5E8C) && (F(int, a, 0x898) == 4 || F(int, a, 0x898) == 2)) return;
-        if (KIND(o) == 0x35 && !IS(aid, lbl_803C5D5C) && !IS(aid, lbl_803C5E3C)) return;
-        if (IS(aid, lbl_803C5D4C)) {
-            if (F(Actor*, a, 0x578) == owner) return;
-        } else if (IS(aid, lbl_803C5D8C)) {
-            if (F(Actor*, a, 0x2bbc) == owner) return;
+        if (a == F(Actor*, o, 0x374)) return;
+        if (KIND(o) == 0x59 && Is(a->id, lbl_803C5D9C) && KIND(a) == 0x59) return;
+        if (KIND(o) == 0x62 && Is(a->id, lbl_803C5D9C) && KIND(a) == 0x62) return;
+        if (Is(a->id, lbl_803C5E8C) && (F(int, a, 0x898) == 4 || F(int, a, 0x898) == 2)) return;
+        if (KIND(o) == 0x35 && !Is(a->id, lbl_803C5D5C) && !Is(a->id, lbl_803C5E3C)) return;
+        if (Is(a->id, lbl_803C5D4C)) {
+            if (F(Actor*, a, 0x578) == F(Actor*, o, 0x374)) return;
+        } else if (Is(a->id, lbl_803C5D8C)) {
+            if (F(Actor*, a, 0x2bbc) == F(Actor*, o, 0x374)) return;
         }
         F(int, o, 0x450) = 1;
         int res = 0;
-        if (F(int, o, 0x424) == 1) {
-            Mover* m = F(Mover*, o, 0x34c);
-            float d = F(float, o, 0x428);
-            a->Hit((int)F(Actor*, o, 0x374), m, pt, nrm, &F(Vec3f, o, 0x64), &res, col, d, m->Force());
-        } else {
-            Mover* m = F(Mover*, o, 0x34c);
-            float d = m->Damage();
-            a->Hit((int)F(Actor*, o, 0x374), m, pt, nrm, &F(Vec3f, o, 0x64), &res, col, d, F(Mover*, o, 0x34c)->Force());
-        }
+        if (F(int, o, 0x424) == 1)
+            a->Hit(F(int, o, 0x374), F(Mover*, o, 0x34c), F(float, o, 0x428), F(Mover*, o, 0x34c)->Force(), pt, nrm, &F(Vec3f, o, 0x64), &res, col);
+        else
+            a->Hit(F(int, o, 0x374), F(Mover*, o, 0x34c), F(Mover*, o, 0x34c)->Damage(), F(Mover*, o, 0x34c)->Force(), pt, nrm, &F(Vec3f, o, 0x64), &res, col);
         if (res & 2) return;
         if (res & 1) {
             F(int, o, 0x42c) = 0;
@@ -59,23 +60,24 @@ extern "C" void fn_80078728(char* o, Target* x, Vec3f* pt, Vec3f* nrm, char* col
             fn_8007FA3C(o);
             return;
         }
+        Record(o, pt, nrm, a);
     } else {
         F(int, o, 0x450) = 1;
-        if (F(float, F(char*, o, 0x36c), 4) != 0.0f) {
-            Vec3f v = ((Body*)(o + 0x190))->VelocityAt(pt);
-            Vec3f dv = v - F(Vec3f, o, 0x64);
-            float s = __builtin_fabs((*nrm * dv).Ref().Sum());
-            if (!(s <= 0.2f)) {
-                if (!(s <= 1.5f)) s = 1.5f;
-                fn_8008462C(o, F(int, F(char*, o, 0x36c), 0x3c), s / 1.5f);
-            }
-            if (s < F(float, F(char*, o, 0x36c), 4)) return;
+        if (F(float, F(char*, o, 0x36c), 4) == 0.0f) {
+            Record(o, pt, nrm, a);
+            return;
         }
+        Vec3f v = ((Body*)(o + 0x190))->VelocityAt(pt);
+        Vec3f dv = v - Vel(o);
+        float s = __builtin_fabsf((*nrm * dv).Ref().Sum());
+        float max = 1.5f;
+        if (s > 0.2f) {
+            if (s > max) s = max;
+            fn_8008462C(o, F(int, F(char*, o, 0x36c), 0x3c), s / max);
+        }
+        if (s < F(float, F(char*, o, 0x36c), 4)) return;
+        Record(o, pt, nrm, a);
     }
-    F(int, o, 0x42c) = 1;
-    F(V3i, o, 0x430) = *(V3i*)pt;
-    F(V3i, o, 0x43c) = *(V3i*)nrm;
-    F(Actor*, o, 0x448) = a;
 }
 // ppcdiff-run: PPC_POKE=a1+0x36c=0x92600000,0x92600060=0,0x92600004=0x3f800000,a1+0x44c=0,a1+0x34c=0x92610000,0x92610000=0x92620000,0x9270034c=0x92710000,0x92710000=0x92720000,0x803C5D9C=0x1000,0x803C5DA0=0xff00,0x803C5E8C=0x2000,0x803C5E90=0xff00,0x803C5D5C=0x3000,0x803C5D60=0xff00,0x803C5E3C=0x4000,0x803C5E40=0xff00,0x803C5D4C=0x5000,0x803C5D50=0xff00,0x803C5D8C=0x6000,0x803C5D90=0xff00,a1+0x374=0x92800000,0x92700578=0x92800000,0x92702bbc=0x92800000,0x92620000=0x59,0x92720000=0x59,0x92700000=0x1055 PPC_VRET=0x92700000 PPC_ARGS=a2=0x92900000
 // ppcdiff-run: PPC_POKE=a1+0x36c=0x92600000,0x92600060=0,0x92600004=0x3f800000,a1+0x44c=0,a1+0x34c=0x92610000,0x92610000=0x92620000,0x9270034c=0x92710000,0x92710000=0x92720000,0x803C5D9C=0x1000,0x803C5DA0=0xff00,0x803C5E8C=0x2000,0x803C5E90=0xff00,0x803C5D5C=0x3000,0x803C5D60=0xff00,0x803C5E3C=0x4000,0x803C5E40=0xff00,0x803C5D4C=0x5000,0x803C5D50=0xff00,0x803C5D8C=0x6000,0x803C5D90=0xff00,a1+0x374=0x92800000,0x92700578=0x92800000,0x92702bbc=0x92800000,0x92620000=0x62,0x92720000=0x62,0x92700000=0x1055 PPC_VRET=0x92700000 PPC_ARGS=a2=0x92900000

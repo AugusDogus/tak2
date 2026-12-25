@@ -1,4 +1,11 @@
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" void fn_8014BCF0(char*);
-extern "C" void fn_8014BB48(char* p) { char* g = PORT_F(GP(char), p, 0); Vec3f v = *(Vec3f*)(p + 0x230) * *(Mtx33*)(g + 0x40); *(Vec3f*)(g + 0x64) += v; PORT_F(S32, p, 0x104) = 0; fn_8014BCF0(p); }
+struct Player { char p0[0x34]; Vec3f pos; Mtx33 rot; Vec3f vel; };
+struct Vehicle { GP(Player) pl; char p4[0x100]; S32 f104; char p108[0x128]; Vec3f kick; };
+extern "C" void fn_8014BCF0(Vehicle*);
+extern "C" void fn_8014BB48(Vehicle* p)
+{
+    p->pl->vel += p->kick * p->pl->rot;
+    p->f104 = 0;
+    fn_8014BCF0(p);
+}

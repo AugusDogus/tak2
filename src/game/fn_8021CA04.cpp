@@ -1,70 +1,4 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-extern "C" {
-void fn_80235F7C(char* n, int flags);
-void fn_802304BC(char* n, int flags);
-void fn_801BAC74(char* p);
-void* memset(void*, int, unsigned);
-}
-
-// Intrusive list header: +0 head, +4 tail, +8 owns-nodes flag, +0xc count. Node links: prev at
-// `lk`, next at `lk + 4`.
-// Array (game/array.h): +0 data, +4 count, +8 capacity, +0x10 clear-on-free flag.
-// Raw table: +0 data, +4 count.
-// Pool mark (game/poolmark.h): +0 node, +4 prev mark, +8 next mark, +0xc top, +0x10 node offset.
-
-// Release the marked node (unlink the mark, destroy the node, return its block) and clear the mark.
-static inline void MarkRelease(char* m) {
-    char* nd = F(GP(char), m, 0);
-    if (nd) {
-        char* pool = F(GP(char), nd, 0);
-        if (m == F(GP(char), pool, 0x30)) F(GP(char), pool, 0x30) = F(GP(char), m, 4);
-        F(GP(char), F(GP(char), m, 4), 8) = F(GP(char), m, 8);
-        if (F(GP(char), m, 8)) F(GP(char), F(GP(char), m, 8), 4) = F(GP(char), m, 4);
-        char* n = F(GP(char), m, 0);
-        char* vt = F(GP(char), n, 0x10);
-        PORT_FNAT(void, (char*, int), vt, 0xc)(n + F(S16, vt, 8), 2);
-        if (F(S32, n, 0xc) == F(S32, pool, 0xc)) {
-            int prev = F(S32, n, 4);
-            F(S32, pool, 0x10) = prev;
-            if (prev == -1) {
-                F(S32, pool, 0xc) = 0;
-            } else {
-                char* p = F(GP(char), pool, 0) + prev;
-                int t = F(S32, p, 0xc);
-                F(S32, pool, 0xc) = t;
-                F(S32, p, 8) = t;
-            }
-        } else {
-            F(S32, F(GP(char), pool, 0) + F(S32, n, 8), 4) = F(S32, n, 4);
-            if (F(S32, n, 4) != -1) F(S32, F(GP(char), pool, 0) + F(S32, n, 4), 8) = F(S32, n, 8);
-        }
-        F(S32, m, 0xc) = 0;
-        F(S32, m, 0x10) = -1;
-        F(GP(char), m, 0) = 0;
-        F(GP(char), m, 4) = 0;
-        F(GP(char), m, 8) = 0;
-    }
-}
-
-// Free a raw table of new[]'d entries and the table itself.
-#define FREE_TABLE(off) \
-    if (F(GP(char), w, off)) { \
-        int n = F(S32, F(GP(char), w, off), 4); \
-        if (n > 0) { \
-            int bo = 0; \
-            do { \
-                char* e = F(GP(char), F(GP(char), F(GP(char), w, off), 0), bo); \
-                if (e) delete[] e; \
-                bo += 4; \
-            } while (--n); \
-        } \
-        char* t_ = F(GP(char), w, off); \
-        if (F(GP(char), t_, 0)) delete F(GP(char), t_, 0); \
-        delete t_; \
-        F(S32, w, off) = 0; \
-    }
-
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000074=0x92100000,0x9200007c=0x1,0x92000080=2,0x9210060c=0x92101000,0x92100608=0x0,0x9210160c=0x0,0x92101608=0x92100000,0x92000078=0x92101000,0x920010c4=0x92200000,0x920010cc=0x1,0x920010d0=2,0x9220010c=0x92201000,0x92200108=0x0,0x9220110c=0x0,0x92201108=0x92200000,0x920010c8=0x92201000,0x920010e4=0x92300000,0x9230005c=0x92370000,0x92300054=1,0x92300050=0x92310000,0x92310000=0x92320000,0x92310004=3,0x92310008=4,0x92310010=1,0x92320000=0x92380000,0x92320004=0x92380100,0x92320008=0x92380200,0x92300048=0x92330000,0x92330000=0x92331000,0x92330004=2,0x92331000=0x92332000,0x92331004=0x92332100,0x92300038=0x92350000,0x92350000=0x92351000,0x92350004=2,0x92351000=0x92352000,0x92351004=0x92352100,0x92300010=0x92360000,0x92300018=0x1,0x9230001c=2,0x9236001c=0x92360100,0x92360018=0x0,0x9236011c=0x0,0x92360118=0x92360000,0x92300014=0x92360100,0x92000028=0x92400000,0x92400000=0x92410000,0x92400004=0x92000020,0x92400008=0x0,0x92410000=0x92420000,0x92410010=0x92440000,0x92440008=0,0x9244000c=0x93000000,0x9241000c=0x40,0x92410004=0xffffffff,0x92410008=0x10,0x92420000=0x92450000,0x9242000c=0x40,0x92420030=0x92400000,0x92000004=0x92460000,0x92000008=1,0x92000034=0x92470000,0x920010e8=0x92500000,0x920010f0=0x1,0x920010f4=2,0x92500014=0x92501000,0x92500010=0x0,0x92501014=0x0,0x92501010=0x92500000,0x920010ec=0x92501000
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000074=0x92100000,0x9200007c=0x0,0x92000080=2,0x9210060c=0x92101000,0x92100608=0x0,0x9210160c=0x0,0x92101608=0x92100000,0x92000078=0x92101000,0x920010c4=0x92200000,0x920010cc=0x0,0x920010d0=2,0x9220010c=0x92201000,0x92200108=0x0,0x9220110c=0x0,0x92201108=0x92200000,0x920010c8=0x92201000,0x920010e4=0x92300000,0x9230005c=0x92370000,0x92300054=1,0x92300050=0x92310000,0x92310000=0x92320000,0x92310004=3,0x92310008=4,0x92310010=1,0x92320000=0x92380000,0x92320004=0x92380100,0x92320008=0x92380200,0x92300048=0x92330000,0x92330000=0x92331000,0x92330004=2,0x92331000=0x92332000,0x92331004=0x92332100,0x92300038=0x92350000,0x92350000=0x92351000,0x92350004=2,0x92351000=0x92352000,0x92351004=0x92352100,0x92300010=0x92360000,0x92300018=0x1,0x9230001c=2,0x9236001c=0x92360100,0x92360018=0x0,0x9236011c=0x0,0x92360118=0x92360000,0x92300014=0x92360100,0x92000028=0x92400000,0x92400000=0x92410000,0x92400004=0x92000020,0x92400008=0x0,0x92410000=0x92420000,0x92410010=0x92440000,0x92440008=0,0x9244000c=0x93000000,0x9241000c=0x80,0x92410004=0x20,0x92410008=0x10,0x92420000=0x92450000,0x9242000c=0x40,0x92420030=0x92400000,0x92000004=0x92460000,0x92000008=1,0x92000034=0x92470000,0x920010e8=0x92500000,0x920010f0=0x0,0x920010f4=2,0x92500014=0x92501000,0x92500010=0x0,0x92501014=0x0,0x92501010=0x92500000,0x920010ec=0x92501000
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000074=0x92100000,0x9200007c=0x0,0x92000080=2,0x9210060c=0x92101000,0x92100608=0x0,0x9210160c=0x0,0x92101608=0x92100000,0x92000078=0x92100000,0x920010c4=0x92200000,0x920010cc=0x0,0x920010d0=2,0x9220010c=0x92201000,0x92200108=0x0,0x9220110c=0x0,0x92201108=0x92200000,0x920010c8=0x92200000,0x920010e4=0x92300000,0x9230005c=0x92370000,0x92300054=1,0x92300050=0x92310000,0x92310000=0x92320000,0x92310004=3,0x92310008=4,0x92310010=1,0x92320000=0x92380000,0x92320004=0x92380100,0x92320008=0x92380200,0x92300048=0x92330000,0x92330000=0x92331000,0x92330004=2,0x92331000=0x92332000,0x92331004=0x92332100,0x92300038=0x92350000,0x92350000=0x92351000,0x92350004=2,0x92351000=0x92352000,0x92351004=0x92352100,0x92300010=0x92360000,0x92300018=0x1,0x9230001c=2,0x9236001c=0x92360100,0x92360018=0x0,0x9236011c=0x0,0x92360118=0x92360000,0x92300014=0x92360000,0x92000028=0x92400000,0x92400000=0x92410000,0x92400004=0x92000020,0x92400008=0x0,0x92410000=0x92420000,0x92410010=0x92440000,0x92440008=0,0x9244000c=0x93000000,0x9241000c=0x40,0x92410004=0xffffffff,0x92410008=0x10,0x92420000=0x92450000,0x9242000c=0x40,0x92420030=0x92400000,0x92000004=0x92460000,0x92000008=1,0x92000034=0x92470000,0x920010e8=0x92500000,0x920010f0=0x0,0x920010f4=2,0x92500014=0x92501000,0x92500010=0x0,0x92501014=0x0,0x92501010=0x92500000,0x920010ec=0x92500000
@@ -81,110 +15,209 @@ static inline void MarkRelease(char* m) {
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000074=0x92100000,0x9200007c=0x1,0x92000080=2,0x9210060c=0x92101000,0x92100608=0x0,0x9210160c=0x0,0x92101608=0x92100000,0x92000078=0x92101000,0x920010c4=0x92200000,0x920010cc=0x1,0x920010d0=2,0x9220010c=0x92201000,0x92200108=0x0,0x9220110c=0x0,0x92201108=0x92200000,0x920010c8=0x92201000,0x920010e4=0x92300000,0x9230005c=0x92370000,0x92300054=1,0x92300050=0x92310000,0x92310000=0x92320000,0x92310004=3,0x92310008=4,0x92310010=1,0x92320000=0x92380000,0x92320004=0x92380100,0x92320008=0x92380200,0x92300048=0x92330000,0x92330000=0x92331000,0x92330004=2,0x92331000=0x92332000,0x92331004=0x92332100,0x92300038=0x92350000,0x92350000=0x92351000,0x92350004=2,0x92351000=0x92352000,0x92351004=0x92352100,0x92300010=0x92360000,0x92300018=0x1,0x9230001c=2,0x9236001c=0x92360100,0x92360018=0x0,0x9236011c=0x0,0x92360118=0x92360000,0x92300014=0x92360100,0x92000028=0x92400000,0x92400000=0x92410000,0x92400004=0x92000020,0x92400008=0x0,0x92410000=0x92420000,0x92410010=0x92440000,0x92440008=0,0x9244000c=0x93000000,0x9241000c=0x80,0x92410004=0xffffffff,0x92410008=0x10,0x92420000=0x92450000,0x9242000c=0x40,0x92420030=0x92400000,0x92000004=0x92460000,0x92000008=0,0x92000034=0x92470000,0x920010e8=0x92500000,0x920010f0=0x1,0x920010f4=2,0x92500014=0x92501000,0x92500010=0x0,0x92501014=0x0,0x92501010=0x92500000,0x920010ec=0x92501000
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000074=0x92100000,0x9200007c=0x0,0x92000080=3,0x9210060c=0x92101000,0x92100608=0x0,0x9210160c=0x92102000,0x92101608=0x92100000,0x9210260c=0x0,0x92102608=0x92101000,0x92000078=0x92102000,0x920010c4=0x92200000,0x920010cc=0x1,0x920010d0=3,0x9220010c=0x92201000,0x92200108=0x0,0x9220110c=0x92202000,0x92201108=0x92200000,0x9220210c=0x0,0x92202108=0x92201000,0x920010c8=0x92202000,0x920010e4=0x92300000,0x9230005c=0x92370000,0x92300054=1,0x92300050=0x92310000,0x92310000=0x92320000,0x92310004=3,0x92310008=4,0x92310010=1,0x92320000=0x92380000,0x92320004=0x92380100,0x92320008=0x92380200,0x92300048=0x92330000,0x92330000=0x92331000,0x92330004=2,0x92331000=0x92332000,0x92331004=0x92332100,0x92300038=0x92350000,0x92350000=0x92351000,0x92350004=2,0x92351000=0x92352000,0x92351004=0x92352100,0x92300010=0x92360000,0x92300018=0x1,0x9230001c=3,0x9236001c=0x92360100,0x92360018=0x0,0x9236011c=0x92360200,0x92360118=0x92360000,0x9236021c=0x0,0x92360218=0x92360100,0x92300014=0x92360200,0x92000028=0x92400000,0x92400000=0x92410000,0x92400004=0x92000020,0x92400008=0x0,0x92410000=0x92420000,0x92410010=0x92440000,0x92440008=0,0x9244000c=0x93000000,0x9241000c=0x80,0x92410004=0xffffffff,0x92410008=0x10,0x92420000=0x92450000,0x9242000c=0x40,0x92420030=0x92400000,0x92000004=0x92460000,0x92000008=1,0x92000034=0x92470000,0x920010e8=0x92500000,0x920010f0=0x0,0x920010f4=3,0x92500014=0x92501000,0x92500010=0x0,0x92501014=0x92502000,0x92501010=0x92500000,0x92502014=0x0,0x92502010=0x92501000,0x920010ec=0x92502000
 // ppcdiff-plain: off random memory gives cyclic or endless node lists and mark chains (the original never terminates on them); every steered run builds null-terminated lists
-// Tear down the world object o: release the node lists (destroying nodes when the list owns them),
-// delete the scene data at +0x10e4 (arrays, tables, its own list), release the pool marks and
-// reset the pool.
-extern "C" void fn_8021CA04(char* o) {
-    char* l = o + 0x74;
-    if (F(GP(char), l, 0)) {
-        do {
-            char* n = F(GP(char), l, 0);
-            F(GP(char), l, 0) = F(GP(char), n, 0x60c);
-            if (F(GP(char), l, 4) == n) F(GP(char), l, 4) = F(GP(char), n, 0x608);
-            else F(GP(char), F(GP(char), n, 0x60c), 0x608) = F(GP(char), n, 0x608);
-            if (F(S32, l, 8)) {
-                if (n) fn_80235F7C(n, 3);
+extern "C" {
+void* memset(void*, int, unsigned);
+int fn_801BAC74(void*);   // free
+}
+struct Y;
+struct Z;
+extern "C" {
+void fn_80235F7C(Y*, int);   // destructors
+void fn_802304BC(Z*, int);
+}
+struct Y { char p0[0x608]; GP(Y) prev; GP(Y) next; };
+struct Z { char p0[0x108]; GP(Z) prev; GP(Z) next; };
+struct X { S32 id, key; GP(Y) y; GP(Z) z; GP(X) prev; GP(X) next; };
+struct QItem { char p0[0x18]; GP(QItem) prev; GP(QItem) next; };
+static inline void Destroy(Y* n) { if (n) fn_80235F7C(n, 3); }
+static inline void Destroy(Z* n) { if (n) fn_802304BC(n, 3); }
+static inline void Destroy(X* n) { delete n; }
+static inline void Destroy(QItem* n) { delete n; }
+// Intrusive doubly linked list that can own its nodes.
+template <class T> struct ListBase {
+    GP(T) head;
+    GP(T) tail;
+    S32 own;
+    S32 count;
+    void Delete(T* n)
+    {
+        if (head == n) head = n->next;
+        else n->prev->next = n->next;
+        if (tail == n) tail = n->prev;
+        else n->next->prev = n->prev;
+        if (own) {
+            Destroy(n);
+        } else {
+            n->prev = 0;
+            n->next = 0;
+        }
+        count--;
+    }
+    void DeleteAll() { while (head) Delete(head); }
+};
+template <class T> struct List : ListBase<T> {
+    ~List() { if (own) DeleteAll(); }
+};
+template <class T> struct Array {
+    GP(T) data;
+    S32 count, cap, grow, clearOnFree, f14;
+    T& operator[](int i) { return data[i]; }
+    int Wrap(int k) const { int c = count; while (k < 0) k += c; while (k >= c) k -= c; return k; }
+    T& At(int k) { k = Wrap(k); return (*this)[k]; }
+    void Clear()
+    {
+        if (clearOnFree && data) memset(data, 0, cap * 4);
+        count = 0;
+    }
+    ~Array() { if (data) PORT_DELETE(data); }
+};
+// Array of pointers held through a pointer; deletes the elements when it owns them.
+template <class T> struct ArrayRef {
+    GP(Array<GP(T)>) r;
+    S32 own;
+    unsigned Count() const { return r->count; }
+    void Clear()
+    {
+        if (own) {
+            unsigned n = Count();
+            for (unsigned i = 0; i < n; i++) PORT_DELETE(r->At(i));
+        }
+        r->Clear();
+    }
+    ~ArrayRef() { Clear(); delete r; }
+};
+// Free-list pool: the blocks are new[]'d arrays of T.
+template <class T> struct Pool {
+    GP(T) head;
+    S32 n;
+    GP(Array<GP(T)>) blocks;
+    S32 used;
+    ~Pool()
+    {
+        if (blocks) {
+            int c = blocks->count;
+            for (int i = 0; i < c; i++) delete[] (T*)(*blocks)[i];
+            delete blocks;
+            blocks = 0;
+        }
+    }
+};
+struct QNode {
+    F32 x0, z0, x1, z1;
+    List<QItem> items;
+    GP(QNode) kids[4];
+    Pool<QItem> pool30;
+    Pool<QItem> pool40;
+    ArrayRef<QNode> nodes;
+    S32 f58;
+    Array<GP(void)> results;
+    ~QNode() {}
+};
+struct QTree {
+    GP(QNode) root;
+    void Clear() { delete root; root = 0; }
+};
+struct NodePool;
+struct PoolMark;
+struct PoolNode {
+    GP(NodePool) pool;
+    S32 prev;
+    S32 self;
+    S32 end;
+    PoolNode() {}
+    virtual ~PoolNode();
+};
+struct PoolMark {
+    GP(PoolNode) node;
+    GP(PoolMark) prev;
+    GP(PoolMark) next;
+    S32 top;
+    S32 last;
+    void Clear()
+    {
+        node = 0;
+        prev = 0;
+        next = 0;
+        top = 0;
+        last = -1;
+    }
+    void Release();
+};
+// The engine's stack-like pool; root is the bottom mark, marks the topmost one.
+struct NodePool {
+    GP(char) base;
+    S32 owns;
+    U32 size;
+    S32 top;
+    S32 last;
+    U32 limit;
+    S32 f18;
+    PoolMark root;
+    GP(PoolMark) marks;
+    void Free(PoolNode* n)
+    {
+        if (n->end == top) {
+            last = n->prev;
+            if (last == -1) {
+                top = 0;
             } else {
-                F(S32, n, 0x60c) = F(S32, l, 8);
-                F(S32, n, 0x608) = F(S32, l, 8);
+                PoolNode* p = (PoolNode*)(base + last);
+                top = p->end;
+                p->self = top;
             }
-            F(S32, l, 0xc) = F(S32, l, 0xc) - 1;
-        } while (F(GP(char), l, 0));
-    }
-    l = o + 0x10c4;
-    if (F(GP(char), l, 0)) {
-        do {
-            char* n = F(GP(char), l, 0);
-            F(GP(char), l, 0) = F(GP(char), n, 0x10c);
-            if (F(GP(char), l, 4) == n) F(GP(char), l, 4) = F(GP(char), n, 0x108);
-            else F(GP(char), F(GP(char), n, 0x10c), 0x108) = F(GP(char), n, 0x108);
-            if (F(S32, l, 8)) {
-                if (n) fn_802304BC(n, 3);
-            } else {
-                F(S32, n, 0x10c) = F(S32, l, 8);
-                F(S32, n, 0x108) = F(S32, l, 8);
-            }
-            F(S32, l, 0xc) = F(S32, l, 0xc) - 1;
-        } while (F(GP(char), l, 0));
-    }
-    char* w = F(GP(char), o, 0x10e4);
-    if (w) {
-        if (F(GP(char), w, 0x5c)) delete F(GP(char), w, 0x5c);
-        if (F(S32, w, 0x54)) {
-            char* a = F(GP(char), w, 0x50);
-            for (unsigned i = 0; i < (unsigned)F(S32, a, 4); i++) {
-                int k = i;
-                while (k < 0) k += F(S32, a, 4);
-                while (k >= F(S32, a, 4)) k -= F(S32, a, 4);
-                delete F(GP(char), F(GP(char), a, 0), k * 4);
-            }
+        } else {
+            ((PoolNode*)(base + n->self))->prev = n->prev;
+            if (n->prev != -1) ((PoolNode*)(base + n->prev))->self = n->self;
         }
-        {
-            char* a = F(GP(char), w, 0x50);
-            if (F(S32, a, 0x10) && F(GP(char), a, 0)) memset(F(GP(char), a, 0), 0, F(S32, a, 8) * 4);
-            F(S32, a, 4) = 0;
-        }
-        {
-            char* a = F(GP(char), w, 0x50);
-            if (a) {
-                if (F(GP(char), a, 0)) delete F(GP(char), a, 0);
-                delete a;
-            }
-        }
-        FREE_TABLE(0x48)
-        FREE_TABLE(0x38)
-        char* d = w + 0x10;
-        if (F(S32, d, 8) && F(GP(char), d, 0)) {
-            do {
-                char* n = F(GP(char), d, 0);
-                F(GP(char), d, 0) = F(GP(char), n, 0x1c);
-                if (F(GP(char), d, 4) == n) F(GP(char), d, 4) = F(GP(char), n, 0x18);
-                else F(GP(char), F(GP(char), n, 0x1c), 0x18) = F(GP(char), n, 0x18);
-                if (F(S32, d, 8)) delete n;
-                else {
-                    F(S32, n, 0x1c) = F(S32, d, 8);
-                    F(S32, n, 0x18) = F(S32, d, 8);
-                }
-                F(S32, d, 0xc) = F(S32, d, 0xc) - 1;
-            } while (F(GP(char), d, 0));
-        }
-        delete w;
     }
-    F(S32, o, 0x10e4) = 0;
-    char* pool = o + 4;
-    while (F(GP(char), pool, 0x24)) {
-        MarkRelease(F(GP(char), pool, 0x24));
+    void Rewind();
+    void Destroy();
+};
+inline void PoolMark::Release()
+{
+    if (node) {
+        NodePool* p = node->pool;
+        if (this == p->marks) p->marks = prev;
+        prev->next = next;
+        if (next) next->prev = prev;
+        node->~PoolNode();
+        p->Free(node);
+        Clear();
     }
-    if (F(GP(char), pool, 0) && F(S32, pool, 4)) fn_801BAC74(F(GP(char), pool, 0));
-    char* blk = F(GP(char), pool, 0x30);
-    F(S32, pool, 0x14) = 0;
-    F(S32, pool, 0) = 0;
-    F(S32, pool, 8) = 0;
-    F(S32, pool, 0xc) = F(S32, blk, 0xc);
-    F(S32, pool, 0x10) = F(S32, blk, 0x10);
-    char* q = o + 0x10e8;
-    if (F(GP(char), q, 0)) {
-        do {
-            char* n = F(GP(char), q, 0);
-            F(GP(char), q, 0) = F(GP(char), n, 0x14);
-            if (F(GP(char), q, 4) == n) F(GP(char), q, 4) = F(GP(char), n, 0x10);
-            else F(GP(char), F(GP(char), n, 0x14), 0x10) = F(GP(char), n, 0x10);
-            if (F(S32, q, 8)) delete n;
-            else {
-                F(S32, n, 0x14) = F(S32, q, 8);
-                F(S32, n, 0x10) = F(S32, q, 8);
-            }
-            F(S32, q, 0xc) = F(S32, q, 0xc) - 1;
-        } while (F(GP(char), q, 0));
-    }
+}
+// Back to the topmost mark.
+inline void NodePool::Rewind()
+{
+    top = marks->top;
+    last = marks->last;
+    limit = size;
+}
+inline void NodePool::Destroy()
+{
+    while (root.next) root.next->Release();
+    if (base && owns) fn_801BAC74(base);
+    base = 0;
+    size = 0;
+    limit = 0;
+    Rewind();
+}
+struct World {
+    S32 f0;
+    NodePool pool;
+    char p38[0x74 - 0x38];
+    ListBase<Y> ys;
+    char p84[0x10c4 - 0x84];
+    ListBase<Z> zs;
+    char p10d4[0x10e4 - 0x10d4];
+    QTree tree;
+    ListBase<X> xs;
+};
+// Tears the world down: the two part lists, the quadtree, the pool and the pair list.
+extern "C" void fn_8021CA04(World* w)
+{
+    w->ys.DeleteAll();
+    w->zs.DeleteAll();
+    w->tree.Clear();
+    w->pool.Destroy();
+    w->xs.DeleteAll();
 }

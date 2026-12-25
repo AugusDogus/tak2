@@ -43,23 +43,35 @@
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-struct T { U16 count; U16 flags; };
-struct Ch { char pad[0x38]; GP(void) p38; };
+struct Item { char pad[0x38]; GP(void) p38; };
+struct Set { U16 count; U16 flags; };
 extern "C" {
-void* fn_80275B34(T*, int);
-void fn_80275DF0(void*);
+Item* fn_80275B34(Set*, int);
+void fn_80275DF0(Item*);
 void fn_802B7FC0(void*);
 void fn_802B80C4(void*);
-void fn_80272BC8(void*);
+int fn_80272BC8(void*);
 void fn_802730E8(void*);
 void fn_801BB9E0(void*);
 void fn_80344718(void*);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 }
-extern "C" void fn_80274D00(T* t, int kind)
+// Frees the data of resource t of the given kind.
+extern "C" void fn_80274D00(Set* t, int kind)
 {
-    T* fr = 0;
+    int i;
+    Set* fr = 0;
     switch (kind) {
+    case 0x60:
+        for (i = 0; i < t->count; i++) fn_80275DF0(fn_80275B34(t, i));
+        break;
+    case 0x82:
+    case 0x86:
+        fn_802B7FC0(t);
+        break;
+    case 0x87:
+        fn_802B80C4(t);
+        break;
     case 0x20:
     case 0x21:
     case 0x27:
@@ -69,8 +81,8 @@ extern "C" void fn_80274D00(T* t, int kind)
     case 0x22:
     case 0x23:
     case 0x28:
-        for (int i = 0; i < t->count; i++) {
-            void* c = fn_80275B34(t, i);
+        for (i = 0; i < t->count; i++) {
+            Item* c = fn_80275B34(t, i);
             fn_80272BC8(c);
             fn_802730E8(c);
         }
@@ -78,27 +90,17 @@ extern "C" void fn_80274D00(T* t, int kind)
     case 0x25:
     case 0x26:
     case 0x100:
-        fr = t;
         fn_802730E8(t);
-        break;
-    case 0x60:
-        for (int i = 0; i < t->count; i++) fn_80275DF0(fn_80275B34(t, i));
+        fr = t;
         break;
     case 0x69:
-        for (int i = 0; i < t->count; i++) {
-            Ch* c = (Ch*)fn_80275B34(t, i);
+        for (i = 0; i < t->count; i++) {
+            Item* c = fn_80275B34(t, i);
             if (c->p38) {
                 fn_801BB9E0(c->p38);
                 c->p38 = 0;
             }
         }
-        break;
-    case 0x82:
-    case 0x86:
-        fn_802B7FC0(t);
-        break;
-    case 0x87:
-        fn_802B80C4(t);
         break;
     case 0x400:
         fn_80344718(t);
@@ -108,16 +110,23 @@ extern "C" void fn_80274D00(T* t, int kind)
     case 0x500:
         fr = t;
         break;
-    case 0x64 ... 0x68:
+    case 0x64: case 0x65: case 0x66: case 0x67: case 0x68:
     case 0x6a:
     case 0x6c:
-    case 0x83 ... 0x85:
-    case 0x8a ... 0x8b:
+    case 0x83: case 0x84: case 0x85:
+    case 0x88:
+    case 0x8a: case 0x8b:
+    case 0x90:
     case 0x92:
     case 0x103:
-    case 0x280 ... 0x283:
-    case 0x600 ... 0x601:
-    default:
+    case 0x200:
+    case 0x202:
+    case 0x205:
+    case 0x210:
+    case 0x280: case 0x281: case 0x282: case 0x283:
+    case 0x300: case 0x301:
+    case 0x600: case 0x601:
+    case 0x608:
         break;
     }
     if (fr) fn_801BAC74(fr);

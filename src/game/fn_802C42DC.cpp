@@ -1,30 +1,47 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" { extern const F32 lbl_80384AD8[]; extern const F32 lbl_80384ADC[]; extern char lbl_8037FEF0[]; extern char lbl_80344EA0[]; void fn_8021912C(void* o); }
-struct V { F32 x, y, z; };
-struct Obj { S32 a28; char pad[0x10 - 4]; GP(char) vt; S32 c; GP(void) p40; GP(void) p44; S32 s48; };
-struct Loc { S32 i8; V v0c; V v18; S32 padx; Obj o; };
-extern "C" void fn_802C42DC(char* o, F32* p) {
-    Loc l;
-    float x = p[0];
-    l.i8 = 3;
-    l.v0c.x = x;
-    float k1 = lbl_80384AD8[0];
-    l.v0c.z = p[1];
-    l.v0c.y = k1;
-    float z = p[2];
-    float k2 = lbl_80384ADC[0];
-    float w = p[3];
-    l.v18.x = z;
-    l.v18.z = w;
-    l.v18.y = k2;
-    char* vt2 = lbl_80344EA0;
-    l.o.c = 6;
-    l.o.vt = lbl_8037FEF0;
-    l.o.p40 = &l.i8;
-    l.o.p44 = o + 8;
-    l.o.a28 = 0;
-    l.o.s48 = 0;
-    fn_8021912C(&l.o);
-    l.o.vt = vt2;
+#include "math/vec.h"
+extern "C" {
+extern char lbl_8037FEF0[];
+extern char lbl_80344EA0[];
+int fn_8021912C(void* o);
+}
+struct Rect { F32 x0, z0, x1, z1; };
+struct Box {
+    S32 kind;
+    Vec3f lo, hi;
+    Box() { kind = 3; }
+};
+struct Node {
+    S32 pool;
+    S32 f4, f8, fc;
+    GP(char) vt;
+    Node() { pool = 0; vt = lbl_80344EA0; }
+    ~Node() { vt = lbl_80344EA0; }
+};
+struct Test : Node {
+    S32 kind;
+    Test(int k) { kind = k; }
+};
+struct Pair : Test {
+    GP(Box) a;
+    GP(void) b;
+    S32 flags;
+    S32 hit;
+    Pair(Box* x, void* y) : Test(6) { vt = lbl_8037FEF0; a = x; b = y; flags = 0; }
+};
+extern "C" int fn_802C42DC(char* o, Rect* p)
+{
+    Box box;
+    // Box over the rectangle p that is unbounded in height.
+    Vec3f& l = box.lo;
+    l.x = p->x0;
+    l.y = -10000.0f;
+    l.z = p->z0;
+    float x = p->x1, z = p->z1;
+    Vec3f& h = box.hi;
+    h.x = x;
+    h.y = 10000.0f;
+    h.z = z;
+    Pair t(&box, o + 8);
+    return fn_8021912C(&t);
 }

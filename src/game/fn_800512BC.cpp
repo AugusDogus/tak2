@@ -1,18 +1,27 @@
 #include "port/types.h"
 struct Page { char d[0x198]; virtual ~Page(); };
-struct Set { GP(Page) p[6]; };
+struct Set {
+    GP(Page) p[6];
+    void Clear() {
+        delete p[0];
+        delete p[1];
+        delete p[2];
+        delete p[3];
+        delete p[4];
+        delete p[5];
+        p[0] = 0;
+        p[1] = 0;
+        p[2] = 0;
+        p[3] = 0;
+        p[4] = 0;
+        p[5] = 0;
+    }
+};
 extern "C" {
 extern Set lbl_803BF7B8[];
 }
 
 // Delete the six pages of set i and clear them.
 extern "C" void fn_800512BC(int i) {
-    Set* s = &lbl_803BF7B8[i];
-    delete s->p[0];
-    delete s->p[1];
-    delete s->p[2];
-    delete s->p[3];
-    delete s->p[4];
-    delete s->p[5];
-    for (int j = 0; j < 6; j++) s->p[j] = 0;
+    lbl_803BF7B8[i].Clear();
 }

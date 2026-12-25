@@ -1,42 +1,38 @@
 #include "port/types.h"
-struct V3 { F32 x, y, z; };
-struct Ent { char pad[8]; V3 pos; S32 i0; S32 i1; unsigned char b0, b1, b2, tab; char pad2[0x4c - 0x20]; };
-struct Lst { char pad[0x18]; S32 n; char pad2[4]; GP(GP(Ent)) ents; };
-struct Obj { char pad[0xc]; GP(Lst) l; };
-extern "C" {
-extern F32 lbl_8037FB68[];
-extern F32 lbl_8037FB6C[];
-extern GP(V3) lbl_803A81F4[];
-void fn_801BE0E0(V3*, V3*, int, float);
-}
-extern "C" void fn_802374D4(Obj* o, int a)
+#include "math/vec.h"
+extern "C" GP(Vec3f) lbl_803A81F4[];
+struct T24 { unsigned char b0, b1, b2; int Get() const { return b0 | (b1 << 8) | (b2 << 16); } };
+struct T {
+    char pad[8];
+    Vec3f n;
+    S32 i14, i18;
+    T24 i1c;
+    unsigned char set;
+    Vec3f N() const { return n; }
+    Vec3f& P0() { return lbl_803A81F4[set][i14]; }
+    Vec3f& P1() { return lbl_803A81F4[set][i18]; }
+    Vec3f& P2() { return lbl_803A81F4[set][i1c.Get()]; }
+};
+struct E { GP(T) t; char pad[0x48]; };
+struct M {
+    char pad[0x18];
+    S32 n;
+    char pad2[4];
+    GP(E) e;
+    E& At(int i) { return e[i]; }
+};
+struct O { char pad[0xc]; GP(M) m; };
+extern "C" void fn_801BE0E0(Vec3f*, Vec3f*, int, float); static inline void Dr(const Vec3f& p, const Vec3f& q, int a) { fn_801BE0E0((Vec3f*)&p, (Vec3f*)&q, a, 0.75f); }
+// Draws the normal of every triangle from its centre.
+extern "C" void fn_802374D4(O* o, int a)
 {
-    Lst* l = o->l;
-    if (l && l->n > 0) {
-        float h = lbl_8037FB68[0];
-        int n = l->n;
-        V3 c;
-        V3 e;
-        int off = 0;
-        do {
-            Ent* t = *(GP(Ent)*)(*(GP(char)*)((char*)o->l + 0x20) + off);
-            off += 0x4c;
-            V3* v = lbl_803A81F4[t->tab];
-            V3 s;
-            s.x = v[t->i0].x + v[t->i1].x;
-            s.y = v[t->i0].y + v[t->i1].y;
-            s.z = v[t->i0].z + v[t->i1].z;
-            int k = t->b0 | (t->b1 << 8) | (t->b2 << 16);
-            V3* w = lbl_803A81F4[t->tab] + k;
-            V3 u;
-            u.x = s.x + w->x;
-            u.y = s.y + w->y;
-            u.z = s.z + w->z;
-            c.x = u.x * h;
-            c.y = u.y * h;
-            c.z = u.z * h;
-            e = t->pos;
-            fn_801BE0E0(&c, &e, a, lbl_8037FB6C[0]);
-        } while (--n);
+    if (o->m) {
+        for (int i = 0, n = o->m->n; i < n; i++) {
+            T* t = o->m->At(i).t;
+            Vec3f c;
+            c = (t->P0() + t->P1() + t->P2()) * (1.0f / 3.0f);
+            Vec3f d = t->N();
+            fn_801BE0E0(&c, &d, a, 0.75f);
+        }
     }
 }

@@ -5,57 +5,39 @@
 // ppcdiff-run: PPC_POKE=a1+0x7c=0x92100000,a1+0x64=0x00050000,a1+0x6c=0x00010000,a1+0x68=1,0x92100414=3,0x92100448=0x92200000
 // ppcdiff-run: PPC_POKE=a1+0x7c=0x92100000,a1+0x64=0xffff0000,a1+0x6c=0x00010000,a1+0x68=0,0x92100414=2,0x92100448=0x92200000
 // ppcdiff-run: PPC_POKE=a1+0x7c=0x92100000,a1+0x64=0x00020000,a1+0x6c=0x00010000,a1+0x68=9,0x92100414=0,0x92100448=0x92200000
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-extern "C" {
-extern U32 lbl_80407060;                 // "hidden" flag bit of a model part
-}
-// Model part table of the vehicle: vehicle+0x40c holds the count (+8) and the 0x6c-byte records (+0x3c).
-static inline U32 PartFlags(char* veh, int i)
+#include "math/vec.h"
+extern "C" U32 lbl_80407060;           // "hidden" flag bit of a path segment
+struct Seg { S32 f0; U32 flags; char p8[0x4c]; F32 invLen; char p58[0x14]; };   // 0x6c bytes
+struct Path {
+    char p0[8]; S32 n; char pc[0x30]; GP(Seg) segs;
+    int Count() { return n; } U32 Flags(int i) { if (i >= 0 && i < n) return segs[i].flags; return 0; }
+    void SetFlags(int i, U32 f) { if (i >= 0 && i < n) segs[i].flags = f; }
+    void SetLength(int i, float len) { if (i >= 0 && i < n && !IsZero(len, 1.0f)) segs[i].invLen = 1.0f / len; }
+};
+struct Vehicle { char p0[0x40c]; Path path; };
+struct Follower { char p0[0x64]; S16 seg; S32 cur; S16 last; char p6e[0xe]; GP(Vehicle) veh; };
+// Shows the first segments (up to s+0x64) of the path of the driven vehicle (s+0x7c) and hides the rest, when the
+// segment changed since last time (s+0x6c): segments 1..seg-1 lose the hidden bit and get unit length; the others get
+// the bit, the segment s+0x68 among them stretched to 20.
+extern "C" void fn_801435F0(Follower* s)
 {
-    char* t = veh + 0x40c;
-    if (i >= 0 && i < F(S32, t, 8))
-        return F(U32, F(GP(char), t, 0x3c) + i * 0x6c, 4);
-    return 0;
-}
-static inline void SetPartFlags(char* veh, int i, U32 v)
-{
-    char* t = veh + 0x40c;
-    if (i >= 0 && i < F(S32, t, 8))
-        F(U32, F(GP(char), t, 0x3c) + i * 0x6c, 4) = v;
-}
-static inline void SetPartLength(char* veh, int i, float len)
-{
-    char* t = veh + 0x40c;
-    if (i >= 0 && i < F(S32, t, 8)) {
-        volatile float l = len;
-        F(F32, F(GP(char), t, 0x3c) + i * 0x6c, 0x54) = 1.0f / l;
+    if (!s->veh) return;
+    if (s->seg == s->last) return;
+    s->last = s->seg;
+    for (int i = 1; i < s->seg; i++) {
+        U32 f = s->veh->path.Flags(i);
+        f &= ~lbl_80407060;
+        s->veh->path.SetFlags(i, f);
+        s->veh->path.SetLength(i, 1.0f);
     }
-}
-// Shows the first n parts (n = s+0x64, a short) of the driven vehicle's model (s+0x7c) and hides the rest, when n
-// changed since last time (s+0x6c): parts 1..n-1 lose the hidden bit and get unit length; parts n.. get the bit, the
-// part s+0x68 among them stretched to 20.
-extern "C" void fn_801435F0(char* s)
-{
-    if (F(GP(char), s, 0x7c) == 0)
-        return;
-    int n = F(S16, s, 0x64);
-    if (n == F(S16, s, 0x6c))
-        return;
-    F(U16, s, 0x6c) = F(U16, s, 0x64);
-    for (int i = 1; i < F(S16, s, 0x64); i++) {
-        U32 fl = PartFlags(F(GP(char), s, 0x7c), i);
-        SetPartFlags(F(GP(char), s, 0x7c), i, fl & ~lbl_80407060);
-        SetPartLength(F(GP(char), s, 0x7c), i, 1.0f);
-    }
-    char* veh = F(GP(char), s, 0x7c);
-    for (int i = F(S16, s, 0x64); i < F(S32, veh, 0x414); i++) {
-        U32 fl = PartFlags(veh, i);
-        SetPartFlags(F(GP(char), s, 0x7c), i, fl | lbl_80407060);
-        if (i == F(S32, s, 0x68))
-            SetPartLength(F(GP(char), s, 0x7c), i, 20.0f);
+    for (int i = s->seg; i < s->veh->path.Count(); i++) {
+        U32 f = s->veh->path.Flags(i);
+        f |= lbl_80407060;
+        s->veh->path.SetFlags(i, f);
+        if (i == s->cur)
+            s->veh->path.SetLength(i, 20.0f);
         else
-            SetPartLength(F(GP(char), s, 0x7c), i, 1.0f);
-        veh = F(GP(char), s, 0x7c);
+            s->veh->path.SetLength(i, 1.0f);
     }
 }

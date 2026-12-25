@@ -43,44 +43,29 @@
 // ppcdiff-run: PPC_ARGS=a1=0
 // ppcdiff-run: PPC_ARGS=a2=1
 // ppcdiff-run: PPC_ARGS=a2=2
-struct O { char pad[0xb0]; S32 mode; char pad1[4]; U16 col; S16 pad2; F32 r, g, b; };
-extern "C" {
-extern const F32 lbl_80380438[];
-extern const F32 lbl_8038043C[];
-extern const F32 lbl_80380440[];
-extern const F32 lbl_80380450[];
-extern const F32 lbl_80380454[];
-void fn_8023C32C(O*);
-}
+struct V3 { F32 x, y, z; };
+struct O { char pad[0xb0]; S32 mode; char pad1[4]; U16 col; S16 pad2; V3 v; };
+extern "C" void fn_8023C32C(O*);
+static inline float Min1(float a) { if (!(a <= 1.0f)) a = 1.0f; return a; }
 extern "C" void fn_8023C384(O* o, int mode)
 {
     switch (mode) {
+    case 0:
+        break;
+    case 4:
+        break;
     case 1:
     case 3:
         switch (o->mode) {
         case 0:
             fn_8023C32C(o);
             break;
-        case 2: {
-            float m = lbl_80380438[0];
-            float r = o->r;
-            if (!(r <= m))
-                r = m;
-            float g = o->g;
-            o->r = r;
-            if (!(g <= m))
-                g = m;
-            float b = o->b;
-            o->g = g;
-            if (!(b <= m))
-                b = m;
-            o->b = b;
-            int ri = (int)(r * lbl_8038043C[0]);
-            int gi = (int)(g * lbl_80380440[0]);
-            int bi = (int)(b * lbl_8038043C[0]);
-            o->col = (ri & 31) | ((gi & 63) << 5) | ((bi & 31) << 11);
+        case 2:
+            o->v.x = Min1(o->v.x);
+            o->v.y = Min1(o->v.y);
+            o->v.z = Min1(o->v.z);
+            o->col = ((int)(o->v.x * 31.0f) & 31) | (((int)(o->v.y * 63.0f) & 63) << 5) | (((int)(o->v.z * 31.0f) & 31) << 11);
             break;
-        }
         }
         break;
     case 2:
@@ -90,13 +75,11 @@ extern "C" void fn_8023C384(O* o, int mode)
             break;
         case 1:
         case 3:
-        case 4: {
-            unsigned c = o->col;
-            o->r = (float)(int)(c & 31) * lbl_80380450[0];
-            o->g = (float)(int)((c >> 5) & 63) * lbl_80380454[0];
-            o->b = (float)(int)(c >> 11) * lbl_80380450[0];
+        case 4:
+            o->v.x = (float)(o->col & 31) * (1.0f / 31.0f);
+            o->v.y = (float)((o->col >> 5) & 63) * (1.0f / 63.0f);
+            o->v.z = (float)(o->col >> 11) * (1.0f / 31.0f);
             break;
-        }
         }
         break;
     }

@@ -1,62 +1,43 @@
 #include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct Key { char pad[0x14]; F32 len, start; float Len() const { return len; } };
+// IsZero with the reference passed by address
+inline bool Tiny(float f, const float& ref = 1.0f) { unsigned e = (*(unsigned*)&f >> 23) & 0xff; if (e != 0) return ((*(unsigned*)&ref >> 23) & 0xff) >= e + 127; return true; }
+struct Curve {
+    char pad[0x18]; S32 n; GP(Vec3f) pts; S32 c20; GP(Key) keys; char pad28[0x58 - 0x28]; GP(Vec3f) h; S32 c5c;
+    F32 t, u; GP(Vec3f) p0; GP(Vec3f) p1; GP(Vec3f) p2; GP(Vec3f) p3;
+};
 extern "C" {
-extern const float lbl_80382D90[], lbl_80382D94[];
-extern GP(void) lbl_804057B0;
-void fn_801BCD70(void*);
-void fn_801BCE44(void*);
-float fn_8026DCDC(void*, float);
-int fn_8026DE20(void*, float);   // f1 = the previous call's float result (protoscan LEFTOVER, 2026-10-07)
-int fn_8026BB24(void*);
+extern S32 lbl_804057B0;
+void fn_801BCD70(int);
+void fn_801BCE44(int);
+float fn_8026DCDC(Curve*, float);
+int fn_8026DE20(Curve*, float);
+int fn_8026BB24(Curve*);
 }
-// returns Vec3f via hidden pointer
-extern "C" Vec3f fn_8026EC24(char* o, float d0)
+// Point of the curve at distance t; caches the segment and its parameter for the derivative.
+extern "C" Vec3f fn_8026EC24(Curve* c, float t)
 {
     fn_801BCD70(lbl_804057B0);
-    float d = fn_8026DCDC(o, d0);
-    int idx = fn_8026DE20(o, d);
-    char* seg = F(char*, o, 0x24) + idx * 0x1c;
-    union { float f; int i; } u, k;
-    u.f = F(float, seg, 0x14);
-    k.f = lbl_80382D90[0];
-    unsigned e = ((unsigned)u.i >> 23) & 0xff;
-    int tiny;
-    if (e != 0)
-        tiny = !((unsigned)(e + 0x7f) > (((unsigned)k.i >> 23) & 0xff));
-    else
-        tiny = 1;
-    float t;
-    if (!tiny)
-        t = (d - F(float, seg, 0x18)) / F(float, seg, 0x14);
-    else
-        t = lbl_80382D90[0];
-    float b = lbl_80382D90[0] - t;
-    float b2 = b * b;
-    float c0 = b * b2;
-    float c1 = t * (b2 * lbl_80382D94[0]);
-    float t2 = t * t;
-    float c2 = t2 * (b * lbl_80382D94[0]);
-    float c3 = t * t2;
-    char* P0 = F(char*, o, 0x1c) + idx * 0xc;
-    char* P1 = F(char*, o, 0x58) + idx * 0x18;
-    char* P2 = P1 + 0xc;
-    char* P3 = P0 + 0xc;
-    if (fn_8026BB24(o) && idx == F(int, o, 0x18) - 1)
-        P3 = F(char*, o, 0x1c);
-    Vec3f a(F(float, P0, 0) * c0, F(float, P0, 4) * c0, F(float, P0, 8) * c0);
-    Vec3f bb(F(float, P1, 0) * c1, F(float, P1, 4) * c1, F(float, P1, 8) * c1);
-    Vec3f s1(a.x + bb.x, a.y + bb.y, a.z + bb.z);
-    Vec3f cc(F(float, P2, 0) * c2, F(float, P2, 4) * c2, F(float, P2, 8) * c2);
-    Vec3f s2(s1.x + cc.x, s1.y + cc.y, s1.z + cc.z);
-    Vec3f dd(F(float, P3, 0) * c3, F(float, P3, 4) * c3, F(float, P3, 8) * c3);
-    Vec3f r(s2.x + dd.x, s2.y + dd.y, s2.z + dd.z);
-    F(char*, o, 0x74) = P3;
-    F(float, o, 0x60) = d;
-    F(float, o, 0x64) = t;
-    F(char*, o, 0x68) = P0;
-    F(char*, o, 0x6c) = P1;
-    F(char*, o, 0x70) = P2;
+    t = fn_8026DCDC(c, t);
+    int i = fn_8026DE20(c, t);
+    float u;
+    if (!Tiny(c->keys[i].len, 1.0f)) u = (t - c->keys[i].start) / c->keys[i].len;
+    else u = 1.0f;
+    float v = 1.0f - u;
+    float v2 = v * v, u2 = u * u;
+    float a = v * v2;
+    float b = 3.0f * u * v2;
+    float d = 3.0f * u2 * v;
+    float e = u * u2;
+    Vec3f* p0 = &c->pts[i];
+    Vec3f* p1 = &c->h[i * 2];
+    Vec3f* p2 = &c->h[i * 2 + 1];
+    Vec3f* p3 = &c->pts[i + 1];
+    if (fn_8026BB24(c) && i == c->n - 1) p3 = &c->pts[0];
+    Vec3f r;
+    r = *p0 * a + *p1 * b + *p2 * d + *p3 * e;
+    c->t = t; c->u = u; c->p0 = p0; c->p1 = p1; c->p2 = p2; c->p3 = p3;
     fn_801BCE44(lbl_804057B0);
     return r;
 }

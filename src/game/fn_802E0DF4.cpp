@@ -1,164 +1,146 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Color { unsigned char r, g, b, a; };
+struct Vec3f { F32 x, y, z; Vec3f() {} void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; } };
+struct Vec2f { F32 x, y; Vec2f() {} };
+struct Color { U8 a, r, g, b; };
+struct Rect {
+    F32 x0, y0, x1, y1;
+    void Set(float a, float b, float c, float d) { x0 = a; y0 = b; x1 = c; y1 = d; }
+};
+struct UV { F32 u, v; };
 struct Cell {
-    S32 z0[2], z1[2], z2[2];
-    S32 arr[2][6];
-    S32 e;
-    char pad[0xe0 - 0x4c];
-    Cell()
-    {
+    S32 z0[2], nrm[2], z2[2];
+    S32 nbr[2][6];
+    U32 flags;
+    Vec3f pos;           // 0x4c
+    Vec2f uv[6];         // 0x58
+    F32 rnd[3];          // 0x88
+    UV rate[6];          // 0x94
+    Vec3f vel;           // 0xc4
+    F32 d0[4];
+    Cell() {
         for (int i = 0; i < 2; i++) {
             z0[i] = 0;
-            z1[i] = 0;
+            nrm[i] = 0;
             z2[i] = 0;
-            for (int j = 0; j < 6; j++)
-                arr[i][j] = 0;
+            for (int j = 0; j < 6; j++) nbr[i][j] = 0;
         }
-        e = 0;
+        flags = 0;
     }
 };
+struct Tex { S16 id; U8 b8, b9, ba, bb, bc; };
+struct Layer { char pad[6]; Tex t; char pade[0x1a]; };
+struct VbDesc { char pad[0x24]; S32 stride; S32 v28; GP(char) data; S32 size; S32 v34[4]; S32 uvOff[8]; };
+struct VertBuf {
+    GP(VbDesc) d;
+    UV& Uv(int i, int k) { return *(UV*)(d->data + (i * d->stride + d->uvOff[k])); }
+};
+struct Prim { S32 v[7]; };
+struct Water {
+    // the offset of the texture part is added to the scaled index before the array base, as retail does
+    Tex& LayerTex(int k) { return *(Tex*)((char*)(Layer*)layers + (k * sizeof(Layer) + 6)); }
+    char pad[0x8c]; GP(char) inst;
+    GP(Cell) cells; S32 w, h; F32 dx, dy, idx, idy; VertBuf mesh; Prim prim; S32 fcc; S32 fd0;
+    char padd4[0x48]; GP(Layer) layers; S32 n;
+    char pad124[0x240]; S32 f364; S32 f368; S32 f36c; char pad370[0xc];
+    S32 clip; Rect rect; GP(char) box;
+};
 extern "C" {
-void* memset(void*, int, ...);
-extern const F32 lbl_8038A040[];
-extern const F32 lbl_8038A044[];
-char* fn_80308024(void*, int, int);
-void fn_802C0C28(void*, int, int, S32*);  // in a4=8
-void fn_802C0C7C(void*);
-void fn_802BDD70(void*, int, int, int, int, int, int, int);
-void fn_802BDD68(void*, void*);
-void fn_802BDA0C(void*, S16*, int);
-int fn_802E42DC(void*, int, int);
-int fn_802E4618(void*, int, int);
-void fn_802E49BC(void*, Color*);  // in a2=1
-void fn_802E4A30(void*);
-void fn_802C0E3C(void*);
+Cell* fn_80308024(Water*, int, int);
+int fn_802BDD70(Prim*, int, int, int, int, int, int, int);
+int fn_802C0C28(VertBuf*, int, int, S32*);
+void fn_802C0C7C(VertBuf*);
+void fn_802BDD68(Prim*, VertBuf*);
+void fn_802BDA0C(Prim*, S16*, U16);
+int fn_802E42DC(Water*, int, int);
+int fn_802E4618(Water*, int, int);
+void fn_802E49BC(Water*, Color*);
+void fn_802E4A30(Water*);
+void fn_802C0E3C(VertBuf*);
 }
-extern "C" int fn_802E0DF4(char* o, int W, int H, int flag, int fB, int fC, int a7, int a8, Color* col, float cx, float cy)
+extern "C" int fn_802E0DF4(Water* o, int W, int H, int flag, int edge, int tint, int a7, int a8, Color* col, float cx, float cy)
 {
-    if (!F(int, o, 0x11c) || W <= 1 || H <= 1)
-        return 0;
-    F(int, o, 0xd0) = flag;
-    if (flag)
-        F(int, o, 0x364) = 1;
-    float dx = cx / (float)(W - 1);
-    int n = W * H;
-    float dy = cy / (float)(H - 1);
-    F(int, o, 0x94) = W;
-    F(int, o, 0x98) = H;
-    F(float, o, 0x9c) = dx;
-    F(float, o, 0xa0) = dy;
-    F(float, o, 0xa8) = lbl_8038A040[0] / dy;
-    F(float, o, 0xa4) = lbl_8038A040[0] / dx;
-    Cell* cells = new Cell[n];
-    F(Cell*, o, 0x90) = cells;
-    for (int i = 0; i < F(int, o, 0x94) * F(int, o, 0x98); i++) {
-        char* c = F(char*, o, 0x90) + i * 0xe0;
-        F(float, c, 0xc4) = lbl_8038A044[0];
-        F(float, c, 0xc8) = lbl_8038A044[0];
-        F(float, c, 0xcc) = lbl_8038A044[0];
-    }
-    if (!F(int, o, 0x90))
-        return 0;
-    char* mesh = o + 0xac;
-    char* prim = o + 0xb0;
-    int loc[8];
-    if (fB) {
-        for (int y = 0; y < F(int, o, 0x98); y++) {
-            char* a = fn_80308024(o, 0, y);
-            char* b = fn_80308024(o, F(int, o, 0x94) - 1, y);
-            F(unsigned, a, 0x48) = F(unsigned, a, 0x48) | 1;
-            F(unsigned, b, 0x48) = F(unsigned, b, 0x48) | 1;
+    if (!o->layers || W <= 1 || H <= 1) return 0;
+    o->fd0 = flag;
+    if (flag) o->f364 = 1;
+    o->w = W;
+    o->h = H;
+    o->dx = cx / (float)(W - 1);
+    o->dy = cy / (float)(H - 1);
+    o->idx = 1.0f / o->dx;
+    o->idy = 1.0f / o->dy;
+    o->cells = new Cell[W * H];
+    for (int i = 0; i < o->w * o->h; i++) o->cells[i].vel.Zero();
+    if (!o->cells) return 0;
+    if (edge) {
+        for (int y = 0; y < o->h; y++) {
+            Cell* a = fn_80308024(o, 0, y);
+            Cell* b = fn_80308024(o, o->w - 1, y);
+            a->flags |= 1;
+            b->flags |= 1;
         }
-        for (int x = 1; x < F(int, o, 0x94) - 1; x++) {
-            char* a = fn_80308024(o, x, 0);
-            char* b = fn_80308024(o, x, F(int, o, 0x98) - 1);
-            F(unsigned, a, 0x48) = F(unsigned, a, 0x48) | 1;
-            F(unsigned, b, 0x48) = F(unsigned, b, 0x48) | 1;
+        for (int x = 1; x < o->w - 1; x++) {
+            Cell* a = fn_80308024(o, x, 0);
+            Cell* b = fn_80308024(o, x, o->h - 1);
+            a->flags |= 1;
+            b->flags |= 1;
         }
     }
-    memset(loc, 0, 0x20);
-    for (int k = 0; k < 8; k++)
-        if (F(int, o, 0x120) > k)
-            loc[k] = 2;
-    fn_802C0C28(mesh, F(int, o, 0x98) * F(int, o, 0x94), 1, loc);
-    fn_802C0C7C(mesh);
-    for (int k = 0; k < F(int, o, 0x120); k++) {
-        char* e = F(char*, o, 0x11c) + k * 0x28;
-        fn_802BDD70(prim, k, F(short, e, 6), F(unsigned char, e, 8), F(unsigned char, e, 0xa), F(unsigned char, e, 0xb),
-            F(unsigned char, e, 0xc), F(unsigned char, e, 9));
+    S32 uvs[8] = { 0 };
+    if (o->n > 0) uvs[0] = 2;
+    if (o->n > 1) uvs[1] = 2;
+    if (o->n > 2) uvs[2] = 2;
+    if (o->n > 3) uvs[3] = 2;
+    if (o->n > 4) uvs[4] = 2;
+    if (o->n > 5) uvs[5] = 2;
+    if (o->n > 6) uvs[6] = 2;
+    if (o->n > 7) uvs[7] = 2;
+    fn_802C0C28(&o->mesh, o->h * o->w, 1, uvs);
+    fn_802C0C7C(&o->mesh);
+    int x, y, j;
+    for (x = 0; x < o->n; x++) {
+        Tex& t = o->LayerTex(x);
+        fn_802BDD70(&o->prim, x, t.id, t.b8, t.ba, t.bb, t.bc, t.b9);
     }
-    for (int x = 0; x < F(int, o, 0x94); x++) {
-        for (int y = 0; y < F(int, o, 0x98); y++) {
-            for (int j = 0; j < F(int, o, 0x120); j++) {
-                char* m = F(char*, o, 0xac);
-                int idx = (x + y * F(int, o, 0x94)) * F(int, m, 0x24) + F(int, m + 0x44, j * 4);
-                F(float, F(char*, m, 0x2c), idx) = lbl_8038A044[0];
-                F(float, F(char*, m, 0x2c) + idx, 4) = lbl_8038A044[0];
+    for (x = 0; x < o->w; x++)
+        for (y = 0; y < o->h; y++)
+            for (j = 0; j < o->n; j++) {
+                UV& t = o->mesh.Uv(x + y * o->w, j);
+                t.u = 0.0f;
+                t.v = 0.0f;
             }
+    fn_802BDD68(&o->prim, &o->mesh);
+    S16* tmp = new S16[o->w * 2];
+    for (y = 0; y < o->h - 1; y++) {
+        for (x = 0; x < o->w; x++) {
+            tmp[x * 2] = x + y * o->w;
+            tmp[x * 2 + 1] = x + (y + 1) * o->w;
         }
+        fn_802BDA0C(&o->prim, tmp, o->w * 2);
     }
-    fn_802BDD68(prim, mesh);
-    S16* tmp = (S16*)new char[F(int, o, 0x94) * 4];
-    if (F(int, o, 0x98) - 1 > 0) {
-        int y = 0;
-        do {
-            int Wd = F(int, o, 0x94);
-            for (int x = 0; x < Wd; x++) {
-                tmp[x * 2] = (short)(x + y * Wd);
-                tmp[x * 2 + 1] = (short)(x + (y + 1) * Wd);
-            }
-            fn_802BDA0C(prim, tmp, (F(int, o, 0x94) & 0x7fff) << 1);
-            y++;
-        } while (y < F(int, o, 0x98) - 1);
-    }
-    if (tmp)
-        delete[] tmp;
+    delete[] tmp;
     int ok = 1;
-    if (F(int, o, 0x94) - 1 > 0) {
-        int x = 0;
-        do {
-            int nx = x + 1;
-            if (fn_802E42DC(o, x, nx) == 0)
-                ok = 0;
-            x = nx;
-        } while (x < F(int, o, 0x94) - 1 && ok);
-    }
+    for (y = 0; y < o->w - 1 && ok; y++)
+        if (!fn_802E42DC(o, y, y + 1)) ok = 0;
     if (!ok) {
-        if (F(char*, o, 0x90))
-            delete[] F(char*, o, 0x90);
-        F(int, o, 0x90) = ok;
+        delete[] (char*)o->cells;
+        o->cells = 0;
         return 0;
     }
-    if (!fn_802E4618(o, a7, a8))
-        return 0;
-    Color c;
-    *(S32*)&c = 0xff000000;
-    c.a = 0xff;
-    c.r = 0xff;
-    c.g = 0xff;
-    if (!col)
-        col = &c;
-    if (fC || F(int, o, 0x36c))
-        fn_802E49BC(o, col);
+    if (!fn_802E4618(o, a7, a8)) return 0;
+    Color c = { 0xff, 0, 0, 0 };
+    c.r = 0xff; c.g = 0xff; c.b = 0xff;
+    if (!col) col = &c;
+    if (tint || o->f36c) fn_802E49BC(o, col);
     fn_802E4A30(o);
-    float v[4];
-    v[3] = F(float, o, 0xa0) * (float)(F(int, o, 0x98) - 1);
-    v[2] = F(float, o, 0x9c) * (float)(F(int, o, 0x94) - 1);
-    v[0] = lbl_8038A044[0];
-    v[1] = lbl_8038A044[0];
-    S32* vi = (S32*)v;
-    vi[0] = vi[0] + 1;
-    vi[1] = vi[1] + 1;
-    vi[2] = vi[2] - 1;
-    vi[3] = vi[3] - 1;
-    F(int, o, 0x37c) = 1;
-    F(float, o, 0x380) = v[0];
-    F(float, o, 0x38c) = v[3];
-    F(float, o, 0x384) = v[1];
-    F(float, o, 0x388) = v[2];
-    F(int, o, 0x390) = F(int, o, 0x8c) + 0x60;
-    fn_802C0E3C(mesh);
+    F32 x0 = 0.0f, y0 = 0.0f, x1 = o->dx * (float)(o->w - 1), y1 = o->dy * (float)(o->h - 1);
+    ++*(S32*)&x0;
+    ++*(S32*)&y0;
+    --*(S32*)&x1;
+    --*(S32*)&y1;
+    o->clip = 1;
+    o->rect.Set(x0, y0, x1, y1);
+    o->box = o->inst + 0x60;
+    fn_802C0E3C(&o->mesh);
     return 1;
 }

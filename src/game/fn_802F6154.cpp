@@ -1,11 +1,12 @@
 #include "port/types.h"
-extern "C" float lbl_80406398;
-struct V { F32 x, y, z; };
-struct O { char pad[0x24]; F32 s; };
-extern "C" void fn_802F6154(O* o, V* a, V* b, V* r, V* q) {
-    float g = lbl_80406398;
-    float s = o->s;
-    r->x = a->x + b->z * s; r->y = a->y + g; r->z = a->z - b->x * s;
-    float t = o->s;
-    q->z = a->z + b->x * t; q->x = a->x - b->z * t; q->y = a->y + g;
+#include "math/vec.h"
+extern "C" F32 lbl_80406398;
+struct Ribbon { char pad[0x24]; F32 halfWidth; };
+// The two edge points of a ribbon at p: half the width to either side of the heading dir, slightly above the ground.
+extern "C" void fn_802F6154(Ribbon* o, Vec3f* p, Vec3f* dir, Vec3f* left, Vec3f* right) {
+    float x = p->x;
+    left->Set(x + dir->z * o->halfWidth, p->y + lbl_80406398, p->z - dir->x * o->halfWidth);
+    float dx = dir->x * o->halfWidth;
+    float dz = dir->z * o->halfWidth;
+    right->Set(p->x - dz, p->y + lbl_80406398, p->z + dx);
 }

@@ -2,63 +2,68 @@
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 // ppcdiff-run: PPC_CMPVALS=1
-struct V3 { F32 x, y, z; };
-struct M9 { F32 m[9]; };
-struct S { S32 kind; V3 n; V3 d; F32 len; GP(M9) mat; GP(V3) vec; };
-struct In { char pad[4]; V3 a; V3 b; M9 m; char pad2[0x60 - 0x40 + 0]; };
-extern "C" void* __builtin_new(unsigned);
+#include "math/vec.h"
+struct M33 {
+    F32 m[9];
+    M33() {}
+    M33& operator=(const M33& o)
+    {
+        m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2];
+        m[3] = o.m[3]; m[4] = o.m[4]; m[5] = o.m[5];
+        m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
+        return *this;
+    }
+};
+struct Extent {
+    Vec3f lo, hi;
+    Extent(const Vec3f& a, const Vec3f& b) { lo = a; hi = b; }
+};
+struct Query {
+    S32 kind; Vec3f lo; Vec3f hi; F32 radius; GP(M33) rot; GP(Vec3f) pos;
+    void SetBox(const Extent& e) { lo = e.lo; hi = e.hi; radius = hi.Ref().Length(); }
+};
+struct Placed : Query {
+    M33 r;
+    Vec3f p;
+    Placed() { kind = 2; rot = &r; pos = &p; }
+    void SetPos(const Vec3f& v) { p = v; }
+};
+struct Def { S32 flags; Vec3f ext; Vec3f at; M33 rot; char name[0x20]; F32 gain; char pad[0x98 - 0x64]; F32 f98; };
+struct Params { char d[0x38]; };
+struct Rect { F32 x0, y0, x1, y1; };
 extern "C" {
+void* __builtin_new(unsigned);
 extern S32 lbl_80405750;
-extern const F32 lbl_80381E10[];
-void fn_8021D270(void*, int); // out a1=3
-void* fn_802C44FC(void*, void*, float, int);
-int fn_8025F9D4(void*);
-void fn_802654D0(void*, void*); // out a1=4
-void* fn_802656C0(float, float, void*, int, S*, int, void*);
+Rect* fn_8021D270(Rect*, int);
+char* fn_802C44FC(void*, Rect*, float, int);
+int fn_8025F9D4(const char*);
+void* fn_802654D0(Params*, Def*);
+char* fn_802656C0(void*, int, Query*, int, float, Params*, float);
 void fn_802C4864(void*, void*);
-float fn_8018CF54(float);
 }
-struct O { char pad[0xb0]; GP(void) g; S32 cnt; };
-extern "C" void* fn_80266878(O* o, char* m)
+struct O { char pad[0xb0]; GP(char) grid; S32 cnt; };
+inline Vec3f Neg(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+// Creates the area described by d and enters it in the grid (made on first use); 0 when that fails.
+extern "C" char* fn_80266878(O* o, Def* d)
 {
-    if (o->g == 0) {
-        void* p = __builtin_new(0x40);
-        char t[0x20];
-        fn_8021D270(t, lbl_80405750);
-        o->g = fn_802C44FC(p, t, lbl_80381E10[0], 0x20);
-        if (o->g == 0)
-            return 0;
+    if (o->grid == 0) {
+        void* mem = __builtin_new(0x40);
+        Rect t;
+        fn_8021D270(&t, lbl_80405750);
+        o->grid = fn_802C44FC(mem, &t, 8.0f, 0x20);
+        if (o->grid == 0) return 0;
     }
-    int a = fn_8025F9D4(m + 0x40);
-    char buf[0x20];
-    float f = *(F32*)(m + 0x60);
-    fn_802654D0(buf, m);
-    S s;
-    M9 mat;
-    V3 vec;
-    V3 n;
-    V3 d2;
-    V3 dd;
-    s.kind = 2;
-    s.mat = &mat;
-    s.vec = &vec;
-    n.y = -*(F32*)(m + 8);
-    n.z = -*(F32*)(m + 0xc);
-    n.x = -*(F32*)(m + 4);
-    s.n = n;
-    s.d = *(V3*)(m + 4);
-    d2 = *(V3*)(m + 4);
-    float len = fn_8018CF54(s.d.x * s.d.x + s.d.y * s.d.y + s.d.z * s.d.z);
-    s.len = len;
-    mat = *(M9*)(m + 0x1c);
-    vec = *(V3*)(m + 0x10);
-    void* mem = __builtin_new(0xb0);
-    int c = o->cnt;
-    o->cnt = c + 1;
-    void* r = fn_802656C0(f, *(F32*)(m + 0x98), mem, c, &s, a, buf);
-    if (r) {
-        fn_802C4864(o->g, r);
-        return r;
-    }
-    return 0;
+    Params p;
+    int kind = fn_8025F9D4(d->name);
+    float gain = d->gain;
+    fn_802654D0(&p, d);
+    Placed q;
+    q.SetBox(Extent(Neg(d->ext), d->ext));
+    Vec3f v1, v2, v3, v4, v5;   // not used
+    q.r = d->rot;
+    q.SetPos(d->at);
+    char* a = fn_802656C0(__builtin_new(0xb0), o->cnt++, &q, kind, gain, &p, d->f98);
+    if (!a) return 0;
+    fn_802C4864(o->grid, a);
+    return a;
 }

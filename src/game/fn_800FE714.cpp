@@ -1,4 +1,49 @@
 #include "port/types.h"
-extern "C" F32 lbl_8035EE90[]; extern "C" F32 lbl_8035EE94[]; extern "C" F32 lbl_8035EE98[]; extern "C" F32 lbl_8035EE9C[];
 extern "C" float fn_8018CF54(float);
-extern "C" void fn_800FE714(char* p, int mode, float v, float w) { float t = v; float f; if (!(__builtin_fabsf(t) >= lbl_8035EE90[0])) t = PORT_F(F32, p, 0x160); switch (mode) { case 0: if (PORT_F(S32, p, 0x128)) { f = PORT_F(F32, p, 0x104) * PORT_F(F32, p, 0x104); PORT_F(S32, p, 0x124) = 1; PORT_F(F32, p, 0x120) = t; goto calc; } break; case 1: PORT_F(S32, p, 0x128) = mode; break; case 2: if (PORT_F(S32, p, 0x124)) { t = PORT_F(F32, p, 0x120); PORT_F(S32, p, 0x124) = 0; } PORT_F(S32, p, 0x128) = 0; break; } PORT_F(F32, p, 0x100) = t + lbl_8035EE9C[0]; PORT_F(F32, p, 0x12c) = w; f = PORT_F(F32, p, 0x104) * PORT_F(F32, p, 0x104); PORT_F(F32, p, 0x130) = PORT_F(F32, p, 0xfc); PORT_F(S32, p, 0x138) = 1; PORT_F(F32, p, 0xf8) = t + lbl_8035EE98[0]; PORT_F(F32, p, 0xfc) = t; calc: { float l = fn_8018CF54(t * t + f); PORT_F(F32, p, 0x25c) = l; if (!(l >= lbl_8035EE94[0])) PORT_F(F32, p, 0x25c) = lbl_8035EE94[0]; } }
+struct FollowCam {
+    char p0[0xf8];
+    F32 fF8, dist, f100, height, savedHeight;
+    S32 heightSaved, heightLock;
+    char p114[0x120 - 0x114];
+    F32 savedDist;
+    S32 distSaved, distLock;
+    F32 f12c, f130;
+    char p134[4];
+    S32 f138;
+    char p13c[0x160 - 0x13c];
+    F32 defDist, defHeight;
+    char p168[0x25c - 0x168];
+    F32 len;
+};
+extern "C" void fn_800FE714(FollowCam* p, int mode, float d, float time) {
+    if (!(__builtin_fabsf(d) >= 1e-7f)) d = p->defDist;
+    switch (mode) {
+    case 0:
+        if (p->distLock) {
+            p->distSaved = 1;
+            p->savedDist = d;
+            p->len = fn_8018CF54(d * d + p->height * p->height);
+            if (!(p->len >= 3.5f)) p->len = 3.5f;
+            return;
+        }
+        break;
+    case 1:
+        p->distLock = 1;
+        break;
+    case 2:
+        if (p->distSaved) {
+            d = p->savedDist;
+            p->distSaved = 0;
+        }
+        p->distLock = 0;
+        break;
+    }
+    p->f12c = time;
+    p->f130 = p->dist;
+    p->f138 = 1;
+    p->fF8 = d + 0.7f;
+    p->dist = d;
+    p->f100 = d + -0.3f;
+    p->len = fn_8018CF54(d * d + p->height * p->height);
+    if (!(p->len >= 3.5f)) p->len = 3.5f;
+}

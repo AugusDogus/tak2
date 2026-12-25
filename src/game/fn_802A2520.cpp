@@ -1,63 +1,41 @@
 #include "port/types.h"
-struct V3 {
-    F32 x, y, z;
-    V3() {}
-    V3(float a, float b, float c) : x(a), y(b), z(c) {}
+#include "math/vec.h"
+struct O {
+    char pad[0x18]; GP(Vec3f) base; char pad1[0x30 - 0x1c]; F32 t; char pad2[0x38 - 0x34];
+    S32 n; GP(U32) h; GP(Vec3f) a; GP(Vec3f) b;
 };
-struct O { char pad[0x18]; GP(V3) base; char pad1[0x30 - 0x1c]; F32 t; char pad2[0x38 - 0x34]; S32 n; GP(GP(void)) objs; GP(V3) a; GP(V3) b; };
 extern "C" {
-extern F32 lbl_80406F68;
-extern F32 lbl_80406F6C;
-extern const F32 lbl_80384080[];
-extern const F32 lbl_80384084[];
-extern const F32 lbl_80384088[];
-extern const F32 lbl_8038408C[];
-float fn_8018D25C(float);
-float fn_8018D424(float);
-void fn_802A4C90(void*);
+extern F32 lbl_80406F68;   // pi
+extern F32 lbl_80406F6C;   // 2 pi
+float fn_8018D25C(float);  // cosf
+float fn_8018D424(float);  // sinf
+void fn_802A4C90(unsigned);
 }
+static inline float WrapPi(float a)
+{
+    if (a > 1000.0f || !(a >= -1000.0f)) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    return a;
+}
+static inline void SetOffset(Vec3f& d, const Vec3f& b, float x, float y, float z)
+{
+    d.Set(b.x + x, b.y + y, b.z + z);
+}
+// Three pairs of points circle the base point, one pair per coordinate plane.
 extern "C" int fn_802A2520(O* o, float dt)
 {
-    o->t = o->t + dt;
-    float a = o->t * lbl_80384080[0];
-    if (a > lbl_80384084[0] || !(a >= lbl_80384088[0]))
-        a = lbl_8038408C[0];
-    while (a < -lbl_80406F68)
-        a += lbl_80406F6C;
-    while (a > lbl_80406F68)
-        a -= lbl_80406F6C;
+    o->t += dt;
+    float a = WrapPi(o->t * 3.0f);
     float c = fn_8018D25C(a);
     float s = fn_8018D424(a);
-    float h = lbl_80384080[0];
-    float s2 = s + s;
-    V3* b = o->base;
-    float sh = s * h;
-    float ch = c * h;
-    V3* p = o->a;
-    p[0] = V3(b->x + sh, b->y, b->z + ch);
-    float c2 = c + c;
-    V3* q = o->b;
-    q[0] = V3(b->x + s2, b->y, b->z + c2);
-    b = o->base;
-    p = o->a;
-    p[1] = V3(b->x, b->y + sh, b->z + ch);
-    b = o->base;
-    q = o->b;
-    q[1] = V3(b->x, b->y + s2, b->z + c2);
-    b = o->base;
-    p = o->a;
-    p[2] = V3(b->x + sh, b->y + ch, b->z);
-    b = o->base;
-    q = o->b;
-    q[2] = V3(b->x + s2, b->y + c2, b->z);
-    int i = 0;
-    if (i < o->n) {
-        int off = 0;
-        do {
-            i++;
-            fn_802A4C90(*(GP(void)*)((char*)o->objs + off));
-            off += 4;
-        } while (i < o->n);
-    }
+    float z = o->base->z, x = o->base->x;
+    o->a[0].Set(x + s * 3.0f, o->base->y, z + c * 3.0f);
+    SetOffset(o->b[0], *o->base, s * 2.0f, 0.0f, c * 2.0f);
+    SetOffset(o->a[1], *o->base, 0.0f, s * 3.0f, c * 3.0f);
+    SetOffset(o->b[1], *o->base, 0.0f, s * 2.0f, c * 2.0f);
+    SetOffset(o->a[2], *o->base, s * 3.0f, c * 3.0f, 0.0f);
+    SetOffset(o->b[2], *o->base, s * 2.0f, c * 2.0f, 0.0f);
+    for (int i = 0; i < o->n; i++) fn_802A4C90(o->h[i]);
     return 1;
 }

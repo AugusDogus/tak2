@@ -2,19 +2,11 @@
 // ppcdiff-run: --sane PPC_ARGS=a2=1 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200010=2
 // ppcdiff-run: --sane PPC_ARGS=a2=2 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200010=1
 // ppcdiff-run: --sane PPC_ARGS=a2=0
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "game/vtab.h"
-extern "C" {
-extern GP(char) const lbl_80404F64;
-extern F32 lbl_8040641C[];               // values by index
-extern char lbl_8036A220[];              // vtable
-extern char lbl_8035E1D8[], lbl_8035E1E4[];     // formats
-void fn_800EDED0(char*);
-int fn_8018E650(char*, const char*, ...);   // out a1=4   sprintf
-void* fn_801BB8D8(int);                  // new
-char* fn_802D6D08(void*);                // text widget constructor
-}
+extern "C" char lbl_8036A220[];
+extern "C" F32 lbl_8040641C[2];
+extern "C" int fn_8018E650(char*, const char*, ...);   // out a1=4   sprintf
 struct Text {
     char pad[0x198];
     VS6(a)
@@ -32,44 +24,45 @@ struct Text {
     VS8(k) VS8(l) VS8(m) VS8(n) VS8(o)
     virtual void SetText(const char* s);                 // 102
 };
-static inline S32 Trunc(float f)
-{
-    if ((*(unsigned*)&f & 0x7fffffffu) > 0x7f800000u)
-        return (S32)0x80000000;
-    if (f >= 2147483648.0f)
-        return 0x7fffffff;
-    if (f <= -2147483648.0f)
-        return (S32)0x80000000;
-    return (S32)f;
-}
-// Constructor of a floating score/value label (o): a text widget is created showing the table value of `idx`
-// (with `extra` appended in single-player levels), with the given colour, scale and screen position; the label
-// keeps idx, extra, the value, the scale and the colour. Returns o.
-extern "C" char* fn_800EF94C(char* o, int idx, int x, int y, float scale, U32 colour, int extra)
+extern "C" GP(Text) fn_802D6D08(void*);                  // text widget constructor
+extern "C" void* fn_801BB8D8(unsigned);                  // new
+struct Level { S32 f0; S32 cur; S32 f8, fc; S32 players; };
+struct World { char pad[0x3a0]; GP(Level) level; };
+extern "C" GP(World) lbl_80404F64;
+struct Label {
+    S32 modal, slot, f8;
+    GP(char) vt;
+    GP(Text) text;
+    S32 kind, extra;
+    F32 t, value, scale;
+    U32 colour;
+};
+extern "C" int fn_800EDED0(Label*);
+extern "C" Label* fn_800EF94C(Label* o, int kind, int x, int y, float scale, U32 colour, int extra)
 {
     char buf[0x20];
-    F(S32, o, 0) = 0;
-    F(GP(char), o, 0xc) = lbl_8036A220;
-    F(S32, o, 8) = 0;
-    if (F(S32, F(GP(char), lbl_80404F64, 0x3a0), 0x10) > 1)
-        fn_8018E650(buf, lbl_8035E1D8, Trunc(lbl_8040641C[idx]));
+    o->f8 = 0;
+    o->modal = 0;
+    o->vt = lbl_8036A220;
+    if (lbl_80404F64->level->players > 1)
+        fn_8018E650(buf, "Score: %d", (int)lbl_8040641C[kind]);
     else
-        fn_8018E650(buf, lbl_8035E1E4, Trunc(lbl_8040641C[idx]), extra);
-    F(S32, o, 0) = 0;
-    F(GP(char), o, 0x10) = fn_802D6D08(fn_801BB8D8(0x1ec));
-    F(GP(Text), o, 0x10)->Init(1, 0xff, 2, 2);
-    F(GP(Text), o, 0x10)->SetColour(colour);
-    F(GP(Text), o, 0x10)->SetScale(scale, scale);
-    F(GP(Text), o, 0x10)->SetAnchor(0.0f, 0.5f);
-    F(GP(Text), o, 0x10)->SetPos((float)x, (float)y);
-    F(GP(Text), o, 0x10)->SetText(buf);
-    F(GP(Text), o, 0x10)->Refresh();
+        fn_8018E650(buf, "Score: %d / %d", (int)lbl_8040641C[kind], extra);
+    o->modal = 0;
+    o->text = fn_802D6D08(fn_801BB8D8(0x1ec));
+    o->text->Init(1, 0xff, 2, 2);
+    o->text->SetColour(colour);
+    o->text->SetScale(scale, scale);
+    o->text->SetAnchor(0.0f, 0.5f);
+    o->text->SetPos((float)x, (float)y);
+    o->text->SetText(buf);
+    o->text->Refresh();
     fn_800EDED0(o);
-    F(S32, o, 0x14) = idx;
-    F(S32, o, 0x18) = extra;
-    F(F32, o, 0x1c) = 0.0f;
-    F(F32, o, 0x20) = lbl_8040641C[idx];
-    F(U32, o, 0x28) = colour;
-    F(F32, o, 0x24) = scale;
+    o->kind = kind;
+    o->extra = extra;
+    o->t = 0.0f;
+    o->value = lbl_8040641C[kind];
+    o->colour = colour;
+    o->scale = scale;
     return o;
 }

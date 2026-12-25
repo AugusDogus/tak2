@@ -1,33 +1,47 @@
 // ppcdiff-run: --sane
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-struct Pmf { U32 w[2]; };                // a g++ 2.95 pointer to member (delta/index, function)
 extern "C" {
-extern char lbl_8036BC58[];              // vtable of the component
-extern char lbl_8036BD60[], lbl_8036BD48[];     // vtables of its state objects (first seven, the last one)
-extern Pmf lbl_80360798, lbl_803607A0, lbl_803607A8, lbl_803607B0, lbl_803607B8, lbl_803607C0, lbl_803607C8, lbl_803607D0;   // state methods
-void fn_8012A4C8(char*, char*, U32);     // base component constructor
+extern char lbl_8036BC58[];                   // vtable of this component
+extern char lbl_8036BD60[], lbl_8036BD48[];   // vtables of the two event handler classes
 }
-static inline void State(char* s, int off, char* vt, const Pmf* m)
+struct State;
+typedef void (State::*Handler)();
+// functors bound to a member function of the state; the two classes differ only in their vtable
+struct Functor {
+    GP(char) vt;
+    GP(State) owner;
+    Handler fn;
+};
+struct FunctorA : Functor { void Init(State* o, Handler f) { vt = lbl_8036BD60; owner = o; fn = f; } };
+struct FunctorB : Functor { void Init(State* o, Handler f) { vt = lbl_8036BD48; owner = o; fn = f; } };
+struct State {
+    S32 avatar;
+    GP(char) vt;
+    char p8[0xec];
+    FunctorA onA, onB, onC, onD, onE, onF, onG;
+    FunctorB onH;
+    void A() asm("fn_801209FC");
+    void B() asm("fn_8011F860");
+    void C() asm("fn_801209BC");
+    void D() asm("fn_80120AA4");
+    void E() asm("fn_80120BB4");
+    void F() asm("fn_80121EB4");
+    void G() asm("fn_80121EB8");
+    void H() asm("fn_80121818");
+};
+extern "C" State* fn_8012A4C8(State*, char*, U32);   // base component constructor
+// Component constructor: base, vtable and eight event handlers bound to this.
+extern "C" State* fn_8011F294(State* p, char* owner, U32 arg)
 {
-    F(GP(char), s, off) = vt;
-    F(U32, s, off + 8) = m->w[0];
-    F(U32, s, off + 0xc) = m->w[1];
-    F(GP(char), s, off + 4) = s;
-}
-// Constructor of a player component (s) derived from the fn_8012A4C8 base: eight state objects (s+0xf4..s+0x164,
-// each a vptr, the component and a member-function pointer). Returns s.
-extern "C" char* fn_8011F294(char* s, char* owner, U32 arg)
-{
-    fn_8012A4C8(s, owner, arg);
-    F(GP(char), s, 4) = lbl_8036BC58;
-    State(s, 0xf4, lbl_8036BD60, &lbl_80360798);
-    State(s, 0x104, lbl_8036BD60, &lbl_803607A0);
-    State(s, 0x114, lbl_8036BD60, &lbl_803607A8);
-    State(s, 0x124, lbl_8036BD60, &lbl_803607B0);
-    State(s, 0x134, lbl_8036BD60, &lbl_803607B8);
-    State(s, 0x144, lbl_8036BD60, &lbl_803607C0);
-    State(s, 0x154, lbl_8036BD60, &lbl_803607C8);
-    State(s, 0x164, lbl_8036BD48, &lbl_803607D0);
-    return s;
+    fn_8012A4C8(p, owner, arg);
+    p->vt = lbl_8036BC58;
+    p->onA.Init(p, &State::A);
+    p->onB.Init(p, &State::B);
+    p->onC.Init(p, &State::C);
+    p->onD.Init(p, &State::D);
+    p->onE.Init(p, &State::E);
+    p->onF.Init(p, &State::F);
+    p->onG.Init(p, &State::G);
+    p->onH.Init(p, &State::H);
+    return p;
 }

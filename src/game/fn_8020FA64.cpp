@@ -1,61 +1,39 @@
 #include "port/types.h"
+#include "math/vec.h"
 // ppcdiff-run: PPC_SEEDSTUB=1
-struct V3 {
-    F32 x, y, z;
-    V3() {}
-    V3(float a, float b, float c) : x(a), y(b), z(c) {}
+struct Q { Vec3f v; F32 w; };
+struct M44 {
+    F32 m[16];
+    void SetRot(float a, float b, float c, float d, float e, float f, float g, float h, float i) {
+        m[0] = a; m[1] = b; m[2] = c; m[4] = d;
+        m[3] = 0.0f;
+        m[5] = e; m[6] = f; m[8] = g; m[9] = h; m[10] = i;
+        m[15] = 1.0f;
+        m[7] = 0.0f; m[11] = 0.0f;
+        m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f;
+    }
+    void SetIdentity() {
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f;
+        m[4] = 0.0f; m[5] = 1.0f; m[6] = 0.0f; m[7] = 0.0f;
+        m[8] = 0.0f; m[9] = 0.0f; m[10] = 1.0f; m[11] = 0.0f;
+        m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f; m[15] = 1.0f;
+    }
 };
-struct Q { V3 v; F32 w; };
-extern "C" {
-extern const F32 lbl_8037EDB0[];
-extern const F32 lbl_8037EDB4[];
-extern const F32 lbl_8037EDB8[];
-int fn_8020F15C(Q*);
-}
-extern "C" void fn_8020FA64(Q* q, F32* o)
+inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+extern "C" int fn_8020F15C(Q*);
+// Rotation matrix of a quaternion; identity when it has no length.
+extern "C" void fn_8020FA64(Q* q, M44* o)
 {
     if (!fn_8020F15C(q)) {
-        o[0] = lbl_8037EDB0[0];
-        o[15] = lbl_8037EDB0[0];
-        o[14] = lbl_8037EDB4[0];
-        o[1] = lbl_8037EDB4[0];
-        o[2] = lbl_8037EDB4[0];
-        o[3] = lbl_8037EDB4[0];
-        o[4] = lbl_8037EDB4[0];
-        o[5] = lbl_8037EDB0[0];
-        o[6] = lbl_8037EDB4[0];
-        o[7] = lbl_8037EDB4[0];
-        o[8] = lbl_8037EDB4[0];
-        o[9] = lbl_8037EDB4[0];
-        o[10] = lbl_8037EDB0[0];
-    } else {
-        V3 p(q->v.x * q->v.x, q->v.y * q->v.y, q->v.z * q->v.z);
-        float s = lbl_8037EDB8[0] / (p.x + p.y + p.z + q->w * q->w);
-        V3 t(q->v.x * s, q->v.y * s, q->v.z * s);
-        float xw = t.x * q->w;
-        float yw = t.y * q->w;
-        float zw = t.z * q->w;
-        float xx = t.x * q->v.x;
-        float yy = t.y * q->v.y;
-        float zz = t.z * q->v.z;
-        float xy = t.y * q->v.x;
-        float xz = t.z * q->v.x;
-        float yz = t.z * q->v.y;
-        o[1] = xy + zw;
-        o[2] = xz - yw;
-        o[4] = xy - zw;
-        o[0] = lbl_8037EDB0[0] - (yy + zz);
-        o[5] = lbl_8037EDB0[0] - (xx + zz);
-        o[6] = yz + xw;
-        o[8] = xz + yw;
-        o[9] = yz - xw;
-        o[10] = lbl_8037EDB0[0] - (xx + yy);
-        o[14] = lbl_8037EDB4[0];
-        o[15] = lbl_8037EDB0[0];
-        o[3] = lbl_8037EDB4[0];
-        o[7] = lbl_8037EDB4[0];
+        o->SetIdentity();
+        return;
     }
-    o[11] = lbl_8037EDB4[0];
-    o[12] = lbl_8037EDB4[0];
-    o[13] = lbl_8037EDB4[0];
+    float s = 2.0f / (LenSq(q->v) + q->w * q->w);
+    Vec3f t = q->v * s;
+    Vec3f w = t * q->w;
+    Vec3f x = t * q->v.x;
+    Vec3f y = t * q->v.y;
+    o->SetRot(1.0f - (y.y + q->v.z * t.Ref().z), x.y + w.z, x.z - w.y,
+              x.y - w.z, 1.0f - (x.x + q->v.z * t.Ref().z), y.z + w.x,
+              x.z + w.y, y.z - w.x, 1.0f - (x.x + y.y));
 }

@@ -1,148 +1,341 @@
+#include "port/types.h"
+#include "game/vtab.h"
 // ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-#include "port/types.h"
 // ppcdiff-sweep: poke=0x92301004 PPC_POKE=0x80404F64=0x92300000,0x92300000=0,0x923003a0=0x92301000,0x923003e4=1,0x923003dc=0x92302000 PPC_CMPVALS=1
-#define F(T, p, off) PORT_F(T, p, off)
-extern "C" {
-extern char* lbl_80404F64;               // game globals (+0x3a0: level state, +0x3dc/0x3e4: player)
-extern char lbl_8034CC00[], lbl_8034CFD4[], lbl_8034DFB0[], lbl_8034DFC4[], lbl_8034DFD8[], lbl_8034DFE4[], lbl_8034DFF0[], lbl_8034DFF8[], lbl_8034E004[], lbl_8034E014[], lbl_8034E024[], lbl_8034E028[], lbl_8034E034[], lbl_8034E03C[], lbl_8034E044[], lbl_8034E050[], lbl_8034E058[], lbl_8034E060[], lbl_8034E070[], lbl_8034E07C[], lbl_8034E084[], lbl_8034E098[], lbl_8034E0A4[], lbl_8034E0AC[], lbl_8034E0BC[], lbl_8034E0C4[], lbl_8034E0D0[], lbl_8034E0D8[], lbl_8034E0EC[], lbl_8034E100[], lbl_8034E108[], lbl_8034E114[], lbl_8034E118[], lbl_8034E120[], lbl_8034E130[], lbl_8034E140[], lbl_8034E148[], lbl_8034E15C[];
-void fn_802D32EC(char*, float, float, float, float);
-void fn_802CE57C(char*);
-void fn_802CED3C(char*, float, float, float);
-void fn_802CED24(char*, int, int, int, int);
-void fn_802CED50(char*, float);
-void fn_802CEC3C(char*, float, float, float, float);
-void fn_802CEC54(char*, float, float, float, float);
-void fn_802CED14(char*, float, float);
-void fn_802D30A8(char*, float, float);
-void fn_802CE8B8(char*, char*, int);
-void fn_802CF2AC(char*, int);
-float fn_802D2388(void);
-float fn_802D23D4(void);
-float fn_802D4064(char*);
-void fn_802D3004(char*, float, float);
-void fn_802CF2C4(char*, int, void*, int, int);
-void fn_802CF37C(char*, int, float, float);
-void fn_802CF414(char*, int, float, float);
-void fn_802CF2B8(char*, float);
-void fn_802CEE34(char*, float, float, float, float);
-void fn_802C8A1C(char*, int, char*, void*, int);
-void fn_802D31F4(char*, int);
-}
-
-// Screen widget host (game/extras_menu.h names): vptr at +0x198, vtable entry offset = 8 + 8 * slot.
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(GP(char), o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(GP(char), o, vo), (d) + 4)
-#define VI(o, d, a) VFN(void, (char*, int), o, 0x198, d)(VTHIS(o, 0x198, d), a)
-#define VIF(o, d, a, b) VFN(void, (char*, int, float), o, 0x198, d)(VTHIS(o, 0x198, d), a, b)
-#define VS(o, d, a) VFN(void, (char*, const char*), o, 0x198, d)(VTHIS(o, 0x198, d), a)
-#define VF2(o, d, a, b) VFN(void, (char*, float, float), o, 0x198, d)(VTHIS(o, 0x198, d), a, b)
-#define VF3(o, d, a, b, c) VFN(void, (char*, float, float, float), o, 0x198, d)(VTHIS(o, 0x198, d), a, b, c)
-#define VF4(o, d, a, b, c, e) VFN(void, (char*, float, float, float, float), o, 0x198, d)(VTHIS(o, 0x198, d), a, b, c, e)
-#define VI4(o, d, a, b, c, e) VFN(void, (char*, int, int, int, int), o, 0x198, d)(VTHIS(o, 0x198, d), a, b, c, e)
-#define VRP(o, d) VFN(char*, (char*), o, 0x198, d)(VTHIS(o, 0x198, d))
-#define VINIT(o, tex, id, a, b, c) VFN(void, (char*, void*, int, int, int, int), o, 0x198, 0x10)(VTHIS(o, 0x198, 0x10), tex, id, a, b, c)
-#define BANK(s) VRP(s, 0x388)
-
-#define W (p + 0x10000 - 0x54f4)
-#define A(s, id) fn_802CE8B8(W, lbl_8034##s, id)
-#define CALC1() do { w = fn_802D2388() * 0.5f; h = fn_802D23D4() * 0.63f; } while (0)
-#define CALC2() do { w = fn_802D2388() * 0.7f; h = fn_802D23D4() * 0.63f; } while (0)
-// Size/position tail of a column layout: n columns, label x scale fk, y from the text height.
-#define TAIL(n, fk, dk) do { fn_802CF2AC(W, n); float fx = w * (fk); fn_802D3004(W, fx, fn_802D4064(W) * (dk) + F(F32, p, 0x2ec0)); } while (0)
-#define L1(dk) TAIL(1, 0.52f, dk)
-#define L1B(dk) TAIL(1, 0.5f, dk)
-#define L2() TAIL(2, 0.5f, 0.6f)
-
 // ppcdiff-run: PPC_POKE=0x80404F64=0x92300000,0x92300000=0,0x923003a0=0x92301000,0x923003e4=1,0x923003dc=0x92302000,0x92301004=0x17,0x923080b4=0xc
 // ppcdiff-run: PPC_POKE=0x80404F64=0x92300000,0x92300000=0,0x923003a0=0x92301000,0x923003e4=1,0x923003dc=0x92302000,0x92301004=0x17,0x923080b4=0xd
 // ppcdiff-run: PPC_POKE=0x80404F64=0x92300000,0x92300000=0,0x923003a0=0x92301000,0x923003e4=1,0x923003dc=0x92302000,0x92301004=0x17,0x923080b4=0xc,0x923003e4=2
-// Level info panel layout (the extras level list): the title/label ids shown depend on the
+struct Panel {                          // widget with a title, vptr at 0x198
+    char pad0[0x198];
+    VS1(a)
+    virtual void Init(void* tex, int id, int, int, int);                // 0x10
+    VS8(b) VS5(c)
+    virtual void SetSize(float w, float h);                             // 0x80
+    VS5(d)
+    virtual void SetScale(float x, float y);                            // 0xb0
+    VS8(e) VS1(f)
+    virtual void SetColor(float r, float g, float b, float a);          // 0x100
+    VS8(g) VS8(h) VS8(i) VS8(j) VS8(k) VS8(l) VS8(m) VS8(n) VS5(o)
+    virtual void SetActive(int on);                                     // 0x330
+    VS1(p)
+    virtual void Fade(int on, float time);                              // 0x340
+    VS1(q)
+    virtual void SetTitle(const char* text);                            // 0x350
+    virtual void SetTitleColor(float r, float g, float b, float a);     // 0x358
+    virtual void SetTitleFont(float size, float spacing, float scale);  // 0x360
+    virtual void SetTitleShadow(int, int, int, int);                    // 0x368
+    VS1(r)
+    virtual void LoadBank(const char* name);                            // 0x378
+    VS1(s)
+    virtual char* Bank();                                               // 0x388
+    VS8(t) VS8(u) VS6(v)
+    virtual void SetMargins(float, float, float, float);                // 0x440
+};
+struct Widget {
+    char pad0[0x19c];
+};
+struct ButtonList {                     // button icon + text table
+    char pad0[4];
+};
+struct InfoScreen : Panel {
+    char pad19c[4];
+    Widget frame;                       // 0x1a0
+    char pad33c[0x2b84];
+    F32 top;                            // 0x2ec0
+    char pad2ec4[0x4c];
+    Widget title;                       // 0x2f10
+    char pad30ac[0x2dc0];
+    char back[0x4ca0];                  // 0x5e6c
+    ButtonList list;                    // 0xab0c
+};
+struct Level {
+    char pad0[4];
+    S32 id;                             // 4
+};
+struct Player {
+    char pad0[0x60b4];
+    S32 form;                           // 0x60b4
+};
+struct Game {
+    char pad0[0x3a0];
+    GP(Level) level;                    // 0x3a0
+    char pad3a4[0x38];
+    GP(Player) players[2];              // 0x3dc
+    U32 playerCount;                    // 0x3e4
+    GP(Player) Get(U32 i) { if (i < playerCount) return players[i]; return 0; }
+};
+
+extern "C" {
+extern GP(Game) lbl_80404F64;
+void fn_802D32EC(Widget*, float, float, float, float);
+void fn_802CE57C(ButtonList*);
+void fn_802CED3C(ButtonList*, float, float, float);
+void fn_802CED24(ButtonList*, int, int, int, int);
+void fn_802CED50(ButtonList*, float);
+void fn_802CEC3C(ButtonList*, float, float, float, float);
+void fn_802CEC54(ButtonList*, float, float, float, float);
+void fn_802CED14(ButtonList*, float, float);
+void fn_802D30A8(ButtonList*, float, float);
+void fn_802CE8B8(ButtonList*, const char*, int);
+void fn_802CF2AC(ButtonList*, int);
+float fn_802D2388(void);
+float fn_802D23D4(void);
+float fn_802D4064(ButtonList*);
+void fn_802D3004(ButtonList*, float, float);
+void fn_802CF2C4(ButtonList*, int, void*, int, int);
+void fn_802CF37C(ButtonList*, int, float, float);
+void fn_802CF414(ButtonList*, int, float, float);
+void fn_802CF2B8(ButtonList*, float);
+void fn_802CEE34(ButtonList*, float, float, float, float);
+void fn_802C8A1C(char*, int, const char*, void*, int);
+void fn_802D31F4(Widget*, int);
+}
+
+// Control help panel layout (the extras level list): the title/label ids shown depend on the
 // current level; then the shared label bank, sprite strip and flags.
-extern "C" void fn_8004C9D4(char* p) {
-    char* s = p;
+extern "C" void fn_8004C9D4(InfoScreen* s) {
     float w, h;
-    VS(s, 0x378, lbl_8034CC00);
-    VINIT(s, BANK(s), 9, 0, 1, 1);
-    VF2(s, 0xb0, 0.5f, 0.5f);
-    VS(s, 0x350, lbl_8034DFB0);
-    VF3(s, 0x360, 48.0f, -4.0f, 0.5f);
-    VI4(s, 0x368, 1, 0xff, 2, 2);
-    VF4(s, 0x358, 0.82f, 0.48f, 0.14f, 1.0f);
-    VF4(s, 0x100, 0.0f, 0.0f, 0.0f, 0.0f);
-    VF4(s, 0x440, 0.0f, 0.0f, 0.0f, 40.0f);
-    fn_802D32EC(p + 0x2f10, 1.0f, 1.0f, 1.0f, 1.0f);
-    fn_802CE57C(W);
-    fn_802CED3C(W, 28.0f, -4.0f, 0.0f);
-    fn_802CED24(W, 1, 0xff, 2, 2);
-    fn_802CED50(W, 0.5f);
-    fn_802CEC3C(W, 0.87f, 0.66f, 0.24f, 1.0f);
-    fn_802CEC54(W, 0.87f, 0.66f, 0.24f, 1.0f);
-    fn_802CED14(W, 1.0f, 1.0f);
-    fn_802D30A8(W, 0.0f, 0.0f);
-    char* ps = 0;
-    if (F(S32, lbl_80404F64, 0x3e4) != 0) ps = F(GP(char), lbl_80404F64, 0x3dc);
-    switch (F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4)) {
+    s->LoadBank("shell\\gadgets.dbl");
+    s->Init(s->Bank(), 9, 0, 1, 1);
+    const char* title = "Control Information";
+    s->SetScale(0.5f, 0.5f);
+    s->SetTitle(title);
+    s->SetTitleFont(48.0f, -4.0f, 0.5f);
+    s->SetTitleShadow(1, 0xff, 2, 2);
+    s->SetTitleColor(0.82f, 0.48f, 0.14f, 1.0f);
+    s->SetColor(0.0f, 0.0f, 0.0f, 0.0f);
+    s->SetMargins(0.0f, 0.0f, 0.0f, 40.0f);
+    fn_802D32EC(&s->title, 1.0f, 1.0f, 1.0f, 1.0f);
+    fn_802CE57C(&s->list);
+    fn_802CED3C(&s->list, 28.0f, -4.0f, 0.0f);
+    fn_802CED24(&s->list, 1, 0xff, 2, 2);
+    fn_802CED50(&s->list, 0.5f);
+    fn_802CEC3C(&s->list, 0.87f, 0.66f, 0.24f, 1.0f);
+    fn_802CEC54(&s->list, 0.87f, 0.66f, 0.24f, 1.0f);
+    fn_802CED14(&s->list, 1.0f, 1.0f);
+    fn_802D30A8(&s->list, 0.0f, 0.0f);
+    Player* player = lbl_80404F64->Get(0);
+    switch (lbl_80404F64->level->id) {
     case 0x28:
-        CALC1(); A(DFC4, 0x120); A(DFD8, 0x119); L1(0.38f); break;
+        w = fn_802D2388() * 0.5f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802CE8B8(&s->list, "Turn/Pitch in Air", 0x120);
+        fn_802CE8B8(&s->list, "Jump/Glide", 0x119);
+        fn_802CF2AC(&s->list, 1);
+        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
+        break;
     case 0x21:
-        CALC1(); A(DFE4, 0x120); A(DFF0, 0x118); L1(0.38f); break;
+        w = fn_802D2388() * 0.5f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802CE8B8(&s->list, "Turn/Aim", 0x120);
+        fn_802CE8B8(&s->list, "Shoot", 0x118);
+        fn_802CF2AC(&s->list, 1);
+        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
+        break;
     case 0x29:
-        CALC1(); A(DFE4, 0x120); A(DFF8, 0x119); L1(0.36f); break;
+        w = fn_802D2388() * 0.5f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802CE8B8(&s->list, "Turn/Aim", 0x120);
+        fn_802CE8B8(&s->list, "Launch Flea", 0x119);
+        fn_802CF2AC(&s->list, 1);
+        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.36f + s->top);
+        break;
     case 9:
     case 0x25:
-        A(E004, 0x118); A(E014, 0x11a); A(E024, 0x119); A(DFC4, 0x120); A(E028, 0x11c);
-        fn_802CF2AC(W, 2); CALC2(); { float fx = w * 0.5f; fn_802D3004(W, fx, fn_802D4064(W) * 0.6f + F(F32, p, 0x2ec0)); } break;
+        fn_802CE8B8(&s->list, "Launch Stone", 0x118);
+        fn_802CE8B8(&s->list, "Brake/Back up", 0x11a);
+        fn_802CE8B8(&s->list, "Gas", 0x119);
+        fn_802CE8B8(&s->list, "Turn/Pitch in Air", 0x120);
+        fn_802CE8B8(&s->list, "Mana Boost", 0x11c);
+        fn_802CF2AC(&s->list, 2);
+        w = fn_802D2388() * 0.7f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+        break;
     case 0x1c:
-        CALC1(); A(E034, 0x119); A(E03C, 0x120); L1(0.38f); break;
+        w = fn_802D2388() * 0.5f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        fn_802CE8B8(&s->list, "Turn", 0x120);
+        fn_802CF2AC(&s->list, 1);
+        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
+        break;
     case 0x1d:
-        CALC1(); A(E034, 0x119); A(E044, 0x120); A(E028, 0x11c); L1(0.38f); break;
+        w = fn_802D2388() * 0.5f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        fn_802CE8B8(&s->list, "Turn/Move", 0x120);
+        fn_802CE8B8(&s->list, "Mana Boost", 0x11c);
+        fn_802CF2AC(&s->list, 1);
+        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
+        break;
     case 0x24:
-        A(E034, 0x119); A(E044, 0x120); A(E050, 0x118); A(E058, 0x117); A(E028, 0x11c);
-        fn_802CF2AC(W, 2); CALC2(); { float fx = w * 0.5f; fn_802D3004(W, fx, fn_802D4064(W) * 0.6f + F(F32, p, 0x2ec0)); } break;
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        fn_802CE8B8(&s->list, "Turn/Move", 0x120);
+        fn_802CE8B8(&s->list, "Attack", 0x118);
+        fn_802CE8B8(&s->list, "Grenade", 0x117);
+        fn_802CE8B8(&s->list, "Mana Boost", 0x11c);
+        fn_802CF2AC(&s->list, 2);
+        w = fn_802D2388() * 0.7f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+        break;
     case 0x23:
-        A(E034, 0x119); A(E044, 0x120); A(E050, 0x118); A(E060, 0x117); A(E028, 0x11c);
-        fn_802CF2AC(W, 2); CALC2(); { float fx = w * 0.5f; fn_802D3004(W, fx, fn_802D4064(W) * 0.6f + F(F32, p, 0x2ec0)); } break;
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        fn_802CE8B8(&s->list, "Turn/Move", 0x120);
+        fn_802CE8B8(&s->list, "Attack", 0x118);
+        fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
+        fn_802CE8B8(&s->list, "Mana Boost", 0x11c);
+        fn_802CF2AC(&s->list, 2);
+        w = fn_802D2388() * 0.7f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+        break;
     case 0x22:
-        CALC1(); A(E034, 0x119); A(E044, 0x120); A(E070, 0x118); L1(0.38f); break;
+        w = fn_802D2388() * 0.5f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        fn_802CE8B8(&s->list, "Turn/Move", 0x120);
+        fn_802CE8B8(&s->list, "Tongue Grab", 0x118);
+        fn_802CF2AC(&s->list, 1);
+        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
+        break;
     case 8:
-        A(E050, 0x118);
+        fn_802CE8B8(&s->list, "Attack", 0x118);
+        // fall through
     case 2:
     case 0x26:
     case 0x27:
-        CALC1(); A(E034, 0x119); A(E07C, 0x11a); A(E084, 0x120); L1(0.38f); break;
+        w = fn_802D2388() * 0.5f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        fn_802CE8B8(&s->list, "Duck", 0x11a);
+        fn_802CE8B8(&s->list, "Turn/Speed Control", 0x120);
+        fn_802CF2AC(&s->list, 1);
+        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
+        break;
     case 0x15:
-        CALC1(); A(E034, 0x119); A(E07C, 0x11a); A(E084, 0x120); A(E098, 0x11c); L1(0.36f); break;
+        w = fn_802D2388() * 0.5f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        fn_802CE8B8(&s->list, "Duck", 0x11a);
+        fn_802CE8B8(&s->list, "Turn/Speed Control", 0x120);
+        fn_802CE8B8(&s->list, "Juju hover", 0x11c);
+        fn_802CF2AC(&s->list, 1);
+        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.36f + s->top);
+        break;
     case 0x18:
-        A(E034, 0x119); A(E0A4, 0x117); A(E0AC, 0x120); A(E050, 0x118); fn_802CF2AC(W, 1); CALC1();
-        { float fx = w * 0.52f; fn_802D3004(W, fx, fn_802D4064(W) * 0.36f + F(F32, p, 0x2ec0)); } break;
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        fn_802CE8B8(&s->list, "Brake", 0x117);
+        fn_802CE8B8(&s->list, "Turn Left/Right", 0x120);
+        fn_802CE8B8(&s->list, "Attack", 0x118);
+        fn_802CF2AC(&s->list, 1);
+        w = fn_802D2388() * 0.5f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.36f + s->top);
+        break;
     case 0x1e:
     case 0x20:
-        A(E044, 0x120); A(E050, 0x118); A(E034, 0x119); A(E060, 0x117); A(E028, 0x11c);
-        fn_802CF2AC(W, 2); CALC2(); { float fx = w * 0.5f; fn_802D3004(W, fx, fn_802D4064(W) * 0.6f + F(F32, p, 0x2ec0)); } break;
+        fn_802CE8B8(&s->list, "Turn/Move", 0x120);
+        fn_802CE8B8(&s->list, "Attack", 0x118);
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
+        fn_802CE8B8(&s->list, "Mana Boost", 0x11c);
+        fn_802CF2AC(&s->list, 2);
+        w = fn_802D2388() * 0.7f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+        break;
     case 0x1f:
-        A(E044, 0x120); A(E050, 0x118); A(E034, 0x119); A(E028, 0x11c); CALC1(); L1(0.36f); break;
+        fn_802CE8B8(&s->list, "Turn/Move", 0x120);
+        fn_802CE8B8(&s->list, "Attack", 0x118);
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        fn_802CE8B8(&s->list, "Mana Boost", 0x11c);
+        w = fn_802D2388() * 0.5f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802CF2AC(&s->list, 1);
+        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.36f + s->top);
+        break;
     case 0x19:
     case 0x1a:
     case 0x1b:
-        A(E034, 0x119); A(E0BC, 0x117); A(E0C4, 0x120); A(E0D0, 0x118); A(E0D8, 0x11e); A(E0EC, 0x11d); A(E100, 0x121);
-        fn_802CF2AC(W, 2); CALC2(); { float fx = w * 0.5f; fn_802D3004(W, fx, fn_802D4064(W) * 0.6f + F(F32, p, 0x2ec0)); } break;
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        fn_802CE8B8(&s->list, "Grind", 0x117);
+        fn_802CE8B8(&s->list, "Turn/Brake", 0x120);
+        fn_802CE8B8(&s->list, "Grab", 0x118);
+        fn_802CE8B8(&s->list, "Drift Left In Air", 0x11e);
+        fn_802CE8B8(&s->list, "Drift Right In Air", 0x11d);
+        fn_802CE8B8(&s->list, "Turbo", 0x121);
+        fn_802CF2AC(&s->list, 2);
+        w = fn_802D2388() * 0.7f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+        break;
     case 0:
-        A(E060, 0x117); A(E108, 0x118); A(E034, 0x119); CALC1(); L1(0.36f); break;
+        fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
+        fn_802CE8B8(&s->list, "Use Weapon", 0x118);
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        w = fn_802D2388() * 0.5f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802CF2AC(&s->list, 1);
+        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.36f + s->top);
+        break;
     case 1:
     case 4:
-        A(E060, 0x117); A(E108, 0x118); A(E034, 0x119); A(E114, 0x11a); A(E118, 0x11c); A(E120, 0x121);
-        CALC2(); L2(); break;
+        fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
+        fn_802CE8B8(&s->list, "Use Weapon", 0x118);
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        fn_802CE8B8(&s->list, "Use", 0x11a);
+        fn_802CE8B8(&s->list, "Juju", 0x11c);
+        fn_802CE8B8(&s->list, "Ready Jibolba", 0x121);
+        w = fn_802D2388() * 0.7f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802CF2AC(&s->list, 2);
+        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+        break;
     case 3:
-        A(E060, 0x117); A(E108, 0x118); A(E034, 0x119); A(E118, 0x11c); CALC1(); L1B(0.36f); break;
+        fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
+        fn_802CE8B8(&s->list, "Use Weapon", 0x118);
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        fn_802CE8B8(&s->list, "Juju", 0x11c);
+        w = fn_802D2388() * 0.5f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802CF2AC(&s->list, 1);
+        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.36f + s->top);
+        break;
     case 5:
-        A(E060, 0x117); A(E108, 0x118); A(E034, 0x119); A(E118, 0x11c); A(E130, 0x11d); CALC1(); L1B(0.36f); break;
+        fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
+        fn_802CE8B8(&s->list, "Use Weapon", 0x118);
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        fn_802CE8B8(&s->list, "Juju", 0x11c);
+        fn_802CE8B8(&s->list, "Weapon Select", 0x11d);
+        w = fn_802D2388() * 0.5f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802CF2AC(&s->list, 1);
+        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.36f + s->top);
+        break;
     case 0x17:
-        if (F(S32, ps, 0x60b4) != 0xc) {
-            A(E060, 0x117); A(E108, 0x118); A(E034, 0x119); A(E114, 0x11a); A(E118, 0x11c); A(E130, 0x11d);
-            CALC2(); L2();
+        if (player->form != 0xc) {
+            fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
+            fn_802CE8B8(&s->list, "Use Weapon", 0x118);
+            fn_802CE8B8(&s->list, "Jump", 0x119);
+            fn_802CE8B8(&s->list, "Use", 0x11a);
+            fn_802CE8B8(&s->list, "Juju", 0x11c);
+            fn_802CE8B8(&s->list, "Weapon Select", 0x11d);
+            w = fn_802D2388() * 0.7f;
+            h = fn_802D23D4() * 0.63f;
+            fn_802CF2AC(&s->list, 2);
+            fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
         } else {
-            A(E140, 0x117); A(E148, 0x118); A(E148, 0x11a); A(E15C, 0x120); CALC1(); L1(0.38f);
+            fn_802CE8B8(&s->list, "Throw", 0x117);
+            fn_802CE8B8(&s->list, "Catch/Blue Magic", 0x118);
+            fn_802CE8B8(&s->list, "Catch/Blue Magic", 0x11a);
+            fn_802CE8B8(&s->list, "Move Left/Right", 0x120);
+            w = fn_802D2388() * 0.5f;
+            h = fn_802D23D4() * 0.63f;
+            fn_802CF2AC(&s->list, 1);
+            fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
         }
         break;
     case 7:
@@ -152,35 +345,54 @@ extern "C" void fn_8004C9D4(char* p) {
     case 0x12:
     case 0x13:
     case 0x16:
-        A(E060, 0x117); A(E108, 0x118); A(E034, 0x119); A(E114, 0x11a); A(E118, 0x11c); A(E130, 0x11d);
-        CALC2(); L2(); break;
+        fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
+        fn_802CE8B8(&s->list, "Use Weapon", 0x118);
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        fn_802CE8B8(&s->list, "Use", 0x11a);
+        fn_802CE8B8(&s->list, "Juju", 0x11c);
+        fn_802CE8B8(&s->list, "Weapon Select", 0x11d);
+        w = fn_802D2388() * 0.7f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802CF2AC(&s->list, 2);
+        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+        break;
     default:
-        A(E060, 0x117); A(E108, 0x118); A(E034, 0x119); A(E114, 0x11a); A(E118, 0x11c); A(E130, 0x11d); A(E120, 0x121);
-        CALC2(); L2(); break;
+        fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
+        fn_802CE8B8(&s->list, "Use Weapon", 0x118);
+        fn_802CE8B8(&s->list, "Jump", 0x119);
+        fn_802CE8B8(&s->list, "Use", 0x11a);
+        fn_802CE8B8(&s->list, "Juju", 0x11c);
+        fn_802CE8B8(&s->list, "Weapon Select", 0x11d);
+        fn_802CE8B8(&s->list, "Ready Jibolba", 0x121);
+        w = fn_802D2388() * 0.7f;
+        h = fn_802D23D4() * 0.63f;
+        fn_802CF2AC(&s->list, 2);
+        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+        break;
     }
-    VF2(s, 0x80, w, h);
-    fn_802CF2C4(W, 0x117, BANK(s), 0x16, -1);
-    fn_802CF2C4(W, 0x118, BANK(s), 0x18, -1);
-    fn_802CF2C4(W, 0x119, BANK(s), 0x17, -1);
-    fn_802CF2C4(W, 0x11a, BANK(s), 0x19, -1);
-    fn_802CF2C4(W, 0x11b, BANK(s), 0x1b, -1);
-    fn_802CF2C4(W, 0x11c, BANK(s), 0x1a, -1);
-    fn_802CF2C4(W, 0x11d, BANK(s), 0x1b, -1);
-    fn_802CF2C4(W, 0x11e, BANK(s), 0x1a, -1);
-    fn_802CF2C4(W, 0x120, BANK(s), 0x1d, -1);
-    fn_802CF2C4(W, 0x121, BANK(s), 0x1c, -1);
-    fn_802CF37C(W, 0x121, 1.4f, 0.8f);
-    fn_802CF414(W, 0x121, -10.0f, 0.0f);
-    fn_802CF37C(W, 0x11c, 1.4f, 0.8f);
-    fn_802CF414(W, 0x11c, -10.0f, 0.0f);
-    fn_802CF37C(W, 0x11d, 1.4f, 1.1f);
-    fn_802CF37C(W, 0x11e, 1.4f, 1.1f);
-    fn_802CF414(W, 0x11d, -10.0f, 0.0f);
-    fn_802CF414(W, 0x11e, -10.0f, 0.0f);
-    fn_802CF2B8(W, 10.0f);
-    fn_802CEE34(W, 4.0f, 4.0f, 4.0f, 4.0f);
-    fn_802C8A1C(p + 0x5e6c, 0, lbl_8034CFD4, BANK(s), 0x18);
-    fn_802D31F4(p + 0x1a0, 0x4e20);
-    VIF(s, 0x340, 0, 0.75f);
-    VI(s, 0x330, 1);
+    s->SetSize(w, h);
+    fn_802CF2C4(&s->list, 0x117, s->Bank(), 0x16, -1);
+    fn_802CF2C4(&s->list, 0x118, s->Bank(), 0x18, -1);
+    fn_802CF2C4(&s->list, 0x119, s->Bank(), 0x17, -1);
+    fn_802CF2C4(&s->list, 0x11a, s->Bank(), 0x19, -1);
+    fn_802CF2C4(&s->list, 0x11b, s->Bank(), 0x1b, -1);
+    fn_802CF2C4(&s->list, 0x11c, s->Bank(), 0x1a, -1);
+    fn_802CF2C4(&s->list, 0x11d, s->Bank(), 0x1b, -1);
+    fn_802CF2C4(&s->list, 0x11e, s->Bank(), 0x1a, -1);
+    fn_802CF2C4(&s->list, 0x120, s->Bank(), 0x1d, -1);
+    fn_802CF2C4(&s->list, 0x121, s->Bank(), 0x1c, -1);
+    fn_802CF37C(&s->list, 0x121, 1.4f, 0.8f);
+    fn_802CF414(&s->list, 0x121, -10.0f, 0.0f);
+    fn_802CF37C(&s->list, 0x11c, 1.4f, 0.8f);
+    fn_802CF414(&s->list, 0x11c, -10.0f, 0.0f);
+    fn_802CF37C(&s->list, 0x11d, 1.4f, 1.1f);
+    fn_802CF37C(&s->list, 0x11e, 1.4f, 1.1f);
+    fn_802CF414(&s->list, 0x11d, -10.0f, 0.0f);
+    fn_802CF414(&s->list, 0x11e, -10.0f, 0.0f);
+    fn_802CF2B8(&s->list, 10.0f);
+    fn_802CEE34(&s->list, 4.0f, 4.0f, 4.0f, 4.0f);
+    fn_802C8A1C(s->back, 0, "Back", s->Bank(), 0x18);
+    fn_802D31F4(&s->frame, 0x4e20);
+    s->Fade(0, 0.75f);
+    s->SetActive(1);
 }

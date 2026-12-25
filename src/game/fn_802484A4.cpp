@@ -1,136 +1,111 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_SEEDSTUB=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Lst { GP(char) head; GP(char) tail; };
+struct N { char pad[0x10]; U32 flags; };
+struct Draw {
+    GP(N) node;
+    char pad0[0x10 - 4];
+    GP(Draw) base;
+    char pad1[0x28 - 0x14];
+    GP(N) child;
+    char pad2[0x40 - 0x2c];
+    S32 mode;
+    GP(Draw) next;
+    GP(Draw) prev;
+};
+struct List;
 extern "C" {
-extern U32 lbl_80405BD0[1];
-int fn_80259998(void*);
-char* fn_80259990(void*);
-void fn_8023E5B8(void*, int, void*);
-void fn_8023E690(void*, void*);
-void fn_80248804(void*, void*, GP(char)*, int, void*);
-int fn_80248928(void*, void*, void*, GP(char)*, int, void*);
-void fn_80248BDC(void*, void*, GP(char)*, int);
+extern U32 lbl_80405BD0;
+Draw* fn_80259998(List*);   // empty
+Draw* fn_80259990(List*);   // first
+void fn_8023E5B8(Draw*, int, Draw*);
+void fn_8023E690(Draw*, Draw*);
+void fn_80248804(void*, N*, GP(Draw)*, int, List*);
+int fn_80248928(void*, N*, N*, GP(Draw)*, int, List*);
+void fn_80248BDC(void*, N*, GP(Draw)*, int);
 }
-static inline void Unlink(Lst* l, char* n)
+struct List {
+    GP(Draw) head;
+    GP(Draw) tail;
+    List() { head = 0; tail = 0; }
+    void Add(Draw* d)
+    {
+        Draw* r = fn_80259998(this);
+        if (r) {
+            tail = d;
+            head = d;
+            d->next = 0;
+            d->prev = 0;
+        } else {
+            d->next = r;
+            d->prev = tail;
+            tail->next = d;
+            tail = d;
+        }
+    }
+    Draw* Pop()
+    {
+        Draw* d = head;
+        if (d) {
+            head = d->next;
+            if (tail == d) tail = d->prev;
+            else d->next->prev = d->prev;
+            d->prev = 0;
+            d->next = 0;
+        }
+        return d;
+    }
+    Draw* Next(Draw* d) { if (d) return d->next; return head; }
+    void Remove(Draw* d)
+    {
+        if (d) {
+            if (head == d) head = d->next;
+            else d->prev->next = d->next;
+            if (tail == d) tail = d->prev;
+            else d->next->prev = d->prev;
+            d->prev = 0;
+            d->next = 0;
+        }
+    }
+    ~List() { while (fn_80259990(this)) Remove(fn_80259990(this)); }
+};
+static inline int Sorted(Draw* d) { int f = 1; if (!(d->node->flags & lbl_80405BD0)) f = 0; return f; }
+static inline void Bind(Draw* d, int mode, GP(Draw)* cur)
 {
-    if (l->head == n)
-        l->head = F(char*, n, 0x44);
-    else
-        F(char*, F(char*, n, 0x48), 0x44) = F(char*, n, 0x44);
-    if (l->tail == n)
-        l->tail = F(char*, n, 0x48);
-    else
-        F(char*, F(char*, n, 0x44), 0x48) = F(char*, n, 0x48);
-    F(int, n, 0x44) = 0;
-    F(int, n, 0x48) = 0;
+    if (d->mode != mode) {
+        fn_8023E5B8(d, mode, *cur);
+        d->mode = mode;
+    } else if (d->base != *cur) {
+        fn_8023E690(d, *cur);
+    }
+    *cur = d;
 }
-extern "C" void fn_802484A4(char* o, Lst* src, int mode)
+// Draws a list: opaque entries at once, the sorted ones and their children afterwards.
+extern "C" void fn_802484A4(void* o, List* src, int mode)
 {
-    struct { char* head; char* tail; char* cur; } LL;
-    LL.head = 0;
-    LL.tail = 0;
-    LL.cur = 0;
-    Lst* ll = (Lst*)&LL;
-    char* n = 0;
-    char* m;
-    while (1) {
-        n = src->head;
-        if (n) {
-            src->head = F(char*, n, 0x44);
-            if (src->tail == n)
-                src->tail = F(char*, n, 0x48);
-            else
-                F(char*, F(char*, n, 0x44), 0x48) = F(char*, n, 0x48);
-            F(int, n, 0x44) = 0;
-            F(int, n, 0x48) = 0;
-        }
-        m = n;
-        if (!m)
-            break;
-        int kind = (F(unsigned, F(char*, m, 0), 0x10) & lbl_80405BD0[0]) != 0;
-        if (kind) {
-            int empty = fn_80259998(ll);
-            if (empty) {
-                ll->tail = m;
-                LL.head = m;
-                F(int, m, 0x48) = 0;
-                F(int, m, 0x44) = 0;
-            } else {
-                F(int, m, 0x44) = empty;
-                F(char*, m, 0x48) = ll->tail;
-                F(char*, ll->tail, 0x44) = m;
-                ll->tail = m;
-            }
+    List l;
+    GP(Draw) cur = 0;
+    Draw* d;
+    while ((d = src->Pop()) != 0) {
+        if (Sorted(d)) {
+            l.Add(d);
         } else {
-            if (F(int, m, 0x40) != mode) {
-                fn_8023E5B8(m, mode, LL.cur);
-                F(int, m, 0x40) = mode;
-            } else if (F(char*, m, 0x10) != LL.cur)
-                fn_8023E690(m, LL.cur);
-            LL.cur = n;
-            if (F(void*, n, 0x28))
-                fn_80248804(o, F(void*, n, 0x28), &LL.cur, mode, ll);
+            Bind(d, mode, &cur);
+            if (d->child) fn_80248804(o, d->child, &cur, mode, &l);
         }
     }
-    m = LL.head;
-    while (m) {
-        char* next;
-        if (F(void*, m, 0x28)) {
-            if (fn_80248928(o, F(void*, m, 0), F(void*, m, 0x28), &LL.cur, mode, ll)) {
-                char* d = m;
-                if (m)
-                    next = F(char*, m, 0x44);
-                else
-                    next = LL.head;
-                if (d) {
-                    if (LL.head == d)
-                        LL.head = F(char*, d, 0x44);
-                    else
-                        F(char*, F(char*, d, 0x48), 0x44) = F(char*, d, 0x44);
-                    if (ll->tail == d)
-                        ll->tail = F(char*, d, 0x48);
-                    else
-                        F(char*, F(char*, d, 0x44), 0x48) = F(char*, d, 0x48);
-                    F(int, d, 0x44) = 0;
-                    F(int, d, 0x48) = 0;
-                }
-            } else {
-                if (m)
-                    next = F(char*, m, 0x44);
-                else
-                    next = LL.head;
-            }
+    d = l.head;
+    while (d) {
+        if (d->child && fn_80248928(o, d->node, d->child, &cur, mode, &l)) {
+            Draw* k = d;
+            d = l.Next(d);
+            l.Remove(k);
         } else {
-            if (m)
-                next = F(char*, m, 0x44);
-            else
-                next = LL.head;
+            d = l.Next(d);
         }
-        m = next;
     }
-    while ((n = LL.head) != 0) {
-        if (F(int, n, 0x40) != mode) {
-            fn_8023E5B8(n, mode, LL.cur);
-            F(int, n, 0x40) = mode;
-        } else if (F(char*, n, 0x10) != LL.cur)
-            fn_8023E690(n, LL.cur);
-        LL.cur = n;
-        if (F(void*, n, 0x28))
-            fn_80248BDC(o, F(void*, n, 0x28), &LL.cur, mode);
-        LL.head = F(char*, n, 0x44);
-        if (ll->tail == n)
-            ll->tail = F(char*, n, 0x48);
-        else
-            F(char*, F(char*, n, 0x44), 0x48) = F(char*, n, 0x48);
-        F(int, n, 0x48) = 0;
-        F(int, n, 0x44) = 0;
-    }
-    while (fn_80259990(ll)) {
-        char* x = fn_80259990(ll);
-        if (!x)
-            continue;
-        Unlink(ll, x);
+    while ((d = l.Pop()) != 0) {
+        Bind(d, mode, &cur);
+        if (d->child) fn_80248BDC(o, d->child, &cur, mode);
     }
 }

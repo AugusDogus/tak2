@@ -1,8 +1,46 @@
 #include "port/types.h"
-struct P8 { S32 a, b; };
-extern "C" P8 lbl_8036054C; extern "C" P8 lbl_80360554; extern "C" P8 lbl_8036055C;
-extern "C" char lbl_8036C490[]; extern "C" char lbl_8036C598[]; extern "C" char lbl_8036C580[];
-extern "C" F32 lbl_80360564[]; extern "C" F32 lbl_80360568[]; extern "C" F32 lbl_8036056C[]; extern "C" F32 lbl_80360570[];
-extern "C" const F32 lbl_80406F74;
-extern "C" void fn_80152D40(char*, int, char*);
-extern "C" char* fn_8011E7A4(char* p, int a, char* b) { fn_80152D40(p, a, b); PORT_F(GP(char), p, 4) = lbl_8036C490; PORT_F(GP(char), p, 0xf4) = lbl_8036C598; char* s = p + 0xf4; PORT_F(P8, s, 8) = lbl_8036054C; PORT_F(GP(char), s, 4) = p; PORT_F(GP(char), p, 0x104) = lbl_8036C580; s = p + 0x104; PORT_F(P8, s, 8) = lbl_80360554; PORT_F(GP(char), s, 4) = p; PORT_F(GP(char), p, 0x114) = lbl_8036C580; s = p + 0x114; PORT_F(P8, s, 8) = lbl_8036055C; PORT_F(GP(char), s, 4) = p; float g = lbl_80406F74; PORT_F(F32, p, 0x168) = lbl_80360568[0]; PORT_F(F32, p, 0x170) = g * lbl_8036056C[0]; PORT_F(F32, p, 0x174) = lbl_80360570[0]; PORT_F(F32, p, 0x178) = g; PORT_F(F32, p, 0x17c) = lbl_80360564[0]; PORT_F(F32, p, 0x164) = lbl_80360564[0]; PORT_F(F32, p, 0x16c) = g; return p; }
+extern "C" {
+extern char lbl_8036C490[];                   // vtable of this component
+extern char lbl_8036C598[], lbl_8036C580[];   // vtables of the two event handler classes
+extern const F32 lbl_80406F74;                // pi / 4
+}
+struct State;
+typedef void (State::*Handler)();
+// functors bound to a member function of the state; the two classes differ only in their vtable
+struct Functor {
+    GP(char) vt;
+    GP(State) owner;
+    Handler fn;
+};
+struct FunctorA : Functor { void Init(State* o, Handler f) { vt = lbl_8036C598; owner = o; fn = f; } };
+struct FunctorB : Functor { void Init(State* o, Handler f) { vt = lbl_8036C580; owner = o; fn = f; } };
+struct State {
+    S32 avatar;
+    GP(char) vt;
+    char p8[0xec];
+    FunctorA onA;
+    FunctorB onB, onC;
+    char p124[0x40];
+    F32 f164, f168, f16c, f170, f174, f178, f17c;
+    void A() asm("fn_8011EFE4");
+    void B() asm("fn_8011E8A0");
+    void C() asm("fn_8011E8AC");
+};
+extern "C" State* fn_80152D40(State*, int, char*);   // base component constructor
+// Component constructor: base, vtable, three event handlers bound to this and the tuning defaults.
+extern "C" State* fn_8011E7A4(State* p, int a, char* b)
+{
+    fn_80152D40(p, a, b);
+    p->vt = lbl_8036C490;
+    p->onA.Init(p, &State::A);
+    p->onB.Init(p, &State::B);
+    p->onC.Init(p, &State::C);
+    p->f164 = 5.0f;
+    p->f168 = -6.0f;
+    p->f16c = lbl_80406F74;
+    p->f170 = lbl_80406F74 * 0.5f;
+    p->f174 = 0.25f;
+    p->f178 = lbl_80406F74;
+    p->f17c = 5.0f;
+    return p;
+}

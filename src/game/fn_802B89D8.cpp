@@ -1,17 +1,13 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_ARGS=a2=2
+#include "port/types.h"
 struct E { S32 k; S32 b, c, a, e, g, d; };
-struct G { char pad[0x4c]; E t[1]; };
-extern "C" {
-extern char lbl_803DAE68[];
-extern S32 lbl_803DAF20;
-}
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" void fn_802B89D8(int idx, int k, int a, int b, int c, int d, int e, int g) {
+struct G { char pad[0x4c]; E t[3]; char p2[0xb8 - 0x4c - 3 * 0x1c]; S32 fb8; };
+extern "C" { extern G lbl_803DAE68; extern S32 lbl_803DAF20[]; }
+extern "C" void fn_802B89D8(int i, int k, int a, int b, int c, int d, int e, int g) {
     if (!k) {
-        if (F(int, lbl_803DAE68 + 0x4c, idx * 0x1c)) F(int, lbl_803DAE68, 0xb8) = 1;
-        F(int, lbl_803DAE68 + 0x4c, idx * 0x1c) = k;
+        if (lbl_803DAE68.t[i].k) lbl_803DAE68.fb8 = 1;
+        lbl_803DAE68.t[i].k = k;
         return;
     }
     if (!e) {
@@ -19,17 +15,13 @@ extern "C" void fn_802B89D8(int idx, int k, int a, int b, int c, int d, int e, i
         g = c;
         d = a;
     }
-    int off = idx * 0x1c;
-    if (F(int, lbl_803DAE68 + 0x4c, off) != k || F(int, lbl_803DAE68 + 0x58, off) != a ||
-        F(int, lbl_803DAE68 + 0x50, off) != b || F(int, lbl_803DAE68 + 0x54, off) != c ||
-        F(int, lbl_803DAE68 + 0x64, off) != d || F(int, lbl_803DAE68 + 0x5c, off) != e ||
-        F(int, lbl_803DAE68 + 0x60, off) != g)
-        lbl_803DAF20 = 1;
-    F(int, lbl_803DAE68 + 0x60, off) = g;
-    F(int, lbl_803DAE68 + 0x4c, off) = k;
-    F(int, lbl_803DAE68 + 0x58, off) = a;
-    F(int, lbl_803DAE68 + 0x50, off) = b;
-    F(int, lbl_803DAE68 + 0x54, off) = c;
-    F(int, lbl_803DAE68 + 0x64, off) = d;
-    F(int, lbl_803DAE68 + 0x5c, off) = e;
+    if (lbl_803DAE68.t[i].k != k || lbl_803DAE68.t[i].a != a || lbl_803DAE68.t[i].b != b || lbl_803DAE68.t[i].c != c || lbl_803DAE68.t[i].d != d || lbl_803DAE68.t[i].e != e || lbl_803DAE68.t[i].g != g)
+        lbl_803DAF20[0] = 1;
+    lbl_803DAE68.t[i].k = k;
+    lbl_803DAE68.t[i].a = a;
+    lbl_803DAE68.t[i].b = b;
+    lbl_803DAE68.t[i].c = c;
+    lbl_803DAE68.t[i].d = d;
+    lbl_803DAE68.t[i].e = e;
+    lbl_803DAE68.t[i].g = g;
 }

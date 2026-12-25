@@ -18,32 +18,33 @@
 // ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=0,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038e0=0x77,0x92106188=0,0x9210618c=0
 // ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=0,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038e4=0x77
 // ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0x42c80000,0x920038e0=0x77
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+struct Player;
+struct Clock { char p0[0x1c]; F32 dt; char p20[0x1c]; S32 running; };
+struct Skin { char p0[0xa]; S16 kind; };
+struct Model { char p0[0xf0]; GP(Skin) skin; char pf4[0x108 - 0xf4]; char anim[1]; };
+struct Motion { char p0[0x1b8]; S32 state; int Busy() { int r = 1; if (state == 0) r = 0; return r; } };
+struct Player {
+    char p0[0x34]; Vec3f pos; char p40[0x80 - 0x40]; GP(Model) model; char p84[0x210 - 0x84]; S32 life;
+    char p214[0x5bf8 - 0x214]; GP(Motion) motion; char p5bfc[0x6188 - 0x5bfc]; GP(char) burnA; GP(char) burnB;
+};
+struct Globals { char p0[0x2c]; GP(char) level; char p30[0x38e0 - 0x30]; S32 fire, tar, f38e8, thorn; };
+struct Comp {
+    GP(Player) player; char p4[0x2824 - 4]; S32 onSurface; S32 f2828; S32 surface; char p2830[0x296c - 0x2830]; S32 cur; F32 timer;
+    void Tick(float dt) { timer -= dt; }
+};
 extern "C" {
-extern char lbl_803D525C[];              // frame clock (+0x1c frame time, +0x3c running flag)
-extern char lbl_8035D40C[];              // animation name
-extern char* lbl_80404F64;               // game globals
+extern Clock lbl_803D525C;
+extern Globals* lbl_80404F64;
 int fn_80083270(char* o, Vec3f* p);
-void fn_80115880(void*, float);          // change the player's health by an amount
-int fn_80115E5C(char*, char*, float);    // play an animation on the player
-void fn_801187FC(char*, int, int, int, int, int);   // hit reaction
-void fn_80138A7C(void*);
-void fn_80138B2C(char*);
+void fn_80115880(Player*, float);          // change the player's health by an amount
+int fn_80115E5C(Player*, const char*, float);    // play an animation on the player
+void fn_801187FC(Player*, int, int, int, int, int);   // hit reaction
+void fn_80138A7C(Comp*);
+void fn_80138B2C(Comp*);
 void fn_8028741C(char*, int);            // effect on/off
-unsigned fn_802AFFB4(char*);
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Divf(float a, float b)
-{
-    volatile float r = a / b;
-    return r;
+int fn_802AFFB4(char*);
 }
 // Hazard-surface tick of a player component (s; *s = player). While the player stands on a surface (s+0x2824) its
 // surface id (s+0x282c) is tracked in s+0x296c with a countdown s+0x2970 (restarted from 0 on a change). When the
@@ -51,85 +52,56 @@ static inline float Divf(float a, float b)
 // burn; both effects on), +0x38e4 drains health and calls fn_80138A7C, +0x38ec hurts when the player's state is 0;
 // any other surface parks the countdown at a huge value. On leaving a surface the burn effects are switched off, or
 // fn_80138B2C for the drain surface.
-extern "C" void fn_80138770(char* s)
+extern "C" void fn_80138770(Comp* s)
 {
-    if (F(S32, lbl_803D525C, 0x3c) == 0)
-        return;
-    int prev = F(S32, s, 0x296c);
-    if (F(S32, s, 0x2824) != 0) {
-        if (F(S32, s, 0x282c) != prev) {
-            F(S32, s, 0x296c) = F(S32, s, 0x282c);
-            F(F32, s, 0x2970) = 0.0f;
+    if (!lbl_803D525C.running) return;
+    int prev = s->cur;
+    if (s->onSurface) {
+        if (s->surface != prev) {
+            s->cur = s->surface;
+            s->timer = 0.0f;
         }
-        float t = F(F32, s, 0x2970) - F(F32, lbl_803D525C, 0x1c);
-        F(F32, s, 0x2970) = t;
-        if (!OGt(t, 0.0f)) {
-            char* g = lbl_80404F64;
-            int id = F(S32, s, 0x296c);
-            if (id == F(S32, g, 0x38e0)) {
-                char* pl = F(GP(char), s, 0);
-                if (!(F(S32, pl, 0x210) > 2)) {
-                    bool safe = false;
-                    if (F(GP(char), g, 0x2c) != 0) {
-                        PORT_TEMP(Vec3f, p)(F(F32, pl, 0x34), F(F32, pl, 0x38), F(F32, pl, 0x3c));
-                        if (fn_80083270(F(GP(char), g, 0x2c), &p) == 1)
-                            safe = true;
+        s->Tick(lbl_803D525C.dt);
+        if (!(s->timer > 0.0f)) {
+            if (s->cur == lbl_80404F64->fire) {
+                if (s->player->life <= 2) {
+                    if (lbl_80404F64->level) {
+                        PORT_TEMP(Vec3f, p)(s->player->pos);
+                        if (fn_80083270(lbl_80404F64->level, &p) == 1) goto out;
                     }
-                    if (!safe) {
-                        pl = F(GP(char), s, 0);
-                        char* m = F(GP(char), pl, 0x80);
-                        int kind = F(S16, F(GP(char), m, 0xf0), 0xa);
-                        if (kind != 0x300 && kind != 0x200) {
-                            float div;
-                            if (F(S32, F(GP(char), pl, 0x5bf8), 0x1b8) == 0xc) {
-                                div = 20.0f;
-                                if (fn_802AFFB4(m + 0x108) == 8)
-                                    fn_80115E5C(F(GP(char), s, 0), lbl_8035D40C, 1.0f);
-                            } else {
-                                fn_801187FC(pl, 0x2300, 0, 1, 0, 1);
-                                div = 1.0f;
-                            }
-                            fn_80115880(F(GP(char), s, 0), Mulf(Divf(-1.0f, div), F(F32, lbl_803D525C, 0x1c)));
-                            char* e = F(GP(char), F(GP(char), s, 0), 0x6188);
-                            if (e != 0)
-                                fn_8028741C(e, 1);
-                            e = F(GP(char), F(GP(char), s, 0), 0x618c);
-                            if (e != 0)
-                                fn_8028741C(e, 1);
+                    if (s->player->model->skin->kind != 0x300 && s->player->model->skin->kind != 0x200) {
+                        float div;
+                        if (s->player->motion->state == 0xc) {
+                            div = 20.0f;
+                            if (fn_802AFFB4(s->player->model->anim) == 8) fn_80115E5C(s->player, "hit_grunt", 1.0f);
+                        } else {
+                            fn_801187FC(s->player, 0x2300, 0, 1, 0, 1);
+                            div = 1.0f;
                         }
+                        fn_80115880(s->player, -1.0f / div * lbl_803D525C.dt);
+                        if (s->player->burnA) fn_8028741C(s->player->burnA, 1);
+                        if (s->player->burnB) fn_8028741C(s->player->burnB, 1);
                     }
                 }
-            } else if (id == F(S32, g, 0x38e4)) {
-                char* pl = F(GP(char), s, 0);
-                if (!(F(S32, pl, 0x210) > 2)) {
-                    fn_80115880(pl, F(F32, lbl_803D525C, 0x1c) * -10.0f);
+            } else if (s->cur == lbl_80404F64->tar) {
+                if (s->player->life <= 2) {
+                    fn_80115880(s->player, lbl_803D525C.dt * -10.0f);
                     fn_80138A7C(s);
-                    fn_80115E5C(F(GP(char), s, 0), lbl_8035D40C, 1.0f);
+                    fn_80115E5C(s->player, "hit_grunt", 1.0f);
                 }
-            } else if (id == F(S32, g, 0x38ec)) {
-                char* pl = F(GP(char), s, 0);
-                if (!(F(S32, pl, 0x210) > 2) && F(S32, F(GP(char), pl, 0x5bf8), 0x1b8) == 0) {
-                    fn_801187FC(pl, 0x2300, 0, 1, 0, 1);
-                    fn_80115880(F(GP(char), s, 0), F(F32, lbl_803D525C, 0x1c) * -0.3333333432674408f);
+            } else if (s->cur == lbl_80404F64->thorn) {
+                if (s->player->life <= 2 && !s->player->motion->Busy()) {
+                    fn_801187FC(s->player, 0x2300, 0, 1, 0, 1);
+                    fn_80115880(s->player, lbl_803D525C.dt * -0.33333334f);
                 }
-            } else {
-                F(U32, s, 0x2970) = 0x7f7f0906;      // about 3.39e38: never fires again on this surface
-            }
+            } else s->timer = 3.39e38f;
         }
-    } else {
-        F(S32, s, 0x296c) = -1;
-    }
-    if (F(S32, s, 0x296c) != prev) {
-        char* g = lbl_80404F64;
-        if (prev == F(S32, g, 0x38e0)) {
-            char* e = F(GP(char), F(GP(char), s, 0), 0x6188);
-            if (e != 0)
-                fn_8028741C(e, 0);
-            e = F(GP(char), F(GP(char), s, 0), 0x618c);
-            if (e != 0)
-                fn_8028741C(e, 0);
-        } else if (prev == F(S32, g, 0x38e4)) {
-            fn_80138B2C(s);
-        }
+    } else s->cur = -1;
+out:
+    if (s->cur != prev) {
+        if (prev == lbl_80404F64->fire) {
+            if (s->player->burnA) fn_8028741C(s->player->burnA, 0);
+            if (s->player->burnB) fn_8028741C(s->player->burnB, 0);
+        } else if (prev == lbl_80404F64->tar) fn_80138B2C(s);
     }
 }

@@ -1,39 +1,41 @@
+#include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern const float lbl_80384124[];
-extern const float lbl_80384128[];
-extern float lbl_80406F68[];
+extern F32 lbl_80406F68;
 float fn_8018C24C(float, float);
 float fn_8018D424(float);
 float fn_8018D25C(float);
-Vec3f* fn_801B6B30(void*, float);
 void fn_802A3DD8(void*, float, Vec3f*);
 }
-extern "C" void fn_802A470C(char* o, float dt)
+struct Arc { S32 ok, i4, i8; Vec3f from; Vec3f vel; F32 accel, f28, time; Vec3f to; };
+extern "C" Vec3f* fn_801B6B30(Arc*, float);
+struct O { char pad[0x28]; GP(Arc) arc; F32 radius; F32 step; GP(char) recs; S32 cap; S32 cur; };
+static inline float Atan2(float y, float x)
 {
-    F(int, o, 0x3c) = 0;
-    Vec3f* src = &F(Vec3f, F(char*, o, 0x28), 0x18);
-    Vec3f c0 = *src;
-    float ang;
-    if (c0.z == lbl_80384124[0]) {
-        if (c0.x == lbl_80384124[0])
-            ang = lbl_80384124[0];
-        else if (c0.x > lbl_80384124[0])
-            ang = lbl_80406F68[0] * lbl_80384128[0];
-        else
-            ang = -lbl_80406F68[0] * lbl_80384128[0];
-    } else
-        ang = fn_8018C24C(c0.x, c0.z);
-    float s = fn_8018D424(ang);
-    float c = fn_8018D25C(ang);
-    float r = F(float, o, 0x2c);
-    Vec3f a(c * r, lbl_80384124[0], s * -r);
-    float t = lbl_80384124[0];
-    while (F(int, o, 0x3c) < F(int, o, 0x38) - 1) {
-        Vec3f v = *fn_801B6B30(F(void*, o, 0x28), t);
-        Vec3f d = v - a;
-        fn_802A3DD8(o, dt, &d);
-        t += F(float, o, 0x30);
+    if (x == 0.0f) {
+        if (y == 0.0f) return 0.0f;
+        if (y > 0.0f) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
     }
+    return fn_8018C24C(y, x);
+}
+static inline float Yaw(const Vec3f& d) { return Atan2(d.x, d.z); }
+extern "C" void fn_802A470C(O* o, float dt)
+{
+    o->cur = 0;
+    Vec3f dir = o->arc->vel;
+    float a = Yaw(dir);
+    float s = fn_8018D424(a);
+    float c = fn_8018D25C(a);
+    Vec3f side(c * o->radius, 0.0f, s * -o->radius);
+    Vec3f seg[2];
+    float t = 0.0f;
+    while (o->cur < o->cap - 1) {
+        Vec3f p = *fn_801B6B30(o->arc, t);
+        seg[0] = p - side;
+        seg[1] = p + side;
+        fn_802A3DD8(o, dt, seg);
+        t += o->step;
+    }
+
 }

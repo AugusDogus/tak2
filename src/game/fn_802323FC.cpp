@@ -1,74 +1,108 @@
 // ppcdiff-run: PPC_CMPVALS=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-char* fn_80232684(void*, void*);
-void fn_80232AB4(void*, void*);
-int fn_8021E284(void*, void*, void*);
-}
-static inline void Release(char* x)
-{
-    char* c = F(char*, x, 0);
-    if (c && F(int, x, 0xc)) {
-        if (F(int, x, 0xc) == F(int, c, 0x18)) {
-            int g = (F(int, x, 0xc) & 0x7fffffff) + 1;
-            F(int, c, 0x18) = g;
-            if (g < 0)
-                F(int, c, 0x18) = 0;
+#include "port/types.h"
+#include "math/vec.h"
+struct Pool {
+    GP(char) base;
+    S32 p4, p8;
+    U32 lo;
+    S32 p10;
+    U32 cur;
+    S32 id;
+    bool Locked() const { return id < 0; }
+    bool Owns(int k) const { return Locked() && k == id; }
+    int Lock()
+    {
+        if (Locked()) return 0;
+        id |= 0x80000000;
+        return id;
+    }
+    void Unlock(int k)
+    {
+        if (k == id) {
+            id = (k & 0x7fffffff) + 1;
+            if (id < 0) id = 0;
         }
     }
-}
-extern "C" int fn_802323FC(char* o)
-{
-    char* x = o + 0x774;
-    char* h = F(char*, o, 0x58);
-    Release(x);
-    F(char*, x, 0) = h;
-    F(int, x, 0xc) = 0;
-    int g2 = F(int, h, 0x18);
-    if (g2 >= 0) {
-        g2 = g2 | 0x80000000;
-        F(int, h, 0x18) = g2;
-        F(int, x, 0xc) = g2;
-    } else
-        F(int, x, 0xc) = 0;
-    char* c2 = F(char*, x, 0);
-    F(int, x, 4) = 0;
-    if (F(int, x, 0xc) == F(int, c2, 0x18))
-        F(int, c2, 0x14) = F(int, c2, 8);
-    F(int, x, 0x14) = 0;
-    F(int, x, 0x10) = 0;
-    if (F(int, o, 0x6c) == 0 && F(int, x, 4) == 0) {
-        do {
-            char* n = fn_80232684(o, o + 0x30);
-            if (!n) {
-                F(int, o, 0x6c) = 1;
-                return 0;
-            }
-            fn_80232AB4(o, n);
-            char* p = n + 0x28;
-            int k = fn_8021E284(p, o, o + 0xc);
-            float st = F(float, o, 0x3c);
-            switch (k) {
-            case 0: F(float, o, 0x30) = F(float, o, 0x30) + st; break;
-            case 1: F(float, o, 0x34) = F(float, o, 0x34) + st; break;
-            case 2: F(float, o, 0x38) = F(float, o, 0x38) + st; break;
-            case 3: F(float, o, 0x30) = F(float, o, 0x30) - st; break;
-            case 4: F(float, o, 0x34) = F(float, o, 0x34) - st; break;
-            case 5: F(float, o, 0x38) = F(float, o, 0x38) - st; break;
-            }
-            float dx = F(float, o, 0xc) - F(float, p, 0);
-            float dy = F(float, o, 0x10) - F(float, p, 4);
-            float dz = F(float, o, 0x14) - F(float, p, 8);
-            float r = F(float, p, 0xc);
-            int ok = 0;
-            float ax = dx < 0 ? -dx : dx;
-            float ay = dy < 0 ? -dy : dy;
-            float az = dz < 0 ? -dz : dz;
-            if (!(ax > r))
-                if (!(ay > r))
-                    ok = az <= r;
-            F(int, o, 0x6c) = ok;
-        } while (!F(int, o, 0x6c) && F(int, x, 4) == 0);
+    void Reset(int k) { if (k == id) cur = p8; }
+};
+struct Reg {
+    GP(Pool) pool;
+    S32 count;
+    GP(void) last;
+    S32 id;
+    S32 p10, p14;
+    void Attach(Pool* p)
+    {
+        if (pool && id) pool->Unlock(id);
+        pool = p;
+        id = 0;
+        if (!pool->Owns(id)) id = pool->Lock();
     }
-    return F(int, x, 4);
+    void Clear()
+    {
+        count = 0;
+        pool->Reset(id);
+        p10 = 0;
+        p14 = 0;
+    }
+    int Count() const { return count; }
+};
+static inline Vec3f Abs(const Vec3f& v) { return Vec3f(__builtin_fabsf(v.x), __builtin_fabsf(v.y), __builtin_fabsf(v.z)); }
+struct Box {
+    Vec3f c;
+    F32 h;
+    bool Contains(const Vec3f& p) const
+    {
+        Vec3f a = Abs(p - c);
+        return !(a.x > h) && !(a.y > h) && a.z <= h;
+    }
+};
+static inline void AddX(Vec3f& v, const F32& d) { v.x += d; }
+static inline void AddY(Vec3f& v, const F32& d) { v.y += d; }
+static inline void AddZ(Vec3f& v, const F32& d) { v.z += d; }
+static inline void SubX(Vec3f& v, const F32& d) { v.x -= d; }
+static inline void SubY(Vec3f& v, const F32& d) { v.y -= d; }
+static inline void SubZ(Vec3f& v, const F32& d) { v.z -= d; }
+struct Cell { char pad[0x28]; Box box; };
+struct O {
+    Vec3f from, to;
+    char pad18[0x18];
+    Vec3f pos;
+    F32 step;
+    char pad40[0x18];
+    GP(Pool) pool;
+    char pad5c[0x10];
+    S32 done;
+    char pad70[0x774 - 0x70];
+    Reg found;
+};
+extern "C" {
+Cell* fn_80232684(O*, Vec3f*);
+void fn_80232AB4(O*, Cell*);
+int fn_8021E284(Box*, Vec3f*, Vec3f*);
+}
+// Walks the octree cells along the segment until one has entries or the end point is reached.
+extern "C" int fn_802323FC(O* o)
+{
+    Reg* r = &o->found;
+    r->Attach(o->pool);
+    r->Clear();
+    while (!o->done && !o->found.Count()) {
+        Cell* n = fn_80232684(o, &o->pos);
+        if (!n) {
+            o->done = 1;
+            return 0;
+        }
+        fn_80232AB4(o, n);
+        switch (fn_8021E284(&n->box, &o->from, &o->to)) {
+        case 0: AddX(o->pos, o->step); break;
+        case 3: SubX(o->pos, o->step); break;
+        case 1: AddY(o->pos, o->step); break;
+        case 4: SubY(o->pos, o->step); break;
+        case 2: AddZ(o->pos, o->step); break;
+        case 5: SubZ(o->pos, o->step); break;
+        }
+        o->done = n->box.Contains(o->to);
+    }
+    return o->found.Count();
 }

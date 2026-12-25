@@ -22,70 +22,57 @@
 // ppcdiff-run: PPC_RET=fn_802AB650=1 PPC_POKE=0x803D5298=0
 // ppcdiff-run: PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct Game { char pad[0x3fc]; F32 fadeA; F32 pad400; F32 fadeB; void SetScale(float s) { fadeB = s; fadeA = s; } };
 extern "C" {
-extern GP(char) lbl_80404F64;
-extern float lbl_803471F4[], lbl_803471F8[], lbl_803471FC[], lbl_80347200[], lbl_80347204[], lbl_80347208[];
+extern GP(Game) lbl_80404F64;
 int fn_802AB650(void*, void*);
 }
-struct TimeCtl {
-    char pad[0x28];
-    F32 dt;          // +0x28
-    char pad2[0x10];
-    S32 mode;          // +0x3c: 0 off, 1 slowed, 2 sped up, 3 normal
-    S32 power;         // +0x40
-};
-extern "C" TimeCtl lbl_803D525C;
-
-// Undo the current time scaling.
-static inline void Restore(TimeCtl* t) {
-    switch (t->mode) {
-    case 0:
-        t->dt = lbl_803471F4[0];
-        break;
-    case 1:
-        for (int k = 0; k < t->power; k++) t->dt += t->dt;
-        break;
-    case 2:
-        if (t->power > 0) {
-            float dt = t->dt;
-            for (int k = 0; k < t->power; k++) dt *= lbl_803471F8[0];
-            t->dt = dt;
+// Frame clock: SetMode undoes the scaling of the old mode, then enters the new one.
+struct Fade {
+    char pad[0x28]; F32 level; char pad2c[0x3c - 0x2c]; S32 mode; S32 steps;
+    void SetMode(int m, int n = 0)
+    {
+        switch (mode) {
+        case 0: level = 0.017f; break;
+        case 1: for (int i = 0; i < steps; i++) level = level * 2.0f; break;
+        case 2: for (int i = 0; i < steps; i++) level = level * 0.5f; break;
         }
-        break;
+        switch (m) {
+        case 3: mode = 3; break;
+        case 0: mode = 0; level = 0.0f; break;
+        case 1: { mode = 1; int k = steps = n; for (int i = 0; i < k; i++) level = level * 0.5f; break; }
+        case 2: { mode = 2; int k = steps = n; for (int i = 0; i < k; i++) level = level * 2.0f; break; }
+        }
     }
-}
-
-static inline void Slow(TimeCtl* t, int n) {
-    Restore(t);
-    t->mode = 1;
-    t->power = n;
-    float dt = t->dt;
-    for (int k = 0; k < n; k++) dt *= lbl_803471F8[0];
-    t->dt = dt;
-}
-
-static inline void SetScale(float s) {
-    char* g = lbl_80404F64;
-    F(float, g, 0x3fc) = s;
-    F(float, g, 0x404) = s;
-}
+};
+extern "C" Fade lbl_803D525C;
 
 // Script (level): slow motion. Levels 1..4 halve the time step 4..1 times (scale 1/16..1/2);
 // anything else restores normal speed.
-extern "C" void fn_80025A4C(char* a, void* b) {
+extern "C" void fn_80025A4C(char* a, void* b)
+{
     int n = fn_802AB650(a, b);
-    TimeCtl* t = &lbl_803D525C;
-    if (t->mode == 0) return;
+    if (lbl_803D525C.mode == 0) return;
     switch (n) {
-    case 1: Slow(t, 4); SetScale(lbl_803471FC[0]); break;
-    case 2: Slow(t, 3); SetScale(lbl_80347200[0]); break;
-    case 3: Slow(t, 2); SetScale(lbl_80347204[0]); break;
-    case 4: Slow(t, 1); SetScale(lbl_803471F8[0]); break;
+    case 1:
+        lbl_803D525C.SetMode(1, 4);
+        lbl_80404F64->SetScale(0.0625f);
+        break;
+    case 2:
+        lbl_803D525C.SetMode(1, 3);
+        lbl_80404F64->SetScale(0.125f);
+        break;
+    case 3:
+        lbl_803D525C.SetMode(1, 2);
+        lbl_80404F64->SetScale(0.25f);
+        break;
+    case 4:
+        lbl_803D525C.SetMode(1, 1);
+        lbl_80404F64->SetScale(0.5f);
+        break;
     default:
-        Restore(t);
-        t->mode = 3;
-        SetScale(lbl_80347208[0]);
+        lbl_803D525C.SetMode(3);
+        lbl_80404F64->SetScale(1.0f);
         break;
     }
 }

@@ -1,92 +1,88 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_ARGS=a1=1
 // ppcdiff-run: PPC_ARGS=a1=2
-struct Pair { S32 a, b; };
-struct Pool { GP(char) base; S32 p4, p8; U32 cur; S32 p10; U32 lim; };
-struct L { GP(Pool) pool; char pad[4]; U32 p8; U32 pc; char pad2[4]; S32 grow; S32 count; S32 cap; GP(Pair) arr; };
-struct O { char pad[0x14]; GP(L) l; };
-extern "C" void* __builtin_vec_new(unsigned);
-extern "C" int fn_8023723C(O* o, int a, int b)
-{
-    if (a >= 0 && b >= 0 && a != b) {
-        int lo;
-        int hi;
-        if (a < b) {
-            lo = a;
-            hi = b;
-        } else {
-            lo = b;
-            hi = a;
-        }
-        L* l = o->l;
-        int n = l->count;
-        int i = 0;
-        Pair* p = l->arr;
-        while (i < n) {
-            if (lo == p->a && hi == p->b)
-                return i;
-            i++;
-            p++;
-        }
-        int d = l->count + 1 - l->cap;
-        int ok = 1;
-        if (d > 0) {
-            Pool* pool = l->pool;
-            if (pool == 0) {
-                int g = l->grow;
-                int cap = l->cap;
-                if (g < d) {
-                    int t = g;
-                    do {
-                        g += t;
-                    } while (g < d);
-                }
-                int newcap = cap + g;
-                Pair* np = (Pair*)__builtin_vec_new(newcap * 8);
-                ok = 0;
-                if (np) {
-                    int k = 0;
-                    Pair* q = np;
-                    int off = 0;
-                    while (k < l->cap) {
-                        Pair* s = (Pair*)((char*)l->arr + off);
-                        k++;
-                        off += 8;
-                        *q = *s;
-                        q++;
-                    }
-                    if (l->arr)
-                        delete[] l->arr;
-                    l->arr = np;
-                    ok = 1;
-                    l->cap = newcap;
-                }
+#include "port/types.h"
+// Growable array that lives in an arena (bump allocator) or on the heap. Proved by fn_80230BC0.
+struct Arena {
+    GP(char) base;
+    S32 p4, p8;
+    U32 cur;
+    S32 last;
+    U32 end;
+};
+template <class E> struct ArenaArray {
+    GP(Arena) pool;
+    S32 prev;
+    U32 top, end;
+    S32 vt;
+    S32 grow, count, cap;
+    GP(E) data;
+    int Count() const { return count; }
+    E& At(int i) { return data[i]; }
+    char* Extend(int size)
+    {
+        Arena* p = pool;
+        unsigned old = p->cur;
+        unsigned top1 = old + size;
+        if (top1 >= p->end) return 0;
+        p->cur = top1;
+        top = p->cur;
+        end = p->cur;
+        return p->base + old;
+    }
+    bool Resize(int n)
+    {
+        E* nd = new E[n];
+        if (!nd) return false;
+        for (int i = 0; i < cap; i++) nd[i] = data[i];
+        if (data) operator delete[](data);
+        data = nd;
+        cap = n;
+        return true;
+    }
+    bool ExtendBy(int extra)
+    {
+        if (!Extend(extra * sizeof(E))) return false;
+        cap += extra;
+        return true;
+    }
+    E* Alloc(int n)
+    {
+        int extra = n + count - cap;
+        if (extra > 0) {
+            if (!pool) {
+                int add = grow;
+                while (add < extra) add += grow;
+                if (!Resize(cap + add)) return 0;
             } else {
-                unsigned start = pool->cur;
-                unsigned lim = pool->lim;
-                char* ptr;
-                if (start + d * 8 < lim) {
-                    pool->cur = start + d * 8;
-                    l->p8 = start + d * 8;
-                    l->pc = pool->cur;
-                    ptr = pool->base + start;
-                } else
-                    ptr = 0;
-                if (ptr == 0)
-                    ok = 0;
-                else {
-                    l->cap += d;
-                    ok = 1;
-                }
+                if (!ExtendBy(extra)) return 0;
             }
         }
-        if (ok) {
-            Pair* e = l->arr + l->count;
-            l->count++;
-            e->b = hi;
-            e->a = lo;
-            return n;
-        }
+        E* d = data + count;
+        count += n;
+        return d;
     }
-    return -1;
+};
+struct Pair { S32 a, b; };
+struct O { char pad[0x14]; GP(ArenaArray<Pair>) edges; };
+// Index of the edge a-b in the edge list, appended when it is new; -1 for a bad edge.
+extern "C" int fn_8023723C(O* o, int a, int b)
+{
+    if (a < 0 || b < 0 || a == b) return -1;
+    int lo, hi;
+    if (a < b) {
+        lo = a;
+        hi = b;
+    } else {
+        lo = b;
+        hi = a;
+    }
+    int n = o->edges->count;
+    for (int i = 0; i < n; i++) {
+        if (lo == o->edges->data[i].a && hi == o->edges->data[i].b) return i;
+    }
+    Pair* e = o->edges->Alloc(1);
+    if (!e) return -1;
+    e->a = lo;
+    e->b = hi;
+    return n;
 }

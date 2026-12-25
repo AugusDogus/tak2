@@ -1,10 +1,56 @@
 #include "port/types.h"
-struct Arr { GP(S32) d; S32 n; S32 cap; S32 grow; S32 a; S32 b; void Init() { d = PORT_NEW_ARR(S32, 8); grow = 8; n = 0; cap = 8; a = 0; b = 0; } };
-extern "C" char lbl_80369E98[];
-extern "C" char lbl_80369E78[];
-extern "C" char lbl_80369DA8[];
-extern "C" char lbl_80369F40[];
-extern "C" char lbl_803C5E3C[];
-extern "C" void fn_801E43F0(char*, char*);
-extern "C" void fn_80086240(char*, int);
-extern "C" char* fn_80092A8C(char* p) { fn_801E43F0(p, lbl_803C5E3C); PORT_F(GP(char), p, 0x190) = lbl_80369E98; PORT_F(GP(char), p, 0x1ac) = lbl_80369E78; PORT_F(GP(char), p, 0x4ac) = lbl_80369DA8; PORT_F(GP(char), p, 0x30) = lbl_80369F40; fn_80086240(p + 0x5cc, 0); { Arr* arr = PORT_NEW(Arr); if (arr) arr->Init(); PORT_F(GP(Arr), p, 0x7a4) = arr; }   /* game heap (the original new Arr) */ PORT_F(S32, p, 0x7a8) = 0; PORT_F(S32, p, 0x7c0) = 3; PORT_F(S32, p, 0x7ac) = 0; PORT_F(S32, p, 0x7c4) = 0; return p; }
+#include "game/alloc.h"
+extern "C" {
+extern char lbl_80369E98[], lbl_80369E78[], lbl_80369DA8[], lbl_80369F40[];   // vtables
+extern char lbl_803C5E3C[];              // class id
+int fn_801E43F0(void*, char*);           // base constructor
+int fn_80086240(char*, int);             // inventory constructor
+}
+struct Array {
+    GP(S32) data;
+    S32 count, cap, grow, clearOnFree, f14;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Array(int n)
+    {
+        data = PORT_NEW_ARR(S32, n);
+        count = 0;
+        cap = n;
+        grow = n;
+        clearOnFree = 0;
+        f14 = 0;
+    }
+};
+struct ArrayRef {
+    GP(Array) r;
+    S32 owns;
+    void Init(int n, int own = 0)
+    {
+        r = new Array(n);
+        owns = own;
+    }
+};
+struct Actor {
+    char p0[0x5cc];
+    char inv[0x7a4 - 0x5cc];
+    ArrayRef parts;    // 0x7a4
+    S32 handle;        // 0x7ac
+    char p7b0[0x10];
+    S32 f7c0, f7c4;
+};
+// Constructor of the big actor class.
+extern "C" Actor* fn_80092A8C(Actor* p)
+{
+    fn_801E43F0(p, lbl_803C5E3C);
+    PORT_F(GP(char), p, 0x190) = lbl_80369E98;
+    PORT_F(GP(char), p, 0x1ac) = lbl_80369E78;
+    PORT_F(GP(char), p, 0x4ac) = lbl_80369DA8;
+    PORT_F(GP(char), p, 0x30) = lbl_80369F40;
+    fn_80086240(p->inv, 0);
+    p->parts.Init(8);
+    p->f7c0 = 3;
+    p->f7c4 = 0;
+    p->handle = 0;
+    return p;
+}

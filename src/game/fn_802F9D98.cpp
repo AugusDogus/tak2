@@ -3,111 +3,103 @@
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 extern "C" {
-void* memmove(void*, const void*, unsigned long);
-void* memset(void*, int, unsigned long);
+void* memmove(void*, const void*, unsigned);
+void* memset(void*, int, unsigned);
+void fn_802EA61C(void*, int);            // destructor of the member at +0xc
 }
-struct Sub { char pad[0xc]; char member[4]; };
-struct Msg {
-    F32 in;                            // +0x00 fade-in time left
-    F32 hold;                          // +0x04 hold time left
-    F32 out;                           // +0x08 fade-out time
+struct Emitter {
+    char pad[0xc];
+    ~Emitter() { fn_802EA61C(pad + 0xc, 2); }
+};
+struct Ripple {
+    F32 in;                              // +0x00 fade-in time
+    F32 hold;                            // +0x04 hold time
+    F32 out;                             // +0x08 fade-out time
     char pad0c[8];
-    F32 t;                             // +0x14 time in the current phase
-    F32 alpha;                         // +0x18
+    F32 t;                               // +0x14 time in the current phase
+    F32 alpha;                           // +0x18
     char pad1c[0x14];
-    GP(Sub) sub;                            // +0x30
+    GP(Emitter) fx;                      // +0x30
     char pad34[4];
     S32 persistent;                      // +0x38
-};
-struct Arr {
-    GP(GP(Msg)) data;
-    S32 count;
-    S32 cap;
-    S32 x0c;
-    S32 clear;                           // +0x10 zero the freed slot
-    Msg*& At(int i)
+    ~Ripple() { delete fx; }
+    // Advance by dt (fade in, hold, fade out); 0 when it has faded out.
+    int Update(float dt)
     {
-        while (i < 0) i += count;
-        while (i >= count) i -= count;
-        return data[i];
+        t += dt;
+        if (persistent) return 1;
+        if (!(t <= in) && !(in <= 0.0f)) {
+            t = t - in;
+            in = 0.0f;
+        } else if (in == 0.0f && !(t <= hold) && !(hold <= 0.0f)) {
+            t = t - hold;
+            hold = 0.0f;
+        }
+        if (!(in <= 0.0f)) {
+            alpha = 1.0f - (in - t) / in;
+        } else if (!(hold <= 0.0f)) {
+            alpha = 1.0f;
+        } else {
+            alpha = (out - t) / out;
+            if (t > out) return 0;
+        }
+        return 1;
     }
-    void Remove(int i)
+};
+template <class T> inline void Destroy(T* x) { if (x) delete x; }
+template <class T> struct Ring {
+    GP(GP(T)) data;
+    S32 count, cap, grow, clearOnFree;
+    GP(T)& operator[](int k) { return data[k]; }
+    int Wrap(int k) const { int c = count; while (k < 0) k += c; while (k >= c) k -= c; return k; }
+    GP(T)& At(int k) { k = Wrap(k); return (*this)[k]; }
+    void RemoveAt(int i)
     {
-        if (i < 0) i = count - 1;
-        else if (i >= count) return;
-        int n = count - (i + 1);
-        if (n > 0) memmove(&data[i], &data[i + 1], n * 4);
+        if (i >= 0) {
+            if (i < count) goto ok;
+            return;
+        }
+        i = count - 1;
+    ok:
+        GP(T)* p = data + i;
+        int next = i + 1;
+        int tail = count - next;
+        if (tail > 0) memmove(p, p + 1, tail * sizeof(data[0]));
         count--;
-        if (clear) memset(&data[count], 0, 4);
+        if (clearOnFree) memset(data + count, 0, sizeof(data[0]));
     }
 };
-struct Owner { GP(Arr) arr; S32 owns; };
+template <class T> struct RingRef {
+    GP(Ring<T>) r;
+    S32 owns;
+    int Count() const { return r->count; }
+    GP(T)& At(int k) const { return r->At(k); }
+    GP(T)* Slot(int i)
+    {
+        Ring<T>* q = r;
+        int n = q->count;
+        while (i < 0) i += n;
+        while (i >= n) i -= n;
+        return q->data + i;
+    }
+    void Delete(int i)
+    {
+        if (owns) {
+            GP(T)* p = Slot(i);
+            if (p) Destroy((T*)*p);
+        }
+        r->RemoveAt(i);
+    }
+};
 struct Clock { char pad[0xc]; U32 ms; char pad10[0xc]; F32 dt; char pad20[0x1c]; S32 running; };
 extern "C" {
-extern S32 lbl_804060F8;                 // debug overlay on
+extern S32 lbl_804060F8;                 // surface exists
 extern S32 lbl_80406108;                 // use the real-time clock
 extern Clock lbl_803D525C;
-extern Owner lbl_803E748C, lbl_803E7494, lbl_803E749C, lbl_803E74A4;
-void fn_802EA61C(char*, int);            // member dtor
-void fn_801BB9E0(void*);                 // operator delete
+extern RingRef<Ripple> lbl_803E748C[], lbl_803E7494[], lbl_803E749C[], lbl_803E74A4[];
 }
-// Advance a message by dt (fade in, hold, fade out); 0 when it has faded out.
-static inline int Alive(Msg* m, float dt)
-{
-    m->t += dt;
-    if (m->persistent) return 1;
-    float t = m->t;
-    float in = m->in;
-    if (t > in && in > 0.0f) {
-        m->in = 0.0f;
-        m->t = t - in;
-    } else if (m->in == 0.0f && m->t > m->hold && m->hold > 0.0f) {
-        float r = m->t - m->hold;
-        m->hold = 0.0f;
-        m->t = r;
-    }
-    if (m->in > 0.0f) {
-        m->alpha = 1.0f - (m->in - m->t) / m->in;
-        return 1;
-    }
-    if (m->hold > 0.0f) {
-        m->alpha = 1.0f;
-        return 1;
-    }
-    float out = m->out;
-    float tt = m->t;
-    if (!(tt > out)) {                   // also keeps a NaN time, as the original's bgt does
-        m->alpha = (out - tt) / out;
-        return 1;
-    }
-    m->alpha = (out - tt) / out;
-    return 0;
-}
-// Age the messages of one list and remove the finished ones.
-static inline void Age(Owner* o, float dt)
-{
-    for (int i = o->arr->count - 1; i >= 0; i--) {
-        Msg* m = o->arr->At(i);
-        int keep = Alive(m, dt);
-        if (!keep) {
-            if (o->owns) {
-                GP(Msg)* p = &o->arr->At(i);
-                if (p && *p) {
-                    Msg* x = *p;
-                    Sub* s = x->sub;
-                    if (s) {
-                        fn_802EA61C(s->member, 2);
-                        fn_801BB9E0(s);
-                    }
-                    fn_801BB9E0(x);
-                }
-            }
-            o->arr->Remove(i);
-        }
-    }
-}
-// Age the four debug message lists.
-extern "C" void fn_802F9D98(void)
+// Age the ripples of the four lists and remove the finished ones.
+extern "C" void fn_802F9D98()
 {
     if (!lbl_804060F8) return;
     float dt = 0.0f;
@@ -115,8 +107,13 @@ extern "C" void fn_802F9D98(void)
         if (lbl_80406108) dt = (float)lbl_803D525C.ms * 0.001f;
         else dt = lbl_803D525C.dt;
     }
-    Age(&lbl_803E748C, dt);
-    Age(&lbl_803E7494, dt);
-    Age(&lbl_803E749C, dt);
-    Age(&lbl_803E74A4, dt);
+    int i;
+    for (i = lbl_803E748C->Count() - 1; i >= 0; i--)
+        if (!lbl_803E748C->At(i)->Update(dt)) lbl_803E748C->Delete(i);
+    for (i = lbl_803E7494->Count() - 1; i >= 0; i--)
+        if (!lbl_803E7494->At(i)->Update(dt)) lbl_803E7494->Delete(i);
+    for (i = lbl_803E749C->Count() - 1; i >= 0; i--)
+        if (!lbl_803E749C->At(i)->Update(dt)) lbl_803E749C->Delete(i);
+    for (i = lbl_803E74A4->Count() - 1; i >= 0; i--)
+        if (!lbl_803E74A4->At(i)->Update(dt)) lbl_803E74A4->Delete(i);
 }

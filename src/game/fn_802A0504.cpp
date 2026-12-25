@@ -1,144 +1,159 @@
 #include "port/types.h"
+#ifdef TAK2_HOST
+#include <string.h>
+#else
 extern "C" {
-void memset(void*, int, int);
-void memcpy(void*, const void*, ...);
-void memmove(void*, const void*, int);
-char* fn_801BA0CC(int, int);             // aligned heap allocation
+void* memset(void*, int, unsigned);
+void* memcpy(void*, const void*, ...);
+void* memmove(void*, const void*, unsigned);
 }
-struct Ring {
-    GP(GP(void)) data;
+#endif
+template <class T> struct Array {
+    GP(T) data;
     S32 count;
     S32 cap;
     S32 grow;
-    S32 clear;
-    S32 owns;
-    int Insert(int at, void* const& v) {
+    S32 clearOnFree;
+    S32 f14;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Array(int c, int g)
+    {
+        data = PORT_NEW_ARR(T, c);
+        cap = c;
+        count = 0;
+        grow = g;
+        clearOnFree = 0;
+        f14 = 0;
+    }
+    int Insert(int i, const T& v)
+    {
         if (count == cap) {
-            int old = count * 4;
-            int bytes = (count + grow) * 4;
-            GP(void)* p = new void*[count + grow];
-            if (!p) return 0;
+            int oldSize = count * sizeof(T);
+            int newSize = (count + grow) * sizeof(T);
+            T* nd = (T*)PORT_NEW_ARR(char, newSize);
+            if (!nd) return 0;
             if (data) {
-                memcpy(p, data, old);
-                if (data) delete data;
+                memcpy(nd, data, oldSize);
+                if (data) PORT_DELETE(data);
             }
-            data = p;
-            cap += grow;
-            if (clear) memset((char*)p + old, 0, bytes - old);
+            data = nd;
+            cap = cap + grow;
+            if (clearOnFree) memset((char*)nd + oldSize, 0, newSize - oldSize);
         }
-        GP(void)* d = data + at;
-        int n = count - at;
-        if (n) memmove(d + 1, d, n * 4);
-        *d = v;
+        T* d = data;
+        T* at = d + i;
+        int tail = count - i;
+        if (tail) memmove(at + 1, at, tail * sizeof(T));
+        d[i] = v;
         count++;
         return 1;
     }
+    int Add(const T& v) { return Insert(count, v); }
 };
-static inline Ring* NewRing(int cap, int grow)
-{
-    Ring* r = new Ring;
-    r->data = new void*[cap];
-    r->count = 0; r->cap = cap; r->grow = grow; r->clear = 0; r->owns = 0;
-    return r;
-}
-// Free-list pool: nodes of `size` bytes allocated `per` at a time; blocks kept in a ring.
-struct Pool {
-    GP(char) head;                          // +0x0 free list (next pointer at +0)
-    S32 grow;                            // +0x4
-    GP(Ring) blocks;                        // +0x8
-    S32 ready;                           // +0xc
-    void Init(int g, int size, int per) {
-        grow = g;
+// Free-list pool: blocks of n nodes; the first word of a free node points to the next one.
+template <class T> struct Pool {
+    GP(T) head;
+    S32 n;
+    GP(Array<GP(T)>) blocks;
+    S32 used;
+    Pool(int perBlock, int initial)
+    {
+        n = perBlock;
         head = 0;
-        ready = 0;
-        if (grow == 0) {
-            Ring* r = new Ring;
-            r->data = new void*[1];
-            r->cap = 1; r->owns = 0; r->count = 0; r->grow = 0; r->clear = 0;
-            blocks = r;
-        } else {
-            blocks = NewRing(8, grow);
+        used = 0;
+        if (!initial) blocks = 0;
+        else Init(initial);
+    }
+    void Init(int c)
+    {
+        if (n == 0) blocks = new Array<GP(T)>(1, 0);
+        else blocks = new Array<GP(T)>(8, 4);
+        Grow(c);
+    }
+    int Grow(int c)
+    {
+        GP(T) blk = PORT_NEW_ARR(T, c);
+        if (!blk) return 0;
+        if (!blocks->Add(blk)) return 0;
+        T* first;
+        T* last;
+        T* p = blk;
+        for (unsigned i = 0; i < (unsigned)c; i++) {
+            if (i == 0) first = p;
+            if ((int)i == c - 1) last = p;
+            T* nx = p + 1;
+            p->next = nx;
+            p = nx;
         }
-        char* b = new char[size * per];
-        if (b && blocks->Insert(blocks->count, b)) {
-            char* first = 0;
-            char* last = 0;
-            char* p = b;
-            for (int i = 0; i < per; i++) {
-                if (i == 0) first = p;
-                if (i == per - 1) last = p;
-                *(GP(char)*)p = p + size;
-                p += size;
+        last->next = head;
+        head = first;
+        return 1;
+    }
+    T* Alloc()
+    {
+        if (!blocks) Init(n);
+        if (!head) {
+            if (n) {
+                if (!Grow(n)) return 0;
+            } else {
+                return 0;
             }
-            *(GP(char)*)last = head;
-            head = first;
         }
+        T* p = head;
+        head = p->next;
+        return p;
     }
 };
+
+struct Node { GP(Node) next; char a[0x98]; };
+struct List { GP(Node) head; GP(Node) tail; S32 owns; S32 count; List() { head = tail = 0; owns = 0; count = 0; } };
+struct PoolList : List {
+    Pool<Node> pool;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    PoolList(int perBlock, int initial) : pool(perBlock, initial) {}
+};
 struct Rec { S32 w0; S32 pad4; U16 h8; char rest[0x8c - 0xa]; };
-struct List { GP(Rec) head; GP(Rec) tail; S32 count; };
-struct NodePool { S32 w0, w4, w8, wc; Pool pool; };   // 0x20
+struct RList { GP(Rec) head; GP(Rec) tail; S32 count; };
 struct Mgr {
-    List free;                           // +0x00
-    List used;                           // +0x0c
-    GP(Rec) records;                        // +0x18
+    RList free;                          // +0x00
+    RList used;                          // +0x0c
+    GP(Rec) records;                     // +0x18
     S32 pad1c;
     S32 count;                           // +0x20
     S32 nodes;                           // +0x24
-    GP(NodePool) pool;                      // +0x28
-    char block[0x28];                    // +0x2c
+    GP(PoolList) pool;                   // +0x28
+    S32 block[10];                       // +0x2c
     char rest[0xa8 - 0x54];
 };
 extern "C" {
 extern Mgr lbl_803D7078;
-void fn_801BBAB8(List*, int);            // list ctor (link offset)
-void fn_801BBACC(List*, Rec*, int, int); // chain array elements into list
+void* fn_801BA0CC(int, int);             // aligned heap allocation
+void fn_801BBAB8(RList*, int);           // list ctor (link offset)
+void fn_801BBACC(RList*, Rec*, int, int);// chain array elements into list
 }
 // Init: n records (0x8c bytes, link at +4) on the free list, and a pool of m 0x9c-byte nodes.
 extern "C" int fn_802A0504(int n, int m)
 {
-    memset(&lbl_803D7078, 0, 0xa8);
+    memset(&lbl_803D7078, 0, sizeof(lbl_803D7078));
     if (n) {
-        Mgr* g = &lbl_803D7078;
-        g->count = n;
-        g->nodes = m;
-        g->records = (Rec*)fn_801BA0CC(n * 0x8c, 8);
-        fn_801BBAB8(&g->free, 4);
-        fn_801BBACC(&g->free, g->records, g->count, 0x8c);
-        fn_801BBAB8(&g->used, 4);
-        Rec* r = g->records;
-        for (int i = 0; i < g->count; i++) {
+        lbl_803D7078.count = n;
+        lbl_803D7078.nodes = m;
+        lbl_803D7078.records = (Rec*)fn_801BA0CC(n * sizeof(Rec), 8);
+        fn_801BBAB8(&lbl_803D7078.free, 4);
+        fn_801BBACC(&lbl_803D7078.free, lbl_803D7078.records, lbl_803D7078.count, sizeof(Rec));
+        fn_801BBAB8(&lbl_803D7078.used, 4);
+        Rec* r = lbl_803D7078.records;
+        for (int i = 0; i < lbl_803D7078.count; i++, r++) {
             r->w0 = 0;
             r->h8 = 0;
-            r++;
         }
-        NodePool* p = (NodePool*)operator new(0x20);
-        p->w4 = 0; p->w0 = 0; p->w8 = 0; p->wc = 0;
-        p->pool.grow = 0; p->pool.head = 0; p->pool.ready = 0;
-        if (!m) p->pool.blocks = 0;
-        else {
-            Ring* rg = new Ring;
-            rg->data = new void*[1];
-            rg->cap = 1; rg->owns = 0; rg->count = 0; rg->grow = 0; rg->clear = 0;
-            p->pool.blocks = rg;
-            char* b = new char[m * 0x9c];
-            if (b && rg->Insert(rg->count, b)) {
-                char* first = 0;
-                char* last = 0;
-                char* q = b;
-                for (unsigned i = 0; i < (unsigned)m; i++) {
-                    if (i == 0) first = q;
-                    if (i == (unsigned)m - 1) last = q;
-                    *(GP(char)*)q = q + 0x9c;
-                    q += 0x9c;
-                }
-                *(GP(char)*)last = p->pool.head;
-                p->pool.head = first;
-            }
-        }
-        lbl_803D7078.pool = p;
-        lbl_803D7078.pool->pool.ready = 1;
-        memset(lbl_803D7078.block, 0, 0x28);
+        lbl_803D7078.pool = new PoolList(0, m);
+        lbl_803D7078.pool->pool.used = 1;
+        memset(lbl_803D7078.block, 0, sizeof(lbl_803D7078.block));
     }
     return 1;
 }

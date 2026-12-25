@@ -1,72 +1,49 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_CMPVALS=1
-#define F(T, p, off) PORT_F(T, p, off)
+#include "port/types.h"
 #include "math/vec.h"
-extern "C" {
-void fn_8010744C(Vec3f*, char*, int, Vec3f*, char*, float);   // out a1=3 in a4=3
-}
-#define V(o) F(Vec3f, p, o)
-#define STEP(stage, flag) fn_8010744C(&ret, p, stage, &in, flag, dt)
-
+struct Rope;
+extern "C" Vec3f fn_8010744C(Rope*, int, Vec3f, float, Vec3f*);
+struct Rope {
+    char pad[0x10];
+    Vec3f v10; char p1c[0xc];
+    Vec3f v28, v34, v40, v4c, v58, v64, v70;
+    S32 reset;
+    Vec3f v80, v8c;
+};
+#define STEP(stage, in, flag) fn_8010744C(p, stage, in, dt, flag)
 // Advance the three-point rope solver of p one step of dt: stage evaluations (fn_8010744C) of the
 // positions at +0x28/+0x34/+0x40/+0x4c with intermediate results at +0x58/+0x64/+0x70, then settle.
-extern "C" void fn_80106E6C(char* p, float dt) {
-    float zero = 0.0f;
-    PORT_TEMP0(Vec3f, in);    // in/ret/a are passed by address to fn_8010744C (through STEP): guest memory on the host
-    PORT_TEMP0(Vec3f, ret);
-    in.x = zero; in.y = zero; in.z = zero;
-    STEP(0, p + 0x10);
-    V(0x28) = ret;
-    V(0x8c) = V(0x34);
-    PORT_TEMP(Vec3f, a)(V(0x28));
-    fn_8010744C(&ret, p, 1, &a, 0, dt);
-    V(0x58) = ret;
-    float up = 1.0f;
-    Vec3f u = Vec3f(zero, zero, up);
-    V(0x8c) = V(0x40);
-    in = V(0x28) - u;
-    STEP(2, 0);
-    V(0x64) = ret;
-    V(0x8c) = V(0x64);
-    in = V(0x64);
-    STEP(4, 0);
-    V(0x64) = ret;
-    in.x = zero; in.y = up; in.z = zero;
-    V(0x8c) = V(0x4c);
-    STEP(3, 0);
-    V(0x70) = ret;
-    if (F(S32, p, 0x7c) != 0) {
-        V(0x34) = V(0x58);
-        V(0x40) = V(0x64);
-        V(0x4c) = V(0x70);
-        F(S32, p, 0x7c) = 0;
+extern "C" void fn_80106E6C(Rope* p, float dt)
+{
+    p->v28 = STEP(0, Vec3f(0.0f, 0.0f, 0.0f), &p->v10);
+    p->v8c = p->v34;
+    p->v58 = STEP(1, p->v28, 0);
+    p->v8c = p->v40;
+    p->v64 = STEP(2, p->v28 - Vec3f(0.0f, 0.0f, 1.0f), 0);
+    p->v8c = p->v64;
+    p->v64 = STEP(4, p->v64, 0);
+    p->v8c = p->v4c;
+    p->v70 = STEP(3, Vec3f(0.0f, 1.0f, 0.0f), 0);
+    if (p->reset) {
+        p->v34 = p->v58;
+        p->v40 = p->v64;
+        p->v4c = p->v70;
+        p->reset = 0;
     } else {
-        V(0x8c) = V(0x34);
-        V(0x80) = V(0x58);
-        in = V(0x58);
-        STEP(5, 0);
-        V(0x34) = ret;
-        V(0x8c) = V(0x40);
-        V(0x80) = V(0x64);
-        in = V(0x64);
-        STEP(6, 0);
-        V(0x40) = ret;
-        V(0x8c) = V(0x4c);
-        V(0x80) = V(0x70);
-        in = V(0x70);
-        STEP(7, 0);
-        V(0x4c) = ret;
+        p->v8c = p->v34;
+        p->v80 = p->v58;
+        p->v34 = STEP(5, p->v58, 0);
+        p->v8c = p->v40;
+        p->v80 = p->v64;
+        p->v40 = STEP(6, p->v64, 0);
+        p->v8c = p->v4c;
+        p->v80 = p->v70;
+        p->v4c = STEP(7, p->v70, 0);
     }
-    V(0x8c) = V(0x40);
-    in = V(0x40);
-    STEP(8, 0);
-    V(0x40) = ret;
-    V(0x8c) = V(0x40);
-    in = V(0x40);
-    STEP(9, 0);
-    V(0x40) = ret;
-    V(0x8c) = V(0x40);
-    in = V(0x40);
-    STEP(10, 0);
-    V(0x40) = ret;
+    p->v8c = p->v40;
+    p->v40 = STEP(8, p->v40, 0);
+    p->v8c = p->v40;
+    p->v40 = STEP(9, p->v40, 0);
+    p->v8c = p->v40;
+    p->v40 = STEP(10, p->v40, 0);
 }

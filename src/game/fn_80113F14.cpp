@@ -1,78 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-#include "game/vtab.h"
-extern "C" {
-extern S32 lbl_80407084;                 // result: not handled
-extern U32 lbl_80407090;                 // state flag that enables this handler
-extern S32 lbl_80407094;                 // result: handled
-int fn_80114794(char* body, char* o, char** c, int a4, float* t);   // in a3=1 out a5=1
-int fn_802C1648(char*, Vec3f*, Vec3f*);   // out a2=3 a3=3
-void fn_802C217C(void*, Vec3f*, Vec3f*, float*, float*);  // in a2=3 a3=3 out a4=1 a5=1
-}
-struct Sub4 { char pad[4]; VS8(a) VS8(b) virtual S32 Flags(); };   // +0x88
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// p + v * M (row vector).
-static inline void Place(char* dst, const F32* v, const F32* M, const F32* p)
-{
-    volatile float t0 = v[0] * M[0] + Mulf(v[1], M[3]);
-    volatile float t1 = v[0] * M[1] + Mulf(v[1], M[4]);
-    volatile float t2 = v[0] * M[2] + Mulf(v[1], M[5]);
-    volatile float wx = v[2] * M[6] + t0;
-    volatile float wy = v[2] * M[7] + t1;
-    volatile float wz = v[2] * M[8] + t2;
-    float x = wx + p[0], y = wy + p[1], z = wz + p[2];
-    F(F32, dst, 0) = x;
-    F(F32, dst, 8) = z;
-    F(F32, dst, 4) = y;
-}
-// Player contact response while hanging by the hands (only when the state object pl+0x408 reports flag
-// lbl_80407090): push the player out of the contact along its normal by the penetration depth (+0.01) and recompute
-// the two world hand points (pl+0x340 / +0x34c) from their body-space offsets (pl+0x334 / +0x358). Same scheme as
-// fn_801438C0.
-extern "C" S32 fn_80113F14(char* pl, char* o, char* c, int a4)
-{
-    char* cc = c;
-    S32 fl = F(GP(Sub4), pl, 0x408)->Flags();
-    if ((fl & lbl_80407090) == 0)
-        return fl;
-    PORT_TEMP0(float, t);
-    PORT_TEMP0(Vec3f, p);
-    PORT_TEMP0(Vec3f, nrm);
-    if (!fn_80114794(pl, o, &cc, a4, &t) || !fn_802C1648(cc, &p, &nrm))
-        return lbl_80407084;
-    PORT_TEMP0(float, da);
-    PORT_TEMP0(float, db);
-    fn_802C217C(cc, &p, &nrm, &da, &db);
-    float k;
-    if (pl == F(GP(char), cc, 0x18)) {
-        nrm.x = -nrm.x;
-        nrm.y = -nrm.y;
-        nrm.z = -nrm.z;
-        if (!OLt(t, 0.0f))
-            k = (1.0f - t) * db + 0.01f;
-        else
-            k = (db - Mulf(t, da)) + 0.01f;
-    } else {
-        if (!OLt(t, 0.0f))
-            k = (1.0f - t) * da + 0.01f;
-        else
-            k = (da - Mulf(t, db)) + 0.01f;
-    }
-    float mx = Mulf(nrm.x, k), my = Mulf(nrm.y, k), mz = Mulf(nrm.z, k);
-    float nx = F(F32, pl, 0x34) + mx, ny = F(F32, pl, 0x38) + my, nz = F(F32, pl, 0x3c) + mz;
-    F(F32, pl, 0x34) = nx;
-    F(F32, pl, 0x38) = ny;
-    F(F32, pl, 0x3c) = nz;
-    Place(pl + 0x340, &F(F32, pl, 0x334), &F(F32, pl, 0x40), &F(F32, pl, 0x34));
-    Place(pl + 0x34c, &F(F32, pl, 0x358), &F(F32, pl, 0x40), &F(F32, pl, 0x34));
-    return lbl_80407094;
-}
 // ppcdiff-run: PPC_VRET=0x13 PPC_RET=fn_80114794=1,fn_802C1648=1 PPC_AFTER=fn_80114794:a5+0=0xbe99999a PPC_ARGS=a1=0x92500000,a3=0x92580000 PPC_POKE=a1+0x408=0x92600000,0x80407090=0x10,0x92580018=0x92500000,a1+0x34=0x3f883f62,a1+0x38=0xbf1b34b2,a1+0x3c=0xc0839285,a1+0x334=0xc008f382,a1+0x338=0x3fb662fc,a1+0x33c=0xbe1bf72e,a1+0x358=0x400a8ea1,a1+0x35c=0x40486e69,a1+0x360=0x3ff00ada,a1+0x40=0x3f4ca809,a1+0x44=0xbece67e6,a1+0x48=0xbf5ab660,a1+0x4c=0x3f72a70c,a1+0x50=0x3f7449c8,a1+0x54=0x3ef6013d,a1+0x58=0xbf04275d,a1+0x5c=0xbf2eb63c,a1+0x60=0x3ead32c8
 // ppcdiff-run: PPC_VRET=0x13 PPC_RET=fn_80114794=1,fn_802C1648=1 PPC_AFTER=fn_80114794:a5+0=0x00000000 PPC_ARGS=a1=0x92500000,a3=0x92580000 PPC_POKE=a1+0x408=0x92600000,0x80407090=0x10,0x92580018=0x92500000,a1+0x34=0xc02e67f1,a1+0x38=0xbfce0cfb,a1+0x3c=0x4083f4ba,a1+0x334=0xbf66ce30,a1+0x338=0x40917c55,a1+0x33c=0x3fa9de12,a1+0x358=0xbeba563b,a1+0x35c=0xc02015da,a1+0x360=0xc008cb66,a1+0x40=0xbe136492,a1+0x44=0xbf7fa719,a1+0x48=0x3ecf32c5,a1+0x4c=0x3da16abb,a1+0x50=0x3f4b2275,a1+0x54=0xbf05eede,a1+0x58=0xbf22aec3,a1+0x5c=0xbf11be70,a1+0x60=0xbf4cdb4b
 // ppcdiff-run: PPC_VRET=0x13 PPC_RET=fn_80114794=1,fn_802C1648=1 PPC_AFTER=fn_80114794:a5+0=0x3e99999a PPC_ARGS=a1=0x92500000,a3=0x92580000 PPC_POKE=a1+0x408=0x92600000,0x80407090=0x10,0x92580018=0x92500000,a1+0x34=0xc0223069,a1+0x38=0x4079d46a,a1+0x3c=0xbfae1190,a1+0x334=0x40225e8f,a1+0x338=0xc01a136a,a1+0x33c=0x400e5345,a1+0x358=0x409397c4,a1+0x35c=0xbe777910,a1+0x360=0xc056899f,a1+0x40=0x3ea0e931,a1+0x44=0x3f6cfeb8,a1+0x48=0x3f58b008,a1+0x4c=0x3e2c4410,a1+0x50=0xbeb0aa43,a1+0x54=0x3ea63624,a1+0x58=0x3f05a67d,a1+0x5c=0x3b788997,a1+0x60=0xbe0124ba
@@ -97,3 +22,66 @@ extern "C" S32 fn_80113F14(char* pl, char* o, char* c, int a4)
 // ppcdiff-run: PPC_VRET=0x4 PPC_RET=fn_80114794=1,fn_802C1648=1 PPC_AFTER=fn_80114794:a5+0=0x00000000 PPC_ARGS=a1=0x92500000,a3=0x92580000 PPC_POKE=a1+0x408=0x92600000,0x80407090=0x10,0x92580018=0x92700000,a1+0x34=0xbea6e15d,a1+0x38=0xc0978a9d,a1+0x3c=0x404263b7,a1+0x334=0x3f78feb1,a1+0x338=0x3f892f1b,a1+0x33c=0xc09c749e,a1+0x358=0xc095b765,a1+0x35c=0xc093abbc,a1+0x360=0xc044e27f,a1+0x40=0xbee320e0,a1+0x44=0x3f737868,a1+0x48=0x3de77fd1,a1+0x4c=0xbe55209b,a1+0x50=0xbf6d07e1,a1+0x54=0xbf27766f,a1+0x58=0xbf2aca42,a1+0x5c=0x3f2f199d,a1+0x60=0x3f0435e3
 // ppcdiff-run: PPC_VRET=0x13 PPC_RET=fn_80114794=0,fn_802C1648=1 PPC_AFTER=fn_80114794:a5+0=0x3e99999a PPC_ARGS=a1=0x92500000,a3=0x92580000 PPC_POKE=a1+0x408=0x92600000,0x80407090=0x10,0x92580018=0x92700000,a1+0x34=0x4051a022,a1+0x38=0x401863e2,a1+0x3c=0x409ef8b6,a1+0x334=0x407c2695,a1+0x338=0x3fab7802,a1+0x33c=0x404f1b1a,a1+0x358=0x406528cd,a1+0x35c=0x409db6b5,a1+0x360=0xc002cd14,a1+0x40=0xbf367d65,a1+0x44=0x3efbafbc,a1+0x48=0x3e9263d8,a1+0x4c=0xbd1bcb56,a1+0x50=0x3c82338b,a1+0x54=0x3b4258f9,a1+0x58=0xbf5bd829,a1+0x5c=0xbf38657d,a1+0x60=0xbd078604
 // ppcdiff-run: PPC_VRET=0x13 PPC_RET=fn_80114794=1,fn_802C1648=0 PPC_AFTER=fn_80114794:a5+0=0x3e99999a PPC_ARGS=a1=0x92500000,a3=0x92580000 PPC_POKE=a1+0x408=0x92600000,0x80407090=0x10,0x92580018=0x92500000,a1+0x34=0xbf74886d,a1+0x38=0x3fd7e37b,a1+0x3c=0xbef32eb0,a1+0x334=0xbfc52a89,a1+0x338=0xbfbe8500,a1+0x33c=0xbfb01c8b,a1+0x358=0xbf9e810f,a1+0x35c=0x3e9c97d8,a1+0x360=0xc09362d7,a1+0x40=0x3dcbfde7,a1+0x44=0xbe54842e,a1+0x48=0xbee96598,a1+0x4c=0x3ebadb17,a1+0x50=0x3f012ae2,a1+0x54=0xbf0d65d6,a1+0x58=0xbe934bf6,a1+0x5c=0x3ef132a1,a1+0x60=0x3ed2c934
+#include "port/types.h"
+#include "math/vec.h"
+static inline void Flip(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); }
+#include "game/vtab.h"
+struct Contact;
+struct Probe { char pad[4]; VS8(a) VS8(b) virtual S32 Flags(char*, Contact*, int); };   // +0x88
+struct Player {
+    char p0[0x34];
+    Vec3f pos;            // +0x34
+    Mtx33 rot;            // +0x40
+    char p64[0x334 - 0x64];
+    Vec3f localA;         // +0x334
+    Vec3f worldA;         // +0x340
+    Vec3f worldB;         // +0x34c
+    Vec3f localB;         // +0x358
+    char p364[0x408 - 0x364];
+    GP(Probe) probe;      // +0x408
+};
+struct Contact { char p0[0x18]; GP(Player) a; };
+extern "C" {
+extern S32 lbl_80407084;                 // result: not handled
+extern S32 lbl_80407090;                 // state flag that enables this handler
+extern S32 lbl_80407094;                 // result: handled
+int fn_80114794(Player* body, char* o, GP(Contact)* c, int a4, F32* t);   // in a3=1 out a5=1
+int fn_802C1648(Contact*, Vec3f*, Vec3f*);   // out a2=3 a3=3
+void fn_802C217C(Contact*, Vec3f*, Vec3f*, F32*, F32*);  // in a2=3 a3=3 out a4=1 a5=1
+}
+// Player contact response while hanging by the hands (only when the state object pl+0x408 reports flag
+// lbl_80407090): push the player out of the contact along its normal by the penetration depth (+0.01) and recompute
+// the two world hand points (pl+0x340 / +0x34c) from their body-space offsets (pl+0x334 / +0x358). Same scheme as
+// fn_801438C0.
+extern "C" S32 fn_80113F14(Player* pl, char* o, GP(Contact) c, int a4)
+{
+    S32 fl = pl->probe->Flags(o, c, a4);
+    if (fl & lbl_80407090) {
+        PORT_TEMP0(F32, t);
+        PORT_TEMP0(F32, da);
+        PORT_TEMP0(F32, db);
+        PORT_TEMP0(Vec3f, p);
+        PORT_TEMP0(Vec3f, nrm);
+        if (!fn_80114794(pl, o, &c, a4, &t) || !fn_802C1648(c, &p, &nrm))
+            return lbl_80407084;
+        fn_802C217C(c, &p, &nrm, &da, &db);
+        float push = 0.01f;
+        if (pl == c->a) {
+            Flip(nrm);
+            if (!(t < 0.0f))
+                push += (1.0f - t) * db;
+            else
+                push += db - t * da;
+        } else {
+            if (!(t < 0.0f))
+                push += (1.0f - t) * da;
+            else
+                push += da - t * db;
+        }
+        pl->pos += nrm * push;
+        pl->worldA = pl->localA * pl->rot + pl->pos;
+        pl->worldB = pl->localB * pl->rot + pl->pos;
+        return lbl_80407094;
+    }
+    return fl;
+}

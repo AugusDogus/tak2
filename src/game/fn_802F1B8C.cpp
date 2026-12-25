@@ -1,55 +1,50 @@
 #include "port/types.h"
+struct Color {
+    U8 r, g, b, a;
+};
 struct S {
-    S32 i0;
-    F32 f4, f8;
-    unsigned char b0c, b0d, b0e, b0f;
-    S32 i10;
-    char pad[4];
+    S32 tex;
+    F32 f4, size;
+    Color col;
+    S32 i10, i14;
     F32 f18, f1c, f20, f24, f28;
 };
-struct O {
-    S32 i0;
-    F32 f4, f8, fc;
-    S32 i10, i14;
-    F32 f18, f1c, f20, f24, f28, f2c, f30;
-    S32 i34;
-    char s38[0x30];
-    char s68[0x20];
-    unsigned char b88, b89, b8a, b8b;
-    S32 i8c, i90, i94;
+struct V3 { F32 x, y, z; };
+struct V2 {
+    F32 x, y;
+    void Set(float a, float b) { x = a; y = b; }
 };
-extern "C" {
-extern F32 lbl_8038A334[];
-extern F32 lbl_8038A340[];
-extern F32 lbl_8038A344[];
-int fn_8029F2E4(int, int, int, int, char*, char*, char*, int);
-}
-extern "C" int fn_802F1B8C(O* o, S* s, float scale) {
-    o->i0 = s->i0;
-    float k = lbl_8038A334[0];
-    float t = scale * k;
-    o->b88 = s->b0c;
-    o->b89 = s->b0d;
-    o->b8a = s->b0e;
-    o->b8b = s->b0f;
-    int c = *(S32*)&o->b88;
-    o->i94 = c;
-    o->i8c = c;
-    o->i90 = c;
-    float a = s->f8;
-    o->f8 = a * t;
-    o->f4 = a * k;
+struct O {
+    S32 tex;
+    V2 half;
+    F32 fc;
+    S32 i10, i14;
+    F32 f18, f1c, alpha, f24, f28, f2c, f30;
+    S32 prim;
+    V3 pos[4];
+    V2 uv[4];
+    Color col[4];
+};
+extern "C" int fn_8029F2E4(int, int, int, int, V3*, V2*, Color*, int);
+extern "C" void fn_802F1B8C(O* o, S* s, float scale) {
+    o->tex = s->tex;
+    o->col[0].r = s->col.r;
+    o->col[0].g = s->col.g;
+    o->col[0].b = s->col.b;
+    o->col[0].a = s->col.a;
+    o->col[1] = o->col[0];
+    o->col[2] = o->col[0];
+    o->col[3] = o->col[0];
+    o->half.Set(s->size * 0.5f, s->size * 0.5f * scale);
     o->fc = s->f4;
     o->i10 = s->i10;
     o->f18 = s->f18;
     o->f1c = s->f1c;
-    o->i14 = s->f18 != s->f1c;
+    o->i14 = o->f18 != o->f1c;
     o->f24 = s->f20;
     o->f28 = s->f24;
-    o->f20 = (float)s->b0f * lbl_8038A340[0];
-    o->f2c = lbl_8038A344[0];
+    o->alpha = (float)s->col.a * 0.003921569f;
+    o->f2c = 0.0f;
     o->f30 = s->f28;
-    int r = fn_8029F2E4(o->i0, 0x44, 0x8000, 0x123, o->s38, o->s68, (char*)&o->b88, -1);
-    o->i34 = r;
-    return r;
+    o->prim = fn_8029F2E4(o->tex, 0x44, 0x8000, 0x123, o->pos, o->uv, o->col, -1);
 }

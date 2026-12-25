@@ -1,8 +1,30 @@
 #include "port/types.h"
-extern "C" GP(char) lbl_80404F64;
-extern "C" F32 lbl_803647A0[];
-extern "C" F32 lbl_803647A4[];
-extern "C" float fn_80157604(char* p, F32* out, float x) { float r = PORT_F(F32, p, 0x17c); float k = lbl_803647A0[0]; float a; if (x < k) { if (PORT_F(S32, PORT_F(GP(char), lbl_80404F64, 0x3a0), 4) == 0x28) r = PORT_F(F32, p, 0x170) * x * lbl_803647A4[0] + r; else r = k; *out = lbl_803647A0[0]; return r; } a = PORT_F(F32, p, 0x16c); if (x != k) { if (x > a) goto mid; *out = k; return PORT_F(F32, p, 0x170) * x + r; } if (!(x <= a)) goto mid; if (!(x <= a + a)) goto far; return r; mid: if (!(x > a + a)) { float s = PORT_F(F32, p, 0x170); *out = lbl_803647A0[0]; return r + ((s + s) * a + -s * x); } far: *out = x - (a + a); return r; }
+struct Game { char p0[0x3a0]; GP(S32) world; };
+extern "C" GP(Game) lbl_80404F64;
+struct Glide {
+    char p0[0x16c];
+    F32 stall, slope;                    // +0x16c
+    char p174[8];
+    F32 base;                            // +0x17c
+};
+extern "C" float fn_80157604(Glide* p, F32* over, float x)
+{
+    float r = p->base;
+    if (x < 0.0f) {
+        if (lbl_80404F64->world[1] == 0x28) r += p->slope * x * 0.5f;
+        else r = 0.0f;
+        *over = 0.0f;
+    } else if (x > 0.0f && x <= p->stall) {
+        r += p->slope * x;
+        *over = 0.0f;
+    } else if (x > p->stall && x <= p->stall * 2.0f) {
+        r += p->slope * 2.0f * p->stall + -p->slope * x;
+        *over = 0.0f;
+    } else if (x > p->stall * 2.0f) {
+        *over = x - p->stall * 2.0f;
+    }
+    return r;
+}
 // ppcdiff-run: PPC_ARGS=f1=-1.0 PPC_POKE=a1+0x16c=0x3f800000,a1+0x170=0x40000000,a1+0x17c=0x3f000000,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0x28
 // ppcdiff-run: PPC_ARGS=f1=-1.0 PPC_POKE=a1+0x16c=0x3f800000,a1+0x170=0x40000000,a1+0x17c=0x3f000000,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0x5
 // ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x16c=0x3f800000,a1+0x170=0x40000000,a1+0x17c=0x3f000000,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0x28

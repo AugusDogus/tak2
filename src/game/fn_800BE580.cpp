@@ -51,120 +51,149 @@
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
 // ppcdiff_c: frange=3 zeroish=fn_800D829C,fn_800D5BC8
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
+struct AnimState { char p0[0xa]; S16 id; };
+struct AnimCtl { char p0[0xf0]; GP(AnimState) st; };
+struct Npc {
+    char p0[0x28]; S32 f28;
+    char p2c[8]; Vec3f pos;
+    char p40[0x24]; Vec3f vel;
+    char p70[0x10]; GP(AnimCtl) model;
+    char p84[0x2a4 - 0x84]; F32 yaw;
+    char p2a8[0x374 - 0x2a8]; S32 f374; S32 f378;
+    char p37c[0x534 - 0x37c]; F32 f534;
+    char p538[0x77c - 0x538]; S32 damage; char p780[0x7e4 - 0x780]; S32 f7e4;
+    char p7e8[0x824 - 0x7e8]; S32 stance; char p828[0x10]; F32 range;
+    char p83c[4]; F32 nearRange;
+    char p844[0xc]; F32 reach;
+    char p854[0x868 - 0x854]; S32 f868; S32 f86c; S32 f870;
+    char p874[0xc]; S32 armed;
+    char p884[4]; F32 stopDist;
+    char p88c[8]; S32 helpers; S32 carry; GP(Npc) helper[5];
+    char p8b0[0x8dc - 0x8b0]; GP(void) effect;
+    char p8e0[8]; S32 sound; S32 sound2;
+    char p8f0[0x908 - 0x8f0]; GP(Npc) target; Vec3f targetPos; F32 dist;
+    char p91c[0xc]; S32 state;
+    char p92c[8]; S32 phase;
+    char p938[0xc]; S32 drop; F32 volume; GP(Npc) recruit;
+    char p950[0x10]; S32 busy; F32 busyStart;
+    F32 timeout; char p96c[0xc]; Vec3f aim; F32 aimYaw; F32 turn; F32 aimDistSq;
+    char p990[0xa20 - 0x990]; S32 fa20;
+    S32 fa24; S32 fa28; F32 fa2c; F32 fa30; F32 fa34;
+    char pa38[0xa7c - 0xa38]; GP(void) group;
+    char pa80[4]; Vec3f home; Vec3f startPos;
+    char pa9c[0x10]; GP(Vec3f) way[5]; S32 wayIndex;
+    const Vec3f& Pos() const { return pos; }
+    const Vec3f& Aim() const { return aim; }
+    int Anim() { return model->st->id; }
+};
 extern "C" {
-extern F32 lbl_803D527C[];     // game time
-int fn_800D829C(char*, char*, int);
-int fn_800DA1A0(char*, char*, Vec3f*);
-void fn_800DA1F0(char*, char*);
-void fn_800B65C8(char*, int);
-void fn_800B5820(char*, Vec3f*);
-void fn_800B6808(char*, int);
-int fn_8023B8C8(char*, int, int, int, int);
-int fn_800D5BC8(char*, float);
-void fn_801E8AE8(char*, float);
+extern F32 lbl_803D527C[];             // game time
+int fn_800B5820(Npc*, Vec3f*);
+int fn_800B65C8(Npc*, int);            // set state
+void fn_800B6808(Npc*, int);           // set action
+int fn_800D5BC8(Npc*, float);
+int fn_800D829C(void*, Npc*, int);
+int fn_800DA1A0(void*, Npc*, Vec3f*);
+int fn_800DA1F0(void*, Npc*);
+void fn_801E8AE8(Npc*, float);
+int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
 }
-#define V(o) F(Vec3f, p, o)
-#define CUR F(S16, F(GP(char), F(GP(char), p, 0x80), 0xf0), 0xa)
-
-// Chase state machine (p+0x934: 0 start, 1 chase, 5 give up): follows the target at +0x90c / the
-// handle at +0xa7c and decides between the idle and attack animations.
-extern "C" void fn_800BE580(char* p) {
-    if (F(S32, p, 0x960) != 0) return;
-    Vec3f T;
-    char* h = F(GP(char), p, 0xa7c);
-    if (h != 0 && F(S32, p, 0x944) == 0) {
-        if (fn_800D829C(h, p, 1) == 0) {
-            fn_800B65C8(p, 8);
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+extern "C" void fn_800BE580(Npc* s)
+{
+    if (s->busy != 0) return;
+    PORT_TEMP0(Vec3f, t);
+    if (s->group != 0 && s->drop == 0) {
+        if (fn_800D829C(s->group, s, 1) == 0) {
+            fn_800B65C8(s, 8);
             return;
         }
-        fn_800DA1A0(F(GP(char), p, 0xa7c), p, &T);
+        fn_800DA1A0(s->group, s, &t);
     } else {
-        T = V(0x90c);
+        t = s->targetPos;
     }
-    Vec3f* q = &V(0x978);
-    Vec3f* pos = &V(0x34);
-    Vec3f d = *pos - *q;
-    if (!((d * d).Ref().Sum() > 2.0f)) {
-        F(S32, p, 0x944) = 1;
-        T = V(0x90c);
+    if (!(LenSq(s->Pos() - s->aim) > 2.0f)) {
+        s->drop = 1;
+        t = s->targetPos;
     }
-    Vec3f g = T;
-    fn_800B5820(p, &g);
-    int st = F(S32, p, 0x934);
-    if (st == 0) {
-        F(F32, p, 0xa30) = F(F32, p, 0x984);
-        F(S32, p, 0x944) = 0;
-        F(S32, p, 0xa28) = 1;
-        if (F(S32, p, 0x824) != 0) {
-            fn_800B6808(p, 1);
-            return;
+    {
+        PORT_TEMP(Vec3f, p)(t);
+        fn_800B5820(s, &p);
+    }
+    switch (s->phase) {
+    case 0:
+        s->drop = 0;
+        s->fa30 = s->aimYaw;
+        s->fa28 = 1;
+        if (s->stance != 0) {
+            fn_800B6808(s, 1);
+            break;
         }
-        F(F32, p, 0xa34) = fabsf(F(F32, p, 0x988)) * 0.11111111f;
-        fn_8023B8C8(p, 0x400, 1, 0, 0);
-        fn_800B6808(p, 1);
-        F(S32, p, 0x960) = 1;
-        F(F32, p, 0x964) = lbl_803D527C[0];
-    } else if (st == 1) {
-        if (fn_800D5BC8(p, 1.0f) == 0) {
-            if (F(S32, p, 0x824) == 0) {
-                if (CUR != 0x300) fn_8023B8C8(p, 0x300, 0, 0, 0);
+        s->fa34 = __builtin_fabsf(s->turn) * 0.11111111f;
+        fn_8023B8C8(s, 0x400, 1, 0, 0);
+        fn_800B6808(s, 1);
+        s->busy = 1;
+        s->busyStart = lbl_803D527C[0];
+        break;
+    case 1:
+        if (fn_800D5BC8(s, 1.0f) == 0) {
+            if (s->stance == 0) {
+                if (s->Anim() != 0x300) fn_8023B8C8(s, 0x300, 0, 0, 0);
+                s->fa20 = 1;
+                s->fa2c = 4.83f;
             } else {
-                if (CUR != 0x200) fn_8023B8C8(p, 0x200, 0, 0, 0);
+                if (s->Anim() != 0x200) fn_8023B8C8(s, 0x200, 0, 0, 0);
+                s->fa20 = 1;
+                s->fa2c = 4.83f;
             }
-            F(S32, p, 0xa20) = st;
-            F(F32, p, 0xa2c) = 4.83f;
         } else {
-            if (F(S32, p, 0x824) == 0) fn_8023B8C8(p, 0x1c00, 0, 0, 0);
-            else fn_8023B8C8(p, 0x100, 0, 0, 0);
-            fn_801E8AE8(p, 0.0f);
-            F(S32, p, 0xa20) = 0;
+            if (s->stance == 0) fn_8023B8C8(s, 0x1c00, 0, 0, 0);
+            else fn_8023B8C8(s, 0x100, 0, 0, 0);
+            fn_801E8AE8(s, 0.0f);
+            s->fa20 = 0;
         }
-        float kc = 0.0f;
-        F(F32, p, 0xa30) = F(F32, p, 0x984);
-        F(S32, p, 0xa28) = 1;
-        F(F32, p, 0xa34) = kc;
-        F(S32, p, 0xa24) = 1;
-        float dist = F(F32, p, 0x918);
-        float r = F(F32, p, 0x850);
-        if (!(dist > r)) {
-            if (F(S32, p, 0x824) != 0) {
-                fn_800B65C8(p, 3);
-                T = Vec3f(kc, kc, kc);
-                V(0x64) = T;
-                F(S32, p, 0xa20) = 0;
+        s->fa30 = s->aimYaw;
+        s->fa28 = 1;
+        s->fa34 = 0.0f;
+        s->fa24 = 1;
+        if (!(s->dist > s->reach)) {
+            if (s->stance != 0) {
+                fn_800B65C8(s, 3);
+                t.Set(0.0f, 0.0f, 0.0f); s->vel = t;
+                s->fa20 = 0;
             } else {
-                fn_8023B8C8(p, 0x1700, 0, 0, 0);
-                T = Vec3f(kc, kc, kc);
-                V(0x64) = T;
-                F(S32, p, 0xa20) = 0;
-                fn_800B6808(p, 5);
-                F(S32, p, 0x960) = 1;
-                F(F32, p, 0x964) = lbl_803D527C[0];
+                fn_8023B8C8(s, 0x1700, 0, 0, 0);
+                t.Set(0.0f, 0.0f, 0.0f); s->vel = t;
+                s->fa20 = 0;
+                fn_800B6808(s, 5);
+                s->busy = 1;
+                s->busyStart = lbl_803D527C[0];
             }
-        } else if (dist > 250.0f) {
-            if (F(GP(char), p, 0xa7c) != 0) fn_800DA1F0(F(GP(char), p, 0xa7c), p);
-            F(F32, p, 0xa2c) = kc;
-            F(S32, p, 0xa20) = 0;
-            fn_801E8AE8(p, kc);
-            V(0xa90) = V(0xa84);
-            fn_800B65C8(p, 1);
-        } else if (!(fabsf(pos->y - q->y) <= 1.0f)) {
-            Vec3f a = *pos;
-            Vec3f b = *q;
-            b.y = kc;
-            a.y = kc;
-            Vec3f dd = a - b;
-            if (!((dd * dd).Ref().Sum() > r)) {
-                if (F(S32, p, 0x824) == 0) fn_8023B8C8(p, 0xd00, 0, 0, 0);
-                else fn_8023B8C8(p, 0x100, 0, 0, 0);
-                fn_801E8AE8(p, kc);
-                F(S32, p, 0xa20) = 0;
+        } else if (!(s->dist <= 250.0f)) {
+            if (s->group != 0) fn_800DA1F0(s->group, s);
+            s->fa2c = 0.0f;
+            s->fa20 = 0;
+            fn_801E8AE8(s, 0.0f);
+            s->startPos = s->home;
+            fn_800B65C8(s, 1);
+        } else if (!(__builtin_fabsf(s->Pos().y - s->Aim().y) <= 1.0f)) {
+            Vec3f a = s->pos;
+            Vec3f b = s->aim;
+            SetY(a, 0.0f);
+            SetY(b, 0.0f);
+            if (!(LenSq(a - b) > s->reach)) {
+                if (s->stance == 0) fn_8023B8C8(s, 0xd00, 0, 0, 0);
+                else fn_8023B8C8(s, 0x100, 0, 0, 0);
+                fn_801E8AE8(s, 0.0f);
+                s->fa20 = 0;
             }
         }
-    } else if (st == 5) {
-        fn_800B65C8(p, 3);
+        break;
+    case 5:
+        fn_800B65C8(s, 3);
+        break;
     }
 }

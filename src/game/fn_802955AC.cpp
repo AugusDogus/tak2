@@ -1,44 +1,42 @@
 #include "port/types.h"
-struct V3 {
-    F32 x, y, z;
-    V3() {}
-    V3(float a, float b, float c) : x(a), y(b), z(c) {}
+#include "math/vec.h"
+struct Box {
+    Vec3f lo, hi;
 };
-struct Box { V3 lo; V3 hi; };
-struct O { char pad[4]; U32 fl; S32 f8; U16 fc; char pad2[0x90 - 0xe]; F32 f90; S32 f94; char pad3[0xa8 - 0x98]; F32 fa8; };
+struct Ent {
+    U32 id;
+    U32 fl;
+    S32 kind;
+    U16 tex;
+    char pad2[0x90 - 0xe];
+    F32 size;
+    S32 x94;
+    char pad3[0xa8 - 0x98];
+    F32 density;
+};
 extern "C" {
-extern S32 lbl_80406058;
-extern const F32 lbl_80383CC8[];
-extern const F32 lbl_80383CCC[];
-extern const F32 lbl_80383CD0[];
-extern const F32 lbl_80383CD4[];
+extern S32 lbl_80406058;                  // random state
+void fn_8028D870(int kind, int tex, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* acc, float x, float y, float z, float w,
+                 int g, int flags, int id, int a, int b, Ent* owner);
 float fn_801CDF9C(S32*, float);
-void fn_8028D870(float, float, float, float, int, int, V3*, int, int, int, int, int, int, int, int, int);
 }
-extern "C" float fn_802955AC(O* o, int id, Box* b, float carry)
+static inline float Vol(const Vec3f& a, const Vec3f& b) { return (b.x - a.x) * (b.y - a.y) * (b.z - a.z); }
+static inline float Rnd(float n) { return fn_801CDF9C(&lbl_80406058, n); }
+// Emit particles at random places in a box, as many as its volume asks for; returns the unused fraction.
+extern "C" float fn_802955AC(Ent* o, int id, Box* b, float carry)
 {
-    V3 d(b->hi.x - b->lo.x, b->hi.y - b->lo.y, b->hi.z - b->lo.z);
-    float vol = d.x * d.y * d.z;
-    if (__builtin_fabsf(vol) >= lbl_80383CC8[0]) {
-        float n = vol * (lbl_80383CCC[0] / o->fa8) * lbl_80383CD0[0] + carry;
-        if (n >= lbl_80383CCC[0]) {
-            float one = lbl_80383CCC[0];
-            do {
-                n -= one;
-                V3 p = b->lo;
-                float rx = fn_801CDF9C(&lbl_80406058, one);
-                float ry = fn_801CDF9C(&lbl_80406058, one);
-                float rz = fn_801CDF9C(&lbl_80406058, one);
-                p = V3(rx, ry, rz);
-                V3 t(rx * d.x, ry * d.y, rz * d.z);
-                p = t;
-                int flags = 0x20000;
-                if (o->fl & 0x10000000)
-                    flags = 0x2020000;
-                fn_8028D870(lbl_80383CD4[0], o->f90, one, one, o->f8, o->fc, &p, 0, 0, 0, o->f94, flags, id, 0, 0, (int)o);
-            } while (n >= one);
-        }
-        return n;
+    float vol = Vol(b->lo, b->hi);
+    if (__builtin_fabsf(vol) < 1e-7f) return carry;
+    Vec3f d = b->hi - b->lo;
+    float n = vol * (1.0f / o->density) * 0.1f + carry;
+    while (n >= 1.0f) {
+        n -= 1.0f;
+        Vec3f p = b->lo;
+        p.Set(Rnd(1.0f), Rnd(1.0f), Rnd(1.0f));
+        p = p * d;
+        int flags = 0x20000;
+        if (o->fl & 0x100000) flags = 0x2020000;
+        fn_8028D870(o->kind, o->tex, &p, 0, 0, 0, 0.0f, o->size, 1.0f, 1.0f, o->x94, flags, id, 0, 0, o);
     }
-    return carry;
+    return n;
 }

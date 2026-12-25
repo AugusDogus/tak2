@@ -1,32 +1,35 @@
 #include "port/types.h"
 #include "math/vec.h"
-struct N { char pad[0x10]; GP(N) p10; };
-struct Q { U32 fl; Vec3f pad[1]; char pad2[0x30 - 0x10]; Vec3f p; };
-struct Xo { char pad[0x2c4]; Vec3f c; };
-struct G { char pad[0x3c]; GP(char) p3c; char pad2[0x48 - 0x40]; GP(GP(N)) lst[1]; };
-extern "C" {
-extern char lbl_803D6A08[];
-extern F32 lbl_80383EDC[];
-}
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" void fn_8029BF38(N* n, char* q, int idx) {
-    int off = idx * 4;
-    char* g = lbl_803D6A08;
-    char* x = F(char*, g, 0x3c);
-    if (F(int, x + 0x2e0, off) == 1) {
-        GP(N)* l = F(GP(N)*, g + 0x48, off);
-        n->p10 = *l;
-        F(GP(N)*, g + 0x48, off)[0] = n;
+struct M4 {
+    F32 m[16];
+    Vec3f Pos() const { return Vec3f(m[12], m[13], m[14]); }
+};
+struct Draw { U32 flags; char pad4[0xc]; M4 mtx; };
+struct Node { GP(Draw) d; char pad[0xc]; GP(Node) link; };
+struct View {
+    char pad[0x2c4];
+    Vec3f pos;
+    char pad2d0[0x10];
+    S32 counts[5];
+    S32 modes[5];
+    F32 steps[5];
+};
+struct Mgr { char pad[0x3c]; GP(View) view; char pad40[8]; GP(GP(Node)) lists[5]; };
+extern "C" Mgr lbl_803D6A08;
+extern "C" void fn_8029BF38(Node* n, Draw* q, int idx)
+{
+    if (lbl_803D6A08.view->counts[idx] == 1) {
+        n->link = lbl_803D6A08.lists[idx][0];
+        lbl_803D6A08.lists[idx][0] = n;
     } else {
-        Vec3f p = F(Vec3f, q, 0x40);
-        Vec3f d = F(Vec3f, x, 0x2c4) - p;
+        Vec3f p = q->mtx.Pos();
+        Vec3f d = lbl_803D6A08.view->pos - p;
         float len = d.Length();
-        if (F(unsigned, q, 0) & 0x8010) len = len + lbl_80383EDC[0];
-        int cnt = F(int, F(char*, g, 0x3c) + 0x2e0, off);
-        int k = (int)(len / F(float, F(char*, g, 0x3c) + 0x308, off));
-        if (k >= cnt) k = cnt - 1;
-        GP(N)* l = F(GP(N)*, g + 0x48, off);
-        n->p10 = l[k];
-        F(GP(N)*, g + 0x48, off)[k] = n;
+        if (q->flags & 0x8010) len += 1.0f;
+        len /= lbl_803D6A08.view->steps[idx];
+        int k = (int)len;
+        if (k >= lbl_803D6A08.view->counts[idx]) k = lbl_803D6A08.view->counts[idx] - 1;
+        n->link = lbl_803D6A08.lists[idx][k];
+        lbl_803D6A08.lists[idx][k] = n;
     }
 }

@@ -1,85 +1,93 @@
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+#include "port/types.h"
+#include "math/vec.h"
+struct M4 {
+    F32 m[16];
+
+    void SetIdentity() {
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f;
+        m[4] = 0.0f; m[5] = 1.0f; m[6] = 0.0f; m[7] = 0.0f;
+        m[8] = 0.0f; m[9] = 0.0f; m[10] = 1.0f; m[11] = 0.0f;
+        m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f; m[15] = 1.0f;
+    }
+};
+struct Shadow {
+    U8 b0, b1; U16 h2;
+    char pad4[0xc];
+    M4 m;
+    char pad50[0x60];
+    char mat[0x40];          // 0xb0
+    GP(Shadow) model;        // 0xf0
+    S32 f4; F32 f8; S32 fc, f100, f104;
+    GP(Vec3f) pos; GP(void) rot;   // 0x108
+    S32 f110; char pad114[0xc];
+    F32 f120, f124;
+    S32 tex;                 // 0x128
+    F32 f12c, f130, f134;
+    S32 f138;
+    Vec3f up;                // 0x13c
+    S32 f148;
+    F32 r2, lo, inv;         // 0x14c
+    F32 f158, f15c, f160;
+    S32 f164, f168, f16c;
+    GP(Shadow) prev; GP(Shadow) next;
+};
+struct List {
+    GP(Shadow) head; GP(Shadow) tail; S32 owns; S32 count;
+    void AddTail(Shadow* n) {
+        if (!head) { tail = n; head = n; n->next = 0; n->prev = 0; }
+        else { n->next = 0; n->prev = tail; tail->next = n; tail = n; }
+        count++;
+    }
+};
+struct Mgr { S32 f0; GP(Shadow) def; char pad8[8]; List list; Shadow* Pick(Shadow* s) { if (s) return s; return def; } };
 extern "C" {
-extern const float lbl_8038A174[];
-extern const float lbl_8038A178[];
-extern float lbl_80405FAC[1];
+extern const F32 lbl_80405FAC;
 void* fn_801BA0CC(int, int);
-void fn_801BD5C4(void*, void*, void*, int);
-void fn_8029AEA0(void*, int, int);
+void fn_801BD5C4(Shadow*, Shadow*, void*, int);
+int fn_8029AEA0(Shadow*, int, int);
 }
-extern "C" char* fn_802E84CC(char* o, char* src, float a, float b, float c, float d, float e, int r5, int r6, int r7, int r8, int r9)
+extern "C" Shadow* fn_802E84CC(Mgr* o, Shadow* src, Vec3f* pos, void* rot, float a, int tex, float b, int r8, float c, int r9, float d, float e)
 {
-    if (!src)
-        src = F(char*, o, 4);
-    if (!src)
-        return 0;
-    char* n = (char*)fn_801BA0CC(0x178, 8);
-    if (!n)
-        return 0;
-    fn_801BD5C4(src, n, n + 0xb0, 1);
-    float Z = lbl_8038A174[0];
-    float O = lbl_8038A178[0];
-    F(char*, n, 0xf0) = src;
-    F(float, n, 0xf8) = e;
-    F(int, n, 0xf4) = 0;
-    F(int, n, 0x108) = r5;
-    F(int, n, 0x10c) = r6;
-    F(int, n, 0x138) = 0;
-    F(int, n, 0x148) = 0;
-    F(float, n, 0x13c) = Z;
-    F(float, n, 0x144) = Z;
-    F(float, n, 0x140) = O;
-    F(int, n, 0x128) = r7;
-    F(int, n, 0x110) = 0;
-    F(float, n, 0x14c) = c * c;
-    F(float, n, 0x120) = O;
-    F(float, n, 0x12c) = O;
-    F(float, n, 0x130) = Z;
-    F(float, n, 0x134) = O;
-    F(float, n, 0x124) = O;
+    Shadow* s;
+    if (src) s = src; else s = o->def;
+    if (!s) return 0;
+    Shadow* n = (Shadow*)fn_801BA0CC(0x178, 8);
+    if (!n) return 0;
+    fn_801BD5C4(s, n, n->mat, 1);
+    n->model = s;
+    n->f4 = 0;
+    n->f8 = e;
+    n->pos = pos;
+    n->rot = rot;
+    n->f138 = 0;
+    n->f148 = 0;
+    n->up.Set(0.0f, 1.0f, 0.0f);
+    n->tex = tex;
+    n->f110 = 0;
+    n->r2 = c * c;
+    n->f120 = 1.0f;
+    n->f12c = 1.0f;
+    n->f130 = 0.0f;
+    n->f134 = 1.0f;
+    n->f124 = 1.0f;
     if (b > a) {
-        F(float, n, 0x150) = a;
-        F(float, n, 0x154) = O / (b - a);
+        n->lo = a;
+        n->inv = 1.0f / (b - a);
     } else {
-        F(float, n, 0x154) = Z;
-        F(float, n, 0x150) = Z;
+        n->lo = 0.0f;
+        n->inv = 0.0f;
     }
-    F(unsigned short, n, 2) |= 0x1480;
-    F(unsigned char, n, 1) |= 0x82;
-    F(float, n, 0x160) = d;
-    F(int, n, 0x164) = r8;
-    F(int, n, 0x168) = r9;
-    F(float, n, 0x158) = Z;
-    F(float, n, 0x15c) = Z;
-    F(float, n, 0x10) = O;
-    F(float, n, 0x4c) = O;
-    F(float, n, 0x48) = Z;
-    F(float, n, 0x14) = Z;
-    F(float, n, 0x18) = Z;
-    F(float, n, 0x1c) = Z;
-    F(float, n, 0x20) = Z;
-    F(float, n, 0x24) = O;
-    F(float, n, 0x28) = Z;
-    F(float, n, 0x2c) = Z;
-    F(float, n, 0x30) = Z;
-    F(float, n, 0x34) = Z;
-    F(float, n, 0x38) = O;
-    F(float, n, 0x3c) = Z;
-    F(float, n, 0x40) = Z;
-    F(float, n, 0x44) = lbl_80405FAC[0];
-    char* head = F(char*, o, 0x10);
-    if (!head) {
-        F(char*, o, 0x14) = n;
-        F(char*, o, 0x10) = n;
-        F(char*, n, 0x170) = head;
-        F(char*, n, 0x174) = head;
-    } else {
-        F(int, n, 0x174) = 0;
-        F(char*, n, 0x170) = F(char*, o, 0x14);
-        F(char*, F(char*, o, 0x14), 0x174) = n;
-        F(char*, o, 0x14) = n;
-    }
-    F(int, o, 0x1c)++;
+    n->f160 = d;
+    n->f164 = r8;
+    n->f168 = r9;
+    n->h2 |= 0x1480;
+    n->b1 |= 0x82;
+    n->f158 = 0.0f;
+    n->f15c = 0.0f;
+
+    n->m.SetIdentity();
+    n->m.m[13] = lbl_80405FAC;
+    o->list.AddTail(n);
     fn_8029AEA0(n, 0, 0);
     return n;
 }

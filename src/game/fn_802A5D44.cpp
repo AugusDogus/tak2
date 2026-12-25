@@ -4,13 +4,11 @@
 #include "game/vtab.h"
 struct Ob { char a[0x108]; S32 v108; };
 struct N { GP(Ob) o; char a[0x10]; GP(N) next; };
-extern "C" { extern GP(N) lbl_80405778; }
+struct Mgr {
+    char a[0x14]; GP(N) first;
+    N* Next(N* n) { if (n) return n->next; return first; }
+};
+extern "C" { extern GP(Mgr) lbl_80405778; }
 extern "C" Ob* fn_802A5D44(int k)
 {
-    N* h = lbl_80405778;
-    for (N* n = h->next; n; n = n ? n->next : h->next) {
-        Ob* o = n->o;
-        if (o->v108 == k) return o;
-    }
-    return 0;
-}
+    for (N* n = lbl_80405778->Next(0); n; n = lbl_80405778->Next(n)) { if (n->o->v108 == k) return n->o; } return 0; }

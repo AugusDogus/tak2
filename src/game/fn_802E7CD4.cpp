@@ -1,40 +1,23 @@
 #include "port/types.h"
-#include "game/vtab.h"
-struct B { S32 pad0; GP(void) v4; S32 cnt1; S32 cnt2; GP(GP(void)) arr1; GP(GP(void)) arr2; };
-struct O { char a[0xc]; B b; };
+struct Names {
+    S32 pad0;
+    GP(char) buf;
+    S32 n1, n2;
+    GP(GP(char)) a1;
+    GP(GP(char)) a2;
+    void Clear() {
+        int i;
+        for (i = 0; i < n1; i++) delete a1[i];
+        delete[] a1;
+        a1 = 0; n1 = 0;
+        for (i = 0; i < n2; i++) delete a2[i];
+        delete[] a2;
+        a2 = 0; n2 = 0;
+    }
+    void FreeBuf() { if (buf) { delete[] buf; buf = 0; } }
+};
+struct O { char a[0xc]; Names b; };
 extern "C" void fn_802E7CD4(O* o)
 {
-    B* b = &o->b;
-    int i = 0;
-    if (i < b->cnt1) {
-        int off = 0;
-        do {
-            GP(void)* a = b->arr1;
-            i++;
-            delete (char*)(void*)*(GP(void)*)((char*)a + off);
-            off += 4;
-        } while (i < b->cnt1);
-    }
-    if (b->arr1) delete[] (char*)b->arr1;
-    int z = 0;
-    i = 0;
-    b->cnt1 = z;
-    b->arr1 = 0;
-    if (i < b->cnt2) {
-        int off = 0;
-        do {
-            GP(void)* a = b->arr2;
-            i++;
-            delete (char*)(void*)*(GP(void)*)((char*)a + off);
-            off += 4;
-        } while (i < b->cnt2);
-    }
-    if (b->arr2) delete[] (char*)b->arr2;
-    int z2 = 0;
-    b->cnt2 = z2;
-    b->arr2 = 0;
-    if (b->v4) {
-        delete[] (char*)b->v4;
-        b->v4 = 0;
-    }
+    Names* a = &o->b; a->Clear(); o->b.FreeBuf();
 }

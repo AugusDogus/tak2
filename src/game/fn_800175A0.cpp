@@ -10,24 +10,28 @@ struct CamMode {
     virtual void Id_pad3();
     virtual int Id();                    // vtable +0x28
 };
-static inline int ModeId(CamMode* m) {
-    int id;
-    if (!m) id = 0;
-    else id = m->Id();
-    return id;
-}
+struct CamCtl {                          // camera +0x70
+    char pad[0x10];
+    GP(CamMode) mode;
+    int ModeId() {
+        int id;
+        if (!mode) id = 0;
+        else id = mode->Id();
+        return id;
+    }
+};
+static inline CamCtl* Ctl(char* cam) { return (CamCtl*)(cam + 0x70); }
 extern "C" {
 extern GP(char) lbl_8040572C;              // camera
 extern GP(char) lbl_80404F64;              // game globals
 extern S32 lbl_80405B5C;                // camera mode saved before the follow camera
-extern F32 lbl_8034676C[];            // 1.0f
 int fn_802AB650(void*, void*);
-void fn_802AB564(void*, void*, int);
+int fn_802AB564(void*, void*, int);
 int fn_80214620(void*, int);            // switch camera mode
-void fn_80215158(void*, float);         // set blend time
+int fn_80215158(void*, float);         // set blend time
 void fn_80217520(void*, void*);
 void fn_80217548(void*, int);
-void fn_80066AC8(void*, int);
+int fn_80066AC8(void*, int);
 }
 struct V3 { F32 x, y, z; };
 static inline void Copy9(F32* d, const F32* s) {
@@ -48,16 +52,16 @@ extern "C" void fn_800175A0(char* a, void* b) {
     int v = fn_802AB650(a, b);
     char* cam = lbl_8040572C;
     if (on && lbl_80405B5C != 4) {
-        char* ctl = cam + 0x70;
-        lbl_80405B5C = ModeId(F(GP(CamMode), ctl, 0x10));
-        fn_80215158(cam, lbl_8034676C[0]);
+        lbl_80405B5C = Ctl(cam)->ModeId();
+        CamCtl* ctl = Ctl(cam);
+        fn_80215158(cam, 1.0f);
         if (fn_80214620(ctl, 4)) Snap(cam);
         char* m = F(GP(char), ctl, 0x10);
         fn_80217520(m, self + 0x34);
         fn_80217548(m, v);
         fn_80066AC8(lbl_80404F64, 0);
     } else {
-        fn_80215158(cam, lbl_8034676C[0]);
+        fn_80215158(cam, 1.0f);
         if (fn_80214620(cam + 0x70, lbl_80405B5C)) Snap(cam);
         fn_80066AC8(lbl_80404F64, 1);
     }

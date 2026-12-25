@@ -1,60 +1,53 @@
 #include "port/types.h"
-struct B { char pad[0x74]; U32 f74; unsigned char f78, f79; char pad2[2]; GP(B) next; };
-struct E { char pad[0x40]; GP(B) b; };
-struct PList { GP(GP(E)) data; S32 count; };
-struct O { char pad[0x1c]; GP(PList) l; };
-extern "C" void fn_802F68A8(E*, void*);   // r4 = the chosen chunk (PORT proto_asm 2026-10-06)
-extern "C" void fn_802F7658(O* o)
-{
-    int k = 3;
-    do {
-        B* best = 0;
-        E* bestObj;
-        PList* l = o->l;
-        int n = l->count;
-        int i = 0;
-        if (i < n) {
-            int j = 0;
-            do {
-                int idx = j;
-                j++;
-                int c = n;
-                while (idx < 0)
-                    idx += c;
-                while (idx >= c)
-                    idx -= c;
-                E* e = l->data[idx];
-                B* b = e->b;
-                if (b) {
-                    do {
-                        int a = 1;
-                        if (b->f78 == 0)
-                            a = 0;
-                        if (!a) {
-                            int a2 = 1;
-                            if (b->f79 == 0)
-                                a2 = 0;
-                            if (!a2)
-                                break;
-                        }
-                        b = b->next;
-                    } while (b);
-                    if (b) {
-                        if (best == 0 || b->f74 < best->f74) {
-                            best = b;
-                            bestObj = e;
-                        }
-                    }
-                }
-                i = j;
-            } while (i < n);
+struct Chunk {
+    char pad[0x74];
+    U32 serial;
+    U8 locks, busy;
+    char pad2[2];
+    GP(Chunk) next;
+    int IsLocked() const { int r = 1; if (locks == 0) r = 0; return r; }
+    int IsBusy() const { int r = 1; if (busy == 0) r = 0; return r; }
+};
+struct Trail {
+    char pad[0x40];
+    GP(Chunk) head;
+    Chunk* Oldest() const {
+        Chunk* c = head;
+        while (c) {
+            if (!c->IsLocked() && !c->IsBusy()) return c;
+            c = c->next;
         }
-        if (best == 0)
-            return;
-        int z = 1;
-        if (best->f78 == 0)
-            z = 0;
-        if (!z)
-            fn_802F68A8(bestObj, best);
-    } while (--k >= 0);
+        return c;
+    }
+};
+struct Ring {
+    GP(GP(Trail)) a;
+    S32 n;
+    int Count() const { return n; }
+    GP(Trail)& operator[](int k) { return a[k]; }
+    int Wrap(int k) const { int c = n; while (k < 0) k += c; while (k >= c) k -= c; return k; }
+    GP(Trail)& At(int k) { k = Wrap(k); return (*this)[k]; }
+};
+struct RingRef {
+    GP(Ring) r;
+    int Count() const { return r->Count(); }
+    GP(Trail)& At(int k) { return r->At(k); }
+};
+struct Owner { char pad[0x1c]; RingRef trails; };
+extern "C" void fn_802F68A8(Trail*, Chunk*);
+extern "C" void fn_802F7658(Owner* o) {
+    for (int k = 3; k >= 0; k--) {
+        Chunk* best = 0;
+        Trail* owner;
+        for (int i = 0; i < o->trails.Count(); i++) {
+            Trail* t = o->trails.At(i);
+            Chunk* c = t->Oldest();
+            if (c && (!best || c->serial < best->serial)) {
+                best = c;
+                owner = t;
+            }
+        }
+        if (!best) return;
+        if (!best->IsLocked()) fn_802F68A8(owner, best);
+    }
 }

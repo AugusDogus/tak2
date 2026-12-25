@@ -1,5 +1,28 @@
 #include "port/types.h"
-struct W { char d[0x198];
+struct Ob { char d[0x10];
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual Ob* Next();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual int Id();
+};
+struct ObList { S32 count; GP(Ob) head; S32 f8[3]; };
+struct ItemBase { char d[0x198];
     virtual void s0();
     virtual void s1();
     virtual void s2();
@@ -161,34 +184,17 @@ struct W { char d[0x198];
     virtual void s158();
     virtual void A();
 };
-struct Ob { char d[0x10];
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual Ob* Next();
-    virtual int s10();
-    virtual int s11();
-    virtual int s12();
-    virtual int s13();
-    virtual int s14();
-    virtual int s15();
-    virtual int s16();
-    virtual int s17();
-    virtual int s18();
-    virtual int Id();
+extern "C" Ob* fn_802CC668(ObList*);
+struct MenuList : ItemBase {
+    char pad[0xaa70 - 0x19c];
+    ObList list;   // +0xaa70
+    GP(Ob) cur;    // +0xaa84
+    GP(Ob) prev;   // +0xaa88
 };
-extern "C" Ob* fn_802CC668(void*);
-extern "C" void fn_802CF0E8(W* w, int a)
+extern "C" void fn_802CF0E8(MenuList* w, int id)
 {
-    char* p = (char*)w + 0x10000;
-    *(GP(Ob)*)(p - 0x5578) = *(GP(Ob)*)(p - 0x557c);
-    *(GP(Ob)*)(p - 0x557c) = fn_802CC668(p - 0x5590);
-    while (*(GP(Ob)*)(p - 0x557c) && (*(GP(Ob)*)(p - 0x557c))->Id() != a) *(GP(Ob)*)(p - 0x557c) = (*(GP(Ob)*)(p - 0x557c))->Next();
+    w->prev = w->cur;
+    w->cur = fn_802CC668(&w->list);
+    while (w->cur && w->cur->Id() != id) w->cur = w->cur->Next();
     w->A();
 }

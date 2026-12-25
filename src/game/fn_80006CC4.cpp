@@ -11,20 +11,37 @@
 // ppcdiff-run: PPC_POKE=a1+0xc8=0x92500000,0x803D527C=0x447a0000 PPC_RETSEQ=fn_802AB650=1/1 PPC_RETFSEQ=fn_802AB6B8=1.0
 // ppcdiff-run: PPC_POKE=a1+0xc8=0x92500000 PPC_RETSEQ=fn_802AB650=1/0
 // ppcdiff-run: PPC_CMPVALS=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 #include "game/alloc.h"
+struct Model { char p0[0x104]; U32 flags; };
+struct Mind { char p0[0x1b8]; S32 mode; };
+struct Actor {
+    char p0[0x34];
+    Vec3f pos;
+    char p40[0x80 - 0x40];
+    GP(Model) model;
+    char p84[0x10c - 0x84];
+    U32 flags;
+    char p110[0x1fc - 0x110];
+    S32 kind;
+    char p200[0x32c - 0x200];
+    S32 state;
+    char p330[0x5bf8 - 0x330];
+    GP(Mind) mind;
+    const Vec3f& Pos() const { return pos; }
+};
+struct Script { char p0[0xc8]; GP(Actor) self; };
+// Query answered by message 0x10000: nearest object to pos.
+struct NearQ { Vec3f pos; F32 radius; GP(Actor) best; };
 extern "C" {
 extern F32 lbl_803D527C[];          // current time
-extern F32 lbl_8034586C[], lbl_80345870[];
-extern char lbl_80345834[], lbl_8034583C[], lbl_80345848[], lbl_80345854[], lbl_80345860[];
 extern S32 lbl_803909A8[], lbl_803909F8[], lbl_80390A20[], lbl_80390A3C[];   // target type lists
 extern char lbl_803D5340[];           // message dispatcher
 char* fn_802AB73C(void*, void*, S32*);
 int fn_802AB650(void*, void*);
 float fn_802AB6B8(void*, void*);
 int fn_800875B8(const char*);                              // type id by name, -1 if none
-char* fn_8002F040(S32*, int, void*, void*, int);           // best target of the listed types
+Actor* fn_8002F040(S32*, int, void*, void*, int);           // best target of the listed types
 int fn_80190C20(const char*, const char*);                 // strcmp
 int fn_80190D44(const char*, const char*);                 // string compare (case-insensitive?)
 void fn_801CA6EC(void*, int, void*, void*, int);
@@ -32,94 +49,89 @@ void fn_802AB564(void*, void*, int);
 void fn_802AB5A4(void*, void*, float);
 }
 
-// Query answered by message 0x10000: nearest object to pos.
-struct NearQ { Vec3f pos; F32 radius; GP(char) best; };
-
-static inline const Vec3f& Pos(char* o) { return F(Vec3f, o, 0x34); }
-
 // Script: periodically acquire a target. Args: type name, two enable flags, next-check time,
 // delay, current target, object to exclude, max distance^2, max height difference, near
 // distance^2. Returns target, next-check time, and whether a valid target was flagged.
-extern "C" void fn_80006CC4(void* a, void* b) {
+extern "C" void fn_80006CC4(Script* a, void* b) {
     int ok = 0;
-    int own;
+    S32 own;
     char* name = fn_802AB73C(a, b, &own);
     int en1 = fn_802AB650(a, b);
     int en2 = fn_802AB650(a, b);
     float next = fn_802AB6B8(a, b);
     float delay = fn_802AB6B8(a, b);
-    char* tgt = PORT_PTR(char, fn_802AB650(a, b));
-    char* excl = PORT_PTR(char, fn_802AB650(a, b));
+    int cur = fn_802AB650(a, b);
+    Actor* excl = PORT_PTR(Actor, fn_802AB650(a, b));
+    Actor* tgt = PORT_PTR(Actor, cur);
     float maxD2 = fn_802AB6B8(a, b);
     float maxDy = fn_802AB6B8(a, b);
     float nearD2 = fn_802AB6B8(a, b);
-    char* self = F(char*, a, 0xc8);
+    Actor* self = a->self;
 
     if ((en1 & en2) && !(lbl_803D527C[0] < next)) {
         next = lbl_803D527C[0] + delay;
         S32* list = 0;
         int count;
         int nearest = 0;
-        int id = fn_800875B8(name);
+        S32 id = fn_800875B8(name);
         if (id != -1) {
             tgt = fn_8002F040(&id, 1, self, excl, 1);
-        } else if (!fn_80190C20(name, lbl_80345834)) {
+        } else if (fn_80190C20(name, "avatar") == 0) {
             nearest = 1;
-        } else if (!fn_80190D44(name, lbl_8034583C)) {
-            list = lbl_803909A8; count = 0x14;
-        } else if (!fn_80190D44(name, lbl_80345848)) {
-            list = lbl_803909F8; count = 10; nearest = 1;
-        } else if (!fn_80190D44(name, lbl_80345854)) {
-            list = lbl_80390A20; count = 7; nearest = 1;
-        } else if (!fn_80190D44(name, lbl_80345860)) {
+        } else if (fn_80190D44(name, "beetargets") == 0) {
+            list = lbl_803909A8;
+            count = 0x14;
+        } else if (fn_80190D44(name, "acornstorm") == 0) {
+            list = lbl_803909F8;
+            count = 10;
+            nearest = 1;
+        } else if (fn_80190D44(name, "stinktarget") == 0) {
+            list = lbl_80390A20;
+            count = 7;
+            nearest = 1;
+        } else if (fn_80190D44(name, "boartarget") == 0) {
             list = lbl_80390A3C;
             count = 6;
-            if (!(F(int, F(char*, self, 0x80), 0x104) & 0x800)) count = 5;
+            if (!(self->model->flags & 0x800)) count = 5;
         }
-        if (!list) {
-            if (!nearest) goto check;
-        } else {
-            tgt = fn_8002F040(list, count, self, excl, 1);
-        }
-        if (nearest) {
-            NearQ q;
-            q.best = 0;
-            q.radius = lbl_8034586C[0];
-            q.pos = Pos(self);
-            fn_801CA6EC(lbl_803D5340, 0x10000, &q, self, 0);
-            char* o = q.best;
-            if (o == excl) {
+        if (list || nearest) {
+            if (list) tgt = fn_8002F040(list, count, self, excl, 1);
+            if (nearest) {
+                NearQ q;
                 q.best = 0;
-            } else if (F(int, self, 0x1fc) == 0x18) {
-                if (F(int, o, 0x32c) == 7) q.best = 0;
-                if (F(int, F(char*, o, 0x5bf8), 0x1b8) == 0xb) q.best = 0;
-            } else if (F(int, self, 0x1fc) == 0x1a) {
-                if (F(int, F(char*, o, 0x5bf8), 0x1b8) == 0xc) q.best = 0;
-            }
-            if (q.best) {
-                if (!tgt) {
-                    tgt = q.best;
-                } else {
-                    Vec3f d1 = Pos(q.best) - Pos(self);
-                    float s1 = (d1 * d1).Ref().Sum();
-                    Vec3f d2 = Pos(tgt) - Pos(self);
-                    if (!(s1 >= (d2 * d2).Ref().Sum())) tgt = q.best;
+                q.radius = 100000.0f;
+                q.pos = self->pos;
+                fn_801CA6EC(lbl_803D5340, 0x10000, &q, self, 0);
+                Actor* o = q.best;
+                if (o == excl) {
+                    q.best = 0;
+                } else if (self->kind == 0x18) {
+                    if (o->state == 7) q.best = 0;
+                    if (o->mind->mode == 0xb) q.best = 0;
+                } else if (self->kind == 0x1a) {
+                    if (o->mind->mode == 0xc) q.best = 0;
+                }
+                if (q.best) {
+                    if (!tgt) {
+                        tgt = q.best;
+                    } else {
+                        Vec3f d1 = q.best->Pos() - self->Pos();
+                        float s1 = (d1 * d1).Ref().Sum();
+                        Vec3f d2 = tgt->Pos() - self->Pos();
+                        if (!(s1 >= (d2 * d2).Ref().Sum())) tgt = q.best;
+                    }
                 }
             }
         }
-    check:
         if (tgt) {
-            Vec3f d = Pos(tgt) - Pos(self);
+            Vec3f d = tgt->Pos() - self->Pos();
             float dist2 = (d * d).Ref().Sum();
-            if (!(dist2 > maxD2)) {
-                float dy = Pos(tgt).y - Pos(self).y;
-                if (!(__builtin_fabsf(dy) > maxDy)) {
-                    F(unsigned, tgt, 0x10c) |= 0x20000;
-                    ok = 1;
-                }
+            if (!(dist2 > maxD2) && !(__builtin_fabsf(tgt->Pos().y - self->Pos().y) > maxDy)) {
+                tgt->flags |= 0x20000;
+                ok = 1;
             }
             if (!ok) tgt = 0;
-            if (!(dist2 >= nearD2)) next = lbl_80345870[0];
+            if (!(dist2 >= nearD2)) next = 0.0f;
         }
     }
     if (own && name) delete[] name;

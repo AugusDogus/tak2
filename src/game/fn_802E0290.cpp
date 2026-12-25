@@ -1,83 +1,271 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 // ppcdiff-run: PPC_VRET=0 PPC_FEWVALS=2
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+#include "port/types.h"
 #include "math/vec.h"
-#include "game/segquery.h"
-#define SQF(T, p, off) (*(T*)((char*)(p) + (off)))
-// Same as SegQueryCast but the pool limit is read from +0x14 (the original does not reset the pool here).
-// Cast and return the result node (0 if nothing was hit); does not reset the pool.
-static inline char* SegQueryCast14(RayQuery* rq) {
-    char* mgr = lbl_80405750;
-    char* pool = mgr + 0x4;
-    char* n;
-    if (pool) {
-        int top = SQF(int, pool, 0xc);
-        if ((unsigned)(top + 0x18) >= (unsigned)SQF(int, pool, 0x14)) {
-            n = 0;
-        } else {
-            n = SQF(char*, pool, 0x0) + top;
-            SQF(int, n, 0x4) = SQF(int, pool, 0x10);
-            int t = SQF(int, pool, 0xc);
-            SQF(int, pool, 0x10) = t;
-            SQF(int, pool, 0xc) = t + 0x18;
-            SQF(int, n, 0x8) = t + 0x18;
-            SQF(int, n, 0xc) = SQF(int, pool, 0xc);
-        }
-        if (n) { SQF(int, n, 0x14) = 0; SQF(void*, n, 0x10) = lbl_80344E50; SQF(char*, n, 0x0) = pool; }
-    } else {
-        n = (char*)fn_801BB8D8(0x18);
-        SQF(char*, n, 0x0) = pool;
-        SQF(char*, n, 0x14) = pool;
-        SQF(void*, n, 0x10) = lbl_80344E50;
-    }
-    if (!n) return 0;
-    fn_8021D378(mgr, n, pool, rq);
-    if (SQF(int, n, 0x14) == 0) {
-        PoolDelete(n);
-        return 0;
-    }
-    return n;
-}
-
-#undef SQF
+// Segment query against the collision manager lbl_80405750. Usage:
+//   SegQuery q; q.f14 = lbl_80405BF4; q.ray.Set(start, dir); q.ray.flags.Set(lbl_80406FCC, lbl_80406FD8);
+//   lbl_80405750->pool.Rewind(); Result* r = lbl_80405750->Find(&q);
+struct Pool;
+struct Result;
+struct Query;
+struct CollMgr;
+struct Id16 { S32 w[4]; };
+struct Flags {
+    U32 v;
+    Flags() {}
+    Flags(const Flags& o) : v(o.v) {}
+    Flags& operator=(const Flags& o) { v = o.v; return *this; }
+    void operator|=(const Flags& o) { v |= o.v; }
+};
 extern "C" {
-extern S32 lbl_80405BF4;
+extern GP(CollMgr) lbl_80405750;
+extern Id16 lbl_803C5C9C;
+extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4;
+extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FCC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
+extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
+void fn_8021D378(CollMgr*, Result*, Pool*, Query*);   // runs the query: fills the result's hit list
+void fn_8002E9AC(Query*, int);                        // query destructor
+}
+// A block taken from the pool; its users have their vtable pointer at +0x10.
+struct Chunk { GP(Pool) pool; S32 prev, self, end; };
+struct Mark {
+    GP(Chunk) node;
+    GP(Mark) prev;
+    GP(Mark) next;
+    S32 top, last;
+    Mark() { node = 0; prev = 0; next = 0; top = 0; last = -1; }
+};
+// Stack-like pool for query results.
+struct Pool {
+    GP(char) base;
+    S32 f4;
+    S32 size;
+    S32 top;
+    S32 last;
+    S32 limit;
+    char pad[0x30 - 0x18];
+    GP(Mark) marks;
+    void* Alloc(unsigned n)
+    {
+        if ((unsigned)(top + n) >= (unsigned)limit) return 0;
+        Chunk* p = (Chunk*)(base + top);
+        p->prev = last;
+        last = top;
+        top = last + n;
+        p->self = top;
+        p->end = top;
+        return p;
+    }
+    void Free(Chunk* n)
+    {
+        if (n->end == top) {
+            last = n->prev;
+            if (last == -1) {
+                top = 0;
+            } else {
+                Chunk* p = (Chunk*)(base + last);
+                top = p->end;
+                p->self = top;
+            }
+        } else {
+            ((Chunk*)(base + n->self))->prev = n->prev;
+            if (n->prev != -1) ((Chunk*)(base + n->prev))->self = n->self;
+        }
+    }
+    void Rewind()
+    {
+        top = marks->top;
+        last = marks->last;
+        limit = size;
+    }
+};
+struct Result {
+    GP(Pool) pool;
+    S32 prev, self, end;
+    GP(void) vt;
+    GP(void) hits;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+    void* operator new(size_t n, Pool* p) throw() { return p->Alloc(n); }
+#else
+    void* operator new(unsigned n) { return ::operator new(n); }
+    void* operator new(unsigned n, Pool* p) throw() { return p->Alloc(n); }
+#endif
+    Result(Pool* p) { pool = p; vt = lbl_80344E50; hits = 0; }
+};
+static inline Result* NewResult(Pool* p) { if (p) return new (p) Result(p); return new Result(p); }
+static inline void Dtor(Result* n, int f) { PORT_FNAT(void, (void*, int), n->vt, 0xc)((char*)n + PORT_F(S16, n->vt, 8), f); }
+static inline void Delete(Result* n)
+{
+    if (n->pool) {
+        Dtor(n, 2);
+        n->pool->Free((Chunk*)n);
+    } else
+        Dtor(n, 3);
+}
+struct CollMgr {
+    S32 f0;
+    Pool pool;
+    Result* Find(Query* q)
+    {
+        Pool* p = &pool;
+        Result* n = NewResult(p);
+        if (!n) return 0;
+        fn_8021D378(this, n, p, q);
+        if (!n->hits) {
+            Delete(n);
+            n = 0;
+        }
+        return n;
+    }
+};
+struct Bits {
+    U32 v;
+    void Set(U32 x, U32 mask)
+    {
+        v &= ~mask;                      // two statements: the count of instructions matters in loops
+        v |= x & mask;
+    }
+};
+static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+struct Ray {
+    S32 type;
+    Vec3f start, dir;
+    Bits flags;
+    F32 t0, t1, t;
+    GP(char) prim;
+    S32 f30;
+    Ray() {
+        type = 1;
+        ZeroVec(start);
+        dir.Set(1.0f, 0.0f, 0.0f);
+        Bits f; f.v = 0;
+        f.Set(lbl_80406FBC, lbl_80406FD4);
+        f.Set(lbl_80406FAC, lbl_80406FD0);
+        f.Set(lbl_80406FC0, lbl_80406FD8);
+        flags = f;
+        f30 = 0;
+        t0 = 0.0f;
+        t1 = 1.0f;
+    }
+    void Set(const Vec3f& s, const Vec3f& d) { start = s; dir = d; }
+    void SetKind(U32 k) { flags.v = (flags.v & ~lbl_80406FD8) | (k & lbl_80406FD8); }
+};
+struct StageEntity {
+    Id16 id;
+    Flags f10, f14, f18, f1c, f20;
+    S32 f24, f28;
+    GP(void) f2c;
+    GP(char) vt;
+    void SetPrim(int p, int all) { f24 = all; f28 = p; }
+    StageEntity(const Id16& i) {
+        vt = lbl_80381640;
+        id = i;
+        f10 = lbl_80405BBC;
+        f14 = lbl_80405BEC;
+        f18 = lbl_80405BBC;
+        f1c = lbl_80405BBC;
+        f20 = lbl_80405BBC;
+        SetPrim(0, 1);
+        f2c = 0;
+    }
+};
+struct Filter {
+    GP(char) vt;
+    GP(Ray) ray;
+    Filter() { vt = lbl_80344E68; ray = 0; }
+    void SetRay(Ray* r) { ray = r; }
+};
+struct Targets { char p0[0x18]; S32 count; S32 f1c; GP(S32) ids; };
+struct QueryVt : StageEntity {
+    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+};
+struct Query : QueryVt {
+    S32 f34;
+    Filter filter;
+    GP(Targets) targets;
+    S32 owns;
+    Mark mark;
+    Query(const Id16& i) : QueryVt(i) {
+        f10 |= lbl_80405BC8;
+        targets = 0;
+        owns = 0;
+        f24 = 1;
+        f28 = 0;
+        f34 = 0;
+    }
+    void SetTargets() {
+        if (targets == 0) {
+            f24 = 0;
+            f28 = 0;
+            return;
+        }
+        int n = targets->count;
+        if (n > 1) {
+            f24 = 1;
+        } else {
+            f24 = 0;
+            if (n == 1) f28 = targets->ids[0];
+            else f28 = 0;
+        }
+    }
+};
+struct SegQueryVt : Query {
+    SegQueryVt(const Id16& i) : Query(i) { vt = lbl_80384B70; }
+};
+struct SegQuery : SegQueryVt {
+    Ray ray;
+    SegQuery(const Id16& i = lbl_803C5C9C) : SegQueryVt(i) {
+        f24 = 0;
+        f34 = 1;
+        f2c = &ray;
+        filter.SetRay(&ray);
+        SetTargets();
+    }
+};
+struct CellReq {                         // cell update for fn_802E1610; mask selects the fields
+    U32 mask;
+    S32 a;
+    Vec3f pos;
+    F32 r;
+    S32 off;
+    S32 b;
+};
+struct Grid {
+    char pad[0x94];
+    S32 w, h;
+    char pad9c[0xac - 0x9c];
+    char list[4];                        // +0xac
+};
+extern "C" {
 void fn_802C0C7C(char*);
 void fn_802C0E3C(char*);
-Vec3f fn_802E3480(char*, int, int);   // returns by value like its definition (was an out pointer; host ABI, 2026-10-07)
-void fn_802E1610(char*, int, int, S32*);
-void fn_8002E9AC(void*, int);            // query dtor
+Vec3f fn_802E3480(Grid*, int, int);      // world position of a cell
+int fn_802E1610(Grid*, int, int, CellReq*);
 }
-
-// Cast a vertical segment at every cell (x, y) of a grid object (width +0x94, height +0x98) and
-// report the hits through fn_802E1610; the grid's list (+0xac) is begun/finished around it.
-extern "C" void fn_802E0290(void* self, char* o) {
-    int info[8];
-    info[0] = 4;
-    Vec3f dir(0.0f, 1.0f, 0.0f);
-    ((F32*)info)[5] = 0.0f;
-    dir *= 1.5f;
-    fn_802C0C7C(o + 0xac);
-    float zero = 0.0f, one = 1.0f;
-    for (int y = 0; y < F(int, o, 0x98); y++) {
-        for (int x = 0; x < F(int, o, 0x94); x++) {
-            RayQuery rq;
-            char* R = (char*)&rq + 0x5c;
-            Vec3f start;
-            SegPoolReset();
-            SegQueryInitBase(&rq, zero, one);
-            F(int, &rq, 0x14) = lbl_80405BF4;
-            F(unsigned, R, 0x1c) = RqIns(F(unsigned, R, 0x1c), lbl_80406FCC, lbl_80406FD8);
-            start = fn_802E3480(o, x, y);
-            F(Vec3f, R, 0x04) = start;
-            F(Vec3f, R, 0x10) = dir;
-            char* n = SegQueryCast14(&rq);
-            if (n) fn_802E1610(o, x, y, info);
-            fn_8002E9AC(&rq, 2);
+// Cast a vertical segment at every cell of the grid and clear the radius of each cell that hits something.
+extern "C" void fn_802E0290(void* self, Grid* o)
+{
+    CellReq req;
+    req.mask = 4;
+    req.r = 0.0f;
+    Vec3f up(0.0f, 1.0f, 0.0f);
+    up *= 1.5f;
+    fn_802C0C7C(o->list);
+    for (int y = 0; y < o->h; y++) {
+        for (int x = 0; x < o->w; x++) {
+            lbl_80405750->pool.Rewind();
+            SegQuery q;
+            q.f14 = lbl_80405BF4;
+            Ray& r = q.ray;
+            r.SetKind(lbl_80406FCC);
+            Vec3f p = fn_802E3480(o, x, y);
+            r.Set(p, up);
+            if (lbl_80405750->Find(&q)) fn_802E1610(o, x, y, &req);
+            fn_8002E9AC(&q, 2);
         }
     }
-    fn_802C0E3C(o + 0xac);
+    fn_802C0E3C(o->list);
 }

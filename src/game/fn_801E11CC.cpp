@@ -1,30 +1,33 @@
+#include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-extern float lbl_8037CA68[];
-extern float lbl_8037CA6C[];
-float fn_802AB6B8(void*, void*);
-int fn_802AB650(void*, void*);
-float fn_8018D424(float);
-float fn_8018D25C(float);
+float fn_802AB6B8(void* o, int ch);
+int fn_802AB650(void* o, int ch);
+float fn_8018D424(float);   // sinf
+float fn_8018D25C(float);   // cosf
 void fn_801BDA74(Vec3f*, Vec3f*, int);
 }
-extern "C" void fn_801E11CC(void* a, void* b) {
-    float x = fn_802AB6B8(a, b);
+inline void SetRotY(Mtx33& r, float a)
+{
+    float s = fn_8018D424(a);
+    float c = fn_8018D25C(a);
+    r.m[0] = c; r.m[1] = 0.0f; r.m[2] = -s;
+    r.m[3] = 0.0f; r.m[4] = 1.0f; r.m[5] = 0.0f;
+    r.m[6] = s; r.m[7] = 0.0f; r.m[8] = c;
+}
+// Channel point, heading and length: passes the point and the point len ahead of it to fn_801BDA74 with the channel int.
+extern "C" void fn_801E11CC(void* o, int ch)
+{
     Mtx33 R;
-    float y = fn_802AB6B8(a, b);
-    float z = fn_802AB6B8(a, b);
-    float ang = fn_802AB6B8(a, b);
-    float w = fn_802AB6B8(a, b);
-    int p = fn_802AB650(a, b);
-    float s = fn_8018D424(ang);
-    float c = fn_8018D25C(ang);
-    float zf = lbl_8037CA68[0];
-    float one = lbl_8037CA6C[0];
-    R.m[0] = c; R.m[2] = -s; R.m[4] = one; R.m[6] = s; R.m[8] = c;
-    R.m[1] = zf; R.m[3] = zf; R.m[5] = zf; R.m[7] = zf;
-    Vec3f d(zf, zf, w);
+    float x = fn_802AB6B8(o, ch);
+    float y = fn_802AB6B8(o, ch);
+    float z = fn_802AB6B8(o, ch);
+    float ang = fn_802AB6B8(o, ch);
+    float len = fn_802AB6B8(o, ch);
+    int n = fn_802AB650(o, ch);
+    SetRotY(R, ang);
+    Vec3f d(0.0f, 0.0f, len);
     Vec3f pos(x, y, z);
-    Vec3f rot = d * R;
-    Vec3f q = pos + rot;
-    fn_801BDA74(&pos, &q, p);
+    Vec3f q = pos + d * R;
+    fn_801BDA74(&pos, &q, n);
 }

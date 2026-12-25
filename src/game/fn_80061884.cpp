@@ -135,8 +135,6 @@ struct Wd {
 struct Spr;
 extern "C" {
 extern GP(char) lbl_80404F64;
-extern char lbl_8035144C[], lbl_8035159C[], lbl_803515AC[], lbl_803515B8[], lbl_8034CFD4[],
-    lbl_803515BC[], lbl_803515C4[];
 void fn_80061688(char*);
 void fn_8006172C(char*);
 void fn_80061500(char*);
@@ -146,7 +144,7 @@ float fn_802D23D4(void);                 // screen height
 void fn_802C7000(char*);                 // clear keys
 void fn_802C6DA8(char*, float, float);
 void fn_802D19DC(char*, int);
-void fn_800612EC(char* self, Spr* icon, int id, Spr* label, float size, float x, float y,
+void fn_800612EC(char* self, Spr* icon, int id, float size, float x, float y, Spr* label,
                  float a, float b, float w, float c);
 // non-virtual sprite/text calls (the original calls these directly)
 void fn_802D24E4(char*, int tex, int id, int, int, int);   // init
@@ -172,239 +170,224 @@ void fn_802D89C8(char*, float, float, float, float, float);
 void fn_802D8B10(char*, float);
 void fn_802D8B20(char*, float);
 }
-static inline int Tex(int off) { return F(int, F(char*, lbl_80404F64, 0x388c), off); }
-static inline Wd* W(char* self, int off) { return (Wd*)(self + off); }
-#define SW fn_802D2388()
-#define SH fn_802D23D4()
+#define W(off) ((Wd*)(s + (off)))
+static inline char* Game() { return lbl_80404F64; }
+static inline char* Res() { return F(GP(char), Game(), 0x388c); }
+static inline int Tex(int off) { return F(S32, Res(), off); }
+static inline void SetText(char* w, const char* t) { fn_802D7018(w, t); }
+static inline void SetWrap(Wd* w, float v) { w->SetV3f8(v); }
 
 // Menu screen setup: reset state (level index from the game, or -1 past 23), build the
 // background, the four corner sprites (0x2940.., stride 0x19c), title, two rows of three
 // icon+label entries, captions, arrows around the selected entry, and the dialog box.
-extern "C" void fn_80061884(char* self)
+extern "C" void fn_80061884(char* s)
 {
-    F(int, self, 0x3e7c) = 0;
-    F(float, self, 0x3e84) = 0.0f;
-    F(int, self, 0x3e80) = 0;
-    F(int, self, 0x1a0) = F(int, F(char*, lbl_80404F64, 0x3a0), 4);
-    if (F(int, self, 0x1a0) > 0x17) F(int, self, 0x1a0) = -1;
-    F(int, self, 0x1a4) = 0;
-    F(int, self, 0x1ac) = 30;
-    fn_80061688(self);
-    fn_8006172C(self);
-    fn_80061500(self);
-    fn_80061614(self);
-    F(int, self, 0x1b4) = 0;
-    for (int i = 2; i >= 0; i--) F(int, self, 0x1b8 + i * 4) = 0;
-    F(int, self, 0x1c4) = 0;
-    float sw = SW, sh = SH;
-    Wd* me = W(self, 0);
-    me->Init(Tex(0x19c), 0x12345678, 0, 1, 1);
-    me->SetPos(0.0f, 0.0f);
-    me->SetSize(sw, sh);
-    me->SetV100(0.0f, 0.0f, 0.0f, 0.4f);
-    me->SetV120(0.0f, 0.0f, 0.0f, 0.4f);
-    me->SetFlags(0x7000);
-    me->SetV1c0(0);
-    fn_802C7000(F(char*, self, 0x164) + 0x304);
-    fn_802C7000(F(char*, self, 0x164) + 0x334);
-    fn_802C7000(F(char*, self, 0x164) + 0x364);
-    fn_802C7000(F(char*, self, 0x164) + 0x394);
-    fn_802C6DA8(F(char*, self, 0x164) + 0x304, 0.0f, 0.2f);
-    fn_802C6DA8(F(char*, self, 0x164) + 0x334, 0.0f, 0.2f);
-    fn_802C6DA8(F(char*, self, 0x164) + 0x364, 0.0f, 0.2f);
-    fn_802C6DA8(F(char*, self, 0x164) + 0x394, 0.0f, 0.2f);
-    fn_802C6DA8(F(char*, self, 0x164) + 0x304, 1.0f, 1.0f);
-    fn_802C6DA8(F(char*, self, 0x164) + 0x334, 1.0f, 1.0f);
-    fn_802C6DA8(F(char*, self, 0x164) + 0x364, 1.0f, 1.0f);
-    fn_802C6DA8(F(char*, self, 0x164) + 0x394, 1.0f, 1.0f);
-    fn_802D19DC(F(char*, self, 0x164), 0);
+    F(S32, s, 0x3e7c) = 0;
+    F(F32, s, 0x3e84) = 0.0f;
+    F(S32, s, 0x3e80) = 0;
+    F(S32, s, 0x1a0) = F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4);
+    if (F(S32, s, 0x1a0) > 0x17) F(S32, s, 0x1a0) = -1;
+    F(S32, s, 0x1a4) = 0;
+    F(S32, s, 0x1ac) = 30;
+    fn_80061688(s);
+    fn_8006172C(s);
+    fn_80061500(s);
+    fn_80061614(s);
+    F(S32, s, 0x1b4) = 0;
+    int i;
+    for (i = 0; i < 3; i++) F(S32, s, 0x1b8 + i * 4) = 0;
+    F(S32, s, 0x1c4) = 0;
+    float sw = fn_802D2388(), sh = fn_802D23D4();
+    W(0)->Init(Tex(0x19c), 0x12345678, 0, 1, 1);
+    W(0)->SetPos(0.0f, 0.0f);
+    W(0)->SetSize(sw, sh);
+    W(0)->SetV100(0.0f, 0.0f, 0.0f, 0.4f);
+    W(0)->SetV120(0.0f, 0.0f, 0.0f, 0.4f);
+    W(0)->SetFlags(0x7000);
+    W(0)->SetV1c0(0);
+    fn_802C7000(F(GP(char), s, 0x164) + 0x304);
+    fn_802C7000(F(GP(char), s, 0x164) + 0x334);
+    fn_802C7000(F(GP(char), s, 0x164) + 0x364);
+    fn_802C7000(F(GP(char), s, 0x164) + 0x394);
+    fn_802C6DA8(F(GP(char), s, 0x164) + 0x304, 0.0f, 0.2f);
+    fn_802C6DA8(F(GP(char), s, 0x164) + 0x334, 0.0f, 0.2f);
+    fn_802C6DA8(F(GP(char), s, 0x164) + 0x364, 0.0f, 0.2f);
+    fn_802C6DA8(F(GP(char), s, 0x164) + 0x394, 0.0f, 0.2f);
+    fn_802C6DA8(F(GP(char), s, 0x164) + 0x304, 1.0f, 1.0f);
+    fn_802C6DA8(F(GP(char), s, 0x164) + 0x334, 1.0f, 1.0f);
+    fn_802C6DA8(F(GP(char), s, 0x164) + 0x364, 1.0f, 1.0f);
+    fn_802C6DA8(F(GP(char), s, 0x164) + 0x394, 1.0f, 1.0f);
+    fn_802D19DC(F(GP(char), s, 0x164), 0);
     // corner sprites
-    W(self, 0x2940)->Init(Tex(0x1a8), 4, 0, 1, 1);
-    W(self, 0x2940)->SetPos(0.0f, 0.0f);
-    W(self, 0x2adc)->Init(Tex(0x1a8), 4, 0, 1, 1);
-    W(self, 0x2adc)->SetPos(0.5f, 0.0f);
-    W(self, 0x2adc)->SetV160(1.0f, 0.0f, 0.0f, 1.0f);
-    W(self, 0x2c78)->Init(Tex(0x1a8), 4, 0, 1, 1);
-    W(self, 0x2c78)->SetPos(0.0f, 0.5f);
-    W(self, 0x2c78)->SetV160(0.0f, 1.0f, 1.0f, 0.0f);
-    W(self, 0x2e14)->Init(Tex(0x1a8), 4, 0, 1, 1);
-    W(self, 0x2e14)->SetPos(0.5f, 0.5f);
-    W(self, 0x2e14)->SetV160(1.0f, 1.0f, 0.0f, 0.0f);
-    for (int i = 0; i < 4; i++) {
-        Wd* c = W(self, 0x2940 + i * 0x19c);
-        float w = SW * 0.5f;
-        c->SetSize(w, SH * 0.5f);
+    W(0x2940)->Init(Tex(0x1a8), 4, 0, 1, 1);
+    W(0x2940)->SetPos(0.0f, 0.0f);
+    W(0x2adc)->Init(Tex(0x1a8), 4, 0, 1, 1);
+    W(0x2adc)->SetPos(0.5f, 0.0f);
+    W(0x2adc)->SetV160(1.0f, 0.0f, 0.0f, 1.0f);
+    W(0x2c78)->Init(Tex(0x1a8), 4, 0, 1, 1);
+    W(0x2c78)->SetPos(0.0f, 0.5f);
+    W(0x2c78)->SetV160(0.0f, 1.0f, 1.0f, 0.0f);
+    W(0x2e14)->Init(Tex(0x1a8), 4, 0, 1, 1);
+    W(0x2e14)->SetPos(0.5f, 0.5f);
+    W(0x2e14)->SetV160(1.0f, 1.0f, 0.0f, 0.0f);
+    for (i = 0; i < 4; i++) {
+        Wd* c = W(0x2940 + i * 0x19c);
+        c->SetSize(fn_802D2388() * 0.5f, fn_802D23D4() * 0.5f);
         c->SetFlags(0x7001);
     }
     // title
-    char* t = self + 0x2fb0;
-    fn_802D24E4(t, Tex(0x1a8), 10, 0, 1, 1);
-    fn_802D309C(t, 0.5f, 0.0f);
-    fn_802D3024(t, 0.5f, 0.325f);
-    fn_802D3198(t, SW * 0.6f);
-    fn_802D31A0(t, SH * 0.5f);
-    fn_802D31F4(t, 0x7001);
-    // two rows of entries
-    const float k1 = 0.45454545f, k2 = 0.22222222f;
-    fn_800612EC(self, (Spr*)(self + 0x8d8), 7, (Spr*)(self + 0xa74), 1.2f, k1 * 0.69f, 0.22f, 50.0f, -4.0f, 0.0f, 0.5f);
-    fn_800612EC(self, (Spr*)(self + 0x550), 8, (Spr*)(self + 0x6ec), 1.2f, k1 * 1.09f, 0.22f, 50.0f, -4.0f, 0.0f, 0.5f);
-    fn_800612EC(self, (Spr*)(self + 0x1c8), 9, (Spr*)(self + 0x364), 1.2f, k1 * 1.49f, 0.22f, 50.0f, -4.0f, 0.0f, 0.5f);
-    fn_800612EC(self, (Spr*)(self + 0x1370), 7, (Spr*)(self + 0x150c), 0.9f, k2 * 1.4f, 0.55f, 45.0f, -3.0f, 0.0f, 0.5f);
-    fn_800612EC(self, (Spr*)(self + 0xfe8), 8, (Spr*)(self + 0x1184), 0.9f, 0.5f, 0.55f, 45.0f, -3.0f, 0.0f, 0.5f);
-    fn_800612EC(self, (Spr*)(self + 0xc60), 9, (Spr*)(self + 0xdfc), 0.9f, k2 * 3.1f, 0.55f, 45.0f, -3.0f, 0.0f, 0.5f);
+    fn_802D24E4(s + 0x2fb0, Tex(0x1a8), 10, 0, 1, 1);
+    fn_802D309C(s + 0x2fb0, 0.5f, 0.0f);
+    fn_802D3024(s + 0x2fb0, 0.5f, 0.325f);
+    fn_802D3198(s + 0x2fb0, fn_802D2388() * 0.6f);
+    fn_802D31A0(s + 0x2fb0, fn_802D23D4() * 0.5f);
+    fn_802D31F4(s + 0x2fb0, 0x7001);
+    // two rows of three entries
+    float dx = 0.45454545f, y1 = 0.22f, size = 1.2f, fw = 50.0f, fh = -4.0f, off = 0.0f;
+    fn_800612EC(s, (Spr*)(s + 0x8d8), 7, size, dx * 0.69f, y1, (Spr*)(s + 0xa74), fw, fh, off, 0.5f);
+    fn_800612EC(s, (Spr*)(s + 0x550), 8, size, dx * 1.09f, y1, (Spr*)(s + 0x6ec), fw, fh, off, 0.5f);
+    fn_800612EC(s, (Spr*)(s + 0x1c8), 9, size, dx * 1.49f, y1, (Spr*)(s + 0x364), fw, fh, off, 0.5f);
+    float dx2 = 0.22222222f, y2 = 0.55f, size2 = 0.9f, fw2 = 45.0f, fh2 = -3.0f;
+    fn_800612EC(s, (Spr*)(s + 0x1370), 7, size2, dx2 * 1.4f, y2, (Spr*)(s + 0x150c), fw2, fh2, off, 0.5f);
+    fn_800612EC(s, (Spr*)(s + 0xfe8), 8, size2, dx2 * 2.25f, y2, (Spr*)(s + 0x1184), fw2, fh2, off, 0.5f);
+    fn_800612EC(s, (Spr*)(s + 0xc60), 9, size2, dx2 * 3.1f, y2, (Spr*)(s + 0xdfc), fw2, fh2, off, 0.5f);
     // captions
-    char* c1 = self + 0x16f8;
-    fn_802D3024(c1, 0.5f, 0.55f - 0.14f);
-    fn_802D89C8(c1, 32.0f, -1.0f, 0.0f, 0.0f, 0.0f);
-    fn_802D309C(c1, 0.5f, 0.5f);
-    fn_802D3EAC(c1);
-    fn_802D31F4(c1, 0x7006);
-    fn_802D8B20(c1, 0.5f);
-    W(self, 0x16f8)->SetV3f8(SW * 0.54f);
-    fn_802D7018(c1, lbl_8035144C);
-    char* c2 = self + 0x18e4;
-    fn_802D3024(c2, 0.5f, 0.7f);
-    fn_802D89C8(c2, 25.0f, -2.0f, 0.0f, 0.0f, 0.0f);
-    fn_802D309C(c2, 0.5f, 0.5f);
-    fn_802D3EAC(c2);
-    fn_802D31F4(c2, 0x7008);
-    fn_802D8B20(c2, 0.5f);
-    W(self, 0x18e4)->SetV3f8(SW * 0.54f);
+    fn_802D3024(s + 0x16f8, 0.5f, y2 - 0.14f);
+    fn_802D89C8(s + 0x16f8, 32.0f, -1.0f, 0.0f, 0.0f, 0.0f);
+    fn_802D309C(s + 0x16f8, 0.5f, 0.5f);
+    fn_802D3EAC(s + 0x16f8);
+    fn_802D31F4(s + 0x16f8, 0x7006);
+    fn_802D8B20(s + 0x16f8, 0.5f);
+    SetWrap(W(0x16f8), fn_802D2388() * 0.54f);
+    SetText(s + 0x16f8, "Snowboard Air Time - One and Two Player");
+    float y3 = 0.7f;
+    fn_802D3024(s + 0x18e4, 0.5f, y3);
+    fn_802D89C8(s + 0x18e4, 25.0f, -2.0f, 0.0f, 0.0f, 0.0f);
+    fn_802D309C(s + 0x18e4, 0.5f, 0.5f);
+    fn_802D3EAC(s + 0x18e4);
+    fn_802D31F4(s + 0x18e4, 0x7008);
+    fn_802D8B20(s + 0x18e4, 0.5f);
+    SetWrap(W(0x18e4), fn_802D2388() * 0.54f);
     // left/right arrows with their labels
-    char* a = self + 0x314c;
-    fn_802D24E4(a, Tex(0x1a8), 5, 0, 1, 1);
-    fn_802D30D4(a);
-    fn_802D309C(a, 0.5f, 0.5f);
-    fn_802D3024(a, 0.25f, 0.84f);
-    fn_802D31EC(a, -90.0f);
-    fn_802D31F4(a, 0x7009);
-    a = self + 0x32e8;
-    fn_802D24E4(a, Tex(0x1a8), 5, 0, 1, 1);
-    fn_802D30D4(a);
-    fn_802D309C(a, 0.5f, 0.5f);
-    fn_802D3024(a, 0.75f, 0.84f);
-    fn_802D31EC(a, 90.0f);
-    fn_802D31F4(a, 0x7009);
-    a = self + 0x1ad0;
-    fn_802D3024(a, 0.29f, 0.84f);
-    fn_802D89C8(a, 25.0f, -2.0f, 0.0f, 0.0f, 0.0f);
-    fn_802D309C(a, 0.0f, 0.5f);
-    fn_802D3EAC(a);
-    fn_802D31F4(a, 0x700a);
-    fn_802D7018(a, lbl_8035159C);
-    a = self + 0x1cbc;
-    fn_802D3024(a, 0.71f, 0.84f);
-    fn_802D89C8(a, 25.0f, -2.0f, 0.0f, 0.0f, 0.0f);
-    fn_802D309C(a, 1.0f, 0.5f);
-    fn_802D3EAC(a);
-    fn_802D31F4(a, 0x700a);
-    fn_802D7018(a, lbl_803515AC);
-    // button hints: icon + label, three times
-    a = self + 0x1ea8;
-    fn_802D24E4(a, Tex(0x19c), 23, 0, 1, 1);
-    fn_802D30D4(a);
-    fn_802D309C(a, 0.5f, 0.5f);
-    fn_802D3024(a, 0.1f, 0.9f);
-    fn_802D31F4(a, 0x700b);
-    a = self + 0x2044;
-    fn_802D3024(a, 0.14f, 0.9f);
-    fn_802D89C8(a, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-    fn_802D309C(a, 0.0f, 0.5f);
-    fn_802D3EAC(a);
-    fn_802D31F4(a, 0x700b);
-    fn_802D7018(a, lbl_803515B8);
-    a = self + 0x2230;
-    fn_802D24E4(a, Tex(0x19c), 22, 0, 1, 1);
-    fn_802D30D4(a);
-    fn_802D309C(a, 0.5f, 0.5f);
-    fn_802D3024(a, 0.9f, 0.9f);
-    fn_802D31F4(a, 0x700b);
-    a = self + 0x23cc;
-    fn_802D3024(a, 0.9f - 0.04f, 0.9f);
-    fn_802D89C8(a, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-    fn_802D309C(a, 1.0f, 0.5f);
-    fn_802D3EAC(a);
-    fn_802D31F4(a, 0x700b);
-    fn_802D7018(a, lbl_8034CFD4);
-    a = self + 0x25b8;
-    fn_802D24E4(a, Tex(0x19c), 25, 0, 1, 1);
-    fn_802D30D4(a);
-    fn_802D309C(a, 0.5f, 0.5f);
-    fn_802D3024(a, 0.43f, 0.9f);
-    fn_802D31F4(a, 0x700b);
-    a = self + 0x2754;
-    fn_802D3024(a, 0.43f + 0.04f, 0.9f);
-    fn_802D89C8(a, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-    fn_802D309C(a, 0.0f, 0.5f);
-    fn_802D3EAC(a);
-    fn_802D31F4(a, 0x700b);
-    fn_802D7018(a, lbl_803515BC);
+    float y4 = 0.84f;
+    fn_802D24E4(s + 0x314c, Tex(0x1a8), 5, 0, 1, 1);
+    fn_802D30D4(s + 0x314c);
+    fn_802D309C(s + 0x314c, 0.5f, 0.5f);
+    fn_802D3024(s + 0x314c, 0.25f, y4);
+    fn_802D31EC(s + 0x314c, -90.0f);
+    fn_802D31F4(s + 0x314c, 0x7009);
+    fn_802D24E4(s + 0x32e8, Tex(0x1a8), 5, 0, 1, 1);
+    fn_802D30D4(s + 0x32e8);
+    fn_802D309C(s + 0x32e8, 0.5f, 0.5f);
+    fn_802D3024(s + 0x32e8, 0.75f, y4);
+    fn_802D31EC(s + 0x32e8, 90.0f);
+    fn_802D31F4(s + 0x32e8, 0x7009);
+    fn_802D3024(s + 0x1ad0, 0.29f, y4);
+    fn_802D89C8(s + 0x1ad0, 25.0f, -2.0f, 0.0f, 0.0f, 0.0f);
+    fn_802D309C(s + 0x1ad0, 0.0f, 0.5f);
+    fn_802D3EAC(s + 0x1ad0);
+    fn_802D31F4(s + 0x1ad0, 0x700a);
+    SetText(s + 0x1ad0, "Previous Card");
+    fn_802D3024(s + 0x1cbc, 0.71f, y4);
+    fn_802D89C8(s + 0x1cbc, 25.0f, -2.0f, 0.0f, 0.0f, 0.0f);
+    fn_802D309C(s + 0x1cbc, 1.0f, 0.5f);
+    fn_802D3EAC(s + 0x1cbc);
+    fn_802D31F4(s + 0x1cbc, 0x700a);
+    SetText(s + 0x1cbc, "Next Card");
+    // button hints: icon and label, three times
+    float one = 1.0f, edge = 0.1f, gap = 0.04f, y5 = 0.9f, mid = 0.43f;
+    fn_802D24E4(s + 0x1ea8, Tex(0x19c), 23, 0, 1, 1);
+    fn_802D30D4(s + 0x1ea8);
+    fn_802D309C(s + 0x1ea8, 0.5f, 0.5f);
+    fn_802D3024(s + 0x1ea8, edge, y5);
+    fn_802D31F4(s + 0x1ea8, 0x700b);
+    fn_802D3024(s + 0x2044, edge + gap, y5);
+    fn_802D89C8(s + 0x2044, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    fn_802D309C(s + 0x2044, 0.0f, 0.5f);
+    fn_802D3EAC(s + 0x2044);
+    fn_802D31F4(s + 0x2044, 0x700b);
+    SetText(s + 0x2044, "Mix");
+    fn_802D24E4(s + 0x2230, Tex(0x19c), 22, 0, 1, 1);
+    fn_802D30D4(s + 0x2230);
+    fn_802D309C(s + 0x2230, 0.5f, 0.5f);
+    fn_802D3024(s + 0x2230, one - edge, y5);
+    fn_802D31F4(s + 0x2230, 0x700b);
+    fn_802D3024(s + 0x23cc, one - edge - gap, y5);
+    fn_802D89C8(s + 0x23cc, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    fn_802D309C(s + 0x23cc, one, 0.5f);
+    fn_802D3EAC(s + 0x23cc);
+    fn_802D31F4(s + 0x23cc, 0x700b);
+    SetText(s + 0x23cc, "Back");
+    fn_802D24E4(s + 0x25b8, Tex(0x19c), 25, 0, 1, 1);
+    fn_802D30D4(s + 0x25b8);
+    fn_802D309C(s + 0x25b8, 0.5f, 0.5f);
+    fn_802D3024(s + 0x25b8, mid, y5);
+    fn_802D31F4(s + 0x25b8, 0x700b);
+    fn_802D3024(s + 0x2754, mid + gap, y5);
+    fn_802D89C8(s + 0x2754, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    fn_802D309C(s + 0x2754, 0.0f, 0.5f);
+    fn_802D3EAC(s + 0x2754);
+    fn_802D31F4(s + 0x2754, 0x700b);
+    SetText(s + 0x2754, "Help");
     // four arrows around entry 0xc60 (70 pixels away)
     float x, y;
-    a = self + 0x3620;
-    fn_802D24E4(a, Tex(0x1a8), 5, 0, 1, 1);
-    fn_802D30D4(a);
-    fn_802D309C(a, 0.5f, 0.5f);
-    fn_802D30C8(a, 0.7f, 0.7f);
-    fn_802D31F4(a, 0x700b);
-    fn_802D3010(self + 0xc60, &x, &y);   // out a2=1 a3=1
-    fn_802D3004(a, x, y - 70.0f);
-    a = self + 0x37bc;
-    fn_802D24E4(a, Tex(0x1a8), 5, 0, 1, 1);
-    fn_802D30D4(a);
-    fn_802D3284(a, 180.0f);
-    fn_802D309C(a, 0.5f, 0.5f);
-    fn_802D30C8(a, 0.7f, 0.7f);
-    fn_802D31F4(a, 0x700b);
-    fn_802D3010(self + 0xc60, &x, &y);   // out a2=1 a3=1
-    fn_802D3004(a, x, y + 70.0f);
-    fn_802D31EC(a, 180.0f);
-    a = self + 0x3958;
-    fn_802D24E4(a, Tex(0x1a8), 5, 0, 1, 1);
-    fn_802D30D4(a);
-    fn_802D3284(a, -90.0f);
-    fn_802D309C(a, 0.5f, 0.5f);
-    fn_802D30C8(a, 0.7f, 0.7f);
-    fn_802D31F4(a, 0x700b);
-    fn_802D3010(self + 0xc60, &x, &y);   // out a2=1 a3=1
-    fn_802D3004(a, x - 70.0f, y);
-    fn_802D31EC(a, 270.0f);
-    a = self + 0x3af4;
-    fn_802D24E4(a, Tex(0x1a8), 5, 0, 1, 1);
-    fn_802D30D4(a);
-    fn_802D3284(a, 90.0f);
-    fn_802D309C(a, 0.5f, 0.5f);
-    fn_802D30C8(a, 0.7f, 0.7f);
-    fn_802D31F4(a, 0x700b);
-    fn_802D3010(self + 0xc60, &x, &y);   // out a2=1 a3=1
-    fn_802D3004(a, x + 70.0f, y);
-    fn_802D31EC(a, 90.0f);
+    fn_802D24E4(s + 0x3620, Tex(0x1a8), 5, 0, 1, 1);
+    fn_802D30D4(s + 0x3620);
+    fn_802D309C(s + 0x3620, 0.5f, 0.5f);
+    fn_802D30C8(s + 0x3620, 0.7f, 0.7f);
+    fn_802D31F4(s + 0x3620, 0x700b);
+    fn_802D3010(s + 0xc60, &x, &y);   // out a2=1 a3=1
+    fn_802D3004(s + 0x3620, x, y - 70.0f);
+    fn_802D24E4(s + 0x37bc, Tex(0x1a8), 5, 0, 1, 1);
+    fn_802D30D4(s + 0x37bc);
+    fn_802D3284(s + 0x37bc, 180.0f);
+    fn_802D309C(s + 0x37bc, 0.5f, 0.5f);
+    fn_802D30C8(s + 0x37bc, 0.7f, 0.7f);
+    fn_802D31F4(s + 0x37bc, 0x700b);
+    fn_802D3010(s + 0xc60, &x, &y);   // out a2=1 a3=1
+    fn_802D3004(s + 0x37bc, x, y + 70.0f);
+    fn_802D31EC(s + 0x37bc, 180.0f);
+    fn_802D24E4(s + 0x3958, Tex(0x1a8), 5, 0, 1, 1);
+    fn_802D30D4(s + 0x3958);
+    fn_802D3284(s + 0x3958, -90.0f);
+    fn_802D309C(s + 0x3958, 0.5f, 0.5f);
+    fn_802D30C8(s + 0x3958, 0.7f, 0.7f);
+    fn_802D31F4(s + 0x3958, 0x700b);
+    fn_802D3010(s + 0xc60, &x, &y);   // out a2=1 a3=1
+    fn_802D3004(s + 0x3958, x - 70.0f, y);
+    fn_802D31EC(s + 0x3958, 270.0f);
+    fn_802D24E4(s + 0x3af4, Tex(0x1a8), 5, 0, 1, 1);
+    fn_802D30D4(s + 0x3af4);
+    fn_802D3284(s + 0x3af4, 90.0f);
+    fn_802D309C(s + 0x3af4, 0.5f, 0.5f);
+    fn_802D30C8(s + 0x3af4, 0.7f, 0.7f);
+    fn_802D31F4(s + 0x3af4, 0x700b);
+    fn_802D3010(s + 0xc60, &x, &y);   // out a2=1 a3=1
+    fn_802D3004(s + 0x3af4, x + 70.0f, y);
+    fn_802D31EC(s + 0x3af4, 90.0f);
     // tilted banner
-    a = self + 0x3c90;
-    fn_802D3024(a, 0.5f, 0.55f);
-    fn_802D89C8(a, 140.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-    fn_802D309C(a, 0.5f, 0.5f);
-    fn_802D31F4(a, 0x7004);
-    fn_802D348C(a, 0.5f);
-    fn_802D7018(a, lbl_803515C4);
-    fn_802D31EC(a, -30.0f);
+    fn_802D3024(s + 0x3c90, 0.5f, 0.55f);
+    fn_802D89C8(s + 0x3c90, 140.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    fn_802D309C(s + 0x3c90, 0.5f, 0.5f);
+    fn_802D31F4(s + 0x3c90, 0x7004);
+    fn_802D348C(s + 0x3c90, 0.5f);
+    SetText(s + 0x3c90, "Mixed");
+    fn_802D31EC(s + 0x3c90, -30.0f);
     // dialog box and its text
-    char* box = self + 0x3e88;
-    fn_802D24E4(box, Tex(0x1a8), 0x12345678, 0, 1, 1);
-    float bw = SW * 0.5f;
-    fn_802D3130(box, bw, SH * 0.25f);
-    fn_802D309C(box, 0.5f, 0.5f);
-    fn_802D32EC(box, 0.0f, 0.0f, 0.0f, 1.0f);
-    fn_802D3024(box, 0.5f, 0.52f);
-    fn_802D31F4(box, 0x700d);
-    fn_802D3E30(box);
-    char* txt = self + 0x4024;
-    fn_802D3024(txt, 0.5f, 0.52f);
-    fn_802D309C(txt, 0.5f, 0.5f);
-    fn_802D89C8(txt, 25.0f, -2.0f, 0.0f, fn_802D405C(box) * 0.9f, 25.0f);
-    fn_802D3EAC(txt);
-    fn_802D31F4(txt, 0x700e);
-    fn_802D8B10(txt, SW * 0.46f);
-    fn_802D8B20(txt, 0.5f);
-    fn_802D3E30(txt);
+    fn_802D24E4(s + 0x3e88, Tex(0x1a8), 0x12345678, 0, 1, 1);
+    float bw = fn_802D2388() * 0.5f;
+    fn_802D3130(s + 0x3e88, bw, fn_802D23D4() * 0.25f);
+    fn_802D309C(s + 0x3e88, 0.5f, 0.5f);
+    fn_802D32EC(s + 0x3e88, 0.0f, 0.0f, 0.0f, one);
+    fn_802D3024(s + 0x3e88, 0.5f, 0.52f);
+    fn_802D31F4(s + 0x3e88, 0x700d);
+    fn_802D3E30(s + 0x3e88);
+    fn_802D3024(s + 0x4024, 0.5f, 0.52f);
+    fn_802D309C(s + 0x4024, 0.5f, 0.5f);
+    fn_802D89C8(s + 0x4024, 25.0f, -2.0f, 0.0f, fn_802D405C(s + 0x3e88) * 0.9f, 25.0f);
+    fn_802D3EAC(s + 0x4024);
+    fn_802D31F4(s + 0x4024, 0x700e);
+    fn_802D8B10(s + 0x4024, fn_802D2388() * 0.46f);
+    fn_802D8B20(s + 0x4024, 0.5f);
+    fn_802D3E30(s + 0x4024);
 }

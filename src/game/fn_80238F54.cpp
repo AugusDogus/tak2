@@ -1,213 +1,213 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_CMPVALS=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+#include "math/vec.h"
+struct Movie {
+    S32 width, height;
+    S32 frames, frame;
+    char pad10[0xc];
+    S32 restarted;
+};
+struct TexDesc { S32 kind; char pad4[0xc]; S16 w, h; char pad14[0x34]; };
+struct Color { U8 r, g, b, a; };
+struct DVDFileInfo { char d[0x3c]; };
+struct Screen { S32 w, h; char pad8[0x38]; };
 extern "C" {
-extern S32 lbl_80405FBC;           // movie file
-extern GP(char) lbl_80405FD4;         // open movie decoder
-extern F32 lbl_80405FD0;         // start position
-extern U16 lbl_80405FD8;   // video surface id
-extern S32 lbl_80405FCC;
-extern int (*lbl_80405FC0)(void*);   // end-of-movie callback
+extern S32 lbl_80405FBC;                // movie file
+extern GP(Movie) lbl_80405FD4;          // open movie
+extern F32 lbl_80405FD0;                // volume
+extern U16 lbl_80405FD8;                // texture id
+extern S32 lbl_80405FCC;                // playing
+extern int (*lbl_80405FC0)(void*);      // stop callback
 extern GP(void) lbl_80405FC4;
-extern S32 lbl_80405FC8;           // loading screen requested
-extern int (*lbl_80405FE0)(int);
-extern S32 lbl_803A9380[2];        // screen size
-extern F32 lbl_803D570C[12];     // quad vertices
-extern F32 lbl_80380120[], lbl_80380130[], lbl_80380134[], lbl_80380138[], lbl_8038013C[], lbl_80380140[];
-extern char lbl_80380114[];        // "opening.bnr"
+extern S32 lbl_80405FC8;                // disc error to show
+extern const char* (*lbl_80405FE0)(int);
+extern Screen lbl_803A9380;
+extern Vec3f lbl_803D570C[4];           // quad
 void fn_802992A8(int);
-char* fn_8032AA54(int, int);
-void fn_8032CE3C(char*, int, int);
+Movie* fn_8032AA54(int, int);
+int fn_8032CE3C(Movie*, int, int);
 void fn_802BF038(int, int);
-int fn_802BEF4C(void);
-void* memset(void*, int, ...);
-void fn_802BF5E4(int, int, char*, int);
-char* fn_802BFD14(int);
+unsigned short fn_802BEF4C(void);
+void* memset(void*, int, unsigned);
+int fn_802BF5E4(unsigned short, int, TexDesc*, int);
+void* fn_802BFD14(int);
 int fn_802BFC80(int);
 void fn_802B22BC(int, int, int, int, int, int, int);
-void DCFlushRange(void*, int);
+void DCFlushRange(void*, unsigned);
 void fn_8031FDDC(void);
-void fn_802B39F8(int, void*, int);
+void fn_802B39F8(int, Color*, int);
 void fn_8032013C(void);
-void fn_8032C15C(char*);
-void fn_8032BA30(char*, char*, int, int, int, int, int);
+int fn_8032C15C(Movie*);
+int fn_8032BA30(Movie*, void*, int, int, int, int, int);
 void GXInvalidateTexAll(void);
 void fn_802B8FE0(int, int, int);
 void fn_802B328C(int);
-void fn_8032C93C(char*);
-void fn_8032C790(char*);
-int fn_8032CB4C(char*);
-int DVDOpen(char*, char*);
-char* fn_801BA0CC(int, int);
-int DVDReadAsyncPrio(char*, char*, int, int, int, int);
-int DVDClose(char*);
-int DVDCancel(char*);
+int fn_8032C93C(Movie*);
+int fn_8032C790(Movie*);
+int fn_8032CB4C(Movie*);
+int DVDOpen(const char*, DVDFileInfo*);
+void* fn_801BA0CC(int, int);
+int DVDReadAsyncPrio(DVDFileInfo*, void*, int, int, void*, int);
+int DVDClose(DVDFileInfo*);
+int DVDCancel(DVDFileInfo*);
 void VIWaitForRetrace(void);
-char* fn_801BB8D8(int);
-void fn_802D208C(char*);
-void fn_802D6D08(char*);
-void fn_802D2230(char*, char*);
-S32* fn_802C792C(void);
-void fn_802D2DE0(char*, int, int, int, int, int);
-void fn_802D3728(char*, int, float, float, float, float);
-void fn_802D3004(char*, float, float);
-void fn_802D3198(char*, float);
-void fn_802D31A0(char*, float);
-void fn_802D31F4(char*, int);
-void fn_802D309C(char*, float, float);
-void fn_802D3024(char*, float, float);
-void fn_802D32EC(char*, float, float, float, float);
-void fn_802D8B10(char*, float);
-void fn_802D3DC0(char*);
-void fn_802D2A60(char*);
+void fn_802D2230(void*, void*);
+int* fn_802C792C(void);
+void fn_802D2DE0(void*, int, int, int, int, int);
+void fn_802D3728(void*, int, float, float, float, float);
+void fn_802D3004(void*, float, float);
+void fn_802D3198(void*, float);
+void fn_802D31A0(void*, float);
+void fn_802D31F4(void*, int);
+void fn_802D309C(void*, float, float);
+void fn_802D3024(void*, float, float);
+void fn_802D32EC(void*, float, float, float, float);
+void fn_802D8B10(void*, float);
+void fn_802D3DC0(void*);
+void fn_802D2A60(void*);
 void fn_8029EBC0(void);
 void fn_8029EBE8(void);
-void fn_802D7018(char*, int);
+void fn_802D7018(void*, const char*);
 void fn_802C6948(float);
 void fn_802D2420(void);
-void fn_802D6D6C(char*, int);
-void fn_802D2124(char*, int);
-void fn_801BB9E0(void*);
+void fn_802D6D6C(void*, int);
+void fn_802D2124(void*, int);
 void fn_8023960C(void);
 }
-
-// Intro movie player: opens the movie, sets up the video surface and a centred quad, then decodes and shows frames
-// until the end or until the end-of-movie callback asks to stop; when the stream restarts (+0x1c) it shows the
-// "opening.bnr" loading banner (a sprite widget fed by the DVD) before reopening the movie. Always returns 0.
-extern "C" int fn_80238F54(void) {
+struct Sprite {
+    char d[0x19c];
+    Sprite() asm("fn_802D208C");
+    ~Sprite() { fn_802D2124(this, 2); }
+};
+struct Text {
+    char d[0x1ec];
+    Text() asm("fn_802D6D08");
+    ~Text() { fn_802D6D6C(this, 2); }
+};
+// Message box shown while the disc cannot be read.
+struct ErrorBox : Sprite {
+    Text text;
+    ErrorBox()
+    {
+        fn_802D2230(this, &text);
+        fn_802D2DE0(this, *fn_802C792C(), 0x12345678, 0, 1, 1);
+        fn_802D3728(this, 0, 0.0f, 0.0f, 0.0f, 1.0f);
+        fn_802D3728(this, 1, 0.0f, 0.0f, 0.0f, 1.0f);
+        fn_802D3728(this, 2, 0.0f, 0.0f, 0.0f, 1.0f);
+        fn_802D3728(this, 3, 0.0f, 0.0f, 0.0f, 1.0f);
+        fn_802D3004(this, 0.0f, 0.0f);
+        fn_802D3198(this, (float)lbl_803A9380.w);
+        fn_802D31A0(this, (float)lbl_803A9380.h);
+        fn_802D31F4(this, 0xf00d);
+        fn_802D309C(&text, 0.5f, 0.5f);
+        fn_802D3024(&text, 0.5f, 0.5f);
+        fn_802D32EC(&text, 1.0f, 1.0f, 1.0f, 1.0f);
+        fn_802D8B10(&text, 512.0f);
+        fn_802D3DC0(this);
+        fn_802D2A60(this);
+    }
+};
+// Intro movie thread: plays the movie into a texture on a centred quad until it ends or the stop callback says so. After a disc
+// error it reopens the disc, shows the message until the error is gone and starts the movie again.
+extern "C" int fn_80238F54(void)
+{
     fn_802992A8(1);
     lbl_80405FD4 = fn_8032AA54(lbl_80405FBC, 0);
     if (!lbl_80405FD4) return 0;
-    fn_8032CE3C(lbl_80405FD4, 0, (int)(lbl_80405FD0 * lbl_80380120[0]));
-    int h = F(int, lbl_80405FD4, 4);
-    int w = F(int, lbl_80405FD4, 0);
-    if (lbl_80405FD8 != 0) {
+    fn_8032CE3C(lbl_80405FD4, 0, (int)(lbl_80405FD0 * 32768.0f));
+    int w = lbl_80405FD4->width;
+    int h = lbl_80405FD4->height;
+    if (lbl_80405FD8) {
         fn_802BF038(lbl_80405FD8, 0);
         lbl_80405FD8 = 0;
     }
     lbl_80405FD8 = fn_802BEF4C();
-    if (lbl_80405FD8 == 0) return 0;
-    char desc[0x48];
-    memset(desc, 0, 0x48);
-    F(int, desc, 0) = 0x1c;
-    F(short, desc, 0x10) = w;
-    F(short, desc, 0x12) = h;
-    fn_802BF5E4(lbl_80405FD8, 0, desc, 1);
-    char* buf = fn_802BFD14(lbl_80405FD8);
+    if (!lbl_80405FD8) return 0;
+    TexDesc desc;
+    memset(&desc, 0, sizeof(desc));
+    desc.kind = 0x1c;
+    desc.w = w;
+    desc.h = h;
+    fn_802BF5E4(lbl_80405FD8, 0, &desc, 1);
+    void* buf = fn_802BFD14(lbl_80405FD8);
     int size = fn_802BFC80(lbl_80405FD8);
     fn_802B22BC(0, 1, lbl_80405FD8, 2, 0, 0, 1);
-    F32* q = lbl_803D570C;
-    if (w < lbl_803A9380[0] || h < lbl_803A9380[1]) {
-        float fx = ((float)lbl_803A9380[0] - (float)w) / (float)lbl_803A9380[0];
-        float fy = ((float)lbl_803A9380[1] - (float)h) / (float)lbl_803A9380[1];
-        q[0xb] = lbl_80380138[0]; q[5] = lbl_80380138[0]; q[2] = lbl_80380138[0]; q[8] = lbl_80380138[0];
-        float y = fy * lbl_80380130[0];
-        float x = fx * lbl_80380130[0];
-        q[4] = y;
-        q[9] = x;
-        q[0] = x;
-        q[6] = lbl_80380134[0] - x;
-        q[10] = lbl_80380134[0] - y;
-        q[1] = y;
-        q[3] = lbl_80380134[0] - x;
-        q[7] = lbl_80380134[0] - y;
+    if (w < lbl_803A9380.w || h < lbl_803A9380.h) {
+        float x = (float)lbl_803A9380.w - (float)w;
+        float y = (float)lbl_803A9380.h - (float)h;
+        x = x / (float)lbl_803A9380.w * 0.5f;
+        y = y / (float)lbl_803A9380.h * 0.5f;
+        float x1 = 1.0f - x, y1 = 1.0f - y;
+        lbl_803D570C[0].Set(x, y, 0.0f);
+        lbl_803D570C[1].Set(x1, y, 0.0f);
+        lbl_803D570C[2].Set(x1, y1, 0.0f);
+        lbl_803D570C[3].Set(x, y1, 0.0f);
     } else {
-        q[0] = lbl_80380138[0];
-        q[0xb] = lbl_80380138[0]; q[5] = lbl_80380138[0]; q[2] = lbl_80380138[0]; q[8] = lbl_80380138[0];
-        q[9] = lbl_80380138[0];
-        q[10] = lbl_80380134[0];
-        q[1] = lbl_80380138[0];
-        q[2] = lbl_80380138[0];
-        q[3] = lbl_80380134[0];
-        q[4] = lbl_80380138[0];
-        q[6] = lbl_80380134[0];
-        q[7] = lbl_80380134[0];
+        lbl_803D570C[0].Set(0.0f, 0.0f, 0.0f);
+        lbl_803D570C[1].Set(1.0f, 0.0f, 0.0f);
+        lbl_803D570C[2].Set(1.0f, 1.0f, 0.0f);
+        lbl_803D570C[3].Set(0.0f, 1.0f, 0.0f);
     }
-    DCFlushRange(q, 0x30);
-    int pitch = w << 2;
+    DCFlushRange(lbl_803D570C, sizeof(lbl_803D570C));
     fn_8031FDDC();
-    unsigned col = 0;
+    Color col;
+    *(U32*)&col = 0;
     lbl_80405FCC = 1;
-    ((unsigned char*)&col)[3] = 0xff;
-    int res;
+    col.a = 255;
+    int stop;
     for (;;) {
         fn_802B39F8(3, &col, 0);
         fn_8032013C();
         fn_8032C15C(lbl_80405FD4);
-        fn_8032BA30(lbl_80405FD4, buf, pitch, h, 0, 0, 5);
+        fn_8032BA30(lbl_80405FD4, buf, w * 4, h, 0, 0, 5);
         DCFlushRange(buf, size);
         GXInvalidateTexAll();
         fn_802B8FE0(5, 0, 4);
         fn_802B328C(1);
-        if (F(int, lbl_80405FD4, 0xc) != F(int, lbl_80405FD4, 8)) {
-            if (lbl_80405FC0) res = lbl_80405FC0(lbl_80405FC4);
-            if (res == 0) {
-                fn_8032C790(lbl_80405FD4);
-                if (F(int, lbl_80405FD4, 0x1c) == 0) {
-                    while (fn_8032CB4C(lbl_80405FD4) != 0) {}
-                    continue;
-                }
-                char fi[0x40];
-                fn_8032C93C(lbl_80405FD4);
-                lbl_80405FD4 = (char*)res;
-                if (!DVDOpen(lbl_80380114, fi)) return 0;
-                char* rb = fn_801BA0CC(0x20, 0x20);
-                if (!DVDReadAsyncPrio(fi, rb, 0x20, 0, 0, 2)) {
-                    DVDClose(fi);
-                    return 0;
-                }
-                VIWaitForRetrace();
-                char* wd = fn_801BB8D8(0x388);
-                char* sub = wd + 0x19c;
-                fn_802D208C(wd);
-                fn_802D6D08(sub);
-                fn_802D2230(wd, sub);
-                fn_802D2DE0(wd, *fn_802C792C(), 0x12345678, 0, 1, 1);
-                fn_802D3728(wd, 0, lbl_80380138[0], lbl_80380138[0], lbl_80380138[0], lbl_80380134[0]);
-                fn_802D3728(wd, 1, lbl_80380138[0], lbl_80380138[0], lbl_80380138[0], lbl_80380134[0]);
-                fn_802D3728(wd, 2, lbl_80380138[0], lbl_80380138[0], lbl_80380138[0], lbl_80380134[0]);
-                fn_802D3728(wd, 3, lbl_80380138[0], lbl_80380138[0], lbl_80380138[0], lbl_80380134[0]);
-                fn_802D3004(wd, lbl_80380138[0], lbl_80380138[0]);
-                fn_802D3198(wd, (float)lbl_803A9380[0]);
-                fn_802D31A0(wd, (float)lbl_803A9380[1]);
-                fn_802D31F4(wd, 0xf00d);
-                fn_802D309C(sub, lbl_80380130[0], lbl_80380130[0]);
-                fn_802D3024(sub, lbl_80380130[0], lbl_80380130[0]);
-                fn_802D32EC(sub, lbl_80380134[0], lbl_80380134[0], lbl_80380134[0], lbl_80380134[0]);
-                fn_802D8B10(sub, lbl_8038013C[0]);
-                fn_802D3DC0(wd);
-                fn_802D2A60(wd);
-                if (lbl_80405FC8 != 0) {
-                    do {
-                        fn_802B39F8(3, &col, 0);
-                        fn_8029EBC0();
-                        int r = lbl_80405FE0(lbl_80405FC8);
-                        fn_802D7018(wd + 0x19c, r);
-                        fn_802D2A60(wd);
-                        fn_802C6948(lbl_80380140[0]);
-                        fn_802D2420();
-                        fn_8029EBE8();
-                        fn_802B328C(1);
-                    } while (lbl_80405FC8 != 0);
-                }
-                DVDCancel(fi);
-                DVDClose(fi);
-                if (wd) {
-                    fn_802D6D6C(wd + 0x19c, 2);
-                    fn_802D2124(wd, 2);
-                    fn_801BB9E0(wd);
-                }
-                lbl_80405FD4 = fn_8032AA54(lbl_80405FBC, 0);
-                if (!lbl_80405FD4) return 0;
-                fn_8032CE3C(lbl_80405FD4, 0, (int)(lbl_80405FD0 * lbl_80380120[0]));
-                fn_8023960C();
-                fn_802B22BC(0, 1, lbl_80405FD8, 2, 0, 0, 1);
-                continue;
-            }
+        if (lbl_80405FD4->frame == lbl_80405FD4->frames) {
+            fn_8032C93C(lbl_80405FD4);
+            lbl_80405FD4 = 0;
+            return 0;
         }
-        fn_8032C93C(lbl_80405FD4);
-        lbl_80405FD4 = 0;
-        return 0;
+        if (lbl_80405FC0) stop = lbl_80405FC0(lbl_80405FC4);
+        if (stop) {
+            fn_8032C93C(lbl_80405FD4);
+            lbl_80405FD4 = 0;
+            return 0;
+        }
+        fn_8032C790(lbl_80405FD4);
+        if (lbl_80405FD4->restarted) {
+            DVDFileInfo fi;
+            fn_8032C93C(lbl_80405FD4);
+            lbl_80405FD4 = 0;
+            if (!DVDOpen("opening.bnr", &fi)) return 0;
+            if (!DVDReadAsyncPrio(&fi, fn_801BA0CC(0x20, 0x20), 0x20, 0, 0, 2)) {
+                DVDClose(&fi);
+                return 0;
+            }
+            VIWaitForRetrace();
+            ErrorBox* box = new ErrorBox;
+            while (lbl_80405FC8) {
+                fn_802B39F8(3, &col, 0);
+                fn_8029EBC0();
+                fn_802D7018(&box->text, lbl_80405FE0(lbl_80405FC8));
+                fn_802D2A60(box);
+                fn_802C6948(33.333335876464844f);
+                fn_802D2420();
+                fn_8029EBE8();
+                fn_802B328C(1);
+            }
+            DVDCancel(&fi);
+            DVDClose(&fi);
+            delete box;
+            lbl_80405FD4 = fn_8032AA54(lbl_80405FBC, 0);
+            if (!lbl_80405FD4) return 0;
+            fn_8032CE3C(lbl_80405FD4, 0, (int)(lbl_80405FD0 * 32768.0f));
+            fn_8023960C();
+            fn_802B22BC(0, 1, lbl_80405FD8, 2, 0, 0, 1);
+        } else {
+            while (fn_8032CB4C(lbl_80405FD4)) {}
+        }
     }
 }

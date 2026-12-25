@@ -1,20 +1,26 @@
 #include "port/types.h"
-extern "C" float lbl_8037CA64[];
-#define VEC_ONE lbl_8037CA64[0]
 #include "math/vec.h"
 extern "C" {
-float fn_802AB6B8(void*, void*);
-void fn_802AB5A4(void*, void*, float);
+float fn_802AB6B8(void* o, int ch);
+void fn_802AB5A4(void* o, int ch, float v);
 }
-extern "C" void fn_801E0F3C(void* a, void* b) {
+// Normalises v; false (v unchanged) when it has no length.
+inline bool Normalize(Vec3f& v) {
+    float l = v.Length();
+    if (IsZero(l, VEC_ONE)) return false;
+    v *= VEC_ONE / l;
+    return true;
+}
+// Pushes the normalised channel vector (z first).
+extern "C" void fn_801E0F3C(void* o, int ch) {
     Vec3f v;
-    Vec3f* p = &v;
-    v.x = fn_802AB6B8(a, b);
-    Vec3f* q = p;
-    p->y = fn_802AB6B8(a, b);
-    p->z = fn_802AB6B8(a, b);
-    p->Normalize();
-    fn_802AB5A4(a, b, q->z);
-    fn_802AB5A4(a, b, q->y);
-    fn_802AB5A4(a, b, v.x);
+    Vec3f& r = v;
+    v.x = fn_802AB6B8(o, ch);
+    r.y = fn_802AB6B8(o, ch);
+    r.z = fn_802AB6B8(o, ch);
+    Normalize(r);
+    Vec3f& q = v;
+    fn_802AB5A4(o, ch, q.z);
+    fn_802AB5A4(o, ch, q.y);
+    fn_802AB5A4(o, ch, v.x);
 }

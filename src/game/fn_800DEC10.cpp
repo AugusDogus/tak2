@@ -3,45 +3,41 @@
 // ppcdiff-run: --sane PPC_POKE=a1+0x870=1
 // ppcdiff-run: --sane PPC_POKE=a1+0x870=0 PPC_RET=fn_802ABAD4=0 PPC_FEWVALS=2
 // ppcdiff-run: --sane PPC_POKE=a1+0x870=1 PPC_FEWVALS=2
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
+struct Creature {
+    char p0[0x34];
+    Vec3f pos;            // 0x34
+    Mtx33 rot;            // 0x40
+    char p64[0x80 - 0x64];
+    GP(char) model;       // 0x80
+    char p84[0x574 - 0x84];
+    GP(GP(char)) skin;    // 0x574
+    char p578[0x7fc - 0x578];
+    Vec3f grab;           // 0x7fc
+    F32 box[0x1a];        // 0x808
+    S32 grabSet;          // 0x870
+    char p874[0x88c - 0x874];
+    S32 size;             // 0x88c
+};
 extern "C" {
-extern char lbl_8035D488[];              // property name
-void fn_8020F088(void*, F32*, F32*, F32*, F32*, F32*, F32*, F32*, F32*);  // out a2=6 a3=3 a4=1 a5=1 a6=1 a7=1 a8=1 a9=1
-int fn_802ABAD4(char*, int, char*);      // model int property
+int fn_8020F088(void*, Vec3f*, F32*, F32*, F32*, F32*, F32*, F32*, F32*);
+int fn_802ABAD4(char*, int, const char*);      // model int property
 }
+extern "C" char lbl_8035D488[];
 // World position of a creature's grab point (out). The local point (+0x7fc) is set up once (+0x870): from the
 // model's bounds (fn_8020F088, box into +0x808) shifted by (0, -0.25, 0.85), or by (0, -0.35, 0.9) when the
 // model's size property (+0x88c) is non-zero. It is then taken through the creature's matrix (+0x40) and position.
-extern "C" void fn_800DEC10(char* s, Vec3f* out)
+extern "C" void fn_800DEC10(Creature* s, Vec3f* out)
 {
-    if (F(S32, s, 0x870) == 0) {
-        PORT_TEMP0(F32, a); PORT_TEMP0(F32, b); PORT_TEMP0(F32, c); PORT_TEMP0(F32, d); PORT_TEMP0(F32, e);
-        PORT_TEMP0(F32, f);
-        fn_8020F088(F(GP(void), F(GP(char), F(GP(char), s, 0x574), 0), 0xd8), (F32*)(s + 0x808), (F32*)(s + 0x7fc),
-                    &a, &b, &c, &d, &e, &f);
-        S32 v = fn_802ABAD4(F(GP(char), s, 0x80), 3, lbl_8035D488);
-        F(S32, s, 0x88c) = v;
-        volatile float zero = 0.0f;
-        float ox = zero, oy, oz;
-        if (v == 0) { oy = -0.25f; oz = 0.85f; }
-        else { oy = -0.35f; oz = 0.9f; }
-        float x = F(F32, s, 0x7fc) + ox, y = F(F32, s, 0x800) + oy, z = F(F32, s, 0x804) + oz;
-        F(F32, s, 0x7fc) = x;
-        F(F32, s, 0x804) = z;
-        F(F32, s, 0x800) = y;
-        F(S32, s, 0x870) = 1;
+    if (s->grabSet == 0) {
+        F32 a, b, c, d, e, f;
+        fn_8020F088(PORT_F(GP(void), s->skin[0], 0xd8), (Vec3f*)s->box, &s->grab.x, &a, &b, &c, &d, &e, &f);
+        s->size = fn_802ABAD4(s->model, 3, lbl_8035D488);
+        if (s->size == 0) s->grab += Vec3f(0.0f, -0.25f, 0.85f);
+        else s->grab += Vec3f(0.0f, -0.35f, 0.9f);
+        s->grabSet = 1;
     }
-    F32* m = (F32*)(s + 0x40);
-    float x = F(F32, s, 0x7fc), y = F(F32, s, 0x800), z = F(F32, s, 0x804);
-    float wx = z * m[6] + (x * m[0] + y * m[3]);
-    float wy = z * m[7] + (x * m[1] + y * m[4]);
-    float wz = z * m[8] + (x * m[2] + y * m[5]);
-    wx = wx + F(F32, s, 0x34);
-    wz = wz + F(F32, s, 0x3c);
-    wy = wy + F(F32, s, 0x38);
-    out->z = wz;
-    out->x = wx;
-    out->y = wy;
+    Vec3f r = s->grab * s->rot + s->pos;
+    *out = r;
 }

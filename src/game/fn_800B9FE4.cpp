@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x898=0,a1+0x934=1 --sane PPC_CMPVALS=1
 // ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x898=4,a1+0x934=1 --sane PPC_CMPVALS=1
 // ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x898=4,a1+0x934=0,a1+0x870=1,a1+0xac0=1 PPC_FEWVALS=3
@@ -10,84 +9,108 @@
 // ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x898=0,a1+0x934=1 --sane
 // ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x898=4,a1+0x934=1 --sane
 // ppcdiff-run: PPC_POKE=a1+0x960=0 PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
+#include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+struct AnimState { char p0[0xa]; S16 id; };
+struct AnimCtl { char p0[0xf0]; GP(AnimState) st; };
+struct Npc {
+    char p0[0x28]; S32 f28;
+    char p2c[8]; Vec3f pos;
+    char p40[0x24]; Vec3f vel;
+    char p70[0x10]; GP(AnimCtl) model;
+    char p84[0x2a4 - 0x84]; F32 yaw;
+    char p2a8[0x374 - 0x2a8]; S32 f374; S32 f378;
+    char p37c[0x534 - 0x37c]; F32 f534;
+    char p538[0x7e4 - 0x538]; S32 f7e4;
+    char p7e8[0x838 - 0x7e8]; F32 range;
+    char p83c[4]; F32 nearRange;
+    char p844[0xc]; F32 f850;
+    char p854[0x870 - 0x854]; S32 f870;
+    char p874[0xc]; S32 armed;
+    char p884[4]; F32 stopDist;
+    char p88c[8]; S32 helpers; S32 carry; GP(Npc) helper[5];
+    char p8b0[0x8dc - 0x8b0]; GP(void) effect;
+    char p8e0[8]; S32 sound; S32 sound2;
+    char p8f0[0x910 - 0x8f0]; F32 targetY;
+    char p914[4]; F32 dist;
+    char p91c[0xc]; S32 state;
+    char p92c[8]; S32 phase;
+    char p938[0xc]; S32 drop; F32 volume; GP(Npc) recruit;
+    char p950[0x10]; S32 busy; F32 busyStart;
+    char p968[0x10]; Vec3f aim; F32 aimYaw; F32 turn; F32 aimDistSq;
+    char p990[0xa20 - 0x990]; S32 fa20;
+    char pa24[0xa7c - 0xa24]; GP(void) group;
+    char pa80[0x10]; Vec3f startPos;
+    char pa9c[0x10]; GP(Vec3f) way[5]; S32 wayIndex;
+    const Vec3f& PosR() const { return pos; }
+    int Anim() { return model->st->id; }
+};
 extern "C" {
-extern char lbl_8035C0EC[], lbl_8035C100[];
-void fn_800B5820(char*, Vec3f*);         // in a2=3
-void fn_800B65C8(char*, int);            // set state
-void fn_800B6808(char*, int);            // set action
-void fn_800B6A34(char*, int);
-void fn_800D34A0(char*);
-int fn_800D43A8(char*, float);
-void fn_801C0BA4(const char*, char*, void*);
-void fn_801C0E70(char*);
-void fn_801E8C54(char*, float);
-void fn_8023B8C8(char*, int, int, int, int);   // play animation
-void fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);   // in a2=3
+int fn_800B5820(Npc*, Vec3f*);
+int fn_800B65C8(Npc*, int);            // set state
+void fn_800B6808(Npc*, int);           // set action
+void fn_800B6A34(Npc*, int);
+int fn_800D34A0(Npc*);
+int fn_800D43A8(Npc*, float);
+int fn_801C0BA4(const char*, Npc*, S32*);
+int fn_801C0E70(S32*);
+void fn_801E8C54(Npc*, float);
+int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 }
-static inline float Fabs(float x) { union { float f; unsigned u; } v; v.f = x; v.u &= 0x7fffffff; return v.f; }
-static inline void Copy3(char* d, char* s)
+extern "C" void fn_800B9FE4(Npc* s)
 {
-    U32 x = F(U32, s, 0), z = F(U32, s, 8), y = F(U32, s, 4);
-    F(U32, d, 0) = x; F(U32, d, 8) = z; F(U32, d, 4) = y;
-}
-// Phase step of a creature's spawn/appear state (not while +0x960 is set). Without a spawn mode (+0x898 == 0):
-// phase 0 plays animation 0x100 and sets action 1, phase 1 goes to state 2 once the timer +0x918 is under +0x838.
-// With a mode: phase 0 (mode 4 only) restarts the sound, moves to the current waypoint, may call for help and
-// starts the animation; phase 1 waits for the timer and for the height to be within 3 of the target, then mode 4
-// spawns an effect 0.8 above the position and goes to state 0x10, other modes go to state 7.
-extern "C" void fn_800B9FE4(char* s)
-{
-    if (F(S32, s, 0x960) != 0) return;
-    S32 m = F(S32, s, 0x898);
-    if (m != 0) {
-        switch (F(S32, s, 0x934)) {
+    if (s->busy != 0) return;
+    if (s->carry != 0) {
+        switch (s->phase) {
         case 0:
-            if (m != 4) return;
-            fn_801C0E70(s + 0x8e8);
-            fn_801C0BA4(lbl_8035C0EC, s, s + 0x8e8);
-            if (F(S32, s, 0x870) != 0) {
-                PORT_TEMP0(Vec3f, p);
-                Copy3((char*)&p, F(GP(char), s + 0xaac, F(S32, s, 0xac0) * 4));
-                fn_800B5820(s, &p);
-                Copy3(s + 0x34, s + 0x978);
-                fn_801E8C54(s, 0.0f);
+            if (s->carry == 4) {
+                fn_801C0E70(&s->sound);
+                fn_801C0BA4("angler_glow_loop", s, &s->sound);
+                if (s->f870 != 0) {
+                    PORT_TEMP0(Vec3f, p);
+                    p = *s->way[s->wayIndex];
+                    fn_800B5820(s, &p);
+                    s->pos = s->aim;
+                    fn_801E8C54(s, 0.0f);
+                }
+                if (fn_800D43A8(s, 6.0f) <= 9) fn_800D34A0(s);
+                s->f374 = 0;
+                s->f28 = 0;
+                s->f378 = 0;
+                fn_8023B8C8(s, 0x100, 0, 0, 0);
+                fn_800B6808(s, 1);
             }
-            if (fn_800D43A8(s, 6.0f) <= 9) fn_800D34A0(s);
-            F(S32, s, 0x378) = 0;
-            F(S32, s, 0x374) = 0;
-            F(S32, s, 0x28) = 0;
-            fn_8023B8C8(s, 0x100, 0, 0, 0);
-            fn_800B6808(s, 1);
-            return;
+            break;
         case 1:
-            if (OGe(F(F32, s, 0x918), F(F32, s, 0x850))) return;
-            if (OGe(Fabs(F(F32, s, 0x910) - F(F32, s, 0x38)), 3.0f)) return;
-            if (m == 4) {
-                PORT_TEMP0(Vec3f, p);
-                p.x = F(F32, s, 0x34);
-                p.y = F(F32, s, 0x38) + 0.8f;
-                p.z = F(F32, s, 0x3c);
-                fn_801C0E70(s + 0x8e8);
-                fn_800B6A34(s, 0);
-                fn_8028D774(lbl_8035C100, &p, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-                fn_800B65C8(s, 0x10);
-            } else {
-                fn_800B65C8(s, 7);
+            if (!(s->dist >= s->f850) && !(__builtin_fabsf(s->targetY - s->PosR().y) >= 3.0f)) {
+                if (s->carry == 4) {
+                    PORT_TEMP(Vec3f, p)(s->pos);
+                    Vec3f& q = p;
+                    q.y += 0.8f;
+                    fn_801C0E70(&s->sound);
+                    fn_800B6A34(s, 0);
+                    fn_8028D774("NMAnglerFadeIn", &p, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                    fn_800B65C8(s, 0x10);
+                } else {
+                    fn_800B65C8(s, 7);
+                }
             }
-            return;
+            break;
+        case 2:
+            break;
         }
     } else {
-        switch (F(S32, s, 0x934)) {
+        switch (s->phase) {
         case 0:
             fn_8023B8C8(s, 0x100, 0, 0, 0);
             fn_800B6808(s, 1);
-            return;
+            break;
         case 1:
-            if (!OGe(F(F32, s, 0x918), F(F32, s, 0x838))) fn_800B65C8(s, 2);
-            return;
+            if (!(s->dist >= s->range)) fn_800B65C8(s, 2);
+            break;
+        case 2:
+            break;
         }
     }
 }

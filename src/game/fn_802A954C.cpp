@@ -3,32 +3,26 @@
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // ppcdiff-run: PPC_ARGS=a1=2
-struct P { char pad[0x38]; S32 f38; };
-struct X {
-    char pad[0x1c];
-    GP(P) p1c;
-    char pad2[0x30 - 0x20];
-    GP(S32) st;
-    GP(signed char) ty;
+struct Defs { char a[0x38]; S32 v38; };
+// A script thread: its value stack holds 4-byte cells, float or int, with one type byte per cell.
+struct Thread {
+    char a[8]; S8 n; S8 b9; S16 h0a; S32 vc; S32 v10; S32 v14; char c[4]; GP(Defs) q; char d[0x10]; GP(F32) st; GP(U8) ty;
+    void SetType(int t) { ty[n] = t; }
+    void SetInt(int v) { ((S32*)st)[n] = v; }
 };
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" float lbl_80384228[];
-extern "C" int fn_802A954C(char* o, int idx, S32* cnt) {
-    char* x = F(char*, o + 0xf0, idx * 4);
-    if (x && F(P*, x, 0x1c)->f38) *cnt = *cnt + 4;
-    signed char top = F(signed char, x, 8);
-    signed char* ty = F(signed char*, x, 0x34);
-    S32* st = F(S32*, x, 0x30);
-    int t1 = (unsigned char)ty[top];
-    int t0 = (unsigned char)ty[top - 1];
-    F32* fs = (F32*)st;
-    if (t1 == 1) fs[top] = (float)st[top];
-    if (t0 == 1) fs[(signed char)F(signed char, x, 8) - 1] = (float)st[(signed char)F(signed char, x, 8) - 1];
-    F(signed char, x, 8) = F(signed char, x, 8) - 1;
-    int r;
-    if (fs[top] != lbl_80384228[0] || fs[top - 1] != lbl_80384228[0]) r = 1;
-    else r = 0;
-    st[(signed char)F(signed char, x, 8)] = r;
-    ty[(signed char)F(signed char, x, 8)] = 1;
+struct O { char a[0xf0]; GP(Thread) s[4]; };
+extern "C" int fn_802A954C(O* o, int i, S32* pc)
+{
+    Thread* s = o->s[i];
+    if (s && s->q->v38) *pc = *pc + 4;
+    int tb = s->ty[s->n];
+    int ta = s->ty[s->n - 1];
+    F32* b = &s->st[s->n];
+    F32* a = &s->st[s->n - 1];
+    if (tb == 1) *b = (float)*(S32*)b;
+    if (ta == 1) *a = (float)((S32*)s->st)[s->n - 1];
+    s->n--;
+    if (*b != 0.0f || *a != 0.0f) s->SetInt(1); else s->SetInt(0);
+    s->SetType(1);
     return 0;
 }

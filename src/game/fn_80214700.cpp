@@ -1,49 +1,65 @@
 #include "port/types.h"
-struct O {
-    F32 m[16];
-    F32 v40[3];
-    F32 r[9];
-    S32 i70, i74, i78;
-    GP(void) vp7c;
-    S32 i80, i84;
-    F32 f88, f8c;
-    S32 i90;
-    char pad[0xd4 - 0x94];
-    S32 id4;
-    char pad2[0xdc - 0xd8];
-    S32 idc;
-};
+#include "math/vec.h"
+inline void* operator new(unsigned, void* p) { return p; }
 extern "C" {
-extern char lbl_80345390[];
-extern char lbl_8037F5E8[];
-extern F32 lbl_8037EFF0[];
-extern F32 lbl_8037EFF4[];
-extern F32 lbl_8037EFF8[];
-void fn_802152D8(O*);
+extern char lbl_80345390[];   // vtable of Camera
+extern char lbl_8037F5E8[];   // vtable of CameraStack
 }
-extern "C" O* fn_80214700(O* o) {
-    int z = 0;
-    o->vp7c = lbl_80345390;
-    o->i70 = z;
-    o->vp7c = lbl_8037F5E8;
-    o->i80 = z;
-    o->i74 = z;
-    o->i78 = z;
-    float zf = lbl_8037EFF4[0];
-    o->f8c = zf;
-    o->f88 = lbl_8037EFF0[0];
-    o->idc = z;
-    o->i84 = z;
-    o->i90 = z;
+struct Camera {
+    S32 prev, next, id;
+    GP(char) vt;
+    Camera() { vt = lbl_80345390; prev = 0; next = 0; id = 0; }
+};
+// List head of the active cameras, itself a camera.
+struct CameraStack : Camera {
+    GP(Camera) cur;
+    CameraStack() { vt = lbl_8037F5E8; cur = 0; }
+};
+struct M4 {
+    F32 m[16];
+    void SetIdentity() {
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f;
+        m[4] = 0.0f; m[5] = 1.0f; m[6] = 0.0f; m[7] = 0.0f;
+        m[8] = 0.0f; m[9] = 0.0f; m[10] = 1.0f; m[11] = 0.0f;
+        m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f; m[15] = 1.0f;
+    }
+};
+struct M3 {
+    F32 m[9];
+    void SetIdentity() {
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+};
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+struct CameraMgr {
+    M4 world;
+    Vec3f pos;
+    M3 rot;
+    CameraStack stack;
+    S32 blending;
+    F32 blendTime, blendLeft;
+    S32 hold;
+    Vec3f fromPos;
+    M3 fromRot;
+    F32 shake[4];
+    S32 shakeOn, pd8, pdc;
+};
+extern "C" void fn_802152D8(CameraMgr*);   // clears the shake
+// Constructor of the camera manager: empty stack, no blend, identity matrices.
+extern "C" CameraMgr* fn_80214700(CameraMgr* o)
+{
+    new (&o->stack) CameraStack;
+    o->blending = 0;
+    o->blendTime = 2.0f;
+    o->blendLeft = 0.0f;
+    o->hold = 0;
+    o->pdc = 0;
     fn_802152D8(o);
-    o->id4 = 1;
-    float one = lbl_8037EFF8[0];
-    o->m[1] = zf; o->m[0] = one; o->m[2] = zf; o->m[3] = zf;
-    o->m[4] = zf; o->m[5] = one; o->m[6] = zf; o->m[7] = zf;
-    o->m[8] = zf; o->m[9] = zf; o->m[10] = one; o->m[11] = zf;
-    o->m[12] = zf; o->m[13] = zf; o->m[14] = zf; o->m[15] = one;
-    o->v40[0] = zf; o->v40[2] = zf; o->v40[1] = zf;
-    o->r[0] = one; o->r[8] = one; o->r[7] = zf; o->r[1] = zf; o->r[2] = zf; o->r[3] = zf;
-    o->r[4] = one; o->r[5] = zf; o->r[6] = zf;
+    o->shakeOn = 1;
+    o->world.SetIdentity();
+    Zero(o->pos);
+    o->rot.SetIdentity();
     return o;
 }

@@ -1,6 +1,3 @@
-#include "port/types.h"
-extern "C" GP(char) lbl_80404F64;
-extern "C" int fn_800F1EFC(void) { switch (PORT_F(S32, PORT_F(GP(char), lbl_80404F64, 0x3a0), 4)) { case 2: case 8: case 9: case 0x15: case 0x17: case 0x18: case 0x19: case 0x1a: case 0x1b: case 0x1c: case 0x1d: case 0x1e: case 0x1f: case 0x20: case 0x21: case 0x22: case 0x23: case 0x24: case 0x25: case 0x26: case 0x27: case 0x28: case 0x29: return 0; } return 0; }
 // ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0
 // ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=1
 // ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=2
@@ -26,3 +23,30 @@ extern "C" int fn_800F1EFC(void) { switch (PORT_F(S32, PORT_F(GP(char), lbl_8040
 // ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0x28
 // ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0x29
 // ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0x2a
+#include "port/types.h"
+struct Level { S32 f0; S32 cur; };
+struct World { char pad[0x3a0]; GP(Level) level; };
+extern "C" GP(World) lbl_80404F64;
+extern "C" int fn_800F1EFC(void) {
+    switch (lbl_80404F64->level->cur) {
+    case 0x2: return 0;
+    case 0x8: return 0;
+    case 0x9: return 0;
+    case 0x15: return 0;
+    case 0x17: return 0;
+    case 0x18: return 0;
+    case 0x19: case 0x1a: case 0x1b: return 0;
+    case 0x1c: return 0;
+    case 0x1d: return 0;
+    case 0x1e: return 0;
+    case 0x1f: return 0;
+    case 0x20: return 0;
+    case 0x21: return 0;
+    case 0x22: return 0;
+    case 0x23: case 0x24: return 0;
+    case 0x25: return 0;
+    case 0x26: case 0x27: return 0;
+    case 0x28: case 0x29: return 0;
+    default: return 0;
+    }
+}

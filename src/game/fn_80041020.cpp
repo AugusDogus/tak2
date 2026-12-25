@@ -1,59 +1,52 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
+#include "game/vtab.h"
+struct Text { char d[0x1ec]; };         // text layer
+struct Screen {
+    char pad[0x8];
+    VS8(a) VS8(b) VS8(c) VS8(d) VS1(e)
+    virtual void Moved();               // vtable +0x110
+};
+#define LIST(s) ((char*)(s) + 0x10)     // the item list of a screen
+struct Widget {
+    char p0[0x19c];
+    Text label;                         // +0x19c
+    Text value;                         // +0x388
+};
+struct Option { GP(const char) name; S32 id; };
+struct Mode { char p0[0x20]; S32 type; };
+struct Globals { char p0[0x3a0]; GP(Mode) mode; };
+struct Hud {
+    char p0[0xac];
+    S32 screen;                         // +0xac
+    S32 pb0;
+    S32 allUnlocked;                    // +0xb4
+    char pb8[0x15c - 0xb8];
+    char unlocks[1];                    // +0x15c
+};
+struct Selection { S32 p0[4]; S32 item[3]; };   // per-item selection counters
 extern "C" {
 // gptr=lbl_80404EDC retmod=fn_8003DB9C:5
-extern GP(char) lbl_80404EDC;               // front-end state (+0xac screen, +0xb4 flag, +0x15c unlock set)
-extern GP(char) lbl_80404F64;               // game globals (+0x3a0 current mode object)
-extern F32 lbl_8034CCEC[], lbl_8034CCF0[], lbl_8034CCF4[], lbl_8034CCF8[], lbl_8034CCFC[];
-extern char lbl_8034C650[], lbl_8034CCB4[], lbl_8034CCE0[];
-extern char lbl_8034CBA0[], lbl_8034CBB8[], lbl_8034CBDC[];        // item names (unlock keys)
-extern char lbl_8034CBAC[], lbl_8034CBC4[], lbl_8034CBE8[];        // default texts
-extern S32 lbl_803C64B4[];                                         // per-item selection counters (+0x10..)
-extern GP(char) lbl_80390F8C[]; extern GP(char) lbl_80391094[]; extern GP(char) lbl_803910CC[];         // 8-byte entries, text first
-char* fn_8003DB30(char*);                // current widget
-int fn_8003DB9C(char*, char*);           // index of a widget
-char* fn_8003DC0C(char*, int);           // widget of item n
+extern GP(Hud) lbl_80404EDC;            // front-end state
+extern GP(Globals) lbl_80404F64;        // game globals
+extern Selection lbl_803C64B4;
+extern Option lbl_80390F8C[], lbl_80391094[], lbl_803910CC[];
+Widget* fn_8003DB30(char*);             // current widget
+int fn_8003DB9C(char*, Widget*);        // index of a widget
+Widget* fn_8003DC0C(char*, int);        // widget of item n
 void fn_8003D960(char*);
 void fn_8003D9F8(char*);
+void fn_8003D954(char*);
 void fn_8003D950(char*);
 void fn_8003DA90(char*);
 void fn_8003DAA8(char*);
 void fn_8003DA9C(char*);
-void fn_801C09A4(char*, int, float, float);   // play a sound
-int fn_80054FD4(char*, char*);           // is the name in the set
-void fn_802D7018(char*, char*);            // set text
-float fn_802D84D0(char*);
-float fn_802D4064(char*);
-void fn_802D3004(char*, float, float);
+int fn_801C09A4(const char*, int, float, float);   // play a sound
+int fn_80054FD4(char*, const char*);    // is the name in the set
+void fn_802D7018(Text*, const char*);   // set text
+float fn_802D84D0(Text*);
+float fn_802D4064(Text*);
+void fn_802D3004(Text*, float, float);
 }
-
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(GP(char), o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(GP(char), o, vo), (d) + 4)
-// Menu object with vptr at +8; entry at 0x110 (slot 33) redraws.
-#define REFRESH(p) VFN(void, (char*), p, 8, 0x110)(VTHIS(p, 8, 0x110))
-// One cycling item (selection counter wraps to -1 after `limit`): locked items only play the
-// error sound, otherwise the counter advances and the item text is rebuilt.
-#define ITEM(k, key, slot, limit, deftext, tbl) \
-    if (cur == fn_8003DC0C(mm, k) && F(S32, lbl_80404EDC, 0xac) == 0xd) { \
-        if (!fn_80054FD4(lbl_80404EDC + 0x15c, key) && F(S32, lbl_80404EDC, 0xb4) == 0) { \
-            fn_801C09A4(lbl_8034CCB4, 0, lbl_8034CCEC[0], lbl_8034CCF4[0]); \
-        } else { \
-            int mode = F(S32, F(GP(char), lbl_80404F64, 0x3a0), 0x20); \
-            if (!(mode == 1 || mode == 7)) fn_801C09A4(lbl_8034CCE0, 0, lbl_8034CCEC[0], lbl_8034CCF0[0]); \
-            S32* ctr = lbl_803C64B4; \
-            ctr[slot] = ctr[slot] - 1; \
-            if (ctr[slot] < -1) ctr[slot] = limit; \
-            fn_8003D950(mm); \
-            if (cur) { \
-                char* w; \
-                if (ctr[slot] == -1) { w = cur + 0x19c; fn_802D7018(w, deftext); } \
-                else { w = cur + 0x19c; fn_802D7018(w, tbl[ctr[slot] * 2]); } \
-                float a = fn_802D84D0(w) * lbl_8034CCF8[0]; \
-                fn_802D3004(w, a, fn_802D4064(cur + 0x388) * lbl_8034CCFC[0]); \
-            } \
-            REFRESH(p); \
-        } \
-    }
 
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_8003DB9C=-1,fn_80054FD4=1 PPC_RETSEQ=fn_8003DB30=0x92400000/0x92500000,fn_8003DC0C=0 PPC_POKE=0x92000008=0x92010000,0x92010110=0,0x92010114=0x93000110,0x80404EDC=0x92300000,0x923000ac=0x0,0x923000b4=0,0x80404F64=0x92310000,0x923103a0=0x92320000,0x92320020=0,0x803c64c4=0x0,0x803c64c8=0x0,0x803c64cc=0x0
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_8003DB9C=0,fn_80054FD4=1 PPC_RETSEQ=fn_8003DB30=0x92400000/0x92500000,fn_8003DC0C=0 PPC_POKE=0x92000008=0x92010000,0x92010110=0,0x92010114=0x93000110,0x80404EDC=0x92300000,0x923000ac=0x0,0x923000b4=0,0x80404F64=0x92310000,0x923103a0=0x92320000,0x92320020=0,0x803c64c4=0x0,0x803c64c8=0x0,0x803c64cc=0x0
@@ -192,30 +185,106 @@ void fn_802D3004(char*, float, float);
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_8003DB9C=0,fn_80054FD4=1 PPC_RETSEQ=fn_8003DB30=0x92400000/0x92500000,fn_8003DC0C=0x92600000/0x92600000/0x92500000 PPC_POKE=0x92000008=0x92010000,0x92010110=0,0x92010114=0x93000110,0x80404EDC=0x92300000,0x923000ac=0xd,0x923000b4=0,0x80404F64=0x92310000,0x923103a0=0x92320000,0x92320020=7,0x803c64c4=0x3,0x803c64c8=0x2,0x803c64cc=0x1
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_8003DB9C=0,fn_80054FD4=1 PPC_RETSEQ=fn_8003DB30=0x92400000/0,fn_8003DC0C=0x92500000 PPC_POKE=0x92000008=0x92010000,0x92010110=0,0x92010114=0x93000110,0x80404EDC=0x92300000,0x923000ac=0xd,0x923000b4=0,0x80404F64=0x92310000,0x923103a0=0x92320000,0x92320020=0,0x803c64c4=0x1,0x803c64c8=0x1,0x803c64cc=0x1
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_8003DB9C=0,fn_80054FD4=1 PPC_RETSEQ=fn_8003DB30=0x92400000/0,fn_8003DC0C=0 PPC_POKE=0x92000008=0x92010000,0x92010110=0,0x92010114=0x93000110,0x80404EDC=0x92300000,0x923000ac=0xd,0x923000b4=0,0x80404F64=0x92310000,0x923103a0=0x92320000,0x92320020=0,0x803c64c4=0x1,0x803c64c8=0x1,0x803c64cc=0x1
-// Main menu input handler: same shape as the main menu's, items step backwards.
-extern "C" void fn_80041020(char* p) {
-    int did;
-    char* m = p + 0x10;
-    char* sel = fn_8003DB30(m);
-    if (F(S32, lbl_80404EDC, 0xac) == 0) {
-        int x = fn_8003DB9C(m, sel);
-        did = 0;
-        switch (x) {
-        case 0: did = 1; fn_8003DA90(m); fn_8003DAA8(m); break;
-        case 1: did = 1; fn_8003D9F8(m); break;
+// Main menu "left": first the generic move (screen 0), then the three cycling items: locked items only
+// play the error sound, otherwise the counter steps back (wrapping from -1 to the end) and the item text is rebuilt.
+extern "C" void fn_80041020(Screen* s) {
+    Widget* sel = fn_8003DB30(LIST(s));
+    if (lbl_80404EDC->screen == 0) {
+        int moved = 0;
+        switch (fn_8003DB9C(LIST(s), sel)) {
+        case 0:
+            moved = 1;
+            fn_8003DA90(LIST(s));
+            fn_8003DAA8(LIST(s));
+            break;
+        case 1:
+            moved = 1;
+            fn_8003D9F8(LIST(s));
+            break;
         case 2:
-        case 3: did = 1; fn_8003D960(m); break;
-        case 4: did = 1; fn_8003DA90(m); fn_8003DA9C(m); break;
+        case 3:
+            moved = 1;
+            fn_8003D960(LIST(s));
+            break;
+        case 4:
+            moved = 1;
+            fn_8003DA90(LIST(s));
+            fn_8003DA9C(LIST(s));
+            break;
         }
-        if (did) {
-            fn_801C09A4(lbl_8034C650, 0, lbl_8034CCEC[0], lbl_8034CCF0[0]);
-            REFRESH(p);
+        if (moved) {
+            fn_801C09A4("menu_up", 0, 1.0f, 0.0f);
+            s->Moved();
         }
     }
-    m = p + 0x10;
-    char* mm = m;
-    char* cur = fn_8003DB30(m);
-    ITEM(2, lbl_8034CBA0, 4, 0x20, lbl_8034CBAC, lbl_80390F8C)
-    ITEM(3, lbl_8034CBB8, 5, 6, lbl_8034CBC4, lbl_80391094)
-    ITEM(4, lbl_8034CBDC, 6, 5, lbl_8034CBE8, lbl_803910CC)
+    Widget* cur = fn_8003DB30(LIST(s));
+    if (cur == fn_8003DC0C(LIST(s), 2) && lbl_80404EDC->screen == 0xd) {
+        if (!fn_80054FD4(lbl_80404EDC->unlocks, "XMenu_Music") && !lbl_80404EDC->allUnlocked) {
+            fn_801C09A4("menu_error", 0, 1.0f, 2.0f);
+        } else {
+            if (lbl_80404F64->mode->type != 1 && lbl_80404F64->mode->type != 7) fn_801C09A4("menu_left", 0, 1.0f, 0.0f);
+            lbl_803C64B4.item[0]--;
+            if (lbl_803C64B4.item[0] < -1) lbl_803C64B4.item[0] = 0x20;
+            fn_8003D950(LIST(s));
+            if (cur) {
+                Text* t;
+                if (lbl_803C64B4.item[0] == -1) {
+                    t = &cur->label;
+                    fn_802D7018(t, "Tak 2 Music");
+                } else {
+                    fn_802D7018(&cur->label, lbl_80390F8C[lbl_803C64B4.item[0]].name);
+                    t = &cur->label;
+                }
+                float x = fn_802D84D0(t) * -0.5f;
+                fn_802D3004(t, x, fn_802D4064(&cur->value) * 0.34f);
+            }
+            s->Moved();
+        }
+    }
+    if (cur == fn_8003DC0C(LIST(s), 3) && lbl_80404EDC->screen == 0xd) {
+        if (!fn_80054FD4(lbl_80404EDC->unlocks, "XMenu_SFX1") && !lbl_80404EDC->allUnlocked) {
+            fn_801C09A4("menu_error", 0, 1.0f, 2.0f);
+        } else {
+            if (lbl_80404F64->mode->type != 1 && lbl_80404F64->mode->type != 7) fn_801C09A4("menu_left", 0, 1.0f, 0.0f);
+            lbl_803C64B4.item[1]--;
+            if (lbl_803C64B4.item[1] < -1) lbl_803C64B4.item[1] = 0x6;
+            fn_8003D950(LIST(s));
+            if (cur) {
+                Text* t;
+                if (lbl_803C64B4.item[1] == -1) {
+                    t = &cur->label;
+                    fn_802D7018(t, "Tak 2 Sound Effects 1");
+                } else {
+                    fn_802D7018(&cur->label, lbl_80391094[lbl_803C64B4.item[1]].name);
+                    t = &cur->label;
+                }
+                float x = fn_802D84D0(t) * -0.5f;
+                fn_802D3004(t, x, fn_802D4064(&cur->value) * 0.34f);
+            }
+            s->Moved();
+        }
+    }
+    if (cur == fn_8003DC0C(LIST(s), 4) && lbl_80404EDC->screen == 0xd) {
+        if (!fn_80054FD4(lbl_80404EDC->unlocks, "XMenu_SFX2") && !lbl_80404EDC->allUnlocked) {
+            fn_801C09A4("menu_error", 0, 1.0f, 2.0f);
+        } else {
+            if (lbl_80404F64->mode->type != 1 && lbl_80404F64->mode->type != 7) fn_801C09A4("menu_left", 0, 1.0f, 0.0f);
+            lbl_803C64B4.item[2]--;
+            if (lbl_803C64B4.item[2] < -1) lbl_803C64B4.item[2] = 0x5;
+            fn_8003D950(LIST(s));
+            if (cur) {
+                Text* t;
+                if (lbl_803C64B4.item[2] == -1) {
+                    t = &cur->label;
+                    fn_802D7018(t, "Tak 2 Sound Effects 2");
+                } else {
+                    fn_802D7018(&cur->label, lbl_803910CC[lbl_803C64B4.item[2]].name);
+                    t = &cur->label;
+                }
+                float x = fn_802D84D0(t) * -0.5f;
+                fn_802D3004(t, x, fn_802D4064(&cur->value) * 0.34f);
+            }
+            s->Moved();
+        }
+    }
 }

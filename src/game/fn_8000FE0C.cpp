@@ -117,6 +117,64 @@ extern "C" void fn_8000FE0C(char* a, void* b) {
     float f;
     int i;
     switch (msg) {
+    // No arguments. The shape of the original compare tree needs more labels than its compares show, so
+    // the values under "inferred" are guesses: only their number in each gap is known. They do nothing,
+    // like every id that is not listed. The empty test is inferred too (the original had something here
+    // that left no code).
+    case 0x1002c:
+    case 0x10056:
+    case 0x10077:
+    case 0x100b7:
+    case 0x100fd:
+    case 0x10102:
+    case 0x10146:
+    case 0x10147:
+    case 0x1015a:
+    case 0x20033:
+    case 0x2003b:
+    case 0x20043:
+    case 0x20044:
+    case 0x2009f:
+    case 0x200a0:
+    case 0x2012c:
+    case 0x8009c:
+    case 0x800e5:
+    case 0x800f6:
+    case 0x8010d:
+    case 0x80113:
+    case 0x80114:
+    case 0x80117:
+    case 0x8011f:
+    case 0x80120:
+    case 0x8014b:
+    case 0x8015d:
+    case 0xa0070:
+    // inferred
+    case 0x10020:
+    case 0x10023:
+    case 0x10081:
+    case 0x10090:
+    case 0x100ad:
+    case 0x1012a:
+    case 0x1012b:
+    case 0x10150:
+    case 0x10159:
+    case 0x1015c:
+    case 0x1015e:
+    case 0x20086:
+    case 0x80080:
+    case 0x8009b:
+    case 0x800a4:
+    case 0x800a6:
+    case 0x800eb:
+    case 0x800ec:
+    case 0x800f8:
+    case 0x80135:
+    case 0x80155:
+    case 0x80157:
+    case 0x90068:
+        if (data) {}
+        break;
     // float argument
     case 0x2000b:
     case 0x200ae:
@@ -172,11 +230,6 @@ extern "C" void fn_8000FE0C(char* a, void* b) {
     case 0x8011e:
         data = PORT_PTR(void, fn_802AB650(a, b));
         break;
-    // pointer argument + target
-    case 0x30074:
-    case 0x3008d:
-        data = PORT_PTR(void, fn_802AB650(a, b));
-        // fall through
     // target
     case 0x100a7:
     case 0x100a8:
@@ -221,36 +274,11 @@ extern "C" void fn_8000FE0C(char* a, void* b) {
     case 0x300cf:
         target = fn_801D5FBC(a, b, 0);
         break;
-    // no arguments (the redundant store keeps these labels in the compare tree, as in the original)
-    case 0x1002c:
-    case 0x10056:
-    case 0x10077:
-    case 0x100b7:
-    case 0x100fd:
-    case 0x10102:
-    case 0x10146:
-    case 0x10147:
-    case 0x1015a:
-    case 0x20033:
-    case 0x2003b:
-    case 0x20043:
-    case 0x20044:
-    case 0x2009f:
-    case 0x200a0:
-    case 0x2012c:
-    case 0x8009c:
-    case 0x800e5:
-    case 0x800f6:
-    case 0x8010d:
-    case 0x80113:
-    case 0x80114:
-    case 0x80117:
-    case 0x8011f:
-    case 0x80120:
-    case 0x8014b:
-    case 0x8015d:
-    case 0xa0070:
-        target = 0;
+    // pointer argument + target
+    case 0x30074:
+    case 0x3008d:
+        data = PORT_PTR(void, fn_802AB650(a, b));
+        target = fn_801D5FBC(a, b, 0);
         break;
     }
     fn_801CA81C(lbl_803D5340, msg, data, F(char*, a, 0xc8), target);

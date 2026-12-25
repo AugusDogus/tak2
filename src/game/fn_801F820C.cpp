@@ -1,100 +1,82 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
+#include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Anim {
+struct Path {
     char pad[0x14];
-    virtual void s0();
-    virtual Vec3f Q1(float);
-    virtual Vec3f Q2(float);
-    virtual float Q3(Vec3f);
-    virtual void s4();
-    virtual float Q5(Vec3f);
+    virtual void v0();
+    virtual Vec3f At(float t);
+    virtual Vec3f Dir(float t);
+    virtual float Nearest(Vec3f* p);
+    virtual void v4();
+    virtual float Distance(Vec3f p);
+};
+struct Follow { S32 f0; GP(Path) path; char p8[0x14]; F32 t; };
+struct Mover {
+    char p0[0x34];
+    Vec3f pos;
+    char p40[0x2a0 - 0x40];
+    Vec3f ang;
+    char p2ac[0x40c - 0x2ac];
+    Follow follow;
+    char p42c[0x4b0 - 0x42c];
+    S32 f4b0;
 };
 extern "C" {
-extern const F32 lbl_8037CD7C[];
-extern const F32 lbl_8037CD80[];
-extern const F32 lbl_8037CD84[];
-extern const F32 lbl_8037CD88[];
-extern const F32 lbl_8037CD8C[];
-extern const F32 lbl_8037CD90[];
-extern const F32 lbl_8037CD94[];
-extern const F32 lbl_80406F68[];
-extern const F32 lbl_80406F6C[];
-extern const F32 lbl_80406F70[];
-float fn_8018C24C(float, float);
-void fn_80205D20(void*, float, float, float, float);
-void fn_801E8AE8(void*, float);
+extern F32 lbl_80406F68;   // pi
+extern F32 lbl_80406F6C;   // 2*pi
+extern F32 lbl_80406F70;   // pi/2
+float fn_8018C24C(float, float);   // atan2f
+void fn_80205D20(Mover*, float, float, float, float);
+void fn_801E8AE8(Mover*, float);
+}
+static inline float WrapPi(float a)
+{
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    return a;
 }
 static inline float Atan2(float x, float z)
 {
-    float zero = lbl_8037CD80[0];
-    if (z == zero) {
-        if (x == zero)
-            return zero;
-        if (x > zero)
-            return lbl_80406F68[0] * lbl_8037CD84[0];
-        return -lbl_80406F68[0] * lbl_8037CD84[0];
+    if (z == 0.0f) {
+        if (x == 0.0f) return 0.0f;
+        if (x > 0.0f) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
     }
     return fn_8018C24C(x, z);
 }
-extern "C" void fn_801F820C(char* o, int mode, S32* out1, S32* out2, float dt)
+static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
+static inline float Max(float a, float b) { if (a >= b) return a; return b; }
+// Steers the mover back to its path: heads for the point on the path whose distance ahead (or behind) shrinks with the
+// distance to the path. *back tells that it goes backwards, *done that it is within 1 of the path.
+extern "C" void fn_801F820C(Mover* o, float speed, int mode, S32* back, S32* done)
 {
-    Anim* anim = F(Anim*, o, 0x410);
-    *out1 = 0;
-    *out2 = 1;
-    if (!anim)
-        return;
-    if (F(int, o, 0x4b0))
-        return;
-    Vec3f p = F(Vec3f, o, 0x34);
-    float f29 = anim->Q3(p);
-    float lim = lbl_8037CD7C[0] - anim->Q5(p);
-    float zero = lbl_8037CD80[0];
-    if (!(lim > zero))
-        lim = zero;
-    Vec3f v;
-    v = anim->Q2(f29);
-    float ang = Atan2(v.x, v.z);
-    Vec3f np;
-    int flag;
-    int goDown = 0;
-    if (mode == 2)
-        goDown = 1;
-    else {
-        float da = ang - F(float, o, 0x2a4);
-        if (da > lbl_8037CD88[0] || da < lbl_8037CD8C[0])
-            da = zero;
-        float pi = lbl_80406F68[0];
-        if (da < -pi) {
-            do {
-                da += lbl_80406F6C[0];
-            } while (da < -pi);
-        }
-        if (da > pi) {
-            do {
-                da -= lbl_80406F6C[0];
-            } while (da > pi);
-        }
-        if (__builtin_fabs(da) > lbl_80406F70[0] && mode != 1)
-            goDown = 1;
-    }
-    if (goDown) {
-        np = anim->Q1(f29 - lim);
-        flag = 1;
+    Path* path = o->follow.path;
+    *back = 0;
+    *done = 1;
+    if (!path || o->f4b0) return;
+    Vec3f target;
+    Vec3f pos = o->pos;
+    Vec3f v = pos;
+    float t = path->Nearest(&v);
+    float ahead = 3.0f - path->Distance(pos);
+    if (!(ahead >= 0.0f)) ahead = 0.0f;
+    v = path->Dir(t);
+    float yaw = Yaw(v);
+    if (mode == 2 || (__builtin_fabsf(WrapPi(yaw - o->ang.y)) > lbl_80406F70 && mode != 1)) {
+        target = path->At(t - ahead);
+        *back = 1;
     } else {
-        np = anim->Q1(f29 + lim);
-        flag = 0;
+        target = path->At(t + ahead);
+        *back = 0;
     }
-    *out1 = flag;
-    if (!(anim->Q5(p) < lbl_8037CD90[0])) {
-        float a2 = Atan2(np.x - p.x, np.z - p.z);
-        fn_80205D20(o, a2, lbl_8037CD94[0], zero, zero);
-        fn_801E8AE8(o, dt);
-        *out2 = 0;
+    if (path->Distance(pos) < 1.0f) {
+        o->follow.t = t;
+        *done = 1;
     } else {
-        F(float, o, 0x428) = f29;
-        *out2 = 1;
+        fn_80205D20(o, Atan2(target.x - pos.x, target.Ref().z - pos.z), 2.0f, 0.0f, 0.0f);
+        fn_801E8AE8(o, speed);
+        *done = 0;
     }
 }

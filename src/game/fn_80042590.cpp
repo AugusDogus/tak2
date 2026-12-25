@@ -1,119 +1,129 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
+
+struct Widget {                         // 0x19c bytes
+    char pad0[0x4c];
+    F32 y;                              // 0x4c
+    char pad50[0x114];
+    GP(char) anim;                      // 0x164, made on demand
+    char pad168[0x34];
+    F32 Y() const { return y; }
+};
+struct Hud {                            // front-end state
+    char pad0[0xac];
+    S32 screen;                         // 0xac
+};
+struct Item {                           // menu entry
+    char pad0[0x19c];
+    Widget label;                       // 0x19c
+    char pad338[0x50];
+    Widget icon;                        // 0x388
+    Widget glow;                        // 0x524
+};
+struct Screen {
+    char pad0[0x10];
+    char menu[0x3480c];                 // 0x10
+    Widget panel;                       // 0x3481c
+    char pad349b8[0x338];
+    Widget cursor;                      // 0x34cf0
+};
 extern "C" {
-extern char* lbl_80404EDC;               // front-end state (+0xac screen)
-extern F32 lbl_8034CE8C[], lbl_8034CE90[], lbl_8034CE94[], lbl_8034CE98[], lbl_8034CE9C[], lbl_8034CEA0[], lbl_8034CEA4[], lbl_8034CEA8[], lbl_8034CEAC[], lbl_8034CEB0[], lbl_8034CEB4[], lbl_8034CEB8[], lbl_8034CEBC[], lbl_8034CEC0[], lbl_8034CEC4[], lbl_8034CEC8[], lbl_8034CECC[], lbl_8034CED0[], lbl_8034CED4[], lbl_8034CED8[], lbl_8034CEDC[], lbl_8034CEE0[], lbl_8034CEE4[], lbl_8034CEE8[], lbl_8034CEEC[], lbl_8034CEF0[], lbl_8034CEF4[], lbl_8034CEF8[], lbl_8034CEFC[], lbl_8034CF00[], lbl_8034CF04[], lbl_8034CF08[], lbl_8034CF0C[];
-void fn_8003E5CC(void);
-char* fn_8003DB30(char*);                // current widget of the menu
-int fn_8003DB9C(char*, char*);           // index of a widget
-void fn_802D3EEC(char*, int);
-void fn_802C7000(char*);
-void fn_802C6DA8(char*, float, float);
-void fn_802C722C(char*, int);
-void fn_802D32EC(char*, float, float, float, float);   // colour
-void fn_802D2FB0(char*, int, int, int, int);           // widget from texture id
-void fn_802D3728(char*, int, float, float, float, float);
-void fn_802D3EAC(char*);
-float fn_802D2388(void);                 // screen width
-float fn_802D23D4(void);                 // screen height
-void fn_802D3004(char*, float, float);   // position
-void fn_802D31EC(char*, float);
+extern GP(Hud) lbl_80404EDC;
+void fn_8003E5CC(Screen*);
+Item* fn_8003DB30(char*);               // current entry of the menu
+int fn_8003DB9C(char*, Item*);          // index of an entry
+void fn_802D3EEC(Widget*, int);         // make the animation
+void fn_802C7000(char*);                // clear keys
+void fn_802C6DA8(char*, float, float);  // add key (time, value)
+void fn_802C722C(char*, int);           // loop
+void fn_802D32EC(Widget*, float, float, float, float);   // colour
+void fn_802D2FB0(Widget*, int, int, int, int);           // set texture
+void fn_802D3728(Widget*, int, float, float, float, float);   // corner colour
+void fn_802D3EAC(Widget*);
+float fn_802D2388(void);                // screen width
+float fn_802D23D4(void);                // screen height
+void fn_802D3004(Widget*, float, float);   // position
+void fn_802D31EC(Widget*, float);
 }
 
-#define K(n) lbl_8034##n[0]
-
-static inline void Col(char* w, float v) { fn_802D32EC(w, v, v, v, v); }
-
-// Panel animation state of the highlighted entry: on screens above 0 the entry's own widgets are
-// reset to white; on screen 0 the panel widgets at p+0x30000 are set up for the selected entry
-// (index 0..4) with its own layout.
-extern "C" void fn_80042590(char* p) {
-    char* menu = p + 0x10;
-    fn_8003E5CC();
-    char* cur = fn_8003DB30(menu);
-    if (!cur) return;
-    if (F(S32, lbl_80404EDC, 0xac) > 0) {
-        char* A = cur + 0x524;
-        if (F(S32, cur, 0x688) == 0) fn_802D3EEC(A, 0);
-        char* B = cur + 0x388;
-        fn_802C7000(F(GP(char), cur, 0x688));
-        fn_802C6DA8(F(GP(char), cur, 0x688), K(CE8C), K(CE90));
-        char* C = cur + 0x19c;
-        fn_802C6DA8(F(GP(char), cur, 0x688), K(CE94), K(CE98));
-        fn_802C722C(F(GP(char), cur, 0x688), 1);
-        Col(A, K(CE9C));
-        fn_802D2FB0(B, 0x12345678, 0, 1, 1);
-        Col(B, K(CE9C));
-        fn_802D3728(B, 0, K(CEA0), K(CEA4), K(CEA8), K(CEAC));
-        fn_802D3728(B, 1, K(CEA0), K(CEA4), K(CEA8), K(CEAC));
-        fn_802D3728(B, 2, K(CEB0), K(CEB4), K(CEB8), K(CEAC));
-        fn_802D3728(B, 3, K(CEB0), K(CEB4), K(CEB8), K(CEAC));
-        Col(C, K(CE9C));
-        fn_802D3EAC(C);
+// Highlight the current menu entry. In a locked screen its icon gets the glow texture and dark
+// corners; otherwise the icon is chosen by position and the panel cursor slides to the entry.
+extern "C" void fn_80042590(Screen* s) {
+    fn_8003E5CC(s);
+    Item* it = fn_8003DB30(s->menu);
+    if (!it) return;
+    if (lbl_80404EDC->screen > 0) {
+        if (!it->glow.anim) fn_802D3EEC(&it->glow, 0);
+        fn_802C7000(it->glow.anim);
+        fn_802C6DA8(it->glow.anim, 0.0f, 38.0f);
+        fn_802C6DA8(it->glow.anim, 2.0f, 57.0f);
+        fn_802C722C(it->glow.anim, 1);
+        fn_802D32EC(&it->glow, 1.0f, 1.0f, 1.0f, 1.0f);
+        fn_802D2FB0(&it->icon, 0x12345678, 0, 1, 1);
+        fn_802D32EC(&it->icon, 1.0f, 1.0f, 1.0f, 1.0f);
+        fn_802D3728(&it->icon, 0, 0.306f, 0.486f, 0.627f, 0.6f);
+        fn_802D3728(&it->icon, 1, 0.306f, 0.486f, 0.627f, 0.6f);
+        fn_802D3728(&it->icon, 2, 0.11f, 0.22f, 0.416f, 0.6f);
+        fn_802D3728(&it->icon, 3, 0.11f, 0.22f, 0.416f, 0.6f);
+        fn_802D32EC(&it->label, 1.0f, 1.0f, 1.0f, 1.0f);
+        fn_802D3EAC(&it->label);
         return;
     }
-    char* base;
-    switch (fn_8003DB9C(menu, cur)) {
+    switch (fn_8003DB9C(s->menu, it)) {
     case 0:
     default:
-        fn_802D2FB0(cur + 0x388, 8, 0, 1, 1);
-        base = p + 0x30000;
-        if (F(S32, base, 0x4980) == 0) fn_802D3EEC(base + 0x481c, 0);
-        fn_802C7000(F(GP(char), base, 0x4980) + 0x214);
-        if (F(F32, base, 0x4d3c) < K(CEBC)) fn_802C6DA8(F(GP(char), base, 0x4980) + 0x214, K(CE8C), K(CEC0));
-        else fn_802C6DA8(F(GP(char), base, 0x4980) + 0x214, K(CE8C), K(CEC4));
-        fn_802C6DA8(F(GP(char), base, 0x4980) + 0x214, K(CEC8), K(CECC));
-        fn_802C722C(F(GP(char), base, 0x4980) + 0x214, 0);
-        fn_802D3004(base + 0x4cf0, fn_802D2388() * K(CEC8) + K(CED0), fn_802D23D4() * K(CEC8) - K(CED4));
-        fn_802D31EC(base + 0x4cf0, K(CE8C));
+        fn_802D2FB0(&it->icon, 8, 0, 1, 1);
+        if (!s->panel.anim) fn_802D3EEC(&s->panel, 0);
+        fn_802C7000(s->panel.anim + 0x214);
+        if (s->cursor.y < 168.0f) fn_802C6DA8(s->panel.anim + 0x214, 0.0f, 66.0f);
+        else fn_802C6DA8(s->panel.anim + 0x214, 0.0f, -95.0f);
+        fn_802C6DA8(s->panel.anim + 0x214, 0.5f, -2.0f);
+        fn_802C722C(s->panel.anim + 0x214, 0);
+        fn_802D3004(&s->cursor, fn_802D2388() * 0.5f + 6.0f, fn_802D23D4() * 0.5f - 30.0f);
+        fn_802D31EC(&s->cursor, 0.0f);
         break;
     case 1:
-        fn_802D2FB0(cur + 0x388, 8, 0, 1, 1);
-        base = p + 0x30000;
-        if (F(S32, base, 0x4980) == 0) fn_802D3EEC(base + 0x481c, 0);
-        fn_802C7000(F(GP(char), base, 0x4980) + 0x214);
-        fn_802C6DA8(F(GP(char), base, 0x4980) + 0x214, K(CE8C), F(F32, base, 0x4cf0 + 0x4c));
-        fn_802C6DA8(F(GP(char), base, 0x4980) + 0x214, K(CEC8), K(CEC0));
-        fn_802C722C(F(GP(char), base, 0x4980) + 0x214, 0);
-        fn_802D31EC(base + 0x4cf0, K(CED8));
-        fn_802D3004(base + 0x4cf0, fn_802D2388() * K(CEC8) + K(CEDC), fn_802D23D4() * K(CEC8) - K(CEE0));
+        fn_802D2FB0(&it->icon, 8, 0, 1, 1);
+        if (!s->panel.anim) fn_802D3EEC(&s->panel, 0);
+        fn_802C7000(s->panel.anim + 0x214);
+        fn_802C6DA8(s->panel.anim + 0x214, 0.0f, s->cursor.Y());
+        fn_802C6DA8(s->panel.anim + 0x214, 0.5f, 66.0f);
+        fn_802C722C(s->panel.anim + 0x214, 0);
+        fn_802D31EC(&s->cursor, 75.0f);
+        fn_802D3004(&s->cursor, fn_802D2388() * 0.5f + 8.0f, fn_802D23D4() * 0.5f - 25.0f);
         break;
     case 2:
-        fn_802D2FB0(cur + 0x388, 6, 0, 1, 1);
-        base = p + 0x30000;
-        if (F(S32, base, 0x4980) == 0) fn_802D3EEC(base + 0x481c, 0);
-        fn_802C7000(F(GP(char), base, 0x4980) + 0x214);
-        fn_802C6DA8(F(GP(char), base, 0x4980) + 0x214, K(CE8C), F(F32, base, 0x4cf0 + 0x4c));
-        fn_802C6DA8(F(GP(char), base, 0x4980) + 0x214, K(CEC8), K(CEE4));
-        fn_802C722C(F(GP(char), base, 0x4980) + 0x214, 0);
-        fn_802D31EC(base + 0x4cf0, K(CEE8));
-        fn_802D3004(base + 0x4cf0, fn_802D2388() * K(CEC8) + K(CEEC), fn_802D23D4() * K(CEC8) - K(CEF0));
+        fn_802D2FB0(&it->icon, 6, 0, 1, 1);
+        if (!s->panel.anim) fn_802D3EEC(&s->panel, 0);
+        fn_802C7000(s->panel.anim + 0x214);
+        fn_802C6DA8(s->panel.anim + 0x214, 0.0f, s->cursor.Y());
+        fn_802C6DA8(s->panel.anim + 0x214, 0.5f, 157.0f);
+        fn_802C722C(s->panel.anim + 0x214, 0);
+        fn_802D31EC(&s->cursor, 167.0f);
+        fn_802D3004(&s->cursor, fn_802D2388() * 0.5f + 14.0f, fn_802D23D4() * 0.5f - 12.0f);
         break;
     case 3:
-        fn_802D2FB0(cur + 0x388, 4, 0, 1, 1);
-        base = p + 0x30000;
-        if (F(S32, base, 0x4980) == 0) fn_802D3EEC(base + 0x481c, 0);
-        fn_802C7000(F(GP(char), base, 0x4980) + 0x214);
-        fn_802C6DA8(F(GP(char), base, 0x4980) + 0x214, K(CE8C), F(F32, base, 0x4cf0 + 0x4c));
-        fn_802C6DA8(F(GP(char), base, 0x4980) + 0x214, K(CEC8), K(CEF4));
-        fn_802C722C(F(GP(char), base, 0x4980) + 0x214, 0);
-        fn_802D31EC(base + 0x4cf0, K(CEF8));
-        fn_802D3004(base + 0x4cf0, fn_802D2388() * K(CEC8) + K(CED0), fn_802D23D4() * K(CEC8) - K(CEFC));
+        fn_802D2FB0(&it->icon, 4, 0, 1, 1);
+        if (!s->panel.anim) fn_802D3EEC(&s->panel, 0);
+        fn_802C7000(s->panel.anim + 0x214);
+        fn_802C6DA8(s->panel.anim + 0x214, 0.0f, s->cursor.Y());
+        fn_802C6DA8(s->panel.anim + 0x214, 0.5f, 212.0f);
+        fn_802C722C(s->panel.anim + 0x214, 0);
+        fn_802D31EC(&s->cursor, 222.0f);
+        fn_802D3004(&s->cursor, fn_802D2388() * 0.5f + 6.0f, fn_802D23D4() * 0.5f - 22.0f);
         break;
     case 4:
-        fn_802D2FB0(cur + 0x388, 6, 0, 1, 1);
-        base = p + 0x30000;
-        if (F(S32, base, 0x4980) == 0) fn_802D3EEC(base + 0x481c, 0);
-        fn_802C7000(F(GP(char), base, 0x4980) + 0x214);
-        if (F(F32, base, 0x4d3c) < K(CEBC)) fn_802C6DA8(F(GP(char), base, 0x4980) + 0x214, K(CE8C), K(CF00));
-        else fn_802C6DA8(F(GP(char), base, 0x4980) + 0x214, K(CE8C), K(CEF4));
-        fn_802C6DA8(F(GP(char), base, 0x4980) + 0x214, K(CEC8), K(CF04));
-        fn_802C722C(F(GP(char), base, 0x4980) + 0x214, 0);
-        fn_802D31EC(base + 0x4cf0, K(CF08));
-        fn_802D3004(base + 0x4cf0, fn_802D2388() * K(CEC8) - K(CED0), fn_802D23D4() * K(CEC8) - K(CF0C));
+        fn_802D2FB0(&it->icon, 6, 0, 1, 1);
+        if (!s->panel.anim) fn_802D3EEC(&s->panel, 0);
+        fn_802C7000(s->panel.anim + 0x214);
+        if (s->cursor.y < 168.0f) fn_802C6DA8(s->panel.anim + 0x214, 0.0f, 358.0f);
+        else fn_802C6DA8(s->panel.anim + 0x214, 0.0f, 212.0f);
+        fn_802C6DA8(s->panel.anim + 0x214, 0.5f, 265.0f);
+        fn_802C722C(s->panel.anim + 0x214, 0);
+        fn_802D31EC(&s->cursor, 272.0f);
+        fn_802D3004(&s->cursor, fn_802D2388() * 0.5f - 6.0f, fn_802D23D4() * 0.5f - 24.0f);
         break;
     }
-    Col(cur + 0x19c, K(CE9C));
+    fn_802D32EC(&it->label, 1.0f, 1.0f, 1.0f, 1.0f);
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RET=fn_8003DB30=0x92100000,fn_8003DB9C=0 PPC_POKE=0x80404EDC=0x92400000,0x924000ac=0x0,0x92034980=0x0,0x92034d3c=0xc0a00000,0x92034d88=0x41bd2d4e,0x92100688=0x0
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RET=fn_8003DB30=0x92100000,fn_8003DB9C=1 PPC_POKE=0x80404EDC=0x92400000,0x924000ac=0xffffffff,0x92034980=0x0,0x92034d3c=0xc0a00000,0x92034d88=0x3f09186b,0x92100688=0x0

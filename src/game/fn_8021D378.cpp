@@ -5,147 +5,142 @@
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_ARGS=a4=0
 #include "game/vtab.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct TypeId { U32 value, mask; };
-struct VR { char pad[0x30]; virtual int Q0(S32* buf); VS5(a) virtual void Q6(); virtual void Q7(); };
-extern "C" {
-void* memset(void*, int, unsigned);
-void* memcpy(void*, const void*, ...);
-void* memmove(void*, const void*, unsigned);
-extern TypeId lbl_803C5C7C[];
-extern S32 lbl_80405BF0;
-extern const F32 lbl_8037F73C[];
-void fn_801BCD70(int);
-void fn_801BCE44(int);
-void fn_802378E0(F32*, F32*);
-void fn_8002E788(void*, void*, F32*);
-char* fn_8021EC98(void*, void*, void*);
-}
-struct PList {
-    GP(GP(char)) data;
-    S32 count, cap, grow, clearOnFree, f14;
-    int Add(char* const& v)
-    {
-        int i = count;
-        if (count == cap) {
-            int oldSize = count * 4 /* guest pointer size */;
-            int newSize = (count + grow) * 4 /* guest pointer size */;
-            GP(char)* nd = (GP(char)*)new char[newSize];
-            if (!nd)
-                return 0;
-            if (data) {
-                memcpy(nd, data, oldSize);
-                if (data)
-                    delete data;
-            }
-            data = nd;
-            cap = cap + grow;
-            if (clearOnFree)
-                memset((char*)nd + oldSize, 0, newSize - oldSize);
+#include "game/array.h"
+extern "C" void fn_802378E0(F32* rect, F32* poly);
+// 2D (XZ) region: rectangle, origin + size, or a polygon converted by fn_802378E0.
+struct V3 { F32 x, y, z; };
+struct QBox { F32 x0, z0, x1, z1; };
+struct Region2 {
+    S32 type;
+    QBox box;
+    V3 o;
+    V3 size;
+    F32 poly[7];
+    void Update() {
+        switch (type) {
+        case 1: {
+            QBox& b = box;
+            const V3& p = o;
+            const V3& s = size;
+            if (s.x >= 0.0f) { b.x0 = p.x; b.x1 = p.x + s.x; }
+            else { b.x0 = p.x + s.x; b.x1 = p.x; }
+            if (s.z >= 0.0f) { b.z0 = p.z; b.z1 = p.z + s.z; }
+            else { b.z0 = p.z + s.z; b.z1 = p.z; }
+            break;
         }
-        GP(char)* d = data;
-        GP(char)* at = d + i;
-        int tail = count - i;
-        if (tail)
-            memmove(at + 1, at, tail * 4 /* guest pointer size */);
-        d[i] = v;
-        count++;
-        return 1;
+        case 2:
+            fn_802378E0(&box.x0, poly);
+            break;
+        }
+    }
+    Region2& Ref() { Update(); return *this; }
+    Region2* Updated() { Update(); return this; }
+};
+struct Shape;
+struct QNode;
+extern "C" void fn_8002E788(QNode*, Array<GP(Shape)>*, QBox*);
+struct QItem {
+    char pad[0x14];
+    GP(Shape) obj;
+    char pad2[4];
+    GP(QItem) next;
+};
+// Quadtree node; results array at +0x5c in the root.
+struct QNode {
+    F32 x0, z0, x1, z1;
+    GP(QItem) items;
+    char pad[0xc];
+    GP(QNode) kids[4];
+    char pad2[0x2c];
+    Array<GP(Shape)> results;
+
+    bool Overlaps(const QBox* r) const {
+        return x1 >= r->x0 && x0 <= r->x1 && z0 <= r->z1 && z1 >= r->z0;
+    }
+    void Query(Array<GP(Shape)>* out, QBox* r) {
+        if (Overlaps(r)) {
+            for (QItem* it = items; it; it = it->next) out->Add(it->obj);
+            if (kids[0]) fn_8002E788(kids[0], out, r);
+            if (kids[1]) fn_8002E788(kids[1], out, r);
+            if (kids[2]) fn_8002E788(kids[2], out, r);
+            if (kids[3]) fn_8002E788(kids[3], out, r);
+        }
     }
 };
-static inline void Hook(char* h, char* p)
-{
-    F(int, h, 0x30) = 1;
-    F(int, h, 0x24) = 0;
-    F(int, h, 0x28) = F(int, p, 0x14);
-    F(char*, h, 0x20) = p;
-    F(char*, p, 0x14) = h;
+static inline S32 Count(const Array<GP(Shape)>& a) { return a.count; }
+static inline GP(Shape)& At(const Array<GP(Shape)>& a, int i) { return a.data[i]; }
+struct QTree {
+    GP(QNode) root;
+    // &At(.., 0): the inline element access is needed for the retail order of the null case
+    void Find(GP(GP(Shape))& list, QBox* r, S32& n) {
+        QNode* q = root;
+        q->results.Clear();
+        q->Query(&q->results, r);
+        n = Count(q->results);
+        list = n ? &At(q->results, 0) : 0;
+    }
+    S32 Get(GP(GP(Shape))& list, Region2& r) { S32 n; Find(list, &r.Updated()->box, n); return n; }
+};
+// Mask test of the caster's type.
+struct TypeId { U32 value, mask; };
+extern "C" U32 lbl_80405BF0;
+struct Caster {
+    U32 type;
+    char p4[0x10];
+    U32 hitsA, hitsB;
+    char p1c[0x14];
+    virtual int GetRegion(Region2* r);
+    VS5(a)
+    virtual void Begin();
+    virtual void End();
+    bool Is(const TypeId& t) const { return ((type & t.mask) ^ t.value) == 0; }
+    bool HitsA() const { return (hitsA & lbl_80405BF0) != 0; }
+    bool HitsB() const { return (hitsB & lbl_80405BF0) != 0; }
+};
+struct Result;
+struct Hit { char p0[0x20]; GP(Result) owner; S32 f24; GP(Hit) next; S32 f2c, f30; };
+struct Result {
+    char p0[0x14];
+    GP(Hit) head;
+    void Add(Hit* h, int flag)
+    {
+        Hit* n = head;
+        h->owner = this;
+        h->f24 = 0;
+        h->next = n;
+        h->f30 = flag;
+        head = h;
+    }
+};
+struct World { char p0[0x38]; char dyn[0x1050]; char sta[0x5c]; QTree tree; };
+extern "C" {
+extern TypeId lbl_803C5C7C[];
+void fn_801BCD70(int);
+void fn_801BCE44(int);
+Hit* fn_8021EC98(Caster*, void*, void*);
 }
-extern "C" void fn_8021D378(char* G, char* p, char* S, char* R)
+// Casts against the shapes the quadtree returns for the region, then against the two fixed lists.
+extern "C" void fn_8021D378(World* w, Result* res, void* ctx, Caster* c)
 {
     fn_801BCD70(4);
-    int isT = (F(unsigned, R, 0) & lbl_803C5C7C[0].mask) == lbl_803C5C7C[0].value;
-    if (isT)
-        ((VR*)R)->Q6();
-    int c = 0;
-    if ((F(int, R, 0x14) & lbl_80405BF0) != 0 || (F(int, R, 0x18) & lbl_80405BF0) != 0)
-        c = 1;
-    char* g19 = G + 0x1088;
-    char* g18 = G + 0x38;
-    int buf[20];
-    if (c && ((VR*)R)->Q0(buf)) {
-        F32* rect = (F32*)((char*)buf + 4);
-        if (buf[0] == 1) {
-            float a = ((F32*)buf)[8];
-            float b = ((F32*)buf)[5];
-            float cc = ((F32*)buf)[10];
-            float d = ((F32*)buf)[7];
-            if (!(a < lbl_8037F73C[0])) {
-                rect[0] = b;
-                rect[2] = b + a;
-            } else {
-                rect[0] = b + a;
-                rect[2] = b;
-            }
-            if (!(cc < lbl_8037F73C[0])) {
-                rect[1] = d;
-                rect[3] = d + cc;
-            } else {
-                rect[1] = d + cc;
-                rect[3] = d;
-            }
-        } else if (buf[0] == 2)
-            fn_802378E0(rect, (F32*)((char*)buf + 0x2c));
-        char* node = F(char*, G, 0x10e4);
-        PList* list = (PList*)(node + 0x5c);
-        if (list->clearOnFree) {
-            if (list->data)
-                memset(list->data, 0, list->cap * 4);
-        }
-        list->count = 0;
-        int hit;
-        if (F(float, node, 8) < rect[0])
-            hit = 0;
-        else if (F(float, node, 0) > rect[2])
-            hit = 0;
-        else if (F(float, node, 4) > rect[3])
-            hit = 0;
-        else
-            hit = !(F(float, node, 0xc) < rect[1]);
-        if (hit) {
-            for (char* it = F(char*, node, 0x10); it; it = F(char*, it, 0x1c))
-                list->Add(F(char*, it, 0x14));
-            if (F(char*, node, 0x20))
-                fn_8002E788(F(char*, node, 0x20), list, rect);
-            if (F(char*, node, 0x24))
-                fn_8002E788(F(char*, node, 0x24), list, rect);
-            if (F(char*, node, 0x28))
-                fn_8002E788(F(char*, node, 0x28), list, rect);
-            if (F(char*, node, 0x2c))
-                fn_8002E788(F(char*, node, 0x2c), list, rect);
-        }
-        int n = list->count;
-        GP(char)* arr = 0;
-        if (n)
-            arr = list->data;
+    bool prep = false;
+    if (c->Is(lbl_803C5C7C[0])) prep = true;
+    if (prep) c->Begin();
+    int useTree = 0;
+    if (c->HitsA() || c->HitsB()) useTree = 1;
+    Region2 r;
+    if (useTree && c->GetRegion(&r)) {
+        GP(GP(Shape)) list;
+        int n = w->tree.Get(list, r);
         for (int i = 0; i < n; i++) {
-            char* h = fn_8021EC98(R, arr[i], S);
-            if (h) {
-                F(char*, h, 0x20) = p;
-                F(int, h, 0x28) = F(int, p, 0x14);
-                F(int, h, 0x24) = 0;
-                F(int, h, 0x30) = 1;
-                F(char*, p, 0x14) = h;
-            }
+            Hit* h = fn_8021EC98(c, list[i], ctx);
+            if (h) res->Add(h, 1);
         }
     }
-    char* h1 = fn_8021EC98(R, g19, S);
-    if (h1)
-        Hook(h1, p);
-    char* h2 = fn_8021EC98(R, g18, S);
-    if (h2)
-        Hook(h2, p);
-    if (isT)
-        ((VR*)R)->Q7();
+    Hit* h = fn_8021EC98(c, w->sta, ctx);
+    if (h) res->Add(h, 1);
+    h = fn_8021EC98(c, w->dyn, ctx);
+    if (h) res->Add(h, 1);
+    if (prep) c->End();
     fn_801BCE44(4);
 }

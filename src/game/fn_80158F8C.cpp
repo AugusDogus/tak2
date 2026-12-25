@@ -1,34 +1,55 @@
 // ppcdiff-run: --sane
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-struct Pmf { U32 w[2]; };                // a g++ 2.95 pointer to member (delta/index, function)
+struct Trail;
+typedef void (Trail::*Handler)();
 extern "C" {
 extern char lbl_8036CE28[];              // vtable of the component
-extern char lbl_8036CF38[], lbl_8036CF20[];     // vtables of its state objects (first one, the other six)
-extern Pmf lbl_803648B0, lbl_803648B8, lbl_803648C0, lbl_803648C8, lbl_803648D0, lbl_803648D8, lbl_803648E0;   // state methods
-void fn_8013DBD8(char*, char*, U32);     // base component constructor
-char* fn_80154C30(char* p, char* a, char* b);
+extern char lbl_8036CF38[], lbl_8036CF20[];     // vtables of the two event handler kinds
 }
-static inline void State(char* s, int off, char* vt, const Pmf* m)
-{
-    F(GP(char), s, off) = vt;
-    F(U32, s, off + 8) = m->w[0];
-    F(U32, s, off + 0xc) = m->w[1];
-    F(GP(char), s, off + 4) = s;
-}
+// functors bound to a member function of the component; the two classes differ only in their vtable
+struct Functor { GP(char) vt; GP(Trail) owner; Handler fn; };
+struct FunctorA : Functor { void Init(Trail* o, Handler f) { vt = lbl_8036CF38; owner = o; fn = f; } };
+struct FunctorB : Functor { void Init(Trail* o, Handler f) { vt = lbl_8036CF20; owner = o; fn = f; } };
+struct Point { F32 x, y, z; Point() {} };
+struct Path { Point p[6]; };
+#ifdef TAK2_HOST
+#include <new>
+#else
+inline void* operator new(unsigned int, void* p) { return p; }
+#endif
+struct Trail {
+    GP(char) owner;
+    GP(char) vt;
+    char state[0x108];
+    char box[0x10];
+    FunctorA onA;
+    FunctorB onB, onC, onD, onE, onF, onG;
+    char p190[0x30];
+    char path[0x48];                     // +0x1c0 (inferred: ends at the scalar +0x208)
+    void A() asm("fn_80159954");
+    void B() asm("fn_801591CC");
+    void C() asm("fn_8015A27C");
+    void D() asm("fn_80159254");
+    void E() asm("fn_801592C8");
+    void F() asm("fn_8015935C");
+    void G() asm("fn_801593E8");
+};
+extern "C" int fn_8013DBD8(Trail*, char*, U32);     // base component constructor
+extern "C" char* fn_80154C30(char* p, char* a, char* b);   // link record constructor
 // Constructor of a player component (s) derived from the fn_8013DBD8 base: a link record at +0x110 (owner and the
-// component's hook s+8), seven state objects (s+0x120..s+0x180) and an array of six empty members. Returns s.
-extern "C" char* fn_80158F8C(char* s, char* owner, U32 arg)
+// component's hook s+8), seven event handlers (s+0x120..s+0x180) and an array of six empty members. Returns s.
+extern "C" Trail* fn_80158F8C(Trail* s, char* owner, U32 arg)
 {
     fn_8013DBD8(s, owner, arg);
-    F(GP(char), s, 4) = lbl_8036CE28;
-    fn_80154C30(s + 0x110, owner, s + 8);
-    State(s, 0x120, lbl_8036CF38, &lbl_803648B0);
-    State(s, 0x130, lbl_8036CF20, &lbl_803648B8);
-    State(s, 0x140, lbl_8036CF20, &lbl_803648C0);
-    State(s, 0x150, lbl_8036CF20, &lbl_803648C8);
-    State(s, 0x160, lbl_8036CF20, &lbl_803648D0);
-    State(s, 0x170, lbl_8036CF20, &lbl_803648D8);
-    State(s, 0x180, lbl_8036CF20, &lbl_803648E0);
+    s->vt = lbl_8036CE28;
+    fn_80154C30(s->box, owner, s->state);
+    s->onA.Init(s, &Trail::A);
+    s->onB.Init(s, &Trail::B);
+    s->onC.Init(s, &Trail::C);
+    s->onD.Init(s, &Trail::D);
+    s->onE.Init(s, &Trail::E);
+    s->onF.Init(s, &Trail::F);
+    s->onG.Init(s, &Trail::G);
+    new (s->path) Path;
     return s;
 }

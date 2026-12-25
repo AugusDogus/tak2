@@ -40,105 +40,97 @@
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
 // ppcdiff_c: frange=2 vsret=3 zeroish=fn_8026BB24 nullish=fn_8026C3A4
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
-#define VEC_ONE 1.0f
 #include "math/vec.h"
 #include "game/vtab.h"
+struct Path {
+    char p0[0x14];
+    VS1(a)
+    virtual Vec3f PosAt(float t);
+    virtual Vec3f DirAt(float t);
+};
+struct Node;
+struct PathCamera {
+    char p0[0x10];
+    F32 height, speed, t, chase;
+    GP(Node) look;
+    GP(Node) target;
+    char p28[4];
+    S32 ended;
+    Vec3f focus;
+    S32 caught;
+    GP(Path) path;
+};
 extern "C" {
-extern float lbl_803D5278[];     // frame time
-extern char lbl_8035EF44[], lbl_8035EF50[];
-char* fn_8026C034();
-char* fn_8026C3A4(char*, char*, int);
+struct Clock { char p0[0x1c]; F32 dt; };
+extern F32 lbl_803D5278[];               // frame time
+char* fn_8026C034(void);
+GP(Path) fn_8026C3A4(char*, const char*, int);
 void fn_801B77D8(const char*, ...);
-float fn_8026BB1C(char*);
-int fn_8026BB24(char*);
-float fn_8026DCDC(char*, float);
-void fn_8026F918(char*, Vec3f*);   // out a2=3
+float fn_8026BB1C(Path*);
+int fn_8026BB24(Path*);
+float fn_8026DCDC(Path*, float);
+void fn_8026F918(Node*, Vec3f*);   // out a2=3
 void fn_8021428C(Vec3f*, Vec3f*, Vec3f*, int);   // in a1=3 a2=3 a3=3
-float fn_8018CF54(float);
 }
-// Path object (vptr at +0x14): slot 1 position at time t, slot 2 offset at time t.
-struct PathObj { char pad[0x14]; VS1(a) virtual Vec3f s1(float); virtual Vec3f s2(float); };
-#define V(o) F(Vec3f, p, o)
-
-// Move the follower p (path +0x40, time +0x18, rate +0x14) along its path and place it at the target.
-extern "C" void fn_800FF8C4(char* p, int a4) {
-    if (F(GP(char), p, 0x40) == 0) {
-        char* h = fn_8026C3A4(fn_8026C034(), lbl_8035EF44, -1);
-        F(GP(char), p, 0x40) = h;
-        if (h == 0) {
-            fn_801B77D8(lbl_8035EF50);
+static inline bool Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+static inline void AddY(Vec3f& v, float d) { v.y += d; }
+extern "C" void fn_800FF8C4(PathCamera* p, int m) {
+    if (!p->path) {
+        p->path = fn_8026C3A4(fn_8026C034(), "camera_fly", -1);
+        if (!p->path) {
+            fn_801B77D8("PathCamera::ComputeMatrix() : No path to follow!\n");
             return;
         }
-        F(F32, p, 0x18) = 0.0f;
+        p->t = 0.0f;
     }
-    PORT_TEMP0(Vec3f, v);
-    PORT_TEMP0(Vec3f, T8);
-    Vec3f t28;
-    Vec3f* pv = &v;
-    F(F32, p, 0x18) = F(F32, p, 0x14) * lbl_803D5278[0] + F(F32, p, 0x18);
-    float lim = fn_8026BB1C(F(GP(char), p, 0x40));
-    if (OLt(F(F32, p, 0x18), lim)) {      // plain blt in the original: a NaN position takes the other side
-        F(S32, p, 0x2c) = 1;
-    } else if (fn_8026BB24(F(GP(char), p, 0x40)) != 0) {
-        F(F32, p, 0x18) = fn_8026DCDC(F(GP(char), p, 0x40), F(F32, p, 0x18));
-        F(S32, p, 0x2c) = 1;
-    } else {
-        F(S32, p, 0x2c) = 0;
-        F(F32, p, 0x18) = fn_8026BB1C(F(GP(char), p, 0x40));
-        if (F(GP(char), p, 0x24) != 0) {
-            fn_8026F918(F(GP(char), p, 0x24), pv);
-            int eq = 0;
-            if (v.x == V(0x30).x && v.y == V(0x30).y) eq = (v.z == V(0x30).z);
-            if (!eq) {
-                t28 = v - V(0x30);
-                v = t28;
-                F(F32, p, 0x1c) = fn_8018CF54((v * v).Ref().Sum()) * 1.3333334f;
-            }
-        }
-    }
-    v = ((PathObj*)F(GP(char), p, 0x40))->s1(F(F32, p, 0x18));
-    v.y = v.y + F(F32, p, 0x10);
-    Vec3f* tp = &T8;
-    if (F(S32, p, 0x2c) == 0) {
-        if (F(GP(char), p, 0x24) != 0) {
-            fn_8026F918(F(GP(char), p, 0x24), tp);
-            if (F(S32, p, 0x3c) == 0) {
-                int eq = 0;
-                if (V(0x30).x == T8.x && V(0x30).y == T8.y) eq = (V(0x30).z == T8.z);
-                if (!eq) {
-                    Vec3f d;
-                    d = T8 - V(0x30);
-                    t28 = d;
-                    if (!((t28 * t28).Ref().Sum() > 0.05f)) F(S32, p, 0x3c) = 1;
-                    float l = fn_8018CF54((t28 * t28).Ref().Sum());
-                    if (!IsZero(l, 1.0f)) t28 *= 1.0f / l;
-                    Vec3f st = t28 * (F(F32, p, 0x1c) * lbl_803D5278[0]);
-                    T8 = V(0x30) + st;
+    Vec3f at;
+    p->t += p->speed * lbl_803D5278[0];
+    if (p->t >= fn_8026BB1C(p->path)) {
+        if (fn_8026BB24(p->path)) {
+            p->t = fn_8026DCDC(p->path, p->t);
+            p->ended = 1;
+        } else {
+            p->ended = 0;
+            p->t = fn_8026BB1C(p->path);
+            if (p->target) {
+                Vec3f v;
+                fn_8026F918(p->target, &v);
+                if (!Same(v, p->focus)) {
+                    v = v - p->focus;
+                    p->chase = v.Length() * 1.3333334f;
                 }
             }
-        } else if (F(GP(char), p, 0x20) != 0) {
-            fn_8026F918(F(GP(char), p, 0x20), tp);
-        } else {
-            Vec3f o2 = ((PathObj*)F(GP(char), p, 0x40))->s2(F(F32, p, 0x18));
-            t28 = v + o2;
-            T8 = t28;
         }
     } else {
-        F(S32, p, 0x3c) = 0;
-        if (F(GP(char), p, 0x20) != 0) {
-            fn_8026F918(F(GP(char), p, 0x20), tp);
+        p->ended = 1;
+    }
+    Vec3f eye = p->path->PosAt(p->t);
+    eye.y += p->height;
+    if (!p->ended) {
+        if (p->target) {
+            fn_8026F918(p->target, &at);
+            if (!p->caught && !Same(p->focus, at)) {
+                Vec3f d;
+                d = at - p->focus;
+                if (!((d * d).Ref().Sum() >= 0.05f)) p->caught = 1;
+                d.Normalize();
+                at = p->focus + d * (p->chase * lbl_803D5278[0]);
+            }
+        } else if (p->look) {
+            fn_8026F918(p->look, &at);
         } else {
-            Vec3f o2 = ((PathObj*)F(GP(char), p, 0x40))->s2(F(F32, p, 0x18));
-            t28 = v + o2;
-            T8 = t28;
+            at = eye + p->path->DirAt(p->t);
+        }
+    } else {
+        p->caught = 0;
+        if (p->look) {
+            fn_8026F918(p->look, &at);
+        } else {
+            at = eye + p->path->DirAt(p->t);
         }
     }
-    t28.x = 0.0f;
-    t28.y = 1.0f;
-    t28.z = 0.0f;
-    V(0x30) = T8;
-    fn_8021428C(&v, &T8, &t28, a4);
+    Vec3f up(0.0f, 1.0f, 0.0f);
+    p->focus = at;
+    fn_8021428C(&eye, &at, &up, m);
 }

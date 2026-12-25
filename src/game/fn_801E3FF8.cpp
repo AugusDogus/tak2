@@ -1,80 +1,95 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 // ppcdiff-run: PPC_CMPVALS=1
+#include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Sub { char pad[0xa0]; VS8(a) VS3(b) virtual void Set(int); };
-struct Blk68 { S32 w[17]; };
+// Path follower embedded in the actor at +0x40c.
+struct Follow {
+    S32 f0;
+    S32 path;
+    char p8[0x98];
+    VS8(a) VS3(b) virtual void SetPath(int id);
+    int HasPath() { int r = 1; if (path == 0) r = 0; return r; }
+    int Path() { return path; }
+};
+struct Spring { S32 w[17]; };
+struct Saved { Spring s; S32 pad[3]; };
+struct Rec {
+    S32 magic;
+    F32 f4;
+    S32 size;
+    U32 b4b4 : 1;
+    U32 b4b0 : 1;
+    U32 hasPath : 1;
+    U32 hasSpring : 1;
+    U32 b4b8 : 1;
+};
+struct Actor {
+    char p0[0x34];
+    Vec3f pos;
+    char p40[0x40c - 0x40];
+    Follow follow;
+    S32 f4b0, f4b4, f4b8;
+    char p4bc[0x4d8 - 0x4bc];
+    GP(Spring) spring;
+    F32 f4dc;
+    int HasSpring() { int r = 1; if (spring == 0) r = 0; return r; }
+};
 extern "C" {
-int fn_801E3F88(void*);
-int fn_8020B73C(void*, void*, int);
+int fn_801E3F88(Actor*);
+int fn_8020B73C(Actor*, char*, int);
 void* memset(void*, int, unsigned);
-int fn_801FF770(void*, void*, int);
+int fn_801FF770(Follow*, char*, int);
 void* fn_8026C034(void);
 int fn_8026C43C(void*, int);
-int fn_8026C52C(void*, void*, int);
+int fn_8026C52C(void*, Vec3f*, int);
 }
-extern "C" int fn_801E3FF8(char* o, char* buf, int save)
+// Saves (save != 0) or loads the state of the actor to or from the record; returns the bytes used. On load the follower
+// moves to the path nearest to the actor in the group of its saved path.
+extern "C" int fn_801E3FF8(Actor* o, Rec* rec, int save)
 {
-    int pos;
+    int n;
     if (save) {
-        F(int, buf, 0) = 0x12345678;
-        F(float, buf, 4) = F(float, o, 0x4dc);
-        unsigned v = F(unsigned, buf, 0xc);
-        v = (v & ~0x80000000u) | ((F(unsigned, o, 0x4b4) & 1) << 31);
-        F(unsigned, buf, 0xc) = v;
-        v = (v & ~0x40000000u) | ((F(unsigned, o, 0x4b0) & 1) << 30);
-        F(unsigned, buf, 0xc) = v;
-        v = (v & ~0x08000000u) | ((F(unsigned, o, 0x4b8) & 1) << 27);
-        F(unsigned, buf, 0xc) = v;
-        int a = 1;
-        if (F(int, o + 0x40c, 4) == 0)
-            a = 0;
-        v = (v & ~0x20000000u) | (a << 29);
-        F(unsigned, buf, 0xc) = v;
-        int b = 1;
-        if (F(int, o, 0x4d8) == 0)
-            b = 0;
-        unsigned w = (v & ~0x10000000u) | (b << 28);
-        F(unsigned, buf, 0xc) = w;
-        pos = fn_801E3F88(o);
-        F(int, buf, 8) = pos;
-        pos += fn_8020B73C(o, buf + pos, save);
-        if (F(unsigned, buf, 0xc) & 0x10000000) {
-            char* d = buf + pos;
-            memset(d, 0, 0x50);
-            *(Blk68*)d = F(Blk68, F(char*, o, 0x4d8), 0);
-            pos += 0x50;
+        rec->magic = 0x12345678;
+        rec->f4 = o->f4dc;
+        rec->b4b4 = o->f4b4;
+        rec->b4b0 = o->f4b0;
+        rec->b4b8 = o->f4b8;
+        rec->hasPath = o->follow.HasPath();
+        rec->hasSpring = o->HasSpring();
+        n = fn_801E3F88(o);
+        rec->size = n;
+        n += fn_8020B73C(o, (char*)rec + n, save);
+        if (rec->hasSpring) {
+            Saved* s = (Saved*)((char*)rec + n);
+            memset(s, 0, sizeof(Saved));
+            s->s = *o->spring;
+            n += sizeof(Saved);
         }
-        if (F(unsigned, buf, 0xc) & 0x20000000)
-            pos += fn_801FF770(o + 0x40c, buf + pos, save);
-        return pos;
-    }
-    F(float, o, 0x4dc) = F(float, buf, 4);
-    F(unsigned, o, 0x4b4) = F(unsigned, buf, 0xc) >> 31;
-    F(unsigned, o, 0x4b0) = (F(unsigned, buf, 0xc) >> 30) & 1;
-    F(unsigned, o, 0x4b8) = (F(unsigned, buf, 0xc) >> 27) & 1;
-    pos = fn_801E3F88(o);
-    pos += fn_8020B73C(o, buf + pos, 0);
-    if (F(unsigned, buf, 0xc) & 0x10000000) {
-        if (F(int, o, 0x4d8) == 0)
-            F(void*, o, 0x4d8) = operator new(0x44);
-        F(Blk68, F(char*, o, 0x4d8), 0) = F(Blk68, buf + pos, 0);
-        pos += 0x50;
-    }
-    if (F(unsigned, buf, 0xc) & 0x20000000) {
-        char* s = o + 0x40c;
-        int q = fn_8026C43C(fn_8026C034(), F(int, s, 4));
-        if (q) {
-            Vec3f v = F(Vec3f, o, 0x34);
-            int idx = fn_8026C52C(fn_8026C034(), &v, q);
-            if (idx != 0 && idx != F(int, s, 4))
-                ((Sub*)s)->Set(idx);
+        if (rec->hasPath) n += fn_801FF770(&o->follow, (char*)rec + n, save);
+        return n;
+    } else {
+        o->f4dc = rec->f4;
+        o->f4b4 = rec->b4b4;
+        o->f4b0 = rec->b4b0;
+        o->f4b8 = rec->b4b8;
+        n = fn_801E3F88(o);
+        n += fn_8020B73C(o, (char*)rec + n, 0);
+        if (rec->hasSpring) {
+            if (!o->spring) o->spring = new Spring;
+            *o->spring = *(Spring*)((char*)rec + n);
+            n += sizeof(Saved);
         }
-        pos += fn_801FF770(s, buf + pos, save);
-    } else
-        pos += 0;
-    return pos;
+        if (rec->hasPath) {
+            int q = fn_8026C43C(fn_8026C034(), o->follow.Path());
+            if (q) {
+                Vec3f pos = o->pos;
+                int id = fn_8026C52C(fn_8026C034(), &pos, q);
+                if (id != 0 && id != o->follow.Path()) ((Follow*)((char*)o + 0x40c))->SetPath(id);
+            }
+            n += fn_801FF770(&o->follow, (char*)rec + n, save);
+        }
+        return n;
+    }
 }

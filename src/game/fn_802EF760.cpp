@@ -1,132 +1,116 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Slot { Vec3f v; F32 pad; };
-struct PathObj {
-    char pad[0x14];
-    virtual void Q0();
-    virtual Vec3f Q1(float t);
-    virtual Vec3f Q2(float t);
+struct M4 {
+    F32 m[4][4];
+    void SetIdentity()
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetPos(const Vec3f& p) { m[3][0] = p.x; m[3][1] = p.y; m[3][2] = p.z; }
+    Vec3f Transform(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
+                     v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
+                     v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
+    }
 };
-struct Ent {
-    virtual void Q0();
-    virtual void Q1();
-    virtual void Q2();
-    virtual void Q3(void* s);
+static inline Vec3f Sub(const Vec3f& v, float r) { return Vec3f(v.x - r, v.y - r, v.z - r); }
+static inline Vec3f Add(const Vec3f& v, float r) { return Vec3f(v.x + r, v.y + r, v.z + r); }
+struct Inst;
+struct Sphere { S32 pad; Vec3f c; F32 r; };
+struct LodSet { GP(Sphere) s0; GP(Sphere) s1; union { GP(Sphere) s2; F32 d0; }; F32 d1; };
+struct Bounder { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Update(Inst* i); };
+struct Inst {
+    U8 b0, flags; U16 h2; char pad4[0xc]; M4 m; Vec3f center; F32 radius; Vec3f lo; Vec3f hi;
+    union { GP(Bounder) bounder; GP(Sphere) sphere; GP(LodSet) lods; };
+    char pad7c[0x10]; F32 f8c; char pad90[0x70];
+    Sphere* Lod(float d)
+    {
+        if (!(h2 & 4)) return sphere;
+        if (!(d >= lods->d0)) return lods->s0;
+        if (!(d >= lods->d1)) return lods->s1;
+        return lods->s2;
+    }
+    void Bounds()
+    {
+        if (flags & 0x20) {
+            bounder->Update(this);
+        } else {
+            Sphere* s = Lod(0.0f);
+            if (s) {
+                center = m.Transform(s->c);
+                lo = Sub(center, radius);
+                hi = Add(center, radius);
+            }
+        }
+    }
 };
 extern "C" {
-extern const F32 lbl_8038A2CC[];
-extern const F32 lbl_8038A2D0[];
-extern const F32 lbl_8038A2D4[];
-extern const F32 lbl_8038A2D8[];
-extern const F32 lbl_8038A2DC[];
 extern Vec3f lbl_803D6148;
 float fn_8020CA60(void);
 float fn_8020CAB0(void);
-float fn_802F149C(void*, void*, float, float, float, float);  // in a1=3 out a2=1
-void fn_802EEE64(void*, void*, int);
-float fn_8018CF54(float);
-void fn_802F12E4(void*, void*, void*);  // in a1=3 a2=3
-void fn_802F4530(void*, int);
 }
-static inline Vec3f XfA(const Vec3f& v, const F32* M)
-{
-    float x = v.y * M[4];
-    x = v.x * M[0] + x;
-    x = v.z * M[8] + x;
-    float y = v.y * M[5];
-    y = v.x * M[1] + y;
-    y = v.z * M[9] + y;
-    float z = v.y * M[6];
-    z = v.x * M[2] + z;
-    z = v.z * M[10] + z;
-    return Vec3f(x + M[12], y + M[13], z + M[14]);
+// Random upward unit vector used for the texture direction of blob shadows and decals (802F0490, 802EF760).
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline Vec3f RandUp() {
+    Vec3f d;
+    Self(d).Set(fn_8020CAB0(), 0.0f, fn_8020CAB0());
+    NormFast(Self(d));
+    return d;
 }
-extern "C" void fn_802EF760(char* A, char* T, char* S)
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; Self(r).Set(a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, a.x * b.y - b.x * a.y); return r; }
+struct Path {
+    char pad[0x14];
+    virtual void Q0();
+    virtual Vec3f Pos(float t);
+    virtual Vec3f Dir(float t);
+};
+struct Info { char pad[8]; F32 height; };
+struct State { char pad[0xb4]; GP(Info) info; F32 t; void SetT(float v) { t = v; } float Height() const { return info->height; } };
+struct Blob : Inst { State st; };
+struct Obj { char pad[0x34]; Vec3f pos; };
+struct Src {
+    GP(Obj) obj; char pad4[0x1c]; Vec3f along; Vec3f side; F32 f38; S32 f3c; F32 start; F32 width; F32 len;
+    char pad4c[8]; GP(Path) path;
+};
+extern "C" {
+float fn_802F149C(Vec3f*, U16*, float, float, float, float);
+void fn_802EEE64(void*, Blob*, int);
+void fn_802F12E4(const Vec3f&, const Vec3f&, M4&);
+void fn_802F4530(State*, int);
+}
+extern "C" void fn_802EF760(void* A, Src* T, Blob* S)
 {
-    F(unsigned short, S, 2) = F(unsigned short, S, 2) & 0xfffe;
-    Slot sl[3];
-    Vec3f& P = sl[0].v;
-    Vec3f& Q = sl[1].v;
-    Vec3f& V = sl[2].v;
-    float t;
-    if (F(PathObj*, T, 0x54)) {
-        float r = fn_8020CA60();
-        float K = lbl_8038A2CC[0];
-        t = (r + F(float, T, 0x38)) * K + K;
-        t = t * F(float, T, 0x48) + F(float, T, 0x40);
-        F(float, S, 0x1b8) = t;
-        PathObj* po = F(PathObj*, T, 0x54);
-        Vec3f Q1v = po->Q1(t);
-        P = Q1v;
-        float s = fn_8020CAB0();
-        float sc = F(float, T, 0x44) * s;
-        Vec3f D = po->Q2(t);
-        Vec3f G = lbl_803D6148;
-        Vec3f C(D.y * G.z - G.y * D.z, G.x * D.z - D.x * G.z, D.x * G.y - G.x * D.y);
-        Q = C;
-        Vec3f R = Q * sc;
-        P = P + R;
-        V = P;
-        F(float, S, 0x8c) = lbl_8038A2D0[0];
+    S->h2 &= 0xfffe;
+    Vec3f p;
+    if (T->path) {
+        float u = (fn_8020CA60() + T->f38) * 0.5f + 0.5f;
+        u = u * T->len + T->start;
+        S->st.SetT(u);
+        p = T->path->Pos(u);
+        float w = T->width * fn_8020CAB0();
+        Vec3f d = Cross(T->path->Dir(u), lbl_803D6148);
+        p += d * w;
+        S->f8c = 0.0f;
     } else {
-        P = F(Vec3f, F(char*, T, 0), 0x34);
-        float r = fn_8020CA60();
-        float K = lbl_8038A2CC[0];
-        t = (r + F(float, T, 0x38)) * K + K;
-        float f0 = F(float, T, 0x48) * t;
-        Vec3f V1 = F(Vec3f, T, 0x20) * f0;
-        P = P + V1;
-        float s = F(float, T, 0x44);
-        t = t * s;
-        t = t * lbl_8038A2D4[0] + s;
-        Q = P;
-        float r2 = fn_8020CAB0();
-        float f1 = r2 * t;
-        Vec3f V2 = F(Vec3f, T, 0x2c) * f1;
-        P = P + V2;
-        Q = P;
-        V = V2;
+        p = T->obj->pos;
+        float u = (fn_8020CA60() + T->f38) * 0.5f + 0.5f;
+        p += T->along * (T->len * u);
+        float w = u * T->width * 4.0f + T->width;
+        p += T->side * (fn_8020CAB0() * w);
     }
-    unsigned short hh;
-    float h = fn_802F149C(&Q, &hh, P.x, P.z, lbl_8038A2D8[0], lbl_8038A2CC[0]);
-    P.y = h + F(float, F(char*, S, 0x1b4), 8);
-    fn_802EEE64(A, S, hh);
-    float a = fn_8020CAB0();
-    float b = fn_8020CAB0();
-    float c0 = lbl_8038A2D0[0];
-    Vec3f W(a, c0, b);
-    float len = fn_8018CF54((W * W).Ref().Sum());
-    float inv = lbl_8038A2DC[0] / len;
-    Vec3f N = W * inv;
-    fn_802F12E4(&Q, &N, S + 0x10);
-    F(Vec3f, S, 0x40) = P;
-    fn_802F4530(S + 0x100, 1);
-    if (F(unsigned char, S, 1) & 0x20) {
-        F(Ent*, S, 0x78)->Q3(S);
-    } else {
-        char* m;
-        if (!(F(unsigned short, S, 2) & 4))
-            m = F(char*, S, 0x78);
-        else {
-            char* q = F(char*, S, 0x78);
-            if (c0 < F(float, q, 8))
-                m = F(char*, q, 0);
-            else if (c0 < F(float, q, 0xc))
-                m = F(char*, q, 4);
-            else
-                m = F(char*, q, 8);
-        }
-        if (m) {
-            Vec3f v = F(Vec3f, m, 4);
-            Vec3f w = XfA(v, (const F32*)(S + 0x10));
-            F(Vec3f, S, 0x50) = w;
-            float rad = F(float, S, 0x5c);
-            Vec3f lo(F(float, S, 0x50) - rad, F(float, S, 0x54) - rad, F(float, S, 0x58) - rad);
-            F(Vec3f, S, 0x60) = lo;
-            Vec3f hi(F(float, S, 0x50) + rad, F(float, S, 0x54) + rad, F(float, S, 0x58) + rad);
-            F(Vec3f, S, 0x6c) = hi;
-        }
-    }
+    Vec3f n;
+    U16 col;
+    float h = fn_802F149C(&n, &col, p.x, Self(p).z, 100000.0f, 0.5f);
+    Self(p).y = h + S->st.Height();
+    fn_802EEE64(A, S, col);
+    fn_802F12E4(n, RandUp(), S->m);
+    S->m.SetPos(p);
+    fn_802F4530(&S->st, 1);
+    S->Bounds();
 }

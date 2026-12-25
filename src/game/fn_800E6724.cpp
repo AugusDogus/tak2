@@ -1,3 +1,11 @@
 #include "port/types.h"
-struct M { F32 m[12]; };
-extern "C" int fn_800E6724(char* p, int x, F32* v) { M* m = (M*)(p + 0x40); float a = v[0], b = v[1], c = v[2]; F32 r[3]; r[1] = a * m->m[3] + b * m->m[4] + c * m->m[5]; r[2] = a * m->m[6] + b * m->m[7] + c * m->m[8]; r[0] = a * m->m[0] + b * m->m[1] + c * m->m[2]; if (r[1] > PORT_F(F32, p, 0x470)) return PORT_F(S32, p, 0x428); return PORT_F(S32, p, 0x424); }
+#include "math/vec.h"
+struct Ob { char p0[0x40]; Mtx33 rot; char p64[0x424 - 0x64]; S32 lo; S32 hi; char p42c[0x44]; F32 limit; };
+static inline Vec3f MulCol(const Mtx33& M, const Vec3f& v) {
+  return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2], v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5], v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+static inline float Y(const Vec3f& v) { return v.y; }
+extern "C" int fn_800E6724(Ob* p, int x, Vec3f* v) {
+  if (Y(MulCol(p->rot, *v)) > p->limit) return p->hi;
+  return p->lo;
+}

@@ -6,63 +6,85 @@
 // ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=1,f2=-1.0 PPC_POKE=0x803D617C=1,0x81000008=0x82000000,0x81000010=0x82000100,0x8100000c=0x3f800000,0x81000014=0x40400000,0x81000018=2,0x8100001c=0x83000000,0x81000020=0x3f000000,0x81000024=0x83000100,0x81000028=0x41200000,0x83000058=0x3f800000,0x83000158=0x40000000,0x81000034=1,0x81000038=0x84000000,0x81000004=3,0x804057FC=0x40a00000
 // ppcdiff-run: PPC_POKE=0x803D617C=0,0x803D6180=0
 #include "port/types.h"
-// ppcdiff-plain: off random item counts (+0x18, +0x34) loop past the step limit; steered objects below
-#include "math/vec.h"
-#define F(T, p, off) PORT_F(T, p, off)
+struct Vec3 {
+    F32 x, y, z;
+};
+struct Color4 {
+    Vec3 rgb;
+    F32 a;
+    void Set(float r, float g, float b, float aa) { rgb.x = r; rgb.y = g; rgb.z = b; a = aa; }
+};
+// Assignment returns the plain base by value, copies go through Set.
+struct Color : Color4 {
+    Color() {}
+    Color(float r, float g, float b, float aa) { Set(r, g, b, aa); }
+    Color(const Color& o) { Set(o.rgb.x, o.rgb.y, o.rgb.z, o.a); }
+    Color4 operator=(const Color& o) { Set(o.rgb.x, o.rgb.y, o.rgb.z, o.a); return *this; }
+};
+inline float R(const Color& c) { return c.rgb.x; }
+inline float G(const Color& c) { return c.rgb.y; }
+inline float B(const Color& c) { return c.rgb.z; }
+inline Color& SetScale(Color& c, const Color& p, float s) { c.Set(R(p) * s, G(p) * s, B(p) * s, 1.0f); return c; }
+inline Color Scale(const Color& p, float s) { Color c; return SetScale(c, p, s); }
+inline Color Add(const Color& p, const Color& o) { return Color(R(p) + R(o), G(p) + G(o), B(p) + B(o), 1.0f); }
+
+struct Light { Color color; char pad[0x48]; F32 radius; };
+struct AmbientRef { GP(Color) color; F32 dist; };
+struct LightRef { GP(Light) light; F32 dist; };
+struct LightSet {
+    S32 pad0;
+    U32 nAmbient;
+    AmbientRef ambient[2];
+    U32 count;
+    LightRef refs[3];
+    U32 count2;
+    LightRef refs2[1];
+};
+struct LightMgr { S32 count, count2; char pad[8]; };
 extern "C" {
-extern char lbl_803D617C[];
-extern Vec3f lbl_803A8D18;
-extern const F32 lbl_80383344[], lbl_80383348[];
-extern F32 lbl_804057FC[1];
-void fn_802BA708(Vec3f*);
-void fn_802BA8E8(int, void*, float);
-void fn_8027933C(void*, int);
+extern LightMgr lbl_803D617C;
+extern Vec3 lbl_803A8D18;
+extern F32 lbl_804057FC;
+void fn_802BA708(Vec3*);
+void fn_802BA8E8(int, Light*, float);
+void fn_8027933C(LightMgr*, int);
 }
-extern "C" void fn_80277F80(char* o, int flag, float f31, float f30)
+// Loads the ambient colour (the two nearest ones blended by distance) and the lights of the set.
+extern "C" void fn_80277F80(LightSet* o, int near, float scale, float dist)
 {
-    int k = 0;
-    if (F(S32, lbl_803D617C, 0) == 0 && F(S32, lbl_803D617C, 4) == 0)
-        return;
-    unsigned n = F(U32, o, 4);
-    if (n == 0) {
-        Vec3f p = lbl_803A8D18;
-        fn_802BA708(&p);
-    } else if (n > 1) {
-        float a = F(F32, o, 0xc);
-        float b = F(F32, o, 0x14);
-        Vec3f* P0 = F(GP(Vec3f), o, 8);
-        float s = a + b;
-        float wb = b / s;
-        Vec3f* P1 = F(GP(Vec3f), o, 0x10);
-        float wa = a / s;
-        Vec4f v0(P0->x * wb, P0->y * wb, P0->z * wb, lbl_80383344[0]);
-        Vec4f v1(P1->x * wa, P1->y * wa, P1->z * wa, lbl_80383344[0]);
-        Vec4f sum(v0.x + v1.x, v0.y + v1.y, v0.z + v1.z, lbl_80383344[0]);
-        Vec3f p(sum.x, sum.y, sum.z);
-        fn_802BA708(&p);
+    int slot = 0;
+    if (lbl_803D617C.count == 0 && lbl_803D617C.count2 == 0) return;
+    if (o->nAmbient) {
+        if (o->nAmbient > 1) {
+            float d0 = o->ambient[0].dist, d1 = o->ambient[1].dist;
+            float s = d0 + d1;
+            Color c;
+            c = Add(Scale(*o->ambient[0].color, d1 / s), Scale(*o->ambient[1].color, d0 / s));
+            PORT_TEMP0(Vec3, p);
+            p = c.rgb;
+            fn_802BA708(&p);
+        } else {
+            PORT_TEMP0(Vec3, p);
+            p = o->ambient[0].color->rgb;
+            fn_802BA708(&p);
+        }
     } else {
-        Vec3f p = *F(GP(Vec3f), o, 8);
+        PORT_TEMP0(Vec3, p);
+        p = lbl_803A8D18;
         fn_802BA708(&p);
     }
-    char* it = o;
-    for (unsigned i = 0; i < F(U32, o, 0x18); i++, it += 8) {
-        if (flag == 0) {
-            fn_802BA8E8(k, F(GP(void), it, 0x1c), f31);
-            k++;
-        } else if (!(f30 >= lbl_80383348[0])) {
-            char* obj = F(GP(char), it, 0x1c);
-            float r = F(F32, obj, 0x58) * F(F32, obj, 0x58) * F(F32, it, 0x20);
-            if (!(r >= lbl_804057FC[0])) {
-                fn_802BA8E8(k, obj, f31);
-                k++;
+    unsigned i;
+    for (i = 0; i < o->count; i++) {
+        if (near) {
+            if (!(dist >= 25.0f)) {
+                Light* l = PORT_F(Light*, o, i * 8 + 0x1c);
+                if (!(l->radius * l->radius * PORT_F(F32, o, i * 8 + 0x20) >= lbl_804057FC)) fn_802BA8E8(slot++, l, scale);
             }
+        } else {
+            fn_802BA8E8(slot, PORT_F(Light*, o, i * 8 + 0x1c), scale);
+            slot++;
         }
     }
-    char* jt = o + 0x38;
-    for (unsigned j = 0; j < F(U32, o, 0x34); j++) {
-        fn_802BA8E8(k, F(GP(void), jt, 0), f31);
-        jt += 8;
-        k++;
-    }
-    fn_8027933C(lbl_803D617C, k);
+    for (i = 0; i < o->count2; i++, slot++) fn_802BA8E8(slot, o->refs2[i].light, scale);
+    fn_8027933C(&lbl_803D617C, slot);
 }

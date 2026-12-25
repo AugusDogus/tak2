@@ -1,46 +1,6 @@
 #include "port/types.h"
+#include "game/vtab.h"
 // ppcdiff-sweep: args=a2 PPC_CMPVALS=1
-#define F(T, p, off) PORT_F(T, p, off)
-extern "C" {
-// gptr=lbl_80404EDC
-extern char* const lbl_80404EDC;               // front-end state (+0xac screen, +0xdc object, +0xe8/+0xec/+0xf0 flags, +0x140 float)
-extern char* const lbl_80404F64;               // game globals (+0x3a0 mode object, +0x3878 audio object, +0x388c)
-extern char* const lbl_80405788;               // sound/streaming object
-extern S32 lbl_803C64B4[];               // selection counters: [1] last, [3] [4] [5] [6] [7] current ids
-extern S32 lbl_803C64B8, lbl_803C64C0, lbl_803C64C8, lbl_803C64CC, lbl_803C64D0;
-extern GP(char) lbl_8039117C[];             // help texts for screens 3.. (4 per screen)
-extern GP(char) lbl_803911FC[];             // help texts for screens 0xb.. (4 per screen)
-extern S32 lbl_80390F8C[], lbl_80391094[], lbl_803910CC[];   // {id, sound} 8-byte entries
-extern char lbl_80399440[];              // item table (0x34 bytes per entry, flags at +0x20)
-extern F32 lbl_8034CE58[], lbl_8034CE5C[], lbl_8034CE60[], lbl_8034CE64[];
-extern char lbl_8034C660[], lbl_8034CCB4[];
-extern char lbl_8034CDC4[], lbl_8034CDCC[], lbl_8034CDDC[], lbl_8034CDE4[], lbl_8034CDF0[], lbl_8034CDFC[];
-extern char lbl_8034CE0C[], lbl_8034CE1C[], lbl_8034CE28[], lbl_8034CE34[], lbl_8034CE48[];
-char* fn_8003DB30(char*);                // current item widget
-int fn_8003DB9C(char*, char*);           // item index
-void fn_800680E4(char*, int, int);       // switch the game mode/level
-void fn_80070A80(char*);
-void fn_8004A4E4(char*);
-void fn_801C09A4(char*, int, float, float);   // play a sound
-void fn_802602B8(char*, float);
-void fn_802605D0(char*, float);
-void fn_80260538(char*);
-void fn_8025DC20(char*, int, int, float, float);
-}
-
-// Menu screen (vptr at +8): vtable entry +0x48 is the click feedback, +0x138 shows a message text;
-// audio objects: entry +0x10 stops (vptr at +8, or at +0xc4 for the front-end object).
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(GP(char), o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(GP(char), o, vo), (d) + 4)
-#define CLICK(o) VFN(void, (char*), o, 8, 0x48)(VTHIS(o, 8, 0x48))
-#define SAY(o, m) VFN(void, (char*, const char*), o, 8, 0x138)(VTHIS(o, 8, 0x138), m)
-#define STOP8(o) VFN(void, (char*), o, 8, 0x10)(VTHIS(o, 8, 0x10))
-#define STOPC4(o) VFN(void, (char*), o, 0xc4, 0x10)(VTHIS(o, 0xc4, 0x10))
-#define G lbl_80404EDC
-#define GAME lbl_80404F64
-
-// Menu input event: id is the activated command; changes the screen (+0xac), plays feedback and
-// starts a mode change (fn_800680E4).
 // ppcdiff-run: PPC_ARGS=a2=0x100 PPC_POKE=0x803C64C0=0xffffffff,0x803C64B8=0xffffffff
 // ppcdiff-run: PPC_ARGS=a2=0x100 PPC_POKE=0x803C64C0=0x20,0x803C64B8=0x20
 // ppcdiff-run: PPC_ARGS=a2=0x100 PPC_POKE=0x803C64C0=5,0x803C64B8=5
@@ -77,199 +37,273 @@ void fn_8025DC20(char*, int, int, float, float);
 // ppcdiff-run: PPC_ARGS=a2=0x223 PPC_POKE=0x803C64C0=0x2b,0x803C64B8=0x2b
 // ppcdiff-run: PPC_ARGS=a2=0x100 PPC_POKE=0x803C64C0=0x2e
 // ppcdiff-run: PPC_ARGS=a2=0x223 PPC_POKE=0x803C64C0=0x2e,0x803C64B8=0x2e
-extern "C" void fn_80041AE8(char* p, int id) {
-    char* s = p;
-    char* menu = p + 0x10;
-    char* cur = fn_8003DB30(menu);
+struct Screen {
+    char pad[0x8];
+    VS8(a)
+    virtual void Click();               // vtable +0x48
+    VS8(b) VS8(c) VS8(d) VS5(e)
+    virtual void Say(const char* movie);   // vtable +0x138
+};
+#define LIST(s) ((char*)(s) + 0x10)     // the item list of a screen
+struct Page {
+    char pad[0x8];
+    VS1(a)
+    virtual void Open();                // vtable +0x10
+};
+struct Backdrop {
+    char pad[0xc4];
+    VS1(a)
+    virtual void Stop();                // vtable +0x10
+};
+struct Mode { char p0[0x20]; S32 type; };
+struct Globals {
+    char p0[0x28];
+    S32 quit;                           // +0x28
+    char p2c[0x3a0 - 0x2c];
+    GP(Mode) mode;                      // +0x3a0
+    char p3a4[0x3878 - 0x3a4];
+    GP(Page) game;                      // +0x3878
+    char p387c[0x3888 - 0x387c];
+    S32 newGame;                        // +0x3888
+    GP(char) save;                      // +0x388c
+};
+struct Hud {
+    char p0[0xac];
+    S32 screen;                         // +0xac
+    char pb0[0xc0 - 0xb0];
+    S32 fc0, fc4, fc8;                  // +0xc0
+    char pcc[0xdc - 0xcc];
+    GP(Backdrop) backdrop;              // +0xdc
+    char pe0[0xe8 - 0xe0];
+    S32 fe8, fec, ff0;                  // +0xe8
+    char pf4[0x140 - 0xf4];
+    F32 volume;                         // +0x140
+};
+struct Player {
+    char p0[0x7c];
+    S32 f7c;                            // +0x7c
+    char p80[0x88 - 0x80];
+    S32 f88;                            // +0x88
+};
+struct Selection { S32 f0, level, f8, next, item[3], extra; };   // current ids
+struct Option { GP(const char) name; GP(const char) sound; };
+struct LevelInfo { S32 p0[8]; U32 flags; S32 p24[4]; };         // 0x34 bytes
+extern "C" {
+// gptr=lbl_80404EDC
+extern GP(Hud) lbl_80404EDC;            // front-end state
+extern GP(Globals) lbl_80404F64;        // game globals
+extern GP(Player) lbl_80405788;         // music player
+extern Selection lbl_803C64B4;
+extern GP(const char) lbl_8039117C[][4];   // movies of screens 3..
+extern GP(const char) lbl_803911FC[][4];   // movies of screens 0xb..
+extern Option lbl_80390F8C[], lbl_80391094[], lbl_803910CC[];
+extern LevelInfo lbl_80399440[];
+char* fn_8003DB30(char*);               // current item widget
+int fn_8003DB9C(char*, char*);          // item index
+void fn_800680E4(Globals*, int, int);   // switch the level
+void fn_80070A80(Globals*);
+void fn_8004A4E4(char*);
+int fn_801C09A4(const char*, int, float, float);   // play a sound
+void fn_802602B8(Player*, float);
+int fn_802605D0(Player*, float);
+void fn_80260538(Player*);
+void fn_8025DC20(Player*, const char*, int, float, float);
+}
+
+// Menu input event: id is the activated command; changes the screen (+0xac), plays feedback and
+// starts a mode change (fn_800680E4).
+extern "C" void fn_80041AE8(Screen* s, int id) {
+    char* cur = fn_8003DB30(LIST(s));
     switch (id) {
     case 0x110:
-        F(S32, G, 0xac) = 0;
-        lbl_803C64B4[1] = lbl_803C64B4[3];
-        F(S32, F(GP(char), GAME, 0x3a0), 0x20) = 7;
-        fn_800680E4(GAME, lbl_803C64B4[1], 0);
-        CLICK(s);
+        lbl_80404EDC->screen = 0;
+        lbl_803C64B4.level = lbl_803C64B4.next;
+        lbl_80404F64->mode->type = 7;
+        fn_800680E4(lbl_80404F64, lbl_803C64B4.level, 0);
+        s->Click();
         break;
     case 0x100:
     case 0x223:
     case 0x224:
     case 0x226:
         if (id != 0x100) {
-            if (id == 0x223) lbl_803C64B4[3] = 1;
-            if (id == 0x224) lbl_803C64C0 = 2;
-            if (id == 0x226) lbl_803C64C0 = 0;
+            if (id == 0x223) lbl_803C64B4.next = 1;
+            if (id == 0x224) lbl_803C64B4.next = 2;
+            if (id == 0x226) lbl_803C64B4.next = 0;
         }
-        if (lbl_803C64B4[3] == -1) {
-            F(S32, G, 0xac) = 0;
-            F(S32, G, 0xe8) = 1;
-            F(S32, GAME, 0x3888) = 1;
-            fn_80070A80(GAME);
-        } else if ((unsigned)(lbl_803C64B4[3] - 0x18) <= 0x12) {
-            CLICK(s);
-            lbl_803C64B4[1] = lbl_803C64B4[3];
-            F(S32, G, 0xac) = 7;
-            STOP8(F(GP(char), GAME, 0x3878));
+        if (lbl_803C64B4.next == -1) {
+            lbl_80404EDC->screen = 0;
+            lbl_80404EDC->fe8 = 1;
+            lbl_80404F64->newGame = 1;
+            fn_80070A80(lbl_80404F64);
+        } else if (lbl_803C64B4.next >= 0x18 && lbl_803C64B4.next <= 0x2a) {
+            s->Click();
+            lbl_803C64B4.level = lbl_803C64B4.next;
+            lbl_80404EDC->screen = 7;
+            lbl_80404F64->game->Open();
         } else {
-            F(S32, G, 0xac) = 0;
-            lbl_803C64B4[1] = lbl_803C64B4[3];
-            F(S32, F(GP(char), GAME, 0x3a0), 0x20) = 7;
-            fn_800680E4(GAME, lbl_803C64B4[1], 0);
+            lbl_80404EDC->screen = 0;
+            lbl_803C64B4.level = lbl_803C64B4.next;
+            lbl_80404F64->mode->type = 7;
+            fn_800680E4(lbl_80404F64, lbl_803C64B4.level, 0);
         }
-        if ((unsigned)(lbl_803C64B8 - 0x18) > 0x12) CLICK(s);
+        if (!(lbl_803C64B4.level >= 0x18 && lbl_803C64B4.level <= 0x2a)) s->Click();
         break;
     case 0x15d:
-        CLICK(s);
-        if (lbl_803C64B4[7] == 0x2a) {
-            F(S32, G, 0xc8) = 0;
-            F(S32, G, 0xc0) = -1;
-            F(S32, G, 0xc4) = 1;
-            lbl_803C64B4[1] = lbl_803C64B4[7];
-            F(S32, F(GP(char), GAME, 0x3a0), 0x20) = 7;
-            fn_800680E4(GAME, lbl_803C64B4[1], 0);
+        s->Click();
+        if (lbl_803C64B4.extra == 0x2a) {
+            lbl_80404EDC->fc0 = -1;
+            lbl_80404EDC->fc4 = 1;
+            lbl_80404EDC->fc8 = 0;
+            lbl_803C64B4.level = 0x2a;
+            lbl_80404F64->mode->type = 7;
+            fn_800680E4(lbl_80404F64, lbl_803C64B4.level, 0);
         } else {
-            F(S32, G, 0xc8) = 1;
-            int v = (F(U32, lbl_80399440 + 0x20, lbl_803C64B4[7] * 0x34) >> 6) & 1;
-            if (v) {
-                F(S32, G, 0xac) = 1;
-                STOP8(F(GP(char), GAME, 0x3878));
+            lbl_80404EDC->fc8 = 1;
+            int boss = (lbl_80399440[lbl_803C64B4.extra].flags >> 6) & 1;
+            if (boss) {
+                lbl_80404EDC->screen = 1;
+                lbl_80404F64->game->Open();
             } else {
-                STOPC4(F(GP(char), G, 0xdc));
-                F(S32, G, 0xac) = v;
-                F(S32, F(GP(char), GAME, 0x3a0), 0x20) = 7;
-                fn_800680E4(GAME, lbl_803C64B4[7], 0);
+                lbl_80404EDC->backdrop->Stop();
+                lbl_80404EDC->screen = 0;
+                lbl_80404F64->mode->type = 7;
+                fn_800680E4(lbl_80404F64, lbl_803C64B4.extra, 0);
             }
         }
         break;
     case 0x101:
-        F(S32, G, 0xe8) = 1;
-        F(S32, G, 0xac) = 0;
-        F(S32, GAME, 0x3888) = 0;
-        fn_80070A80(GAME);
-        CLICK(s);
+        lbl_80404EDC->screen = 0;
+        lbl_80404EDC->fe8 = 1;
+        lbl_80404F64->newGame = 0;
+        fn_80070A80(lbl_80404F64);
+        s->Click();
         break;
     case 0x12d:
-        CLICK(s);
-        F(S32, G, 0xac) = 1;
-        STOP8(F(GP(char), GAME, 0x3878));
+        s->Click();
+        lbl_80404EDC->screen = 1;
+        lbl_80404F64->game->Open();
         break;
     case 0x152:
-        CLICK(s);
-        F(S32, GAME, 0x28) = 1;
+        s->Click();
+        lbl_80404F64->quit = 1;
         break;
     case 0x10d:
-        CLICK(s);
-        F(S32, G, 0xec) = 1;
-        fn_8004A4E4(F(GP(char), GAME, 0x388c) + 0x30000 + 0x1ca4);
-        fn_801C09A4(lbl_8034C660, 0, lbl_8034CE58[0], lbl_8034CE5C[0]);
+        s->Click();
+        lbl_80404EDC->fec = 1;
+        fn_8004A4E4(lbl_80404F64->save + 0x31ca4);
+        fn_801C09A4("menu_entry", 0, 1.0f, 0.0f);
         break;
     case 0x225:
-        F(S32, G, 0xac) = 0;
-        SAY(s, lbl_8034CDC4);
+        lbl_80404EDC->screen = 0;
+        s->Say("E3_Spot");
         break;
     case 0x122:
-        F(S32, G, 0xac) = 2;
-        SAY(s, lbl_8034CDCC);
+        lbl_80404EDC->screen = 2;
+        s->Say("SBSP_HomeVideo");
         break;
     case 0x124:
-        F(S32, G, 0xac) = 2;
-        SAY(s, lbl_8034CDDC);
+        lbl_80404EDC->screen = 2;
+        s->Say("FOP_GCN");
         break;
     case 0x125:
-        F(S32, G, 0xac) = 2;
-        SAY(s, lbl_8034CDE4);
+        lbl_80404EDC->screen = 2;
+        s->Say("Jimmy_GBA");
         break;
     case 0x126:
-        F(S32, G, 0xac) = 2;
-        SAY(s, lbl_8034CDF0);
+        lbl_80404EDC->screen = 2;
+        s->Say("SBSP_GCN");
         break;
     case 0x123:
-        F(S32, G, 0xac) = 2;
-        SAY(s, lbl_8034CDFC);
+        lbl_80404EDC->screen = 2;
+        s->Say("Avatar_Trailer");
         break;
     case 0x135:
-        SAY(s, lbl_8034CE0C);
+        s->Say("Tak2GCcredits");
         break;
     case 0x130:
-        F(S32, G, 0xac) = 2;
-        SAY(s, lbl_8034CE1C);
+        lbl_80404EDC->screen = 2;
+        s->Say("Tak2Intro");
         break;
     case 0x151:
-        F(S32, G, 0xac) = 1;
-        SAY(s, lbl_8034CE28);
+        lbl_80404EDC->screen = 1;
+        s->Say("SonyMagDemo");
         break;
     case 0x174:
-        CLICK(s);
-        F(S32, G, 0xac) = F(S32, G, 0xac) + 1;
-        STOP8(F(GP(char), GAME, 0x3878));
+        s->Click();
+        lbl_80404EDC->screen++;
+        lbl_80404F64->game->Open();
         break;
     case 0x170:
-        CLICK(s);
-        F(S32, G, 0xac) = 2;
-        STOP8(F(GP(char), GAME, 0x3878));
+        s->Click();
+        lbl_80404EDC->screen = 2;
+        lbl_80404F64->game->Open();
         break;
     case 0x171:
-        CLICK(s);
-        F(S32, G, 0xac) = 3;
-        STOP8(F(GP(char), GAME, 0x3878));
+        s->Click();
+        lbl_80404EDC->screen = 3;
+        lbl_80404F64->game->Open();
         break;
     case 0x172:
-        CLICK(s);
-        F(S32, G, 0xac) = 0xb;
-        STOP8(F(GP(char), GAME, 0x3878));
+        s->Click();
+        lbl_80404EDC->screen = 0xb;
+        lbl_80404F64->game->Open();
         break;
     case 0x173:
-        CLICK(s);
-        F(S32, G, 0xac) = 0xd;
-        STOP8(F(GP(char), GAME, 0x3878));
-        lbl_803C64B4[6] = -1;
-        lbl_803C64B4[4] = -1;
-        lbl_803C64B4[5] = -1;
+        s->Click();
+        lbl_80404EDC->screen = 0xd;
+        lbl_80404F64->game->Open();
+        lbl_803C64B4.item[0] = -1;
+        lbl_803C64B4.item[1] = -1;
+        lbl_803C64B4.item[2] = -1;
         break;
     case 0x12e:
-        SAY(s, lbl_8034CE34);
+        s->Say("Tak2unlockableart");
         break;
     case 0x17b:
-        SAY(s, lbl_8034CE48);
+        s->Say("Animal_Spirits");
         break;
     case 0x175:
-        SAY(s, lbl_8039117C[(F(S32, G, 0xac) - 3) * 4 + fn_8003DB9C(menu, cur)]);
+        s->Say(lbl_8039117C[lbl_80404EDC->screen - 3][fn_8003DB9C(LIST(s), cur)]);
         break;
     case 0x176:
-        SAY(s, lbl_803911FC[(F(S32, G, 0xac) - 0xb) * 4 + fn_8003DB9C(menu, cur)]);
+        s->Say(lbl_803911FC[lbl_80404EDC->screen - 0xb][fn_8003DB9C(LIST(s), cur)]);
         break;
     case 0x177:
-        if (lbl_803C64B4[4] == -1) {
-            fn_801C09A4(lbl_8034CCB4, 0, lbl_8034CE58[0], lbl_8034CE60[0]);
+        if (lbl_803C64B4.item[0] == -1) {
+            fn_801C09A4("menu_error", 0, 1.0f, 2.0f);
         } else {
-            fn_802602B8(lbl_80405788, lbl_8034CE58[0]);
-            F(S32, lbl_80405788, 0x7c) = 0;
-            F(S32, lbl_80405788, 0x88) = 3;
-            fn_802605D0(lbl_80405788, F(F32, G, 0x140));
+            fn_802602B8(lbl_80405788, 1.0f);
+            lbl_80405788->f7c = 0;
+            lbl_80405788->f88 = 3;
+            fn_802605D0(lbl_80405788, lbl_80404EDC->volume);
             fn_80260538(lbl_80405788);
-            fn_8025DC20(lbl_80405788, lbl_80390F8C[lbl_803C64B4[4] * 2 + 1], 1, lbl_8034CE64[0], lbl_8034CE5C[0]);
+            fn_8025DC20(lbl_80405788, lbl_80390F8C[lbl_803C64B4.item[0]].sound, 1, 4.0f, 0.0f);
         }
         break;
     case 0x178:
-        if (lbl_803C64C8 == -1) fn_801C09A4(lbl_8034CCB4, 0, lbl_8034CE58[0], lbl_8034CE60[0]);
-        else fn_801C09A4((char*)lbl_80391094[lbl_803C64C8 * 2 + 1], 0, lbl_8034CE58[0], lbl_8034CE5C[0]);
+        if (lbl_803C64B4.item[1] == -1) fn_801C09A4("menu_error", 0, 1.0f, 2.0f);
+        else fn_801C09A4(lbl_80391094[lbl_803C64B4.item[1]].sound, 0, 1.0f, 0.0f);
         break;
     case 0x179:
-        if (lbl_803C64CC == -1) fn_801C09A4(lbl_8034CCB4, 0, lbl_8034CE58[0], lbl_8034CE60[0]);
-        else fn_801C09A4((char*)lbl_803910CC[lbl_803C64CC * 2 + 1], 0, lbl_8034CE58[0], lbl_8034CE5C[0]);
+        if (lbl_803C64B4.item[2] == -1) fn_801C09A4("menu_error", 0, 1.0f, 2.0f);
+        else fn_801C09A4(lbl_803910CC[lbl_803C64B4.item[2]].sound, 0, 1.0f, 0.0f);
         break;
-
+    case 0x17a:
+        break;
     case 0x15b:
-        F(S32, G, 0xac) = 0;
-        STOPC4(F(GP(char), G, 0xdc));
-        F(S32, G, 0xf0) = 0;
-        F(S32, F(GP(char), GAME, 0x3a0), 0x20) = 7;
-        fn_800680E4(GAME, lbl_803C64D0, 0);
+        lbl_80404EDC->screen = 0;
+        lbl_80404EDC->backdrop->Stop();
+        lbl_80404EDC->ff0 = 0;
+        lbl_80404F64->mode->type = 7;
+        fn_800680E4(lbl_80404F64, lbl_803C64B4.extra, 0);
         break;
     case 0x15c:
-        F(S32, G, 0xac) = 0;
-        STOPC4(F(GP(char), G, 0xdc));
-        F(S32, G, 0xf0) = 1;
-        F(S32, F(GP(char), GAME, 0x3a0), 0x20) = 7;
-        fn_800680E4(GAME, lbl_803C64D0, 0);
+        lbl_80404EDC->screen = 0;
+        lbl_80404EDC->backdrop->Stop();
+        lbl_80404EDC->ff0 = 1;
+        lbl_80404F64->mode->type = 7;
+        fn_800680E4(lbl_80404F64, lbl_803C64B4.extra, 0);
         break;
     }
 }

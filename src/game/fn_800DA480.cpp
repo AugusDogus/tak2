@@ -1,6 +1,27 @@
 #include "port/types.h"
+#ifdef TAK2_HOST
+#include <string.h>
+#else
+extern "C" void* memmove(void*, const void*, unsigned);
+extern "C" void* memset(void*, int, unsigned);
+#endif
 struct E { GP(char) o; char r[0x14]; };
-struct L { GP(E) d; S32 n; S32 x, y, clr; };
-extern "C" void* Memmove(void*, const void*, U32) asm("memmove");
-extern "C" void* Memset(void*, int, U32) asm("memset");
-extern "C" void fn_800DA480(char* p, char* o) { L* l = (L*)(p + 4); for (int i = 0; i < l->n; i++) { if (PORT_F(GP(E), p, 4)[i].o == o) { int k = i; if (k < 0) k = l->n - 1; else if (k >= l->n) return; E* d = &l->d[k]; int c = l->n - (k + 1); if (c > 0) Memmove(d, d + 1, c * sizeof(E)); l->n--; if (l->clr) Memset(&l->d[l->n], 0, sizeof(E)); return; } } }
+template <class T> struct Array {
+    GP(T) data; S32 count; S32 cap; S32 grow; S32 clearOnFree;
+    int Count() const { return count; }
+    T& operator[](int i) { return data[i]; }
+    void Remove(int k, int n = 1) {
+        if (k < 0) k = count - 1;
+        else if (k >= count) return;
+        T* d = data + k;
+        int tail = count - (k + n);
+        if (tail > 0) memmove(d, d + n, tail * sizeof(T));
+        count -= n;
+        if (clearOnFree) memset(data + count, 0, n * sizeof(T));
+    }
+};
+struct Group { S32 f0; Array<E> members; };
+extern "C" void fn_800DA480(Group* p, char* o) {
+  for (int i = 0; i < p->members.Count(); i++)
+    if (p->members[i].o == o) { p->members.Remove(i); return; }
+}

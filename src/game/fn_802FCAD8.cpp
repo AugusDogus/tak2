@@ -1,68 +1,74 @@
 #include "port/types.h"
-struct A { GP(void) data; S32 count, cap, grow, clr, f14; };
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern F32 lbl_8038A864[];
-void* __builtin_new(unsigned);
-void* __builtin_vec_new(unsigned);
-}
-extern "C" char* fn_802FCAD8(char* o) {
-    int one = 1;
-    A* a0 = (A*)__builtin_new(0x18);
-    int z = 0;
-    int c8 = 8;
-    a0->data = __builtin_vec_new(0x20);
-    int c10 = 10;
-    F(A*, o, 0) = a0;
-    F(int, o, 4) = one;
-    a0->grow = c8;
-    a0->count = z;
-    a0->cap = c8;
-    a0->clr = z;
-    a0->f14 = z;
-    A* a1 = (A*)__builtin_new(0x18);
-    a1->data = __builtin_vec_new(0x28);
-    F(A*, o, 0x10) = a1;
-    a1->count = z;
-    a1->cap = c10;
-    a1->grow = one;
-    a1->clr = z;
-    a1->f14 = z;
-    F(int, o, 0x14) = one;
-    int two = 2;
-    F(int, o, 0x18) = two;
-    F(char*, o, 0x3c) = o + 0x64;
-    F(char*, o, 0x38) = o + 0x40;
-    F(int, o, 0x70) = two;
-    F(char*, o, 0x94) = o + 0xbc;
-    F(char*, o, 0x90) = o + 0x98;
-    A* a2 = (A*)__builtin_new(0x18);
-    int c4 = 4;
-    a2->data = __builtin_vec_new(0x10);
-    F(A*, o, 0xe0) = a2;
-    a2->grow = c4;
-    a2->count = z;
-    a2->cap = c4;
-    a2->clr = z;
-    a2->f14 = z;
-    F(int, o, 0xe4) = one;
-    A* a3 = (A*)__builtin_new(0x18);
-    a3->data = __builtin_vec_new(4);
-    float k = lbl_8038A864[0];
-    a3->grow = one;
-    F(A*, o, 0x144) = a3;
-    a3->count = z;
-    a3->cap = one;
-    a3->clr = z;
-    a3->f14 = z;
-    F(int, o, 0x148) = z;
-    F(float, o, 0x154) = k;
-    F(int, o, 0x2cc) = z;
-    F(float, o, 0xe8) = k;
-    F(float, o, 0xec) = k;
-    F(int, o, 0x294) = z;
-    F(float, o, 0x140) = k;
-    F(float, o, 0x13c) = k;
-    F(float, o, 0x138) = k;
+#include "math/vec.h"
+#ifdef TAK2_HOST
+#include <new>
+#else
+inline void* operator new(unsigned, void* p) { return p; }
+#endif
+struct Elem;
+template <class T> struct Array {
+    GP(T) data;
+    S32 count;
+    S32 cap;
+    S32 grow;
+    S32 clearOnFree;
+    S32 f14;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Array(int c, int g)
+    {
+        data = PORT_NEW_ARR(T, c);
+        count = 0;
+        cap = c;
+        grow = g;
+        clearOnFree = 0;
+        f14 = 0;
+    }
+};
+struct RingRef {
+    GP(Array<GP(Elem)>) r;
+    S32 owns;
+    RingRef(int c, int g, int own = 1) { r = new Array<GP(Elem)>(c, g); owns = own; }
+};
+struct Frame {
+    S32 type;
+    Vec3f a, b;
+    F32 c;
+    GP(Mtx33) prot;
+    GP(Vec3f) ppos;
+    Mtx33 rot;
+    Vec3f pos;
+    Frame() { type = 2; prot = &rot; ppos = &pos; }
+};
+struct Hit { F32 x, z, t; Hit() {} };
+struct Water {
+    RingRef texs;           // +0x00
+    char pad8[0x10 - 0x8];
+    RingRef mats;           // +0x10
+    Frame cur, prev;        // +0x18, +0x70
+    char padc8[0xe0 - 0xc8];
+    RingRef waves;          // +0xe0
+    F32 fe8, fec;
+    Hit hits[3];            // +0xf0
+    char pad114[0x138 - 0x114];
+    F32 level, target, rate;
+    RingRef anims;          // +0x144
+    char pad14c[0x154 - 0x14c];
+    F32 time;
+    char pad158[0x294 - 0x158];
+    GP(char) ripples;
+    char pad298[0x2cc - 0x298];
+    GP(char) name;
+    Water() : texs(8, 8), mats(10, 1), waves(4, 4), anims(1, 1, 0) {}
+};
+extern "C" Water* fn_802FCAD8(Water* o) {
+    new (o) Water;
+    o->fe8 = 0.0f;
+    o->fec = 0.0f;
+    o->ripples = 0;
+    o->level = o->target = o->rate = 0.0f;
+    o->time = 0.0f;
+    o->name = 0;
     return o;
 }

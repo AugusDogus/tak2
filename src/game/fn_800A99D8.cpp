@@ -15,159 +15,193 @@
 // ppcdiff-run: PPC_RET=fn_80190E70=0,fn_80190C20=1 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 // ppcdiff-run: PPC_RET=fn_80190E70=0,fn_80190C20=0,fn_80190D44=0 PPC_SEEDSTUB=1 PPC_FEWVALS=3
 #include "port/types.h"
-#include "game/vtab.h"
-#define F(T, p, off) PORT_F(T, p, off)
 #include "math/vec.h"
+#include "game/vtab.h"
+struct Flags {
+    U32 v;
+    Flags(unsigned x) : v(x) {}
+    Flags(const Flags& o) : v(o.v) {}
+    Flags operator|(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; }
+    Flags operator&(const Flags& o) const { Flags r(*this); r.v &= o.v; return r; }
+    Flags operator~() const { Flags r(~v); return r; }
+    void operator|=(const Flags& o) { v |= o.v; }
+    void operator&=(const Flags& o) { v &= o.v; }
+};
+struct TriggerType { GP(char) name; S32 kind; U32 flags; S32 fc, f10, f14, f18, group; };
+struct Mtx44 {
+    F32 m[4][4];
+    Vec3f Pos() const { return Vec3f(m[3][0], m[3][1], m[3][2]); }
+};
+struct Instance { char p0[0x10]; Mtx44 mtx; };
+struct World { S32 f0, level; char p8[8]; S32 players; };
+struct Game { char p0[0x3a0]; GP(World) world; };
+struct Hideable { char p0[0x30]; VS8(a) VS3(b) virtual void Hide(int); };
 extern "C" {
-extern char lbl_803D55F4[], lbl_803D53E4[], lbl_803D5340[], lbl_803A0E18[];
-extern GP(char) const lbl_80404F64;
-extern S32 lbl_8040509C[];
-extern S32 lbl_80405C00, lbl_80405BD8, lbl_80405BE4, lbl_80405BD4, lbl_80405BDC, lbl_80405BF8, lbl_80405BF0;
-extern F32 lbl_8035B224[1], lbl_8035B228[1], lbl_8035B22C[1];
-extern char lbl_8035B090[], lbl_8035B0A0[], lbl_8035A08C[], lbl_8035AE7C[], lbl_8035B0B0[], lbl_8035B0C0[], lbl_8035B0C8[], lbl_8035B0D4[];
-extern char lbl_8035B0E8[], lbl_8035B0F0[], lbl_8035B104[], lbl_8035B10C[], lbl_8035B124[], lbl_8035B138[], lbl_8035B150[], lbl_8035B164[];
-extern char lbl_8035B178[], lbl_8035B188[], lbl_8035B1A0[], lbl_8035A944[], lbl_8035B1B0[], lbl_8035B1C4[], lbl_8035ABA8[], lbl_8035ABB0[];
-extern char lbl_8035B1DC[], lbl_8035B1F4[], lbl_8035B210[];
-int fn_801E2198(char*);
-void fn_8020B34C(char*);
-void fn_801E1DFC(char*);
-void fn_801E1E00(char*, const char*);
-char* fn_801E1E58(char*, const char*, const char*);
-int fn_801E1E04(char*, const char*, const char*);
-float fn_801E1E30(char*, const char*, const char*);
+extern Flags lbl_80405C00, lbl_80405BD8, lbl_80405BE4, lbl_80405BD4, lbl_80405BDC, lbl_80405BF8, lbl_80405BF0;
+extern TriggerType lbl_803A0E18[];                                  // trigger types, ends at an empty name
+}
+struct Trigger {
+    char p0[0x194];
+    char handle[0x37c - 0x194];
+    U32 f37c;
+    char p380[0x3f0 - 0x380];
+    S32 f3f0;
+    char p3f4[0x4ec - 0x3f4];
+    S32 type;
+    F32 f4f0;
+    char p4f4[4];
+    Vec3f camLoc, camFocus;
+    F32 camTime, f514;
+    char p518[4];
+    S32 path, active, f524, camera, f52c, f530, f534;
+    U32 flags;
+    S32 checkpointOnce;
+    GP(void) masks;
+
+    int Kind() const { return lbl_803A0E18[type].kind; }
+    Flags& ObjFlags() { return *(Flags*)&p0[0x10]; }
+    Flags& Collide() { return *(Flags*)&f37c; }
+    void SetCollide(Flags f) { Collide() = f & (lbl_80405BF0 | lbl_80405BE4); }
+};
+extern "C" {
+extern char lbl_803D55F4[];              // level settings
+extern char lbl_803D53E4[];              // world (points and instances)
+extern char lbl_803D5340[];              // message hub
+extern GP(Game) lbl_80404F64;
+extern S32 lbl_8040509C[1];
+int fn_801E2198(Trigger*);
+int fn_8020B34C(Trigger*);
+void fn_801E1DFC(void*);
+void fn_801E1E00(void*, const char*);
+char* fn_801E1E58(void*, const char*, const char*);    // setting string
+int fn_801E1E04(void*, const char*, const char*);      // setting int
+float fn_801E1E30(void*, const char*, const char*);    // setting float
 int fn_80190E70(const char*);                // strlen
 int fn_80190C20(const char*, const char*);   // strcmp
 int fn_80190D44(const char*, const char*);   // stricmp
-char* fn_8026C034(void);
-int fn_8026C3A4(char*, char*, int);
-char* fn_801CC020(char*, const char*, int);
-char* fn_801CBA50(char*, const char*, int, int);
-void fn_801CA53C(char*, char*, int);
-void fn_80252418(char*);
-char* fn_801BA0CC(int, int);
-void* memset(void*, int, ...);
-int fn_800AA4D4(char*);
-void fn_80207D58(char*, int, int);
+S32* fn_8026C034(void);
+int fn_8026C3A4(void*, char*, int);
+Vec3f* fn_801CC020(char*, const char*, int);
+Instance* fn_801CBA50(char*, const char*, int, int);
+void fn_801CA53C(char*, void*, int);
+void fn_80252418(Trigger*);
+void* fn_801BA0CC(int, int);
+void* memset(void*, int, unsigned);
+int fn_800AA4D4(Trigger*);
+void fn_80207D58(Trigger*, int, int);
 }
-struct Hid { char pad[0x30]; VS8(a) VS3(b) virtual void V(int); };   // vptr at +0x30, entry 11
+#define SETTING(key) fn_801E1E58(lbl_803D55F4, key, key)
+// string option `key`: sets the flag when it equals `value`, clears it for any other text (CLEAR_IF: the reverse)
+#define SET_IF(key, value, mask) { char* s = SETTING(key); if (s) { if (fn_80190C20(value, s) == 0) o->flags |= mask; else o->flags &= ~mask; } }
+#define CLEAR_IF(key, value, mask) { char* s = SETTING(key); if (s) { if (fn_80190C20(value, s) == 0) o->flags &= ~mask; else o->flags |= mask; } }
+// position of the named point or instance; the trigger camera is dropped when it does not exist
+#define READ_POS(typeKey, nameKey, pos) { \
+    char* kind = SETTING(typeKey); \
+    char* name = SETTING(nameKey); \
+    if (kind && *kind && name && *name) { \
+        if (fn_80190C20(kind, "point") == 0) { \
+            Vec3f* v = fn_801CC020(lbl_803D53E4, name, 0); \
+            if (v) pos = *v; \
+            else o->camera = 0; \
+        } else if (fn_80190C20(kind, "instance") == 0) { \
+            Instance* n = fn_801CBA50(lbl_803D53E4, name, 0, 0); \
+            if (n) pos = n->mtx.Pos(); \
+            else o->camera = 0; \
+        } \
+    } else \
+        o->camera = 0; \
+    }
 
-#define FL F(unsigned, p, 0x538)
-// string option: key `key`, compared with literal `lit`; `eq` set/clear `mask` when equal, the opposite otherwise
-#define OPT_SET_ON_EQ(key, lit, mask) { char* s = fn_801E1E58(lbl_803D55F4, key, key); if (s != 0) { if (fn_80190C20(lit, s) == 0) FL = FL | (mask); else FL = FL & ~(unsigned)(mask); } }
-#define OPT_CLR_ON_EQ(key, lit, mask) { char* s = fn_801E1E58(lbl_803D55F4, key, key); if (s != 0) { if (fn_80190C20(lit, s) == 0) FL = FL & ~(unsigned)(mask); else FL = FL | (mask); } }
-
-// Trigger zone setup from its settings section (trigger_type picks a row of the 32-byte type table lbl_803A0E18 whose
-// word +8 gives the default flags in p+0x538; +4 the kind): per-kind boolean options adjust the flags, the camera
-// location/focus (point or instance) is looked up, the optional spline path and mask list are created. Returns 0 when
-// the object has no settings slot.
-extern "C" int fn_800A99D8(char* p) {
-    if (fn_801E2198(p) == 0) return 0;
-    F(int, p, 0x520) = 1;
-    F(unsigned, p, 0x10) = F(unsigned, p, 0x10) | lbl_80405C00;
-    fn_8020B34C(p);
-    F(int, p, 0x52c) = 0;
-    F(int, p, 0x3f0) = 3;
-    F(int, p, 0x524) = 0;
+// Trigger zone setup from its "trigger_info" settings. The type picks a row of lbl_803A0E18 (kind and default flags),
+// options per kind adjust the flags, the camera position and focus are looked up, the spline path and the mask list
+// are created. Returns 0 when the base setup fails.
+extern "C" int fn_800A99D8(Trigger* o)
+{
+    if (!fn_801E2198(o)) return 0;
+    o->ObjFlags() |= lbl_80405C00;
+    o->active = 1;
+    fn_8020B34C(o);
+    o->f524 = 0;
+    o->f52c = 0;
+    o->f3f0 = 3;
     fn_801E1DFC(lbl_803D55F4);
-    fn_801E1E00(lbl_803D55F4, lbl_8035B090);
-    F(int, p, 0x4ec) = -1;
-    { char* s = fn_801E1E58(lbl_803D55F4, lbl_8035B0A0, lbl_8035A08C);
-      if (s != 0) {
-          for (int k = 0; fn_80190E70(F(char*, lbl_803A0E18, k * 32)) != 0; k++) {
-              if (fn_80190C20(s, F(char*, lbl_803A0E18, k * 32)) == 0) { F(int, p, 0x4ec) = k; break; }
-          }
-      } }
-    { unsigned fl = F(unsigned, lbl_803A0E18, F(int, p, 0x4ec) * 32 + 8);
-      FL = fl;
-      char* game = F(char*, lbl_80404F64, 0x3a0);
-      if (F(int, game, 0x10) > 1 && (fl & 0x40000) != 0) FL = fl | 0x20000; }
-    if (F(int, F(char*, lbl_80404F64, 0x3a0), 4) == 6 && fn_80190D44(F(char*, lbl_803A0E18, F(int, p, 0x4ec) * 32), lbl_8035AE7C) == 0)
-        FL = FL | 0x80000;
-    { int v = fn_801E1E04(lbl_803D55F4, lbl_8035B0B0, lbl_8035B0C0);
-      if (v != 0x7fffffff && v != 0) ((Hid*)p)->V(1); }
-    { char* s = fn_801E1E58(lbl_803D55F4, lbl_8035B0C8, lbl_8035B0C8);
-      F(int, p, 0x51c) = 0;
-      if (s != 0) {
-          int r = fn_8026C3A4(fn_8026C034(), s, -1);
-          F(int, p, 0x51c) = r;
-          if (r == 0) F(int, p, 0x51c) = F(int, fn_8026C034(), 0);
-      } }
-    OPT_CLR_ON_EQ(lbl_8035B0D4, lbl_8035B0E8, 1)   // TRIGGER_ONLY_ONCE: "false" clears the bit
-    int kind = F(int, lbl_803A0E18, F(int, p, 0x4ec) * 32 + 4);
-    if (kind == 1) OPT_CLR_ON_EQ(lbl_8035B0F0, lbl_8035B104, 0x100)
-    if (kind == 0) {
-        OPT_CLR_ON_EQ(lbl_8035B10C, lbl_8035B0E8, 0x80)
-        OPT_CLR_ON_EQ(lbl_8035B124, lbl_8035B0E8, 0x100)
-        OPT_CLR_ON_EQ(lbl_8035B138, lbl_8035B0E8, 0x400)
-    }
-    if (kind == 3) {
-        OPT_SET_ON_EQ(lbl_8035B10C, lbl_8035B104, 0x80)
-        OPT_SET_ON_EQ(lbl_8035B124, lbl_8035B104, 0x100)
-        OPT_SET_ON_EQ(lbl_8035B150, lbl_8035B104, 0x40)
-        OPT_SET_ON_EQ(lbl_8035B164, lbl_8035B104, 0x4)
-        OPT_SET_ON_EQ(lbl_8035B178, lbl_8035B104, 0x1)
-    }
-    if (kind == 2) {
-        char* s = fn_801E1E58(lbl_803D55F4, lbl_8035B188, lbl_8035B188);
-        if (s != 0 && fn_80190C20(lbl_8035B104, s) == 0) F(int, p, 0x53c) = 1;
-    }
-    { char* s = fn_801E1E58(lbl_803D55F4, lbl_8035B1A0, lbl_8035B1A0);
-      if (s != 0 && fn_80190D44(s, lbl_8035A944) == 0) {
-          F(int, p, 0x528) = 1;
-          char* t = fn_801E1E58(lbl_803D55F4, lbl_8035B1B0, lbl_8035B1B0);
-          char* n = fn_801E1E58(lbl_803D55F4, lbl_8035B1C4, lbl_8035B1C4);
-          if (t != 0 && t[0] != 0 && n != 0 && n[0] != 0) {
-              if (fn_80190C20(t, lbl_8035ABA8) == 0) {
-                  char* r = fn_801CC020(lbl_803D53E4, n, 0);
-                  if (r != 0) F(Vec3f, p, 0x4f8) = F(Vec3f, r, 0);
-                  else F(int, p, 0x528) = 0;
-              } else if (fn_80190C20(t, lbl_8035ABB0) == 0) {
-                  char* r = fn_801CBA50(lbl_803D53E4, n, 0, 0);
-                  if (r != 0) F(Vec3f, p, 0x4f8) = Vec3f(F(float, r, 0x40), F(float, r, 0x44), F(float, r, 0x48));
-                  else F(int, p, 0x528) = 0;
-              }
-          } else F(int, p, 0x528) = 0;
-          t = fn_801E1E58(lbl_803D55F4, lbl_8035B1DC, lbl_8035B1DC);
-          n = fn_801E1E58(lbl_803D55F4, lbl_8035B1F4, lbl_8035B1F4);
-          if (t != 0 && t[0] != 0 && n != 0 && n[0] != 0) {
-              if (fn_80190C20(t, lbl_8035ABA8) == 0) {
-                  char* r = fn_801CC020(lbl_803D53E4, n, 0);
-                  if (r != 0) F(Vec3f, p, 0x504) = F(Vec3f, r, 0);
-                  else F(int, p, 0x528) = 0;
-              } else if (fn_80190C20(t, lbl_8035ABB0) == 0) {
-                  char* r = fn_801CBA50(lbl_803D53E4, n, 0, 0);
-                  if (r != 0) F(Vec3f, p, 0x504) = Vec3f(F(float, r, 0x40), F(float, r, 0x44), F(float, r, 0x48));
-                  else F(int, p, 0x528) = 0;
-              }
-          } else F(int, p, 0x528) = 0;
-          float f = fn_801E1E30(lbl_803D55F4, lbl_8035B210, lbl_8035B210);
-          F(float, p, 0x510) = f;
-          if (f == lbl_8035B224[0]) F(float, p, 0x510) = lbl_8035B228[0];
-      } else F(int, p, 0x528) = 0;
-    }
-    if ((FL & 2) != 0) F(unsigned, p, 0x10) = F(unsigned, p, 0x10) | lbl_80405BD8;
-    if ((FL & 0x800) != 0) fn_801CA53C(lbl_803D5340, p + 0x194, 0x20000);
-    if ((FL & 0x40) != 0) {
-        fn_80252418(p);
-        if ((FL & 0x20000) != 0) {
-            char* m = fn_801BA0CC(0x44, 8);
-            F(char*, p, 0x540) = m;
-            memset(m, 0, 0x44);
+    fn_801E1E00(lbl_803D55F4, "trigger_info");
+    o->type = -1;
+    char* type = fn_801E1E58(lbl_803D55F4, "trigger_type", "type");
+    if (type) {
+        for (int i = 0; fn_80190E70(lbl_803A0E18[i].name); i++) {
+            if (fn_80190C20(type, lbl_803A0E18[i].name) == 0) {
+                o->type = i;
+                break;
+            }
         }
     }
-    if (fn_800AA4D4(p) != -1) fn_80207D58(p, lbl_8040509C[fn_800AA4D4(p)], 0);
-    unsigned v = lbl_80405BE4;
-    if ((FL & 0x8000) == 0) {
-        if ((FL & 0x80) != 0) v = v | lbl_80405BD4;
-        if ((FL & 0x100) != 0) v = v | lbl_80405BDC;
-        if ((FL & 0x4000) != 0) v = v | lbl_80405BF8;
+    o->flags = lbl_803A0E18[o->type].flags;
+    if (lbl_80404F64->world->players > 1 && (o->flags & 0x40000)) o->flags |= 0x20000;
+    if (lbl_80404F64->world->level == 6 && fn_80190D44(lbl_803A0E18[o->type].name, "pressure plate") == 0)
+        o->flags |= 0x80000;
+    int hidden = fn_801E1E04(lbl_803D55F4, "trigger_hidden", "hidden");
+    if (hidden != 0x7fffffff && hidden) ((Hideable*)o)->Hide(1);
+    char* path = SETTING("spline_path");
+    o->path = 0;
+    if (path) {
+        o->path = fn_8026C3A4(fn_8026C034(), path, -1);
+        if (!o->path) o->path = *fn_8026C034();
     }
-    F(unsigned, p, 0x37c) = v & (lbl_80405BF0 | lbl_80405BE4);
-    fn_8020B34C(p);
-    F(int, p, 0x534) = 0;
-    if ((FL & 0x400) != 0) { F(int, p, 0x520) = 0; fn_8020B34C(p); }
-    if ((FL & 4) != 0) F(unsigned, p, 0x10) = F(unsigned, p, 0x10) & ~(unsigned)lbl_80405C00;
-    F(float, p, 0x514) = lbl_8035B22C[0];
-    F(float, p, 0x4f0) = lbl_8035B22C[0];
+    CLEAR_IF("TRIGGER_ONLY_ONCE", "false", 1)
+    if (o->Kind() == 1) CLEAR_IF("Disable_Env_Actors", "true", 0x100)
+    if (o->Kind() == 0) {
+        CLEAR_IF("ALLOW_TRIGGER_AVATAR", "false", 0x80)
+        CLEAR_IF("ALLOW_ENV_AVATAR", "false", 0x100)
+        CLEAR_IF("SET_TRIGGER_DISABLED", "false", 0x400)
+    }
+    if (o->Kind() == 3) {
+        SET_IF("ALLOW_TRIGGER_AVATAR", "true", 0x80)
+        SET_IF("ALLOW_ENV_AVATAR", "true", 0x100)
+        SET_IF("TRIGGER_VOLUMETRIC", "true", 0x40)
+        SET_IF("TRIGGER_STEPPED_ON", "true", 4)
+        SET_IF("TRIGGER_ONCE", "true", 1)
+    }
+    if (o->Kind() == 2) {
+        char* s = SETTING("Checkpoint_Trigger_Once");
+        if (s && fn_80190C20("true", s) == 0) o->checkpointOnce = 1;
+    }
+    char* camera = SETTING("trigger_camera");
+    if (camera && fn_80190D44(camera, "True") == 0) {
+        o->camera = 1;
+        READ_POS("trigger_camera_loc", "trigger_camera_loc_name", o->camLoc)
+        READ_POS("trigger_camera_focus", "trigger_camera_focus_name", o->camFocus)
+        o->camTime = fn_801E1E30(lbl_803D55F4, "trigger_camera_time", "trigger_camera_time");
+        if (o->camTime == 3.39e38f) o->camTime = 5.0f;
+    } else {
+        o->camera = 0;
+    }
+    if (o->flags & 2) o->ObjFlags() |= lbl_80405BD8;
+    if (o->flags & 0x800) fn_801CA53C(lbl_803D5340, o->handle, 0x20000);
+    if (o->flags & 0x40) {
+        fn_80252418(o);
+        if (o->flags & 0x20000) {
+            o->masks = fn_801BA0CC(0x44, 8);
+            memset(o->masks, 0, 0x44);
+        }
+    }
+    if (fn_800AA4D4(o) != -1) fn_80207D58(o, lbl_8040509C[fn_800AA4D4(o)], 0);
+    Flags f = lbl_80405BE4;
+    if (!(o->flags & 0x8000)) {
+        if (o->flags & 0x80) f |= lbl_80405BD4;
+        if (o->flags & 0x100) f |= lbl_80405BDC;
+        if (o->flags & 0x4000) f |= lbl_80405BF8;
+    }
+    o->SetCollide(f);
+    int off = 0;
+    fn_8020B34C(o);
+    o->f534 = off;
+    if (o->flags & 0x400) {
+        o->active = 0;
+        fn_8020B34C(o);
+    }
+    if (o->flags & 4) o->ObjFlags() &= ~lbl_80405C00;
+    o->f4f0 = 0.0f;
+    o->f514 = 0.0f;
     return 1;
 }

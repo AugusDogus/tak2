@@ -1,5 +1,5 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2
+#include "port/types.h"
 extern "C" {
 void memset(void*, int, int);
 void memcpy(void*, const void*, ...);
@@ -23,6 +23,9 @@ struct Ring {
         grow = g; count = 0; cap = c; owns = 0; clear = clr;
         if (clear && data) memset(data, 0, cap * 4);
     }
+       int Wrap(int i) const { int n = count; while (i < 0) i += n; while (i >= n) i -= n; return i; }
+ Var*& operator[](int i) { return data[i]; }
+ Var*& At(int i) { i = Wrap(i); return (*this)[i]; }
     ~Ring() { if (data) delete data; }
     int Insert(int at, Var* const& v) {
         if (count == cap) {
@@ -45,11 +48,7 @@ struct Ring {
         count++;
         return 1;
     }
-    Var*& Get(int i) {
-        while (i < 0) i += count;
-        while (i >= count) i -= count;
-        return data[i];
-    }
+    int Count() const { return count; }
     void Clear() {
         if (clear && data) memset(data, 0, cap * 4);
         count = 0;
@@ -59,13 +58,7 @@ struct RingRef {
     GP(Ring) r;
     S32 owns;
     RingRef(int c, int g, int clr) { r = new Ring(c, g, clr); owns = 1; }
-    Var*& Get(int i) const {
-        Ring* q = r;
-        int n = q->count;
-        while (i < 0) i += n;
-        while (i >= n) i -= n;
-        return q->data[i];
-    }
+    Var*& Get(int i) const { return r->At(i); }
     ~RingRef() {
         if (owns) {
             unsigned n = r->count;
@@ -86,16 +79,15 @@ struct Elem {
     RingRef items;                       // +0x28
     GP(Ring) subs;                          // +0x30
 };
-
+struct Item { Var* v; };
 // Add a sub-group (once, for groups that keep sub-groups unique).
 extern "C" void fn_801C6548(Elem* e, Var* sub)
 {
     if (e->kind) {
-        Ring* s = e->subs;
-        for (int i = 0; i < s->count; i++)
-            if (sub == s->Get(i)) return;
+        for (int i = 0; i < e->subs->Count(); i++)
+            if (sub == e->subs->At(i)) return;
     }
-    Ring* s = e->subs;
-    Var* v = sub;
-    s->Insert(s->count, v);
+    Item item;
+    item.v = sub;
+    e->subs->Insert(e->subs->count, item.v);
 }

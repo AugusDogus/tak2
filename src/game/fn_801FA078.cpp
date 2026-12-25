@@ -53,232 +53,197 @@
 // ppcdiff-run: PPC_RET=fn_801FC19C=1 PPC_POKE=a1+0=0x91600000,0x91600064=0x3f800000,a1+0x38=0,a1+4=4,a1+0x98=0,0x916004b8=0
 #include "game/vtab.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Actor { char pad[0x30]; VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS8(g) virtual void Go(float f, void* p); };
+struct Base { char p0[0x30]; VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS8(g) virtual void MoveTo(Vec3f* p, float f); };   // slot 56
+struct Actor : Base {
+    Vec3f pos;
+    char p40[0x64 - 0x40];
+    Vec3f vel;
+    Vec3f rate;
+    char p7c[0x20c - 0x7c];
+    S32 turnX, turnY, turnZ;
+    char p218[0x2a0 - 0x218];
+    Vec3f ang;
+    char p2ac[0x4b8 - 0x2ac];
+    S32 f4b8;
+    char p4bc[0x4dc - 0x4bc];
+    F32 speed;
+    int Turning() { int r = 0; if (turnX || turnY || turnZ) r = 1; return r; }
+};
+struct Target {
+    GP(Actor) owner;
+    S32 state;
+    S32 f8, fc;
+    Vec3f dest;
+    Vec3f f1c;
+    Vec3f f28;
+    F32 radius, radiusSq;
+    S32 slots[2];
+    char p44[0x50 - 0x44];
+    F32 speed, turnSpeed;
+    char p58[4];
+    S32 animMove, animRight, animLeft;
+    char p68[0x7c - 0x68];
+    S32 f7c, f80, f84, f88, f8c;
+    char p90[8];
+    S32 f98, f9c, fa0;
+};
 extern "C" {
-extern Vec3f lbl_803D5604;
-extern Vec3f lbl_803D613C;
-extern const F32 lbl_8037CE08[];
-extern const F32 lbl_8037CE0C[];
-extern const F32 lbl_8037CE10[];
-extern const F32 lbl_8037CE14[];
-extern const F32 lbl_8037CE18[];
-extern const F32 lbl_8037CE1C[];
-extern float lbl_80406F68, lbl_80406F6C, lbl_80406F70, lbl_80406F88;
-float fn_8018C24C(float, float);
+extern Vec3f lbl_803D5604;   // current goal
+extern Vec3f lbl_803D613C;   // zero vector
+extern F32 lbl_80406F68;   // pi
+extern F32 lbl_80406F6C;   // 2*pi
+extern F32 lbl_80406F70;   // pi/2
+extern F32 lbl_80406F88;   // one degree
+float fn_8018C24C(float, float);   // atan2f
 float fn_8018D424(float);  // sinf
 float fn_8018D25C(float);  // cosf
-void fn_801FAA04(void*);
-int fn_801FC19C(void*);
-void fn_801E2870(void*, int);
-void fn_8020B4F8(void*);
-void fn_80205680(void*, float);
-void fn_80205D20(void*, float, float, float, float);
-void fn_8023B8C8(void*, int, int, int, int);
-void fn_801E8AE8(char* o, float f);
+int fn_801FAA04(Target*);
+int fn_801FC19C(Target*);
+int fn_801E2870(Actor*, int);
+int fn_8020B4F8(Actor*);
+int fn_80205680(Actor*, float);
+int fn_80205D20(Actor*, float, float, float, float);
+int fn_8023B8C8(Actor*, int, int, int, int);
+void fn_801E8AE8(Actor*, float);
 }
-static inline float Yaw(float dx, float dz)
+static inline float WrapPi(float a)
 {
-    float zero = lbl_8037CE08[0];
-    if (dz == zero) {
-        if (dx == zero)
-            return zero;
-        if (dx > zero)
-            return lbl_80406F68 * lbl_8037CE0C[0];
-        return -lbl_80406F68 * lbl_8037CE0C[0];
-    }
-    return fn_8018C24C(dx, dz);
-}
-static inline float Wrap(float a)
-{
-    float pi = lbl_80406F68;
-    while (a < -pi)
-        a += lbl_80406F6C;
-    while (a > pi)
-        a -= lbl_80406F6C;
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
     return a;
 }
-static inline int Busy(char* P)
+static inline float Atan2(float x, float z)
 {
-    int b = 0;
-    if (F(int, P, 0x20c) != 0 || F(int, P, 0x210) != 0 || F(int, P, 0x214) != 0)
-        b = 1;
-    return b;
+    if (z == 0.0f) {
+        if (x == 0.0f) return 0.0f;
+        if (x > 0.0f) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(x, z);
 }
-static inline float TurnDiff(char* P, float ang)
+static inline float LenSqXZ(const Vec3f& d) { return d.x * d.x + d.z * d.z; }
+// Moves the owner towards its goal by one step: turn on the spot (0, 1), start (2), turn while moving (3), move straight (4), arrived (5).
+// Returns 0 while under way, 1 when arrived, 2 when within the radius, 3 when blocked.
+extern "C" int fn_801FA078(Target* t)
 {
-    float diff = ang - F(float, P, 0x2a4);
-    if (diff > lbl_8037CE10[0] || !(diff >= lbl_8037CE14[0]))
-        diff = lbl_8037CE08[0];
-    return Wrap(diff);
-}
-static inline void Finish(char* o)
-{
-    char* P = F(char*, o, 0);
-    fn_801E2870(P, 0);
-    fn_8020B4F8(P);
-}
-extern "C" int fn_801FA078(char* o)
-{
-    fn_801FAA04(o);
-    float rad = F(float, o, 0x38);
-    float zero = lbl_8037CE08[0];
-    if (rad != zero) {
-        char* P = F(char*, o, 0);
-        Vec3f d(F(float, P, 0x34) - lbl_803D5604.x, F(float, P, 0x38) - lbl_803D5604.y, F(float, P, 0x3c) - lbl_803D5604.z);
-        float dist2 = d.x * d.x + d.z * d.z;
-        if (!(dist2 > rad)) {
-            if (F(int, o, 0x84) != 0 && !(dist2 >= rad)) {
-                float dz = lbl_803D5604.z - F(float, P, 0x3c);
-                float dx = lbl_803D5604.x - F(float, P, 0x34);
-                float ang = Yaw(dx, dz);
-                float s = fn_8018D424(ang);
-                float c = fn_8018D25C(ang);
-                s = s * F(float, o, 0x34);
-                F(float, F(char*, o, 0), 0x34) = lbl_803D5604.x - s;
-                c = c * F(float, o, 0x34);
-                F(float, F(char*, o, 0), 0x3c) = lbl_803D5604.z - c;
+    fn_801FAA04(t);
+    if (t->radiusSq != 0.0f) {
+        Vec3f d = t->owner->pos - lbl_803D5604;
+        float sq = LenSqXZ(d);
+        if (sq <= t->radiusSq) {
+            if (t->f84 && sq < t->radiusSq) {
+                float a = Atan2(lbl_803D5604.x - t->owner->pos.x, lbl_803D5604.z - t->owner->pos.Ref().z);
+                float s = fn_8018D424(a);
+                float c = fn_8018D25C(a);
+                t->owner->pos.x = lbl_803D5604.x - s * t->radius;
+                t->owner->pos.z = lbl_803D5604.z - c * t->radius;
             }
-            if (F(int, o, 0x80) != 0)
-                Finish(o);
+            if (t->f80) {
+                fn_801E2870(t->owner, 0);
+                fn_8020B4F8(t->owner);
+            }
             return 2;
         }
     }
-    {
-        char* P = F(char*, o, 0);
-        float x = F(float, P, 0x64), z = F(float, P, 0x6c);
-        if (x * x + z * z != lbl_8037CE08[0]) {
-            if (fn_801FC19C(o) != 0) {
-                Finish(o);
-                return 3;
+    if (LenSqXZ(t->owner->vel) != 0.0f && fn_801FC19C(t)) {
+        fn_801E2870(t->owner, 0);
+        fn_8020B4F8(t->owner);
+        return 3;
+    }
+    float a;
+    switch (t->state) {
+    case 0: {
+        a = Atan2(t->dest.x - t->owner->pos.x, t->dest.z - t->owner->pos.z);
+        if (__builtin_fabsf(WrapPi(a - t->owner->ang.y)) < lbl_80406F88 * 5.0f) {
+            fn_80205680(t->owner, a);
+            fn_8020B4F8(t->owner);
+            t->state = 2;
+        } else {
+            t->owner->vel = lbl_803D613C;
+            fn_80205D20(t->owner, a, t->turnSpeed, 0.0f, 0.0f);
+            int anim = t->animLeft;
+            if (t->owner->rate.y > 0.0f) anim = t->animRight;
+            if (anim != -1) fn_8023B8C8(t->owner, (U16)anim, 1, 0, 0);
+            if (t->f7c) {
+                t->state = 2;
+                fn_801E8AE8(t->owner, t->owner->speed);
+                t->speed = t->owner->speed;
+            } else {
+                t->state = 1;
             }
         }
-    }
-    int st = F(int, o, 4);
-    char* P = F(char*, o, 0);
-    switch (st) {
-    case 0: {
-        float ang = Yaw(F(float, o, 0x10) - F(float, P, 0x34), F(float, o, 0x18) - F(float, P, 0x3c));
-        float diff = TurnDiff(P, ang);
-        if (__builtin_fabsf(diff) < lbl_80406F88 * lbl_8037CE18[0]) {
-            fn_80205680(F(void*, o, 0), ang);
-            fn_8020B4F8(F(void*, o, 0));
-            F(int, o, 4) = 2;
-            break;
-        }
-        char* Q = F(char*, o, 0);
-        F(Vec3f, Q, 0x64) = lbl_803D613C;
-        fn_80205D20(F(void*, o, 0), ang, F(float, o, 0x54), lbl_8037CE08[0], lbl_8037CE08[0]);
-        int snd = F(int, o, 0x64);
-        if (!(F(float, F(char*, o, 0), 0x74) <= lbl_8037CE08[0]))
-            snd = F(int, o, 0x60);
-        if (snd != -1)
-            fn_8023B8C8(F(void*, o, 0), snd & 0xffff, 1, 0, 0);
-        if (F(int, o, 0x7c) != 0) {
-            F(int, o, 4) = 2;
-            char* A = F(char*, o, 0);
-            fn_801E8AE8(A, F(float, A, 0x4dc));
-            F(float, o, 0x50) = F(float, F(char*, o, 0), 0x4dc);
-        } else
-            F(int, o, 4) = 1;
         break;
     }
     case 1:
-        if (!Busy(F(char*, o, 0)))
-            F(int, o, 4) = 2;
+        if (!t->owner->Turning()) t->state = 2;
         break;
-    case 2: {
-        int ns;
-        if (Busy(F(char*, o, 0))) {
-            fn_801E8AE8(F(char*, o, 0), F(float, F(char*, o, 0), 0x4dc));
-            ns = 3;
+    case 2:
+        if (t->owner->Turning()) {
+            fn_801E8AE8(t->owner, t->owner->speed);
+            t->speed = t->owner->speed;
+            t->state = 3;
         } else {
-            Actor* a = F(Actor*, o, 0);
-            a->Go(lbl_8037CE08[0], o + 0x10);
-            ns = 4;
+            t->owner->MoveTo(&t->dest, 0.0f);
+            t->speed = t->owner->speed;
+            t->state = 4;
         }
-        F(int, o, 4) = ns;
-        F(float, o, 0x50) = F(float, F(char*, o, 0), 0x4dc);
-        if (F(int, o, 0x5c) != -1)
-            fn_8023B8C8(F(void*, o, 0), F(unsigned short, o, 0x5e), 1, 0, 0);
+        if (t->animMove != -1) fn_8023B8C8(t->owner, (U16)t->animMove, 1, 0, 0);
         break;
-    }
     case 3: {
-        char* Q = o + 0x10;
-        float ang = Yaw(F(float, Q, 0) - F(float, P, 0x34), F(float, Q, 8) - F(float, P, 0x3c));
-        float diff = TurnDiff(P, ang);
-        if (__builtin_fabsf(diff) < lbl_80406F88 * lbl_8037CE18[0]) {
-            fn_80205680(F(void*, o, 0), ang);
-            fn_8020B4F8(F(void*, o, 0));
-        } else if (F(int, o, 0x98) != 0) {
-            fn_80205D20(F(void*, o, 0), ang, F(float, o, 0x54), lbl_8037CE08[0], lbl_8037CE08[0]);
+        Vec3f& dest = t->dest;
+        a = Atan2(dest.x - t->owner->pos.x, dest.z - t->owner->pos.z);
+        if (__builtin_fabsf(WrapPi(a - t->owner->ang.y)) < lbl_80406F88 * 5.0f) {
+            fn_80205680(t->owner, a);
+            fn_8020B4F8(t->owner);
+        } else if (t->f98) {
+            fn_80205D20(t->owner, a, t->turnSpeed, 0.0f, 0.0f);
         } else {
-            char* A = F(char*, o, 0);
-            float k = F(float, A, 0x4dc) / F(float, o, 0x54);
-            Vec3f q(F(float, A, 0x34), F(float, A, 0x38), F(float, A, 0x3c));
-            Vec3f d(q.x - F(float, Q, 0), q.y - F(float, Q, 4), q.z - F(float, Q, 8));
-            float k4 = k * lbl_8037CE1C[0];
-            k4 = k * k4;
-            float dist2 = d.x * d.x + d.z * d.z;
-            int far = 1;
-            if (!(dist2 >= k4)) {
-                float hd = F(float, A, 0x2a4);
-                if (F(float, A, 0x74) <= lbl_8037CE08[0])
-                    hd -= lbl_80406F70;
-                else
-                    hd += lbl_80406F70;
-                Vec3f p(F(float, A, 0x34), F(float, A, 0x38), F(float, A, 0x3c));
-                float s1 = fn_8018D424(hd) * k;
-                float c1 = fn_8018D25C(hd) * k;
-                Vec3f t(s1, lbl_8037CE08[0], c1);
-                Vec3f q2(p.x + t.x, p.y + t.y, p.z + t.z);
-                float kk = k * k;
-                Vec3f d2(q2.x - F(float, Q, 0), q2.y - F(float, Q, 4), q2.z - F(float, Q, 8));
-                float dd = d2.x * d2.x + d2.z * d2.z;
-                if (!(dd >= kk)) {
-                    F(Vec3f, F(char*, o, 0), 0x64) = lbl_803D613C;
-                    F(int, o, 0x7c) = 0;
-                    F(int, o, 4) = 0;
+            float r = t->owner->speed / t->turnSpeed;
+            Vec3f d = t->owner->pos - t->dest;
+            if (LenSqXZ(d) < (r * 4.0f) * r) {
+                float h = t->owner->ang.y;
+                if (t->owner->rate.y > 0.0f) h += lbl_80406F70;
+                else h -= lbl_80406F70;
+                d = t->owner->pos;
+                d += Vec3f(fn_8018D424(h) * r, 0.0f, fn_8018D25C(h) * r);
+                if (LenSqXZ(d - t->dest) < r * r) {
+                    t->owner->vel = lbl_803D613C;
+                    t->state = 0;
+                    t->f7c = 0;
                     return 0;
                 }
             }
-            if (far)
-                fn_80205D20(F(void*, o, 0), ang, F(float, o, 0x54), lbl_8037CE08[0], lbl_8037CE08[0]);
+            fn_80205D20(t->owner, a, t->turnSpeed, 0.0f, 0.0f);
         }
-        if (Busy(F(char*, o, 0))) {
-            fn_801E8AE8(F(char*, o, 0), F(float, F(char*, o, 0), 0x4dc));
-            F(float, o, 0x50) = F(float, F(char*, o, 0), 0x4dc);
+        if (t->owner->Turning()) {
+            fn_801E8AE8(t->owner, t->owner->speed);
+            t->speed = t->owner->speed;
         } else {
-            Actor* a = F(Actor*, o, 0);
-            a->Go(lbl_8037CE08[0], Q);
-            F(int, o, 4) = 4;
-            F(float, o, 0x50) = F(float, F(char*, o, 0), 0x4dc);
+            t->owner->MoveTo(&t->dest, 0.0f);
+            t->speed = t->owner->speed;
+            t->state = 4;
         }
         break;
     }
     case 4:
-        if (F(int, o, 0x98) != 0)
-            F(int, o, 4) = 3;
-        else if (F(int, P, 0x4b8) == 0) {
-            F(Vec3f, P, 0x64) = lbl_803D613C;
-            fn_8020B4F8(F(void*, o, 0));
+        if (t->f98) {
+            t->state = 3;
+        } else if (!t->owner->f4b8) {
+            t->owner->vel = lbl_803D613C;
+            fn_8020B4F8(t->owner);
             return 1;
         }
         break;
     case 5:
-        F(Vec3f, P, 0x64) = lbl_803D613C;
-        fn_8020B4F8(F(void*, o, 0));
+        t->owner->vel = lbl_803D613C;
+        fn_8020B4F8(t->owner);
         return 1;
-    default:
-        break;
     }
-    {
-        char* P2 = F(char*, o, 0);
-        float x = F(float, P2, 0x64), z = F(float, P2, 0x6c);
-        if (x * x + z * z != lbl_8037CE08[0] && fn_801FC19C(o) != 0) {
-            Finish(o);
-            return 3;
-        }
+    if (LenSqXZ(t->owner->vel) != 0.0f && fn_801FC19C(t)) {
+        fn_801E2870(t->owner, 0);
+        fn_8020B4F8(t->owner);
+        return 3;
     }
     return 0;
 }

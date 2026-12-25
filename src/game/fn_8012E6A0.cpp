@@ -8,58 +8,62 @@
 // ppcdiff-run: --sane PPC_POKE=0x80405F20=0x92000000,0x92000000=0x92100000,0x92100004=0x92200000,0x92100008=0x92300000,0x9220021c=0,0x9220032c=3,0x92200080=0x92400000,0x924000f4=1 PPC_RET=fn_8011515C=1
 // ppcdiff-run: --sane PPC_POKE=0x80405F20=0x92000000,0x92000000=0x92100000,0x92100004=0x92200000,0x92100008=0x92300000,0x9220021c=0,0x9220032c=3,0x92200080=0x92400000,0x924000f4=0 PPC_RET=fn_8011515C=1
 // ppcdiff-plain: off the task context chain (lbl_80405F20) is random
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
+struct Model { char p0[0xf4]; S32 bola; };
+struct Bola;
+struct Player {
+    char p0[0x80]; GP(Model) model; char p84[0x198]; F32 health; char p220[0x10c]; S32 state; char p330[0x108];
+    GP(Bola) bola; char p43c[0x5f38]; S32 f6374;
+};
+struct Args { GP(Model) model; GP(Player) pl; GP(S32) done; };
+struct Task { GP(Args) args; };
 extern "C" {
-extern GP(GP(char)) lbl_80405F20;        // current task (its argument block at +0)
-extern char lbl_8035FAA4[], lbl_8035FAB0[];     // prompt names
-void fn_801150F4(char*, const char*, int, int);
-void* fn_8011515C(void*, const char*, int);
-void fn_801161BC(char*, int);
-int fn_8013D230(void*);
-void fn_801BC144(int);                   // yield
-void fn_801BC1C4(void);                  // end task
+extern GP(Task) lbl_80405F20;            // current task
+void fn_801150F4(Player*, const char*, int, int);
+int fn_8011515C(Player*, const char*, int);
+void fn_801161BC(Player*, int);
+int fn_8013D230(Bola*);
+int fn_801BC144(int);                   // yield
+int fn_801BC1C4(void);                  // end task
 }
-static inline void Stop(char* pl)
+static inline bool HasBola(Player* p) { bool r = true; if (p->model->bola == 0) r = false; return r; }
+static inline void Stop(Player* p)
 {
-    if (F(S32, F(GP(char), pl, 0x80), 0xf4) != 0) {
-        fn_801150F4(pl, lbl_8035FAA4, 0, 1);
-        fn_801150F4(pl, lbl_8035FAB0, 0, 1);
+    if (HasBola(p)) {
+        fn_801150F4(p, "bolaState", 0, 1);
+        fn_801150F4(p, "bolaMode", 0, 1);
     }
 }
-// Task that keeps the player's (argument +4) prompt lbl_8035FAA4 alive while the shown health (+0x21c) is 0: every
+// Task that keeps the player's (argument +4) prompt "bolaState" alive while the shown health (+0x21c) is 0: every
 // pass it looks the prompt up again; in player state 0xb with the ability block (+0x438) idle it keeps waiting
 // while +0x6374 is 1 (one yield per pass) and otherwise removes both prompts (when the model's +0xf4 is set) and
 // ends; in any other case the prompts are removed (twice in the original when the block is busy) and the task
 // ends at once. Finally the caller's flag (argument +8) is cleared and fn_801161BC(player, 0) runs.
 extern "C" void fn_8012E6A0(void)
 {
-    char* args = lbl_80405F20[0];
-    char* pl = F(GP(char), args, 4);
-    GP(S32) done = F(GP(S32), args, 8);
-    if (fn_8011515C(pl, lbl_8035FAA4, 1) != 0 && F(F32, pl, 0x21c) == 0.0f) {
-        void* h;
-        do {
-            h = fn_8011515C(pl, lbl_8035FAA4, 1);
-            bool wait = false;
-            if (F(S32, pl, 0x32c) == 0xb) {
-                if (fn_8013D230(F(GP(void), pl, 0x438)) != 0) {
-                    Stop(pl);
-                    Stop(pl);
-                    h = 0;
-                } else {
-                    if (F(S32, pl, 0x6374) != 1) {
-                        Stop(pl);
-                        h = 0;
-                    }
-                    wait = true;
-                }
-            } else {
+    Args* args = lbl_80405F20->args;
+    Player* pl = args->pl;
+    S32* done = args->done;
+    int on = fn_8011515C(pl, "bolaState", 1);
+    while (on && pl->health == 0.0f) {
+        on = fn_8011515C(pl, "bolaState", 1);
+        switch (pl->state) {
+        case 0xb:
+            if (fn_8013D230(pl->bola)) {
                 Stop(pl);
-                h = 0;
+            } else {
+                if (pl->f6374 != 1) {
+                    Stop(pl);
+                    on = 0;
+                }
+                break;
             }
-            if (wait) fn_801BC144(1);
-        } while (h != 0 && F(F32, pl, 0x21c) == 0.0f);
+        default:
+            Stop(pl);
+            on = 0;
+            continue;
+        }
+        fn_801BC144(1);
     }
     *done = 0;
     fn_801161BC(pl, 0);

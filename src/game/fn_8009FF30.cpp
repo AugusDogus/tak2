@@ -1,117 +1,111 @@
 #include "port/types.h"
 // ppcdiff_c: frange=2
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
+struct Settings;
 extern "C" {
-extern GP(char) lbl_804056A0;     // config reader
-extern float lbl_8035A400[], lbl_8035A404[], lbl_8035A408[], lbl_8035A40C[], lbl_8035A410[], lbl_8035A414[];
-extern char lbl_803521A0[];
-extern char lbl_8035A2FC[];
-extern char lbl_8035A30C[];
-extern char lbl_8035A31C[];
-extern char lbl_8035A32C[];
-extern char lbl_8035A338[];
-extern char lbl_8035A340[];
-extern char lbl_8035A34C[];
-extern char lbl_8035A358[];
-extern char lbl_8035A368[];
-extern char lbl_8035A374[];
-extern char lbl_8035A384[];
-extern char lbl_8035A394[];
-extern char lbl_8035A3A0[];
-extern char lbl_8035A3AC[];
-extern char lbl_8035A3B8[];
-extern char lbl_8035A3C4[];
-extern char lbl_8035A3D0[];
-extern char lbl_8035A3E0[];
-extern char lbl_8035A3F0[];
+extern GP(Settings) lbl_804056A0;                // settings file reader
 char* fn_80190DEC(char*, const char*);   // strcpy
 char* fn_80190CB4(char*, const char*);   // strcat
-void fn_80191044(char*, const char*, int);   // strncpy
-void fn_801C1D78(char*, char*);
-void fn_801C211C(char*, char*, char*);
-void fn_801C2AE0(char*, char*, const char*, F32*, int, int, int, int, float);   // out a4=1
-void fn_801C2EC4(char*, char*, const char*, S32*, int, int, int);   // out a4=1
-void fn_801C3164(char*, char*, const char*, Vec3f*, int, int, int, int);   // out a4=3
-void fn_801C307C(char*, char*, const char*, char*, int, int, int, int);   // out a4=4
-void fn_801C239C(char*, char*);
+char* fn_80191044(char*, const char*, unsigned);   // strncpy
+int fn_801C1D78(Settings*, const char* sec);
+int fn_801C211C(Settings*, const char* sec, const char* parent);
+int fn_801C2AE0(Settings*, const char* sec, const char* key, F32* out, int, int, int, int, float);   // out a4=1
+int fn_801C2EC4(Settings*, const char* sec, const char* key, S32* out, int, int, int);               // out a4=1
+int fn_801C3164(Settings*, const char* sec, const char* key, Vec3f* out, int, int, int, int);        // out a4=3
+int fn_801C307C(Settings*, const char* sec, const char* key, char* out, int, int, int, int);         // out a4=4
+int fn_801C239C(Settings*, const char* sec);
 }
-#define CFG lbl_804056A0
-
-// Load the property set of preset `a` (optionally prefixed by `pre`) from the config into p; the second
-// copy of each value (+4/+8 above) is the "previous" value.
-extern "C" void fn_8009FF30(char* p, char* a, char* pre) {
-    char buf[0x78];
-    // buffers are strings: strcpy/strcat model by the stubs
-    char* name = p + 0xc;
-    fn_80190DEC(name, a);
-    F(float, p, 0x4c) = lbl_8035A408[0];
-    F(float, p, 0x44) = lbl_8035A408[0];
-    F(float, p, 0x1c) = lbl_8035A400[0];
-    F(float, p, 0x6c) = lbl_8035A40C[0];
-    F(int, p, 0x7c) = 0;
-    F(float, p, 0x24) = lbl_8035A404[0];
-    F(int, p, 0x2c) = 0;
-    F(float, p, 0x34) = lbl_8035A404[0];
-    F(float, p, 0x3c) = lbl_8035A404[0];
-    F(float, p, 0x54) = lbl_8035A404[0];
-    F(float, p, 0x5c) = lbl_8035A404[0];
-    F(float, p, 0x64) = lbl_8035A40C[0];
-    F(int, p, 0x74) = 0;
-    Vec3f* v1 = &F(Vec3f, p, 0x84);
-    Vec3f* v2 = &F(Vec3f, p, 0x9c);
-    Vec3f* v3 = &F(Vec3f, p, 0xb4);
-    v1->x = lbl_8035A410[0]; v1->z = lbl_8035A410[0]; v1->y = lbl_8035A410[0];
-    v2->x = lbl_8035A410[0]; v2->z = lbl_8035A410[0]; v2->y = lbl_8035A410[0];
-    v3->x = lbl_8035A414[0]; v3->z = lbl_8035A414[0]; v3->y = lbl_8035A414[0];
-    F(float, p, 0xcc) = lbl_8035A414[0];
-    F(float, p, 0xd4) = lbl_8035A404[0];
-    fn_80191044(p + 0xdc, lbl_803521A0, 0xf);
-    if (pre != 0 && pre[0] != 0) {
-        fn_80190DEC(buf, pre);
-        fn_80190CB4(buf, name);
+// A value and the copy it had when it was last applied.
+struct FloatParam { F32 cur, old; };
+struct IntParam { S32 cur, old; };
+struct VecParam { Vec3f cur, old; };
+struct PlantParams {
+    char p0[0xc];
+    char name[16];
+    FloatParam iterationRate;    // 0x1c
+    FloatParam globalDamping;
+    IntParam freeSwinging;       // 0x2c
+    FloatParam baseMass, tipMass;
+    FloatParam baseNatFreq, tipNatFreq;    // 0x44
+    FloatParam baseDampFact, tipDampFact;  // 0x54
+    FloatParam baseDragCoeff, tipDragCoeff; // 0x64
+    IntParam boxActive, boxDisplay;        // 0x74
+    VecParam boxLocation, boxRotation, boxExtent;  // 0x84, 0x9c, 0xb4
+    FloatParam obbInflateTime, constraintScale;    // 0xcc
+    char touchedSound[16];       // 0xdc
+};
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+// Load the property set of preset `name` (optionally prefixed by `prefix`) from the settings file into p; the second
+// copy of each value is the "previous" value.
+extern "C" void fn_8009FF30(PlantParams* p, char* name, char* prefix)
+{
+    PORT_TEMP0(char, parent[128]);
+    fn_80190DEC(p->name, name);
+    p->iterationRate.cur = 300.0f;
+    p->globalDamping.cur = 1.0f;
+    p->freeSwinging.cur = 0;
+    p->baseMass.cur = 1.0f;
+    p->tipMass.cur = 1.0f;
+    p->baseNatFreq.cur = 10.0f;
+    p->tipNatFreq.cur = 10.0f;
+    p->baseDampFact.cur = 1.0f;
+    p->tipDampFact.cur = 1.0f;
+    p->baseDragCoeff.cur = 0.1f;
+    p->tipDragCoeff.cur = 0.1f;
+    p->boxActive.cur = 0;
+    p->boxDisplay.cur = 0;
+    Zero(p->boxLocation.cur);
+    Zero(p->boxRotation.cur);
+    p->boxExtent.cur.Set(0.5f, 0.5f, 0.5f);
+    p->obbInflateTime.cur = 0.5f;
+    p->constraintScale.cur = 1.0f;
+    fn_80191044(p->touchedSound, "plants", 15);
+    if (prefix && prefix[0]) {
+        fn_80190DEC(parent, prefix);
+        fn_80190CB4(parent, p->name);
     } else {
-        fn_80190DEC(buf, name);
+        fn_80190DEC(parent, p->name);
     }
-    fn_801C1D78(CFG, name);
-    fn_801C211C(CFG, name, buf);
-    fn_801C2AE0(CFG, name, lbl_8035A2FC, &F(float, p, 0x1c), 0, 0, -1, 0, lbl_8035A404[0]);
-    fn_801C2AE0(CFG, name, lbl_8035A30C, &F(float, p, 0x24), 0, 0, -1, 0, lbl_8035A404[0]);
-    fn_801C2EC4(CFG, name, lbl_8035A31C, &F(int, p, 0x2c), 0, -1, 0);
-    fn_801C2AE0(CFG, name, lbl_8035A32C, &F(float, p, 0x34), 0, 0, -1, 0, lbl_8035A404[0]);
-    fn_801C2AE0(CFG, name, lbl_8035A338, &F(float, p, 0x3c), 0, 0, -1, 0, lbl_8035A404[0]);
-    fn_801C2AE0(CFG, name, lbl_8035A340, &F(float, p, 0x44), 0, 0, -1, 0, lbl_8035A404[0]);
-    fn_801C2AE0(CFG, name, lbl_8035A34C, &F(float, p, 0x4c), 0, 0, -1, 0, lbl_8035A404[0]);
-    fn_801C2AE0(CFG, name, lbl_8035A358, &F(float, p, 0x54), 0, 0, -1, 0, lbl_8035A404[0]);
-    fn_801C2AE0(CFG, name, lbl_8035A368, &F(float, p, 0x5c), 0, 0, -1, 0, lbl_8035A404[0]);
-    fn_801C2AE0(CFG, name, lbl_8035A374, &F(float, p, 0x64), 0, 0, -1, 0, lbl_8035A404[0]);
-    fn_801C2AE0(CFG, name, lbl_8035A384, &F(float, p, 0x6c), 0, 0, -1, 0, lbl_8035A404[0]);
-    fn_801C2EC4(CFG, name, lbl_8035A394, &F(int, p, 0x74), 0, -1, 0);
-    fn_801C2EC4(CFG, name, lbl_8035A3A0, &F(int, p, 0x7c), 0, -1, 0);
-    fn_801C3164(CFG, name, lbl_8035A3AC, &F(Vec3f, p, 0x84), 0, 0, -1, 0);
-    fn_801C3164(CFG, name, lbl_8035A3B8, &F(Vec3f, p, 0x9c), 0, 0, -1, 0);
-    fn_801C3164(CFG, name, lbl_8035A3C4, &F(Vec3f, p, 0xb4), 0, 0, -1, 0);
-    fn_801C2AE0(CFG, name, lbl_8035A3D0, &F(float, p, 0xcc), 0, 0, -1, 0, lbl_8035A404[0]);
-    fn_801C2AE0(CFG, name, lbl_8035A3E0, &F(float, p, 0xd4), 0, 0, -1, 0, lbl_8035A404[0]);
-    fn_801C307C(CFG, name, lbl_8035A3F0, p + 0xdc, 0xf, 0, -1, 0);
-    fn_801C239C(CFG, name);
-    fn_801C1D78(CFG, name);
-    F(float, p, 0x38) = F(float, p, 0x34);
-    F(float, p, 0x40) = F(float, p, 0x3c);
-    F(int, p, 0x78) = F(int, p, 0x74);
-    F(float, p, 0x20) = F(float, p, 0x1c);
-    F(float, p, 0x28) = F(float, p, 0x24);
-    F(int, p, 0x30) = F(int, p, 0x2c);
-    F(float, p, 0x48) = F(float, p, 0x44);
-    F(float, p, 0x50) = F(float, p, 0x4c);
-    F(float, p, 0x58) = F(float, p, 0x54);
-    F(float, p, 0x60) = F(float, p, 0x5c);
-    F(float, p, 0x68) = F(float, p, 0x64);
-    F(float, p, 0x70) = F(float, p, 0x6c);
-    F(int, p, 0x80) = F(int, p, 0x7c);
-    F(Vec3f, p, 0x90) = *v1;
-    F(Vec3f, p, 0xa8) = *v2;
-    F(Vec3f, p, 0xc0) = *v3;
-    F(float, p, 0xd0) = F(float, p, 0xcc);
-    F(float, p, 0xd8) = F(float, p, 0xd4);
+    char* sec = p->name;
+    fn_801C1D78(lbl_804056A0, sec);
+    fn_801C211C(lbl_804056A0, sec, parent);
+    fn_801C2AE0(lbl_804056A0, sec, "IterationRate", &p->iterationRate.cur, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(lbl_804056A0, sec, "GlobalDamping", &p->globalDamping.cur, 0, 0, -1, 0, 1.0f);
+    fn_801C2EC4(lbl_804056A0, sec, "FreeSwinging", &p->freeSwinging.cur, 0, -1, 0);
+    fn_801C2AE0(lbl_804056A0, sec, "BaseMass", &p->baseMass.cur, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(lbl_804056A0, sec, "TipMass", &p->tipMass.cur, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(lbl_804056A0, sec, "BaseNatFreq", &p->baseNatFreq.cur, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(lbl_804056A0, sec, "TipNatFreq", &p->tipNatFreq.cur, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(lbl_804056A0, sec, "BaseDampFact", &p->baseDampFact.cur, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(lbl_804056A0, sec, "TipDampFact", &p->tipDampFact.cur, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(lbl_804056A0, sec, "BaseDragCoeff", &p->baseDragCoeff.cur, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(lbl_804056A0, sec, "TipDragCoeff", &p->tipDragCoeff.cur, 0, 0, -1, 0, 1.0f);
+    fn_801C2EC4(lbl_804056A0, sec, "BoxActive", &p->boxActive.cur, 0, -1, 0);
+    fn_801C2EC4(lbl_804056A0, sec, "BoxDisplay", &p->boxDisplay.cur, 0, -1, 0);
+    fn_801C3164(lbl_804056A0, sec, "BoxLocation", &p->boxLocation.cur, 0, 0, -1, 0);
+    fn_801C3164(lbl_804056A0, sec, "BoxRotation", &p->boxRotation.cur, 0, 0, -1, 0);
+    fn_801C3164(lbl_804056A0, sec, "BoxExtent", &p->boxExtent.cur, 0, 0, -1, 0);
+    fn_801C2AE0(lbl_804056A0, sec, "OBBInflateTime", &p->obbInflateTime.cur, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(lbl_804056A0, sec, "ConstraintScale", &p->constraintScale.cur, 0, 0, -1, 0, 1.0f);
+    fn_801C307C(lbl_804056A0, sec, "TouchedSound", p->touchedSound, 15, 0, -1, 0);
+    fn_801C239C(lbl_804056A0, sec);
+    fn_801C1D78(lbl_804056A0, sec);
+    p->iterationRate.old = p->iterationRate.cur;
+    p->globalDamping.old = p->globalDamping.cur;
+    p->freeSwinging.old = p->freeSwinging.cur;
+    p->baseMass.old = p->baseMass.cur;
+    p->tipMass.old = p->tipMass.cur;
+    p->baseNatFreq.old = p->baseNatFreq.cur;
+    p->tipNatFreq.old = p->tipNatFreq.cur;
+    p->baseDampFact.old = p->baseDampFact.cur;
+    p->tipDampFact.old = p->tipDampFact.cur;
+    p->baseDragCoeff.old = p->baseDragCoeff.cur;
+    p->tipDragCoeff.old = p->tipDragCoeff.cur;
+    p->boxActive.old = p->boxActive.cur;
+    p->boxDisplay.old = p->boxDisplay.cur;
+    p->boxLocation.old = p->boxLocation.cur;
+    p->boxRotation.old = p->boxRotation.cur;
+    p->boxExtent.old = p->boxExtent.cur;
+    p->obbInflateTime.old = p->obbInflateTime.cur;
+    p->constraintScale.old = p->constraintScale.cur;
 }

@@ -1,7 +1,23 @@
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" const F32 lbl_8035E2B8[];
-extern "C" const F32 lbl_8035E2BC[];
-extern "C" const F32 lbl_8035E2C0[];
-extern "C" const F32 lbl_8035E2C4[];
-extern "C" void fn_800F0C84(char* self, F32* s, Vec3f* c, F32* uv) { float x = s[0], z = s[2]; float w; if (PORT_F(S32, s, 0x18)) w = x - z; else w = x + z; float y = s[1]; float y2 = y + s[3]; float kx = lbl_8035E2B8[0], ky = lbl_8035E2BC[0], z0 = lbl_8035E2C0[0]; c[0].Set(x * kx, y * ky, z0); c[1].Set(w * kx, y * ky, z0); c[2].Set(w * kx, y2 * ky, z0); c[3].Set(x * kx, y2 * ky, z0); float one = lbl_8035E2C4[0]; uv[0] = z0; uv[1] = z0; uv[2] = one; uv[3] = z0; uv[4] = one; uv[5] = one; uv[6] = z0; uv[7] = one; }
+struct Bar { F32 x, y, w, h; F32 f10, f14; S32 flip; F32 f1c; };
+extern "C" void fn_800F0C84(char* self, Bar* s, Vec3f* c, Vec2f* uv) {
+    float x0 = s->x;
+    float x1;
+    float w = s->w;
+    if (s->flip) x1 = x0 - w; else x1 = x0 + w;
+    float y = s->y;
+    float y2 = y + s->h;
+    x0 *= 1.0f / 512.0f;
+    x1 *= 1.0f / 512.0f;
+    y *= 1.0f / 448.0f;
+    y2 *= 1.0f / 448.0f;
+    c[0].Set(x0, y, 0.0f);
+    c[1].Set(x1, y, 0.0f);
+    c[2].Set(x1, y2, 0.0f);
+    c[3].Set(x0, y2, 0.0f);
+    uv[0].x = 0.0f; uv[0].y = 0.0f;
+    uv[1].x = 1.0f; uv[1].y = 0.0f;
+    uv[2].x = 1.0f; uv[2].y = 1.0f;
+    uv[3].x = 0.0f; uv[3].y = 1.0f;
+}

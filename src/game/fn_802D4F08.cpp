@@ -1,20 +1,21 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_CMPVALS=1
+struct Vec3 { F32 x, y, z; Vec3() {} };
+struct Vec2 { F32 x, y; Vec2() {} };
 struct Frame { char pad[8]; U16 tex; char pad0a[4]; U16 n; };   // 0x10
 struct TexSet { char pad[0x30]; GP(Frame) frames; };
 struct Rec;
-// Widget (vptr +0x198).
-struct Widget {
+struct WidgetBase {
     char pad[0x10];
-    GP(TexSet) tex;                         // +0x10
-    GP(Rec) set;                            // +0x14
+    GP(TexSet) tex;                      // +0x10
+    GP(Rec) set;                         // +0x14
     S32 idx;                             // +0x18 image (0x12345678 = none)
     char pad1c[0x14c];
-    GP(GP(char)) sprites;                      // +0x168
+    GP(S32) sprites;                     // +0x168 sprite handles
     S32 nSprites;                        // +0x16c
     char pad170[8];
-    GP(TexSet) cacheTex;                    // +0x178
-    GP(Rec) cacheSet;                       // +0x17c
+    GP(TexSet) cacheTex;                 // +0x178
+    GP(Rec) cacheSet;                    // +0x17c
     S32 cacheIdx;                        // +0x180
     char pad184[0x14];
     virtual void s0();
@@ -107,40 +108,35 @@ struct Widget {
     virtual void s87();
     virtual void s88();
     virtual void s89();
-    virtual void SetSpriteCount(int);   // +0x2d8
+    virtual void SetSpriteCount(int);    // +0x2d8
 };
 extern "C" {
-extern int lbl_804060C8, lbl_804060CC;   // guards of the two static arrays below
-extern char lbl_803DAFE8[];              // static quad positions
-extern char lbl_803DB018[];              // static quad uvs
-extern char lbl_803DB038[];              // static quad colours
+extern S32 lbl_803DB038[];               // quad colours
 int fn_8029F1D4(Rec*);                   // select sprite texture set
-void fn_8029F9D8(char*);                 // destroy sprite
-char* fn_8029F2E4(int, int, int, int, char*, char*, char*, int);   // create sprite
-void fn_8029F888(char*, int);
-void fn_802D5E18(Widget*);
+int fn_8029F9D8(int);                    // destroy sprite
+int fn_8029F2E4(int, int, int, int, Vec3*, Vec2*, S32*, int);   // create sprite
+int fn_8029F888(int, int);
+void fn_802D5E18(WidgetBase*);
 }
 // Rebuild the widget's sprites when its texture set or image changed (one per animation frame).
-extern "C" void fn_802D4F08(Widget* w)
+extern "C" void fn_802D4F08(WidgetBase* w)
 {
     if (w->sprites && w->sprites[0] && w->cacheSet == w->set && w->cacheIdx == w->idx) return;
-    if (!lbl_804060C8) lbl_804060C8 = 1;     // static positions constructed (trivial)
-    if (!lbl_804060CC) lbl_804060CC = 1;     // static uvs constructed (trivial)
+    static Vec3 pos[4];
+    static Vec2 uv[4];
     if (w->set) {
         fn_8029F1D4(w->set);
-        TexSet* t = w->tex;
-        if (t) {
-            if (!t->frames || w->idx == 0x12345678) {
+        if (w->tex) {
+            if (!w->tex->frames || w->idx == 0x12345678) {
                 w->SetSpriteCount(1);
                 if (w->sprites[0]) fn_8029F9D8(w->sprites[0]);
-                w->sprites[0] = fn_8029F2E4(w->idx, 0, 0, 0, lbl_803DAFE8, lbl_803DB018, lbl_803DB038, -1);
+                w->sprites[0] = fn_8029F2E4(w->idx, 0, 0, 0, pos, uv, lbl_803DB038, -1);
                 if (w->sprites[0]) fn_8029F888(w->sprites[0], 0);
             } else {
-                w->SetSpriteCount(t->frames[w->idx].n + 1);
+                w->SetSpriteCount(w->tex->frames[w->idx].n + 1);
                 for (int i = 0; i < w->nSprites; i++) {
                     if (w->sprites[i]) fn_8029F9D8(w->sprites[i]);
-                    w->sprites[i] = fn_8029F2E4(w->tex->frames[w->idx + i].tex, 0, 0, 0,
-                                                lbl_803DAFE8, lbl_803DB018, lbl_803DB038, -1);
+                    w->sprites[i] = fn_8029F2E4(w->tex->frames[w->idx + i].tex, 0, 0, 0, pos, uv, lbl_803DB038, -1);
                     if (w->sprites[i]) fn_8029F888(w->sprites[i], 0);
                 }
             }

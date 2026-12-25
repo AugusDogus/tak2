@@ -1,51 +1,76 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-#include "game/cross.h"
-// out = R^T * B with R read straight from the body at +0x1f8, element by element.
-#define RR(i) F(float, p, 0x1f8 + 4 * (i))
-static inline void MulTN(Mtx33* o, char* p, const Mtx33& B) {
-    o->m[0] = RR(0) * B.m[0] + RR(3) * B.m[3] + RR(6) * B.m[6];
-    o->m[1] = RR(0) * B.m[1] + RR(3) * B.m[4] + RR(6) * B.m[7];
-    o->m[2] = RR(0) * B.m[2] + RR(3) * B.m[5] + RR(6) * B.m[8];
-    o->m[3] = RR(1) * B.m[0] + RR(4) * B.m[3] + RR(7) * B.m[6];
-    o->m[4] = RR(1) * B.m[1] + RR(4) * B.m[4] + RR(7) * B.m[7];
-    o->m[5] = RR(1) * B.m[2] + RR(4) * B.m[5] + RR(7) * B.m[8];
-    o->m[6] = RR(2) * B.m[0] + RR(5) * B.m[3] + RR(8) * B.m[6];
-    o->m[7] = RR(2) * B.m[1] + RR(5) * B.m[4] + RR(8) * B.m[7];
-    o->m[8] = RR(2) * B.m[2] + RR(5) * B.m[5] + RR(8) * B.m[8];
+#include "math/vec.h"
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
+{
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
 }
-static inline void Mul(Mtx33* o, const Mtx33& A, const Mtx33& B) {
-    o->m[0] = A.m[0] * B.m[0] + A.m[1] * B.m[3] + A.m[2] * B.m[6];
-    o->m[1] = A.m[0] * B.m[1] + A.m[1] * B.m[4] + A.m[2] * B.m[7];
-    o->m[2] = A.m[0] * B.m[2] + A.m[1] * B.m[5] + A.m[2] * B.m[8];
-    o->m[3] = A.m[3] * B.m[0] + A.m[4] * B.m[3] + A.m[5] * B.m[6];
-    o->m[4] = A.m[3] * B.m[1] + A.m[4] * B.m[4] + A.m[5] * B.m[7];
-    o->m[5] = A.m[3] * B.m[2] + A.m[4] * B.m[5] + A.m[5] * B.m[8];
-    o->m[6] = A.m[6] * B.m[0] + A.m[7] * B.m[3] + A.m[8] * B.m[6];
-    o->m[7] = A.m[6] * B.m[1] + A.m[7] * B.m[4] + A.m[8] * B.m[7];
-    o->m[8] = A.m[6] * B.m[2] + A.m[7] * B.m[5] + A.m[8] * B.m[8];
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
+struct M33 : public Mtx33 {
+    M33() {}
+    M33& operator=(const M33& b)
+    {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    M33 operator*(const M33& b) const
+    {
+        M33 r;
+        r.m[0] = m[0] * b.m[0] + m[1] * b.m[3] + m[2] * b.m[6];
+        r.m[1] = m[0] * b.m[1] + m[1] * b.m[4] + m[2] * b.m[7];
+        r.m[2] = m[0] * b.m[2] + m[1] * b.m[5] + m[2] * b.m[8];
+        r.m[3] = m[3] * b.m[0] + m[4] * b.m[3] + m[5] * b.m[6];
+        r.m[4] = m[3] * b.m[1] + m[4] * b.m[4] + m[5] * b.m[7];
+        r.m[5] = m[3] * b.m[2] + m[4] * b.m[5] + m[5] * b.m[8];
+        r.m[6] = m[6] * b.m[0] + m[7] * b.m[3] + m[8] * b.m[6];
+        r.m[7] = m[6] * b.m[1] + m[7] * b.m[4] + m[8] * b.m[7];
+        r.m[8] = m[6] * b.m[2] + m[7] * b.m[5] + m[8] * b.m[8];
+        return r;
+    }
+};
+struct Body {
+    U8 pad000[0x34];
+    Vec3f pos;        // 0x34 the object's transform and velocities
+    M33 rot;          // 0x40
+    Vec3f linVel;     // 0x64
+    Vec3f rotVel;     // 0x70
+    U8 pad07c[0x1ec - 0x7c];
+    Vec3f offset;     // 0x1ec centre of mass in object space
+    M33 toObject;     // 0x1f8 principal axes in object space
+    Vec3f center;     // 0x21c the body's state in its principal frame
+    M33 orient;       // 0x228
+    Vec3f vel;        // 0x24c
+    Vec3f angVel;     // 0x258
+    U8 pad264[0x2ac - 0x264];
+    Vec3f shapePos;   // 0x2ac shape transform in the world
+    M33 shapeRot;     // 0x2b8
+    Vec3f shapeOff;   // 0x2dc shape transform in object space
+    M33 shapeAxes;    // 0x2e8
+};
+// d = transpose(o->toObject) * b
+static inline void SetTransMul(M33& d, const Body* o, const M33& b)
+{
+    d.m[0] = o->toObject.m[0] * b.m[0] + o->toObject.m[3] * b.m[3] + o->toObject.m[6] * b.m[6];
+    d.m[1] = o->toObject.m[0] * b.m[1] + o->toObject.m[3] * b.m[4] + o->toObject.m[6] * b.m[7];
+    d.m[2] = o->toObject.m[0] * b.m[2] + o->toObject.m[3] * b.m[5] + o->toObject.m[6] * b.m[8];
+    d.m[3] = o->toObject.m[1] * b.m[0] + o->toObject.m[4] * b.m[3] + o->toObject.m[7] * b.m[6];
+    d.m[4] = o->toObject.m[1] * b.m[1] + o->toObject.m[4] * b.m[4] + o->toObject.m[7] * b.m[7];
+    d.m[5] = o->toObject.m[1] * b.m[2] + o->toObject.m[4] * b.m[5] + o->toObject.m[7] * b.m[8];
+    d.m[6] = o->toObject.m[2] * b.m[0] + o->toObject.m[5] * b.m[3] + o->toObject.m[8] * b.m[6];
+    d.m[7] = o->toObject.m[2] * b.m[1] + o->toObject.m[5] * b.m[4] + o->toObject.m[8] * b.m[7];
+    d.m[8] = o->toObject.m[2] * b.m[2] + o->toObject.m[5] * b.m[5] + o->toObject.m[8] * b.m[8];
 }
-// Rigid-body derived state: frame matrix C = R^T * B, velocities and inertia re-expressed in it.
-extern "C" void fn_801B05A4(char* p) {
-#define R F(Mtx33, p, 0x1f8)
-    Mtx33& B = F(Mtx33, p, 0x228);
-    Mtx33& C = F(Mtx33, p, 0x40);
-    Vec3f& u = F(Vec3f, p, 0x1ec);
-    MulTN(&C, p, B);
-    { Vec3f w = u * C; Vec3f d = F(Vec3f, p, 0x21c) - w; F(Vec3f, p, 0x34) = d; }
-    { Vec3f q = F(Vec3f, p, 0x258) * R; F(Vec3f, p, 0x70) = q; }
-    {
-        Vec3f cr = Cross(F(Vec3f, p, 0x70), u);
-        Vec3f cc = cr;
-        Vec3f c = cc * C;
-        Vec3f e = F(Vec3f, p, 0x24c) - c;
-        F(Vec3f, p, 0x64) = e;
-    }
-    { Vec3f g = F(Vec3f, p, 0x2dc) * C; Vec3f h = F(Vec3f, p, 0x34) + g; F(Vec3f, p, 0x2ac) = h; }
-    {
-        Mtx33 m;
-        Mul(&m, F(Mtx33, p, 0x2e8), C);
-        Mtx33 m2 = m;
-        F(Mtx33, p, 0x2b8) = m2;
-    }
+// Derive the object's and the shape's transform and velocities from the body state.
+extern "C" void fn_801B05A4(Body* o)
+{
+    SetTransMul(o->rot, o, o->orient);
+    o->pos = o->center - o->offset * o->rot;
+    o->rotVel = o->angVel * o->toObject;
+    o->linVel = o->vel - Cross(o->rotVel, o->offset) * o->rot;
+    o->shapePos = o->pos + o->shapeOff * o->rot;
+    o->shapeRot = o->shapeAxes * o->rot;
 }

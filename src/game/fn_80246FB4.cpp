@@ -3,169 +3,168 @@
 // ppcdiff-run: PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "game/vtab.h"
-extern "C" {
-extern U32 lbl_80405BF0, lbl_80405BD0;
-extern F32 lbl_803808C8[], lbl_803808CC[], lbl_803808D0[];   // 0.5, +eps, -eps
-void fn_80246E04(char* o);
-void fn_8023E5B8(char* n, char* out, int);
-int fn_80247A38(char* o, char* n, void* l2, void* l3);
-char* fn_80248240(char* o, void* l3);
-char* fn_802474DC(char* o);
-char* fn_80248378(char* o);
-void fn_802484A4(char* o, void* l3, char* t);
-void fn_802479DC(char* o);
-}
-
-// Intrusive list header used by the group builder (nodes link at +0x44 next / +0x48 prev).
-struct NList {
-    GP(char) head;
-    GP(char) tail;
-};
-extern "C" char* fn_80259990(NList*);        // first node
-extern "C" int fn_80259998(NList*);          // empty?
-
-static inline void NListRemove(NList* l, char* m) {
-    if (l->head == m) l->head = F(char*, m, 0x44);
-    else F(char*, F(char*, m, 0x48), 0x44) = F(char*, m, 0x44);
-    if (l->tail == m) l->tail = F(char*, m, 0x48);
-    else F(char*, F(char*, m, 0x44), 0x48) = F(char*, m, 0x48);
-    F(int, m, 0x44) = 0;
-    F(int, m, 0x48) = 0;
-}
-
+struct Rect { F32 x0, z0, x1, z1; };
 // Body with vptr at +0x30; slot 42 = Update(dt).
-struct Body {
-    char pad[0x30];
+struct BodyBase {
+    char pad[0x10];
+    U32 flags, f14, f18;
+    char pad1[0x30 - 0x1c];
     VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS2(f) virtual void Update(float dt);
 };
-
+struct Body : BodyBase { char pad2[0x174 - 0x34]; Rect rect; };
+struct Mat { S32 a, b, c; };
+struct Draw {
+    GP(Body) body;
+    char pad0[0x1c - 4];
+    GP(Draw) parent;
+    char pad1[0x28 - 0x20];
+    GP(Draw) child;
+    GP(Draw) prv[2];
+    GP(Draw) nxt[2];
+    S32 state;
+    S32 mode;
+    GP(Draw) next;
+    GP(Draw) prev;
+};
+struct List;
+struct World;
+extern "C" {
+extern U32 lbl_80405BF0, lbl_80405BD0;
+Draw* fn_80259998(List*);   // empty
+Draw* fn_80259990(List*);   // first
+void fn_80246E04(World*);
+void fn_8023E5B8(Draw*, Mat*, int);
+int fn_80247A38(World*, Draw*, List*, List*);
+char* fn_80248240(World*, List*);
+char* fn_802474DC(World*);
+char* fn_80248378(World*);
+void fn_802484A4(World*, List*, char*);
+void fn_802479DC(World*);
+}
+struct List {
+    GP(Draw) head;
+    GP(Draw) tail;
+    List() { head = 0; tail = 0; }
+    void Add(Draw* d)
+    {
+        if (d) {
+            Draw* r = fn_80259998(this);
+            if (r) {
+                tail = d;
+                head = d;
+                d->next = 0;
+                d->prev = 0;
+            } else {
+                d->next = r;
+                d->prev = tail;
+                tail->next = d;
+                tail = d;
+            }
+        }
+    }
+    void Remove(Draw* d)
+    {
+        if (d) {
+            if (head == d) head = d->next;
+            else d->prev->next = d->next;
+            if (tail == d) tail = d->prev;
+            else d->next->prev = d->prev;
+            d->prev = 0;
+            d->next = 0;
+        }
+    }
+    ~List() { while (fn_80259990(this)) Remove(fn_80259990(this)); }
+};
+// The bodies linked twice, sorted along x and along z.
+struct Sweep {
+    GP(Draw) head[2];
+    GP(Draw) tail[2];
+    // Exchanges d and its successor on the axis.
+    void Swap(Draw* d, int k)
+    {
+        Draw* n = d->nxt[k];
+        Draw* p = d->prv[k];
+        n->prv[k] = p;
+        if (p) p->nxt[k] = n;
+        else head[k] = n;
+        Draw* nn = n->nxt[k];
+        d->nxt[k] = nn;
+        if (nn) nn->prv[k] = d;
+        else tail[k] = d;
+        n->nxt[k] = d;
+        d->prv[k] = n;
+    }
+};
+struct World { char pad[0x14]; Sweep sweep; Mat solid; Mat sorted; };
+static inline int Test(unsigned a, unsigned b) { int f = 1; if (!(a & b)) f = 0; return f; }
+static inline int Idle(Draw* d) { return d->parent == 0 && d->child == 0; }
+static inline int Compare(const Rect& a, const Rect& b, int k)
+{
+    float d;
+    if (k == 0) d = (a.x0 + a.x1) * 0.5f - (b.x0 + b.x1) * 0.5f;
+    else d = (a.z0 + a.z1) * 0.5f - (b.z0 + b.z1) * 0.5f;
+    if (d > 0.0001f) return 1;
+    if (d < -0.0001f) return -1;
+    return 0;
+}
+static inline void Reset(World* o, Draw* d)
+{
+    if (d->mode) {
+        if (Test(d->body->flags, lbl_80405BD0)) fn_8023E5B8(d, &o->sorted, 0);
+        else fn_8023E5B8(d, &o->solid, 0);
+        d->mode = 0;
+    }
+}
 // World step for the broad phase: update every node's body, sort the two sweep lists (x, z) by
-// centre (bubble sort, epsilon compare), classify nodes into groups (+0x3c), then build and resolve
-// the groups through fn_80247A38 / the solver helpers and release the temporary lists.
-extern "C" void fn_80246FB4(char* o, float dt) {
+// centre (bubble sort, epsilon compare), classify the nodes, then build and draw the groups.
+extern "C" void fn_80246FB4(World* o, float dt)
+{
     fn_80246E04(o);
-    for (char* n = F(char*, o, 0x14); n; n = F(char*, n, 0x34)) F(Body*, n, 0)->Update(dt);
-    const F32* ph = lbl_803808C8;
-    const F32* pe = lbl_803808CC;
-    const F32* pn = lbl_803808D0;
+    Draw* d;
+    for (d = o->sweep.head[0]; d; d = d->nxt[0]) d->body->Update(dt);
+    Sweep& s = o->sweep;
     for (unsigned k = 0; k < 2; k++) {
         int sorted;
         do {
             sorted = 1;
-            GP(char)* hd = (GP(char)*)(o + 0x14);
-            char* n = hd[k];
-            if (n) {
-                GP(char)* nl = (GP(char)*)(n + 0x34);
-                if (nl[k]) {
-                    do {
-                        char* nx = nl[k];
-                        char* a = F(char*, n, 0);
-                        char* b = F(char*, nx, 0);
-                        F32* pa = (F32*)(a + 0x174);
-                        F32* pb = (F32*)(b + 0x174);
-                        float d;
-                        if (k == 0)
-                            d = (pa[0] + pa[2]) * *ph - (pb[0] + pb[2]) * *ph;
-                        else
-                            d = (pa[1] + pa[3]) * *ph - (pb[1] + pb[3]) * *ph;
-                        int cmp;
-                        if (d > *pe) cmp = 1;
-                        else if (d < *pn) cmp = -1;
-                        else cmp = 0;
-                        if (cmp > 0) {
-                            GP(char)* npl = (GP(char)*)(n + 0x2c);
-                            GP(char)* nxpl = (GP(char)*)(nx + 0x2c);
-                            char* pv = npl[k];
-                            nxpl[k] = pv;
-                            if (pv) ((GP(char)*)(pv + 0x34))[k] = nx;
-                            else hd[k] = nx;
-                            GP(char)* nxl = (GP(char)*)(nx + 0x34);
-                            char* nn = nxl[k];
-                            nl[k] = nn;
-                            if (nn) ((GP(char)*)(nn + 0x2c))[k] = n;
-                            else ((GP(char)*)(o + 0x1c))[k] = n;
-                            nxl[k] = n;
-                            npl[k] = nx;
-                            sorted = 0;
-                        } else {
-                            n = nx;
-                            nl = (GP(char)*)(n + 0x34);
-                        }
-                    } while (n && nl[k]);
+            Draw* n = s.head[k];
+            while (n && n->nxt[k]) {
+                if (Compare(n->body->rect, n->nxt[k]->body->rect, k) > 0) {
+                    s.Swap(n, k);
+                    sorted = 0;
+                } else {
+                    n = n->nxt[k];
                 }
             }
         } while (!sorted);
     }
-    NList l2;
-    l2.head = 0;
-    l2.tail = 0;
-    for (char* n = F(char*, o, 0x14); n; n = F(char*, n, 0x34)) {
-        char* body = F(char*, n, 0);
-        int skip = 0;
-        if ((F(unsigned, body, 0x14) & lbl_80405BF0) != 0) skip = 1;
-        else if ((F(unsigned, body, 0x18) & lbl_80405BF0) != 0) skip = 1;
-        char* s = F(char*, n, 0x1c);
-        int idle = 0;
-        if (s == 0) idle = F(int, n, 0x28) == 0;
-        if (!skip && idle) {
-            F(int, n, 0x3c) = skip;
-            if (F(int, n, 0x40)) {
-                int soft = (F(unsigned, F(char*, n, 0), 0x10) & lbl_80405BD0) != 0;
-                if (soft) fn_8023E5B8(n, o + 0x30, 0);
-                else fn_8023E5B8(n, o + 0x24, 0);
-                F(int, n, 0x40) = 0;
-            }
+    List roots;
+    for (d = o->sweep.head[0]; d; d = d->nxt[0]) {
+        int visible = 0;
+        if (Test(d->body->f14, lbl_80405BF0) || Test(d->body->f18, lbl_80405BF0)) visible = 1;
+        if (!visible && Idle(d)) {
+            d->state = 0;
+            Reset(o, d);
         } else {
-            int v;
-            if (s == 0) {
-                if (fn_80259998(&l2) != 0) {
-                    l2.tail = n;
-                    l2.head = n;
-                    F(char*, n, 0x48) = s;
-                    F(char*, n, 0x44) = s;
-                } else {
-                    F(int, n, 0x44) = 0;
-                    F(char*, n, 0x48) = l2.tail;
-                    F(char*, l2.tail, 0x44) = n;
-                    l2.tail = n;
-                }
-                v = 2;
+            if (d->parent == 0) {
+                roots.Add(d);
+                d->state = 2;
             } else {
-                v = 1;
+                d->state = 1;
             }
-            F(int, n, 0x3c) = v;
         }
     }
-    while (l2.head) {
-        char* n = l2.head;
-        NList l3;
-        l3.head = 0;
-        l3.tail = 0;
-        if (fn_80247A38(o, n, &l2, &l3) == 0) {
-            if (F(int, n, 0x40)) {
-                int soft = (F(unsigned, F(char*, n, 0), 0x10) & lbl_80405BD0) != 0;
-                if (soft) fn_8023E5B8(n, o + 0x30, 0);
-                else fn_8023E5B8(n, o + 0x24, 0);
-                F(int, n, 0x40) = 0;
-            }
+    while ((d = roots.head) != 0) {
+        List l;
+        if (!fn_80247A38(o, d, &roots, &l)) {
+            Reset(o, d);
         } else {
-            char* t = fn_80248240(o, &l3);
-            if (!t) {
-                t = fn_802474DC(o);
-                if (!t) t = fn_80248378(o);
-            }
-            fn_802484A4(o, &l3, t);
+            char* m = fn_80248240(o, &l);
+            if (!m) m = fn_802474DC(o);
+            if (!m) m = fn_80248378(o);
+            fn_802484A4(o, &l, m);
         }
         fn_802479DC(o);
-        while (fn_80259990(&l3)) {
-            char* m = fn_80259990(&l3);
-            if (m) NListRemove(&l3, m);
-        }
-    }
-    while (fn_80259990(&l2)) {
-        char* m = fn_80259990(&l2);
-        if (m) NListRemove(&l2, m);
     }
 }

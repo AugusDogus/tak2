@@ -1,57 +1,84 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-#define VEC_ONE 1.0f
 #include "math/vec.h"
-#include "game/cross.h"
+struct M33 : Mtx33 {
+    M33() {}
+    M33(const M33& b) { *(Mtx33*)this = b; }
+    M33& operator=(const M33& b) {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    M33 operator*(const M33& r) const {
+        M33 t;
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        return t;
+    }
+};
+struct Rider { S32 obj; F32 mass; };
+struct Riders { Rider r[3]; };
+struct Flags { S32 bits; };              // a one-word class in the original
+struct Sprung {                          // spring-mounted platform
+    char p0[0x34];
+    Vec3f pos;
+    M33 rot;
+    Vec3f vel, spin;
+    char p7c[0x134 - 0x7c];
+    S32 flags;
+    char p138[0x27c - 0x138];
+    Vec3f center, centerOff;
+    char p294[0x418 - 0x294];
+    Vec3f axis, anchor;
+    M33 frame;
+    S32 empty;
+    F32 mass, f45c;
+    F32 ext, extVel, extAcc;             // spring extension along the axis
+    Vec3f worldAnchor;
+    M33 worldFrame;
+    Vec3f worldVel;
+    char p4a8[0x4c0 - 0x4a8];
+    Riders was, riders;
+};
 extern "C" {
-extern int lbl_80405BEC, lbl_80405C00;
-void fn_800A83B0(char*);
+extern Flags lbl_80405BEC, lbl_80405C00;
+void fn_800A83B0(Sprung*);
 }
-struct S24 { S32 a, b, c, d, e, f; };
-static inline void CopyM(Mtx33* d, Mtx33* s) {
-    d->m[0] = s->m[0]; d->m[1] = s->m[1]; d->m[2] = s->m[2];
-    d->m[3] = s->m[3]; d->m[4] = s->m[4]; d->m[5] = s->m[5];
-    d->m[6] = s->m[6]; d->m[7] = s->m[7]; d->m[8] = s->m[8];
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b) {
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
 }
-static inline Mtx33 MulM(const Mtx33& a, const Mtx33& b) {
-    Mtx33 r;
-    r.m[0] = a.m[0] * b.m[0] + a.m[1] * b.m[3] + a.m[2] * b.m[6];
-    r.m[1] = a.m[0] * b.m[1] + a.m[1] * b.m[4] + a.m[2] * b.m[7];
-    r.m[2] = a.m[0] * b.m[2] + a.m[1] * b.m[5] + a.m[2] * b.m[8];
-    r.m[3] = a.m[3] * b.m[0] + a.m[4] * b.m[3] + a.m[5] * b.m[6];
-    r.m[4] = a.m[3] * b.m[1] + a.m[4] * b.m[4] + a.m[5] * b.m[7];
-    r.m[5] = a.m[3] * b.m[2] + a.m[4] * b.m[5] + a.m[5] * b.m[8];
-    r.m[6] = a.m[6] * b.m[0] + a.m[7] * b.m[3] + a.m[8] * b.m[6];
-    r.m[7] = a.m[6] * b.m[1] + a.m[7] * b.m[4] + a.m[8] * b.m[7];
-    r.m[8] = a.m[6] * b.m[2] + a.m[7] * b.m[5] + a.m[8] * b.m[8];
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) {
+    Vec3f r;
+    SetCross(r, a, b);
     return r;
 }
-
-// Refresh the cached world-space attachment data of p (+0x4c0 copy, +0x46c/+0x49c/+0x27c points, +0x478 frame).
-extern "C" void fn_800A8400(char* p) {
-    F(S24, p, 0x4c0) = F(S24, p, 0x4d8);
-    fn_800A83B0(p);
-    if (F(int, p, 0x454) != 0) {
-    Vec3f Z(0.0f, 0.0f, 0.0f);
-    F(float, p, 0x460) = 0.0f;
-    F(float, p, 0x464) = 0.0f;
-    F(float, p, 0x468) = 0.0f;
-    Vec3f v8(F(float, p, 0x424), F(float, p, 0x428), F(float, p, 0x42c));
-    Mtx33* M = &F(Mtx33, p, 0x40);
-    Vec3f out = v8 * *M;
-    F(Vec3f, p, 0x46c) = out + F(Vec3f, p, 0x34);
-    Mtx33 C = MulM(F(Mtx33, p, 0x430), *M);
-    Mtx33 t = C;
-    CopyM(&F(Mtx33, p, 0x478), &t);
-    Vec3f c = Cross(F(Vec3f, p, 0x70), v8);
-    Vec3f cc = c;
-    Vec3f sc = F(Vec3f, p, 0x418) * F(float, p, 0x464);
-    Vec3f c2 = cc + sc;
-    F(Vec3f, p, 0x49c) = c2 * *M + F(Vec3f, p, 0x64);
-    Vec3f o2 = F(Vec3f, p, 0x288) * F(Mtx33, p, 0x478);
-    F(Vec3f, p, 0x27c) = o2 + F(Vec3f, p, 0x46c);
-    F(int, p, 0x134) = lbl_80405BEC;
+// The riders of platform o changed: recompute the sprung mass. An empty platform settles at once (extension 0): refresh
+// the world-space attachment point, frame, velocity and centre. The word at +0x134 tells the two states apart.
+extern "C" void fn_800A8400(Sprung* o)
+{
+    o->was = o->riders;
+    fn_800A83B0(o);
+    if (o->empty) {
+        o->ext = 0.0f;
+        o->extVel = 0.0f;
+        o->extAcc = 0.0f;
+        Vec3f p = o->anchor + o->axis * o->ext;
+        o->worldAnchor = p * o->rot + o->pos;
+        o->worldFrame = o->frame * o->rot;
+        o->worldVel = (Cross(o->spin, p) + o->axis * o->extVel) * o->rot + o->vel;
+        o->center = o->centerOff * o->worldFrame + o->worldAnchor;
+        o->flags = lbl_80405BEC.bits;
     } else {
-        F(int, p, 0x134) = lbl_80405C00;
+        o->flags = lbl_80405C00.bits;
     }
 }

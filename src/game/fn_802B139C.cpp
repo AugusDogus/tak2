@@ -1,51 +1,58 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct V3 { S32 x, y, z; };
-struct V4 { S32 x, y, z, w; };
+inline void* operator new(unsigned, void* p) { return p; }
+template <class T> static inline void Copy(T* d, const T* s, int n) { while (n--) *d++ = *s++; }
+struct Sub { char a[0x278]; Sub(const Sub&) asm("fn_802B16C0"); };  // out a1=1
+struct V3 { F32 x, y, z; };
+struct V4 { F32 x, y, z, w; };
 struct Blk { S32 w[23]; };
-extern "C" void fn_802B16C0(void*, void*);  // out a1=1
-extern "C" char* fn_802B139C(char* d, char* s)
+struct M4 {
+    F32 m[16];
+    M4(const M4& o)
+    {
+        m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2]; m[3] = o.m[3];
+        m[4] = o.m[4]; m[5] = o.m[5]; m[6] = o.m[6]; m[7] = o.m[7];
+        m[8] = o.m[8]; m[9] = o.m[9]; m[10] = o.m[10]; m[11] = o.m[11];
+        m[12] = o.m[12]; m[13] = o.m[13]; m[14] = o.m[14]; m[15] = o.m[15];
+    }
+};
+// The original is the compiler-generated copy constructor; it is written out here because a
+// generated one cannot carry the symbol name.
+struct Obj {
+    S32 i0, i4, i8;
+    Sub sub;
+    M4 m;
+    V3 v;
+    S32 i2d0, i2d4, i2d8, i2dc;
+    S32 a2e0[5];
+    S32 a2f4[5];
+    F32 a308[5];
+    S32 i31c;
+    U16 h320;
+    S32 i324, i328;
+    V4 q;
+    S32 i33c, i340, i344, i348;
+    Blk blk;
+    Obj(const Obj& o)
+        : i0(o.i0), i4(o.i4), i8(o.i8), sub(o.sub), m(o.m), v(o.v),
+          i2d0(o.i2d0), i2d4(o.i2d4), i2d8(o.i2d8), i2dc(o.i2dc)
+    {
+        Copy(a2e0, o.a2e0, 5);
+        Copy(a2f4, o.a2f4, 5);
+        Copy(a308, o.a308, 5);
+        i31c = o.i31c;
+        h320 = o.h320;
+        i324 = o.i324;
+        i328 = o.i328;
+        q = o.q;
+        i33c = o.i33c;
+        i340 = o.i340;
+        i344 = o.i344;
+        i348 = o.i348;
+        blk = o.blk;
+    }
+};
+extern "C" Obj* fn_802B139C(Obj* d, const Obj* s)
 {
-    F(int, d, 0) = F(int, s, 0);
-    F(int, d, 4) = F(int, s, 4);
-    F(int, d, 8) = F(int, s, 8);
-    fn_802B16C0(d + 0xc, s + 0xc);
-    F(float, d, 0x284) = F(float, s, 0x284);
-    F(float, d, 0x288) = F(float, s, 0x288);
-    F(float, d, 0x28c) = F(float, s, 0x28c);
-    F(float, d, 0x290) = F(float, s, 0x290);
-    F(float, d, 0x294) = F(float, s, 0x294);
-    F(float, d, 0x298) = F(float, s, 0x298);
-    F(float, d, 0x29c) = F(float, s, 0x29c);
-    F(float, d, 0x2a0) = F(float, s, 0x2a0);
-    F(float, d, 0x2a4) = F(float, s, 0x2a4);
-    F(float, d, 0x2a8) = F(float, s, 0x2a8);
-    F(float, d, 0x2ac) = F(float, s, 0x2ac);
-    F(float, d, 0x2b0) = F(float, s, 0x2b0);
-    F(float, d, 0x2b4) = F(float, s, 0x2b4);
-    F(float, d, 0x2b8) = F(float, s, 0x2b8);
-    F(float, d, 0x2bc) = F(float, s, 0x2bc);
-    F(float, d, 0x2c0) = F(float, s, 0x2c0);
-    F(V3, d, 0x2c4) = F(V3, s, 0x2c4);
-    F(int, d, 0x2d0) = F(int, s, 0x2d0);
-    F(int, d, 0x2d4) = F(int, s, 0x2d4);
-    F(int, d, 0x2d8) = F(int, s, 0x2d8);
-    F(int, d, 0x2dc) = F(int, s, 0x2dc);
-    for (int i = 0; i < 5; i++)
-        F(int, d, 0x2e0 + i * 4) = F(int, s, 0x2e0 + i * 4);
-    for (int i = 0; i < 5; i++)
-        F(int, d, 0x2f4 + i * 4) = F(int, s, 0x2f4 + i * 4);
-    for (int i = 0; i < 5; i++)
-        F(float, d, 0x308 + i * 4) = F(float, s, 0x308 + i * 4);
-    F(int, d, 0x31c) = F(int, s, 0x31c);
-    F(unsigned short, d, 0x320) = F(unsigned short, s, 0x320);
-    F(int, d, 0x324) = F(int, s, 0x324);
-    F(int, d, 0x328) = F(int, s, 0x328);
-    F(V4, d, 0x32c) = F(V4, s, 0x32c);
-    F(int, d, 0x33c) = F(int, s, 0x33c);
-    F(int, d, 0x340) = F(int, s, 0x340);
-    F(int, d, 0x344) = F(int, s, 0x344);
-    F(int, d, 0x348) = F(int, s, 0x348);
-    F(Blk, d, 0x34c) = F(Blk, s, 0x34c);
+    new (d) Obj(*s);
     return d;
 }

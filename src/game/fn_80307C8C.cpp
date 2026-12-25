@@ -6,40 +6,48 @@
 // ppcdiff-run: --sane PPC_POKE=a1+0=0x00000004,a1+0x78=0x92000000,0x92000008=0,0x9200000c=0,0x92000008=0x92100000
 // ppcdiff-run: --sane PPC_POKE=a1+0=0x00000000,a1+0x78=0
 // ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a1+0=0x00000000,a1+0x78=0x92000000
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
 #include "game/vtab.h"
+struct Strip;
+struct Driver { VS5(a) virtual void Place(Strip* o); };
+struct Node { char pad[0x14]; char path[4]; };
+struct Split { GP(Node) n[2]; union { GP(Node) node; F32 side; } last; F32 side1; };   // the third node shares its word with the first sign
+struct Segment { Vec3f a, b; };
+struct Strip {
+    U8 b0, flags;
+    U16 kind;
+    char pad4[0x10 - 4];
+    char offset[0x50 - 0x10];
+    Vec3f closest;              // +0x50
+    F32 dist;                   // +0x5c
+    Segment seg;                // +0x60
+    union { GP(Driver) driver; GP(Node) node; GP(Split) split; } u;     // +0x78
+    Node* Current() const {
+        float zero = 0.0f;
+        if (!(kind & 4)) return u.node;
+        Split* s = u.split;
+        if (!(zero >= s->last.side)) return s->n[0];
+        if (!(zero >= s->side1)) return s->n[1];
+        return s->last.node;
+    }
+};
 extern "C" {
-float fn_8018CF54(float);                // sqrt
-Vec3f fn_8026FCB8(void*);                // closest point of a path segment
-void fn_8026FF48(void*, void*, void*);   // place a path segment at a point
+Vec3f fn_8026FCB8(Segment*);                // closest point of a path segment
+void fn_8026FF48(void*, Segment*, void*);   // place a path segment at a point
 }
-struct Driver { VS5(a) virtual void Place(char* o); };
-// Positions a water strip emitter (o): a scripted one (flag 0x20 of byte +1) is placed by its driver (+0x78).
-// Otherwise the path node comes from +0x78 directly, or (flag 4 of the half-word +2) from a three-way split
-// chosen by the signs of the split's +8 and +0xc; the node's segment is placed at +0x60 with the offset +0x10,
-// its closest point kept in +0x50 and the distance between the two in +0x5c.
-extern "C" void fn_80307C8C(char* o)
+// Positions a water strip emitter: a scripted one is placed by its driver. Otherwise the path node comes from +0x78
+// directly, or from a three-way split chosen by the signs of the split's +8 and +0xc.
+extern "C" void fn_80307C8C(Strip* o)
 {
-    if (F(U8, o, 1) & 0x20) {
-        F(GP(Driver), o, 0x78)->Place(o);
-        return;
-    }
-    char* node;
-    if ((F(U16, o, 2) & 4) == 0) {
-        node = F(GP(char), o, 0x78);
+    if (o->flags & 0x20) {
+        o->u.driver->Place(o);
     } else {
-        char* t = F(GP(char), o, 0x78);
-        if (!OGe(0.0f, F(F32, t, 8))) node = F(GP(char), t, 0);
-        else if (!OGe(0.0f, F(F32, t, 0xc))) node = F(GP(char), t, 4);
-        else node = F(GP(char), t, 8);
+        Node* n = o->Current();
+        if (n) {
+            fn_8026FF48(n->path, &o->seg, o->offset);
+            o->closest = fn_8026FCB8(&o->seg);
+            o->dist = (o->closest - o->seg.a).Length();
+        }
     }
-    if (node == 0) return;
-    fn_8026FF48(node + 0x14, o + 0x60, o + 0x10);
-    Vec3f p = fn_8026FCB8(o + 0x60);
-    F(Vec3f, o, 0x50) = p;
-    float dx = F(F32, o, 0x50) - F(F32, o, 0x60), dy = F(F32, o, 0x54) - F(F32, o, 0x64), dz = F(F32, o, 0x58) - F(F32, o, 0x68);
-    F(F32, o, 0x5c) = fn_8018CF54(dx * dx + dy * dy + dz * dz);
 }

@@ -1,36 +1,60 @@
-#include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-struct P8 { S32 a, b; };                      // g++ 2.95 member-function pointer (delta/index, pfn)
-extern "C" {
-extern GP(char) lbl_80404F64;                 // game globals (+0x3a0 level state, +4 level type)
-extern char lbl_8036C370[], lbl_8036C478[], lbl_8036C460[];   // vtables
-extern P8 lbl_803660FC, lbl_80366104, lbl_8036610C, lbl_80366114;
-extern F32 lbl_8036611C[], lbl_80366120[], lbl_80366124[], lbl_80366128[], lbl_8036612C[];
-extern const F32 lbl_80406F74;                // pi/4
-void fn_80152D40(char*, int, char*);
-}
-
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0x14
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0x15
+#include "port/types.h"
+struct Level { S32 m0; S32 type; };
+struct Game { char pad0[0x3a0]; GP(Level) level; };
+extern "C" {
+extern GP(Game) lbl_80404F64;
+extern char lbl_8036C370[];               // vtable of this component
+extern char lbl_8036C478[], lbl_8036C460[];   // vtables of the two event handler classes
+extern const F32 lbl_80406F74;            // pi/4
+}
+struct State;
+typedef void (State::*Handler)();
+// functors bound to a member function of the state; the two classes differ only in their vtable
+struct Functor {
+    GP(char) vt;
+    GP(State) owner;
+    Handler fn;
+};
+struct FunctorA : Functor { void Init(State* o, Handler f) { vt = lbl_8036C478; owner = o; fn = f; } };
+struct FunctorB : Functor { void Init(State* o, Handler f) { vt = lbl_8036C460; owner = o; fn = f; } };
+struct State {
+    S32 avatar;
+    GP(char) vt;
+    char p8[0xec];
+    FunctorA onA;                         // +0xf4
+    FunctorB onB, onC, onD;
+    char p134[0x174 - 0x134];
+    F32 m174, m178, m17c, m180, m184, m188, m18c;
+    char p190[0x1b4 - 0x190];
+    F32 m1b4, m1b8;
+    S32 flag;                             // +0x1bc
+    void A() asm("fn_8017BCDC");
+    void B() asm("fn_8017B55C");
+    void C() asm("fn_8017B568");
+    void D() asm("fn_8017B558");
+};
+extern "C" State* fn_80152D40(State*, int, char*);   // base component constructor
 // Constructor: base (id a, owner b), vptr, four state callbacks (vptr, owner, member-function pointer), tuning
 // floats, and a flag for level type 0x14.
-extern "C" char* fn_8017B40C(char* p, int a, char* b) {
+extern "C" State* fn_8017B40C(State* p, int a, char* b)
+{
     fn_80152D40(p, a, b);
-    F(GP(char), p, 4) = lbl_8036C370;
-    F(GP(char), p, 0xf4) = lbl_8036C478; char* s = p + 0xf4; F(P8, s, 8) = lbl_803660FC; F(GP(char), s, 4) = p;
-    F(GP(char), p, 0x104) = lbl_8036C460; s = p + 0x104; F(P8, s, 8) = lbl_80366104; F(GP(char), s, 4) = p;
-    F(GP(char), p, 0x114) = lbl_8036C460; s = p + 0x114; F(P8, s, 8) = lbl_8036610C; F(GP(char), s, 4) = p;
-    F(GP(char), p, 0x124) = lbl_8036C460; s = p + 0x124; F(P8, s, 8) = lbl_80366114; F(GP(char), s, 4) = p;
-    float g = lbl_80406F74;
-    F(F32, p, 0x178) = lbl_80366120[0];
-    F(F32, p, 0x180) = g * lbl_80366124[0];
-    F(F32, p, 0x184) = lbl_80366128[0];
-    F(F32, p, 0x18c) = lbl_8036611C[0];
-    F(F32, p, 0x1b4) = g;
-    F(F32, p, 0x1b8) = lbl_8036612C[0];
-    F(F32, p, 0x174) = lbl_8036611C[0];
-    F(F32, p, 0x17c) = g;
-    F(F32, p, 0x188) = g;
-    F(S32, p, 0x1bc) = F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4) == 0x14;
+    p->vt = lbl_8036C370;
+    p->onA.Init(p, &State::A);
+    p->onB.Init(p, &State::B);
+    p->onC.Init(p, &State::C);
+    p->onD.Init(p, &State::D);
+    p->m174 = 5.0f;
+    p->m178 = -6.0f;
+    p->m17c = lbl_80406F74;
+    p->m180 = lbl_80406F74 * 0.5f;
+    p->m184 = 0.25f;
+    p->m188 = lbl_80406F74;
+    p->m18c = 5.0f;
+    p->m1b4 = lbl_80406F74;
+    p->m1b8 = 0.0f;
+    p->flag = lbl_80404F64->level->type == 0x14;
     return p;
 }

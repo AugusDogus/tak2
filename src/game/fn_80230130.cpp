@@ -1,102 +1,125 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_VRET=0 PPC_FEWVALS=2
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-void fn_8022BB40(void*);
-int fn_80236DB8(void*);
-}
-static inline Vec3f* Push(char* L)
-{
-    int cnt = F(int, L, 0x18);
-    int cap = F(int, L, 0x1c);
-    int need = cnt + 1;
-    int extra = need - cap;
-    int ok = 1;
-    if (extra > 0) {
-        char* ar = F(char*, L, 0);
-        if (!ar) {
-            int step = F(int, L, 0x14);
-            int add = step;
-            if (step < extra) {
-                do add += step; while (add < extra);
-            }
-            int ncap = cap + add;
-            Vec3f* nd = new Vec3f[ncap];
-            int done = 0;
-            if (nd) {
-                for (int i = 0; i < F(int, L, 0x1c); i++)
-                    nd[i] = ((Vec3f*)F(char*, L, 0x20))[i];
-                if (F(char*, L, 0x20))
-                    delete[] F(Vec3f*, L, 0x20);
-                F(Vec3f*, L, 0x20) = nd;
-                done = 1;
-                F(int, L, 0x1c) = ncap;
-            }
-            ok = done != 0;
-        } else {
-            int cur = F(int, ar, 0xc);
-            int end = cur + extra * 0xc;
-            int got;
-            if ((unsigned)end < F(unsigned, ar, 0x14)) {
-                F(int, ar, 0xc) = end;
-                F(int, L, 8) = end;
-                F(int, L, 0xc) = F(int, ar, 0xc);
-                got = F(int, ar, 0) + cur;
-            } else
-                got = 0;
-            if (got == 0)
-                ok = 0;
-            else {
-                F(int, L, 0x1c) = F(int, L, 0x1c) + extra;
-                ok = 1;
+// Growable array that lives in an arena (bump allocator) or on the heap. Proved by fn_80230BC0.
+struct Arena {
+    GP(char) base;
+    S32 p4, p8;
+    U32 cur;
+    S32 last;
+    U32 end;
+};
+template <class E> struct ArenaArray {
+    GP(Arena) pool;
+    S32 prev;
+    U32 top, end;
+    S32 vt;
+    S32 grow, count, cap;
+    GP(E) data;
+    int Count() const { return count; }
+    E& At(int i) { return data[i]; }
+    char* Extend(int size)
+    {
+        Arena* p = pool;
+        unsigned old = p->cur;
+        unsigned top1 = old + size;
+        if (top1 >= p->end) return 0;
+        p->cur = top1;
+        top = p->cur;
+        end = p->cur;
+        return p->base + old;
+    }
+    bool Resize(int n)
+    {
+        E* nd = new E[n];
+        if (!nd) return false;
+        for (int i = 0; i < cap; i++) nd[i] = data[i];
+        if (data) operator delete[](data);
+        data = nd;
+        cap = n;
+        return true;
+    }
+    bool ExtendBy(int extra)
+    {
+        if (!Extend(extra * sizeof(E))) return false;
+        cap += extra;
+        return true;
+    }
+    E* Alloc(int n)
+    {
+        int extra = n + count - cap;
+        if (extra > 0) {
+            if (!pool) {
+                int add = grow;
+                while (add < extra) add += grow;
+                if (!Resize(cap + add)) return 0;
+            } else {
+                if (!ExtendBy(extra)) return 0;
             }
         }
+        E* d = data + count;
+        count += n;
+        return d;
     }
-    if (!ok)
-        return 0;
-    int c = F(int, L, 0x18);
-    Vec3f* d = F(Vec3f*, L, 0x20);
-    F(int, L, 0x18) = c + 1;
-    return d + c;
-}
-extern "C" void fn_80230130(char* o)
+};
+
+struct Vtx { Vec3f pos; Vec3f normal; };
+struct Mesh;
+extern "C" int fn_80236DB8(Mesh*);
+struct Mesh {
+    char pad[0x10];
+    GP(ArenaArray<Vtx>) verts;
+    int Count() const { if (verts) return verts->Count(); return 0; }
+    Vtx& At(int i) const { return verts->At(i); }
+    int Build() { return fn_80236DB8(this); }
+};
+struct Box {
+    Vec3f lo, hi;
+    const Vec3f& Lo() const { return lo; }
+    const Vec3f& Hi() const { return hi; }
+    bool Contains(const Vec3f& p) const
+    {
+        return !(p.x < Lo().x) && !(p.x > Hi().x) && !(p.y < Lo().y) && !(p.y > Hi().y) && !(p.z < Lo().z) && p.z <= Hi().z;
+    }
+};
+static inline Vec3f MulCol(const Vec3f& v, const Mtx33& M)
 {
-    F(unsigned, o, 0x20) = F(unsigned, o, 0x20) | 0x10;
-    if (!(F(unsigned, o, 0x20) & 1))
-        fn_8022BB40(o);
-    if (F(int, o, 0xac) == 0)
-        return;
-    char* s = o + 0x28;
-    if (!fn_80236DB8(s))
-        return;
-    int n = 0;
-    if (F(char*, s, 0x10))
-        n = F(int, F(char*, s, 0x10), 0x18);
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+struct OBox {
+    char pad[4];
+    Box box;
+    char pad1c[4];
+    GP(Mtx33) rot;
+    GP(Vec3f) pos;
+    bool Contains(const Vec3f& w) const { Vec3f p = MulCol(w - *pos, *rot); return box.Contains(p); }
+};
+struct O {
+    char pad[0x18];
+    GP(OBox) box;
+    char pad1c[4];
+    U32 flags;
+    char pad24[4];
+    Mesh mesh;
+    char pad3c[0xac - 0x3c];
+    GP(ArenaArray<Vec3f>) out;
+};
+extern "C" int fn_8022BB40(O*);
+// Collects the mesh vertices that are inside the box.
+extern "C" void fn_80230130(O* o)
+{
+    o->flags |= 0x10;
+    if ((o->flags & 1) == 0) fn_8022BB40(o);
+    if (!o->out) return;
+    if (!o->mesh.Build()) return;
+    int n = o->mesh.Count();
     for (int i = 0; i < n; i++) {
-        char* L = F(char*, s, 0x10);
-        Vec3f p = F(Vec3f, F(char*, L, 0x20), i * 0x18);
-        char* box = F(char*, o, 0x18);
-        Vec3f* org = F(Vec3f*, box, 0x24);
-        Vec3f d(p.x - org->x, p.y - org->y, p.z - org->z);
-        F32* m = F(F32*, box, 0x20);
-        Vec3f q(d.x * m[0] + d.y * m[1] + d.z * m[2],
-                d.x * m[3] + d.y * m[4] + d.z * m[5],
-                d.x * m[6] + d.y * m[7] + d.z * m[8]);
-        int in = 0;
-        F32* mn = (F32*)(box + 4);
-        F32* mx = (F32*)(box + 0x10);
-        if (!(q.x < mn[0]))
-            if (!(q.x > mx[0]))
-                if (!(q.y < mn[1]))
-                    if (!(q.y > mx[1]))
-                        if (!(q.z < mn[2]))
-                            in = q.z <= mx[2];
-        if (in) {
-            Vec3f* slot = Push(F(char*, o, 0xac));
-            if (!slot)
-                return;
-            *slot = p;
+        Vec3f p = o->mesh.At(i).pos;
+        if (o->box->Contains(p)) {
+            Vec3f* d = o->out->Alloc(1);
+            if (!d) return;
+            *d = p;
         }
     }
 }

@@ -1,5 +1,5 @@
 #include "port/types.h"
-struct W { char d[0x198];
+struct WB { char d[0x198];
     virtual void s0();
     virtual void s1();
     virtual void s2();
@@ -101,9 +101,11 @@ struct W { char d[0x198];
     virtual void s98();
     virtual void s99();
     virtual void s100();
-    virtual void A(int, int, int);
+    virtual void A(int, int, int, int);
 };
-extern "C" void fn_802C8A1C(char* o, unsigned idx, int a, int b, int c)
+struct W : WB { char e[0x540 - 0x19c]; };
+struct Screen { char d[0x19c]; W w[12]; };
+extern "C" void fn_802C8A1C(Screen* o, unsigned idx, int a, int b, int c)
 {
-    if (idx <= 11) ((W*)(o + 0x19c + idx * 0x540))->A(a, b, c);
+    if (idx < 12) o->w[idx].A(a, b, c, c);   // the last value is used twice (fn_802C81E4)
 }

@@ -1,78 +1,70 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct Vec3f {
+    F32 x, y, z;
+    void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    void MirrorX(const Vec3f& o) { Set(-o.x, 0.0f, o.z); }
+    void MirrorY(const Vec3f& o) { Set(0.0f, -o.y, o.z); }
+};
+struct Plane {
+    Vec3f n;
+    F32 d;
+};
+struct Quad {
+    Vec3f v[4];
+    // Rectangle at depth z, half size (x, y)
+    void Set(float x, float y, float z)
+    {
+        v[0].Set(x, y, z);
+        v[1].Set(-v[0].x, v[0].y, v[0].z);
+        v[2].Set(-v[0].x, -v[0].y, v[0].z);
+        v[3].Set(v[0].x, -v[0].y, v[0].z);
+    }
+};
+struct Frustum {
+    Plane p[8];
+    char pad80[0x100 - 0x80];
+    Quad nearQ, farQ, skyQ;
+    char pad190[0x1c0 - 0x190];
+    S32 fogNear, fogFar;
+};
 extern "C" {
-extern const float lbl_80383160[], lbl_80383164[], lbl_80383168[], lbl_8038316C[], lbl_80383170[];
-extern F32 lbl_80406F88[1];
-extern F32 lbl_80406F70[1];
-float fn_8018D424(float);
-float fn_8018D25C(float);
-float fn_8018D500(float);
-float fn_8018D04C(float);
-void fn_802709EC(void*, float, float, void*);
+extern const F32 lbl_80406F88;   // pi / 180
+extern const F32 lbl_80406F70;   // pi / 2
+float fn_8018D424(float);  // sinf
+float fn_8018D25C(float);  // cosf
+float fn_8018D500(float);  // tanf
+float fn_8018D04C(float);  // atanf
+void fn_802709EC(Frustum*, int, float, float);
 }
-static inline void Corners(char* o, int base, float x, float y, float z)
+// Sets up the view volume from the clip distances, the vertical field of view (degrees) and the aspect ratio.
+extern "C" void fn_802706B4(Frustum* o, float zNear, float zFar, float fogA, float fogB, float fov, float aspect, int fog)
 {
-    F(float, o, base) = x;
-    F(float, o, base + 4) = y;
-    F(float, o, base + 8) = z;
-    F(float, o, base + 0xc) = -F(float, o, base);
-    F(float, o, base + 0x14) = z;
-    F(float, o, base + 0x10) = y;
-    F(float, o, base + 0x18) = -F(float, o, base);
-    F(float, o, base + 0x1c) = -F(float, o, base + 4);
-    F(float, o, base + 0x20) = F(float, o, base + 8);
-    F(float, o, base + 0x24) = F(float, o, base);
-    F(float, o, base + 0x2c) = F(float, o, base + 8);
-    F(float, o, base + 0x28) = -F(float, o, base + 4);
-}
-extern "C" void fn_802706B4(char* o, void* arg, float A, float B, float C, float D, float E, float G)
-{
-    float z = lbl_80383164[0];
-    float f26 = E * lbl_80383160[0];
-    float f28 = lbl_80406F70[0];
-    f26 = f26 * lbl_80406F88[0];
-    F(float, o, 8) = lbl_80383168[0];
-    F(float, o, 0) = z;
-    F(float, o, 4) = z;
-    float f27 = f28 - f26;
-    F(float, o, 0xc) = A;
-    F(float, o, 0x10) = z;
-    F(float, o, 0x18) = lbl_8038316C[0];
-    F(float, o, 0x14) = z;
-    F(float, o, 0x1c) = -B;
-    float s = fn_8018D424(f27);
-    float c = fn_8018D25C(f27);
-    F(float, o, 0x20) = z;
-    F(float, o, 0x28) = c;
-    F(float, o, 0x24) = s;
-    F(float, o, 0x2c) = z;
-    F(float, o, 0x30) = z;
-    F(float, o, 0x38) = F(float, o, 0x28);
-    F(float, o, 0x34) = -F(float, o, 0x24);
-    F(float, o, 0x3c) = z;
-    float t0 = fn_8018D500(f26) * G;
-    f27 = fn_8018D04C(t0);
-    f28 = f28 - f27;
-    float s2 = fn_8018D424(f28);
-    float c2 = fn_8018D25C(f28);
-    F(float, o, 0x40) = s2;
-    F(float, o, 0x48) = c2;
-    F(float, o, 0x44) = z;
-    F(float, o, 0x4c) = z;
-    F(float, o, 0x50) = -F(float, o, 0x40);
-    F(float, o, 0x58) = F(float, o, 0x48);
-    F(float, o, 0x54) = z;
-    F(float, o, 0x5c) = z;
-    fn_802709EC(o, C, D, arg);
-    float t = fn_8018D500(f26);
-    float t2 = fn_8018D500(f27);
-    A = -A;
-    Corners(o, 0x100, t2 * A, t * A, A);
-    int r7 = 1;
-    if (F(int, o, 0x1c0) != 0)
-        r7 = 6;
-    float d = *(F32*)(o + 0xc + r7 * 16);
-    Corners(o, 0x130, t2 * d, t * d, d);
-    float k4 = lbl_80383170[0];
-    Corners(o, 0x160, t2 * k4, t * k4, k4);
+    float a = fov * 0.5f;
+    float q = lbl_80406F70;
+    a *= lbl_80406F88;
+    float b = q - a;
+    o->p[0].n.Set(0.0f, 0.0f, 1.0f);
+    o->p[0].d = zNear;
+    o->p[1].n.Set(0.0f, 0.0f, -1.0f);
+    o->p[1].d = -zFar;
+    o->p[2].n.Set(0.0f, fn_8018D424(b), fn_8018D25C(b));
+    o->p[2].d = 0.0f;
+    o->p[3].n.MirrorY(o->p[2].n);
+    o->p[3].d = 0.0f;
+    float h = fn_8018D04C(fn_8018D500(a) * aspect);
+    q -= h;
+    o->p[4].n.Set(fn_8018D424(q), 0.0f, fn_8018D25C(q));
+    o->p[4].d = 0.0f;
+    o->p[5].n.MirrorX(o->p[4].n);
+    o->p[5].d = 0.0f;
+    fn_802709EC(o, fog, fogA, fogB);
+    float ty = fn_8018D500(a);
+    float tx = fn_8018D500(h);
+    float z = -zNear;
+    o->nearQ.Set(tx * z, ty * z, z);
+    int i = 1;
+    if (o->fogNear) i = 6;
+    float d = o->p[i].d;
+    o->farQ.Set(tx * d, ty * d, d);
+    o->skyQ.Set(tx * -10000.0f, ty * -10000.0f, -10000.0f);
 }

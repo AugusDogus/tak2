@@ -1,3 +1,4 @@
+#include "port/types.h"
 // ppcdiff: vfill=3 vstk=3
 // ppcdiff-run: --sane PPC_POKE=a1+0x790=1,a1+0x7a0=1,a1+0x78c=0
 // ppcdiff-run: --sane PPC_POKE=a1+0x790=1,a1+0x7a0=1,a1+0x78c=1
@@ -5,97 +6,60 @@
 // ppcdiff-run: --sane PPC_POKE=a1+0x790=0
 // ppcdiff-run: --sane PPC_POKE=a1+0x790=1,a1+0x7a0=1,a1+0x78c=0 PPC_FEWVALS=2
 // ppcdiff-run: PPC_RET=fn_800863A8=0
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
 #include "game/vtab.h"
+struct Weapon;
+struct Thrower;
 extern "C" {
-extern float lbl_803D5278[];             // frame time
-void fn_80084C54(char* o);
-char* fn_800863A8(void*, int);
-void fn_80093AB0(Vec3f* out, char* s);   // out a1=3
-float fn_8018CF54(float);                // sqrt
-void fn_801E5D58(void);
+extern F32 lbl_803D5278[];               // frame time
+int fn_80084C54(Weapon* o);
+Weapon* fn_800863A8(void* slots, int);
+Vec3f fn_80093AB0(Thrower* s);           // muzzle position
+int fn_801E5D58(Thrower*);
 }
-static inline U32 Exp(float f)
-{
-    union { F32 f; U32 u; } v;
-    v.f = f;
-    return (v.u >> 23) & 0xff;
-}
-static inline bool Tiny(float a, float b)
-{
-    U32 e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Fabs(float x)
-{
-    union { F32 f; U32 u; } v;
-    v.f = x;
-    v.u &= 0x7fffffff;
-    return v.f;
-}
-static inline S32 Trunc(float f)
-{
-    if ((*(unsigned*)&f & 0x7fffffffu) > 0x7f800000u)
-        return (S32)0x80000000;
-    if (f >= 2147483648.0f)
-        return 0x7fffffff;
-    if (f <= -2147483648.0f)
-        return (S32)0x80000000;
-    return (S32)f;
-}
+struct WeaponDef { char p0[0x3c]; F32 speed; };
 struct Weapon {
-    char pad[0x50];
+    char pad[0x50];      // +0: its data (WeaponDef)
     VS1(a)
-    virtual void Fire(char* owner, S32 a, S32 b, Vec3f* dir, int ticks, S32* flag, Vec3f* target, float power, int normal);
+    virtual void Fire(Thrower* owner, int a, int b, Vec3f* dir, short ticks, S32* pending, Vec3f* target, float power, int normal);
 };
-// Fire step of a thrower (s): with a weapon in slot 1 of +0x5cc, a pending shot (+0x790) is prepared
-// (fn_80084C54) and, when aimed (+0x7a0), given a direction: unit(target +0x794 - muzzle), or straight up when
-// +0x78c is set; the target itself is passed unless the weapon data's +0x3c is ~0. The weapon's virtual slot 1 gets
-// owner, +0x77c, +0x780, direction, frame time * 300 as ticks, the pending flag, target, power +0x788 and
-// (+0x78c == 0). A pending shot is then cleared and +0x778 set to 0x6a.
-extern "C" void fn_80093134(char* s)
+struct Thrower {
+    char p0[0x5cc];
+    char slots[0x778 - 0x5cc];
+    S32 anim;            // 0x778
+    S32 f77c, f780, f784;
+    F32 power;           // 0x788
+    S32 straightUp;      // 0x78c
+    S32 pending;         // 0x790
+    Vec3f target;        // 0x794
+    S32 aimed;           // 0x7a0
+};
+// Fire step of a thrower (s): with a weapon in slot 1, a pending shot is prepared (fn_80084C54) and, when aimed,
+// given a direction: unit(target - muzzle), or straight up; the target itself is passed unless the weapon data's
+// +0x3c is ~0. The weapon gets the owner, direction, frame time * 300 as ticks, the pending flag, target, power and
+// whether it is a normal shot. A pending shot is then cleared and the animation set to 0x6a.
+extern "C" void fn_80093134(Thrower* s)
 {
-    fn_801E5D58();
-    char* w = fn_800863A8(s + 0x5cc, 1);
-    if (w == 0) return;
-    Vec3f* tgt = 0;
-    Vec3f* dir = 0;
-    PORT_TEMP0(Vec3f, d);
-    if (F(S32, s, 0x790) != 0) {
-        fn_80084C54(w);
-        if (F(S32, s, 0x7a0) != 0) {
-            PORT_TEMP0(Vec3f, q);
-            fn_80093AB0(&q, s);
-            d.x = F(F32, s, 0x794) - q.x;
-            d.y = F(F32, s, 0x798) - q.y;
-            d.z = F(F32, s, 0x79c) - q.z;
-            float len = fn_8018CF54(d.x * d.x + d.y * d.y + d.z * d.z);
-            if (!Tiny(len, 1.0f)) {
-                float inv = 1.0f / len;
-                d.x *= inv; d.y *= inv; d.z *= inv;
+    fn_801E5D58(s);
+    Weapon* w = fn_800863A8(s->slots, 1);
+    if (w) {
+        PORT_TEMP0(Vec3f, dir);
+        Vec3f* pt = 0;
+        Vec3f* pd = 0;
+        if (s->pending) {
+            fn_80084C54(w);
+            if (s->aimed) {
+                dir = s->target - fn_80093AB0(s);
+                dir.Normalize();
+                pd = &dir;
+                if (s->straightUp) dir.Set(0.0f, 1.0f, 0.0f);
+                if (!(__builtin_fabsf(PORT_F(GP(WeaponDef), w, 0)->speed) < 1e-07f)) pt = &s->target;
             }
-            dir = &d;
-            if (F(S32, s, 0x78c) != 0) {
-                d.x = 0.0f; d.y = 1.0f; d.z = 0.0f;
-            }
-            if (!OLt(Fabs(F(F32, F(GP(char), w, 0), 0x3c)), 1e-07f)) tgt = (Vec3f*)(s + 0x794);
         }
-    }
-    int ticks = (S16)Trunc(lbl_803D5278[0] * 300.0f);
-    ((Weapon*)w)->Fire(s, F(S32, s, 0x77c), F(S32, s, 0x780), dir, ticks, (S32*)(s + 0x790), tgt, F(F32, s, 0x788),
-                       F(S32, s, 0x78c) == 0);
-    if (F(S32, s, 0x790) != 0) {
-        F(S32, s, 0x790) = 0;
-        F(S32, s, 0x778) = 0x6a;
+        w->Fire(s, s->f77c, s->f780, pd, (short)(lbl_803D5278[0] * 300.0f), &s->pending, pt, s->power, s->straightUp == 0);
+        if (s->pending) {
+            s->anim = 0x6a;
+            s->pending = 0;
+        }
     }
 }

@@ -3,37 +3,66 @@
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // ppcdiff-run: PPC_ARGS=a1=0
 // ppcdiff_c: frange=4
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-#define VEC_ONE 1.0f
+#include "port/types.h"
 #include "math/vec.h"
-extern "C" {
-extern int lbl_803D5298[];
-extern const float lbl_8035B780[], lbl_8035B784[], lbl_8035B788[];
-void fn_801E5BBC(char*);
-void fn_800B1E70(char*, int);
-void fn_800B1A1C(char*, int);
-void fn_8023AF58(char*, float);
-Vec3f fn_800B1768(char*, Vec3f*);   // out a1=3
-int fn_8029198C(char*, char*);   // (handle, result vector): the original passes e + 0x1c in r4
-void fn_802918DC(char*, char*);
-float fn_8018CF54(float);
-}
-static inline int Wrap(int k, int n) {
-    while (k < 0) k += n;
-    while (k >= n) k -= n;
-    return k;
-}
+struct Mote {               // one particle: effect handle, position, the point it is tied to, velocity
+    GP(char) fx;
+    Vec3f pos, home, vel;
+    F32 f28;
+    F32 leash;
+};
+struct List {
+    GP(Mote) d; S32 n; S32 cap, grow, clr;
+    int Count() const { return n; }
+    Mote& operator[](int k) { return d[k]; }
+    int Wrap(int k) const { int c = n; while (k < 0) k += c; while (k >= c) k -= c; return k; }
+    Mote& At(int k) { k = Wrap(k); return (*this)[k]; }
+};
+struct Cloud {
+    char p0[0x34];
+    Vec3f pos;
+    char p40[0x5cc - 0x40];
+    List list;
+    char p5e0[4];
+    S32 max;
+    char p5e8[4];
+    Vec3f last;
+    char p5f8[0x604 - 0x5f8];
+    S32 empty, draining, filling;
 
-// Update the particle cloud p (particles of 0x30 bytes at +0x5cc): spawn/refill by emission rate, drag
-// the survivors along with the owner's motion and keep each within its leash.
-extern "C" void fn_800B206C(char* p, float dt) {
-    fn_801E5BBC(p);
-    if (lbl_803D5298[0] == 0) return;
-    if (F(int, p, 0x608) == 1) {
-        int n = (int)((float)F(int, p, 0x5e4) * (dt * lbl_8035B780[0]));
+    int Rate(float dt) { float k = dt * 0.66f; return (int)((float)max * k); }
+};
+extern "C" {
+extern S32 lbl_803D5298[];
+void fn_801E5BBC(Cloud*, float);
+int fn_800B1E70(Cloud*, int);
+int fn_800B1A1C(Cloud*, int);
+void fn_8023AF58(Cloud*, float);
+Vec3f fn_800B1768(Cloud*, Vec3f);
+int fn_8029198C(char*, const Vec3f*);
+int fn_802918DC(char*, const Vec3f*);
+}
+static inline void Normalize(Vec3f& r)
+{
+    float l = r.Ref().Length();
+    r *= 1.0f / l;
+}
+static inline Vec3f Unit(const Vec3f& v)
+{
+    Vec3f u = v;
+    Normalize(u);
+    return u;
+}
+// Update the particle cloud p: spawn/refill by emission rate, drag the survivors along with the owner's
+// motion and keep each within its leash.
+extern "C" void fn_800B206C(Cloud* p, float dt)
+{
+    fn_801E5BBC(p, dt);
+    if (!lbl_803D5298[0]) return;
+    if (p->draining == 1) {
+        int n = p->Rate(dt);
         if (n <= 0) n = 1;
-        char* arr = p + 0x5cc;
-        int cnt = F(int, arr, 4);
+        int cnt = p->list.Count();
         if (cnt < n) n = cnt;
         int idx = cnt - 1;
         while (n > 0) {
@@ -41,50 +70,34 @@ extern "C" void fn_800B206C(char* p, float dt) {
             idx--;
             n--;
         }
-        if (F(int, arr, 4) == 0) {
-            F(int, p, 0x604) = 1;
-            fn_8023AF58(p, lbl_8035B784[0]);
+        if (p->list.Count() == 0) {
+            p->empty = 1;
+            fn_8023AF58(p, 0.0f);
         }
-    } else if (F(int, p, 0x60c) == 1) {
-        int m = F(int, p, 0x5e4);
-        int n = (int)((float)m * (dt * lbl_8035B780[0]));
+    } else if (p->filling == 1) {
+        int n = p->Rate(dt);
         if (n <= 0) n = 1;
-        char* arr = p + 0x5cc;
-        int cnt = F(int, arr, 4);
-        if (cnt + n > m) n = m - cnt;
-        if (n > 0) {
-            int c = n;
-            do { fn_800B1A1C(p, F(int, arr, 4)); } while (--c != 0);
-        }
-        if (F(int, arr, 4) == 0x23) F(int, p, 0x60c) = 0;
+        if (p->list.Count() + n > p->max) n = p->max - p->list.Count();
+        for (int i = 0; i < n; i++) fn_800B1A1C(p, p->list.Count());
+        if (p->list.Count() == 35) p->filling = 0;
     }
-    if (F(int, p, 0x604) != 0) return;
-    Vec3f pos = F(Vec3f, p, 0x34);
-    Vec3f d = pos - F(Vec3f, p, 0x5ec);
-    F(Vec3f, p, 0x5ec) = pos;
-    char* arr = p + 0x5cc;
-    int count = F(int, arr, 4);
+    if (p->empty) return;
+    Vec3f pos = p->pos;
+    Vec3f d = pos - p->last;
+    p->last = pos;
+    int count = p->list.Count();
     for (int i = 0; i < count; i++) {
-        int k = Wrap(i, F(int, arr, 4));
-        char* e = F(char*, arr, 0) + k * 0x30;
-        Vec3f* a = &F(Vec3f, e, 0x10);
-        Vec3f* b = &F(Vec3f, e, 4);
-        *a += d;
-        Vec3f diff = *a - *b;
-        float len = fn_8018CF54((diff * diff).Ref().Sum());
-        if (len > F(float, e, 0x2c)) {
-            Vec3f u = diff;
-            u *= VEC_ONE / fn_8018CF54((u * u).Ref().Sum());
-            Vec3f w = u;
-            w *= F(float, e, 0x2c);
-            F(Vec3f, e, 0x1c) = w;
-            *b += F(Vec3f, e, 0x1c);
+        Mote& e = p->list.At(i);
+        e.home = e.home + d;
+        Vec3f diff = e.home - e.pos;
+        if (diff.Length() > e.leash) {
+            e.vel = Unit(diff) * e.leash;
+            e.pos = e.pos + e.vel;
         } else {
-            *b = *a;
-            Vec3f q = F(Vec3f, p, 0x5ec);
-            *a = fn_800B1768(p, &q);
+            e.pos = e.home;
+            e.home = fn_800B1768(p, p->last);
         }
-        fn_8029198C(F(char*, e, 0), e + 0x1c);
-        fn_802918DC(F(char*, e, 0), e + 4);
+        fn_8029198C(e.fx, &e.vel);
+        fn_802918DC(e.fx, &e.pos);
     }
 }

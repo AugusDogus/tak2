@@ -1,81 +1,82 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_ARGS=a1=1
+#include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Ent { Vec3f pos; Vec3f val; };
-extern "C" {
-extern const F32 lbl_8037FB64[];
-}
-extern "C" int fn_80236EDC(char* o, Vec3f* p, Vec3f* q)
-{
-    char* L = F(char*, o, 0x10);
-    int n = F(int, L, 0x18);
-    for (int i = 0; i < n; i++) {
-        Ent* e = (Ent*)(F(char*, L, 0x20) + i * 0x18);
-        Vec3f d(p->x - e->pos.x, p->y - e->pos.y, p->z - e->pos.z);
-        Vec3f sq(d.x * d.x, d.y * d.y, d.z * d.z);
-        if (sq.x + sq.y + sq.z < lbl_8037FB64[0])
-            return i;
+// Growable array that lives in an arena (bump allocator) or on the heap. Proved by fn_80230BC0.
+struct Arena {
+    GP(char) base;
+    S32 p4, p8;
+    U32 cur;
+    S32 last;
+    U32 end;
+};
+template <class E> struct ArenaArray {
+    GP(Arena) pool;
+    S32 prev;
+    U32 top, end;
+    S32 vt;
+    S32 grow, count, cap;
+    GP(E) data;
+    int Count() const { return count; }
+    E& At(int i) { return data[i]; }
+    char* Extend(int size)
+    {
+        Arena* p = pool;
+        unsigned old = p->cur;
+        unsigned top1 = old + size;
+        if (top1 >= p->end) return 0;
+        p->cur = top1;
+        top = p->cur;
+        end = p->cur;
+        return p->base + old;
     }
-    L = F(char*, o, 0x10);
-    int cnt = F(int, L, 0x18);
-    int cap = F(int, L, 0x1c);
-    int extra = cnt + 1 - cap;
-    int ok = 1;
-    if (extra > 0) {
-        char* ar = F(char*, L, 0);
-        if (!ar) {
-            int step = F(int, L, 0x14);
-            int add = step;
-            if (step < extra) {
-                do add += step; while (add < extra);
-            }
-            int ncap = cap + add;
-            Ent* nd = new Ent[ncap];
-            int done = 0;
-            if (nd) {
-                for (int i = 0; i < F(int, L, 0x1c); i++)
-                    nd[i] = ((Ent*)F(char*, L, 0x20))[i];
-                if (F(char*, L, 0x20))
-                    delete[] F(Ent*, L, 0x20);
-                F(Ent*, L, 0x20) = nd;
-                done = 1;
-                F(int, L, 0x1c) = ncap;
-            }
-            ok = done != 0;
-        } else {
-            int cur = F(int, ar, 0xc);
-            int end = cur + extra * 0x18;
-            int got;
-            if ((unsigned)end < F(unsigned, ar, 0x14)) {
-                F(int, ar, 0xc) = end;
-                F(int, L, 8) = end;
-                F(int, L, 0xc) = F(int, ar, 0xc);
-                got = F(int, ar, 0) + cur;
-            } else
-                got = 0;
-            if (got == 0)
-                ok = 0;
-            else {
-                F(int, L, 0x1c) = F(int, L, 0x1c) + extra;
-                ok = 1;
+    bool Resize(int n)
+    {
+        E* nd = new E[n];
+        if (!nd) return false;
+        for (int i = 0; i < cap; i++) nd[i] = data[i];
+        if (data) operator delete[](data);
+        data = nd;
+        cap = n;
+        return true;
+    }
+    bool ExtendBy(int extra)
+    {
+        if (!Extend(extra * sizeof(E))) return false;
+        cap += extra;
+        return true;
+    }
+    E* Alloc(int n)
+    {
+        int extra = n + count - cap;
+        if (extra > 0) {
+            if (!pool) {
+                int add = grow;
+                while (add < extra) add += grow;
+                if (!Resize(cap + add)) return 0;
+            } else {
+                if (!ExtendBy(extra)) return 0;
             }
         }
+        E* d = data + count;
+        count += n;
+        return d;
     }
-    Ent* slot;
-    if (!ok)
-        slot = 0;
-    else {
-        int c = F(int, L, 0x18);
-        Ent* d = F(Ent*, L, 0x20);
-        F(int, L, 0x18) = c + 1;
-        slot = d + c;
+};
+struct Vtx { Vec3f pos; Vec3f normal; };
+struct O { char pad[0x10]; GP(ArenaArray<Vtx>) verts; };
+// Index of the vertex at pos in the vertex list, appended with its normal when it is new; -1 when there is no room.
+extern "C" int fn_80236EDC(O* o, Vec3f* pos, Vec3f* normal)
+{
+    int n = o->verts->count;
+    for (int i = 0; i < n; i++) {
+        Vec3f d = *pos - o->verts->At(i).pos;
+        if ((d * d).Ref().Sum() < 0.0001f) return i;
     }
-    if (!slot)
-        return -1;
-    slot->pos = *p;
-    slot->val = *q;
+    Vtx* v = o->verts->Alloc(1);
+    if (!v) return -1;
+    v->pos = *pos;
+    v->normal = *normal;
     return n;
 }

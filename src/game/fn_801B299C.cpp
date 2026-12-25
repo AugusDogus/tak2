@@ -1,76 +1,91 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_CMPVALS=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-#include "game/cross.h"
+#include "port/types.h"
+#include "math/vec.h"
 #include "game/vtab.h"
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
+{
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+}
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+// Matrix times column vector
+static inline Vec3f MulCol(const Mtx33& M, const Vec3f& v)
+{
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+static inline Vec3f operator*(float s, const Vec3f& v) { return Vec3f(v.x * s, v.y * s, v.z * s); }
+struct SurfacePair { F32 x0; F32 bounce; F32 slide; };
 extern "C" {
-extern F32 lbl_8037949C[]; extern F32 lbl_803794A0[];
-extern char lbl_803E02F4[]; extern char lbl_803D3C58[];
-void fn_802E7828(void*, float, float, Vec3f*, Vec3f*, int, int, int, int);
-char* fn_801B49FC(void*, int, int);
-void fn_801B6F38(F32*, Vec3f*, int, float); // in a1=6 a2=3
+extern char lbl_803E02F4[];
+extern char lbl_803D3C58[];
+void fn_802E7828(void*, float, float, const Vec3f*, const Vec3f*, int, int, U8, U8);
+SurfacePair* fn_801B49FC(void*, int, int);
+int fn_801B6F38(F32*, F32*, int, float);
+}
+// Symmetric 3x3 matrix, upper triangle: xx xy xz yy yz zz
+struct Sym33 {
+    F32 m[6];
+};
+// Report an impact: normal speed v, sliding velocity t
+static inline void Impact(float v, const Vec3f& t, const Vec3f* p, const Vec3f* n, int surface, int k, U8 mat, U8 other)
+{
+    fn_802E7828(lbl_803E02F4, v, t.Length(), p, n, surface, k, mat, other);
 }
 struct Body {
-    VS5(a) virtual int V5(); VS2(b) virtual Vec3f V8(Vec3f* p); VS2(e) virtual int V11(Vec3f* p, Vec3f* n, int k);
-    VS8(f) virtual void V20(F32* mass, Mtx33* i, Vec3f* x, Mtx33* r, Vec3f* y, Vec3f* z);
-    virtual void V21(Vec3f* a, Vec3f* b);
+    VS5(a)
+    virtual int Surface();                                    // V5
+    VS2(b)
+    virtual Vec3f VelocityAt(const Vec3f& p);                 // V8
+    VS2(c)
+    virtual int MaterialAt(const Vec3f& p, const Vec3f& n, int k);  // V11
+    VS8(d)
+    virtual void GetState(F32* mass, Mtx33* inertia, Vec3f* center, Mtx33* orient, Vec3f* vel, Vec3f* angVel);  // V20
+    virtual void SetVelocity(const Vec3f& vel, const Vec3f& angVel);  // V21
 };
-// Contact response for a body at point P (other body at Q) with contact normal N: applies the
-// normal/tangent impulse, updates the contact velocity and body angular state, spawns an effect.
-extern "C" void fn_801B299C(Body* a, Vec3f* P, Vec3f* Q, Vec3f* N, int flag) {   // a full int: only fn_802E7828 gets it narrowed (fn_801B49FC gets it as is)
+// Contact response at point p with normal n against a surface moving with velocity sv and material other.
+extern "C" void fn_801B299C(Body* o, const Vec3f& p, const Vec3f& sv, const Vec3f& n, int other)
+{
+    Vec3f center;
+    Vec3f vel;
+    Vec3f angVel;
+    Vec3f rel;
+    Vec3f pv;
+    Vec3f r;
+    Mtx33 orient;
+    Mtx33 inertia;
+    Sym33 s;
     float mass;
-    Mtx33 Mi;
-    Vec3f x8;
-    Mtx33 Mr;
-    Vec3f x18;
-    Vec3f x28;
-    a->V20(&mass, &Mi, &x8, &Mr, &x18, &x28);
-    Vec3f c0;
-    Vec3f pw;
-    Vec3f d2;
-    { Vec3f t0 = a->V8(P); c0 = t0; }
-    Vec3f d1 = x8 - *P;
-    {
-        Vec3f pwt(d1.x * Mr.m[0] + d1.y * Mr.m[1] + d1.z * Mr.m[2],
-                  d1.x * Mr.m[3] + d1.y * Mr.m[4] + d1.z * Mr.m[5],
-                  d1.x * Mr.m[6] + d1.y * Mr.m[7] + d1.z * Mr.m[8]);
-        pw = pwt;
-    }
-    { Vec3f d2t = c0 - *Q; d2 = d2t; }
-    Vec3f t = *N * d2;
-    float dn = t.Ref().Sum();
-    if (dn < lbl_8037949C[0]) {
-        int id = a->V11(P, N, -1);
-        Vec3f nn = *N * dn;
-        Vec3f tv = d2 - nn;
-        int who = a->V5();
-        float len = tv.Length();
-        fn_802E7828(lbl_803E02F4, -dn, len, P, N, who, 0, id & 0xff, flag & 0xff);
-        F32* el = (F32*)fn_801B49FC(lbl_803D3C58, id, flag);
-        Vec3f ft = d2 * el[2];
-        Vec3f nr = *N * ((el[1] - el[2]) * dn);
-        c0 = ft + nr + *Q;
-        Vec3f g = x28 * Mi;
-        Vec3f k = x18 - c0;
-        Vec3f kk;
-        kk.x = k.x * Mr.m[0] + k.y * Mr.m[1] + k.z * Mr.m[2];
-        kk.y = k.x * Mr.m[3] + k.y * Mr.m[4] + k.z * Mr.m[5];
-        kk.z = k.x * Mr.m[6] + k.y * Mr.m[7] + k.z * Mr.m[8];
-        Vec3f cr = Cross(pw, kk) * mass;
-        x28 = g + cr;
-        // parallel-axis shifted inertia, packed [xx xy xz yy yz zz]
-        float S[6];
-        float yz2 = pw.y * pw.y + pw.z * pw.z, xz2 = pw.x * pw.x + pw.z * pw.z, xy2 = pw.x * pw.x + pw.y * pw.y;
-        S[0] = Mi.m[0] + mass * yz2;
-        S[1] = Mi.m[1] - mass * pw.x * pw.y;
-        S[2] = Mi.m[2] - mass * pw.x * pw.z;
-        S[3] = Mi.m[4] + mass * xz2;
-        S[4] = Mi.m[5] - mass * pw.y * pw.z;
-        S[5] = Mi.m[8] + mass * xy2;
-        fn_801B6F38(S, &x28, 3, lbl_803794A0[0]);
-        Vec3f cr2 = Cross(pw, x28);
-        Vec3f q = cr2 * Mr;
-        Vec3f out = c0 - q;
-        a->V21(&out, &x28);
+    o->GetState(&mass, &inertia, &center, &orient, &vel, &angVel);
+    pv = o->VelocityAt(p);
+    r = MulCol(orient, center - p);
+    rel = pv - sv;
+    float vn = Dot(n, rel);
+    if (!(vn >= 0.0f)) {
+        int mat = o->MaterialAt(p, n, -1);
+        Vec3f t = rel - n * vn;
+        Impact(-vn, t, &p, &n, o->Surface(), 0, mat, other);
+        SurfacePair* sp = fn_801B49FC(lbl_803D3C58, mat, other);
+        pv = rel * sp->slide + n * ((sp->bounce - sp->slide) * vn) + sv;
+        angVel = angVel * inertia + mass * Cross(r, MulCol(orient, vel - pv));
+        s.m[0] = inertia.m[0] + mass * (r.y * r.y + r.z * r.z);
+        s.m[1] = inertia.m[1] - mass * r.x * r.y;
+        s.m[2] = inertia.m[2] - mass * r.x * r.z;
+        s.m[3] = inertia.m[4] + mass * (r.x * r.x + r.z * r.z);
+        s.m[4] = inertia.m[5] - mass * r.y * r.z;
+        s.m[5] = inertia.m[8] + mass * (r.x * r.x + r.y * r.y);
+        F32 x[3];
+        x[0] = angVel.x;
+        x[1] = angVel.y;
+        x[2] = angVel.z;
+        fn_801B6F38(s.m, x, 3, 0.0001f);
+        angVel.x = x[0];
+        angVel.y = x[1];
+        angVel.z = x[2];
+        o->SetVelocity(pv - Cross(r, angVel) * orient, angVel);
     }
 }

@@ -1,58 +1,64 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-struct Pmf { U32 w[2]; };                // a g++ 2.95 pointer to member (delta/index, function)
 extern "C" {
-extern char lbl_8036BF68[];              // vtable of the component
-extern char lbl_8036C088[], lbl_8036C070[];     // vtables of its state objects (first one, the other seven)
-extern char lbl_8036C058[];              // vtable of its animation-event handlers
-extern Pmf lbl_80360944, lbl_8036094C, lbl_80360954, lbl_8036095C, lbl_80360964, lbl_8036096C, lbl_80360974, lbl_8036097C;   // state methods
-extern Pmf lbl_80360984, lbl_8036099C, lbl_803609AC;        // event handler methods
-extern char lbl_8036098C[], lbl_803609A4[], lbl_803609B4[];   // event names
-void fn_80115048(void*, void*, const char*, int);           // in a2=4   register a named member handler on the player
-char* fn_80150AD4(char* s, char* owner, U32 arg);           // base component constructor
+extern char lbl_8036BF68[];                   // vtable of this component
+extern char lbl_8036C088[], lbl_8036C070[];   // vtables of the two state handler classes
+extern char lbl_8036C058[];                   // vtable of the animation event handlers
 }
-static inline void State(char* s, int off, char* vt, const Pmf* m)
+struct Player;
+struct State;
+typedef void (State::*Handler)();
+// functors bound to a member function of the state; the classes differ only in their vtable
+struct Functor {
+    GP(char) vt;
+    GP(State) owner;
+    Handler fn;
+};
+struct FunctorA : Functor { void Init(State* o, Handler f) { vt = lbl_8036C088; owner = o; fn = f; } };
+struct FunctorB : Functor { void Init(State* o, Handler f) { vt = lbl_8036C070; owner = o; fn = f; } };
+extern "C" void fn_80115048(void*, void*, const char*, int);   // register a named member handler on the player
+struct EventFunctor : Functor {
+    void Clear() { vt = lbl_8036C058; owner = 0; fn = 0; }
+    EventFunctor* Set(State* o, Handler f) { owner = o; fn = f; return this; }
+};
+struct State {
+    GP(Player) pl;
+    GP(char) vt;
+    char p8[0xec];
+    FunctorA onA;
+    FunctorB onB, onC, onD, onE, onF, onG, onH;
+    EventFunctor stroke, midDive, dive;
+    void A() asm("fn_80123E18");
+    void B() asm("fn_80182964");
+    void C() asm("fn_80182970");
+    void D() asm("fn_80123E8C");
+    void E() asm("fn_80123EF0");
+    void F() asm("fn_80124038");
+    void G() asm("fn_80124098");
+    void H() asm("fn_8012425C");
+    void I() asm("fn_80123F04");
+    void J() asm("fn_80123F80");
+    void K() asm("fn_80123F9C");
+};
+extern "C" State* fn_80150AD4(State*, char*, U32);   // base component constructor
+// Component constructor: base, vtable, eight state handlers bound to this and three animation event handlers,
+// which are registered on the player by name.
+extern "C" State* fn_801238AC(State* p, char* owner, U32 arg)
 {
-    F(GP(char), s, off) = vt;
-    F(U32, s, off + 8) = m->w[0];
-    F(U32, s, off + 0xc) = m->w[1];
-    F(GP(char), s, off + 4) = s;
-}
-static inline void Handler0(char* s, int off)
-{
-    F(GP(char), s, off) = lbl_8036C058;
-    F(S32, s, off + 4) = 0;
-    F(S32, s, off + 8) = 0;
-    F(S32, s, off + 0xc) = 0;
-}
-static inline void Bind(char* s, int off, const Pmf* m, const char* name)
-{
-    char* owner = F(GP(char), s, 0);
-    F(U32, s, off + 8) = m->w[0];
-    F(U32, s, off + 0xc) = m->w[1];
-    F(GP(char), s, off + 4) = s;
-    fn_80115048(owner, s + off, name, 0);
-}
-// Constructor of a player component (s) derived from the fn_80150AD4 base: eight state objects (s+0xf4..s+0x164,
-// each a vptr, the component and a member-function pointer) and three animation-event handlers (s+0x174..s+0x194),
-// which are then registered on the player by name. Returns s.
-extern "C" char* fn_801238AC(char* s, char* owner, U32 arg)
-{
-    fn_80150AD4(s, owner, arg);
-    F(GP(char), s, 4) = lbl_8036BF68;
-    State(s, 0xf4, lbl_8036C088, &lbl_80360944);
-    State(s, 0x104, lbl_8036C070, &lbl_8036094C);
-    State(s, 0x114, lbl_8036C070, &lbl_80360954);
-    State(s, 0x124, lbl_8036C070, &lbl_8036095C);
-    State(s, 0x134, lbl_8036C070, &lbl_80360964);
-    State(s, 0x144, lbl_8036C070, &lbl_8036096C);
-    State(s, 0x154, lbl_8036C070, &lbl_80360974);
-    State(s, 0x164, lbl_8036C070, &lbl_8036097C);
-    Handler0(s, 0x174);
-    Handler0(s, 0x184);
-    Handler0(s, 0x194);
-    Bind(s, 0x174, &lbl_80360984, lbl_8036098C);
-    Bind(s, 0x184, &lbl_8036099C, lbl_803609A4);
-    Bind(s, 0x194, &lbl_803609AC, lbl_803609B4);
-    return s;
+    fn_80150AD4(p, owner, arg);
+    p->vt = lbl_8036BF68;
+    p->onA.Init(p, &State::A);
+    p->onB.Init(p, &State::B);
+    p->onC.Init(p, &State::C);
+    p->onD.Init(p, &State::D);
+    p->onE.Init(p, &State::E);
+    p->onF.Init(p, &State::F);
+    p->onG.Init(p, &State::G);
+    p->onH.Init(p, &State::H);
+    p->stroke.Clear();
+    p->midDive.Clear();
+    p->dive.Clear();
+    fn_80115048(p->pl, p->stroke.Set(p, &State::I), "CompleteStroke", 0);
+    fn_80115048(p->pl, p->midDive.Set(p, &State::J), "MidDive", 0);
+    fn_80115048(p->pl, p->dive.Set(p, &State::K), "CompleteDive", 0);
+    return p;
 }

@@ -1,73 +1,63 @@
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+#include "port/types.h"
+#include "math/vec.h"
+struct Buf { char pad0[0x24]; S32 stride; char pad28[4]; GP(char) data; char pad30[0x10]; S32 normal; };
+struct Mesh { GP(Buf) buf; };
+struct Ref {
+    GP(Mesh) mesh; S32 index;
+    char* Pos() { return mesh->buf->data + index * mesh->buf->stride; }
+    char* Normal() { return mesh->buf->data + (index * mesh->buf->stride + mesh->buf->normal); }
+};
+struct Inst { GP(Ref) refs; char pad4[0x20]; };
+struct Model { char pad0[0x28]; U16 vertCount; char pad2a[8]; U16 meshCount; U16 root; };
+struct Lods { char pad0[0x1c]; U8 mask[1]; };
+struct Obj;
+typedef void (Obj::*Fold)(Vec3f*, int);
+struct Obj {
+    void Keep(Vec3f*, int) asm("fn_802B1670");
+    GP(void) vt; GP(Model) model; GP(void) owner; GP(Inst) inst; GP(Ref) refs; GP(Mesh) buffers;
+    char pad18[0x2c]; GP(Lods) lods; GP(void) view; U8 flags;
+};
 extern "C" {
-extern unsigned char lbl_804070F9[1], lbl_804070FA[1], lbl_804070FB[1], lbl_804070FF[1], lbl_80407101[1], lbl_80407102[1];
-extern unsigned lbl_803833B8[2];
-void fn_802C0C7C(void*);
-void fn_802C0E3C(void*);
+extern U8 lbl_804070F9, lbl_804070FA, lbl_804070FB, lbl_804070FF, lbl_80407101, lbl_80407102;
+void fn_802C0C7C(Mesh*);
+void fn_802C0E3C(Mesh*);
 int fn_80280BD0(void*, void*, int);
-void fn_8027BA84(void*);
-void fn_8027A6C0(void*, unsigned, float);
-void fn_80279F90(void*);
-void fn_8027A224(void*, float);
-void fn_8027BEB8(void*, int, void*, void*);
-void fn_8027C8FC(void*, int);
+void fn_8027BA84(Obj*);
+void fn_8027A6C0(Obj*, float, unsigned);
+void fn_80279F90(Obj*);
+void fn_8027A224(Obj*, float);
+void fn_8027BEB8(Obj*, int, void*, Fold);
+void fn_8027C8FC(Obj*, int);
 }
-extern "C" int fn_80279C40(char* o, float dt, int arg)
+extern "C" int fn_80279C40(Obj* o, float dt, int arg)
 {
-    for (unsigned i = 0; i < F(unsigned short, F(char*, o, 4), 0x32); i++)
-        fn_802C0C7C(F(char*, o, 0x14) + i * 4);
-    unsigned f = F(unsigned char, o, 0x4c);
-    unsigned mask;
-    int go = 1;
-    if (f & 1) {
-        mask = lbl_804070FB[0] | lbl_80407101[0] | lbl_80407102[0];
+    unsigned i;
+    for (i = 0; i < o->model->meshCount; i++) fn_802C0C7C(&o->buffers[i]);
+    U8 mask;
+    if (o->flags & 1) {
+        mask = lbl_804070FB | lbl_80407101 | lbl_80407102;
     } else {
-        char* P = F(char**, o, 0xc)[F(unsigned short, F(char*, o, 4), 0x34) * 9];
-        char* Q = F(char*, P, 0);
-        int idx = F(int, P, 4);
-        char* C = F(char*, Q, 0);
-        char* pos = F(char*, C, 0x2c) + idx * F(int, C, 0x24);
-        int r = fn_80280BD0(F(void*, o, 0x48), pos, arg);
-        mask = F(unsigned char, F(char*, o, 0x44) + 0x1c, r);
-        if (!(lbl_804070F9[0] & mask))
-            go = 0;
-        else {
-            f = F(unsigned char, o, 0x4c);
-            if (f & 2)
-                mask = (mask & ~(unsigned)lbl_804070FA[0]) | (lbl_804070FB[0] | lbl_80407101[0]);
+        mask = o->lods->mask[fn_80280BD0(o->view, o->inst[o->model->root].refs->Pos(), arg)];
+        if ((lbl_804070F9 & mask) && (o->flags & 2)) {
+            mask &= ~lbl_804070FA;
+            mask |= lbl_804070FB | lbl_80407101;
         }
     }
-    if (go && (lbl_804070F9[0] & mask)) {
-        if (f & 2)
-            fn_8027BA84(o);
-        if (lbl_804070FA[0] & mask)
-            fn_8027A6C0(o, mask, dt);
-        else if (lbl_804070FB[0] & mask)
-            fn_80279F90(o);
-        else
-            fn_8027A224(o, dt);
-        F(unsigned char, o, 0x4c) = 0;
+    if (lbl_804070F9 & mask) {
+        if (o->flags & 2) fn_8027BA84(o);
+        if (lbl_804070FA & mask) fn_8027A6C0(o, dt, mask);
+        else if (lbl_804070FB & mask) fn_80279F90(o);
+        else fn_8027A224(o, dt);
+        o->flags = 0;
     } else
-        F(unsigned char, o, 0x4c) = F(unsigned char, o, 0x4c) | 2;
-    if (lbl_80407101[0] & mask) {
-        for (unsigned i = 0; i < F(unsigned short, F(char*, o, 4), 0x28); i++) {
-            unsigned tmp[2];
-            tmp[0] = lbl_803833B8[0];
-            tmp[1] = lbl_803833B8[1];
-            char* P = F(char**, o, 0xc)[i * 9];
-            char* C = F(char*, F(char*, P, 0), 0);
-            char* pos = F(char*, C, 0x2c) + (F(int, P, 4) * F(int, C, 0x24) + F(int, C, 0x40));
-            fn_8027BEB8(o, i, pos, tmp);
+        o->flags |= 2;
+    if (lbl_80407101 & mask) {
+        for (i = 0; i < o->model->vertCount; i++) {
+            fn_8027BEB8(o, i, o->inst[i].refs->Normal(), &Obj::Keep);
         }
     }
-    if (lbl_80407102[0] & mask)
-        for (unsigned i = 0; i < F(unsigned short, F(char*, o, 4), 0x28); i++)
-            fn_8027C8FC(o, i);
-    for (unsigned i = 0; i < F(unsigned short, F(char*, o, 4), 0x32); i++)
-        fn_802C0E3C(F(char*, o, 0x14) + i * 4);
-    int ret = 0;
-    if (lbl_804070FA[0] & mask)
-        if (lbl_804070FF[0] & mask)
-            ret = 1;
-    return ret;
+    if (lbl_80407102 & mask)
+        for (i = 0; i < o->model->vertCount; i++) fn_8027C8FC(o, i);
+    for (i = 0; i < o->model->meshCount; i++) fn_802C0E3C(&o->buffers[i]);
+    return (lbl_804070FA & mask) && (lbl_804070FF & mask);
 }

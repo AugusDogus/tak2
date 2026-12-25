@@ -3,96 +3,73 @@
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_ARGS=a2=1
 #include "game/vtab.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Con { char pad[8]; VS1(a) virtual void Begin(); virtual void Dirty(int, int, int); };
+struct G { char pad[8]; VS1(a) virtual void Begin(); virtual void Dirty(int l, int t, int r, int b); };
+struct Rect { S32 l, t, r, b; };
+struct O {
+    char pad[0x58];
+    Rect r;
+    S32 cx, cy;
+    S32 i70, i74, tab;
+};
 extern "C" {
-extern GP(Con) lbl_80405914;
-extern char lbl_80384F44[];
-char* fn_802C644C(void*, int, int);
-int fn_802C60C0(void*, int);
+extern GP(G) lbl_80405914;
+char* fn_802C644C(O*, int, int);         // cell address
+int fn_802C60C0(O*, int);                // scroll
 }
-extern "C" int fn_802C5B94(char* o, const char* s, int wrap, int attr)
+static inline void Dirty(int l, int t, int r, int b) { if (lbl_80405914) lbl_80405914->Dirty(l, t, r, b); }
+struct Con : O {
+    int NewLine(int left, int last)
+    {
+        cx = left;
+        if (cy == last) return fn_802C60C0(this, 1);
+        cy++;
+        return 1;
+    }
+    void Put(const char* s, int n, int attr)
+    {
+        char* p = fn_802C644C(this, cx, cy);
+        signed char a = attr;
+        do {
+            p[0] = *s++;
+            p[1] = a;
+            p += 2;
+        } while (--n > 0);
+        cx++;
+    }
+};
+extern "C" int fn_802C5B94(Con* o, const char* s, int wrap, int attr)
 {
-    if (F(int, o, 0x74) == 0)
-        return 0;
-    int rows = F(int, o, 0x64) - 1;
-    int left = F(int, o, 0x58);
-    int right = F(int, o, 0x60);
-    if (lbl_80405914)
-        lbl_80405914->Begin();
-    int pcol = F(int, o, 0x68);
-    int prow = F(int, o, 0x6c);
-    while (*s) {
-        int c = (signed char)*s;
-        if (c == 0xd) {
-            F(int, o, 0x68) = left;
-        } else if (c == 0xa) {
-            int row = F(int, o, 0x6c);
-            F(int, o, 0x68) = left;
-            if (row == rows) {
-                if (!fn_802C60C0(o, 1))
-                    break;
-            } else
-                F(int, o, 0x6c) = row + 1;
-        } else if (c == 9) {
-            int n = 1;
-            if (0 < F(int, o, 0x78) && F(int, o, 0x68) < right) {
-                for (;;) {
-                    char* cell = fn_802C644C(o, F(int, o, 0x68), F(int, o, 0x6c));
-                    cell[0] = lbl_80384F44[0];
-                    cell[1] = (signed char)attr;
-                    F(int, o, 0x68) = F(int, o, 0x68) + 1;
-                    if (F(int, o, 0x68) == right && wrap) {
-                        int row = F(int, o, 0x6c);
-                        F(int, o, 0x68) = left;
-                        int r;
-                        if (row == rows)
-                            r = fn_802C60C0(o, 1);
-                        else {
-                            F(int, o, 0x6c) = row + 1;
-                            r = 1;
-                        }
-                        if (!r)
-                            break;
-                    }
-                    int t = n;
-                    n++;
-                    if (t >= F(int, o, 0x78))
-                        break;
-                    if (F(int, o, 0x68) >= right)
-                        break;
+    if (!o->i74) return 0;
+    int last = o->r.b - 1;
+    int left = o->r.l;
+    int right = o->r.r;
+    if (lbl_80405914) lbl_80405914->Begin();
+    int col = o->cx;
+    int row = o->cy;
+    for (; *s; s++) {
+        signed char c = *s;
+        if (c == '\r') {
+            o->cx = left;
+        } else if (c == '\n') {
+            if (!o->NewLine(left, last)) break;
+        } else if (c == '\t') {
+            for (int i = 0; i++ < o->tab && o->cx < right;) {
+                o->Put(" ", 1, attr);
+                if (o->cx == right && wrap) {
+                    if (!o->NewLine(left, last)) break;
                 }
             }
-        } else {
-            if (F(int, o, 0x68) < right) {
-                char* cell = fn_802C644C(o, F(int, o, 0x68), F(int, o, 0x6c));
-                cell[0] = *s;
-                cell[1] = (signed char)attr;
-                F(int, o, 0x68) = F(int, o, 0x68) + 1;
-                if (F(int, o, 0x68) == right && wrap) {
-                    int row = F(int, o, 0x6c);
-                    F(int, o, 0x68) = left;
-                    int r;
-                    if (row == rows)
-                        r = fn_802C60C0(o, 1);
-                    else {
-                        F(int, o, 0x6c) = row + 1;
-                        r = 1;
-                    }
-                    if (!r)
-                        break;
-                }
+        } else if (o->cx < right) {
+            o->Put(s, 1, attr);
+            if (o->cx == right && wrap) {
+                if (!o->NewLine(left, last)) break;
             }
         }
-        s++;
     }
-    int row = F(int, o, 0x6c);
-    if (prow == row) {
-        if (lbl_80405914)
-            lbl_80405914->Dirty(pcol, row, F(int, o, 0x68));
+    if (row == o->cy) {
+        Dirty(col, o->cy, o->cx, o->cy);
     } else {
-        if (lbl_80405914)
-            lbl_80405914->Dirty(0, prow, 0x50);
+        Dirty(0, row, 0x50, o->cy);
     }
     return 1;
 }

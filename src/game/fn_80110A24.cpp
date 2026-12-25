@@ -1,3 +1,22 @@
 #include "port/types.h"
-struct V3 { F32 x, y, z; V3 operator+(const V3& o) const { V3 r; r.x = x + o.x; r.y = y + o.y; r.z = z + o.z; return r; } };
-extern "C" float fn_80110A24(char* p) { V3 a = *(V3*)(p + 0x334) + *(V3*)(p + 0x13c); V3 b = *(V3*)(p + 0x334) + *(V3*)(p + 0x148); return PORT_F(F32, p, 0x338) - a.y; }
+#include "math/vec.h"
+static inline float Y(const Vec3f& v) { return v.y; }
+// local bounding box, moved to a world position by At
+struct Box {
+    Vec3f lo, hi;
+    void At(const Vec3f& p, Vec3f& a, Vec3f& b) const { a = p + lo; b = p + hi; }
+};
+struct Rider {
+    char p0[0x13c];
+    Box box;                             // +0x13c
+    char p154[0x334 - 0x154];
+    Vec3f pos;                           // +0x334
+    void Bounds(Vec3f& a, Vec3f& b) const { const Box& c = box; c.At(pos, a, b); }
+};
+// Height of the point +0x334 above the bottom of the bounding box placed there.
+extern "C" float fn_80110A24(Rider* p)
+{
+    Vec3f a, b;
+    p->Bounds(a, b);
+    return Y(p->pos) - Y(a);
+}

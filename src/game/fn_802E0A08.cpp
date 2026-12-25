@@ -1,92 +1,109 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 // ppcdiff-run: PPC_RET=fn_802E4EA4=1 PPC_FEWVALS=2
 // ppcdiff-run: PPC_CMPVALS=1
+#include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct TexSet;
+struct BlockTex {                        // 0x28
+    U16 tex;
+    U8 b2, b3, b4, b5, b6, b7;
+    char pad[0x20];
+};
+#define BLOCK_SIZE 0xf6                  // without the tail padding
+struct Block {
+    S32 id;
+    U8 n;
+    char pad5;
+    BlockTex tex[6];
+};
+struct Layer {                           // 0x60
+    S32 type;
+    S32 kind;
+    F32 su, sv;
+    char pad10[0x48 - 0x10];
+    Vec3f axis;                          // +0x48, or a range: x low, y high, z = 0.5 / (high - low)
+    Vec3f dir;                           // +0x54
+};
+struct LayerDesc {                       // 0x34
+    S32 tex, i4, i8, ic, i10;
+    F32 su, sv;
+    S32 type;
+    Vec3f dir;
+    F32 lo, hi;
+};
+struct Decal {
+    char pad[0x44];
+    S32 i44;
+    GP(char) texs;                       // +0x48
+    char pad4c[0x11c - 0x4c];
+    GP(Block) block;                     // +0x11c
+    S32 n;                               // +0x120
+    Layer layers[6];                     // +0x124
+    S32 i364, i368, i36c;
+};
 extern "C" {
 void* memset(void*, int, unsigned);
-extern const F32 lbl_8038A030[];
-extern const F32 lbl_8038A034[];
-extern char lbl_8038A028[];
-void* fn_801BA0CC(int, int);
-int fn_80273AA0(void*, int, int);
-int fn_80274F60(int, void*, int, int);
-unsigned short fn_802B7F44(int, int);
-int fn_802E4EA4(void*, int);
+void* fn_801BA0CC(int size, int align);
+TexSet* fn_80273AA0(void*, int, int);
+char* fn_80274F60(int, const char*, TexSet*, int);   // find entry
+unsigned short fn_802B7F44(char*, int);  // texture id of entry
+int fn_802E4EA4(Decal*, int);
 }
-extern "C" int fn_802E0A08(char* o, S32* a, void* b, int n, char* c)
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+// Set up the texture layers of a decal from n descriptions; 0 if the texture set is missing.
+extern "C" int fn_802E0A08(Decal* o, S32* id, void* set, int n, LayerDesc* d)
 {
-    char* buf = (char*)fn_801BA0CC(0xf6, 8);
-    F(char*, o, 0x11c) = buf;
-    memset(buf, 0, 0xf6);
-    F(int, o, 0x120) = 0;
-    F(int, F(char*, o, 0x11c), 0) = *a;
-    F(int, o, 0x368) = 0;
-    if (!b)
-        return 1;
-    int t = fn_80273AA0(b, 0, 0);
-    if (!t)
-        return 0;
-    int h = fn_80274F60(0x82, lbl_8038A028, t, 0);
-    F(int, o, 0x48) = h;
-    if (!h)
-        return 0;
-    F(char, F(char*, o, 0x11c), 4) = n;
-    F(int, o, 0x120) = n;
-    float one = lbl_8038A030[0];
-    float k34 = lbl_8038A034[0];
-    char* E = c;
-    for (int i = 0, r25 = 0, r26 = 0; i < n; i++, E += 0x34, r25 += 0x28, r26 += 0x60) {
-        F(unsigned short, F(char*, o, 0x11c) + 6, r25) = fn_802B7F44(F(int, o, 0x48), F(int, E, 0));
-        F(char, F(char*, o, 0x11c) + r25, 8) = F(char, E, 7);
-        F(char, F(char*, o, 0x11c) + r25, 9) = F(char, E, 0xb);
-        F(char, F(char*, o, 0x11c) + r25, 0xa) = 1;
-        F(char, F(char*, o, 0x11c) + r25, 0xb) = 1;
-        F(char, F(char*, o, 0x11c) + r25, 0xc) = F(char, E, 0xf);
-        F(char, F(char*, o, 0x11c) + r25, 0xd) = F(char, E, 0x13);
-        if (i >= F(int, o, 0x44)) {
-            F(char, F(char*, o, 0x11c) + r25, 0xa) = 0;
-            F(char, F(char*, o, 0x11c) + r25, 0xb) = 0;
-        }
-        char* ent = o + r26;
-        F(float, ent, 0x12c) = F(float, E, 0x14);
-        F(float, ent, 0x130) = F(float, E, 0x18);
-        int type = F(int, E, 0x1c);
-        F(int, ent, 0x124) = type;
-        int kind = fn_802E4EA4(o, type);
-        F(int, ent, 0x128) = kind;
-        if (kind == 1) {
-            F(int, o, 0x364) = 1;
-            F(int, o, 0x368) = 1;
-            if (F(int, ent, 0x124) != 2) {
-                Vec3f v = F(Vec3f, E, 0x20);
-                F(Vec3f, ent, 0x178) = v;
-                Vec3f w = F(Vec3f, ent, 0x178);
-                float len = w.Length();
-                Vec3f nv = w * (one / len);
-                F(Vec3f, ent, 0x16c) = nv;
-                F(Vec3f, ent, 0x178) = nv;
+    o->block = (Block*)fn_801BA0CC(BLOCK_SIZE, 8);
+    memset(o->block, 0, BLOCK_SIZE);
+    o->n = 0;
+    o->block->id = *id;
+    o->i368 = 0;
+    if (set) {
+        TexSet* t = fn_80273AA0(set, 0, 0);
+        if (!t) return 0;
+        o->texs = fn_80274F60(0x82, "1000", t, 0);
+        if (!o->texs) return 0;
+        o->block->n = n;
+        o->n = n;
+        for (int i = 0; i < n; i++) {
+            o->block->tex[i].tex = fn_802B7F44(o->texs, d[i].tex);
+            o->block->tex[i].b2 = d[i].i4;
+            o->block->tex[i].b3 = d[i].i8;
+            o->block->tex[i].b4 = 1;
+            o->block->tex[i].b5 = 1;
+            o->block->tex[i].b6 = d[i].ic;
+            o->block->tex[i].b7 = d[i].i10;
+            if (i >= o->i44) {
+                o->block->tex[i].b4 = 0;
+                o->block->tex[i].b5 = 0;
             }
-        } else if (kind == 2) {
-            F(float, ent, 0x16c) = F(float, E, 0x2c);
-            F(float, ent, 0x170) = F(float, E, 0x30);
-            float d = F(float, E, 0x30) - F(float, ent, 0x16c);
-            F(float, ent, 0x174) = k34 / d;
-        } else if (F(int, ent, 0x124) == 6) {
-            F(float, ent, 0x16c) = F(float, E, 0x2c);
-            F(float, ent, 0x170) = F(float, E, 0x30);
-        } else if (F(int, ent, 0x124) == 7) {
-            F(int, o, 0x364) = 1;
-            F(int, o, 0x36c) = 1;
-            Vec3f v = F(Vec3f, E, 0x20);
-            F(Vec3f, ent, 0x178) = v;
-            Vec3f w = F(Vec3f, ent, 0x178);
-            float len = w.Length();
-            Vec3f nv = w * (one / len);
-            F(Vec3f, ent, 0x178) = nv;
-            F(Vec3f, ent, 0x16c) = F(Vec3f, ent, 0x178);
+            o->layers[i].su = d[i].su;
+            o->layers[i].sv = d[i].sv;
+            o->layers[i].type = d[i].type;
+            o->layers[i].kind = fn_802E4EA4(o, o->layers[i].type);
+            if (o->layers[i].kind == 1) {
+                o->i368 = 1;
+                o->i364 = 1;
+                if (o->layers[i].type != 2) {
+                    o->layers[i].dir = d[i].dir;
+                    NormFast(o->layers[i].dir);
+                    o->layers[i].axis = o->layers[i].dir;
+                }
+            } else if (o->layers[i].kind == 2) {
+                o->layers[i].axis.x = d[i].lo;
+                o->layers[i].axis.y = d[i].hi;
+                o->layers[i].axis.z = 0.5f / (o->layers[i].axis.y - o->layers[i].axis.x);
+            } else if (o->layers[i].type == 6) {
+                o->layers[i].axis.x = d[i].lo;
+                o->layers[i].axis.y = d[i].hi;
+            } else if (o->layers[i].type == 7) {
+                o->i36c = 1;
+                o->i364 = 1;
+                o->layers[i].dir = d[i].dir;
+                NormFast(o->layers[i].dir);
+                o->layers[i].axis = o->layers[i].dir;
+            }
         }
     }
     return 1;

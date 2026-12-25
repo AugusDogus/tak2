@@ -48,98 +48,94 @@
 // ppcdiff-run: PPC_ARGS=f1=0.016 PPC_POKE=a1+0x470=0x41200000,a1+0x46c=0x40a00000,a1+0x458=0x3f800000,a1+0x468=0x3f800000,a1+0x460=0x40000000,a1+0x464=0x3f800000,a1+0x41c=0,a1+0x478=1,a1+0x474=0,a1+0x424=5,a1+0x420=0,a1+0x448=0,a1+0x45c=0,a1+0x38=0x40000000 PPC_RET=fn_802936D0=1
 // ppcdiff-run: PPC_ARGS=f1=0.5 PPC_POKE=a1+0x470=0x41200000,a1+0x46c=0x40a00000,a1+0x458=0x3f800000,a1+0x468=0x3f800000,a1+0x460=0x40000000,a1+0x464=0x3f800000,a1+0x41c=1,a1+0x478=0,a1+0x474=0,a1+0x424=5,a1+0x420=6,a1+0x448=7,a1+0x45c=0x40400000,a1+0x38=0x40e00000 PPC_RET=fn_802936D0=0 PPC_FEWVALS=3
 // ppcdiff-run: PPC_ARGS=f1=0.5 PPC_POKE=a1+0x470=0x41200000,a1+0x46c=0x40a00000,a1+0x458=0x3f800000,a1+0x468=0x3f800000,a1+0x460=0x40000000,a1+0x464=0x3f800000,a1+0x41c=1,a1+0x478=3,a1+0x474=0x40000000,a1+0x424=5,a1+0x420=0,a1+0x448=7,a1+0x45c=0,a1+0x38=0x40e00000 PPC_RET=fn_802936D0=1
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+#include "math/vec.h"
 extern "C" {
-extern char lbl_8035B3A4[];              // rising sound name
-void fn_801C0BD0(char*, char*, char*, float, float);   // looping sound on an object (handle out)
-void fn_801C0E70(char*);                 // stop a sound handle
-void fn_802935D0(void*);                 // start an effect
-void fn_80293654(void*);                 // stop an effect
-int fn_802936D0(void*);                  // is an effect running
+int fn_801C0BD0(const char*, char*, float, float, S32*);   // looping sound on an object (handle out)
+void fn_801C0E70(S32*);                  // stop a sound handle
+int fn_802935D0(S32);                    // start an effect
+int fn_80293654(S32);                    // stop an effect
+int fn_802936D0(S32);                    // is an effect running
 }
-static inline void EffectOff(char* s, int off)
+struct Geyser {
+    char p0[0x34];
+    Vec3f pos;
+    char p40[0x41c - 0x40];
+    S32 active;
+    S32 splash, steam;       // effects: top and base
+    char p428[0x448 - 0x428];
+    S32 sound;
+    char p44c[0x458 - 0x44c];
+    F32 bottomTime;
+    F32 speed, maxSpeed, accel;
+    F32 topTime;
+    F32 height;
+    F32 top;
+    F32 timer;
+    S32 phase;
+
+    void EffectOff(S32& fx) { if (fx && fn_802936D0(fx)) fn_80293654(fx); }
+    void EffectOn(S32& fx) { if (fx && !fn_802936D0(fx)) fn_802935D0(fx); }
+    void Accelerate(float dt) { if (!(speed >= maxSpeed)) speed += accel * dt; else speed = maxSpeed; }
+};
+// Rising platform cycle (height pos.y between `top` and `top - height`; phase clock `timer`): 0 waits at the bottom
+// with sound and both effects off, 1 rises with the sound and effects on, 2 waits at the top with the first effect
+// off, 3 sinks. An inactive platform is held at the bottom in phase 0.
+extern "C" void fn_800AD1FC(Geyser* o, float dt)
 {
-    if (F(GP(void), s, off) != 0 && fn_802936D0(F(GP(void), s, off)) != 0)
-        fn_80293654(F(GP(void), s, off));
-}
-static inline void EffectOn(char* s, int off)
-{
-    if (F(GP(void), s, off) != 0 && fn_802936D0(F(GP(void), s, off)) == 0)
-        fn_802935D0(F(GP(void), s, off));
-}
-static inline void Accelerate(char* s, float dt)
-{
-    float v = F(F32, s, 0x45c);
-    float nv = F(F32, s, 0x460);
-    if (!OGe(v, nv))
-        nv = F(F32, s, 0x464) * dt + v;
-    F(F32, s, 0x45c) = nv;
-}
-// Rising platform cycle (s; height s+0x38 between top s+0x470 and top - s+0x46c; phase s+0x478, phase clock
-// s+0x474): 0 waits at the bottom (s+0x458) with sound and both effects off, 1 rises (accelerating by s+0x464 up to
-// s+0x460) with the sound and effects on, 2 waits at the top (s+0x468) with the first effect off, 3 sinks. An
-// inactive platform (s+0x41c clear) is held at the bottom in phase 0.
-extern "C" void fn_800AD1FC(char* s, float dt)
-{
-    F(F32, s, 0x474) = F(F32, s, 0x474) + dt;
-    if (F(S32, s, 0x41c) == 0) {
-        F(S32, s, 0x478) = 0;
-        F(F32, s, 0x38) = F(F32, s, 0x470) - F(F32, s, 0x46c);
-        F(F32, s, 0x474) = 0.0f;
+    o->timer += dt;
+    if (!o->active) {
+        o->phase = 0;
+        o->pos.y = o->top - o->height;
+        o->timer = 0.0f;
     }
-    switch (F(S32, s, 0x478)) {
+    switch (o->phase) {
     case 0:
-        fn_801C0E70(s + 0x448);
-        EffectOff(s, 0x424);
-        EffectOff(s, 0x420);
-        if (!OLt(F(F32, s, 0x474), F(F32, s, 0x458))) {
-            F(S32, s, 0x478) = 1;
-            F(F32, s, 0x45c) = 0.0f;
-            F(F32, s, 0x474) = 0.0f;
+        fn_801C0E70(&o->sound);
+        o->EffectOff(o->steam);
+        o->EffectOff(o->splash);
+        if (o->timer >= o->bottomTime) {
+            o->phase = 1;
+            o->timer = 0.0f;
+            o->speed = 0.0f;
         }
         break;
     case 1: {
-        if (F(S32, s, 0x448) == 0)
-            fn_801C0BD0(lbl_8035B3A4, s, s + 0x448, 1.0f, 0.0f);
-        EffectOn(s, 0x424);
-        EffectOn(s, 0x420);
-        Accelerate(s, dt);
-        float top = F(F32, s, 0x470);
-        float y = F(F32, s, 0x38);
-        if (!OGe(y, top)) {
-            F(F32, s, 0x38) = F(F32, s, 0x45c) * dt + y;
+        if (!o->sound)
+            fn_801C0BD0("wtrgeyser1_L", (char*)o, 1.0f, 0.0f, &o->sound);
+        o->EffectOn(o->steam);
+        o->EffectOn(o->splash);
+        o->Accelerate(dt);
+        Vec3f& pos = o->pos;
+        if (!(pos.y >= o->top)) {
+            pos.y += o->speed * dt;
         } else {
-            F(S32, s, 0x478) = 2;
-            F(F32, s, 0x38) = top;
-            F(F32, s, 0x474) = 0.0f;
+            o->phase = 2;
+            pos.y = o->top;
+            o->timer = 0.0f;
         }
         break;
     }
     case 2:
-        EffectOff(s, 0x424);
-        if (!OLt(F(F32, s, 0x474), F(F32, s, 0x468))) {
-            F(S32, s, 0x478) = 3;
-            F(F32, s, 0x45c) = 0.0f;
-            F(F32, s, 0x474) = 0.0f;
+        o->EffectOff(o->steam);
+        if (o->timer >= o->topTime) {
+            o->phase = 3;
+            o->timer = 0.0f;
+            o->speed = 0.0f;
         }
         break;
     case 3: {
-        Accelerate(s, dt);
-        float bottom = F(F32, s, 0x470) - F(F32, s, 0x46c);
-        float y = F(F32, s, 0x38);
-        if (!OLe(y, bottom)) {
-            volatile float step = F(F32, s, 0x45c) * dt;
-            F(F32, s, 0x38) = y - step;
+        o->Accelerate(dt);
+        Vec3f& pos = o->pos;
+        float bottom = o->top - o->height;
+        if (!(pos.y <= bottom)) {
+            pos.y -= o->speed * dt;
         } else {
-            F(S32, s, 0x478) = 0;
-            F(F32, s, 0x38) = bottom;
-            F(F32, s, 0x474) = 0.0f;
+            o->phase = 0;
+            pos.y = bottom;
+            o->timer = 0.0f;
         }
         break;
     }
-    default:
-        break;
     }
 }

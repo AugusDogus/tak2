@@ -1,97 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern GP(char) lbl_80404F64;            // game globals
-extern GP(char) lbl_80404EDC;            // HUD
-extern char lbl_803D5340[];              // message hub
-int fn_8011A0B8(char*, int);             // is the inventory slot unlocked
-int fn_8011A670(int);                    // power id of inventory slot i
-void fn_801CA8D4(void*, int, void*, void*);
-void fn_801161BC(char*, int);
-void fn_801187FC(char*, int, int, int, int, int);
-void fn_80117BD8(char*, int, int);
-void fn_8005559C(char*, int, int, float);   // button hint
-}
-static inline void Hint(S32 id) { fn_8005559C(lbl_80404EDC + 0x516c, id, 1, 3.0f); }
-// Select power `id` (with variant mask) on the player's power set p. Fails (0) when the power has no charges left
-// (count p+0x18 + id * 12, variant bits next to it) or its inventory slot is locked. Unless `keep`, the charge of
-// the power being left is returned when its table flag 2 is set; the new power's charge is taken. Then the change is
-// announced (message 0x20101 except in level 0x17), the player plays the switch animation, and powers 9..12 show
-// their button hints (power 10 also starts its effect).
-extern "C" S32 fn_8011C2E0(char* p, S32 id, U32 mask, S32 keep)
-{
-    if (id == F(S32, p, 0x1b8) && (mask == 0 || mask == F(U32, p, 0x1bc)))
-        return 1;
-    if (id != 0) {
-        bool ok = false;
-        if (!OLe(F(F32, p, 0x18 + id * 0xc), 0.0f) && (mask == 0 || (F(U32, p, 0x1c + id * 0xc) & mask) != 0))
-            ok = true;
-        if (!ok)
-            return 0;
-    }
-    if (id != F(S32, p, 0x1b8)) {
-        if (id == 0) {
-            if (!fn_8011A0B8(F(GP(char), p, 0x21c) + 0x5fe0, 0))
-                return 0;
-        } else {
-            S32 i;
-            for (i = 0; i <= 0x10; i++) {
-                if (fn_8011A670(i) == id) {
-                    if (!fn_8011A0B8(F(GP(char), p, 0x21c) + 0x5fe0, i))
-                        return 0;
-                    break;
-                }
-            }
-            if (i == 0x11)
-                return 0;
-        }
-    }
-    if (keep == 0) {
-        S32 cur = F(S32, p, 0x1b8);
-        if (F(U32, F(GP(char), p, 0x1a4), cur * 0xd0) & 2) {
-            F(F32, p, 0x18 + cur * 0xc) = F(F32, p, 0x18 + cur * 0xc) + 1.0f;
-            S32 c2 = F(S32, p, 0x1b8);
-            F(U32, p, 0x1c + c2 * 0xc) = F(U32, p, 0x1c + c2 * 0xc) | F(U32, p, 0x1bc);
-        }
-    }
-    if (id != 0) {
-        F(F32, p, 0x18 + id * 0xc) = F(F32, p, 0x18 + id * 0xc) - 1.0f;
-        F(U32, p, 0x1c + id * 0xc) = F(U32, p, 0x1c + id * 0xc) & ~mask;
-    }
-    F(S32, p, 0x1b8) = id;
-    F(U32, p, 0x1bc) = mask;
-    if (F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4) != 0x17)
-        fn_801CA8D4(lbl_803D5340, 0x20101, p + 0x1b8, p);
-    fn_801161BC(F(GP(char), p, 0x21c), 0);
-    {
-        char* pl = F(GP(char), p, 0x21c);
-        if (F(S32, pl, 0x32c) == 7)
-            fn_801187FC(pl, 0x600, 1, 1, 0, 1);
-        else
-            fn_801187FC(pl, 0x100, 1, 1, 0, 1);
-    }
-    switch (F(U32, p, 0x1b8)) {
-    case 9:
-        Hint(0x41);
-        break;
-    case 0xa:
-        fn_80117BD8(F(GP(char), p, 0x21c), 0x3e8001d, 0x2524);
-        F(S32, F(GP(char), p, 0x21c), 0x364) = 1;
-        Hint(0x3f);
-        break;
-    case 0xb:
-        if (!(F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4) == 0x22 && OLe(F(F32, F(GP(char), p, 0x21c), 0x21c), 1.0f)))
-            Hint(0x40);
-        break;
-    case 0xc:
-        Hint(0x42);
-        break;
-    default:
-        break;
-    }
-    return 1;
-}
 // ppcdiff-run: PPC_RETSEQ=fn_8011A670=0/77/77/77/77/77/77/77/77/77/77/77/77/77/77/77/77 PPC_RET=fn_8011A0B8=0 PPC_ARGS=a1=0x92500000,a2=0,a3=0,a4=0 PPC_POKE=a1+0x1b8=2,a1+0x1bc=0,a1+0x21c=0x92600000,a1+0x1a4=0x92610000,0x80404F64=0x92700000,0x927003a0=0x92710000,0x92710004=5,0x80404EDC=0x92800000,0x9260032c=7,0x9260021c=0x3f000000,a1+0x18=0x40000000,a1+0x1c=12,0x92610000=3,a1+0x24=0x3f800000,a1+0x28=0,0x926100d0=3,a1+0x30=0x40400000,a1+0x34=4,0x926101a0=3,a1+0x3c=0x3f800000,a1+0x40=12,0x92610270=3,a1+0x48=0x3f800000,a1+0x4c=0,0x92610340=3,a1+0x54=0x3f800000,a1+0x58=0,0x92610410=0,a1+0x60=0x00000000,a1+0x64=4,0x926104e0=0,a1+0x6c=0x3f800000,a1+0x70=0,0x926105b0=2,a1+0x78=0x3f800000,a1+0x7c=0,0x92610680=0,a1+0x84=0x00000000,a1+0x88=12,0x92610750=2,a1+0x90=0x40400000,a1+0x94=0,0x92610820=3,a1+0x9c=0x3f800000,a1+0xa0=0,0x926108f0=2,a1+0xa8=0x00000000,a1+0xac=0,0x926109c0=3,a1+0xb4=0x3f800000,a1+0xb8=4,0x92610a90=0
 // ppcdiff-run: PPC_RETSEQ=fn_8011A670=77/77/77/77/77/77/77/77/77/77/77/77/77/77/77/77/3 PPC_RET=fn_8011A0B8=1 PPC_ARGS=a1=0x92500000,a2=3,a3=0,a4=1 PPC_POKE=a1+0x1b8=2,a1+0x1bc=8,a1+0x21c=0x92600000,a1+0x1a4=0x92610000,0x80404F64=0x92700000,0x927003a0=0x92710000,0x92710004=0x17,0x80404EDC=0x92800000,0x9260032c=7,0x9260021c=0x3f000000,a1+0x18=0x3f800000,a1+0x1c=12,0x92610000=0,a1+0x24=0x00000000,a1+0x28=4,0x926100d0=0,a1+0x30=0x40400000,a1+0x34=4,0x926101a0=3,a1+0x3c=0x3f800000,a1+0x40=4,0x92610270=0,a1+0x48=0x40400000,a1+0x4c=4,0x92610340=3,a1+0x54=0x00000000,a1+0x58=12,0x92610410=2,a1+0x60=0x40400000,a1+0x64=0,0x926104e0=0,a1+0x6c=0x40400000,a1+0x70=0,0x926105b0=0,a1+0x78=0x3f800000,a1+0x7c=0,0x92610680=2,a1+0x84=0x40400000,a1+0x88=4,0x92610750=0,a1+0x90=0x40400000,a1+0x94=4,0x92610820=0,a1+0x9c=0x3f800000,a1+0xa0=12,0x926108f0=3,a1+0xa8=0x00000000,a1+0xac=12,0x926109c0=3,a1+0xb4=0x00000000,a1+0xb8=4,0x92610a90=3
 // ppcdiff-run: PPC_RETSEQ=fn_8011A670=77/77/77/77/77/77/77/77/77/77/77/77/77/77/77/77/77 PPC_RET=fn_8011A0B8=1 PPC_ARGS=a1=0x92500000,a2=9,a3=0,a4=0 PPC_POKE=a1+0x1b8=0,a1+0x1bc=4,a1+0x21c=0x92600000,a1+0x1a4=0x92610000,0x80404F64=0x92700000,0x927003a0=0x92710000,0x92710004=0x22,0x80404EDC=0x92800000,0x9260032c=7,0x9260021c=0x3f000000,a1+0x18=0x3f800000,a1+0x1c=4,0x92610000=0,a1+0x24=0x3f800000,a1+0x28=4,0x926100d0=3,a1+0x30=0x40400000,a1+0x34=0,0x926101a0=2,a1+0x3c=0x3f800000,a1+0x40=12,0x92610270=3,a1+0x48=0x40400000,a1+0x4c=12,0x92610340=0,a1+0x54=0x40400000,a1+0x58=12,0x92610410=0,a1+0x60=0x40400000,a1+0x64=4,0x926104e0=0,a1+0x6c=0x00000000,a1+0x70=12,0x926105b0=0,a1+0x78=0x3f800000,a1+0x7c=4,0x92610680=3,a1+0x84=0x00000000,a1+0x88=4,0x92610750=3,a1+0x90=0x40400000,a1+0x94=0,0x92610820=2,a1+0x9c=0x00000000,a1+0xa0=4,0x926108f0=0,a1+0xa8=0x40400000,a1+0xac=4,0x926109c0=3,a1+0xb4=0x3f800000,a1+0xb8=4,0x92610a90=3
@@ -156,3 +62,93 @@ extern "C" S32 fn_8011C2E0(char* p, S32 id, U32 mask, S32 keep)
 // ppcdiff-run: PPC_RETSEQ=fn_8011A670=77/77/77/12/77/77/77/77/77/77/77/77/77/77/77/77/77 PPC_RET=fn_8011A0B8=0 PPC_ARGS=a1=0x92500000,a2=12,a3=0,a4=0 PPC_POKE=a1+0x1b8=12,a1+0x1bc=4,a1+0x21c=0x92600000,a1+0x1a4=0x92610000,0x80404F64=0x92700000,0x927003a0=0x92710000,0x92710004=5,0x80404EDC=0x92800000,0x9260032c=1,0x9260021c=0x40000000,a1+0x18=0x3f800000,a1+0x1c=0,0x92610000=2,a1+0x24=0x00000000,a1+0x28=0,0x926100d0=0,a1+0x30=0x3f800000,a1+0x34=0,0x926101a0=2,a1+0x3c=0x40400000,a1+0x40=12,0x92610270=2,a1+0x48=0x3f800000,a1+0x4c=0,0x92610340=3,a1+0x54=0x00000000,a1+0x58=4,0x92610410=0,a1+0x60=0x00000000,a1+0x64=0,0x926104e0=2,a1+0x6c=0x3f800000,a1+0x70=0,0x926105b0=0,a1+0x78=0x00000000,a1+0x7c=12,0x92610680=0,a1+0x84=0x00000000,a1+0x88=4,0x92610750=3,a1+0x90=0x3f800000,a1+0x94=0,0x92610820=2,a1+0x9c=0x40400000,a1+0xa0=4,0x926108f0=3,a1+0xa8=0x40400000,a1+0xac=4,0x926109c0=2,a1+0xb4=0x3f800000,a1+0xb8=4,0x92610a90=3
 // ppcdiff-run: PPC_RETSEQ=fn_8011A670=5/77/77/77/77/77/77/77/77/77/77/77/77/77/77/77/77 PPC_RET=fn_8011A0B8=1 PPC_ARGS=a1=0x92500000,a2=5,a3=4,a4=0 PPC_POKE=a1+0x1b8=2,a1+0x1bc=4,a1+0x21c=0x92600000,a1+0x1a4=0x92610000,0x80404F64=0x92700000,0x927003a0=0x92710000,0x92710004=5,0x80404EDC=0x92800000,0x9260032c=7,0x9260021c=0x3f000000,a1+0x18=0x40400000,a1+0x1c=0,0x92610000=3,a1+0x24=0x3f800000,a1+0x28=4,0x926100d0=2,a1+0x30=0x3f800000,a1+0x34=4,0x926101a0=0,a1+0x3c=0x40400000,a1+0x40=0,0x92610270=3,a1+0x48=0x40400000,a1+0x4c=0,0x92610340=2,a1+0x54=0x00000000,a1+0x58=0,0x92610410=3,a1+0x60=0x3f800000,a1+0x64=12,0x926104e0=3,a1+0x6c=0x00000000,a1+0x70=12,0x926105b0=3,a1+0x78=0x40400000,a1+0x7c=0,0x92610680=2,a1+0x84=0x40400000,a1+0x88=4,0x92610750=0,a1+0x90=0x40400000,a1+0x94=0,0x92610820=3,a1+0x9c=0x00000000,a1+0xa0=12,0x926108f0=0,a1+0xa8=0x40400000,a1+0xac=0,0x926109c0=0,a1+0xb4=0x3f800000,a1+0xb8=12,0x92610a90=3
 // ppcdiff-run: PPC_RETSEQ=fn_8011A670=77/77/77/9/77/77/77/77/77/77/77/77/77/77/77/77/77 PPC_RET=fn_8011A0B8=0 PPC_ARGS=a1=0x92500000,a2=9,a3=0,a4=0 PPC_POKE=a1+0x1b8=2,a1+0x1bc=0,a1+0x21c=0x92600000,a1+0x1a4=0x92610000,0x80404F64=0x92700000,0x927003a0=0x92710000,0x92710004=5,0x80404EDC=0x92800000,0x9260032c=7,0x9260021c=0x3f000000,a1+0x18=0x40400000,a1+0x1c=4,0x92610000=3,a1+0x24=0x00000000,a1+0x28=12,0x926100d0=3,a1+0x30=0x00000000,a1+0x34=4,0x926101a0=0,a1+0x3c=0x40400000,a1+0x40=4,0x92610270=0,a1+0x48=0x40400000,a1+0x4c=4,0x92610340=3,a1+0x54=0x3f800000,a1+0x58=0,0x92610410=3,a1+0x60=0x3f800000,a1+0x64=0,0x926104e0=3,a1+0x6c=0x00000000,a1+0x70=12,0x926105b0=3,a1+0x78=0x40400000,a1+0x7c=0,0x92610680=0,a1+0x84=0x40400000,a1+0x88=4,0x92610750=3,a1+0x90=0x3f800000,a1+0x94=12,0x92610820=0,a1+0x9c=0x3f800000,a1+0xa0=4,0x926108f0=3,a1+0xa8=0x3f800000,a1+0xac=12,0x926109c0=3,a1+0xb4=0x3f800000,a1+0xb8=0,0x92610a90=0
+#include "port/types.h"
+struct Level { S32 f0, id; };
+struct Game { char p0[0x3a0]; GP(Level) level; };
+struct Models { char p0[0xd4]; };
+struct Player {
+    char p0[0x21c]; F32 health; char p220[0x32c - 0x220]; S32 state; char p330[0x364 - 0x330]; S32 f364;
+    char p368[0x5fe0 - 0x368]; Models models;
+};
+struct Rec { U32 flags; char p4[0xcc]; };
+struct Slot { F32 amount; U32 flags; S32 x; };
+struct Inv {
+    char p0[0x18]; Slot slots[33]; GP(Rec) recs; char p1a8[0x10]; S32 cur; U32 curMask; char p1c0[0x5c]; GP(Player) owner;
+    bool Has(int i, U32 m) { bool ok = false; if (slots[i].amount > 0.0f && (!m || (slots[i].flags & m))) ok = true; return ok; }
+};
+struct Hud { char p0[0x516c]; char hints[4]; };
+extern "C" {
+extern GP(Game) lbl_80404F64;            // game globals
+extern GP(Hud) lbl_80404EDC;             // HUD
+extern char lbl_803D5340[];              // message hub
+int fn_8011A0B8(Models*, int);           // is the inventory slot unlocked
+int fn_8011A670(int);                    // power id of inventory slot i
+int fn_801CA8D4(void*, int, void*, void*);
+void fn_801161BC(Player*, int);
+int fn_801187FC(Player*, int, int, int, int, int);
+int fn_80117BD8(Player*, int, int);
+void fn_8005559C(char*, int, int, float);   // button hint
+}
+// Select power `id` (with variant mask) on the player's power set p. Fails (0) when the power has no charges left
+// (count p+0x18 + id * 12, variant bits next to it) or its inventory slot is locked. Unless `keep`, the charge of
+// the power being left is returned when its table flag 2 is set; the new power's charge is taken. Then the change is
+// announced (message 0x20101 except in level 0x17), the player plays the switch animation, and powers 9..12 show
+// their button hints (power 10 also starts its effect).
+extern "C" int fn_8011C2E0(Inv* p, int id, U32 mask, int keep)
+{
+    if (id == p->cur && (!mask || mask == p->curMask)) return 1;
+    if (id && !p->Has(id, mask)) return 0;
+    if (id != p->cur) {
+        if (id == 0) {
+            if (!fn_8011A0B8(&p->owner->models, 0)) return 0;
+        } else {
+            int i;
+            for (i = 0; i <= 16; i++) {
+                if (fn_8011A670(i) == id) {
+                    if (!fn_8011A0B8(&p->owner->models, i)) return 0;
+                    break;
+                }
+            }
+            if (i == 17) return 0;
+        }
+    }
+    if (!keep) {
+        if (p->recs[p->cur].flags & 2) {
+            p->slots[p->cur].amount += 1.0f;
+            p->slots[p->cur].flags |= p->curMask;
+        }
+    }
+    if (id) {
+        p->slots[id].amount -= 1.0f;
+        p->slots[id].flags &= ~mask;
+    }
+    p->cur = id;
+    p->curMask = mask;
+    if (lbl_80404F64->level->id != 0x17)
+        fn_801CA8D4(lbl_803D5340, 0x20101, &p->cur, p);
+    fn_801161BC(p->owner, 0);
+    if (p->owner->state == 7)
+        fn_801187FC(p->owner, 0x600, 1, 1, 0, 1);
+    else
+        fn_801187FC(p->owner, 0x100, 1, 1, 0, 1);
+    switch ((U32)p->cur) {
+    case 10:
+        fn_80117BD8(p->owner, 0x3e8001d, 0x2524);
+        p->owner->f364 = 1;
+        fn_8005559C(lbl_80404EDC->hints, 0x3f, 1, 3.0f);
+        break;
+    case 9:
+        fn_8005559C(lbl_80404EDC->hints, 0x41, 1, 3.0f);
+        break;
+    case 12:
+        fn_8005559C(lbl_80404EDC->hints, 0x42, 1, 3.0f);
+        break;
+    case 11: {
+        float health = p->owner->health;
+        if (lbl_80404F64->level->id != 0x22 || health > 1.0f)
+            fn_8005559C(lbl_80404EDC->hints, 0x40, 1, 3.0f);
+        break;
+    }
+    }
+    return 1;
+}

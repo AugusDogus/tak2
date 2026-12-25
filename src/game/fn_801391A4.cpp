@@ -1,112 +1,84 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+struct TypeId { U32 value, mask; };
+struct Decals { char p0[0x10]; S32 kind; };
+struct Player {
+    char p0[0x34]; Vec3f pos; char p40[0x64 - 0x40]; Vec3f vel; char p70[0xc8 - 0x70]; F32 size; char pcc[0x200 - 0xcc];
+    GP(Decals) decals; S32 leftDecal; S32 rightDecal; char p20c[0x36c - 0x20c]; F32 heading; char p370[0x632f - 0x370]; U8 leftBone, rightBone;
+};
+struct Ground { U32 type; char p4[0x1fc - 4]; S32 kind; bool Is(const TypeId& t) const { return (type & t.mask) == t.value; } };
+struct Feet {
+    GP(Player) player; char p4[0x128 - 4]; char surf[0x280c - 0x128]; S32 airborne; char p2810[0x2824 - 0x2810]; S32 onSurface; GP(Ground) ground; S32 surface;
+};
 extern "C" {
-extern const F32 lbl_80406F8C;           // radians to degrees
-extern U32 lbl_803C5D1C[2];              // type id {value, mask}
-extern GP(char) lbl_803A2D90[];          // per surface: footprint decal allowed
+extern F32 lbl_80406F8C;                 // radians to degrees
+extern TypeId lbl_803C5D1C[];
+extern S32 lbl_803A2D90[];               // per surface: footprint decal allowed
 extern GP(char) lbl_803A2DE4[];          // per surface: walking step effect, leading foot
 extern GP(char) lbl_803A2E38[];          // per surface: walking step effect, other foot
 extern GP(char) lbl_803A2E8C[];          // per surface: running step effect, leading foot
 extern GP(char) lbl_803A2EE0[];          // per surface: running step effect, other foot
-S32 fn_801150AC(char*, int);             // feet that touched down this frame (bit 1 left, bit 2 right)
-S32 fn_80140F58(char*, int);             // surface kind
-void fn_8013C8CC(char*, int);
-Vec3f fn_8023BF5C(void*, int);           // bone position
-void fn_802EABA0(void* o, Vec3f* p, float t);   // in a2=3   (footprint decal)
-void fn_80139748(char*, Vec3f*);         // in a2=3
-void fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
+int fn_801150AC(Player*, int);           // feet that touched down this frame (bit 1 left, bit 2 right)
+int fn_80140F58(char*, int);             // surface kind
+void fn_8013C8CC(Feet*, int);
+Vec3f fn_8023BF5C(Player*, int);         // bone position
+void fn_802EABA0(Decals* o, Vec3f* p, float t);   // footprint decal
+void fn_80139748(Feet*, Vec3f*);
+int fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
 }
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
 // Player footsteps: for the feet that touched down (positions from the two foot bones, 0.05 above the player's
 // origin height) a footprint decal where the surface takes one (not while standing on certain objects), the step
 // handler fn_80139748, and the surface's step effects (running set above speed 3), scaled by the player's size.
-extern "C" void fn_801391A4(char* s)
+extern "C" void fn_801391A4(Feet* s)
 {
-    S32 feet = fn_801150AC(F(GP(char), s, 0), 0);
-    if (F(S32, s, 0x2824) == 0 && F(S32, s, 0x280c) != 0)
-        return;
-    S32 surf = fn_80140F58(s + 0x128, F(S32, s, 0x282c));
+    int feet = fn_801150AC(s->player, 0);
+    if (!s->onSurface && s->airborne) return;
+    int surf = fn_80140F58(s->surf, s->surface);
     fn_8013C8CC(s, surf);
-    PORT_TEMP0(Vec3f, left);
-    PORT_TEMP0(Vec3f, right);
-    char* pl = F(GP(char), s, 0);
-    left = fn_8023BF5C(pl, F(U8, pl, 0x632f));
-    pl = F(GP(char), s, 0);
-    left.y = F(F32, pl, 0x38) + 0.05f;
-    right = fn_8023BF5C(pl, F(U8, pl, 0x6330));
-    right.y = F(F32, F(GP(char), s, 0), 0x38) + 0.05f;
-    if (lbl_803A2D90[surf] != 0) {
-        bool allow = true;
-        char* g = F(GP(char), s, 0x2828);
-        if (g != 0 && (F(U32, g, 0) & lbl_803C5D1C[1]) == lbl_803C5D1C[0]) {
-            switch (F(S32, g, 0x1fc)) {
-            case 1: case 2: case 8: case 9: case 10: case 0x7b: case 0x92:
-                allow = false;
-                break;
-            default:
-                break;
+    PORT_TEMP(Vec3f, left)(fn_8023BF5C(s->player, s->player->leftBone));
+    SetY(left, s->player->pos.y + 0.05f);
+    PORT_TEMP(Vec3f, right)(fn_8023BF5C(s->player, s->player->rightBone));
+    right.y = s->player->pos.y + 0.05f;
+    if (lbl_803A2D90[surf]) {
+        int allow = 1;
+        if (s->ground && s->ground->Is(lbl_803C5D1C[0])) {
+            switch (s->ground->kind) {
+            case 1: case 2: case 8: case 9: case 10: case 0x7b: case 0x92: allow = 0; break;
             }
         }
         if (allow) {
             if (feet & 1) {
-                pl = F(GP(char), s, 0);
-                F(S32, F(GP(char), pl, 0x200), 0x10) = F(S32, pl, 0x204);
-                pl = F(GP(char), s, 0);
-                fn_802EABA0(F(GP(void), pl, 0x200), &left, F(F32, pl, 0x36c) * lbl_80406F8C);
+                s->player->decals->kind = s->player->leftDecal;
+                fn_802EABA0(s->player->decals, &left, s->player->heading * lbl_80406F8C);
             }
             if (feet & 2) {
-                pl = F(GP(char), s, 0);
-                F(S32, F(GP(char), pl, 0x200), 0x10) = F(S32, pl, 0x208);
-                pl = F(GP(char), s, 0);
-                fn_802EABA0(F(GP(void), pl, 0x200), &right, F(F32, pl, 0x36c) * lbl_80406F8C);
+                s->player->decals->kind = s->player->rightDecal;
+                fn_802EABA0(s->player->decals, &right, s->player->heading * lbl_80406F8C);
             }
         }
     }
-    if (feet & 1) {
-        PORT_TEMP(Vec3f, at)(left.x, left.y, left.z);
-        fn_80139748(s, &at);
-    }
-    if (feet & 2) {
-        PORT_TEMP(Vec3f, at)(right.x, right.y, right.z);
-        fn_80139748(s, &at);
-    }
-    pl = F(GP(char), s, 0);
-    float vx = F(F32, pl, 0x64), vz = F(F32, pl, 0x6c), vy = F(F32, pl, 0x68);
+    if (feet & 1) { PORT_TEMP(Vec3f, at)(left); fn_80139748(s, &at); }
+    if (feet & 2) { PORT_TEMP(Vec3f, at)(right); fn_80139748(s, &at); }
     char* a;
     char* b;
-    if (!OLe(Mulf(vx, vx) + Mulf(vy, vy) + Mulf(vz, vz), 9.0f)) {
+    if (LenSq(s->player->vel) > 9.0f) {
         a = lbl_803A2E8C[surf];
         b = lbl_803A2EE0[surf];
     } else {
         a = lbl_803A2DE4[surf];
         b = lbl_803A2E38[surf];
     }
-    char* e1 = 0;
-    char* e2 = 0;
+    char* l = 0;
+    char* r = 0;
     switch (feet) {
-    case 1:
-        e1 = a;
-        e2 = b;
-        break;
-    case 2:
-        e1 = b;
-        e2 = a;
-        break;
-    case 3:
-        e2 = a;
-        e1 = a;
-        break;
-    default:
-        break;
+    case 1: l = a; r = b; break;
+    case 2: l = b; r = a; break;
+    case 3: r = a; l = a; break;
     }
-    fn_8028D774(e1, &left, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, F(F32, F(GP(char), s, 0), 0xc8), 0, -1, 0, 0);
-    fn_8028D774(e2, &right, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, F(F32, F(GP(char), s, 0), 0xc8), 0, -1, 0, 0);
+    fn_8028D774(l, &left, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, s->player->size, 0, -1, 0, 0);
+    fn_8028D774(r, &right, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, s->player->size, 0, -1, 0, 0);
 }
 // ppcdiff-run: PPC_RET=fn_801150AC=0,fn_80140F58=3 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,0x92600200=0x92610000,0x92600204=0x11,0x92600208=0x22,a1+0x2824=0,a1+0x280c=0,a1+0x2828=0x92620000,0x803C5D1C=7,0x803C5D20=0xff,0x92620000=9,0x926201fc=0x2,0x92600064=0x40800000,0x92600068=0,0x9260006c=0x3f000000,0x926000c8=0x3f800000,0x92600038=0x40000000,0x9260036c=0xbf7d08cd
 // ppcdiff-run: PPC_RET=fn_801150AC=1,fn_80140F58=14 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,0x92600200=0x92610000,0x92600204=0x11,0x92600208=0x22,a1+0x2824=0,a1+0x280c=0,a1+0x2828=0,0x803C5D1C=7,0x803C5D20=0xff,0x92620000=7,0x926201fc=0x5,0x92600064=0x3f000000,0x92600068=0,0x9260006c=0x3f000000,0x926000c8=0x3f800000,0x92600038=0x40000000,0x9260036c=0xbf823791

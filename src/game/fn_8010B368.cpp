@@ -14,382 +14,315 @@
 // ppcdiff-run: PPC_RET=fn_80190C20=1,fn_8023B958=0,fn_802F702C=0xffffffff,fn_8023B9D0=0,fn_80054FD4=1 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x34,0x8040596C=0x92300000
 // ppcdiff-run: PPC_RET=fn_80190C20=0,fn_8023B958=1,fn_802F702C=1,fn_8023B9D0=1,fn_80054FD4=0 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x2,0x8040596C=0x92300000
 // ppcdiff-run: PPC_RET=fn_80190C20=1,fn_8023B958=0,fn_802F702C=0xffffffff,fn_8023B9D0=0,fn_80054FD4=1 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x2,0x8040596C=0x92300000
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+#include "math/vec.h"
 #include "game/vtab.h"
-extern "C" {
-extern char lbl_8034B96C[];
-extern char lbl_8034EF58[];
-extern char lbl_8034F32C[];
-extern char lbl_80350034[];
-extern char lbl_80350DE4[];
-extern char lbl_80350EBC[];
-extern char lbl_80351058[];
-extern char lbl_80351EA8[];
-extern char lbl_80354E38[];
-extern char lbl_80354E68[];
-extern char lbl_8035C058[];
-extern char lbl_8035CD68[];
-extern char lbl_8035D724[];
-extern char lbl_8035F548[];
-extern char lbl_8035F550[];
-extern char lbl_8035F55C[];
-extern char lbl_8035F56C[];
-extern char lbl_8035F580[];
-extern char lbl_8035F590[];
-extern char lbl_8035F59C[];
-extern char lbl_8035F5AC[];
-extern char lbl_8035F5C0[];
-extern char lbl_8035F5D8[];
-extern char lbl_8035F5EC[];
-extern char lbl_8035F5F8[];
-extern char lbl_8035F614[];
-extern char lbl_8035F628[];
-extern char lbl_8035F63C[];
-extern char lbl_8035F650[];
-extern char lbl_8035F664[];
-extern char lbl_8035F678[];
-extern char lbl_8035F688[];
-extern char lbl_8035F694[];
-extern char lbl_8035F6A8[];
-extern char lbl_8035F6B4[];
-extern char lbl_8035F6BC[];
-extern char lbl_8035F6D0[];
-extern char lbl_8035F6DC[];
-extern char lbl_8035F6E4[];
-extern char lbl_8035F6EC[];
-extern char lbl_8035F6F4[];
-extern char lbl_8035F700[];
-extern char lbl_8035F70C[];
-extern char lbl_8035F718[];
-extern char lbl_8035F720[];
-extern char lbl_8035F728[];
-extern const float lbl_8035F730[];
-extern const float lbl_8035F734[];
-extern const float lbl_8035F738[];
-extern const float lbl_8035F73C[];
-extern const float lbl_8035F740[];
-extern const float lbl_8035F744[];
-extern const float lbl_8035F748[];
-extern const float lbl_8035F74C[];
-extern const float lbl_8035F750[];
-extern const float lbl_8035F754[];
-extern const float lbl_8035F758[];
-extern const float lbl_8035F75C[];
-extern const float lbl_8035F760[];
-extern const float lbl_8035F764[];
-extern const float lbl_8035F768[];
-extern const float lbl_8035F76C[];
-extern char lbl_80399440[];
-extern const float lbl_803D5280[];
-extern char lbl_803D5340[];
-extern char lbl_803D53E4[];
-extern char* const lbl_80404EDC;
-extern char* const lbl_80404F64;
-extern char* const lbl_80405950;
-extern char* const lbl_8040596C;
-extern const unsigned lbl_80405BD0;
-extern const unsigned lbl_80405BD4;
-extern const unsigned lbl_80405BD8;
-extern const unsigned lbl_80405BDC;
-extern const unsigned lbl_80405BEC;
-extern char* const lbl_804060DC;
-void fn_80182D48();
-void fn_80182D00();
-void fn_80182D6C();
-void fn_80182DD8();
-void fn_80182DFC();
-void fn_80182E20();
-void fn_80182E44();
-void fn_80182E68();
-void fn_80182E8C();
-void fn_80182ED4();
-void fn_80182EB0();
-void fn_80182D90();
-void fn_80182DB4();
-void fn_80182EF8();
-void fn_80182F40();
-void fn_80182F1C();
-void fn_80182D24();
-char* fn_802503A4(char*, int);
-int fn_80190C20(const char*, const char*);
-void fn_80190CB4(char*, const char*);
-void fn_80190DEC(char*, const char*);   // out a1=4
-void fn_8011501C(char*, void*, const char*, char*, int);
-void fn_8011D9E4(char*, int);
-void fn_8011A05C(char*);
-int fn_80293088(const char*, char*, char*, int, int, int, int, int, int);
-int fn_802F702C(char*, const char*);
-char* fn_802F70E8(char*, int);
-void fn_8025145C(char*, int);
-void fn_80251500(char*, const char*);
-void fn_80251C28(char*);
-void fn_80251C44(char*, const char*, float*);   // in a3=3
-void fn_80251DF4(char*, const char*, float*);   // in a3=3
-void fn_8010F520(char*, int);
-void fn_8011CACC(char*, char*, char*, char*);
-void fn_8023B708(char*, char*, char*, int, char*, int);   // ign a5=0 a5=1 a5=2 a5=3
-void fn_8011D124(char*);
-void fn_8010F268(char*);
-extern char lbl_8035F6C4[];
-void fn_8011512C(char*, const char*, int, float);   // the original passes (self, lbl_8035F6C4, 0, now) as fn_801133F0 does
-void fn_8010FA04(char*);
-void fn_80115A54(char*, float);
-void fn_8023C384(char*, int);
-char* fn_8028AC10();
-void fn_801CA53C(char*, char*, int);
-void fn_802FC268(char*, char*);
-int fn_8023B958(char*, const char*, char*);
-void fn_8023BD50(char*, int, int);
-void fn_8023BAB8(float*, char*, int);            // out a1=3
-void fn_801CB128(char*, const char*);
-char* fn_802EC188(char*, char*, const char*);
-char* fn_802EC2C0(char*, int, int);
-int fn_8023B9D0(char*, int);
-char* fn_80286054(const char*, char*, int, float, float);
-void fn_8028741C(char*, int);
-void fn_8011A864(char*);
-int fn_80054FD4(char*, const char*);
-void fn_80051CB0(int, int);
-void fn_80052554(int, char*);
-void fn_8010C1D0(char*, int, int);
-}
-struct Sub { char pad[4]; virtual void Go(); };
-struct Slf {
-    char pad[0x30];
+struct Flags {
+    U32 v;
+    Flags() {}
+    Flags(unsigned x) : v(x) {}
+    Flags(const Flags& o) : v(o.v) {}
+    Flags operator|(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; }
+    void operator|=(const Flags& o) { v |= o.v; }
+};
+struct Player;
+typedef void (Player::*Method)();
+struct Rot {
+    F32 m[9];
+    void SetIdentity() {
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+};
+struct Lazy { S32 valid; GP(char) vt; GP(Player) owner; Method fn; F32 value; void Set(Player* o, Method f) { owner = o; fn = f; } };
+struct Link { char pad[0x20]; GP(Rot) f20; GP(void) f24; void Set(Rot* a, void* b) { f20 = a; f24 = b; } };
+struct State { char pad[4]; virtual void Go(); };
+struct Node { char pad[0xa]; S16 s0a; };
+struct Model {
+    char pad[0x90]; GP(Node) node; char p94[6]; S16 s9a; char p9c[8]; F32 fa4; char pa8[2]; U16 uaa; char pac[0x24];
+    char name[0x30]; GP(Player) owner;       // 0xd0, 0x100
+};
+struct Particles { char pad[0x24]; F32 f24; void SetRate(float r) { f24 = r * 0.5f; } };
+struct Powers { char pad[0x218]; S32 show; };
+struct Trail { S32 f0; F32 f4, f8; char pc[0x1c]; S16 s28; S32 f2c; void SetSize(float a, float b) { f8 = a; f4 = b; } };
+struct LevelInfo { S32 x; S32 world; };
+struct Globals { char pad0[0x3a0]; GP(LevelInfo) info; int World() { return info->world; } };
+struct WorldDef { char pad[0x20]; U32 flags; char p24[0x10]; };
+struct Save { char pad[0x15c]; char store[0x535c]; S32 busy; };
+struct Files { GP(char) path; char p4[0x10]; inline void GetPath(char* out); };
+struct Entity {                              // the vtable pointer follows the data, at 0x30
+    char pad0[0x10]; Flags flags; U32 f14; char p18[0x10]; S32 f28; char p2c[4];
     VS8(a) VS8(b) VS1(c) virtual void Call17();
     VS8(d) VS8(e) VS3(f) virtual void Call37(int);
 };
-struct V3 { F32 x, y, z; };
-#define COPY5(dst, src) do { F(unsigned, dst, 0) = F(unsigned, src, 0); F(char, dst, 4) = F(char, src, 4); } while (0)
+struct Player : Entity {
+    Vec3f pos; Rot rot; Vec3f vel, v70;      // 0x34, 0x40, 0x64, 0x70
+    S32 f7c; GP(Model) model; char p84[0x30]; F32 fb4; char pb8[0x20]; GP(void) fd8; char pdc[0x2c];
+    U32 f108; char p10c[0x2c]; Link link; char p160[0x34];
+    char events[0x1c];                       // 0x194
+    F32 f1b0, f1b4; U8 f1b8; char p1b9[7]; F32 f1c0, f1c4; char p1c8[8];
+    Vec3f f1d0; S32 f1dc; char p1e0[4]; F32 f1e4; char p1e8[0x18];
+    GP(Trail) f200; S32 f204, f208; char p20c[0xc]; S32 f218; char p21c[4]; F32 f220, f224; char p228[4];
+    char m22c[0x100]; S32 f32c; GP(void) f330; char p334[0xc]; char f340[0x18];
+    Vec3f spine; S32 f364; char p368[4]; F32 f36c; char p370[0x78]; GP(Lazy) f3e8; char p3ec[0x20];
+    GP(State) states[12];                    // 0x40c
+    char p43c[0x5764]; S32 f5ba0, f5ba4, f5ba8;
+    Lazy lazy;                               // 0x5bac
+    GP(void) f5bc4; S32 f5bc8, f5bcc; char p5bd0[0xc]; S32 f5bdc; char p5be0[0x18]; GP(Powers) powers;
+    char m5bfc[0x3e4]; char m5fe0[0x11c]; S32 slot; char p6100[0x88]; GP(void) f6188; GP(void) f618c; char p6190[0x194];
+    U8 thwark, bolas, claws, snowboard, barrel, kayak, dreamshaker, spineId, bigf, head, handright, footLeft, footRight;
+    char p6331[3]; F32 f6334, f6338; S32 f633c, f6340, f6344; char p6348[0x18]; GP(Particles) f6360; S32 f6364, f6368;
+    char p636c[0x19c]; S32 f6508, f650c, f6510; char p6514[0x230]; S32 f6744, f6748, f674c, f6750; F32 f6754;
+    void Hook() asm("fn_80115010");
+};
+extern "C" {
+extern WorldDef lbl_80399440[];
+extern F32 lbl_803D5280[];
+extern char lbl_803D5340[];
+extern Files lbl_803D53E4;
+extern GP(Save) lbl_80404EDC;
+extern GP(Globals) lbl_80404F64;
+extern GP(void) lbl_80405950;
+extern GP(void) lbl_8040596C;
+extern GP(void) lbl_804060DC;
+extern const Flags lbl_80405BD0, lbl_80405BD4, lbl_80405BD8, lbl_80405BDC;
+extern const U32 lbl_80405BEC;
+void fn_80182D48(); void fn_80182D00(); void fn_80182D6C(); void fn_80182DD8(); void fn_80182DFC(); void fn_80182E20();
+void fn_80182E44(); void fn_80182E68(); void fn_80182E8C(); void fn_80182ED4(); void fn_80182EB0(); void fn_80182D90();
+void fn_80182DB4(); void fn_80182EF8(); void fn_80182F40(); void fn_80182F1C(); void fn_80182D24();
+char* strcpy(char*, const char*);
+int fn_802503A4(Player*, void*);
+int fn_80190C20(const char*, const char*);      // strcmp
+char* fn_80190CB4(char*, const char*);          // strcat
+char* fn_80190DEC(char*, const char*);          // strcpy, not inlined
+int fn_8011501C(Player*, void (*)(), const char*, Player*, int);
+void fn_8011D9E4(char*, void*);
+void fn_8011A05C(char*);
+int fn_80293088(const char*, Vec3f*, Vec3f*, int, int, int, int, int, int);
+int fn_802F702C(void*, const char*);
+Particles* fn_802F70E8(void*, int);
+void fn_8025145C(Player*, int);
+int fn_80251500(Player*, const char*);
+void fn_80251C28(Player*);
+int fn_80251C44(Player*, const char*, const Vec3f&);
+int fn_80251DF4(Player*, const char*, const Vec3f&);
+void fn_8010F520(Player*, int);
+void fn_8011CACC(char*, char*, char*, Player*);
+void fn_8023B708(Player*, char*, char*, int, char*, int);
+void fn_8011D124(char*);
+void fn_8010F268(Player*);
+void fn_8011512C(Player*, const char*, int, float);
+void fn_8010FA04(Player*);
+void fn_80115A54(Player*, float);
+void fn_8023C384(Player*, int);
+void* fn_8028AC10();
+void fn_801CA53C(char*, char*, unsigned);
+void fn_802FC268(void*, F32*);
+int fn_8023B958(Player*, const char*, U8*);
+void fn_8023BD50(Player*, int, int);
+Vec3f fn_8023BAB8(Player*, int);
+int fn_801CB128(Files*, const char*);
+int fn_802EC188(void*, Files*, const char*);
+Trail* fn_802EC2C0(void*, int, int);
+int fn_8023B9D0(Player*, int);
+void* fn_80286054(const char*, Player*, int, float, float);
+void fn_8028741C(void*, int);
+void fn_8011A864(Powers*);
+int fn_80054FD4(char*, const char*);
+void fn_80051CB0(int, int);
+void fn_80052554(int, Player*);
+void fn_8010C1D0(Player*, int, int);
+}
+inline void Files::GetPath(char* out) { fn_80190DEC(out, path); }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline int Unlocked(const char* name) { int r = fn_80054FD4(lbl_80404EDC->store, name); int has = 1; if (!r) has = 0; return has; }
 
-// HUD/player controller constructor: sets the object flags, picks the base name (mode-dependent), registers the 17 handlers,
-// builds the sub-objects (the 12-entry init list at +0x40c), identity transforms, reads the saved option bytes through
-// fn_8023B958 and finally derives the "show" flag from the game mode.
-extern "C" char* fn_8010B368(char* self, int a2, int p3, int p4, int p5, int p6, int p7, int p8, int p9) {
-    char* ret = fn_802503A4(self, p4);
-    char* o80 = F(char*, self, 0x80);
-    F(unsigned, o80, 0xd0) = F(unsigned, lbl_8035F548, 0);
-    F(unsigned short, o80, 0xd4) = F(unsigned short, lbl_8035F548, 4);
-    F(char, o80, 0xd6) = F(char, lbl_8035F548, 6);
-    unsigned fl = lbl_80405BD0 | lbl_80405BDC | lbl_80405BD8;
-    F(unsigned, self, 0x10) = F(unsigned, self, 0x10) | fl;
-    if (p5 != 0) F(unsigned, self, 0x10) = F(unsigned, self, 0x10) | lbl_80405BD4;
-    F(unsigned, self, 0x14) = lbl_80405BEC;
-    F(int, self, 0x330) = p6;
-    F(int, self, 0x60fc) = p7;
-    F(int, self, 0x5bdc) = 0;
-    F(int, self, 0x5bc4) = p9;
-    F(int, self, 0x5bcc) = 0;
-    int mode = F(int, F(char*, lbl_80404F64, 0x3a0), 4);
-    char nameBuf[16];
-    char nameBuf2[16];
-    if (mode > 0x18 && mode <= 0x1b) {
-        F(unsigned, nameBuf, 0) = F(unsigned, lbl_8035F550, 0);
-        F(unsigned, nameBuf, 4) = F(unsigned, lbl_8035F550, 4);
-        F(char, nameBuf, 8) = F(char, lbl_8035F550, 8);
+// Player set-up after construction: flags and model name, base name ("dave", "snowdave" on the snowboard levels),
+// the 17 script handlers, level-specific extras, the 12 states, identity transform, the bone ids read from the
+// model, foot effects, and the unlockable features (hidden on some levels). Returns the base class's result.
+extern "C" int fn_8010B368(Player* p, void* unused, char* prefix, void* id, int p5, void* buffer, int slot, void* control, void* camera)
+{
+    int ret = fn_802503A4(p, id);
+    strcpy(p->model->name, "Avatar");
+    p->flags |= lbl_80405BD0 | lbl_80405BDC | lbl_80405BD8;
+    int none = 0;
+    if (p5) p->flags |= lbl_80405BD4;
+    p->f14 = lbl_80405BEC;
+    p->f330 = buffer;
+    p->slot = slot;
+    p->f5bcc = none;
+    p->f5bc4 = camera;
+    p->f5bdc = none;
+    char name[0x100];
+    if (lbl_80404F64->World() > 0x18 && lbl_80404F64->World() <= 0x1b) strcpy(name, "snowdave");
+    else strcpy(name, "dave");
+    char alt[0x100];
+    if (fn_80190C20(name, "dave") == 0) {
+        strcpy(alt, "dave");
+        fn_80190CB4(alt, "2");
     } else {
-        COPY5(nameBuf, lbl_8034EF58);
+        alt[0] = 0;
     }
-    if (fn_80190C20(nameBuf, lbl_8034EF58) == 0) {
-        COPY5(nameBuf2, lbl_8034EF58);
-        fn_80190CB4(nameBuf2, lbl_8035D724);
-    } else {
-        nameBuf2[0] = 0;
-    }
-    F(char*, o80, 0x100) = self;
-    fn_8011501C(self, (void*)fn_80182D48, lbl_8035F55C, self, 0);
-    fn_8011501C(self, (void*)fn_80182D00, lbl_8035F56C, self, 0);
-    fn_8011501C(self, (void*)fn_80182D6C, lbl_8035F580, self, 0);
-    fn_8011501C(self, (void*)fn_80182DD8, lbl_8035F590, self, 0);
-    fn_8011501C(self, (void*)fn_80182DFC, lbl_8035F59C, self, 0);
-    fn_8011501C(self, (void*)fn_80182E20, lbl_8035F5AC, self, 0);
-    fn_8011501C(self, (void*)fn_80182E44, lbl_8035F5C0, self, 0);
-    fn_8011501C(self, (void*)fn_80182E68, lbl_8035F5D8, self, 0);
-    fn_8011501C(self, (void*)fn_80182E8C, lbl_8035F5EC, self, 0);
-    fn_8011501C(self, (void*)fn_80182ED4, lbl_8035F5F8, self, 0);
-    fn_8011501C(self, (void*)fn_80182EB0, lbl_8035F614, self, 0);
-    fn_8011501C(self, (void*)fn_80182D90, lbl_8035F628, self, 0);
-    fn_8011501C(self, (void*)fn_80182DB4, lbl_8035F63C, self, 0);
-    fn_8011501C(self, (void*)fn_80182EF8, lbl_8035F650, self, 0);
-    fn_8011501C(self, (void*)fn_80182F40, lbl_8035F664, self, 0);
-    fn_8011501C(self, (void*)fn_80182F1C, lbl_8035F678, self, 0);
-    fn_8011501C(self, (void*)fn_80182D24, lbl_8035F688, self, 0);
-    fn_8011D9E4(self + 0x5bfc, p8);
-    fn_8011A05C(self + 0x5fe0);
-    float zero = lbl_8035F730[0];
-    F(float, self, 0x1d0) = zero; F(float, self, 0x1d8) = zero; F(float, self, 0x1d4) = zero; F(float, self, 0x1e4) = zero;
-    F(int, self, 0x6360) = 0; F(int, self, 0x6344) = 0; F(int, self, 0x633c) = 0; F(int, self, 0x6340) = 0;
-    char* pa = self + 0x34;
-    char* pb = self + 0x64;
-    int m = F(int, F(char*, lbl_80404F64, 0x3a0), 4);
-    if (m >= 0x19 && m <= 0x1b) {
-        F(int, self, 0x633c) = fn_80293088(lbl_8035F694, pa, pb, 0, 0, 0, 0, 0, -1);
-        F(int, self, 0x6340) = fn_80293088(lbl_8035F6A8, pa, pb, 0, 0, 0, 0, 0, -1);
-        char* g = lbl_8040596C;
-        if (g) {
-            int idx = fn_802F702C(g, lbl_80351EA8);
-            if (idx >= 0) {
-                char* ob = fn_802F70E8(lbl_8040596C, idx);
-                F(char*, self, 0x6360) = ob;
-                if (ob) F(float, ob, 0x24) = lbl_8035F734[0] * lbl_8035F738[0];
+    p->model->owner = p;
+    fn_8011501C(p, fn_80182D48, "ShowBoneWeapon", p, 0);
+    fn_8011501C(p, fn_80182D00, "SetAnimationRate", p, 0);
+    fn_8011501C(p, fn_80182D6C, "ShowSnowboard", p, 0);
+    fn_8011501C(p, fn_80182DD8, "OffsetActor", p, 0);
+    fn_8011501C(p, fn_80182DFC, "SetCamTarget", p, 0);
+    fn_8011501C(p, fn_80182E20, "AvatarTriggerEvent", p, 0);
+    fn_8011501C(p, fn_80182E44, "ClearTripTriggerFlag", p, 0);
+    fn_8011501C(p, fn_80182E68, "TempAvatarPlaySfx", p, 0);
+    fn_8011501C(p, fn_80182E8C, "AvatarSay", p, 0);
+    fn_8011501C(p, fn_80182ED4, "AvatarShowParticleEffect", p, 0);
+    fn_8011501C(p, fn_80182EB0, "AvatarStopLoopSfx", p, 0);
+    fn_8011501C(p, fn_80182D90, "PlayIdleVoiceOver", p, 0);
+    fn_8011501C(p, fn_80182DB4, "PlaySplatVoiceOver", p, 0);
+    fn_8011501C(p, fn_80182EF8, "AvatarAdjustHealth", p, 0);
+    fn_8011501C(p, fn_80182F40, "AvatarCheckCamNoY", p, 0);
+    fn_8011501C(p, fn_80182F1C, "AvatarOnSurface", p, 0);
+    fn_8011501C(p, fn_80182D24, "DebugSignal", p, 0);
+    fn_8011D9E4(p->m5bfc, control);
+    fn_8011A05C(p->m5fe0);
+    Zero(p->f1d0);
+    p->f1e4 = 0.0f;
+    p->f6360 = 0;
+    p->f6344 = 0;
+    p->f633c = 0;
+    p->f6340 = 0;
+    switch (lbl_80404F64->World()) {
+    case 0x19: case 0x1a: case 0x1b:
+        p->f633c = fn_80293088("SB_Snowboard_Spray", &p->pos, &p->vel, 0, 0, 0, 0, 0, -1);
+        p->f6340 = fn_80293088("TurboTrail", &p->pos, &p->vel, 0, 0, 0, 0, 0, -1);
+        if (lbl_8040596C) {
+            int i = fn_802F702C(lbl_8040596C, "miscobj\\snowtrak.dbl");
+            if (i >= 0) {
+                p->f6360 = fn_802F70E8(lbl_8040596C, i);
+                if (p->f6360) p->f6360->SetRate(0.25f);
             }
         }
-    } else if (m == 0x15 || m == 8 || m == 0x27) {
-        fn_8025145C(self, 2);
-        fn_80251500(self, lbl_8035F6B4);
-        fn_80251500(self, lbl_8035CD68);
-        fn_80251C28(self);
-        ((Slf*)self)->Call37(1);
-        PORT_TEMP0(V3, v);
-        v.x = lbl_8035F73C[0]; v.y = lbl_8035F738[0]; v.z = lbl_8035F740[0];
-        fn_80251C44(self, lbl_8035F6B4, &v.x);
-        float f31 = lbl_8035F730[0];
-        v.x = f31; v.y = lbl_8035F744[0]; v.z = f31;
-        fn_80251DF4(self, lbl_8035F6B4, &v.x);
-        v.x = lbl_8035F748[0]; v.y = lbl_8035F748[0]; v.z = lbl_8035F74C[0];
-        fn_80251C44(self, lbl_8035CD68, &v.x);
-        v.x = f31; v.y = f31; v.z = lbl_8035F750[0];
-        fn_80251DF4(self, lbl_8035CD68, &v.x);
-    } else if (m == 0xf) {
-        F(int, self, 0x5ba4) = 0;
-        F(int, self, 0x5ba0) = 1;
+        break;
+    case 0x15: case 8: case 0x27:
+        fn_8025145C(p, 2);
+        fn_80251500(p, "kayak");
+        fn_80251500(p, "pelvis");
+        fn_80251C28(p);
+        p->Call37(1);
+        fn_80251C44(p, "kayak", Vec3f(0.75f, 0.5f, 1.0f));
+        fn_80251DF4(p, "kayak", Vec3f(0.0f, 0.125f, 0.0f));
+        fn_80251C44(p, "pelvis", Vec3f(2.0f, 2.0f, 5.0f));
+        fn_80251DF4(p, "pelvis", Vec3f(0.0f, 0.0f, 0.3f));
+        break;
+    case 0xf:
+        p->f5ba4 = 0;
+        p->f5ba0 = 1;
+        break;
     }
-    char* blk = self + 0x5bac;
-    F(char*, blk, 8) = self;
-    F(unsigned, blk, 0xc) = F(unsigned, lbl_8035F6BC, 0);
-    F(unsigned, blk, 0x10) = F(unsigned, lbl_8035F6BC, 4);
-    F(char*, self, 0x3e8) = blk;
-    char* r23 = self + 0x22c;
-    fn_8010F520(self, 0);
-    F(int, self, 0x32c) = 12;
-    fn_8011CACC(r23, nameBuf, (char*)p3, self);
-    fn_8023B708(self, nameBuf, nameBuf, 0xffff, nameBuf2, 0xffff);
-    char* r25 = self + 0x358;
-    char* r24 = self + 0x138;
-    char* r21 = self + 0x340;
-    char* r29 = self + 0x40;
-    for (GP(char)* pp = (GP(char)*)(self + 0x40c); pp <= (GP(char)*)(self + 0x438); pp++) {
-        ((Sub*)(char*)*pp)->Go();
-    }
-    fn_8011D124(r23);
-    fn_8010F268(self);
-    float f31 = lbl_8035F730[0];
-    float f30 = lbl_8035F740[0];
-    F(float, pa, 0) = f31; F(float, pa, 8) = f31; F(float, pa, 4) = f31;
-    F(float, self, 0x40) = f30;
-    F(float, r29, 4) = f31; F(float, r29, 8) = f31; F(float, r29, 0xc) = f31; F(float, r29, 0x10) = f30;
-    F(float, r29, 0x14) = f31; F(float, r29, 0x18) = f31; F(float, r29, 0x1c) = f31; F(float, r29, 0x20) = f30;
-    F(float, pb, 0) = f31; F(float, pb, 8) = f31; F(float, pb, 4) = f31;
-    F(float, self, 0x70) = f31; F(float, self, 0x78) = f31; F(float, self, 0x74) = f31;
-    F(float, r25, 0) = f31; F(float, r25, 4) = f31; F(float, r25, 8) = f31;
-    F(int, self, 0x6368) = 0; F(int, self, 0x218) = 0; F(int, self, 0x1dc) = 0;
-    F(float, self, 0x36c) = f31;
-    fn_8011512C(self, lbl_8035F6C4, 0, lbl_803D5280[0]);
-    F(int, self, 0x364) = 1;
-    F(char*, r24, 0x24) = r21;
-    F(char*, r24, 0x20) = r29;
-    fn_8010FA04(self);
-    ((Slf*)self)->Call17();
-    F(float, self, 0x224) = f31;
-    F(float, self, 0x220) = f30;
-    fn_80115A54(self, f30);
-    fn_8023C384(self, 1);
-    F(float, self, 0xb4) = lbl_8035F750[0];
-    F(char*, self, 0xd8) = fn_8028AC10();
-    fn_801CA53C(lbl_803D5340, self + 0x194, 0x10000);
-    F(char, self, 0x1b8) = 10;
-    F(float, self, 0x1b0) = lbl_8035F734[0];
-    F(float, self, 0x1b4) = lbl_8035F748[0];
-    F(float, self, 0x1c4) = lbl_8035F754[0];
-    F(float, self, 0x1c0) = lbl_8035F758[0];
-    fn_802FC268(lbl_804060DC, self + 0x1b0);
-    if (fn_8023B958(self, lbl_80354E38, self + 0x6324)) fn_8023BD50(self, F(unsigned char, self, 0x6324), 1);
-    if (fn_8023B958(self, lbl_8035F6D0, self + 0x6327)) fn_8023BD50(self, F(unsigned char, self, 0x6327), 0);
-    if (fn_8023B958(self, lbl_8035F6DC, self + 0x6328)) fn_8023BD50(self, F(unsigned char, self, 0x6328), 0);
-    if (fn_8023B958(self, lbl_8035F6B4, self + 0x6329)) fn_8023BD50(self, F(unsigned char, self, 0x6329), 0);
-    if (fn_8023B958(self, lbl_80354E68, self + 0x632a)) fn_8023BD50(self, F(unsigned char, self, 0x632a), 0);
-    if (fn_8023B958(self, lbl_80354E38, self + 0x6324)) fn_8023BD50(self, F(unsigned char, self, 0x6324), 0);
-    if (fn_8023B958(self, lbl_8034F32C, self + 0x6325)) fn_8023BD50(self, F(unsigned char, self, 0x6325), 0);
-    if (fn_8023B958(self, lbl_8035F6E4, self + 0x6326)) fn_8023BD50(self, F(unsigned char, self, 0x6326), 0);
-    fn_8023B958(self, lbl_8035F6EC, self + 0x632c);
-    F(float, self, 0x6338) = f30;
-    F(float, self, 0x6334) = f30;
-    if (fn_8023B958(self, lbl_8035C058, self + 0x632b)) {
-        V3 tv;
-        fn_8023BAB8(&tv.x, self, F(unsigned char, self, 0x632b));
-        F(float, r25, 0) = tv.x; F(float, r25, 4) = tv.y; F(float, r25, 8) = tv.z;
-        float lim = lbl_8035F75C[0];
-        if (OGe(__builtin_fabsf(F(float, r25, 0)), lim) || OGe(__builtin_fabsf(F(float, r25, 8)), lim) ||
-            OGt(F(float, r25, 4), lbl_8035F760[0]) || !OGe(F(float, r25, 4), lbl_8035F764[0])) {
-            F(float, self, 0x358) = lbl_8035F730[0];
-            F(float, r25, 8) = lbl_8035F76C[0];
-            F(float, r25, 4) = lbl_8035F768[0];
-        }
+    p->lazy.Set(p, &Player::Hook);
+    p->f3e8 = &p->lazy;
+    fn_8010F520(p, 0);
+    p->f32c = 12;
+    fn_8011CACC(p->m22c, name, prefix, p);
+    fn_8023B708(p, name, name, 0xffff, alt, 0xffff);
+    for (int i = 0; i < 12; i++) p->states[i]->Go();
+    fn_8011D124(p->m22c);
+    fn_8010F268(p);
+    Zero(p->pos);
+    p->rot.SetIdentity();
+    Zero(p->vel);
+    Zero(p->v70);
+    p->spine.Set(0.0f, 0.0f, 0.0f);
+    p->f218 = 0;
+    p->f1dc = 0;
+    p->f6368 = 0;
+    p->f36c = 0.0f;
+    fn_8011512C(p, "currentTime", 0, lbl_803D5280[0]);
+    p->f364 = 1;
+    p->link.Set(&p->rot, p->f340);
+    fn_8010FA04(p);
+    p->Call17();
+    p->f224 = 0.0f;
+    p->f220 = 1.0f;
+    fn_80115A54(p, 1.0f);
+    fn_8023C384(p, 1);
+    p->fb4 = 0.3f;
+    p->fd8 = fn_8028AC10();
+    fn_801CA53C(lbl_803D5340, p->events, 0x10000);
+    p->f1b8 = 10;
+    p->f1b0 = 0.25f;
+    p->f1b4 = 2.0f;
+    p->f1c4 = 4.0f;
+    p->f1c0 = -0.75f;
+    fn_802FC268(lbl_804060DC, &p->f1b0);
+    if (fn_8023B958(p, "thwark", &p->thwark)) fn_8023BD50(p, p->thwark, 1);
+    if (fn_8023B958(p, "snowboard", &p->snowboard)) fn_8023BD50(p, p->snowboard, 0);
+    if (fn_8023B958(p, "barrel", &p->barrel)) fn_8023BD50(p, p->barrel, 0);
+    if (fn_8023B958(p, "kayak", &p->kayak)) fn_8023BD50(p, p->kayak, 0);
+    if (fn_8023B958(p, "dreamshaker", &p->dreamshaker)) fn_8023BD50(p, p->dreamshaker, 0);
+    if (fn_8023B958(p, "thwark", &p->thwark)) fn_8023BD50(p, p->thwark, 0);
+    if (fn_8023B958(p, "bolas", &p->bolas)) fn_8023BD50(p, p->bolas, 0);
+    if (fn_8023B958(p, "claws", &p->claws)) fn_8023BD50(p, p->claws, 0);
+    fn_8023B958(p, "bigf!2", &p->bigf);
+    p->f6334 = 1.0f;
+    p->f6338 = 1.0f;
+    if (fn_8023B958(p, "spine1", &p->spineId)) {
+        p->spine = fn_8023BAB8(p, p->spineId);
+        const Vec3f& s = p->spine;
+        if (__builtin_fabsf(s.x) >= 0.1f || __builtin_fabsf(s.z) >= 0.1f || s.y > 0.8f || !(s.y >= 0.2f))
+            p->spine.Set(0.0f, 0.39561f, -0.0186f);
     } else {
-        F(float, self, 0x358) = f31;
-        F(char, self, 0x632b) = (char)0xff;
-        F(float, r25, 8) = f31;
-        F(float, r25, 4) = f31;
+        p->spineId = 0xff;
+        Zero(p->spine);
     }
-    float z2 = lbl_8035F730[0];
-    F(int, self, 0x6750) = 0;
-    F(float, self, 0x6754) = z2;
-    F(int, self, 0x6744) = 0;
-    F(int, self, 0x6748) = 0;
-    fn_8023B958(self, lbl_8034B96C, self + 0x632d);
-    fn_8023B958(self, lbl_80350034, self + 0x632e);
-    fn_8023B958(self, lbl_8035F6F4, self + 0x632f);
-    fn_8023B958(self, lbl_8035F700, self + 0x6330);
-    char* t = F(char*, F(char*, self, 0x80), 0x90);
-    if (t) F(short, t, 0xa) = -1;
-    char name2[256];
-    char* ctx = lbl_803D53E4;
-    fn_80190DEC(name2, F(char*, ctx, 0));
-    fn_801CB128(ctx, lbl_8035F70C);
-    F(char*, self, 0x204) = fn_802EC188(lbl_80405950, ctx, lbl_8035F718);
-    F(char*, self, 0x208) = fn_802EC188(lbl_80405950, ctx, lbl_8035F720);
-    char* ob2 = fn_802EC2C0(lbl_80405950, 0, 0);
-    F(char*, self, 0x200) = ob2;
-    F(short, ob2, 0x28) = 10;
-    F(int, F(char*, self, 0x200), 0x2c) = 1;
-    char* o2 = F(char*, self, 0x200);
-    F(float, o2, 8) = lbl_8035F74C[0];
-    F(float, o2, 4) = lbl_8035F740[0];
-    fn_801CB128(ctx, name2);
-    int b1 = fn_8023B9D0(self, F(unsigned char, self, 0x632f));
-    if (b1) {
-        char* x = fn_80286054(lbl_8035F728, self, b1, f31, f31);
-        F(char*, self, 0x6188) = x;
-        if (x) fn_8028741C(x, 0);
+    p->f6754 = 0.0f;
+    p->f6744 = 0;
+    p->f6748 = 0;
+    p->f6750 = 0;
+    fn_8023B958(p, "head", &p->head);
+    fn_8023B958(p, "handright", &p->handright);
+    fn_8023B958(p, "footLeft", &p->footLeft);
+    fn_8023B958(p, "footRight", &p->footRight);
+    if (p->model->node) p->model->node->s0a = -1;
+    char path[0x78];
+    Files* files = &lbl_803D53E4;
+    files->GetPath(path);
+    fn_801CB128(files, "miscobj\\");
+    p->f204 = fn_802EC188(lbl_80405950, files, "lfoot");
+    p->f208 = fn_802EC188(lbl_80405950, files, "rfoot");
+    p->f200 = fn_802EC2C0(lbl_80405950, 0, 0);
+    p->f200->s28 = 10;
+    p->f200->f2c = 1;
+    p->f200->SetSize(5.0f, 1.0f);
+    fn_801CB128(files, path);
+    int bone = fn_8023B9D0(p, p->footLeft);
+    if (bone) {
+        p->f6188 = fn_80286054("hotfoot", p, bone, 0.0f, 0.0f);
+        if (p->f6188) fn_8028741C(p->f6188, 0);
     }
-    int b2 = fn_8023B9D0(self, F(unsigned char, self, 0x6330));
-    if (b2) {
-        float zz = lbl_8035F730[0];
-        char* x = fn_80286054(lbl_8035F728, self, b2, zz, zz);
-        F(char*, self, 0x618c) = x;
-        if (x) fn_8028741C(x, 0);
+    bone = fn_8023B9D0(p, p->footRight);
+    if (bone) {
+        p->f618c = fn_80286054("hotfoot", p, bone, 0.0f, 0.0f);
+        if (p->f618c) fn_8028741C(p->f618c, 0);
     }
-    o80 = F(char*, self, 0x80);
-    F(int, self, 0x28) = 0;
-    F(short, o80, 0x9a) = 0xf;
-    F(float, F(char*, self, 0x80), 0xa4) = lbl_8035F740[0];
-    char* o3 = F(char*, self, 0x80);
-    F(unsigned short, o3, 0xaa) = F(unsigned short, o3, 0xaa) | 1;
-    fn_8011A864(F(char*, self, 0x5bf8));
-    F(int, self, 0x6508) = fn_80054FD4(lbl_80404EDC + 0x15c, lbl_80350DE4) != 0;
-    F(int, self, 0x650c) = fn_80054FD4(lbl_80404EDC + 0x15c, lbl_80350EBC) != 0;
-    F(int, self, 0x6510) = fn_80054FD4(lbl_80404EDC + 0x15c, lbl_80351058) != 0;
+    p->f28 = 0;
+    p->model->s9a = 15;
+    p->model->fa4 = 1.0f;
+    p->model->uaa |= 1;
+    fn_8011A864(p->powers);
+    p->f6508 = Unlocked("UnlockableFeatherColor");
+    p->f650c = Unlocked("UnlockableStrongerMagnet");
+    p->f6510 = Unlocked("UnlockableParticle");
     int show = 1;
-    int md = F(int, F(char*, lbl_80404F64, 0x3a0), 4);
-    if ((F(unsigned, lbl_80399440 + 0x20, md * 0x34) & 0x80) || md == 0x34 || md == 0x2a || md == 2 || md == 8) show = 0;
-    int m3 = F(int, F(char*, lbl_80404F64, 0x3a0), 4);
-    if (m3 == 0x25 || m3 == 0x28 || m3 == 0x1e || m3 == 0x20 || m3 == 0x1f || m3 == 0x1d || m3 == 0x23 || m3 == 0x24) show = 1;
-    fn_80051CB0(F(int, self, 0x60fc), show);
-    if (F(int, lbl_80404EDC, 0x54b8) != 0) fn_80052554(show, self);
-    F(int, F(char*, self, 0x5bf8), 0x218) = show;
-    fn_8010C1D0(self, 1, show);
-    F(unsigned, self, 0x108) = F(unsigned, self, 0x108) | 0x20000000;
+    int world = lbl_80404F64->World();
+    if ((lbl_80399440[world].flags & 0x80) || world == 0x34 || world == 0x2a || world == 2 || world == 8) show = 0;
+    if (lbl_80404F64->World() == 0x25 || lbl_80404F64->World() == 0x28 || lbl_80404F64->World() == 0x1e ||
+        lbl_80404F64->World() == 0x20 || lbl_80404F64->World() == 0x1f || lbl_80404F64->World() == 0x1d ||
+        lbl_80404F64->World() == 0x23 || lbl_80404F64->World() == 0x24)
+        show = 1;
+    fn_80051CB0(p->slot, show);
+    if (lbl_80404EDC->busy) fn_80052554(show, p);
+    p->powers->show = show;
+    fn_8010C1D0(p, 1, show);
+    p->f108 |= 0x20000000;
     return ret;
 }

@@ -1,8 +1,9 @@
 #include "port/types.h"
 #include "math/vec.h"
+struct O { char pad[0xd8]; GP(Vec3f) base; char pad1[0xe8 - 0xdc]; Vec3f scale; };
 // Returns the component-wise product of the vector pointed to at +0xd8 and the scale vector at +0xe8.
-extern "C" Vec3f fn_8023C7B0(char* o)
+
+extern "C" Vec3f fn_8023C7B0(O* o)
 {
-    Vec3f t = *PORT_F(Vec3f*, o, 0xd8) * PORT_F(Vec3f, o, 0xe8);
-    return t;
+const Vec3f& b = *o->base; Vec3f r; r.x = b.x * o->scale.x; r.y = b.y * o->scale.y; r.z = b.z * o->scale.z; return r;
 }

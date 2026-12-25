@@ -1,84 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/vtab.h"
-struct Target {
-    char pad[0x30];
-    VS8(a) VS2(b)
-    virtual Vec3f* Focus();              // slot 10
-};
-extern "C" {
-extern const float lbl_80406F8C;         // 180 / pi
-int fn_800F647C(void*, F32* ang, float x, float z);            // out a2=1
-void fn_800FCD7C(char*, Vec3f*, Vec3f*, int, float);            // in a2=3 a3=3 out a3=3
-void fn_801B74A0(Vec3f*, Vec3f*, float, float);
-}
-static inline float Fabs(float x)
-{
-    unsigned b = *(unsigned*)&x & 0x7fffffffu;
-    return *(float*)&b;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-// place the camera at heading `deg` / distance `dist` and test it; true while the placement is still blocked
-static inline bool Blocked(char* c, Vec3f* eye, Vec3f* look, Vec3f* focus, float deg, float dist)
-{
-    fn_801B74A0(eye, look, deg, dist);
-    fn_800FCD7C(c, focus, look, 2, 0.0f);
-    return (F(U32, c, 0x14) & 2) != 0;
-}
-// Camera: find an unobstructed placement around the target. Tries the hinted heading (fn_800F647C) and then the
-// target's own heading behind it at 100% / 70% / 50% distance, 45 degrees to either side, in front, 90 and 45 degrees
-// in front; if everything is blocked, falls back to the hinted heading at -0.5.
-extern "C" void fn_800FF068(char* c, Vec3f* eye, Vec3f* look)
-{
-    Vec3f* f = ((Target*)F(GP(char), c, 0x10))->Focus();
-    PORT_TEMP(Vec3f, P)(f->x, f->y, f->z);
-    P.y = P.y + F(F32, c, 0x14c);
-    char* tgt = F(GP(char), c, 0x10);
-    float deg = Mulf(F(F32, tgt, 0x36c), lbl_80406F8C);
-    float h = F(S32, tgt, 0x5bdc) != 0 ? 0.25f : (float)F(F32, c, 0x104);
-    look->y = P.y + h;
-    float dist = Fabs(Mulf(F(F32, c, 0x144), 0.7f));
-    F(U32, c, 0x14) = F(U32, c, 0x14) & ~0x04000000u;
-    PORT_TEMP0(F32, hint);
-    float back = -dist;
-    if (fn_800F647C(c + 0x30, &hint, P.x, P.z) == 1) {
-        if (!Blocked(c, eye, look, &P, hint, back))
-            return;
-        if (!Blocked(c, eye, look, &P, hint, Mulf(back, 0.7f)))
-            return;
-        if (!Blocked(c, eye, look, &P, hint, Mulf(back, 0.5f)))
-            return;
-    }
-    if (!Blocked(c, eye, look, &P, deg, back))
-        return;
-    if (!Blocked(c, eye, look, &P, deg, Mulf(back, 0.7f)))
-        return;
-    if (!Blocked(c, eye, look, &P, deg, Mulf(back, 0.5f)))
-        return;
-    float right = deg + 45.0f;
-    if (!Blocked(c, eye, look, &P, right, back))
-        return;
-    float left = deg - 45.0f;
-    if (!Blocked(c, eye, look, &P, left, back))
-        return;
-    if (!Blocked(c, eye, look, &P, deg, dist))
-        return;
-    if (!Blocked(c, eye, look, &P, deg + 90.0f, dist))
-        return;
-    if (!Blocked(c, eye, look, &P, deg - 90.0f, dist))
-        return;
-    if (!Blocked(c, eye, look, &P, right, dist))
-        return;
-    if (!Blocked(c, eye, look, &P, left, dist))
-        return;
-    fn_801B74A0(eye, look, hint, -0.5f);
-    F(U32, c, 0x14) = F(U32, c, 0x14) & ~2u;
-}
 // ppcdiff-run: PPC_VRET=0x92600000 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_RET=fn_800F647C=0 PPC_POKE=a1+0x10=0x92610000,a1+0x14=0x2,0x92615bdc=0
 // ppcdiff-run: PPC_VRET=0x92600000 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_RET=fn_800F647C=0 PPC_POKE=a1+0x10=0x92610000,a1+0x14=0x2,0x92615bdc=1
 // ppcdiff-run: PPC_VRET=0x92600000 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_RET=fn_800F647C=0 PPC_POKE=a1+0x10=0x92610000,a1+0x14=0x0,0x92615bdc=0
@@ -91,3 +10,74 @@ extern "C" void fn_800FF068(char* c, Vec3f* eye, Vec3f* look)
 // ppcdiff-run: PPC_VRET=0x92600000 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_RET=fn_800F647C=1 PPC_POKE=a1+0x10=0x92610000,a1+0x14=0x0,0x92615bdc=1
 // ppcdiff-run: PPC_VRET=0x92600000 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_RET=fn_800F647C=1 PPC_POKE=a1+0x10=0x92610000,a1+0x14=0x04000002,0x92615bdc=0
 // ppcdiff-run: PPC_VRET=0x92600000 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_RET=fn_800F647C=1 PPC_POKE=a1+0x10=0x92610000,a1+0x14=0x04000002,0x92615bdc=1
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct TargetBase {
+    char p0[0x30];
+    VS8(a) VS2(b)
+    virtual Vec3f* Focus();              // slot 10
+};
+struct Target : TargetBase {
+    char p34[0x36c - 0x34];
+    F32 yaw;
+    char p370[0x5bdc - 0x370];
+    S32 low;
+};
+struct FollowCam {
+    char p0[0x10];
+    GP(Target) target;
+    U32 flags;
+    char p18[0x30 - 0x18];
+    char hints[0x104 - 0x30];
+    F32 height;
+    char p108[0x144 - 0x108];
+    F32 defDist;
+    char p148[4];
+    F32 focusY;
+};
+extern "C" {
+extern F32 lbl_80406F8C;                 // 180 / pi
+int fn_800F647C(void*, F32* ang, float x, float z);            // out a2=1
+int fn_800FCD7C(FollowCam*, Vec3f*, Vec3f*, int, float);       // in a2=3 a3=3 out a3=3
+void fn_801B74A0(float, float, Vec3f*, Vec3f*);
+}
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline Vec3f& AddYr(Vec3f& v, float d) { v.y += d; return v; }
+static inline float AddYf(Vec3f& v, float d) { v.y += d; return v.y; }
+static inline float AddYg(Vec3f& v, float d) { float y = v.y + d; v.y = y; return y; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline void AddY(Vec3f& v, float d) { v.y += d; }
+extern "C" void fn_800FF068(FollowCam* c, Vec3f* eye, Vec3f* look)
+{
+    Vec3f pos;
+    pos = *c->target->Focus();
+    AddY(pos, c->focusY);
+    float y = Y(pos);
+    float deg = c->target->yaw * lbl_80406F8C;
+    float h;
+    if (c->target->low) h = y + 0.25f; else h = y + c->height;
+    look->y = h;
+    Vec3f& P = pos;
+    float dist = __builtin_fabsf(c->defDist * 0.7f);
+    F32 hint;
+    c->flags &= ~0x04000000;
+#define TRY(a, d) fn_801B74A0(a, d, eye, look); fn_800FCD7C(c, &P, look, 2, 0.0f); if (!(c->flags & 2)) return;
+    if (fn_800F647C(c->hints, &hint, pos.x, P.z) == 1) {
+        TRY(hint, -dist)
+        TRY(hint, -dist * 0.7f)
+        TRY(hint, -dist * 0.5f)
+    }
+    TRY(deg, -dist)
+    TRY(deg, -dist * 0.7f)
+    TRY(deg, -dist * 0.5f)
+    TRY(deg + 45.0f, -dist)
+    TRY(deg - 45.0f, -dist)
+    TRY(deg, dist)
+    TRY(deg + 90.0f, dist)
+    TRY(deg - 90.0f, dist)
+    TRY(deg + 45.0f, dist)
+    TRY(deg - 45.0f, dist)
+    fn_801B74A0(hint, -0.5f, eye, look);
+    c->flags &= ~2;
+}

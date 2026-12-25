@@ -1,6 +1,52 @@
 #include "port/types.h"
-struct X { virtual ~X(); };
-struct A { GP(GP(X)) d; U32 n; S32 cap; S32 g; S32 clr; };
-extern "C" S32 lbl_8040611C; extern "C" S32 lbl_80406118; extern "C" GP(A) lbl_80406114;
-extern "C" void* Memset(void*, int, U32) asm("memset");
-extern "C" void fn_803091D4(void) { if (!lbl_8040611C) return; lbl_8040611C = 0; if (lbl_80406118) { A* a = lbl_80406114; U32 n = a->n; for (U32 i = 0; i < n; i = i) { int j = (int)i; U32 m = a->n; i++; while (j < 0) j += m; while (j >= (int)m) j -= m; X* o = a->d[j]; if (o) delete o; a = lbl_80406114; } } A* a = lbl_80406114; if (a->clr && a->d) Memset(a->d, 0, a->cap * 4); a->n = 0; a = lbl_80406114; if (a->d) operator delete(a->d); a->d = 0; a->n = 0; a->cap = 0; }
+#ifdef TAK2_HOST
+#include <string.h>
+#else
+extern "C" void* memset(void*, int, unsigned);
+#endif
+struct Emitter { virtual ~Emitter(); };
+template <class T> struct Array {
+    GP(T) data;
+    S32 count, cap, grow, clearOnFree, f14;
+    void Clear() {
+        if (clearOnFree && data) memset(data, 0, cap * sizeof(T));
+        count = 0;
+    }
+    void Free() {
+        if (data) PORT_DELETE(data);
+        count = 0;
+        cap = 0;
+        data = 0;
+    }
+};
+typedef Array<GP(Emitter)> List;
+struct RingRef {
+    GP(List) r;
+    S32 owns;
+    GP(Emitter)& Get(int i) const {
+        List* q = r;
+        int n = q->count;
+        while (i < 0) i += n;
+        while (i >= n) i -= n;
+        return q->data[i];
+    }
+    void Clear() {
+        if (owns) {
+            unsigned n = r->count;
+            for (unsigned i = 0; i < n; i++) delete Get(i);
+        }
+        r->Clear();
+    }
+};
+extern "C" {
+extern RingRef lbl_80406114;       // live emitters
+extern S32 lbl_8040611C;           // emitter system is up
+}
+// Shuts the emitter system down: destroys the live emitters and frees the list.
+extern "C" void fn_803091D4(void) {
+    if (lbl_8040611C) {
+        lbl_8040611C = 0;
+        lbl_80406114.Clear();
+        lbl_80406114.r->Free();
+    }
+}

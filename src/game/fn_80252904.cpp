@@ -7,172 +7,255 @@
 // ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92600000 PPC_AFTER=fn_80181434:a1+0=0x92100004 PPC_RET=fn_8021EC98=0,V@00001234=4 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92500030=0x92900000,0x92900100=0,0x92900104=0x1234,0x92800014=11,0x92800018=22,0x92800010=0,0x9280001c=0x92810000,0x92810028=0x92820000,0x92810024=0,0x92820028=0,0x92820024=0x92810000
 // ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92600000 PPC_AFTER=fn_80181434:a1+0=0x92100004 PPC_RET=fn_8021EC98=0x92800000,V@00001234=5 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92500030=0x92900000,0x92900100=0,0x92900104=0x1234,0x92800014=11,0x92800018=22,0x92800010=0,0x9280001c=0x92810000,0x92810028=0x92820000,0x92810024=0,0x92820028=0,0x92820024=0x92810000
 // ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92600000 PPC_AFTER=fn_80181434:a1+0=0x92100004 PPC_RET=fn_8021EC98=0,V@00001234=5 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92500030=0x92900000,0x92900100=0,0x92900104=0x1234,0x92800014=11,0x92800018=22,0x92800010=0,0x9280001c=0x92810000,0x92810028=0x92820000,0x92810024=0,0x92820028=0,0x92820024=0x92810000
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "math/vec.h"
 #include "game/vtab.h"
-#include "game/rayquery.h"
-#include "game/segquery.h"
-#include "game/qexclude.h"
-extern "C" {
-extern char lbl_8037FE78[];
-char* fn_8021EC98(char*, char*, char*);   // grid cells of (obj, grid, pool) touched by obj
-}
-// Collidable object: vptr at +0x30, slot 31 (+0x100) tests it against a cell list and returns result flags (bit 0 retry, bit 2 stop).
-struct Col { char pad[0x30]; VS8(a) VS8(b) VS8(c) VS7(d) virtual int Collide(char*, char*, int); };
-
-// Take a mark handle on the pool (second half of QueryExclude).
-struct PoolMark { S32 w[5]; };   // 0x14-byte pool mark (node, prev mark, next, top, ...)
-static inline void MarkAcquire(char* M, char* pool) {
-    int top = F(int, pool, 0xc);
-    char* n;
-    if ((unsigned)(top + 0x14) >= F(unsigned, pool, 0x14)) {
-        n = 0;
-    } else {
-        n = F(char*, pool, 0) + top;
-        F(int, n, 4) = F(int, pool, 0x10);
-        int t = F(int, pool, 0xc);
-        F(int, pool, 0x10) = t;
-        F(int, pool, 0xc) = t + 0x14;
-        F(int, n, 8) = t + 0x14;
-        F(int, n, 0xc) = F(int, pool, 0xc);
+// Scoped allocation from the engine's stack-like pool. A PoolMark sits in the pool's mark list and owns one
+// small node; releasing it unlinks the mark, destroys the node and gives its block back.
+struct NodePool;
+struct PoolMark;
+struct PoolNode {
+    GP(NodePool) pool;
+    S32 prev;
+    S32 self;
+    S32 end;
+    PoolNode() {}
+    virtual ~PoolNode();
+};
+extern "C" PoolNode* fn_80181434(PoolNode* n, NodePool* p);   // constructor of the marker node
+struct NodePool {
+    GP(char) base;
+    S32 f4;
+    U32 size;
+    S32 top;
+    S32 last;
+    U32 limit;
+    char pad[0x30 - 0x18];
+    GP(PoolMark) marks;
+    char* Alloc(int n)
+    {
+        int off = top;
+        if ((unsigned)(off + n) >= limit) return 0;
+        PoolNode* p = (PoolNode*)(base + off);
+        p->prev = last;
+        last = top;
+        top = last + n;
+        p->self = top;
+        p->end = top;
+        return (char*)p;
     }
-    if (n) {
-        fn_80181434(n, pool);
-        F(char*, M, 0) = n;
-        F(int, M, 8) = 0;
-        F(char*, M, 4) = F(char*, pool, 0x30);
-        F(int, M, 0x10) = top;
-        F(int, M, 0xc) = F(int, pool, 0xc);
-        F(char*, F(char*, pool, 0x30), 8) = M;
-        F(char*, pool, 0x30) = M;
-    }
-}
-
-// Run the object's collision callback against one cell list node: mark, call, reset the pool, release the mark; true when it asked to stop.
-static inline bool TestNode(char* obj, char* grid, char* node, char* M, unsigned& flags) {
-    MarkRelease(M);
-    MarkAcquire(M, lbl_80405750 + 4);
-    flags |= ((Col*)obj)->Collide(grid, node, 0);
-    SegPoolReset();
-    MarkRelease(M);
-    return (flags & 4) != 0;
-}
-
-// Collide obj against the world cell lists (static grid at mgr+0x1088, then the dynamic list at mgr+0x38), collecting the cell nodes that
-// matched on a chain at (*out)+0x14; repeats up to 5 times while the callback asks for another pass. Returns the OR of the result flags.
-extern "C" int fn_80252904(char* unused, char* obj, GP(char)* out) {
-    char* mgr = lbl_80405750;
-    char* pool = mgr + 4;
-    SegPoolReset();
-    char* n;
-    if (pool) {
-        int top = F(int, pool, 0xc);
-        if ((unsigned)(top + 0x18) >= F(unsigned, pool, 0x14)) {
-            n = 0;
+    void Free(PoolNode* n)
+    {
+        if (n->end == top) {
+            last = n->prev;
+            if (last == -1) {
+                top = 0;
+            } else {
+                PoolNode* p = (PoolNode*)(base + last);
+                top = p->end;
+                p->self = top;
+            }
         } else {
-            n = F(char*, mgr, 4) + top;
-            F(int, n, 4) = F(int, pool, 0x10);
-            int t = F(int, pool, 0xc);
-            F(int, pool, 0x10) = t;
-            F(int, pool, 0xc) = t + 0x18;
-            F(int, n, 8) = t + 0x18;
-            F(int, n, 0xc) = F(int, pool, 0xc);
+            ((PoolNode*)(base + n->self))->prev = n->prev;
+            if (n->prev != -1) ((PoolNode*)(base + n->prev))->self = n->self;
         }
-        if (n) { F(char*, n, 0) = pool; F(void*, n, 0x10) = lbl_80344E50; F(int, n, 0x14) = 0; }
-    } else {
-        n = (char*)fn_801BB8D8(0x18);
-        F(char*, n, 0x14) = pool;
-        F(char*, n, 0) = pool;
-        F(void*, n, 0x10) = lbl_80344E50;
     }
-    *out = n;
-    if (!n) return 0;
-    PORT_TEMP0(PoolMark, mk);   // linked into the pool's mark list (+0x30): must be guest memory
-    char* M = (char*)&mk;
-    F(int, M, 0) = 0; F(int, M, 0xc) = 0; F(int, M, 0x10) = -1; F(int, M, 4) = 0; F(int, M, 8) = 0;
+    void Rewind();
+};
+struct PoolMark {
+    GP(PoolNode) node;
+    GP(PoolMark) prev;
+    GP(PoolMark) next;
+    S32 top;
+    S32 last;
+    void Clear()
+    {
+        node = 0;
+        prev = 0;
+        next = 0;
+        top = 0;
+        last = -1;
+    }
+    PoolNode* Get() const { return node; }
+    PoolMark() { Clear(); }
+    void Release()
+    {
+        if (node) {
+            NodePool* p = node->pool;
+            if (this == p->marks) p->marks = prev;
+            prev->next = next;
+            if (next) next->prev = prev;
+            node->~PoolNode();
+            p->Free(Get());
+            Clear();
+        }
+    }
+    void Set(NodePool* p)
+    {
+        Release();
+        int off = p->top;
+        PoolNode* n = (PoolNode*)p->Alloc(sizeof(PoolNode));
+        if (n) {
+            fn_80181434(n, p);
+            node = n;
+            prev = p->marks;
+            next = 0;
+            top = p->top;
+            last = off;
+            p->marks->next = this;
+            p->marks = this;
+        }
+    }
+};
+inline void NodePool::Rewind()
+{
+    top = marks->top;
+    last = marks->last;
+    limit = size;
+}
+extern "C" {
+extern char lbl_80344E50[];
+extern char lbl_8037FE78[];
+}
+// One touching feature of a hit; a hit with several is split, one per call of the body.
+struct Touch {
+    char pad[0x20];
+    GP(void) owner;
+    GP(Touch) prev;
+    GP(Touch) next;
+};
+struct Touches {
+    GP(Touch) head;
+    void Remove(Touch* t)
+    {
+        if (t->prev) t->prev->next = t->next;
+        else head = t->next;
+        if (t->next) t->next->prev = t->prev;
+    }
+    // Takes t out of another list and makes it the first of this one.
+    void Take(Touches* from, Touch* t, void* own, Touch* rest)
+    {
+        from->Remove(t);
+        t->next = rest;
+        t->owner = own;
+        t->prev = 0;
+        head = t;
+    }
+};
+struct Hit {
+    GP(NodePool) pool;
+    S32 h4, h8, hc;
+    GP(char) vt;
+    S32 f14, f18;
+    Touches touches;
+    GP(void) owner;
+    GP(Hit) prev;
+    GP(Hit) next;
+    S32 f2c;
+    S32 linked;
+    Hit(NodePool* p)
+    {
+        pool = p;
+        vt = lbl_8037FE78;
+        f14 = 0;
+        f18 = 0;
+        touches.head = 0;
+        owner = 0;
+        prev = 0;
+        next = 0;
+        linked = 0;
+    }
+    void SetCell(int a, int b) { f14 = a; f18 = b; }
+    void* operator new(unsigned n) { return ::operator new(n); }
+    void* operator new(unsigned n, NodePool* p) throw() { return p->Alloc(n); }
+};
+struct List {
+    GP(NodePool) pool;
+    S32 h4, h8, hc;
+    GP(char) vt;
+    GP(Hit) hits;
+    List(NodePool* p)
+    {
+        vt = lbl_80344E50;
+        pool = p;
+        hits = 0;
+    }
+    void Add(Hit* h, int own)
+    {
+        h->next = hits;
+        h->prev = 0;
+        h->owner = this;
+        h->linked = own;
+        hits = h;
+    }
+    void* operator new(unsigned n) { return ::operator new(n); }
+    void* operator new(unsigned n, NodePool* p) throw() { return p->Alloc(n); }
+};
+// throw(): the placement form can return 0, so the constructor call is guarded
+static inline Hit* NewHit(NodePool* p) { if (p) return new (p) Hit(p); return new Hit(p); }
+static inline List* NewList(NodePool* p) { if (p) return new (p) List(p); return new List(p); }
+struct Contacts { char d[0x1050]; };
+struct Engine { S32 f0; NodePool pool; Contacts a, b; };
+// Body with vptr at +0x30: slot 31 = collide with a static buffer, returns a flag mask (1: move again, 4: stop).
+struct Body {
+    char pad[0x30];
+    VS8(a) VS8(b) VS8(c) VS7(d)
+    virtual unsigned Collide(Contacts* other, Hit* hit, int);
+};
+extern "C" {
+extern GP(Engine) lbl_80405750;
+Hit* fn_8021EC98(Body* a, Contacts* b, NodePool* pool);   // collision test of a body, returns a hit record
+}
+// Collides the body with the two static buffers, up to five times while it moves, and collects the hits in a new list.
+extern "C" unsigned fn_80252904(void* unused, Body* b, GP(List)* out)
+{
+    NodePool* p = &lbl_80405750->pool;
+    p->Rewind();
+    *out = NewList(p);
+    if (!*out) return 0;
+    PoolMark m;
     unsigned flags = 0;
-    int iter = 0;
+    int i = 0;
     do {
-        flags &= ~1u;
-        char* list = fn_8021EC98(obj, lbl_80405750 + 0x1088, lbl_80405750 + 4);
-        if (list && F(int, list, 0x1c)) {
-            char* head = list + 0x1c;
-            char* cur;
+        flags &= ~1;
+        Hit* hit = fn_8021EC98(b, &lbl_80405750->b, &lbl_80405750->pool);
+        Touches* list;
+        if (hit && (list = &hit->touches)->head) {
+            Hit* h;
             do {
-                char* e = F(char*, head, 0);
-                cur = list;
-                if (F(int, e, 0x28)) {
-                    char* mg = lbl_80405750;
-                    char* p = mg + 4;
-                    char* c;
-                    if (p) {
-                        int top = F(int, p, 0xc);
-                        if ((unsigned)(top + 0x34) >= F(unsigned, p, 0x14)) {
-                            c = 0;
-                        } else {
-                            c = F(char*, mg, 4) + top;
-                            F(int, c, 4) = F(int, p, 0x10);
-                            int t = F(int, p, 0xc);
-                            F(int, p, 0x10) = t;
-                            F(int, p, 0xc) = t + 0x34;
-                            F(int, c, 8) = t + 0x34;
-                            F(int, c, 0xc) = F(int, p, 0xc);
-                        }
-                        if (c) {
-                            F(char*, c, 0) = p; F(void*, c, 0x10) = lbl_8037FE78;
-                            F(int, c, 0x14) = 0; F(int, c, 0x18) = 0; F(int, c, 0x1c) = 0; F(int, c, 0x20) = 0;
-                            F(int, c, 0x24) = 0; F(int, c, 0x28) = 0; F(int, c, 0x30) = 0;
-                        }
+                h = hit;
+                if (list->head->next) {
+                    h = NewHit(&lbl_80405750->pool);
+                    if (h) {
+                        h->touches.Take(list, list->head, h, 0);
+                        h->SetCell(hit->f14, hit->f18);
                     } else {
-                        c = (char*)fn_801BB8D8(0x34);
-                        F(char*, c, 0x30) = p;
-                        F(char*, c, 0) = p;
-                        F(void*, c, 0x10) = lbl_8037FE78;
-                        F(char*, c, 0x14) = p; F(char*, c, 0x18) = p; F(char*, c, 0x1c) = p; F(char*, c, 0x20) = p;
-                        F(char*, c, 0x24) = p; F(char*, c, 0x28) = p;
-                    }
-                    if (c) {
-                        cur = c;
-                        char* prev = F(char*, e, 0x24);
-                        if (prev) F(char*, prev, 0x28) = F(char*, e, 0x28);
-                        else F(char*, head, 0) = F(char*, e, 0x28);
-                        char* next = F(char*, e, 0x28);
-                        if (next) F(char*, next, 0x24) = F(char*, e, 0x24);
-                        F(int, e, 0x28) = 0;
-                        F(char*, e, 0x20) = c;
-                        F(int, e, 0x24) = 0;
-                        F(char*, c, 0x1c) = e;
-                        F(int, c, 0x14) = F(int, list, 0x14);
-                        F(int, c, 0x18) = F(int, list, 0x18);
+                        h = hit;
                     }
                 }
-                if (TestNode(obj, lbl_80405750 + 0x1088, cur, M, flags)) {
-                    MarkRelease(M);
+                m.Set(&lbl_80405750->pool);
+                flags |= b->Collide(&lbl_80405750->b, h, 0);
+                lbl_80405750->pool.Rewind();
+                m.Release();
+                if (flags & 4) {
+                    m.Release();
                     return flags;
                 }
-                char* o = *out;
-                F(int, cur, 0x24) = 0;
-                F(int, cur, 0x28) = F(int, o, 0x14);
-                F(char*, cur, 0x20) = o;
-                F(int, cur, 0x30) = 1;
-                F(char*, o, 0x14) = cur;
-            } while (cur != list);
+                (*out)->Add(h, 1);
+            } while (h != hit);
         }
-        char* l2 = fn_8021EC98(obj, lbl_80405750 + 0x38, lbl_80405750 + 4);
-        if (l2) {
-            if (TestNode(obj, lbl_80405750 + 0x38, l2, M, flags)) {
-                MarkRelease(M);
+        hit = fn_8021EC98(b, &lbl_80405750->a, &lbl_80405750->pool);
+        if (hit) {
+            m.Set(&lbl_80405750->pool);
+            flags |= b->Collide(&lbl_80405750->a, hit, 0);
+            lbl_80405750->pool.Rewind();
+            m.Release();
+            if (flags & 4) {
+                m.Release();
                 return flags;
             }
-            char* o = *out;
-            F(int, l2, 0x24) = 0;
-            F(int, l2, 0x28) = F(int, o, 0x14);
-            F(int, l2, 0x30) = 1;
-            F(char*, l2, 0x20) = o;
-            F(char*, o, 0x14) = l2;
+            (*out)->Add(hit, 1);
         }
-    } while ((flags & 1) && ++iter <= 4);
-    MarkRelease(M);
+    } while ((flags & 1) && ++i <= 4);
+    m.Release();
     return flags;
 }

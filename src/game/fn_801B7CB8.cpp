@@ -14,56 +14,59 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92700000,a2=20,a3=0x92000000 PPC_POKE=0x92000000=0x12,0x92000004=100,0x92000014=10,0x92000010=0x92800000,0x92000008=0,0x9200000c=0x92100000,0x92100000=0x21,0x92100004=100,0x92100014=0,0x92100010=0x92900000 PPC_RET=fn_801B94D4=1 PPC_AFTER=fn_801B99AC:a5+0=3
 // ppcdiff-run: PPC_ARGS=a1=0x92700000,a2=20,a3=0x92000000 PPC_POKE=0x92000000=0x5,0x92000004=100,0x92000014=10,0x92000010=0x92800000,0x92000008=0,0x9200000c=0x92100000,0x92100000=0x21,0x92100004=100,0x92100014=0,0x92100010=0x92900000
 // ppcdiff-run: PPC_ARGS=a3=0
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+// An open stream.
+struct Stream {
+    S32 type;      // +0x0
+    S32 size;      // +0x4
+    S32 flags;     // +0x8
+    GP(void) file; // +0xc
+    GP(char) data; // +0x10
+    S32 pos;       // +0x14
+};
 extern "C" {
 extern S32 lbl_80405620;
-void fn_801B7E90(void*, void*, int);
+int fn_801B7E90(void*, void*, int);
 int fn_801B93E0(void*, void*);
 int fn_801B8E74();
-void fn_801B99AC(void*, int, int, int, S32*);
+int fn_801B99AC(void*, int, int, int, S32*);
 int fn_801B94D4(void*, int, void*);
-void* memcpy(void*, const void*, unsigned);
-int fn_801B7CB8(void*, int, char*);
+void* CopyBytes(void*, const void*, unsigned) asm("memcpy");
+int fn_801B7CB8(void*, int, Stream*);
 }
 // Read up to n bytes of the stream entry e (type at +0, backing object +0xc, data +0x10,
 // position +0x14) into dst; returns the byte count, 0 on failure.
-extern "C" int fn_801B7CB8(void* dst, int n, char* e) {
+extern "C" int fn_801B7CB8(void* dst, int want, Stream* e) {
     if (!e) return 0;
-    int off = F(int, e, 0x14);
-    if (off + n > F(int, e, 0x4)) n = F(int, e, 0x4) - off;
-    switch (F(int, e, 0x0)) {
-    case 0x13: {
-        fn_801B7E90(F(void*, e, 0xc), F(char*, e, 0x10) + off, 2);
-        int r = fn_801B7CB8(dst, n, F(char*, e, 0xc));
-        if (r != n) return 0;
+    S32 h;
+    int n;
+    if (e->pos + want > e->size) n = e->size - e->pos; else n = want;
+    switch (e->type) {
+    case 0x13:
+        fn_801B7E90(e->file, e->data + e->pos, 2);
+        if (fn_801B7CB8(dst, n, (Stream*)(void*)e->file) != n) return 0;
         break;
-    }
-    case 0x11: {
-        int h = 0;
-        if (!fn_801B93E0(F(void*, e, 0xc), F(char*, e, 0x10) + off)) h = fn_801B8E74();
-        if (F(int, e, 0x8) & 2) fn_801B99AC(F(void*, e, 0xc), -1, 0, 0, &h);
+    case 0x11:
+        h = 0;
+        if (!fn_801B93E0(e->file, e->data + e->pos)) h = fn_801B8E74();
+        if (e->flags & 2) fn_801B99AC(e->file, -1, 0, 0, &h);
         if (h != 0) return 0;
-        if (!fn_801B94D4(dst, n, F(void*, e, 0xc))) return 0;
+        if (!fn_801B94D4(dst, n, e->file)) return 0;
         break;
-    }
-    case 0x12: {
-        int h;
-        S32* hp = &h;
-        fn_801B93E0(F(void*, e, 0xc), F(char*, e, 0x10) + off);
-        fn_801B99AC(F(void*, e, 0xc), -1, 0, 0, hp);
+    case 0x12:
+        fn_801B93E0(e->file, e->data + e->pos);
+        fn_801B99AC(e->file, -1, 0, 0, &h);
         if (h != 0) return 0;
-        fn_801B94D4(dst, n, F(void*, e, 0xc));
-        if (!(F(int, e, 0x8) & 2)) {
-            fn_801B99AC(F(void*, e, 0xc), -1, 0, 0, hp);
+        fn_801B94D4(dst, n, e->file);
+        if (!(e->flags & 2)) {
+            fn_801B99AC(e->file, -1, 0, 0, &h);
             if (h != 0) return 0;
         }
         break;
-    }
     case 0x21: case 0x22: case 0x23:
-        memcpy(dst, F(char*, e, 0x10) + off, n);
+        CopyBytes(dst, e->data + e->pos, n);
         break;
     }
     lbl_80405620 += n;
-    F(int, e, 0x14) += n;
+    e->pos += n;
     return n;
 }

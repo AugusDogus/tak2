@@ -7,65 +7,24 @@
 // ppcdiff-run: PPC_ARGS=a1=0
 // ppcdiff-run: PPC_ARGS=a1=1
 // ppcdiff-run: PPC_ARGS=a1=2
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct Cfg { char pad[0x10]; S32 lang; };
+struct WorldDef { S32 id; GP(char) name; char pad8[0x1c - 8]; S32 music; U32 flags; char pad24[0x34 - 0x24]; };
+struct LevelInfo { S32 pad0; S32 world; };
+struct Game { char pad[0x3a0]; GP(LevelInfo) info; char pad3a4[0x38fc - 0x3a4]; S32 player; };
+struct Settings { char pad[0xf0]; S32 lowmem; char padf4[0x15c - 0xf4]; char phase[4]; };
 extern "C" {
-extern GP(char) lbl_80404EDC;
-extern GP(char) lbl_80404F64;
-extern char lbl_803D53E4[];              // resource config
-extern char lbl_80399440[];              // level table (0x34-byte entries, flags at +0x20)
+extern Cfg lbl_803D53E4;                 // resource config
+extern WorldDef lbl_80399440[];          // level table
+extern GP(Settings) lbl_80404EDC;
+extern GP(Game) lbl_80404F64;
 extern GP(void) lbl_80406424;
 extern GP(void) lbl_80406428;
 extern GP(void) lbl_8040642C;
 extern GP(void) lbl_80406440;
 extern GP(void) lbl_80406444;
-extern const char
-    lbl_8034BCD0[], lbl_8034F20C[], lbl_8034F2B0[], lbl_8034F2C0[], lbl_8034F2CC[], lbl_8034F2DC[],
-    lbl_8034F34C[], lbl_8034F364[], lbl_8034F414[], lbl_80351D98[], lbl_80351DA4[], lbl_80351FCC[],
-    lbl_80352390[], lbl_80352620[], lbl_80352630[], lbl_80352640[], lbl_80352650[], lbl_80352674[],
-    lbl_80352698[], lbl_803526A0[], lbl_803526B8[], lbl_803526D4[], lbl_803526DC[], lbl_803526F4[],
-    lbl_80352710[], lbl_80352718[], lbl_80352720[], lbl_80352730[], lbl_80352740[], lbl_80352750[],
-    lbl_80352760[], lbl_80352770[], lbl_80352780[], lbl_803527A4[], lbl_803527C8[], lbl_803527E0[],
-    lbl_803527FC[], lbl_8035281C[], lbl_8035283C[], lbl_80352844[], lbl_80352850[], lbl_8035285C[],
-    lbl_8035286C[], lbl_80352894[], lbl_803528B0[], lbl_803528D0[], lbl_803528F0[], lbl_80352910[],
-    lbl_80352934[], lbl_80352954[], lbl_80352970[], lbl_80352990[], lbl_803529AC[], lbl_803529CC[],
-    lbl_803529E8[], lbl_80352A00[], lbl_80352A14[], lbl_80352A1C[], lbl_80352A38[], lbl_80352A44[],
-    lbl_80352A50[], lbl_80352A58[], lbl_80352A74[], lbl_80352A90[], lbl_80352AB8[], lbl_80352AC8[],
-    lbl_80352AD8[], lbl_80352AFC[], lbl_80352B20[], lbl_80352B44[], lbl_80352B68[], lbl_80352B70[],
-    lbl_80352B7C[], lbl_80352B8C[], lbl_80352BB4[], lbl_80352BDC[], lbl_80352C00[], lbl_80352C24[],
-    lbl_80352C4C[], lbl_80352C6C[], lbl_80352C90[], lbl_80352CB4[], lbl_80352CD8[], lbl_80352CF8[],
-    lbl_80352D18[], lbl_80352D24[], lbl_80352D30[], lbl_80352D40[], lbl_80352D4C[], lbl_80352D54[],
-    lbl_80352D60[], lbl_80352D6C[], lbl_80352D7C[], lbl_80352D88[], lbl_80352D90[], lbl_80352D98[],
-    lbl_80352DAC[], lbl_80352DC0[], lbl_80352DD4[], lbl_80352DE4[], lbl_80352DF4[], lbl_80352E00[],
-    lbl_80352E10[], lbl_80352E30[], lbl_80352E48[], lbl_80352E68[], lbl_80352E80[], lbl_80352E9C[],
-    lbl_80352EB4[], lbl_80352ED0[], lbl_80352EEC[], lbl_80352F08[], lbl_80352F24[], lbl_80352F44[],
-    lbl_80352F68[], lbl_80352F84[], lbl_80352FA0[], lbl_80352FBC[], lbl_80352FD8[], lbl_80352FF4[],
-    lbl_8035300C[], lbl_80353028[], lbl_80353034[], lbl_80353044[], lbl_80353050[], lbl_80353070[],
-    lbl_80353078[], lbl_80353098[], lbl_803530B4[], lbl_803530D0[], lbl_803530EC[], lbl_80353104[],
-    lbl_8035311C[], lbl_80353130[], lbl_80353144[], lbl_80353158[], lbl_80353174[], lbl_80353190[],
-    lbl_803531AC[], lbl_803531D0[], lbl_803531EC[], lbl_8035320C[], lbl_80353224[], lbl_80353234[],
-    lbl_8035323C[], lbl_80353248[], lbl_80353254[], lbl_80353268[], lbl_80353278[], lbl_80353288[],
-    lbl_80353294[], lbl_803532B0[], lbl_803532C8[], lbl_803532EC[], lbl_80353310[], lbl_80353334[],
-    lbl_80353358[], lbl_80353378[], lbl_80353398[], lbl_803533B8[], lbl_803533D8[], lbl_803533F8[],
-    lbl_80353414[], lbl_80353428[], lbl_80353450[], lbl_80353478[], lbl_8035348C[], lbl_803534B8[],
-    lbl_803534E4[], lbl_80353510[], lbl_80353524[], lbl_80353554[], lbl_80353584[], lbl_80353594[],
-    lbl_803535A0[], lbl_803535AC[], lbl_803535B8[], lbl_803535C8[], lbl_803535D8[], lbl_803535E8[],
-    lbl_803535F0[], lbl_80353600[], lbl_80353618[], lbl_80353624[], lbl_80353630[], lbl_8035363C[],
-    lbl_80353648[], lbl_80353654[], lbl_80353660[], lbl_80353670[], lbl_80353680[], lbl_80353690[],
-    lbl_803536A0[], lbl_803536AC[], lbl_803536B8[], lbl_803536C4[], lbl_803536D4[], lbl_803536E4[],
-    lbl_803536F4[], lbl_80353700[], lbl_80353710[], lbl_80353720[], lbl_8035372C[], lbl_80353738[],
-    lbl_80353748[], lbl_8035375C[], lbl_80353768[], lbl_80353778[], lbl_8035378C[], lbl_8035379C[],
-    lbl_803537B0[], lbl_803537C0[], lbl_803537D4[], lbl_803537E0[], lbl_803537EC[], lbl_803537F8[],
-    lbl_80353808[], lbl_8035381C[], lbl_8035382C[], lbl_80353840[], lbl_80353850[], lbl_80353864[],
-    lbl_80353874[], lbl_80353894[], lbl_803538B4[], lbl_803538D4[], lbl_803538EC[], lbl_803538FC[],
-    lbl_80353910[], lbl_80353920[], lbl_80353934[], lbl_80353944[], lbl_80353958[], lbl_80353968[],
-    lbl_80353978[], lbl_80353984[], lbl_80353994[], lbl_803539BC[], lbl_803539E4[], lbl_80353A0C[],
-    lbl_80353A28[], lbl_80353A40[], lbl_80353A54[], lbl_80353A6C[], lbl_80353A84[], lbl_80353AA0[],
-    lbl_80353AB8[], lbl_80353AC8[], lbl_80353AD8[], lbl_80353AF8[], lbl_80353B18[], lbl_80353B38[],
-    lbl_80353B44[], lbl_80353B58[], lbl_80353B6C[], lbl_80353B80[], lbl_80353B9C[], lbl_80353BA8[],
-    lbl_80353BCC[], lbl_80353BF0[];
-int fn_801CB92C(const char*, const char*, int, int);   // load a config section
+int fn_801CB92C(Cfg*, const char*, int, int);     // load a config section
 void* fn_80273AA0(const char*, int, int);         // load a resource
-void fn_801BFD8C(const char*, int, int);          // load a sound bank
+int fn_801BFD8C(const char*, int, int);           // load a sound bank
 int fn_80054FD4(char*, const char*);
 void fn_8004F34C(const char*);
 void fn_80088748(int, int, int);
@@ -77,759 +36,537 @@ void fn_8006E434(void);
 void fn_8006E4D4(void);
 void fn_8006E5EC(void);
 }
-#define C(n) fn_801CB92C(lbl_803D53E4, n, 0, 0)
+#define C(n) fn_801CB92C(&lbl_803D53E4, n, 0, 0)
 #define R(n) fn_80273AA0(n, 0, 0)
 #define B(n) fn_801BFD8C(n, 0, 0)
-#define LV F(int, F(char*, self, 0x3a0), 4)                  // level id
-#define GLV F(int, F(char*, lbl_80404F64, 0x3a0), 4)         // same, through the game global
-#define LevelFlags() F(unsigned, lbl_80399440 + 0x20, LV * 0x34)
+#define LV g->info->world
 
-// Level resource preload: the common config sections, then per level id (self->3a0->4) the level's
-// config sections, resources and sound banks; keeps a few loaded resources in globals
-// (lbl_80406424.. lbl_80406444). Transcribed block by block from the original (labels L_<addr>);
-// p3..p6 carry the argument registers a shared tail block uses.
-extern "C" void fn_8006E660(char* self)
+// Level resource preload: the common config sections, then per level the level's config sections,
+// resources and sound banks; keeps a few loaded resources in globals (lbl_80406424.. lbl_80406444).
+extern "C" void fn_8006E660(Game* g)
 {
-    const char *p3 = 0, *p4 = 0;
-    int p5 = 0, p6 = 0;
-    fn_80054FD4(lbl_80404EDC + 0x15c, lbl_8034F20C);
-    if (LV == 0x1b) goto L_8006E70C;
-    if (LV == 0x19) goto L_8006E70C;
-    if (LV == 0x1a) goto L_8006E70C;
-    C(lbl_8034F2B0);
-    C(lbl_8034F2C0);
-    C(lbl_8034F2CC);
-    C(lbl_8034F2DC);
-L_8006E70C:;
-    if (LV == 0x14) goto L_8006E7E0;
-    if (LV > 0x14) goto L_8006E744;
-    if (LV == 0xf) goto L_8006E9D4;
-    if (LV > 0xf) goto L_8006E738;
-    if (LV == 0x1) goto L_8006E770;
-    goto L_8006EBD0;
-L_8006E738:;
-    if (LV == 0x11) goto L_8006EAA8;
-    goto L_8006EBD0;
-L_8006E744:;
-    if (LV == 0x28) goto L_8006EB8C;
-    if (LV > 0x28) goto L_8006E75C;
-    if (LV == 0x1f) goto L_8006EB6C;
-    goto L_8006EBD0;
-L_8006E75C:;
-    if (LV == 0x2d) goto L_8006E7FC;
-    if (LV == 0x31) goto L_8006E7FC;
-    goto L_8006EBD0;
-L_8006E770:;
-    C(lbl_80352620);
-    C(lbl_80352630);
-    C(lbl_80352640);
-    R(lbl_80352650);
-    p3 = lbl_80352674;
-    p4 = (const char*)0;
-    goto L_8006E9C8;
-    p3 = lbl_80352674;
-    p4 = (const char*)0;
-L_8006E7E0:;
-    C(lbl_80352390);
-L_8006E7FC:;
-    C(lbl_80352698);
-    R(lbl_803526A0);
-    R(lbl_803526B8);
-    C(lbl_803526D4);
-    R(lbl_803526DC);
-    R(lbl_803526F4);
-    C(lbl_80352710);
-    C(lbl_80352718);
-    B(lbl_80352720);
-    B(lbl_80352730);
-    B(lbl_80352740);
-    B(lbl_80352750);
-    B(lbl_80352760);
-    B(lbl_80352770);
-    R(lbl_80352780);
-    R(lbl_803527A4);
-    C(lbl_80351DA4);
-    R(lbl_803527C8);
-    R(lbl_803527E0);
-    C(lbl_80351D98);
-    R(lbl_803527FC);
-    p3 = lbl_8035281C;
-    p4 = (const char*)0;
-L_8006E9C8:;
-    fn_80273AA0(p3, (int)p4, 0);
-    goto L_8006EBD0;
-L_8006E9D4:;
-    C(lbl_80351DA4);
-    R(lbl_803527C8);
-    R(lbl_803527E0);
-    C(lbl_80351D98);
-    R(lbl_803527FC);
-    R(lbl_8035281C);
-    fn_8006E1BC();
-    fn_8006E2B4();
-    fn_8006E3B4();
-    fn_8006E434();
-    C(lbl_8035283C);
-    C(lbl_80352844);
-    p3 = lbl_803D53E4;
-    p4 = lbl_80352850;
-    goto L_8006EB7C;
-    p3 = lbl_803D53E4;
-    p4 = lbl_80352850;
-L_8006EAA8:;
-    C(lbl_80352698);
-    R(lbl_803526A0);
-    R(lbl_803526B8);
-    C(lbl_803526D4);
-    R(lbl_803526DC);
-    R(lbl_803526F4);
-    C(lbl_80352850);
-    C(lbl_80352844);
-    p3 = lbl_803D53E4;
-    p4 = lbl_80352390;
-    goto L_8006EB7C;
-    p3 = lbl_803D53E4;
-    p4 = lbl_80352390;
-L_8006EB6C:;
-    p3 = lbl_803D53E4;
-    p4 = lbl_8035285C;
-L_8006EB7C:;
-    fn_801CB92C(p3, p4, 0, 0);
-    goto L_8006EBD0;
-L_8006EB8C:;
-    C(lbl_80351D98);
-    R(lbl_803527FC);
-    R(lbl_8035281C);
-L_8006EBD0:;
-    if (LV == 0x1e) goto L_8006ED14;
-    if (LV > 0x1e) goto L_8006EC44;
-    if (LV == 0x17) goto L_8006ED54;
-    if (LV > 0x17) goto L_8006EC1C;
-    if (LV == 0x8) goto L_8006ED34;
-    if (LV > 0x8) goto L_8006EC08;
-    if (LV == 0x2) goto L_8006ECB4;
-    goto L_8006ED6C;
-L_8006EC08:;
-    if (LV == 0x9) goto L_8006ECD4;
-    if (LV == 0x15) goto L_8006ED44;
-    goto L_8006ED6C;
-L_8006EC1C:;
-    if (LV > 0x1b) goto L_8006EC30;
-    if (LV >= 0x19) goto L_8006ECC4;
-    goto L_8006ED24;
-L_8006EC30:;
-    if (LV == 0x1c) goto L_8006ED04;
-    if (LV == 0x1d) goto L_8006ECF4;
-    goto L_8006ED6C;
-L_8006EC44:;
-    if (LV > 0x24) goto L_8006EC74;
-    if (LV >= 0x23) goto L_8006ED14;
-    if (LV == 0x20) goto L_8006ED14;
-    if (LV < 0x20) goto L_8006EC94;
-    if (LV == 0x21) goto L_8006ECE4;
-    if (LV == 0x22) goto L_8006ECA4;
-    goto L_8006ED6C;
-L_8006EC74:;
-    if (LV > 0x27) goto L_8006EC88;
-    if (LV >= 0x26) goto L_8006ECB4;
-    goto L_8006ECD4;
-L_8006EC88:;
-    if (LV > 0x29) goto L_8006ED6C;
-    goto L_8006ED04;
-L_8006EC94:;
-    p3 = lbl_8035286C;
-    p4 = (const char*)0;
-    goto L_8006ED60;
-    p3 = lbl_8035286C;
-    p4 = (const char*)0;
-L_8006ECA4:;
-    p3 = lbl_80352894;
-    p4 = (const char*)0;
-    goto L_8006ED60;
-    p3 = lbl_80352894;
-    p4 = (const char*)0;
-L_8006ECB4:;
-    p3 = lbl_803528B0;
-    p4 = (const char*)0;
-    goto L_8006ED60;
-    p3 = lbl_803528B0;
-    p4 = (const char*)0;
-L_8006ECC4:;
-    p3 = lbl_803528D0;
-    p4 = (const char*)0;
-    goto L_8006ED60;
-    p3 = lbl_803528D0;
-    p4 = (const char*)0;
-L_8006ECD4:;
-    p3 = lbl_803528F0;
-    p4 = (const char*)0;
-    goto L_8006ED60;
-    p3 = lbl_803528F0;
-    p4 = (const char*)0;
-L_8006ECE4:;
-    p3 = lbl_80352910;
-    p4 = (const char*)0;
-    goto L_8006ED60;
-    p3 = lbl_80352910;
-    p4 = (const char*)0;
-L_8006ECF4:;
-    p3 = lbl_80352934;
-    p4 = (const char*)0;
-    goto L_8006ED60;
-    p3 = lbl_80352934;
-    p4 = (const char*)0;
-L_8006ED04:;
-    p3 = lbl_80352954;
-    p4 = (const char*)0;
-    goto L_8006ED60;
-    p3 = lbl_80352954;
-    p4 = (const char*)0;
-L_8006ED14:;
-    p3 = lbl_80352970;
-    p4 = (const char*)0;
-    goto L_8006ED60;
-    p3 = lbl_80352970;
-    p4 = (const char*)0;
-L_8006ED24:;
-    p3 = lbl_80352990;
-    p4 = (const char*)0;
-    goto L_8006ED60;
-    p3 = lbl_80352990;
-    p4 = (const char*)0;
-L_8006ED34:;
-    p3 = lbl_803529AC;
-    p4 = (const char*)0;
-    goto L_8006ED60;
-    p3 = lbl_803529AC;
-    p4 = (const char*)0;
-L_8006ED44:;
-    p3 = lbl_803529CC;
-    p4 = (const char*)0;
-    goto L_8006ED60;
-    p3 = lbl_803529CC;
-    p4 = (const char*)0;
-L_8006ED54:;
-    p3 = lbl_803529E8;
-    p4 = (const char*)0;
-L_8006ED60:;
-    lbl_80406424 = fn_80273AA0(p3, (int)p4, 0);
-L_8006ED6C:;
-    B(lbl_80352A00);
-    R(lbl_8034F34C);
-    R(lbl_8034F364);
-    C(lbl_80352A14);
-    if (LV == 0x1b) goto L_8006EE08;
-    if (LV == 0x19) goto L_8006EE08;
-    if (LV == 0x1a) goto L_8006EE08;
-    if (LV == 0x26) goto L_8006EE08;
-    if (LV == 0x27) goto L_8006EE08;
-    if (LV == 0xf) goto L_8006EE08;
-    fn_8006E1BC();
-    fn_8006E434();
-    fn_8006E4D4();
-L_8006EE08:;
-    if ((unsigned)(LV - 0x18) <= 0x11) goto L_8006EE44;
-    if (LV == 0x9) goto L_8006EE44;
-    if (LV == 0x2) goto L_8006EE44;
-    if (LV == 0x8) goto L_8006EE44;
-    if (LV == 0x15) goto L_8006EE44;
-    if (LV != 0x17) goto L_8006EE90;
-L_8006EE44:;
-    lbl_80406428 = R(lbl_80352A1C);
-    C(lbl_80352A38);
-    C(lbl_80352A44);
-L_8006EE90:;
-    if ((LevelFlags() & 0x80) && GLV != 0x2a)
-        lbl_8040642C = R(lbl_80351FCC);
-    if (LV == 0x17) goto L_8006F46C;
-    if (LV > 0x17) goto L_8006EFB4;
-    if (LV == 0x9) goto L_8007065C;
-    if (LV > 0x9) goto L_8006EF58;
-    if (LV == 0x4) goto L_80070088;
-    if (LV > 0x4) goto L_8006EF38;
-    if (LV == 0x1) goto L_8006FECC;
-    if (LV > 0x1) goto L_8006EF24;
-    if (LV == 0x0) goto L_80070580;
-    goto L_80070768;
-L_8006EF24:;
-    if (LV == 0x2) goto L_80070244;
-    if (LV == 0x3) goto L_800705FC;
-    goto L_80070768;
-L_8006EF38:;
-    if (LV == 0x6) goto L_80070170;
-    if (LV < 0x6) goto L_800705FC;
-    if (LV == 0x7) goto L_8007019C;
-    if (LV == 0x8) goto L_800702EC;
-    goto L_80070768;
-L_8006EF58:;
-    if (LV == 0xe) goto L_8006F9A8;
-    if (LV > 0xe) goto L_8006EF84;
-    if (LV == 0xb) goto L_8006F720;
-    if (LV < 0xb) goto L_8006F6E8;
-    if (LV == 0xc) goto L_8006F20C;
-    if (LV == 0xd) goto L_80070734;
-    goto L_80070768;
-L_8006EF84:;
-    if (LV > 0x13) goto L_8006EFA0;
-    if (LV >= 0x12) goto L_8006FB34;
-    if (LV == 0x10) goto L_8006FB00;
-    goto L_80070768;
-L_8006EFA0:;
-    if (LV == 0x15) goto L_800704C4;
-    if (LV == 0x16) goto L_8006FB78;
-    goto L_80070768;
-L_8006EFB4:;
-    if (LV == 0x24) goto L_8006F104;
-    if (LV > 0x24) goto L_8006F014;
-    if (LV == 0x1d) goto L_8006F760;
-    if (LV > 0x1d) goto L_8006EFE0;
-    if (LV > 0x1b) goto L_8006F07C;
-    if (LV >= 0x19) goto L_8006F6C0;
-    goto L_8006F77C;
-L_8006EFE0:;
-    if (LV == 0x21) goto L_8006F09C;
-    if (LV > 0x21) goto L_8006F000;
-    if (LV == 0x1e) goto L_8006F760;
-    if (LV == 0x20) goto L_8006F1FC;
-    goto L_80070768;
-L_8006F000:;
-    if (LV == 0x22) goto L_8006F760;
-    if (LV == 0x23) goto L_8006F998;
-    goto L_80070768;
-L_8006F014:;
-    if (LV > 0x2d) goto L_8006F044;
-    if (LV >= 0x2b) goto L_80070768;
-    if (LV == 0x26) goto L_80070260;
-    if (LV < 0x26) goto L_8006F760;
-    if (LV == 0x27) goto L_800702EC;
-    if (LV == 0x2a) goto L_8007067C;
-    goto L_80070768;
-L_8006F044:;
-    if (LV == 0x2f) goto L_80070768;
-    if (LV < 0x2f) goto L_8006F05C;
-    if (LV == 0x30) goto L_8006FB00;
-    goto L_80070768;
-L_8006F05C:;
-    R(lbl_80351FCC);
-    fn_8006E3B4();
-    fn_8006E334();
-    goto L_80070768;
-L_8006F07C:;
-    lbl_80406444 = R(lbl_80351FCC);
-    fn_8006E5EC();
-    goto L_8006F760;
-L_8006F09C:;
-    C(lbl_80352A50);
-    R(lbl_80352A58);
-    R(lbl_80352A74);
-    R(lbl_80352A90);
-    p3 = lbl_80351FCC;
-    p4 = (const char*)0;
-    goto L_8006F988;
-    p3 = lbl_80351FCC;
-    p4 = (const char*)0;
-L_8006F104:;
-    fn_8006E1BC();
-    fn_8006E2B4();
-    C(lbl_80352AB8);
-    C(lbl_80352AC8);
-    R(lbl_80352AD8);
-    R(lbl_80352AFC);
-    R(lbl_80352B20);
-    R(lbl_80352B44);
-    C(lbl_80352B68);
-    C(lbl_80352B70);
-    C(lbl_80352B7C);
-    R(lbl_80352B8C);
-    p3 = lbl_80352BB4;
-    p4 = (const char*)0;
-    goto L_80070728;
-    p3 = lbl_80352BB4;
-    p4 = (const char*)0;
-L_8006F1FC:;
-    p3 = lbl_80351FCC;
-    p4 = (const char*)0;
-    goto L_80070728;
-    p3 = lbl_80351FCC;
-    p4 = (const char*)0;
-L_8006F20C:;
-    fn_8006E3B4();
-    R(lbl_80352BDC);
-    R(lbl_80352C00);
-    R(lbl_80352C24);
-    R(lbl_80352C4C);
-    R(lbl_80352C6C);
-    R(lbl_80352C90);
-    R(lbl_80352CB4);
-    R(lbl_80352CD8);
-    R(lbl_80352CF8);
-    C(lbl_80352D18);
-    C(lbl_80352D24);
-    C(lbl_80352D30);
-    C(lbl_80352D40);
-    C(lbl_80352D4C);
-    C(lbl_80352D54);
-    C(lbl_80352D60);
-    C(lbl_80352D6C);
-    C(lbl_80352D7C);
-    C(lbl_80352D88);
-    C(lbl_80352D90);
-    B(lbl_80352D98);
-    B(lbl_80352720);
-    B(lbl_80352730);
-    B(lbl_80352740);
-    B(lbl_80352750);
-    B(lbl_80352760);
-    B(lbl_80352770);
-    p3 = lbl_80352DAC;
-    p4 = (const char*)0;
-    goto L_80070728;
-    p3 = lbl_80352DAC;
-    p4 = (const char*)0;
-L_8006F46C:;
-    C(lbl_80352DC0);
-    C(lbl_80352DD4);
-    C(lbl_80352DE4);
-    C(lbl_80352DF4);
-    C(lbl_80352E00);
-    R(lbl_80351FCC);
-    R(lbl_80352E10);
-    R(lbl_80352E30);
-    R(lbl_80352E48);
-    R(lbl_80352E68);
-    R(lbl_80352E80);
-    R(lbl_80352E9C);
-    R(lbl_80352EB4);
-    R(lbl_80352ED0);
-    R(lbl_80352EEC);
-    R(lbl_80352F08);
-    R(lbl_80352F24);
-    R(lbl_80352F44);
-    R(lbl_80352F68);
-    R(lbl_80352F84);
-    R(lbl_80352FA0);
-    R(lbl_80352FBC);
-    R(lbl_80352FD8);
-    R(lbl_80352FF4);
-    R(lbl_8034F414);
-    fn_8006E3B4();
-    fn_8006E2B4();
-    fn_8006E334();
-    C(lbl_80352B7C);
-    R(lbl_80352B8C);
-    p3 = lbl_80352BB4;
-    p4 = (const char*)0;
-    goto L_80070728;
-    p3 = lbl_80352BB4;
-    p4 = (const char*)0;
-L_8006F6C0:;
-    lbl_80406440 = R(lbl_80351FCC);
-    fn_8004F34C(lbl_8035300C);
-    goto L_80070768;
-L_8006F6E8:;
-    fn_8006E5EC();
-    C(lbl_80353028);
-    C(lbl_80353034);
-L_8006F720:;
-    C(lbl_80352AC8);
-    R(lbl_80352B20);
-    p3 = lbl_80352B44;
-    p4 = (const char*)0;
-    goto L_80070728;
-    p3 = lbl_80352B44;
-    p4 = (const char*)0;
-L_8006F760:;
-    lbl_80406440 = R(lbl_80351FCC);
-    goto L_80070768;
-L_8006F77C:;
-    C(lbl_80353044);
-    R(lbl_80353050);
-    C(lbl_80353070);
-    if (F(int, lbl_80404EDC, 0xf0)) goto L_8006F8F4;
-    C(lbl_80352710);
-    C(lbl_80352718);
-    B(lbl_80352720);
-    B(lbl_80352730);
-    B(lbl_80352740);
-    B(lbl_80352750);
-    B(lbl_80352760);
-    B(lbl_80352770);
-    R(lbl_80353078);
-    R(lbl_80353098);
-    R(lbl_803530B4);
-    R(lbl_803530D0);
-    R(lbl_803530EC);
-    R(lbl_80353104);
-L_8006F8F4:;
-    B(lbl_8035311C);
-    B(lbl_80353130);
-    B(lbl_80353144);
-    R(lbl_80353158);
-    R(lbl_80353174);
-    R(lbl_80353190);
-    R(lbl_80351FCC);
-    p3 = lbl_80351FCC;
-    p4 = (const char*)0;
-L_8006F988:;
-    lbl_80406444 = fn_80273AA0(p3, (int)p4, 0);
-    goto L_80070768;
-L_8006F998:;
-    p3 = lbl_80351FCC;
-    p4 = (const char*)0;
-    goto L_80070728;
-    p3 = lbl_80351FCC;
-    p4 = (const char*)0;
-L_8006F9A8:;
-    C(lbl_80352710);
-    C(lbl_80352718);
-    B(lbl_80352720);
-    B(lbl_80352730);
-    B(lbl_80352740);
-    B(lbl_80352750);
-    B(lbl_80352760);
-    B(lbl_80352770);
-    R(lbl_803531AC);
-    R(lbl_803531D0);
-    R(lbl_80353098);
-    R(lbl_803530B4);
-    R(lbl_803531EC);
-    R(lbl_8035320C);
-    R(lbl_803530EC);
-    R(lbl_80353104);
-    p3 = lbl_803D53E4;
-    goto L_80070668;
-    p3 = lbl_803D53E4;
-L_8006FB00:;
-    C(lbl_80353224);
-    C(lbl_80353234);
-L_8006FB34:;
-    fn_8006E5EC();
-    C(lbl_8035323C);
-    C(lbl_80353248);
-    p3 = lbl_803D53E4;
-    goto L_80070668;
-    p3 = lbl_803D53E4;
-L_8006FB78:;
-    C(lbl_80353254);
-    C(lbl_80353268);
-    C(lbl_80353278);
-    C(lbl_80353288);
-    C(lbl_80353224);
-    C(lbl_80352710);
-    C(lbl_80352718);
-    R(lbl_80353294);
-    R(lbl_803532B0);
-    B(lbl_80352D98);
-    B(lbl_80352720);
-    B(lbl_80352730);
-    B(lbl_80352740);
-    B(lbl_80352750);
-    B(lbl_80352760);
-    B(lbl_80352770);
-    R(lbl_803532C8);
-    R(lbl_803532EC);
-    R(lbl_80353310);
-    R(lbl_80353334);
-    R(lbl_80353358);
-    R(lbl_80353098);
-    R(lbl_803530B4);
-    R(lbl_80353378);
-    R(lbl_80353398);
-    R(lbl_803533B8);
-    R(lbl_803533D8);
-    R(lbl_803533F8);
-    R(lbl_803530EC);
-    R(lbl_80353104);
-    fn_8006E3B4();
-    fn_8006E2B4();
-    fn_8006E334();
-    C(lbl_80353414);
-    R(lbl_80353428);
-    R(lbl_80353450);
-    C(lbl_80352B7C);
-    R(lbl_80352B8C);
-    R(lbl_80352BB4);
-    C(lbl_80353478);
-    R(lbl_8035348C);
-    R(lbl_803534B8);
-    p3 = lbl_803534E4;
-    p4 = (const char*)0;
-    goto L_80070728;
-    p3 = lbl_803534E4;
-    p4 = (const char*)0;
-L_8006FECC:;
-    C(lbl_80353510);
-    R(lbl_80353524);
-    R(lbl_80353554);
-    C(lbl_80353584);
-    C(lbl_80353594);
-    C(lbl_803535A0);
-    C(lbl_803535AC);
-    C(lbl_803535B8);
-    C(lbl_803535C8);
-    C(lbl_803535D8);
-    C(lbl_803535E8);
-    C(lbl_803535F0);
-    C(lbl_80353600);
-    C(lbl_80353618);
-    C(lbl_80353624);
-    C(lbl_80353630);
-    C(lbl_8035363C);
-    C(lbl_80353648);
-    p3 = lbl_803D53E4;
-    p4 = lbl_80353654;
-    goto L_8007066C;
-    p3 = lbl_803D53E4;
-    p4 = lbl_80353654;
-L_80070088:;
-    C(lbl_80353660);
-    C(lbl_803535E8);
-    C(lbl_80353670);
-    C(lbl_80353680);
-    C(lbl_80353690);
-    C(lbl_803536A0);
-    C(lbl_803536AC);
-    C(lbl_803536B8);
-    B(lbl_803536C4);
-    p3 = lbl_803536D4;
-    p4 = (const char*)0;
-    goto L_800704B8;
-    p3 = lbl_803536D4;
-    p4 = (const char*)0;
-L_80070170:;
-    C(lbl_803536E4);
-    p3 = lbl_803D53E4;
-    p4 = lbl_803536F4;
-    goto L_8007066C;
-    p3 = lbl_803D53E4;
-    p4 = lbl_803536F4;
-L_8007019C:;
-    fn_8006E5EC();
-    C(lbl_80353700);
-    C(lbl_803535E8);
-    C(lbl_80353710);
-    C(lbl_80353720);
-    C(lbl_8035372C);
-    C(lbl_80353738);
-    p3 = lbl_803D53E4;
-    p4 = lbl_80353748;
-    goto L_8007066C;
-    p3 = lbl_803D53E4;
-    p4 = lbl_80353748;
-L_80070244:;
-    C(lbl_8035375C);
-L_80070260:;
-    C(lbl_80353768);
-    C(lbl_80353778);
-    C(lbl_8035378C);
-    C(lbl_8035379C);
-    C(lbl_803537B0);
-    p3 = lbl_803D53E4;
-    p4 = lbl_803537C0;
-    goto L_8007066C;
-    p3 = lbl_803D53E4;
-    p4 = lbl_803537C0;
-L_800702EC:;
-    if (LV != 0x27) goto L_80070318;
-    lbl_80406440 = R(lbl_80351FCC);
-    goto L_800703C4;
-L_80070318:;
-    C(lbl_803535E8);
-    C(lbl_803537D4);
-    C(lbl_8035375C);
-    C(lbl_803536E4);
-    C(lbl_803537E0);
-    C(lbl_803536F4);
-    C(lbl_803537EC);
-L_800703C4:;
-    C(lbl_803537F8);
-    C(lbl_80353808);
-    C(lbl_8035381C);
-    C(lbl_8035382C);
-    C(lbl_80353840);
-    C(lbl_80353850);
-    C(lbl_80353864);
-    R(lbl_80353874);
-    R(lbl_80353894);
-    R(lbl_803538B4);
-    p3 = lbl_803538D4;
-    p4 = (const char*)0;
-L_800704B8:;
-    fn_801BFD8C(p3, (int)p4, 0);
-    goto L_80070768;
-L_800704C4:;
-    C(lbl_803538EC);
-    C(lbl_803538FC);
-    C(lbl_80353910);
-    C(lbl_80353920);
-    C(lbl_80353934);
-    C(lbl_80353944);
-    C(lbl_8035323C);
-    p3 = lbl_803D53E4;
-    p4 = lbl_80353248;
-    goto L_8007066C;
-    p3 = lbl_803D53E4;
-    p4 = lbl_80353248;
-L_80070580:;
-    C(lbl_80353958);
-    C(lbl_80353968);
-    C(lbl_80353978);
-    C(lbl_80352DF4);
-    C(lbl_8034BCD0);
-L_800705FC:;
-    fn_8006E3B4();
-    fn_8006E334();
-    fn_8006E2B4();
-    C(lbl_80353984);
-    R(lbl_80353994);
-    R(lbl_803539BC);
-    p3 = lbl_803539E4;
-    p4 = (const char*)0;
-    goto L_80070728;
-    p3 = lbl_803539E4;
-    p4 = (const char*)0;
-L_8007065C:;
-    p3 = lbl_803D53E4;
-L_80070668:;
-    p4 = lbl_80352390;
-L_8007066C:;
-    fn_801CB92C(p3, p4, 0, 0);
-    goto L_80070768;
-L_8007067C:;
-    R(lbl_80353A0C);
-    R(lbl_80353A28);
-    R(lbl_80353A40);
-    R(lbl_80353294);
-    R(lbl_803532B0);
-    R(lbl_80353A54);
-    R(lbl_80353A6C);
-    R(lbl_80353A84);
-    p3 = lbl_80353AA0;
-    p4 = (const char*)0;
-L_80070728:;
-    fn_80273AA0(p3, (int)p4, 0);
-    goto L_80070768;
-L_80070734:;
-    C(lbl_80353AB8);
-    C(lbl_80353AC8);
-L_80070768:;
-    if (!(LevelFlags() & 0x400)) goto L_8007082C;
-    R(lbl_80353AD8);
-    R(lbl_80353AF8);
-    R(lbl_80353B18);
-    C(lbl_80353B38);
-    B(lbl_80353B44);
-    B(lbl_80353B58);
-    B(lbl_80353B6C);
-    fn_8004F34C(lbl_80353B80);
-L_8007082C:;
-    if ((LevelFlags() & 0x80) && GLV != 0x2a)
-        R(lbl_80351FCC);
-    fn_80088748(F(int, self, 0x38fc), LV, 0);
-    if ((unsigned)(LV - 0xe) > 9) goto L_800708EC;
-    C(lbl_80353B9C);
-    R(lbl_80353BA8);
-    R(lbl_80353BCC);
-    R(lbl_80353BF0);
-L_800708EC:;
+    fn_80054FD4(lbl_80404EDC->phase, "phase");
+    if (LV != 0x1b && LV != 0x19 && LV != 0x1a) {
+        C("SpawnFeather");
+        C("BlueFeather");
+        C("PurpleFeather");
+        C("YellowFeather");
+    }
+    switch (LV) {
+    case 0x1:
+        C("ALCMY_Animal");
+        C("ALCMY_Vegetable");
+        C("ALCMY_Mineral");
+        R("environ\\pickups\\ALCMY_Animal.mdb");
+        R("environ\\pickups\\ALCMY_Animal.sdb");
+        break;
+    case 0x14:
+        C("MiniDreamMana");
+    case 0x2d:
+    case 0x31:
+        C("frog");
+        R("environ\\frog\\frog.mdb");
+        R("players\\dave\\frogTak.sdb");
+        C("boar");
+        R("environ\\boar\\boar.mdb");
+        R("players\\dave\\boarTak.sdb");
+        C("needlz");
+        C("pinz");
+        B("var\\nefeath.var");
+        B("var\\pihair1.var");
+        B("var\\pihair2.var");
+        B("var\\pihair3.var");
+        B("var\\pihair4.var");
+        B("var\\pihair5.var");
+        R("environ\\levelspecific\\modelanim.adb");
+        R("environ\\levelspecific\\modelanim.mdb");
+        C("bear");
+        R("environ\\bear\\bear.mdb");
+        R("players\\dave\\bearTak.sdb");
+        C("squirrel");
+        R("environ\\squirrel\\squirrel.mdb");
+        R("players\\dave\\squirrelTak.sdb");
+        break;
+    case 0xf:
+        C("bear");
+        R("environ\\bear\\bear.mdb");
+        R("players\\dave\\bearTak.sdb");
+        C("squirrel");
+        R("environ\\squirrel\\squirrel.mdb");
+        R("players\\dave\\squirrelTak.sdb");
+        fn_8006E1BC();
+        fn_8006E2B4();
+        fn_8006E3B4();
+        fn_8006E434();
+        C("buirrel");
+        C("propflora");
+        C("propfauna");
+        break;
+    case 0x11:
+        C("frog");
+        R("environ\\frog\\frog.mdb");
+        R("players\\dave\\frogTak.sdb");
+        C("boar");
+        R("environ\\boar\\boar.mdb");
+        R("players\\dave\\boarTak.sdb");
+        C("propfauna");
+        C("propflora");
+        C("MiniDreamMana");
+        break;
+    case 0x1f:
+        C("HeadShrinker");
+        break;
+    case 0x28:
+        C("squirrel");
+        R("environ\\squirrel\\squirrel.mdb");
+        R("players\\dave\\squirrelTak.sdb");
+        break;
+    }
+    switch (LV) {
+    case 0x1f:
+        lbl_80406424 = R("fluff\\gcCtrl_BalloonHeadShowdown.dbl");
+        break;
+    case 0x22:
+        lbl_80406424 = R("fluff\\gcCtrl_FrogDerby.dbl");
+        break;
+    case 0x2:
+    case 0x26:
+    case 0x27:
+        lbl_80406424 = R("fluff\\gcCtrl_BarrelBlitz.dbl");
+        break;
+    case 0x19:
+    case 0x1a:
+    case 0x1b:
+        lbl_80406424 = R("fluff\\gcCtrl_SnowboardRace.dbl");
+        break;
+    case 0x9:
+    case 0x25:
+        lbl_80406424 = R("fluff\\gcCtrl_CatapultChaos.dbl");
+        break;
+    case 0x21:
+        lbl_80406424 = R("fluff\\gcCtrl_ChuckinChickens.dbl");
+        break;
+    case 0x1d:
+        lbl_80406424 = R("fluff\\gcCtrl_DartTombDodgem.dbl");
+        break;
+    case 0x1c:
+    case 0x28:
+    case 0x29:
+        lbl_80406424 = R("fluff\\gcCtrl_FleaFlyer.dbl");
+        break;
+    case 0x1e:
+    case 0x20:
+    case 0x23:
+    case 0x24:
+        lbl_80406424 = R("fluff\\gcCtrl_GloomleafArena.dbl");
+        break;
+    case 0x18:
+        lbl_80406424 = R("fluff\\gcCtrl_Phoenix.dbl");
+        break;
+    case 0x8:
+        lbl_80406424 = R("fluff\\gcCtrl_SilverfinRiver.dbl");
+        break;
+    case 0x15:
+        lbl_80406424 = R("fluff\\gcCtrl_RiftRiver.dbl");
+        break;
+    case 0x17:
+        lbl_80406424 = R("fluff\\gcCtrl_Final.dbl");
+        break;
+    }
+    B("var\\NapalmBlob.var");
+    R("environ\\stink\\stink.adb");
+    R("environ\\bees\\bees.adb");
+    C("cube");
+    if (LV != 0x1b && LV != 0x19 && LV != 0x1a && LV != 0x26 && LV != 0x27 && LV != 0xf) {
+        fn_8006E1BC();
+        fn_8006E434();
+        fn_8006E4D4();
+    }
+    if ((LV >= 0x18 && LV <= 0x29) || LV == 0x9 || LV == 0x2 || LV == 0x8 || LV == 0x15 || LV == 0x17) {
+        lbl_80406428 = R("fluff\\dinkymenus_GCN.dbl");
+        C("dinkygood");
+        C("dinkybad");
+    }
+    if ((lbl_80399440[LV].flags & 0x80) && lbl_80404F64->info->world != 0x2a)
+        lbl_8040642C = R("worlds\\d_phnx\\meters.dbl");
+    switch (LV) {
+    case 0x2b:
+    case 0x2c:
+    case 0x2d:
+    case 0x2f:
+    case 0x31:
+        break;
+    case 0x2e:
+        R("worlds\\d_phnx\\meters.dbl");
+        fn_8006E3B4();
+        fn_8006E334();
+        break;
+    case 0x1c:
+        lbl_80406444 = R("worlds\\d_phnx\\meters.dbl");
+        fn_8006E5EC();
+    case 0x1d:
+        lbl_80406440 = R("worlds\\d_phnx\\meters.dbl");
+        break;
+    case 0x21:
+        C("chicken");
+        R("environ\\chicken\\chicken.mdb");
+        R("environ\\chicken\\chicken.sdb");
+        R("environ\\chicken\\chickenProjectile.adb");
+        lbl_80406444 = R("worlds\\d_phnx\\meters.dbl");
+        break;
+    case 0x24:
+        fn_8006E1BC();
+        fn_8006E2B4();
+        C("tikimenshaman");
+        C("tikimenwarrior");
+        R("Environ\\tikimen\\tikimenshaman.sdb");
+        R("Environ\\tikimen\\tikimenshaman.mdb");
+        R("Environ\\tikimen\\tikimenwarrior.sdb");
+        R("Environ\\tikimen\\tikimenwarrior.mdb");
+        C("feather");
+        C("ManaMania");
+        C("nightmarespider");
+        R("environ\\nightmare\\nightmarespider.mdb");
+        R("environ\\nightmare\\nightmarespider.sdb");
+        break;
+    case 0x20:
+        R("worlds\\d_phnx\\meters.dbl");
+        break;
+    case 0xc:
+        fn_8006E3B4();
+        R("environ\\guardian\\GrdBrkBlock.adb");
+        R("environ\\nightmare\\impprojectile.adb");
+        R("environ\\nightmare\\nightmareimpfall.adb");
+        R("Environ\\guardian\\guardian.adb");
+        R("Environ\\guardian\\guardianStage1.adb");
+        R("Environ\\guardian\\guardianStage2.adb");
+        R("Environ\\guardian\\guardianStage3.adb");
+        R("Environ\\guardian\\guardian.sdb");
+        R("Environ\\guardian\\guardian.mdb");
+        C("guardian");
+        C("princess");
+        C("MovingDreamMana");
+        C("propHelmArm");
+        C("propJB");
+        C("propJibolba");
+        C("propbolas");
+        C("propDreamstaff");
+        C("TlalocSheep");
+        C("Pinz");
+        C("Needlz");
+        B("var\\sheeptail.var");
+        B("var\\nefeath.var");
+        B("var\\pihair1.var");
+        B("var\\pihair2.var");
+        B("var\\pihair3.var");
+        B("var\\pihair4.var");
+        B("var\\pihair5.var");
+        R("players\\dave\\JB.dbl");
+        break;
+    case 0x17:
+        C("PropNightmareStaff");
+        C("PropDreamStaff");
+        C("PropDreamShaker");
+        C("Guardian");
+        C("PropTlalocArm");
+        R("worlds\\d_phnx\\meters.dbl");
+        R("players\\dave\\guardianTak.sdb");
+        R("players\\dave\\Tak.dbl");
+        R("players\\dave\\TakGuardian.dbl");
+        R("players\\dave\\tlaloc.dbl");
+        R("players\\dave\\deadjuju.dbl");
+        R("players\\dave\\lok.dbl");
+        R("players\\dave\\jibolba.dbl");
+        R("Environ\\tlaloc\\tlaloc.adb");
+        R("Environ\\tlaloc\\tlshield.adb");
+        R("Environ\\tlaloc\\tlaloc.sdb");
+        R("Environ\\tlaloc\\tlalocAsTak.adb");
+        R("Environ\\tlaloc\\tlalocAsFriend.adb");
+        R("Environ\\tlaloc\\idlebody.adb");
+        R("Environ\\tlaloc\\idlebody.sdb");
+        R("players\\dave\\jujuTak.sdb");
+        R("players\\dave\\tlalocTak.sdb");
+        R("players\\dave\\jibolbaTak.sdb");
+        R("players\\dave\\lokTak.sdb");
+        R("players\\dave\\dave.dbl");
+        fn_8006E3B4();
+        fn_8006E2B4();
+        fn_8006E334();
+        C("nightmarespider");
+        R("environ\\nightmare\\nightmarespider.mdb");
+        R("environ\\nightmare\\nightmarespider.sdb");
+        break;
+    case 0x19:
+    case 0x1a:
+    case 0x1b:
+        lbl_80406440 = R("worlds\\d_phnx\\meters.dbl");
+        fn_8004F34C("fluff\\snowsprites_GCN.dbl");
+        break;
+    case 0xa:
+        fn_8006E5EC();
+        C("propjibolba");
+        C("propJBIntercom");
+    case 0xb:
+        C("tikimenwarrior");
+        R("Environ\\tikimen\\tikimenwarrior.sdb");
+        R("Environ\\tikimen\\tikimenwarrior.mdb");
+        break;
+    case 0x1e:
+    case 0x22:
+    case 0x25:
+        lbl_80406440 = R("worlds\\d_phnx\\meters.dbl");
+        break;
+    case 0x18:
+        C("sunsprite");
+        R("environ\\sunsprite\\sunsprite.adb");
+        C("phoenix");
+        if (!lbl_80404EDC->lowmem) {
+            C("needlz");
+            C("pinz");
+            B("var\\nefeath.var");
+            B("var\\pihair1.var");
+            B("var\\pihair2.var");
+            B("var\\pihair3.var");
+            B("var\\pihair4.var");
+            B("var\\pihair5.var");
+            R("Environ\\needlz\\needlzDinkP.adb");
+            R("Environ\\needlz\\needlz.mdb");
+            R("Environ\\needlz\\needlz.sdb");
+            R("Environ\\pinz\\pinzDinkP.adb");
+            R("Environ\\pinz\\pinz.mdb");
+            R("Environ\\pinz\\pinz.sdb");
+        }
+        B("var\\phtailmid.var");
+        B("var\\phtailleft.var");
+        B("var\\phtailright.var");
+        R("Environ\\phoenix\\phoenix.adb");
+        R("Environ\\phoenix\\phoenix.sdb");
+        R("Environ\\phoenix\\phoenix.mdb");
+        R("worlds\\d_phnx\\meters.dbl");
+        lbl_80406444 = R("worlds\\d_phnx\\meters.dbl");
+        break;
+    case 0x23:
+        R("worlds\\d_phnx\\meters.dbl");
+        break;
+    case 0xe:
+        C("needlz");
+        C("pinz");
+        B("var\\nefeath.var");
+        B("var\\pihair1.var");
+        B("var\\pihair2.var");
+        B("var\\pihair3.var");
+        B("var\\pihair4.var");
+        B("var\\pihair5.var");
+        R("Environ\\needlz\\NeedlzAnmlTmpl1.adb");
+        R("Environ\\needlz\\needlz.adb");
+        R("Environ\\needlz\\needlz.mdb");
+        R("Environ\\needlz\\needlz.sdb");
+        R("Environ\\pinz\\PinzAnmlTmpl1.adb");
+        R("Environ\\pinz\\pinz.adb");
+        R("Environ\\pinz\\pinz.mdb");
+        R("Environ\\pinz\\pinz.sdb");
+        C("MiniDreamMana");
+        break;
+    case 0x10:
+    case 0x30:
+        C("propdeadjuju");
+        C("proplok");
+    case 0x12:
+    case 0x13:
+        fn_8006E5EC();
+        C("big_cone");
+        C("small_cone");
+        C("MiniDreamMana");
+        break;
+    case 0x16:
+        C("propnightmarestaff");
+        C("propwavyrope");
+        C("propjibstaff");
+        C("tlalocsheep");
+        C("propdeadjuju");
+        C("needlz");
+        C("pinz");
+        R("Players\\Dave\\Jibolba.DBL");
+        R("Players\\Dave\\Lok.DBL");
+        B("var\\sheeptail.var");
+        B("var\\nefeath.var");
+        B("var\\pihair1.var");
+        B("var\\pihair2.var");
+        B("var\\pihair3.var");
+        B("var\\pihair4.var");
+        B("var\\pihair5.var");
+        R("Environ\\needlz\\needlzbossstage1.adb");
+        R("Environ\\needlz\\needlzbossstage2.adb");
+        R("Environ\\needlz\\needlzbossstage3.adb");
+        R("Environ\\needlz\\needlzbossstage4.adb");
+        R("Environ\\needlz\\needlzdummy.adb");
+        R("Environ\\needlz\\needlz.mdb");
+        R("Environ\\needlz\\needlz.sdb");
+        R("Environ\\pinz\\pinzbossstage1.adb");
+        R("Environ\\pinz\\pinzbossstage2.adb");
+        R("Environ\\pinz\\pinzbossstage3.adb");
+        R("Environ\\pinz\\pinzbossstage4.adb");
+        R("Environ\\pinz\\pinzdummy.adb");
+        R("Environ\\pinz\\pinz.mdb");
+        R("Environ\\pinz\\pinz.sdb");
+        fn_8006E3B4();
+        fn_8006E2B4();
+        fn_8006E334();
+        C("nightmarespawner");
+        R("environ\\nightmare\\nightmarespawner.mdb");
+        R("environ\\nightmare\\nightmarespawner.sdb");
+        C("nightmarespider");
+        R("environ\\nightmare\\nightmarespider.mdb");
+        R("environ\\nightmare\\nightmarespider.sdb");
+        C("NightmareSpiderAng");
+        R("Environ\\Nightmare\\NightmareSpiderAng.sdb");
+        R("Environ\\Nightmare\\NightmareSpiderAng.mdb");
+        R("Environ\\Nightmare\\NightmareSpiderAng.adb");
+        break;
+    case 0x1:
+        C("explodingrockslide");
+        R("Environ\\LevelSpecific\\explodingrockslide.mdb");
+        R("Environ\\LevelSpecific\\explodingrockslide.adb");
+        C("PropHoneyGlob");
+        C("PropBarrel");
+        C("PropCandy");
+        C("PropPowder");
+        C("PropRopeCine");
+        C("PropLolliePop");
+        C("PropGrapeCandy");
+        C("PropLok");
+        C("PropNuttySputty");
+        C("PropMarshMellowSupreme");
+        C("PropFish");
+        C("PropCandy1");
+        C("PropCandy2");
+        C("PropCandy3");
+        C("PropCandy4");
+        C("PropSandals");
+        break;
+    case 0x4:
+        C("PropMindJuju");
+        C("PropLok");
+        C("PropBambooStick");
+        C("PropBolaHeads");
+        C("ExplodingBarrel");
+        C("PropBeam");
+        C("PropBoard");
+        C("PropRailing");
+        B("var\\MBeard.var");
+        B("var\\MTail.var");
+        break;
+    case 0x6:
+        C("PropDeadJuju");
+        C("PropSpear");
+        break;
+    case 0x7:
+        fn_8006E5EC();
+        C("PropCagedJuju");
+        C("PropLok");
+        C("PropElevator");
+        C("PropCrate");
+        C("Prop_Key");
+        C("PropCavewall");
+        C("PropWoodyBridgeXL");
+        break;
+    case 0x2:
+        C("JibolbaFlea");
+    case 0x26:
+        C("RR1_FloaterA");
+        C("RR1_FloaterADark");
+        C("RR1_FloaterB");
+        C("RR1_FloaterBDark");
+        C("RR1_FloaterC");
+        C("RR1_FloaterCDark");
+        break;
+    case 0x8:
+    case 0x27:
+        if (LV == 0x27) {
+            lbl_80406440 = R("worlds\\d_phnx\\meters.dbl");
+        } else {
+            C("PropLok");
+            C("PropJibolba");
+            C("JibolbaFlea");
+            C("PropDeadJuju");
+            C("PropKayak");
+            C("PropSpear");
+            C("PropHoofs");
+        }
+        C("RR2_FloaterA");
+        C("RR2_FloaterADark");
+        C("RR2_FloaterB");
+        C("RR2_FloaterBDark");
+        C("RR2_FloaterC");
+        C("RR2_FloaterCDark");
+        C("GolumGruntKayak");
+        R("environ\\Woody\\RiverRunWoody.mdb");
+        R("environ\\Woody\\RiverRunWoody.sdb");
+        R("environ\\Woody\\RiverRunWoody.adb");
+        B("var\\RiverRunWoodies.var");
+        break;
+    case 0x15:
+        C("RR3_FloaterA");
+        C("RR3_FloaterADark");
+        C("RR3_FloaterB");
+        C("RR3_FloaterBDark");
+        C("RR3_FloaterC");
+        C("RR3_FloaterCDark");
+        C("big_cone");
+        C("small_cone");
+        break;
+    case 0x0:
+        C("PinzDummyWood");
+        C("NeedlzDummyWood");
+        C("DreamStaff");
+        C("Guardian");
+        C("Princess");
+    case 0x3:
+    case 0x5:
+        fn_8006E3B4();
+        fn_8006E334();
+        fn_8006E2B4();
+        C("NightmareAngler");
+        R("Environ\\Nightmare\\NightmareAngler.sdb");
+        R("Environ\\Nightmare\\NightmareAngler.mdb");
+        R("Environ\\Nightmare\\NightmareAngler.adb");
+        break;
+    case 0x9:
+        C("MiniDreamMana");
+        break;
+    case 0x2a:
+        R("Players\\Dave\\DinkyJuju.DBL");
+        R("Players\\Dave\\dave2.dbl");
+        R("Players\\Dave\\jb.dbl");
+        R("Players\\Dave\\Jibolba.DBL");
+        R("Players\\Dave\\Lok.DBL");
+        R("Players\\Dave\\flora.DBL");
+        R("Players\\Dave\\fauna.DBL");
+        R("Players\\Dave\\deadjuju.DBL");
+        R("Players\\Dave\\tlaloc.DBL");
+        break;
+    case 0xd:
+        C("propmoonjuju");
+        C("propmoonjujuadd");
+        break;
+    }
+    if (lbl_80399440[LV].flags & 0x400) {
+        R("Environ\\catapult\\catapult.adb");
+        R("Environ\\catapult\\catapult.sdb");
+        R("Environ\\catapult\\catapult.mdb");
+        C("catapult");
+        B("tables\\WhlType.tbl");
+        B("tables\\WhlSurf.tbd");
+        B("var\\catapult.var");
+        fn_8004F34C("fluff\\catapultsprites.dbl");
+    }
+    if ((lbl_80399440[LV].flags & 0x80) && lbl_80404F64->info->world != 0x2a)
+        R("worlds\\d_phnx\\meters.dbl");
+    fn_80088748(g->player, LV, 0);
+    if (LV >= 0xe && LV <= 0x17) {
+        C("SpiritEagle");
+        R("environ\\spiriteagle\\spiriteagle.mdb");
+        R("environ\\spiriteagle\\spiriteagle.sdb");
+        R("environ\\spiriteagle\\spiriteagle.adb");
+    }
 }

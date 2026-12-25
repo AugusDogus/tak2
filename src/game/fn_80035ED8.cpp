@@ -1,87 +1,6 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
 #include "math/vec.h"
-extern "C" {
-extern F32 lbl_80406F68;                // pi
-extern F32 lbl_8034BB00[], lbl_8034BB04[], lbl_8034BB08[], lbl_8034BB0C[];   // 0, 0.5, 30, 1
-extern U32 lbl_803C5D1C[];           // {id, mask} object type tests
-extern U32 lbl_803C5D5C[];
-extern S32 lbl_803D6A94;
-int fn_80038374(char*, int, int, int);    // read next token of the given kind
-int fn_8003A998(char*);
-int fn_8003A0A0(char*);
-int fn_8003A27C(char*);
-int fn_8003A328(char*);
-int fn_8003A534(char*, int);
-void fn_80038370(char*);
-int fn_80038530(char*);
-void fn_80039688(char*, float);
-void fn_800399C8(char*);
-void fn_8026F9B8(void*, int);
-void fn_8023BD50(char*, int, int);
-int fn_80190C20(const char*, const char*);   // strcmp
-char* fn_80281F08(void*, int);
-void fn_8023B800(char*, int, int, int, int, int);
-int fn_802AFEBC(void*);
-void fn_802AFF60(void*, unsigned short);
-void fn_80275DE0(void*);
-void fn_80275DD0(void*);
-void fn_80206BCC(char*, float);
-void fn_80239CBC(void*);
-float fn_8018C24C(float, float);          // atan2f
-}
-
-struct Mtx44 { F32 m[4][4]; };
-
-// Component (vptr at +0): vtable entry +0x20 refreshes, +0x28 takes a scale.
-// Object (vptr at +0x30): entry +0x90 is its per-frame hook.
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(GP(char), o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(GP(char), o, vo), (d) + 4)
-
-static inline float Atan2(float y, float x) {
-    float z = lbl_8034BB00[0];
-    if (x == z) {
-        if (y == z) return z;
-        if (y > z) return lbl_80406F68 * lbl_8034BB04[0];
-        return -lbl_80406F68 * lbl_8034BB04[0];
-    }
-    return fn_8018C24C(y, x);
-}
-
-static inline const Vec3f& Pos(char* o) { return F(Vec3f, o, 0x34); }
-
-// Pick the level of detail node of a render component (+0x78): a single node, or one of three by
-// distance (the distance used here is 0).
-static inline char* PickNode(char* a) {
-    float d = lbl_8034BB00[0];
-    if (!(F(U16, a, 2) & 4)) return F(GP(char), a, 0x78);
-    char* l = F(GP(char), a, 0x78);
-    if (d < F(F32, l, 8)) return F(GP(char), l, 0);
-    if (d < F(F32, l, 0xc)) return F(GP(char), l, 4);
-    return F(GP(char), l, 8);
-}
-
-// Bounding sphere/box of the node placed by the component's matrix (+0x10): center +0x50, radius
-// +0x5c, box min +0x60, max +0x6c.
-static inline void Bounds(char* a, char* node) {
-    const Mtx44& M = F(Mtx44, a, 0x10);
-    float cx = F(F32, node, 4), cy = F(F32, node, 8), cz = F(F32, node, 0xc);
-    Vec3f c = Vec3f(cx * M.m[0][0] + cy * M.m[1][0] + cz * M.m[2][0] + M.m[3][0],
-                    cx * M.m[0][1] + cy * M.m[1][1] + cz * M.m[2][1] + M.m[3][1],
-                    cx * M.m[0][2] + cy * M.m[1][2] + cz * M.m[2][2] + M.m[3][2]);
-    F(Vec3f, a, 0x50) = c;
-}
-static inline void Box(char* a) {
-    float r = F(F32, a, 0x5c);
-    Vec3f lo = Vec3f(F(F32, a, 0x50) - r, F(F32, a, 0x54) - r, F(F32, a, 0x58) - r);
-    F(Vec3f, a, 0x60) = lo;
-    Vec3f hi = Vec3f(F(F32, a, 0x50) + r, F(F32, a, 0x54) + r, F(F32, a, 0x58) + r);
-    F(Vec3f, a, 0x6c) = hi;
-}
-
-// Per-frame update of a "place object" command (type 2): runs the script commands due by time t,
-// then applies the pose in the command (+0xd4 matrix) to the object (+0x28). Returns 0 on a
-// script error, 1 otherwise.
+#include "game/vtab.h"
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,f1=2.0 PPC_POKE=0x803c5d1c=0x00000003,0x803c5d20=0x000000ff,0x803c5d5c=0x00000002,0x803c5d60=0x000000ff,0x92000028=0x92100000,0x92000130=0x01c00000,0x92000210=0x00000000,0x920001a0=0x00000000,0x92000008=0x92500000,0x925000a8=0x3e800000,0x92000048=0x3f000000,0x9200004c=0x00050000,0x92000084=0x3fc00000,0x92000088=0xc0000000,0x9200008c=0x3f000000,0x92000114=0x40400000,0x920000b8=0x3e99999a,0x92100000=0x00000002,0x92100080=0x92200000,0x921000a0=0x92700000,0x92100034=0xbe430da8,0x92100038=0x3e74d3e4,0x9210003c=0x3fd93221,0x92200000=0x00000000,0x92200078=0x92600000,0x92200168=0x92300000,0x92300000=0x00030000,0x92200094=0x92400000,0x92200118=0x92400000,0x92200010=0xbd8cb283,0x92200014=0x3c8078af,0x92200018=0x3e32f6d1,0x9220001c=0xbf217433,0x92200020=0x3cc31c74,0x92200024=0x3e84fffa,0x92200028=0x3f160111,0x9220002c=0xbf4fcf0d,0x92200030=0xbec9512e,0x92200034=0xbf5193a2,0x92200038=0x3f1e89ba,0x9220003c=0x3ec614bd,0x92200040=0xbf6a8ea9,0x92200044=0x3f76e20e,0x92200048=0x3f6df4bb,0x9220004c=0x3e9d9dde,0x92600000=0x92610000,0x92600004=0x92620000,0x92600008=0x92630000,0x9260000c=0x3f800000,0x92600004=0x3e6cac24,0x92600008=0xbf2f5cef,0x9260000c=0xbf7851d3,0x92600010=0x3d687fd4,0x92610004=0xbf618284,0x92610008=0xbf1e9d06,0x9261000c=0xbf04200c,0x92610010=0xbf709904,0x92620004=0xbd93b975,0x92620008=0xbdf395a5,0x9262000c=0x3f2f529c,0x92620010=0x3d1caa2d,0x92630004=0x3e8fa8a1,0x92630008=0xb9edddfe,0x9263000c=0x3ea6592c,0x92630010=0xbdaec6dd
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,f1=2.0 PPC_POKE=0x803c5d1c=0x00000003,0x803c5d20=0x000000ff,0x803c5d5c=0x00000002,0x803c5d60=0x000000ff,0x92000028=0x92100000,0x92000130=0x00400000,0x92000210=0x00000000,0x920001a0=0x00000000,0x92000008=0x92500000,0x925000a8=0x3e800000,0x92000048=0x3f000000,0x9200004c=0x00050000,0x92000084=0x3fc00000,0x92000088=0xc0000000,0x9200008c=0x3f000000,0x92000114=0x40400000,0x920000b8=0x3e99999a,0x92100000=0x00000003,0x92100080=0x92200000,0x921000a0=0x92700000,0x92100034=0xbf632944,0x92100038=0x3ffecccb,0x9210003c=0x3ffdcb4b,0x92200000=0x00000000,0x92200078=0x92600000,0x92200168=0x92300000,0x92300000=0x00030000,0x92200094=0x92400000,0x92200118=0x92400000,0x92200010=0x3f2e30bc,0x92200014=0x3ed4cc0c,0x92200018=0xbebd27f8,0x9220001c=0xbf0a693b,0x92200020=0xbed805e9,0x92200024=0xbf5c0baa,0x92200028=0x3f0856e3,0x9220002c=0xbe4bfb30,0x92200030=0x3f317369,0x92200034=0xbe686b98,0x92200038=0x3f6a8488,0x9220003c=0x3f31d296,0x92200040=0xbf7fb893,0x92200044=0xbf149feb,0x92200048=0x3f520f2a,0x9220004c=0xbd75dd3e,0x92600000=0x92610000,0x92600004=0x92620000,0x92600008=0x92630000,0x9260000c=0x3f800000,0x92600004=0x3f75f19b,0x92600008=0xbe52132a,0x9260000c=0xbf5a9ab8,0x92600010=0x3e848fd4,0x92610004=0x3f0e98fa,0x92610008=0xbeebbff3,0x9261000c=0xbf5361d6,0x92610010=0xbeab6eac,0x92620004=0x3f6d9b66,0x92620008=0x3f041de3,0x9262000c=0xbf439698,0x92620010=0xbf01d970,0x92630004=0xbf4c43a8,0x92630008=0xbf6155a7,0x9263000c=0x3f181334,0x92630010=0xbf25075f
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,f1=2.0 PPC_POKE=0x803c5d1c=0x00000003,0x803c5d20=0x000000ff,0x803c5d5c=0x00000002,0x803c5d60=0x000000ff,0x92000028=0x92100000,0x92000130=0x00800004,0x92000210=0x00000000,0x920001a0=0x00000000,0x92000008=0x92500000,0x925000a8=0x3e800000,0x92000048=0x3f000000,0x9200004c=0x00050000,0x92000084=0x3fc00000,0x92000088=0xc0000000,0x9200008c=0x3f000000,0x92000114=0x40400000,0x920000b8=0x3e99999a,0x92100000=0x00000002,0x92100080=0x92200000,0x921000a0=0x92700000,0x92100034=0x3e72df76,0x92100038=0xbe575903,0x9210003c=0xbf9e5e9d,0x92200000=0x00000000,0x92200078=0x92600000,0x92200168=0x92300000,0x92300000=0x00030000,0x92200094=0x92400000,0x92200118=0x92400000,0x92200010=0x3eed75ad,0x92200014=0xbf3cf1e2,0x92200018=0x3e932a0f,0x9220001c=0xbf445911,0x92200020=0xbe224ae1,0x92200024=0xbf130345,0x92200028=0xbeebbade,0x9220002c=0x3f711d9d,0x92200030=0x3f1b58c1,0x92200034=0xbec88e2d,0x92200038=0x3f450d0a,0x9220003c=0xbf141dca,0x92200040=0xbe58868a,0x92200044=0x3f3570e4,0x92200048=0x3e913d5e,0x9220004c=0xbf4ca12f,0x92600000=0x92610000,0x92600004=0x92620000,0x92600008=0x92630000,0x9260000c=0x3f800000,0x92600004=0x3f7a85c1,0x92600008=0xbf12d1c4,0x9260000c=0xbef78616,0x92600010=0x3f0b9dfc,0x92610004=0xbeaf264f,0x92610008=0xbed0903e,0x9261000c=0xbf5a6b81,0x92610010=0xbf51dc29,0x92620004=0x3e2970dd,0x92620008=0xbf0393cf,0x9262000c=0x3e4f6de7,0x92620010=0xbe836004,0x92630004=0xbdbfa8dc,0x92630008=0x3f6b13b3,0x9263000c=0xbd055421,0x92630010=0x3e18b8cf
@@ -113,151 +32,282 @@ static inline void Box(char* a) {
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,f1=2.0 PPC_POKE=0x803c5d1c=0x00000003,0x803c5d20=0x000000ff,0x803c5d5c=0x00000002,0x803c5d60=0x000000ff,0x92000028=0x92100000,0x92000130=0x00008000,0x92000210=0x00000000,0x920001a0=0x00000000,0x92000008=0x92500000,0x925000a8=0x3e800000,0x92000048=0x3f000000,0x9200004c=0x00050000,0x92000084=0x3fc00000,0x92000088=0xc0000000,0x9200008c=0x3f000000,0x92000114=0x3f800000,0x920000b8=0x3e99999a,0x92100000=0x00000002,0x92100080=0x92200000,0x921000a0=0x92700000,0x92100034=0xbf99d69a,0x92100038=0xbe02f96a,0x9210003c=0xbfb6ca73,0x92200000=0x00000000,0x92200078=0x92600000,0x92200168=0x92300000,0x92300000=0x00030000,0x92200094=0x92400000,0x92200118=0x92400000,0x92200010=0xbe68b2c6,0x92200014=0x3e0e5f21,0x92200018=0xbf271252,0x9220001c=0x3d21f60d,0x92200020=0xbef20396,0x92200024=0x3e0b5589,0x92200028=0xbeabee91,0x9220002c=0x3e911b49,0x92200030=0xbf6c9d32,0x92200034=0x3eaf1935,0x92200038=0xbf35e3b0,0x9220003c=0x3f6b2d55,0x92200040=0x3e4cfdb8,0x92200044=0xbd767fb7,0x92200048=0xbe3566d1,0x9220004c=0x3e7d8c46,0x92600000=0x92610000,0x92600004=0x92620000,0x92600008=0x92630000,0x9260000c=0x3f800000,0x92600004=0x3ec1da25,0x92600008=0x3f041d1b,0x9260000c=0x3f00e0e5,0x92600010=0xbce8d421,0x92610004=0x3f7d3e29,0x92610008=0x3f2d2dff,0x9261000c=0x3f35c8c0,0x92610010=0xbe3a537c,0x92620004=0xbe0741cc,0x92620008=0x3e071989,0x9262000c=0x3f4f7ca9,0x92620010=0x3d54be71,0x92630004=0x3d4ccf3a,0x92630008=0xbe0acdd1,0x9263000c=0x3f4efe4f,0x92630010=0xbeb79cf1 PPC_AFTER=fn_8003A998#1:a1+0x20c=8;fn_80038530#1:a1+0x114=0x40e00000 PPC_RETSEQ=fn_8003A328=0
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,f1=2.0 PPC_POKE=0x803c5d1c=0x00000003,0x803c5d20=0x000000ff,0x803c5d5c=0x00000002,0x803c5d60=0x000000ff,0x92000028=0x92100000,0x92000130=0x00008000,0x92000210=0x00000000,0x920001a0=0x00000000,0x92000008=0x92500000,0x925000a8=0x3e800000,0x92000048=0x3f000000,0x9200004c=0x00050000,0x92000084=0x3fc00000,0x92000088=0xc0000000,0x9200008c=0x3f000000,0x92000114=0x3f800000,0x920000b8=0x3e99999a,0x92100000=0x00000002,0x92100080=0x92200000,0x921000a0=0x92700000,0x92100034=0xbfe400e2,0x92100038=0x3f66ff33,0x9210003c=0x3fccdedc,0x92200000=0x00000000,0x92200078=0x92600000,0x92200168=0x92300000,0x92300000=0x00030000,0x92200094=0x92400000,0x92200118=0x92400000,0x92200010=0x3eed9333,0x92200014=0x3e47b96a,0x92200018=0x3f00f722,0x9220001c=0xbec7eef6,0x92200020=0x3e3f5c1a,0x92200024=0xbf5c4333,0x92200028=0xbf4048cb,0x9220002c=0xbdd9420e,0x92200030=0x3baca7bc,0x92200034=0xbe538234,0x92200038=0xbf6564ca,0x9220003c=0x3ec79516,0x92200040=0x3d56ca60,0x92200044=0xbf058e71,0x92200048=0xbec6599a,0x9220004c=0xbe55f635,0x92600000=0x92610000,0x92600004=0x92620000,0x92600008=0x92630000,0x9260000c=0x3f800000,0x92600004=0xbf073bdb,0x92600008=0xbf5cf57a,0x9260000c=0x3f529532,0x92600010=0x3f6ed591,0x92610004=0x3ea9ae20,0x92610008=0x3f3ba4c7,0x9261000c=0xbe20f7a8,0x92610010=0x3f1c4abb,0x92620004=0xbf0e72f3,0x92620008=0x3efc8aab,0x9262000c=0x3e08d031,0x92620010=0x3f4e8c58,0x92630004=0xbf4d8924,0x92630008=0x3f15afe0,0x9263000c=0xbf409dd1,0x92630010=0x3d99f7f1 PPC_AFTER=fn_8003A998#1:a1+0x20c=5;fn_80038530#1:a1+0x114=0x40e00000 PPC_RETSEQ=fn_8003A998=0
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,f1=2.0 PPC_POKE=0x803c5d1c=0x00000003,0x803c5d20=0x000000ff,0x803c5d5c=0x00000002,0x803c5d60=0x000000ff,0x92000028=0x92100000,0x92000130=0x00008000,0x92000210=0x00000000,0x920001a0=0x00000000,0x92000008=0x92500000,0x925000a8=0x3e800000,0x92000048=0x3f000000,0x9200004c=0x00050000,0x92000084=0x3fc00000,0x92000088=0xc0000000,0x9200008c=0x3f000000,0x92000114=0x3f800000,0x920000b8=0x3e99999a,0x92100000=0x00000002,0x92100080=0x92200000,0x921000a0=0x92700000,0x92100034=0x3fe6e62f,0x92100038=0xbfffb46d,0x9210003c=0xbf831b87,0x92200000=0x00000000,0x92200078=0x92600000,0x92200168=0x92300000,0x92300000=0x00030000,0x92200094=0x92400000,0x92200118=0x92400000,0x92200010=0xbecd8cd2,0x92200014=0xbeb370fd,0x92200018=0xbf5fee67,0x9220001c=0x3f4a4de1,0x92200020=0x3f21822d,0x92200024=0xbe526c1c,0x92200028=0xbe92f243,0x9220002c=0x3e2f1f4e,0x92200030=0xbf688128,0x92200034=0xbf700f82,0x92200038=0x3f4c09ca,0x9220003c=0xbec4c364,0x92200040=0xbb4f5cb7,0x92200044=0x3f5e2ce4,0x92200048=0x3f745deb,0x9220004c=0xbd602084,0x92600000=0x92610000,0x92600004=0x92620000,0x92600008=0x92630000,0x9260000c=0x3f800000,0x92600004=0xbf164490,0x92600008=0xbed19034,0x9260000c=0x3f586574,0x92600010=0x3f4b2908,0x92610004=0xbf1be6d3,0x92610008=0x3f2d037e,0x9261000c=0xbe9558a7,0x92610010=0xbd615d40,0x92620004=0xbf27fe9f,0x92620008=0x3f426a57,0x9262000c=0x3f7da59a,0x92620010=0xbf18921a,0x92630004=0x3e879258,0x92630008=0xbf1df2ab,0x9263000c=0x3f42a593,0x92630010=0xbf66661c PPC_AFTER=fn_8003A998#1:a1+0x20c=5;fn_8003A998#2:a1+0x20c=6;fn_80038530#2:a1+0x114=0x40e00000 PPC_RETSEQ=fn_80038530=1/0
-extern "C" int fn_80035ED8(char* p, float t) {
-    if (!(F(U32, p, 0x130) & 0x8000)) {
-        F(U32, p, 0x130) |= 0x8000;
-        char* obj = F(GP(char), p, 0x28);
-        if ((F(U32, obj, 0) & lbl_803C5D5C[1]) == lbl_803C5D5C[0]) {
-            fn_8026F9B8(F(GP(void), obj, 0x80), 0);
-            if (F(U32, p, 0x130) & 0x400000) fn_8023BD50(obj, F(U8, obj, 0x6324), 1);
-            if (F(U32, p, 0x130) & 0x800000) fn_8023BD50(obj, F(U8, obj, 0x6325), 1);
-            if (F(U32, p, 0x130) & 0x1000000) fn_8023BD50(obj, F(U8, obj, 0x632a), 1);
+struct TypeId { U32 value, mask; };
+struct M4 {
+    F32 m[4][4];
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    Vec3f Transform(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
+                     v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
+                     v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
+    }
+    Vec3f Fwd() const { return Vec3f(m[2][0], m[2][1], m[2][2]); }
+    Vec3f Pos() const { return Vec3f(m[3][0], m[3][1], m[3][2]); }
+};
+static inline Vec3f Sub(const Vec3f& v, float r) { return Vec3f(v.x - r, v.y - r, v.z - r); }
+static inline Vec3f Add(const Vec3f& v, float r) { return Vec3f(v.x + r, v.y + r, v.z + r); }
+struct Inst;
+struct Sphere { S32 pad; Vec3f c; F32 r; };
+struct LodSet { GP(Sphere) s0; GP(Sphere) s1; union { GP(Sphere) s2; F32 d0; }; F32 d1; };
+struct Bounder {
+    VS3(a)
+    virtual void Update(Inst* i);               // vtable +0x20
+    virtual void UpdateScaled(Inst* i, float s);   // vtable +0x28
+};
+struct NameList { U16 count; };
+struct Stamp { char p0[0xc]; S32 frame; };
+// Render component of an object
+struct Inst {
+    U8 b0, flags; U16 h2; char pad4[0xc];
+    M4 m;                               // +0x10
+    Vec3f center; F32 radius; Vec3f lo; Vec3f hi;   // +0x50
+    union { GP(Bounder) bounder; GP(Sphere) sphere; GP(LodSet) lods; };   // +0x78
+    char p7c[0x94 - 0x7c];
+    GP(Stamp) stamp;                    // +0x94
+    char p98[0x108 - 0x98];
+    char anim[0x10];                    // +0x108
+    GP(void) track;                     // +0x118
+    char p11c[0x168 - 0x11c];
+    GP(NameList) names;                 // +0x168
+    Sphere* Lod(float d)
+    {
+        if (!(h2 & 4)) return sphere;
+        if (!(d >= lods->d0)) return lods->s0;
+        if (!(d >= lods->d1)) return lods->s1;
+        return lods->s2;
+    }
+    void Bounds()
+    {
+        if (flags & 0x20) {
+            bounder->Update(this);
+        } else {
+            Sphere* s = Lod(0.0f);
+            if (s) {
+                center = m.Transform(s->c);
+                lo = Sub(center, radius);
+                hi = Add(center, radius);
+            }
         }
     }
-    Vec3f start;
-    Vec3f* ps = &start;
-    *ps = Pos(F(GP(char), p, 0x28));
-    if (!(F(F32, p, 0x114) > t)) {
-        do {
-            if (!fn_8003A998(p)) return 0;
-            switch (F(S32, p, 0x20c)) {
-            case 3: {
-                if (!fn_80038374(p, 0x11, -1, -1)) return 0;
-                int found = 0, idx;
-                for (int pass = 1; pass >= 0; pass--) {
-                    fn_8026F9B8(F(GP(char), F(GP(char), p, 0x28), 0x80), pass);
-                    if (F(GP(char), F(GP(char), F(GP(char), p, 0x28), 0x80), 0x168)) {
-                        for (idx = 0; idx < F(U16, F(GP(char), F(GP(char), F(GP(char), p, 0x28), 0x80), 0x168), 0); idx++) {
-                            if (!fn_80190C20(p + 0x1a8, fn_80281F08(F(GP(char), F(GP(char), F(GP(char), p, 0x28), 0x80), 0x168), idx))) {
-                                found = 1;
-                                break;
-                            }
+    void Bounds(float scale)
+    {
+        if (flags & 0x20) {
+            bounder->UpdateScaled(this, scale);
+        } else {
+            Sphere* s = Lod(0.0f);
+            if (s) {
+                center = m.Transform(s->c);
+                radius = s->r * scale;
+                lo = Sub(center, radius);
+                hi = Add(center, radius);
+            }
+        }
+    }
+};
+struct Object {
+    char pad[0x30];
+    VS8(a) VS8(b) VS1(c)
+    virtual void Moved();               // vtable +0x90
+};
+struct Actor {
+    U32 type;
+    char p4[0x34 - 4];
+    Vec3f pos;                          // +0x34
+    char p40[0x80 - 0x40];
+    GP(Inst) inst;                      // +0x80
+    char p84[0xa0 - 0x84];
+    GP(void) shadow;                    // +0xa0
+    char pa4[0x36c - 0xa4];
+    F32 yaw;                            // +0x36c
+    char p370[0x6324 - 0x370];
+    U8 partA, partB;                    // +0x6324
+    char p6326[4];
+    U8 partC;                           // +0x632a
+};
+struct Scene { char p0[0xa8]; F32 startTime; };
+struct Cmd {
+    char p0[8];
+    GP(Scene) scene;                    // +0x8
+    char pc[0x28 - 0xc];
+    GP(Actor) obj;                      // +0x28
+    char p2c[0x48 - 0x2c];
+    F32 animStart;                      // +0x48
+    S16 animLast;                       // +0x4c
+    char p4e[0x84 - 0x4e];
+    Vec3f scale;                        // +0x84
+    char p90[0xb8 - 0x90];
+    F32 alpha;                          // +0xb8
+    char pbc[0xd4 - 0xbc];
+    M4 world;                           // +0xd4
+    F32 time;                           // +0x114
+    char p118[0x130 - 0x118];
+    U32 flags;                          // +0x130
+    char p134[0x1a0 - 0x134];
+    S32 tokInt;                         // +0x1a0
+    F32 tokFloat;
+    char tok[0x64];                     // +0x1a8
+    S32 kind;                           // +0x20c
+    S32 f210;                           // +0x210
+};
+extern "C" {
+extern F32 lbl_80406F68;                // pi
+extern TypeId lbl_803C5D1C[];            // object type tests
+extern TypeId lbl_803C5D5C[];
+extern S32 lbl_803D6A94[];              // frame counter
+int fn_80038374(Cmd*, int, int, int);   // read next token of the given kind
+int fn_8003A998(Cmd*);
+int fn_8003A0A0(Cmd*);
+int fn_8003A27C(Cmd*);
+int fn_8003A328(Cmd*);
+int fn_8003A534(Cmd*, int);
+void fn_80038370(Cmd*);
+int fn_80038530(Cmd*);
+void fn_80039688(Cmd*, float);
+void fn_800399C8(Cmd*);
+void fn_8026F9B8(Inst*, int);
+void fn_8023BD50(Actor*, int, int);
+int fn_80190C20(const char*, const char*);   // strcmp
+const char* fn_80281F08(NameList*, int);
+int fn_8023B800(Actor*, int, int, int, int, int);
+int fn_802AFEBC(void*);
+void fn_802AFF60(void*, U16);
+void fn_80275DE0(Inst*);
+void fn_80275DD0(Inst*);
+void fn_80206BCC(Actor*, float);
+void fn_80239CBC(void*);
+float fn_8018C24C(float, float);        // atan2f
+}
+static inline bool IsType(Actor* o, TypeId* t) { return (o->type & t->mask) == t->value; }
+static inline float Max(float a, float b) { if (a > b) return a; return b; }
+static inline float Atan2(float y, float x)
+{
+    if (x == 0.0f) {
+        if (y == 0.0f) return 0.0f;
+        if (y > 0.0f) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(y, x);
+}
+static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
+static inline float MaxAbs(const Vec3f& v) { return Max(__builtin_fabsf(v.x), Max(__builtin_fabsf(v.y), __builtin_fabsf(v.z))); }
+
+// Per-frame update of a "place object" command (type 2): runs the script commands due by time t,
+// then applies the pose in the command (+0xd4 matrix) to the object (+0x28). Returns 0 on a
+// script error, 1 otherwise.
+extern "C" int fn_80035ED8(Cmd* p, float t)
+{
+    if (!(p->flags & 0x8000)) {
+        p->flags |= 0x8000;
+        Actor* o = p->obj;
+        if (IsType(o, lbl_803C5D5C)) {
+            fn_8026F9B8(o->inst, 0);
+            if (p->flags & 0x400000) fn_8023BD50(o, o->partA, 1);
+            if (p->flags & 0x800000) fn_8023BD50(o, o->partB, 1);
+            if (p->flags & 0x1000000) fn_8023BD50(o, o->partC, 1);
+        }
+    }
+    Vec3f start = p->obj->pos;
+    while (p->time <= t) {
+        if (!fn_8003A998(p)) return 0;
+        switch (p->kind) {
+        case 3: {
+            if (!fn_80038374(p, 0x11, -1, -1)) return 0;
+            int found = 0;
+            int i;
+            for (int pass = 1; pass >= 0; pass--) {
+                fn_8026F9B8(p->obj->inst, pass);
+                if (p->obj->inst->names) {
+                    for (i = 0; i < p->obj->inst->names->count; i++) {
+                        if (!fn_80190C20(p->tok, fn_80281F08(p->obj->inst->names, i))) {
+                            found = 1;
+                            break;
                         }
-                        if (found) break;
                     }
+                    if (found) break;
                 }
-                if (!found) idx = -1;
-                if (!fn_80038374(p, 0x1e, -1, -1)) return 0;
-                if (idx != -1) {
-                    int fl = 0x20;
-                    if (F(S32, p, 0x1a0)) fl = 0x60;
-                    char* o = F(GP(char), p, 0x28);
-                    if ((F(U32, o, 0) & lbl_803C5D1C[1]) == lbl_803C5D1C[0]) fl |= 0x400;
-                    fn_8023B800(o, idx, fl, 0, 0, 0);
-                    unsigned f0 = F(U32, p, 0x130);
-                    F(U32, p, 0x130) = f0 | 0x10000000;
-                    if (fl & 0x40) F(U32, p, 0x130) = f0 | 0x30000000;
-                    int n = fn_802AFEBC(F(GP(void), F(GP(char), F(GP(char), p, 0x28), 0x80), 0x118));
-                    F(S16, p, 0x4c) = n - 1;
-                    F(F32, p, 0x48) = F(F32, p, 0x114);
-                    F(F32, p, 0x48) = F(F32, p, 0x48) + F(F32, F(GP(char), p, 8), 0xa8);
-                }
-                break;
             }
-            case 5:
-                if (!fn_8003A0A0(p)) return 0;
-                break;
-            case 6:
-                if (!fn_8003A27C(p)) return 0;
-                break;
-            case 8:
-                if (!fn_8003A328(p)) return 0;
-                break;
-            case 0xa:
-                fn_8003A534(p, 0);
-                break;
-            case 0xb:
-                fn_8003A534(p, 1);
-                break;
-            default:
-                fn_80038370(p);
-                return 0;
+            if (!found) i = -1;
+            if (!fn_80038374(p, 0x1e, -1, -1)) return 0;
+            if (i != -1) {
+                int fl = 0x20;
+                if (p->tokInt) fl = 0x60;
+                if (IsType(p->obj, lbl_803C5D1C)) fl |= 0x400;
+                fn_8023B800(p->obj, i, fl, 0, 0, 0);
+                p->flags |= 0x10000000;
+                if (fl & 0x40) p->flags |= 0x20000000;
+                p->animLast = fn_802AFEBC(p->obj->inst->track) - 1;
+                p->animStart = p->time;
+                p->animStart += p->scene->startTime;
             }
-            if (!fn_80038530(p)) return 0;
-        } while (!(F(F32, p, 0x114) > t));
+            break;
+        }
+        case 5:
+            if (!fn_8003A0A0(p)) return 0;
+            break;
+        case 6:
+            if (!fn_8003A27C(p)) return 0;
+            break;
+        case 8:
+            if (!fn_8003A328(p)) return 0;
+            break;
+        case 10:
+            fn_8003A534(p, 0);
+            break;
+        case 11:
+            fn_8003A534(p, 1);
+            break;
+        default:
+            fn_80038370(p);
+            return 0;
+        }
+        if (!fn_80038530(p)) return 0;
     }
     fn_80039688(p, t);
     fn_800399C8(p);
-    {
-        char* a = F(GP(char), F(GP(char), p, 0x28), 0x80);
-        F32* src = &F(F32, p, 0xd4);
-        F32* dst = &F(F32, a, 0x10);
-        dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2]; dst[3] = src[3];
-        dst[4] = src[4]; dst[5] = src[5]; dst[6] = src[6]; dst[7] = src[7];
-        dst[8] = src[8]; dst[9] = src[9]; dst[10] = src[10]; dst[11] = src[11];
-        dst[12] = src[12]; dst[13] = src[13]; dst[14] = src[14]; dst[15] = src[15];
-    }
-    Vec3f* sc = &F(Vec3f, p, 0x84);
-    if ((F(U32, p, 0x130) & 0x10) && F(S32, p, 0x210) == 0) {
-        char* obj = F(GP(char), p, 0x28);
-        char* a = F(GP(char), obj, 0x80);
-        float ax = __builtin_fabsf(sc->x), ay = __builtin_fabsf(sc->y), az = __builtin_fabsf(sc->z);
-        float m = az;
-        if (ay > az) m = ay;
-        float s = m;
-        if (ax > m) s = ax;
-        if (F(U8, a, 1) & 0x20) {
-            { char* pt = F(GP(char), a, 0x78); VFN(void, (char*, char*, float), pt, 0, 0x28)(VTHIS(pt, 0, 0x28), a, s); }   // the owning object goes in r4 too
-        } else {
-            char* node = PickNode(a);
-            if (node) {
-                Bounds(a, node);
-                F(F32, a, 0x5c) = F(F32, node, 0x10) * s;
-                Box(a);
-            }
-        }
+    p->obj->inst->m = p->world;
+    if ((p->flags & 0x10) && !p->f210) {
+        Inst* inst = p->obj->inst;
+        inst->Bounds(MaxAbs(p->scale));
     } else {
-        char* a = F(GP(char), F(GP(char), p, 0x28), 0x80);
-        if (F(U8, a, 1) & 0x20) {
-            { char* pt = F(GP(char), a, 0x78); VFN(void, (char*, char*), pt, 0, 0x20)(VTHIS(pt, 0, 0x20), a); }   // the owning object goes in r4 too
-        } else {
-            char* node = PickNode(a);
-            if (node) {
-                Bounds(a, node);
-                Box(a);
-            }
-        }
+        p->obj->inst->Bounds();
     }
-    {
-        Vec3f np = Vec3f(F(F32, p, 0xd4 + 0x30), F(F32, p, 0xd4 + 0x34), F(F32, p, 0xd4 + 0x38));
-        F(Vec3f, F(GP(char), p, 0x28), 0x34) = np;
+    p->obj->pos = p->world.Pos();
+    ((Object*)(char*)p->obj)->Moved();
+    const Vec3f& sc = p->scale;
+    if (sc.x == 0.0f || sc.y == 0.0f || sc.z == 0.0f) fn_80275DE0(p->obj->inst);
+    else if (p->flags & 0x20000) fn_80275DD0(p->obj->inst);
+    if (IsType(p->obj, lbl_803C5D1C)) fn_80206BCC(p->obj, p->alpha);
+    if (IsType(p->obj, lbl_803C5D5C)) p->obj->yaw = Yaw(p->obj->inst->m.Fwd());
+    if ((p->flags & 0x30000000) == 0x10000000) {
+        S16 frame = (S16)((t - p->animStart) * 30.0f);
+        if (frame < 0) frame = 0;
+        if (frame > (U16)p->animLast) frame = p->animLast;
+        fn_802AFF60(p->obj->inst->anim, frame);
     }
-    { char* vo = F(GP(char), p, 0x28); VFN(void, (char*), vo, 0x30, 0x90)(VTHIS(vo, 0x30, 0x90)); }
-    if (sc->x == lbl_8034BB00[0] || sc->y == lbl_8034BB00[0] || sc->z == lbl_8034BB00[0]) {
-        fn_80275DE0(F(GP(void), F(GP(char), p, 0x28), 0x80));
-    } else if (F(U32, p, 0x130) & 0x20000) {
-        fn_80275DD0(F(GP(void), F(GP(char), p, 0x28), 0x80));
+    if (p->obj->shadow) {
+        Vec3f d = p->obj->pos - start;
+        if ((d * d).Ref().Sum() > 1.0f) fn_80239CBC(p->obj->shadow);
     }
-    if ((F(U32, F(GP(char), p, 0x28), 0) & lbl_803C5D1C[1]) == lbl_803C5D1C[0])
-        fn_80206BCC(F(GP(char), p, 0x28), F(F32, p, 0xb8));
-    if ((F(U32, F(GP(char), p, 0x28), 0) & lbl_803C5D5C[1]) == lbl_803C5D5C[0]) {
-        const Vec3f& row = F(Vec3f, F(GP(char), F(GP(char), p, 0x28), 0x80) + 0x10, 0x20);
-        Vec3f fwd = Vec3f(row.x, row.y, row.z);
-        F(F32, F(GP(char), p, 0x28), 0x36c) = Atan2(fwd.x, fwd.z);
-    }
-    if ((F(U32, p, 0x130) & 0x30000000) == 0x10000000) {
-        int i = (int)((t - F(F32, p, 0x48)) * lbl_8034BB08[0]);
-        short k = (short)i;
-        if (k < 0) k = 0;
-        unsigned short lim = F(U16, p, 0x4c);
-        if (k > lim) k = lim;
-        fn_802AFF60(F(GP(char), F(GP(char), p, 0x28), 0x80) + 0x108, (unsigned short)k);
-    }
-    char* o = F(GP(char), p, 0x28);
-    if (F(S32, o, 0xa0)) {
-        Vec3f d = Pos(o) - *ps;
-        if ((d * d).Ref().Sum() > lbl_8034BB0C[0]) fn_80239CBC(F(GP(void), o, 0xa0));
-    }
-    F(S32, F(GP(char), F(GP(char), o, 0x80), 0x94), 0xc) = lbl_803D6A94 + 1;
+    p->obj->inst->stamp->frame = lbl_803D6A94[0] + 1;
     return 1;
 }
