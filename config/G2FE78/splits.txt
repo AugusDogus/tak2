@@ -44,92 +44,13 @@ game/units/creature_scripts.cpp:
 	.sdata      start:0x80404D40 end:0x80404DA0
 	.sbss       start:0x80405B50 end:0x80405B58
 
-game/script/event_scripts.cpp:
-	.text       start:0x8000FE0C end:0x80010840
-
-game/actors/simple_scripts.cpp:
-	.text       start:0x80010840 end:0x8001304C
-
-game/paths/path_scripts.cpp:
-	.text       start:0x8001304C end:0x800134DC
-
-game/actors/fighter_scripts.cpp:
-	.text       start:0x800134DC end:0x80014A30
-
-game/actors/pickup_scripts.cpp:
-	.text       start:0x80014A30 end:0x80015154
-
-game/creatures/plantman_scripts.cpp:
-	.text       start:0x80015154 end:0x80015738
-
-game/actors/area_attack_scripts.cpp:
-	.text       start:0x80015738 end:0x80016DBC
-
-game/level/cutscene_scripts.cpp:
-	.text       start:0x80016DBC end:0x80017038
-
-game/camera/camera_scripts.cpp:
-	.text       start:0x80017038 end:0x800186A8
-
-game/avatar/avatar_scripts.cpp:
-	.text       start:0x800186A8 end:0x8001B15C
-
-game/level/trigger_box_scripts.cpp:
-	.text       start:0x8001B15C end:0x8001B8A8
-
-game/level/game_scripts.cpp:
-	.text       start:0x8001B8A8 end:0x8001C84C
-
-game/level/object_scripts.cpp:
-	.text       start:0x8001C84C end:0x8001E17C
-
-game/dinky/phoenix_scripts.cpp:
-	.text       start:0x8001E17C end:0x8001EA50
-
-game/dinky/game_scripts.cpp:
-	.text       start:0x8001EA50 end:0x80020250
-
-game/dinky/temple_scripts.cpp:
-	.text       start:0x80020250 end:0x800227D0
-
-game/level/minigame_and_rift_scripts.cpp:
-	.text       start:0x800227D0 end:0x80023728
-
-game/creatures/mummy_and_village_scripts.cpp:
-	.text       start:0x80023728 end:0x800240FC
-
-game/camera/camera_and_bolas_scripts.cpp:
-	.text       start:0x800240FC end:0x80024C24
-
-game/creatures/enemy_scripts.cpp:
-	.text       start:0x80024C24 end:0x80025A4C
-
-game/level/speed_camera_and_position_scripts.cpp:
-	.text       start:0x80025A4C end:0x8002651C
-
-game/creatures/nightmare_scripts.cpp:
-	.text       start:0x8002651C end:0x800278C0
-
-game/level/planetarium_scripts.cpp:
-	.text       start:0x800278C0 end:0x800297FC
-
-game/level/dream_tower_scripts.cpp:
-	.text       start:0x800297FC end:0x8002AC10
-
-game/camera/front_and_stick_camera_scripts.cpp:
-	.text       start:0x8002AC10 end:0x8002B22C
-
-game/level/rift_and_collision_scripts.cpp:
-	.text       start:0x8002B22C end:0x8002BAB0
-
-game/level/exploder_and_boss_scripts.cpp:
-	.text       start:0x8002BAB0 end:0x8002CE70
-
-game/level/final_level_scripts.cpp:
-	.text       start:0x8002CE70 end:0x8002E784
-
-game/script/tvillage_vars.cpp:
-	.text       start:0x8002E784 end:0x8002F040
+game/units/actor_scripts.cpp:
+	.text       start:0x8000FE0C end:0x8002F040
+	.rodata     start:0x80345E10 end:0x80347770
+	.data       start:0x80390A54 end:0x80390DF0
+	.bss        start:0x803BEDD4 end:0x803BEF60
+	.sdata      start:0x80404DA0 end:0x80404E10
+	.sbss       start:0x80405B58 end:0x80405B68
 
 game/units/actor_search.cpp:
 	.text       start:0x8002F040 end:0x8002F9E4

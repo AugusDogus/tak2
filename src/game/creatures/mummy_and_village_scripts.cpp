@@ -1,6 +1,7 @@
 // Script natives of the mummy, which loses its head, and of Pinz and Needlz in the village.
 #include "game/functions.h"
 #include "game/avatar.h"
+#include "game/engine.h"
 #include "game/floater.h"
 #include "game/pickups.h"
 #include "game/script.h"
@@ -10,9 +11,6 @@
 #include "game/world.h"
 
 extern "C" {
-extern S32 gRandomSeed;                    // state of the random numbers
-extern const char* gMummyBones[15];        // bones of the mummy that a weapon can stick in
-
 // Both attach something to the bone box that the ray from start along dir hits; life is in seconds, 0 for ever.
 int AttachEmitterAtHit(const char* name, CActor* actor, const Vec3f* start, const Vec3f* dir, float life) asm("Attacher__AttachEmitterAtHit");
 int AttachModelAtHit(Model* model, CActor* actor, const Vec3f* start, const Vec3f* dir, float life) asm("Attacher__AttachModelAtHit");
@@ -36,9 +34,15 @@ void Mummy__ShouldHeBeBonked(ts_Actor* ts, int thread) {
     }
 }
 
+// Bones of the mummy that a weapon can stick in.
+static const char* mummyBones[15] = {
+    "pelvis", "spine1", "spine2", "spine3", "neck1", "bicepright", "forearmright", "handright", "thighright",
+    "calfright", "bicepleft", "forearmleft", "handleft", "thighleft", "calfleft"
+};
+
 // Sticks the model of the weapon in a random place of a random bone.
 void Mummy__AttachWeapon(ts_Actor* ts, int thread) {
-    const char* name = gMummyBones[Rand__RangeInt(&gRandomSeed, 0, 14)];
+    const char* name = mummyBones[Rand__RangeInt(&gRandomSeed, 0, 14)];
     WeaponHitEvent* hit = (WeaponHitEvent*)ts_PopInt(ts, thread);
     CActor* actor = hit->actor;
     Model* model = hit->weapon->model->model;
@@ -82,16 +86,23 @@ void Mummy__HeadReAttach(ts_Actor* ts, int thread) {
 }
 }
 
-// The tuning table of a name, loaded from its .var file when it is first asked for.
-template <class T> static inline T* GetTuningTable(TuningTableList* tables, const char* name, const char* extension) {
-    T* table = (T*)TuningTable__FindByName(tables, name, sizeof(TVillageParameters));
-    if (!table) {
-        table = new T;
-        TuningTable__Load(table, name, extension);
-        TuningTableList__Add(tables, table);
-    }
-    return table;
-}
+// Section NAME of a .var file with values for Pinz or Needlz.
+struct TVillageParameters {
+    F32 RotateSpeed;
+    F32 GetAmmoRunSpeed;
+    F32 AmmoPickupDistSquared;
+    S32 AmmoRefuel;
+    F32 AttackRunSpeed;
+    F32 AttackTimeout;
+    F32 AttackThrowDist;
+    F32 AttackThrowVel;
+    F32 WeGotHitTimeout;
+    F32 HeadSizeSpringK;
+    F32 HeadSizeDampen;
+    S32 HitsUntilDeath;
+};
+struct PinzParameters : TVillageParameters {};
+struct NeedlzParameters : TVillageParameters {};
 
 static inline void SetVillageVariables(ts_Actor* ts, int thread, TVillageParameters& values) {
     ts_SetVarFloat(ts, thread, "RotateSpeed", values.RotateSpeed);
@@ -108,6 +119,46 @@ static inline void SetVillageVariables(ts_Actor* ts, int thread, TVillageParamet
     ts_SetVarInt(ts, thread, "HitsUntilDeath", values.HitsUntilDeath);
 }
 
+// The tuning table of a name, loaded from its .var file when it is first asked for.
+template <class T> static inline T& GetTuningValues(TuningTableList* tables, const char* name, const char* extension) {
+    TuningTableOf<T>* table = (TuningTableOf<T>*)TuningTable__FindByName(tables, name, sizeof(T));
+    if (!table) {
+        table = new TuningTableOf<T>;
+        TuningTable__Load(table, name, extension);
+        TuningTableList__Add(tables, table);
+    }
+    return table->values;
+}
+
+template <> inline void TuningTableOf<PinzParameters>::Register() {
+    TuningTable__AddFloat(this, &values.RotateSpeed, "RotateSpeed", 0.1f, 0.0f, 20.0f, -1);
+    TuningTable__AddFloat(this, &values.GetAmmoRunSpeed, "GetAmmoRunSpeed", 3.0f, 0.0f, 20.0f, -1);
+    TuningTable__AddFloat(this, &values.AmmoPickupDistSquared, "AmmoPickupDistSquared", 0.4f, 0.0f, 20.0f, -1);
+    DataVarInt(this, &values.AmmoRefuel, "AmmoRefuel", 1, 0, 10, -1);
+    TuningTable__AddFloat(this, &values.AttackRunSpeed, "AttackRunSpeed", 3.0f, 0.0f, 20.0f, -1);
+    TuningTable__AddFloat(this, &values.AttackTimeout, "AttackTimeout", 3.0f, 0.0f, 20.0f, -1);
+    TuningTable__AddFloat(this, &values.AttackThrowDist, "AttackThrowDist", 4.0f, 0.0f, 20.0f, -1);
+    TuningTable__AddFloat(this, &values.AttackThrowVel, "AttackThrowVel", 10.0f, 0.0f, 20.0f, -1);
+    TuningTable__AddFloat(this, &values.WeGotHitTimeout, "WeGotHitTimeout", 1.0f, 0.0f, 20.0f, -1);
+    TuningTable__AddFloat(this, &values.HeadSizeSpringK, "HeadSizeSpringK", 0.2f, 0.0f, 20.0f, -1);
+    TuningTable__AddFloat(this, &values.HeadSizeDampen, "HeadSizeDampen", -0.1f, 0.0f, 20.0f, -1);
+    DataVarInt(this, &values.HitsUntilDeath, "HitsUntilDeath", 0, 0, 20, -1);
+}
+template <> inline void TuningTableOf<NeedlzParameters>::Register() {
+    TuningTable__AddFloat(this, &values.RotateSpeed, "RotateSpeed", 0.1f, 0.0f, 20.0f, -1);
+    TuningTable__AddFloat(this, &values.GetAmmoRunSpeed, "GetAmmoRunSpeed", 3.0f, 0.0f, 20.0f, -1);
+    TuningTable__AddFloat(this, &values.AmmoPickupDistSquared, "AmmoPickupDistSquared", 0.4f, 0.0f, 20.0f, -1);
+    DataVarInt(this, &values.AmmoRefuel, "AmmoRefuel", 1, 0, 10, -1);
+    TuningTable__AddFloat(this, &values.AttackRunSpeed, "AttackRunSpeed", 3.0f, 0.0f, 20.0f, -1);
+    TuningTable__AddFloat(this, &values.AttackTimeout, "AttackTimeout", 3.0f, 0.0f, 20.0f, -1);
+    TuningTable__AddFloat(this, &values.AttackThrowDist, "AttackThrowDist", 4.0f, 0.0f, 20.0f, -1);
+    TuningTable__AddFloat(this, &values.AttackThrowVel, "AttackThrowVel", 10.0f, 0.0f, 20.0f, -1);
+    TuningTable__AddFloat(this, &values.WeGotHitTimeout, "WeGotHitTimeout", 1.0f, 0.0f, 20.0f, -1);
+    TuningTable__AddFloat(this, &values.HeadSizeSpringK, "HeadSizeSpringK", 0.2f, 0.0f, 20.0f, -1);
+    TuningTable__AddFloat(this, &values.HeadSizeDampen, "HeadSizeDampen", -0.1f, 0.0f, 20.0f, -1);
+    DataVarInt(this, &values.HitsUntilDeath, "HitsUntilDeath", 0, 0, 20, -1);
+}
+
 static inline void MoveXZ(Vec3f& pos, const Vec3f& d) {
     pos.x += d.x;
     pos.z += d.z;
@@ -117,12 +168,12 @@ extern "C" {
 // These two copy a tuning table to the script variables of the same names if the argument is not 0.
 void TVillage__GetPinzParameters(ts_Actor* ts, int thread) {
     int wanted = ts_PopInt(ts, thread) != 0;
-    if (wanted) SetVillageVariables(ts, thread, GetTuningTable<PinzTVillageVars>(gTuning, "PinzTVillageAI", "var")->values);
+    if (wanted) SetVillageVariables(ts, thread, GetTuningValues<PinzParameters>(gTuning, "PinzTVillageAI", "var"));
 }
 
 void TVillage__GetNeedlzParameters(ts_Actor* ts, int thread) {
     int wanted = ts_PopInt(ts, thread) != 0;
-    if (wanted) SetVillageVariables(ts, thread, GetTuningTable<NeedlzTVillageVars>(gTuning, "NeedlzTVillageAI", "var")->values);
+    if (wanted) SetVillageVariables(ts, thread, GetTuningValues<NeedlzParameters>(gTuning, "NeedlzTVillageAI", "var"));
 }
 
 // Makes the avatar jump away from the actor if it is near enough. Arguments: square of the range, length of the jump.

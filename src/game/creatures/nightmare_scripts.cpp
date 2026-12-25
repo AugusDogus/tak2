@@ -4,6 +4,7 @@
 #include "game/array.h"
 #include "game/avatar.h"
 #include "game/camera.h"
+#include "game/engine.h"
 #include "game/model.h"
 #include "game/pickups.h"
 #include "game/script.h"
@@ -12,8 +13,6 @@
 #include "game/world.h"
 
 extern "C" {
-extern S32 gRandomSeed;            // state of the random numbers
-
 void ShakeCamera(float amplitude, float speed, float time, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 // The matrix with z along dir and y as near to up as possible (for 2, 1, 1).
 Mtx33 FacingMatrix(const Vec3f* dir, int row, int secondRow, int upAxis) asm("Matrix3__FromDirection");
@@ -213,7 +212,6 @@ static inline Flags With(const Flags& flags, U32 more) {
     r.v = flags.v | more;
     return r;
 }
-static inline void SetVel(CActor* actor, const Vec3f& vel) { actor->vel = vel; }
 
 extern "C" {
 // Throws three small dream manas from a point. The direction depends on the animation of the avatar, seen from it.

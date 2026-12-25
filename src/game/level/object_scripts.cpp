@@ -3,6 +3,7 @@
 #include "game/actor_types.h"
 #include "game/avatar.h"
 #include "game/devices.h"
+#include "game/engine.h"
 #include "game/floater.h"
 #include "game/path.h"
 #include "game/pickups.h"
@@ -12,7 +13,6 @@
 #include "game/world.h"
 
 extern "C" {
-extern S32 gRandomSeed;                // seed of the random numbers
 void ShakeCamera(float seconds, float amplitude, float speed, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 
 void Sheep__IsActorSheep(ts_Actor* ts, int thread) {
@@ -64,7 +64,7 @@ struct EntityTree {
     void Find(GP(EntityRef)& list, RectXZ* r, S32& count) {
         SpatialTree* tree = root;
         tree->results.Clear();
-        tree->Query(&tree->results, r);
+        tree->Collect(&tree->results, r);
         count = Count(tree->results);
         list = count ? &At(tree->results, 0) : 0;
     }

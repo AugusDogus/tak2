@@ -1,3 +1,7 @@
+#include "game/inline/game.h"
+#include "game/inline/animals.h"
+#include "game/inline/custom_hints.h"
+
 #include "game/script/event_scripts.cpp"
 #include "game/actors/simple_scripts.cpp"
 #include "game/paths/path_scripts.cpp"
@@ -26,4 +30,3 @@
 #include "game/level/rift_and_collision_scripts.cpp"
 #include "game/level/exploder_and_boss_scripts.cpp"
 #include "game/level/final_level_scripts.cpp"
-#include "game/script/tvillage_vars.cpp"

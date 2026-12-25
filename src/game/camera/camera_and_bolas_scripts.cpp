@@ -7,6 +7,7 @@
 #include "game/floater.h"
 #include "game/script.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 static inline int NumPlayers(CWorld* world) { return world->setup->numPlayers; }
 
@@ -72,7 +73,6 @@ static inline int IsDying(const CActor* actor) {
     if (actor->dying && actor->holdCount <= 0) dying = 1;
     return dying;
 }
-static inline Vec3f Center(const CSimple* actor) { return actor->obbCenter; }
 
 extern "C" {
 // Pulls on what the bolas holds: a grunt or an imp loses its shield, and without one it flies to a point 2 m in front of

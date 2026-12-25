@@ -141,7 +141,7 @@ struct EntityTree {
     {
         SpatialTree* tree = root;
         tree->results.Clear();
-        tree->Query(&tree->results, r);
+        tree->Collect(&tree->results, r);
         count = Count(tree->results);
         list = count ? &At(tree->results, 0) : 0;
     }

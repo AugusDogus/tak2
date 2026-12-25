@@ -1,5 +1,6 @@
 // Script natives of the rift levels and of the collision categories of actors.
 #include "game/functions.h"
+#include "game/inline/helpers.h"
 #include "game/actor_mgr.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
@@ -17,7 +18,6 @@ enum CollisionCategory {
     CATEGORY_ROPE = 0x00200000
 };
 
-static inline Vec3f Center(const CSimple* actor) { return actor->obbCenter; }
 
 static inline Flags Add(const Flags& flags, U32 categories) {
     Flags sum(0);

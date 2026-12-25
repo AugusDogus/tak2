@@ -9,9 +9,9 @@
 #include "game/script.h"
 #include "game/sound.h"
 #include "game/world.h"
+#include "game/inline/custom_hints.h"
 
 extern "C" {
-extern const char* kCustomHintTexts[38];                // texts of the custom hints
 void StartFadeOut(int flags, float seconds, Color color, int additive, float, float, int gameTime, int view) asm("Fade__StartOut");
 
 void Game__IsCurrentLevel(ts_Actor* ts, int thread) {
@@ -136,7 +136,7 @@ void Game__ShowCustomHint(ts_Actor* ts, int thread) {
     int show = ts_PopInt(ts, thread) == 1;
     float seconds = ts_PopFloat(ts, thread);
     if (hint) {
-        if (show) HintTable__ShowCustom(&gGame->hints, seconds, kCustomHintTexts[hint], 1);
+        if (show) HintTable__ShowCustom(&gGame->hints, seconds, customHintTexts[hint], 1);
         else HintTable__Clear(&gGame->hints);
     }
 }

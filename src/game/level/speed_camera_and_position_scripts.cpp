@@ -14,8 +14,6 @@ static inline void SetGameSpeed(CWorld* world, float speed) {
 }
 
 extern "C" {
-extern S32 gRandomSeed;            // seed of the random numbers
-
 // 1 to 4: a sixteenth, an eighth, a quarter, half of the normal speed; anything else is the normal speed. Does nothing
 // while the clock is paused.
 void SetGameTimerSpeed(ts_Actor* ts, int thread) {

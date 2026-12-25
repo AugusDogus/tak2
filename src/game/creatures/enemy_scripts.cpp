@@ -3,17 +3,11 @@
 #include "game/actor_mgr.h"
 #include "game/enemy.h"
 #include "game/devices.h"
+#include "game/effect.h"
 #include "game/files.h"
 #include "game/world.h"
 
-extern "C" {
-extern S32 gShadows;
-// Static local of EnemyGroup__SurroundTak, the middle of the arena, and whether it is set.
-extern Vec3f gArenaCenter;
-extern S32 gArenaCenterSet;
-}
-
-static inline void* ShadowMgr() { return (void*)gShadows; }
+static inline void* ShadowMgr() { return (void*)(GroundShadowMgr*)gShadows; }
 static inline void* ShadowTexture(CWorld* world) { return (void*)world->shadowTexture; }
 static inline WeaponRegistry* Weapons(CWorld* world) { return &world->weapons; }
 static inline void SetDeleteWhenUnlisted(CActor* actor, int on) { actor->deleteWhenUnlisted = on; }
@@ -147,15 +141,12 @@ void EnemyGroup__SurroundTak(ts_Actor* ts, int thread) {
     int wave = ts_PopInt(ts, thread);
     int catapults = ts_PopInt(ts, thread) != 0;
     if (catapults) {
-        if (!gArenaCenterSet) {
-            gArenaCenter.Set(0.0f, -4.3f, 0.0f);
-            gArenaCenterSet = 1;
-        }
+        static Vec3f arenaCenter(0.0f, -4.3f, 0.0f);
         for (int i = 0; i < 3; i++) {
             float angle = (float)i * kTwoPI * 0.33333334f;
             float y = 0.0f;
             Vec3f offset(sinf(angle) * 10.0f, y, cosf(angle) * 10.0f);
-            Vec3f pos = gArenaCenter + offset;
+            Vec3f pos = arenaCenter + offset;
             CCatapult* catapult = new CCatapult(0, 0, 0, ShadowMgr(), ShadowTexture(gWorld), Weapons(gWorld), &pos,
                                                 WrapPi(angle + kPI), -1);
             Cast__AddProtagonist(gActorMgr, catapult);

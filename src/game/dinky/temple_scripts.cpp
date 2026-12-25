@@ -1,5 +1,6 @@
 // Script natives of the Dinky Temple, where the mini games, the players and the number of rounds are chosen.
 #include "game/functions.h"
+#include "game/engine.h"
 #include "game/level.h"
 #include "game/menu.h"
 #include "game/script.h"
@@ -8,10 +9,14 @@
 #include "game/world.h"
 
 extern "C" {
-extern const char* gDinkyGameTextureNames[18];                // "arena1" to "arena18", the pictures of the mini games
-extern S32 gRandomSeed;                            // state of the random numbers
 void OpenHintBox(PauseMenu* hud, const char* text) asm("PauseMenu__OpenHintBox");
 }
+
+// The pictures of the mini games, by level from LEVEL_D_PHNX.
+static const char* gameTextureNames[18] = {
+    "arena1", "arena2", "arena3", "arena4", "arena5", "arena6", "arena7", "arena8", "arena9", "arena10", "arena11",
+    "arena12", "arena13", "arena14", "arena15", "arena16", "arena17", "arena18"
+};
 
 static inline TextItem* Text(MenuItem* item) { return (TextItem*)item; }
 
@@ -26,7 +31,7 @@ extern "C" {
 // Pushes the name of the picture of an entry in the list of mini games.
 void DinkyTemple__GetGameTextureName(ts_Actor* ts, int thread) {
     int i = ts_PopInt(ts, thread);
-    ScriptPushPointer(ts, thread, gDinkyGameTextureNames[gGame->dinkyTemple->levels[i] - LEVEL_D_PHNX], 0, 0);
+    ScriptPushPointer(ts, thread, gameTextureNames[gGame->dinkyTemple->levels[i] - LEVEL_D_PHNX], 0, 0);
 }
 
 void DinkyTemple__GetFreePlay(ts_Actor* ts, int thread) {

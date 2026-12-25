@@ -488,7 +488,7 @@ class Report:
                 home = retail.symbols[symbol][0] if symbol else ""
                 text = b""
                 if home in (".rodata", ".data", ".sdata"):
-                    text = retail.dol.read(value, min(64, max(1, retail.sizes.get(value, 1)))).split(b"\0")[0]
+                    text = retail.dol.read(value, min(256, max(1, retail.sizes.get(value, 1)))).split(b"\0")[0]
                 if text and all(32 <= c < 127 for c in text):
                     theirs_pointers[base + at] = f'-> "{text.decode()}"'
                 elif symbol:

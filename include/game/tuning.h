@@ -6,41 +6,15 @@
 #include "game/effect.h"
 #include "game/variables.h"
 
-// Sections PinzTVillageAI and NeedlzTVillageAI have the same values.
-struct TVillageParameters {
-    F32 RotateSpeed;
-    F32 GetAmmoRunSpeed;
-    F32 AmmoPickupDistSquared;
-    S32 AmmoRefuel;
-    F32 AttackRunSpeed;       // 0x10
-    F32 AttackTimeout;
-    F32 AttackThrowDist;
-    F32 AttackThrowVel;
-    F32 WeGotHitTimeout;      // 0x20
-    F32 HeadSizeSpringK;
-    F32 HeadSizeDampen;
-    S32 HitsUntilDeath;
-};
-class PinzTVillageVars : public TuningTable {
+// A table with the values of type T, which has a specialisation of Register. FindByName takes a table of the same name and size.
+template <class T> class TuningTableOf : public TuningTable {
 public:
-    TVillageParameters values; // 0x24
+    T values;                 // 0x24
 
-    virtual ~PinzTVillageVars();                                    // slot 0, 0x8002EBC4
-    virtual void HandleEvent(int id, void* data, CActor* sender);   // slot 1, 0x8002F008
-    virtual void Register();                                        // slot 2, 0x8002EBE4
-    virtual int GetDataSize();                                      // slot 3, 0x8002F00C
+    virtual void HandleEvent(int id, void* data, CActor* sender) {}
+    virtual void Register();
+    virtual int GetDataSize() { return sizeof(T); }
 };
-class NeedlzTVillageVars : public TuningTable {
-public:
-    TVillageParameters values; // 0x24
-
-    virtual ~NeedlzTVillageVars();                                  // slot 0, 0x8002EDE0
-    virtual void HandleEvent(int id, void* data, CActor* sender);   // slot 1, 0x8002EFFC
-    virtual void Register();                                        // slot 2, 0x8002EE00
-    virtual int GetDataSize();                                      // slot 3, 0x8002F000
-};
-SIZE_CHECK(PinzTVillageVars, 0x54);
-SIZE_CHECK(NeedlzTVillageVars, 0x54);
 
 // Section RiverRunWoodies.
 class RiverRunWoodyVars : public TuningTable {

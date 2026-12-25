@@ -4,6 +4,7 @@
 #include "game/actor_mgr.h"
 #include "game/actor_types.h"
 #include "game/devices.h"
+#include "game/effect.h"
 #include "game/events.h"
 #include "game/files.h"
 #include "game/pickups.h"
@@ -12,11 +13,9 @@
 #include "game/simple.h"
 #include "game/weapons.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 extern "C" {
-extern GP(GroundShadowMgr) gShadows;
-extern char lbl_80404DF8[4];            // ""
-
 void PushString(ts_Actor* ts, int thread, const char* text, int temporary, int heap) asm("ScriptPushPointer");
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
 }
@@ -32,9 +31,6 @@ static inline void PushNegated(ts_Actor* ts, int thread, const Vec3f& v) {
     ts_PushFloat(ts, thread, -v.z);
 }
 
-enum { kNoSurface = 0xFF };
-
-static inline int CastLine(CQueryLine& line, RayHit& hit) { return hit.Fill(line.GetRay(), gCollision->Find(&line)); }
 
 extern "C" {
 // Arguments: the actor, the name of the bone, 1 to hide or 0 to show it.
@@ -113,8 +109,8 @@ void Actor__QueryFlowVector(ts_Actor* ts, int thread) {
     gCollision->pool.Rewind();
     CCollisionMgr__SetLayer(gCollision, 0, 0);
     CCollisionMgr__SetLayer(gCollision, 1, 1);
-    CastLine(up, above);
-    CastLine(down, below);
+    Cast(up, above);
+    Cast(down, below);
     CCollisionMgr__SetLayer(gCollision, 1, 0);
     CCollisionMgr__SetLayer(gCollision, 0, 1);
     if (above.actor) above.surface = kNoSurface;
@@ -300,6 +296,8 @@ void Simple__GetFloatSelection(ts_Actor* ts, int thread) {
     ts_PushFloat(ts, thread, value);
 }
 
+static char emptyString[] = "";
+
 // Pushes a copy of the text on the heap, "" for an empty one and null for none.
 void Simple__GetStringAttribute(ts_Actor* ts, int thread) {
     int ownsSection, ownsKey;
@@ -312,7 +310,7 @@ void Simple__GetStringAttribute(ts_Actor* ts, int thread) {
     if (!text) {
         PushString(ts, thread, 0, 0, 0);
     } else if (!*text) {
-        PushString(ts, thread, lbl_80404DF8, 0, 0);
+        PushString(ts, thread, emptyString, 0, 0);
     } else {
         char* copy = (char*)MemAlloc(strlen(text) + 1, 8);
         strcpy(copy, text);

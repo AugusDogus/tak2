@@ -52,7 +52,6 @@ public:
         SetShape(&ray);
     }
     CQueryLine(const TypeId& id, int);                                  // see CStageEntity; in game/inline/query_line.h
-    ~CQueryLine();                                                      // CQueryLine__dtor
     RayShape& GetRay() { return ray; }
     virtual int GetStageVolume(StageVolume* out);                      // 0x802C3544
     virtual const char* GetTypeName();                                  // 0x802C3644

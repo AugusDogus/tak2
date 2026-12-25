@@ -16,8 +16,21 @@ static inline void SetHeadScale(CAvatar* avatar, float scale) {
     avatar->headScaleSpeed = 0.0f;
 }
 
+// Orders of the dart groups 1 to 6, each group twice.
+static S32 dartGroupOrders[10][12] = {
+    { 1, 2, 3, 4, 5, 6, 6, 3, 2, 4, 5, 1 },
+    { 6, 5, 4, 3, 2, 1, 1, 2, 3, 4, 5, 6 },
+    { 2, 4, 1, 6, 3, 5, 2, 5, 6, 4, 3, 1 },
+    { 1, 6, 5, 2, 4, 3, 5, 1, 3, 6, 4, 2 },
+    { 3, 6, 2, 5, 1, 4, 3, 1, 4, 5, 6, 2 },
+    { 3, 5, 1, 6, 2, 4, 3, 6, 5, 2, 1, 4 },
+    { 4, 5, 6, 2, 3, 1, 4, 6, 2, 3, 1, 5 },
+    { 6, 1, 4, 5, 2, 3, 2, 5, 1, 6, 4, 3 },
+    { 5, 3, 4, 1, 6, 2, 5, 3, 1, 6, 2, 4 },
+    { 4, 6, 2, 1, 5, 3, 4, 3, 2, 5, 6, 1 }
+};
+
 extern "C" {
-extern const int kDartGroupOrders[10][12];              // orders of the dart groups 1 to 6, each group twice
 int SpawnParticles(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 // Distorts the picture behind a disc of rings around pos; the axis is dir. The colours are those at the centre, at
 // keyRadius and at the edge. The disc grows for attack seconds, stays for hold and shrinks for decay.
@@ -63,7 +76,7 @@ void DinkyDart__GetGroupFromName(ts_Actor* ts, int thread) {
 void DinkyDart__SetupGroup(ts_Actor* ts, int thread) {
     int place = ts_PopInt(ts, thread);
     int order = ts_PopInt(ts, thread);
-    ts_PushInt(ts, thread, kDartGroupOrders[order][place - 1]);
+    ts_PushInt(ts, thread, dartGroupOrders[order][place - 1]);
 }
 
 void DinkyHead__ResetAvatarHeadSize(ts_Actor* ts, int thread) {

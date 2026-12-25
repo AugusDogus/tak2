@@ -13,6 +13,8 @@ struct TriggerInstances {
     GP(GP(CActor)) items;
 };
 
+static S32 triggerInstanceWords = 0;      // words in use by all TriggerInstances
+
 static inline int IsSplitScreen(int level) {
     int split = 0;
     unsigned flags = gLevels[level].flags;
@@ -22,8 +24,6 @@ static inline int IsSplitScreen(int level) {
 }
 
 extern "C" {
-extern S32 gTriggerInstanceWords;            // words in use by all TriggerInstances
-
 // Bit 8 is always set for an avatar whose script has the flag 0x40000.
 void Avatar__SetHitFlags(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
@@ -68,7 +68,7 @@ void TriggerBox__CacheInstances(ts_Actor* ts, int thread) {
     TriggerInstances* instances = new TriggerInstances;
     instances->count = count;
     instances->items = new CActor*[count];
-    gTriggerInstanceWords += 1 + count;
+    triggerInstanceWords += 1 + count;
     for (int i = 0; i < instances->count; i++) {
         sprintf(name, "%s%d", baseName, i + 1);
         CActor* actor = (CActor*)CActorMgr__FindSimpleByName(name);
@@ -83,7 +83,7 @@ void TriggerBox__DestroyInstances(ts_Actor* ts, int thread) {
     TriggerInstances* instances = (TriggerInstances*)ts_PopInt(ts, thread);
     if (instances) {
         if (instances->items) delete[] instances->items;
-        gTriggerInstanceWords -= 1 + instances->count;
+        triggerInstanceWords -= 1 + instances->count;
         delete instances;
     }
 }

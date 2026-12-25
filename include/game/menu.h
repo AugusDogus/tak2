@@ -1440,12 +1440,10 @@ extern S32 gMainMenuChoicePending;                    // an entry of the main me
 extern F32 gMainMenuChoiceDelay;                    // seconds until the chosen entry acts
 extern void* gItemIconTextures;                  // texture database fluff\inventoryicons_gcn.dbl
 extern void* gMeterTextures;                  // that of the board or the catapult: snowsprites_GCN.dbl, catapultsprites.dbl
-extern HudMeter* gEnemyHealthBars[];            // enemy health bars of the scripts
 extern HudSpriteSet gBoardMeters[2];        // per player
 extern HudBar gCatapultBars[2];
 extern HudGauge gJujuGauges[2];
 extern HudExtraGauge gGuiseIcon;
-extern DinkMeters* gDinkMeters;
 extern DinkyHudElement* gDinkyHudElements[10];
 extern S32 gDinkyStartUpMenuShown;                    // a DinkyStartUpMenu is up
 extern S32 gDinkyModalShown;                    // a modal element is up

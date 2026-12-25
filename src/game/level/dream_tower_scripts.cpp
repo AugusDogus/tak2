@@ -18,8 +18,23 @@ struct FloorRange {
 
 enum { kNumWallPieces = 35 };
 
+// The floor pieces that hold each wall piece.
+static FloorRange wallPieceFloors[kNumWallPieces][2] = {
+    { { 1, 4 }, { 255, 255 } }, { { 5, 6 }, { 255, 255 } }, { { 7, 8 }, { 255, 255 } }, { { 9, 10 }, { 255, 255 } },
+    { { 11, 15 }, { 255, 255 } }, { { 16, 19 }, { 255, 255 } }, { { 20, 23 }, { 255, 255 } },
+    { { 24, 26 }, { 255, 255 } }, { { 27, 29 }, { 255, 255 } }, { { 30, 32 }, { 255, 255 } },
+    { { 33, 35 }, { 255, 255 } }, { { 36, 39 }, { 255, 255 } }, { { 40, 43 }, { 255, 255 } },
+    { { 44, 46 }, { 255, 255 } }, { { 47, 50 }, { 71, 74 } }, { { 51, 53 }, { 74, 76 } },
+    { { 54, 56 }, { 77, 80 } }, { { 57, 59 }, { 81, 83 } }, { { 60, 63 }, { 255, 255 } },
+    { { 64, 67 }, { 255, 255 } }, { { 68, 70 }, { 255, 255 } }, { { 71, 73 }, { 95, 98 } },
+    { { 74, 76 }, { 99, 100 } }, { { 77, 80 }, { 101, 104 } }, { { 83, 84 }, { 105, 108 } },
+    { { 85, 87 }, { 109, 111 } }, { { 88, 91 }, { 112, 115 } }, { { 92, 94 }, { 116, 119 } },
+    { { 120, 122 }, { 255, 255 } }, { { 123, 125 }, { 255, 255 } }, { { 126, 128 }, { 255, 255 } },
+    { { 129, 132 }, { 255, 255 } }, { { 133, 135 }, { 109, 111 } }, { { 136, 139 }, { 112, 115 } },
+    { { 140, 143 }, { 116, 119 } }
+};
+
 extern "C" {
-extern FloorRange kWallPieceFloors[kNumWallPieces][2];  // the floor pieces that hold each wall piece
 Path* FindPath(PathManager* mgr, const char* name, int group) asm("PathManager__FindPath");
 PathManager* GetPathManager() asm("GetPathMgr");
 }
@@ -246,13 +261,13 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
     CSimple* actor;
     if (whole) {
         for (i = 0; i < kNumWallPieces; i++) {
-            if (IN_RANGE(kWallPieceFloors[i][0], piece) || IN_RANGE(kWallPieceFloors[i][1], piece)) {
+            if (IN_RANGE(wallPieceFloors[i][0], piece) || IN_RANGE(wallPieceFloors[i][1], piece)) {
                 sprintf(name, "Wall_piece%d", i);
                 actor = CActorMgr__FindSimpleByName(name);
                 if (actor) CExploder__Break((CExploder*)actor, push);
             }
-            if (IN_RANGE(kWallPieceFloors[i][0], piece)) {
-                for (j = kWallPieceFloors[i][0].last; j > 0 && j >= kWallPieceFloors[i][0].first; j--) {
+            if (IN_RANGE(wallPieceFloors[i][0], piece)) {
+                for (j = wallPieceFloors[i][0].last; j > 0 && j >= wallPieceFloors[i][0].first; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = CActorMgr__FindSimpleByName(name);
                     if (actor) CExploder__Break((CExploder*)actor, push);
@@ -262,7 +277,7 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
                     actor = CActorMgr__FindSimpleByName(name);
                     if (actor) CExploder__Break((CExploder*)actor, push);
                 }
-                for (j = kWallPieceFloors[i][0].last - 1; j > 0; j--) {
+                for (j = wallPieceFloors[i][0].last - 1; j > 0; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = CActorMgr__FindSimpleByName(name);
                     if (actor && !IsRemoved(actor)) {
@@ -271,8 +286,8 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
                     }
                 }
             }
-            if (IN_RANGE(kWallPieceFloors[i][1], piece)) {
-                for (j = kWallPieceFloors[i][1].last; j > 0 && j >= kWallPieceFloors[i][1].first; j--) {
+            if (IN_RANGE(wallPieceFloors[i][1], piece)) {
+                for (j = wallPieceFloors[i][1].last; j > 0 && j >= wallPieceFloors[i][1].first; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = CActorMgr__FindSimpleByName(name);
                     if (actor) CExploder__Break((CExploder*)actor, push);
@@ -282,7 +297,7 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
                     actor = CActorMgr__FindSimpleByName(name);
                     if (actor) CExploder__Break((CExploder*)actor, push);
                 }
-                for (j = kWallPieceFloors[i][1].last - 1; j > 0; j--) {
+                for (j = wallPieceFloors[i][1].last - 1; j > 0; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = CActorMgr__FindSimpleByName(name);
                     if (actor && !IsRemoved(actor)) {

@@ -1227,9 +1227,8 @@ struct SpatialNode {
     GP(SpatialNode) children[4];    // 0x20
 
     SpatialNode() : entries(0) {}   // the list does not own the entries
-    void Collect(Array<GP(CStageEntity)>* out, RectXZ* r) asm("SpatialTree__CollectEntriesOverlappingBounds");
-    // The same for the root: the game has this step inlined.
-    void Query(Array<GP(CStageEntity)>* out, RectXZ* r)
+    // Adds the entities of this node and the nodes below it whose rectangles overlap r.
+    void Collect(Array<GP(CStageEntity)>* out, RectXZ* r)
     {
         if (rect.Overlaps(r)) {
             for (SpatialEntry* e = entries.head; e; e = e->next) out->Add(e->entity);

@@ -191,6 +191,7 @@ void Planetarium__RotateBoneVelTower(ts_Actor* ts, int thread) {
 
 // Arguments: name, count. Pushes 1 if all switches name1 to name<count> are on at the same time, and then locks them on.
 // The script variable curOnTime of a switch is the time it stays on, -1 for ever.
+// The \0 is a guess: retail has a second string "%s%d" for this function, which must have differed from that of the trigger boxes.
 void Planetarium__AreMultSwitchesActive(ts_Actor* ts, int thread) {
     int active = 1;
     int owned;
@@ -199,7 +200,7 @@ void Planetarium__AreMultSwitchesActive(ts_Actor* ts, int thread) {
     char switchName[0x20];
     int i;
     for (i = 1; i <= count; i++) {
-        sprintf(switchName, "%s%d", name, i);
+        sprintf(switchName, "%s%d\0", name, i);
         float time = GetScriptFloat(CActorMgr__FindSimpleByName(switchName), "curOnTime");
         if (time != -1.0f && !(time > 0.0f)) {
             active = 0;
@@ -208,7 +209,7 @@ void Planetarium__AreMultSwitchesActive(ts_Actor* ts, int thread) {
     }
     if (active) {
         for (i = 1; i <= count; i++) {
-            sprintf(switchName, "%s%d", name, i);
+            sprintf(switchName, "%s%d\0", name, i);
             CSimple* device = CActorMgr__FindSimpleByName(switchName);
             ts_SetVarFloat(device->ts, TS_THREAD_AI, "curOnTime", -1.0f);
             ts_SetVarFloat(device->ts, TS_THREAD_AI, "onTime", -1.0f);

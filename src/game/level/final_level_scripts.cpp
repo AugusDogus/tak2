@@ -32,27 +32,11 @@ enum {
     kWeaponGroundPound = 0x67
 };
 
-// Copy of an AvatarRoamTrampoline.
-struct TrampolineCopy {
-    char base[0x110];
-    F32 savedCameraDistance;
-    char rest[0x1C];
-};
-SIZE_CHECK(TrampolineCopy, sizeof(AvatarRoamTrampoline));
-
 extern "C" {
-extern S32 gFinalFightRunning;                // the final fight runs, set by Tlaloc__FinalFightParams
-extern S32 gRandomSeed;                // seed of the random numbers
-
-CMissile* FireMissile(WeaponDef* def, const Mtx33* rot, const Vec3f* pos, const Vec3f* velocity, const Vec3f* spin, CActor* owner,
-                      Weapon* weapon, int, CActor* target) asm("ProjectileWeaponDef__FireMissile");
+S32 gFinalFightRunning = 0;            // the final fight runs, set by Tlaloc__FinalFightParams
 }
 
 static inline void SetCarrierDelta(CSimple* actor, const Vec3f& delta) { actor->carrierDelta = delta; }
-static inline void SetMass(CRigidBody* body, float mass) {
-    body->mass = mass;
-    body->invMass = 1.0f / mass;
-}
 static inline float Sq(float r) { return r * r; }
 static inline float Half(float a) { return a * 0.5f; }
 static inline float Radians(float deg) { return kDegToRad * deg; }
@@ -157,9 +141,8 @@ void Avatar__SetTrampBounceCamera() {
     CAvatar* avatar = gWorld->GetPlayer(0);
     avatar->tripFlags |= 2;
     FollowCamera* camera = (FollowCamera*)CameraStack__Find(&avatar->camera->stack, kFollowCam);
-    TrampolineCopy trampoline;
-    AvatarRoamTrampoline__CopyConstruct((AvatarRoamTrampoline*)&trampoline, &((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
-    trampoline.savedCameraDistance = camera->defaultHeight;
+    AvatarRoamTrampoline trampoline(((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
+    trampoline.savedCameraHeight = camera->defaultHeight;
     FollowCamera__SetHeight(camera, 0, 5.0f);
 }
 
@@ -338,7 +321,7 @@ void Tlaloc__FireGroundLightning(ts_Actor* ts, int thread) {
     Weapon* weapon = CFighter__SelectWeapon((CFighter*)fighter, kWeaponGroundLightning);
     WeaponDef* def = weapon->def;
     pos.Set(x, y, z);
-    CMissile* missile = FireMissile(def, &rot, &pos, v, &spin, fighter, weapon, 0, target);
+    CMissile* missile = ProjectileWeaponDef__FireMissile((ProjectileWeaponDef*)def, &rot, &pos, v, spin, fighter, weapon, 0, (int)target);
     if (missile) {
         missile->target = target;
         SetMass(missile, 0.1f);

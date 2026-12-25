@@ -5,6 +5,7 @@
 // speed of the weapon.
 #include "game/functions.h"
 #include "game/actor.h"
+#include "game/engine.h"
 #include "game/events.h"
 #include "game/floater.h"
 #include "game/missile.h"
@@ -23,10 +24,6 @@ struct DragonBreathEvent {
     F32 range;                      // 0x18
 };
 OFFSET_CHECK(DragonBreathEvent, range, 0x18);
-
-extern "C" {
-extern S32 gRandomSeed;            // random seed
-}
 
 // The fighter that the script runs on.
 static inline CFighter* Fighter(ts_Actor* ts) { return (CFighter*)(CActor*)ts->actorInfo.actor; }

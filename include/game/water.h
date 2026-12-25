@@ -13,6 +13,7 @@
 #include "game/list.h"
 #include "game/model.h"
 #include "game/ring.h"
+#include "game/signal.h"
 #include "game/texture.h"
 
 class CActor;
@@ -20,7 +21,6 @@ class Path;
 struct SpriteEffect;              // game/effect.h
 struct WaterMesh;
 struct WaterPool;
-struct WaterSignal;
 
 // VertexBufferRef as a member of a water object: these are built and destroyed by calls.
 struct WaterVertices : VertexBufferRef {
@@ -40,42 +40,7 @@ SIZE_CHECK(WaterHit, 0x20);
 
 // Water surfaces: grids of cells that are animated by signals.
 
-// WaterSignal::type (the names are the values of the setting "Type")
-enum WaterSignalType {
-    kWaterSignal_None = 0,
-    kWaterSignal_Sin = 1,
-    kWaterSignal_Cos = 2,
-    kWaterSignal_Noise = 3,
-    kWaterSignal_FastNoise = 4,          // nearest entry of the table
-    kWaterSignal_FastSmoothNoise = 5     // interpolated
-};
-
-// One period of noise, -1..1 (name descriptive).
-struct NoiseTable {
-    F32* values;
-    F32 last;                    // index of the last value
-    NoiseTable() { values = 0; }
-    ~NoiseTable();               // 0x802EA61C
-};
-SIZE_CHECK(NoiseTable, 0x08);
-
-extern "C" void WaterSignal__Init(WaterSignal* signal, int type, float freq, float amp);
-
-// Wave over time (name from the settings xSignal, ySignal, uSignal and vSignal).
-struct WaterSignal {
-    S32 type;                    // WaterSignalType
-    F32 freq;
-    F32 amp;
-    NoiseTable noise;            // 0x0C
-
-    WaterSignal() { type = kWaterSignal_None; }
-    WaterSignal(int type, float freq, float amp) { WaterSignal__Init(this, type, freq, amp); }
-    int IsOn() const { return type != 0; }
-};
-SIZE_CHECK(WaterSignal, 0x14);
-OFFSET_CHECK(WaterSignal, noise, 0x0C);
-
-// The same in the settings of a surface.
+// A signal in the settings of a surface.
 struct WaterSignalDef {
     F32 Freq;
     F32 Amp;

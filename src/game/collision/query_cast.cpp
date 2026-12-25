@@ -72,7 +72,7 @@ static inline void FindInRect(GP(SpatialTree)& root, GP(GP(CStageEntity))& found
 {
     SpatialTree* tree = root;
     tree->results.Clear();
-    tree->Query(&tree->results, rect);
+    tree->Collect(&tree->results, rect);
     count = Count(tree->results);
     found = count ? &At(tree->results, 0) : 0;
 }

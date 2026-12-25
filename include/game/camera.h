@@ -1145,9 +1145,6 @@ extern GP(CCameraMgr) gCameraMgr;         // one per player
 extern FollowCrumb gFollowCrumbs[kNumCrumbs];      // breadcrumbs of the follow camera
 extern GP(Frustum) gCurrentFrustum;          // frustum of the running culling tests
 extern GP(Scene) gCurrentScene[];          // scene being drawn
-extern S32 gFollowCamVolumes;                  // attribute volumes of the follow camera the player is in
-extern S32 gCameraBeforePathCut;                  // camera to return to after Camera__PathCut
-extern S32 gCameraBeforeCut;                  // camera to return to after Camera__Cut
 extern S32 gNextFreeCameraPort;                  // pad port of the next FreeCamera
 extern Vec3f kUpVector;                // y axis, the up vector of most cameras
 // Settings "PlatCam" of the banjo camera

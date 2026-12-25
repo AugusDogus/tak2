@@ -10,6 +10,7 @@
 #include "game/inline/terrain.h"
 #include "game/inline/coll_part.h"
 #include "game/inline/surf_surf.h"
+#include "game/signal.h"
 #include "game/inline/query.h"
 #include "game/inline/camera.h"
 #include "game/inline/ava_surf.h"

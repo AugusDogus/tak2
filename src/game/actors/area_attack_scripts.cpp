@@ -42,9 +42,6 @@ static inline float ArcTan(float y, float x) {
 }
 
 extern "C" {
-CMissile* FireMissile(WeaponDef* def, Mtx33* rot, Vec3f* pos, Vec3f* vel, Vec3f* angVel, CActor* owner, Weapon* weapon,
-                      Vec3f* target, int arg) asm("ProjectileWeaponDef__FireMissile");
-
 // Arguments: x, y, z, radius, power. Sends the blast to every event handler and shakes the camera.
 void TriggerGrenadeBlast(ts_Actor* ts, int thread) {
     BlastEvent blast;
@@ -195,6 +192,10 @@ void HitCheckAttackEnemyRadius(ts_Actor* ts, int thread) {
 }
 
 // Asks an actor whether it can be a target; it may clear the answer.
+static inline void SetMass(CRigidBody* body, float mass) {
+    body->mass = mass;
+    body->invMass = 1.0f / mass;
+}
 static inline bool IsTarget(ts_Actor* ts, CActor* actor) {
     int ok = 1;
     {
@@ -354,10 +355,9 @@ void LightningStrike(ts_Actor* ts, int thread) {
             def = weapon->def;
             pos = targets[i].actor->pos;
             pos.y += 5.0f;
-            CMissile* missile = FireMissile(def, &rot, &pos, &vel, &angVel, avatar, weapon, 0, 0);
+            CMissile* missile = ProjectileWeaponDef__FireMissile((ProjectileWeaponDef*)def, &rot, &pos, &vel, angVel, avatar, weapon, 0, 0);
             if (missile) {
-                missile->mass = 0.1f;
-                missile->invMass = 10.0f;
+                SetMass(missile, 0.1f);
                 missile->target = targets[i].actor;
             }
         }
@@ -370,7 +370,7 @@ void LightningStrike(ts_Actor* ts, int thread) {
         pos = *from;
         pos.y += 5.0f;
         MathUtil__OffsetPointXZByAngle((avatar->yaw + 1.57f) * kRadToDeg, 1.5f, from, &pos);
-        CMissile* missile = FireMissile(def, &rot, &pos, &vel, &angVel, avatar, weapon, 0, 0);
+        CMissile* missile = ProjectileWeaponDef__FireMissile((ProjectileWeaponDef*)def, &rot, &pos, &vel, angVel, avatar, weapon, 0, 0);
         if (missile) missile->target = 0;
         WeaponInventory__Add(weapons, kWeaponLightning);
         weapon = WeaponInventory__Select(weapons, kWeaponLightning);
@@ -378,7 +378,7 @@ void LightningStrike(ts_Actor* ts, int thread) {
         pos = *from;
         pos.y += 5.0f;
         MathUtil__OffsetPointXZByAngle((avatar->yaw - 1.57f) * kRadToDeg, 1.5f, from, &pos);
-        missile = FireMissile(def, &rot, &pos, &vel, &angVel, avatar, weapon, 0, 0);
+        missile = ProjectileWeaponDef__FireMissile((ProjectileWeaponDef*)def, &rot, &pos, &vel, angVel, avatar, weapon, 0, 0);
         if (missile) missile->target = 0;
     }
 }

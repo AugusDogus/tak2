@@ -5,6 +5,7 @@
 #include "game/actor_mgr.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
+#include "game/engine.h"
 #include "game/files.h"
 #include "game/level.h"
 #include "game/menu.h"
@@ -12,28 +13,28 @@
 #include "game/script.h"
 #include "game/world.h"
 
-extern "C" {
-extern S32 gRandomSeed;                            // state of the random numbers
+static DinkMeters* dinkMeters = 0;
 
+extern "C" {
 // Starts the display with the meter of the first player only.
 void DinkMeters__ArenaStart() {
-    delete gDinkMeters;
-    gDinkMeters = new DinkMeters;
+    delete dinkMeters;
+    dinkMeters = new DinkMeters;
     DatabaseFile* textures = (DatabaseFile*)dblLoad("worlds\\d_phnx\\meters.dbl", 0, 0);
-    DinkMeters* meters = gDinkMeters;
+    DinkMeters* meters = dinkMeters;
     meters->textures = textures;
     DinkMeters__CreateArena(meters);
 }
 
 void DinkMeters__ArenaEnd() {
-    if (gDinkMeters) {
-        delete gDinkMeters;
-        gDinkMeters = 0;
+    if (dinkMeters) {
+        delete dinkMeters;
+        dinkMeters = 0;
     }
 }
 
 void DinkMeters__ArenaUpdate() {
-    DinkMeters* meters = gDinkMeters;
+    DinkMeters* meters = dinkMeters;
     if (meters) {
         CAvatar* player = gWorld->GetPlayer(0);
         meters->meters[0].value = player->health / player->maxHealth;
@@ -43,23 +44,23 @@ void DinkMeters__ArenaUpdate() {
 
 // Starts the display with two meters in levels for two players, otherwise with three.
 void DinkMeters__FightStart() {
-    delete gDinkMeters;
-    gDinkMeters = new DinkMeters;
+    delete dinkMeters;
+    dinkMeters = new DinkMeters;
     DatabaseFile* textures = (DatabaseFile*)dblLoad("worlds\\d_phnx\\meters.dbl", 0, 0);
-    DinkMeters* meters = gDinkMeters;
+    DinkMeters* meters = dinkMeters;
     meters->textures = textures;
     DinkMeters__CreateFight(meters);
 }
 
 void DinkMeters__FightEnd() {
-    if (gDinkMeters) {
-        delete gDinkMeters;
-        gDinkMeters = 0;
+    if (dinkMeters) {
+        delete dinkMeters;
+        dinkMeters = 0;
     }
 }
 
 void DinkMeters__FightUpdate() {
-    DinkMeters* meters = gDinkMeters;
+    DinkMeters* meters = dinkMeters;
     if (meters) {
         CWorld* world = gWorld;
         CAvatar* player = world->GetPlayer(0);
@@ -67,16 +68,16 @@ void DinkMeters__FightUpdate() {
         meters->meters[0].value = player->health / player->maxHealth;
         if (game->IsTwoPlayerLevel(world->setup->level)) {
             CAvatar* second = gWorld->GetPlayer(1);
-            gDinkMeters->meters[1].value = second->health / second->maxHealth;
+            dinkMeters->meters[1].value = second->health / second->maxHealth;
         }
-        DinkMeters__UpdateFight(gDinkMeters);
+        DinkMeters__UpdateFight(dinkMeters);
     }
 }
 
 // The argument is the index of the meter.
 void DinkMeters__FightSetToZero(ts_Actor* ts, int thread) {
     int i = ts_PopInt(ts, thread);
-    DinkMeters* meters = gDinkMeters;
+    DinkMeters* meters = dinkMeters;
     if (meters) {
         meters->meters[i].value = 0.0f;
         DinkMeters__UpdateFight(meters);
@@ -91,7 +92,7 @@ void DinkMeters__UpdateMeters(ts_Actor* ts, int thread) {
     int picture = ts_PopInt(ts, thread);
     int count = ts_PopInt(ts, thread);
     int side = ts_PopInt(ts, thread);
-    DinkMeters* meters = gDinkMeters;
+    DinkMeters* meters = dinkMeters;
     if (meters) {
         if (IsType(actor, kClass_Avatar)) {
             if (gWorld->setup->level == LEVEL_D_PHNX) DinkMeters__SetCells(meters, count, picture, side);
@@ -180,7 +181,7 @@ void DinkPhoenix__KillMissiles() {
 // The argument is the number of the winner, 1 or 2; 0 stands for 2.
 void DinkMeters__ShowWhoWon(ts_Actor* ts, int thread) {
     int winner = ts_PopInt(ts, thread);
-    DinkMeters* meters = gDinkMeters;
+    DinkMeters* meters = dinkMeters;
     if (meters) {
         if (winner == 0) winner = 2;
         DinkMeters__ShowWhoWon_800F18B4(meters, winner);
@@ -189,6 +190,6 @@ void DinkMeters__ShowWhoWon(ts_Actor* ts, int thread) {
 
 // Sets up the two texts of ShowWhoWon.
 void DinkMeters__CreateWhoWon() {
-    if (gDinkMeters) DinkMeters__CreateWhoWon_800F176C(gDinkMeters);
+    if (dinkMeters) DinkMeters__CreateWhoWon_800F176C(dinkMeters);
 }
 }

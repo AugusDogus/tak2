@@ -208,6 +208,8 @@ void Hud__ForceShowHealth(ts_Actor* ts, int thread) {
     gWorld->hud->ShowHealth(force);
 }
 
+static HudMeter* enemyHealthBars[5] = { 0, 0, 0, 0, 0 };
+
 // Arguments: image of the marker, position, scale, slot from 0 to 4. An old bar in the slot is deleted.
 void Hud__InitializeEnemyHealthBar(ts_Actor* ts, int thread) {
     int markerImage = ts_PopInt(ts, thread);
@@ -216,17 +218,17 @@ void Hud__InitializeEnemyHealthBar(ts_Actor* ts, int thread) {
     float scaleX = ts_PopFloat(ts, thread);
     float scaleY = ts_PopFloat(ts, thread);
     int slot = ts_PopInt(ts, thread);
-    if (gEnemyHealthBars[slot]) delete gEnemyHealthBars[slot];
-    gEnemyHealthBars[slot] = new HudMeter;
-    gEnemyHealthBars[slot]->textures = (void*)dblLoad("worlds\\d_phnx\\meters.dbl", 0, 0);
-    gEnemyHealthBars[slot]->Setup(markerImage, x, y, scaleX, scaleY);
+    if (enemyHealthBars[slot]) delete enemyHealthBars[slot];
+    enemyHealthBars[slot] = new HudMeter;
+    enemyHealthBars[slot]->textures = (void*)dblLoad("worlds\\d_phnx\\meters.dbl", 0, 0);
+    enemyHealthBars[slot]->Setup(markerImage, x, y, scaleX, scaleY);
 }
 
 void Hud__DeleteEnemyHealthBar(ts_Actor* ts, int thread) {
     int slot = ts_PopInt(ts, thread);
-    if (gEnemyHealthBars[slot]) {
-        delete gEnemyHealthBars[slot];
-        gEnemyHealthBars[slot] = 0;
+    if (enemyHealthBars[slot]) {
+        delete enemyHealthBars[slot];
+        enemyHealthBars[slot] = 0;
     }
 }
 
@@ -234,9 +236,9 @@ void Hud__DeleteEnemyHealthBar(ts_Actor* ts, int thread) {
 void Hud__UpdateEnemyHealthBar(ts_Actor* ts, int thread) {
     float health = ts_PopFloat(ts, thread);
     int slot = ts_PopInt(ts, thread);
-    if (gEnemyHealthBars[slot]) {
-        gEnemyHealthBars[slot]->value = health;
-        gEnemyHealthBars[slot]->Update();
+    if (enemyHealthBars[slot]) {
+        enemyHealthBars[slot]->value = health;
+        enemyHealthBars[slot]->Update();
     }
 }
 

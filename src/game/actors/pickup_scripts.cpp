@@ -1,13 +1,12 @@
 // Script natives of the pickups: creating, launching, hiding and removing them.
 #include "game/functions.h"
 #include "game/actor.h"
+#include "game/engine.h"
 #include "game/entity.h"
 #include "game/pickups.h"
 #include "game/script.h"
 
 extern "C" {
-extern S32 gRandomSeed;            // random seed
-
 // Launches a feather, of a kind that depends on the health of the first player, from the point where a weapon hit the actor.
 // The argument is the data of the hit event. The feather starts one unit from the point towards the actor that was hit and
 // disappears after 10 seconds.

@@ -660,9 +660,9 @@ address	name	origin	evidence
 8002E788	SpatialTree__CollectEntriesOverlappingBounds	descriptive, from dbzsagas-decomp (same engine)	
 8002E950	WaterSignal__Init	descriptive	DistortionWave is the class WaterSignal of water.h
 8002E9AC	CQueryLine__dtor	descriptive	it is the destructor of CQueryLine
-8002EBC4	PinzTVillageVars__dtor	descriptive	Passes this and flags to TuningTable__Destroy; slot 0 of the class in variables.h
+8002EBC4	PinzTVillageVars__dtor	descriptive	Passes this and flags to TuningTable__Destroy; slot 0 of TuningTableOf in variables.h
 8002EBE4	PinzTVillageVars__Register	descriptive	Slot 2, binds the 12 values with names, defaults and ranges
-8002EDE0	NeedlzTVillageVars__dtor	descriptive	Passes this and flags to TuningTable__Destroy; slot 0 of the class in variables.h
+8002EDE0	NeedlzTVillageVars__dtor	descriptive	Passes this and flags to TuningTable__Destroy; slot 0 of TuningTableOf in variables.h
 8002EE00	NeedlzTVillageVars__Register	descriptive	Slot 2, binds the 12 values with names, defaults and ranges
 8002EFFC	NeedlzTVillageVars__HandleEvent	descriptive	Slot 1, empty
 8002F000	NeedlzTVillageVars__GetDataSize	descriptive	Slot 3, returns 48, the size of the values
@@ -10829,6 +10829,7 @@ address	name	origin	evidence
 80405B54	gHangingBridgeCornersReady	descriptive	its guard
 80405B58	gCameraBeforePathCut	descriptive	camera to return to after Camera__PathCut
 80405B5C	gCameraBeforeCut	descriptive	camera to return to after Camera__Cut
+80405B60	gCameraBeforeCutTarget	descriptive	static local that nothing uses, by its place the one of Camera__CutTarget
 80405B64	gArenaCenterSet	descriptive	guard of that static local
 80405B68	gCutsceneRotationReady	descriptive	its guard
 80405B6C	gCutsceneLightAxisReady	descriptive	its guard
