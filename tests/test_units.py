@@ -35,6 +35,8 @@ Global global(3);
 float used(float x) { return x * 3.0f + first; }
 float dropped(float x) { return x * 7.0f; }
 int elsewhere(int x) { return x + 1; }
+extern const int kPrimes[3];
+const int kPrimes[3] = { 2, 3, 5 };
 int caller(int x) { return elsewhere(x) + Counter::count; }
 Shape* make() { return new Shape; }
 """
@@ -50,6 +52,7 @@ SYMBOLS = {
     "Shape__Area": (".text", 0x80005200),
     "Shape__vtable": (".rodata", 0x802F0000),
     "gCounterCount": (".sbss", 0x80400000),
+    "kPrimes": (".rodata", RODATA + 0x10),
 }
 NAMES = {"_._5Shape": "Shape__dtor", "Area__5Shape": "Shape__Area", "_vt.5Shape": "Shape__vtable", "_7Counter.count": "gCounterCount"}
 
@@ -196,6 +199,12 @@ class OwnData(unittest.TestCase):
         self.assertEqual(self.after.symbols["Shape__vtable"][4], 0)
         self.assertIn("Shape__vtable", self.after.targets(".text"))
         self.assertIn("Shape__Area", self.after.targets(".rodata"))
+
+    def test_tables_among_the_constants_have_no_size(self):
+        value, size = self.before.symbols["kPrimes"][:2]
+        self.assertEqual(size, 12)
+        self.assertEqual(self.after.symbols["kPrimes"][:3], (value, 0, sn_sda.STB_GLOBAL << 4))
+        self.assertEqual(self.after.section_of("kPrimes"), ".rodata")
 
     def test_common_variable_is_taken_from_the_file_of_the_commons(self):
         self.assertEqual(self.before.symbols["_7Counter.count"][4], sn_sda.SHN_COMMON)

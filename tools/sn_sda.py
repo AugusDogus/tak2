@@ -425,6 +425,9 @@ def own_data(
                 continue
         if in_unit(shndx, known):
             symbol[3] = (STB_GLOBAL << 4) | (info & 15)
+            if sections[shndx] == ".rodata" and not name.startswith("_vt."):
+                # mwld splits a section at objects with a size and leaves the pointers between two of them without a value
+                symbol[2:4] = [0, STB_GLOBAL << 4 | STT_NOTYPE]
         elif info >> 4 == 0 and known in symbols:
             if name.startswith("_vt."):
                 elsewhere[index] = len(table)
