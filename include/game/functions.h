@@ -5311,7 +5311,6 @@ char* File__GetGcnDataPath(const char* name);
 char* File__GetDataPath(const char* name);
 void File__SetUseGcnDataDir(int on);
 int File__GetUseGcnDataDir();
-int File__Exists_801B8BE8(const char* name);
 char* File__LoadToBuffer(const char* name, S32* outSize, S32* outError);
 #endif
 #ifndef OWNS_801B8D10
@@ -5451,9 +5450,6 @@ void DebugDraw__Triangle(const Vec3f& a, const Vec3f& b, const Vec3f& c, int col
 void DebugDraw__GetColor(int color, Color* out);
 File* File__Construct(File* file);
 void File__Close(File* file, int flags);
-int File__Exists_801BF550(const char* name);
-File* File__Open_801BF5C4(const char* name, int mode, int unused);
-int File__Open_801BF63C(File* file, const char* name, int mode, int);
 int File__Release(File* file);
 void File__Flush(File* file);
 int File__GetSize(File* file);
@@ -10281,5 +10277,9 @@ void AvatarBoardState__UnusedSlot();
 void AvatarBoardState__OnBegin();
 int AvatarRoamGoTo__IsGoingToGoal(AvatarRoamGoTo* self);
 void AvatarThroneState__ComputeThroneValue(AvatarThroneState* self);
+int FileHandle__Exists(const char* name);
+int File__Exists(const char* name);
+File* File__Open(const char* name, int mode, int unused);
+int File__OpenInto(File* file, const char* name, int mode, int);
 }
 #endif

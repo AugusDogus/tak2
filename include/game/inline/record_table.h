@@ -93,7 +93,7 @@ template <class T> int RecordTable<T>::LoadFile(char* name)
     FreeNames();
     FreeCells();
     SetPath(name);
-    File* file = File__Open_801BF5C4(path, File::kRead, 0);
+    File* file = File__Open(path, File::kRead, 0);
     if (!file) {
         columnCount = 0;
         rowCount = 0;
@@ -149,7 +149,7 @@ template <class T> int RecordTable<T>::Save(const char* name)
         return 0;
     }
     SetPath((char*)name);
-    File* file = File__Open_801BF5C4(path, File::kWrite, 0);
+    File* file = File__Open(path, File::kWrite, 0);
     if (!file) {
         sprintf(error, "Error creating '%s' for output.", (char*)path);
         return 0;

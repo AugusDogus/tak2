@@ -298,7 +298,7 @@ void SurfaceType__Dropped1(CSurfaceTable* self, const char* path)
         sprintf(message, "Trying to save surface type table to unspecified file.\n");
         return;
     }
-    File* file = (File*)File__Open_801BF5C4(File__GetDataPath(path), File::kWrite, 1);
+    File* file = (File*)File__Open(File__GetDataPath(path), File::kWrite, 1);
     if (!file) return;
     // Fields for the version control system. They are in pieces so that it does not fill them in here.
     File__Write(file, "#\n", 2);

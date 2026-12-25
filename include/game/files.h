@@ -177,9 +177,9 @@ struct FileHandle {
 };
 SIZE_CHECK(FileHandle, 8);
 
-// File__Open_801BF5C4: a file read into memory as a whole, or a file written through a 64 KB buffer.
+// File__Open: a file read into memory as a whole, or a file written through a 64 KB buffer.
 struct File {
-    enum { kRead = 0, kWrite = 1 };                         // mode of File__Open_801BF5C4
+    enum { kRead = 0, kWrite = 1 };                         // mode of File__Open
     enum { kFromCurrent = 0, kFromEnd = 1, kFromStart = 2 };    // whence of File__Seek
     enum { kWriteBufferSize = 0x10000 };
 
@@ -269,7 +269,7 @@ enum ChunkType {
     kChunkLevelSettings = 0x402,    // values of a .env file, for a PropertyStream
     kChunkCutsceneScript = 0x403,
     kChunkPackedVariables = 0x404,  // values of the .var files of a world
-    kChunkFile = 0x500,             // any other file, for File__Open_801BF5C4
+    kChunkFile = 0x500,             // any other file, for File__Open
     kChunkEnvSounds = 0x600,
     kChunkEnvZones = 0x601,
     kChunkLightGlows = 0x608,

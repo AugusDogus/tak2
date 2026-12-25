@@ -404,7 +404,7 @@ int MemoryCard__CreateFileInSlot(MemoryCard* card, int slot, int size) {
         return result;
     }
 
-    File* bannerFile = File__Open_801BF5C4(card->banner, File::kRead, 0);
+    File* bannerFile = File__Open(card->banner, File::kRead, 0);
     int length = File__GetSize(bannerFile);
     char* image = (char*)MemAlloc(length, 0x20);
     File__Read(bannerFile, image, length);
@@ -475,7 +475,7 @@ int MemoryCard::SetCommentInSlot(int slot, const char* newComment) {
         return result;
     }
 
-    File* bannerFile = File__Open_801BF5C4(banner, File::kRead, 0);
+    File* bannerFile = File__Open(banner, File::kRead, 0);
     int length = File__GetSize(bannerFile);
     char* image = (char*)MemAlloc(length, 0x20);
     File__Read(bannerFile, image, length);

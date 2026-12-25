@@ -61,7 +61,7 @@ void File__SetUseGcnDataDir(int on) { gUseGcnDataDir = on; }
 int File__GetUseGcnDataDir() { return gUseGcnDataDir; }
 
 // Whether the file exists, loose or in an archive.
-int File__Exists_801B8BE8(const char* name) { return FileStream__Exists(0, name); }
+int FileHandle__Exists(const char* name) { return FileStream__Exists(0, name); }
 }
 
 // Starts the log of the opened files, a file "open00.lst". Dropped by the linker of the original, which kept the

@@ -91,9 +91,9 @@ int SoundDriverGcn::StreamExists(const char* name)
     char path[256];
     const char* dir = "stream\\";
     Path__BuildWithExtension(path, dir, name, GetAxStreamExtension());
-    if (File__Exists_801B8BE8(path) != 0) return 1;
+    if (FileHandle__Exists(path) != 0) return 1;
     Path__BuildWithExtension(path, dir, name, GetDvdStreamExtension());
-    return File__Exists_801B8BE8(path);
+    return FileHandle__Exists(path);
 }
 
 // ax: decoded by a hardware voice (.dsp) instead of the disc hardware (.adp). 0 if the file cannot be opened.

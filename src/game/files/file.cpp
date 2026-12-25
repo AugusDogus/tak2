@@ -27,17 +27,17 @@ void File__Close(File* file, int flags) {
 }
 
 // Whether the file exists. If the name is replaced by File__RemapPath, this loads the database of that name.
-int File__Exists_801BF550(const char* name) {
+int File__Exists(const char* name) {
     char path[128];
     File__RemapPath(path, name);
-    if (!strcasecmp(path, name)) return File__Exists_801B8BE8(name);
+    if (!strcasecmp(path, name)) return FileHandle__Exists(name);
     return dblLoad(path, 0, 0) != 0;
 }
 
 // Opens a new File, 0 when that fails. The last parameter is not used.
-File* File__Open_801BF5C4(const char* name, int mode, int unused) {
+File* File__Open(const char* name, int mode, int unused) {
     File* file = File__Construct((File*)operator new(sizeof(File)));
-    if (file && !File__Open_801BF63C(file, name, mode, unused)) {
+    if (file && !File__OpenInto(file, name, mode, unused)) {
         File__Close(file, 3);
         return 0;
     }
@@ -46,7 +46,7 @@ File* File__Open_801BF5C4(const char* name, int mode, int unused) {
 
 // Opens `name` in an existing File. Reading looks for a registered file of that name, then for a registered packed block,
 // then for the database that File__RemapPath gives, and then for the file itself.
-int File__Open_801BF63C(File* file, const char* name, int mode, int) {
+int File__OpenInto(File* file, const char* name, int mode, int) {
     char path[128];
     S32 error;
     S32 size;
@@ -244,7 +244,7 @@ void File__RemapPath(char* path, const char* name) {
     }
 }
 
-// Registers a file under its name, so that later File__Open_801BF5C4 calls share its contents. They are `data` when it is not null
+// Registers a file under its name, so that later File__Open calls share its contents. They are `data` when it is not null
 // (the File does not own them), else the file is read. A file that is registered already is returned as it is.
 File* File__OpenRegistered(const char* name, char* data, int size) {
     File* registered = File__FindRegistered(name);
@@ -257,7 +257,7 @@ File* File__OpenRegistered(const char* name, char* data, int size) {
         file->ownsData = 0;
         file->pos = 0;
     } else {
-        file = File__Open_801BF5C4(name, File::kRead, 0);
+        file = File__Open(name, File::kRead, 0);
     }
     if (!file) return 0;
     File__Register(file, name);

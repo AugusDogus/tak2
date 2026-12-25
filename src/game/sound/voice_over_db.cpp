@@ -80,7 +80,7 @@ extern "C" void VoiceOverDB__Load(VoiceOverDB* db, const char* path)
     } else if (!path[0]) {
         DebugPrintf("\tInvalid filename (Zero Length) - Load cannot proceed\n");
     } else {
-        char* file = (char*)File__Open_801BF5C4(path, File::kRead, 1);
+        char* file = (char*)File__Open(path, File::kRead, 1);
         if (file) {
             memset(name, 0, kTextSize);
             memset(modeName, 0, kTextSize);

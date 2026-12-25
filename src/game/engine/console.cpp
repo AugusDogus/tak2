@@ -226,7 +226,7 @@ int CmdCon__VarFileExists(CConsole* self, const char* name) {
     char path[kMaxPath];
     if (name[0]) CmdCon__BuildVarPath(self, name, path);
     else CmdCon__BuildVarPath(self, self->current->name, path);
-    return File__Exists_801BF550(path);
+    return File__Exists(path);
 }
 
 // Runs a .var file; an empty name stands for that of the current context. Notifications are off meanwhile.
@@ -235,7 +235,7 @@ int CConsole__ExecFile(CConsole* self, const char* name) {
     if (UsesPackedFiles()) return PackedVars__ReadFile(name);
     if (*name != 0) CmdCon__BuildVarPath(self, name, path);
     else CmdCon__BuildVarPath(self, self->current->name, path);
-    File* file = File__Open_801BF5C4(path, File::kRead, 0);
+    File* file = File__Open(path, File::kRead, 0);
     if (!file) {
         CmdCon__PrintError(self, "Cannot open '%s' for executing.\n", path);
         return 0;
@@ -301,7 +301,7 @@ int CmdCon__SaveContext(CConsole* self, const char* contextName, const char* fil
     const char* fullPath = File__GetDataPath(path);
     int useGcnDirectory = File__GetUseGcnDataDir();
     File__SetUseGcnDataDir(0);
-    File* stream = File__Open_801BF5C4(fullPath, File::kWrite, 1);
+    File* stream = File__Open(fullPath, File::kWrite, 1);
     File__SetUseGcnDataDir(useGcnDirectory);
     if (!stream) {
         CmdCon__PrintError(self, "Error creating '%s' for output.", fullPath);

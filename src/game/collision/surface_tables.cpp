@@ -181,7 +181,7 @@ void TableSet__Save(SurfacePairTable* table, const char* fileName) {
     char* path = File__GetDataPath(fileName);
     int useGcnDirectory = File__GetUseGcnDataDir();
     File__SetUseGcnDataDir(0);
-    table->output = (File*)File__Open_801BF5C4(path, File::kWrite, 1);
+    table->output = (File*)File__Open(path, File::kWrite, 1);
     File__SetUseGcnDataDir(useGcnDirectory);
     if (table->output) {
         // Fields for the version control system. They are in pieces so that it does not fill them in here.
@@ -266,7 +266,7 @@ TableReader::~TableReader() { TableReader__Close(this); }
 extern "C" {
 int TableReader__Open(TableReader* reader, const char* name) {
     TableReader__Close(reader);
-    reader->file = (File*)File__Open_801BF5C4((char*)name, File::kRead, 1);
+    reader->file = (File*)File__Open((char*)name, File::kRead, 1);
     return reader->IsOpen();
 }
 

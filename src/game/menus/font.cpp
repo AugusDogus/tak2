@@ -54,7 +54,7 @@ int Font::Load(const char* name) {
     Release();
     File stream;
     File__Construct(&stream);
-    if (!File__Open_801BF63C(&stream, CMenuItem__Printf("%s.fnt", name), File::kRead, 0)) {
+    if (!File__OpenInto(&stream, CMenuItem__Printf("%s.fnt", name), File::kRead, 0)) {
         File__Close(&stream, 2);
         return 0;
     }

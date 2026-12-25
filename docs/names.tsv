@@ -4788,7 +4788,7 @@ address	name	origin	evidence
 801B8BA0	File__GetDataPath	descriptive	Builds the path under DATA in a static buffer
 801B8BD8	File__SetUseGcnDataDir	descriptive	Setter of gUseGcnDataDir
 801B8BE0	File__GetUseGcnDataDir	descriptive	Getter of gUseGcnDataDir
-801B8BE8	File__Exists_801B8BE8	descriptive	Whether the file can be opened, loose or in any archive
+801B8BE8	FileHandle__Exists	descriptive	whether FileHandle__Open can open the file, loose or in any archive: FileStream__Exists without an owner
 801B8C10	File__LoadToBuffer	descriptive, from dbzsagas-decomp (same engine)	
 801B8D10	FileHandle__Open	descriptive, from dbzsagas-decomp (same engine)	
 801B8D84	UberFile__OpenAsync	descriptive	
@@ -4920,9 +4920,9 @@ address	name	origin	evidence
 801BF34C	DebugDraw__GetColor	descriptive	debug colour index to RGBA bytes
 801BF4E4	File__Construct	descriptive	makes an empty File and returns it
 801BF510	File__Close	descriptive	
-801BF550	File__Exists_801BF550	descriptive	whether the file exists, or the remapped database can be loaded
-801BF5C4	File__Open_801BF5C4	descriptive	
-801BF63C	File__Open_801BF63C	descriptive	opens a name in an existing File; File_Open allocates one and calls it
+801BF550	File__Exists	descriptive	whether the file exists, or the remapped database can be loaded
+801BF5C4	File__Open	descriptive	allocates a File and opens it with File__OpenInto, 0 when that fails
+801BF63C	File__OpenInto	descriptive	opens a name in a File that the caller has; File__Open allocates one and calls it
 801BF868	File__Release	descriptive, from dbzsagas-decomp (same engine)	
 801BF8F8	File__Flush	descriptive, from dbzsagas-decomp (same engine)	
 801BF94C	File__GetSize	descriptive	returns File::size
