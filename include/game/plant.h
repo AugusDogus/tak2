@@ -94,6 +94,9 @@ public:
 SIZE_CHECK(CPlant, 0x45C);
 OFFSET_CHECK(CPlant, trunk, 0x434);
 OFFSET_CHECK(CPlant, toucher, 0x448);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void CPlant::Step(F32 dt) {}
+#endif
 
 extern "C" {
 extern F32 gPlantFeatherDelay;                  // seconds until a plant may drop feathers again

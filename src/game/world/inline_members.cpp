@@ -9,18 +9,17 @@
 #include "game/query.h"
 #include "game/save.h"
 #include "game/text.h"
-#include "game/unit.h"
 #include "game/water.h"
 #include "game/world.h"
 #include "game/inline/helpers.h"
 #include "game/inline/query_volume.h"
 
+#ifndef WHOLE_UNIT       // there they are inline in the headers, or the compiler makes them
 extern "C" {
 extern char PooledObject__vtable[];         // vtable of PooledObject
 extern S32 gGameAppValue;            // value of CGameMgr::GameApp_v03, 1 at the start
 }
 
-#ifndef WHOLE_UNIT
 // ---- UnusedStatusScreen ----
 
 // Destructor of UnusedStatusScreen.
@@ -57,24 +56,18 @@ extern "C" void UnusedStatusScreen__dtor(UnusedStatusScreen* self, int flags)
     self->hints.ButtonHintBar::~ButtonHintBar();
     CMenuItem__dtor(self, flags);
 }
-#endif
 
 // ---- States and texts ----
 
-#ifndef WHOLE_UNIT       // there it is in game/inline/near_zero.h
 // Whether v is within tolerance of 0.
 extern "C" int IsNearZero(float v, float tolerance) { return Abs(v) < tolerance; }
-#endif
 
-#ifndef WHOLE_UNIT
 extern "C" void AppState__dtor(AppState* self, int flags)
 {
     self->AppState::~AppState();
     if (flags & 1) operator delete(self);
 }
-#endif
 
-#ifndef WHOLE_UNIT       // there the compiler makes it
 // Copies the pointers to the quads and glyphs too, not what they point to.
 TextItem& TextItem::operator=(const TextItem& o)
 {
@@ -89,12 +82,11 @@ TextItem& TextItem::operator=(const TextItem& o)
     effect = o.effect;
     return *this;
 }
-#endif
 
 // ---- Pooled objects and collision interfaces ----
 
 // Constructor of PooledObject. Not a member, because game/pool.h has it inline.
-extern "C" UNIT_INLINE PooledObject* PooledObject__ctor(PooledObject* self, MarkPool* pool)
+extern "C" PooledObject* PooledObject__ctor(PooledObject* self, MarkPool* pool)
 {
     OFF(void*, self, 0x10) = PooledObject__vtable;
     self->pool = pool;
@@ -102,13 +94,12 @@ extern "C" UNIT_INLINE PooledObject* PooledObject__ctor(PooledObject* self, Mark
 }
 
 // Destructor of ObbObbPair.
-extern "C" UNIT_INLINE void ObbObbPair__dtor(ObbObbPair* self, int flags)
+extern "C" void ObbObbPair__dtor(ObbObbPair* self, int flags)
 {
     OFF(void*, self, 0x10) = PooledObject__vtable;
     if (flags & 1) Heap_Delete(self);
 }
 
-#ifndef WHOLE_UNIT
 // The members of ActorInterface, which the class has inline.
 extern "C" {
 extern char ActorInterface__vtable[];
@@ -128,11 +119,9 @@ void ActorInterface__SetUseVolumes(ActorInterface* self, int use) {}
 ActorInterface* ActorInterface__GetIgnoredInterface(ActorInterface* self) { return 0; }
 void* ActorInterface__GetShape(ActorInterface* self) { return self->GetBox(); }
 }
-#endif
 
 // ---- Water pools ----
 
-#ifndef WHOLE_UNIT       // there the compiler makes it
 // Destructor of CSplashMgr: deletes the effect settings, then the pools.
 extern "C" void CSplashMgr__dtor(CSplashMgr* self, int flags)
 {
@@ -159,11 +148,9 @@ extern "C" void CSplashMgr__dtor(CSplashMgr* self, int flags)
     delete pools.r;
     if (flags & 1) Heap_Delete(self);
 }
-#endif
 
 // ---- Collision queries ----
 
-#ifndef WHOLE_UNIT       // there they are in game/query.h
 CQueryObb::~CQueryObb() {}
 CQuerySphere::~CQuerySphere() {}
 
@@ -180,11 +167,9 @@ const char* CQuerySphere__GetTypeName(CQuerySphere* self) { return "Sphere"; }
 void SaveGame::MarkSlotInvalid(int slot) { SetSlotError(slot, 1); }
 void SaveGame::SetAnyValid(int valid) { anyValid = valid; }
 void SaveGame::SetSlotError(int slot, int error) { slotErrors[slot] = error; }
-#endif
 
 // ---- CGameMgr ----
 
-#ifndef WHOLE_UNIT
 int CGameMgr::GameApp_v02() { return gGameAppValue; }
 
 void CGameMgr::GameApp_v03(int value) { gGameAppValue = value; }

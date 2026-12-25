@@ -25,6 +25,9 @@ public:
 };
 SIZE_CHECK(MeleeWeaponDef, 0x70);
 OFFSET_CHECK(MeleeWeaponDef, record, 0x4C);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline int MeleeWeaponDef::GetKind() { return 0; }
+#endif
 
 // The two ends of the blade of a melee weapon.
 struct Blade : Segment {
@@ -49,9 +52,18 @@ public:
     virtual int TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore);// slot 3, 0x80074D00
     virtual float GetDamage();                                          // slot 4, 0x80182634
     virtual float GetForce();                                           // slot 5, 0x80182658
+#ifdef UNIT_COPIES
+    MeleeWeaponDef* GetDef();                                           // 0x8018267C
+#endif
 };
 SIZE_CHECK(MeleeWeapon, 0xE0);
 OFFSET_CHECK(MeleeWeapon, box, 0x88);
 OFFSET_CHECK(MeleeWeapon, rotation, 0xB0);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void MeleeWeapon::DetachMissiles(CActor* owner, Weapon* weapon) {}
+inline float MeleeWeapon::GetDamage() { return GetDef()->damage; }
+inline float MeleeWeapon::GetForce() { return GetDef()->force; }
+inline MeleeWeaponDef* MeleeWeapon::GetDef() { return (MeleeWeaponDef*)def; }
+#endif
 
 #endif

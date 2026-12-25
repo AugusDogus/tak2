@@ -46,5 +46,8 @@ SIZE_CHECK(CTeeter, 0x564);
 OFFSET_CHECK(CTeeter, normal, 0x514);
 OFFSET_CHECK(CTeeter, riders, 0x524);
 OFFSET_CHECK(CTeeter, lastAngles, 0x554);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline CTeeter::~CTeeter() {}
+#endif
 
 #endif

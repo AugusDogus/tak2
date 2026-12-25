@@ -2,23 +2,23 @@
 #include "game/functions.h"
 #include "game/missile.h"
 #include "game/offset.h"
-#include "game/unit.h"
 #include "game/weapons.h"
 
+#ifndef WHOLE_UNIT       // there they are inline in the headers
 extern "C" {
 extern void* const WeaponDef__vtable[];      // vtable of WeaponDef
 extern void* const ProjectileWeaponDef__vtable[];      // vtable of ProjectileWeaponDef
 }
 
 #ifndef WHOLE_UNIT      // there it is the inline one of game/inline/missile.h
-UNIT_INLINE CWeapon::~CWeapon() {}
+CWeapon::~CWeapon() {}
 #endif
 
-UNIT_INLINE void CWeapon::UpdateModel() { CProtagonist::Animate(0); }
+void CWeapon::UpdateModel() { CProtagonist::Animate(0); }
 
-UNIT_INLINE int CWeapon::GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part) { return surfaceType; }
+int CWeapon::GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part) { return surfaceType; }
 
-UNIT_INLINE CActor* CWeapon::GetActor() { return this; }
+CActor* CWeapon::GetActor() { return this; }
 
 static inline void CopyConstruct(WeaponDef* self, const WeaponDef& other)
 {
@@ -38,7 +38,7 @@ static inline void CopyConstruct(WeaponDef* self, const WeaponDef& other)
 }
 
 // Copy constructor.
-extern "C" UNIT_INLINE ProjectileWeaponDef* ProjectileWeaponDef__copy_ctor(ProjectileWeaponDef* self, const ProjectileWeaponDef& other)
+extern "C" ProjectileWeaponDef* ProjectileWeaponDef__copy_ctor(ProjectileWeaponDef* self, const ProjectileWeaponDef& other)
 {
     CopyConstruct(self, other);
     OFF(void* const*, self, 0x48) = ProjectileWeaponDef__vtable;
@@ -53,13 +53,14 @@ extern "C" UNIT_INLINE ProjectileWeaponDef* ProjectileWeaponDef__copy_ctor(Proje
     return self;
 }
 
-UNIT_INLINE int ProjectileWeaponDef::GetKind() { return kWeaponProjectile; }
+int ProjectileWeaponDef::GetKind() { return kWeaponProjectile; }
 
-UNIT_INLINE ProjectileWeapon::~ProjectileWeapon() {}
+ProjectileWeapon::~ProjectileWeapon() {}
 
-UNIT_INLINE float ProjectileWeapon::GetDamage() { return ProjectileWeapon__GetDef(this)->missile.damage; }
+float ProjectileWeapon::GetDamage() { return ProjectileWeapon__GetDef(this)->missile.damage; }
 
-UNIT_INLINE float ProjectileWeapon::GetForce() { return ProjectileWeapon__GetDef(this)->missile.force; }
+float ProjectileWeapon::GetForce() { return ProjectileWeapon__GetDef(this)->missile.force; }
 
 // The definition as the class it has in this weapon.
-extern "C" UNIT_INLINE ProjectileWeaponDef* ProjectileWeapon__GetDef(ProjectileWeapon* self) { return (ProjectileWeaponDef*)(WeaponDef*)self->def; }
+extern "C" ProjectileWeaponDef* ProjectileWeapon__GetDef(ProjectileWeapon* self) { return (ProjectileWeaponDef*)(WeaponDef*)self->def; }
+#endif

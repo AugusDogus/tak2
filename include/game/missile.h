@@ -30,6 +30,12 @@ public:
 };
 SIZE_CHECK(CWeapon, 0x350);
 OFFSET_CHECK(CWeapon, weapon, 0x34C);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline CWeapon::~CWeapon() {}
+inline void CWeapon::UpdateModel() { CProtagonist::Animate(0); }
+inline int CWeapon::GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part) { return surfaceType; }
+inline CActor* CWeapon::GetActor() { return this; }
+#endif
 
 // Definition of a weapon that fires missiles. Descriptive name.
 class ProjectileWeaponDef : public WeaponDef {
@@ -44,7 +50,9 @@ public:
     F32 unk_0E0;
 
     ProjectileWeaponDef();                                              // 0x800805B4
+#ifndef WHOLE_UNIT       // there the compiler makes it
     ProjectileWeaponDef(const ProjectileWeaponDef& other) asm("ProjectileWeaponDef__copy_ctor");    // 0x80182FF0
+#endif
     virtual ~ProjectileWeaponDef();                                     // slot 0, 0x800805F0
     virtual int GetKind();                                              // slot 1, 0x8018319C
     virtual Weapon* Create();                                           // slot 3, 0x80080620
@@ -53,6 +61,9 @@ public:
 SIZE_CHECK(ProjectileWeaponDef, 0xE4);
 OFFSET_CHECK(ProjectileWeaponDef, speed, 0x5C);
 OFFSET_CHECK(ProjectileWeaponDef, missile, 0x78);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline int ProjectileWeaponDef::GetKind() { return kWeaponProjectile; }
+#endif
 
 // A held weapon that fires missiles. Descriptive name.
 class ProjectileWeapon : public Weapon {
@@ -65,8 +76,18 @@ public:
     virtual int TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore);// slot 3, 0x80080F58
     virtual float GetDamage();                                          // slot 4, 0x801831D4
     virtual float GetForce();                                           // slot 5, 0x801831F8
+#ifdef UNIT_COPIES
+    ProjectileWeaponDef* GetDef();                                      // 0x8018321C
+#endif
 };
 SIZE_CHECK(ProjectileWeapon, 0x54);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline ProjectileWeapon::~ProjectileWeapon() {}
+inline float ProjectileWeapon::GetDamage() { return GetDef()->missile.damage; }
+inline float ProjectileWeapon::GetForce() { return GetDef()->missile.force; }
+// The definition as the class it has in this weapon.
+inline ProjectileWeaponDef* ProjectileWeapon::GetDef() { return (ProjectileWeaponDef*)(WeaponDef*)def; }
+#endif
 
 // A thrown or fired object in flight. The type name is original, the C by analogy.
 class CMissile : public CWeapon {

@@ -391,6 +391,47 @@ public:
 };
 SIZE_CHECK(CAvatar, 0x6758);
 OFFSET_CHECK(CAvatar, footprints, 0x200);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline Vec3f* CAvatar::GetPosition() { return &feet; }
+inline const Vec3f& CAvatar::GetPos() { return CActor::pos; }
+inline void* CAvatar::GetShape() { return GetBox(); }
+inline const Vec3f& CAvatar::GetVel() { return vel; }
+inline CActor* CAvatar::GetActor() { return this; }
+inline void* CAvatar::GetBox() { return &box; }
+inline CollisionVolumeSet* CAvatar::GetVolumes() { return GetActiveVolumes(); }
+// Collides with the volumes on the bones instead of the box.
+inline void CAvatar::SetUseVolumes(int use)
+{
+    useVolumes = use;
+    if (use) selectShape = 1;
+    else selectShape = use;
+}
+// Entries of the script functions of the avatar: a script calls them with the avatar they were registered for. All these functions take the
+// avatar and the script thread, though some have no use for the thread.
+typedef void (*AvatarScriptFn)(CAvatar* avatar, int thread);
+#define SCRIPT_THUNK(name) \
+    inline void ScriptThunk_##name(ts_Actor* ts, int thread, CAvatar* avatar) { ((AvatarScriptFn)name)(avatar, thread); }
+extern "C" {
+SCRIPT_THUNK(SetAnimationRate)
+SCRIPT_THUNK(DebugSignal)
+SCRIPT_THUNK(ShowBoneWeapon)
+SCRIPT_THUNK(ShowSnowboard)
+SCRIPT_THUNK(PlayIdleVoiceOver)
+SCRIPT_THUNK(PlaySplatVoiceOver)
+SCRIPT_THUNK(OffsetActor)
+SCRIPT_THUNK(SetCamTarget)
+SCRIPT_THUNK(AvatarTriggerEvent)
+SCRIPT_THUNK(ClearTripTriggerFlag)
+SCRIPT_THUNK(TempAvatarPlaySfx)
+SCRIPT_THUNK(AvatarSay)
+SCRIPT_THUNK(AvatarStopLoopSfx)
+SCRIPT_THUNK(AvatarShowParticleEffect)
+SCRIPT_THUNK(AvatarAdjustHealth)
+SCRIPT_THUNK(AvatarOnSurface)
+SCRIPT_THUNK(AvatarCheckCamNoY)
+}
+#undef SCRIPT_THUNK
+#endif
 
 // The pairs of the surface types of the avatar (rows) and of the level (columns), tables\AvaSurf.tbd. Vtable 0x8036A8A8.
 class AvatarSurfaceTable : public SurfacePairTable {

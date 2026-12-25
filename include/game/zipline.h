@@ -98,6 +98,10 @@ public:
 SIZE_CHECK(CZipline, 0x508);
 OFFSET_CHECK(CZipline, chain, 0x410);
 OFFSET_CHECK(CZipline, boxRotation, 0x4E0);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline CZipline::~CZipline() {}
+inline void CZipline::UpdateModel() { forceFirstFrame = 0; }
+#endif
 
 extern "C" {
 extern S32 gZiplineChord;                        // chord that the next zipline plays, 0 to 3

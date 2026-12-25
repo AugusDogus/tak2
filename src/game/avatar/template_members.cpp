@@ -5,14 +5,13 @@
 #include "game/avatar_modes.h"
 #include "game/offset.h"
 #include "game/pool.h"
-#include "game/unit.h"
 
+#ifndef WHOLE_UNIT       // there they are inline in the headers, or the compiler makes them
 extern "C" {
 extern const char PooledArray_CActor__vtable[];   // vtable of PooledArray<CActor*>
 extern char PooledObject__vtable[];         // vtable of PooledObject
 }
 
-#ifndef WHOLE_UNIT      // there they are in game/inline/functor.h
 extern template struct FunctorA<AvatarInteractState>;
 extern template struct FunctorA<AvatarRoamBoomDust>;
 extern template struct FunctorA<AvatarRoamSheep>;
@@ -36,13 +35,13 @@ template <> void EventFunctor<AvatarTuning>::Call()
 {
     if (owner && fn) (owner->*fn)();
 }
-#endif
 
 // Destructor of PooledArray<CActor*>. The elements are freed only when they are on the heap.
-extern "C" UNIT_INLINE void PooledArray_CActor__dtor(PooledArray<CActor*>* self, int flags)
+extern "C" void PooledArray_CActor__dtor(PooledArray<CActor*>* self, int flags)
 {
     OFF(const void*, self, 0x10) = PooledArray_CActor__vtable;
     if (!self->pool && self->data) delete[] self->data;
     OFF(const void*, self, 0x10) = PooledObject__vtable;
     if (flags & 1) ::operator delete(self);
 }
+#endif

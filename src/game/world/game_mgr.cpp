@@ -1,7 +1,11 @@
 // CGameMgr, the application of the game: construction, destruction and the settings it gives to the engine.
 #include "game/functions.h"
 #include "game/actor.h"
-#include "game/devices.h"
+#include "game/exploder.h"
+#include "game/fighter.h"
+#include "game/plant.h"
+#include "game/trigger_box.h"
+#include "game/vol_trigger.h"
 #include "game/floater.h"
 #include "game/level.h"
 #include "game/pickups.h"

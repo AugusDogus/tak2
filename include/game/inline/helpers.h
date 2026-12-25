@@ -13,7 +13,9 @@
 #include "game/missile.h"
 #include "game/pickups.h"
 #include "game/script.h"
+#ifndef UNIT_COPIES       // the unit game includes it in its place
 #include "game/devices.h"
+#endif
 #include "game/model.h"
 #include "game/query.h"
 #include "game/weapons.h"

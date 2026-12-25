@@ -43,6 +43,10 @@ public:
 SIZE_CHECK(CShatterPieces, 0x37C);
 OFFSET_CHECK(CShatterPieces, timeLeft, 0x354);
 OFFSET_CHECK(CShatterPieces, emitter, 0x36C);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline int CShatterPieces::GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part) { return surfaceType; }
+inline CActor* CShatterPieces::GetActor() { return this; }
+#endif
 
 // A piece that a breakable object turns into.
 struct BreakPiece {

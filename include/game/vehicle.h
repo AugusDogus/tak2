@@ -213,6 +213,9 @@ struct Wheel {
         if (bottom >= rest) travelBottom = bottom;
         else travelBottom = rest;
     }
+#ifdef UNIT_COPIES
+    void UpdateMaterial();                                      // 0x80184CE0
+#endif
     float Radius() const { return radius; }
     float Length() const { return length; }
     float SpinAngle() const { return spinAngle; }
@@ -230,23 +233,6 @@ OFFSET_CHECK(Wheel, contactRot, 0x168);
 OFFSET_CHECK(Wheel, rollSpeed, 0x1C8);
 OFFSET_CHECK(Wheel, track, 0x22C);
 OFFSET_CHECK(Wheel, material, 0x880);
-
-// A wheel and the bone that shows it (descriptive name).
-struct WheelSlot {
-    GP(Bone) bone;
-    Wheel wheel; // 0x04
-
-    // 0x80184254, the constructor of the compiler
-};
-SIZE_CHECK(WheelSlot, 0x8AC);
-
-// The two wheels of an axle; the catapult has two axles at 0x5C0 (descriptive name).
-struct Axle {
-    F32 wheelRadius;
-    S32 unk_0004;
-    WheelSlot side[2]; // 0x08
-};
-SIZE_CHECK(Axle, 0x1160);
 
 // Wheel settings of one axle in CatapultTuning (field names: tunables without "Front" or "Rear").
 struct AxleTuning {

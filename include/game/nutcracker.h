@@ -70,5 +70,9 @@ OFFSET_CHECK(CNutcracker, mountRotation, 0x608);
 OFFSET_CHECK(CNutcracker, startPosition, 0x648);
 OFFSET_CHECK(CNutcracker, rideSpeed, 0x694);
 OFFSET_CHECK(CNutcracker, startRotation, 0x6E0);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline CNutcracker::~CNutcracker() {}
+inline int CNutcracker::Nutcracker_v65() { return 5; }
+#endif
 
 #endif

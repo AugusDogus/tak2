@@ -182,7 +182,7 @@ OFFSET_CHECK(DebugOverlay, rows, 0x6B14);
 OFFSET_CHECK(DebugOverlay, frame0Shown, 0x8110);
 OFFSET_CHECK(DebugOverlay, frame3Shown, 0x946C);
 SIZE_CHECK(DebugOverlay, 0x9AE0);
-#ifdef WHOLE_UNIT      // else in menu_members.cpp
+#ifdef UNIT_COPIES       // see game/unit.h
 // The camera line can only be shown after Setup.
 inline void DebugOverlay::ShowCamera(int on)
 {

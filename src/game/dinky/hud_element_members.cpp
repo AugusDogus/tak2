@@ -2,7 +2,7 @@
 #include "game/functions.h"
 #include "game/dinky_hud.h"
 
-#ifndef WHOLE_UNIT      // there they are the inline ones of game/menu.h and game/inline/dinky_elements.h
+#ifndef WHOLE_UNIT      // there they are the inline ones of game/dinky_hud.h
 extern "C" {
 void DinkyHudElement__dtor(DinkyHudElement* self, int flags)
 {

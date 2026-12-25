@@ -7,7 +7,6 @@
 #include "game/effect.h"
 #include "game/surface_pairs.h"
 #include "game/tuning.h"
-#include "game/unit.h"
 #include "game/variables.h"
 #include "game/vehicle.h"
 #include "game/wheel_surfaces.h"
@@ -15,10 +14,9 @@
 #include "math/mtx.h"
 #include "game/inline/placement_new.h"
 #include "game/inline/helpers.h"
-#ifndef WHOLE_UNIT
 #include "game/inline/river_run_woody_vars.h"
-#endif
 
+#ifndef WHOLE_UNIT       // there they are inline in the headers
 // The layout uses pixels of a 512 x 448 screen, the quads parts of the screen.
 #define PIXEL_WIDTH (1.0f / 512.0f)
 #define PIXEL_HEIGHT (1.0f / 448.0f)
@@ -38,26 +36,23 @@ void TuningTable_dtor(TuningTable* self, int flags) asm("TuningTable__Destroy");
 
 }
 
-UNIT_INLINE CTeeter::~CTeeter() {}
+CTeeter::~CTeeter() {}
 
-#ifndef WHOLE_UNIT      // there it is the compiler's
 // Constructor of a wheel with its bone.
 extern "C" WheelSlot* WheelSlot__ctor(WheelSlot* self)
 {
     new (&self->wheel) Wheel;
     return self;
 }
-#endif
 
-UNIT_INLINE ActorInterface* CCatapult::GetIgnoredInterface() { return 0; }
+ActorInterface* CCatapult::GetIgnoredInterface() { return 0; }
 
 // Declared with a result, but returns none.
-UNIT_INLINE CActor* CCatapult::GetActor() {}
+CActor* CCatapult::GetActor() {}
 
-UNIT_INLINE void CCatapult::Catapult_v49() {}
+void CCatapult::Catapult_v49() {}
 
 // The destructors of the tables were made by the compiler and only pass on to the base.
-#ifndef WHOLE_UNIT      // there they are those of TuningTableOf, partly in effects/napalm.cpp
 typedef TuningTableOf<NapalmBlobSettings> NapalmBlobVars;
 
 extern "C" void NapalmBlobVars__dtor(NapalmBlobVars* self, int flags) { TuningTable_dtor(self, flags); }
@@ -71,17 +66,15 @@ extern "C" void NapalmBlobVars__Register(NapalmBlobVars* self) {
     BindFloat(self, &self->values.fLifetime, "fLifetime", 40.0f, 0.0f, 100.0f, -1);
     BindFloat(self, &self->values.fShrinkTime, "fShrinkTime", 2.0f, 0.0f, 10.0f, -1);
 }
-#endif
 
-UNIT_INLINE int CRiverRunWoody::GetSaveSize() { return sizeof(onRiver); }
+int CRiverRunWoody::GetSaveSize() { return sizeof(onRiver); }
 
-UNIT_INLINE int CRiverRunWoody::SaveRestore(void* record, int save) {
+int CRiverRunWoody::SaveRestore(void* record, int save) {
     if (save) *(S32*)record = onRiver;
     else onRiver = *(S32*)record;
     return sizeof(onRiver);
 }
 
-#ifndef WHOLE_UNIT      // there it is GameTimer::GetCorners of music_and_timer_scripts.cpp
 // Corners and texture coordinates of the part of the timer picture below `top` (a share of the height), turned about the pivot.
 // The rectangle is in pixels, the corners are parts of the screen.
 extern "C" void GameTimer__GetCorners(GameTimer* timer, const Mtx33* swing, Vec3f* corners, F32* uv, float x, float y, float width, float height,
@@ -101,9 +94,7 @@ extern "C" void GameTimer__GetCorners(GameTimer* timer, const Mtx33* swing, Vec3
     uv[6] = 1.0f; uv[7] = 0.0f;
     for (int i = 0; i < 4; i++) corners[i] = (corners[i] - self->pivot) * *swing + self->pivot;
 }
-#endif
 
-#ifndef WHOLE_UNIT      // there they are those of TuningTableOf, partly in trampoline.cpp
 typedef TuningTableOf<TrampolineTuning> TrampolineVars;
 typedef TuningTableOf<TrampolineTarget> TrampolineTargetVars;
 
@@ -138,9 +129,7 @@ extern "C" void TrampolineTargetVars__Register(TrampolineTargetVars* self) {
     BindFloat(self, &self->values.MaxMiss, "MaxMiss", 0.5f, 0.0f, 10.0f, -1);
 }
 
-#endif
 
-#ifndef WHOLE_UNIT      // there they are those of TuningTableOf and the inline ones of game/inline/river_run_woody_vars.h and wheel_records.h
 typedef TuningTableOf<RiverRunWoodyTuning> RiverRunWoodyVars;
 
 extern "C" void RiverRunWoodyVars__dtor(RiverRunWoodyVars* self, int flags) { TuningTable_dtor(self, flags); }
@@ -154,28 +143,26 @@ int WheelSurfaceRecord::GetVersion() { return 1; }
 const char* WheelParticleRecord::GetTypeName() { return "WhlPart"; }
 
 int WheelParticleRecord::GetVersion() { return 1; }
-#endif
 
 // Finds the surface under a wheel; -1 while the wheel is in the air. Without ground the last one is kept.
-extern "C" UNIT_INLINE void Wheel__UpdateMaterial(Wheel* wheel) {
+extern "C" void Wheel__UpdateMaterial(Wheel* wheel) {
     if (wheel->ground) wheel->material = wheel->ground->GetSurfaceType(wheel->hitPos, -wheel->hitNormal, wheel->hitPart);
     if (wheel->state & 8) wheel->material = -1;
 }
 
 // Slots 3 (Load) and 7 (GetCell) of the editor side of the tyre tables.
-extern "C" UNIT_INLINE int WheelParticleTable__Load(RecordTable<WheelParticleCell>* self, char* name) { return WheelParticleGrid__Load(self, name); }
+extern "C" int WheelParticleTable__Load(RecordTable<WheelParticleCell>* self, char* name) { return WheelParticleGrid__Load(self, name); }
 
-extern "C" UNIT_INLINE WheelParticleCell* WheelParticleTable__GetCell(RecordTable<WheelParticleCell>* self, int row, int column) {
+extern "C" WheelParticleCell* WheelParticleTable__GetCell(RecordTable<WheelParticleCell>* self, int row, int column) {
     return &self->cells[row * self->columnCount + column];
 }
 
-extern "C" UNIT_INLINE int WheelSurfaceTable__Load(RecordTable<WheelSurface>* self, char* name) { return WheelSurfaceGrid__Load(self, name); }
+extern "C" int WheelSurfaceTable__Load(RecordTable<WheelSurface>* self, char* name) { return WheelSurfaceGrid__Load(self, name); }
 
-extern "C" UNIT_INLINE WheelSurface* WheelSurfaceTable__GetCell(RecordTable<WheelSurface>* self, int row, int column) {
+extern "C" WheelSurface* WheelSurfaceTable__GetCell(RecordTable<WheelSurface>* self, int row, int column) {
     return &self->cells[row * self->columnCount + column];
 }
 
-#ifndef WHOLE_UNIT
 extern "C" void RiverRunWoodyVars__HandleEvent(RiverRunWoodyVars* self, int id, void* data, CActor* sender) {}
 
 extern "C" int RiverRunWoodyVars__GetDataSize(RiverRunWoodyVars* self) { return sizeof(self->values); }

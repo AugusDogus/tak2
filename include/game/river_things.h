@@ -59,6 +59,15 @@ public:
 SIZE_CHECK(CRiverRunWoody, 0x9D0);
 OFFSET_CHECK(CRiverRunWoody, floatTuning, 0x8EC);
 OFFSET_CHECK(CRiverRunWoody, onRiver, 0x9A4);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline int CRiverRunWoody::GetSaveSize() { return sizeof(onRiver); }
+inline int CRiverRunWoody::SaveRestore(void* record, int save)
+{
+    if (save) *(S32*)record = onRiver;
+    else onRiver = *(S32*)record;
+    return sizeof(onRiver);
+}
+#endif
 
 // Driftwood and other things that float down a river. Descriptive name (the type table calls it "River Floater").
 class CRiverFloater : public CSimple {

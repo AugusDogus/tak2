@@ -70,6 +70,9 @@ struct DinkyCountDown : DinkyTimer {        // vtable 0x8036A2F0
     virtual float GetTime();                            // slot 4, 0x80183270
 };
 SIZE_CHECK(DinkyCountDown, 0x1C);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline float DinkyCountDown::GetTime() { return time; }
+#endif
 
 // Menu before a Dinky game; its items are in the DinkyMenu.
 struct DinkyStartUpMenu : DinkyHudElement {     // vtable 0x8036A2D0
@@ -96,6 +99,9 @@ struct DinkyTimeLimit : DinkyTimer {        // vtable 0x8036A298
     virtual float GetTime();                            // slot 4, 0x80183278
 };
 SIZE_CHECK(DinkyTimeLimit, 0x2C);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline float DinkyTimeLimit::GetTime() { return time; }
+#endif
 
 // Time since the start.
 struct DinkyTime : DinkyTimer {             // vtable 0x8036A260
@@ -108,6 +114,9 @@ struct DinkyTime : DinkyTimer {             // vtable 0x8036A260
     virtual float GetTime();                            // slot 4, 0x80183280
 };
 SIZE_CHECK(DinkyTime, 0x1C);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline float DinkyTime::GetTime() { return time; }
+#endif
 
 // Text that is hidden after some time.
 struct DinkyMessage : DinkyHudElement {     // vtable 0x8036A240

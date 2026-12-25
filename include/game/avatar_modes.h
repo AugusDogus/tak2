@@ -84,6 +84,17 @@ struct AvatarItemUse {
 };
 SIZE_CHECK(AvatarItemUse, 0x10);
 
+#ifdef UNIT_COPIES       // see game/unit.h
+// Script callback of AvatarRegisterScriptMethod. The functor gets the thread number, which its method ignores.
+struct ScriptMethod {
+    virtual void Call(int thread);
+};
+extern "C" inline void MemberFunctorCallback(ts_Actor* ts, int thread, ScriptMethod* method)
+{
+    if (method) method->Call(thread);
+}
+#endif
+
 // Base of the avatar modes (descriptive name). A mode holds its states and tells the avatar which one runs.
 class AvatarMode {
 public:
@@ -99,7 +110,11 @@ public:
     virtual void UpdateAppear() = 0;                                          // slot 5, every frame, to slot 4 of the state
     virtual int WantsControl() = 0;                                             // slot 6, the first mode that says 1 becomes current
     virtual AvatarState* Begin() = 0;                                           // slot 7, returns the state that runs
-    virtual void End() = 0;                                                     // slot 8
+#ifdef WHOLE_UNIT
+    virtual void End() {}                                                   // slot 8, 0x801825B0
+#else
+    virtual void End() = 0;
+#endif
     virtual AvatarState* Continue() = 0;                                        // slot 9, Begin when the mode does not change
     virtual void Update(F32 dt) {}                                          // slot 10, every frame, for all modes
     // Slot 11. CAvatar::Damage passes speed and damage before kind.
@@ -237,6 +252,10 @@ public:
     virtual int Save(void* data, int save);                                 // slot 13, 0x8015438C
 };
 SIZE_CHECK(AvatarModeZipline, 0x174);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void AvatarModeZipline::Appear() {}
+inline void AvatarModeZipline::UpdateAppear() {}
+#endif
 
 // Hanging on a rope.
 class AvatarRopeState : public AvatarState {
@@ -277,6 +296,10 @@ public:
     void On_80145E00() asm("fn_80145E00");
 };
 SIZE_CHECK(AvatarRopeState, 0x174);
+#ifdef UNIT_COPIES       // see game/unit.h
+// Input handler: the button that stops the avatar on the rope (AvatarRopeState__StartSwing) was released.
+extern "C" inline void AvatarRopeState__StopReleased(AvatarRopeState* self) { self->swinging = 0; }
+#endif
 
 // Mode 6, on a rope (CRope).
 class AvatarModeRope : public AvatarMode {
@@ -350,6 +373,13 @@ SIZE_CHECK(AvatarModeRope, 0x258);
 OFFSET_CHECK(AvatarModeRope, RopeTargetSnapAngle, 0x5C);
 OFFSET_CHECK(AvatarModeRope, distance, 0x70);
 OFFSET_CHECK(AvatarModeRope, oldDistance, 0xA4);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void AvatarModeRope::Appear() {}
+inline void AvatarModeRope::UpdateAppear() {}
+// Script callbacks, registered with the mode or state that they call.
+extern "C" inline void ScriptThunk_RopeLaunch(ts_Actor* ts, int thread, AvatarModeRope* mode) { RopeLaunch(mode); }
+extern "C" inline void ScriptThunk_RopeSwingState(ts_Actor* ts, int thread, AvatarModeRope* mode) { RopeSwingState(mode); }
+#endif
 
 // Settings of walking and jumping, one set per form of the avatar. The names are those of the settings without the prefix
 // (Upright, Sheep, Splayed, Juju, Squirrel, Chickensuit, Bear, Boar, Frog, Guardian).
@@ -466,6 +496,11 @@ public:
     void On_8013DE5C() asm("AvatarRoamState__OnStick");
 };
 SIZE_CHECK(AvatarRoamState, 0x110);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void AvatarRoamState::AdjustModelMatrix() {}
+inline void AvatarRoamState::FollowSupport() {}
+inline const U32* AvatarRoamState::GetGroundLayers() { return &kLayerAll.v; }
+#endif
 
 // The original defines these classes here, which the order of their vtables shows.
 #include "game/melee_weapon.h"
@@ -667,6 +702,13 @@ public:
     void On_801423F0() asm("AvatarRoamSheep__OnBleat");
 };
 SIZE_CHECK(AvatarRoamSheep, 0x140);
+#ifdef UNIT_COPIES       // see game/unit.h
+extern "C" inline void ScriptThunk_MoveSheepToTarget(ts_Actor* ts, int thread, AvatarRoamSheep* state) { MoveSheepToTarget(state); }
+extern "C" inline void ScriptThunk_MoveSheepFromTarget(ts_Actor* ts, int thread, AvatarRoamSheep* state) { MoveSheepFromTarget(state); }
+extern "C" inline void ScriptThunk_SheepIsOn(ts_Actor* ts, int thread, AvatarRoamSheep* state) { SheepIsOn(state); }
+extern "C" inline void ScriptThunk_SheepIsOff(ts_Actor* ts, int thread, AvatarRoamSheep* state) { SheepIsOff(state); }
+extern "C" inline void ScriptThunk_SheepWearShrinkDave(ts_Actor* ts, int thread, AvatarRoamSheep* state) { SheepWearShrinkDave(state); }
+#endif
 
 // A puff of boom dust that the barrel of AvatarRoamBoomDust left behind: falls to the floor, burns down and goes off.
 struct AvatarDustPuff {
@@ -820,6 +862,11 @@ public:
     void On_8018278C() asm("AvatarRoamWeb__ButtonReleased");
 };
 SIZE_CHECK(AvatarRoamWeb, 0x138);
+#ifdef UNIT_COPIES       // see game/unit.h
+// Input handlers: button 4 of the input map was pressed, or released. The highest flag says that it is down.
+extern "C" inline void AvatarRoamWeb__ButtonPressed(AvatarRoamWeb* self) { self->flags |= 0x80000000; }
+extern "C" inline void AvatarRoamWeb__ButtonReleased(AvatarRoamWeb* self) { self->flags &= ~0x80000000; }
+#endif
 
 // Thrown by a trampoline or a catapult.
 class AvatarRoamTrampoline : public AvatarRoamState {
@@ -997,6 +1044,9 @@ public:
 };
 SIZE_CHECK(AvatarRoamGoTo, 0x178);
 OFFSET_CHECK(AvatarRoamGoTo, goal, 0x15C);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline int AvatarRoamGoTo::AvatarState_v22() { return 1; }
+#endif
 
 // Lying on the ground after hitting a wall.
 class AvatarRoamWallSplat : public AvatarRoamState {
@@ -1126,6 +1176,9 @@ public:
     virtual void Touch(CActor* other, Contact* contact);                    // slot 18, 0x80152E0C
 };
 SIZE_CHECK(AvatarUpdraftState, 0xF4);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void AvatarUpdraftState::UpdateAppear() {}
+#endif
 
 // Gliding in an updraft.
 class AvatarUpdraftSquirrel : public AvatarUpdraftState {
@@ -1176,6 +1229,9 @@ public:
 };
 SIZE_CHECK(AvatarUpdraftSquirrel, 0x198);
 OFFSET_CHECK(AvatarUpdraftSquirrel, on_104, 0x104);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline int AvatarUpdraftSquirrel::AllowsCameraPitch() { return 1; }
+#endif
 
 // Bear form: pushes blocks and slides.
 class AvatarRoamBear : public AvatarRoamState {
@@ -1463,6 +1519,9 @@ public:
     void On_801566A4() asm("AvatarUpdraftChicken__FlapReleased");
 };
 SIZE_CHECK(AvatarUpdraftChicken, 0x170);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline int AvatarUpdraftChicken::AllowsCameraPitch() { return 1; }
+#endif
 
 // Value and rate of a stick axis with the short flicks filtered out.
 struct AvatarFlick {
@@ -1534,6 +1593,11 @@ public:
 };
 SIZE_CHECK(AvatarRoamFlea, 0x508);
 OFFSET_CHECK(AvatarRoamFlea, anchor, 0x1A8);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void AvatarRoamFlea::BeginStep(F32 dt) {}
+inline void AvatarRoamFlea::Step(F32 dt) {}
+inline void AvatarRoamFlea::EndStep(F32 dt) {}
+#endif
 
 // Free look through the scope.
 class AvatarRoamTelescope : public AvatarRoamState {
@@ -1796,6 +1860,19 @@ public:
     void ComputeControl() asm("AvatarModeRoam__ComputeControl");
 };
 SIZE_CHECK(AvatarModeRoam, 0x2A7C);
+#ifdef UNIT_COPIES       // see game/unit.h
+extern "C" inline void ScriptThunk_JumpLaunch(ts_Actor* ts, int thread, AvatarModeRoam* mode) { JumpLaunch(mode); }
+extern "C" inline void ScriptThunk_MidAirDashLaunch(ts_Actor* ts, int thread, AvatarModeRoam* mode) { MidAirDashLaunch(mode); }
+extern "C" inline void ScriptThunk_VariableHeightJump(ts_Actor* ts, int thread, AvatarModeRoam* mode) { VariableHeightJump(mode, thread); }
+extern "C" inline void ScriptThunk_Footprint(ts_Actor* ts, int thread, AvatarModeRoam* mode) { Footprint(mode); }
+extern "C" inline void ScriptThunk_RollParticle(ts_Actor* ts, int thread, AvatarModeRoam* mode) { RollParticle(mode); }
+extern "C" inline void ScriptThunk_SlideParticle(ts_Actor* ts, int thread, AvatarModeRoam* mode) { SlideParticle(mode); }
+extern "C" inline void ScriptThunk_LandParticle(ts_Actor* ts, int thread, AvatarModeRoam* mode) { LandParticle(mode); }
+extern "C" inline void ScriptThunk_TestFootprint(ts_Actor* ts, int thread, AvatarModeRoam* mode) { TestFootprint(mode); }
+extern "C" inline void ScriptThunk_HitTripWire(ts_Actor* ts, int thread, AvatarModeRoam* mode) { HitTripWire(mode); }
+extern "C" inline void ScriptThunk_SetZVel(ts_Actor* ts, int thread, AvatarModeRoam* mode) { SetZVel(mode); }
+extern "C" inline void ScriptThunk_SetYVel(ts_Actor* ts, int thread, AvatarModeRoam* mode) { SetYVel(mode); }
+#endif
 
 // Flying in the updraft of a fan.
 class AvatarUpdraftFan : public AvatarUpdraftState {
@@ -1839,6 +1916,10 @@ public:
     void On_8011E8AC() asm("AvatarUpdraftFan__OnThrustEnd");
 };
 SIZE_CHECK(AvatarUpdraftFan, 0x1AC);
+#ifdef UNIT_COPIES       // see game/unit.h
+// The player may pitch the follow camera while the avatar flies.
+inline int AvatarUpdraftFan::AllowsCameraPitch() { return 1; }
+#endif
 
 // Flying in a fixed arena, a copy of AvatarUpdraftFan with its own limits.
 class AvatarArenaUpdraft : public AvatarUpdraftState {
@@ -1886,6 +1967,9 @@ public:
     void On_8017B558() asm("AvatarArenaUpdraft__IgnoreInput");
 };
 SIZE_CHECK(AvatarArenaUpdraft, 0x1C0);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline int AvatarArenaUpdraft::AllowsCameraPitch() { return 1; }
+#endif
 
 // Updraft that carries the avatar, the value of CAvatar::updraft.
 struct AvatarUpdraft {
@@ -1953,6 +2037,9 @@ public:
     void ComputeUpdraft() asm("AvatarModeUpdraft__ComputeUpdraft");
 };
 SIZE_CHECK(AvatarModeUpdraft, 0x71C);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void AvatarModeUpdraft::Appear() {}
+#endif
 
 // Water depths and constants of the swimming body, one set per form. The names are those of the settings without the
 // prefix (Swim, JujuSwim, FrogSwim).
@@ -2125,6 +2212,11 @@ public:
     void CompleteDive() asm("CompleteDive");
 };
 SIZE_CHECK(AvatarSwimSubmerged, 0x1E4);
+#ifdef UNIT_COPIES       // see game/unit.h
+// Input handlers: the swim button was pressed, or released. swimHeld says that it is down, a stroke then goes on with a kick.
+extern "C" inline void AvatarSwimSubmerged__OnSwimPressed(AvatarSwimSubmerged* self) { self->swimHeld = 1; }
+extern "C" inline void AvatarSwimSubmerged__OnSwimReleased(AvatarSwimSubmerged* self) { self->swimHeld = 0; }
+#endif
 
 // Mode 7, in the water.
 class AvatarModeSwim : public AvatarMode {
@@ -2188,6 +2280,10 @@ public:
     void ComputeWater() asm("AvatarModeSwim__ComputeWater");
 };
 SIZE_CHECK(AvatarModeSwim, 0x604);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void AvatarModeSwim::Appear() {}
+inline void AvatarModeSwim::UpdateAppear() {}
+#endif
 
 // Base of the states on a mount or in a vehicle.
 class AvatarMountState : public AvatarState {
@@ -2343,6 +2439,10 @@ public:
     void ComputeMountShape() asm("AvatarModeMount__ComputeMountShape");
 };
 SIZE_CHECK(AvatarModeMount, 0x544);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void AvatarModeMount::Appear() {}
+inline void AvatarModeMount::UpdateAppear() {}
+#endif
 
 // Mode 2, scripted interactions.
 class AvatarModeInteract : public AvatarMode {
@@ -2374,6 +2474,10 @@ public:
 };
 SIZE_CHECK(AvatarModeInteract, 0x284);
 OFFSET_CHECK(AvatarModeInteract, goal, 0x24C);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void AvatarModeInteract::Appear() {}
+inline void AvatarModeInteract::UpdateAppear() {}
+#endif
 
 // Mode 1. Its state does nothing.
 class AvatarIdleMode : public AvatarMode {
@@ -2387,10 +2491,19 @@ public:
     virtual void UpdateAppear();                                          // slot 5, 0x801829F8
     virtual int WantsControl();                                             // slot 6, 0x801829FC
     virtual AvatarState* Begin();                                           // slot 7, 0x8011E76C
+#ifndef WHOLE_UNIT
     virtual void End();                                                     // slot 8, 0x801825B0
+#endif
     virtual AvatarState* Continue();                                        // slot 9, 0x80182A04
 };
 SIZE_CHECK(AvatarIdleMode, 0x14);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void AvatarIdleMode::Place(Vec3f* pos, float heading) {}
+inline void AvatarIdleMode::Appear() {}
+inline void AvatarIdleMode::UpdateAppear() {}
+inline int AvatarIdleMode::WantsControl() { return active; }
+inline AvatarState* AvatarIdleMode::Continue() { return &state; }
+#endif
 
 // Settings of one floating ride (descriptive name). The settings are called Kayak*, Float* and RR3*.
 struct AvatarFloatTuning {
@@ -2558,6 +2671,23 @@ public:
     void ComputeRiverDistance() asm("AvatarModeFloat__ComputeRiverDistance");
 };
 SIZE_CHECK(AvatarModeFloat, 0x558);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void AvatarModeFloat::ThinkStep() {}
+// Start of a step: the body takes over the place, rotation and velocity of the avatar. AvatarModeFloat__BeforeBodyStart does nothing.
+inline void AvatarModeFloat::BeginStep()
+{
+    AvatarModeFloat__BeforeBodyStart(this);
+    body.Start();
+}
+// Moves the body. AvatarModeFloat__AfterBodyStep does nothing.
+inline void AvatarModeFloat::Step(float dt)
+{
+    body.Step(dt);
+    AvatarModeFloat__AfterBodyStep(this);
+}
+inline void AvatarModeFloat::EndStep() {}
+inline void AvatarModeFloat::AfterSteps() {}
+#endif
 
 // Hanging on a ledge.
 class AvatarLedgeState : public AvatarState {
@@ -2599,6 +2729,10 @@ public:
 };
 SIZE_CHECK(AvatarLedgeState, 0x180);
 OFFSET_CHECK(AvatarLedgeState, inputs, 0x54);
+#ifdef UNIT_COPIES       // see game/unit.h
+extern "C" inline void ScriptThunk_LedgeGravity(ts_Actor* ts, int thread, AvatarLedgeState* state) { LedgeGravity(state); }
+extern "C" inline void ScriptThunk_SetLedgeCriteriaGround(ts_Actor* ts, int thread, AvatarLedgeState* state) { SetLedgeCriteriaGround(state); }
+#endif
 
 // Mode 10, on a ledge.
 class AvatarModeLedge : public AvatarMode {
@@ -2623,6 +2757,11 @@ public:
     virtual int Save(void* data, int save);                                 // slot 13, 0x80128E98
 };
 SIZE_CHECK(AvatarModeLedge, 0x194);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void AvatarModeLedge::TuningChanged() {}
+inline void AvatarModeLedge::Appear() {}
+inline void AvatarModeLedge::UpdateAppear() {}
+#endif
 
 #include "game/avatar_weapons.h"
 
@@ -2646,6 +2785,11 @@ public:
     virtual void OnFirstChange();                             // 0x8014A710
 };
 SIZE_CHECK(AvatarSurfaceRecord, 0x30);
+#ifdef UNIT_COPIES       // see game/unit.h
+// Type name and version of the records in tables\AvaSurf.tbd.
+inline const char* AvatarSurfaceRecord::GetTypeName() { return AvatarSurfaceTypeName(); }
+inline int AvatarSurfaceRecord::GetVersion() { return 1; }
+#endif
 
 // Counts the tricks of the snowboard rider and shows them (descriptive name).
 struct AvatarTrickTracker {
@@ -2816,6 +2960,9 @@ public:
 };
 SIZE_CHECK(AvatarBoardState, 0xD04);
 OFFSET_CHECK(AvatarBoardState, groundPoints, 0xC4C);
+#ifdef UNIT_COPIES       // see game/unit.h
+extern "C" inline void ScriptThunk_BoardJumpLaunch(ts_Actor* ts, int thread, AvatarBoardState* state) { BoardJumpLaunch(state); }
+#endif
 
 // Mode 3, on the snowboard.
 class AvatarModeBoard : public AvatarMode {
@@ -2841,6 +2988,10 @@ public:
     virtual int Save(void* data, int save);                                 // slot 13, 0x80177AD0
 };
 SIZE_CHECK(AvatarModeBoard, 0xD18);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void AvatarModeBoard::TuningChanged() {}
+inline AvatarState* AvatarModeBoard::Continue() { return state; }
+#endif
 
 // CAvatar::tripFlags (descriptive names).
 enum AvatarTripFlags {

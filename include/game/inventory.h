@@ -123,6 +123,10 @@ struct AvatarInventory {
     S32 scrollHintShown;                // 0x214
     S32 powersAllowed;                  // 0x218, off in levels without the HUD
     GP(CAvatar) avatar;                 // 0x21C
+
+#ifdef UNIT_COPIES
+    float GetAmount(int item);          // 0x80182684
+#endif
     // vtable pointer at 0x220
 
     AvatarInventory();                                  // 0x8011A688, the destructor AvatarInventory__dtor is not virtual
@@ -141,5 +145,10 @@ struct AvatarInventory {
 SIZE_CHECK(AvatarInventory, 0x224);
 OFFSET_CHECK(AvatarInventory, rowB, 0x18C);
 OFFSET_CHECK(AvatarInventory, marker, 0x1F8);
+#ifdef UNIT_COPIES       // see game/unit.h
+// How much of an item the avatar has. The files call the first one, which calls the copy of the second.
+extern "C" inline float AvatarInventory__GetAmount(AvatarInventory* self, int item) { return self->GetAmount(item); }
+inline float AvatarInventory::GetAmount(int item) { return slots[item].amount; }
+#endif
 
 #endif

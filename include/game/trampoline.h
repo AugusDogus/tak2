@@ -104,5 +104,19 @@ SIZE_CHECK(CTrampoline, 0x500);
 OFFSET_CHECK(CTrampoline, frame, 0x430);
 OFFSET_CHECK(CTrampoline, worldFrame, 0x478);
 OFFSET_CHECK(CTrampoline, riders, 0x4D8);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline CTrampoline::~CTrampoline() {}
+// World to local.
+inline Vec3f CTrampoline::WorldToLocalPoint(const Vec3f& point) { return worldFrame * (point - worldAnchor); }
+// Local to world.
+inline Vec3f CTrampoline::LocalToWorldPoint(const Vec3f& point) { return worldAnchor + point * worldFrame; }
+inline Vec3f CTrampoline::WorldToLocalDir(const Vec3f& dir) { return worldFrame * dir; }
+inline Vec3f CTrampoline::LocalToWorldDir(const Vec3f& dir) { return dir * worldFrame; }
+// Velocity at a point of the world: that of the platform and of its turning.
+inline Vec3f CTrampoline::GetPointVelocity(const Vec3f& point)
+{
+    return worldVelocity + Cross(worldAnchor - point, angVel * rot);
+}
+#endif
 
 #endif

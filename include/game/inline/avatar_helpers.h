@@ -10,7 +10,9 @@
 #include "game/engine.h"
 #include "math/geom.h"
 #include "game/camera.h"
+#ifndef UNIT_COPIES       // the unit game includes it in its place
 #include "game/devices.h"
+#endif
 #include "game/events.h"
 #include "game/floater.h"
 #include "game/pickups.h"

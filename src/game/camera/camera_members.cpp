@@ -1,10 +1,9 @@
 // Destructors of the cameras of the game, and small members of their classes.
 #include "game/functions.h"
 #include "game/camera.h"
-#include "game/unit.h"
 #include "game/world.h"
 
-#ifndef WHOLE_UNIT      // there the compiler writes them
+#ifndef WHOLE_UNIT       // there they are inline in the headers, or the compiler makes them
 inline FreeCamera::~FreeCamera() { gNextFreeCameraPort = 0; }
 
 // Body of the destructors without work of their own.
@@ -44,6 +43,6 @@ extern "C" void BoardCamera__dtor(BoardCamera* self, int flags) { Destroy(self, 
 extern "C" void FCB_Behavior__Start(FCB_Behavior* self) {}
 
 void FCB_MassMovement::Start() { ZeroVec(vel); }
-#endif
 
-UNIT_INLINE OrbitCamera* CWorld::GetOrbitCamera(int player) { return &orbitCameras[player]; }
+OrbitCamera* CWorld::GetOrbitCamera(int player) { return &orbitCameras[player]; }
+#endif

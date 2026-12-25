@@ -253,6 +253,9 @@ OFFSET_CHECK(CWorld, hud, 0x388C);
 OFFSET_CHECK(CWorld, plantSounds, 0x38A4);
 OFFSET_CHECK(CWorld, surfaceHot, 0x38E0);
 OFFSET_CHECK(CWorld, fadeInFrame, 0x3910);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline OrbitCamera* CWorld::GetOrbitCamera(int player) { return &orbitCameras[player]; }
+#endif
 
 extern "C" {
 extern GP(CWorld) gWorld;

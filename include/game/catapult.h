@@ -40,6 +40,23 @@ struct CatapultPair {
     void Clear() { unk_04 = 0; }
 };
 
+// A wheel and the bone that shows it (descriptive name).
+struct WheelSlot {
+    GP(Bone) bone;
+    Wheel wheel; // 0x04
+
+    // 0x80184254, the constructor of the compiler
+};
+SIZE_CHECK(WheelSlot, 0x8AC);
+
+// The two wheels of an axle; the catapult has two axles at 0x5C0 (descriptive name).
+struct Axle {
+    F32 wheelRadius;
+    S32 unk_0004;
+    WheelSlot side[2]; // 0x08
+};
+SIZE_CHECK(Axle, 0x1160);
+
 // The drivable catapult. Name from the script function Catapult__Create.
 class CCatapult : public CRigidBody, public EventHandler, public PathFollower {
 public:
@@ -156,5 +173,11 @@ OFFSET_CHECK(CCatapult, pieces, 0x2B40);
 OFFSET_CHECK(CCatapult, dirtSurface, 0x2B58);
 OFFSET_CHECK(CCatapult, rider, 0x2BBC);
 OFFSET_CHECK(CCatapult, grounded, 0x2C08);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline ActorInterface* CCatapult::GetIgnoredInterface() { return 0; }
+// Declared with a result, but returns none.
+inline CActor* CCatapult::GetActor() {}
+inline void CCatapult::Catapult_v49() {}
+#endif
 
 #endif

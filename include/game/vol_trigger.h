@@ -76,6 +76,10 @@ OFFSET_CHECK(CVolTrigger, action, 0x414);
 OFFSET_CHECK(CVolTrigger, topPosition, 0x42C);
 OFFSET_CHECK(CVolTrigger, maxUpdraft, 0x450);
 OFFSET_CHECK(CVolTrigger, topHeight, 0x470);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void CVolTrigger::UpdateModel() { forceFirstFrame = 0; }
+inline int CVolTrigger::GetCollisionUse() { return 0; }
+#endif
 
 extern "C" {
 extern VolTriggerActionName kVolTriggerActions[];     // the last row has action 0

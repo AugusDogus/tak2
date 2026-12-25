@@ -2,13 +2,13 @@
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/script.h"
-#include "game/unit.h"
 
+#ifndef WHOLE_UNIT       // there they are inline in the headers
 // All functions of the avatar take the avatar and the script thread, though some have no use for the thread.
 typedef void (*AvatarScriptFn)(CAvatar* avatar, int thread);
 
 #define SCRIPT_THUNK(name) \
-    UNIT_INLINE void ScriptThunk_##name(ts_Actor* ts, int thread, CAvatar* avatar) { ((AvatarScriptFn)name)(avatar, thread); }
+    void ScriptThunk_##name(ts_Actor* ts, int thread, CAvatar* avatar) { ((AvatarScriptFn)name)(avatar, thread); }
 
 extern "C" {
 SCRIPT_THUNK(SetAnimationRate)
@@ -29,3 +29,4 @@ SCRIPT_THUNK(AvatarAdjustHealth)
 SCRIPT_THUNK(AvatarOnSurface)
 SCRIPT_THUNK(AvatarCheckCamNoY)
 }
+#endif

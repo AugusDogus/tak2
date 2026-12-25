@@ -162,6 +162,13 @@ OFFSET_CHECK(CPickup, emitter, 0x5EC);
 OFFSET_CHECK(CPickup, id, 0x600);
 OFFSET_CHECK(CPickup, thrower, 0x618);
 OFFSET_CHECK(CPickup, lifeLeft, 0x634);
+#ifdef UNIT_COPIES       // see game/unit.h
+inline void CPickup::Hide(int hide)
+{
+    CActor__Hide(this, hide);
+    CSimple__UpdateCollisionMask(this);
+}
+#endif
 
 extern "C" {
 extern const PickupType kPickupTable[];     // the pickup table, 54 rows, the last is "none"

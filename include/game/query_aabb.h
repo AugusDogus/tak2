@@ -5,6 +5,10 @@
 #include "game/collision.h"
 #include "game/query_base.h"
 
+#ifdef UNIT_COPIES       // see game/unit.h; the copy of the function in this header comes first
+#include "game/inline/cast_segment.h"
+#endif
+
 // Entities in an axis-aligned box. Type string "Aabb", vtable 0x80368728.
 class CQueryAabb : public CQuery {
 public:
@@ -18,5 +22,16 @@ public:
     virtual const char* GetTypeName();                                  // 0x80183DEC
 };
 SIZE_CHECK(CQueryAabb, 0x78);
+#ifdef UNIT_COPIES
+// The volume in which entities are looked for is the box itself.
+inline int CQueryAabb::GetStageVolume(StageVolume* out)
+{
+    out->kind = StageVolume::kBox;
+    out->box.lo = box.Lo();
+    out->box.hi = box.Hi();
+    return 1;
+}
+inline const char* CQueryAabb::GetTypeName() { return "Aabb"; }
+#endif
 
 #endif
