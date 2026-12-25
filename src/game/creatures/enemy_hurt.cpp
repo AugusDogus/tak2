@@ -27,8 +27,6 @@ enum {
     kPufferKnockedDown = 1
 };
 
-extern "C" void AimAtRef(CEnemy* self, const Vec3f& point) asm("CEnemy__AimAt");    // the code of CEnemy__HurtWarrior changes with a copy of the point
-
 static inline void ThrowPieces(CEnemy* self, int count) { CEnemy__ThrowMiniPickups(self, count, &self->hit.point, &self->hit.normal); }
 
 // The damage of a hit, for the enemies that react to every hit alike.
@@ -383,7 +381,6 @@ void CEnemy__HurtAngler(CEnemy* self) {
 // which hurts the target if that is near, and the last of the enemies that it carries is thrown off.
 void CEnemy__HurtWarrior(CEnemy* self) {
     Vec3f unused;                   // not used, only takes room in the stack frame
-    Vec3f v;
     if (self->busy) {
         self->turnAbsolute = 1;
         self->wantedYaw = self->targetYaw;
@@ -393,12 +390,12 @@ void CEnemy__HurtWarrior(CEnemy* self) {
     switch (self->statePhase) {
     case kStepHit:
         Sfx__Play3DAtPos("warrior_hit_voice", &self->CActor::pos, 0);
-        v = self->hit.from;
-        AimAtRef(self, v);
+        CEnemy__AimAt(self, self->hit.from);
         if (self->prevState != ENEMY_STATE_HURT) {
             CActor__StartAnimation(self, 0x1100, 1, 0, 0);
         } else {
             self->gravity = -15.0f;
+            Vec3f v;
             ZeroVec(v);
             SetY(v, 3.0f);
             SetVel(self, v);
@@ -439,6 +436,7 @@ void CEnemy__HurtWarrior(CEnemy* self) {
         break;
     case kStepFlinch:
         if (self->prevState == ENEMY_STATE_HURT) {
+            Vec3f v;
             ZeroVec(v);
             SetZ(v, -0.5f);
             v = v * self->Rot();
