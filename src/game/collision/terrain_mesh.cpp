@@ -6,8 +6,6 @@
 #include "game/inline/collision_pairs.h"
 #include "game/pool.h"
 
-extern "C" void DebugDraw__Line(const Vec3f* a, const Vec3f* b, int color) asm("DebugDraw__Line_801BDA74");
-
 extern "C" {
 // The combinations of three edge signs that mean inside, for Triangle__IsInsideFromEdgeSigns: one bit for each. Either no sign is
 // negative or none is positive.
@@ -58,7 +56,6 @@ static inline void Delete(PooledArray<Segment>* array)
 }
 static inline int Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 
-extern "C" {
 // An empty part.
 TerrainMeshPart* TerrainMeshPart__Construct(TerrainMeshPart* self)
 {
@@ -129,14 +126,12 @@ TerrainMesh* TerrainMesh__Construct(TerrainMesh* self, U32* layers, U32* sizes, 
     }
     return self;
 }
-}
 
 TerrainMesh::~TerrainMesh()
 {
     for (int i = 0; i < count; i++) TerrainMeshPart__Destroy(&parts[i]);
 }
 
-extern "C" {
 // Starts an empty list of edges.
 void MeshShape__BeginHitEdges(MeshShape* mesh, MarkPool* pool, HitEdges* out)
 {
@@ -174,7 +169,7 @@ int MeshShape__AddHitEdge(MeshShape* mesh, const Vec3f* a, const Vec3f* b, HitEd
     if (!edge) return 0;
     edge->a = *a;
     edge->b = *b;
-    DebugDraw__Line(a, b, 1);
+    DebugDraw__Line_801BDA74(*a, *b, kDebugGreen);
     return 1;
 }
 
@@ -229,9 +224,9 @@ void MeshShape__DebugDrawTriangles(MeshShape* mesh)
     for (unsigned i = 0; i < mesh->suspectCount; i++) {
         TerrainTriangle* t = mesh->suspects[i].triangle;
         unsigned faults = mesh->suspects[i].faults;
-        DebugDraw__Line(&t->P0(), &t->P1(), kEdgeColors[(faults >> 2) & 3]);
-        DebugDraw__Line(&t->P1(), &t->P2(), kEdgeColors[(faults >> 4) & 3]);
-        DebugDraw__Line(&t->P2(), &t->P0(), kEdgeColors[(faults >> 6) & 3]);
+        DebugDraw__Line_801BDA74(t->P0(), t->P1(), kEdgeColors[(faults >> 2) & 3]);
+        DebugDraw__Line_801BDA74(t->P1(), t->P2(), kEdgeColors[(faults >> 4) & 3]);
+        DebugDraw__Line_801BDA74(t->P2(), t->P0(), kEdgeColors[(faults >> 6) & 3]);
         Vec3f center = (t->P0() + t->P1() + t->P2()) * (1.0f / 3.0f);
         Vec3f normal = t->Normal();
         DebugDraw__Vector(center, normal, kNormalColors[faults & 3], 0.75f);
@@ -300,5 +295,4 @@ int TerrainMesh__UnregisterPart(unsigned char slot)
     gPartCorners[slot] = 0;
     gPartColors[slot] = 0;
     return 1;
-}
 }

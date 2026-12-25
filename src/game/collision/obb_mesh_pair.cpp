@@ -183,7 +183,6 @@ ObbMeshPair::~ObbMeshPair()
     Delete(touching);
 }
 
-extern "C" {
 const U32 kObbMeshTested = CollisionPair::kDoneTest;
 extern const U32 kObbMeshNormalSum, kObbMeshBit2;
 const U32 kObbMeshNormalSum = ObbMeshPair::kDoneNormalSum;
@@ -192,36 +191,36 @@ const U32 kObbMeshCrossings = ObbMeshPair::kDoneCrossings;
 const U32 kObbMeshInner = ObbMeshPair::kDoneInner;
 
 // Collects the triangles that touch the box, with their normal and corners in its frame, and makes room for the contact points.
-int ObbMeshPair__Test(ObbMeshPair* self)
+int ObbMeshPair::Test()
 {
-    self->done |= ObbMeshPair::kDoneTest;
-    DeletePoints(self);
-    SetBounds(self);
-    if (BeginFaces(self->touching, self->pool)) {
-        if (self->walk.First(self->mesh)) {
+    done |= ObbMeshPair::kDoneTest;
+    DeletePoints(this);
+    SetBounds(this);
+    if (BeginFaces(touching, pool)) {
+        if (walk.First(mesh)) {
             for (;;) {
-                TerrainTriangle* t = self->walk.Next();
+                TerrainTriangle* t = walk.Next();
                 if (!t) break;
                 Vec3f normal, p0, p1, p2;
                 Vec3f& n = normal;
-                if (TouchesTriangle(self->box, t->Normal(), t->P0(), t->P1(), t->P2(), n, p0, p1, p2)) {
-                    MeshFace* face = AddFace(self->touching);
+                if (TouchesTriangle(box, t->Normal(), t->P0(), t->P1(), t->P2(), n, p0, p1, p2)) {
+                    MeshFace* face = AddFace(touching);
                     if (face) Set(face, t, n, p0, p1, p2);
                 }
             }
         }
     }
-    EndFaces(self->touching);
-    int n = self->touching.Count();
+    EndFaces(touching);
+    int n = touching.Count();
     if (n > 0) {
-        self->hit = 1;
+        hit = 1;
         n *= 3;
-        self->crossings = NewArray((PooledArray<Vec3f>*)0, self->pool);
-        if (self->crossings) self->crossings->Reserve(n * 2);
-        self->inner = NewArray((PooledArray<Vec3f>*)0, self->pool);
-        if (self->inner) self->inner->Reserve(n);
+        crossings = NewArray((PooledArray<Vec3f>*)0, pool);
+        if (crossings) crossings->Reserve(n * 2);
+        inner = NewArray((PooledArray<Vec3f>*)0, pool);
+        if (inner) inner->Reserve(n);
     } else {
-        self->hit = 0;
+        hit = 0;
     }
     // The original returns nothing here.
 }
@@ -231,7 +230,7 @@ const Vec3f* ObbMeshPair__GetNormalSum(ObbMeshPair* self)
 {
     int done = self->done;
     if ((done & ObbMeshPair::kDoneNormalSum) == 0) {
-        if ((done & ObbMeshPair::kDoneTest) == 0) ObbMeshPair__Test(self);
+        if ((done & ObbMeshPair::kDoneTest) == 0) self->Test();
         ObbMeshPair__ComputeNormalSum(self);
     }
     return &self->normalSum;
@@ -267,7 +266,7 @@ void ObbMeshPair__Dropped2(ObbMeshPair* self, Vec3f* normal)
 // Sets the cursor before the first contact point; 0 if no triangle touches the box.
 int ObbMeshPair__FirstContactPoint(ObbMeshPair* self, ContactCursor* cursor)
 {
-    if ((self->done & ObbMeshPair::kDoneTest) == 0) ObbMeshPair__Test(self);
+    if ((self->done & ObbMeshPair::kDoneTest) == 0) self->Test();
     if (self->touching.Count() <= 0) return 0;
     cursor->face = 0;
     cursor->corner = 0;
@@ -303,7 +302,7 @@ int ObbMeshPair__NextContactPoint(ObbMeshPair* self, ContactCursor* cursor, Terr
 void ObbMeshPair__CollectCrossings(ObbMeshPair* self)
 {
     self->done |= ObbMeshPair::kDoneCrossings;
-    if ((self->done & ObbMeshPair::kDoneTest) == 0) ObbMeshPair__Test(self);
+    if ((self->done & ObbMeshPair::kDoneTest) == 0) self->Test();
     if (!self->crossings) return;
     if (!MeshFaces__BuildVertices(&self->touching)) return;
     if (!MeshFaces__BuildEdges(&self->touching)) return;
@@ -354,7 +353,7 @@ int ObbMeshPair__Dropped4(ObbMeshPair* self, const Vec3f* a, const Vec3f* b)
 void ObbMeshPair__CollectInnerVertices(ObbMeshPair* self)
 {
     self->done |= ObbMeshPair::kDoneInner;
-    if ((self->done & ObbMeshPair::kDoneTest) == 0) ObbMeshPair__Test(self);
+    if ((self->done & ObbMeshPair::kDoneTest) == 0) self->Test();
     if (!self->inner) return;
     if (!MeshFaces__BuildVertices(&self->touching)) return;
     int n = VertexCount(self->touching);
@@ -369,9 +368,8 @@ void ObbMeshPair__CollectInnerVertices(ObbMeshPair* self)
 }
 
 // Draws the edges of the touching triangles.
-void ObbMeshPair__DebugDraw(ObbMeshPair* self)
+void ObbMeshPair::DebugDraw()
 {
-    if ((self->done & ObbMeshPair::kDoneTest) == 0) ObbMeshPair__Test(self);
-    MeshFaces__DebugDrawEdges(&self->touching, 1);
-}
+    if ((done & ObbMeshPair::kDoneTest) == 0) Test();
+    MeshFaces__DebugDrawEdges(&touching, 1);
 }

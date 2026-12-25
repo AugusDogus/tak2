@@ -53,7 +53,6 @@ static inline bool ClipRay(const RectXZ& r, const Vec3f& start, const Vec3f& dir
 
 TerrainQuadtree::~TerrainQuadtree() {}
 
-extern "C" {
 // Loads the quadtrees of a level file; 0 if it has none.
 TerrainQuadtree* TerrainQuadtree__Load(DatabaseFile* file, U32* layers)
 {
@@ -208,5 +207,4 @@ void StaticBox__Load(StaticBox* box)
 void CollisionShape__DebugDraw(CollisionShape* shape, int color)
 {
     if (shape->type == kShapeObb) OrientedBox__DebugDraw((ObbShape*)shape, color);
-}
 }

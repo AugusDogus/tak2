@@ -3,7 +3,6 @@
 #include "game/collision.h"
 #include "game/inline/collision_pairs.h"
 
-extern "C" {
 // Constructor of TriangleRange.
 TriangleRange* TriangleRange__ctor(TriangleRange* self)
 {
@@ -39,7 +38,6 @@ void Rect__ExpandToSquare(RectXZ* self)
         self->maxX = maxX + d;
     }
 }
-}
 
 // Not in retail: whether a point is in a triangle, seen along one axis or another. The functions after it are inline, but defined behind
 // their caller, so that the unit gets copies of them with their constants, which retail has. What the code did is a guess.
@@ -54,7 +52,7 @@ struct TriangleSides {
         return Triangle__EdgeSign((bx - ax) * (y - by) - (by - ay) * (x - bx));
     }
 };
-extern "C" int Triangle__Dropped1(int axis, const Vec3f* a, const Vec3f* b, const Vec3f* c, const Vec3f* p, const Vec3f* direction)
+int Triangle__Dropped1(int axis, const Vec3f* a, const Vec3f* b, const Vec3f* c, const Vec3f* p, const Vec3f* direction)
 {
     if (!TriangleSides::Faces(*a, *b, *c, *direction)) return 0;
     switch (axis) {

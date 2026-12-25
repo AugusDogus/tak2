@@ -3,7 +3,6 @@
 #include "game/functions.h"
 #include "game/collision.h"
 
-extern "C" {
 int TerrainTriangle__Dropped1(const TerrainTriangle* t);
 int TerrainTriangle__Dropped2(const TerrainTriangle* t);
 int TerrainTriangle__Dropped3(const TerrainTriangle* t, const TerrainTriangle* other, int edge);
@@ -59,5 +58,4 @@ int TerrainTriangle__Dropped3(const TerrainTriangle* t, const TerrainTriangle* o
         if (a[edge] == b[(i + 1) % 3] && a[next] == b[i]) return 1;
     }
     return 0;
-}
 }

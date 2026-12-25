@@ -63,16 +63,15 @@ static inline bool TouchesTriangle(const Aabb& box, const Vec3f& p0, const Vec3f
     return true;
 }
 
-extern "C" {
 // Separating axis test of the two boxes, done once: the axes of the first box, of the second, then their cross products.
-int AabbObbPair__Test(AabbObbPair* self)
+int AabbObbPair::Test()
 {
-    if (self->done & CollisionPair::kDoneTest) return self->hit;
-    self->done |= CollisionPair::kDoneTest;
-    self->hit = 0;
-    const Aabb* box = &self->aabb->box;
+    if (done & CollisionPair::kDoneTest) return hit;
+    done |= CollisionPair::kDoneTest;
+    hit = 0;
+    const Aabb* box = &aabb->box;
     Vec3f half = (box->hi - box->Lo()) * 0.5f;
-    const ObbShape* obb = self->obb;
+    const ObbShape* obb = this->obb;
     const Mtx33& R = *obb->rot;
     Vec3f t = *obb->pos - (box->hi + box->lo) * 0.5f;
     const Vec3f& a = half;  // the code needs both names
@@ -102,10 +101,8 @@ int AabbObbPair__Test(AabbObbPair* self)
     if (half.x * A.m[1] + a.y * A.m[0] + e.y * A.m[8] + e.z * A.m[5] < __builtin_fabsf(t.y * R.m[0] - t.x * R.m[1])) return 0;
     if (half.x * A.m[4] + a.y * A.m[3] + e.x * A.m[8] + e.z * A.m[2] < __builtin_fabsf(t.y * R.m[3] - t.x * R.m[4])) return 0;
     if (half.x * A.m[7] + a.y * A.m[6] + e.x * A.m[5] + e.y * A.m[2] < __builtin_fabsf(t.y * R.m[6] - t.x * R.m[7])) return 0;
-    self->hit = 1;
+    hit = 1;
     return 1;
-}
-
 }
 
 AabbMeshPair::~AabbMeshPair()
@@ -114,34 +111,32 @@ AabbMeshPair::~AabbMeshPair()
     Delete(touching);
 }
 
-extern "C" {
 // Collects the triangles of the meshes that touch the box.
-void AabbMeshPair__Test(AabbMeshPair* self)
+void AabbMeshPair::Test()
 {
-    self->done |= CollisionPair::kDoneTest;
-    self->walk.parts.walk.box.Set(self->box->box.lo, self->box->box.hi);
-    if (BeginFaces(self->touching, self->pool)) {
-        if (self->walk.First(self->mesh)) {
-            while (TerrainTriangle* t = self->walk.Next()) {
+    done |= CollisionPair::kDoneTest;
+    walk.parts.walk.box.Set(box->box.lo, box->box.hi);
+    if (BeginFaces(touching, pool)) {
+        if (walk.First(mesh)) {
+            while (TerrainTriangle* t = walk.Next()) {
                 Vec3f n = t->Normal();
-                if (TouchesTriangle(self->box->box, t->P0(), t->P1(), t->P2(), n)) {
-                    MeshFace* face = AddFace(self->touching);
+                if (TouchesTriangle(box->box, t->P0(), t->P1(), t->P2(), n)) {
+                    MeshFace* face = AddFace(touching);
                     if (face) face->triangle = t;
                 }
             }
         }
     }
-    EndFaces(self->touching);
-    self->hit = self->touching.Count() > 0;
+    EndFaces(touching);
+    hit = touching.Count() > 0;
 }
 
 // Debug display: tests the box if that has not been done and draws the edges of the triangles it touches.
-void AabbMeshPair__DebugDraw(AabbMeshPair* self)
+void AabbMeshPair::DebugDraw()
 {
-    if (self->done & CollisionPair::kDoneTest) {  // the inverted test gives other code
+    if (done & CollisionPair::kDoneTest) {  // the inverted test gives other code
     } else {
-        AabbMeshPair__Test(self);
+        Test();
     }
-    MeshFaces__DebugDrawEdges(&self->touching, 1);
-}
+    MeshFaces__DebugDrawEdges(&touching, 1);
 }

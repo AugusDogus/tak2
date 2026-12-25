@@ -11,7 +11,7 @@
 static inline int Test(RayMeshPair* pair) { return pair->Test(); }
 static inline int Test(RayObbPair* pair)
 {
-    if (!(pair->done & kRayObbTested)) RayObbPair__Test(pair);
+    if (!(pair->done & kRayObbTested)) pair->Test();
     return pair->hit;
 }
 static inline int Test(ObbMeshPair* pair)
@@ -22,12 +22,12 @@ static inline int Test(ObbMeshPair* pair)
 static inline int Test(ObbObbPair* pair) { return pair->Test(); }
 static inline int Test(RayAabbPair* pair)
 {
-    if (!(pair->done & kRayAabbTested)) RayAabbPair__Test(pair);
+    if (!(pair->done & kRayAabbTested)) pair->Test();
     return pair->hit;
 }
 static inline int Test(AabbMeshPair* pair)
 {
-    if (!(pair->done & kAabbMeshTested)) AabbMeshPair__Test(pair);
+    if (!(pair->done & kAabbMeshTested)) pair->Test();
     return pair->hit;
 }
 static inline int Test(AabbObbPair* pair) { return pair->Test(); }
@@ -40,12 +40,12 @@ static inline int Test(AabbAabbPair* pair)
 }
 static inline int Test(RaySpherePair* pair)
 {
-    if (!(pair->done & kRaySphereTested)) RaySpherePair__Test(pair);
+    if (!(pair->done & kRaySphereTested)) pair->Test();
     return pair->hit;
 }
 static inline int Test(SphereMeshPair* pair)
 {
-    if (!(pair->done & kSphereMeshTested)) SphereMeshPair__Test(pair);
+    if (!(pair->done & kSphereMeshTested)) pair->Test();
     return pair->hit;
 }
 static inline int Test(SphereObbPair* pair) { return pair->Test(); }
@@ -80,7 +80,7 @@ static inline bool CountsBack(const RayShape* ray, const F32& t) { return RaySha
 // Rays that hit both sides also hit a shape in which they start or end.
 static inline bool HitsBothSides(const RayShape* ray) { return (ray->flags & kRaySideMask) == kRayHitBoth; }
 
-// Dot and RayShape::HitPlane with one Ref more: the shared ones give other code in the loops of RayMeshPair__Test.
+// Dot and RayShape::HitPlane with one Ref more: the shared ones give other code in the loops of RayMeshPair::Test.
 static inline float LoopDot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Ref().Sum(); }
 static inline bool HitPlane(const RayShape* ray, const Vec3f& n, const Vec3f& p, F32* out)
 {

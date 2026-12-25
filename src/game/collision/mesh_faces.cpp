@@ -5,7 +5,6 @@
 
 static inline Vec3f Center(const TerrainTriangle* t) { return (t->P0() + t->P1() + t->P2()) * (1.0f / 3.0f); }
 
-extern "C" {
 // Fills in the vertices once; 0 if there is no list for them.
 int MeshFaces__BuildVertices(MeshFaces* self)
 {
@@ -111,5 +110,4 @@ Vec3f MeshFaces__FaceCenter(MeshFaces* self, int i)
 {
     Vec3f center = Center((*self->faces)[i].triangle);
     return center;
-}
 }

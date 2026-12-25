@@ -91,7 +91,6 @@ inline CCollisionMgr::CCollisionMgr(U32 layersOn) : terrain(&layers), statics(&l
 }
 inline CCollisionMgr::~CCollisionMgr() {}
 
-extern "C" {
 // The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants and strings. What the code
 // did is a guess, here and in the other files of this unit.
 void CCollisionMgr__Dropped1(char* path, const char* directory, const char* name)
@@ -196,5 +195,4 @@ void CCollisionMgr__ClearLayerCallback(CCollisionMgr* self)
 {
     self->onLayerChange = 0;
     self->onLayerChangeArg = 0;
-}
 }

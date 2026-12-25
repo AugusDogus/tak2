@@ -10,9 +10,9 @@ inline void CStageTerrain::DebugDraw(Contact* contact)
     for (Touch* touch = contact->touches; touch; touch = touch->next) {
         CollisionPair* pair = touch->pair;
         switch (pair->kind) {
-        case kPairRayMesh: RayMeshPair__DebugDraw((RayMeshPair*)pair); break;
-        case kPairObbMesh: ObbMeshPair__DebugDraw((ObbMeshPair*)pair); break;
-        case kPairAabbMesh: AabbMeshPair__DebugDraw((AabbMeshPair*)pair); break;
+        case kPairRayMesh: ((RayMeshPair*)pair)->DebugDraw(); break;
+        case kPairObbMesh: ((ObbMeshPair*)pair)->DebugDraw(); break;
+        case kPairAabbMesh: ((AabbMeshPair*)pair)->DebugDraw(); break;
         }
     }
 }

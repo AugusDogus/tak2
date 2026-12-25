@@ -113,7 +113,6 @@ static inline Touch* NewTouch(MarkPool* pool, CollisionShape* a, CollisionShape*
     return pool ? new (pool) Touch(pool, a, b, pair, ownsPair) : new Touch(pool, a, b, pair, ownsPair);
 }
 
-extern "C" {
 // Tests two entities. Returns their contact, or 0 if the masks exclude them or no shapes touch.
 Contact* CStageEntity__TestContact(CStageEntity* a, CStageEntity* b, MarkPool* pool)
 {
@@ -278,5 +277,4 @@ void Aabb__Dropped3(const Aabb* box, Vec3f* center, Vec3f* half)
 {
     *center = (box->lo + box->hi) * 0.5f;
     *half = box->hi - *center;
-}
 }

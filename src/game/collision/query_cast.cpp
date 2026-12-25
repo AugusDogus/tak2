@@ -108,7 +108,6 @@ static inline IgnoreList* NewIgnoreList(MarkPool* pool)
     return new IgnoreList(5);
 }
 
-extern "C" {
 // Tests the query against the actors near it, then against the static boxes and the terrain. Adds the contacts to the list.
 void CCollisionMgr__Cast(CCollisionMgr* self, PooledListChunk* out, MarkPool* pool, CStageEntity* query)
 {
@@ -370,5 +369,4 @@ IgnoreList* CQuery__MakeIgnoreList(MarkPool* pool, ...)
         return 0;
     }
     return list;
-}
 }

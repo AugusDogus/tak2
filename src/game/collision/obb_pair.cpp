@@ -92,7 +92,6 @@ static inline float RadiusShare(const ObbObbPair* pair)
 }
 static inline int Has(U32 v, U32 bit) { int r = 1; if (!(v & bit)) r = 0; return r; }
 
-extern "C" {
 // Sets the bounds and the radius; the frame stays as it is. box may be 0.
 ObbShape* OrientedBox__InitFromCenterExtents(ObbShape* self, const Aabb* box)
 {
@@ -164,13 +163,13 @@ int OrientedBox__Dropped3(const ObbShape* a, const ObbShape* b)
 
 // Tests the boxes once on their 15 separating axes: the axes of a, the axes of b and the cross products of both. Keeps the overlap on each
 // axis and, if the boxes touch, the frame of a relative to b.
-int ObbObbPair__Test(ObbObbPair* self)
+int ObbObbPair::Test()
 {
-    if (self->done & ObbObbPair::kDoneBoxes) return self->hit;
-    self->hit = 0;
-    self->done |= ObbObbPair::kDoneBoxes;
-    const ObbShape* a = self->a;
-    const ObbShape* b = self->b;
+    if (done & ObbObbPair::kDoneBoxes) return hit;
+    hit = 0;
+    done |= ObbObbPair::kDoneBoxes;
+    const ObbShape* a = this->a;
+    const ObbShape* b = this->b;
     Vec3f a0, a1, a2;
     a0 = a->rot->Right();
     a1 = a->rot->Up();
@@ -193,8 +192,8 @@ int ObbObbPair__Test(ObbObbPair* self)
     Q[0][2] = Abs(R[0][2]);
     t = Abs(T[0]);
     rb = B.x * Q[0][0] + B.y * Q[0][1] + B.z * Q[0][2];
-    self->depth[0] = A.x + rb - t;
-    if (self->depth[0] < 0.0f) return 0;
+    depth[0] = A.x + rb - t;
+    if (depth[0] < 0.0f) return 0;
     R[1][0] = Dot(a1, b0);
     R[1][1] = Dot(a1, b1);
     R[1][2] = Dot(a1, b2);
@@ -204,8 +203,8 @@ int ObbObbPair__Test(ObbObbPair* self)
     Q[1][2] = Abs(R[1][2]);
     t = Abs(T[1]);
     rb = B.x * Q[1][0] + B.y * Q[1][1] + B.z * Q[1][2];
-    self->depth[1] = A.y + rb - t;
-    if (self->depth[1] < 0.0f) return 0;
+    depth[1] = A.y + rb - t;
+    if (depth[1] < 0.0f) return 0;
     R[2][0] = Dot(a2, b0);
     R[2][1] = Dot(a2, b1);
     R[2][2] = Dot(a2, b2);
@@ -215,69 +214,69 @@ int ObbObbPair__Test(ObbObbPair* self)
     Q[2][2] = Abs(R[2][2]);
     t = Abs(T[2]);
     rb = B.x * Q[2][0] + B.y * Q[2][1] + B.z * Q[2][2];
-    self->depth[2] = A.z + rb - t;
-    if (self->depth[2] < 0.0f) return 0;
+    depth[2] = A.z + rb - t;
+    if (depth[2] < 0.0f) return 0;
     t = Abs(Dot(b0, d));
     ra = A.x * Q[0][0] + A.y * Q[1][0] + A.z * Q[2][0];
-    self->depth[3] = ra + B.x - t;
-    if (self->depth[3] < 0.0f) return 0;
+    depth[3] = ra + B.x - t;
+    if (depth[3] < 0.0f) return 0;
     t = Abs(Dot(b1, d));
     ra = A.x * Q[0][1] + A.y * Q[1][1] + A.z * Q[2][1];
-    self->depth[4] = ra + B.y - t;
-    if (self->depth[4] < 0.0f) return 0;
+    depth[4] = ra + B.y - t;
+    if (depth[4] < 0.0f) return 0;
     t = Abs(Dot(b2, d));
     ra = A.x * Q[0][2] + A.y * Q[1][2] + A.z * Q[2][2];
-    self->depth[5] = ra + B.z - t;
-    if (self->depth[5] < 0.0f) return 0;
+    depth[5] = ra + B.z - t;
+    if (depth[5] < 0.0f) return 0;
     t = Abs(T[2] * R[1][0] - T[1] * R[2][0]);
     ra = A.y * Q[2][0] + A.z * Q[1][0];
     rb = B.y * Q[0][2] + B.z * Q[0][1];
-    self->depth[6] = ra + rb - t;
-    if (self->depth[6] < 0.0f) return 0;
+    depth[6] = ra + rb - t;
+    if (depth[6] < 0.0f) return 0;
     t = Abs(T[2] * R[1][1] - T[1] * R[2][1]);
     ra = A.y * Q[2][1] + A.z * Q[1][1];
     rb = B.x * Q[0][2] + B.z * Q[0][0];
-    self->depth[7] = ra + rb - t;
-    if (self->depth[7] < 0.0f) return 0;
+    depth[7] = ra + rb - t;
+    if (depth[7] < 0.0f) return 0;
     t = Abs(T[2] * R[1][2] - T[1] * R[2][2]);
     ra = A.y * Q[2][2] + A.z * Q[1][2];
     rb = B.x * Q[0][1] + B.y * Q[0][0];
-    self->depth[8] = ra + rb - t;
-    if (self->depth[8] < 0.0f) return 0;
+    depth[8] = ra + rb - t;
+    if (depth[8] < 0.0f) return 0;
     t = Abs(T[0] * R[2][0] - T[2] * R[0][0]);
     ra = A.x * Q[2][0] + A.z * Q[0][0];
     rb = B.y * Q[1][2] + B.z * Q[1][1];
-    self->depth[9] = ra + rb - t;
-    if (self->depth[9] < 0.0f) return 0;
+    depth[9] = ra + rb - t;
+    if (depth[9] < 0.0f) return 0;
     t = Abs(T[0] * R[2][1] - T[2] * R[0][1]);
     ra = A.x * Q[2][1] + A.z * Q[0][1];
     rb = B.x * Q[1][2] + B.z * Q[1][0];
-    self->depth[10] = ra + rb - t;
-    if (self->depth[10] < 0.0f) return 0;
+    depth[10] = ra + rb - t;
+    if (depth[10] < 0.0f) return 0;
     t = Abs(T[0] * R[2][2] - T[2] * R[0][2]);
     ra = A.x * Q[2][2] + A.z * Q[0][2];
     rb = B.x * Q[1][1] + B.y * Q[1][0];
-    self->depth[11] = ra + rb - t;
-    if (self->depth[11] < 0.0f) return 0;
+    depth[11] = ra + rb - t;
+    if (depth[11] < 0.0f) return 0;
     t = Abs(T[1] * R[0][0] - T[0] * R[1][0]);
     ra = A.x * Q[1][0] + A.y * Q[0][0];
     rb = B.y * Q[2][2] + B.z * Q[2][1];
-    self->depth[12] = ra + rb - t;
-    if (self->depth[12] < 0.0f) return 0;
+    depth[12] = ra + rb - t;
+    if (depth[12] < 0.0f) return 0;
     t = Abs(T[1] * R[0][1] - T[0] * R[1][1]);
     ra = A.x * Q[1][1] + A.y * Q[0][1];
     rb = B.x * Q[2][2] + B.z * Q[2][0];
-    self->depth[13] = ra + rb - t;
-    if (self->depth[13] < 0.0f) return 0;
+    depth[13] = ra + rb - t;
+    if (depth[13] < 0.0f) return 0;
     t = Abs(T[1] * R[0][2] - T[0] * R[1][2]);
     ra = A.x * Q[1][2] + A.y * Q[0][2];
     rb = B.x * Q[2][1] + B.y * Q[2][0];
-    self->depth[14] = ra + rb - t;
-    if (self->depth[14] < 0.0f) return 0;
-    self->hit = 1;
-    self->relative.Set(*(const Mtx33*)(const void*)R);
-    self->relative.SetPos(Dot(b0, d), Dot(b1, d), Dot(b2, d));
-    self->done |= ObbObbPair::kDoneRelative;
+    depth[14] = ra + rb - t;
+    if (depth[14] < 0.0f) return 0;
+    hit = 1;
+    relative.Set(*(const Mtx33*)(const void*)R);
+    relative.SetPos(Dot(b0, d), Dot(b1, d), Dot(b2, d));
+    done |= ObbObbPair::kDoneRelative;
     return 1;
 }
 
@@ -418,5 +417,4 @@ void ObbObbPair__Dropped2(const ObbObbPair* self, int color)
         DebugDraw__Point_801BDB48(self->points[i], color, 0.02f);
         DebugDraw__Vector(self->points[i], normal, color, 1.0f);
     }
-}
 }

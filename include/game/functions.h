@@ -6827,9 +6827,6 @@ void ModelCamera__dtor(ModelCamera* self, int flags);
 void fn_80219100();
 #endif
 #ifndef OWNS_8021912C
-int AabbObbPair__Test(AabbObbPair* self);
-void AabbMeshPair__Test(AabbMeshPair* self);
-void AabbMeshPair__DebugDraw(AabbMeshPair* self);
 CCollisionMgr* CCollisionMgr__ctor(CCollisionMgr* self);
 void CCollisionMgr__dtor(CCollisionMgr* self, int flags);
 int CCollisionMgr__Load(CCollisionMgr* self, DatabaseFile* file);
@@ -6855,13 +6852,9 @@ int CStageEntity__TestTreeWithShape(CStageEntity* tree, CStageEntity* single, in
 void Contact__AddTreeWithShape(Contact* contact, CollisionInterface* node, CollisionShape* shape, int nodeFirst, MarkPool* pool);
 int CStageEntity__TestTrees(CStageEntity* a, CStageEntity* b, GP(Contact)* out, MarkPool* pool);
 void Contact__AddTrees(Contact* contact, CollisionInterface* a, CollisionInterface* b, MarkPool* pool);
-void RayAabbPair__Test(RayAabbPair* pair);
 void RayObbPair__Test(RayObbPair* pair);
-void RaySpherePair__Test(RaySpherePair* pair);
-int RayMeshPair__Test(RayMeshPair* pair);
 #endif
 #ifndef OWNS_80228C34
-void RayMeshPair__DebugDraw(RayMeshPair* self);
 ObbShape* OrientedBox__InitFromCenterExtents(ObbShape* self, const Aabb* box);
 ObbShape* OrientedBox__Construct(ObbShape* self, Mtx33* rot, Vec3f* pos, const Aabb* box);
 void OrientedBox__DebugDraw(ObbShape* self, int color);
@@ -6870,14 +6863,12 @@ void ObbObbPair__ClipBoxEdges(ObbObbPair* self, const Mtx44* m, const Vec3f* hal
 void ObbObbPair__ClipEdge(ObbObbPair* self, const Vec3f& center, const Vec3f& half, ObbShape* box, int tag);
 void ObbObbPair__ComputePushAxis(ObbObbPair* self);
 void ObbObbPair__GetContact(ObbObbPair* self, Vec3f* pos, Vec3f* normal);
-int ObbMeshPair__Test(ObbMeshPair* self);
 const Vec3f* ObbMeshPair__GetNormalSum(ObbMeshPair* self);
 void ObbMeshPair__ComputeNormalSum(ObbMeshPair* self);
 int ObbMeshPair__FirstContactPoint(ObbMeshPair* self, ContactCursor* cursor);
 int ObbMeshPair__NextContactPoint(ObbMeshPair* self, ContactCursor* cursor, TerrainTriangle** triangle, Vec3f* pos);
 void ObbMeshPair__CollectCrossings(ObbMeshPair* self);
 void ObbMeshPair__CollectInnerVertices(ObbMeshPair* self);
-void ObbMeshPair__DebugDraw(ObbMeshPair* self);
 #endif
 #ifndef OWNS_802304E4
 TerrainQuadtree* TerrainQuadtree__Load(DatabaseFile* file, U32* layers);
@@ -6901,8 +6892,6 @@ void OctreeNode__Load(OctreeNode* node, unsigned base);
 void CQuery__Begin(CQuery* self);
 void CQuery__End(CQuery* self);
 const char* CQuery__GetTypeName(CQuery* self);
-int SphereObbPair__Test(SphereObbPair* self);
-void SphereMeshPair__Test(SphereMeshPair* self);
 #endif
 #ifndef OWNS_802355B8
 TerrainMeshPart* TerrainMeshPart__Construct(TerrainMeshPart* self);

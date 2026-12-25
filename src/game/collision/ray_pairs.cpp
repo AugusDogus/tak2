@@ -215,235 +215,233 @@ static inline bool StartAny(RayMeshPair* pair)
     return false;
 }
 
-extern "C" {
 // Ray against an axis-aligned box. The original takes the box as centred on the world origin: it reads box.hi as half size and never box.lo.
-void RayAabbPair__Test(RayAabbPair* pair)
+void RayAabbPair::Test()
 {
-    pair->done |= CollisionPair::kDoneTest;
-    if (Clip(pair) && pair->ray->Overlaps(pair->entry.t, pair->exit.t)) {
-        pair->hit = 1;
-        pair->entered = CountsFront(pair->ray, pair->entry.t);
-        pair->left = CountsBack(pair->ray, pair->exit.t);
-        switch (Mode(pair->ray)) {
+    done |= CollisionPair::kDoneTest;
+    if (Clip(this) && ray->Overlaps(entry.t, exit.t)) {
+        hit = 1;
+        entered = CountsFront(ray, entry.t);
+        left = CountsBack(ray, exit.t);
+        switch (Mode(ray)) {
         case RayShape::kAll:
             return;
         case RayShape::kNearest:
-            pair->prevLimit = pair->ray->t1;
-            if (pair->entered) {
-                if (!pair->ray->Nearer(pair->entry.t)) return;
-                pair->ray->At(pair->entry.t, pair->pos);
-                GetFaceNormal(pair->box, pair->entry.face, pair->normal);
-            } else if (pair->left && pair->ray->Nearer(pair->exit.t)) {
-                pair->ray->At(pair->exit.t, pair->pos);
-                GetFaceNormal(pair->box, pair->exit.face, pair->normal);
+            prevLimit = ray->t1;
+            if (entered) {
+                if (!ray->Nearer(entry.t)) return;
+                ray->At(entry.t, pos);
+                GetFaceNormal(box, entry.face, normal);
+            } else if (left && ray->Nearer(exit.t)) {
+                ray->At(exit.t, pos);
+                GetFaceNormal(box, exit.face, normal);
             } else {
-                if (!HitsBothSides(pair->ray) || !pair->ray->Nearer(pair->ray->t0)) return;
-                pair->ray->At(pair->ray->t0, pair->pos);
-                pair->normal = -Unit(pair->ray->dir);
+                if (!HitsBothSides(ray) || !ray->Nearer(ray->t0)) return;
+                ray->At(ray->t0, pos);
+                normal = -Unit(ray->dir);
             }
-            Keep(pair);
+            Keep(this);
             return;
         case RayShape::kFarthest:
-            pair->prevLimit = pair->ray->t0;
-            if (pair->left) {
-                if (!pair->ray->Farther(pair->exit.t)) return;
-                pair->ray->At(pair->exit.t, pair->pos);
-                GetFaceNormal(pair->box, pair->exit.face, pair->normal);
-            } else if (pair->entered && pair->ray->Farther(pair->entry.t)) {
-                pair->ray->At(pair->entry.t, pair->pos);
-                GetFaceNormal(pair->box, pair->entry.face, pair->normal);
+            prevLimit = ray->t0;
+            if (left) {
+                if (!ray->Farther(exit.t)) return;
+                ray->At(exit.t, pos);
+                GetFaceNormal(box, exit.face, normal);
+            } else if (entered && ray->Farther(entry.t)) {
+                ray->At(entry.t, pos);
+                GetFaceNormal(box, entry.face, normal);
             } else {
-                if (!HitsBothSides(pair->ray) || !pair->ray->Farther(pair->ray->t1)) return;
-                pair->ray->At(pair->ray->t1, pair->pos);
-                pair->normal = Unit(pair->ray->dir);
+                if (!HitsBothSides(ray) || !ray->Farther(ray->t1)) return;
+                ray->At(ray->t1, pos);
+                normal = Unit(ray->dir);
             }
-            Keep(pair);
+            Keep(this);
             return;
         case RayShape::kAny:
-            if (!pair->ray->hit) Keep(pair);
+            if (!ray->hit) Keep(this);
             return;
         default:
-            Clear(pair);
+            Clear(this);
             return;
         }
     } else
-        Clear(pair);
+        Clear(this);
 }
 
 // Ray against an oriented box.
-void RayObbPair__Test(RayObbPair* pair)
+void RayObbPair::Test()
 {
-    pair->done |= CollisionPair::kDoneTest;
-    if (!Clip(pair) || !pair->ray->Overlaps(pair->entry.t, pair->exit.t)) {
-        Clear(pair);
+    done |= CollisionPair::kDoneTest;
+    if (!Clip(this) || !ray->Overlaps(entry.t, exit.t)) {
+        Clear(this);
         return;
     }
-    pair->hit = 1;
-    pair->entered = CountsFront(pair->ray, pair->entry.t);
-    pair->left = CountsBack(pair->ray, pair->exit.t);
-    switch (Mode(pair->ray)) {
+    hit = 1;
+    entered = CountsFront(ray, entry.t);
+    left = CountsBack(ray, exit.t);
+    switch (Mode(ray)) {
     case RayShape::kNearest:
-        pair->prevLimit = pair->ray->t1;
-        if (pair->entered) {
-            if (!pair->ray->Nearer(pair->entry.t)) return;
-            SetPos(pair, pair->entry.t);
-            GetFaceNormal(pair->box, pair->entry.face, pair->normal);
-        } else if (pair->left && pair->ray->Nearer(pair->exit.t)) {
-            SetPos(pair, pair->exit.t);
-            GetFaceNormal(pair->box, pair->exit.face, pair->normal);
-        } else if (HitsBothSides(pair->ray) && pair->ray->Nearer(pair->ray->t0)) {
-            SetPos(pair, pair->ray->t0);
-            pair->normal = -Unit(pair->ray->dir);
+        prevLimit = ray->t1;
+        if (entered) {
+            if (!ray->Nearer(entry.t)) return;
+            SetPos(this, entry.t);
+            GetFaceNormal(box, entry.face, normal);
+        } else if (left && ray->Nearer(exit.t)) {
+            SetPos(this, exit.t);
+            GetFaceNormal(box, exit.face, normal);
+        } else if (HitsBothSides(ray) && ray->Nearer(ray->t0)) {
+            SetPos(this, ray->t0);
+            normal = -Unit(ray->dir);
         } else
             return;
-        Keep(pair);
+        Keep(this);
         break;
     case RayShape::kFarthest:
-        pair->prevLimit = pair->ray->t0;
-        if (pair->left) {
-            if (!pair->ray->Farther(pair->exit.t)) return;
-            SetPos(pair, pair->exit.t);
-            GetFaceNormal(pair->box, pair->exit.face, pair->normal);
-        } else if (pair->entered && pair->ray->Farther(pair->entry.t)) {
-            SetPos(pair, pair->entry.t);
-            GetFaceNormal(pair->box, pair->entry.face, pair->normal);
-        } else if (HitsBothSides(pair->ray) && pair->ray->Farther(pair->ray->t1)) {
-            SetPos(pair, pair->ray->t1);
-            pair->normal = Unit(pair->ray->dir);
+        prevLimit = ray->t0;
+        if (left) {
+            if (!ray->Farther(exit.t)) return;
+            SetPos(this, exit.t);
+            GetFaceNormal(box, exit.face, normal);
+        } else if (entered && ray->Farther(entry.t)) {
+            SetPos(this, entry.t);
+            GetFaceNormal(box, entry.face, normal);
+        } else if (HitsBothSides(ray) && ray->Farther(ray->t1)) {
+            SetPos(this, ray->t1);
+            normal = Unit(ray->dir);
         } else
             return;
-        Keep(pair);
+        Keep(this);
         break;
     case RayShape::kAny:
-        if (!pair->ray->hit) Keep(pair);
+        if (!ray->hit) Keep(this);
         return;
     case RayShape::kAll:
         return;
     default:
-        Clear(pair);
+        Clear(this);
         return;
     }
 }
 
 // Ray against a sphere. The discriminant has r * r where a * r * r is right, so the result only holds for a direction of length 1.
 // farT is the larger root, where the ray leaves, but it is the one that kRayHitFront and the nearest mode look at first.
-void RaySpherePair__Test(RaySpherePair* pair)
+void RaySpherePair::Test()
 {
-    pair->done |= CollisionPair::kDoneTest;
-    Vec3f d = pair->ray->start - pair->sphere->center;
-    float a = Dot(pair->ray->dir, pair->ray->dir);
-    float b = Dot(d.Ref(), pair->ray->dir);
-    float r = pair->sphere->radius;
+    done |= CollisionPair::kDoneTest;
+    Vec3f d = ray->start - sphere->center;
+    float a = Dot(ray->dir, ray->dir);
+    float b = Dot(d.Ref(), ray->dir);
+    float r = sphere->radius;
     float c = Dot(d.Ref(), d.Ref());
     float disc = b * b + r * r - a * c;
     if (disc < 0.0f) goto miss;
     disc = sqrtf(disc);
-    pair->farT = disc - b;
-    pair->nearT = -disc - b;
-    if (IsZero(a, pair->farT)) goto miss;
-    pair->farT = pair->farT / a;
-    if (IsZero(a, pair->nearT)) goto miss;
-    pair->nearT = pair->nearT / a;
-    if (!pair->ray->Overlaps(pair->farT, pair->nearT)) goto miss;
-    pair->hit = 1;
-    pair->farCounts = CountsFront(pair->ray, pair->farT);
-    pair->nearCounts = CountsBack(pair->ray, pair->nearT);
-    switch (Mode(pair->ray)) {
+    farT = disc - b;
+    nearT = -disc - b;
+    if (IsZero(a, farT)) goto miss;
+    farT = farT / a;
+    if (IsZero(a, nearT)) goto miss;
+    nearT = nearT / a;
+    if (!ray->Overlaps(farT, nearT)) goto miss;
+    hit = 1;
+    farCounts = CountsFront(ray, farT);
+    nearCounts = CountsBack(ray, nearT);
+    switch (Mode(ray)) {
     case RayShape::kAll:
         return;
     case RayShape::kNearest:
-        pair->prevLimit = pair->ray->t1;
-        if (pair->farCounts) {
-            if (!pair->ray->Nearer(pair->farT)) return;
-            SetPos(pair, pair->farT);
-        } else if (pair->nearCounts && pair->ray->Nearer(pair->nearT)) SetPos(pair, pair->nearT);
+        prevLimit = ray->t1;
+        if (farCounts) {
+            if (!ray->Nearer(farT)) return;
+            SetPos(this, farT);
+        } else if (nearCounts && ray->Nearer(nearT)) SetPos(this, nearT);
         else {
-            if (!HitsBothSides(pair->ray) || !pair->ray->Nearer(pair->ray->t0)) return;
-            SetPos(pair, pair->ray->t0);
+            if (!HitsBothSides(ray) || !ray->Nearer(ray->t0)) return;
+            SetPos(this, ray->t0);
         }
-        SetNormal(pair);
-        Keep(pair);
+        SetNormal(this);
+        Keep(this);
         break;
     case RayShape::kFarthest:
-        pair->prevLimit = pair->ray->t0;
-        if (pair->nearCounts) {
-            if (!pair->ray->Farther(pair->nearT)) return;
-            SetPos(pair, pair->nearT);
-        } else if (pair->farCounts && pair->ray->Farther(pair->farT)) SetPos(pair, pair->farT);
+        prevLimit = ray->t0;
+        if (nearCounts) {
+            if (!ray->Farther(nearT)) return;
+            SetPos(this, nearT);
+        } else if (farCounts && ray->Farther(farT)) SetPos(this, farT);
         else {
-            if (!HitsBothSides(pair->ray) || !pair->ray->Farther(pair->ray->t1)) return;
-            SetPos(pair, pair->ray->t1);
+            if (!HitsBothSides(ray) || !ray->Farther(ray->t1)) return;
+            SetPos(this, ray->t1);
         }
-        SetNormal(pair);
-        Keep(pair);
+        SetNormal(this);
+        Keep(this);
         break;
     case RayShape::kAny:
-        if (!pair->ray->hit) Keep(pair);
+        if (!ray->hit) Keep(this);
         break;
     default:
         goto miss;
     }
     return;
 miss:
-    Clear(pair);
+    Clear(this);
 }
 
 // Ray against the terrain meshes. kRayAll collects the hits in an array, the other modes keep one in best. Returns whether there is a hit.
-int RayMeshPair__Test(RayMeshPair* pair)
+int RayMeshPair::Test()
 {
-    switch (Mode(pair->ray)) {
+    switch (Mode(ray)) {
     case RayShape::kAll: {
-        bool started = Start(pair, pair->ray->At(pair->ray->t0), pair->ray->At(pair->ray->t1));
-        if (!started || !(pair->hits = NewHits(pair->pool))) {
-            Release(pair->walk);
+        bool started = Start(this, ray->At(ray->t0), ray->At(ray->t1));
+        if (!started || !(hits = NewHits(pool))) {
+            Release(walk);
             return 0;
         }
-        pair->hits->count = 0;
-        TriangleHit* hit = pair->hits->Alloc(1);
+        hits->count = 0;
+        TriangleHit* hit = hits->Alloc(1);
         if (!hit) {
-            Release(pair->walk);
+            Release(walk);
             return 0;
         }
-        while ((hit->triangle = pair->walk.Next()) != 0) {
-            if (HitTriangle(pair, hit)) {
-                hit = pair->hits->Alloc(1);
+        while ((hit->triangle = walk.Next()) != 0) {
+            if (HitTriangle(this, hit)) {
+                hit = hits->Alloc(1);
                 if (!hit) {
-                    Release(pair->walk);
-                    return pair->hits->Count() > 0;
+                    Release(walk);
+                    return hits->Count() > 0;
                 }
             }
         }
-        RemoveLast(pair->hits, 1);
-        return pair->hits->Count() > 0;
+        RemoveLast(hits, 1);
+        return hits->Count() > 0;
     }
     case RayShape::kNearest:
-        if (!StartNearest(pair)) return 0;
-        while (FindHit(pair)) {
-            if (pair->ray->Nearer(pair->current.t)) pair->best = pair->current;
+        if (!StartNearest(this)) return 0;
+        while (FindHit(this)) {
+            if (ray->Nearer(current.t)) best = current;
         }
         break;
     case RayShape::kFarthest:
-        if (!StartFarthest(pair)) return 0;
-        while (FindHit(pair)) {
-            if (pair->ray->Farther(pair->current.t)) pair->best = pair->current;
+        if (!StartFarthest(this)) return 0;
+        while (FindHit(this)) {
+            if (ray->Farther(current.t)) best = current;
         }
         break;
     case RayShape::kAny:
-        if (!StartAny(pair)) return 0;
-        while (FindHit(pair)) {
-            pair->ray->t = pair->current.t;
-            pair->best = pair->current;
-            Release(pair->walk);
+        if (!StartAny(this)) return 0;
+        while (FindHit(this)) {
+            ray->t = current.t;
+            best = current;
+            Release(walk);
             break;
         }
         break;
     }
-    if (!pair->best.triangle) return 0;
-    CollisionPair* prev = pair->ray->hit;
-    pair->ray->hit = pair;
-    pair->prevHit = prev;
+    if (!best.triangle) return 0;
+    CollisionPair* prev = ray->hit;
+    ray->hit = this;
+    prevHit = prev;
     return 1;
-}
 }
 
 #include "math/plain_calls_end.h"

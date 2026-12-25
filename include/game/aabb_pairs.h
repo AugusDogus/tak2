@@ -24,7 +24,7 @@ struct AabbObbPair : CollisionPair {
     S32 hit;                    // 0x24
 
     AabbObbPair(MarkPool* p, AabbShape* a, ObbShape* b) : CollisionPair(p, kPairAabbObb), aabb(a), obb(b) { done = 0; }
-    int Test() asm("AabbObbPair__Test");
+    int Test();
     virtual ~AabbObbPair();     // 0x80237A50
 };
 SIZE_CHECK(AabbObbPair, 0x28);
@@ -83,6 +83,8 @@ struct AabbMeshPair : CollisionPair {
     BoxTerrainWalk walk;        // 0x40
 
     AabbMeshPair(MarkPool* p, AabbShape* b, MeshShape* m) : CollisionPair(p, kPairAabbMesh), box(b), mesh(m) { walk.parts.pool = p; done = 0; }
+    void Test();
+    void DebugDraw();
     virtual ~AabbMeshPair();    // 0x802195CC
 };
 SIZE_CHECK(AabbMeshPair, 0x80);

@@ -12,18 +12,18 @@ static inline bool HitPlaneAt(const RayShape* ray, Vec3f n, const Vec3f& p, F32*
 }
 
 // Draws every triangle that the ray crosses, not only the kept hit.
-extern "C" void RayMeshPair__DebugDraw(RayMeshPair* self)
+void RayMeshPair::DebugDraw()
 {
-    if (!Start(self, self->ray->At(self->ray->t0), self->ray->At(self->ray->t1))) return;
+    if (!Start(this, ray->At(ray->t0), ray->At(ray->t1))) return;
     HitEdges drawn;
-    MeshShape__BeginHitEdges(self->mesh, self->pool, &drawn);
+    MeshShape__BeginHitEdges(mesh, pool, &drawn);
     TerrainTriangle* triangle;
-    while ((triangle = self->walk.Next()) != 0) {
+    while ((triangle = walk.Next()) != 0) {
         F32 t;
         Vec3f pos;
-        if (HitPlaneAt(self->ray, triangle->Normal(), triangle->P0(), &t, &pos) && TerrainTriangle__ContainsPoint(triangle, &pos)) {
-            if (!MeshShape__SetHitTriangleEdges(self->mesh, triangle, &drawn)) return;
+        if (HitPlaneAt(ray, triangle->Normal(), triangle->P0(), &t, &pos) && TerrainTriangle__ContainsPoint(triangle, &pos)) {
+            if (!MeshShape__SetHitTriangleEdges(mesh, triangle, &drawn)) return;
         }
     }
-    MeshShape__EndHitEdges(self->mesh, &drawn);
+    MeshShape__EndHitEdges(mesh, &drawn);
 }

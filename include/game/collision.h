@@ -101,9 +101,10 @@ struct RayMeshPair : CollisionPair {
         best.triangle = 0;
         hits = 0;
     }
-    int Test() asm("RayMeshPair__Test");
+    int Test();
     TriangleHit* Best() { if (!best.triangle) return 0; return &best; }
     const TriangleHit* Best() const { if (!best.triangle) return 0; return &best; }
+    void DebugDraw();
     virtual ~RayMeshPair();     // 0x801C1554
 };
 SIZE_CHECK(RayMeshPair, 0x7F0);
@@ -143,6 +144,7 @@ struct RayObbPair : CollisionPair {
     RayObbPair() : CollisionPair(0, kPairRayObb) { ray = 0; box = 0; linked = 0; done = 0; }
     RayObbPair(MarkPool* p, RayShape* r, ObbShape* b) : CollisionPair(p, kPairRayObb), ray(r), box(b) { linked = 0; done = 0; }
     void Set(RayShape* r, ObbShape* b) { Unlink(); box = b; linked = 0; done = 0; ray = r; }
+    void Test();
     virtual ~RayObbPair();      // 0x80237B44
 };
 SIZE_CHECK(RayObbPair, 0x94);
@@ -164,6 +166,7 @@ struct RayAabbPair : CollisionPair {
     Vec3f pos, normal;          // 0x64
 
     RayAabbPair(MarkPool* p, RayShape* r, AabbShape* b) : CollisionPair(p, kPairRayAabb), ray(r), box(b) { linked = 0; done = 0; }
+    void Test();
     virtual ~RayAabbPair();     // 0x80237C00
 };
 SIZE_CHECK(RayAabbPair, 0x7C);
@@ -185,6 +188,7 @@ struct RaySpherePair : CollisionPair {
     Vec3f pos, normal;          // 0x74
 
     RaySpherePair(MarkPool* p, RayShape* r, SphereShape* s) : CollisionPair(p, kPairRaySphere), ray(r), sphere(s) { linked = 0; done = 0; }
+    void Test();
     virtual ~RaySpherePair();   // 0x80237CBC
 };
 SIZE_CHECK(RaySpherePair, 0x8C);
@@ -245,7 +249,8 @@ struct ObbMeshPair : CollisionPair {
         inner = 0;
         done = 0;
     }
-    int Test() asm("ObbMeshPair__Test");
+    int Test();
+    void DebugDraw();
     virtual ~ObbMeshPair();     // 0x8022B6A4
 };
 SIZE_CHECK(ObbMeshPair, 0xB0);
@@ -275,7 +280,7 @@ struct ObbObbPair : CollisionPair {
 
     ObbObbPair(MarkPool* p, ObbShape* x, ObbShape* y) : CollisionPair(p, kPairObbObb), a(x), b(y) { done = 0; }
     ObbObbPair(ObbShape* x, ObbShape* y) : CollisionPair(kPairObbObb), a(x), b(y) { done = 0; }
-    int Test() asm("ObbObbPair__Test");
+    int Test();
     // the destructor that the compiler makes: 0x80181448
 };
 SIZE_CHECK(ObbObbPair, 0x3E0);
@@ -293,6 +298,7 @@ struct SphereMeshPair : CollisionPair {
     BoxTerrainWalk walk;        // 0x40
 
     SphereMeshPair(MarkPool* p, SphereShape* b, MeshShape* m) : CollisionPair(p, kPairSphereMesh), sphere(b), mesh(m) { walk.parts.pool = p; done = 0; }
+    void Test();
     virtual ~SphereMeshPair();  // 0x802331F0
 };
 SIZE_CHECK(SphereMeshPair, 0x80);
@@ -310,7 +316,7 @@ struct SphereObbPair : CollisionPair {
     enum { kDoneSpheres = 1, kDoneBox = 2 };
 
     SphereObbPair(MarkPool* p, SphereShape* s, ObbShape* b) : CollisionPair(p, kPairSphereObb), sphere(s), box(b) { done = 0; }
-    int Test() asm("SphereObbPair__Test");
+    int Test();
     virtual ~SphereObbPair();   // 0x80237D78
 };
 SIZE_CHECK(SphereObbPair, 0x3C);

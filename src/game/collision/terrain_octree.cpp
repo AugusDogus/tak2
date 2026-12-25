@@ -132,7 +132,6 @@ static inline void MoveBackX(Vec3f& v, const F32& d) { v.x -= d; }
 static inline void MoveBackY(Vec3f& v, const F32& d) { v.y -= d; }
 static inline void MoveBackZ(Vec3f& v, const F32& d) { v.z -= d; }
 
-extern "C" {
 // Collects the cells of the mesh part that touch the box; 0 if there are no triangles.
 int BoxToTerrain__Begin(BoxToTerrain* walk, TerrainMeshPart* part, MarkPool* pool)
 {
@@ -294,5 +293,4 @@ void OctreeNode__Load(OctreeNode* node, unsigned base)
     GetChildren(node, children);
     for (int i = 0; i < 8; i++)
         if (children[i]) OctreeNode__Load(children[i], base);
-}
 }

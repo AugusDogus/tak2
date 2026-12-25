@@ -44,7 +44,7 @@ static inline int GetSegment(const RayShape& ray, StageVolume* out)
 
 static inline int Test(RayObbPair& pair)
 {
-    RayObbPair__Test(&pair);
+    pair.Test();
     return pair.hit;
 }
 static inline int Test(RayObbPair& pair, RayShape* ray, ObbShape* box)

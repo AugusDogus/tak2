@@ -57,47 +57,44 @@ static inline int TouchesTriangle(const SphereShape* s, const Vec3f& n, const Ve
     return 1;
 }
 
-extern "C" {
 // Tests the sphere with the box once and sets point, the point of the box nearest to the centre.
-int SphereObbPair__Test(SphereObbPair* self)
+int SphereObbPair::Test()
 {
-    if (!(self->done & SphereObbPair::kDoneBox)) {
-        self->done |= SphereObbPair::kDoneBox;
-        ObbShape* box = self->box;
-        SphereShape* sphere = self->sphere;
+    if (!(done & SphereObbPair::kDoneBox)) {
+        done |= SphereObbPair::kDoneBox;
+        ObbShape* box = this->box;
+        SphereShape* sphere = this->sphere;
         Vec3f center = ToLocal(box, sphere->center);
-        self->inside = 0;
+        inside = 0;
         Vec3f a = Abs(center);
         const Vec3f& half = box->box.hi;
         if (!(a.x <= half.x)) {
             if (!(a.y <= half.y)) {
-                if (!(a.z <= half.z)) self->point = half;
-                else self->point.Set(half.x, half.y, a.z);
+                if (!(a.z <= half.z)) point = half;
+                else point.Set(half.x, half.y, a.z);
             } else {
-                if (!(a.z <= half.z)) self->point.Set(half.x, a.y, half.z);
-                else self->point.Set(half.x, a.y, a.z);
+                if (!(a.z <= half.z)) point.Set(half.x, a.y, half.z);
+                else point.Set(half.x, a.y, a.z);
             }
         } else {
             if (!(a.y <= half.y)) {
-                if (!(a.z <= half.z)) self->point.Set(a.x, half.y, half.z);
-                else self->point.Set(a.x, half.y, a.z);
+                if (!(a.z <= half.z)) point.Set(a.x, half.y, half.z);
+                else point.Set(a.x, half.y, a.z);
             } else {
-                if (!(a.z <= half.z)) self->point.Set(a.x, a.y, half.z);
+                if (!(a.z <= half.z)) point.Set(a.x, a.y, half.z);
                 else {
-                    self->point = a;
-                    self->inside = 1;
+                    point = a;
+                    inside = 1;
                 }
             }
         }
-        self->hit = LenSq(a - self->point) <= self->sphere->radius * self->sphere->radius;
-        if (self->hit) {
-            CopySigns(self->point, center);
-            self->point = self->point * *self->box->rot + *self->box->pos;
+        hit = LenSq(a - point) <= this->sphere->radius * this->sphere->radius;
+        if (hit) {
+            CopySigns(point, center);
+            point = point * *this->box->rot + *this->box->pos;
         }
     }
-    return self->hit;
-}
-
+    return hit;
 }
 
 SphereMeshPair::~SphereMeshPair()
@@ -106,24 +103,22 @@ SphereMeshPair::~SphereMeshPair()
     Delete(touching);
 }
 
-extern "C" {
 // Collects the triangles of the meshes that the sphere touches.
-void SphereMeshPair__Test(SphereMeshPair* self)
+void SphereMeshPair::Test()
 {
-    self->done |= CollisionPair::kDoneTest;
-    SetBounds(self->sphere, self->walk.parts.walk, kSqrt2);
-    if (BeginFaces(self->touching, self->pool)) {
-        if (self->walk.First(self->mesh)) {
+    done |= CollisionPair::kDoneTest;
+    SetBounds(sphere, walk.parts.walk, kSqrt2);
+    if (BeginFaces(touching, pool)) {
+        if (walk.First(mesh)) {
             TerrainTriangle* t;
-            while ((t = self->walk.Next())) {
-                if (TouchesTriangle(self->sphere, t->Normal(), t->P0(), t->P1(), t->P2())) {
-                    MeshFace* face = AddFace(self->touching);
+            while ((t = walk.Next())) {
+                if (TouchesTriangle(sphere, t->Normal(), t->P0(), t->P1(), t->P2())) {
+                    MeshFace* face = AddFace(touching);
                     if (face) face->triangle = t;
                 }
             }
         }
     }
-    EndFaces(self->touching);
-    self->hit = self->touching.Count() > 0;
-}
+    EndFaces(touching);
+    hit = touching.Count() > 0;
 }
