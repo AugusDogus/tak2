@@ -227,9 +227,8 @@ int CVolTrigger__Contains(CVolTrigger* self, CAvatar* avatar)
         return LenSqXZ(d) <= self->radiusSq;
     }
     ObbShape* box = BoxOf(self);
-    StackObbObbPair pair(box, BoxOf(avatar));
-    StackObbObbPair* p = &pair;
-    return p->Test();
+    ObbObbPair pair(0, box, BoxOf(avatar));
+    return pair.Test();
 }
 
 // Settings of an updraft. The effect at the bottom is made for a height of 20: in a lower box it starts further down.

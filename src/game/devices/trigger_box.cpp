@@ -149,8 +149,6 @@ static inline bool IsInBox(const ObbShape* box, const Vec3f& point)
     Vec3f p = ObbShape::Rows(point - *box->pos, *box->rot);
     return box->box.Contains(p);
 }
-static inline int IsNull(const void* p) { return p == 0; }
-static inline int IsFalse(int n) { return n == 0; }
 static inline int HasFlags(CTriggerBox* self, U32 flags) { return (self->flags & flags) == flags; }
 static inline Vec3f CenterOf(const CSimple* actor) { return actor->obbCenter; }
 static inline int NumPlayers(CWorld* world) { return world->setup->numPlayers; }
@@ -367,15 +365,14 @@ static inline int IsBehind(const Vec3f& a, const Vec3f& b) { return Y(Cross(a, b
 void CTriggerBox__CheckAvatars(CTriggerBox* self, int fire, int stopAtFirst)
 {
     if (!self->enabled) return;
-    for (int i = 0; i < NumPlayers(gWorld); i++) {
-        CAvatar* avatar = gWorld->GetPlayer(i);
-        if (IsNull(avatar)) break;
+    CAvatar* avatar;
+    for (int i = 0; i < NumPlayers(gWorld) && (avatar = gWorld->GetPlayer(i)) != 0; i++) {
         int inside = 0;
         if (HasFlags(self, kTriggerBehindPath)) {
             // In the water and on one side of the path, looked at from above.
             S32 inWater;
             avatar->inWater->Get(&inWater);
-            if (IsFalse(inWater)) {
+            if (!inWater) {
                 inside = 0;
             } else {
                 Vec3f from, to;
@@ -418,11 +415,10 @@ void CTriggerBox__CheckAvatars(CTriggerBox* self, int fire, int stopAtFirst)
             inside = IsInBox(BoxOf(self), avatar->Pos());
         } else {
             ObbShape* box = BoxOf(self);
-            StackObbObbPair pair(box, BoxOf(avatar));
-            StackObbObbPair* p = &pair;     // a direct call gives other code
-            inside = p->Test();
+            ObbObbPair pair(0, box, BoxOf(avatar));
+            inside = pair.Test();
         }
-        if (!IsNull(self->actorsInside)) {
+        if (self->actorsInside) {
             // Not zero from here on if the actor has just come in.
             if (!inside) {
                 if (self->actorsInside[0] && (self->actorsInside[0] == avatar || self->actorsInside[1])) inside = RemoveInside(self, avatar);
@@ -492,9 +488,8 @@ void CTriggerBox__CheckActor(CTriggerBox* self, CSimple* other)
         inside = IsInBox(BoxOf(self), other->Pos());
     } else {
         ObbShape* box = BoxOf(self);
-        StackObbObbPair pair(box, BoxOf(other));
-        StackObbObbPair* p = &pair;     // a direct call gives other code
-        inside = p->Test();
+        ObbObbPair pair(0, box, BoxOf(other));
+        inside = pair.Test();
     }
     if (self->actorsInside) {
         // Not zero from here on if the actor has just come in.

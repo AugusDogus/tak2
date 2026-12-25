@@ -189,8 +189,8 @@ void CZipline::PreUpdate()
             if (this == mode->lastZipline && mode->regrabDelay != 0.0f) return;
             int hit = 0;
             ObbShape* obb = (ObbShape*)GetBox();
-            StackObbObbPair pair(obb, (ObbShape*)avatar->GetBox());
-            hit = ObbObbPair__Test((ObbObbPair*)(void*)&pair);
+            ObbObbPair pair(0, obb, (ObbShape*)avatar->GetBox());
+            hit = pair.Test();
             if (hit) AvatarModeZipline__Grab(mode, this);
         }
     }
