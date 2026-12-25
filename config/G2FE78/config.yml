@@ -7,6 +7,12 @@ symbols: config/G2FE78/symbols.txt
 splits: config/G2FE78/splits.txt
 ldscript_template: config/G2FE78/ldscript.lcf
 
+# Bink's logo movie stays out of the repository: its bytes come from the owner's main.dol at build time.
+extract:
+- symbol: lbl_803B0158
+  header: bink/LogoData.inc
+  header_type: raw
+
 # SN's linker (ngcld) addressed .sdata2 through r13: it picks the SDA base by address
 # range, and only r13's window (_SDA_BASE_ 0x8040CCE0) covers any data. mwld picks r2 by
 # section name instead; tools/sn_sda.py rewrites those relocations before linking
