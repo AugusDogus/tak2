@@ -232,13 +232,6 @@ struct BoneChainSet {
 };
 SIZE_CHECK(BoneChainSet, 0xC);
 
-// Rope of CRope, at 0x40C of it; adds only a vtable (descriptive name). vtable 0x8037E070
-class RopeChain : public DynamicBoneChain {
-public:
-    virtual ~RopeChain();                                       // slot 0, 0x8020C448
-};
-SIZE_CHECK(RopeChain, 0x17C);
-
 // What the tuning tables keep of a node.
 struct ChainNodeVars {
     S32 controlMask;

@@ -5,9 +5,8 @@
 #include "game/model.h"
 #include "game/query.h"
 #include "game/script.h"
-
-// ts_Actor::scriptFlags, tells the scripts that the mover stands on the ground.
-enum { kScriptOnGround = 0x10000000 };
+#include "game/inline/mover.h"
+#include "game/inline/collision_pairs.h"
 
 extern "C" {
 extern Vec3f kUpVector;              // up
@@ -15,30 +14,7 @@ extern char CStageEntity__vtable[], CQuery__vtable[];
 extern char CQueryLine__vtable[];             // vtable of CQueryLine
 extern char PooledListChunk__vtable[];             // vtable of PooledListChunk
 extern char PooledObject__vtable[];             // vtable of PooledObject
-extern char ObbObbPair__vtable[];             // vtable of ObbObbPair
-
-
 }
-
-// ObbObbPair with an inline destructor, for a test on the stack.
-struct LocalPair {
-    GP(void) pool;
-    S32 links[3];
-    GP(char) vtable;
-    S32 kind;
-    GP(ObbShape) a;
-    GP(ObbShape) b;
-    LocalPair(void* p, char* v, const int& k, ObbShape* x, ObbShape* y) { pool = p; kind = k; vtable = v; a = x; b = y; }
-    ~LocalPair() { vtable = PooledObject__vtable; }
-};
-struct LocalObbPair : LocalPair {
-    U32 done;
-    char results[0x154];
-    Vec3f points[48];
-    char result[0x28];
-    LocalObbPair(ObbShape* x, ObbShape* y) : LocalPair(0, ObbObbPair__vtable, kPairObbObb, x, y) { done = 0; }
-};
-SIZE_CHECK(LocalObbPair, 0x3E0);
 
 // CQueryLine once more, for the feelers of CMover__AvoidWalls, which need the constructors to store in this order.
 struct FeelerRay : CollisionShape {
@@ -211,19 +187,6 @@ static inline int Cast(CQueryLine& query)
 static inline int Cast(CQueryXZ& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 static inline int IsStillXZ(const Vec3f& v, float limit = 0.001f) { return Abs(v.x) < limit && Abs(v.z) < limit; }
-
-static inline void SetOnGround(CMover* self, int on)
-{
-    self->onGround = on;
-    if (on) self->ts->scriptFlags |= kScriptOnGround;
-    else self->ts->scriptFlags &= ~kScriptOnGround;
-}
-
-static inline void SetHeight(CMover* self, float y)
-{
-    SetY(self->CActor::pos, y);
-    self->UpdateObbCenter();
-}
 
 // Acceleration that keeps the mover out of walls. Three feelers (middle, left, right) go along the next step; the deepest
 // hit pushes back along its normal.
@@ -471,8 +434,8 @@ void CMover::PostUpdate()
                 // Still on it? The boxes are compared with this one lowered to the feet.
                 float centerY = Y(obbCenter);
                 SetY(obbCenter, Y(CActor::pos));
-                LocalObbPair pair(&box, under->Shape());
-                int touching = ObbObbPair__Test((ObbObbPair*)&pair);
+                ObbObbPair pair(0, &box, under->Shape());
+                int touching = pair.Test();
                 SetY(obbCenter, centerY);
                 if (touching != 1) {
                     if (IsType(under, kClass_Simple)) ((CSimple*)under)->ProtagonistOff(this);

@@ -6,6 +6,7 @@
 #include "game/script.h"
 #include "game/simple.h"
 #include "game/texture.h"
+#include "game/inline/texture_anim.h"
 
 // The texture movement of the actor's model, made at the first use.
 static inline TextureAnim* GetTextureAnim(CActor* actor)
@@ -17,30 +18,14 @@ static inline TextureAnim* GetTextureAnim(CActor* actor)
     }
     return actor->ts->textureAnim;
 }
-static inline void SetUSpeed(TextureAnim* anim, float speed)
-{
-    anim->uSpeed = speed;
-    TextureAnim__RefreshUvFlag(anim);
-}
-static inline void SetVSpeed(TextureAnim* anim, float speed)
-{
-    anim->vSpeed = speed;
-    TextureAnim__RefreshUvFlag(anim);
-}
-static inline void SetSpin(TextureAnim* anim, float speed)
-{
-    anim->spin = speed;
-    TextureAnim__RefreshUvFlag(anim);
-}
-
 extern "C" {
 // Pushes the position of the nearest of the points <name>1, <name>2 and so on, or -1, -1, -1 if there is none.
 void Actor__GetNearestNamedPoint(ts_Actor* ts, int thread)
 {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    Vec3f nearest(-1.0f, -1.0f, -1.0f);
     float nearestDistSq = 2e32f;
+    Vec3f nearest(-1.0f, -1.0f, -1.0f);
     const Vec3f& pos = ts->actorInfo.actor->pos;
     int i = 0;
     char pointName[0x100];
@@ -93,6 +78,15 @@ void Actor__SwitchModelGeometry(ts_Actor* ts, int thread)
     CActor__SelectModelSlot(actor, actor->ts, slot);
 }
 
+// The linker dropped the function here, only its constants are left. The body is a guess: the distance to an actor, or a very large one without one.
+void Actor__Dropped3(ts_Actor* ts, int thread)
+{
+    CActor* other = ts_PopActor(ts, thread, 1);
+    float distance = 3.39e38f;
+    if (other) distance = LenSq(ts->actorInfo.actor->pos - other->pos);
+    ts_PushFloat(ts, thread, distance);
+}
+
 // Attaches another actor to the end of a bone of this one, at an offset. An unknown name gives bone 0xFF, none.
 void Actor__DirectionalAttachActor(ts_Actor* ts, int thread)
 {
@@ -112,6 +106,13 @@ void Actor__DirectionalAttachActor(ts_Actor* ts, int thread)
     other->carrierDelta = delta;
     CSimple__SetCarrier(other, carrier, bone, 1.0f);
     if (owned && boneName) delete[] boneName;
+}
+
+// The linker dropped the function here, only its constants are left. The body is a guess: attaches another actor to the end of a bone.
+void Actor__Dropped4(ts_Actor* ts, int thread)
+{
+    U8 bone = ts_PopInt(ts, thread);
+    CSimple__SetCarrier((CSimple*)ts_PopActor(ts, thread, 0), ts->actorInfo.actor, bone, 1.0f);
 }
 
 void Actor__DetatchActor(ts_Actor* ts, int thread)

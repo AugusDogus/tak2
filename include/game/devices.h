@@ -33,8 +33,6 @@
 #include "game/nutcracker.h"
 #include "game/rope.h"
 
-#define kNoSetting 3.39e38f         // what Attr__ReadFloat returns for a missing value
-
 // Event to the avatars: the rider gets out, and the thing it rides goes back to its start.
 enum { EVENT_DISMOUNT = 0x02C };
 

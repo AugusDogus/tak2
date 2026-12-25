@@ -10,11 +10,6 @@
 #include "math/geom.h"
 #include "math/quat.h"
 
-extern "C" {
-extern S32 gRandomSeed;                // random seed
-
-}
-
 // Speeds below this one (30 miles per hour in metres per second) are slow enough for any turn.
 #define kSafeTurnSpeed 13.41f
 #define kGravity 9.8f
@@ -207,8 +202,8 @@ int PathFollower::IsSlowEnoughForTurn(F32 dt)
     if (constantSpeed || speed < kSafeTurnSpeed) return 1;
     Vec3f oldDir, newDir, oldPos, newPos;
     Segment step;
-    float minRadius = speed * speed / (maxGees * kGravity);
     ZeroVec(oldDir);
+    float minRadius = speed * speed / (maxGees * kGravity);
     oldDir = dir;
     oldPos = pos;
     float limit = minRadius * dt;
@@ -270,7 +265,7 @@ void PathFollower__SetupBoundingMatePaths(PathFollower* self)
     BezierPath__MeasureSegments(self->boundPaths[1]);
     self->boundBlend = RandRange(&gRandomSeed, 0.3f, 0.7f);
     PathFollower__MakeRandomPath(self);
-    Attr__ReadInt(gAttrReader, "draw_bounding_path", "draw_bounding_path");
+    Attr__ReadInt(&gAttrReader, "draw_bounding_path", "draw_bounding_path");
 }
 
 // Points and directions at a fraction of the length.
@@ -400,6 +395,15 @@ void PathFollower::AccelerateBackwards(F32 dt)
 {
     targetSpeed = -cruiseSpeed;
     speed = ComputeSpeed(dt);
+}
+
+// The linker dropped the function here, only its constants are left. The body is a guess: puts pos on the ground.
+extern "C" void PathFollower__Dropped1(PathFollower* self)
+{
+    CQueryXZ query;
+    query.includeMask = kLayerWorld;
+    query.Above(self->pos, 0.01f);
+    if (CastQuery(&query)) self->pos.y = query.end.y;
 }
 
 // What a saved game keeps of a follower.

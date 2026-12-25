@@ -1,13 +1,19 @@
 #ifndef GAME_ROPE_H
 #define GAME_ROPE_H
-// Ropes to climb and swing on.
+// CRope, a rope to climb and swing on, and the function that lays it out between two points.
 #include "port/types.h"
-#include "game/check.h"
-#include "math/vec.h"
 #include "game/chain.h"
+#include "game/check.h"
 #include "game/simple.h"
 
-class CAvatar;
+class Path;
+
+// Rope of CRope, at 0x40C of it; adds only a vtable (descriptive name). vtable 0x8037E070
+class RopeChain : public DynamicBoneChain {
+public:
+    // The destructor, slot 0, is made by the compiler: 0x8020C448.
+};
+SIZE_CHECK(RopeChain, 0x17C);
 
 // CRope::attachFlags
 enum RopeAttachFlags {
@@ -66,6 +72,8 @@ public:
     S32 unk_640;
     S32 unk_644;
 
+    int IsSettling() const { return settleTime > 0.0f; }                // called by nothing, a guess from its constant
+
     CRope();                                                            // 0x801FF9B0
     virtual const char* GetTypeName();                                  // slot 4, 0x80201C78
     virtual void AppendInstanceName(char* text);                           // slot 5, 0x80201C84
@@ -78,12 +86,30 @@ public:
     virtual void EndStep(F32 dt);                               // slot 27, 0x80201770
     virtual void OnTouched(CActor* other, Contact* contact);      // slot 33, 0x80201914
     virtual int Setup();                                           // slot 45, 0x801FFAF4
-    virtual int GetCollisionUse();                                           // slot 55, 0x8020C468
+    virtual int GetCollisionUse() { return 7; }   // slot 55, 0x8020C468
 };
 SIZE_CHECK(CRope, 0x648);
 OFFSET_CHECK(CRope, hits, 0x588);
 OFFSET_CHECK(CRope, attachFlags, 0x5E8);
 OFFSET_CHECK(CRope, resetTime, 0x600);
 OFFSET_CHECK(CRope, motion, 0x630);
+
+// Function of one variable for MathUtil__FindRootSecant, which looks for its root.
+struct RootFunction {
+    virtual int RootFunction_v00() asm("fn_801B7684");
+    virtual int Eval(float x, F32* y) = 0;          // 0 if there is no value at x
+};
+
+// Length of a catenary with the parameter x, less the length of the rope. The parameter is the radius of the curve
+// at its lowest point.
+struct RopeCatenaryFunction : RootFunction {
+    F32 length;                     // 0x04, of the rope
+    F32 halfSpan;                   // 0x08, half the horizontal distance of the ends
+    F32 shift;                      // 0x0C, atanh(height / length)
+
+    RopeCatenaryFunction();
+    virtual int Eval(float x, F32* y);
+};
+SIZE_CHECK(RopeCatenaryFunction, 0x10);
 
 #endif

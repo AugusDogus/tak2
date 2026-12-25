@@ -9,6 +9,7 @@
 #include "game/lodbounds.h"
 #include "game/query.h"
 #include "game/scene.h"
+#include "game/query_aabb.h"
 #include "game/script.h"
 #include "game/sound.h"
 #include "game/variables.h"
@@ -65,7 +66,7 @@ int CPlant::Setup()
 {
     inflateTimeLeft = 0.0f;
     plantScale = 1.0f;
-    sourceInstance = LoadContext__FindInstanceByName(&gDataPath, PropertyStream__ReadInstanceName(gAttrReader), 0, 0);
+    sourceInstance = LoadContext__FindInstanceByName(&gDataPath, PropertyStream__ReadInstanceName(&gAttrReader), 0, 0);
     if (!CSimple::Setup()) return 0;
     category |= kLayer00000004;
     CSimple__SetSurfaceTypeByName(this, "wood", 0);

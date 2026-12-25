@@ -17,7 +17,7 @@ int PlaySoundAt_Teeter(const char* name, const Vec3f& pos, int) asm("Sfx__Play3D
 
 // Reads an angle in degrees; a missing setting leaves the default.
 #define READ_ANGLE(key, oldKey, member) \
-    value = Attr__ReadFloat(gAttrReader, key, oldKey); \
+    value = Attr__ReadFloat(&gAttrReader, key, oldKey); \
     if (value != kNoSetting) member = Rad(value);
 
 CTeeter::CTeeter() : CFloater(*kClass_Teeter) {}
@@ -41,24 +41,24 @@ int CTeeter::Setup()
     torqueX = 0.0f;
     torqueZ = 0.0f;
     tiltSent = 0;
-    PropertyStream__OnRead(gAttrReader);
-    AttribReader_BeginSection(gAttrReader, "teeter_info");
-    float value = Attr__ReadFloat(gAttrReader, "teeter_init_x_rotation", "init_xangle");
+    PropertyStream__OnRead(&gAttrReader);
+    AttribReader_BeginSection(&gAttrReader, "teeter_info");
+    float value = Attr__ReadFloat(&gAttrReader, "teeter_init_x_rotation", "init_xangle");
     if (value != kNoSetting) {
         initXAngle = Rad(value);
         CSimple__SetAngleX(this, initXAngle);
     }
     READ_ANGLE("teeter_min_x_rotation", "min_xangle", minXAngle)
     READ_ANGLE("teeter_max_x_rotation", "max_xangle", maxXAngle)
-    value = Attr__ReadFloat(gAttrReader, "teeter_init_z_rotation", "init_zangle");
+    value = Attr__ReadFloat(&gAttrReader, "teeter_init_z_rotation", "init_zangle");
     if (value != kNoSetting) CSimple__SetAngleZ(this, Rad(value));
     READ_ANGLE("teeter_min_z_rotation", "min_zangle", minZAngle)
     READ_ANGLE("teeter_max_z_rotation", "max_zangle", maxZAngle)
     READ_ANGLE("teeter_max_rotation_speed", "max_rotation_speed", maxRotationSpeed)
-    value = Attr__ReadFloat(gAttrReader, "teeter_mass", "mass");
+    value = Attr__ReadFloat(&gAttrReader, "teeter_mass", "mass");
     if (value != kNoSetting) mass = value;
     // The integer is compared with the mark of a missing float, so it always counts as set.
-    int flag = Attr__ReadInt(gAttrReader, "teeter_seesaw", "seesaw");
+    int flag = Attr__ReadInt(&gAttrReader, "teeter_seesaw", "seesaw");
     if (flag != kNoSetting) seesaw = flag ? 1 : 0;
     CSimple__ReadTarget(this);
     creakTime = Timer__GetMilliseconds();

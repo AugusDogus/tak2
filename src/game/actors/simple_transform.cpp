@@ -4,13 +4,8 @@
 #include "game/model.h"
 #include "game/script.h"
 #include "game/simple.h"
+#include "game/inline/simple.h"
 
-static inline void SetBox(ObbShape& shape, const Aabb& b)
-{
-    shape.box.Set(b.lo, b.hi);
-    shape.radius = shape.box.hi.Length();
-    { Vec3f u, v, w; }              // only its stack space remains
-}
 // The half size is reached through a checked pointer, as in a conversion to a base class.
 static inline Vec3f& Checked(Vec3f* v) { return v ? *v : *(Vec3f*)0; }
 
@@ -19,7 +14,7 @@ static inline Vec3f& Checked(Vec3f* v) { return v ? *v : *(Vec3f*)0; }
 static inline int NotOne(const Vec3f& v) { return v.x != 1.0f || v.y != 1.0f || v.z != 1.0f; }
 static inline void SetQuotient(Vec3f& v, const Vec3f& a, const Vec3f& b) { v.Set(a.x / b.x, a.y / b.y, a.z / b.z); }
 // Angle about x of a direction, positive downwards.
-static inline float Pitch(const Vec3f& v) { return Atan2(-v.y, LenXZ(v)); }
+static inline float PitchOf(const Vec3f& v) { return Atan2(-v.y, LenXZ(v)); }
 // The way to turn from one angle to another, the shorter one. Half a turn, with a tolerance of 2 degrees, is always positive.
 static inline float AngleTo(float from, float to)
 {
@@ -29,6 +24,21 @@ static inline float AngleTo(float from, float to)
 }
 
 extern "C" {
+// The linker dropped the functions here, only their constants are left. The bodies are guesses: a setting that may be missing, and
+// a box from the ground up.
+float CSimple__Dropped1(const char* key, float other)
+{
+    float value = Attr__ReadFloat(&gAttrReader, key, key);
+    if (value == 3.39e38f) value = other;
+    return value;
+}
+
+void CSimple__Dropped2(CSimple* self)
+{
+    self->obbCenterLocal.x = 0.0f;
+    self->obbCenterLocal.y = self->obbHalfSize.y * 0.5f;
+}
+
 // Sets the size of the box.
 void CSimple__SetBoxSize(CSimple* self, float x, float y, float z)
 {
@@ -109,6 +119,13 @@ void CSimple__SetAngles(CSimple* self, const Vec3f* angles)
     CSimple__SetAngleX(self, angles->x);
     CSimple__SetAngleY(self, angles->y);
     CSimple__SetAngleZ(self, angles->z);
+}
+
+// The linker dropped the function here, only its constants are left. The body is a guess: turns about y at once.
+void CSimple__Dropped3(CSimple* self, float angle)
+{
+    self->angles.y = WrapPi(self->angles.y + angle);
+    self->turned = 1;
 }
 
 // Turns to an angle about x in a given time, 0 for at once.
@@ -254,8 +271,15 @@ void CSimple__RotateToYAngleRelative(CSimple* self, float angle, float seconds, 
 void CSimple__RotateToFaceTarget(CSimple* self, const Vec3f* target, float seconds, float delay)
 {
     Vec3f d = *target - self->pos;
-    CSimple__RotateToXAngle(self, Pitch(d), seconds, delay);
+    CSimple__RotateToXAngle(self, PitchOf(d), seconds, delay);
     CSimple__RotateToYAngle(self, Yaw(d), seconds, delay);
+}
+
+// The linker dropped the functions here and below CSimple_YRotateToFaceTargetRotVel, only their constants are left. The bodies are
+// guesses: turns about x only.
+void CSimple__Dropped4(CSimple* self, const Vec3f* target, float seconds, float delay)
+{
+    CSimple__RotateToXAngle(self, PitchOf(*target - self->pos), seconds, delay);
 }
 
 // Turns about y until it faces the target.
@@ -280,6 +304,11 @@ void CSimple_YRotateToFaceTargetRotVel(CSimple* self, const Vec3f* target, float
     float dz = target->z - self->pos.z;
     float dx = target->x - self->pos.x;
     CSimple__RotateToYAngleRotVel(self, Atan2(dx, dz), speed, delay, 0.0f);
+}
+
+void CSimple__Dropped5(CSimple* self, const Vec3f* target, float seconds, float delay)
+{
+    CSimple__RotateToXAngle(self, PitchOf(self->pos - *target), seconds, delay);
 }
 
 // Sets the turning speed about one axis, without a delay.
@@ -313,6 +342,28 @@ void CSimple__SetRotVel(CSimple* self, const Vec3f* speed)
     CSimple__SetRotVelX(self, speed->x);
     CSimple__SetRotVelY(self, speed->y);
     CSimple__SetRotVelZ(self, speed->z);
+}
+
+// The linker dropped the functions here, only their constants are left. The bodies are guesses: the scale of one axis.
+void CSimple__Dropped6(CSimple* self, float scale)
+{
+    self->scale.x = scale;
+    self->scaled = scale != 1.0f;
+    self->flat = scale == 0.0f;
+}
+
+void CSimple__Dropped7(CSimple* self, float scale)
+{
+    self->scale.y = scale;
+    self->scaled = scale != 1.0f;
+    self->flat = scale == 0.0f;
+}
+
+void CSimple__Dropped8(CSimple* self, float scale)
+{
+    self->scale.z = scale;
+    self->scaled = scale != 1.0f;
+    self->flat = scale == 0.0f;
 }
 
 // Sets the scale at once, relative to the source scale, and stops a change of it. A model with a scale of 0 on one axis is hidden.

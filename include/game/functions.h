@@ -6400,7 +6400,6 @@ ControlSurface* ControlSurface__ctor(ControlSurface* self, const char* boneName,
 void ControlSurface__dtor(ControlSurface* self, int flags);
 void ControlSurface__BindBone(ControlSurface* self, const char* boneName, Skeleton* skeleton);
 void ControlSurface__SetAngle(ControlSurface* self, float angle);
-PropertyStream* PropertyStream__ctor(PropertyStream* self);
 int PropertyStream__Open(PropertyStream* self, const char* world);
 void fn_801E1C98(PropertyStream* self);
 void PropertyStream__Close(PropertyStream* self, const char* world);

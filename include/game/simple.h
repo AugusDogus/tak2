@@ -8,6 +8,7 @@
 #include "game/actor_types.h"
 #include "game/events.h"
 
+struct GroundShadow;
 struct Instance;
 
 // Result bits of CSimple::GetCollisionUse, what the actor collides with.
@@ -101,7 +102,7 @@ public:
     F32 fadeOutTime;                // 0x3E8
     S32 currentLOD;                 // 0x3EC
     S32 activeLOD;                  // 0x3F0, asleep when currentLOD is higher
-    GP(void) shadow;                // 0x3F4
+    GP(GroundShadow) shadow;               // 0x3F4
     S32 phaseEnabled[3];            // 0x3F8, level settings phase1_enable to phase3_enable
     GP(Instance) sourceInstance;    // 0x404, instance of the level that it replaces
     S32 visibilitySet;              // 0x408, -2 for the one named by the level
@@ -115,8 +116,6 @@ public:
     virtual void UpdateModel();                                               // slot 12, 0x8020A470
     virtual void PreUpdate();                                               // slot 14, 0x8020973C
     virtual void PostUpdate();                                               // slot 16, 0x80209BA4
-    virtual void OnMoved();                                               // slot 17, 0x8020BEC4
-    virtual void UpdateInstanceMatrix();                                               // slot 20, 0x8020BF80
     virtual void AdjustInstanceMatrix();                                               // slot 21, 0x80209328
     virtual int GetSaveSize();                                                // slot 22, 0x8020B700
     virtual int SaveRestore(void* record, int save);                          // slot 23, 0x8020B73C
@@ -126,30 +125,49 @@ public:
     virtual void OnTouched(CActor* other, Contact* contact);          // slot 33, 0x8020B0E4
     virtual int HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* vel, S32* result,
         int contact);                                                       // slot 35, 0x80207C04
-    virtual void SetUseVolumes(int use);                                  // slot 37, 0x8020BFE0
     virtual int Setup();                                               // slot 45, 0x80202138: setup, 0 if it fails
     virtual void PostSetup();                                              // slot 46, 0x80204874: second part, after all others exist
     // Original name, from a debug string of CTeeter.
     virtual void ProtagonistOn(CActor* who);                                // slot 47, 0x80207ACC: who got onto it
-    virtual void ProtagonistOnWithMass(CActor* who, F32 mass);                         // slot 48, 0x8020BE88: ProtagonistOn with a mass
+    virtual void ProtagonistOnWithMass(CActor* who, F32 mass) { ProtagonistOn(who); }           // slot 48, 0x8020BE88
     virtual void ProtagonistOff(CActor* who);                               // slot 49, 0x80207B1C (original name too)
-    virtual void UpdateEnvActive();                                              // slot 50, 0x80207B68: may wake up because of its support
-    virtual int IsRotationDriven();                                               // slot 51, 0x8020BEBC: rot is given by something else
-    virtual void Simple_v52();                                              // slot 52, 0x8020C008
-    virtual void Simple_v53();                                              // slot 53, 0x8020C00C
-    virtual int IsStationary();                                               // slot 54, 0x8020C010: does not move by itself
-    virtual int GetCollisionUse();                                               // slot 55, 0x8020B414: kUseCollisionLayers and so on
-    virtual CActor* GetActor();                                   // 0x8020BFA0
-    virtual Vec3f WorldToLocalPoint(const Vec3f& point);                   // 0x8020C028
-    virtual Vec3f LocalToWorldPoint(const Vec3f& point);                   // 0x8020C0D0
-    virtual Vec3f GetPointVelocity(const Vec3f& point);                   // 0x8020C250
-    virtual Vec3f WorldToLocalDir(const Vec3f& dir);                     // 0x8020C178
-    virtual Vec3f LocalToWorldDir(const Vec3f& dir);                     // 0x8020C1E4
-    virtual int GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part); // 0x8020C374
-    virtual void* GetBox();                                     // 0x8020BFA4
-    virtual CollisionVolumeSet* GetVolumes();                       // 0x8020BFAC
-    virtual ActorInterface* GetIgnoredInterface();                           // 0x8020C000
+    virtual void UpdateEnvActive();                                         // slot 50, 0x80207B68: may wake up because of its support
+    virtual int IsRotationDriven() { return 0; }                            // slot 51, 0x8020BEBC: rot is given by something else
+    // Moves the box with the actor, also if obbInWorldLocked is set.
+    virtual void OnMoved() { obbCenter = obbCenterLocal * rot + pos; }      // slot 17, 0x8020BEC4
+    virtual void UpdateInstanceMatrix() { CProtagonist::UpdateInstanceMatrix(); }               // slot 20, 0x8020BF80
+    virtual CActor* GetActor() { return this; }                             // 0x8020BFA0
+    virtual void* GetBox() { return &box; }                                 // 0x8020BFA4
+    virtual CollisionVolumeSet* GetVolumes() { return GetActiveVolumes(); } // 0x8020BFAC
+    // The volumes need GetCollisionInterface, a single box does not.
+    virtual void SetUseVolumes(int use)                                     // slot 37, 0x8020BFE0
+    {
+        useVolumes = use;
+        if (use) selectShape = 1;
+        else selectShape = 0;
+    }
+    virtual ActorInterface* GetIgnoredInterface() { return ignoreInterface; }                   // 0x8020C000
+    virtual void Simple_v52() {}                                            // slot 52, 0x8020C008
+    virtual void Simple_v53() {}                                            // slot 53, 0x8020C00C
+    virtual int IsStationary() { return 1; }                                // slot 54, 0x8020C010: does not move by itself
+    int HasTarget() { return hasTarget; }                                   // 0x8020C018
+    void SetFadeOutBeforeRemoval(int fade) { fadeOutBeforeRemoval = fade; } // 0x8020C020
+    virtual Vec3f WorldToLocalPoint(const Vec3f& point) { return ObbShape::Rows(point - pos, rot); }    // 0x8020C028
+    virtual Vec3f LocalToWorldPoint(const Vec3f& point) { return pos + point * rot; }           // 0x8020C0D0
+    virtual Vec3f WorldToLocalDir(const Vec3f& dir) { return ObbShape::Rows(dir, rot); }        // 0x8020C178
+    virtual Vec3f LocalToWorldDir(const Vec3f& dir) { return dir * rot; }   // 0x8020C1E4
+    // angVel is in the frame of the actor.
+    virtual Vec3f GetPointVelocity(const Vec3f& point) { return vel + Cross(pos - point, angVel * rot); }       // 0x8020C250
+    virtual int GetSurfaceType(const Vec3f&, const Vec3f&, int) { return surfaceType; }         // 0x8020C374
+    virtual int GetCollisionUse();                                          // slot 55, 0x8020B414: kUseCollisionLayers and so on
     virtual void HandleEvent(int id, void* data, CActor* sender);           // 0x8020B464
+    // Members that nothing calls: the linker dropped them, only their constants are left. What they do is a guess.
+    int HasTargetYVel() const { return targetYVel != 3.39e38f; }
+    int IsFading() const { return alphaRate != 0.0f; }
+    int IsAligning() const { return alignToCarrier > 0.0f; }
+
+    // Whether a value that moves from `from` to `now` has reached or passed `goal`, in either direction.
+    int HasReached(F32 goal, F32 from, F32 now);                            // 0x8020C650
 
     // Moves the box with the actor.
     void UpdateObbCenter() { if (!obbInWorldLocked) obbCenter = obbCenterLocal * rot + pos; }
@@ -189,6 +207,7 @@ extern S32 gEventProtagonistOn;        // 0x200BE: an actor got onto the sender
 extern S32 gEventProtagonistOff;        // 0x200BF: and left it
 extern S32 gIgnoredActorEvents;        // EVENT_TO_ACTORS: added to CActor::deathEvents of an actor that another one points to
 extern S32 gEventNumberMask;        // 0xFFFF: mask of the number in an id
+extern char gModelPath[0x64];           // directory of the models, set by CSimple__SetModelPath, may be empty
 }
 
 #endif

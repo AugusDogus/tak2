@@ -4,9 +4,9 @@
 #include "game/floater.h"
 #include "game/query.h"
 #include "game/save.h"
+#include "game/inline/collision_pairs.h"
 
 extern "C" {
-extern char ObbObbPair__vtable[], PooledObject__vtable[];     // vtables of ObbObbPair and PooledObject
 extern char CStageEntity__vtable[], CQuery__vtable[], CQueryXZ__vtable[];   // the last one is of CQueryXZ
 extern char SingleShapeInterface__vtable[], PooledListChunk__vtable[];     // vtables of SingleShapeInterface and PooledListChunk
 }
@@ -51,29 +51,6 @@ static inline int NormalizeXYZ(Vec3f& v)
     v *= 1.0f / l;
     return 1;
 }
-
-// ObbObbPair with an inline destructor, for a test on the stack.
-struct LocalPooled {
-    GP(MarkPool) pool;
-    S32 links[3];
-    GP(char) vtable;
-    LocalPooled(MarkPool* p) { vtable = PooledObject__vtable; pool = p; }
-    ~LocalPooled() { vtable = PooledObject__vtable; }
-};
-struct LocalPair : LocalPooled {
-    S32 kind;                       // CollisionPairKind
-    GP(ObbShape) a;
-    GP(ObbShape) b;
-    LocalPair(MarkPool* p, int k, ObbShape* x, ObbShape* y) : LocalPooled(p) { vtable = ObbObbPair__vtable; kind = k; a = x; b = y; }
-};
-struct LocalObbPair : LocalPair {
-    U32 done;
-    char results[0x154];
-    Vec3f points[48];               // 0x178
-    char result[0x28];
-    LocalObbPair(ObbShape* x, ObbShape* y) : LocalPair(0, kPairObbObb, x, y) { done = 0; }
-};
-SIZE_CHECK(LocalObbPair, sizeof(ObbObbPair));
 
 // CQueryXZ with the vtable pointers as members: the constructors of the shared class store in another order.
 struct Layers {
@@ -250,8 +227,8 @@ extern "C" void CMover__PushOutOfOthers(CMover* self)
         if (otherSize > 1000.0f) continue;
         Vec3f away = self->Pos() - other->Pos();
         if (SquaredLength(away) >= size + otherSize) continue;
-        LocalObbPair pair(self->Shape(), other->Shape());
-        if (ObbObbPair__Test((ObbObbPair*)&pair)) {
+        ObbObbPair pair(0, self->Shape(), other->Shape());
+        if (pair.Test()) {
             SetY(away, 0.0f);
             if (!NormalizeXYZ(away)) SetUnitX(away);
             away *= sqrtf(size + otherSize);
@@ -266,6 +243,31 @@ extern "C" void CMover__PushOutOfOthers(CMover* self)
             CQueryXZ__dtor(&ground, 2);
         }
     }
+}
+
+// The linker dropped the functions here, only their constants are left. The bodies are guesses: whether something is in the way
+// at half the height of the step, whether the mover stands still, and the middle of its box.
+extern "C" int CMover__Dropped2(CMover* self, const Vec3f& step)
+{
+    CQueryLine query;
+    query.includeMask = kLayerWorld;
+    query.GetRay().Start() = self->Pos();
+    query.GetRay().Start().y += self->stepUpHeight * 0.5f;
+    query.GetRay().Dir() = step;
+    return CastQuery(&query) != 0;
+}
+
+extern "C" int CMover__Dropped3(CMover* self)
+{
+    if (self->vel.y != 0.0f) return 0;
+    if (Abs(self->vel.x) > 0.005f) return 0;
+    return Abs(self->vel.z) < 1e-7f;
+}
+
+extern "C" void CMover__Dropped4(CMover* self, Vec3f* out)
+{
+    out->x = 0.0f;
+    out->y = (self->box.box.lo.y + self->box.box.hi.y) * 0.5f;
 }
 
 // Size of the mover's part of the record, a multiple of 16.
@@ -352,8 +354,7 @@ int CMover::SaveRestore(void* data, int save)
     return CMover::GetSaveSize();
 }
 
-// CMover::GetTypeName. As a member it would emit the vtables of the class here.
-extern "C" const char* CMover__GetTypeName() { return "Mover"; }
+const char* CMover::GetTypeName() { return "Mover"; }
 
 // Removes a mover that has flown more than 30 units (in the plane) from where the flight started.
 extern "C" void CMover__CheckBallisticRange(CMover* self)

@@ -17,10 +17,7 @@
 // Flags of a box that keeps a list of the actors inside.
 enum { kTriggerKeepsList = kTriggerVolumetric | kTriggerWatchesActors };
 
-enum {
-    kMaxActorsInside = 16,              // CTriggerBox::actorsInside
-    kNoIntSetting = 0x7FFFFFFF          // what Attr__ReadInt returns for a missing value
-};
+enum { kMaxActorsInside = 16 };         // CTriggerBox::actorsInside
 
 // Which of the two events of a trigger is sent.
 enum TriggerEvent {
@@ -158,7 +155,7 @@ static inline int HasFlags(CTriggerBox* self, U32 flags) { return (self->flags &
 static inline Vec3f CenterOf(const CSimple* actor) { return actor->obbCenter; }
 static inline int NumPlayers(CWorld* world) { return world->setup->numPlayers; }
 static inline int KindOf(CTriggerBox* self) { return gTriggerTypes[self->typeIndex].kind; }
-static inline char* Setting(const char* key) { return Attr__ReadString(gAttrReader, key, key); }
+static inline char* Setting(const char* key) { return Attr__ReadString(&gAttrReader, key, key); }
 
 // Takes an actor off the list of those inside. Always 0.
 static inline int RemoveInside(CTriggerBox* self, CActor* actor)
@@ -256,10 +253,10 @@ int CTriggerBox::Setup()
     fired = 0;
     occupied = 0;
     activeLOD = 3;
-    PropertyStream__OnRead(gAttrReader);
-    AttribReader_BeginSection(gAttrReader, "trigger_info");
+    PropertyStream__OnRead(&gAttrReader);
+    AttribReader_BeginSection(&gAttrReader, "trigger_info");
     typeIndex = -1;
-    char* type = Attr__ReadString(gAttrReader, "trigger_type", "type");
+    char* type = Attr__ReadString(&gAttrReader, "trigger_type", "type");
     if (type) {
         for (int i = 0; strlen(gTriggerTypes[i].name); i++) {
             if (strcasecmp(type, gTriggerTypes[i].name) == 0) {
@@ -272,7 +269,7 @@ int CTriggerBox::Setup()
     if (NumPlayers(gWorld) > 1 && (flags & kTriggerWatchesPlayers)) flags |= kTriggerWatchesActors;
     if (gWorld->setup->level == LEVEL_ST1D3 && strcmp(gTriggerTypes[typeIndex].name, "pressure plate") == 0)
         flags |= kTriggerPressurePlate;
-    int hidden = Attr__ReadInt(gAttrReader, "trigger_hidden", "hidden");
+    int hidden = Attr__ReadInt(&gAttrReader, "trigger_hidden", "hidden");
     if (hidden != kNoIntSetting && hidden) Hide(1);
     char* path = Setting("spline_path");
     splinePath = 0;
@@ -303,7 +300,7 @@ int CTriggerBox::Setup()
         hasCamera = 1;
         READ_PLACE("trigger_camera_loc", "trigger_camera_loc_name", cameraLocation)
         READ_PLACE("trigger_camera_focus", "trigger_camera_focus_name", cameraFocus)
-        cameraTime = Attr__ReadFloat(gAttrReader, "trigger_camera_time", "trigger_camera_time");
+        cameraTime = Attr__ReadFloat(&gAttrReader, "trigger_camera_time", "trigger_camera_time");
         if (cameraTime == kNoSetting) cameraTime = 5.0f;
     } else {
         hasCamera = 0;

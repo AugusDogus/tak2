@@ -58,25 +58,25 @@ int CVolTrigger::Setup()
     bottomOffset = 0.0f;
     swooshes = 0;
     if (hasAttributes) {
-        PropertyStream__OnRead(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "voltrigger_info");
-        char* effect = Attr__ReadString(gAttrReader, "topemitter", "topemitter");
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "voltrigger_info");
+        char* effect = Attr__ReadString(&gAttrReader, "topemitter", "topemitter");
         if (effect && effect[0]) {
             topPosition.Set(0.0f, 0.0f, 0.0f);
             topEmitter = CreateEmitter_VolTrigger(effect, &topPosition, 0, 0, 0, 0, 0, 0, -1);
         }
-        effect = Attr__ReadString(gAttrReader, "bottomemitter", "bottomemitter");
+        effect = Attr__ReadString(&gAttrReader, "bottomemitter", "bottomemitter");
         if (effect && effect[0]) {
             bottomPosition = pos;
             bottomEmitter = CreateEmitter_VolTrigger(effect, &bottomPosition, 0, 0, 0, 0, 0, 0, -1);
         }
-        char* typeName = Attr__ReadString(gAttrReader, "triggertype", "triggertype");
+        char* typeName = Attr__ReadString(&gAttrReader, "triggertype", "triggertype");
         triggerType = -1;
         if (typeName) {
             if (!strcasecmp(typeName, "AABB")) triggerType = 0;
             else if (!strcasecmp(typeName, "Path")) triggerType = 3;
         }
-        text = Attr__ReadString(gAttrReader, "triggeraction", "triggeraction");
+        text = Attr__ReadString(&gAttrReader, "triggeraction", "triggeraction");
         action = -1;
         if (text) {
             for (int i = 0; kVolTriggerActions[i].action; i++) {
@@ -207,7 +207,7 @@ void CVolTrigger__StepAction(CVolTrigger* self, float dt)
 // it. What it did is a guess.
 void CVolTrigger__Dropped(CVolTrigger* self)
 {
-    float updraft = Attr__ReadFloat(gAttrReader, "updraft", "updraft");
+    float updraft = Attr__ReadFloat(&gAttrReader, "updraft", "updraft");
     if (updraft == kNoSetting) updraft = 0.5f;
     self->maxUpdraft = updraft;
     self->updraftRate = 0.0f;
@@ -239,10 +239,10 @@ void CVolTrigger__InitUpdraft(CVolTrigger* self)
     float height = top - BoxOf(self)->box.lo.y;
     float falloff = 1.0f;
     if (self->hasAttributes) {
-        PropertyStream__OnRead(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "voltrigger_info");
-        self->maxUpdraft = Attr__ReadFloat(gAttrReader, "maxupdraft", "maxupdraft");
-        falloff = Attr__ReadFloat(gAttrReader, "falloff", "falloff");
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "voltrigger_info");
+        self->maxUpdraft = Attr__ReadFloat(&gAttrReader, "maxupdraft", "maxupdraft");
+        falloff = Attr__ReadFloat(&gAttrReader, "falloff", "falloff");
     }
     if (IsZero(falloff, self->maxUpdraft)) self->updraftRate = kNoSetting;
     else self->updraftRate = self->maxUpdraft / falloff;
@@ -280,12 +280,12 @@ void CVolTrigger__InitGeyser(CVolTrigger* self)
     float top = BoxOf(self)->box.hi.y;
     float height = top - BoxOf(self)->box.lo.y;
     if (self->hasAttributes) {
-        PropertyStream__OnRead(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "voltrigger_info");
-        self->triggerDelay = Attr__ReadFloat(gAttrReader, "triggerdelay", "triggerdelay");
-        self->maxRiseSpeed = Attr__ReadFloat(gAttrReader, "maxrisespeed", "maxrisespeed");
-        self->acceleration = Attr__ReadFloat(gAttrReader, "acceleration", "acceleration");
-        self->activeTime = Attr__ReadFloat(gAttrReader, "activetime", "activetime");
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "voltrigger_info");
+        self->triggerDelay = Attr__ReadFloat(&gAttrReader, "triggerdelay", "triggerdelay");
+        self->maxRiseSpeed = Attr__ReadFloat(&gAttrReader, "maxrisespeed", "maxrisespeed");
+        self->acceleration = Attr__ReadFloat(&gAttrReader, "acceleration", "acceleration");
+        self->activeTime = Attr__ReadFloat(&gAttrReader, "activetime", "activetime");
         Vec3f& place = self->pos;
         float rise = self->obbHalfSize.y + self->obbHalfSize.y;
         self->riseHeight = rise;
@@ -395,9 +395,9 @@ void CVolTrigger__NotifyScriptLeft(CVolTrigger* self, CAvatar* avatar)
 void CVolTrigger__InitNotifyLevel(CVolTrigger* self)
 {
     if (self->hasAttributes) {
-        PropertyStream__OnRead(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "voltrigger_info");
-        self->id = Attr__ReadInt(gAttrReader, "id", "id");
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "voltrigger_info");
+        self->id = Attr__ReadInt(&gAttrReader, "id", "id");
     }
 }
 

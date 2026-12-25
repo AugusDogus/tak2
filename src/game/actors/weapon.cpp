@@ -6,6 +6,7 @@
 #include "game/level.h"
 #include "game/lodbounds.h"
 #include "game/query.h"
+#include "game/query_aabb.h"
 #include "game/script.h"
 #include "game/melee_weapon.h"
 #include "game/missile.h"

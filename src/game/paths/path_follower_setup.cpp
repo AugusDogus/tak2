@@ -9,8 +9,6 @@ extern "C" {
 }
 
 // What the reader returns when an actor has no settings.
-#define NO_FLOAT 3.39e38f
-#define NO_INT 0x7FFFFFFF
 
 PathFollower::PathFollower()
 {
@@ -56,31 +54,31 @@ PathFollower::~PathFollower()
 // the order in which they are stored.
 void PathFollower::ReadSettings(int orFirstPath)
 {
-    PropertyStream__OnRead(gAttrReader);
-    AttribReader_BeginSection(gAttrReader, "path_info");
+    PropertyStream__OnRead(&gAttrReader);
+    AttribReader_BeginSection(&gAttrReader, "path_info");
     path = 0;
-    const char* name = Attr__ReadString(gAttrReader, "path_name", "path_name");
+    const char* name = Attr__ReadString(&gAttrReader, "path_name", "path_name");
     if (name && *name) {
-        float initSpeed = Attr__ReadFloat(gAttrReader, "path_init_speed", "initial_speed");
-        float targetSpeed = Attr__ReadFloat(gAttrReader, "path_target_speed", "target_speed");
-        float accel = Attr__ReadFloat(gAttrReader, "path_accel", "acceleration");
-        float maxG = Attr__ReadFloat(gAttrReader, "path_max_g", "max_gees");
-        float resetDelay = Attr__ReadFloat(gAttrReader, "path_reset_delay", "reset_delay");
-        int dropOnGround = Attr__ReadInt(gAttrReader, "path_drop_on_ground", "drop_on_ground");
-        int trueGroundTest = Attr__ReadInt(gAttrReader, "path_true_ground_test", "true_ground_test");
-        int keepOrient = Attr__ReadInt(gAttrReader, "path_keep_orient", "keep_orient");
-        int reverseAtEnd = Attr__ReadInt(gAttrReader, "path_reverse_at_end", "reverse_at_end");
-        int faceMovementDirection = Attr__ReadInt(gAttrReader, "path_face_movement_direction", "face_movement_direction");
-        int orientYAngleOnly = Attr__ReadInt(gAttrReader, "path_orient_y_angle_only", "orient_y_angle_only");
-        int boundedWithMate = Attr__ReadInt(gAttrReader, "path_bounded_with_mate", "bounded_with_mate");
-        int calcIn3D = Attr__ReadInt(gAttrReader, "path_calcIn3D", "calcIn3D");
+        float initSpeed = Attr__ReadFloat(&gAttrReader, "path_init_speed", "initial_speed");
+        float targetSpeed = Attr__ReadFloat(&gAttrReader, "path_target_speed", "target_speed");
+        float accel = Attr__ReadFloat(&gAttrReader, "path_accel", "acceleration");
+        float maxG = Attr__ReadFloat(&gAttrReader, "path_max_g", "max_gees");
+        float resetDelay = Attr__ReadFloat(&gAttrReader, "path_reset_delay", "reset_delay");
+        int dropOnGround = Attr__ReadInt(&gAttrReader, "path_drop_on_ground", "drop_on_ground");
+        int trueGroundTest = Attr__ReadInt(&gAttrReader, "path_true_ground_test", "true_ground_test");
+        int keepOrient = Attr__ReadInt(&gAttrReader, "path_keep_orient", "keep_orient");
+        int reverseAtEnd = Attr__ReadInt(&gAttrReader, "path_reverse_at_end", "reverse_at_end");
+        int faceMovementDirection = Attr__ReadInt(&gAttrReader, "path_face_movement_direction", "face_movement_direction");
+        int orientYAngleOnly = Attr__ReadInt(&gAttrReader, "path_orient_y_angle_only", "orient_y_angle_only");
+        int boundedWithMate = Attr__ReadInt(&gAttrReader, "path_bounded_with_mate", "bounded_with_mate");
+        int calcIn3D = Attr__ReadInt(&gAttrReader, "path_calcIn3D", "calcIn3D");
         StartOnPath(name, initSpeed, targetSpeed, accel, maxG, resetDelay, dropOnGround, trueGroundTest, keepOrient, reverseAtEnd,
             faceMovementDirection, orientYAngleOnly, boundedWithMate, calcIn3D, orFirstPath);
     }
 }
 
 // Starts on the path with this name. "none" leaves the follower without a path, "random" finds none either. If there is
-// no such path, orFirstPath takes PathManager::circuit. Settings that are NO_FLOAT or NO_INT stay as they are.
+// no such path, orFirstPath takes PathManager::circuit. Settings that are kNoSetting or kNoIntSetting stay as they are.
 void PathFollower::StartOnPath(const char* name, F32 initSpeed, F32 targetSpeed, F32 accel, F32 maxG, F32 resetDelay,
     int dropOnGround, int trueGroundTest, int keepOrient, int reverseAtEnd, int faceMovementDirection, int orientYAngleOnly,
     int boundedWithMate, int calcIn3D, int orFirstPath)
@@ -99,24 +97,24 @@ void PathFollower::StartOnPath(const char* name, F32 initSpeed, F32 targetSpeed,
         return;
     }
 settings:
-    if (initSpeed != NO_FLOAT) speed = initSpeed;
-    if (targetSpeed != NO_FLOAT) {
+    if (initSpeed != kNoSetting) speed = initSpeed;
+    if (targetSpeed != kNoSetting) {
         this->targetSpeed = targetSpeed;
         cruiseSpeed = targetSpeed;
     }
-    if (accel != NO_FLOAT) acceleration = accel;
-    if (maxG != NO_FLOAT) maxGees = maxG;
-    if (resetDelay != NO_FLOAT) this->resetDelay = resetDelay;
-    if (dropOnGround != NO_INT) this->dropOnGround = dropOnGround != 0;
-    if (trueGroundTest != NO_INT) this->trueGroundTest = trueGroundTest != 0;
-    if (keepOrient != NO_INT) this->keepOrient = keepOrient != 0;
-    if (reverseAtEnd != NO_INT) this->reverseAtEnd = reverseAtEnd != 0;
-    if (faceMovementDirection != NO_INT) this->faceMovementDirection = faceMovementDirection != 0;
-    if (orientYAngleOnly != NO_INT) this->orientYAngleOnly = orientYAngleOnly != 0;
+    if (accel != kNoSetting) acceleration = accel;
+    if (maxG != kNoSetting) maxGees = maxG;
+    if (resetDelay != kNoSetting) this->resetDelay = resetDelay;
+    if (dropOnGround != kNoIntSetting) this->dropOnGround = dropOnGround != 0;
+    if (trueGroundTest != kNoIntSetting) this->trueGroundTest = trueGroundTest != 0;
+    if (keepOrient != kNoIntSetting) this->keepOrient = keepOrient != 0;
+    if (reverseAtEnd != kNoIntSetting) this->reverseAtEnd = reverseAtEnd != 0;
+    if (faceMovementDirection != kNoIntSetting) this->faceMovementDirection = faceMovementDirection != 0;
+    if (orientYAngleOnly != kNoIntSetting) this->orientYAngleOnly = orientYAngleOnly != 0;
     pos = path->EvaluateAtDistance(distance);
     dir = path->GetTangentAtDistance(distance);
-    if (boundedWithMate != NO_INT && boundedWithMate != 0) PathFollower__SetupBoundingMatePaths(this);
-    if (calcIn3D != NO_INT && path) {
+    if (boundedWithMate != kNoIntSetting && boundedWithMate != 0) PathFollower__SetupBoundingMatePaths(this);
+    if (calcIn3D != kNoIntSetting && path) {
         if (calcIn3D != 0) Path__SetMeasureHeight(path, 1);
         else Path__SetMeasureHeight(path, 0);
     }

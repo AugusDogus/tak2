@@ -1366,108 +1366,14 @@ game/units/resources.cpp:
 	.sbss       start:0x80405F7C end:0x80405F8C
 	.sdata2     start:0x80406F5C end:0x80406F64
 
-game/script/actor_threads.cpp:
-	.text       start:0x801D5974 end:0x801D6014
-
-game/script/actor_natives.cpp:
-	.text       start:0x801D6014 end:0x801D8480
-
-game/actors/actor_model_scripts.cpp:
-	.text       start:0x801D8480 end:0x801D8BE0
-
-game/actors/protagonist_scripts.cpp:
-	.text       start:0x801D8BE0 end:0x801D938C
-
-game/actors/simple_rotation_scripts.cpp:
-	.text       start:0x801D938C end:0x801DA198
-
-game/actors/simple_state_scripts.cpp:
-	.text       start:0x801DA198 end:0x801DAC70
-
-game/actors/simple_ai_and_save_scripts.cpp:
-	.text       start:0x801DAC70 end:0x801DB708
-
-game/actors/floater_velocity_and_path_scripts.cpp:
-	.text       start:0x801DB708 end:0x801DC5B0
-
-game/actors/floater_motion_scripts.cpp:
-	.text       start:0x801DC5B0 end:0x801DD218
-
-game/actors/mover_scripts.cpp:
-	.text       start:0x801DD218 end:0x801DDBC0
-
-game/actors/mover_navigate_scripts.cpp:
-	.text       start:0x801DDBC0 end:0x801DE334
-
-game/script/mover_rope_sound_natives.cpp:
-	.text       start:0x801DE334 end:0x801DEE08
-
-game/script/common_natives.cpp:
-	.text       start:0x801DEE08 end:0x801DF968
-
-game/script/env_actor_scripts.cpp:
-	.text       start:0x801DF968 end:0x801E0044
-
-game/script/math_scripts.cpp:
-	.text       start:0x801E0044 end:0x801E1568
-
-game/actors/actor_instance_scripts.cpp:
-	.text       start:0x801E1568 end:0x801E16EC
-
-game/script/string_scripts.cpp:
-	.text       start:0x801E16EC end:0x801E18B4
-
-game/models/control_surface.cpp:
-	.text       start:0x801E18B4 end:0x801E1C5C
-
-game/files/property_stream.cpp:
-	.text       start:0x801E1C5C end:0x801E200C
+game/units/script_natives.cpp:
+	.text       start:0x801D5974 end:0x8020C6D4
+	.rodata     start:0x8037C7E0 end:0x8037EC98
+	.data       start:0x803A8040 end:0x803A80A4
+	.bss        start:0x803D555C end:0x803D5610
+	.sdata      start:0x804056E8 end:0x80405710
+	.sbss       start:0x80405F8C end:0x80405FA8
 	.sdata2     start:0x80406F64 end:0x80406F68
-
-game/actors/floater.cpp:
-	.text       start:0x801E200C end:0x801E4310
-
-game/actors/mover_setup.cpp:
-	.text       start:0x801E4310 end:0x801E5030
-
-game/actors/mover_motion.cpp:
-	.text       start:0x801E5030 end:0x801E8AE8
-
-game/actors/mover_ground_probes.cpp:
-	.text       start:0x801E8AE8 end:0x801F3434
-
-game/actors/mover_navigation.cpp:
-	.text       start:0x801F3434 end:0x801F8C58
-
-game/actors/mover_save.cpp:
-	.text       start:0x801F8C58 end:0x801F9DC8
-
-game/actors/mover_navigator.cpp:
-	.text       start:0x801F9DC8 end:0x801FCE74
-
-game/paths/path_follower_setup.cpp:
-	.text       start:0x801FCE74 end:0x801FD57C
-
-game/paths/path_follower_motion.cpp:
-	.text       start:0x801FD57C end:0x801FF9B0
-
-game/devices/rope.cpp:
-	.text       start:0x801FF9B0 end:0x80201C88
-
-game/actors/simple_constructors.cpp:
-	.text       start:0x80201C88 end:0x80201F68
-
-game/actors/simple_setup.cpp:
-	.text       start:0x80201F68 end:0x80205134
-
-game/actors/simple_transform.cpp:
-	.text       start:0x80205134 end:0x80206BE4
-
-game/actors/simple_update.cpp:
-	.text       start:0x80206BE4 end:0x8020B6F8
-
-game/actors/simple_members.cpp:
-	.text       start:0x8020B6F8 end:0x8020C6D4
 
 game/units/matrix.cpp:
 	.text       start:0x8020C6D4 end:0x802101E8

@@ -5,26 +5,20 @@
 #include "game/files.h"
 #include "game/simple.h"
 
-// What the reader gives when no file is open.
-#define NO_INT 0x7FFFFFFF
-#define NO_FLOAT 3.39e38f
+PropertyStream::PropertyStream() {
+    cursor = 0;
+    start = 0;
+    unk_08 = 0;
+    restart = 0;
+}
+
+PropertyStream gAttrReader;
 
 // The same as a constant that no code uses. Its owner is a guess: it lies between those of zlib and of the matrices.
 extern const S32 kMissingInt;
 const S32 kMissingInt = 0x7FFFFFFF;
 
 extern "C" {
-extern S32 sNoVectorReady;            // sNoVector is set
-extern Vec3f sNoVector;          // the vector that stands for no value
-
-// Constructor
-PropertyStream* PropertyStream__ctor(PropertyStream* self) {
-    self->cursor = 0;
-    self->start = 0;
-    self->unk_08 = 0;
-    self->restart = 0;
-    return self;
-}
 
 int PropertyStream__Open(PropertyStream* self, const char* world) { return World__LoadEnv(self, world); }
 
@@ -80,7 +74,7 @@ int Attr__ReadInt(PropertyStream* self, const char* key, const char* otherKey) {
         self->cursor = (char*)(p + 1);
         return value;
     }
-    return NO_INT;
+    return kNoIntSetting;
 }
 
 float Attr__ReadFloat(PropertyStream* self, const char* key, const char* otherKey) {
@@ -90,7 +84,15 @@ float Attr__ReadFloat(PropertyStream* self, const char* key, const char* otherKe
         self->cursor = (char*)(p + 1);
         return value;
     }
-    return NO_FLOAT;
+    return kNoSetting;
+}
+
+// The linker dropped the function here, only its constant and a static word are left. The body is a guess, but for the string "true".
+int Attr__Dropped1(PropertyStream* self, const char* key, const char* otherKey) {
+    static int missing;             // how often there was no value
+    char* text = Attr__ReadString(self, key, otherKey);
+    if (!text) missing++;
+    return text && strcasecmp(text, "true") == 0;
 }
 
 // The text stays in the file. An empty one is stored as a zero word and gives 0.
@@ -109,17 +111,13 @@ char* Attr__ReadString(PropertyStream* self, const char* key, const char* otherK
 }
 
 Vec3f* PropertyStream__ReadVector(PropertyStream* self, const char* key, const char* otherKey) {
-    // A static local, constructed by the first call.
-    if (!sNoVectorReady) {
-        sNoVector.Set(NO_FLOAT, NO_FLOAT, NO_FLOAT);
-        sNoVectorReady = 1;
-    }
+    static Vec3f noVector(kNoSetting, kNoSetting, kNoSetting);
     Vec3f* p = (Vec3f*)self->cursor;
     if (p) {
         self->cursor = (char*)(p + 1);
         return p;
     }
-    return &sNoVector;
+    return &noVector;
 }
 
 // The name of the model instance that belongs to the object.

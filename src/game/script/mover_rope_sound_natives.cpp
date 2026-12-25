@@ -63,12 +63,36 @@ void Instance__HideByName(ts_Actor* ts, int thread) {
     if (owned && name) delete[] name;
 }
 
+// The linker dropped the function here, only its constants are left. The body is a guesss: particle effects at
+// the center of an instance, at the top of its box, and at a random place in its box.
+void Instance__Dropped1(Instance* instance, const char* name) {
+    ParticleEffect__Spawn(name, &instance->center, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+}
+
+void Instance__Dropped2(Instance* instance, const char* name) {
+    ParticleEffect__Spawn(name, &instance->box.hi, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+}
+
+void Instance__Dropped3(Instance* instance, const char* name) {
+    Vec3f range = (instance->box.hi - instance->box.lo) * 0.25f;
+    Vec3f pos = instance->center + range;
+    ParticleEffect__Spawn(name, &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+}
+
 void Instance__SetAlphaOther(ts_Actor* ts, int thread) {
     Instance* instance = (Instance*)ts_PopInt(ts, thread);
     float alpha = ts_PopFloat(ts, thread);
     if (alpha < 0.0f) alpha = 0.0f;
     if (alpha > 1.0f) alpha = 1.0f;
     instance->alpha = alpha;
+}
+
+// The linker dropped the function here, only its constants are left. The body is a guess: a particle effect near the middle of the box.
+void Instance__Dropped4(Instance* instance, const char* name) {
+    Vec3f pos = (instance->box.hi + instance->box.lo) * 0.5f;
+    Vec3f range = (instance->box.hi - instance->box.lo) * 0.25f;
+    pos += range;
+    ParticleEffect__Spawn(name, &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
 }
 
 void Instance__ExistsByName(ts_Actor* ts, int thread) {

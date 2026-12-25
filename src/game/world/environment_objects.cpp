@@ -25,7 +25,7 @@ static EnvironmentObjectType gEnvironmentObjectTypes[] = {
 enum { kNumEnvironmentObjectTypes = sizeof(gEnvironmentObjectTypes) / sizeof(gEnvironmentObjectTypes[0]) };
 
 // A macro: as an inline function it changes the code of EnvLoad_GlobalWind.
-#define READ_FLOAT(key) Attr__ReadFloat(gAttrReader, key, "unsupported_key")
+#define READ_FLOAT(key) Attr__ReadFloat(&gAttrReader, key, "unsupported_key")
 
 static inline Instance* FindInstance(char* name) { return LoadContext__FindInstanceByName(&gDataPath, name, 0, 0); }
 
@@ -55,13 +55,13 @@ int Environment__LoadObject(const char* name, int, int)
 // textures repeat every `wrap` metres, apart from the layers that distort.
 void EnvLoad_Water()
 {
-    char* name = PropertyStream__ReadInstanceName(gAttrReader);
+    char* name = PropertyStream__ReadInstanceName(&gAttrReader);
     if (!name) return;
     Instance* instance = FindInstance(name);
     if (!instance) return;
     char* poolName = instance->info->name;
     Aabb& box = instance->box;
-    char* file = Attr__ReadString(gAttrReader, "varFile", "unsupported_key");
+    char* file = Attr__ReadString(&gAttrReader, "varFile", "unsupported_key");
     float wrap = READ_FLOAT("wrap");
     WaterPoolDef def;
     char path[256];
@@ -90,11 +90,11 @@ void EnvLoad_Water()
 // No longer makes a sound: it only reads its settings and prints a warning.
 void SoundEmitter__InitializeFromProperties()
 {
-    char* name = PropertyStream__ReadInstanceName(gAttrReader);
+    char* name = PropertyStream__ReadInstanceName(&gAttrReader);
     if (!name) return;
     Instance* instance = FindInstance(name);
     if (!instance) return;
-    char* sound = Attr__ReadString(gAttrReader, "soundName", "unsupported_key");
+    char* sound = Attr__ReadString(&gAttrReader, "soundName", "unsupported_key");
     READ_FLOAT("distanceNoVolume");
     READ_FLOAT("soundVolume");
     Sound__GetEnvPlayer();
@@ -106,14 +106,14 @@ void SoundEmitter__InitializeFromProperties()
 // Does nothing with its instance.
 void EnvLoad_SoundField()
 {
-    char* name = PropertyStream__ReadInstanceName(gAttrReader);
+    char* name = PropertyStream__ReadInstanceName(&gAttrReader);
     if (name) FindInstance(name);
 }
 
 // Where a player starts: the place of the instance and the heading of its z axis. The setting avatarID is the player.
 void EnvLoad_StartPos()
 {
-    char* name = PropertyStream__ReadInstanceName(gAttrReader);
+    char* name = PropertyStream__ReadInstanceName(&gAttrReader);
     if (name == 0) return;
     Instance* instance = FindInstance(name);
     if (instance == 0) return;
@@ -126,7 +126,7 @@ void EnvLoad_StartPos()
     SetY(dir, 0.0f);
     if (LenSq(dir) < 0.00001f) dir.Set(0.0f, 0.0f, 1.0f);
     NormFast(dir);
-    int player = Attr__ReadInt(gAttrReader, "avatarID", "unsupported_key");
+    int player = Attr__ReadInt(&gAttrReader, "avatarID", "unsupported_key");
     if (player > 1) player = 0;
     CWorld* world = gWorld;
     world->startPos[player] = pos;
@@ -137,7 +137,7 @@ void EnvLoad_StartPos()
 // Wind along the z axis of the instance, whose strength can swing. The matrix of the instance loses its translation.
 void EnvLoad_GlobalWind()
 {
-    char* name = PropertyStream__ReadInstanceName(gAttrReader);
+    char* name = PropertyStream__ReadInstanceName(&gAttrReader);
     if (!name) return;
     Instance* instance = FindInstance(name);
     if (!instance) return;
@@ -162,7 +162,7 @@ void EnvLoad_GlobalWind()
 // seconds. The matrix of the instance loses its translation.
 void EnvLoad_WindGust()
 {
-    char* name = PropertyStream__ReadInstanceName(gAttrReader);
+    char* name = PropertyStream__ReadInstanceName(&gAttrReader);
     if (name == 0) return;
     Instance* instance = FindInstance(name);
     if (instance == 0) return;
@@ -185,7 +185,7 @@ void EnvLoad_WindGust()
 // A ring of wind that grows around the instance.
 void VortexWind__InitializeFromProperties()
 {
-    char* name = PropertyStream__ReadInstanceName(gAttrReader);
+    char* name = PropertyStream__ReadInstanceName(&gAttrReader);
     if (!name) return;
     Instance* instance = FindInstance(name);
     if (!instance) return;

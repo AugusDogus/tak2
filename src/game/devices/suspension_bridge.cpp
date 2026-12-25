@@ -107,16 +107,16 @@ int CSuspensionBridge::Setup()
     lastUser = 0;
     sagAngle = (sag - 1.0f) * 20.0f;
     if (hasAttributes) {
-        PropertyStream__OnRead(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "suspension_bridge_info");
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "suspension_bridge_info");
         if (!sourceInstance) {
-            float degrees = Attr__ReadFloat(gAttrReader, "unsupported_key", "y_rotation");
+            float degrees = Attr__ReadFloat(&gAttrReader, "unsupported_key", "y_rotation");
             if (degrees != kNoSetting) {
                 SetY(angles, Rad(degrees));
                 rot.SetRotY(Y(angles));
             }
         }
-        float setting = Attr__ReadFloat(gAttrReader, "suspension_bridge_sag", "sag");
+        float setting = Attr__ReadFloat(&gAttrReader, "suspension_bridge_sag", "sag");
         if (setting != kNoSetting) {
             sag = setting;
             sagAngle = (setting - 1.0f) * 20.0f;

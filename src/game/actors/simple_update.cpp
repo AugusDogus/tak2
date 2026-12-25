@@ -1,6 +1,7 @@
 // The update of CSimple: turning, scaling and fading in time, its bounding box, its carrier, its events and its shadow.
 #include "game/functions.h"
 #include "game/camera.h"
+#include "game/effect.h"
 #include "game/engine.h"
 #include "game/lodbounds.h"
 #include "game/query.h"
@@ -12,24 +13,6 @@
 
 enum { kNoMaterial = 0xFFFF };
 extern "C" {
-extern char gSurfaceTypeName[0x40];         // name of the last surface type that was set
-extern GP(GroundShadowMgr) gShadows;      // manager of the projected ground shadows
-
-// Whether now is at or past the target when it started at from.
-int Reached(CSimple* self, float target, float from, float now) asm("HasReachedValue");
-int ResolveSurface(CSurfaceTable* table, char* name, int fallback, int size) asm("EnumTable__ResolveName");
-int ResolveKineticSurface(CSurfaceTable* table, char* name, int fallback, int size) asm("SurfaceType__ResolveKineticName");
-
-// The shadow is drawn from pos and rot. It fades out while the actor rises from fadeStart to fadeEnd above the ground.
-void* CreateShadow(void* mgr, void* model, const Vec3f* pos, const Mtx33* rot, float width, float depth, const F32* alpha, int, int,
-    float fadeStart, float fadeEnd, float viewDistance, float startHeight, float lift) asm("GroundShadowMgr__CreateTurningShadow");
-int SetShadowFade(void* mgr, void* shadow, float start) asm("GroundShadowMgr__SetShadowFadeStart");
-int FadeShadow(void* mgr, void* shadow, float target, float seconds) asm("GroundShadowMgr__FadeShadow");
-int HideShadow(void* mgr, void* shadow) asm("GroundShadowMgr__HideShadow");
-int ShowShadow(void* mgr, void* shadow) asm("GroundShadowMgr__ShowShadow");
-int SetShadowAlpha(void* mgr, void* shadow, float alpha) asm("GroundShadowMgr__SetShadowStrength");
-int DeleteShadow(void* mgr, GP(void)* shadow) asm("GroundShadowMgr__DeleteShadow");
-
 // sqrtf as an ordinary call, not the built-in function: CSimple__UpdateInstanceBounds needs it.
 float SquareRoot(float) asm("sqrtf");
 }
@@ -42,7 +25,7 @@ static inline int IsNonZero(const Vec3f& v)
 }
 static inline float LargestSide(const Vec3f& v) { return Max(v.x, v.y, v.z); }
 static inline void Copy(Vec3f& d, const Vec3f& s) { d = s; }
-static inline void SetBox(ObbShape& shape, const Aabb& box)
+static inline void CopyBox(ObbShape& shape, const Aabb& box)
 {
     Copy(shape.box.lo, box.lo);
     Copy(shape.box.hi, box.hi);
@@ -83,15 +66,15 @@ void CSimple__AdvanceTransform(CSimple* self, float dt)
         }
         if (self->scaleRate.x != 0.0f && self->scaleDelay.x == 0.0f) {
             self->scale.x += self->scaleRate.x * dt;
-            if (Reached(self, self->targetScale.x, self->oldScale.x, self->scale.x)) self->scale.x = self->targetScale.x;
+            if (self->HasReached(self->targetScale.x, self->oldScale.x, self->scale.x)) self->scale.x = self->targetScale.x;
         }
         if (Y(self->scaleRate) != 0.0f && Y(self->scaleDelay) == 0.0f) {
             SetY(self->scale, Y(self->scaleRate) * dt + Y(self->scale));
-            if (Reached(self, Y(self->targetScale), Y(self->oldScale), Y(self->scale))) SetY(self->scale, Y(self->targetScale));
+            if (self->HasReached(Y(self->targetScale), Y(self->oldScale), Y(self->scale))) SetY(self->scale, Y(self->targetScale));
         }
         if (Z(self->scaleRate) != 0.0f && Z(self->scaleDelay) == 0.0f) {
             SetZ(self->scale, Z(self->scaleRate) * dt + Z(self->scale));
-            if (Reached(self, Z(self->targetScale), Z(self->oldScale), Z(self->scale))) SetZ(self->scale, Z(self->targetScale));
+            if (self->HasReached(Z(self->targetScale), Z(self->oldScale), Z(self->scale))) SetZ(self->scale, Z(self->targetScale));
         }
         int scaled = 0;
         if (self->scale.x != 1.0f || Y(self->scale) != 1.0f || Z(self->scale) != 1.0f) scaled = 1;
@@ -178,6 +161,13 @@ void CSimple__AdvanceTransform(CSimple* self, float dt)
     }
 }
 
+// The linker dropped the function here, only its constants are left. The body is a guess: the unit vector to a point.
+void CSimple__Dropped9(CSimple* self, const Vec3f* to, Vec3f* out)
+{
+    *out = *to - self->pos;
+    *out *= 1.0f / out->Length();
+}
+
 // Unit vector from a point to the actor.
 void CSimple__GetVectorAwayFrom(CSimple* self, const Vec3f* from, Vec3f* out)
 {
@@ -262,12 +252,29 @@ void Simple__GetWeaponHitInfo(WeaponHitEvent* hit, Weapon** weapon, S32** result
 // the kinetic types are good.
 char* CSimple__SetSurfaceTypeByName(CSimple* self, const char* name, int any)
 {
-    if (strlen(name) != 0) strncpy(gSurfaceTypeName, name, sizeof(gSurfaceTypeName));
-    else strcpy(gSurfaceTypeName, "Default");
-    gSurfaceTypeName[sizeof(gSurfaceTypeName) - 1] = 0;
-    if (any) self->surfaceType = ResolveSurface(gSurfaces, gSurfaceTypeName, -1, sizeof(gSurfaceTypeName));
-    else self->surfaceType = ResolveKineticSurface(gSurfaces, gSurfaceTypeName, -1, sizeof(gSurfaceTypeName));
-    return gSurfaceTypeName;
+    static char typeName[0x40];
+    if (strlen(name) != 0) strncpy(typeName, name, sizeof(typeName));
+    else strcpy(typeName, "Default");
+    typeName[sizeof(typeName) - 1] = 0;
+    if (any) self->surfaceType = EnumTable__ResolveName(gSurfaces, typeName, -1, sizeof(typeName));
+    else self->surfaceType = SurfaceType__ResolveKineticName(gSurfaces, typeName, -1, sizeof(typeName));
+    return typeName;
+}
+
+// The linker dropped the function here, only its constants are left. The body is a guess: where to aim to hit a
+// target that keeps its velocity. It has a static object of 12 bytes that is constructed at the first call.
+const Vec3f* CSimple__Dropped10(CSimple* self, const CActor* target, float speed)
+{
+    static Vec3f aim(0.0f, 1.0f, 0.0f);
+    Vec3f d = target->pos - self->pos;
+    if (speed < 2.0f) speed = 2.0f;
+    float a = LenSq(target->vel) - speed * speed;
+    float b = Dot(d, target->vel) + Dot(d, target->vel);
+    float root = b * b + -4.0f * a * LenSq(d);
+    float t = 1e6f;
+    if (root >= 0.0f) t = (-b - sqrtf(root)) / (a + a);
+    aim = target->pos + target->vel * t;
+    return &aim;
 }
 
 // Updates the bounding sphere and box of the instance.
@@ -279,12 +286,21 @@ void CSimple__UpdateInstanceBounds(CSimple* self)
     self->ts->UpdateBounds();
 }
 
+// The linker dropped the function here, only the vtable of its query is left. The body is a guess: whether something is in the volumes.
+int CSimple__Dropped11(CSimple* self)
+{
+    CQueryObbChildList query(kClass_QueryObb[0]);
+    query.volumes = self->GetVolumes();
+    query.Ignore(self);
+    return CastQuery(&query) != 0;
+}
+
 static inline void SetProduct(Vec3f& d, const Vec3f& a, const Vec3f& b) { d.Set(a.x * b.x, a.y * b.y, a.z * b.z); }
 
 static inline void SetScaledBox(ObbShape& shape, const Aabb& box)
 {
     { Vec3f a, b, c; }      // not used, but they have a place on the stack
-    SetBox(shape, box);
+    CopyBox(shape, box);
 }
 
 // Makes the bounding box for the current scale.
@@ -373,7 +389,7 @@ void CSimple__UpdateObbFromVolumes(CSimple* self, int force, int exact)
     self->obbCenterUnscaled = self->obbCenterLocal;
     box.lo = -half;
     box.hi = half;
-    SetBox(self->box, box);
+    CopyBox(self->box, box);
     self->UpdateObbCenter();
     self->ts->radius = LargestSide(box.hi);
     self->ts->radius *= 2.0f;
@@ -396,7 +412,7 @@ void CSimple__SetCarrier(CSimple* self, CActor* carrier, U8 bone, float blend)
         self->carrierYaw = WrapPi(mine - theirs);
         self->alignToCarrier = 0.0f;
         CProtagonist__AttachTo(self, (CProtagonist*)carrier);
-        if (self->shadow) FadeShadow(gShadows, self->shadow, 0.0f, 1.0f);
+        if (self->shadow) GroundShadowMgr__FadeShadow(gShadows, self->shadow, 0.0f, 1.0f);
     } else {
         if (self->carrier && !IsType(self->carrier, kClass_Simple)) {
             Matrix3__ToEulerAngles(&self->rot, &self->angles);
@@ -407,7 +423,7 @@ void CSimple__SetCarrier(CSimple* self, CActor* carrier, U8 bone, float blend)
         }
         self->carrier = 0;
         CProtagonist__AttachTo(self, 0);
-        if (self->shadow) FadeShadow(gShadows, self->shadow, 1.0f, 0.5f);
+        if (self->shadow) GroundShadowMgr__FadeShadow(gShadows, self->shadow, 1.0f, 0.5f);
     }
     CSimple__UpdateCollisionMask(self);
 }
@@ -742,38 +758,37 @@ void CSimple__ClearRotateToAngle(CSimple* self)
 
 void CSimple__AddShadow(CSimple* self, float width, float depth)
 {
-    self->shadow = CreateShadow(gShadows, 0, &self->pos, &self->rot, width, depth, &self->ts->alpha, 0, 0, 1.0f, 10.0f, 20.0f, 0.5f, 0.05f);
-    SetShadowFade(gShadows, self->shadow, 0.8f);
+    self->shadow = GroundShadowMgr__CreateTurningShadow(gShadows, 0, &self->pos, &self->rot, width, depth, &self->ts->alpha, 0, 0, 1.0f, 10.0f, 20.0f, 0.5f, 0.05f);
+    GroundShadowMgr__SetShadowFadeStart(gShadows, self->shadow, 0.8f);
 }
 
 void CSimple__HideShadow(CSimple* self, int hide)
 {
-    void* shadow = self->shadow;
+    GroundShadow* shadow = self->shadow;
     if (shadow) {
-        if (hide) HideShadow(gShadows, shadow);
-        else ShowShadow(gShadows, shadow);
+        if (hide) GroundShadowMgr__HideShadow(gShadows, shadow);
+        else GroundShadowMgr__ShowShadow(gShadows, shadow);
     }
 }
 
 void CSimple__SetShadowAlpha(CSimple* self, float alpha)
 {
-    void* shadow = self->shadow;
-    if (shadow) SetShadowAlpha(gShadows, shadow, alpha);
+    GroundShadow* shadow = self->shadow;
+    if (shadow) GroundShadowMgr__SetShadowStrength(gShadows, shadow, alpha);
 }
 
 void CSimple__DestroyShadow(CSimple* self)
 {
     if (self->shadow) {
         if (gShadows) {
-            DeleteShadow(gShadows, &self->shadow);
+            GroundShadowMgr__DeleteShadow(gShadows, &self->shadow);
             self->shadow = 0;
         }
     }
 }
-
-// CSimple::GetTypeName. As a member it would put the vtables of the class into this file.
-const char* CSimple__GetTypeName(CSimple*) { return "Simple"; }
 }
+
+const char* CSimple::GetTypeName() { return "Simple"; }
 
 // Appends the name in parentheses.
 void CSimple::AppendInstanceName(char* text)

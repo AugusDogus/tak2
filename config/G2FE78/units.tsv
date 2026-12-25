@@ -93,7 +93,7 @@ section	start	end	unit	confidence
 .bss	0x803BF0F8	0x803D0C20	game	low
 .bss	0x803D0C20	0x803D3420	(lib_80188030)	low
 .bss	0x803D3CA0	0x803D4A40	runtime	high
-.bss	0x803D555C	0x803D5610	script_natives	low
+.bss	0x803D555C	0x803D5610	script_natives	high
 .bss	0x803D5774	0x803DA4B4	models	low
 .bss	0x803DA4B4	0x803DAFC0	renderer	high
 .bss	0x803DAFC0	0x803DAFE8	debug_windows	medium
@@ -123,7 +123,7 @@ section	start	end	unit	confidence
 .sbss	0x80405B68	0x80405C60	game	medium
 .sbss	0x80405C60	0x80405F18	(lib_80188030)	medium
 .sbss	0x80405F1C	0x80405F70	runtime	high
-.sbss	0x80405F90	0x80405FA8	script_natives	low
+.sbss	0x80405F8C	0x80405FA8	script_natives	high
 .sbss	0x80405FB4	0x80405FB8	collision	high
 .sbss	0x80405FBC	0x80405FE4	movie_player	medium
 .sbss	0x80405FEC	0x80406000	sound	high
@@ -167,3 +167,5 @@ section	start	end	unit	confidence
 .sdata	0x80405768	0x80405788	actors	high
 .sbss	0x80405FE4	0x80405FEC	actors	high
 .sdata2	0x80407054	0x8040709C	actors	high
+.data	0x803A8040	0x803A80A4	script_natives	high
+.sdata	0x804056E8	0x80405710	script_natives	high

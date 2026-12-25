@@ -52,7 +52,7 @@ static inline bool IsMissing(float value) { return value == kNoSetting; }
 // Reads a setting that has two names; a missing one leaves the old value.
 #define READ_SETTING(key, oldKey, assignment) \
     { \
-        float value = Attr__ReadFloat(gAttrReader, key, oldKey); \
+        float value = Attr__ReadFloat(&gAttrReader, key, oldKey); \
         if (!IsMissing(value)) assignment; \
     }
 
@@ -79,22 +79,22 @@ int CTrampoline::Setup()
         riders.rider[i].actor = 0;
     }
     ProtagonistOff(0);
-    PropertyStream__OnRead(gAttrReader);
-    AttribReader_BeginSection(gAttrReader, "trampoline_info");
-    char* moving = Attr__ReadString(gAttrReader, "trampoline_moving_platform", "moving_platform");
+    PropertyStream__OnRead(&gAttrReader);
+    AttribReader_BeginSection(&gAttrReader, "trampoline_info");
+    char* moving = Attr__ReadString(&gAttrReader, "trampoline_moving_platform", "moving_platform");
     int movable = 0;
     if (moving) movable = strcmp(moving, "True") == 0;
     movingPlatform = movable;
-    axis.x = Attr__ReadFloat(gAttrReader, "trampoline_x_axis", "x_axis");
-    SetY(axis, Attr__ReadFloat(gAttrReader, "trampoline_y_axis", "y_axis"));
-    SetZ(axis, Attr__ReadFloat(gAttrReader, "trampoline_z_axis", "z_axis"));
+    axis.x = Attr__ReadFloat(&gAttrReader, "trampoline_x_axis", "x_axis");
+    SetY(axis, Attr__ReadFloat(&gAttrReader, "trampoline_y_axis", "y_axis"));
+    SetZ(axis, Attr__ReadFloat(&gAttrReader, "trampoline_z_axis", "z_axis"));
     if (axis.x == kNoSetting || Y(axis) == kNoSetting || Z(axis) == kNoSetting) axis.Set(0.0f, 1.0f, 0.0f);
     axis = rot * axis;
 
     int done = 0;
-    char* text = Attr__ReadString(gAttrReader, "trampoline_tune_in_game", "tune_in_game");
+    char* text = Attr__ReadString(&gAttrReader, "trampoline_tune_in_game", "tune_in_game");
     if (text && strcmp(text, "True") == 0) {
-        char* table = Attr__ReadString(gAttrReader, "trampoline_context", "context");
+        char* table = Attr__ReadString(&gAttrReader, "trampoline_context", "context");
         if (table) {
             tuning = &GetTuningValues<TrampolineTuning>(gTuning, table, "var");
             done = 1;
@@ -113,9 +113,9 @@ int CTrampoline::Setup()
     }
 
     done = 0;
-    char* targetKind = Attr__ReadString(gAttrReader, "tramp_target", "tramp_target");
+    char* targetKind = Attr__ReadString(&gAttrReader, "tramp_target", "tramp_target");
     if (targetKind && strcmp(targetKind, "target_tune_in_game") == 0) {
-        char* table = Attr__ReadString(gAttrReader, "target_context", "target_context");
+        char* table = Attr__ReadString(&gAttrReader, "target_context", "target_context");
         if (table) {
             target = &GetTuningValues<TrampolineTarget>(gTuning, table, "var");
             done = 1;
@@ -125,8 +125,8 @@ int CTrampoline::Setup()
         target = &GetTuningValues<TrampolineTarget>(gTuning, 0, 0);
         target->HasTarget = 0;
         if (targetKind && strcmp(targetKind, "Named") == 0) {
-            char* type = Attr__ReadString(gAttrReader, "tramp_target_type", "tramp_target_type");
-            char* targetName = Attr__ReadString(gAttrReader, "tramp_target_name", "tramp_target_name");
+            char* type = Attr__ReadString(&gAttrReader, "tramp_target_type", "tramp_target_type");
+            char* targetName = Attr__ReadString(&gAttrReader, "tramp_target_name", "tramp_target_name");
             if (type && *type && targetName && *targetName) {
                 if (strcasecmp(type, "point") == 0) {
                     Vec3f* point = &NamedPoint__FindByName(&gDataPath, targetName, 0)->pos;
@@ -148,13 +148,13 @@ int CTrampoline::Setup()
         }
     }
 
-    text = Attr__ReadString(gAttrReader, "trampoline_diffuse_color", "diffuse_color");
+    text = Attr__ReadString(&gAttrReader, "trampoline_diffuse_color", "diffuse_color");
     if (text && strcmp(text, "True") == 0) {
         Color color;
-        color.r = Attr__ReadInt(gAttrReader, "trampoline_diffuse_red", "diffuse_red");
-        color.g = Attr__ReadInt(gAttrReader, "trampoline_diffuse_green", "diffuse_green");
-        color.b = Attr__ReadInt(gAttrReader, "trampoline_diffuse_blue", "diffuse_blue");
-        color.a = Attr__ReadInt(gAttrReader, "trampoline_diffuse_alpha", "diffuse_alpha");
+        color.r = Attr__ReadInt(&gAttrReader, "trampoline_diffuse_red", "diffuse_red");
+        color.g = Attr__ReadInt(&gAttrReader, "trampoline_diffuse_green", "diffuse_green");
+        color.b = Attr__ReadInt(&gAttrReader, "trampoline_diffuse_blue", "diffuse_blue");
+        color.a = Attr__ReadInt(&gAttrReader, "trampoline_diffuse_alpha", "diffuse_alpha");
         if (secondaryModels) SecondaryModelSet__SetColor((SecondaryModelSet*)secondaryModels, color.Word());
     }
 

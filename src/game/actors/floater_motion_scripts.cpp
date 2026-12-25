@@ -4,25 +4,14 @@
 #include "game/floater.h"
 #include "game/path.h"
 #include "game/script.h"
+#include "game/inline/script_args.h"
 
-static inline CFloater* Floater(ts_Actor* ts) { return (CFloater*)ts->actorInfo.actor; }
-static inline CFloater* PopFloater(ts_Actor* ts, int thread) { return (CFloater*)ts_PopActor(ts, thread, 0); }
-static inline void PopVec(ts_Actor* ts, int thread, Vec3f& v) {
-    v.z = ts_PopFloat(ts, thread);
-    v.y = ts_PopFloat(ts, thread);
-    v.x = ts_PopFloat(ts, thread);
-}
-static inline void PushVec(ts_Actor* ts, int thread, const Vec3f& v) {
-    ts_PushFloat(ts, thread, v.x);
-    ts_PushFloat(ts, thread, v.y);
-    ts_PushFloat(ts, thread, v.z);
-}
 static inline float Pitch(const Vec3f& dir) { return Atan2N(-dir.y, LenXZ(dir)); }
 
 extern "C" {
 void Floater__SetPathKeepOriginalOrient(ts_Actor* ts, int thread) {
     int keep = ts_PopInt(ts, thread) != 0;
-    Floater(ts)->keepOrient = keep;
+    SelfFloater(ts)->keepOrient = keep;
 }
 
 void Floater__SetPathKeepOriginalOrientActor(ts_Actor* ts, int thread) {
@@ -33,9 +22,9 @@ void Floater__SetPathKeepOriginalOrientActor(ts_Actor* ts, int thread) {
 // Point on its own path, t from 0 to 1.
 void Floater__GetPathPointFromT(ts_Actor* ts, int thread) {
     float t = ts_PopFloat(ts, thread);
-    Path* path = Floater(ts)->path;
+    Path* path = SelfFloater(ts)->path;
     Vec3f point = path->EvaluateAtDistance(t * CPath__GetLength(path));
-    PushVec(ts, thread, point);
+    PushVector(ts, thread, point);
 }
 
 // Point on any path. The distance is limited to the path, or wrapped if the path is closed (SplinePath__WrapDistance).
@@ -44,12 +33,12 @@ void Floater__GetPathPointFromDistance(ts_Actor* ts, int thread) {
     Path* path = (Path*)ts_PopInt(ts, thread);
     distance = SplinePath__WrapDistance((SplinePath*)path, distance);
     Vec3f point = path->EvaluateAtDistance(distance);
-    PushVec(ts, thread, point);
+    PushVector(ts, thread, point);
 }
 
 // Heading of its path where it is now.
 void Floater__GetPathHeading(ts_Actor* ts, int thread) {
-    PathFollower& follower = *Floater(ts);
+    PathFollower& follower = *SelfFloater(ts);
     Vec3f dir = follower.path->GetTangentAtDistance(follower.distance);
     ts_PushFloat(ts, thread, YawN(dir));
 }
@@ -80,38 +69,38 @@ void Floater__GetPathHeadingOrPitchFromDistance(ts_Actor* ts, int thread) {
 
 void Floater__SetFaceMovementDirection(ts_Actor* ts, int thread) {
     int face = ts_PopInt(ts, thread) != 0;
-    Floater(ts)->faceMovementDirection = face;
+    SelfFloater(ts)->faceMovementDirection = face;
 }
 
 void Floater__SetFaceDirectionForward(ts_Actor* ts, int thread) {
     int face = ts_PopInt(ts, thread) != 0;
-    Floater(ts)->faceForward = face;
+    SelfFloater(ts)->faceForward = face;
 }
 
 void Floater__SetStationary(ts_Actor* ts, int thread) {
     int stationary = ts_PopInt(ts, thread) != 0;
-    CFloater__SetStationary(Floater(ts), stationary);
+    CFloater__SetStationary(SelfFloater(ts), stationary);
 }
 
 void Floater__SetAngularVelocity(ts_Actor* ts, int thread) {
     Vec3f angVel;
-    PopVec(ts, thread, angVel);
-    Floater(ts)->angVel = angVel;
+    PopVector(ts, thread, angVel);
+    SelfFloater(ts)->angVel = angVel;
 }
 
 void Floater__RequestXVelocity(ts_Actor* ts, int thread) {
     float speed = ts_PopFloat(ts, thread);
-    Floater(ts)->requestedVel.x = speed;
+    SelfFloater(ts)->requestedVel.x = speed;
 }
 
 void Floater__RequestYVelocity(ts_Actor* ts, int thread) {
     float speed = ts_PopFloat(ts, thread);
-    Floater(ts)->requestedVel.y = speed;
+    SelfFloater(ts)->requestedVel.y = speed;
 }
 
 void Floater__RequestZVelocity(ts_Actor* ts, int thread) {
     float speed = ts_PopFloat(ts, thread);
-    Floater(ts)->requestedVel.z = speed;
+    SelfFloater(ts)->requestedVel.z = speed;
 }
 
 // Puts a floater on the path with a name. A setting of 0 (speeds, delay) or 0x7FFFFFFF (switches) leaves the old value.
@@ -155,7 +144,7 @@ void Actor__GetForwardVector(ts_Actor* ts, int thread) {
     CActor* actor = ts->actorInfo.actor;
     float length = ts_PopFloat(ts, thread);
     forward = Unit(actor->rot.Fwd()) * length;
-    PushVec(ts, thread, forward);
+    PushVector(ts, thread, forward);
 }
 
 void Actor__GetForwardVectorActor(ts_Actor* ts, int thread) {
@@ -163,7 +152,7 @@ void Actor__GetForwardVectorActor(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 0);
     float length = ts_PopFloat(ts, thread);
     forward = Unit(actor->rot.Fwd()) * length;
-    PushVec(ts, thread, forward);
+    PushVector(ts, thread, forward);
 }
 
 // Unlike the other natives this one takes x first and pushes z first.

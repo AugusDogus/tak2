@@ -5547,7 +5547,7 @@ address	name	origin	evidence
 80201F68	CSimple__dtor	descriptive	
 8020206C	CSimple__SetName	descriptive	copies the text into name[0x20]
 802020A8	CSimple__SetModelName	descriptive	copies the text into modelName[0x20]
-802020E4	CSimple__SetModelPath	descriptive	sets the global directory lbl_803A8040 that the setup passes to LoadModelDBL
+802020E4	CSimple__SetModelPath	descriptive	sets the global directory gModelPath that the setup passes to LoadModelDBL
 80202124	CSimple__ClearAttributes	descriptive	clears hasAttributes and both reader arguments; called for each CSimple by PropertyStream__Close
 80202138	CSimple__Setup	descriptive	virtual slot 45: sets the object up from the level settings, returns 0 on failure
 80204874	CSimple__ReadActiveLOD	descriptive	virtual slot 46: maps simple_lod_range to activeLOD
@@ -10406,7 +10406,11 @@ address	name	origin	evidence
 803D5340	gEvents	descriptive	
 803D53E4	gDataPath	descriptive	
 803D555C	sNoVector	descriptive	static local of PropertyStream__ReadVector, stands for no value
-803D55A8	gSurfaceTypeName	descriptive	name of the last surface type that was set
+803D5568	sDummyPoint	descriptive	static local of CSimple__ReadAIParameters, place for the point name "dummy" when the level has none
+803D5578	sDummyPoint1	descriptive	the same for "dummy1"
+803D5588	sDummyPoint2	descriptive	the same for "dummy2"
+803D5598	sDummyPoint3	descriptive	the same for "dummy3"
+803D55A8	gSurfaceTypeName	descriptive	static local of CSimple__SetSurfaceTypeByName, name of the last surface type that was set
 803D55F4	gAttrReader	descriptive	
 803D5604	gNavigateGoal	descriptive	where the navigator that runs now wants to go
 803D5610	gBetweenQuery	descriptive	static query of BanjoCamera__IsLevelBetween; drop the asm alias sBetweenQuery
@@ -10985,6 +10989,10 @@ address	name	origin	evidence
 80405F84	gUnpackCount	descriptive	counts unpacked blocks, a static of Compress__UnpackBlock
 80405F88	gRandomSeed	descriptive	State of the random numbers
 80405F90	sNoVectorReady	descriptive	guard of sNoVector
+80405F94	sDummyPointReady	descriptive	guard of sDummyPoint
+80405F98	sDummyPoint1Ready	descriptive	guard of sDummyPoint1
+80405F9C	sDummyPoint2Ready	descriptive	guard of sDummyPoint2
+80405FA0	sDummyPoint3Ready	descriptive	guard of sDummyPoint3
 80405FA8	kFloatMax	descriptive	
 80405FAC	kFloatMin	descriptive	
 80405FB0	gBetweenQueryReady	descriptive	its guard; drop the asm alias sBetweenQueryReady

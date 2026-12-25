@@ -2,40 +2,19 @@
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/chain.h"
-#include "game/devices.h"
 #include "game/engine.h"
 #include "game/events.h"
 #include "game/files.h"
 #include "game/path.h"
 #include "game/scene.h"
+#include "game/rope.h"
 #include "game/script.h"
 #include "game/world.h"
-
-// Function of one variable for MathUtil__FindRootSecant, which looks for its root.
-struct RootFunction {
-    virtual int RootFunction_v00() asm("fn_801B7684");
-    virtual int Eval(float x, F32* y) = 0;          // 0 if there is no value at x
-};
-
-// Length of a catenary with the parameter x, less the length of the rope. The parameter is the radius of the curve
-// at its lowest point.
-struct RopeCatenaryFunction : RootFunction {
-    F32 length;                     // 0x04, of the rope
-    F32 halfSpan;                   // 0x08, half the horizontal distance of the ends
-    F32 shift;                      // 0x0C, atanh(height / length)
-
-    RopeCatenaryFunction();
-    virtual int Eval(float x, F32* y);
-};
-SIZE_CHECK(RopeCatenaryFunction, 0x10);
 
 extern "C" {
 extern Vec3f kZeroVector;              // zero
 
-void AdvanceScript(ts_Actor* ts, int thread, U16 ticks) asm("ts_Advance");
 }
-
-enum { kNoIntSetting = 0x7FFFFFFF };    // what Attr__ReadInt returns for a missing value
 
 CRope::CRope() : CSimple(*kClass_Rope)
 {
@@ -56,7 +35,7 @@ CRope::~CRope()
     delete unk_638;
 }
 
-static inline char* Setting(const char* name) { return Attr__ReadString(gAttrReader, name, name); }
+static inline char* Setting(const char* name) { return Attr__ReadString(&gAttrReader, name, name); }
 
 // Reads the settings of the section rope_info: options, the point or instance that the attach node is tied to and the one that
 // the rope swings to. Then sets up the chain "Rope".
@@ -77,8 +56,8 @@ int CRope::Setup()
     Vec3f attachPoint;
     Vec3f target;
     if (hasAttributes) {
-        PropertyStream__OnRead(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "rope_info");
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "rope_info");
         { int on = 0; char* s = Setting("rope_slippery"); if (s && strcasecmp(s, "False")) on = 1; slippery = on; }
         { char* s = Setting("rope_pump"); int on = 0; if (!s || !strcasecmp(s, "True")) on = 1; pump = on; }
         {
@@ -95,7 +74,7 @@ int CRope::Setup()
                         if (instance) { attachPoint = instance->mtx.Pos(); attachFlags = kRopeAttached; }
                     }
                 }
-                attachNode = Attr__ReadInt(gAttrReader, "attach_node", "attach_node");
+                attachNode = Attr__ReadInt(&gAttrReader, "attach_node", "attach_node");
                 if (attachNode == kNoIntSetting) attachNode = 0;
                 {
                     char* s = Setting("attach_event");
@@ -109,7 +88,7 @@ int CRope::Setup()
                     char* s = Setting("rope_timed_reset");
                     if (s && !strcasecmp(s, "True")) {
                         attachFlags |= kRopeTimedReset;
-                        resetTime = Attr__ReadFloat(gAttrReader, "rope_reset_time", "rope_reset_time");
+                        resetTime = Attr__ReadFloat(&gAttrReader, "rope_reset_time", "rope_reset_time");
                         if (resetTime == kNoSetting) resetTime = 0.0f;
                     }
                 }
@@ -134,7 +113,7 @@ int CRope::Setup()
         }
         { int on = 0; char* s = Setting("rope_autoSwinger"); if (s && strcasecmp(s, "False")) on = 1; autoSwinger = on; }
         if (autoSwinger) {
-            float strength = Attr__ReadFloat(gAttrReader, "rope_autoSwingStrength", "rope_autoSwingStrength");
+            float strength = Attr__ReadFloat(&gAttrReader, "rope_autoSwingStrength", "rope_autoSwingStrength");
             if (strength != kNoSetting) autoSwingStrength = strength;
         }
     }
@@ -329,6 +308,13 @@ void CRope__LayOutAttached(CRope* self, const Vec3f* point)
     CRope__ResetAttach(self);
 }
 
+// The linker dropped the function here, only its constants are left. The body is a guess, but for the name of the
+// effect: a beam at the attach point.
+void CRope__Dropped1(CRope* self, const Vec3f* direction)
+{
+    ParticleEffect__Spawn("Beam attach", &self->attachPositions[self->attachNode], direction, 0, 0, 0.0f, 0.25f, 0, 4.0f, 1.0f, 0, -1, 0, 0);
+}
+
 // Ties the attach node to its place again and moves all nodes at once.
 void CRope__ResetAttach(CRope* self)
 {
@@ -352,7 +338,7 @@ static inline void StopForces(RopeChain& chain)
 // come.
 void CRope::PreUpdate()
 {
-    if (ts->threads[TS_THREAD_AI]) AdvanceScript(ts, TS_THREAD_AI, (int)(gTime.dt * (float)kScriptTicksPerSecond + 0.5f));
+    if (ts->threads[TS_THREAD_AI]) ts_Advance(ts, TS_THREAD_AI, (U16)(int)(gTime.dt * (float)kScriptTicksPerSecond + 0.5f));
     if (!CProtagonist__IsUnattached(this) || attachState == kRopeHeld) {
         motion = kRopeMoving;
     } else if (motion != kRopeResting && motion != kRopeSwinging) {

@@ -2,12 +2,12 @@
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/chain.h"
-#include "game/devices.h"
 #include "game/files.h"
 #include "game/floater.h"
 #include "game/offset.h"
 #include "game/path.h"
 #include "game/query.h"
+#include "game/rope.h"
 #include "game/script.h"
 #include "game/simple.h"
 
@@ -72,6 +72,23 @@ OFFSET_CHECK(SimpleRecord, carrierKey, 0xC8);
 OFFSET_CHECK(SimpleRecord, ignoredActorKey, 0xD8);
 
 extern "C" {
+}
+
+// The linker dropped the functions here, only their constants are left. The bodies are guesses.
+extern "C" float CSimple__Dropped12(int frames)
+{
+    float n = (float)frames;
+    float rate = 1.0f / n;
+    if (rate < 0.0f) rate = 0.0f;
+    return rate;
+}
+
+extern "C" float CSimple__Dropped13(int seconds)
+{
+    float n = (float)seconds;
+    float rate = 1.0f / n;
+    if (rate < 0.0f) rate = 0.0f;
+    return rate;
 }
 
 // Size of the part of the save record that belongs to CSimple.
@@ -197,133 +214,9 @@ int CSimple::SaveRestore(void* record, int save)
 // The actor is not kept in a saved game (SAVE_GAME_NONE).
 extern "C" void CActor__ClearSaveState(CActor* self) { self->saveKey &= SAVE_GAME_NUMBER_MASK; }
 
-// Compiler-made: constructs the globals of the original file, which is only gAttrReader.
-extern "C" void StaticInit__AttrReader(int construct, int priority)
-{
-    if (priority == 0xFFFF && construct) PropertyStream__ctor(gAttrReader);
-}
-
-void CSimple::ProtagonistOnWithMass(CActor* who, F32) { ProtagonistOn(who); }
-
-int CSimple::IsRotationDriven() { return 0; }
-
-// Moves the box with the actor, also if obbInWorldLocked is set.
-void CSimple::OnMoved() { obbCenter = obbCenterLocal * rot + pos; }
-
-void CSimple::UpdateInstanceMatrix() { CProtagonist::UpdateInstanceMatrix(); }
-
-CActor* CSimple::GetActor() { return this; }
-
-void* CSimple::GetBox() { return &box; }
-
-CollisionVolumeSet* CSimple::GetVolumes() { return GetActiveVolumes(); }
-
-// The volumes need GetCollisionInterface, a single box does not.
-void CSimple::SetUseVolumes(int use)
-{
-    useVolumes = use;
-    if (use) selectShape = 1;
-    else selectShape = 0;
-}
-
-ActorInterface* CSimple::GetIgnoredInterface() { return ignoreInterface; }
-
-void CSimple::Simple_v52() {}
-
-void CSimple::Simple_v53() {}
-
-int CSimple::IsStationary() { return 1; }
-
-extern "C" int CSimple__HasTarget(CSimple* self) { return self->hasTarget; }
-
-extern "C" void CSimple__SetFadeOutBeforeRemoval(CSimple* self, int fade) { self->fadeOutBeforeRemoval = fade; }
-
-Vec3f CSimple::WorldToLocalPoint(const Vec3f& point) { return ObbShape::Rows(point - pos, rot); }
-
-Vec3f CSimple::LocalToWorldPoint(const Vec3f& point) { return pos + point * rot; }
-
-Vec3f CSimple::WorldToLocalDir(const Vec3f& dir) { return ObbShape::Rows(dir, rot); }
-
-Vec3f CSimple::LocalToWorldDir(const Vec3f& dir) { return dir * rot; }
-
-// angVel is in the frame of the actor.
-Vec3f CSimple::GetPointVelocity(const Vec3f& point) { return vel + Cross(pos - point, angVel * rot); }
-
-int CSimple::GetSurfaceType(const Vec3f&, const Vec3f&, int) { return surfaceType; }
-
-void PathFollower::SetNearestDistance(Vec3f* point) { distance = path->GetNearestDistance(*point); }
-
-void PathFollower::SetTargetSpeed(F32 speed) { targetSpeed = speed; }
-
-void PathFollower::SetSpeed(F32 speed) { this->speed = speed; }
-
-// Debug display of the path, which has to be a BezierPath.
-void PathFollower::DebugDrawPath() { ((BezierPath*)path)->DebugDrawCurve(0.25f); }
-
-int CFloater::IsStationary() { return stationary; }
-
-extern "C" int CMover__GetIgnoreGroundCol(CMover* self) { return self->ignoreGroundCol; }
-
-// The destructor of RopeChain.
-extern "C" void RopeChain__dtor(RopeChain* self, int flags) { DynamicBoneChain__Destroy(self, flags); }
-
-int CRope::GetCollisionUse() { return 7; }
-
-// The actor that a script instance belongs to.
-extern "C" CActor* ts_GetActor(ts_Actor* ts) { return ts->actorInfo.actor; }
-
-static inline void SetBoxAround(StageVolume* out, const Vec3f& center, const Vec3f& half)
-{
-    out->box.lo = center - half;
-    out->box.hi = center + half;
-}
-
-// The volumes of the query, a member behind CQuery that the class does not declare.
-#define VOLUMES(query) OFF(CollisionVolumeSet*, query, 0x5C)
-
-// CQueryObbChildList::GetStageVolume: the bounding box of the volumes, along the axes of the world.
-extern "C" int CQueryObbChildList__GetBounds(CQueryObbChildList* self, StageVolume* out)
-{
-    CollisionVolumeSet* volumes = self->volumes;
-    out->kind = 2;
-    ObbShape* b = volumes->bounds;
-    Vec3f e;
-    e.x = X(b->Half()) * Abs(b->rot->m[0]) + Y(b->Half()) * Abs(b->rot->m[3]) + Z(b->Half()) * Abs(b->rot->m[6]);
-    e.y = X(b->Half()) * Abs(b->rot->m[1]) + Y(b->Half()) * Abs(b->rot->m[4]) + Z(b->Half()) * Abs(b->rot->m[7]);
-    e.z = X(b->Half()) * Abs(b->rot->m[2]) + Y(b->Half()) * Abs(b->rot->m[5]) + Z(b->Half()) * Abs(b->rot->m[8]);
-    SetBoxAround(out, b->Pos(), e);
-    return 1;
-}
-
-static inline int Contains(IgnoreList* list, CActor* actor)
-{
-    if (list && actor) {
-        int n = list->count;
-        for (int i = 0; i < n; i++) {
-            if (actor == list->data[i]) return 1;
-        }
-    }
-    return 0;
-}
-
-CollisionInterface* CQueryObbChildList::GetCollisionInterface(CStageEntity* other)
-{
-    int skip = Contains(ignored, (CActor*)other);
-    if (skip) return 0;
-    return VOLUMES(this);
-}
-
-const char* CQueryObbChildList::GetTypeName() { return "ObbChildList"; }
-
-// Whether a value that moves from `from` to `now` has reached or passed `goal`, in either direction.
-extern "C" int HasReachedValue(float goal, float from, float now)
+inline int CSimple::HasReached(F32 goal, F32 from, F32 now)
 {
     int reached = 0;
     if ((goal <= from && goal >= now) || (!(goal < from) && !(goal > now))) reached = 1;
     return reached;
 }
-
-// Compiler-made: entries of the lists of static constructors and destructors.
-extern "C" void fn_8020C67C() { StaticInit__AttrReader(1, 0xFFFF); }
-
-extern "C" void fn_8020C6A8() { StaticInit__AttrReader(0, 0xFFFF); }

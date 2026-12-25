@@ -130,9 +130,9 @@ static Tak1Level gTak1Levels[] = {
 };
 
 // Next setting of the section. As inline functions these would load the arguments in another order.
-#define READ_STRING(key) Attr__ReadString(gAttrReader, key, key)
-#define READ_INT(key) Attr__ReadInt(gAttrReader, key, key)
-#define READ_FLOAT(key) Attr__ReadFloat(gAttrReader, key, key)
+#define READ_STRING(key) Attr__ReadString(&gAttrReader, key, key)
+#define READ_INT(key) Attr__ReadInt(&gAttrReader, key, key)
+#define READ_FLOAT(key) Attr__ReadFloat(&gAttrReader, key, key)
 
 // A switch that is also on when there are no settings to read.
 #define READ_SWITCH(member, key)                                                                                         \
@@ -223,8 +223,8 @@ int CExploder::Setup()
     if (!CanBeSetUp(this)) return 0;
     if (hasAttributes) {
         hitsLeft = 1;
-        PropertyStream__OnRead(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "exploder_info");
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "exploder_info");
         sound = READ_STRING("sound_name");
         baseName = READ_STRING("base_piece");
         baseEffect = READ_STRING("base_emitter");

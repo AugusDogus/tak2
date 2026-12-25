@@ -29,12 +29,6 @@ struct SavedFloaterMove {
 };
 SIZE_CHECK(SavedFloaterMove, 0x50);
 
-extern "C" {
-
-PathManager* PathMgr() asm("GetPathMgr");
-
-}
-
 CFloater::CFloater() : CSimple(kClass_Floater[0]) {
     pushHint = kHintJuggernaut;
     stationary = 0;
@@ -132,6 +126,12 @@ int CFloater__MoveToPosOnAxes(CFloater* self, Vec3f* to, float seconds, int axes
         if (axes & kAxisZ) self->vel.z = vel.z;
         CFloater__SetMovingToPos(self, 1);
     }
+}
+
+// The linker dropped the function here, only its constants are left. The body is a guess: stops a move at once.
+void CFloater__Dropped1(CFloater* self) {
+    self->movingToPos = 0;
+    self->vel.x = 0.0f;
 }
 
 // Starts a move to a point along a curve that begins and ends with the given velocities.
@@ -402,10 +402,10 @@ int CFloater::SaveRestore(void* record, int save) {
             size += sizeof(SavedFloaterMove);
         }
         if (head->hasPath) {
-            int group = PathManager__GetMaskOfPath(PathMgr(), PathOf(*this));
+            int group = PathManager__GetMaskOfPath(GetPathMgr(), PathOf(*this));
             if (group) {
                 Vec3f p = CActor::pos;
-                Path* nearest = PathManager__FindNearestPath(PathMgr(), &p, group);
+                Path* nearest = PathManager__FindNearestPath(GetPathMgr(), &p, group);
                 if (nearest != 0 && nearest != PathOf(*this)) SetPath(nearest);
             }
             size += PathFollower__SaveRestore(this, (PathFollowerRecord*)((char*)record + size), save);

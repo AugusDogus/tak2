@@ -30,17 +30,6 @@ public:
 };
 SIZE_CHECK(CQueryObb, 0xB4);
 
-// Oriented box with a list of shapes, not used by the game. Type string "ObbChildList", vtable 0x8037DD18.
-class CQueryObbChildList : public CQuery {
-public:
-    GP(CollisionVolumeSet) volumes;     // 0x5C
-
-    CQueryObbChildList(const TypeId& id) : CQuery(id) {}
-    virtual int GetStageVolume(StageVolume* out);                      // 0x8020C478
-    virtual CollisionInterface* GetCollisionInterface(CStageEntity* other);   // 0x8020C5DC
-    virtual const char* GetTypeName();                                  // 0x8020C644
-};
-
 // Ray or segment. Type string "Line", vtable 0x80384B70. A new one is a segment that collects all hits: set the mode.
 class CQueryLine : public CQuery {
 public:

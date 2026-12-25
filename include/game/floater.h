@@ -6,13 +6,12 @@
 #include "math/quat.h"
 #include "game/check.h"
 #include "game/array.h"
+#include "game/path.h"
 #include "game/ring.h"
 #include "game/simple.h"
 #include "game/weapons.h"
 
-class BezierPath;
 class CEnemy;
-class Path;
 struct ControlSurface;
 struct EnemyGroup;
 struct EnemyPiece;
@@ -54,6 +53,8 @@ public:
     S32 faceForward;                // 0x9C, Floater__SetFaceDirectionForward
     // vtable pointer at 0xA0
 
+    int IsWaiting() const { return startDelay > 0.0f; }     // called by nothing, a guess from its constant
+
     PathFollower();                                                         // 0x801FCE74
     virtual ~PathFollower();                                                // slot 0, 0x801FCF3C
     virtual void ReadSettings(int orFirstPath);                         // slot 1, 0x801FCFD4: reads the level settings
@@ -71,15 +72,15 @@ public:
     virtual int SetPath(Path* path);                               // slot 11, 0x801FD558: sets the path, 0 for none
     virtual void SetDistance(F32 distance);                            // slot 12, 0x801FD574: sets the distance
     virtual void SetDistanceFromT(F32 t);                                   // slot 13, 0x801FD57C: t from 0 to 1
-    virtual void SetNearestDistance(Vec3f* point);                            // slot 14, 0x8020C37C: nearest distance to point
-    virtual void SetTargetSpeed(F32 speed);                               // slot 15, 0x8020C3E8: sets targetSpeed
-    virtual void SetSpeed(F32 speed);                               // slot 16, 0x8020C3F0: sets speed
+    virtual void SetNearestDistance(Vec3f* point) { distance = path->GetNearestDistance(*point); }                           // slot 14, 0x8020C37C: nearest distance to point
+    virtual void SetTargetSpeed(F32 speed) { targetSpeed = speed; }                              // slot 15, 0x8020C3E8: sets targetSpeed
+    virtual void SetSpeed(F32 speed) { this->speed = speed; }                              // slot 16, 0x8020C3F0: sets speed
     virtual F32 ComputeSpeed(F32 dt);                                   // slot 17, 0x801FF480: speed after dt
     virtual F32 ComputeBrakingSpeed(F32 dt);                                   // slot 18, 0x801FF53C: speed after dt when braking
     virtual void Accelerate(F32 dt);                                  // slot 19, 0x801FF5D0: speeds up
     virtual void Brake(F32 dt);                                  // slot 20, 0x801FF61C: brakes
     virtual void AccelerateBackwards(F32 dt);                                  // slot 21, 0x801FF66C: speeds up backwards
-    virtual void DebugDrawPath();                                        // slot 22, 0x8020C3F8
+    virtual void DebugDrawPath() { ((BezierPath*)path)->DebugDrawCurve(0.25f); }                                       // slot 22, 0x8020C3F8
     virtual int IsSlowEnoughForTurn(F32 dt);                                   // slot 23, 0x801FE640: slow enough for the next turn
 
     int HasPath()
@@ -142,11 +143,13 @@ public:
     virtual void Move(F32 dt);                                   // slot 26, 0x801E3E30
     virtual int Setup();                                               // slot 45, 0x801E2198
     virtual int IsRotationDriven();                                               // slot 51, 0x801E3D34
-    virtual int IsStationary();                                               // slot 54, 0x8020C438: stationary
+    virtual int IsStationary() { return stationary; }                                              // slot 54, 0x8020C438: stationary
     virtual int GetCollisionUse();                                               // slot 55, 0x801E3F38
     virtual int MoveToPos(Vec3f* to, F32 seconds);                        // slot 56, 0x801E2348: moves to a point
     virtual void MoveAwayFromXZ(Vec3f* from, F32 speed);                       // slot 57, 0x801E28D0: XZ velocity away from a point
     virtual void MoveAwayFrom(Vec3f* from, F32 speed);                       // slot 58, 0x801E2A88: velocity away from a point
+
+    F32 MovesPerSecond() const { return 1.0f / move->duration; }    // called by nothing, a guess from its constant
 };
 SIZE_CHECK(CFloater, 0x4EC);
 OFFSET_CHECK(CFloater, followingPath, 0x4B0);
@@ -255,6 +258,11 @@ public:
     Array<S32> avoidedSurfaces;     // 0x5A4, surfaces that Mover__CheckPitVector takes for a pit
     Vec3f seatOffset;               // 0x5BC, Mover__SetSeatOffset
     S32 pushedHint;                 // 0x5C8, pushHint of the last actor that pushed it
+
+    int GetIgnoreGroundCol() { return ignoreGroundCol; }                    // 0x8020C440
+    // Called by nothing, guesses from their constants
+    F32 PercentDry() const { return 1.0f - percentSubmerged; }
+    F32 Volume() const { return 1.0f / density; }
 
     CMover();                                                               // 0x801E4310
     CMover(const TypeId& id);                                               // 0x801E43F0

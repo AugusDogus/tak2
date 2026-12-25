@@ -2,17 +2,9 @@
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/script.h"
+#include "game/inline/script_args.h"
 #include "game/simple.h"
 
-extern "C" {
-void RunAiThread(ts_Actor* ts) asm("AnimScript__RunActorThread");
-float GetVarFloat(ts_Actor* ts, int thread, const char* name) asm("ScriptGetVariableFloat");
-}
-
-// The actor that the script runs on.
-static inline CSimple* Self(ts_Actor* ts) { return (CSimple*)(CActor*)ts->actorInfo.actor; }
-static inline CSimple* PopSimple(ts_Actor* ts, int thread) { return (CSimple*)ts_PopActor(ts, thread, 0); }
-static inline void FreeString(char* text, int owned) { if (owned && text) delete[] text; }
 // Changes how a saved game keeps the actor, the number in saveKey stays.
 static inline void SetSaveMode(CActor* actor, U32 mode) { actor->saveKey = (actor->saveKey & SAVE_GAME_NUMBER_MASK) | mode; }
 
@@ -24,12 +16,12 @@ void Simple__UnlockEnvActive(ts_Actor* ts, int thread) {
 
 void Simple__SetSkipScatterUpdate(ts_Actor* ts, int thread) {
     int skip = ts_PopInt(ts, thread) != 0;
-    Self(ts)->skipScatterUpdate = skip;
+    SelfSimple(ts)->skipScatterUpdate = skip;
 }
 
 void Simple__SetOBBInWorldLocked(ts_Actor* ts, int thread) {
     int locked = ts_PopInt(ts, thread) != 0;
-    Self(ts)->obbInWorldLocked = locked;
+    SelfSimple(ts)->obbInWorldLocked = locked;
 }
 
 void Simple__SetAlwaysOnStage(ts_Actor* ts, int thread) {
@@ -40,7 +32,7 @@ void Simple__SetAlwaysOnStage(ts_Actor* ts, int thread) {
 // Runs the AI script of another actor from its start, then the second part of the actor's setup.
 void Simple__AIScriptRun(ts_Actor* ts, int thread) {
     CSimple* actor = PopSimple(ts, thread);
-    RunAiThread(actor->ts);
+    AnimScript__RunActorThread(actor->ts);
     actor->PostSetup();
 }
 
@@ -96,7 +88,7 @@ void Simple__AIScriptGetFloat(ts_Actor* ts, int thread) {
     int owned;
     CSimple* actor = PopSimple(ts, thread);
     char* name = ts_PopString(ts, thread, &owned);
-    float value = GetVarFloat(actor->ts, TS_THREAD_AI, name);
+    float value = ScriptGetVariableFloat(actor->ts, TS_THREAD_AI, name);
     FreeString(name, owned);
     ts_PushFloat(ts, thread, value);
 }
@@ -104,7 +96,7 @@ void Simple__AIScriptGetFloat(ts_Actor* ts, int thread) {
 // Pops the bits for CSimple::collisionParticipating, -1 for the default of the actor's class.
 void Simple__SetCollisionParticipating(ts_Actor* ts, int thread) {
     int bits = ts_PopInt(ts, thread);
-    CSimple* self = Self(ts);
+    CSimple* self = SelfSimple(ts);
     self->collisionParticipating = bits;
     CSimple__UpdateCollisionMask(self);
 }
@@ -152,7 +144,7 @@ void Actor__SetAnimScriptVar(ts_Actor* ts, int thread) {
     int target = ts_PopInt(ts, thread);
     int value = ts_PopInt(ts, thread);
     char* name = ts_PopString(ts, thread, &owned);
-    ts_SetVarInt(Self(ts)->ts, target, name, value);
+    ts_SetVarInt(SelfSimple(ts)->ts, target, name, value);
     FreeString(name, owned);
 }
 
@@ -181,7 +173,7 @@ void Actor__ActorGetAnimScriptVarFloat(ts_Actor* ts, int thread) {
     int target = ts_PopInt(ts, thread);
     char* name = ts_PopString(ts, thread, &owned);
     CActor* actor = ts_PopActor(ts, thread, 0);
-    ts_PushFloat(ts, thread, GetVarFloat(actor->ts, target, name));
+    ts_PushFloat(ts, thread, ScriptGetVariableFloat(actor->ts, target, name));
     FreeString(name, owned);
 }
 

@@ -3,16 +3,8 @@
 #include "game/actor.h"
 #include "game/floater.h"
 #include "game/script.h"
+#include "game/inline/script_args.h"
 
-extern "C" {
-}
-
-static inline CMover* Mover(ts_Actor* ts) { return (CMover*)ts->actorInfo.actor; }
-static inline void PopVec(ts_Actor* ts, int thread, Vec3f& v) {
-    v.z = ts_PopFloat(ts, thread);
-    v.y = ts_PopFloat(ts, thread);
-    v.x = ts_PopFloat(ts, thread);
-}
 static inline void SetTarget(MoverNavigator* nav, CActor* target) {
     nav->target = target;
     Mover__CompactStateList(nav);
@@ -42,7 +34,7 @@ void Mover__InitNavigate(ts_Actor* ts, int thread) {
     float z = ts_PopFloat(ts, thread);
     float x = ts_PopFloat(ts, thread);
     CActor* target = ts_PopActor(ts, thread, 1);
-    CMover* mover = Mover(ts);
+    CMover* mover = SelfMover(ts);
     CMover__EnsureNavigator(mover);
     if (target)
         MoverNavigator__InitToActor(mover->navigator, target, speed, turnSpeed, moveAnim, turnRightAnim, turnLeftAnim, moveWhileTurning,
@@ -56,7 +48,7 @@ void Mover__InitNavigate(ts_Actor* ts, int thread) {
 void Mover__SetNavigateAuxIgnore(ts_Actor* ts, int thread) {
     int i = ts_PopInt(ts, thread);
     CActor* actor = ts_PopActor(ts, thread, 1);
-    MoverNavigator* nav = Mover(ts)->navigator;
+    MoverNavigator* nav = SelfMover(ts)->navigator;
     if (nav) {
         Slot(nav->auxIgnore, i) = actor;
         Mover__CompactStateList(nav);
@@ -65,21 +57,21 @@ void Mover__SetNavigateAuxIgnore(ts_Actor* ts, int thread) {
 
 void Mover__SetNavigateCliffCheck(ts_Actor* ts, int thread) {
     int check = ts_PopInt(ts, thread) != 0;
-    MoverNavigator* nav = Mover(ts)->navigator;
+    MoverNavigator* nav = SelfMover(ts)->navigator;
     if (nav) nav->cliffCheck = check;
 }
 
 void Mover__SetNavigateTargetAdjust(ts_Actor* ts, int thread) {
     Vec3f adjust;
-    PopVec(ts, thread, adjust);
-    MoverNavigator* nav = Mover(ts)->navigator;
+    PopVector(ts, thread, adjust);
+    MoverNavigator* nav = SelfMover(ts)->navigator;
     if (nav) nav->targetAdjust = adjust;
 }
 
 // One step on the way. Pushes 0 while it is under way, 1 when it has arrived, 2 when it is within the radius of the target, 3
 // when it has stopped at a cliff.
 void Mover__Navigate(ts_Actor* ts, int thread) {
-    ts_PushInt(ts, thread, MoverNavigator__Update(Mover(ts)->navigator));
+    ts_PushInt(ts, thread, MoverNavigator__Update(SelfMover(ts)->navigator));
 }
 
 // Pushes 1 if the mover can go straight to an actor, or to the point (x, z) if there is none. The probes are as long as the
@@ -94,7 +86,7 @@ void Mover__IsPathClear(ts_Actor* ts, int thread) {
     CActor* target = ts_PopActor(ts, thread, 1);
     p->y = 0.0f;
     if (target) to = target->pos;
-    CMover* mover = Mover(ts);
+    CMover* mover = SelfMover(ts);
     CMover__EnsureNavigator(mover);
     Vec3f* pos = &mover->CActor::pos;
     float length = MoverNavigator__ProbeDistance(mover, LenXZ(*pos - to), radius);
@@ -112,7 +104,7 @@ void Mover__IsPathClear(ts_Actor* ts, int thread) {
 
 // Always 0 while the check is off (Mover__SetNavigateCliffCheck).
 void Mover__CheckForCliff(ts_Actor* ts, int thread) {
-    CMover* mover = Mover(ts);
+    CMover* mover = SelfMover(ts);
     CMover__EnsureNavigator(mover);
     ts_PushInt(ts, thread, MoverNavigator__IsCliffAhead(mover->navigator));
 }
@@ -121,8 +113,8 @@ void Mover__CheckForCliff(ts_Actor* ts, int thread) {
 void Mover__BallisticToTarget(ts_Actor* ts, int thread) {
     Vec3f to;
     float speedY = ts_PopFloat(ts, thread);
-    PopVec(ts, thread, to);
-    CMover* mover = Mover(ts);
+    PopVector(ts, thread, to);
+    CMover* mover = SelfMover(ts);
     Vec3f* vel = &mover->vel;
     vel->Set(0.0f, speedY, 0.0f);
     BallisticPath* path = &mover->ballistic;
@@ -132,16 +124,16 @@ void Mover__BallisticToTarget(ts_Actor* ts, int thread) {
 
 void Mover__BallisticYVelocityToReachHeight(ts_Actor* ts, int thread) {
     float height = ts_PopFloat(ts, thread);
-    ts_PushFloat(ts, thread, MathUtil__YVelocityToReachHeight(0.0f, height, Mover(ts)->gravity));
+    ts_PushFloat(ts, thread, MathUtil__YVelocityToReachHeight(0.0f, height, SelfMover(ts)->gravity));
 }
 
 void Mover__IsBallisticOn(ts_Actor* ts, int thread) {
-    ts_PushInt(ts, thread, Mover(ts)->ballistic.active);
+    ts_PushInt(ts, thread, SelfMover(ts)->ballistic.active);
 }
 
 void Mover__SetStepupHeight(ts_Actor* ts, int thread) {
     float height = ts_PopFloat(ts, thread);
-    CMover__SetStepUpHeight(Mover(ts), height);
+    CMover__SetStepUpHeight(SelfMover(ts), height);
 }
 
 void Mover__MoverSetStepupHeight(ts_Actor* ts, int thread) {

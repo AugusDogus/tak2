@@ -13,10 +13,9 @@
 #include "game/water.h"
 
 extern "C" {
-// 0, 10, 30, 60, 90, 120, 150, 180: degrees to both sides that CMover__AdjustHeadingToAvoidObstacles tries.
+// Degrees to both sides that CMover__AdjustHeadingToAvoidObstacles tries.
 extern const F32 kAvoidTurnAngles[8];
-extern char PooledObject__vtable[];         // vtable of PooledObject
-extern char PooledListChunk__vtable[];         // vtable of PooledListChunk
+const F32 kAvoidTurnAngles[8] = { 0.0f, 10.0f, 30.0f, 60.0f, 90.0f, 120.0f, 150.0f, 180.0f };
 }
 
 static inline U32 TypeOf(CStageEntity* e) { return e->type.value; }
@@ -457,6 +456,14 @@ extern "C" float CMover__UpdateBuoyancy(CMover* self)
     float lift = 0.0f;
     if (self->percentSubmerged > 0.0f) lift = -self->gravity * self->percentSubmerged / self->density;
     return lift;
+}
+
+// The linker dropped the function here, only its constants are left. The body is a guess: the part of the buoyancy that counts.
+extern "C" float CMover__Dropped1(float percentSubmerged)
+{
+    if (percentSubmerged < 0.0f) return 0.0f;
+    if (percentSubmerged > 1.0f) return 1.0f;
+    return percentSubmerged;
 }
 
 // Creates the navigator on first use; returns whether there is one.

@@ -519,12 +519,12 @@ int CEnemy::HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal,
 }
 
 // Level settings. One that is missing leaves the member as it is.
-#define READ_INT(name, member) { int v = Attr__ReadInt(gAttrReader, name, name); if (v != 0x7FFFFFFF) member = v; }
-#define READ_BOOL(name, member) { int v = Attr__ReadInt(gAttrReader, name, name); if (v != 0x7FFFFFFF) member = v ? 1 : 0; }
-#define READ_FLOAT(name, member) { float v = Attr__ReadFloat(gAttrReader, name, name); if (v != 3.39e38f) member = v; }
-#define READ_STRING(name, member) { char* v = Attr__ReadString(gAttrReader, name, name); if (v) strcpy(member, v); }
+#define READ_INT(name, member) { int v = Attr__ReadInt(&gAttrReader, name, name); if (v != 0x7FFFFFFF) member = v; }
+#define READ_BOOL(name, member) { int v = Attr__ReadInt(&gAttrReader, name, name); if (v != 0x7FFFFFFF) member = v ? 1 : 0; }
+#define READ_FLOAT(name, member) { float v = Attr__ReadFloat(&gAttrReader, name, name); if (v != 3.39e38f) member = v; }
+#define READ_STRING(name, member) { char* v = Attr__ReadString(&gAttrReader, name, name); if (v) strcpy(member, v); }
 #define READ_POINT(name, member) \
-    { char* v = Attr__ReadString(gAttrReader, name, "named_point_1"); if (strcmp(v, "")) member = FindNamedPoint(&gDataPath, v, 0); }
+    { char* v = Attr__ReadString(&gAttrReader, name, "named_point_1"); if (strcmp(v, "")) member = FindNamedPoint(&gDataPath, v, 0); }
 
 extern "C" {
 // Sets the enemy up: the values of its kind, then the level settings. One that was not placed in a level has no settings.
@@ -532,7 +532,7 @@ void CEnemy__ReadSettings(CEnemy* self)
 {
     CEnemy__SetDefaultSettings(self);
     if (self->hasAttributes) {
-        PropertyStream__SetArgs(gAttrReader, self->readerArg0, self->readerArg1);
+        PropertyStream__SetArgs(&gAttrReader, self->readerArg0, self->readerArg1);
         READ_INT("iEnemy_type", self->kind)
         READ_INT("iIdleBehavior", self->idleBehavior)
         READ_INT("iAlertType", self->alertType)
@@ -566,7 +566,7 @@ void CEnemy__ReadSettings(CEnemy* self)
         self->phasingState = 0;
         self->spawned = 0;
         if (self->phasing)
-            self->phasingBehavior = Attr__ReadInt(gAttrReader, "iPhasingBehavior", "iPhasingBehavior");
+            self->phasingBehavior = Attr__ReadInt(&gAttrReader, "iPhasingBehavior", "iPhasingBehavior");
         else
             self->phasingBehavior = -1;
         if (self->teleportPoints && self->kind != ENEMY_WARRIOR) {

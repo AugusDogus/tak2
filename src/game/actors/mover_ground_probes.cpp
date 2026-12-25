@@ -5,6 +5,7 @@
 #include "game/floater.h"
 #include "game/offset.h"
 #include "game/query.h"
+#include "game/query_aabb.h"
 #include "game/water.h"
 #include "math/geom.h"
 

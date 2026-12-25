@@ -11,37 +11,26 @@
 #include "game/scene.h"
 #include "game/script.h"
 #include "game/simple.h"
+#include "game/inline/simple.h"
 #include "game/texture.h"
+#include "game/inline/texture_anim.h"
 #include "game/variables.h"
 
-#define kNoSetting 3.39e38f         // what Attr__ReadFloat returns for a missing value
-
 enum {
-    kNoIntSetting = 0x7FFFFFFF,     // what Attr__ReadInt returns for a missing value
     kAiParameters = 8,              // most parameters that a level gives to an AI script
     kInstanceStateCopied = 0x80,    // bits of Instance::state taken from the instance of the level
     kInstanceFlagsCopied = 0x7640   // and of Instance::flags
 };
 
 extern "C" {
-extern char gModelPath[0x64];     // directory of the models, set by CSimple__SetModelPath, may be empty
 extern const S32 kChainMaskWind;      // kChainWind
 
-// Places for the point names "dummy" to "dummy3", static in CSimple__ReadAIParameters, and their guards.
-extern Vec3f lbl_803D5568, lbl_803D5578, lbl_803D5588, lbl_803D5598;
-extern S32 lbl_80405F94, lbl_80405F98, lbl_80405F9C, lbl_80405FA0;
-
-ModelRef* LoadModel(LoadContext* files, const char* name, const char* path, int) asm("LoadModelDBL");
-Instance* FindInstance(LoadContext* files, const char* name, int, int) asm("LoadContext__FindInstanceByName");
-Vec3f* FindPoint(LoadContext* files, const char* name, int) asm("NamedPoint__FindByName");
-TextureAnim* CreateTextureAnim(TextureSet* set) asm("TextureAnim__CreateForSet");
-void RefreshUvFlag(TextureAnim* anim) asm("TextureAnim__RefreshUvFlag");
 }
 
 // Next setting of the section, by either of two names.
-#define READ_STRING(key, oldKey) Attr__ReadString(gAttrReader, key, oldKey)
-#define READ_INT(key, oldKey) Attr__ReadInt(gAttrReader, key, oldKey)
-#define READ_FLOAT(key, oldKey) Attr__ReadFloat(gAttrReader, key, oldKey)
+#define READ_STRING(key, oldKey) Attr__ReadString(&gAttrReader, key, oldKey)
+#define READ_INT(key, oldKey) Attr__ReadInt(&gAttrReader, key, oldKey)
+#define READ_FLOAT(key, oldKey) Attr__ReadFloat(&gAttrReader, key, oldKey)
 
 CSimple::~CSimple()
 {
@@ -51,7 +40,7 @@ CSimple::~CSimple()
         CProtagonist__AttachTo(this, 0);
     }
     if (shadow) {
-        if (gShadows) GroundShadowMgr__DeleteShadow(gShadows, (GroundShadow**)&shadow);
+        if (gShadows) GroundShadowMgr__DeleteShadow(gShadows, &shadow);
     }
     if (gEventDestroyed) CSimple::HandleEvent(gEventDestroyed, 0, this);
 }
@@ -89,13 +78,6 @@ void CSimple__ClearAttributes(CSimple* self)
 
 static inline bool Near(float a, float b) { return Abs(a - b) < 0.0000001f; }
 
-// Movement of the texture coordinates. Each change updates kTextureAnim_HasUv.
-static inline void SetU(TextureAnim* t, float v) { t->u = v; RefreshUvFlag(t); }
-static inline void SetV(TextureAnim* t, float v) { t->v = v; RefreshUvFlag(t); }
-static inline void SetAngle(TextureAnim* t, float v) { t->angle = v; RefreshUvFlag(t); }
-static inline void SetUSpeed(TextureAnim* t, float v) { t->uSpeed = v; RefreshUvFlag(t); }
-static inline void SetVSpeed(TextureAnim* t, float v) { t->vSpeed = v; RefreshUvFlag(t); }
-static inline void SetSpin(TextureAnim* t, float v) { t->spin = v; RefreshUvFlag(t); }
 // Frames per second
 static inline float FrameRate(const TextureAnim* t) { return 1000.0f / (float)t->frameTime; }
 static inline void SetFrameRate(TextureAnim* t, float rate)
@@ -109,7 +91,7 @@ static inline void CopyTextureAnim(CSimple* self)
 {
     if (self->sourceInstance && self->sourceInstance->textureAnim && (self->sourceInstance->textureAnim->flags & kTextureAnim_HasUv)) {
         if (!self->ts->textureAnim) {
-            self->ts->textureAnim = CreateTextureAnim(self->ts->model->textures);
+            self->ts->textureAnim = TextureAnim__CreateForSet(self->ts->model->textures);
             if (!self->ts->textureAnim) return;
         }
         SetU(self->ts->textureAnim, self->sourceInstance->textureAnim->u);
@@ -126,12 +108,6 @@ static inline void CopyTextureAnim(CSimple* self)
     }
 }
 
-static inline void SetBox(ObbShape& shape, const Aabb& b)
-{
-    shape.box.Set(b.lo, b.hi);
-    shape.radius = shape.box.hi.Length();
-    { Vec3f u, v, w; }              // only its stack space remains
-}
 static inline void SetFrame(ObbShape& shape, Mtx33* rot, Vec3f* pos)
 {
     shape.rot = rot;
@@ -169,16 +145,16 @@ int CSimple::Setup()
     char* instName = name;
     float f;
     char* s;
-    PropertyStream__SetArgs(gAttrReader, readerArg0, readerArg1);
+    PropertyStream__SetArgs(&gAttrReader, readerArg0, readerArg1);
     activeLOD = 2;
     forceFirstFrame = 1;
     shadow = 0;
-    if (hasAttributes) instName = PropertyStream__ReadInstanceName(gAttrReader);
+    if (hasAttributes) instName = PropertyStream__ReadInstanceName(&gAttrReader);
     if (!instName) {
         CmdCon__PrintNotify(gConsole, ">>>>>>>>>>>>>>No instance name found in XML/OA entity\n<<<<<<<<<<<<<<<<");
         return 0;
     }
-    if (hasAttributes) sourceInstance = FindInstance(&gDataPath, instName, 0, 0);
+    if (hasAttributes) sourceInstance = LoadContext__FindInstanceByName(&gDataPath, instName, 0, 0);
 
     int ownModel = 0;
     ModelRef model;
@@ -186,12 +162,12 @@ int CSimple::Setup()
         const char* used = instName;
         char* path = gModelPath;
         if (!*path) path = 0;
-        ModelRef* found = LoadModel(&gDataPath, instName, path, 0);
+        ModelRef* found = LoadModelDBL(&gDataPath, instName, path, 0);
         if (!found) {
             if (hasAttributes) {
-                PropertyStream__OnRead(gAttrReader);
+                PropertyStream__OnRead(&gAttrReader);
                 used = READ_STRING("model_name", "model_name");
-                if (used) found = LoadModel(&gDataPath, used, path, 0);
+                if (used) found = LoadModelDBL(&gDataPath, used, path, 0);
             }
             if (!found) {
                 CmdCon__PrintNotify(gConsole, ">>>>>>>>>>>>>Could not find replace geometry for instance %s<<<<<<<<<<<<<<<<<<<\n", instName);
@@ -205,7 +181,7 @@ int CSimple::Setup()
         ts->unk_98 = sourceInstance->unk_98;
         ts->unk_98 = sourceInstance->unk_98;
         Instance__GetModelRef(sourceInstance, &model);
-        PropertyStream__OnRead(gAttrReader);
+        PropertyStream__OnRead(&gAttrReader);
         if (READ_INT("replace_model", "replace_model")) {
             const char* s = READ_STRING("model_name", "unsupported_key");
             if (!s || !*s || !strcmp(s, "None")) {
@@ -214,7 +190,7 @@ int CSimple::Setup()
             }
             const char* path = READ_STRING("alternate_load_path", "unsupported_key");
             if (path && !*path) path = 0;
-            ModelRef* found = LoadModel(&gDataPath, s, path, 0);
+            ModelRef* found = LoadModelDBL(&gDataPath, s, path, 0);
             if (found) {
                 model = *found;
                 ownModel = 1;
@@ -270,8 +246,8 @@ int CSimple::Setup()
         }
         float sourceDistance = sourceInstance->fadeDistance;
         if (!Near(sourceDistance, kNoSetting) && !Near(sourceDistance, 0.0f)) ts->fadeDistance = sourceDistance;
-        PropertyStream__OnRead(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "InstanceSettings");
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "InstanceSettings");
         float distance = READ_FLOAT("simple_fadeout_distance", "simple_fadeout_distance");
         if (!Near(distance, kNoSetting) && !Near(distance, 0.0f)) ts->fadeDistance = distance;
         if (ts->fadeDistance == 0.0f) {
@@ -353,8 +329,8 @@ int CSimple::Setup()
 
     if (hasAttributes) {
         strcpy(name, "No name");
-        PropertyStream__OnRead(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "simple_info");
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "simple_info");
         s = READ_STRING("env_name", "name");
         if (s && *s) {
             strncpy(name, s, sizeof(name));
@@ -406,9 +382,9 @@ int CSimple::Setup()
             }
         }
 
-        PropertyStream__OnRead(gAttrReader);
+        PropertyStream__OnRead(&gAttrReader);
         Vec3f start;
-        start = *(Vec3f*)PropertyStream__ReadVector(gAttrReader, "unsupported_key", "initial_position");
+        start = *(Vec3f*)PropertyStream__ReadVector(&gAttrReader, "unsupported_key", "initial_position");
         if (start.x != kNoSetting) {
             pos = start;
         } else {
@@ -471,12 +447,12 @@ int CSimple::Setup()
     alwaysOnStage = 0;
     deleteWhenUnlisted = 1;
     if (hasAttributes) {
-        PropertyStream__OnRead(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "simple_info");
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "simple_info");
         if (READ_INT("simple_non_protagonist", "non_protagonist") == 1) CProtagonist__DisableCollision(this);
         if (READ_INT("always_on_stage", "always_on_stage") == 1) alwaysOnStage = 1;
-        PropertyStream__OnRead(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "animation");
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "animation");
         s = READ_STRING("motion_filename", "motion_filename");
         if (s && *s && strcasecmp(s, "none")) {
             char* script = READ_STRING("script_filename", "script_filename");
@@ -488,8 +464,8 @@ int CSimple::Setup()
             CActor__LoadMotionFrom(this, subdir, s, script, (U16)action, 0, 0xFFFF);
             LoadContext__SetBasePath(&gDataPath, oldPath);
         }
-        PropertyStream__OnRead(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "bounding_box");
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "bounding_box");
         if (READ_INT("bounding_x_override", "xsize_enable") == 1) CSimple__SetBoxSizeX(this, READ_FLOAT("bounding_x_size", "xsize"));
         if (READ_INT("bounding_y_override", "ysize_enable") == 1) CSimple__SetBoxSizeY(this, READ_FLOAT("bounding_y_size", "ysize"));
         if (READ_INT("bounding_z_override", "zsize_enable") == 1) CSimple__SetBoxSizeZ(this, READ_FLOAT("bounding_z_size", "zsize"));
@@ -519,9 +495,9 @@ int CSimple::Setup()
 void CSimple::PostSetup()
 {
     if (hasAttributes) {
-        PropertyStream__SetArgs(gAttrReader, readerArg0, readerArg1);
-        PropertyStream__OnRead(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "simple_info");
+        PropertyStream__SetArgs(&gAttrReader, readerArg0, readerArg1);
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "simple_info");
         float range = READ_FLOAT("simple_lod_range", "simple_lod_range");
         if (range == kNoSetting) return;
         if (range == 0.0f) return;
@@ -537,9 +513,9 @@ extern "C" {
 // Loads the AI script that the settings name. Returns 1 when there is none, else the result of the load.
 int CSimple__LoadAIScript(CSimple* self, int arg)
 {
-    PropertyStream__SetArgs(gAttrReader, self->readerArg0, self->readerArg1);
-    PropertyStream__OnRead(gAttrReader);
-    AttribReader_BeginSection(gAttrReader, "ai_script");
+    PropertyStream__SetArgs(&gAttrReader, self->readerArg0, self->readerArg1);
+    PropertyStream__OnRead(&gAttrReader);
+    AttribReader_BeginSection(&gAttrReader, "ai_script");
     char* file = READ_STRING("ai_script_filename", "file");
     if (!file || !*file) return 1;
     return AnimScript__LoadActorThread(self->ts, file, arg);
@@ -548,14 +524,21 @@ int CSimple__LoadAIScript(CSimple* self, int arg)
 // Starts the AI script.
 void CSimple__RunAIScript(CSimple* self) { AnimScript__RunActorThread(self->ts); }
 
+// Place for a point name that the level does not have. Nothing uses the fourth word.
+struct DummyPoint : Vec3f {
+    F32 unk_C;
+
+    DummyPoint() {}
+};
+
 // Gives the AI script its parameters: type, name of the variable and value of each. A parameter without a value is "" or 0.
 // Values of the types "env" (an actor), "instance" and "point" are names, the script gets the address of the object.
 void CSimple__ReadAIParameters(CSimple* self)
 {
     if (!self->ts->threads[TS_THREAD_AI]) return;
-    PropertyStream__SetArgs(gAttrReader, self->readerArg0, self->readerArg1);
-    PropertyStream__OnRead(gAttrReader);
-    AttribReader_BeginSection(gAttrReader, "ai_script");
+    PropertyStream__SetArgs(&gAttrReader, self->readerArg0, self->readerArg1);
+    PropertyStream__OnRead(&gAttrReader);
+    AttribReader_BeginSection(&gAttrReader, "ai_script");
     for (int i = 1; i <= kAiParameters; i++) {
         char key[56];
         char oldKey[56];
@@ -579,29 +562,29 @@ void CSimple__ReadAIParameters(CSimple* self)
             int actor = (int)CActorMgr__FindSimpleByName(value);
             ts_SetVarInt(self->ts, TS_THREAD_AI, name, actor);
         } else if (strcasecmp(type, "instance") == 0) {
-            int instance = (int)FindInstance(&gDataPath, value, 0, 0);
+            int instance = (int)LoadContext__FindInstanceByName(&gDataPath, value, 0, 0);
             ts_SetVarInt(self->ts, TS_THREAD_AI, name, instance);
         } else if (strcasecmp(type, "point") == 0) {
-            Vec3f* point = FindPoint(&gDataPath, value, 0);
+            Vec3f* point = (Vec3f*)NamedPoint__FindByName(&gDataPath, value, 0);
             if (strcmp(value, "dummy") == 0 && !point) {
-                if (!lbl_80405F94) lbl_80405F94 = 1;
-                lbl_803D5568.Set(10.0f, 10.0f, 0.0f);
-                point = &lbl_803D5568;
+                static DummyPoint dummy;
+                dummy.Set(10.0f, 10.0f, 0.0f);
+                point = &dummy;
             }
             if (strcmp(value, "dummy1") == 0 && !point) {
-                if (!lbl_80405F98) lbl_80405F98 = 1;
-                lbl_803D5578.Set(14.83f, -2.34f, -98.0f);
-                point = &lbl_803D5578;
+                static DummyPoint dummy1;
+                dummy1.Set(14.83f, -2.34f, -98.0f);
+                point = &dummy1;
             }
             if (strcmp(value, "dummy2") == 0 && !point) {
-                if (!lbl_80405F9C) lbl_80405F9C = 1;
-                lbl_803D5588.Set(19.4f, -2.36f, -87.0f);
-                point = &lbl_803D5588;
+                static DummyPoint dummy2;
+                dummy2.Set(19.4f, -2.36f, -87.0f);
+                point = &dummy2;
             }
             if (strcmp(value, "dummy3") == 0 && !point) {
-                if (!lbl_80405FA0) lbl_80405FA0 = 1;
-                lbl_803D5598.Set(34.4f, 7.0f, -85.4f);
-                point = &lbl_803D5598;
+                static DummyPoint dummy3;
+                dummy3.Set(34.4f, 7.0f, -85.4f);
+                point = &dummy3;
             }
             ts_SetVarInt(self->ts, TS_THREAD_AI, name, (int)PORT_ADDR(point));
         } else if (strcasecmp(type, "float") == 0) {
@@ -624,7 +607,7 @@ int CSimple__ReadTarget(CSimple* self)
         char* name = READ_STRING("target_name", "target_name");
         if (name && *name) {
             if (strcasecmp(type, "point") == 0) {
-                Vec3f* point = FindPoint(&gDataPath, name, 0);
+                Vec3f* point = (Vec3f*)NamedPoint__FindByName(&gDataPath, name, 0);
                 if (point) {
                     self->targetPos = *point;
                     self->hasTarget = 1;
@@ -633,7 +616,7 @@ int CSimple__ReadTarget(CSimple* self)
                     self->hasTarget = 1;
                 }
             } else if (strcasecmp(type, "instance") == 0) {
-                Instance* instance = FindInstance(&gDataPath, name, 0, 0);
+                Instance* instance = LoadContext__FindInstanceByName(&gDataPath, name, 0, 0);
                 if (instance) {
                     self->targetPos = instance->mtx.Pos();
                     self->hasTarget = 1;

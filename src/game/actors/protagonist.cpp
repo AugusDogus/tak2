@@ -6,6 +6,7 @@
 #include "game/collision.h"
 #include "game/model.h"
 #include "game/query.h"
+#include "game/query_aabb.h"
 #include "game/rigid_body.h"
 #include "game/script.h"
 #include "game/spatial_tree.h"

@@ -1,14 +1,12 @@
 // CMover, the actor that walks and falls: construction, setup from the level settings, the first look for the ground, and jumps.
 #include "game/functions.h"
+#include "game/files.h"
 #include "game/floater.h"
 #include "game/model.h"
 #include "game/query.h"
 #include "game/script.h"
+#include "game/inline/mover.h"
 
-// ts_Actor::scriptFlags, tells the scripts that the mover stands on the ground.
-enum { kScriptOnGround = 0x10000000 };
-
-#define NO_FLOAT 3.39e38f           // what Attr__ReadFloat gives for a missing value
 #define NO_GROUND (-100000.0f)
 
 extern "C" {
@@ -49,16 +47,16 @@ int CMover::Setup() {
     activeLOD = 2;
     onGround = 0;
     category.v |= moverLayer;
-    ts->scriptFlags &= ~kScriptOnGround;
+    ts->scriptFlags &= ~TS_ON_GROUND;
     gravity = defaultGravity;
     ballistic.active = 0;
     oldBallistic = 0;
     attachment = 0;
     if (hasAttributes) {
-        PropertyStream__OnRead((PropertyStream*)gAttrReader);
-        AttribReader_BeginSection((PropertyStream*)gAttrReader, "mover_info");
-        float height = Attr__ReadFloat((PropertyStream*)gAttrReader, "mover_step_up", "stepup_height");
-        if (height != NO_FLOAT) CMover__SetStepUpHeight(this, height);
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "mover_info");
+        float height = Attr__ReadFloat(&gAttrReader, "mover_step_up", "stepup_height");
+        if (height != kNoSetting) CMover__SetStepUpHeight(this, height);
     } else {
         CMover__SetStepUpHeight(this, 0.0f);
     }
@@ -83,17 +81,6 @@ int CMover::Setup() {
     pushedHint = 0;
     noDisplace = 0;
     return 1;
-}
-
-static inline void SetOnGround(CMover* self, int on) {
-    self->onGround = on;
-    if (on) self->ts->scriptFlags |= kScriptOnGround;
-    else self->ts->scriptFlags &= ~kScriptOnGround;
-}
-
-static inline void SetHeight(CMover* self, float y) {
-    SetY(self->CActor::pos, y);
-    self->UpdateObbCenter();
 }
 
 // Looks for the ground from 0.25 above the mover down. The mover is lifted when it is below the ground, and falls when it is

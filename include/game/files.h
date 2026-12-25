@@ -637,14 +637,20 @@ struct PropertyStream {
     S32 unk_08;                     // 0 while the environment reads the actors, no reader is known
     S32 restart;                    // 0x0C
 
+    PropertyStream();
+    ~PropertyStream() {}
     int IsOpen() const { return cursor != 0; }
     char* Cursor() const { return cursor; }
 };
 SIZE_CHECK(PropertyStream, 0x10);
 
+// What the reader gives when no file is open.
+#define kNoSetting 3.39e38f
+enum { kNoIntSetting = 0x7FFFFFFF };
+
 extern "C" {
 extern LoadContext gDataPath;
-extern PropertyStream gAttrReader[];     // the only one; an array, so that its name is the pointer the functions take
+extern PropertyStream gAttrReader;     // the only one
 
 extern S32 gFileError;              // FileError
 extern S32 gUseGcnDataDir;          // prefix names with DATA_GCN or DATA

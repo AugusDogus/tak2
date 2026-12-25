@@ -4,13 +4,7 @@
 #include "game/query.h"
 
 extern "C" {
-extern Vec3f gNavigateGoal;              // where the navigator that runs now wants to go
 extern Vec3f kZeroVector;              // zero
-
-extern char CStageEntity__vtable[], CQuery__vtable[], CQueryLine__vtable[], CQueryXZ__vtable[];   // the last two: CQueryLine, CQueryXZ
-extern char SingleShapeInterface__vtable[], PooledListChunk__vtable[];     // vtables of SingleShapeInterface and PooledListChunk
-
-IgnoreList* MakeIgnoreList(CActor*, ...) asm("CCollisionMgr__MakeIgnoreList");    // the actors up to the first 0
 }
 
 // The owner is always a mover.
@@ -32,6 +26,8 @@ enum ProbeBit {
     PROBE_MINUS_45 = 0x200,
     PROBE_MINUS_90 = 0x1000
 };
+
+Vec3f gNavigateGoal;              // where the navigator that runs now wants to go
 
 static inline Vec3f BoxCenter(CMover* mover) { return mover->obbCenterLocal; }
 
@@ -333,7 +329,7 @@ extern "C" int MoverNavigator__ProbeDirection(MoverNavigator* nav, float yaw, fl
     CQueryLine query;
     query.GetRay().Set(from, dir);
     query.GetRay().SetMode(kRayAny);
-    query.SetIgnored(MakeIgnoreList(nav->owner, (CActor*)nav->ignore[0], (CActor*)nav->ignore[1], (CActor*)nav->ignore[2], 0), 0);
+    query.SetIgnored((IgnoreList*)CCollisionMgr__MakeIgnoreList(nav->owner, (CActor*)nav->ignore[0], (CActor*)nav->ignore[1], (CActor*)nav->ignore[2], 0), 0);
     bool hit = gCollision->Find(&query) != 0;
     nav->probed |= bit;
     if (hit) nav->blocked |= bit;

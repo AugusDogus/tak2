@@ -418,17 +418,17 @@ int CPickup::Setup()
     allowDisplace = 0;
     id = -1;
     if (kind == PICKUP_NONE) {
-        PropertyStream__OnRead(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "pickup_info");
-        char* text = Attr__ReadString(gAttrReader, "pickup_type", "type");
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "pickup_info");
+        char* text = Attr__ReadString(&gAttrReader, "pickup_type", "type");
         if (!text) text = name;
         CPickup__SetTypeByName(this, text);
-        unsigned bit = Attr__ReadInt(gAttrReader, "pickup_ID", "ID");
+        unsigned bit = Attr__ReadInt(&gAttrReader, "pickup_ID", "ID");
         if (bit < 32) id = 1 << bit;
-        text = Attr__ReadString(gAttrReader, "pickup_ID_String", "ID_String");
+        text = Attr__ReadString(&gAttrReader, "pickup_ID_String", "ID_String");
         if (text) id = CPickup__FindUnlockableId(this, text);
-        emitterName = Attr__ReadString(gAttrReader, "pickup_emitter", "emitter");
-        stationary = Attr__ReadInt(gAttrReader, "pickup_stationary", "") == 1;
+        emitterName = Attr__ReadString(&gAttrReader, "pickup_emitter", "emitter");
+        stationary = Attr__ReadInt(&gAttrReader, "pickup_stationary", "") == 1;
     }
     if (typeIndex != -1) {
         info = &kPickupTable[typeIndex];

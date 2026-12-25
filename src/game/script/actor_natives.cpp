@@ -2,42 +2,14 @@
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/actor.h"
+#include "game/engine.h"
 #include "game/files.h"
 #include "game/query.h"
 #include "game/script.h"
-
-extern "C" {
-
-extern S32 gRandomSeed;                // seed of the random numbers
-
-int SpawnParticles(const char* name, const Vec3f* pos, const Vec3f* dir, int, int, float, float, int, float, float, int, int, int, int)
-    asm("ParticleEffect__Spawn");
-int CreateEmitter(const char* name, const Vec3f* pos, const Vec3f* vel, const Vec3f* aim, int active, int axis, int fixed, int, int)
-    asm("ParticleEmitter__Create");
-int ActivateEmitter(int emitter) asm("Emitter__Activate");
-int DeactivateEmitter(int emitter) asm("Emitter__Deactivate");
-int KillEmitter(int emitter) asm("ParticleEmitter__Kill");
-int KillParticle(int particle, int keepCallback) asm("Particle__KillOwned");
-int CreateSwoosh(CActor* actor, int bone, S32* color, float alpha, float life, float density, float range, float insetStart,
-    float insetEnd, int additive) asm("SwooshStreak__CreateOnBone");
-int KillSwoosh(int swoosh) asm("SwooshStreak__Free");
-}
-
-static inline CActor* Self(ts_Actor* ts) { return ts->actorInfo.actor; }
+#include "game/inline/script_args.h"
 
 // Starts a particle effect once. dir may be 0.
-#define SPAWN_EFFECT(name, pos, dir) SpawnParticles(name, pos, dir, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0)
-
-// Frees a string from ts_PopString.
-static inline void FreeString(char* s, int owned) { if (owned && s) Heap_DeleteArray(s); }
-
-// The last component is on top of the stack.
-static inline void PopVector(ts_Actor* ts, int thread, Vec3f& v)
-{
-    v.z = ts_PopFloat(ts, thread);
-    v.y = ts_PopFloat(ts, thread);
-    v.x = ts_PopFloat(ts, thread);
-}
+#define SPAWN_EFFECT(name, pos, dir) ParticleEffect__Spawn(name, pos, dir, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0)
 
 // Ready to be removed by the manager.
 static inline int IsDying(CActor* actor)
@@ -49,7 +21,7 @@ static inline int IsDying(CActor* actor)
 
 extern "C" {
 // Pushes the actor of the script.
-void Actor__GetPointer(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, (int)Self(ts)); }
+void Actor__GetPointer(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, (int)SelfActor(ts)); }
 
 // Pushes the address of a variable of the script.
 void Actor__GetVarPointer(ts_Actor* ts, int thread)
@@ -98,7 +70,7 @@ void Actor__LoadMotion(ts_Actor* ts, int thread)
     char* script = ts_PopString(ts, thread, &scriptOwned);
     char* motion = ts_PopString(ts, thread, &motionOwned);
     char* directory = ts_PopString(ts, thread, &directoryOwned);
-    CActor* actor = Self(ts);
+    CActor* actor = SelfActor(ts);
     strcpy(oldPath, gDataPath.path);
     LoadContext__SetBasePath(&gDataPath, "");
     if (directory && strlen(directory)) CActor__LoadMotionFrom(actor, directory, motion, script, label & 0xFFFF, 0, 0xFFFF);
@@ -126,7 +98,7 @@ void Actor__LoadAnimScript(ts_Actor* ts, int thread)
 
 void Actor__SetAnimationRate(ts_Actor* ts, int thread)
 {
-    CActor* actor = Self(ts);
+    CActor* actor = SelfActor(ts);
     float rate = ts_PopFloat(ts, thread);
     AnimPlayer__SetRate(&actor->ts->players[0], rate);
 }
@@ -136,14 +108,14 @@ void Actor__SetBlendRatio(ts_Actor* ts, int thread)
 {
     int player = ts_PopInt(ts, thread);
     float ratio = ts_PopFloat(ts, thread);
-    AnimPlayer__SetBlend(&Self(ts)->ts->players[player], ratio);
+    AnimPlayer__SetBlend(&SelfActor(ts)->ts->players[player], ratio);
 }
 
 // Starts a label unless its entry point runs already.
 int Actor__StartAnimation(ts_Actor* ts, int thread)
 {
     int label = ts_PopInt(ts, thread) & 0xFFFF;
-    return CActor__StartAnimation(Self(ts), label, 0, 0, 0);
+    return CActor__StartAnimation(SelfActor(ts), label, 0, 0, 0);
 }
 
 // Starts a label on one of the animation threads, also if it runs already, and runs the thread for one tick.
@@ -151,14 +123,14 @@ int Actor__StartSecondaryAnimation(ts_Actor* ts, int thread)
 {
     int target = ts_PopInt(ts, thread);
     int label = ts_PopInt(ts, thread);
-    return CActor__StartAnimation(Self(ts), label & 0xFFFF, 1, 1, target);
+    return CActor__StartAnimation(SelfActor(ts), label & 0xFFFF, 1, 1, target);
 }
 
 // Starts a label, also if it runs already.
 int Actor__ForceAnimation(ts_Actor* ts, int thread)
 {
     int label = ts_PopInt(ts, thread) & 0xFFFF;
-    return CActor__StartAnimation(Self(ts), label, 1, 0, 0);
+    return CActor__StartAnimation(SelfActor(ts), label, 1, 0, 0);
 }
 
 // The same without the tick.
@@ -166,7 +138,7 @@ int Actor__ForceSecondaryAnimation(ts_Actor* ts, int thread)
 {
     int target = ts_PopInt(ts, thread);
     int label = ts_PopInt(ts, thread);
-    return CActor__StartAnimation(Self(ts), label & 0xFFFF, 1, 0, target);
+    return CActor__StartAnimation(SelfActor(ts), label & 0xFFFF, 1, 0, target);
 }
 
 // Sets ActorLight::source; a number that is not known gives 0.
@@ -180,7 +152,7 @@ void Actor__SetLightColorSource(ts_Actor* ts, int thread)
     case 0:
     default: source = 0; break;
     }
-    CActor__SetLightSource(Self(ts), source);
+    CActor__SetLightSource(SelfActor(ts), source);
 }
 
 void Actor__OtherSetLightColorSource(ts_Actor* ts, int thread)
@@ -201,13 +173,13 @@ void Actor__OtherSetLightColorSource(ts_Actor* ts, int thread)
 void Actor__SetLightColorFloor(ts_Actor* ts, int thread)
 {
     float floor = ts_PopFloat(ts, thread);
-    Self(ts)->light.floor = floor;
+    SelfActor(ts)->light.floor = floor;
 }
 
 // Uses the ambient light of the scene.
 void Actor__SetBaseAmbientLight(ts_Actor* ts, int thread)
 {
-    CActor* actor = Self(ts);
+    CActor* actor = SelfActor(ts);
     actor->light.baseAmbient = SceneLights__GetAmbientColor();
 }
 
@@ -217,7 +189,7 @@ void Actor__SetLightColor(ts_Actor* ts, int thread)
     color.z = ts_PopFloat(ts, thread);
     color.y = ts_PopFloat(ts, thread);
     color.x = ts_PopFloat(ts, thread);
-    CActor__SetLightColor(Self(ts), &color);
+    CActor__SetLightColor(SelfActor(ts), &color);
 }
 
 void Actor__Hide(ts_Actor* ts, int thread)
@@ -228,7 +200,7 @@ void Actor__Hide(ts_Actor* ts, int thread)
 
 void Actor__IsHidden(ts_Actor* ts, int thread)
 {
-    ts_PushInt(ts, thread, Self(ts)->ts->flags & kInstanceHidden);
+    ts_PushInt(ts, thread, SelfActor(ts)->ts->flags & kInstanceHidden);
 }
 
 void Actor__IsHiddenActor(ts_Actor* ts, int thread)
@@ -248,7 +220,7 @@ void Actor__FindGroundXYZ(ts_Actor* ts, int thread)
     float y = ts_PopFloat(ts, thread);
     float x = ts_PopFloat(ts, thread);
     Vec3f pos(x, y, z);
-    if (Self(ts)) {
+    if (SelfActor(ts)) {
         CQueryXZ query;
         query.includeMask = kLayerWorld;
         query.Above(pos, 0.01f);
@@ -256,6 +228,16 @@ void Actor__FindGroundXYZ(ts_Actor* ts, int thread)
         else SetY(pos, -3.39e38f);
     }
     ts_PushFloat(ts, thread, Y(pos));
+}
+
+// The linker dropped the function here, only its constants are left. The body is a guess: keeps a height in the range of a level.
+void Actor__Dropped1(ts_Actor* ts, int thread)
+{
+    float y = ts_PopFloat(ts, thread);
+    if (y < -200000.0f || y > 200000.0f) y = -100000.0f;
+    if (Abs(y - SelfActor(ts)->pos.y) < 0.01f) y += 0.02f;
+    if (y > 100000.0f) y = SelfActor(ts)->pos.y;
+    ts_PushFloat(ts, thread, y);
 }
 
 // Starts an effect at a point in the space of the actor. The direction is in that space too, 0 0 0 for none.
@@ -266,7 +248,7 @@ void Actor__ParticleEffectPos(ts_Actor* ts, int thread)
     PopVector(ts, thread, pos);
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    CActor* actor = Self(ts);
+    CActor* actor = SelfActor(ts);
     pos = pos * actor->rot;
     pos += actor->pos;
     dir = dir * actor->rot;
@@ -293,7 +275,7 @@ void Actor__ParticleEffect(ts_Actor* ts, int thread)
 {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    SPAWN_EFFECT(name, &Self(ts)->pos, 0);
+    SPAWN_EFFECT(name, &SelfActor(ts)->pos, 0);
     FreeString(name, owned);
 }
 
@@ -302,7 +284,7 @@ void Actor__ParticleEffectVel(ts_Actor* ts, int thread)
 {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    CActor* actor = Self(ts);
+    CActor* actor = SelfActor(ts);
     Vec3f dir = actor->vel;
     if (Normalize(dir)) SPAWN_EFFECT(name, &actor->pos, &dir);
     else SPAWN_EFFECT(name, &actor->pos, 0);
@@ -314,7 +296,7 @@ void Actor__RandomParticleEffect(ts_Actor* ts, int thread)
 {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    CActor* actor = Self(ts);
+    CActor* actor = SelfActor(ts);
     Vec3f pos = (actor->ts->box.hi + actor->ts->box.lo) * 0.5f;
     Vec3f range = (actor->ts->box.hi - actor->ts->box.lo) * 0.25f;
     Vec3f& p = pos;
@@ -326,6 +308,9 @@ void Actor__RandomParticleEffect(ts_Actor* ts, int thread)
     FreeString(name, owned);
 }
 
+// The linker dropped the function here, only its constants are left. The body is a guess.
+void Actor__Dropped2(ts_Actor* ts) { SelfActor(ts)->ts->alpha = 1.0f; }
+
 // Creates an emitter at a point in the space of the actor and pushes its id. The velocity is not turned with the actor.
 void Actor__ParticleEmitterPos(ts_Actor* ts, int thread)
 {
@@ -334,10 +319,10 @@ void Actor__ParticleEmitterPos(ts_Actor* ts, int thread)
     PopVector(ts, thread, pos);
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    CActor* actor = Self(ts);
+    CActor* actor = SelfActor(ts);
     pos = pos * actor->rot;
     pos += actor->pos;
-    int emitter = CreateEmitter(name, &pos, &vel, 0, 0, 0, 1, 0, -1);
+    int emitter = ParticleEmitter__Create(name, &pos, &vel, 0, 0, 0, 1, 0, -1);
     ts_PushInt(ts, thread, emitter);
     FreeString(name, owned);
 }
@@ -350,7 +335,7 @@ void Actor__ParticleEmitterWorldPos(ts_Actor* ts, int thread)
     PopVector(ts, thread, pos);
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    int emitter = CreateEmitter(name, &pos, &vel, 0, 0, 0, 1, 0, -1);
+    int emitter = ParticleEmitter__Create(name, &pos, &vel, 0, 0, 0, 1, 0, -1);
     ts_PushInt(ts, thread, emitter);
     FreeString(name, owned);
 }
@@ -366,7 +351,7 @@ void Actor__ParticleEmitter(ts_Actor* ts, int thread)
     Vec3f* vel = (Vec3f*)ts_PopInt(ts, thread);
     Vec3f* pos = (Vec3f*)ts_PopInt(ts, thread);
     char* name = ts_PopString(ts, thread, &owned);
-    int emitter = CreateEmitter(name, pos, vel, aim, active, axis, fixed, 0, -1);
+    int emitter = ParticleEmitter__Create(name, pos, vel, aim, active, (const Vec3f*)axis, fixed, 0, -1);
     ts_PushInt(ts, thread, emitter);
     FreeString(name, owned);
 }
@@ -397,8 +382,8 @@ void Actor__ParticleEmitterMov(ts_Actor* ts, int thread)
 {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    CActor* actor = Self(ts);
-    int emitter = CreateEmitter(name, &actor->pos, &actor->vel, 0, 0, 0, 0, 0, -1);
+    CActor* actor = SelfActor(ts);
+    int emitter = ParticleEmitter__Create(name, &actor->pos, &actor->vel, 0, 0, 0, 0, 0, -1);
     ts_PushInt(ts, thread, emitter);
     FreeString(name, owned);
 }
@@ -408,21 +393,21 @@ void Actor__ActivateParticleEmitter(ts_Actor* ts, int thread)
     int activate = ts_PopInt(ts, thread) != 0;
     int emitter = ts_PopInt(ts, thread);
     if (emitter) {
-        if (activate) ActivateEmitter(emitter);
-        else DeactivateEmitter(emitter);
+        if (activate) Emitter__Activate(emitter);
+        else Emitter__Deactivate(emitter);
     }
 }
 
 void Actor__KillOwnedParticle(ts_Actor* ts, int thread)
 {
     int particle = ts_PopInt(ts, thread);
-    if (particle) KillParticle(particle, 0);
+    if (particle) Particle__KillOwned(particle, 0);
 }
 
 void Actor__KillParticleEmitter(ts_Actor* ts, int thread)
 {
     int emitter = ts_PopInt(ts, thread);
-    if (emitter) KillEmitter(emitter);
+    if (emitter) ParticleEmitter__Kill(emitter);
 }
 
 void Actor__SetBoneScale(ts_Actor* ts, int thread)
@@ -443,7 +428,7 @@ void Actor__ShowBone(ts_Actor* ts, int thread)
     U8 bone;
     int show = ts_PopInt(ts, thread);
     char* name = ts_PopString(ts, thread, &owned);
-    CActor* actor = Self(ts);
+    CActor* actor = SelfActor(ts);
     CActor__FindBoneId(actor, name, &bone);
     CActor__ShowBone(actor, bone, show == 1);
     FreeString(name, owned);
@@ -496,13 +481,13 @@ void Actor__RegisterActorToSendDeathEvent(ts_Actor* ts, int thread)
 void Actor__SetActorCategory(ts_Actor* ts, int thread)
 {
     int layers = ts_PopInt(ts, thread);
-    Self(ts)->category.v |= layers;
+    SelfActor(ts)->category.v |= layers;
 }
 
 void Actor__ClearActorCategory(ts_Actor* ts, int thread)
 {
     int layers = ts_PopInt(ts, thread);
-    Self(ts)->category.v &= ~layers;
+    SelfActor(ts)->category.v &= ~layers;
 }
 
 // Creates a swoosh behind a bone without a definition from the particle library and pushes its id.
@@ -520,9 +505,9 @@ void Actor__CreateSwoosh(ts_Actor* ts, int thread)
     float alpha = ts_PopFloat(ts, thread);
     S32 color = ts_PopInt(ts, thread);
     char* name = ts_PopString(ts, thread, &owned);
-    CActor* actor = Self(ts);
+    CActor* actor = SelfActor(ts);
     CActor__FindBoneId(actor, name, &bone);
-    int swoosh = CreateSwoosh(actor, bone, &color, alpha, life, density, range, insetStart, insetEnd, additive);
+    int swoosh = SwooshStreak__CreateOnBone(actor, bone, (const Color*)&color, alpha, life, density, range, insetStart, insetEnd, additive);
     ts_PushInt(ts, thread, swoosh);
     FreeString(name, owned);
 }
@@ -536,7 +521,7 @@ void Actor__CreateSwooshFromRecord(ts_Actor* ts, int thread)
     float density = ts_PopFloat(ts, thread);
     char* record = ts_PopString(ts, thread, &owned);
     char* boneName = ts_PopString(ts, thread, &owned);
-    CActor* actor = Self(ts);
+    CActor* actor = SelfActor(ts);
     GP(Bone) bone;
     int swoosh;
     Skeleton__FindBoneByName(actor->ts->skeleton, &bone, boneName);
@@ -562,13 +547,13 @@ void Actor__DeactivateSwoosh(ts_Actor* ts, int thread)
     SwooshStreak__Stop(ts_PopInt(ts, thread), atOnce);
 }
 
-void Actor__KillSwoosh(ts_Actor* ts, int thread) { KillSwoosh(ts_PopInt(ts, thread)); }
+void Actor__KillSwoosh(ts_Actor* ts, int thread) { SwooshStreak__Free(ts_PopInt(ts, thread)); }
 
 // Makes a swoosh as transparent as the actor.
 void Actor__ControlSwooshConstantAlpha(ts_Actor* ts, int thread)
 {
     int swoosh = ts_PopInt(ts, thread);
-    SwooshStreak__SetOpacityPtr(swoosh, &Self(ts)->ts->alpha);
+    SwooshStreak__SetOpacityPtr(swoosh, &SelfActor(ts)->ts->alpha);
 }
 
 // Sets kSwooshVertical.
@@ -584,7 +569,7 @@ void Actor__IsOnSurfaceType(ts_Actor* ts, int thread)
     int owned;
     int result = 0;
     char* name = ts_PopString(ts, thread, &owned);
-    const char* surface = CMover__GetGroundSurfaceName((CMover*)Self(ts));
+    const char* surface = CMover__GetGroundSurfaceName((CMover*)SelfActor(ts));
     if (surface) result = strcmp(surface, name) == 0;
     ts_PushInt(ts, thread, result);
     if (owned) Heap_Delete(name);

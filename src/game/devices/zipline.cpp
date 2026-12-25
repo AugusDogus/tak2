@@ -28,7 +28,7 @@ CZipline::CZipline() : CSimple(*kClass_Zipline) {}
 // A setting that is missing leaves the default.
 #define READ_SETTING(name, key, setter) \
     { \
-        float value = Attr__ReadFloat(gAttrReader, name, key); \
+        float value = Attr__ReadFloat(&gAttrReader, name, key); \
         if (value != kNoSetting) setter(value); \
     }
 
@@ -47,8 +47,8 @@ int CZipline::Setup()
     pitch = -1;
     ZiplineChain__Init(&chain, ts, "Rope", 0);
     if (hasAttributes) {
-        PropertyStream__OnRead(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "zipline_info");
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "zipline_info");
         READ_SETTING("zipline_max_sag", "max_sag", chain.SetMaxSag)
         READ_SETTING("zipline_max_sag_start", "max_sag_start", chain.SetMaxSagStart)
         READ_SETTING("zipline_max_sag_end", "max_sag_end", chain.SetMaxSagEnd)
@@ -57,7 +57,7 @@ int CZipline::Setup()
         READ_SETTING("zipline_obb_width", "obb_width", chain.SetObbWidth)
         READ_SETTING("zipline_transfer_point", "transfer_point", chain.SetTransferPoint)
         // Finds the string in the table, but never stores its number.
-        char* pitchName = Attr__ReadString(gAttrReader, "zipline_pitch", "pitch");
+        char* pitchName = Attr__ReadString(&gAttrReader, "zipline_pitch", "pitch");
         if (pitchName) {
             int i = 0;
             while (kZiplinePitchNames[i][0] && strcmp(pitchName, kZiplinePitchNames[i])) i++;
@@ -67,10 +67,10 @@ int CZipline::Setup()
     Vec3f to;
     to.Set(kNoSetting, kNoSetting, kNoSetting);
     if (hasAttributes) {
-        PropertyStream__OnRead(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "zipline_info");
-        char* attachType = Attr__ReadString(gAttrReader, "zipline_attach_type", "attach_type");
-        char* attachName = Attr__ReadString(gAttrReader, "zipline_attach_name", "attach_name");
+        PropertyStream__OnRead(&gAttrReader);
+        AttribReader_BeginSection(&gAttrReader, "zipline_info");
+        char* attachType = Attr__ReadString(&gAttrReader, "zipline_attach_type", "attach_type");
+        char* attachName = Attr__ReadString(&gAttrReader, "zipline_attach_name", "attach_name");
         if (attachType && *attachType && attachName && *attachName) {
             if (strcasecmp(attachType, "point") == 0) {
                 Vec3f* point = &NamedPoint__FindByName(&gDataPath, attachName, 0)->pos;

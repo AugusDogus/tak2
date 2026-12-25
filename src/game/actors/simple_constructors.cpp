@@ -3,7 +3,19 @@
 #include "game/simple.h"
 
 extern "C" {
-extern char gModelPath[0x64];         // path the next model is loaded from instead of the usual one, empty for none
+char gModelPath[0x64] = "";     // directory of the models, set by CSimple__SetModelPath, may be empty
+
+// Ids of the events, set by CWorld__Load; see game/simple.h.
+S32 gEventRanIntoWall = 0;
+S32 gEventDestroyed = 0;
+S32 gEventWeaponHit = 0;
+S32 gEventHitLanded = 0;
+S32 gEventTouched = 0;
+S32 gEventTouchedBy = 0;
+S32 gEventProtagonistOn = 0;
+S32 gEventProtagonistOff = 0;
+S32 gIgnoredActorEvents = 0;
+S32 gEventNumberMask = 0;
 }
 
 CSimple::CSimple() : CProtagonist(*kClass_Simple)

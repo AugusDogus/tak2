@@ -59,8 +59,8 @@ int CDevice::Setup()
     deviceType = 0;
     used = 0;
     if (!CFloater::Setup()) return 0;
-    PropertyStream__OnRead(gAttrReader);
-    AttribReader_BeginSection(gAttrReader, "device_info");
+    PropertyStream__OnRead(&gAttrReader);
+    AttribReader_BeginSection(&gAttrReader, "device_info");
     const char* deviceName = name;
     if (deviceName) {
         int n = 0;
@@ -74,7 +74,7 @@ int CDevice::Setup()
         }
     if (!deviceType) deviceType = &kDeviceTypes[i];
     id = 0;
-    unsigned number = Attr__ReadInt(gAttrReader, "device_ID", "ID");
+    unsigned number = Attr__ReadInt(&gAttrReader, "device_ID", "ID");
     if (number <= 31) id = 1 << number;
     extraInfo = 0;
     strcpy(linkedInstance, "");
@@ -82,7 +82,7 @@ int CDevice::Setup()
     case DEVICE_ANIMAL_TOTEM: {
         S32 totemIds[4] = { 9, 10, 11, 12 };
         id = totemIds[number];
-        extraInfo = Attr__ReadInt(gAttrReader, "device_extraInfo", "extraInfo");
+        extraInfo = Attr__ReadInt(&gAttrReader, "device_extraInfo", "extraInfo");
         enemiesLeft = 0;
         int level = gWorld->setup->level;
         int waits = 0;
@@ -97,7 +97,7 @@ int CDevice::Setup()
         break;
     }
     case DEVICE_TELESCOPE: {
-        char* linked = Attr__ReadString(gAttrReader, "device_linked_instance", "linked_instance");
+        char* linked = Attr__ReadString(&gAttrReader, "device_linked_instance", "linked_instance");
         if (linked) {
             strncpy(linkedInstance, linked, sizeof(linkedInstance));
             linkedInstance[sizeof(linkedInstance) - 1] = 0;

@@ -240,9 +240,9 @@ void Simple__SetPickupHitResponse(ts_Actor* ts, int thread) {
 // The next six natives read one value from the level settings of the actor. Their arguments are the names of a section
 // and a key, but the reader ignores both and gives the value at its position.
 static inline void OpenSettings(ts_Actor* ts, const char* section) {
-    PropertyStream__SetArgs(gAttrReader, ((CSimple*)ts->actorInfo.actor)->readerArg0, 0);
-    PropertyStream__OnRead(gAttrReader);
-    AttribReader_BeginSection(gAttrReader, section);
+    PropertyStream__SetArgs(&gAttrReader, ((CSimple*)ts->actorInfo.actor)->readerArg0, 0);
+    PropertyStream__OnRead(&gAttrReader);
+    AttribReader_BeginSection(&gAttrReader, section);
 }
 
 extern "C" {
@@ -251,7 +251,7 @@ void Simple__GetComboBoxSelection(ts_Actor* ts, int thread) {
     char* section = ts_PopString(ts, thread, &owned);
     char* key = ts_PopString(ts, thread, &owned);
     OpenSettings(ts, section);
-    char* text = Attr__ReadString(gAttrReader, key, 0);
+    char* text = Attr__ReadString(&gAttrReader, key, 0);
     int value;
     if (text) value = atoi(text);
     else value = 0;
@@ -267,7 +267,7 @@ void Simple__GetCheckBoxSelection(ts_Actor* ts, int thread) {
     char* section = ts_PopString(ts, thread, &owned);
     char* key = ts_PopString(ts, thread, &owned);
     OpenSettings(ts, section);
-    char* text = Attr__ReadString(gAttrReader, key, 0);
+    char* text = Attr__ReadString(&gAttrReader, key, 0);
     int value;
     if (text) value = strcasecmp(text, "True") == 0;
     else value = 0;
@@ -284,7 +284,7 @@ void Simple__GetFloatSelection(ts_Actor* ts, int thread) {
     char* section = ts_PopString(ts, thread, &ownsSection);
     char* key = ts_PopString(ts, thread, &ownsKey);
     OpenSettings(ts, section);
-    char* text = Attr__ReadString(gAttrReader, key, 0);
+    char* text = Attr__ReadString(&gAttrReader, key, 0);
     if (text) sscanf(text, "%f", &value);
     if (ownsSection && section) delete[] section;
     if (ownsKey && key) delete[] key;
@@ -299,7 +299,7 @@ void Simple__GetStringAttribute(ts_Actor* ts, int thread) {
     char* section = ts_PopString(ts, thread, &ownsSection);
     char* key = ts_PopString(ts, thread, &ownsKey);
     OpenSettings(ts, section);
-    char* text = Attr__ReadString(gAttrReader, key, 0);
+    char* text = Attr__ReadString(&gAttrReader, key, 0);
     if (ownsSection && section) delete[] section;
     if (ownsKey && key) delete[] key;
     if (!text) {
@@ -318,7 +318,7 @@ void Simple__GetIntSelection(ts_Actor* ts, int thread) {
     char* section = ts_PopString(ts, thread, &ownsSection);
     char* key = ts_PopString(ts, thread, &ownsKey);
     OpenSettings(ts, section);
-    int value = Attr__ReadInt(gAttrReader, key, 0);
+    int value = Attr__ReadInt(&gAttrReader, key, 0);
     if (ownsSection && section) delete[] section;
     if (ownsKey && key) delete[] key;
     ts_PushInt(ts, thread, value);
@@ -330,7 +330,7 @@ void Simple__GetRadioSelection(ts_Actor* ts, int thread) {
     char* key = ts_PopString(ts, thread, &owned);
     char* section = ts_PopString(ts, thread, &owned);
     OpenSettings(ts, section);
-    char* text = Attr__ReadString(gAttrReader, key, 0);
+    char* text = Attr__ReadString(&gAttrReader, key, 0);
     int value;
     if (text) value = atoi(text);
     else value = 0;
