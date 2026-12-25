@@ -76,7 +76,7 @@ enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
 
 enum { INTERACT_PICK_UP = 9 };
 
-// Animations, for AvatarState and its script
+// Animations of the avatar; the high byte is the class.
 enum {
     ANIM_CLASS_MASK = 0xFF00,
     ANIM_WALL_SPLAT = 0x1C00,
@@ -85,32 +85,32 @@ enum {
     ANIM_FLOAT = 0x4900,
     ANIM_CATCH = 0x5B00
 };
-// No hint
-enum {
-    HINT_NONE = 0
-};
-// What is near the avatar
+// Hints by number, with their texts.
+enum { HINT_NONE = 0 };
+
+// CAvatar::nearbyKinds
 enum {
     NEARBY_SHEEP = 1,
     NEARBY_ROPE = 2
 };
-// Items in use
+
+// More items of the avatar (AvatarItem).
 enum {
     ITEM_THWARK = 5,
     ITEM_MAGIC_SPHERE = 13
 };
-// Steps of a jump on a trampoline
+
+// AvatarRoamTrampoline::step at the start.
 enum {
     STEP_NONE = 0,
     STEP_BOUNCE = 1,
-    STEP_LAUNCH = 2,
-    STEP_LEAVE_A = 3,
-    STEP_LEAVE_B = 4
+    STEP_LAUNCH = 2,        // gets ready to be thrown by a catapult
+    STEP_LEAVE_A = 3,       // leaves the pad turned by -45 degrees
+    STEP_LEAVE_B = 4        // by 45 degrees
 };
-// The avatar hangs on the ledge
-enum {
-    LEDGE_ATTACHED = 1
-};
+
+// AvatarLedgeState::flags
+enum { LEDGE_ATTACHED = 0x1 };
 
 static inline int AnimationLabel(CAvatar* avatar) { return avatar->ts->threads[TS_THREAD_ANIM]->label; }
 static inline int WearsGuise(AvatarInventory* inventory)

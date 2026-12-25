@@ -413,27 +413,29 @@ def own_data(
                 table.append([symbol[0], 0, 0, (STB_GLOBAL << 4) | STT_NOTYPE, 0, 0])
             symbol[0] = 0  # mwld would take it for the global of that name
 
-    def inside(at: int, span: Tuple[int, int]) -> bool:
-        return span[0] <= at < span[1]
-
     def target(info: int, addend: int) -> int:
         """Offset in .text that a relocation refers to, or -1."""
         _, value, _, _, _, shndx = table[info >> 8]
         return value + addend if shndx == text else -1
 
+    # Who uses what in .text. A use counts if it comes from data or from a function that stays.
+    functions = sorted((value, value + size, index) for index, (_, value, size, info, _, shndx) in enumerate(table)
+                       if info & 15 == STT_FUNC and shndx == text or index in dropped)
+    firsts = [start for start, _, _ in functions]
+
+    def function_at(at: int) -> int:
+        i = bisect.bisect_right(firsts, at) - 1
+        return functions[i][2] if i >= 0 and at < functions[i][1] else -1
+
+    users: Dict[int, set] = {}
+    for i, entries in relocations.items():
+        for offset, info, addend in entries:
+            to = target(info, addend)
+            if to >= 0:
+                users.setdefault(function_at(to), set()).add(function_at(offset) if elf.sections[i][7] == text else -1)
     while True:
-        gone = list(dropped.values())
-        uses = [
-            (offset if elf.sections[i][7] == text else -1, target(info, addend))
-            for i, entries in relocations.items()
-            for offset, info, addend in entries
-            if elf.sections[i][7] != text or not any(inside(offset, span) for span in gone)
-        ]
-        unused = {
-            index: span
-            for index, span in unnamed.items()
-            if index not in dropped and not any(inside(to, span) and not inside(at, span) for at, to in uses)
-        }
+        unused = {index: span for index, span in unnamed.items()
+                  if index not in dropped and not any(user != index and user not in dropped for user in users.get(index, ()))}
         if not unused:
             break
         dropped.update(unused)
@@ -447,14 +449,19 @@ def own_data(
     starts = {start: index for index, (start, _) in dropped.items()}
     cuts = sorted(dropped.values())
 
+    ends = [end for _, end in cuts]
+    removed = [0]
+    for start, end in cuts:
+        removed.append(removed[-1] + end - start)
+
     def moved(at: int) -> int:
-        return at - sum(end - start for start, end in cuts if end <= at)
+        return at - removed[bisect.bisect_right(ends, at)]
 
     for i, entries in relocations.items():
         kept = []
         for offset, info, addend in entries:
             if elf.sections[i][7] == text:
-                if any(inside(offset, span) for span in cuts):
+                if function_at(offset) in dropped:
                     continue
                 offset = moved(offset)
             to = target(info, addend)
