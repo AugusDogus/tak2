@@ -936,8 +936,8 @@ address	name	origin	evidence
 80045F90	MemoryCardMenu__WriteGame	descriptive	slot 147
 80045F94	MemoryCardMenu__LoadGame	descriptive	slot 148
 80045F98	MemoryCardMenu__UsePickedGame	descriptive	slot 144
-80045F9C	MemoryCardMenu__DeleteGame	descriptive	task action, marks the selected slot empty and writes the file
-800461A0	MemoryCardMenu__DeleteGameFile	descriptive	task action, deletes the whole save file
+80045F9C	MemoryCardMenu__DeleteGame	descriptive	slot 145, task action that nothing starts: marks the selected slot invalid and writes the save file
+800461A0	MemoryCardMenu__DeleteGameFile	descriptive	slot 146, task action: MemoryCard::DeleteFile on the file whose name was set last, that of one game
 800463DC	MemoryCardMenu__OnResult	descriptive	callback of all its lists, dispatches the result id to the handlers
 8004671C	MemoryCardMenu__RunTask	descriptive	body of the task started by StartAction, runs the action of the menu that owns the task
 800467F0	MemoryCardMenu__OnTaskExit	descriptive	exit callback of the task, clears MemoryCardMenu::task

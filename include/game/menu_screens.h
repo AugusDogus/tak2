@@ -296,8 +296,8 @@ struct MemoryCardMenu : MenuItem {
     virtual void CheckCard();                 // slot 142, 0x80045DC4, empty, first action of the task
     virtual void FormatCard();                          // slot 143, 0x80045DC8, task action
     virtual void UsePickedGame();                 // slot 144, 0x80045F98, empty, task action for the picked game
-    virtual void DeleteGame();                          // slot 145, 0x80045F9C, task action
-    virtual void DeleteGameFile();                      // slot 146, 0x800461A0, task action
+    virtual void DeleteGame();                          // slot 145, 0x80045F9C, task action that nothing starts
+    virtual void DeleteGameFile();                      // slot 146, 0x800461A0, task action, the file of one game
     virtual void WriteGame();                 // slot 147, 0x80045F90, empty
     virtual void LoadGame();                 // slot 148, 0x80045F94, empty
     virtual void ShowGames();                           // slot 149, 0x80045394, kShowGames

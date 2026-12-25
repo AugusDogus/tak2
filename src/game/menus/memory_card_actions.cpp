@@ -107,7 +107,7 @@ void MemoryCardMenu::RefuseFormat() {
     StartFirstAction();
 }
 
-// "Yes" deletes the whole save file, not only the game that the message names.
+// For a damaged file. "Yes" deletes the file whose name was set last, that of the slot in the message.
 // "No" has the id of the format dialog, so it ends in RefuseFormat.
 void MemoryCardMenu::AskDelete() {
     void* gadgets = (void*)dblLoad("shell\\gadgets.dbl", 0, 0);

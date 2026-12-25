@@ -200,7 +200,7 @@ struct PauseMenu : MenuScreen {
     S32 unk_1A0[2];
     void* hudTextures;                      // 0x001A8, texture database of the display
     MenuItem tint;                          // 0x001AC, over the whole screen
-    ItemSelector unusedSelector;            // 0x00348, no code uses the members whose names begin with unused
+    ItemSelector unusedSelector;            // 0x00348; what is named unused is at most added as a child or given animators, never filled
     MenuList continueBox;                   // 0x06DA4, a message with "Continue", which nothing opens
     PauseMenuList pauseList;                // 0x118B0
     MenuItem banner;                        // 0x1C3BC
