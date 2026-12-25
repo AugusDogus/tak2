@@ -482,7 +482,7 @@ int CutsceneCommand__UpdateActor(CutsceneCommand* self, float t)
         S16 frame = (S16)((t - self->animationStart) * 30.0f);
         if (frame < 0) frame = 0;
         if (frame > (U16)self->lastFrame) frame = self->lastFrame;
-        AnimPlayer__SetFrame(&self->actor->ts->players[0], frame);
+        AnimPlayer__SetFrame(&self->actor->ts->players[0], (U16)frame);
     }
     // Hair and cloth start again at rest after a jump of more than one unit.
     if (self->actor->chains) {

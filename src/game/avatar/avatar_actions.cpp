@@ -420,7 +420,7 @@ int CAvatar__AttractNearby(CAvatar* self, const TypeId* type, int kind, float ra
 void CAvatar__StartOverlayAnimation(CAvatar* self, int animation, int flags)
 {
     ts_Actor* ts = self->ts;
-    Instance__StartAnimation2((char*)self, (char*)ts, AnimationTable__GetById(ts->animations, animation), flags | 0x100, 0, 1);
+    Instance__StartAnimation2((int)self, ts, AnimationTable__GetById(ts->animations, animation), flags | 0x100, 0, 1);
 }
 
 // Ends the animation of the second player if it is this one; a negative id ends any.
@@ -432,7 +432,7 @@ void CAvatar__StopOverlayAnimation(CAvatar* self, int animation)
         Animation* wanted = (Animation*)AnimationTable__GetById(ts->animations, animation);
         if (player->current != wanted) return;
     }
-    Instance__StopAnimation2((char*)(ts_Actor*)self->ts);
+    Instance__StopAnimation2((ts_Actor*)self->ts);
 }
 
 // The next power level, up to 8, with the cutscene that belongs to it.

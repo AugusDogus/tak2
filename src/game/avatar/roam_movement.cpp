@@ -175,7 +175,7 @@ void AvatarModeRoam::End()
     Avatar__ShowWeaponBone((CAvatar*)avatar, 3, 0);
     int emitter = AvatarGetScriptVarInt((CAvatar*)avatar, "thwarkChargeEmitterHandle", 0);
     if (emitter != 0) {
-        Attacher__FreeById((void*)emitter);
+        Attacher__FreeById(emitter);
         CActor__SetAnimScriptVarInt((CAvatar*)avatar, "thwarkChargeEmitterHandle", 0, 0);
     }
     Avatar__ResetBolas((CAvatar*)avatar);

@@ -1,5 +1,4 @@
 // FloatingBody, the physics of an actor on a river: finding the surface, gravity, buoyancy, flow, and contacts.
-#define OWNS_800DA920
 #include "game/functions.h"
 #include "game/avatar_modes.h"
 #include "game/camera.h"
@@ -21,13 +20,6 @@ enum {
 extern "C" {
 extern const S32 lbl_80407090;  // 4: not handled here, push the actor out as usual
 extern const S32 lbl_80407098;  // 2: handled
-
-void FloatingBody__Reset(FloatingBody* self);
-void FloatingBody__EnableRiverLayers(FloatingBody* self);
-void FloatingBody__RestoreLayers(FloatingBody* self);
-void FloatingBody__SetSurfaceFrame(FloatingBody* self, Vec3f* up, Vec3f* forward);
-RayHit* FloatingBody__FindSurface(FloatingBody* self);
-void FloatingBody__Bounce(FloatingBody* self, Vec3f* point, Vec3f* normal, float depth);
 }
 
 FloatingBody::FloatingBody(CActor* a, AvatarFloatTuning* t) : tuning(t), actor(a) { FloatingBody__Reset(this); }
@@ -254,7 +246,7 @@ extern "C" RayHit* FloatingBody__FindSurface(FloatingBody* self)
     Pos(below).y = -10000.0f;
     below.surface = kNoSurface;
     gCollision->pool.Rewind();
-    int foundAbove = 0, foundBelow = 0;     // not read, but the code comes out right only with them
+    int foundAbove = 0, foundBelow = 0;     // never read
     if (!self->noSurface) {
         FloatingBody__EnableRiverLayers(self);
         foundAbove = Cast(up, above);

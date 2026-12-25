@@ -38,13 +38,6 @@ struct PowerCannonRecord {
 };
 SIZE_CHECK(PowerCannonRecord, 0x20);
 
-// A bone that a script turns, see ControlSurface__BindBone.
-struct ControlSurface {
-    GP(Bone) bone;
-    Mtx44 rest;                         // 0x04
-};
-SIZE_CHECK(ControlSurface, 0x44);
-
 extern "C" {
 Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 int PlayLoop(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");  // without volume and pitch

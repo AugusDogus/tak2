@@ -127,7 +127,7 @@ void AvatarModeFloat::Place(Vec3f* pos, float heading)
     query.ray.SetSides(kRayHitFront);
     query.includeMask = kLayer80000000;
     gCollision->pool.Rewind();
-    FloatingBody__CastLine((char*)&body, &ground, &query);
+    FloatingBody__CastLine(&body, &ground, (CQueryLine*)&query);
     avatar->CActor::pos.Set(X(ground.pos), Y(ground.pos), Z(ground.pos));
     AddY(avatar->CActor::pos, tuning->WaterDepth);
     ZeroVec(avatar->vel);

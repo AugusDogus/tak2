@@ -1,5 +1,4 @@
 // CRigidBody: the integration of its motion, the contacts it resolves, and its save record. Also the gravity of the level.
-#define OWNS_801AEEB4
 #include "game/functions.h"
 #include "game/offset.h"
 #include "game/rigid_body.h"
@@ -11,22 +10,19 @@ extern "C" {
 extern char lbl_803798E0[];         // vtable of RigidBodyInterface
 extern char lbl_80379690[];         // vtables of CRigidBody
 extern char CRigidBody__vtable[];
-extern S32 lbl_8040706C;            // result bit of CProtagonist::Protagonist_v29: 1, no collision
-extern S32 lbl_80407070;            // the same: 2, cannot be pushed
-extern S32 lbl_80407084;            // result of a contact: 0, ignored
-extern S32 lbl_80407088;            // result of a contact: 1, resolved
-
-void CRigidBody__ActorFromState(CRigidBody* self);
-int CRigidBody__RemoveEnergy(CRigidBody* self, Vec3f& vel, Vec3f& angVel);
-void Math__SinCos(void* self, float angle, F32* s, F32* c);
-int CRigidBody__GetRecordSize(void* self);
-void RigidBodyInterface__CollideWithFixed(RigidBodyInterface* self, ActorInterface* other, const Vec3f& p, const Vec3f& n);
-void RigidBodyInterface__CollideBodies(RigidBodyInterface* a, RigidBodyInterface* b, const Vec3f& p, const Vec3f& n);
+// Bits of CProtagonist::pushHint, which Protagonist_v29 returns.
+extern const S32 lbl_8040706C, lbl_80407070;
+#define kHintImpotent lbl_8040706C      // 1: does not push others
+#define kHintJuggernaut lbl_80407070    // 2: is not pushed by others
+// Results of Protagonist_v30 and Protagonist_v31.
+extern const S32 lbl_80407084, lbl_80407088;
+#define kContactIgnored lbl_80407084    // 0
+#define kContactMoved lbl_80407088      // 1: the body was moved out of the contact
 }
 
 static inline void InitInterface(RigidBodyInterface& base)
 {
-    OFF(void*, &base, 0) = lbl_803798E0;
+    OFF(char*, &base, 0) = lbl_803798E0;
     base.useVolumes = 1;
     base.volumes = 0;
 }
@@ -42,8 +38,8 @@ extern "C" CRigidBody* CRigidBody__Construct(CRigidBody* self, const TypeId* id)
     CProtagonist__ctor(self, (void*)id);
     RigidBodyInterface& base = *self;
     InitInterface(base);
-    OFF(void*, &base, 0) = lbl_80379690;
-    OFF(void*, self, 0x30) = CRigidBody__vtable;
+    OFF(char*, &base, 0) = lbl_80379690;
+    OFF(char*, self, 0x30) = CRigidBody__vtable;
     self->mass = 1.0f;
     self->invMass = 1.0f;
     self->inertia.SetIdentity();
@@ -144,7 +140,7 @@ void CRigidBody::Protagonist_v27(F32 dt)
     energyLoss = 0.0f;
 }
 
-// d = transposed axes of the body * b. It takes the body and not the matrix, which gives other code.
+// d = transposed axes of the body * b
 static inline void SetInverseAxesTimes(Mtx33& d, const CRigidBody* self, const Mtx33& b)
 {
     d.m[0] = self->axes.m[0] * b.m[0] + self->axes.m[3] * b.m[3] + self->axes.m[6] * b.m[6];
@@ -211,7 +207,7 @@ int CRigidBody::Protagonist_v30(CActor* other, Contact* contact, U32* mine, U32*
     Vec3f point;
     Vec3f normal;
     if (!Contact__GetPlane(contact, &point, &normal)) {
-        *theirs = *mine = lbl_80407084;
+        *theirs = *mine = kContactIgnored;
         return 1;
     }
     float back;
@@ -225,7 +221,7 @@ int CRigidBody::Protagonist_v30(CActor* other, Contact* contact, U32* mine, U32*
     b->ApplyEnergyLoss();
     RigidBodyInterface& first = *a;
     RigidBodyInterface__CollideBodies(&first, b, point, normal);
-    *theirs = *mine = lbl_80407088;
+    *theirs = *mine = kContactMoved;
     return 1;
 }
 
@@ -259,7 +255,7 @@ static inline TerrainTriangle* TouchedTriangle(const MeshFaces& touching, int i)
     return touching.faces->data[i].triangle;
 }
 
-// IsType with a loop of one pass, which the function below needs for its register allocation.
+// IsType with a loop of one pass: CRigidBody::Protagonist_v31 has other registers without it.
 static inline int IsClass(const CStageEntity* entity, U32 value, U32 mask)
 {
     do {
@@ -273,8 +269,8 @@ int CRigidBody::Protagonist_v31(CActor* other, Contact* contact, int arg)
     ActorInterface* surface;
     if (IsType(other, kClass_Protagonist)) {
         int hint = ((CProtagonist*)other)->Protagonist_v29(this);
-        if (hint & lbl_8040706C) return lbl_80407084;
-        if (!(hint & lbl_80407070)) return lbl_80407084;
+        if (hint & kHintImpotent) return kContactIgnored;
+        if (!(hint & kHintJuggernaut)) return kContactIgnored;
         surface = (ActorInterface*)(CollisionInterface*)other->collision;
     } else {
         surface = gWorldObj410;
@@ -289,7 +285,7 @@ int CRigidBody::Protagonist_v31(CActor* other, Contact* contact, int arg)
     }
     Vec3f point;
     Vec3f normal;
-    if (!Contact__GetPlane(contact, &point, &normal)) return lbl_80407084;
+    if (!Contact__GetPlane(contact, &point, &normal)) return kContactIgnored;
     float back;
     float front;
     Contact__GetDepths(contact, &point, &normal, &back, &front);
@@ -299,7 +295,7 @@ int CRigidBody::Protagonist_v31(CActor* other, Contact* contact, int arg)
     ApplyEnergyLoss();
     RigidBodyInterface& self = *this;
     RigidBodyInterface__CollideWithFixed(&self, surface, point, normal);
-    return lbl_80407088;
+    return kContactMoved;
 }
 
 // Moves the body without a change of velocity, and notes the potential energy that it gets by that.
@@ -428,7 +424,7 @@ void Physics__SetGravity(Vec3f gravity)
     lbl_803D3C4C = lbl_803D3C40 * strength;
 }
 
-// CRigidBody::GetTypeName. As a member it would put the vtables into this file.
+// CRigidBody::GetTypeName. Not a member, because that would put the vtables into this file.
 const char* CRigidBody__GetTypeName(const CRigidBody* self) { return "RigidBody"; }
 }
 

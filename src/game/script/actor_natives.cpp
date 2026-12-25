@@ -130,7 +130,7 @@ void Actor__SetAnimationRate(ts_Actor* ts, int thread)
 {
     CActor* actor = Self(ts);
     float rate = ts_PopFloat(ts, thread);
-    AnimPlayer__SetRate((char*)&actor->ts->players[0], rate);
+    AnimPlayer__SetRate(&actor->ts->players[0], rate);
 }
 
 // Weight of the animation of one player.
@@ -138,7 +138,7 @@ void Actor__SetBlendRatio(ts_Actor* ts, int thread)
 {
     int player = ts_PopInt(ts, thread);
     float ratio = ts_PopFloat(ts, thread);
-    AnimPlayer__SetBlend((char*)&Self(ts)->ts->players[player], ratio);
+    AnimPlayer__SetBlend(&Self(ts)->ts->players[player], ratio);
 }
 
 // Starts a label unless its entry point runs already.

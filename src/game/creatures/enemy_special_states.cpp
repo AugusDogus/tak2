@@ -552,8 +552,8 @@ void Grunt__UpdateCarried(CEnemy* self)
             self->busySince = gTime.prevTime;
         } else {
             if (CurrentAnim(self) != self->event) CActor__StartAnimation(self, (U16)self->event, 1, 0, 0);
-            if (CurrentAnim(warrior) == 0xB00) AnimPlayer__SetRate((char*)&self->ts->players[0], 1.0f);
-            else AnimPlayer__SetRate((char*)&self->ts->players[0], 0.0f);
+            if (CurrentAnim(warrior) == 0xB00) AnimPlayer__SetRate(&self->ts->players[0], 1.0f);
+            else AnimPlayer__SetRate(&self->ts->players[0], 0.0f);
         }
         break;
     case kPhaseEnd:
@@ -696,7 +696,7 @@ void Warrior__UpdatePickUpGrunt(CEnemy* self)
             U8 bone;
             CActor__GetBoneMatrix(self, "riderbone", &bone);
             self->trails[self->gunkHits - 1] =
-                Attacher__AttachActorToBone(self->partner, self, CActor__GetBoneById(self, bone), 0, 0.0f, 0.0f);
+                (void*)Attacher__AttachActorToBone(self->partner, self, (Bone*)CActor__GetBoneById(self, bone), 0, 0.0f, 0.0f);
             WaitForAnimation(self);
         } else {
             CEnemy__SetState(self, ENEMY_STATE_IDLE);

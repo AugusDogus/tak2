@@ -8,11 +8,6 @@
 #include "game/model.h"
 #include "game/path.h"
 
-// The seat, CMover::riderBone; only the member that is used here.
-struct ControlSurface {
-    GP(Bone) bone;
-};
-
 // Events that the throne sends.
 enum {
     kEventRideStarts = EVENT_TO_ACTORS | EVENT_AVATAR_MOUNTED,

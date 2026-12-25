@@ -1,11 +1,8 @@
-// The short virtuals of CRigidBody and of the SurfSurf record, and the static construction entries of RigidBody.cpp.
-#define OWNS_801B5C94
+// Short virtual functions of CRigidBody and of the SurfSurf record, and the static construction of RigidBody.cpp.
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/rigid_body.h"
 #include "math/geom.h"
-
-extern "C" int LoadTable(RecordTable<SurfacePair>* table, const char* name) asm("SurfSurfGrid__LoadFile");
 
 CRigidBody::~CRigidBody() {}
 
@@ -28,7 +25,7 @@ int SurfSurfRecord::GetVersion() { return 1; }
 
 extern "C" {
 // RecordTable<SurfacePair>::Load
-int SurfSurf__Load(RecordTable<SurfacePair>* self, const char* name) { return LoadTable(self, name); }
+int SurfSurf__Load(RecordTable<SurfacePair>* self, const char* name) { return SurfSurfGrid__LoadFile((int)self, (char*)name); }
 
 // RecordTable<SurfacePair>::GetCell
 SurfacePair* SurfSurf__GetCell(RecordTable<SurfacePair>* self, int row, int column)

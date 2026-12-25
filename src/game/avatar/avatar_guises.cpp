@@ -54,7 +54,7 @@ AvatarGuises::~AvatarGuises()
     }
     if (directory) delete[] directory;
     for (int i = 1; i < GUISE_COUNT; i++) {
-        if (models[i].chains) BoneChainSet__Destroy((char*)models[i].chains, 3);
+        if (models[i].chains) BoneChainSet__Destroy(models[i].chains, 3);
         if (models[i].model) {
             CActor__ClearModelSlots(avatar, models[i].model);
             for (int k = 0; k < TS_THREAD_COUNT; k++) {
@@ -164,13 +164,13 @@ void AvatarGuises__Load(AvatarGuises* self, int guise)
     self->models[guise].model->actorInfo.actor = self->avatar;
     self->models[guise].model->self = self->models[guise].model;
     if (self->models[guise].model->skeleton)
-        self->models[guise].model->mixer = (AnimMixer*)AnimMixer__Create(7, (int)self->models[guise].model->skeleton);
+        self->models[guise].model->mixer = (AnimMixer*)AnimMixer__Create(7, self->models[guise].model->skeleton);
     else
         self->models[guise].model->mixer = 0;
     self->models[guise].chains = (BoneChainSet*)BoneChainSet__CreateFromModel(self->models[guise].model);
-    if (self->models[guise].chains) BoneChainSet__SetupAll((char*)self->models[guise].chains);
-    AnimPlayer__SetRate((char*)&self->models[guise].model->players[0], 1.0f);
-    AnimPlayer__SetRate((char*)&self->models[guise].model->players[1], 1.0f);
+    if (self->models[guise].chains) BoneChainSet__SetupAll(self->models[guise].chains);
+    AnimPlayer__SetRate(&self->models[guise].model->players[0], 1.0f);
+    AnimPlayer__SetRate(&self->models[guise].model->players[1], 1.0f);
     LoadMotion(&gDataPath, self->models[guise].model, motion, motion2, 0xFFFF, motion3, 0xFFFF);
     LoadContext__SetBasePath(&gDataPath, oldPath);
 }

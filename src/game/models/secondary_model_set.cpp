@@ -1,5 +1,4 @@
 // The secondary models (cloth) of an actor: SecondaryModelSet, an array of instances that each draw a SecondaryModel.
-#define OWNS_80278A80
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/chain.h"
@@ -13,12 +12,6 @@ struct SceneMgr {
 
 extern "C" {
 extern SceneMgr lbl_803D6A08;
-
-SecondaryModel* SecondaryModel__Construct(SecondaryModel* self, ClothDef* def, Instance* owner, MeshLOD* lod, const char* section);
-void SecondaryModel__Reset(SecondaryModel* self);
-int SecondaryModel__Update(SecondaryModel* self, float dt, int byDistance);
-void SecondaryModel__GetBounds(SecondaryModel* self, Vec3f* lo, Vec3f* hi, int grow);
-void SecondaryModel__SetColor(SecondaryModel* self, U32 color);
 }
 
 // Adds the offset to the address as numbers: `instances + i` gives another order of the operands.
@@ -94,7 +87,8 @@ void SecondaryModelSet__Update(SecondaryModelSet* set, float dt)
 {
     set->simulated = 0;
     for (int i = 0; i < set->count; i++) {
-        set->simulated = set->simulated || SecondaryModel__Update(ModelOf(set, i), dt, set->instances[i].info->drawnFrame == lbl_803D6A08.frame);
+        set->simulated = set->simulated || SecondaryModel__Update(ModelOf(set, i), dt,
+            set->instances[i].info->drawnFrame == lbl_803D6A08.frame);
         Instance* inst = At(set, i);
         inst->effect->UpdateBounds(inst);
     }

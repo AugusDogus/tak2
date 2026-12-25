@@ -16,7 +16,6 @@
 
 enum {
     kNoIntSetting = 0x7FFFFFFF,     // what Attr__ReadInt returns for a missing value
-    kModelLit = 0x100,              // Model::flags
     kAiParameters = 8,              // most parameters that a level gives to an AI script
     kInstanceStateCopied = 0x80,    // bits of Instance::state taken from the instance of the level
     kInstanceFlagsCopied = 0x7640   // and of Instance::flags

@@ -157,7 +157,7 @@ int CZipline__CanGrab(CZipline* self, const Vec3f* point, float reach)
 {
     Vec3f nearest = *ZiplineChain__ClosestPoint(&self->chain, point);
     if (LenSq(nearest - *point) > reach * reach) return 0;
-    return LenSq(nearest - self->chain.end) >= 1.0f;
+    return LenSq(nearest - self->chain.line.b) >= 1.0f;
 }
 
 // Hangs a load on the rope near a point, returns its place.
@@ -191,7 +191,7 @@ void CZipline__Release(CZipline* self)
 {
     ZiplineChain__ReleaseLoad(&self->chain);
     if (self->pitch != -1) {
-        Segment* rope = (Segment*)&self->chain.start;
+        Segment* rope = &self->chain.line;
         Vec3f middle = (rope->a + rope->b) * 0.5f;
         Sound__Play3DWithSourceAndVolumePitch(lbl_803A1378[self->pitch], &middle, 1.0f,
             (float)lbl_803A1360[lbl_804050A0][self->pitch], 0);
@@ -257,7 +257,7 @@ void CZipline::HandleEvent(int id, void* data, CActor* sender)
         break;
     case EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST: {
         BlastEvent* blast = (BlastEvent*)data;
-        const Segment& rope = *(const Segment*)&chain.start;
+        const Segment& rope = chain.line;
         if (rope.DistSq(blast->pos) < blast->radius * blast->radius) CZipline__Pluck(this, &blast->pos);
         if (pitch == 0) {
             lbl_804050A0++;

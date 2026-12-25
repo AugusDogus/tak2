@@ -1,5 +1,4 @@
 // Animation files (.dbl chunk 0x100): conversion after loading, and the tables that an actor uses.
-#define OWNS_802806DC
 #include "game/functions.h"
 #include "game/animation.h"
 #include "game/files.h"
@@ -12,10 +11,7 @@ int OSDisableInterrupts();
 void OSRestoreInterrupts(int enabled);
 void OSDisableScheduler();
 void OSEnableScheduler();
-void* CopyMemory(void* to, const void* from, unsigned size) asm("memcpy");
-
-void* AnimationTable__BindAnimation(void* file, ts_Actor* actor, int slot);
-int Bits__CountTrailingOnes16(unsigned bits);
+void* CopyMemory(void* to, const void* from, unsigned size) asm("memcpy");    // with a prototype, unlike memcpy of game/array.h
 }
 
 // The files are little-endian.

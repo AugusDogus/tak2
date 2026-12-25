@@ -7,13 +7,6 @@
 #include "game/query.h"
 #include "game/script.h"
 
-// A bone that the game turns by itself. Here it is the one that a rider sits on.
-struct ControlSurface {
-    GP(Bone) bone;
-    Mtx44 rest;                     // 0x04
-};
-SIZE_CHECK(ControlSurface, 0x44);
-
 // Values of CProtagonist::pushHint.
 #define kHintImpotent lbl_8040706C      // 1: does not push others
 #define kHintJuggernaut lbl_80407070    // 2: is not pushed by others

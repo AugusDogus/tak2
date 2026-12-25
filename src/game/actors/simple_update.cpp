@@ -671,7 +671,7 @@ void CSimple::Actor_v12()
         pos = at + delta;
         if (carrierOrientToBone) {
             PORT_TEMP0(Mtx44, bone);
-            Bone__GetModelMatrix(CActor__GetBoneById(carrier, carrierBone), &bone);
+            Bone__GetModelMatrix((Bone*)CActor__GetBoneById(carrier, carrierBone), &bone);
             PORT_TEMP0(Mtx44, m);
             m = bone * carrier->rot;
             const Vec3f& a = carrierBoneAngles;

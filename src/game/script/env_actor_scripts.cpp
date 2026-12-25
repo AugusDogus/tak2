@@ -17,7 +17,7 @@ void OtherActorCreateAttacher(ts_Actor* ts, int thread) {
     char* boneName = ts_PopString(ts, thread, &ownsBoneName);
     char* effectName = ts_PopString(ts, thread, &ownsEffectName);
     Skeleton__FindBoneByName(other->ts->skeleton, &bone, boneName);
-    int attacher = Attacher__AttachEmitterToBone(effectName, (char*)other, bone, 0.0f, 0.0f);
+    int attacher = Attacher__AttachEmitterToBone(effectName, other, bone, 0.0f, 0.0f);
     ts_PushInt(ts, thread, attacher);
     if (ownsEffectName && effectName) delete[] effectName;
     if (ownsBoneName && boneName) delete[] boneName;

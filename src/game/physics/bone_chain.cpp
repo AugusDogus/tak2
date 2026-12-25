@@ -1,6 +1,5 @@
 // BoneChain: a row of numbered bones that hangs from a skeleton. Binding it to the bones, reading its rest pose, posing the
 // bones from the positions of the links, and searching for the nearest point.
-#define OWNS_8023E73C
 #include "game/functions.h"
 #include "game/chain.h"
 #include "game/model.h"
@@ -9,30 +8,11 @@
 // Bone::b.scale counts in 1/32.
 static const float kBoneScaleUnit = 0.03125f;
 
-extern "C" {
-void BoneChain__ResetLinks(BoneChain* self);
-void BoneChain__ApplyRootTransform(BoneChain* self);
-int BoneChain__CheckParent(BoneChain* self, int i, Model* model, Vec3f* extent);
-int BoneChain__GetRootFrame(BoneChain* self, F32* scale, Mtx44* unscaledBind, Mtx33* rot, Mtx44* inverse);
-void BoneChain__GetLinkRotation(BoneChain* self, int i, const Mat33* frame, Mat33* out);
-void BoneChain__MeasureBone(BoneChain* self, Model* model, BoneDef* bone, int withFollowers, Vec3f* extent);
-void BoneChain__ClampJointAngles(BoneChain* self, BoneDef* bone, Vec3f* extent);
-float BoneChain__FindNearestPoint(BoneChain* self, const Vec3f* point, Vec3f* nearest, S32* link, F32* fraction);
-
-const Mtx44* Bone_World(Bone* bone) asm("Bone__GetWorldMatrix");
-}
-
 static inline Vec3f operator-=(Vec3f& v, float s) { v = v - s; return v; }
 static inline Vec3f operator+=(Vec3f& v, float s) { v = v + s; return v; }
-// BoneChain::Grow with the arguments of Min and Max exchanged, which decides the order of the compares.
-static inline void GrowBox(BoneChain* self, const Vec3f& p)
-{
-    self->lo = Min(p, self->lo);
-    self->hi = Max(p, self->hi);
-}
 
 // a * b for affine matrices, written out element by element.
-static inline Mtx44 Product(const Mtx44& a, const Mtx44& b)
+static inline Mtx44 MulElements(const Mtx44& a, const Mtx44& b)
 {
     PORT_TEMP0(Mtx44, t);
     t.m[0][0] = a.m[0][0] * b.m[0][0] + a.m[0][1] * b.m[1][0] + a.m[0][2] * b.m[2][0];
@@ -208,26 +188,26 @@ extern "C" void BoneChain__ResetLinks(BoneChain* self)
     local.Mul(local, unscaledBind);
     Bone__SetTransformMatrix(self->links[1].bone, &local);
     PORT_TEMP0(Mtx44, place);
-    place = *Bone_World(self->links[1].bone) * *self->world;
+    place = *Bone__GetWorldMatrix(self->links[1].bone) * *self->world;
     self->scale *= kBoneScaleUnit * (float)self->links[1].bone->b.scale;
     self->links[0].pos = self->links[1].bone->def->start * place;
-    self->lo = self->links[0].pos;
-    self->hi = self->links[0].pos;
+    self->bounds.lo = self->links[0].pos;
+    self->bounds.hi = self->links[0].pos;
     self->links[1].pos = self->links[1].bone->def->end * place;
-    GrowBox(self, self->links[1].pos);
+    self->Grow(self->links[1].pos);
     for (int i = 2; i < self->count; i++) {
         Bone__SetScale(self->links[i].bone, 1.0f);
         Bone__ResetTransform(self->links[i].bone);
         self->links[i].pos = self->links[i].bone->def->end * place;
-        GrowBox(self, self->links[i].pos);
+        self->Grow(self->links[i].pos);
     }
 }
 
 // Widens the box by the size of the longest bone, then resets the next chain.
 extern "C" void BoneChain__ApplyRootTransform(BoneChain* self)
 {
-    self->lo -= self->maxLinkLength * self->scale;
-    self->hi += self->maxLinkLength * self->scale;
+    self->bounds.lo -= self->maxLinkLength * self->scale;
+    self->bounds.hi += self->maxLinkLength * self->scale;
     if (self->child) self->child->Reset();
 }
 
@@ -267,7 +247,7 @@ extern "C" int BoneChain__GetRootFrame(BoneChain* self, F32* scale, Mtx44* unsca
     PORT_TEMP0(F32, scaleX); PORT_TEMP0(F32, scaleY); PORT_TEMP0(F32, scaleZ);
     PORT_TEMP0(F32, shearXY); PORT_TEMP0(F32, shearXZ); PORT_TEMP0(F32, shearYZ);
     Bone* bone = self->links[0].bone;
-    place = Product(bone->def->bind, *Bone_World(bone)) * *self->world;
+    place = MulElements(bone->def->bind, *Bone__GetWorldMatrix(bone)) * *self->world;
     Matrix__Decompose(&place, rot, &pos, &scaleX, &scaleY, &scaleZ, &shearXY, &shearXZ, &shearYZ);
     if (IsZero(scaleX, 1.0f) || IsZero(scaleY, 1.0f) || IsZero(scaleZ, 1.0f)) return 0;
     Mat33 unscale;
@@ -333,7 +313,7 @@ extern "C" void BoneChain__MeasureBone(BoneChain* self, Model* model, BoneDef* b
     if (extent->z < 0.005f) extent->z = 0.005f;
 }
 
-// Raises the extent to the box of the bone; it has nothing to do with angles.
+// Raises the extent to the box of the bone.
 extern "C" void BoneChain__ClampJointAngles(BoneChain* self, BoneDef* bone, Vec3f* extent)
 {
     const Vec3f& hi = bone->box.hi;
@@ -352,7 +332,7 @@ extern "C" void BoneChain__GetLinkDirection(BoneChain* self, int i, Vec3f* dir)
     if (i >= 0 && i < self->count) {
         PORT_TEMP0(Mtx44, place);
         Bone* bone = self->links[i].bone;
-        place = Product(bone->def->bind, *Bone_World(bone)) * *self->world;
+        place = MulElements(bone->def->bind, *Bone__GetWorldMatrix(bone)) * *self->world;
         *dir = place.Fwd();
         if (Normalize(*dir)) return;
     }
@@ -366,7 +346,7 @@ extern "C" void BoneChain__DebugDraw(BoneChain* self, int firstColor, int withLi
         int color = firstColor % 7;
         Bone* bone = self->links[i].bone;
         BoneDef* def = bone->def;
-        PORT_TEMP(Mtx44, place)(Product(def->bind, *Bone_World(bone)) * *self->world);
+        PORT_TEMP(Mtx44, place)(MulElements(def->bind, *Bone__GetWorldMatrix(bone)) * *self->world);
         place.SetPos(self->links[i - 1].pos);
         DebugDraw__BoxTransformed(&def->box.lo, &def->box.hi, &place, color);
         if (withLinks) {
@@ -463,7 +443,7 @@ extern "C" float BoneChain__FindNearestPointFrom(BoneChain* self, const Vec3f* p
         if (along <= 0.0f) {
             float distSq = LenSq(toPoint);
             if (distSq >= best) break;
-            // The original does not set *link here.
+            // *link stays as it is here, in the original too.
             *fraction = 0.0f;
             *nearest = self->links[prev].pos;
             best = distSq;

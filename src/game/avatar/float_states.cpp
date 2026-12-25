@@ -501,7 +501,7 @@ void AvatarFloatKayakState__SetPaddleRate(AvatarFloatKayakState* self, float rat
 {
     AvatarSetScriptVarFloat(self->avatar, "paddleRate", rate, 0);
     S16 animation = CurrentAnimation(self->avatar);
-    if (animation == ANIM_LEAN_LEFT || animation == ANIM_LEAN_RIGHT) AnimPlayer__SetRate((char*)&self->avatar->ts->players[0], rate);
+    if (animation == ANIM_LEAN_LEFT || animation == ANIM_LEAN_RIGHT) AnimPlayer__SetRate(&self->avatar->ts->players[0], rate);
 }
 
 // Pushes the float forward with juju, less when it is not fully in the water.

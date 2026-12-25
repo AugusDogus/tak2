@@ -122,7 +122,7 @@ int AnimScript__OpWaitAnimFrameOnChannel(ts_Actor* ts, int thread, S32** pc)
     int channel = *(S32*)&t->stack[t->sp];
     unsigned frame = *(S32*)&t->stack[t->sp - 1];
     AnimPlayer* player = &ts->players[channel];
-    if (Animation__IsFinished(player) || (Animation__TryLoop(player) && (unsigned)AnimPlayer__GetFrame((char*)player) >= frame)) {
+    if (Animation__IsFinished(player) || (Animation__TryLoop(player) && (unsigned)AnimPlayer__GetFrame(player) >= frame)) {
         t->sp -= 2;
         return 0;
     }
@@ -192,7 +192,7 @@ int AnimScript__OpGetAnimFrameOnChannel(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
-    int frame = AnimPlayer__GetFrame((char*)&ts->players[t->PopInt()]);
+    int frame = AnimPlayer__GetFrame(&ts->players[t->PopInt()]);
     ts->threads[thread]->condition = frame;
     return 0;
 }

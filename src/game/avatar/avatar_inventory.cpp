@@ -713,7 +713,7 @@ int AvatarInventory__SetHandItem(AvatarInventory* self, U32 item, int flags, int
     }
     if (blend > 0.0f) {
         CAvatar__StartOverlayAnimation(self->avatar, animation, 0x1000);
-        AnimPlayer__SetBlend((char*)&self->avatar->ts->players[1], blend);
+        AnimPlayer__SetBlend(&self->avatar->ts->players[1], blend);
     }
     self->pending = self->handItem;
 }

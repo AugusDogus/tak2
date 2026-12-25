@@ -231,7 +231,7 @@ void CCatapult__dtor(CCatapult* self, int flags)
     OFF(char*, self, 0x404) = lbl_80367718;
     OFF(char*, self, 0x30) = lbl_803678C8;
     if (self->cannon) {
-        ControlSurface__dtor(self->cannon, 3);
+        ControlSurface__dtor((ControlSurface*)self->cannon, 3);
         self->cannon = 0;
     }
     CEventDispatcher__Unregister(&gEvents, Events(*self));
@@ -260,7 +260,7 @@ void CCatapult__dtor(CCatapult* self, int flags)
     EventListener__Destroy(Events(*self), 0);
     OFF(char*, self, 0x190) = lbl_80379690;
     OFF(char*, self, 0x30) = CRigidBody__vtable;
-    Collider__Destroy((char*)self + 0x190, 0);
+    Collider__Destroy((RigidBodyInterface*)((char*)self + 0x190), 0);
     CProtagonist__dtor(self, flags);
 }
 

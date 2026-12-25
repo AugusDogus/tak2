@@ -231,7 +231,7 @@ int AnimScript__OpRandomInt(ts_Actor* ts, int thread, S32** pc) {
 // The position of the first player, in frames.
 int AnimScript__OpGetAnimFrame(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
-    int frame = AnimPlayer__GetFrame((char*)&ts->players[0]);
+    int frame = AnimPlayer__GetFrame(&ts->players[0]);
     ts->threads[thread]->condition = frame;
     return 0;
 }

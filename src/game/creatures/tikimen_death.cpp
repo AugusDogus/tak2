@@ -25,14 +25,14 @@ extern "C" void CEnemy__WarriorDeath(CEnemy* self)
         if (self->gunkHits > 0) {
             for (int i = 0; i < 5; i++) {
                 if (self->trails[i] != 0) {
-                    Attacher__FreeById(self->trails[i]);
+                    Attacher__FreeById((U32)self->trails[i]);
                     self->trails[i] = 0;
                 }
             }
             do {
                 CEnemy* helper = self->helpers[--self->gunkHits];
                 CActor__StartAnimation(helper, 0x1600, 1, 0, 0);
-                AnimPlayer__SetRate((char*)helper->ts->players, 1.0f);
+                AnimPlayer__SetRate(helper->ts->players, 1.0f);
                 helper->rot.Assign(self->rot);
                 Vec3f push;
                 ZeroVec(push);

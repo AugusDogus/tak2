@@ -1,5 +1,4 @@
 // The constructor of BoneChain: an empty chain without a name.
-#define OWNS_8023DC40
 #include "game/functions.h"
 #include "game/chain.h"
 #include "game/offset.h"

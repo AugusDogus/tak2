@@ -122,7 +122,7 @@ void CEnemy__ShowEffects(CEnemy* self)
 
 // Attaches an effect to the middle of a bone. A macro, because an inline function would keep the numbers in registers.
 #define ATTACH_TO_BONE(effect, bone) \
-    (void*)Attacher__AttachEmitterToBone(effect, (char*)self, CActor__GetBoneById(self, CActor__GetBoneMatrixAlt(self, bone)), 0.0f, 0.5f)
+    (void*)Attacher__AttachEmitterToBone(effect, self, (Bone*)CActor__GetBoneById(self, CActor__GetBoneMatrixAlt(self, bone)), 0.0f, 0.5f)
 
 extern "C" {
 // Attaches the glow of the joints to arms and legs of a grunt or a shaman. The color is only for the grunt: 1 green, 2 blue,
@@ -340,11 +340,11 @@ void CEnemy__ThrowHelper(CEnemy* self)
 {
     if (self->gunkHits <= 0) return;
     self->gunkHits--;
-    Attacher__FreeById(self->trails[self->gunkHits]);
+    Attacher__FreeById((U32)self->trails[self->gunkHits]);
     self->trails[self->gunkHits] = 0;
     CEnemy* helper = self->helpers[self->gunkHits];
     CActor__StartAnimation(helper, 0x1600, 1, 0, 0);
-    AnimPlayer__SetRate((char*)&helper->ts->players[0], 1.0f);
+    AnimPlayer__SetRate(&helper->ts->players[0], 1.0f);
     helper->rot.Assign(self->rot);
     Vec3f vel, unused;                  // unused only shows in the size of the frame
     ZeroVec(vel);

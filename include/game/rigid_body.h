@@ -95,6 +95,11 @@ public:
     virtual void SetVelocity(const Vec3f& vel, const Vec3f& angVel);        // slot 21, 0x801B1D18
 
     const Vec3f& Force() const { return force; }
+    void SetMass(float m)
+    {
+        mass = m;
+        invMass = 1.0f / m;
+    }
 };
 SIZE_CHECK(CRigidBody, 0x348);
 OFFSET_CHECK(CRigidBody, mass, 0x19C);
@@ -129,13 +134,20 @@ struct AttachmentLinks {
 };
 SIZE_CHECK(AttachmentLinks, 0x10);
 
+// ProtagonistNode::mark, the state of a walk over the nodes.
+enum {
+    kMarkDone = 0,
+    kMarkHasParent = 1,
+    kMarkNotVisited = 2
+};
+
 // Place of an actor in a ProtagonistGroup, CProtagonist::groupNode (class name from actor.h; the Sagas source calls it
 // an attachment). vtable 0x80381240
 struct ProtagonistNode : public ActorListNode {
     AttachmentLinks links;          // 0x1C
     GP(ProtagonistNode) prevSorted[2]; // 0x2C by the lower side of the reach, x and z
     GP(ProtagonistNode) nextSorted[2]; // 0x34
-    S32 mark;                       // 0x3C state of a walk: 0 done, 1 has a parent, 2 not visited
+    S32 mark;                       // 0x3C kMark value
     GP(ProtagonistSubgroup) subgroup; // 0x40
     GP(ProtagonistNode) next;       // 0x44 list while the subgroups are made
     GP(ProtagonistNode) prev;       // 0x48
@@ -157,6 +169,75 @@ OFFSET_CHECK(ProtagonistNode, links, 0x1C);
 OFFSET_CHECK(ProtagonistNode, mark, 0x3C);
 OFFSET_CHECK(ProtagonistNode, onFree, 0x4C);
 OFFSET_CHECK(ProtagonistNode, pending, 0x54);
+
+extern "C" {
+int ProtagonistSubgroupList__IsEmpty(List<ProtagonistSubgroup>* list);
+ProtagonistSubgroup* ProtagonistSubgroupList__First(List<ProtagonistSubgroup>* list);
+}
+
+// Queue of nodes linked by ProtagonistNode::next and prev while the subgroups are made (descriptive name). The original has
+// one compiled copy of IsEmpty and First for this list and the one of the subgroups.
+struct ProtagonistQueue {
+    GP(ProtagonistNode) head;
+    GP(ProtagonistNode) tail;       // 0x04
+
+    ProtagonistQueue()
+    {
+        head = 0;
+        tail = 0;
+    }
+    int IsEmpty() { return ProtagonistSubgroupList__IsEmpty((List<ProtagonistSubgroup>*)this); }
+    ProtagonistNode* First() { return (ProtagonistNode*)ProtagonistSubgroupList__First((List<ProtagonistSubgroup>*)this); }
+    ProtagonistNode* Next(ProtagonistNode* node)
+    {
+        if (node) return node->next;
+        return head;
+    }
+    void Add(ProtagonistNode* node)
+    {
+        if (node) {
+            if (IsEmpty()) {
+                tail = node;
+                head = node;
+                node->next = 0;
+                node->prev = 0;
+            } else {
+                node->next = 0;
+                node->prev = tail;
+                tail->next = node;
+                tail = node;
+            }
+        }
+    }
+    void Remove(ProtagonistNode* node)
+    {
+        if (node) {
+            if (head == node) head = node->next;
+            else node->prev->next = node->next;
+            if (tail == node) tail = node->prev;
+            else node->next->prev = node->prev;
+            node->prev = 0;
+            node->next = 0;
+        }
+    }
+    ProtagonistNode* Pop()
+    {
+        ProtagonistNode* node = head;
+        if (node) {
+            head = node->next;
+            if (tail == node) tail = node->prev;
+            else node->next->prev = node->prev;
+            node->prev = 0;
+            node->next = 0;
+        }
+        return node;
+    }
+    ~ProtagonistQueue()
+    {
+        while (First()) Remove(First());
+    }
+};
+SIZE_CHECK(ProtagonistQueue, 0x8);
 
 // List of protagonists that are moved one after the other (descriptive name). vtable 0x803811D0
 class ProtagonistList : public ActorList {

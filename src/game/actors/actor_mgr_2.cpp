@@ -358,7 +358,7 @@ extern "C" {
 // Empties all lists but toWake and toSleep.
 void Cast__Clear(CActorMgr* self)
 {
-    ProtagonistGroup__Clear((char*)&self->physics);
+    ProtagonistGroup__Clear(&self->physics);
     ActorList__Clear(&self->asleepProtagonists);
     ActorList__Clear(&self->asleepNonProtagonists);
     ActorList__Clear(&self->activeProtagonists);
@@ -400,7 +400,7 @@ void Cast__ProcessSleepQueues(CActorMgr* self)
         CActor* actor = node->actor;
         if (ActorList__MoveTo(&self->activeNonProtagonists, actor, &self->asleepNonProtagonists)) continue;
         ActorList__MoveTo(&self->activeProtagonists, actor, &self->asleepProtagonists);
-        ProtagonistGroup__Remove((char*)&self->physics, actor);
+        ProtagonistGroup__Remove(&self->physics, (CProtagonist*)actor);
         RemoveEntry(gCollision->entities, actor);
     }
     ActorList__Clear(&self->toSleep);
@@ -409,7 +409,7 @@ void Cast__ProcessSleepQueues(CActorMgr* self)
         if (ActorList__MoveTo(&self->asleepNonProtagonists, actor, &self->activeNonProtagonists)) continue;
         if (Contains(&self->activeNonProtagonists, actor)) continue;
         ActorList__MoveTo(&self->asleepProtagonists, actor, &self->activeProtagonists);
-        ProtagonistGroup__Add(&self->physics, actor);
+        ProtagonistGroup__Add(&self->physics, (CProtagonist*)actor);
         AddEntry(gCollision->entities, actor);
     }
     ActorList__Clear(&self->toWake);
@@ -421,7 +421,7 @@ void Cast__ToProtagonist(CActorMgr* self, CActor* actor)
     ActorList__MoveTo(&self->nonProtagonists, actor, &self->protagonists);
     if (ActorList__MoveTo(&self->asleepNonProtagonists, actor, &self->asleepProtagonists)) return;
     ActorList__MoveTo(&self->activeNonProtagonists, actor, &self->activeProtagonists);
-    ProtagonistGroup__Add(&gActorMgr->physics, actor);
+    ProtagonistGroup__Add(&gActorMgr->physics, (CProtagonist*)actor);
     AddEntry(gCollision->entities, actor);
 }
 
@@ -431,7 +431,7 @@ void Cast__ToNonProtagonist(CActorMgr* self, CActor* actor)
     ActorList__MoveTo(&self->protagonists, actor, &self->nonProtagonists);
     if (ActorList__MoveTo(&self->asleepProtagonists, actor, &self->asleepNonProtagonists)) return;
     ActorList__MoveTo(&self->activeProtagonists, actor, &self->activeNonProtagonists);
-    ProtagonistGroup__Remove((char*)&gActorMgr->physics, actor);
+    ProtagonistGroup__Remove(&gActorMgr->physics, (CProtagonist*)actor);
     RemoveEntry(gCollision->entities, actor);
 }
 

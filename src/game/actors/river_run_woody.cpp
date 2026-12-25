@@ -292,7 +292,7 @@ void CRiverRunWoody::Protagonist_v33(CActor*, Contact*)
     if (now - lastHitTime < 0.25f) return;
     lastHitTime = now;
     int roll = Rand__RangeInt(&lbl_80405F88, 0, 99);
-    if (tuning->chance_to_die_when_colliding > roll && (OFF(U16, (ts_Actor*)ts, 0xAA) & 2)) {
+    if (tuning->chance_to_die_when_colliding > roll && (ts->flags2 & 2)) {
         if (!IsRemoved(this)) {
             CRiverRunWoody__PlayEffect(this, "RRWoody_DieCrash");
             CRiverRunWoody__Die(this);

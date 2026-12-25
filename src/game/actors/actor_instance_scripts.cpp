@@ -15,12 +15,12 @@ void Actor__EnablePointLighting(ts_Actor* ts, int thread) {
 // The names of the two functions of BoneChainSet are the wrong way round: ActivateAll disables the chains.
 void Actor__DisableChains(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 0);
-    BoneChainSet__DeactivateAll((char*)actor->chains);
+    BoneChainSet__DeactivateAll(actor->chains);
 }
 
 void Actor__EnableChains(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 0);
-    BoneChainSet__ActivateAll((char*)actor->chains);
+    BoneChainSet__ActivateAll(actor->chains);
 }
 
 void Actor__ResetChains(ts_Actor* ts, int thread) {

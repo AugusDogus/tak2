@@ -1,5 +1,4 @@
 // Animation tracks: values of the curves at a time, and the track of a bone. Times are in ticks, 10 for each frame.
-#define OWNS_802ABEEC
 #include "game/functions.h"
 #include "game/animation.h"
 #include "math/quat.h"
@@ -72,7 +71,7 @@ int AnimationTrack__Sample(AnimSample* out, AnimationTrack* track, int time, int
         if (mask & 0x020) out->scale.z = AnimCurve__Evaluate(curve++, time);
     }
     if (mask & 0x040) out->rot[0] = AnimCurve__Evaluate(curve++, time);
-    Quat* rot = (Quat*)out->rot;    // only y and z are written through it: the code depends on that
+    Quat* rot = (Quat*)out->rot;
     if (mask & 0x080) rot->y = AnimCurve__Evaluate(curve++, time);
     if (mask & 0x100) rot->z = AnimCurve__Evaluate(curve++, time);
     if (mask & 0x200) out->rot[3] = AnimCurve__Evaluate(curve, time);

@@ -37,22 +37,6 @@ static inline ModelBoneChain* NextChain(ModelBoneChain* c)
     return c->next;
 }
 
-// Velocity of a node, from its last step if there was one.
-static inline Vec3f NodeVel(const DynamicBoneChain* chain, int i)
-{
-    if (IsZero(chain->dt, 1.0f)) return chain->nodes[i].vel;
-    float inv = 1.0f / chain->dt;
-    return (chain->links[i].pos - chain->nodes[i].pos).Ref() * inv;
-}
-
-static inline void SetSpring(DynamicBoneChain* chain, int i, float naturalFrequency, float dampingFactor)
-{
-    if (i >= 0 && i < chain->count) {
-        chain->nodes[i].naturalFrequency = naturalFrequency;
-        chain->nodes[i].dampingFactor = dampingFactor;
-    }
-}
-
 // a * b for affine matrices, without the copy of Mtx44::Mul.
 static inline Mtx44 MulAffine(const Mtx44& a, const Mtx44& b)
 {
@@ -170,7 +154,7 @@ int CPlant::Simple_v45()
             Mtx44 frame;
             SetEuler(frame, params->boxRotation.last);
             frame.SetPos(params->boxLocation.last);
-            DynamicBoneChain__SetRootTransform(chain, (int)PORT_ADDR(trunk), &frame);
+            DynamicBoneChain__SetRootTransform(chain, PORT_ADDR(trunk), &frame);
             chain->gravity.Set(0.0f, -9.81f, 0.0f);
             chain->SetMass(0, 1.0f);
             chain->SetControlMask(0, lbl_80407054);
@@ -197,7 +181,7 @@ void CPlant__ApplyParams(CPlant* self)
         Mtx44 frame;
         SetEuler(frame, self->params->boxRotation.last);
         frame.SetPos(self->params->boxLocation.last);
-        DynamicBoneChain__SetRootTransform(chain, (int)PORT_ADDR(self->trunk), &frame);
+        DynamicBoneChain__SetRootTransform(chain, PORT_ADDR(self->trunk), &frame);
         chain->boxSize = self->params->boxExtent.last;
         float step = 1.0f / (float)(chain->count - 1);
         float massStep = step * (self->params->tipMass.last - self->params->baseMass.last);
@@ -206,7 +190,7 @@ void CPlant__ApplyParams(CPlant* self)
         float dragStep = step * (self->params->tipDragCoeff.last - self->params->baseDragCoeff.last);
         for (int i = 1; i < chain->Count(); i++) {
             chain->SetMass(i, massStep * (float)(i - 1) + self->params->baseMass.last);
-            SetSpring(chain, i, frequencyStep * (float)(i - 1) + self->params->baseNatFreq.last,
+            chain->SetSpring(i, frequencyStep * (float)(i - 1) + self->params->baseNatFreq.last,
                       dampingStep * (float)(i - 1) + self->params->baseDampFact.last);
             chain->SetDragCoefficient(i, dragStep * (float)(i - 1) + self->params->baseDragCoeff.last);
             // Two variables, because the code needs the copy.
@@ -380,7 +364,7 @@ void CPlant::Actor_v12()
         if (feathersDone && !toucher) feathersDone = 0;
         if (toucher) {
             ModelBoneChain* chain = chains->first;
-            Vec3f tipVel = NodeVel(chain, chain->count - 1);
+            Vec3f tipVel = chain->Vel(chain->count - 1);
             if (soundDelay == 0.0f && LenSq(tipVel) > 0.2f * 0.2f) {
                 float volume = tipVel.Length() * 0.25f;
                 if (volume > 1.0f) volume = 1.0f;
@@ -450,7 +434,7 @@ void CPlant__DropFeathers(CPlant* self, int count)
         turn.SetIdentity();
         if (self->chains) {
             ModelBoneChain* chain = self->chains->first;
-            vel = NodeVel(chain, chain->count - 1);
+            vel = chain->Vel(chain->count - 1);
             at = chain->Pos(chain->count - 1);
             vel = at - self->pos;
             ScaleToUnit(vel);

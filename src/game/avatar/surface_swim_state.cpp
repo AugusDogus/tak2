@@ -112,7 +112,7 @@ void AvatarSwimSurface::Init()
     SETTING(frog.MoveSpriteEmitFreqRandomness, "FrogSwimMoveSpriteEmitFreqRandomness", 0, 0.0f, 0.0f, 2.0f);
     SETTING(frog.SpriteEmitSpeedThreshold, "FrogSwimSpriteEmitSpeedThreshold", 0, 2.0f, 0.0f, 10.0f);
 #undef SETTING
-    int stroke = AnimationTable__GetById(avatar->ts->animations, ANIM_ID_SURFACE_STROKE);
+    Animation* stroke = AnimationTable__GetById(avatar->ts->animations, ANIM_ID_SURFACE_STROKE);
     unk_254 = (float)Animation__GetLength(stroke) * (1.0f / kScriptTicksPerSecond);
 }
 

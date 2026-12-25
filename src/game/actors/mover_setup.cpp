@@ -5,16 +5,6 @@
 #include "game/query.h"
 #include "game/script.h"
 
-// A bone that the game turns by itself.
-struct ControlSurface {
-    GP(Bone) bone;
-    Mtx44 rest;                     // 0x04
-
-    ControlSurface(const char* boneName, Skeleton* skeleton);
-    ~ControlSurface();
-};
-SIZE_CHECK(ControlSurface, 0x44);
-
 // ts_Actor::scriptFlags, tells the scripts that the mover stands on the ground.
 enum { kScriptOnGround = 0x10000000 };
 

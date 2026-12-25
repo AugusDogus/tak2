@@ -203,7 +203,7 @@ void AvatarBoardState::Begin()
     adrenaline = 0.0f;
     SfxLoop__Stop(&sounds[SOUND_TURBO]);
     unk_970 = 0;
-    void* bone;
+    Bone* bone;
     if (Skeleton__FindBoneByName(avatar->ts->skeleton, &bone, "jujujuniorsnowb")) unk_970 = 1;
     bodyLean = 0.0f;
     maxLean = lbl_80406F88 * 60.0f;

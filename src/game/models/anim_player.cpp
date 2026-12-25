@@ -1,5 +1,4 @@
 // Animation players: time, rate and blending, and how an animation is applied to the bones of a group.
-#define OWNS_802AF964
 #include "game/functions.h"
 #include "game/animation.h"
 #include "game/model.h"
@@ -8,9 +7,6 @@
 // Slightly more than 10, so that a whole number of frames is not rounded down to the tick before.
 #define TICKS_PER_FRAME 10.000001f
 
-// Another flag of an AnimPlayer: the frame also advances during a blend.
-enum { kAnimAdvanceInBlend = 0x80 };
-
 // A matrix without its scale.
 struct RotTrans {
     Quat rot;
@@ -18,13 +14,6 @@ struct RotTrans {
 };
 
 extern "C" {
-unsigned short Animation__GetLength(Animation* animation);
-void AnimPlayer__SetTicks(AnimPlayer* player, unsigned short ticks);
-short Animation__ApplyRate(AnimPlayer* player, int ticks);
-int Animation__TryLoop(AnimPlayer* player);
-char* Instance__GetMirroredBoneName(char* name, BoneMirrorTable* mirror);
-void Instance__BindAnimationTracks(Animation* animation, Skeleton* skeleton, int group, unsigned flags);
-void Matrix__DecomposeRotTrans(Mtx44* m, RotTrans* out);
 
 // Length in ticks.
 unsigned short Animation__GetLength(Animation* animation) { return (int)((float)(int)animation->length * TICKS_PER_FRAME); }
@@ -79,8 +68,8 @@ void AnimPlayer__Advance(AnimPlayer* player, int ticks) {
 // Sets the rate; 1 is the normal speed.
 void AnimPlayer__SetRate(AnimPlayer* player, float rate) { player->rate = (int)(rate * 256.0f); }
 
-// Sets the weight for kAnimFixedBlend, 0 to 1. Declared int, but has no result.
-int AnimPlayer__SetBlend(AnimPlayer* player, float weight) { player->blend = (int)(weight * 32767.0f); }
+// Sets the weight for kAnimFixedBlend, 0 to 1.
+void AnimPlayer__SetBlend(AnimPlayer* player, float weight) { player->blend = (int)(weight * 32767.0f); }
 
 // Ticks multiplied by the rate, limited to 16 bits.
 short Animation__ApplyRate(AnimPlayer* player, int ticks) {
@@ -111,19 +100,19 @@ int Animation__TryLoop(AnimPlayer* player) {
     return 1;
 }
 
-// Starts a blend that takes a number of frames. Declared int, but has no result.
-int AnimPlayer__StartBlend(AnimPlayer* player, unsigned frames) {
+// Starts a blend that takes a number of frames.
+void AnimPlayer__StartBlend(AnimPlayer* player, unsigned frames) {
     unsigned ticks = (unsigned)(frames * TICKS_PER_FRAME);
     if (ticks > 0x7FFF) player->blendLeft = 0x7FFF;
     else player->blendLeft = ticks;
     player->flags |= kAnimBlending;
 }
 
-// Goes back to the start. Declared int, but has no result.
-int AnimPlayer__Rewind(AnimPlayer* player) { player->frame = 0; }
+// Goes back to the start.
+void AnimPlayer__Rewind(AnimPlayer* player) { player->frame = 0; }
 
 // The name of the bone on the other side, or the name itself when it has none.
-char* Instance__GetMirroredBoneName(char* name, BoneMirrorTable* mirror) {
+const char* Instance__GetMirroredBoneName(const char* name, BoneMirrorTable* mirror) {
     if (mirror) {
         for (unsigned i = 0; i < mirror->count; i++) {
             if (strncmp(name, mirror->pairs[i].left, 16) == 0) return mirror->pairs[i].right;
@@ -143,18 +132,18 @@ static inline unsigned BindingKey(Animation* animation, unsigned flags) {
 void Instance__BindAnimationTracks(Animation* animation, Skeleton* skeleton, int group, unsigned flags) {
     if (skeleton->groups[group].boundAnimation != BindingKey(animation, flags)) {
         for (Bone* bone = skeleton->groups[group].first; bone; bone = bone->nextInGroup) {
-            char* name;
+            const char* name;
             if (flags & kAnimMirrored) name = Instance__GetMirroredBoneName(bone->def->name, skeleton->mirror);
             else name = bone->def->name;
-            bone->track = (AnimationTrack*)AnimationData__FindTrack(animation, name);
-            if (bone->track) Bone__SetRestRotation(bone, (char*)bone->track->joint->rotation);
+            bone->track = AnimationData__FindTrack(animation, name);
+            if (bone->track) Bone__SetRestRotation(bone, (Mat33*)bone->track->joint->rotation);
         }
         BoneGroup* groups = skeleton->groups;
         groups[group].boundAnimation = BindingKey(animation, flags);
     }
 }
 
-// Vec3f::Length with one reference more: the code depends on that.
+// Vec3f::Length with one reference more, which Instance__BlendAnimation needs.
 static inline float Length(const Vec3f& v) { return sqrtf((v * v).Ref().Ref().Sum()); }
 
 static inline int IsIdentity(const Mtx44& a) {
@@ -197,7 +186,7 @@ void Instance__BlendAnimation(Animation* animation, Skeleton* skeleton, int time
             const Vec3f& right = scale;
             presentScale.Set(Length(right), Length(present.Row(1)), Length(present.Row(2)));
             if (bone->track) {
-                Bone__SampleTrack(bone->track, bone, &bone->local, time, (flags >> 4) & 1, &scale);
+                Bone__SampleTrack(bone->track, bone, &bone->local, time, (flags >> 4) & 1, &scale);     // kAnimMirrored
             } else {
                 bone->local.SetIdentity();
                 scale.Set(1.0f, 1.0f, 1.0f);

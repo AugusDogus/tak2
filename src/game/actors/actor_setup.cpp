@@ -73,11 +73,11 @@ int CActor::Actor_v07(ModelRef* model)
 {
     if (!CActor__CreateInstance(this, model)) return 0;
     Skeleton* skeleton = ts->skeleton;
-    if (skeleton) ts->mixer = (AnimMixer*)AnimMixer__Create(kMixerEntries, (int)skeleton);
+    if (skeleton) ts->mixer = (AnimMixer*)AnimMixer__Create(kMixerEntries, skeleton);
     else ts->mixer = 0;
     chains = BoneChainSet__CreateFromModel(ts);
     Actor_v18();
-    for (int i = 0; i < 4; i++) AnimPlayer__SetRate((char*)&ts->players[i], 1.0f);
+    for (int i = 0; i < 4; i++) AnimPlayer__SetRate(&ts->players[i], 1.0f);
     for (int i = 0; i < TS_THREAD_COUNT; i++) ts->threads[i] = 0;
     light.source = 0;
     light.floor = 0.0f;
@@ -122,11 +122,11 @@ int CActor__CreateInstance(CActor* self, ModelRef* model)
         self->ts->actorInfo.actor = self;
     }
     if (secondary > 0) {
-        self->secondaryModels = (SecondaryModelSet*)SecondaryModelSet__Construct((char*)Heap_New(sizeof(SecondaryModelSet)), secondary,
-            (int)(ts_Actor*)self->ts);
+        self->secondaryModels = SecondaryModelSet__Construct((SecondaryModelSet*)Heap_New(sizeof(SecondaryModelSet)), secondary,
+            (ts_Actor*)self->ts);
         rest = model->model;
         while (rest && rest->type == kObjectSecondaryModel) {
-            if (!SecondaryModelSet__AddModel(self->secondaryModels, rest, self)) goto failed;
+            if (!SecondaryModelSet__AddModel(self->secondaryModels, (ClothDef*)rest, self)) goto failed;
             break;
         }
         self->ts->model = self->secondaryModels->instances->model;
@@ -155,7 +155,7 @@ void CActor__SetVisibilitySetByName(CActor* self, const char* name)
 {
     ts_Actor* ts = self->ts;
     if (ts && !self->secondaryModels) SceneMgr__AttachInstance(ts, 0, (int)name);
-    if (self->secondaryModels) SecondaryModelSet__SetVisibilitySetByName(self->secondaryModels, (int)name);
+    if (self->secondaryModels) SecondaryModelSet__SetVisibilitySetByName(self->secondaryModels, name);
 }
 
 // The same with the number of the set.
@@ -254,8 +254,8 @@ int CActor__LoadMotionFrom(CActor* self, const char* path, const char* animation
 void CActor__StartAnimationById(CActor* self, int id, int flags, int allGroups, int priority, int player)
 {
     ts_Actor* ts = self->ts;
-    void* animation = (void*)AnimationTable__GetById(ts->animations, id);
-    Instance__StartAnimation(self, ts, animation, flags, allGroups, priority, player);
+    Animation* animation = AnimationTable__GetById(ts->animations, id);
+    Instance__StartAnimation((int)self, ts, animation, flags, allGroups, priority, player);
 }
 
 // Stops what a player plays: any animation if id is negative, otherwise only the one with that number.

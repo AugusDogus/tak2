@@ -131,18 +131,18 @@ Weapon::Weapon(WeaponDef* d)
     ref.model = (Model*)def->modelId;
     ref.lods = 0;
     if (ref.model) {
-        Instance__Initialize((char*)model, 0, 3);
+        Instance__Initialize(Ts(this), 0, 3);
         Instance__InitFromModel(&ref, model, &Ts(this)->actorInfo, 1);
-        int skeleton = Instance__GetSkeleton((char*)model);
+        Skeleton* skeleton = Instance__GetSkeleton(Ts(this));
         if (skeleton) ((ts_Actor*)model)->mixer = (AnimMixer*)AnimMixer__Create(3, skeleton);
-        chains = (BoneChainSet*)BoneChainSet__CreateFromModel(model);
-        if (chains) BoneChainSet__SetupAll((char*)chains);
+        chains = (BoneChainSet*)BoneChainSet__CreateFromModel(Ts(this));
+        if (chains) BoneChainSet__SetupAll(chains);
         model->mtx.SetIdentity();
         Weapon__Hide(this);
         SceneMgr__AttachInstance(model, 0, 0);
         if (d->flags & kWeaponHolographic) Instance__SetHolographic(model, 1);
     } else {
-        Instance__Initialize((char*)model, 0, 0);
+        Instance__Initialize(Ts(this), 0, 0);
         chains = 0;
         memset(model, 0, sizeof(Instance));
         model->mtx.SetIdentity();
@@ -159,10 +159,10 @@ Weapon::~Weapon()
             SceneMgr__DetachInstance(model, 0);
             Instance__Release(model);
         }
-        Instance__DestroyMixer((char*)model);
+        Instance__DestroyMixer(Ts(this));
         MemFree(model);
         model = 0;
-        if (chains) BoneChainSet__Destroy((char*)chains, 3);
+        if (chains) BoneChainSet__Destroy(chains, 3);
     }
 }
 
@@ -356,8 +356,8 @@ extern "C" int Weapon__UpdatePose(Weapon* self, CActor* owner, int part, Mat33* 
 // Plays an animation on the weapon. allBones: also those that the animation does not name.
 extern "C" void Weapon__StartAnimation(Weapon* self, void* animation, int flags, int allBones)
 {
-    if (flags & kWeaponAnimSecondPlayer) Instance__StartAnimation(self, self->model, animation, flags, allBones, 0, 1);
-    else Instance__StartAnimation(self, self->model, animation, flags, allBones, 0, 0);
+    if (flags & kWeaponAnimSecondPlayer) Instance__StartAnimation((int)self, Ts(self), (Animation*)animation, flags, allBones, 0, 1);
+    else Instance__StartAnimation((int)self, Ts(self), (Animation*)animation, flags, allBones, 0, 0);
 }
 
 // Place of a WeaponPart of the owner in the world. boneOut may be 0.

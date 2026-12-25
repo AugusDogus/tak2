@@ -17,7 +17,6 @@ enum {
     kSceneNode_Hidden = 0x40000000,
     kSceneNode_Used = 0x80000000
 };
-enum { kInstanceSky = 0x200 };          // Instance::flags
 
 // Node in the tree of a scene. An instance has a node in each tree it is in.
 struct SceneNode {

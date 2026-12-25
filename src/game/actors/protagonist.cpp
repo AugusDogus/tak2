@@ -167,7 +167,7 @@ extern "C" int CProtagonist__AttachTo(CProtagonist* self, CProtagonist* parent)
 {
     ProtagonistNode* node = self->groupNode;
     int result;
-    if (node) result = Attachment__SetParent(node, (int)parent);
+    if (node) result = Attachment__SetParent(node, parent);
     else result = 2;
     return result;
 }

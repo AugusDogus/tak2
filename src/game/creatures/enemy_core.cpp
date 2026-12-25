@@ -413,7 +413,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
             if (gunkHits > 0) {
                 for (i = 0; i < 5; i++) {
                     if (trails[i]) {
-                        Attacher__FreeById(trails[i]);
+                        Attacher__FreeById((U32)trails[i]);
                         trails[i] = 0;
                     }
                 }
@@ -421,7 +421,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
                     gunkHits--;
                     CEnemy* helper = helpers[gunkHits];
                     CActor__StartAnimation(helper, 0x1600, 1, 0, 0);
-                    AnimPlayer__SetRate((char*)&helper->ts->players[0], 1.0f);
+                    AnimPlayer__SetRate(&helper->ts->players[0], 1.0f);
                     helper->rot.Assign(rot);
                     Vec3f push;
                     ZeroVec(push);
@@ -446,7 +446,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
                 TargetAvatar(this)->headScaleRest = 1.0f;
                 TargetAvatar(this)->held = 0;
                 holding = 0;
-                if (trails[0]) Attacher__FreeById(trails[0]);
+                if (trails[0]) Attacher__FreeById((U32)trails[0]);
             }
             break;
         case ENEMY_STALKER: case ENEMY_ANGLER: case ENEMY_IMP: case ENEMY_SPAWNER: case ENEMY_OCTOPUS: case ENEMY_SPIDER:
@@ -764,13 +764,13 @@ void CEnemy__StartClubTrail(CEnemy* self)
         if (!CActor__GetBoneMatrix(self, "club3", &bone)) bone = 0;
     }
     if (bone && self->kind == ENEMY_WARRIOR)
-        self->clubTrail = Attacher__AttachEmitterToBone("WWMaceHeadTrail", (char*)self, CActor__GetBoneById(self, bone), 0.0f, 0.5f);
+        self->clubTrail = Attacher__AttachEmitterToBone("WWMaceHeadTrail", self, (Bone*)CActor__GetBoneById(self, bone), 0.0f, 0.5f);
 }
 
 // Ends the trail behind the club.
 void CEnemy__StopClubTrail(CEnemy* self)
 {
-    if (self->clubTrail) Attacher__FreeById((void*)self->clubTrail);
+    if (self->clubTrail) Attacher__FreeById((U32)self->clubTrail);
     self->clubTrail = 0;
 }
 
@@ -815,7 +815,7 @@ void CEnemy__DropShield(CEnemy* self)
     CEnemy__SpawnBodyPart(self, "TikimenGrunt_Shield", &hand, &vel);
     self->pieces->pullTime = 3.39e38f;
     SpawnEffect("rhino_hit", &self->CActor::pos);
-    if (self->shieldModel) Attacher__FreeById((void*)self->shieldModel);
+    if (self->shieldModel) Attacher__FreeById((U32)self->shieldModel);
     self->shield = 0;
 }
 

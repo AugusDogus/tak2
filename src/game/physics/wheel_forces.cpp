@@ -1,5 +1,4 @@
 // The tyre force models of a wheel, its spin and its tracks, and the table of treads and surfaces behind the friction.
-#define OWNS_800ECCD0
 #include "game/functions.h"
 #include "math/geom.h"
 #include "math/mtx.h"
@@ -10,21 +9,7 @@
 #include "game/rigid_body.h"
 #include "game/vehicle.h"
 
-// Wheel::state and TireForce::state of a wheel on the ground. Bit 0 is set in the models in which the tyre slides.
-enum TireState {
-    kTireSliding = 1,
-    kTireHolds = 4,             // held by the brake, no sliding
-    kTireLockedSlide = 5,       // held by the brake, slides over the ground
-    kTireRolls = 6,
-    kTireSpinSlide = 7,         // turns and slides
-    kTireNoSlip = 0x10          // added to kTireSpinSlide when there is no direction to slide in
-};
-
-extern "C" {
-extern void* const lbl_803665F0[];      // vtable of WheelSurfaceTable
-
-int Wheel__SlideForce(Wheel* wheel, float x, float z, float unused, float extraLoad, TireForce* out);
-}
+extern "C" const char lbl_803665F0[];   // vtable of WheelSurfaceTable
 
 // Dynamic friction in the direction (x, z) of the contact frame. The friction limit is an ellipse with the lateral and
 // the longitudinal coefficient as half axes. Returns 0 if the direction is zero.
@@ -67,7 +52,8 @@ extern "C" int Wheel__SolveStatic(Wheel* wheel, F32* minTorque, F32* maxTorque, 
 
 // The wheel stands still and slides: against its movement, or along `direction` if it does not move. minTorque and
 // maxTorque as in Wheel__SolveStatic.
-extern "C" int Wheel__SolveLockedSlide(Wheel* wheel, Vec3f* direction, F32* minTorque, F32* maxTorque, float extraLoad, TireForce* out)
+extern "C" int Wheel__SolveLockedSlide(Wheel* wheel, Vec3f* direction, F32* minTorque, F32* maxTorque, float extraLoad,
+    TireForce* out)
 {
     Vec3f& slip = wheel->slipVel;
     if (!Wheel__SlideForce(wheel, -slip.x, -slip.z, slip.z, extraLoad, out) &&
@@ -201,20 +187,20 @@ extern "C" void Wheel__UpdateTrack(Wheel* wheel)
     }
 }
 
-// Constructor
+// Constructor.
 extern "C" WheelSurfaceTable* WheelSurfaceTable__ctor(WheelSurfaceTable* self)
 {
     TableSet__Construct(self);
-    OFF(const void*, self, 0x10) = lbl_803665F0;
+    OFF(const char*, self, 0x10) = lbl_803665F0;
     self->rowTypes = 0;
     self->columnTypes = 0;
     return self;
 }
 
-// Destructor
+// Destructor.
 extern "C" void WheelSurfaceTable__dtor(WheelSurfaceTable* self, int flags)
 {
-    OFF(const void*, self, 0x10) = lbl_803665F0;
+    OFF(const char*, self, 0x10) = lbl_803665F0;
     self->WheelSurfaceTable::Clear();
     GridBase__Destroy(self, flags);
 }

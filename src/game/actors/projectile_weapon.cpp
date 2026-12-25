@@ -178,7 +178,7 @@ extern "C" CMissile* ProjectileWeaponDef__FireMissile(ProjectileWeaponDef* def, 
     if (missile) {
         Vec3f vel = *velocity;
         if (def->missile.record->spinBone)
-            Skeleton__FindBoneIdByName((void*)Instance__GetSkeleton((char*)(ts_Actor*)missile->ts), &missile->spinBone, def->missile.record->spinBone);
+            Skeleton__FindBoneIdByName(Instance__GetSkeleton(missile->ts), &missile->spinBone, def->missile.record->spinBone);
         else
             missile->spinBone = 0xff;
         missile->pushHint = lbl_8040706C;

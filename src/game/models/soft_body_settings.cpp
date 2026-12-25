@@ -1,19 +1,10 @@
 // Soft bodies (cloth): how much work each one gets by its distance (MeshLOD), and their settings by name (SoftBodyParams).
 // Before that, an instance without a model for actors that consist of soft bodies only.
-#define OWNS_802806DC
 #include "math/plain_calls.h"
 #include "game/functions.h"
 #include "game/chain.h"
 #include "game/model.h"
 #include "game/variables.h"
-
-// Entry in the list of the soft bodies that use the same settings.
-struct SoftBodyUser {
-    GP(void) body;
-    GP(SoftBodyUser) prev;
-    GP(SoftBodyUser) next;          // 0x08
-};
-SIZE_CHECK(SoftBodyUser, 0xC);
 
 static inline float Depth(const Vec3f& local) { return local.z; }
 
@@ -22,17 +13,6 @@ extern F32 lbl_80406F8C;            // degrees in a radian
 int BindVector(CConsole* console, const char* context, const char* name, Vec3f* target, int normalize, int flags, int changeEvent,
                EventHandler* listener) asm("VarVector__Create");
 
-void MeshLOD__Clear(MeshLOD* self);
-void MeshLOD__LoadSettings(MeshLOD* self, char* name);
-float MeshLOD__DegreesToCosSquared(float degrees);
-float MeshLOD__CosSquaredToDegrees(float cosSq);
-SoftBodyUser* SoftBodyUser__Construct(SoftBodyUser* self);
-SoftBodyParams* SoftBodyParams__Construct(SoftBodyParams* self);
-void SoftBodyParams__Destroy(SoftBodyParams* self, int flags);
-void SoftBodyParams__Load(SoftBodyParams* self, char* name, char* directory);
-int SoftBodyParams__HasUser(SoftBodyParams* self, void* body);
-void SoftBodyParams__AddUser(SoftBodyParams* self, void* body);
-void SoftBodyParams__RemoveUser(SoftBodyParams* self, void* body);
 
 // Sets up an instance that draws nothing.
 void Instance__InitDummy(Instance* inst, InstanceInfo* info)
@@ -60,7 +40,7 @@ void Instance__InitDummy(Instance* inst, InstanceInfo* info)
 // Draws the shapes of all soft bodies of an actor, for debugging.
 void SecondaryModelSet__DebugDraw(SecondaryModelSet* self)
 {
-    for (int i = 0; i < self->count; i++) SecondaryModel__DebugDraw(self->instances[i].effect);
+    for (int i = 0; i < self->count; i++) SecondaryModel__DebugDraw((SecondaryModel*)self->instances[i].effect);
 }
 
 }
@@ -79,7 +59,7 @@ MeshLOD::~MeshLOD()
 extern "C" {
 
 // Makes room for the matrices of `count` views and reads the settings from section `name`.
-void MeshLOD__Initialize(MeshLOD* self, int count, char* name)
+void MeshLOD__Initialize(MeshLOD* self, int count, const char* name)
 {
     if (self->views) delete[] self->views;
     if (count <= 0) {
@@ -107,7 +87,7 @@ void MeshLOD__SetView(MeshLOD* self, int view, Mtx44* mtx)
 }
 
 // Default values, then the settings file.
-void MeshLOD__LoadSettings(MeshLOD* self, char* name)
+void MeshLOD__LoadSettings(MeshLOD* self, const char* name)
 {
     self->dist[0] = 100.0f;                     // 10
     self->dist[1] = 400.0f;                     // 20
@@ -118,15 +98,18 @@ void MeshLOD__LoadSettings(MeshLOD* self, char* name)
 
     CmdCon__RemoveContext(gConsole, name);
     CmdCon__SetContextScriptPath(gConsole, name, name);
-    VarRealUnit__Create(gConsole, name, "FocusDist", &self->dist[0], "real", (void*)MeshLOD__DistanceToSquared, (void*)MeshLOD__SquaredToDistance, 0, -1, 0);
-    VarRealUnit__Create(gConsole, name, "HighDist", &self->dist[1], "real", (void*)MeshLOD__DistanceToSquared, (void*)MeshLOD__SquaredToDistance, 0, -1, 0);
-    VarRealUnit__Create(gConsole, name, "MediumDist", &self->dist[2], "real", (void*)MeshLOD__DistanceToSquared, (void*)MeshLOD__SquaredToDistance, 0, -1, 0);
+    VarRealUnit__Create(gConsole, name, "FocusDist", &self->dist[0], "real", (void*)MeshLOD__DistanceToSquared,
+        (void*)MeshLOD__SquaredToDistance, 0, -1, 0);
+    VarRealUnit__Create(gConsole, name, "HighDist", &self->dist[1], "real", (void*)MeshLOD__DistanceToSquared,
+        (void*)MeshLOD__SquaredToDistance, 0, -1, 0);
+    VarRealUnit__Create(gConsole, name, "MediumDist", &self->dist[2], "real", (void*)MeshLOD__DistanceToSquared,
+        (void*)MeshLOD__SquaredToDistance, 0, -1, 0);
     VarRealUnit__Create(gConsole, name, "PeripheryAcceptDist", &self->PeripheryAcceptDist, "real", (void*)MeshLOD__DistanceToSquared,
-                        (void*)MeshLOD__SquaredToDistance, 0, -1, 0);
+        (void*)MeshLOD__SquaredToDistance, 0, -1, 0);
     VarRealUnit__Create(gConsole, name, "PeripheryRejectDist", &self->PeripheryRejectDist, "real", (void*)MeshLOD__DistanceToSquared,
-                        (void*)MeshLOD__SquaredToDistance, 0, -1, 0);
-    VarRealUnit__Create(gConsole, name, "PeripheryRejectAngle", &self->PeripheryRejectAngle, "deg", (void*)MeshLOD__DegreesToCosSquared,
-                        (void*)MeshLOD__CosSquaredToDegrees, 0, -1, 0);
+        (void*)MeshLOD__SquaredToDistance, 0, -1, 0);
+    VarRealUnit__Create(gConsole, name, "PeripheryRejectAngle", &self->PeripheryRejectAngle, "deg",
+        (void*)MeshLOD__DegreesToCosSquared, (void*)MeshLOD__CosSquaredToDegrees, 0, -1, 0);
     CConsole__ExecVarFile(gConsole, name);
     CmdCon__RemoveContext(gConsole, name);
 }
@@ -205,7 +188,7 @@ void SoftBodyParams__Destroy(SoftBodyParams* self, int flags)
     if (self->prev) self->prev->next = self->next;
     if (self->next) self->next->prev = self->prev;
     SoftBodyUser* next;
-    for (SoftBodyUser* user = (SoftBodyUser*)self->users; user; user = next) {
+    for (SoftBodyUser* user = self->users; user; user = next) {
         next = user->next;
         delete user;
     }
@@ -215,7 +198,7 @@ void SoftBodyParams__Destroy(SoftBodyParams* self, int flags)
 // The settings called `name` for a soft body, loaded at the first use. The stored name is cut to 8 characters, so
 // a longer one is never found again and gets new settings each time.
 // New settings go to the head of the list, but the old head does not get its link back.
-SoftBodyParams* SoftBodyParams__Acquire(void* body, char* name, char* directory)
+SoftBodyParams* SoftBodyParams__Acquire(void* body, const char* name, const char* directory)
 {
     SoftBodyParams* params;
     for (params = lbl_80405808; params; params = params->next) {
@@ -251,7 +234,7 @@ void SoftBodyParams__Release(void* body)
 }
 
 // Default values, then the settings file: `directory` and the name, or the name alone.
-void SoftBodyParams__Load(SoftBodyParams* self, char* name, char* directory)
+void SoftBodyParams__Load(SoftBodyParams* self, const char* name, const char* directory)
 {
     char path[0x80];
     strncpy(self->name, name, 9);
@@ -268,7 +251,7 @@ void SoftBodyParams__Load(SoftBodyParams* self, char* name, char* directory)
     self->gravity.Set(0.0f, -9.81f, 0.0f);
     self->dragCoefficient = 0.1f;
     self->constraintDir.Set(0.0f, -1.0f, 0.0f);
-    char* section;
+    const char* section;
     if (directory && *directory) {
         strcpy(path, directory);
         strcat(path, self->name);
@@ -302,7 +285,7 @@ void SoftBodyParams__Load(SoftBodyParams* self, char* name, char* directory)
 // Whether a soft body is in the list of users.
 int SoftBodyParams__HasUser(SoftBodyParams* self, void* body)
 {
-    for (SoftBodyUser* user = (SoftBodyUser*)self->users; user; user = user->next) {
+    for (SoftBodyUser* user = self->users; user; user = user->next) {
         if (user->body == body) return 1;
     }
     return 0;
@@ -313,7 +296,7 @@ void SoftBodyParams__AddUser(SoftBodyParams* self, void* body)
 {
     SoftBodyUser* user = SoftBodyUser__Construct((SoftBodyUser*)operator new(sizeof(SoftBodyUser)));
     user->prev = 0;
-    user->next = (SoftBodyUser*)self->users;
+    user->next = self->users;
     self->users = user;
     user->body = body;
     self->userCount++;
@@ -322,7 +305,7 @@ void SoftBodyParams__AddUser(SoftBodyParams* self, void* body)
 // Removes a user.
 void SoftBodyParams__RemoveUser(SoftBodyParams* self, void* body)
 {
-    for (SoftBodyUser* user = (SoftBodyUser*)self->users; user; user = user->next) {
+    for (SoftBodyUser* user = self->users; user; user = user->next) {
         if (user->body == body) {
             if (user == self->users) self->users = user->next;
             if (user->prev) user->prev->next = user->next;

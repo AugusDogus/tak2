@@ -46,7 +46,7 @@ float AvatarGetScriptVarFloat(CAvatar* self, const char* name, int thread) { ret
 void SetAnimationRate(CAvatar* self, int thread)
 {
     float rate = ts_PopFloat(self->ts, thread);
-    AnimPlayer__SetRate((char*)&self->ts->players[thread], rate);
+    AnimPlayer__SetRate(&self->ts->players[thread], rate);
 }
 
 // Script (weapon, show)
@@ -138,7 +138,7 @@ void Avatar__ShowWeaponBone(CAvatar* self, int weapon, int show)
     }
     if (bone != kNoBone) {
         CActor__ShowBone((char*)self, bone, show);
-        if (Avatar__CanUseThwark(self)) Bone__GetWorldMatrix(CActor__GetBoneById(self, bone));
+        if (Avatar__CanUseThwark(self)) Bone__GetWorldMatrix((Bone*)CActor__GetBoneById(self, bone));
     }
 }
 

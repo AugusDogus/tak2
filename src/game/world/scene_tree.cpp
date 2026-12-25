@@ -12,7 +12,6 @@ enum {
     kNodeSky = 0x20000000,          // holds an instance with kInstanceSky
     kNodeHidden = 0x40000000
 };
-enum { kInstanceSky = 0x200 };      // Instance::flags: tested against the sky bounds of the frustum
 
 // Node of a scene tree (chunk kChunkSceneTree). The links are offsets from the start of the tree in the file, -1 for none.
 struct SceneNode {

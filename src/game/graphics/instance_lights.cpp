@@ -3,6 +3,7 @@
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/light.h"
+#include "game/model.h"
 #include "game/offset.h"
 #include "math/geom.h"
 
@@ -10,13 +11,6 @@ enum { kMaxAmbientLights = 2, kMaxLights = 3 };
 
 // game/light.h calls this flag kLightSet_Unlit, but it says that LightSet__Fill has filled the set.
 enum { kLightSet_Filled = 8 };
-
-// Bits of Instance::lightMask
-enum {
-    kLightMask_Ambient = 2,
-    kLightMask_Directional = 4,
-    kLightMask_Point = 8
-};
 
 extern "C" {
 extern Vec3f lbl_803D61B8;          // the place that is lit

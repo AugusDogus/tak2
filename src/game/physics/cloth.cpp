@@ -1,6 +1,5 @@
 // Cloth that hangs from an instance (SecondaryModel): its render meshes, the simulation with its levels of detail, the
 // normals of its vertices, and the collision of its triangles, edges and vertices with oriented boxes.
-#define OWNS_80278A80
 #include "game/functions.h"
 #include "game/chain.h"
 #include "game/gfx.h"
@@ -28,37 +27,6 @@ extern char lbl_80384488[];              // vtable of SecondaryModel
 #define kClothNormals lbl_80407101      // 0x20: computes the normals
 #define kClothDuplicates lbl_80407102   // 0x40: copies the vertices to the other render vertices at the same place
 
-// SecondaryModel::flags
-enum {
-    kSecondaryModelReset = 1,           // show the rest pose
-    kSecondaryModelStale = 2            // the rest lengths are out of date
-};
-
-// ClothVertexDef::flags
-enum {
-    kClothVertexRadius = 1,             // has a radius of its own
-    kClothVertexFixed = 2
-};
-enum { kClothNoBone = 0xFF };           // ClothVertexDef::bone
-
-enum {
-    kClothBackVertex = 0x8000,          // ClothMesh::verts: the render vertex is on the back of the cloth
-    kClothRunEnd = 0x8000,              // ClothDef::corners: the last one of a run of triangles
-    kClothIndexMask = 0x7FFF
-};
-
-// A render mesh of a cloth as the model file defines it, ClothDef::meshes.
-struct ClothMesh {
-    Material* material;
-    U16* verts;                         // 0x04, the vertex of the cloth for each render vertex
-    Vec2f* texCoords;                   // 0x08, one for each layer of a vertex
-    U16* stripEnds;                     // 0x0C
-    U16* indices;                       // 0x10
-    U16 vertCount;                      // 0x14
-    U16 stripCount;                     // 0x16
-};
-SIZE_CHECK(ClothMesh, 0x18);
-
 // Vertex buffer of a mesh with its constructor and destructor.
 struct ClothBuffer : VertexBufferRef {
     ClothBuffer();
@@ -74,39 +42,28 @@ struct TexCoordSizes {
 typedef Vec3f* (SecondaryModel::*VertexGetter)(int);
 
 extern "C" {
-// A texture that is shown in place of another one while the first function says so.
+// The results and arguments of 16 bits that these have in the original, which the shared declarations do not give.
 unsigned short IsTextureReplaced() asm("TextureMgr__IsReplaceOn");
 void AddStrip(ProcModel* model, U16* indices, unsigned short count) asm("ProcModel__AddStrip");
-
-void SecondaryModel__SetRestPose(SecondaryModel* self);
-void SecondaryModel__Relax(SecondaryModel* self, float dt);
-void SecondaryModel__Simulate(SecondaryModel* self, float dt, unsigned control);
-void SecondaryModel__AddToBounds(SecondaryModel* self, const Vec3f* p, int grow);
-void SecondaryModel__ComputeRestLengths(SecondaryModel* self);
-int SecondaryModel__ComputeVertexNormal(SecondaryModel* self, int vertex, Vec3f* out, VertexGetter get);
-void SecondaryModel__CopyToDuplicates(SecondaryModel* self, int vertex);
-void SecondaryModel__CollideTriangle(SecondaryModel* self, ObbShape* box, int index, int alongDir);
-void SecondaryModel__CollideEdge(SecondaryModel* self, ObbShape* box, int index, int alongDir);
-void SecondaryModel__CollideVertex(SecondaryModel* self, ObbShape* box, int index, int alongDir);
 }
 
-#define MESH(self, i) ((ClothMesh*)(self)->def->meshes)[i]
-static inline const Mtx44& BoneMatrix(Bone* bone) { return *(Mtx44*)Bone__GetWorldMatrix(bone); }
+static inline const Mtx44& BoneMatrix(Bone* bone) { return *Bone__GetWorldMatrix(bone); }
 
 // The constructor: makes a vertex buffer and a model of strips for each mesh, then for each vertex of the cloth the list of
 // the render vertices made from it. Without a MeshLOD the common one picks the level of detail.
-extern "C" SecondaryModel* SecondaryModel__Construct(SecondaryModel* self, ClothDef* def, Instance* owner, MeshLOD* lod, const char* section)
+extern "C" SecondaryModel* SecondaryModel__Construct(SecondaryModel* self, ClothDef* def, Instance* owner, MeshLOD* lod,
+    const char* section)
 {
     self->owner = owner;
-    OFF(void*, self, 0) = lbl_80384488;
+    OFF(char*, self, 0) = lbl_80384488;
     self->def = def;
     self->buffers = new ClothBuffer[self->def->meshCount];
     self->strips = new ProcModel[self->def->meshCount];
     int total = 0;
     unsigned i, j, k;
     for (i = 0; i < self->def->meshCount; i++) {
-        unsigned count = MESH(self, i).vertCount;
-        unsigned layers = MESH(self, i).material->count;
+        unsigned count = self->def->meshes[i].vertexCount;
+        unsigned layers = self->def->meshes[i].material->count;
         total += count;
         TexCoordSizes sizes;
         for (j = 0; j < 8; j++) {
@@ -117,26 +74,27 @@ extern "C" SecondaryModel* SecondaryModel__Construct(SecondaryModel* self, Cloth
         for (j = 0; j < count; j++) {
             self->buffers[i].Color(j) = 0xFFFFFFFF;
             for (k = 0; k < layers; k++) {
-                self->buffers[i].TexCoord(j, k) = MESH(self, i).texCoords[j * layers + k];
+                self->buffers[i].TexCoord(j, k) = self->def->meshes[i].texCoords[j * layers + k];
             }
         }
         VertexBufferRef__Flush(&self->buffers[i]);
         ProcModel__AllocateGeometry(&self->strips[i], 0);
-        self->strips[i].Set04(OFF(S32, self->def, 0x20), OFF(S32, self->def, 0x24));
+        self->strips[i].SetTextures(self->def->textures, self->def->unk_24);
         for (j = 0; j < layers; j++) {
-            Material* material = MESH(self, i).material;
+            Material* material = self->def->meshes[i].material;
             MaterialStage* stage = &material->stages[j];
             short texture = stage->texture;
             if (IsTextureReplaced()) {
                 if ((S16)stage->texture == TextureMgr__GetReplaceFrom()) texture = TextureMgr__GetReplaceTo();
             }
-            ProcModel__SetLayer(&self->strips[i], j, texture, stage->tevMode, stage->wrapS, stage->wrapT, stage->filter, stage->blendMode);
+            ProcModel__SetLayer(&self->strips[i], j, texture, stage->tevMode, stage->wrapS, stage->wrapT, stage->filter,
+                stage->blendMode);
         }
         ProcModel__SetVertices(&self->strips[i], &self->buffers[i]);
         int start = 0;
-        for (j = 0; j < MESH(self, i).stripCount; j++) {
-            int end = MESH(self, i).stripEnds[j];
-            AddStrip(&self->strips[i], &MESH(self, i).indices[start], end - start);
+        for (j = 0; j < self->def->meshes[i].stripCount; j++) {
+            int end = self->def->meshes[i].stripEnds[j];
+            AddStrip(&self->strips[i], &self->def->meshes[i].indices[start], end - start);
             start = end;
         }
     }
@@ -148,14 +106,14 @@ extern "C" SecondaryModel* SecondaryModel__Construct(SecondaryModel* self, Cloth
         self->verts[i].refs = &self->refs[used];
         used += self->def->verts[i].front + self->def->verts[i].back;
         if ((self->def->verts[i].flags & kClothVertexFixed) && self->def->verts[i].bone != kClothNoBone && self->owner->skeleton)
-            self->verts[i].bone = (Bone*)Skeleton__GetBoneById(self->owner->skeleton, self->def->verts[i].bone);
+            self->verts[i].bone = Skeleton__GetBoneById(self->owner->skeleton, self->def->verts[i].bone);
         else
             self->verts[i].bone = 0;
     }
     // Fills the lists, with refs as the write position: first the render vertices of the front, then those of the back.
     for (i = 0; i < self->def->meshCount; i++) {
-        for (j = 0; j < MESH(self, i).vertCount; j++) {
-            int v = MESH(self, i).verts[j];
+        for (j = 0; j < self->def->meshes[i].vertexCount; j++) {
+            int v = self->def->meshes[i].vertices[j];
             if (!(v & kClothBackVertex)) {
                 self->verts[v].refs->buffer = &self->buffers[i];
                 self->verts[v].refs->index = j;
@@ -164,8 +122,8 @@ extern "C" SecondaryModel* SecondaryModel__Construct(SecondaryModel* self, Cloth
         }
     }
     for (i = 0; i < self->def->meshCount; i++) {
-        for (j = 0; j < MESH(self, i).vertCount; j++) {
-            int v = MESH(self, i).verts[j];
+        for (j = 0; j < self->def->meshes[i].vertexCount; j++) {
+            int v = self->def->meshes[i].vertices[j];
             if (v & kClothBackVertex) {
                 v &= kClothIndexMask;
                 self->verts[v].refs->buffer = &self->buffers[i];
@@ -183,7 +141,7 @@ extern "C" SecondaryModel* SecondaryModel__Construct(SecondaryModel* self, Cloth
     if (self->def->linkCount) self->linkRadius = new F32[self->def->linkCount];
     else self->linkRadius = 0;
     self->flags = kSecondaryModelReset | kSecondaryModelStale;
-    self->params = (SoftBodyParams*)SoftBodyParams__Acquire(self, self->def->name, (int)section);
+    self->params = SoftBodyParams__Acquire(self, self->def->name, section);
     SecondaryModel__AddToBounds(self, &self->def->verts[0].pos, 0);
     for (i = 0; i < self->def->vertCount; i++) SecondaryModel__AddToBounds(self, &self->def->verts[i].pos, 1);
     if (lod) self->lod = lod;
@@ -221,7 +179,8 @@ int SecondaryModel__Update(SecondaryModel* self, float dt, int byDistance)
     if (self->flags & kSecondaryModelReset) {
         control = kClothRestPose | kClothNormals | kClothDuplicates;
     } else {
-        control = self->params->controlFlags[MeshLOD__ComputeLevel(self->lod, &self->verts[self->def->lodVertex].refs->Pos(), byDistance)];
+        control = self->params->controlFlags[MeshLOD__ComputeLevel(self->lod,
+            &self->verts[self->def->lodVertex].refs->Pos(), byDistance)];
         if ((kClothMoveMask & control) && (self->flags & kSecondaryModelStale)) {
             control &= ~kClothSimulate;
             control |= kClothRestPose | kClothNormals;
@@ -642,8 +601,8 @@ static inline void PushEdge(float& a1, float& a2, float& b1, float& b2, float& c
     }
 }
 
-// These work on the locals of SecondaryModel__CollideTriangle: `v0` to `v2` in one axis go to the outside of a face; edge `k` goes to the
-// outside of an edge of the box that is parallel to `axis`.
+// These work on the locals of SecondaryModel__CollideTriangle: `v0` to `v2` in one axis go to the outside of a face; edge `k`
+// goes to the outside of an edge of the box that is parallel to `axis`.
 #define PUSH_ABOVE(axis, face) { \
     p0 = v0.axis(); p1 = v1.axis(); p2 = v2.axis(); \
     float limit = face; \
@@ -955,7 +914,7 @@ void SecondaryModel__CollideVertex(SecondaryModel* self, ObbShape* box, int inde
 void SecondaryModel__SetColor(SecondaryModel* self, U32 color)
 {
     for (unsigned i = 0; i < self->def->meshCount; i++) {
-        unsigned count = MESH(self, i).vertCount;
+        unsigned count = self->def->meshes[i].vertexCount;
         VertexBufferRef__BeginWrite(&self->buffers[i]);
         for (unsigned j = 0; j < count; j++) self->buffers[i].Color(j) = color;
         VertexBufferRef__Flush(&self->buffers[i]);

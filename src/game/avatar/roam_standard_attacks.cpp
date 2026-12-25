@@ -380,7 +380,7 @@ void AvatarRoamStandard__SetThwarkState(AvatarRoamStandard* self, int state)
         Avatar__SetThwarkState(self->avatar, THWARK_IDLE);
         int emitter = GetScriptVar(self->avatar, "thwarkChargeEmitterHandle", TS_THREAD_ANIM);
         if (emitter != 0) {
-            Attacher__FreeById((void*)emitter);
+            Attacher__FreeById(emitter);
             SetScriptVar(self->avatar, "thwarkChargeEmitterHandle", 0, TS_THREAD_ANIM);
         }
         self->avatar->charge = 0.0f;
@@ -489,9 +489,9 @@ void AvatarRoamStandard__HoldThrow(AvatarRoamStandard* self)
         ts_SetCurrentScript(self->avatar->ts, TS_THREAD_ANIM, ANIM_THROW_CHARGED);
         int emitter = GetScriptVar(self->avatar, "thwarkChargeEmitterHandle", TS_THREAD_ANIM);
         if (emitter) {
-            Attacher__FreeById((void*)emitter);
+            Attacher__FreeById(emitter);
             void* bone = Skeleton__GetBoneById(self->avatar->ts->skeleton, Avatar__GetThwarkBone(self->avatar));
-            emitter = Attacher__AttachEmitterToBone("thwarkChargedUp", (char*)self->avatar, bone, 0.0f, 0.9f);
+            emitter = Attacher__AttachEmitterToBone("thwarkChargedUp", self->avatar, (Bone*)bone, 0.0f, 0.9f);
             SetScriptVar(self->avatar, "thwarkChargeEmitterHandle", emitter, TS_THREAD_ANIM);
         }
     } else if (self->avatar->charge > CHARGE_START && state == THWARK_IDLE && animation != ANIM_CHARGED_THROW &&

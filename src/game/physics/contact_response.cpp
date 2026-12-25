@@ -1,5 +1,4 @@
 // RigidBodyInterface: how contacts change the velocities of rigid bodies, and the volumes of a body.
-#define OWNS_801AEEB4
 #include "game/functions.h"
 #include "game/offset.h"
 #include "game/rigid_body.h"
@@ -12,14 +11,14 @@ extern char lbl_803E02F4[];         // listeners for impacts
 // Tells the listeners: speed along the normal and across it, the two actors (0 for none) and their surface types.
 void ReportImpact(void* listeners, float speed, float slide, const Vec3f* p, const Vec3f* n, CActor* a, CActor* b, U8 surfaceA,
     U8 surfaceB) asm("ImpactListeners__OnImpact");
-SurfacePair* SurfSurf__GetPairCell(SurfSurfRecord* self, int a, int b);
 }
 
 static inline Vec3f operator*(float s, const Vec3f& v) { return Vec3f(v.x * s, v.y * s, v.z * s); }
 static inline Vec3f operator/(const Vec3f& v, float s) { return v * (1.0f / s); }
 static inline Vec3f DivideBy(Vec3f& v, float s) { v = v / s; return v; }
 static inline bool Separating(float speed) { return speed >= 0.0f; }
-static inline void Impact(float speed, const Vec3f& slide, const Vec3f* p, const Vec3f* n, CActor* a, CActor* b, U8 surfaceA, U8 surfaceB)
+static inline void Impact(float speed, const Vec3f& slide, const Vec3f* p, const Vec3f* n, CActor* a, CActor* b,
+    U8 surfaceA, U8 surfaceB)
 {
     ReportImpact(lbl_803E02F4, speed, slide.Length(), p, n, a, b, surfaceA, surfaceB);
 }
@@ -27,9 +26,9 @@ static inline void Impact(float speed, const Vec3f& slide, const Vec3f* p, const
 // Destructor of RigidBodyInterface.
 extern "C" void Collider__Destroy(RigidBodyInterface* self, int flags)
 {
-    OFF(void*, self, 0) = lbl_803798E0;
+    OFF(char*, self, 0) = lbl_803798E0;
     if (self->volumes) CollisionVolumeSet__Destroy(self->volumes, 3);
-    OFF(void*, self, 0) = lbl_80373600;
+    OFF(char*, self, 0) = lbl_80373600;
     if (flags & 1) Heap_Delete(self);
 }
 

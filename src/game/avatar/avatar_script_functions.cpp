@@ -51,7 +51,7 @@ void CAvatar__AdjustHealth(CAvatar* self, float change)
     if (change < 0.0f && !IsNoDamageLevel()) {
         if (self->invulnerableTime != 0.0f || IsCutsceneShown(gGame)) return;
         void* bone = CActor__GetBoneById(self, self->featherBone);
-        if (bone) Attacher__AttachEmitterToBone("Health", (char*)self, bone, 1.0f, 0.0f);
+        if (bone) Attacher__AttachEmitterToBone("Health", self, (Bone*)bone, 1.0f, 0.0f);
         AvatarInventory__PayJuju(self->inventory, 1, -change * 100.0f);
     }
     CAvatar__RumbleForDamage(self, change);
@@ -224,8 +224,8 @@ void AvatarOnSurface(CAvatar* self, int thread)
             if (!gWorld->napalm || IsInNapalm(gWorld->napalm, self->pos) != 1) self->ts->threads[thread]->condition = 1;
         }
         if (!self->ts->threads[thread]->condition) {
-            if (self->hotFootEffects[0]) Attacher__SetEnabled(self->hotFootEffects[0], 0);
-            if (self->hotFootEffects[1]) Attacher__SetEnabled(self->hotFootEffects[1], 0);
+            if (self->hotFootEffects[0]) Attacher__SetEnabled((U32)self->hotFootEffects[0], 0);
+            if (self->hotFootEffects[1]) Attacher__SetEnabled((U32)self->hotFootEffects[1], 0);
         }
         break;
     case 1:

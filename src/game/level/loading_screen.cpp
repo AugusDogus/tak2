@@ -180,7 +180,7 @@ static inline void SetTranslation(Mtx44& mtx, const Vec3f& pos) {
 
 // Creates Tak at the left end of the path, with the model of a database.
 void LoadingScreen__CreateTak(LoadingScreen*, void* database) {
-    Instance__Initialize((char*)&lbl_803C5544, 0, 0);
+    Instance__Initialize(&lbl_803C5544, 0, 0);
     ModelRef ref;
     Database__ResolveRootObject(&ref, (int)database, 0);
     ts_Actor* tak = &lbl_803C5544;
@@ -194,8 +194,8 @@ void LoadingScreen__CreateTak(LoadingScreen*, void* database) {
         TextureAnim__SetFrame(tak->textureAnim, 15);
     }
     RenderInstance__AllocInstanceData(tak);
-    tak->mixer = (AnimMixer*)AnimMixer__Create(1, (int)tak->skeleton);
-    AnimationTable__Load("players\\dave\\dave.mdb", (int)tak, 0);
+    tak->mixer = (AnimMixer*)AnimMixer__Create(1, tak->skeleton);
+    AnimationTable__Load("players\\dave\\dave.mdb", tak, 0);
     lbl_803C5710.x = -2.2f;
     lbl_803C5710.y = 0.0f;
     lbl_803C5710.z = 0.0f;

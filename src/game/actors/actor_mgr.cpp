@@ -12,7 +12,7 @@ CActorMgr::CActorMgr()
 // Destructor. The compiler would make the same one, but the header does not declare it.
 extern "C" void Cast__Destroy(CActorMgr* self, int flags)
 {
-    ProtagonistGroup__Destroy((char*)&self->physics, 2);
+    ProtagonistGroup__Destroy(&self->physics, 2);
     self->toSleep.ActorList::~ActorList();
     self->toWake.ActorList::~ActorList();
     self->asleepProtagonists.ActorList::~ActorList();
@@ -48,7 +48,7 @@ enum StageProfile {
 
 extern "C" void Profiler__InitStageTimingBars(CActorMgr* self)
 {
-    fn_80246A68((char*)&self->physics);
+    fn_80246A68(&self->physics);
     Profiler__SetName(kProfileAdvance, "Stage profile: ADVANCE", 0);
     Profiler__SetName(kProfileBeginFrame, "Stage profile: BEGIN_FRAME", 0);
     Profiler__SetName(kProfileBuildCluster, "Stage profile: BUILD_CLUSTER", 0);

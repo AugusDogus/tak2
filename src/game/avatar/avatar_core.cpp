@@ -322,18 +322,18 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
     LoadContext__SetBasePath(files, path);
     void* bone = CActor__GetBoneById(self, self->leftFootBone);
     if (bone) {
-        self->hotFootEffects[0] = (char*)Attacher__AttachEmitterToBone("hotfoot", (char*)self, bone, 0.0f, 0.0f);
-        if (self->hotFootEffects[0]) Attacher__SetEnabled(self->hotFootEffects[0], 0);
+        self->hotFootEffects[0] = (char*)Attacher__AttachEmitterToBone("hotfoot", self, (Bone*)bone, 0.0f, 0.0f);
+        if (self->hotFootEffects[0]) Attacher__SetEnabled((U32)self->hotFootEffects[0], 0);
     }
     bone = CActor__GetBoneById(self, self->rightFootBone);
     if (bone) {
-        self->hotFootEffects[1] = (char*)Attacher__AttachEmitterToBone("hotfoot", (char*)self, bone, 0.0f, 0.0f);
-        if (self->hotFootEffects[1]) Attacher__SetEnabled(self->hotFootEffects[1], 0);
+        self->hotFootEffects[1] = (char*)Attacher__AttachEmitterToBone("hotfoot", self, (Bone*)bone, 0.0f, 0.0f);
+        if (self->hotFootEffects[1]) Attacher__SetEnabled((U32)self->hotFootEffects[1], 0);
     }
     self->ignoreActor = 0;
     self->ts->lightMask = 15;
     self->ts->lightScale = 1.0f;
-    OFF(U16, self->ts, 0xAA) |= 1;
+    self->ts->flags2 |= kInstanceOverOverlay;
     fn_8011A864(self->inventory);
     self->hasFeatherColor = IsUnlocked("UnlockableFeatherColor");
     self->hasStrongerMagnet = IsUnlocked("UnlockableStrongerMagnet");
@@ -363,10 +363,10 @@ void CAvatar__CreatePowerEffect(CAvatar* self, int first, int show)
     if (show) {
         CAvatar__DestroyPowerEffect(self);
         if (self->hasParticle)
-            self->powerEffect = (char*)Attacher__AttachEmitterToBone("UnlockedJujuOn", (char*)self, CActor__GetBoneByName(self, "handright"), 0.0f, 0.0f);
+            self->powerEffect = (char*)Attacher__AttachEmitterToBone("UnlockedJujuOn", self, (Bone*)CActor__GetBoneByName(self, "handright"), 0.0f, 0.0f);
         else
-            self->powerEffect = (char*)Attacher__AttachEmitterToBone("JujuOn", (char*)self, CActor__GetBoneByName(self, "handright"), 0.0f, 0.0f);
-        Attacher__SetEnabled(self->powerEffect, 0);
+            self->powerEffect = (char*)Attacher__AttachEmitterToBone("JujuOn", self, (Bone*)CActor__GetBoneByName(self, "handright"), 0.0f, 0.0f);
+        Attacher__SetEnabled((U32)self->powerEffect, 0);
     }
     self->powerSoundVolume = 0.0f;
     self->powerSound = 0;
@@ -375,7 +375,7 @@ void CAvatar__CreatePowerEffect(CAvatar* self, int first, int show)
 // Ends that effect. Declared with a result that it does not set.
 int CAvatar__DestroyPowerEffect(CAvatar* self)
 {
-    if (self->powerEffect) Attacher__FreeById(self->powerEffect);
+    if (self->powerEffect) Attacher__FreeById((U32)self->powerEffect);
     self->powerEffect = 0;
 }
 
@@ -814,7 +814,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
     }
     case 0x70:
         headScaleRest = 1.0f;
-        BoneChainSet__ActivateAll((char*)chains);
+        BoneChainSet__ActivateAll(chains);
         break;
     case 0xA7: case 0xA8: case 0xA9: case 0xAA: case 0xAB:
         if (mode == AVATAR_MODE_ROAM) {

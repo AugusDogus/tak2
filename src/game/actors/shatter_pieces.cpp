@@ -8,8 +8,6 @@
 #include "game/rigid_body.h"
 #include "game/script.h"
 
-// Instance::flags, meaning unknown: such a piece does not take the light of the ground.
-enum { kInstanceUnk80 = 0x80 };
 
 inline CRigidBody::~CRigidBody() {}
 
@@ -123,7 +121,7 @@ static inline U16 HitMaterial(const RayShape* ray, PooledListChunk* hits)
 // Gives the piece the light of the ground below it. The material of the ground is its colour, RGB 565.
 void CShatterPieces__UpdateGroundLight(CShatterPieces* self)
 {
-    if (self->applyLighting == 1 && !(self->ts->flags & kInstanceUnk80) && self->light.source == 1) {
+    if (self->applyLighting == 1 && !(self->ts->flags & kInstanceUnlit) && self->light.source == 1) {
         gCollision->pool.Rewind();
         CQueryXZ query;
         query.includeMask = kLayerC0000000;

@@ -291,7 +291,7 @@ PooledTireTrack* TireTrackSet__NewPiece(TireTrackSet* self)
     PooledTireTrack* piece = TireTrackMgr__AllocPiece(self->mgr, self);
     if (piece) {
         ProcModel* model = &piece->model;
-        model->Set04((int)self->textureSet, 0);
+        model->SetTextures(self->textureSet, 0);
         Material* m = &self->material;
         SetTexture(model, 0, m->stages[0].texture, m->stages[0].tevMode, m->stages[0].wrapS, m->stages[0].wrapT, 1,
                    m->stages[0].blendMode);

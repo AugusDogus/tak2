@@ -349,16 +349,16 @@ void CutsceneCommand__Release(CutsceneCommand* self)
         }
         self->actor->Actor_v11(0);
         Instance__SelectAnimationSlot(self->actor->ts, 0);
-        Instance__ClearAnimationSlot((char*)(ts_Actor*)self->actor->ts, 1);
+        Instance__ClearAnimationSlot((ts_Actor*)self->actor->ts, 1);
         CActor__StopAnimationById(self->actor, -1, 0);
         if (self->actor->ts->skeleton) {
-            Bone__ResetTransform(CActor__GetBoneById(self->actor, 0));
+            Bone__ResetTransform((Bone*)CActor__GetBoneById(self->actor, 0));
             if (IsType(self->actor, kClass_Avatar)) {
-                void* bone = CActor__GetBoneByName(self->actor, "main");
+                Bone* bone = (Bone*)CActor__GetBoneByName(self->actor, "main");
                 if (bone) Bone__ResetTransform(bone);
             }
         }
-        if ((self->flags & kCommandRestorePose) && self->actor->ts->skeleton) Bone__ResetHierarchyAndUpdate(CActor__GetBoneById(self->actor, 0));
+        if ((self->flags & kCommandRestorePose) && self->actor->ts->skeleton) Bone__ResetHierarchyAndUpdate((Bone*)CActor__GetBoneById(self->actor, 0));
         Instance__SetScriptPaused(self->actor->ts, 0, -1);
         CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_CUTSCENE_RELEASED, 0, 0, self->actor);
         if (self->flags & kCommandWasProtagonist) CProtagonist__EnableCollision((CProtagonist*)self->actor);
@@ -436,7 +436,7 @@ int CutsceneCommand__ReadActor(CutsceneCommand* self)
     if (!ReadToken(self, kTokenName)) return 0;
     self->actor = ReadActor(self);
     if (!self->actor) return 0;
-    if (lbl_80404E74) AnimationTable__BindAnimation(lbl_80404E74, self->actor->ts, 1);
+    if (lbl_80404E74) AnimationTable__BindAnimation((void*)lbl_80404E74, self->actor->ts, 1);
     if (!ReadRotationType(self)) return 0;
     Vec3f angles;
     self->pos = self->actor->pos;

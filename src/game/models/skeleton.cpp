@@ -2,24 +2,11 @@
 //
 // Bone::local moves a bone within the space of the model: it is the identity in the rest pose. Bone::world is the
 // product of the local transforms up to the root, so BoneDef::bind * world places the bone itself in model space.
-//
-// Some functions are declared int but have no result: their callers expect one and ignore it.
-#define OWNS_802ABEEC
 #include "game/functions.h"
 #include "game/animation.h"
 #include "game/model.h"
 #include "math/geom.h"
 #include "math/quat.h"
-
-// Bone::b.scale of a bone in its normal size.
-enum { kBoneFullScale = 0x20 };
-
-// Bone::flags as a bit field.
-struct BoneFlagBits {
-    U32 unk_0 : 10;
-    U32 noRest : 1;                 // kBoneNoRest
-    U32 unk_11 : 21;
-};
 
 // Counters of the renderer for the statistics on the screen.
 struct RenderStats {
@@ -31,13 +18,6 @@ struct RenderStats {
 
 extern "C" {
 extern RenderStats lbl_803D6B0C;
-int AnimationTrack__Sample(AnimSample* out, AnimationTrack* track, int time, int mirrored);
-void Bone__ResetHierarchy(Bone* bone);
-void Bone__MarkHierarchyDirty(Bone* bone);
-void Bone__ResetTransform(Bone* bone);
-void Bone__UpdateTransform(Skeleton* skeleton);
-void Bone__UpdateHierarchy(Bone* bone);
-void Bone__UpdateFollow(Bone* bone);
 }
 
 static inline void Transpose(Mat33& m) {
@@ -137,7 +117,7 @@ void Bone__MarkHierarchyDirty(Bone* bone) {
     if (bone->next) Bone__MarkHierarchyDirty(bone->next);
 }
 
-// The name is the wrong way round: the bone is shown when the argument is set. It then starts in the rest pose.
+// Shows or hides a bone. One that is shown again starts in the rest pose.
 void Bone__SetVisible(Bone* bone, int visible) {
     if (!bone) return;
     int scale = 0;
@@ -184,8 +164,8 @@ void Bone__ApplyScale(Bone* bone) {
     bone->skeleton->dirty = 1;
 }
 
-// Sets the local transform (no result).
-int Bone__SetTransformMatrix(Bone* bone, const Mtx44* m) {
+// Sets the local transform.
+void Bone__SetTransformMatrix(Bone* bone, const Mtx44* m) {
     if (bone) {
         bone->local = *m;
         bone->flags &= ~kBoneIdentity;
@@ -352,13 +332,13 @@ int Skeleton__FindBoneIdByName(Skeleton* skeleton, U8* id, const char* name) {
     return 0;
 }
 
-int Skeleton__GetBoneWorldMatrix(Skeleton* skeleton, int id, Mtx44* out) {
+void Skeleton__GetBoneWorldMatrix(Skeleton* skeleton, int id, Mtx44* out) {
     Bone* bone = Skeleton__GetBoneById(skeleton, id);
     if (bone) *out = *Bone__GetWorldMatrix(bone);
 }
 
 // The whole world transform of the parent, or of the bone itself if it is the root.
-int Skeleton__GetBoneWorldRotation(Skeleton* skeleton, int id, Mtx44* out) {
+void Skeleton__GetBoneWorldRotation(Skeleton* skeleton, int id, Mtx44* out) {
     Bone* bone = Skeleton__GetBoneById(skeleton, id);
     if (bone) {
         Bone* parent = bone->parent;
@@ -368,7 +348,7 @@ int Skeleton__GetBoneWorldRotation(Skeleton* skeleton, int id, Mtx44* out) {
 }
 
 // The place of a bone in model space.
-int Skeleton__GetBoneModelMatrix(Skeleton* skeleton, int id, Mtx44* out) {
+void Skeleton__GetBoneModelMatrix(Skeleton* skeleton, int id, Mtx44* out) {
     Bone* bone = Skeleton__GetBoneById(skeleton, id);
     if (bone) out->Mul(bone->def->bind, *Bone__GetWorldMatrix(bone));
 }
@@ -383,7 +363,7 @@ void Skeleton__GetBoneModelOffsetPosition(Skeleton* skeleton, int id, Vec3f* out
 }
 
 // The start of a bone in model space.
-int Skeleton__GetBoneModelPosition(Skeleton* skeleton, int id, Vec3f* out) {
+void Skeleton__GetBoneModelPosition(Skeleton* skeleton, int id, Vec3f* out) {
     Bone* bone = Skeleton__GetBoneById(skeleton, id);
     if (bone) {
         Mtx44* world = Bone__GetWorldMatrix(bone);
@@ -404,12 +384,12 @@ void Bone__GetBindStart(Bone* bone, Vec3f* out) {
 }
 
 // The place of a bone in model space.
-int Bone__GetModelMatrix(Bone* bone, Mtx44* out) { out->Mul(bone->def->bind, *Bone__GetWorldMatrix(bone)); }
+void Bone__GetModelMatrix(Bone* bone, Mtx44* out) { out->Mul(bone->def->bind, *Bone__GetWorldMatrix(bone)); }
 
 // Sets whether a bone keeps its last pose instead of blending back to the rest pose.
 int Bone__SetNoRest(Bone* bone, int on) {
     if (bone) {
-        ((BoneFlagBits*)&bone->flags)->noRest = on;
+        bone->bits.noRest = on;
         return 1;
     }
     return 0;

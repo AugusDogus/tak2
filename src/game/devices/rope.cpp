@@ -171,8 +171,8 @@ int CRope::Simple_v45()
     return 1;
 }
 
-static inline const Vec3f& Lo(const BoneChain& chain) { return chain.lo; }
-static inline const Vec3f& Hi(const BoneChain& chain) { return chain.hi; }
+static inline const Vec3f& Lo(const BoneChain& chain) { return chain.bounds.lo; }
+static inline const Vec3f& Hi(const BoneChain& chain) { return chain.bounds.hi; }
 
 extern "C" {
 // Puts the box of the actor around the chain, with a margin of 0.5.
@@ -181,7 +181,7 @@ void CRope__UpdateBox(CRope* self)
     self->obbCenter = (Lo(self->chain) + Hi(self->chain)) * 0.5f;
     ObbShape& shape = self->box;
     shape.box.hi.Set(0.5f, 0.5f, 0.5f);
-    shape.box.hi += self->chain.hi - self->obbCenter;
+    shape.box.hi += self->chain.bounds.hi - self->obbCenter;
     shape.box.lo = -shape.box.hi;
     shape.radius = shape.box.hi.Length();
 }
@@ -465,12 +465,12 @@ void CRope::Actor_v16()
 
 void CRope::Actor_v12()
 {
-    if (unk_63C) DebugDraw__Box(&chain.hi, &chain.lo, 0, 0, 2);
+    if (unk_63C) DebugDraw__Box(&chain.bounds.hi, &chain.bounds.lo, 0, 0, 2);
     if (motion != kRopeResting) {
         CActor::Actor_v12();
         ts->center = obbCenter;
-        ts->box.lo = chain.lo;
-        ts->box.hi = chain.hi;
+        ts->box.lo = chain.bounds.lo;
+        ts->box.hi = chain.bounds.hi;
     }
 }
 

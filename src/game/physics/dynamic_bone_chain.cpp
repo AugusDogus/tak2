@@ -1,20 +1,16 @@
 // DynamicBoneChain: creation, the link to the bones of an instance, its tunables, and the reset to the pose of the bones.
-#define OWNS_80248240
 #include "game/functions.h"
 #include "game/chain.h"
 #include "game/offset.h"
 #include "game/variables.h"
 
-extern "C" {
-extern char lbl_80381418[];             // vtable of DynamicBoneChain
-char* strcpy(char* to, const char* from);
-}
+extern "C" char lbl_80381418[];         // vtable of DynamicBoneChain
 
 // Constructor.
 extern "C" DynamicBoneChain* DynamicBoneChain__Construct(DynamicBoneChain* self)
 {
     BoneChain__ctor_8023E714(self);
-    OFF(void*, self, 0x34) = lbl_80381418;
+    OFF(char*, self, 0x34) = lbl_80381418;
     self->nextChain = 0;
     self->nodes = 0;
     self->hook = 0;
@@ -79,11 +75,11 @@ int DynamicBoneChain::Attach(Instance* inst, const Mtx44* mtx)
     Model* model = inst->GetModel(0.0f);
     Vec3f halfSize;
     maxLinkLength = 0.0f;       // squared until the end of the loop
-    if (!BoneChain__CheckParent(this, 1, (int)model, &halfSize)) return 0;
+    if (!BoneChain__CheckParent(this, 1, model, &halfSize)) return 0;
     nodes[0].radius = BoneRadius(halfSize);
     nodes[1].radius = nodes[0].radius;
     for (int i = 2; i < count; i++) {
-        if (!BoneChain__CheckParent(this, i, (int)model, &halfSize)) return 0;
+        if (!BoneChain__CheckParent(this, i, model, &halfSize)) return 0;
         nodes[i].radius = BoneRadius(halfSize);
         nodes[i - 1].radius += nodes[i].radius;
         nodes[i - 1].radius *= 0.5f;
@@ -120,12 +116,6 @@ static inline void SetEulerZXY(Mtx44& m, const Vec3f& angles)
     z.SetRotZ(angles.z);
     xy.Mul(x, y);
     m.Mul(z, xy);
-}
-static inline void SetPos(Mtx44& m, const Vec3f& p)
-{
-    m.m[3][0] = p.x;
-    m.m[3][1] = p.y;
-    m.m[3][2] = p.z;
 }
 
 // Takes the tunables from the table with the name of the chain. The first chain of a name creates that table: the file is
@@ -178,13 +168,13 @@ extern "C" void DynamicBoneChain__LoadParams(DynamicBoneChain* self)
     }
     U8 id;
     if (Skeleton__FindBoneIdByName(self->links[0].bone->skeleton, &id, self->boxParent)) {
-        self->boxBone = (Bone*)Skeleton__GetBoneById(self->links[0].bone->skeleton, id);
+        self->boxBone = Skeleton__GetBoneById(self->links[0].bone->skeleton, id);
         SetEulerZXY(self->boxLocal, self->boxOrientation);
-        SetPos(self->boxLocal, self->boxLocation);
+        self->boxLocal.SetPos(self->boxLocation);
     } else {
         self->boxBone = 0;
         SetEulerZXY(self->box, self->boxOrientation);
-        SetPos(self->box, self->boxLocation);
+        self->box.SetPos(self->boxLocation);
         Matrix__InvertAffine(&self->box, &self->boxInverse);
     }
 }
@@ -192,7 +182,7 @@ extern "C" void DynamicBoneChain__LoadParams(DynamicBoneChain* self)
 // BoneChain__LinkIfSameRoot for chains with a simulation: keeps nextChain equal to child.
 extern "C" int DynamicBoneChain__LinkIfSameRoot(DynamicBoneChain* self, DynamicBoneChain* other)
 {
-    if (BoneChain__LinkIfSameRoot((char*)self, (char*)other)) {
+    if (BoneChain__LinkIfSameRoot(self, other)) {
         other->nextChain = self->nextChain;
         self->nextChain = other;
         return 1;

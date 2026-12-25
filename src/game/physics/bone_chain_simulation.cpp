@@ -1,29 +1,10 @@
 // The simulation of a DynamicBoneChain: forces and velocities of the nodes, link lengths, collision with oriented
 // boxes, bending a rope to a point, and the debug display.
-#define OWNS_80249FE8
 #include "game/functions.h"
 #include "game/chain.h"
 #include "game/collision.h"
 #include "game/engine.h"
 #include "game/model.h"
-
-extern "C" {
-void DrawCylinder(const Vec3f* a, const Vec3f* b, int color, float radius) asm("DebugDraw__Cylinder");
-
-void DynamicBoneChain__BeginStep(DynamicBoneChain* chain);
-void DynamicBoneChain__Integrate(DynamicBoneChain* chain, float dt, Colliders* colliders);
-void DynamicBoneChain__ApplyResults(DynamicBoneChain* chain);
-void DynamicBoneChain__DrawBox(DynamicBoneChain* chain);
-void DynamicBoneChain__SatisfyConstraints(DynamicBoneChain* chain, Colliders* colliders, int passes);
-void DynamicBoneChain__CollideLinkWithBox(DynamicBoneChain* chain, int i, ObbShape* box);
-int DynamicBoneChain__TestSegmentBox(DynamicBoneChain* chain, ObbShape* box, Vec3f* center, Vec3f* half, Vec3f* ext, F32* depthSq, Vec3f* push);
-void DynamicBoneChain__PointToBoxSpace(DynamicBoneChain* chain, ObbShape* box, Vec3f* pos, Vec3f* local, Vec3f* ext, float radius);
-void DynamicBoneChain__SegmentToBoxSpace(DynamicBoneChain* chain, ObbShape* box, int i, Vec3f* local, Vec3f* center, Vec3f* half, Vec3f* ext);
-int DynamicBoneChain__IsInsideBox(DynamicBoneChain* chain, Vec3f* p, Vec3f* ext);
-int DynamicBoneChain__NearestBoxSide(DynamicBoneChain* chain, Vec3f* p, Vec3f* ext);
-void DynamicBoneChain__MoveToBoxSide(DynamicBoneChain* chain, int side, ObbShape* box, Vec3f* local, Vec3f* ext, Vec3f* pos);
-int DynamicBoneChain__BendLinkToPoint(DynamicBoneChain* chain, Vec3f* p, int i, S32* low);
-}
 
 // Result of DynamicBoneChain__TestSegmentBox.
 enum BoxContact {
@@ -40,33 +21,33 @@ enum BoxContact {
 // The node is where its control bone or its control position puts it.
 static inline int IsHeld(const DynamicBoneChain* chain, int i)
 {
-    int r = 0;
-    if (!(chain->nodes[i].controlMask & lbl_80407058) && (chain->nodes[i].controlMask & lbl_80407054)) r = 1;
-    return r;
+    int held = 0;
+    if (!(chain->nodes[i].controlMask & lbl_80407058) && (chain->nodes[i].controlMask & lbl_80407054)) held = 1;
+    return held;
 }
 static inline int Collides(const DynamicBoneChain* chain, int i)
 {
     int mask = chain->nodes[i].controlMask;
-    int r = 0;
+    int collides = 0;
     if ((mask & lbl_80407058) || !(mask & lbl_80407054)) {
-        if (!(mask & lbl_80407068)) r = 1;
+        if (!(mask & lbl_80407068)) collides = 1;
     }
-    return r;
+    return collides;
 }
 // The goal of the node comes from the skeleton.
 static inline int FollowsSkeleton(const DynamicBoneChain* chain, int i)
 {
     int mask = chain->nodes[i].controlMask;
-    int r = 0;
-    if (mask & lbl_80407058) r = !(mask & lbl_80407054);
-    return r;
+    int follows = 0;
+    if (mask & lbl_80407058) follows = !(mask & lbl_80407054);
+    return follows;
 }
 
 static inline Vec3f operator+=(Vec3f& v, float s) { v = v + s; return v; }
 static inline Vec3f operator-=(Vec3f& v, float s) { v = v - s; return v; }
 
-// Sums that read the components through getters: with the operators of Vec3f the loop of DynamicBoneChain__Integrate forms the addresses
-// of the wind and the gravity again for every node.
+// Sums that read the components through getters: the operators of Vec3f would make DynamicBoneChain__Integrate form the
+// addresses of the wind and the gravity again for every node.
 static inline Vec3f Plus(const Vec3f& a, const Vec3f& b) { return Vec3f(a.X() + b.X(), a.Y() + b.Y(), a.Z() + b.Z()); }
 static inline Vec3f Minus(const Vec3f& a, const Vec3f& b) { return Vec3f(a.X() - b.X(), a.Y() - b.Y(), a.Z() - b.Z()); }
 static inline Vec3f Add(Vec3f& v, const Vec3f& d) { Vec3f t = Plus(v, d); v = t; return t; }
@@ -80,13 +61,6 @@ static inline Vec3f CrossByLocals(const Vec3f& a, const Vec3f& b)
     float z = a.X() * b.Y() - b.X() * a.Y();
     Self(r).Set(x, y, z);
     return r;
-}
-
-// BoneChain::Grow with the comparisons the other way round.
-static inline void Grow(BoneChain* chain, const Vec3f& p)
-{
-    chain->lo = Min(p, chain->lo);
-    chain->hi = Max(p, chain->hi);
 }
 
 // a * b for affine matrices, written out element by element.
@@ -127,7 +101,7 @@ static inline void SetEulerZXY(Mtx44& m, const Vec3f& angles)
     m.Mul(z, xy);
 }
 
-static inline const Mtx44& BoneMatrix(Bone* bone) { return *(const Mtx44*)Bone__GetWorldMatrix(bone); }
+static inline const Mtx44& BoneMatrix(Bone* bone) { return *Bone__GetWorldMatrix(bone); }
 
 // One step of dt seconds.
 extern "C" void DynamicBoneChain__Update(DynamicBoneChain* chain, float dt, Colliders* colliders)
@@ -178,7 +152,7 @@ extern "C" void DynamicBoneChain__BeginStep(DynamicBoneChain* chain)
     if (chain->boxUsed && chain->interactiveBox) {
         U8 id;
         if (Skeleton__FindBoneIdByName(chain->links[0].bone->skeleton, &id, chain->boxParent)) {
-            chain->boxBone = (Bone*)Skeleton__GetBoneById(chain->links[0].bone->skeleton, id);
+            chain->boxBone = Skeleton__GetBoneById(chain->links[0].bone->skeleton, id);
             SetEulerZXY(chain->boxLocal, chain->boxOrientation);
             chain->boxLocal.SetPos(chain->boxLocation);
         } else {
@@ -334,7 +308,8 @@ extern "C" void DynamicBoneChain__SatisfyConstraints(DynamicBoneChain* chain, Co
             if (Collides(chain, 0)) {
                 if (!Collides(chain, 1)) {
                     Vec3f ext;
-                    DynamicBoneChain__PointToBoxSpace(chain, box, &chain->links[0].pos, &lbl_803D575C, &ext, chain->scale * chain->nodes[0].radius);
+                    DynamicBoneChain__PointToBoxSpace(chain, box, &chain->links[0].pos, &lbl_803D575C, &ext,
+                        chain->scale * chain->nodes[0].radius);
                     if (DynamicBoneChain__IsInsideBox(chain, &lbl_803D575C, &ext)) {
                         int side = DynamicBoneChain__NearestBoxSide(chain, &lbl_803D575C, &ext);
                         DynamicBoneChain__MoveToBoxSide(chain, side, box, &lbl_803D575C, &ext, &chain->links[0].pos);
@@ -366,11 +341,11 @@ extern "C" void DynamicBoneChain__SatisfyConstraints(DynamicBoneChain* chain, Co
         }
     }
     if (chain->hook) chain->hook->Run();
-    chain->lo = chain->nodes[0].pos;
-    chain->hi = chain->nodes[0].pos;
-    for (i = 1; i < chain->count; i++) Grow(chain, chain->nodes[i].pos);
-    chain->lo -= chain->maxLinkLength * chain->scale;
-    chain->hi += chain->maxLinkLength * chain->scale;
+    chain->bounds.lo = chain->nodes[0].pos;
+    chain->bounds.hi = chain->nodes[0].pos;
+    for (i = 1; i < chain->count; i++) chain->Grow(chain->nodes[i].pos);
+    chain->bounds.lo -= chain->maxLinkLength * chain->scale;
+    chain->bounds.hi += chain->maxLinkLength * chain->scale;
 }
 
 // Moves link i out of a box. lbl_803D575C holds the node before it in the space of the box, from the call for that link.
@@ -381,7 +356,8 @@ extern "C" void DynamicBoneChain__CollideLinkWithBox(DynamicBoneChain* chain, in
         if (!Collides(chain, i)) return;
         if (i == chain->count - 1 || !Collides(chain, i + 1)) {
             Vec3f ext;
-            DynamicBoneChain__PointToBoxSpace(chain, box, &chain->links[i].pos, &lbl_803D575C, &ext, chain->scale * chain->nodes[i].radius);
+            DynamicBoneChain__PointToBoxSpace(chain, box, &chain->links[i].pos, &lbl_803D575C, &ext,
+                chain->scale * chain->nodes[i].radius);
             if (DynamicBoneChain__IsInsideBox(chain, &lbl_803D575C, &ext)) {
                 int side = DynamicBoneChain__NearestBoxSide(chain, &lbl_803D575C, &ext);
                 DynamicBoneChain__MoveToBoxSide(chain, side, box, &lbl_803D575C, &ext, &chain->links[i].pos);
@@ -441,8 +417,8 @@ extern "C" void DynamicBoneChain__CollideLinkWithBox(DynamicBoneChain* chain, in
 
 // Separating axis test of a segment (center and half of it, in the space of the box) against a box of half size ext.
 // Returns a BoxContact; push is the way out for kContactEdge. depthSq gets the square of the smallest overlap.
-extern "C" int DynamicBoneChain__TestSegmentBox(DynamicBoneChain* chain, ObbShape* box, Vec3f* center, Vec3f* half, Vec3f* ext, F32* depthSq,
-    Vec3f* push)
+extern "C" int DynamicBoneChain__TestSegmentBox(DynamicBoneChain* chain, ObbShape* box, Vec3f* center, Vec3f* half,
+    Vec3f* ext, F32* depthSq, Vec3f* push)
 {
     Vec3f a;
     float cross[3];
@@ -529,7 +505,8 @@ extern "C" int DynamicBoneChain__TestSegmentBox(DynamicBoneChain* chain, ObbShap
 }
 
 // Brings a point into the space of a box. ext is the half size of the box, grown by the radius of the node.
-extern "C" void DynamicBoneChain__PointToBoxSpace(DynamicBoneChain* chain, ObbShape* box, Vec3f* pos, Vec3f* local, Vec3f* ext, float radius)
+extern "C" void DynamicBoneChain__PointToBoxSpace(DynamicBoneChain* chain, ObbShape* box, Vec3f* pos, Vec3f* local,
+    Vec3f* ext, float radius)
 {
     *local = MulRows(*pos - *box->pos, *box->rot);
     *ext = box->box.hi * chain->constraintScale;
@@ -537,8 +514,8 @@ extern "C" void DynamicBoneChain__PointToBoxSpace(DynamicBoneChain* chain, ObbSh
 }
 
 // The same for link i, with the middle and the half of the segment that starts at the node before it (lbl_803D575C).
-extern "C" void DynamicBoneChain__SegmentToBoxSpace(DynamicBoneChain* chain, ObbShape* box, int i, Vec3f* local, Vec3f* center, Vec3f* half,
-    Vec3f* ext)
+extern "C" void DynamicBoneChain__SegmentToBoxSpace(DynamicBoneChain* chain, ObbShape* box, int i, Vec3f* local,
+    Vec3f* center, Vec3f* half, Vec3f* ext)
 {
     *local = MulRows(chain->links[i].pos - *box->pos, *box->rot);
     *center = (lbl_803D575C + *local) * 0.5f;
@@ -550,9 +527,9 @@ extern "C" void DynamicBoneChain__SegmentToBoxSpace(DynamicBoneChain* chain, Obb
 // True when p is inside a box of half size ext.
 extern "C" int DynamicBoneChain__IsInsideBox(DynamicBoneChain* chain, Vec3f* p, Vec3f* ext)
 {
-    int r = 0;
-    if (p->x > -ext->x && p->y > -ext->y && p->z > -ext->z && p->x < ext->x && p->y < ext->y) r = p->z < ext->z;
-    return r;
+    int inside = 0;
+    if (p->x > -ext->x && p->y > -ext->y && p->z > -ext->z && p->x < ext->x && p->y < ext->y) inside = p->z < ext->z;
+    return inside;
 }
 
 // The side of the box that is nearest to p: 0 to 2 for -x, -y and -z, 3 to 5 for +x, +y and +z.
@@ -583,7 +560,8 @@ extern "C" int DynamicBoneChain__NearestBoxSide(DynamicBoneChain* chain, Vec3f* 
 }
 
 // Moves a point in the space of the box onto a side of it (see DynamicBoneChain__NearestBoxSide); pos gets its place in the world.
-extern "C" void DynamicBoneChain__MoveToBoxSide(DynamicBoneChain* chain, int side, ObbShape* box, Vec3f* local, Vec3f* ext, Vec3f* pos)
+extern "C" void DynamicBoneChain__MoveToBoxSide(DynamicBoneChain* chain, int side, ObbShape* box, Vec3f* local, Vec3f* ext,
+    Vec3f* pos)
 {
     switch (side) {
     case 0: local->x = -ext->x; break;
@@ -748,14 +726,15 @@ extern "C" void DynamicBoneChain__DebugDraw(DynamicBoneChain* chain, int color, 
         int drawn = 0;
         if (IsHeld(chain, i - 1)) {
             if (!IsHeld(chain, i) && (i == chain->count - 1 || IsHeld(chain, i + 1))) {
-                DebugDraw__Sphere_801BDB9C(&chain->links[i].pos, color % 7, chain->constraintScale * chain->scale * chain->nodes[i].radius);
+                DebugDraw__Sphere_801BDB9C(&chain->links[i].pos, color % 7,
+                    chain->constraintScale * chain->scale * chain->nodes[i].radius);
                 drawn = 1;
             }
         } else if (!IsHeld(chain, i)) {
-            DrawCylinder(&chain->links[i - 1].pos, &chain->links[i].pos, c,
+            DebugDraw__Cylinder(chain->links[i - 1].pos, chain->links[i].pos, c,
                 chain->scale * chain->constraintScale * chain->nodes[i].radius);
             float outer = chain->constraintScale * 1.414f;
-            DrawCylinder(&chain->links[i - 1].pos, &chain->links[i].pos, c + 8, chain->scale * outer * chain->nodes[i].radius);
+            DebugDraw__Cylinder(chain->links[i - 1].pos, chain->links[i].pos, c + 8, chain->scale * outer * chain->nodes[i].radius);
             drawn = 1;
         }
         if (lines) {
@@ -768,15 +747,15 @@ extern "C" void DynamicBoneChain__DebugDraw(DynamicBoneChain* chain, int color, 
     }
 }
 
-// Places the box of the chain: m is its frame on the bone, or in the world without one.
-extern "C" void DynamicBoneChain__SetRootTransform(DynamicBoneChain* chain, Bone* bone, Mtx44* m)
+// Places the box of the chain: frame is its place on the bone, or in the world without one.
+extern "C" void DynamicBoneChain__SetRootTransform(DynamicBoneChain* chain, Bone* bone, const Mtx44* frame)
 {
     chain->boxBone = bone;
     if (bone) {
-        chain->boxLocal = *m;
+        chain->boxLocal = *frame;
     } else {
-        chain->box = *m;
-        Matrix__InvertOrthonormal(m, &chain->boxInverse);
+        chain->box = *frame;
+        Matrix__InvertOrthonormal(frame, &chain->boxInverse);
     }
 }
 
@@ -810,7 +789,7 @@ extern "C" void DynamicBoneChain__SetPositions(DynamicBoneChain* chain, Vec3f* p
 
 // Makes the chain of the bones "<name>1", "<name>2", ... of an instance. world defaults to the matrix of the instance.
 // Returns 0 and leaves the chain empty when that fails.
-extern "C" int BoneChain__BindNumberedBones(BoneChain* chain, Instance* inst, char* name, Mtx44* world)
+extern "C" int BoneChain__BindNumberedBones(BoneChain* chain, Instance* inst, const char* name, const Mtx44* world)
 {
     if (BoneChain__SetName(chain, name)) {
         // A bone name has at most 16 characters, which limits the number.

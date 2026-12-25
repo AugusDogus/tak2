@@ -55,13 +55,13 @@ int Script__RestoreVariableFromStack(ts_Actor* ts, int thread, S32** pc) {
 
 int AnimScript__OpSetAnimRate(ts_Actor* ts, int thread, S32** pc) {
     float rate = PopOrReadFloat(ts->threads[thread], pc);
-    AnimPlayer__SetRate((char*)&ts->players[0], rate);
+    AnimPlayer__SetRate(&ts->players[0], rate);
     return 0;
 }
 
 int AnimScript__OpSetSecondaryAnimRate(ts_Actor* ts, int thread, S32** pc) {
     float rate = PopOrReadFloat(ts->threads[thread], pc);
-    AnimPlayer__SetRate((char*)&ts->players[1], rate);
+    AnimPlayer__SetRate(&ts->players[1], rate);
     return 0;
 }
 

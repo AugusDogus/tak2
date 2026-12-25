@@ -1,5 +1,4 @@
 // The pose of a skeleton while it is put together: one channel for each bone group, holding what moves the group.
-#define OWNS_802AF964
 #include "game/functions.h"
 #include "game/animation.h"
 #include "game/model.h"
@@ -7,27 +6,7 @@
 // Ticks over which a channel blends into a new movement.
 enum { kChannelBlendTicks = 20 };
 
-// AnimPoseChannel::flags
-enum {
-    kChannelChanged = 0x1,          // still blending into a new movement
-    kChannelApply = 0x2,
-    kChannelFirst = 0x4             // kChannelApply was not set the last time
-};
-
-// More flags of an AnimPlayer.
-enum {
-    kAnimChannelBlend = 0x8,        // the blend was started by the channel or the mixer
-    kAnimNoChannelBlend = 0x20,
-    kAnimFirst = 0x8000             // copy of kChannelFirst
-};
-
 extern "C" {
-void AnimPose__ResetAllChannels(AnimPose* pose);
-void AnimPose__ResetChannels(AnimPose* pose, unsigned groupMask, int blendTicks);
-void AnimPlayer__Advance(AnimPlayer* player, int ticks);
-short Animation__ApplyRate(AnimPlayer* player, int ticks);
-void Instance__ApplyAnimation(Animation* animation, Skeleton* skeleton, int time, int group, unsigned flags);
-void Instance__BlendAnimation(Animation* animation, Skeleton* skeleton, int time, int num, int den, unsigned flags, int group);
 
 AnimPose* AnimPose__Create(Skeleton* skeleton) {
     AnimPose* pose = (AnimPose*)MemAlloc(sizeof(AnimPose), 8);
@@ -53,7 +32,7 @@ void AnimPose__Apply(AnimPose* pose) {
     for (unsigned i = 0; i < pose->channelCount; i++) {
         if (channels[i].func) {
             if (channels[i].flags & kChannelChanged) {
-                if (!(channels[i].state.flags & (kAnimBlending | kAnimNoChannelBlend))) {
+                if (!(channels[i].state.flags & (kAnimBlending | kAnimNoBlend))) {
                     if (channels[i].blendLeft <= 0) {
                         channels[i].flags &= ~kChannelChanged;
                         channels[i].state.flags &= ~(kAnimBlending | kAnimChannelBlend);
@@ -69,7 +48,7 @@ void AnimPose__Apply(AnimPose* pose) {
             if (channels[i].flags & kChannelApply) {
                 if (channels[i].flags & kChannelFirst) channels[i].state.flags |= kAnimFirst;
                 else channels[i].state.flags &= ~kAnimFirst;
-                channels[i].Func()(channels[i].arg, pose->skeleton, (U8)i, &channels[i].state, channels[i].ticks);
+                channels[i].func(channels[i].arg, pose->skeleton, (U8)i, &channels[i].state, channels[i].ticks);
                 moved = 1;
             }
             if (channels[i].player && !channels[i].Changed()) *channels[i].player = channels[i].state;
@@ -101,11 +80,11 @@ void AnimPose__SetChannels(AnimPose* pose, unsigned groupMask, AnimGroupFunc fun
     unsigned bit = 1;
     for (unsigned i = 0; i < pose->channelCount; i++, bit <<= 1) {
         if ((bit & groupMask) && (!channels[i].func || channels[i].priority >= priority)) {
-            if (channels[i].func != (void*)func || channels[i].player != player) {
+            if (channels[i].func != func || channels[i].player != player) {
                 channels[i].flags = kChannelChanged;
                 channels[i].blendLeft = kChannelBlendTicks;
             }
-            channels[i].func = (void*)func;
+            channels[i].func = func;
             channels[i].arg = arg;
             channels[i].priority = priority;
             channels[i].player = player;

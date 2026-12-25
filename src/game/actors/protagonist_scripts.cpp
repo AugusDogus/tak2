@@ -70,7 +70,7 @@ void Protagonist__CreateAttacher(ts_Actor* ts, int thread)
     char* boneName = ts_PopString(ts, thread, &boneOwned);
     CActor* actor = ts->actorInfo.actor;
     Skeleton__FindBoneByName(actor->ts->skeleton, &bone, boneName);
-    int id = Attacher__AttachEmitterToBone(emitter, (char*)actor, bone, 0.0f, along);
+    int id = Attacher__AttachEmitterToBone(emitter, actor, bone, 0.0f, along);
     ts_PushInt(ts, thread, id);
     if (emitterOwned && emitter) delete[] emitter;
     if (boneOwned && boneName) delete[] boneName;
@@ -100,7 +100,7 @@ void Protagonist__CreateModelAttacher(ts_Actor* ts, int thread)
 void Protagonist__DestroyAttacher(ts_Actor* ts, int thread)
 {
     int id = ts_PopInt(ts, thread);
-    if (id) Attacher__FreeById((void*)id);
+    if (id) Attacher__FreeById(id);
 }
 
 // Switches all attachers of an actor on or off.

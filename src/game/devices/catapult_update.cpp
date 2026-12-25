@@ -65,7 +65,7 @@ static inline U8 State(const Wheel& wheel) { return wheel.state; }
 static inline int Surface(const Wheel& wheel) { return wheel.material; }
 static inline CActor* Ground(const Wheel& wheel) { return (CActor*)(CStageEntity*)wheel.hitActor; }
 static inline const Mat33& MountRotation(const Wheel& wheel) { return wheel.mountRot; }
-static inline void* Dust(const Wheel& wheel) { return (void*)wheel.dust; }
+static inline void* GroundEmitter(const Wheel& wheel) { return (void*)wheel.groundEmitter; }
 static inline int IsAnimating(const CCatapult* self) { return self->ts->scriptFlags & kScriptPlaying; }
 static inline void LoadWeapon(CCatapult* self, int type)
 {
@@ -309,9 +309,9 @@ void CCatapult::Protagonist_v27(F32 dt)
             if (Wheel__ProbeGround(&axles[i].side[j].wheel)) {
                 CCatapult__AddGroundWheel(this, Ground(axles[i].side[j].wheel));
                 normals += axles[i].side[j].wheel.HitNormal();
-                if (Dust(axles[i].side[j].wheel)) Emitter__Activate((U32)Dust(axles[i].side[j].wheel));
+                if (GroundEmitter(axles[i].side[j].wheel)) Emitter__Activate((U32)GroundEmitter(axles[i].side[j].wheel));
             } else {
-                if (Dust(axles[i].side[j].wheel)) Emitter__Deactivate((U32)Dust(axles[i].side[j].wheel));
+                if (GroundEmitter(axles[i].side[j].wheel)) Emitter__Deactivate((U32)GroundEmitter(axles[i].side[j].wheel));
             }
         }
     }

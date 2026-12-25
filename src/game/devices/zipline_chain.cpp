@@ -30,17 +30,12 @@ static inline float Fabs(float x) { return __builtin_fabs(x); }
 static inline void SubY(Vec3f& v, float d) { v.y -= d; }
 static inline float Heading(const Vec3f& from, const Vec3f& to) { return Atan2(to.x - from.x, to.z - from.z); }
 static inline ChainLink* Link(ZiplineChain* self, int i) { return &self->links[i]; }
-static inline void Grow(Aabb& box, const Vec3f& p)
-{
-    box.lo = Min(p, box.lo);
-    box.hi = Max(p, box.hi);
-}
 // Box around the links.
 static inline void BoundLinks(ZiplineChain* self)
 {
-    self->lo = self->links[0].pos;
-    self->hi = self->links[0].pos;
-    for (int i = 1; i < self->count; i++) Grow(*(Aabb*)&self->lo, self->links[i].pos);
+    self->bounds.lo = self->links[0].pos;
+    self->bounds.hi = self->links[0].pos;
+    for (int i = 1; i < self->count; i++) self->Grow(self->links[i].pos);
 }
 // The point of the straight line through a and b that is nearest to p.
 static inline Vec3f ClosestOnLine(const Vec3f& a, const Vec3f& b, const Vec3f& p)
@@ -148,36 +143,36 @@ int ZiplineChain__Init(ZiplineChain* self, Instance* model, const char* name, co
 // last bone keeps its length. Then makes the effect at the transfer point.
 void ZiplineChain__Hang(ZiplineChain* self, const Vec3f* from, const Vec3f* to)
 {
-    self->start = *from;
-    self->end = *to;
-    if (self->end.x == kNoSetting) {
-        self->end = self->start;
-        self->end.x += 10.0f;
-        SubY(self->end, 3.0f);
+    self->line.a = *from;
+    self->line.b = *to;
+    if (self->line.b.x == kNoSetting) {
+        self->line.b = self->line.a;
+        self->line.b.x += 10.0f;
+        SubY(self->line.b, 3.0f);
     }
     int i;
     int last = self->count - 1;
     float lastLength = self->links[last].bone->def->length;
-    Vec3f step = self->end - self->start;
+    Vec3f step = self->line.b - self->line.a;
     Vec3f lastBone = step;
     lastBone.Normalize();
     lastBone *= lastLength;
     step -= lastBone;
     step *= 1.0f / (float)(self->count - 2);
-    Vec3f p = self->start;
+    Vec3f p = self->line.a;
     for (i = 0; i < self->count - 1; i++) {
         Link(self, i)->pos = p;
         p += step;
     }
-    Link(self, self->count - 1)->pos = self->end;
+    Link(self, self->count - 1)->pos = self->line.b;
     BoundLinks(self);
     self->rest = new Vec3f[self->count];
     for (i = 0; i < self->count; i++) self->rest[i] = Link(self, i)->pos;
-    self->length = (self->end - self->start).Ref().Length();
-    self->yaw = Heading(self->start, self->end);
+    self->length = (self->line.b - self->line.a).Ref().Length();
+    self->yaw = Heading(self->line.a, self->line.b);
     if (self->transferPoint < 0.0f || self->transferPoint > 1.0f) self->transferPoint = 0.0f;
     if (self->transferPoint != 0.0f) {
-        self->transferPos = self->start + (self->end - self->start) * self->transferPoint;
+        self->transferPos = self->line.a + (self->line.b - self->line.a) * self->transferPoint;
         self->indicator = CreateEmitter("ZipLineIndicator", &self->transferPos, 0, 0, 0, 0, 0, 0, -1);
     }
 }
@@ -185,8 +180,8 @@ void ZiplineChain__Hang(ZiplineChain* self, const Vec3f* from, const Vec3f* to)
 // Hangs a load on the rope, at the place nearest to a point.
 void ZiplineChain__AttachLoad(ZiplineChain* self, const Vec3f* point, float mass)
 {
-    Vec3f nearest = ClosestOnLine(self->start, self->end, *point);
-    self->loadPos = (nearest - self->start).Length() / self->length;
+    Vec3f nearest = ClosestOnLine(self->line.a, self->line.b, *point);
+    self->loadPos = (nearest - self->line.a).Length() / self->length;
     self->loadPos = Max(self->loadPos, 0.0f);
     self->loadPos = Min(self->loadPos, 1.0f);
     self->loaded = 1;
@@ -206,7 +201,7 @@ void ZiplineChain__MoveLoad(ZiplineChain* self, float distance)
 void ZiplineChain__Pull(ZiplineChain* self, const Vec3f* from)
 {
     if (self->loadMass != 0.0f) return;
-    Vec3f d = self->start - *from;
+    Vec3f d = self->line.a - *from;
     Vec3f side(1.0f, 0.0f, 0.0f);
     Mtx33 turn;
     turn.SetRotY(self->yaw);
@@ -271,7 +266,7 @@ Vec3f* ZiplineChain__GetLoadPoint(ZiplineChain* self) { return ZiplineChain__Get
 Vec3f* ZiplineChain__ClosestPoint(ZiplineChain* self, const Vec3f* point)
 {
     if (!lbl_80405B9C) lbl_80405B9C = 1;
-    lbl_803BF764 = ClosestOnLine(self->start, self->end, *point);
+    lbl_803BF764 = ClosestOnLine(self->line.a, self->line.b, *point);
     return &lbl_803BF764;
 }
 

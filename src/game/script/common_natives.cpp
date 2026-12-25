@@ -175,7 +175,7 @@ void GetOtherActorActionFlags(ts_Actor* ts, int thread) {
 // Frame of the animation on the first player.
 void GetOtherActorFrame(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 0);
-    ts_PushInt(ts, thread, AnimPlayer__GetFrame((char*)&actor->ts->players[0]));
+    ts_PushInt(ts, thread, AnimPlayer__GetFrame(&actor->ts->players[0]));
 }
 
 // The actor's forward direction with the given length.

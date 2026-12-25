@@ -91,13 +91,25 @@ public:
 };
 SIZE_CHECK(WheelParticleRecord, 0x30);
 
+// Wheel::state and TireForce::state. The tyre force models set the lower values, for a loaded wheel on the ground.
+enum {
+    kTireSliding = 1,           // bit that is set in the models in which the tyre slides
+    kWheelLoaded = 4,           // the hit point follows the ground
+    kTireHolds = 4,             // held by the brake, no sliding
+    kTireLockedSlide = 5,       // held by the brake, slides over the ground
+    kTireRolls = 6,
+    kTireSpinSlide = 7,         // turns and slides
+    kWheelInAir = 8,            // the tyre carries nothing; with kWheelLoaded the ground is in reach
+    kTireNoSlip = 0x10          // added to kTireSpinSlide when there is no direction to slide in
+};
+
 // Result of one of the four tyre force models, in the contact frame of the wheel (descriptive name).
 struct TireForce {
     Vec3f grip;         // new offset of the grip point
     Vec3f force;        // 0x0C force on the body, in the frame of the wheel's mount
     Vec3f contactForce; // 0x18 the same force in the contact frame
     F32 spinSpeed;      // 0x24
-    U8 state;           // 0x28 see Wheel::state
+    U8 state;           // 0x28 kTire values
 };
 SIZE_CHECK(TireForce, 0x2C);
 
@@ -128,8 +140,8 @@ struct Wheel {
     F32 staticBrakeTorqueRange; // 0x38 maximum minus minimum
     F32 dynamicBrakeRatio;      // 0x3C dynamic by static torque
     F32 spinSlideClamp;         // 0x40 highest rim speed of the slide model, none if negative
-    U8 state;                   // 0x44 bit 2: spring loaded, bit 3: in the air, bits 0 and 1: tyre force model
-    GP(CRigidBody) body;           // 0x48
+    U8 state;                   // 0x44 kWheel and kTire values
+    GP(CRigidBody) body;        // 0x48
     Vec3f mount;                // 0x4C on the body
     Mat33 mountRot;             // 0x58 on the body
     Vec3f grip;                 // 0x7C point of the ground the tyre holds on to, world space
@@ -141,11 +153,11 @@ struct Wheel {
     S32 unk_0A4;                // 0xA4 set: the static and locked models accept any engine torque
     S32 unk_0A8;                // 0xA8 set: the rolling model accepts any force
     S32 unk_0AC;                // 0xAC set: both
-    Vec3f force;                // 0xB0 force on the body, world space
-    GP(ActorInterface) ground;     // 0xBC what the grip point belongs to
-    GP(CStageEntity) groundActor;           // 0xC0
+    Vec3f force;                // 0xB0 force on the body, in the space of the body
+    GP(ActorInterface) ground;  // 0xBC what the grip point belongs to
+    GP(CStageEntity) groundActor; // 0xC0
     GP(ActorInterface) hitGround;  // 0xC4 what the probe hit
-    GP(CStageEntity) hitActor;             // 0xC8
+    GP(CStageEntity) hitActor;  // 0xC8
     Vec3f hitVel;               // 0xCC velocity of the ground at hitPos
     Vec3f hitPos;               // 0xD8 world space
     Vec3f hitNormal;            // 0xE4
@@ -169,15 +181,17 @@ struct Wheel {
     Vec3f damping;              // 0x1BC contact frame
     F32 rollSpeed;              // 0x1C8 spin speed of a wheel that rolls without sliding
     char unk_1CC[0x60];
-    GP(TireTrack) track;           // 0x22C
-    U32 dust;                      // 0x230, id of an Emitter
-    U32 unk_234;                   // 0x234, id of an Emitter
-    U32 unk_238;                   // 0x238, id of an Emitter
+    GP(TireTrack) track;        // 0x22C
+    // Ids of Emitters at the hit point.
+    U32 groundEmitter;          // 0x230 runs on any ground; the catapult has none
+    U32 dirtDust;               // 0x234
+    U32 grassSpray;             // 0x238 also on snow and ice
     S32 unk_23C;                // 0x23C
     WheelHistory history[100];  // 0x240
     S32 material;               // 0x880 surface id under the wheel, -1 in the air
     Mat33 boneRot;              // 0x884 inverse frame of the wheel's bone
 
+    Wheel();                    // at the origin of the body, unit stiffness and damping, brakes released
     ~Wheel() asm("Wheel__dtor");
     float Radius() const { return radius; }
     float Length() const { return length; }

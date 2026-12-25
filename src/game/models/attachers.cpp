@@ -1,5 +1,4 @@
 // Attachers: models, particle emitters, winds and actors that are kept at a place on a bone of another actor.
-#define OWNS_80284100
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/collision.h"
@@ -9,12 +8,6 @@
 #include "game/offset.h"
 #include "game/script.h"
 
-// The two halves of Attacher::id.
-struct AttacherId {
-    U16 index;
-    U16 serial;
-};
-
 // The lights of an instance, set up by their constructor.
 struct NewLightSet : LightSet {
     NewLightSet() asm("LightSet__Construct");
@@ -23,21 +16,14 @@ struct NewLightSet : LightSet {
 extern "C" {
 extern char lbl_80344EA0[];             // vtable of PooledObject
 extern char lbl_8037FE18[];             // vtable of RayObbPair
-// kRaySideMask and kRayModeMask, not const here: the order of the loads depends on it, and one is read again after a call.
+// kRaySideMask and kRayModeMask. Not const here, because Attacher__PlaceAtHit reads one of them again after a call.
 extern U32 raySideMask asm("lbl_80406FD4");
 extern U32 rayModeMask asm("lbl_80406FD8");
 
-U32 CreateEmitter(const char* effect, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-Vec3f GetBoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
-
-void Attacher__FreeAll();
-int Attacher__PlaceAtHit(CProtagonist* actor, const Vec3f* start, const Vec3f* dir, Attacher* self);
-int Attacher__PlaceOnBone(CActor* actor, Bone* bone, float t, Attacher* self);
-void Attacher__Free(Attacher* self);
-void Attacher__SetEnabled(U32 id, int enable);
+U32 CreateEmitter(const char* effect, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int)
+    asm("ParticleEmitter__Create");
+Vec3f GetBoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartPos");   // without the third argument of the shared declaration
 }
-
-static inline AttacherId* IdParts(Attacher* self) { return (AttacherId*)&self->id; }
 
 // Mtx44::SetEulerZXY; that one stands before Mul in its class, so its products would not be inlined.
 static inline void SetEulerZXY(Mtx44& m, const Vec3f& a)
@@ -56,7 +42,7 @@ static inline void SetEulerZXY(Mtx44& m, const Vec3f& a)
 
 static inline void SetRecords(AttacherMgr& mgr, Attacher* records) { mgr.records = records; }
 
-// Instance::UpdateBounds with the distance passed on as a double, which the code of Attacher__AttachActorToBone needs.
+// Instance::UpdateBounds with the distance passed on as a double, which Attacher__AttachActorToBone needs.
 static inline Model* Lod(Instance* inst, double distance)
 {
     if (!(inst->flags & kInstanceLods)) return inst->model;
@@ -183,9 +169,9 @@ Attacher* Attacher__Alloc()
     AttacherMgr* mgr = &lbl_803D61E8;
     if (!mgr->free.head) return 0;
     Attacher* self = (Attacher*)SList__PopFront(&mgr->free);
-    IdParts(self)->index = self - mgr->records;
-    IdParts(self)->serial = mgr->serial++;
-    if (self->id == 0) IdParts(self)->serial = mgr->serial++;    // 0 means no attacher
+    self->idParts.index = self - mgr->records;
+    self->idParts.serial = mgr->serial++;
+    if (self->id == 0) self->idParts.serial = mgr->serial++;    // 0 means no attacher
     SList__PushFront(&mgr->used, self);
     self->flags = 0;
     return self;
@@ -304,8 +290,8 @@ U32 Attacher__AttachModelToBone(Model* model, CActor* actor, Bone* bone, float t
     self->instance->inst.model = model;
     self->instance->inst.radius = model->radius;
     self->instance->inst.mtx.SetTranslate(self->pos);
-    if (self->instance->inst.model->flags & 0x100) self->instance->inst.lightMask = actor->ts->lightMask;
-    else self->instance->inst.lightMask = 0x11;
+    if (self->instance->inst.model->flags & kModelLit) self->instance->inst.lightMask = actor->ts->lightMask;
+    else self->instance->inst.lightMask = 0x10 | kLightMask_Lit;
     self->instance->inst.lights = new NewLightSet;
     self->instance->inst.UpdateBounds();
     SceneMgr__AttachInstance(&self->instance->inst, 0, 0);

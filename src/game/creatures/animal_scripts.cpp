@@ -245,20 +245,20 @@ void Animal__InitHeadControl(ts_Actor* ts, int thread)
 {
     CSimple* self = Self(ts);
     int handle = 0;
-    AnimMixer__AddAnimation(self->ts->mixer, (void*)Animal__UpdateHeadControl, (int)self, 3, 8, 0, &handle);
+    AnimMixer__AddAnimation(self->ts->mixer, (AnimGroupFunc)Animal__UpdateHeadControl, (int)self, 3, 8, 0, (GP(AnimMixerEntry)*)&handle);
     self->ts->scriptFlags &= ~kHeadControl;
     switch (self->actorType) {
     case ACTOR_FROG:
         CActor__GetBoneMatrix(self, "head", &frogHead);
         CActor__GetBoneMatrix(self, "spine3", &frogSpine);
-        Bone__GetParentSpaceMatrix(CActor__GetBoneById(self, frogHead), &frogRest);
+        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, frogHead), &frogRest);
         frogTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
         frogFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
         break;
     case ACTOR_SKUNK:
         CActor__GetBoneMatrix(self, "head", &skunkHead);
         CActor__GetBoneMatrix(self, "spine1", &skunkSpine);
-        Bone__GetParentSpaceMatrix(CActor__GetBoneById(self, skunkHead), &skunkRest);
+        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, skunkHead), &skunkRest);
         skunkTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
         skunkFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
         skunkLastYaw = ts_GetVarIndex(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
@@ -266,7 +266,7 @@ void Animal__InitHeadControl(ts_Actor* ts, int thread)
     case ACTOR_BOAR:
         CActor__GetBoneMatrix(self, "head", &boarHead);
         CActor__GetBoneMatrix(self, "spine1", &boarSpine);
-        Bone__GetParentSpaceMatrix(CActor__GetBoneById(self, boarHead), &boarRest);
+        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, boarHead), &boarRest);
         boarTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
         boarFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
         boarLastYaw = ts_GetVarIndex(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
@@ -274,7 +274,7 @@ void Animal__InitHeadControl(ts_Actor* ts, int thread)
     case ACTOR_BEAR:
         CActor__GetBoneMatrix(self, "head", &bearHead);
         CActor__GetBoneMatrix(self, "spine4", &bearSpine);
-        Bone__GetParentSpaceMatrix(CActor__GetBoneById(self, bearHead), &bearRest);
+        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, bearHead), &bearRest);
         bearTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
         bearFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
         bearLastYaw = ts_GetVarIndex(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
@@ -282,7 +282,7 @@ void Animal__InitHeadControl(ts_Actor* ts, int thread)
     case ACTOR_BEAVER:
         CActor__GetBoneMatrix(self, "head", &beaverHead);
         CActor__GetBoneMatrix(self, "spine4", &beaverSpine);
-        Bone__GetParentSpaceMatrix(CActor__GetBoneById(self, beaverHead), &beaverRest);
+        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, beaverHead), &beaverRest);
         beaverTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
         beaverFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
         beaverLastYaw = ts_GetVarIndex(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
@@ -290,7 +290,7 @@ void Animal__InitHeadControl(ts_Actor* ts, int thread)
     case ACTOR_GATOR:
         CActor__GetBoneMatrix(self, "head", &gatorHead);
         CActor__GetBoneMatrix(self, "neck", &gatorNeck);
-        Bone__GetParentSpaceMatrix(CActor__GetBoneById(self, gatorHead), &gatorRest);
+        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, gatorHead), &gatorRest);
         gatorTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
         gatorFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
         break;
@@ -463,7 +463,7 @@ void Animal__UpdateHeadControl(CSimple* self)
     Mtx44 turn;
     turn.SetRotZ(yaw);
     turn.RotateX(pitch);
-    void* bone = CActor__GetBoneById(self, head);
+    Bone* bone = (Bone*)CActor__GetBoneById(self, head);
     Mtx44 place;
     place.Mul(turn, *rest);
     Bone__SetParentSpaceMatrix(bone, &place);

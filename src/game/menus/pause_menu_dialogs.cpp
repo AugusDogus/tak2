@@ -556,7 +556,7 @@ void PauseMenu::OnResult(int id) {
         CEventDispatcher__Send((char*)&gEvents, 0xFFFF0000 | 0x8C, 0, this, 0);
         player = gWorld->GetPlayer(0);
         player->headScaleRest = 1.0f;
-        BoneChainSet__ActivateAll((char*)player->chains);
+        BoneChainSet__ActivateAll(player->chains);
         pauseList.Transition(0.2f, 0);
         CloseMessage();
         messageOpen = 0;

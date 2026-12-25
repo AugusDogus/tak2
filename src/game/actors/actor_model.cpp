@@ -137,7 +137,7 @@ void CActor__GetBoneParentRotation(CActor* self, int bone, Mtx33* out)
 }
 
 // The matrix of a bone in model space.
-int CActor__GetBoneModelMatrix(CActor* self, int bone, Mtx44* out) { return Skeleton__GetBoneModelMatrix(self->ts->skeleton, bone, out); }
+void CActor__GetBoneModelMatrix(CActor* self, int bone, Mtx44* out) { Skeleton__GetBoneModelMatrix(self->ts->skeleton, bone, out); }
 
 // The rotation of a bone in model space.
 void CActor__GetBoneModelRotation(CActor* self, int bone, Mtx33* out)
@@ -453,7 +453,7 @@ void CActor__UpdateSecondaryModels(CActor* self, float dt)
 
 void CActor::Actor_v18()
 {
-    if (chains) BoneChainSet__SetupAll((char*)chains);
+    if (chains) BoneChainSet__SetupAll(chains);
 }
 
 extern "C" {
@@ -472,14 +472,14 @@ int CActor__GetChainBounds(CActor* self, Vec3f* lo, Vec3f* hi)
 void CActor__SetChainUpdateMode(CActor* self, int mode)
 {
     if (self->chains) SetChainUpdateMode(self->chains, mode);
-    if (self->secondaryModels) SecondaryModelSet__SetUpdateMode(self->secondaryModels, mode);
+    if (self->secondaryModels) SecondaryModelSet__SetUpdateMode(self->secondaryModels, (Colliders*)mode);
 }
 
 // Resets the bone chains and the secondary models. Returns nothing.
 int CActor__ResetChains(CActor* self)
 {
     if (self->chains) BoneChainSet__ResetAll(self->chains);
-    if (self->secondaryModels) SecondaryModelSet__Reset((char*)self->secondaryModels);
+    if (self->secondaryModels) SecondaryModelSet__Reset(self->secondaryModels);
 }
 
 int CActor__GetRecordSize(CActor* self) { return kActorRecordSize; }

@@ -1,6 +1,5 @@
 // ProtagonistNode, the place of an actor in a ProtagonistGroup with its attachments, and ProtagonistGroup, which splits the
 // moving actors into subgroups that can reach each other in the frame.
-#define OWNS_80242F34
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/collision.h"
@@ -9,73 +8,18 @@
 #include "game/pool.h"
 #include "game/rigid_body.h"
 
-// Chain of nodes while the subgroups are made, through ProtagonistNode::next and prev.
-struct NodeChain;
-
-extern "C" {
-extern char lbl_803811B0[], lbl_80381240[];     // vtables of ProtagonistGroup and ProtagonistNode
-
-ProtagonistNode* NewNode(ActorList* list, CActor* actor) asm("ActorList__Add");
-ProtagonistNode* First(NodeChain* chain) asm("ProtagonistSubgroupList__First");
-void OnNodeFreed(ProtagonistGroup* group, ProtagonistNode* node) asm("ProtagonistGroup__OnNodeFree");
-ProtagonistSubgroup* FindSmallestSubgroup(ProtagonistGroup* group) asm("ProtagonistGroup__FindSmallestSubgroup");
-
-int Attachment__SetParent(ProtagonistNode* self, CProtagonist* parent);
-void Attachment__CancelPending(ProtagonistNode* self);
-void Attachment__Commit(ProtagonistNode* self);
-void ProtagonistGroup__ResolveAttachments(ProtagonistGroup* self);
-void ProtagonistGroup__MarkPendingTree(ProtagonistGroup* self, CProtagonist* actor);
-void ProtagonistGroup__CancelRings(ProtagonistGroup* self, CProtagonist* actor);
-ProtagonistSubgroup* ProtagonistGroup__AddSubgroup(ProtagonistGroup* self);
-void ProtagonistGroup__RemoveSubgroup(ProtagonistGroup* self, ProtagonistSubgroup* subgroup);
-void ProtagonistGroup__RemoveAllSubgroups(ProtagonistGroup* self);
-void ProtagonistGroup__RemoveEmptySubgroups(ProtagonistGroup* self);
-int ProtagonistGroup__CollectTouching(ProtagonistGroup* self, ProtagonistNode* node, NodeChain* from, NodeChain* to);
-}
+extern "C" char lbl_803811B0[], lbl_80381240[];     // vtables of ProtagonistGroup and ProtagonistNode
 
 inline void* operator new(unsigned, void* p) { return p; }
 inline ProtagonistList::~ProtagonistList() {}
 
-// Values of ProtagonistNode::mark.
-enum { MARK_DONE = 0, MARK_HAS_PARENT = 1, MARK_NOT_VISITED = 2 };
-
-struct NodeChain {
-    GP(ProtagonistNode) head;
-    GP(ProtagonistNode) tail;
-
-    NodeChain() { head = 0; tail = 0; }
-    void Add(ProtagonistNode* n)
-    {
-        if (n) {
-            if (ProtagonistSubgroupList__IsEmpty(this)) {
-                tail = n;
-                head = n;
-                n->next = 0;
-                n->prev = 0;
-            } else {
-                n->next = 0;
-                n->prev = tail;
-                tail->next = n;
-                tail = n;
-            }
-        }
-    }
-    void Remove(ProtagonistNode* n)
-    {
-        if (n) {
-            if (head == n) head = n->next;
-            else n->prev->next = n->next;
-            if (tail == n) tail = n->prev;
-            else n->next->prev = n->prev;
-            n->prev = 0;
-            n->next = 0;
-        }
-    }
-    ~NodeChain() { while (First(this)) Remove(First(this)); }
-};
-
 static inline CProtagonist* ActorOf(ActorListNode* node) { return (CProtagonist*)(CActor*)node->actor; }
-static inline int HasAny(U32 a, U32 b) { int r = 1; if (!(a & b)) r = 0; return r; }
+static inline int HasAny(U32 bits, U32 mask)
+{
+    int any = 1;
+    if (!(bits & mask)) any = 0;
+    return any;
+}
 // Area that the actor can reach in this frame, set by Protagonist_v42.
 static inline const RectXZ& Reach(ProtagonistNode* node) { return *(const RectXZ*)ActorOf(node)->unk_174; }
 // Compares the centres of two areas along x (axis 0) or z (axis 1).
@@ -233,9 +177,9 @@ extern "C" void ProtagonistGroup__Add(ProtagonistGroup* self, CProtagonist* acto
     if (Contains(&self->others, actor)) return;
     if (Contains(&self->avatars, actor)) return;
     ProtagonistNode* node;
-    if (HasAny(actor->category.v, kLayer08000000.v)) node = NewNode(&self->avatars, actor);
-    else node = NewNode(&self->others, actor);
-    node->SetOnFree(OnNodeFreed, self);
+    if (HasAny(actor->category.v, kLayer08000000.v)) node = (ProtagonistNode*)ActorList__Add(&self->avatars, actor);
+    else node = (ProtagonistNode*)ActorList__Add(&self->others, actor);
+    node->SetOnFree(ProtagonistGroup__OnNodeFree, self);
     Insert(self->sweep, node);
     actor->groupNode = node;
 }
@@ -256,7 +200,7 @@ extern "C" void ProtagonistGroup__Remove(ProtagonistGroup* self, CProtagonist* a
 void ProtagonistGroup__ResolveAttachments(ProtagonistGroup* self)
 {
     ProtagonistNode* n;
-    for (n = self->sweep.head[0]; n; n = n->nextSorted[0]) n->mark = MARK_NOT_VISITED;
+    for (n = self->sweep.head[0]; n; n = n->nextSorted[0]) n->mark = kMarkNotVisited;
     for (n = self->sweep.head[0]; n; n = n->nextSorted[0])
         if (!n->pending.parent) ProtagonistGroup__MarkPendingTree(self, ActorOf(n));
     for (n = self->sweep.head[0]; n; n = n->nextSorted[0])
@@ -268,7 +212,7 @@ void ProtagonistGroup__ResolveAttachments(ProtagonistGroup* self)
 void ProtagonistGroup__MarkPendingTree(ProtagonistGroup* self, CProtagonist* actor)
 {
     ProtagonistNode* n = actor->groupNode;
-    n->mark = MARK_DONE;
+    n->mark = kMarkDone;
     if (n->pending.next) ProtagonistGroup__MarkPendingTree(self, n->pending.next);
     if (n->pending.child) ProtagonistGroup__MarkPendingTree(self, n->pending.child);
 }
@@ -321,30 +265,30 @@ extern "C" void ProtagonistGroup__MakeSubgroups(ProtagonistGroup* self, float dt
             }
         } while (!sorted);
     }
-    NodeChain roots;
+    ProtagonistQueue roots;
     for (n = self->sweep.head[0]; n; n = n->nextSorted[0]) {
         int collides = 0;
         if (HasAny(n->actor->includeMask.v, kLayer1FBFFFFF.v) || HasAny(n->actor->includeLacking.v, kLayer1FBFFFFF.v)) collides = 1;
         if (!collides && IsAlone(n)) {
-            n->mark = MARK_DONE;
+            n->mark = kMarkDone;
             LeaveSubgroup(self, n);
         } else {
             if (n->links.parent == 0) {
                 roots.Add(n);
-                n->mark = MARK_NOT_VISITED;
+                n->mark = kMarkNotVisited;
             } else {
-                n->mark = MARK_HAS_PARENT;
+                n->mark = kMarkHasParent;
             }
         }
     }
     while ((n = roots.head) != 0) {
-        NodeChain nodes;
+        ProtagonistQueue nodes;
         if (!ProtagonistGroup__CollectTouching(self, n, &roots, &nodes)) {
             LeaveSubgroup(self, n);
         } else {
             ProtagonistSubgroup* subgroup = ProtagonistGroup__FindMostUsedSubgroup(self, &nodes);
             if (!subgroup) subgroup = ProtagonistGroup__AddSubgroup(self);
-            if (!subgroup) subgroup = FindSmallestSubgroup(self);
+            if (!subgroup) subgroup = ProtagonistGroup__FindSmallestSubgroup(self);
             ProtagonistGroup__FillSubgroup(self, &nodes, subgroup);
         }
         ProtagonistGroup__RemoveEmptySubgroups(self);
@@ -400,12 +344,12 @@ void ProtagonistGroup__RemoveEmptySubgroups(ProtagonistGroup* self)
 // Each of the two wants to collide with the other.
 static inline int CanCollide(CProtagonist* a, CProtagonist* b)
 {
-    int r = 0;
+    int can = 0;
     if ((HasAny(a->includeMask.v, b->category.v) || HasAny(a->includeLacking.v, ~b->category.v)) &&
         !HasAny(a->excludeMask.v, b->category.v) && !HasAny(a->excludeLacking.v, ~b->category.v) &&
         (HasAny(b->includeMask.v, a->category.v) || HasAny(b->includeLacking.v, ~a->category.v)) &&
-        !HasAny(b->excludeMask.v, a->category.v) && !HasAny(b->excludeLacking.v, ~a->category.v)) r = 1;
-    return r;
+        !HasAny(b->excludeMask.v, a->category.v) && !HasAny(b->excludeLacking.v, ~a->category.v)) can = 1;
+    return can;
 }
 // Compares two areas on the other axis than the one that is walked.
 static inline int OverlapAcross(const RectXZ& a, const RectXZ& b, int axis)
@@ -419,33 +363,33 @@ static inline int ReachesAcross(ProtagonistNode* n, ProtagonistNode* other, int 
     return OverlapAcross(Reach(n), Reach(other), axis);
 }
 
-// Moves a node and all that it can touch, directly or through others, from one chain to the other. What is attached to the
-// actor counts as touched. An actor with a parent is in no chain, it only leads on to its next sibling.
+// Moves a node and all that it can touch, directly or through others, from one queue to the other. What is attached to the
+// actor counts as touched. An actor with a parent is in no queue, it only leads on to its next sibling.
 // Returns 0 if nothing else was found.
-int ProtagonistGroup__CollectTouching(ProtagonistGroup* self, ProtagonistNode* node, NodeChain* from, NodeChain* to)
+int ProtagonistGroup__CollectTouching(ProtagonistGroup* self, ProtagonistNode* node, ProtagonistQueue* from, ProtagonistQueue* to)
 {
 #define VISIT(n) { found = 1; ProtagonistGroup__CollectTouching(self, n, from, to); }
     int found = 0;
     ProtagonistNode* n;
-    if (node->mark != MARK_HAS_PARENT) {
+    if (node->mark != kMarkHasParent) {
         from->Remove(node);
         to->Add(node);
     } else {
         if (node->links.next) {
             n = node->links.next->groupNode;
             if (n->mark) {
-                node->mark = MARK_DONE;
+                node->mark = kMarkDone;
                 VISIT(n)
             }
         }
     }
-    node->mark = MARK_DONE;
+    node->mark = kMarkDone;
     if (node->links.child) {
         n = node->links.child->groupNode;
         if (n->mark) VISIT(n)
     }
     CProtagonist* actor = ActorOf(node);
-    // Each sorted list is left at the first area that lies beyond this one. (As for loops these give other code.)
+    // Each sorted list is left at the first area that lies beyond this one.
     n = node->nextSorted[0];
     if (n) do {
         if (Reach(node).maxX <= Reach(n).minX) break;

@@ -1,8 +1,5 @@
 // Small functions of the physics classes: forces of the bone chains, the default virtuals of CProtagonist, the node pools
 // of ProtagonistGroup and CActorMgr, the surfaces of the level geometry, and the tuning table of the bone chains.
-#define OWNS_80259768
-#include "port/types.h"
-#include "math/vec.h"
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/actor_mgr.h"
@@ -14,19 +11,15 @@
 #include "game/world.h"
 
 extern "C" {
-int sprintf(char*, const char*, ...);
-extern const S32 lbl_80407084;                      // 0: the contact is ignored
+extern const S32 lbl_80407084;
+#define kContactIgnored lbl_80407084    // 0
 extern char lbl_80373600[];                         // vtable of ActorInterface
-void DynamicBoneChain__ClearForces(DynamicBoneChain* self);
-void DynamicBoneChain__CollideAllWithBoxes(DynamicBoneChain* self, Colliders* colliders);
 
 // Each entry has a default and a range; the last argument is the event sent on a change, -1 for none.
 void BindFloat(TuningTable* table, F32* value, const char* name, float initial, float min, float max, int event)
     asm("CTuningSet__BindFloat");
 void BindVector(TuningTable* table, Vec3f* value, const char* name, float x, float y, float z, float minX, float minY, float minZ,
                 float maxX, float maxY, float maxZ, int event) asm("TuningTable__AddVector");
-// The file has the mass, the value is 1 / mass.
-void TuningTable_dtor(TuningTable* self, int flags) asm("TuningTable__Destroy");
 }
 
 inline void* operator new(unsigned, void* p) throw() { return p; }
@@ -55,7 +48,7 @@ void CProtagonist::Protagonist_v27(F32 dt) {}
 void CProtagonist::Protagonist_v28() {}
 int CProtagonist::Protagonist_v29(CActor* other) { return pushHint; }
 int CProtagonist::Protagonist_v30(CActor* other, Contact* contact, U32* mine, U32* theirs) { return 0; }
-int CProtagonist::Protagonist_v31(CActor* other, Contact* contact, int arg) { return lbl_80407084; }
+int CProtagonist::Protagonist_v31(CActor* other, Contact* contact, int arg) { return kContactIgnored; }
 int CProtagonist::Protagonist_v32(CActor* other, Contact* contact) { return 0; }
 void CProtagonist::Protagonist_v33(CActor* other, Contact* contact) {}
 int CProtagonist::Protagonist_v34() { return 0; }
@@ -68,9 +61,9 @@ CollisionVolumeSet* CProtagonist::Protagonist_v36() { return useVolumes ? volume
 void CProtagonist::Protagonist_v37(int use) { useVolumes = use; }
 void CProtagonist::Protagonist_v38() {}
 void CProtagonist::Protagonist_v39() {}
-void CProtagonist::Protagonist_v40(void* node) {}
+void CProtagonist::Protagonist_v40(void* parent) {}
 Vec3f* CProtagonist::Protagonist_v41() { return &vel; }
-void CProtagonist::Protagonist_v43(int arg) {}
+void CProtagonist::Protagonist_v43(int parent) {}
 void CProtagonist::Protagonist_v44() {}
 
 static inline void SetReach(F32* reach, float minX, float minZ, float maxX, float maxZ)
@@ -119,7 +112,7 @@ void ProtagonistGroup::ActorListOwner_v01(ActorListNode* node) { nodes.Free((Pro
 // Destructor.
 extern "C" void SurfaceMap__Destroy(SurfaceMap* self, int flags)
 {
-    OFF(void*, self, 0) = lbl_80373600;
+    OFF(char*, self, 0) = lbl_80373600;
     if (flags & 1) operator delete(self);
 }
 
@@ -165,19 +158,19 @@ extern "C" void CActorMgr__FreeNode(CActorMgr* self, ActorListNode* node) { self
 extern "C" void DynamicBoneChainParams__Destroy(DynamicBoneChainParams* self, int flags)
 {
     delete[] self->values.nodes;
-    TuningTable_dtor(self, flags);
+    TuningTable__Destroy((int)self, flags);
 }
 
 // The entries that belong to the whole chain. A macro, because the values are members of two classes.
-#define BIND_CHAIN(o)                                                                                                        \
-    BindFloat(this, &(o)->iterationRate, "IterationRate", 300.0f, 0.0f, 3000.0f, -1);                                        \
-    BindFloat(this, &(o)->globalDamping, "GlobalDamping", 0.97f, 0.0f, 1.0f, -1);                                            \
-    BindVector(this, &(o)->gravity, "Gravity", 0.0f, -9.81f, 0.0f, -50.0f, -50.0f, -50.0f, 50.0f, 50.0f, 50.0f, -1);         \
-    DataVarBool(this, &(o)->interactiveBox, "InteractiveBox", 0, -1);                                                           \
-    TuningTable__AddString(this, (o)->boxParent, "BoxParent", "", 16, -1);                                                               \
-    BindVector(this, &(o)->boxLocation, "BoxLocation", 0.0f, 0.0f, 0.0f, -0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f, -1);         \
+#define BIND_CHAIN(o)                                                                                                            \
+    BindFloat(this, &(o)->iterationRate, "IterationRate", 300.0f, 0.0f, 3000.0f, -1);                                            \
+    BindFloat(this, &(o)->globalDamping, "GlobalDamping", 0.97f, 0.0f, 1.0f, -1);                                                \
+    BindVector(this, &(o)->gravity, "Gravity", 0.0f, -9.81f, 0.0f, -50.0f, -50.0f, -50.0f, 50.0f, 50.0f, 50.0f, -1);             \
+    DataVarBool(this, &(o)->interactiveBox, "InteractiveBox", 0, -1);                                                            \
+    TuningTable__AddString(this, (o)->boxParent, "BoxParent", "", 16, -1);                                                       \
+    BindVector(this, &(o)->boxLocation, "BoxLocation", 0.0f, 0.0f, 0.0f, -0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f, -1);             \
     BindVector(this, &(o)->boxOrientation, "BoxOrientation", 0.0f, 0.0f, 0.0f, -1.58f, -1.58f, -1.58f, 1.58f, 1.58f, 1.58f, -1); \
-    BindVector(this, &(o)->boxSize, "BoxSize", 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.5f, -1);                    \
+    BindVector(this, &(o)->boxSize, "BoxSize", 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.5f, -1);                        \
     BindFloat(this, &(o)->constraintScale, "ConstraintScale", 1.0f, 0.0f, 2.0f, -1)
 
 // Binds the values of a chain, or without one those of the table itself, which then has no nodes.
@@ -192,6 +185,7 @@ void DynamicBoneChainParams::Register()
             if (chain->nodes[i].controlMask == 0) DataVarInt(this, &chain->nodes[i].controlMask, name, kChainGravity, 0, 31, -1);
             else DataVarInt(this, &chain->nodes[i].controlMask, name, chain->nodes[i].controlMask, 0, 31, -1);
             sprintf(name, "Mass%d", i);
+            // The file has the mass, the value is 1 / mass.
             DynamicBoneChainParams__RegisterRealVariable(this, &chain->nodes[i].invMass, name, 1.0f, 0.0f, 100.0f, -1);
             sprintf(name, "NaturalFrequency%d", i);
             BindFloat(this, &chain->nodes[i].naturalFrequency, name, 6.0f, 0.0f, 50.0f, -1);

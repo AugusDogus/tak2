@@ -96,9 +96,9 @@ void AnimScript__StartAnimation(ts_Actor* ts, int animation, int frame, unsigned
     AnimMixer__RemoveAnimation(ts->mixer, entry, 0x14);
     player->flags = (U16)flags;
     player->current = player->next;
-    if (player->flags & kAnimMirrored) groupMask &= Instance__RemapBoneMask(player->current->groupMask, (int*)ts->skeleton->mirrorGroups);
+    if (player->flags & kAnimMirrored) groupMask &= Instance__RemapBoneMask(player->current->groupMask, ts->skeleton->mirrorGroups);
     else groupMask &= player->current->groupMask;
-    AnimMixer__AddAnimation(ts->mixer, (void*)AnimPlayer__Apply, 0, priority, groupMask, player, entry);
+    AnimMixer__AddAnimation(ts->mixer, AnimPlayer__Apply, 0, priority, groupMask, player, entry);
 }
 
 // Stops the animation of player 0.
@@ -299,7 +299,7 @@ int AnimScript__OpWaitAnimFrame(ts_Actor* ts, int thread, S32** pc) {
     }
     AnimPlayer* player = &ts->players[0];
     unsigned frame = ((S32*)t->stack)[t->sp];
-    if (Animation__IsFinished(player) || (Animation__TryLoop(player) && (unsigned)AnimPlayer__GetFrame((char*)player) >= frame)) {
+    if (Animation__IsFinished(player) || (Animation__TryLoop(player) && (unsigned)AnimPlayer__GetFrame(player) >= frame)) {
         t->sp--;
         return 0;
     }

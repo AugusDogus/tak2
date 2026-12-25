@@ -288,10 +288,10 @@ DatabaseFile* Database__ParseFile(const char* name, int keepBuffer, DatabaseChun
         }
         switch (lbl_803D6DE0.chunk.type) {
         case kChunkModel20: case kChunkModel21: case kChunkModel27:
-            Database__LoadModel(data, &lbl_803D6DE0.chunk, &out, &size);
+            Database__LoadModel((Model*)data, &lbl_803D6DE0.chunk, (GP(void)*)&out, &size);
             break;
         case kChunkModels22: case kChunkModels23: case kChunkModels28:
-            Database__LoadModelTable(data, &lbl_803D6DE0.chunk, &out, &size);
+            Database__LoadModelTable((DatabaseTable*)data, &lbl_803D6DE0.chunk, (GP(void)*)&out, &size);
             break;
         case kChunkLodSets:
             Database__LoadChunk98(data, &lbl_803D6DE0.chunk, &out, &size);
@@ -348,13 +348,13 @@ DatabaseFile* Database__ParseFile(const char* name, int keepBuffer, DatabaseChun
             TextureMgr__RegisterTextureSet(data, &lbl_803D6DE0.chunk, &out, &size);
             break;
         case kChunkAnimations:
-            AnimationTable__LoadChunk(data, &lbl_803D6DE0.chunk, &out, &size);
+            AnimationTable__LoadChunk((AnimationTable*)data, &lbl_803D6DE0.chunk, (GP(AnimationTable)*)&out, &size);
             break;
         case 0x101:
-            Database__LoadChunk257(data, &lbl_803D6DE0.chunk, &out, &size);
+            Database__LoadChunk257((BoneMirrorTable*)data, &lbl_803D6DE0.chunk, (GP(void)*)&out, &size);
             break;
         case 0x103:
-            Database__LoadChunk259(data, &lbl_803D6DE0.chunk, &out, &size);
+            Database__LoadChunk259((U32*)data, &lbl_803D6DE0.chunk, (GP(void)*)&out, &size);
             break;
         case 0x25: case 0x26:
             Database__LoadScript(data, &lbl_803D6DE0.chunk, &out, &size);

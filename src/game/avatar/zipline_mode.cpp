@@ -93,7 +93,7 @@ AvatarState* AvatarModeZipline::Begin()
     unk_18 = 0.75f;
     AvatarModeZipline__MoveAlong(this, 0.0f);
     ZeroVec(avatar->angVel);
-    acceleration = Direction(zipline->chain.start, zipline->chain.end);
+    acceleration = Direction(zipline->chain.line.a, zipline->chain.line.b);
     acceleration.Normalize();
     acceleration *= 5.0f;
     flags &= ~ZIPLINE_FULL_SPEED;
@@ -101,7 +101,7 @@ AvatarState* AvatarModeZipline::Begin()
     if (zipline->level) {
         ZeroVec(acceleration);
         speed = 0.0f;
-        direction = Direction(zipline->chain.start, zipline->chain.end);
+        direction = Direction(zipline->chain.line.a, zipline->chain.line.b);
         direction.Normalize();
         direction *= 2.0f;
         ZeroVec(avatar->vel);
@@ -305,7 +305,7 @@ void AvatarZiplineState::Begin()
 {
     if (mode->zipline->level) CAvatar__StartAnimation(avatar, ANIM_ZIPLINE_LEVEL, 0, 0, 0, 1);
     else CAvatar__StartAnimation(avatar, ANIM_ZIPLINE_SLIDE, 0, 0, 0, 1);
-    AnimPlayer__SetRate((char*)&avatar->ts->players[0], 1.0f);
+    AnimPlayer__SetRate(&avatar->ts->players[0], 1.0f);
     CAvatar__SetInputMap(avatar, &inputs);
     unk_114 = 0;
     unk_118 = gTime.prevTime;

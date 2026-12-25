@@ -41,14 +41,13 @@ struct VertexDescList {
     }
 };
 
-struct Geometry;
 extern "C" {
 extern GDLObj* __GDCurrentDL;
 extern Color lbl_804058E8;               // white
 void Gfx__SetMaterialChannel(CGfxContext* context, int mode, Color* color);
 TevMaterial* TevMaterialCache__Get(CGfxContext* context, Material* material, int environment, int owner);
 void ProcModel__DrawWithTextureMatrices(ProcModel* self, const Mtx44* world, const Mtx44* view, const Mtx44* texture, int frame);
-void ProcGeometry__BuildDisplayList(Geometry* geometry, VertexBuffer* vertices, int mode);
+void ProcGeometry__BuildDisplayList(ProcGeometry* geometry, VertexBuffer* vertices, int mode);
 }
 
 inline void CGfxContext::Load(TevMaterial* t)
@@ -75,63 +74,31 @@ static inline void FreeLater(FrameMemory* m, void* p)
     }
 }
 
-// A strip as an element of an array.
-struct StripRun : ProcStrip {
-    StripRun() {}
-    StripRun(const StripRun& o)
-    {
-        first = o.first;
-        count = o.count;
+inline ProcGeometry::ProcGeometry() : strips(30), indices(100)
+{
+    displayList = 0;
+    for (int i = 0; i < 8; i++) {
+        materials[i] = 0;
+        textures[i] = 0;
     }
-};
+}
+inline ProcGeometry::~ProcGeometry()
+{
+    strips.Free();
+    indices.Free();
+    ProcModel__QueueFreeGeometry(this);
+}
 
-struct IndexArray : Array<U16> {
-    IndexArray(int n) : Array<U16>(n) {}
-    // Adds the indices of a strip and notes where they are.
-    void AddRun(ProcStrip& run, const U16* from, unsigned n)
-    {
-        run.first = count;
-        for (unsigned i = 0; i < n; i++) Add(from[i]);
-        run.count = n;
-    }
-};
-
-// ProcGeometry with its arrays.
-struct Geometry {
-    Array<StripRun> strips;
-    IndexArray indices;                  // 0x18
-    TevMaterial* materials[8];           // 0x30
-    S16 textures[8];                     // 0x50
-    U8 wrapS[8];                         // 0x60
-    U8 wrapT[8];                         // 0x68
-    U8 filter[8];                        // 0x70
-    U8 blend[8];                         // 0x78
-    void* displayList;                   // 0x80
-    S32 displayListSize;                 // 0x84
-
-    Geometry() : strips(30), indices(100)
-    {
-        displayList = 0;
-        for (int i = 0; i < 8; i++) {
-            materials[i] = 0;
-            textures[i] = 0;
-        }
-    }
-    ~Geometry()
-    {
-        strips.Free();
-        indices.Free();
-        ProcModel__QueueFreeGeometry(this);
-    }
-};
-SIZE_CHECK(Geometry, 0x88);
-OFFSET_CHECK(Geometry, materials, 0x30);
-OFFSET_CHECK(Geometry, displayList, 0x80);
-
-static inline Geometry* GetGeometry(ProcModel* m) { return (Geometry*)m->geometry; }
+// Adds the indices of a strip and notes where they are.
+static inline void AddRun(Array<U16>& all, ProcStrip& run, const U16* from, unsigned n)
+{
+    run.first = all.count;
+    for (unsigned i = 0; i < n; i++) all.Add(from[i]);
+    run.count = n;
+}
 
 // The display list has to be built again.
-static inline void DropDisplayList(Geometry* g)
+static inline void DropDisplayList(ProcGeometry* g)
 {
     if (g->displayList) {
         FreeLater(lbl_8040586C, g->displayList);
@@ -143,22 +110,22 @@ ProcModel::ProcModel()
 {
     geometry = 0;
     vertices = 0;
-    unk_04 = 0;
+    textures = 0;
     unk_08 = 0;
     layerCount = -1;
 }
 
 ProcModel::~ProcModel()
 {
-    delete (Geometry*)geometry;
+    delete geometry;
 }
 
 // Allocates empty strips and layers. mode 1: triangle fans instead of strips.
 extern "C" int ProcModel__AllocateGeometry(ProcModel* self, int mode)
 {
     self->mode = mode;
-    Geometry* g = new Geometry;
-    self->geometry = (ProcGeometry*)g;
+    ProcGeometry* g = new ProcGeometry;
+    self->geometry = g;
     return g != 0;
 }
 
@@ -166,10 +133,10 @@ extern "C" int ProcModel__AllocateGeometry(ProcModel* self, int mode)
 extern "C" int ProcModel__AddStrip(ProcModel* self, U16* indices, unsigned count)
 {
     StripRun run;
-    GetGeometry(self)->indices.AddRun(run, indices, count);
-    GetGeometry(self)->strips.Add(run);
-    DropDisplayList(GetGeometry(self));
-    return GetGeometry(self)->strips.count - 1;
+    AddRun(self->geometry->indices, run, indices, count);
+    self->geometry->strips.Add(run);
+    DropDisplayList(self->geometry);
+    return self->geometry->strips.count - 1;
 }
 
 extern "C" void ProcModel__SetVertices(ProcModel* self, VertexBufferRef* vertices) { self->vertices = vertices; }
@@ -197,24 +164,24 @@ extern "C" void ProcModel__SetLayer(ProcModel* self, int layer, U16 texture, int
 // Removes all strips.
 extern "C" void ProcModel__ClearStrips(ProcModel* self)
 {
-    GetGeometry(self)->strips.Free();
-    GetGeometry(self)->indices.Free();
-    DropDisplayList(GetGeometry(self));
+    self->geometry->strips.Free();
+    self->geometry->indices.Free();
+    DropDisplayList(self->geometry);
 }
 
 // Replaces a strip. If the new one is longer, its indices go to the end of the index array; the count of a strip that gets
 // shorter does not change.
 extern "C" int ProcModel__ReplaceStrip(ProcModel* self, int strip, U16* indices, unsigned count)
 {
-    ProcStrip run = GetGeometry(self)->strips[strip];
+    ProcStrip run = self->geometry->strips[strip];
     if (count <= (unsigned)run.count) {
-        for (U16 i = 0; i < count; i++) GetGeometry(self)->indices[run.first + i] = indices[i];
+        for (U16 i = 0; i < count; i++) self->geometry->indices[run.first + i] = indices[i];
     } else {
         ProcStrip added;
-        GetGeometry(self)->indices.AddRun(added, indices, count);
-        (ProcStrip&)GetGeometry(self)->strips[strip] = added;
+        AddRun(self->geometry->indices, added, indices, count);
+        (ProcStrip&)self->geometry->strips[strip] = added;
     }
-    DropDisplayList(GetGeometry(self));
+    DropDisplayList(self->geometry);
     return strip;
 }
 
@@ -239,8 +206,8 @@ static inline U8 GetStride(const VertexBuffer* v) { return ((const U8*)&v->frame
 extern "C" void ProcModel__DrawWithTextureMatrices(ProcModel* self, const Mtx44* world, const Mtx44* view, const Mtx44* texture, int frame)
 {
     VertexBuffer* v = self->vertices->buffer;
-    if (GetGeometry(self)->strips.count == 0 || !self->vertices) return;
-    if (!GetGeometry(self)->displayList) ProcGeometry__BuildDisplayList(GetGeometry(self), v, self->mode);
+    if (self->geometry->strips.count == 0 || !self->vertices) return;
+    if (!self->geometry->displayList) ProcGeometry__BuildDisplayList(self->geometry, v, self->mode);
     PORT_TEMP0(Mtx44, modelView);
     *(MatrixWords*)&modelView = *(const MatrixWords*)&(const Mtx44&)(*world * *view);
     RenderState__Change(kRenderState_CullMode, 2);
@@ -259,17 +226,17 @@ extern "C" void ProcModel__DrawWithTextureMatrices(ProcModel* self, const Mtx44*
     GXSetArray(GX_VA_CLR0, v->data + frame * v->frameSize + v->colorOffset, GetStride(v));
     U32 layers = self->layerCount == -1 ? v->texCoordCount : self->layerCount;
     for (U32 i = 0; i < layers; i++) {
-        if (v->texCoordType[i] && GetGeometry(self)->textures[i]) {
+        if (v->texCoordType[i] && self->geometry->textures[i]) {
             GXSetArray(GX_VA_TEX0, v->data + frame * v->frameSize + v->texCoordOffset[i], GetStride(v));
             TextureStageState__SelectStage(0);
             MatrixStack__Select(kMatrixStack_Texture);
             MatrixStack__Load((void*)&texture[i]);
-            RenderState__Change(kRenderState_BlendMode, GetGeometry(self)->blend[i]);
-            TexBind__SetWrap(GetGeometry(self)->textures[i], GetGeometry(self)->wrapS[i], GetGeometry(self)->wrapT[i], 0);
-            TexBind__SetFilter(GetGeometry(self)->textures[i], GetGeometry(self)->filter[i], 0);
-            TexBind__Bind((U16)GetGeometry(self)->textures[i], 0, 0);
-            gGfxContext->Load(GetGeometry(self)->materials[i]);
-            GXCallDisplayList(GetGeometry(self)->displayList, GetGeometry(self)->displayListSize);
+            RenderState__Change(kRenderState_BlendMode, self->geometry->blend[i]);
+            TexBind__SetWrap(self->geometry->textures[i], self->geometry->wrapS[i], self->geometry->wrapT[i], 0);
+            TexBind__SetFilter(self->geometry->textures[i], self->geometry->filter[i], 0);
+            TexBind__Bind((U16)self->geometry->textures[i], 0, 0);
+            gGfxContext->Load(self->geometry->materials[i]);
+            GXCallDisplayList(self->geometry->displayList, self->geometry->displayListSize);
             v->drawn = 1;
         }
     }
@@ -314,7 +281,7 @@ static inline void WriteBegin(int primitive, int format, U16 count)
 static inline void WriteIndex(U16 i) { WriteU16(i); }
 
 // Builds the display list of a model. All attributes of a vertex have the same index.
-extern "C" void ProcGeometry__BuildDisplayList(Geometry* geometry, VertexBuffer* vertices, int mode)
+extern "C" void ProcGeometry__BuildDisplayList(ProcGeometry* geometry, VertexBuffer* vertices, int mode)
 {
     int size = 0;
     int stripCount = geometry->strips.count;

@@ -650,7 +650,7 @@ void CAvatar::Actor_v16()
     if (!inWorld) return;
     UpdateHeadScale(this);
     char* head = CActor__GetBoneByName(this, "head");
-    if (head) Bone__SetScale(head, headScale);
+    if (head) Bone__SetScale((Bone*)head, headScale);
     CAvatar__UpdateTether(this);
     TextureAnim* feathers = ts->textureAnim;
     if (feathers) {

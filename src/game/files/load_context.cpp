@@ -293,7 +293,7 @@ int LoadContext__LoadActorMotionFrom(LoadContext* self, const char* directory, t
     int loaded = 0;
     if (motions && *motions) {
         ts->animations = 0;
-        AnimationTable__Load(Path__JoinWithExtension(buf, directory, motions, "mdb"), (int)ts, 0);
+        AnimationTable__Load(Path__JoinWithExtension(buf, directory, motions, "mdb"), ts, 0);
         for (int i = 3; i >= 0; i--) ts->players[i].current = 0;
         loaded = ts->animations != 0;
     }

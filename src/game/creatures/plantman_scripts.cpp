@@ -6,13 +6,6 @@
 #include "game/script.h"
 #include "game/world.h"
 
-// A bone that a script turns, see ControlSurface__BindBone.
-struct ControlSurface {
-    GP(Bone) bone;
-    Mtx44 rest;                     // 0x04
-};
-SIZE_CHECK(ControlSurface, 0x44);
-
 // Atan2 of math/geom.h with the zero as an argument, which gives other code.
 static inline float ArcTan(float y, float x, float zero) {
     if (x == zero) {
@@ -35,7 +28,7 @@ void Attacher__EmitterUpdateDelay(ts_Actor* ts, int thread) {
 // Turns an angle towards the nearest player. Arguments: ControlSurface that gets the new angle or 0, angle, largest speed
 // in radians per second. Pushes the new angle.
 void HomePlantmanInOnAvatar(ts_Actor* ts, int thread) {
-    int surface = ts_PopInt(ts, thread);
+    ControlSurface* surface = (ControlSurface*)ts_PopInt(ts, thread);
     float angle = ts_PopFloat(ts, thread);
     float speed = ts_PopFloat(ts, thread);
     CActor* self = ts->actorInfo.actor;
@@ -84,16 +77,16 @@ void GetControlSurface(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     ts_PopInt(ts, thread);
     CActor* self = ts->actorInfo.actor;
-    void* surface = ControlSurface__ctor(new ControlSurface, name, (int)self->ts->skeleton);
+    ControlSurface* surface = new ControlSurface(name, self->ts->skeleton);
     if (owned && name) delete[] name;
     ts_PushInt(ts, thread, (int)surface);
 }
 
 // Pushes 0, the new value for the variable that held the ControlSurface.
 void DeleteControlSurface(ts_Actor* ts, int thread) {
-    void* surface = (void*)ts_PopInt(ts, thread);
+    ControlSurface* surface = (ControlSurface*)ts_PopInt(ts, thread);
     if (surface) {
-        ControlSurface__dtor(surface, 3);
+        delete surface;
         surface = 0;
     }
     ts_PushInt(ts, thread, (int)surface);

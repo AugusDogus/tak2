@@ -193,8 +193,8 @@ void AvatarMountState_36BC58::Think()
     }
     if (AvatarModeMount__IsMover(mode)) speed = GetCreature(mode)->moveSpeed;
     if (AnimClass(avatar) == ANIM_RIDE_LEAN) {
-        AnimPlayer__SetRate((char*)mode->avatar->ts + 0x108, speed * (1.0f / 6.0f));
-        AnimPlayer__SetRate((char*)mode->avatar->ts + 0x11C, speed * (1.0f / 6.0f));
+        AnimPlayer__SetRate(&mode->avatar->ts->players[0], speed * (1.0f / 6.0f));
+        AnimPlayer__SetRate(&mode->avatar->ts->players[1], speed * (1.0f / 6.0f));
     }
 }
 
@@ -368,7 +368,7 @@ void AvatarRideState__OnStick(RideState* self, float x, float y)
             if (self->speed >= 0.0f) CMover__MoveForward(creature, self->speed);
             else self->speed = 0.0f;
         }
-        if (self->speed > 0.01f) AnimPlayer__SetRate((char*)self->mode->avatar->ts + 0x108, self->speed * 0.6f);
+        if (self->speed > 0.01f) AnimPlayer__SetRate(&self->mode->avatar->ts->players[0], self->speed * 0.6f);
     }
 }
 

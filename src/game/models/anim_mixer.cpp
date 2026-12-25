@@ -1,36 +1,11 @@
 // The mixer of a skeleton: the list of its animations and procedural movements, applied in the order of their priority.
-#define OWNS_802AF964
 #include "game/functions.h"
 #include "game/animation.h"
 #include "game/model.h"
 
-enum {
-    kProfileAnimMixer = 13,         // section of the profiler
-    kRemoveBlendTicks = 20          // blend after the end of an animation
-};
-
-// More flags of an AnimPlayer.
-enum {
-    kAnimChannelBlend = 0x8,        // the blend was started by the channel or the mixer
-    kAnimNoChannelBlend = 0x20
-};
+enum { kProfileAnimMixer = 13 };    // section of the profiler
 
 extern "C" {
-AnimPose* AnimPose__Create(Skeleton* skeleton);
-void AnimPose__Destroy(AnimPose* pose);
-void AnimPose__Apply(AnimPose* pose);
-void AnimPose__ClearBoneChannels(AnimPose* pose);
-void AnimPose__SetChannels(AnimPose* pose, unsigned groupMask, void* func, int arg, AnimPlayer* player, unsigned priority, int ticks,
-                 int apply);
-void AnimPose__ResetChannels(AnimPose* pose, unsigned groupMask, int blendTicks);
-int Animation__GetLength(Animation* animation);
-void AnimPlayer__Advance(AnimPlayer* player, int ticks);
-void AnimPlayer__SetRate(AnimPlayer* player, float rate);
-int Animation__IsFinished(AnimPlayer* player);
-int AnimPlayer__StartBlend(AnimPlayer* player, unsigned frames);
-AnimMixerEntry* AnimMixer__TakeNextEntry(AnimMixer* mixer, unsigned pass, int fixedBlend);
-int AnimMixerEntry__IsFree(AnimMixerEntry* entry);
-void AnimMixer__RemoveAnimation(AnimMixer* mixer, AnimMixerEntry** handle, int blendTicks);
 
 AnimMixer* AnimMixer__Create(int count, Skeleton* skeleton) {
     int size = count * sizeof(AnimMixerEntry);
@@ -125,8 +100,8 @@ AnimMixerEntry* AnimMixer__TakeNextEntry(AnimMixer* mixer, unsigned pass, int fi
 
 // Registers a movement for a mask of bone groups; player may be 0. The animation starts at normal speed with a blend of
 // 2 frames. Returns 0 when the mixer is full.
-int AnimMixer__AddAnimation(AnimMixer* mixer, void* func, int arg, int priority, int groupMask, AnimPlayer* player,
-                GP(AnimMixerEntry)* handle) {
+int AnimMixer__AddAnimation(AnimMixer* mixer, AnimGroupFunc func, int arg, int priority, int groupMask, AnimPlayer* player,
+                            GP(AnimMixerEntry)* handle) {
     if (mixer) {
         for (unsigned i = 0; i < mixer->count; i++) {
             if (AnimMixerEntry__IsFree(&mixer->entries[i])) {
@@ -139,7 +114,7 @@ int AnimMixer__AddAnimation(AnimMixer* mixer, void* func, int arg, int priority,
                 *handle = &mixer->entries[i];
                 if (player) {
                     AnimPlayer__SetRate(player, 1.0f);
-                    if (!(player->flags & kAnimNoChannelBlend)) {
+                    if (!(player->flags & kAnimNoBlend)) {
                         AnimPlayer__StartBlend(player, 2);
                         player->next = player->current;
                         player->flags |= kAnimChannelBlend;

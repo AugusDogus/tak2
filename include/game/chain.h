@@ -10,6 +10,7 @@
 #include "game/model.h"
 
 struct AnimMixer;
+struct AnimMixerEntry;
 struct Emitter;
 
 // One link of a chain: the bone it moves and the pose of the link in the world (descriptive name).
@@ -32,8 +33,7 @@ public:
     GP(const Mtx44) world;          // 0x10 matrix of the instance
     F32 maxLinkLength;              // 0x14 without the scale; margin of the box
     F32 scale;                      // 0x18
-    Vec3f lo;                       // 0x1C box around the links
-    Vec3f hi;                       // 0x28
+    Aabb bounds;                    // 0x1C box around the links
 
     BoneChain() asm("BoneChain__ctor_8023E714");
     virtual ~BoneChain();                                       // slot 0, 0x8023E73C
@@ -46,15 +46,16 @@ public:
 
     int Count() const { return count; }
     const Vec3f& Pos(int i) const { return links[i].pos; }
+    // Extends the box by a point.
     void Grow(const Vec3f& p)
     {
-        lo = Min(lo, p);
-        hi = Max(hi, p);
+        bounds.lo = Min(p, bounds.lo);
+        bounds.hi = Max(p, bounds.hi);
     }
 };
 SIZE_CHECK(BoneChain, 0x38);
 OFFSET_CHECK(BoneChain, links, 0x0C);
-OFFSET_CHECK(BoneChain, hi, 0x28);
+OFFSET_CHECK(BoneChain, bounds, 0x1C);
 
 // ChainNode::controlMask
 enum {
@@ -172,11 +173,25 @@ public:
     {
         if (i >= 0 && i < count && !IsZero(mass, 1.0f)) nodes[i].invMass = 1.0f / mass;
     }
+    void SetSpring(int i, float naturalFrequency, float dampingFactor)
+    {
+        if (i >= 0 && i < count) {
+            nodes[i].naturalFrequency = naturalFrequency;
+            nodes[i].dampingFactor = dampingFactor;
+        }
+    }
     void SetDragCoefficient(int i, float v) { if (i >= 0 && i < count) nodes[i].dragCoefficient = v; }
     void SetVel(int i, const Vec3f& v) { nodes[i].vel = v; }
     void SetForce(int i, const Vec3f& f) { nodes[i].force = f; }
     float RestLength(int i) const { return sqrtf(nodes[i].restLengthSq); }
     const Vec3f& BoxSize() const { return boxSize; }
+    // Velocity of a node, from its last step if there was one.
+    Vec3f Vel(int i) const
+    {
+        if (IsZero(dt, 1.0f)) return nodes[i].vel;
+        float inv = 1.0f / dt;
+        return (links[i].pos - nodes[i].pos).Ref() * inv;
+    }
 };
 SIZE_CHECK(DynamicBoneChain, 0x17C);
 OFFSET_CHECK(DynamicBoneChain, nodes, 0x3C);
@@ -209,7 +224,7 @@ OFFSET_CHECK(ModelBoneChain, next, 0x17C);
 struct BoneChainSet {
     GP(ModelBoneChain) first;
     GP(AnimMixer) mixer;            // 0x04 calls the set when a group of bones has been posed
-    S32 callback;                   // 0x08 handle of that call
+    GP(AnimMixerEntry) callback;    // 0x08 handle of that call
 };
 SIZE_CHECK(BoneChainSet, 0xC);
 
@@ -217,14 +232,6 @@ SIZE_CHECK(BoneChainSet, 0xC);
 class RopeChain : public DynamicBoneChain {
 public:
     virtual ~RopeChain();                                       // slot 0, 0x8020C448
-
-    // Velocity of a node, from its last step if there was one.
-    Vec3f Vel(int i) const
-    {
-        if (IsZero(dt, 1.0f)) return nodes[i].vel;
-        float inv = 1.0f / dt;
-        return (links[i].pos - nodes[i].pos).Ref() * inv;
-    }
 };
 SIZE_CHECK(RopeChain, 0x17C);
 
@@ -289,8 +296,7 @@ public:
     F32 swingAngle;                 // 0x78
     GP(Vec3f) rest;                 // 0x7C the links without a load
     ZiplineSwing prevSwing;         // 0x80
-    Vec3f start;                    // 0x90
-    Vec3f end;                      // 0x9C
+    Segment line;                   // 0x90 from the start to the end of the rope
     F32 length;                     // 0xA8
     F32 yaw;                        // 0xAC
     Vec2f push;                     // 0xB0 of the player
@@ -299,7 +305,7 @@ public:
     U32 nearLimit : 1;
     U32 unk_B8 : 29;
     F32 transferPoint;              // 0xBC 0 to 1 along the rope, 0 for none
-    U32 indicator;          // 0xC0 effect at the transfer point; id of an Emitter
+    U32 indicator;                  // 0xC0 effect at the transfer point; id of an Emitter
     Vec3f transferPos;              // 0xC4
 
     ZiplineChain() asm("ZiplineChain__ctor");
@@ -319,15 +325,22 @@ public:
     float MaxSag() const { return maxSag; }
     float ObbWidth() const { return obbWidth; }
     float Yaw() const { return yaw; }
-    const Vec3f& Start() const { return start; }
-    const Vec3f& End() const { return end; }
+    const Vec3f& Start() const { return line.a; }
+    const Vec3f& End() const { return line.b; }
 };
 SIZE_CHECK(ZiplineChain, 0xD0);
 OFFSET_CHECK(ZiplineChain, loadPos, 0x5C);
 OFFSET_CHECK(ZiplineChain, rest, 0x7C);
-OFFSET_CHECK(ZiplineChain, start, 0x90);
+OFFSET_CHECK(ZiplineChain, line, 0x90);
 OFFSET_CHECK(ZiplineChain, push, 0xB0);
 OFFSET_CHECK(ZiplineChain, transferPoint, 0xBC);
+
+// ClothVertexDef::flags
+enum {
+    kClothVertexRadius = 1,         // has a radius of its own
+    kClothVertexFixed = 2           // is fixed to its bone or to the instance
+};
+enum { kClothNoBone = 0xFF };       // ClothVertexDef::bone
 
 // Vertex of a cloth as the model file defines it.
 struct ClothVertexDef {
@@ -338,7 +351,7 @@ struct ClothVertexDef {
     char unk_12[2];
     F32 radius;                     // 0x14
     U8 bone;                        // 0x18
-    U8 flags;                       // 0x19 1: use radius, 2: fixed to the instance
+    U8 flags;                       // 0x19 kClothVertex bits
     char unk_1A[2];
 };
 SIZE_CHECK(ClothVertexDef, 0x1C);
@@ -351,6 +364,24 @@ struct ClothTriangle {
     U16 a, b, c;
 };
 
+enum {
+    kClothBackVertex = 0x8000,      // ClothMesh::vertices: the render vertex is on the back of the cloth
+    kClothRunEnd = 0x8000,          // ClothDef::corners: the last one of a run of triangles
+    kClothIndexMask = 0x7FFF
+};
+
+// A render mesh of a cloth: one material and the vertices it is drawn with.
+struct ClothMesh {
+    GP(Material) material;          // in the file the number of an item
+    GP(U16) vertices;               // 0x04 the vertex of the cloth for each render vertex
+    GP(Vec2f) texCoords;            // 0x08 one for each layer of each render vertex
+    GP(U16) stripEnds;              // 0x0C
+    GP(U16) indices;                // 0x10
+    U16 vertexCount;                // 0x14
+    U16 stripCount;                 // 0x16
+};
+SIZE_CHECK(ClothMesh, 0x18);
+
 // A cloth as it is in the model file (type 0x11, a "secondary model").
 struct ClothDef {
     char unk_00[4];
@@ -359,9 +390,10 @@ struct ClothDef {
     GP(ClothTriangle) tris;         // 0x0C collide
     GP(ClothEdge) links;            // 0x10 edges that collide
     GP(U16) points;                 // 0x14 vertices that collide
-    GP(void) meshes;                // 0x18 0x18 bytes each
-    GP(U16) corners;                // 0x1C bit 15 marks the start of a strip
-    char unk_20[0x8];
+    GP(ClothMesh) meshes;           // 0x18
+    GP(U16) corners;                // 0x1C the vertices around each vertex, in runs of triangles
+    GP(TextureSet) textures;        // 0x20 set when the file is loaded
+    S32 unk_24;
     U16 vertCount;                  // 0x28
     U16 edgeCount;                  // 0x2A
     U16 triCount;                   // 0x2C
@@ -402,11 +434,19 @@ struct ClothVertex {
 };
 SIZE_CHECK(ClothVertex, 0x24);
 
+// Entry in the list of the cloths that use the same settings (descriptive name).
+struct SoftBodyUser {
+    GP(void) body;
+    GP(SoftBodyUser) prev;
+    GP(SoftBodyUser) next;          // 0x08
+};
+SIZE_CHECK(SoftBodyUser, 0xC);
+
 // Settings of a cloth, section <name> of the settings files (names original; Acquire: from the Sagas source).
 struct SoftBodyParams {
     GP(SoftBodyParams) prev;
     GP(SoftBodyParams) next;        // 0x04
-    GP(void) users;                 // 0x08 list of the cloths that use it
+    GP(SoftBodyUser) users;         // 0x08
     char name[9];                   // 0x0C
     char unk_15[3];
     S32 userCount;                  // 0x18
@@ -433,6 +473,12 @@ OFFSET_CHECK(SoftBodyParams, userCount, 0x18);
 OFFSET_CHECK(SoftBodyParams, controlFlags, 0x1C);
 OFFSET_CHECK(SoftBodyParams, constraintDir, 0x40);
 
+// SecondaryModel::flags
+enum {
+    kSecondaryModelReset = 1,       // show the rest pose
+    kSecondaryModelStale = 2        // the rest lengths are out of date
+};
+
 // Cloth that hangs from an instance (name from the Sagas source). vtable 0x80384488
 struct SecondaryModel : public RenderEffect {
     GP(ClothDef) def;               // 0x04
@@ -447,8 +493,8 @@ struct SecondaryModel : public RenderEffect {
     Aabb box;                       // 0x28
     GP(Colliders) colliders;        // 0x40
     GP(SoftBodyParams) params;      // 0x44
-    GP(void) lod;                   // 0x48 MeshLOD that picks the control flag
-    U8 flags;                       // 0x4C 1: show the rest pose, 2: the rest lengths are out of date
+    GP(MeshLOD) lod;                // 0x48 picks the control flag
+    U8 flags;                       // 0x4C kSecondaryModel bits
 
     virtual ~SecondaryModel();                                          // slot 0, 0x80279AE8
     virtual void Draw(Instance* inst, Mtx44* mtx, float distance);      // slot 1, 0x80279EF0

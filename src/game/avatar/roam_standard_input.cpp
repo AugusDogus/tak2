@@ -435,7 +435,7 @@ void AvatarRoamStandard__StopItemEffect(AvatarRoamStandard* self)
 {
     void* emitter = (void*)self->unk_2E0;
     if (emitter) {
-        Attacher__FreeById(emitter);
+        Attacher__FreeById((U32)emitter);
         self->unk_2E0 = 0;
     }
 }

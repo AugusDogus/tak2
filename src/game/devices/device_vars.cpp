@@ -35,37 +35,28 @@ inline void* operator new(unsigned, void* at) { return at; }
 
 CTeeter::~CTeeter() {}
 
-// Wheel and WheelSlot with the inline constructor of the wheel.
-struct NewWheel {
-    char unk_00[0x240];
-    WheelHistory history[100];          // 0x240
+inline Wheel::Wheel() {
+    body = 0;
+    mount.Set(0.0f, 0.0f, 0.0f);
+    mountRot.SetIdentity();
+    Wheel__SetSuspension(this, 1.0f, 1.0f, 1.0f, 1.0f, -1.0f);
+    Wheel__SetDrive(this, 1.0f, 1.0f, 0, 0.0f);
+    Wheel__SetBrakeTorques(this, 0, 0.0f, 2.0f, 1.0f);
+    Wheel__SetTravel(this, -1.0f, 1.0f, -1.0f);
+    Wheel__SetBrake(this, 0.0f);
+    fn_80187ED0(this, 0);
+    fn_80187ED8(this, 0);
+    fn_80187EE0(this, 0);
+    Wheel__Reset(this);
+    track = 0;
+}
 
-    NewWheel() {
-        Wheel* wheel = (Wheel*)this;
-        wheel->body = 0;
-        wheel->mount.Set(0.0f, 0.0f, 0.0f);
-        wheel->mountRot.SetIdentity();
-        Wheel__SetSuspension(wheel, 1.0f, 1.0f, 1.0f, 1.0f, -1.0f);
-        Wheel__SetDrive(wheel, 1.0f, 1.0f, 0, 0.0f);
-        Wheel__SetBrakeTorques(wheel, 0, 0.0f, 2.0f, 1.0f);
-        Wheel__SetTravel(wheel, -1.0f, 1.0f, -1.0f);
-        Wheel__SetBrake(wheel, 0.0f);
-        fn_80187ED0(wheel, 0);
-        fn_80187ED8(wheel, 0);
-        fn_80187EE0(wheel, 0);
-        Wheel__Reset(wheel);
-        wheel->track = 0;
-    }
-};
-struct NewWheelSlot {
-    GP(Bone) bone;
-    NewWheel wheel;                     // 0x04
-
-    NewWheelSlot() {}
-};
-
-// Constructor of a wheel with its bone: at the origin of the body, unit stiffness and damping, brakes released.
-extern "C" void* WheelSlot__ctor(void* self) { return new (self) NewWheelSlot; }
+// Constructor of a wheel with its bone.
+extern "C" WheelSlot* WheelSlot__ctor(WheelSlot* self)
+{
+    new (&self->wheel) Wheel;
+    return self;
+}
 
 ActorInterface* CCatapult::ActorInterface_v18() { return 0; }
 

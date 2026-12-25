@@ -1,6 +1,5 @@
 // The bone chains of an actor's model (hair, tails, cords): finds them in the skeleton, groups them in a set and steps them
 // when the animation has posed their bones.
-#define OWNS_80239820
 #include "game/functions.h"
 #include "game/animation.h"
 #include "game/chain.h"
@@ -11,23 +10,10 @@
 enum {
     kNameLength = 16,               // characters of a bone name that are used
     kChainPriority = 100,           // in the mixer: after the animations
-    kRemoveBlendTicks = 20,
-    kProfileChains = 0x1E,
-    kAnimResetsChains = 0x8000      // AnimPlayer::flags: start again from the pose
+    kProfileChains = 0x1E
 };
 
-extern "C" {
-extern void* lbl_803813D0[];        // vtable of ModelBoneChain
-
-BoneChainSet* BoneChainSet__ctor(BoneChainSet* self);
-void BoneChainSet__Destroy(BoneChainSet* self, int flags);
-void BoneChainSet__RegisterSkeletonCallback(BoneChainSet* self, ts_Actor* ts, int groups);
-void BoneChainSet__AnimGroupCallback(BoneChainSet* self, Skeleton* skeleton, int group, AnimPlayer* player);
-void BoneChainSet__OnBoneUpdated(BoneChainSet* self, int group, AnimPlayer* player);
-int BoneChain__CreateFromModel(ModelBoneChain* self, ts_Actor* ts, const char* name);
-U8 BoneChain__GetBoneGroup(ModelBoneChain* self);
-void BoneChain__UpdateForBone(ModelBoneChain* self, AnimPlayer* player);
-}
+extern "C" char lbl_803813D0[];         // vtable of ModelBoneChain
 
 static inline void Delete(BoneChainSet* set) { if (set) BoneChainSet__Destroy(set, 3); }
 
@@ -144,17 +130,18 @@ void BoneChainSet__SetupAll(BoneChainSet* self)
 void BoneChainSet__RegisterSkeletonCallback(BoneChainSet* self, ts_Actor* ts, int groups)
 {
     if (groups) {
-        S32* callback = &self->callback;
+        GP(AnimMixerEntry)* callback = &self->callback;
         if (self->mixer) {
             if (self->callback) AnimMixer__RemoveAnimation(self->mixer, callback, kRemoveBlendTicks);
         }
         AnimMixer* mixer = ts->mixer;
         self->mixer = mixer;
-        AnimMixer__AddAnimation(mixer, (void*)BoneChainSet__AnimGroupCallback, (int)self, kChainPriority, groups, 0, callback);
+        AnimMixer__AddAnimation(mixer, (AnimGroupFunc)BoneChainSet__AnimGroupCallback, (int)self, kChainPriority, groups, 0,
+            callback);
     }
 }
 
-// The callback of the mixer, an AnimGroupFunc.
+// The callback of the mixer, an AnimGroupFunc whose first argument is the set.
 void BoneChainSet__AnimGroupCallback(BoneChainSet* self, Skeleton* skeleton, int group, AnimPlayer* player)
 {
     BoneChainSet__OnBoneUpdated(self, group, player);
@@ -179,13 +166,13 @@ void BoneChainSet__ResetAll(BoneChainSet* self)
     for (ModelBoneChain* chain = self->first; chain; chain = chain->next) chain->Reset();
 }
 
-// Disables all chains, in spite of the name.
+// Disables all chains.
 void BoneChainSet__DeactivateAll(BoneChainSet* self)
 {
     for (ModelBoneChain* chain = self->first; chain; chain = NextOfAll(chain)) chain->disabled = 1;
 }
 
-// Enables all chains, in spite of the name, and puts them back to the pose of the bones.
+// Enables all chains and puts them back to the pose of the bones.
 void BoneChainSet__ActivateAll(BoneChainSet* self)
 {
     ModelBoneChain* chain;
@@ -205,36 +192,36 @@ void BoneChainSet__SetUpdateMode(BoneChainSet* self, Colliders* colliders)
     for (ModelBoneChain* chain = self->first; chain; chain = NextOfAll(chain)) chain->colliders = colliders;
 }
 
-// Sets the tunable constraintScale, in spite of the name.
+// Sets the tunable constraintScale.
 void BoneChainSet__SetExternalForceScale(BoneChainSet* self, float scale)
 {
     for (ModelBoneChain* chain = self->first; chain; chain = NextOfAll(chain)) chain->constraintScale = scale;
 }
 }
 
-// Extends a box by a chain and its children, or starts it if `extend` is 0.
-static inline void AddBounds(ModelBoneChain* chain, Vec3f* lo, Vec3f* hi, int extend)
+// Grows a box by a chain and its children, or sets it to their box if grow is 0.
+static inline void AddBounds(ModelBoneChain* chain, Vec3f* lo, Vec3f* hi, int grow)
 {
     if (chain->child) {
-        BoneChain__GetBounds(chain->child, lo, hi, extend);
-        extend = 1;
+        BoneChain__GetBounds(chain->child, lo, hi, grow);
+        grow = 1;
     }
-    if (extend) {
-        *lo = Min(*lo, chain->lo);
-        *hi = Max(*hi, chain->hi);
+    if (grow) {
+        *lo = Min(*lo, chain->bounds.lo);
+        *hi = Max(*hi, chain->bounds.hi);
     } else {
-        *lo = chain->lo;
-        *hi = chain->hi;
+        *lo = chain->bounds.lo;
+        *hi = chain->bounds.hi;
     }
 }
 
 extern "C" {
-// The box around all chains. With `extend` it is added to the box that lo and hi hold.
-void BoneChainSet__GetBounds(BoneChainSet* self, Vec3f* lo, Vec3f* hi, int extend)
+// Grows the box from lo to hi by all chains, or sets it to their box if grow is 0.
+void BoneChainSet__GetBounds(BoneChainSet* self, Vec3f* lo, Vec3f* hi, int grow)
 {
     ModelBoneChain* chain = self->first;
     if (!chain) return;
-    AddBounds(chain, lo, hi, extend);
+    AddBounds(chain, lo, hi, grow);
     for (chain = self->first->next; chain; chain = chain->next) AddBounds(chain, lo, hi, 1);
 }
 }
@@ -244,7 +231,7 @@ extern "C" ModelBoneChain* BoneChain__ctor_8023A170(ModelBoneChain* self)
 {
     DynamicBoneChain__Construct(self);
     float zero = 0.0f;
-    OFF(void*, self, 0x34) = lbl_803813D0;
+    OFF(char*, self, 0x34) = lbl_803813D0;
     self->next = 0;
     self->stepTime = zero;
     return self;
@@ -265,7 +252,7 @@ int BoneChain__CreateFromModel(ModelBoneChain* self, ts_Actor* ts, const char* n
     char boneName[0x18];
     char message[0x100];
     PORT_TEMP0(GP(Bone), bone);
-    if (!BoneChain__SetName(self, (char*)name)) return self->ClearBones();
+    if (!BoneChain__SetName(self, name)) return self->ClearBones();
     Skeleton* skeleton = ts->skeleton;
     int count = 1;
     bone = skeleton->bones;
@@ -347,16 +334,16 @@ extern "C" {
 // The bone group of the chain.
 U8 BoneChain__GetBoneGroup(ModelBoneChain* self) { return self->links[1].bone->def->group; }
 
-// Steps the chain after its bones have been posed. With kAnimResetsChains it is reset instead.
+// Steps the chain after its bones have been posed. In the first frame of a movement it is reset instead.
 void BoneChain__UpdateForBone(ModelBoneChain* self, AnimPlayer* player)
 {
     if (!self->disabled) {
         Profiler__Start(kProfileChains);
-        if (player->flags & kAnimResetsChains) {
+        if (player->flags & kAnimFirst) {
             self->Reset();
             player->blendLeft = 0;
         } else {
-            DynamicBoneChain__Update(self, self->stepTime, (int)(Colliders*)self->colliders);
+            DynamicBoneChain__Update(self, self->stepTime, (Colliders*)self->colliders);
         }
         Profiler__Stop(kProfileChains);
     }

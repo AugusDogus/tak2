@@ -55,7 +55,7 @@ void Mummy__AttachWeapon(ts_Actor* ts, int thread) {
     WeaponHitEvent* hit = (WeaponHitEvent*)ts_PopInt(ts, thread);
     CActor* actor = hit->actor;
     Model* model = hit->weapon->model->model;
-    char* bone = CActor__GetBoneByName(actor, name);
+    Bone* bone = (Bone*)CActor__GetBoneByName(actor, name);
     Vec3f angles;
     Vec3f* a = &angles;
     angles.x = RandRange(&lbl_80405F88, 0.0f, lbl_80406F74);

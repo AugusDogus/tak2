@@ -181,8 +181,8 @@ void CActor__ChainsActive(ts_Actor* ts, int thread) {
     int active = ts_PopInt(ts, thread);
     BoneChainSet* chains = ts->actorInfo.actor->chains;
     if (chains) {
-        if (active) BoneChainSet__ActivateAll((char*)chains);
-        else BoneChainSet__DeactivateAll((char*)chains);
+        if (active) BoneChainSet__ActivateAll(chains);
+        else BoneChainSet__DeactivateAll(chains);
     }
 }
 }

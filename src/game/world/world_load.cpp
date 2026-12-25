@@ -276,7 +276,7 @@ void CWorld__dtor(CWorld* self, const int flags) {
     gCameraMgr = 0;
     gWorldObj3818 = 0;
     Audio__PopAllLevelScopes(gSound);
-    MeshLOD__Clear((char*)&lbl_803D61C4);
+    MeshLOD__Clear(&lbl_803D61C4);
     CWorld__ShutdownSound(self);
     gWorldObj410 = 0;
     CCollisionMgr__Unload(gCollision);

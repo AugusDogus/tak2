@@ -2,6 +2,7 @@
 #define GAME_MODEL_H
 // Models, skeletons, the instances that are placed in the world, and what is attached to their bones.
 #include "port/types.h"
+#include "game/array.h"
 #include "game/check.h"
 #include "math/vec.h"
 #include "math/mtx.h"
@@ -23,7 +24,10 @@ struct TextureSet;
 
 // Types of the objects in a model file, the first byte of each.
 enum {
-    kObjectSecondaryModel = 0x11
+    kObjectModel10 = 0x10,          // skipped by the loader, as kObjectModel13
+    kObjectSecondaryModel = 0x11,   // a ClothDef
+    kObjectModel13 = 0x13,
+    kObjectRenderModel = 0x15       // a Model
 };
 
 // A bone as the model file defines it. The matrices take row vectors.
@@ -36,7 +40,9 @@ struct BoneDef {
     Vec3f start;                    // 0x94
     Vec3f end;                      // 0xA0
     F32 length;                     // 0xAC
-    char name[0x18];                // 0xB0: 16 characters are compared
+    char name[0x10];                // 0xB0
+    S32 unk_C0;                     // 0 after loading
+    GP(BoneDef) parent;             // 0xC4
     U8 group;                       // 0xC8: bone group for the animation channels
     U8 id;                          // 0xC9
     // Bones that follow the rotation of one or two others (Bone__UpdateFollow).
@@ -52,11 +58,13 @@ OFFSET_CHECK(BoneDef, name, 0xB0);
 OFFSET_CHECK(BoneDef, group, 0xC8);
 OFFSET_CHECK(BoneDef, box, 0xD0);
 
+// Bone::flags
 enum {
     kBoneDirty = 0x800000,          // world is out of date
     kBoneIdentity = 0x400000,       // local is the identity
     kBoneNoRest = 0x200000          // does not blend back to the rest pose; set for bone 0
 };
+enum { kBoneFullScale = 0x20 };     // Bone::b.scale of a bone in its normal size
 
 // A bone of a posed skeleton.
 struct Bone {
@@ -78,6 +86,11 @@ struct Bone {
             U8 id;                  // 0xDE
             S8 moveScale;           // 0xDF: scales the movement of the animation, in 1/128; 0 for no scaling
         } b;
+        struct {
+            U32 : 10;
+            U32 noRest : 1;         // kBoneNoRest
+            U32 : 21;
+        } bits;
         U8 bytes[4];
     };
 };
@@ -86,6 +99,18 @@ OFFSET_CHECK(Bone, parent, 0xC0);
 OFFSET_CHECK(Bone, def, 0xD8);
 OFFSET_CHECK(Bone, flags, 0xDC);
 
+// A bone that the game turns by itself, such as the head of a plantman or the seat of a rider (name from the script functions).
+struct ControlSurface {
+    GP(Bone) bone;                  // 0 when the skeleton has no bone of that name
+    Mtx44 rest;                     // 0x04: place of the bone in the space of its parent when it was bound
+
+    ControlSurface(const char* boneName, Skeleton* skeleton);
+    ~ControlSurface();
+    void BindBone(const char* boneName, Skeleton* skeleton);
+    void SetAngle(float angle);
+};
+SIZE_CHECK(ControlSurface, 0x44);
+
 // The bones that one animation channel moves, linked by nextInGroup.
 struct BoneGroup {
     U32 boundAnimation;             // Animation* whose tracks are bound, bit 0 set when mirrored
@@ -93,17 +118,19 @@ struct BoneGroup {
 };
 SIZE_CHECK(BoneGroup, 0x8);
 
-// Pairs of names that are exchanged when an animation is mirrored.
+// Pairs of names that are exchanged when an animation is mirrored. In the file the names and the pairs follow the table.
 struct BoneMirrorPair {
     char left[0x10];
     char right[0x10];
 };
+enum { kMirrorNameSize = 17 };      // bytes of each of BoneMirrorTable::names
 struct BoneMirrorTable {
-    char unk_00[2];
-    U16 count;
-    char unk_04[4];
+    U16 nameCount;
+    U16 count;                      // of the pairs
+    GP(char) names;                 // 0x04
     GP(BoneMirrorPair) pairs;       // 0x08
 };
+SIZE_CHECK(BoneMirrorTable, 0xC);
 
 // A skeleton. The model file holds one without bones; each instance gets a copy with its own.
 struct Skeleton {
@@ -118,11 +145,18 @@ struct Skeleton {
 };
 SIZE_CHECK(Skeleton, 0x1C);
 
+// ModelBatch::flags
+enum {
+    kBatchTwoSided = 0x2,
+    kBatchShadow = 0x20,            // casts a shadow
+    kBatchNoDepthWrite = 0x40
+};
+
 // Part of a render model that is drawn with one material: a display list.
 struct ModelBatch {
     GP(ModelBatch) next;
-    GP(Material) material;
-    char unk_08[4];
+    GP(Material) material;          // the materials are item numbers in the file
+    GP(Material) material2;         // 0x08: 0 for none, -1 in the file
     GP(TevMaterial) tev;            // 0x0C
     S32 size;                       // 0x10
     char unk_14[2];
@@ -134,11 +168,25 @@ struct ModelBatch {
 };
 OFFSET_CHECK(ModelBatch, displayList, 0x20);
 
+// Model::flags
+enum {
+    kModelSharedSkeleton = 0x1,     // uses the skeleton of the last model before it that has its own
+    kModelTransparent = 0x2,        // its instances get kInstanceTransparent
+    kModelDepthWrite = 0x8,         // the batches choose whether they write depth
+    kModelColors = 0x10,            // has vertex colours
+    kModelSkinned = 0x40,
+    kModelLit = 0x100,
+    kModelColors32 = 0x400,         // vertex colours of 4 bytes instead of 2
+    kModelFades = 0x800,            // fades between levels of detail
+    kModelEnvironmentMap = 0x2000,
+    kModelShadow = 0x4000           // has batches that cast a shadow
+};
+
 // A model as it is in the file (sections 0x20 to 0x28).
 struct Model {
     U8 type;
     U8 unk_01;
-    U16 flags;                      // 0x40 skinned, 0x100 lit, 0x800 fades between levels of detail
+    U16 flags;                      // kModel bits
     Vec3f center;                   // 0x04
     F32 radius;                     // 0x10
     Aabb box;                       // 0x14
@@ -146,7 +194,9 @@ struct Model {
     char name[0x20];                // 0x30
     char unk_50[4];
     GP(void) positions;             // 0x54: 12 bytes each
-    char unk_58[0xC];
+    S32 unk_58;                     // 0 after loading, as unk_5C
+    S32 unk_5C;
+    char unk_60[4];
     GP(TextureSet) textures;        // 0x64
     char unk_68[8];
     S32 ready;                      // 0x70
@@ -154,11 +204,13 @@ struct Model {
     GP(ModelBatch) batches;         // 0x78
     char unk_7C[0xC];
     GP(void) normals;               // 0x88: 3 bytes each
-    char unk_8C[4];
+    S32 texCoordCount;              // 0x8C
     GP(void) texCoords;             // 0x90: 8 bytes each
     char unk_94[4];
     U32 colorSetCount;              // 0x98
     GP(GP(void)) colorSets;         // 0x9C
+
+    Sphere& Bounds() { return *(Sphere*)&center; }
 };
 OFFSET_CHECK(Model, box, 0x14);
 OFFSET_CHECK(Model, name, 0x30);
@@ -210,16 +262,34 @@ OFFSET_CHECK(InstanceInfo, actor, 0x18);
 // Instance::state
 enum {
     kInstanceNoZWrite = 0x02,
-    kInstanceUnk10 = 0x10,
-    kInstanceEffect = 0x20          // draws a RenderEffect
+    kInstanceAdditive = 0x10,       // its colour is added to the picture
+    kInstanceEffect = 0x20,         // draws a RenderEffect
+    kInstanceNoReceiveShadows = 0x80
 };
 
 // Instance::flags
 enum {
     kInstanceHidden = 0x1,
+    kInstanceMirrored = 0x2,        // the other winding is culled
     kInstanceLods = 0x4,            // draws a LodSet
+    kInstanceTransparent = 0x8,     // drawn after the others, sorted by distance
     kInstanceBillboard = 0x10,      // turns to the camera
+    kInstanceNoFog = 0x40,
+    kInstanceUnlit = 0x80,          // takes no light even if its model is lit
+    kInstanceSky = 0x200,           // drawn without a far plane and without writing depth
+    kInstanceLate = 0x400,          // drawn after the transparent ones
+    kInstanceSliceMask = 0x7000,    // 1 + the number of the slice in which it is drawn, 0 to sort by distance
+    kInstanceSliceShift = 12,
     kInstanceBillboardY = 0x8000    // turns to the camera about y only
+};
+enum { kInstanceOverOverlay = 0x1 };    // Instance::flags2: drawn over the overlay of the scene
+
+// Instance::lightMask
+enum {
+    kLightMask_Lit = 0x1,
+    kLightMask_Ambient = 0x2,
+    kLightMask_Directional = 0x4,
+    kLightMask_Point = 0x8
 };
 
 // Something placed in the world (name from the script functions). The database loads arrays of them; ts_Actor extends one.
@@ -240,14 +310,21 @@ struct Instance {
     };
     S32 lodData[2][2];              // 0x7C: cleared by RenderInstance__ReleaseRuntimeData
     F32 alpha;                      // 0x8C
-    GP(TextureAnim) textureAnim;    // 0x90
+    union {
+        GP(TextureAnim) textureAnim;    // 0x90
+        struct {
+            S16 texture;            // -1 for none
+            S16 frameTime;
+        } fileAnim;                 // the same in the file
+    };
     GP(InstanceInfo) info;          // 0x94
     U16 unk_98;
-    U16 lightMask;                  // 0x9A: 1 lit, 2 ambient, 4 directional, 8 point lights
+    U16 lightMask;                  // 0x9A: kLightMask bits
     S32 id;                         // 0x9C
     GP(LightSet) lights;            // 0xA0
     F32 lightScale;                 // 0xA4
-    F32 unk_A8;
+    U16 unk_A8;
+    U16 flags2;                     // 0xAA: kInstanceOverOverlay; 0x2 has an unknown meaning
     F32 fadeDistance;               // 0xAC: fades out beyond it, or in when negative
 
     // The model for a view distance.
@@ -270,6 +347,7 @@ struct Instance {
         if (state & kInstanceEffect) return effect->GetBox();
         return &Lod(distance)->box;
     }
+    Sphere& Bounds() { return *(Sphere*)&center; }
     void UpdateBounds();            // game/lodbounds.h
     void UpdateBounds(float scale); // game/lodbounds.h
 };
@@ -323,28 +401,31 @@ struct ProcStrip {
     S32 first;
     S32 count;
 };
+// The same as an element of an array.
+struct StripRun : ProcStrip {
+    StripRun() {}
+    StripRun(const StripRun& o)
+    {
+        first = o.first;
+        count = o.count;
+    }
+};
 
-// Strips, textures and display list of a ProcModel. The two arrays are growable (data, count, capacity,
-// step, clear when freed, unknown).
+// Strips, textures and display list of a ProcModel (graphics/proc_model.cpp).
 struct ProcGeometry {
-    GP(ProcStrip) strips;           // 0x00
-    S32 stripCount;
-    S32 stripCapacity;
-    S32 stripGrow;
-    S32 unk_10[2];
-    GP(U16) indices;                // 0x18
-    S32 indexCount;
-    S32 indexCapacity;
-    S32 indexGrow;
-    S32 unk_28[2];
+    Array<StripRun> strips;
+    Array<U16> indices;             // 0x18
     GP(TevMaterial) materials[8];   // 0x30
-    U16 textures[8];                // 0x50
+    S16 textures[8];                // 0x50
     U8 wrapS[8];                    // 0x60
     U8 wrapT[8];                    // 0x68
     U8 filter[8];                   // 0x70
     U8 blend[8];                    // 0x78
     GP(void) displayList;           // 0x80
     S32 displayListSize;            // 0x84
+
+    ProcGeometry();
+    ~ProcGeometry();
 };
 SIZE_CHECK(ProcGeometry, 0x88);
 OFFSET_CHECK(ProcGeometry, materials, 0x30);
@@ -352,7 +433,7 @@ OFFSET_CHECK(ProcGeometry, materials, 0x30);
 // A mesh that the game builds and changes itself.
 struct ProcModel {
     GP(VertexBufferRef) vertices;
-    S32 unk_04;                     // 0x04
+    GP(void) textures;              // 0x04: a TextureSet or TextureSetFile, never read
     S32 unk_08;                     // 0x08
     S32 mode;                       // 0x0C
     S32 layerCount;                 // 0x10: -1 for the number in the vertex buffer
@@ -362,8 +443,8 @@ struct ProcModel {
     virtual ~ProcModel();           // slot 0
     virtual void Draw(Instance* inst, const Mtx44* mtx, const Mtx44* view, float distance); // slot 1, vtable +0x10
 
-    void Set04(int a, int b) {
-        unk_04 = a;
+    void SetTextures(void* set, int b) {
+        textures = set;
         unk_08 = b;
     }
 };
@@ -415,8 +496,8 @@ struct InstancePool {
     GP(PooledInstance) records;
     struct List {
         GP(PooledInstance) head;
-        GP(PooledInstance) tail;
         S32 link;                   // offset of the next pointer
+        GP(PooledInstance) tail;
     } free, used;                   // 0x08, 0x14
 };
 SIZE_CHECK(InstancePool, 0x20);
@@ -436,7 +517,13 @@ enum {
 
 // Keeps something at a place on a bone of an actor (name from the script functions).
 struct Attacher {
-    U32 id;                         // index << 16 | serial number, 0 when free
+    union {
+        U32 id;                     // 0 when free
+        struct {
+            U16 index;              // in AttacherMgr::records
+            U16 serial;
+        } idParts;
+    };
     GP(Attacher) next;
     GP(CActor) owner;               // 0x08
     F32 life;                       // 0x0C: seconds, 0 for ever
@@ -463,8 +550,8 @@ OFFSET_CHECK(Attacher, instance, 0x4C);
 struct AttacherMgr {
     struct List {
         GP(Attacher) head;
-        GP(Attacher) tail;
         S32 link;                   // offset of the next pointer
+        GP(Attacher) tail;
     } free, used;                   // 0x00, 0x0C
     GP(Attacher) records;           // 0x18
     U16 serial;                     // 0x1C

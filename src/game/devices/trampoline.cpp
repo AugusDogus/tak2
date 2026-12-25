@@ -181,7 +181,7 @@ int CTrampoline::Simple_v45()
         color.g = Attr__ReadInt(gAttrReader, "trampoline_diffuse_green", "diffuse_green");
         color.b = Attr__ReadInt(gAttrReader, "trampoline_diffuse_blue", "diffuse_blue");
         color.a = Attr__ReadInt(gAttrReader, "trampoline_diffuse_alpha", "diffuse_alpha");
-        if (secondaryModels) SecondaryModelSet__SetColor((char*)(SecondaryModelSet*)secondaryModels, color.Word());
+        if (secondaryModels) SecondaryModelSet__SetColor((SecondaryModelSet*)secondaryModels, color.Word());
     }
 
     extension = 0.0f;
@@ -497,7 +497,7 @@ void CTrampoline::StageEntity_v03(Contact* contact)
         if (shape->ActorInterface_v16()) CollisionVolumeSet__DebugDraw(shape->ActorInterface_v16(), 1);
         else if (shape->ActorInterface_v14()) OrientedBox__DebugDraw(shape->ActorInterface_v14(), 0);
     }
-    if (secondaryModels) SecondaryModelSet__DebugDraw((char*)(SecondaryModelSet*)secondaryModels);
+    if (secondaryModels) SecondaryModelSet__DebugDraw((SecondaryModelSet*)secondaryModels);
 }
 
 const char* CTrampoline::GetTypeName() { return "Trampoline"; }

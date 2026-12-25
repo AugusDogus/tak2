@@ -292,7 +292,7 @@ void Avatar__SetAnim2ThwarkState(ts_Actor* ts, int thread) {
     if (!state) {
         int emitter = AvatarGetScriptVarInt(avatar, "thwarkChargeEmitterHandle", 0);
         if (emitter) {
-            Attacher__FreeById((void*)emitter);
+            Attacher__FreeById(emitter);
             CActor__SetAnimScriptVarInt(avatar, "thwarkChargeEmitterHandle", 0, 0);
         }
     }
@@ -416,7 +416,7 @@ void Avatar__HealingFeathers(ts_Actor* ts, int thread) {
     for (i = 1; i <= 6; i++) {
         name[5] = '0' + i;
         char* bone = CActor__GetBoneByName(avatar, name);
-        if (bone) Attacher__AttachEmitterToBone("Healed", (char*)avatar, bone, 1.5f, 0.0f);
+        if (bone) Attacher__AttachEmitterToBone("Healed", avatar, (Bone*)bone, 1.5f, 0.0f);
     }
 }
 

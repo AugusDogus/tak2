@@ -31,24 +31,6 @@ void View__SetViewportRect(View* self, float x, float y, float width, float heig
 Mtx44* View__ApplyProjection(View* self);
 }
 
-// Model::flags
-enum {
-    kModelDepthWrite = 0x8,                 // the batches choose whether they write depth
-    kModelColors = 0x10,
-    kModelSkinned = 0x40,
-    kModelLit = 0x100,
-    kModelColors32 = 0x400,                 // vertex colours of 4 bytes instead of 2
-    kModelEnvironmentMap = 0x2000,
-    kModelShadow = 0x4000                   // has batches that cast a shadow
-};
-
-// ModelBatch::flags
-enum {
-    kBatchTwoSided = 0x2,
-    kBatchShadow = 0x20,
-    kBatchNoDepthWrite = 0x40
-};
-
 // GX vertex attributes and matrix arrays.
 enum {
     kGXPosition = 9,
@@ -207,7 +189,7 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
         return;
     }
     Profiler__Start(3);
-    if ((flags & kModelLit) && !(lbl_804057E4->flags & 0x80)) {
+    if ((flags & kModelLit) && !(lbl_804057E4->flags & kInstanceUnlit)) {
         if (LightingOn()) channel |= 2;
     }
     if (flags & kModelColors) {

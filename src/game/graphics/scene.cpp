@@ -39,15 +39,6 @@ enum PartitionMode {
     kPartitions_Probe = 4           // as before, around SceneMgr::probe instead of the camera
 };
 
-// Bits of Instance::flags that choose a bucket
-enum {
-    kInstanceTransparent = 0x8,
-    kInstanceCullSky = 0x200,       // tested against the sky frustum, which has no far plane
-    kInstanceLate = 0x400,
-    kInstanceSliceShift = 12,
-    kInstanceSliceMask = 0x7000     // number of the slice + 1, 0 for none
-};
-
 // Bits of Instance::state
 enum {
     kInstanceCrosses = 0x4,         // crosses the frustum
@@ -187,8 +178,7 @@ extern "C" void SceneMgr__QueueNode(SceneNode* node)
     } else {
         instance->state &= ~(kInstanceCrosses | kInstanceCrosses2);
     }
-    // Bit 0 at 0xAA: drawn over the overlay
-    if ((OFF(U16, instance, 0xAA) & 1) && Scene__HasOverlay(lbl_803D6A44[0])) {
+    if ((instance->flags2 & kInstanceOverOverlay) && Scene__HasOverlay(lbl_803D6A44[0])) {
         SceneMgr__AddNodeToBucket(node, instance, kBucket_OverOverlay);
         return;
     }

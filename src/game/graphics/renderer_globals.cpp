@@ -43,7 +43,7 @@ void Renderer__InitGlobals(int construct, int priority) {
     if (construct) {
         new (&lbl_803D617C) EightPoints;
         LightMgr__Construct(&lbl_803D617C);
-        MeshLOD__Construct((char*)&lbl_803D61C4);
+        MeshLOD__Construct(&lbl_803D61C4);
         Rand__Construct(&lbl_80406058, 0);
         fn_8029A2C0(lbl_803D68C0);
         new (lbl_803D6AB4) FourPoints;
@@ -66,7 +66,7 @@ void Renderer__InitGlobals(int construct, int priority) {
     } else {
         IdGenerator__Destroy(&gScriptSystem, 2);
         fn_8029A340(lbl_803D68C0, 2);
-        MeshLOD__Destroy((char*)&lbl_803D61C4, 2);
+        MeshLOD__Destroy(&lbl_803D61C4, 2);
         LightMgr__Destroy((char*)&lbl_803D617C, 2);
     }
 }
@@ -75,7 +75,7 @@ void Renderer__InitGlobals(int construct, int priority) {
 float MeshLOD__SquaredToDistance(float squared) { return sqrtf(squared); }
 
 // Stores a distance squared.
-float MeshLOD__DistanceToSquared(float value) { return value * value; }
+float MeshLOD__DistanceToSquared(float distance) { return distance * distance; }
 
 View* View__Copy(View* to, const View* from);
 

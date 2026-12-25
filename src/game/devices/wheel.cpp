@@ -7,12 +7,6 @@
 #include "game/vehicle.h"
 #include "game/world.h"
 
-// Wheel::state without the bits of the tyre force model.
-enum {
-    kWheelLoaded = 4,       // the hit point follows the ground
-    kWheelInAir = 8         // the tyre carries nothing; with kWheelLoaded the ground is in reach
-};
-
 extern "C" {
 int SpawnParticles(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int StartEmitter(U32 emitter) asm("Emitter__Activate");
@@ -45,9 +39,9 @@ extern "C" {
 void Wheel__dtor(Wheel* self, int flags)
 {
     if (self->track) delete self->track;
-    if (self->dust) KillEmitter(self->dust);
-    if (self->unk_234) KillEmitter(self->unk_234);
-    if (self->unk_238) KillEmitter(self->unk_238);
+    if (self->groundEmitter) KillEmitter(self->groundEmitter);
+    if (self->dirtDust) KillEmitter(self->dirtDust);
+    if (self->grassSpray) KillEmitter(self->grassSpray);
     if (flags & 1) operator delete(self);
 }
 
@@ -69,37 +63,37 @@ void Wheel__ForgetActor(Wheel* self, CActor* actor)
 // passes 0 to the first, "CatWheelDust" to the second (used on dirt) and "EMITTER_WHEEL_ON_GRASS" to the third (grass, snow, ice).
 void fn_800EA434(Wheel* self, const char* name)
 {
-    self->dust = name ? SpawnParticles(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
+    self->groundEmitter = name ? SpawnParticles(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
 }
 
 void Wheel__CreateDustEmitter(Wheel* self, const char* name)
 {
-    self->unk_234 = name ? SpawnParticles(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
+    self->dirtDust = name ? SpawnParticles(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
 }
 
 void Wheel__StartDust(Wheel* self)
 {
-    if (self->unk_234 && !Emitter__IsActive(self->unk_234)) StartEmitter(self->unk_234);
+    if (self->dirtDust && !Emitter__IsActive(self->dirtDust)) StartEmitter(self->dirtDust);
 }
 
 void Wheel__StopDust(Wheel* self)
 {
-    if (self->unk_234 && Emitter__IsActive(self->unk_234)) StopEmitter(self->unk_234);
+    if (self->dirtDust && Emitter__IsActive(self->dirtDust)) StopEmitter(self->dirtDust);
 }
 
 void Wheel__CreateGrassEmitter(Wheel* self, const char* name)
 {
-    self->unk_238 = name ? SpawnParticles(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
+    self->grassSpray = name ? SpawnParticles(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
 }
 
 void Wheel__StartGrass(Wheel* self)
 {
-    if (self->unk_238 && !Emitter__IsActive(self->unk_238)) StartEmitter(self->unk_238);
+    if (self->grassSpray && !Emitter__IsActive(self->grassSpray)) StartEmitter(self->grassSpray);
 }
 
 void Wheel__StopGrass(Wheel* self)
 {
-    if (self->unk_238 && Emitter__IsActive(self->unk_238)) StopEmitter(self->unk_238);
+    if (self->grassSpray && Emitter__IsActive(self->grassSpray)) StopEmitter(self->grassSpray);
 }
 
 // Casts the suspension axis from its top to its lowest point and keeps the nearest hit, or that lowest point. Returns whether

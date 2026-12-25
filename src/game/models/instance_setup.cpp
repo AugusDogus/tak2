@@ -1,17 +1,12 @@
 // Sets up an Instance for a model, for a set of levels of detail or for a RenderEffect, and takes it down again.
-#define OWNS_801BD470
 #include "game/functions.h"
 #include "game/light.h"
 #include "game/model.h"
 #include "game/offset.h"
 #include "game/texture.h"
 
-enum {
-    kModelFlag02 = 0x2,             // Model::flags, sets kInstanceFlag08
-    kModelLit = 0x100,              // Model::flags
-    kInstanceFlag08 = 0x8,          // Instance::flags, always set for a RenderEffect
-    kRecordTextureAnim = 1          // record type; the record is the texture id of the animation, not a pointer
-};
+// Type of the records of a model that hold the texture id of an animation instead of a pointer.
+enum { kRecordTextureAnim = 1 };
 
 extern "C" {
 // With `clear` the instance and its info are zeroed first. Always 1.
@@ -33,7 +28,7 @@ int Instance__InitFromModel(const ModelRef* ref, Instance* inst, InstanceInfo* i
     inst->info->unk_00 = 0;
     inst->alpha = 1.0f;
     model = inst->GetModel(0.0f);
-    if (model->flags & kModelFlag02) inst->flags |= kInstanceFlag08;
+    if (model->flags & kModelTransparent) inst->flags |= kInstanceTransparent;
     strncpy(inst->info->name, model->name, sizeof(inst->info->name));
     RenderInstance__AllocInstanceData(inst);
     inst->info->linked = 0;
@@ -41,7 +36,7 @@ int Instance__InitFromModel(const ModelRef* ref, Instance* inst, InstanceInfo* i
     for (int i = 0; i < 2; i++) inst->info->unk_04[i] = 0;
     inst->mtx.SetIdentity();
     model = (Model*)Database__GetReferencedObject(inst, 0);
-    (Sphere&)inst->center = (Sphere&)model->center;
+    inst->Bounds() = model->Bounds();
     inst->box = model->box;
     inst->textureAnim = 0;
     if (model->textures) {
@@ -65,7 +60,7 @@ int Instance__InitFromModel(const ModelRef* ref, Instance* inst, InstanceInfo* i
     inst->lights = (LightSet*)LightSet__Construct(new LightSet);
     // For a set of levels of detail this reads the flags out of the LodSet.
     if (inst->model->flags & kModelLit) {
-        inst->lightMask |= 1 | 2 | 4;
+        inst->lightMask |= kLightMask_Lit | kLightMask_Ambient | kLightMask_Directional;
         inst->lightScale = 1.0f;
     }
     return 1;
@@ -83,7 +78,7 @@ int Instance__InitFromEffect(RenderEffect* effect, Instance* inst, InstanceInfo*
     inst->effect = effect;
     inst->info->unk_00 = 0;
     inst->alpha = 1.0f;
-    inst->flags |= kInstanceFlag08;
+    inst->flags |= kInstanceTransparent;
     effect->GetName(inst);
     RenderInstance__AllocInstanceData(inst);
     inst->info->linked = 0;

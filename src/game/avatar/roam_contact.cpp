@@ -417,7 +417,7 @@ void AvatarModeRoam__HitByMagicSphere(AvatarModeRoam* self)
     CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0x9D, 0, self->avatar);
     if (self->avatar->chains) {
         BoneChainSet__SetExternalForceScale(self->avatar->chains, 1.0f);
-        BoneChainSet__DeactivateAll((char*)self->avatar->chains);
+        BoneChainSet__DeactivateAll(self->avatar->chains);
     }
     Sfx__Play3DAtPos("sphere_miss", &self->avatar->pos, 0);
     CAvatar* avatar = self->avatar;
@@ -550,8 +550,8 @@ void AvatarModeRoam__UpdateHarmfulSurface(AvatarModeRoam* self)
                             seconds = 1.0f;
                         }
                         CAvatar__AdjustHealth(self->avatar, -1.0f / seconds * gTime.dt);
-                        if (self->avatar->hotFootEffects[0]) Attacher__SetEnabled(self->avatar->hotFootEffects[0], 1);
-                        if (self->avatar->hotFootEffects[1]) Attacher__SetEnabled(self->avatar->hotFootEffects[1], 1);
+                        if (self->avatar->hotFootEffects[0]) Attacher__SetEnabled((U32)self->avatar->hotFootEffects[0], 1);
+                        if (self->avatar->hotFootEffects[1]) Attacher__SetEnabled((U32)self->avatar->hotFootEffects[1], 1);
                     }
                 }
             } else if (self->unk_296C == (S32)gWorld->surfaceLava) {
@@ -575,8 +575,8 @@ void AvatarModeRoam__UpdateHarmfulSurface(AvatarModeRoam* self)
 out:
     if (self->unk_296C != previous) {
         if (previous == (S32)gWorld->surfaceHot) {
-            if (self->avatar->hotFootEffects[0]) Attacher__SetEnabled(self->avatar->hotFootEffects[0], 0);
-            if (self->avatar->hotFootEffects[1]) Attacher__SetEnabled(self->avatar->hotFootEffects[1], 0);
+            if (self->avatar->hotFootEffects[0]) Attacher__SetEnabled((U32)self->avatar->hotFootEffects[0], 0);
+            if (self->avatar->hotFootEffects[1]) Attacher__SetEnabled((U32)self->avatar->hotFootEffects[1], 0);
         } else if (previous == (S32)gWorld->surfaceLava) {
             AvatarModeRoam__StopFootFire(self);
         }

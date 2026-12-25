@@ -108,7 +108,7 @@ static inline void ResetScale(GP(CAvatar)& avatar)
     GP(Bone) bone;
     Skeleton__FindBoneByName(avatar->ts->skeleton, &bone, "main");
     Bone__SetScale(bone, 1.0f);
-    if (avatar->chains) BoneChainSet__ActivateAll((char*)(BoneChainSet*)avatar->chains);
+    if (avatar->chains) BoneChainSet__ActivateAll((BoneChainSet*)avatar->chains);
 }
 
 AvatarModeInteract::AvatarModeInteract(CAvatar* avatar) : AvatarMode(avatar), state(avatar, this) {}

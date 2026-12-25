@@ -91,7 +91,7 @@ int CSuspensionBridge::Simple_v45()
         modelInfo->ready = 1;
         for (i = 0; i < boardCount; i++) {
             modelInfo->boardBones[i] = bones[i];
-            Bone__GetParentSpaceMatrix(CActor__GetBoneById(this, modelInfo->boardBones[i]), &modelInfo->boardMatrices[i]);
+            Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(this, modelInfo->boardBones[i]), &modelInfo->boardMatrices[i]);
             modelInfo->boardPositions[i] = GetBonePosition(this, modelInfo->boardBones[i]);
         }
     }
@@ -337,7 +337,7 @@ void CSuspensionBridge__PoseBoards(CSuspensionBridge* bridge)
             move.SetPos(mid.y, mid.z, mid.x);
             Mtx44 world;
             world.Mul(move, bridge->modelInfo->boardMatrices[i]);
-            Bone__SetParentSpaceMatrix(CActor__GetBoneById(bridge, bridge->modelInfo->boardBones[i]), &world);
+            Bone__SetParentSpaceMatrix((Bone*)CActor__GetBoneById(bridge, bridge->modelInfo->boardBones[i]), &world);
             if (i < bridge->postCount) {
                 for (int j = 0; j < 2; j++) {
                     BoneChain* rail = bridge->rails[j];

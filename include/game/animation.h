@@ -84,11 +84,16 @@ enum {
     kAnimPaused = 0x1,              // neither advanced nor applied
     kAnimBlending = 0x2,            // blendLeft counts down to `next`
     kAnimRemoveAtEnd = 0x4,
+    kAnimChannelBlend = 0x8,        // the blend was started by the channel or the mixer, not by the player
     kAnimMirrored = 0x10,           // left and right bones exchanged
+    kAnimNoBlend = 0x20,            // starts at once instead of blending in
     kAnimKeepFrame = 0x40,          // at the end the surplus ticks carry over
+    kAnimAdvanceInBlend = 0x80,     // the frame also advances while `current` blends into `next`
     kAnimLoop = 0x800,
     kAnimFixedBlend = 0x1000,       // weight from `blend` instead of time
-    kAnimClamp = 0x2000
+    kAnimClamp = 0x2000,
+    kAnimNoBlendIfSame = 0x4000,    // Instance__StartAnimation sets kAnimNoBlend if the player already has this animation
+    kAnimFirst = 0x8000             // first frame of a movement in its channel; bone chains start again from the pose
 };
 
 // State of one playing animation.
@@ -107,20 +112,26 @@ OFFSET_CHECK(AnimPlayer, flags, 0x8);
 // Applies an animation, or a procedural movement, to one bone group of a skeleton.
 typedef void (*AnimGroupFunc)(int arg, Skeleton* skeleton, int group, AnimPlayer* player, int ticks);
 
+// AnimPoseChannel::flags
+enum {
+    kChannelChanged = 0x1,          // still blending into a new movement
+    kChannelApply = 0x2,
+    kChannelFirst = 0x4             // kChannelApply was not set the last time
+};
+
 // What moves one bone group in the current frame.
 struct AnimPoseChannel {
-    GP(void) func;                  // AnimGroupFunc
+    GFN(void, func, (int arg, Skeleton* skeleton, int group, AnimPlayer* player, int ticks)); // an AnimGroupFunc
     S32 arg;
     GP(AnimPlayer) player;
     AnimPlayer state;               // 0x0C
-    U16 flags;                      // 0x20: 1 changed, 2 apply, 4 first time
+    U16 flags;                      // 0x20: kChannel bits
     S16 ticks;
     U32 priority;                   // 0x24
     S16 blendLeft;
     char unk_2A[2];
 
-    AnimGroupFunc Func() const { return (AnimGroupFunc)func; }
-    int Changed() const { return flags & 1; }
+    int Changed() const { return flags & kChannelChanged; }
 };
 SIZE_CHECK(AnimPoseChannel, 0x2C);
 OFFSET_CHECK(AnimPoseChannel, priority, 0x24);
@@ -133,11 +144,13 @@ struct AnimPose {
 };
 SIZE_CHECK(AnimPose, 0xC);
 
+enum { kRemoveBlendTicks = 20 };    // what every caller of AnimMixer__RemoveAnimation passes
+
 // One animation or procedural movement registered with a mixer.
 struct AnimMixerEntry {
     U32 priority;                   // the lowest value is applied first
     U32 pass;                       // pass in which it was applied last
-    GP(void) func;                  // AnimGroupFunc, 0 when the entry is free
+    GFN(void, func, (int arg, Skeleton* skeleton, int group, AnimPlayer* player, int ticks)); // an AnimGroupFunc, 0 when free
     S32 arg;
     U32 groupMask;                  // 0x10
     GP(AnimPlayer) player;

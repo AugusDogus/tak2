@@ -12,19 +12,6 @@
 #include "math/geom.h"
 #include "math/mtx.h"
 
-// Further bits of Instance::flags
-enum {
-    kInstanceMirrored = 0x2,        // the other winding is culled
-    kInstanceNoFog = 0x40,
-    kInstanceFar = 0x200            // uses the other far plane and does not write depth
-};
-
-// Model::flags
-enum {
-    kModelSkinned = 0x40,
-    kModelFades = 0x800             // fades between levels of detail
-};
-
 // game/light.h calls this flag kLightSet_Unlit, but it says that LightSet__Fill has filled the set.
 enum { kLightSet_Filled = 8 };
 
@@ -34,10 +21,6 @@ struct LodSettings {
     S32 lods;                       // 0x28, 0: always the first level
     U8 forcedLod;                   // 0x2C, level + 1, 0 for none
 };
-
-// Instance::textureAnim in the file is a pair of numbers: the texture, -1 for none, and the time of a frame.
-#define FILE_ANIM_TEXTURE(self) OFF(S16, self, 0x90)
-#define FILE_ANIM_FRAME_TIME(self) OFF(S16, self, 0x92)
 
 // Keywords of chunk 0x209
 enum InstanceKeyword {
@@ -358,7 +341,7 @@ void RenderInstance__Draw(Instance* self, float distance)
     if (alpha == 0.0f) return;
     Mtx44* mtx = &self->mtx;
     RenderState__Change(kRenderState_Fog, !(self->flags & kInstanceNoFog));
-    RenderState__Change(kRenderState_FogRange, !(self->flags & kInstanceFar));
+    RenderState__Change(kRenderState_FogRange, !(self->flags & kInstanceSky));
     if ((self->flags & kInstanceBillboard) || (self->flags & kInstanceBillboardY)) {
         RenderInstance__UpdateBillboardMatrix(self);
         mtx = &lbl_803D6038;
@@ -424,7 +407,7 @@ void RenderInstance__Draw(Instance* self, float distance)
                 RenderState__Change(kRenderState_DepthRangeNear, RenderState__FloatToBits(0.0f));
                 RenderState__Change(kRenderState_DepthRangeFar, RenderState__FloatToBits(-distance));
             }
-            if (self->flags & kInstanceFar) depthWrite = 0;
+            if (self->flags & kInstanceSky) depthWrite = 0;
             if (self->state & kInstanceNoZWrite) depthWrite = 0;
             float modelAlpha = alpha * levelAlpha;
             lbl_804057E8 = level;
@@ -440,7 +423,7 @@ void RenderInstance__Draw(Instance* self, float distance)
                     MatrixStack__Load(TextureAnim__GetMatrix(self->textureAnim));
                 else
                     MatrixStack__LoadIdentity();
-                if (self->state & kInstanceUnk10) {
+                if (self->state & kInstanceAdditive) {
                     RenderState__Change(kRenderState_BlendMode, kBlend_Add);
                     additive = 1;
                     RenderState__Lock(kRenderState_BlendMode);
@@ -472,8 +455,8 @@ void RenderInstance__Initialize(Instance* self, DatabaseTable* instances, Databa
             self->colors[i] = 0;
         }
     }
-    if (FILE_ANIM_TEXTURE(self) == -1 || !FirstTextureSet()) self->textureAnim = 0;
-    else self->textureAnim = (TextureAnim*)TextureAnim__CreateForTexture(FirstTextureSet(), (U16)FILE_ANIM_TEXTURE(self), 0, FILE_ANIM_FRAME_TIME(self));
+    if (self->fileAnim.texture == -1 || !FirstTextureSet()) self->textureAnim = 0;
+    else self->textureAnim = (TextureAnim*)TextureAnim__CreateForTexture(FirstTextureSet(), (U16)self->fileAnim.texture, 0, self->fileAnim.frameTime);
     self->info->unk_00 = 0;
     self->info->unk_10 = 0;
     self->info->actor = 0;
@@ -525,10 +508,10 @@ void RenderInstance__AllocInstanceData(Instance* self)
 void Instance__SetHolographic(Instance* self, int enabled)
 {
     if (enabled) {
-        self->state |= kInstanceUnk10 | kInstanceNoZWrite;
+        self->state |= kInstanceAdditive | kInstanceNoZWrite;
         self->flags |= 0x1400;
     } else {
-        self->state &= ~(kInstanceUnk10 | kInstanceNoZWrite);
+        self->state &= ~(kInstanceAdditive | kInstanceNoZWrite);
         self->flags &= ~0x1400;
     }
 }

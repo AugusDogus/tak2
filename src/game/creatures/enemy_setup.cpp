@@ -70,7 +70,7 @@ CEnemy::~CEnemy()
     CEnemy__ReleaseBodyParts(this, 0.0f);
     int i;
     for (i = 0; i < 5; i++)
-        if (trails[i] != 0) Attacher__FreeById(trails[i]);
+        if (trails[i] != 0) Attacher__FreeById((U32)trails[i]);
     for (i = 0; i < 2; i++)
         if (eyeGlow[i] != 0) Particle__KillOwned((U32)eyeGlow[i], 0);
     if (kind == ENEMY_PUFFER && holding) {
@@ -80,7 +80,7 @@ CEnemy::~CEnemy()
         CAvatar* avatar = GetPlayer(world, 0);
         StepHeadScale(avatar);
         char* head = CActor__GetBoneByName(avatar, "head");
-        if (head != 0) Bone__SetScale(head, avatar->headScale);
+        if (head != 0) Bone__SetScale((Bone*)head, avatar->headScale);
     }
     if (group != 0) CEnemy__LeaveGroup(this);
     if (spawner != 0) spawner = 0;
@@ -154,14 +154,14 @@ int CEnemy::Simple_v45()
                     ModelRef* ref = LoadModel(&gDataPath, "TikimenGrunt_Shield", 0, 0);
                     angles.z = Rad(45.0f);
                     Model* model = ref->model;
-                    shieldModel = Attacher__AttachModelToBone(model, this, CActor__GetBoneById(this, bone), 0.0f, &angles, 0.0f);
+                    shieldModel = Attacher__AttachModelToBone(model, this, (Bone*)CActor__GetBoneById(this, bone), 0.0f, &angles, 0.0f);
                     break;
                 }
                 case ENEMY_ANGLER:
                 case ENEMY_SPIDER_ANG: {
                     Model* model = LoadModel(&gDataPath, "DreamMana", 0, 0)->model;
-                    shieldModel = Attacher__AttachModelToBone(model, this, CActor__GetBoneById(this, bone), 0.7f, &angles, 0.0f);
-                    trails[0] = (void*)Attacher__AttachEmitterToBone("NMHappyBallTrail", (char*)this, CActor__GetBoneById(this, bone),
+                    shieldModel = Attacher__AttachModelToBone(model, this, (Bone*)CActor__GetBoneById(this, bone), 0.7f, &angles, 0.0f);
+                    trails[0] = (void*)Attacher__AttachEmitterToBone("NMHappyBallTrail", this, (Bone*)CActor__GetBoneById(this, bone),
                         0.0f, 1.0f);
                     break;
                 }

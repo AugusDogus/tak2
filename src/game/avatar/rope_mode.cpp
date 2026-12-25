@@ -573,7 +573,7 @@ void AvatarModeRope__PlaceAvatar(AvatarModeRope* self)
         Vec3f feet = hands + (self->RopeFootPos - self->RopeGrabPos) * self->avatar->rot;
         Vec3f nearest;
         F32 fraction;
-        BoneChain__FindNearestPointFrom(chain, &feet, &nearest, (int*)&self->unk_68, &fraction);
+        BoneChain__FindNearestPointFrom(chain, &feet, &nearest, &self->unk_68, &fraction);
         if (self->unk_68 > self->segment) {
             nearest = hands - nearest;
             if (Normalize(nearest)) up = nearest;
@@ -820,7 +820,7 @@ void AvatarRopeState::Begin()
 {
     int swings = 0;
     CAvatar__StartAnimation(avatar, ANIM_ROPE_GRAB, 0, 0, 0, 1);
-    AnimPlayer__SetRate((char*)&avatar->ts->players[0], 1.0f);
+    AnimPlayer__SetRate(&avatar->ts->players[0], 1.0f);
     CAvatar__SetInputMap(avatar, &inputs);
     if (mode->rope->pump && CAvatar__IsInputHeld((char*)(CAvatar*)avatar, INPUT_B)) swings = 1;
     stopped = swings;
