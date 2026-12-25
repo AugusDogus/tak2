@@ -5,8 +5,6 @@
 #include "game/script.h"
 
 extern "C" {
-unsigned LengthInTicks(Animation*) asm("Animation__GetLength");
-unsigned LengthInFrames(Animation*) asm("Animation__GetFrameCount");
 
 // Starts an animation. Stack: animation, frame, flags.
 int AnimScript__OpStartAnimation(ts_Actor* ts, int thread, S32** pc) {
@@ -48,11 +46,11 @@ void AnimScript__StartAnimation(ts_Actor* ts, int animation, int frame, unsigned
     }
     player->next = (Animation*)AnimationTable__GetById(ts->animations, animation);
     if (frame == TS_FRAME_KEEP_POSITION) {
-        float position = (float)(unsigned)player->frame / (float)LengthInTicks(player->current);
-        frame = (int)((float)LengthInFrames(player->next) * position);
+        float position = (float)(unsigned)player->frame / (float)(unsigned)Animation__GetLength(player->current);
+        frame = (int)((float)(unsigned)Animation__GetFrameCount(player->next) * position);
     }
     player->frame = (int)((float)frame * 10.000001f);
-    if (frame == TS_FRAME_LAST) player->frame = LengthInTicks(player->next) - 1;
+    if (frame == TS_FRAME_LAST) player->frame = (unsigned)Animation__GetLength(player->next) - 1;
     if (flags & TS_START_NO_BLEND_IF_SAME) {
         if (player->current == player->next) flags |= TS_START_NO_BLEND;
         else flags &= ~TS_START_NO_BLEND;

@@ -17,9 +17,7 @@ enum RippleEffect { kRipple_Fades = 8, kRipple_FadesAtEnd = 0x10, kRipple_Negati
 enum MovingForceEffect { kForce_Moves = 1, kForce_Accelerates = 2, kGust_PerFrame = 8 };
 
 extern "C" {
-extern Vec3f kUpVector;          // up
 S32 gDrawForces = 0;            // draws the spheres of the forces
-extern S32 gRandomSeed;            // random seed
 WindMgr gWindMgr;
 }
 

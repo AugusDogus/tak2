@@ -43,7 +43,6 @@ SIZE_CHECK(OscillatorPool, 0x24);
 
 extern "C" {
 OscillatorPool gOscillatorPool;
-extern F32 gSecPerTick;
 
 int OscillatorPool__Initialize(int count)
 {

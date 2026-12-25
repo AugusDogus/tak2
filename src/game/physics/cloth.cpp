@@ -31,11 +31,6 @@ struct TexCoordSizes {
 // Gives a vertex of the cloth: its place in the rest pose, or where it is now.
 typedef Vec3f* (SecondaryModel::*VertexGetter)(int);
 
-extern "C" {
-// The results and arguments of 16 bits that these have in the original, which the shared declarations do not give.
-unsigned short IsTextureReplaced() asm("TextureMgr__IsReplaceOn");
-}
-
 static inline const Mtx44& BoneMatrix(Bone* bone) { return *Bone__GetWorldMatrix(bone); }
 
 // The constructor: makes a vertex buffer and a model of strips for each mesh, then for each vertex of the cloth the list of
@@ -71,7 +66,7 @@ SecondaryModel::SecondaryModel(ClothDef* d, Instance* o, MeshLOD* detail, const 
             Material* material = def->meshes[i].material;
             MaterialStage* stage = &material->stages[j];
             short texture = stage->texture;
-            if (IsTextureReplaced()) {
+            if (TextureMgr__IsReplaceOn()) {
                 if ((S16)stage->texture == TextureMgr__GetReplaceFrom()) texture = TextureMgr__GetReplaceTo();
             }
             ProcModel__SetLayer(&strips[i], j, texture, stage->tevMode, stage->wrapS, stage->wrapT, stage->filter,

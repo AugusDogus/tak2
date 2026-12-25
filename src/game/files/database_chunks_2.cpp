@@ -46,9 +46,6 @@ enum {
 };
 
 extern "C" {
-ObbShape* ObbShape_Construct(void* self, Mtx33* rot, Vec3f* pos, Vec3f* half) asm("OrientedBox__Construct");
-S16 ScreenTexture(int, int, F32) asm("TextureMgr__GetScreenTexture");
-TextureSet* CurrentTextureSet() asm("TextureMgr__GetCurrentSet");
 }
 
 // Result of a loader that leaves the data in the file buffer.
@@ -74,7 +71,7 @@ extern "C" int PartitionVolume__Fixup(PartitionVolume* self, SceneNode* root, Da
     self->node = node;
     for (i = 0; i < self->neighbourCount; i++)
         self->neighbours[i].volume = (PartitionVolume*)dblGetItem(volumes, self->neighbours[i].index);
-    self->box = ObbShape_Construct(Heap_New(sizeof(ObbShape)), &self->rot, &self->pos, &self->half);
+    self->box = OrientedBox__Construct((ObbShape*)Heap_New(sizeof(ObbShape)), &self->rot, &self->pos, (const Aabb*)&self->half);
     if (self->fileNumber == -1) self->flags |= kVolumeLoaded;
     else self->flags &= ~kVolumeLoaded;
     return 1;
@@ -283,7 +280,7 @@ extern "C" void ParticleDef__Fixup(ParticleDef* def)
         def->lastTexture = id;
         break;
     case kTextureScreen:
-        id = ScreenTexture(0, 0, 1.0f);
+        id = TextureMgr__GetScreenTexture(1.0f, 0, 0);
         if (id == 0) id = TextureMgr__GetDefaultTexture();
         def->firstTexture = id;
         def->lastTexture = id;
@@ -293,8 +290,8 @@ extern "C" void ParticleDef__Fixup(ParticleDef* def)
         def->lastTexture = TextureMgr__GetDefaultTexture();
         break;
     default:
-        def->firstTexture = TextureSet__GetTexture(CurrentTextureSet(), def->firstTexture);
-        def->lastTexture = TextureSet__GetTexture(CurrentTextureSet(), def->lastTexture);
+        def->firstTexture = TextureSet__GetTexture(TextureMgr__GetCurrentSet(), def->firstTexture);
+        def->lastTexture = TextureSet__GetTexture(TextureMgr__GetCurrentSet(), def->lastTexture);
         break;
     }
     if (def->flags & 8) def->gravity = -9.8f;
@@ -325,7 +322,7 @@ extern "C" void SwooshDef__Fixup(SwooshDef* def)
         def->lastTexture = id;
         break;
     case kTextureScreen:
-        id = ScreenTexture(0, 0, 1.0f);
+        id = TextureMgr__GetScreenTexture(1.0f, 0, 0);
         if (id == 0) id = TextureMgr__GetDefaultTexture();
         def->texture = id;
         def->lastTexture = id;
@@ -335,8 +332,8 @@ extern "C" void SwooshDef__Fixup(SwooshDef* def)
         def->lastTexture = TextureMgr__GetDefaultTexture();
         break;
     default:
-        def->texture = TextureSet__GetTexture(CurrentTextureSet(), def->texture);
-        def->lastTexture = TextureSet__GetTexture(CurrentTextureSet(), def->lastTexture);
+        def->texture = TextureSet__GetTexture(TextureMgr__GetCurrentSet(), def->texture);
+        def->lastTexture = TextureSet__GetTexture(TextureMgr__GetCurrentSet(), def->lastTexture);
         break;
     }
 }

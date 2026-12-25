@@ -6,12 +6,6 @@
 #include "game/water.h"
 #include "math/color.h"
 
-extern "C" {
-extern Mtx44 gCameraToWorld;              // camera to world
-extern Vec3f kZeroVector;              // zero
-extern Vec3f kUpVector;              // up
-}
-
 static inline U8 ColorByte(float v, float scale) { float c = v * 255.0f; return (U8)(int)(scale * c); }
 // Brings one angle of a rotation between -270 and 90 degrees. The code of Particle__Spawn needs a macro here.
 #define WRAP_ANGLE(Get, Set, rot) \

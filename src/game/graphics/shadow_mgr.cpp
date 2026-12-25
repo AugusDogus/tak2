@@ -24,9 +24,6 @@ struct MtxWords {
 #define kMinShadowAngle 60.0f       // degrees, light that comes in flatter is turned up to it
 
 extern "C" {
-extern Mtx44 gInstanceToView;          // model to view, of the instance that is drawn
-extern Vec3f kUpVector;          // up
-extern Vec3f gFrustumCorners[8];       // scratch for the corners of a frustum in the world
 
 // The first has no result and the second no parameter, but the registers need this form.
 int DrawModelBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton) asm("Model__DrawBatches");

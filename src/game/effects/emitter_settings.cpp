@@ -2,10 +2,6 @@
 #include "game/functions.h"
 #include "game/particle.h"
 
-extern "C" {
-extern Vec3f kZeroVector;      // zero
-}
-
 // The functions that take the id of an emitter do nothing and return 0 if it no longer exists.
 
 // The size of the particles and its variance (255 for the whole size).

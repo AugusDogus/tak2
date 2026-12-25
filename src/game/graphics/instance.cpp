@@ -36,16 +36,12 @@ Skeleton* gNextSkeleton = 0;      // skeleton for the next RenderInstance__Alloc
 static S32 unusedSwitch = 1;
 S32 gInstanceLightsOff = 0;            // the hardware lights are off
 
-int FirstTextureSet() asm("TextureMgr__GetCurrentSet");
-void SetAmbientColor(Vec3f color) asm("HwLight__SetAmbient");
-
-DatabaseTable* FindInstances(int type, const char* name, DatabaseFile* file, int size) asm("dblFindSection");
 
 // Size of the save data of Database__CopyInstanceStates: a word for each instance, rounded up to 16 bytes.
 int Database__GetInstanceStateSize()
 {
     int size = 0;
-    DatabaseTable* table = FindInstances(kChunkInstances, "1000", gDataPath.database, 0);
+    DatabaseTable* table = (DatabaseTable*)dblFindSection(kChunkInstances, "1000", gDataPath.database, 0);
     if (table) size = table->count << 2;
     return size + (((size ^ 15) + 1) & 15);
 }
@@ -53,7 +49,7 @@ int Database__GetInstanceStateSize()
 // Saves (save is 1) or restores the first word of each instance of the level: type, state and flags.
 void Database__CopyInstanceStates(S32* data, int save)
 {
-    DatabaseTable* table = FindInstances(kChunkInstances, "1000", gDataPath.database, 0);
+    DatabaseTable* table = (DatabaseTable*)dblFindSection(kChunkInstances, "1000", gDataPath.database, 0);
     S32* to = data;
     if (table) {
         for (unsigned i = 0; i < table->count; i++) {
@@ -68,7 +64,7 @@ void Database__CopyInstanceStates(S32* data, int save)
 // Id of an instance of the level, 0 for any other object.
 int Database__GetInstanceId(Instance* object)
 {
-    DatabaseTable* table = FindInstances(kChunkInstances, "1000", gDataPath.database, 0);
+    DatabaseTable* table = (DatabaseTable*)dblFindSection(kChunkInstances, "1000", gDataPath.database, 0);
     if (table) {
         for (unsigned i = 0; i < table->count; i++) {
             if (object == dblGetItem(table, i)) return object->id;
@@ -80,7 +76,7 @@ int Database__GetInstanceId(Instance* object)
 // Instance of the level with an id, 0 if there is none.
 Instance* Database__FindInstanceById(int id)
 {
-    DatabaseTable* table = FindInstances(kChunkInstances, "1000", gDataPath.database, 0);
+    DatabaseTable* table = (DatabaseTable*)dblFindSection(kChunkInstances, "1000", gDataPath.database, 0);
     if (table) {
         for (unsigned i = 0; i < table->count; i++) {
             Instance* instance = (Instance*)dblGetItem(table, i);
@@ -345,7 +341,10 @@ void RenderInstance__Draw(Instance* self, float distance)
             LightSet__Update(self->lights, &center, self->lightMask, posed);
             LightSet__Apply(self->lights, posedToo, self->lightScale, distance);
             LightSet__DebugDraw(self->lights, posed, &center, self->lightMask);
-            if (actorLit) SetAmbientColor(CActor__GetAmbientLight(actor));
+            if (actorLit) {
+                Vec3f ambient = CActor__GetAmbientLight(actor);
+                HwLight__SetAmbient(&ambient);
+            }
         } else if (!gInstanceLightsOff) {
             LightMgr__DisableHwLightsFrom(&gLightMgr, 0);
             gInstanceLightsOff = 1;
@@ -432,8 +431,8 @@ void RenderInstance__Initialize(Instance* self, DatabaseTable* instances, Databa
             self->colors[i] = 0;
         }
     }
-    if (self->fileAnim.texture == -1 || !FirstTextureSet()) self->textureAnim = 0;
-    else self->textureAnim = (TextureAnim*)TextureAnim__CreateForTexture((TextureSet*)FirstTextureSet(), (U16)self->fileAnim.texture, 0, self->fileAnim.frameTime);
+    if (self->fileAnim.texture == -1 || !TextureMgr__GetCurrentSet()) self->textureAnim = 0;
+    else self->textureAnim = (TextureAnim*)TextureAnim__CreateForTexture(TextureMgr__GetCurrentSet(), (U16)self->fileAnim.texture, 0, self->fileAnim.frameTime);
     self->info->unk_00 = 0;
     self->info->unk_10 = 0;
     self->info->actor = 0;
@@ -567,7 +566,7 @@ int Database__LoadInstanceSettings(const char* text, DatabaseChunk* chunk, GP(ch
             break;
         case kKeywordEnable:
             if (!instance->textureAnim) {
-                instance->textureAnim = (TextureAnim*)TextureAnim__CreateForSet((TextureSet*)FirstTextureSet());
+                instance->textureAnim = (TextureAnim*)TextureAnim__CreateForSet(TextureMgr__GetCurrentSet());
                 if (!instance->textureAnim) return 0;
             }
             break;

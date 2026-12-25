@@ -9,9 +9,6 @@
 static inline float Depth(const Vec3f& local) { return local.z; }
 
 extern "C" {
-int BindVector(CConsole* console, const char* context, const char* name, Vec3f* target, int normalize, int flags, int changeEvent,
-               EventHandler* listener) asm("VarVector__Create");
-
 
 // Sets up an instance that draws nothing.
 void Instance__InitDummy(Instance* inst, InstanceInfo* info)
@@ -276,9 +273,9 @@ void SoftBodyParams__Load(SoftBodyParams* self, const char* name, const char* di
     CConsole__BindFloat(1.0f, gConsole, section, "IterationRate", &self->iterationRate, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "GlobalDamping", &self->globalDamping, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "DecayTimeConstant", &self->decayTimeConstant, 0, 0, -1, 0);
-    BindVector(gConsole, section, "Gravity", &self->gravity, 0, 0, -1, 0);
+    VarVector__Create(gConsole, section, "Gravity", &self->gravity, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "DragCoefficient", &self->dragCoefficient, 0, 0, -1, 0);
-    BindVector(gConsole, section, "ConstraintDir", &self->constraintDir, 0, 0, -1, 0);
+    VarVector__Create(gConsole, section, "ConstraintDir", &self->constraintDir, 0, 0, -1, 0);
     CConsole__ExecVarFile(gConsole, section);
     CmdCon__RemoveContext(gConsole, section);
 }

@@ -4,7 +4,6 @@
 
 extern "C" {
 
-unsigned HashString(const char* text, unsigned length, unsigned seed) asm("Hash__Buffer32");
 
 // A type tag that is copied as a struct.
 struct TypeTag {
@@ -23,7 +22,7 @@ F32* Script__GetVariableAddressByIndex(ts_Thread* t, int index) { return t->vars
 
 // The index of a variable, -1 if the script has none of that name.
 int ts_FindVar(ts_Thread* t, const char* name) {
-    int hash = HashString(name, strlen(name), 0);
+    int hash = Hash__Buffer32(name, strlen(name), 0);
     ts_Script* script = t->script;
     for (U32 i = 0; i < script->varCount; i++) {
         if (hash == script->vars[i].nameHash) return i;
@@ -178,7 +177,7 @@ F32* Script__GetVariableAddress(ts_Actor* ts, int thread, const char* name) {
 // Registering a function again only replaces its argument. A name that is taken by another function returns 0.
 // A new entry returns what its slot held before, normally 0 too.
 int ts_RegisterNative(void* fn, const char* name, int arg) {
-    U32 hash = HashString(name, strlen(name), 0);
+    U32 hash = Hash__Buffer32(name, strlen(name), 0);
     // Written out: a for loop compiles to another first test.
     int i = 0;
     if (gNativeTable.count > 0) {

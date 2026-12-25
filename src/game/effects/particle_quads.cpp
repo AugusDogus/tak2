@@ -9,8 +9,6 @@ enum {
 };
 
 extern "C" {
-extern Mtx44 gCameraToWorld;                                      // camera to world
-extern Vec3f kUpVector;                                      // up
 void DCFlushRangeNoSync(void* p, unsigned size);
 }
 

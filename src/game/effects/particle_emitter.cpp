@@ -8,7 +8,6 @@ const float kNoInterval = 100.0f;       // Emitter::interval of an emitter that 
 const float kNoNearDist = 1000.0f;      // Emitter::nearDist when the distance to the camera does not count
 
 extern "C" {
-extern Mat33 kQuarterTurnY;              // rotation by 90 degrees about y
 }
 
 static inline bool IsNanOrInf(float f) { return (*(unsigned*)&f & 0x7F800000) == 0x7F800000; }

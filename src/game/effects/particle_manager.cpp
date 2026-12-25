@@ -7,7 +7,6 @@
 
 
 extern "C" {
-Vec3f* SceneLights_GetAmbient() asm("SceneLights__GetAmbientColor");
 }
 
 static Color white = { 255, 255, 255, 255 };
@@ -429,9 +428,9 @@ extern "C" void ParticleMgr__Render(Scene* scene)
         float ambientScale = (gParticleSystem.fade.ambient - 1.0f) * f + 1.0f;
         float lightScale = (gParticleSystem.fade.light - 1.0f) * f + 1.0f;
         Vec3f ambient;
-        ambient.x = SceneLights_GetAmbient()->x * ambientScale;
-        ambient.y = SceneLights_GetAmbient()->y * ambientScale;
-        ambient.z = SceneLights_GetAmbient()->z * ambientScale;
+        ambient.x = SceneLights__GetAmbientColor()->x * ambientScale;
+        ambient.y = SceneLights__GetAmbientColor()->y * ambientScale;
+        ambient.z = SceneLights__GetAmbientColor()->z * ambientScale;
         ambient.x = Min(ambient.x, 1.0f);
         ambient.y = Min(ambient.y, 1.0f);
         ambient.z = Min(ambient.z, 1.0f);

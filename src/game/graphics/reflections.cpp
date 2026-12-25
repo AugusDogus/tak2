@@ -6,7 +6,6 @@
 
 extern "C" {
 ReflectionMgr gReflectionMgr;
-void CopyFramebuffer() asm("TexBind__CopyFramebuffer");      // to the texture given to TexBind__BeginRenderTarget
 }
 
 // Sets up the manager with room for `count` mirrors.
@@ -132,7 +131,7 @@ extern "C" void ReflectionMgr__RenderEntry(Reflection* r, Scene* scene)
     Instance__Hide_80275DE0(r->instance);
     Scene__Render(scene, 1);
     Instance__Show_80275DD0(r->instance);
-    CopyFramebuffer();
+    TexBind__CopyFramebuffer();
     *scene = saved;
 }
 

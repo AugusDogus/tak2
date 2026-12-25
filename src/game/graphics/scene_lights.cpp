@@ -8,7 +8,6 @@
 #include "game/scene.h"
 
 extern "C" {
-extern Vec3f gFrustumCorners[8];       // corners of the projected light that is drawn
 SceneLights gSceneLights;
 }
 static Color frustumColor = { 0, 0, 255, 255 };

@@ -14,8 +14,6 @@ extern "C" {
 extern U32 raySideMask asm("kRaySideMask");
 extern U32 rayModeMask asm("kRayModeMask");
 
-U32 CreateEmitter(const char* effect, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int)
-    asm("ParticleEmitter__Create");
 }
 
 static inline void SetRecords(AttacherMgr& mgr, Attacher* records) { mgr.records = records; }
@@ -252,7 +250,7 @@ U32 Attacher__AttachEmitterAtHit(const char* effect, CProtagonist* actor, const 
     Attacher* self = Attacher__Alloc();
     if (!self) return 0;
     if (Attacher__PlaceAtHit(actor, start, dir, self)) {
-        self->emitter = CreateEmitter(effect, &self->pos, &actor->vel, 0, 0, 0, 0, 0, -1);
+        self->emitter = ParticleEmitter__Create(effect, &self->pos, &actor->vel, 0, 0, 0, 0, 0, -1);
         if (self->emitter) {
             self->owner = actor;
             self->flags = kAttacherEmitter;
@@ -277,7 +275,7 @@ U32 Attacher__AttachEmitterToBone(const char* effect, CActor* actor, Bone* bone,
         inverse.Mul(bone->world, actor->ts->mtx);
         inverse.Invert();
         self->local = inverse.Transform(self->pos);
-        self->emitter = CreateEmitter(effect, &self->pos, &actor->vel, 0, 0, 0, 0, 0, -1);
+        self->emitter = ParticleEmitter__Create(effect, &self->pos, &actor->vel, 0, 0, 0, 0, 0, -1);
         if (self->emitter) {
             self->owner = actor;
             self->flags = kAttacherEmitter;

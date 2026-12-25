@@ -27,8 +27,6 @@ enum {
 
 extern "C" {
 int Frustum_TestInstance(const Vec3f* sphere, const Aabb* box, U8* crossed, S32* unused, int sky) asm("Frustum__IsSphereAndAABBVisible");
-int Frustum_TestInstanceIn(const Frustum* frustum, const Vec3f* sphere, const Aabb* box, U8* crossed, S32* unused, int sky)
-    asm("Frustum__TestSphereAndAABBIn");
 int Frustum_TestBox(PartitionVolume* volume, int sky) asm("Frustum__IsAABBVisible");
 }
 
@@ -355,7 +353,7 @@ extern "C" void Scene__RenderBucketCulled(Scene* scene, int bucket, const Frustu
             if (instance == skip) continue;
             if (gShadowMgr.active && (instance->state & kInstanceNoShadow)) continue;
             int seen = 1;
-            if (frustum) seen = Frustum_TestInstanceIn(frustum, &instance->center, &instance->box, 0, 0, (instance->flags >> 9) & 1);
+            if (frustum) seen = Frustum__TestSphereAndAABBIn((Frustum*)frustum, (const Sphere*)&instance->center, &instance->box, 0, 0, (instance->flags >> 9) & 1);
             if (!seen) continue;
             // The texture coordinates come from the place in the world, so the texture matrix needs the place of the instance.
             if (ProjectedTexture__IsActive()) {

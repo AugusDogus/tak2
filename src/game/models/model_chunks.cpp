@@ -16,7 +16,6 @@ extern "C" {
 S32 gMirrorTableLoaded = 0;            // a mirror table is loaded
 S32 gMirrorGroupsLoaded = 0;            // the mirror groups are loaded
 
-TextureSet* CurrentTextureSet() asm("TextureMgr__GetCurrentSet");
 }
 
 // Turns the offset from the object at `base` that the file has in place of the pointer p into the pointer.
@@ -167,7 +166,7 @@ extern "C" void ClothDef__Fixup(ClothDef* cloth, DatabaseTable* materials, Datab
         RELOCATE(cloth->meshes[i].stripEnds, cloth);
         RELOCATE(cloth->meshes[i].indices, cloth);
     }
-    cloth->textures = CurrentTextureSet();
+    cloth->textures = TextureMgr__GetCurrentSet();
 }
 
 // Turns the offsets and the material numbers of a model into pointers, makes the TEV setup of each batch, and records the
@@ -176,7 +175,7 @@ extern "C" void Model__Fixup(Model* model, DatabaseTable* materials, DatabaseTab
 {
     model->unk_5C = 0;
     model->unk_58 = 0;
-    model->textures = CurrentTextureSet();
+    model->textures = TextureMgr__GetCurrentSet();
     if (model->vertexCount) {
         RELOCATE(model->batches, model);
         for (ModelBatch* batch = model->batches; batch; batch = batch->next) {
