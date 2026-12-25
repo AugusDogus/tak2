@@ -11,7 +11,6 @@
 
 extern "C" {
 extern F32 gSecPerTick;             // average length of a frame in seconds, at most 0.1
-extern F32 lbl_803A9398[];           // field of view, set by Gfx__SetFov
 extern S32 lbl_803D6C30[];           // debug display of the shadows
 extern U32 gPolygonCount;            // polygons since the last full second
 extern U32 gPolygonsPerSecond;            // polygons of the second before
@@ -90,7 +89,7 @@ void DebugOverlay::Setup() {
 
 // Updates the lines that are on. The angle in radians is computed and not used.
 void DebugOverlay::Draw() {
-    if (showAll || showFps) fpsText.SetText(CMenuItem__Printf("FPS %3.0f (%.0f)", 1.0f / gSecPerTick, lbl_803A9398[0]));
+    if (showAll || showFps) fpsText.SetText(CMenuItem__Printf("FPS %3.0f (%.0f)", 1.0f / gSecPerTick, gDisplay.fov));
     if (showAll || showPos) {
         Vec3f pos = gWorld->GetPlayer(0)->pos;
         const Vec3f& p = pos;

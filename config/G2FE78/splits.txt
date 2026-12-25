@@ -2095,9 +2095,9 @@ game/units/renderer.cpp:
 	.text       start:0x802B18E0 end:0x802C1648
 	.rodata     start:0x80384560 end:0x80384A38
 	.data       start:0x803A92F0 end:0x803A96CC
+	.bss        start:0x803DA4B4 end:0x803DAFC0
 	.sdata      start:0x80405848 end:0x80405900
 	.sbss       start:0x80406090 end:0x804060C8
-	.bss        start:0x803DA4B4 end:0x803DAFC0
 
 game/units/zones.cpp:
 	.text       start:0x802C1648 end:0x802C5638

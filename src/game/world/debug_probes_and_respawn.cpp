@@ -11,7 +11,6 @@
 #include "game/world.h"
 
 extern "C" {
-extern F32 lbl_803A9394[];              // far clip distance
 
 
 
@@ -63,7 +62,7 @@ extern "C" void CWorld__DebugProbes(CWorld* self) {
         back = gCameraMgr->rot.Fwd();
         RayHit h;
         CQueryLine q;
-        q.ray.Set(gCameraMgr->pos, back * -lbl_803A9394[0]);
+        q.ray.Set(gCameraMgr->pos, back * -gDisplay.farZ);
         q.GetRay().SetMode(kRayNearest);
         hit = CastRay(q, h);
         if (hit) {
