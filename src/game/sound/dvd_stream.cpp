@@ -15,9 +15,9 @@ int DVDGetDriveStatus();
 int DVDConvertPathToEntrynum(const char* path);
 }
 
-S32 lbl_804057A4 = 0;           // never read
+S32 gDvdStreamUnusedValue = 0;      // never read
 
-extern "C" void fn_80262DAC(int value) { lbl_804057A4 = value; }
+extern "C" void DvdStream__SetUnusedValue(int value) { gDvdStreamUnusedValue = value; }
 
 DvdStream::~DvdStream()
 {
@@ -88,7 +88,7 @@ int DvdStream::Update()
     return playing;
 }
 
-int DvdStream::Stream_v05() { return 1; }
+int DvdStream::ReturnsOne() { return 1; }
 
 int DvdStream::SetVolume(float level)
 {

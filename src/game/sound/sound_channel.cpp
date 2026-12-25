@@ -72,7 +72,7 @@ extern const S32 kMixSurroundPanCenter = 64;
 const S32 kMixSurroundPanFront = 127;
 extern const S32 kMaxSampleRate = 100000;
 extern const S32 kMinSampleRate = 0;
-extern const S32 lbl_804070F4 = -1;
+extern const S32 kSoundUnusedMinus1 = -1;
 
 // pan: -1 left, 1 right; the hardware takes 0 to 127.
 extern "C" int SoundChannel__SetPan(SoundChannel* self, float pan)
@@ -142,7 +142,7 @@ SoundChannel::SoundChannel(SoundSample* sample, AxVoiceNode* node)
     unk_18 = 0;
 }
 
-// A constructor without a sample, dropped by the linker like the function at the end of the file.
+// A constructor without a sample. The linker dropped it, only its constants are left. The body is a guess.
 SoundChannel::SoundChannel()
 {
     volume = 0.0f;
@@ -222,7 +222,8 @@ SoundSampleData::SoundSampleData(SoundDriverRef* ref, const DspAdpcmHeader* head
 
 SoundSampleData::~SoundSampleData() {}
 
-// The texts of errors, of the PlayStation 2 to judge by the IOP, its processor for input and output.
+// The linker dropped the function here, only its strings are left. The body is a guess: the texts of errors, of the PlayStation 2 to
+// judge by the IOP, its processor for input and output.
 const char* SoundDriver__Dropped(int error)
 {
     switch (error) {

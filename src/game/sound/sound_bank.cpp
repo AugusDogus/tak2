@@ -18,11 +18,11 @@ const S32 kSampleFlag10000000 = 0x10000000;
 const S32 kSampleFlag80000000 = 0x80000000;
 const S32 kDefaultSampleFlags = kSampleFlag10000 | kSampleFlag1 | kSampleFlag2 | kSampleFlag4;
 
-// No code uses these four.
-extern const S32 lbl_804070C0 = kSampleFlag80000000 | kSampleFlag10000 | kSampleFlag1;
-extern const S32 lbl_804070C4 = kSampleFlag20000 | kSampleFlag10000 | kSampleFlag1;
-extern const S32 lbl_804070C8 = 60;
-extern const S32 lbl_804070CC = 0;
+// No code uses these four; the names say only their values.
+extern const S32 kSampleFlags80010001 = kSampleFlag80000000 | kSampleFlag10000 | kSampleFlag1;
+extern const S32 kSampleFlags30001 = kSampleFlag20000 | kSampleFlag10000 | kSampleFlag1;
+extern const S32 kSoundUnused60 = 60;
+extern const S32 kSoundUnused0 = 0;
 
 // Sets the format of an ADPCM sample from the head of its data.
 extern "C" void SoundDriver__InitSampleFormat(SampleFormat* format, DspAdpcmHeader* header)

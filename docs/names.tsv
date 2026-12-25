@@ -6682,12 +6682,13 @@ address	name	origin	evidence
 80262BB4	SoundSample__ResumeChannels	descriptive	SoundChannel__Resume on every channel of the sample
 80262BFC	SoundSampleData__Construct	descriptive	constructor: stores its vtable and turns the .dsp header into voice addresses and decoder state
 80262D78	SoundSampleData__Destroy	descriptive	virtual destructor, only entry of vtable 80382728
+80262DAC	DvdStream__SetUnusedValue	descriptive	stores its argument in a variable that nothing reads; called once, with 0, when the driver starts
 80262DB4	DvdStream__Destroy	descriptive, from dbzsagas-decomp (same engine)	
 80262E74	DvdStream__Play	descriptive, from dbzsagas-decomp (same engine)	
 80262ED0	DvdStream__GetPosition	descriptive	slot 4: returns AIGetStreamSampleCount
 80262EF0	DvdStream__Stop	descriptive	slot 2: mutes and stops the disc stream
 80262F28	DvdStream__Update	descriptive	slot 3: checks drive and stream status, prepares the stream again, returns playing
-80263088	DvdStream__Stream_v05	descriptive	DvdStream override, same name as AxStream__Stream_v05
+80263088	DvdStream__ReturnsOne	descriptive	override of Stream slot 5, returns 1; nothing calls the slot
 80263090	DvdStream__SetVolume	descriptive, from dbzsagas-decomp (same engine)	
 802630E8	DvdStream__Construct	descriptive	only constructor
 802631F4	DvdStream__PrepareCallback	descriptive, from dbzsagas-decomp (same engine)	
@@ -6699,7 +6700,7 @@ address	name	origin	evidence
 80263438	AxStream__Stop	descriptive, from dbzsagas-decomp (same engine)	
 8026347C	AxStream__StopVoice	descriptive	stops the hardware voice only, playing stays set
 802634AC	AxStream__Update	descriptive, from dbzsagas-decomp (same engine)	
-8026359C	AxStream__Stream_v05	descriptive	override of Stream slot 5, returns 1; meaning of the slot unknown
+8026359C	AxStream__ReturnsOne	descriptive	override of Stream slot 5, returns 1; nothing calls the slot
 802635A4	AxStream__SetVolume	descriptive, from dbzsagas-decomp (same engine)	
 80263604	AxStream__Construct	descriptive	only constructor
 8026390C	AxStream__ReadChunk	descriptive, from dbzsagas-decomp (same engine)	
@@ -6957,6 +6958,7 @@ address	name	origin	evidence
 8026B48C	SoundFlags__Test	descriptive	1 if one of the mask's flags is set; counterpart of SoundFlags__Set
 8026B4A4	SoundFlags__Set	descriptive, from dbzsagas-decomp (same engine)	
 8026B4CC	SoundListener__Destroy	descriptive	destructor, vtable slot 1
+8026B500	SoundDriver__ReturnsZero	descriptive	default of slot 12, returns 0; no driver overrides it and nothing calls it
 8026B508	SoundDriver__BeginEnvironments	descriptive	empty default of slot 27, name from the header
 8026B50C	SoundDriver__AddEnvironment	descriptive	empty default of slot 28, name from the header
 8026B510	SoundDriver__EndEnvironments	descriptive	empty default of slot 29, name from the header
@@ -11405,6 +11407,7 @@ address	name	origin	evidence
 80405798	gMasterVolume	descriptive	
 8040579C	gSoundPitchOffset	descriptive	semitones added in SoundChannel__SetPitch, 0
 804057A0	gSoundPanScale	descriptive	0 mono, 1 stereo, -1 swapped; factor of every pan
+804057A4	gDvdStreamUnusedValue	descriptive	written by DvdStream__SetUnusedValue, never read
 804057A8	gVoiceHandlePool	descriptive	NodePool<VoiceHandle> behind operator new and delete of VoiceHandle
 804057B0	gPathProfilerSection	descriptive	profiler section of the path queries
 804057B4	gLevelPaths	descriptive	path table of the level
@@ -11823,6 +11826,10 @@ address	name	origin	evidence
 804070B4	kSampleFlag10000000	descriptive	0x10000000, SampleFormat flag, set for every sample of a bank
 804070B8	kSampleFlag80000000	descriptive	0x80000000, by its neighbours; part of the unused 0x80010001
 804070BC	kDefaultSampleFlags	descriptive	0x10007, flags of a SampleFormat before the file sets it
+804070C0	kSampleFlags80010001	descriptive	its value; combination of sample flags, no code uses it
+804070C4	kSampleFlags30001	descriptive	its value; combination of sample flags, no code uses it
+804070C8	kSoundUnused60	descriptive	its value; no code uses it
+804070CC	kSoundUnused0	descriptive	its value; no code uses it
 804070D0	kMixSilence	descriptive	-904, silence of the MIX library in 0.1 dB
 804070D4	kMixFull	descriptive	0, by its neighbours; full volume of the MIX library
 804070D8	kMixPanRight	descriptive	127, by its neighbours
@@ -11832,6 +11839,7 @@ address	name	origin	evidence
 804070E8	kMixSurroundPanFront	descriptive	127, span argument of MIXInitChannel
 804070EC	kMaxSampleRate	descriptive	100000, limit in SoundChannel__SetPitch, which has its value
 804070F0	kMinSampleRate	descriptive	0, the other limit
+804070F4	kSoundUnusedMinus1	descriptive	its value; no code uses it
 804070F8	kClothNothing	descriptive	0, no code uses it
 804070F9	kClothMoveMask	descriptive	0x07, bit of SoftBodyParams::controlFlags
 804070FA	kClothSimulate	descriptive	0x01, bit of SoftBodyParams::controlFlags

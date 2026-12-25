@@ -2,6 +2,8 @@
 #include "game/functions.h"
 #include "game/sound.h"
 
+// Retail has neither the constructor nor the function behind it: its linker dropped them, only their constants are left. The bodies are
+// guesses.
 SineCurve::SineCurve(float rate) { this->rate = rate; }
 
 void SineCurve__Dropped(SineCurve* self) { self->start = 0.0f; }

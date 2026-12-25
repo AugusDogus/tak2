@@ -54,13 +54,14 @@ extern "C" void CWorld__InitSoundOcclusion(CWorld* self) {
     Sound__BuildEnvSoundGrids();
 }
 
-// The numbers of three functions that nothing used; the code is a guess.
+// The linker dropped the functions here, only their constants are left. The bodies are guesses: stops the music, starts music, and speaks
+// a line.
 void CWorld__Dropped2() {
     StreamQueue__FadeOut(&gSound->music, 0.0f);
     StreamQueue__SetVolume(&gSound->music, 1.0f);
 }
-void CWorld__Dropped3(const char* music) { MusicStreamQueue__Queue(&gSound->music, music, 1, 1.0f, 0.0f); }
-void CWorld__Dropped4(const char* line) { DialogStreamQueue__Queue(&gSound->dialog, line, 0, 1.0f, 0.0f); }
+void CWorld__Dropped3(const char* music) { gSound->music.Queue(music, 1, 1.0f, 0.0f); }
+void CWorld__Dropped4(const char* line) { gSound->dialog.Queue(line, 0, 1.0f, 0.0f); }
 
 // Undoes CWorld__InitSound.
 extern "C" void CWorld__ShutdownSound(CWorld* self) {
@@ -84,7 +85,7 @@ extern "C" void CWorld__StartMusic(CWorld* self, int restart) {
     StreamQueue__SetVolume(&gSound->music, gGame->setup.musicVolume);
     StreamQueue__ClearPending(&gSound->music);
     const char* music = gLevels[self->setup->level].music;
-    if (strlen(music)) MusicStreamQueue__Queue(&gSound->music, music, 1, 4.0f, 0.0f);
+    if (strlen(music)) gSound->music.Queue(music, 1, 4.0f, 0.0f);
 }
 
 // How many voice-overs run or wait.
@@ -133,7 +134,7 @@ extern "C" int CWorld__PlayVoiceOver(CWorld* self, const char* name, unsigned fl
         float reverb;
         if (flags & kVoiceOverReverb) reverb = 1.0f;
         else reverb = 0.0f;
-        DialogStreamQueue__Queue(&gSound->dialog, name, 0, 0.0f, reverb);
+        gSound->dialog.Queue(name, 0, 0.0f, reverb);
         if (entry || (flags & kVoiceOverCounted)) {
             count++;
             if (count > 0xFF) count = 0xFF;

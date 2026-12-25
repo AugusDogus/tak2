@@ -22,7 +22,7 @@ inline void SampleFormat::SetFlag(int mask, int on)
 
 inline SoundListener::~SoundListener() {}
 
-inline int SoundDriver::SoundDriver_v12() { return 0; }
+inline int SoundDriver::ReturnsZero() { return 0; }
 inline void SoundDriver::BeginEnvironments() {}
 inline void SoundDriver::AddEnvironment(int env) {}
 inline void SoundDriver::EndEnvironments() {}

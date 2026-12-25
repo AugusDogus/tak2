@@ -49,7 +49,7 @@ int AxStream::Update()
     return active;
 }
 
-int AxStream::Stream_v05() { return 1; }
+int AxStream::ReturnsOne() { return 1; }
 
 int AxStream::SetVolume(float volume)
 {

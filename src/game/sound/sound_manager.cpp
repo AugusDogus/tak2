@@ -281,7 +281,7 @@ SfxPlayer* Audio__FindSfxPlayer(CSoundMgr* self, const char* name) {
 int Audio__DestroySfxPlayer(CSoundMgr* self, SfxPlayer* player, int finishVoices) {
     if (!player) return 0;
     if (finishVoices == 0) self->players.Delete(player);
-    else player->Activate();
+    else player->Finish();
     return 1;
 }
 

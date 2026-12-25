@@ -15,7 +15,7 @@ AvatarVoice::~AvatarVoice() { AvatarVoice__Stop(this); }
 extern "C" {
 // Speaks a line as a sound effect; 0 if the voice is busy or the sound is missing.
 int AvatarVoice__Say(AvatarVoice* self, const char* name, int priority, float volume) {
-    if (self->IsBusy(priority, 0)) {
+    if (self->MaySpeak(priority, 0)) {
         CActor* actor = self->actor;
         int sound = self->PlaySound(name, actor, AvatarVoice__ScaleVolume(volume), self->reverb);
         if (sound) {
@@ -29,7 +29,7 @@ int AvatarVoice__Say(AvatarVoice* self, const char* name, int priority, float vo
 
 // Speaks a line as a stream of the dialog queue; 0 if the voice is busy or the stream is missing.
 int AvatarVoice__SayStream(AvatarVoice* self, const char* name, int priority, float volume) {
-    if (!self->IsBusy(priority, 1)) return 0;
+    if (!self->MaySpeak(priority, 1)) return 0;
     if (!StreamQueue__StreamExists(&gSound->dialog, name)) return 0;
     self->Cancel(priority);
     return self->PlayStream(name, AvatarVoice__ScaleVolume(volume), self->reverb);
@@ -78,7 +78,7 @@ void AvatarVoice__EndStream(AvatarVoice* self) {
 
 // Returns 1 if a line of this priority may be spoken: 0 only in silence, 1 always, but a stream only if no other
 // speaker has the dialog queue, 2 always.
-int AvatarVoice::IsBusy(int priority, int stream) {
+int AvatarVoice::MaySpeak(int priority, int stream) {
     if (priority == 0) return AvatarVoice__PollSound(this) ^ 1;
     if (priority == 1) {
         if (!stream) return 1;

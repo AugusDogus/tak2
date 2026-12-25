@@ -152,7 +152,7 @@ extern "C" int Sfx3DPlayer__SetVoiceRange(Sfx3DPlayer* self, VoiceHandle* handle
 void Sfx3DPlayer::Update() { SfxPlayer::Update(); }
 
 // The owner goes away: the voices drop their pointers to it and end where they are.
-int Sfx3DPlayer::Activate()
+int Sfx3DPlayer::Finish()
 {
     for (Voice* voice = FirstVoice(this); voice; voice = NextVoice(this, voice)) Voice3D__ClearSources((Voice3D*)voice);
     frameVelSource = 0;
@@ -161,7 +161,7 @@ int Sfx3DPlayer::Activate()
         frameRot.Assign(*frameRotSource);
         framePos = *framePosSource;
     }
-    return SfxPlayer::Activate();
+    return SfxPlayer::Finish();
 }
 
 // 0 if the voice is gone or is not a 3D voice.
@@ -265,5 +265,5 @@ extern "C" float SfxPlayer__GetVolume(SfxPlayer* self) { return self->volume; }
 
 extern "C" float SfxPlayer__GetPitch(SfxPlayer* self) { return self->pitch; }
 
-// Sets the volume of the player.
+// The linker dropped the function here, only its constants are left. The body is a guess: sets the volume of the player.
 void SfxPlayer__Dropped(SfxPlayer* self, float volume) { self->volume = Clamp(volume, 0.0f, 1.0f); }

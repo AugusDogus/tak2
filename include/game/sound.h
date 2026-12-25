@@ -377,7 +377,7 @@ struct SoundChannel {
     S32 sampleRate;
     S32 paused;                 // 0x10
     GP(SoundSample) sample;
-    S32 unk_18;
+    S32 unk_18;                 // 0, never read
     GP(AxVoiceNode) node;       // 0x1C
     S32 reverbOn;
     S32 dryOn;
@@ -417,7 +417,7 @@ public:
     virtual void Update();                              // slot 9, 0x8025F0A8
     virtual int StreamExists(const char* name) = 0;     // slot 10
     virtual Stream* OpenStream(const char* name, SampleFormat* format, int looped, int ax) = 0;     // slot 11
-    virtual int SoundDriver_v12();                      // slot 12, 0x8026B500
+    virtual int ReturnsZero();                          // slot 12, 0x8026B500, no callers
     virtual SoundBank* LoadBank(const char* name);           // slot 13, 0x8025F114
     virtual int GetBankCount();                         // slot 14, 0x8025F378
     virtual int UnloadBank(SoundBank* bank);            // slot 15, 0x8025F384
@@ -554,7 +554,7 @@ public:
     virtual int Stop(int unused) = 0;                        // slot 2
     virtual int Update() = 0;                           // slot 3, 0 when the stream has ended
     virtual int GetPosition() = 0;                      // slot 4, samples or nibbles played, negative before the start
-    virtual int Stream_v05() = 0;                       // slot 5
+    virtual int ReturnsOne() = 0;                       // slot 5, no callers; both kinds return 1
     virtual int SetVolume(float volume) = 0;            // slot 6
     virtual int SetEffectSend(float reverb, float dry); // slot 7, 0x8026B660
     virtual int GetError() = 0;                         // slot 8
@@ -670,7 +670,7 @@ public:
     SfxPlayer(const char* name, SoundDriver* driver, SoundGroup* group);
     virtual int GetKind() = 0;                          // slot 0, SoundKind
     virtual VoiceHandle* CreateVoiceForSound(const char* name);                     // slot 1, 0x80264854
-    virtual int Activate();                             // slot 2, 0x80264B68, no new voices: ends with the last one
+    virtual int Finish();                               // slot 2, 0x80264B68, no new voices: ends with the last one
     virtual void Update();                              // slot 3, 0x80264BB8
     virtual ~SfxPlayer();                               // slot 4, 0x802647F4
 };
@@ -705,7 +705,7 @@ struct Sound3DParams {
     F32 dry;
     F32 range;                  // 0x08, silent beyond it
     F32 panScale;
-    F32 unk_10;
+    F32 unk_10;                 // 0.9, never read
     S32 doppler;                // on or off
     F32 speedOfSound;           // 0x18, 343
     S32 updateInterval;         // ms
@@ -767,7 +767,7 @@ public:
 
     Sfx3DPlayer(const char* name, SoundDriver* driver, SoundGroup* group);
     virtual int GetKind();                              // slot 0, 0x8026B670
-    virtual int Activate();                             // slot 2, 0x80264324
+    virtual int Finish();                               // slot 2, 0x80264324
     virtual void Update();                              // slot 3, 0x80264304
     virtual ~Sfx3DPlayer();                             // slot 4, 0x802640AC
 };
@@ -1134,7 +1134,7 @@ OFFSET_CHECK(StreamQueue, fadeIn, 0x54);
 OFFSET_CHECK(StreamQueue, stream, 0x80);
 OFFSET_CHECK(StreamQueue, requests, 0xA0);
 
-// Part of a MusicTrack. Descriptive name.
+// Part of a MusicTrack. No code reads the two numbers. Descriptive name.
 struct MusicTrackPart {
     S32 kind;
     char name[0x40];
@@ -1278,7 +1278,7 @@ public:
     virtual int Stop(int unused);                            // slot 2, 0x80262EF0
     virtual int Update();                               // slot 3, 0x80262F28
     virtual int GetPosition();                          // slot 4, 0x80262ED0
-    virtual int Stream_v05();                           // slot 5, 0x80263088
+    virtual int ReturnsOne();                           // slot 5, 0x80263088
     virtual int SetVolume(float volume);                // slot 6, 0x80263090
     virtual int GetError();                             // slot 8, 0x8026B814
 };
@@ -1342,7 +1342,7 @@ public:
     virtual int Stop(int unused);                            // slot 2, 0x80263438
     virtual int Update();                               // slot 3, 0x802634AC
     virtual int GetPosition();                          // slot 4, 0x80263430
-    virtual int Stream_v05();                           // slot 5, 0x8026359C
+    virtual int ReturnsOne();                           // slot 5, 0x8026359C
     virtual int SetVolume(float volume);                // slot 6, 0x802635A4
     virtual int SetEffectSend(float reverb, float dry); // slot 7, 0x8026B824
     virtual int GetError();                             // slot 8, 0x8026B81C
@@ -1410,7 +1410,7 @@ public:
 
     AvatarVoice(CActor* actor);                                         // 0x801C9E10
     virtual ~AvatarVoice();                                             // slot 0, 0x801C9E40
-    virtual int IsBusy(int priority, int stream);                       // slot 1, 0x801CA1B8, 1: it may speak
+    virtual int MaySpeak(int priority, int stream);                     // slot 1, 0x801CA1B8
     virtual int Cancel(int priority);                                   // slot 2, 0x801CA248
     virtual int PlaySound(const char* name, CActor* actor, float volume, float reverb);     // slot 3, 0x801CA2A8, the handle
     virtual int PlayStream(const char* name, float volume, float reverb);                   // slot 4, 0x801CA328

@@ -101,7 +101,7 @@ int SoundDriverGcn::Initialize(int unused)
     AISetStreamVolLeft(0);
     AISetStreamVolRight(0);
     AISetStreamPlayState(0);
-    fn_80262DAC(0);
+    DvdStream__SetUnusedValue(0);
     return 1;
 }
 
