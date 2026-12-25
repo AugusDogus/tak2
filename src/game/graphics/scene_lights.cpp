@@ -3,7 +3,6 @@
 #include "math/geom.h"
 #include "game/camera.h"
 #include "game/light.h"
-#include "game/offset.h"
 #include "game/particle.h"
 #include "game/scene.h"
 
@@ -122,12 +121,10 @@ extern "C" int SceneLights__SetLightPos(unsigned handle, const Vec3f* pos)
 }
 
 // Dropped by the linker of the original, which kept its constants. The code is a guess.
-extern "C" void SceneLights__Dropped1(const Vec3f* pos)
+extern "C" void SceneLights__Dropped1(Vec3f* dir)
 {
-    Vec3f color = *pos;
-    color.y = 0.0f;
-    NormFast(color);
-    HwLight__SetAmbient(&color);
+    dir->y = 0.0f;
+    NormFast(*dir);
 }
 
 // Sets the colour of a light. Returns 0 if the light is gone.

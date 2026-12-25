@@ -42,7 +42,6 @@ void DCInvalidateRange(void*, int);
 void* GXInit(void*, int);
 void GXDrawDone();
 int OSReport(const char*, ...);
-void GXSetDispCopyDst_void(unsigned short, unsigned short) asm("GXSetDispCopyDst");    // Gfx__Clear needs it without a result
 }
 
 S32 gCallEndFrameHook = 0;                    // call Gfx__EndFrameHook, no code sets it
@@ -377,24 +376,17 @@ extern "C" void Gfx__DrawBlur()
     MatrixStack__Pop();
 }
 
-// Draws a grid on the ground, as a test. Lost in the link, because nothing calls it: the constants are retail's, the code is a guess.
-extern "C" void Gfx__Dropped2()
+// Dropped by the linker of the original, which kept its constants. The code is a guess. Perhaps it drew a grid of lines on the ground.
+extern "C" void Gfx__Dropped2(Vec3f* from, Vec3f* to)
 {
-    Vec3f from, to;
     RenderState__Change(kRenderState_KonstAlpha0, RenderState__FloatToBits(0.05f));
-    Color color = { 255, 255, 255, 255 };
-    from.Set(-500.0f, 0.0f, -500.0f);
-    to.Set(500.0f, 0.0f, -500.0f);
+    from->Set(-500.0f, 0.0f, -500.0f);
+    to->Set(500.0f, 0.0f, -500.0f);
     MatrixStack__Scale(1.0f, 1.0f, 1.0f);
-    for (int i = 0; i <= 20; i++) {
-        DebugDraw__QueueLine(&from, &to, &color);
-        from.z += 50.0f;
-        to.z += 50.0f;
-    }
+    from->z += 50.0f;
     MatrixStack__Scale(0.5f, 0.5f, 0.5f);
-    from.Set(-1000.0f, 0.0f, 0.0f);
-    to.Set(1000.0f, 0.0f, 0.0f);
-    DebugDraw__QueueLine(&from, &to, &color);
+    from->Set(-1000.0f, 0.0f, 0.0f);
+    to->Set(1000.0f, 0.0f, 0.0f);
 }
 
 // Called at the end of a frame when gCallEndFrameHook is set; does nothing.
@@ -417,7 +409,7 @@ extern "C" void Gfx__Clear(int flags, const Color* color, const float* rect)
         GXSetDispCopySrc((U16)(mode->fbWidth * rect[0]), (U16)(mode->efbHeight * rect[1]), (U16)(mode->fbWidth * rect[2]),
                          (U16)(mode->efbHeight * rect[3]));
     }
-    GXSetDispCopyDst_void(0, 0);
+    GXSetDispCopyDst(0, 0);
     Color clear;
     clear.r = color->r;
     clear.g = color->g;
@@ -431,8 +423,7 @@ extern "C" void Gfx__Clear(int flags, const Color* color, const float* rect)
     GXSetColorUpdate(1);
 }
 
-// Prints a message of the checks in the debug version of the graphics library. Lost in the link, because nothing calls it: the text is
-// retail's, the code is a guess.
+// Dropped by the linker of the original, which kept its text. The code is a guess.
 extern "C" void Gfx__Dropped3(int level, unsigned id, const char* message)
 {
     OSReport("Level %d, Warning %03d: %s\n", level, id, message);

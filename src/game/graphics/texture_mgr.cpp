@@ -288,9 +288,9 @@ short TextureMgr__GetFramebufferTexture()
 void TextureMgr__ReleaseScreenTextures()
 {
     TextureMgr* mgr = &gTextureMgr;
-    if (mgr->unk_14) {
-        TexBind__Release(mgr->unk_14, 0);
-        mgr->unk_14 = 0;
+    if (mgr->unusedTexture) {
+        TexBind__Release(mgr->unusedTexture, 0);
+        mgr->unusedTexture = 0;
     }
     if (mgr->screenTexture) {
         TexBind__Release(mgr->screenTexture, 0);
@@ -358,7 +358,7 @@ void TextureMgr__SetFramebufferCaptured(int captured)
     gTextureMgr.framebufferCaptured = captured;
 }
 
-// Registers the chunk of an animated texture with the texture set loaded last. The name is wrong: the chunk is not a set.
+// Registers the chunk of an animated texture with the texture set loaded last.
 int TextureMgr__RegisterAnimFile(TextureAnimFile* file, DatabaseChunk* chunk, TextureAnimFile** out, S32* outSize)
 {
     SList__PushFront(&TextureMgr__GetCurrentSet()->anims, file);

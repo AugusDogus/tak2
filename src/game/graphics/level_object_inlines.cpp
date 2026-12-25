@@ -1,20 +1,8 @@
-// Inline functions of the level objects and of the tire tracks that the original defines behind the code that calls them, so that the calls
+// Inline functions of the lens flare and of the tire tracks that the original defines behind the code that calls them, so that the calls
 // stay calls.
 #include "game/functions.h"
 #include "game/effect.h"
 #include "game/light.h"
-
-// Inline functions of several effects that the original defines behind the code that calls them, so that the calls stay calls: the level
-// objects, tire tracks, the place and alpha of ground shadows, the place and axis of moving light glows, and the tuning table of the
-// sprite effects on water.
-#include "game/functions.h"
-#include "game/effect.h"
-#include "game/engine.h"
-#include "game/light.h"
-#include "game/model.h"
-#include "game/variables.h"
-#include "game/water.h"
-#include "math/geom.h"
 
 // The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
 // constants. The constants are retail's, the code is a guess.

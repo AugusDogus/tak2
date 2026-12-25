@@ -212,15 +212,8 @@ extern "C" void Gfx__UnpackColor(Color* color, unsigned packed)
     color->a = a;
 }
 
-// Unpacks a colour to 0..1 floats. Lost in the link, because nothing calls it: the constants are retail's, the code is a guess.
-extern "C" void Gfx__Dropped1(float* color, unsigned packed)
-{
-    int r = packed & 0xFF, g = (packed >> 8) & 0xFF, b = (packed >> 16) & 0xFF, a = packed >> 24;
-    color[0] = (float)r / 255.0f;
-    color[1] = (float)g / 255.0f;
-    color[2] = (float)b / 255.0f;
-    color[3] = (float)a / 255.0f;
-}
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+extern "C" float Gfx__Dropped1(unsigned packed) { return (float)(int)(packed & 0xFF) / 255.0f; }
 
 // Called after every change of the cache; does nothing.
 extern "C" void RenderState__OnChanged() {}

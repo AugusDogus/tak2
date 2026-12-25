@@ -232,14 +232,14 @@ struct TevMaterial {
     U8 channelCount;             // colour channels
     TevStage stages[16];         // 0x40C
     S32 keep;                    // 0xB0C, survives TevMaterialCache__Clear
-    S32 unk_B10;
+    S32 owner;                   // 0xB10, the Model it was made for, 0 if all share it (CGfxContext::separateOwners)
     S32 listSize;                // 0xB14
     int operator==(const TevMaterial& o) const
     {
         if (stageCount != o.stageCount || texCoordCount != o.texCoordCount || channelCount != o.channelCount) return 0;
         for (int i = 0; i < stageCount; i++)
             if (!(stages[i] == o.stages[i])) return 0;
-        return unk_B10 == o.unk_B10;
+        return owner == o.owner;
     }
 };
 SIZE_CHECK(TevMaterial, 0xB18);
@@ -276,7 +276,7 @@ public:
     Color materialColor;         // 0x2C
     S32 channelLights;           // 0x30, lights the channel is set up for
     S32 keepMaterials;           // 0x34, materials built while this is set are never freed
-    S32 unk_38;
+    S32 separateOwners;          // 0x38, each model has setups of its own; always 0
     char* matrixList;            // 0x3C, display list that selects the matrices
     S32 matrixListSize;
     char* cullFrontList;         // 0x44, GX_CULL_FRONT
@@ -724,7 +724,7 @@ SIZE_CHECK(FmvQueue, 0x14);
 
 extern "C" {
 extern CGfxContext* gGfxContext;
-extern DisplayInfo gDisplay;                 // the symbol is named after the first member
+extern DisplayInfo gDisplay;
 extern RenderSettings gRenderSettings;              // the render settings
 extern RenderDefaults gRenderDefaults;
 extern FrameHook gFrameHooks[kFrameHook_Count];

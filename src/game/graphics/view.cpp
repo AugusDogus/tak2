@@ -93,7 +93,7 @@ float View__GetDisplayAspect(View* self)
     return 4.0f / 3.0f;
 }
 
-// Width of a pixel divided by its height. Lost in the link, because nothing calls it: the constant is retail's, the code is a guess.
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
 float View__Dropped1(View* self)
 {
     return 1.0f;
@@ -375,8 +375,7 @@ void DebugDraw__Capsule(const Vec3f* from, const Vec3f* to, float radius, const 
     DebugDraw__QueueLine(&points[j], &points[0], color);
 }
 
-// Draws a mark on the screen, and another one with a text. Lost in the link, because nothing calls them: the constants are retail's,
-// the code is a guess.
+// These were dropped by the linker of the original, which kept their constants. The code is a guess.
 void DebugDraw__Dropped1(const Vec3f* pos, const Color* color)
 {
     Vec3f to = *pos;

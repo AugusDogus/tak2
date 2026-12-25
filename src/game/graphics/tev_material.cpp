@@ -109,7 +109,7 @@ extern "C" TevMaterial* TevMaterial__Construct(TevMaterial* self)
 }
 
 // Constructor: the setup that draws all layers of a material in one pass. `environment` allows layers whose texture coordinates
-// come from the normal. A setup is only shared by materials with the same `owner`.
+// come from the normal. `owner` goes into the comparison of setups.
 extern "C" TevMaterial* TevMaterial__ConstructFromMaterial(TevMaterial* self, Material* material, int environment, int owner)
 {
     TevMaterial__InitDefaults(self);
@@ -170,7 +170,7 @@ extern "C" TevMaterial* TevMaterial__ConstructFromMaterial(TevMaterial* self, Ma
     self->texCoordCount = coord;
     self->channelCount = 1;
     self->keep = gGfxContext->keepMaterials;
-    self->unk_B10 = owner;
+    self->owner = owner;
     TevMaterial__BuildDisplayList(self);
     return self;
 }
@@ -264,7 +264,7 @@ extern "C" TevMaterial* TevMaterial__ConstructFromMaterialPair(TevMaterial* self
     self->texCoordCount = coord;
     self->channelCount = 2;
     self->keep = gGfxContext->keepMaterials;
-    self->unk_B10 = owner;
+    self->owner = owner;
     TevMaterial__BuildDisplayList(self);
     return self;
 }
@@ -289,7 +289,7 @@ extern "C" void TevMaterial__InitDefaults(TevMaterial* self)
         s++;
     }
     self->keep = 0;
-    self->unk_B10 = 0;
+    self->owner = 0;
     self->listSize = 0;
 }
 
@@ -352,7 +352,7 @@ extern "C" CGfxContext* CGfxContext__ctor(CGfxContext* self)
     OSInitMutex(self->mutex);
     self->current = 0;
     self->keepMaterials = 0;
-    self->unk_38 = 0;
+    self->separateOwners = 0;
     self->tevLocked = 0;
     self->channelLocked = 0;
     self->materialColor.r = 0;
@@ -421,7 +421,7 @@ extern "C" CGfxContext* CGfxContext__ctor(CGfxContext* self)
 extern "C" TevMaterial* TevMaterialCache__Get(CGfxContext* self, Material* material, int environment, int owner)
 {
     Heap__SetNextAlign(32);
-    TevMaterial* made = TevMaterial__ConstructFromMaterial(new TevMaterial, material, environment, self->unk_38 ? owner : 0);
+    TevMaterial* made = TevMaterial__ConstructFromMaterial(new TevMaterial, material, environment, self->separateOwners ? owner : 0);
     MemDebugStub(made);
     for (TevMaterial* t = self->materials.head; t; t = t->next) {
         if (*t == *made) {
@@ -437,7 +437,7 @@ extern "C" TevMaterial* TevMaterialCache__Get(CGfxContext* self, Material* mater
 extern "C" TevMaterial* TevMaterialCache__GetPair(CGfxContext* self, Material* base, Material* over, int environment, int owner)
 {
     Heap__SetNextAlign(32);
-    TevMaterial* made = TevMaterial__ConstructFromMaterialPair(new TevMaterial, base, over, environment, self->unk_38 ? owner : 0);
+    TevMaterial* made = TevMaterial__ConstructFromMaterialPair(new TevMaterial, base, over, environment, self->separateOwners ? owner : 0);
     MemDebugStub(made);
     for (TevMaterial* t = self->materials.head; t; t = t->next) {
         if (*t == *made) {

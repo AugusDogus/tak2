@@ -11,7 +11,7 @@ VertexBufferRef* VertexBufferRef__ctor(VertexBufferRef* self)
     return self;
 }
 
-// Destructor of VertexBufferRef; the swooshes are only one of its users.
+// Destructor of VertexBufferRef.
 void VertexBufferRef__dtor(VertexBufferRef* self, int flags)
 {
     if (self->buffer) VertexBuffer__dtor(self->buffer, 3);

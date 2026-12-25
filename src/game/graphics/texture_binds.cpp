@@ -491,7 +491,7 @@ int TexBind__Bind(unsigned short id, int unit, int coord)
     return unit;
 }
 
-// The name is wrong: true if the texture has a second image (kTexBind_SecondImage).
+// Whether the texture has a second image or palette, for the alpha.
 int TexBind__HasSecondImage(int id)
 {
     return (GetTexBind(id)->state >> 2) & 1;

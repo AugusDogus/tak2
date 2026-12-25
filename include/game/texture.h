@@ -237,7 +237,7 @@ public:
     char unk_0A[2];
     S32 framebufferCaptured;     // 0x0C
     U32 screenFormat;            // 0x10
-    U16 unk_14;                  // a texture id, released with the screen textures
+    U16 unusedTexture;           // 0x14, released with the screen textures, but never created
     char replaceName[0x20];      // 0x16, a texture with this text in its name becomes replaceTo
     U16 replaceFrom;             // 0x36
     U16 replaceTo;               // 0x38

@@ -8,7 +8,7 @@
 
 enum { kNoPrimitive = -1 };
 
-// No code uses the tables without a name in symbols.txt.
+// No code uses the two static tables.
 // GXPrimitive of the ten primitives of OpenGL, in the order of its constants (GL_POINTS to GL_POLYGON).
 static S32 kGXPrimitivesOfGL[] = { GX_POINTS, GX_LINES, GX_LINESTRIP, kNoPrimitive, GX_TRIANGLES, GX_TRIANGLESTRIP, GX_TRIANGLEFAN, GX_QUADS,
                                    kNoPrimitive, kNoPrimitive, 0, 0 };

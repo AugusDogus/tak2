@@ -5,8 +5,7 @@
 #include "game/texture.h"
 
 extern "C" {
-// Whether the name of a texture is one of an environment map. Lost in the link, because nothing calls it: the names are retail's, the
-// code is a guess.
+// Dropped by the linker of the original, which kept its texts. The code is a guess.
 int MaterialDef__Dropped1(const char* name)
 {
     return !strcmp(name, "environ") || !strcmp(name, "env??") || !strcmp(name, "ref?");
