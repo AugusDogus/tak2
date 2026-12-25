@@ -1762,8 +1762,11 @@ game/units/fmv_queue.cpp:
 	.rodata     start:0x8037FF98 end:0x80380088
 	.sdata      start:0x80405760 end:0x80405768
 
-game/graphics/movie_player.cpp:
+game/units/movie_player.cpp:
 	.text       start:0x80238B2C end:0x80239820
+	.rodata     start:0x80380088 end:0x80380158
+	.bss        start:0x803D570C end:0x803D575C
+	.sbss       start:0x80405FBC end:0x80405FE4
 
 game/physics/model_bone_chains.cpp:
 	.text       start:0x80239820 end:0x8023A7FC

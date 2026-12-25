@@ -72,8 +72,6 @@ Bink* gMovie;              // the open movie
 U16 gMovieTexture;                // id of the texture the movie is drawn with, 0 for none
 S32 gMovieAramNext;                // next free ARAM address for Bink, -1 before a movie was started
 DiscErrorText gMovieErrorText;
-extern Vec3f gMovieCorners[4];           // corners of the movie, in units of the screen
-extern Vec2f gMovieTexCoords[4];           // their texture coordinates
 
 int DVDConvertPathToEntrynum(const char* path);
 int DVDGetDriveStatus();
@@ -96,6 +94,10 @@ void* TextureImage(int id) asm("TexBind__GetImageData");
 void ClearFrame(int flags, Color* color, F32* rect) asm("Gfx__Clear");
 
 }
+
+// The corners of the movie, in units of the screen, and their texture coordinates.
+Vec3f gMovieCorners[4] = { Vec3f(0.0f, 0.0f, 0.0f), Vec3f(1.0f, 0.0f, 0.0f), Vec3f(1.0f, 1.0f, 0.0f), Vec3f(0.0f, 1.0f, 0.0f) };
+Vec2f gMovieTexCoords[4] = { Vec2f(0.0f, 0.0f), Vec2f(1.0f, 0.0f), Vec2f(1.0f, 1.0f), Vec2f(0.0f, 1.0f) };
 
 // Stops the program. The word is not a valid instruction.
 #define TRAP() asm volatile (".long 1")
@@ -366,25 +368,5 @@ extern "C" void MoviePlayer__SetupRendering()
     VertexStream__Disable(kVertexStream_Color);
     VertexStream__Disable(kVertexStream_Normal);
 }
-
-// Construction of the globals: the quad covers the whole screen.
-extern "C" void MoviePlayer__InitGlobals(int initialize, int priority)
-{
-    if (priority == kDefaultInitPriority && initialize) {
-        Vec3f* corner = gMovieCorners;
-        corner->Set(0.0f, 0.0f, 0.0f); corner++;
-        corner->Set(1.0f, 0.0f, 0.0f); corner++;
-        corner->Set(1.0f, 1.0f, 0.0f); corner++;
-        corner->Set(0.0f, 1.0f, 0.0f);
-        Vec2f* uv = gMovieTexCoords;
-        uv->Set(0.0f, 0.0f); uv++;
-        uv->Set(1.0f, 0.0f); uv++;
-        uv->Set(1.0f, 1.0f); uv++;
-        uv->Set(0.0f, 1.0f);
-    }
-}
-
-// Runs before main.
-extern "C" void MoviePlayer__ConstructGlobals() { MoviePlayer__InitGlobals(1, kDefaultInitPriority); }
 
 #include "math/plain_calls_end.h"
