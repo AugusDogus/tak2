@@ -56,7 +56,8 @@ extern "C" int CEnemy__GetRecordSize(CEnemy* self) { return sizeof(EnemyRecord);
 int CEnemy::GetSaveSize() { return CEnemy__GetRecordSize(this) + CFighter::GetSaveSize(); }
 
 // Effects, sounds and helpers are not saved. After loading, a warrior gets its collision volumes again, a half transparent or
-// invisible enemy its look, and enemies in the middle of an attack with a partner start again.
+// invisible enemy its look, and a warrior that picks up a grunt, or a grunt that climbs or rides on one, starts
+// again as idle.
 int CEnemy::SaveRestore(void* data, int save)
 {
     EnemyRecord* record = (EnemyRecord*)data;

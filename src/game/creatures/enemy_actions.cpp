@@ -13,8 +13,8 @@
 #define NO_GROUND 10000000.0f
 
 extern "C" {
-// Leaves nine mini dream manas in a grid around the neck of an angler or a spider. It adds the z axis of the bone to the position of
-// the enemy, not the place of the bone.
+// Leaves nine dream manas in a grid around an angler or an angler spider. The z axis of a neck bone is added to the position of the
+// enemy; perhaps the place of the bone was meant.
 void CEnemy__DropDreamMana(CEnemy* self)
 {
     Vec3f base;
@@ -52,7 +52,7 @@ int CEnemy__FindCircuitGunk(CEnemy* self)
                     best = LenSq(self->Pos() - gunk->Pos());
                     if (best < self->alertDistSq) {
                         self->partner = (CEnemy*)gunk;
-                        CEnemy__TurnToward(self, gunk->CActor::pos);
+                        CEnemy__AimAt(self, gunk->CActor::pos);
                         found = 1;
                     }
                 }
@@ -62,8 +62,8 @@ int CEnemy__FindCircuitGunk(CEnemy* self)
     return found;
 }
 
-// Makes the power tower that is nearest to the home of the enemy, and within alertDist, the partner. With enough hits of gunk on
-// the tower the enemy goes to the point 10 above it; with a negative number it gives up its patrol. Returns whether there is a tower.
+// Makes the power tower that is nearest to the home of the enemy, and within alertDist, the partner. When the tower has taken
+// enough gunk (iGunkHits) the enemy aims at the point 10 above it and follows its path; with a negative number it gives up its patrol. Returns whether there is a tower.
 int CEnemy__FindPowerTower(CEnemy* self)
 {
     int found = 0;
@@ -83,7 +83,7 @@ int CEnemy__FindPowerTower(CEnemy* self)
                         Vec3f up;
                         ZeroVec(up);
                         SetY(up, 10.0f);
-                        CEnemy__TurnToward(self, tower->CActor::pos + up);
+                        CEnemy__AimAt(self, tower->CActor::pos + up);
                         CEnemy__SetState(self, ENEMY_STATE_FOLLOW_PATH);
                     } else if (hits < 0) {
                         self->patrol = 0;
@@ -209,7 +209,7 @@ int CActor__IsWayAheadBlocked(CActor* self, float distance)
 void CEnemy__Wander(CEnemy* self)
 {
     Vec3f d = self->startPos - self->CActor::pos;
-    CEnemy__TurnToward(self, self->startPos);
+    CEnemy__AimAt(self, self->startPos);
     float veer = 0.0f;
     if (d.Length() < self->maxDistance) {
         veer = (self->maxDistance - d.Length()) / self->maxDistance;
@@ -245,8 +245,8 @@ void CEnemy__Decelerate(CEnemy* self, float minSpeed, float deceleration, float 
     if (self->wantedSpeed < minSpeed) self->wantedSpeed = minSpeed;
 }
 
-// The turning rate is `rate` at the speed `fullSpeed`, and in proportion to the speed otherwise.
-void CEnemy__ScaleTurnRate(CEnemy* self, float rate, float fullSpeed) { self->turnTime = rate * (self->wantedSpeed / fullSpeed); }
+// The turn takes `seconds` at the speed `fullSpeed`, and in proportion to the speed otherwise: the faster, the longer.
+void CEnemy__ScaleTurnTime(CEnemy* self, float seconds, float fullSpeed) { self->turnTime = seconds * (self->wantedSpeed / fullSpeed); }
 
 // Rises to a height above the ground, and fades the two loop sounds in on the way. Returns whether it is there.
 int CEnemy__RiseToHeight(CEnemy* self, float height)

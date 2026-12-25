@@ -16,7 +16,6 @@ struct EnemyModel {
     const char* animations;             // 0x0C, .mdb file
     const char* animScript;             // 0x10, .sdb file
     U16 scriptEntry;                    // 0x14, where the script starts
-    U16 unk_16;
 };
 SIZE_CHECK(EnemyModel, 0x18);
 
@@ -37,7 +36,7 @@ EnemyModel gEnemyModels[] = {        // by EnemyKind
 U8 gGruntBrowBone = kNoBone;
 F32 gEnemyFallLimit = 250.0f;
 
-CEnemy::CEnemy() : CFighter(kClass_Enemy[0]), hitBy(8, 8)
+CEnemy::CEnemy() : CFighter(kClass_Enemy[0]), unk_7C8(8, 8)
 {
     // The elements of trails and of an array after it have a constructor that does nothing.
     int i;

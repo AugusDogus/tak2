@@ -580,11 +580,11 @@ int CEnemy__LoseShieldToAnim(CEnemy* self, int anim)
 }
 }
 
-static inline void SetAreaHit(CEnemy* self, AreaAttackEvent* attack, int type, int strength)
+static inline void SetAreaHit(CEnemy* self, AreaAttackEvent* attack, int byAvatar, int strength)
 {
     self->hit.from = attack->pos;
     self->hit.kind = attack->kind;
-    self->hit.byAvatar = type;
+    self->hit.byAvatar = byAvatar;
     self->hit.strength = strength;
     self->hit.byEnemy = 0;
     self->hit.breaksShield = 0;

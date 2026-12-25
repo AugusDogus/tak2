@@ -668,7 +668,7 @@ void Boar__RammedActor(ts_Actor* ts, int thread)
 }
 
 // Next point on the way to an actor, 0.1 units ahead. If that is inside a circle, the boar stays where it is, or goes 0.5 units
-// towards the centre when it is still outside. Arguments: the actor, x and z of the centre, the squared radius. Pushes x, z, and
+// towards the centre when it is farther from it than 0.95 of the radius. Arguments: the actor, x and z of the centre, the squared radius. Pushes x, z, and
 // whether the point was inside.
 void Boar__CheckFollowStink(ts_Actor* ts, int thread)
 {
@@ -748,7 +748,7 @@ void Boar__GetHitMoveToPos(ts_Actor* ts, int thread)
             canMove = 0;
         }
     } else {
-        // Go around the centre, 2 units along the arc.
+        // Go around the centre, at its own distance, to 2 units along the arc from the direction of the target.
         float radius = sqrtf(selfSq);
         float step = kTwoPI * (2.0f / ((kPI + kPI) * radius));
         const Vec3f& to = target->pos;

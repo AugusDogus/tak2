@@ -317,11 +317,11 @@ public:
     virtual void Update();                        // slot 2, 0x8004E920
     virtual void Leave();                         // slot 3, 0x8004F120, back to the main menu
     virtual void StartGame();                     // slot 4, 0x8004F184
-    virtual void OnLeft(int device);              // slot 5, 0x8004F1EC, sends event 0x108
-    virtual void OnRight(int device);             // slot 6, 0x8004F228, event 0x109
-    virtual void OnButtonY(int device);           // slot 7, 0x8004F2A0, event 0x105
-    virtual void OnButtonA(int device);           // slot 8, 0x8004F264, event 0x104
-    virtual void OnButtonX(int device);           // slot 9, 0x8004F2DC, event 0x144
+    virtual void OnLeft(int player);              // slot 5, 0x8004F1EC, sends event 0x108
+    virtual void OnRight(int player);             // slot 6, 0x8004F228, event 0x109
+    virtual void OnButtonY(int player);           // slot 7, 0x8004F2A0, event 0x105
+    virtual void OnButtonA(int player);           // slot 8, 0x8004F264, event 0x104
+    virtual void OnButtonX(int player);           // slot 9, 0x8004F2DC, event 0x144
     virtual void DestroyText();                   // slot 10, 0x8004EE44
     virtual int GetNumLevels();                   // slot 11, 0x8004E738, always 18
     virtual void RefreshUnlocked();               // slot 12, 0x8004E5B0

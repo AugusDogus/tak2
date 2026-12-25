@@ -238,14 +238,14 @@ void DinkyTemple::StartGame() {
     controlsLocked = 1;
 }
 
-void DinkyTemple::OnLeft(int device) { SendToLevel(0x108, device); }
+void DinkyTemple::OnLeft(int player) { SendToLevel(0x108, player); }
 
-void DinkyTemple::OnRight(int device) { SendToLevel(0x109, device); }
+void DinkyTemple::OnRight(int player) { SendToLevel(0x109, player); }
 
-void DinkyTemple::OnButtonA(int device) { SendToLevel(0x104, device); }
+void DinkyTemple::OnButtonA(int player) { SendToLevel(0x104, player); }
 
-void DinkyTemple::OnButtonY(int device) { SendToLevel(0x105, device); }
+void DinkyTemple::OnButtonY(int player) { SendToLevel(0x105, player); }
 
-void DinkyTemple::OnButtonX(int device) { SendToLevel(0x144, device); }
+void DinkyTemple::OnButtonX(int player) { SendToLevel(0x144, player); }
 
 #undef DELETE_ITEM

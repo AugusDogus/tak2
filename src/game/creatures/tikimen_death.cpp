@@ -15,7 +15,7 @@ static inline Vec3f Sub(const Vec3f& a, const Vec3f& b)
     return Vec3f(a.x - b.x, a.y - y, a.z - z);
 }
 
-// Warrior: its helpers fall off first (iGunkHits is their number), after two seconds the body bursts.
+// Warrior: its helpers fall off (gunkHits is their number), the body bursts in the next step, and after two seconds it is removed.
 extern "C" void CEnemy__WarriorDeath(CEnemy* self)
 {
     if (self->busy != 0) return;
@@ -82,7 +82,7 @@ extern "C" void CEnemy__WarriorDeath(CEnemy* self)
     }
 }
 
-// Shaman: leaves its group and is thrown away from the hit, bursts in the next step.
+// Shaman: gives up its attack point and is thrown away from the hit, bursts in the next step.
 extern "C" void CEnemy__ShamanDeath(CEnemy* self)
 {
     if (self->busy != 0) return;
@@ -132,7 +132,7 @@ extern "C" void CEnemy__ShamanDeath(CEnemy* self)
     }
 }
 
-// Grunt: thrown away from the hit and bursts when the animation is over. A hit by a warrior or a ENEMY_BURST_NOW makes it
+// Grunt: thrown away from the hit and bursts when the animation is over. A hit by a warrior or ENEMY_BURST_NOW makes it
 // burst at once. stateValue is the force of the burst.
 extern "C" void CEnemy__GruntDeath(CEnemy* self)
 {

@@ -23,7 +23,7 @@ SIZE_CHECK(DinkMeter, 0x21C);
 struct DinkMeters {
     void* textures;                         // 0x000, texture database
     DinkMeter meters[3];                    // 0x004
-    EffectHandle* digits[2][4];             // 0x658, cells below the meters of the players
+    EffectHandle* cells[2][4];              // 0x658, cells below the meters of the players
     TextItem title;                         // 0x678
     TextItem subtitle;                      // 0x864
     S32 cellCounts[2];                      // 0xA50
@@ -84,7 +84,7 @@ struct DinkyStartUpMenu : DinkyHudElement {     // vtable 0x8036A2D0
 };
 SIZE_CHECK(DinkyStartUpMenu, 0x14);
 
-// Time limit, ticks every second and sends message 0x800CE at the end.
+// Time limit, ticks in the last five seconds and sends message 0x800CE at the end.
 struct DinkyTimeLimit : DinkyTimer {        // vtable 0x8036A298
     F32 time;                               // 0x14, seconds left
     F32 nextTick;                           // 0x18
@@ -236,7 +236,7 @@ struct DinkyMenu {
     MenuItem* icon1;                        // 0xAC
     MenuItem* icon2;                        // 0xB0
     TextItem* hintText;                     // 0xB4
-    MenuItem* listBack;                     // 0xB8, picture of the controller
+    MenuItem* controller;                   // 0xB8, picture of the controller
     MenuItem* back;                         // 0xBC
     TextItem* text1;                        // 0xC0
     TextItem* text2;                        // 0xC4

@@ -30,10 +30,10 @@ extern "C" void CEnemy__IdleHappy(CEnemy* self)
         self->effectPos = self->CActor::pos;
         if (self->prevState == ENEMY_STATE_FOLLOW_PATH) self->effectPos = self->CActor::pos;
         else self->effectPos = self->home;
-        CEnemy__TurnToward(self, self->effectPos);
+        CEnemy__AimAt(self, self->effectPos);
         self->busyUntil = gTime.prevTime + 5.0f;
         break;
-    case 3:     // on the path
+    case 3:     // hidden, until a power tower has taken enough gunk or there is none; then along the path
         if (!CEnemy__FindPowerTower(self) || self->teleportPoints) CEnemy__SetState(self, ENEMY_STATE_FOLLOW_PATH);
         break;
     case kPhaseRun: {   // wanders around effectPos
@@ -44,7 +44,7 @@ extern "C" void CEnemy__IdleHappy(CEnemy* self)
             SetY(d, RANDOM(-1.5f, 1.5f));
             SetZ(d, RANDOM(-1.5f, 1.5f));
             d = d + self->effectPos;
-            CEnemy__TurnToward(self, d);
+            CEnemy__AimAt(self, d);
         } else {
             d = self->aim - pos;
             Normalize(d);
@@ -80,7 +80,7 @@ extern "C" void CEnemy__IdleSpiderAngler(CEnemy* self)
                 Sfx__Play3D("spiderAngler_glow_loop", self, 1.0f, 0.0f, &self->loopSounds[0]);
                 self->stateValue = 1.0f;
                 if (self->teleportPoints) {
-                    CEnemy__TurnToward(self, *self->namedPoints[self->namedPoint]);
+                    CEnemy__AimAt(self, *self->namedPoints[self->namedPoint]);
                     self->CActor::pos = self->aim;
                     CActor__PlaceOnGround(self, 0.0f);
                 }
@@ -144,7 +144,7 @@ extern "C" void CEnemy__IdleSpider(CEnemy* self)
     }
 }
 
-// Octopus: stops flying, then stands or wanders and turns back at walls and edges.
+// Octopus: stops flying, then stands or wanders, and stops at walls and edges.
 extern "C" void CEnemy__IdleOctopus(CEnemy* self)
 {
     if (self->busy) return;
@@ -183,7 +183,7 @@ extern "C" void CEnemy__IdleOctopus(CEnemy* self)
     }
 }
 
-// Shaman: strolls about with random turns until it finds a dying partner of its group or the avatar comes near.
+// Shaman: strolls about with random turns until it finds a dead member of its group or the avatar comes near.
 // A stationary one stays and attacks from its place.
 extern "C" void CEnemy__IdleShaman(CEnemy* self)
 {

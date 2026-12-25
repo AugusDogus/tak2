@@ -41,7 +41,7 @@ void CEnemy__ApproachHappy(CEnemy* self)
         if (self->teleportPoints) {
             Vec3f above = self->goal;
             above.y = Y(self->goal) + 0.5f;
-            CEnemy__TurnToward(self, above);
+            CEnemy__AimAt(self, above);
             if (self->targetDistSq > self->alertDistSq * 1.25) {
                 CEnemy__SetState(self, ENEMY_STATE_IDLE);
                 return;
@@ -68,7 +68,7 @@ void CEnemy__ApproachHappy(CEnemy* self)
 void CEnemy__ApproachAngler(CEnemy* self)
 {
     if (self->busy) return;
-    CEnemy__TurnToward(self, self->goal);
+    CEnemy__AimAt(self, self->goal);
     switch (self->statePhase) {
     case kPhaseStart:
         self->wantedYaw = self->aimYaw;
@@ -104,11 +104,12 @@ void CEnemy__ApproachAngler(CEnemy* self)
     }
 }
 
-// Angler spider: walks to the target. It teleports when the way is blocked, and at random while it is more than 6 units away.
+// Angler spider: walks to the target. When the way is blocked, and at random while it is more than 6 units away, it goes
+// over to its special move: it shoots and disappears to the next named point.
 void CEnemy__ApproachSpiderAngler(CEnemy* self)
 {
     if (self->busy) return;
-    CEnemy__TurnToward(self, self->goal);
+    CEnemy__AimAt(self, self->goal);
     switch (self->statePhase) {
     case kPhaseStart:
         self->wantedYaw = self->aimYaw;
@@ -149,11 +150,11 @@ void CEnemy__ApproachSpiderAngler(CEnemy* self)
     }
 }
 
-// Spider: runs at the target after two animations, half transparent unless the target is the guardian.
+// Spider: runs at the target after two animations, half transparent unless the target is in the form of the boar.
 void CEnemy__ApproachSpider(CEnemy* self)
 {
     if (self->busy) return;
-    CEnemy__TurnToward(self, self->goal);
+    CEnemy__AimAt(self, self->goal);
     switch (self->statePhase) {
     case kPhaseStart:
         self->wantedYaw = self->aimYaw;
@@ -166,7 +167,7 @@ void CEnemy__ApproachSpider(CEnemy* self)
     case 4:
         CActor__StartAnimation(self, 0xB00, 0, 0, 0);
         CEnemy__SetPhase(self, kPhaseRun);
-        if (TargetAvatar(self)->inventory->guise != GUISE_GUARDIAN) CEnemy__StartPhasing(self, ENEMY_HALF);
+        if (TargetAvatar(self)->inventory->guise != AVATAR_ITEM_BOAR) CEnemy__StartPhasing(self, ENEMY_HALF);
         break;
     case kPhaseRun:
         self->wantedYaw = self->aimYaw;
@@ -259,11 +260,11 @@ void CEnemy__ApproachSpawner(CEnemy* self)
         } else if (self->targetDistSq > self->nearDistSq) {
             if (Abs(self->targetTurn) < Rad(90.0f)) CEnemy__Accelerate(self, 2.0f, 0.1f, CEnemy__GetFlightTime(self));
             else CEnemy__Decelerate(self, 1.0f, 0.75f, CEnemy__GetFlightTime(self));
-            CEnemy__ScaleTurnRate(self, 0.75f, 4.0f);
+            CEnemy__ScaleTurnTime(self, 0.75f, 4.0f);
         } else if (self->targetDistSq > self->attackRangeSq) {
             if (Abs(self->targetTurn) < Rad(90.0f)) CEnemy__Accelerate(self, 6.0f, 0.05f, CEnemy__GetFlightTime(self));
             else CEnemy__Decelerate(self, 3.0f, 0.75f, CEnemy__GetFlightTime(self));
-            CEnemy__ScaleTurnRate(self, 0.75f, 6.0f);
+            CEnemy__ScaleTurnTime(self, 0.75f, 6.0f);
         } else if (Abs(self->targetTurn) > Rad(45.0f)) {
             CEnemy__Accelerate(self, 6.0f, 0.5f, CEnemy__GetFlightTime(self));
             self->turnTime = 0.25f;
@@ -310,11 +311,11 @@ void CEnemy__ApproachOctopus(CEnemy* self)
         if (self->targetDistSq > self->nearDistSq) {
             if (Abs(self->targetTurn) < Rad(90.0f)) CEnemy__Accelerate(self, 2.0f, 0.05f, CEnemy__GetFlightTime(self));
             else CEnemy__Decelerate(self, 1.5f, 0.75f, CEnemy__GetFlightTime(self));
-            CEnemy__ScaleTurnRate(self, 1.0f, 3.0f);
+            CEnemy__ScaleTurnTime(self, 1.0f, 3.0f);
         } else if (self->targetDistSq > self->attackRangeSq) {
             if (Abs(self->targetTurn) < Rad(90.0f)) CEnemy__Accelerate(self, 5.0f, 0.05f, CEnemy__GetFlightTime(self));
             else CEnemy__Decelerate(self, 2.0f, 0.7f, CEnemy__GetFlightTime(self));
-            CEnemy__ScaleTurnRate(self, 1.0f, 5.0f);
+            CEnemy__ScaleTurnTime(self, 1.0f, 5.0f);
         } else if (Abs(self->targetTurn) > Rad(45.0f)) {
             CEnemy__Accelerate(self, 6.0f, 0.5f, CEnemy__GetFlightTime(self));
             self->turnTime = 0.25f;
@@ -427,7 +428,7 @@ void CEnemy__ApproachGrunt(CEnemy* self)
         self->event = 1;
         t = self->goal;
     }
-    CEnemy__TurnToward(self, t);
+    CEnemy__AimAt(self, t);
     switch (self->statePhase) {
     case kPhaseStart:
         self->event = 0;
@@ -519,7 +520,7 @@ void CEnemy__ApproachStalker(CEnemy* self)
         t = self->goal;
     }
     if (LenSq(self->Pos() - t) <= 1.0f) t = self->goal;
-    CEnemy__TurnToward(self, t);
+    CEnemy__AimAt(self, t);
     switch (self->statePhase) {
     case kPhaseStop: break;
     case kPhaseStart:
@@ -564,8 +565,9 @@ void CEnemy__ApproachStalker(CEnemy* self)
     }
 }
 
-// Shaman: keeps 5 units away from the target, or 10 in the direction of its place in the group. It teleports when that
-// point is more than 5 units away, and backs away when the target comes nearer than 2.
+// Shaman: goes to the point 10 units from the target in the direction of its place in the group. It teleports when that point is more
+// than 5 units away, and backs away when the target comes nearer than 2. Without a group the point is 5 units behind the target,
+// seen from the shaman, so it always teleports.
 // One with teleport points stays where it is and only teleports, when the target comes nearer than 5.
 void CEnemy__ApproachShaman(CEnemy* self)
 {
@@ -602,7 +604,7 @@ void CEnemy__ApproachShaman(CEnemy* self)
         t = t + self->goal;
         SetY(t, Y(self->Pos()));
     }
-    CEnemy__TurnToward(self, t);
+    CEnemy__AimAt(self, t);
     if (LenSq(t.Ref() - self->Pos()) > 25.0f) {
         self->event = ENEMY_STATE_ATTACK;
         CEnemy__SetState(self, ENEMY_STATE_SPECIAL);
@@ -649,7 +651,7 @@ void CEnemy__ApproachShaman(CEnemy* self)
 void CEnemy__ApproachWarrior(CEnemy* self)
 {
     Vec3f unused;                   // not used, only takes room in the stack frame
-    CEnemy__TurnToward(self, self->goal);
+    CEnemy__AimAt(self, self->goal);
     switch (self->statePhase) {
     case kPhaseStart:
         self->wantedSpeed = 2.5f;
@@ -731,7 +733,7 @@ void CEnemy__BackAwayShaman(CEnemy* self)
             d.Normalize();
             d = d * 10.0f;
             d = d + self->goal;
-            CEnemy__TurnToward(self, d);
+            CEnemy__AimAt(self, d);
             self->moveOn = 1;
             self->turnOn = 1;
             self->wantedYaw = self->aimYaw;
@@ -762,7 +764,7 @@ void CEnemy__BackAwaySpawner(CEnemy* self)
         away.Normalize();
         away = away * 10.0f;
         away = away + self->goal;
-        CEnemy__TurnToward(self, away);
+        CEnemy__AimAt(self, away);
         self->moveOn = 0;
         self->wantedSpeed = 0.0f;
         CEnemy__SetPhase(self, kPhaseRun);

@@ -399,7 +399,7 @@ void CEnemy__DyingOctopus(CEnemy* self)
     }
 }
 
-// Imp: leaves its group, fades to nothing while it is blown away from its goal at 4.5, 4 upwards, without gravity and with
+// Imp: gives up its attack point, fades to nothing while it is blown away from its goal at 4.5, 4 upwards, without gravity and with
 // an effect on its head, and bursts half a second later.
 void CEnemy__DyingImp(CEnemy* self)
 {

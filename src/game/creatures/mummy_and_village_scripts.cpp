@@ -11,16 +11,14 @@
 #include "game/world.h"
 
 extern "C" {
-// Both attach something to the bone box that the ray from start along dir hits; life is in seconds, 0 for ever.
-
-// Pushes 1 for a hit by a melee weapon of type 0 or 2, nothing for other melee weapons and 0 for the rest. A projectile
+// Pushes 1 for a hit by the club of the avatar or its blowgun, nothing for other melee weapons and 0 for the rest. A projectile
 // sets fire to the mummy and sticks in it.
 void Mummy__ShouldHeBeBonked(ts_Actor* ts, int thread) {
     WeaponHitEvent* hit = (WeaponHitEvent*)ts_PopInt(ts, thread);
     Weapon* weapon = hit->weapon;
     if (weapon->def->GetKind() == kWeaponMelee) {
         int type = weapon->def->type;
-        if (type == 2 || type == 0) ts_PushInt(ts, thread, 1);
+        if (type == kWeaponBlowgunClub || type == kWeaponAvatarClub) ts_PushInt(ts, thread, 1);
     } else if (weapon->def->GetKind() == kWeaponProjectile) {
         Vec3f* point = hit->point;
         Vec3f* dir = hit->vel;
@@ -84,7 +82,7 @@ void Mummy__HeadReAttach(ts_Actor* ts, int thread) {
 }
 }
 
-// Section NAME of a .var file with values for Pinz or Needlz.
+// The tuning values of Pinz or Needlz, from PinzTVillageAI.var and NeedlzTVillageAI.var.
 struct TVillageParameters {
     F32 RotateSpeed;
     F32 GetAmmoRunSpeed;

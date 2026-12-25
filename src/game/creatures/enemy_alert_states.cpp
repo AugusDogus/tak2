@@ -67,7 +67,7 @@ extern "C" void CEnemy__AlertHappy(CEnemy* self)
         CActor__StartAnimation(self, 0x100, 0, 0, 0);
         CEnemy__SetPhase(self, kPhaseRun);
         v = self->CActor::pos;
-        CEnemy__TurnToward(self, v);
+        CEnemy__AimAt(self, v);
         self->busyUntil = gTime.prevTime + 5.0f;
         break;
     case kPhaseRun:
@@ -93,7 +93,7 @@ extern "C" void CEnemy__AlertHappy(CEnemy* self)
             jitter.Normalize();
             jitter *= 0.2f;
             v = v + jitter;
-            CEnemy__TurnToward(self, v);
+            CEnemy__AimAt(self, v);
         }
         v = self->aim - self->CActor::pos;
         v.Normalize();
@@ -254,7 +254,7 @@ extern "C" void CEnemy__AlertWarrior(CEnemy* self)
             CEnemy__SetState(self, ENEMY_STATE_IDLE);
             return;
         }
-        CEnemy__TurnToward(self, self->goal);
+        CEnemy__AimAt(self, self->goal);
         self->wantedYaw = self->aimYaw;
         self->turnAbsolute = 1;
         self->turnTime = Abs(self->aimTurn) * 0.125f;
@@ -269,7 +269,7 @@ extern "C" void CEnemy__AlertWarrior(CEnemy* self)
         break;
     case kPhaseEnd:
         if (!self->isStationary) {
-            CEnemy__TurnToward(self, self->goal);
+            CEnemy__AimAt(self, self->goal);
             self->wantedYaw = self->aimYaw;
             self->turnAbsolute = 1;
             self->turnTime = 0.0f;

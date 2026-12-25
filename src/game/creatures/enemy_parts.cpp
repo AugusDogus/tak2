@@ -152,8 +152,8 @@ void CEnemy__AttachJointEffects(CEnemy* self, int color)
     }
 }
 
-// The glow of the eyes of a grunt. It shows while the grunt is drawn, within 10 units and looks the same way as the camera
-// axis; it flickers and fades from 5 units on. eyeGlowShown is set while it shows, eyeGlowPhase is the phase of the flicker.
+// The glow of the eyes of a grunt. It shows while the grunt is drawn, within 10 units and looks towards the camera
+// (the z axis of a camera points backwards); it flickers and fades from 5 units on. eyeGlowShown is set while it shows, eyeGlowPhase is the phase of the flicker.
 void CEnemy__UpdateEyeGlow(CEnemy* self)
 {
     float distSq = LenSq(((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->pos - self->Pos());

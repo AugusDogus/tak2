@@ -1938,20 +1938,20 @@ address	name	origin	evidence
 800B1E70	CBeeSwarm__RemoveBee	descriptive	kills the particle of bee i and removes it from the array
 800B1F78	CBeeSwarm__HandleEvent	descriptive	EventHandler slot 1; event 0xC0039 removes the swarm
 800B1FE4	CBeeSwarm__Setup	descriptive	slot 45, calls the setup of CMover and starts the arrival of the bees
-800B206C	CBeeSwarm__Update	descriptive	slot 27, end of a step: adds or removes bees and moves the others
+800B206C	CBeeSwarm__EndStep	descriptive	slot 27, end of a step: adds or removes bees and moves the others
 800B259C	CBeeSwarm__CanRemove	descriptive	slot 8: asks the bees to leave, not zero once all are gone
 800B25C0	CBeeSwarm__SaveRestore	descriptive	slot 23, only returns the size of the save record
 800B25E0	CBeeSwarm__GetSaveSize	descriptive	slot 22, size of the save record
-800B2600	CBeeSwarm__OwnSaveSize	descriptive	returns 0; same place in the pattern as fn_80093B50 and fn_800D7278, the size a class adds itself
+800B2600	CBeeSwarm__OwnSaveSize	descriptive	returns 0; same place in the pattern as CFighter__OwnSaveSize and CEnemy__GetRecordSize, the size a class adds itself
 800B2608	CEnemy__ctor	descriptive	constructor with kClass_Enemy and the CEnemy vtables
 800B273C	CEnemy__dtor	descriptive	destructor, slot 6 of CEnemy
 800B295C	CEnemy__Setup	descriptive	slot 45, setup from the level settings, returns the result of the setup of CFighter
-800B2EAC	CEnemy__Actor_v12	descriptive	slot 12, only calls the version of CFighter
+800B2EAC	CEnemy__UpdateModel	descriptive	slot 12, only calls the version of CFighter; name of the method in the source
 800B2ECC	CEnemy__PreUpdate	descriptive	CEnemy::Actor_v14
 800B3048	CEnemy__BeginStep	descriptive	CEnemy::Protagonist_v25
 800B3068	CEnemy__Move	descriptive	CEnemy::Protagonist_v26
 800B3088	CEnemy__EndStep	descriptive	CEnemy::Protagonist_v27
-800B3124	CEnemy__WakeWithSupport	descriptive	CEnemy::Simple_v50
+800B3124	CEnemy__UpdateEnvActive	descriptive	slot 50, keeps a dead enemy awake except in kPhaseRun; name of the method in the source
 800B3178	CEnemy__ResolveContact	descriptive	CEnemy::Protagonist_v31
 800B32F8	CEnemy__OnTouched	descriptive	CEnemy::Protagonist_v33
 800B3318	CEnemy__HandleEvent	descriptive	name of the method in the source
@@ -1959,9 +1959,9 @@ address	name	origin	evidence
 800B4DAC	CEnemy__ReadSettings	descriptive	Sets the defaults of the kind, then reads every level setting (iEnemy_type, fAlertDist, sPatrolPath and so on)
 800B557C	CEnemy__UpdateTarget	descriptive	Takes the nearest avatar as target and computes goal, distance, yaw and turn
 800B57A8	CEnemy__PlayIdleAnimation	descriptive	Starts animation 0x100 for grunt, shaman and stalker; called by the idle state
-800B5820	CEnemy__TurnToward	descriptive	
+800B5820	CEnemy__AimAt	descriptive	sets aim to a point and computes aimYaw, aimTurn and aimDistSq; it does not turn the enemy, the callers copy aimYaw to wantedYaw
 800B59C8	CEnemy__GetAimPoint	descriptive	Position of the head, main or brow bone by kind, lowered a little; the eagle flies to it
-800B5C74	CEnemy__TakeWeapon	descriptive	Adds the weapon of the kind to the inventory, selects it and sets fireBone
+800B5C74	CEnemy__TakeWeapon	descriptive	Adds the weapon of the kind to the inventory, selects it and sets weaponPart
 800B5E50	CEnemy__StartClubTrail	descriptive	Starts the effect WWMaceHeadTrail on bone club3 of a warrior
 800B5F04	CEnemy__StopClubTrail	descriptive	Ends the effect at 0x8E4 and clears it
 800B5F44	CEnemy__StartWeapon	descriptive	Animation event 0x20: a ranged enemy fires at its aim, the others arm the weapon
@@ -1990,7 +1990,7 @@ address	name	origin	evidence
 800B7120	CEnemy__IsPhased	descriptive	1 while phasingState is neither opaque nor turning opaque
 800B7140	CEnemy__IsShieldBreakAnim	descriptive	tests an avatar animation id against the attacks that knock a shield away
 800B717C	CEnemy__SetOnFire	descriptive	virtual slot 67: debris, then the on-fire state (spawner and octopus only lose health)
-800B7238	CEnemy__PiranhaHit	descriptive	virtual slot 66: hit record of kind 0x55 (weapon with effect SAPiranha) by the target from below, loses health
+800B7238	CEnemy__OnPiranhaBite	descriptive	virtual slot 66: hit record of kind 0x55 (weapon with effect SAPiranha) by the target from below, loses health
 800B73F8	CEnemy__IsDead	descriptive	virtual slot 65: state == 5
 800B740C	CEnemy__HitByGrapnelBola	descriptive	weapon type 0x27, goes to the state that plays Grunt_Grapnel
 800B74C4	CEnemy__HitByMervBola	descriptive	weapon type 0x28, goes to the state with the MERVTimer effect
@@ -2019,13 +2019,13 @@ address	name	origin	evidence
 800B9DE8	CEnemy__IdleWarrior	descriptive	idle state of ENEMY_WARRIOR, recruits grunts
 800B9FE4	CEnemy__IdleAngler	descriptive	idle state of ENEMY_ANGLER
 800BA260	CEnemy__FindHappySpawner	descriptive	looks up the actor named happySpawner into 0x820
-800BA2A8	CEnemy__IdleHappy	descriptive	State 1 routine called by fn_800B9568 for ENEMY_HAPPY: patrol path or wandering around a point
+800BA2A8	CEnemy__IdleHappy	descriptive	State 1 routine called by CEnemy__StateIdle for ENEMY_HAPPY: patrol path or wandering around a point
 800BA818	CEnemy__IdleSpiderAngler	descriptive	State 1 routine for ENEMY_SPIDER_ANG: waits invisibly with phasing, plays spiderAngler_glow_loop
 800BAA84	CEnemy__IdleSpider	descriptive	State 1 routine for ENEMY_SPIDER
 800BAB20	CEnemy__IdleOctopus	descriptive	State 1 routine for ENEMY_OCTOPUS: stops the hover effect and sounds, stands or wanders
-800BAD50	CEnemy__IdleShaman	descriptive	State 1 routine for ENEMY_SHAMAN: strolls, looks for a dying partner
+800BAD50	CEnemy__IdleShaman	descriptive	State 1 routine for ENEMY_SHAMAN: strolls, looks for a dead member of its group
 800BAF70	CEnemy__IdlePuffer	descriptive	State 1 routine for ENEMY_PUFFER: lies in wait, then leaps up
-800BB200	CEnemy__UpdateAlert	descriptive	State 2 dispatcher: switch over CEnemy::kind, called by the state dispatcher fn_800B83D0
+800BB200	CEnemy__UpdateAlert	descriptive	State 2 dispatcher: switch over CEnemy::kind, called by the state dispatcher CEnemy__UpdateState
 800BB318	CEnemy__AlertSpiderAngler	descriptive	State 2 for ENEMY_SPIDER_ANG: goes to state 7 at once
 800BB33C	CEnemy__AlertHappy	descriptive	State 2 for ENEMY_HAPPY: floats behind the avatar
 800BBA70	CEnemy__AlertSpider	descriptive	State 2 for ENEMY_SPIDER
@@ -2047,14 +2047,14 @@ address	name	origin	evidence
 800BDEAC	CEnemy__ApproachPuffer	descriptive	Called for ENEMY_PUFFER in state 7: flies to a point 2 above the target
 800BE580	CEnemy__ApproachGrunt	descriptive	Called for ENEMY_GRUNT and ENEMY_IMP in state 7
 800BEAEC	CEnemy__ApproachStalker	descriptive	Called for ENEMY_STALKER in state 7
-800BEE90	CEnemy__ApproachShaman	descriptive	Called for ENEMY_SHAMAN in state 7: keeps 5 or 10 units from the target
+800BEE90	CEnemy__ApproachShaman	descriptive	Called for ENEMY_SHAMAN in state 7: walks or teleports to a point 10 units from the target towards its place in the group, or 5 behind the target
 800BF710	CEnemy__ApproachWarrior	descriptive	Called for ENEMY_WARRIOR in state 7
-800BF8B8	CEnemy__NoGroupPlace	descriptive	State 8, entered when fn_800D829C finds no free place in the group; goes to idle
+800BF8B8	CEnemy__NoGroupPlace	descriptive	State 8, entered when EnemyGroup__ReserveAttackPoint finds no free place in the group; goes to idle
 800BF8DC	CEnemy__HelpPartner	descriptive	State 10, chooses revive (partner in state 5) or shield and enters the cast state 12
 800BF934	CEnemy__BackAway	descriptive	State 9, dispatches by kind to the functions that move away from the target
 800BF974	CEnemy__BackAwayShaman	descriptive	Called for ENEMY_SHAMAN in state 9
 800BFC74	CEnemy__BackAwaySpawner	descriptive	Called for ENEMY_SPAWNER in state 9
-800C018C	CEnemy__UpdateAttack	descriptive	called by fn_800B83D0 for state 3, switches on kind to the attack steps
+800C018C	CEnemy__UpdateAttack	descriptive	called by CEnemy__UpdateState for state 3, switches on kind to the attack steps
 800C0280	CEnemy__AttackHappy	descriptive	attack step for ENEMY_HAPPY
 800C0438	CEnemy__AttackSpawner	descriptive	attack step for ENEMY_SPAWNER, plays spawner_hit_tak
 800C068C	CEnemy__AttackStalker	descriptive	attack step for ENEMY_STALKER
@@ -2067,13 +2067,13 @@ address	name	origin	evidence
 800C171C	CEnemy__AttackGrunt	descriptive	attack step for ENEMY_GRUNT
 800C1828	CEnemy__AttackImp	descriptive	attack step for ENEMY_IMP
 800C1974	CEnemy__AttackWarrior	descriptive	attack step for ENEMY_WARRIOR, plays warrior_mace_hit
-800C1BE0	CEnemy__UpdateAfterAttack	descriptive	called by fn_800B83D0 for state 15, which the puffer and the warrior enter when their attack ends; switches on kind
+800C1BE0	CEnemy__UpdateAfterAttack	descriptive	called by CEnemy__UpdateState for state 15, which the puffer and the warrior enter when their attack ends; switches on kind
 800C1C58	CEnemy__AfterAttackSpiderAngler	descriptive	as above
 800C1C7C	CEnemy__AfterAttackSpider	descriptive	state 15 for ENEMY_SPIDER, back to state 1
 800C1CA0	CEnemy__AfterAttackOctopus	descriptive	state 15 for ENEMY_OCTOPUS, back to state 1
 800C1CC4	CEnemy__AfterAttackWarrior	descriptive	state 15 for ENEMY_WARRIOR, throws off a held creature, then state 1
 800C1D88	CEnemy__AfterAttackPuffer	descriptive	state 15 for ENEMY_PUFFER, leaps up again, then state 2
-800C1FAC	CEnemy__UpdateHurt	descriptive	Called by the state dispatcher fn_800B83D0 for state 4; stops the enemy and calls the reaction for its kind
+800C1FAC	CEnemy__UpdateHurt	descriptive	Called by the state dispatcher CEnemy__UpdateState for state 4; stops the enemy and calls the reaction for its kind
 800C2154	CEnemy__HurtSpider	descriptive	Hit reaction for ENEMY_SPIDER
 800C29E4	CEnemy__HurtOctopus	descriptive	Hit reaction for ENEMY_OCTOPUS
 800C2C54	CEnemy__HurtPuffer	descriptive	Hit reaction for ENEMY_PUFFER, which flies off
@@ -2095,10 +2095,10 @@ address	name	origin	evidence
 800C77C4	CEnemy__DyingAngler	descriptive	case ENEMY_ANGLER; gives a caught avatar its controls back, then bursts
 800C7A70	CEnemy__DyingOctopus	descriptive	case ENEMY_OCTOPUS; removes its missiles, plays octopus_explode
 800C7D7C	CEnemy__DyingImp	descriptive	case ENEMY_IMP; effect ImpDieBlowBack, plays imp_explode
-800C8128	CEnemy__WarriorDeath	descriptive	Called by the state 5 dispatcher fn_800C5FA4 for kind 1; drops the helpers, plays warrior_explode, spawns body parts, removes the actor.
+800C8128	CEnemy__WarriorDeath	descriptive	Called by the state 5 dispatcher CEnemy__StateDead for kind 1; drops the helpers, plays warrior_explode, spawns body parts, removes the actor.
 800C86B0	CEnemy__ShamanDeath	descriptive	State 5 for kind 2: GotSpirit effect, thrown away from the hit, shaman_explode.
 800C8AA8	CEnemy__GruntDeath	descriptive	State 5 for kind 0: thrown away from the hit, bursts with force 1 or 2.25 (woody_explode).
-800C8F94	CEnemy__StateRespawn	descriptive	State 6 of the dispatcher fn_800B83D0: *_respawn sounds and effects, pulls the pieces in, health 1, back to state 1.
+800C8F94	CEnemy__StateRespawn	descriptive	State 6 of the dispatcher CEnemy__UpdateState: *_respawn sounds and effects, pulls the pieces in, health 1, back to state 1.
 800C9640	CEnemy__StateShamanCast	descriptive	State 12: a shaman gives its partner a shield (event 0) or puts it into the respawn state (event 3).
 800C98EC	CEnemy__StateStunned	descriptive	States 13 and 30: calls the stunned routine of the kind.
 800C9988	CEnemy__ShamanStunned	descriptive	Kind 2 of the stunned state, WoodyStunned effect for 4 seconds.
@@ -2108,19 +2108,19 @@ address	name	origin	evidence
 800CA19C	CEnemy__SpiderStunned	descriptive	Kind 9 of the stunned state.
 800CA3D8	CEnemy__AnglerStunned	descriptive	Kind 4 of the stunned state.
 800CA598	CEnemy__SpiderAnglerStunned	descriptive	as above
-800CA758	CEnemy__StateGrapnel	descriptive	State 14, set by a hit of weapon type 0x27 (fn_800B740C); sounds Grunt_Grapnel and Imp_Grapnel, waits for the end of the ballistic path.
+800CA758	CEnemy__StateGrapnel	descriptive	State 14, set by a hit of weapon type 0x27 (CEnemy__HitByGrapnelBola); sounds Grunt_Grapnel and Imp_Grapnel, waits for the end of the ballistic path.
 800CA9FC	CEnemy__StartSwing	descriptive	Sets two angles and their rates at 0x8F4; used by the MERV state.
 800CAA10	CEnemy__UpdateSwing	descriptive	Advances both angles by gTime.dt, turns the rates back at the limits, sets the pitch and roll of the actor.
 800CAAE4	CEnemy__StateMerv	descriptive	State 24, set by a hit of weapon type 0x28: MERVTimer, MERVExp, then death.
 800CAE1C	CEnemy__StateBolaBound	descriptive	State 25, set by a hit of weapon type 0x26 (juju bola): BolaBind, BindTimer, BindExp, then death.
-800CB088	CEnemy__UpdateSpecial	descriptive	called by the state dispatcher fn_800B83D0 for states 16 and 17, picks the routine by kind
+800CB088	CEnemy__UpdateSpecial	descriptive	called by the state dispatcher CEnemy__UpdateState for states 16 and 17, picks the routine by kind
 800CB168	SpiderAngler__UpdateSpecial	descriptive	kind 10, state 16: shoots weapon 0x4C with both hands in turn, then fades to the next named point
 800CB4AC	Spider__UpdateSpecial	descriptive	kind 9, state 16: three rounds of shots with weapon 0x4B, jumps in between
 800CBB54	Puffer__UpdateDrainJuju	descriptive	kind 6, state 16: takes 100 juju from the avatar every second until it is dead
 800CBC34	Octopus__UpdateFlyOver	descriptive	kind 8, state 16: rises 5 m, flies to the avatar without gravity, drops
 800CBED0	Angler__UpdateSwallow	descriptive	kind 4, state 16: hides and holds the avatar, hurts it, spits it out or explodes
 800CC7F8	Shaman__UpdateTeleport	descriptive	kind 2, state 16: goes to the next named point (aim), then back to the state in event
-800CC9C0	Shaman__UpdateBurst	descriptive	kind 2, state 17: hides the model, spawns the pieces with fn_800D16B4, dies a second later
+800CC9C0	Shaman__UpdateBurst	descriptive	kind 2, state 17: hides the model, spawns the pieces with CEnemy__BreakApart, dies a second later
 800CCAB4	Grunt__UpdateCarried	descriptive	kind 0, state 17: carried by the warrior in partner, falls when thrown
 800CCC6C	Grunt__UpdateMount	descriptive	kind 0, state 16: waits for the warrior in partner and climbs onto it
 800CCF98	Warrior__UpdatePickUpGrunt	descriptive	kind 1, state 16: walks to the grunt, picks it up and ties it to riderbone
@@ -2131,7 +2131,7 @@ address	name	origin	evidence
 800CD7D8	Spider__UpdateAttackActor	descriptive	kind 9, state 23
 800CDA28	Stalker__UpdateAttackActor	descriptive	kind 3, state 23
 800CDC4C	Imp__UpdateAttackActor	descriptive	kind 5, state 23
-800CDEB0	CEnemy__StateOnFire	descriptive	state 26 of fn_800B83D0; plays on_fire_loop and ignite_fire, then dispatches by kind
+800CDEB0	CEnemy__StateOnFire	descriptive	state 26 of CEnemy__UpdateState; plays on_fire_loop and ignite_fire, then dispatches by kind
 800CE054	CEnemy__OnFireGrunt	descriptive	burning routine for kind 0, woody_on_fire_voice
 800CE3F8	CEnemy__OnFireWarrior	descriptive	burning routine for kind 1, warrior_on_fire_voice
 800CE818	CEnemy__OnFireShaman	descriptive	burning routine for kind 2, shaman_on_fire_voice
@@ -2149,16 +2149,16 @@ address	name	origin	evidence
 800D0880	CEnemy__StateCatapultDriver	descriptive	runs state 28, which scripts set by the name catapultdriver
 800D0928	CEnemy__DropPickup	descriptive	creates one spawn feather or dream mana at the enemy with a life of 6 to 10 seconds
 800D0A18	CEnemy__ThrowMiniPickups	descriptive	creates count mini spawn feathers or mini dream mana that fly away from the target
-800D0D1C	CEnemy__HideEffects	descriptive	clears unk_A1C and turns off all effects attached to the actor (fn_80284458 with 0)
-800D0D48	CEnemy__ShowEffects	descriptive	sets unk_A1C and turns the attached effects on
+800D0D1C	CEnemy__HideEffects	descriptive	clears effectsShown and turns off all effects attached to the actor (Attacher__SetEnabledForOwner with 0)
+800D0D48	CEnemy__ShowEffects	descriptive	sets effectsShown and turns the attached effects on
 800D0D74	CEnemy__AttachJointEffects	descriptive	attaches WoodyJoint effects to both biceps and thighs
 800D10B4	CEnemy__UpdateEyeGlow	descriptive	places, tints and hides the two WoodyEyeGlow particles
-800D16B4	CEnemy__BreakApart	descriptive	throws all Tikimen body parts from their bones
+800D16B4	CEnemy__BreakApart	descriptive	throws the body parts of a shaman, a warrior or a grunt from their bones
 800D2E30	CEnemy__ReleaseBodyParts	descriptive	frees the list at 0xA78 and lets the pieces fade out
 800D2EEC	CEnemy__SpawnBodyPart	descriptive	makes a CShatterPieces from a model name and pushes it on the list at 0xA78
 800D3024	CEnemy__ThrowHelper	descriptive	removes the last helper, releases its effect and launches it
 800D31D8	CEnemy__GroundBlow	descriptive	camera shake, AxeSwing effect, blast event to the target and area attack event 0x32
-800D34A0	CEnemy__DropDreamMana	descriptive	creates nine PICKUP_DREAM_MANA pickups in a 3x3 grid around the neck of an angler or a spider
+800D34A0	CEnemy__DropDreamMana	descriptive	creates nine PICKUP_DREAM_MANA pickups in a 3x3 grid around an angler or an angler spider
 800D3714	CEnemy__FindCircuitGunk	descriptive	makes the nearest hidden ACTOR_CIRCUITGUNK within alertDist the partner unless the group has it
 800D3908	CEnemy__FindPowerTower	descriptive	makes the ACTOR_POWERTOWER nearest to home within alertDist the partner and reacts to its numGunkHit
 800D3B3C	CEnemy__GetPartner	descriptive	returns CEnemy::partner
@@ -2168,19 +2168,19 @@ address	name	origin	evidence
 800D4CD4	CActor__IsWayBlocked	descriptive	1 if something is between the actor and a point, or there is no ground at the point
 800D5BC8	CActor__IsWayAheadBlocked	descriptive	the same test for the point at a distance in front of the actor
 800D6B70	CEnemy__Wander	descriptive	walks towards startPos with a random direction inside maxDistance; called when the wander setting is on
-800D6CE4	CEnemy__StartFlightClock	descriptive	sets unk_7E4 and stores the game time at 0x7E8
-800D6CFC	CEnemy__GetFlightTime	descriptive	game time minus the time stored at 0x7E8
+800D6CE4	CEnemy__StartFlightClock	descriptive	sets flightStarted and stores the game time in flightStart
+800D6CFC	CEnemy__GetFlightTime	descriptive	game time minus flightStart
 800D6D10	CEnemy__Accelerate	descriptive	raises wantedSpeed by acceleration * seconds up to a limit
 800D6D30	CEnemy__Decelerate	descriptive	lowers wantedSpeed by deceleration * seconds down to a limit
-800D6D54	CEnemy__ScaleTurnRate	descriptive	sets the turning rate at 0xA34 in proportion to wantedSpeed
+800D6D54	CEnemy__ScaleTurnTime	descriptive	turnTime (seconds, CSimple__RotateToYAngle) = seconds * wantedSpeed / fullSpeed
 800D6D68	CEnemy__RiseToHeight	descriptive	rises to a height above the ground, fades the loop sounds in, returns 1 when there
 800D6E78	CActor__RemoveMissiles	descriptive	marks every CMissile whose owner is the actor for death
 800D6EF8	CEnemy__SpawnHelper	descriptive	a spawner creates a nightmarepuffer and adds it to helpers
 800D7150	CEnemy__ForgetDeadHelpers	descriptive	takes helpers in state 5, phase 5 out of the list
 800D7200	CEnemy__RemoveHelpers	descriptive	marks all helpers for death and empties the list
 800D7278	CEnemy__GetRecordSize	descriptive	returns 0x210, the size of the enemy part of the save record
-800D7280	CEnemy__Actor_v22	descriptive	virtual slot 22, size of the whole save record
-800D72BC	CEnemy__Actor_v23	descriptive	virtual slot 23, saves or restores the enemy
+800D7280	CEnemy__GetSaveSize	descriptive	slot 22, size of the whole save record; name of the method in the source
+800D72BC	CEnemy__SaveRestore	descriptive	slot 23, saves or restores the enemy; name of the method in the source
 800D7A8C	CEnemy__IsBetterTarget	descriptive	compares the ranks of two enemies by kind, either may be 0
 800D7AF4	CEnemy__SetBox	descriptive	sets the half size of the collision box and the height of its center
 800D7C30	CEnemy__SetBoxFromVector	descriptive	the same with a vector, ignores a zero size
@@ -2366,7 +2366,7 @@ address	name	origin	evidence
 800EDD10	WheelSurfaceTable__GetPairNames	descriptive	slot 5, names of the row and column of a pair
 800EDDB8	WheelSurfaceTable__GetRowName	descriptive	rowTypes->GetEntryName
 800EDDF0	WheelSurfaceTable__GetColumnName	descriptive	columnTypes->GetEntryName
-800EDE28	DinkyHud__Update	descriptive	runs the elements of lbl_803A14E4 and deletes the finished ones
+800EDE28	DinkyHud__Update	descriptive	runs the elements of gDinkyHudElements and deletes the finished ones
 800EDED0	DinkyHud__Add	descriptive	puts an element in the first free slot, a modal one pauses the world
 800EDF50	DinkyHud__Remove	descriptive	deletes the element of a slot, resumes after the last modal one
 800EE01C	DinkyHud__Clear	descriptive	deletes all elements, called by DinkyGames__CleanMenus
@@ -2419,8 +2419,8 @@ address	name	origin	evidence
 800F1DCC	DinkyProgressMeters__Update	descriptive	member of that name
 800F1EFC	DinkyMenu__GetControllerImage	descriptive	image index of the controller picture by level, always 0
 800F1FC8	DinkyMenu__ShowNextPage	descriptive	builds the goal page, then the controller page; returns 0 when nothing is left to show
-800F2E70	DinkyMenu__Close	descriptive	deletes all items of the current menu and clears lbl_804050EC
-800F3060	DinkyMenu__IsOpen	descriptive	returns lbl_804050EC != 0
+800F2E70	DinkyMenu__Close	descriptive	deletes all items of the current menu and clears gDinkyMenu
+800F3060	DinkyMenu__IsOpen	descriptive	returns gDinkyMenu != 0
 800F3078	DinkySplitScreenBorder__ctor	descriptive	constructor
 800F326C	DinkySplitScreenBorder__dtor	descriptive	name of the method in the source
 800F32C4	DinkySplitScreenBorder__Update	descriptive	member of that name

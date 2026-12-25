@@ -18,11 +18,11 @@ static inline float ArcTan(float y, float x, float zero) {
 static inline float AtMost(float a, float limit) { if (a > limit) a = limit; return a; }
 
 extern "C" {
-// Arguments: id of an Emitter, particles per second.
+// Arguments: id of an attached emitter, seconds between two particles.
 void Attacher__EmitterUpdateDelay(ts_Actor* ts, int thread) {
     int emitter = ts_PopInt(ts, thread);
-    float rate = ts_PopFloat(ts, thread);
-    if (emitter) Emitter__SetEmitRate(Attacher__GetEmitter(emitter), rate, 0);
+    float interval = ts_PopFloat(ts, thread);
+    if (emitter) Emitter__SetEmitRate(Attacher__GetEmitter(emitter), interval, 0);
 }
 
 // Turns an angle towards the nearest player. Arguments: ControlSurface that gets the new angle or 0, angle, largest speed

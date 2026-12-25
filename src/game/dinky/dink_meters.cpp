@@ -49,7 +49,7 @@ DinkMeters::DinkMeters()
     }
     if (gWorld->setup->level == LEVEL_D_PHNX) {
         for (int i = 0; i < 2; i++) {
-            for (int k = 0; k < 4; k++) digits[i][k] = 0;
+            for (int k = 0; k < 4; k++) cells[i][k] = 0;
             cellCounts[i] = 0;
             cellKinds[i] = 0;
         }
@@ -75,9 +75,9 @@ DinkMeters::~DinkMeters()
     if (gWorld->setup->level == LEVEL_D_PHNX) {
         for (int i = 0; i < 2; i++) {
             for (int k = 0; k < 4; k++) {
-                if (digits[i][k]) {
-                    EffectHandle__Release((int)digits[i][k]);
-                    digits[i][k] = 0;
+                if (cells[i][k]) {
+                    EffectHandle__Release((int)cells[i][k]);
+                    cells[i][k] = 0;
                 }
             }
         }

@@ -199,14 +199,14 @@ void DinkMeters__SetCells(DinkMeters* self, int count, int kind, int player) {
     self->cellKinds[player] = kind;
     int i;
     for (i = 0; i < 4; i++) {
-        if (self->digits[player][i]) EffectHandle__Release((int)self->digits[player][i]);
+        if (self->cells[player][i]) EffectHandle__Release((int)self->cells[player][i]);
     }
     EffectHandle__SelectTextureSet((int)self->textures);
     for (i = 0; i < count; i++) {
         Vec3f corners[4];
         Vec2f uvs[4];
         DinkMeters__GetCellQuad(self, &self->meters[player], corners, uvs, i);
-        self->digits[player][i] = (EffectHandle*)EffectHandle__Create(kind + kImageFirstCell, kMeterGroup, 0x2000, kMeterQuadFlags_DinkMeters2, corners, uvs, 0, -1);
+        self->cells[player][i] = (EffectHandle*)EffectHandle__Create(kind + kImageFirstCell, kMeterGroup, 0x2000, kMeterQuadFlags_DinkMeters2, corners, uvs, 0, -1);
     }
 }
 

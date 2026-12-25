@@ -136,7 +136,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
     case 0x101:         // the avatar puts on a guise: the boar makes a phasing spider solid
         if (phasing && phasingState && kind == ENEMY_SPIDER && *(S32*)data == AVATAR_ITEM_BOAR) CEnemy__StartPhasing(this, ENEMY_OPAQUE);
         break;
-    case 0x37:          // it hit the avatar
+    case EVENT_HIT_LANDED:  // it hit the avatar
         switch (kind) {
         case ENEMY_WARRIOR: case ENEMY_SPAWNER: case ENEMY_OCTOPUS:
             if (sender && IsType(sender, kClass_Avatar)) event = 1;
@@ -155,7 +155,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
             break;
         }
         break;
-    case 0x27: {        // touched; a catapult rams it
+    case EVENT_TOUCHED: {   // a catapult rams it
         Vec3f ramVel, dir;
         if (state == ENEMY_STATE_RAMMED) break;
         if (gWorld->setup->level == LEVEL_ARENA) break;
@@ -164,7 +164,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
         envActive = 1;
         envActiveLocked = 1;
         CSimple__UpdateCollisionMask(this);
-        CEnemy__TurnToward(this, sender->CActor::pos);
+        CEnemy__AimAt(this, sender->CActor::pos);
         ramVel = sender->vel;
         wantedYaw = aimYaw;
         turnTime = 0.0f;
@@ -218,7 +218,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
             if (helpers[i] == sender) RemoveHelper(this, i);
         }
         break;
-    case 0x12F: {       // a piranha is near
+    case 0x12F: {       // a pest (kWeaponPest) is near: burns
         TargetSearch* search = (TargetSearch*)data;
         if (state == ENEMY_STATE_RESPAWN || State(this) == ENEMY_STATE_DEAD) break;
         if (ts->flags & 1) break;
@@ -255,7 +255,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
             break;
         }
         break;
-    case 0xD1:
+    case 0xD1:          // a MERV bola that explodes looks for up to five enemies
         switch (state) {
         case ENEMY_STATE_DEAD: case ENEMY_STATE_RESPAWN: case ENEMY_STATE_CARRIED_OFF:
             break;
@@ -352,7 +352,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
         CEnemy__SetState(this, ENEMY_STATE_HURT);
         break;
     }
-    case 0xC8:          // smashed by a gate
+    case 0xC8:          // rammed by a boar (Boar__RammedActor)
         IgnoreActor(this, sender);
         Sfx__Play3DAtPos("bamboo_gate_smash", &this->CActor::pos, 0);
         SpawnEnemyEffect("BarrelExp", box.pos);
@@ -360,7 +360,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
         if (kind == ENEMY_SHAMAN) CEnemy__SetState(this, 0x11);
         else CEnemy__SetState(this, ENEMY_STATE_DEAD);
         break;
-    case 0x13E:         // the spirit eagle looks for prey
+    case EVENT_FIND_PREY:   // the spirit eagle looks for prey
         if (eagle) break;
         switch (state) {
         case ENEMY_STATE_START: case ENEMY_STATE_DEAD: case ENEMY_STATE_RESPAWN: case ENEMY_STATE_GRAPPLED: case ENEMY_STATE_HOLD_BRIDGE:
@@ -453,13 +453,13 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
         ts_SetVarInt(eagle->ts, TS_THREAD_AI, "hEmitterTarget", effects[0]);
         effects[0] = 0;
         break;
-    case 0x13D:         // the eagle comes for it
+    case EVENT_EAGLE_ATTACK:    // the eagle comes for it
         eagle = sender;
         break;
     case 0x141:
         eagle = 0;
         break;
-    case 0x39:          // in Hotfoot Rift these kinds start again at home
+    case EVENT_AVATAR_RESPAWN:  // in Hotfoot Rift these kinds start again at home too
         if (kind == ENEMY_SPAWNER || Kind(this) == ENEMY_OCTOPUS || kind == ENEMY_PUFFER) {
             if (gWorld->setup->level == LEVEL_ST2RWC) {
                 moveOn = 0;
@@ -637,8 +637,8 @@ void CEnemy__PlayIdleAnimation(CEnemy* self, int variant)
     }
 }
 
-// Aims at a point. It does not turn by itself: the caller sets wantedYaw.
-void CEnemy__TurnToward(CEnemy* self, Vec3f point)
+// Aims at a point. It does not turn: the caller sets wantedYaw.
+void CEnemy__AimAt(CEnemy* self, Vec3f point)
 {
     Vec3f& aim = self->aim;
     aim = point;

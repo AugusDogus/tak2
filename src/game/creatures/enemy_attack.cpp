@@ -46,7 +46,7 @@ void CEnemy__AttackHappy(CEnemy* self)
     case kPhaseStart: {
         if (self->teleportPoints) self->busyUntil = gTime.time + 4.0f;
         else self->busyUntil = gTime.time + 3.0f;
-        CEnemy__TurnToward(self, self->aim);
+        CEnemy__AimAt(self, self->aim);
         self->turnOn = 1;
         self->turnAbsolute = 1;
         self->wantedYaw = self->aimYaw;
@@ -117,7 +117,7 @@ void CEnemy__AttackSpawner(CEnemy* self)
     }
 }
 
-// Stalker: swings (animation 0x600) at a target within 2 units, otherwise strikes from farther away (0x500). When the
+// Stalker: bites (animation 0x600, with the jaw) a target within 2 units, otherwise strikes with the right hand (0x500). When the
 // target is dead it becomes visible again.
 void CEnemy__AttackStalker(CEnemy* self)
 {
@@ -293,7 +293,7 @@ void CEnemy__AttackSpiderAngler(CEnemy* self)
     }
 }
 
-// Spider: weaponPart is 1 up to frame 14 of the animation and 0 after it.
+// Spider: hits with the right hand up to frame 14 of the animation and with the left one after it.
 void CEnemy__AttackSpider(CEnemy* self)
 {
     if (self->busy) return;
@@ -379,7 +379,7 @@ void CEnemy__AttackShaman(CEnemy* self)
     switch (self->statePhase) {
     case kPhaseStart: {
         FaceTarget(self, 0.05f);
-        CEnemy__TurnToward(self, self->goal);
+        CEnemy__AimAt(self, self->goal);
         AddY(self->aim, 1.0f);
         CActor__StartAnimation(self, 0x900, 1, 0, 0);
         CEnemy__SetPhase(self, kPhaseRun);
@@ -498,7 +498,7 @@ void CEnemy__AttackWarrior(CEnemy* self)
         WaitForAnimation(self);
         break;
     case kPhaseRun: {
-        CEnemy__TurnToward(self, self->goal);
+        CEnemy__AimAt(self, self->goal);
         self->wantedYaw = self->aimYaw;
         self->turnTime = 0.2f;
         self->turnAbsolute = 1;

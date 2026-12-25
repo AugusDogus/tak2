@@ -391,14 +391,14 @@ int DinkyMenu__ShowNextPage(int number) {
         gDinkyMenu->icon2 = 0;
         delete gDinkyMenu->text2;
     }
-    if (gDinkyMenu->listBack) return 0;
-    gDinkyMenu->listBack = new MenuItem;
-    gDinkyMenu->listBack->Init(gControllerTextures, DinkyMenu__GetControllerImage(), 0, 1, 1);
-    gDinkyMenu->listBack->SetPivot(0.5f, 0.5f);
-    gDinkyMenu->listBack->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.5f);
-    gDinkyMenu->listBack->SetLayer(0x2000);
-    gDinkyMenu->listBack->SetScale(1.6f, 1.6f);
-    gDinkyMenu->listBack->Draw();
+    if (gDinkyMenu->controller) return 0;
+    gDinkyMenu->controller = new MenuItem;
+    gDinkyMenu->controller->Init(gControllerTextures, DinkyMenu__GetControllerImage(), 0, 1, 1);
+    gDinkyMenu->controller->SetPivot(0.5f, 0.5f);
+    gDinkyMenu->controller->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.5f);
+    gDinkyMenu->controller->SetLayer(0x2000);
+    gDinkyMenu->controller->SetScale(1.6f, 1.6f);
+    gDinkyMenu->controller->Draw();
     for (int i = 0; i < 13; i++) {
         if (gDinkyMenu->entries[i].used) {
             gDinkyMenu->entries[i].item = new TextItem;
@@ -425,9 +425,9 @@ void DinkyMenu__Close() {
         delete gDinkyMenu->back;
         gDinkyMenu->back = 0;
     }
-    if (gDinkyMenu->listBack) {
-        delete gDinkyMenu->listBack;
-        gDinkyMenu->listBack = 0;
+    if (gDinkyMenu->controller) {
+        delete gDinkyMenu->controller;
+        gDinkyMenu->controller = 0;
     }
     if (gDinkyMenu->hintText) {
         delete gDinkyMenu->hintText;

@@ -5,8 +5,6 @@
 #include "game/particle.h"
 
 enum { kSwarmSize = 35 };
-// Sent when an avatar is taken out of the game (CAvatar__Kill).
-enum { kEventAvatarOut = EVENT_TO_LEVEL | EVENT_TO_GAME | 0x39 };
 
 CBeeSwarm::CBeeSwarm() : bees(8, 8)
 {
@@ -56,7 +54,7 @@ static inline int InsertBee(Array<SwarmBee>& bees, int i, const SwarmBee& bee)
     return bees.Insert(i, bee);
 }
 
-// Adds a bee before element index. It appears at the previous position of the swarm and flies to a random point near the
+// Adds a bee before element index. It appears where the swarm was set up and flies to a random point near the
 // present one. Every second bee circles the other way round.
 extern "C" int CBeeSwarm__AddBee(CBeeSwarm* self, int index)
 {
@@ -95,7 +93,7 @@ extern "C" int CBeeSwarm__RemoveBee(CBeeSwarm* self, int index)
 
 void CBeeSwarm::HandleEvent(int id, void* data, CActor* sender)
 {
-    if (id == kEventAvatarOut) {
+    if (id == (EVENT_TO_LEVEL | EVENT_TO_GAME | EVENT_AVATAR_RESPAWN)) {
         CActor__MarkForDeath(this, 0.0f);
         gone = 1;
     }

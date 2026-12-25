@@ -466,8 +466,8 @@ void Angler__UpdateSwallow(CEnemy* self)
     }
 }
 
-// Shaman: disappears and comes back at the place in aim, then returns to the state in event. With named points it turns to
-// the next one first. A stationary shaman without such points stays where it is.
+// Shaman: disappears and comes back at the place in aim, then returns to the state in event. With named points it aims
+// at the next one first. A stationary shaman without such points stays where it is.
 void Shaman__UpdateTeleport(CEnemy* self)
 {
     if (self->busy) return;
@@ -480,7 +480,7 @@ void Shaman__UpdateTeleport(CEnemy* self)
         CProtagonist__DisableCollision(self);
         if (self->teleportPoints) {
             NextNamedPoint(self);
-            CEnemy__TurnToward(self, *self->namedPoints[self->namedPoint]);
+            CEnemy__AimAt(self, *self->namedPoints[self->namedPoint]);
         }
         CActor__StartAnimation(self, 0xB00, 1, 0, 0);
         CEnemy__SetPhase(self, kPhaseRun);
@@ -630,7 +630,7 @@ void Warrior__UpdatePickUpGrunt(CEnemy* self)
         }
         return;
     }
-    CEnemy__TurnToward(self, self->partner->CActor::pos);
+    CEnemy__AimAt(self, self->partner->CActor::pos);
     switch (self->statePhase) {
     case kPhaseStart:
         self->wantedYaw = self->aimYaw;
@@ -722,7 +722,7 @@ void CEnemy__UpdateJumpToPoint(CEnemy* self)
         float up = RANDOM(4.0f, 6.0f);
         vel->Set(0.0f, up, 0.0f);
         MathUtil__StartBallisticPathTo(&self->ballistic, &self->CActor::pos, &self->effectPos, vel, 0, 0, self->gravity);
-        CEnemy__TurnToward(self, self->effectPos);
+        CEnemy__AimAt(self, self->effectPos);
         self->wantedYaw = self->aimYaw;
         self->turnTime = 0.25f;
         self->turnAbsolute = 1;
@@ -734,7 +734,7 @@ void CEnemy__UpdateJumpToPoint(CEnemy* self)
         if (!self->onGround) return;
         self->vel = kZeroVector;
         CActor* avatar = FindNearestAvatar(self->CActor::pos);
-        CEnemy__TurnToward(self, avatar->pos);
+        CEnemy__AimAt(self, avatar->pos);
         self->wantedYaw = self->aimYaw;
         self->turnAbsolute = 1;
         self->turnOn = 1;
@@ -804,7 +804,7 @@ void Spider__UpdateAttackActor(CEnemy* self)
     switch (self->statePhase) {
     case kPhaseStart:
         self->event = 0;
-        CEnemy__TurnToward(self, self->partner->CActor::pos);
+        CEnemy__AimAt(self, self->partner->CActor::pos);
         CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
@@ -816,7 +816,7 @@ void Spider__UpdateAttackActor(CEnemy* self)
             CActor__StartAnimation(self, 0xB00, 1, 0, 0);
             self->event = 1;
         } else {
-            CEnemy__TurnToward(self, self->partner->CActor::pos);
+            CEnemy__AimAt(self, self->partner->CActor::pos);
             self->wantedSpeed = 3.0f;
             self->wantedYaw = self->aimYaw;
             self->moveOn = 1;
@@ -832,7 +832,7 @@ void Spider__UpdateAttackActor(CEnemy* self)
         }
         break;
     case kPhaseEnd:
-        CEnemy__TurnToward(self, self->partner->CActor::pos);
+        CEnemy__AimAt(self, self->partner->CActor::pos);
         self->wantedYaw = self->aimYaw;
         self->turnTime = 0.0f;
         self->turnAbsolute = 1;
@@ -854,7 +854,7 @@ void Stalker__UpdateAttackActor(CEnemy* self)
     switch (self->statePhase) {
     case kPhaseStart:
         self->event = 0;
-        CEnemy__TurnToward(self, self->partner->CActor::pos);
+        CEnemy__AimAt(self, self->partner->CActor::pos);
         CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
@@ -866,7 +866,7 @@ void Stalker__UpdateAttackActor(CEnemy* self)
             CActor__StartAnimation(self, 0x900, 1, 0, 0);
             self->event = 1;
         } else {
-            CEnemy__TurnToward(self, self->partner->CActor::pos);
+            CEnemy__AimAt(self, self->partner->CActor::pos);
             self->wantedSpeed = 1.0f;
             self->wantedYaw = self->aimYaw;
             self->moveOn = 1;
@@ -882,7 +882,7 @@ void Stalker__UpdateAttackActor(CEnemy* self)
         }
         break;
     case kPhaseEnd:
-        CEnemy__TurnToward(self, self->partner->CActor::pos);
+        CEnemy__AimAt(self, self->partner->CActor::pos);
         self->wantedYaw = self->aimYaw;
         self->turnTime = 0.0f;
         self->turnAbsolute = 1;
@@ -911,7 +911,7 @@ void Imp__UpdateAttackActor(CEnemy* self)
     switch (self->statePhase) {
     case kPhaseStart:
         self->event = 0;
-        CEnemy__TurnToward(self, self->partner->CActor::pos);
+        CEnemy__AimAt(self, self->partner->CActor::pos);
         CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
@@ -923,7 +923,7 @@ void Imp__UpdateAttackActor(CEnemy* self)
             CActor__StartAnimation(self, 0x200, 1, 0, 0);
             self->event = 1;
         } else {
-            CEnemy__TurnToward(self, self->partner->CActor::pos);
+            CEnemy__AimAt(self, self->partner->CActor::pos);
             self->wantedSpeed = 4.83f;
             self->wantedYaw = self->aimYaw;
             self->moveOn = 1;
@@ -939,7 +939,7 @@ void Imp__UpdateAttackActor(CEnemy* self)
         }
         break;
     case kPhaseEnd:
-        CEnemy__TurnToward(self, self->partner->CActor::pos);
+        CEnemy__AimAt(self, self->partner->CActor::pos);
         self->wantedYaw = self->aimYaw;
         self->turnTime = 0.0f;
         self->turnAbsolute = 1;

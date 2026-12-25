@@ -374,7 +374,7 @@ void CEnemy__StateStart(CEnemy* self)
             IgnoreActor(self, (CSimple*)(CActor*)self->target);
             self->includeMask = kLayer00000800.Plus(kLayerActors);
             int zero = 0;
-            // Swims off to a point 4 units away.
+            // Aims at a random point 4 units away, but does not go there.
             float angle = RANDOM(0.0f, kTwoPI);
             self->aimYaw = angle;
             float s = sinf(angle);
@@ -383,7 +383,7 @@ void CEnemy__StateStart(CEnemy* self)
             SetZ(v, c);
             v = self->CActor::pos + v * 4.0f;
             SetY(v, 0.0f);
-            CEnemy__TurnToward(self, v);
+            CEnemy__AimAt(self, v);
             CEnemy__SetPhase(self, kPhaseEnd);
             self->wantedSpeed = 0.0f;
             CEnemy__SetBox(self, 1.0f, 0.25f, 1.0f, -100.0f);
@@ -670,7 +670,7 @@ void CEnemy__IdleAngler(CEnemy* self)
                 Sound__StopHandle(&self->loopSounds[0]);
                 Sfx__Play3DDefault("angler_glow_loop", self, &self->loopSounds[0]);
                 if (self->teleportPoints != 0) {
-                    CEnemy__TurnToward(self, *self->namedPoints[self->namedPoint]);
+                    CEnemy__AimAt(self, *self->namedPoints[self->namedPoint]);
                     self->CActor::pos = self->aim;
                     CActor__PlaceOnGround(self, 0.0f);
                 }

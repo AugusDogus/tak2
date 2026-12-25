@@ -48,7 +48,7 @@ OFFSET_CHECK(EnemyHit, point, 0x34);
 // have the names of the level settings, the state members are descriptive.
 class CEnemy : public CFighter {
 public:
-    Array<GP(void)> hitBy;          // 0x7C8
+    Array<GP(void)> unk_7C8;        // only made and freed, never used
     char unk_7E0[4];
     S32 flightStarted;              // 0x7E4
     F32 flightStart;                // 0x7E8, time when it began to fly (CEnemy__StartFlightClock)
@@ -73,7 +73,7 @@ public:
     S32 spawned;                    // 0x864, made without level settings, Enemy__KillAllSpawned removes it
     S32 patrol;                     // 0x868, bPatrol
     S32 isStationary;               // 0x86C, bStationary
-    S32 teleportPoints;             // 0x870, bTeleportPoints, for ENEMY_HAPPY bHappyAttacks
+    S32 teleportPoints;             // 0x870, bTeleportPoints; for ENEMY_HAPPY bHappyAttacks, for a warrior: collects grunts
     S32 shield;                     // 0x874, bShield
     S32 phasing;                    // 0x878, bPhasing
     S32 randomScale;                // 0x87C, bRandomScale
@@ -99,7 +99,7 @@ public:
     Vec3f goal;                     // 0x90C
     F32 targetDistSq;               // 0x918
     F32 targetYaw;                  // 0x91C
-    F32 targetTurn;                 // 0x920, targetYaw relative to its own yaw
+    F32 targetTurn;                 // 0x920, its own yaw relative to targetYaw
     U32 targetAnim;                 // 0x924, animation that the target plays
     S32 state;                      // 0x928, CEnemy__SetState
     S32 prevState;                  // 0x92C
@@ -122,11 +122,11 @@ public:
     S32 stateLocked;                // 0x96C, CEnemy__SetState does nothing
     S32 armed;                      // 0x970
     U32 stateFlags;                 // 0x974
-    Vec3f aim;                      // 0x978, CEnemy__TurnToward
+    Vec3f aim;                      // 0x978, CEnemy__AimAt
     F32 aimYaw;                     // 0x984
     F32 aimTurn;                    // 0x988, aimYaw relative to its own yaw
     F32 aimDistSq;                  // 0x98C
-    GP(void) trails[5];             // 0x990, ids of attached emitters
+    GP(void) trails[5];             // 0x990, ids of what is attached: emitters, riders, a puffer to its victim
     char unk_9A4[0x78];
     S32 effectsShown;               // 0xA1C
     S32 moveOn;                     // 0xA20, moves with wantedSpeed
@@ -141,8 +141,8 @@ public:
     S32 shieldModel;                // 0xA80, model attached to a bone, the shield of a grunt
     Vec3f home;                     // 0xA84
     Vec3f startPos;                 // 0xA90
-    Vec3f halfSize;                 // 0xA9C, of the box while the enemy flies or stands
-    F32 height;                     // 0xAA8
+    Vec3f halfSize;                 // 0xA9C, of the collision box (CEnemy__SetBox)
+    F32 height;                     // 0xAA8, of the centre of the box, -100 for unchanged
     GP(Vec3f) namedPoints[5];       // 0xAAC, level settings named_point_1 to named_point_5
     S32 namedPoint;                 // 0xAC0, index of the one it uses
     S32 keepMoving;                 // 0xAC4, charges or was thrown: its animation does not stop it

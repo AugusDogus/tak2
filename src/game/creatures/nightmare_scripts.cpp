@@ -93,7 +93,7 @@ void Nightmare__FillListWithNightmareObjects(ts_Actor* ts, int thread) {
 }
 
 // The tip of the tentacle hits the ground: the camera shakes and a blast goes to the avatar if it is less than 3.5 m
-// away and not more than 0.5 m above the tip. Arguments: avatar, tentacle.
+// away from the tip and less than 1 m above the foot of the tentacle. Arguments: avatar, tentacle.
 void Nightmare__SrlacTenticleGroundPound(ts_Actor* ts, int thread) {
     CActor* avatar = (CActor*)ts_PopInt(ts, thread);
     CActor* tentacle = (CActor*)ts_PopInt(ts, thread);
@@ -192,7 +192,7 @@ void Nightmare__IsBlobbieHit(ts_Actor* ts, int thread) {
     case 6: if (action == 0x3E04) hit = 1; break;
     case 7: break;
     case 8: if (action == 0x3E05 || action == 0x3E06) hit = 1; break;
-    case 9: if (weapon->def->type == 0x24) hit = 1; break;
+    case 9: if (weapon->def->type == kWeaponBola) hit = 1; break;
     }
     int result = 0;
     if (hit) result = 1;
