@@ -8,7 +8,6 @@
 #include "game/rigid_body.h"
 #include "game/script.h"
 #include "game/surface_types.h"
-#include "game/inline/rigid_body.h"
 
 CShatterPieces::~CShatterPieces()
 {

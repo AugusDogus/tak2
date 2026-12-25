@@ -1,7 +1,6 @@
 // The engine: construction, start-up with the settings of the game, the frame and the shutdown.
 #include "game/functions.h"
 #include "game/files.h"
-#include "game/offset.h"
 #include "game/variables.h"
 
 // A bar of a timing display (descriptive name).

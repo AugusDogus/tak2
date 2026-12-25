@@ -87,25 +87,17 @@ public:
 SIZE_CHECK(SurfaceTable, 0x24);
 OFFSET_CHECK(SurfaceTable, rowCount, 0x1C);
 
-// Editor side of a surface record: a table of cells of type T with row and column names (descriptive name). Some slots
-// are not declared with their arguments because no caller is known.
+// Editor side of a surface record: a table of cells of type T with row and column names, kept in the file "var/<name>.var" (names
+// descriptive). The members are in game/inline/record_table.h.
 template <class T> class RecordTableBase {
 public:
     // vtable pointer at 0x00
     virtual void GetCellOf(int row, int column, T* out) = 0;        // slot 0
     virtual void SetCellOf(int row, int column, const T* v) = 0;    // slot 1
-    virtual int Save(const char* name);                             // slot 2
-    virtual int Load(const char* name);                             // slot 3
-    virtual int AddName(const char* name, int isRow);               // slot 4
-    virtual int Apply(void* edit);                                  // slot 5
-    virtual ~RecordTableBase();                                     // slot 6
-    virtual T* GetCell(int row, int column);                        // slot 7
-    virtual const char* GetTypeName() = 0;                          // slot 8
-    virtual int GetVersion() = 0;                                   // slot 9
-    virtual void Refresh();                                         // slot 10
-    virtual void OnChanged();                                 // slot 11
-    virtual void OnFirstChange() = 0;                             // slot 12
-    virtual int Read(void* file, void* cell, int size, int version);    // slot 13, one cell of a file with this version
+    virtual int Save(const char* name) = 0;                         // slot 2
+    virtual int Load(const char* name) = 0;                         // slot 3
+    virtual int AddName(const char* name, int isRow) = 0;           // slot 4
+    virtual int Apply(void* edit) = 0;                              // slot 5, a RecordEdit<T>
 };
 template <class T> class RecordTable : public RecordTableBase<T> {
 public:
@@ -117,8 +109,27 @@ public:
     GP(char) path;              // 0x18
     S32 ready;                  // 0x1C
 
+    static char* directory;     // "var/"
+
     RecordTable();
-    virtual ~RecordTable();
+    virtual int Save(const char* name);
+    virtual int Load(const char* name);
+    virtual int AddName(const char* name, int isRow);
+    virtual int Apply(void* edit);
+    virtual ~RecordTable();                                         // slot 6
+    virtual T* GetCell(int row, int column);                        // slot 7
+    virtual const char* GetTypeName() = 0;                          // slot 8
+    virtual int GetVersion() = 0;                                   // slot 9
+    virtual void Refresh();                                         // slot 10
+    virtual void OnChanged();                                       // slot 11
+    virtual void OnFirstChange() = 0;                               // slot 12
+    virtual int Read(void* file, void* cell, int size, int version);    // slot 13, one cell of a file with this version
+
+    void SetPath(char* name);
+    int LoadFile(char* name);
+    void AppendName(const char* name, GP(GP(GP(char))) names, S32* count);
+    inline void FreeNames();
+    inline void FreeCells();
 };
 
 // Record of a pair table with cells of type T.
@@ -136,8 +147,11 @@ struct SurfacePair {
 SIZE_CHECK(SurfacePair, 0xC);
 
 // Vtables 0x803795A0 and, for the table side, 0x80379520.
-class SurfSurfRecord : public SurfaceRecordOf<SurfacePair> {
+class SurfSurfRecord : public SurfaceRecord, public RecordTable<SurfacePair> {
 public:
+    GP(SurfacePair) properties;                                 // 0x2C: one for every pair
+
+    SurfSurfRecord();                                           // 0x801B4934
     virtual ~SurfSurfRecord();                                  // 0x801B499C
     virtual void AllocateCells(int count);                      // SurfSurf__AllocateCells
     virtual int ReadProperty(const char* name, int pair);       // SurfSurf__ReadProperty
@@ -145,7 +159,7 @@ public:
     virtual void FreeCells();                                   // 0x801B4D40
     virtual void GetCellOf(int row, int column, SurfacePair* out);      // SurfSurf__GetPairProperties
     virtual void SetCellOf(int row, int column, const SurfacePair* v);  // SurfSurf__SetPairProperties
-    virtual int Save(const char* name);                         // 0x801B507C
+    virtual int Save(const char* name);                         // 0x801B507C, writes the whole pair table
     virtual int AddName(const char* name, int isRow);           // 0x801B5074
     virtual const char* GetTypeName();                          // 0x801B5F1C, "SurfSurf"
     virtual int GetVersion();                                   // 0x801B5F28

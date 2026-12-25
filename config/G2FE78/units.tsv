@@ -155,3 +155,5 @@ section	start	end	unit	confidence
 .bss	0x803D56AC	0x803D570C	collision	high
 .sdata	0x80405750	0x80405760	collision	high
 .sdata2	0x80406F94	0x80407054	collision	high
+.bss	0x803D3C40	0x803D3C88	rigid_body	high
+.sdata	0x804055D0	0x804055D8	rigid_body	high

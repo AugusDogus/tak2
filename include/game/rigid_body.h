@@ -23,9 +23,10 @@ public:
         volumes = 0;
     }
     virtual ~RigidBodyInterface();                                          // slot 4, 0x801B2934
-    virtual int SetVolumes();                                       // slot 15, 0x801B47B4
-    virtual CollisionVolumeSet* GetVolumes();                       // slot 16, 0x801B5C70: the volumes when used
-    virtual void UseVolumes(int use);                               // slot 17, 0x801B5C8C
+    // Gives the body its own copy of the boxes, or no volumes if there are no boxes. 0 if the memory runs out.
+    virtual int SetVolumes(const OwnedObbShape* boxes, int count);  // slot 15, 0x801B47B4
+    virtual CollisionVolumeSet* GetVolumes() { return useVolumes ? volumes : 0; }  // slot 16, 0x801B5C70: the volumes when used
+    virtual void UseVolumes(int use) { useVolumes = use; }          // slot 17, 0x801B5C8C
     // The point p touches something with normal n that moves with velocity vel and has the surface type surface.
     virtual void ResolveContact(const Vec3f& p, const Vec3f& vel, const Vec3f& n, int surface); // slot 19, 0x801B299C
     virtual void GetState(F32* mass, Mat33* inertia, Vec3f* center, Mat33* orient, Vec3f* vel, Vec3f* angVel) = 0; // slot 20
@@ -67,10 +68,10 @@ public:
     F32 energyLoss;                 // 0x340 energy that pushing the body out of contacts gave it
     S32 forceAdded;                 // 0x344
 
-    CRigidBody(const TypeId& id) asm("CRigidBody__Construct");
+    CRigidBody();
+    CRigidBody(const TypeId& id);                                           // 0x801AEEB4
     virtual const char* GetTypeName();                                      // slot 4, 0x801B21C0
-    virtual ~CRigidBody();                                                  // slot 6, 0x801B5C94
-    virtual Vec3f* GetPosition();                                             // slot 10, 0x801B5F14: state.center
+    virtual ~CRigidBody() {}                                                // slot 6, 0x801B5C94
     virtual void PostUpdate();                                               // slot 16, 0x801AFCF0: normalises the matrices
     virtual void OnMoved();                                               // slot 17, 0x801AFE8C: state from pos and rot
     virtual int GetSaveSize();                                                // slot 22, 0x801B21D4
@@ -80,7 +81,16 @@ public:
     virtual void EndStep(F32 dt);                                   // slot 27, 0x801AFC98: clears the forces
     virtual int ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs);   // slot 30, 0x801B0F2C
     virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 31, 0x801B10B8
-    virtual void AddForce(const Vec3f& f, const Vec3f& p);                  // slot 45, 0x801B5CF8: f acts at p, world space
+    virtual void* GetBox() { return &box; }                     // slot 14, 0x801B5CF0
+    // Force f at the point p, both in world space. The sums are in body space, the torque is about the centre of mass.
+    virtual void AddForce(const Vec3f& f, const Vec3f& p)                   // slot 45, 0x801B5CF8
+    {
+        Vec3f bodyForce = state.orient * f;
+        force2 += bodyForce;
+        torque2 += Cross(state.orient * (p - state.center), bodyForce);
+        forceAdded = 1;
+    }
+    virtual Vec3f* GetPosition() { return &state.center; }                  // slot 10, 0x801B5F14: state.center
     virtual int Translate(const Vec3f& d);                                  // slot 46, 0x801B1450: with everything on it
     virtual void ApplyEnergyLoss();                                         // slot 47, 0x801B16AC: slows it by energyLoss
 
@@ -90,15 +100,19 @@ public:
     virtual Vec3f GetPointVelocity(const Vec3f& point);                   // slot 8, 0x801B0D30
     virtual Vec3f WorldToLocalDir(const Vec3f& dir);                     // slot 9, 0x801B0E54
     virtual Vec3f LocalToWorldDir(const Vec3f& dir);                     // slot 10, 0x801B0EC0
-    virtual void* GetBox();                                     // slot 14, 0x801B5CF0
     virtual void GetState(F32* mass, Mat33* inertia, Vec3f* center, Mat33* orient, Vec3f* vel, Vec3f* angVel); // slot 20, 0x801B1C10
     virtual void SetVelocity(const Vec3f& vel, const Vec3f& angVel);        // slot 21, 0x801B1D18
 
-    const Vec3f& Force() const { return force; }
     void SetMass(float m)
     {
         mass = m;
         invMass = 1.0f / m;
+    }
+    // Moments of inertia about the principal axes.
+    void SetInertia(float xx, float yy, float zz)
+    {
+        inertia.SetDiag(xx, yy, zz);
+        invInertia.SetDiag(1.0f / xx, 1.0f / yy, 1.0f / zz);
     }
 };
 SIZE_CHECK(CRigidBody, 0x348);

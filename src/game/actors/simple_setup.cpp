@@ -43,9 +43,6 @@ void RefreshUvFlag(TextureAnim* anim) asm("TextureAnim__RefreshUvFlag");
 #define READ_INT(key, oldKey) Attr__ReadInt(gAttrReader, key, oldKey)
 #define READ_FLOAT(key, oldKey) Attr__ReadFloat(gAttrReader, key, oldKey)
 
-// Inlined where an actor is destroyed.
-inline ActorInterface::~ActorInterface() {}
-
 CSimple::~CSimple()
 {
     CProtagonist* parent = (CProtagonist*)CProtagonist__GetParent(this);

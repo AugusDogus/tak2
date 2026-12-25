@@ -1,55 +1,61 @@
 // CRigidBody: the integration of its motion, the contacts it resolves, and its save record. Also the gravity of the level.
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/rigid_body.h"
 #include "game/world.h"
 
 #define SOURCE_FILE "c:/dev/Avalanche/Tak2_Gamelib/physics/RigidBody.cpp"
 
-extern "C" {
-extern char RigidBodyInterface__vtable[];         // vtable of RigidBodyInterface
-extern char CRigidBody__RigidBodyInterface_vtable[];         // vtables of CRigidBody
-extern char CRigidBody__vtable[];
-}
+F32 gGravityStrength = 9.81f;
+Vec3f gGravityDirection(0.0f, -1.0f, 0.0f);
+Vec3f gGravity(0.0f, -9.81f, 0.0f);
 
-static inline void InitInterface(RigidBodyInterface& base)
-{
-    OFF(char*, &base, 0) = RigidBodyInterface__vtable;
-    base.useVolumes = 1;
-    base.volumes = 0;
-}
 static inline void SetFrame(ObbShape& box, Mtx33* rot, Vec3f* pos)
 {
     box.rot = rot;
     box.pos = pos;
 }
 
-// Constructor.
-extern "C" CRigidBody* CRigidBody__Construct(CRigidBody* self, const TypeId* id)
+// Retail has only the constants: its linker dropped this constructor, which nothing uses.
+CRigidBody::CRigidBody() : CProtagonist(kClass_RigidBody[0])
 {
-    CProtagonist__ctor(self, (void*)id);
-    RigidBodyInterface& base = *self;
-    InitInterface(base);
-    OFF(char*, &base, 0) = CRigidBody__RigidBodyInterface_vtable;
-    OFF(char*, self, 0x30) = CRigidBody__vtable;
-    self->mass = 1.0f;
-    self->invMass = 1.0f;
-    self->inertia.SetIdentity();
-    self->invInertia.SetIdentity();
-    self->centerOffset.Zero();
-    self->axes.SetIdentity();
-    self->force.Zero();
-    self->torque.Zero();
-    self->force2.Zero();
-    self->torque2.Zero();
-    self->boxOffset.Zero();
-    self->boxAxes.SetIdentity();
-    self->boxPos = self->pos;
-    self->boxRot = self->rot;
-    SetFrame(self->box, &self->boxRot, &self->boxPos);
-    self->forceAdded = 0;
-    self->collision = &base;
-    return self;
+    mass = 1.0f;
+    invMass = 1.0f;
+    inertia.SetIdentity();
+    invInertia.SetIdentity();
+    centerOffset.Zero();
+    axes.SetIdentity();
+    force.Zero();
+    torque.Zero();
+    force2.Zero();
+    torque2.Zero();
+    boxOffset.Zero();
+    boxAxes.SetIdentity();
+    boxPos = pos;
+    boxRot = rot;
+    SetFrame(box, &boxRot, &boxPos);
+    forceAdded = 0;
+    collision = this;
+}
+
+CRigidBody::CRigidBody(const TypeId& id) : CProtagonist(id)
+{
+    mass = 1.0f;
+    invMass = 1.0f;
+    inertia.SetIdentity();
+    invInertia.SetIdentity();
+    centerOffset.Zero();
+    axes.SetIdentity();
+    force.Zero();
+    torque.Zero();
+    force2.Zero();
+    torque2.Zero();
+    boxOffset.Zero();
+    boxAxes.SetIdentity();
+    boxPos = pos;
+    boxRot = rot;
+    SetFrame(box, &boxRot, &boxPos);
+    forceAdded = 0;
+    collision = this;
 }
 
 void CRigidBody::BeginStep(F32 dt) { startState = state; }
@@ -416,9 +422,9 @@ void Physics__SetGravity(Vec3f gravity)
     gGravity = gGravityDirection * strength;
 }
 
-// CRigidBody::GetTypeName. Not a member, because that would put the vtables into this file.
-const char* CRigidBody__GetTypeName(const CRigidBody* self) { return "RigidBody"; }
 }
+
+const char* CRigidBody::GetTypeName() { return "RigidBody"; }
 
 // What a rigid body adds to the save record of an actor.
 struct RigidBodyRecord {

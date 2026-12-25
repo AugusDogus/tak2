@@ -1317,17 +1317,11 @@ game/units/engine.cpp:
 	.bss        start:0x803D3420 end:0x803D3C40
 	.sdata      start:0x804055B0 end:0x804055D0
 
-game/physics/rigid_body.cpp:
-	.text       start:0x801AEEB4 end:0x801B2934
-
-game/physics/contact_response.cpp:
-	.text       start:0x801B2934 end:0x801B4934
-
-game/collision/surf_surf_record.cpp:
-	.text       start:0x801B4934 end:0x801B5C94
-
-game/physics/rigid_body_virtuals.cpp:
-	.text       start:0x801B5C94 end:0x801B5FC4
+game/units/rigid_body.cpp:
+	.text       start:0x801AEEB4 end:0x801B5FC4
+	.rodata     start:0x80379300 end:0x80379A60
+	.bss        start:0x803D3C40 end:0x803D3C88
+	.sdata      start:0x804055D0 end:0x804055D8
 
 game/units/math_util.cpp:
 	.text       start:0x801B5FC4 end:0x801B76F4

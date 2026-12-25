@@ -1,55 +1,19 @@
 // SurfSurfRecord, the bounce and the slide of every pair of surface types (tables\SurfSurf.tbd), and its editor side, a table
 // of cells that is kept in a .var file.
 #include "game/functions.h"
-#include "game/offset.h"
-#include "game/record_table.h"
 #include "game/rigid_body.h"
 #include "game/surface_pairs.h"
+#include "game/inline/record_table.h"
+#include "game/inline/surf_surf.h"
 
-typedef RecordTable<SurfacePair> SurfacePairGrid;
+SurfSurfRecord gSurfSurfRecord;
+template char* RecordTable<SurfacePair>::directory;
 
-extern "C" {
-extern char SurfaceRecord__vtable[];     // vtable of SurfaceRecord
-extern char SurfSurfRecord__table_vtable[];     // vtables of SurfSurfRecord
-extern char SurfSurfRecord__vtable[];
-extern char lbl_80379610[];     // vtable of SurfacePairGrid
-extern GP(char) gSurfSurfDirectory;   // directory of the .var files, "var/"
+SurfSurfRecord::SurfSurfRecord() { properties = 0; }
 
-}
-
-static inline char* Directory(SurfacePairGrid*) { return gSurfSurfDirectory; }
-static inline void SetPath(SurfacePairGrid* self, char* name) { SurfSurfGrid__SetPath(self, name); }
-static inline void AppendName(SurfacePairGrid* self, const char* name, GP(GP(char))* names, S32* count)
-{
-    SurfSurfGrid__AppendName(self, name, names, count);
-}
+SurfSurfRecord::~SurfSurfRecord() { SurfSurfRecord::FreeCells(); }
 
 extern "C" {
-// Constructor.
-SurfSurfRecord* SurfSurf__Construct(SurfSurfRecord* self)
-{
-    self->table = 0;
-    self->next = 0;
-    OFF(void*, self, 0x8) = SurfaceRecord__vtable;
-    SurfacePairGrid& grid = *self;
-    SurfSurfGrid__Construct(&grid);
-    OFF(void*, self, 0xC) = SurfSurfRecord__table_vtable;
-    OFF(void*, self, 0x8) = SurfSurfRecord__vtable;
-    self->properties = 0;
-    return self;
-}
-
-// Destructor.
-void SurfSurf__Destroy(SurfSurfRecord* self, int flags)
-{
-    OFF(void*, self, 0xC) = SurfSurfRecord__table_vtable;
-    OFF(void*, self, 0x8) = SurfSurfRecord__vtable;
-    self->SurfSurfRecord::FreeCells();
-    SurfacePairGrid& grid = *self;
-    SurfSurfGrid__Destroy(&grid, 0);
-    SurfaceRecord__Destroy(self, flags);
-}
-
 // What happens between two surface types, 0 if the table has no such pair.
 SurfacePair* SurfSurf__GetPairCell(SurfSurfRecord* self, int a, int b)
 {
@@ -113,12 +77,12 @@ void SurfSurfRecord::FreeCells()
 }
 
 // Gives the editor side the size and copies of the names of the pair table. SurfSurf__FreeNames frees them.
-extern "C" void SurfSurf__CopyNames(SurfSurfRecord* self) { CopyNames(self); }
+extern "C" void SurfSurf__CopyNames(SurfSurfRecord* self) { CopyPairNames(self); }
 
 extern "C" void SurfSurf__FreeNames(SurfSurfRecord* self)
 {
-    FreeNames<SurfacePair>(*self);
-    FreeCells<SurfacePair>(*self);
+    self->RecordTable<SurfacePair>::FreeNames();
+    self->RecordTable<SurfacePair>::FreeCells();
 }
 
 void SurfSurfRecord::OnFirstChange() {}
@@ -162,40 +126,3 @@ int SurfSurfRecord::Save(const char* name)
     TableSet__Save(table, path);
     return 1;
 }
-
-// The methods of RecordTable<SurfacePair>, made from the templates of game/record_table.h, with the slot of its vtable where they have one.
-
-extern "C" {
-SurfacePairGrid* SurfSurfGrid__Construct(SurfacePairGrid* self) { return Construct(self, lbl_80379610); }
-void SurfSurfGrid__Destroy(SurfacePairGrid* self, int flags) { Destroy(self, flags, lbl_80379610); }                    // slot 6
-void SurfSurfGrid__OnChanged(SurfacePairGrid* self) {}                                                                             // slot 11
-void SurfSurfGrid__Refresh(SurfacePairGrid* self) { RefreshTable(self); }                                               // slot 10
-void SurfSurfGrid__SetPath(SurfacePairGrid* self, char* name) { MakePath(self, name); }
-int SurfSurfGrid__ReadCell(SurfacePairGrid* self, void* file, void* cell, int size) { return File__Read((File*)file, cell, size); }     // slot 13
-int SurfSurfGrid__LoadFile(SurfacePairGrid* self, char* name) { return LoadTable(self, name); }                         // slot 3
-int SurfSurfGrid__ApplyEdit(SurfacePairGrid* self, RecordEdit<SurfacePair>* edit) { return ApplyEdit(self, edit); }     // slot 5
-int SurfSurfGrid__SaveFile(SurfacePairGrid* self, char* name) { return SaveTable(self, name); }                         // slot 2
-void SurfSurfGrid__AppendName(SurfacePairGrid* self, const char* name, GP(GP(char))* names, S32* count) { AppendTo(name, names, count); }
-int SurfSurfGrid__AddName(SurfacePairGrid* self, const char* name, int isRow) { return AddRowOrColumn(self, name, isRow); }     // slot 4
-
-// Made by the compiler in the original: constructs and destroys the globals of the file.
-void StaticInit__RigidBody(int construct, int priority)
-{
-    if (priority == 0xFFFF) {
-        if (construct) {
-            gGravityDirection.x = 0.0f;
-            gGravityDirection.y = -1.0f;
-            gGravityDirection.z = 0.0f;
-            gGravity.x = 0.0f;
-            gGravity.y = -9.81f;
-            gGravity.z = 0.0f;
-            SurfSurf__Construct(&gSurfSurfRecord);
-        } else {
-            SurfSurf__Destroy(&gSurfSurfRecord, 2);
-        }
-    }
-}
-}
-
-CollisionVolumeSet* RigidBodyInterface::GetVolumes() { return Volumes(); }
-void RigidBodyInterface::UseVolumes(int use) { useVolumes = use; }

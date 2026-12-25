@@ -1,14 +1,8 @@
 // RigidBodyInterface: how contacts change the velocities of rigid bodies, and the volumes of a body.
 #include "game/functions.h"
 #include "game/impact.h"
-#include "game/offset.h"
 #include "game/rigid_body.h"
 #include "game/surface_pairs.h"
-
-extern "C" {
-extern char RigidBodyInterface__vtable[];         // vtable of RigidBodyInterface
-extern char ActorInterface__vtable[];         // vtable of ActorInterface
-}
 
 static inline Vec3f DivideBy(Vec3f& v, float s) { v = v / s; return v; }
 static inline bool Separating(float speed) { return speed >= 0.0f; }
@@ -18,14 +12,7 @@ static inline void Impact(float speed, const Vec3f& slide, const Vec3f* p, const
     gImpactListeners.OnImpact(p, n, a, b, surfaceA, surfaceB, speed, slide.Length());
 }
 
-// Destructor of RigidBodyInterface.
-extern "C" void RigidBodyInterface__dtor(RigidBodyInterface* self, int flags)
-{
-    OFF(char*, self, 0) = RigidBodyInterface__vtable;
-    if (self->volumes) CollisionVolumeSet__Destroy(self->volumes, 3);
-    OFF(char*, self, 0) = ActorInterface__vtable;
-    if (flags & 1) Heap_Delete(self);
-}
+RigidBodyInterface::~RigidBodyInterface() { delete volumes; }
 
 // The velocity of the point after the contact follows from the pair of surfaces. The angular velocity is then the solution
 // of (inertia + inertia of the mass at the point) * w = angular momentum about the point.
@@ -171,18 +158,16 @@ static inline void CopyBox(OwnedObbShape& to, const OwnedObbShape& from)
 
 static inline void SetBox(CollisionVolume& volume, const OwnedObbShape& box) { CopyBox(volume.box, box); }
 
-// Slot 15 of RigidBodyInterface: gives the body its own copy of the boxes, or no volumes if there are no boxes. 0 if the
-// memory runs out.
-extern "C" int RigidBodyInterface__SetVolumes(RigidBodyInterface* self, const OwnedObbShape* boxes, int count)
+int RigidBodyInterface::SetVolumes(const OwnedObbShape* boxes, int count)
 {
-    if (self->volumes) CollisionVolumeSet__Destroy(self->volumes, 3);
+    delete volumes;
     if (!boxes) {
-        self->volumes = 0;
+        volumes = 0;
         return 1;
     }
-    void* bounds = self->GetBox();
-    self->volumes = new CollisionVolumeSet((ObbShape*)bounds, count);
-    CollisionVolumeSet* set = self->volumes;
+    void* bounds = GetBox();
+    volumes = new CollisionVolumeSet((ObbShape*)bounds, count);
+    CollisionVolumeSet* set = volumes;
     if (!set) return 0;
     set->count = count;
     for (unsigned i = 0; i < set->count; i++) SetBox(set->volumes[i], boxes[i]);

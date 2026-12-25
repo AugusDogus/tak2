@@ -101,22 +101,22 @@ OFFSET_CHECK(CProtagonist, nonProtagonist, 0x18C);
 // collision code and riders see them.
 class ActorInterface : public CollisionInterface {
 public:
-    virtual void* GetCollisionShape();                                 // slot 0, 0x801814E8: GetBox
-    virtual ~ActorInterface();                                              // slot 4, 0x8018147C
-    virtual CActor* GetActor();                                   // slot 5, the actor, or 0
+    virtual void* GetCollisionShape() { return GetBox(); }             // slot 0, 0x801814E8
+    virtual ~ActorInterface() {}                                            // slot 4, 0x8018147C
+    virtual CActor* GetActor() { return 0; }                      // slot 5, the actor, or 0
     virtual Vec3f WorldToLocalPoint(const Vec3f& point) = 0;               // slot 6, point: world to local
     virtual Vec3f LocalToWorldPoint(const Vec3f& point) = 0;               // slot 7, point: local to world
     virtual Vec3f GetPointVelocity(const Vec3f& point) = 0;               // slot 8, velocity at a world point
     virtual Vec3f WorldToLocalDir(const Vec3f& dir) = 0;                 // slot 9, direction: world to local
     virtual Vec3f LocalToWorldDir(const Vec3f& dir) = 0;                 // slot 10, direction: local to world
     virtual int GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part) = 0; // slot 11, surface type
-    virtual int GetNewestPart();                                       // slot 12
-    virtual void SetCurrentPart(int value);                             // slot 13
-    virtual void* GetBox();                                     // slot 14, the box
-    virtual int SetVolumes();                                       // slot 15
-    virtual CollisionVolumeSet* GetVolumes();                       // slot 16, the volumes when they are used
-    virtual void UseVolumes(int use);                               // slot 17
-    virtual ActorInterface* GetIgnoredInterface();                           // slot 18, the one it does not collide with
+    virtual int GetNewestPart() { return -1; }                         // slot 12
+    virtual void SetCurrentPart(int value) {}                           // slot 13
+    virtual void* GetBox() { return 0; }                        // slot 14, the box
+    virtual int SetVolumes(const OwnedObbShape* boxes, int count) { return 0; }    // slot 15
+    virtual CollisionVolumeSet* GetVolumes() { return 0; }          // slot 16, the volumes when they are used
+    virtual void UseVolumes(int use) {}                             // slot 17
+    virtual ActorInterface* GetIgnoredInterface() { return 0; }              // slot 18, the one it does not collide with
 };
 SIZE_CHECK(ActorInterface, 0x4);
 

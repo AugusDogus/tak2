@@ -99,25 +99,27 @@ extern "C" void ObbObbPair__dtor(ObbObbPair* self, int flags)
     if (flags & 1) Heap_Delete(self);
 }
 
-ActorInterface::~ActorInterface() {}
+#ifndef WHOLE_UNIT
+// The members of ActorInterface, which the class has inline.
+extern "C" {
+extern char ActorInterface__vtable[];
 
-CActor* ActorInterface::GetActor() { return 0; }
-
-int ActorInterface::GetNewestPart() { return -1; }
-
-void ActorInterface::SetCurrentPart(int value) {}
-
-void* ActorInterface::GetBox() { return 0; }
-
-int ActorInterface::SetVolumes() { return 0; }
-
-CollisionVolumeSet* ActorInterface::GetVolumes() { return 0; }
-
-void ActorInterface::UseVolumes(int use) {}
-
-ActorInterface* ActorInterface::GetIgnoredInterface() { return 0; }
-
-void* ActorInterface::GetCollisionShape() { return GetBox(); }
+void ActorInterface__dtor(ActorInterface* self, int flags)
+{
+    OFF(void*, self, 0) = ActorInterface__vtable;
+    if (flags & 1) Heap_Delete(self);
+}
+CActor* ActorInterface__GetActor(ActorInterface* self) { return 0; }
+int ActorInterface__GetNewestPart(ActorInterface* self) { return -1; }
+void ActorInterface__SetCurrentPart(ActorInterface* self, int value) {}
+void* fn_801814C4(ActorInterface* self) { return 0; }
+int fn_801814CC(ActorInterface* self) { return 0; }
+CollisionVolumeSet* ActorInterface__GetVolumes(ActorInterface* self) { return 0; }
+void ActorInterface__SetUseVolumes(ActorInterface* self, int use) {}
+ActorInterface* ActorInterface__GetIgnoredInterface(ActorInterface* self) { return 0; }
+void* ActorInterface__GetShape(ActorInterface* self) { return self->GetBox(); }
+}
+#endif
 
 // ---- Water pools ----
 

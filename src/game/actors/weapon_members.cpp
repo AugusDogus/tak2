@@ -3,7 +3,6 @@
 #include "game/missile.h"
 #include "game/offset.h"
 #include "game/weapons.h"
-#include "game/inline/rigid_body.h"
 
 extern "C" {
 extern void* const WeaponDef__vtable[];      // vtable of WeaponDef
