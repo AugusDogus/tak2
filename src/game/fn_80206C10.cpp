@@ -25,251 +25,232 @@
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_RET=fn_8020C650=1,fn_80208334=1,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=0,a1+0x3b8=0,a1+0x20c=1,a1+0x210=0,a1+0x214=1
 #include "game/vtab.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Ent { char pad[0x30]; VS8(a) VS3(b) virtual void S11(); VS8(c) VS8(d) VS8(e) VS8(f) VS7(g) virtual int S52(); };
 extern "C" {
-extern const F32 lbl_8037DC38[];
-extern const F32 lbl_8037DC3C[];
-extern const F32 lbl_8037DC40[];
-extern const F32 lbl_8037DC44[];
-extern F32 lbl_80406F68, lbl_80406F6C;
-extern S32 lbl_803C5D1C[];
-int fn_8020C650(void* o, float a, float b, float c);
-int fn_80208334(void* o, float a, float b, float c);
-char* fn_80250C08(void* o);
+extern F32 lbl_80406F68;   // pi
+extern F32 lbl_80406F6C;   // 2*pi
 float fn_8018D424(float);  // sinf
 float fn_8018D25C(float);  // cosf
 }
-static inline float Wrap(float a)
+struct M33 {
+    F32 m[9];
+    M33() {}
+    M33& operator=(const M33& b)
+    {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    void SetRotX(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = c; m[5] = s;
+        m[6] = 0.0f; m[7] = -s; m[8] = c;
+    }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = s; m[2] = 0.0f;
+        m[3] = -s; m[4] = c; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+    // *this = *this * r
+    void Mul(const M33& r)
+    {
+        PORT_TEMP0(M33, t);
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        *this = t;
+    }
+    M33& Ref() { return *this; }
+    void RotateY(float a) { M33 t; t.Ref().SetRotY(a); Mul(t); }
+    void RotateZ(float a) { M33 t; t.Ref().SetRotZ(a); Mul(t); }
+};
+struct TypeId { U32 value, mask; };
+struct Model { char p0[0x8c]; F32 scale; };
+struct ObjBase { U32 type; char p4[0x30 - 4]; VS8(a) VS3(b) virtual void Rescaled(int flat); VS8(c) VS8(d) VS8(e) VS8(f) VS7(g) virtual int IsHeld(); };
+struct O : ObjBase {
+    Vec3f pos;                      // 0x34
+    M33 rot;                        // 0x40
+    char p64[0x70 - 0x64];
+    Vec3f spin;                     // 0x70
+    char p7c[0x80 - 0x7c];
+    GP(Model) model;                // 0x80
+    char p84[0x208 - 0x84];
+    S32 turned;                     // 0x208
+    S32 turnX, turnY, turnZ;        // 0x20c
+    S32 spinWait;                   // 0x218
+    S32 scaled, flat;               // 0x21c
+    S32 scaling, scaleWait;         // 0x224
+    char p22c[0x250 - 0x22c];
+    S32 active;                     // 0x250
+    char p254[0x2a0 - 0x254];
+    Vec3f ang, angTo;               // 0x2a0, 0x2ac
+    Vec3f spinTime;                 // 0x2b8
+    Vec3f scale;                    // 0x2c4
+    char p2d0[0x2dc - 0x2d0];
+    Vec3f scaleTo;                  // 0x2dc
+    Vec3f scaleRate, scaleTime;     // 0x2e8, 0x2f4
+    F32 sizeTo, sizeRate;           // 0x300
+    char p308[0x314 - 0x308];
+    M33 oldRot;                     // 0x314
+    Vec3f oldAng, oldSpinTime, oldScale, oldScaleTime;  // 0x338
+    F32 oldSize;                    // 0x368
+    char p36c[0x3a4 - 0x36c];
+    GP(O) carrier;                  // 0x3a4
+    Vec3f local;                    // 0x3a8
+    F32 carrierYaw;                 // 0x3b4
+    GP(O) rider;                    // 0x3b8
+    char p3bc[0x3d0 - 0x3bc];
+    F32 f3d0, f3d4;                 // 0x3d0
+    int Reached(float to, float from, float now) asm("fn_8020C650");
+    int Passed(float to, float from, float now) asm("fn_80208334");
+};
+extern "C" {
+extern TypeId lbl_803C5D1C[];
+O* fn_80250C08(O*);
+}
+static inline bool IsType(O* o, TypeId* t) { return (o->type & t->mask) == t->value; }
+static inline float WrapPi(float a)
 {
-    float pi = lbl_80406F68;
-    while (a < -pi)
-        a += lbl_80406F6C;
-    while (a > pi)
-        a -= lbl_80406F6C;
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
     return a;
 }
-static inline float Ang(float a)
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void SetZ(Vec3f& v, float z) { v.z = z; }
+static inline float Max(float a, float b) { if (!(a <= b)) return a; return b; }
+// Advances the scale, the size and the rotation from the values of the last frame.
+extern "C" void fn_80206C10(O* o, float dt)
 {
-    if (a > lbl_8037DC40[0] || !(a >= lbl_8037DC44[0]))
-        a = lbl_8037DC38[0];
-    return Wrap(a);
-}
-// Counts a timer down by dt (clamped at 0).
-static inline void Decay(F32* p, float dt)
-{
-    float zero = lbl_8037DC38[0];
-    if (!(*p <= zero)) {
-        float v = *p - dt;
-        *p = v;
-        if (!(v >= zero))
-            *p = zero;
+    if (!o->active) return;
+    o->scale = o->oldScale;
+    if (o->scaling) {
+        o->scaleTime = o->oldScaleTime;
+        if (o->scaleWait) {
+            if (!(o->scaleTime.x <= 0.0f)) {
+                o->scaleTime.x = o->scaleTime.x - dt;
+                if (!(o->scaleTime.x >= 0.0f)) o->scaleTime.x = 0.0f;
+            }
+            if (!(Y(o->scaleTime) <= 0.0f)) {
+                SetY(o->scaleTime, Y(o->scaleTime) - dt);
+                if (!(Y(o->scaleTime) >= 0.0f)) SetY(o->scaleTime, 0.0f);
+            }
+            if (!(Z(o->scaleTime) <= 0.0f)) {
+                SetZ(o->scaleTime, Z(o->scaleTime) - dt);
+                if (!(Z(o->scaleTime) >= 0.0f)) SetZ(o->scaleTime, 0.0f);
+            }
+        }
+        if (o->scaleRate.x != 0.0f && o->scaleTime.x == 0.0f) {
+            o->scale.x += o->scaleRate.x * dt;
+            if (o->Reached(o->scaleTo.x, o->oldScale.x, o->scale.x)) o->scale.x = o->scaleTo.x;
+        }
+        if (Y(o->scaleRate) != 0.0f && Y(o->scaleTime) == 0.0f) {
+            SetY(o->scale, Y(o->scaleRate) * dt + Y(o->scale));
+            if (o->Reached(Y(o->scaleTo), Y(o->oldScale), Y(o->scale))) SetY(o->scale, Y(o->scaleTo));
+        }
+        if (Z(o->scaleRate) != 0.0f && Z(o->scaleTime) == 0.0f) {
+            SetZ(o->scale, Z(o->scaleRate) * dt + Z(o->scale));
+            if (o->Reached(Z(o->scaleTo), Z(o->oldScale), Z(o->scale))) SetZ(o->scale, Z(o->scaleTo));
+        }
+        int s = 0;
+        if (o->scale.x != 1.0f || Y(o->scale) != 1.0f || Z(o->scale) != 1.0f) s = 1;
+        o->scaled = s;
+        int f = 0;
+        if (o->scale.x == 0.0f || Y(o->scale) == 0.0f || Z(o->scale) == 0.0f) f = 1;
+        o->flat = f;
+        o->Rescaled(f);
     }
-}
-extern "C" void fn_80206C10(char* o, float dt)
-{
-    if (F(int, o, 0x250) == 0)
-        return;
-    F(Vec3f, o, 0x2c4) = F(Vec3f, o, 0x350);
-    F32* acc = (F32*)(o + 0x2c4);
-    if (F(int, o, 0x224) != 0) {
-        F(Vec3f, o, 0x2f4) = F(Vec3f, o, 0x35c);
-        F32* tm = (F32*)(o + 0x2f4);
-        if (F(int, o, 0x228) != 0) {
-            Decay(&tm[0], dt);
-            Decay(&tm[1], dt);
-            Decay(&tm[2], dt);
-        }
-        float zero = lbl_8037DC38[0];
-        F32* rate = (F32*)(o + 0x2e8);
-        if (rate[0] != zero && tm[0] == zero) {
-            float t = rate[0] * dt + acc[0];
-            acc[0] = t;
-            if (fn_8020C650(o, F(float, o, 0x2dc), F(float, o, 0x350), t))
-                acc[0] = F(float, o, 0x2dc);
-        }
-        if (rate[1] != zero && tm[1] == zero) {
-            float t = rate[1] * dt + acc[1];
-            acc[1] = t;
-            if (fn_8020C650(o, F(float, o, 0x2e0), F(float, o, 0x354), t))
-                acc[1] = F(float, o, 0x2e0);
-        }
-        if (rate[2] != zero && tm[2] == zero) {
-            float t = rate[2] * dt + acc[2];
-            acc[2] = t;
-            if (fn_8020C650(o, F(float, o, 0x2e4), F(float, o, 0x358), t))
-                acc[2] = F(float, o, 0x2e4);
-        }
-        float one = lbl_8037DC3C[0];
-        int f1 = 0;
-        if (acc[0] != one || acc[1] != one || acc[2] != one)
-            f1 = 1;
-        F(int, o, 0x21c) = f1;
-        int f2 = 0;
-        if (acc[0] == zero || acc[1] == zero || acc[2] == zero)
-            f2 = 1;
-        F(int, o, 0x220) = f2;
-        ((Ent*)o)->S11();
+    o->model->scale = o->oldSize;
+    if (o->sizeRate != 0.0f) {
+        o->model->scale += o->sizeRate * dt;
+        if ((o->sizeTo <= o->oldSize && o->sizeTo >= o->model->scale) || (o->sizeTo >= o->oldSize && o->sizeTo <= o->model->scale))
+            o->model->scale = o->sizeTo;
     }
-    {
-        char* body = F(char*, o, 0x80);
-        F(float, body, 0x8c) = F(float, o, 0x368);
-        float rate = F(float, o, 0x304);
-        if (rate != lbl_8037DC38[0]) {
-            char* b2 = F(char*, o, 0x80);
-            F(float, b2, 0x8c) = rate * dt + F(float, b2, 0x8c);
-            float lim = F(float, o, 0x300);
-            float base = F(float, o, 0x368);
-            if (lim > base) {
-                if (!(lim > F(float, F(char*, o, 0x80), 0x8c)))
-                    F(float, F(char*, o, 0x80), 0x8c) = F(float, o, 0x300);
-            } else if (lim > F(float, F(char*, o, 0x80), 0x8c) || lim == F(float, F(char*, o, 0x80), 0x8c))
-                F(float, F(char*, o, 0x80), 0x8c) = F(float, o, 0x300);
-            else if (!(lim < base)) {
-                if (!(lim > F(float, F(char*, o, 0x80), 0x8c)))
-                    F(float, F(char*, o, 0x80), 0x8c) = F(float, o, 0x300);
+    int turn = 0;
+    if (!o->IsHeld()) turn = o->rider == 0;
+    if (turn) {
+        turn = 0;
+        if (o->spin.x != 0.0f || Y(o->spin) != 0.0f || Z(o->spin) != 0.0f) turn = 1;
+        Vec3f v = o->spin;
+        o->spinTime = o->oldSpinTime;
+        if (turn && o->spinWait) {
+            if (!(o->spinTime.x <= 0.0f)) {
+                o->spinTime.x = o->spinTime.x - dt;
+                if (!(o->spinTime.x >= 0.0f)) o->spinTime.x = 0.0f;
+                else v.x = 0.0f;
             }
+            if (!(Y(o->spinTime) <= 0.0f)) {
+                SetY(o->spinTime, Y(o->spinTime) - dt);
+                if (!(Y(o->spinTime) >= 0.0f)) SetY(o->spinTime, 0.0f);
+                else SetY(v, 0.0f);
+            }
+            if (!(Z(o->spinTime) <= 0.0f)) {
+                SetZ(o->spinTime, Z(o->spinTime) - dt);
+                if (!(Z(o->spinTime) >= 0.0f)) SetZ(o->spinTime, 0.0f);
+                else SetZ(v, 0.0f);
+            }
+            turn = 0;
+            if (v.x != 0.0f || Y(v) != 0.0f || Z(v) != 0.0f) turn = 1;
         }
-    }
-    int active = 0;
-    if (((Ent*)o)->S52() == 0)
-        active = (F(int, o, 0x3b8) == 0);
-    if (active) {
-        float zero = lbl_8037DC38[0];
-        F32* in = (F32*)(o + 0x70);
-        int mov = 0;
-        if (in[0] != zero || in[1] != zero || in[2] != zero)
-            mov = 1;
-        Vec3f tmp = F(Vec3f, o, 0x70);
-        F32* cnt = (F32*)(o + 0x2b8);
-        F(Vec3f, o, 0x2b8) = F(Vec3f, o, 0x344);
-        F32* ang = (F32*)(o + 0x2a0);
-        if (mov) {
-            if (F(int, o, 0x218) != 0) {
-                if (!(cnt[0] <= zero)) {
-                    float v = cnt[0] - dt;
-                    cnt[0] = v;
-                    if (v >= zero) tmp.x = zero; else cnt[0] = zero;
-                }
-                if (!(cnt[1] <= zero)) {
-                    float v = cnt[1] - dt;
-                    cnt[1] = v;
-                    if (v >= zero) tmp.y = zero; else cnt[1] = zero;
-                }
-                if (!(cnt[2] <= zero)) {
-                    float v = cnt[2] - dt;
-                    cnt[2] = v;
-                    if (v >= zero) tmp.z = zero; else cnt[2] = zero;
-                }
-                mov = 0;
-                if (tmp.x != zero || tmp.y != zero || tmp.z != zero)
-                    mov = 1;
-            }
-        }
-        if (mov) {
-            Vec3f s(tmp.x * dt, tmp.y * dt, tmp.z * dt);
-            F32* base = (F32*)(o + 0x338);
-            Vec3f g(base[0] + s.x, base[1] + s.y, base[2] + s.z);
-            F(Vec3f, o, 0x2a0) = g;
-            F(int, o, 0x208) = 1;
-            float a0 = Ang(ang[0]);
-            float a1 = Ang(ang[1]);
-            float a2 = Ang(ang[2]);
-            ang[0] = a0;
-            ang[1] = a1;
-            ang[2] = a2;
-            if (F(int, o, 0x20c) != 0) {
-                if (fn_80208334(o, F(float, o, 0x2ac), F(float, o, 0x338), ang[0]))
-                    ang[0] = F(float, o, 0x2ac);
-            }
-            if (F(int, o, 0x210) != 0) {
-                if (fn_80208334(o, F(float, o, 0x2b0), base[1], ang[1]))
-                    ang[1] = F(float, o, 0x2b0);
-            }
-            if (F(int, o, 0x214) != 0) {
-                if (fn_80208334(o, F(float, o, 0x2b4), base[2], ang[2]))
-                    ang[2] = F(float, o, 0x2b4);
-            }
-        } else
-            F(Vec3f, o, 0x2a0) = F(Vec3f, o, 0x338);
-        if (F(int, o, 0x210) == 0 && F(int, o, 0x3a4) != 0) {
-            char* x = fn_80250C08(o);
-            if ((int)x == F(int, o, 0x3a4)) {
-                float f;
-                if ((F(int, x, 0) & lbl_803C5D1C[1]) == lbl_803C5D1C[0])
-                    f = F(float, x, 0x2a4) - F(float, o, 0x3b4);
-                else
-                    f = F(float, o, 0x3b4) * dt;
-                if (f != zero) {
-                    float v = Ang(ang[1] + f);
-                    ang[1] = v;
-                    F(int, o, 0x208) = 1;
-                }
-            }
-        }
-        F32* M = (F32*)(o + 0x40);
-        if (F(int, o, 0x208) != 0) {
-            float zero2 = lbl_8037DC38[0], one = lbl_8037DC3C[0];
-            float s0 = fn_8018D424(ang[0]);
-            float c0 = fn_8018D25C(ang[0]);
-            M[0] = one; M[1] = zero2; M[2] = zero2; M[3] = zero2;
-            M[4] = c0; M[5] = s0; M[6] = zero2; M[7] = -s0; M[8] = c0;
-            float s2 = fn_8018D424(ang[2]);
-            float c2 = fn_8018D25C(ang[2]);
-            float B[9];
-            B[0] = c2; B[1] = s2; B[2] = zero2; B[3] = -s2; B[4] = c2; B[5] = zero2; B[6] = zero2; B[7] = zero2; B[8] = one;
-            float A0 = M[0], A1 = M[1], A2 = M[2], A3 = M[3], A4 = M[4], A5 = M[5], A6 = M[6], A7 = M[7], A8 = M[8];
-            float P[9];
-            volatile float m;
-            float t;
-            m = A1 * B[3]; t = m; P[0] = A0 * B[0] + t;
-            m = A1 * B[4]; t = m; t = A0 * B[1] + t; P[1] = A2 * B[7] + t;
-            m = A1 * B[5]; t = m; t = A0 * B[2] + t; P[2] = A2 * B[8] + t;
-            m = A4 * B[3]; t = m; t = A3 * B[0] + t; P[3] = A5 * B[6] + t;
-            m = A4 * B[4]; t = m; t = A3 * B[1] + t; P[4] = A5 * B[7] + t;
-            m = A4 * B[5]; t = m; t = A3 * B[2] + t; P[5] = A5 * B[8] + t;
-            m = A7 * B[3]; t = m; t = A6 * B[0] + t; P[6] = A8 * B[6] + t;
-            m = A7 * B[4]; t = m; t = A6 * B[1] + t; P[7] = A8 * B[7] + t;
-            m = A7 * B[5]; t = m; t = A6 * B[2] + t; P[8] = A8 * B[8] + t;
-            for (int i = 0; i < 9; i++)
-                M[i] = P[i];
-            float s1 = fn_8018D424(ang[1]);
-            float c1 = fn_8018D25C(ang[1]);
-            float C[9];
-            C[0] = c1; C[1] = zero2; C[2] = -s1; C[3] = zero2; C[4] = one; C[5] = zero2; C[6] = s1; C[7] = zero2; C[8] = c1;
-            float Q[9];
-            m = P[1] * C[3]; t = m; Q[0] = P[0] * C[0] + t;
-            m = P[1] * C[4]; t = m; t = P[0] * C[1] + t; Q[1] = P[2] * C[7] + t;
-            m = P[1] * C[5]; t = m; t = P[0] * C[2] + t; Q[2] = P[2] * C[8] + t;
-            m = P[4] * C[3]; t = m; t = P[3] * C[0] + t; Q[3] = P[5] * C[6] + t;
-            m = P[4] * C[4]; t = m; t = P[3] * C[1] + t; Q[4] = P[5] * C[7] + t;
-            m = P[4] * C[5]; t = m; t = P[3] * C[2] + t; Q[5] = P[5] * C[8] + t;
-            m = P[7] * C[3]; t = m; t = P[6] * C[0] + t; Q[6] = P[8] * C[6] + t;
-            m = P[7] * C[4]; t = m; t = P[6] * C[1] + t; Q[7] = P[8] * C[7] + t;
-            m = P[7] * C[5]; t = m; t = P[6] * C[2] + t; Q[8] = P[8] * C[8] + t;
-            for (int i = 0; i < 9; i++)
-                M[i] = Q[i];
+        if (turn) {
+            o->ang = o->oldAng + v * dt;
+            o->turned = 1;
+            float x = WrapPi(o->ang.x);
+            float y = WrapPi(Y(o->ang));
+            float z = WrapPi(Z(o->ang));
+            o->ang.Set(x, y, z);
+            if (o->turnX && o->Passed(o->angTo.x, o->oldAng.x, o->ang.x)) o->ang.x = o->angTo.x;
+            if (o->turnY && o->Passed(Y(o->angTo), Y(o->oldAng), Y(o->ang))) SetY(o->ang, Y(o->angTo));
+            if (o->turnZ && o->Passed(Z(o->angTo), Z(o->oldAng), Z(o->ang))) SetZ(o->ang, Z(o->angTo));
         } else {
-            const F32* S = (const F32*)(o + 0x314);
-            for (int i = 0; i < 9; i++)
-                M[i] = S[i];
+            o->ang = o->oldAng;
+        }
+        if (!o->turnY && o->carrier) {
+            O* c = fn_80250C08(o);
+            if (c == o->carrier) {
+                float d;
+                if (IsType(c, lbl_803C5D1C)) d = c->ang.y - o->carrierYaw;
+                else d = o->carrierYaw * dt;
+                if (d != 0.0f) {
+                    SetY(o->ang, WrapPi(Y(o->ang) + d));
+                    o->turned = 1;
+                }
+            }
+        }
+        if (o->turned) {
+            o->rot.SetRotX(o->ang.x);
+            o->rot.RotateZ(Z(o->ang));
+            o->rot.RotateY(Y(o->ang));
+        } else {
+            o->rot = o->oldRot;
         }
     }
-    if (F(int, o, 0x3b8) != 0) {
-        float t = F(float, o, 0x3d4);
-        float zero = lbl_8037DC38[0];
-        if (t != zero) {
-            float k = lbl_8037DC3C[0] - dt / t;
-            float f = zero;
-            if (!(k <= zero))
-                f = k;
-            F(float, o, 0x3d0) = F(float, o, 0x3d0) * f;
-            float a = t - dt;
-            F(float, o, 0x3d4) = a;
-            float n = zero;
-            if (!(a <= zero))
-                n = a;
-            F(float, o, 0x3d4) = n;
-        }
+    if (o->rider && o->f3d4 != 0.0f) {
+        o->f3d0 *= Max(1.0f - dt / o->f3d4, 0.0f);
+        o->f3d4 -= dt;
+        o->f3d4 = Max(o->f3d4, 0.0f);
     }
 }

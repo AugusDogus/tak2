@@ -1,55 +1,69 @@
+#include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern const float lbl_8037F808[], lbl_8037F80C[];
-}
-static inline Vec3f Xf(const Vec3f& v, const float* m)
+// Oriented box pair (kind 3): depths, relative frame, contact keys and points.
+struct Bounds {
+    Vec3f pos, half;
+    const Vec3f& Half() const { return half; }
+};
+struct Obb {
+    S32 type;
+    Bounds box;
+    F32 radius;
+    GP(Mtx33) rot;
+    GP(Vec3f) pos;
+};
+static inline float X(const Vec3f& v) { return v.x; }
+struct M44 { F32 m[4][4]; };
+struct BoxPair {
+    S32 p0[6];
+    GP(Obb) a;
+    GP(Obb) b;
+    U32 flags;
+    S32 near, hit;
+    F32 depth[15];
+    Vec3f axis;
+    M44 rel;            // axes of b in the frame of a
+    S32 count;
+    S32 keys[48];       // face (axis * 2 + side) | box tag
+    Vec3f pts[48];
+    Vec3f normal;
+};
+static inline int Has(U32 v, U32 f) { int r = 1; if (!(v & f)) r = 0; return r; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetX(Vec3f& v, float k) { v.x = k; }
+static inline void SetY(Vec3f& v, float k) { v.y = k; }
+static inline void SetZ(Vec3f& v, float k) { v.z = k; }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+// Contact normal from the faces the contact points lie on, in world space; centre difference without points.
+extern "C" void fn_8022AE00(BoxPair* p)
 {
-    return Vec3f(v.x * m[0] + v.y * m[3] + v.z * m[6],
-                 v.x * m[1] + v.y * m[4] + v.z * m[7],
-                 v.x * m[2] + v.y * m[5] + v.z * m[8]);
-}
-extern "C" void fn_8022AE00(char* o)
-{
-    if (F(int, o, 0xb4) > 0) {
-        Vec3f v[3];
-        float z = lbl_8037F808[0];
-        for (int k = 0; k < 3; k++) {
-            v[k].x = z;
-            v[k].y = z;
-            v[k].z = z;
-        }
-        float K = lbl_8037F80C[0];
-        for (int i = 0; i < F(int, o, 0xb4); i++) {
-            unsigned f = F(unsigned, o + 0xb8, i * 4);
-            int idx = (f & 8) ? 1 : 0;
-            unsigned axis = (f >> 1) & 3;
-            float* p = &v[idx].x;
-            if (f & 1) {
-                if (axis == 0)
-                    p[0] = p[0] + K;
-                else if (axis == 1)
-                    p[1] = p[1] + K;
-                else if (axis == 2)
-                    p[2] = p[2] + K;
+    if (p->count > 0) {
+        Vec3f n[2];
+        Zero(n[0]);
+        Zero(n[1]);
+        Vec3f unused;
+        Zero(unused);
+        for (int i = 0; i < p->count; i++) {
+            unsigned k = p->keys[i];
+            int side = Has(k, 8);
+            if ((k & 1) == 0) {
+                switch ((k >> 1) & 3) {
+                case 0: SetX(n[side], X(n[side]) - 1.0f); break;
+                case 1: SetY(n[side], Y(n[side]) - 1.0f); break;
+                case 2: SetZ(n[side], Z(n[side]) - 1.0f); break;
+                }
             } else {
-                if (axis == 0)
-                    p[0] = p[0] - K;
-                else if (axis == 1)
-                    p[1] = p[1] - K;
-                else if (axis == 2)
-                    p[2] = p[2] - K;
+                switch ((k >> 1) & 3) {
+                case 0: SetX(n[side], X(n[side]) + 1.0f); break;
+                case 1: SetY(n[side], Y(n[side]) + 1.0f); break;
+                case 2: SetZ(n[side], Z(n[side]) + 1.0f); break;
+                }
             }
         }
-        Vec3f r = Xf(v[1], F(float*, F(char*, o, 0x1c), 0x20));
-        Vec3f s = Xf(v[0], F(float*, F(char*, o, 0x18), 0x20));
-        Vec3f d(r.x - s.x, r.y - s.y, r.z - s.z);
-        F(Vec3f, o, 0x3b8) = d;
+        p->normal = n[1] * *p->b->rot - n[0] * *p->a->rot;
     } else {
-        Vec3f* a = F(Vec3f*, F(char*, o, 0x18), 0x24);
-        Vec3f* b = F(Vec3f*, F(char*, o, 0x1c), 0x24);
-        Vec3f d(a->x - b->x, a->y - b->y, a->z - b->z);
-        F(Vec3f, o, 0x3b8) = d;
+        p->normal = *p->a->pos - *p->b->pos;
     }
-    F(unsigned, o, 0x20) = F(unsigned, o, 0x20) | 0x20;
+    p->flags |= 0x20;
 }

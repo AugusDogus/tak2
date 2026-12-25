@@ -4,68 +4,103 @@
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
-extern "C" { extern F32 lbl_8037F7F8[], lbl_8037F7FC[], lbl_8037F800[], lbl_8037F804[]; }   // -FLT_MAX, FLT_MAX, 1.0f, 0.0f
-
-// One slab of the segment/box test: the segment moves e per unit parameter from the offset off (relative to the box
-// centre); the slab is +-h wide. Narrows the parameter interval [tmin, tmax], remembering which face (i0 / i1) set each end.
-static inline bool Slab(float e, float off, float h, int i0, int i1, float& tmin, float& tmax, int& fmin, int& fmax) {
-    if (IsZero(e, fabsf(off) + h)) return !(fabsf(off) > h);
-    float ta = (off + h) / e;
-    float tb = (off - h) / e;
-    if (!(tb > ta)) {
-        if (tb > tmax) return false;
-        if (ta < tmin) return false;
-        if (tb > tmin) { fmin = i0; tmin = tb; }
-        if (ta < tmax) { fmax = i1; tmax = ta; }
+// Clips [t0, t1] against one pair of box faces; f0 and f1 get the face numbers (axis * 2, + 1 for the positive side).
+static inline bool Slab(float d, float s, float h, int axis, S32& f0, F32& t0, S32& f1, F32& t1)
+{
+    if (!IsZero(d, __builtin_fabsf(s) + h)) {
+        float lo = (s - h) / d;
+        float hi = (s + h) / d;
+        if (!(lo > hi)) {
+            if (lo > t1 || hi < t0) return false;
+            if (!(lo <= t0)) { f0 = axis * 2; t0 = lo; }
+            if (!(hi >= t1)) { f1 = axis * 2 + 1; t1 = hi; }
+        } else {
+            if (hi > t1 || lo < t0) return false;
+            if (!(hi <= t0)) { f0 = axis * 2 + 1; t0 = hi; }
+            if (!(lo >= t1)) { f1 = axis * 2; t1 = lo; }
+        }
     } else {
-        if (ta > tmax) return false;
-        if (tb < tmin) return false;
-        if (ta > tmin) { fmin = i1; tmin = ta; }
-        if (tb < tmax) { fmax = i0; tmax = tb; }
+        if (__builtin_fabsf(s) > h) return false;
     }
     return true;
 }
-
-// Segment (from the origin along e = 2*A, offset d = B - A) against an oriented box c (half extents c+0x10/0x14/0x18,
-// matrix *(c+0x20), centre *(c+0x24)): records the entry hit (parameter >= 0) and the exit hit (parameter < 1) in the
-// collector r (count r+0xb4, face|tag words r+0xb8, world positions r+0x178).
-extern "C" void fn_8022A744(char* r, Vec3f* B, Vec3f* A, char* c, int tag) {
-    Vec3f d = *B - *A;
-    Vec3f e = Vec3f(A->x + A->x, A->y + A->y, A->z + A->z);
-    float tmin = lbl_8037F7F8[0];
-    float tmax = lbl_8037F7FC[0];
-    int fmin;
-    int fmax;
-    bool ok = Slab(e.x, -d.x, F(float, c, 0x10), 0, 1, tmin, tmax, fmin, fmax) &&
-              Slab(e.y, -d.y, F(float, c, 0x14), 2, 3, tmin, tmax, fmin, fmax) &&
-              Slab(e.z, -d.z, F(float, c, 0x18), 4, 5, tmin, tmax, fmin, fmax);
-    if (!ok) return;
-    if (tmin > lbl_8037F800[0]) return;
-    if (!(tmax > lbl_8037F804[0])) return;
-    if (!(tmin < lbl_8037F804[0])) {
-        Vec3f s = e * tmin;
-        F(int, r, 0xb8 + F(int, r, 0xb4) * 4) = fmin | tag;
-        Vec3f p = d + s;
-        F32* m = F(F32*, c, 0x20);
-        F32* t = F(F32*, c, 0x24);
-        Vec3f w = Vec3f(p.x * m[0] + p.y * m[3] + p.z * m[6], p.x * m[1] + p.y * m[4] + p.z * m[7],
-                        p.x * m[2] + p.y * m[5] + p.z * m[8]);
-        w = Vec3f(w.x + t[0], w.y + t[1], w.z + t[2]);
-        F(Vec3f, r, 0x178 + F(int, r, 0xb4) * 12) = w;
-        F(int, r, 0xb4) = F(int, r, 0xb4) + 1;
+// The same for the z pair, which reads the half length from the vector inside the test.
+static inline bool SlabZ(float d, float s, const Vec3f& H, int axis, S32& f0, F32& t0, S32& f1, F32& t1)
+{
+    float h;
+    if (!IsZero(d, __builtin_fabsf(s) + (h = H.z))) {
+        float lo = (s - h) / d;
+        float hi = (s + h) / d;
+        if (!(lo > hi)) {
+            if (lo > t1 || hi < t0) return false;
+            if (!(lo <= t0)) { f0 = axis * 2; t0 = lo; }
+            if (!(hi >= t1)) { f1 = axis * 2 + 1; t1 = hi; }
+        } else {
+            if (hi > t1 || lo < t0) return false;
+            if (!(hi <= t0)) { f0 = axis * 2 + 1; t0 = hi; }
+            if (!(lo >= t1)) { f1 = axis * 2; t1 = lo; }
+        }
+    } else {
+        if (__builtin_fabsf(s) > h) return false;
     }
-    if (!(tmax >= lbl_8037F800[0])) {
-        Vec3f s = e * tmax;
-        F(int, r, 0xb8 + F(int, r, 0xb4) * 4) = fmax | tag;
-        Vec3f p = d + s;
-        F32* m = F(F32*, c, 0x20);
-        F32* t = F(F32*, c, 0x24);
-        Vec3f w = Vec3f(p.x * m[0] + p.y * m[3] + p.z * m[6], p.x * m[1] + p.y * m[4] + p.z * m[7],
-                        p.x * m[2] + p.y * m[5] + p.z * m[8]);
-        w = Vec3f(w.x + t[0], w.y + t[1], w.z + t[2]);
-        F(Vec3f, r, 0x178 + F(int, r, 0xb4) * 12) = w;
-        F(int, r, 0xb4) = F(int, r, 0xb4) + 1;
+    return true;
+}
+struct Bounds {
+    Vec3f pos, half;
+    const Vec3f& Half() const { return half; }
+    bool Clip(const Vec3f& o, const Vec3f& d, S32& f0, F32& t0, S32& f1, F32& t1) const
+    {
+        t0 = -3.39e38f;
+        t1 = 3.39e38f;
+        if (Slab(d.x, -o.x, Half().x, 0, f0, t0, f1, t1) &&
+            Slab(d.y, -o.y, Half().y, 1, f0, t0, f1, t1) &&
+            SlabZ(d.z, -o.z, Half(), 2, f0, t0, f1, t1)) return true;
+        return false;
+    }
+};
+struct Obb {
+    S32 type;
+    Bounds box;
+    F32 radius;
+    GP(Mtx33) rot;
+    GP(Vec3f) pos;
+};
+struct M44 { F32 m[4][4]; };
+struct Side { S32 face; F32 t; };
+struct BoxPair {
+    S32 p0[6];
+    GP(Obb) a;
+    GP(Obb) b;
+    U32 flags;
+    S32 near, hit;
+    F32 depth[15];
+    Vec3f axis;
+    M44 rel;
+    S32 count;
+    S32 keys[48];
+    Vec3f pts[48];
+    Vec3f normal;
+};
+// Clips one edge of the other box (centre c, half length h) against box b and records its end points on the surface.
+extern "C" void fn_8022A744(BoxPair* p, const Vec3f* c, const Vec3f* h, Obb* b, int tag)
+{
+    Vec3f start = *c - *h;
+    Vec3f dir = *h + *h;
+    S32 f0;
+    F32 t0;
+    S32 f1;
+    F32 t1;
+    if (b->box.Clip(start, dir, f0, t0, f1, t1) && !(t0 > 1.0f) && !(t1 <= 0.0f)) {
+        if (!(t0 < 0.0f)) {
+            p->keys[p->count] = f0 | tag;
+            p->pts[p->count] = (start + dir * t0) * *b->rot + *b->pos;
+            p->count++;
+        }
+        if (!(t1 >= 1.0f)) {
+            p->keys[p->count] = f1 | tag;
+            p->pts[p->count] = (start + dir * t1) * *b->rot + *b->pos;
+            p->count++;
+        }
     }
 }

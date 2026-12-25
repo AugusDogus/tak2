@@ -1,66 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-float fn_8018CF54(float);                // sqrt
-float fn_8018D25C(float);                // cos
-float fn_8018D424(float);                // sin
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Length of the projection of d on the axis a (the axis is read back from memory as the original does, so zero
-// components still multiply).
-static inline float ProjLen(const volatile F32* a, float dx, float dy, float dz)
-{
-    float ax = a[0], ay = a[1], az = a[2];
-    float t = Mulf(ax, dx) + Mulf(ay, dy) + Mulf(az, dz);
-    float n = Mulf(ax, ax) + Mulf(ay, ay) + Mulf(az, az);
-    float inv = 1.0f / n;
-    float px = Mulf(Mulf(ax, t), inv), py = Mulf(Mulf(ay, t), inv), pz = Mulf(Mulf(az, t), inv);
-    return fn_8018CF54(Mulf(px, px) + Mulf(py, py) + Mulf(pz, pz));
-}
-// Sets an idle mover's 2-D speed split (p+0x64 sideways, p+0x68 vertical; only while p+0x60 is 0): the offset from
-// `pt` to its goal (p+0x90) is measured along its own sideways axis (x axis turned by the yaw p+0xac) and along y, and
-// the pair is scaled to length p+0x38 (all vertical when the offset is zero).
-extern "C" void fn_800AF930(char* p, Vec3f* pt)
-{
-    if (!(F(F32, p, 0x60) == 0.0f))
-        return;
-    float dx = F(F32, p, 0x90) - pt->x, dy = F(F32, p, 0x94) - pt->y, dz = F(F32, p, 0x98) - pt->z;
-    float ang = F(F32, p, 0xac);
-    F32 unit[3];
-    unit[0] = 1.0f; unit[1] = 0.0f; unit[2] = 0.0f;
-    const volatile F32* u = unit;
-    float s = fn_8018D424(ang);
-    float c = fn_8018D25C(ang);
-    float uz = u[2], ux = u[0], uy = u[1];
-    F32 side[3];
-    side[0] = ux * c + Mulf(uz, s);
-    side[1] = uy;
-    side[2] = ux * -s + Mulf(uz, c);
-    F32 up[3];
-    up[0] = 0.0f; up[1] = 1.0f; up[2] = 0.0f;
-    float l1 = ProjLen(side, dx, dy, dz);
-    float l2 = ProjLen(up, dx, dy, dz);
-    F(F32, p, 0x64) = l1;
-    F(F32, p, 0x68) = l2;
-    float tot = F(F32, p, 0x64) * F(F32, p, 0x64) + Mulf(l2, l2);
-    if (tot == 0.0f) {
-        F(F32, p, 0x64) = 0.0f;
-        F(F32, p, 0x68) = F(F32, p, 0x38);
-        return;
-    }
-    float inv = 1.0f / fn_8018CF54(tot);
-    F(F32, p, 0x64) = F(F32, p, 0x64) * inv;
-    F(F32, p, 0x68) = F(F32, p, 0x68) * inv;
-    float k = F(F32, p, 0x38);
-    F(F32, p, 0x64) = F(F32, p, 0x64) * k;
-    F(F32, p, 0x68) = F(F32, p, 0x68) * k;
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000 PPC_POKE=a1+0x60=0,a1+0xac=0x3f112b2e,a1+0x38=0x3faf2341,a1+0x90=0xc09985e3,a2+0=0xc099636f,a1+0x94=0xbe064e6f,a2+4=0xc05043ad,a1+0x98=0x4061ba6f,a2+8=0xbf65d73a
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000 PPC_POKE=a1+0x60=0,a1+0xac=0x4023c02c,a1+0x38=0x40290f88,a1+0x90=0xc00b41b1,a2+0=0x3ed07e71,a1+0x94=0xc0005f71,a2+4=0xc0145770,a1+0x98=0x402b59c3,a2+8=0x4034ee05
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000 PPC_POKE=a1+0x60=0,a1+0xac=0xc002e5f5,a1+0x38=0x40025534,a1+0x90=0xbfb6c429,a2+0=0x3fbbd30e,a1+0x94=0xc03671b6,a2+4=0xc0668127,a1+0x98=0x3f469184,a2+8=0xbdfb558c
@@ -77,3 +14,78 @@ extern "C" void fn_800AF930(char* p, Vec3f* pt)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000 PPC_POKE=a1+0x60=0,a1+0xac=0x40360837,a1+0x38=0x3ff55183,a1+0x90=0x3fe352c7,a2+0=0xc054a9a5,a1+0x94=0x4087760c,a2+4=0x3fdee0d4,a1+0x98=0x402a2320,a2+8=0xc04135fb
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000 PPC_POKE=a1+0x60=0,a1+0xac=0xbe42409a,a1+0x38=0x3fdd8bd0,a1+0x90=0xbdba375d,a2+0=0xbdba375d,a1+0x94=0x3fa36d1a,a2+4=0x3fa36d1a,a1+0x98=0xbe8bf2ad,a2+8=0xbe8bf2ad
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000 PPC_POKE=a1+0x60=0x3f800000,a1+0xac=0x3f267b7a,a1+0x38=0x403590cb,a1+0x90=0xbded602a,a2+0=0x3ffe83c0,a1+0x94=0xbfd06415,a2+4=0x40427aaf,a1+0x98=0x3fd835e1,a2+8=0x404079d5
+#include "port/types.h"
+#include "math/vec.h"
+// Hanging bone chain (rope) embedded at +0x410 of the swing trigger; fn_800AEC94 .. fn_800AFFF4 are its members.
+struct Chain {
+    char p0[8];
+    S32 count;               // +0x08 joints
+    char pc[0x38 - 0xc];
+    F32 stiffness;           // +0x38
+    F32 f3c, f40;
+    F32 sag;                 // +0x44
+    char p48[0x5c - 0x48];
+    F32 load;                // +0x5c position of the load, 0..1
+    F32 weight;              // +0x60
+    Vec2f swing;             // +0x64 speed split: sideways, vertical
+    Vec3f vel;               // +0x6c
+    char p78[0x90 - 0x78];
+    Vec3f a, b;              // +0x90, +0x9c ends
+    F32 len;                 // +0xa8
+    F32 yaw;                 // +0xac
+    char pb0[0xb8 - 0xb0];
+    U32 flags;               // +0xb8: 0x80000000 loaded, 0x40000000, 0x20000000
+};
+extern "C" float fn_8018D25C(float);    // cosf
+extern "C" float fn_8018D424(float);    // sinf
+struct M33 {
+    F32 m[9];
+    M33() {}
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+};
+static inline Vec3f operator*(const Vec3f& v, const M33& M)
+{
+    return Vec3f(v.x * M.m[0] + v.y * M.m[3] + v.z * M.m[6],
+                 v.x * M.m[1] + v.y * M.m[4] + v.z * M.m[7],
+                 v.x * M.m[2] + v.y * M.m[5] + v.z * M.m[8]);
+}
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline float LenSq(const Vec3f& d) { return (d * d).Ref().Sum(); }
+// Projection of d on the axis a.
+static inline Vec3f Project(const Vec3f& a, const Vec3f& d) { return (a * Dot(a, d)).Ref() * (1.0f / LenSq(a)); }
+static inline void Set(Vec2f& v, float x, float y) { v.x = x; v.y = y; }
+static inline void Scale(Vec2f& v, float k) { v.x *= k; v.y *= k; }
+// Splits the swing direction of an unloaded chain: the offset from pt to its start is measured along the chain's own
+// sideways axis (x turned by the yaw) and along y, and the pair is scaled to length stiffness (all vertical when the
+// offset is zero).
+extern "C" void fn_800AF930(Chain* p, Vec3f* pt)
+{
+    if (p->weight != 0.0f) return;
+    Vec3f d = p->a - *pt;
+    Vec3f side(1.0f, 0.0f, 0.0f);
+    M33 r;
+    r.SetRotY(p->yaw);
+    side = side * r;
+    Vec3f up(0.0f, 1.0f, 0.0f);
+    side = Project(side, d);
+    up = Project(up, d);
+    Vec2f& v = p->swing;
+    Set(v, side.Length(), up.Length());
+    float l = v.x * v.x + v.y * v.y;
+    if (l == 0.0f) {
+        v.x = 0.0f;
+        v.y = p->stiffness;
+        return;
+    }
+    l = 1.0f / fn_8018CF54(l);
+    v.x *= l;
+    v.y *= l;
+    Scale(v, p->stiffness);
+}

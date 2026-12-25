@@ -1,209 +1,228 @@
 // ppcdiff-run: PPC_RET=fn_80202138=0
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
 #include "math/vec.h"
+extern "C" float fn_8018D424(float);   // sinf
+extern "C" float fn_8018D25C(float);   // cosf
+struct M33 {
+    F32 m[9];
+    M33() {}
+    M33& operator=(const M33& b) {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    void SetIdentity() { m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f; m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f; }
+    void SetRotX(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = c; m[5] = s;
+        m[6] = 0.0f; m[7] = -s; m[8] = c;
+    }
+    void SetRotY(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    // *this = *this * r
+    void Mul(const M33& r) {
+        M33 t;
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        *this = t;
+    }
+};
+struct Flags {
+    U32 v;
+    Flags(unsigned x) : v(x) {}
+    Flags(const Flags& o) : v(o.v) {}
+    Flags operator|(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; }
+    Flags operator&(const Flags& o) const { Flags r(*this); r.v &= o.v; return r; }
+    Flags operator~() const { Flags r(~v); return r; }
+    void operator|=(const Flags& o) { v |= o.v; }
+    void operator&=(const Flags& o) { v &= o.v; }
+};
+static inline float Min(float a, float b) { if (!(a >= b)) return a; return b; }
+static inline float Max(float a, float b) { if (!(a <= b)) return a; return b; }
+extern "C" const F32 lbl_80406F68;       // pi
+extern "C" float fn_8018C24C(float, float);        // atan2f
+static inline float Atan2(float x, float z)
+{
+    if (z == 0.0f) {
+        if (x == 0.0f) return 0.0f;
+        if (!(x <= 0.0f)) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(x, z);
+}
+static inline float LenXZ(const Vec3f& v) { return fn_8018CF54(v.x * v.x + v.z * v.z); }
+static inline Vec3f Neg(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+struct Mtx44 { F32 m[16]; Vec3f Pos() const { return Vec3f(m[12], m[13], m[14]); } };
+struct Inst { char p0[0x10]; Mtx44 mtx; };
+struct Node;
+struct Model { char p0[0xc]; GP(Node) node; char p10[0x50 - 0x10]; Vec3f center; F32 radius; Vec3f lo, hi; };
+struct Shape { S32 kind; Vec3f lo, hi; F32 radius; GP(M33) rot; GP(Vec3f) pos; };
+struct Chain {
+    char p0[0x38];
+    F32 sag;                 // +0x38
+    F32 sagStart, sagEnd;    // +0x3c, +0x40
+    F32 f44;
+    F32 tautness, damping;   // +0x48, +0x4c
+    F32 width;               // +0x50
+    char p54[0x90 - 0x54];
+    Vec3f a, b;              // +0x90, +0x9c ends
+    F32 len;                 // +0xa8
+    F32 yaw;                 // +0xac
+    char pb0[0xbc - 0xb0];
+    F32 mark;                // +0xbc place of the transfer point, 0..1
+    char pc0[0xd0 - 0xc0];
+    void SetSag(float v) { sag = v * 1.2f; }
+    void SetSagStart(float v) { sagStart = v; }
+    void SetSagEnd(float v) { sagEnd = v; }
+    void SetTautness(float v) { tautness = v; }
+    void SetDamping(float v) { damping = v; }
+    void SetWidth(float v) { width = v * 0.5f; }
+    void SetMark(float v) { mark = v * 0.01f; }
+    float Sag() const { return sag; }
+    float Width() const { return width; }
+    float Yaw() const { return yaw; }
+    const Vec3f& A() const { return a; }
+    const Vec3f& B() const { return b; }
+};
+struct ZipLine {
+    char p0[0x10];
+    Flags flags;
+    char p14[0x34 - 0x14];
+    Vec3f pos;               // +0x34
+    M33 mtx;                 // +0x40
+    Vec3f vel, spin;         // +0x64, +0x70
+    char p7c[0x80 - 0x7c];
+    GP(Model) model;         // +0x80
+    char p84[0x138 - 0x84];
+    Shape shape;             // +0x138
+    char p160[0x24c - 0x160];
+    S32 f24c, f250;
+    char p254[0x264 - 0x254];
+    S32 info;                // +0x264 has a zipline_info section
+    char p268[0x27c - 0x268];
+    Vec3f center;            // +0x27c
+    char p288[0x40c - 0x288];
+    S32 pitch;               // +0x40c sound pitch
+    Chain chain;             // +0x410
+    M33 rot;                 // +0x4e0
+    U32 level : 1, rest : 31;   // +0x504
+};
 extern "C" {
-extern char lbl_8035B494[], lbl_8035B49C[], lbl_8035B4AC[], lbl_8035B4BC[], lbl_8035B4C4[], lbl_8035B4DC[], lbl_8035B4EC[], lbl_8035B500[], lbl_8035B50C[], lbl_8035B520[], lbl_8035B52C[], lbl_80355340[], lbl_8035B53C[], lbl_8035B550[], lbl_8035B55C[], lbl_8035B574[], lbl_8035B584[], lbl_8035B594[], lbl_8035B59C[], lbl_8035B5B0[], lbl_8035B5BC[], lbl_8035B5D0[], lbl_8035ABA8[], lbl_8035ABB0[], lbl_8035B5DC[], lbl_803D55F4[], lbl_803D53E4[];
-extern char* lbl_803A1390[];
-extern F32 lbl_8035B5E4[], lbl_8035B5E8[], lbl_8035B5EC[], lbl_8035B5F0[], lbl_8035B5F4[], lbl_8035B5F8[], lbl_8035B5FC[];
-extern F32 lbl_80406F68;
-extern unsigned lbl_80405BD8, lbl_80405C00, lbl_80405BE8;
-int fn_80202138(char*);
-void fn_8020B34C(char*);
-void fn_800AEC94(char*, char*, const char*, char*);   // 4th argument: the original passes 0
+extern const Flags lbl_80405BD8, lbl_80405C00, lbl_80405BE8;
+extern char lbl_803D55F4[];              // settings reader
+extern char lbl_803D53E4[];              // level registry
+extern char* lbl_803A1390[];             // pitch names
+int fn_80202138(ZipLine*);
+void fn_8020B34C(ZipLine*);
+int fn_800AEC94(Chain*, Model*, const char*, char*);
 void fn_801E1DFC(char*);
 void fn_801E1E00(char*, const char*);
-const char* fn_801E1E58(char*, const char*, const char*);   // config string
-float fn_801E1E30(char*, const char*, const char*);         // config float
-int fn_80190D44(const char*, const char*);                  // strcmp
-int fn_80190C20(const char*, const char*);                  // strcmp
-float* fn_801CC020(char*, const char*, int);
-char* fn_801CBA50(char*, const char*, int, int);
-void fn_800AEEE8(char*, char*, float*);          // in a3=3
-void fn_8023F858(char*);
-void fn_802ADA04(char*);
-float fn_8018CF54(float);                        // sqrt
-float fn_8018C24C(float, float);                 // atan2f(y, x)
-float fn_8018D424(float);                        // sinf
-float fn_8018D25C(float);                        // cosf
-void fn_80207D58(char*, const char*, int);
-void fn_80252418(char*);
+char* fn_801E1E58(char*, const char*, const char*);        // string setting
+float fn_801E1E30(char*, const char*, const char*);        // float setting
+int fn_80190D44(const char*, const char*);                 // stricmp
+int fn_80190C20(const char*, const char*);                 // strcmp
+Vec3f* fn_801CC020(char*, const char*, int);               // find a named point
+Inst* fn_801CBA50(char*, const char*, int, int);           // find a named instance
+void fn_800AEEE8(Chain*, Vec3f*, Vec3f*);
+void fn_8023F858(Chain*);
+void fn_802ADA04(Node*);
+int fn_80207D58(ZipLine*, const char*, int);
+void fn_80252418(ZipLine*);
 }
-struct V3 { F32 x, y, z; };
-#define FLT(k, d) fn_801E1E30(cfg, k, d)
-
-// Vehicle setup from its config and body: read the tuning floats and the pivot name, orient the rail frame (pitch from the segment's
-// slope, yaw from +0x4bc) in the 3x3 at +0x4e0, derive the centre, half length and the swept box of the two end points, and register it.
-extern "C" int fn_800AD794(char* self) {
-    if (!fn_80202138(self)) return 0;
-    unsigned fl = lbl_80405BD8 | lbl_80405C00;
-    F(unsigned, self, 0x10) = F(unsigned, self, 0x10) | fl;
-    F(unsigned, self, 0x10) = F(unsigned, self, 0x10) | lbl_80405BE8;
-    if (F(int, self, 0x24c) == 0) {
-        F(int, self, 0x250) = 1;
-        fn_8020B34C(self);
+#define READ(name, key, expr) { float v = fn_801E1E30(lbl_803D55F4, name, key); if (v != 3.39e38f) expr; }
+// Set up a zip line: read the tuning of its rope, hang the rope between the object and the attach point (a named point
+// or instance), and build the oriented collision box and the bounds of the model from the two ends.
+extern "C" int fn_800AD794(ZipLine* s)
+{
+    if (!fn_80202138(s)) return 0;
+    s->flags |= lbl_80405BD8 | lbl_80405C00;
+    s->flags |= lbl_80405BE8;
+    if (s->f24c == 0) {
+        s->f250 = 1;
+        fn_8020B34C(s);
     }
-    float zero = lbl_8035B5E4[0];
-    F(float, self, 0x64) = zero; F(float, self, 0x6c) = zero; F(float, self, 0x68) = zero;
-    F(float, self, 0x70) = zero; F(float, self, 0x78) = zero; F(float, self, 0x74) = zero;
-    F(int, self, 0x40c) = -1;
-    char* b = self + 0x410;
-    fn_800AEC94(b, F(char*, self, 0x80), lbl_8035B494, 0);
-    F32* a0 = (F32*)(self + 0x4a0);
-    F32* a1 = (F32*)(self + 0x4ac);
-    char* cfg = lbl_803D55F4;
-    if (F(int, self, 0x264) != 0) {
-        fn_801E1DFC(cfg);
-        fn_801E1E00(cfg, lbl_8035B49C);
-        float unset = lbl_8035B5E8[0];
-        float v;
-        v = FLT(lbl_8035B4AC, lbl_8035B4BC); if (v != unset) F(float, b, 0x38) = v * lbl_8035B5EC[0];
-        v = FLT(lbl_8035B4C4, lbl_8035B4DC); if (v != unset) F(float, b, 0x3c) = v;
-        v = FLT(lbl_8035B4EC, lbl_8035B500); if (v != unset) F(float, b, 0x40) = v;
-        v = FLT(lbl_8035B50C, lbl_8035B520); if (v != unset) F(float, b, 0x48) = v;
-        v = FLT(lbl_8035B52C, lbl_80355340); if (v != unset) F(float, b, 0x4c) = v;
-        v = FLT(lbl_8035B53C, lbl_8035B550); if (v != unset) F(float, b, 0x50) = v * lbl_8035B5F0[0];
-        v = FLT(lbl_8035B55C, lbl_8035B574); if (v != unset) F(float, b, 0xbc) = v * lbl_8035B5F4[0];
-        const char* s = fn_801E1E58(cfg, lbl_8035B584, lbl_8035B594);
-        if (s) {
+    s->vel.Set(0.0f, 0.0f, 0.0f);
+    s->spin.Set(0.0f, 0.0f, 0.0f);
+    s->pitch = -1;
+    fn_800AEC94(&s->chain, s->model, "Rope", 0);
+    if (s->info) {
+        fn_801E1DFC(lbl_803D55F4);
+        fn_801E1E00(lbl_803D55F4, "zipline_info");
+        READ("zipline_max_sag", "max_sag", s->chain.SetSag(v))
+        READ("zipline_max_sag_start", "max_sag_start", s->chain.SetSagStart(v))
+        READ("zipline_max_sag_end", "max_sag_end", s->chain.SetSagEnd(v))
+        READ("zipline_tautness", "tautness", s->chain.SetTautness(v))
+        READ("zipline_damping", "damping", s->chain.SetDamping(v))
+        READ("zipline_obb_width", "obb_width", s->chain.SetWidth(v))
+        READ("zipline_transfer_point", "transfer_point", s->chain.SetMark(v))
+        char* name = fn_801E1E58(lbl_803D55F4, "zipline_pitch", "pitch");
+        if (name) {
             int i = 0;
-            for (;; i++) {
-                char* p = lbl_803A1390[i];
-                if (F(char, p, 0) == 0) break;
-                if (fn_80190D44(s, p) == 0) break;
-            }
-            if (i == 0) F(int, self, 0x40c) = -1;
+            while (lbl_803A1390[i][0] && fn_80190D44(name, lbl_803A1390[i])) i++;
+            if (i == 0) s->pitch = -1;
         }
     }
-    PORT_TEMP0(V3, u);
-    u.x = lbl_8035B5E8[0]; u.y = lbl_8035B5E8[0]; u.z = lbl_8035B5E8[0];
-    if (F(int, self, 0x264) != 0) {
-        fn_801E1DFC(cfg);
-        fn_801E1E00(cfg, lbl_8035B49C);
-        const char* nA = fn_801E1E58(cfg, lbl_8035B59C, lbl_8035B5B0);
-        const char* nB = fn_801E1E58(cfg, lbl_8035B5BC, lbl_8035B5D0);
-        if (nA && F(char, nA, 0) != 0 && nB && F(char, nB, 0) != 0) {
-            if (fn_80190C20(nA, lbl_8035ABA8) == 0) {
-                float* p = fn_801CC020(lbl_803D53E4, nB, 0);
-                if (p) { u.x = p[0]; u.y = p[1]; u.z = p[2]; }
-            } else if (fn_80190C20(nA, lbl_8035ABB0) == 0) {
-                char* p = fn_801CBA50(lbl_803D53E4, nB, 0, 0);
-                if (p) {
-                    F32* q = (F32*)(p + 0x10);
-                    PORT_TEMP0(V3, w);
-                    w.x = q[12]; w.y = q[13]; w.z = q[14];
-                    u.x = w.x; u.y = w.y; u.z = w.z;
-                }
+    Vec3f to;
+    to.Set(3.39e38f, 3.39e38f, 3.39e38f);
+    if (s->info) {
+        fn_801E1DFC(lbl_803D55F4);
+        fn_801E1E00(lbl_803D55F4, "zipline_info");
+        char* type = fn_801E1E58(lbl_803D55F4, "zipline_attach_type", "attach_type");
+        char* name = fn_801E1E58(lbl_803D55F4, "zipline_attach_name", "attach_name");
+        if (type && *type && name && *name) {
+            if (fn_80190C20(type, "point") == 0) {
+                Vec3f* p = fn_801CC020(lbl_803D53E4, name, 0);
+                if (p) to = *p;
+            } else if (fn_80190C20(type, "instance") == 0) {
+                Inst* p = fn_801CBA50(lbl_803D53E4, name, 0, 0);
+                if (p) to = p->mtx.Pos();
             }
         }
     }
-    fn_800AEEE8(b, self + 0x34, &u.x);
-    fn_8023F858(b);
-    fn_802ADA04(F(char*, F(char*, self, 0x80), 0xc));
+    fn_800AEEE8(&s->chain, &s->pos, &to);
+    fn_8023F858(&s->chain);
+    fn_802ADA04(s->model->node);
+    s->level = __builtin_fabsf(s->chain.A().y - s->chain.B().y) < 0.1f;
+    s->mtx.SetIdentity();
+    Shape* h = &s->shape;
+    h->rot = &s->rot;
+    h->pos = &s->center;
+    s->rot.SetRotX(Atan2(s->chain.B().y - s->chain.A().y, -LenXZ(s->chain.B() - s->chain.A())));
     {
-        float dyv = a0[1] - a1[1];
-        unsigned w = F(unsigned, self, 0x504);
-        int bit = OLt(__builtin_fabsf(dyv), lbl_8035B5F8[0]);
-        F(unsigned, self, 0x504) = (w & 0x7fffffffu) | ((unsigned)bit << 31);
+        M33 t;
+        M33& r = t;
+        r.SetRotY(s->chain.Yaw());
+        s->rot.Mul(r);
     }
-    float one = lbl_8035B5FC[0];
-    F(float, self, 0x40) = one;
-    float zero2 = lbl_8035B5E4[0];
-    F(float, self, 0x60) = one; F(float, self, 0x44) = zero2; F(float, self, 0x48) = zero2; F(float, self, 0x4c) = zero2;
-    F(float, self, 0x50) = one; F(float, self, 0x54) = zero2; F(float, self, 0x58) = zero2; F(float, self, 0x5c) = zero2;
-    F(char*, self, 0x158) = self + 0x4e0;
-    F(char*, self, 0x15c) = self + 0x27c;
-    float pitch;
-    {
-        float dz = a1[2] - a0[2];
-        float dy = a1[1] - a0[1];
-        float dx = a1[0] - a0[0];
-        float xz = fn_8018CF54(dz * dz + dx * dx);
-        float x = -xz;
-        if (x == zero2) {
-            if (dy == zero2) pitch = zero2;
-            else if (!OLe(dy, zero2)) pitch = lbl_80406F68 * lbl_8035B5F0[0];
-            else pitch = -lbl_80406F68 * lbl_8035B5F0[0];
-        } else {
-            pitch = fn_8018C24C(dy, x);
-        }
-    }
-    float s1 = fn_8018D424(pitch);
-    float c1 = fn_8018D25C(pitch);
-    F32* M = (F32*)(self + 0x4e0);
-    M[0] = one; M[7] = -s1; M[8] = c1; M[1] = zero2; M[2] = zero2; M[3] = zero2; M[4] = c1; M[6] = zero2; M[5] = s1;
-    float yaw = F(float, b, 0xac);
-    float s2 = fn_8018D424(yaw);
-    float c2 = fn_8018D25C(yaw);
-    float N[9];
-    N[0] = c2; N[2] = -s2; N[7] = zero2; N[8] = c2; N[1] = zero2; N[4] = one; N[3] = zero2; N[5] = zero2; N[6] = s2;
-    float P[9];
-    P[0] = M[2] * s2 + M[0] * c2;
-    P[1] = M[1] * N[4] + M[0] * N[1] + M[2] * N[7];
-    P[2] = M[1] * N[5] + M[0] * N[2] + M[2] * N[8];
-    P[3] = M[4] * N[3] + M[3] * N[0] + M[5] * N[6];
-    P[4] = M[4] * N[4] + M[3] * N[1] + M[5] * N[7];
-    P[5] = M[4] * N[5] + M[3] * N[2] + M[5] * N[8];
-    P[6] = M[7] * N[3] + M[6] * N[0] + M[8] * N[6];
-    P[7] = M[7] * N[4] + M[6] * N[1] + M[8] * N[7];
-    P[8] = M[7] * N[5] + M[6] * N[2] + M[8] * N[8];
-    M[0] = P[0]; M[1] = P[1]; M[2] = P[2]; M[3] = P[3]; M[4] = P[4]; M[5] = P[5]; M[6] = P[6]; M[7] = P[7]; M[8] = P[8];
-    float half = lbl_8035B5F0[0];
-    {
-        PORT_TEMP0(V3, sum);
-        sum.x = a1[0] + a0[0]; sum.y = a1[1] + a0[1]; sum.z = a1[2] + a0[2];
-        PORT_TEMP0(V3, c);
-        c.x = sum.x * half; c.y = sum.y * half; c.z = sum.z * half;
-        F(float, self, 0x27c) = c.x; F(float, self, 0x280) = c.y; F(float, self, 0x284) = c.z;
-    }
-    {
-        PORT_TEMP0(V3, d);
-        d.x = a1[0] - a0[0]; d.y = a1[1] - a0[1]; d.z = a1[2] - a0[2];
-        PORT_TEMP0(V3, dq);
-        dq.x = d.x * d.x; dq.y = d.y * d.y; dq.z = d.z * d.z;
-        F(float, self, 0x150) = fn_8018CF54(dq.x + dq.y + dq.z) * half;
-    }
-    F(float, self, 0x148) = F(float, b, 0x50);
-    F(float, self, 0x14c) = F(float, b, 0x50);
-    {
-        PORT_TEMP0(V3, n);
-        n.y = -F(float, self, 0x14c);
-        n.z = -F(float, self, 0x150);
-        n.x = -F(float, self, 0x148);
-        F(float, self, 0x13c) = n.x; F(float, self, 0x140) = n.y; F(float, self, 0x144) = n.z;
-        PORT_TEMP0(V3, sq);
-        sq.z = F(float, self, 0x150) * F(float, self, 0x150);
-        sq.x = F(float, self, 0x148) * F(float, self, 0x148);
-        sq.y = F(float, self, 0x14c) * F(float, self, 0x14c);
-        F(float, self, 0x154) = fn_8018CF54(sq.x + sq.y + sq.z);
-    }
-    char* B = F(char*, self, 0x80);
-    {
-        PORT_TEMP0(V3, sum);
-        sum.x = a1[0] + a0[0]; sum.y = a1[1] + a0[1]; sum.z = a1[2] + a0[2];
-        PORT_TEMP0(V3, c);
-        c.x = sum.x * half; c.y = sum.y * half; c.z = sum.z * half;
-        F(float, B, 0x50) = c.x; F(float, B, 0x54) = c.y; F(float, B, 0x58) = c.z;
-    }
-    {
-        PORT_TEMP0(V3, d);
-        d.x = a1[0] - a0[0]; d.y = a1[1] - a0[1]; d.z = a1[2] - a0[2];
-        PORT_TEMP0(V3, dq);
-        dq.x = d.x * d.x; dq.y = d.y * d.y; dq.z = d.z * d.z;
-        F(float, B, 0x5c) = fn_8018CF54(dq.x + dq.y + dq.z) * half;
-    }
-    float r = F(float, b, 0x38);
-    float mx = OGe(a0[0], a1[0]) ? a1[0] : a0[0];
-    float my = OGe(a0[1], a1[1]) ? a1[1] : a0[1];
-    float mz = OGe(a0[2], a1[2]) ? a1[2] : a0[2];
-    F(float, B, 0x60) = mx - r; F(float, B, 0x68) = mz - r; F(float, B, 0x64) = my - r;
-    float Mx = OLe(a0[0], a1[0]) ? a1[0] : a0[0];
-    float My = OLe(a0[1], a1[1]) ? a1[1] : a0[1];
-    float Mz = OLe(a0[2], a1[2]) ? a1[2] : a0[2];
-    F(float, B, 0x6c) = Mx + r; F(float, B, 0x74) = Mz + r; F(float, B, 0x70) = My + r;
-    fn_80207D58(self, lbl_8035B5DC, 0);
-    fn_80252418(self);
+    s->center = (s->chain.B() + s->chain.A()) * 0.5f;
+    Vec3f& lo = s->shape.lo;
+    Vec3f& hi = s->shape.hi;
+    hi.z = (s->chain.B() - s->chain.A()).Length() * 0.5f;
+    hi.x = s->chain.Width();
+    hi.y = s->chain.Width();
+    lo = Neg(hi);
+    h->radius = hi.Length();
+    s->model->center = (s->chain.B() + s->chain.A()) * 0.5f;
+    s->model->radius = (s->chain.B() - s->chain.A()).Length() * 0.5f;
+    s->model->lo.Set(Min(s->chain.A().x, s->chain.B().x) - s->chain.Sag(), Min(s->chain.A().y, s->chain.B().y) - s->chain.Sag(), Min(s->chain.A().z, s->chain.B().z) - s->chain.Sag());
+    s->model->hi.Set(Max(s->chain.A().x, s->chain.B().x) + s->chain.Sag(), Max(s->chain.A().y, s->chain.B().y) + s->chain.Sag(), Max(s->chain.A().z, s->chain.B().z) + s->chain.Sag());
+    fn_80207D58(s, "rope", 0);
+    fn_80252418(s);
     return 1;
 }

@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106524=7
 // ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106524=8,0x920001a0=1
 // ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106524=8,0x920001a0=0,0x92000150=2
@@ -6,41 +5,54 @@
 // ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106524=8,0x920001a0=0,0x92000150=1 PPC_RET=fn_8010F1DC=1 PPC_RETF=fn_80182684=399.0
 // ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106524=8,0x920001a0=0,0x92000150=0 PPC_RET=fn_8010F1DC=1 PPC_RETF=fn_80182684=400.0
 // ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106524=9,0x920001a0=0,0x92000150=1 PPC_RET=fn_8010F1DC=1 PPC_RETF=fn_80182684=1000.0
-#define F(T, p, off) PORT_F(T, p, off)
+#include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+struct Meter;
+struct Player {
+    char p0[0x5bf8];
+    GP(Meter) meter;
+    char p5bfc[0x6524 - 0x5bfc];
+    S32 charges;
+};
+struct Body {
+    char p0[0x64];
+    Vec3f vel;
+};
+struct Flea {
+    GP(Player) own;
+    char p4[0x150 - 4];
+    S32 state;
+    GP(Body) body;
+    char p158[0x1a0 - 0x158];
+    GP(char) effect;
+    U8 node;
+    char p1a5[3];
+    Vec3f anchor;
+};
 extern "C" {
-extern char lbl_80364F30[], lbl_80364F40[];     // effect names (burst, attached)
-extern char lbl_803541F0[];              // sound name
-int fn_8010F1DC(char* p);
-void fn_8011B0F8(char*, float, int);     // spend meter energy
-float fn_80182684(char*, int);           // meter energy
-void fn_801C0BD0(char*, char*, char*, float, float);   // sound on an object
-Vec3f fn_8023BF5C(char*, int);   // returns by value like its definition (was an out pointer; host ABI, 2026-10-07)    // out a1=3   node position
-void fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);   // in a2=3   spawn effect
-void* fn_80293088(const char* name, Vec3f* pos, void*, Vec3f*, int, int, int, int, int);   // in a2=3
+int fn_8010F1DC(Player*);
+int fn_8011B0F8(Meter*, float, int);     // spend meter energy
+float fn_80182684(Meter*, int);          // meter energy
+int fn_801C0BD0(const char*, Body*, float, float, int);   // sound on an object
+Vec3f fn_8023BF5C(Body*, int);           // node position
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
+char* fn_80293088(const char*, Vec3f*, Vec3f*, int, int, int, int, int, int);   // attached effect
 }
 // Charge effect of a player ability (s; owner at +0), available from 8 charges on: while the attached effect
 // (+0x1a0) exists its anchor position (+0x1a8) follows node +0x1a4 of the model +0x154. A new one starts in
 // stages 0 / 1 (+0x150) when the owner allows it and the meter holds 400: the energy is spent, a burst effect is
 // spawned at the node, the attached effect is created (moving with the model's velocity, +0x64) and a sound plays.
-extern "C" void fn_80164D54(char* s)
+extern "C" void fn_80164D54(Flea* s)
 {
-    if (F(S32, F(GP(char), s, 0), 0x6524) <= 7) return;
-    if (F(GP(void), s, 0x1a0) != 0) {
-        PORT_TEMP0(Vec3f, p);
-        p = fn_8023BF5C(F(GP(char), s, 0x154), F(U8, s, 0x1a4));
-        F(Vec3f, s, 0x1a8) = p;
-    }
-    if (F(S32, s, 0x150) > 1) return;
-    if (F(GP(void), s, 0x1a0) != 0) return;
-    if (fn_8010F1DC(F(GP(char), s, 0)) == 0) return;
-    if (OLt(fn_80182684(F(GP(char), F(GP(char), s, 0), 0x5bf8), 0x14), 400.0f)) return;
-    fn_8011B0F8(F(GP(char), F(GP(char), s, 0), 0x5bf8), 400.0f, 0);
-    PORT_TEMP0(Vec3f, p);
-    p = fn_8023BF5C(F(GP(char), s, 0x154), F(U8, s, 0x1a4));
-    F(Vec3f, s, 0x1a8) = p;
-    fn_8028D774(lbl_80364F30, (Vec3f*)(s + 0x1a8), 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-    F(GP(void), s, 0x1a0) = fn_80293088(lbl_80364F40, (Vec3f*)(s + 0x1a8), F(GP(char), s, 0x154) + 0x64, 0, 0, 0, 0, 0, -1);
-    fn_801C0BD0(lbl_803541F0, F(GP(char), s, 0x154), 0, 0.5f, 20.0f);
+    if (s->own->charges < 8) return;
+    if (s->effect) s->anchor = fn_8023BF5C(s->body, s->node);
+    if (s->state > 1 || s->effect) return;
+    if (!fn_8010F1DC(s->own)) return;
+    float cost = 400.0f;
+    if (fn_80182684(s->own->meter, 0x14) < cost) return;
+    fn_8011B0F8(s->own->meter, cost, 0);
+    s->anchor = fn_8023BF5C(s->body, s->node);
+    fn_8028D774("JujuFleaIgnite", &s->anchor, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    s->effect = fn_80293088("JujuFleaTrail", &s->anchor, &s->body->vel, 0, 0, 0, 0, 0, -1);
+    fn_801C0BD0("thwark_xpld", s->body, 0.5f, 20.0f, 0);
 }

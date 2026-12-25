@@ -1,42 +1,100 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
-// ppcdiff: vfill=3
+extern "C" const F32 lbl_80406F68, lbl_80406F6C, lbl_80406F88;   // pi, 2 pi, degrees to radians
+static inline Vec3f operator-(const Vec3f& a) { return Vec3f(-a.x, -a.y, -a.z); }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Rad(float d) { return d * lbl_80406F88; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+struct Rot {
+    F32 m[9];
+    Vec3f Row(int k) const { return Vec3f(m[k * 3], m[k * 3 + 1], m[k * 3 + 2]); }
+    void SetRow(int k, const Vec3f& v) { m[k * 3] = v.x; m[k * 3 + 1] = v.y; m[k * 3 + 2] = v.z; }
+};
 struct Path {
     char pad[0x14];
-    virtual void P0();
-    virtual Vec3f PosAt(float t);          // slot 1
-    virtual Vec3f DirAt(float t);          // slot 2
-    virtual float Nearest(Vec3f* p);       // slot 3
+    virtual void v0(); virtual Vec3f PosAt(float t); virtual Vec3f DirAt(float t); virtual float Nearest(Vec3f* p);
 };
+struct Ground { char pad0[0xa]; S16 kind; };     // surface kind: type in the high byte, sub type in the low byte
+struct Model { char pad0[0xf0]; GP(Ground) ground; };
+struct Player {
+    char pad0[0x34];
+    Vec3f pos;                           // +0x34
+    Rot rot;                             // +0x40
+    Vec3f vel;                           // +0x64
+    char pad70[0x80 - 0x70];
+    GP(Model) model;                     // +0x80
+    char pad84[0x8c - 0x84];
+    S32 mortal, health;                  // +0x8c
+    char pad94[0x114 - 0x94];
+    F32 frozen;                          // +0x114
+    char pad118[0x21c - 0x118];
+    F32 power, maxPower;                 // +0x21c
+    char pad224[0x330 - 0x224];
+    GP(char) pad;                        // +0x330
+    char pad334[0x36c - 0x334];
+    F32 heading;                         // +0x36c
+    char pad370[0x60fc - 0x370];
+    S32 hud;                             // +0x60fc
+    char pad6100[0x633c - 0x6100];
+    GP(char) effect;                     // +0x633c
+    char pad6340[0x6370 - 0x6340];
+    F32 fade;                            // +0x6370
+    int Dead() const { int d = 0; if (mortal && health <= 0) d = 1; return d; }
+};
+struct Text { char data[0x1ec]; };
+struct Tracker {
+    char pad0[0x48];
+    S32 restart;                         // +0x48
+    char pad4c[0x174 - 0x4c];
+    S32 score;                           // +0x174
+    int Score() const { return score; }
+};
+struct Ride {
+    GP(Player) player;
+    char pad4[0x370 - 4];
+    Text warn;                           // +0x370
+    Text timer;                          // +0x55c
+    Text label;                          // +0x748
+    F32 time, m938;                      // +0x934
+    S32 m93c, m940, m944, m948;
+    F32 m94c, m950;
+    S32 grounded, m958, wasGrounded, m960, m964, m968, m96c, m970, active;   // +0x954
+    char pad978[0x9d0 - 0x978];
+    F32 m9d0;                            // +0x9d0
+    char pad9d4[0xa08 - 0x9d4];
+    S32 flipped;                         // +0xa08
+    F32 ma0c, wrongTime;                 // +0xa0c
+    char pada14[0xa18 - 0xa14];
+    F32 boost;                           // +0xa18
+    char pada1c[0xa28 - 0xa1c];
+    F32 ma28, ma2c;                      // +0xa28
+    char pada30[0xa5c - 0xa30];
+    Tracker tracker;                     // +0xa5c
+    char padbd4[0xbec - 0xbd4];
+    Vec3f velocity;                      // +0xbec
+    char padbf8[0xcfc - 0xbf8];
+    S32 finished, done;                  // +0xcfc
+};
+struct Level { S32 pad, id; char pad8[8]; S32 players; };
+struct World { char pad[0x3a0]; GP(Level) level; };
+struct Clock { char pad0[0x1c]; F32 dt, time, real; };
 extern "C" {
-extern const float lbl_80406F68;         // pi
-extern const float lbl_80406F6C;         // 2 pi
-extern const float lbl_80406F88;         // pi / 180
-extern F32 lbl_803D5278;                 // frame time
-extern GP(char) lbl_80404F64;            // game globals
+extern GP(World) lbl_80404F64;
 extern S32 lbl_804050E8;
-extern F32 lbl_8040641C[];               // per-player result
+extern F32 lbl_8040641C[2];               // per-player result
 extern char lbl_803D5340[];              // message hub
-extern char lbl_80351D50[];              // "TheRightWay"
-extern char lbl_8034BB90[];              // ""
-extern char lbl_80365920[];              // "Air Time: %d:%02d:%02d"
-extern char lbl_80365938[];              // "Air Time: %d:%02d:%02d / %d:%02d:%02d"
-extern char lbl_8035E1D8[];              // "Score: %d"
-extern char lbl_8035E1E4[];              // "Score: %d / %d"
-int fn_8010F17C(char*);
-void fn_802935D0(void*);
-void fn_80293654(char*);
-void fn_80177F44(char*, int);
+extern Clock lbl_803D525C;
+int fn_8010F17C(Player*);
+int fn_802935D0(char*);
+int fn_80293654(char*);
+void fn_80177F44(Tracker*, int);
 void fn_8004FFCC(int, float, float, float);
-int fn_8026C034(void);
+int fn_8026C034();
 int fn_8026C1CC(int, const char*);
 Path* fn_8026C3A4(int, const char*, int);
-void fn_801CA81C(void*, int, F32*, void*, void*);   // in a3=1
-float fn_8018CF54(float);                // sqrt
-float fn_8018D25C(float);                // cos
-int fn_802D6DC0(char*);
+void fn_801CA81C(char*, int, F32*, void*, void*);   // in a3=1
+float fn_8018D25C(float);                // cosf
+int fn_802D6DC0(void*);
 void fn_802D3DC0(void*);
 void fn_802D3E3C(void*);
 void fn_802D2A60(void*);
@@ -44,204 +102,124 @@ void fn_802D2A60(void*);
 void fn_802D7018(void*, const char*);    // in a2=16 ign a2=0 a2=1 a2=2 a2=3 a2=4 a2=5 a2=6 a2=7 a2=8 a2=9 a2=10 a2=11 a2=12 a2=13 a2=14 a2=15
 int fn_8018E650(char*, const char*, ...);   // in a1=16 ign a1=0 a1=1 a1=2 a1=3 a1=4 a1=5 a1=6 a1=7 a1=8 a1=9 a1=10 a1=11 a1=12 a1=13 a1=14 a1=15
 }
-static inline unsigned Exp(float f) { return (*(unsigned*)&f >> 23) & 0xff; }
-static inline bool Tiny(float a, float b)
+static inline float WrapPi(float a)
 {
-    unsigned e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline int Trunc(float f)
-{
-    if ((*(unsigned*)&f & 0x7fffffffu) > 0x7f800000u)
-        return (int)0x80000000;
-    if (f >= 2147483648.0f)
-        return 0x7fffffff;
-    if (f <= -2147483648.0f)
-        return (int)0x80000000;
-    return (int)f;
-}
-static inline float W(float a)
-{
-    if (OGt(a, 1000.0f) || !OGe(a, -1000.0f))
-        a = 0.0f;
-    float pi = lbl_80406F68;
-    if (!OGe(a, -pi)) {
-        do {
-            a += lbl_80406F6C;
-        } while (OLt(a, -pi));
-    }
-    if (!OLe(a, pi)) {
-        do {
-            a -= lbl_80406F6C;
-        } while (OGt(a, pi));
-    }
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
     return a;
-}
-static inline void Norm(Vec3f& v)
-{
-    float len = fn_8018CF54(Mulf(v.x, v.x) + Mulf(v.y, v.y) + Mulf(v.z, v.z));
-    if (!Tiny(len, 1.0f)) {
-        float inv = 1.0f / len;
-        v.x = Mulf(v.x, inv);
-        v.y = Mulf(v.y, inv);
-        v.z = Mulf(v.z, inv);
-    }
 }
 // Board ride HUD / state per frame: airborne and landed transitions, boost meters, the turn-around when sliding
 // backwards, the "wrong way" warning against the course path "TheRightWay", and the air-time / score text.
-extern "C" void fn_8016D3C4(char* s)
+extern "C" void fn_8016D3C4(Ride* s)
 {
-    if (fn_8010F17C(F(GP(char), s, 0)) != 0 && F(S32, s, 0x974) == 0) {
-        F(S32, s, 0x944) = 0;
-        F(S32, s, 0x974) = 1;
-        char* x = F(GP(char), F(GP(char), s, 0), 0x633c);
-        if (x)
-            fn_802935D0(x);
-        F(S32, s, 0xd00) = 0;
-        F(S32, s, 0xcfc) = 0;
-        fn_80177F44(s + 0xa5c, 0);
+    if (fn_8010F17C(s->player) && s->active == 0) {
+        s->m944 = 0;
+        s->active = 1;
+        if (s->player->effect) fn_802935D0(s->player->effect);
+        s->finished = 0;
+        s->done = 0;
+        fn_80177F44(&s->tracker, 0);
     }
-    if (fn_8010F17C(F(GP(char), s, 0)) == 0) {
-        F(S32, s, 0x974) = 0;
-        F(S32, s, 0x944) = 1;
-        char* x = F(GP(char), F(GP(char), s, 0), 0x633c);
-        if (x)
-            fn_80293654(x);
-        fn_80177F44(s + 0xa5c, 1);
+    if (!fn_8010F17C(s->player)) {
+        s->active = 0;
+        s->m944 = 1;
+        if (s->player->effect) fn_80293654(s->player->effect);
+        fn_80177F44(&s->tracker, 1);
     }
-    if (F(S32, F(GP(char), s, 0), 0x330) != 0) {
-        F(S32, s, 0x948) = 0;
+    if (s->player->pad) {
+        s->m948 = 0;
     } else {
-        F(S32, s, 0x948) = 0;
-        F(F32, s, 0x950) = 0.0f;
-        F(F32, s, 0x94c) = 0.0f;
+        s->m948 = 0;
+        s->m94c = 0.0f;
+        s->m950 = 0.0f;
     }
-    if (!OLe(F(F32, s, 0xa0c), 0.0f))
-        F(F32, s, 0xa0c) = F(F32, s, 0xa0c) - lbl_803D5278;
-    float charge = F(F32, s, 0xa18);
-    float p2 = 0.0f;
-    if (!OLe(charge, 0.0f)) {
-        p2 = F(F32, s, 0xa2c) * 1.8f + 0.1f;
-        if (!OLe(p2, 1.0f))
-            p2 = 1.0f;
+    if (s->ma0c > 0.0f) s->ma0c -= lbl_803D525C.dt;
+    float glow = 0.0f;
+    if (s->boost > 0.0f) {
+        glow = s->ma2c * 1.8f + 0.1f;
+        if (glow > 1.0f) glow = 1.0f;
     }
-    char* own = F(GP(char), s, 0);
-    float p3 = F(F32, own, 0x21c) / F(F32, own, 0x220);
-    if (!OGe(p3, 0.0f))
-        p3 = 0.0f;
-    fn_8004FFCC(F(S32, own, 0x60fc), charge * 0.1666666716337204f + F(F32, s, 0xa28), p2, p3);
-    if (!OGe(F(F32, s, 0xbec), -5.0f) && F(U8, F(GP(char), F(GP(char), F(GP(char), s, 0), 0x80), 0xf0), 0xb) != 6) {
-        float d2r = lbl_80406F88;
-        F(F32, s, 0xbec) = -F(F32, s, 0xbec);
-        F(F32, s, 0xbf4) = -F(F32, s, 0xbf4);
-        own = F(GP(char), s, 0);
-        float m0 = F(F32, own, 0x40), m1 = F(F32, own, 0x44), m2 = F(F32, own, 0x48);
-        F(F32, own, 0x40) = -m0;
-        F(F32, own, 0x44) = -m1;
-        F(F32, own, 0x48) = -m2;
-        float a = W(d2r * 180.0f + F(F32, F(GP(char), s, 0), 0x36c));
-        F(F32, F(GP(char), s, 0), 0x36c) = a;
-        F(F32, s, 0x9d0) = -F(F32, s, 0x9d0);
-        F(S32, s, 0xa08) = F(S32, s, 0xa08) ^ 1;
+    float power = s->player->power / s->player->maxPower;
+    if (power < 0.0f) power = 0.0f;
+    fn_8004FFCC(s->player->hud, s->boost * (1.0f / 6.0f) + s->ma28, glow, power);
+    Vec3f& vel = s->velocity;
+    if (vel.x < -5.0f && (s->player->model->ground->kind & 0xff) != 6) {
+        vel.x = -vel.x;
+        vel.z = -vel.z;
+        Vec3f a;
+        a = s->player->rot.Row(0);
+        s->player->rot.SetRow(0, -a);
+        s->player->heading = WrapPi(Rad(180.0f) + s->player->heading);
+        s->m9d0 = -s->m9d0;
+        s->flipped ^= 1;
     }
-    if ((F(S16, F(GP(char), F(GP(char), F(GP(char), s, 0), 0x80), 0xf0), 0xa) & 0xff00) == 0x1900)
-        F(S32, s, 0xaa4) = 1;
-    int reg = fn_8026C034();
-    int id = fn_8026C1CC(fn_8026C034(), lbl_80351D50);
-    Path* path = fn_8026C3A4(reg, lbl_80351D50, id);
+    if ((s->player->model->ground->kind & 0xff00) == 0x1900) s->tracker.restart = 1;
+    Path* path = fn_8026C3A4(fn_8026C034(), "TheRightWay", fn_8026C1CC(fn_8026C034(), "TheRightWay"));
     if (path) {
-        own = F(GP(char), s, 0);
-        PORT_TEMP(Vec3f, P)(F(F32, own, 0x34), F(F32, own, 0x38), F(F32, own, 0x3c));
-        float t = path->Nearest(&P);
-        P = path->PosAt(t);
-        PORT_TEMP0(Vec3f, D);
-        D = path->DirAt(t);
-        own = F(GP(char), s, 0);
-        PORT_TEMP(Vec3f, V)(F(F32, own, 0x64), F(F32, own, 0x68), F(F32, own, 0x6c));
-        if (!OGe(F(F32, own, 0x38) - P.y, -100.0f) && F(F32, own, 0x114) == 0.0f) {
-            int dead = 0;
-            if (F(S32, own, 0x8c) != 0 && !(F(S32, own, 0x90) > 0))
-                dead = 1;
-            if (!dead) {
-                PORT_TEMP0(F32, half);
-                half = 0.5f;
-                fn_801CA81C(lbl_803D5340, 0x30021, &half, 0, F(GP(char), s, 0));
-            }
+        float t;
+        { PORT_TEMP(Vec3f, at)(s->player->pos); t = path->Nearest(&at); }
+        Vec3f p = path->PosAt(t);
+        Vec3f d = path->DirAt(t);
+        Vec3f v = s->player->vel;
+        if (s->player->pos.y - Y(p) < -100.0f && s->player->frozen == 0.0f && !s->player->Dead()) {
+            PORT_TEMP0(F32, half);
+            half = 0.5f;
+            fn_801CA81C(lbl_803D5340, 0x30021, &half, 0, s->player);
         }
-        D.y = 0.0f;
-        V.y = 0.0f;
-        Norm(D);
-        Norm(V);
-        float dot = Mulf(D.x, V.x) + Mulf(D.y, V.y) + Mulf(D.z, V.z);
-        float lim = -fn_8018D25C(lbl_80406F88 * 30.0f);
+        SetY(d, 0.0f);
+        SetY(v, 0.0f);
+        d.Normalize();
+        v.Normalize();
+        float dot = (d * v).Ref().Sum();
         int wrong = 0;
-        if (!OGe(dot, lim))
-            wrong = OLe(F(F32, F(GP(char), s, 0), 0x6370), 0.0f);
-        if (wrong)
-            F(F32, s, 0xa10) = F(F32, s, 0xa10) + lbl_803D5278;
-        else
-            F(F32, s, 0xa10) = 0.0f;
-        char* warn = s + 0x370;
+        if (dot < -fn_8018D25C(Rad(30.0f))) wrong = s->player->fade <= 0.0f;
+        if (wrong) s->wrongTime += lbl_803D525C.dt;
+        else s->wrongTime = 0.0f;
         if (wrong) {
-            if (fn_802D6DC0(warn) == 0 && !OLe(F(F32, s, 0xa10), 1.0f)) {
-                fn_802D3DC0(warn);
-                fn_802D2A60(warn);
+            if (!fn_802D6DC0(&s->warn) && s->wrongTime > 1.0f) {
+                fn_802D3DC0(&s->warn);
+                fn_802D2A60(&s->warn);
             }
         } else {
-            F(F32, s, 0xa10) = 0.0f;
-            if (fn_802D6DC0(warn) != 0) {
-                fn_802D3E3C(warn);
-                fn_802D2A60(warn);
+            s->wrongTime = 0.0f;
+            if (fn_802D6DC0(&s->warn)) {
+                fn_802D3E3C(&s->warn);
+                fn_802D2A60(&s->warn);
             }
         }
     }
-    float T = F(F32, s, 0x934);
-    S32 mins = Trunc(T * 0.01666666753590107f);
-    float rest = T - (float)(mins * 60);
-    S32 secs = Trunc(rest);
-    S32 hund = Trunc((rest - (float)secs) * 100.0f);
-    char* text = s + 0x55c;
-    char buf[64];
-    if (F(S32, s, 0x970) == 0 && lbl_804050E8 == 0 && fn_8010F17C(F(GP(char), s, 0)) != 0) {
-        char* lv = F(GP(char), lbl_80404F64, 0x3a0);
-        switch (F(S32, lv, 4)) {
+    float time = s->time;
+    int min = (int)(time * (1.0f / 60.0f));
+    time -= (float)(min * 60);
+    int sec = (int)time;
+    int hund = (int)((time - (float)sec) * 100.0f);
+    if (s->m970 == 0 && lbl_804050E8 == 0 && fn_8010F17C(s->player)) {
+        char buf[64];
+        switch (lbl_80404F64->level->id) {
         case 0x19:
-            fn_802D7018(text, lbl_8034BB90);
+            fn_802D7018(&s->timer, "");
             break;
         case 0x1b:
-            if (F(S32, lv, 0x10) > 1)
-                fn_8018E650(buf, lbl_80365920, mins, secs, hund);
-            else
-                fn_8018E650(buf, lbl_80365938, mins, secs, hund, 1, 0, 0);
-            lbl_8040641C[F(S32, F(GP(char), s, 0), 0x60fc)] = F(F32, s, 0x934);
-            fn_802D7018(text, buf);
+            if (lbl_80404F64->level->players > 1) fn_8018E650(buf, "Air Time: %d:%02d:%02d", min, sec, hund);
+            else fn_8018E650(buf, "Air Time: %d:%02d:%02d / %d:%02d:%02d", min, sec, hund, 1, 0, 0);
+            lbl_8040641C[s->player->hud] = s->time;
+            fn_802D7018(&s->timer, buf);
             break;
-        case 0x1a: {
-            char* sc = s + 0xa5c;
-            if (F(S32, lv, 0x10) > 1)
-                fn_8018E650(buf, lbl_8035E1D8, (int)F(S32, sc, 0x174));
-            else
-                fn_8018E650(buf, lbl_8035E1E4, (int)F(S32, sc, 0x174), 50000);
-            lbl_8040641C[F(S32, F(GP(char), s, 0), 0x60fc)] = (float)F(S32, sc, 0x174);
-            fn_802D7018(text, buf);
+        case 0x1a:
+            if (lbl_80404F64->level->players > 1) fn_8018E650(buf, "Score: %d", s->tracker.Score());
+            else fn_8018E650(buf, "Score: %d / %d", s->tracker.Score(), 50000);
+            lbl_8040641C[s->player->hud] = (float)s->tracker.Score();
+            fn_802D7018(&s->timer, buf);
             break;
         }
-        default:
-            break;
-        }
-        fn_802D2A60(text);
+        fn_802D2A60(&s->timer);
     } else {
-        fn_802D7018(text, lbl_8034BB90);
-        fn_802D2A60(text);
+        fn_802D7018(&s->timer, "");
+        fn_802D2A60(&s->timer);
     }
 }
+// ppcdiff: vfill=3
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8010F17C=0,fn_8026C3A4=0x92660000,fn_802D6DC0=0 PPC_POKE=a1+0=0x92600000,0x9260633c=0x92610000,a1+0x974=0,0x92600330=1,a1+0xa0c=0x00000000,a1+0xa18=0x00000000,a1+0xa2c=0x3f666666,0x9260021c=0x3f800000,0x92600220=0x41200000,0x926060fc=0,a1+0xbec=0x00000000,0x92600080=0x92620000,0x926200f0=0x92630000,0x92630008=0x00001901,0x9260036c=0x00000000,0x92600038=0x42c80000,0x92600114=0x3f800000,0x9260008c=1,0x92600090=1,0x92606370=0x00000000,0x92600064=0xbf800000,0x9260006c=0x3e99999a,a1+0xa10=0x00000000,0x803D5278=0x3c888889,a1+0x934=0x00000000,a1+0x970=1,0x804050E8=1,0x80404F64=0x92640000,0x926403a0=0x92650000,0x92650004=25,0x92650010=2,a1+0xbd0=60000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8010F17C=0,fn_8026C3A4=0x92660000,fn_802D6DC0=0 PPC_POKE=a1+0=0x92600000,0x9260633c=0,a1+0x974=1,0x92600330=1,a1+0xa0c=0x3f800000,a1+0xa18=0x00000000,a1+0xa2c=0x3dcccccd,0x9260021c=0x3f800000,0x92600220=0x41200000,0x926060fc=0,a1+0xbec=0xc0c00000,0x92600080=0x92620000,0x926200f0=0x92630000,0x92630008=0x00001901,0x9260036c=0x40400000,0x92600038=0xc3fa0000,0x92600114=0x3f800000,0x9260008c=0,0x92600090=1,0x92606370=0xbf800000,0x92600064=0x3f800000,0x9260006c=0xbf800000,a1+0xa10=0x00000000,0x803D5278=0x3c888889,a1+0x934=0x00000000,a1+0x970=0,0x804050E8=0,0x80404F64=0x92640000,0x926403a0=0x92650000,0x92650004=26,0x92650010=1,a1+0xbd0=0
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8010F17C=0,fn_8026C3A4=0x92660000,fn_802D6DC0=1 PPC_POKE=a1+0=0x92600000,0x9260633c=0x92610000,a1+0x974=1,0x92600330=1,a1+0xa0c=0xbf800000,a1+0xa18=0x40400000,a1+0xa2c=0x3f666666,0x9260021c=0xbf800000,0x92600220=0x41200000,0x926060fc=0,a1+0xbec=0xc0c00000,0x92600080=0x92620000,0x926200f0=0x92630000,0x92630008=0x00000302,0x9260036c=0x3f800000,0x92600038=0x00000000,0x92600114=0x3f800000,0x9260008c=1,0x92600090=1,0x92606370=0x3f800000,0x92600064=0xbf800000,0x9260006c=0xbf800000,a1+0xa10=0x00000000,0x803D5278=0x3c888889,a1+0x934=0x42970000,a1+0x970=0,0x804050E8=0,0x80404F64=0x92640000,0x926403a0=0x92650000,0x92650004=27,0x92650010=1,a1+0xbd0=0

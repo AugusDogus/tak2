@@ -1,116 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern GP(void) lbl_80405780;            // name table
-extern GP(char) lbl_80404F64;            // game globals
-extern char lbl_8036E748[];              // rumble effect vtable
-extern char lbl_80365068[];              // "Feather"
-extern char lbl_803587C4[];              // "pickup"
-extern char lbl_80365070[];              // "Float_Crash"
-extern char lbl_8035D870[];              // "Wood"
-extern char lbl_8034B93C[];              // "CamNoCollide"
-extern char lbl_8036507C[];              // "Float_Crash_Wood"
-extern char lbl_8035D868[];              // "Stone"
-extern char lbl_80365090[];              // "Float_Crash_Stone"
-extern char lbl_803650A4[];              // "sand"
-extern char lbl_803650AC[];              // "Float_Crash_Sand"
-extern char lbl_8035D860[];              // "Dirt"
-extern char lbl_803650C0[];              // "Float_Crash_Dirt"
-extern char lbl_803650D4[];              // "wetbeach"
-extern char lbl_803650E0[];              // "Float_Crash_WetBeach"
-extern char lbl_80351BB0[];              // "Slow"
-extern char lbl_803650F8[];              // "Float_Crash_Slow"
-extern char lbl_8036510C[];              // "%s%c"
-int fn_801CE3A8(void*, const char*, int);        // name id
-int fn_802ABEEC(char*, int);
-// the text buffer is filled by sprintf (stubbed in the harness)
-int fn_8018E650(char*, const char*, ...);   // in a1=16 ign a1=0 a1=1 a1=2 a1=3 a1=4 a1=5 a1=6 a1=7 a1=8 a1=9 a1=10 a1=11 a1=12 a1=13 a1=14 a1=15
-void fn_80167D8C(char*, char*, float, int);  // in a2=16 ign a2=0 a2=1 a2=2 a2=3 a2=4 a2=5 a2=6 a2=7 a2=8 a2=9 a2=10 a2=11 a2=12 a2=13 a2=14 a2=15
-void fn_80106D1C(void*, int, float);
-void fn_80106BA0(void*, int, void*, float, float);
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-static inline S32 Id(const char* name) { return fn_801CE3A8(lbl_80405780, name, -1); }
-static inline char* Pad(char* s) { return lbl_80404F64 + (F(S32, F(GP(char), s, 0), 0x60fc) * 0xb4 + 0x3600); }
-// Float (raft) hits a surface of material `mat` with contact normal n. Strength = |n . velocity| / cfg+0x48 (up to
-// 1). Unless muted (cfg+4) or already playing, the crash sound for the material ("Float_Crash[_Material]" + a size
-// letter A/B/C by loudness thresholds) is started; then, except on "Slow" surfaces, a controller rumble kick along the
-// normal. Feathers and pickups are ignored.
-extern "C" void fn_80167064(char* s, S32 mat, int unused, Vec3f* n)
-{
-    if (mat == Id(lbl_80365068) || mat == Id(lbl_803587C4))
-        return;
-    float dot = Mulf(n->x, F(F32, s, 0x70)) + Mulf(n->y, F(F32, s, 0x74)) + Mulf(n->z, F(F32, s, 0x78));
-    char* cfg = F(GP(char), s, 0x34c);
-    float r = Fabs(dot) / F(F32, cfg, 0x48);
-    float str = 1.0f;
-    if (!OGe(r, 1.0f))
-        str = r;
-    bool rumble = true;
-    if (F(S32, cfg, 4) == 0) {
-        if (fn_802ABEEC(F(GP(char), F(GP(char), s, 0), 0x80), 0) == 0x5000)
-            return;
-        float vol = F(F32, F(GP(char), s, 0x34c), 0x54);
-        const char* name = lbl_80365070;
-        if (mat == Id(lbl_8035D870) || mat == Id(lbl_8034B93C)) {
-            name = lbl_8036507C;
-            vol = F(F32, F(GP(char), s, 0x34c), 0x7c);
-        } else if (mat == Id(lbl_8035D868)) {
-            name = lbl_80365090;
-            vol = F(F32, F(GP(char), s, 0x34c), 0x80);
-        } else if (mat == Id(lbl_803650A4)) {
-            name = lbl_803650AC;
-            vol = F(F32, F(GP(char), s, 0x34c), 0x84);
-        } else if (mat == Id(lbl_8035D860)) {
-            name = lbl_803650C0;
-            vol = F(F32, F(GP(char), s, 0x34c), 0x88);
-        } else if (mat == Id(lbl_803650D4)) {
-            name = lbl_803650E0;
-            vol = F(F32, F(GP(char), s, 0x34c), 0x8c);
-        } else if (mat == Id(lbl_80351BB0)) {
-            name = lbl_803650F8;
-            rumble = false;
-            vol = F(F32, F(GP(char), s, 0x34c), 0x90);
-        }
-        cfg = F(GP(char), s, 0x34c);
-        S32 size = 'C';
-        if (!OLe(vol, F(F32, cfg, 0x4c)))
-            size = 'B';
-        if (!OLe(vol, F(F32, cfg, 0x50)))
-            size = 'A';
-        PORT_TEMP0(char, buf[100]);
-        fn_8018E650(buf, lbl_8036510C, name, size);
-        fn_80167D8C(s, buf, vol * str, 0x5000);
-    }
-    if (!rumble)
-        return;
-    fn_80106D1C(Pad(s), 8, 0.0f);
-    char* pad = Pad(s);
-    char* fx = (char*)::operator new(0x14);
-    float m = 5.0f;
-    if (!OGe(str, 5.0f))
-        m = str;
-    float ax = n->x * m, az = n->z * m, ay = n->y * m;
-    F(F32, fx, 0) = 0.125f;
-    F(GP(char), fx, 4) = lbl_8036E748;
-    F(F32, fx, 8) = ax * -0.1f;
-    F(F32, fx, 0x10) = az * -0.1f;
-    F(F32, fx, 0xc) = ay * -0.1f;
-    fn_80106BA0(pad, 8, fx, 1.0f, 0.0f);
-}
 // ppcdiff-run: PPC_RETSEQ=fn_801CE3A8=100/201/202/203/204/205/206/207/208 PPC_RET=fn_802ABEEC=0 PPC_ARGS=a1=0x92500000,a2=100,a4=0x92580000 PPC_POKE=a1+0=0x92600000,a1+0x34c=0x92610000,0x92600080=0x92620000,0x926060fc=0,0x80404F64=0x92700000,0x92610004=0,0x92610048=0x41200000,0x9261004c=0x3e99999a,0x92610050=0x3f333333,0x92610054=0x3f000000,0x9261007c=0x3f666666,0x92610080=0x3dcccccd,0x92610084=0x3f000000,0x92610088=0x3dcccccd,0x9261008c=0x3f666666,0x92610090=0x3f000000,a1+0x70=0xc0bfe041,a1+0x74=0xbfac7a7d,a1+0x78=0xc0b41846,a4+0x0=0xbe68a83e,a4+0x4=0xbef2eee0,a4+0x8=0xbe96f92a
 // ppcdiff-run: PPC_RETSEQ=fn_801CE3A8=200/100/202/203/204/205/206/207/208 PPC_RET=fn_802ABEEC=0 PPC_ARGS=a1=0x92500000,a2=100,a4=0x92580000 PPC_POKE=a1+0=0x92600000,a1+0x34c=0x92610000,0x92600080=0x92620000,0x926060fc=0,0x80404F64=0x92700000,0x92610004=0,0x92610048=0x41200000,0x9261004c=0x3e99999a,0x92610050=0x3f333333,0x92610054=0x3dcccccd,0x9261007c=0x3f000000,0x92610080=0x3f000000,0x92610084=0x3dcccccd,0x92610088=0x3f666666,0x9261008c=0x3f666666,0x92610090=0x3f000000,a1+0x70=0x401b9d25,a1+0x74=0xc0955b11,a1+0x78=0x3e16d973,a4+0x0=0xbe08b4d4,a4+0x4=0x3edd7083,a4+0x8=0xbf345818
 // ppcdiff-run: PPC_RETSEQ=fn_801CE3A8=200/201/100/203/204/205/206/207/208 PPC_RET=fn_802ABEEC=0 PPC_ARGS=a1=0x92500000,a2=100,a4=0x92580000 PPC_POKE=a1+0=0x92600000,a1+0x34c=0x92610000,0x92600080=0x92620000,0x926060fc=1,0x80404F64=0x92700000,0x92610004=1,0x92610048=0x41200000,0x9261004c=0x3e99999a,0x92610050=0x3f333333,0x92610054=0x3f666666,0x9261007c=0x3f000000,0x92610080=0x3dcccccd,0x92610084=0x3f000000,0x92610088=0x3f000000,0x9261008c=0x3dcccccd,0x92610090=0x3f000000,a1+0x70=0xc06c867e,a1+0x74=0x407cb708,a1+0x78=0xc0b4222a,a4+0x0=0x3f21c0f2,a4+0x4=0x3ef3da7a,a4+0x8=0x3c903c23
@@ -151,3 +38,102 @@ extern "C" void fn_80167064(char* s, S32 mat, int unused, Vec3f* n)
 // ppcdiff-run: PPC_RETSEQ=fn_801CE3A8=200/201/202/203/100/205/206/207/208 PPC_RET=fn_802ABEEC=0 PPC_ARGS=a1=0x92500000,a2=100,a4=0x92580000 PPC_POKE=a1+0=0x92600000,a1+0x34c=0x92610000,0x92600080=0x92620000,0x926060fc=1,0x80404F64=0x92700000,0x92610004=0,0x92610048=0x41200000,0x9261004c=0x3e99999a,0x92610050=0x3f333333,0x92610054=0x3f000000,0x9261007c=0x3dcccccd,0x92610080=0x3f000000,0x92610084=0x3f000000,0x92610088=0x3f000000,0x9261008c=0x3dcccccd,0x92610090=0x3f666666,a1+0x70=0x409b8d72,a1+0x74=0x40806a6f,a1+0x78=0x405bf603,a4+0x0=0x3f4d3bb6,a4+0x4=0x3f285324,a4+0x8=0xbf2d0d38
 // ppcdiff-run: PPC_RETSEQ=fn_801CE3A8=200/201/202/203/204/100/206/207/208 PPC_RET=fn_802ABEEC=0x5000 PPC_ARGS=a1=0x92500000,a2=100,a4=0x92580000 PPC_POKE=a1+0=0x92600000,a1+0x34c=0x92610000,0x92600080=0x92620000,0x926060fc=0,0x80404F64=0x92700000,0x92610004=1,0x92610048=0x40000000,0x9261004c=0x3e99999a,0x92610050=0x3f333333,0x92610054=0x3dcccccd,0x9261007c=0x3f666666,0x92610080=0x3f000000,0x92610084=0x3f000000,0x92610088=0x3f666666,0x9261008c=0x3dcccccd,0x92610090=0x3f000000,a1+0x70=0xc097b2f9,a1+0x74=0xbffb9086,a1+0x78=0xbf9e12ca,a4+0x0=0xbe7b119a,a4+0x4=0x3ed5c925,a4+0x8=0x3f715628
 // ppcdiff-run: PPC_RETSEQ=fn_801CE3A8=200/201/202/203/204/205/100/207/208 PPC_RET=fn_802ABEEC=0 PPC_ARGS=a1=0x92500000,a2=100,a4=0x92580000 PPC_POKE=a1+0=0x92600000,a1+0x34c=0x92610000,0x92600080=0x92620000,0x926060fc=0,0x80404F64=0x92700000,0x92610004=0,0x92610048=0x41200000,0x9261004c=0x3e99999a,0x92610050=0x3f333333,0x92610054=0x3f666666,0x9261007c=0x3f666666,0x92610080=0x3f000000,0x92610084=0x3f000000,0x92610088=0x3dcccccd,0x9261008c=0x3f666666,0x92610090=0x3dcccccd,a1+0x70=0x3ed70cf8,a1+0x74=0xc021b0b2,a1+0x78=0xc0a83e24,a4+0x0=0x3e287a5e,a4+0x4=0xbf091727,a4+0x8=0x3f13c330
+#include "port/types.h"
+#include "math/vec.h"
+extern "C" char lbl_8036E748[];          // vtable of the rumble kick
+struct Kick {
+    F32 time;
+    GP(char) vt;
+    Vec3f dir;
+    Kick(float t, Vec3f d) : time(t), vt(lbl_8036E748), dir(d) {}
+};
+struct Mode15 { char p0[0xb4]; };
+struct Game {
+    char p0[0x3600];
+    Mode15 mode15[4];
+};
+struct Actor {
+    char p0[0x80];
+    GP(char) model;
+    char p84[0x60fc - 0x84];
+    S32 pad;
+};
+struct Tuning {
+    S32 f0;
+    S32 mute;
+    char p8[0x48 - 8];
+    F32 fullSpeed;
+    F32 medium, loud;
+    F32 volume;
+    char p58[0x7c - 0x58];
+    F32 wood, stone, sand, dirt, wetBeach, slow;
+    int Mute() const { return mute ? 1 : 0; }
+};
+struct FloatRide {
+    GP(Actor) actor;
+    char p4[0x70 - 4];
+    Vec3f vel;
+    char p7c[0x34c - 0x7c];
+    GP(Tuning) tuning;
+    const Vec3f& Vel() const { return vel; }
+};
+extern "C" {
+extern GP(void) lbl_80405780;            // name table
+extern GP(Game) lbl_80404F64;            // game globals
+int fn_801CE3A8(void*, const char*, int);        // name id
+int fn_802ABEEC(char*, int);
+int fn_8018E650(char*, const char*, ...);
+void fn_80167D8C(FloatRide*, const char*, float, int);
+void fn_80106D1C(Mode15*, int, float);
+int fn_80106BA0(Mode15*, int, Kick*, float, float);
+}
+static inline float Min(float a, float b) { if (!(a >= b)) return a; return b; }
+static inline float Abs(float x) { return __builtin_fabs(x); }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+// Float (raft) hits a surface of material `mat` with contact normal n. Strength = |n . velocity| / cfg+0x48 (up to
+// 1). Unless muted (cfg+4) or already playing, the crash sound for the material ("Float_Crash[_Material]" + a size
+// letter A/B/C by loudness thresholds) is started; then, except on "Slow" surfaces, a controller rumble kick along the
+// normal. Feathers and pickups are ignored.
+extern "C" void fn_80167064(FloatRide* s, int mat, int unused, Vec3f* n)
+{
+    if (mat == fn_801CE3A8(lbl_80405780, "Feather", -1) || mat == fn_801CE3A8(lbl_80405780, "pickup", -1)) return;
+    float str = Min(Abs(Dot(*n, s->Vel())) / s->tuning->fullSpeed, 1.0f);
+    int rumble = 1;
+    if (!s->tuning->Mute()) {
+        if (fn_802ABEEC(s->actor->model, 0) == 0x5000) return;
+        const char* name = "Float_Crash";
+        float vol = s->tuning->volume;
+        if (mat == fn_801CE3A8(lbl_80405780, "Wood", -1) || mat == fn_801CE3A8(lbl_80405780, "CamNoCollide", -1)) {
+            name = "Float_Crash_Wood";
+            vol = s->tuning->wood;
+        } else if (mat == fn_801CE3A8(lbl_80405780, "Stone", -1)) {
+            name = "Float_Crash_Stone";
+            vol = s->tuning->stone;
+        } else if (mat == fn_801CE3A8(lbl_80405780, "sand", -1)) {
+            name = "Float_Crash_Sand";
+            vol = s->tuning->sand;
+        } else if (mat == fn_801CE3A8(lbl_80405780, "Dirt", -1)) {
+            name = "Float_Crash_Dirt";
+            vol = s->tuning->dirt;
+        } else if (mat == fn_801CE3A8(lbl_80405780, "wetbeach", -1)) {
+            name = "Float_Crash_WetBeach";
+            vol = s->tuning->wetBeach;
+        } else if (mat == fn_801CE3A8(lbl_80405780, "Slow", -1)) {
+            name = "Float_Crash_Slow";
+            vol = s->tuning->slow;
+            rumble = 0;
+        }
+        int size = 'C';
+        if (!(vol <= s->tuning->medium)) size = 'B';
+        if (!(vol <= s->tuning->loud)) size = 'A';
+        char buf[100];
+        fn_8018E650(buf, "%s%c", name, size);
+        fn_80167D8C(s, buf, vol * str, 0x5000);
+    }
+    if (rumble) {
+        fn_80106D1C(&lbl_80404F64->mode15[s->actor->pad], 8, 0.0f);
+        Mode15* mode = &lbl_80404F64->mode15[s->actor->pad];
+        Kick* k = new Kick(0.125f, *n * Min(str, 5.0f) * -0.1f);
+        fn_80106BA0(mode, 8, k, 1.0f, 0.0f);
+    }
+}

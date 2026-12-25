@@ -4,38 +4,47 @@
 // ppcdiff-run: --sane PPC_POKE=a1+0x90=0,a1+0x94=0,a1+0x98=0,a1+0x9c=0x41200000,a1+0xa0=0,a1+0xa4=0,a1+0xa8=0x41200000,a2+0=0x40a00000,a2+4=0x3f800000,a2+8=0
 // ppcdiff-run: --sane PPC_POKE=a1+0x90=0,a1+0x94=0,a1+0x98=0,a1+0x9c=0x41200000,a1+0xa0=0,a1+0xa4=0,a1+0xa8=0x41200000,a2+0=0x41f00000,a2+4=0x3f800000,a2+8=0
 // ppcdiff-run: --sane PPC_POKE=a1+0x90=0,a1+0x94=0,a1+0x98=0,a1+0x9c=0x41200000,a1+0xa0=0,a1+0xa4=0,a1+0xa8=0xc1200000,a2+0=0x40a00000,a2+4=0x3f800000,a2+8=0
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-float fn_8018CF54(float);                // sqrt
-}
-static inline float Mulf(float a, float b)
+// Hanging bone chain (rope) embedded at +0x410 of the swing trigger; fn_800AEC94 .. fn_800AFFF4 are its members.
+struct Chain {
+    char p0[8];
+    S32 count;               // +0x08 joints
+    char pc[0x38 - 0xc];
+    F32 stiffness;           // +0x38
+    F32 f3c, f40;
+    F32 sag;                 // +0x44
+    char p48[0x5c - 0x48];
+    F32 load;                // +0x5c position of the load, 0..1
+    F32 weight;              // +0x60
+    char p64[0x6c - 0x64];
+    Vec3f vel;               // +0x6c
+    char p78[0x90 - 0x78];
+    Vec3f a, b;              // +0x90, +0x9c ends
+    F32 len;                 // +0xa8
+    F32 yaw;                 // +0xac
+    char pb0[0xb8 - 0xb0];
+    U32 flags;               // +0xb8: 0x80000000 loaded, 0x40000000, 0x20000000
+};
+static inline float Max(float a, float b) { if (a > b) return a; return b; }
+static inline float Min(float a, float b) { if (a < b) return a; return b; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline Vec3f Closest(const Vec3f& a, const Vec3f& b, const Vec3f& p)
 {
-    volatile float r = a * b;
+    Vec3f d = b - a;
+    Vec3f r = a + d.Ref() * (Dot(p - a, d.Ref()) / Dot(d.Ref(), d.Ref()));
     return r;
 }
-// Put a load of weight w on a bone chain (o) at the point p: p is projected on the chain's axis (+0x90 -> +0x9c);
-// the distance of the projection from the start, divided by the chain length +0xa8 and clamped to 0..1, is the load
-// position +0x5c; the sag strength +0x44 is w * 9.8 / (stiffness +0x38 * 0.8333); the weight is kept in +0x60 and
-// flag 0x80000000 of +0xb8 set.
-extern "C" void fn_800AF69C(char* o, Vec3f* p, float w)
+// Put a load of weight w on a bone chain (o) at the point p: p is projected on the chain's axis; the distance of the
+// projection from the start, divided by the chain length and clamped to 0..1, is the load position; the sag strength
+// follows from the weight and the stiffness.
+extern "C" void fn_800AF69C(Chain* o, Vec3f* p, float w)
 {
-    float ax = F(F32, o, 0x90), ay = F(F32, o, 0x94), az = F(F32, o, 0x98);
-    float ex = F(F32, o, 0x9c) - ax, ey = F(F32, o, 0xa0) - ay, ez = F(F32, o, 0xa4) - az;
-    float dx = p->x - ax, dy = p->y - ay, dz = p->z - az;
-    float t = (Mulf(dx, ex) + Mulf(dy, ey) + Mulf(dz, ez)) / (Mulf(ex, ex) + Mulf(ey, ey) + Mulf(ez, ez));
-    float qx = ax + ex * t, qy = ay + ey * t, qz = az + ez * t;
-    float rx = qx - ax, ry = qy - ay, rz = qz - az;
-    float v = fn_8018CF54(Mulf(rx, rx) + Mulf(ry, ry) + Mulf(rz, rz)) / F(F32, o, 0xa8);
-    float c = 0.0f;
-    if (!OLe(v, 0.0f)) c = v;
-    float r = 1.0f;
-    if (!OGe(c, 1.0f)) r = c;
-    float sag = (w * 9.800000190734863f) / (F(F32, o, 0x38) * 0.8333333134651184f);
-    F(F32, o, 0x5c) = r;
-    F(U32, o, 0xb8) = F(U32, o, 0xb8) | 0x80000000u;
-    F(F32, o, 0x60) = w;
-    F(F32, o, 0x44) = sag;
+    Vec3f c = Closest(o->a, o->b, *p);
+    o->load = (c - o->a).Length() / o->len;
+    o->load = Max(o->load, 0.0f);
+    o->load = Min(o->load, 1.0f);
+    o->flags |= 0x80000000;
+    o->weight = w;
+    o->sag = w * 9.8f / (o->stiffness * 0.8333333f);
 }

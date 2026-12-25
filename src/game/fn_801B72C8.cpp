@@ -3,21 +3,25 @@
 // into b.
 extern "C" void fn_801B72C8(F32* a, S32* perm, F32* b, F32* x, int n) {
     int i, j;
-    x[perm[0]] = b[perm[0]];
+    int row;
+    int p = perm[0];
+    float s;
+    x[p] = b[p];
     for (i = 1; i < n; i++) {
-        int pi = perm[i];
-        float s = b[pi];
-        for (j = 0; j < i; j++) s = s - a[pi * n + j] * x[perm[j]];
-        x[pi] = s;
+        p = perm[i];
+        row = p * n;
+        s = b[p];
+        for (j = 0; j < i; j++) s -= a[row + j] * x[perm[j]];
+        x[p] = s;
     }
-    {
-        int pn = perm[n - 1];
-        b[n - 1] = x[pn] / a[pn * n + n - 1];
-    }
-    for (i = n - 2; i >= 0; i--) {
-        int pi = perm[i];
-        float s = 0.0f;
-        for (j = i + 1; j < n; j++) s = a[pi * n + j] * b[j] + s;
-        b[i] = (x[pi] - s) / a[pi * n + i];
+    i = n - 1;
+    p = perm[i];
+    b[i] = x[p] / a[p * n + i];
+    for (i--; i >= 0; i--) {
+        p = perm[i];
+        row = p * n;
+        s = 0.0f;
+        for (j = i + 1; j < n; j++) s += a[row + j] * b[j];
+        b[i] = (x[p] - s) / a[row + i];
     }
 }
