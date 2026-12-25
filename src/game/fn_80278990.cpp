@@ -10,10 +10,10 @@ struct Arr {
     S32 clear;
     void Remove(int i) {
         if (i < 0) i = count - 1;
-        else if (i >= count) return;
+        else { int t2 = i >= count; if (t2) return; }
         {
             S32* d = data + i;
-            int n = count - (i + 1);
+            int t1 = i + 1; int n = count - (t1);
             if (n > 0) memmove(d, d + 1, n * 4);
             count--;
             if (clear) memset(data + count, 0, 4);
@@ -21,12 +21,13 @@ struct Arr {
     }
 };
 struct L { char pad[4]; S32 count; char pad2[0x18 - 8]; Arr a; };
+static inline S32& Inline1(L* l, int i) { return l->a.data[i]; }
 extern "C" void fn_80278990(L* l, int v) {
     if (v) {
         Arr* a = &l->a;
         for (int i = a->count - 1; i >= 0; i--) {
-            if (l->a.data[i] == v) {
-                a->Remove(i);
+            if (Inline1(l, i) == v) {
+                (&l->a)->Remove(i);
                 l->count--;
             }
         }

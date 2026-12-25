@@ -18,13 +18,13 @@ extern "C" void fn_8003C384(char* p, int flags) {
     fn_802D2124(p + 0xbac, 2);
     char* end = p + 0xa10;
     fn_802D2124(end, 2);
-    char* begin = p + 0x53c;
-    if (begin && begin != end) {
+    
+    if ((p + 0x53c) && (p + 0x53c) != end) {
         char* q = end;
         do {
             q -= 0x19c;
             ((Elem*)q)->Destroy(0);
-        } while (begin != q);
+        } while ((p + 0x53c) != q);
     }
     fn_802D2124(p + 0x3a0, 2);
     fn_802D2124(p + 0x204, 2);

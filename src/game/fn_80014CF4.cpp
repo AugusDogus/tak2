@@ -6,8 +6,8 @@ struct Flags {
     U32 v;
     Flags(unsigned x) : v(x) {}
     Flags(const Flags& o) : v(o.v) {}
-    Flags operator|(const Flags& o) const { return Flags(v | o.v); }
-    Flags operator&(const Flags& o) const { return Flags(v & o.v); }
+    Flags operator|(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; }
+    Flags operator&(const Flags& o) const { Flags r(*this); r.v &= o.v; return r; }
 };
 struct Effect {
     char pad[0x30];
@@ -85,12 +85,16 @@ extern "C" void fn_80014CF4(char* a, void* b) {
     int attach = fn_802AB650(a, b);
     int flag = fn_802AB650(a, b);
     float t = fn_802AB6B8(a, b);
-    Vec3f q = *pp;
-    Effect* fx = fn_80099BA8(::operator new(0x648), name, &q);
+    Effect* fx;
+    {
+        Vec3f q = *pp;
+        fx = fn_80099BA8(::operator new(0x648), name, &q);
+    }
     if (fx) {
         fn_8009A874(fx, flag ? 1 : 0);
         fx->Start();
-        F(Flags, fx, 0x37c) = (lbl_80405BF0 | lbl_80405BE4) & Flags(0x04000012);
+        Flags mask(0x04000012);
+        F(Flags, fx, 0x37c) = (lbl_80405BF0 | lbl_80405BE4) & mask;
         fn_8020B34C(fx);
         if (attach) F(GP(void), fx, 0x5cc) = F(GP(void), a, 0xc8);
         if (t > lbl_803466C4[0]) fn_8009C0C4(fx, t);

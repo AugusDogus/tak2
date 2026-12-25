@@ -26,8 +26,12 @@ extern "C" void fn_80010924(char* a, void* b) {
         Rec* rec;
         fn_80207CA4(id, &rec, 0, 0, 0, 0, 0, 0);
         switch (rec->info->kind) {
+        // The compiled test tree shows that more kinds than 0x27 and 0x2d..0x34 are listed here
+        // and that the last run has a gap. Which ones is not recoverable: they equal the default.
+        case 0x1e: case 0x1f:
         case 0x27:
-        case 0x2d: case 0x2e: case 0x2f: case 0x30: case 0x31: case 0x32: case 0x33: case 0x34:
+        case 0x2d: case 0x2e: case 0x30: case 0x31: case 0x32: case 0x33: case 0x34:
+        case 0x62:
         default:
             r = 1;
             break;

@@ -30,67 +30,65 @@ void fn_800939A8(char*, int);
 void** fn_800939CC(char*, int);
 int fn_8023B958(void*, const char*, unsigned char*);   // bone lookup
 }
-static inline bool Is(const char* a, const char* b) { return fn_80190C20(a, b) == 0; }
 // Creature object initialisation: cleared state and the creature's kind (o+0x77c) from its model name (o+0x1b8:
 // dart shooter 9, monkey / catapult / squirrel 1, pinz / needlz 15, phoenix / trap / boar / guardians 13, plantmini
 // and gremlin* 8, powercannon 5, tenticlecannon* 26, pitmonster* 27); gremlinswim* and powercannon also register a
 // handler (fn_800939A8 / fn_800939CC) and set o+0x784. The "handleft" bone index goes to o+0x7bc.
 // typed fields of the pickup: stores to them do not alias the small-data globals, so their loads move up as in the original
-struct Pickup { char p0[0x10]; U32 flags; char p14[0x5cc - 0x14]; GP(char) target; char p5d0[0x780 - 0x5d0]; S32 w780, w784, w788, w78c, w790; Vec3f vel; S32 w7a0; };
+struct Pickup { char p0[0x10]; U32 flags; char p14[0x1b8 - 0x14]; char name[0x40]; char p1f8[0x5cc - 0x1f8]; GP(char) target; char p5d0[0x780 - 0x5d0]; S32 w780, w784, w788, w78c, w790; Vec3f vel; S32 w7a0; };
 extern "C" S32 fn_80092DFC(char* o)
 {
     if (!fn_801E4564(o))
         return 0;
     Pickup* pk = (Pickup*)o;
+    pk->flags |= lbl_80405BD8;
     pk->target = lbl_80404F64 + 0x20;
-    pk->flags = pk->flags | lbl_80405BD8;
     pk->w790 = 0;
     pk->w780 = 0;
     pk->w784 = 0;
     pk->vel.Set(0.0f, 0.0f, 0.0f);
     pk->w7a0 = 0;
-    const char* name = o + 0x1b8;
-    if (Is(name, lbl_80355AD8) || Is(name, lbl_80355AE8))
+    if (fn_80190C20(pk->name, lbl_80355AD8) == 0 || fn_80190C20(pk->name, lbl_80355AE8) == 0)
         F(S32, o, 0x77c) = 9;
-    if (Is(name, lbl_80355AF4))
+    if (fn_80190C20(pk->name, lbl_80355AF4) == 0)
         F(S32, o, 0x77c) = 1;
-    if (Is(name, lbl_80352718)) {
+    if (fn_80190C20(pk->name, lbl_80352718) == 0) {
         F(S32, o, 0x77c) = 0xf;
-    } else if (Is(name, lbl_80352710)) {
+    } else if (fn_80190C20(pk->name, lbl_80352710) == 0) {
         F(S32, o, 0x77c) = 0xf;
-    } else if (Is(name, lbl_80353070)) {
+    } else if (fn_80190C20(pk->name, lbl_80353070) == 0) {
         F(S32, o, 0x77c) = 0xd;
-    } else if (Is(name, lbl_80355AFC)) {
+    } else if (fn_80190C20(pk->name, lbl_80355AFC) == 0) {
         F(S32, o, 0x77c) = 8;
-    } else if (Is(name, lbl_80355B08)) {
+    } else if (fn_80190C20(pk->name, lbl_80355B08) == 0) {
         F(S32, o, 0x77c) = 0xd;
-    } else if (Is(name, lbl_80353B38)) {
+    } else if (fn_80190C20(pk->name, lbl_80353B38) == 0) {
         F(S32, o, 0x77c) = 1;
-    } else if (Is(name, lbl_803526D4)) {
+    } else if (fn_80190C20(pk->name, lbl_803526D4) == 0) {
         F(S32, o, 0x77c) = 0xd;
-    } else if (Is(name, lbl_80352D18)) {
+    } else if (fn_80190C20(pk->name, lbl_80352D18) == 0) {
         F(S32, o, 0x77c) = 0xd;
-    } else if (Is(name, lbl_80355B10)) {
+    } else if (fn_80190C20(pk->name, lbl_80355B10) == 0) {
         F(S32, o, 0x77c) = 0xd;
-    } else if (fn_80190EDC(name, lbl_80355B20, 0xb) == 0) {
+    } else if (fn_80190EDC(pk->name, lbl_80355B20, 0xb) == 0) {
         F(S32, o, 0x77c) = 8;
         fn_800939A8(o, 8);
         fn_800939CC(o, 8);
         F(S32, o, 0x784) = 1;
-    } else if (Is(name, lbl_80355B2C)) {
+    } else if (fn_80190C20(pk->name, lbl_80355B2C) == 0) {
         F(S32, o, 0x77c) = 5;
         fn_800939A8(o, 0x3b);
         fn_800939CC(o, 0x3b);
         F(S32, o, 0x784) = 0;
-    } else if (fn_80190EDC(name, lbl_80355B38, 7) == 0) {
+    } else if (fn_80190EDC(pk->name, lbl_80355B38, 7) == 0) {
         F(S32, o, 0x784) = 0;
         F(S32, o, 0x77c) = 8;
-    } else if (fn_80190EDC(name, lbl_80355B40, 0xe) == 0) {
+    } else if (fn_80190EDC(pk->name, lbl_80355B40, 0xe) == 0) {
         F(S32, o, 0x77c) = 0x1a;
-    } else if (fn_80190EDC(name, lbl_80355B50, 0xa) == 0) {
+    } else if (fn_80190EDC(pk->name, lbl_80355B50, 0xa) == 0) {
         F(S32, o, 0x77c) = 0x1b;
     }
-    if (Is(name, lbl_80351D98))
+    if (fn_80190C20(pk->name, lbl_80351D98) == 0)
         F(S32, o, 0x77c) = 1;
     F(S32, o, 0x7ac) = 0;
     fn_8023B958(o, lbl_80350028, (unsigned char*)(o + 0x7bc));

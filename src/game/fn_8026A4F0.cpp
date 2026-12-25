@@ -21,7 +21,7 @@ extern "C" void fn_8026A4F0(void)
                     off += 4;
                 } while (--cnt);
             }
-            char* c = PORT_F(char*, g, 8);
+            int t1 = 8; char* c = PORT_F(char*, g, t1);
             if (c) {
                 char* a = PORT_F(char*, c, 0);
                 if (a) delete a;

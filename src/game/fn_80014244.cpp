@@ -11,11 +11,17 @@ struct Rot {                             // object +0x40 rotation matrix
     F32 m[9];
     Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); }
 };
+// Cross product as cofactors. The value-returning getters and the negated middle term are what
+// the original has: they decide the store addressing and the order of the products.
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b) {
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+}
 static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) {
     Vec3f r;
-    r.x = a.y * b.z - a.z * b.y;
-    r.y = a.z * b.x - a.x * b.z;
-    r.z = a.x * b.y - a.y * b.x;
+    SetCross(r, a, b);
     return r;
 }
 
@@ -28,15 +34,13 @@ extern "C" void fn_80014244(char* a, void* b) {
     float w = fn_802AB6B8(a, b);
     float t = fn_802AB6B8(a, b);
     Vec3f up(0.0f, 1.0f, 0.0f);
-    Vec3f* pu = &up;
     Vec3f pos = F(Vec3f, o, 0x34);
     Vec3f fwd = ((Rot*)(o + 0x40))->Fwd();
     Vec3f* pf = &fwd;
     pf->y = 0.0f;
     fwd.Normalize();
-    Vec3f side;
-    side = Cross(fwd, *pu);
-    *pf = side * w * (float)n;
+    Vec3f side = Cross(fwd, up);
+    fwd = side * w * (float)n;
     Vec3f target = pos + fwd;
     fn_80093A50(self, &target, 1, t);
 }

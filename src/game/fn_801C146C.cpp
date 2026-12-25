@@ -1,19 +1,19 @@
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+#include "port/types.h"
+struct Clock { S32 f0, f4, f8, fc; U32 frameMs; S32 f14, f18; F32 f1c, f20, f24, f28, f2c, f30; S32 f34, f38, mode; };
 // Game clock reset: 17 ms frames (mode 3).
-extern "C" void fn_801C146C(char* c)
+extern "C" void fn_801C146C(Clock* c)
 {
     unsigned ms = 17;
-    float f = (float)ms * 0.001f;
-    F(int, c, 0x3c) = 3;
-    F(int, c, 0x18) = 0;
-    F(float, c, 0x28) = f;
-    F(float, c, 0x30) = 0.0f;
-    F(int, c, 0) = 0;
-    F(int, c, 8) = 0;
-    F(unsigned, c, 0x10) = ms;
-    F(int, c, 0x14) = 0;
-    F(float, c, 0x1c) = f;
-    F(float, c, 0x20) = 0.0f;
-    F(float, c, 0x24) = 0.0f;
-    F(float, c, 0x2c) = 0.0f;
+    c->f0 = 0;
+    c->f8 = 0;
+    c->frameMs = ms;
+    c->f14 = 0;
+    c->f18 = 0;
+    c->f1c = (float)c->frameMs * 0.001f;
+    c->f20 = 0.0f;
+    c->f24 = 0.0f;
+    c->f28 = c->f1c;
+    c->f2c = 0.0f;
+    c->f30 = 0.0f;
+    c->mode = 3;
 }

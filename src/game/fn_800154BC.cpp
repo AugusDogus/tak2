@@ -17,7 +17,7 @@ extern F32 lbl_803466E4[], lbl_803466E8[], lbl_803466EC[], lbl_803466F0[];  // 0
 int fn_802AB650(void*, void*);
 void fn_802AB5A4(void*, void*, float);
 float fn_8018C24C(float, float);        // atan2f
-char* fn_8006687C(void*, Vec3f*, Vec3f*);  // target near point
+char* fn_8006687C(void*, Vec3f*, F32*);  // target near point
 }
 static inline float Atan2(float y, float x, float z) {
     if (x == z) {
@@ -32,9 +32,8 @@ static inline float Sane(float a) {
     return a;
 }
 static inline float WrapPi(float a) {
-    float pi = lbl_80406F68;
-    while (a < -pi) a += lbl_80406F6C;
-    while (a > pi) a -= lbl_80406F6C;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
     return a;
 }
 
@@ -46,8 +45,8 @@ extern "C" void fn_800154BC(char* a, void* b) {
     float r = lbl_803466E4[0];
     Vec3f p = F(Vec3f, self, 0x34);
     Vec3f* pp = &p;
-    Vec3f out;
-    char* t = fn_8006687C(lbl_80404F64, pp, &out);
+    F32 dist;
+    char* t = fn_8006687C(lbl_80404F64, pp, &dist);
     if (t) {
         *pp = F(Vec3f, t, 0x34);
         Vec3f d = *pp - F(Vec3f, self, 0x34);

@@ -5,7 +5,8 @@
 struct TypeId { U32 value, mask; };
 extern "C" {
 extern TypeId lbl_803C5D3C[];
-extern GP(char) lbl_80405778;              // object list (head at +0x14)
+struct List;
+extern GP(List) lbl_80405778;              // object list (head at +0x14)
 
 char* fn_802AB650(void*, void*);
 void fn_802AB564(void*, void*, int);
@@ -13,6 +14,12 @@ int fn_80200778(void*, F32*, Vec3f*, F32*);   // trigger reference point
 void fn_80200884(void*, Vec3f*);
 }
 struct ListNode { GP(char) obj; char pad[0x10]; GP(ListNode) next; };
+struct List {
+    char pad[0x14];
+    GP(ListNode) first;
+    ListNode* First() { return first; }
+    ListNode* Next(ListNode* n) { if (n) return n->next; return first; }
+};
 
 // Script: first trigger of type lbl_803C5D3C whose point is within range of object arg0 (or of
 // the caller); if arg0 was given, the trigger is told the caller's position.
@@ -22,7 +29,7 @@ extern "C" void fn_8000E3D8(char* a, void* b) {
     Vec3f p = F(Vec3f, self, 0x34);
     if (o) p = F(Vec3f, o, 0x34);
     char* found = 0;
-    ListNode* n = F(ListNode*, lbl_80405778, 0x14);
+    ListNode* n = lbl_80405778->First();
     while (n) {
         char* t = n->obj;
         if ((F(unsigned, t, 0x0) & lbl_803C5D3C[0].mask) == lbl_803C5D3C[0].value) {
@@ -37,7 +44,7 @@ extern "C" void fn_8000E3D8(char* a, void* b) {
                 }
             }
         }
-        n = n ? n->next : F(ListNode*, lbl_80405778, 0x14);
+        n = lbl_80405778->Next(n);
     }
     fn_802AB564(a, b, (int)found);
 }

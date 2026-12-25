@@ -61,16 +61,15 @@ void fn_801C09A4(const char*, int, float, float);   // play sound
 // Menu "select": play the select sound (except for the locked items of HUD mode 13), and
 // once the repeat delay has run out choose the current item.
 extern "C" void fn_8004246C(Screen* s) {
-    char* m = (char*)s + 0x10;
-    char* cur = fn_8003DB30(m);
+    char* cur = fn_8003DB30(((char*)s + 0x10));
     float step = (float)lbl_803D5268[0] * 0.001f;
-    if (cur && !lbl_80405C38 && (F(int, lbl_80404EDC, 0xac) != 13 || fn_8003DB9C(m, cur) <= 2))
+    if (cur && !lbl_80405C38 && (F(int, lbl_80404EDC, 0xac) != 13 || fn_8003DB9C(((char*)s + 0x10), cur) <= 2))
         fn_801C09A4(lbl_8034CE68, 0, 1.0f, 0.0f);
     if (!(lbl_80405C34 <= 0.0f)) {
         lbl_80405C38 = 1;
         lbl_80405C34 -= step;
     } else {
         lbl_80405C38 = 0;
-        s->Choose(fn_8003DB54(m));
+        s->Choose(fn_8003DB54(((char*)s + 0x10)));
     }
 }

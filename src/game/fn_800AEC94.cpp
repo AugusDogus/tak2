@@ -26,18 +26,21 @@ struct Chain {
     virtual int SetNode(int i, char* node);      // 3
     virtual int Attach(char* model, char* arg);  // 4
 };
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
+struct IkChain : Chain {
+    F32 f38, f3c, f40, f44, f48, f4c, f50, f54, f58, f5c, f60, f64, f68, f6c, f70, f74, f78;
+    char p7c[0xb0 - 0x7c];
+    F32 fb0, fb4;
+    U32 b31 : 1, b30 : 1, b29 : 1, rest : 29;
+    F32 fbc;
+    S32 fc0;
+    void Scale(float a) { f38 = a * 1.2f; } void Set31(int v) { b31 = v; } void Set30(int v) { b30 = v; } void Set29(int v) { b29 = v; }
+};
 // Set up a bone chain (o) on a model from the numbered nodes "<name>1", "<name>2", ...: the nodes are counted
 // (at most as many as the digits left in a 16-character name allow), storage is allocated, each node registered,
 // the chain attached (arg defaults to model + 0x10) and the tuning reset to its defaults. Returns 1, or the result
 // of the failure virtual when any step fails.
-extern "C" int fn_800AEC94(Chain* o, char* model, char* name, char* arg)
+extern "C" int fn_800AEC94(IkChain* o, char* model, char* name, char* arg)
 {
-    char* s = (char*)o;
     char buf[0x18];
     PORT_TEMP0(GP(char), node);
     if (fn_8023E828(o, name) == 0) return o->Fail();
@@ -65,24 +68,6 @@ extern "C" int fn_800AEC94(Chain* o, char* model, char* name, char* arg)
     }
     if (arg == 0) arg = model + 0x10;
     if (o->Attach(model, arg) == 0) return o->Fail();
-    F(U32, s, 0xb8) = F(U32, s, 0xb8) & 0x1fffffff;
-    F(F32, s, 0x38) = Mulf(3.0f, 1.2f);
-    F(F32, s, 0x3c) = 0.25f;
-    F(F32, s, 0x40) = 0.6f;
-    F(F32, s, 0x48) = 300.0f;
-    F(F32, s, 0x4c) = 0.94f;
-    F(F32, s, 0x50) = 0.1f;
-    F(F32, s, 0x60) = 0.0f;
-    F(F32, s, 0xbc) = 0.0f;
-    F(S32, s, 0xc0) = 0;
-    F(F32, s, 0x68) = 0.0f;
-    F(F32, s, 0x64) = 0.0f;
-    F(F32, s, 0x70) = 0.0f;
-    F(F32, s, 0x6c) = 0.0f;
-    F(F32, s, 0xb4) = 0.0f;
-    F(F32, s, 0xb0) = 0.0f;
-    F(F32, s, 0x74) = 0.0f;
-    F(F32, s, 0x78) = 0.0f;
-    F(F32, s, 0x54) = 0.0f;
+    o->Scale(3.0f); o->f3c = 0.25f; o->f40 = 0.6f; o->f48 = 300.0f; o->f4c = 0.94f; o->f50 = 0.1f; o->fbc = 0.0f; o->fc0 = 0; o->f68 = 0.0f; o->f64 = 0.0f; o->f70 = 0.0f; o->f6c = 0.0f; o->fb4 = 0.0f; o->fb0 = 0.0f; o->f74 = 0.0f; o->f78 = 0.0f; o->f54 = 0.0f; o->f60 = 0.0f; o->Set31(0); o->Set30(0); o->Set29(0); 
     return 1;
 }

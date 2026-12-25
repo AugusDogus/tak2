@@ -193,7 +193,7 @@ extern "C" void fn_802CEC54(W* w, float a, float b, float c, float d)
     Ob* n = fn_802CC668(p - 0x5590);
     if (n) do {
         if (n == ((P*)w)->cur)
-            fn_802D32EC((char*)n + 0x18, *(F32*)(p - 0x5564), *(F32*)(p - 0x5560), *(F32*)(p - 0x555c), *(F32*)(p - 0x5558));
+            fn_802D32EC((char*)n + 0x18, *(F32*)((&((char*)w)[0x10000]) - 0x5564), *(F32*)((&((char*)w)[0x10000]) - 0x5560), *(F32*)((&((char*)w)[0x10000]) - 0x555c), *(F32*)((&((char*)w)[0x10000]) - 0x5558));
         n = n->Next();
     } while (n);
     w->A();

@@ -1,6 +1,6 @@
 #include "port/types.h"
 #include "math/vec.h"
-struct Mtx44 { F32 m[16]; };
+struct Mtx44 { F32 m[16]; void SetPos(const Vec3f& v) { m[12] = v.x; m[13] = v.y; m[14] = v.z; } };
 extern "C" {
 extern char lbl_803D55F4[];
 extern char lbl_803D53E4[];
@@ -33,12 +33,6 @@ extern "C" void fn_80089250(void)
     float ai = fn_801E1E30(lbl_803D55F4, lbl_80355364, lbl_803552A0);
     float amin = fn_801E1E30(lbl_803D55F4, lbl_80355370, lbl_803552A0);
     float amax = fn_801E1E30(lbl_803D55F4, lbl_8035537C, lbl_803552A0);
-    Vec3f up(0.0f, 0.0f, 1.0f);
-    Vec3f zero(0.0f, 0.0f, 0.0f);
-    Mtx44* M = (Mtx44*)(c + 0x10);
-    M->m[12] = zero.x;
-    M->m[13] = zero.y;
-    M->m[14] = zero.z;
-    Vec3f p = Xform(up * len, *M);
+    Vec3f zero, up; up.Set(0.0f, 0.0f, 1.0f); zero.Set(0.0f, 0.0f, 0.0f); Mtx44* M = (Mtx44*)(c + 0x10); M->SetPos(zero); Vec3f p = Xform(up * len, *M);
     fn_80288AD0(&p, 0, 0, 0, str, a0, ai, amin, amax, damp, life);
 }

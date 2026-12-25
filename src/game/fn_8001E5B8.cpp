@@ -27,7 +27,6 @@ int fn_801CDEFC(S32*, int, int);              // random int in [lo, hi]
 // the caller, and push a random one.
 extern "C" void fn_8001E5B8(char* a, void* b) {
     Vec3f r(lbl_803469EC[0], lbl_803469EC[0], lbl_803469EC[0]);
-    Vec3f* pr = &r;
     int pad;
     int own;
     char* name = fn_802AB73C(a, b, &own);
@@ -54,7 +53,8 @@ extern "C" void fn_8001E5B8(char* a, void* b) {
         for (i = bi + 1; i < n; i++) pts[i - 1] = pts[i];
         n--;
     }
-    *pr = pts[fn_801CDEFC(&lbl_80405F88, 0, n - 1)];
+    Vec3f* pr = &r;
+    r = pts[fn_801CDEFC(&lbl_80405F88, 0, n - 1)];
     if (own && name) delete[] name;
     fn_802AB5A4(a, b, r.x);
     fn_802AB5A4(a, b, pr->y);

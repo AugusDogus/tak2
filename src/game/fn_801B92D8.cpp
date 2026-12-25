@@ -1,28 +1,28 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_ARGS=a2=0
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+#include "port/types.h"
+struct File { S32 flags, f4, size; GP(void) buf; S32 off, busy, f18, err; char pad20[8]; char info[0x2c]; GP(File) self; S32 f58, len; char pad60[0xc]; S32 f6c; };
 extern "C" {
 extern S32 lbl_80405624;
-char* fn_801B9AC8(); int DVDConvertPathToEntrynum(const char*); int fn_8019E38C(int, void*);
+File* fn_801B9AC8(); int DVDConvertPathToEntrynum(const char*); int fn_8019E38C(int, void*);
 void fn_801B8EDC(const char*); void fn_801B9B48(void*);
 }
-extern "C" int fn_801B92D8(const char* path, GP(char)* out, int flags) {
+extern "C" int fn_801B92D8(const char* path, GP(File)* out, int flags) {
     lbl_80405624 = 0;
     *out = 0;
-    char* e = fn_801B9AC8();
+    File* e = fn_801B9AC8();
     if (out) {
-        int neg = -1;
-        F(int, e, 0) = flags;
-        F(int, e, 4) = 0;
-        F(int, e, 0x14) = 0;
-        F(int, e, 0x18) = 0;
-        F(int, e, 0x6c) = neg;
-        int ok = 0;
+        e->f4 = 0;
+        e->busy = 0;
+        e->f18 = 0;
+        e->flags = flags;
+        e->f6c = -1;
         int n = DVDConvertPathToEntrynum(path);
-        if (n != -1) { if (fn_8019E38C(n, e + 0x28)) ok = 1; }
+        int ok;
+        if (n != -1 && fn_8019E38C(n, e->info)) ok = 1;
+        else ok = 0;
         if (ok) {
-            F(int, e, 8) = F(int, e, 0x5c);
-            F(char*, e, 0x54) = e;
+            e->self = e;
+            e->size = e->len;
             *out = e;
             fn_801B8EDC(path);
             return 1;

@@ -21,18 +21,16 @@ extern "C" void fn_8023C8D4(O* o) {
         float dx = o->ff4 - o->fe8;
         float dy = o->ff8 - o->fec;
         float dz = o->ffc - o->ff0;
-        float m = fabsf(dy);
-        if (fabsf(dx) > fabsf(dy)) m = fabsf(dx);
-        float n = m;
-        if (!(m > fabsf(dz))) n = fabsf(dz);
+        float m; if (fabsf(dx) > fabsf(dy)) m = fabsf(dx); else m = fabsf(dy);
+        float n; if (m > fabsf(dz)) n = m; else n = fabsf(dz);
         float lim = o->f104;
         if (!(n > lim)) {
             fn_8023C9FC(o);
         } else {
             float s = lim / n;
-            o->ff0 = dz * s + o->ff0;
+            
             o->fe8 = dx * s + o->fe8;
-            o->fec = dy * s + o->fec;
+            o->fec = dy * s + o->fec; o->ff0 = dz * s + o->ff0;
         }
     }
     if (o->i0d0 == 0) {

@@ -3,18 +3,21 @@ extern "C" {
 extern char lbl_8037A684[];
 void fn_801C1B80(void*, const char*, ...);   // info
 }
-struct Ring { GP(S32) data; S32 count; };
+struct Ring { GP(GP(char)) data; S32 count; };   // ring of context names
 struct RingRef {
     GP(Ring) r;
     S32 owns;
-    int Get(int i) const {
-        int n = r->count;
+    GP(char)& Get(int i) const {
+        Ring* q = r;
+        int n = q->count;
         while (i < 0) i += n;
-        while (i >= n) i -= n;
-        return r->data[i];
+        if (n <= i) {
+            do i -= n; while (i >= n);
+        }
+        return q->data[i];
     }
 };
-struct Mgr { S32 cur; S32 on; RingRef ring; S32 sel; };
+struct Mgr { S32 cur; S32 on; RingRef ring; GP(char) sel; };
 // Select the default element.
 extern "C" int fn_801C3698(Mgr* o)
 {

@@ -32,7 +32,7 @@ extern "C" void fn_8001E840(char* a, void* b) {
         if ((F(unsigned, o, 0) & lbl_803C5E5C[0].mask) == lbl_803C5E5C[0].value && F(int, o, 0x1fc) == 0x5c)
             found[n++] = o;
         if (it) it = it->next;
-        else it = F(ListNode*, L, 0x2c);
+        else it = F(ListNode*, lbl_80405778, 0x2c);
     }
     char* r = 0;
     if (n) r = found[fn_8020CAE0(n)];

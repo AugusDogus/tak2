@@ -31,27 +31,7 @@ int fn_8013D230(void*);
 }
 
 static inline bool IsType(char* o, TypeId* t) { return (F(unsigned, o, 0x0) & t->mask) == t->value; }
-struct Mover {
-    char pad[0x30];
-    virtual void Halt_pad0();
-    virtual void Halt_pad1();
-    virtual void Halt_pad2();
-    virtual void Halt_pad3();
-    virtual void Halt_pad4();
-    virtual void Halt_pad5();
-    virtual void Halt_pad6();
-    virtual void Halt_pad7();
-    virtual void Halt_pad8();
-    virtual void Halt_pad9();
-    virtual void Halt_pad10();
-    virtual void Halt_pad11();
-    virtual void Halt_pad12();
-    virtual void Halt_pad13();
-    virtual void Halt_pad14();
-    virtual void Halt_pad15();
-    virtual void Halt_pad16();
-    virtual void Halt();
-};
+struct Items { GP(char) v[24]; char* Get(int i) { return v[i]; } };
 struct MoverB {
     char pad[0x30];
     virtual void Halt_pad0(); virtual void Halt_pad1(); virtual void Halt_pad2(); virtual void Halt_pad3();
@@ -72,41 +52,35 @@ extern "C" void fn_80019DC4(char* a, void* b) {
     char* t = fn_801D5FBC(a, b, 1);
     char* x = fn_801D5FBC(a, b, 0);
     if (F(int, p, 0x32c) == 0xb) {
-        GP(char)* arr = (GP(char)*)(p + 0x40c);
-        if (fn_8013D230(arr[F(int, p, 0x32c)]) == 1) {
-            if (F(unsigned, F(char*, arr[F(int, p, 0x32c)], 0x638), 0x134) & 8) {
-                if (F(char*, p, 0x6364) == t) goto yes;
-                if (p != t) goto no;
-                goto yes;
-            }
-            if (p == t) goto yes;
-            if (F(char*, p, 0x6364) == t && IsType(t, lbl_803C5D1C)) {
+        Items* it = (Items*)(p + 0x40c);
+        if (fn_8013D230(it->Get(F(int, p, 0x32c))) == 1) {
+            if (F(unsigned, F(char*, it->Get(F(int, p, 0x32c)), 0x638), 0x134) & 8) {
+                if (F(char*, p, 0x6364) == t || p == t) {
+                    fn_802AB564(a, b, 1);
+                    return;
+                }
+            } else if (p == t) {
+                fn_802AB564(a, b, 1);
+                return;
+            } else if (F(char*, p, 0x6364) == t && IsType(t, lbl_803C5D1C)) {
                 Vec3f zero(lbl_803467D8[0], lbl_803467D8[0], lbl_803467D8[0]);
                 if (IsType(t, lbl_803C5D4C)) {
                     F(Vec3f, t, 0x64) = zero;
                     ((MoverB*)t)->Stop();
                     ((MoverB*)t)->Halt();
-                    F(unsigned, F(char*, arr[F(int, p, 0x32c)], 0x638), 0x134) &= ~0x10;
+                    F(unsigned, F(char*, it->Get(F(int, p, 0x32c)), 0x638), 0x134) &= ~0x10;
                 }
             }
         }
     }
-    if (p != t) goto no;
-    {
-        float deg = lbl_80406F88;
-        float d = F(float, x, 0x2a4) + deg * lbl_803467DC[0] - F(float, p, 0x36c);
+    if (p == t) {
+        float d = F(float, x, 0x2a4) + lbl_80406F88 * lbl_803467DC[0] - F(float, p, 0x36c);
         if (d > lbl_803467E0[0] || !(d >= lbl_803467E4[0])) d = lbl_803467D8[0];
-        float pi = lbl_80406F68;
-        while (d < -pi) d += lbl_80406F6C;
-        while (d > pi) d -= lbl_80406F6C;
-        if (fabsf(d) <= deg * lbl_803467E8[0]) goto no2;
+        while (d < -lbl_80406F68) d += lbl_80406F6C;
+        while (d > lbl_80406F68) d -= lbl_80406F6C;
+        if (!(fabsf(d) <= lbl_80406F88 * lbl_803467E8[0])) fn_802AB564(a, b, 1);
+        else fn_802AB564(a, b, 0);
+    } else {
+        fn_802AB564(a, b, 0);
     }
-yes:
-    fn_802AB564(a, b, 1);
-    return;
-no2:
-    fn_802AB564(a, b, 0);
-    return;
-no:
-    fn_802AB564(a, b, 0);
 }

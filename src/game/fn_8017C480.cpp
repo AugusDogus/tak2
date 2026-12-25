@@ -32,8 +32,8 @@ static inline void Approach(F32* p, float z, float d) {
 // (fn_80066AC8) and start move 0x6700.
 // ppcdiff-coverage: the 7 uncovered instructions are the v < z branch of Approach, dead here (the caller only enters when v > z)
 extern "C" void fn_8017C480(char* o) {
-    if (F(F32, F(GP(char), o, 0), 0x6370) > lbl_803661D0[0]) {
-        Approach(&F(F32, F(GP(char), o, 0), 0x6370), lbl_803661D0[0], lbl_803D5278[0]);
+    int t1 = 0; if (F(F32, F(GP(char), o, t1), 0x6370) > 0.0f) {
+        Approach(&F(F32, F(GP(char), o, 0), 0x6370), 0.0f, lbl_803D5278[0]);
         char* b = F(GP(char), o, 0);
         if (F(F32, b, 0x6370) == lbl_803661D0[0]) {
             VFN(void, (char*, int), b, 0x30, 0x60)(VTHIS(b, 0x30, 0x60), 0);
