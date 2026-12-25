@@ -48,7 +48,7 @@ public:
     virtual float GetNearestDistance(Vec3f p) = 0;                                  // slot 3, distance along the path of the point nearest to p
     // As slot 3, but only knots closer than limit on the given axis (0 x, 1 y, 2 z) are considered.
     virtual float GetNearestDistanceInRange(Vec3f p, float limit, int axis) = 0;    // slot 4
-    virtual float GetDistanceAtPoint(Vec3f p) = 0;                                  // slot 5, squared distance from p to the path
+    virtual float GetDistanceSquaredAt(Vec3f p) = 0;                                // slot 5, squared distance from p to the path
 };
 SIZE_CHECK(Path, 0x18);
 OFFSET_CHECK(Path, measureHeight, 0x10);
@@ -92,7 +92,7 @@ public:
     virtual Vec3f GetTangentAtDistance(float distance);                             // slot 2, 0x8026CF70
     virtual float GetNearestDistance(Vec3f p);                                      // slot 3, 0x8026D014
     virtual float GetNearestDistanceInRange(Vec3f p, float limit, int axis);        // slot 4, 0x8026D28C
-    virtual float GetDistanceAtPoint(Vec3f p);                                      // slot 5, 0x8026D4E4
+    virtual float GetDistanceSquaredAt(Vec3f p);                                    // slot 5, 0x8026D4E4
     virtual void GetSegmentBounds(S32* first, S32* next, float distance);           // slot 6, 0x8026D590
     virtual void DebugDraw();                                                       // slot 7, 0x8026E448
 

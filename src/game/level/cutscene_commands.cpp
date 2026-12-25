@@ -220,7 +220,7 @@ int CutsceneCommand__Read(CutsceneCommand* self, const char* script, const char*
     case kCommand_Actor: if (!CutsceneCommand__ReadActor(self)) return 0; break;
     case kCommand_Instance: if (!CutsceneCommand__ReadInstance(self)) return 0; break;
     case kCommand_Camera: if (!CutsceneCommand__ReadCamera(self)) return 0; break;
-    case kCommand_ParticleEmitter: if (!CutsceneCommand__ReadEmitter(self)) return 0; break;
+    case kCommand_ParticleEmitter: if (!CutsceneCommand__ReadParticleEmitter(self)) return 0; break;
     case kCommand_ParticleEffect: if (!CutsceneCommand__ReadParticleEffect(self)) return 0; break;
     case kCommand_Light: if (!CutsceneCommand__ReadLight(self)) return 0; break;
     case kCommand_Distortion: if (!CutsceneCommand__ReadDistortion(self)) return 0; break;
@@ -429,7 +429,7 @@ extern "C" void CutsceneCommand__JoinCurveToGameCamera(CutsceneCommand* self, Cu
 
 extern "C" {
 // Reads a particle emitter and creates it, switched off. It follows the world matrix of the command.
-int CutsceneCommand__ReadEmitter(CutsceneCommand* self)
+int CutsceneCommand__ReadParticleEmitter(CutsceneCommand* self)
 {
     if (!ReadToken(self, kToken_Name)) return 0;
     self->world.SetIdentity();

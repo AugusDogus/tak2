@@ -289,7 +289,7 @@ extern "C" void CMover__FleeActor_InsidePaths(CMover* self, CActor* from, float 
     }
     Path* side;     // the nearer border
     Path* other;
-    if (((Path*)self->boundPaths[0])->GetDistanceAtPoint(pos) < ((Path*)self->boundPaths[1])->GetDistanceAtPoint(pos)) {
+    if (((Path*)self->boundPaths[0])->GetDistanceSquaredAt(pos) < ((Path*)self->boundPaths[1])->GetDistanceSquaredAt(pos)) {
         side = (Path*)self->boundPaths[0];
         other = (Path*)self->boundPaths[1];
     } else {
@@ -297,12 +297,12 @@ extern "C" void CMover__FleeActor_InsidePaths(CMover* self, CActor* from, float 
         other = (Path*)self->boundPaths[0];
     }
     float t = side->GetNearestDistance(pos);
-    side->GetDistanceAtPoint(pos);
+    side->GetDistanceSquaredAt(pos);
     sidePt = side->EvaluateAtDistance(t);
     sideDir = side->GetTangentAtDistance(t);
     float yaw = Atan2(pos.x - sidePt.x, pos.Ref().z - sidePt.z);
     t = other->GetNearestDistance(sidePt);
-    other->GetDistanceAtPoint(sidePt);
+    other->GetDistanceSquaredAt(sidePt);
     otherPt = other->EvaluateAtDistance(t);
     otherDir = other->GetTangentAtDistance(t);
     float widthSq = LenSq(sidePt - otherPt);
@@ -360,7 +360,7 @@ extern "C" void CMover__FleeActor_InsidePaths(CMover* self, CActor* from, float 
         t = side->GetNearestDistance(fwd);
         sideDir = side->GetTangentAtDistance(t);
         sidePt = side->EvaluateAtDistance(t);
-        if (side->GetDistanceAtPoint(sidePt) < 4.0f) {
+        if (side->GetDistanceSquaredAt(sidePt) < 4.0f) {
             float away = Atan2(pos.x - sidePt.x, pos.Ref().z - sidePt.z);
             Vec3f d = pos - sidePt;
             d.Normalize();
@@ -403,7 +403,7 @@ extern "C" void CMover__ReturnToPath(CMover* self, float speed, int mode, S32* b
     Vec3f pos = self->CActor::pos;
     float t = path->GetNearestDistance(pos);
     Vec3f dir;
-    float ahead = 3.0f - path->GetDistanceAtPoint(pos);
+    float ahead = 3.0f - path->GetDistanceSquaredAt(pos);
     if (ahead < 0.0f) ahead = 0.0f;
     dir = path->GetTangentAtDistance(t);
     float yaw = Yaw(dir);
@@ -414,7 +414,7 @@ extern "C" void CMover__ReturnToPath(CMover* self, float speed, int mode, S32* b
         target = path->EvaluateAtDistance(t + ahead);
         *back = 0;
     }
-    if (path->GetDistanceAtPoint(pos) < 1.0f) {
+    if (path->GetDistanceSquaredAt(pos) < 1.0f) {
         self->distance = t;
         *done = 1;
     } else {

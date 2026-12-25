@@ -162,10 +162,10 @@ int Water__CastSegmentPools(CSplashMgr* self, const Segment* seg, Vec3f* hit, Ve
 float Water__Dropped2(CSplashMgr* self, int pool) { return pool < 0 ? -1.0f : 0.0f; }
 
 // Something that floats and makes wakes in every pool.
-void Water__AddWakeActor(CSplashMgr* self, WaterPoolFloater* floater)
+void Water__AddFloater(CSplashMgr* self, WaterPoolFloater* floater)
 {
     unsigned count = self->pools.Count();
-    for (unsigned i = 0; i < count; i++) WaterPool__AddWakeActor(self->pools.Get(i), floater);
+    for (unsigned i = 0; i < count; i++) WaterPool__AddFloater(self->pools.Get(i), floater);
 }
 
 // Starts a ring at a point of a pool.

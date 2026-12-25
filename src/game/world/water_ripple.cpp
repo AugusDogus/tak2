@@ -61,7 +61,7 @@ void WaterRipple__UpdateMatrix(WaterRipple* self)
     PORT_TEMP0(Mtx44, m);
     m.SetIdentity();
     m.RotateX(kHalfPI);
-    Mtx44 frame = (Water__FindPoolByNumber(gWater, self->pool->id))->instance->mtx;
+    Mtx44 frame = (Water__FindSurfaceByPool(gWater, self->pool->id))->instance->mtx;
     Vec3f origin = frame.Pos();
     Vec3f d = origin - self->pos;
     frame.SetIdentity();
@@ -82,7 +82,7 @@ void WaterRipple__UpdateMatrix(WaterRipple* self)
 void WaterRipple__SetPool(WaterRipple* self, WaterPool* pool)
 {
     self->pool = pool;
-    WaterMesh* mesh = Water__FindPoolByNumber(gWater, pool->id);
+    WaterMesh* mesh = Water__FindSurfaceByPool(gWater, pool->id);
     if (mesh) self->texture = TextureSet__GetTexture(mesh->textures, self->texture);
     WaterRipple__UpdateMatrix(self);
 }

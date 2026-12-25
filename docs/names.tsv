@@ -718,7 +718,7 @@ address	name	origin	evidence
 80034C68	CutsceneCommand__ReadInstance	descriptive	Reader for type 3: a model instance, only tak of the loading screen
 80034D78	CutsceneCommand__ReadCamera	descriptive	Reader for type 4 (Camera), starts from the current view
 80035030	CutsceneCommand__JoinCurveToGameCamera	descriptive	Sets the first or last key of a camera curve to the start pose or the follow camera and makes that segment a straight line
-800356E8	CutsceneCommand__ReadEmitter	descriptive	Reader for type 5 (ParticleEmitter)
+800356E8	CutsceneCommand__ReadParticleEmitter	descriptive	Reader for type 5 (ParticleEmitter)
 80035808	CutsceneCommand__ReadParticleEffect	descriptive	Reader for type 6 (ParticleEffect)
 80035844	CutsceneCommand__ReadLight	descriptive	Reader for type 7 (light): light_type flags and colour
 8003590C	CutsceneCommand__ReadDistortion	descriptive	Reader for type 8 (distortion): grid and two waves
@@ -730,7 +730,7 @@ address	name	origin	evidence
 80035CB0	CutsceneCommand__ReadActorLink	descriptive	Setup of type 'ActorLink'
 80035CD0	CutsceneCommand__Update	descriptive	Updates the parent first, then dispatches on the command type, once per frame
 80035ED8	CutsceneCommand__UpdateActor	descriptive	Update of types 'MainCharacter' and 'EnvironmentalActor'
-800368D8	CutsceneCommand__UpdateObject	descriptive	Update of type 3, a model instance without an actor
+800368D8	CutsceneCommand__UpdateInstance	descriptive	Update of type 3, a model instance without an actor
 80036D00	CutsceneCommand__UpdateCamera	descriptive	Update of type 'Camera'
 80037118	CutsceneCommand__UpdateParticleEmitter	descriptive	Update of type 'ParticleEmitter'
 800372CC	CutsceneCommand__UpdateParticleEffect	descriptive	Update of type 'ParticleEffect'
@@ -1272,7 +1272,7 @@ address	name	origin	evidence
 80064770	CWorld__ctor	descriptive	
 80064F30	CWorld__dtor	descriptive	
 80065968	CWorld__SetSplitScreen	descriptive	Sets the viewports of the two views, side by side, stacked or one full screen, and numViews
-80065ABC	CWorld__Load	descriptive	
+80065ABC	CWorld__Init	descriptive	name of the method in the source; slot 1 of AppState, loads the requested level, 0 on failure
 80066874	CWorld__GetInstance	descriptive	Returns gWorldAlias, the running level
 8006687C	CWorld__FindNearestPlayer	descriptive	Returns the player nearest to a point and stores the distance
 800669A0	CWorld__LoadStartPositions	descriptive	Binds startPos%d and startRot%d to variables and runs the variable file "player" of the level
@@ -1311,10 +1311,10 @@ address	name	origin	evidence
 8006B2F0	CWorld__UpdateMenus	descriptive	Polls the input of the pause menu and drives the title screen states of GameSetup
 8006B484	CWorld__SkipsMenuUpdate	descriptive	returns 0; nonzero would keep CWorld__UpdateMenus from running
 8006B48C	CWorld__DebugProbes	descriptive	Runs the probes switched on by debugRayTest and debugBoxTest
-8006CAD8	CWorld__LoadWeapons	descriptive	Passes CWorld::weapons to the function that registers the weapon table; a step of CWorld_Load
-8006CAFC	CWorld__SelectViewLighting	descriptive	Callback registered in CWorld_Load; finds the view being drawn and applies its light
+8006CAD8	CWorld__LoadWeapons	descriptive	Passes CWorld::weapons to the function that registers the weapon table; a step of CWorld__Init
+8006CAFC	CWorld__SelectViewLighting	descriptive	Callback registered in CWorld__Init; finds the view being drawn and applies its light
 8006CB7C	CWorld__ApplyLighting	descriptive	Applies the WorldLighting of view i unless it is the current one
-8006CBD8	CWorld__AfterSpritesHook	descriptive	empty frame hook for stage 4, set by CWorld__Load
+8006CBD8	CWorld__AfterSpritesHook	descriptive	empty frame hook for stage 4, set by CWorld__Init
 8006CBE0	CWorld__RespawnPlayer	descriptive	Places player i at a door or its last safe place, restores health and juju, resets the cameras, fades in
 8006D18C	CWorld__RespawnPlayers	descriptive	Calls 8006CBE0 for all players, then starts the music
 8006D1E4	CWorld__InitSound	descriptive	Opens the sound bank of the level, the plant sounds and the listeners
@@ -7123,7 +7123,7 @@ address	name	origin	evidence
 8026CF70	SplinePath__GetTangentAtDistance	descriptive, from dbzsagas-decomp (same engine)	
 8026D014	SplinePath__GetNearestDistance	descriptive	virtual slot 3: distance along the path nearest to a point
 8026D28C	SplinePath__GetNearestDistanceInRange	descriptive	virtual slot 4: the same with a limit on one axis
-8026D4E4	SplinePath__GetDistanceAtPoint	descriptive, from dbzsagas-decomp (same engine)	
+8026D4E4	SplinePath__GetDistanceSquaredAt	descriptive	virtual slot 5: returns cachedDistanceSquared, the squared distance from a point to the path
 8026D590	SplinePath__GetSegmentBounds	descriptive, from dbzsagas-decomp (same engine)	
 8026D5E8	SplinePath__GetHeightAboveGround	descriptive	measures once and returns the mean height of the knots above the ground
 8026DCDC	SplinePath__WrapDistance	descriptive	wraps the distance on a closed path, else clamps it
@@ -9095,7 +9095,7 @@ address	name	origin	evidence
 802DC678	Water__dtor	descriptive	Destructor of CWaterMgr (self, flags): deletes all actors, points and surfaces, frees itself with flag 1
 802DC9E8	Water__AddSurface	descriptive, from dbzsagas-decomp (same engine)	
 802DCA4C	Water__FindSurfaceByName	descriptive, from dbzsagas-decomp (same engine)	
-802DCAB0	Water__FindPoolByNumber	descriptive, from dbzsagas-decomp (same engine)	
+802DCAB0	Water__FindSurfaceByPool	descriptive	returns the WaterMesh whose pool is the given number, not a pool; partner of Water__FindSurfaceByName
 802DCADC	Water__LoadSurface	descriptive	Reads the settings file directory/name.var, makes the surface, names its instance and adds it
 802DCB94	Water__AddPoolSurface	descriptive	Fills a WaterSurfaceDef from a WaterPoolDef for one cell of the pool, makes the surface and adds it
 802DD1A8	Water__GetPoolLevel	descriptive	Returns WaterMesh::level of the surface with that pool number, -1 if there is none
@@ -9361,7 +9361,7 @@ address	name	origin	evidence
 802FBDB4	Water__LoadPools	descriptive	loads the effects watere%d and the pools of a level (section 0x610 or files waterp%d)
 802FC0DC	Water__UpdatePools	descriptive	calls the update of every pool with gTime.dt
 802FC184	Water__CastSegmentPools	descriptive	index of the first pool that a segment hits, or -1
-802FC268	Water__AddWakeActor	descriptive	calls WaterPool__AddWakeActor for every pool
+802FC268	Water__AddFloater	descriptive	calls WaterPool__AddFloater for every pool
 802FC2FC	Water__StartRing	descriptive	starts a ring at a point of one pool
 802FC390	Water__SpawnSplash	descriptive	starts splash effect number n in one pool
 802FC418	Water__GetPool	descriptive	pool by index
@@ -9394,7 +9394,7 @@ address	name	origin	evidence
 802FFDD4	WaterPool__GetWakeHeight	descriptive	highest contribution of the live wake points at (x, z); one term of the height sum in fn_802FA9B4
 802FFF0C	WaterPool__GetNoiseHeight	descriptive	product of two noise samples scaled by noiseScale.y; one term of the height sum in fn_802FA9B4
 802FFFB0	WaterPool__AddRipple	descriptive	adds a WaterRipple, at most ten, replacing the one with the least time left
-80300244	WaterPool__AddWakeActor	descriptive, from dbzsagas-decomp (same engine)	
+80300244	WaterPool__AddFloater	descriptive	adds a WaterPoolFloater to WaterPool::floaters
 8030033C	WaterPool__UpdateFloaters	descriptive	every floater in the pool pushes the surface grids and starts wake points
 80300AD8	WaterPoolSurface__LinkQuarter	descriptive	fills around[quarter] and aroundCount[quarter] of a quadtree node
 80300CCC	WaterPoolSurface__SetSpecularTexCoord	descriptive	texture coordinate from the light mirrored about the normal against the eye direction (mapType 2)

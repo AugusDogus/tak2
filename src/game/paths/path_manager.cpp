@@ -279,7 +279,7 @@ Path* PathManager__FindNearestPath(PathManager* self, Vec3f pos, int groupMask)
         if (group && (groupMask & group->mask)) {
             for (PathNode* node = group->paths; node; node = node->next) {
                 if (node->path->disabled == 0) {
-                    float distance = node->path->GetDistanceAtPoint(pos);
+                    float distance = node->path->GetDistanceSquaredAt(pos);
                     if (distance < best) {
                         nearest = node->path;
                         best = distance;

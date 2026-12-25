@@ -5,7 +5,7 @@
 extern "C" {
 char gModelPath[0x64] = "";     // directory of the models, set by CSimple__SetModelPath, may be empty
 
-// Ids of the events, set by CWorld__Load; see game/simple.h.
+// Ids of the events, set by CWorld__Init; see game/simple.h.
 S32 gEventRanIntoWall = 0;
 S32 gEventDestroyed = 0;
 S32 gEventWeaponHit = 0;

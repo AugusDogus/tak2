@@ -58,10 +58,10 @@ public:
 
     PathFollower();                                                         // 0x801FCE74
     virtual ~PathFollower();                                                // slot 0, 0x801FCF3C
-    virtual void ReadSettings(int orFirstPath);                         // slot 1, 0x801FCFD4: reads the level settings
+    virtual void ReadSettings(int orCircuit);                           // slot 1, 0x801FCFD4: reads the level settings
     virtual void StartOnPath(const char* name, F32 initSpeed, F32 targetSpeed, F32 accel, F32 maxG, F32 resetDelay,
         int dropOnGround, int trueGroundTest, int keepOrient, int reverseAtEnd, int faceMovementDirection, int orientYAngleOnly,
-        int boundedWithMate, int calcIn3D, int orFirstPath);                // slot 2, 0x801FD230: starts on a named path
+        int boundedWithMate, int calcIn3D, int orCircuit);                  // slot 2, 0x801FD230: starts on a named path
     virtual int FollowPath(F32 dt);                                   // slot 3, 0x801FE124: one step
     virtual int FollowBackAndForth(F32 dt);                                   // slot 4, 0x801FE1C4: one step with the states
     virtual Vec3f MoveAlongDirection(Vec3f* dir, F32 dt);                     // slot 5, 0x801FE558: moves pos along dir

@@ -73,7 +73,7 @@ WaterMesh* Water__FindSurfaceByName(CWaterMgr* self, const char* name)
 }
 
 // The surface that shows the ripples of a water pool.
-WaterMesh* Water__FindPoolByNumber(CWaterMgr* self, int pool)
+WaterMesh* Water__FindSurfaceByPool(CWaterMgr* self, int pool)
 {
     for (WaterMesh* mesh = self->surfaces.head; mesh; mesh = mesh->next)
         if (pool == mesh->pool) return mesh;
@@ -178,7 +178,7 @@ int Water__AddPoolSurface(CWaterMgr* self, const WaterPoolDef* pool, const char*
 // Current level of the surface that shows a pool, -1 if there is none.
 float Water__GetPoolLevel(CWaterMgr* self, int pool)
 {
-    WaterMesh* mesh = Water__FindPoolByNumber(self, pool);
+    WaterMesh* mesh = Water__FindSurfaceByPool(self, pool);
     float level;
     if (!mesh) level = -1.0f;
     else level = mesh->level;

@@ -96,7 +96,7 @@ int CutsceneCommand__Update(CutsceneCommand* self, float t)
     int ok;
     switch (self->type) {
     case kCommand_Actor: ok = CutsceneCommand__UpdateActor(self, t); break;
-    case kCommand_Instance: ok = CutsceneCommand__UpdateObject(self, t); break;
+    case kCommand_Instance: ok = CutsceneCommand__UpdateInstance(self, t); break;
     case kCommand_Camera: ok = CutsceneCommand__UpdateCamera(self, t); break;
     case kCommand_ParticleEmitter: ok = CutsceneCommand__UpdateParticleEmitter(self, t); break;
     case kCommand_ParticleEffect: ok = CutsceneCommand__UpdateParticleEffect(self, t); break;
@@ -217,7 +217,7 @@ int CutsceneCommand__UpdateActor(CutsceneCommand* self, float t)
 }
 
 // Object: the same for a model without an actor.
-int CutsceneCommand__UpdateObject(CutsceneCommand* self, float t)
+int CutsceneCommand__UpdateInstance(CutsceneCommand* self, float t)
 {
     while (self->nextTime <= t) {
         if (!CutsceneCommand__ReadEventType(self)) return 0;

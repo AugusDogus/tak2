@@ -47,7 +47,7 @@ PathFollower::~PathFollower()
 
 // Reads the settings of the section path_info. The reader ignores the names and returns the values in
 // the order in which they are stored.
-void PathFollower::ReadSettings(int orFirstPath)
+void PathFollower::ReadSettings(int orCircuit)
 {
     PropertyStream__OnRead(&gAttrReader);
     AttribReader_BeginSection(&gAttrReader, "path_info");
@@ -68,15 +68,15 @@ void PathFollower::ReadSettings(int orFirstPath)
         int boundedWithMate = Attr__ReadInt(&gAttrReader, "path_bounded_with_mate", "bounded_with_mate");
         int calcIn3D = Attr__ReadInt(&gAttrReader, "path_calcIn3D", "calcIn3D");
         StartOnPath(name, initSpeed, targetSpeed, accel, maxG, resetDelay, dropOnGround, trueGroundTest, keepOrient, reverseAtEnd,
-            faceMovementDirection, orientYAngleOnly, boundedWithMate, calcIn3D, orFirstPath);
+            faceMovementDirection, orientYAngleOnly, boundedWithMate, calcIn3D, orCircuit);
     }
 }
 
 // Starts on the path with this name. "none" leaves the follower without a path, "random" finds none either. If there is
-// no such path, orFirstPath takes PathManager::circuit. Settings that are kNoSetting or kNoIntSetting stay as they are.
+// no such path, orCircuit takes PathManager::circuit. Settings that are kNoSetting or kNoIntSetting stay as they are.
 void PathFollower::StartOnPath(const char* name, F32 initSpeed, F32 targetSpeed, F32 accel, F32 maxG, F32 resetDelay,
     int dropOnGround, int trueGroundTest, int keepOrient, int reverseAtEnd, int faceMovementDirection, int orientYAngleOnly,
-    int boundedWithMate, int calcIn3D, int orFirstPath)
+    int boundedWithMate, int calcIn3D, int orCircuit)
 {
     path = 0;
     if (!name || !*name) return;
@@ -85,7 +85,7 @@ void PathFollower::StartOnPath(const char* name, F32 initSpeed, F32 targetSpeed,
         Path* found = PathManager__FindPath(GetPathMgr(), name, PathManager::kAllGroups);
         path = found;
         if (found) goto settings;
-        if (orFirstPath) path = GetPathMgr()->circuit;
+        if (orCircuit) path = GetPathMgr()->circuit;
     }
     if (path == 0) {
         CmdCon__PrintNotify(gConsole, "Could not find path \"%s\"\n", name);

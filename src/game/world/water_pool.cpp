@@ -144,7 +144,7 @@ void WaterPool__AddRipple(WaterPool* self, WaterRipple* ripple)
     WaterRipple__SetPool(ripple, self);
 }
 
-void WaterPool__AddWakeActor(WaterPool* self, WaterPoolFloater* floater)
+void WaterPool__AddFloater(WaterPool* self, WaterPoolFloater* floater)
 {
     self->floaters.Add(floater);
 }

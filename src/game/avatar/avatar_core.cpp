@@ -225,7 +225,7 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
     self->topSpeed = 4.0f;
     self->weight = -0.75f;
     AvatarInterface& floater = *self;
-    Water__AddWakeActor(gSplashes, &floater);
+    Water__AddFloater(gSplashes, &floater);
     if (CActor__FindBoneId(self, "thwark", &self->thwarkBone)) CActor__ShowBone(self, self->thwarkBone, 1);
     if (CActor__FindBoneId(self, "snowboard", &self->snowboardBone)) CActor__ShowBone(self, self->snowboardBone, 0);
     if (CActor__FindBoneId(self, "barrel", &self->barrelBone)) CActor__ShowBone(self, self->barrelBone, 0);

@@ -251,7 +251,7 @@ static inline int Equal(const Vec3f& a, const Vec3f& b)
     return equal;
 }
 
-float SplinePath::GetDistanceAtPoint(Vec3f p)
+float SplinePath::GetDistanceSquaredAt(Vec3f p)
 {
     if (!Equal(cachedPoint, p)) GetNearestDistance(p);
     return cachedDistanceSquared;
