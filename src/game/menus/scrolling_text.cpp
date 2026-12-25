@@ -77,7 +77,7 @@ extern "C" void ScrollingText__Dropped2(ScrollingText* self, const char* text)
 
 void ScrollingText::SetFont(Font* font, float height, float spacing) {
     this->font = font;
-    if (!font) this->font = (Font*)DefaultFont__Get();
+    if (!font) this->font = DefaultFont__Get();
     SetLineHeight(height);
     SetSpacing(spacing);
 }

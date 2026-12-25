@@ -3,15 +3,9 @@
 #include "game/functions.h"
 #include "game/menu.h"
 
-// The bits of a float as an integer: a cheap test of its sign and an ordered compare of positive values.
-static inline int Bits(float x) {
-    union { float f; int i; } u;
-    u.f = x;
-    return u.i;
-}
-
+// For values that are not negative.
 static inline float MaxPositive(float a, float b) {
-    if (Bits(a) < Bits(b)) return b;
+    if (FloatBits(a) < FloatBits(b)) return b;
     return a;
 }
 
@@ -61,7 +55,7 @@ float ButtonHint::GetHeight() {
     float textHeight = height;
     if (icon.props.textures) height = icon.props.height;
     if (label.text.GetLength() > 0) textHeight = label.GetTextHeight();
-    if (Bits(height) < Bits(textHeight)) height = textHeight;
+    if (FloatBits(height) < FloatBits(textHeight)) height = textHeight;
     return height;
 }
 
@@ -241,19 +235,19 @@ void ButtonHintBar::UpdateSprites() {
     for (i = 0; i < ButtonHintBar::kHints; i++) {
         size[i].w = hints[i].GetWidth() + 6.0f;
         size[i].h = hints[i].GetHeight();
-        if (Bits(size[i].w) > 0 && Bits(size[i].h) > 0) {
+        if (FloatBits(size[i].w) > 0 && FloatBits(size[i].h) > 0) {
             used++;
             if (!(maxHeight >= size[i].h)) maxHeight = size[i].h;
             total += size[i].w;
         }
     }
-    if (Bits(props.width) == 0) props.width = total;
-    if (Bits(props.height) == 0) props.height = maxHeight;
-    if (Bits(props.width) < Bits(total)) fitX = props.width / total;
-    if (Bits(props.height) < Bits(maxHeight)) fitY = props.height / maxHeight;
+    if (FloatBits(props.width) == 0) props.width = total;
+    if (FloatBits(props.height) == 0) props.height = maxHeight;
+    if (FloatBits(props.width) < FloatBits(total)) fitX = props.width / total;
+    if (FloatBits(props.height) < FloatBits(maxHeight)) fitY = props.height / maxHeight;
     float rest = props.width - total;
     float gap = 0.0f;
-    if (used > 2 && Bits(rest) > 0) gap = rest / (float)(used - 1);
+    if (used > 2 && FloatBits(rest) > 0) gap = rest / (float)(used - 1);
     float y = props.height * 0.5f;
     float x = 0.0f;
     if (used == 2) {
@@ -268,7 +262,7 @@ void ButtonHintBar::UpdateSprites() {
         if (scaleX == 0.0f) scaleX = 1.0f;
         if (scaleY == 0.0f) scaleY = 1.0f;
         if (!stacked) {
-            if (Bits(size[i].w) > 0 && Bits(size[i].h) > 0) {
+            if (FloatBits(size[i].w) > 0 && FloatBits(size[i].h) > 0) {
                 x += size[i].w * 0.5f;
                 hints[i].SetSize(size[i].w, maxHeight);
                 hints[i].SetPos(x * fitX, y * fitY);

@@ -35,7 +35,8 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/scene.h` | `SceneMgr`, `SceneNode`, `RenderStats`, `PooledFrustum`; needs `camera.h` and `gfx.h` |
 | `game/particle.h`, `effect.h` | particles, emitters, forces; sprites, swooshes, tire tracks, decals, ground shadows, napalm |
 | `game/screen_ripples.h`, `impact.h` | the full screen ripple effect; listeners for the impacts of rigid bodies |
-| `game/text.h`, `menu.h`, `main_menu.h` | `MenuItem`, `TextItem`, fonts; menus and the on-screen display; the entries of the main menu |
+| `game/text.h`, `widgets.h` | `MenuItem`, `TextItem`, fonts; window frames, button hints, scroll bars |
+| `game/text_menu.h`, `menu.h`, `main_menu.h` | `EzNode` and the text menus; graphical menus and the on-screen display; the entries of the main menu |
 | `game/sound.h` | `CSoundMgr`, streams, voices, environment sounds, `AvatarVoice` |
 | `game/path.h`, `files.h`, `byte_order.h`, `box.h` | splines and paths; archives, level databases, partitions, level settings; byte swapping; corners and edges of a box |
 | `game/world.h`, `engine.h`, `level.h`, `save.h` | `CWorld`, `CGameMgr`; `Clock`, input, `CEngine`; `LevelInfo`, hints, `CutscenePlayer`; the memory card |
