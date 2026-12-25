@@ -1,9 +1,7 @@
 #ifndef GAME_INLINE_QUERY_AABB_MEMBERS_H
 #define GAME_INLINE_QUERY_AABB_MEMBERS_H
-// The other members of CQueryAabb. Include it behind the functions that use such a query: they call the destructor.
+// The other member of CQueryAabb that the header has inline in the original.
 #include "game/query_aabb.h"
-
-inline CQueryAabb::~CQueryAabb() {}
 
 // The volume in which entities are looked for is the box itself.
 inline int CQueryAabb::GetStageVolume(StageVolume* out)

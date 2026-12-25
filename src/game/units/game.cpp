@@ -4,7 +4,7 @@
 #include "game/app_state.h"
 #include "game/camera_base.h"
 #include "game/text.h"
-#include "game/collision.h"
+#include "game/protagonist.h"
 #include "game/engine.h"
 #include "game/water.h"
 // Those of game/inline/game.h, with the classes that the original has between them
