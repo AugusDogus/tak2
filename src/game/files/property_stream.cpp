@@ -9,6 +9,10 @@
 #define NO_INT 0x7FFFFFFF
 #define NO_FLOAT 3.39e38f
 
+// The same as a constant that no code uses. Its owner is a guess: it lies between those of zlib and of the matrices.
+extern const S32 kMissingInt;
+const S32 kMissingInt = 0x7FFFFFFF;
+
 extern "C" {
 extern S32 sNoVectorReady;            // sNoVector is set
 extern Vec3f sNoVector;          // the vector that stands for no value
