@@ -4,7 +4,8 @@
 // Saves f14 to f31, r14 to r31, lr and cr in a frame of 0xE8 bytes on the current stack, puts the stack pointer in
 // from->frame (0x04), then takes the stack pointer from to->frame and restores the same registers from there.
 // Bug: r14 is stored over the lower half of f31, which therefore comes back changed.
-// Task__Exit jumps to Task__SwitchContext + 0xA8, where the second half begins: it has no context to save.
+// void Task__LoadContext(TaskContext* to)
+// The second half: loads a context without saving the present one, for Task__Exit.
 asm(".section \".text\"\n\
 \t.align 2\n\
 \t.globl Task__SwitchContext\n\
@@ -52,6 +53,8 @@ Task__SwitchContext:\n\
 	mfcr 0\n\
 	stw 0, 0x8(1)\n\
 	stw 1, 0x4(4)\n\
+\t.globl Task__LoadContext\n\
+Task__LoadContext:\n\
 	lwz 1, 0x4(3)\n\
 	lfd 14, 0x10(1)\n\
 	lfd 15, 0x18(1)\n\

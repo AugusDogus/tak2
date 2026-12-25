@@ -14,8 +14,7 @@ List<Task> gFreeTasks(0);           // the free tasks
 List<Task> gEndedTasks(0);          // the tasks that ended in this update; their stacks are still to be freed
 
 extern "C" {
-// Second half of the context switch Task__SwitchContext: loads a context without saving the present one.
-void ResumeContext(TaskContext* to) asm("Task__SwitchContext+168");
+void Task__LoadContext(TaskContext* to);        // second half of Task__SwitchContext, in context_switch.cpp
 
 int Task__InitializePool(int count) {
     Task* task = (Task*)MemAlloc(count * sizeof(Task), 8);
@@ -116,7 +115,7 @@ void Task__Exit() {
     if (task->onExit) task->onExit(task);
     gActiveTasks.Remove(task);
     gEndedTasks.AddHead(task);
-    ResumeContext(&gMainContext);
+    Task__LoadContext(&gMainContext);
 }
 
 static inline int IsSet(int flag) {
