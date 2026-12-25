@@ -239,6 +239,13 @@ struct MenuItemPoint {
     F32 x, y;
 };
 
+// Layer and visibility of a menu item.
+struct MenuItemState {
+    S32 layer, visible;
+};
+
+// The members of MenuItemProps and TextItem in unions were structures in the original: its assignments copy them as a block.
+
 // Image of a menu item. A base of MenuItemProps, whose assignment copies it as a whole.
 struct MenuItemImage {
     TextureSet* textureSet;                 // 0x010, offsets are those in MenuItem
@@ -258,7 +265,7 @@ SIZE_CHECK(MenuItemShadow, 8);
 struct MenuItemProps : MenuItemImage {
     S32 imageHeight;                        // 0x020
     Vec2f pos;                              // 0x024, on the parent
-    F32 width, height;                      // 0x02C, 0: size of the image
+    union { MenuItemPoint size; struct { F32 width, height; }; };       // 0x02C, 0: size of the image
     Vec2f scale;                            // 0x034
     Vec2f pivot;                            // 0x03C, in units of the size
     Vec2f offset;                           // 0x044, added to pos
@@ -267,13 +274,14 @@ struct MenuItemProps : MenuItemImage {
     MenuItemColor treeColor;                // 0x060, multiplies the colours of this item and its children
     MenuItemVertex corners[4];              // 0x070, top left, top right, bottom right, bottom left
     MenuItemPoint clip[4];                  // 0x0F0, corners of the drawn part in the unit square
-    S32 layer;                              // 0x110
-    S32 visible;                            // 0x114
+    union { MenuItemState state; struct { S32 layer, visible; }; };     // 0x110
     MenuItemShadow shadow;                  // 0x118
     Mtx44 matrix;                           // 0x120, on the parent, then on the screen
     S32 unk_160;
 
+#ifndef WHOLE_UNIT       // there the compiler makes it
     MenuItemProps& operator=(const MenuItemProps& o);   // 0x80187BC8
+#endif
 };
 SIZE_CHECK(MenuItemProps, 0x154);
 
@@ -466,18 +474,28 @@ struct TextEffect {
     virtual void Apply(float left, float right, float top, float bottom, int n, TextGlyph* glyphs) = 0;     // slot 1
 };
 
+// The numbers of a TextItem from lineHeight to indent.
+struct TextStyle {
+    F32 lineHeight, spacing, cellWidth, justify, lineGap, wrapWidth, maxWidth, maxHeight, indent;
+};
+
 // Menu item that draws a text (descriptive name; the recovered functions are called CTextItem_* and SphereText__*).
 struct TextItem : MenuItem {
     Font* font;                             // 0x19C
     EzString text;                          // 0x1A0
-    F32 lineHeight;                         // 0x1AC, 0: 32
-    F32 spacing;                            // 0x1B0, between letters, in 1/48 of the line height
-    F32 cellWidth;                          // 0x1B4, 0: proportional
-    F32 justify;                            // 0x1B8, 0 left, 0.5 centre, 1 right
-    F32 lineGap;                            // 0x1BC
-    F32 wrapWidth;                          // 0x1C0, 0: no word wrap
-    F32 maxWidth, maxHeight;                // 0x1C4, larger text is scaled down, 0: no limit
-    F32 indent;                             // 0x1CC, of the first line
+    union {
+        TextStyle style;
+        struct {
+            F32 lineHeight;                 // 0x1AC, 0: 32
+            F32 spacing;                    // 0x1B0, between letters, in 1/48 of the line height
+            F32 cellWidth;                  // 0x1B4, 0: proportional
+            F32 justify;                    // 0x1B8, 0 left, 0.5 centre, 1 right
+            F32 lineGap;                    // 0x1BC
+            F32 wrapWidth;                  // 0x1C0, 0: no word wrap
+            F32 maxWidth, maxHeight;        // 0x1C4, larger text is scaled down, 0: no limit
+            F32 indent;                     // 0x1CC, of the first line
+        };
+    };
     S32 subdivision;                        // 0x1D0, a glyph is subdivision * subdivision quads
     S32 effectEnabled;                      // 0x1D4
     TextGlyphArray glyphs;                  // 0x1D8
@@ -486,7 +504,9 @@ struct TextItem : MenuItem {
     // vtable 0x80388D18
 
     TextItem();                                                 // 0x802D6D08
+#ifndef WHOLE_UNIT       // there the compiler makes it
     TextItem& operator=(const TextItem& o);                     // 0x80181284
+#endif
 
     virtual ~TextItem();                                        // slot 0, 0x802D6D6C
     virtual void Clear();                                       // slot 3, 0x802D7078

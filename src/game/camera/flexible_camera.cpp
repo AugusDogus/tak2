@@ -8,6 +8,7 @@
 #include "game/query.h"
 #include "math/geom.h"
 #include "game/inline/helpers.h"
+#include "game/inline/near_zero.h"
 
 extern "C" {
 PathManager* GetPathManager() asm("GetPathMgr");
@@ -264,13 +265,6 @@ void FCB_SplineBased::Start()
     int groupB = FindGroupMask(paths, buffer);
     int group = FindGroupMask(paths, name);
     PathManager__SetMeasureHeight(paths, 1, groupA | groupB | group);
-}
-
-static inline float Sign(float v)
-{
-    if (IsNearZero(v, kTiny)) return 0.0f;
-    if (v > 0.0f) return 1.0f;
-    return -1.0f;
 }
 
 // The force on each axis is the distance to the goal raised to a power. The velocity is damped per frame, not per second,

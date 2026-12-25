@@ -229,6 +229,10 @@ public:
     S32 slotErrors[3];            // 0x60, zero for a valid slot
     char unk_6C[0x40];
     char fileNames[3][0x40];      // 0xAC
+
+    void MarkSlotInvalid(int slot);             // 0x80181DB4
+    void SetAnyValid(int valid);                // 0x80181DD8
+    void SetSlotError(int slot, int error);     // 0x80181DE0, 0: the slot is valid
 };
 SIZE_CHECK(SaveGame, 0x16C);
 OFFSET_CHECK(SaveGame, records, 0x30);

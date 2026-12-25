@@ -2,6 +2,7 @@
 #define GAME_ENGINE_H
 // The engine object, the application loop, the frame clock, input devices and the profiler.
 #include "port/types.h"
+#include "game/app_state.h"
 #include "game/check.h"
 #include "game/offset.h"
 #include "game/sound.h"
@@ -205,19 +206,6 @@ enum PadAxis {
 
 class InputDevice;
 struct EngineConfig;
-
-// A part of the program that runs until it is done: the title, the memory card check or a level (descriptive name).
-class AppState {
-public:
-    // vtable pointer at 0x00
-
-    AppState() {}
-    virtual ~AppState() {}              // slot 0, 0x80181250
-    virtual int Init() = 0;           // slot 1, 0 if it cannot start
-    virtual int Update() = 0;         // slot 2, one frame, 0 when done
-    virtual int Exit() = 0;           // slot 3, returns the mode for SetMode
-};
-SIZE_CHECK(AppState, 0x4);
 
 // The application: runs one AppState at a time (name from the matched functions).
 class GameApp {

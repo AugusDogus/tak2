@@ -140,7 +140,7 @@ CWorld::~CWorld() {
     CutscenePlayer__Unload(gGame->cutscenePlayer, 0);
     if (gWater) Water__dtor(gWater, 3);
     gWater = 0;
-    if (gSplashes) CSplashMgr__dtor(gSplashes, 3);
+    delete gSplashes;
     gSplashes = 0;
     if (gTireTracks) {
         TireTrackMgr__FreeAllPieces(gTireTracks);

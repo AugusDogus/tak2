@@ -11,7 +11,6 @@
 extern "C" {
 
 Task* Task_Start(void (*run)(), void (*onExit)(Task* task), int id, int priority, int stackSize, int extraSize, U32 flags) asm("Task__Create");
-void SaveGame_SetSlotError(SaveGame* save, int slot, int error) asm("SaveGame__SetSlotError");
 }
 
 static inline InputDevice* GetPlayerPad(int player) {
@@ -164,7 +163,7 @@ void MemoryCardMenu::DeleteGame() {
     }
     SaveGame* save = gGame->saveGame;
     if (!error) {
-        SaveGame_SetSlotError(save, games.games.GetSelectedId() - kGame1, 1);
+        SaveGame__SetSlotError(save, games.games.GetSelectedId() - kGame1, 1);
         error = SaveGame__WriteToCard(gGame->saveGame);
         gGame->saveGame->anyValid = 0;
     }

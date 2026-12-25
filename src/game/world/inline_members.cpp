@@ -13,6 +13,7 @@
 #include "game/water.h"
 #include "game/world.h"
 #include "game/inline/helpers.h"
+#include "game/inline/query_volume.h"
 
 extern "C" {
 extern char PooledObject__vtable[];         // vtable of PooledObject
@@ -60,8 +61,10 @@ extern "C" void UnusedStatusScreen__dtor(UnusedStatusScreen* self, int flags)
 
 // ---- States and texts ----
 
+#ifndef WHOLE_UNIT       // there it is in game/inline/near_zero.h
 // Whether v is within tolerance of 0.
-extern "C" UNIT_INLINE int IsNearZero(float v, float tolerance) { return Abs(v) < tolerance; }
+extern "C" int IsNearZero(float v, float tolerance) { return Abs(v) < tolerance; }
+#endif
 
 #ifndef WHOLE_UNIT
 extern "C" void AppState__dtor(AppState* self, int flags)
@@ -71,18 +74,14 @@ extern "C" void AppState__dtor(AppState* self, int flags)
 }
 #endif
 
-// The numbers of a TextItem from lineHeight to indent, which are copied as a whole.
-struct TextStyle {
-    F32 v[9];
-};
-
+#ifndef WHOLE_UNIT       // there the compiler makes it
 // Copies the pointers to the quads and glyphs too, not what they point to.
-UNIT_INLINE TextItem& TextItem::operator=(const TextItem& o)
+TextItem& TextItem::operator=(const TextItem& o)
 {
     MenuItem::operator=(o);
     font = o.font;
     text = o.text;
-    *(TextStyle*)&lineHeight = *(const TextStyle*)&o.lineHeight;
+    style = o.style;
     subdivision = o.subdivision;
     effectEnabled = o.effectEnabled;
     glyphs = o.glyphs;
@@ -90,6 +89,7 @@ UNIT_INLINE TextItem& TextItem::operator=(const TextItem& o)
     effect = o.effect;
     return *this;
 }
+#endif
 
 // ---- Pooled objects and collision interfaces ----
 
@@ -132,8 +132,9 @@ void* ActorInterface__GetShape(ActorInterface* self) { return self->GetBox(); }
 
 // ---- Water pools ----
 
+#ifndef WHOLE_UNIT       // there the compiler makes it
 // Destructor of CSplashMgr: deletes the effect settings, then the pools.
-extern "C" UNIT_INLINE void CSplashMgr__dtor(CSplashMgr* self, int flags)
+extern "C" void CSplashMgr__dtor(CSplashMgr* self, int flags)
 {
     RingRef<SpriteEffect>& effects = self->effects;
     if (effects.owns) {
@@ -158,64 +159,28 @@ extern "C" UNIT_INLINE void CSplashMgr__dtor(CSplashMgr* self, int flags)
     delete pools.r;
     if (flags & 1) Heap_Delete(self);
 }
+#endif
 
 // ---- Collision queries ----
 
-UNIT_INLINE CQueryObb::~CQueryObb() {}
+#ifndef WHOLE_UNIT       // there they are in game/query.h
+CQueryObb::~CQueryObb() {}
+CQuerySphere::~CQuerySphere() {}
 
-// Matrix that scales by a vector.
-struct ScaleMatrix_InlineMembers : Mtx33 {
-    ScaleMatrix_InlineMembers(const Vec3f& s) { SetDiag(s.x, s.y, s.z); }
-};
-
-// The rectangle around a box; it reaches as far along an axis as the lengths of its three half axes along it.
-static inline int SetRect(StageVolume* out, const ObbShape& box)
-{
-    out->kind = 0;
-    RectXZ& rect = out->rect;
-    float reach = (Abs(box.rot->Col(0)) * ScaleMatrix_InlineMembers(Vec3f(box.Half()))).Ref().Sum();
-    rect.minX = box.pos->x - reach;
-    rect.maxX = box.pos->x + reach;
-    reach = (Abs(box.rot->Col(2)) * ScaleMatrix_InlineMembers(Vec3f(box.Half()))).Ref().Sum();
-    rect.minZ = box.pos->z - reach;
-    rect.maxZ = box.pos->z + reach;
-    return 1;
+extern "C" {
+// As members they would put the vtables into the part.
+int CQueryObb__GetBounds(CQueryObb* self, StageVolume* out) { return SetRect(out, self->box); }
+const char* CQueryObb__GetTypeName(CQueryObb* self) { return "Obb"; }
+int CQuerySphere__GetBounds(CQuerySphere* self, StageVolume* out) { return SetBox(out, self->sphere); }
+const char* CQuerySphere__GetTypeName(CQuerySphere* self) { return "Sphere"; }
 }
-
-UNIT_INLINE int CQueryObb::GetStageVolume(StageVolume* out) { return SetRect(out, box); }
-
-#ifndef WHOLE_UNIT      // there it is the inline one of game/inline/query.h
-const char* CQueryObb::GetTypeName() { return "Obb"; }
-#endif
-
-UNIT_INLINE CQuerySphere::~CQuerySphere() {}
-
-static inline void SetCube(StageVolume* out, const Vec3f& center, float half)
-{
-    out->box.lo = center - half;
-    out->box.hi = center + half;
-}
-
-// A box around the sphere, larger than needed by the square root of 2.
-UNIT_INLINE int CQuerySphere::GetStageVolume(StageVolume* out)
-{
-    out->kind = 2;
-    SetCube(out, sphere.center, sphere.radius * kSqrt2);
-    return 1;
-}
-
-#ifndef WHOLE_UNIT      // there it is the inline one of game/inline/query.h
-const char* CQuerySphere::GetTypeName() { return "Sphere"; }
-#endif
 
 // ---- Save game ----
 
-// Marks a save slot as not valid.
-extern "C" UNIT_INLINE void SaveGame__MarkSlotInvalid(SaveGame* self, int slot) { SaveGame__SetSlotError(self, slot, 1); }
-
-extern "C" UNIT_INLINE void SaveGame__SetAnyValid(SaveGame* self, int anyValid) { self->anyValid = anyValid; }
-
-extern "C" UNIT_INLINE void SaveGame__SetSlotError(SaveGame* self, int slot, int error) { self->slotErrors[slot] = error; }
+void SaveGame::MarkSlotInvalid(int slot) { SetSlotError(slot, 1); }
+void SaveGame::SetAnyValid(int valid) { anyValid = valid; }
+void SaveGame::SetSlotError(int slot, int error) { slotErrors[slot] = error; }
+#endif
 
 // ---- CGameMgr ----
 

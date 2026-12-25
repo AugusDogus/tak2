@@ -36,7 +36,9 @@ extern "C" UNIT_INLINE int Collision__CastSegment(const Vec3f* to, const Vec3f* 
     return 0;
 }
 
-UNIT_INLINE CQueryAabb::~CQueryAabb() {}
+#ifndef WHOLE_UNIT       // there the compiler makes it
+CQueryAabb::~CQueryAabb() {}
+#endif
 
 // The volume in which entities are looked for is the box itself.
 UNIT_INLINE int CQueryAabb::GetStageVolume(StageVolume* out)

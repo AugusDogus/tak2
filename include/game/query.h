@@ -5,18 +5,9 @@
 #include "math/vec.h"
 #include "game/check.h"
 #include "game/query_base.h"
-
-// Entities in a sphere. Type string "Sphere", vtable 0x80373530.
-class CQuerySphere : public CQuery {
-public:
-    SphereShape sphere;         // 0x5C
-
-    CQuerySphere(const TypeId& id = kClass_QuerySphere[0]) : CQuery(id) { SetShape(&sphere); }
-    ~CQuerySphere();                                                    // 0x80181AE4
-    virtual int GetStageVolume(StageVolume* out);                      // 0x80181CFC
-    virtual const char* GetTypeName();                                  // 0x80181DA8
-};
-SIZE_CHECK(CQuerySphere, 0x70);
+#ifdef UNIT_COPIES       // see game/unit.h
+#include "game/inline/query_volume.h"
+#endif
 
 // Entities in an oriented box. Type string "Obb", vtable 0x80373580.
 class CQueryObb : public CQuery {
@@ -24,11 +15,35 @@ public:
     OwnedObbShape box;          // 0x5C
 
     CQueryObb(const TypeId& id = kClass_QueryObb[0]) : CQuery(id) { SetShape(&box); }
+#ifndef WHOLE_UNIT       // there the compiler makes it
     ~CQueryObb();                                                       // 0x801816FC
+#endif
     virtual int GetStageVolume(StageVolume* out);                      // 0x80181914
     virtual const char* GetTypeName();                                  // 0x80181AD8
 };
 SIZE_CHECK(CQueryObb, 0xB4);
+#ifdef UNIT_COPIES
+inline int CQueryObb::GetStageVolume(StageVolume* out) { return SetRect(out, box); }
+inline const char* CQueryObb::GetTypeName() { return "Obb"; }
+#endif
+
+// Entities in a sphere. Type string "Sphere", vtable 0x80373530.
+class CQuerySphere : public CQuery {
+public:
+    SphereShape sphere;         // 0x5C
+
+    CQuerySphere(const TypeId& id = kClass_QuerySphere[0]) : CQuery(id) { SetShape(&sphere); }
+#ifndef WHOLE_UNIT       // there the compiler makes it
+    ~CQuerySphere();                                                    // 0x80181AE4
+#endif
+    virtual int GetStageVolume(StageVolume* out);                      // 0x80181CFC
+    virtual const char* GetTypeName();                                  // 0x80181DA8
+};
+SIZE_CHECK(CQuerySphere, 0x70);
+#ifdef UNIT_COPIES
+inline int CQuerySphere::GetStageVolume(StageVolume* out) { return SetBox(out, sphere); }
+inline const char* CQuerySphere::GetTypeName() { return "Sphere"; }
+#endif
 
 // Ray or segment. Type string "Line", vtable 0x80384B70. A new one is a segment that collects all hits: set the mode.
 class CQueryLine : public CQuery {
