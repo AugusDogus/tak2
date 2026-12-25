@@ -90,13 +90,13 @@ extern "C" int RenderState__Get(int id)
     return state->value;
 }
 
-// Starts drawing with state 21, whose values 10 and 11 need no start. The call it makes is empty on the GameCube.
+// Starts drawing with state 21, whose values 10 and 11 need no start. RenderState__OnBeginDeferred is empty on the GameCube.
 extern "C" void RenderState__BeginDeferred()
 {
     if (gRenderStatesDeferred) return;
     int mode = gRenderStateCache[21].value;
     if ((unsigned)(mode - 10) <= 1) return;
-    fn_802BA700(mode);
+    RenderState__OnBeginDeferred(mode);
     gRenderStatesDeferred = 1;
 }
 
@@ -104,7 +104,7 @@ extern "C" void RenderState__BeginDeferred()
 extern "C" void RenderState__Flush()
 {
     if (gRenderStatesDeferred) {
-        fn_802BA704();
+        RenderState__OnFlush();
         gRenderStatesDeferred = 0;
     }
     unsigned mode = gRenderStateCache[21].value - 10;

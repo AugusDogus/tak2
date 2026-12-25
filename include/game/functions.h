@@ -8848,8 +8848,6 @@ int Gfx__BeginFrame();
 int Gfx__EndFrame(int waitForThis);
 void Gfx__SetBlur(int alpha, int size);
 void Gfx__DrawBlur();
-void fn_802B39F0();
-void fn_802B39F4();
 void Gfx__Clear(int flags, const Color* color, const float* rect);
 void Gfx__RetraceCallback();
 void DEMOSetGPHangMetric(int on);
@@ -8872,7 +8870,6 @@ void Gfx__SetClearColorEnabled(int on);
 #ifndef OWNS_802B3FBC
 void View__Init(View* self);
 float View__GetDisplayAspect(View* self);
-void fn_802B4108();
 void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton);
 void Model__DrawShadowBatches(Model* model, Mtx44* mtx);
 void DebugDraw__Flush();
@@ -8900,7 +8897,6 @@ void TextureMgr__CreateDefaults();
 void TextureMgr__UnloadAll(int force);
 void TextureMgr__Shutdown();
 void TextureMgr__UpdateAnimations();
-void fn_802B7870();
 void TextureSet__RelocatePointers(TextureDesc* desc, char* base);
 int TextureMgr__LoadTextureSet(const char* name, TextureSetFile* file, DatabaseChunk* chunk, TextureSet** out, S32* outSize);
 short TextureMgr__GetScreenTexture(float, int, unsigned format);  // declared differently in ParticleDef__Fixup SwooshDef__Fixup TextureMgr__GetScreenTexture
@@ -8912,7 +8908,6 @@ short TextureMgr__CaptureFramebufferTexture();
 int TextureMgr__IsFramebufferCaptured();
 void TextureMgr__SetFramebufferCaptured(int captured);
 int TextureMgr__RegisterAnimFile(TextureAnimFile* file, DatabaseChunk* chunk, TextureAnimFile** out, S32* outSize);
-int fn_802B7ED0();
 U16 TextureMgr__GetFramebufferTextureId();
 TextureSet* TextureMgr__GetCurrentSet();
 void TextureMgr__MakeSetCurrent(TextureSet* set);
@@ -8953,7 +8948,6 @@ void TextureMgr__GetRenderTargetSecondaryBinds(int kind, unsigned handle, U16* t
 unsigned TextureMgr__AllocRenderTarget(int kind);
 void TextureMgr__FreeRenderTarget(int kind, unsigned handle);
 void TextureAnim__SetAllEnabled(int enabled);
-void fn_802B8D50();
 int VertexStream__GetComponentSize(int type);
 void VertexStream__Enable(int kind);
 void VertexStream__Disable(int kind);
@@ -8963,7 +8957,6 @@ void VertexStream__SetColorArray(int count, int type, int gap, void* data);
 void VertexStream__SetTexCoordArray(int count, int type, int gap, void* data);
 void VertexStream__Draw(int primitive, int first, int count);
 void MatrixStack__InitAll();
-void fn_802B96B0();
 #endif
 #ifndef OWNS_802B96B4
 void MatrixStack__LoadIdentity();
@@ -8984,8 +8977,6 @@ void Matrix__ToGXMtxThunk(const Mtx44* m, F32 (*to)[4]);
 void MatrixStack__Upload();
 void Matrix__ToGXMtx(const Mtx44* m, F32 (*to)[4]);
 void HwLight__OnStateReset();
-void fn_802BA700(int);
-void fn_802BA704();
 void HwLight__SetAmbient(Vec3f* color);
 void HwLight__AddToActive(HwLight* light);
 void HwLight__LoadLevelLight(int slot, Light* light, float attenuation);
@@ -9057,8 +9048,6 @@ void ProcGeometry__BuildDisplayList(ProcGeometry* self, VertexBuffer* vertices, 
 #ifndef OWNS_802BED14
 void TexBind__InitTable();
 void TexBind__ReleaseAll(int force);
-void fn_802BEF44();
-void fn_802BEF48();
 unsigned short TexBind__Alloc();
 void TexBind__Release(int id, int force);
 void TexBind__AddFlags(int id, unsigned short flags);
@@ -10382,5 +10371,16 @@ void VIFlush();
 void VIWaitForRetrace();
 PooledArray<GP(CActor)>* CCollisionMgr__MakeIgnoreList(CActor* first, ...);
 PooledArray<GP(CActor)>* CQuery__MakeIgnoreList(MarkPool* pool, ...);
+void Gfx__EndFrameHook();
+void Gfx__OnInitialize();
+void RenderSettings__OnReset();
+void TextureMgr__OnBeginFrame();
+int TextureMgr__GetNoTextureId();
+void VertexStream__OnSceneDrawn();
+void MatrixStack__OnGfxInitialize();
+void RenderState__OnBeginDeferred(int);
+void RenderState__OnFlush();
+void TexBind__OnDataLoaded();
+void TexBind__OnCreateDefaults();
 }
 #endif

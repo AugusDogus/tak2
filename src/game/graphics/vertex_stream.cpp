@@ -27,8 +27,8 @@ static inline void ColorIndex(U16 i) { GXWGFifo[0].u16 = i; }
 static inline void TexCoordIndex(U16 i) { GXWGFifo[0].u16 = i; }
 
 extern "C" {
-// Does nothing.
-void fn_802B8D50() {}
+// Called after a scene is drawn; does nothing.
+void VertexStream__OnSceneDrawn() {}
 
 // Bytes per component.
 int VertexStream__GetComponentSize(int type)

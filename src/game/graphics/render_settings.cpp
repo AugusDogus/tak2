@@ -40,11 +40,11 @@ extern "C" void RenderSettings__Reset()
     Color color = gRenderSettings.fades[0].to;
     RenderSettings__SetDefaults();
     gRenderSettings.fades[0].to = color;
-    fn_802B4108();
+    RenderSettings__OnReset();
 }
 
 // Shutdown; the function it calls is empty.
-extern "C" void RenderSettings__Shutdown() { fn_802B4108(); }
+extern "C" void RenderSettings__Shutdown() { RenderSettings__OnReset(); }
 
 // Whether the screen is cleared once per frame, also without a scene.
 extern "C" void RenderSettings__SetClearScreen(int clear) { gRenderSettings.clearScreen = clear; }

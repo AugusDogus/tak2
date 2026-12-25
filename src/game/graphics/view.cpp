@@ -99,7 +99,8 @@ float View__Dropped1(View* self)
     return 1.0f;
 }
 
-void fn_802B4108() {}
+// Called when the render settings are reset and at the shutdown; does nothing.
+void RenderSettings__OnReset() {}
 
 // Draws the batches of a model. A skinned model gets a position, normal and environment matrix for each bone of the
 // skeleton. While shadows are rendered, only the batches that cast one are drawn.

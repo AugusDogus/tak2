@@ -18,9 +18,9 @@ static inline Vec3f RotateInto(Vec3f& to, const Mtx44& m, const Vec3f& v)
 // Called when the render states are reset. Does nothing.
 extern "C" void HwLight__OnStateReset() {}
 
-// Called by RenderState__BeginDeferred and RenderState__Flush. Both do nothing.
-extern "C" void fn_802BA700(int) {}
-extern "C" void fn_802BA704() {}
+// Called by RenderState__BeginDeferred and RenderState__Flush. Both do nothing on the GameCube.
+extern "C" void RenderState__OnBeginDeferred(int) {}
+extern "C" void RenderState__OnFlush() {}
 
 // Sets the ambient colour. The chip gets it 1.2 times as bright, and so does the caller's vector.
 extern "C" void HwLight__SetAmbient(Vec3f* color)

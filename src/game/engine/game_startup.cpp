@@ -84,7 +84,7 @@ int CGameMgr::Init()
     Database__FinalizeRegistration();
     gGfxContext->keepMaterials = 1;
     if (!gSkipTitleOnce && !gSkipTitle) {
-        fn_802BEF44();
+        TexBind__OnDataLoaded();
         App__CheckMemoryHeaps();
         int black = titleShown;
         Gfx__SetClearColor(*(Color*)&black);
@@ -312,7 +312,7 @@ void CGameMgr__LoadPermanentData(CGameMgr* self)
     CGameMgr__LoadPersistentAiScript(self, "environ\\bees\\bees.adb");
     CGameMgr__LoadAvatarData(self);
     CGameMgr__LoadPersistentDatabase(self, "particles\\Tak2Particles.dbl");
-    fn_802BEF44();
+    TexBind__OnDataLoaded();
     Database__FinalizeRegistration();
     gGfxContext->keepMaterials = 0;
     VoiceOverDB__Load(&gVoiceOver, "VoiceOvr/VoiceOverDB.tup");

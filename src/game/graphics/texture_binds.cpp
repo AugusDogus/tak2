@@ -25,15 +25,12 @@ int GXGetTexBufferSize(unsigned short width, unsigned short height, int format, 
 
 TexBindTable* gTexBinds = 0;                   // all texture ids
 // No code uses these four and the table.
-static S32 lbl_804058F0 = 0;
-static S32 lbl_804058F4 = 1;
-static S32 lbl_804058F8 = 0;
-static S32 lbl_804058FC = 1;
-static S32 lbl_803A96BC[] = { 0, 1, 2, 4 };
+static S32 unusedBindA = 0, unusedBindB = 1, unusedBindC = 0, unusedBindD = 1;
+static S32 unusedBindTable[] = { 0, 1, 2, 4 };
 TexBind* gBoundTextures[8];                    // texture bound to each unit
 U16 gRenderTargetTexture;                      // texture that the frame buffer is copied to
 S32 gTexBindLocks;                             // TexLock: what cannot be changed
-static S32 lbl_804060C4;                       // no code uses it
+static S32 unusedBindE;                        // no code uses it
 
 static inline TexBind* FindTexBind(TexBindTable* table, int id)
 {
@@ -113,9 +110,11 @@ void TexBind__ReleaseAll(int force)
     }
 }
 
-void fn_802BEF44() {}
+// Called by the startup when it has loaded textures; does nothing.
+void TexBind__OnDataLoaded() {}
 
-void fn_802BEF48() {}
+// Called by TextureMgr__CreateDefaults; does nothing.
+void TexBind__OnCreateDefaults() {}
 
 // Takes a free texture id, kNoTexture if there is none. The binds of a block are allocated with its first id.
 unsigned short TexBind__Alloc()

@@ -30,6 +30,6 @@ void MatrixStack__InitAll()
         (S32*)MemAlloc(kMatrixStackSizes[kMatrixStack_Projection] * sizeof(S32), 8);
 }
 
-// Does nothing.
-void fn_802B96B0() {}
+// Called by Gfx__Initialize; does nothing.
+void MatrixStack__OnGfxInitialize() {}
 }

@@ -29,7 +29,7 @@ static U8 kPaletteOrderPs2[256] = {
 };
 TextureMgr gTextureMgr;
 S32 gTextureAnimsEnabled = 1;
-S32 lbl_804058CC = 0;                       // cleared by TextureSet__EndDraw, never read
+S32 gClearedByEndDraw = 0;                       // cleared by TextureSet__EndDraw, never read
 U16 gLastTexture = 0;                       // the texture loaded last
 
 extern "C" {
@@ -152,7 +152,7 @@ int TextureMgr__Init(int setCount)
 // Creates the render targets and the default texture.
 void TextureMgr__CreateDefaults()
 {
-    fn_802BEF48();
+    TexBind__OnCreateDefaults();
     TextureMgr__CreateRenderTargets();
     TexBind__CreateWhite(&gTextureMgr);
 }
@@ -188,7 +188,8 @@ void TextureMgr__UpdateAnimations()
     for (TextureAnim* anim = gTextureMgr.anims.head; anim; anim = anim->next) TextureAnim__Update(anim, dt);
 }
 
-void fn_802B7870() {}
+// Called at the start of a frame; does nothing.
+void TextureMgr__OnBeginFrame() {}
 
 // Turns the file offsets of a texture and its mip levels into pointers.
 void TextureSet__RelocatePointers(TextureDesc* desc, char* base)
@@ -372,7 +373,8 @@ int TextureMgr__RegisterAnimFile(TextureAnimFile* file, DatabaseChunk* chunk, Te
     return 1;
 }
 
-int fn_802B7ED0()
+// Always 0. Particles and swooshes with the texture kTextureNone ask for it and then take the default texture.
+int TextureMgr__GetNoTextureId()
 {
     return 0;
 }
@@ -398,7 +400,7 @@ void TextureMgr__MakeSetCurrent(TextureSet* set)
 // Called after the particles of a texture set are drawn.
 void TextureSet__EndDraw(TextureSet*, int)
 {
-    lbl_804058CC = 0;
+    gClearedByEndDraw = 0;
 }
 
 // Called before the particles of a texture set are drawn.

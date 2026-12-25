@@ -185,7 +185,7 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
     MatrixStack__Select(kMatrixStack_Model);
     MatrixStack__Load(&gViewMatrix);
     DebugDraw__Flush();
-    fn_802B8D50();
+    VertexStream__OnSceneDrawn();
     if (gRenderSettings.drawTreeBoxes) {
         MatrixStack__Select(kMatrixStack_Model);
         MatrixStack__Load(&gViewMatrix);

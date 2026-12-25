@@ -45,30 +45,17 @@ int OSReport(const char*, ...);
 void GXSetDispCopyDst_void(unsigned short, unsigned short) asm("GXSetDispCopyDst");    // Gfx__Clear needs it without a result
 }
 
-S32 gCallEndFrameHook = 0;                    // call fn_802B39F0 at the end of the frame
+S32 gCallEndFrameHook = 0;                    // call Gfx__EndFrameHook, no code sets it
 char* gNextFrameBuffer = 0;                   // frame buffer to show from the next retrace on
 volatile U32 gRetraceCount = 0;               // counts the retraces
 FrameMemory* gDrawnFrameMemory = 0;           // of the frame that the GPU draws
 FrameMemory* gFrameMemory = 0;
 S16 gDrawSyncToken = 0;                       // last draw sync token
 // No code uses these six and the ten after the next variable.
-static S32 lbl_80405874 = 1;
-static S32 lbl_80405878 = 0;
-static S32 lbl_8040587C = 1;
-static S32 lbl_80405880 = 0;
-static S32 lbl_80405884 = 0;
-static S32 lbl_80405888 = 0;
+static S32 unusedVideoA1 = 1, unusedVideoA2 = 0, unusedVideoA3 = 1, unusedVideoA4 = 0, unusedVideoA5 = 0, unusedVideoA6 = 0;
 U32 gOverflowCheckFrames = 0;                 // frames since the fifo overflows were reported
-static S32 lbl_80405890 = 0;
-static S32 lbl_80405894 = 0;
-static S32 lbl_80405898 = 0;
-static S32 lbl_8040589C = 0;
-static S32 lbl_804058A0 = 0;
-static S32 lbl_804058A4 = 0;
-static S32 lbl_804058A8 = 0;
-static S32 lbl_804058AC = 0;
-static S32 lbl_804058B0 = 0;
-static S32 lbl_804058B4 = 0;
+static S32 unusedVideoB1 = 0, unusedVideoB2 = 0, unusedVideoB3 = 0, unusedVideoB4 = 0, unusedVideoB5 = 0;
+static S32 unusedVideoB6 = 0, unusedVideoB7 = 0, unusedVideoB8 = 0, unusedVideoB9 = 0, unusedVideoB10 = 0;
 
 char* gFrameBuffers[1];                       // the external frame buffer; there are no more
 char* gScratchFrameBuffer;                    // target of copies that only clear
@@ -76,7 +63,7 @@ U8 gFrameBufferIndex;                         // current external frame buffer
 U16 gFrameToken;                              // draw sync token that the end of the frame waits for
 volatile U32 gRetracesThisFrame;              // retraces since the last frame
 FrameMemory* gFrameMemories[2];               // swapped every frame
-static S32 lbl_804060AC, lbl_804060B0, lbl_804060B4;     // no code uses them
+static S32 unusedVideoC1, unusedVideoC2, unusedVideoC3;    // no code uses them
 
 DisplayInfo gDisplay = {
     640, 480, 640, 480,
@@ -232,7 +219,7 @@ extern "C" int gfxInitVideo()
 // Begins a frame.
 extern "C" int Gfx__BeginFrame()
 {
-    fn_802B7870();
+    TextureMgr__OnBeginFrame();
     gDisplay.frame++;
     GXInvalidateVtxCache();
     return 1;
@@ -316,7 +303,7 @@ extern "C" int Gfx__EndFrame(int waitForThis)
     if (built == next) next = gFrameMemories[1];
     gFrameMemory = next;
     if (gCallEndFrameHook) {
-        fn_802B39F0();
+        Gfx__EndFrameHook();
         gCallEndFrameHook = 0;
     }
     if (waitForThis) buffer ^= 1;
@@ -411,10 +398,10 @@ extern "C" void Gfx__Dropped2()
 }
 
 // Called at the end of a frame when gCallEndFrameHook is set; does nothing.
-extern "C" void fn_802B39F0() {}
+extern "C" void Gfx__EndFrameHook() {}
 
 // Called by Gfx__Initialize; does nothing.
-extern "C" void fn_802B39F4() {}
+extern "C" void Gfx__OnInitialize() {}
 
 // Clears the screen or a part of it (ClearFlag). rect: x, y, width and height as fractions of the screen, 0 for all of it.
 // The GPU clears while it copies, so this copies to a scratch buffer.
@@ -527,8 +514,8 @@ extern "C" int Gfx__Initialize()
 {
     gGfxState.state = kGfxRunning;
     if (!gfxInitVideo()) return 0;
-    fn_802B96B0();
-    fn_802B39F4();
+    MatrixStack__OnGfxInitialize();
+    Gfx__OnInitialize();
     RenderState__Reset();
     Gfx__SetFullViewport();
     MatrixStack__Select(kMatrixStack_Projection);

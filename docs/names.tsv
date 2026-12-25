@@ -7215,7 +7215,7 @@ address	name	origin	evidence
 802782E0	LightMgr__Destroy	descriptive, from dbzsagas-decomp (same engine)	
 80278330	LightMgr__Clear	descriptive, from dbzsagas-decomp (same engine)	
 80278358	LightMgr__LoadLevelLights	descriptive	Takes the lights from chunk 0x200 of the level, scales the colours by the intensity and counts the types
-80278618	LightSet__DebugDraw	descriptive	Draws a line from the instance to each light of the set when lbl_80405800 is set
+80278618	LightSet__DebugDraw	descriptive	Draws a line from the instance to each light of the set when gDrawLightLines is set
 802787E8	LightMgr__AddDynamicLight	descriptive	Names a light "dynamic Light #n" and adds it to the dynamic lights
 80278990	LightMgr__RemoveDynamicLight	descriptive	Removes a light from the dynamic lights; Light__DestroyPointLight calls it before the delete
 80278A80	LightMgr__FindByName	descriptive, from dbzsagas-decomp (same engine)	
@@ -8008,7 +8008,7 @@ address	name	origin	evidence
 802B1C0C	RenderState__MarkDirty	descriptive	sets dirty unless locked, like TextureStageState__MarkDirty
 802B1C34	RenderState__Get	descriptive	returns the value of a state
 802B1C4C	RenderState__BeginDeferred	descriptive	sets the flag that RenderState__Flush clears
-802B1C94	RenderState__Flush	descriptive	called before a state changes while lbl_80405848 is set; ends the pending start and clears the flag
+802B1C94	RenderState__Flush	descriptive	called before a state changes while gRenderStatesDeferred is set; ends the pending start and clears the flag
 802B1CE8	RenderState__MarkAllDirty	descriptive	marks all 31 states and all texture stage slots dirty
 802B1D28	RenderState__Lock	descriptive	sets locked = 1, changes are then ignored
 802B1D44	RenderState__Unlock	descriptive	sets locked = 0
@@ -8024,8 +8024,8 @@ address	name	origin	evidence
 802B20FC	Gfx__Clamp	descriptive	clamps a float to low..high, used by Gfx__PackColorFromFloats
 802B2120	RenderState__SetState20	descriptive	handler of state 20, only stores it; style of RenderState__SetState7
 802B2148	TextureStageState__Init	descriptive	sets the number of stages to 8, marks all dirty and resets them
-802B2174	TextureStageState__GetStageCount	descriptive	returns lbl_80405854, the number of stages
-802B217C	TextureStageState__GetCurrentStage	descriptive	returns lbl_80405858, the current stage
+802B2174	TextureStageState__GetStageCount	descriptive	returns gTextureStageCount, the number of stages
+802B217C	TextureStageState__GetCurrentStage	descriptive	returns gCurrentTextureStage, the current stage
 802B2184	TextureStageState__Change	descriptive, from dbzsagas-decomp (same engine)	
 802B22BC	TextureStageState__SetupStage	descriptive, from dbzsagas-decomp (same engine)	
 802B23A0	TextureStageState__SelectStage	descriptive	makes a stage the current one if it is not already
@@ -8042,6 +8042,8 @@ address	name	origin	evidence
 802B328C	Gfx__EndFrame	descriptive	ends the frame: copy to the frame buffer, wait for the GPU, free the frame's memory, swap; the hang check is one part. Counterpart of Gfx__BeginFrame
 802B3720	Gfx__SetBlur	descriptive	sets blurAlpha and blurSize of the display info
 802B3734	Gfx__DrawBlur	descriptive	draws the captured last frame over the screen, enlarged by blurSize with alpha 2 * blurAlpha
+802B39F0	Gfx__EndFrameHook	descriptive	empty, called by Gfx__EndFrame when gCallEndFrameHook is set
+802B39F4	Gfx__OnInitialize	descriptive	empty, called by Gfx__Initialize after the video output has started
 802B39F8	Gfx__Clear	descriptive	clears colour and/or depth of the screen or a part of it with a copy to a scratch buffer
 802B3BD8	Gfx__RetraceCallback	descriptive	passed to VISetPreRetraceCallback; counts retraces and shows the new frame buffer
 802B3C28	DEMOSetGPHangMetric	descriptive, from dbzsagas-decomp (same engine)	
@@ -8062,6 +8064,7 @@ address	name	origin	evidence
 802B3F94	Gfx__SetClearColorEnabled	descriptive	sets the clear flags at 0x38 to 3 (colour and depth) or 2 (depth only)
 802B3FBC	View__Init	descriptive, from dbzsagas-decomp (same engine)	
 802B40FC	View__GetDisplayAspect	descriptive	returns 4/3; View__SetViewportRect multiplies it by width / height to get the aspect
+802B4108	RenderSettings__OnReset	descriptive	empty, called at the end of RenderSettings__Reset and by RenderSettings__Shutdown
 802B410C	Model__DrawBatches	descriptive	sets matrices and vertex arrays of a Model and draws its ModelBatch list
 802B557C	Model__DrawShadowBatches	descriptive	draws only the batches with flag 0x20, called while lbl_803D6D1C.active (shadow pass)
 802B56C4	DebugDraw__Flush	descriptive	draws all queued debug lines and sets the count to 0
@@ -8090,6 +8093,7 @@ address	name	origin	evidence
 802B7750	TextureMgr__UnloadAll	descriptive, from dbzsagas-decomp (same engine)	
 802B77B8	TextureMgr__Shutdown	descriptive	unloads everything with force and frees the set records
 802B7800	TextureMgr__UpdateAnimations	descriptive, from dbzsagas-decomp (same engine)	
+802B7870	TextureMgr__OnBeginFrame	descriptive	empty, the first call of Gfx__BeginFrame; lies among the functions of the texture manager
 802B7874	TextureSet__RelocatePointers	descriptive, from dbzsagas-decomp (same engine)	
 802B78D4	TextureMgr__LoadTextureSet	descriptive	handler of chunks 0x82 and 0x86: takes a set from the pool and creates its textures
 802B7A88	TextureMgr__GetScreenTexture	descriptive	returns screenTexture, creating it again when the format changes
@@ -8101,10 +8105,11 @@ address	name	origin	evidence
 802B7DF8	TextureMgr__IsFramebufferCaptured	descriptive	returns framebufferCaptured
 802B7E04	TextureMgr__SetFramebufferCaptured	descriptive	stores framebufferCaptured
 802B7E10	TextureMgr__RegisterAnimFile	descriptive	the chunk is a TextureAnimFile, not a set
+802B7ED0	TextureMgr__GetNoTextureId	descriptive	returns 0; asked for the texture number kTextureNone of particles and swooshes, which then take the default texture
 802B7ED8	TextureMgr__GetFramebufferTextureId	descriptive	returns framebufferTexture without creating it
 802B7EE4	TextureMgr__GetCurrentSet	descriptive	returns the head of usedSets, the set loaded or used last
 802B7EF0	TextureMgr__MakeSetCurrent	descriptive	moves a set to the front of usedSets
-802B7F34	TextureSet__EndDraw	descriptive	hook after them, clears lbl_804058CC
+802B7F34	TextureSet__EndDraw	descriptive	hook after them, clears gClearedByEndDraw
 802B7F40	TextureSet__BeginDraw	descriptive	empty hook before particles of a texture set are drawn
 802B7F44	TextureSet__GetTexture	descriptive	returns ids[index]
 802B7F54	TextureSet__GetSprites	descriptive	returns the table at 0x30, which the screen quads read as SpriteDef entries
@@ -8139,6 +8144,7 @@ address	name	origin	evidence
 802B8C74	TextureMgr__AllocRenderTarget	descriptive, from dbzsagas-decomp (same engine)	
 802B8CE4	TextureMgr__FreeRenderTarget	descriptive, from dbzsagas-decomp (same engine)	
 802B8D10	TextureAnim__SetAllEnabled	descriptive, from dbzsagas-decomp (same engine)	
+802B8D50	VertexStream__OnSceneDrawn	descriptive	empty, called by Scene__Render after the debug lines; lies in front of the VertexStream functions
 802B8D54	VertexStream__GetComponentSize	descriptive	Bytes per component: 1 for type 0, 4 for type 1
 802B8D7C	VertexStream__Enable	descriptive, from dbzsagas-decomp (same engine)	
 802B8DF0	VertexStream__Disable	descriptive, from dbzsagas-decomp (same engine)	
@@ -8148,6 +8154,7 @@ address	name	origin	evidence
 802B8F4C	VertexStream__SetTexCoordArray	descriptive, from dbzsagas-decomp (same engine)	
 802B8FE0	VertexStream__Draw	descriptive	Sets up TEV, vertex descriptors and textures, then draws count vertices from the enabled arrays
 802B95F0	MatrixStack__InitAll	descriptive	Allocates the matrices of the three stacks and the projection type stack
+802B96B0	MatrixStack__OnGfxInitialize	descriptive	empty, called by Gfx__Initialize; lies behind MatrixStack__InitAll
 802B96B4	MatrixStack__LoadIdentity	descriptive, from dbzsagas-decomp (same engine)	
 802B973C	MatrixStack__Load	descriptive, from dbzsagas-decomp (same engine)	
 802B97D8	MatrixStack__MultMatrix	descriptive, from dbzsagas-decomp (same engine)	
@@ -8160,12 +8167,14 @@ address	name	origin	evidence
 802BA0AC	Gfx__SetViewport	descriptive	viewport and scissor from a rectangle in pixels
 802BA170	MatrixStack__Push	descriptive, from dbzsagas-decomp (same engine)	
 802BA254	MatrixStack__Pop	descriptive, from dbzsagas-decomp (same engine)	
-802BA2C4	MatrixStack__Select	descriptive	sets the current matrix stack index lbl_804058D8
+802BA2C4	MatrixStack__Select	descriptive	sets the current matrix stack index gCurrentMatrixStack
 802BA2CC	MatrixStack__GetTop	descriptive	returns the top matrix of the given stack
 802BA2E4	Matrix__ToGXMtxThunk	descriptive	only forwards both arguments to Matrix__ToGXMtx
 802BA304	MatrixStack__Upload	descriptive, from dbzsagas-decomp (same engine)	
 802BA698	Matrix__ToGXMtx	descriptive, from dbzsagas-decomp (same engine)	
 802BA6FC	HwLight__OnStateReset	descriptive	empty, called by RenderState__Reset
+802BA700	RenderState__OnBeginDeferred	descriptive	empty, called by RenderState__BeginDeferred with the value of state 21
+802BA704	RenderState__OnFlush	descriptive	empty, called by RenderState__Flush
 802BA708	HwLight__SetAmbient	descriptive	stores the colour, scales it by 1.2 and calls GXSetChanAmbColor
 802BA81C	HwLight__AddToActive	descriptive	appends a light that is on to lbl_803DAA34 (at most 4); counterpart of HwLight__RemoveFromActive
 802BA8E8	HwLight__LoadLevelLight	descriptive	builds a GX light object from a Light of the level and loads it into a slot
@@ -8233,6 +8242,8 @@ address	name	origin	evidence
 802BE8DC	ProcGeometry__BuildDisplayList	descriptive	writes all strips to a new display list and stores it with its size
 802BED14	TexBind__InitTable	descriptive, from dbzsagas-decomp (same engine)	
 802BEDAC	TexBind__ReleaseAll	descriptive	releases every used id; with force also the persistent ones and the table
+802BEF44	TexBind__OnDataLoaded	descriptive	empty, called by the startup after it has loaded the default font and after the permanent data
+802BEF48	TexBind__OnCreateDefaults	descriptive	empty, the first call of TextureMgr__CreateDefaults
 802BEF4C	TexBind__Alloc	descriptive	takes a free texture id, 0xFFFF if none
 802BF038	TexBind__Release	descriptive	frees image, palette and display lists of an id and marks it unused
 802BF3FC	TexBind__AddFlags	descriptive, from dbzsagas-decomp (same engine)	
@@ -8247,7 +8258,7 @@ address	name	origin	evidence
 802BFD14	TexBind__GetImageData	descriptive, from dbzsagas-decomp (same engine)	
 802BFDA8	TexBind__SetWrap	descriptive	sets the wrap modes in s and t
 802BFEB4	TexBind__SetFilter	descriptive	sets min and mag filter, anisotropy and edge LOD from filter mode 0..5
-802C00A0	TexBind__Lock	descriptive	sets lock bits in lbl_804060C0 (1 bind, 2 wrap, 4 filter)
+802C00A0	TexBind__Lock	descriptive	sets lock bits in gTexBindLocks (1 bind, 2 wrap, 4 filter)
 802C00B0	TexBind__Unlock	descriptive	clears the same lock bits
 802C00C0	TexBind__Bind	descriptive	loads a texture into a unit and returns the next free unit
 802C0240	TexBind__HasSecondImage	descriptive	it tests kTexBind_SecondImage
@@ -8261,7 +8272,7 @@ address	name	origin	evidence
 802C06E0	TexBind__BuildList	descriptive	builds the GX display list that loads the texture into a unit
 802C0A08	TexBind__ComputeTmemCacheRegions	descriptive, from dbzsagas-decomp (same engine)	
 802C0A80	TexBind__ComputeTlutAddress	descriptive	palette address in texture memory for a unit
-802C0A90	TextureStageState__SetCurrent	descriptive	stores the current texture stage in lbl_80405858
+802C0A90	TextureStageState__SetCurrent	descriptive	stores the current texture stage in gCurrentTextureStage
 802C0A98	TextureStageState__SetEnabled	descriptive	stores slot 0; called by TextureStageState__Change
 802C0AC0	TextureStageState__SetTexture	descriptive	stores slot 1
 802C0B04	TextureStageState__SetTevMode	descriptive	stores slot 2
@@ -11444,7 +11455,7 @@ address	name	origin	evidence
 80405850	gHwLightsDirty	descriptive	the hardware lights have to be loaded again
 80405854	gTextureStageCount	descriptive	number of stages
 80405858	gCurrentTextureStage	descriptive	result of TextureStageState__GetCurrentStage
-8040585C	gCallEndFrameHook	descriptive	gfxFifoHangCheck calls the empty fn_802B39F0 when it is set
+8040585C	gCallEndFrameHook	descriptive	Gfx__EndFrame calls the empty Gfx__EndFrameHook when it is set
 80405860	gNextFrameBuffer	descriptive	shown by the next retrace callback
 80405864	gRetraceCount	descriptive	counts all retraces
 80405868	gDrawnFrameMemory	descriptive	FrameMemory of the frame that the GPU draws
@@ -11456,6 +11467,7 @@ address	name	origin	evidence
 804058C0	gDebugLineMaterial	descriptive	TEV setup of the debug lines
 804058C4	gDebugLineMaterialColor	descriptive	material colour of the debug lines
 804058C8	gTextureAnimsEnabled	descriptive	0 while a level loads: new texture animations are off
+804058CC	gClearedByEndDraw	descriptive	set to 0 by TextureSet__EndDraw, never read and never set to anything else
 804058D0	gLastTexture	descriptive	id that gfxTexCache__LoadTexture made last
 804058D4	gTexCoordStream	descriptive	the one that VertexStream__SelectTexCoord chose
 804058D8	gCurrentMatrixStack	descriptive	MatrixStackId

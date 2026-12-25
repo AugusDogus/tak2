@@ -7,8 +7,7 @@ const int kTevListSize = 0x400;
 const int kMatrixListSize = 0xA0;
 
 // No code uses these two and the constants below.
-static S32 lbl_804058DC = 0;
-static S32 lbl_804058E0 = 1;
+static S32 unusedTevA = 0, unusedTevB = 1;
 CGfxContext* gGfxContext = 0;
 
 static S32 kGXAlphaFuncs[] = { GX_NEVER, GX_ALWAYS, GX_EQUAL, GX_NEQUAL, GX_LESS, GX_LEQUAL, GX_GREATER, GX_GEQUAL };

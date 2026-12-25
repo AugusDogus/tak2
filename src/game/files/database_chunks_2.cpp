@@ -274,7 +274,7 @@ extern "C" void ParticleDef__Fixup(ParticleDef* def)
         def->lastTexture = id;
         break;
     case kTextureNone:
-        id = fn_802B7ED0();
+        id = TextureMgr__GetNoTextureId();
         if (id == 0) id = TextureMgr__GetDefaultTexture();
         def->firstTexture = id;
         def->lastTexture = id;
@@ -316,7 +316,7 @@ extern "C" void SwooshDef__Fixup(SwooshDef* def)
         def->lastTexture = id;
         break;
     case kTextureNone:
-        id = fn_802B7ED0();
+        id = TextureMgr__GetNoTextureId();
         if (id == 0) id = TextureMgr__GetDefaultTexture();
         def->texture = id;
         def->lastTexture = id;
