@@ -51,6 +51,15 @@ enum CameraType {
     kFixedCam = 20
 };
 
+// An angle, offset, speed or height that is not set. The setters keep the old value.
+#define kCameraUnset -1000.0f
+
+// Argument `pass` of the functions of FollowCamera and FCB_CollisionSphere that collect contacts.
+enum ContactPass {
+    kPassNearest = 0,                     // the contact point nearest to the camera
+    kPassSecond = 1                       // one on the other side of the camera
+};
+
 // Base of every camera, a node in the ring of a CameraStack. Descriptive name.
 class Camera {
 public:
@@ -171,7 +180,7 @@ public:
     GP(CActor) target;                    // 0x14
     Vec3f look;                           // 0x18
     Vec3f eye;                            // 0x24
-    F32 angle;                            // 0x30, degrees
+    F32 angle;                            // 0x30, degrees, or kCameraUnset
     F32 heading;                          // 0x34, radians
     F32 distance;                         // 0x38
     F32 xModelOffset;                     // 0x3C, Camera__StickCamSetXModelOffsetPlayer
@@ -409,7 +418,7 @@ SIZE_CHECK(SpectatorCamera, 0x20);
 enum UserCameraMode {
     kUserCamPlayer = 0,                   // half a metre above the player
     kUserCamChaseFar = 1,
-    kUserCamMove = 2,                     // moves to wantEye and wantLook in the blend time (Camera__CutTarget)
+    kUserCamMove = 2,                     // moves to wantedEye and wantedLook in the blend time (Camera__CutTarget)
     kUserCamChase = 3,
     kUserCamSmooth = 4,                   // eased moves (Camera__SmoothTo)
     kUserCamBehind = 5,                   // behind an actor
@@ -427,9 +436,9 @@ public:
     S32 savedCamera;                      // 0x1C, CameraType to return to
     Vec3f look;                           // 0x20
     Vec3f eye;                            // 0x2C
-    F32 angle;                            // 0x38, -1000: not set
-    Vec3f wantLook;                       // 0x3C
-    Vec3f wantEye;                        // 0x48
+    F32 angle;                            // 0x38, or kCameraUnset
+    Vec3f wantedLook;                     // 0x3C
+    Vec3f wantedEye;                      // 0x48
     S32 unk_054;
     F32 unk_058;
     F32 distance;                         // 0x5C
@@ -468,6 +477,12 @@ OFFSET_CHECK(UserCamera, eyeVel, 0x98);
 OFFSET_CHECK(UserCamera, swingStart, 0xC8);
 OFFSET_CHECK(UserCamera, eyeFrom, 0xEC);
 
+// BoardCamera::state
+enum BoardCameraState {
+    kBoardCamFollow = 0,
+    kBoardCamSnap = 2                     // take over the heading of the target at the next update
+};
+
 // Chase camera of the board rides. Name from the type string "BoardCam".
 class BoardCamera : public Camera {
 public:
@@ -475,7 +490,7 @@ public:
     Vec3f unk_014;
     Vec3f unk_020;
     Vec3f eye;                            // 0x2C
-    S32 state;                            // 0x38, 2: snap behind the target
+    S32 state;                            // 0x38, BoardCameraState
     F32 unk_03C;
     F32 unk_040;
     F32 unk_044;

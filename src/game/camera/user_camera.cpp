@@ -7,9 +7,6 @@
 #include "game/query.h"
 #include "game/world.h"
 
-// UserCamera::angle and the arguments of its setter: no value.
-#define kUserCamUnset -1000.0f
-
 // Bits of UserCamera::swingFlags.
 enum {
     kSwingActive = 1,
@@ -17,7 +14,7 @@ enum {
 };
 
 extern "C" {
-extern const F32 kPi asm("lbl_80406F68");   // const, unlike the declaration in math/geom.h: the order of the code depends on it
+extern const F32 kPi asm("lbl_80406F68");   // const, unlike in math/geom.h, for the order of the loads
 }
 
 // Smoothstep (3t^2 - 2t^3) from a to b.
@@ -93,14 +90,14 @@ void UserCamera__UpdateMove(UserCamera* self)
 {
     if (self->arrived) return;
     int lookThere = 0, eyeThere = 0;
-    if ((self->look - self->wantLook).Length() < 0.5f) {
-        self->look = self->wantLook;
+    if ((self->look - self->wantedLook).Length() < 0.5f) {
+        self->look = self->wantedLook;
         lookThere = 1;
     } else {
         self->look += self->lookVel * gTime.dt;
     }
-    if ((self->eye - self->wantEye).Length() < 0.5f) {
-        self->eye = self->wantEye;
+    if ((self->eye - self->wantedEye).Length() < 0.5f) {
+        self->eye = self->wantedEye;
         eyeThere = 1;
     } else {
         self->eye += self->eyeVel * gTime.dt;
@@ -182,7 +179,7 @@ void UserCamera__Start(UserCamera* self, int mode)
             FollowCamera* follow = (FollowCamera*)CameraList__Find(&camera->stack, kFollowCam);
             self->look = follow->focus;
             self->eye = follow->eye;
-            Segment unused;                 // takes stack space in the original, never used
+            Segment unused;                 // never used, only takes room on the stack
             Vec3f d = self->eye - self->look;
             self->angle = Atan2N(d.x, d.z) + kPi;
             self->distance = LenXZ(d);
@@ -220,18 +217,18 @@ void fn_80103440() {}
 void UserCamera__MoveEyeTo(UserCamera* self, const Vec3f* eye)
 {
     CCameraMgr* camera = self->player->camera;
-    self->wantEye = *eye;
-    if (camera->blendTime < 0.1f) self->eye = self->wantEye;
-    else self->eyeVel = (self->wantEye - self->eye) * (1.0f / camera->blendTime);
+    self->wantedEye = *eye;
+    if (camera->blendTime < 0.1f) self->eye = self->wantedEye;
+    else self->eyeVel = (self->wantedEye - self->eye) * (1.0f / camera->blendTime);
 }
 
 // The same for the look point.
 void UserCamera__MoveLookTo(UserCamera* self, const Vec3f* look)
 {
     CCameraMgr* camera = self->player->camera;
-    self->wantLook = *look;
-    if (camera->blendTime < 0.1f) self->look = self->wantLook;
-    else self->lookVel = (self->wantLook - self->look) * (1.0f / camera->blendTime);
+    self->wantedLook = *look;
+    if (camera->blendTime < 0.1f) self->look = self->wantedLook;
+    else self->lookVel = (self->wantedLook - self->look) * (1.0f / camera->blendTime);
 }
 
 // kUserCamSmooth: eye and look point ease from their start to their goal, each in its own time.
@@ -353,7 +350,7 @@ void UserCamera__UpdateSwing(UserCamera* self)
         dir = self->eye - focus;
         NormFast(dir);
         YawN(dir);                          // not used
-        float zero = 0.0f;                  // the code needs this one as a variable
+        float zero = 0.0f;                  // as a variable, for the order of the loads
         turn.SetRotY(self->player->yaw);
         offset.Set(zero, 0.0f, -dist);
         offset = offset * turn;
@@ -395,7 +392,7 @@ void UserCamera__UpdateFront(UserCamera* self)
     *eye = self->frontActor->pos;
     *look = self->player->pos;
     look->y += 0.5f;
-    if (self->angle != kUserCamUnset) {
+    if (self->angle != kCameraUnset) {
         Vec3f d;
         d = *eye - *look;
         float dist = d.Length();
@@ -407,11 +404,11 @@ void UserCamera__UpdateFront(UserCamera* self)
 
 void UserCamera__SetFrontActor(UserCamera* self, CActor* actor) { self->frontActor = actor; }
 
-// Angle in degrees, or -1000 for none. The offset, which nothing here reads, is kept if the argument is -1000.
+// Angle in degrees, or kCameraUnset for none. The offset, which nothing here reads, is kept if the argument is kCameraUnset.
 void UserCamera__SetFrontAngleAndOffset(UserCamera* self, float offset, float angle)
 {
     self->angle = angle;
-    if (offset != kUserCamUnset) self->frontOffset = offset;
+    if (offset != kCameraUnset) self->frontOffset = offset;
 }
 
 // kUserCamReverse: looks at the player from four metres behind it and half a metre above.

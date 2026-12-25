@@ -5,7 +5,7 @@
 #include "game/events.h"
 #include "game/script.h"
 
-// Inline in the original, for the destructors below.
+// Inline here, for the destructors below.
 inline Camera::~Camera() {}
 
 // ---- Time curve ----

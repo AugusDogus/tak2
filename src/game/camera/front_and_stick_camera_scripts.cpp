@@ -4,9 +4,6 @@
 #include "game/camera.h"
 #include "game/script.h"
 
-// Value of an argument that leaves its setting as it is.
-#define KEEP -1000.0f
-
 static inline CameraStack* PlayerCameras(CAvatar* player) { return &gCameraMgr[player->playerIndex].GetStack(); }
 static inline UserCamera* FindUserCamera(CameraStack* stack) { return (UserCamera*)CameraList__Find(stack, kUserCam); }
 static inline StickCamera* FindStickCamera(CameraStack* stack) { return (StickCamera*)CameraList__Find(stack, kStickCam); }
@@ -34,14 +31,14 @@ void Camera__UserCamFrontCamSetAngleAndOffset(ts_Actor* ts, int thread) {
     UserCamera__SetFrontAngleAndOffset(FindUserCamera(&gCameraMgr->stack), offset, angle);
 }
 
-// Arguments: actor with the settings of the camera in its AI script, offset, speed, angle. -1000 keeps a value.
+// Arguments: actor with the settings of the camera in its AI script, offset, speed, angle. kCameraUnset keeps a value.
 void Camera__UserCamFrontChangeProperties(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 0);
     float offset = ts_PopFloat(ts, thread);
     float speed = ts_PopFloat(ts, thread);
     float angle = ts_PopFloat(ts, thread);
-    if (offset != KEEP) ts_SetVarFloat(actor->ts, TS_THREAD_AI, "cameraOffset", offset);
-    if (speed != KEEP) ts_SetVarFloat(actor->ts, TS_THREAD_AI, "cameraVel", speed);
+    if (offset != kCameraUnset) ts_SetVarFloat(actor->ts, TS_THREAD_AI, "cameraOffset", offset);
+    if (speed != kCameraUnset) ts_SetVarFloat(actor->ts, TS_THREAD_AI, "cameraVel", speed);
     UserCamera__SetFrontAngleAndOffset(FindUserCamera(&gCameraMgr->stack), offset, angle);
 }
 
@@ -77,7 +74,7 @@ void Camera__StickCamSetFocusAboveActor(ts_Actor* ts, int thread) {
 }
 
 // Arguments: avatar, actor with the settings of the camera in its AI script, offset, speed, angle, x model offset,
-// height, whether transitions are enabled. -1000 keeps a value.
+// height, whether transitions are enabled. kCameraUnset keeps a value.
 void Camera__StickChangePropertiesPlayer(ts_Actor* ts, int thread) {
     CAvatar* player = (CAvatar*)ts_PopActor(ts, thread, 1);
     CActor* actor = ts_PopActor(ts, thread, 0);
@@ -87,11 +84,11 @@ void Camera__StickChangePropertiesPlayer(ts_Actor* ts, int thread) {
     float xModelOffset = ts_PopFloat(ts, thread);
     float height = ts_PopFloat(ts, thread);
     int transitions = ts_PopInt(ts, thread);
-    if (offset != KEEP) ts_SetVarFloat(actor->ts, TS_THREAD_AI, "cameraOffset", offset);
-    if (speed != KEEP) ts_SetVarFloat(actor->ts, TS_THREAD_AI, "cameraVel", speed);
-    if (xModelOffset != KEEP) ts_SetVarFloat(actor->ts, TS_THREAD_AI, "xModelOffset", xModelOffset);
-    if (angle != KEEP) ts_SetVarFloat(actor->ts, TS_THREAD_AI, "lookAngle", angle);
-    if (height != KEEP) ts_SetVarFloat(actor->ts, TS_THREAD_AI, "cameraHeight", height);
+    if (offset != kCameraUnset) ts_SetVarFloat(actor->ts, TS_THREAD_AI, "cameraOffset", offset);
+    if (speed != kCameraUnset) ts_SetVarFloat(actor->ts, TS_THREAD_AI, "cameraVel", speed);
+    if (xModelOffset != kCameraUnset) ts_SetVarFloat(actor->ts, TS_THREAD_AI, "xModelOffset", xModelOffset);
+    if (angle != kCameraUnset) ts_SetVarFloat(actor->ts, TS_THREAD_AI, "lookAngle", angle);
+    if (height != kCameraUnset) ts_SetVarFloat(actor->ts, TS_THREAD_AI, "cameraHeight", height);
     ts_SetVarInt(actor->ts, TS_THREAD_AI, "enableTransitions", transitions);
     StickCamera* camera = FindStickCamera(PlayerCameras(player));
     StickCamera__SetDistanceAndAngle(camera, offset, angle);

@@ -198,7 +198,7 @@ void TakBanjoCamera::ComputeMatrix(Mtx44* out)
     RayShape& ray = q.ray;
     ray.Set(eye, Unit(eye - look));
     ray.SetMode(kRayAny);
-    CCollisionMgr* collision = gCollision;    // CastQuery gives other registers here
+    CCollisionMgr* collision = gCollision;    // not CastQuery, which orders the loads in another way
     collision->pool.Rewind();
     if (collision->Find(&q)) TakBanjoCamera__SwingBehindTarget(this);
     Vec3f pos = target->pos;

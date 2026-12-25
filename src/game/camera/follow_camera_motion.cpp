@@ -94,7 +94,7 @@ static inline float GetAxis(InputDevice* pad, int axis) { if (pad->axesOn) retur
 static inline int HasBars(CutscenePlayer* cutscene) { int on = 1; if (!cutscene->bottomBar) on = 0; return on; }
 static inline void SinCos(float a, float& s, float& c) { s = sinf(a); c = cosf(a); }
 
-// Mtx44 with setters of its own: the code needs sine and cosine to be passed by reference, and Mul inline in SetEuler.
+// Mtx44 whose setters get sine and cosine by reference, and whose SetEuler has Mul inline. FollowCamera__ApplyStick needs both.
 struct EulerMatrix : Mtx44 {
     void SetRotX(float a)
     {
@@ -157,8 +157,7 @@ extern "C" void FollowCamera__ApplyStick(FollowCamera* self, Vec3f* focus, float
     float stickY = GetAxis(pad, PADAXIS_C_Y);
     if (gWorld->setup->level == LEVEL_D_GLIDE && gWorld->GetPlayer(0)->cameraOverridden) stickX = stickY = 0.0f;
     CutscenePlayer* cutscene = gGame->cutscenePlayer;
-    // 0x800: a cutscene runs.
-    if ((cutscene->flags & 0x800) || HasBars(cutscene)) stickX = stickY = 0.0f;
+    if (cutscene->IsRunning() || HasBars(cutscene)) stickX = stickY = 0.0f;
     float rate;
     if (self->moveState & kTargetStands) rate = 90.0f; else rate = 100.0f;
     Vec3f vel(self->target->vel);
@@ -188,7 +187,7 @@ extern "C" void FollowCamera__ApplyStick(FollowCamera* self, Vec3f* focus, float
 
     float a = Abs(stickY);
     if (a >= 0.2f) {
-        if (a >= 0.2f)      // the code has this test twice
+        if (a >= 0.2f)      // tested twice
             do step++; while (step <= 20 && a >= (float)step * kStickStep + 0.2f);
     }
     if (step > 18) step = 25;
@@ -564,7 +563,7 @@ extern "C" int FollowCamera__IgnoresContact(FollowCamera* self, CStageEntity* en
 {
     if (!entity) return 0;
     if (IsType(entity, kClass_Rope) || IsType(entity, kClass_Zipline) || IsType(entity, kClass_SuspensionBridge)) return 1;
-    if (((CActor*)entity)->ts->flags & 1) return 1;
+    if (((CActor*)entity)->ts->flags & kInstanceHidden) return 1;
     if (IsType(entity, kClass_Simple)) {
         switch (((CSimple*)entity)->actorType) {
         case ACTOR_MUMMY:
@@ -610,7 +609,7 @@ extern "C" int FollowCamera__IgnoresHit(FollowCamera* self, CActor* actor, RayHi
     }
     if (actor == 0) return 0;
     if (IsType(actor, kClass_Rope) || IsType(actor, kClass_Zipline) || IsType(actor, kClass_SuspensionBridge)) return 1;
-    if (actor->ts->flags & 1) return 1;
+    if (actor->ts->flags & kInstanceHidden) return 1;
     if (IsType(actor, kClass_Simple)) {
         switch (((CSimple*)actor)->actorType) {
         case ACTOR_TRAMPOLINE:

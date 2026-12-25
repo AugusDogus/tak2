@@ -272,18 +272,18 @@ extern "C" Vec3f FCB_LineOfSite__Evaluate(FCB_LineOfSite* self, FlexibleCamera* 
 
 // Goes through the contacts of the sphere query: the first pass finds the nearest point, the second one a point on the
 // other side of the centre.
-extern "C" void FCB_CollisionSphere__CollectContacts(FCB_CollisionSphere* self, PooledListChunk* contacts, int second)
+extern "C" void FCB_CollisionSphere__CollectContacts(FCB_CollisionSphere* self, PooledListChunk* contacts, int pass)
 {
-    if (second) {
+    if (pass != kPassNearest) {
         self->secondDist = kFarAway;
     } else {
-        self->hasSecond = second;
+        self->hasSecond = pass;
         self->nearestDist = kFarAway;
     }
     for (Contact* c = Contact::First(contacts); c; c = c->next) {
         U32 type = c->b->type.value;
-        if (kClass_Terrain[0].Is(type)) FCB_CollisionSphere__AddTerrainContact(self, c, second);
-        else if (kClass_40000000[0].Is(type)) FCB_CollisionSphere__AddStaticBoxContact(self, c, second);
+        if (kClass_Terrain[0].Is(type)) FCB_CollisionSphere__AddTerrainContact(self, c, pass);
+        else if (kClass_40000000[0].Is(type)) FCB_CollisionSphere__AddStaticBoxContact(self, c, pass);
     }
 }
 
@@ -323,8 +323,8 @@ extern "C" Vec3f FCB_CollisionSphere__Evaluate(FCB_CollisionSphere* self, Flexib
     self->pos = camera->Pos();
     PooledListChunk* contacts = FCB_CollisionSphere__CastSphere(self, self->radius);
     if (contacts) {
-        FCB_CollisionSphere__CollectContacts(self, contacts, 0);
-        FCB_CollisionSphere__CollectContacts(self, contacts, 1);
+        FCB_CollisionSphere__CollectContacts(self, contacts, kPassNearest);
+        FCB_CollisionSphere__CollectContacts(self, contacts, kPassSecond);
         Vec3f d = FCB_CollisionSphere__ComputePush(self);
         return self->pos + d;
     }
@@ -332,7 +332,7 @@ extern "C" Vec3f FCB_CollisionSphere__Evaluate(FCB_CollisionSphere* self, Flexib
 }
 
 // Reports the nearest point of each terrain triangle that the centre is in front of.
-extern "C" void FCB_CollisionSphere__AddTerrainContact(FCB_CollisionSphere* self, Contact* contact, int second)
+extern "C" void FCB_CollisionSphere__AddTerrainContact(FCB_CollisionSphere* self, Contact* contact, int pass)
 {
     for (Touch* t = contact->touches; t; t = t->next) {
         MeshFaces& faces = ((SphereMeshPair*)(CollisionPair*)t->pair)->touching;
@@ -350,18 +350,18 @@ extern "C" void FCB_CollisionSphere__AddTerrainContact(FCB_CollisionSphere* self
             if (!FCB_CollisionSphere__NearestOnEdge(self, &normal, &a, &b, &p) && !FCB_CollisionSphere__NearestOnEdge(self, &normal, &b, &c, &p) &&
                 !FCB_CollisionSphere__NearestOnEdge(self, &normal, &c, &a, &p))
                 p = self->pos - normal * d;
-            FCB_CollisionSphere__AddPoint(self, &p, second);
+            FCB_CollisionSphere__AddPoint(self, &p, pass);
         }
     }
 }
 
 // Reports the nearest point of each static box.
-extern "C" void FCB_CollisionSphere__AddStaticBoxContact(FCB_CollisionSphere* self, Contact* contact, int second)
+extern "C" void FCB_CollisionSphere__AddStaticBoxContact(FCB_CollisionSphere* self, Contact* contact, int pass)
 {
     for (Touch* t = contact->touches; t; t = t->next) {
         SphereObbPair* pair = (SphereObbPair*)(CollisionPair*)t->pair;
         if (pair->kind == kPairSphereObb && ((StaticBox*)(ObbShape*)pair->box)->surface != self->noCollide)
-            FCB_CollisionSphere__AddPoint(self, &pair->point, second);
+            FCB_CollisionSphere__AddPoint(self, &pair->point, pass);
     }
 }
 
@@ -385,9 +385,9 @@ extern "C" int FCB_CollisionSphere__NearestOnEdge(FCB_CollisionSphere* self, con
 }
 
 // Takes a contact point in the first or the second pass.
-extern "C" void FCB_CollisionSphere__AddPoint(FCB_CollisionSphere* self, Vec3f* point, int second)
+extern "C" void FCB_CollisionSphere__AddPoint(FCB_CollisionSphere* self, Vec3f* point, int pass)
 {
-    if (second) FCB_CollisionSphere__AddSecondPoint(self, point);
+    if (pass != kPassNearest) FCB_CollisionSphere__AddSecondPoint(self, point);
     else FCB_CollisionSphere__AddNearestPoint(self, point);
 }
 
@@ -428,8 +428,8 @@ extern "C" Vec3f FCB_DoubleCollisionSphere__Evaluate(FCB_DoubleCollisionSphere* 
     self->pos = FCB_CollisionSphere__Evaluate(self, camera, dt);
     PooledListChunk* contacts = FCB_CollisionSphere__CastSphere(self, self->outerRadius);
     if (contacts) {
-        FCB_CollisionSphere__CollectContacts(self, contacts, 0);
-        FCB_CollisionSphere__CollectContacts(self, contacts, 1);
+        FCB_CollisionSphere__CollectContacts(self, contacts, kPassNearest);
+        FCB_CollisionSphere__CollectContacts(self, contacts, kPassSecond);
         Vec3f d = FCB_CollisionSphere__ComputePush(self) * self->outerPush;
         return self->pos + d;
     }

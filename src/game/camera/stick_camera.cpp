@@ -5,9 +5,6 @@
 #include "game/camera.h"
 #include "game/offset.h"
 
-// StickCamera::angle and the arguments of its setters: no value.
-#define kStickCamUnset -1000.0f
-
 extern "C" {
 extern char lbl_80345390[];             // vtable of Camera
 }
@@ -71,7 +68,7 @@ void StickCamera::ComputeMatrix(Mtx44* out)
         AddY(eye, focusAboveActor);
     }
     float dy = (Y(look) + 0.5f) - oldY;
-    if (angle != kStickCamUnset && !eyeLocked) MathUtil__OffsetPointXZByAngle(angle, distance, &eye, &look);
+    if (angle != kCameraUnset && !eyeLocked) MathUtil__OffsetPointXZByAngle(angle, distance, &eye, &look);
     SetY(look, dy * 0.25f + oldY);
     Camera__TryComputeHeadingBetweenXZPoints(&eye, look.x, Z(look), &heading);
     heading = Rad(heading);
@@ -81,14 +78,14 @@ void StickCamera::ComputeMatrix(Mtx44* out)
 // Sets xModelOffset, which nothing here reads.
 extern "C" void StickCamera__SetXModelOffset(StickCamera* self, float offset)
 {
-    if (offset != kStickCamUnset) self->xModelOffset = offset;
+    if (offset != kCameraUnset) self->xModelOffset = offset;
 }
 
-// Sets the angle in degrees and the distance; -1000 as the distance keeps the old one, as the angle it turns the angle off.
+// Sets the angle in degrees and the distance. kCameraUnset as the distance keeps the old one, as the angle it turns the angle off.
 extern "C" void StickCamera__SetDistanceAndAngle(StickCamera* self, float distance, float angle)
 {
     self->angle = angle;
-    if (distance != kStickCamUnset) self->distance = distance;
+    if (distance != kCameraUnset) self->distance = distance;
 }
 
 extern "C" void StickCamera__SetFocusAboveActor(StickCamera* self, float height) { self->focusAboveActor = height; }
@@ -99,7 +96,7 @@ void Camera::Camera_v03() {}
 
 int Camera::Camera_v04() { return id; }
 
-// Destructor. The one of Camera is inlined, so only its vtable is left.
+// Destructor. That of Camera is inline here, although it is defined below, so its vtable is set by hand.
 extern "C" void StickCamera__dtor(StickCamera* self, int flags)
 {
     OFF(void*, self, 0xC) = lbl_80345390;

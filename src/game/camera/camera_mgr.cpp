@@ -4,13 +4,13 @@
 #include "game/engine.h"
 
 extern "C" {
-extern F32 lbl_80406F70;                // pi / 2
+extern const F32 kHalfPi asm("lbl_80406F70");
 
 }
 
 // ---- View matrices ----
 
-// Negates in place; the code also needs the copy that is returned.
+// Negates in place and returns a copy.
 static inline Vec3f Flip(Vec3f& v)
 {
     v = -v;
@@ -135,7 +135,7 @@ extern "C" void CCameraMgr__Update(CCameraMgr* self)
                 self->blending = 0;
             }
         }
-        float s = sinf(lbl_80406F70 * (1.0f - self->blendLeft / self->blendTime));
+        float s = sinf(kHalfPi * (1.0f - self->blendLeft / self->blendTime));
         Vec3f eye;
         eye = self->pos - self->fromPos;
         eye *= s;

@@ -5,12 +5,6 @@
 #include "game/engine.h"
 #include "game/query.h"
 
-// Values of BoardCamera::state.
-enum {
-    kBoardCamFollow = 0,
-    kBoardCamSnap = 2                       // take over the heading of the target at the next update
-};
-
 extern "C" {
 extern F32 lbl_80406F8C;                    // 180 / pi
 extern S32 lbl_8040514C;                    // debug switch of the board ride: the camera stands still
@@ -41,7 +35,7 @@ static inline float ClampUnit(float v)
 static inline int Not(int v) { return v == 0; }
 static inline int IsSet(int v) { return Not(Not(Not(Not(v)))); }
 
-// OwnedObbShape with the constructor in another order: type first. ComputeMatrix does not come out right with the shared one.
+// OwnedObbShape whose constructor sets the type first, which ComputeMatrix needs.
 struct CubeShape : ObbShape {
     Mtx33 ownRot;
     Vec3f ownPos;
@@ -118,7 +112,7 @@ void BoardCamera::ComputeMatrix(Mtx44* out)
     if (!target) return;
     if (IsSet(lbl_8040514C)) return;
     Vec3f look, from, eye, vel, up;
-    Mtx33 unusedRot;                        // takes stack space in the original, never used
+    Mtx33 unusedRot;                        // never used, only takes room on the stack
     Vec3f dir, zero;
     up.Set(0.0f, 1.0f, 0.0f);
     look = target->pos;

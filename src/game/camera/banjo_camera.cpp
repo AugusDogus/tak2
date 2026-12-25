@@ -60,7 +60,7 @@ extern "C" void BanjoCamera__InitFeelers(Vec3f* feelers)
 }
 
 // CQueryLine with the vtable pointers as plain members, and with a class id that is copied member by member. The two functions
-// that move the eye need it: the classes of game/query.h give other registers there.
+// that move the eye need it: the classes of game/query.h copy the id as a whole.
 extern "C" {
 extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
 }
@@ -143,11 +143,10 @@ struct LineQuery : LineQueryTable {
         single.SetShape(&ray);
         ApplyIgnored();
     }
-    LineQuery* Self() { return this; }      // the destructor call needs it for the right registers
+    LineQuery* Self() { return this; }      // for the destructor
     ~LineQuery() { CastQuery__dtor_a(Self(), 2); }
 };
 SIZE_CHECK(LineQuery, 0x90);
-
 
 // PooledListChunk whose constructor sets the pool before the vtable, for BanjoCamera__ComputeWallPush.
 struct LineQueryResult {

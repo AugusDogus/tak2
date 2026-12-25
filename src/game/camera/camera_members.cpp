@@ -1,9 +1,9 @@
-// Destructors of the cameras and small camera members that the game's source had inline or left to the compiler.
+// Destructors of the cameras of the game, and small members of their classes.
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/world.h"
 
-// The destructors of the base classes, inline in the original.
+// The destructors of the base classes, inline here.
 inline Camera::~Camera() {}
 inline FreeCamera::~FreeCamera() { lbl_80405730 = 0; }
 inline BanjoCamera::~BanjoCamera() {}

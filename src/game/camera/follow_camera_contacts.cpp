@@ -8,12 +8,6 @@
 #include "game/script.h"
 #include "game/water.h"
 
-// Argument `pass` of the functions that collect contacts.
-enum ContactPass {
-    kPassNearest = 0,   // the contact point nearest to the camera
-    kPassSecond = 1     // one on the other side of the camera
-};
-
 // Point of a water surface that a segment meets.
 struct WaterHit {
     Vec3f pos;
@@ -23,8 +17,8 @@ struct WaterHit {
 };
 SIZE_CHECK(WaterHit, 0x20);
 
-static inline int IsHidden(CStageEntity* entity) { return ((CActor*)entity)->ts->flags & 1; }
-static inline bool Equal(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+static inline int IsHidden(CStageEntity* entity) { return ((CActor*)entity)->ts->flags & kInstanceHidden; }
+static inline bool Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 
 // Tests a sphere of radius r around p. Returns 1 if the camera has to move, with the way out of the obstacles in `out`; when it only
 // touches water, that is the way up to the surface. The fourth argument is not used.
@@ -187,7 +181,7 @@ extern "C" int FollowCamera__ClosestPointOnEdge(FollowCamera* self, const Vec3f*
 extern "C" void FollowCamera__AddContactPoint(FollowCamera* self, const Vec3f* point, int pass)
 {
     if (pass != kPassNearest) {
-        if (Equal(*point, self->nearest)) return;
+        if (Same(*point, self->nearest)) return;
         Vec3f toNearest, toPoint;
         toNearest = self->nearest - self->queryPos;
         toPoint = *point - self->queryPos;

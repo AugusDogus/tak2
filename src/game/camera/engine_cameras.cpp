@@ -11,7 +11,7 @@ Vec3f GetBoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 
 }
 
-// Inline in the original, for the destructors below.
+// Inline here, for the destructors below.
 inline Camera::~Camera() {}
 
 // Body of the destructors that are not written as members.
@@ -206,7 +206,7 @@ void GeneralCamera::ComputeMatrix(Mtx44* out)
 }
 
 // Sets a direction to look along.
-extern "C" int GeneralCamera__SetDir(GeneralCamera* self, const Vec3f& dir)
+extern "C" void GeneralCamera__SetDir(GeneralCamera* self, const Vec3f& dir)
 {
     self->dir = dir;
     self->useLook = 0;
@@ -291,7 +291,7 @@ void LinkCamera::ComputeMatrix(Mtx44* out)
 }
 
 // The look point: the middle between the two actors, raised by the height.
-extern "C" int LinkCamera__GetLookPoint(LinkCamera* self, Vec3f* out)
+extern "C" void LinkCamera__GetLookPoint(LinkCamera* self, Vec3f* out)
 {
     Vec3f a = self->target->pos;
     Vec3f b;
@@ -445,7 +445,7 @@ extern "C" void TetherCamera__PlaceBeside(TetherCamera* self, int side)
     AddY(self->look, self->lookHeight);
 }
 
-// Static construction of lbl_803D56A0, as the compiler writes it.
+// Constructor of the static vector lbl_803D56A0.
 extern "C" void fn_80218DBC(int construct, int priority)
 {
     if (priority == 0xffff && construct) lbl_803D56A0.Set(0.0f, 1.0f, 0.0f);
@@ -491,5 +491,5 @@ TetherCamera::~TetherCamera() {}
 
 extern "C" void ModelCamera__dtor(ModelCamera* self, int flags) { Destroy(self, flags); }
 
-// Entry of the constructor table.
+// Calls it at the start of the game.
 extern "C" void fn_80219100() { fn_80218DBC(1, 0xffff); }

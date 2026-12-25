@@ -19,10 +19,9 @@ ObbShape* ObbShape_Construct(ObbShape* self, Mtx33* rotation, Vec3f* position, c
 }
 
 static inline float Deg(float rad) { return rad * lbl_80406F8C; }
-static inline bool operator==(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+static inline bool Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 static inline float Len(const Vec3f& v) { return sqrtf((v * v).Ref().Ref().Sum()); }
 
-// The index goes through this inline for the right register.
 static inline AvatarMode*& ModeAt(GP(AvatarMode)* modes, int mode) { return modes[mode]; }
 
 static inline TriangleHit* BestHit(RayMeshPair* p) { if (!p->best.triangle) return 0; return &p->best; }
@@ -104,8 +103,8 @@ struct SightHit : RayHit {
     }
 };
 
-// Result of a cast. PooledListChunk without its base class: the constructor of the base stores another vtable first, and
-// with that store the loops of FollowCamera__FindDetourCrumb come out different.
+// Result of a cast. PooledListChunk without its base class: the constructor of the base stores another vtable first, which
+// changes the loops of FollowCamera__FindDetourCrumb.
 struct CastResult {
     MarkPool* pool;
     S32 prev, self, end;
@@ -178,7 +177,7 @@ static inline void FitBox(ObbShape& box, const Aabb* bounds)
     }
 }
 
-// Constructor. Not a member: written as one it does not come out right (one more register).
+// Constructor. Not a member of the class, because that uses one more register.
 extern "C" FollowCamera* FollowCamera__ctor(FollowCamera* self)
 {
     self->next = 0;
@@ -274,7 +273,7 @@ void FollowCamera::ComputeMatrix(Mtx44* out)
 {
     Vec3f newFocus;
     Vec3f up;
-    Vec3f unused1, unused2, unused3, unused4;   // the original has room for them
+    Vec3f unused1, unused2, unused3, unused4;   // never used, only take room on the stack
     Vec3f newEye;
     Vec3f goal;
     Vec3f push;
@@ -363,7 +362,7 @@ void FollowCamera::ComputeMatrix(Mtx44* out)
                     flags &= ~kFollowRecenterLatched;
                     if (crumbIndex != crumb) blockedTime = 1.0f;
                     crumb = crumbIndex;
-                    if (crumbAt == crumbRaw) {
+                    if (Same(crumbAt, crumbRaw)) {
                         crumbAt = crumbPos;
                     } else {
                         crumbPos = crumbAt;
@@ -676,7 +675,7 @@ extern "C" void FollowCamera__ComputeGoal(FollowCamera* self, float distance, fl
     *goal = rot.Transform(arm);
     *goal += *focus;
     float y = focus->y;
-    // Both branches are the same in the original.
+    // Both branches are the same.
     if (plain) y = y + h + offset.y; else y = y + h + offset.y;
     goal->y = y;
     if (!plain) {
