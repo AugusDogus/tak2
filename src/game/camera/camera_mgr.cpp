@@ -4,8 +4,7 @@
 #include "game/engine.h"
 
 extern "C" {
-extern const F32 kHalfPi asm("lbl_80406F70");
-
+extern F32 lbl_80406F70;                // pi / 2
 }
 
 // ---- View matrices ----
@@ -135,7 +134,7 @@ extern "C" void CCameraMgr__Update(CCameraMgr* self)
                 self->blending = 0;
             }
         }
-        float s = sinf(kHalfPi * (1.0f - self->blendLeft / self->blendTime));
+        float s = sinf(lbl_80406F70 * (1.0f - self->blendLeft / self->blendTime));
         Vec3f eye;
         eye = self->pos - self->fromPos;
         eye *= s;

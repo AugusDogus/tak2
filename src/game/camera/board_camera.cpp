@@ -219,5 +219,4 @@ void BoardCamera__StartRise(BoardCamera* self)
 
 // The target landed: the eye comes down again.
 void BoardCamera__EndRise(BoardCamera* self) { self->rising = 0; }
-
 }

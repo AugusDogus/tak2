@@ -8,7 +8,6 @@ extern "C" {
 extern Vec3f lbl_803D56A0;                // (0, 1, 0), not used
 
 Vec3f GetBoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
-
 }
 
 // Inline here, for the destructors below.

@@ -9,7 +9,6 @@
 #include "math/geom.h"
 
 extern "C" {
-
 PathManager* GetPathManager() asm("GetPathMgr");
 int FindGroupMask(PathManager* paths, const char* group) asm("PathManager__GetGroupMask");
 int GroupMaskOf(PathManager* paths, Path* path) asm("PathManager__GetMaskOfPath");

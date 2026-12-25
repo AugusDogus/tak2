@@ -23,7 +23,6 @@ CameraLOD::CameraLOD()
 
 extern "C" {
 
-
 // name: .var file with the distances
 void CameraLOD__Initialize(CameraLOD* self, CCameraMgr* camera, const char* name)
 {
@@ -72,7 +71,6 @@ int CameraLOD__ComputeLevelForCamera(CameraLOD* self, const Vec3f& p, const Mtx4
     }
     return kLodFar;
 }
-
 }
 
 int CameraLOD::ComputeLevel(const Vec3f& p)

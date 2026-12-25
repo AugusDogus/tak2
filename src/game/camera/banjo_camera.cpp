@@ -10,7 +10,6 @@ extern "C" {
 // The query of BanjoCamera__IsLevelBetween is a static local there.
 extern CQueryLine sBetweenQuery asm("lbl_803D5610");
 extern S32 sBetweenQueryReady asm("lbl_80405FB0");
-
 }
 
 inline void* operator new(unsigned, void* p) { return p; }

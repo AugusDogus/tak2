@@ -15,7 +15,6 @@ extern char lbl_80344E50[];             // vtable of PooledListChunk
 extern F32 lbl_80406F8C;                // 180 / pi
 extern char FollowCamera__vtable[];
 ObbShape* ObbShape_Construct(ObbShape* self, Mtx33* rotation, Vec3f* position, const Vec3f* half) asm("OrientedBox__Construct");
-
 }
 
 static inline float Deg(float rad) { return rad * lbl_80406F8C; }

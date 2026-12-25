@@ -14,7 +14,7 @@ enum {
 };
 
 extern "C" {
-extern const F32 kPi asm("lbl_80406F68");   // const, unlike in math/geom.h, for the order of the loads
+extern const F32 kPi asm("lbl_80406F68");   // const, unlike the declaration in math/geom.h: the order of the code depends on it
 }
 
 // Smoothstep (3t^2 - 2t^3) from a to b.
@@ -423,5 +423,4 @@ void UserCamera__UpdateReverse(UserCamera* self)
     self->eye = *eye;
     self->look = self->player->pos;
 }
-
 }

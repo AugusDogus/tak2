@@ -15,7 +15,6 @@
 extern "C" {
 extern F32 lbl_80406F8C;            // 180 / pi
 
-
 Vec3f GetGripPosition(CAvatar* avatar) asm("CAvatar__GetSpinePosition");
 }
 

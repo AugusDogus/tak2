@@ -3,7 +3,7 @@
 #include "game/camera.h"
 
 extern "C" {
-extern const F32 kHalfPi asm("lbl_80406F70");
+extern const F32 lbl_80406F70;      // pi / 2
 extern Vec3f lbl_803D60DC[8];       // the corners that are worked on
 }
 
@@ -27,7 +27,7 @@ extern "C" void Frustum__Setup(Frustum* f, float nearClip, float farClip, int fo
                             float aspect)
 {
     float halfY = fov * 0.5f;
-    float angle = kHalfPi;
+    float angle = lbl_80406F70;
     halfY *= lbl_80406F88;
     float tilt = angle - halfY;
     f->local[kPlaneNear].n.Set(0.0f, 0.0f, 1.0f);
@@ -293,7 +293,6 @@ extern "C" int Frustum__TestSphereCurrent(const Sphere* s, int sky)
 extern "C" int Frustum__IsSphereVisible(const Sphere* s, int sky) { return Frustum__TestSphereCurrent(s, sky); }
 
 extern "C" int Frustum__IsAABBVisible(const Aabb* box, int sky) { return Frustum__TestAABBCurrent(box, sky); }
-
 
 // The same with a given frustum, which becomes the current one.
 extern "C" int Frustum__TestSphereIn(Frustum* f, const Sphere* s, int sky)

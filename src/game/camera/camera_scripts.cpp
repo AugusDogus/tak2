@@ -345,5 +345,4 @@ void Camera__SetFOV(ts_Actor* ts, int thread) {
     }
     Gfx__SetFov(fov);
 }
-
 }
