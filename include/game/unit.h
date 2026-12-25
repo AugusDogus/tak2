@@ -1,9 +1,10 @@
 #ifndef GAME_UNIT_H
 #define GAME_UNIT_H
-// For the inline functions of the original's headers of which retail has a copy behind the ordinary functions of the unit game. The unit
-// defines UNIT_COPIES: then the headers have them inline, and the compiler writes the copies in the order of the definitions. The other
-// units take them from there. While the parts are compiled one by one, some parts have them as ordinary functions. Those that are not
-// yet in a header are marked with UNIT_INLINE.
+// UNIT_COPIES: the unit game defines it. Then the headers have the inline functions of which retail has a copy behind the ordinary
+// functions of that unit; the compiler writes the copies in the order of the definitions. The other units refer to them. While the parts
+// are compiled one by one, a few parts have them as ordinary functions.
+//
+// UNIT_INLINE is for such a function in a header that the part includes as well.
 #ifdef WHOLE_UNIT
 #define UNIT_INLINE inline
 #else

@@ -19,7 +19,7 @@ struct EnemyGroup;
 extern "C" {
 extern ControllerMap gControllerMaps[4];                   // per controller
 extern AvatarInventory gAvatarInventories[2];                 // per player
-extern Vec3f gSplashScales[4];                           // scale of the splash models
+extern Vec3f gSplashScales[36];                           // scale of the splash models
 extern Array<GP(CSuspensionBridge)> gSuspensionBridges;    // not used elsewhere
 extern Array<GP(EnemyGroup)> gEnemyGroups;              // all groups
 extern Array<GP(CRiverRunWoody)> gRiverRunWoodies;          // all Woodies on the river

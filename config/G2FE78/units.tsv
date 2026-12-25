@@ -76,7 +76,7 @@ section	start	end	unit	confidence
 .data	0x80390900	0x803909A8	level_scripts	medium
 .data	0x803909A8	0x80390A54	creature_scripts	high
 .data	0x80390A54	0x80390DF0	actor_scripts	high
-.data	0x80390E60	0x803A3720	game	medium
+.data	0x80390E60	0x803A3720	game	high
 .data	0x803A3720	0x803A68D4	(lib_80188030)	medium
 .data	0x803A68D4	0x803A6924	engine	high
 .data	0x803A6924	0x803A6B4C	runtime	high
@@ -90,7 +90,7 @@ section	start	end	unit	confidence
 .data	0x803A9850	0x803BE9A0	(lib_8030B950)	low
 .bss	0x803BE9AC	0x803BEC18	telescope_state	low
 .bss	0x803BEC18	0x803BEDD4	creature_scripts	high
-.bss	0x803BF0F8	0x803D0C20	game	low
+.bss	0x803BF0F8	0x803C73A8	game	high
 .bss	0x803D0C20	0x803D3420	(lib_80188030)	low
 .bss	0x803D3CA0	0x803D4A40	runtime	high
 .bss	0x803D555C	0x803D5610	script_natives	high
@@ -103,7 +103,7 @@ section	start	end	unit	confidence
 .bss	0x803E75F0	0x80404730	(lib_8030B950)	medium
 .sdata	0x80404D40	0x80404DA0	creature_scripts	high
 .sdata	0x80404DA0	0x80404E10	actor_scripts	high
-.sdata	0x80404E68	0x804051A8	game	low
+.sdata	0x80404E68	0x804051A8	game	high
 .sdata	0x804051A8	0x804055B0	(lib_80188030)	medium
 .sdata	0x804055E0	0x80405680	runtime	high
 .sdata	0x80405680	0x804056A0	debug_draw	high
@@ -120,7 +120,7 @@ section	start	end	unit	confidence
 .sdata	0x80405998	0x80405B40	(lib_8030B950)	medium
 .sbss	0x80405B44	0x80405B50	telescope_state	low
 .sbss	0x80405B58	0x80405B68	actor_scripts	high
-.sbss	0x80405B68	0x80405C60	game	medium
+.sbss	0x80405B68	0x80405C60	game	high
 .sbss	0x80405C60	0x80405F18	(lib_80188030)	medium
 .sbss	0x80405F1C	0x80405F70	runtime	high
 .sbss	0x80405F8C	0x80405FA8	script_natives	high
@@ -132,6 +132,7 @@ section	start	end	unit	confidence
 .sbss	0x804060D4	0x8040610C	world_effects	high
 .sbss	0x8040610C	0x80406120	distortion	medium
 .sbss	0x80406120	0x80406380	(lib_8030B950)	medium
+.sdata2	0x80406460	0x8040646C	game	high
 .sdata2	0x804064FC	0x80406F50	(lib_80188030)	medium
 .sdata2	0x8040709C	0x804070F8	sound	high
 .sdata2	0x804070F8	0x80407108	models	high

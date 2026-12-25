@@ -26,6 +26,8 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/record_table.h` | function templates of the surface record tables, for the parts of units that are not converted; `game/inline/record_table.h` has them as members of `RecordTable` |
 | `game/actor.h`, `actor_mgr.h`, `actor_types.h` | `CActor`, `CProtagonist`, `ActorList`; `CActorMgr`; the table of actor types |
 | `game/actor_base.h`, `actor_sound.h`, `actor_list.h`, `protagonist.h` | parts of `actor.h`: `CActor`; `CActorSoundEmitter`; `ActorList`; `CProtagonist` and `ActorInterface`. The unit `actors` includes them one by one, for the order of the vtables |
+| `game/contact_list.h`, `collision_interface.h`, `app_state.h` | `PooledListChunk`; `CollisionInterface`, `SingleShapeInterface`; `AppState`: apart, because units need their vtables in different places |
+| `game/unit.h` | `UNIT_COPIES`, for the inline functions of which only the unit `game` has copies |
 | `game/query_base.h`, `query_aabb.h`, `collision_mgr.h` | `CQuery`, part of `query.h`; `CQueryAabb`; `CCollisionMgr` |
 | `game/surface_types.h`, `surface_pairs.h`, `surface_map.h` | names of the surface types; tables for pairs of them; the surfaces of the level geometry |
 | `game/simple.h`, `floater.h`, `fighter.h`, `enemy_class.h` | `CSimple`; `PathFollower`, `CFloater`, `CMover`; `CFighter`; `CEnemy` |
@@ -137,6 +139,11 @@ Classes and vtables
 
 Inlining and copies
 - An inline function is only inlined into code that follows it. One defined later in the class becomes a call and an extra copy.
+- So if retail calls a small function of which it has a copy at the end of a unit, an inline function in front of it calls it, and the file calls that one (`AvatarInventory__GetAmount`,
+  `Sign` in `game/inline/near_zero.h`). A function that only copies call is written after all others (`Wheel::Reset`).
+- Destructors, copy constructors and assignments that the compiler makes are not inlined, and their copies stand where the class is defined. Do not write them by hand. An assignment made
+  by the compiler copies a member that is a structure of numbers as a block, single numbers one by one (`TextItem::style`).
+- A constructor whose argument is a zero from an inline default stores no vtable of the base class, one that sets the member itself does (`FCB_Behavior`).
 - `Mtx33 = Mtx33` copies words (`lwz`/`stw`), `Assign()` and `Mat33 =` copy floats (`lfs`/`stfs`). Do not give `Mtx33` a constructor or `operator=`.
 - The same holds for constants: an inline member in a header reads an `extern const` from memory, although the unit defines it before the code that calls the member
   (`SampleFormat`, `game/inline/sound_classes.h`).
