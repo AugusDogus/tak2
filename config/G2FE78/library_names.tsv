@@ -983,5 +983,4 @@ clamp_r	lbl_803B5800
 mono16	lbl_803BC520
 mono32	lbl_803BCD20
 ytable	lbl_803B3B60
-__OSCurrHeap	lbl_80405B38
 YUV_free	fn_8032DCA0

@@ -213,7 +213,7 @@ FORCEFILES
     auto_03_8038A6E4_rodata.o
     auto_03_8038A6E8_rodata.o
     auto_03_8038B6C8_rodata.o
-    auto_03_8038BBF8_rodata.o
+    auto_03_8038BCD8_rodata.o
     auto_04_80390900_data.o
     auto_04_803A40F8_data.o
     auto_04_803A4D80_data.o
@@ -221,13 +221,15 @@ FORCEFILES
     auto_04_803A8018_data.o
     auto_04_803AEDE0_data.o
     auto_04_803AFF88_data.o
-    auto_04_803B0110_data.o
+    auto_04_803B3B60_data.o
+    auto_04_803BE580_data.o
     auto_04_803BE5E0_data.o
     auto_05_803BE9A0_bss.o
     auto_05_803D1250_bss.o
     auto_05_803D3420_bss.o
     auto_05_80402A00_bss.o
-    auto_05_80403604_bss.o
+    auto_05_80403708_bss.o
+    auto_05_80404830_bss.o
     auto_06_80404CE0_sdata.o
     auto_06_80405460_sdata.o
     auto_06_804055A8_sdata.o
