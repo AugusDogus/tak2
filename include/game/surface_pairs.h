@@ -116,6 +116,9 @@ public:
     GP(GP(char)) columnNames;   // 0x14
     GP(char) path;              // 0x18
     S32 ready;                  // 0x1C
+
+    RecordTable();
+    virtual ~RecordTable();
 };
 
 // Record of a pair table with cells of type T.
@@ -191,23 +194,7 @@ struct AvatarSurface {
 };
 SIZE_CHECK(AvatarSurface, 0x2C);
 
-// Vtables 0x8036ADD0 and, for the table side, 0x8036AD50.
-class AvatarSurfaceRecord : public SurfaceRecordOf<AvatarSurface> {
-public:
-    virtual ~AvatarSurfaceRecord();                             // AvatarSurfaceRecord__dtor
-    virtual void AllocateCells(int count);                      // 0x80149E30
-    virtual int ReadProperty(const char* name, int pair);       // 0x80149F3C
-    virtual void WriteProperties(int pair);                     // 0x8014A410
-    virtual void FreeCells();                                   // 0x8014A6CC
-    virtual void GetCellOf(int row, int column, AvatarSurface* out);        // 0x8014A714
-    virtual void SetCellOf(int row, int column, const AvatarSurface* v);    // AvaSurf__SetPairProperties
-    virtual int Save(const char* name);                         // AvaSurf__Save
-    virtual int AddName(const char* name, int isRow);           // AvaSurf__AddName
-    virtual const char* GetTypeName();                          // AvaSurf__GetTypeName, "AvaSurf"
-    virtual int GetVersion();                                   // AvaSurf__GetVersion
-    virtual void OnFirstChange();                             // 0x8014A710
-};
-SIZE_CHECK(AvatarSurfaceRecord, 0x30);
+class AvatarSurfaceRecord;                      // game/avatar_modes.h
 
 extern "C" {
 extern GP(SurfacePairMap) gSurfaceMaterials;    // the pairs of these types

@@ -55,7 +55,7 @@ void AvatarCannonState::FollowSupport()
 
 static inline void SetHandler_CannonState(AvatarInputMap* map, int input, Functor* pressed) { map->handlers[input][AVATAR_INPUT_PRESSED] = pressed; }
 // The two do not collide with each other; the avatar hears when the cannon is removed.
-static inline void SetMount(CActor* actor, CActor* mount)
+static inline void IgnoreMount(CActor* actor, CActor* mount)
 {
     actor->ignoreActor = mount;
     if (mount) mount->deathEvents |= EVENT_TO_AVATARS;
@@ -89,7 +89,7 @@ void AvatarCannonState::Begin()
     UserCamera* camera = (UserCamera*)CameraStack__Find(cameras, kUserCam);
     camera->player = avatar;
     UserCamera__Start(camera, USER_CAM_CANNON);
-    SetMount(avatar, GetCannon(mode));
+    IgnoreMount(avatar, GetCannon(mode));
     IgnoreInterface(GetCannon(mode), avatar->collision);
     if (!(gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME)) HintTable__Show(&gGame->hints, HINT_CANNON, 5.0f, 1);
 }

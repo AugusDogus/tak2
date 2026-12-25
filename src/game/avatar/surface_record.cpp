@@ -1,39 +1,21 @@
 // How the avatar moves on each type of surface: the property set of the avatar's surface table (tables\AvaSurf.tbd).
 #include "game/functions.h"
-#include "game/collision.h"
-#include "game/offset.h"
-#include "game/surface_pairs.h"
+#include "game/avatar_modes.h"
+
+#ifndef WHOLE_UNIT
+extern template class RecordTable<AvatarSurface>;
+#endif
 
 extern "C" {
-extern char SurfaceRecord__vtable[];     // vtable of SurfaceRecord
-extern char AvatarSurfaceRecord__vtable[];     // vtables of AvatarSurfaceRecord
-extern char AvatarSurfaceRecord__vtable_RecordTable[];
-
 const char* GetColumnName(SurfacePairTable* table, int column) asm("AvatarSurfaceTable__GetColumnName");
 
-// Constructor.
-AvatarSurfaceRecord* AvatarSurfaceRecord__ctor(AvatarSurfaceRecord* self)
-{
-    self->table = 0;
-    self->next = 0;
-    OFF(void*, self, 0x8) = SurfaceRecord__vtable;
-    AvatarSurfaceGrid__ctor((RecordTable<AvatarSurface>*)((char*)self + 0xC));
-    OFF(void*, self, 0xC) = AvatarSurfaceRecord__vtable_RecordTable;
-    OFF(void*, self, 0x8) = AvatarSurfaceRecord__vtable;
-    self->properties = 0;
-    return self;
 }
 
-// Destructor.
-void AvatarSurfaceRecord__dtor(AvatarSurfaceRecord* self, int flags)
-{
-    OFF(void*, self, 0xC) = AvatarSurfaceRecord__vtable_RecordTable;
-    OFF(void*, self, 0x8) = AvatarSurfaceRecord__vtable;
-    self->AvatarSurfaceRecord::FreeCells();
-    AvatarSurfaceGrid__dtor((RecordTable<AvatarSurface>*)((char*)self + 0xC), 0);
-    SurfaceRecord__Destroy(self, flags);
-}
+AvatarSurfaceRecord::AvatarSurfaceRecord() { properties = 0; }
 
+AvatarSurfaceRecord::~AvatarSurfaceRecord() { AvatarSurfaceRecord::FreeCells(); }
+
+extern "C" {
 // Name of a type of level surface.
 const char* AvatarSurfaceRecord__GetSurfaceName(AvatarSurfaceRecord* self, int surface) { return GetColumnName(self->table, surface); }
 

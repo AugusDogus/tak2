@@ -11,6 +11,7 @@
 #include "game/floating_body.h"
 #include "game/functor.h"
 #include "game/query.h"
+#include "game/surface_pairs.h"
 #include "game/text.h"
 
 class BezierPath;
@@ -251,6 +252,7 @@ public:
     S32 sound;                          // 0x170, loop
 
     AvatarRopeState(CAvatar* avatar, AvatarModeRope* mode); // 0x801458FC
+    ~AvatarRopeState();                                 // 0x80145A58
     virtual void Init();                                                    // slot 0, 0x80145AB4
     virtual void Begin();                                                   // slot 5, 0x80145AE4
     virtual void Think();                                                   // slot 7, 0x80145BB4
@@ -2543,6 +2545,27 @@ public:
     virtual int Save(void* data, int save);                                 // slot 13, 0x80128E98
 };
 SIZE_CHECK(AvatarModeLedge, 0x194);
+
+// How the avatar moves on each pair of avatar and level surface, a record of AvatarSurfaceTable. Vtables 0x8036ADD0 and, for the table side, 0x8036AD50.
+class AvatarSurfaceRecord : public SurfaceRecord, public RecordTable<AvatarSurface> {
+public:
+    GP(AvatarSurface) properties;                               // 0x2C: one for every pair
+
+    AvatarSurfaceRecord();                                      // 0x80149CE4
+    virtual ~AvatarSurfaceRecord();                             // AvatarSurfaceRecord__dtor
+    virtual void AllocateCells(int count);                      // 0x80149E30
+    virtual int ReadProperty(const char* name, int pair);       // 0x80149F3C
+    virtual void WriteProperties(int pair);                     // 0x8014A410
+    virtual void FreeCells();                                   // 0x8014A6CC
+    virtual void GetCellOf(int row, int column, AvatarSurface* out);        // 0x8014A714
+    virtual void SetCellOf(int row, int column, const AvatarSurface* v);    // AvaSurf__SetPairProperties
+    virtual int Save(const char* name);                         // AvaSurf__Save
+    virtual int AddName(const char* name, int isRow);           // AvaSurf__AddName
+    virtual const char* GetTypeName();                          // AvaSurf__GetTypeName, "AvaSurf"
+    virtual int GetVersion();                                   // AvaSurf__GetVersion
+    virtual void OnFirstChange();                             // 0x8014A710
+};
+SIZE_CHECK(AvatarSurfaceRecord, 0x30);
 
 // Counts the tricks of the snowboard rider and shows them (descriptive name).
 struct AvatarTrickTracker {

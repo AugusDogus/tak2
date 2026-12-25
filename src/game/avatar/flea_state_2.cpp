@@ -129,74 +129,73 @@ static inline void KillTrail(AvatarRoamFlea* self)
     }
 }
 
-// Starts to aim: the avatar turns to where the camera looks, the camera goes over its shoulder. This is AvatarRoamFlea::Begin; as a
-// member it would emit the vtable of the class in this file.
-extern "C" void AvatarRoamFlea__Begin(AvatarRoamFlea* self)
+// Starts to aim: the avatar turns to where the camera looks, the camera goes over its shoulder.
+void AvatarRoamFlea::Begin()
 {
-    self->step = FLEA_AIM;
-    self->distance = 0.0f;
-    self->lean = 0.0f;
-    if (!self->flea) {
-        AvatarRoamFlea__Cancel(self);
+    step = FLEA_AIM;
+    distance = 0.0f;
+    lean = 0.0f;
+    if (!flea) {
+        AvatarRoamFlea__Cancel(this);
         return;
     }
-    CAvatar__SetInputMap(self->avatar, &self->inputs);
-    SetHandler(self->inputs, AVATAR_INPUT_X, AVATAR_INPUT_PRESSED, 0);
-    SetHandler(self->inputs, AVATAR_INPUT_X, AVATAR_INPUT_RELEASED, 0);
+    CAvatar__SetInputMap(avatar, &inputs);
+    SetHandler(inputs, AVATAR_INPUT_X, AVATAR_INPUT_PRESSED, 0);
+    SetHandler(inputs, AVATAR_INPUT_X, AVATAR_INPUT_RELEASED, 0);
     HintTable__Clear(&gGame->hints);
     ShowHint(HINT_FLEA_THROW, 3.0f);
-    self->hintTime = gTime.prevTime + 15.0f;
-    self->hintShown = 0;
-    self->hints = 0;
-    float yaw = Atan2(-self->avatar->camera->rot.m[6], -self->avatar->camera->rot.m[8]);
-    Vec3f& dir = self->startDirection;
+    hintTime = gTime.prevTime + 15.0f;
+    hintShown = 0;
+    hints = 0;
+    float yaw = Atan2(-avatar->camera->rot.m[6], -avatar->camera->rot.m[8]);
+    Vec3f& dir = startDirection;
     float s = sinf(yaw);
     float c = cosf(yaw);
     dir.Set(s, 0.0f, c);
-    self->avatar->vel.Zero();
-    self->avatar->angVel.Zero();
-    CAvatar__StartAnimation(self->avatar, ANIM_AVATAR_FLEA_AIM, 0, 0, 0, 1);
-    self->mode->yawMode = 4;
-    self->avatar->yaw = yaw;
-    self->avatar->rot.SetRotY(self->avatar->yaw);
-    self->flea->pos = self->avatar->CActor::pos;
-    CSimple__SetAngleX((CSimple*)(CActor*)self->flea, 0.0f);
-    CSimple__SetAngleY((CSimple*)(CActor*)self->flea, yaw);
-    CSimple__SetAngleZ((CSimple*)(CActor*)self->flea, 0.0f);
-    self->flea->vel.Zero();
-    Flea(self)->gravity = 0.0f;
-    CSimple__SetScale((CSimple*)(CActor*)self->flea, &kFleaScale);
-    CActor__StartAnimation(self->flea, ANIM_FLEA_AIM, 0, 0, 0);
-    SendEvent(EVENT_GO, self->avatar, self->flea);
-    self->avatar->camera->SetMode(kGeneralCam);
-    GeneralCamera* view = AimCamera(self->avatar);
-    self->savedUp = *GeneralCamera_GetUp(view);
+    avatar->vel.Zero();
+    avatar->angVel.Zero();
+    CAvatar__StartAnimation(avatar, ANIM_AVATAR_FLEA_AIM, 0, 0, 0, 1);
+    mode->yawMode = 4;
+    avatar->yaw = yaw;
+    avatar->rot.SetRotY(avatar->yaw);
+    flea->pos = avatar->CActor::pos;
+    CSimple__SetAngleX((CSimple*)(CActor*)flea, 0.0f);
+    CSimple__SetAngleY((CSimple*)(CActor*)flea, yaw);
+    CSimple__SetAngleZ((CSimple*)(CActor*)flea, 0.0f);
+    flea->vel.Zero();
+    Flea(this)->gravity = 0.0f;
+    CSimple__SetScale((CSimple*)(CActor*)flea, &kFleaScale);
+    CActor__StartAnimation(flea, ANIM_FLEA_AIM, 0, 0, 0);
+    SendEvent(EVENT_GO, avatar, flea);
+    avatar->camera->SetMode(kGeneralCam);
+    GeneralCamera* view = AimCamera(avatar);
+    savedUp = *GeneralCamera_GetUp(view);
     Mtx33 rot;
     rot.SetRotY(yaw);
-    Vec3f eye = self->avatar->CActor::pos + kFleaAimEye * rot;
-    GeneralCamera_SetEye(view, eye - self->startDirection * 0.625f);
-    GeneralCamera__SetDir(view, self->startDirection);
+    Vec3f eye = avatar->CActor::pos + kFleaAimEye * rot;
+    GeneralCamera_SetEye(view, eye - startDirection * 0.625f);
+    GeneralCamera__SetDir(view, startDirection);
     GeneralCamera_SetUp(view, kUpVector);
-    self->reticle = CreateEmitter_FleaState2("Reticle", &self->aimPoint, 0, 0, 0, 0, 0, 0, -1);
-    self->aimPoint = *GeneralCamera_GetEye(view) + *GeneralCamera_GetDir(view) * 4.0f;
-    self->startYaw = yaw;
-    self->startPitch = 0.0f;
-    self->aimYaw = yaw;
-    self->aimPitch = 0.0f;
-    self->shownPitch = 0.0f;
-    self->shownYaw = yaw;
-    self->roll = 0.0f;
-    self->rollTarget = 0.0f;
-    self->rollRate = Rad(5.0f);
-    self->effect = 0;
-    self->stickCursor = 0;
-    memset(self->stickTimes, 0, sizeof(self->stickTimes));
-    memset(self->stickX, 0, sizeof(self->stickX));
-    memset(self->stickY, 0, sizeof(self->stickY));
-    self->flickX.value = 0.0f;
-    self->flickX.rate = 0.0f;
-    self->flickY.value = 0.0f;
-    self->flickY.rate = 0.0f;
+    reticle = CreateEmitter_FleaState2("Reticle", &aimPoint, 0, 0, 0, 0, 0, 0, -1);
+    aimPoint = *GeneralCamera_GetEye(view) + *GeneralCamera_GetDir(view) * 4.0f;
+    startYaw = yaw;
+    startPitch = 0.0f;
+    aimYaw = yaw;
+    aimPitch = 0.0f;
+    shownPitch = 0.0f;
+    shownYaw = yaw;
+    roll = 0.0f;
+    rollTarget = 0.0f;
+    rollRate = Rad(5.0f);
+    effect = 0;
+    stickCursor = 0;
+    memset(stickTimes, 0, sizeof(stickTimes));
+    memset(stickX, 0, sizeof(stickX));
+    memset(stickY, 0, sizeof(stickY));
+    flickX.value = 0.0f;
+    flickX.rate = 0.0f;
+    flickY.value = 0.0f;
+    flickY.rate = 0.0f;
 }
 
 // Gives the view back to the follow camera, unless a cutscene has it.

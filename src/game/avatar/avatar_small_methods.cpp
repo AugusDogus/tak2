@@ -101,9 +101,11 @@ void AvatarModeLedge::UpdateAppear() {}
 
 AvatarWeapons::~AvatarWeapons() {}
 
+#ifndef WHOLE_UNIT      // there they are in game/inline/ava_surf.h
 // Type name and version of the records in tables\AvaSurf.tbd.
-extern "C" const char* AvaSurf__GetTypeName(AvatarSurfaceRecord* self) { return "AvaSurf"; }
-extern "C" int AvaSurf__GetVersion(AvatarSurfaceRecord* self) { return 1; }
+const char* AvatarSurfaceRecord::GetTypeName() { return "AvaSurf"; }
+int AvatarSurfaceRecord::GetVersion() { return 1; }
+#endif
 
 // ---- On the snowboard ----
 

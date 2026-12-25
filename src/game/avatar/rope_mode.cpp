@@ -18,7 +18,6 @@
 
 extern "C" {
 extern const S32 kChainMaskWind;                          // kChainWind
-extern char AvatarModeRope__vtable[], AvatarRopeState__vtable[];             // vtables of AvatarModeRope and AvatarRopeState
 
 void RegisterFloat_RopeMode(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
     asm("AvatarConfig__RegisterFloatSetting");
@@ -113,13 +112,9 @@ AvatarModeRope::AvatarModeRope(CAvatar* avatar) : AvatarMode(avatar), state(avat
     AvatarRegisterScriptFunction(this->avatar, (void*)ScriptThunk_RopeSwingState, "RopeSwingState", this, 0);
 }
 
-// Destructor of AvatarModeRope.
-extern "C" void AvatarModeRope__dtor(AvatarModeRope* self, int flags)
+AvatarModeRope::~AvatarModeRope()
 {
-    OFF(char*, self, 4) = AvatarModeRope__vtable;
-    if (self->sound) SfxLoop__Stop(&self->sound);
-    AvatarRopeState__dtor(&self->state, 2);
-    if (flags & 1) Heap_Delete(self);
+    if (sound) SfxLoop__Stop(&sound);
 }
 
 void AvatarModeRope::Init()
@@ -777,12 +772,9 @@ AvatarRopeState::AvatarRopeState(CAvatar* avatar, AvatarModeRope* mode)
     sound = 0;
 }
 
-// Destructor of AvatarRopeState.
-extern "C" void AvatarRopeState__dtor(AvatarRopeState* self, int flags)
+AvatarRopeState::~AvatarRopeState()
 {
-    OFF(char*, self, 4) = AvatarRopeState__vtable;
-    if (self->sound) SfxLoop__Stop(&self->sound);
-    if (flags & 1) Heap_Delete(self);
+    if (sound) SfxLoop__Stop(&sound);
 }
 
 void AvatarRopeState::Init()

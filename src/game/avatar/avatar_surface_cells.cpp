@@ -4,30 +4,29 @@
 #include "game/collision.h"
 #include "game/surface_pairs.h"
 
-extern "C" {
 // Slot 1: sets the properties of a pair of surface types.
-void AvaSurf__SetPairProperties(AvatarSurfaceRecord* self, int row, int column, const AvatarSurface* v)
+void AvatarSurfaceRecord::SetCellOf(int row, int column, const AvatarSurface* v)
 {
-    int pair = self->table->GetPair(row, column);
+    int pair = table->GetPair(row, column);
     if (pair < 0) return;
-    self->properties[pair].staticCOF = v->staticCOF;
-    self->properties[pair].dynamicCOF = v->dynamicCOF;
-    self->properties[pair].maxTurnRate = v->maxTurnRate;
-    self->properties[pair].turnTimeConstant = v->turnTimeConstant;
-    self->properties[pair].turnDampingFactor = v->turnDampingFactor;
-    self->properties[pair].maxSpeed = v->maxSpeed;
-    self->properties[pair].speedTimeConstant = v->speedTimeConstant;
-    self->properties[pair].escapeVelocity = v->escapeVelocity;
-    self->properties[pair].initialJumpThrust = v->initialJumpThrust;
-    self->properties[pair].footEffectID = v->footEffectID;
-    self->properties[pair].fallEffectID = v->fallEffectID;
+    properties[pair].staticCOF = v->staticCOF;
+    properties[pair].dynamicCOF = v->dynamicCOF;
+    properties[pair].maxTurnRate = v->maxTurnRate;
+    properties[pair].turnTimeConstant = v->turnTimeConstant;
+    properties[pair].turnDampingFactor = v->turnDampingFactor;
+    properties[pair].maxSpeed = v->maxSpeed;
+    properties[pair].speedTimeConstant = v->speedTimeConstant;
+    properties[pair].escapeVelocity = v->escapeVelocity;
+    properties[pair].initialJumpThrust = v->initialJumpThrust;
+    properties[pair].footEffectID = v->footEffectID;
+    properties[pair].fallEffectID = v->fallEffectID;
 }
 
 // Slot 4: names cannot be added.
-int AvaSurf__AddName(AvatarSurfaceRecord* self, const char* name, int isRow) { return 1; }
+int AvatarSurfaceRecord::AddName(const char* name, int isRow) { return 1; }
 
 // Slot 2: writes the whole pair table, not only this record, to "tables/<name without extension>.tbd".
-int AvaSurf__Save(AvatarSurfaceRecord* self, const char* name)
+int AvatarSurfaceRecord::Save(const char* name)
 {
     char path[100];
     strcpy(path, "tables/");
@@ -39,7 +38,6 @@ int AvaSurf__Save(AvatarSurfaceRecord* self, const char* name)
         }
     }
     strcat(path, ".tbd");
-    TableSet__Save(self->table, path);
+    TableSet__Save(table, path);
     return 1;
-}
 }

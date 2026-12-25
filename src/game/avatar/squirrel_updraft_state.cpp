@@ -21,7 +21,8 @@ extern template struct FunctorB<AvatarUpdraftSquirrel>;
 #endif
 
 extern "C" {
-extern F32 gSquirrelGlideAcceleration;                // forward acceleration of the last step
+F32 gSquirrelGlideAcceleration;                // forward acceleration of the last step
+S32 lbl_80405C58;                              // no code uses it
 
 }
 
