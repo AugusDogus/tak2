@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/surface_pairs.h"
 #include "game/vehicle.h"
+#include "game/wheel_surfaces.h"
 
 #ifndef WHOLE_UNIT
 extern template class RecordTable<WheelSurface>;

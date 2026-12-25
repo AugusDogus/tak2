@@ -9,6 +9,7 @@
 #include "game/surface_pairs.h"
 #include "game/surface_types.h"
 #include "game/vehicle.h"
+#include "game/wheel_surfaces.h"
 
 // Dynamic friction in the direction (x, z) of the contact frame. The friction limit is an ellipse with the lateral and
 // the longitudinal coefficient as half axes. Returns 0 if the direction is zero.

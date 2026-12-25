@@ -4,6 +4,7 @@
 #include "game/surface_types.h"
 #include "game/variables.h"
 #include "game/vehicle.h"
+#include "game/wheel_surfaces.h"
 
 extern "C" {
 void AddRecord(SurfacePairTable* table, SurfaceRecord* record) asm("TableSet__AddRecord");

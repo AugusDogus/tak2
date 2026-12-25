@@ -9,6 +9,7 @@
 #include "game/unit.h"
 #include "game/variables.h"
 #include "game/vehicle.h"
+#include "game/wheel_surfaces.h"
 #include "math/geom.h"
 #include "math/mtx.h"
 #include "game/inline/placement_new.h"

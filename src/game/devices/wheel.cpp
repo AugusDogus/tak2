@@ -5,6 +5,7 @@
 #include "game/query.h"
 #include "game/rigid_body.h"
 #include "game/vehicle.h"
+#include "game/wheel_surfaces.h"
 #include "game/world.h"
 #include "game/inline/helpers.h"
 

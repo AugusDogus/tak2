@@ -10,6 +10,7 @@
 #include "game/missile.h"
 #include "game/level_script.h"
 #include "game/dinky_hud.h"
+#include "game/devices.h"
 
 #include "game/level/cutscene_commands.cpp"
 #include "game/level/cutscene_commands_2.cpp"

@@ -4,6 +4,7 @@
 #include "game/collision.h"
 #include "game/surface_pairs.h"
 #include "game/vehicle.h"
+#include "game/wheel_surfaces.h"
 
 #ifdef WHOLE_UNIT
 #include "game/inline/record_table.h"       // the vtables of the records make the copies of the members
