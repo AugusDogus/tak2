@@ -14,8 +14,7 @@ extern "C" {
 float sinf(float);
 float cosf(float);
 // Library functions that the inline members call.
-Mtx44* Mtx44__Copy(Mtx44* d, const Mtx44* s);          // the out-of-line element copy at the end of Mtx44::Mul
-Mtx44* Mtx44__Copy2(Mtx44* d, const Mtx44* s);         // a second copy of it, used by Mtx44::MulFull
+Mtx44* Mtx44__Copy2(Mtx44* d, const Mtx44* s);         // a second copy of Mtx44::operator=, used by Mtx44::MulFull
 int Matrix__InvertAffine(const Mtx44* s, Mtx44* d);            // affine inverse; 0 when singular
 int Matrix3__Transpose(const Mtx33* s, Mtx33* d);     // always 1
 }
@@ -27,16 +26,6 @@ struct Mtx44 {
     F32 m[4][4];
 
     Mtx44() {}
-    // Copies float by float (lfs/stfs). The copy constructor is the compiler's word copy, as in the original.
-    Mtx44& operator=(const Mtx44& o)
-    {
-        m[0][0] = o.m[0][0]; m[0][1] = o.m[0][1]; m[0][2] = o.m[0][2]; m[0][3] = o.m[0][3];
-        m[1][0] = o.m[1][0]; m[1][1] = o.m[1][1]; m[1][2] = o.m[1][2]; m[1][3] = o.m[1][3];
-        m[2][0] = o.m[2][0]; m[2][1] = o.m[2][1]; m[2][2] = o.m[2][2]; m[2][3] = o.m[2][3];
-        m[3][0] = o.m[3][0]; m[3][1] = o.m[3][1]; m[3][2] = o.m[3][2]; m[3][3] = o.m[3][3];
-        return *this;
-    }
-
     Mtx44& Ref() { return *this; }
 
     // Rows
@@ -210,7 +199,17 @@ struct Mtx44 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        Mtx44__Copy(this, &t);
+        *this = t;
+    }
+    // Copies float by float (lfs/stfs). The copy constructor is the compiler's word copy, as in the original.
+    // Defined behind Mul, which therefore calls it (Mtx44__Copy) where all other functions copy inline.
+    Mtx44& operator=(const Mtx44& o)
+    {
+        m[0][0] = o.m[0][0]; m[0][1] = o.m[0][1]; m[0][2] = o.m[0][2]; m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0]; m[1][1] = o.m[1][1]; m[1][2] = o.m[1][2]; m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0]; m[2][1] = o.m[2][1]; m[2][2] = o.m[2][2]; m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0]; m[3][1] = o.m[3][1]; m[3][2] = o.m[3][2]; m[3][3] = o.m[3][3];
+        return *this;
     }
     // *this = a * b with all 16 elements (projections).
     void MulFull(const Mtx44& a, const Mtx44& b)

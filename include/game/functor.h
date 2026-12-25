@@ -13,33 +13,41 @@ struct Functor {
     virtual void Call();
 };
 
-// The three kinds that follow have the same layout and different vtables.
-template <class T> struct FunctorOf : Functor {
+// The three kinds that follow have the same layout and different vtables. They have no common base with the members: the copy
+// constructor of a state that holds one would then store the vtable twice.
+
+// Handlers in the event table of an avatar state (entries 0, 12 and 15).
+template <class T> struct FunctorA : Functor {
     typedef void (T::*Method)();
     T* owner;     // 0x04
     Method fn;    // 0x08
-};
 
-// Handlers in the event table of an avatar state (entries 0, 12 and 15).
-template <class T> struct FunctorA : FunctorOf<T> {
     FunctorA() {}
-    FunctorA(T* o, typename FunctorOf<T>::Method f) { owner = o; fn = f; }
-    void Init(T* o, typename FunctorOf<T>::Method f) { owner = o; fn = f; }
+    FunctorA(T* o, Method f) { owner = o; fn = f; }
+    void Init(T* o, Method f) { owner = o; fn = f; }
     virtual void Call();
 };
 
 // Handler in the last entry (57) of the event table.
-template <class T> struct FunctorB : FunctorOf<T> {
+template <class T> struct FunctorB : Functor {
+    typedef void (T::*Method)();
+    T* owner;     // 0x04
+    Method fn;    // 0x08
+
     FunctorB() {}
-    FunctorB(T* o, typename FunctorOf<T>::Method f) { owner = o; fn = f; }
-    void Init(T* o, typename FunctorOf<T>::Method f) { owner = o; fn = f; }
+    FunctorB(T* o, Method f) { owner = o; fn = f; }
+    void Init(T* o, Method f) { owner = o; fn = f; }
     virtual void Call();
 };
 
 // Handler registered by name for an animation event. Call does nothing if the owner or the method is null.
-template <class T> struct EventFunctor : FunctorOf<T> {
+template <class T> struct EventFunctor : Functor {
+    typedef void (T::*Method)();
+    T* owner;     // 0x04
+    Method fn;    // 0x08
+
     EventFunctor() { owner = 0; fn = 0; }
-    EventFunctor* Set(T* o, typename FunctorOf<T>::Method f)
+    EventFunctor* Set(T* o, Method f)
     {
         owner = o;
         fn = f;

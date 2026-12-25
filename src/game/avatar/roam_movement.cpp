@@ -10,9 +10,6 @@
 #include "game/inline/avatar_helpers.h"
 #include "game/inline/helpers.h"
 
-// The name that the compiler gives the copy constructor.
-__asm__(".set __20AvatarRoamTrampolineRC20AvatarRoamTrampoline,AvatarRoamTrampoline__CopyConstruct");
-
 static inline void Read(CAvatar* a, AvatarGoal& goal) { a->goal->Get(&goal); }
 static inline void Store(CAvatar* a, AvatarGoal& goal) { a->goal->Set(&goal); }
 static inline void SetControl_RoamMovement(CAvatar* a, int on) { S32 v = on; a->control->Set(&v); }

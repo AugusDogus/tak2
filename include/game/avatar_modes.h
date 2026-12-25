@@ -1694,7 +1694,7 @@ public:
     S32 bounceStrength;                 // 0x12C, 0 to 2, by fallSpeed
 
     AvatarRoamTrampoline(CAvatar* avatar, AvatarModeRoam* mode); // 0x80157BD8
-    AvatarRoamTrampoline(const AvatarRoamTrampoline& other);
+    // The compiler makes the copy constructor (0x8000FC28).
     virtual void Begin();                                                   // slot 5, 0x80157C2C
     virtual void End();                                                     // slot 6, 0x801580D8
     virtual void EndStep(F32 dt);                                           // slot 10, 0x8015810C

@@ -4,6 +4,7 @@
 #include "math/mtx.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
+#include "game/avatar_modes.h"
 #include "game/chain.h"
 #include "game/engine.h"
 #include "game/events.h"
@@ -14,13 +15,7 @@
 #include "game/script.h"
 #include "game/water.h"
 #include "game/world.h"
-
-// Room for a copy of the trampoline state of the avatar, whose copy constructor is AvatarRoamTrampoline__CopyConstruct.
-struct TrampolineStateCopy {
-    char unk_0[0x12C];
-    S32 bounce;                 // 0x12C, by the speed of the fall: 0 slow, 1, 2 fast
-};
-SIZE_CHECK(TrampolineStateCopy, sizeof(AvatarRoamTrampoline));
+#include "game/inline/animals.h"
 
 // ts_Actor::scriptFlags, as the scripts of the animals use them.
 enum {
@@ -32,42 +27,40 @@ enum {
 };
 
 extern "C" {
-extern S32 gBeeTargetTypes[20];            // actor types that bees attack
-extern S32 gAcornStormTargetTypes[10];            // that an acorn storm hits
-extern S32 gStinkTargetTypes[7];             // that follow a stink
-extern S32 gBoarTargetTypes[6];             // that a boar rams, the last one is ACTOR_EXPLODER
 extern S32 gRandomSeed;                // random seed
 extern Vec3f kZeroVector;              // zero
-
-// Bones and script variables of the head control, by type. The bone numbers are 0xFF until they are looked up.
-extern U8 frogHead asm("gFrogHeadBone"), frogSpine asm("gFrogSpineBone");
-extern S32 frogTarget asm("gFrogTargetVar"), frogFrames asm("gFrogFramesVar");
-extern Mtx44 frogRest asm("gFrogHeadRest");
-extern U8 skunkHead asm("gSkunkHeadBone"), skunkSpine asm("gSkunkSpineBone");
-extern S32 skunkTarget asm("gSkunkTargetVar"), skunkFrames asm("gSkunkFramesVar"), skunkLastYaw asm("gSkunkLastYawVar");
-extern Mtx44 skunkRest asm("gSkunkHeadRest");
-extern U8 boarHead asm("gBoarHeadBone"), boarSpine asm("gBoarSpineBone");
-extern S32 boarTarget asm("gBoarTargetVar"), boarFrames asm("gBoarFramesVar"), boarLastYaw asm("gBoarLastYawVar");
-extern Mtx44 boarRest asm("gBoarHeadRest");
-extern U8 bearHead asm("gBearHeadBone"), bearSpine asm("gBearSpineBone");
-extern S32 bearTarget asm("gBearTargetVar"), bearFrames asm("gBearFramesVar"), bearLastYaw asm("gBearLastYawVar");
-extern Mtx44 bearRest asm("gBearHeadRest");
-extern U8 beaverHead asm("gBeaverHeadBone"), beaverSpine asm("gBeaverSpineBone");
-extern S32 beaverTarget asm("gBeaverTargetVar"), beaverFrames asm("gBeaverFramesVar"), beaverLastYaw asm("gBeaverLastYawVar");
-extern Mtx44 beaverRest asm("gBeaverHeadRest");
-extern U8 gatorHead asm("gGatorHeadBone"), gatorNeck asm("gGatorNeckBone");
-extern S32 gatorTarget asm("gGatorTargetVar"), gatorFrames asm("gGatorFramesVar");
-extern Mtx44 gatorRest asm("gGatorHeadRest");
-// Hands of the bear.
-extern U8 bearRightHand asm("gBearRightHandBone"), bearLeftHand asm("gBearLeftHandBone");
-// Static local of DeathGator__IsWaterValid.
-extern Vec3f waterProbe asm("gWaterProbe");
-extern S32 waterProbeIsSet asm("gWaterProbeSet");
 
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
 void SendEvent(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher__Send");
 int SplashMgr_CastSegment(CSplashMgr* pools, const Segment* segment, void* hit, Vec3f* flow) asm("Water__CastSegmentPools");
 }
+
+// Actor types that bees attack.
+static S32 beeTargetTypes[20] = {
+    ACTOR_GATOR, ACTOR_FROG, ACTOR_BOAR, ACTOR_BEAR,
+    ACTOR_BEAVER, ACTOR_SQUIRREL, ACTOR_SKUNK, ACTOR_TIKIMENGRUNT,
+    ACTOR_TIKIMENWARRIOR, ACTOR_TIKIMENSHAMAN, ACTOR_NIGHTMARESTALKER, ACTOR_NIGHTMAREANGLER,
+    ACTOR_NIGHTMAREIMP, ACTOR_NIGHTMAREPUFFER, ACTOR_NIGHTMARESPAWNER, ACTOR_NIGHTMAREOCTOPUS,
+    ACTOR_NIGHTMARESPIDER, ACTOR_NIGHTMARESPIDERANG, ACTOR_SHEEP, ACTOR_BEEHIVE
+};
+// Those that an acorn storm hits.
+static S32 acornStormTargetTypes[10] = {
+    ACTOR_GATOR, ACTOR_FROG, ACTOR_BOAR, ACTOR_BEAR,
+    ACTOR_BEAVER, ACTOR_SKUNK, ACTOR_SHEEP, ACTOR_SQUIRREL,
+    ACTOR_TIKIMENGRUNT, ACTOR_TIKIMENSHAMAN
+};
+// Those that follow a stink.
+static S32 stinkTargetTypes[7] = {
+    ACTOR_GATOR, ACTOR_BOAR, ACTOR_BEAR, ACTOR_BEAVER,
+    ACTOR_SKUNK, ACTOR_SHEEP, ACTOR_SQUIRREL
+};
+// Those that a boar rams, the last one only with kBoarBreaksThings.
+static S32 boarTargetTypes[6] = {
+    ACTOR_BOAR, ACTOR_BEAVER, ACTOR_SHEEP, ACTOR_SKUNK,
+    ACTOR_CHICKEN, ACTOR_EXPLODER
+};
+// Hands of the bear, 0xFF until they are looked up.
+static U8 bearRightHand = 0xFF, bearLeftHand = 0xFF;
 
 // Angle of a direction to the ground, negative for up.
 static inline float Pitch(const Vec3f& v)
@@ -130,18 +123,18 @@ void Animal__CheckForActor(ts_Actor* ts, int thread)
         } else if (strcasecmp(name, "avatar") == 0) {
             avatars = 1;
         } else if (strcmp(name, "beetargets") == 0) {
-            types = gBeeTargetTypes;
+            types = beeTargetTypes;
             count = 20;
         } else if (strcmp(name, "acornstorm") == 0) {
-            types = gAcornStormTargetTypes;
+            types = acornStormTargetTypes;
             count = 10;
             avatars = 1;
         } else if (strcmp(name, "stinktarget") == 0) {
-            types = gStinkTargetTypes;
+            types = stinkTargetTypes;
             count = 7;
             avatars = 1;
         } else if (strcmp(name, "boartarget") == 0) {
-            types = gBoarTargetTypes;
+            types = boarTargetTypes;
             count = 6;
             if (!(self->ts->scriptFlags & kBoarBreaksThings)) count = 5;
         }
@@ -230,50 +223,50 @@ void Animal__InitHeadControl(ts_Actor* ts, int thread)
     self->ts->scriptFlags &= ~kHeadControl;
     switch (self->actorType) {
     case ACTOR_FROG:
-        CActor__FindBoneId(self, "head", &frogHead);
-        CActor__FindBoneId(self, "spine3", &frogSpine);
-        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, frogHead), &frogRest);
-        frogTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
-        frogFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
+        CActor__FindBoneId(self, "head", &gFrogHeadBone);
+        CActor__FindBoneId(self, "spine3", &gFrogSpineBone);
+        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, gFrogHeadBone), &gFrogHeadRest);
+        gFrogTargetVar = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
+        gFrogFramesVar = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
         break;
     case ACTOR_SKUNK:
-        CActor__FindBoneId(self, "head", &skunkHead);
-        CActor__FindBoneId(self, "spine1", &skunkSpine);
-        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, skunkHead), &skunkRest);
-        skunkTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
-        skunkFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
-        skunkLastYaw = ts_GetVarIndex(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
+        CActor__FindBoneId(self, "head", &gSkunkHeadBone);
+        CActor__FindBoneId(self, "spine1", &gSkunkSpineBone);
+        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, gSkunkHeadBone), &gSkunkHeadRest);
+        gSkunkTargetVar = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
+        gSkunkFramesVar = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
+        gSkunkLastYawVar = ts_GetVarIndex(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
         break;
     case ACTOR_BOAR:
-        CActor__FindBoneId(self, "head", &boarHead);
-        CActor__FindBoneId(self, "spine1", &boarSpine);
-        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, boarHead), &boarRest);
-        boarTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
-        boarFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
-        boarLastYaw = ts_GetVarIndex(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
+        CActor__FindBoneId(self, "head", &gBoarHeadBone);
+        CActor__FindBoneId(self, "spine1", &gBoarSpineBone);
+        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, gBoarHeadBone), &gBoarHeadRest);
+        gBoarTargetVar = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
+        gBoarFramesVar = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
+        gBoarLastYawVar = ts_GetVarIndex(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
         break;
     case ACTOR_BEAR:
-        CActor__FindBoneId(self, "head", &bearHead);
-        CActor__FindBoneId(self, "spine4", &bearSpine);
-        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, bearHead), &bearRest);
-        bearTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
-        bearFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
-        bearLastYaw = ts_GetVarIndex(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
+        CActor__FindBoneId(self, "head", &gBearHeadBone);
+        CActor__FindBoneId(self, "spine4", &gBearSpineBone);
+        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, gBearHeadBone), &gBearHeadRest);
+        gBearTargetVar = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
+        gBearFramesVar = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
+        gBearLastYawVar = ts_GetVarIndex(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
         break;
     case ACTOR_BEAVER:
-        CActor__FindBoneId(self, "head", &beaverHead);
-        CActor__FindBoneId(self, "spine4", &beaverSpine);
-        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, beaverHead), &beaverRest);
-        beaverTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
-        beaverFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
-        beaverLastYaw = ts_GetVarIndex(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
+        CActor__FindBoneId(self, "head", &gBeaverHeadBone);
+        CActor__FindBoneId(self, "spine4", &gBeaverSpineBone);
+        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, gBeaverHeadBone), &gBeaverHeadRest);
+        gBeaverTargetVar = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
+        gBeaverFramesVar = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
+        gBeaverLastYawVar = ts_GetVarIndex(self->ts, TS_THREAD_AI, "fLastHeadYAngle");
         break;
     case ACTOR_GATOR:
-        CActor__FindBoneId(self, "head", &gatorHead);
-        CActor__FindBoneId(self, "neck", &gatorNeck);
-        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, gatorHead), &gatorRest);
-        gatorTarget = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
-        gatorFrames = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
+        CActor__FindBoneId(self, "head", &gGatorHeadBone);
+        CActor__FindBoneId(self, "neck", &gGatorNeckBone);
+        Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(self, gGatorHeadBone), &gGatorHeadRest);
+        gGatorTargetVar = ts_GetVarIndex(self->ts, TS_THREAD_AI, "pWatchTarget");
+        gGatorFramesVar = ts_GetVarIndex(self->ts, TS_THREAD_AI, "nInterpFrames");
         break;
     }
 }
@@ -307,12 +300,12 @@ void Animal__EnableHeadControl(ts_Actor* ts, int thread)
     if (channel[3].func == entry->func) channel[3].priority = entry->priority;
     int framesVar = -1, lastYawVar = -1, frames = 0;
     switch (self->actorType) {
-    case ACTOR_FROG: frames = 2; framesVar = frogFrames; break;
-    case ACTOR_SKUNK: frames = 4; framesVar = skunkFrames; lastYawVar = skunkLastYaw; break;
-    case ACTOR_BOAR: frames = 4; framesVar = boarFrames; lastYawVar = boarLastYaw; break;
-    case ACTOR_BEAR: frames = 4; framesVar = bearFrames; lastYawVar = bearLastYaw; break;
-    case ACTOR_BEAVER: frames = 4; framesVar = beaverFrames; lastYawVar = beaverLastYaw; break;
-    case ACTOR_GATOR: framesVar = gatorFrames; frames = 8; break;
+    case ACTOR_FROG: frames = 2; framesVar = gFrogFramesVar; break;
+    case ACTOR_SKUNK: frames = 4; framesVar = gSkunkFramesVar; lastYawVar = gSkunkLastYawVar; break;
+    case ACTOR_BOAR: frames = 4; framesVar = gBoarFramesVar; lastYawVar = gBoarLastYawVar; break;
+    case ACTOR_BEAR: frames = 4; framesVar = gBearFramesVar; lastYawVar = gBearLastYawVar; break;
+    case ACTOR_BEAVER: frames = 4; framesVar = gBeaverFramesVar; lastYawVar = gBeaverLastYawVar; break;
+    case ACTOR_GATOR: framesVar = gGatorFramesVar; frames = 8; break;
     }
     ts_SetVarIntByIndex(self->ts, TS_THREAD_AI, framesVar, frames);
     if (lastYawVar != -1) ts_SetVarFloatByIndex(self->ts, TS_THREAD_AI, lastYawVar, 0.0f);
@@ -328,70 +321,70 @@ void Animal__UpdateHeadControl(CSimple* self)
     float pitchMin = 3.39e38f, pitchMax = 3.39e38f, yawMin = 3.39e38f, yawMax = 3.39e38f;
     switch (self->actorType) {
     case ACTOR_FROG:
-        rest = &frogRest;
-        head = frogHead;
-        spine = frogSpine;
-        targetVar = frogTarget;
-        framesVar = frogFrames;
+        rest = &gFrogHeadRest;
+        head = gFrogHeadBone;
+        spine = gFrogSpineBone;
+        targetVar = gFrogTargetVar;
+        framesVar = gFrogFramesVar;
         pitchMin = Rad(-30.0f);
         pitchMax = Rad(60.0f);
         yawMin = Rad(-60.0f);
         yawMax = Rad(60.0f);
         break;
     case ACTOR_SKUNK:
-        rest = &skunkRest;
-        head = skunkHead;
-        spine = skunkSpine;
-        targetVar = skunkTarget;
-        framesVar = skunkFrames;
-        lastYawVar = skunkLastYaw;
+        rest = &gSkunkHeadRest;
+        head = gSkunkHeadBone;
+        spine = gSkunkSpineBone;
+        targetVar = gSkunkTargetVar;
+        framesVar = gSkunkFramesVar;
+        lastYawVar = gSkunkLastYawVar;
         pitchMin = Rad(-30.0f);
         pitchMax = Rad(60.0f);
         yawMin = Rad(-80.0f);
         yawMax = Rad(80.0f);
         break;
     case ACTOR_BOAR:
-        rest = &boarRest;
-        head = boarHead;
-        spine = boarSpine;
-        targetVar = boarTarget;
-        framesVar = boarFrames;
-        lastYawVar = boarLastYaw;
+        rest = &gBoarHeadRest;
+        head = gBoarHeadBone;
+        spine = gBoarSpineBone;
+        targetVar = gBoarTargetVar;
+        framesVar = gBoarFramesVar;
+        lastYawVar = gBoarLastYawVar;
         pitchMin = Rad(-30.0f);
         pitchMax = Rad(60.0f);
         yawMin = Rad(-40.0f);
         yawMax = Rad(40.0f);
         break;
     case ACTOR_BEAR:
-        rest = &bearRest;
-        head = bearHead;
-        spine = bearSpine;
-        targetVar = bearTarget;
-        framesVar = bearFrames;
-        lastYawVar = bearLastYaw;
+        rest = &gBearHeadRest;
+        head = gBearHeadBone;
+        spine = gBearSpineBone;
+        targetVar = gBearTargetVar;
+        framesVar = gBearFramesVar;
+        lastYawVar = gBearLastYawVar;
         pitchMin = Rad(-30.0f);
         pitchMax = Rad(15.0f);
         yawMin = Rad(-40.0f);
         yawMax = Rad(40.0f);
         break;
     case ACTOR_BEAVER:
-        rest = &beaverRest;
-        head = beaverHead;
-        spine = beaverSpine;
-        targetVar = beaverTarget;
-        framesVar = beaverFrames;
-        lastYawVar = beaverLastYaw;
+        rest = &gBeaverHeadRest;
+        head = gBeaverHeadBone;
+        spine = gBeaverSpineBone;
+        targetVar = gBeaverTargetVar;
+        framesVar = gBeaverFramesVar;
+        lastYawVar = gBeaverLastYawVar;
         pitchMin = Rad(-15.0f);
         pitchMax = Rad(15.0f);
         yawMin = Rad(-40.0f);
         yawMax = Rad(40.0f);
         break;
     case ACTOR_GATOR:
-        rest = &gatorRest;
-        head = gatorHead;
-        spine = gatorNeck;
-        targetVar = gatorTarget;
-        framesVar = gatorFrames;
+        rest = &gGatorHeadRest;
+        head = gGatorHeadBone;
+        spine = gGatorNeckBone;
+        targetVar = gGatorTargetVar;
+        framesVar = gGatorFramesVar;
         pitchMin = Rad(-30.0f);
         pitchMax = Rad(30.0f);
         yawMin = Rad(-45.0f);
@@ -599,10 +592,9 @@ void Bear__SetTrampolineDelayTimes(ts_Actor* ts, int thread)
     CWorld* world = gWorld;
     CAvatar* avatar = 0;
     if (world->numPlayers) avatar = world->players[0];
-    TrampolineStateCopy state;
-    AvatarRoamTrampoline__CopyConstruct((AvatarRoamTrampoline*)&state, &((AvatarModeRoam*)(AvatarMode*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
+    AvatarRoamTrampoline state(((AvatarModeRoam*)(AvatarMode*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
     float first, second, third;
-    switch (state.bounce) {
+    switch (state.bounceStrength) {
     case 2: first = 3.0f; second = 3.2f; third = 2.5f; break;
     case 1: first = 2.5f; second = 2.8f; third = 2.1f; break;
     case 0:
@@ -924,10 +916,7 @@ void DeathGator__IsWaterValid(ts_Actor* ts, int thread)
     CActor* actor = (CActor*)ts_PopInt(ts, thread);
     int isValid = 1;
     if (gWorld->setup->level == LEVEL_ST2RAB) {
-        if (!waterProbeIsSet) {
-            waterProbe.Set(0.0f, 5.0f, 0.0f);
-            waterProbeIsSet = 1;
-        }
+        static Vec3f waterProbe(0.0f, 5.0f, 0.0f);
         Segment probe(actor->pos - waterProbe, actor->pos + waterProbe);
         char* water = 0;
         WaterHit hit;

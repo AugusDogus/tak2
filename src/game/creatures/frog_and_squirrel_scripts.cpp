@@ -3,6 +3,7 @@
 #include "game/actor_mgr.h"
 #include "game/camera.h"
 #include "game/devices.h"
+#include "game/enemy.h"
 #include "game/engine.h"
 #include "game/floater.h"
 #include "game/path.h"
@@ -19,15 +20,11 @@ enum TongueState {
     kTongueDone = 4
 };
 
-extern "C" {
-}
-
 static inline int HasType(const CSimple* actor, int type) { return actor->actorType == type; }
 // Returns the new value like the compound operators; Negate of math/geom.h does not.
 static inline Vec3f Reverse(Vec3f& v) { v = -v; return v; }
 static inline const Vec3f& Angles(const CSimple* actor) { return actor->angles; }
 static inline Vec3f& Pos(CActor* actor) { return actor->pos; }
-static inline void SetVel(CActor* actor, const Vec3f& vel) { actor->vel = vel; }
 
 extern "C" {
 // Arguments: the actor that was touched or 0, and the TouchEvent. Pushes whether it is one of the animals below, and the pitch and yaw to

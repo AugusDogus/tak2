@@ -36,14 +36,13 @@ game/units/level_scripts.cpp:
 	.bss        start:0x803BEA98 end:0x803BEC18
 	.sdata      start:0x80404CE8 end:0x80404D40
 
-game/creatures/animal_scripts.cpp:
-	.text       start:0x80006CC4 end:0x8000B974
-
-game/creatures/frog_and_squirrel_scripts.cpp:
-	.text       start:0x8000B974 end:0x8000EBF8
-
-game/level/bridge_and_cage_scripts.cpp:
-	.text       start:0x8000EBF8 end:0x8000FE0C
+game/units/creature_scripts.cpp:
+	.text       start:0x80006CC4 end:0x8000FE0C
+	.rodata     start:0x803456D8 end:0x80345E10
+	.data       start:0x803909A8 end:0x80390A54
+	.bss        start:0x803BEC18 end:0x803BEDD4
+	.sdata      start:0x80404D40 end:0x80404DA0
+	.sbss       start:0x80405B50 end:0x80405B58
 
 game/script/event_scripts.cpp:
 	.text       start:0x8000FE0C end:0x80010840

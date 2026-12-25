@@ -1,5 +1,4 @@
 // Script natives of the woody bridge and the hanging bridge, the flies around Stink, the magic cage and the alchemy animals.
-// After them inline functions of the headers whose copy is in this file: a matrix copy and parts of the avatar's states.
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -9,7 +8,6 @@
 #include "game/floater.h"
 #include "game/script.h"
 #include "math/mtx.h"
-#include "game/inline/placement_new.h"
 
 // Variables of the scene code; the frame number is gDrawnFrame.
 struct SceneState {
@@ -19,30 +17,14 @@ struct SceneState {
 
 extern "C" {
 extern SceneState gSceneMgr;
-extern Vec3f gHangingBridgeCorners[4];       // static table of HangingBridge__Advance
-extern S32 gHangingBridgeCornersReady;            // it is filled
-
-extern char lbl_80345D08[];         // vtable of AvatarState
-extern char lbl_8036E0E8[];         // vtable of AvatarRoamState
-extern char lbl_8036D630[];         // vtable of AvatarRoamTrampoline
-extern char lbl_80345CF0[];         // vtable of FunctorB<AvatarRoamState>
 
 int SpawnParticles(const char* name, const Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int KillParticles(int emitter) asm("ParticleEmitter__Kill");
 float SinOf(float) asm("sinf");
 }
 
-extern template struct FunctorB<AvatarRoamState>;
-
 // Pins the first node of a rope to a point.
 static inline void Hang(CRope* rope, const Vec3f& pos) { rope->chain.SetControlPos(0, pos); }
-
-static inline void PushVec(ts_Actor* ts, int thread, const Vec3f& v)
-{
-    ts_PushFloat(ts, thread, v.x);
-    ts_PushFloat(ts, thread, v.y);
-    ts_PushFloat(ts, thread, v.z);
-}
 
 static inline bool WasDrawn(const CActor* actor) { return actor->ts->info->drawnFrame == gSceneMgr.frame; }
 static inline void SetEither(bool& result, bool a, bool b) { result = a | b; }
@@ -117,18 +99,10 @@ void HangingBridge__Advance(ts_Actor* ts, int thread)
     for (i = 0; i < 4; i++) {
         CRope* rope = (CRope*)CActorMgr__FindSimpleByName(names[i]);
         if (rope) {
-            if (!gHangingBridgeCornersReady) {
-                gHangingBridgeCornersReady = 1;
-                Vec3f* corner = gHangingBridgeCorners;
-                corner->Set(1.8f, 0.0f, -1.0f);
-                corner++;
-                corner->Set(1.8f, 0.0f, 1.0f);
-                corner++;
-                corner->Set(-1.8f, 0.0f, -1.0f);
-                corner++;
-                corner->Set(-1.8f, 0.0f, 1.0f);
-            }
-            Vec3f pos = self->Pos() + gHangingBridgeCorners[i] * self->Rot();
+            static Vec3f corners[4] = {
+                Vec3f(1.8f, 0.0f, -1.0f), Vec3f(1.8f, 0.0f, 1.0f), Vec3f(-1.8f, 0.0f, -1.0f), Vec3f(-1.8f, 0.0f, 1.0f)
+            };
+            Vec3f pos = self->Pos() + corners[i] * self->Rot();
             CRope__AttachTo(rope, &pos);
         }
     }
@@ -260,91 +234,4 @@ void AlchemyAnimal__GiveAlchemyAmount(ts_Actor* ts, int thread)
     float amount = ts_PopFloat(ts, thread);
     if (avatar) AvatarInventory__AddItem(avatar->inventory, 15, 0, amount);
 }
-
-// The static constructors of the file: there are none.
-void BridgeAndCageScripts__StaticInit(int construct, unsigned priority) {}
-
-Mtx44* Mtx44__Copy(Mtx44* d, const Mtx44* s)
-{
-    d->m[0][0] = s->m[0][0];
-    d->m[0][1] = s->m[0][1];
-    d->m[0][2] = s->m[0][2];
-    d->m[0][3] = s->m[0][3];
-    d->m[1][0] = s->m[1][0];
-    d->m[1][1] = s->m[1][1];
-    d->m[1][2] = s->m[1][2];
-    d->m[1][3] = s->m[1][3];
-    d->m[2][0] = s->m[2][0];
-    d->m[2][1] = s->m[2][1];
-    d->m[2][2] = s->m[2][2];
-    d->m[2][3] = s->m[2][3];
-    d->m[3][0] = s->m[3][0];
-    d->m[3][1] = s->m[3][1];
-    d->m[3][2] = s->m[3][2];
-    d->m[3][3] = s->m[3][3];
-    return d;
 }
-
-}
-
-// The copy constructor of AvatarRoamTrampoline, which other natives call to read the state. The classes are written out here
-// with their vtables, because the constructor that the compiler makes for the real one copies in another order.
-struct StateCopy {
-    GP(CAvatar) avatar;
-    GP(char) vtable;
-    StateCopy(const StateCopy& o) { vtable = lbl_80345D08; avatar = o.avatar; }
-};
-struct InputMapCopy {
-    GP(Functor) handlers[sizeof(AvatarInputMap) / 4];
-};
-struct RoamStateCopy : StateCopy {
-    InputMapCopy inputs;
-    RoamStateCopy(const RoamStateCopy& o) : StateCopy(o) { vtable = lbl_8036E0E8; inputs = o.inputs; }
-};
-struct StickHandlerCopy {
-    GP(char) vtable;
-    GP(AvatarRoamState) owner;
-    FunctorOf<AvatarRoamState>::Method fn;
-    StickHandlerCopy(const StickHandlerCopy& o) { vtable = lbl_80345CF0; owner = o.owner; fn = o.fn; }
-};
-struct TrampolineCopy : RoamStateCopy {
-    GP(AvatarModeRoam) mode;
-    StickHandlerCopy on_F4;
-    S32 moving;
-    F32 stickSpeed;
-    F32 unk_10C;
-    F32 savedCameraDistance;
-    GP(CActor) pad;
-    S32 unk_118;
-    S32 step;
-    S32 unk_120;
-    F32 timer;
-    F32 fallSpeed;
-    S32 unk_12C;
-    TrampolineCopy(const TrampolineCopy& o)
-        : RoamStateCopy(o), mode(o.mode), on_F4(o.on_F4), moving(o.moving), stickSpeed(o.stickSpeed), unk_10C(o.unk_10C)
-    {
-        vtable = lbl_8036D630;
-        savedCameraDistance = o.savedCameraDistance;
-        pad = o.pad;
-        unk_118 = o.unk_118;
-        step = o.step;
-        unk_120 = o.unk_120;
-        timer = o.timer;
-        fallSpeed = o.fallSpeed;
-        unk_12C = o.unk_12C;
-    }
-};
-SIZE_CHECK(TrampolineCopy, 0x130);
-
-extern "C" AvatarRoamTrampoline* AvatarRoamTrampoline__CopyConstruct(AvatarRoamTrampoline* self, const AvatarRoamTrampoline* other)
-{
-    return (AvatarRoamTrampoline*)new (self) TrampolineCopy(*(const TrampolineCopy*)other);
-}
-
-extern "C" void AvatarState__Begin(AvatarState* self) {}
-extern "C" void AvatarState__Step(AvatarState* self, F32 dt) {}
-
-template <> void FunctorB<AvatarRoamState>::Call() { (owner->*fn)(); }
-
-extern "C" void BridgeAndCageScripts__GlobalCtor() { BridgeAndCageScripts__StaticInit(1, 0xFFFF); }

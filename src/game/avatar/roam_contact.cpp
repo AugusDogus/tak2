@@ -13,9 +13,6 @@
 #include "game/inline/avatar_helpers.h"
 #include "game/weapons.h"
 
-// The name that the compiler gives the copy constructor.
-__asm__(".set __20AvatarRoamTrampolineRC20AvatarRoamTrampoline,AvatarRoamTrampoline__CopyConstruct");
-
 extern "C" {
 
 void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
