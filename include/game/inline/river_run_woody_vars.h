@@ -1,7 +1,7 @@
 #ifndef GAME_INLINE_RIVER_RUN_WOODY_VARS_H
 #define GAME_INLINE_RIVER_RUN_WOODY_VARS_H
 // The values of the tuning table of the Woodies on the river, section RiverRunWoodies.
-#include "game/devices.h"
+#include "game/river_things.h"
 #include "game/functions.h"
 #include "game/tuning.h"
 

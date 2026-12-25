@@ -35,7 +35,8 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/devices.h` | includes the next three rows in the order in which the original defines their classes, which is that of their vtables in `game`, backwards |
 | `game/trigger_box.h`, `vol_trigger.h`, `plant.h`, `exploder.h`, `device.h`, `napalm.h` | triggers and volumes; plants; breakable objects and their pieces; shrines and totems; napalm |
 | `game/zipline.h`, `trampoline.h`, `teeter.h`, `suspension_bridge.h`, `rope.h` | what an avatar slides, jumps, stands and climbs on; `ZiplineChain` |
-| `game/power_cannon.h`, `catapult.h`, `nutcracker.h`, `bee_swarm.h`, `river_things.h` | things to ride; bees; driftwood, tipping discs and Woodies on the river |
+| `game/power_cannon.h`, `catapult.h`, `nutcracker.h`, `bee_swarm.h`, `tippy_disc.h` | things to ride; bees; tipping discs |
+| `game/river_things.h` | driftwood and Woodies on the river |
 | `game/tuning_table.h`, `tuning.h`, `wheel_surfaces.h` | tables of tuning values, `TuningTableOf`; the tyre tables |
 | `game/pickups.h`, `floating_body.h` | `CPickup` and its table; `FloatingBody` |
 | `game/avatar.h`, `avatar_modes.h` | `CAvatar`; its modes and states, in the order of their vtables: keep that order, also of the headers included in the middle |

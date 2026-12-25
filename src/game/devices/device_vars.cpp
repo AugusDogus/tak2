@@ -3,6 +3,7 @@
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/devices.h"
+#include "game/river_things.h"
 #include "game/effect.h"
 #include "game/surface_pairs.h"
 #include "game/tuning.h"

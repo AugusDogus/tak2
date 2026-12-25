@@ -3,6 +3,7 @@
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/devices.h"
+#include "game/river_things.h"
 #include "game/engine.h"
 #include "game/offset.h"
 #include "game/path.h"
