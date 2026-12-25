@@ -14,14 +14,15 @@ extern "C" {
 extern char lbl_80366570[];         // vtable of WheelFrictionGrid
 extern char lbl_80366438[];         // vtable of WheelSprayGrid
 extern char lbl_8036AE08[];         // vtable of AvatarSurfaceGrid
-extern char* gWheelSprayDirectory;          // the directory "var/", one for each type
-extern char* gWheelFrictionDirectory;
-extern char* gAvatarSurfaceDirectory;
+// The directory of the files, one for each type.
+const char* gWheelSprayDirectory = "var/";
+const char* gWheelFrictionDirectory = "var/";
+const char* gAvatarSurfaceDirectory = "var/";
 }
 
-static inline char* Directory(WheelSprayGrid*) { return gWheelSprayDirectory; }
-static inline char* Directory(WheelFrictionGrid*) { return gWheelFrictionDirectory; }
-static inline char* Directory(AvatarSurfaceGrid*) { return gAvatarSurfaceDirectory; }
+static inline const char* Directory(WheelSprayGrid*) { return gWheelSprayDirectory; }
+static inline const char* Directory(WheelFrictionGrid*) { return gWheelFrictionDirectory; }
+static inline const char* Directory(AvatarSurfaceGrid*) { return gAvatarSurfaceDirectory; }
 
 static inline void SetPath(WheelSprayGrid* self, char* name) { WheelParticleGrid__SetPath(self, name); }
 static inline void SetPath(WheelFrictionGrid* self, char* name) { WheelSurfaceGrid__SetPath(self, name); }

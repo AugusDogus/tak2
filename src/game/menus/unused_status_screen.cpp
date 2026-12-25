@@ -116,3 +116,10 @@ void UnusedStatusScreen::OnInit()
     texts[10].TextItem::SetMaxSize(184.0f, 0.0f);
     MenuItem::OnInit();
 }
+
+// Not in retail: its linker dropped what nothing calls, but kept the constants. What the code did with them is a guess: it showed
+// a value by the length of a part of the bar.
+#ifdef WHOLE_UNIT
+void UnusedStatusScreen__Dropped1(UnusedStatusScreen* self, int percent) { self->sprites[0].SetScale((float)percent, 1.0f); }
+void UnusedStatusScreen__Dropped2(UnusedStatusScreen* self, int percent) { self->sprites[1].SetScale((float)percent, 1.0f); }
+#endif

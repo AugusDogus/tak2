@@ -486,6 +486,12 @@ void AvatarFloatKayakState__SetPaddleRate(AvatarFloatKayakState* self, float rat
     if (animation == ANIM_LEAN_LEFT || animation == ANIM_LEAN_RIGHT) AnimPlayer__SetRate(&self->avatar->ts->players[0], rate);
 }
 
+// The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants and strings. What the
+// code did with them is a guess.
+#ifdef WHOLE_UNIT
+float AvatarFloatKayakState__Dropped1(float percent) { return percent > 80.0f ? 100.0f : percent; }
+#endif
+
 // Pushes the float forward with juju, less when it is not fully in the water.
 void AvatarFloatKayakState__JujuAccelerate(AvatarFloatKayakState* self)
 {
@@ -494,6 +500,11 @@ void AvatarFloatKayakState__JujuAccelerate(AvatarFloatKayakState* self)
     if (share > 1.0f) share = 1.0f;
     AddForce(mode, Vec3f(0.0f, 0.0f, -mode->tuning->JujuAccelStrength * share));
 }
+
+#ifdef WHOLE_UNIT
+// Text of the share of the float that is in the water.
+void AvatarFloatKayakState__Dropped2(AvatarFloatKayakState* self, char* out) { sprintf(out, "Coverage=%f", self->mode->body.submersion); }
+#endif
 }
 
 // Burns juju to speed the float up, as long as the avatar uses it and has enough.
