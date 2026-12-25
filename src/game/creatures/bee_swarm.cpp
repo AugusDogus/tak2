@@ -8,10 +8,6 @@ enum { kSwarmSize = 35 };
 // Sent when an avatar is taken out of the game (CAvatar__Kill).
 enum { kEventAvatarOut = EVENT_TO_LEVEL | EVENT_TO_GAME | 0x39 };
 
-extern "C" {
-extern S32 gRandomSeed;                // random seed
-}
-
 CBeeSwarm::CBeeSwarm() : bees(8, 8)
 {
     bees.Clear();

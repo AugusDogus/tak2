@@ -2411,8 +2411,8 @@ address	name	origin	evidence
 800F131C	DinkMeters__SetCells	descriptive	rebuilds the row of cells of a player when count or kind changed, called by DinkMeters__UpdateMeters
 800F1444	DinkMeters__UpdateArena	descriptive	moves the first meter towards its value, called by DinkMeters__ArenaUpdate
 800F1588	DinkMeters__UpdateFight	descriptive	the same for all meters, called by DinkMeters__FightUpdate and FightSetToZero
-800F176C	DinkMeters__CreateWhoWon_800F176C	descriptive	sets up the two hidden texts, only called by DinkMeters__CreateWhoWon
-800F18B4	DinkMeters__ShowWhoWon_800F18B4	descriptive	counts the win and shows the texts, only called by DinkMeters__ShowWhoWon
+800F176C	DinkMeters__SetUpWinnerTexts	descriptive	sets up the two hidden texts, only called by DinkMeters__CreateWhoWon
+800F18B4	DinkMeters__ShowWinner	descriptive	counts the win and shows the texts, only called by DinkMeters__ShowWhoWon
 800F1964	DinkyProgressMeters__ctor	descriptive	constructor
 800F1D3C	DinkyProgressMeters__dtor	descriptive	name of the method in the source
 800F1DCC	DinkyProgressMeters__Update	descriptive	member of that name
@@ -11538,6 +11538,7 @@ address	name	origin	evidence
 804050C8	gEnemyFallLimit	descriptive	Distance an enemy may fall below home; fn_800B295C sets it to 50 in the arena, else 250
 804050CC	gEyeGlowOff	descriptive	colour of an eye glow that is off
 804050D0	gEyeGlowOn	descriptive	colour of an eye glow that is on, its alpha is set each frame
+804050D4	gUnusedAfterEyeGlow	descriptive	no code uses it, it lies behind the colours of the eye glow
 804050D8	gCatapultTuningCount	descriptive	number of CatapultTuning objects that use the tyre tables
 804050DC	gWheelFriction	descriptive	second pointer to the friction part, the one the wheels read
 804050E0	gWheelSpray	descriptive	second pointer to the spray part

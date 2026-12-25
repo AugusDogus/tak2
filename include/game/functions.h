@@ -3244,8 +3244,6 @@ void DinkMeters__CreateFight(DinkMeters* self);
 void DinkMeters__SetCells(DinkMeters* self, int count, int kind, int player);
 void DinkMeters__UpdateArena(DinkMeters* self);
 void DinkMeters__UpdateFight(DinkMeters* self);
-void DinkMeters__CreateWhoWon_800F176C(DinkMeters* self);
-void DinkMeters__ShowWhoWon_800F18B4(DinkMeters* self, int player);
 void* DinkyProgressMeters__ctor(void*);
 void DinkyProgressMeters__dtor(char*, int);
 void DinkyProgressMeters__Update(char*);
@@ -10380,5 +10378,7 @@ void AvatarSwimSurface__UnusedHandlerB(AvatarSwimSurface* self);
 void AvatarRoamSquirrel__UnusedHandler(AvatarRoamSquirrel* self);
 int CNutcracker__ReturnsFive(CNutcracker* self);
 void CCatapult__Empty(CCatapult* self);
+void DinkMeters__SetUpWinnerTexts(DinkMeters* self);
+void DinkMeters__ShowWinner(DinkMeters* self, int player);
 }
 #endif

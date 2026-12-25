@@ -261,7 +261,7 @@ void DinkMeters__UpdateFight(DinkMeters* self) {
 }
 
 // Prepares the two hidden lines of text in the middle of the screen.
-void DinkMeters__CreateWhoWon_800F176C(DinkMeters* self) {
+void DinkMeters__SetUpWinnerTexts(DinkMeters* self) {
     self->title.SetShadow(1, 0xFF, 2, 2);
     self->title.SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
     self->title.SetScale(1.5f, 1.5f);
@@ -278,7 +278,7 @@ void DinkMeters__CreateWhoWon_800F176C(DinkMeters* self) {
 }
 
 // Counts the win of a player, 1 or 2, and shows it, with the length of a winning streak below.
-void DinkMeters__ShowWhoWon_800F18B4(DinkMeters* self, int player) {
+void DinkMeters__ShowWinner(DinkMeters* self, int player) {
     TextItem* title = &self->title;
     CWorld__CountResult(gWorld, player - 1);
     CTextItem__SetText(title, CMenuItem__Printf("Player %i wins", player));

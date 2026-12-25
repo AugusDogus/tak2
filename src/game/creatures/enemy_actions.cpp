@@ -281,15 +281,6 @@ void CActor__RemoveMissiles(CActor* self)
 }
 }
 
-// The helpers of a spawner; their number is in gunkHits.
-struct HelperList {
-    S32 count;
-    S32 unk_4;
-    GP(CEnemy) enemies[3];
-
-    void Add(CEnemy* enemy) { enemies[count] = enemy; count++; }
-};
-
 extern "C" {
 // A spawner makes a puffer at its place and is busy with the animation. It can make the next one after 4 seconds.
 void CEnemy__SpawnHelper(CEnemy* self)
@@ -306,7 +297,8 @@ void CEnemy__SpawnHelper(CEnemy* self)
         helper->madeBySpawner = 1;
         helper->deathEvents |= EVENT_TO_ACTORS;
         helper->health = 1.0f;
-        ((HelperList*)&self->gunkHits)->Add(helper);
+        self->helpers[self->gunkHits] = helper;    // gunkHits is their number
+        self->gunkHits++;
     }
     CEnemy__SetPhase(self, kPhaseRun);
     WaitForAnimation(self);

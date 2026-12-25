@@ -103,9 +103,9 @@ public:
     U32 targetAnim;                 // 0x924, animation that the target plays
     S32 state;                      // 0x928, CEnemy__SetState
     S32 prevState;                  // 0x92C
-    S32 unk_930;                    // -1 after a change to state 0
+    S32 unk_930;                    // set to -1 with prevState in ENEMY_STATE_START, never read
     S32 statePhase;                 // 0x934, step inside the state
-    S32 unk_938;                    // -1 after a change to phase 0
+    S32 unk_938;                    // set to -1 in phase 0, never read
     S32 prevStatePhase;             // 0x93C
     S32 groupCount;                 // 0x940, how many of its group were in the same state
     S32 event;                      // 0x944

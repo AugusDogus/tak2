@@ -148,7 +148,6 @@ OFFSET_CHECK(EnemyGroup, unk_54D0, 0x54D0);
 extern "C" {
 extern Array<GP(EnemyGroup)> gEnemyGroups;  // all groups
 extern F32 gEnemyFallLimit;             // an enemy that is this far below its home has fallen off: 250, in the arena 50
-extern S32 gRandomSeed;                // random seed
 extern U8 gGruntBrowBone;                 // bone "brow" of the grunts, between the glowing eyes
 extern Color gEyeGlowOff;              // colour of an eye glow that is off
 extern Color gEyeGlowOn;              // and of one that is on

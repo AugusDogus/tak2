@@ -184,12 +184,12 @@ void DinkMeters__ShowWhoWon(ts_Actor* ts, int thread) {
     DinkMeters* meters = dinkMeters;
     if (meters) {
         if (winner == 0) winner = 2;
-        DinkMeters__ShowWhoWon_800F18B4(meters, winner);
+        DinkMeters__ShowWinner(meters, winner);
     }
 }
 
-// Sets up the two texts of ShowWhoWon.
+// Sets up the two texts that ShowWhoWon shows.
 void DinkMeters__CreateWhoWon() {
-    if (dinkMeters) DinkMeters__CreateWhoWon_800F176C(dinkMeters);
+    if (dinkMeters) DinkMeters__SetUpWinnerTexts(dinkMeters);
 }
 }

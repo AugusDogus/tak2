@@ -8,18 +8,19 @@
 // Parts of CEnemy that are saved as a whole.
 struct EnemySettings {              // 0x824
     S32 kind;
-    char unk_4[8];
+    S32 idleBehavior;
+    S32 alertType;
     F32 health;                     // 0x0C
-    char unk_10[0x60];
+    S32 levelSettings[24];          // 0x10, alertDist to respawnTime
     S32 gunkHits;                   // 0x70
     S32 phasingState;               // 0x74
     S32 helpers[3];                 // 0x78
     char patrolPath[0x34];          // 0x84
     S32 effects[2];                 // 0xB8
-    S32 unk_C0;
+    S32 clubTrail;                  // 0xC0
     S32 loopSounds[2];              // 0xC4
-    S32 unk_CC;
-    char unk_D0[0x10];
+    S32 eagle;                      // 0xCC
+    F32 swing[4];                   // 0xD0, swingPitch to swingRollRate
     S32 holding;                    // 0xE0
 };
 SIZE_CHECK(EnemySettings, 0xE4);
@@ -67,8 +68,8 @@ int CEnemy::SaveRestore(void* data, int save)
         record->settings.effects[1] = 0;
         record->settings.loopSounds[0] = 0;
         record->settings.loopSounds[1] = 0;
-        record->settings.unk_C0 = 0;
-        record->settings.unk_CC = 0;
+        record->settings.clubTrail = 0;
+        record->settings.eagle = 0;
         if (kind == ENEMY_HAPPY) record->settings.gunkHits = gunkHits;
         else record->settings.gunkHits = 0;
         for (int i = 0; i < 3; i++) record->settings.helpers[i] = 0;

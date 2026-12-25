@@ -15,7 +15,7 @@
 
 Color gEyeGlowOff = { 0, 0, 0, 0 };
 Color gEyeGlowOn = { 255, 63, 63, 255 };
-S32 lbl_804050D4 = 0;                   // no code uses it; it may belong to one of the next files
+S32 gUnusedAfterEyeGlow = 0;            // no code uses it
 
 // Moves y halfway down to the height h.
 static inline void LowerHalfway(Vec3f& v, float h) { if (h < v.y) v.y = v.y - (v.y - h) * 0.5f; }
