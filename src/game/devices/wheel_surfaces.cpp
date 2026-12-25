@@ -78,7 +78,7 @@ WheelSurface* WheelSurfaceRecord__Find(WheelSurfaceRecord* self, int tread, int 
 void WheelSurfaceRecord::AllocateCells(int count)
 {
     if (properties) delete[] properties;
-    properties = (WheelSurface*)operator new[](count * sizeof(WheelSurface));
+    properties = new WheelSurface[count];
     for (int i = 0; i < count; i++) {
         properties[i].latStaticCOF = 1.0f;
         properties[i].latDynamicCOF = 1.0f;
@@ -147,25 +147,18 @@ extern "C" void WheelSurfaceRecord__CopyNames(WheelSurfaceRecord* self) { CopyRe
 
 void WheelSurfaceRecord::OnFirstChange() {}
 
-// Copies the members one by one.
-struct WheelSurfaceCell : WheelSurface {
-    WheelSurfaceCell(const WheelSurface& o)
-    {
-        latStaticCOF = o.latStaticCOF;
-        latDynamicCOF = o.latDynamicCOF;
-        longStaticCOF = o.longStaticCOF;
-        longDynamicCOF = o.longDynamicCOF;
-        rollDamping = o.rollDamping;
-    }
-};
-
-static inline WheelSurfaceCell Cell(const WheelSurfaceRecord* self, int pair) { return self->properties[pair]; }
-
 // Copies the values only to its own stack: `out` stays unchanged.
 void WheelSurfaceRecord::GetCellOf(int row, int column, WheelSurface* out)
 {
     int pair = table->GetPair(row, column);
-    if (pair >= 0) Cell(this, pair);
+    if (pair >= 0) {
+        WheelSurface cell;
+        cell.latStaticCOF = properties[pair].latStaticCOF;
+        cell.latDynamicCOF = properties[pair].latDynamicCOF;
+        cell.longStaticCOF = properties[pair].longStaticCOF;
+        cell.longDynamicCOF = properties[pair].longDynamicCOF;
+        cell.rollDamping = properties[pair].rollDamping;
+    }
 }
 
 void WheelSurfaceRecord::SetCellOf(int row, int column, const WheelSurface* v)

@@ -34,7 +34,7 @@ extern GP(GroundShadowMgr) gShadows;
 static inline int Released(const CCatapult* self, int action) { return ControllerMap__IsReleased(self->pad, action, 0); }
 static inline unsigned Held(const CCatapult* self, int action) { return ControllerMap__IsHeld(self->pad, action, 0); }
 static inline int CurrentLevel(CWorld* world) { return world->setup->level; }
-static inline CAvatar* Driver(const CCatapult* self)
+static inline CAvatar* FindDriver(const CCatapult* self)
 {
     CAvatar* avatar = 0;
     if (self->avatarIndex <= 1) avatar = gWorld->GetPlayer(self->avatarIndex);
@@ -93,7 +93,7 @@ void CCatapult::PreUpdate()
             if (!IsAnimating(this)) {
                 if (Released(this, kActionFire_CatapultUpdate) || Released(this, kActionFireShift) || fireWanted) {
                     fireWanted = 0;
-                    CAvatar* driver = Driver(this);
+                    CAvatar* driver = FindDriver(this);
                     float cost = tuning.jujuFireCost * Charge(this);
                     if (driver && AvatarInventory__WantsPower(driver->inventory) && CanPay(driver->inventory, cost) &&
                         CurrentLevel(gWorld) != LEVEL_D_PULT) {
@@ -127,7 +127,7 @@ void CCatapult::PreUpdate()
         steering = 0.0f;
         drive = 0.0f;
     }
-    CAvatar* driver = Driver(this);
+    CAvatar* driver = FindDriver(this);
     if (drive > 0.0f && driver && AvatarInventory__WantsPower(driver->inventory) && CanPay(driver->inventory, tuning.jujuMoveCost)) {
         AvatarInventory__PayJuju(driver->inventory, 0, tuning.jujuMoveCost);
         engineTorque = drive * tuning.maxJujuEngineTorque;

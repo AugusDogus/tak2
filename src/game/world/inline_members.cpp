@@ -182,10 +182,11 @@ static inline int SetRect(StageVolume* out, const ObbShape& box)
     return 1;
 }
 
-// CQueryObb::GetStageVolume.
-extern "C" UNIT_INLINE int CQueryObb__GetBounds(CQueryObb* self, StageVolume* out) { return SetRect(out, self->box); }
+UNIT_INLINE int CQueryObb::GetStageVolume(StageVolume* out) { return SetRect(out, box); }
 
-extern "C" UNIT_INLINE const char* CQueryObb__GetTypeName(CQueryObb* self) { return "Obb"; }
+#ifndef WHOLE_UNIT      // there it is the inline one of game/inline/query.h
+const char* CQueryObb::GetTypeName() { return "Obb"; }
+#endif
 
 UNIT_INLINE CQuerySphere::~CQuerySphere() {}
 
@@ -195,15 +196,17 @@ static inline void SetCube(StageVolume* out, const Vec3f& center, float half)
     out->box.hi = center + half;
 }
 
-// CQuerySphere::GetStageVolume: a box around the sphere, larger than needed by the square root of 2.
-extern "C" UNIT_INLINE int CQuerySphere__GetBounds(CQuerySphere* self, StageVolume* out)
+// A box around the sphere, larger than needed by the square root of 2.
+UNIT_INLINE int CQuerySphere::GetStageVolume(StageVolume* out)
 {
     out->kind = 2;
-    SetCube(out, self->sphere.center, self->sphere.radius * kSqrt2);
+    SetCube(out, sphere.center, sphere.radius * kSqrt2);
     return 1;
 }
 
-extern "C" UNIT_INLINE const char* CQuerySphere__GetTypeName(CQuerySphere* self) { return "Sphere"; }
+#ifndef WHOLE_UNIT      // there it is the inline one of game/inline/query.h
+const char* CQuerySphere::GetTypeName() { return "Sphere"; }
+#endif
 
 // ---- Save game ----
 
