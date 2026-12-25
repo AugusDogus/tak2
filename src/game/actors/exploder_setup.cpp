@@ -23,35 +23,111 @@ enum {
 };
 
 extern "C" {
-extern SpawnTypeName gSpawnTypeNames[];
-
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
 Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
 
+BreakSound gBreakSounds[kNumBreakSounds] = {
+    { "none", "none", 1.0f },
+    { "GM-Gate", "g_wood_brk", 1.0f },
+    { "EX_Gate", "g_wood_brk", 1.0f },
+    { "ENV_cage", "g_bamb_exp", 1.0f },
+    { "ENV_BOOM", "g_coco_xpld", 1.0f },
+    { "pot", "pot_break", 1.0f },
+    { "urnpiece", "pot_break", 1.0f }
+};
+
+SpawnTypeName gSpawnTypeNames[] = {
+    { "feather", ACTOR_FEATHER },
+    { "bluefeather", ACTOR_BLUEFEATHER },
+    { "maxfeather", ACTOR_BLUEFEATHER },
+    { "ALCMY_Animal", ACTOR_ALCMY_ANIMAL },
+    { "ALCMY_Mineral", ACTOR_ALCMY_MINERAL },
+    { "ALCMY_Vegetable", ACTOR_ALCMY_VEGETABLE },
+    { "dreammana", ACTOR_DREAM_MANA },
+    { "", -1 }
+};
 }
 
-// Names in the defaults of the types, in writable arrays. The size of the short ones puts them in small data.
+// Six groups of variables that nothing uses. What they were for is not known.
+static S16 gUnusedShort1 = -1;
+static S32 gUnused1 = -1, gUnused2 = -1;
+static S16 gUnusedShort2 = -1;
+static S32 gUnused3 = -1, gUnused4 = -1, gUnused5 = -1;
+static S16 gUnusedShort3 = -1;
+static S32 gUnused6 = -1, gUnused7 = -1, gUnused8 = -1;
+static S16 gUnusedShort4 = -1;
+static S32 gUnused9 = -1, gUnused10 = -1, gUnused11 = -1;
+static S16 gUnusedShort5 = -1;
+static S32 gUnused12 = -1, gUnused13 = -1, gUnused14 = -1;
+static S16 gUnusedShort6 = -1;
+static S32 gUnused15 = -1, gUnused16 = -1;
+
+// Names in the defaults of the types, in writable arrays. The size of the short ones puts them in small data. Nothing uses the ones with "None".
 extern "C" {
-extern char barrelPiece[] asm("gBarrelPiece");                      // "EXBarrelA"
-extern char barrelEffect[] asm("gBarrelEffect");                     // "BarrelExp"
-extern char barrelSound[] asm("gBarrelSound");                      // "Barrel_Explode"
-extern char barrelSwampEffect[] asm("gBarrelSwampEffect");                // "GCNBarrelExp"
-extern char barrelPieceEffect[4] asm("gBarrelPieceEffect");               // ""
-extern char dummyPiece[] asm("gDummyPiece");                       // "EXBarrelA"
-extern char dummyEffect[] asm("gDummyEffect");                      // "DummyExp"
-extern char dummySound[] asm("gDummySound");                       // "Barrel_Explode"
-extern char dummyPieceEffect[4] asm("gDummyPieceEffect");                // ""
-extern char smallPillarEffect[] asm("gSmallPillarEffect");                // "FF_Pillar_Weak_First"
-extern char smallPillarPieceEffect[4] asm("gSmallPillarPieceEffect");          // ""
-extern char smallPillarSound[4] asm("gSmallPillarSound");                // ""
-extern char mediumPillarEffect[] asm("gMediumPillarEffect");               // "FF_Pillar_Weak"
-extern char mediumPillarPieceEffect[4] asm("gMediumPillarPieceEffect");         // ""
-extern char mediumPillarSound[4] asm("gMediumPillarSound");               // ""
-extern char bigPillarPiece[8] asm("gBigPillarPiece");                  // "Srock"
-extern char bigPillarEffect[] asm("gBigPillarEffect");                  // "FF_Pillar_Strong"
-extern char bigPillarPieceEffect[4] asm("gBigPillarPieceEffect");            // ""
-extern char bigPillarSound[4] asm("gBigPillarSound");                  // ""
+char gBarrelPiece[] = "EXBarrelA";
+char gBarrelEffect[] = "BarrelExp";
+char gBarrelSound[] = "Barrel_Explode";
+char gBarrelSwampEffect[] = "GCNBarrelExp";
+char gBarrelPieceEffect[] = "";
 }
+static char gBarrelNone[] = "None";
+extern "C" {
+char gDummyPiece[] = "EXBarrelA";
+char gDummyEffect[] = "DummyExp";
+char gDummySound[] = "Barrel_Explode";
+char gDummyPieceEffect[] = "";
+}
+static char gDummyNone[] = "None";
+extern "C" {
+char gSmallPillarEffect[] = "FF_Pillar_Weak_First";
+char gSmallPillarPieceEffect[] = "";
+char gSmallPillarSound[] = "";
+}
+static char gSmallPillarNone[] = "None";
+extern "C" {
+char gMediumPillarEffect[] = "FF_Pillar_Weak";
+char gMediumPillarPieceEffect[] = "";
+char gMediumPillarSound[] = "";
+}
+static char gMediumPillarNone[] = "None";
+extern "C" {
+char gBigPillarPiece[] = "Srock";
+char gBigPillarEffect[] = "FF_Pillar_Strong";
+char gBigPillarPieceEffect[] = "";
+char gBigPillarSound[] = "";
+}
+static char gBigPillarNone[] = "None";
+
+// The levels of the first game, with a flag that is set from the canyon underground on. Nothing uses the list.
+struct Tak1Level {
+    char name[28];
+    S32 isSecondHalf;
+};
+static Tak1Level gTak1Levels[] = {
+    { "Hub", 0 },
+    { "Lok_Training", 0 },
+    { "Burial", 0 },
+    { "CIsland", 0 },
+    { "Canyon", 0 },
+    { "TVillage", 0 },
+    { "CanyonUnd", 1 },
+    { "Tombs", 1 },
+    { "MtnTop", 1 },
+    { "C2Island", 1 },
+    { "CTemple", 1 },
+    { "MTop2", 1 },
+    { "Sand", 1 },
+    { "Hanuma", 1 },
+    { "STemple", 1 },
+    { "T2Village", 1 },
+    { "Snow", 1 },
+    { "Spirit", 1 },
+    { "Intro", 1 },
+    { "CTempleBoss", 1 },
+    { "TVillageBoss", 1 },
+    { "STempleBoss", 1 },
+    { "", 0 }
+};
 
 // Next setting of the section. As inline functions these would load the arguments in another order.
 #define READ_STRING(key) Attr__ReadString(gAttrReader, key, key)
@@ -266,11 +342,11 @@ int CExploder::Setup()
     } else {
         switch (actorType) {
         case ACTOR_EXPLODINGBARREL:
-            baseName = barrelPiece;
-            baseEffect = barrelEffect;
-            if (gWorld->setup->level == LEVEL_ST1D3) baseEffect = barrelSwampEffect;
-            sound = barrelSound;
-            pieceEffect = barrelPieceEffect;
+            baseName = gBarrelPiece;
+            baseEffect = gBarrelEffect;
+            if (gWorld->setup->level == LEVEL_ST1D3) baseEffect = gBarrelSwampEffect;
+            sound = gBarrelSound;
+            pieceEffect = gBarrelPieceEffect;
             splashRadius = 5.0f;
             splashDamageAmount = 0.2f;
             splashDamage = 1;
@@ -291,10 +367,10 @@ int CExploder::Setup()
             CExploder__SetMovesInWorld(this);
             break;
         case ACTOR_EXPLODINGDUMMY:
-            baseName = dummyPiece;
-            baseEffect = dummyEffect;
-            sound = dummySound;
-            pieceEffect = dummyPieceEffect;
+            baseName = gDummyPiece;
+            baseEffect = gDummyEffect;
+            sound = gDummySound;
+            pieceEffect = gDummyPieceEffect;
             splashRadius = 5.0f;
             splashDamageAmount = 0.2f;
             splashDamage = 1;
@@ -322,9 +398,9 @@ int CExploder::Setup()
             break;
         case ACTOR_FINAL_BOSS_PILLAR_EXPLODE_SMALL:
             baseName = 0;
-            baseEffect = smallPillarEffect;
-            pieceEffect = smallPillarPieceEffect;
-            sound = smallPillarSound;
+            baseEffect = gSmallPillarEffect;
+            pieceEffect = gSmallPillarPieceEffect;
+            sound = gSmallPillarSound;
             splashRadius = 5.0f;
             splashDamageAmount = 0.2f;
             pieceLifeTime = 8.5f;
@@ -348,9 +424,9 @@ int CExploder::Setup()
             break;
         case ACTOR_FINAL_BOSS_PILLAR_EXPLODE_MED:
             baseName = 0;
-            baseEffect = mediumPillarEffect;
-            pieceEffect = mediumPillarPieceEffect;
-            sound = mediumPillarSound;
+            baseEffect = gMediumPillarEffect;
+            pieceEffect = gMediumPillarPieceEffect;
+            sound = gMediumPillarSound;
             splashRadius = 5.0f;
             splashDamageAmount = 0.2f;
             pieceLifeTime = 2.5f;
@@ -373,10 +449,10 @@ int CExploder::Setup()
             Hide(1);
             break;
         case ACTOR_FINAL_BOSS_PILLAR_EXPLODE_BIG:
-            baseName = bigPillarPiece;
-            baseEffect = bigPillarEffect;
-            pieceEffect = bigPillarPieceEffect;
-            sound = bigPillarSound;
+            baseName = gBigPillarPiece;
+            baseEffect = gBigPillarEffect;
+            pieceEffect = gBigPillarPieceEffect;
+            sound = gBigPillarSound;
             splashRadius = 5.0f;
             splashDamageAmount = 0.2f;
             splashDamage = 0;

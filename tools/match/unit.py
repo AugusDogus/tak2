@@ -394,7 +394,9 @@ class Report:
                 continue
             stop = content.find(b"\0", at)
             text = content[at : stop if stop >= 0 else len(content)]
-            if text and all(32 <= c < 127 or c in b"\t\n\r\x1b" for c in text) and (len(text) > 2 or at in marks or len(text) == 2 and text.isalnum()):
+            # A short text can be a float as well: 2f is "@". The marks do not decide it, retail's have false ones.
+            is_float = len(word) == 4 and 1e-7 < abs(struct.unpack(">f", word)[0]) < 1e12
+            if text and all(32 <= c < 127 or c in b"\t\n\r\x1b" for c in text) and (len(text) > 2 or at in marks and not is_float or len(text) == 2 and text.isalnum()):
                 size = min(-(-(len(text) + 1) // 4) * 4, max(following - at, len(text) + 1))
                 size += -(first + at + size) % 4
                 items.append(Item(first + at, size, '"' + text.decode().replace("\n", "\\n").replace("\t", "\\t") + '"'))

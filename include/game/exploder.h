@@ -145,4 +145,16 @@ OFFSET_CHECK(CExploder, spawn, 0x754);
 OFFSET_CHECK(CExploder, splashRadius, 0x788);
 OFFSET_CHECK(CExploder, pieces, 0x7AC);
 
+// Sound of a breaking object, by the name of its pieces.
+struct BreakSound {
+    char basePiece[50];
+    char sound[50];
+    F32 volume;
+};
+SIZE_CHECK(BreakSound, 0x68);
+
+enum { kNumBreakSounds = 7 };
+
+extern "C" BreakSound gBreakSounds[kNumBreakSounds];
+
 #endif

@@ -15,13 +15,6 @@
 #include "game/weapons.h"
 #include "game/world.h"
 
-// Sound of a breaking object, by the name of its pieces.
-struct BreakSound {
-    char basePiece[50];
-    char sound[50];
-    F32 volume;
-};
-
 // CExploder::specialAttackType, what breaks it. The types without a name go by the animation of the avatar.
 enum {
     kSpecial3 = 3,              // an animation, or an area attack of kind 0x2D
@@ -33,7 +26,6 @@ extern "C" {
 extern S32 gRandomSeed;                // random seed
 extern GP(GroundShadowMgr) gShadows;
 extern Vec3f kZeroVector;              // zero
-extern BreakSound gBreakSounds[7];
 
 int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, float, float, int, float, float, int, int, int, int)
     asm("ParticleEffect__Spawn");
@@ -51,15 +43,6 @@ static inline int HasType(const CSimple* actor, int type) { return actor->actorT
 static inline void SendEvent(int id, CActor* data, CActor* sender, EventHandler* to)
 {
     CEventDispatcher__Send(&gEvents, id, data, sender, to);
-}
-
-// Tells the AI script of the object how many hits are left.
-static inline void SetScriptHits(CExploder* self)
-{
-    U8 flags = self->ts->threads[TS_THREAD_AI]->flags;
-    self->ts->threads[TS_THREAD_AI]->flags |= TS_STARTED;
-    ts_SetVarInt(self->ts, TS_THREAD_AI, "iHits", self->hitsLeft);
-    self->ts->threads[TS_THREAD_AI]->flags = flags;
 }
 
 // Something touches the object: avatars, missiles, mounts, vehicles and movers break it if the settings say so.
@@ -154,6 +137,15 @@ void CExploder::OnTouched(CActor* other, Contact* contact)
             SendEvent(EVENT_TO_ACTORS | 0x36, 0, this, mover);
         }
     }
+}
+
+// Tells the AI script of the object how many hits are left.
+static inline void SetScriptHits(CExploder* self)
+{
+    U8 flags = self->ts->threads[TS_THREAD_AI]->flags;
+    self->ts->threads[TS_THREAD_AI]->flags |= TS_STARTED;
+    ts_SetVarInt(self->ts, TS_THREAD_AI, "iHits", self->hitsLeft);
+    self->ts->threads[TS_THREAD_AI]->flags = flags;
 }
 
 static inline Vec3f From(const CActor* actor, const Vec3f& point) { return actor->pos - point; }
@@ -380,7 +372,7 @@ static inline void PlayBreakEffect(CExploder* self, const Vec3f& at, const Vec3f
 static inline void PlayBreakSound(CExploder* self)
 {
     if (strcmp(self->soundName, "") == 0) {
-        for (unsigned i = 0; i <= 6; i++) {
+        for (unsigned i = 0; i < kNumBreakSounds; i++) {
             if (strcasecmp(gBreakSounds[i].basePiece, self->basePiece) == 0) {
                 Sfx__Play3D(gBreakSounds[i].sound, self, gBreakSounds[i].volume, 0.0f, 0);
                 break;

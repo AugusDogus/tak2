@@ -4,6 +4,7 @@
 #include "game/actor_mgr.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
+#include "game/effect.h"
 #include "game/engine.h"
 #include "game/events.h"
 #include "game/floater.h"
@@ -78,6 +79,37 @@ static inline void SendToTlaloc(CMissile* self, CEnemy* enemy)
         SendEventTo(&gEvents, EVENT_TO_ACTORS | 0x119, enemy, self, (CActor*)CActorMgr__FindSimpleByName("tlaloc"));
     }
 }
+
+#ifdef WHOLE_UNIT
+extern "C" void NapalmBlob__Dropped(NapalmBlob* self, NapalmManager* mgr, const Vec3f* pos, const Vec3f* vel, int kind);
+
+// The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants and strings. The code is a
+// guess. These two are the impacts of a jar with water and of one with napalm, whose blobs fly off in all directions.
+extern "C" void CMissile__Dropped1(CMissile* self, Vec3f* point, Vec3f*, CActor*)
+{
+    NapalmManager* napalm = gWorld->napalm;
+    Sfx__Play3DAtPos("H2OJar_break", point, 0);
+    Vec3f start = *point + Vec3f(0.0f, 1.0f, 0.0f) * 0.3f;
+    for (int i = 0; i < 5; i++) {
+        Vec3f vel = self->vel * 0.1f;
+        vel.y += RandRange(&gRandomSeed, 1.5f, 2.5f);
+        vel *= RandRange(&gRandomSeed, 2.0f, 3.0f);
+        NapalmBlob__Dropped(napalm->blobs.pool.Alloc(), napalm, &start, &vel, kNapalmPuddle);
+    }
+}
+extern "C" void CMissile__Dropped2(CMissile* self, Vec3f* point, Vec3f*, CActor*)
+{
+    NapalmManager* napalm = gWorld->napalm;
+    Sfx__Play3DAtPos("napejar_break", point, 0);
+    Vec3f start = *point + Vec3f(0.0f, 2.0f, 1.0f) * 0.4f;
+    for (int i = 0; i < 5; i++) {
+        Vec3f vel = self->vel * 0.2f;
+        vel.y += 4.0f;
+        vel *= RandRange(&gRandomSeed, 0.8f, 1.2f);
+        NapalmBlob__Dropped(napalm->blobs.pool.Alloc(), napalm, &start, &vel, kNapalmFuel);
+    }
+}
+#endif
 
 // The triple shot of an enemy that was turned into a bomb (MERV): takes a weapon of type 0x25 and fires three missiles from
 // pos at up to three enemies around it, the second and third at least 25 degrees away from the first. Shots without an enemy
@@ -340,6 +372,20 @@ extern "C" void CMissile__ImpactTether(CMissile* self, Vec3f* point, Vec3f* norm
     }
 }
 
+#ifdef WHOLE_UNIT
+// Particles around the point of the impact.
+extern "C" void CMissile__Dropped3(CMissile* self, Vec3f* point, Vec3f* normal, CActor*)
+{
+    MissileDef* def = self->def;
+    ParticleEffect__Spawn(def->hitEffect, point, normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    Vec3f start = *point + *normal * 0.1f;
+    start.x += RandRange(&gRandomSeed, -0.25f, 0.25f);
+    start.z += RandRange(&gRandomSeed, -0.25f, 0.25f);
+    start.y += 0.6f;
+    ParticleEffect__Spawn(def->puffEffect, &start, normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+}
+#endif
+
 // The missile becomes the pickup that it looks like, the carried one if there is one.
 extern "C" void CMissile__BecomePickup(CMissile* self, Vec3f* point, Vec3f*, CActor*)
 {
@@ -465,14 +511,15 @@ extern "C" void CMissile__ThinkDriftToTarget(CMissile* self, F32*)
         self->target = 0;
         return;
     }
+    const float push = 10.0f, damp = -5.0f;
     Vec3f d = self->target->Pos() - self->Pos();
     SetY(d, 0.0f);
     d.Normalize();
-    Vec3f f = d * 10.0f;
+    Vec3f f = d * push;
     f = MulRows(f, self->Rot());
     PushLocal(self, f);
     Vec3f v = self->vel;
-    Vec3f drag = Unit(v) * -5.0f;
+    Vec3f drag = Unit(v) * damp;
     SetY(drag, 0.0f);
     drag = MulRows(drag, self->Rot());
     PushLocal(self, drag);
@@ -584,6 +631,25 @@ extern "C" void CMissile__ThinkPiranha(CMissile* self, F32*)
     Vec3f drag = back * brake;
     self->AddForce(drag, self->state.center);
 }
+
+#ifdef WHOLE_UNIT
+// The living fighter that is nearest to the missile, 0 if it is closer than 1.
+extern "C" CActor* CMissile__Dropped4(CMissile* self)
+{
+    float nearest = 3.39e38f;
+    CActor* found = 0;
+    for (ActorListNode* node = gActorMgr->protagonists.head; node; node = gActorMgr->protagonists.Next(node)) {
+        CActor* actor = node->actor;
+        if (!IsType(actor, kClass_Fighter) || IsDead(actor)) continue;
+        float distance = LenSq(actor->Pos() - self->Pos());
+        if (distance < nearest) {
+            nearest = distance;
+            found = actor;
+        }
+    }
+    return nearest < 1.0f ? 0 : found;
+}
+#endif
 
 // onThink of darts and fireballs: the light follows.
 extern "C" void CMissile__ThinkMoveLight(CMissile* self, F32*)
