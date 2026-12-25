@@ -49,7 +49,7 @@ void AmbientMixer__Update(AmbientMixer* self, unsigned now)
             SfxPlayer__SetVoiceVolume(self->player, self->left, volume);
             SfxPlayer__SetVoiceVolume(self->player, self->right, volume);
         }
-        if (time - curve->start - curve->length > 0.0f) self->state = kAmbientPlaying;
+        if (curve->IsDone(time)) self->state = kAmbientPlaying;
     } else if (state == kAmbientFadeOut) {
         FadeOutCurve* curve = &self->fadeOut;
         float time = Seconds(now);
@@ -58,7 +58,7 @@ void AmbientMixer__Update(AmbientMixer* self, unsigned now)
             SfxPlayer__SetVoiceVolume(self->player, self->left, volume);
             SfxPlayer__SetVoiceVolume(self->player, self->right, volume);
         }
-        if (time - curve->start - curve->length > 0.0f) AmbientMixer__StopVoices(self);
+        if (curve->IsDone(time)) AmbientMixer__StopVoices(self);
     } else if (state == kAmbientPlaying) {
         unsigned trigger = self->nextTrigger;
         if (trigger && now > trigger) {

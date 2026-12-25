@@ -43,13 +43,6 @@ ReverbSettings gReverbPresets[24] = {                       // by EaxEnvironment
     { 0.1f, 0.0f, 0.01f, 0.1f, 0.0f },      // kEaxUnderwater
 };
 
-static inline void SetRatio(AxVoiceSrc& src, float ratio)
-{
-    U32 fixed = (U32)(ratio * 65536.0f);
-    src.ratioHi = fixed >> 16;
-    src.ratioLo = fixed;
-}
-
 // Volume (0 to 1) in 0.1 dB, the unit of the MIX library.
 static inline int MixerInput(float volume) { return kMixSilence * Sound__VolumeToLogHundredths(volume) / -10000; }
 
@@ -139,8 +132,7 @@ SoundSample* SoundDriverGcn::CreateSample(SoundBank* bank, void* data, int size)
     int aram = aramTop;
     aramTop = aram + length;
     ARStartDMA(0, samples, aram, length);
-    SampleFormat format;
-    format.Set(7, 22050);
+    SampleFormat format(kSampleFlag1 | kSampleFlag2 | kSampleFlag4, 22050);
     SoundDriver__InitSampleFormat(&format, header);
     SoundSample* sample = new SoundSample(ref, header, aram, &format);
     while (ARGetDMAStatus()) {}
@@ -225,7 +217,7 @@ extern "C" AxVoiceNode* SoundDriverGcn__AcquireAxVoice(SoundDriverGcn* self, Sou
     if (!voice) return 0;
     self->freeNodes.Remove(node);
     node->voice = voice;
-    SetRatio(gAxVoiceSrc, (float)(U32)sample->format.rate / gSoundOutputRate);
+    SoundDriverGcn::SetRatio(gAxVoiceSrc, (float)(U32)sample->format.rate / gSoundOutputRate);
     MIXInitChannel(voice, 1, MixerInput(SoundDriver__GetMasterVolume()), kMixSilence, kMixSilence, kMixPanCenter, kMixSurroundPanFront, 0);
     AXSetVoiceAddr(voice, &sample->addr);
     AXSetVoiceSrcType(voice, 1);

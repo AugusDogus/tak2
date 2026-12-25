@@ -3,7 +3,6 @@
 // The inline members of the sound classes. The sound unit has the copies of them, in this order.
 #include "game/sound.h"
 #include "game/functions.h"
-#include "game/inline/sound_driver.h"
 
 inline SoundListener::~SoundListener() {}
 
@@ -15,6 +14,14 @@ inline int SoundDriver::GetMusicTrackCount() { return 0; }
 inline MusicTrackDef* SoundDriver::GetMusicTrackDef(int i) { return 0; }
 inline void SoundDriver::SuspendForMovie() {}
 inline void SoundDriver::ResumeAfterMovie() {}
+
+#include "game/inline/sound_driver.h"
+inline void SoundDriverGcn::SetRatio(AxVoiceSrc& src, float ratio)
+{
+    U32 fixed = (U32)(ratio * 65536.0f);
+    src.ratioHi = fixed >> 16;
+    src.ratioLo = fixed;
+}
 
 inline SoundSample::~SoundSample() {}
 
@@ -47,8 +54,10 @@ inline void FadeCurve::SetStart(float now) { start = now; }
 inline TimedCurve::TimedCurve() : length(1.0f) {}
 inline TimedCurve::~TimedCurve() {}
 inline FadeOutCurve::FadeOutCurve() {}
+inline bool FadeOutCurve::IsDone(float now) { return now - start - length > 0.0f; }
 inline FadeOutCurve::~FadeOutCurve() {}
 inline FadeInCurve::FadeInCurve() {}
+inline bool FadeInCurve::IsDone(float now) { return now - start - length > 0.0f; }
 inline FadeInCurve::~FadeInCurve() {}
 
 inline DialogStreamQueue::~DialogStreamQueue() {}

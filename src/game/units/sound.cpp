@@ -1,7 +1,6 @@
-#include "game/inline/sound_driver.h"
-#include "game/inline/new.h"
 #include "game/inline/zones.h"
 #include "game/inline/sound_classes.h"
+#include "game/inline/new.h"
 
 #include "game/sound/sound_manager.cpp"
 #include "game/sound/music_stream_queue.cpp"

@@ -7,13 +7,30 @@ enum {
     kSoundBankVersion = 0x1004
 };
 
+// Flags of a SampleFormat. The inline members in the header read them from memory. Those with a number have no known meaning.
+const S32 kSampleFlag1 = 1;
+const S32 kSampleFlag2 = 2;
+const S32 kSampleFlag4 = 4;
+const S32 kSampleDriverChannels = 0x10;
+const S32 kSampleFlag10000 = 0x10000;
+const S32 kSampleFlag20000 = 0x20000;
+const S32 kSampleFlag10000000 = 0x10000000;
+const S32 kSampleFlag80000000 = 0x80000000;
+const S32 kDefaultSampleFlags = kSampleFlag10000 | kSampleFlag1 | kSampleFlag2 | kSampleFlag4;
+
+// No code uses these four.
+extern const S32 lbl_804070C0 = kSampleFlag80000000 | kSampleFlag10000 | kSampleFlag1;
+extern const S32 lbl_804070C4 = kSampleFlag20000 | kSampleFlag10000 | kSampleFlag1;
+extern const S32 lbl_804070C8 = 60;
+extern const S32 lbl_804070CC = 0;
+
 // Sets the format of an ADPCM sample from the head of its data.
 extern "C" void SoundDriver__InitSampleFormat(SampleFormat* format, DspAdpcmHeader* header)
 {
     format->rate = header->sampleRate;
-    format->SetFlag(kSampleFlag20000, 0);
-    format->SetFlag(kSampleFlag10000, 1);
-    format->SetFlag(kSampleFlag10000000, 1);
+    format->SetFlag20000(0);
+    format->SetFlag10000(1);
+    format->SetFlag10000000(1);
 }
 
 SoundBank::SoundBank(SoundDriver* driver)

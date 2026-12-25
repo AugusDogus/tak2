@@ -135,16 +135,43 @@ enum EaxEnvironment {
 // ---------------------------------------------------------------------------------------------
 // Hardware voices and sample formats
 
+extern "C" {
+extern const S32 kSampleFlag1;
+extern const S32 kSampleFlag2;
+extern const S32 kSampleFlag4;
+extern const S32 kSampleDriverChannels;     // 0x10, the driver keeps the channels
+extern const S32 kSampleFlag10000;
+extern const S32 kSampleFlag20000;
+extern const S32 kSampleFlag10000000;
+extern const S32 kSampleFlag80000000;
+extern const S32 kDefaultSampleFlags;       // 0x10007, unless the file says otherwise
+}
+
 // Sample encoding: flags (kSampleDriverChannels.. are its bits) and rate in Hz. Descriptive name.
 struct SampleFormat {
     S32 flags;
     S32 rate;
 
-    void Set(S32 f, S32 r) { flags = f; rate = r; }
-    // Whether one of the flags in the mask is set.
-    int HasFlag(int mask);
-    void SetFlag(int mask, int on);
+    SampleFormat() { flags = kDefaultSampleFlags; rate = 22050; }
+    SampleFormat(S32 f, S32 r) { flags = f; rate = r; }
     SampleFormat& operator=(const SampleFormat& o) { flags = o.flags; rate = o.rate; return *this; }
+
+    int HasDriverChannels() { return HasFlag(kSampleDriverChannels); }
+    void SetFlag10000(int on) { SetFlag(kSampleFlag10000, on); }
+    void SetFlag20000(int on) { SetFlag(kSampleFlag20000, on); }
+    void SetFlag10000000(int on) { SetFlag(kSampleFlag10000000, on); }
+
+    // Behind the members that call them, which therefore do not have them inline.
+    int HasFlag(int mask)
+    {
+        if (flags & mask) return 1;
+        return 0;
+    }
+    void SetFlag(int mask, int on)
+    {
+        if (on) flags |= mask;
+        else flags &= ~mask;
+    }
 };
 SIZE_CHECK(SampleFormat, 0x8);
 
@@ -455,6 +482,7 @@ public:
     List<AxVoiceNode> freeNodes;       // 0x4FC
 
     SoundDriverGcn();
+    static void SetRatio(AxVoiceSrc& src, float ratio);
     virtual ~SoundDriverGcn();                          // slot 0, 0x80261388
     virtual int Initialize(int unused);                      // slot 1, 0x8026157C
     virtual int Shutdown();                             // slot 2, 0x80261728
@@ -970,6 +998,7 @@ SIZE_CHECK(TimedCurve, 0x14);
 class FadeOutCurve : public TimedCurve {
 public:
     FadeOutCurve();
+    bool IsDone(float now);                 // whether it has run for its whole length
     virtual ~FadeOutCurve();                // slot 0, 0x8026B778
     virtual float Evaluate(float t);        // slot 2, 0x802670C4
 };
@@ -979,6 +1008,7 @@ SIZE_CHECK(FadeOutCurve, 0x14);
 class FadeInCurve : public TimedCurve {
 public:
     FadeInCurve();
+    bool IsDone(float now);                 // whether it has run for its whole length
     virtual ~FadeInCurve();                 // slot 0, 0x8026B7AC
     virtual float Evaluate(float t);        // slot 2, 0x80267114
 };
@@ -1110,16 +1140,12 @@ public:
     virtual void Queue(const char* name, int looped, float fadeIn, float reverb) = 0;   // slot 3
     virtual void Update();                              // slot 4, 0x802606C8
     virtual int GetStreamError();                       // slot 5, 0x80261108
-
-    float Now();
 };
 SIZE_CHECK(StreamQueue, 0xB4);
 OFFSET_CHECK(StreamQueue, volume, 0x48);
 OFFSET_CHECK(StreamQueue, fadeIn, 0x54);
 OFFSET_CHECK(StreamQueue, stream, 0x80);
 OFFSET_CHECK(StreamQueue, requests, 0xA0);
-
-inline float StreamQueue::Now() { return (float)driver->GetTime() * 0.001f; }
 
 // Part of a MusicTrack. Descriptive name.
 struct MusicTrackPart {
@@ -1503,10 +1529,6 @@ extern S32 gSoundOcclusionEnabled;                                // occlusion o
 extern F32 gSoundOutputRate;                                // output rate in Hz, 32000
 extern F32 gSoundPitchOffset;                                // semitones added to every pitch, 0
 extern F32 gSoundPanScale;                                // scale of every pan, set by SoundDriver__SetOutputModeGain
-extern const S32 kSampleFlag10000;
-extern const S32 kSampleFlag20000;
-extern const S32 kSampleFlag10000000;
-extern const S32 kDefaultSampleFlags;                                // 0x10007, SampleFormat::flags unless the file says otherwise
 extern const S32 kMixSilence;                                // -904, silence of the MIX library, in 0.1 dB
 }
 

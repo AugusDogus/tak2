@@ -4,6 +4,9 @@
 
 S32 gDialogStreamKind = kStreamAx;                  // the kind of all speech
 
+// The time of the driver in seconds.
+static inline float Now(StreamQueue* self) { return (float)self->driver->GetTime() * 0.001f; }
+
 StreamQueue::~StreamQueue()
 {
     StreamQueue::Shutdown();
@@ -66,16 +69,16 @@ extern "C" int StreamQueue__FadeOut(StreamQueue* self, float seconds)
     if (self->stream == 0) return 0;
     float level;
     if (self->fadeMode == kStreamFadeIn)
-        level = self->fadeIn.Get(self->Now());
+        level = self->fadeIn.Get(Now(self));
     else if (self->fadeMode == kStreamFadeOut)
-        level = self->fadeOut.Get(self->Now());
+        level = self->fadeOut.Get(Now(self));
     else
         level = 1.0f;
     self->fadeMode = kStreamFadeOut;
 
     self->fadeOut.SetLength(seconds);
     self->fadeOut.scale = level;
-    self->fadeOut.Go(self->Now());
+    self->fadeOut.Go(Now(self));
     return 1;
 }
 
@@ -117,14 +120,6 @@ extern "C" int StreamQueue__SetPaused(StreamQueue* self, int paused)
     return self->paused;
 }
 
-// Whether a fade has run for its whole length at `now` (ms).
-template <class Fade> static inline bool FadeEnded(Fade& fade, unsigned now)
-{
-    float left = (float)now * 0.001f - fade.start;
-    left = left - fade.length;
-    return left > 0.0f;
-}
-
 // Reports the start of the stream, ends it after its last sample or its fade out, and starts the next request.
 void StreamQueue::Update()
 {
@@ -140,12 +135,12 @@ void StreamQueue::Update()
             delayFrames--;
         } else {
             if (driver->GetTime() < nextUpdate) return;
-            if ((stream && !stream->Update()) || (fadeMode == kStreamFadeOut && FadeEnded(fadeOut, driver->GetTime()))) StreamQueue__StopCurrent(this);
+            if ((stream && !stream->Update()) || (fadeMode == kStreamFadeOut && fadeOut.IsDone(Now(this)))) StreamQueue__StopCurrent(this);
             if (stream == 0) {
                 nextUpdate = StreamQueue__StartNext(this);
             } else {
                 if (fadeMode != kStreamSteady) StreamQueue__ApplyVolume(this);
-                if (fadeMode == kStreamFadeIn && FadeEnded(fadeIn, driver->GetTime())) fadeMode = kStreamSteady;
+                if (fadeMode == kStreamFadeIn && fadeIn.IsDone(Now(this))) fadeMode = kStreamSteady;
                 unsigned now = driver->GetTime();
                 unsigned next = now + 30;
                 if (fadeMode == kStreamSteady) next = now + 100;
@@ -213,9 +208,9 @@ extern "C" void StreamQueue__ApplyVolume(StreamQueue* self)
 {
     float v = self->volume * self->trackVolume;
     if (self->fadeMode == kStreamFadeIn)
-        v *= self->fadeIn.Get(self->Now());
+        v *= self->fadeIn.Get(Now(self));
     else if (self->fadeMode == kStreamFadeOut)
-        v *= self->fadeOut.Get(self->Now());
+        v *= self->fadeOut.Get(Now(self));
     if (self->stream) self->stream->SetVolume(v);
 }
 
@@ -233,7 +228,6 @@ extern "C" int StreamQueue__StartNext(StreamQueue* self)
         self->onStop = request->onStop;
         self->user = request->user;
         SampleFormat format;
-        format.Set(kDefaultSampleFlags, 22050);
         self->started = 0;
         self->stream = 0;
         if (request->kind == kStreamDvd) {
@@ -251,7 +245,7 @@ extern "C" int StreamQueue__StartNext(StreamQueue* self)
             } else {
                 self->fadeMode = kStreamFadeIn;
                 self->fadeIn.SetLength(request->fadeIn);
-                self->fadeIn.Go(self->Now());
+                self->fadeIn.Go(Now(self));
                 wait = 30;
             }
             StreamQueue__ApplyVolume(self);

@@ -110,7 +110,7 @@ AxStream::AxStream(const char* name, const char* path, int looped) : Stream(name
     fileEnd = buffers[0].file.length;
     AxStream__ReadChunk(&buffers[0], sizeof(DspAdpcmHeader));
     // Silent in both auxiliary buses, in the middle and in front.
-    MIXInitChannel(voice, 0, MixerInput(SoundDriver__GetMasterVolume()), -904, -904, 0x40, 0x7F, 0);
+    MIXInitChannel(voice, 0, MixerInput(SoundDriver__GetMasterVolume()), kMixSilence, kMixSilence, kMixPanCenter, kMixSurroundPanFront, 0);
 
     // The voice loops over both buffers. Addresses count nibbles; the first two are the header of the ADPCM frame.
     AxVoiceAddr addr;
@@ -178,8 +178,6 @@ extern "C" void AxStream__UploadBuffer(AxStreamBuffer* buffer)
     }
 }
 
-static inline U32 ToFixed16(float x) { return (U32)(x * 65536.0f); }
-
 // A read from the disc is done. result is the number of bytes or a negative error, -1 for a fatal one.
 // The first read is the header: it sets up the decoder and starts the reads of both buffers.
 extern "C" void AxStream__OnReadComplete(int result, DvdFileInfo* file)
@@ -209,9 +207,7 @@ extern "C" void AxStream__OnReadComplete(int result, DvdFileInfo* file)
         adpcm.predScale = stream->header.predScale;
         adpcm.yn1 = stream->header.yn1;
         adpcm.yn2 = stream->header.yn2;
-        U32 ratio = ToFixed16((float)stream->header.sampleRate / gSoundOutputRate);
-        src.ratioHi = ratio >> 16;
-        src.ratioLo = ratio;
+        SoundDriverGcn::SetRatio(src, (float)stream->header.sampleRate / gSoundOutputRate);
         AXSetVoiceAdpcm(stream->voice, &adpcm);
         AXSetVoiceSrc(stream->voice, &src);
         AxStream__ReadChunk(&stream->buffers[0], kBufferSize);

@@ -2,7 +2,10 @@
 #include "game/functions.h"
 #include "game/sound.h"
 
-MusicStreamQueue::MusicStreamQueue() : tracks(8, 4) { tracks.f14 = 1; }
+// The word has no known meaning.
+static inline void SetArrayWord(Array<MusicTrack>& tracks, int value) { tracks.f14 = value; }
+
+MusicStreamQueue::MusicStreamQueue() : tracks(8, 4) { SetArrayWord(tracks, 1); }
 
 MusicStreamQueue::~MusicStreamQueue()
 {

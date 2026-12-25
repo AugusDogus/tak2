@@ -2,10 +2,6 @@
 #include "game/functions.h"
 #include "game/sound.h"
 
-extern "C" {
-extern const S32 kSampleDriverChannels;                                    // 0x10, flag of a SampleFormat: the driver keeps the channels
-}
-
 extern "C" int SoundChannel__Start(SoundChannel* self, int highPriority)
 {
     if (self->node->voice) {
@@ -65,6 +61,19 @@ extern "C" int SoundChannel__SetVolume(SoundChannel* self, float volume)
     return 1;
 }
 
+// Volumes of the MIX library in 0.1 dB, its pans from 0 to 127, and sample rates in Hz. The code above reads some of them from memory,
+// the code below has their values: they are defined between the two. Those that no code uses are named by their neighbours.
+const S32 kMixSilence = -904;
+extern const S32 kMixFull = 0;
+extern const S32 kMixPanRight = 127;
+const S32 kMixPanCenter = 64;
+extern const S32 kMixPanLeft = 0;
+extern const S32 kMixSurroundPanCenter = 64;
+const S32 kMixSurroundPanFront = 127;
+extern const S32 kMaxSampleRate = 100000;
+extern const S32 kMinSampleRate = 0;
+extern const S32 lbl_804070F4 = -1;
+
 // pan: -1 left, 1 right; the hardware takes 0 to 127.
 extern "C" int SoundChannel__SetPan(SoundChannel* self, float pan)
 {
@@ -96,7 +105,7 @@ extern "C" void SoundChannel__SetPitch(SoundChannel* self, float pitch)
     pitch += gSoundPitchOffset;
     int base = self->sample->format.rate;
     int rate = (int)((float)base * PitchRatio(pitch));
-    SoundChannel__SetSampleRate(self, ClampRate(rate, 0, 100000));
+    SoundChannel__SetSampleRate(self, ClampRate(rate, kMinSampleRate, kMaxSampleRate));
 }
 
 // rate: in Hz
@@ -148,7 +157,7 @@ extern "C" SoundChannel* SoundChannel__Create(SoundSample* sample, const char* n
         SoundDriverGcn__ReleaseAxVoice(sample->ref->driver, node);
         return 0;
     }
-    if (sample->format.HasFlag(kSampleDriverChannels)) SoundDriver__LinkActiveChannel(sample->ref, channel);
+    if (sample->format.HasDriverChannels()) SoundDriver__LinkActiveChannel(sample->ref, channel);
     else sample->channels.AddHead(channel);
     return channel;
 }
@@ -175,10 +184,8 @@ static inline U32 SilenceAddress(SoundSampleData* self) { return (self->ref->dri
 
 // Turns the .dsp header into voice addresses and copies the decoder state.
 // aram: address of the sample data in bytes; the voice counts in nibbles.
-SoundSampleData::SoundSampleData(SoundDriverRef* ref, const DspAdpcmHeader* header, U32 aram, const SampleFormat* format)
+SoundSampleData::SoundSampleData(SoundDriverRef* ref, const DspAdpcmHeader* header, U32 aram, const SampleFormat* format) : ref(ref)
 {
-    this->ref = ref;
-    this->format.Set(kDefaultSampleFlags, 22050);
     this->format = *format;
     aram *= 2;
     start = aram;
