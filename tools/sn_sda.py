@@ -21,6 +21,8 @@
 #
 # With --names, library objects may use the real names of functions (strcmp) that symbols.txt
 # still lists by address (fn_80190D44). The table is config/G2FE78/library_names.tsv.
+# Such objects may own .sdata2: --splits gives its address. SN's linker dropped unused functions
+# but kept all data, so the data of CodeWarrior objects is flagged for mwld not to drop it.
 #
 # Usage:
 #   python3 tools/sn_sda.py --symbols config/G2FE78/symbols.txt --sda-base 0x8040CCE0
@@ -43,6 +45,7 @@ SHT_SYMTAB = 2
 SHT_RELA = 4
 SHT_NOBITS = 8
 STB_GLOBAL = 1
+STB_WEAK = 2
 STT_NOTYPE = 0
 
 SYMBOL_LINE = re.compile(r"^(\S+) = (\.[A-Za-z0-9.]+):0x([0-9A-Fa-f]+);")
@@ -124,6 +127,7 @@ def fix_object(
     sda_base: int,
     anchor: Tuple[str, int],
     obj_name: str,
+    owned: Dict[str, int],
 ) -> Tuple[bytes, int]:
     elf = Elf(data)
     symtab_index = next(
@@ -151,7 +155,10 @@ def fix_object(
             if r_info & 0xFF != R_PPC_EMB_SDA21:
                 continue
             name = sym_name(r_info >> 8)
-            target = symbols.get(name)
+            (_, value, _, _, shndx) = struct.unpack_from(">IIIBxH", symtab, (r_info >> 8) * 16)
+            home = elf.name(shndx) if 0 < shndx < len(elf.sections) else ""
+            # A file's own literals have names like @157, which other files use as well
+            target = (home, owned[home] + value) if home in owned else symbols.get(name)
             if target is None:
                 # dtk exports local symbols as <name>_<ADDRESS>, e.g. "@290_80407348"
                 m = LOCAL_SUFFIX.match(name)
@@ -159,8 +166,7 @@ def fix_object(
                     target = symbols[m.group(1)]
             if target is None:
                 # A local .sdata2 symbol we cannot place would silently go r2-relative
-                (_, _, _, _, shndx) = struct.unpack_from(">IIIBxH", symtab, (r_info >> 8) * 16)
-                if 0 < shndx < len(elf.sections) and elf.name(shndx) in (".sdata2", ".sbss2"):
+                if home in (".sdata2", ".sbss2"):
                     sys.exit(
                         f"sn_sda: {obj_name}: small data symbol '{name}' is not in "
                         "symbols.txt, so its address (and SDA base) is unknown"
@@ -199,6 +205,57 @@ def fix_object(
     elf.contents[symtab_index] = bytes(symtab)
     elf.contents[strtab_index] = bytes(strtab)
     return elf.write(), count
+
+
+def split_starts(path: str, unit: str) -> Dict[str, int]:
+    """Start address of each section that splits.txt gives to a source file (named without suffix)."""
+    starts: Dict[str, int] = {}
+    current = None
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if line[0] not in "\t \n":
+                current = os.path.splitext(line.rstrip("\n:"))[0]
+            elif current == unit and "start:" in line:
+                starts[line.split()[0]] = int(line.split("start:")[1].split()[0], 16)
+    return starts
+
+
+COMMENT_HEADER = 0x2C  # CodeWarrior's .comment: a header, then 8 bytes for each symbol
+FORCE_ACTIVE = 0x08  # what #pragma force_active sets
+DATA_SECTIONS = (".rodata", ".data", ".bss", ".sdata", ".sbss", ".sdata2", ".sbss2")
+
+
+def keep_data(data: bytes) -> bytes:
+    """Make mwld treat a CodeWarrior object's data like SN's linker: whole, and never shared."""
+    elf = Elf(data)
+    names = [elf.name(i) if i else "" for i in range(elf.shnum)]
+    if ".comment" not in names:
+        return data
+    index = names.index(".comment")
+    symtab_index = next(i for i, h in enumerate(elf.sections) if h[1] == SHT_SYMTAB)
+    comment, symtab = bytearray(elf.contents[index]), bytearray(elf.contents[symtab_index])
+    if comment[:11] != b"CodeWarrior" or len(comment) != COMMENT_HEADER + len(symtab) // 2:
+        return data
+    kept = {i for i, name in enumerate(names) if name in DATA_SECTIONS}
+
+    # Data that points to code, such as a jump table, would keep functions retail does not have.
+    pointers = set()
+    for i, hdr in enumerate(elf.sections):
+        if hdr[1] == SHT_RELA and hdr[7] in kept:
+            for offset, info, _ in struct.iter_unpack(">IIi", elf.contents[i]):
+                if struct.unpack_from(">H", symtab, (info >> 8) * 16 + 14)[0] not in kept:
+                    pointers.add((hdr[7], offset))
+
+    for off in range(0, len(symtab), 16):
+        value, size, info, shndx = struct.unpack_from(">4xIIBxH", symtab, off)
+        if not size or shndx not in kept:
+            continue
+        if not any(section == shndx and value <= at < value + size for section, at in pointers):
+            comment[COMMENT_HEADER + off // 2 + 5] |= FORCE_ACTIVE
+        if info >> 4 == STB_WEAK:  # the constants of inline functions (sqrtf): each file has its own
+            symtab[off + 12] = info & 15
+    elf.contents[index], elf.contents[symtab_index] = bytes(comment), bytes(symtab)
+    return elf.write()
 
 
 def translate_names(data: bytes, path: str) -> bytes:
@@ -389,6 +446,7 @@ def main() -> None:
     parser.add_argument("--sda-base", required=True, type=lambda s: int(s, 0))
     parser.add_argument("--retail", help="retail DOL: use its copies of the unit's data")
     parser.add_argument("--names", help="table of real and symbols.txt names, for library objects")
+    parser.add_argument("--splits", help="splits.txt, for library objects that own small data")
     parser.add_argument("input")
     parser.add_argument("output")
     args = parser.parse_args()
@@ -398,9 +456,14 @@ def main() -> None:
         data = original = f.read()
     if args.names:
         data = translate_names(data, args.names)
+    owned = {}
+    if args.splits:
+        unit = os.path.splitext(args.input)[0].split("/src/", 1)[-1]
+        owned = split_starts(args.splits, unit)
+        data = keep_data(data)
     if args.retail:
         data = borrow_data(data, symbols, args.sda_base, Dol(args.retail), args.input)
-    out, _ = fix_object(data, symbols, args.sda_base, pick_anchor(symbols), args.input)
+    out, _ = fix_object(data, symbols, args.sda_base, pick_anchor(symbols), args.input, owned)
     if out is original:
         shutil.copyfile(args.input, args.output)
     else:

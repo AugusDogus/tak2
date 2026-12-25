@@ -931,6 +931,7 @@ def generate_build_ninja(
                 # One-function units borrow retail's data unless a split says they own some
                 unit = f"game/{obj.stem}.cpp"
                 borrows = obj.parent == build_path / "src" / "game" and unit not in owns_data
+                library = obj.is_relative_to(build_path / "src") and obj.parent != build_path / "src" / "game"
                 n.build(
                     outputs=fixed,
                     rule="sn_sda",
@@ -938,11 +939,15 @@ def generate_build_ninja(
                     variables={
                         "literals": f"--retail {config.sn_sda['retail']}"
                         if borrows
-                        else f"--names {config.sn_sda['names']}"
-                        if obj.is_relative_to(build_path / "src") and obj.parent != build_path / "src" / "game"
+                        else f"--names {config.sn_sda['names']} --splits {config.sn_sda['splits']}"
+                        if library
                         else ""
                     },
-                    implicit=[config.tools_dir / "sn_sda.py", config.sn_sda["symbols"]],
+                    implicit=[
+                        config.tools_dir / "sn_sda.py",
+                        config.sn_sda["symbols"],
+                        *([config.sn_sda["names"], config.sn_sda["splits"]] if library else []),
+                    ],
                 )
                 obj = fixed
             self.inputs.append(serialize_path(obj))
