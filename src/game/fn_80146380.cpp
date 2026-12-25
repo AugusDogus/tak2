@@ -38,73 +38,69 @@
 // ppcdiff-run: PPC_ARGS=f1=0.5,f2=-1.0 PPC_POKE=a1+0xc=0x92100000,0x9210007c=0x92200000,0x80404F64=0x92000000,0x920003a0=0x92010000,a1+0x168=1,a1+8=0,a1+0x16c=2,a1+0x170=7,0x92200608=0,0x92010004=0x1c
 // ppcdiff-run: PPC_ARGS=f1=0.5,f2=1.0 PPC_POKE=a1+0xc=0x92100000,0x9210007c=0x92200000,0x80404F64=0x92000000,0x920003a0=0x92010000,a1+0x168=0,a1+8=0,a1+0x16c=2,a1+0x170=7,0x92200608=1,0x92010004=1
 // ppcdiff-run: PPC_ARGS=f1=-0.5,f2=-1.0 PPC_POKE=a1+0xc=0x92100000,0x9210007c=0x92200000,0x80404F64=0x92000000,0x920003a0=0x92010000,a1+0x168=0,a1+8=0,a1+0x16c=2,a1+0x170=7,0x92200608=0,0x92010004=1 PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+struct Path { char p0[0x608]; S32 engaged; };
+struct Swing {
+    char p0[0x38];
+    F32 turnRate, forward, backward, pull, drag, pullBack;   // +0x38
+    char p50[0x2c];
+    GP(Path) path;                       // +0x7c
+    char p80[0x18];
+    F32 turn, drive;                     // +0x98
+};
+struct Level { S32 f0, type; };
+struct Game { char p0[0x3a0]; GP(Level) level; };
 extern "C" {
-extern char* lbl_80404F64;               // game globals
-extern char lbl_80363250[];              // reverse sound name
-void fn_801C0BD0(char*, char*, char*, float, float);   // start a looping sound on an object (handle out)
-void fn_801C0E70(char*);                 // stop a sound handle
+extern GP(Game) lbl_80404F64;
+int fn_801C0BD0(const char* name, char* obj, float, float, GP(void)*);   // start a looping sound on an object (handle out)
+void fn_801C0E70(GP(void)*);             // stop a sound handle
 }
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline void Idle(char* s)
-{
-    if (F(S32, s, 0x16c) != 1 && F(S32, s, 0x170) != 0)
-        fn_801C0E70(s + 0x170);
-    char* v = F(GP(char), s, 0xc);
-    F(S32, s, 0x16c) = 1;
-    if (F(S32, F(GP(char), v, 0x7c), 0x608) != 0)
-        F(F32, v, 0x9c) = -F(F32, v, 0x48);
-    else
-        F(F32, v, 0x9c) = 0.0f;
-}
+struct State {
+    GP(char) avatar;
+    S32 f4, stopped;
+    GP(Swing) swing;
+    char p10[0x158];
+    S32 locked, gear;                    // +0x168
+    GP(void) sound;                      // +0x170
+    void Idle()
+    {
+        if (gear != 1 && sound) fn_801C0E70(&sound);
+        gear = 1;
+        if (swing->path->engaged) swing->drive = -swing->drag;
+        else swing->drive = 0.0f;
+    }
+};
 // Driving input of a vehicle component (s; vehicle record s+0xc): steering outside a +-0.2 dead zone gives the turn
 // demand (+0x98 = -steer * +0x38); throttle beyond +-0.2 gives the drive demand (+0x9c, scaled 1.25; an engaged
 // drive train, vehicle+0x7c -> +0x608, blends in the drag term +0x48; level type 0x1c triples forward drive), with
 // gear state s+0x16c (0 forward, 1 idle, 2 reverse) and the reverse sound handle s+0x170. Locked (s+0x168) or
 // stopped (s+8) vehicles idle.
-extern "C" void fn_80146380(char* s, float steer, float thr)
+extern "C" void fn_80146380(State* s, float steer, float thr)
 {
-    if (OLt(steer, -0.20000000298023224f) || !OLe(steer, 0.20000000298023224f)) {
-        char* v = F(GP(char), s, 0xc);
-        F(F32, v, 0x98) = -steer * F(F32, v, 0x38);
-    } else {
-        F(F32, F(GP(char), s, 0xc), 0x98) = 0.0f;
-    }
-    if (F(S32, s, 0x168) != 0 || F(S32, s, 8) != 0) {
-        Idle(s);
-        return;
-    }
-    if (!OLe(thr, 0.20000000298023224f)) {
-        if (F(S32, s, 0x16c) != 0 && F(S32, s, 0x170) != 0)
-            fn_801C0E70(s + 0x170);
-        char* v = F(GP(char), s, 0xc);
-        F(S32, s, 0x16c) = 0;
-        if (F(S32, F(GP(char), v, 0x7c), 0x608) != 0) {
-            float drag = Mulf(1.0f - thr, F(F32, v, 0x48));
-            F(F32, v, 0x9c) = Mulf((thr - 0.20000000298023224f) * F(F32, v, 0x44) - drag, 1.25f);
-        } else if (F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4) == 0x1c) {
-            F(F32, v, 0x9c) = Mulf(Mulf(F(F32, v, 0x3c), Mulf(thr - 0.20000000298023224f, 3.0f)), 1.25f);
+    if (steer < -0.2f || !(steer <= 0.2f)) s->swing->turn = -steer * s->swing->turnRate;
+    else s->swing->turn = 0.0f;
+    if (!s->locked && !s->stopped) {
+        if (!(thr <= 0.2f)) {
+            if (s->gear != 0 && s->sound) fn_801C0E70(&s->sound);
+            s->gear = 0;
+            if (s->swing->path->engaged)
+                s->swing->drive = ((thr - 0.2f) * s->swing->pull - (1.0f - thr) * s->swing->drag) * 1.25f;
+            else if (lbl_80404F64->level->type == 0x1c) {
+                float t = (thr - 0.2f) * 3.0f;
+                s->swing->drive = s->swing->forward * t * 1.25f;
+            } else
+                s->swing->drive = s->swing->forward * (thr - 0.2f) * 1.25f;
+        } else if (!(thr >= -0.2f)) {
+            if (s->gear != 2 && !s->sound) fn_801C0BD0("slippery_rope", s->avatar, 1.0f, 0.0f, &s->sound);
+            s->gear = 2;
+            if (s->swing->path->engaged)
+                s->swing->drive = ((thr + 0.2f) * s->swing->pullBack - (thr + 1.0f) * s->swing->drag) * 1.25f;
+            else
+                s->swing->drive = s->swing->backward * (thr + 0.2f) * 1.25f;
         } else {
-            F(F32, v, 0x9c) = Mulf(Mulf(F(F32, v, 0x3c), thr - 0.20000000298023224f), 1.25f);
-        }
-    } else if (!OGe(thr, -0.20000000298023224f)) {
-        if (F(S32, s, 0x16c) != 2 && F(S32, s, 0x170) == 0)
-            fn_801C0BD0(lbl_80363250, F(GP(char), s, 0), s + 0x170, 1.0f, 0.0f);
-        char* v = F(GP(char), s, 0xc);
-        F(S32, s, 0x16c) = 2;
-        if (F(S32, F(GP(char), v, 0x7c), 0x608) != 0) {
-            float drag = Mulf(thr + 1.0f, F(F32, v, 0x48));
-            F(F32, v, 0x9c) = Mulf((thr + 0.20000000298023224f) * F(F32, v, 0x4c) - drag, 1.25f);
-        } else {
-            F(F32, v, 0x9c) = Mulf(Mulf(F(F32, v, 0x40), thr + 0.20000000298023224f), 1.25f);
+            s->Idle();
         }
     } else {
-        Idle(s);
+        s->Idle();
     }
 }

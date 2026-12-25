@@ -1,12 +1,108 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_CMPVALS=1
-struct Vec3f { F32 x, y, z; };
-struct UV { F32 u, v; };
-struct Mtx44 { F32 m[4][4]; };
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct Vec3 {
+    F32 x, y, z;
+    Vec3() {}
+    Vec3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    void SetScale(float x, float y, float z)
+    {
+        m[0][0] = x; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = y; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = z; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    // *this = *this * scale(x, y, z)
+    void PostScale(float x, float y, float z)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetScale(x, y, z);
+        Mul(*this, s);
+    }
+};
+struct UV {
+    F32 u, v;
+    UV() {}
+    void SetU(float x) { u = x; }
+    void SetV(float x) { v = x; }
+};
 struct GlyphBox { S16 u0, v0, u1, v1; S32 a, b, c, d, e; };        // font file record, 0x1c
 struct GlyphF { F32 u0, v0, u1, v1; F32 lsb, bearingY, rsb, d, advance; };   // 0x24
 struct Font {
-    GP(char) tex;                           // +0x00 texture set
+    S32 tex;                           // +0x00 texture set
     S32 texId;                           // +0x04
     F32 w, h;
     GlyphBox box[256];                   // +0x10
@@ -16,7 +112,7 @@ struct Font {
     F32 x4028[3];
     F32 descent;                       // +0x4034
 };
-// One quad of a glyph: 4 vertices of (x, y, colour as 4 float bit patterns, u, v).
+// One corner of a glyph quad; the colour is kept as 4 float bit patterns.
 struct GVert { F32 x, y; F32 a, r, g, b; F32 u, v; };
 struct Glyph {
     S32 sprite;                          // +0x00
@@ -26,32 +122,33 @@ struct Glyph {
     F32 right;                         // +0x8c
     F32 x90;
     S32 index;                           // +0x94 character index
-    unsigned char ch;                    // +0x98
-    unsigned char lineStart;             // +0x99
+    U8 ch;                    // +0x98
+    U8 lineStart;             // +0x99
 };
-struct Corner { F32 r, g, b, a, u, v; };   // 0x20 apart from +0x78
-struct Listener;
-struct TextWidget;
+struct Rgba { U8 r, g, b, a; };
+struct Corner { F32 r, g, b, a, u, v, x18, x1c; };   // 0x20
 struct ListenerV {
     virtual void s0();
     virtual void Layout(float left, float right, float top, float bottom, int n, Glyph* g);
 };
-struct TextWidget {
-    GP(TextWidget) parent;                  // +0x00
+// String object (vptr +0x8).
+struct Text { S32 cap; GP(char) buf; GP(void) vt; };
+struct Widget {
+    GP(Widget) parent;                  // +0x00
     char pad04[0x38];
     F32 pivotX, pivotY;                // +0x3c
     char pad44[0xc];
     F32 col[4];                        // +0x50 a, r, g, b
     F32 mul[4];                        // +0x60
     char pad70[8];
-    char cornerData[0x78];               // +0x78
-    char padf0[0x24];
+    Corner corner[4];               // +0x78
+    char padf8[0x114 - 0xf8];
     S32 visible;                         // +0x114
     S32 shadow;                          // +0x118
-    unsigned char shadowAlpha;           // +0x11c
-    signed char shadowDX, shadowDY;      // +0x11d
+    U8 shadowAlpha;           // +0x11c
+    S8 shadowDX, shadowDY;      // +0x11d
     char pad11f;
-    Mtx44 world;                         // +0x120
+    M4 world;                         // +0x120
     char pad160[0x38];
     // vptr at +0x198
     virtual void s0();
@@ -172,45 +269,47 @@ struct TextWidget {
     virtual void s115();
     virtual void ReserveShadows(int);   // +0x3a8
 };
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct TextWidget : Widget {
+    GP(Font) font;                       // +0x19c
+    Text text;                           // +0x1a0
+    F32 lineH;                           // +0x1ac
+    F32 spacing;                         // +0x1b0 letter spacing in 1/48 of the line height
+    F32 cell;                            // +0x1b4 fixed cell width, 0 = proportional
+    F32 justify;                         // +0x1b8
+    F32 lineGap;                         // +0x1bc
+    F32 wrap;                            // +0x1c0
+    F32 maxW, maxH;                      // +0x1c4
+    F32 indent;                          // +0x1cc
+    S32 sub;                             // +0x1d0 each glyph is sub * sub quads
+    S32 notify;                          // +0x1d4
+    GP(Glyph) glyphs;                    // +0x1d8
+    S32 nGlyphs;                         // +0x1dc
+    GP(S32) shadows;                     // +0x1e0
+    S32 nShadows;                        // +0x1e4
+    GP(ListenerV) listener;              // +0x1e8
+};
 extern "C" {
 extern F32 lbl_80405934, lbl_80405938; // virtual screen size (0 = real)
 extern S32 lbl_803A9380[];               // screen width, height
-int fn_802D6940(char*);                  // string length
-int fn_802D68E8(char*, int);             // character i (signed char)
-extern F32 lbl_80385410[], lbl_80385434[];   // 0.0f, 1.0f
+int fn_802D6940(Text*);                  // string length
+int fn_802D68E8(Text*, int);             // character i
 float fn_802C8148(Font*);                // ascent
 float fn_802C8150(Font*);                // descent
-Mtx44* fn_8000FBA0(Mtx44*, const Mtx44*);   // copy
-int fn_8029F1D4(char*);                  // select sprite texture set
-int fn_802D4B74(TextWidget*);            // draw depth
-int fn_8029F2E4(int, int, unsigned short, int, Vec3f*, UV*, void*, int);   // (7th: 4 RGBA corners)   // create sprite
-void fn_8029F578(int, int, unsigned short, int, Vec3f*, UV*, void*);   // set sprite quad (last: 4 RGBA corners)  // in a5=12 a6=8 a7=4
+int fn_8029F1D4(int);                  // select sprite texture set
+int fn_802D4B74(Widget*);            // draw depth
+int fn_8029F2E4(int, int, int, int, Vec3*, UV*, Rgba*, int);   // create sprite
+void fn_8029F578(int, int, int, int, Vec3*, UV*, Rgba*);   // set sprite quad
 void fn_8029F8F0(int);
 void fn_8029F92C(int);                   // hide sprite
 void fn_8029F9D8(int);                   // destroy sprite
-int fn_8029F760(int, U32*, void*, void*, void*);   // sprite buffers (out: flags, Vec3f* quad, UV* uvs, RGBA bytes; void* for the host converter)  // out a2=1 a3=1 a4=1 a5=1
+int fn_8029F760(int, U32*, GP(Vec3)*, GP(UV)*, GP(Rgba)*);   // sprite buffers
 }
-static inline int Bits(float f) { return *(int*)&f; }
-static inline int IsNaN(float f) { return (Bits(f) & 0x7fffffff) > 0x7f800000; }
-static inline Corner* C(TextWidget* w, int k) { return (Corner*)(w->cornerData + k * 0x20); }
-// Colour of corner k: channel * pre-scaled colour + 1.0 (the low byte of the bits is 0..255).
-static inline void Colours(GVert* v, TextWidget* w, const float (&col)[4])   // host: col is a local host array
+// The bits of a float as an integer: a cheap test of its sign and an ordered compare of positive values.
+static inline int Bits(float x)
 {
-    for (int k = 0; k < 4; k++) {
-        Corner* c = C(w, k);
-        v[k].a = col[0] * c->a + 1.0f;
-        v[k].r = col[1] * c->r + 1.0f;
-        v[k].g = col[2] * c->g + 1.0f;
-        v[k].b = col[3] * c->b + 1.0f;
-    }
-}
-static inline void Quad(GVert* v, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1)
-{
-    v[0].x = x0; v[0].y = y0; v[0].u = u0; v[0].v = v0;
-    v[1].x = x1; v[1].y = y0; v[1].u = u1; v[1].v = v0;
-    v[2].x = x1; v[2].y = y1; v[2].u = u1; v[2].v = v1;
-    v[3].x = x0; v[3].y = y1; v[3].u = u0; v[3].v = v1;
+    union { float f; int i; } u;
+    u.f = x;
+    return u.i;
 }
 // TextWidget::Layout: lay out the text (word wrap at wrapWidth, fixed or proportional advance,
 // subdivided glyph quads, justification, pivot, size limits), then create/update one sprite per
@@ -219,106 +318,99 @@ extern "C" void fn_802D7140(TextWidget* w, int measure, F32* bounds)
 {
     if (measure && !bounds) return;
     if (bounds) {
-        bounds[5] = 0.0f;
         bounds[0] = 0.0f;
         bounds[1] = 0.0f;
         bounds[2] = 0.0f;
         bounds[3] = 0.0f;
         bounds[4] = 0.0f;
+        bounds[5] = 0.0f;
     }
-    Font* font = F(Font*, w, 0x19c);
-    if (!font || !font->tex) return;
+    if (!w->font || !w->font->tex) return;
     float col[4];
     col[0] = w->col[0];
     col[1] = w->col[1];
     col[2] = w->col[2];
     col[3] = w->col[3];
-    for (TextWidget* p = w; p; p = p->parent) {
+    for (Widget* p = w; p; p = p->parent) {
         col[0] *= p->mul[0];
         col[1] *= p->mul[1];
         col[2] *= p->mul[2];
         col[3] *= p->mul[3];
     }
-    if (!(w->visible && col[0] != 0.0f) && !bounds) {
+    if ((!w->visible || col[0] == 0.0f) && !bounds) {
         w->Hidden();
         return;
     }
-    char* text = (char*)w + 0x1a0;
-    int len = fn_802D6940(text);
-    int sub = F(int, w, 0x1d0);
-    int n = len * sub * sub;
+    M4 M;
+    Vec3 pos[4];
+    UV uv[4];
+    Rgba rgba[4];
+    float maxX, charW, lh;
+    int brk = 0;
+    int len = fn_802D6940(&w->text);
+    int lastBreak = 0;
+    int n = len * w->sub * w->sub;
     w->ReserveGlyphs(n);
     float penY = 0.0f;
-    Glyph* G = F(Glyph*, w, 0x1d8);
-    float penX = F(float, w, 0x1cc);
-    float prevY0 = penY;
-    float asc = fn_802C8148(font);
-    float desc = fn_802C8150(font);
-    float gap = F(float, w, 0x1bc);
-    float lh = F(float, w, 0x1ac);
-    if (lh == penY) lh = 32.0f;
+    float penX = w->indent;
+    Glyph* G = w->glyphs;
+    float y0 = 0.0f;
+    float asc = fn_802C8148(w->font);
+    float desc = fn_802C8150(w->font);
+    float gap = w->lineGap;
+    lh = w->lineH;
+    if (lh == 0.0f) lh = 32.0f;
     const float k = 3.039836883544922e-05f;  // 255 / 2^23
     col[1] *= k;
     col[2] *= k;
     col[3] *= k;
     col[0] *= k;
-    float scale = lh / asc;
-    float curLineH = penY;
-    float maxX = curLineH;
-    float charW;
-    float rsb = curLineH;
-    if (!(__builtin_fabsf(F(float, w, 0x1b4)) < 1.0000000116860974e-07f)) charW = rsb;
     int lineStart = 1;
-    int brk = 0;
-    int lastBreak = 0;
-    float u0 = 0, v0 = 0, u1 = 0, v1 = 0;
-    for (int i = 0; i < len; i++) {
-        unsigned char c = (unsigned char)fn_802D68E8(text, i);
+    float curLineH = 0.0f;
+    float scale = lh / asc;
+    float totalH = 0.0f;
+    maxX = 0.0f;
+    float rsb;
+    if (!(__builtin_fabsf(w->cell) < 1.0000000116860974e-07f)) charW = 0.0f;
+    float u0, v0, u1, v1;
+    int i, j;
+    for (i = 0; i < len; i++) {
+        unsigned c = (U8)fn_802D68E8(&w->text, i);
+        float eps = 1.0000000116860974e-07f;   // set at the top of the body, long before its use
         if (!measure) {
-            GlyphF& g = font->g[c];
-            v1 = g.v1;
-            u0 = g.u0;
-            v0 = g.v0;
-            u1 = g.u1;
+            u0 = w->font->g[c].u0;
+            v0 = w->font->g[c].v0;
+            u1 = w->font->g[c].u1;
+            v1 = w->font->g[c].v1;
         }
-        float sp = F(float, w, 0x1b4);
         float lsb, by;
-        if (!(__builtin_fabsf(sp) >= 1.0000000116860974e-07f)) {
-            GlyphF& g = font->g[c];
-            charW = g.advance;
-            lsb = g.lsb;
-            by = g.bearingY;
-            rsb = g.rsb;
+        if (!(__builtin_fabsf(w->cell) >= eps)) {
+            lsb = w->font->g[c].lsb;
+            by = w->font->g[c].bearingY;
+            rsb = w->font->g[c].rsb;
+            charW = w->font->g[c].advance;
         } else {                             // fixed cell: centre the glyph
-            GlyphF& g = font->g[c];
-            by = g.bearingY;
-            lsb = (sp - g.rsb) * 0.5f;
-            rsb = sp - lsb;
+            lsb = (w->cell - w->font->g[c].rsb) * 0.5f;
+            by = w->font->g[c].bearingY;
+            rsb = w->cell - lsb;
         }
-        GlyphBox& b = font->box[c];
-        float gw = (float)(b.u1 - b.u0);
-        float gh = (float)(b.v1 - b.v0);
+        float gw = (float)(w->font->box[c].u1 - w->font->box[c].u0);
+        float gh = (float)(w->font->box[c].v1 - w->font->box[c].v0);
         if (c == 0xae) {
             gw *= 1.3f;
             gh *= 1.3f;
         }
-        float h = gh * scale;
-        float wrap = F(float, w, 0x1c0);
-        float x90 = prevY0 + h;
         float startX = penX;
         float right = rsb * scale + penX;
-        float x0 = lsb * scale + penX;
-        float y0 = (penY + by) * scale;
-        prevY0 = y0;
-        float y1 = y0 + h;
-        float x1 = gw * scale + x0;
         float lineTop = penY * scale;
-        penX = x0;
-        // past the wrap width: !(x1 <= wrap), which the original's cror test makes true for NaN
-        int over = Bits(wrap) > 0 && (x1 > wrap || IsNaN(x1) || IsNaN(wrap));
-        if (over && c > 0x20) {
-            for (int j = i; j > lastBreak; j--) {
-                if ((unsigned char)fn_802D68E8(text, j) <= 0x20) {
+        float bottom = y0 + gh * scale;
+        penX += lsb * scale;
+        y0 = (penY + by) * scale;
+        float x1 = gw * scale + penX;
+        float y1 = y0 + gh * scale;
+        if (Bits(w->wrap) > 0 && !(x1 <= w->wrap) && c > 0x20) {
+            for (j = i; j > lastBreak; j--) {
+                if ((U8)fn_802D68E8(&w->text, j) <= 0x20) {
                     lastBreak = j;
                     i = j;
                     brk = 1;
@@ -332,185 +424,204 @@ extern "C" void fn_802D7140(TextWidget* w, int measure, F32* bounds)
         if (!brk) {
             if (!measure) {
                 if (!G) return;
-                int s = F(int, w, 0x1d0);
-                if (s == 1) {
-                    Glyph* g = &G[i];
-                    Quad(g->v, x0, y0, x1, y1, u0, v0, u1, v1);
-                    Colours(g->v, w, col);
-                    g->lineStart = lineStart;
+                if (w->sub == 1) {
+                    G[i].v[0].x = penX;
+                    G[i].v[0].y = y0;
+                    G[i].v[0].u = u0;
+                    G[i].v[0].v = v0;
+                    G[i].v[1].x = x1;
+                    G[i].v[1].y = y0;
+                    G[i].v[1].u = u1;
+                    G[i].v[1].v = v0;
+                    G[i].v[2].x = x1;
+                    G[i].v[2].y = y1;
+                    G[i].v[2].u = u1;
+                    G[i].v[2].v = v1;
+                    G[i].v[3].x = penX;
+                    G[i].v[3].y = y1;
+                    G[i].v[3].u = u0;
+                    G[i].v[3].v = v1;
+                    for (int k = 0; k < 4; k++) {
+                        G[i].v[k].a = col[0] * w->corner[k].a + 1.0f;
+                        G[i].v[k].r = col[1] * w->corner[k].r + 1.0f;
+                        G[i].v[k].g = col[2] * w->corner[k].g + 1.0f;
+                        G[i].v[k].b = col[3] * w->corner[k].b + 1.0f;
+                    }
+                    G[i].penX = startX;
+                    G[i].lineTop = lineTop;
+                    G[i].right = right;
+                    G[i].x90 = bottom;
+                    G[i].index = i;
+                    G[i].ch = c;
+                    G[i].lineStart = lineStart;
                     lineStart = 0;
-                    g->penX = startX;
-                    g->lineTop = lineTop;
-                    g->right = right;
-                    g->x90 = x90;
-                    g->index = i;
-                    g->ch = c;
                 } else {
-                    float step = 1.0f / (float)s;
-                    float dx = x1 - x0, dy = y1 - y0, du = u1 - u0, dv = v1 - v0;
-                    int q = i * s * s;
+                    float step = 1.0f / (float)w->sub;
+                    int q = i * w->sub * w->sub;
+                    float dx = x1 - penX;
+                    float dy = y1 - y0;
+                    float du = u1 - u0;
+                    float dv = v1 - v0;
                     float t0 = 0.0f, t1 = step;
-                    for (int r = 0; r < s; r++) {
-                        float qy0 = dy * t0 + y0, qy1 = dy * t1 + y0;
-                        float qv0 = dv * t0 + v0, qv1 = dv * t1 + v0;
+                    for (int r = 0; r < w->sub; r++) {
                         float s0 = 0.0f, s1 = step;
-                        for (int cI = 0; cI < s; cI++) {
-                            Glyph* g = &G[q++];
-                            Quad(g->v, dx * s0 + x0, qy0, dx * s1 + x0, qy1, du * s0 + u0, qv0, du * s1 + u0, qv1);
+                        for (int m = 0; m < w->sub; m++) {
+                            G[q].v[0].x = dx * s0 + penX;
+                            G[q].v[0].y = dy * t0 + y0;
+                            G[q].v[0].u = du * s0 + u0;
+                            G[q].v[0].v = dv * t0 + v0;
+                            G[q].v[1].x = dx * s1 + penX;
+                            G[q].v[1].y = dy * t0 + y0;
+                            G[q].v[1].u = du * s1 + u0;
+                            G[q].v[1].v = dv * t0 + v0;
+                            G[q].v[2].x = dx * s1 + penX;
+                            G[q].v[2].y = dy * t1 + y0;
+                            G[q].v[2].u = du * s1 + u0;
+                            G[q].v[2].v = dv * t1 + v0;
+                            G[q].v[3].x = dx * s0 + penX;
+                            G[q].v[3].y = dy * t1 + y0;
+                            G[q].v[3].u = du * s0 + u0;
+                            G[q].v[3].v = dv * t1 + v0;
+                            for (int k = 0; k < 4; k++) {
+                                G[q].v[k].a = col[0] * w->corner[k].a + 1.0f;
+                                G[q].v[k].r = col[1] * w->corner[k].r + 1.0f;
+                                G[q].v[k].g = col[2] * w->corner[k].g + 1.0f;
+                                G[q].v[k].b = col[3] * w->corner[k].b + 1.0f;
+                            }
+                            G[q].penX = startX;
+                            G[q].lineTop = lineTop;
+                            G[q].right = right;
+                            G[q].x90 = bottom;
+                            G[q].index = i;
+                            G[q].ch = c;
+                            G[q].lineStart = lineStart;
+                            lineStart = 0;
+                            q++;
                             s0 += step;
                             s1 += step;
-                            Colours(g->v, w, col);
-                            g->lineStart = lineStart;
-                            lineStart = 0;
-                            g->penX = startX;
-                            g->lineTop = lineTop;
-                            g->right = right;
-                            g->x90 = x90;
-                            g->index = i;
-                            g->ch = c;
                         }
                         t0 += step;
                         t1 += step;
                     }
                 }
             }
-            float nx = scale * (rsb + charW) + x0;
             curLineH = lh;
-            if (Bits(maxX) < Bits(nx)) maxX = nx;
-            float ls = F(float, w, 0x1b0) * 0.02083333395f;   // letter spacing in 1/48 of the line height
-            penX = ls * lh + nx;
-            if (c != '\n') continue;
+            x1 = scale * (rsb + charW) + penX;
+            float ls = w->spacing * 0.02083333395f;
+            penX = ls * lh + x1;
+            if (Bits(maxX) < Bits(x1)) maxX = x1;
         }
-        // new line
-        lineStart = 1;
-        curLineH = 0.0f;
-        penX = 0.0f;
-        brk = 0;
-        penY = penY + asc + desc + gap;
-        if (lastBreak == i) lastBreak = i + 1;
-        else lastBreak = i;
+        if (brk || c == '\n') {
+            lineStart = 1;
+            curLineH = 0.0f;
+            penX = 0.0f;
+            brk = 0;
+            penY = penY + asc + desc + gap;
+            if (lastBreak == i) lastBreak++;
+            else lastBreak = i;
+        }
     }
-    float totalH = penY * scale + curLineH;
+    totalH = penY * scale + curLineH;
     float offX = w->pivotX * maxX;
     float offY = w->pivotY * totalH;
-    float sx = 1.0f, sy = 1.0f;
-    float maxW = F(float, w, 0x1c4);
-    if (!(maxX <= maxW) && maxW != 0.0f) sx = maxW / maxX;
-    float maxH = F(float, w, 0x1c8);
-    if (!(totalH <= maxH) && maxH != 0.0f) sy = maxH / totalH;
-    if (Bits(F(float, w, 0x1b8)) && !measure) {     // justification
-        for (int i = 0; i < n;) {
+    float sx = 1.0f;
+    float sy = 1.0f;
+    if (!(maxX <= w->maxW) && w->maxW != 0.0f) sx = w->maxW / maxX;
+    if (!(totalH <= w->maxH) && w->maxH != 0.0f) sy = w->maxH / totalH;
+    if (Bits(w->justify) && !measure) {
+        for (i = 0; i < n;) {
             float left = G[i].penX;
             float right = G[i].right;
-            int j = i + 1;
-            while (j < n && !G[j].lineStart) right = G[j++].right;
-            float shift = (maxX - (right - left)) * F(float, w, 0x1b8);
-            for (; i < j; i++)
-                for (int v = 0; v < 4; v++) G[i].v[v].x += shift;
+            int end;
+            for (end = i + 1; end < n && !G[end].lineStart; end++) right = G[end].right;
+            float shift = (maxX - (right - left)) * w->justify;
+            for (j = i; j < end; j++) {
+                G[j].v[0].x += shift;
+                G[j].v[1].x += shift;
+                G[j].v[2].x += shift;
+                G[j].v[3].x += shift;
+            }
+            i = end;
         }
     }
     if (Bits(offX) || Bits(offY)) {
-        float th = totalH - offY;
-        float tw = maxX - offX;
-        if (!measure)
-            for (int i = 0; i < n; i++)
-                for (int v = 0; v < 4; v++) {
-                    G[i].v[v].x -= offX;
-                    G[i].v[v].y -= offY;
+        if (!measure) {
+            for (i = 0; i < n; i++) {
+                for (j = 0; j < 4; j++) {
+                    G[i].v[j].x -= offX;
+                    G[i].v[j].y -= offY;
                 }
-        maxX = tw;
-        totalH = th;
+            }
+        }
+        maxX -= offX;
+        totalH -= offY;
     }
     if (bounds) {
         bounds[0] = -offX;
-        bounds[2] = maxX;
         bounds[1] = -offY;
+        bounds[2] = maxX;
         bounds[3] = totalH;
-        bounds[4] = maxX - -offX;
-        bounds[5] = totalH - -offY;
+        bounds[4] = maxX - bounds[0];
+        bounds[5] = totalH - bounds[1];
     }
     if (measure) return;
-    float sw = lbl_80405934;
-    float sh = lbl_80405938;
-    if (sw == 0.0f) sw = (float)lbl_803A9380[0];
-    if (sh == 0.0f) sh = (float)lbl_803A9380[1];
-    Mtx44 M = w->world;
-    float isw = 1.0f / sw;
-    float ish = 1.0f / sh;
-    {
-        Mtx44 S;
-        for (int i = 0; i < 4; i++)
-            for (int j = 0; j < 4; j++) S.m[i][j] = lbl_80385410[0];   // multiplied out in full
-        S.m[0][0] = isw;
-        S.m[1][1] = ish;
-        S.m[2][2] = lbl_80385434[0];
-        S.m[3][3] = lbl_80385434[0];
-        Mtx44 t;
-        for (int i = 0; i < 4; i++) {
-            for (int j = 0; j < 3; j++) {
-                float v = M.m[i][0] * S.m[0][j] + M.m[i][1] * S.m[1][j] + M.m[i][2] * S.m[2][j];
-                if (i == 3) v += S.m[3][j];
-                t.m[i][j] = v;
-            }
-            t.m[i][3] = i == 3 ? 1.0f : 0.0f;
-        }
-        fn_8000FBA0(&M, &t);
-    }
-    fn_8029F1D4(font->tex);
+    float isw = lbl_80405934;
+    float ish = lbl_80405938;
+    if (isw == 0.0f) isw = (float)lbl_803A9380[0];
+    if (ish == 0.0f) ish = (float)lbl_803A9380[1];
+    M = w->world;
+    isw = 1.0f / isw;
+    ish = 1.0f / ish;
+    M.PostScale(isw, ish, 1.0f);
+    fn_8029F1D4(w->font->tex);
     int depth = fn_802D4B74(w);
-    if (F(int, w, 0x1d4)) {
-        ListenerV* l = F(ListenerV*, w, 0x1e8);
-        if (l) l->Layout(-offX, maxX, -offY, totalH, n, G);
-    }
-    Vec3f pos[4];
-    UV uv[4];
-    unsigned char rgba[4][4];   // passed bare (not rgba[0]) so the host build keeps it in guest memory
-    int nG = F(int, w, 0x1dc);
-    for (int i = 0; i < nG; i++) {
-        Glyph* g = &G[i];
-        for (int v = 0; v < 4; v++) {
-            float x = g->v[v].x * sx;
-            float y = g->v[v].y * sy;
-            pos[v].x = x * M.m[0][0] + y * M.m[1][0] + M.m[3][0];
-            pos[v].y = x * M.m[0][1] + y * M.m[1][1] + M.m[3][1];
-            pos[v].z = x * M.m[0][2] + y * M.m[1][2] + M.m[3][2];
-            uv[v].u = g->v[v].u;
-            uv[v].v = g->v[v].v;
-            rgba[v][0] = (unsigned char)Bits(g->v[v].r);
-            rgba[v][1] = (unsigned char)Bits(g->v[v].g);
-            rgba[v][2] = (unsigned char)Bits(g->v[v].b);
-            rgba[v][3] = (unsigned char)Bits(g->v[v].a);
+    if (w->notify && w->listener) w->listener->Layout(-offX, maxX, -offY, totalH, n, G);
+    for (i = 0; i < w->nGlyphs; i++) {
+        for (j = 0; j < 4; j++) {
+            float x = G[i].v[j].x * sx;
+            float y = G[i].v[j].y * sy;
+            pos[j] = Vec3(x * M.m[0][0] + y * M.m[1][0] + M.m[3][0],
+                          x * M.m[0][1] + y * M.m[1][1] + M.m[3][1],
+                          x * M.m[0][2] + y * M.m[1][2] + M.m[3][2]);
+            uv[j].SetU(G[i].v[j].u);
+            uv[j].SetV(G[i].v[j].v);
+            rgba[j].r = Bits(G[i].v[j].r);
+            rgba[j].g = Bits(G[i].v[j].g);
+            rgba[j].b = Bits(G[i].v[j].b);
+            rgba[j].a = Bits(G[i].v[j].a);
         }
         if (!G[i].sprite) {
-            G[i].sprite = fn_8029F2E4(font->texId, 0, depth, 0, pos, uv, rgba, -1);
+            G[i].sprite = fn_8029F2E4(w->font->texId, 0, (U16)depth, 0, pos, uv, rgba, -1);
         } else {
-            fn_8029F578(G[i].sprite, 0, depth, 0, pos, uv, rgba);
+            fn_8029F578(G[i].sprite, 0, (U16)depth, 0, pos, uv, rgba);
             fn_8029F8F0(G[i].sprite);
         }
-        nG = F(int, w, 0x1dc);
     }
-    for (int i = n; i < F(int, w, 0x1dc); i++)
+    for (i = n; i < w->nGlyphs; i++)
         if (G[i].sprite) fn_8029F92C(G[i].sprite);
     if (!w->shadow) {
         w->Finish();
         return;
     }
-    for (int v = 0; v < 4; v++) rgba[v][0] = rgba[v][1] = rgba[v][2] = 0;
-    w->ReserveShadows(F(int, w, 0x1dc));
-    S32* shadows = F(S32*, w, 0x1e0);
-    for (int i = 0; i < F(int, w, 0x1dc); i++) {
+    rgba[0].r = rgba[0].g = rgba[0].b = 0;
+    rgba[1].r = rgba[1].g = rgba[1].b = 0;
+    rgba[2].r = rgba[2].g = rgba[2].b = 0;
+    rgba[3].r = rgba[3].g = rgba[3].b = 0;
+    w->ReserveShadows(w->nGlyphs);
+    S32* shadows = w->shadows;
+    for (i = 0; i < w->nGlyphs; i++) {
         int s = G[i].sprite;
         if (!s) {
             if (shadows[i]) {
                 fn_8029F9D8(shadows[i]);
-                shadows[i] = s;
+                shadows[i] = 0;
             }
             continue;
         }
-        unsigned flags;
-        Vec3f* q;
-        UV* quv;
-        unsigned char* qc;
+        U32 flags;
+        GP(Vec3) q;
+        GP(UV) quv;
+        GP(Rgba) qc;
         fn_8029F760(s, &flags, &q, &quv, &qc);
         if (flags & 0x40) {
             if (shadows[i]) {
@@ -519,17 +630,16 @@ extern "C" void fn_802D7140(TextWidget* w, int measure, F32* bounds)
             }
             continue;
         }
-        for (int v = 0; v < 4; v++) {
-            pos[v].x = (float)w->shadowDX * isw + q[v].x;
-            pos[v].y = (float)w->shadowDY * ish + q[v].y;
-            pos[v].z = q[v].z;
-            uv[v] = quv[v];
-            rgba[v][3] = qc[v * 4 + 3] * w->shadowAlpha / 255;
+        for (j = 0; j < 4; j++) {
+            pos[j].Set((float)w->shadowDX * isw + q[j].x, (float)w->shadowDY * ish + q[j].y, q[j].z);
+            uv[j].SetU(quv[j].u);
+            uv[j].SetV(quv[j].v);
+            rgba[j].a = qc[j].a * w->shadowAlpha / 255;
         }
         if (!shadows[i]) {
-            shadows[i] = fn_8029F2E4(font->texId, 0, depth - 1, 0, pos, uv, rgba, -1);
+            shadows[i] = fn_8029F2E4(w->font->texId, 0, (U16)(depth - 1), 0, pos, uv, rgba, -1);
         } else {
-            fn_8029F578(shadows[i], 0, depth - 1, 0, pos, uv, rgba);
+            fn_8029F578(shadows[i], 0, (U16)(depth - 1), 0, pos, uv, rgba);
             fn_8029F8F0(shadows[i]);
         }
     }

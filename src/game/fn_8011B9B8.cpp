@@ -43,20 +43,27 @@
 // ppcdiff-run: PPC_ARGS=a2=19,a3=4,f1=10.0 PPC_RET=fn_80190C20=0 PPC_POKE=a1+0x1a4=0x92100000,0x92100f70=12049,a1+0xfc=0x41200000,a1+0x104=0x40a00000,a1+0x210=1,a1+0x214=1,0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=2,a1+0x21c=0x92300000
 // ppcdiff-run: PPC_ARGS=a2=18,a3=4,f1=1.0 PPC_RET=fn_80190C20=1 PPC_POKE=a1+0x1a4=0x92100000,0x92100ea0=10000,a1+0xf0=0x3f800000,a1+0xf8=0x40a00000,a1+0x210=1,a1+0x214=0,0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=2,a1+0x21c=0x92300000
 // ppcdiff-run: PPC_ARGS=a2=2 PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+struct Rec { U32 flags; char pad4[4]; char pickSound[0x64]; char pickEffect[0x64]; };
+struct Slot { F32 amount; U32 flags; F32 max; };
+struct Actor { char pad[0x34]; Vec3f pos; char p40[0x1e4]; F32 f224; };
+struct Inv {
+    char pad0[4]; S32 pending; char pad8[8]; F32 m10, m14;
+    Slot slots[33];
+    GP(Rec) recs; char pad1a8[0x10]; S32 cur; char pad1bc[0x54]; S32 hint210, hint214; char p218[4]; GP(Actor) owner;
+    bool Full(int i) { return (recs[i].flags & 0x2000) && slots[i].amount >= slots[i].max; }
+};
+struct Progress { char p0[4]; S32 level; };
+struct Game { char p0[0x3a0]; GP(Progress) prog; };
 extern "C" {
-extern char lbl_8034BB90[];              // ""
-extern GP(char) lbl_80404F64;               // game globals
-extern char lbl_8036011C[], lbl_80360128[];     // hint names
-void fn_8006D5D8(void*, const char*, int);      // show a hint
-void fn_8011B814(void*, int, int);
-S32 fn_8011C2E0(char* p, S32 id, S32 flags, S32 z);
-int fn_80190C20(const char*, const char*);      // strcmp
-void fn_801C0BA4(const char*, char*, void*);    // sound on an object
-void fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
+extern GP(Game) lbl_80404F64;               // game globals
+void fn_8006D5D8(Game*, const char*, int);      // show a hint
+int fn_8011B814(Inv*, int, U32);
+int fn_8011C2E0(Inv* p, int id, U32 mask, int keep);
+int fn_80190C20(const char*, const char*);   // strcmp
+void fn_801C0BA4(const char*, Actor*, void*);   // sound on an object
+void fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
 }
 // Gives `amount` of item `item` to the player's item state (w; definitions w+0x1a4, 0xd0 bytes each: flags, sound
 // +8, effect +0x6c; per-item slots of 0xc bytes at w+0x18: amount, flags, maximum; player w+0x21c). A capped item
@@ -64,53 +71,44 @@ void fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, f
 // is added (and capped), the first pickup of items 15..17 / 18 shows its hint outside level 0, `flags` are added
 // to the slot, and by definition flags the item is shown (0x10), selected / started (0x200 with 0x100 / 1) and
 // the HUD kept up for 5 seconds (0x400). Returns 1.
-extern "C" int fn_8011B9B8(char* w, int item, int flags, float amount)
+extern "C" int fn_8011B9B8(Inv* w, int item, U32 flags, float amount)
 {
-    char* slot = w + item * 0xc;
-    if ((F(S32, F(GP(char), w, 0x1a4), item * 0xd0) & 0x2000) && !OLt(F(F32, slot, 0x18), F(F32, slot, 0x20)))
-        return 0;
-    int d = item * 0xd0;
-    if (fn_80190C20(F(GP(char), w, 0x1a4) + d + 8, lbl_8034BB90) != 0)
-        fn_801C0BA4(F(GP(char), w, 0x1a4) + d + 8, F(GP(char), w, 0x21c), 0);
-    if (fn_80190C20(F(GP(char), w, 0x1a4) + d + 0x6c, lbl_8034BB90) != 0)
-        fn_8028D774(F(GP(char), w, 0x1a4) + d + 0x6c, (Vec3f*)(F(GP(char), w, 0x21c) + 0x34), 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-    F(F32, slot, 0x18) = F(F32, slot, 0x18) + amount;
-    if ((U32)item >= 0xf) {
-        if ((U32)item <= 0x11) {
-            if (F(S32, w, 0x210) == 0) {
-                char* g = lbl_80404F64;
-                if (F(S32, F(GP(char), g, 0x3a0), 4) > 0) {
-                    F(S32, w, 0x210) = 1;
-                    fn_8006D5D8(g, lbl_8036011C, 2);
-                }
-            }
-        } else if (item == 0x12) {
-            if (F(S32, w, 0x214) == 0) {
-                char* g = lbl_80404F64;
-                if (F(S32, F(GP(char), g, 0x3a0), 4) > 0) {
-                    F(S32, w, 0x214) = 1;
-                    fn_8006D5D8(g, lbl_80360128, 2);
-                }
-            }
+    if ((w->recs[item].flags & 0x2000) && w->slots[item].amount >= w->slots[item].max) return 0;
+    if (fn_80190C20(w->recs[item].pickSound, "") != 0)
+        fn_801C0BA4(w->recs[item].pickSound, w->owner, 0);
+    if (fn_80190C20(w->recs[item].pickEffect, "") != 0)
+        fn_8028D774(w->recs[item].pickEffect, &w->owner->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    w->slots[item].amount += amount;
+    switch ((U32)item) {
+    case 15:
+    case 16:
+    case 17:
+        if (!w->hint210 && lbl_80404F64->prog->level > 0) {
+            w->hint210 = 1;
+            fn_8006D5D8(lbl_80404F64, "JIB_1060", 2);
         }
+        break;
+    case 18:
+        if (!w->hint214 && lbl_80404F64->prog->level > 0) {
+            w->hint214 = 1;
+            fn_8006D5D8(lbl_80404F64, "DY2_570", 2);
+        }
+        break;
     }
-    if ((F(S32, F(GP(char), w, 0x1a4), d) & 0x2000) && !OLt(F(F32, slot, 0x18), F(F32, slot, 0x20)))
-        F(F32, slot, 0x18) = F(F32, slot, 0x20);
-    F(S32, slot, 0x1c) = F(S32, slot, 0x1c) | flags;
-    if (F(S32, F(GP(char), w, 0x1a4), d) & 0x10) {
-        F(S32, w, 4) = item;
-        F(F32, w, 0x10) = 3.0f;
+    if ((w->recs[item].flags & 0x2000) && w->slots[item].amount >= w->slots[item].max)
+        w->slots[item].amount = w->slots[item].max;
+    w->slots[item].flags |= flags;
+    if (w->recs[item].flags & 0x10) {
+        w->pending = item;
+        w->m10 = 3.0f;
     }
-    if (F(S32, F(GP(char), w, 0x1a4), d) & 0x200) {
-        if (F(S32, F(GP(char), w, 0x1a4), d) & 0x100)
-            fn_8011C2E0(w, item, flags, 0);
-        if (F(S32, F(GP(char), w, 0x1a4), d) & 1)
-            fn_8011B814(w, item, flags);
+    if (w->recs[item].flags & 0x200) {
+        if (w->recs[item].flags & 0x100) fn_8011C2E0(w, item, flags, 0);
+        if (w->recs[item].flags & 1) fn_8011B814(w, item, flags);
     }
-    if (F(S32, F(GP(char), w, 0x1a4), d) & 0x400) {
-        char* pl = F(GP(char), w, 0x21c);
-        F(F32, w, 0x14) = 5.0f;
-        F(F32, pl, 0x224) = 5.0f;
+    if (w->recs[item].flags & 0x400) {
+        w->m14 = 5.0f;
+        w->owner->f224 = 5.0f;
     }
     return 1;
 }

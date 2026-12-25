@@ -1,118 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const F32 lbl_80406F68;           // pi
-extern const F32 lbl_80406F6C;           // 2 pi
-extern F32 lbl_803D5278;                 // frame time
-extern S32 lbl_80405BBC;                 // animation ids
-extern S32 lbl_80405BEC;
-S32 fn_801150AC(char*, int);                  // current step of the state script
-void fn_8011507C(char*, int, int);       // store the step
-void fn_801187FC(char*, int, int, int, int, int);
-}
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-static inline float W(float a)
-{
-    if (OGt(a, 1000.0f) || !OGe(a, -1000.0f))
-        a = 0.0f;
-    float pi = lbl_80406F68;
-    if (!OGe(a, -pi)) {
-        do {
-            a += lbl_80406F6C;
-        } while (OLt(a, -pi));
-    }
-    if (!OLe(a, pi)) {
-        do {
-            a -= lbl_80406F6C;
-        } while (OGt(a, pi));
-    }
-    return a;
-}
-// Player state: line up with a target (s+0x11c: position +0x268, yaw +0x274, timer +0x278) for 2.3 seconds, turning
-// at pi per second and closing the distance, then snap onto it and start the action animation.
-extern "C" void fn_8014900C(char* s, int arg)
-{
-    float yaw = F(F32, F(GP(char), s, 0), 0x36c);
-    float want = F(F32, F(GP(char), s, 0x11c), 0x274);
-    S32 step = fn_801150AC(F(GP(char), s, 0), arg);
-    switch (step) {
-    case 0: {
-        F(S32, F(GP(char), s, 0), 0x14) = lbl_80405BBC;
-        F(F32, F(GP(char), s, 0x11c), 0x278) = 2.3f;
-        char* pl = F(GP(char), s, 0);
-        F(F32, pl, 0x64) = 0.0f;
-        F(F32, pl, 0x6c) = 0.0f;
-        F(F32, pl, 0x68) = 0.0f;
-        step = 1;
-        break;
-    }
-    case 1: {
-        float d = W(want - yaw);
-        float ad = Fabs(d);
-        float turn = lbl_80406F68 * lbl_803D5278;
-        if (!OLe(turn, ad))
-            turn = ad;
-        if (!OGe(d, 0.0f))
-            turn = -turn;
-        F(F32, F(GP(char), s, 0), 0x36c) = yaw + turn;
-        char* pl = F(GP(char), s, 0);
-        char* tg = F(GP(char), s, 0x11c);
-        float dx = F(F32, tg, 0x268) - F(F32, pl, 0x34);
-        float dy = F(F32, tg, 0x26c) - F(F32, pl, 0x38);
-        float dz = F(F32, tg, 0x270) - F(F32, pl, 0x3c);
-        float k = lbl_803D5278 + lbl_803D5278;
-        float mz = dz * k, my = dy * k, mx = dx * k;
-        float nx = F(F32, pl, 0x34) + mx, ny = F(F32, pl, 0x38) + my, nz = F(F32, pl, 0x3c) + mz;
-        F(F32, pl, 0x34) = nx;
-        F(F32, pl, 0x3c) = nz;
-        F(F32, pl, 0x38) = ny;
-        tg = F(GP(char), s, 0x11c);
-        float dt = lbl_803D5278;
-        float t = F(F32, tg, 0x278);
-        if (!OLe(t, 0.0f)) {
-            t -= dt;
-            F(F32, tg, 0x278) = t;
-            if (!OGe(t, 0.0f))
-                F(F32, tg, 0x278) = 0.0f;
-        } else if (!OGe(t, 0.0f)) {
-            t += dt;
-            F(F32, tg, 0x278) = t;
-            if (!OLe(t, 0.0f))
-                F(F32, tg, 0x278) = 0.0f;
-        }
-        tg = F(GP(char), s, 0x11c);
-        if (F(F32, tg, 0x278) == 0.0f) {
-            step++;
-            pl = F(GP(char), s, 0);
-            F(U32, pl, 0x34) = F(U32, tg, 0x268);
-            F(U32, pl, 0x3c) = F(U32, tg, 0x270);
-            F(U32, pl, 0x38) = F(U32, tg, 0x26c);
-        }
-        break;
-    }
-    case 2: {
-        F(S32, F(GP(char), s, 0), 0x14) = lbl_80405BEC;
-        F(S32, s, 0xf8) = 0;
-        char* pl = F(GP(char), s, 0);
-        F(F32, pl, 0x3a4) = 0.0f;
-        F(F32, pl, 0x3ac) = 0.0f;
-        F(F32, pl, 0x3a8) = 0.0f;
-        step = 3;
-        fn_801187FC(F(GP(char), s, 0), 0x100, 1, 1, arg, 1);
-        break;
-    }
-    default:
-        break;
-    }
-    fn_8011507C(F(GP(char), s, 0), step, arg);
-}
 // ppcdiff-run: PPC_RET=fn_801150AC=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0x11c=0x92610000,0x9260036c=0xc01e6bac,0x92610274=0x3f8b80bc,0x803D5278=0x3c83126f,0x92610278=0x40000000,0x92600034=0xc082fb2f,0x92600038=0xc09d92d6,0x9260003c=0x3fcc2f12,0x92610268=0x409d9842,0x9261026c=0x3fd01274,0x92610270=0xc0460050
 // ppcdiff-run: PPC_RET=fn_801150AC=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0x11c=0x92610000,0x9260036c=0xc0fd33e3,0x92610274=0xbfab1c62,0x803D5278=0x3c83126f,0x92610278=0x00000000,0x92600034=0xc011c401,0x92600038=0xbf3fcd32,0x9260003c=0xbf181347,0x92610268=0xbf34ec90,0x9261026c=0xc0582c09,0x92610270=0x40670328
 // ppcdiff-run: PPC_RET=fn_801150AC=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0x11c=0x92610000,0x9260036c=0xc136b280,0x92610274=0xc0c1c243,0x803D5278=0x3f000000,0x92610278=0x3c23d70a,0x92600034=0xbf50aa48,0x92600038=0x40451bb1,0x9260003c=0xbeb448af,0x92610268=0xbf216ae1,0x9261026c=0xc01d862e,0x92610270=0xbff657fb
@@ -153,3 +38,107 @@ extern "C" void fn_8014900C(char* s, int arg)
 // ppcdiff-run: PPC_RET=fn_801150AC=3 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0x11c=0x92610000,0x9260036c=0xbf864ed4,0x92610274=0x4021e18b,0x803D5278=0x3c83126f,0x92610278=0x00000000,0x92600034=0x3eaef912,0x92600038=0x4038124c,0x9260003c=0xbe3e0498,0x92610268=0xc001f6ac,0x9261026c=0x3f4a3d41,0x92610270=0xc0351cf1
 // ppcdiff-run: PPC_RET=fn_801150AC=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0x11c=0x92610000,0x9260036c=0x44fa0000,0x92610274=0xc00e3b15,0x803D5278=0x3d072b02,0x92610278=0x3c23d70a,0x92600034=0x3feb0e4f,0x92600038=0xc08dd3b5,0x9260003c=0x407c1671,0x92610268=0x3fdb1413,0x9261026c=0x4093f7c4,0x92610270=0xc07ace24
 // ppcdiff-run: PPC_RET=fn_801150AC=-1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0x11c=0x92610000,0x9260036c=0x4131d767,0x92610274=0xc0054efb,0x803D5278=0x3f000000,0x92610278=0xc0000000,0x92600034=0x3f94e2fc,0x92600038=0x408234fe,0x9260003c=0xc005b0d0,0x92610268=0x3fa57f0f,0x9261026c=0xc041de9d,0x92610270=0xbfe1508d
+#include "port/types.h"
+#include "math/vec.h"
+struct Clock { char p0[0x1c]; F32 dt; };
+struct Anim { S32 v; };
+struct Player;
+extern "C" {
+extern F32 lbl_80406F68;                 // pi
+extern F32 lbl_80406F6C;                 // 2 pi
+extern Clock lbl_803D525C;               // game clock
+extern Anim lbl_80405BBC;                // animation ids
+extern Anim lbl_80405BEC;
+int fn_801150AC(Player*, int);           // current step of the state script
+void fn_8011507C(Player*, int, int);     // store the step
+int fn_801187FC(Player*, int, int, int, int, int);
+}
+static inline float WrapPi(float a)
+{
+    if (a > 1000.0f || !(a >= -1000.0f)) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    return a;
+}
+// The heading cur turned towards the heading to, by at most pi per second.
+static inline float Turn(float cur, float to)
+{
+    WrapPi(to);
+    WrapPi(cur);
+    float d = WrapPi(to - cur);
+    float a = __builtin_fabsf(d);
+    float step = lbl_80406F68 * lbl_803D525C.dt;
+    if (step > a) step = a;
+    float m = step;
+    if (!(d >= 0.0f)) m = -m;
+    cur += m;
+    return cur;
+}
+struct Vel : Vec3f { void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; } };
+struct Player {
+    char p0[0x14];
+    S32 mode;
+    char p18[0x1c];
+    Vec3f pos;                           // +0x34
+    char p40[0x24];
+    Vel vel;                             // +0x64
+    char p70[0x2fc];
+    F32 yaw;                             // +0x36c
+    char p370[0x34];
+    Vel push;                            // +0x3a4
+    Vec3f To(const Vec3f& o) const { return o - pos; }
+};
+struct Target {
+    char p0[0x268];
+    Vec3f pos;
+    F32 yaw;
+    F32 timer;
+    void Ease(float goal, float k)
+    {
+        if (timer > goal) {
+            timer -= k;
+            if (timer < goal) timer = goal;
+        } else if (timer < goal) {
+            timer += k;
+            if (timer > goal) timer = goal;
+        }
+    }
+};
+struct State { GP(Player) pl; char p4[0xf4]; S32 state; char pfc[0x20]; GP(Target) target; };
+// Player state: line up with a target (s+0x11c: position +0x268, yaw +0x274, timer +0x278) for 2.3 seconds, turning
+// at pi per second and closing the distance, then snap onto it and start the action animation.
+extern "C" void fn_8014900C(State* s, int arg)
+{
+    float yaw = s->pl->yaw;
+    float want = s->target->yaw;
+    int step = fn_801150AC(s->pl, arg);
+    switch (step) {
+    case 0:
+        s->pl->mode = lbl_80405BBC.v;
+        s->target->timer = 2.3f;
+        s->pl->vel.Zero();
+        step = 1;
+        break;
+    case 1: {
+        yaw = Turn(yaw, want);
+        s->pl->yaw = yaw;
+        Vec3f d;
+        d = s->pl->To(s->target->pos);
+        s->pl->pos += d * (lbl_803D525C.dt * 2.0f);
+        s->target->Ease(0.0f, lbl_803D525C.dt);
+        if (s->target->timer == 0.0f) {
+            step++;
+            s->pl->pos = s->target->pos;
+        }
+        break;
+    }
+    case 2:
+        s->pl->mode = lbl_80405BEC.v;
+        s->state = 0;
+        s->pl->push.Zero();
+        step = 3;
+        fn_801187FC(s->pl, 0x100, 1, 1, arg, 1);
+        break;
+    }
+    fn_8011507C(s->pl, step, arg);
+}

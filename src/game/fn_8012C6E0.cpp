@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=2 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_RANDDATA=1
@@ -123,158 +122,154 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802ABEEC=4660,fn_801152A8=2,fn_8010F17C=1,fn_8011A730=1,fn_80182684=0x0 PPC_AFTER=fn_801CA6EC:a3+0x20=2459959296 PPC_RETF=fn_80182684=5.0 PPC_POKE=0x92500000=0x92600000,0x925000f0=0x92700000,0x92702824=0x1,0x92600080=0x92800000,0x92600210=0,0x92606524=0,0x926002f8=0x3f800000,0x92600310=0x3f800000,0x92606364=0x0,0x803C5E8C=0x20,0x803C5E90=0x20,0x92900000=0x20,0x929001fc=0x30,0x92606754=0x00000000,0x927027ec=0x00000000,0x92500300=0x40a00000,0x92500304=0x41100000,0x92500308=0x43480000,0x92605bf8=0,0x92a00034=0x3f800000,0x92a0003c=0x3f800000,0x92a00038=0x40000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802ABEEC=4660,fn_801152A8=2,fn_8010F17C=1,fn_8011A730=0,fn_80182684=0x0 PPC_AFTER=fn_801CA6EC:a3+0x20=0 PPC_RETF=fn_80182684=-5.0 PPC_POKE=0x92500000=0x92600000,0x925000f0=0x92700000,0x92702824=0x1,0x92600080=0x92800000,0x92600210=0,0x92606524=2,0x926002f8=0x3f800000,0x92600310=0x3f800000,0x92606364=0x0,0x803C5E8C=0x20,0x803C5E90=0x20,0x92900000=0x20,0x929001fc=0x30,0x92606754=0x00000000,0x927027ec=0x00000000,0x92500300=0x40a00000,0x92500304=0x41100000,0x92500308=0x43480000,0x92605bf8=0,0x92a00034=0x3f800000,0x92a0003c=0x3f800000,0x92a00038=0x40000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802ABEEC=4660,fn_801152A8=2,fn_8010F17C=1,fn_8011A730=1,fn_80182684=0x0 PPC_AFTER=fn_801CA6EC:a3+0x20=2459959296 PPC_RETF=fn_80182684=5.0 PPC_POKE=0x92500000=0x92600000,0x925000f0=0x92700000,0x92702824=0x1,0x92600080=0x92800000,0x92600210=0,0x92606524=2,0x926002f8=0x3f800000,0x92600310=0x3f800000,0x92606364=0x0,0x803C5E8C=0x20,0x803C5E90=0x20,0x92900000=0x20,0x929001fc=0x30,0x92606754=0x00000000,0x927027ec=0x00000000,0x92500300=0x40a00000,0x92500304=0x41100000,0x92500308=0x43480000,0x92605bf8=0,0x92a00034=0x3f800000,0x92a0003c=0x3f800000,0x92a00038=0x40000000
-#define F(T, p, off) PORT_F(T, p, off)
+#include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
-#include "game/rayhit.h"
+struct Clock { char pad[0x1c]; F32 dt; F32 time; };
+struct TypeId { S32 value, mask; };
+struct Actor { S32 type; char pad4[0x30]; Vec3f pos; char pad40[0x1bc]; S32 state; };
+struct Model { char pad[0x104]; U32 flags; };
+struct Inv;
+struct Player {
+    char pad[0x34]; Vec3f pos; char pad40[0x30]; Vec3f vel; char pad7c[4]; GP(Model) model; char pad84[0x18c]; S32 m210;
+    char pad214[0xe4]; F32 m2f8; char pad2fc[0x14]; F32 m310; char pad314[0x58]; F32 yaw;
+    char pad370[0x5888]; GP(Inv) inv; char pad5bfc[0x768]; GP(Actor) held; char pad6368[0x1bc]; S32 m6524;
+    char pad6528[0x22c]; F32 charge;
+};
+struct Mount {
+    char pad[0x27e4]; S32 turnOn; F32 turnTime; F32 yaw; F32 turnRate; char pad27f4[0x30]; S32 on;
+    void SetY(S32 o, float z, float t, float a) { turnOn = o; yaw = a; turnRate = z; turnTime = t; }
+};
+struct Ability { GP(Player) pl; char pad4[0xec]; GP(Mount) mount; char padf4[0x20c]; F32 hist[3]; };
+// Request for a grab target near a point.
+struct Request { Vec3f pos; F32 m0c, m10, m14, yaw; S32 m1c; GP(Actor) found; F32 m24, m28; };
 extern "C" {
-extern float lbl_80360E3C[], lbl_80360E40[], lbl_80360E44[], lbl_80360E48[], lbl_80360E4C[], lbl_80360E50[], lbl_80360E54[], lbl_80360E58[], lbl_80360E5C[];
-extern float lbl_80406F68, lbl_80406F6C, lbl_80406F88, lbl_80406F8C;
-extern char lbl_80360E14[], lbl_80360E28[], lbl_803D5340[];
-extern RhTypeId lbl_803C5E8C[];
-int fn_802ABEEC(char*, int);
-int fn_801152A8(char*);
-int fn_8010F17C(char* p);   // r3 = the player (PORT proto_asm 2026-10-06)
-void fn_8011B9B8(char*, float, int, int);
-void fn_8011B814(char*, int, int);
-void fn_8012EC78(char*, int);
-void fn_801187FC(char*, int, int, int, int, int);
-int fn_8011A730(char*);
-float fn_80182684(char*, int);
-void fn_8011B0F8(char*, float, int);
-void fn_8012D804(char*, int);
-void fn_801150F4(char*, const char*, int, int);
-void fn_801CA6EC(char*, int, void*, char*, int);   // in a3=10
-void fn_800F647C(Vec3f*, F32*, float, float);   // in a1=3 out a2=1
+extern TypeId lbl_803C5E8C[];               // class id / mask
+extern char lbl_803D5340[];                 // listener set
+extern F32 lbl_80406F68;                    // pi
+extern F32 lbl_80406F6C;                    // 2 pi
+extern F32 lbl_80406F88;                    // degrees to radians
+extern F32 lbl_80406F8C;                    // radians to degrees
+void fn_800F647C(Vec3f*, F32*, float, float);   // heading to a point
+int fn_8010F17C(Player*);                   // component active
+int fn_801150F4(Player*, const char*, int, int);    // set an animation input
+int fn_801152A8(Player*);                   // current stance
+int fn_801187FC(Player*, int, int, int, int, int);  // start a move
+int fn_8011A730(Inv*);
+int fn_8011B0F8(Inv*, int, float);          // drain the item meter
+int fn_8011B814(Inv*, int, int);
+int fn_8011B9B8(Inv*, int, int, float);     // give an item
+void fn_8012D804(Ability*, int);            // change stance
+void fn_8012EC78(Ability*, int);
+float fn_80182684(Inv*, int);
+void fn_801CA6EC(void*, int, void*, void*, void*);  // deliver a request
+int fn_802ABEEC(Model*, int);               // current animation id
 }
-struct SpawnArgs { Vec3f pos; F32 a; F32 v0, v1, v2; S32 b; GP(char) obj; F32 c, d; };
-
-static inline void SetBit(char* body, int on) {
-    unsigned f = F(unsigned, body, 0x104);
-    F(unsigned, body, 0x104) = on ? (f | 0x40000u) : (f & ~0x40000u);
+static inline bool IsType(Actor* o, TypeId* t) { return (o->type & t->mask) == t->value; }
+static inline bool HasPower(Player* p, float cost) { return fn_80182684(p->inv, 0x14) >= cost; }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline float Fabs(float x) { return __builtin_fabsf(x); }
+static inline float WrapPi(float a)
+{
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    return a;
 }
-// Pick up the held item at the player's feet: only if the second pad slot is active, the player's energy allows it (>= +0x310 / +0x2f8).
-static inline int HaveEnergy(char* P, int off, int needSlot) {
-    if (needSlot && !(F(int, P, 0x6524) > 1)) return 0;
-    if (!fn_8011A730(F(char*, P, 0x5bf8))) return 0;
-    float need = F(float, P, off);
-    return !OLt(fn_80182684(F(char*, P, 0x5bf8), 0x14), need);
-}
-
 // Follower swing-to-grab animation: depending on the follower's state id (+0x5500..0x5503 / 0x3e00 family) and how far its heading is
 // from the tracked headings (+0x300), start the matching animation, drain the energy meter and record the grab heading.
-extern "C" void fn_8012C6E0(char* self) {
-    int a = (short)fn_802ABEEC(F(char*, F(char*, self, 0), 0x80), 0);
-    int m = fn_801152A8(F(char*, self, 0));
-    fn_802ABEEC(F(char*, F(char*, self, 0), 0x80), 1);
-    if (m > 2) return;
-    if (F(int, F(char*, self, 0), 0x210) > 2) return;
-    if (fn_8010F17C(F(char*, self, 0)) == 0) return;
-    char* P = F(char*, self, 0);
-    fn_8011B9B8(F(char*, P, 0x5bf8), lbl_80360E3C[0], 5, 0);
-    fn_8011B814(F(char*, F(char*, self, 0), 0x5bf8), 5, 0);
-    if (F(int, F(char*, self, 0xf0), 0x2824) != 0) {
-        fn_8012EC78(self, 1);
-        P = F(char*, self, 0);
-        char* r7 = F(char*, P, 0x6364);
-        if (r7 != 0 && RhIsType(r7, lbl_803C5E8C) && F(int, r7, 0x1fc) == 0x30) {
-            fn_801187FC(F(char*, self, 0), 0x500, 0, 1, 1, 1);
+extern "C" void fn_8012C6E0(Ability* s)
+{
+    int a = (S16)fn_802ABEEC(s->pl->model, 0);
+    int st = fn_801152A8(s->pl);
+    fn_802ABEEC(s->pl->model, 1);
+    if (st > 2) return;
+    if (s->pl->m210 > 2) return;
+    if (!fn_8010F17C(s->pl)) return;
+    fn_8011B9B8(s->pl->inv, 5, 0, 1.0f);
+    fn_8011B814(s->pl->inv, 5, 0);
+    if (s->mount->on) {
+        fn_8012EC78(s, 1);
+        if (s->pl->held && IsType(s->pl->held, lbl_803C5E8C) && s->pl->held->state == 0x30) {
+            fn_801187FC(s->pl, 0x500, 0, 1, 1, 1);
             return;
         }
-        P = F(char*, self, 0);
-        if (OGt(F(float, P, 0x6754), lbl_80360E40[0])) {
-            F(float, P, 0x6754) = lbl_80360E44[0];
-            P = F(char*, self, 0);
-            if (F(int, P, 0x6524) > 1 && fn_8011A730(F(char*, P, 0x5bf8)) != 0 &&
-                !OLt(fn_80182684(F(char*, P, 0x5bf8), 0x14), F(float, P, 0x2f8))) {
-                SetBit(F(char*, P, 0x80), 1);
-                fn_8011B0F8(F(char*, P, 0x5bf8), F(float, P, 0x2f8), 0);
-                fn_8012D804(self, 2);
-                fn_801187FC(F(char*, self, 0), a == 0x5502 ? 0x5602 : 0x5603, 0, 1, 0, 1);
+        if (s->pl->charge > 0.55f) {
+            s->pl->charge = 0.0f;
+            if (s->pl->m6524 > 1 && fn_8011A730(s->pl->inv) && HasPower(s->pl, s->pl->m2f8)) {
+                s->pl->model->flags |= 0x40000;
+                fn_8011B0F8(s->pl->inv, 0, s->pl->m2f8);
+                fn_8012D804(s, 2);
+                if (a == 0x5502) fn_801187FC(s->pl, 0x5602, 0, 1, 0, 1);
+                else fn_801187FC(s->pl, 0x5603, 0, 1, 0, 1);
             } else {
-                fn_8012D804(self, 2);
-                SetBit(F(char*, F(char*, self, 0), 0x80), 0);
-                fn_801187FC(F(char*, self, 0), m == 2 ? 0x5600 : 0x5601, 0, 1, 0, 1);
+                fn_8012D804(s, 2);
+                s->pl->model->flags &= ~0x40000;
+                if (st == 2) fn_801187FC(s->pl, 0x5600, 0, 1, 0, 1);
+                else fn_801187FC(s->pl, 0x5601, 0, 1, 0, 1);
             }
             return;
         }
-        fn_801150F4(F(char*, self, 0), lbl_80360E14, 1, 0);
-        float f30 = F(float, F(char*, self, 0xf0), 0x27ec);
-        float absdeg = 0;
+        fn_801150F4(s->pl, "rattleSwingRequest", 1, 0);
+        float yaw = s->mount->yaw;
+        float deg;
         for (int i = 0; i < 3; i++) {
-            float f0 = f30 - F(float, self, 0x300 + i * 4);
-            if (OGt(f0, lbl_80360E48[0]) || !OGe(f0, lbl_80360E4C[0])) f0 = lbl_80360E44[0];
-            float pi = lbl_80406F68;
-            if (!OGe(f0, -pi)) { do { f0 = f0 + lbl_80406F6C; } while (OLt(f0, -pi)); }
-            if (!OLe(f0, pi)) { do { f0 = f0 - lbl_80406F6C; } while (OGt(f0, pi)); }
-            f0 = f0 * lbl_80406F8C;
-            absdeg = __builtin_fabsf(f0);
-            if (OGt(absdeg, lbl_80360E50[0])) break;
+            deg = Fabs(WrapPi(yaw - s->hist[i]) * lbl_80406F8C);
+            if (deg > 100.0f) break;
         }
-        int big = OGt(absdeg, lbl_80360E54[0]);
-        if (big && (a & 0xff00) == 0x3e00) {
-            P = F(char*, self, 0);
-            if (HaveEnergy(P, 0x310, 1)) {
-                fn_8011B0F8(F(char*, P, 0x5bf8), F(float, P, 0x310), 0);
-                SetBit(F(char*, F(char*, self, 0), 0x80), 1);
+        if (deg > 150.0f && (a & 0xff00) == 0x3e00) {
+            if (s->pl->m6524 > 1 && fn_8011A730(s->pl->inv) && HasPower(s->pl, s->pl->m310)) {
+                fn_8011B0F8(s->pl->inv, 0, s->pl->m310);
+                s->pl->model->flags |= 0x40000;
             } else {
-                SetBit(F(char*, F(char*, self, 0), 0x80), 0);
+                s->pl->model->flags &= ~0x40000;
             }
-            P = F(char*, self, 0);
-            f30 = f30 + lbl_80406F68;
-            SpawnArgs sa;
-            sa.pos = F(Vec3f, P, 0x34);
-            sa.b = 0; sa.obj = 0;
-            sa.v0 = lbl_80360E58[0]; sa.v1 = lbl_80360E5C[0]; sa.v2 = f30;
-            sa.a = lbl_80360E44[0]; sa.c = lbl_80360E44[0]; sa.d = lbl_80360E44[0];
-            fn_801CA6EC(lbl_803D5340, 0x200dc, &sa, self, 0);
-            P = F(char*, self, 0);
-            F(float, P, 0x70) = lbl_80360E44[0]; F(float, P, 0x78) = lbl_80360E44[0]; F(float, P, 0x74) = lbl_80360E44[0];
-            if (sa.obj != 0) {
-                PORT_TEMP0(Vec3f, d);
-                d.x = F(float, sa.obj, 0x34) - sa.pos.x;
-                d.z = F(float, sa.obj, 0x3c) - sa.pos.z;
-                d.y = F(float, sa.obj, 0x38) - sa.pos.y;
-                float len = d.Length();
-                if (!IsZero(len, lbl_80360E3C[0])) d *= lbl_80360E3C[0] / len;
-                float yaw;
-                fn_800F647C(&sa.pos, &yaw, F(float, sa.obj, 0x34), F(float, sa.obj, 0x3c));
-                yaw = yaw * lbl_80406F88;
-                F(float, P, 0x36c) = yaw + lbl_80406F68;
+            float back = yaw + lbl_80406F68;
+            Request q;
+            q.pos = s->pl->pos;
+            q.m10 = 3.0f;
+            q.m14 = -70.0f;
+            q.yaw = back;
+            q.m1c = 0;
+            q.found = 0;
+            q.m0c = 0.0f;
+            q.m24 = 0.0f;
+            q.m28 = 0.0f;
+            fn_801CA6EC(lbl_803D5340, 0x200dc, &q, s, 0);
+            Zero(s->pl->vel);
+            if (q.found) {
+                Vec3f d;
+                d = q.found->pos - q.pos;
+                d.Normalize();
+                F32 ang;
+                fn_800F647C(&q.pos, &ang, q.found->pos.x, q.found->pos.z);
+                ang *= lbl_80406F88;
+                s->pl->yaw = ang + lbl_80406F68;
             } else {
-                F(float, P, 0x36c) = f30;
+                s->pl->yaw = back;
             }
-            P = F(char*, self, 0);
-            char* fo = F(char*, self, 0xf0);
-            float hd = F(float, P, 0x36c);
-            F(int, fo, 0x27e4) = 1;
-            F(float, fo, 0x27e8) = lbl_80360E3C[0];
-            F(float, fo, 0x27ec) = hd;
-            F(float, fo, 0x27f0) = lbl_80360E44[0];
-            char* body = F(char*, F(char*, self, 0), 0x80);
-            F(unsigned, body, 0x104) = F(unsigned, body, 0x104) | 0x1000;
-            fn_801187FC(F(char*, self, 0), 0x4200, 0, 1, 0, 1);
-        } else if (!big && (a & 0xff00) == 0x3e00) {
-            P = F(char*, self, 0);
-            if (fn_8011A730(F(char*, P, 0x5bf8)) != 0 && !OLt(fn_80182684(F(char*, P, 0x5bf8), 0x14), F(float, P, 0x310))) {
-                SetBit(F(char*, P, 0x80), 1);
-                fn_8011B0F8(F(char*, P, 0x5bf8), F(float, P, 0x310), 0);
+            s->mount->SetY(1, 0.0f, 1.0f, s->pl->yaw);
+            s->pl->model->flags |= 0x1000;
+            fn_801187FC(s->pl, 0x4200, 0, 1, 0, 1);
+        } else if ((a & 0xff00) != 0x3e00) {
+            if (a == 0x5501) fn_801150F4(s->pl, "thwarkSwingState", 1, 0);
+            else fn_801150F4(s->pl, "thwarkSwingState", 0, 0);
+            if (s->pl->m6524 > 1 && fn_8011A730(s->pl->inv) && HasPower(s->pl, s->pl->m310)) {
+                fn_8011B0F8(s->pl->inv, 0, s->pl->m310);
+                s->pl->model->flags |= 0x40000;
+                fn_801187FC(s->pl, 0x3e00, 0, 1, 0, 1);
             } else {
-                SetBit(F(char*, P, 0x80), 0);
+                s->pl->model->flags &= ~0x40000;
+                fn_801187FC(s->pl, 0x3e00, 0, 1, 0, 1);
             }
         } else {
-            if (a == 0x5501) fn_801150F4(F(char*, self, 0), lbl_80360E28, 1, 0);
-            else fn_801150F4(F(char*, self, 0), lbl_80360E28, 0, 0);
-            P = F(char*, self, 0);
-            if (HaveEnergy(P, 0x310, 1)) {
-                fn_8011B0F8(F(char*, P, 0x5bf8), F(float, P, 0x310), 0);
-                SetBit(F(char*, F(char*, self, 0), 0x80), 1);
+            if (fn_8011A730(s->pl->inv) && HasPower(s->pl, s->pl->m310)) {
+                s->pl->model->flags |= 0x40000;
+                fn_8011B0F8(s->pl->inv, 0, s->pl->m310);
             } else {
-                SetBit(F(char*, F(char*, self, 0), 0x80), 0);
+                s->pl->model->flags &= ~0x40000;
             }
-            fn_801187FC(F(char*, self, 0), 0x3e00, 0, 1, 0, 1);
         }
     }
-    fn_8012D804(self, 0);
-    F(float, F(char*, self, 0), 0x6754) = lbl_80360E44[0];
+    fn_8012D804(s, 0);
+    s->pl->charge = 0.0f;
 }

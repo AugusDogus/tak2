@@ -1,134 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern F32 lbl_803D5278;                 // frame time
-extern char lbl_803764E4[];              // power table, 0xd0 bytes each
-extern char lbl_803600D0[];              // "tak_to_gremlin"
-extern char lbl_803600E0[];              // "2TAK_CHANGE"
-extern char lbl_8034B934[];              // "Sphere"
-int fn_80119C88(void*);
-void fn_8011BC54(char*, int, int, float);            // end a power
-void fn_8011ACC8(char*, int);
-void fn_8011AE4C(char*, int);
-void fn_8004FADC(char*, int, int, int, int);
-void fn_8004FD80(char*, int);
-void fn_8004FD84(char*, int);
-void fn_8004F8BC(void);
-int fn_801C0A78(const char*, char*, int, int);
-int fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
-Vec3f fn_8023BE98(void*, int);
-void* fn_80293088(const char* name, Vec3f* pos, void*, int, int, int, int, int, int);  // spawn
-int fn_80294BF0(char*);
-}
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-// fctiwz: saturating, NaN gives the most negative value.
-static inline S32 TruncD(double d)
-{
-    if (d != d)
-        return (S32)0x80000000;
-    if (d >= 2147483648.0)
-        return 0x7fffffff;
-    if (d <= -2147483648.0)
-        return (S32)0x80000000;
-    return (S32)d;
-}
-// The compiler's float -> unsigned conversion.
-static inline U32 ToUnsigned(float f)
-{
-    double d = f;
-    if (!OGe(d, 2147483648.0))
-        return (U32)TruncD(d);
-    return (U32)TruncD(d - 2147483648.0) ^ 0x80000000u;
-}
-// Per-frame update of the player's power set (p): timers at +0x10/+0x14, the selected power's HUD entry, the two
-// pending slot changes and the marker sphere of power 13.
-extern "C" void fn_8011B3E8(char* p)
-{
-    float dt = lbl_803D5278;
-    if (fn_80119C88(F(GP(void), F(GP(char), p, 0x21c), 0x330)))
-        F(S32, p, 0x20c) = F(S32, p, 0x20c) ^ 1;
-    if (!OLt(Fabs(F(F32, p, 0x174)), 1e-07f)) {
-        F(F32, p, 0x110) = 2000.0f;
-        F(F32, p, 0x108) = 2000.0f;
-        float left = F(F32, p, 0x174), step = lbl_803D5278;
-        fn_8011BC54(p, 0x1d, 0, OGe(step, left) ? left : step);
-    }
-    if (!OLe(F(F32, p, 0x10), 0.0f)) {
-        float a = F(F32, p, 0x10) - dt;
-        F(F32, p, 0x10) = a;
-        if (!OGe(a, 0.0f)) {
-            F(F32, p, 0x10) = 0.0f;
-            F(S32, p, 4) = 0;
-        }
-    }
-    if (!OLe(F(F32, p, 0x14), 0.0f)) {
-        char* owner = F(GP(char), p, 0x21c);
-        if (F(S32, owner, 0x32c) != 2 && F(S16, F(GP(char), F(GP(char), owner, 0x80), 0xf0), 0xa) != 0x200) {
-            float b = F(F32, p, 0x14) - lbl_803D5278;
-            F(F32, p, 0x14) = b;
-            if (!OGe(b, 0.0f))
-                F(F32, p, 0x14) = 0.0f;
-            if (F(F32, p, 0x14) == 0.0f) {
-                fn_801C0A78(lbl_803600D0, F(GP(char), p, 0x21c) + 0x34, 0, 0);
-                fn_8028D774(lbl_803600E0, (Vec3f*)(F(GP(char), p, 0x21c) + 0x34), 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-                fn_8011BC54(p, F(S32, p, 0x1b8), 0, 1.0f);
-            }
-        }
-    }
-    S32 sel = F(S32, p, 4);
-    if (!(sel == F(S32, p, 8) && OLt(Fabs(F(F32, p, 0x18 + sel * 0xc) - F(F32, p, 0xc)), 1e-07f))) {
-        char* owner = F(GP(char), p, 0x21c);
-        U32 flags = F(U32, F(GP(char), p, 0x1a4), sel * 0xd0);
-        S32 icon = F(S32, lbl_803764E4, 4 + sel * 0xd0);
-        S32 amount = 0;
-        if (flags & 0x10)
-            amount = (S32)ToUnsigned(F(F32, p, 0x18 + sel * 0xc));
-        fn_8004FADC(owner, F(S32, owner, 0x60fc), icon, amount, 0);
-        S32 now = F(S32, p, 4);
-        F(S32, p, 8) = now;
-        F(F32, p, 0xc) = F(F32, p, 0x18 + now * 0xc);
-    }
-    {
-        char* owner = F(GP(char), p, 0x21c);
-        if (F(S32, p, 0) != 0)
-            fn_8004FD84(owner, F(S32, owner, 0x60fc));
-        else
-            fn_8004FD80(owner, F(S32, owner, 0x60fc));
-    }
-    if (F(S32, p, 0x1d4) != F(S32, p, 0x1cc)) {
-        float t = F(F32, p, 0x1dc) - dt;
-        F(F32, p, 0x1dc) = t;
-        if (!OGe(t, 0.0f))
-            fn_8011ACC8(p, F(S32, p, 0x1cc));
-    }
-    if (F(S32, p, 0x1d0) != F(S32, p, 0x1c8)) {
-        float t = F(F32, p, 0x1d8) - dt;
-        F(F32, p, 0x1d8) = t;
-        if (!OGe(t, 0.0f))
-            fn_8011AE4C(p, F(S32, p, 0x1c8));
-    }
-    fn_8004F8BC();
-    char* owner = F(GP(char), p, 0x21c);
-    if (F(S32, p, 0x1b0) == 0xd && !(F(U16, F(GP(char), owner, 0x80), 2) & 1)) {
-        Vec3f at = fn_8023BE98(owner, F(U8, owner, 0x632e));
-        F(F32, p, 0x1fc) = at.x;
-        F(F32, p, 0x200) = at.y + 0.1f;
-        F(F32, p, 0x204) = at.z;
-        if (F(GP(void), p, 0x1f8) == 0)
-            F(GP(void), p, 0x1f8) = fn_80293088(lbl_8034B934, (Vec3f*)(p + 0x1fc), 0, 0, 0, 0, 0, 0, -1);
-    } else if (F(GP(char), p, 0x1f8) != 0) {
-        fn_80294BF0(F(GP(char), p, 0x1f8));
-        F(GP(char), p, 0x1f8) = 0;
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x21c=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x9262000a=0,0x9260032c=0,0x92610000=0,a1+0x174=0x40a00000,0x803D5278=0x3d072b02,a1+0x10=0xbf800000,a1+0x14=0x3c23d70a,a1+0x4=3,a1+0x8=0,a1+0x3c=0x4f32d05e,a1+0xc=0x4f32d05e,a1+0x1a4=0x92630000,0x92630270=0x10,a1+0=1,a1+0x1d4=1,a1+0x1cc=1,a1+0x1d0=1,a1+0x1c8=1,a1+0x1dc=0x40400000,a1+0x1d8=0x40400000,a1+0x1b0=13,a1+0x1f8=0
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x21c=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x9262000a=0,0x9260032c=0,0x92610000=0,a1+0x174=0x3b83126f,0x803D5278=0x3f000000,a1+0x10=0x40000000,a1+0x14=0xbf800000,a1+0x4=3,a1+0x8=0,a1+0x3c=0x40a00000,a1+0xc=0x3f800000,a1+0x1a4=0x92630000,0x92630270=0x10,a1+0=0,a1+0x1d4=2,a1+0x1cc=1,a1+0x1d0=2,a1+0x1c8=1,a1+0x1dc=0x40400000,a1+0x1d8=0x3c23d70a,a1+0x1b0=13,a1+0x1f8=0
 // ppcdiff-run: PPC_RET=fn_80119C88=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x21c=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x9262000a=0x02000000,0x9260032c=0,0x92610000=0x00010000,a1+0x174=0x00000000,0x803D5278=0x3d072b02,a1+0x10=0x3c23d70a,a1+0x14=0x3c23d70a,a1+0x4=1,a1+0x8=1,a1+0x24=0xc0000000,a1+0xc=0xc0000000,a1+0x1a4=0x92630000,0x926300d0=0x10,a1+0=0,a1+0x1d4=2,a1+0x1cc=1,a1+0x1d0=2,a1+0x1c8=1,a1+0x1dc=0x3c23d70a,a1+0x1d8=0x40400000,a1+0x1b0=13,a1+0x1f8=0
@@ -177,3 +46,105 @@ extern "C" void fn_8011B3E8(char* p)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x21c=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x9262000a=0,0x9260032c=0,0x92610000=0,a1+0x174=0xc0400000,0x803D5278=0x3d072b02,a1+0x10=0xbf800000,a1+0x14=0x3c23d70a,a1+0x4=2,a1+0x8=3,a1+0x30=0xc0000000,a1+0xc=0xc0000000,a1+0x1a4=0x92630000,0x926301a0=0x10,a1+0=0,a1+0x1d4=2,a1+0x1cc=1,a1+0x1d0=2,a1+0x1c8=1,a1+0x1dc=0x40400000,a1+0x1d8=0x3c23d70a,a1+0x1b0=13,a1+0x1f8=0x92640000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x21c=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x9262000a=0,0x9260032c=0,0x92610000=0,a1+0x174=0x00000000,0x803D5278=0x3c83126f,a1+0x10=0xbf800000,a1+0x14=0x3c23d70a,a1+0x4=1,a1+0x8=2,a1+0x24=0xc0000000,a1+0xc=0xc0000000,a1+0x1a4=0x92630000,0x926300d0=0,a1+0=0,a1+0x1d4=1,a1+0x1cc=1,a1+0x1d0=1,a1+0x1c8=1,a1+0x1dc=0x3c23d70a,a1+0x1d8=0x3c23d70a,a1+0x1b0=13,a1+0x1f8=0x92640000
 // ppcdiff-run: PPC_RET=fn_80119C88=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x21c=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x9262000a=0,0x9260032c=2,0x92610000=0,a1+0x174=0xc0400000,0x803D5278=0x3d072b02,a1+0x10=0x40000000,a1+0x14=0x00000000,a1+0x4=1,a1+0x8=1,a1+0x24=0x4217999a,a1+0xc=0x4217999a,a1+0x1a4=0x92630000,0x926300d0=0,a1+0=0,a1+0x1d4=2,a1+0x1cc=1,a1+0x1d0=1,a1+0x1c8=1,a1+0x1dc=0x3c23d70a,a1+0x1d8=0x40400000,a1+0x1b0=13,a1+0x1f8=0
+#include "port/types.h"
+#include "math/vec.h"
+struct Clock { char p0[0x1c]; F32 dt; };
+struct AnimTrack { char p0[0xa]; S16 id; };
+struct Model { char p0[2]; U16 flags; char p4[0xec]; GP(AnimTrack) track; };
+struct Player {
+    char pad[0x34]; Vec3f pos; char p40[0x40]; GP(Model) model; char p84[0x2a8]; S32 state; GP(char) pad330;
+    char p334[0x5dc8]; S32 hud; char p6100[0x22e]; U8 bone;
+};
+struct Rec { U32 flags; S32 icon; char p8[0xc8]; };
+struct Slot { F32 amount; U32 flags; F32 max; };
+struct SlotSet {
+    Slot s[33];
+    Slot& operator[](int i) { return s[i]; }
+    float Amount(int i) const { return s[i].amount; }
+};
+struct Inv {
+    S32 on; S32 pending; S32 shown; F32 shownAmount; F32 m10, m14;
+    SlotSet slots;
+    GP(Rec) recs; char p1a8[8]; S32 mode; char p1b4[4]; S32 cur; char p1bc[0xc]; S32 a1c8, b1cc, a1d0, b1d4; F32 a1d8, b1dc;
+    char p1e0[0x18]; GP(void) sphere; Vec3f at; char p208[4]; U32 blink; char p210[0xc]; GP(Player) o;
+};
+extern "C" {
+extern Clock lbl_803D525C[];             // game clock
+extern Rec lbl_803764E4[];               // power table
+int fn_80119C88(char*);
+void fn_8011BC54(Inv*, int, U32, float);            // use up an amount
+void fn_8011ACC8(Inv*, int);
+void fn_8011AE4C(Inv*, int);
+void fn_8004FADC(Player*, int, int, U32, int);
+void fn_8004FD80(Player*, int);
+void fn_8004FD84(Player*, int);
+void fn_8004F8BC(void);
+int fn_801C0A78(const char*, Vec3f*, int, int);
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
+Vec3f fn_8023BE98(Player*, int);
+void* fn_80293088(const char* name, Vec3f* pos, int, int, int, int, int, int, int);  // spawn
+int fn_80294BF0(void*);
+}
+static inline float Min(float a, float b) { if (b < a) return b; return a; }
+static inline void Approach(F32& v, float to, float step)
+{
+    if (v > to) {
+        v -= step;
+        if (v < to) v = to;
+    } else if (v < to) {
+        v += step;
+        if (v > to) v = to;
+    }
+}
+// Per-frame update of the player's power set (p): timers at +0x10/+0x14, the selected power's HUD entry, the two
+// pending slot changes and the marker sphere of power 13.
+extern "C" void fn_8011B3E8(Inv* p)
+{
+    float dt = lbl_803D525C->dt;
+    if (fn_80119C88(p->o->pad330)) p->blink ^= 1;
+    if (!(__builtin_fabsf(p->slots.Amount(29)) < 1e-7f)) {
+        p->slots[20].max = p->slots[20].amount = 2000.0f;
+        fn_8011BC54(p, 29, 0, Min(p->slots.Amount(29), lbl_803D525C->dt));
+    }
+    if (p->m10 > 0.0f) {
+        p->m10 -= dt;
+        if (p->m10 < 0.0f) {
+            p->m10 = 0.0f;
+            p->pending = 0;
+        }
+    }
+    if (p->m14 > 0.0f && p->o->state != 2 && p->o->model->track->id != 0x200) {
+        Approach(p->m14, 0.0f, lbl_803D525C->dt);
+        if (p->m14 == 0.0f) {
+            fn_801C0A78("tak_to_gremlin", &p->o->pos, 0, 0);
+            fn_8028D774("2TAK_CHANGE", &p->o->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            fn_8011BC54(p, p->cur, 0, 1.0f);
+        }
+    }
+    if (p->pending != p->shown || !(__builtin_fabsf(p->slots.Amount(p->pending) - p->shownAmount) < 1e-7f)) {
+        fn_8004FADC(p->o, p->o->hud, lbl_803764E4[p->pending].icon, (p->recs[p->pending].flags & 0x10) ? (U32)p->slots.Amount(p->pending) : 0, 0);
+        p->shown = p->pending;
+        p->shownAmount = p->slots.Amount(p->pending);
+    }
+    if (p->on) fn_8004FD84(p->o, p->o->hud);
+    else fn_8004FD80(p->o, p->o->hud);
+    if (p->b1d4 != p->b1cc) {
+        p->b1dc -= dt;
+        if (p->b1dc < 0.0f) fn_8011ACC8(p, p->b1cc);
+    }
+    if (p->a1d0 != p->a1c8) {
+        p->a1d8 -= dt;
+        if (p->a1d8 < 0.0f) fn_8011AE4C(p, p->a1c8);
+    }
+    fn_8004F8BC();
+    if (p->mode == 13 && (p->o->model->flags & 1) == 0) {
+        const char* name = "Sphere";
+        p->at = fn_8023BE98(p->o, p->o->bone);
+        Vec3f& at = p->at;
+        at.y += 0.1f;
+        if (!p->sphere) p->sphere = fn_80293088(name, &at, 0, 0, 0, 0, 0, 0, -1);
+    } else if (p->sphere) {
+        fn_80294BF0(p->sphere);
+        p->sphere = 0;
+    }
+}

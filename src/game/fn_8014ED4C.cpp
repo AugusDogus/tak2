@@ -1,186 +1,4 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
 // ppcdiff: vfill=3
-struct Anchor {
-    char pad[4];
-    virtual void A0();
-    virtual void Where(Vec3f* p);        // slot 1
-};
-extern "C" {
-extern const float lbl_80406F68;         // pi
-extern const float lbl_80406F6C;         // 2 pi
-extern const float lbl_80406F70;         // pi / 2
-int fn_80150430(char*, Vec3f* vel, Vec3f* out, Vec3f* body, int mode, float dt);   // in a2=3 a3=3 a4=3
-float fn_8018D424(float);                // sin
-float fn_8018D25C(float);                // cos
-}
-static inline unsigned Exp(float f) { return (*(unsigned*)&f >> 23) & 0xff; }
-static inline bool Tiny(float a, float b)
-{
-    unsigned e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline float W(float a)
-{
-    if (OGt(a, 1000.0f) || !OGe(a, -1000.0f))
-        a = 0.0f;
-    float pi = lbl_80406F68;
-    if (!OGe(a, -pi)) {
-        do {
-            a += lbl_80406F6C;
-        } while (OLt(a, -pi));
-    }
-    if (!OLe(a, pi)) {
-        do {
-            a -= lbl_80406F6C;
-        } while (OGt(a, pi));
-    }
-    return a;
-}
-static inline float Limit(float d, float lim)
-{
-    if (OGt(d, lim))
-        return lim;
-    if (!OGe(d, -lim))
-        return -lim;
-    return d;
-}
-// Flying mount step f(s, dt); own = s+0, limits table at s+0xc (max yaw step, max pitch step per second).
-// Heading: either turn toward the target heading s+0x564 (s+0x568 set) or integrate it as a rate; pitch toward
-// s+0x56c (kept within +-pi/2). Body matrix = Rx(pitch) * Ry(heading). Velocity: on the ground fn_80150430 resolves the
-// move; in the air half the acceleration s+0x580 is applied before and after the move. Then the anchor object
-// (own+0x404) pulls the velocity toward its position, and the body position is set from the pivot own+0x34c.
-extern "C" void fn_8014ED4C(char* s, float dt)
-{
-    char* own = F(GP(char), s, 0);
-    if (F(S32, s, 0x568) != 0) {
-        float pi = lbl_80406F68;
-        float d = F(F32, s, 0x564) - F(F32, own, 0x370);
-        if (!OGe(d, -pi))
-            d = d + lbl_80406F6C;
-        else if (!OLe(d, pi))
-            d = d - lbl_80406F6C;
-        d = Limit(d, Mulf(F(F32, F(GP(char), s, 0xc), 0), dt));
-        F(F32, F(GP(char), s, 0), 0x36c) = W(F(F32, own, 0x370) + d);
-        if (!Tiny(dt, d))
-            F(F32, F(GP(char), s, 0), 0x74) = d / dt;
-    } else {
-        F(F32, F(GP(char), s, 0), 0x36c) = W(F(F32, s, 0x564) * dt + F(F32, own, 0x370));
-        F(F32, F(GP(char), s, 0), 0x74) = F(F32, s, 0x564);
-    }
-    float hp = lbl_80406F70;
-    float want = F(F32, s, 0x56c);
-    float t;
-    if (!OGe(want, -hp))
-        t = -hp - F(F32, s, 0x590);
-    else if (!OLe(want, hp))
-        t = hp - F(F32, s, 0x590);
-    else
-        t = want - F(F32, s, 0x590);
-    float cur = F(F32, s, 0x590);
-    t = Limit(t, Mulf(F(F32, F(GP(char), s, 0xc), 4), dt));
-    F(F32, s, 0x58c) = cur + t;
-    if (!Tiny(dt, t))
-        F(F32, F(GP(char), s, 0), 0x70) = t / dt;
-    float b = F(F32, s, 0x58c);
-    own = F(GP(char), s, 0);
-    float sb = fn_8018D424(b), cb = fn_8018D25C(b);
-    char* m = own + 0x40;
-    F(F32, m, 0x00) = 1.0f;
-    F(F32, m, 0x1c) = -sb;
-    F(F32, m, 0x20) = cb;
-    F(F32, m, 0x10) = cb;
-    F(F32, m, 0x14) = sb;
-    F(F32, m, 0x04) = 0.0f;
-    F(F32, m, 0x08) = 0.0f;
-    F(F32, m, 0x0c) = 0.0f;
-    F(F32, m, 0x18) = 0.0f;
-    own = F(GP(char), s, 0);
-    m = own + 0x40;
-    float y = F(F32, own, 0x36c);
-    float sy = fn_8018D424(y), cy = fn_8018D25C(y);
-    // Scratch block of the original frame: the heading matrix, whose first row is then reused as the move delta and
-    // whose second row as the anchor position (the ground resolver and the anchor write into it).
-    PORT_TEMP0(Mtx33, frm);
-    F32* fr = (F32*)&frm;
-    fr[0] = cy; fr[4] = 1.0f; fr[1] = 0.0f; fr[7] = 0.0f; fr[2] = -sy; fr[8] = cy; fr[3] = 0.0f; fr[5] = 0.0f; fr[6] = sy;
-    {
-        const volatile F32* Y = fr;
-        float T[9];
-        float y0 = Y[0];
-        T[0] = F(F32, m, 0) * y0 + Mulf(F(F32, m, 8), sy);
-        for (int n = 1; n < 9; n++) {
-            int i = n / 3, j = n % 3;
-            T[n] = F(F32, m, (i * 3 + 2) * 4) * Y[6 + j] + (F(F32, m, (i * 3) * 4) * Y[j] + Mulf(F(F32, m, (i * 3 + 1) * 4), Y[3 + j]));
-        }
-        for (int n = 0; n < 9; n++)
-            F(F32, m, n * 4) = T[n];
-    }
-    volatile F32* vf = fr;
-    own = F(GP(char), s, 0);
-    int grounded = 0;
-    if (!OGe(F(F32, own, 0x3a8), 0.0f)) {
-        if (fn_80150430(s, (Vec3f*)(own + 0x3a4), (Vec3f*)&fr[0], (Vec3f*)(own + 0x64), F(S32, s, 0x5b8), dt) != 0)
-            grounded = 1;
-    }
-    F(S32, s, 0x5b4) = grounded;
-    if (!grounded) {
-        float k = Mulf(dt, 0.5f);
-        float hz = Mulf(F(F32, s, 0x588), k), hy = Mulf(F(F32, s, 0x584), k), hx = Mulf(F(F32, s, 0x580), k);
-        vf[6] = hz;
-        vf[5] = hy;
-        vf[4] = hx;
-        own = F(GP(char), s, 0);
-        float ux = hx + F(F32, own, 0x3a4), uy = hy + F(F32, own, 0x3a8), uz = hz + F(F32, own, 0x3ac);
-        float wx = hx + ux, wy = hy + uy, wz = hz + uz;
-        F(F32, own, 0x64) = wx;
-        F(F32, own, 0x6c) = wz;
-        F(F32, own, 0x68) = wy;
-        float dx = Mulf(ux, dt), dy = Mulf(uy, dt), dz = Mulf(uz, dt);
-        vf[0] = dx;
-        vf[1] = dy;
-        vf[2] = dz;
-    }
-    if (!Tiny(dt, 1.0f)) {
-        ((Anchor*)F(GP(char), F(GP(char), s, 0), 0x404))->Where((Vec3f*)&fr[4]);
-        own = F(GP(char), s, 0);
-        float inv = 1.0f / dt;
-        float ex = vf[4] - F(F32, own, 0x3a4), ey = vf[5] - F(F32, own, 0x3a8), ez = vf[6] - F(F32, own, 0x3ac);
-        float kk = F(F32, F(GP(char), s, 8), 0x24);
-        float cx = Mulf(Mulf(Mulf(ex, inv), kk), dt), cy2 = Mulf(Mulf(Mulf(ey, inv), kk), dt), cz = Mulf(Mulf(Mulf(ez, inv), kk), dt);
-        float nx = F(F32, own, 0x64) + cx, ny = F(F32, own, 0x68) + cy2, nz = F(F32, own, 0x6c) + cz;
-        F(F32, own, 0x64) = nx;
-        F(F32, own, 0x68) = ny;
-        F(F32, own, 0x6c) = nz;
-        own = F(GP(char), s, 0);
-        float dx = Mulf(F(F32, own, 0x64), dt), dz = Mulf(F(F32, own, 0x6c), dt), dy = Mulf(F(F32, own, 0x68), dt);
-        vf[0] = dx;
-        vf[1] = dy;
-        vf[2] = dz;
-    }
-    float px = F(F32, s, 0x594) + vf[0], pz = F(F32, s, 0x59c) + vf[2], py = F(F32, s, 0x598) + vf[1];
-    own = F(GP(char), s, 0);
-    F(F32, own, 0x34c) = px;
-    F(F32, own, 0x354) = pz;
-    F(F32, own, 0x350) = py;
-    own = F(GP(char), s, 0);
-    F(F32, own, 0x350) = F(F32, own, 0x350) + F(F32, s, 0x5c0);
-    own = F(GP(char), s, 0);
-    Vec3f r = F(Vec3f, own, 0x358) * F(Mtx33, own, 0x40);
-    float bx = F(F32, own, 0x34c) - r.x, bz = F(F32, own, 0x354) - r.z, by = F(F32, own, 0x350) - r.y;
-    F(F32, own, 0x34) = bx;
-    F(F32, own, 0x3c) = bz;
-    F(F32, own, 0x38) = by;
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_80150430=1 PPC_POKE=a1+0=0x92600000,a1+0xc=0x92610000,a1+8=0x92620000,0x92600404=0x92630000,a1+0x568=0,a1+0x564=0x40800000,0x92600370=0x40400000,0x92610000=0x40a00000,0x92610004=0x3f800000,a1+0x56c=0x3f800000,a1+0x590=0xbf000000,0x926003a8=0x00000000,a1+0x5b8=1,0x92620024=0x3f000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.033333335 PPC_RET=fn_80150430=0 PPC_POKE=a1+0=0x92600000,a1+0xc=0x92610000,a1+8=0x92620000,0x92600404=0x92630000,a1+0x568=1,a1+0x564=0x3dcccccd,0x92600370=0x00000000,0x92610000=0x3dcccccd,0x92610004=0x40a00000,a1+0x56c=0x00000000,a1+0x590=0x3f000000,0x926003a8=0x00000000,a1+0x5b8=0,0x92620024=0x3f000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.033333335 PPC_RET=fn_80150430=1 PPC_POKE=a1+0=0x92600000,a1+0xc=0x92610000,a1+8=0x92620000,0x92600404=0x92630000,a1+0x568=0,a1+0x564=0x00000000,0x92600370=0xc0400000,0x92610000=0x40a00000,0x92610004=0x3dcccccd,a1+0x56c=0x40000000,a1+0x590=0x3f000000,0x926003a8=0xbf800000,a1+0x5b8=1,0x92620024=0x3f000000
@@ -221,3 +39,172 @@ extern "C" void fn_8014ED4C(char* s, float dt)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.033333335 PPC_RET=fn_80150430=1 PPC_POKE=a1+0=0x92600000,a1+0xc=0x92610000,a1+8=0x92620000,0x92600404=0x92630000,a1+0x568=1,a1+0x564=0x40800000,0x92600370=0x00000000,0x92610000=0x40a00000,0x92610004=0x40a00000,a1+0x56c=0xbf800000,a1+0x590=0xbf000000,0x926003a8=0x3f800000,a1+0x5b8=0,0x92620024=0x3f000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.033333335 PPC_RET=fn_80150430=0 PPC_POKE=a1+0=0x92600000,a1+0xc=0x92610000,a1+8=0x92620000,0x92600404=0x92630000,a1+0x568=0,a1+0x564=0x40000000,0x92600370=0xc0400000,0x92610000=0x40a00000,0x92610004=0x40a00000,a1+0x56c=0xc0000000,a1+0x590=0x3f000000,0x926003a8=0xbf800000,a1+0x5b8=1,0x92620024=0x3f000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.033333335 PPC_RET=fn_80150430=1 PPC_POKE=a1+0=0x92600000,a1+0xc=0x92610000,a1+8=0x92620000,0x92600404=0x92630000,a1+0x568=1,a1+0x564=0xc0000000,0x92600370=0x40400000,0x92610000=0x3f800000,0x92610004=0x3dcccccd,a1+0x56c=0xbf800000,a1+0x590=0x3f000000,0x926003a8=0x3f800000,a1+0x5b8=0,0x92620024=0x3f000000
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+extern "C" {
+extern F32 lbl_80406F68;                 // pi
+extern F32 lbl_80406F6C;                 // 2 pi
+extern F32 lbl_80406F70;                 // pi / 2
+float fn_8018D424(float);                // sinf
+float fn_8018D25C(float);                // cosf
+}
+struct M33 {
+    F32 m[9];
+    M33() {}
+    M33& operator=(const M33& b) {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    M33& Ref() { return *this; }
+    void SetRotX(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = c; m[5] = s;
+        m[6] = 0.0f; m[7] = -s; m[8] = c;
+    }
+    void SetRotY(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    // *this = *this * r
+    void Mul(const M33& r) {
+        M33 t;
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        *this = t;
+    }
+};
+// m = m * rotation about Y
+static inline void RotateY(M33& m, float a)
+{
+    M33 t;
+    t.Ref().SetRotY(a);
+    m.Mul(t);
+}
+inline Vec3f operator*(const Vec3f& v, const M33& M) {
+    return Vec3f(v.x * M.m[0] + v.y * M.m[3] + v.z * M.m[6],
+                 v.x * M.m[1] + v.y * M.m[4] + v.z * M.m[7],
+                 v.x * M.m[2] + v.y * M.m[5] + v.z * M.m[8]);
+}
+struct Probe { S32 p0; VS1(a) virtual void Get(Vec3f* out); };
+struct Tuning { char p0[0x24]; F32 pull; };
+struct TurnLimits { F32 yaw, pitch; };       // per second
+struct Avatar {
+    char p0[0x34];
+    Vec3f pos;
+    M33 rot;             // 0x40
+    Vec3f vel;           // 0x64
+    Vec3f angVel;        // 0x70
+    char p7c[0x2d0];
+    Vec3f feet;          // 0x34c
+    Vec3f feetOffset;    // 0x358
+    char p364[8];
+    F32 yaw;             // 0x36c
+    F32 oldYaw;          // 0x370
+    char p374[0x30];
+    Vec3f oldVel;        // 0x3a4
+    char p3b0[0x54];
+    GP(Probe) anchor;    // 0x404
+    void SetPos(const Vec3f& p) { pos = p; }
+    void GetAnchor(Vec3f& p) const { anchor->Get(&p); }
+};
+struct Config {
+    GP(Tuning) tuning;
+    GP(TurnLimits) limits;
+    float Yaw() const { return limits->yaw; }
+    float Pitch() const { return limits->pitch; }
+};
+static inline void AddY(Vec3f& v, float d) { v.y += d; }
+static inline float Y(const Vec3f& v) { return v.y; }
+struct Swim {
+    GP(Avatar) avatar;
+    S32 vt;
+    Config cfg;          // 0x8
+    char p10[0x554];
+    F32 yawInput;        // 0x564: heading or turn rate
+    S32 yawIsTarget;     // 0x568
+    F32 wantPitch;       // 0x56c
+    char p570[0x10];
+    Vec3f accel;         // 0x580
+    F32 pitch;           // 0x58c
+    F32 oldPitch;        // 0x590
+    Vec3f oldFeet;       // 0x594
+    char p5a0[0x14];
+    S32 dragged;         // 0x5b4
+    S32 forceDrag;       // 0x5b8
+    S32 p5bc;
+    F32 rise;            // 0x5c0
+};
+extern "C" int fn_80150430(Swim*, Vec3f* v, float dt, Vec3f* step, Vec3f* vel, int force);
+// Swim step over dt: the heading turns toward the target or follows the turn rate, the pitch goes toward the wanted one
+// (kept within +-pi/2), both limited per second, and the rotation is rebuilt from them. A sinking swimmer may get a
+// drag-limited step, otherwise half the acceleration is applied before and after the move. The anchor then pulls the
+// velocity toward its own, and the feet and the position follow.
+extern "C" void fn_8014ED4C(Swim* s, float dt)
+{
+    if (s->yawIsTarget) {
+        float d = s->yawInput - s->avatar->oldYaw;
+        if (d < -lbl_80406F68) d += lbl_80406F6C;
+        else if (d > lbl_80406F68) d -= lbl_80406F6C;
+        float lim = s->cfg.Yaw() * dt;
+        if (d > lim) d = lim;
+        else if (d < -lim) d = -lim;
+        float a = s->avatar->oldYaw + d;
+        if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+        while (a < -lbl_80406F68) a += lbl_80406F6C;
+        while (a > lbl_80406F68) a -= lbl_80406F6C;
+        s->avatar->yaw = a;
+        if (!IsZero(dt, d)) s->avatar->angVel.y = d / dt;
+    } else {
+        float a = s->yawInput * dt + s->avatar->oldYaw;
+        if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+        while (a < -lbl_80406F68) a += lbl_80406F6C;
+        while (a > lbl_80406F68) a -= lbl_80406F6C;
+        s->avatar->yaw = a;
+        s->avatar->angVel.y = s->yawInput;
+    }
+    float t;
+    if (s->wantPitch < -lbl_80406F70) t = -lbl_80406F70 - s->oldPitch;
+    else if (s->wantPitch > lbl_80406F70) t = lbl_80406F70 - s->oldPitch;
+    else t = s->wantPitch - s->oldPitch;
+    float lim = s->cfg.Pitch() * dt;
+    if (t > lim) t = lim;
+    else if (t < -lim) t = -lim;
+    s->pitch = s->oldPitch + t;
+    if (!IsZero(dt, t)) s->avatar->angVel.x = t / dt;
+    s->avatar->rot.SetRotX(s->pitch);
+    RotateY(s->avatar->rot, s->avatar->yaw);
+    Vec3f step;
+    s->dragged = Y(s->avatar->oldVel) < 0.0f && fn_80150430(s, &s->avatar->oldVel, dt, &step, &s->avatar->vel, s->forceDrag);
+    if (!s->dragged) {
+        Vec3f a = s->accel * (dt * 0.5f);
+        Vec3f v = a + s->avatar->oldVel;
+        s->avatar->vel = a + v;
+        step = v * dt;
+    }
+    if (!IsZero(dt, 1.0f)) {
+        Vec3f p;
+        s->avatar->GetAnchor(p);
+        Vec3f d = p - s->avatar->oldVel;
+        Vec3f a = d * (1.0f / dt) * s->cfg.tuning->pull;
+        s->avatar->vel += a * dt;
+        step = s->avatar->vel * dt;
+    }
+    s->avatar->feet = s->oldFeet + step;
+    AddY(s->avatar->feet, s->rise);
+    s->avatar->SetPos(s->avatar->feet - s->avatar->feetOffset * s->avatar->rot);
+}

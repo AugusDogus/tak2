@@ -1,77 +1,86 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 extern "C" {
-extern char lbl_8036D838[], lbl_8036D958[], lbl_8036D940[], lbl_8036D928[];   // vtables
-extern S32 lbl_8036327C[2], lbl_80363284[2], lbl_8036328C[2], lbl_80363294[2];  // member-function descriptors
-extern S32 lbl_8036329C[2];
-extern char lbl_803632A4[];              // "ComputeSmoothTransition"
-extern S32 lbl_803632BC[2];
-extern char lbl_803632C4[];              // "SmoothTransition"
-extern S32 lbl_803632D8[2];
-extern char lbl_803632E0[];              // "SmoothTransitionFinish"
-extern S32 lbl_803632F8[2];
-extern char lbl_80363300[];              // "SetPickupObjectVisibility"
-extern S32 lbl_8036331C[2];
-extern char lbl_80363324[];              // "ShowPlaceObject"
-extern S32 lbl_80363334[2];
-extern char lbl_8036333C[];              // "DoActionPickup"
-extern S32 lbl_8036334C[2];
-extern char lbl_80363354[];              // "PickupObject"
-extern S32 lbl_80363364[2];
-extern char lbl_8036336C[];              // "SetCamera"
-extern S32 lbl_80363378[2];
-extern char lbl_80363380[];              // "GremlinAttack"
-extern S32 lbl_80363390[2];
-extern char lbl_80363398[];              // "StumbleToTarget"
-void fn_80119EA8(char*);
-void fn_80115048(char*, char*, char*, int);   // register a named handler
+extern char lbl_8036D838[];                   // vtable of this component
+extern char lbl_8036D958[], lbl_8036D940[];   // vtables of the two state handler classes
+extern char lbl_8036D928[];                   // vtable of the animation event handlers
 }
-// Callback record: vtable, object, member-function descriptor (two words).
-static inline void Item(char* it, char* vt, char* obj, const S32* d)
-{
-    F(GP(char), it, 0) = vt;
-    F(S32, it, 8) = d[0];
-    F(S32, it, 0xc) = d[1];
-    F(GP(char), it, 4) = obj;
-}
-static inline void Bind(char* p, char* it, const S32* d, char* name)
-{
-    F(GP(char), it, 4) = p;
-    F(S32, it, 8) = d[0];
-    F(S32, it, 0xc) = d[1];
-    fn_80115048(F(GP(char), p, 0), it, name, 0);
-}
+struct Player;
+struct State;
+typedef void (State::*Handler)();
+// functors bound to a member function of the state; the classes differ only in their vtable
+struct Functor {
+    GP(char) vt;
+    GP(State) owner;
+    Handler fn;
+};
+struct FunctorA : Functor { void Init(State* o, Handler f) { vt = lbl_8036D958; owner = o; fn = f; } };
+struct FunctorB : Functor { void Init(State* o, Handler f) { vt = lbl_8036D940; owner = o; fn = f; } };
+extern "C" int fn_80115048(void*, void*, const char*, int);   // register a named member handler on the player
+struct EventFunctor : Functor {
+    void Clear() { vt = lbl_8036D928; owner = 0; fn = 0; }
+    EventFunctor* Set(State* o, Handler f) { owner = o; fn = f; return this; }
+};
+struct Timers { char d[0xe8]; Timers* Init() asm("fn_80119EA8"); };
+struct State {
+    GP(Player) pl;
+    GP(char) vt;
+    FunctorA onA, onB, onC;
+    FunctorB onD;
+    EventFunctor compute, smooth, finish, visibility, place, action, pickup, camera, gremlin, stumble;
+    char pe8[0xc];
+    S32 state;                                // +0xf4
+    S32 next;                                 // +0xf8
+    char pfc[0x20];
+    S32 arg;                                  // +0x11c
+    Timers timers;
+    void A() asm("fn_801475E8");
+    void B() asm("fn_80147678");
+    void C() asm("fn_801476C8");
+    void D() asm("fn_801477F4");
+    void ComputeSmoothTransition() asm("fn_80148234");
+    void SmoothTransition() asm("fn_80148510");
+    void SmoothTransitionFinish() asm("fn_80148648");
+    void SetPickupObjectVisibility() asm("fn_801486A4");
+    void ShowPlaceObject() asm("fn_80148760");
+    void DoActionPickup() asm("fn_80148810");
+    void PickupObject() asm("fn_80148834");
+    void SetCamera() asm("fn_80148FE8");
+    void GremlinAttack() asm("fn_8014900C");
+    void StumbleToTarget() asm("fn_80149434");
+};
 // Player state object constructor (owner at +0, argument at +0x11c): four fixed callbacks at +8..+0x38, a sub-object
 // at +0x120 and ten named handlers at +0x48..+0xd8 registered with the owner.
-extern "C" char* fn_80146904(char* p, char* owner, S32 arg)
+extern "C" State* fn_80146904(State* p, Player* owner, S32 arg)
 {
-    F(GP(char), p, 0) = owner;
-    F(GP(char), p, 4) = lbl_8036D838;
-    Item(p + 0x08, lbl_8036D958, p, lbl_8036327C);
-    Item(p + 0x18, lbl_8036D958, p, lbl_80363284);
-    Item(p + 0x28, lbl_8036D958, p, lbl_8036328C);
-    Item(p + 0x38, lbl_8036D940, p, lbl_80363294);
-    for (int k = 0; k < 10; k++) {
-        char* it = p + 0x48 + k * 0x10;
-        F(GP(char), it, 0) = lbl_8036D928;
-        F(S32, it, 8) = 0;
-        F(S32, it, 0xc) = 0;
-        F(GP(char), it, 4) = 0;
-    }
-    F(S32, p, 0x11c) = arg;
-    fn_80119EA8(p + 0x120);
-    F(S32, p, 0xf8) = 0;
-    F(S32, p, 0xf4) = 0;
-    Bind(p, p + 0x48, lbl_8036329C, lbl_803632A4);
-    Bind(p, p + 0x58, lbl_803632BC, lbl_803632C4);
-    Bind(p, p + 0x68, lbl_803632D8, lbl_803632E0);
-    Bind(p, p + 0x78, lbl_803632F8, lbl_80363300);
-    Bind(p, p + 0x88, lbl_8036331C, lbl_80363324);
-    Bind(p, p + 0x98, lbl_80363334, lbl_8036333C);
-    Bind(p, p + 0xa8, lbl_8036334C, lbl_80363354);
-    Bind(p, p + 0xb8, lbl_80363364, lbl_8036336C);
-    Bind(p, p + 0xc8, lbl_80363378, lbl_80363380);
-    Bind(p, p + 0xd8, lbl_80363390, lbl_80363398);
+    p->pl = owner;
+    p->vt = lbl_8036D838;
+    p->onA.Init(p, &State::A);
+    p->onB.Init(p, &State::B);
+    p->onC.Init(p, &State::C);
+    p->onD.Init(p, &State::D);
+    p->compute.Clear();
+    p->smooth.Clear();
+    p->finish.Clear();
+    p->visibility.Clear();
+    p->place.Clear();
+    p->action.Clear();
+    p->pickup.Clear();
+    p->camera.Clear();
+    p->gremlin.Clear();
+    p->stumble.Clear();
+    p->arg = arg;
+    p->timers.Init();
+    p->state = 0;
+    p->next = 0;
+    fn_80115048(p->pl, p->compute.Set(p, &State::ComputeSmoothTransition), "ComputeSmoothTransition", 0);
+    fn_80115048(p->pl, p->smooth.Set(p, &State::SmoothTransition), "SmoothTransition", 0);
+    fn_80115048(p->pl, p->finish.Set(p, &State::SmoothTransitionFinish), "SmoothTransitionFinish", 0);
+    fn_80115048(p->pl, p->visibility.Set(p, &State::SetPickupObjectVisibility), "SetPickupObjectVisibility", 0);
+    fn_80115048(p->pl, p->place.Set(p, &State::ShowPlaceObject), "ShowPlaceObject", 0);
+    fn_80115048(p->pl, p->action.Set(p, &State::DoActionPickup), "DoActionPickup", 0);
+    fn_80115048(p->pl, p->pickup.Set(p, &State::PickupObject), "PickupObject", 0);
+    fn_80115048(p->pl, p->camera.Set(p, &State::SetCamera), "SetCamera", 0);
+    fn_80115048(p->pl, p->gremlin.Set(p, &State::GremlinAttack), "GremlinAttack", 0);
+    fn_80115048(p->pl, p->stumble.Set(p, &State::StumbleToTarget), "StumbleToTarget", 0);
     return p;
 }
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000

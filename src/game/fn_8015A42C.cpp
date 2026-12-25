@@ -1,70 +1,78 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
 extern "C" {
-extern const F32 lbl_80406F88;           // degrees to radians
-extern const F32 lbl_80406F8C;           // radians to degrees
-void fn_801B74A0(Vec3f*, Vec3f*, float, float);   // in a1=3 out a2=3   (direction of a heading in degrees)
+extern F32 lbl_80406F88;                 // degrees to radians
+extern F32 lbl_80406F8C;                 // radians to degrees
+void fn_801B74A0(float, float, Vec3f*, Vec3f*);   // in a1=3 out a2=3   (direction of a heading in degrees)
 float fn_8018BDD4(float);                // acos
 float fn_8018D25C(float);                // cos
 float fn_8018D424(float);                // sin
 }
-static inline float Mulf(float a, float b)
+struct Rot33 : Mtx33 {
+    void SetEuler(const Vec3f& ang)
+    {
+        float a0 = ang.x;
+        float s0 = fn_8018D424(a0), c0 = fn_8018D25C(a0);
+        float a1 = ang.y;
+        float s1 = fn_8018D424(a1), c1 = fn_8018D25C(a1);
+        float a2 = ang.z;
+        float s2 = fn_8018D424(a2), c2 = fn_8018D25C(a2);
+        m[0] = c1 * c2;
+        m[1] = s2;
+        m[2] = -s1 * c2;
+        m[3] = -c0 * c1 * s2 + s0 * s1;
+        m[4] = c0 * c2;
+        m[5] = c0 * s1 * s2 + s0 * c1;
+        m[6] = s0 * c1 * s2 + c0 * s1;
+        m[7] = -s0 * c2;
+        m[8] = -s0 * s1 * s2 + c0 * c1;
+    }
+};
+struct Actor {
+    char p0[0x40];
+    Rot33 rot;                           // +0x40
+    char p64[0x308];
+    F32 yaw;                             // +0x36c
+};
+struct Rider {
+    GP(Actor) owner;
+    char p4[0x1bc];
+    Vec3f normals[6];                    // +0x1c0
+    U32 next, count;                     // +0x208
+};
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline float Clamp(float v)
 {
-    volatile float r = a * b;
-    return r;
-}
-// Angle (radians) between the averaged ground normal and the horizontal direction of heading `deg`.
-static inline float Lean(float nx, float ny, float nz, float deg)
-{
-    PORT_TEMP(Vec3f, zero)(0.0f, 0.0f, 0.0f);
-    PORT_TEMP0(Vec3f, dir);
-    fn_801B74A0(&zero, &dir, deg, 1.0f);
-    dir.y = 0.0f;
-    const volatile Vec3f* d = &dir;      // read back as stored: ny * 0 must stay a product (NaN / infinity pass through)
-    float dot = Mulf(nx, d->x) + Mulf(ny, d->y) + Mulf(nz, d->z);
-    if (!OGe(dot, -1.0f))
-        dot = -1.0f;
-    if (!OLe(dot, 1.0f))
-        dot = 1.0f;
-    return fn_8018BDD4(dot);
+    if (!(v >= -1.0f)) v = -1.0f;
+    if (!(v <= 1.0f)) v = 1.0f;
+    return v;
 }
 // Player state: align the body with the ground. The contact normals collected this frame (s+0x1c0, count s+0x20c) are
 // averaged; pitch and roll are the normal's lean along and across the facing (yaw pl+0x36c), and the player's matrix
 // (pl+0x40) is rebuilt from the three angles.
-extern "C" void fn_8015A42C(char* s)
+extern "C" void fn_8015A42C(Rider* s)
 {
-    float sx = 0.0f, sy = 0.0f, sz = 0.0f;
-    U32 n = F(U32, s, 0x20c);
-    for (U32 i = 0; i < n; i++) {
-        sx = sx + F(F32, s, 0x1c0 + i * 0xc);
-        sy = sy + F(F32, s, 0x1c4 + i * 0xc);
-        sz = sz + F(F32, s, 0x1c8 + i * 0xc);
-    }
-    float inv = 1.0f / (float)F(U32, s, 0x20c);
-    float nx = Mulf(sx, inv), ny = Mulf(sy, inv), nz = Mulf(sz, inv);
-    float yawDeg = Mulf(F(F32, F(GP(char), s, 0), 0x36c), lbl_80406F8C);
-    float a1 = Lean(nx, ny, nz, yawDeg);
-    float pitchDeg = 90.0f - Mulf(a1, lbl_80406F8C);
-    float a2 = Lean(nx, ny, nz, yawDeg + 90.0f);
-    char* pl = F(GP(char), s, 0);
-    float ex = Mulf(pitchDeg, lbl_80406F88);
-    float ey = F(F32, pl, 0x36c);
-    float ez = Mulf(a2 * lbl_80406F8C - 90.0f, lbl_80406F88);
-    float six = fn_8018D424(ex), cox = fn_8018D25C(ex);
-    float siy = fn_8018D424(ey), coy = fn_8018D25C(ey);
-    float siz = fn_8018D424(ez), coz = fn_8018D25C(ez);
-    float sxsy = Mulf(six, siy), cxcy = Mulf(cox, coy), sxcy = Mulf(six, coy), cxsy = Mulf(cox, siy);
-    F(F32, pl, 0x40) = coy * coz;
-    F(F32, pl, 0x44) = siz;
-    F(F32, pl, 0x60) = Mulf(-six, siy) * siz + cxcy;
-    F(F32, pl, 0x4c) = Mulf(-cox, coy) * siz + sxsy;
-    F(F32, pl, 0x58) = sxcy * siz + cxsy;
-    F(F32, pl, 0x48) = -siy * coz;
-    F(F32, pl, 0x5c) = -six * coz;
-    F(F32, pl, 0x50) = cox * coz;
-    F(F32, pl, 0x54) = cxsy * siz + sxcy;
+    Vec3f ang;
+    PORT_TEMP0(Vec3f, zero);
+    PORT_TEMP0(Vec3f, dir);
+    Vec3f n;
+    Zero(n);
+    for (U32 i = 0; i < s->count; i++) n += s->normals[i];
+    n *= 1.0f / (float)s->count;
+    Zero(zero);
+    float deg = s->owner->yaw * lbl_80406F8C;
+    fn_801B74A0(deg, 1.0f, &zero, &dir);
+    SetY(dir, 0.0f);
+    ang.Set(dir.x, dir.y, dir.z);
+    float pitch = 90.0f - fn_8018BDD4(Clamp(Dot(n, ang))) * lbl_80406F8C;
+    fn_801B74A0(deg + 90.0f, 1.0f, &zero, &dir);
+    SetY(dir, 0.0f);
+    ang.Set(dir.x, dir.y, dir.z);
+    float roll = fn_8018BDD4(Clamp(Dot(n, ang))) * lbl_80406F8C - 90.0f;
+    ang.Set(pitch * lbl_80406F88, s->owner->yaw, roll * lbl_80406F88);
+    s->owner->rot.SetEuler(ang);
 }
 // ppcdiff-run: PPC_AFTER=fn_801B74A0:a2+0=0xbe4817e4;fn_801B74A0:a2+4=0x3e99999a;fn_801B74A0:a2+8=0x3e82a0e8 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0x20c=1,0x9260036c=0x3ebd2fea,a1+0x1c0=0x3e9a96ea,a1+0x1c4=0x40400000,a1+0x1c8=0x3e5f09ba,a1+0x1cc=0xbee10082,a1+0x1d0=0x40400000,a1+0x1d4=0x3e4299d2,a1+0x1d8=0xbdb0d010,a1+0x1dc=0x40400000,a1+0x1e0=0xbe8d3322,a1+0x1e4=0xbeaf475b,a1+0x1e8=0x40400000,a1+0x1ec=0x3eb2409a,a1+0x1f0=0x3e7d68cf,a1+0x1f4=0x40400000,a1+0x1f8=0x3e24eeff,a1+0x1fc=0xbe9a105d,a1+0x200=0x40400000,a1+0x204=0xbe9d20d4
 // ppcdiff-run: PPC_AFTER=fn_801B74A0:a2+0=0x3f218c7b;fn_801B74A0:a2+4=0x3e99999a;fn_801B74A0:a2+8=0x3e879463 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0x20c=2,0x9260036c=0xbfadc8e6,a1+0x1c0=0x3ecb972f,a1+0x1c4=0x3f6a7e61,a1+0x1c8=0xbd5a77d4,a1+0x1cc=0x3eeb82b7,a1+0x1d0=0x3f613c20,a1+0x1d4=0xbdf5234c,a1+0x1d8=0x3eabc31b,a1+0x1dc=0x3f69fef1,a1+0x1e0=0x3e6974e7,a1+0x1e4=0xbe6e2664,a1+0x1e8=0x3f7822a9,a1+0x1ec=0x3da3f969,a1+0x1f0=0x3c03f725,a1+0x1f4=0x3f7e6867,a1+0x1f8=0xbde375b1,a1+0x1fc=0x3e43ced6,a1+0x200=0x3f7a8578,a1+0x204=0xbd9bb11e

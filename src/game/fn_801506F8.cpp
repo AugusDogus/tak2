@@ -1,99 +1,131 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/vtab.h"
-extern "C" {
-S32 fn_80150A28(char*);                  // current sub-state id
-void fn_80150A48(char*, S32);            // set sub-state
-void fn_801506D8(char*);
-}
-struct State { char pad[4]; VS7(a) virtual void Reset(); };   // +0x40
-// Floating (swim) state snapshot: copies the state's motion fields into a 0x84-byte record (six vectors, eleven
-// floats, the sub-state id, two words and five flags packed into the top bits of +0x80) or restores them from it
-// (after the state's Reset virtual), then refreshes with fn_801506D8.
-extern "C" void fn_801506F8(char* s, char* rec, S32 save)
-{
-    if (save != 0) {
-        F(U32, rec, 0x0) = F(U32, s, 0x570);
-        F(U32, rec, 0x4) = F(U32, s, 0x574);
-        F(U32, rec, 0x8) = F(U32, s, 0x578);
-        F(U32, rec, 0xc) = F(U32, s, 0x580);
-        F(U32, rec, 0x10) = F(U32, s, 0x584);
-        F(U32, rec, 0x14) = F(U32, s, 0x588);
-        F(U32, rec, 0x18) = F(U32, s, 0x594);
-        F(U32, rec, 0x1c) = F(U32, s, 0x598);
-        F(U32, rec, 0x20) = F(U32, s, 0x59c);
-        F(U32, rec, 0x24) = F(U32, s, 0x5a0);
-        F(U32, rec, 0x28) = F(U32, s, 0x5a4);
-        F(U32, rec, 0x2c) = F(U32, s, 0x5a8);
-        F(U32, rec, 0x30) = F(U32, s, 0x5e4);
-        F(U32, rec, 0x34) = F(U32, s, 0x5e8);
-        F(U32, rec, 0x38) = F(U32, s, 0x5ec);
-        F(U32, rec, 0x3c) = F(U32, s, 0x5f8);
-        F(U32, rec, 0x40) = F(U32, s, 0x5fc);
-        F(U32, rec, 0x44) = F(U32, s, 0x600);
-        F(F32, rec, 0x48) = F(F32, s, 0xac);
-        F(F32, rec, 0x4c) = F(F32, s, 0x56c);
-        F(F32, rec, 0x50) = F(F32, s, 0x58c);
-        F(F32, rec, 0x54) = F(F32, s, 0x590);
-        F(F32, rec, 0x58) = F(F32, s, 0x5ac);
-        F(F32, rec, 0x5c) = F(F32, s, 0x5cc);
-        F(F32, rec, 0x60) = F(F32, s, 0x5d0);
-        F(F32, rec, 0x64) = F(F32, s, 0x5d4);
-        F(F32, rec, 0x68) = F(F32, s, 0x5d8);
-        F(F32, rec, 0x6c) = F(F32, s, 0x5dc);
-        F(F32, rec, 0x70) = F(F32, s, 0x5f0);
-        F(S32, rec, 0x74) = fn_80150A28(s);
-        F(U32, rec, 0x78) = F(U32, s, 0x560);
-        F(U32, rec, 0x7c) = F(U32, s, 0x564);
-        F(U32, rec, 0x80) = (F(U32, rec, 0x80) & ~(1u << 31)) | ((F(U32, s, 0x568) & 1) << 31);
-        F(U32, rec, 0x80) = (F(U32, rec, 0x80) & ~(1u << 30)) | ((F(U32, s, 0x57c) & 1) << 30);
-        F(U32, rec, 0x80) = (F(U32, rec, 0x80) & ~(1u << 29)) | ((F(U32, s, 0x5b0) & 1) << 29);
-        F(U32, rec, 0x80) = (F(U32, rec, 0x80) & ~(1u << 28)) | ((F(U32, s, 0x5b4) & 1) << 28);
-        F(U32, rec, 0x80) = (F(U32, rec, 0x80) & ~(1u << 27)) | ((F(U32, s, 0x5b8) & 1) << 27);
-    } else {
-        ((State*)s)->Reset();
-        fn_80150A48(s, F(S32, rec, 0x74));
-        F(U32, s, 0x570) = F(U32, rec, 0x0);
-        F(U32, s, 0x574) = F(U32, rec, 0x4);
-        F(U32, s, 0x578) = F(U32, rec, 0x8);
-        F(U32, s, 0x580) = F(U32, rec, 0xc);
-        F(U32, s, 0x584) = F(U32, rec, 0x10);
-        F(U32, s, 0x588) = F(U32, rec, 0x14);
-        F(U32, s, 0x594) = F(U32, rec, 0x18);
-        F(U32, s, 0x598) = F(U32, rec, 0x1c);
-        F(U32, s, 0x59c) = F(U32, rec, 0x20);
-        F(U32, s, 0x5a0) = F(U32, rec, 0x24);
-        F(U32, s, 0x5a4) = F(U32, rec, 0x28);
-        F(U32, s, 0x5a8) = F(U32, rec, 0x2c);
-        F(U32, s, 0x5e4) = F(U32, rec, 0x30);
-        F(U32, s, 0x5e8) = F(U32, rec, 0x34);
-        F(U32, s, 0x5ec) = F(U32, rec, 0x38);
-        F(U32, s, 0x5f8) = F(U32, rec, 0x3c);
-        F(U32, s, 0x5fc) = F(U32, rec, 0x40);
-        F(U32, s, 0x600) = F(U32, rec, 0x44);
-        F(F32, s, 0xac) = F(F32, rec, 0x48);
-        F(F32, s, 0x56c) = F(F32, rec, 0x4c);
-        F(F32, s, 0x58c) = F(F32, rec, 0x50);
-        F(F32, s, 0x590) = F(F32, rec, 0x54);
-        F(F32, s, 0x5ac) = F(F32, rec, 0x58);
-        F(F32, s, 0x5cc) = F(F32, rec, 0x5c);
-        F(F32, s, 0x5d0) = F(F32, rec, 0x60);
-        F(F32, s, 0x5d4) = F(F32, rec, 0x64);
-        F(F32, s, 0x5d8) = F(F32, rec, 0x68);
-        F(F32, s, 0x5dc) = F(F32, rec, 0x6c);
-        F(F32, s, 0x5f0) = F(F32, rec, 0x70);
-        F(U32, s, 0x560) = F(U32, rec, 0x78);
-        F(U32, s, 0x564) = F(U32, rec, 0x7c);
-        F(U32, s, 0x568) = (F(U32, rec, 0x80) >> 31) & 1;
-        F(U32, s, 0x57c) = (F(U32, rec, 0x80) >> 30) & 1;
-        F(U32, s, 0x5b0) = (F(U32, rec, 0x80) >> 29) & 1;
-        F(U32, s, 0x5b4) = (F(U32, rec, 0x80) >> 28) & 1;
-        F(U32, s, 0x5b8) = (F(U32, rec, 0x80) >> 27) & 1;
-    }
-    fn_801506D8(s);
-}
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,a2=0x92600000,a3=1
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,a2=0x92600000,a3=0
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_ARGS=a1=0x92500000,a2=0x92600000,a3=1 PPC_POKE=a1+0x568=1,a1+0x57c=0,a1+0x5b0=1,a1+0x5b4=3,a1+0x5b8=0,a2+0x80=0x07ffffff
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_ARGS=a1=0x92500000,a2=0x92600000,a3=0 PPC_POKE=a2+0x80=0xa8000001
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,a2=0x92600000,a3=0 PPC_POKE=a2+0x80=0x50000000
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct SwimBase { S32 avatar; VS7(a) virtual void Reset(); };
+struct Swim : SwimBase {
+    char p8[0xa4];
+    F32 fac;
+    char pb0[0x4b0];
+    S32 f560;
+    S32 f564;
+    S32 f568;
+    F32 f56c;
+    Vec3f f570;
+    S32 f57c;
+    Vec3f f580;
+    F32 f58c;
+    F32 f590;
+    Vec3f f594;
+    Vec3f f5a0;
+    F32 f5ac;
+    S32 f5b0;
+    S32 f5b4;
+    S32 f5b8;
+    char p5bc[0x10];
+    F32 f5cc;
+    F32 f5d0;
+    F32 f5d4;
+    F32 f5d8;
+    F32 f5dc;
+    char p5e0[0x4];
+    Vec3f f5e4;
+    F32 f5f0;
+    char p5f4[0x4];
+    Vec3f f5f8;
+};
+// Snapshot of the motion fields (0x84 bytes).
+struct SwimRecord {
+    Vec3f v570;
+    Vec3f v580;
+    Vec3f v594;
+    Vec3f v5a0;
+    Vec3f v5e4;
+    Vec3f v5f8;
+    F32 vac;
+    F32 v56c;
+    F32 v58c;
+    F32 v590;
+    F32 v5ac;
+    F32 v5cc;
+    F32 v5d0;
+    F32 v5d4;
+    F32 v5d8;
+    F32 v5dc;
+    F32 v5f0;
+    S32 kind;
+    S32 v560;
+    S32 v564;
+    U32 v568 : 1;
+    U32 v57c : 1;
+    U32 v5b0 : 1;
+    U32 v5b4 : 1;
+    U32 v5b8 : 1;
+};
+extern "C" S32 fn_80150A28(Swim*);              // current sub-state id
+extern "C" void fn_80150A48(Swim*, S32);        // set sub-state
+extern "C" void fn_801506D8(Swim*);
+// Floating (swim) state snapshot: copies the state's motion fields into the record, or restores them from it (after
+// the state's Reset), then refreshes with fn_801506D8.
+extern "C" void fn_801506F8(Swim* s, SwimRecord* rec, S32 save)
+{
+    if (save) {
+        rec->v570 = s->f570;
+        rec->v580 = s->f580;
+        rec->v594 = s->f594;
+        rec->v5a0 = s->f5a0;
+        rec->v5e4 = s->f5e4;
+        rec->v5f8 = s->f5f8;
+        rec->vac = s->fac;
+        rec->v56c = s->f56c;
+        rec->v58c = s->f58c;
+        rec->v590 = s->f590;
+        rec->v5ac = s->f5ac;
+        rec->v5cc = s->f5cc;
+        rec->v5d0 = s->f5d0;
+        rec->v5d4 = s->f5d4;
+        rec->v5d8 = s->f5d8;
+        rec->v5dc = s->f5dc;
+        rec->v5f0 = s->f5f0;
+        rec->kind = fn_80150A28(s);
+        rec->v560 = s->f560;
+        rec->v564 = s->f564;
+        rec->v568 = s->f568;
+        rec->v57c = s->f57c;
+        rec->v5b0 = s->f5b0;
+        rec->v5b4 = s->f5b4;
+        rec->v5b8 = s->f5b8;
+    } else {
+        s->Reset();
+        fn_80150A48(s, rec->kind);
+        s->f570 = rec->v570;
+        s->f580 = rec->v580;
+        s->f594 = rec->v594;
+        s->f5a0 = rec->v5a0;
+        s->f5e4 = rec->v5e4;
+        s->f5f8 = rec->v5f8;
+        s->fac = rec->vac;
+        s->f56c = rec->v56c;
+        s->f58c = rec->v58c;
+        s->f590 = rec->v590;
+        s->f5ac = rec->v5ac;
+        s->f5cc = rec->v5cc;
+        s->f5d0 = rec->v5d0;
+        s->f5d4 = rec->v5d4;
+        s->f5d8 = rec->v5d8;
+        s->f5dc = rec->v5dc;
+        s->f5f0 = rec->v5f0;
+        s->f560 = rec->v560;
+        s->f564 = rec->v564;
+        s->f568 = rec->v568;
+        s->f57c = rec->v57c;
+        s->f5b0 = rec->v5b0;
+        s->f5b4 = rec->v5b4;
+        s->f5b8 = rec->v5b8;
+    }
+    fn_801506D8(s);
+}

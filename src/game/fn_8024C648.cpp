@@ -1,245 +1,304 @@
 // ppcdiff-plain: off unsteered inputs never get through the object setup (every plain/sane trial is skipped); the steered runs cover 1065/1065
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "game/vtab.h"
-#include "game/fcmp.h"
-struct M44 { F32 m[16]; };
-struct V3 { F32 x, y, z; };
+// True if f is zero/denormal, or negligible relative to ref (compares float exponents).
+static inline bool IsZero(float f, float ref) {
+    unsigned e = (*(unsigned*)&f >> 23) & 0xff;
+    if (e != 0) return ((*(unsigned*)&ref >> 23) & 0xff) >= e + 127;
+    return true;
+}
+struct Mtx33 { F32 m[9]; };
+struct Vec3f {
+    F32 x, y, z;
+    Vec3f() {}
+    Vec3f(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vec3f operator+(const Vec3f& o) const { return Vec3f(x + o.x, y + o.y, z + o.z); }
+    Vec3f operator-(const Vec3f& o) const { return Vec3f(x - o.x, y - o.y, z - o.z); }
+    Vec3f operator*(const Vec3f& o) const { return Vec3f(x * o.x, y * o.y, z * o.z); }
+    Vec3f operator*(float s) const { return Vec3f(x * s, y * s, z * s); }
+    Vec3f operator+(float s) const { return Vec3f(x + s, y + s, z + s); }
+    Vec3f operator-(float s) const { return Vec3f(x - s, y - s, z - s); }
+    Vec3f operator*=(float s) { *this = *this * s; return *this; }
+    Vec3f operator+=(float s) { *this = *this + s; return *this; }
+    Vec3f operator-=(float s) { *this = *this - s; return *this; }
+    Vec3f operator+=(const Vec3f& o) { Vec3f t = *this + o; *this = t; return t; }
+    Vec3f operator-=(const Vec3f& o) { Vec3f t = *this - o; *this = t; return t; }
+    float Sum() const { return x + y + z; }
+    const Vec3f& Ref() const { return *this; }
+};
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    M4 operator*(const M4& b) const
+    {
+        PORT_TEMP0(M4, r);
+        r.Mul(*this, b);
+        return r;
+    }
+    // the same product written out element by element
+    M4 Times(const M4& b) const
+    {
+        PORT_TEMP0(M4, t);
+        t.m[0][0] = m[0][0] * b.m[0][0] + m[0][1] * b.m[1][0] + m[0][2] * b.m[2][0];
+        t.m[0][1] = m[0][0] * b.m[0][1] + m[0][1] * b.m[1][1] + m[0][2] * b.m[2][1];
+        t.m[0][2] = m[0][0] * b.m[0][2] + m[0][1] * b.m[1][2] + m[0][2] * b.m[2][2];
+        t.m[0][3] = 0.0f;
+        t.m[1][0] = m[1][0] * b.m[0][0] + m[1][1] * b.m[1][0] + m[1][2] * b.m[2][0];
+        t.m[1][1] = m[1][0] * b.m[0][1] + m[1][1] * b.m[1][1] + m[1][2] * b.m[2][1];
+        t.m[1][2] = m[1][0] * b.m[0][2] + m[1][1] * b.m[1][2] + m[1][2] * b.m[2][2];
+        t.m[1][3] = 0.0f;
+        t.m[2][0] = m[2][0] * b.m[0][0] + m[2][1] * b.m[1][0] + m[2][2] * b.m[2][0];
+        t.m[2][1] = m[2][0] * b.m[0][1] + m[2][1] * b.m[1][1] + m[2][2] * b.m[2][1];
+        t.m[2][2] = m[2][0] * b.m[0][2] + m[2][1] * b.m[1][2] + m[2][2] * b.m[2][2];
+        t.m[2][3] = 0.0f;
+        t.m[3][0] = m[3][0] * b.m[0][0] + m[3][1] * b.m[1][0] + m[3][2] * b.m[2][0] + b.m[3][0];
+        t.m[3][1] = m[3][0] * b.m[0][1] + m[3][1] * b.m[1][1] + m[3][2] * b.m[2][1] + b.m[3][1];
+        t.m[3][2] = m[3][0] * b.m[0][2] + m[3][1] * b.m[1][2] + m[3][2] * b.m[2][2] + b.m[3][2];
+        t.m[3][3] = 1.0f;
+        return t;
+    }
+};
+// row vector times affine matrix
+static inline Vec3f operator*(const Vec3f& v, const M4& M)
+{
+    return Vec3f(v.x * M.m[0][0] + v.y * M.m[1][0] + v.z * M.m[2][0] + M.m[3][0],
+                 v.x * M.m[0][1] + v.y * M.m[1][1] + v.z * M.m[2][1] + M.m[3][1],
+                 v.x * M.m[0][2] + v.y * M.m[1][2] + v.z * M.m[2][2] + M.m[3][2]);
+}
+static inline Vec3f InvMul(const Vec3f& v, const Mtx33& M)
+{
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline float Min(float a, float b) { if (b < a) return b; return a; }
+static inline float Max(float a, float b) { if (b > a) return b; return a; }
+static inline Vec3f Min(const Vec3f& a, const Vec3f& b) { return Vec3f(Min(a.x, b.x), Min(a.y, b.y), Min(a.z, b.z)); }
+static inline Vec3f Max(const Vec3f& a, const Vec3f& b) { return Vec3f(Max(a.x, b.x), Max(a.y, b.y), Max(a.z, b.z)); }
+struct Bone { M4 local; };
+struct Node { char p0[0xd8]; GP(Bone) bone; };
+// One link of the chain: scene node, local rotation, position.
+struct Link { GP(Node) node; F32 rot[9]; Vec3f pos; };
+// Simulation state of a link.
+struct State {
+    F32 restSq;           // squared rest length to the previous link, per unit of scale
+    S32 flags;            // 0x04
+    GP(Node) anchor;      // 0x08
+    Vec3f local;          // 0x0c
+    Vec3f cur;            // 0x18
+    Vec3f vel;            // 0x24
+    Vec3f next;           // 0x30
+    Vec3f goal;           // 0x3c
+    Vec3f force;          // 0x48
+    F32 invMass0;         // 0x54
+    F32 invMass;          // 0x58
+    char p5c[0xc];
+    F32 radius;           // 0x68
+};
+// Oriented box the chain collides with (kind 2).
+struct Body { S32 kind; char p4[0x1c]; GP(Mtx33) rot; GP(Vec3f) pos; };
+struct BodyIter {
+    S32 cur, count, cap;
+    GP(GP(Body)) items;
+    Body* Find()
+    {
+        while (cur < count) {
+            if (items[cur]->kind == 2) return items[cur];
+            cur++;
+        }
+        return 0;
+    }
+    Body* First() { cur = 0; return Find(); }
+    Body* Next() { cur++; return Find(); }
+};
+struct Hook { virtual void Run(); };
 extern "C" {
 extern S32 lbl_80407058;                 // state flag mask: simulated
 extern S32 lbl_80407054;                 // state flag mask: pinned
-extern S32 lbl_80407068;
-extern V3 lbl_803D575C;
-void fn_8024E238(char* t, char* ctx, char* pos, V3* g, V3* out, float f);   // in a3=3 a4=3 out a5=3
-int fn_8024E5AC(char* t, V3* g, V3* v);       // in a2=3 a3=3
-int fn_8024E620(char* t, V3* g, V3* v);       // in a2=3 a3=3
-void fn_8024E710(char* t, int r, char* ctx, V3* g, V3* v, char* pos);   // in a4=3 a5=3 a6=3
-void fn_8024D6EC(char* t, int idx, char* ctx);
-M44* fn_802AE24C(char*);                 // world matrix of a scene node
-void fn_8020E6CC(char* m, char* inv);    // in a1=16 out a2=16
-void fn_8000FBA0(M44*, M44*);            // matrix copy  out a1=16 in a2=16f
+extern S32 lbl_80407068;                 // state flag mask: no collision
+extern Vec3f lbl_803D575C;               // last point in the frame of a body
 }
-struct Hook { virtual void Run(); };
-static inline unsigned Exp(float f) { return (*(unsigned*)&f >> 23) & 0xff; }
-static inline bool Tiny(float a, float b)
-{
-    unsigned e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
-// Affine 4x4 product T = A * B (rotation part and translation row; last column 0,0,0,1).
-static inline void Mul(M44* T, const F32* A, const F32* B)
-{
-    for (int i = 0; i < 4; i++) {
-        for (int j = 0; j < 3; j++) {
-            float s = A[i * 4 + 1] * B[4 + j] + A[i * 4] * B[j] + A[i * 4 + 2] * B[8 + j];
-            if (i == 3)
-                s = s + B[12 + j];
-            T->m[i * 4 + j] = s;
-        }
-        T->m[i * 4 + 3] = i == 3 ? 1.0f : 0.0f;
+struct Chain {
+    char p0[8];
+    S32 count;            // 0x08
+    GP(Link) links;       // 0x0c
+    GP(M4) view;          // 0x10
+    F32 margin;           // 0x14
+    F32 scale;            // 0x18
+    Vec3f lo;             // 0x1c
+    Vec3f hi;             // 0x28
+    char p34[8];
+    GP(State) states;     // 0x3c
+    char p40[0x54 - 0x40];
+    GP(Hook) hook;        // 0x54
+    char p58[0x70 - 0x58];
+    S32 hit;              // 0x70
+    char p74[0xa4 - 0x74];
+    GP(Node) boxNode;     // 0xa4
+    M4 boxLocal;          // 0xa8
+    Vec3f boxExt;         // 0xe8
+    S32 boxOn;            // 0xf4
+    M4 box;               // 0xf8
+    M4 boxInv;            // 0x138
+    void Grow(const Vec3f& c) { lo = Min(lo, c); hi = Max(hi, c); }
+    const Vec3f& Ext() const { return boxExt; }
+    int Pinned(int i) const {
+        int r = 0;
+        if (!(states[i].flags & lbl_80407058) && (states[i].flags & lbl_80407054)) r = 1;
+        return r;
     }
-}
-// x*a + y*b + z*c + d with the original's rounding: the middle product is rounded on its own, the other two are fused
-static inline float Row(float x, float a, float y, float b, float z, float c, float d)
-{
-    volatile float t = y * b;
-    float r = x * a + t;
-    r = z * c + r;
-    return r + d;
-}
-// a product the original rounds on its own (kept out of fused multiply-adds)
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline float Row3(float x, float a, float y, float b, float z, float c)
-{
-    volatile float t = y * b;
-    float r = x * a + t;
-    return z * c + r;
-}
-static inline bool Free(int fl)
-{
-    if ((fl & lbl_80407058) == 0 && (fl & lbl_80407054) != 0)
-        return false;
-    if (fl & lbl_80407068)
-        return false;
-    return true;
-}
-static inline char* NextBody(char* it)
-{
-    while (F(S32, it, 0) < F(S32, it, 4)) {
-        char* e = F(char*, F(char*, it, 0xc), F(S32, it, 0) * 4);
-        if (F(S32, e, 0) == 2)
-            return e;
-        F(S32, it, 0) = F(S32, it, 0) + 1;
+    int Collides(int i) const {
+        int r = 0;
+        if (!(!(states[i].flags & lbl_80407058) && (states[i].flags & lbl_80407054)) && !(states[i].flags & lbl_80407068)) r = 1;
+        return r;
     }
-    return 0;
+};
+extern "C" {
+void fn_8024E238(Chain* t, Body* b, Vec3f* pos, Vec3f* g, Vec3f* out, float r);   // in a3=3 a4=3 out a5=3
+int fn_8024E5AC(Chain* t, Vec3f* g, Vec3f* v);       // in a2=3 a3=3
+int fn_8024E620(Chain* t, Vec3f* g, Vec3f* v);       // in a2=3 a3=3
+void fn_8024E710(Chain* t, int r, Body* b, Vec3f* g, Vec3f* v, Vec3f* pos);   // in a4=3 a5=3 a6=3
+void fn_8024D6EC(Chain* t, int idx, Body* b);
+const M4* fn_802AE24C(Node*);            // world matrix of a scene node
+void fn_8020E6CC(M4* m, M4* inv);        // in a1=16 out a2=16
 }
 // Chain constraint pass: n relaxation sweeps of the link lengths, collision of the chain against every type-2 body of the
 // iterator, optional clamp of flagged links to a box in the frame of the attachment node, the owner hook, and the bounds.
-extern "C" void fn_8024C648(char* o, char* it, int n)
+extern "C" void fn_8024C648(Chain* self, BodyIter* it, int n)
 {
-    float r2 = F(F32, o, 0x18) * F(F32, o, 0x18);
-    for (int sweep = 0; sweep < n; sweep++) {
-        for (int i = 1; i < F(S32, o, 8); i++) {
-            char* a = F(char*, o, 0xc) + i * 0x34 + 0x28;
-            char* b = a - 0x34;
-            char* st = F(char*, o, 0x3c) + i * 0x6c;
-            float dx = F(F32, a, 0) - F(F32, b, 0), dy = F(F32, a, 4) - F(F32, b, 4), dz = F(F32, a, 8) - F(F32, b, 8);
-            float dd = Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz);
-            float rest = Mulf(r2, F(F32, st, 0));
-            float den = (dd + rest) * (F(F32, st, -0x14) + F(F32, st, 0x58));
-            float num = dd - rest;
-            if (!Tiny(den, num)) {
-                float k = num / den;
-                dx = dx * k;
-                dy = dy * k;
-                dz = dz * k;
-                char* st2 = F(char*, o, 0x3c) + i * 0x6c;
-                char* a2 = F(char*, o, 0xc) + i * 0x34;
-                float w0 = F(F32, st2, -0x14);
-                float px = F(F32, a2, -0xc) + Mulf(dx, w0), py = F(F32, a2, -8) + Mulf(dy, w0), pz = F(F32, a2, -4) + Mulf(dz, w0);
-                F(F32, a2, -0xc) = px;
-                F(F32, a2, -8) = py;
-                F(F32, a2, -4) = pz;
-                float w1 = F(F32, F(char*, o, 0x3c) + i * 0x6c, 0x58);
-                char* a3 = F(char*, o, 0xc) + i * 0x34 + 0x28;
-                float qx = F(F32, a3, 0) - Mulf(dx, w1), qy = F(F32, a3, 4) - Mulf(dy, w1), qz = F(F32, a3, 8) - Mulf(dz, w1);
-                F(F32, a3, 0) = qx;
-                F(F32, a3, 4) = qy;
-                F(F32, a3, 8) = qz;
+    Vec3f d;
+    int i;
+    float r2 = self->scale * self->scale;
+    for (int s = 0; s < n; s++) {
+        for (i = 1; i < self->count; i++) {
+            d = self->links[i].pos - self->links[i - 1].pos;
+            float num = LenSq(d);
+            float rest = r2 * self->states[i].restSq;
+            float den = (num + rest) * (self->states[i - 1].invMass + self->states[i].invMass);
+            num -= rest;
+            if (!IsZero(den, num)) {
+                num /= den;
+                d *= num;
+                self->links[i - 1].pos += d * self->states[i - 1].invMass;
+                self->links[i].pos -= d * self->states[i].invMass;
             }
         }
     }
-    F(S32, o, 0x70) = 0;
-    if (it != 0) {
-        F(S32, it, 0) = 0;
-        char* e = NextBody(it);
-        while (e) {
-            char* st0 = F(char*, o, 0x3c);
-            if (Free(F(S32, st0, 4))) {
-                if (!Free(F(S32, st0, 0x70))) {
-                    PORT_TEMP0(V3, tmp);
-                    fn_8024E238(o, e, F(char*, o, 0xc) + 0x28, &lbl_803D575C, &tmp, F(F32, o, 0x18) * F(F32, st0, 0x68));
-                    if (fn_8024E5AC(o, &lbl_803D575C, &tmp)) {
-                        int r = fn_8024E620(o, &lbl_803D575C, &tmp);
-                        fn_8024E710(o, r, e, &lbl_803D575C, &tmp, F(char*, o, 0xc) + 0x28);
-                        F(S32, o, 0x70) = 1;
+    self->hit = 0;
+    if (it) {
+        for (Body* b = it->First(); b; b = it->Next()) {
+            if (self->Collides(0)) {
+                if (!self->Collides(1)) {
+                    PORT_TEMP0(Vec3f, v);
+                    fn_8024E238(self, b, &self->links[0].pos, &lbl_803D575C, &v, self->scale * self->states[0].radius);
+                    if (fn_8024E5AC(self, &lbl_803D575C, &v)) {
+                        int side = fn_8024E620(self, &lbl_803D575C, &v);
+                        fn_8024E710(self, side, b, &lbl_803D575C, &v, &self->links[0].pos);
+                        self->hit = 1;
                     }
                 } else {
-                    char* p = F(char*, o, 0xc) + 0x28;
-                    char* c = F(char*, e, 0x24);
-                    float dx = F(F32, p, 0) - F(F32, c, 0), dy = F(F32, p, 4) - F(F32, c, 4), dz = F(F32, p, 8) - F(F32, c, 8);
-                    char* m = F(char*, e, 0x20);
-                    float x = Row3(dx, F(F32, m, 0x00), dy, F(F32, m, 0x04), dz, F(F32, m, 0x08));
-                    float y = Row3(dx, F(F32, m, 0x0c), dy, F(F32, m, 0x10), dz, F(F32, m, 0x14));
-                    float z = Row3(dx, F(F32, m, 0x18), dy, F(F32, m, 0x1c), dz, F(F32, m, 0x20));
-                    lbl_803D575C.x = x;
-                    lbl_803D575C.y = y;
-                    lbl_803D575C.z = z;
+                    lbl_803D575C = InvMul(self->links[0].pos - *b->pos, *b->rot);
                 }
             }
-            for (int i = 1; i < F(S32, o, 8); i++)
-                fn_8024D6EC(o, i, e);
-            F(S32, it, 0) = F(S32, it, 0) + 1;
-            e = NextBody(it);
+            for (i = 1; i < self->count; i++) fn_8024D6EC(self, i, b);
         }
     }
-    if (F(S32, o, 0xf4) != 0) {
-        if (F(char*, o, 0xa4) != 0) {
-            PORT_TEMP0(M44, P);
-            PORT_TEMP0(M44, Q);
-            PORT_TEMP0(M44, S);
-            Mul(&P, (F32*)(o + 0xa8), (F32*)F(char*, F(char*, o, 0xa4), 0xd8));
-            fn_8000FBA0(&Q, &P);
-            S = Q;
-            M44* X = fn_802AE24C(F(char*, o, 0xa4));
-            Mul(&Q, S.m, X->m);
-            S = Q;
-            Mul(&P, S.m, (F32*)F(char*, o, 0x10));
-            fn_8000FBA0(&Q, &P);
-            for (int k = 0; k < 16; k++)
-                F(F32, o, 0xf8 + k * 4) = Q.m[k];
-            fn_8020E6CC(o + 0xf8, o + 0x138);
+    if (self->boxOn) {
+        if (self->boxNode) {
+            self->box = (self->boxLocal * self->boxNode->bone->local).Times(*fn_802AE24C(self->boxNode)) * *self->view;
+            fn_8020E6CC(&self->box, &self->boxInv);
         }
-        for (int i = 0; i < F(S32, o, 8); i++) {
-            int fl = F(S32, F(char*, o, 0x3c) + i * 0x6c, 4);
-            bool pinned = (fl & lbl_80407058) == 0 && (fl & lbl_80407054) != 0;
-            if (pinned)
-                continue;
-            if (!(F(S32, F(char*, o, 0x3c) + i * 0x6c, 4) & 0x10))
-                continue;
-            char* p = F(char*, o, 0xc) + i * 0x34 + 0x28;
-            char* M = o + 0x138;
-            float px = F(F32, p, 0), py = F(F32, p, 4), pz = F(F32, p, 8);
-            float x = Row(px, F(F32, M, 0x00), py, F(F32, M, 0x10), pz, F(F32, M, 0x20), F(F32, M, 0x30));
-            float y = Row(px, F(F32, M, 0x04), py, F(F32, M, 0x14), pz, F(F32, M, 0x24), F(F32, M, 0x34));
-            float z = Row(px, F(F32, M, 0x08), py, F(F32, M, 0x18), pz, F(F32, M, 0x28), F(F32, M, 0x38));
-            float ex = F(F32, o, 0xe8), ey = F(F32, o, 0xec), ez = F(F32, o, 0xf0);
-            if (!OLe(x, ex))
-                x = ex;
-            else if (!OGe(x, -ex))
-                x = -ex;
-            if (OGt(y, ey))
-                y = ey;
-            else if (!OGe(y, -ey))
-                y = -ey;
-            if (OGt(z, ez))
-                z = ez;
-            else if (!OGe(z, -ez))
-                z = -ez;
-            char* N = o + 0xf8;
-            float wx = Row(x, F(F32, N, 0x00), y, F(F32, N, 0x10), z, F(F32, N, 0x20), F(F32, N, 0x30));
-            float wy = Row(x, F(F32, N, 0x04), y, F(F32, N, 0x14), z, F(F32, N, 0x24), F(F32, N, 0x34));
-            float wz = Row(x, F(F32, N, 0x08), y, F(F32, N, 0x18), z, F(F32, N, 0x28), F(F32, N, 0x38));
-            char* d = F(char*, o, 0xc) + i * 0x34 + 0x28;
-            F(F32, d, 0) = wx;
-            F(F32, d, 4) = wy;
-            F(F32, d, 8) = wz;
+        for (i = 0; i < self->count; i++) {
+            if (!self->Pinned(i) && (self->states[i].flags & 0x10)) {
+                Vec3f p = self->links[i].pos * self->boxInv;
+                if (!(p.x <= self->Ext().x)) p.x = self->Ext().x;
+                else if (!(p.x >= -self->Ext().x)) p.x = -self->Ext().x;
+                if (!(p.y <= self->Ext().y)) p.y = self->Ext().y;
+                else if (!(p.y >= -self->Ext().y)) p.y = -self->Ext().y;
+                if (!(p.z <= self->Ext().z)) p.z = self->Ext().z;
+                else if (!(p.z >= -self->Ext().z)) p.z = -self->Ext().z;
+                self->links[i].pos = p * self->box;
+            }
         }
     }
-    if (F(Hook*, o, 0x54) != 0)
-        F(Hook*, o, 0x54)->Run();
-    for (int c = 0; c < 3; c++) {
-        F(F32, o, 0x1c + c * 4) = F(F32, F(char*, o, 0x3c), 0x18 + c * 4);
+    if (self->hook) self->hook->Run();
+    self->lo = self->states[0].cur;
+    self->hi = self->states[0].cur;
+    for (i = 1; i < self->count; i++) {
+        self->Grow(self->states[i].cur);
     }
-    for (int c = 0; c < 3; c++) {
-        F(F32, o, 0x28 + c * 4) = F(F32, F(char*, o, 0x3c), 0x18 + c * 4);
-    }
-    for (int i = 1; i < F(S32, o, 8); i++) {
-        char* v = F(char*, o, 0x3c) + i * 0x6c + 0x18;
-        float t[3];
-        for (int c = 0; c < 3; c++) {
-            float m = F(F32, o, 0x1c + c * 4);
-            t[c] = m;
-            if (!OGe(F(F32, v, c * 4), m))
-                t[c] = F(F32, v, c * 4);
-        }
-        for (int c = 0; c < 3; c++)
-            F(F32, o, 0x1c + c * 4) = t[c];
-        for (int c = 0; c < 3; c++) {
-            float m = F(F32, o, 0x28 + c * 4);
-            t[c] = m;
-            if (!OLe(F(F32, v, c * 4), m))
-                t[c] = F(F32, v, c * 4);
-        }
-        for (int c = 0; c < 3; c++)
-            F(F32, o, 0x28 + c * 4) = t[c];
-    }
-    float r = F(F32, o, 0x14) * F(F32, o, 0x18);
-    float a0 = F(F32, o, 0x1c) - r, a1 = F(F32, o, 0x20) - r, a2 = F(F32, o, 0x24) - r;
-    F(F32, o, 0x1c) = a0;
-    F(F32, o, 0x20) = a1;
-    F(F32, o, 0x24) = a2;
-    r = F(F32, o, 0x14) * F(F32, o, 0x18);
-    float b0 = F(F32, o, 0x28) + r, b1 = F(F32, o, 0x2c) + r, b2 = F(F32, o, 0x30) + r;
-    F(F32, o, 0x28) = b0;
-    F(F32, o, 0x2c) = b1;
-    F(F32, o, 0x30) = b2;
+    self->lo -= self->margin * self->scale;
+    self->hi += self->margin * self->scale;
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0,a3=0 PPC_RET=fn_8024E5AC=1,fn_802AE24C=0x926c0000 PPC_POKE=a1+8=3,a1+0xc=0x92600000,a1+0x3c=0x92610000,a1+0xf4=1,a1+0xa4=0x92660000,0x926600d8=0x92670000,a1+0x10=0x92680000,a1+0x54=0,0x92620004=1,0x9262000c=0x92630000,0x92630000=0x92640000,0x92630004=0x92650000,0x92640000=2,0x92650000=2,0x92640020=0x926a0000,0x92640024=0x926b0000,0x92650020=0x926a0000,0x92650024=0x926b0000,0x92610004=1,0x92610070=2,0x926100dc=17
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92620000,a3=0 PPC_RET=fn_8024E5AC=0,fn_802AE24C=0x926c0000 PPC_POKE=a1+8=1,a1+0xc=0x92600000,a1+0x3c=0x92610000,a1+0xf4=1,a1+0xa4=0,0x926600d8=0x92670000,a1+0x10=0x92680000,a1+0x54=0,0x92620004=2,0x9262000c=0x92630000,0x92630000=0x92640000,0x92630004=0x92650000,0x92640000=2,0x92650000=1,0x92640020=0x926a0000,0x92640024=0x926b0000,0x92650020=0x926a0000,0x92650024=0x926b0000,0x92610004=3,0x92610070=1,0x926100dc=16

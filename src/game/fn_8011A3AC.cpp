@@ -3,97 +3,81 @@
 // ppcdiff-run: PPC_ARGS=a2=0 PPC_RET=fn_801C0398=0,fn_801CB364=0
 // ppcdiff-run: PPC_ARGS=a2=3 PPC_RET=fn_801C0398=0,fn_801CB364=0x92100000,fn_801BA0CC=0x92200000,fn_802398C0=0x92300000
 // ppcdiff-run: PPC_ARGS=a2=1 PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
+struct Row { S32 f0, power; GP(char) model; GP(char) anim1; GP(char) anim2; GP(char) anim3; S32 map; };
+struct Key { S32 a, b; };
+struct File { Key key; };
+struct Model {
+    char p0[0xc]; S32 fc; char p10[0x6c]; S32 f7c; char p80[0x30]; char fb0[0x18]; GP(char) owner; char pcc[0x34];
+    GP(Model) self; char p104[4]; char f108[0x14]; char f11c[0x58]; S32 f174; char p178[0x30]; Key key; char p1b0[0x10];
+    S32 f1c0; char p1c4[8];
+};
+struct Entry { S32 loaded; GP(Model) model; GP(char) skel; };
+struct Models { GP(char) o; GP(char) dir; Entry e[17]; };
+struct FileSys { GP(char) dir; };
 extern "C" {
-extern char lbl_803D53E4[];              // file system (+0 current directory)
-extern char lbl_8034BB90[];              // ""
-extern char lbl_8034BBB0[];              // ""
-extern char lbl_80351EE0[];              // model file extension
-extern char lbl_80376308[];              // item table (0x1c-byte entries; +8 model, +0xc..+0x14 animation names)
-void fn_8011A2B4(char*, U32, U32);       // in a1=4 out a1=4   (builds a name for a player kind)
-void fn_80190CB4(char*, const char*);    // in a1=4 out a1=4   (strcat)
-void fn_80190DEC(char*, const char*);    // out a1=4   (strcpy)
-char* fn_801BA0CC(int, int);             // allocate
-void fn_801BD5C4(void*, void*, void*, int);
-void fn_801C035C(char*, char*);          // in a2=4
-char* fn_801C0398(char*);                // in a1=4   (loaded file by name)
-void fn_801CB128(void* g, const char* path);    // in a2=4   (set the current directory)
-char* fn_801CB364(void*, const char*, int, int);       // in a2=4   (load a file)
-void fn_801CB398(void* t, void* p, char* a, char* b, int x, char* c, int y);   // in a3=4 a4=4 a6=4
-char* fn_802398C0(char*);            // instance of a model record
+extern FileSys lbl_803D53E4[];             // file system (+0 current directory)
+extern Row lbl_80376308[];               // model table (0x1c bytes per entry)
+void fn_8011A2B4(char* out, const char* dir, const char* name);   // joins a directory and a file name
+char* fn_80190CB4(char*, const char*);   // strcat
+char* fn_80190DEC(char*, const char*);   // strcpy
+void* fn_801BA0CC(int, int);             // allocate
+void fn_801BD5C4(File*, Model*, char*, int);
+void fn_801C035C(File*, char*);
+File* fn_801C0398(char*);                // loaded file by name
+int fn_801CB128(FileSys*, const char* path);      // set the current directory
+File* fn_801CB364(FileSys*, const char*, int, int);   // load a file
+int fn_801CB398(FileSys*, Model*, char*, char*, int, char*, int);
+char* fn_802398C0(Model*);               // instance of a model record
 void fn_80239B54(char*);
 void fn_802B01AC(char*, float);
 int fn_802B0CAC(int, int);
 void* memset(void*, int, unsigned);
 }
-static inline void Clear(char* b)
-{
-    b[0] = lbl_8034BBB0[0];
-    memset(b + 1, 0, 0xff);
-}
-// Loads the model of held item `idx` for the player's item holder (s; +0 player, +4 player kind; three words per
+static inline void GetDir(char* d) { fn_80190DEC(d, lbl_803D53E4->dir); }
+// Loads the model of held item `idx` for the player's item holder (s; +0 player, +4 player directory; three words per
 // item at s+8: loaded flag, model, instance): the item table gives the model and three animation names, built per
 // player kind by fn_8011A2B4; the model file is found or loaded from the root directory, a 0x1cc-byte model record
 // is set up from it and its animations registered. The current directory is restored afterwards.
-extern "C" void fn_8011A3AC(char* s, int idx)
+extern "C" void fn_8011A3AC(Models* s, int idx)
 {
-    PORT_TEMP0(char, saved[0x100]);
-    PORT_TEMP0(char, model[0x100]);
-    PORT_TEMP0(char, an1[0x100]);
-    PORT_TEMP0(char, an2[0x100]);
-    PORT_TEMP0(char, an3[0x100]);
-    PORT_TEMP0(char, path[0x100]);
-    F(S32, s + 8, idx * 0xc) = 1;
-    fn_80190DEC(saved, F(GP(char), lbl_803D53E4, 0));
-    fn_801CB128(lbl_803D53E4, lbl_8034BB90);
-    Clear(model);
-    Clear(an1);
-    Clear(an2);
-    Clear(an3);
-    char* e = lbl_80376308 + idx * 0x1c;
-    fn_8011A2B4(model, F(U32, s, 4), F(U32, e, 8));
-    fn_8011A2B4(an1, F(U32, s, 4), F(U32, e, 0xc));
-    fn_8011A2B4(an2, F(U32, s, 4), F(U32, e, 0x10));
-    fn_8011A2B4(an3, F(U32, s, 4), F(U32, e, 0x14));
+    PORT_TEMP0(char, saved[256]);
+    s->e[idx].loaded = 1;
+    GetDir(saved);
+    fn_801CB128(lbl_803D53E4, "");
+    char model[256] = "";
+    char anim1[256] = "";
+    char anim2[256] = "";
+    char anim3[256] = "";
+    fn_8011A2B4(model, s->dir, lbl_80376308[idx].model);
+    fn_8011A2B4(anim1, s->dir, lbl_80376308[idx].anim1);
+    fn_8011A2B4(anim2, s->dir, lbl_80376308[idx].anim2);
+    fn_8011A2B4(anim3, s->dir, lbl_80376308[idx].anim3);
+    PORT_TEMP0(char, path[256]);
     fn_80190DEC(path, model);
-    fn_80190CB4(path, lbl_80351EE0);
-    char* file = fn_801C0398(path);
-    if (file == 0) {
+    fn_80190CB4(path, ".dbl");
+    File* file = fn_801C0398(path);
+    if (!file) {
         file = fn_801CB364(lbl_803D53E4, path, 0, 0);
-        if (file == 0) {
+        if (!file) {
             fn_801CB128(lbl_803D53E4, saved);
             return;
         }
         fn_801C035C(file, path);
     }
-    char* slot = s + 0xc + idx * 0xc;
-    char* m = fn_801BA0CC(0x1cc, 8);
-    F(GP(char), slot, 0) = m;
-    memset(m, 0, 0x1cc);
-    m = F(GP(char), slot, 0);
-    fn_801BD5C4(file, m, m + 0xb0, 0);
-    m = F(GP(char), slot, 0);
-    F(U32, m, 0x1a8) = F(U32, file, 0);
-    F(U32, m, 0x1ac) = F(U32, file, 4);
-    m = F(GP(char), slot, 0);
-    F(U32, m, 0x1c0) = F(U32, m, 0x7c);
-    F(U32, F(GP(char), slot, 0), 0xc8) = F(U32, s, 0);
-    m = F(GP(char), slot, 0);
-    F(GP(char), m, 0x100) = m;
-    m = F(GP(char), slot, 0);
-    if (F(S32, m, 0xc) != 0) {
-        int r = fn_802B0CAC(7, F(S32, m, 0xc));
-        F(S32, F(GP(char), slot, 0), 0x174) = r;
-    } else {
-        F(S32, m, 0x174) = 0;
-    }
-    char* inst = fn_802398C0(F(GP(char), slot, 0));
-    F(GP(char), s + 0x10, idx * 0xc) = inst;
-    if (inst != 0)
-        fn_80239B54(inst);
-    fn_802B01AC(F(GP(char), slot, 0) + 0x108, 1.0f);
-    fn_802B01AC(F(GP(char), slot, 0) + 0x11c, 1.0f);
-    fn_801CB398(lbl_803D53E4, F(GP(char), slot, 0), an1, an2, 0xffff, an3, 0xffff);
+    s->e[idx].model = (Model*)fn_801BA0CC(sizeof(Model), 8);
+    memset(s->e[idx].model, 0, sizeof(Model));
+    fn_801BD5C4(file, s->e[idx].model, s->e[idx].model->fb0, 0);
+    s->e[idx].model->key = file->key;
+    s->e[idx].model->f1c0 = s->e[idx].model->f7c;
+    s->e[idx].model->owner = s->o;
+    s->e[idx].model->self = s->e[idx].model;
+    if (s->e[idx].model->fc) s->e[idx].model->f174 = fn_802B0CAC(7, s->e[idx].model->fc);
+    else s->e[idx].model->f174 = 0;
+    s->e[idx].skel = fn_802398C0(s->e[idx].model);
+    if (s->e[idx].skel) fn_80239B54(s->e[idx].skel);
+    fn_802B01AC(s->e[idx].model->f108, 1.0f);
+    fn_802B01AC(s->e[idx].model->f11c, 1.0f);
+    fn_801CB398(lbl_803D53E4, s->e[idx].model, anim1, anim2, 0xffff, anim3, 0xffff);
     fn_801CB128(lbl_803D53E4, saved);
 }

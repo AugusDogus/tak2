@@ -1,100 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const F32 lbl_80406F68;           // pi
-extern const F32 lbl_80406F6C;           // 2 pi
-extern F32 lbl_803C63D0[3];              // hand offset in body space
-int fn_800AE304(char*, Vec3f*, float);   // in a2=3   (is the point within reach of the swing)
-F32* fn_800AE444(char*, F32*, float);    // nearest point on the swing
-void fn_80250BD4(void*, void*);          // attach to a carrier
-float fn_8018D25C(float);                // cos
-float fn_8018D424(float);                // sin
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-static inline float W(float a)
-{
-    if (OGt(a, 1000.0f) || !OGe(a, -1000.0f))
-        a = 0.0f;
-    float pi = lbl_80406F68;
-    if (!OGe(a, -pi)) {
-        do {
-            a += lbl_80406F6C;
-        } while (OLt(a, -pi));
-    }
-    if (!OLe(a, pi)) {
-        do {
-            a -= lbl_80406F6C;
-        } while (OGt(a, pi));
-    }
-    return a;
-}
-// Player grabs a swinging object (see fn_80153FC4): if the hands (offset lbl_803C63D0 through the player's matrix)
-// are within 1 of it, the player snaps to its nearest point, attaches, and faces along the swing's axis (object
-// angle +0x4bc), or the opposite way when that is closer to the current facing and the object allows it (+0x504 <
-// 0); bit 0x40000000 of s+8 remembers the direction. Returns whether it grabbed.
-extern "C" S32 fn_80153C80(char* s, char* obj)
-{
-    char* pl = F(GP(char), s, 0);
-    const F32* M = &F(F32, pl, 0x40);
-    float ox = lbl_803C63D0[0], oy = lbl_803C63D0[1], oz = lbl_803C63D0[2];
-    volatile float t0 = ox * M[0] + Mulf(oy, M[3]);
-    volatile float t1 = ox * M[1] + Mulf(oy, M[4]);
-    volatile float t2 = ox * M[2] + Mulf(oy, M[5]);
-    volatile float wx = oz * M[6] + t0;
-    volatile float wy = oz * M[7] + t1;
-    volatile float wz = oz * M[8] + t2;
-    PORT_TEMP(Vec3f, hands)(wx + F(F32, pl, 0x34), wy + F(F32, pl, 0x38), wz + F(F32, pl, 0x3c));
-    if (!fn_800AE304(obj, &hands, 1.0f))
-        return 0;
-    pl = F(GP(char), s, 0);
-    F(GP(char), s, 0xc) = obj;
-    const F32* at = fn_800AE444(obj, &F(F32, pl, 0x34), 20.0f);
-    F(U32, pl, 0x34) = ((const U32*)at)[0];
-    F(U32, pl, 0x3c) = ((const U32*)at)[2];
-    F(U32, pl, 0x38) = ((const U32*)at)[1];
-    fn_80250BD4(F(GP(void), s, 0), F(GP(void), s, 0xc));
-    char* o = F(GP(char), s, 0xc);
-    float a = F(F32, o, 0x4bc);
-    F(U32, s, 8) = F(U32, s, 8) | 0x40000000;
-    if (F(S32, o, 0x504) < 0) {
-        pl = F(GP(char), s, 0);
-        float pi = lbl_80406F68;
-        float dBack = Fabs(W(F(F32, pl, 0x36c) - (a + pi)));
-        float dFwd = Fabs(W(F(F32, pl, 0x36c) - a));
-        if (!OGe(dBack, dFwd)) {
-            a = W(a + pi);
-            F(U32, s, 8) = F(U32, s, 8) & ~0x40000000u;
-        }
-    }
-    F(F32, F(GP(char), s, 0), 0x36c) = a;
-    pl = F(GP(char), s, 0);
-    float yaw = F(F32, pl, 0x36c);
-    float sn = fn_8018D424(yaw);
-    float cs = fn_8018D25C(yaw);
-    F(F32, pl, 0x40) = cs;
-    F(F32, pl, 0x48) = -sn;
-    F(F32, pl, 0x44) = 0.0f;
-    F(F32, pl, 0x4c) = 0.0f;
-    F(F32, pl, 0x60) = cs;
-    F(F32, pl, 0x50) = 1.0f;
-    F(F32, pl, 0x58) = sn;
-    F(F32, pl, 0x5c) = 0.0f;
-    F(F32, pl, 0x54) = 0.0f;
-    return 1;
-}
 // ppcdiff-run: PPC_RET=fn_800AE304=0 PPC_ARGS=a1=0x92500000,a2=0x92610000 PPC_POKE=a1+0=0x92600000
 // ppcdiff-run: PPC_RET=fn_800AE304=1,fn_800AE444=0x92620000 PPC_ARGS=a1=0x92500000,a2=0x92610000 PPC_POKE=a1+0=0x92600000,a1+8=0,0x926104bc=0xbf190d7c,0x92610504=0xffffffff,0x9260036c=0x41100000,0x803C63D0=0x00000000,0x803C63D4=0x3f99999a,0x803C63D8=0x3e99999a,0x92620000=0x406effa7,0x92620004=0xbff5ea54,0x92620008=0x40818946,0x92600040=0x3f15cdc3,0x92600044=0x3d89dada,0x92600048=0x3e726a41,0x9260004c=0x3e4dd468,0x92600050=0xbd89e7da,0x92600054=0x3f246ccc,0x92600058=0xbf7c0936,0x9260005c=0x3dcae75a,0x92600060=0x3eea14b0,0x92600034=0xc09a391b,0x92600038=0xbbb6cf81,0x9260003c=0x3f8f0733
 // ppcdiff-run: PPC_RET=fn_800AE304=1,fn_800AE444=0x92620000 PPC_ARGS=a1=0x92500000,a2=0x92610000 PPC_POKE=a1+0=0x92600000,a1+8=0x40000001,0x926104bc=0x40e00000,0x92610504=1,0x9260036c=0x41100000,0x803C63D0=0x00000000,0x803C63D4=0x3f99999a,0x803C63D8=0x3e99999a,0x92620000=0x3fa094c1,0x92620004=0x4092e043,0x92620008=0xc071f5ed,0x92600040=0xbeebddb2,0x92600044=0x3e8db6ea,0x92600048=0xbe29df3a,0x9260004c=0xbf1aa1a7,0x92600050=0x3ec87e7e,0x92600054=0x3f2f22dc,0x92600058=0xbf7ebc8c,0x9260005c=0x3ef19ea4,0x92600060=0x3f2731d0,0x92600034=0xc01cefbd,0x92600038=0xbedcdd38,0x9260003c=0xbefb052b
@@ -120,3 +23,81 @@ extern "C" S32 fn_80153C80(char* s, char* obj)
 // ppcdiff-run: PPC_RET=fn_800AE304=1,fn_800AE444=0x92620000 PPC_ARGS=a1=0x92500000,a2=0x92610000 PPC_POKE=a1+0=0x92600000,a1+8=0x40000001,0x926104bc=0xc1000000,0x92610504=0xffffffff,0x9260036c=0x41100000,0x803C63D0=0x00000000,0x803C63D4=0x3f99999a,0x803C63D8=0x3e99999a,0x92620000=0x40930aea,0x92620004=0xbf20813f,0x92620008=0xc039f232,0x92600040=0xbf0005ad,0x92600044=0x3f5917f6,0x92600048=0x3ea61be9,0x9260004c=0xbed3b6ee,0x92600050=0x3e161055,0x92600054=0xbf46af36,0x92600058=0xbf42f819,0x9260005c=0xbf1523f7,0x92600060=0x3f7d88a4,0x92600034=0xbfc4ac91,0x92600038=0x4057de4c,0x9260003c=0x40511451
 // ppcdiff-run: PPC_RET=fn_800AE304=1,fn_800AE444=0x92620000 PPC_ARGS=a1=0x92500000,a2=0x92610000 PPC_POKE=a1+0=0x92600000,a1+8=0x40000001,0x926104bc=0xc1000000,0x92610504=0xffffffff,0x9260036c=0xc1100000,0x803C63D0=0x00000000,0x803C63D4=0x3f99999a,0x803C63D8=0x3e99999a,0x92620000=0xc0768f01,0x92620004=0xc095907d,0x92620008=0x4055c71c,0x92600040=0x3efd3adf,0x92600044=0x3e1f0d31,0x92600048=0xbe4e3d26,0x9260004c=0xbf72993e,0x92600050=0x3eea152d,0x92600054=0xbe4523d0,0x92600058=0x3eff5601,0x9260005c=0xbeb8b091,0x92600060=0x3dcd7f26,0x92600034=0xc02905d9,0x92600038=0xbdc83e7f,0x9260003c=0xc0505ce5
 // ppcdiff-run: PPC_RET=fn_800AE304=1,fn_800AE444=0x92620000 PPC_ARGS=a1=0x92500000,a2=0x92610000 PPC_POKE=a1+0=0x92600000,a1+8=0,0x926104bc=0x453b8000,0x92610504=0xffffffff,0x9260036c=0x41100000,0x803C63D0=0x00000000,0x803C63D4=0x3f99999a,0x803C63D8=0x3e99999a,0x92620000=0x40270211,0x92620004=0xbfeb2151,0x92620008=0xc088f0cf,0x92600040=0x3f6af342,0x92600044=0x3c958718,0x92600048=0x3f5b5397,0x9260004c=0x3e745927,0x92600050=0xbf1a8004,0x92600054=0xbf27229f,0x92600058=0xbe859d05,0x9260005c=0xbf337ddc,0x92600060=0x3eb20136,0x92600034=0x40821e81,0x92600038=0xbfc5441d,0x9260003c=0xbec953a0
+#include "port/types.h"
+#include "math/vec.h"
+struct Actor {
+    char p0[0x34];
+    Vec3f pos;                           // +0x34
+    Mtx33 rot;                           // +0x40
+    char p64[0x308];
+    F32 yaw;                             // +0x36c
+};
+struct Swing {
+    char p0[0x4bc];
+    F32 yaw;                             // +0x4bc: direction of the swing's axis
+    char p4c0[0x44];
+    S32 oneWay;                          // +0x504: the player may face both ways when negative
+};
+struct Hang {
+    GP(Actor) pl;
+    S32 f4;
+    U32 flags;                           // +0x08: 0x40000000 = facing along the axis
+    GP(Swing) swing;                     // +0x0c
+};
+extern "C" {
+extern F32 lbl_80406F68;                 // pi
+extern F32 lbl_80406F6C;                 // 2 pi
+extern Vec3f lbl_803C63D0;               // hand offset in body space
+int fn_800AE304(Swing*, Vec3f*, float);  // is the point within reach of the swing
+Vec3f* fn_800AE444(Swing*, Vec3f*, float);   // nearest point on the swing
+void fn_80250BD4(Actor*, Swing*);        // attach to a carrier
+float fn_8018D25C(float);                // cos
+float fn_8018D424(float);                // sin
+}
+static inline float WrapPi(float a)
+{
+    if (a > 1000.0f || !(a >= -1000.0f)) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    return a;
+}
+static inline void SetRotY(Mtx33& r, float a)
+{
+    float s = fn_8018D424(a);
+    float c = fn_8018D25C(a);
+    r.m[0] = c;
+    r.m[1] = 0.0f;
+    r.m[2] = -s;
+    r.m[3] = 0.0f;
+    r.m[4] = 1.0f;
+    r.m[5] = 0.0f;
+    r.m[6] = s;
+    r.m[7] = 0.0f;
+    r.m[8] = c;
+}
+// Player grabs a swinging object (see fn_80153FC4): if the hands (offset lbl_803C63D0 through the player's matrix)
+// are within 1 of it, the player snaps to its nearest point, attaches, and faces along the swing's axis (object
+// angle +0x4bc), or the opposite way when that is closer to the current facing and the object allows it (+0x504 <
+// 0); bit 0x40000000 of s+8 remembers the direction. Returns whether it grabbed.
+extern "C" int fn_80153C80(Hang* s, Swing* obj)
+{
+    PORT_TEMP(Vec3f, hands)(lbl_803C63D0 * s->pl->rot + s->pl->pos);
+    if (!fn_800AE304(obj, &hands, 1.0f)) return 0;
+    Actor* pl = s->pl;
+    s->swing = obj;
+    pl->pos = *fn_800AE444(obj, &pl->pos, 20.0f);
+    fn_80250BD4(s->pl, s->swing);
+    float yaw = s->swing->yaw;
+    s->flags |= 0x40000000;
+    if (s->swing->oneWay < 0) {
+        float back = __builtin_fabsf(WrapPi(s->pl->yaw - (yaw + lbl_80406F68)));
+        float fwd = __builtin_fabsf(WrapPi(s->pl->yaw - yaw));
+        if (!(back >= fwd)) {
+            yaw = WrapPi(yaw + lbl_80406F68);
+            s->flags &= ~0x40000000;
+        }
+    }
+    s->pl->yaw = yaw;
+    SetRotY(s->pl->rot, s->pl->yaw);
+    return 1;
+}

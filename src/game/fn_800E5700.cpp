@@ -1,79 +1,105 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
+#include "math/vec.h"
+extern "C" float fn_8018D424(float);   // sinf
+extern "C" float fn_8018D25C(float);   // cosf
+// 3x3 matrix, row vectors (v * M).
+struct M33 {
+    F32 m[9];
+    M33() {}
+    void SetZero() { m[0] = 0.0f; m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f; m[4] = 0.0f; m[5] = 0.0f; m[6] = 0.0f; m[7] = 0.0f; m[8] = 0.0f; }
+    void SetRotZ(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        SetZero();
+        m[0] = c; m[1] = s; m[2] = 0.0f;
+        m[3] = -s; m[4] = c; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+    Vec3f Up() const { return Vec3f(m[3], m[4], m[5]); }
+    M33 operator*(const M33& r) const {
+        M33 t;
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        return t;
+    }
+};
+inline Vec3f operator*(const Vec3f& v, const M33& M) {
+    return Vec3f(v.x * M.m[0] + v.y * M.m[3] + v.z * M.m[6],
+                 v.x * M.m[1] + v.y * M.m[4] + v.z * M.m[7],
+                 v.x * M.m[2] + v.y * M.m[5] + v.z * M.m[8]);
+}
+struct M44 {
+    F32 m[16];
+    M44() {}
+    void Set(const M33& r) {
+        m[0] = r.m[0]; m[1] = r.m[1]; m[2] = r.m[2]; m[3] = 0.0f;
+        m[4] = r.m[3]; m[5] = r.m[4]; m[6] = r.m[5]; m[7] = 0.0f;
+        m[8] = r.m[6]; m[9] = r.m[7]; m[10] = r.m[8]; m[11] = 0.0f;
+        m[15] = 1.0f;
+    }
+    void SetPos(const Vec3f& p) { m[12] = p.x; m[13] = p.y; m[14] = p.z; }
+};
+struct Wheel {
+    char p0[0x4c];
+    Vec3f pos;                      // +0x4c
+    M33 rot;                        // +0x58
+    char p7c[0x98 - 0x7c];
+    F32 steer;                      // +0x98
+    char p9c[0x13c - 0x9c];
+    F32 radius;                     // +0x13c
+    char p140[0x884 - 0x140];
+    M33 spin;                       // +0x884
+    const Vec3f& Pos() const { return pos; }
+    const M33& Rot() const { return rot; }
+    float Steer() const { return steer; }
+    float Radius() const { return radius; }
+};
+struct WheelSlot { GP(char) inst; Wheel w; };           // 0x8ac bytes
+struct Axle { F32 width; F32 f4; WheelSlot side[2]; };  // 0x1160 bytes
+struct Cart {
+    char p0[0x590];
+    M33 orient;                     // +0x590
+    Vec3f center;                   // +0x5b4
+    Axle axle[2];                   // +0x5c0
+    char p2880[0x2bb8 - 0x2880];
+    S32 dirty;                      // +0x2bb8
+};
 extern "C" {
-void fn_801AFCF0(char*);
-void fn_800ED93C(char*);
-float fn_8018D424(float);   // sinf
-float fn_8018D25C(float);   // cosf
-void fn_802AEC24(char*, F32*);   // in a2=16
-extern F32 lbl_8035D96C[], lbl_8035D970[];
+void fn_801AFCF0(Cart*);
+void fn_800ED93C(Wheel*);
+void fn_802AEC24(char* inst, M44*);     // set the world matrix
 }
-struct V3 { F32 x, y, z; };
-struct M33 { F32 m[9]; };
-struct M44 { F32 m[16]; };
-
-static inline void Mul(M33& o, const F32* a, const F32* b) {
-    for (int r = 0; r < 3; r++) {
-        for (int c = 0; c < 3; c++) {
-            o.m[r * 3 + c] = a[r * 3 + 0] * b[0 * 3 + c] + a[r * 3 + 1] * b[1 * 3 + c] + a[r * 3 + 2] * b[2 * 3 + c];
-        }
-    }
-}
-
-// Vehicle wheel/leg pose update: for each of the 2 axles (records of 0x1160 bytes at o+0x5c0) and each of its 2 wheels
-// (0x8ac bytes): rotation about z by the wheel angle (negated for the second wheel) times the wheel basis (+0xe50), the
-// attachment basis (+0x624) and the body basis o[0x590]; the wheel position (offset vector scaled by radius, plus +0x618)
-// relative to o+0x5b4 is mapped through the body basis, and the 4x4 pose goes to fn_802AEC24 together with the wheel object.
-extern "C" void fn_800E5700(char* o) {
-    F32* Mo = (F32*)(o + 0x590);
-    fn_801AFCF0(o);
-    float zero = lbl_8035D96C[0];
+// Pose of a cart's four wheels (2 axles x 2 sides): each wheel turns about z by its steering angle (mirrored on the
+// second side), then by its spin and suspension matrices and the body orientation. Its position is the suspension's up
+// axis times (axle width + wheel radius) from the mount, relative to the cart centre, in body space. The pose goes to
+// the wheel's render instance.
+extern "C" void fn_800E5700(Cart* s)
+{
+    fn_801AFCF0(s);
     for (int i = 0; i < 2; i++) {
-        char* rec = o + i * 0x1160;
         for (int j = 0; j < 2; j++) {
-            char* sub = rec + j * 0x8ac;
-            fn_800ED93C(sub + 0x5c0 + 0xc);
+            fn_800ED93C(&s->axle[i].side[j].w);
             float ang;
-            if (j == 0) ang = F(float, sub, 0x664);
-            else ang = -F(float, sub, 0x664);
-            float s = fn_8018D424(ang);
-            float c = fn_8018D25C(ang);
-            float one = lbl_8035D970[0];
-            PORT_TEMP0(M33, R);
-            R.m[2] = zero; R.m[5] = zero; R.m[8] = one;
-            R.m[0] = c; R.m[1] = s; R.m[3] = -s; R.m[4] = c; R.m[6] = zero; R.m[7] = zero;
-            PORT_TEMP0(V3, v);
-            v = F(V3, sub, 0x630);
-            float sc = F(float, rec, 0x5c0) + F(float, sub, 0x708);
-            V3 v2;
-            v2.x = v.x * sc; v2.y = v.y * sc; v2.z = v.z * sc;
-            V3 v3;
-            v3.x = v2.x + F(float, sub, 0x618); v3.y = v2.y + F(float, sub, 0x61c); v3.z = v2.z + F(float, sub, 0x620);
-            v = v3;
-            PORT_TEMP0(M33, S);
-            Mul(S, R.m, (F32*)(sub + 0xe50));
-            PORT_TEMP0(M33, T1);
-            T1 = S;
-            Mul(S, T1.m, (F32*)(sub + 0x624));
-            PORT_TEMP0(M33, T2);
-            T2 = S;
-            Mul(S, T2.m, Mo);
-            PORT_TEMP0(M33, T3);
-            T3 = S;
+            if (j == 0) ang = s->axle[i].side[j].w.Steer();
+            else ang = -s->axle[i].side[j].w.Steer();
             PORT_TEMP0(M44, W);
-            W.m[0] = T3.m[0]; W.m[1] = T3.m[1]; W.m[2] = T3.m[2]; W.m[3] = zero;
-            W.m[4] = T3.m[3]; W.m[5] = T3.m[4]; W.m[6] = T3.m[5]; W.m[7] = zero;
-            W.m[8] = T3.m[6]; W.m[9] = T3.m[7]; W.m[10] = T3.m[8]; W.m[11] = zero;
-            W.m[15] = one;
-            V3 d;
-            d.x = v.x - F(float, o, 0x5b4); d.y = v.y - F(float, o, 0x5b8); d.z = v.z - F(float, o, 0x5bc);
-            V3 t;
-            t.x = d.z * Mo[6] + (d.x * Mo[0] + d.y * Mo[3]);
-            t.y = d.z * Mo[7] + (d.x * Mo[1] + d.y * Mo[4]);
-            t.z = d.z * Mo[8] + (d.x * Mo[2] + d.y * Mo[5]);
-            W.m[12] = t.x; W.m[13] = t.y; W.m[14] = t.z;
-            fn_802AEC24(F(char*, o + 0x5c8, j * 0x8ac + i * 0x1160), W.m);
+            Vec3f v;
+            M33 R;
+            R.SetRotZ(ang);
+            v = s->axle[i].side[j].w.Rot().Up();
+            v *= s->axle[i].width + s->axle[i].side[j].w.Radius();
+            v += s->axle[i].side[j].w.Pos();
+            W.Set(R * s->axle[i].side[j].w.spin * s->axle[i].side[j].w.Rot() * s->orient);
+            W.SetPos((v - s->center) * s->orient);
+            fn_802AEC24(s->axle[i].side[j].inst, &W);
         }
     }
-    if (F(int, o, 0x2bb8) != 0) F(int, o, 0x2bb8) = 0;
+    if (s->dirty) s->dirty = 0;
 }

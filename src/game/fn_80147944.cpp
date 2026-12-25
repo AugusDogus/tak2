@@ -1,137 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const float lbl_80406F68;         // pi
-extern const float lbl_80406F6C;         // 2 pi
-extern const float lbl_80406F88;         // pi / 180
-extern F32 lbl_803D5278;                 // frame time
-extern GP(char) lbl_80405788;
-extern GP(char) lbl_80404EDC;            // HUD / session
-extern char lbl_803D5340[];              // message hub
-void fn_801CA6EC(void*, int, void*, void*, void*);   // in a3=1
-unsigned short fn_802B0008(char*);       // current animation frame
-int fn_802AFE64(int);                    // frame count
-int fn_802ABEEC(char*, int);             // current animation id
-float fn_8018C24C(float, float);         // atan2
-void fn_8003BA4C(char*);
-}
-static inline float Fabs(float x)
-{
-    unsigned b = *(unsigned*)&x & 0x7fffffffu;
-    return *(float*)&b;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline int Trunc(float f)
-{
-    if ((*(unsigned*)&f & 0x7fffffffu) > 0x7f800000u)
-        return (int)0x80000000;
-    if (f >= 2147483648.0f)
-        return 0x7fffffff;
-    if (f <= -2147483648.0f)
-        return (int)0x80000000;
-    return (int)f;
-}
-static inline float W(float a)
-{
-    if (OGt(a, 1000.0f) || !OGe(a, -1000.0f))
-        a = 0.0f;
-    float pi = lbl_80406F68;
-    if (!OGe(a, -pi)) {
-        do {
-            a += lbl_80406F6C;
-        } while (OLt(a, -pi));
-    }
-    if (!OLe(a, pi)) {
-        do {
-            a -= lbl_80406F6C;
-        } while (OGt(a, pi));
-    }
-    return a;
-}
-// Scripted player state: per-frame part (enter function: fn_80146D88). Sub-state 0x12 (costume change) turns the player
-// to 20 degrees off the camera and reports the animation event; 7 reports the animation progress as an angle; 0x16
-// waits out a timer. When the animation started on entry has ended, the state is released (s+0xf8 = 0).
-extern "C" void fn_80147944(char* s)
-{
-    switch (F(S32, s, 0xf4)) {
-    case 0x12: {
-        if (F(S32, s, 0x208) == 0) {
-            char* own = F(GP(char), s, 0);
-            char* pc = F(GP(char), own, 0x5bc4);
-            float az = F(F32, pc, 0x48) - F(F32, own, 0x3c);
-            float ax = F(F32, pc, 0x40) - F(F32, own, 0x34);
-            float yaw;
-            if (az == 0.0f) {
-                if (ax == 0.0f)
-                    yaw = 0.0f;
-                else if (OLe(ax, 0.0f))
-                    yaw = -lbl_80406F68 * 0.5f;
-                else
-                    yaw = lbl_80406F68 * 0.5f;
-            } else
-                yaw = fn_8018C24C(ax, az);
-            float want = yaw - Mulf(lbl_80406F88, 20.0f);
-            float ad = Fabs(W(F(F32, F(GP(char), s, 0), 0x36c) - want));
-            if (!OLe(ad, 0.01f)) {
-                float step = Mulf(lbl_80406F6C, lbl_803D5278);
-                if (!OLe(step, ad))
-                    step = ad;
-                own = F(GP(char), s, 0);
-                F(F32, own, 0x36c) = F(F32, own, 0x36c) + step;
-            }
-        }
-        char* m = F(GP(char), F(GP(char), s, 0), 0x80);
-        if (F(U32, m, 0x104) & 0x2000) {
-            fn_801CA6EC(lbl_803D5340, 0x8011a, 0, 0, 0);
-            m = F(GP(char), F(GP(char), s, 0), 0x80);
-            F(U32, m, 0x104) = F(U32, m, 0x104) & ~0x2000u;
-            F(S32, s, 0x208) = 1;
-        }
-        break;
-    }
-    case 7: {
-        U32 cur = fn_802B0008(F(GP(char), F(GP(char), s, 0), 0x80) + 0x108);
-        U32 total = (U32)fn_802AFE64(F(S32, F(GP(char), F(GP(char), s, 0), 0x80), 0x114));
-        float a = W(Mulf((float)cur / (float)total, lbl_80406F6C));
-        PORT_TEMP0(S32, ang);
-        ang = Trunc(Mulf(a, 1000.0f));
-        char* x = F(GP(char), F(GP(char), s, 0), 0x64dc);
-        fn_801CA6EC(lbl_803D5340, 0x20011, &ang, s, x ? x + 0x194 : 0);
-        break;
-    }
-    case 0x16: {
-        float t = F(F32, s, 0x20c) - lbl_803D5278;
-        F(F32, s, 0x20c) = t;
-        if (!OGt(t, 0.0f)) {
-            F(F32, s, 0x20c) = 0.0f;
-            if (F(S32, lbl_80405788, 0x14c) == 0) {
-                F(S32, s, 0xf8) = 0;
-                fn_801CA6EC(lbl_803D5340, 0x8015b, 0, 0, 0);
-                fn_8003BA4C(F(GP(char), lbl_80404EDC, 0x54a0));
-            }
-        }
-        break;
-    }
-    default:
-        break;
-    }
-    if (F(S16, s, 0xe8) != 0 && (S16)fn_802ABEEC(F(GP(char), F(GP(char), s, 0), 0x80), 0) != F(S16, s, 0xe8)) {
-        S32 st = F(S32, s, 0xf4);
-        if (st >= 1 && st < 3) {
-            S32 k = F(S32, F(GP(char), s, 0x11c), 0x280);
-            if (k == 2)
-                fn_801CA6EC(lbl_803D5340, 0x800eb, 0, 0, 0);
-            else if (k == 0xe)
-                fn_801CA6EC(lbl_803D5340, 0x800ec, 0, 0, 0);
-        }
-        F(S32, s, 0xf8) = 0;
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802ABEEC=0xd01,fn_802B0008=5,fn_802AFE64=30 PPC_POKE=a1+0xf4=18,a1+0=0x92600000,0x92605bc4=0x92610000,0x92600080=0x92620000,a1+0x208=0,0x92620104=0x2000,0x92610040=0xc0000000,0x92610048=0xbf800000,0x92600034=0x00000000,0x9260003c=0x00000000,0x9260036c=0x3f800000,0x803D5278=0x3a03126f,a1+0x20c=0x00000000,0x80405788=0x92630000,0x9263014c=1,0x80404EDC=0x92640000,a1+0xe8=0,a1+0x11c=0x92650000,0x92650280=14,0x926064dc=0
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802ABEEC=0xd00,fn_802B0008=30,fn_802AFE64=30 PPC_POKE=a1+0xf4=18,a1+0=0x92600000,0x92605bc4=0x92610000,0x92600080=0x92620000,a1+0x208=1,0x92620104=0,0x92610040=0x40400000,0x92610048=0x00000000,0x92600034=0x00000000,0x9260003c=0x00000000,0x9260036c=0x3eaf1aa0,0x803D5278=0x3a03126f,a1+0x20c=0x3c23d70a,0x80405788=0x92630000,0x9263014c=0,0x80404EDC=0x92640000,a1+0xe8=0,a1+0x11c=0x92650000,0x92650280=14,0x926064dc=0
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802ABEEC=0x100,fn_802B0008=30,fn_802AFE64=30 PPC_POKE=a1+0xf4=18,a1+0=0x92600000,0x92605bc4=0x92610000,0x92600080=0x92620000,a1+0x208=0,0x92620104=0,0x92610040=0x00000000,0x92610048=0x00000000,0x92600034=0x00000000,0x9260003c=0x00000000,0x9260036c=0x3f800000,0x803D5278=0x3c888889,a1+0x20c=0x3f800000,0x80405788=0x92630000,0x9263014c=0,0x80404EDC=0x92640000,a1+0xe8=0,a1+0x11c=0x92650000,0x92650280=0,0x926064dc=0
@@ -172,3 +38,121 @@ extern "C" void fn_80147944(char* s)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802ABEEC=0xd01,fn_802B0008=30,fn_802AFE64=60 PPC_POKE=a1+0xf4=22,a1+0=0x92600000,0x92605bc4=0x92610000,0x92600080=0x92620000,a1+0x208=0,0x92620104=0x2000,0x92610040=0x00000000,0x92610048=0xbf800000,0x92600034=0x00000000,0x9260003c=0x00000000,0x9260036c=0xc0000000,0x803D5278=0x3c888889,a1+0x20c=0x3c23d70a,0x80405788=0x92630000,0x9263014c=0,0x80404EDC=0x92640000,a1+0xe8=0x0d000000,a1+0x11c=0x92650000,0x92650280=14,0x926064dc=0
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802ABEEC=0x100,fn_802B0008=30,fn_802AFE64=60 PPC_POKE=a1+0xf4=1,a1+0=0x92600000,0x92605bc4=0x92610000,0x92600080=0x92620000,a1+0x208=0,0x92620104=0,0x92610040=0x00000000,0x92610048=0x40800000,0x92600034=0x00000000,0x9260003c=0x00000000,0x9260036c=0xc0000000,0x803D5278=0x3c888889,a1+0x20c=0x3c23d70a,0x80405788=0x92630000,0x9263014c=1,0x80404EDC=0x92640000,a1+0xe8=0,a1+0x11c=0x92650000,0x92650280=14,0x926064dc=0
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802ABEEC=0xd00,fn_802B0008=5,fn_802AFE64=60 PPC_POKE=a1+0xf4=2,a1+0=0x92600000,0x92605bc4=0x92610000,0x92600080=0x92620000,a1+0x208=0,0x92620104=0,0x92610040=0x40400000,0x92610048=0x40800000,0x92600034=0x00000000,0x9260003c=0x00000000,0x9260036c=0x3eaf1aa0,0x803D5278=0x3c888889,a1+0x20c=0x00000000,0x80405788=0x92630000,0x9263014c=1,0x80404EDC=0x92640000,a1+0xe8=0,a1+0x11c=0x92650000,0x92650280=2,0x926064dc=0x92660000
+#include "port/types.h"
+#include "math/vec.h"
+extern "C" {
+extern const F32 lbl_80406F68, lbl_80406F6C, lbl_80406F88;   // pi, 2 pi, pi / 180
+extern struct Clock { F32 dt; char p4[28]; } lbl_803D5278;   // frame time
+extern char lbl_803D5340[];              // message hub
+void fn_801CA6EC(char*, int, void*, void*, void*);
+unsigned fn_802B0008(char*);             // current animation frame
+unsigned fn_802AFE64(int);               // frame count
+int fn_802ABEEC(char*, int);             // current animation id
+float fn_8018C24C(float, float);         // atan2f
+void fn_8003BA4C(char*);
+}
+static inline float WrapPi(float a)
+{
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    return a;
+}
+static inline float Atan2(float x, float z)
+{
+    if (z == 0.0f) {
+        if (x == 0.0f) return 0.0f;
+        if (x > 0.0f) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(x, z);
+}
+static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
+static inline float Min(float a, float b) { if (a > b) a = b; return a; }
+static inline float Fabs(float x) { return __builtin_fabsf(x); }
+struct Model { char p0[0x104]; U32 events; char p108[0xc]; S32 anim; };
+struct Camera { char p0[0x40]; Vec3f pos; };
+struct Target { char p0[0x280]; S32 kind; };
+struct Player {
+    char p0[0x34];
+    Vec3f pos;
+    char p40[0x40];
+    GP(Model) model;
+    char p84[0x36c - 0x84];
+    F32 yaw;
+    char p370[0x5bc4 - 0x370];
+    GP(Camera) cam;
+    char p5bc8[0x64dc - 0x5bc8];
+    GP(char) held;
+    char* Held() { return held ? held + 0x194 : 0; }
+};
+struct State {
+    GP(Player) o;
+    char p4[0xe4];
+    S16 anim;
+    char pea[0xa];
+    S32 state, on;
+    char pfc[0x20];
+    GP(Target) target;
+    char p120[0xe8];
+    S32 sent;
+    F32 timer;
+};
+struct Session { char p0[0x54a0]; GP(char) hud; };
+struct Menu { char p0[0x14c]; S32 open; int IsOpen() { return open != 0; } };
+extern "C" GP(Session) lbl_80404EDC;
+extern "C" GP(Menu) lbl_80405788;
+// Scripted player state: per-frame part (enter function: fn_80146D88). Sub-state 18 (costume change) turns the player
+// to 20 degrees off the camera and reports the animation event; 7 reports the animation progress as an angle; 22
+// waits out a timer. When the animation started on entry has ended, the state is released.
+extern "C" void fn_80147944(State* s)
+{
+    switch (s->state) {
+    case 18:
+        if (!s->sent) {
+            float want = Yaw(s->o->cam->pos - s->o->pos) - lbl_80406F88 * 20.0f;
+            float d = Fabs(WrapPi(s->o->yaw - want));
+            if (d > 0.01f) s->o->yaw += Min(lbl_80406F6C * lbl_803D5278.dt, d);
+        }
+        if (s->o->model->events & 0x2000) {
+            fn_801CA6EC(lbl_803D5340, 0x8011a, 0, 0, 0);
+            s->o->model->events &= ~0x2000;
+            s->sent = 1;
+        }
+        break;
+    case 7: {
+        unsigned cur = fn_802B0008((char*)(Model*)s->o->model + 0x108);
+        float a = WrapPi((float)cur / (float)fn_802AFE64(s->o->model->anim) * lbl_80406F6C);
+        PORT_TEMP0(S32, ang);
+        ang = (int)(a * 1000.0f);
+        fn_801CA6EC(lbl_803D5340, 0x20011, &ang, s, s->o->Held());
+        break;
+    }
+    case 22:
+        s->timer -= lbl_803D5278.dt;
+        if (s->timer <= 0.0f) {
+            s->timer = 0.0f;
+            if (!lbl_80405788->IsOpen()) {
+                s->on = 0;
+                fn_801CA6EC(lbl_803D5340, 0x8015b, 0, 0, 0);
+                fn_8003BA4C(lbl_80404EDC->hud);
+            }
+        }
+        break;
+    case 1: case 2: case 3: case 4: case 5: case 6: case 8: case 9: case 10: case 11: case 12: case 13:
+    case 15: case 16: case 17: case 19: case 20: case 21:
+        break;
+    }
+    if (s->anim && (S16)fn_802ABEEC((char*)(Model*)s->o->model, 0) != s->anim) {
+        switch (s->state) {
+        case 1: case 2:
+            if (s->target->kind == 2) fn_801CA6EC(lbl_803D5340, 0x800eb, 0, 0, 0);
+            else if (s->target->kind == 14) fn_801CA6EC(lbl_803D5340, 0x800ec, 0, 0, 0);
+            break;
+        case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13:
+        case 15: case 16: case 17: case 18: case 19: case 20: case 21: case 22:
+            break;
+        }
+        s->on = 0;
+    }
+}

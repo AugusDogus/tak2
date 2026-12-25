@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=2 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_RANDDATA=1
@@ -75,159 +74,108 @@
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,a2=0x92600000 PPC_RET=fn_802005CC=0,fn_80200618=-1,fn_801444E0=1,fn_801C0D14=1 PPC_POKE=0x92500000=0x92700000,0x92600610=1,0x92600414=10,0x92700040=0x3f800000,0x92700044=0x00000000,0x92700048=0x00000000,0x9270004c=0x00000000,0x92700050=0x3f800000,0x92700054=0x00000000,0x92700058=0x00000000,0x9270005c=0x00000000,0x92700060=0x3f800000,0x92700034=0x3f800000,0x92700038=0x40000000,0x9270003c=0x40400000,0x925000ac=0x92600000,0x925000c4=2,0x925000b4=0x38d1b717,0x925000bc=0x3f000000,0x92500018=0x3f800000,0x92500014=0x3f800000,0x925000cc=0x3f800000,0x925000b8=0x3f000000,0x925000d8=0x3f000000,0x803D5280=0x3f800000
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,a2=0x92600000 PPC_RET=fn_802005CC=0,fn_80200618=-1,fn_801444E0=1,fn_801C0D14=1 PPC_POKE=0x92500000=0x92700000,0x92600610=1,0x92600414=10,0x92700040=0x3f800000,0x92700044=0x00000000,0x92700048=0x00000000,0x9270004c=0x00000000,0x92700050=0x3f800000,0x92700054=0x00000000,0x92700058=0x00000000,0x9270005c=0x00000000,0x92700060=0x3f800000,0x92700034=0x3f800000,0x92700038=0x40000000,0x9270003c=0x40400000,0x925000ac=0x92600000,0x925000c4=2,0x925000b4=0x00000000,0x925000bc=0x3f000000,0x92500018=0x3f800000,0x92500014=0x3f800000,0x925000cc=0x3f800000,0x925000b8=0x3f000000,0x925000d8=0x3f000000,0x803D5280=0x3f800000
 // ppcdiff-plain: off random inputs alias self, its body and the target; the steered runs cover the paths
-#define F(T, p, off) PORT_F(T, p, off)
+// frames pay the rope out (+0xb4 length shrinking with +0x18), re-project the two anchor points into the world and re-attach.
+#include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+struct Owner { char p0[0x34]; Vec3f pos; Mtx33 rot; Vec3f vel; };
+struct Path { char p0[0x414]; S32 n; char p418[0x1f8]; S32 on; int Count() { return n; } };
+struct Follower {
+    GP(Owner) o; char p4[4]; Vec3f probe; F32 radius, speed; Vec3f front; char p28[4]; Vec3f back; char p38[0x74];
+    GP(Path) path; S32 state; F32 dist, ratio, time; S32 seg, wait, sound; Vec3f toFront, toBack;
+};
 extern "C" {
-extern float lbl_80363184[], lbl_80363188[];
-extern F32 lbl_803D5280;
-extern char lbl_80363158[];
-int fn_802005CC(char*, F32*, F32*, F32*, float);   // in a2=3 out a3=3 out a4=3
-void fn_80200640(char*);
-int fn_80200618(char*, F32*, int);                     // in a2=3
-void fn_8020069C(char*);
-int fn_801444E0(char*, char*);
+extern F32 lbl_803D5280[];               // clock
+int fn_802005CC(Path*, Vec3f*, Vec3f*, F32*, float);   // in a2=3 out a3=3 out a4=3
+void fn_80200640(Path*);
+int fn_80200618(Path*, Vec3f*, int);                   // in a2=3
+void fn_8020069C(Path*);
+int fn_801444E0(Follower*, Path*);
 int fn_801C0D14(int);
 void fn_801C0E70(S32*);
-void fn_801C0A78(const char*, F32*, F32*, S32*);
+int fn_801C0A78(const char*, Vec3f*, Vec3f*, S32*);
+}
+// Into the frame of M (its rows are the axes).
+static inline Vec3f Rows(const Vec3f& v, const Mtx33& M)
+{
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+static inline void Creak(Follower* s)
+{
+    if (!fn_801C0D14(s->sound)) {
+        S32* h = &s->sound;
+        fn_801C0E70(h);
+        fn_801C0A78("rope_creaks", &s->o->pos, &s->o->vel, h);
+    }
 }
 // Attach a rope / tether from the body to a target segment list: first contact finds the attach index and the local offsets, later
 // frames pay the rope out (+0xb4 length shrinking with +0x18), re-project the two anchor points into the world and re-attach.
-static inline Vec3f MulColM(const F32* M, const Vec3f& d) {
-    float t = d.y * M[1];
-    t = d.x * M[0] + t;
-    float x = d.z * M[2] + t;
-    float u = d.y * M[4];
-    u = d.x * M[3] + u;
-    float y = d.z * M[5] + u;
-    float v = d.y * M[7];
-    v = d.x * M[6] + v;
-    float z = d.z * M[8] + v;
-    return Vec3f(x, y, z);
-}
-static inline Vec3f MulRowM(const Vec3f& v, const F32* M) {
-    float x = v.y * M[3];
-    x = v.x * M[0] + x;
-    x = v.z * M[6] + x;
-    float y = v.y * M[4];
-    y = v.x * M[1] + y;
-    y = v.z * M[7] + y;
-    float z = v.y * M[5];
-    z = v.x * M[2] + z;
-    z = v.z * M[8] + z;
-    return Vec3f(x, y, z);
-}
-static inline void Effect(char* self) {
-    if (fn_801C0D14(F(int, self, 0xc8)) == 0) {
-        S32* h = (S32*)(self + 0xc8);
-        fn_801C0E70(h);
-        char* body = F(char*, self, 0);
-        fn_801C0A78(lbl_80363158, (F32*)(body + 0x34), (F32*)(body + 0x64), h);
-    }
-}
-static inline void Release(char* self) {
-    fn_8020069C(F(char*, self, 0xac));
-    F(int, self, 0xb0) = 0;
-    F(int, self, 0xac) = 0;
-}
-
-extern "C" int fn_80143D50(char* self, char* tgt) {
-    if (F(int, tgt, 0x610) == 0) return 0;
-    char* body = F(char*, self, 0);
-    F32* M = (F32*)(body + 0x40);
-    if (tgt != F(char*, self, 0xac)) {
-        Vec3f w = MulRowM(F(Vec3f, self, 8), M);
-        PORT_TEMP(Vec3f, P)(w.x + F(float, body, 0x34), w.y + F(float, body, 0x38), w.z + F(float, body, 0x3c));   // passed to guest code
-        PORT_TEMP0(Vec3f, hit);
-        PORT_TEMP0(Vec3f, aux);
-        int idx = fn_802005CC(tgt, &P.x, &hit.x, &aux.x, F(float, self, 0x14));
-        if (idx <= 0) return 0;
-        if (!(idx < F(int, tgt, 0x414) - 1)) return 0;
-        F(int, self, 0xc0) = idx;
-        F(char*, self, 0xac) = tgt;
-        Vec3f rel(hit.x - F(float, body, 0x34), hit.y - F(float, body, 0x38), hit.z - F(float, body, 0x3c));
-        Vec3f loc = MulColM(M, rel);
-        Vec3f d1(loc.x - F(float, self, 0x1c), loc.y - F(float, self, 0x20), loc.z - F(float, self, 0x24));
-        F(Vec3f, self, 0xcc) = d1;
-        PORT_TEMP0(Vec3f, sq);
-        sq.x = F(float, self, 0xcc) * F(float, self, 0xcc);
-        sq.y = F(float, self, 0xd0) * F(float, self, 0xd0);
-        sq.z = F(float, self, 0xd4) * F(float, self, 0xd4);
-        float len = fn_8018CF54((sq.x + sq.y) + sq.z);
-        F(float, self, 0xb4) = len;
-        if (IsZero(len, lbl_80363184[0])) {
-            F(float, self, 0xcc) = lbl_80363188[0];
-            F(float, self, 0xd0) = lbl_80363188[0];
-            F(float, self, 0xd4) = lbl_80363184[0];
+extern "C" int fn_80143D50(Follower* s, Path* path)
+{
+    if (path->on) {
+        if (path != s->path) {
+            Vec3f p = s->probe * s->o->rot + s->o->pos;
+            Vec3f hit;
+            F32 frac;
+            int i = fn_802005CC(path, &p, &hit, &frac, s->radius);
+            if (i > 0 && i < path->Count() - 1) {
+                s->seg = i;
+                s->path = path;
+                Vec3f loc = Rows(hit - s->o->pos, s->o->rot);
+                s->toFront = loc - s->front;
+                s->dist = s->toFront.Length();
+                if (IsZero(s->dist, 1.0f)) s->toFront.Set(0.0f, 0.0f, 1.0f);
+                else s->toFront *= 1.0f / s->dist;
+                s->toBack = loc - s->back;
+                float l = s->toBack.Length();
+                if (IsZero(l, 1.0f)) s->toBack = s->toFront;
+                else s->toBack *= 1.0f / l;
+                if (IsZero(s->dist, l)) s->ratio = 1.0f;
+                else s->ratio = l / s->dist;
+                s->state = 2;
+                s->time = lbl_803D5280[0];
+                s->wait = 0;
+                fn_80200640(s->path);
+                Creak(s);
+                return 1;
+            }
         } else {
-            float inv = lbl_80363184[0] / F(float, self, 0xb4);
-            PORT_TEMP0(Vec3f, nv);
-            nv.x = F(float, self, 0xcc) * inv; nv.z = F(float, self, 0xd4) * inv; nv.y = F(float, self, 0xd0) * inv;
-            F(Vec3f, self, 0xcc) = nv;
-        }
-        Vec3f d2(loc.x - F(float, self, 0x2c), loc.y - F(float, self, 0x30), loc.z - F(float, self, 0x34));
-        F(Vec3f, self, 0xd8) = d2;
-        PORT_TEMP0(Vec3f, sq2);
-        sq2.x = F(float, self, 0xd8) * F(float, self, 0xd8);
-        sq2.z = F(float, self, 0xe0) * F(float, self, 0xe0);
-        sq2.y = F(float, self, 0xdc) * F(float, self, 0xdc);
-        float len2 = fn_8018CF54((sq2.x + sq2.y) + sq2.z);
-        if (IsZero(len2, lbl_80363184[0])) {
-            F(Vec3f, self, 0xd8) = F(Vec3f, self, 0xcc);
-        } else {
-            float inv = lbl_80363184[0] / len2;
-            PORT_TEMP0(Vec3f, nv);
-            nv.x = F(float, self, 0xd8) * inv; nv.z = F(float, self, 0xe0) * inv; nv.y = F(float, self, 0xdc) * inv;
-            F(Vec3f, self, 0xd8) = nv;
-        }
-        F(float, self, 0xb8) = IsZero(F(float, self, 0xb4), len2) ? lbl_80363184[0] : len2 / F(float, self, 0xb4);
-        F(int, self, 0xb0) = 2;
-        F(float, self, 0xbc) = lbl_803D5280;
-        F(int, self, 0xc4) = 0;
-        fn_80200640(F(char*, self, 0xac));
-        Effect(self);
-        return 1;
-    }
-    if (F(int, self, 0xc4) == 0) {
-        float t = lbl_803D5280 - F(float, self, 0xbc);
-        float l = F(float, self, 0xb4) - F(float, self, 0x18) * t;
-        F(float, self, 0xbc) = lbl_803D5280;
-        F(float, self, 0xb4) = l;
-        if (!OGt(l, lbl_80363188[0])) {
-            F(float, self, 0xb4) = lbl_80363188[0];
-            F(int, self, 0xc4) = 2;
+            if (s->wait == 0) {
+                float now = lbl_803D5280[0];
+                s->dist -= s->speed * (now - s->time);
+                s->time = now;
+                if (!(s->dist > 0.0f)) {
+                    s->dist = 0.0f;
+                    s->wait = 2;
+                }
+            }
+            {
+                Path* at = s->path;
+                Vec3f p = (s->front + s->toFront * s->dist) * s->o->rot + s->o->pos;
+                s->seg = fn_80200618(at, &p, s->seg);
+            }
+            if (s->seg >= 0) {
+                {
+                    Path* at = s->path;
+                    Vec3f p = (s->back + s->toBack * (s->ratio * s->dist)) * s->o->rot + s->o->pos;
+                    fn_80200618(at, &p, s->seg);
+                }
+                if (s->wait == 0 || --s->wait != 0) {
+                    s->state = 2;
+                    return 1;
+                }
+                if (fn_801444E0(s, s->path)) {
+                    s->path = 0;
+                    s->state = 0;
+                    Creak(s);
+                    return 1;
+                }
+            }
+            fn_8020069C(s->path);
+            s->path = 0;
+            s->state = 0;
         }
     }
-    {
-        float s = F(float, self, 0xb4);
-        PORT_TEMP0(Vec3f, v);
-        v.z = F(float, self, 0xd4) * s; v.y = F(float, self, 0xd0) * s; v.x = F(float, self, 0xcc) * s;
-        Vec3f L(F(float, self, 0x1c) + v.x, F(float, self, 0x20) + v.y, F(float, self, 0x24) + v.z);
-        Vec3f w = MulRowM(L, M);
-        PORT_TEMP0(Vec3f, P);
-        P.x = w.x + F(float, body, 0x34); P.z = w.z + F(float, body, 0x3c); P.y = w.y + F(float, body, 0x38);
-        int idx = fn_80200618(F(char*, self, 0xac), &P.x, F(int, self, 0xc0));
-        F(int, self, 0xc0) = idx;
-        if (idx < 0) { Release(self); return 0; }
-        float s2 = F(float, self, 0xb8) * F(float, self, 0xb4);
-        PORT_TEMP0(Vec3f, v2);
-        v2.z = F(float, self, 0xe0) * s2; v2.y = F(float, self, 0xdc) * s2; v2.x = F(float, self, 0xd8) * s2;
-        Vec3f L2(F(float, self, 0x2c) + v2.x, F(float, self, 0x30) + v2.y, F(float, self, 0x34) + v2.z);
-        Vec3f w2 = MulRowM(L2, M);
-        PORT_TEMP0(Vec3f, Q);
-        Q.x = w2.x + F(float, body, 0x34); Q.y = w2.y + F(float, body, 0x38); Q.z = w2.z + F(float, body, 0x3c);
-        fn_80200618(F(char*, self, 0xac), &Q.x, idx);
-    }
-    if (F(int, self, 0xc4) != 0) {
-        int c = F(int, self, 0xc4) - 1;
-        F(int, self, 0xc4) = c;
-        if (c != 0) { F(int, self, 0xb0) = 2; return 1; }
-        if (fn_801444E0(self, F(char*, self, 0xac)) == 0) { Release(self); return 0; }
-        F(int, self, 0xb0) = 0;
-        F(int, self, 0xac) = 0;
-        Effect(self);
-        return 1;
-    }
-    F(int, self, 0xb0) = 2;
-    return 1;
+    return 0;
 }

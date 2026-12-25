@@ -1,117 +1,3 @@
-#include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/fcmp.h"
-#include "game/vtab.h"
-extern "C" {
-extern const F32 lbl_80406F68;           // pi
-extern const F32 lbl_80406F6C;           // 2 pi
-int fn_80119DC0(float, float);           // stick centred
-float fn_80119DF0(float, float);         // stick angle
-float fn_80119E68(float, float);         // stick magnitude
-float fn_800FA5F0(void*);                // camera mode's own heading
-void fn_8014BCF0(char*);
-float fn_8018C24C(float, float);         // atan2
-}
-struct Mode0C { char pad[0xc]; VS4(a) virtual int Kind(); };
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-static inline float W(float a)
-{
-    if (OGt(a, 1000.0f) || !OGe(a, -1000.0f))
-        a = 0.0f;
-    float pi = lbl_80406F68;
-    if (!OGe(a, -pi)) {
-        do {
-            a += lbl_80406F6C;
-        } while (OLt(a, -pi));
-    }
-    if (!OLe(a, pi)) {
-        do {
-            a -= lbl_80406F6C;
-        } while (OGt(a, pi));
-    }
-    return a;
-}
-static inline float Atan2(float x, float z)
-{
-    if (z == 0.0f) {
-        if (x == 0.0f)
-            return 0.0f;
-        if (OLe(x, 0.0f))
-            return -lbl_80406F68 * 0.5f;
-        return lbl_80406F68 * 0.5f;
-    }
-    return fn_8018C24C(x, z);
-}
-// Player state stick handling (sx, sy): by the camera mode (kind of pl+0x5bc4's mode object), the stick becomes
-// either a world heading (state machine +0x568 = 1, +0x564 = heading: camera-relative for kinds 1 / 6 / 9 / 20, the
-// mode's own heading for kind 10) or a turn rate (+0x568 = 0, +0x564 = -sx * rate; kind 13 and all others, the latter
-// with full forward drive sy). Drive = stick magnitude past the dead zone (s+0x18c), scaled into the wanted velocity
-// (+0x570, z only) and s+0x240; fn_8014BCF0 when the drive leaves the current gait's band (s+0x24c..+0x250).
-extern "C" void fn_8014B714(char* s, float sx, float sy)
-{
-    char* cam = F(GP(char), F(GP(char), s, 0), 0x5bc4);
-    S32 kind = 0;
-    if (!fn_80119DC0(sx, sy) && cam != 0) {
-        Mode0C* m = F(GP(Mode0C), cam, 0x80);
-        kind = m == 0 ? 0 : m->Kind();
-    }
-    float drive;
-    if (F(S32, s, 0x104) != 0) {
-        char* sm = F(GP(char), s, 0xf0);
-        F(S32, sm, 0x568) = 0;
-        drive = 0.0f;
-        F(F32, sm, 0x564) = 0.0f;
-    } else if (kind == 1 || kind == 6 || kind == 9 || kind == 0x14 || kind == 10 || kind == 13) {
-        if (kind == 13) {
-            if (!OGe(Fabs(sx), 0.0001f))
-                sx = 0.0f;
-            char* sm = F(GP(char), s, 0xf0);
-            float rate = F(F32, F(GP(char), sm, 0xc), 0);
-            F(S32, sm, 0x568) = 0;
-            F(F32, sm, 0x564) = -sx * rate;
-        } else {
-            float h;
-            if (kind == 10)
-                h = fn_800FA5F0(F(GP(void), cam, 0x80));
-            else
-                h = Atan2(-F(F32, cam, 0x64), -F(F32, cam, 0x6c));
-            h = W(h + fn_80119DF0(sx, sy));
-            char* sm = F(GP(char), s, 0xf0);
-            F(S32, sm, 0x568) = 1;
-            F(F32, sm, 0x564) = h;
-        }
-        float mag = fn_80119E68(sx, sy);
-        float dead = F(F32, F(GP(char), s, 0x18c), 0);
-        if (!OGe(mag, dead))
-            drive = 0.0f;
-        else
-            drive = (mag - dead) / (1.0f - dead);
-    } else {
-        if (!OGe(Fabs(sx), 0.0001f))
-            sx = 0.0f;
-        char* sm = F(GP(char), s, 0xf0);
-        drive = sy;
-        float rate = F(F32, F(GP(char), sm, 0xc), 0);
-        F(S32, sm, 0x568) = 0;
-        F(F32, sm, 0x564) = -sx * rate;
-    }
-    char* sm = F(GP(char), s, 0xf0);
-    F(F32, sm, 0x570) = 0.0f;
-    F(F32, sm, 0x578) = drive * F(F32, s, 0x22c);
-    F(F32, sm, 0x574) = 0.0f;
-    float v = drive * F(F32, F(GP(char), s, 0x18c), 4);
-    F(F32, s, 0x240) = v;
-    if (F(S32, s, 0x23c) != 1) {
-        if (OLe(F(F32, s, 0x248), 0.0f) || OLt(v, F(F32, s, 0x24c)) || !OLe(v, F(F32, s, 0x250)))
-            fn_8014BCF0(s);
-    }
-}
 // ppcdiff-run: PPC_VRET=1 PPC_RET=fn_80119DC0=0 PPC_RETF=fn_80119E68=0.6 PPC_ARGS=a1=0x92500000,f1=0.00001,f2=0.8 PPC_POKE=a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0x92620000,a1+0xf0=0x92630000,0x9263000c=0x92640000,0x92640000=0x40400000,a1+0x18c=0x92650000,0x92650000=0x3e99999a,0x92650004=0x40c00000,a1+0x104=0,a1+0x22c=0x40a00000,a1+0x23c=0,a1+0x248=0x00000000,a1+0x24c=0x40000000,a1+0x250=0x41200000,0x92610064=0x00000000,0x9261006c=0x00000000
 // ppcdiff-run: PPC_VRET=6 PPC_RET=fn_80119DC0=0 PPC_RETF=fn_80119E68=1.0 PPC_ARGS=a1=0x92500000,f1=0.5,f2=-0.3 PPC_POKE=a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0x92620000,a1+0xf0=0x92630000,0x9263000c=0x92640000,0x92640000=0x40400000,a1+0x18c=0x92650000,0x92650000=0x3e99999a,0x92650004=0x40c00000,a1+0x104=0,a1+0x22c=0x40a00000,a1+0x23c=1,a1+0x248=0x3f800000,a1+0x24c=0x40000000,a1+0x250=0x41200000,0x92610064=0xbeed5e6c,0x9261006c=0x00000000
 // ppcdiff-run: PPC_VRET=9 PPC_RET=fn_80119DC0=0 PPC_RETF=fn_80119E68=0.1 PPC_ARGS=a1=0x92500000,f1=0.00001,f2=0.8 PPC_POKE=a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0x92620000,a1+0xf0=0x92630000,0x9263000c=0x92640000,0x92640000=0x40400000,a1+0x18c=0x92650000,0x92650000=0x3e99999a,0x92650004=0x40c00000,a1+0x104=0,a1+0x22c=0x40a00000,a1+0x23c=0,a1+0x248=0x3f800000,a1+0x24c=0x40000000,a1+0x250=0x40400000,0x92610064=0x00000000,0x9261006c=0xbe58537b
@@ -152,3 +38,107 @@ extern "C" void fn_8014B714(char* s, float sx, float sy)
 // ppcdiff-run: PPC_VRET=2 PPC_RET=fn_80119DC0=0 PPC_RETF=fn_80119E68=1.0 PPC_ARGS=a1=0x92500000,f1=0.00001,f2=0.8 PPC_POKE=a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0,a1+0xf0=0x92630000,0x9263000c=0x92640000,0x92640000=0x40400000,a1+0x18c=0x92650000,0x92650000=0x3e99999a,0x92650004=0x40c00000,a1+0x104=0,a1+0x22c=0x40a00000,a1+0x23c=0,a1+0x248=0x00000000,a1+0x24c=0x00000000,a1+0x250=0x40400000,0x92610064=0x3f06b8e1,0x9261006c=0x00000000
 // ppcdiff-run: PPC_VRET=5 PPC_RET=fn_80119DC0=0 PPC_RETF=fn_80119E68=0.1 PPC_ARGS=a1=0x92500000,f1=0.5,f2=-0.3 PPC_POKE=a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0x92620000,a1+0xf0=0x92630000,0x9263000c=0x92640000,0x92640000=0x40400000,a1+0x18c=0x92650000,0x92650000=0x3e99999a,0x92650004=0x40c00000,a1+0x104=0,a1+0x22c=0x40a00000,a1+0x23c=0,a1+0x248=0x3f800000,a1+0x24c=0x00000000,a1+0x250=0x41200000,0x92610064=0x00000000,0x9261006c=0x00000000
 // ppcdiff-run: PPC_VRET=11 PPC_RET=fn_80119DC0=0 PPC_RETF=fn_80119E68=0.1 PPC_ARGS=a1=0x92500000,f1=0.5,f2=0.8 PPC_POKE=a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0x92620000,a1+0xf0=0x92630000,0x9263000c=0x92640000,0x92640000=0x40400000,a1+0x18c=0x92650000,0x92650000=0x3e99999a,0x92650004=0x40c00000,a1+0x104=0,a1+0x22c=0x40a00000,a1+0x23c=0,a1+0x248=0x3f800000,a1+0x24c=0x00000000,a1+0x250=0x41200000,0x92610064=0xbeff6bcc,0x9261006c=0x3df7488f
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct CamMode { char pad[0xc]; VS4(a) virtual int Kind(); };
+struct Camera {
+    char p0[0x64];
+    Vec3f fwd;                           // +0x64
+    char p70[0x10];
+    GP(CamMode) mode;                    // +0x80
+    int Kind() { int k; if (!mode) k = 0; else k = mode->Kind(); return k; }
+};
+struct Player { char p0[0x5bc4]; GP(Camera) cam; };
+struct Tuning { F32 dead, top; };
+struct Rates { F32 turn; };
+struct Steer {
+    char p0[0xc];
+    GP(Rates) rates;                     // +0xc
+    char p10[0x554];
+    F32 value;                           // +0x564
+    S32 mode;                            // +0x568
+    char p56c[4];
+    Vec3f want;                          // +0x570
+    void SetHeading(float h) { value = h; mode = 1; }
+    void SetTurn(float t) { mode = 0; value = t; }
+    void Turn(float x) { SetTurn(-x * rates->turn); }
+    void Stop() { value = 0.0f; mode = 0; }
+};
+struct Meter {
+    GP(Player) pl;
+    char p4[0xec];
+    GP(Steer) steer;                     // +0xf0
+    char pf4[0x10];
+    S32 locked;                          // +0x104
+    char p108[0x84];
+    GP(Tuning) tune;                     // +0x18c
+    char p190[0x9c];
+    F32 speed;                           // +0x22c
+    char p230[0xc];
+    S32 mode;                            // +0x23c
+    F32 cur, target, rate, lo, hi;
+};
+extern "C" {
+extern F32 lbl_80406F68;                 // pi
+extern F32 lbl_80406F6C;                 // 2 pi
+int fn_80119DC0(float, float);           // stick centred
+float fn_80119DF0(float, float);         // stick angle
+float fn_80119E68(float, float);         // stick magnitude
+float fn_800FA5F0(CamMode*);             // camera mode's own heading
+void fn_8014BCF0(Meter*);
+float fn_8018C24C(float, float);         // atan2f
+}
+static inline float WrapPi(float a)
+{
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    return a;
+}
+static inline float Atan2(float x, float z)
+{
+    if (z == 0.0f) {
+        if (x == 0.0f) return 0.0f;
+        if (x > 0.0f) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(x, z);
+}
+// Player state stick handling (sx, sy): by the camera mode (kind of pl+0x5bc4's mode object), the stick becomes
+// either a world heading (state machine +0x568 = 1, +0x564 = heading: camera-relative for kinds 1 / 6 / 9 / 20, the
+// mode's own heading for kind 10) or a turn rate (+0x568 = 0, +0x564 = -sx * rate; kind 13 and all others, the latter
+// with full forward drive sy). Drive = stick magnitude past the dead zone (s+0x18c), scaled into the wanted velocity
+// (+0x570, z only) and s+0x240; fn_8014BCF0 when the drive leaves the current gait's band (s+0x24c..+0x250).
+extern "C" void fn_8014B714(Meter* s, float sx, float sy)
+{
+    Camera* cam = s->pl->cam;
+    int kind = 0;
+    if (!fn_80119DC0(sx, sy) && cam) kind = cam->Kind();
+    float drive;
+    if (s->locked) {
+        s->steer->Stop();
+        drive = 0.0f;
+    } else if (kind == 1 || kind == 6 || kind == 9 || kind == 10 || kind == 0x14 || kind == 13) {
+        if (kind != 10 && kind != 13) {
+            float h = Atan2(-cam->fwd.x, -cam->fwd.z);
+            s->steer->SetHeading(WrapPi(h + fn_80119DF0(sx, sy)));
+        } else if (kind == 13) {
+            if (__builtin_fabsf(sx) < 0.0001f) sx = 0.0f;
+            s->steer->Turn(sx);
+        } else {
+            float h = fn_800FA5F0(cam->mode);
+            s->steer->SetHeading(WrapPi(h + fn_80119DF0(sx, sy)));
+        }
+        float mag = fn_80119E68(sx, sy);
+        if (mag < s->tune->dead) drive = 0.0f;
+        else drive = (mag - s->tune->dead) / (1.0f - s->tune->dead);
+    } else {
+        if (__builtin_fabsf(sx) < 0.0001f) sx = 0.0f;
+        s->steer->Turn(sx);
+        drive = sy;
+    }
+    s->steer->want.Set(0.0f, 0.0f, drive * s->speed);
+    s->cur = drive * s->tune->top;
+    if (s->mode != 1 && (s->rate <= 0.0f || s->cur < s->lo || s->cur > s->hi)) fn_8014BCF0(s);
+}

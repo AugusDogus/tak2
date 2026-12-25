@@ -1,122 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const F32 lbl_80406F70;           // pi/2
-extern const F32 lbl_80406F74;           // pi/4
-// linear solve (LU with pivoting), result left in b
-int fn_801B7434(float* a, float* b, int* perm, float* vv, int n, float tiny);   // in a1=16 a2=4 a3=4 a4=4 out a2=4 ign a3=0 a3=1 a3=2 a3=3 a4=0 a4=1 a4=2 a4=3
-}
-static inline unsigned Exp(float f) { return (*(unsigned*)&f >> 23) & 0xff; }
-static inline bool Tiny(float a, float b)
-{
-    unsigned e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Same curve validation as fn_8017B8B4 (fan updraft flight) for another flight state (fields 0x10 lower, no +0x13c default): validate the
-// two user-set response curves and, when they are well formed, fit and latch their
-// polynomial coefficients. Curve 1 (+0x148.., angle c up to pi/2): a quadratic pair at +0x180. Curve 2 (+0x154..): a
-// cubic through three conditions solved as a 4x4 system, coefficients at +0x190. Rejected input reverts to the last
-// accepted values (+0x164.., +0x170..).
-extern "C" void fn_8011EBC8(char* o)
-{
-    if (!OGe(F(F32, o, 0x148), 0.0f))
-        F(F32, o, 0x148) = 0.0f;
-    if (!OLe(F(F32, o, 0x14c), 0.0f))
-        F(F32, o, 0x14c) = 0.0f;
-    if (!OGe(F(F32, o, 0x150), 0.0f))
-        F(F32, o, 0x150) = 0.0f;
-    float T = lbl_80406F70;
-    if (!OLe(F(F32, o, 0x150), T))
-        F(F32, o, 0x150) = T;
-    {
-        float c = F(F32, o, 0x150), a = F(F32, o, 0x148), b = F(F32, o, 0x14c);
-        float T2 = T * T;
-        float T3 = T2 * T;
-        float den = T2 * c * c * (c - T);
-        float m = (a - b) * c * c;
-        float n1 = m - T2 * a;
-        float n2 = T3 * a - Mulf(m, c);
-        if (!Tiny(den, n1) && !Tiny(den, n2)) {
-            float q2 = n2 / den, q1 = n1 / den;
-            if (!OGt(q2, 0.0f) && !OGt(q2, lbl_80406F74 * (q1 * -3.0f))) {
-                float sa = F(F32, o, 0x148), sb = F(F32, o, 0x14c), sc = F(F32, o, 0x150);
-                F(F32, o, 0x180) = q1;
-                F(F32, o, 0x184) = q2;
-                F(F32, o, 0x164) = sa;
-                F(F32, o, 0x168) = sb;
-                F(F32, o, 0x16c) = sc;
-                F(F32, o, 0x188) = sa;
-            }
-        }
-    }
-    {
-        float a = F(F32, o, 0x164), b = F(F32, o, 0x168), c = F(F32, o, 0x16c);
-        F(F32, o, 0x148) = a;
-        F(F32, o, 0x14c) = b;
-        F(F32, o, 0x150) = c;
-    }
-    if (!OGe(F(F32, o, 0x154), 0.0f))
-        F(F32, o, 0x154) = 0.0f;
-    T = lbl_80406F70;
-    if (!OLe(F(F32, o, 0x154), T))
-        F(F32, o, 0x154) = T;
-    if (!OGe(F(F32, o, 0x158), 0.0f))
-        F(F32, o, 0x158) = 0.0f;
-    if (!OGe(F(F32, o, 0x15c), 0.0f))
-        F(F32, o, 0x15c) = 0.0f;
-    if (!OLe(F(F32, o, 0x15c), T))
-        F(F32, o, 0x15c) = T;
-    if (!OGe(F(F32, o, 0x160), 0.0f))
-        F(F32, o, 0x160) = 0.0f;
-    float sq = F(F32, o, 0x154) * F(F32, o, 0x154);
-    if (!Tiny(sq, F(F32, o, 0x158))) {
-        float s = F(F32, o, 0x154), u = F(F32, o, 0x15c), w = F(F32, o, 0x158), z = F(F32, o, 0x160);
-        float A[16], rhs[4], vv[4];
-        S32 perm[4];
-        T = lbl_80406F70;
-        float s2 = s * s, u2 = u * u, T2 = T * T;
-        A[0] = s2 * s; A[1] = s2; A[2] = s; A[3] = 1.0f;
-        A[4] = u2 * u; A[5] = u2; A[6] = u; A[7] = 1.0f;
-        A[8] = T2 * T; A[9] = T2; A[10] = T; A[11] = 1.0f;
-        A[12] = u * (u * 3.0f); A[13] = u + u; A[14] = 1.0f; A[15] = 0.0f;
-        rhs[0] = w; rhs[1] = z; rhs[2] = 0.0f; rhs[3] = 0.0f;
-        float k = w / sq;
-        if (fn_801B7434(A, rhs, (int*)perm, vv, 4, 0.0001f)) {
-            float s1 = F(F32, o, 0x154);
-            float b0 = rhs[0], b1 = rhs[1], b2 = rhs[2];
-            float twob1 = b1 + b1;
-            float ds = (b0 * (s1 * 3.0f) + twob1) * s1 + b2;
-            float dT = (b0 * (T * 3.0f) + twob1) * T + b2;
-            if (!OLt(ds, (k + k) * s1) && !OGt(dT, 0.0f)) {
-                float b3 = rhs[3], sw = F(F32, o, 0x158), su = F(F32, o, 0x15c), sz = F(F32, o, 0x160);
-                F(F32, o, 0x18c) = k;
-                F(F32, o, 0x190) = b0;
-                F(F32, o, 0x194) = b1;
-                F(F32, o, 0x198) = b2;
-                F(F32, o, 0x19c) = b3;
-                F(F32, o, 0x170) = s1;
-                F(F32, o, 0x174) = sw;
-                F(F32, o, 0x178) = su;
-                F(F32, o, 0x17c) = sz;
-            }
-        }
-    }
-    float e = -F(F32, o, 0x140) / F(F32, o, 0x144);
-    float a = F(F32, o, 0x170), b = F(F32, o, 0x174), c = F(F32, o, 0x178), d = F(F32, o, 0x17c);
-    F(F32, o, 0x154) = a;
-    F(F32, o, 0x158) = b;
-    F(F32, o, 0x15c) = c;
-    F(F32, o, 0x160) = d;
-    F(F32, o, 0x1a0) = e;
-}
 // ppcdiff-run: PPC_RET=fn_801B7434=1 PPC_AFTER=fn_801B7434:a2+0=0x3f000000;fn_801B7434:a2+4=0xbf000000;fn_801B7434:a2+8=0x41200000;fn_801B7434:a2+12=0x3f651196 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x148=0x3f000000,a1+0x14c=0xc0000000,a1+0x150=0x00000000,a1+0x154=0x3e4ccccd,a1+0x158=0x3f800000,a1+0x15c=0x40000000,a1+0x160=0x3f800000,a1+0x140=0x3ffe7f99,a1+0x144=0x3ff07867
 // ppcdiff-run: PPC_RET=fn_801B7434=0 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x148=0x40000000,a1+0x14c=0xbf000000,a1+0x150=0xbf800000,a1+0x154=0x00000000,a1+0x158=0x3f800000,a1+0x15c=0x3f800000,a1+0x160=0x3f800000,a1+0x140=0x3f931a6c,a1+0x144=0x3f9451ee
 // ppcdiff-run: PPC_RET=fn_801B7434=1 PPC_AFTER=fn_801B7434:a2+0=0xbe4ccccd;fn_801B7434:a2+4=0x3f800000;fn_801B7434:a2+8=0x41200000;fn_801B7434:a2+12=0x3f3a6cef PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x148=0xbf800000,a1+0x14c=0x3f800000,a1+0x150=0x3f99999a,a1+0x154=0x00000000,a1+0x158=0xbf800000,a1+0x15c=0xbf800000,a1+0x160=0xbf800000,a1+0x140=0x3fdf8d18,a1+0x144=0x3f80686d
@@ -157,3 +38,92 @@ extern "C" void fn_8011EBC8(char* o)
 // ppcdiff-run: PPC_RET=fn_801B7434=0 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x148=0xbf800000,a1+0x14c=0x3f800000,a1+0x150=0x00000000,a1+0x154=0x40000000,a1+0x158=0x00000000,a1+0x15c=0x3fa66666,a1+0x160=0x3f800000,a1+0x140=0x3f87e480,a1+0x144=0x3fec5668
 // ppcdiff-run: PPC_RET=fn_801B7434=1 PPC_AFTER=fn_801B7434:a2+0=0xbf800000;fn_801B7434:a2+4=0x3e4ccccd;fn_801B7434:a2+8=0x41200000;fn_801B7434:a2+12=0x3ea4a823 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x148=0x00000000,a1+0x14c=0xc0000000,a1+0x150=0x3f99999a,a1+0x154=0x00000000,a1+0x158=0x00000000,a1+0x15c=0xbf800000,a1+0x160=0xbf800000,a1+0x140=0x3f8f8fa9,a1+0x144=0x3fd215c7
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x148=0x3f000000,a1+0x14c=0x00000000,a1+0x150=0x3fc90fdb,a1+0x154=0x3f19999a,a1+0x158=0xbf800000,a1+0x15c=0x3ecccccd,a1+0x160=0x00000000,a1+0x140=0x3f94aba9,a1+0x144=0x3faafbd6
+#include "port/types.h"
+#include "math/vec.h"
+extern "C" {
+extern const F32 lbl_80406F70; // pi/2
+extern const F32 lbl_80406F74; // pi/4
+// linear solve (LU with pivoting), result left in b
+int fn_801B7434(F32* a, F32* b, S32* perm, F32* vv, int n, float tiny);
+}
+struct State {
+    char p0[0x140]; F32 f140, f144;
+    F32 a0, a1, a2; // 148
+    F32 b0, b1, b2, b3; // 154
+    F32 oa0, oa1, oa2; // 164
+    F32 ob0, ob1, ob2, ob3; // 170
+    F32 q1, q2, q0; // 180
+    F32 k; // 18c
+    F32 c[4]; // 190
+    F32 f1a0;
+};
+// Same curve validation as fn_8017B8B4 (fan updraft flight) for another flight state (fields 0x10 lower, no +0x13c default): validate the
+// two user-set response curves and, when they are well formed, fit and latch their
+// polynomial coefficients. Curve 1 (+0x148.., angle c up to pi/2): a quadratic pair at +0x180. Curve 2 (+0x154..): a
+// cubic through three conditions solved as a 4x4 system, coefficients at +0x190. Rejected input reverts to the last
+// accepted values (+0x164.., +0x170..).
+extern "C" void fn_8011EBC8(State* o)
+{
+    if (o->a0 < 0.0f) o->a0 = 0.0f;
+    if (o->a1 > 0.0f) o->a1 = 0.0f;
+    if (o->a2 < 0.0f) o->a2 = 0.0f;
+    if (o->a2 > lbl_80406F70) o->a2 = lbl_80406F70;
+    {
+        float c = o->a2, T = lbl_80406F70, T2 = T * T, T3 = T2 * T;
+        float den = T2 * c * c * (c - T);
+        float m = (o->a0 - o->a1) * c * c; float q1 = m - T2 * o->a0; float q2 = T3 * o->a0 - m * c;
+        if (!IsZero(den, q1) && !IsZero(den, q2)) {
+            q1 /= den; q2 /= den;
+            if (q2 <= 0.0f && q2 <= -3.0f * lbl_80406F74 * q1) {
+                o->q1 = q1;
+                o->q2 = q2;
+                o->q0 = o->a0;
+                o->oa0 = o->a0;
+                o->oa1 = o->a1;
+                o->oa2 = o->a2;
+            }
+        }
+    }
+    o->a0 = o->oa0;
+    o->a1 = o->oa1;
+    o->a2 = o->oa2;
+    if (o->b0 < 0.0f) o->b0 = 0.0f;
+    if (o->b0 > lbl_80406F70) o->b0 = lbl_80406F70;
+    if (o->b1 < 0.0f) o->b1 = 0.0f;
+    if (o->b2 < 0.0f) o->b2 = 0.0f;
+    if (o->b2 > lbl_80406F70) o->b2 = lbl_80406F70;
+    if (o->b3 < 0.0f) o->b3 = 0.0f;
+    float k = o->b0 * o->b0;
+    if (!IsZero(k, o->b1)) {
+        F32 A[4][4], rhs[4], vv[4];
+        S32 perm[4];
+        float s = o->b0, u = o->b2, T = lbl_80406F70;
+        k = o->b1 / k;
+        A[0][3] = 1.0f; A[0][2] = s; A[0][1] = s * s; A[0][0] = s * s * s;
+        A[1][3] = 1.0f; A[1][2] = u; A[1][1] = u * u; A[1][0] = u * u * u;
+        A[2][3] = 1.0f; A[2][2] = T; A[2][1] = T * T; A[2][0] = T * T * T;
+        A[3][3] = 0.0f; A[3][2] = 1.0f; A[3][1] = 2.0f * u; A[3][0] = 3.0f * u * u;
+        rhs[0] = o->b1; rhs[1] = o->b3; rhs[2] = 0.0f; rhs[3] = 0.0f;
+        if (fn_801B7434(A[0], rhs, perm, vv, 4, 0.0001f)) {
+            float s1 = o->b0;
+            float ds = (3.0f * rhs[0] * s1 + 2.0f * rhs[1]) * s1 + rhs[2];
+            float dT = (3.0f * rhs[0] * T + 2.0f * rhs[1]) * T + rhs[2];
+            if (ds >= 2.0f * k * s1 && dT <= 0.0f) {
+                o->k = k;
+                o->c[0] = rhs[0];
+                o->c[1] = rhs[1];
+                o->c[2] = rhs[2];
+                o->c[3] = rhs[3];
+                o->ob0 = o->b0;
+                o->ob1 = o->b1;
+                o->ob2 = o->b2;
+                o->ob3 = o->b3;
+            }
+        }
+    }
+    o->b0 = o->ob0;
+    o->b1 = o->ob1;
+    o->b2 = o->ob2;
+    o->b3 = o->ob3;
+    o->f1a0 = -o->f140 / o->f144;
+}

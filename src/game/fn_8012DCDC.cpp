@@ -28,73 +28,79 @@
 // ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x921000f0=0,0x920000f0=0x92300000,0x92302824=1,0x92106364=0,0x92100210=1,0x92106524=0 PPC_RET=fn_80119790=0,fn_8010F17C=1,fn_802ABEEC=0x200
 // ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x921000f0=0,0x920000f0=0x92300000,0x92302824=1,0x92106364=0x92200000,0x92200000=0,0x922001fc=0x30,0x92100210=1,0x92106524=1 PPC_RET=fn_80119790=0,fn_8010F17C=1,fn_802ABEEC=0x200
 // ppcdiff-run: --sane PPC_RET=fn_80119790=0
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+struct Vec3f { F32 x, y, z; };
+struct Clock { char pad[0x1c]; F32 dt; F32 time; };
+struct TypeId { S32 value, mask; };
+struct Actor { S32 type; char pad4[0x1f8]; S32 state; };
+struct Model { char pad[0xc]; GP(void) nodes; char pad10[0xf4]; U32 flags; };
+struct Inv;
+struct Player {
+    char pad[0x80]; GP(Model) model; char pad84[0x18c]; S32 m210; char pad214[0xe8]; F32 cost; char pad300[0x18]; F32 m318;
+    char pad31c[0x58dc]; GP(Inv) inv; char pad5bfc[0x768]; GP(Actor) held; char pad6368[0x1bc]; S32 m6524;
+    char pad6528[0x22c]; F32 charge;
+};
+struct Mount { char pad[0x2824]; S32 on; };
+struct Ability { GP(Player) pl; char pad4[0xec]; GP(Mount) mount; char padf4[0x234]; F32 next; };
 extern "C" {
-extern char lbl_80360E80[];              // input name
-extern char lbl_803541FC[];              // effect name
-extern float lbl_803D5278[];             // frame time
-extern S32 lbl_803C5E8C[];               // class id / mask
-int fn_8010F17C(char*);
-void fn_801150F4(char*, const char*, void*, int);
-void* fn_8011515C(void*, const char*, int);
-int fn_801152A8(char*);
-int fn_8011551C(void*);
-int fn_80119790(char*, int);
-void fn_8012D804(char*, int);
-void* fn_80286054(const char*, void*, void*, float, float);   // attached effect
-void fn_80287308(void* p);
-int fn_802ABEEC(char*, int);
-void fn_802ABF14(char*, int, int);       // set animation id of a channel
-void* fn_802AD9D8(void* a, int b);
+extern TypeId lbl_803C5E8C[];               // class id / mask
+extern Clock lbl_803D525C;                  // game clock
+int fn_8010F17C(Player*);                   // component active
+void fn_801150F4(Player*, const char*, void*, int);   // set an animation input
+int fn_801152A8(Player*);                   // current stance
+void fn_80115318(Player*, int);             // set stance
+int fn_801187FC(Player*, int, int, int, int, int);  // start a move
+void fn_80119780(Player*, int);
+int fn_80119790(Player*, int);
+int fn_8011A730(Inv*);
+int fn_8011B0F8(Inv*, int, float);
+void fn_8012D804(Ability*, int);            // change stance
+float fn_80182684(Inv*, int);
+int fn_802ABEEC(Model*, int);               // current animation id
+void* fn_8011515C(Player*, const char*, int);   // animation input
+int fn_8011551C(Player*);                    // hand node
+void* fn_80286054(const char*, Player*, void*, float, float);   // attached effect
+void fn_80287308(void*);
+void fn_802ABF14(Model*, int, int);          // set animation id of a channel
+void* fn_802AD9D8(void*, int);
 }
+static inline bool IsType(Actor* o, TypeId* t) { return (o->type & t->mask) == t->value; }
+
 // Charge update of a player component (s; *s = player): the charge time +0x6754 advances by the frame time. Unless
 // a request is pending: the stance is cleared when the player state +0x210 > 2, nothing is charged (+0x6524 <= 0),
 // one of the listed animations plays, the component is inactive, or upper animation 0x100 plays in a stance
 // (carrying a class lbl_803C5E8C object in state 0x30 just returns). With the charge enabled (+0xf0 -> +0x2824):
 // above 0.55 s in a stance the charge animation 0x5b01 is set and the glow effect re-attached to the hand node;
 // above 0.25 s without a stance (and not in 0x5c00/0x5b01) stance kind 3 is entered.
-extern "C" void fn_8012DCDC(char* s)
+extern "C" void fn_8012DCDC(Ability* s)
 {
-    int a0 = (S16)fn_802ABEEC(F(GP(char), F(GP(char), s, 0), 0x80), 0);
-    int a1 = (S16)fn_802ABEEC(F(GP(char), F(GP(char), s, 0), 0x80), 1);
-    int st = fn_801152A8(F(GP(char), s, 0));
-    char* pl = F(GP(char), s, 0);
-    F(F32, pl, 0x6754) = F(F32, pl, 0x6754) + lbl_803D5278[0];
-    if (fn_80119790(F(GP(char), s, 0), 1) != 0) return;
-    pl = F(GP(char), s, 0);
-    bool clear = false;
-    if (F(S32, pl, 0x210) > 2 || F(S32, pl, 0x6524) <= 0) {
-        clear = true;
-    } else {
-        char* c = F(GP(char), pl, 0x6364);
-        if (c != 0 && (F(S32, c, 0) & lbl_803C5E8C[1]) == lbl_803C5E8C[0] && F(S32, c, 0x1fc) == 0x30) return;
-        if (a0 == 0x5600 || a0 == 0x5601 || a0 == 0x4200 || a0 == 0x3f00 || a0 == 0x3f01 || a0 == 0x3e04 ||
-            a0 == 0x3e05 || a0 == 0x3e06 || a0 == 0x5c00 || a0 == 0x6a00)
-            clear = true;
-        else if (fn_8010F17C(pl) == 0)
-            clear = true;
-        else if (a1 == 0x100 && st != 0)
-            clear = true;
-    }
-    if (clear) {
+    int a0 = (S16)fn_802ABEEC(s->pl->model, 0);
+    int a1 = (S16)fn_802ABEEC(s->pl->model, 1);
+    int st = fn_801152A8(s->pl);
+    s->pl->charge += lbl_803D525C.dt;
+    if (fn_80119790(s->pl, 1)) return;
+    if (s->pl->m210 > 2 || s->pl->m6524 <= 0) {
         fn_8012D804(s, 0);
         return;
     }
-    if (F(S32, F(GP(char), s, 0xf0), 0x2824) == 0) return;
-    pl = F(GP(char), s, 0);
-    if (!OLe(F(F32, pl, 0x6754), 0.55f) && st != 0) {
-        fn_802ABF14(F(GP(char), pl, 0x80), 0, 0x5b01);
-        void* h = fn_8011515C(F(GP(void), s, 0), lbl_80360E80, 0);
-        if (h == 0) return;
-        fn_80287308(h);
-        pl = F(GP(char), s, 0);
-        void* tbl = F(GP(void), F(GP(char), pl, 0x80), 0xc);
-        void* node = fn_802AD9D8(tbl, fn_8011551C(pl));
-        void* e = fn_80286054(lbl_803541FC, F(GP(void), s, 0), node, 0.0f, 0.9f);
-        fn_801150F4(F(GP(char), s, 0), lbl_80360E80, e, 0);
+    if (s->pl->held && IsType(s->pl->held, lbl_803C5E8C) && s->pl->held->state == 0x30) return;
+    if (a0 == 0x5600 || a0 == 0x5601 || a0 == 0x4200 || a0 == 0x3f00 || a0 == 0x3f01 || a0 == 0x3e04 ||
+        a0 == 0x3e05 || a0 == 0x3e06 || a0 == 0x5c00 || a0 == 0x6a00 || !fn_8010F17C(s->pl) ||
+        (a1 == 0x100 && st != 0)) {
+        fn_8012D804(s, 0);
         return;
     }
-    if (!OLe(F(F32, pl, 0x6754), 0.25f) && st == 0 && a0 != 0x5c00 && a0 != 0x5b01) fn_8012D804(s, 3);
+    if (!s->mount->on) return;
+    if (s->pl->charge > 0.55f && st != 0) {
+        fn_802ABF14(s->pl->model, 0, 0x5b01);
+        void* h = fn_8011515C(s->pl, "thwarkChargeEmitterHandle", 0);
+        if (h) {
+            fn_80287308(h);
+            void* node = fn_802AD9D8(s->pl->model->nodes, fn_8011551C(s->pl));
+            h = fn_80286054("thwarkChargedUp", s->pl, node, 0.0f, 0.9f);
+            fn_801150F4(s->pl, "thwarkChargeEmitterHandle", h, 0);
+        }
+    } else if (s->pl->charge > 0.25f && st == 0 && a0 != 0x5c00 && a0 != 0x5b01) {
+        fn_8012D804(s, 3);
+    }
 }

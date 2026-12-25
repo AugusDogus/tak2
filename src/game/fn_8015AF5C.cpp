@@ -1,114 +1,113 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+#include "math/vec.h"
+struct Model {
+    char p0[1];
+    U8 flags;                            // +0x01
+    char p2[0x102];
+    U32 state;                           // +0x104
+};
+struct Actor {
+    char p0[0x34];
+    Vec3f pos;                           // +0x34
+    char p40[0x24];
+    Vec3f vel, accel;                    // +0x64, +0x70
+    char p7c[4];
+    GP(Model) model;                     // +0x80
+    char p84[0x88];
+    U32 flags;                           // +0x10c
+    char p110[0x84];
+    char id[0x1d8];                      // +0x194
+    F32 yaw;                             // +0x36c
+    const Vec3f& Pos() const { return pos; }
+};
+struct Control {
+    char p0[0x128];
+    char feet[0x74];                     // +0x128
+    char rotA[0x3cc];                    // +0x19c
+    char rotB[0x227c];                   // +0x568
+    S32 mode;                            // +0x27e4
+    F32 scale, yaw, rate;
+    S32 turnMode;                        // +0x27f4
+};
+struct Carry {
+    GP(Actor) owner;
+    char p4[4];
+    char path[0xe8];                     // +0x08
+    GP(Control) ctl;                     // +0xf0
+    char pf4[0x2c];
+    GP(Actor) object;                    // +0x120
+    S32 f124, f128;
+    U8 bone;                             // +0x12c
+    char p12d[3];
+    S32 f130;
+    char p134[0x398];
+    F32 f4cc, f4d0;
+};
 extern "C" {
-extern const float lbl_80406F68;         // pi
+extern F32 lbl_80406F68;                 // pi
 extern char lbl_803D5340[];              // message hub
-extern char lbl_80364A18[], lbl_80364A28[];   // model property names
-extern char lbl_8034BA74[];              // "main"
-char* fn_8015C2BC(char*);                // object to pick up
-void fn_80130734(void*);
-void fn_80252418(char*);
-void fn_8010F194(void*, void*);
+Actor* fn_8015C2BC(Actor*);              // object to pick up
+void fn_80130734(Control*);
+void fn_80252418(Actor*);
+void fn_8010F194(Actor*, void*);
 float fn_8018C24C(float, float);         // atan2
-float fn_8018CF54(float);                // sqrt
-void fn_801187FC(char*, int, int, int, int, int);   // start player animation
-void fn_8023B8C8(char*, int, int, int, int);        // play animation
-int fn_802ABAD4(char*, int, char*);      // model int property
-void fn_8023B958(void*, const char*, char*);         // out a3=1
+void fn_801187FC(Actor*, int, int, int, int, int);   // start player animation
+int fn_8023B8C8(Actor*, int, int, int, int);         // play animation
+int fn_802ABAD4(Model*, int, const char*);           // model int property
+int fn_8023B958(Actor*, const char*, U8*);           // out a3=1
 void fn_801CA6EC(void*, int, void*, void*, void*);
 void fn_80140B64(char* t, char* p);
 void fn_80140BC0(char* t, char* p);
 }
-static inline unsigned Exp(float f) { return (*(unsigned*)&f >> 23) & 0xff; }
-static inline bool Tiny(float a, float b)
+static inline float Atan2(float x, float z)
 {
-    unsigned e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
+    if (z == 0.0f) {
+        if (x == 0.0f) return 0.0f;
+        if (x > 0.0f) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(x, z);
 }
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
+static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 // Carry power: enter (per-frame part: fn_8015B434). Picks the object (or ends the power when there is none), takes
 // it over, turns the player to face it and stands 0.6 in front of it, starts the lift animations (player 0x6500,
 // object 0x300), reads the object's two carry properties and announces the pick-up.
-extern "C" void fn_8015AF5C(char* s)
+extern "C" void fn_8015AF5C(Carry* s)
 {
-    char* c = fn_8015C2BC(F(GP(char), s, 0));
-    F(GP(char), s, 0x120) = c;
-    if (c == 0) {
-        fn_80130734(F(GP(char), s, 0xf0));
+    s->object = fn_8015C2BC(s->owner);
+    if (!s->object) {
+        fn_80130734(s->ctl);
         return;
     }
-    fn_80252418(c);
-    char* m = F(GP(char), F(GP(char), s, 0x120), 0x80);
-    F(U8, m, 1) = F(U8, m, 1) | 0x80;
-    m = F(GP(char), F(GP(char), s, 0x120), 0x80);
-    F(U32, m, 0x104) = F(U32, m, 0x104) & ~1u;
-    c = F(GP(char), s, 0x120);
-    F(U32, c, 0x10c) = F(U32, c, 0x10c) | 0x10000u;
-    fn_8010F194(F(GP(char), s, 0), s + 8);
-    F(S32, F(GP(char), s, 0xf0), 0x27f4) = 5;
-    F(S32, F(GP(char), s, 0xf0), 0x27e4) = 4;
-    c = F(GP(char), s, 0x120);
-    char* own = F(GP(char), s, 0);
-    float dx = F(F32, c, 0x34) - F(F32, own, 0x34);
-    float dz = F(F32, c, 0x3c) - F(F32, own, 0x3c);
-    float yaw;
-    if (dz == 0.0f) {
-        if (dx == 0.0f)
-            yaw = 0.0f;
-        else if (OLe(dx, 0.0f))
-            yaw = -lbl_80406F68 * 0.5f;
-        else
-            yaw = lbl_80406F68 * 0.5f;
-    } else
-        yaw = fn_8018C24C(dx, dz);
-    F(F32, F(GP(char), s, 0), 0x36c) = yaw;
-    float dy = 0.0f;
-    float len = fn_8018CF54(Mulf(dx, dx) + 0.0f + Mulf(dz, dz));
-    if (!Tiny(len, 1.0f)) {
-        float inv = 1.0f / len;
-        dx = Mulf(dx, inv);
-        dz = Mulf(dz, inv);
-        dy = Mulf(dy, inv);
-    }
-    dx = Mulf(dx, 0.6f);
-    dy = Mulf(dy, 0.6f);
-    dz = Mulf(dz, 0.6f);
-    c = F(GP(char), s, 0x120);
-    float px = F(F32, c, 0x34) - dx, pz = F(F32, c, 0x3c) - dz, py = F(F32, c, 0x38) - dy;
-    own = F(GP(char), s, 0);
-    F(F32, own, 0x34) = px;
-    F(F32, own, 0x38) = py;
-    F(F32, own, 0x3c) = pz;
-    own = F(GP(char), s, 0);
-    F(F32, own, 0x64) = 0.0f;
-    F(F32, own, 0x6c) = 0.0f;
-    F(F32, own, 0x68) = 0.0f;
-    own = F(GP(char), s, 0);
-    F(F32, own, 0x70) = 0.0f;
-    F(F32, own, 0x78) = 0.0f;
-    F(F32, own, 0x74) = 0.0f;
-    fn_801187FC(F(GP(char), s, 0), 0x6500, 0, 0, 0, 1);
-    fn_8023B8C8(F(GP(char), s, 0x120), 0x300, 0, 0, 0);
-    F(S32, s, 0x124) = fn_802ABAD4(F(GP(char), F(GP(char), s, 0x120), 0x80), 3, lbl_80364A18) != 0 ? 1 : 0;
-    fn_8023B958(F(GP(char), s, 0x120), lbl_8034BA74, s + 0x12c);
-    F(F32, s, 0x4cc) = 2.0f;
-    F(F32, s, 0x4d0) = 1.5f;
-    F(S32, s, 0x128) = fn_802ABAD4(F(GP(char), F(GP(char), s, 0x120), 0x80), 3, lbl_80364A28) != 0 ? 1 : 0;
-    F(S32, s, 0x130) = 0;
-    c = F(GP(char), s, 0x120);
-    fn_801CA6EC(lbl_803D5340, 0x200de, 0, F(GP(char), s, 0), c ? c + 0x194 : 0);
+    fn_80252418(s->object);
+    s->object->model->flags |= 0x80;
+    s->object->model->state &= ~1u;
+    s->object->flags |= 0x10000;
+    fn_8010F194(s->owner, s->path);
+    s->ctl->turnMode = 5;
+    s->ctl->mode = 4;
+    Vec3f d = s->object->Pos() - s->owner->Pos();
+    s->owner->yaw = Yaw(d);
+    SetY(d, 0.0f);
+    d.Normalize();
+    d *= 0.6f;
+    s->owner->pos = s->object->pos - d;
+    Zero(s->owner->vel);
+    Zero(s->owner->accel);
+    fn_801187FC(s->owner, 0x6500, 0, 0, 0, 1);
+    fn_8023B8C8(s->object, 0x300, 0, 0, 0);
+    s->f124 = fn_802ABAD4(s->object->model, 3, "bBoomdustTrail") ? 1 : 0;
+    fn_8023B958(s->object, "main", &s->bone);
+    s->f4cc = 2.0f;
+    s->f4d0 = 1.5f;
+    s->f128 = fn_802ABAD4(s->object->model, 3, "bCheckForBoomdustPiles") ? 1 : 0;
+    s->f130 = 0;
+    fn_801CA6EC(lbl_803D5340, 0x200de, 0, s->owner, s->object ? s->object->id : 0);
     fn_801CA6EC(lbl_803D5340, 0x800fb, 0, 0, 0);
-    char* p = F(GP(char), s, 0xf0);
-    fn_80140B64(p + 0x128, p + 0x19c);
-    p = F(GP(char), s, 0xf0);
-    fn_80140BC0(p + 0x128, p + 0x568);
+    fn_80140B64(s->ctl->feet, s->ctl->rotA);
+    fn_80140BC0(s->ctl->feet, s->ctl->rotB);
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8015C2BC=0,fn_802ABAD4=0
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8015C2BC=0,fn_802ABAD4=1

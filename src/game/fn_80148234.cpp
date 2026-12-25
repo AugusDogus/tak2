@@ -5,65 +5,62 @@
 // ppcdiff-run: PPC_RET=fn_801150AC=45 PPC_POKE=a1+0=0x92100000,0x921064b8=0x459c4000,0x9210036c=0
 // ppcdiff-run: PPC_RET=fn_801150AC=45 PPC_POKE=a1+0=0x92100000,0x921064b8=0xc59c4000,0x9210036c=0
 // ppcdiff-run: PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+#include "math/vec.h"
 extern "C" {
 extern F32 lbl_80406F68, lbl_80406F6C;   // pi, 2 pi
 int fn_801150AC(char*, int);             // script argument as an int
 float fn_801150D0(char*, int);           // script argument as a float
-float fn_8018D25C(float);                // cos
-float fn_8018D424(float);                // sin
+float fn_8018D25C(float);                // cosf
+float fn_8018D424(float);                // sinf
 }
-// Scripted "move to a spot beside the target" start of a player component (s; *s = player): arguments are a side
-// offset, an unused value, a forward offset and a duration in frames (s+0x110 = frames / 30). The goal
-// (player+0x64c8) is the target point (player+0x64bc) minus the offset turned by the target heading
-// (player+0x64b8), at the player's own height; s+0x100 is the velocity to get there (y = 0) and s+0x10c the turn rate
-// towards the target heading.
-extern "C" void fn_80148234(char* s, int arg)
+struct M33 : Mtx33 {
+    void SetRotY(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+};
+static inline float WrapPi(float a)
 {
-    float side = fn_801150D0(F(GP(char), s, 0), arg);
-    fn_801150D0(F(GP(char), s, 0), arg);
-    float fwd = fn_801150D0(F(GP(char), s, 0), arg);
-    int frames = fn_801150AC(F(GP(char), s, 0), arg);
-    char* pl = F(GP(char), s, 0);
-    F(F32, s, 0x110) = (float)frames * 0.03333333507180214f;
-    float h = F(F32, pl, 0x64b8);
-    float sn = fn_8018D424(h);
-    float cs = fn_8018D25C(h);
-    volatile float zero = 0.0f;
-    float y0 = zero;
-    float tx = fwd * sn + (side * cs + y0 * zero);
-    float tz = fwd * cs + (side * -sn + y0 * zero);
-    pl = F(GP(char), s, 0);
-    F(F32, pl, 0x64c8) = F(F32, pl, 0x64bc) - tx;
-    F(F32, pl, 0x64d0) = F(F32, pl, 0x64c4) - tz;
-    pl = F(GP(char), s, 0);
-    F(F32, pl, 0x64cc) = F(F32, pl, 0x38);
-    float inv = 1.0f / F(F32, s, 0x110);
-    pl = F(GP(char), s, 0);
-    float dx = F(F32, pl, 0x64c8) - F(F32, pl, 0x34), dz = F(F32, pl, 0x64d0) - F(F32, pl, 0x3c);
-    F(F32, s, 0x100) = dx * inv;
-    F(F32, s, 0x108) = dz * inv;
-    F(F32, s, 0x104) = 0.0f;
-    pl = F(GP(char), s, 0);
-    float a = F(F32, pl, 0x64b8) - F(F32, pl, 0x36c);
-    if (OGt(a, 1000.0f) || !OGe(a, -1000.0f))
-        a = 0.0f;
-    float pi = lbl_80406F68;
-    float dur = F(F32, s, 0x110);
-    if (!OGe(a, -pi)) {
-        float two = lbl_80406F6C;
-        do
-            a = a + two;
-        while (OLt(a, -pi));
-    }
-    if (!OLe(a, pi)) {
-        float two = lbl_80406F6C;
-        do
-            a = a - two;
-        while (OGt(a, pi));
-    }
-    F(F32, s, 0x114) = 0.0f;
-    F(F32, s, 0x10c) = a / dur;
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    return a;
+}
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+struct Player {
+    char p0[0x34];
+    Vec3f pos;
+    char p40[0x36c - 0x40];
+    F32 yaw;
+    char p370[0x64b8 - 0x370];
+    F32 toYaw;      // heading of the target
+    Vec3f target;
+    Vec3f goal;
+};
+struct Move { GP(Player) o; char p4[0xfc]; Vec3f vel; F32 turn, end, last; };
+// Scripted "move to a spot beside the target" start of a player component: the script arguments are a side offset,
+// an unused value, a forward offset and a duration in frames. The goal is the target point minus the offset turned
+// by the target heading, at the player's own height; vel gets there in the duration (y = 0) and turn is the rate
+// towards the target heading.
+extern "C" void fn_80148234(Move* s, int arg)
+{
+    float side = fn_801150D0((char*)(Player*)s->o, arg);
+    fn_801150D0((char*)(Player*)s->o, arg);
+    float fwd = fn_801150D0((char*)(Player*)s->o, arg);
+    s->end = (float)fn_801150AC((char*)(Player*)s->o, arg) * 0.033333335f;
+    M33 rot;
+    M33& r = rot;
+    r.SetRotY(s->o->toYaw);
+    Vec3f off(side, 0.0f, fwd);
+    Vec3f d = off * rot;
+    s->o->goal = s->o->target - d;
+    s->o->goal.y = s->o->pos.y;
+    s->vel = (s->o->goal - s->o->pos) * (1.0f / s->end);
+    SetY(s->vel, 0.0f);
+    s->turn = WrapPi(s->o->toYaw - s->o->yaw) / s->end;
+    s->last = 0.0f;
 }

@@ -1,220 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/vtab.h"
-struct CamCtl {
-    char pad[0xc];
-    VS4(a)
-    virtual int Mode();                  // slot 4
-};
-extern "C" {
-extern GP(char) lbl_80404EDC;            // HUD / session
-extern F32 lbl_803D6148[];               // camera up vector
-extern char lbl_8035F800[];              // attach bone name
-extern char lbl_803633AC[];              // effect name
-extern char lbl_803633BC[];              // sound name
-void fn_8010F194(void*, void*);
-void fn_8005559C(char*, int, int, float);
-void fn_801187FC(char*, int, int, int, int, int);   // start player animation
-void fn_8009B680(void*);
-void fn_8011BDD8(char*, int);
-void fn_80115880(void*, float);
-void fn_8023B958(void*, const char*, char*);         // out a3=1
-Vec3f fn_8023BF5C(void*, int);
-void fn_8023C384(char*, int);
-void fn_8028D774(const char*, char*, int, int, int, int, float, float, float, float, int, int, int, int);
-void fn_801C09A4(char*, int, float, float);
-int fn_80214620(void*, int);
-char* fn_8021467C(void*, int);
-void fn_80217548(void*, Vec3f*);         // in a2=3
-void fn_802174F8(void*, Vec3f*);         // in a2=3
-void fn_80217568(void*, F32*);
-void fn_8003B8E8(char*);
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline void Anim(char* s, int id) { fn_801187FC(F(GP(char), s, 0), id, 1, 1, 0, 1); }
-static inline void AnimKeep(char* s, int id)
-{
-    Anim(s, id);
-    F(U16, s, 0xe8) = (U16)id;
-}
-// stand at the mount: take its heading and stop
-static inline void Settle(char* s)
-{
-    F(F32, F(GP(char), s, 0), 0x36c) = F(F32, F(GP(char), F(GP(char), s, 0x11c), 0x27c), 0x2a4);
-    char* own = F(GP(char), s, 0);
-    F(F32, own, 0x64) = 0.0f;
-    F(F32, own, 0x6c) = 0.0f;
-    F(F32, own, 0x68) = 0.0f;
-    own = F(GP(char), s, 0);
-    F(F32, own, 0x70) = 0.0f;
-    F(F32, own, 0x78) = 0.0f;
-    F(F32, own, 0x74) = 0.0f;
-}
-// Scripted player state: enter. Records the camera mode and heading, clears the HUD prompt and starts the animation
-// (and side effects) of the sub-state s+0xf4.
-extern "C" void fn_80146D88(char* s)
-{
-    fn_8010F194(F(GP(char), s, 0), s + 0x120);
-    char* cam = F(GP(char), F(GP(char), F(GP(char), s, 0), 0x5bc4), 0x80);
-    S32 mode = cam ? ((CamCtl*)cam)->Mode() : 0;
-    F(S32, s, 0xec) = mode;
-    F(S32, s, 0xfc) = 0;
-    F(U16, s, 0xe8) = 0;
-    F(F32, s, 0xf0) = F(F32, F(GP(char), s, 0), 0x36c);
-    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0, 0.0f);
-    switch (F(S32, s, 0xf4)) {
-    case 1:
-    case 2: {
-        AnimKeep(s, F(S32, s, 0xf4) == 1 ? 0xd00 : 0xd01);
-        char* own = F(GP(char), s, 0);
-        F(S32, own, 0x64d8) = F(S32, own, 0x64d4);
-        break;
-    }
-    case 0xc:
-        AnimKeep(s, 0x2800);
-        break;
-    case 9: {
-        AnimKeep(s, 0x1a00);
-        char* own = F(GP(char), s, 0);
-        F(S32, own, 0x64d8) = F(S32, own, 0x64d4);
-        fn_8009B680(F(GP(char), F(GP(char), s, 0), 0x64d8));
-        break;
-    }
-    case 4:
-        fn_8005559C(lbl_80404EDC + 0x516c, 0, 0, 0.0f);
-        AnimKeep(s, 0xe00);
-        break;
-    case 5:
-        AnimKeep(s, 0xf00);
-        break;
-    case 0xb:
-        AnimKeep(s, 0x2400);
-        break;
-    case 6:
-        AnimKeep(s, 0x500);
-        break;
-    case 7: {
-        char* own = F(GP(char), s, 0);
-        F(F32, own, 0x64e8) = 43.900001525878906f;
-        F(F32, own, 0x64ec) = 91.5999984741211f;
-        own = F(GP(char), s, 0);
-        F(F32, own, 0x64f0) = 53.400001525878906f;
-        F(F32, own, 0x64f4) = 11.399999618530273f;
-        F(F32, own, 0x64f8) = -122.19999694824219f;
-        Anim(s, 0x1000);
-        break;
-    }
-    case 8:
-        AnimKeep(s, 0x1600);
-        fn_8011BDD8(F(GP(char), F(GP(char), s, 0), 0x5bf8), 0);
-        break;
-    case 0xa:
-        Anim(s, 0x2000);
-        F(U16, s, 0xe8) = 0;
-        break;
-    case 0xd:
-        Anim(s, 0x3400);
-        F(U16, s, 0xe8) = 0;
-        break;
-    case 0xf:
-        AnimKeep(s, 0x6000);
-        break;
-    case 0x10: {
-        AnimKeep(s, 0x6100);
-        char* t = F(GP(char), F(GP(char), s, 0x11c), 0x27c);
-        char* own = F(GP(char), s, 0);
-        U32 x = F(U32, t, 0x34), y = F(U32, t, 0x38), z = F(U32, t, 0x3c);
-        F(U32, own, 0x34) = x;
-        F(U32, own, 0x3c) = z;
-        F(U32, own, 0x38) = y;
-        Settle(s);
-        break;
-    }
-    case 0x11: {
-        Anim(s, 0x200);
-        char* own = F(GP(char), s, 0);
-        F(U16, s, 0xe8) = 0;
-        fn_80115880(own, 0.05f - F(F32, own, 0x21c));
-        fn_8023B958(F(GP(char), F(GP(char), s, 0x11c), 0x27c), lbl_8035F800, s + 0x118);
-        own = F(GP(char), s, 0);
-        Vec3f p = fn_8023BF5C(F(GP(char), F(GP(char), s, 0x11c), 0x27c), F(U8, s, 0x118));
-        F(F32, own, 0x34) = p.x;
-        F(F32, own, 0x3c) = p.z;
-        F(F32, own, 0x38) = p.y;
-        Settle(s);
-        break;
-    }
-    case 0x12: {
-        Anim(s, 0x7800);
-        fn_8023C384(F(GP(char), s, 0), 0);
-        char* m = F(GP(char), F(GP(char), s, 0), 0x80);
-        F(U32, m, 0x104) = F(U32, m, 0x104) & ~0x2000u;
-        F(S32, s, 0x208) = 0;
-        fn_8028D774(lbl_803633AC, F(GP(char), s, 0) + 0x34, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-        fn_801C09A4(lbl_803633BC, 0, 1.0f, 0.0f);
-        char* own = F(GP(char), s, 0);
-        char* pc = F(GP(char), own, 0x5bc4);
-        PORT_TEMP(Vec3f, eye)(F(F32, pc, 0x40), F(F32, pc, 0x44), F(F32, pc, 0x48));
-        pc = F(GP(char), own, 0x5bc4);
-        PORT_TEMP(Vec3f, look)(-F(F32, pc, 0x64), -F(F32, pc, 0x68), -F(F32, pc, 0x6c));
-        pc = F(GP(char), own, 0x5bc4);
-        if (fn_80214620(pc + 0x70, 4) != 0) {
-            F(F32, pc, 0x8c) = 0.0f;
-            if (F(S32, pc, 0x84) != 0) {
-                F(F32, pc, 0x8c) = F(F32, pc, 0x88);
-                U32 x = F(U32, pc, 0x40), z = F(U32, pc, 0x48), y = F(U32, pc, 0x44);
-                F(U32, pc, 0x94) = x;
-                F(U32, pc, 0x9c) = z;
-                F(U32, pc, 0x98) = y;
-                for (int i = 0; i < 9; i++)
-                    F(F32, pc, 0xa0 + i * 4) = F(F32, pc, 0x4c + i * 4);
-            }
-        }
-        char* co = fn_8021467C(F(GP(char), F(GP(char), s, 0), 0x5bc4) + 0x70, 4);
-        fn_80217548(co, &eye);
-        fn_802174F8(co, &look);
-        fn_80217568(co, lbl_803D6148);
-        break;
-    }
-    case 0x13:
-        AnimKeep(s, 0x7400);
-        break;
-    case 0x14:
-        AnimKeep(s, 0x7500);
-        break;
-    case 0x15: {
-        S32 k = F(S32, F(GP(char), s, 0x11c), 0x280);
-        if (k == 0) {
-            Anim(s, 0x7700);
-            break;
-        }
-        Anim(s, k == 1 ? 0x7701 : 0x7702);
-        char* own = F(GP(char), s, 0);
-        F(F32, s, 0x210) = 1.0f;
-        U32 x = F(U32, own, 0x34), z = F(U32, own, 0x3c), y = F(U32, own, 0x38);
-        F(U32, s, 0x218) = x;
-        F(U32, s, 0x21c) = y;
-        F(U32, s, 0x220) = z;
-        char* t = F(GP(char), s, 0x11c);
-        own = F(GP(char), s, 0);
-        float dz = F(F32, t, 0x254) - F(F32, own, 0x3c);
-        float dx = F(F32, t, 0x24c) - F(F32, own, 0x34);
-        F(F32, s, 0x214) = dx * dx + Mulf(dz, dz);
-        break;
-    }
-    case 0x16:
-        Anim(s, 0x7900);
-        fn_8003B8E8(F(GP(char), lbl_80404EDC, 0x54a0));
-        break;
-    default:
-        break;
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80214620=1 PPC_POKE=a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0,a1+0xf4=0,a1+0x11c=0x92630000,0x9263027c=0x92640000,0x92630280=1,0x92600080=0x92650000,0x92610084=0,0x80404EDC=0x92660000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80214620=1 PPC_POKE=a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0x92620000,a1+0xf4=1,a1+0x11c=0x92630000,0x9263027c=0x92640000,0x92630280=2,0x92600080=0x92650000,0x92610084=0,0x80404EDC=0x92660000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80214620=0 PPC_POKE=a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0x92620000,a1+0xf4=2,a1+0x11c=0x92630000,0x9263027c=0x92640000,0x92630280=2,0x92600080=0x92650000,0x92610084=0,0x80404EDC=0x92660000
@@ -244,3 +27,258 @@ extern "C" void fn_80146D88(char* s)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80214620=0 PPC_POKE=a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0,a1+0xf4=21,a1+0x11c=0x92630000,0x9263027c=0x92640000,0x92630280=1,0x92600080=0x92650000,0x92610084=1,0x80404EDC=0x92660000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80214620=1 PPC_POKE=a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0,a1+0xf4=21,a1+0x11c=0x92630000,0x9263027c=0x92640000,0x92630280=1,0x92600080=0x92650000,0x92610084=1,0x80404EDC=0x92660000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80214620=0 PPC_POKE=a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0x92620000,a1+0xf4=21,a1+0x11c=0x92630000,0x9263027c=0x92640000,0x92630280=1,0x92600080=0x92650000,0x92610084=1,0x80404EDC=0x92660000
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct View { char pad[0xc]; VS4(a) virtual int Mode(); };
+struct Mat33 {
+    F32 m[9];
+    Mat33& operator=(const Mat33& o)
+    {
+        m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2];
+        m[3] = o.m[3]; m[4] = o.m[4]; m[5] = o.m[5];
+        m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
+        return *this;
+    }
+    Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); }
+};
+extern "C" int fn_80214620(char*, int);  // camera mode switch
+struct Camera {
+    char p0[0x40];
+    Vec3f pos;
+    Mat33 rot;
+    char modes[0x10];
+    GP(View) cur;
+    S32 hasSaved;
+    F32 blend, now;
+    char p90[4];
+    Vec3f pos2;
+    Mat33 rot2;
+    int Mode() { int id; if (!cur) id = 0; else id = cur->Mode(); return id; }
+    void SetMode(int id)
+    {
+        if (fn_80214620(modes, id)) {
+            now = 0.0f;
+            if (hasSaved) { now = blend; pos2 = pos; rot2 = rot; }
+        }
+    }
+};
+struct Vel : Vec3f { void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; } };
+struct Model { char p0[0x104]; U32 events; };
+struct Actor {
+    char p0[0x34];
+    Vec3f pos;
+    char p40[0x24];
+    Vel vel, push;
+    char p7c[4];
+    GP(Model) model;
+    char p84[0x21c - 0x84];
+    F32 height;
+    char p220[0x2a4 - 0x220];
+    F32 heading;
+    char p2a8[0x36c - 0x2a8];
+    F32 yaw;
+};
+struct Player : Actor {
+    char p370[0x5bc4 - 0x370];
+    GP(Camera) cam;
+    char p5bc8[0x30];
+    GP(char) inv;
+    char p5bfc[0x64d4 - 0x5bfc];
+    GP(char) nearest;
+    GP(char) held;
+    char p64dc[0xc];
+    F32 lookA, lookB;
+    Vec3f look;
+    void SetLook(float a, float b) { lookA = a; lookB = b; }
+};
+struct Target {
+    char p0[0x24c];
+    Vec3f pos;
+    char p258[0x24];
+    GP(Actor) mount;
+    S32 kind;
+};
+struct Session { char p0[0x516c]; char prompt[0x334]; GP(char) hud; };
+extern "C" {
+extern GP(Session) lbl_80404EDC;
+extern Vec3f lbl_803D6148;               // up
+void fn_8010F194(Player*, char*);
+int fn_8005559C(char*, int, float, int); // HUD prompt
+int fn_801187FC(Player*, int, int, int, int, int);   // start an animation
+void fn_8009B680(char*);
+int fn_8011BDD8(char*, int);             // end the item mode
+void fn_80115880(Player*, float);
+int fn_8023B958(Actor*, const char*, U8*);   // node by name
+Vec3f fn_8023BF5C(Actor*, int);          // node position
+void fn_8023C384(Player*, int);
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+int fn_801C09A4(const char*, float, int, float);
+char* fn_8021467C(char*, int);           // camera mode object by id
+void fn_80217548(char*, Vec3f*);
+int fn_802174F8(char*, Vec3f*);
+void fn_80217568(char*, Vec3f*);
+void fn_8003B8E8(char*);
+}
+static inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+// returns by value like operator*= in math/vec.h
+static inline Vec3f Negate(Vec3f& v) { Vec3f t = -v; v = t; return t; }
+static inline float LenSqXZ(const Vec3f& d) { return d.x * d.x + d.z * d.z; }
+struct State {
+    GP(Player) o;
+    char p4[0xe4];
+    S16 anim;
+    char pea[2];
+    S32 camMode;
+    F32 yaw;
+    S32 state, on, sub;
+    char p100[0x18];
+    U8 node;
+    char p119[3];
+    GP(Target) target;
+    char links[0xe8];
+    S32 sent;
+    F32 timer;
+    F32 rate, dist;
+    Vec3f from;
+    void Play(int id) { fn_801187FC(o, id, 1, 1, 0, 1); }
+    // stand at the mount: take its heading and stop
+    void Settle()
+    {
+        o->yaw = target->mount->heading;
+        o->vel.Zero();
+        o->push.Zero();
+    }
+};
+// Scripted player state: enter. Records the camera mode and heading, clears the HUD prompt and starts the animation
+// (and side effects) of the sub-state.
+extern "C" void fn_80146D88(State* s)
+{
+    fn_8010F194(s->o, s->links);
+    s->camMode = s->o->cam->Mode();
+    s->yaw = s->o->yaw;
+    s->anim = 0;
+    s->sub = 0;
+    fn_8005559C(lbl_80404EDC->prompt, 0, 0.0f, 0);
+    switch (s->state) {
+    case 1:
+        s->Play(0xd00);
+        s->anim = 0xd00;
+        s->o->held = s->o->nearest;
+        break;
+    case 2:
+        s->Play(0xd01);
+        s->anim = 0xd01;
+        s->o->held = s->o->nearest;
+        break;
+    case 12:
+        s->Play(0x2800);
+        s->anim = 0x2800;
+        break;
+    case 9:
+        s->Play(0x1a00);
+        s->anim = 0x1a00;
+        s->o->held = s->o->nearest;
+        fn_8009B680(s->o->held);
+        break;
+    case 4:
+        fn_8005559C(lbl_80404EDC->prompt, 0, 0.0f, 0);
+        s->Play(0xe00);
+        s->anim = 0xe00;
+        break;
+    case 5:
+        s->Play(0xf00);
+        s->anim = 0xf00;
+        break;
+    case 11:
+        s->Play(0x2400);
+        s->anim = 0x2400;
+        break;
+    case 6:
+        s->Play(0x500);
+        s->anim = 0x500;
+        break;
+    case 7:
+        s->o->SetLook(43.9f, 91.6f);
+        s->o->look.Set(53.4f, 11.4f, -122.2f);
+        s->Play(0x1000);
+        break;
+    case 8:
+        s->Play(0x1600);
+        s->anim = 0x1600;
+        fn_8011BDD8(s->o->inv, 0);
+        break;
+    case 10:
+        s->Play(0x2000);
+        s->anim = 0;
+        break;
+    case 13:
+        s->Play(0x3400);
+        s->anim = 0;
+        break;
+    case 15:
+        s->Play(0x6000);
+        s->anim = 0x6000;
+        break;
+    case 16:
+        s->Play(0x6100);
+        s->anim = 0x6100;
+        s->o->pos = s->target->mount->pos;
+        s->Settle();
+        break;
+    case 17:
+        s->Play(0x200);
+        s->anim = 0;
+        fn_80115880(s->o, 0.05f - s->o->height);
+        fn_8023B958(s->target->mount, "nose", &s->node);
+        s->o->pos = fn_8023BF5C(s->target->mount, s->node);
+        s->Settle();
+        break;
+    case 18: {
+        s->Play(0x7800);
+        fn_8023C384(s->o, 0);
+        s->o->model->events &= ~0x2000;
+        s->sent = 0;
+        fn_8028D774("CostumeChange", &s->o->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        fn_801C09A4("costume_change", 1.0f, 0, 0.0f);
+        PORT_TEMP(Vec3f, eye)(s->o->cam->pos);
+        PORT_TEMP(Vec3f, look)(s->o->cam->rot.Fwd());
+        Negate(look);
+        s->o->cam->SetMode(4);
+        char* view = fn_8021467C(s->o->cam->modes, 4);
+        fn_80217548(view, &eye);
+        fn_802174F8(view, &look);
+        fn_80217568(view, &lbl_803D6148);
+        break;
+    }
+    case 19:
+        s->Play(0x7400);
+        s->anim = 0x7400;
+        break;
+    case 20:
+        s->Play(0x7500);
+        s->anim = 0x7500;
+        break;
+    case 21:
+        if (s->target->kind == 0) {
+            s->Play(0x7700);
+            break;
+        }
+        if (s->target->kind == 1) {
+            s->Play(0x7701);
+            s->rate = 1.0f;
+            s->from = s->o->pos;
+            s->dist = LenSqXZ(s->target->pos - s->o->pos);
+        } else {
+            s->Play(0x7702);
+            s->rate = 1.0f;
+            s->from = s->o->pos;
+            s->dist = LenSqXZ(s->target->pos - s->o->pos);
+        }
+        break;
+    case 22:
+        s->Play(0x7900);
+        fn_8003B8E8(lbl_80404EDC->hud);
+        break;
+    }
+}

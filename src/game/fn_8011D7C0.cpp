@@ -1,62 +1,88 @@
 // ppcdiff-run: --sane
 // ppcdiff-run: --sane PPC_RET=fn_801BB8D8=0x92500000,fn_801BB95C=0x92600000
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-struct Pmf { U32 w[2]; };                // a g++ 2.95 pointer to member (delta/index, function)
+#include "game/alloc.h"
 extern "C" {
-extern char lbl_8036AE88[];              // vtable of the animation-event handlers
-extern Pmf lbl_80360494, lbl_803604A8, lbl_803604BC, lbl_803604D0, lbl_803604E8;   // handler methods
-extern char lbl_8036049C[], lbl_803604B0[], lbl_803604C4[], lbl_803604D8[], lbl_803604F0[];   // event names
-char* fn_80086240(char* v, char* owner);         // inventory constructor
-void fn_80115048(void*, void*, const char*, int);           // in a2=4   register a named member handler on the player
-void* fn_801BB8D8(int);                  // new
-void* fn_801BB95C(int);                  // new[]
+extern char lbl_8036AE88[];              // vtable of the animation event handlers
+int fn_80086240(char*, int);             // inventory constructor
+void fn_80115048(void*, void*, const char*, int);   // register a named member handler on the player
 }
-static inline void Handler0(char* o, int off)
+struct Vec3f {
+    F32 x, y, z;
+    void Set(F32 a, F32 b, F32 c) { x = a; y = b; z = c; }
+    void Zero() { z = y = x = 0.0f; }
+};
+struct Array {
+    GP(S32) data;
+    S32 count, cap, grow, clearOnFree, f14;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Array(int n)
+    {
+        data = PORT_NEW_ARR(S32, n);
+        count = 0; cap = n; grow = n;
+        clearOnFree = 0;
+        f14 = 0;
+    }
+};
+struct ArrayRef {
+    GP(Array) r;
+    S32 owns;
+    void Init(int n, int own = 0)
+    {
+        r = new Array(n);
+        owns = own;
+    }
+};
+struct Holder;
+typedef void (Holder::*Handler)();
+struct EventFunctor {
+    GP(char) vt;
+    GP(Holder) owner;
+    Handler fn;
+    void Clear() { vt = lbl_8036AE88; owner = 0; fn = 0; }
+    EventFunctor* Set(Holder* o, Handler f) { owner = o; fn = f; return this; }
+};
+// A player's item holder: animation event handlers, an inventory and a list of pending items.
+struct Holder {
+    EventFunctor onNew, onHide, onShow, onLaunch, onCollide;
+    char inv[0x354];
+    S32 f3a4;
+    Vec3f f3a8;
+    F32 scale;
+    S32 f3b8;
+    S32 f3bc;
+    char p3c0[0x18];
+    ArrayRef list;
+    GP(char) pl;
+    void A() asm("fn_8011E534");
+    void B() asm("fn_8011E5DC");
+    void C() asm("fn_8011E600");
+    void D() asm("fn_8011E624");
+    void E() asm("fn_8011E664");
+};
+// Constructor: empty handlers, inventory and list, then the handlers are registered on the owner by name.
+extern "C" Holder* fn_8011D7C0(Holder* o, char* owner)
 {
-    F(GP(char), o, off) = lbl_8036AE88;
-    F(S32, o, off + 4) = 0;
-    F(S32, o, off + 8) = 0;
-    F(S32, o, off + 0xc) = 0;
-}
-static inline void Bind(char* o, int off, const Pmf* m, const char* name)
-{
-    F(GP(char), o, off + 4) = o;
-    F(U32, o, off + 8) = m->w[0];
-    F(U32, o, off + 0xc) = m->w[1];
-    fn_80115048(F(GP(void), o, 0x3e0), o + off, name, 0);
-}
-// Constructor of a player's item/weapon holder (o) for `owner`: five animation-event handlers (o+0..o+0x40), an
-// inventory (+0x50), an empty pointer array of capacity 8 (+0x3d8), flags +0x3a4/+0x3bc = 1, a zero vector +0x3a8
-// and scale 1 (+0x3b4); the handlers are then registered on the owner by name. Returns o.
-extern "C" char* fn_8011D7C0(char* o, char* owner)
-{
-    Handler0(o, 0);
-    Handler0(o, 0x10);
-    Handler0(o, 0x20);
-    Handler0(o, 0x30);
-    Handler0(o, 0x40);
-    fn_80086240(o + 0x50, 0);
-    char* arr = (char*)fn_801BB8D8(0x18);
-    F(GP(char), arr, 0) = (char*)fn_801BB95C(0x20);
-    F(GP(char), o, 0x3d8) = arr;
-    F(S32, arr, 0xc) = 8;
-    F(S32, arr, 4) = 0;
-    F(S32, arr, 8) = 8;
-    F(S32, arr, 0x10) = 0;
-    F(S32, arr, 0x14) = 0;
-    F(S32, o, 0x3dc) = 0;
-    F(S32, o, 0x3bc) = 1;
-    F(S32, o, 0x3a4) = 1;
-    F(GP(char), o, 0x3e0) = owner;
-    F(F32, o, 0x3a8) = 0.0f;
-    F(F32, o, 0x3b0) = 0.0f;
-    F(F32, o, 0x3ac) = 0.0f;
-    F(F32, o, 0x3b4) = 1.0f;
-    Bind(o, 0, &lbl_80360494, lbl_8036049C);
-    Bind(o, 0x10, &lbl_803604A8, lbl_803604B0);
-    Bind(o, 0x20, &lbl_803604BC, lbl_803604C4);
-    Bind(o, 0x30, &lbl_803604D0, lbl_803604D8);
-    Bind(o, 0x40, &lbl_803604E8, lbl_803604F0);
+    o->onNew.Clear();
+    o->onHide.Clear();
+    o->onShow.Clear();
+    o->onLaunch.Clear();
+    o->onCollide.Clear();
+    fn_80086240(o->inv, 0);
+    o->list.Init(8);
+    o->f3a4 = 1;
+    o->f3bc = 1;
+    o->pl = owner;
+    o->f3a8.Zero();
+    o->scale = 1.0f;
+    o->onNew.owner = o;
+    o->onNew.fn = &Holder::A;
+    fn_80115048(o->pl, &o->onNew, "NewWeapon", 0);
+    fn_80115048(o->pl, o->onHide.Set(o, &Holder::B), "WeaponHide", 0);
+    fn_80115048(o->pl, o->onShow.Set(o, &Holder::C), "WeaponShow", 0);
+    fn_80115048(o->pl, o->onLaunch.Set(o, &Holder::D), "WeaponLaunch", 0);
+    fn_80115048(o->pl, o->onCollide.Set(o, &Holder::E), "WeaponEnableCollision", 0);
     return o;
 }

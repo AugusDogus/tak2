@@ -1,74 +1,4 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "math/vec.h"
-extern "C" {
-extern S32 lbl_803A8104[24];             // the 12 edges of a box as corner index pairs
-void fn_801BDA74(void*, void*, int);     // in a1=3 a2=3   (debug line)
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Debug drawing of the player state's collision shapes: the player's box (extents from pl+0x22c -> +0x30: half
-// width, two z values, two y values) as 12 lines of colour 5, and the state's footprint polygon (s+0x27e0, count
-// s+0x5f0, {z, x} pairs scaled by the shape's +0x5c) as a prism between two heights in colour 2.
-extern "C" void fn_8013C9B0(char* s)
-{
-    PORT_TEMP0(Vec3f, c[8]);
-    char* pl = F(GP(char), s, 0);
-    for (int i = 0; i < 8; i++) {
-        const F32* b = F(GP(F32), pl, 0x25c);
-        float x = b[0];
-        c[i].x = (i & 1) ? x : -x;
-        c[i].y = (i & 4) ? b[3] : b[4];
-        c[i].z = (i & 2) ? b[1] : b[2];
-    }
-    for (int i = 0; i < 8; i++) {
-        const F32* M = &F(F32, pl, 0x40);
-        float x = c[i].x, y = c[i].y, z = c[i].z;
-        volatile float t0 = x * M[0] + Mulf(y, M[3]);
-        volatile float t1 = x * M[1] + Mulf(y, M[4]);
-        volatile float t2 = x * M[2] + Mulf(y, M[5]);
-        volatile float wx = z * M[6] + t0;
-        volatile float wy = z * M[7] + t1;
-        volatile float wz = z * M[8] + t2;
-        float px = wx + F(F32, pl, 0x34), py = wy + F(F32, pl, 0x38), pz = wz + F(F32, pl, 0x3c);
-        c[i].x = px;
-        c[i].y = py;
-        c[i].z = pz;
-    }
-    for (int e = 0; e < 12; e++)
-        fn_801BDA74(&c[lbl_803A8104[e * 2]], &c[lbl_803A8104[e * 2 + 1]], 5);
-    float y0 = F(F32, s, 0x2848);
-    float y1 = y0 - F(F32, s, 0x28d8) + F(F32, s, 0x2840);
-    U32 n = F(U32, s, 0x5f0);
-    PORT_TEMP0(Vec3f, lo);
-    PORT_TEMP0(Vec3f, hi);
-    {
-        const F32* last = F(GP(F32), s, 0x27e0) + n * 2 - 2;
-        char* p = F(GP(char), s, 0);
-        char* shape = F(GP(char), s, 0x128);
-        float x = F(F32, shape, 0x5c) * last[1] + F(F32, p, 0x34);
-        float z = F(F32, shape, 0x5c) * last[0] + F(F32, p, 0x3c);
-        lo.x = x; lo.y = y0; lo.z = z;
-        hi.x = x; hi.y = y1; hi.z = z;
-    }
-    for (U32 i = 0; i < F(U32, s, 0x5f0); i++) {
-        const F32* pt = F(GP(F32), s, 0x27e0) + i * 2;
-        char* p = F(GP(char), s, 0);
-        char* shape = F(GP(char), s, 0x128);
-        float x = F(F32, shape, 0x5c) * pt[1] + F(F32, p, 0x34);
-        float z = F(F32, shape, 0x5c) * pt[0] + F(F32, p, 0x3c);
-        PORT_TEMP(Vec3f, a)(x, y0, z);
-        PORT_TEMP(Vec3f, b)(x, y1, z);
-        fn_801BDA74(&lo, &a, 2);
-        fn_801BDA74(&hi, &b, 2);
-        fn_801BDA74(&a, &b, 2);
-        lo = a;
-        hi = b;
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,0x9260025c=0x92610000,a1+0x128=0x92620000,0x9262005c=0x3ffcf5ea,a1+0x5f0=4,a1+0x27e0=0x92630000,a1+0x2848=0x3fbaef02,a1+0x28d8=0x3f043835,a1+0x2840=0x402f339e,0x92610000=0xbfe55df5,0x92610004=0x3ee872e6,0x92610008=0x3fcaff11,0x9261000c=0xbd8cbeb3,0x92610010=0x3e3a6c60,0x92600040=0x3d8470a2,0x92600044=0xbf579c02,0x92600048=0x3dfc5e0d,0x9260004c=0xbf09efc5,0x92600050=0xbd90da12,0x92600054=0x3e961ac1,0x92600058=0xbe563187,0x9260005c=0x3dbb1c9c,0x92600060=0x3d94536b,0x92600034=0x40f7445d,0x92600038=0x40f9f62a,0x9260003c=0x4057a851,0x9262fff8=0xbe9c6e66,0x9262fffc=0xc028372a,0x92630000=0x4038fbe3,0x92630004=0xc01a7f2d,0x92630008=0x3fd11309,0x9263000c=0x3ed1d488,0x92630010=0xbf8a4605,0x92630014=0x3ec5a3c4,0x92630018=0x3d3af98f,0x9263001c=0xc02f259b,0x92630020=0x40325bd7,0x92630024=0xbf6e327e,0x92630028=0xbefea056,0x9263002c=0x3f8c8b20
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,0x9260025c=0x92610000,a1+0x128=0x92620000,0x9262005c=0x3fadaff9,a1+0x5f0=1,a1+0x27e0=0x92630000,a1+0x2848=0x3fe0aa8f,a1+0x28d8=0x3f44f482,a1+0x2840=0x3ff61227,0x92610000=0x3f9fd05c,0x92610004=0x3f8eaf41,0x92610008=0x3f06a7a9,0x9261000c=0xbf24a715,0x92610010=0xbf3339f1,0x92600040=0xbf7e4b8c,0x92600044=0xbeaff87b,0x92600048=0x3f56a19d,0x9260004c=0x3e7bb44e,0x92600050=0x3e8418eb,0x92600054=0xbf29c213,0x92600058=0x3ef24f8f,0x9260005c=0xbf614fd2,0x92600060=0x3d3d4985,0x92600034=0xc0ba1f60,0x92600038=0x40a9d6bd,0x9260003c=0x3db385bc,0x9262fff8=0x3fb6f62f,0x9262fffc=0xc0083029,0x92630000=0x3efc5671,0x92630004=0xbf1c329c,0x92630008=0xbf9871e4,0x9263000c=0x4025ec5b,0x92630010=0x3ec130b5,0x92630014=0xbf485a80,0x92630018=0x3f92ddba,0x9263001c=0x3f287f37,0x92630020=0x4038c710,0x92630024=0xbf8fae32,0x92630028=0xbfce5995,0x9263002c=0xbf89c0f7
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,0x9260025c=0x92610000,a1+0x128=0x92620000,0x9262005c=0x3fc3a650,a1+0x5f0=0,a1+0x27e0=0x92630000,a1+0x2848=0xbf5e6fec,a1+0x28d8=0x3f53b681,a1+0x2840=0x3f994621,0x92610000=0x3f7b873d,0x92610004=0x3d86c6f3,0x92610008=0xbf803da6,0x9261000c=0xbff0bf32,0x92610010=0x3f8f9860,0x92600040=0xbf40a49b,0x92600044=0x3f2d92d5,0x92600048=0x3eb8a6bd,0x9260004c=0xbe9a2635,0x92600050=0x3e4d18cf,0x92600054=0x3e1f8cca,0x92600058=0x3f7d71c9,0x9260005c=0x3f017d65,0x92600060=0xbf42cc85,0x92600034=0x4078d182,0x92600038=0x40d7ea6a,0x9260003c=0xc0f716bb,0x9262fff8=0x401cdb76,0x9262fffc=0xbfbbe20f,0x92630000=0x403ff1a8,0x92630004=0xbf59594d,0x92630008=0x401b6aef,0x9263000c=0x3fead78f,0x92630010=0x3f838449,0x92630014=0x40037939,0x92630018=0x400e799b,0x9263001c=0x40101fd7,0x92630020=0x4012b2a2,0x92630024=0xbffdc5b3,0x92630028=0xbffb9018,0x9263002c=0xbe312a1b
@@ -77,3 +7,68 @@ extern "C" void fn_8013C9B0(char* s)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,0x9260025c=0x92610000,a1+0x128=0x92620000,0x9262005c=0x3f9c8ccb,a1+0x5f0=2,a1+0x27e0=0x92630000,a1+0x2848=0x3f96fc99,a1+0x28d8=0x3eedeb13,a1+0x2840=0x403f4468,0x92610000=0xbfeac284,0x92610004=0x3fdc3244,0x92610008=0x3fedb39d,0x9261000c=0x3f166713,0x92610010=0x3fe29570,0x92600040=0x3ed8979e,0x92600044=0xbf271a54,0x92600048=0xbf0fa56e,0x9260004c=0xbf08146e,0x92600050=0x3e50a36e,0x92600054=0x3f4a4252,0x92600058=0xbf4d3fca,0x9260005c=0xbdba10ce,0x92600060=0x3f6f98a4,0x92600034=0xc101570d,0x92600038=0xc10e4c41,0x9260003c=0x40a2e1b1,0x9262fff8=0x3ff29840,0x9262fffc=0x3fb59c9b,0x92630000=0xbf886d09,0x92630004=0x3e938850,0x92630008=0xbfe2550a,0x9263000c=0xc03cbe12,0x92630010=0xc0086730,0x92630014=0x4011d433,0x92630018=0x3fc2a220,0x9263001c=0x3f9b120b,0x92630020=0xbfe237e8,0x92630024=0xbf24a0e2,0x92630028=0xbed507dc,0x9263002c=0x3f76ce14
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,0x9260025c=0x92610000,a1+0x128=0x92620000,0x9262005c=0x3f7caa5d,a1+0x5f0=5,a1+0x27e0=0x92630000,a1+0x2848=0xbee6abe0,a1+0x28d8=0x3eeeeeba,a1+0x2840=0x3fcaff3a,0x92610000=0xbf000b05,0x92610004=0x3fd02ac0,0x92610008=0xbf1ce8a0,0x9261000c=0x3ff25a31,0x92610010=0x3f1da09f,0x92600040=0xbf63c831,0x92600044=0xbda699a9,0x92600048=0xbebd2146,0x9260004c=0xbf343a16,0x92600050=0xbd1e260c,0x92600054=0x3f59c681,0x92600058=0x3edfca61,0x9260005c=0x3f5a3901,0x92600060=0xbea8f037,0x92600034=0x408bc9ef,0x92600038=0x40de1d16,0x9260003c=0x410c1d4c,0x9262fff8=0x401752f0,0x9262fffc=0x3fd13028,0x92630000=0x400d2986,0x92630004=0x3ee6c9c6,0x92630008=0xc03dc159,0x9263000c=0xbfbaeb60,0x92630010=0x4022a665,0x92630014=0xbe23696f,0x92630018=0xc0113c44,0x9263001c=0xbfbbfbfa,0x92630020=0x3f0b9960,0x92630024=0xc0207ac9,0x92630028=0x403bf89c,0x9263002c=0x4029046c
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,0x9260025c=0x92610000,a1+0x128=0x92620000,0x9262005c=0x3fdb09a4,a1+0x5f0=4,a1+0x27e0=0x92630000,a1+0x2848=0xbf63ac15,a1+0x28d8=0x3e92e8f1,a1+0x2840=0x3fa503d5,0x92610000=0xbf880ab0,0x92610004=0xbef02b22,0x92610008=0xbfda04e5,0x9261000c=0xbfb9f39f,0x92610010=0x3f9ccdfe,0x92600040=0x3f67e5c7,0x92600044=0x3d5f79f3,0x92600048=0x3ad57111,0x9260004c=0xbefc2dba,0x92600050=0x3f308925,0x92600054=0x3f7fa542,0x92600058=0xbe71403b,0x9260005c=0x3eedb4fc,0x92600060=0xbdc13baf,0x92600034=0x40d2f3e8,0x92600038=0x40e27d98,0x9260003c=0x40d48bed,0x9262fff8=0xc01e0a06,0x9262fffc=0xbdd6f498,0x92630000=0x402cb202,0x92630004=0xc00726e7,0x92630008=0xc00c9720,0x9263000c=0x3ddc3e7e,0x92630010=0xbf8e23bd,0x92630014=0x4034d212,0x92630018=0x3f8fc58b,0x9263001c=0xbfa15b84,0x92630020=0xc01dbffc,0x92630024=0x3fa25717,0x92630028=0x3fb6ddb6,0x9263002c=0xbe82a292
+#include "math/vec.h"
+struct Edge { S32 a, b; };
+extern "C" {
+extern Edge lbl_803A8104[12];             // the 12 edges of a box as corner index pairs
+void fn_801BDA74(const Vec3f*, const Vec3f*, int);     // debug line
+}
+struct Extents { F32 half, z1, z0, y1, y0; };
+struct Box {
+    char p0[0x30];
+    GP(Extents) ext;
+};
+struct Obj { char p0[0x34]; Vec3f pos; Mtx33 rot; char p64[0x22c - 0x64]; Box box; };
+struct Shape { char p0[0x5c]; F32 scale; };
+struct Phys { GP(Shape) shape; char p4[0x4c4]; U32 count; U32 Count() const { return count; } };
+struct Point { F32 z, x; };
+struct State {
+    GP(Obj) pl; char p4[0x124];
+    Phys phys;
+    char p5f4[0x27e0 - 0x5f4];
+    GP(Point) pts;
+    char p27e4[0x2840 - 0x27e4];
+    F32 height;
+    Vec3f pos;
+    float PX(unsigned i) const { return pts[i].x; }
+    float PZ(unsigned i) const { return pts[i].z; }
+    const Point& Nth(unsigned n) const { const Point* p = pts - 1; return p[n]; }   // counted from 1
+    char p2850[0x28d8 - 0x2850];
+    F32 sink;
+};
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline float Y(const Vec3f& v) { return v.y; }
+// Debug drawing of the player state's collision shapes: the box of the object (half width, two z and two y values) as 12
+// lines of colour 5, and the footprint polygon (pts, scaled by the shape) as a prism between two heights in colour 2.
+extern "C" void fn_8013C9B0(State* s)
+{
+    Vec3f c[8];
+    Box* b = &s->pl->box;
+    { float x = -b->ext->half, y = b->ext->y0, z = b->ext->z0; c[0].Set(x, y, z); }
+    { float x = b->ext->half, y = b->ext->y0, z = b->ext->z0; c[1].x = x; c[1].y = y; c[1].z = z; }
+    { float x = -b->ext->half, y = b->ext->y0, z = b->ext->z1; c[2].x = x; c[2].y = y; c[2].z = z; }
+    { float x = b->ext->half, y = b->ext->y0, z = b->ext->z1; c[3].x = x; c[3].y = y; c[3].z = z; }
+    { float x = -b->ext->half, y = b->ext->y1, z = b->ext->z0; c[4].x = x; c[4].y = y; c[4].z = z; }
+    { float x = b->ext->half, y = b->ext->y1, z = b->ext->z0; c[5].x = x; c[5].y = y; c[5].z = z; }
+    { float x = -b->ext->half, y = b->ext->y1, z = b->ext->z1; c[6].x = x; c[6].y = y; c[6].z = z; }
+    { float x = b->ext->half, y = b->ext->y1, z = b->ext->z1; c[7].x = x; c[7].y = y; c[7].z = z; }
+    int i;
+    for (i = 0; i < 8; i++) c[i] = c[i] * s->pl->rot + s->pl->pos;
+    for (unsigned e = 0; e < 12; e++) fn_801BDA74(&c[lbl_803A8104[e].a], &c[lbl_803A8104[e].b], 5);
+    Vec3f lo[2];
+    Vec3f hi[2];
+    lo[1].y = lo[0].y = Y(s->pos);
+    hi[1].y = hi[0].y = Y(s->pos) - s->sink + s->height;
+    hi[0].x = lo[0].x = X(s->pl->pos) + s->phys.shape->scale * s->Nth(s->phys.Count()).x;
+    hi[0].z = lo[0].z = Z(s->pl->pos) + s->phys.shape->scale * s->Nth(s->phys.Count()).z;
+    for (unsigned k = 0; k < s->phys.Count(); k++) {
+        hi[1].x = lo[1].x = X(s->pl->pos) + s->phys.shape->scale * s->PX(k);
+        hi[1].z = lo[1].z = Z(s->pl->pos) + s->phys.shape->scale * s->PZ(k);
+        fn_801BDA74(&lo[0], &lo[1], 2);
+        fn_801BDA74(&hi[0], &hi[1], 2);
+        fn_801BDA74(&lo[1], &hi[1], 2);
+        lo[0] = lo[1];
+        hi[0] = hi[1];
+    }
+}

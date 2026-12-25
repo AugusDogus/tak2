@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92105bf8=0x92200000,0x9210005c=0xbf800000,0x92100058=0xbf800000,0x92100060=0,0x9210004c=0x3f800000,0x92100054=0,0x922001b0=0,0x922001b8=0,0x922000c0=0x3f800000,0x92200090=0
 // ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92105bf8=0x92200000,0x9210005c=0x3f800000,0x92100058=0xbf800000,0x92100060=0,0x9210004c=0xbf800000,0x92100054=0,0x922001b0=0xa,0x922001b8=0xe,0x922000c0=0,0x92200090=0x3f800000 PPC_FEWVALS=3
 // ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92105bf8=0x92200000,0x9210005c=0xbf800000,0x92100058=0,0x92100060=0x3f800000,0x9210004c=0x3f800000,0x92100054=0,0x922001b0=0xa,0x922001b8=0xa,0x922000c0=0x3f800000,0x92200090=0x3f800000
@@ -29,69 +28,106 @@
 // ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92105bf8=0x92200000,0x9210005c=0,0x92100058=0,0x92100060=0x3f800000,0x9210004c=0xbf800000,0x92100054=0x3f800000,0x922001b0=0xa,0x922001b8=0xe,0x922000c0=0,0x92200090=0
 // ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92105bf8=0x92200000,0x9210005c=0x3f800000,0x92100058=0,0x92100060=0x3f800000,0x9210004c=0,0x92100054=0,0x922001b0=0xa,0x922001b8=0xa,0x922000c0=0x3f800000,0x92200090=0 PPC_FEWVALS=3
 // ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92105bf8=0x92200000,0x9210005c=0,0x92100058=0,0x92100060=0x3f800000,0x9210004c=0,0x92100054=0x3f800000,0x922001b0=0xa,0x922001b8=0,0x922000c0=0x3f800000,0x92200090=0x3f800000
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/fcmp.h"
+#include "port/types.h"
+#include "math/vec.h"
 #include "game/vtab.h"
 extern "C" {
-extern F32 lbl_80406F68, lbl_80406F70;   // pi, pi / 2
-float fn_8018C020(float);                // asin
-float fn_8018C24C(float, float);         // atan2
+extern F32 lbl_80406F68;                 // pi
+extern F32 lbl_80406F70;                 // pi / 2
+float fn_8018C020(float);                // asinf
+float fn_8018C24C(float, float);         // atan2f
 }
-struct State { char pad[4]; VS5(a) virtual void Enter(); };
-// Start of a flying/swimming component (s; *s = player): the pitch (s+0x688) and heading (player+0x36c) are taken
-// from the player's forward axis (straight up or down falls back to +-pi/2 and the up axis for the heading), the
-// motion accumulators are cleared, and the sub-state is chosen by what the player holds: item 0xe (or its meter
-// running, item state +0xc0 > 0) -> s+0x354, item 0xa (or +0x90 > 0) -> s+0x1bc, else s+0x4c4. Returns that state
-// after entering it.
-extern "C" char* fn_80151AF4(char* s)
+struct Rot3 : Mtx33 {
+    Vec3f Up() const { return Vec3f(m[3], m[4], m[5]); }
+    Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); }
+};
+static inline float Atan2(float x, float z)
 {
-    const F32* M = &F(F32, F(GP(char), s, 0), 0x40);
-    float vx = M[6], vy = M[7], vz = M[8];
-    if (!OLe(vy, 0.9998999834060669f)) {
-        F(F32, s, 0x688) = -lbl_80406F70;
-        vx = -M[3];
-        vz = -M[5];
-    } else if (!OGe(vy, -0.9998999834060669f)) {
-        F(F32, s, 0x688) = lbl_80406F70;
-        vx = M[3];
-        vz = M[5];
-    } else {
-        F(F32, s, 0x688) = fn_8018C020(-vy);
+    if (z == 0.0f) {
+        if (x == 0.0f) return 0.0f;
+        if (x > 0.0f) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
     }
-    float ang;
-    if (vz == 0.0f) {
-        if (vx == 0.0f)
-            ang = 0.0f;
-        else if (!OLe(vx, 0.0f))
-            ang = lbl_80406F68 * 0.5f;
-        else
-            ang = -lbl_80406F68 * 0.5f;
+    return fn_8018C24C(x, z);
+}
+static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
+static inline void Flip(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); }
+static inline float Y(const Vec3f& v) { return v.y; }
+struct Inventory {
+    char p0[0x90];
+    F32 wingTime;        // 0x90
+    char p94[0x2c];
+    F32 finTime;         // 0xc0
+    char pc4[0xec];
+    S32 item;            // 0x1b0
+    S32 p1b4;
+    S32 nextItem;        // 0x1b8
+    bool HasFins() const { return item == 0xe || nextItem == 0xe || finTime > 0.0f; }
+    bool HasWings() const { return item == 0xa || nextItem == 0xa || wingTime > 0.0f; }
+};
+struct Avatar {
+    char p0[0x40];
+    Rot3 rot;            // 0x40
+    char p64[0x308];
+    F32 yaw;             // 0x36c
+    char p370[0x5888];
+    GP(Inventory) items; // 0x5bf8
+};
+struct SubState { S32 avatar; VS5(a) virtual void Enter(); };
+struct State {
+    GP(Avatar) avatar;
+    S32 vt;
+    GP(SubState) cur;    // 0x8
+    GP(SubState) next;   // 0xc
+    char s10[0x1ac];
+    char s1bc[0x198];
+    char s354[0x170];
+    char s4c4[0x1c0];
+    F32 f684;
+    F32 pitch;           // 0x688
+    F32 f68c, f690, f694;
+    char p698[0x18];
+    F32 f6b0;
+    char p6b4[8];
+    F32 f6bc, f6c0;
+    char p6c4[0x14];
+    F32 f6d8, f6dc;
+};
+// Start of the flying/swimming state: pitch and heading are taken from the avatar's forward axis (straight up or down
+// falls back to +-pi/2 and the up axis for the heading), the motion accumulators are cleared, and the sub-state is
+// chosen by what the avatar holds: item 0xe (or its time still running), item 0xa (or its time), else the plain one.
+// Returns that state after entering it.
+extern "C" SubState* fn_80151AF4(State* s)
+{
+    Vec3f v;
+    v = s->avatar->rot.Fwd();
+    if (Y(v) > 0.9999f) {
+        s->pitch = -lbl_80406F70;
+        v = s->avatar->rot.Up();
+        Flip(v);
+    } else if (Y(v) < -0.9999f) {
+        s->pitch = lbl_80406F70;
+        v = s->avatar->rot.Up();
     } else {
-        ang = fn_8018C24C(vx, vz);
+        s->pitch = fn_8018C020(-Y(v));
     }
-    F(F32, F(GP(char), s, 0), 0x36c) = ang;
-    F(F32, s, 0x690) = 0.0f;
-    F(F32, s, 0x694) = 0.0f;
-    F(F32, s, 0x6d8) = 0.0f;
-    F(F32, s, 0x6dc) = 0.0f;
-    F(F32, s, 0x68c) = 0.0f;
-    F(F32, s, 0x6bc) = 0.0f;
-    F(F32, s, 0x6c0) = 0.0f;
-    F(F32, s, 0x6b0) = 0.0f;
-    F(F32, s, 0x684) = 0.0f;
-    char* w = F(GP(char), F(GP(char), s, 0), 0x5bf8);
-    char* st;
-    if (F(S32, w, 0x1b0) == 0xe || F(S32, w, 0x1b8) == 0xe || !OLe(F(F32, w, 0xc0), 0.0f)) {
-        st = s + 0x354;
-    } else {
-        w = F(GP(char), F(GP(char), s, 0), 0x5bf8);
-        if (F(S32, w, 0x1b0) == 0xa || F(S32, w, 0x1b8) == 0xa || !OLe(F(F32, w, 0x90), 0.0f))
-            st = s + 0x1bc;
-        else
-            st = s + 0x4c4;
-    }
-    F(GP(char), s, 0xc) = st;
-    F(U32, s, 8) = F(U32, s, 0xc);
-    F(GP(State), s, 8)->Enter();
-    return F(GP(char), s, 8);
+    s->avatar->yaw = Yaw(v);
+    s->f690 = 0.0f;
+    s->f694 = 0.0f;
+    s->f6d8 = 0.0f;
+    s->f6dc = 0.0f;
+    s->f68c = 0.0f;
+    s->f6bc = 0.0f;
+    s->f6c0 = 0.0f;
+    s->f6b0 = 0.0f;
+    s->f684 = 0.0f;
+    if (s->avatar->items->HasFins())
+        s->next = (SubState*)s->s354;
+    else if (s->avatar->items->HasWings())
+        s->next = (SubState*)s->s1bc;
+    else
+        s->next = (SubState*)s->s4c4;
+    s->cur = s->next;
+    s->cur->Enter();
+    return s->cur;
 }

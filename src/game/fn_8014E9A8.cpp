@@ -1,101 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern F32 lbl_803D5278;                 // frame time
-extern char lbl_80360DEC[];              // "longitudinalSpeed"
-void fn_8011512C(char*, const char*, float, int);
-void fn_80287EC4(Vec3f*, Vec3f*, int);            // in a1=3 a2=3 out a1=3 a2=3
-int fn_80289EA8(int, int);
-void fn_80289F10(int, int);
-}
-static inline unsigned Exp(float f) { return (*(unsigned*)&f >> 23) & 0xff; }
-static inline bool Tiny(float a, float b)
-{
-    unsigned e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Player state (swimming / floating) velocity step. Remembers last frame's values, takes the player's wanted velocity
-// (pl+0x3a4) into body space (matrix pl+0x380), scales it by the state's drag factors (s+0x5d4 sideways and up, s+0xac
-// forward), subtracts it from s+0x570 and turns the result back to the world as the correction s+0x580. The vertical
-// part gets a buoyancy term from the depth s+0x5ac - s+0x598 against the limits in s+8 (never below -gravity). The
-// forward speed goes to the animation.
-extern "C" void fn_8014E9A8(char* s)
-{
-    float dt = lbl_803D5278;
-    F(F32, s, 0x590) = F(F32, s, 0x58c);
-    char* pl = F(GP(char), s, 0);
-    F(U32, s, 0x594) = F(U32, pl, 0x34c);
-    F(U32, s, 0x59c) = F(U32, pl, 0x354);
-    F(U32, s, 0x598) = F(U32, pl, 0x350);
-    F(S32, s, 0x5b8) = F(S32, s, 0x5b4);
-    pl = F(GP(char), s, 0);
-    float vx = F(F32, pl, 0x3a4), vy = F(F32, pl, 0x3a8), vz = F(F32, pl, 0x3ac);
-    if (fn_80289EA8(0, 1) != 0 && !Tiny(dt, 1.0f)) {
-        PORT_TEMP(Vec3f, zero)(0.0f, 0.0f, 0.0f);
-        fn_80289F10(0, 0);
-        fn_80287EC4((Vec3f*)(s + 0x594), &zero, 1);
-    }
-    pl = F(GP(char), s, 0);
-    const F32* M = &F(F32, pl, 0x380);
-    volatile float w0 = vx * M[0] + Mulf(vy, M[1]);
-    volatile float w1 = vx * M[3] + Mulf(vy, M[4]);
-    volatile float w2 = vx * M[6] + Mulf(vy, M[7]);
-    volatile float wxv = vz * M[2] + w0;
-    volatile float wyv = vz * M[5] + w1;
-    volatile float wzv = vz * M[8] + w2;
-    float wx = wxv, wy = wyv, wz = wzv;
-    float kx = F(F32, s, 0x5d4), kz = F(F32, s, 0xac);
-    float tx = F(F32, s, 0x570) - Mulf(wx, kx), tz = F(F32, s, 0x578) - Mulf(wz, kz), ty = F(F32, s, 0x574) - Mulf(wy, kx);
-    F(F32, s, 0x580) = tx;
-    F(F32, s, 0x584) = ty;
-    F(F32, s, 0x588) = tz;
-    pl = F(GP(char), s, 0);
-    M = &F(F32, pl, 0x380);
-    float ux = F(F32, s, 0x580), uy = F(F32, s, 0x584), uz = F(F32, s, 0x588);
-    volatile float r0 = ux * M[0] + Mulf(uy, M[3]);
-    volatile float r1 = ux * M[1] + Mulf(uy, M[4]);
-    volatile float r2 = ux * M[2] + Mulf(uy, M[5]);
-    volatile float rxv = uz * M[6] + r0;
-    volatile float ryv = uz * M[7] + r1;
-    volatile float rzv = uz * M[8] + r2;
-    F(F32, s, 0x580) = rxv;
-    F(F32, s, 0x584) = ryv;
-    F(F32, s, 0x588) = rzv;
-    U32 fl = F(U32, s, 0x560);
-    float depth = F(F32, s, 0x5ac) - F(F32, s, 0x598);
-    float lift = 0.0f;
-    char* cfg = F(GP(char), s, 8);
-    if (fl & 2) {
-        float lim = F(F32, cfg, 0xc);
-        if (!OGe(depth, lim)) {
-            lift = F(F32, s, 0x5cc) * (depth - F(F32, cfg, 8));
-        } else if (fl == 2) {
-            lift = F(F32, s, 0x5cc) * (lim - F(F32, cfg, 8));
-        } else {
-            float top = F(F32, cfg, 0x10);
-            if (!OGe(depth, top))
-                lift = F(F32, s, 0x5d0) * (top - depth);
-        }
-    } else {
-        float lo = F(F32, cfg, 8);
-        if (!OGe(depth, lo))
-            lift = F(F32, s, 0x5cc) * (depth - lo);
-    }
-    float g = -F(F32, F(GP(char), s, 0), 0x2d4);
-    if (!OGe(lift, g))
-        lift = g;
-    F(F32, s, 0x584) = F(F32, s, 0x584) + lift;
-    fn_8011512C(F(GP(char), s, 0), lbl_80360DEC, wz, 0);
-}
 // ppcdiff-run: PPC_RET=fn_80289EA8=0 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+8=0x92610000,0x803D5278=0,a1+0x560=3,0x92610008=0x3f800000,0x9261000c=0x40000000,0x92610010=0x40400000,a1+0x5ac=0x3f000000,0x92600350=0,a1+0x5cc=0x40000000,a1+0x5d0=0xc0400000,0x926002d4=0x411ccccd,a1+0x5d4=0x3f4ccccd,a1+0xac=0x3f000000,a1+0x58c=0x3adcd1eb,a1+0x5b4=0,0x92600380=0xbe13c790,0x92600384=0xbf2f5481,0x92600388=0x3d73bdef,0x9260038c=0xbf19a41e,0x92600390=0x3daf3a8a,0x92600394=0xbe947796,0x92600398=0x3f2a0181,0x9260039c=0xbe54b744,0x926003a0=0x3f0129d4,0x926003a4=0x3f8ce70b,0x926003a8=0x3fd9f9cd,0x926003ac=0x40781764,0x9260034c=0xbf7d8e4e,0x92600354=0xc02a33ef,a1+0x570=0x3f9f8a30,a1+0x574=0x40294663,a1+0x578=0xbe8b0031
 // ppcdiff-run: PPC_RET=fn_80289EA8=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+8=0x92610000,0x803D5278=0x3c83126f,a1+0x560=0,0x92610008=0x3f800000,0x9261000c=0x40000000,0x92610010=0x40400000,a1+0x5ac=0x3fc00000,0x92600350=0,a1+0x5cc=0x41f00000,a1+0x5d0=0xc0400000,0x926002d4=0x411ccccd,a1+0x5d4=0x3f4ccccd,a1+0xac=0x3f000000,a1+0x58c=0x3f5c45f4,a1+0x5b4=1,0x92600380=0x3cc474e3,0x92600384=0xbe88a041,0x92600388=0x3f65178e,0x9260038c=0x3f15097b,0x92600390=0xbe0a4880,0x92600394=0x3f5881b7,0x92600398=0x3d71f24e,0x9260039c=0x3f73dacb,0x926003a0=0xbf523e12,0x926003a4=0x3e51a65e,0x926003a8=0x3f30b9e2,0x926003ac=0x3f827b0c,0x9260034c=0xc0695a97,0x92600354=0x3fc8e23c,a1+0x570=0x3f91d6b5,a1+0x574=0xbe5e4b96,a1+0x578=0xbf1e7bb8
 // ppcdiff-run: PPC_RET=fn_80289EA8=0 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+8=0x92610000,0x803D5278=0x3c83126f,a1+0x560=0,0x92610008=0x3f800000,0x9261000c=0x40000000,0x92610010=0x40400000,a1+0x5ac=0x3f000000,0x92600350=0,a1+0x5cc=0x40000000,a1+0x5d0=0xc0400000,0x926002d4=0x411ccccd,a1+0x5d4=0x3f4ccccd,a1+0xac=0x3f000000,a1+0x58c=0x3f0c7490,a1+0x5b4=2,0x92600380=0xbec8afcd,0x92600384=0xbef93988,0x92600388=0x3f79ea7e,0x9260038c=0x3ee2823b,0x92600390=0x3f6a1b27,0x92600394=0xbf0be44f,0x92600398=0xbef56cde,0x9260039c=0x3e65645b,0x926003a0=0x3dc6ce3a,0x926003a4=0xc006cc1e,0x926003a8=0xc0719f5e,0x926003ac=0xbf59c6c1,0x9260034c=0x3fbd6c42,0x92600354=0xbfff86e1,a1+0x570=0xc015d82a,a1+0x574=0xc030bdb2,a1+0x578=0xbed0f25e
@@ -128,3 +30,95 @@ extern "C" void fn_8014E9A8(char* s)
 // ppcdiff-run: PPC_RET=fn_80289EA8=0 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+8=0x92610000,0x803D5278=0x3c83126f,a1+0x560=3,0x92610008=0x3f800000,0x9261000c=0x40000000,0x92610010=0x40400000,a1+0x5ac=0x3f000000,0x92600350=0,a1+0x5cc=0x41f00000,a1+0x5d0=0xc0400000,0x926002d4=0x411ccccd,a1+0x5d4=0x3f4ccccd,a1+0xac=0x3f000000,a1+0x58c=0x3ef51ab8,a1+0x5b4=29,0x92600380=0x3f78871e,0x92600384=0xbf3fb10b,0x92600388=0x3ec011cf,0x9260038c=0x3ef6585f,0x92600390=0x3f4711db,0x92600394=0x3f4da9db,0x92600398=0xbe8dcd29,0x9260039c=0x3f419e8d,0x926003a0=0x3df91165,0x926003a4=0x4066c238,0x926003a8=0x3fe796c2,0x926003ac=0x407e1625,0x9260034c=0xc04f4b06,0x92600354=0x3eadc52f,a1+0x570=0xc055e395,a1+0x574=0xbf39bb83,a1+0x578=0xc013596f
 // ppcdiff-run: PPC_RET=fn_80289EA8=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+8=0x92610000,0x803D5278=0x3c83126f,a1+0x560=2,0x92610008=0x3f800000,0x9261000c=0x40000000,0x92610010=0x40400000,a1+0x5ac=0x3f000000,0x92600350=0,a1+0x5cc=0x40000000,a1+0x5d0=0xc0400000,0x926002d4=0x411ccccd,a1+0x5d4=0x3f4ccccd,a1+0xac=0x3f000000,a1+0x58c=0x3e542ea8,a1+0x5b4=30,0x92600380=0x3e1d4879,0x92600384=0xbd8f821a,0x92600388=0xbf5c6c46,0x9260038c=0x3dcf46b2,0x92600390=0xbf0517d0,0x92600394=0x3f55afc6,0x92600398=0x3f706baf,0x9260039c=0x3e8f343f,0x926003a0=0xbe776419,0x926003a4=0x4069271e,0x926003a8=0xc0516e18,0x926003ac=0xbf27dc57,0x9260034c=0xc074f737,0x92600354=0x3f57e6e7,a1+0x570=0x403d9174,a1+0x574=0xc06771ff,a1+0x578=0x3ffc6c24
 // ppcdiff-run: PPC_RET=fn_80289EA8=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+8=0x92610000,0x803D5278=0x3c83126f,a1+0x560=3,0x92610008=0x3f800000,0x9261000c=0x40000000,0x92610010=0x40400000,a1+0x5ac=0x40600000,0x92600350=0,a1+0x5cc=0x40000000,a1+0x5d0=0xc0400000,0x926002d4=0x411ccccd,a1+0x5d4=0x3f4ccccd,a1+0xac=0x3f000000,a1+0x58c=0x3f557c29,a1+0x5b4=31,0x92600380=0xbe76abb9,0x92600384=0xbe948098,0x92600388=0x3f02dcd8,0x9260038c=0x3e2cc6d1,0x92600390=0x3ed2f5e9,0x92600394=0xbf1a6012,0x92600398=0xbef5b034,0x9260039c=0xbf0dc247,0x926003a0=0x3e920fc0,0x926003a4=0x3dd89b62,0x926003a8=0xc004b298,0x926003ac=0xc07bc8f0,0x9260034c=0xc026530f,0x92600354=0xc03fd585,a1+0x570=0xbfa54fa0,a1+0x574=0x3fd5d83c,a1+0x578=0xc06fbcad
+#include "port/types.h"
+#include "math/vec.h"
+extern "C" {
+extern F32 lbl_803D5278[4];              // frame time (.bss, member of a larger struct)
+void fn_8011512C(void*, const char*, float, int);
+void fn_80287EC4(Vec3f*, Vec3f*, int);
+int fn_80289EA8(int, int);
+void fn_80289F10(int, int);
+}
+static inline Vec3f MulCol(const Mtx33& M, const Vec3f& v)
+{
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+struct Mat3 : Mtx33 {
+    // Diagonal scale matrix.
+    Mat3(const Vec3f& s)
+    {
+        m[0] = s.x; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = s.y; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = s.z;
+    }
+};
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void AddY(Vec3f& v, float k) { v.y += k; }
+struct Player {
+    char p0[0x2d4];
+    F32 gravity;                         // +0x2d4
+    char p2d8[0x74];
+    Vec3f feet;                          // +0x34c
+    char p358[0x28];
+    Mtx33 frame;                         // +0x380
+    Vec3f want;                          // +0x3a4
+};
+struct Config { F32 f0, f4, f8, fc, f10; };
+struct Swim {
+    GP(Player) pl;
+    GP(char) vt;
+    GP(Config) cfg;
+    char pc[0xa0];
+    F32 forwardDrag;                     // +0xac
+    char pb0[0x4b0];
+    U32 state;                           // +0x560
+    char p564[0xc];
+    Vec3f vel;                           // +0x570
+    char p57c[4];
+    Vec3f acc;                           // +0x580
+    F32 pitch, lastPitch;                // +0x58c
+    Vec3f lastFeet;                      // +0x594
+    char p5a0[0xc];
+    F32 surf;                            // +0x5ac
+    S32 under;
+    S32 f5b4, f5b8;
+    char p5bc[0x10];
+    F32 spring, rise, drag;              // +0x5cc
+};
+// Player state (swimming / floating) velocity step. Remembers last frame's values, takes the player's wanted velocity
+// (pl+0x3a4) into body space (matrix pl+0x380), scales it by the state's drag factors (s+0x5d4 sideways and up, s+0xac
+// forward), subtracts it from s+0x570 and turns the result back to the world as the correction s+0x580. The vertical
+// part gets a buoyancy term from the depth s+0x5ac - s+0x598 against the limits in s+8 (never below -gravity). The
+// forward speed goes to the animation.
+extern "C" void fn_8014E9A8(Swim* s)
+{
+    float dt = lbl_803D5278[0];
+    s->lastPitch = s->pitch;
+    s->lastFeet = s->pl->feet;
+    s->f5b8 = s->f5b4;
+    Vec3f v = s->pl->want;
+    if (fn_80289EA8(0, 1) && !IsZero(dt, 1.0f)) {
+        PORT_TEMP(Vec3f, zero)(0.0f, 0.0f, 0.0f);
+        fn_80289F10(0, 0);
+        fn_80287EC4(&s->lastFeet, &zero, 1);
+    }
+    v = MulCol(s->pl->frame, v);
+    Vec3f d = v * Mat3(Vec3f(s->drag, s->drag, s->forwardDrag));
+    s->acc = s->vel - d;
+    s->acc = s->acc * s->pl->frame;
+    float depth = s->surf - Y(s->lastFeet);
+    float lift = 0.0f;
+    if (s->state & 2) {
+        if (depth < s->cfg->fc) lift = s->spring * (depth - s->cfg->f8);
+        else if (s->state == 2) lift = s->spring * (s->cfg->fc - s->cfg->f8);
+        else if (depth < s->cfg->f10) lift = s->rise * (s->cfg->f10 - depth);
+    } else {
+        if (depth < s->cfg->f8) lift = s->spring * (depth - s->cfg->f8);
+    }
+    if (lift < -s->pl->gravity) lift = -s->pl->gravity;
+    AddY(s->acc, lift);
+    fn_8011512C(s->pl, "longitudinalSpeed", Z(v), 0);
+}

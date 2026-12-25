@@ -1,97 +1,6 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-#include "game/vtab.h"
-extern "C" {
-extern S32 lbl_80407084;                 // result: not handled
-extern S32 lbl_80407094;                 // result: handled
-int fn_80114794(char* body, char* o, char** c, int a4, float* t);   // in a3=1 out a5=1
-int fn_802C1648(char*, Vec3f*, Vec3f*);   // out a2=3 a3=3
-void fn_802C217C(void*, Vec3f*, Vec3f*, float*, float*);  // in a2=3 a3=3 out a4=1 a5=1
-int fn_80200618(char*, Vec3f*, int);                     // in a2=3
-int fn_802005CC(char*, Vec3f*, Vec3f*, float*, float);   // in a2=3 out a3=3 a4=1
-void fn_80144698(char*);
-float fn_8018CF54(float);                // sqrt
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-struct Body30 { char pad[0x30]; VS8(a) VS8(b) VS1(c) virtual void Moved(); };
 // Rope swing contact response: push the body out of the contact (c) along its normal by the penetration depth,
 // re-anchor the two rope ends (local offsets self+0x1c / +0x2c) on the rope segment list (self+0x7c) and recompute
 // the position along the rope (self+0x64 segment, self+0x70 distance).
-extern "C" S32 fn_801438C0(char* self, char* o, char* c, int a4)
-{
-    PORT_TEMP0(float, t);
-    PORT_TEMP0(Vec3f, p);
-    PORT_TEMP0(Vec3f, nrm);
-    char* cc = c;
-    if (!fn_80114794(F(GP(char), self, 0), o, &cc, a4, &t) || !fn_802C1648(cc, &p, &nrm))
-        return lbl_80407084;
-    PORT_TEMP0(float, da);
-    PORT_TEMP0(float, db);
-    fn_802C217C(cc, &p, &nrm, &da, &db);
-    float k;
-    if (F(GP(char), self, 0) == F(GP(char), cc, 0x18)) {
-        nrm.x = -nrm.x;
-        nrm.y = -nrm.y;
-        nrm.z = -nrm.z;
-        if (!OLt(t, 0.0f))
-            k = (1.0f - t) * db + 0.001f;
-        else
-            k = (db - Mulf(t, da)) + 0.001f;
-    } else {
-        if (!OLt(t, 0.0f))
-            k = (1.0f - t) * da + 0.001f;
-        else
-            k = (da - Mulf(t, db)) + 0.001f;
-    }
-    float mx = Mulf(nrm.x, k), my = Mulf(nrm.y, k), mz = Mulf(nrm.z, k);
-    char* pl = F(GP(char), self, 0);
-    float nx = F(F32, pl, 0x34) + mx, ny = F(F32, pl, 0x38) + my, nz = F(F32, pl, 0x3c) + mz;
-    F(F32, pl, 0x34) = nx;
-    F(F32, pl, 0x3c) = nz;
-    F(F32, pl, 0x38) = ny;
-    ((Body30*)F(GP(char), self, 0))->Moved();
-    PORT_TEMP0(Vec3f, q);
-    char* seg = F(GP(char), self, 0x7c);
-    if (F(S16, self, 0x64) < F(S32, seg, 0x414) - 1) {
-        pl = F(GP(char), self, 0);
-        Vec3f w = F(Vec3f, self, 0x2c) * F(Mtx33, pl, 0x40);
-        q.x = w.x + F(F32, pl, 0x34);
-        q.z = w.z + F(F32, pl, 0x3c);
-        q.y = w.y + F(F32, pl, 0x38);
-        fn_80200618(seg, &q, F(S32, self, 0x68));
-    }
-    pl = F(GP(char), self, 0);
-    Vec3f w = F(Vec3f, self, 0x1c) * F(Mtx33, pl, 0x40);
-    q.x = w.x + F(F32, pl, 0x34);
-    q.z = w.z + F(F32, pl, 0x3c);
-    q.y = w.y + F(F32, pl, 0x38);
-    fn_80200618(F(GP(char), self, 0x7c), &q, F(S16, self, 0x64));
-    PORT_TEMP0(Vec3f, hit);
-    PORT_TEMP0(float, frac);
-    S32 idx = fn_802005CC(F(GP(char), self, 0x7c), &q, &hit, &frac, F(F32, self, 0x28));
-    float along;
-    if (idx == 0) {
-        F(S16, self, 0x64) = 1;
-        along = 0.0f;
-    } else {
-        F(S16, self, 0x64) = (S16)idx;
-        S32 i = (S16)idx;
-        char* tab = F(GP(char), F(GP(char), self, 0x7c), 0x418);
-        char* a = tab + (i - 1) * 0x34 + 0x28;
-        char* b = tab + i * 0x34 + 0x28;
-        float dx = F(F32, b, 0) - F(F32, a, 0), dz = F(F32, b, 8) - F(F32, a, 8), dy = F(F32, b, 4) - F(F32, a, 4);
-        along = frac * fn_8018CF54(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz));
-    }
-    F(F32, self, 0x70) = along;
-    fn_80144698(self);
-    return lbl_80407094;
-}
 // ppcdiff-run: PPC_RET=fn_80114794=1,fn_802C1648=1,fn_802005CC=2 PPC_AFTER=fn_80114794:a5+0=0x00000000 PPC_ARGS=a1=0x92500000,a3=0x92580000 PPC_POKE=a1+0=0x92600000,a1+0x7c=0x92610000,0x92610414=3,0x92610418=0x92620000,a1+0x64=0x00050000,0x92580018=0x92600000,0x92600034=0x3f518d7b,0x92600038=0xc081aefb,0x9260003c=0x3cd401a2,0x92600040=0x3f6e8a10,0x92600044=0x3d8be71c,0x92600048=0xbdabf513,0x9260004c=0x3dc8053d,0x92600050=0x3e99b6c6,0x92600054=0xbf4902cb,0x92600058=0x3eb4d7c7,0x9260005c=0xbee6927e,0x92600060=0xbf38a18e,a1+0x1c=0x3ece9e42,a1+0x20=0xbfb0f5c7,a1+0x24=0xbf95f364,a1+0x2c=0xbfe55613,a1+0x30=0xbd8f5724,a1+0x34=0x3f0bbba1,0x92620028=0x403d881e,0x9262002c=0x3f9035da,0x92620030=0x3e9c0e42,0x9262005c=0x40710a48,0x92620060=0xbe67bec3,0x92620064=0xc0850f29,0x92620090=0x4095d35d,0x92620094=0xc0162b30,0x92620098=0x408446a4,0x926200c4=0x400f0add,0x926200c8=0x3fc5aa59,0x926200cc=0xbfabbb8c,0x926200f8=0xbf8adb81,0x926200fc=0xc079ef18,0x92620100=0x404a255f,0x9262012c=0xc0237700,0x92620130=0xc08f0a42,0x92620134=0xc060baac
 // ppcdiff-run: PPC_RET=fn_80114794=1,fn_802C1648=1,fn_802005CC=4 PPC_AFTER=fn_80114794:a5+0=0x3e99999a PPC_ARGS=a1=0x92500000,a3=0x92580000 PPC_POKE=a1+0=0x92600000,a1+0x7c=0x92610000,0x92610414=10,0x92610418=0x92620000,a1+0x64=0x00050000,0x92580018=0x92600000,0x92600034=0xbfa47289,0x92600038=0xc086323e,0x9260003c=0x40874095,0x92600040=0xbf3d40af,0x92600044=0xbd09262c,0x92600048=0x3f2618c2,0x9260004c=0xbf53e937,0x92600050=0x3f08b45e,0x92600054=0x3f1fc7ce,0x92600058=0xbe027cfe,0x9260005c=0x3f1de7b3,0x92600060=0x3f698cc4,a1+0x1c=0xbfc1bf5f,a1+0x20=0x3f05d363,a1+0x24=0xbda07062,a1+0x2c=0x3b4dbc93,a1+0x30=0x3d94a1b0,a1+0x34=0x3e141680,0x92620028=0x406265b0,0x9262002c=0x4030fb9e,0x92620030=0x3fcf2870,0x9262005c=0xc00bacc9,0x92620060=0x400ffc98,0x92620064=0xc01ccc19,0x92620090=0x3f37d12c,0x92620094=0xc069ef3b,0x92620098=0x3fcb84d3,0x926200c4=0x400a701c,0x926200c8=0xbf031849,0x926200cc=0xc0138978,0x926200f8=0x402d2de1,0x926200fc=0x3ee81531,0x92620100=0x3fea6680,0x9262012c=0xc022596d,0x92620130=0x3fc257fe,0x92620134=0xc05326af
 // ppcdiff-run: PPC_RET=fn_80114794=1,fn_802C1648=1,fn_802005CC=2 PPC_AFTER=fn_80114794:a5+0=0x3e99999a PPC_ARGS=a1=0x92500000,a3=0x92580000 PPC_POKE=a1+0=0x92600000,a1+0x7c=0x92610000,0x92610414=10,0x92610418=0x92620000,a1+0x64=0x00050000,0x92580018=0x92700000,0x92600034=0x40820f1d,0x92600038=0x40422b91,0x9260003c=0x402e3282,0x92600040=0xbf2923b4,0x92600044=0xbce703ce,0x92600048=0xbf16e17b,0x9260004c=0x3f02df2c,0x92600050=0xbf0d3e2c,0x92600054=0x3f4ba05c,0x92600058=0xbf6aa561,0x9260005c=0xbf11d725,0x92600060=0x3f3c3d88,a1+0x1c=0x3f69433a,a1+0x20=0x3f8bf53a,a1+0x24=0xbf27338f,a1+0x2c=0x3ff02c76,a1+0x30=0xbf4a6c25,a1+0x34=0x3fed0d52,0x92620028=0x3fc06598,0x9262002c=0x3f99a674,0x92620030=0x407efe18,0x9262005c=0xc063a915,0x92620060=0xc013eb79,0x92620064=0xbec46a3b,0x92620090=0x3eb27d94,0x92620094=0xbea245f7,0x92620098=0xc00adce7,0x926200c4=0xc07aa3de,0x926200c8=0xc08aeadf,0x926200cc=0x401275cb,0x926200f8=0x409b6e73,0x926200fc=0x4042b25f,0x92620100=0x400156dd,0x9262012c=0x3f8a2c88,0x92620130=0xc088cf7f,0x92620134=0xbf8d535f
@@ -124,3 +33,70 @@ extern "C" S32 fn_801438C0(char* self, char* o, char* c, int a4)
 // ppcdiff-run: PPC_RET=fn_80114794=1,fn_802C1648=1,fn_802005CC=0 PPC_AFTER=fn_80114794:a5+0=0x00000000 PPC_ARGS=a1=0x92500000,a3=0x92580000 PPC_POKE=a1+0=0x92600000,a1+0x7c=0x92610000,0x92610414=10,0x92610418=0x92620000,a1+0x64=0x00020000,0x92580018=0x92600000,0x92600034=0x4023ebcc,0x92600038=0x409db3f3,0x9260003c=0xc08faa0f,0x92600040=0xbf1073e3,0x92600044=0xbf1a79de,0x92600048=0x3ea9855b,0x9260004c=0xbe07ed91,0x92600050=0xbdabb6cb,0x92600054=0x3e3bf649,0x92600058=0x3f78e4d4,0x9260005c=0x3db17a28,0x92600060=0xbf3602e2,a1+0x1c=0x3f3abdc2,a1+0x20=0xbf6dbfd8,a1+0x24=0xbfef2332,a1+0x2c=0x3f749ea2,a1+0x30=0x3e34c81b,a1+0x34=0x3fed8bc7,0x92620028=0x4080e311,0x9262002c=0xc08030a9,0x92620030=0x40150f91,0x9262005c=0x3fc29613,0x92620060=0x408b78ec,0x92620064=0x3fbcecf6,0x92620090=0xbf9d21f2,0x92620094=0x404bb60d,0x92620098=0x408b0e20,0x926200c4=0x40361e79,0x926200c8=0x403039d9,0x926200cc=0xc0766120,0x926200f8=0x3d999abf,0x926200fc=0x3ea8a994,0x92620100=0x40658e3c,0x9262012c=0x3dfc5f43,0x92620130=0xbfadb709,0x92620134=0xc06d6f7a
 // ppcdiff-run: PPC_RET=fn_80114794=0,fn_802C1648=1,fn_802005CC=2 PPC_AFTER=fn_80114794:a5+0=0x3e99999a PPC_ARGS=a1=0x92500000,a3=0x92580000 PPC_POKE=a1+0=0x92600000,a1+0x7c=0x92610000,0x92610414=3,0x92610418=0x92620000,a1+0x64=0x00020000,0x92580018=0x92700000,0x92600034=0x4041552c,0x92600038=0x409dd0d3,0x9260003c=0x40729411,0x92600040=0xbeff2f91,0x92600044=0xbdbfd7b5,0x92600048=0xbf0166af,0x9260004c=0xbeb79a7c,0x92600050=0xbf3ba889,0x92600054=0xbec3463c,0x92600058=0x3ed1b510,0x9260005c=0xbf124f0a,0x92600060=0x3eac142d,a1+0x1c=0xbff6c2d9,a1+0x20=0x3f87da67,a1+0x24=0xbff43208,a1+0x2c=0x3fa25246,a1+0x30=0x3fa19ba3,a1+0x34=0xbf2f33e1,0x92620028=0x408314da,0x9262002c=0x3fcd35d5,0x92620030=0xbfb34e49,0x9262005c=0xc068f0e0,0x92620060=0xc052ed86,0x92620064=0x3e25e9ab,0x92620090=0xc077f7eb,0x92620094=0xc072d898,0x92620098=0x40997ea6,0x926200c4=0x404fc776,0x926200c8=0xbfe86d0c,0x926200cc=0xc01a4d1b,0x926200f8=0xc083664f,0x926200fc=0xc030eb29,0x92620100=0xc09db64b,0x9262012c=0xc083b53f,0x92620130=0xc0018c49,0x92620134=0x3f27d8b4
 // ppcdiff-run: PPC_RET=fn_80114794=1,fn_802C1648=0,fn_802005CC=4 PPC_AFTER=fn_80114794:a5+0=0xbe99999a PPC_ARGS=a1=0x92500000,a3=0x92580000 PPC_POKE=a1+0=0x92600000,a1+0x7c=0x92610000,0x92610414=10,0x92610418=0x92620000,a1+0x64=0x00050000,0x92580018=0x92600000,0x92600034=0xbf89b143,0x92600038=0x4049c3e2,0x9260003c=0x401678ef,0x92600040=0xbf4ba0c8,0x92600044=0x3ecc9913,0x92600048=0xbeded7fd,0x9260004c=0xbe4d856a,0x92600050=0xbec87254,0x92600054=0xbf4fdfb8,0x92600058=0xbeb111d7,0x9260005c=0xbea16b8e,0x92600060=0x3f33b6e7,a1+0x1c=0xbfff3531,a1+0x20=0x3f9dbee3,a1+0x24=0x3f4bb010,a1+0x2c=0x3f84e5ec,a1+0x30=0xbfb8519f,a1+0x34=0x3fb5f357,0x92620028=0xc02c25ff,0x9262002c=0x3f5cc216,0x92620030=0x3e5154fa,0x9262005c=0xc09493c0,0x92620060=0xc081b402,0x92620064=0x40818fc0,0x92620090=0x409e8973,0x92620094=0x404d9a14,0x92620098=0xc08dcd18,0x926200c4=0xc0515ba9,0x926200c8=0xc093cf20,0x926200cc=0x40876160,0x926200f8=0xc09103ab,0x926200fc=0x409cef08,0x92620100=0x40594978,0x9262012c=0x40622e3c,0x92620130=0x3f8a5920,0x92620134=0x40886f7a
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct Moved { char pad[0x30]; VS8(a) VS8(b) VS1(c) virtual void OnMoved(); };
+struct Body { char p0[0x34]; Vec3f pos; Mtx33 rot; };
+struct Point { char p0[0x28]; Vec3f pos; };                                  // 0x34 bytes
+struct Path {
+    char p0[8]; S32 n; GP(Point) pts;
+    int Count() { return n; }
+    const Vec3f& Pos(int i) const { return pts[i].pos; }
+};
+struct Vehicle { char p0[0x40c]; Path path; };
+struct Contact { char p0[0x18]; GP(Body) a; };
+struct Follower {
+    GP(Body) o; char p4[0x18]; Vec3f front; F32 radius; Vec3f back; char p38[0x2c]; S16 seg; char p66[2]; S32 last;
+    char p6c[4]; F32 dist; char p74[8]; GP(Vehicle) veh;
+};
+extern "C" {
+extern S32 lbl_80407084;                 // result: not handled
+extern S32 lbl_80407094;                 // result: handled
+int fn_80114794(Body* body, char* o, GP(Contact)* c, int a4, F32* t);   // in a3=1 out a5=1
+int fn_802C1648(Contact*, Vec3f*, Vec3f*);   // out a2=3 a3=3
+void fn_802C217C(Contact*, Vec3f*, Vec3f*, F32*, F32*);  // in a2=3 a3=3 out a4=1 a5=1
+int fn_80200618(Vehicle*, Vec3f*, int);                     // in a2=3
+int fn_802005CC(Vehicle*, Vec3f*, Vec3f*, F32*, float);   // in a2=3 out a3=3 a4=1
+void fn_80144698(Follower*);
+}
+static inline void Flip(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); }
+extern "C" S32 fn_801438C0(Follower* s, char* o, GP(Contact) c, int a4)
+{
+    F32 t;
+    Vec3f p, n;
+    if (!fn_80114794(s->o, o, &c, a4, &t) || !fn_802C1648(c, &p, &n)) return lbl_80407084;
+    F32 da, db;
+    fn_802C217C(c, &p, &n, &da, &db);
+    float k = 0.001f;
+    if (s->o == c->a) {
+        Flip(n);
+        if (t >= 0.0f) k += (1.0f - t) * db;
+        else k += db - t * da;
+    } else {
+        if (t >= 0.0f) k += (1.0f - t) * da;
+        else k += da - t * db;
+    }
+    s->o->pos += n * k;
+    ((Moved*)s->o)->OnMoved();
+    if (s->seg < s->veh->path.Count() - 1) {
+        Vec3f q = s->back * s->o->rot + s->o->pos;
+        fn_80200618(s->veh, &q, s->last);
+    }
+    {
+        Vec3f q = s->front * s->o->rot + s->o->pos;
+        fn_80200618(s->veh, &q, s->seg);
+        Vec3f hit;
+        F32 frac;
+        int i = fn_802005CC(s->veh, &q, &hit, &frac, s->radius);
+        if (!i) {
+            s->seg = 1;
+            s->dist = 0.0f;
+        } else {
+            s->seg = i;
+            s->dist = frac * (s->veh->path.Pos(s->seg) - s->veh->path.Pos(s->seg - 1)).Length();
+        }
+    }
+    fn_80144698(s);
+    return lbl_80407094;
+}

@@ -1,71 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/vtab.h"
-extern "C" {
-float fn_8018D25C(float);                // cos
-float fn_8018D424(float);                // sin
-}
-struct Body30 { char pad[0x30]; VS8(a) VS8(b) VS4(c) virtual void Slot20(); };
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// M = M * R (general term order of the original); the first element is passed in because the original folds the zeros
-// of R differently there.
-static inline void MulInto(char* m, const volatile F32* R, float first)
-{
-    float T[9];
-    T[0] = first;
-    for (int n = 1; n < 9; n++) {
-        int i = n / 3, j = n % 3;
-        T[n] = F(F32, m, (i * 3 + 2) * 4) * R[6 + j] + (F(F32, m, (i * 3) * 4) * R[j] + Mulf(F(F32, m, (i * 3 + 1) * 4), R[3 + j]));
-    }
-    for (int n = 0; n < 9; n++)
-        F(F32, m, n * 4) = T[n];
-}
-// Player state: swing by `ang` about the grip. The player's matrix is pitch(ang) about x followed by the yaw
-// (pl+0x36c), and the player is placed so that its grip offset (pl+0x358, body space) stays on the grip point
-// (pl+0x34c); then the body's virtual slot 20.
-extern "C" void fn_8014C46C(char* s, float ang)
-{
-    F(F32, s, 0x58c) = ang;
-    char* pl = F(GP(char), s, 0);
-    float sn = fn_8018D424(ang);
-    float cs = fn_8018D25C(ang);
-    F(F32, pl, 0x40) = 1.0f;
-    F(F32, pl, 0x5c) = -sn;
-    F(F32, pl, 0x60) = cs;
-    F(F32, pl, 0x50) = cs;
-    F(F32, pl, 0x44) = 0.0f;
-    F(F32, pl, 0x48) = 0.0f;
-    F(F32, pl, 0x4c) = 0.0f;
-    F(F32, pl, 0x54) = sn;
-    F(F32, pl, 0x58) = 0.0f;
-    pl = F(GP(char), s, 0);
-    float yaw = F(F32, pl, 0x36c);
-    float sy = fn_8018D424(yaw);
-    float cy = fn_8018D25C(yaw);
-    F32 ys[9];
-    ys[0] = cy; ys[4] = 1.0f; ys[7] = 0.0f; ys[1] = 0.0f; ys[2] = -sy; ys[8] = cy; ys[3] = 0.0f; ys[5] = 0.0f; ys[6] = sy;
-    const volatile F32* Y = ys;
-    float y0 = Y[0];
-    MulInto(pl + 0x40, Y, F(F32, pl, 0x40) * y0 + Mulf(F(F32, pl, 0x48), sy));
-    pl = F(GP(char), s, 0);
-    const F32* M = &F(F32, pl, 0x40);
-    float lx = F(F32, pl, 0x358), ly = F(F32, pl, 0x35c), lz = F(F32, pl, 0x360);
-    volatile float w0 = lx * M[0] + Mulf(ly, M[3]);
-    volatile float w1 = lx * M[1] + Mulf(ly, M[4]);
-    volatile float w2 = lx * M[2] + Mulf(ly, M[5]);
-    volatile float wxv = lz * M[6] + w0;
-    volatile float wyv = lz * M[7] + w1;
-    volatile float wzv = lz * M[8] + w2;
-    float px = F(F32, pl, 0x34c) - wxv, pz = F(F32, pl, 0x354) - wzv, py = F(F32, pl, 0x350) - wyv;
-    F(F32, pl, 0x34) = px;
-    F(F32, pl, 0x3c) = pz;
-    F(F32, pl, 0x38) = py;
-    ((Body30*)F(GP(char), s, 0))->Slot20();
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=-1.2 PPC_POKE=a1+0=0x92600000,0x9260036c=0x401bfc4c,0x9260034c=0x3fad8e2d,0x92600350=0xbf34d266,0x92600354=0x3ec498eb,0x92600358=0x3f4635af,0x9260035c=0xbfcd9151,0x92600360=0x4032904e
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.0 PPC_POKE=a1+0=0x92600000,0x9260036c=0xc00cafd7,0x9260034c=0x401df614,0x92600350=0xc01aed32,0x92600354=0xbf39b3cd,0x92600358=0x3fbd680e,0x9260035c=0xbfbf2de3,0x92600360=0xbea33745
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.5 PPC_POKE=a1+0=0x92600000,0x9260036c=0xc0264291,0x9260034c=0xbf4efc19,0x92600350=0xbf9dd76a,0x92600354=0xbf60eac1,0x92600358=0x4022279b,0x9260035c=0x3fff0766,0x92600360=0x3fe3b76d
@@ -76,3 +8,80 @@ extern "C" void fn_8014C46C(char* s, float ang)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=2.5 PPC_POKE=a1+0=0x92600000,0x9260036c=0x3fc2cb91,0x9260034c=0xbf413c80,0x92600350=0xc0328ab9,0x92600354=0xbf523dd0,0x92600358=0x3f35422a,0x9260035c=0xc000aef0,0x92600360=0x3f85ddf1
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=2.5 PPC_POKE=a1+0=0x92600000,0x9260036c=0xbff62e90,0x9260034c=0xbf7444ec,0x92600350=0xbfba3c66,0x92600354=0x3ffeb828,0x92600358=0xbf52ce9a,0x9260035c=0x3e03e415,0x92600360=0xc02dd38e
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=2.5 PPC_POKE=a1+0=0x92600000,0x9260036c=0x402c9854,0x9260034c=0x3fb0f01b,0x92600350=0x3f8fd439,0x92600354=0x3f5be6ed,0x92600358=0x403162db,0x9260035c=0xbfdf4f1b,0x92600360=0x40033156
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+extern "C" {
+float fn_8018D25C(float);                // cosf
+float fn_8018D424(float);                // sinf
+}
+struct M33 : Mtx33 {
+    M33& operator=(const M33& b)
+    {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    void SetRotX(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = c; m[5] = s;
+        m[6] = 0.0f; m[7] = -s; m[8] = c;
+    }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    void Mul(const M33& b)
+    {
+        M33 t;
+        t.m[0] = m[0] * b.m[0] + m[1] * b.m[3] + m[2] * b.m[6];
+        t.m[1] = m[0] * b.m[1] + m[1] * b.m[4] + m[2] * b.m[7];
+        t.m[2] = m[0] * b.m[2] + m[1] * b.m[5] + m[2] * b.m[8];
+        t.m[3] = m[3] * b.m[0] + m[4] * b.m[3] + m[5] * b.m[6];
+        t.m[4] = m[3] * b.m[1] + m[4] * b.m[4] + m[5] * b.m[7];
+        t.m[5] = m[3] * b.m[2] + m[4] * b.m[5] + m[5] * b.m[8];
+        t.m[6] = m[6] * b.m[0] + m[7] * b.m[3] + m[8] * b.m[6];
+        t.m[7] = m[6] * b.m[1] + m[7] * b.m[4] + m[8] * b.m[7];
+        t.m[8] = m[6] * b.m[2] + m[7] * b.m[5] + m[8] * b.m[8];
+        *this = t;
+    }
+};
+struct Body { char pad[0x30]; VS8(a) VS8(b) VS4(c) virtual void Moved(); };
+struct Player {
+    char p0[0x34];
+    Vec3f pos;                           // +0x34
+    M33 rot;                             // +0x40
+    char p64[0x2e8];
+    Vec3f anchor;                        // +0x34c
+    Vec3f seat;                          // +0x358
+    char p364[8];
+    F32 yaw;                             // +0x36c
+    void Place() { pos = anchor - seat * rot; }
+    void Moved() { ((Body*)this)->Moved(); }
+};
+struct Ride { GP(Player) pl; char p4[0x588]; F32 pitch; };
+// Player state: swing by `ang` about the grip. The player's matrix is pitch(ang) about x followed by the yaw
+// (pl+0x36c), and the player is placed so that its grip offset (pl+0x358, body space) stays on the grip point
+// (pl+0x34c); then the body's virtual slot 20.
+extern "C" void fn_8014C46C(Ride* s, float ang)
+{
+    s->pitch = ang;
+    s->pl->rot.SetRotX(ang);
+    {
+        M33& m = s->pl->rot;
+        M33 t;
+        M33& r = t;
+        r.SetRotY(s->pl->yaw);
+        m.Mul(r);
+    }
+    s->pl->Place();
+    s->pl->Moved();
+}

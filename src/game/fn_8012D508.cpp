@@ -70,104 +70,76 @@
 // ppcdiff-run: PPC_POKE=a1+0=0x92100000,a1+0xf0=0x92200000,0x803C5E8C=0x100,0x803C5E90=0xff00,0x803D5278=0x3c888889,0x92100210=0,0x92106524=5,0x92106364=0,0x92300000=0x255,0x923001fc=1,0x92202824=1,0x92106754=0x3f800000 PPC_RET=fn_802ABEEC=0x200,fn_801152A8=0,fn_8010F17C=1,fn_8011A730=1 PPC_RETF=fn_80182684=-1000.0
 // ppcdiff-run: PPC_POKE=a1+0=0x92100000,a1+0xf0=0x92200000,0x803C5E8C=0x100,0x803C5E90=0xff00,0x803D5278=0x3c888889,0x92100210=0,0x92106524=5,0x92106364=0,0x92300000=0x155,0x923001fc=1,0x92202824=1,0x92106754=0x3f800000 PPC_RET=fn_802ABEEC=0x5500,fn_801152A8=1,fn_8010F17C=1,fn_8011A730=1 PPC_RETF=fn_80182684=-1000.0
 // ppcdiff-run: PPC_POKE=a1+0=0x92100000,a1+0xf0=0x92200000,0x803C5E8C=0x100,0x803C5E90=0xff00,0x803D5278=0x3c888889,0x92100210=0,0x92106524=0,0x92106364=0x92300000,0x92300000=0x255,0x923001fc=0x30,0x92202824=1,0x92106754=0x3ecccccd PPC_RET=fn_802ABEEC=0x3e0a,fn_801152A8=0,fn_8010F17C=1,fn_8011A730=0 PPC_RETF=fn_80182684=-1000.0
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
-struct TypeId { S32 id, mask; };
+struct Vec3f { F32 x, y, z; };
+struct Clock { char pad[0x1c]; F32 dt; F32 time; };
+struct TypeId { S32 value, mask; };
+struct Actor { S32 type; char pad4[0x1f8]; S32 state; };
+struct Model { char pad[0xc]; GP(void) nodes; char pad10[0xf4]; U32 flags; };
+struct Inv;
+struct Player {
+    char pad[0x80]; GP(Model) model; char pad84[0x18c]; S32 m210; char pad214[0xe8]; F32 cost; F32 m300; char pad304[8]; F32 m30c, m310; char pad314[4]; F32 m318;
+    char pad31c[0x58dc]; GP(Inv) inv; char pad5bfc[0x768]; GP(Actor) held; char pad6368[0x1bc]; S32 m6524;
+    char pad6528[0x22c]; F32 charge;
+};
+struct Mount { char pad[0x2824]; S32 on; };
+struct Ability { GP(Player) pl; char pad4[0xec]; GP(Mount) mount; char padf4[0x22c]; S32 m320; };
 extern "C" {
-extern F32 lbl_803D5278;                 // frame time
-extern TypeId lbl_803C5E8C[];
-int fn_8010F17C(char*);
-int fn_801152A8(char*);
-void fn_801187FC(char*, int, int, int, int, int);   // hit reaction
-int fn_8011A730(char*);
-void fn_8011B814(void*, int, int);
-void fn_8011B9B8(void*, int, int, float);
-void fn_8012D804(char*, int);
-float fn_80182684(char*, int);
-int fn_802ABEEC(char*, int);             // current animation id of a channel
-void fn_802ABF14(char*, int, int);       // set animation id of a channel
+extern TypeId lbl_803C5E8C[];               // class id / mask
+extern Clock lbl_803D525C;                  // game clock
+int fn_8010F17C(Player*);                   // component active
+int fn_801152A8(Player*);                   // current stance
+int fn_801187FC(Player*, int, int, int, int, int);  // start a move
+int fn_8011A730(Inv*);
+int fn_8011B0F8(Inv*, int, float);          // drain the item meter
+int fn_8011B814(Inv*, int, int);
+int fn_8011B9B8(Inv*, int, int, float);     // give an item
+void fn_8012D804(Ability*, int);            // change stance
+float fn_80182684(Inv*, int);
+int fn_802ABEEC(Model*, int);               // current animation id
+void fn_802ABF14(Model*, int, int);         // set animation id of a channel
 }
+static inline bool IsType(Actor* o, TypeId* t) { return (o->type & t->mask) == t->value; }
+static inline bool HasPower(Player* p, float cost) { return fn_80182684(p->inv, 0x14) >= cost; }
 // Burning-ground tick of a player component (s; *s = player): a timer (player+0x6754) runs while the player stands
 // on the hazard (s+0xf0 -> +0x2824) with health left and in a normal state; it restarts in the animation states
 // that are immune. After 0.25 s the player is hurt (hit reaction 0x3e00, or fn_8012D804 for the special states),
 // after 0.55 s the two "on fire" idle animations 0x5500 / 0x5501 switch to their looping forms.
-extern "C" void fn_8012D508(char* s)
+extern "C" void fn_8012D508(Ability* s)
 {
-    int a = (S16)fn_802ABEEC(F(GP(char), F(GP(char), s, 0), 0x80), 0);
-    fn_802ABEEC(F(GP(char), F(GP(char), s, 0), 0x80), 1);
-    int r = fn_801152A8(F(GP(char), s, 0));
-    char* pl = F(GP(char), s, 0);
-    F(F32, pl, 0x6754) = F(F32, pl, 0x6754) + lbl_803D5278;
-    if (r != 0)
-        return;
-    if (fn_8010F17C(F(GP(char), s, 0)) == 0)
-        return;
-    pl = F(GP(char), s, 0);
-    if (F(S32, pl, 0x210) > 2 || F(S32, pl, 0x6524) <= 0)
-        goto reset;
-    {
-        char* h = F(GP(char), pl, 0x6364);
-        if (h != 0 && (F(S32, h, 0) & lbl_803C5E8C->mask) == lbl_803C5E8C->id && F(S32, h, 0x1fc) == 0x30)
-            return;
-    }
-    if ((unsigned)(a - 0x5600) <= 1 || a == 0x4200 || a == 0x3f00 || a == 0x3f01 || a == 0x3e04 || a == 0x3e05 || a == 0x3e06
-        || a == 0x5c00 || a == 0x6a00)
-        goto reset;
-    if (F(S32, F(GP(char), s, 0xf0), 0x2824) == 0)
-        return;
-    {
-        float t = F(F32, pl, 0x6754);
-        if (!OLe(t, 0.550000011920929f)) {
-            if ((unsigned)(r - 1) <= 1 || a == 0x5500 || a == 0x5501) {
-                if (a == 0x5501)
-                    fn_802ABF14(F(GP(char), pl, 0x80), 0, 0x5503);
-                else if (a == 0x5500)
-                    fn_802ABF14(F(GP(char), pl, 0x80), 0, 0x5502);
-                return;
-            }
-            if (r != 0)
-                return;
-            goto reset;
-        }
-        if (r != 0)
-            return;
-        if (OLe(t, 0.25f))
-            return;
-        bool special = a == 0x3e0a;
-        if ((unsigned)(a - 0x5500) <= 1 || a == 0x3e01 || a == 0x3e02 || special) {
-            if (a != 0x3e0b)
-                goto tail;
-            goto other;
-        }
-        if (a == 0x3e0b)
-            goto other;
-        fn_8011B9B8(F(GP(char), pl, 0x5bf8), 5, 0, 1.0f);
-        fn_8011B814(F(GP(char), F(GP(char), s, 0), 0x5bf8), 5, 0);
-        {
-            bool big = false;
-            if (fn_8011A730(F(GP(char), F(GP(char), s, 0), 0x5bf8)) != 0) {
-                char* q = F(GP(char), s, 0);
-                float lim = F(F32, q, 0x310);
-                if (!OLt(fn_80182684(F(GP(char), q, 0x5bf8), 0x14), lim))
-                    big = true;
-            }
-            char* m = F(GP(char), F(GP(char), s, 0), 0x80);
-            if (big)
-                F(U32, m, 0x104) = F(U32, m, 0x104) | 0x40000;
-            else
-                F(U32, m, 0x104) = F(U32, m, 0x104) & ~0x40000u;
-        }
-        fn_801187FC(F(GP(char), s, 0), 0x3e00, 0, 1, 0, 1);
-        goto tail;
-    other:
-        if (a != 0x5501 && a != 0x5601 && a != 0x5502 && a != 0x5503)
-            fn_8012D804(s, 1);
-    tail:
-        if (special)
-            fn_8012D804(s, 2);
+    int a = (S16)fn_802ABEEC(s->pl->model, 0);
+    fn_802ABEEC(s->pl->model, 1);
+    int st = fn_801152A8(s->pl);
+    s->pl->charge += lbl_803D525C.dt;
+    if (st != 0) return;
+    if (!fn_8010F17C(s->pl)) return;
+    if (s->pl->m210 > 2 || s->pl->m6524 <= 0) {
+        s->pl->charge = 0.0f;
         return;
     }
-reset:
-    F(F32, pl, 0x6754) = 0.0f;
+    if (s->pl->held && IsType(s->pl->held, lbl_803C5E8C) && s->pl->held->state == 0x30) return;
+    if (a == 0x5600 || a == 0x5601 || a == 0x4200 || a == 0x3f00 || a == 0x3f01 || a == 0x3e04 ||
+        a == 0x3e05 || a == 0x3e06 || a == 0x5c00 || a == 0x6a00) {
+        s->pl->charge = 0.0f;
+        return;
+    }
+    if (!s->mount->on) return;
+    if (s->pl->charge > 0.55f) {
+        if (st == 1 || st == 2 || a == 0x5500 || a == 0x5501) {
+            if (a == 0x5501) fn_802ABF14(s->pl->model, 0, 0x5503);
+            else if (a == 0x5500) fn_802ABF14(s->pl->model, 0, 0x5502);
+        } else if (st == 0) {
+            s->pl->charge = 0.0f;
+        }
+    } else if (st == 0 && s->pl->charge > 0.25f) {
+        if (!(a == 0x5500 || a == 0x5501 || a == 0x3e01 || a == 0x3e02 || a == 0x3e0a) && a != 0x3e0b) {
+            fn_8011B9B8(s->pl->inv, 5, 0, 1.0f);
+            fn_8011B814(s->pl->inv, 5, 0);
+            if (fn_8011A730(s->pl->inv) && HasPower(s->pl, s->pl->m310)) s->pl->model->flags |= 0x40000;
+            else s->pl->model->flags &= ~0x40000;
+            fn_801187FC(s->pl, 0x3e00, 0, 1, 0, 1);
+        } else if (a == 0x3e0b) { if (!(a == 0x5501 || a == 0x5601 || a == 0x5502 || a == 0x5503)) fn_8012D804(s, 1);
+}
+        if (a == 0x3e0a) fn_8012D804(s, 2);
+    }
 }

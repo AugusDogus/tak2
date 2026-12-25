@@ -1,100 +1,87 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
 #include "math/vec.h"
-#include "game/fcmp.h"
+struct TypeId { U32 value, mask; };
+struct Obj { U32 id; char p4[0x30]; Vec3f pos; };
+struct ObjList { GP(GP(Obj)) d; S32 n; GP(Obj)& operator[](int i) { return d[i]; } };
+struct Player {
+    char p0[0x34]; Vec3f pos; Mtx33 rot; Vec3f vel;
+    char p70[0x36c - 0x70]; F32 yaw;
+    char p370[0x6378 - 0x370]; ObjList near;
+    char p6380[0x10]; U32 flags;
+};
+struct Swing {
+    GP(Player) o; char p4[0x74];
+    S32 path; GP(Obj) veh; char p80[4]; F32 boost;
+};
+struct Level { S32 f0, type; };
+struct Game { char p0[0x3a0]; GP(Level) level; };
 extern "C" {
-extern const F32 lbl_80406F68;           // pi
-extern const F32 lbl_80406F6C;           // 2 pi
+extern F32 lbl_80406F68;                 // pi
+extern F32 lbl_80406F6C;                 // 2 pi
 extern const F32 lbl_80406F70;           // pi / 2
-extern const F32 lbl_80406F88;           // degrees to radians
-extern GP(char) lbl_80404F64;            // game globals
-extern U32 lbl_803C5D3C[2];              // type id {value, mask}
-void fn_800F647C(void*, F32*, float, float);   // in a1=3 out a2=1   (heading in degrees from a point to (x, z))
-void fn_8010F210(char*, F32*, F32*);         // out a2=1 a3=1
+extern F32 lbl_80406F88;                 // degrees to radians
+extern GP(Game) lbl_80404F64;            // game globals
+extern TypeId lbl_803C5D3C[];
+int fn_800F647C(Vec3f*, float, float, F32*);   // in a1=3 out a2=1   (heading in degrees from a point to (x, z))
+int fn_8010F210(Player*, F32*, F32*);    // out a2=1 a3=1
 float fn_8018D25C(float);                // cos
 float fn_8018D424(float);                // sin
 }
-static inline float Fabs(float f)
+static inline float WrapPi(float a)
 {
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-static inline float W(float a)
-{
-    if (OGt(a, 1000.0f) || !OGe(a, -1000.0f))
-        a = 0.0f;
-    float pi = lbl_80406F68;
-    if (!OGe(a, -pi)) {
-        do {
-            a += lbl_80406F6C;
-        } while (OLt(a, -pi));
-    }
-    if (!OLe(a, pi)) {
-        do {
-            a -= lbl_80406F6C;
-        } while (OGt(a, pi));
-    }
+    if (a > 1000.0f || !(a >= -1000.0f)) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
     return a;
 }
+static inline bool IsType(const Obj* o, const TypeId* t) { return (o->id & t->mask) == t->value; }
+static inline float Rad(float deg) { return lbl_80406F88 * deg; }
+static inline void AddY(Vec3f& v, float y) { v.y += y; }
 // Player state: jump off (vertical boost s+0x84) with a 5 unit horizontal push. With the target list enabled
 // (pl+0x6390 bit 2) the push and the facing go to the first object of type lbl_803C5D3C (other than s+0x7c) within
 // 60 degrees of the facing, added to the current velocity; in level 0x1c the player instead turns a quarter to the
 // side given by fn_8010F210 and is pushed along x; otherwise straight ahead.
-extern "C" void fn_80144CFC(char* s)
+extern "C" void fn_80144CFC(Swing* s)
 {
-    char* pl = F(GP(char), s, 0);
-    F(F32, pl, 0x68) = F(F32, pl, 0x68) + F(F32, s, 0x84);
-    pl = F(GP(char), s, 0);
-    PORT_TEMP(Vec3f, pos)(F(F32, pl, 0x34), F(F32, pl, 0x38), F(F32, pl, 0x3c));
-    float yaw = W(F(F32, pl, 0x36c));
-    pl = F(GP(char), s, 0);
-    if (F(U32, pl, 0x6390) & 2) {
-        S32 n = F(S32, pl, 0x637c);
-        for (S32 i = 0; i < n; i++) {
-            char* o = F(GP(GP(char)), F(GP(char), s, 0), 0x6378)[i];
-            if ((F(U32, o, 0) & lbl_803C5D3C[1]) != lbl_803C5D3C[0])
-                continue;
-            if (F(GP(char), s, 0x7c) == o)
-                continue;
+    AddY(s->o->vel, s->boost);
+    PORT_TEMP(Vec3f, pos)(s->o->pos);
+    float yaw = WrapPi(s->o->yaw);
+    if (s->o->flags & 2) {
+        int n = s->o->near.n;
+        for (int i = 0; i < n; i++) {
+            Obj* o = s->o->near[i];
+            if (!IsType(o, lbl_803C5D3C)) continue;
+            if (s->veh == o) continue;
+            Vec3f at = o->pos;
             PORT_TEMP0(F32, ang);
-            fn_800F647C(&pos, &ang, F(F32, o, 0x34), F(F32, o, 0x3c));
+            fn_800F647C(&pos, at.x, at.z, &ang);
             ang = ang * lbl_80406F88;
-            float d = W(ang - yaw);
-            if (OLt(Fabs(d), lbl_80406F88 * 60.0f)) {
-                F(F32, F(GP(char), s, 0), 0x36c) = ang;
-                pl = F(GP(char), s, 0);
-                float oz = F(F32, pl, 0x6c);
-                float c = fn_8018D25C(ang);
-                pl = F(GP(char), s, 0);
-                F(F32, pl, 0x6c) = c * 5.0f + oz;
-                pl = F(GP(char), s, 0);
-                float ox = F(F32, pl, 0x64);
-                float sn = fn_8018D424(ang);
-                pl = F(GP(char), s, 0);
-                F(F32, pl, 0x64) = sn * 5.0f + ox;
-                F(S32, s, 0x78) = 0;
+            float d = WrapPi(ang - yaw);
+            if (__builtin_fabsf(d) < Rad(60.0f)) {
+                s->o->yaw = ang;
+                float z = s->o->vel.z;
+                s->o->vel.z = fn_8018D25C(ang) * 5.0f + z;
+                float x = s->o->vel.x;
+                s->o->vel.x = fn_8018D424(ang) * 5.0f + x;
+                s->path = 0;
                 return;
             }
         }
     }
-    if (F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4) == 0x1c) {
+    if (lbl_80404F64->level->type == 0x1c) {
         PORT_TEMP0(F32, side);
         PORT_TEMP0(F32, other);
-        fn_8010F210(F(GP(char), s, 0), &side, &other);
-        float sg = OGe(side, 0.0f) ? 1.0f : -1.0f;
-        pl = F(GP(char), s, 0);
-        F(F32, pl, 0x36c) = F(F32, pl, 0x36c) - sg * lbl_80406F70;
-        F(F32, F(GP(char), s, 0), 0x6c) = 0.0f;
-        F(F32, F(GP(char), s, 0), 0x64) = -sg * 5.0f;
+        fn_8010F210(s->o, &side, &other);
+        if (!(side >= 0.0f)) side = -1.0f;
+        else side = 1.0f;
+        s->o->yaw -= side * lbl_80406F70;
+        s->o->vel.z = 0.0f;
+        s->o->vel.x = -side * 5.0f;
     } else {
-        float c = fn_8018D25C(yaw);
-        F(F32, F(GP(char), s, 0), 0x6c) = c * 5.0f;
-        float sn = fn_8018D424(yaw);
-        F(F32, F(GP(char), s, 0), 0x64) = sn * 5.0f;
+        s->o->vel.z = fn_8018D25C(yaw) * 5.0f;
+        s->o->vel.x = fn_8018D424(yaw) * 5.0f;
     }
-    F(S32, s, 0x78) = 0;
+    s->path = 0;
 }
 // ppcdiff-run: PPC_RETF=fn_800F647C=0.0 PPC_AFTER=fn_800F647C:a2+0=0xc2c80000;fn_8010F210:a2+0=0x3f800000 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0x84=0x40800000,0x92600068=0x3f800000,0x9260036c=0x41000000,0x92606390=0,0x9260637c=3,0x92606378=0x92610000,0x803C5D3C=7,0x803C5D40=0xff,a1+0x7c=0,0x80404F64=0x92800000,0x928003a0=0x92810000,0x92810004=0x1c,0x92600064=0x3f071a5a,0x9260006c=0x3e661d13,0x92610000=0x92700000,0x92700000=7,0x92700034=0xc09d89ae,0x9270003c=0xc031c257,0x92610004=0x92701000,0x92701000=7,0x92701034=0x405e6a68,0x9270103c=0x40972a5b,0x92610008=0x92702000,0x92702000=7,0x92702034=0x40983801,0x9270203c=0xc07e20bc
 // ppcdiff-run: PPC_RETF=fn_800F647C=100.0 PPC_AFTER=fn_800F647C:a2+0=0xc2c80000;fn_8010F210:a2+0=0xbf800000 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0x84=0x40800000,0x92600068=0x3f800000,0x9260036c=0x44fa0000,0x92606390=2,0x9260637c=0,0x92606378=0x92610000,0x803C5D3C=7,0x803C5D40=0xff,a1+0x7c=0,0x80404F64=0x92800000,0x928003a0=0x92810000,0x92810004=0x1c,0x92600064=0xbeb91595,0x9260006c=0x3f06ddcd,0x92610000=0x92700000,0x92700000=7,0x92700034=0xc007ecad,0x9270003c=0xc03c841c,0x92610004=0x92701000,0x92701000=7,0x92701034=0xc09cd198,0x9270103c=0x406d4cf4,0x92610008=0x92702000,0x92702000=7,0x92702034=0xbf21600b,0x9270203c=0x400f3997

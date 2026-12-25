@@ -49,88 +49,105 @@
 // ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+8=0x92100000,0x92105bf8=0x92200000,0x921064dc=0x92300000,0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=2,0x92100438=0x92400000,0x9240282c=0x77,0x92100228=1,a1+0xc=0,0x922001b8=0,0x80399488=0,0x9210032c=1,0x920038ec=1,0x92200208=3 PPC_RET=fn_801550A4=1,fn_80119C38=0,fn_80154CB8=1 PPC_RETF=fn_80182684=-1000.0 PPC_FEWVALS=3
 // ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+8=0x92100000,0x92105bf8=0x92200000,0x921064dc=0x92300000,0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=2,0x92100438=0x92400000,0x9240282c=0x77,0x92100228=0,a1+0xc=0,0x922001b8=0xa,0x80399488=0x80,0x9210032c=1,0x920038ec=0x77,0x92200208=0 PPC_RET=fn_801550A4=1,fn_80119C38=1,fn_80154CB8=0 PPC_RETF=fn_80182684=1000.0 PPC_FEWVALS=3
 // ppcdiff: vfill=1 vstk=0   (the ground virtual fills the first word of its record)
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
 #include "game/vtab.h"
+struct Item { char p0[0x4f0]; S32 id; };
+struct Weapon {
+    char p0[0x1b8];
+    S32 cur;                             // +0x1b8: active item
+    char p1bc[0x4c];
+    S32 locked;                          // +0x208
+    int Active() { return cur != 0; }
+};
+struct GroundRec { S32 kind; };
+struct Ground { char pad[4]; VS1(a) virtual void Probe(GroundRec* rec); };
+struct Body { char p0[0x282c]; S32 surface; };
+struct Actor {
+    char p0[0x34];
+    Vec3f pos;                           // +0x34
+    char p40[0x1e8];
+    S32 used;                            // +0x228
+    char p22c[0xc8];
+    F32 cost;                            // +0x2f4
+    char p2f8[0x34];
+    S32 state;                           // +0x32c
+    GP(void) pad;                        // +0x330
+    char p334[0x88];
+    GP(Ground) ground;                   // +0x3bc
+    char p3c0[0x78];
+    GP(Body) body;                       // +0x438
+    char p43c[0x57bc];
+    GP(Weapon) weapon;                   // +0x5bf8
+    char p5bfc[0x8e0];
+    GP(Item) item;                       // +0x64dc
+};
+struct Game { char p0[0x3a0]; GP(S32) world; char p3a4[0x3548]; S32 surface; };
+struct Level { U32 flags; char p4[0x30]; };
+struct LevelTable { char p0[0x20]; Level rows[1]; };
+struct Clock { char p0[0x1c]; F32 dt; F32 time; F32 real; };
+struct ItemUse {
+    GP(void) rail;
+    S32 f4;
+    GP(Actor) pl;
+    S32 active;                          // +0xc
+};
 extern "C" {
-extern GP(char) lbl_80404F64;               // game globals
-extern char lbl_80399440[];              // level table (0x34-byte entries, flags at +0x20)
-extern F32 lbl_803D5278;                 // frame time
-void fn_80086FA8(char*, char*);
-void fn_8010F2C8(char*, Vec3f*, float, float, float);
-void fn_8010F7AC(char*, int);
+extern GP(Game) lbl_80404F64;
+extern LevelTable lbl_80399440;          // level table (0x34 bytes per level, flags at +0x20)
+extern Clock lbl_803D525C;
+void fn_80086FA8(Item*, Actor*);
+void fn_8010F2C8(Actor*, Vec3f*, float, float, float);
+void fn_8010F7AC(Actor*, int);
 int fn_80119C38(void*, int);             // button pressed
-void fn_8011B0F8(char*, float, int);
-void fn_8011B9B8(void*, int, int, float);
-void fn_8011BC54(char*, int, int, float);       // end an item/weapon mode
-S32 fn_80154CB8(char* s);
-int fn_801550A4(char*);
-void fn_801553CC(char*);
-float fn_80182684(char*, int);
+void fn_8011B0F8(Weapon*, float, int);
+void fn_8011B9B8(Weapon*, int, int, float);
+void fn_8011BC54(Weapon*, int, int, float);       // end an item/weapon mode
+int fn_80154CB8(ItemUse* s);
+int fn_801550A4(Actor*);
+void fn_801553CC(ItemUse*);
+float fn_80182684(Weapon*, int);
 }
-struct Ground { char pad[4]; VS1(a) virtual void Probe(S32* rec); };
+static inline bool HasPower(Actor* p, float cost) { return fn_80182684(p->weapon, 0x14) >= cost; }
 // Item-use tick of a player component (s; player s+8, item state player+0x5bf8 with the active item at +0x1b8).
 // Button 5 starts the pending item (s+0xc) or, in levels without flag 0x80, ends the active one; an active item also
 // ends when fn_80154CB8 refuses it, on the special ground of level surface globals+0x38ec in state 0xb, or when its
 // charge (fn_80182684(.., 0x14)) falls below player+0x2f4 * rate, otherwise it drains. Leaving item 10 re-enables
 // the player. player+0x228 is set when the button was consumed.
-extern "C" void fn_801550F8(char* s, float rate)
+extern "C" void fn_801550F8(ItemUse* s, float rate)
 {
-    char* pl = F(GP(char), s, 8);
+    int prev = s->pl->used;
+    s->pl->used = 0;
     int used = 0;
-    int prev = F(S32, pl, 0x228);
-    F(S32, pl, 0x228) = 0;
     fn_801553CC(s);
-    if (fn_801550A4(F(GP(char), s, 8)) == 0)
-        return;
-    pl = F(GP(char), s, 8);
-    int old = F(S32, F(GP(char), pl, 0x5bf8), 0x1b8);
-    if (prev == 0 && F(S32, s, 0xc) != 0 && fn_80119C38(F(GP(void), pl, 0x330), 5) != 0) {
-        pl = F(GP(char), s, 8);
+    if (!fn_801550A4(s->pl)) return;
+    int old = s->pl->weapon->cur;
+    if (!prev && s->active && fn_80119C38(s->pl->pad, 5)) {
         used = 1;
-        fn_80086FA8(F(GP(char), pl, 0x64dc), pl);
-        pl = F(GP(char), s, 8);
-        fn_8011B9B8(F(GP(void), pl, 0x5bf8), F(S32, F(GP(char), pl, 0x64dc), 0x4f0), 0, 1.0f);
+        fn_80086FA8(s->pl->item, s->pl);
+        fn_8011B9B8(s->pl->weapon, s->pl->item->id, 0, 1.0f);
     }
-    pl = F(GP(char), s, 8);
-    int cur = F(S32, F(GP(char), pl, 0x5bf8), 0x1b8);
-    if (cur != 0) {
-        if (prev == 0 && used == 0 && fn_80119C38(F(GP(void), pl, 0x330), 5) != 0
-            && !(F(S32, lbl_80399440 + 0x20, F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4) * 0x34) & 0x80)) {
+    int cur = s->pl->weapon->cur;
+    if (s->pl->weapon->Active()) {
+        if (!prev && !used && fn_80119C38(s->pl->pad, 5) && !(lbl_80399440.rows[lbl_80404F64->world[1]].flags & 0x80)) {
+            fn_8011BC54(s->pl->weapon, cur, 0, 1.0f);
             used = 1;
-            fn_8011BC54(F(GP(char), F(GP(char), s, 8), 0x5bf8), cur, 0, 1.0f);
         }
-        if (fn_80154CB8(s) == 0)
-            fn_8011BC54(F(GP(char), F(GP(char), s, 8), 0x5bf8), cur, 0, 1.0f);
-        PORT_TEMP0(S32, rec[4]);
-        F(GP(Ground), F(GP(char), s, 8), 0x3bc)->Probe(rec);
-        if (cur != 9 && rec[0] != 0) {
-            pl = F(GP(char), s, 8);
-            if (F(S32, pl, 0x32c) == 0xb && F(S32, F(GP(char), pl, 0x438), 0x282c) == F(S32, lbl_80404F64, 0x38ec))
-                fn_8011BC54(F(GP(char), pl, 0x5bf8), cur, 0, 1.0f);
-        }
-        pl = F(GP(char), s, 8);
-        char* w = F(GP(char), pl, 0x5bf8);
-        if (F(S32, w, 0x208) != cur) {
-            float lim = F(F32, pl, 0x2f4) * rate;
-            if (!OLt(fn_80182684(w, 0x14), lim)) {
-                pl = F(GP(char), s, 8);
-                fn_8011B0F8(F(GP(char), pl, 0x5bf8), F(F32, pl, 0x2f4) * lbl_803D5278 * rate, 1);
-            } else {
-                fn_8011BC54(F(GP(char), F(GP(char), s, 8), 0x5bf8), cur, 0, 1.0f);
-            }
+        if (!fn_80154CB8(s)) fn_8011BC54(s->pl->weapon, cur, 0, 1.0f);
+        GroundRec rec;
+        s->pl->ground->Probe(&rec);
+        if (cur != 9 && rec.kind && s->pl->state == 0xb && s->pl->body->surface == lbl_80404F64->surface)
+            fn_8011BC54(s->pl->weapon, cur, 0, 1.0f);
+        if (s->pl->weapon->locked != cur) {
+            if (HasPower(s->pl, s->pl->cost * rate))
+                fn_8011B0F8(s->pl->weapon, s->pl->cost * lbl_803D525C.dt * rate, 1);
+            else
+                fn_8011BC54(s->pl->weapon, cur, 0, 1.0f);
         }
     }
-    if (old == 0xa) {
-        pl = F(GP(char), s, 8);
-        if (F(S32, F(GP(char), pl, 0x5bf8), 0x1b8) != 0xa) {
-            fn_8010F7AC(pl, 0);
-            pl = F(GP(char), s, 8);
-            fn_8010F2C8(pl, (Vec3f*)(pl + 0x34), -1.0f, 100.0f, 1000.0f);
-        }
+    if (old == 0xa && s->pl->weapon->cur != 0xa) {
+        fn_8010F7AC(s->pl, 0);
+        fn_8010F2C8(s->pl, &s->pl->pos, -1.0f, 100.0f, 1000.0f);
     }
-    if (used != 0)
-        F(S32, F(GP(char), s, 8), 0x228) = 1;
+    if (used) s->pl->used = 1;
 }

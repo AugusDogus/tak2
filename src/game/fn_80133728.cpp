@@ -142,451 +142,929 @@
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_8013228C=0,fn_80139A78=1,V@00001111=0x92032000,V@00002222=0x92700000,V@00003333=0x92034000 PPC_AFTER=fn_8021D378#1:a2+0x14=0x92800000;fn_8021D378#1:a4+0x88=0x92820000;fn_8021D378#1:a4+0x84=0x3e4ccccd;fn_8021D378#1:a4+0x78=0x11;fn_8021D378#1:a4+0x88>+0x14=4;fn_8021D378#1:a4+0x88>+0x64=0x401dec57;fn_8021D378#1:a4+0x88>+0x68=0xbef00541;fn_8021D378#1:a4+0x88>+0x6c=0xbfbe4f9d;fn_8021D378#1:a4+0x88>+0x70=0xbf18fa63;fn_8021D378#1:a4+0x88>+0x74=0x3f666666;fn_8021D378#1:a4+0x88>+0x78=0x3f0a3036;fn_8021D378#2:a2+0x14=0;fn_8021D378#3:a2+0x14=0x92800000;fn_8021D378#3:a4+0x88=0x92820000;fn_8021D378#3:a4+0x84=0x3f800000;fn_8021D378#3:a4+0x78=0x11;fn_8021D378#3:a4+0x88>+0x14=1;fn_8021D378#3:a4+0x88>+0x7c=0xc014859b;fn_8021D378#3:a4+0x88>+0x80=0xbfeef955;fn_8021D378#3:a4+0x88>+0x84=0xbff17394;fn_8021D378#3:a4+0x88>+0x88=0xbe7db715;fn_8021D378#3:a4+0x88>+0x8c=0x3f666666;fn_8021D378#3:a4+0x88>+0x90=0x3f06c710;fn_8021D378#3:a4+0x88>+0x1c=0x92840000;fn_8021D378#4:a2+0x14=0x92800000;fn_8021D378#4:a4+0x88=0x92820000;fn_8021D378#4:a4+0x84=0x3f866666;fn_8021D378#4:a4+0x78=0x11;fn_8021D378#4:a4+0x88>+0x14=0;fn_8021D378#4:a4+0x88>+0x34=0x92850000;fn_8021D378#4:a4+0x88>+0x38=0x3f800000;fn_8021D378#4:a4+0x88>+0x3c=0x3f000000;fn_8021D378#4:a4+0x88>+0x40=0x40000000;fn_8021D378#4:a4+0x88>+0x34>+0x8=0xbea2ce7a;fn_8021D378#4:a4+0x88>+0x34>+0xc=0x00000000;fn_8021D378#4:a4+0x88>+0x34>+0x10=0x3d0c8a30;fn_8021D378#4:a4+0x88>+0x34>+0x23=0;fn_8021D378#5:a2+0x14=0x92800000;fn_8021D378#5:a4+0x88=0x92820000;fn_8021D378#5:a4+0x84=0x3f866666;fn_8021D378#5:a4+0x78=0x11;fn_8021D378#5:a4+0x88>+0x14=4;fn_8021D378#5:a4+0x88>+0x64=0xbfda48f5;fn_8021D378#5:a4+0x88>+0x68=0xbf5ce823;fn_8021D378#5:a4+0x88>+0x6c=0xc01272a1;fn_8021D378#5:a4+0x88>+0x70=0x3d23395e;fn_8021D378#5:a4+0x88>+0x74=0x00000000;fn_8021D378#5:a4+0x88>+0x78=0xbd8028ea;fn_8021D378#6:a2+0x14=0x92800000;fn_8021D378#6:a4+0x88=0x92820000;fn_8021D378#6:a4+0x84=0x3f800000;fn_8021D378#6:a4+0x78=0x11;fn_8021D378#6:a4+0x88>+0x14=4;fn_8021D378#6:a4+0x88>+0x64=0xbf5fb698;fn_8021D378#6:a4+0x88>+0x68=0x3ea6d2e4;fn_8021D378#6:a4+0x88>+0x6c=0xc01214a8;fn_8021D378#6:a4+0x88>+0x70=0x3ee79582;fn_8021D378#6:a4+0x88>+0x74=0xbecccccd;fn_8021D378#6:a4+0x88>+0x78=0x3e4ccb2f;fn_80140F9C:a3+0=0x40c00000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0x0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0x0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0x0,0x92210010=0xffffffff,0x92800028=0x0,0x9280001c=0x92810000,0x92810028=0x0,0x9281001c=0x92820000,0x92800018=0x92830000,0x80406fd8=0xff,0x80406fc4=0x11,0x80406fcc=0x44,0x80406fc0=0x122,0x80406fd4=0xf00,0x80406fb4=0x100,0x80406fd0=0xf000,0x803c5c6c=0x10,0x803c5c70=0xff,0x803c5cfc=0x20,0x803c5d00=0xff,0x92830000=0x0,0x92830098=0x0,0x92000000=0x92010000,0x92000128=0x92020000,0x9200012c=0x92021000,0x92000638=0x92030000,0x92030004=0x92031000,0x920310a0=0x0,0x920310a4=0x1111,0x920310e8=0x0,0x920310ec=0x3333,0x92032000=0x92033000,0x92033030=0x0,0x92033034=0x2222,0x92034000=0x7,0x80404f64=0x92500000,0x925003a0=0x92501000,0x92501004=0x1,0x920102a0=0x92011000,0x92011000=0x3f765f3f,0x92011004=0x3f0ca1e9,0x92011008=0x3f67de0e,0x92010064=0x00000000,0x92010068=0x00000000,0x9201006c=0x3e99999a,0x9201036c=0xc03fc5b0,0x920101dc=0x2,0x920102d4=0x411ccccd,0x92010034=0xc04c119b,0x92010038=0x4087c3d2,0x9201003c=0xbf9c8aa4,0x92020018=0x3f800000,0x9202001c=0x3e99999a,0x9202005c=0x3f19999a,0x92021000=0x3fa3f4af,0x92021004=0x4009c3db,0x92021008=0x3fa8f3c8,0x920027e4=0x5,0x920027f4=0x2,0x920027ec=0xbfd20ff6,0x920027f8=0x00000000,0x920027fc=0x4022af67,0x920027d4=0x3f333333,0x92002804=0x3f000000,0x92002824=0x1,0x9200280c=0x1,0x920028c8=0x1,0x920028cc=0x1,0x9200285c=0x0,0x92002860=0x3,0x92002858=0x1,0x92002828=0x0,0x92002864=0x3e4ccccd,0x920028d8=0x00000000,0x920028dc=0xbdcccccd,0x92002868=0x4028144c,0x9200286c=0x3fb17f08,0x92002870=0xbfbfcc71,0x920028b0=0x3fb971e4,0x920028b4=0xc0109261,0x920028b8=0xc02762f5,0x92002834=0xbd559a5e,0x92002838=0x3f72938b,0x9200283c=0x3e82ba44,0x92002844=0x3f800000,0x92002848=0xbf4c56cf,0x9200284c=0x3f800000
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_8013228C=0,fn_80139A78=1,V@00001111=0x92032000,V@00002222=0x92700000,V@00003333=0x92034000 PPC_AFTER=fn_8021D378#1:a2+0x14=0;fn_8021D378#2:a2+0x14=0x92800000;fn_8021D378#2:a4+0x88=0x92820000;fn_8021D378#2:a4+0x84=0x3f800000;fn_8021D378#2:a4+0x78=0x11;fn_8021D378#2:a4+0x88>+0x14=4;fn_8021D378#2:a4+0x88>+0x64=0x3f2aa9ac;fn_8021D378#2:a4+0x88>+0x68=0xbeaf02f3;fn_8021D378#2:a4+0x88>+0x6c=0x4012b278;fn_8021D378#2:a4+0x88>+0x70=0xbe310a65;fn_8021D378#2:a4+0x88>+0x74=0x00000000;fn_8021D378#2:a4+0x88>+0x78=0x3f13e4c1;fn_8021D378#3:a2+0x14=0x92800000;fn_8021D378#3:a4+0x88=0x92820000;fn_8021D378#3:a4+0x84=0x3f866666;fn_8021D378#3:a4+0x78=0x11;fn_8021D378#3:a4+0x88>+0x14=1;fn_8021D378#3:a4+0x88>+0x7c=0x3fd6eeae;fn_8021D378#3:a4+0x88>+0x80=0xbfc20872;fn_8021D378#3:a4+0x88>+0x84=0xbf524d66;fn_8021D378#3:a4+0x88>+0x88=0x3c42d7c8;fn_8021D378#3:a4+0x88>+0x8c=0xbecccccd;fn_8021D378#3:a4+0x88>+0x90=0xbe36b874;fn_8021D378#3:a4+0x88>+0x1c=0x92840000;fn_80140F9C:a3+0=0x3f800000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0x0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0x0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0x0,0x92210010=0xffffffff,0x92800028=0x0,0x9280001c=0x92810000,0x92810028=0x0,0x9281001c=0x92820000,0x92800018=0x92830000,0x80406fd8=0xff,0x80406fc4=0x11,0x80406fcc=0x44,0x80406fc0=0x122,0x80406fd4=0xf00,0x80406fb4=0x100,0x80406fd0=0xf000,0x803c5c6c=0x10,0x803c5c70=0xff,0x803c5cfc=0x20,0x803c5d00=0xff,0x92830000=0x0,0x92830098=0x0,0x92000000=0x92010000,0x92000128=0x92020000,0x9200012c=0x92021000,0x92000638=0x92030000,0x92030004=0x92031000,0x920310a0=0x0,0x920310a4=0x1111,0x920310e8=0x0,0x920310ec=0x3333,0x92032000=0x92033000,0x92033030=0x0,0x92033034=0x2222,0x92034000=0x7,0x80404f64=0x92500000,0x925003a0=0x92501000,0x92501004=0x1,0x920102a0=0x92011000,0x92011000=0x3f736f94,0x92011004=0x3eb10863,0x92011008=0x3f6debcd,0x92010064=0xbf800000,0x92010068=0x40400000,0x9201006c=0x40400000,0x9201036c=0x4003fc72,0x920101dc=0x0,0x920102d4=0x41a00000,0x92010034=0xc0311161,0x92010038=0xbfcfeccf,0x9201003c=0x407c18c2,0x92020018=0x3f800000,0x9202001c=0x3e99999a,0x9202005c=0x3f19999a,0x92021000=0x3f9c5ff8,0x92021004=0x4037d889,0x92021008=0x3fbedd99,0x920027e4=0x1,0x920027f4=0x7,0x920027ec=0x3fd94f52,0x920027f8=0x3f800000,0x920027fc=0xbf62dbdf,0x920027d4=0x3f333333,0x92002804=0x3f000000,0x92002824=0x0,0x9200280c=0x1,0x920028c8=0x0,0x920028cc=0x0,0x9200285c=0x0,0x92002860=0x3,0x92002858=0x0,0x92002828=0x92610000,0x92002864=0x3e4ccccd,0x920028d8=0x3dcccccd,0x920028dc=0x3e4ccccd,0x92002868=0x3fbb0573,0x9200286c=0x4006ad04,0x92002870=0xc01095fa,0x920028b0=0xbe58a63d,0x920028b4=0xc02c0aa7,0x920028b8=0xbf91f4bb,0x92002834=0xbcc8e950,0x92002838=0x3f415ebc,0x9200283c=0xbe638139,0x92002844=0x3f800000,0x92002848=0x3f96f12c,0x9200284c=0x3f800000
 #include "math/vec.h"
-#include "game/rayquery.h"
-#include "game/segquery.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/qexclude.h"
-#include "game/fcmp.h"
-#include "game/rayhit.h"
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(char*, o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(char*, o, vo), (d) + 4)
-#define BAR(p) __asm__ __volatile__("" : : "r"(p) : "memory")
-#define SQ(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern F32 lbl_8036179C[], lbl_803617A0[], lbl_803617A4[];
-extern F32 lbl_80406F68, lbl_80406F6C, lbl_80406F88;
-extern S32 lbl_80405C28;
-extern U32 lbl_80406FB4;
-extern GP(char) lbl_80404F64;
-int fn_8013C2A4(char* self, char* sub);
-int fn_8013228C(char* self, Vec3f* a, Vec3f* b, Vec3f* c, F32* yaw, F32* f25c, Vec3f* d, F32* f260);   // out a2=3 a3=3 a4=3 a5=1 a6=1 a7=3 a8=1
-float fn_80140D94(char* e, int x);
-float fn_80140DDC(char* e, int x);
-float fn_80140E80(char* e, int x);
-int fn_80140F9C(char* e, int x, F32* a, F32* b);   // out a3=1 a4=1
-float fn_80140F10(char* e, int surf);
-int fn_8013C708(char* self, float d, F32* a, F32* b, int one, int flag);   // in a2=1 a3=1 out a2=1 a3=1
-int fn_801325F0(char* self, float dt, float yaw, float b, float c, float d);
-int fn_801327AC(char* self);
-int fn_801327D8(char* self, float dt);
-int fn_80132880(char* self, float dt, float yaw, float b);
-int fn_80132924(char* self);
-int fn_80132944(char* self, float yaw, float b);
-int fn_8013296C(char* self, Vec3f* dir, Vec3f* c, Vec3f* b, float dt, float f);   // in a2=3 a3=3 a4=3
-int fn_80133100(char* self, Vec3f* dir, float dt);   // in a2=3
-int fn_80132B90(char* self, Vec3f* c, Vec3f* b, Vec3f* a, Vec3f* out, float dt);   // in a2=3 a3=3 a4=3 out a5=3
-int fn_80133154(char* self, Vec3f* out, float dt, float f);   // out a2=3
-int fn_80133558(char* self, Vec3f* out, float dt);   // out a2=3
-int fn_801335C4(char* self, Vec3f* a, Vec3f* d, Vec3f* out, float dt);   // in a2=3 a3=3 out a4=3
-int fn_80133650(char* self, Vec3f* out);   // out a2=3
-int fn_8013368C(char* self, Vec3f* a, Vec3f* d, Vec3f* out);   // in a2=3 a3=3 out a4=3
-int fn_8013C474(char* self, char* sub, Vec3f* p, Vec3f* out);   // in a3=3 out a4=3
-int fn_80139A78(char* self, Vec3f* p, HitRec* h, float a, float b);   // in a2=3 out a3=17
-int fn_8013C37C(char* self, HitRec* h);   // in a2=17
-int fn_8013C610(char* self);
-float fn_801107DC(char* o, float h);
-float fn_8018D424(float);
-float fn_8018D25C(float);
-void fn_8002E9AC(char* q, int flags);
-}
-static inline float Diff(float d, float zero) {
-    if (d > lbl_803617A0[0] || !OGe(d, lbl_803617A4[0])) d = zero;
-    float pi = lbl_80406F68;
-    if (!OGe(d, -pi)) { float tp = lbl_80406F6C; do { d = d + tp; } while (d < -pi); }
-    if (!OLe(d, pi)) { float tp = lbl_80406F6C; do { d = d - tp; } while (d > pi); }
-    return d;
-}
-// (0,0,1) turned about Y by `ang`, normalised.
-static inline Vec3f Heading(float ang) {
-    Vec3f t(0.0f, 0.0f, 1.0f);
-    BAR(&t);
-    float s = fn_8018D424(ang), c = fn_8018D25C(ang);
-    Vec3f r(t.x * c + t.z * s, t.y, t.x * -s + t.z * c);
-    float l = r.Length();
-    r *= 1.0f / l;
-    return r;
-}
-static inline bool Tiny(float f, float ref) { return IsZero(f, ref); }
-
-// Per-frame update of the character mover `self` (actor at self[0]): steering by state (self[0x27e4]), movement vector by mode (self[0x27f4]), then a swept
-// move of three probes (centre and two sides) that slides along the ground and stops at walls, a ground query below the new position and the vertical
-// velocity / ground-snap bookkeeping.
-extern "C" void fn_80133728(char* self, float dt)
+#include "game/vtab.h"
+#ifdef TAK2_HOST
+typedef __SIZE_TYPE__ SizeT;
+#else
+typedef unsigned SizeT;
+#endif
+// Collision query on the stack: pool of query results, query classes, hit record.
+struct Pool;
+struct Mark;
+struct Chunk {
+    GP(Pool) pool;
+    S32 prev, self, end;
+    Chunk() {}
+    int IsFirst() const { return prev == -1; }
+    virtual ~Chunk();
+};
+struct Hit;
+extern "C" Chunk* fn_80181434(Chunk* n, Pool* p);   // constructor of the marker node
+struct Pool {
+    GP(char) base;
+    S32 f4;
+    U32 size;
+    S32 top;
+    S32 last;
+    U32 limit;
+    char pad[0x30 - 0x18];
+    GP(Mark) marks;
+    char* Alloc(int n)
+    {
+        int off = top;
+        if ((unsigned)(off + n) >= limit) return 0;
+        Chunk* p = (Chunk*)(base + off);
+        p->prev = last;
+        last = top;
+        top = last + n;
+        p->self = top;
+        p->end = top;
+        return (char*)p;
+    }
+    int IsEmpty() const { return last == -1; }
+    // The predicates decide the order of spilled addresses in big functions (each one adds to the instruction count of gcse).
+    int IsTop(const Chunk* n) const { return n->end == top; }
+    void Free(Chunk* n)
+    {
+        if (IsTop(n)) {
+            last = n->prev;
+            if (IsEmpty()) {
+                top = 0;
+            } else {
+                Chunk* p = (Chunk*)(base + last);
+                top = p->end;
+                p->self = top;
+            }
+        } else {
+            ((Chunk*)(base + n->self))->prev = n->prev;
+            if (!n->IsFirst()) ((Chunk*)(base + n->prev))->self = n->self;
+        }
+    }
+    void Rewind();
+};
+struct Mark {
+    GP(Chunk) node;
+    GP(Mark) prev;
+    GP(Mark) next;
+    S32 top;
+    S32 last;
+    void Clear()
+    {
+        node = 0;
+        prev = 0;
+        next = 0;
+        top = 0;
+        last = -1;
+    }
+    Chunk* Get() const { return node; }
+    int IsTail() const { return next == 0; }
+    Mark() { Clear(); }
+    void Unlink(Pool* p)
+    {
+        if (this == p->marks) p->marks = prev;
+        prev->next = next;
+        if (!IsTail()) next->prev = prev;
+    }
+    void Release()
+    {
+        if (node) {
+            Pool* p = node->pool;
+            Unlink(p);
+            node->~Chunk();
+            p->Free(Get());
+            Clear();
+        }
+    }
+    void Set(Pool* p)
+    {
+        Release();
+        int off = p->top;
+        Chunk* n = (Chunk*)p->Alloc(sizeof(Chunk));
+        if (n) {
+            fn_80181434(n, p);
+            node = n;
+            prev = p->marks;
+            next = 0;
+            top = p->top;
+            last = off;
+            p->marks->next = this;
+            p->marks = this;
+        }
+    }
+};
+inline void Pool::Rewind()
 {
-    float zero = lbl_8036179C[0];
-    char* o = F(char*, self, 0);
-    Vec3f v = F(Vec3f, o, 0x64);
-    v.y = zero;
-    float len = v.Length();
-    float speed = len;
-    F(float, self, 0x28e4) = dt;
-    fn_8013C2A4(self, F(char*, self, 0x285c));
-    Vec3f A;
-    Vec3f B;
-    Vec3f C;
-    Vec3f D48;
-    Vec3f N;
-    float yaw;
-    float f25c;
-    float f260;
-    float f264;
-    float f268;
-    float f26c;
-    float f270;
-    int onPath = fn_8013228C(self, &A, &B, &C, &yaw, &f25c, &D48, &f260);
-    F(int, self, 0x2808) = 0;
-    float d = Diff(F(float, self, 0x27ec) - yaw, zero);
-    if (F(int, self, 0x2824) == 0) F(float, self, 0x2804) = F(float, self, 0x2804) + dt;
-    else F(float, self, 0x2804) = 0.0f;
-    if (F(int, self, 0x28c8) != 0 && F(int, self, 0x28cc) != 0) {
-        F(int, self, 0x28cc) = 0;
-        f25c = 0.0f;
-        float ny = F(float, self, 0x27ec);
-        if (F(int, self, 0x280c) == 0) {
-            float ad = __builtin_fabsf(d);
-            if (!OGe(ad, lbl_80406F88 * 120.0f) && !OLe(ad, lbl_80406F88 * 20.0f)) {
-                speed = len * 0.699999988079071f;
-                ny = d * 0.3499999940395355f + F(float, F(char*, self, 0), 0x36c);
-            }
+    top = marks->top;
+    last = marks->last;
+    limit = size;
+}
+extern "C" {
+extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
+}
+struct Res {
+    GP(Pool) pool;
+    S32 prev, self, end;
+    GP(char) vt;
+    GP(Hit) hits;
+    void* operator new(SizeT n) { return ::operator new(n); }
+    void* operator new(SizeT n, Pool* p) throw() { return p->Alloc(n); }
+    Res(Pool* p) { vt = lbl_80344E50; pool = p; hits = 0; }
+};
+static inline Res* NewResult(Pool* p) { if (p) return new (p) Res(p); return new Res(p); }
+static inline void Dtor(Res* n, int f) { PORT_FNAT(void, (void*, int), n->vt, 0xc)((char*)n + PORT_F(S16, n->vt, 8), f); }
+static inline void Delete(Res* n)
+{
+    if (n->pool) {
+        Dtor(n, 2);
+        n->pool->Free((Chunk*)(void*)n);
+    } else
+        Dtor(n, 3);
+}
+struct Id16 { S32 w[4]; };
+struct Flags {
+    U32 v;
+    Flags() {}
+    Flags(const Flags& o) : v(o.v) {}
+    Flags& operator=(const Flags& o) { v = o.v; return *this; }
+    void operator|=(const Flags& o) { v |= o.v; }
+};
+struct Prim;
+struct Ray;
+struct Obj;
+static inline void Zero(Vec3f& v) { v.Set(0.0f, 0.0f, 0.0f); }
+static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+extern "C" {
+extern Id16 lbl_803C5C9C;
+extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405C28;
+extern const U32 lbl_80406FAC, lbl_80406FB4, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FCC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
+extern GP(Pool) lbl_80405754;                    // pool of the target lists
+Res* fn_8021E898(Pool*, Obj*, int, ...);         // target list for an object
+}
+struct StageEntity {
+    Id16 id;
+    Flags f10, f14, f18, f1c, f20;
+    S32 f24;
+    GP(Obj) f28;
+    GP(void) f2c;
+    GP(char) vt;
+    StageEntity(const Id16& i) {
+        vt = lbl_80381640;
+        id = i;
+        f10 = lbl_80405BBC;
+        f14 = lbl_80405BEC;
+        f18 = lbl_80405BBC;
+        f1c = lbl_80405BBC;
+        f20 = lbl_80405BBC;
+        f24 = 1;
+        f28 = 0;
+        f2c = 0;
+    }
+};
+struct Filter {
+    GP(char) vt;
+    GP(Ray) ray;
+    Filter() { vt = lbl_80344E68; ray = 0; }
+    void SetRay(Ray* r) { ray = r; }
+};
+struct Targets : Chunk { char p14[4]; S32 count; S32 f1c; GP(GP(Obj)) ids; };
+struct QueryVt : StageEntity {
+    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+};
+struct Query : QueryVt {
+    S32 f34;
+    Filter filter;
+    GP(Targets) targets;
+    S32 owns;
+    Mark mark;
+    Query(const Id16& i) : QueryVt(i) {
+        f10 |= lbl_80405BC8;
+        targets = 0;
+        owns = 0;
+        f24 = 1;
+        f28 = 0;
+        f34 = 0;
+    }
+    void SetTargets() {
+        if (targets == 0) {
+            f24 = 0;
+            f28 = 0;
+            return;
+        }
+        int n = targets->count;
+        if (n > 1) {
+            f24 = 1;
         } else {
-            char* oo = F(char*, self, 0);
-            bool turn = false;
-            if (!(F(unsigned, oo, 0x1dc) & 2)) {
-                if (!OLe(__builtin_fabsf(d), lbl_80406F88 * 20.0f)) {
-                    speed = len * 0.5f;
-                    if (!OGe(speed, 1.2999999523162842f)) speed = 1.2999999523162842f;
-                    turn = true;
-                }
+            f24 = 0;
+            if (n == 1) f28 = targets->ids[0];
+            else f28 = 0;
+        }
+    }
+    void Drop() {
+        mark.Release();
+        if (targets) {
+            Targets* t = targets;
+            if (t->pool) {
+                t->~Targets();
+                t->pool->Free(t);
+            } else
+                delete t;
+        }
+    }
+    void SetTarget(Obj* o) {
+        if (owns) Drop();
+        if (f34) {
+            f24 = 0;
+            f28 = o;
+        }
+        if (!o) {
+            targets = 0;
+            owns = 0;
+            return;
+        }
+        targets = (Targets*)(void*)fn_8021E898(lbl_80405754, o, 0);
+        owns = 1;
+        mark.Set(lbl_80405754);
+    }
+    void Done() {
+        Drop();
+        targets = 0;
+        owns = 0;
+    }
+};
+struct Bits {
+    U32 v;
+    void Set(U32 x, U32 mask) { v &= ~mask; v |= x & mask; }
+    static U32 Mix(U32 f, U32 x, U32 mask) { return (f & ~mask) | (x & mask); }
+};
+struct Ray {
+    S32 type;
+    Vec3f start, dir;
+    Bits flags;
+    F32 t0, t1, t;
+    GP(Prim) prim;
+    S32 f30;
+    Ray() {
+        type = 1;
+        ZeroVec(start);
+        dir.Set(1.0f, 0.0f, 0.0f);
+        Bits f;
+        f.v = 0;
+        f.Set(lbl_80406FBC, lbl_80406FD4);
+        f.Set(lbl_80406FAC, lbl_80406FD0);
+        f.Set(lbl_80406FC0, lbl_80406FD8);
+        flags = f;
+        f30 = 0;
+        t0 = 0.0f;
+        t1 = 1.0f;
+    }
+    void SetKind(U32 k) { flags.v = (flags.v & ~lbl_80406FD4) | (k & lbl_80406FD4); }
+    void SetMode(U32 k) { flags.v = (flags.v & ~lbl_80406FD8) | (k & lbl_80406FD8); }
+};
+struct SegQueryVt : Query {
+    SegQueryVt(const Id16& i) : Query(i) { vt = lbl_80384B70; }
+};
+struct SegQuery : SegQueryVt {
+    Ray ray;
+    void Destroy(int) asm("fn_8002E9AC");
+    Ray& GetRay() { return ray; }
+    SegQuery(const Id16& i = lbl_803C5C9C) : SegQueryVt(i) {
+        f24 = 0;
+        f34 = 1;
+        f2c = &ray;
+        filter.SetRay(&ray);
+        SetTargets();
+    }
+};
+struct Index24 { U8 b[3]; int Get() const { return b[0] | (b[1] << 8) | (b[2] << 16); } };
+static inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+struct Tri {
+    char p0[4];
+    U16 mat;
+    U8 surf;
+    char p7;
+    Vec3f normal;
+    char p14[0x1f - 0x14];
+    U8 table;
+    Index24 color;
+    U8 shade;
+    Vec3f Normal() const { return normal; }
+    int HasColor() const { int r = 1; if (shade == 0) r = 0; return r; }
+    Vec3f Color() const;
+    float Shade() const { return (float)(shade - 1) * (1.0f / 254.0f); }
+};
+extern "C" GP(Vec3f) lbl_803A85F4[];           // vertex colour tables
+inline Vec3f Tri::Color() const { return lbl_803A85F4[table][color.Get()]; }
+struct TriHit { GP(Tri) tri; Vec3f pos; };
+struct Surface { char p0[0x58]; U16 mat; U8 surf; };
+struct Prim {
+    char p0[0x14];
+    S32 type;
+    char p18[4];
+    GP(Surface) surface;
+    char p20[0x34 - 0x20];
+    TriHit tri;
+    char p44[0x64 - 0x44];
+    Vec3f pos4, nrm4;
+    Vec3f pos1, nrm1;
+    TriHit* GetTri() { if (!tri.tri) return 0; return &tri; }
+};
+struct TypeId { U32 value, mask; U32 Mask() const { return mask; } U32 Value() const { return value; } int Has(U32 k) const { return (k & mask) == value; } };
+struct SurfMap {
+    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
+    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
+    virtual void S10();
+    virtual int Find(const Vec3f& p, const Vec3f& dir, int);
+};
+struct Obj { U32 Type() const { return type; } U32 type; char p4[0x98 - 4]; GP(SurfMap) surfaces; };
+extern "C" TypeId lbl_803C5C6C[], lbl_803C5CFC[];
+static inline bool IsType(const Obj* o, const TypeId* t) { return (o->Type() & t->mask) == t->value; }
+// Same test for a type word that is already loaded.
+static inline bool IsBody(const Obj* o, const TypeId* t) { return (o->type & t->Mask()) == t->value; }
+struct Touch { char p0[0x1c]; GP(Prim) prim; char p20[8]; GP(Touch) next; };
+struct Hit { char p0[0x18]; GP(Obj) obj; GP(Touch) touches; char p20[8]; GP(Hit) next; };
+// Horizontal part of a vector. The references matter: a load through them does not alias the stores of r.
+static inline void Flat(Vec3f& r, const F32& x, const F32& z) { r.Set(x, 0.0f, z); }
+// One more inline level around an address: the loop pass counts it, so the address gets its own register before the loop.
+static inline Vec3f& SelfV(Vec3f& v) { return v; }
+struct HitRec {
+    GP(Obj) obj;
+    GP(Obj) sub;
+    Vec3f pos, nrm;
+    U16 mat;
+    U8 surf;
+    F32 t;
+    GP(Prim) prim;
+    GP(Hit) owner;
+    S32 hasCol;
+    F32 shade;
+    Vec3f col;
+    HitRec() { sub = 0; }
+    HitRec& operator=(const HitRec& o) {
+        sub = o.sub;
+        pos = o.pos;
+        nrm = o.nrm;
+        mat = o.mat;
+        surf = o.surf;
+        t = o.t;
+        prim = o.prim;
+        hasCol = o.hasCol;
+        shade = o.shade;
+        col = o.col;
+        return *this;
+    }
+    Vec3f& Col() { return col; }
+    Vec3f& Nrm() { return nrm; }
+    static Hit* FindOwner(Res* n, const Ray& r) {
+        for (Hit* x = n->hits; x; x = x->next)
+            for (Touch* y = x->touches; y; y = y->next)
+                if (y->prim == r.prim) return x;
+        return 0;
+    }
+    int Fill(Ray& r, Res* n) {
+        if (!n) { sub = 0; return 0; }
+        U32 mode = r.flags.v & lbl_80406FD8;
+        if (mode == lbl_80406FCC) {
+            int any = 1;
+            sub = 0;
+            if (!r.prim) any = 0;
+            return any;
+        }
+        if (mode == lbl_80406FC0) {
+            sub = 0;
+            return 1;
+        }
+        if (!r.prim) { sub = 0; return 0; }
+        owner = FindOwner(n, r);
+        obj = owner->obj;
+        t = r.t;
+        prim = r.prim;
+        Prim* p = prim;
+        switch (p->type) {
+        case 0: {
+            TriHit* m = p->GetTri();
+            sub = 0;
+            pos = m->pos;
+            nrm = m->tri->Normal();
+            mat = m->tri->mat;
+            surf = m->tri->surf;
+            if (m->tri->HasColor()) {
+                hasCol = 1;
+                col = m->tri->Color();
+                shade = m->tri->Shade();
             } else {
-                speed = 3.0f;
-                if (!OLe(__builtin_fabsf(d), lbl_80406F88 * 20.0f)) turn = true;
+Zero(Col());
+shade = 0.0f;
+hasCol = 0;
             }
-            if (turn) ny = d * 0.800000011920929f + F(float, oo, 0x36c);
-        }
-        char* oo = F(char*, self, 0);
-        yaw = ny;
-        F(float, oo, 0x36c) = ny;
-        v.z = speed * fn_8018D25C(ny);
-        v.x = speed * fn_8018D424(ny);
-        oo = F(char*, self, 0);
-        v.y = F(float, oo, 0x68);
-        F(Vec3f, oo, 0x3a4) = v;
-        F(Vec3f, F(char*, self, 0), 0x64) = v;
-    }
-    switch (F(int, self, 0x27e4)) {
-    case 0:
-        if (onPath) {
-            char* e = self + 0x128;
-            f264 = fn_80140D94(e, F(int, self, 0x2860));
-            f268 = fn_80140DDC(e, F(int, self, 0x2860));
-            fn_8013C708(self, d, &f264, &f268, 1, 1);
-        } else {
-            F32* p = F(F32*, self, 0x12c);
-            f264 = p[0];
-            f268 = F(F32*, self, 0x12c)[1];
-            fn_8013C708(self, d, &f264, &f268, 1, 0);
-        }
-        fn_801325F0(self, dt, yaw, f25c, f264, f268);
-        break;
-    case 1: fn_801327AC(self); break;
-    case 2: fn_801327D8(self, dt); break;
-    case 3: fn_80132880(self, dt, yaw, f260); break;
-    case 4: fn_80132924(self); break;
-    case 5: fn_80132944(self, yaw, f260); break;
-    }
-    {   // orientation from the yaw
-        char* oo = F(char*, self, 0);
-        float y = F(float, oo, 0x36c);
-        float s = fn_8018D424(y), c = fn_8018D25C(y);
-        F32* M = (F32*)(oo + 0x40);
-        M[0] = c; M[1] = 0.0f; M[2] = -s;
-        M[3] = 0.0f; M[4] = 1.0f; M[5] = 0.0f;
-        M[6] = s; M[7] = 0.0f; M[8] = c;
-    }
-    Vec3f P;
-    Vec3f Mv;
-    int mode = F(int, self, 0x27f4);
-    switch (mode) {
-    case 0: case 1: case 2: case 3:
-        if (mode != 3) {
-            if (mode == 0) {
-                char* oo = F(char*, self, 0);
-                P = Vec3f(F(float, oo, 0x58), F(float, oo, 0x5c), F(float, oo, 0x60));
-            } else if (mode == 1) {
-                float s = fn_8018D424(F(float, self, 0x27fc));
-                float c = fn_8018D25C(F(float, self, 0x27fc));
-                P.x = s; P.y = 0.0f; P.z = c;
-            } else {
-                float a = F(float, F(char*, self, 0), 0x36c) + F(float, self, 0x27fc);
-                float s = fn_8018D424(a);
-                float c = fn_8018D25C(a);
-                P.x = s; P.y = 0.0f; P.z = c;
-            }
-            if (onPath) {
-                char* e = self + 0x128;
-                float f = fn_80140E80(e, F(int, self, 0x2860));
-                if (!OLe(F(float, self, 0x27f8), 0.0f)) {
-                    if (!OGe(f, 0.15000000596046448f)) {
-                        fn_80140F9C(e, F(int, self, 0x2860), &f26c, &f270);
-                        if (!OLe(f26c, 5.0f)) f = 0.15000000596046448f;
-                    }
-                }
-                fn_8013296C(self, &P, &C, &B, dt, f);
-            } else {
-                Vec3f T;
-                if (!OGe(speed, 0.75f)) T = Heading(F(float, self, 0x27ec));
-                else if (!OLe(__builtin_fabsf(d), lbl_80406F88 * 110.0f)) T = Heading(P.y);
-                else T = P;
-                fn_80133100(self, &T, dt);
-            }
-        }
-        if (onPath) fn_80132B90(self, &C, &B, &A, &N, dt);
-        else fn_80133154(self, &N, dt, F(float, F(char*, self, 0x12c), 8));
-        break;
-    case 4: fn_80133558(self, &N, dt); break;
-    case 5: fn_801335C4(self, &A, &D48, &N, dt); break;
-    case 6: fn_80133650(self, &N); break;
-    case 7: fn_8013368C(self, &A, &D48, &N); break;
-    }
-    Vec3f* base = (Vec3f*)(self + 0x2868);
-    P = *base;
-    Mv = N;
-    if (onPath) {
-        if (F(int, self, 0x285c) != 0) {
-            Vec3f dd = A - *base;
-            float q = (C * dd).Ref().Sum() / C.y;
-            if (!OLe(q, 0.0f)) P.y = P.y + q;
-        }
-        Mv.y = (-(Mv.x * C.x) - Mv.z * C.z) / C.y;
-    }
-    float top = base->y + N.y;
-    if (!OLe(F(float, self, 0x28dc), 0.0f)) top = top + F(float, self, 0x28dc);
-    {
-        float lim = top - P.y;
-        if (!OGe(Mv.y, lim)) Mv.y = lim;
-    }
-    N.y = N.y + F(float, self, 0x28dc);
-    Vec3f V[3];
-    {
-        Vec3f U(Mv.x, 0.0f, Mv.z);
-        float l = U.Length();
-        if (!Tiny(l, 1.0f)) U *= 1.0f / l;
-        else U = Vec3f(1.0f, 0.0f, 0.0f);
-        char* k = F(char*, self, 0x128);
-        U *= F(float, k, 0x5c);
-        float h = F(float, k, 0x18);
-        V[0] = Vec3f(U.z, h, -U.x);
-        V[1] = Vec3f(U.x, h, U.z);
-        V[2] = Vec3f(-U.z, h, U.x);
-    }
-    int slid = 0;
-    char* owner = 0;
-    {
-        char* ctl = F(char*, self, 0x638);
-        char* in = VFN(char*, (char*), ctl, 4, 0xa0)(VTHIS(ctl, 4, 0xa0));
-        if (in) owner = VFN(char*, (char*), in, 0, 0x30)(VTHIS(in, 0, 0x30));
-    }
-    PORT_TEMP0(RayQuery, rq);
-    char* Q = (char*)&rq;
-    char* R = Q + 0x5c;
-    HitRec bh;
-    HitRec h;
-    SegPoolReset();
-    bh.sub = 0;
-    h.sub = 0;
-    SegQueryInitBase(&rq, zero, 1.0f);
-    {
-        char* ctl = F(char*, self, 0x638);
-        S32* pm = VFN(S32*, (char*), ctl, 4, 0xe8)(VTHIS(ctl, 4, 0xe8));
-        SQ(int, Q, 0x14) = *pm;
-        SQ(int, Q, 0x1c) = lbl_80405C28;
-    }
-    QueryExclude(Q, owner);
-    SQ(unsigned, R, 0x1c) = RqIns(RqIns(SQ(unsigned, R, 0x1c), lbl_80406FB4, lbl_80406FD4), lbl_80406FC4, lbl_80406FD8);
-    Vec3f W;
-    for (;;) {
-        bh.t = 1.100000023841858f;
-        SQ(Vec3f, R, 0x10) = Mv;
-        for (int k = 0; k < 3; k++) {
-            W = P + V[k];
-            SQ(Vec3f, R, 0x4) = W;
-            SegPoolReset();
-            char* node = SegQueryCast(&rq);
-            int hit = node ? HitFill(&rq, node, &h) : 0;
-            if (hit && !OLe(h.nrm.y, -0.9998999834060669f)) {
-                bh.sub = h.sub; bh.pos = h.pos; bh.nrm = h.nrm; bh.mat = h.mat; bh.surf = h.surf; bh.t = h.t; bh.prim = h.prim;
-                bh.hasCol = h.hasCol; bh.shade = h.shade; bh.col = h.col;
-            }
-        }
-        float t = bh.t;
-        if (OGe(t, 1.0f)) {
-            W = P + Mv;
-            P = W;
             break;
         }
-        float ny = bh.nrm.y;
-        if (OGe(ny, F(float, self, 0x27d4))) {
-            // walkable: move to the contact, continue along the surface with the rest of the step
-            float rest = 1.0f - t;
-            Vec3f hp = P + Mv * t;
-            P = hp;
-            float pd = (bh.nrm * bh.pos).Ref().Sum();
-            P.y = (pd - P.x * bh.nrm.x - P.z * bh.nrm.z) / ny;
-            float lim = top - P.y;
-            Mv.x = Mv.x * rest;
-            Mv.z = Mv.z * rest;
-            Mv.y = (-(Mv.x * bh.nrm.x) - Mv.z * bh.nrm.z) / ny;
-            if (!OGe(Mv.y, lim)) Mv.y = lim;
-            continue;
-        }
-        // wall: stop there and remove the velocity into it
-        if (!OLe(ny, 0.0f)) {
-            float dn = (bh.nrm * Mv).Ref().Sum();
-            bh.t = t + (F(float, F(char*, self, 0x128), 0x18) * ny) / dn;
-        }
-        float tt = bh.t;
-        Vec3f mv = Mv * tt;
-        Vec3f np = P + mv;
-        N.x = N.x * tt;
-        N.z = N.z * tt;
-        W = mv;
-        P = np;
-        if (bh.sub != 0) fn_8013C474(self, (char*)bh.sub, &P, &W);
-        else W = Vec3f(0.0f, 0.0f, 0.0f);
-        float inv = 1.0f / (1.0f - bh.nrm.y * bh.nrm.y);
-        Vec3f X(inv * bh.nrm.x, 0.0f, inv * bh.nrm.z);
-        {
-            char* oo = F(char*, self, 0);
-            float vx = F(float, oo, 0x64);
-            float into = (vx - W.x) * bh.nrm.x + (F(float, oo, 0x6c) - W.z) * bh.nrm.z;
-            if (!OGe(into, 0.0f)) {
-                slid = 1;
-                F(float, oo, 0x64) = vx - into * X.x;
-                char* o2 = F(char*, self, 0);
-                F(float, o2, 0x6c) = F(float, o2, 0x6c) - into * X.z;
+        case 1:
+            pos = p->pos1;
+            nrm = p->nrm1;
+            if (IsType(obj, lbl_803C5C6C)) {
+                Surface* s = p->surface;
+                sub = 0;
+                mat = s->mat;
+                surf = s->surf;
+            } else if (IsBody(obj, lbl_803C5CFC)) {
+                sub = obj;
+                mat = 0xffff;
+                SurfMap* sm = sub->surfaces;
+                if (!sm) surf = 0xff;
+                else surf = sm->Find(pos, -SelfV(Nrm()), -1);
+            } else {
+                sub = 0;
+                mat = 0xffff;
+                surf = 0xff;
             }
+            break;
+        case 4:
+            pos = p->pos4;
+            nrm = p->nrm4;
+            sub = 0;
+            mat = 0xffff;
+            surf = 0xff;
+            break;
         }
-        if (F(int, self, 0x285c) != 0) {
-            Vec3f Y;
-            fn_8013C474(self, F(char*, self, 0x285c), &P, &Y);
-            W = W - Y;
+        return 1;
+    }
+};
+struct Engine;
+extern "C" {
+extern GP(Engine) lbl_80405750;
+void fn_8021D378(Engine*, Res*, Pool*, Query*);
+}
+struct Engine {
+    S32 f0;
+    Pool pool;
+    Res* Find(Query* q)
+    {
+        Pool* p = &pool;
+        Res* n = NewResult(p);
+        if (!n) return 0;
+        fn_8021D378(this, n, p, q);
+        if (!n->hits) {
+            Delete(n);
+            n = 0;
         }
-        {
-            float qx = F(float, self, 0x28b0);
-            float into = (qx - W.x) * bh.nrm.x + (F(float, self, 0x28b8) - W.z) * bh.nrm.z;
-            if (!OGe(into, 0.0f)) {
-                F(float, self, 0x28b0) = qx - into * X.x;
-                F(float, self, 0x28b8) = F(float, self, 0x28b8) - into * X.z;
+        return n;
+    }
+};
+static inline int Cast(SegQuery& q, HitRec& h) { return h.Fill(q.GetRay(), lbl_80405750->Find(&q)); }
+
+extern "C" {
+extern const F32 lbl_80406F68, lbl_80406F6C, lbl_80406F88;   // pi, 2 pi, degree
+float fn_8018D424(float);    // sinf
+float fn_8018D25C(float);    // cosf
+}
+static inline float WrapPi(float t) {
+    if (t > 1000.0f || !(t >= -1000.0f)) t = 0.0f;
+    while (t < -lbl_80406F68) t += lbl_80406F6C;
+    while (t > lbl_80406F68) t -= lbl_80406F6C;
+    return t;
+}
+struct Rot : Mtx33 {
+    Rot() {}
+    Rot(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    void SetRotY(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); }
+};
+static inline Vec3f operator*(const Mtx33& M, const Vec3f& v)
+{
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline Vec3f Advance(Vec3f& p, const Vec3f& d) { p = p + d; return p; }
+static inline Vec3f Retreat(Vec3f& p, const Vec3f& d) { p = p - d; return p; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+// Dot product through a named product vector; its address is live long enough to be kept outside the sweep loop.
+static inline float DotTemp(const Vec3f& a, const Vec3f& b) { Vec3f p; Vec3f& r = p; r.Set(a.x * b.x, a.y * b.y, a.z * b.z); return r.Sum(); }
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline void Norm(Vec3f& d) { float l = d.Length(); d *= 1.0f / l; }
+static inline Vec3f Unit(const Vec3f& v) { Vec3f d(v); Norm(Self(d)); return d; }
+static inline bool Normalize(Vec3f& v) {
+    float l = v.Length();
+    if (IsZero(l, 1.0f)) return false;
+    v *= 1.0f / l;
+    return true;
+}
+struct Player {
+    char p0[0x34];
+    Vec3f pos;
+    Rot rot;
+    Vec3f vel;
+    char p70[0x1dc - 0x70];
+    U32 flags;
+    char p1e0[0x2a0 - 0x1e0];
+    GP(F32) extent;           // half width, back, front
+    char p2a4[0x2d4 - 0x2a4];
+    Vec3f& Pos() { return pos; }
+    Vec3f& Vel() { return vel; }
+    F32 gravity;
+    char p2d8[0x36c - 0x2d8];
+    F32 yaw;
+    char p370[0x3a4 - 0x370];
+    Vec3f oldVel;
+};
+struct Tune { char p0[0x18]; F32 height; F32 f1c; char p20[0x5c - 0x20]; F32 radius; };
+struct Speeds { F32 a, b, c; };
+struct Surfaces {
+    GP(Tune) tune;
+    GP(Speeds) speeds;
+    float A() const { return speeds->a; }
+    float B() const { return speeds->b; }
+};
+struct Owner { VS5(a) virtual Obj* Body(); };
+struct Control { char p0[4]; VS8(a) VS8(b) VS3(c) virtual Owner* Rider(); VS8(d) virtual Flags* Layers(); };
+struct State {
+    GP(Player) pl;
+    char p4[0x124];
+    Surfaces surf;
+    char p130[0x638 - 0x130];
+    GP(Control) control;
+    char p63c[0x27d4 - 0x63c];
+    F32 minSlope;
+    char p27d8[0x27e4 - 0x27d8];
+    S32 yMode;
+    F32 f27e8, yaw, f27f0;
+    S32 xMode;
+    F32 xSpeed, xYaw;
+    char p2800[4];
+    F32 airTime;
+    S32 f2808;
+    S32 snap;
+    char p2810[0x2824 - 0x2810];
+    S32 onGround;
+    GP(Obj) ground;
+    S32 f282c;
+    F32 slideTime;
+    Vec3f n;
+    F32 height;
+    Vec3f pos;
+    char p2850[0x2858 - 0x2850];
+    S32 wasOnGround;
+    GP(Obj) oldGround;
+    S32 oldSurf;
+    F32 f2864;
+    Vec3f oldPos;
+    F32 f2874;
+    char p2878[0x28b0 - 0x2878];
+    Vec3f move;
+    Vec3f& Pos() { return pos; }
+    Vec3f& N() { return n; }
+    Vec3f& Move() { return move; }
+    char p28bc[0x28c8 - 0x28bc];
+    S32 f28c8, f28cc;
+    char p28d0[0x28d8 - 0x28d0];
+    F32 lift, step;
+    char p28e0[4];
+    F32 dt;
+};
+struct Mode { S32 f0; S32 id; };
+struct Game { char p0[0x3a0]; GP(Mode) mode; };
+extern "C" {
+extern GP(Game) lbl_80404F64;
+void fn_8013C2A4(State* s, Obj* o);
+int fn_8013228C(State* s, Vec3f* a, Vec3f* b, Vec3f* c, F32* yaw, F32* f25c, Vec3f* d, F32* f260);
+float fn_80140D94(Surfaces* e, int x);
+float fn_80140DDC(Surfaces* e, int x);
+float fn_80140E80(Surfaces* e, int x);
+void fn_80140F9C(Surfaces* e, int x, F32* a, F32* b);
+float fn_80140F10(Surfaces* e, int surf);
+void fn_8013C708(State* s, float d, F32* a, F32* b, int one, int flag);
+void fn_801325F0(State* s, float dt, float yaw, float b, float c, float d);
+void fn_801327AC(State* s);
+void fn_801327D8(State* s, float dt);
+void fn_80132880(State* s, float dt, float yaw, float b);
+void fn_80132924(State* s);
+void fn_80132944(State* s, float yaw, float b);
+void fn_8013296C(State* s, float dt, Vec3f* dir, Vec3f* c, Vec3f* b, float f);
+void fn_80133100(State* s, float dt, Vec3f* dir);
+void fn_80132B90(State* s, float dt, Vec3f* c, Vec3f* b, Vec3f* a, Vec3f* out);
+void fn_80133154(State* s, float dt, Vec3f* out, float f);
+void fn_80133558(State* s, float dt, Vec3f* out);
+void fn_801335C4(State* s, float dt, Vec3f* a, Vec3f* d, Vec3f* out);
+void fn_80133650(State* s, Vec3f* out);
+void fn_8013368C(State* s, Vec3f* a, Vec3f* d, Vec3f* out);
+void fn_8013C474(State* s, Obj* sub, Vec3f* p, Vec3f* out);
+int fn_80139A78(State* s, Vec3f* p, HitRec* h, float a, float b);
+void fn_8013C37C(State* s, HitRec* h);
+void fn_8013C610(State* s);
+float fn_801107DC(Player* o, float h);
+}
+
+// Per-frame update of the character mover s (player at s->pl): steering by mode (yMode), movement vector by mode (xMode), then a swept
+// move of three probes (centre and two sides) that slides along the ground and stops at walls, a ground query below the new position
+// and the vertical velocity / ground-snap bookkeeping.
+extern "C" void fn_80133728(State* s, float dt)
+{
+    Vec3f v = s->pl->vel;
+    SetY(v, 0.0f);
+    float len = v.Length();
+    float speed = len;
+    s->dt = dt;
+    fn_8013C2A4(s, s->oldGround);
+    Vec3f A, B, C, D;
+    F32 yaw, f25c, f260;
+    int onPath = fn_8013228C(s, &A, &B, &C, &yaw, &f25c, &D, &f260);
+    s->f2808 = 0;
+    float d = WrapPi(s->yaw - yaw);
+    if (!s->onGround) s->airTime += dt;
+    else s->airTime = 0.0f;
+    if (s->f28c8 && s->f28cc) {
+        s->f28cc = 0;
+        f25c = 0.0f;
+        float ang = s->yaw;
+        if (!s->snap) {
+            if (__builtin_fabsf(d) < lbl_80406F88 * 120.0f && __builtin_fabsf(d) > lbl_80406F88 * 20.0f) {
+                speed = len * 0.7f;
+                ang = d * 0.35f + s->pl->yaw;
             }
+        } else if (!(s->pl->flags & 2)) {
+            if (__builtin_fabsf(d) > lbl_80406F88 * 20.0f) {
+                speed = len * 0.5f;
+                if (speed < 1.3f) speed = 1.3f;
+                ang = d * 0.8f + s->pl->yaw;
+            }
+        } else {
+            speed = 3.0f;
+            if (__builtin_fabsf(d) > lbl_80406F88 * 20.0f) ang = d * 0.8f + s->pl->yaw;
+        }
+        yaw = ang;
+        s->pl->yaw = ang;
+        v.z = speed * fn_8018D25C(ang);
+        v.x = speed * fn_8018D424(ang);
+        v.y = s->pl->vel.y;
+        s->pl->oldVel = v;
+        s->pl->vel = v;
+    }
+    switch (s->yMode) {
+    case 0: {
+        F32 a, b;
+        if (onPath) {
+            a = fn_80140D94(&s->surf, s->oldSurf);
+            b = fn_80140DDC(&s->surf, s->oldSurf);
+            fn_8013C708(s, d, &a, &b, 1, 1);
+            fn_801325F0(s, dt, yaw, f25c, a, b);
+        } else {
+            a = s->surf.A();
+            b = s->surf.B();
+            fn_8013C708(s, d, &a, &b, 1, 0);
+            fn_801325F0(s, dt, yaw, f25c, a, b);
         }
         break;
     }
-    MarkRelease(Q + 0x48);
-    if (SQ(char*, Q, 0x40)) PoolDelete(SQ(char*, Q, 0x40));
-    SQ(int, Q, 0x44) = 0;
-    SQ(int, Q, 0x40) = 0;
-    Vec3f* np = (Vec3f*)(self + 0x2844);
-    W = *base + N;
-    *np = W;
-    char* k128 = F(char*, self, 0x128);
-    int ground = 0;
-    if (fn_80139A78(self, &P, &bh, F(float, k128, 0x18), np->y - P.y - F(float, self, 0x2864) - F(float, k128, 0x1c)))
-        ground = OGe(bh.nrm.y, F(float, self, 0x27d4));
-    Vec3f X;
-    float dotN = 0.0f;
-    if (ground) {
-        float oldY = np->y;
-        np->y = bh.pos.y;
-        char* oo = F(char*, self, 0);
-        float vy = F(float, oo, 0x68);
-        if ((int)bh.sub != F(int, self, 0x2828)) {
-            float e = vy * vy - (F(float, oo, 0x2d4) + F(float, oo, 0x2d4)) * ((bh.pos.y - oldY) + F(float, self, 0x28d8));
-            F(float, oo, 0x68) = e;
-            char* o2 = F(char*, self, 0);
-            float e2 = F(float, o2, 0x68);
-            if (!OGe(e2, 0.0f)) F(float, o2, 0x68) = 0.0f;
-            else if (vy < 0.0f) { float r = fn_8018CF54(e2); F(float, F(char*, self, 0), 0x68) = -r; }
-            else { float r = fn_8018CF54(e2); F(float, F(char*, self, 0), 0x68) = r; }
+    case 1: fn_801327AC(s); break;
+    case 2: fn_801327D8(s, dt); break;
+    case 3: fn_80132880(s, dt, yaw, f260); break;
+    case 4: fn_80132924(s); break;
+    case 5: fn_80132944(s, yaw, f260); break;
+    }
+    s->pl->rot.SetRotY(s->pl->yaw);
+    Vec3f N;
+    switch (s->xMode) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        if (s->xMode != 3) {
+            Vec3f dir;
+            switch (s->xMode) {
+            case 0:
+                dir = s->pl->rot.Fwd();
+                break;
+            case 1:
+                dir.Set(fn_8018D424(s->xYaw), 0.0f, fn_8018D25C(s->xYaw));
+                break;
+            case 2: {
+                float a = s->pl->yaw + s->xYaw;
+                dir.Set(fn_8018D424(a), 0.0f, fn_8018D25C(a));
+                break;
+            }
+            }
+            if (onPath) {
+                float f = fn_80140E80(&s->surf, s->oldSurf);
+                if (s->xSpeed > 0.0f && f < 0.15f) {
+                    F32 a, b;
+                    fn_80140F9C(&s->surf, s->oldSurf, &a, &b);
+                    if (a > 5.0f) f = 0.15f;
+                }
+                fn_8013296C(s, dt, &dir, &C, &B, f);
+            } else {
+                Vec3f T;
+                float a;
+                if (speed < 0.75f) {
+                    a = s->yaw;
+                    T.Set(0.0f, 0.0f, 1.0f);
+                    Rot m(a);
+                    T = T * m;
+                    T = Unit(T);
+                } else if (__builtin_fabsf(d) > lbl_80406F88 * 110.0f) {
+                    a = dir.y;
+                    T.Set(0.0f, 0.0f, 1.0f);
+                    Rot m(a);
+                    T = T * m;
+                    T = Unit(T);
+                } else {
+                    T = dir;
+                }
+                fn_80133100(s, dt, &T);
+            }
         }
-        fn_8013C2A4(self, (char*)bh.sub);
-        if (F(int, self, 0x2828) != 0) fn_8013C474(self, F(char*, self, 0x2828), np, &W);
-        else W = Vec3f(0.0f, 0.0f, 0.0f);
-        X = F(Vec3f, F(char*, self, 0), 0x64) - W;
-        dotN = (bh.nrm * X).Ref().Sum();
+        if (onPath) fn_80132B90(s, dt, &C, &B, &A, &N);
+        else fn_80133154(s, dt, &N, s->surf.speeds->c);
+        break;
+    case 4: fn_80133558(s, dt, &N); break;
+    case 5: fn_801335C4(s, dt, &A, &D, &N); break;
+    case 6: fn_80133650(s, &N); break;
+    case 7: fn_8013368C(s, &A, &D, &N); break;
+    }
+    Vec3f P = s->oldPos;
+    Vec3f M = N;
+    if (onPath) {
+        if (s->oldGround) {
+            Vec3f to = A - s->oldPos;
+            float q = Dot(C, to) / C.y;
+            if (q > 0.0f) P.y += q;
+        }
+        M.y = (-(M.x * C.x) - M.z * C.z) / C.y;
+    }
+    float top = s->oldPos.Ref().y + N.y;
+    if (s->step > 0.0f) top += s->step;
+    float lim = top - P.y;
+    if (M.y < lim) M.y = lim;
+    N.y += s->step;
+    Vec3f V[3];
+    Flat(Self(V[1]), M.x, M.z);
+    if (!Normalize(Self(V[1]))) Self(V[1]).Set(1.0f, 0.0f, 0.0f);
+    Self(V[1]) *= s->surf.tune->radius;
+    V[1].y = s->surf.tune->height;
+    V[0].Set(V[1].z, s->surf.tune->height, -V[1].x);
+    Self(V[2]).Set(-V[1].z, s->surf.tune->height, V[1].x);
+    int slid = 0;
+    Obj* body = 0;
+    Owner* rider = s->control->Rider();
+    if (rider) body = rider->Body();
+    lbl_80405750->pool.Rewind();
+    HitRec bh;
+    HitRec h;
+    PORT_TEMP0(SegQuery, q);         // handed to guest code by address
+    q.f14 = *s->control->Layers();
+    q.f1c = lbl_80405C28;
+    q.SetTarget(body);
+    q.GetRay().SetKind(lbl_80406FB4);
+    q.GetRay().SetMode(lbl_80406FC4);
+    for (;;) {
+        bh.t = 1.1f;
+        q.GetRay().dir = M;
+        for (int k = 0; k < 3; k++) {
+            q.GetRay().start = P + V[k];
+            lbl_80405750->pool.Rewind();
+            if (Cast(q, h) && h.nrm.y > -0.9999f) bh = h;
+        }
+        if (bh.t >= 1.0f) {
+            Advance(P, M);
+            break;
+        }
+        if (bh.nrm.y < s->minSlope) {
+            // wall: stop there and remove the velocity into it
+            if (bh.nrm.y > 0.0f) {
+                float up = s->surf.tune->height * bh.nrm.y;
+                bh.t += up / DotTemp(bh.nrm, M);
+            }
+            Advance(P, M * bh.t);
+            Vec3f W;                  // velocity of the thing that was hit
+            N.x *= bh.t;
+            N.z *= bh.t;
+            if (bh.sub) fn_8013C474(s, bh.sub, &P, &W);
+            else ZeroVec(W);
+            float into = 1.0f / (1.0f - bh.nrm.y * bh.nrm.y);
+            Vec3f X(into * bh.nrm.x, 0.0f, into * bh.nrm.z);
+            into = (s->pl->vel.x - W.x) * bh.nrm.x + (s->pl->vel.z - W.z) * bh.nrm.z;
+            if (into < 0.0f) {
+                slid = 1;
+                s->pl->vel.x -= into * X.x;
+                s->pl->Vel().z -= into * X.z;
+            }
+            if (s->oldGround) {
+                Vec3f Y;
+                fn_8013C474(s, s->oldGround, &P, &Y);
+                Retreat(W, Y);
+            }
+            into = (s->move.x - W.x) * bh.nrm.x + (s->Move().z - W.z) * bh.nrm.z;
+            if (into < 0.0f) {
+                s->move.x -= into * X.x;
+                s->Move().z -= into * X.z;
+            }
+            break;
+        }
+        // walkable: move to the contact, continue along the surface with the rest of the step
+        float rest = 1.0f - bh.t;
+        Advance(P, M * bh.t);
+        P.y = (Dot(bh.nrm, bh.pos) - P.x * bh.nrm.x - P.z * bh.nrm.z) / bh.nrm.y;
+        M *= rest;
+        M.y = (-(M.x * bh.nrm.x) - M.z * bh.nrm.z) / bh.nrm.y;
+        lim = top - P.y;
+        if (M.y < lim) M.y = lim;
+    }
+    q.Done();
+    s->pos = s->oldPos + N;
+    int ground = 0;
+    if (fn_80139A78(s, &P, &bh, s->surf.tune->height, s->Pos().y - P.y - s->f2864 - s->surf.tune->f1c)) ground = bh.nrm.y >= s->minSlope;
+    Vec3f W, X;
+    float dotN;
+    if (ground) {
+        float oldY = s->Pos().y;
+        s->Pos().y = bh.pos.y;
+        float vy = s->pl->Vel().y;
+        if (bh.sub != s->ground) {
+            s->pl->Vel().y = vy * vy - 2.0f * s->pl->gravity * (s->Pos().y - oldY + s->lift);
+            if (s->pl->Vel().y < 0.0f) s->pl->Vel().y = 0.0f;
+            else if (vy >= 0.0f) s->pl->vel.y = fn_8018CF54(s->pl->Vel().y);
+            else s->pl->vel.y = -fn_8018CF54(s->pl->Vel().y);
+        }
+        fn_8013C2A4(s, bh.sub);
+        if (s->ground) fn_8013C474(s, s->ground, &s->pos, &W);
+        else ZeroVec(W);
+        X = s->pl->vel - W;
+        dotN = Dot(bh.nrm, X);
         float sep;
-        if (onPath) sep = dotN - fn_80140F10(self + 0x128, bh.surf);
-        else sep = X.y - 0.009999999776482582f;
-        if (!OLe(sep, 0.0f)) {
-            F(float, self, 0x2830) = 0.0f;
+        if (onPath) sep = dotN - fn_80140F10(&s->surf, bh.surf);
+        else sep = X.y - 0.01f;
+        if (sep > 0.0f) {
+            s->slideTime = 0.0f;
             ground = 0;
-            np->y = oldY;
-            F(float, F(char*, self, 0), 0x68) = vy;
-            fn_8013C610(self);
-            fn_8013C2A4(self, 0);
+            s->Pos().y = oldY;
+            s->pl->vel.y = vy;
+            fn_8013C610(s);
+            fn_8013C2A4(s, 0);
         }
     } else {
-        fn_8013C610(self);
-        F(float, self, 0x2830) = 0.0f;
-        fn_8013C2A4(self, 0);
+        fn_8013C610(s);
+        s->slideTime = 0.0f;
+        fn_8013C2A4(s, 0);
     }
-    float height;
     if (ground) {
-        fn_8013C37C(self, &bh);
-        Vec3f* G = (Vec3f*)(self + 0x2834);
-        float rem = X.y - dotN / G->y;
-        if (OLe(rem, 9.999999747378752e-06f) || slid != 0) {
-            F(float, F(char*, self, 0), 0x68) = rem + W.y;
+        fn_8013C37C(s, &bh);
+        float rem = X.y - dotN / s->n.Ref().y;
+        if (rem <= 1e-5f || slid) {
+            s->pl->vel.y = rem + W.y;
         } else {
             int project = 1;
-            if (F(int, self, 0x2858) != 0) {
-                float alt = X.y - (C * X).Ref().Sum() / C.y;
-                if (!(alt < rem)) {
-                    F(float, F(char*, self, 0), 0x68) = rem + W.y;
+            if (s->wasOnGround) {
+                float alt = X.y - Dot(C, X) / C.y;
+                if (alt >= rem) {
+                    s->pl->vel.y = rem + W.y;
                     project = 0;
-                } else if (!OLe(alt, X.y)) {
-                    X.y = alt;
-                    dotN = (*G * X).Ref().Sum();
-                    rem = alt - dotN / G->y;
+                } else if (alt > X.y) {
+                    SetY(X, alt);
+                    dotN = Dot(s->n, X);
+                    rem = X.y - dotN / s->N().y;
                 }
             }
             if (project) {
                 Vec3f Y(-X.x * rem, X.x * X.x + X.z * X.z, -X.z * rem);
-                float den = (Y * *G).Ref().Sum();
-                bool keep = false;
-                if (!Tiny(den, dotN)) {
-                    float f = dotN / den;
-                    X = X - Y * f;
-                    if (OGe(X.y, -9.999999747378752e-06f)) keep = true;
-                }
-                if (!keep) X = Vec3f(0.0f, 0.0f, 0.0f);
-                F(Vec3f, F(char*, self, 0), 0x64) = X + W;
+                float den = Dot(Y, s->n);
+                if (!IsZero(den, dotN)) {
+                    Retreat(X, Y * (dotN / den));
+                    if (X.y < -1e-5f) ZeroVec(X);
+                } else
+                    ZeroVec(X);
+                s->pl->vel = X + W;
             }
         }
-        char* oo = F(char*, self, 0);
-        F(int, self, 0x2824) = 1;
-        F32* M = (F32*)(oo + 0x40);
-        Vec3f Yg(G->x * M[0] + G->y * M[1] + G->z * M[2], G->x * M[3] + G->y * M[4] + G->z * M[5], G->x * M[6] + G->y * M[7] + G->z * M[8]);
+        s->onGround = 1;
+        Vec3f g = s->pl->rot * s->n;
         Vec3f Z;
-        Z.y = 0.0f;
-        if (!OLe(Yg.x, 0.0f)) Z.x = -F(F32*, oo, 0x2a0)[0];
-        else Z.x = F(F32*, oo, 0x2a0)[0];
-        if (!OLe(Yg.z, 0.0f)) Z.z = F(F32*, F(char*, self, 0), 0x2a0)[2];
-        else Z.z = F(F32*, F(char*, self, 0), 0x2a0)[1];
-        Vec3f rz = Z * *(Mtx33*)(F(char*, self, 0) + 0x40);
-        Vec3f foot = rz + *np;
-        Vec3f dd = bh.pos - foot;
-        height = (*G * dd).Ref().Sum() / G->y + F(float, F(char*, self, 0x128), 0x18);
+        SetY(Z, 0.0f);
+        if (g.x > 0.0f) Z.x = -s->pl->extent[0];
+        else Z.x = s->pl->extent[0];
+        if (g.z > 0.0f) Z.z = s->pl->extent[2];
+        else Z.z = s->pl->extent[1];
+        Z = Z * s->pl->rot + s->pos;
+        s->height = Dot(s->n, bh.pos - Z) / s->N().y + s->surf.tune->height;
     } else {
-        F(int, self, 0x2824) = 0;
-        height = F(float, F(char*, self, 0x128), 0x18);
+        s->onGround = 0;
+        s->height = s->surf.tune->height;
     }
-    F(float, self, 0x2840) = height;
-    F(float, self, 0x2840) = fn_801107DC(F(char*, self, 0), F(float, self, 0x2840) + F(float, self, 0x28d8));
-    if (F(int, F(char*, lbl_80404F64, 0x3a0), 4) == 0x1c) np->z = 0.0f;
-    char* oo = F(char*, self, 0);
-    F(Vec3f, oo, 0x34) = *np;
-    char* o3 = F(char*, self, 0);
-    F(float, o3, 0x38) = F(float, o3, 0x38) - F(float, self, 0x28d8);
-    F(float, self, 0x2874) = 0.0f;
-    fn_8002E9AC(Q, 2);
+    s->height = fn_801107DC(s->pl, s->height + s->lift);
+    if (lbl_80404F64->mode->id == 0x1c) s->Pos().z = 0.0f;
+    s->pl->pos = s->pos;
+    s->pl->Pos().y -= s->lift;
+    s->f2874 = 0.0f;
+    q.Destroy(2);
 }

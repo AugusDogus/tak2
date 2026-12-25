@@ -1,52 +1,73 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+#include "math/vec.h"
+struct Rot33 : Mtx33 { Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); } };
+struct Actor {
+    char p0[0x34];
+    Vec3f pos;                           // +0x34
+    Rot33 rot;                           // +0x40
+    const Vec3f& Pos() const { return pos; }
+};
+struct Control {
+    char p0[0x2824];
+    S32 ground;                          // +0x2824
+    GP(Actor) groundObj;
+};
+struct Action { S32 w[4]; };
+struct Rider {
+    GP(Actor) owner;
+    char p4[0x40];
+    GP(Action) action;                   // +0x44
+    char p48[0xa8];
+    GP(Control) ctl;                     // +0xf0
+    char pf4[0x5c];
+    Action push, climb, talk;            // +0x150, +0x160, +0x170
+    char p180[0x1c];
+    S32 canPush;                         // +0x19c
+    GP(Actor) target;                    // +0x1a0
+    S32 latchA, latchB;                  // +0x1a4, +0x1a8
+    GP(Actor) other;                     // +0x1ac
+    GP(Actor) used;                      // +0x1b0
+};
 extern "C" {
-extern const F32 lbl_80406F88;           // degrees to radians
+extern F32 lbl_80406F88;                 // degrees to radians
 extern GP(char) lbl_80404EDC;            // HUD
-extern U32 lbl_803C5D4C[2], lbl_803C5D1C[2];   // type ids
-int fn_801169A4(char*, void*, int, void*, int, float, float, float);   // nearest object of a type / kind in a cone
-void fn_8005559C(char*, int, int, float);       // show a button hint
-float fn_8018CF54(float);                // sqrt
+extern char lbl_803C5D4C[], lbl_803C5D1C[];   // type ids
+int fn_801169A4(Actor*, void*, int, GP(Actor)*, int, float, float, float);   // nearest object of a type / kind in a cone
+void fn_8005559C(char*, int, float, int);       // show a button hint
 float fn_8018D25C(float);                // cos
 }
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
 // Player state: which context action is on offer (s+0x44 = its handler record) and its button hint. In order: an
 // object of type lbl_803C5D4C / kind 0xb0 within 2.5 and 90 degrees that is not the one stood on (hint 0x12); a kind
 // 0x9d object within 3 and 45 degrees that the player approaches from its front (within 22 degrees of its forward
 // axis; hint 0x2b); a kind 0xbc object within 2 (hint 0x2c). All need the grounded flag (state machine +0x2824) and
 // their own latch (s+0x19c / +0x1a4 / +0x1a8) clear.
-extern "C" void fn_80159F58(char* s)
+extern "C" void fn_80159F58(Rider* s)
 {
-    S32 hint = 0;
-    if (fn_801169A4(F(GP(char), s, 0), lbl_803C5D4C, 0xb0, s + 0x1a0, 0, 2.5f, lbl_80406F88 * 90.0f, 1.4f) && F(S32, F(GP(char), s, 0xf0), 0x2824) != 0 &&
-        F(S32, s, 0x19c) == 0 && F(GP(char), F(GP(char), s, 0xf0), 0x2828) != F(GP(char), s, 0x1a0)) {
-        F(GP(char), s, 0x44) = s + 0x150;
+    int hint = 0;
+    float fade = 0.0f;
+    if (fn_801169A4(s->owner, lbl_803C5D4C, 0xb0, &s->target, 0, 2.5f, lbl_80406F88 * 90.0f, 1.4f) &&
+        s->ctl->ground && !s->canPush && s->ctl->groundObj != s->target) {
         hint = 0x12;
-    } else if (fn_801169A4(F(GP(char), s, 0), lbl_803C5D1C, 0x9d, s + 0x1ac, 0, 3.0f, lbl_80406F88 * 45.0f, 1.5f) && F(S32, s, 0x1a4) == 0 &&
-               F(GP(char), s, 0x1b0) != F(GP(char), s, 0x1ac) && F(S32, F(GP(char), s, 0xf0), 0x2824) != 0) {
-        char* o = F(GP(char), s, 0x1ac);
-        char* pl = F(GP(char), s, 0);
-        float fx = F(F32, o, 0x58), fy = F(F32, o, 0x5c), fz = F(F32, o, 0x60);
-        volatile float zero = 0.0f;      // the flattened y component still goes through the arithmetic
-        float dx = F(F32, o, 0x34) - F(F32, pl, 0x34), dz = F(F32, o, 0x3c) - F(F32, pl, 0x3c), dy = zero;
-        float inv = 1.0f / fn_8018CF54(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz));
-        float dot = Mulf(Mulf(dx, inv), fx) + Mulf(Mulf(dy, inv), fy) + Mulf(Mulf(dz, inv), fz);
-        if (!OLe(dot, fn_8018D25C(lbl_80406F88 * 22.0f))) {
-            F(GP(char), s, 0x44) = s + 0x160;
+        s->action = &s->push;
+    } else if (fn_801169A4(s->owner, lbl_803C5D1C, 0x9d, &s->other, 0, 3.0f, lbl_80406F88 * 45.0f, 1.5f) &&
+               !s->latchA && s->used != s->other && s->ctl->ground) {
+        Vec3f fwd = s->other->rot.Fwd();
+        Vec3f d = s->other->Pos() - s->owner->Pos();
+        SetY(d, 0.0f);
+        NormFast(d);
+        if (Dot(d, fwd) > fn_8018D25C(lbl_80406F88 * 22.0f)) {
             hint = 0x2b;
+            s->action = &s->climb;
         }
-    } else if (fn_801169A4(F(GP(char), s, 0), lbl_803C5D1C, 0xbc, s + 0x1ac, 0, 2.0f, lbl_80406F88 * 45.0f, 1.5f) && F(S32, s, 0x1a8) == 0 &&
-               F(S32, F(GP(char), s, 0xf0), 0x2824) != 0) {
-        F(GP(char), s, 0x44) = s + 0x170;
+    } else if (fn_801169A4(s->owner, lbl_803C5D1C, 0xbc, &s->other, 0, 2.0f, lbl_80406F88 * 45.0f, 1.5f) &&
+               !s->latchB && s->ctl->ground) {
         hint = 0x2c;
+        s->action = &s->talk;
     }
-    if (hint != 0)
-        fn_8005559C(lbl_80404EDC + 0x516c, hint, 0, 0.0f);
+    if (hint) fn_8005559C(lbl_80404EDC + 0x516c, hint, fade, 0);
 }
 // ppcdiff-run: PPC_RETSEQ=fn_801169A4=1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92612824=1,0x92612828=0x92710000,a1+0x1a0=0x92700000,a1+0x19c=0,a1+0x1ac=0x92720000,a1+0x1b0=0x92720000,a1+0x1a4=0,a1+0x1a8=0,0x80404EDC=0x92800000,0x92600034=0x00000000,0x9260003c=0x00000000,0x92720034=0x00000000,0x92720038=0x3f800000,0x9272003c=0x40000000,0x92720058=0x00000000,0x9272005c=0x00000000,0x92720060=0x3f800000
 // ppcdiff-run: PPC_RETSEQ=fn_801169A4=0/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92612824=1,0x92612828=0x92700000,a1+0x1a0=0x92700000,a1+0x19c=0,a1+0x1ac=0x92720000,a1+0x1b0=0,a1+0x1a4=1,a1+0x1a8=0,0x80404EDC=0x92800000,0x92600034=0x00000000,0x9260003c=0x00000000,0x92720034=0x00000000,0x92720038=0x3f800000,0x9272003c=0x40000000,0x92720058=0x3f800000,0x9272005c=0x00000000,0x92720060=0x00000000

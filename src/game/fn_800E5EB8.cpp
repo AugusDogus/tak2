@@ -1,87 +1,88 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
-struct Frc { F32 v[3]; F32 w[8]; };     // force (wheel space) + 8 more words, 0x2c bytes
+#include "math/vec.h"
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
+{
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+}
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
+// Matrix times column vector
+static inline Vec3f MulCol(const Mtx33& M, const Vec3f& v)
+{
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+static inline void Add(Vec3f& r, const Vec3f& v) { r += v.Ref(); }
+// Result of a tire force model, 0x2c bytes.
+struct TireForce {
+    Vec3f force;                    // +0x00 (wheel space)
+    Vec3f moment;                   // +0x0c
+    Vec3f slip;                     // +0x18
+    F32 f24;
+    U8 model;                       // +0x28 which force model made it
+};
+struct Wheel {
+    char p0[0xa4];
+    S32 fa4;                        // +0xa4
+    char pa8[4];
+    S32 fac;                        // +0xac
+    Vec3f force;                    // +0xb0 force on the body, world space
+    char pbc[0xf0 - 0xbc];
+    Vec3f pos;                      // +0xf0
+    const Vec3f& Force() const { return force; }
+    const Vec3f& Pos() const { return pos; }
+    bool Locked() const { return fa4 || fac; }
+};
+struct Vehicle {
+    char p0[0x1ec];
+    Vec3f center;                   // +0x1ec
+    Mtx33 orient;                   // +0x1f8
+    char p21c[0x30c - 0x21c];
+    Vec3f force;                    // +0x30c (body space)
+    Vec3f torque;                   // +0x318 (body space)
+    char p324[0x580 - 0x324];
+    F32 speed;                      // +0x580
+    char p584[0x2bc8 - 0x584];
+    S32 frozen;                     // +0x2bc8
+    // Add a force applied at a world point.
+    void AddForce(const Vec3f& f, const Vec3f& p)
+    {
+        Vec3f bf = MulCol(orient, f);
+        Add(force, bf);
+        torque += Cross(MulCol(orient, p - center), bf);
+    }
+};
 extern "C" {
-void fn_800EC6F0(char*);
-int fn_800ECE60(char*, F32* lo, F32* hi, Frc*, float);              // out a2=1 a3=1 a4=11
-int fn_800ED060(char*, F32*, F32* lo, F32* hi, Frc*, float);        // in a3=1 a4=1 a5=11 out a3=1 a4=1 a5=11
-int fn_800ED140(char*, Frc*, float, float);                         // in a2=11 out a2=11
-void fn_800ED2E0(char*, Frc*, float, float);                        // in a2=11 out a2=11
-void fn_800ED52C(char*, Frc*);                                      // in a2=11
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// One wheel's settled / in-range test.
-static inline bool Holds(char* o, char* w, float lo, float hi)
-{
-    if (F(S32, w, 0xa4) != 0 || F(S32, w, 0xac) != 0)
-        return true;
-    float v = F(F32, o, 0x580);
-    return !OLt(v, lo) && OLe(v, hi);
+void fn_800EC6F0(Wheel*);
+int fn_800ECE60(Wheel*, F32* lo, F32* hi, TireForce*, float);
+int fn_800ED060(Wheel*, Vec3f*, F32* lo, F32* hi, float, TireForce*);
+int fn_800ED140(Wheel*, float, float, TireForce*);
+int fn_800ED2E0(Wheel*, TireForce*, float, float);
+void fn_800ED52C(Wheel*, TireForce*);
 }
 // Vehicle wheel step: pick the wheel's force model (three solvers tried in turn; the first two must also bracket the
-// speed o+0x580), apply it to the wheel, and unless the vehicle is frozen (o+0x2bc8) accumulate the wheel force
-// (w+0xb0, rotated by the body matrix o+0x1f8) into the body force o+0x30c and its moment about the centre o+0x1ec
-// (arm = wheel position w+0xf0) into the torque o+0x318.
-extern "C" void fn_800E5EB8(char* o, char* w, float dt)
+// vehicle speed), apply it to the wheel, and unless the vehicle is frozen accumulate the wheel force, rotated into body
+// space, into the body force and its moment about the centre into the torque.
+extern "C" void fn_800E5EB8(Vehicle* o, Wheel* w, float dt)
 {
-    PORT_TEMP0(Frc, frc);
+    PORT_TEMP0(TireForce, f);
     PORT_TEMP0(F32, lo);
     PORT_TEMP0(F32, hi);
     fn_800EC6F0(w);
-    bool done = false;
-    if (fn_800ECE60(w, &lo, &hi, &frc, dt) && Holds(o, w, lo, hi))
-        done = true;
-    if (!done) {
-        if (fn_800ED060(w, &frc.w[3], &lo, &hi, &frc, dt) && Holds(o, w, lo, hi))
-            done = true;
+    if (!(fn_800ECE60(w, &lo, &hi, &f, dt) && (w->Locked() || (o->speed >= lo && o->speed <= hi))) &&
+        !(fn_800ED060(w, &f.slip, &lo, &hi, dt, &f) && (w->Locked() || (o->speed >= lo && o->speed <= hi)))) {
+        if (!fn_800ED140(w, o->speed, dt, &f)) fn_800ED2E0(w, &f, o->speed, dt);
     }
-    if (!done) {
-        if (!fn_800ED140(w, &frc, F(F32, o, 0x580), dt))
-            fn_800ED2E0(w, &frc, F(F32, o, 0x580), dt);
+    if (o->speed == 0.0f) Zero(f.force);
+    PORT_TEMP(TireForce, applied)(f);
+    fn_800ED52C(w, &applied);
+    if (!o->frozen) {
+        o->AddForce(w->Force(), w->Pos());
     }
-    if (F(F32, o, 0x580) == 0.0f) {
-        frc.v[2] = 0.0f;
-        frc.v[0] = 0.0f;
-        frc.v[1] = 0.0f;
-    }
-    PORT_TEMP0(Frc, arg);
-    arg = frc;
-    fn_800ED52C(w, &arg);
-    if (F(S32, o, 0x2bc8) != 0)
-        return;
-    const F32* M = &F(F32, o, 0x1f8);
-    float lx = F(F32, w, 0xb0), ly = F(F32, w, 0xb4), lz = F(F32, w, 0xb8);
-    volatile float fx0 = lx * M[0] + Mulf(ly, M[1]);
-    volatile float fy0 = lx * M[3] + Mulf(ly, M[4]);
-    volatile float fz0 = lx * M[6] + Mulf(ly, M[7]);
-    volatile float fxv = lz * M[2] + fx0;
-    volatile float fyv = lz * M[5] + fy0;
-    volatile float fzv = lz * M[8] + fz0;
-    float fx = fxv, fy = fyv, fz = fzv;
-    float ax = F(F32, o, 0x30c) + fx, ay = F(F32, o, 0x310) + fy, az = F(F32, o, 0x314) + fz;
-    F(F32, o, 0x30c) = ax;
-    F(F32, o, 0x314) = az;
-    F(F32, o, 0x310) = ay;
-    float rx = F(F32, w, 0xf0) - F(F32, o, 0x1ec), rz = F(F32, w, 0xf8) - F(F32, o, 0x1f4), ry = F(F32, w, 0xf4) - F(F32, o, 0x1f0);
-    volatile float Rx0 = rx * M[0] + Mulf(ry, M[1]);
-    volatile float Ry0 = rx * M[3] + Mulf(ry, M[4]);
-    volatile float Rz0 = rx * M[6] + Mulf(ry, M[7]);
-    volatile float Rxv = rz * M[2] + Rx0;
-    volatile float Ryv = rz * M[5] + Ry0;
-    volatile float Rzv = rz * M[8] + Rz0;
-    float Rx = Rxv, Ry = Ryv, Rz = Rzv;
-    volatile float txv = Ry * fz - Mulf(fy, Rz);
-    volatile float tyv = fx * Rz - Mulf(Rx, fz);
-    volatile float tzv = Rx * fy - Mulf(fx, Ry);
-    float tx = F(F32, o, 0x318) + txv, ty = F(F32, o, 0x31c) + tyv, tz = F(F32, o, 0x320) + tzv;
-    F(F32, o, 0x318) = tx;
-    F(F32, o, 0x320) = tz;
-    F(F32, o, 0x31c) = ty;
 }
 // ppcdiff-run: PPC_RET=fn_800ECE60=1,fn_800ED060=0,fn_800ED140=1 PPC_AFTER=fn_800ECE60:a2+0=0x00000000;fn_800ECE60:a3+0=0x40000000 PPC_ARGS=a1=0x92500000,a2=0x92600000 PPC_POKE=a2+0xa4=0,a2+0xac=0,a1+0x580=0x00000000,a1+0x2bc8=0,a1+0x1f8=0xbf4576d2,a1+0x1fc=0xbf1dcfc0,a1+0x200=0xbf1bf54c,a1+0x204=0xbd3b5184,a1+0x208=0xbf5b3f0b,a1+0x20c=0x3ecab259,a1+0x210=0xbe9750e9,a1+0x214=0x3f5d8b87,a1+0x218=0x3cb08eba,a1+0x1ec=0x3fc00895,a1+0x1f0=0xc005b2d5,a1+0x1f4=0x403141f9,a1+0x30c=0xbf806954,a1+0x310=0x408484b5,a1+0x314=0xbfd3f7d7,a1+0x318=0x3fab1bfc,a1+0x31c=0xc032e53a,a1+0x320=0x409209c5,a2+0xb0=0x4003e871,a2+0xb4=0xbf200d6b,a2+0xb8=0x408fdc7c,a2+0xf0=0x406bcf04,a2+0xf4=0xc092538b,a2+0xf8=0xc00d7daa
 // ppcdiff-run: PPC_RET=fn_800ECE60=1,fn_800ED060=1,fn_800ED140=1 PPC_AFTER=fn_800ECE60:a2+0=0xc0a00000;fn_800ECE60:a3+0=0xbf800000;fn_800ED060:a3+0=0xc0a00000;fn_800ED060:a4+0=0xbf800000 PPC_ARGS=a1=0x92500000,a2=0x92600000 PPC_POKE=a2+0xa4=0,a2+0xac=1,a1+0x580=0x00000000,a1+0x2bc8=0,a1+0x1f8=0x3ecaab12,a1+0x1fc=0x3dad6af6,a1+0x200=0xbdf32e34,a1+0x204=0xbf42408f,a1+0x208=0x3ea92974,a1+0x20c=0x3ec460d0,a1+0x210=0xbc2bb22c,a1+0x214=0xbf788015,a1+0x218=0x3d9c4163,a1+0x1ec=0xbe127763,a1+0x1f0=0xc0198e11,a1+0x1f4=0x3fe26316,a1+0x30c=0x40407272,a1+0x310=0xbe728695,a1+0x314=0xbf40b4cf,a1+0x318=0xc03b0461,a1+0x31c=0xc09759ca,a1+0x320=0xc08810e3,a2+0xb0=0xbf9be02e,a2+0xb4=0x3ea1f8f3,a2+0xb8=0xc08c8e49,a2+0xf0=0xc05f30f2,a2+0xf4=0x40375a8b,a2+0xf8=0x3fbe7bea

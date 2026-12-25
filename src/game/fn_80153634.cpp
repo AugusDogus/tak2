@@ -1,78 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-void fn_80153FC4(char*, float);
-void fn_801C0D58(int handle, float vol);
-float fn_8018CF54(float);                // sqrt
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline float Sq3(char* p) { return Mulf(F(F32, p, 0), F(F32, p, 0)) + Mulf(F(F32, p, 4), F(F32, p, 4)) + Mulf(F(F32, p, 8), F(F32, p, 8)); }
-static inline void Scale3(char* p, float k)
-{
-    float x = Mulf(F(F32, p, 0), k), z = Mulf(F(F32, p, 8), k), y = Mulf(F(F32, p, 4), k);
-    F(F32, p, 0) = x;
-    F(F32, p, 8) = z;
-    F(F32, p, 4) = y;
-}
-// Slide / zip-line step f(s, dt): on a guided section (target s+0xc flagged) the velocity is the guide direction
-// (s+0x30) times the signed speed s+0x2c; otherwise the velocity accelerates by s+0x20 (capped at 8, which latches
-// the top flag of s+8) and the slide sound follows the speed. The position is the anchor (own+0x374) plus the step,
-// and the signed travelled distance is passed on.
-extern "C" void fn_80153634(char* s, float dt)
-{
-    if (F(GP(char), s, 0xc) == 0)
-        return;
-    int back = 0;
-    if (F(S32, F(GP(char), s, 0xc), 0x504) < 0) {
-        float k = F(F32, s, 0x2c);
-        float vz = Mulf(F(F32, s, 0x38), k), vy = Mulf(F(F32, s, 0x34), k), vx = Mulf(F(F32, s, 0x30), k);
-        char* own = F(GP(char), s, 0);
-        F(F32, own, 0x64) = vx;
-        F(F32, own, 0x6c) = vz;
-        F(F32, own, 0x68) = vy;
-        back = OLt(F(F32, s, 0x2c), 0.0f);
-        if (!(F(U32, s, 8) & 0x40000000u)) {
-            own = F(GP(char), s, 0);
-            float x = -F(F32, own, 0x64), y = -F(F32, own, 0x68), z = -F(F32, own, 0x6c);
-            F(F32, own, 0x64) = x;
-            F(F32, own, 0x6c) = z;
-            F(F32, own, 0x68) = y;
-            back = back != 1;
-        }
-    } else if ((S32)F(U32, s, 8) >= 0) {
-        float ax = Mulf(F(F32, s, 0x20), dt), az = Mulf(F(F32, s, 0x28), dt), ay = Mulf(F(F32, s, 0x24), dt);
-        char* own = F(GP(char), s, 0);
-        float vx = F(F32, own, 0x3a4) + ax, vz = F(F32, own, 0x3ac) + az, vy = F(F32, own, 0x3a8) + ay;
-        F(F32, own, 0x64) = vx;
-        F(F32, own, 0x6c) = vz;
-        F(F32, own, 0x68) = vy;
-        own = F(GP(char), s, 0);
-        if (!OLt(Sq3(own + 0x64), 64.0f)) {
-            Scale3(own + 0x64, 1.0f / fn_8018CF54(Sq3(own + 0x64)));
-            Scale3(F(GP(char), s, 0) + 0x64, 8.0f);
-            F(U32, s, 8) = F(U32, s, 8) | 0x80000000u;
-        }
-        float sp2 = Sq3(F(GP(char), s, 0) + 0x64);
-        fn_801C0D58(F(S32, s, 0x54), Mulf(sp2, 0.015625f));
-    }
-    char* own = F(GP(char), s, 0);
-    float mx = Mulf(F(F32, own, 0x64), dt), mz = Mulf(F(F32, own, 0x6c), dt), my = Mulf(F(F32, own, 0x68), dt);
-    float px = F(F32, own, 0x374) + mx, pz = F(F32, own, 0x37c) + mz, py = F(F32, own, 0x378) + my;
-    F(F32, own, 0x34) = px;
-    F(F32, own, 0x38) = py;
-    F(F32, own, 0x3c) = pz;
-    own = F(GP(char), s, 0);
-    float dz = F(F32, own, 0x37c) - F(F32, own, 0x3c), dx = F(F32, own, 0x374) - F(F32, own, 0x34), dy = F(F32, own, 0x378) - F(F32, own, 0x38);
-    float len = fn_8018CF54(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz));
-    if (back)
-        len = -len;
-    fn_80153FC4(s, len);
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_POKE=a1+0xc=0x92600000,0x92600504=0,a1+0x8=0x40000000,a1+0x2c=0x3f800000,a1+0=0x92610000,0x926103a4=0x00000000,0x926103a8=0x00000000,0x926103ac=0x00000000,a1+0x20=0x3f800000,a1+0x24=0x00000000,a1+0x28=0x00000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_POKE=a1+0xc=0x92600000,0x92600504=0,a1+0x8=0x80000000,a1+0x2c=0x3f800000,a1+0=0x92610000,0x926103a4=0x41200000,0x926103a8=0x00000000,0x926103ac=0x00000000,a1+0x20=0x3f800000,a1+0x24=0x00000000,a1+0x28=0x00000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_POKE=a1+0xc=0x92600000,0x92600504=0,a1+0x8=0x80000000,a1+0x2c=0x3f800000,a1+0=0x92610000,0x926103a4=0x41200000,0x926103a8=0x00000000,0x926103ac=0x00000000,a1+0x20=0x3f800000,a1+0x24=0x00000000,a1+0x28=0x00000000
@@ -89,3 +14,68 @@ extern "C" void fn_80153634(char* s, float dt)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_POKE=a1+0xc=0x92600000,0x92600504=0x80000000,a1+0x8=0,a1+0x2c=0x3f800000,a1+0=0x92610000,0x926103a4=0x41200000,0x926103a8=0x00000000,0x926103ac=0x00000000,a1+0x20=0x3f800000,a1+0x24=0x00000000,a1+0x28=0x00000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_POKE=a1+0xc=0x92600000,0x92600504=0,a1+0x8=0,a1+0x2c=0xbf800000,a1+0=0x92610000,0x926103a4=0x41200000,0x926103a8=0x00000000,0x926103ac=0x40400000,a1+0x20=0x3f800000,a1+0x24=0x00000000,a1+0x28=0x00000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_POKE=a1+0xc=0,0x92600504=0,a1+0x8=0,a1+0x2c=0xbf800000,a1+0=0x92610000,0x926103a4=0x41200000,0x926103a8=0x00000000,0x926103ac=0x00000000,a1+0x20=0x3f800000,a1+0x24=0x00000000,a1+0x28=0x00000000
+#include "port/types.h"
+#include "math/vec.h"
+struct Actor {
+    char p0[0x34];
+    Vec3f pos;                           // +0x34
+    char p40[0x24];
+    Vec3f vel;                           // +0x64
+    char p70[0x304];
+    Vec3f oldPos;                        // +0x374
+    char p380[0x24];
+    Vec3f oldVel;                        // +0x3a4
+};
+struct Rail { char p0[0x504]; S32 f504; };
+struct Zip {
+    GP(Actor) pl;
+    S32 f4;
+    U32 flags;                           // +0x08: 0x80000000 = at full speed, 0x40000000 = facing along the rail
+    GP(Rail) rail;                       // +0x0c
+    char p10[0x10];
+    Vec3f accel;                         // +0x20
+    F32 speed;                           // +0x2c
+    Vec3f dir;                           // +0x30
+    char p3c[0x18];
+    S32 sound;                           // +0x54
+};
+extern "C" {
+void fn_80153FC4(Zip*, float);
+int fn_801C0D58(int handle, float vol);
+}
+static inline float LenSq(const Vec3f& a) { return (a * a).Ref().Sum(); }
+static inline void NormFast(Vec3f& r)
+{
+    float l = r.Length();
+    r *= 1.0f / l;
+}
+static inline void Flip(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); }
+// Slide / zip-line step f(s, dt): on a guided section (target s+0xc flagged) the velocity is the guide direction
+// (s+0x30) times the signed speed s+0x2c; otherwise the velocity accelerates by s+0x20 (capped at 8, which latches
+// the top flag of s+8) and the slide sound follows the speed. The position is the anchor (own+0x374) plus the step,
+// and the signed travelled distance is passed on.
+extern "C" void fn_80153634(Zip* s, float dt)
+{
+    if (!s->rail) return;
+    int back = 0;
+    if (s->rail->f504 < 0) {
+        s->pl->vel = s->dir * s->speed;
+        back = s->speed < 0.0f;
+        if (!(s->flags & 0x40000000)) {
+            Flip(s->pl->vel);
+            back = back == 1 ? 0 : 1;
+        }
+    } else if (!(s->flags & 0x80000000)) {
+        s->pl->vel = s->pl->oldVel + s->accel * dt;
+        if (LenSq(s->pl->vel) >= 64.0f) {
+            NormFast(s->pl->vel);
+            s->pl->vel *= 8.0f;
+            s->flags |= 0x80000000;
+        }
+        fn_801C0D58(s->sound, LenSq(s->pl->vel) * 0.015625f);
+    }
+    s->pl->pos = s->pl->oldPos + s->pl->vel * dt;
+    float len = (s->pl->oldPos - s->pl->pos).Length();
+    if (back) len = -len;
+    fn_80153FC4(s, len);
+}

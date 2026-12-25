@@ -13,7 +13,6 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RET=fn_800863A8=0x92100000,fn_8010F250=0x92160000,fn_801BB95C=0x93000000,V@00500003=2450784256,V@00510001=0,V@00520035=0 PPC_AFTER=V@00500003:a3+4=0x92140000 PPC_POKE=0x920003e0=0x921c0000,0x921c0080=0x921d0000,0x921d00f4=0x0,0x921c01e0=0x8,0x920003bc=0x1,0x920003d4=0x0,0x920003dc=0x1,0x920003d8=0x92200000,0x92200000=0x92300000,0x92200004=0x2,0x92200008=0x4,0x9220000c=0x4,0x92200010=0x1,0x92300000=0x92140000,0x92300004=0x921a0000,0x92190030=0x921b0000,0x921a0030=0x921b0000,0x921b0038=0x0,0x921b003c=0x540006,0x92100050=0x92120000,0x92100000=0x92110000,0x92120020=0x0,0x92120024=0x500003,0x92120028=0x0,0x9212002c=0x500004,0x92120030=0x0,0x92120034=0x500005,0x92110048=0x92130000,0x92130010=0x0,0x92130014=0x510001,0x92140030=0x92150000,0x92150120=0x0,0x92150124=0x520035,0x921700e8=0x92180000,0x92180038=0x0,0x9218003c=0x530006,0x92160000=0x92170000,0x80405750=0x92500000,0x92500034=0x92500100,0x9250010c=0x0,0x92500110=0xffffffff,0x9250000c=0x100000,0x92500004=0x92600000,0x92500010=0,0x92500014=0xffffffff,0x92500018=0x100000
 // ppcdiff-run: PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff: vstk=0 vfill=12
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RET=fn_800863A8=0x92100000,fn_8010F250=0x92160000,fn_801BB95C=0x93000000,V@00500003=0,V@00510001=0,V@00520035=0 PPC_AFTER=V@00500003:a3+4=0x92140000 PPC_POKE=0x920003e0=0x921c0000,0x921c0080=0x921d0000,0x921d00f4=0x0,0x921c01e0=0x8,0x920003bc=0x1,0x920003d4=0x0,0x920003dc=0x0,0x920003d8=0x92200000,0x92200000=0x92300000,0x92200004=0x2,0x92200008=0x4,0x9220000c=0x4,0x92200010=0x1,0x92300000=0x92190000,0x92300004=0x921a0000,0x92190030=0x921b0000,0x921a0030=0x921b0000,0x921b0038=0x0,0x921b003c=0x540006,0x92100050=0x92120000,0x92100000=0x92110000,0x92120020=0x0,0x92120024=0x500003,0x92120028=0x0,0x9212002c=0x500004,0x92120030=0x0,0x92120034=0x500005,0x92110048=0x92130000,0x92130010=0x0,0x92130014=0x510001,0x92140030=0x92150000,0x92150120=0x0,0x92150124=0x520035,0x921700e8=0x92180000,0x92180038=0x0,0x9218003c=0x530006,0x92160000=0x92170000,0x80405750=0x92500000,0x92500034=0x92500100,0x9250010c=0x0,0x92500110=0xffffffff,0x9250000c=0x100000,0x92500004=0x92600000
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RET=fn_800863A8=0x92100000,fn_8010F250=0x92160000,fn_801BB95C=0x93000000,V@00500003=0,V@00510001=0,V@00520035=0 PPC_AFTER=V@00500003:a3+4=0x92140000 PPC_POKE=0x920003e0=0x921c0000,0x921c0080=0x921d0000,0x921d00f4=0x0,0x921c01e0=0x8,0x920003bc=0x1,0x920003d4=0x0,0x920003dc=0x1,0x920003d8=0x92200000,0x92200000=0x92300000,0x92200004=0x2,0x92200008=0x4,0x9220000c=0x4,0x92200010=0x1,0x92300000=0x92190000,0x92300004=0x921a0000,0x92190030=0x921b0000,0x921a0030=0x921b0000,0x921b0038=0x0,0x921b003c=0x540006,0x92100050=0x92120000,0x92100000=0x92110000,0x92120020=0x0,0x92120024=0x500003,0x92120028=0x0,0x9212002c=0x500004,0x92120030=0x0,0x92120034=0x500005,0x92110048=0x92130000,0x92130010=0x0,0x92130014=0x510001,0x92140030=0x92150000,0x92150120=0x0,0x92150124=0x520035,0x921700e8=0x92180000,0x92180038=0x0,0x9218003c=0x530006,0x92160000=0x92170000,0x80405750=0x92500000,0x92500034=0x92500100,0x9250010c=0x0,0x92500110=0xffffffff,0x9250000c=0x100000,0x92500004=0x92600000
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RET=fn_800863A8=0x92100000,fn_8010F250=0x92160000,fn_801BB95C=0x93000000,V@00500003=0,V@00510001=0,V@00520035=0 PPC_AFTER=V@00500003:a3+4=0x92140000 PPC_POKE=0x920003e0=0x921c0000,0x921c0080=0x921d0000,0x921d00f4=0x0,0x921c01e0=0x8,0x920003bc=0x1,0x920003d4=0x1,0x920003dc=0x0,0x920003d8=0x92200000,0x92200000=0x92300000,0x92200004=0x2,0x92200008=0x4,0x9220000c=0x4,0x92200010=0x1,0x92300000=0x92190000,0x92300004=0x921a0000,0x92190030=0x921b0000,0x921a0030=0x921b0000,0x921b0038=0x0,0x921b003c=0x540006,0x92100050=0x92120000,0x92100000=0x92110000,0x92120020=0x0,0x92120024=0x500003,0x92120028=0x0,0x9212002c=0x500004,0x92120030=0x0,0x92120034=0x500005,0x92110048=0x92130000,0x92130010=0x0,0x92130014=0x510001,0x92140030=0x92150000,0x92150120=0x0,0x92150124=0x520035,0x921700e8=0x92180000,0x92180038=0x0,0x9218003c=0x530006,0x92160000=0x92170000,0x80405750=0x92500000,0x92500034=0x92500100,0x9250010c=0x0,0x92500110=0xffffffff,0x9250000c=0x100000,0x92500004=0x92600000
@@ -34,164 +33,257 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RET=fn_800863A8=0x92100000,fn_8010F250=0x92160000,fn_801BB95C=0x93000000,V@00500003=2450784256,V@00510001=0,V@00520035=0 PPC_AFTER=V@00500003:a3+4=0x92140000 PPC_POKE=0x920003e0=0x921c0000,0x921c0080=0x921d0000,0x921d00f4=0x0,0x921c01e0=0x8,0x920003bc=0x1,0x920003d4=0x0,0x920003dc=0x1,0x920003d8=0x92200000,0x92200000=0x92300000,0x92200004=0x2,0x92200008=0x4,0x9220000c=0x4,0x92200010=0x1,0x92300000=0x92140000,0x92300004=0x921a0000,0x92190030=0x921b0000,0x921a0030=0x921b0000,0x921b0038=0x0,0x921b003c=0x540006,0x92100050=0x92120000,0x92100000=0x92110000,0x92120020=0x0,0x92120024=0x500003,0x92120028=0x0,0x9212002c=0x500004,0x92120030=0x0,0x92120034=0x500005,0x92110048=0x92130000,0x92130010=0x0,0x92130014=0x510001,0x92140030=0x92150000,0x92150120=0x0,0x92150124=0x520035,0x921700e8=0x92180000,0x92180038=0x0,0x9218003c=0x530006,0x92160000=0x92170000,0x80405750=0x92500000,0x92500034=0x92500100,0x9250010c=0x0,0x92500110=0xffffffff,0x9250000c=0x100000,0x92500004=0x92600000
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RET=fn_800863A8=0x92100000,fn_8010F250=0x92160000,fn_801BB95C=0x93000000,V@00500003=2450784256,V@00510001=0,V@00520035=1 PPC_AFTER=V@00500003:a3+4=0x92140000 PPC_POKE=0x920003e0=0x921c0000,0x921c0080=0x921d0000,0x921d00f4=0x0,0x921c01e0=0x8,0x920003bc=0x1,0x920003d4=0x0,0x920003dc=0x0,0x920003d8=0x92200000,0x92200000=0x92300000,0x92200004=0x2,0x92200008=0x4,0x9220000c=0x4,0x92200010=0x1,0x92300000=0x92190000,0x92300004=0x921a0000,0x92190030=0x921b0000,0x921a0030=0x921b0000,0x921b0038=0x0,0x921b003c=0x540006,0x92100050=0x92120000,0x92100000=0x92110000,0x92120020=0x0,0x92120024=0x500003,0x92120028=0x0,0x9212002c=0x500004,0x92120030=0x0,0x92120034=0x500005,0x92110048=0x92130000,0x92130010=0x0,0x92130014=0x510001,0x92140030=0x92150000,0x92150120=0x0,0x92150124=0x520035,0x921700e8=0x92180000,0x92180038=0x0,0x9218003c=0x530006,0x92160000=0x92170000,0x80405750=0x92500000,0x92500034=0x92500100,0x9250010c=0x0,0x92500110=0xffffffff,0x9250000c=0x100000,0x92500004=0x92600000
 #include "port/types.h"
-#include "game/vtab.h"
 #include "math/vec.h"
-#include "game/rayquery.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/qexclude.h"
-#include "game/ptrarr.h"
-extern "C" {
-char* fn_800863A8(char*, int);
-void fn_80078084(char*, char*);                  // out a2=12
-void fn_801150F4(char*, const char*, int, int);
-char* fn_8010F250(char*);   // the original passes t->0x3e0 (still in r3 from the flag load)
-extern char lbl_80360530[];
-}
-struct V3 { F32 x, y, z; };
-struct W12 { S32 w[12]; };
-struct W3 { S32 w[3]; };
-struct PoolMark { S32 w[5]; };   // 0x14-byte pool mark, linked into the pool's mark list by MarkAlloc: guest memory
-// Event object (vptr at +0x50): slot 3 = Get(owner, rec), 4/5 = float getters; p[0] (vptr at +0x48) slot 1 = IsDone().
-struct Evt {
-    char pad[0x50];
-    virtual void e0(); virtual void e1(); virtual void e2();
-    virtual char* Get(char* owner, char* rec);   // slot 3 (+0x20)
-    virtual float Val1();                        // slot 4 (+0x28)
-    virtual float Val2();                        // slot 5 (+0x30)
-};
-struct Evt0 { char pad[0x48]; virtual void a0(); virtual int Done(); };
-// Hit object (vptr at +0x30): slot 6 = Release(int), slot 35 = Apply(...).
+#include "game/vtab.h"
+struct Actor;
+struct Weapon;
+struct Player;
+struct RingRefA;
 struct Hit {
-    char pad[0x30];
-    virtual void h0(); VS5(a)
-    virtual void Release(int);                   // slot 6
-    VS8(b) VS8(c) VS8(d) VS4(e)
-    virtual int Apply(char*, char*, char*, char*, char*, char*, char*, float, float);   // slot 35 (+0x120)
+    S32 kind;
+    GP(Actor) actor;       // 0x04
+    Vec3f pos;             // 0x08
+    Vec3f normal;          // 0x14
+    Vec3f f20;
+    S32 surface;           // 0x2c
+    char p30[0x18];
+    Hit() { actor = 0; }
 };
-// Effects object (vptr at +0xe8): slot 6 = Spawn(a, b, c).
-struct Fx { char pad[0xe8]; virtual void f0(); VS5(a) virtual void Spawn(int, int, int); };
-
-static inline void MarkAlloc(char* M, char* pool) {
-    int top = F(int, pool, 0xc);
-    char* n;
-    if ((unsigned)(top + 0x14) >= F(unsigned, pool, 0x14)) {
-        n = 0;
-    } else {
-        n = F(char*, lbl_80405750, 4) + top;
-        F(int, n, 4) = F(int, pool, 0x10);
-        int t = F(int, pool, 0xc);
-        F(int, pool, 0x10) = t;
-        F(int, pool, 0xc) = t + 0x14;
-        F(int, n, 8) = t + 0x14;
-        F(int, n, 0xc) = F(int, pool, 0xc);
-    }
-    if (n) {
-        fn_80181434(n, pool);
-        F(char*, M, 0) = n;
-        F(int, M, 8) = 0;
-        F(char*, M, 4) = F(char*, pool, 0x30);
-        F(int, M, 0x10) = top;
-        F(int, M, 0xc) = F(int, pool, 0xc);
-        F(char*, F(char*, pool, 0x30), 8) = M;
-        F(char*, pool, 0x30) = M;
-    }
+struct Fx { char p0[0xe8]; VS6(a) virtual void Play(int, int, int); };
+struct Pad { GP(Fx) fx; };
+struct Anim { char p0[0xf4]; S32 busy; int Busy() const { int r = 1; if (busy == 0) r = 0; return r; } };
+struct Player { char p0[0x80]; GP(Anim) model; char p84[0x15c]; U32 flags; };
+extern "C" {
+Weapon* fn_800863A8(char* slots, int);
+void fn_80078084(Weapon*, Vec3f*);       // hit sound and effect
+int fn_801150F4(Player*, const char*, int, int);     // animation event
+Pad* fn_8010F250(Player*);
+void* memset(void*, int, unsigned int);
+void* CopyBytes(void*, const void*, ...) asm("memcpy");
+void* memmove(void*, const void*, unsigned int);
 }
-static inline void ClearAll(char* t, bool loop) {
-    if (loop) {
-        char* A0 = F(char*, t, 0x3d8);
-        unsigned n = F(unsigned, A0, 4);
-        for (unsigned i = 0; i < n; ) {
-            char* A = F(char*, t, 0x3d8);
-            int cnt = F(int, A, 4);
-            int w = Wrap(i, cnt);
-            char* e = F(char*, F(char*, A, 0), w * 4);
-            i++;
-            if (e) ((Hit*)e)->Release(3);
+struct WeaponDef { char p0[0x48]; VS1(a) virtual int State(); };
+struct Weapon {
+    GP(WeaponDef) def;
+    char p4[0x4c];
+    VS3(a)
+    virtual int Trace(Player* owner, Hit* hit, RingRefA* list);
+    virtual float Damage();
+    virtual float Force();
+};
+struct Actor {
+    char p0[0x30];
+    VS6(a)
+    virtual ~Actor();
+    VS8(b) VS8(c) VS8(d) VS4(e)
+    virtual int OnHit(Player* by, Weapon* w, Vec3f* pos, Vec3f* normal, float a, float b, char* xf, S32* res, int surface);
+};
+template <class T> struct Ring {
+    typedef GP(T) E;
+    GP(E) data;
+    S32 count, cap, grow, clearOnFree;
+    E& operator[](int k) { return data[k]; }
+    int Wrap(int k) const { int c = count; while (k < 0) k += c; while (k >= c) k -= c; return k; }
+    E& At(int k) { k = Wrap(k); return (*this)[k]; }
+    void Insert(int i, const E& v)
+    {
+        if (count == cap) {
+            int oldSize = count * 4;
+            int newSize = (count + grow) * 4;
+            E* nd = (E*)new char[newSize];
+            if (!nd) return;
+            if (data) {
+                CopyBytes(nd, data, oldSize);
+                if (data) delete data;
+            }
+            data = nd;
+            cap = cap + grow;
+            if (clearOnFree) memset((char*)nd + oldSize, 0, newSize - oldSize);
+        }
+        E* d = data;
+        E* at = d + i;
+        int tail = count - i;
+        if (tail) memmove(at + 1, at, tail * 4);
+        d[i] = v;
+        count++;
+    }
+    void Add(const E& v) { Insert(count, v); }
+    void Clear() { if (clearOnFree && data) memset(data, 0, cap * sizeof(data[0])); count = 0; }
+    void Free() { if (data) delete data; count = 0; cap = 0; data = 0; }
+};
+struct RingRefA {
+    GP(Ring<Actor>) r;
+    S32 owns;
+    int Find(Actor* v)
+    {
+        if (!r) return -1;
+        unsigned n = r->count;
+        for (unsigned i = 0; i < n; i++)
+            if (r->At(i) == v) return i;
+        return -1;
+    }
+    void Add(Actor* v) { r->Add(v); }
+    void Clear()
+    {
+        if (owns) {
+            unsigned n = r->count;
+            for (unsigned i = 0; i < n; i++) delete r->At(i);
+        }
+        r->Clear();
+    }
+    void Free() { Clear(); r->Free(); }
+};
+// Scoped allocation from the engine's stack-like pool. A PoolMark sits in the pool's mark list and owns one
+// small node; releasing it unlinks the mark, destroys the node and gives its block back.
+struct NodePool;
+struct PoolMark;
+struct PoolNode {
+    GP(NodePool) pool;
+    S32 prev;
+    S32 self;
+    S32 end;
+    PoolNode() {}
+    virtual ~PoolNode();
+};
+extern "C" PoolNode* fn_80181434(PoolNode* n, NodePool* p);   // constructor of the marker node
+struct NodePool {
+    GP(char) base;
+    S32 f4;
+    U32 size;
+    S32 top;
+    S32 last;
+    U32 limit;
+    char pad[0x30 - 0x18];
+    GP(PoolMark) marks;
+    char* Alloc(int n)
+    {
+        int off = top;
+        if ((unsigned)(off + n) >= limit) return 0;
+        PoolNode* p = (PoolNode*)(base + off);
+        p->prev = last;
+        last = top;
+        top = last + n;
+        p->self = top;
+        p->end = top;
+        return (char*)p;
+    }
+    void Free(PoolNode* n)
+    {
+        if (n->end == top) {
+            last = n->prev;
+            if (last == -1) {
+                top = 0;
+            } else {
+                PoolNode* p = (PoolNode*)(base + last);
+                top = p->end;
+                p->self = top;
+            }
+        } else {
+            ((PoolNode*)(base + n->self))->prev = n->prev;
+            if (n->prev != -1) ((PoolNode*)(base + n->prev))->self = n->self;
         }
     }
-    char* A = F(char*, t, 0x3d8);
-    if (F(int, A, 0x10) != 0 && F(char*, A, 0) != 0) memset(F(char*, A, 0), 0, F(int, A, 8) * 4);
-    F(int, A, 4) = 0;
-    A = F(char*, t, 0x3d8);
-    if (F(char*, A, 0)) fn_801BB9E0(F(char*, A, 0));
-    F(int, A, 0) = 0;
-    F(int, A, 4) = 0;
-    F(int, A, 8) = 0;
-}
-
-// Melee hit processing for the player controller t: asks the hit event p (t+0x50 list) for its current hit record (stored at +0x3b8);
-// when the record is new (not yet in the hit array t[0x3d8]) it is registered, the hit sound/effect is triggered and the target's
-// Apply is called with the hit data; afterwards (unless t[0x3d4] is set) the hit array is cleared and freed.
-extern "C" void fn_8011DA3C(char* t) {
-    char* p = fn_800863A8(t + 0x50, 1);
-    if (p == 0) {
-        ClearAll(t, F(int, t, 0x3dc) != 0);
-        return;
-    }
-    PORT_TEMP0(W3, loc);
-    PORT_TEMP0(W12, loc10);
-    PORT_TEMP0(V3, loc6c);
-    char* M = 0;
+    void Rewind();
+};
+struct PoolMark {
+    GP(PoolNode) node;
+    GP(PoolMark) prev;
+    GP(PoolMark) next;
+    S32 top;
+    S32 last;
+    void Clear()
     {
-        PORT_TEMP0(V3, mrec0);
-        PORT_TEMP0(V3, mrec1);
+        node = 0;
+        prev = 0;
+        next = 0;
+        top = 0;
+        last = -1;
     }
-    PORT_TEMP0(PoolMark, mmk);
-    S32* mm = mmk.w;
-    F(int, &loc, 4) = 0;
-    char* hit = ((Evt*)p)->Get(F(char*, t, 0x3e0), (char*)&loc);
-    F(char*, t, 0x3b8) = hit;
-    if (hit == 0) goto cleanup;
-    if (F(int, t, 0x3bc) != 1) {
-        F(char*, t, 0x3b8) = 0;
-        goto cleanup;
+    PoolMark() { Clear(); }
+    void Release()
+    {
+        if (node) {
+            NodePool* p = node->pool;
+            if (this == p->marks) p->marks = prev;
+            prev->next = next;
+            if (next) next->prev = prev;
+            node->~PoolNode();
+            p->Free(node);
+            Clear();
+        }
     }
-    F(int, &loc6c, 0) = 0;
-    if (F(int, &loc, 4) == 0) goto cleanup;
-    if (((Evt0*)F(char*, p, 0))->Done() == 0) {
-        char* key = F(char*, &loc, 4);
-        char* A = F(char*, t, 0x3d8);
-        bool found = false;
-        if (A != 0) {
-            unsigned n = F(unsigned, A, 4);
-            for (unsigned i = 0; i < n; i++) {
-                int w = Wrap(i, F(int, A, 4));
-                if (F(char*, F(char*, A, 0), w * 4) == key) { found = true; break; }
+    void Take(NodePool* p)
+    {
+        int off = p->top;
+        PoolNode* n = (PoolNode*)p->Alloc(sizeof(PoolNode));
+        if (n) {
+            fn_80181434(n, p);
+            node = n;
+            prev = p->marks;
+            next = 0;
+            top = p->top;
+            last = off;
+            p->marks->next = this;
+            p->marks = this;
+        }
+    }
+    PoolMark(NodePool* p) { Clear(); Take(p); }
+};
+inline void NodePool::Rewind()
+{
+    top = marks->top;
+    last = marks->last;
+    limit = size;
+}
+struct World { S32 f0; NodePool pool; };
+extern "C" GP(World) lbl_80405750;
+struct Holder {
+    char p0[0x50];
+    char slots[0x368];     // 0x50
+    S32 hit;               // 0x3b8
+    S32 on;                // 0x3bc
+    char p3c0[0x14];
+    S32 busy;              // 0x3d4
+    RingRefA parts;        // 0x3d8
+    GP(Player) pl;         // 0x3e0
+};
+// Melee hit processing for the player's weapon holder: the weapon in slot 1 is traced (+0x3b8 keeps the result); a new
+// actor is added to the list +0x3d8, the hit event, sound and rumble are triggered and its hit handler is called.
+// Unless +0x3d4 is set the list is emptied and freed afterwards, also without a weapon.
+extern "C" void fn_8011DA3C(Holder* o)
+{
+    Weapon* w = fn_800863A8(o->slots, 1);
+    if (w) {
+        PORT_TEMP0(Hit, hit);
+        o->hit = w->Trace(o->pl, &hit, &o->parts);
+        if (o->hit) {
+            if (o->on == 1) {
+                PORT_TEMP(S32, res)(0);
+                if (hit.actor) {
+                    if (w->def->State() || o->parts.Find(hit.actor) == -1) {
+                        PORT_TEMP(PoolMark, mark)(&lbl_80405750->pool);
+                        o->parts.Add(hit.actor);
+                        if (!w->def->State()) {
+                            fn_80078084(w, &hit.pos);
+                            fn_801150F4(o->pl, "meleeWeaponHit", 1, 0);
+                            if (o->pl->model->Busy()) fn_801150F4(o->pl, "meleeWeaponHit", 1, 1);
+                            if (o->pl->flags & 8) fn_8010F250(o->pl)->fx->Play(500, 456, 0);
+                            else if (o->pl->flags & 2) fn_8010F250(o->pl)->fx->Play(500, 406, 0);
+                            else fn_8010F250(o->pl)->fx->Play(500, 336, 0);
+                        }
+                        if (hit.actor->OnHit(o->pl, w, &hit.pos, &hit.normal, w->Damage(), w->Force(), (char*)(Actor*)hit.actor + 0x64, &res, hit.surface)) {
+                            if (w->def->State()) o->busy = 0;
+                        }
+                        mark.Release();
+                        mark.Release();
+                    }
+                }
+            } else {
+                o->hit = 0;
             }
         }
-        if (found) goto cleanup;
+        if (!o->busy) o->parts.Free();
+    } else {
+        o->parts.Free();
     }
-    {
-        mm[0] = 0; mm[3] = 0; mm[1] = 0; mm[2] = 0; mm[4] = -1;
-        char* Mk = (char*)mm;
-        char* pool = lbl_80405750 + 4;
-        MarkAlloc(Mk, pool);
-        M = Mk;
-        char* A = F(char*, t, 0x3d8);
-        PORT_TEMP0(V3, kk);
-        F(char*, &kk, 0) = F(char*, &loc, 4);
-        ArrAdd(A, F(char*, &kk, 0));
-        if (((Evt0*)F(char*, p, 0))->Done() == 0) {
-            fn_80078084(p, (char*)&loc10);
-            fn_801150F4(F(char*, t, 0x3e0), lbl_80360530, 1, 0);
-            char* q = F(char*, t, 0x3e0);
-            if (F(int, F(char*, q, 0x80), 0xf4) != 0) fn_801150F4(q, lbl_80360530, 1, 1);
-            unsigned fl = F(unsigned, F(char*, t, 0x3e0), 0x1e0);
-            if (fl & 8) ((Fx*)F(char*, fn_8010F250(F(char*, t, 0x3e0)), 0))->Spawn(0x1f4, 0x1c8, 0);
-            else if (fl & 2) ((Fx*)F(char*, fn_8010F250(F(char*, t, 0x3e0)), 0))->Spawn(0x1f4, 0x196, 0);
-            else ((Fx*)F(char*, fn_8010F250(F(char*, t, 0x3e0)), 0))->Spawn(0x1f4, 0x150, 0);
-        }
-        char* tgt = F(char*, &loc, 4);
-        float v1 = ((Evt*)p)->Val1();
-        float v2 = ((Evt*)p)->Val2();
-        char* q2 = F(char*, t, 0x3e0);
-        int r = ((Hit*)tgt)->Apply(q2, p, (char*)&loc10, (char*)&loc10 + 0xc, tgt + 0x64, (char*)&loc6c, (char*)F(GP(char), (char*)&loc10, 0x24), v1, v2);
-        if (r != 0) {
-            if (((Evt0*)F(char*, p, 0))->Done() != 0) F(int, t, 0x3d4) = 0;
-        }
-        if (F(char*, M, 0)) { MarkRelease(M); }
-    }
-cleanup:
-    if (F(int, t, 0x3d4) != 0) return;
-    ClearAll(t, F(int, t, 0x3dc) != 0);
 }

@@ -4,46 +4,42 @@
 // ppcdiff-run: --sane PPC_ARGS=f1=9.0
 // ppcdiff-run: PPC_FEWVALS=3
 // ppcdiff-run: PPC_CMPVALS=1
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
 extern "C" {
+extern F32 lbl_80406F68;                 // pi
+extern F32 lbl_80406F6C;                 // 2 pi
 float fn_8018D424(float);                // sinf
 float fn_8018D25C(float);                // cosf
-extern float lbl_80406F68;               // pi
-extern float lbl_80406F6C;               // 2 pi
 }
-static inline float WrapPi(float a) {
-    float pi = lbl_80406F68;
-    while (a < -pi) a += lbl_80406F6C;
-    while (a > pi) a -= lbl_80406F6C;
-    return a;
-}
-// Equivalent (89%): the literal pool 0x803640DC-0x803640EC is private but the matrix store scheduling was not reproduced.
-// Places the component's owner (+0) at pos with heading yaw: an out-of-range yaw (beyond +-1000) is taken as 0, the
-// angle wrapped to [-pi, pi] and stored at +0x36c, the rotation (+0x40) rebuilt as a yaw matrix, and the velocity
-// (+0x64) and angular velocity (+0x70) cleared.
-extern "C" void fn_80151944(char* c, Vec3f* pos, float yaw)
+static inline void SetRotY(Mtx33& r, float a)
 {
-    if (OGt(yaw, 1000.0f) || !OGe(yaw, -1000.0f)) yaw = 0.0f;
-    yaw = WrapPi(yaw);
-    F(F32, F(GP(char), c, 0), 0x36c) = yaw;
-    char* o = F(GP(char), c, 0);
-    float a = F(F32, o, 0x36c);
-    Mtx33* m = &F(Mtx33, o, 0x40);
     float s = fn_8018D424(a);
-    float co = fn_8018D25C(a);
-    m->m[0] = co;
-    m->m[1] = 0.0f;
-    m->m[2] = -s;
-    m->m[3] = 0.0f;
-    m->m[4] = 1.0f;
-    m->m[5] = 0.0f;
-    m->m[6] = s;
-    m->m[7] = 0.0f;
-    m->m[8] = co;
-    F(Vec3f, F(GP(char), c, 0), 0x34) = *pos;
-    F(Vec3f, F(GP(char), c, 0), 0x64).Set(0.0f, 0.0f, 0.0f);
-    F(Vec3f, F(GP(char), c, 0), 0x70).Set(0.0f, 0.0f, 0.0f);
+    float c = fn_8018D25C(a);
+    r.m[0] = c;    r.m[1] = 0.0f; r.m[2] = -s;
+    r.m[3] = 0.0f; r.m[4] = 1.0f; r.m[5] = 0.0f;
+    r.m[6] = s;    r.m[7] = 0.0f; r.m[8] = c;
+}
+struct Avatar {
+    char p0[0x34];
+    Vec3f pos;
+    Mtx33 rot;       // 0x40
+    Vec3f vel;       // 0x64
+    Vec3f angVel;    // 0x70
+    char p7c[0x2f0];
+    F32 yaw;         // 0x36c
+};
+struct State { GP(Avatar) avatar; };
+// Places the avatar at pos with heading yaw: an out-of-range yaw (beyond +-1000) is taken as 0, the angle wrapped to
+// [-pi, pi], the rotation rebuilt as a yaw matrix, and the velocity and angular velocity cleared.
+extern "C" void fn_80151944(State* s, Vec3f* pos, float yaw)
+{
+    if (yaw > 1000.0f || yaw < -1000.0f) yaw = 0.0f;
+    while (yaw < -lbl_80406F68) yaw += lbl_80406F6C;
+    while (yaw > lbl_80406F68) yaw -= lbl_80406F6C;
+    s->avatar->yaw = yaw;
+    SetRotY(s->avatar->rot, s->avatar->yaw);
+    s->avatar->pos = *pos;
+    s->avatar->vel.Set(0.0f, 0.0f, 0.0f);
+    s->avatar->angVel.Set(0.0f, 0.0f, 0.0f);
 }

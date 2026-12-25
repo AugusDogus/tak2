@@ -1,184 +1,179 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/fcmp.h"
+#include "port/types.h"
+#include "math/vec.h"
 extern "C" {
-extern const F32 lbl_80406F68;         // pi
-extern const F32 lbl_80406F6C;         // 2 pi
-extern const F32 lbl_80406F70;         // pi / 2
-float fn_80152A04(char*, float cur, float target, float rate, float dt);   // approach
+extern F32 lbl_80406F68;                 // pi
+extern F32 lbl_80406F6C;                 // 2 pi
+extern F32 lbl_80406F70;                 // pi / 2
 float fn_8018D424(float);                // sin
 float fn_8018D25C(float);                // cos
 }
-static inline unsigned Exp(float f) { return (*(unsigned*)&f >> 23) & 0xff; }
-static inline bool Tiny(float a, float b)
-{
-    unsigned e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline float W(float a)
-{
-    if (OGt(a, 1000.0f) || !OGe(a, -1000.0f))
-        a = 0.0f;
-    float pi = lbl_80406F68;
-    if (!OGe(a, -pi)) {
-        do {
-            a += lbl_80406F6C;
-        } while (OLt(a, -pi));
+struct M33 : Mtx33 {
+    M33() {}
+    M33& operator=(const M33& b)
+    {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
     }
-    if (!OLe(a, pi)) {
-        do {
-            a -= lbl_80406F6C;
-        } while (OGt(a, pi));
+    void SetRotX(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = c; m[5] = s;
+        m[6] = 0.0f; m[7] = -s; m[8] = c;
     }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = s; m[2] = 0.0f;
+        m[3] = -s; m[4] = c; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+    M33 operator*(const M33& r) const
+    {
+        PORT_TEMP0(M33, t);
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        return t;
+    }
+    Vec3f Right() const { return Vec3f(m[0], m[1], m[2]); }
+    Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); }
+};
+struct Actor {
+    char p0[0x34];
+    Vec3f pos;                           // +0x34
+    M33 rot;                             // +0x40
+    Vec3f vel;                           // +0x64
+    Vec3f spin;                          // +0x70
+    char p7c[0x2f0];
+    F32 yaw;                             // +0x36c
+    F32 oldYaw;                          // +0x370
+    char p374[0x30];
+    Vec3f oldVel;                        // +0x3a4
+};
+// an axis that is driven to an angle or at a rate
+struct Drive { S32 byAngle; F32 want, k; };
+struct Flight {
+    GP(Actor) pl;
+    char p4[0x680];
+    F32 yawRate;                         // +0x684
+    F32 pitch, pitchRate;                // +0x688
+    F32 bank, bankRate;                  // +0x690
+    F32 oldYawRate;                      // +0x698
+    F32 oldPitch, oldPitchRate;          // +0x69c
+    F32 oldBank, oldBankRate;            // +0x6a4
+    Drive yawTo;                         // +0x6ac
+    Drive pitchTo;                       // +0x6b8
+    F32 speed, speedK;                   // +0x6c4
+    F32 climb, climbK;                   // +0x6cc
+    Drive bankTo;                        // +0x6d4
+    S32 fixedVel;                        // +0x6e0
+    Vec3f vel;                           // +0x6e4
+};
+extern "C" float fn_80152A04(Flight*, float cur, float target, float rate, float dt);   // approach
+static inline float WrapPi(float a)
+{
+    if (a > 1000.0f || !(a >= -1000.0f)) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
     return a;
 }
-// One axis that is either driven to an angle (rate output = change / dt) or driven as a rate (angle integrated and
-// clamped to +-pi/2, rate zeroed at the stop).
-static inline void Axis(char* s, float dt, int byAngle, int ang, int rate, int curA, int curR, int tgt, int k)
+// world to local: the rows of the rotation are the axes
+static inline Vec3f MulCol(const Mtx33& M, const Vec3f& d)
 {
-    if (byAngle) {
-        float r = fn_80152A04(s, F(F32, s, curA), F(F32, s, tgt), F(F32, s, k), dt);
-        float d = r - F(F32, s, curA);
-        F(F32, s, ang) = r;
-        float v;
-        if (!Tiny(dt, d))
-            v = d / dt;
-        else
-            v = 0.0f;
-        F(F32, s, rate) = v;
-    } else {
-        float r = fn_80152A04(s, F(F32, s, curR), F(F32, s, tgt), F(F32, s, k), dt);
-        float lim = lbl_80406F70;
-        F(F32, s, rate) = r;
-        float x = r * dt + F(F32, s, curA);
-        F(F32, s, ang) = x;
-        if (!OGe(x, -lim)) {
-            F(F32, s, ang) = -lim;
-            F(F32, s, rate) = 0.0f;
-        } else if (!OLe(x, lim)) {
-            F(F32, s, ang) = lim;
-            F(F32, s, rate) = 0.0f;
-        }
-    }
+    return Vec3f(d.x * M.m[0] + d.y * M.m[1] + d.z * M.m[2],
+                 d.x * M.m[3] + d.y * M.m[4] + d.z * M.m[5],
+                 d.x * M.m[6] + d.y * M.m[7] + d.z * M.m[8]);
 }
 // Flight model step (glider / flying mount): heading, pitch and bank each approach their targets, the body matrix is
 // rebuilt as Rz(bank - turn rate) * Rx(pitch) * Ry(heading), the angular velocity is set from the pitch rate and the
 // turn rate, and the velocity approaches forward * speed before the position is advanced.
-extern "C" void fn_80151F44(char* s, float dt)
+extern "C" void fn_80151F44(Flight* s, float dt)
 {
     float step;
-    if (F(S32, s, 0x6ac) != 0) {
-        float d = W(F(F32, s, 0x6b0) - F(F32, F(GP(char), s, 0), 0x370));
-        float r = fn_80152A04(s, 0.0f, d, F(F32, s, 0x6b4), dt);
-        step = r;
-        if (!Tiny(dt, r))
-            F(F32, s, 0x684) = r / dt;
-        else
-            F(F32, s, 0x684) = 0.0f;
+    if (s->yawTo.byAngle) {
+        step = fn_80152A04(s, 0.0f, WrapPi(s->yawTo.want - s->pl->oldYaw), s->yawTo.k, dt);
+        if (!IsZero(dt, step)) s->yawRate = step / dt;
+        else s->yawRate = 0.0f;
     } else {
-        float r = fn_80152A04(s, F(F32, s, 0x698), F(F32, s, 0x6b0), F(F32, s, 0x6b4), dt);
-        F(F32, s, 0x684) = r;
-        step = Mulf(r, dt);
+        s->yawRate = fn_80152A04(s, s->oldYawRate, s->yawTo.want, s->yawTo.k, dt);
+        step = s->yawRate * dt;
     }
-    char* own = F(GP(char), s, 0);
-    F(F32, own, 0x36c) = W(F(F32, own, 0x370) + step);
-    Axis(s, dt, F(S32, s, 0x6b8), 0x688, 0x68c, 0x69c, 0x6a0, 0x6bc, 0x6c0);
-    Axis(s, dt, F(S32, s, 0x6d4), 0x690, 0x694, 0x6a4, 0x6a8, 0x6d8, 0x6dc);
-    float a1 = F(F32, s, 0x690) - F(F32, s, 0x684);
-    float s1 = fn_8018D424(a1), c1 = fn_8018D25C(a1);
-    F32 m1s[9], m2s[9];
-    m1s[3] = -s1; m1s[4] = c1; m1s[0] = c1; m1s[1] = s1; m1s[2] = 0.0f; m1s[5] = 0.0f; m1s[6] = 0.0f; m1s[7] = 0.0f; m1s[8] = 1.0f;
-    float a2 = F(F32, F(GP(char), s, 0), 0x36c);
-    float s2 = fn_8018D424(a2), c2 = fn_8018D25C(a2);
-    m2s[0] = c2; m2s[2] = -s2; m2s[6] = s2; m2s[8] = c2; m2s[1] = 0.0f; m2s[3] = 0.0f; m2s[4] = 1.0f; m2s[5] = 0.0f; m2s[7] = 0.0f;
-    float a3 = F(F32, s, 0x688);
-    float s3 = fn_8018D424(a3), c3 = fn_8018D25C(a3);
-    // the original multiplies with the stored zeros (not folded), so read the two matrices back from memory
-    const volatile F32* M1 = m1s;
-    const volatile F32* M2 = m2s;
-    float n3 = -s3;
-    float P[9];
-    {
-        float x2 = M1[2], x5 = M1[5], x8 = M1[8], x1 = M1[1], x4 = M1[4], x7 = M1[7], x0 = M1[0], x3 = M1[3], x6 = M1[6];
-        P[0] = x0;
-        P[1] = x1 * c3 + Mulf(x2, n3);
-        P[2] = x1 * s3 + Mulf(x2, c3);
-        P[3] = x3;
-        P[4] = x4 * c3 + Mulf(x5, n3);
-        P[5] = x4 * s3 + Mulf(x5, c3);
-        P[6] = x6;
-        P[7] = x7 * c3 + Mulf(x8, n3);
-        P[8] = x7 * s3 + Mulf(x8, c3);
-    }
-    float R[9];
-    for (int i = 0; i < 3; i++)
-        for (int j = 0; j < 3; j++)
-            R[i * 3 + j] = P[i * 3 + 2] * M2[6 + j] + (P[i * 3] * M2[j] + Mulf(P[i * 3 + 1], M2[3 + j]));
-    own = F(GP(char), s, 0);
-    for (int i = 0; i < 9; i++)
-        F(F32, own, 0x40 + i * 4) = R[i];
-    float tx = M2[0], ty = M2[1], tz = M2[2];
-    own = F(GP(char), s, 0);
-    F(F32, own, 0x70) = tx;
-    F(F32, own, 0x78) = tz;
-    F(F32, own, 0x74) = ty;
-    own = F(GP(char), s, 0);
-    float k = F(F32, s, 0x68c);
-    float wx = F(F32, own, 0x70) * k, wy = F(F32, own, 0x74) * k, wz = F(F32, own, 0x78) * k;
-    F(F32, own, 0x70) = wx;
-    F(F32, own, 0x78) = wz;
-    F(F32, own, 0x74) = wy;
-    F32 us[3];
-    us[1] = F(F32, s, 0x684);
-    us[0] = 0.0f;
-    us[2] = 0.0f;
-    const volatile F32* U = us;
-    own = F(GP(char), s, 0);
-    {
-        float uy = U[1], ux = U[0], uz = U[2];
-        char* m = own + 0x40;
-        float v0 = uz * F(F32, m, 0x08) + (ux * F(F32, m, 0x00) + Mulf(uy, F(F32, m, 0x04)));
-        float v1 = uz * F(F32, m, 0x14) + (ux * F(F32, m, 0x0c) + Mulf(uy, F(F32, m, 0x10)));
-        float v2 = uz * F(F32, m, 0x20) + (ux * F(F32, m, 0x18) + Mulf(uy, F(F32, m, 0x1c)));
-        float ox = F(F32, own, 0x70) + v0, oy = F(F32, own, 0x74) + v1, oz = F(F32, own, 0x78) + v2;
-        F(F32, own, 0x70) = ox;
-        F(F32, own, 0x78) = oz;
-        F(F32, own, 0x74) = oy;
-    }
-    if (F(S32, s, 0x6e0) != 0) {
-        own = F(GP(char), s, 0);
-        U32 x = F(U32, s, 0x6e4), z = F(U32, s, 0x6ec), y = F(U32, s, 0x6e8);
-        F(U32, own, 0x64) = x;
-        F(U32, own, 0x6c) = z;
-        F(U32, own, 0x68) = y;
-        float r = fn_80152A04(s, F(F32, F(GP(char), s, 0), 0x3a8), F(F32, s, 0x6cc), F(F32, s, 0x6d0), dt);
-        F(F32, F(GP(char), s, 0), 0x68) = r;
+    s->pl->yaw = WrapPi(s->pl->oldYaw + step);
+    if (s->pitchTo.byAngle) {
+        s->pitch = fn_80152A04(s, s->oldPitch, s->pitchTo.want, s->pitchTo.k, dt);
+        step = s->pitch - s->oldPitch;
+        if (!IsZero(dt, step)) s->pitchRate = step / dt;
+        else s->pitchRate = 0.0f;
     } else {
-        float spd = F(F32, s, 0x6c4);
-        float fx = M2[6], fz = M2[8];
-        float vz = Mulf(fz, spd), vx = Mulf(fx, spd);
-        float r = fn_80152A04(s, F(F32, F(GP(char), s, 0), 0x3a4), vx, F(F32, s, 0x6c8), dt);
-        F(F32, F(GP(char), s, 0), 0x64) = r;
-        r = fn_80152A04(s, F(F32, F(GP(char), s, 0), 0x3a8), F(F32, s, 0x6cc), F(F32, s, 0x6d0), dt);
-        F(F32, F(GP(char), s, 0), 0x68) = r;
-        r = fn_80152A04(s, F(F32, F(GP(char), s, 0), 0x3ac), vz, F(F32, s, 0x6c8), dt);
-        F(F32, F(GP(char), s, 0), 0x6c) = r;
+        s->pitchRate = fn_80152A04(s, s->oldPitchRate, s->pitchTo.want, s->pitchTo.k, dt);
+        s->pitch = s->oldPitch + s->pitchRate * dt;
+        if (s->pitch < -lbl_80406F70) {
+            s->pitch = -lbl_80406F70;
+            s->pitchRate = 0.0f;
+        } else if (s->pitch > lbl_80406F70) {
+            s->pitch = lbl_80406F70;
+            s->pitchRate = 0.0f;
+        }
     }
-    own = F(GP(char), s, 0);
-    float dx = Mulf(F(F32, own, 0x64), dt), dz = Mulf(F(F32, own, 0x6c), dt), dy = Mulf(F(F32, own, 0x68), dt);
-    float px = F(F32, own, 0x34) + dx, py = F(F32, own, 0x38) + dy, pz = F(F32, own, 0x3c) + dz;
-    F(F32, own, 0x34) = px;
-    F(F32, own, 0x3c) = pz;
-    F(F32, own, 0x38) = py;
+    if (s->bankTo.byAngle) {
+        s->bank = fn_80152A04(s, s->oldBank, s->bankTo.want, s->bankTo.k, dt);
+        step = s->bank - s->oldBank;
+        if (!IsZero(dt, step)) s->bankRate = step / dt;
+        else s->bankRate = 0.0f;
+    } else {
+        s->bankRate = fn_80152A04(s, s->oldBankRate, s->bankTo.want, s->bankTo.k, dt);
+        s->bank = s->oldBank + s->bankRate * dt;
+        if (s->bank < -lbl_80406F70) {
+            s->bank = -lbl_80406F70;
+            s->bankRate = 0.0f;
+        } else if (s->bank > lbl_80406F70) {
+            s->bank = lbl_80406F70;
+            s->bankRate = 0.0f;
+        }
+    }
+    M33 y, x, z;
+    z.SetRotZ(s->bank - s->yawRate);
+    y.SetRotY(s->pl->yaw);
+    x.SetRotX(s->pitch);
+    s->pl->rot = z * x * y;
+    s->pl->spin = y.Right();
+    s->pl->spin *= s->pitchRate;
+    Vec3f turn(0.0f, s->yawRate, 0.0f);
+    s->pl->spin += MulCol(s->pl->rot, turn);
+    if (s->fixedVel) {
+        Vec3f v = y.Fwd();
+        v *= s->speed;
+        s->pl->vel = s->vel;
+        s->pl->vel.y = fn_80152A04(s, s->pl->oldVel.y, s->climb, s->climbK, dt);
+    } else {
+        Vec3f v = y.Fwd();
+        v *= s->speed;
+        s->pl->vel.x = fn_80152A04(s, s->pl->oldVel.x, v.x, s->speedK, dt);
+        s->pl->vel.y = fn_80152A04(s, s->pl->oldVel.y, s->climb, s->climbK, dt);
+        s->pl->vel.z = fn_80152A04(s, s->pl->oldVel.z, v.z, s->speedK, dt);
+    }
+    s->pl->pos += s->pl->vel * dt;
 }
