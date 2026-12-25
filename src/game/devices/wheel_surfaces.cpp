@@ -147,7 +147,19 @@ extern "C" void WheelSurfaceRecord__CopyNames(WheelSurfaceRecord* self) { CopyRe
 
 void WheelSurfaceRecord::OnFirstChange() {}
 
-static inline WheelSurface Cell(const WheelSurfaceRecord* self, int pair) { return self->properties[pair]; }
+// Copies the members one by one.
+struct WheelSurfaceCell : WheelSurface {
+    WheelSurfaceCell(const WheelSurface& o)
+    {
+        latStaticCOF = o.latStaticCOF;
+        latDynamicCOF = o.latDynamicCOF;
+        longStaticCOF = o.longStaticCOF;
+        longDynamicCOF = o.longDynamicCOF;
+        rollDamping = o.rollDamping;
+    }
+};
+
+static inline WheelSurfaceCell Cell(const WheelSurfaceRecord* self, int pair) { return self->properties[pair]; }
 
 // Copies the values only to its own stack: `out` stays unchanged.
 void WheelSurfaceRecord::GetCellOf(int row, int column, WheelSurface* out)

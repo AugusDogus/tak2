@@ -6,6 +6,7 @@
 #include "game/devices.h"
 #include "game/surface_pairs.h"
 #include "game/unit.h"
+#include "game/inline/ava_surf.h"
 
 // Script functions, with the type of the object they are registered with.
 extern "C" {
@@ -105,11 +106,9 @@ UNIT_INLINE void AvatarModeLedge::UpdateAppear() {}
 
 UNIT_INLINE AvatarWeapons::~AvatarWeapons() {}
 
-#ifndef WHOLE_UNIT      // there they are in game/inline/ava_surf.h
 // Type name and version of the records in tables\AvaSurf.tbd.
-UNIT_INLINE const char* AvatarSurfaceRecord::GetTypeName() { return "AvaSurf"; }
+UNIT_INLINE const char* AvatarSurfaceRecord::GetTypeName() { return AvatarSurfaceTypeName(); }
 UNIT_INLINE int AvatarSurfaceRecord::GetVersion() { return 1; }
-#endif
 
 // ---- On the snowboard ----
 

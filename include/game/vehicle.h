@@ -26,15 +26,6 @@ struct WheelSurface {
     F32 longStaticCOF;
     F32 longDynamicCOF;
     F32 rollDamping;
-    WheelSurface() {}
-    WheelSurface(const WheelSurface& o)
-    {
-        latStaticCOF = o.latStaticCOF;
-        latDynamicCOF = o.latDynamicCOF;
-        longStaticCOF = o.longStaticCOF;
-        longDynamicCOF = o.longDynamicCOF;
-        rollDamping = o.rollDamping;
-    }
 };
 SIZE_CHECK(WheelSurface, 0x14);
 
