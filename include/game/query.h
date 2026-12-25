@@ -74,7 +74,9 @@ public:
 
     // The game does not call all of these: collision/ray_queries.cpp has the constants of ten functions that set the
     // direction, each one down or up. Which arguments the unused ones had is a guess.
-    void SetTop(float y) { ray.Start().y = y; ray.Dir().Set(0.0f, -1.0f, 0.0f); }
+    // Self twice: the compiler moves the address of dir out of a loop only if it passes through this many inline functions
+    // (proved by SplinePath__GetHeightAboveGround).
+    void SetTop(float y) { ray.Start().y = y; Self(Self(ray.Dir())).Set(0.0f, -1.0f, 0.0f); }
     void SetTop(const Vec3f& p) { SetTop(p.y); }
     void SetBottom(float y) { ray.Start().y = y; ray.Dir().Set(0.0f, 1.0f, 0.0f); }
     void SetBottom(const Vec3f& p) { SetBottom(p.y); }

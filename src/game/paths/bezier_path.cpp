@@ -55,6 +55,33 @@ BezierPath::BezierPath(const char* name, Vec3f* from, int count, int forceOpen) 
     lastPoint3 = 0;
 }
 
+// Two constructors that the game does not use, only their constants are left: this code is a guess.
+BezierPath::BezierPath(const char* name, Vec3f* knots, Vec3f* knotHandles, int count) : SplinePath(name, knots, count)
+{
+    handleCount = (count - 1) * 2;
+    handles = knotHandles;
+    lastDistance = 3.39e38f;
+    lastU = 0.0f;
+    unk_05C = 0;
+    lastPoint0 = 0;
+    lastPoint1 = 0;
+    lastPoint2 = 0;
+    lastPoint3 = 0;
+}
+
+BezierPath::BezierPath(const char* name, Vec3f* knots, int count) : SplinePath(name, knots, count)
+{
+    handleCount = 0;
+    handles = 0;
+    lastDistance = 3.39e38f;
+    lastU = 0.0f;
+    unk_05C = 0;
+    lastPoint0 = 0;
+    lastPoint1 = 0;
+    lastPoint2 = 0;
+    lastPoint3 = 0;
+}
+
 BezierPath::~BezierPath()
 {
     if (flags & kPathOwnsHandles) {
@@ -145,6 +172,18 @@ Vec3f BezierPath::GetDerivativeAtDistance(float distance)
     return derivative;
 }
 
+// Draws a segment as eight lines. The game does not use this function, only its constants are left: this code is a guess.
+void BezierPath__DroppedDrawSegment(BezierPath* self, int segment)
+{
+    PathSegment* s = &self->segments[segment];
+    Vec3f from = *s->from;
+    for (float u = 0.125f; u <= 1.0f; u += 0.125f) {
+        Vec3f to = self->EvaluateAtDistance(s->start + s->length * u);
+        DebugDraw__Line_801BDA74(from, to, kDebugYellow);
+        from = to;
+    }
+}
+
 // Draws the curve as lines of the length step.
 void BezierPath::DebugDrawCurve(float step)
 {
@@ -159,15 +198,4 @@ void BezierPath::DebugDrawCurve(float step)
         }
         DebugDraw__Line_801BDA74(from, to, kDebugYellow);
     }
-}
-
-extern "C" {
-// The function g++ makes for the globals of a file.
-void BezierPath__ConstructOrDestroyStatics(int construct, int priority)
-{
-    if (priority == kDefaultInitPriority && construct) gPathsSquareOffset.Set(0.0f, 0.0f, 0.0f);
-}
-
-// Called before main.
-void BezierPath__ConstructStatics() { BezierPath__ConstructOrDestroyStatics(1, kDefaultInitPriority); }
 }

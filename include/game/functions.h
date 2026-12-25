@@ -7930,8 +7930,6 @@ int PathManager__GetMaskOfPath(PathManager* self, Path* path);
 PathNode* PathManager__FindFirstPath(PathManager* self, const char* name);
 Path* PathManager__FindNearestPath(PathManager* self, const Vec3f* pos, int groupMask);
 void PathManager__SetMeasureHeight(PathManager* self, int measureHeight, int groupMask);
-PathGroup* PathGroup__Construct(PathGroup* self, const char* name, unsigned mask, int kind);
-void PathGroup__Destroy(PathGroup* self, int flags);
 void PathGroup__AddPath(PathGroup* self, PathData* data, SplinePath* track);
 void PathManager__DebugDraw(PathManager* self);
 SplinePath* SplinePath__Construct(SplinePath* self, const char* name, Vec3f* points, int count, int step, int forceOpen);
@@ -7959,8 +7957,6 @@ Vec3f BezierPath__EvaluateAtDistance(BezierPath* self, float distance);
 Vec3f BezierPath__GetTangentAtDistance(BezierPath* self, float distance);
 Vec3f BezierPath__GetDerivativeAtDistance(BezierPath* self, float distance);
 void BezierPath__DebugDrawCurve(BezierPath* self, float step);
-void BezierPath__ConstructOrDestroyStatics(int construct, int priority);
-void BezierPath__ConstructStatics();
 #endif
 #ifndef OWNS_8026F3D0
 CopiedBezierPath* CopiedBezierPath__Construct(CopiedBezierPath* self, const char* name, Vec3f* points, int count, int forceOpen);

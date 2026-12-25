@@ -1,3 +1,10 @@
+#include "game/path.h"
+#include "game/inline/variables.h"
+
 #include "game/paths/path_manager.cpp"
+#include "game/inline/new.h"
+#include "game/inline/terrain.h"
+#include "game/inline/sound_driver.h"
+#include "game/inline/frame.h"
 #include "game/paths/spline_path.cpp"
 #include "game/paths/bezier_path.cpp"

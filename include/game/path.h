@@ -75,7 +75,7 @@ public:
     S32 segmentCount;               // 0x20
     GP(PathSegment) segments;       // 0x24
     F32 heightAboveGround;          // 0x28, mean height of the knots, above 1e37 until SplinePath__GetHeightAboveGround has measured it
-    F32 unk_02C;                    // set to 1e38
+    F32 lowestAboveGround;          // 0x2C, set to 1e38; its function is not in the game, the name is a guess
     Vec3f cachedPoint;              // 0x30
     F32 cachedDistanceSquared;      // 0x3C, from cachedPoint to the path
     F32 cachedDistance;             // 0x40, along the path
@@ -86,6 +86,7 @@ public:
 
     // Takes every step-th of the count points. Closed when the ends are equal, unless forceOpen is set.
     SplinePath(const char* name, Vec3f* points, int count, int step, int forceOpen);        // 0x8026C97C
+    SplinePath(const char* name, Vec3f* points, int count);                         // not in the game
     virtual ~SplinePath();                                                          // slot 0, 0x8026CDC0
     virtual Vec3f EvaluateAtDistance(float distance);                               // slot 1, 0x8026CE50
     virtual Vec3f GetTangentAtDistance(float distance);                             // slot 2, 0x8026CF70
@@ -118,6 +119,9 @@ public:
     GP(Vec3f) lastPoint3;           // 0x74
 
     BezierPath(const char* name, Vec3f* points, int count, int forceOpen);          // 0x8026E740
+    // Not in the game.
+    BezierPath(const char* name, Vec3f* points, Vec3f* handles, int count);
+    BezierPath(const char* name, Vec3f* points, int count);
     virtual ~BezierPath();                                                          // slot 0, 0x8026E894
     virtual Vec3f EvaluateAtDistance(float distance);                               // slot 1, 0x8026EC24
     virtual Vec3f GetTangentAtDistance(float distance);                             // slot 2, 0x8026EEDC
@@ -170,6 +174,9 @@ struct PathGroup {
     U32 mask;                       // 0x04, one bit per group, for the mask argument of the searches
     S32 kind;                       // 0x08, PathKind
     GP(PathNode) paths;             // 0x0C
+
+    PathGroup(const char* name, unsigned mask, int kind);                           // 0x8026C6A0
+    ~PathGroup();                                                                   // 0x8026C708
 };
 SIZE_CHECK(PathGroup, 0x10);
 
@@ -226,13 +233,8 @@ SIZE_CHECK(KeyCurveReader, 0x38);
 
 extern "C" {
 extern GP(PathManager) gPathMgr;
-extern S32 gDrawPathGroups[];          // console "paths" Path0 .. Path31: draw this group
-extern S32 gDrawPathSegments;            // console "paths" drawSegments
-extern S32 gDrawPathSplines;            // console "paths" drawSplines
-extern F32 gPathArcLength;            // console "paths" arcLength, step of drawSplines
 extern S32 gPathProfilerSection;            // profiler section of the path queries
 extern GP(PathDataTable) gLevelPaths;  // paths of the level, for PathManager__LoadPaths
-extern Vec3f gPathsSquareOffset;          // set by the constructor of SplinePath, never read
 }
 
 #endif

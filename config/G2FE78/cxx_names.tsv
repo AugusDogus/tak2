@@ -2731,6 +2731,7 @@ _._9HintTable	fn_800554B4
 _._9LensFlare	LensFlare__Destroy
 _._9LineQuery	CQueryLine__dtor
 _._9MenuPanel	MenuPanel__dtor
+_._9PathGroup	PathGroup__Destroy
 _._9PauseMenu	PauseMenu__dtor
 _._9ProcModel	ProcModel__Destroy
 _._9RopeChain	DynamicBoneChain__Destroy
@@ -2984,6 +2985,7 @@ __9DebugMenu	DebugMenu__ctor
 __9DinkyTimei	DinkyTime__ctor
 __9HintTable	HintTable__ctor
 __9MenuPanel	MenuPanel__ctor
+__9PathGroupPCcUii	PathGroup__Construct
 __9PauseMenu	PauseMenu__ctor
 __9ProcModel	ProcModel__Construct
 __9ScrollBar	ScrollBar__Construct

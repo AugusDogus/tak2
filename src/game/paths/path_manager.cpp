@@ -5,11 +5,31 @@
 #include "game/string.h"
 #include "game/variables.h"
 
-extern "C" {
-extern GP(char) gDrawOnlyPaths[1];        // names of the only paths to draw, no limit if the first is 0; never set
+// Profiler section of the path queries, -1 for none
+S32 gPathProfilerSection = -1;
+// Paths of the level, for PathManager__LoadPaths
+GP(PathDataTable) gLevelPaths = 0;
 
-int CreateBoolVariable(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
-}
+// Bounds of the knots of all paths created so far, and the square around them; gPathsSquareOffset moves the middle of the shorter side to
+// that of the longer one. Nothing else in the game reads these.
+F32 gPathsMaxX = -1e38f;
+F32 gPathsMinX = 1e38f;
+F32 gPathsMaxZ = -1e38f;
+F32 gPathsMinZ = 1e38f;
+F32 gPathsSquareEnd = -1e38f;       // end of the longer side
+F32 gPathsSquareStart = 1e38f;      // start of the longer side
+Vec3f gPathsSquareOffset(0.0f, 0.0f, 0.0f);
+
+// Switches of PathManager__DebugDraw, in the console section "paths"
+static S32 gDrawPathSegments = 0;       // drawSegments
+static S32 gDrawPathSplines = 0;        // drawSplines
+static F32 gPathArcLength = 0.25f;      // arcLength, step of drawSplines
+static S32 gDrawPathGroups[PathManager::kMaxGroups] = {     // Path0 .. Path31: draw this group
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+};
+static GP(char) gDrawOnlyPaths[1] = { 0 };      // names of the only paths to draw, no limit if the first is 0; never set
+
+GP(PathManager) gPathMgr;
 
 // ---- Path ----
 
@@ -115,7 +135,7 @@ PathManager::~PathManager()
 {
     for (int i = 0; i < kMaxGroups; i++) {
         PathGroup* group = groups[i];
-        if (group) PathGroup__Destroy(group, 3);
+        if (group) delete group;
     }
     if (circuit) delete circuit;
 }
@@ -156,7 +176,7 @@ int PathManager__AddGroup(PathManager* self, const char* name, unsigned mask, in
         } while (self->groups[i] != 0);
     }
     if (slot == -1) return 0;
-    Slot(self->groups, slot) = PathGroup__Construct(new PathGroup, name, mask, kind);
+    Slot(self->groups, slot) = new PathGroup(name, mask, kind);
     return 1;
 }
 
@@ -195,11 +215,11 @@ int PathManager__LoadPaths(PathManager* self, PathDataTable* table)
     }
     for (i = 0; i < PathManager::kMaxGroups; i++) {
         sprintf(buf, "Path%d", i);
-        CreateBoolVariable(gConsole, "paths", buf, &gDrawPathGroups[i], 0, -1, 0);
+        VarBool__Create(gConsole, "paths", buf, &gDrawPathGroups[i], 0, -1, 0);
     }
     CConsole__BindFloat(1.0f, gConsole, "paths", "arcLength", &gPathArcLength, 0, 0, -1, 0);
-    CreateBoolVariable(gConsole, "paths", "drawSplines", &gDrawPathSplines, 0, -1, 0);
-    CreateBoolVariable(gConsole, "paths", "drawSegments", &gDrawPathSegments, 0, -1, 0);
+    VarBool__Create(gConsole, "paths", "drawSplines", &gDrawPathSplines, 0, -1, 0);
+    VarBool__Create(gConsole, "paths", "drawSegments", &gDrawPathSegments, 0, -1, 0);
     return ok;
 }
 
@@ -280,24 +300,25 @@ void PathManager__SetMeasureHeight(PathManager* self, int measureHeight, int gro
     }
 }
 
+}
+
 // ---- PathGroup ----
 
-PathGroup* PathGroup__Construct(PathGroup* self, const char* name, unsigned mask, int kind)
+PathGroup::PathGroup(const char* groupName, unsigned groupMask, int pathKind)
 {
-    char* copy = new char[strlen(name) + 1];
-    strcpy(copy, name);
-    self->name = copy;
-    self->mask = mask;
-    self->kind = kind;
-    self->paths = 0;
-    return self;
+    char* copy = new char[strlen(groupName) + 1];
+    strcpy(copy, groupName);
+    name = copy;
+    mask = groupMask;
+    kind = pathKind;
+    paths = 0;
 }
 
 // Deletes the paths of the group too.
-void PathGroup__Destroy(PathGroup* self, int flags)
+PathGroup::~PathGroup()
 {
-    if (self->name) delete[] self->name;
-    PathNode* node = self->paths;
+    if (name) delete[] name;
+    PathNode* node = paths;
     while (node) {
         Path* path = node->path;
         PathNode* next = node->next;
@@ -305,9 +326,9 @@ void PathGroup__Destroy(PathGroup* self, int flags)
         delete node;
         node = next;
     }
-    if (flags & 1) delete self;
 }
 
+extern "C" {
 // Creates a path of the kind of the group from its record in the level file.
 void PathGroup__AddPath(PathGroup* self, PathData* data, SplinePath* track)
 {

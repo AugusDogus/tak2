@@ -1,23 +1,32 @@
 // Path along the straight segments between its knots: places and directions by distance, and the nearest place to a point.
 #include "game/functions.h"
 #include "math/geom.h"
-#include "game/offset.h"
 #include "game/path.h"
 #include "game/query.h"
 
-// Colours of the debug lines and points
-extern "C" {
-// Bounds of the knots of all paths created so far, and the square around them; gPathsSquareOffset moves the middle of the shorter side to
-// that of the longer one. Nothing else in the game reads these.
-extern F32 gPathsMaxX;        // highest x
-extern F32 gPathsMinX;        // lowest x
-extern F32 gPathsMaxZ;        // highest z
-extern F32 gPathsMinZ;        // lowest z
-extern F32 gPathsSquareEnd;        // end of the longer side
-extern F32 gPathsSquareStart;        // start of the longer side
-}
-
 static inline int Round(float f) { return (int)(f + 0.5f); }
+
+// A constructor that the game does not use, only its constants are left: this code is a guess.
+SplinePath::SplinePath(const char* name, Vec3f* from, int count) : Path(name)
+{
+    const Vec3f& last = from[count - 1];
+    if (Round(from->x) == Round(last.x) && Round(from->y) == Round(last.y) && Round(from->z) == Round(last.z)) flags |= kPathClosed;
+    points = from;
+    pointCount = count;
+    segmentCount = count - 1;
+    segments = new PathSegment[segmentCount];
+    flags |= kPathOwnsSegments;
+    SplinePath__BuildSegments(this);
+    heightAboveGround = 1e38f;
+    lowestAboveGround = 1e38f;
+    cachedPoint.Set(0.0f, 0.0f, 0.0f);
+    cachedDistanceSquared = 0.0f;
+    cachedDistance = 0.0f;
+    cachedPrevSegment = 0;
+    cachedNextSegment = 0;
+    cachedSegment = 0;
+    cachedSegmentT = 0.0f;
+}
 
 SplinePath::SplinePath(const char* name, Vec3f* from, int count, int step, int forceOpen) : Path(name)
 {
@@ -41,7 +50,7 @@ SplinePath::SplinePath(const char* name, Vec3f* from, int count, int step, int f
     flags |= kPathOwnsSegments;
     SplinePath__BuildSegments(this);
     heightAboveGround = 1e38f;
-    unk_02C = 1e38f;
+    lowestAboveGround = 1e38f;
     cachedPoint.Set(0.0f, 0.0f, 0.0f);
     cachedDistanceSquared = 0.0f;
     cachedDistance = 0.0f;
@@ -256,189 +265,6 @@ void SplinePath::GetSegmentBounds(S32* first, S32* next, float distance)
     else *next = i;
 }
 
-// Downward ray of SplinePath__GetHeightAboveGround: CQueryXZ, RayShape and CCollisionMgr::Find with the vtable pointers as plain members. The classes of
-// game/query.h give other code in that loop.
-extern "C" {
-extern char CStageEntity__vtable[], CQuery__vtable[], CQueryXZ__vtable[], SingleShapeInterface__vtable[], PooledListChunk__vtable[];
-}
-static inline void SetVec(Vec3f& v, float x, float y, float z) { v.Set(x, y, z); }
-struct GroundRay : CollisionShape {
-    Vec3f start, dir;
-    U32 flags;
-    F32 t0, t1, t;
-    CollisionPair* hit;
-    S32 active;
-
-    static U32 Mix(U32 f, U32 bits, U32 mask) { return (f & ~mask) | (bits & mask); }
-    GroundRay()
-    {
-        type = kShapeRay;
-        ZeroVec(start);
-        dir.Set(1.0f, 0.0f, 0.0f);
-        active = 0;
-        t0 = 0.0f;
-        t1 = 1.0f;
-        U32 f = 0;
-        f = Mix(f, kRayHitBoth, kRaySideMask);
-        f = Mix(f, kRaySegment, kRayRangeMask);
-        f = Mix(f, kRayAll, kRayModeMask);
-        flags = f;
-    }
-    void Init(U32 mode, float a, float b)
-    {
-        t0 = a;
-        t1 = b;
-        flags = (flags & ~kRaySideMask) | (kRayHitBoth & kRaySideMask);
-        flags = (flags & ~kRayRangeMask) | (kRaySegment & kRayRangeMask);
-        flags = (flags & ~kRayModeMask) | (mode & kRayModeMask);
-    }
-    Vec3f& Start() { return start; }
-    Vec3f& Dir() { return dir; }
-};
-struct GroundQueryEntity {
-    TypeId type;
-    Flags category, includeMask, includeLacking, excludeMask, excludeLacking;
-    S32 selectShape;
-    CActor* ignoreActor;
-    GroundRay* shape;
-    char* vtable;
-
-    GroundQueryEntity(const TypeId& id)
-    {
-        vtable = CStageEntity__vtable;
-        type = id;
-        category = kLayerNone;
-        includeMask = kLayerAll;
-        includeLacking = kLayerNone;
-        excludeMask = kLayerNone;
-        excludeLacking = kLayerNone;
-        selectShape = 1;
-        ignoreActor = 0;
-        shape = 0;
-    }
-};
-struct GroundQueryShape {
-    char* vtable;
-    GroundRay* shape;
-    GroundQueryShape() { vtable = SingleShapeInterface__vtable; shape = 0; }
-    void SetShape(GroundRay* s) { shape = s; }
-};
-struct GroundQueryMark {
-    PooledObject* node;
-    PoolMark* prev;
-    PoolMark* next;
-    S32 top, last;
-    GroundQueryMark() { node = 0; prev = 0; next = 0; top = 0; last = -1; }
-};
-struct GroundQueryHead : GroundQueryEntity {
-    GroundQueryHead(const TypeId& id) : GroundQueryEntity(id) { vtable = CQuery__vtable; }
-};
-struct GroundQueryBase : GroundQueryHead {
-    S32 ownShape;
-    GroundQueryShape single;
-    IgnoreList* ignored;
-    S32 ownsIgnored;
-    GroundQueryMark mark;
-
-    GroundQueryBase(const TypeId& id) : GroundQueryHead(id)
-    {
-        category |= kLayerQueries;
-        ignored = 0;
-        ownsIgnored = 0;
-        selectShape = 1;
-        ignoreActor = 0;
-        ownShape = 0;
-    }
-    void ApplyIgnored()
-    {
-        if (!ignored) {
-            selectShape = 0;
-            ignoreActor = 0;
-        } else {
-            int n = ignored->count;
-            if (n > 1) {
-                selectShape = 1;
-            } else {
-                selectShape = 0;
-                if (n == 1) ignoreActor = ignored->data[0];
-                else ignoreActor = 0;
-            }
-        }
-    }
-};
-struct GroundQueryTyped : GroundQueryBase {
-    GroundQueryTyped(const TypeId& id) : GroundQueryBase(id) { vtable = CQueryXZ__vtable; }
-};
-struct GroundQuery : GroundQueryTyped {
-    GroundRay ray;
-    Vec3f end;          // point at ray.t
-
-    void SetTop(float y)
-    {
-        ray.Start().y = y;
-        SetVec(Self(ray.Dir()), 0.0f, -1.0f, 0.0f);
-    }
-    void SetXZ(float x, float z) { ray.Start().x = x; ray.Start().z = z; }
-    void Set(float x, float y, float z) { SetTop(y); SetXZ(x, z); }
-    void Above(const Vec3f& p, float h) { Set(p.x, p.y + h, p.z); }
-    GroundQuery(const TypeId& id = kClass_QueryXZ[0]) : GroundQueryTyped(id)
-    {
-        selectShape = 0;
-        ownShape = 1;
-        shape = &ray;
-        single.SetShape(&ray);
-        ApplyIgnored();
-        ray.Init(kRayNearest, 0.0f, kQueryXZLength);
-        SetTop(kQueryXZHeight);
-        SetXZ(0.0f, 0.0f);
-    }
-};
-SIZE_CHECK(GroundQuery, 0x9C);
-struct GroundHits {
-    MarkPool* pool;
-    S32 prev, self, end;
-    char* vtable;
-    Contact* items;
-
-    void* operator new(unsigned n) { return ::operator new(n); }
-    void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
-    GroundHits(MarkPool* p) { pool = p; vtable = PooledListChunk__vtable; items = 0; }
-    GroundHits() { pool = 0; vtable = PooledListChunk__vtable; items = 0; }
-};
-SIZE_CHECK(GroundHits, 0x18);
-static inline GroundHits* NewHits(MarkPool* p)
-{
-    if (p) return new (p) GroundHits(p);
-    return new GroundHits;
-}
-typedef void (*DestroyFunc)(void* object, int flags);
-// PoolDelete, by the vtable: slot 0 is the destructor, with the flag 2 for a pool object and 3 for one on the heap.
-static inline void DestroyHits(GroundHits* hits, int flags)
-{
-    OFF(DestroyFunc, hits->vtable, 0xC)((char*)hits + OFF(S16, hits->vtable, 8), flags);
-}
-static inline void DeleteHits(GroundHits* hits)
-{
-    if (hits->pool) {
-        DestroyHits(hits, 2);
-        hits->pool->Free((PooledObject*)hits);
-    } else {
-        DestroyHits(hits, 3);
-    }
-}
-static inline GroundHits* FindGround(CCollisionMgr* world, GroundQuery* query)
-{
-    MarkPool* p = &world->pool;
-    GroundHits* hits = NewHits(p);
-    if (!hits) return 0;
-    world->Cast((PooledListChunk*)hits, p, (CStageEntity*)query);
-    if (!hits->items) {
-        DeleteHits(hits);
-        hits = 0;
-    }
-    return hits;
-}
-
 extern "C" {
 // Mean height of the knots above the ground, measured once. The ray starts 1 above the knot, or at the default height of CQueryXZ if
 // that hits nothing. A knot below the ground counts as 0, one without ground is left out.
@@ -449,23 +275,41 @@ float SplinePath__GetHeightAboveGround(SplinePath* self)
         float sum = 0.0f;
         for (int i = 0; i < self->pointCount; i++) {
             Vec3f* knot = &self->points[i];
-            GroundQuery query;
+            CQueryXZ query;
             query.includeMask = kLayerWorld;
             query.Above(*knot, 1.0f);
-            gCollision->pool.Rewind();
-            int hit = FindGround(gCollision, &query) != 0;
+            bool hit = CastQuery(&query) != 0;
             if (!hit) {
                 query.SetTop(kQueryXZHeight);
-                hit = FindGround(gCollision, &query) != 0;
+                hit = gCollision->Find(&query) != 0;
             }
             if (!hit) misses++;
             else if (query.end.y < knot->y) sum += knot->y - query.end.y;
-            CQueryXZ__dtor(&query, 2);
         }
         if (misses == self->pointCount) self->heightAboveGround = 0.0f;
         else self->heightAboveGround = sum / (float)(self->pointCount - misses);
     }
     return self->heightAboveGround;
+}
+
+// The height above the ground of the lowest knot, measured once. The game does not use this function, only its constants are left: this
+// code is a guess.
+float SplinePath__DroppedGetLowestAboveGround(SplinePath* self)
+{
+    if (self->lowestAboveGround > 1e37f) {
+        for (int i = 0; i < self->pointCount; i++) {
+            Vec3f* knot = &self->points[i];
+            CQueryXZ query;
+            query.includeMask = kLayerWorld;
+            query.Above(*knot, 1.0f);
+            if (CastQuery(&query)) {
+                float height = knot->y - query.end.y;
+                if (height < 0.0f) height = 0.0f;
+                if (height < self->lowestAboveGround) self->lowestAboveGround = height;
+            }
+        }
+    }
+    return self->lowestAboveGround;
 }
 
 // Brings a distance into the range of the path: around a closed path, else to the nearer end.
