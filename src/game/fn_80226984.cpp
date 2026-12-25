@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-plain: off random inputs make the cell walk run to the step limit (the object stub never returns 0); steered runs build cells and end the object sequence (PPC_RETSEQ)
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_80231B58=1,fn_80236A28=0 PPC_RETSEQ=fn_80232068=0x92060000/0x92060100/0x92060200/0/0x92060300/0/0x92060400/0x92060500/0/0x92060600/0/0x92060700/0/0x92060800/0/0x92060900/0x92060a00/0x92060b00/0x92060c00/0/0 PPC_POKE=0x80406fd8=0xf0,0x80406fd0=0x3,0x80406fb4=0x4,0x80406fb8=0x8,0x92000000=0x92200000,0x92200000=0x92400000,0x9220000c=0x0,0x92200010=0xffffffff,0x92200014=0x30,0x92000018=0x92010000,0x9200001c=0x92020000,0x92000050=0x5,0x92000034=0x0,0x9201001c=0xf,0x92010004=0xbe2a8675,0x92010008=0xbf38e938,0x9201000c=0xbfdec135,0x92010010=0xbcc6f4e0,0x92010014=0x3f4960da,0x92010018=0xbe61abec,0x92010020=0x3f000000,0x92010024=0x3f800000,0x9201002c=0x55,0x803a81f4=0x92070000,0x92070000=0xbfef470b,0x92070004=0x401a88fc,0x92070008=0x3f3aaea7,0x9207000c=0xc04ba8e2,0x92070010=0xbfbaf3ba,0x92070014=0xc0749232,0x92070018=0x3f99229f,0x9207001c=0xc07b497e,0x92070020=0x40433116,0x92070024=0x3fbef5a0,0x92070028=0x40702619,0x9207002c=0x3fe745e8,0x92070030=0x3e625715,0x92070034=0x400703d1,0x92070038=0x4060da80,0x9207003c=0x3ed88348,0x92070040=0xbf9e00b6,0x92070044=0x3fb517c9,0x92060008=0x3f678c96,0x9206000c=0x3f5a5f14,0x92060010=0xbe2ba9da,0x92060014=0x5,0x9206001c=0x0,0x92060108=0x3d83b36e,0x9206010c=0x3f4960da,0x92060110=0xbe61abec,0x92060114=0x3,0x9206011c=0x0,0x92060208=0x3e290e5e,0x9206020c=0x3f4960da,0x92060210=0xbe61abec,0x92060214=0x3,0x9206021c=0x0,0x92060308=0x3e3646d1,0x9206030c=0xbf6e52a1,0x92060310=0xbf03b796,0x92060314=0x4,0x9206031c=0x0,0x92060408=0x3d28d291,0x9206040c=0x3f4960da,0x92060410=0xbe61abec,0x92060414=0x3,0x9206041c=0x0,0x92060508=0x3deb96ea,0x9206050c=0x3f4960da,0x92060510=0xbe61abec,0x92060514=0x5,0x9206051c=0x0,0x92060608=0xbf28c7fd,0x9206060c=0x3b92b4c7,0x92060610=0x3f76d2c0,0x92060614=0x1,0x9206061c=0x0,0x92060708=0x3e0ef751,0x9206070c=0x3f4960da,0x92060710=0xbe61abec,0x92060714=0x5,0x9206071c=0x0,0x92060808=0xbf7d13b1,0x9206080c=0x3f113b42,0x92060810=0x3f2416bb,0x92060814=0x4,0x9206081c=0x0,0x92060908=0xbda08c20,0x9206090c=0x3f4960da,0x92060910=0xbe61abec,0x92060914=0x3,0x9206091c=0x0,0x92060a08=0xbcf6fca9,0x92060a0c=0xbe92a5a7,0x92060a10=0xbe9d9dc0,0x92060a14=0x3,0x92060a1c=0x0,0x92060b08=0xbf4960da,0x92060b0c=0xbcc6f4e0,0x92060b10=0x00000000,0x92060b14=0x4,0x92060b1c=0x0,0x92060c08=0xbf4960da,0x92060c0c=0xbcc6f4e0,0x92060c10=0x00000000,0x92060c14=0x0,0x92060c1c=0x0,0x92020008=0x92030000,0x92030000=0x92030800,0x92030800=0xffffffff,0x92030604=0x3,0x92030004=0x1,0x92030020=0x92008000,0x92030034=0x1,0x92030050=0x92008100,0x92030064=0x1,0x92030080=0x92008200,0x9203060c=0x92031000,0x92031000=0x92031800,0x92031800=0xffffffff,0x92031604=0x3,0x92031004=0x1,0x92031020=0x92009000,0x92031034=0x1,0x92031050=0x92009100,0x92031064=0x1,0x92031080=0x92009200,0x9203160c=0x0
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_80231B58=1,fn_80236A28=0 PPC_RETSEQ=fn_80232068=0 PPC_POKE=0x80406fd8=0xf0,0x80406fd0=0x3,0x80406fb4=0x4,0x80406fb8=0x8,0x92000000=0x92200000,0x92200000=0x92400000,0x9220000c=0x0,0x92200010=0xffffffff,0x92200014=0x100000,0x92000018=0x92010000,0x9200001c=0x92020000,0x92000050=0x5,0x92000034=0x0,0x9201001c=0x1d,0x92010004=0xc0326f4f,0x92010008=0x4030995a,0x9201000c=0xbea6e804,0x92010010=0x3c4ebe5b,0x92010014=0xbe1630a5,0x92010018=0x3f2a1c01,0x92010020=0x3f000000,0x92010024=0x42480000,0x9201002c=0x0,0x803a81f4=0x92070000,0x92070000=0x3e43c05f,0x92070004=0xc070480e,0x92070008=0x3fb319a9,0x9207000c=0x401b5559,0x92070010=0x3fa3a8e0,0x92070014=0xbf16f05a,0x92070018=0x3ff3266c,0x9207001c=0xc03fa670,0x92070020=0xc013637a,0x92070024=0xc067b5ec,0x92070028=0xc05bc9b0,0x9207002c=0xc058dc0d,0x92070030=0x40559822,0x92070034=0xbfcef899,0x92070038=0xc02eff71,0x9207003c=0x3f04ffa4,0x92070040=0xc03d3d60,0x92070044=0x3ef8b2ba,0x92020008=0x92030000,0x92030000=0x92030800,0x92030800=0xffffffff,0x92030604=0x3,0x92030004=0x1,0x92030020=0x92008000,0x92030034=0x0,0x92030050=0x92008100,0x92030064=0x0,0x92030080=0x92008200,0x9203060c=0x0
@@ -270,328 +269,388 @@
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_80231B58=0,fn_80236A28=1 PPC_RETSEQ=fn_80232068=0x92060000/0x92060100/0x92060200/0x92060300/0/0x92060400/0x92060500/0x92060600/0/0x92060700/0x92060800/0/0 PPC_POKE=0x80406fd8=0xf0,0x80406fd0=0x3,0x80406fb4=0x4,0x80406fb8=0x8,0x92000000=0x92200000,0x92200000=0x92400000,0x9220000c=0x0,0x92200010=0xffffffff,0x92200014=0x100000,0x92000018=0x92010000,0x9200001c=0x92020000,0x92000050=0x5,0x92000034=0x77,0x9201001c=0x2f,0x92010004=0xbfde7abc,0x92010008=0xbebb2628,0x9201000c=0xc00d1c92,0x92010010=0xbdf14d5f,0x92010014=0xbe96d66a,0x92010018=0x3eed4c27,0x92010020=0x00000000,0x92010024=0x3f800000,0x9201002c=0x0,0x803a81f4=0x92070000,0x92070000=0xc02ff9ac,0x92070004=0x3d432aa4,0x92070008=0x3fbf8b5d,0x9207000c=0x3fe89c6c,0x92070010=0xbf34b37c,0x92070014=0x3e0702d3,0x92070018=0x406dce47,0x9207001c=0xc0394a8f,0x92070020=0xbf793717,0x92070024=0xbf8279d9,0x92070028=0xbf8638b3,0x9207002c=0x40522f20,0x92070030=0x3fb55c21,0x92070034=0x4063fd95,0x92070038=0x4063d157,0x9207003c=0xbff86a39,0x92070040=0x4022d150,0x92070044=0x3eba0df0,0x92060008=0x3e8252c6,0x9206000c=0x3e8b0b60,0x92060010=0x3f4d666a,0x92060014=0x5,0x9206001c=0x0,0x92060108=0xbdc70ec0,0x9206010c=0xbe96d66a,0x92060110=0x3eed4c27,0x92060114=0x5,0x9206011c=0x0,0x92060208=0xbef78c34,0x9206020c=0xbed6ea04,0x92060210=0x3f2768e1,0x92060214=0x1,0x9206021c=0x0,0x92060308=0x00000000,0x9206030c=0x00000000,0x92060310=0x00000000,0x92060314=0x1,0x9206031c=0x0,0x92060408=0x00000000,0x9206040c=0x00000000,0x92060410=0x00000000,0x92060414=0x2,0x9206041c=0x0,0x92060508=0xbdec69f4,0x9206050c=0xbe96d66a,0x92060510=0x3eed4c27,0x92060514=0x4,0x9206051c=0x0,0x92060608=0xbe862d7e,0x9206060c=0xbe96d66a,0x92060610=0x3eed4c27,0x92060614=0x3,0x9206061c=0x0,0x92060708=0xbf0bb66d,0x9206070c=0x3e55ea68,0x92060710=0xbf76a52b,0x92060714=0x4,0x9206071c=0x0,0x92060808=0x3e96d66a,0x9206080c=0xbdf14d5f,0x92060810=0x00000000,0x92060814=0x2,0x9206081c=0x0,0x92020008=0x92030000,0x92030000=0x92030800,0x92030800=0xffffffff,0x92030604=0x3,0x92030004=0x1,0x92030020=0x92008000,0x92030034=0x1,0x92030050=0x92008100,0x92030064=0x1,0x92030080=0x92008200,0x9203060c=0x92031000,0x92031000=0x92031800,0x92031800=0xffffffff,0x92031604=0x1,0x92031004=0x1,0x92031020=0x92009000,0x9203160c=0x92032000,0x92032000=0x92032800,0x92032800=0xffffffff,0x92032604=0x1,0x92032004=0x1,0x92032020=0x9200a000,0x9203260c=0x0
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_80231B58=0,fn_80236A28=1 PPC_RETSEQ=fn_80232068=0x92060000/0x92060100/0 PPC_POKE=0x80406fd8=0xf0,0x80406fd0=0x3,0x80406fb4=0x4,0x80406fb8=0x8,0x92000000=0x92200000,0x92200000=0x92400000,0x9220000c=0x0,0x92200010=0xffffffff,0x92200014=0xa0,0x92000018=0x92010000,0x9200001c=0x92020000,0x92000050=0x5,0x92000034=0x0,0x9201001c=0x3f,0x92010004=0xbfbf4175,0x92010008=0x3ffc52a2,0x9201000c=0x3fc4c31c,0x92010010=0x3dc1ec14,0x92010014=0xbf5288f6,0x92010018=0xbd5274ed,0x92010020=0x3f000000,0x92010024=0x40a00000,0x9201002c=0x0,0x803a81f4=0x92070000,0x92070000=0xbda7e84e,0x92070004=0x3efb7ba4,0x92070008=0xbfa6f672,0x9207000c=0xc04eedc1,0x92070010=0x3f9b6000,0x92070014=0x4069c158,0x92070018=0x4065f403,0x9207001c=0xc0084a93,0x92070020=0x3f60e3f9,0x92070024=0xc06f3160,0x92070028=0x4050ee05,0x9207002c=0xc025eb82,0x92070030=0xbf9a995b,0x92070034=0xbf871946,0x92070038=0xbf008499,0x9207003c=0x3e500fc1,0x92070040=0x3f14145d,0x92070044=0x3eed7694,0x92060008=0xbf1f8419,0x9206000c=0xbeac5337,0x92060010=0xbcfb958c,0x92060014=0x1,0x9206001c=0x0,0x92060108=0x3e84fe4c,0x9206010c=0xbea8fb3d,0x92060110=0x3da60138,0x92060114=0x3,0x9206011c=0x0,0x92020008=0x92030000,0x92030000=0x92030800,0x92030800=0xffffffff,0x92030604=0x0,0x9203060c=0x0
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_80231B58=1,fn_80236A28=1 PPC_RETSEQ=fn_80232068=0x92060000/0 PPC_POKE=0x80406fd8=0xf0,0x80406fd0=0x3,0x80406fb4=0x4,0x80406fb8=0x8,0x92000000=0x92200000,0x92200000=0x92400000,0x9220000c=0x0,0x92200010=0xffffffff,0x92200014=0x60,0x92000018=0x92010000,0x9200001c=0x92020000,0x92000050=0x5,0x92000034=0x0,0x9201001c=0xc,0x92010004=0x3ffd499b,0x92010008=0xc0099804,0x9201000c=0x40358f52,0x92010010=0x3e10f015,0x92010014=0xbe23d26a,0x92010018=0x3eb32741,0x92010020=0x00000000,0x92010024=0x3f800000,0x9201002c=0x0,0x803a81f4=0x92070000,0x92070000=0x3d10554d,0x92070004=0xc0567a61,0x92070008=0xc00d75f2,0x9207000c=0xc07b105f,0x92070010=0x406d9ca9,0x92070014=0xbfd528d9,0x92070018=0xbfd315b5,0x9207001c=0x404b489f,0x92070020=0x3e746ce6,0x92070024=0xc00aa99a,0x92070028=0x3f8527df,0x9207002c=0x3f9f028c,0x92070030=0xbfaa1705,0x92070034=0xc0123ee1,0x92070038=0xbcb7cf20,0x9207003c=0x4013089b,0x92070040=0x3f3cc3f9,0x92070044=0x40510735,0x92060008=0xbe4ddea3,0x9206000c=0x3f249c55,0x92060010=0x3f278777,0x92060014=0x5,0x9206001c=0x0,0x92020008=0x92030000,0x92030000=0x92030800,0x92030800=0xffffffff,0x92030604=0x1,0x92030004=0x0,0x92030020=0x92008000,0x9203060c=0x0
+#include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) PORT_F(T, p, off)
 #include "game/alloc.h"
-#include "game/pool.h"
-#include "game/fcmp.h"
+struct Tri;
+struct Box;
+struct Rec;
+struct Tracker;
 extern "C" {
 extern char lbl_8037FE30[];
-extern F32 lbl_8037F7B8[];
-extern GP(char) lbl_803A81F4[];
-extern unsigned lbl_80406FB4, lbl_80406FB8, lbl_80406FD0, lbl_80406FD8;
-int fn_80231B58(char* box, char* rec, int filter);          // in a1=6 a2=3
-char* fn_80232068(char* box, char* stamp);                  // in a1=6
-int fn_80236A28(char* obj, F32* pt);                      // in a2=3
-void fn_802323D4(char* box, F32* pt);                     // in a1=6 in a2=3
-void fn_80237AF8(char* a);
+extern GP(Vec3f) lbl_803A81F4[];
+extern const U32 lbl_80406FB4, lbl_80406FB8, lbl_80406FD0, lbl_80406FD8;
+int fn_80231B58(Box* box, Rec* rec, int filter);   // sets the swept box up for a record; 0: no overlap
+Tri* fn_80232068(Box* box, int stamp);             // next triangle of the current record
+int fn_80236A28(Tri* tri, Vec3f* p);               // point in triangle
+void fn_802323D4(Box* box, Vec3f* p);              // reports the accepted point to the box walk
+void fn_80237AF8(void* it);                        // ends the triangle walk
 }
-struct V3 { F32 x, y, z; };
-// Growable array node (0x24 bytes): pool-carved or heap. +0 pool, +8/+0xc pool bookkeeping, +0x10 vtable, +0x14 growth step, +0x18 count,
-// +0x1c capacity, +0x20 data.
-static inline char* NewArr(char* pool, char* vt) {
-    char* n;
-    if (pool) {
-        int top = F(int, pool, 0xc);
-        if ((unsigned)(top + 0x24) >= F(unsigned, pool, 0x14)) return 0;
-        n = F(char*, pool, 0) + top;
-        F(int, n, 4) = F(int, pool, 0x10);
-        int t = F(int, pool, 0xc);
-        F(int, pool, 0x10) = t;
-        F(int, pool, 0xc) = t + 0x24;
-        F(int, n, 8) = t + 0x24;
-        F(int, n, 0xc) = F(int, pool, 0xc);
-        F(int, n, 0x18) = 0;
-        F(char*, n, 0x10) = vt;
-        F(char*, n, 0) = pool;
-        F(int, n, 0x1c) = 0;
-        F(char*, n, 0x20) = F(char*, pool, 0) + F(int, pool, 0xc);
-        return n;
+// Bump allocator and the growable array that lives in it (or on the heap).
+struct Arena;
+struct Block {
+    GP(Arena) arena;
+    S32 prev;
+    S32 top, end;
+};
+struct Arena {
+    GP(char) base;
+    S32 p4, p8;
+    U32 used;
+    S32 last;
+    U32 size;
+    char* Top() { return base + used; }
+    void* Alloc(unsigned n)
+    {
+        if (used + n >= size) return 0;
+        Block* p = (Block*)(base + used);
+        p->prev = last;
+        last = used;
+        used += n;
+        p->top = used;
+        p->end = used;
+        return p;
     }
-    n = (char*)operator new(0x24);
-    F(int, n, 0x14) = 5;
-    F(char*, n, 0x10) = vt;
-    F(char*, n, 0x20) = 0;
-    F(char*, n, 0) = 0;
-    F(int, n, 0x1c) = 0;
-    F(int, n, 0x18) = 0;
-    return n;
-}
-// Make room for `need` elements of `esz` bytes: heap arrays grow by whole steps and copy, pool arrays carve the missing part from the pool.
-static inline bool Reserve(char* a, int need, int esz) {
-    int extra = need - F(int, a, 0x1c);
-    if (extra <= 0) return true;
-    char* pool = F(char*, a, 0);
-    if (!pool) {
-        int cap = F(int, a, 0x1c);
-        int g = F(int, a, 0x14);
-        int step = g;
-        while (g < extra) g += step;
-        int ncap = cap + g;
-        char* p = (char*)operator new[](ncap * esz);
-        if (!p) return false;
-        char* old = F(char*, a, 0x20);
-        for (int i = 0; i < F(int, a, 0x1c); i++) {
-            for (int b = 0; b < esz; b++) p[i * esz + b] = old[i * esz + b];
-        }
-        if (old) operator delete[](old);
-        F(int, a, 0x1c) = ncap;
-        F(char*, a, 0x20) = p;
+};
+struct Hit {
+    GP(Tri) tri;
+    Vec3f pos;
+    F32 t;
+    Hit() {}
+};
+struct HitArray : Block {
+    GP(char) vt;
+    S32 grow, count, cap;
+    GP(Hit) data;
+    HitArray(Arena* a)
+    {
+        vt = lbl_8037FE30;
+        arena = a;
+        cap = 0;
+        count = 0;
+        data = (Hit*)a->Top();
+    }
+    HitArray(int g)
+    {
+        vt = lbl_8037FE30;
+        arena = 0;
+        cap = 0;
+        count = 0;
+        grow = g;
+        data = 0;
+    }
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+    void* operator new(size_t n, Arena* a) throw() { return a->Alloc(n); }
+#else
+    void* operator new(unsigned n) { return ::operator new(n); }
+    void* operator new(unsigned n, Arena* a) throw() { return a->Alloc(n); }
+#endif
+    void Clear() { count = 0; }
+    int Count() const { return count; }
+    char* Extend(int size)
+    {
+        Arena* p = arena;
+        unsigned old = p->used;
+        unsigned top1 = old + size;
+        if (top1 >= p->size) return 0;
+        p->used = top1;
+        top = p->used;
+        end = p->used;
+        return p->base + old;
+    }
+    bool Resize(int n)
+    {
+        Hit* nd = new Hit[n];
+        if (!nd) return false;
+        for (int i = 0; i < cap; i++) nd[i] = data[i];
+        if (data) operator delete[](data);
+        data = nd;
+        cap = n;
         return true;
     }
-    int top = F(int, pool, 0xc);
-    int end = top + extra * esz;
-    if ((unsigned)end >= F(unsigned, pool, 0x14)) return false;
-    F(int, pool, 0xc) = end;
-    F(int, a, 8) = end;
-    F(int, a, 0xc) = F(int, pool, 0xc);
-    F(int, a, 0x1c) = F(int, a, 0x1c) + extra;
-    return true;
-}
+    bool ExtendBy(int extra)
+    {
+        if (!Extend(extra * sizeof(Hit))) return false;
+        cap += extra;
+        return true;
+    }
+    Hit* Alloc(int n)
+    {
+        int extra = n + count - cap;
+        if (extra > 0) {
+            if (!arena) {
+                int add = grow;
+                while (add < extra) add += grow;
+                if (!Resize(cap + add)) return 0;
+            } else {
+                if (!ExtendBy(extra)) return 0;
+            }
+        }
+        Hit* d = data + count;
+        count += n;
+        return d;
+    }
+    bool Shrink(int size)
+    {
+        Arena* p = arena;
+        int e = end;
+        if (p->base + (e - size - 0x14) < (char*)this) return false;
+        if (e == (S32)p->used) {
+            p->used = e - size;
+            top = p->used;
+            end = p->used;
+        } else
+            end = e - size;
+        return true;
+    }
+    void Free(int n)
+    {
+        if (arena) {
+            if (!Shrink(n * sizeof(Hit))) return;
+            cap -= n;
+        }
+        count -= n;
+    }
+};
+// throw(): the placement form can return 0, so the constructor call is guarded
+static inline HitArray* NewHitArray(Arena* a) { if (a) return new (a) HitArray(a); return new HitArray(5); }
 
-static inline bool Accepts(char* cell, int idx) {
-    char* mask = F(char*, F(char*, cell, 0), 0);
-    return (F(unsigned, cell, idx * 0x30 + 4) & (unsigned)mask) != 0;
-}
-// Position of the sweep segment at t.
-static inline V3 SegAt(char* Q, float t) {
-    V3 m;
-    m.x = F(float, Q, 0x10) * t; m.y = F(float, Q, 0x14) * t; m.z = F(float, Q, 0x18) * t;
-    V3 p;
-    p.x = F(float, Q, 4) + m.x; p.y = F(float, Q, 8) + m.y; p.z = F(float, Q, 0xc) + m.z;
-    return p;
-}
-// Find the first cell/record of the world cells (T+0x4c cursor, +0x50 filter, +0x54 cell copy, +0x58 record index, +0x5c swept box) that overlaps the box.
-static inline bool FirstCell(char* T) {
-    char* W = F(char*, T, 0x1c);
-    F(char*, T, 0x4c) = F(char*, W, 8);
-    if (F(char*, T, 0x4c)) {
-        do {
-            F(int, T, 0x58) = 0;
-            F(char*, T, 0x54) = F(char*, T, 0x4c);
-            bool found = false;
-            while (F(int, T, 0x58) < F(int, F(char*, T, 0x54), 0x604)) {
-                char* cell = F(char*, T, 0x54);
-                int idx = F(int, T, 0x58);
-                if (Accepts(cell, idx) && fn_80231B58(T + 0x5c, cell + idx * 0x30 + 4, F(int, T, 0x50))) { found = true; break; }
-                F(int, T, 0x58) = idx + 1;
+struct T24 { unsigned char b0, b1, b2; int Get() const { return b0 | (b1 << 8) | (b2 << 16); } };
+struct Tri {
+    S32 stamp, f4;
+    Vec3f n;
+    S32 i14, i18;
+    T24 i1c;
+    unsigned char set;
+    Vec3f N() const { return n; }
+    Vec3f& P0() { return lbl_803A81F4[set][i14]; }
+};
+// Two Ref() levels: the second one is what lets the loop pass keep the address of the product in a register.
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Ref().Sum(); }
+struct Ray {
+    S32 type;
+    Vec3f start, dir;
+    U32 flags;
+    F32 t0, t1, t;
+    GP(Tracker) owner;
+    static bool Has(U32 v, U32 f) { return (v & f) != 0; }
+    Vec3f At(float s) const { Vec3f r = start + dir * s; return r; }
+    bool InRange(float s) const
+    {
+        switch (flags & lbl_80406FD0) {
+        case 0: return false;
+        case 1: return s >= t0;
+        case 2: return s <= t1;
+        default: return s >= t0 && s <= t1;
+        }
+    }
+    bool PlaneT(const Vec3f& n, const Vec3f& p, F32* out) const
+    {
+        float den = Dot(n, dir);
+        U32 f = flags;
+        if ((!Has(f, lbl_80406FB4) && den <= 0.0f) || (!Has(f, lbl_80406FB8) && den >= 0.0f)) return false;
+        float num = Dot(n, (p - start).Ref());
+        *out = num;
+        if (IsZero(den, num)) return false;
+        *out = *out / den;
+        return InRange(*out);
+    }
+    bool HitPlane(GP(Tri)& tri, F32* out, Vec3f* pos) const
+    {
+        const Vec3f& n = tri->N();
+        if (!PlaneT(n, tri->P0(), out)) return false;
+        *pos = start + dir * *out;
+        return true;
+    }
+};
+// Cells of the world grid: up to 32 records each.
+struct Rec {
+    U32 mask;
+    S32 f4[6];
+    S32 key;
+    S32 f20[4];
+    S32 Key() const { return key; }
+};
+struct CellHead { U32 mask; };
+struct Cell {
+    GP(CellHead) head;
+    Rec recs[32];
+    S32 count, f608;
+    GP(Cell) next;
+    bool Active(const Rec* r) const { return (r->mask & head->mask) != 0; }
+};
+struct World { S32 f0, f4; GP(Cell) first; };
+struct Box {
+    Vec3f a, b;
+    char p18[0x774 - 0x18];
+    S32 walk[6];
+    void Set(const Vec3f& p, const Vec3f& q) { a = p; b = q; }
+    void Stop() { fn_80237AF8(walk); }
+    void Report(Vec3f* p) { fn_802323D4(this, p); }
+};
+// Walks the triangles of one cell.
+struct CellWalk {
+    S32 filter;
+    GP(Cell) cell;
+    S32 idx;
+    Box box;
+    bool First(Cell* c)
+    {
+        cell = c;
+        idx = 0;
+        while (idx < cell->count) {
+            Rec* r = &cell->recs[idx];
+            if (cell->Active(r) && fn_80231B58(&box, r, filter)) return true;
+            idx++;
+        }
+        return false;
+    }
+    Tri* Next()
+    {
+        Tri* t = fn_80232068(&box, cell->recs[idx].Key());
+        if (t) return t;
+        while (++idx < cell->count) {
+            Rec* r = &cell->recs[idx];
+            if (cell->Active(r) && fn_80231B58(&box, r, filter)) {
+                t = fn_80232068(&box, r->key);
+                if (t) return t;
             }
-            if (found) break;
-            char* nx = F(char*, F(char*, T, 0x4c), 0x60c);
-            F(char*, T, 0x4c) = nx;
-        } while (F(char*, T, 0x4c));
-    }
-    return F(char*, T, 0x4c) != 0;
-}
-// Next object of the current record, then of the following records and cells (0 = done).
-static inline char* NextObj(char* T) {
-    char* obj = fn_80232068(T + 0x5c, F(char*, F(char*, T, 0x54) + F(int, T, 0x58) * 0x30, 0x20));
-    if (!obj) {
-        for (;;) {
-            F(int, T, 0x58) = F(int, T, 0x58) + 1;
-            if (!(F(int, T, 0x58) < F(int, F(char*, T, 0x54), 0x604))) break;
-            char* cell = F(char*, T, 0x54);
-            int idx = F(int, T, 0x58);
-            if (Accepts(cell, idx)) {
-                char* rec = cell + idx * 0x30 + 4;
-                if (fn_80231B58(T + 0x5c, rec, F(int, T, 0x50))) {
-                    obj = fn_80232068(T + 0x5c, F(char*, rec, 0x1c));
-                    if (obj) break;
-                }
-            }
         }
-        if (!obj) {
-            for (;;) {
-                char* nx = F(char*, F(char*, T, 0x4c), 0x60c);
-                F(char*, T, 0x4c) = nx;
-                if (!nx) break;
-                F(int, T, 0x58) = 0;
-                F(char*, T, 0x54) = nx;
-                while (F(int, T, 0x58) < F(int, F(char*, T, 0x54), 0x604)) {
-                    char* cell = F(char*, T, 0x54);
-                    int idx = F(int, T, 0x58);
-                    if (Accepts(cell, idx)) {
-                        char* rec = cell + idx * 0x30 + 4;
-                        if (fn_80231B58(T + 0x5c, rec, F(int, T, 0x50))) {
-                            obj = fn_80232068(T + 0x5c, F(char*, rec, 0x1c));
-                            if (obj) break;
-                        }
-                    }
-                    F(int, T, 0x58) = idx + 1;
-                }
-                if (obj) break;
-            }
-        }
-    }
-    return obj;
-}
-// Parametric hit of the segment (Q: start +4, dir +0x10, mode flags +0x1c, t range +0x20/+0x24) with the plane of object `obj`: fills *t and *pt, true when the point
-// lies on the allowed side and inside the range.
-static inline bool PlaneHit(char* Q, char* obj, F32* t, V3* pt, float zero) {
-    V3 a;
-    a.x = F(float, obj, 8); a.y = F(float, obj, 0xc); a.z = F(float, obj, 0x10);
-    V3 dd;
-    dd.x = a.x * F(float, Q, 0x10); dd.y = a.y * F(float, Q, 0x14); dd.z = a.z * F(float, Q, 0x18);
-    char* pv = lbl_803A81F4[F(unsigned char, obj, 0x1f)] + F(int, obj, 0x14) * 0xc;
-    unsigned fl = F(unsigned, Q, 0x1c);
-    float den = dd.x + dd.y + dd.z;
-    bool ok = true;
-    if ((fl & lbl_80406FB4) == 0) {
-        if (!OGt(den, zero)) ok = false;
-    }
-    if (ok) {
-        if ((fl & lbl_80406FB8) == 0) {
-            if (!OLt(den, zero)) ok = false;
-        }
-    }
-    bool flag = false;
-    if (ok) {
-        V3 df;
-        df.x = F(float, pv, 0) - F(float, Q, 4);
-        df.y = F(float, pv, 4) - F(float, Q, 8);
-        df.z = F(float, pv, 8) - F(float, Q, 0xc);
-        V3 pr;
-        pr.x = a.x * df.x; pr.y = a.y * df.y; pr.z = a.z * df.z;
-        float num = pr.x + pr.y + pr.z;
-        *t = num;
-        unsigned b1 = *(U32*)&den;
-        unsigned b2 = *(U32*)&num;
-        unsigned e1 = (b1 >> 23) & 0xff;
-        unsigned e2 = (b2 >> 23) & 0xff;
-        bool bad = (e1 == 0) || (e2 >= e1 + 0x7f);
-        if (!bad) {
-            *t = num / den;
-            float tt = *t;
-            unsigned m = fl & lbl_80406FD0;
-            bool r;
-            if (m == 1) r = OGe(tt, F(float, Q, 0x20));
-            else if (m < 1) r = false;
-            else if (m == 2) r = OLe(tt, F(float, Q, 0x24));
-            else if (OLt(tt, F(float, Q, 0x20))) r = false;
-            else r = OLe(tt, F(float, Q, 0x24));
-            flag = r;
-        }
-    }
-    if (!flag) return false;
-    *pt = SegAt(Q, *t);
-    return true;
-}
-// Sweep a segment (self+0x18 = Q: start +4, dir +0x10, mode flags +0x1c, t range +0x20/+0x24, results +0x28/+0x2c) through the world cells and report the
-// hits of the object planes. Mode 0x10 keeps the nearest hit (shortening t1), 0x20 the farthest (raising t0), 0x30 stops at the first (and needs Q+0x2c free);
-// mode 0 collects every hit into the growable array self[0x48].
-static inline char* NewRec(char* a) {
-    if (!Reserve(a, F(int, a, 0x18) + 1, 0x14)) return 0;
-    char* r = F(char*, a, 0x20) + F(int, a, 0x18) * 0x14;
-    F(int, a, 0x18) = F(int, a, 0x18) + 1;
-    return r;
-}
-static inline int SlotMode(char* self, int mode)
-{
-    char* Q = F(char*, self, 0x18);
-    if (mode == 0x30 && F(int, Q, 0x2c) != 0) return 0;
-    V3 a = SegAt(Q, F(float, Q, mode == 0x20 ? 0x24 : 0x20));
-    V3 b = SegAt(Q, F(float, Q, mode == 0x20 ? 0x20 : 0x24));
-    F(V3, self, 0x5c) = a;
-    F(V3, self, 0x68) = b;
-    bool found = FirstCell(self);
-    if (!found) return 0;
-    if (mode == 0x10) F(float, self, 0x7ec) = F(float, Q, 0x24);
-    if (mode == 0x20) F(float, self, 0x7ec) = F(float, Q, 0x20);
-    float zero = lbl_8037F7B8[0];
-    for (;;) {
-        char* obj = NextObj(self);
-        F(char*, self, 0x20) = obj;
-        if (!obj) break;
-        bool hit = false;
-        if (PlaneHit(Q, obj, (F32*)(self + 0x30), (V3*)(self + 0x24), zero)) {
-            if (fn_80236A28(F(char*, self, 0x20), (F32*)(self + 0x24))) hit = true;
-        }
-        if (!hit) continue;
-        fn_802323D4(self + 0x5c, (F32*)(self + 0x24));
-        if (mode == 0x10) {
-            if (OGe(F(float, self, 0x30), F(float, Q, 0x24))) continue;
-            F(float, Q, 0x24) = F(float, self, 0x30);
-        } else if (mode == 0x20) {
-            if (OLe(F(float, self, 0x30), F(float, Q, 0x20))) continue;
-            F(float, Q, 0x20) = F(float, self, 0x30);
-        } else {
-            F(float, Q, 0x28) = F(float, self, 0x30);
-        }
-        F(char*, self, 0x34) = F(char*, self, 0x20);
-        F(int, self, 0x38) = F(int, self, 0x24);
-        F(int, self, 0x3c) = F(int, self, 0x28);
-        F(int, self, 0x40) = F(int, self, 0x2c);
-        F(int, self, 0x44) = F(int, self, 0x30);
-        if (mode == 0x30) {
-            fn_80237AF8(self + 0x7d0);
-            break;
-        }
-    }
-    return -1;
-}
-extern "C" int fn_80226984(char* self)
-{
-    char* Q = F(char*, self, 0x18);
-    int mode = F(unsigned, Q, 0x1c) & lbl_80406FD8;
-    if (mode != 0) {
-        if (mode == 0x10 || mode == 0x20 || mode == 0x30) {
-            if (SlotMode(self, mode) == 0) return 0;
-        }
-        if (F(int, self, 0x34) == 0) return 0;
-        char* Q2 = F(char*, self, 0x18);
-        int old = F(int, Q2, 0x2c);
-        F(char*, Q2, 0x2c) = self;
-        F(int, self, 0x7e8) = old;
-        return 1;
-    }
-    F(V3, self, 0x5c) = SegAt(Q, F(float, Q, 0x20));
-    F(V3, self, 0x68) = SegAt(Q, F(float, Q, 0x24));
-    char* arr = 0;
-    if (FirstCell(self)) {
-        arr = NewArr(F(char*, self, 0), lbl_8037FE30);
-        F(char*, self, 0x48) = arr;
-    }
-    char* rec = 0;
-    if (arr) {
-        F(int, arr, 0x18) = 0;
-        rec = NewRec(F(char*, self, 0x48));
-    }
-    if (!rec) {
-        fn_80237AF8(self + 0x7d0);
         return 0;
     }
-    float zero = lbl_8037F7B8[0];
-    for (;;) {
-        char* obj = NextObj(self);
-        F(char*, rec, 0) = obj;
-        if (!obj) {
-            // drop the unused last record
-            char* a = F(char*, self, 0x48);
-            char* pool = F(char*, a, 0);
-            bool ok = true;
-            if (pool) {
-                int top = F(int, a, 0xc);
-                if ((unsigned)(F(char*, pool, 0) + (top - 0x28)) < (unsigned)a) ok = false;
-                else if (top == F(int, pool, 0xc)) {
-                    F(int, pool, 0xc) = top - 0x14;
-                    F(int, a, 8) = top - 0x14;
-                    F(int, a, 0xc) = F(int, pool, 0xc);
-                } else F(int, a, 0xc) = top - 0x14;
-                if (ok) F(int, a, 0x1c) = F(int, a, 0x1c) - 1;
-            }
-            if (ok) F(int, a, 0x18) = F(int, a, 0x18) - 1;
-            break;
+};
+// Walks the triangles of all cells.
+struct WorldWalk {
+    GP(Cell) cell;
+    CellWalk in;
+    bool Valid() const { return cell != 0; }
+    void SetSegment(const Vec3f& a, const Vec3f& b) { in.box.Set(a, b); }
+    bool First(World* w)
+    {
+        cell = w->first;
+        while (cell) {
+            if (in.First(cell)) break;
+            cell = cell->next;
         }
-        bool hit = false;
-        if (PlaneHit(Q, obj, (F32*)(rec + 0x10), (V3*)(rec + 4), zero)) {
-            if (fn_80236A28(F(char*, rec, 0), (F32*)(rec + 4))) hit = true;
-        }
-        if (!hit) continue;
-        rec = NewRec(F(char*, self, 0x48));
-        if (!rec) {
-            fn_80237AF8(self + 0x7d0);
-            break;
-        }
+        return Valid();
     }
-    return F(int, F(char*, self, 0x48), 0x18) > 0;
+    Tri* Next()
+    {
+        Tri* t = in.Next();
+        while (!t) {
+            cell = cell->next;
+            if (!cell) break;
+            if (in.First(cell)) t = in.Next();
+        }
+        return t;
+    }
+};
+struct Tracker : Block {
+    GP(char) vt;
+    S32 f14;
+    GP(Ray) ray;
+    GP(World) world;
+    Hit cur, best;
+    GP(HitArray) hits;
+    WorldWalk walk;
+    GP(Tracker) prevOwner;
+    F32 prevT;
+
+    bool Start(const Vec3f& a, const Vec3f& b)
+    {
+        walk.SetSegment(a, b);
+        return walk.First(world);
+    }
+    bool HitCur() { bool r = false; if (ray->HitPlane(cur.tri, &cur.t, &cur.pos) && fn_80236A28(cur.tri, &cur.pos)) r = true; return r; }
+    bool HitRec(Hit* h) { bool r = false; if (ray->HitPlane(h->tri, &h->t, &h->pos) && fn_80236A28(h->tri, &h->pos)) r = true; return r; }
+    bool Find()
+    {
+        while ((cur.tri = walk.Next()) != 0) {
+            if (HitCur()) {
+                walk.in.box.Report(&cur.pos);
+                return true;
+            }
+        }
+        return false;
+    }
+    bool StartNear()
+    {
+        if (Start(ray->At(ray->t0), ray->At(ray->t1))) {
+            prevT = ray->t1;
+            return true;
+        }
+        return false;
+    }
+    bool StartFar()
+    {
+        if (Start(ray->At(ray->t1), ray->At(ray->t0))) {
+            prevT = ray->t0;
+            return true;
+        }
+        return false;
+    }
+    bool StartAny()
+    {
+        if (!ray->owner && Start(ray->At(ray->t0), ray->At(ray->t1))) return true;
+        return false;
+    }
+    bool Nearer(float t) { if (!(t >= ray->t1)) { ray->t1 = t; return true; } return false; }
+    bool Farther(float t) { if (!(t <= ray->t0)) { ray->t0 = t; return true; } return false; }
+};
+// Sweeps the ray through the world cells. Mode 0x10 keeps the nearest hit, 0x20 the farthest, 0x30 stops at the first one, 0 collects all of them.
+extern "C" int fn_80226984(Tracker* o)
+{
+    switch (o->ray->flags & lbl_80406FD8) {
+    case 0: {
+        bool ok = o->Start(o->ray->At(o->ray->t0), o->ray->At(o->ray->t1));
+        if (!ok || !(o->hits = NewHitArray(o->arena))) {
+            o->walk.in.box.Stop();
+            return 0;
+        }
+        o->hits->Clear();
+        Hit* h = o->hits->Alloc(1);
+        if (!h) {
+            o->walk.in.box.Stop();
+            return 0;
+        }
+        while ((h->tri = o->walk.Next()) != 0) {
+            if (o->HitRec(h)) {
+                h = o->hits->Alloc(1);
+                if (!h) {
+                    o->walk.in.box.Stop();
+                    return o->hits->Count() > 0;
+                }
+            }
+        }
+        o->hits->Free(1);
+        return o->hits->Count() > 0;
+    }
+    case 0x10:
+        if (!o->StartNear()) return 0;
+        while (o->Find()) {
+            if (o->Nearer(o->cur.t)) o->best = o->cur;
+        }
+        break;
+    case 0x20:
+        if (!o->StartFar()) return 0;
+        while (o->Find()) {
+            if (o->Farther(o->cur.t)) o->best = o->cur;
+        }
+        break;
+    case 0x30:
+        if (!o->StartAny()) return 0;
+        while (o->Find()) {
+            o->ray->t = o->cur.t;
+            o->best = o->cur;
+            o->walk.in.box.Stop();
+            break;
+        }
+        break;
+    }
+    if (!o->best.tri) return 0;
+    Tracker* prev = o->ray->owner;
+    o->ray->owner = o;
+    o->prevOwner = prev;
+    return 1;
 }

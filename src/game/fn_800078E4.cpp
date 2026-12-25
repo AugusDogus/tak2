@@ -28,198 +28,321 @@
 // ppcdiff-run: PPC_POKE=a1+0x1fc=0x28 PPC_RETSEQ=fn_802ABB90=0x92600000/1 PPC_RETF=fn_802ABBCC=0.0
 // ppcdiff-run: PPC_POKE=a1+0x1fc=7
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 
 // Head/neck look-at for the actor types set up by fn_80007348 (callback registered there).
 // All angles in radians; per-type limits are degrees * lbl_80406F88.
 
-struct Mtx44 { F32 m[4][4]; };
-
 extern "C" {
 extern F32 lbl_80406F68;    // pi
 extern F32 lbl_80406F6C;    // 2 pi
 extern F32 lbl_80406F88;    // degrees -> radians
-extern unsigned char lbl_80404D40, lbl_80404D41, lbl_80404D4C, lbl_80404D4D, lbl_80404D5C, lbl_80404D5D;
-extern unsigned char lbl_80404D6C, lbl_80404D6D, lbl_80404D7C, lbl_80404D7D, lbl_80404D8C, lbl_80404D8D;
-extern S32 lbl_80404D44, lbl_80404D48, lbl_80404D50, lbl_80404D54, lbl_80404D58, lbl_80404D60;
-extern S32 lbl_80404D64, lbl_80404D68, lbl_80404D70, lbl_80404D74, lbl_80404D78, lbl_80404D80;
-extern S32 lbl_80404D84, lbl_80404D88, lbl_80404D90, lbl_80404D94;
-extern Mtx44 lbl_803BEC54, lbl_803BEC94, lbl_803BECD4, lbl_803BED14, lbl_803BED54, lbl_803BED94;  // base head poses
-Vec3f fn_8023BF5C(void* actor, int node);      // node world position
-F32* fn_8023B9D0(void* actor, int node);     // node matrix (4 floats per row)
-int fn_802ABB90(void* anim, int layer, int h);
-float fn_802ABBCC(void* anim, int layer, int h);
-void fn_802ABA90(void* anim, int layer, int h, float v);
-void fn_802ABA48(void* anim, int layer, int h, int v);
 float fn_8018C24C(float, float);               // atan2f
 float fn_8018D424(float);                      // sinf
 float fn_8018D25C(float);                      // cosf
-void fn_8000FBA0(Mtx44* dst, const Mtx44* src);  // matrix copy; out a1=16 in a2=16
-void fn_802AEC24(void* node, Mtx44* m);        // set node local matrix
+}
+
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    void SetRotX(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+};
+
+struct M33 {
+    F32 m[9];
+    M33() {}
+    M33& operator=(const M33& b) {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    void Set(const M4& s) {
+        m[0] = s.m[0][0]; m[1] = s.m[0][1]; m[2] = s.m[0][2];
+        m[3] = s.m[1][0]; m[4] = s.m[1][1]; m[5] = s.m[1][2];
+        m[6] = s.m[2][0]; m[7] = s.m[2][1]; m[8] = s.m[2][2];
+    }
+    M33(float a, float b, float c, float d, float e, float f, float g, float h, float i) {
+        m[0] = a; m[1] = b; m[2] = c;
+        m[3] = d; m[4] = e; m[5] = f;
+        m[6] = g; m[7] = h; m[8] = i;
+    }
+    M33 operator*(const M33& r) const {
+        return M33(m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6],
+                   m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7],
+                   m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8],
+                   m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6],
+                   m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7],
+                   m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8],
+                   m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6],
+                   m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7],
+                   m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8]);
+    }
+    Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); }
+};
+struct Anim;
+struct Actor {
+    char p0[0x34];
+    Vec3f pos;
+    M33 rot;
+    char p64[0x80 - 0x64];
+    GP(Anim) anim;
+    char p84[0x1fc - 0x84];
+    S32 type;
+    const M33& Rot() const { return rot; }
+    const Vec3f& Pos() const { return pos; }
+};
+extern "C" {
+extern U8 lbl_80404D40, lbl_80404D41, lbl_80404D4C, lbl_80404D4D, lbl_80404D5C, lbl_80404D5D;
+extern U8 lbl_80404D6C, lbl_80404D6D, lbl_80404D7C, lbl_80404D7D, lbl_80404D8C, lbl_80404D8D;
+extern S32 lbl_80404D44, lbl_80404D48, lbl_80404D50, lbl_80404D54, lbl_80404D58, lbl_80404D60;
+extern S32 lbl_80404D64, lbl_80404D68, lbl_80404D70, lbl_80404D74, lbl_80404D78, lbl_80404D80;
+extern S32 lbl_80404D84, lbl_80404D88, lbl_80404D90, lbl_80404D94;
+extern M4 lbl_803BEC54, lbl_803BEC94, lbl_803BECD4, lbl_803BED14, lbl_803BED54, lbl_803BED94;  // base head poses
+Vec3f fn_8023BF5C(Actor*, int node);         // node world position
+M4* fn_8023B9D0(Actor*, int node);           // node, its world matrix comes first
+int fn_802ABB90(Anim*, int layer, int h);
+float fn_802ABBCC(Anim*, int layer, int h);
+void fn_802ABA90(Anim*, int layer, int h, float v);
+void fn_802ABA48(Anim*, int layer, int h, int v);
+void fn_802AEC24(M4* node, const M4* m);     // set node local matrix
 }
 
 static inline float Atan2(float y, float x) {
-    float z = 0.0f;
-    if (x == z) {
-        if (y == z) return z;
-        if (y > z) return lbl_80406F68 * 0.5f;
+    if (x == 0.0f) {
+        if (y == 0.0f) return 0.0f;
+        if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
     return fn_8018C24C(y, x);
 }
-static inline float Sane(float a) {
+static inline float LenXZ(const Vec3f& d) { return fn_8018CF54(d.x * d.x + d.z * d.z); }
+// Reject garbage angles, wrap the others to [-pi, pi].
+static inline float Norm(float a) {
     if (a > 1000.0f || !(a >= -1000.0f)) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
     return a;
 }
-static inline float WrapPi(float a) {
-    float pi = lbl_80406F68;
-    while (a < -pi) a += lbl_80406F6C;
-    while (a > pi) a -= lbl_80406F6C;
-    return a;
-}
-static inline float Max(float a, float b) { float r = b; if (a > b) r = a; return r; }
-static inline float Min(float a, float b) { float r = b; if (a < b) r = a; return r; }
+static inline float Max(float a, float b) { if (a > b) return a; return b; }
+static inline float Min(float a, float b) { if (a < b) return a; return b; }
 
-// Yaw/pitch of a node's forward (z) axis in world space (node rotation * actor rotation).
-static inline void Facing(char* actor, int node, float& yaw, float& pitch) {
-    F32* n = fn_8023B9D0(actor, node);
-    const Mtx33& A = F(Mtx33, actor, 0x40);
-    Vec3f fwd = Vec3f(n[8], n[9], n[10]) * A;
-    yaw = Atan2(fwd.x, fwd.z);
-    pitch = Atan2(-fwd.y, fn_8018CF54(fwd.x * fwd.x + fwd.z * fwd.z));
-}
-
-// c = a * b for affine 4x4 matrices (row vectors, translation in row 3).
-#define AROW(i) \
-    c.m[i][0] = a.m[i][0] * b.m[0][0] + a.m[i][1] * b.m[1][0] + a.m[i][2] * b.m[2][0]; \
-    c.m[i][1] = a.m[i][0] * b.m[0][1] + a.m[i][1] * b.m[1][1] + a.m[i][2] * b.m[2][1]; \
-    c.m[i][2] = a.m[i][0] * b.m[0][2] + a.m[i][1] * b.m[1][2] + a.m[i][2] * b.m[2][2];
-static inline void Affine(Mtx44& c, const Mtx44& a, const Mtx44& b) {
-    AROW(0) c.m[0][3] = 0.0f;
-    AROW(1) c.m[1][3] = 0.0f;
-    AROW(2) c.m[2][3] = 0.0f;
-    AROW(3)
-    c.m[3][0] += b.m[3][0];
-    c.m[3][1] += b.m[3][1];
-    c.m[3][2] += b.m[3][2];
-    c.m[3][3] = 1.0f;
-}
-#undef AROW
-
-extern "C" void fn_800078E4(char* self) {
-    float pitchMin = 3.39e38f, pitchMax = 3.39e38f, yawMin = 3.39e38f, yawMax = 3.39e38f;
+extern "C" void fn_800078E4(Actor* self) {
     int head = 0xff, neck = 0xff;
-    Mtx44* base = 0;
+    M4* base = 0;
     int hTarget = -1, hBlend = -1, hSplit = -1;
-    float deg = lbl_80406F88;
-    switch (F(int, self, 0x1fc)) {
+    float pitchMin = 3.39e38f, pitchMax = 3.39e38f, yawMin = 3.39e38f, yawMax = 3.39e38f;
+    switch (self->type) {
     case 0x1e:
-        pitchMin = deg * -30.0f; pitchMax = deg * 60.0f; yawMin = deg * -60.0f; yawMax = pitchMax;
-        base = &lbl_803BEC54; head = lbl_80404D40; neck = lbl_80404D41;
-        hTarget = lbl_80404D44; hBlend = lbl_80404D48;
+        base = &lbl_803BEC54;
+        head = lbl_80404D40;
+        neck = lbl_80404D41;
+        hTarget = lbl_80404D44;
+        hBlend = lbl_80404D48;
+        pitchMin = lbl_80406F88 * -30.0f;
+        pitchMax = lbl_80406F88 * 60.0f;
+        yawMin = lbl_80406F88 * -60.0f;
+        yawMax = lbl_80406F88 * 60.0f;
         break;
     case 0x28:
-        pitchMin = deg * -30.0f; pitchMax = deg * 60.0f; yawMin = deg * -80.0f; yawMax = deg * 80.0f;
-        base = &lbl_803BEC94; head = lbl_80404D4C; neck = lbl_80404D4D;
-        hTarget = lbl_80404D50; hBlend = lbl_80404D54; hSplit = lbl_80404D58;
+        base = &lbl_803BEC94;
+        head = lbl_80404D4C;
+        neck = lbl_80404D4D;
+        hTarget = lbl_80404D50;
+        hBlend = lbl_80404D54;
+        hSplit = lbl_80404D58;
+        pitchMin = lbl_80406F88 * -30.0f;
+        pitchMax = lbl_80406F88 * 60.0f;
+        yawMin = lbl_80406F88 * -80.0f;
+        yawMax = lbl_80406F88 * 80.0f;
         break;
     case 0x1a:
-        pitchMin = deg * -30.0f; pitchMax = deg * 60.0f; yawMin = deg * -40.0f; yawMax = deg * 40.0f;
-        base = &lbl_803BECD4; head = lbl_80404D5C; neck = lbl_80404D5D;
-        hTarget = lbl_80404D60; hBlend = lbl_80404D64; hSplit = lbl_80404D68;
+        base = &lbl_803BECD4;
+        head = lbl_80404D5C;
+        neck = lbl_80404D5D;
+        hTarget = lbl_80404D60;
+        hBlend = lbl_80404D64;
+        hSplit = lbl_80404D68;
+        pitchMin = lbl_80406F88 * -30.0f;
+        pitchMax = lbl_80406F88 * 60.0f;
+        yawMin = lbl_80406F88 * -40.0f;
+        yawMax = lbl_80406F88 * 40.0f;
         break;
     case 0x14:
-        pitchMin = deg * -30.0f; pitchMax = deg * 15.0f; yawMin = deg * -40.0f; yawMax = deg * 40.0f;
-        base = &lbl_803BED14; head = lbl_80404D6C; neck = lbl_80404D6D;
-        hTarget = lbl_80404D70; hBlend = lbl_80404D74; hSplit = lbl_80404D78;
+        base = &lbl_803BED14;
+        head = lbl_80404D6C;
+        neck = lbl_80404D6D;
+        hTarget = lbl_80404D70;
+        hBlend = lbl_80404D74;
+        hSplit = lbl_80404D78;
+        pitchMin = lbl_80406F88 * -30.0f;
+        pitchMax = lbl_80406F88 * 15.0f;
+        yawMin = lbl_80406F88 * -40.0f;
+        yawMax = lbl_80406F88 * 40.0f;
         break;
     case 0x15:
-        pitchMin = deg * -15.0f; pitchMax = deg * 15.0f; yawMin = deg * -40.0f; yawMax = deg * 40.0f;
-        base = &lbl_803BED54; head = lbl_80404D7C; neck = lbl_80404D7D;
-        hTarget = lbl_80404D80; hBlend = lbl_80404D84; hSplit = lbl_80404D88;
+        base = &lbl_803BED54;
+        head = lbl_80404D7C;
+        neck = lbl_80404D7D;
+        hTarget = lbl_80404D80;
+        hBlend = lbl_80404D84;
+        hSplit = lbl_80404D88;
+        pitchMin = lbl_80406F88 * -15.0f;
+        pitchMax = lbl_80406F88 * 15.0f;
+        yawMin = lbl_80406F88 * -40.0f;
+        yawMax = lbl_80406F88 * 40.0f;
         break;
     case 0x1f:
-        pitchMin = deg * -30.0f; pitchMax = deg * 30.0f; yawMin = deg * -45.0f; yawMax = deg * 45.0f;
-        base = &lbl_803BED94; head = lbl_80404D8C; neck = lbl_80404D8D;
-        hTarget = lbl_80404D90; hBlend = lbl_80404D94;
+        base = &lbl_803BED94;
+        head = lbl_80404D8C;
+        neck = lbl_80404D8D;
+        hTarget = lbl_80404D90;
+        hBlend = lbl_80404D94;
+        pitchMin = lbl_80406F88 * -30.0f;
+        pitchMax = lbl_80406F88 * 30.0f;
+        yawMin = lbl_80406F88 * -45.0f;
+        yawMax = lbl_80406F88 * 45.0f;
         break;
     }
 
     Vec3f hp = fn_8023BF5C(self, head);
-    char* anim = F(char*, self, 0x80);
-    char* tgt = PORT_PTR(char, fn_802ABB90(anim, 3, hTarget));
+    Actor* tgt = PORT_PTR(Actor, fn_802ABB90(self->anim, 3, hTarget));
     if (!tgt) return;
-    Vec3f d = F(Vec3f, tgt, 0x34) - hp;
-    float yawT = Atan2(d.x, d.z);
-    float pitchT = Atan2(-d.y, fn_8018CF54(d.x * d.x + d.z * d.z));
-    float curYaw, curPitch;
-    Facing(self, neck, curYaw, curPitch);
-    float yaw = WrapPi(Sane(yawT - curYaw));
-    float pitch = WrapPi(Sane(pitchT - curPitch));
-    pitch = Min(Max(pitch, pitchMin), pitchMax);
-    yaw = Min(Max(yaw, yawMin), yawMax);
+    Vec3f d = tgt->Pos() - hp;
+    float yaw = Atan2(d.x, d.z);
+    float pitch = Atan2(-d.y, LenXZ(d));
+    M33 m;
+    m.Set(*fn_8023B9D0(self, neck));
+    m = m * self->Rot();
+    Vec3f f;
+    f = m.Fwd();
+    float curYaw = Atan2(f.x, f.z);
+    float curPitch = Atan2(-f.y, LenXZ(f));
+    yaw = Norm(yaw - curYaw);
+    pitch = Norm(pitch - curPitch);
+    pitch = Max(pitch, pitchMin);
+    pitch = Min(pitch, pitchMax);
+    yaw = Max(yaw, yawMin);
+    yaw = Min(yaw, yawMax);
 
-    int n = fn_802ABB90(F(char*, self, 0x80), 3, hBlend);
+    int n = fn_802ABB90(self->anim, 3, hBlend);
     if (hSplit != -1) {
-        if (n <= 1 && !(__builtin_fabsf(yaw - fn_802ABBCC(F(char*, self, 0x80), 3, hSplit)) <= lbl_80406F88 * 45.0f))
-            n = 4;
-        fn_802ABA90(F(char*, self, 0x80), 3, hSplit, yaw);
+        if (n <= 1 && !(__builtin_fabsf(yaw - fn_802ABBCC(self->anim, 3, hSplit)) <= lbl_80406F88 * 45.0f)) n = 4;
+        fn_802ABA90(self->anim, 3, hSplit, yaw);
     }
     if (n > 1) {
         // spread the turn over n frames, starting from where the head already points
-        float hy, hpch;
-        Facing(self, head, hy, hpch);
-        float a = WrapPi(Sane(hy - curYaw));
-        float b = WrapPi(Sane(hpch - curPitch));
-        yaw = a + WrapPi(Sane(yaw - a)) / (float)n;
-        pitch = b + WrapPi(Sane(pitch - b)) / (float)n;
-        fn_802ABA48(F(char*, self, 0x80), 3, hBlend, n - 1);
+        M33 h;
+        h.Set(*fn_8023B9D0(self, head));
+        h = h * self->Rot();
+        Vec3f g;
+        g = h.Fwd();
+        float hy = Atan2(g.x, g.z);
+        float hx = Atan2(-g.y, LenXZ(g));
+        hy = Norm(hy - curYaw);
+        hx = Norm(hx - curPitch);
+        yaw = hy + Norm(yaw - hy) / (float)n;
+        pitch = hx + Norm(pitch - hx) / (float)n;
+        fn_802ABA48(self->anim, 3, hBlend, n - 1);
     }
 
-    float sy = fn_8018D424(yaw), cy = fn_8018D25C(yaw);
-    Mtx44 rz;
-    rz.m[0][0] = cy;
-    rz.m[0][1] = sy;
-    rz.m[0][2] = 0.0f;
-    rz.m[0][3] = 0.0f;
-    rz.m[1][0] = -sy;
-    rz.m[1][1] = cy;
-    rz.m[1][2] = 0.0f;
-    rz.m[1][3] = 0.0f;
-    rz.m[2][0] = 0.0f;
-    rz.m[2][1] = 0.0f;
-    rz.m[2][2] = 1.0f;
-    rz.m[2][3] = 0.0f;
-    rz.m[3][0] = 0.0f;
-    rz.m[3][1] = 0.0f;
-    rz.m[3][2] = 0.0f;
-    rz.m[3][3] = 1.0f;   // element stores: a brace initialiser made g++ emit a memset the original does not have
-    float sp = fn_8018D424(pitch), cp = fn_8018D25C(pitch);
-    Mtx44 rx;
-    rx.m[0][0] = 1.0f;
-    rx.m[0][1] = 0.0f;
-    rx.m[0][2] = 0.0f;
-    rx.m[0][3] = 0.0f;
-    rx.m[1][0] = 0.0f;
-    rx.m[1][1] = cp;
-    rx.m[1][2] = sp;
-    rx.m[1][3] = 0.0f;
-    rx.m[2][0] = 0.0f;
-    rx.m[2][1] = -sp;
-    rx.m[2][2] = cp;
-    rx.m[2][3] = 0.0f;
-    rx.m[3][0] = 0.0f;
-    rx.m[3][1] = 0.0f;
-    rx.m[3][2] = 0.0f;
-    rx.m[3][3] = 1.0f;
-    Mtx44 t;
-    Affine(t, rz, rx);
-    fn_8000FBA0(&rz, &t);
-    void* node = fn_8023B9D0(self, head);
-    Mtx44 out;
-    Affine(t, rz, *base);
-    fn_8000FBA0(&out, &t);
+    PORT_TEMP0(M4, r);
+    r.SetRotZ(yaw);
+    {
+        PORT_TEMP0(M4, x);
+        M4* rx = &x;
+        rx->SetRotX(pitch);
+        r.Mul(r, *rx);
+    }
+    M4* node = fn_8023B9D0(self, head);
+    PORT_TEMP0(M4, out);
+    out.Mul(r, *base);
     fn_802AEC24(node, &out);
 }
 // ppcdiff-run: PPC_POKE=a1+0x1fc=0x1e,0x80404d44=3,0x80404d48=4,0x80404d50=5,0x80404d54=6,0x80404d58=7,0x80404d60=8,0x80404d64=9,0x80404d68=10,0x80404d70=11,0x80404d74=12,0x80404d78=13,0x80404d80=14,0x80404d84=15,0x80404d88=16 PPC_RETSEQ=fn_802ABB90=0x92600000/0 PPC_RETF=fn_802ABBCC=100

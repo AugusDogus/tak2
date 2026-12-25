@@ -148,395 +148,582 @@
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=4,a2=0x92400000,a3=0x92400010,a4=0x0,a5=0x92400030,a6=0x20000,a7=0x92100000,a8=-1 PPC_RET=fn_8028D3C4=0x92200000,fn_802FC184=3,fn_802DD678=1,fn_80293114=0,fn_80292544=5 PPC_RETFSEQ=fn_8029243C=1.5/1.5/0.3/-0.2/-2.5/1.5/-0.2/-5/2/0/5/1.5/1.5/0/1.5/1.5/-3/1.5/1.5/1.5/-2.5/1.5/-0.2/-0.2/0.3/0.3/-3/1.5/4/5/5/0.3/5/-2.5/-0.2/-3/-1/-0.2/2/2 PPC_POKE=0x92100020=0xbf8eca32,0x92100024=0x3f1d305f,0x92100028=0xc0223303,0x9210002c=0x1234,0x92100054=0x20920201,0x9210000c=0x50005,0x92100004=0x30200c8,0x92100008=0x81c07f00,0x92100010=0x3e807d0,0x92100014=0x9000010,0x92100018=0x1f4,0x9210001c=0x9000000,0x92100030=0x3d928a3b,0x92100034=0x0,0x92100038=0x00000000,0x9210003c=0xbfc2b3dd,0x92100040=0xbf9f1aa3,0x92100044=0x0,0x92100048=0x3f800000,0x9210004c=0x00000000,0x92100050=0xbf800000,0x92100078=0x1000000,0x9210009c=0x0,0x921000c0=0x3000000,0x921000e4=0x1000000,0x92100108=0x0,0x9210012c=0x3000000,0x92100058=0x3d42b510,0x9210007c=0x3eb330a1,0x921000a0=0x3f31dc18,0x921000c4=0x3f314848,0x921000e8=0x3d7b3feb,0x9210010c=0x3e8e3109,0x92100148=0xffff1481,0x9210014c=0xff000500,0x92100150=0x7000000,0x92200000=0x12340000,0x92200004=0x0,0x9220000c=0x92100000,0x92400000=0x3efcc047,0x92400004=0xbeff0bde,0x92400008=0x3d1f83dc,0x92400010=0xbea13e72,0x92400014=0xbf7eb852,0x92400018=0x3c1a49b4,0x92400020=0x3f97ce5f,0x92400030=0xbdab4ae8,0x92400034=0xbede7937,0x92400038=0xbf1b78d4,0x92400040=0xbf7430dc,0x92400044=0x3e624b28,0x92400048=0xbe2aceae,0x9240004c=0x3e6bab1e,0x92400050=0xbf013a6c,0x92400054=0x3e9ba3d3,0x92400058=0xbf6c6062,0x9240005c=0xbf190a2d,0x92400060=0x3f7b5c9b,0x92400064=0xbe939005,0x92400068=0x3e870f52,0x9240006c=0x3f168606,0x92400070=0x3f5b93d1,0x92400074=0xbefb8eb6,0x92400078=0x3e09caca,0x9240007c=0x3c6f0f7c,0x92300000=0x0,0x92300004=0x3f31b8ea,0x92300008=0xbe21731b,0x9230000c=0x3f1788b3,0x92300010=0xc1a00000,0x92300014=0x3f2381db,0x92300018=0xbe89fa3d,0x9230001c=0x3f6ffb2f,0x92300020=0x3f000000,0x803d5ff8=0xbf672e80,0x803d5ffc=0xbf24e8a7,0x803d6000=0x3eba7ef0,0x803d6004=0x00000000,0x803d6008=0xbf700692,0x803d600c=0x3e2e0c83,0x803d6010=0x3f49735a,0x803d6014=0x00000000,0x803d6018=0x3ea684c9,0x803d601c=0xbf56f78b,0x803d6020=0x3ea01690,0x803d6024=0x00000000,0x803d6028=0xbd831450,0x803d602c=0x3f7a2706,0x803d6030=0x3f73c429,0x803d6034=0x3f800000,0x803d66e4=0x92500000,0x92500334=0x0,0x8040601c=0x0,0x7ff00008=0x92400040,0x7ff0000c=0x55,0x7ff00010=0x92300000,0x7ff00014=0x0,0x7ff00018=0x66
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=4,a2=0x0,a3=0x0,a4=0x0,a5=0x0,a6=0x2000000,a7=0x92100000,a8=5 PPC_RET=fn_8028D3C4=0x92200000,fn_802FC184=-1,fn_802DD678=1,fn_80293114=0,fn_80292544=5 PPC_RETFSEQ=fn_8029243C=1.5/-2.5/-0.2/5/5/1.5/0.3/4/-5/-0.2/-0.2/0.3/-1/0/-2.5/4/-5/-5/0.3/1.5/0.3/-1/-5/-2.5/-1/0.3/1.5/4/-0.2/-2.5/-0.2/4/4/-0.2/-0.2/1.5/0.3/2/0/5 PPC_POKE=0x92100020=0xbfb9a9bf,0x92100024=0xbe84b3e3,0x92100028=0x400217bd,0x9210002c=0x641234,0x92100054=0x24100020,0x9210000c=0x50005,0x92100004=0x208c8,0x92100008=0x7f407f00,0x92100010=0x0,0x92100014=0x9070004,0x92100018=0x0,0x9210001c=0x9000000,0x92100030=0x40175bc2,0x92100034=0x5000000,0x92100038=0x00000000,0x9210003c=0x00000000,0x92100040=0x00000000,0x92100044=0x0,0x92100048=0x00000000,0x9210004c=0x3f800000,0x92100050=0x3f800000,0x92100078=0x1000000,0x9210009c=0x3000000,0x921000c0=0x0,0x921000e4=0x3000000,0x92100108=0x1000000,0x9210012c=0x3000000,0x92100058=0x3f0b0f31,0x9210007c=0x3e00b82b,0x921000a0=0x3f57b61e,0x921000c4=0x3de50fe7,0x921000e8=0x3dbd9d26,0x9210010c=0x3e1b49d5,0x92100148=0x30000,0x9210014c=0x0,0x92100150=0x0,0x92200000=0x12340000,0x92200004=0x0,0x9220000c=0x92100000,0x92400000=0x3f1a2d8b,0x92400004=0xbf455900,0x92400008=0xbefba085,0x92400010=0x3e1e7654,0x92400014=0x3f000000,0x92400018=0xbe982e37,0x92400020=0x3fdcc50e,0x92400030=0x3f456c13,0x92400034=0x3f411b97,0x92400038=0xbf1eb9a6,0x92400040=0xbf295469,0x92400044=0xbb8ddb4c,0x92400048=0xbd661233,0x9240004c=0x3f7e6841,0x92400050=0xbe23402a,0x92400054=0x3f5c0e0c,0x92400058=0xbf0df931,0x9240005c=0xbf28366e,0x92400060=0xbf74f0b3,0x92400064=0x3f6afd4d,0x92400068=0x3f356e1b,0x9240006c=0x3f219f4c,0x92400070=0xbf06d3b4,0x92400074=0xbef421e5,0x92400078=0xbf551dae,0x9240007c=0xbe64a98c,0x92300000=0x0,0x92300004=0x3ea257b6,0x92300008=0x3f63403b,0x9230000c=0x3f7a164c,0x92300010=0xc1a00000,0x92300014=0xbd93fd71,0x92300018=0xbe907cf1,0x9230001c=0xbf23e3bb,0x92300020=0x41a00000,0x803d5ff8=0x3f3771e2,0x803d5ffc=0x3f17f572,0x803d6000=0x3e727caa,0x803d6004=0x00000000,0x803d6008=0x3eb3833a,0x803d600c=0xbf6389f5,0x803d6010=0xbf7a48bc,0x803d6014=0x00000000,0x803d6018=0xbe854146,0x803d601c=0x3e3f6fc1,0x803d6020=0x3e8fbc20,0x803d6024=0x00000000,0x803d6028=0xbf09bce4,0x803d602c=0x3dcca983,0x803d6030=0xbf00c3bc,0x803d6034=0x3f800000,0x803d66e4=0x92500000,0x92500334=0x40,0x8040601c=0x0,0x7ff00008=0x92400040,0x7ff0000c=0x55,0x7ff00010=0x92300000,0x7ff00014=0x0,0x7ff00018=0x66
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=4,a2=0x92400000,a3=0x92400010,a4=0x0,a5=0x0,a6=0x2020000,a7=0x92100000,a8=2 PPC_RET=fn_8028D3C4=0x92200000,fn_802FC184=-1,fn_802DD678=1,fn_80293114=0x30000,fn_80292544=5 PPC_RETFSEQ=fn_8029243C=-1/-0.2/5/-3/-5/0/-5/0/2/-2.5/0.3/4/-5/2/-3/-2.5/1.5/5/5/1.5/-5/5/1.5/-0.2/-0.2/-1/-1/5/1.5/1.5/2/-3/2/-2.5/0.3/4/-1/-5/0/-3 PPC_POKE=0x92100020=0x3e7e3fea,0x92100024=0x3faf323f,0x92100028=0xbfa7f568,0x9210002c=0xbb81234,0x92100054=0x400205,0x9210000c=0x70005,0x92100004=0x10000c8,0x92100008=0x7f400000,0x92100010=0x7d0,0x92100014=0x9000014,0x92100018=0x1f4,0x9210001c=0x0,0x92100030=0x3ef26d6b,0x92100034=0x280000,0x92100038=0x00000000,0x9210003c=0x3fbd419b,0x92100040=0x00000000,0x92100044=0x4000000,0x92100048=0x3f800000,0x9210004c=0x00000000,0x92100050=0xbf800000,0x92100078=0x0,0x9210009c=0x3000000,0x921000c0=0x1000000,0x921000e4=0x1000000,0x92100108=0x1000000,0x9210012c=0x1000000,0x92100058=0x3eb243c5,0x9210007c=0x3f73ae4f,0x921000a0=0x3f2951e6,0x921000c4=0x3f26565d,0x921000e8=0x3d928863,0x9210010c=0x3f50788f,0x92100148=0xffff1400,0x9210014c=0x500,0x92100150=0x7000000,0x92200000=0x12340000,0x92200004=0x0,0x9220000c=0x92100000,0x92400000=0x3e69d9d8,0x92400004=0x3f3782a1,0x92400008=0x3e6dbc87,0x92400010=0xbcb654ae,0x92400014=0x00000000,0x92400018=0x3ee9dbb1,0x92400020=0x3fd6afca,0x92400030=0x3e7c48c4,0x92400034=0x3dc6b66e,0x92400038=0xbf124084,0x92400040=0xbf00c03d,0x92400044=0xbe8be700,0x92400048=0x3f6765df,0x9240004c=0x3ee2f970,0x92400050=0x3ecf42e8,0x92400054=0xbf5e1ac5,0x92400058=0x3ef35339,0x9240005c=0x3f17ccfc,0x92400060=0x3f22c8f0,0x92400064=0x3f354be6,0x92400068=0xbf34910f,0x9240006c=0x3f48d5c4,0x92400070=0x3f4cf8c8,0x92400074=0xbe5097e5,0x92400078=0xbf57a852,0x9240007c=0x3f10340f,0x92300000=0x0,0x92300004=0x3d59e509,0x92300008=0x3f6940e3,0x9230000c=0xbf12c9cb,0x92300010=0x41a00000,0x92300014=0xbddcf511,0x92300018=0x3e66a80d,0x9230001c=0xbe4f51a1,0x92300020=0x41a00000,0x803d5ff8=0x3e2b3707,0x803d5ffc=0xbd9602e2,0x803d6000=0x3eefa77a,0x803d6004=0x00000000,0x803d6008=0x3f21487f,0x803d600c=0xbed0983c,0x803d6010=0x3da30b37,0x803d6014=0x00000000,0x803d6018=0x3f10a894,0x803d601c=0xbe8c7d08,0x803d6020=0xbeef7113,0x803d6024=0x00000000,0x803d6028=0x3f441bda,0x803d602c=0xbf7ea396,0x803d6030=0x3e586d95,0x803d6034=0x3f800000,0x803d66e4=0x92500000,0x92500334=0x0,0x8040601c=0x1,0x7ff00008=0x0,0x7ff0000c=0x55,0x7ff00010=0x92300000,0x7ff00014=0x7,0x7ff00018=0x66
-// fn_8028E9B0: spawn one particle of emitter template T. Position = T+0x20 (+ *off) jittered by the template spread, optionally laid
-// on a cone around `up`; culled by the clip planes; optionally snapped to the ground (T+0x17 & 0x10). A particle is taken from
-// fn_8028D3C4(type) and its fields are set from the template, most through fn_8029243C(variance byte, base) (randomised value);
-// velocity = direction (up, or the template's signed byte direction, optionally spread in a cone) * speed (*speedp or T+0x30),
-// optionally rotated by mtx and by the camera; spin, angular velocity, ground distance (T+0x17 & 4), then an attached emitter
-// (T+0x148, fn_80293114). Returns the particle's handle (p+0) or 0.
+// Spawn one particle of emitter template t and return its handle, or 0. The position is the template's, plus *off and a random
+// spread (flattened onto the plane of `up` with 0x20000), culled by the planes and optionally snapped to the ground. Most fields
+// are randomised by fn_8029243C(variance, base). `link` / `m` are external force records that replace the kill radius.
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
-#define F(T, p, off) PORT_F(T, p, off)
+struct Particle;
+struct M4;
+struct Key { F32 value; char pad[0x1c]; U8 kind; char pad2[3]; };
+struct Template {
+    S32 id;
+    U8 fpsLo, fpsHi;
+    U8 life, lifeVar;
+    S8 dir[3];
+    char padb;
+    U16 frame0, frame1;
+    U16 width, height;
+    U8 widthVar, heightVar;
+    U8 heightKey;
+    U8 collide;
+    char pad18[2];
+    U16 radius;
+    U8 radiusVar;
+    char pad1d[3];
+    Vec3f pos;
+    U16 spread;
+    char pad2e[2];
+    F32 speed;
+    U8 speedVar;
+    U8 cone, coneVar;
+    char pad37;
+    Vec3f spin;
+    U8 spinVar;
+    char pad45[3];
+    F32 f48, f4c, f50;
+    U32 flags;
+    Key keys[6];
+    char pad130[0x148 - 0x130];
+    U16 child;
+    U8 b14a;
+    S8 b14b;
+    S16 s14c;
+    U8 v14e, v14f, v150;
+};
+struct Particle {
+    U32 id;
+    U32 flags;
+    S32 type;
+    GP(Template) tmpl;
+    Vec3f pos;
+    Vec3f vel;
+    F32 life, invLife;
+    F32 f30;
+    F32 speed;
+    Vec3f rot;
+    Vec3f spin;
+    F32 f50, f54, f58, f5c;
+    S32 f60;
+    Vec3f dir;
+    F32 radius;                 // or the address of a force record (S32), see SetLink
+    Vec3f f74;
+    F32 f80;
+    F32 f84, f88, f8c, f90;
+    F32 f94, f98, f9c, fa0;
+    U8 color[4];
+    U16 frame;
+    U8 faa;
+    char padab;
+    F32 fac, fb0;
+    U32 child;                  // emitter handle, index in the high half
+    S32 fb8;
+};
+struct Emitter {
+    U32 id;
+    U32 flags;
+    char pad8[8];
+    GP(M4) mtx;
+    F32 own[16];
+    char pad54[0xf4 - 0x54];
+    GP(Particle) owner;
+    char padf8[0x110 - 0xf8];
+};
+struct Plane { Vec3f n; F32 d; };
+struct Planes { S32 n; Plane p[1]; };
+struct Seg { Vec3f a, b; };
+struct Hit { Vec3f pos; };
 extern "C" {
-extern F32 lbl_80383B08[], lbl_80383B0C[], lbl_80383B10[], lbl_80383B14[], lbl_80383B18[], lbl_80383B28[], lbl_80383B2C[];
-extern F32 lbl_80383B30[], lbl_80383B34[], lbl_80383B38[], lbl_80383B3C[], lbl_80383B40[], lbl_80383B44[], lbl_80383B48[];
-extern F32 lbl_80383B4C[], lbl_80383B50[], lbl_80383B54[], lbl_80383B58[];
-extern F32 lbl_80406F6C, lbl_80406F70;
-extern F32 lbl_803D5774[];   // static direction (1, 0, 0), set once
-extern S32 lbl_8040601C;     // its guard
-extern F32 lbl_803D5FF8[];   // camera matrix
-extern F32 lbl_803D6148[];   // world up / offset vector
-extern char* lbl_803D66E4;   // emitter table
+extern const F32 lbl_80406F6C;        // 2 pi
+extern F32 lbl_80406F70;        // degrees to radians
+extern Vec3f lbl_803D5774;      // static forward axis (1, 0, 0)
+extern S32 lbl_8040601C;        // its guard
+extern M4 lbl_803D5FF8;         // camera matrix
+extern Vec3f lbl_803D6148;      // world up
+extern GP(Emitter) lbl_803D66E4[];
 extern S32 lbl_804060DC, lbl_80405948;
-extern char lbl_80406058[];  // random state
+extern S32 lbl_80406058;        // random state
 float fn_8029243C(int var, float base);
 int fn_80292544(int a, int b);
-void fn_8029264C(char* p, float f);
-char* fn_8028D3C4(int type);
-int fn_801CDEFC(char* st, int lo, int hi);
-float fn_801CDF9C(char* st, float range);
-float fn_8018D424(float);   // sinf
-float fn_8018D25C(float);   // cosf
-void fn_8000FBA0(float* dst, float* src);   // in a2=16
-int fn_802FC184(int world, float* seg, float* out, int a);   // in a2=6 out a3=3
-int fn_802DD678(int world, float* seg, float* out, int a);   // in a2=6 out a3=3
-void memset(void* d, int c, int n);
-unsigned fn_80293114(int type, int id, F32* pos, F32* vel, F32* vel2, int on, F32* up, int novel, int z, int bit);   // in a3=3
+int fn_8029264C(Particle* p, float f);
+Particle* fn_8028D3C4(int type);
+int fn_801CDEFC(S32* st, int lo, int hi);
+float fn_801CDF9C(S32* st, float range);
+float fn_8018D424(float);       // sinf
+float fn_8018D25C(float);       // cosf
+M4* fn_8000FBA0(M4*, const M4*);   // in a2=16  (out-of-line copy of operator=)
+int fn_802FC184(int world, Seg* s, Hit* h, int a);   // in a2=6 out a3=3
+int fn_802DD678(int world, Seg* s, Hit* h, int a);   // in a2=6 out a3=3
+void* memset(void*, int, unsigned long);
+unsigned fn_80293114(int type, int id, Vec3f* pos, Vec3f* vel, Vec3f* dir, int on, Vec3f* up, int a, int b, int bit);   // in a3=3
 }
-#define K0 lbl_80383B0C[0]
-#define K1 lbl_80383B18[0]
-
-struct M44 { F32 m[16]; };
-static inline void Ident(M44& r) { for (int i = 0; i < 16; i++) r.m[i] = K0; r.m[0] = r.m[5] = r.m[10] = r.m[15] = K1; }
-static inline void Mul(M44& r, const M44& a, const M44& b) {
-    for (int i = 0; i < 4; i++) {
-        for (int j = 0; j < 3; j++)
-            r.m[i * 4 + j] = a.m[i * 4 + 1] * b.m[4 + j] + a.m[i * 4] * b.m[j] + a.m[i * 4 + 2] * b.m[8 + j];
-        r.m[i * 4 + 3] = K0;
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
     }
-    for (int j = 0; j < 3; j++) r.m[12 + j] = r.m[12 + j] + b.m[12 + j];
-    r.m[15] = K1;
-}
-// row vector times the affine matrix (with translation)
-static inline Vec3f XForm(const float* m, const Vec3f& v) {
-    return Vec3f(v.z * m[8] + (v.x * m[0] + v.y * m[4]) + m[12], v.z * m[9] + (v.x * m[1] + v.y * m[5]) + m[13],
-                 v.z * m[10] + (v.x * m[2] + v.y * m[6]) + m[14]);
-}
-static inline Vec3f Rot(const F32* m, const Vec3f& v) {
-    return Vec3f(v.z * m[8] + (v.x * m[0] + v.y * m[4]), v.z * m[9] + (v.x * m[1] + v.y * m[5]), v.z * m[10] + (v.x * m[2] + v.y * m[6]));
-}
-static inline float Sum3(const Vec3f& v) { return v.Ref().Sum(); }
-static inline Vec3f LdV(char* p, int off) { return Vec3f(F(F32, p, off), F(F32, p, off + 4), F(F32, p, off + 8)); }
-static inline void StV(char* p, int off, const Vec3f& v) { F(F32, p, off) = v.x; F(F32, p, off + 4) = v.y; F(F32, p, off + 8) = v.z; }
-static inline void CpV(char* d, int doff, const F32* s) { F(S32, d, doff) = ((S32*)s)[0]; F(S32, d, doff + 4) = ((S32*)s)[1]; F(S32, d, doff + 8) = ((S32*)s)[2]; }
-static inline float U8F(char* t, int off) { return (float)F(U8, t, off); }
-static inline float U16F(char* t, int off) { return (float)F(U16, t, off); }
-static inline U32& X4(char* p) { return F(U32, p, 4); }
-// colour channel from the curve record c (kind byte at +ko, value at +vo): 255 * value * scale
-static inline int ChanOn(char* c, int ko, char* p) { return F(U8, c, ko) == 3 || F(F32, p, 0x28) == K0; }
-static inline U8 Chan(char* c, int vo, float s) { return (U8)(int)(s * (F(F32, c, vo) * lbl_80383B30[0])); }
-// wrap an angle into (-1.5 pi, 0.5 pi] the way the original's loops do
-static inline void WrapRot(char* p, int off) {
-    float pi2 = lbl_80406F6C;
-    float lo = -pi2 * lbl_80383B44[0];
-    float a = F(F32, p, off);
-    if (!OGe(a, lo)) {
-        do { a = F(F32, p, off) + pi2; F(F32, p, off) = a; } while (OLt(a, lo));
-        return;
+    void SetIdentity()
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
     }
-    float hi = pi2 * lbl_80383B48[0];
-    if (OLe(a, hi)) return;
-    do { a = a - pi2; } while (OGt(a, hi));
-    F(F32, p, off) = a;
-}
-// ground probe along the segment s (two points): returns 1 and the hit point in *hit
-static inline int Ground(float* seg, float* hit) {
-    if (fn_802FC184(lbl_804060DC, seg, hit, 0) != -1) return 1;
-    return 0;
-}
+    void SetRotX(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = roty(a) * *this
+    void PreRotY(float a)
+    {
+        PORT_TEMP0(M4, ts);
+        M4& s = ts;
+        s.SetRotY(a);
+        Mul(s, *this);
+    }
+    Vec3f Transform(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
+                     v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
+                     v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
+    }
+    Vec3f Rotate(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0],
+                     v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1],
+                     v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2]);
+    }
+    void SetAxes(const Vec3f& x, const Vec3f& y, const Vec3f& z)
+    {
+        m[0][0] = x.x; m[0][1] = x.y; m[0][2] = x.z;
+        m[1][0] = y.x; m[1][1] = y.y; m[1][2] = y.z;
+        m[2][0] = z.x; m[2][1] = z.y; m[2][2] = z.z;
+    }
+};
 
-extern "C" unsigned fn_8028E9B0(int type, F32* off, F32* up, F32* speedp, F32* addv, int flags, char* T, int bit, float f1, float f2,
-                                float f3, float f4, float f5, F32* mtx, int j, S32* planes, int r18, int m) {
-    Vec3f pos = LdV(T, 0x20);
-    if (off) pos = pos + Vec3f(off[0], off[1], off[2]);
-    if (F(U16, T, 0x2c)) {
-        float s = U16F(T, 0x2c) * lbl_80383B08[0];
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
+{
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+}
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
+static inline void SetRows(Mtx33& m, const Vec3f& x, const Vec3f& y, const Vec3f& z)
+{
+    m.m[0] = x.x; m.m[1] = x.y; m.m[2] = x.z;
+    m.m[3] = y.x; m.m[4] = y.y; m.m[5] = y.z;
+    m.m[6] = z.x; m.m[7] = z.y; m.m[8] = z.z;
+}
+static inline float Min(float a, float b) { if (!(a >= b)) return a; return b; }
+static inline U8 Color(float v, float s) { float c = v * 255.0f; return (U8)(int)(s * c); }
+static inline void Norm(Vec3f& d) { float l = d.Length(); d *= 1.0f / l; }
+static inline float LenSqXZ(const Vec3f& v) { return v.x * v.x + v.z * v.z; }
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline Vec3f RotateTo(Vec3f& d, const Vec3f& v, const M4& A)
+{
+    d.Set(v.x * A.m[0][0] + v.y * A.m[1][0] + v.z * A.m[2][0],
+          v.x * A.m[0][1] + v.y * A.m[1][1] + v.z * A.m[2][1],
+          v.x * A.m[0][2] + v.y * A.m[1][2] + v.z * A.m[2][2]);
+    return d;
+}
+static inline void SetLink(Particle* p, int v) { PORT_F(S32, &p->radius, 0) = v; }
+static inline void SetX(Vec3f& v, float x) { v.x = x; }
+static inline void SetZ(Vec3f& v, float z) { v.z = z; }
+
+extern "C" unsigned fn_8028E9B0(int type, Vec3f* off, Vec3f* up, F32* speedp, Vec3f* addv, unsigned flags, float f1, float f2, float f3,
+                                float f4, float f5, Template* t, int bit, M4* mtx, int j, Planes* planes, int link, int m)
+{
+    Vec3f pos = t->pos;
+    if (off) pos += *off;
+    if (t->spread) {
+        float s = (float)t->spread * (10.0f / 65535.0f);
         Vec3f d;
-        d.x = fn_8029243C(0xff, s);
-        d.z = fn_8029243C(0xff, s);
-        if (F(U32, T, 0x54) & 0x20000) {
-            d.y = K0;
-            if (up && !OGe(up[1], lbl_80383B10[0]) && !OLe(up[1], lbl_80383B14[0])) {
-                float uy = up[1];
-                Vec3f t(K0 - up[0] * uy, K1 - uy * uy, K0 - up[2] * uy);
-                Vec3f sq = t * t;
-                float inv = K1 / fn_8018CF54(Sum3(sq));
-                t = Vec3f(t.x * inv, t.y * inv, t.z * inv);
-                Vec3f b(t.y * up[2] - up[1] * t.z, up[0] * t.z - t.x * up[2], t.x * up[1] - up[0] * t.y);
-                d = Vec3f(d.z * b.x + (d.x * t.x + d.y * up[0]), d.z * b.y + (d.x * t.y + d.y * up[1]), d.z * b.z + (d.x * t.z + d.y * up[2]));
+        d.x = fn_8029243C(255, s);
+        d.z = fn_8029243C(255, s);
+        if (t->flags & 0x20000) {
+            SetY(d, 0.0f);
+            if (up && up->y < 0.99f && up->y > -0.99f) {
+                Vec3f a, b;
+                a = Vec3f(0.0f, 1.0f, 0.0f) - *up * up->y;
+                Norm(a);
+                b = Cross(a, *up);
+                Mtx33 r;
+                SetRows(r, a, *up, b);
+                d = d * r;
             }
         } else {
-            d.y = fn_8029243C(0xff, s);
+            d.y = fn_8029243C(255, s);
         }
-        pos = pos + d;
+        pos += d;
     }
-    if (planes && 0 < planes[0]) {
-        int n = planes[0];
-        for (int i = 0; i < n; i++) {
-            const F32* pl = (const F32*)(planes + 1 + i * 4);
-            Vec3f pr(pos.x * pl[0], pos.y * pl[1], pos.z * pl[2]);
-            if (OGt(Sum3(pr) + pl[3], K0)) return 0;
+    if (planes) {
+        for (int i = 0; i < planes->n; i++) {
+            const Plane& p = planes->p[i];
+            if ((pos * p.n).Ref().Sum() + p.d > 0.0f) return 0;
         }
     }
-    if (F(U8, T, 0x17) & 0x10) {
-        float seg[6] = { pos.x, pos.y, pos.z, pos.x, pos.y, pos.z };
-        seg[1] = seg[1] - K1;
-        seg[4] = seg[4] + K1;
-        float hit[3];
-        if (fn_802FC184(lbl_804060DC, seg, hit, 0) != -1) {
-            pos.y = hit[1];
+    if (t->collide & 0x10) {
+        PORT_TEMP0(Seg, s);
+        PORT_TEMP0(Hit, h);
+        s.a = pos;
+        s.a.y -= 1.0f;
+        s.b = pos;
+        s.b.y += 1.0f;
+        if (fn_802FC184(lbl_804060DC, &s, &h, 0) != -1) {
+            SetY(pos, h.pos.y);
         } else {
-            float hit2[3];
-            if (!fn_802DD678(lbl_80405948, seg, hit2, 0)) return 0;
-            pos.y = hit2[1];
+            PORT_TEMP0(Hit, h2);
+            if (!fn_802DD678(lbl_80405948, &s, &h2, 0)) return 0;
+            SetY(pos, h2.pos.y);
         }
     }
-    char* p = fn_8028D3C4(type);
+    Particle* p = fn_8028D3C4(type);
     if (!p) return 0;
-    unsigned fl = (unsigned)flags | 0x80000;
-    F(S32, p, 8) = type;
-    X4(p) = fl;
-    if (bit != -1) X4(p) = fl | (0x1000 << bit);
-    F(char*, p, 0xc) = T;
-    F(S32, p, 0xb8) = 0;
-    F(U8, p, 0xaa) = 1;
-    F(U16, p, 0xa8) = F(U16, T, 0xc);
-    X4(p) = X4(p) | 0x200;
-    if (F(U16, T, 0xc) == F(U16, T, 0xe)) {
-        X4(p) = X4(p) & ~0x200u;
-    } else if (F(U32, T, 0x54) & 0x80) {
-        F(U16, p, 0xa8) = (U16)fn_801CDEFC(lbl_80406058, F(U16, T, 0xc), F(U16, T, 0xe));
+    p->type = type;
+    p->flags = flags | 0x80000;
+    if (bit != -1) p->flags |= 0x1000 << bit;
+    p->tmpl = t;
+    p->fb8 = 0;
+    p->frame = t->frame0;
+    p->faa = 1;
+    p->flags |= 0x200;
+    if (t->frame0 == t->frame1) {
+        p->flags &= ~0x200;
+    } else if (t->flags & 0x80) {
+        p->frame = fn_801CDEFC(&lbl_80406058, t->frame0, t->frame1);
     }
-    if (F(U8, T, 4) == 0) {
-        X4(p) = X4(p) & ~0x200u;
+    if (t->fpsLo == 0) {
+        p->flags &= ~0x200;
     } else {
-        int v = fn_80292544(F(U8, T, 4), F(U8, T, 5));
-        float r = K1 / (float)v;
-        F(F32, p, 0xac) = r;
-        F(F32, p, 0xb0) = r;
+        p->fac = p->fb0 = 1.0f / (float)fn_80292544(t->fpsLo, t->fpsHi);
     }
-    F(F32, p, 0x30) = f5;
-    F(F32, p, 0x28) = U8F(T, 6) * lbl_80383B28[0];
-    float life = fn_8029243C(F(U8, T, 7), F(F32, p, 0x28));
-    F(F32, p, 0x28) = life;
-    F(F32, p, 0x2c) = K1 / life;
-    F(F32, p, 0x70) = U16F(T, 0x1a) * lbl_80383B2C[0];
-    float g = fn_8029243C(F(U8, T, 0x1c), F(F32, p, 0x70));
-    g = g * g;
-    F(F32, p, 0x70) = g;
-    if (g != K0) X4(p) = ((X4(p) | 0x40000) & ~0x20000u) & ~0x1000000u;
-    if (r18) {
-        F(S32, p, 0x70) = r18;
-        F(F32, p, 0x80) = K0;
-        F(F32, p, 0x74) = K0;
-        X4(p) = (X4(p) | 0x1010000) & ~0x60000u;
-        F(F32, p, 0x7c) = K0;
-        F(F32, p, 0x78) = K0;
-        if (F(U16, T, 0x2c)) {
-            float s = U16F(T, 0x2c) * lbl_80383B08[0];
-            F(F32, p, 0x74) = fn_8029243C(0xff, s);
-            F(F32, p, 0x7c) = fn_8029243C(0xff, s);
-            if (!(F(U32, T, 0x54) & 0x20000)) F(F32, p, 0x78) = fn_8029243C(0xff, s);
+    p->f30 = f5;
+    p->life = (float)t->life * (30.0f / 255.0f);
+    p->life = fn_8029243C(t->lifeVar, p->life);
+    p->invLife = 1.0f / p->life;
+    p->radius = (float)t->radius * (500.0f / 65535.0f);
+    p->radius = fn_8029243C(t->radiusVar, p->radius);
+    p->radius *= p->radius;
+    if (p->radius != 0.0f) {
+        p->flags |= 0x40000;
+        p->flags &= ~0x20000;
+        p->flags &= ~0x1000000;
+    }
+    if (link) {
+        SetLink(p, link);
+        p->f80 = 0.0f;
+        p->flags |= 0x10000;
+        p->flags |= 0x1000000;
+        p->flags &= ~0x20000;
+        p->flags &= ~0x40000;
+        Vec3f& o = p->f74;
+        Zero(o);
+        if (t->spread) {
+            float s = (float)t->spread * (10.0f / 65535.0f);
+            o.x = fn_8029243C(255, s);
+            o.z = fn_8029243C(255, s);
+            if (!(t->flags & 0x20000)) o.y = fn_8029243C(255, s);
         }
     }
-    if (X4(p) & 0x20000) {
-        F(S32, p, 0x70) = m;
-        X4(p) = (X4(p) & ~0x40000u) & ~0x1000000u;
+    if (p->flags & 0x20000) {
+        SetLink(p, m);
+        p->flags &= ~0x40000;
+        p->flags &= ~0x1000000;
     }
-    F(F32, p, 0x50) = f1;
-    F(F32, p, 0x5c) = f4;
-    unsigned x4 = X4(p) | 0x78;
-    X4(p) = x4;
-    char* q = F(char*, p, 0xc) + 0x58;
-    if (F(U32, T, 0x54) & 0x4000000) {
-        if (ChanOn(q, 0x68, p)) { X4(p) = x4 & ~0x8u; F(U8, p, 0xa4) = Chan(q, 0x48, f4); }
-        if (ChanOn(q, 0x8c, p)) { X4(p) = X4(p) & ~0x10u; F(U8, p, 0xa5) = Chan(q, 0x6c, f4); }
-        if (ChanOn(q, 0xb0, p)) { X4(p) = X4(p) & ~0x20u; F(U8, p, 0xa6) = Chan(q, 0x90, f4); }
+    p->f50 = f1;
+    p->f5c = f4;
+    p->flags |= 0x78;
+    Key* k = p->tmpl->keys;
+    if (t->flags & 0x4000000) {
+        if (k[2].kind == 3 || p->life == 0.0f) {
+            p->color[0] = Color(k[2].value, f4);
+            p->flags &= ~8;
+        }
+        if (k[3].kind == 3 || p->life == 0.0f) {
+            p->color[1] = Color(k[3].value, f4);
+            p->flags &= ~0x10;
+        }
+        if (k[4].kind == 3 || p->life == 0.0f) {
+            p->color[2] = Color(k[4].value, f4);
+            p->flags &= ~0x20;
+        }
     } else {
-        X4(p) = x4 & ~0x30u;
-        if (ChanOn(q, 0x68, p)) {
-            fn_8029264C(p, F(F32, q, 0x48));
-            X4(p) = X4(p) & ~0x8u;
+        p->flags &= ~0x30;
+        if (k[2].kind == 3 || p->life == 0.0f) {
+            fn_8029264C(p, k[2].value);
+            p->flags &= ~8;
         }
     }
-    F(F32, p, 0x58) = f3;
-    if (ChanOn(q, 0xd4, p)) { X4(p) = X4(p) & ~0x40u; F(U8, p, 0xa7) = Chan(q, 0xb4, f3); }
-    F(F32, p, 0x54) = f2;
-    X4(p) = X4(p) | 0x180;
-    float sz = fn_8029243C(F(U8, T, 0x14), U16F(T, 0x10) * lbl_80383B34[0]) * f2 * lbl_80383B38[0];
-    F(F32, p, 0x9c) = sz;
-    if (F(U8, q, 0x20) == 3 || F(F32, p, 0x28) == K0) {
-        F(F32, p, 0x94) = sz * F(F32, q, 0);
-        X4(p) = X4(p) & ~0x80u;
+    p->f58 = f3;
+    if (k[5].kind == 3 || p->life == 0.0f) {
+        p->color[3] = Color(k[5].value, f3);
+        p->flags &= ~0x40;
     }
-    if (F(U32, T, 0x54) & 0x20) {
-        F(F32, p, 0xa0) = F(F32, p, 0x9c);
-        F(F32, p, 0x98) = F(F32, p, 0x94);
-        if (!(X4(p) & 0x80)) X4(p) = X4(p) & ~0x100u;
+    p->f54 = f2;
+    p->flags |= 0x80;
+    p->flags |= 0x100;
+    p->f9c = fn_8029243C(t->widthVar, (float)t->width * (100.0f / 65535.0f)) * f2 * 0.5f;
+    if (k[0].kind == 3 || p->life == 0.0f) {
+        p->f94 = p->f9c * k[0].value;
+        p->flags &= ~0x80;
+    }
+    if (t->flags & 0x20) {
+        p->fa0 = p->f9c;
+        p->f98 = p->f94;
+        if (!(p->flags & 0x80)) p->flags &= ~0x100;
     } else {
-        float sz2 = fn_8029243C(F(U8, T, 0x15), U16F(T, 0x12) * lbl_80383B34[0]) * f2 * lbl_80383B38[0];
-        F(F32, p, 0xa0) = sz2;
-        char* e = q + F(U8, T, 0x16) * 0x24;
-        if (F(U8, e, 0x20) == 3 || F(F32, p, 0x28) == K0) {
-            F(F32, p, 0x98) = sz2 * F(F32, e, 0);
-            X4(p) = X4(p) & ~0x100u;
+        p->fa0 = fn_8029243C(t->heightVar, (float)t->height * (100.0f / 65535.0f)) * f2 * 0.5f;
+        if (k[t->heightKey].kind == 3 || p->life == 0.0f) {
+            p->f98 = p->fa0 * k[t->heightKey].value;
+            p->flags &= ~0x100;
         }
     }
-    StV(p, 0x10, pos);
-    if (X4(p) & 0x60000) StV(p, 0x74, pos);
+    p->pos = pos;
+    if (p->flags & 0x60000) p->f74 = pos;
 
-    // direction and speed
     Vec3f v;
-    if (up) v = Vec3f(up[0], up[1], up[2]);
-    else v = Vec3f((float)F(S8, T, 8) * lbl_80383B3C[0], (float)F(S8, T, 9) * lbl_80383B3C[0], (float)F(S8, T, 0xa) * lbl_80383B3C[0]);
-    float speed = speedp ? speedp[0] : F(F32, T, 0x30);
-    speed = fn_8029243C(F(U8, T, 0x34), speed);
-    if (F(U32, T, 0x34) & 0x00ffff00) {
+    if (up) v = *up;
+    else v.Set((float)t->dir[0] * (1.0f / 127.0f), (float)t->dir[1] * (1.0f / 127.0f), (float)t->dir[2] * (1.0f / 127.0f));
+    float speed;
+    if (speedp) speed = *speedp;
+    else speed = t->speed;
+    speed = fn_8029243C(t->speedVar, speed);
+    if (t->cone || t->coneVar) {
         if (!lbl_8040601C) {
-            lbl_803D5774[2] = K0;
-            lbl_803D5774[0] = K1;
+            lbl_803D5774.x = 1.0f;
+            lbl_803D5774.y = 0.0f;
+            lbl_803D5774.z = 0.0f;
             lbl_8040601C = 1;
-            lbl_803D5774[1] = K0;
         }
-        float a = fn_801CDF9C(lbl_80406058, lbl_80406F6C);
-        float sn = fn_8018D424(a), cs = fn_8018D25C(a);
-        float kk = lbl_80406F70 * lbl_80383B40[0];
-        float cone = U8F(T, 0x35) * kk;
-        M44 M;
-        Ident(M);
-        M.m[5] = cs; M.m[6] = sn; M.m[9] = -sn; M.m[10] = cs;
-        if (F(U8, T, 0x36)) cone = cone + fn_801CDF9C(lbl_80406058, U8F(T, 0x36) * kk);
-        float s2 = fn_8018D424(cone), c2 = fn_8018D25C(cone);
-        M44 R;
-        Ident(R);
-        R.m[0] = c2; R.m[2] = -s2; R.m[8] = s2; R.m[10] = c2;
-        M44 t;
-        Mul(t, R, M);
-        fn_8000FBA0(M.m, t.m);
-        M44 B;
-        Ident(B);
-        if (v.x != K1) {
-            Vec3f w(K1 - v.x * v.x, K0 - v.y * v.x, K0 - v.z * v.x);
-            float len = fn_8018CF54(Sum3(w * w));
-            if (!IsZero(len, K1)) { float inv = K1 / len; w = Vec3f(w.x * inv, w.y * inv, w.z * inv); }
-            Vec3f c(v.y * w.z - w.y * v.z, w.x * v.z - v.x * w.z, v.x * w.y - w.x * v.y);
-            B.m[0] = v.x; B.m[1] = v.y; B.m[2] = v.z;
-            B.m[4] = w.x; B.m[5] = w.y; B.m[6] = w.z;
-            B.m[8] = c.x; B.m[9] = c.y; B.m[10] = c.z;
+        PORT_TEMP0(M4, M);
+        PORT_TEMP0(M4, B);
+        Vec3f y, z;
+        float a = fn_801CDF9C(&lbl_80406058, lbl_80406F6C);
+        M.SetRotX(a);
+        float unit = lbl_80406F70 * (1.0f / 255.0f);
+        a = (float)t->cone * unit;
+        if (t->coneVar) a += fn_801CDF9C(&lbl_80406058, (float)t->coneVar * unit);
+        {
+            PORT_TEMP0(M4, tr);
+            M4& r = tr;
+            r.SetRotY(a);
+            M.Mul(r, M);
         }
-        v = XForm(M.m, Vec3f(lbl_803D5774[0], lbl_803D5774[1], lbl_803D5774[2]));
-        v = XForm(B.m, v);
-    }
-    if (mtx) v = Rot(mtx, v);
-    Vec3f vel(v.x * speed, v.y * speed, v.z * speed);
-    StV(p, 0x1c, vel);
-    F(F32, p, 0x34) = speed;
-    F(S32, p, 0x60) = j;
-    if (addv) StV(p, 0x1c, LdV(p, 0x1c) + Vec3f(addv[0], addv[1], addv[2]));
-    if (F(U32, T, 0x54) & 4) {
-        StV(p, 0x1c, Rot(lbl_803D5FF8, LdV(p, 0x1c)));
-        StV(p, 0x10, XForm(lbl_803D5FF8, LdV(p, 0x10)));
-    }
-    if (F(U32, T, 0x54) & 0x40) {
-        float pi2 = lbl_80406F6C;
-        float a = fn_8029243C(100, pi2);
-        float b = fn_8029243C(100, pi2);
-        float c = fn_8029243C(100, pi2);
-        F(F32, p, 0x38) = a; F(F32, p, 0x3c) = b; F(F32, p, 0x40) = c;
-        WrapRot(p, 0x38);
-        WrapRot(p, 0x3c);
-        WrapRot(p, 0x40);
-    } else {
-        memset(p + 0x38, 0, 12);
-    }
-    if (F(U8, T, 0x44) == 0) {
-        CpV(p, 0x44, &F(F32, T, 0x38));
-    } else {
-        float a = fn_8029243C(F(U8, T, 0x44), F(F32, T, 0x38));
-        float b = fn_8029243C(F(U8, T, 0x44), F(F32, T, 0x3c));
-        float c = fn_8029243C(F(U8, T, 0x44), F(F32, T, 0x40));
-        F(F32, p, 0x44) = a; F(F32, p, 0x48) = b; F(F32, p, 0x4c) = c;
-    }
-    if (F(F32, p, 0x44) != K0 || F(F32, p, 0x48) != K0 || F(F32, p, 0x4c) != K0 || !OLe(F(F32, F(char*, p, 0xc), 0x50), K0))
-        X4(p) = X4(p) | 2;
-    if (F(U32, T, 0x54) & 1) {
-        StV(p, 0x64, LdV(p, 0x1c));
-        Vec3f d = LdV(p, 0x64);
-        float len = fn_8018CF54(Sum3(d * d));
-        if (!IsZero(len, K1)) {
-            float inv = K1 / len;
-            Vec3f n = LdV(p, 0x64);
-            StV(p, 0x64, Vec3f(n.x * inv, n.y * inv, n.z * inv));
+        B.SetIdentity();
+        if (v.x != 1.0f) {
+            y = Vec3f(1.0f, 0.0f, 0.0f) - v * v.x;
+            y.Normalize();
+            z = Cross(v, y);
+            B.SetAxes(v, y, z);
         }
-        X4(p) = X4(p) | 0x100000;
+        v = M.Transform(lbl_803D5774);
+        v = B.Transform(v);
     }
-    if (F(U32, T, 0x54) & 0x200) X4(p) = X4(p) | 4;
-    if ((F(U32, T, 0x54) & 0xc00200) == 0x800200 && F(F32, T, 0x48) == K0) X4(p) = X4(p) | 0x400000;
-    if (F(U16, T, 0x14a)) {
-        F(F32, p, 0x84) = U8F(T, 0x14a) * lbl_80383B4C[0];
-        F(F32, p, 0x84) = fn_8029243C(F(U8, T, 0x14e), F(F32, p, 0x84));
-        F(F32, p, 0x88) = (float)F(S8, T, 0x14b) * lbl_80383B50[0];
-        F(F32, p, 0x88) = fn_8029243C(F(U8, T, 0x14f), F(F32, p, 0x88));
-        F(F32, p, 0x8c) = K0;
-        if (F(U32, T, 0x54) & 0x100000) F(F32, p, 0x8c) = fn_8029243C(100, lbl_80406F6C);
-        F(F32, p, 0x90) = (float)F(S16, T, 0x14c) * lbl_80383B54[0];
-        F(F32, p, 0x90) = fn_8029243C(F(U8, T, 0x150), F(F32, p, 0x90));
+    if (mtx) RotateTo(v, v, *mtx);
+    p->vel = v * speed;
+    p->speed = speed;
+    p->f60 = j;
+    if (addv) p->vel += *addv;
+    if (t->flags & 4) {
+        RotateTo(p->vel, p->vel, lbl_803D5FF8);
+        p->pos = lbl_803D5FF8.Transform(p->pos);
+    }
+    if (t->flags & 0x40) {
+        p->rot.Set(fn_8029243C(100, lbl_80406F6C), fn_8029243C(100, lbl_80406F6C), fn_8029243C(100, lbl_80406F6C));
+        if (X(p->rot) < -lbl_80406F6C * 0.75f) {
+            while (X(p->rot) < -lbl_80406F6C * 0.75f) SetX(p->rot, X(p->rot) + lbl_80406F6C);
+        } else {
+            while (X(p->rot) > lbl_80406F6C * 0.25f) SetX(p->rot, X(p->rot) - lbl_80406F6C);
+        }
+        if (Y(p->rot) < -lbl_80406F6C * 0.75f) {
+            while (Y(p->rot) < -lbl_80406F6C * 0.75f) SetY(p->rot, Y(p->rot) + lbl_80406F6C);
+        } else {
+            while (Y(p->rot) > lbl_80406F6C * 0.25f) SetY(p->rot, Y(p->rot) - lbl_80406F6C);
+        }
+        if (Z(p->rot) < -lbl_80406F6C * 0.75f) {
+            while (Z(p->rot) < -lbl_80406F6C * 0.75f) SetZ(p->rot, Z(p->rot) + lbl_80406F6C);
+        } else {
+            while (Z(p->rot) > lbl_80406F6C * 0.25f) SetZ(p->rot, Z(p->rot) - lbl_80406F6C);
+        }
     } else {
-        F(F32, p, 0x90) = K0; F(F32, p, 0x84) = K0; F(F32, p, 0x88) = K0; F(F32, p, 0x8c) = K0;
+        memset(&p->rot, 0, sizeof(p->rot));
     }
-    if (F(U8, T, 0x17) & 0x10) {
-        X4(p) = X4(p) | 0x10000;
-        F(F32, p, 0x1c) = K0; F(F32, p, 0x24) = K0; F(F32, p, 0x20) = K0;
-        CpV(p, 0x64, lbl_803D6148);
-        X4(p) = X4(p) | 0x100000;
+    Vec3f& spin = p->spin;
+    const Vec3f& base = t->spin;
+    if (t->spinVar == 0) {
+        spin = base;
+    } else {
+        spin.Set(fn_8029243C(t->spinVar, base.x), fn_8029243C(t->spinVar, base.y), fn_8029243C(t->spinVar, base.z));
     }
-    if ((F(U8, T, 0x17) & 4) && !OLt(F(F32, T, 0x48), K0)) {
-        float h = F(F32, p, 0x1c) * F(F32, p, 0x1c) + F(F32, p, 0x24) * F(F32, p, 0x24);
-        if (h == K0 || !OGe(F(F32, T, 0x4c), K0)) {
-            float seg[6];
-            seg[0] = F(F32, p, 0x10); seg[1] = F(F32, p, 0x14); seg[2] = F(F32, p, 0x18);
-            seg[3] = F(F32, p, 0x10); seg[4] = F(F32, p, 0x14); seg[5] = F(F32, p, 0x18);
-            seg[4] = seg[4] + lbl_80383B58[0];
-            float hit[3];
+    if (p->spin.x != 0.0f || spin.y != 0.0f || spin.z != 0.0f || p->tmpl->f50 > 0.0f) p->flags |= 2;
+    if (t->flags & 1) {
+        p->dir = p->vel;
+        p->dir.Normalize();
+        p->flags |= 0x100000;
+    }
+    if (t->flags & 0x200) p->flags |= 4;
+    if ((t->flags & 0xc00200) == 0x800200 && t->f48 == 0.0f) p->flags |= 0x400000;
+    if (t->b14a || t->b14b) {
+        p->f84 = (float)t->b14a * (10.0f / 255.0f);
+        p->f84 = fn_8029243C(t->v14e, p->f84);
+        p->f88 = (float)t->b14b * (5.0f / 127.0f);
+        p->f88 = fn_8029243C(t->v14f, p->f88);
+        p->f8c = 0.0f;
+        if (t->flags & 0x100000) p->f8c = fn_8029243C(100, lbl_80406F6C);
+        p->f90 = (float)t->s14c * (200.0f / 32767.0f);
+        p->f90 = fn_8029243C(t->v150, p->f90);
+    } else {
+        p->f84 = 0.0f;
+        p->f88 = 0.0f;
+        p->f8c = 0.0f;
+        p->f90 = 0.0f;
+    }
+    if (t->collide & 0x10) {
+        p->flags |= 0x10000;
+        Zero(p->vel);
+        p->dir = lbl_803D6148;
+        p->flags |= 0x100000;
+    }
+    if ((t->collide & 4) && t->f48 >= 0.0f) {
+        if (LenSqXZ(p->vel) == 0.0f || t->f4c < 0.0f) {
+            PORT_TEMP0(Seg, s);
+            PORT_TEMP0(Hit, h);
+            s.a = p->pos;
+            s.b = p->pos;
+            s.b.y += 10.0f;
             int got = 0;
-            if (fn_802FC184(lbl_804060DC, seg, hit, 0) != -1) {
+            if (fn_802FC184(lbl_804060DC, &s, &h, 0) != -1) {
                 got = 1;
             } else {
-                float hit2[3];
-                if (fn_802DD678(lbl_80405948, seg, hit2, 0)) { got = 1; hit[0] = hit2[0]; hit[1] = hit2[1]; hit[2] = hit2[2]; }
+                PORT_TEMP0(Hit, h2);
+                if (fn_802DD678(lbl_80405948, &s, &h2, 0)) {
+                    h.pos = h2.pos;
+                    got = 1;
+                }
             }
             if (got) {
-                float d = hit[1] - F(F32, p, 0x14);
-                d = d * d;
-                if (X4(p) & 0x40000) {
-                    float cur = F(F32, p, 0x70);
-                    F(F32, p, 0x70) = OGe(cur, d) ? d : cur;
+                float d = Y(h.pos) - Y(p->pos);
+                d *= d;
+                if (p->flags & 0x40000) {
+                    p->radius = Min(p->radius, d);
                 } else {
-                    F(F32, p, 0x70) = d;
-                    X4(p) = X4(p) | 0x40000;
+                    p->radius = d;
+                    p->flags |= 0x40000;
                 }
-                X4(p) = X4(p) | 0x800000;
+                p->flags |= 0x800000;
             }
         }
     }
-    F(S32, p, 0xb4) = 0;
-    if (F(U16, T, 0x148) != 0xffff) {
-        F32* a6 = 0;
-        int a10 = 1;
-        if (!(X4(p) & 0x10000)) { a6 = &F(F32, p, 0x1c); a10 = 0; }
-        F32* a7 = 0;
-        int a8 = 0;
-        if (!(F(U32, T, 0x54) & 0x20000000)) {
-            a7 = &F(F32, p, 0x1c);
-            a8 = 1;
-            Vec3f vv = LdV(p, 0x1c);
-            if (Sum3(vv * vv) == K0) { a7 = 0; a8 = 0; }
+    p->child = 0;
+    if (t->child != 0xffff) {
+        Vec3f* vel = 0;
+        int still = 1;
+        if (!(p->flags & 0x10000)) {
+            vel = &p->vel;
+            still = 0;
         }
-        unsigned h = fn_80293114(F(S32, p, 8), F(U16, T, 0x148), &F(F32, p, 0x10), a6, a7, a8, lbl_803D6148, a10, 0, bit);
-        F(U32, p, 0xb4) = h;
-        if (h) {
-            char* e = lbl_803D66E4 + (h >> 16) * 0x110;
-            unsigned ef = F(U32, e, 4);
-            F(char*, e, 0xf4) = p;
-            ef &= ~0x40u;
-            F(U32, e, 4) = ef;
-            if (X4(p) & 0x2000000) F(U32, e, 4) = ef | 0x100000;
-            if (F(F32, p, 0x84) != K0 || F(F32, p, 0x88) != K0) {
-                F(char*, e, 0x10) = e + 0x14;
-                F(U32, e, 4) = F(U32, e, 4) | 0x10000;
+        Vec3f* dir = 0;
+        int on = 0;
+        if (!(t->flags & 0x20000000)) {
+            dir = &p->vel;
+            on = 1;
+            if (LenSq(*dir) == 0.0f) {
+                dir = 0;
+                on = 0;
+            }
+        }
+        if ((p->child = fn_80293114(p->type, t->child, &p->pos, vel, dir, on, &lbl_803D6148, still, 0, bit))) {
+            Emitter* e = &lbl_803D66E4[0][PORT_F(U16, &p->child, 0)];
+            e->owner = p;
+            e->flags &= ~0x40;
+            if (p->flags & 0x2000000) e->flags |= 0x100000;
+            if (p->f84 != 0.0f || p->f88 != 0.0f) {
+                e->flags |= 0x10000;
+                e->mtx = (M4*)e->own;
             }
         }
     }
-    return F(U32, p, 0);
+    return p->id;
 }

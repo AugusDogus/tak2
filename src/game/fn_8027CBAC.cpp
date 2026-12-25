@@ -159,221 +159,245 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000,a3=2,a4=0 PPC_POKE=0x92000004=0x92010000,0x9201000c=0x92020000,0x9202000c=0x30000,0x92020010=0x40000,0x9200000c=0x92030000,0x92000020=0x92040000,0x92000044=0x92050000,0x92040008=0x3d4ccccd,0x92100010=0x3f11181c,0x92100014=0x3f55a6cc,0x92100018=0x3ec24dd7,0x92100020=0x92110000,0x92100024=0x92120000,0x92110000=0xbdd85d11,0x92110004=0x3ee972e9,0x92110008=0xbf623ad8,0x9211000c=0xbf79eacf,0x92110010=0xbe5dd6cd,0x92110014=0x3ba19934,0x92110018=0xbe41bd2b,0x9211001c=0x3f5cfce2,0x92110020=0x3eef9ec3,0x92120000=0x3eb12cbc,0x92120004=0xbf8a571b,0x92120008=0xbf44ee8d,0x92030070=0x3eea7e32,0x92030074=0xbfa34907,0x92030078=0xc019825d,0x92030004=0x3f80a83b,0x92030008=0xbef8f15f,0x9203000c=0x4024433b,0x92030094=0xbfa8ac62,0x92030098=0xc018d3f3,0x9203009c=0x3e37253b,0x92050040=0xbd1ca91f,0x92050044=0x3f28a2dc,0x92050048=0x3cc76ca4
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000,a3=2,a4=0 PPC_POKE=0x92000004=0x92010000,0x9201000c=0x92020000,0x9202000c=0x40000,0x92020010=0x20000,0x9200000c=0x92030000,0x92000020=0x92040000,0x92000044=0x92050000,0x92040008=0x00000000,0x92100010=0x3eb2307c,0x92100014=0x3f2e6098,0x92100018=0x3f76f6f2,0x92100020=0x92110000,0x92100024=0x92120000,0x92110000=0xbf2ad76d,0x92110004=0xbf3e991b,0x92110008=0x3c948fbe,0x9211000c=0xbf3e8d21,0x92110010=0x3f2a7e3d,0x92110014=0xbd494f2e,0x92110018=0x3cc8d19d,0x9211001c=0xbd3da247,0x92110020=0xbf7fa603,0x92120000=0x4001719f,0x92120004=0x4022fd76,0x92120008=0xbfdd0582,0x92030094=0x3fab3830,0x92030098=0x4045e625,0x9203009c=0xc04293fe,0x92030004=0x3ffe5d0b,0x92030008=0x403e7e9b,0x9203000c=0xbfbbd7d5,0x9203004c=0x3feb1629,0x92030050=0x3fc13504,0x92030054=0xbfc36ae6,0x92050040=0xbe9d49a2,0x92050044=0x3e9e3293,0x92050048=0xbf4bb650
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000,a3=1,a4=1 PPC_POKE=0x92000004=0x92010000,0x9201000c=0x92020000,0x92020004=0x0,0x92020008=0x10002,0x9200000c=0x92030000,0x92000020=0x92040000,0x92000044=0x92050000,0x92040004=0x3d4ccccd,0x92100010=0x3f047137,0x92100014=0x3fbfab8d,0x92100018=0x3f9b3df6,0x92100020=0x92110000,0x92100024=0x92120000,0x92110000=0x3ed9612a,0x92110004=0x3e1ce1e8,0x92110008=0xbf647054,0x9211000c=0xbf15b580,0x92110010=0x3f4c7ee9,0x92110014=0xbe107bad,0x92110018=0x3f30f215,0x9211001c=0x3f14ed4c,0x92110020=0x3edb848c,0x92120000=0xc030b934,0x92120004=0xc020be4b,0x92120008=0xbf7b6c20,0x92030004=0xc0162fe9,0x92030008=0xc0962326,0x9203000c=0x3fe2dc4a,0x92030028=0xc00b0c33,0x9203002c=0xbe471759,0x92030030=0xbf00ce75,0x9203004c=0xbf8cc1d9,0x92030050=0xc081d6a9,0x92030054=0xc0622e06,0x92050040=0x3f1bef35,0x92050044=0xbdb6eb8d,0x92050048=0x3ecd2053
-// fn_8027CBAC: cloth triangle `idx` of o against the oriented box a (a+0x10 half extents, a+0x20 Mtx33* frame, a+0x24 Vec3f* centre),
-// widened by the per-triangle margin o->x20[idx]. Separating-axis test on the 3 box faces, the triangle normal and the 9 edge x
-// box-axis products; when they all overlap the three vertices are pushed out: along the cloth normal (o+0x44 -> +0x40) when `flag`
-// is set, otherwise along the axis of least penetration. Vertices: o+0xc records of 0x24 bytes (position at +4), indices: o+4 -> +0xc
-// (three u16 per triangle).
-#include "game/fcmp.h"
-#define F(T, p, off) PORT_F(T, p, off)
+// Local copy of the math/vec.h types with the by-value getters and the setters that this function uses.
+struct Mtx33 { F32 m[9]; };
+struct Vec3f {
+    F32 x, y, z;
+    Vec3f() {}
+    Vec3f(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    float X() const { return x; }
+    float Y() const { return y; }
+    float Z() const { return z; }
+    void SetX(float v) { x = v; }
+    void SetY(float v) { y = v; }
+    void SetZ(float v) { z = v; }
+    Vec3f operator+(const Vec3f& o) const { return Vec3f(x + o.x, y + o.y, z + o.z); }
+    Vec3f operator-(const Vec3f& o) const { return Vec3f(x - o.x, y - o.y, z - o.z); }
+    Vec3f operator*(const Vec3f& o) const { return Vec3f(x * o.x, y * o.y, z * o.z); }
+    Vec3f operator*(float s) const { return Vec3f(x * s, y * s, z * s); }
+    Vec3f operator*(const Mtx33& M) const {
+        return Vec3f(x * M.m[0] + y * M.m[3] + z * M.m[6],
+                     x * M.m[1] + y * M.m[4] + z * M.m[7],
+                     x * M.m[2] + y * M.m[5] + z * M.m[8]);
+    }
+    Vec3f operator*=(float s) { *this = *this * s; return *this; }
+    Vec3f operator+=(const Vec3f& o) { Vec3f t = *this + o; *this = t; return t; }
+    float Sum() const { return x + y + z; }
+    const Vec3f& Ref() const { return *this; }
+};
 
-struct V3 { F32 v[3]; };
-static inline V3 Mk(float x, float y, float z) { V3 r; r.v[0] = x; r.v[1] = y; r.v[2] = z; return r; }
-// rows of R times d (world -> box)
-static inline V3 Rows(const F32* R, float x, float y, float z) {
-    return Mk(z * R[2] + (x * R[0] + y * R[1]), z * R[5] + (x * R[3] + y * R[4]), z * R[8] + (x * R[6] + y * R[7]));
+// Cloth triangle `tri` against an oriented box widened by the triangle's margin: separating-axis test on the 3 box faces, the
+// triangle normal and the 9 edge x box-axis products. When all overlap, the vertices are pushed out: along the cloth normal when
+// `alongNormal` is set, otherwise along the axis of least penetration.
+struct Tri { U16 v[3]; };
+struct Topo { char pad0[0xc]; GP(Tri) tris; };
+struct Vert { S32 pad0; Vec3f pos; char pad10[0x14]; };
+struct Sim { char pad0[0x40]; Vec3f normal; };
+struct Cloth { S32 pad0; GP(Topo) topo; S32 pad8; GP(Vert) verts; char pad10[0x10]; GP(F32) margin; char pad24[0x20]; GP(Sim) sim;
+    Vec3f& Pos(int i) { return verts[i].pos; }
+};
+struct Box { char pad0[0x10]; Vec3f ext; S32 pad1c; GP(Mtx33) rot; GP(Vec3f) pos; };
+
+static inline Vec3f ToLocal(const Mtx33& M, const Vec3f& v) {
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
 }
-// v times R (box -> world)
-static inline V3 Cols(const F32* R, float x, float y, float z) {
-    return Mk(z * R[6] + (x * R[0] + y * R[3]), z * R[7] + (x * R[1] + y * R[4]), z * R[8] + (x * R[2] + y * R[5]));
+static inline void Local(Vec3f& r, const Box* b, const Vec3f& p) { r = ToLocal(*b->rot, p - *b->pos); }
+static inline Vec3f operator+(const Vec3f& v, float s) { return Vec3f(v.x + s, v.y + s, v.z + s); }
+static inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+static inline Vec3f Grow(Vec3f& v, float s) { v = v + s; return v; }
+static inline Vec3f Abs(const Vec3f& v) { return Vec3f(__builtin_fabsf(v.x), __builtin_fabsf(v.y), __builtin_fabsf(v.z)); }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b) {
+    Vec3f t;
+    Vec3f& q = t;
+    q.Set(a.Y() * b.Z() - b.Y() * a.Z(), -(a.X() * b.Z() - b.X() * a.Z()), a.X() * b.Y() - b.X() * a.Y());
+    r = t;
 }
-// face axis: smallest coordinate against +e (1 = separated, else d = e - min)
-static inline int SepMin(float v0, float v1, float v2, float e, F32* d) {
-    if (!OGe(v1, v0)) {
-        if (!OGe(v2, v1)) { if (OGe(v2, e)) return 1; *d = e - v2; return 0; }
-        if (OGe(v1, e)) return 1; *d = e - v1; return 0;
+static inline void Negate(Vec3f& v) { v = -v; }
+static inline int SepMin(float a, float b, float c, float r, F32& d) {
+    if (b < a) {
+        if (c < b) { if (c >= r) return 1; d = r - c; return 0; }
+        if (b >= r) return 1;
+        d = r - b;
+        return 0;
     }
-    if (!OGe(v2, v0)) { if (OGe(v2, e)) return 1; *d = e - v2; return 0; }
-    if (OLt(v0, e)) { *d = e - v0; return 0; }
-    return 1;
+    if (c < a) { if (c >= r) return 1; d = r - c; return 0; }
+    if (a >= r) return 1;
+    d = r - a;
+    return 0;
 }
-// face axis: largest coordinate against -e (1 = separated, else d = e + max)
-static inline int SepMax(float v0, float v1, float v2, float e, F32* d) {
-    float ne = -e;
-    if (!OLe(v1, v0)) {
-        if (!OLe(v2, v1)) { if (OLe(v2, ne)) return 1; *d = e + v2; return 0; }
-        if (OLe(v1, ne)) return 1; *d = e + v1; return 0;
+static inline int SepMax(float a, float b, float c, float r, F32& d) {
+    if (b > a) {
+        if (c > b) { if (c <= -r) return 1; d = r + c; return 0; }
+        if (b <= -r) return 1;
+        d = r + b;
+        return 0;
     }
-    if (!OLe(v2, v0)) { if (OLe(v2, ne)) return 1; *d = e + v2; return 0; }
-    if (OGt(v0, ne)) { *d = e + v0; return 0; }
-    return 1;
+    if (c > a) { if (c <= -r) return 1; d = r + c; return 0; }
+    if (a <= -r) return 1;
+    d = r + a;
+    return 0;
 }
-// edge axis: projections pa (the edge's two vertices), pb (the third) against radius r
-static inline int SepEdge(float pa, float pb, float r, F32* d0, F32* d1) {
-    if (!OGe(pb, pa)) {
-        float t = r - pb; *d0 = t;
-        if (OLe(t, 0.0f)) return 1;
-        t = pa + r; *d1 = t;
-        return OGt(t, 0.0f) ? 0 : 1;
+static inline int SepEdge(float b, float r, float a, F32& d0, F32& d1) {
+    if (b < a) {
+        d0 = r - b;
+        if (d0 <= 0.0f) return 1;
+        d1 = a + r;
+        if (d1 <= 0.0f) return 1;
+    } else {
+        d0 = r - a;
+        if (d0 <= 0.0f) return 1;
+        d1 = b + r;
+        if (d1 <= 0.0f) return 1;
     }
-    float t = r - pa; *d0 = t;
-    if (OLe(t, 0.0f)) return 1;
-    t = pb + r; *d1 = t;
-    return OLe(t, 0.0f) ? 1 : 0;
+    return 0;
 }
-// push for an edge axis (component j of the edge cross product, sign s): moves the edge's vertices by the a-overlap and the
-// third vertex by the b-overlap, perpendicular to the edge in the plane of components c1 = j+1, c2 = j+2
-static inline void EdgePush(V3* v0, V3* v1, V3* v2, int j, float pa, float pb, float r, float w, float e1, float e2) {
-    int c1 = (j + 1) % 3, c2 = (j + 2) % 3;
-    float a1 = v0->v[c1], a2 = v0->v[c2], b1 = v1->v[c1], b2 = v1->v[c2], d1 = v2->v[c1], d2 = v2->v[c2];
-    if (!OGe(pa, r)) {
+static inline void World(Vec3f& r, const Box* b, const Vec3f& v) { r = v * *b->rot + *b->pos; }
+static inline void Corner(Vec3f& c, const Box* b, const Vec3f& e, const Vec3f& n) {
+    Vec3f u = ToLocal(*b->rot, n);
+    c = e;
+    if (u.x < 0.0f) c.x = -c.x;
+    if (u.y < 0.0f) c.y = -c.y;
+    if (u.z < 0.0f) c.z = -c.z;
+    c = c * *b->rot + *b->pos;
+}
+static inline void Above(Vec3f& p, const Vec3f& c, Cloth* o) {
+    float d = Dot(o->sim->normal, (c - p).Ref());
+    if (d > 0.0f) p += o->sim->normal * d;
+}
+#define PUSH_MIN(m, r) { p0 = v0.m(); p1 = v1.m(); p2 = v2.m(); float k = r; if (p0 < k) p0 = k; if (p1 < k) p1 = k; if (p2 < k) p2 = k; v0.Set##m(p0); v1.Set##m(p1); v2.Set##m(p2); }
+#define PUSH_MAX(m, r) { p0 = v0.m(); p1 = v1.m(); p2 = v2.m(); float k = r; if (p0 > k) p0 = k; if (p1 > k) p1 = k; if (p2 > k) p2 = k; v0.Set##m(p0); v1.Set##m(p1); v2.Set##m(p2); }
+static inline void PushEdge(float& a1, float& a2, float& b1, float& b2, float& c1, float& c2,
+                            float pa, float pb, float r, float w, float e1, float e2) {
+    if (pa < r) {
         float t = (r - pa) * w;
         float u = t * e2;
-        d1 = d1 - u; b1 = b1 - u;
-        float u2 = t * e1;
-        d2 = d2 + u2; b2 = b2 + u2;
+        b1 -= u; c1 -= u;
+        u = t * e1;
+        b2 += u; c2 += u;
     }
-    if (!OGe(pb, r)) {
+    if (pb < r) {
         float t = (r - pb) * w;
         float u = t * e2;
-        a2 = t * e1 + a2;
-        a1 = a1 - u;
+        a1 -= u;
+        a2 += t * e1;
     }
-    v0->v[c1] = a1; v0->v[c2] = a2;
-    v1->v[c1] = b1; v1->v[c2] = b2;
-    v2->v[c1] = d1; v2->v[c2] = d2;
 }
-static inline F32* Vtx(char* o, int i) { return &F(F32, F(char*, o, 0xc), i * 0x24 + 4); }
+#define PUSH_EDGE(m1, m2, m3, s) { \
+    p0 = vp[k]->m1(); p1 = vp[k]->m2(); p2 = vp[k + 1]->m1(); p3 = vp[k + 1]->m2(); p4 = vp[k + 2]->m1(); p5 = vp[k + 2]->m2(); \
+    PushEdge(p0, p1, p2, p3, p4, p5, s pa[k].m3(), s pb[k].m3(), rad[k].m3(), inv[k].m3(), s ed[k].m1(), s ed[k].m2()); \
+    vp[k]->Set##m1(p0); vp[k]->Set##m2(p1); vp[k + 1]->Set##m1(p2); vp[k + 1]->Set##m2(p3); vp[k + 2]->Set##m1(p4); vp[k + 2]->Set##m2(p5); }
 
-extern "C" void fn_8027CBAC(char* o, char* a, int idx, int flag) {
-    char* tri = F(char*, F(char*, o, 4), 0xc) + idx * 6;
-    int i0 = F(U16, tri, 0), i1 = F(U16, tri, 2), i2 = F(U16, tri, 4);
-    const F32* R = F(GP(F32), a, 0x20);
-    const F32* C = F(GP(F32), a, 0x24);
-    V3 V[3];
-    int ids[3] = { i0, i1, i2 };
-    for (int k = 0; k < 3; k++) {
-        F32* p = Vtx(o, ids[k]);
-        V[k] = Rows(R, p[0] - C[0], p[1] - C[1], p[2] - C[2]);
+extern "C" void fn_8027CBAC(Cloth* o, Box* box, int tri, int alongNormal)
+{
+    int i0 = o->topo->tris[tri].v[0], i1 = o->topo->tris[tri].v[1], i2 = o->topo->tris[tri].v[2];
+    Vec3f v0, v1, v2;
+    Local(v0, box, o->Pos(i0));
+    Local(v1, box, o->Pos(i1));
+    Local(v2, box, o->Pos(i2));
+    Vec3f e = box->ext;
+    Grow(e, o->margin[tri]);
+    F32 d[25];
+    if (SepMin(v0.X(), v1.X(), v2.X(), e.X(), d[0])) return;
+    if (SepMax(v0.X(), v1.X(), v2.X(), e.X(), d[1])) return;
+    if (SepMin(v0.Y(), v1.Y(), v2.Y(), e.Y(), d[2])) return;
+    if (SepMax(v0.Y(), v1.Y(), v2.Y(), e.Y(), d[3])) return;
+    if (SepMin(v0.Z(), v1.Z(), v2.Z(), e.Z(), d[4])) return;
+    if (SepMax(v0.Z(), v1.Z(), v2.Z(), e.Z(), d[5])) return;
+    Vec3f ed[3];
+    ed[0] = v2 - v1;
+    ed[1] = v0 - v2;
+    Vec3f n;
+    SetCross(n, ed[0], ed[1]);
+    float dist = Dot(v0, n);
+    if (dist < 0.0f) { Negate(n); dist = -dist; }
+    Vec3f an = Abs(n);
+    d[6] = (e * an).Sum() - dist;
+    if (d[6] <= 0.0f) return;
+    Vec3f* vp[5] = { &v0, &v1, &v2, &v0, &v1 };
+    ed[2] = v1 - v0;
+    Vec3f ab[3];
+    int i;
+    for (i = 0; i < 3; i++) ab[i] = Abs(ed[i]);
+    Vec3f rad[3], pa[3], pb[3];
+    int k = 7;
+    for (i = 0; i < 3; i++) {
+        rad[i].SetX(ab[i].Y() * e.Z() + ab[i].Z() * e.Y());
+        pa[i].SetX(ed[i].Y() * vp[i + 1]->Z() - ed[i].Z() * vp[i + 1]->Y());
+        pb[i].SetX(ed[i].Y() * vp[i]->Z() - ed[i].Z() * vp[i]->Y());
+        if (SepEdge(pb[i].X(), rad[i].X(), pa[i].X(), d[k], d[k + 1])) return;
+        k += 2;
+        rad[i].SetY(ab[i].Z() * e.X() + ab[i].X() * e.Z());
+        pa[i].SetY(ed[i].Z() * vp[i + 1]->X() - ed[i].X() * vp[i + 1]->Z());
+        pb[i].SetY(ed[i].Z() * vp[i]->X() - ed[i].X() * vp[i]->Z());
+        if (SepEdge(pb[i].Y(), rad[i].Y(), pa[i].Y(), d[k], d[k + 1])) return;
+        k += 2;
+        rad[i].SetZ(ab[i].X() * e.Y() + ab[i].Y() * e.X());
+        pa[i].SetZ(ed[i].X() * vp[i + 1]->Y() - ed[i].Y() * vp[i + 1]->X());
+        pb[i].SetZ(ed[i].X() * vp[i]->Y() - ed[i].Y() * vp[i]->X());
+        if (SepEdge(pb[i].Z(), rad[i].Z(), pa[i].Z(), d[k], d[k + 1])) return;
+        k += 2;
     }
-    float m = F(F32, F(char*, o, 0x20), idx * 4);
-    float E[3] = { F(F32, a, 0x10) + m, F(F32, a, 0x14) + m, F(F32, a, 0x18) + m };
-    float D[25];
-    // box faces
-    for (int j = 0; j < 3; j++) {
-        if (SepMin(V[0].v[j], V[1].v[j], V[2].v[j], E[j], &D[2 * j])) return;
-        if (SepMax(V[0].v[j], V[1].v[j], V[2].v[j], E[j], &D[2 * j + 1])) return;
-    }
-    // edges and triangle normal
-    V3 ed[3];
-    ed[0] = Mk(V[2].v[0] - V[1].v[0], V[2].v[1] - V[1].v[1], V[2].v[2] - V[1].v[2]);
-    ed[1] = Mk(V[0].v[0] - V[2].v[0], V[0].v[1] - V[2].v[1], V[0].v[2] - V[2].v[2]);
-    float N[3] = { ed[0].v[1] * ed[1].v[2] - ed[1].v[1] * ed[0].v[2], ed[0].v[2] * ed[1].v[0] - ed[0].v[0] * ed[1].v[2],
-                   ed[0].v[0] * ed[1].v[1] - ed[1].v[0] * ed[0].v[1] };
-    float dd = (V[0].v[0] * N[0] + V[0].v[1] * N[1]) + V[0].v[2] * N[2];
-    if (!OGe(dd, 0.0f)) { N[0] = -N[0]; N[1] = -N[1]; N[2] = -N[2]; dd = -dd; }
-    float rr = (E[0] * __builtin_fabsf(N[0]) + E[1] * __builtin_fabsf(N[1])) + E[2] * __builtin_fabsf(N[2]);
-    D[6] = rr - dd;
-    if (OLe(D[6], 0.0f)) return;
-    V3* vp[5] = { &V[0], &V[1], &V[2], &V[0], &V[1] };
-    ed[2] = Mk(V[1].v[0] - V[0].v[0], V[1].v[1] - V[0].v[1], V[1].v[2] - V[0].v[2]);
-    V3 ae[3];
-    for (int i = 0; i < 3; i++) ae[i] = Mk(__builtin_fabsf(ed[i].v[0]), __builtin_fabsf(ed[i].v[1]), __builtin_fabsf(ed[i].v[2]));
-    V3 Rr[3], Pa[3], Pb[3];
-    for (int i = 0; i < 3; i++) {
-        const V3& e = ed[i];
-        V3* va = vp[i + 1];
-        V3* vb = vp[i];
-        // X axis
-        Rr[i].v[0] = ae[i].v[1] * E[2] + ae[i].v[2] * E[1];
-        Pa[i].v[0] = e.v[1] * va->v[2] - e.v[2] * va->v[1];
-        Pb[i].v[0] = e.v[1] * vb->v[2] - e.v[2] * vb->v[1];
-        if (SepEdge(Pa[i].v[0], Pb[i].v[0], Rr[i].v[0], &D[7 + 6 * i], &D[8 + 6 * i])) return;
-        // Y axis
-        Rr[i].v[1] = ae[i].v[2] * E[0] + ae[i].v[0] * E[2];
-        Pa[i].v[1] = e.v[2] * va->v[0] - e.v[0] * va->v[2];
-        Pb[i].v[1] = e.v[2] * vb->v[0] - e.v[0] * vb->v[2];
-        if (SepEdge(Pa[i].v[1], Pb[i].v[1], Rr[i].v[1], &D[9 + 6 * i], &D[10 + 6 * i])) return;
-        // Z axis
-        Rr[i].v[2] = ae[i].v[0] * E[1] + ae[i].v[1] * E[0];
-        Pa[i].v[2] = e.v[0] * va->v[1] - e.v[1] * va->v[0];
-        Pb[i].v[2] = e.v[0] * vb->v[1] - e.v[1] * vb->v[0];
-        if (SepEdge(Pa[i].v[2], Pb[i].v[2], Rr[i].v[2], &D[11 + 6 * i], &D[12 + 6 * i])) return;
-    }
-    if (flag) {
-        // push the vertices along the cloth normal to the box corner on its side
-        char* nn = F(char*, o, 0x44);
-        V3 nl = Rows(R, F(F32, nn, 0x40), F(F32, nn, 0x44), F(F32, nn, 0x48));
-        float Es[3] = { E[0], E[1], E[2] };
-        if (!OGe(nl.v[0], 0.0f)) Es[0] = -Es[0];
-        if (!OGe(nl.v[1], 0.0f)) Es[1] = -Es[1];
-        if (!OGe(nl.v[2], 0.0f)) Es[2] = -Es[2];
-        V3 k = Cols(R, Es[0], Es[1], Es[2]);
-        float K[3] = { k.v[0] + C[0], k.v[1] + C[1], k.v[2] + C[2] };
-        for (int q = 0; q < 3; q++) {
-            F32* p = Vtx(o, ids[q]);
-            float g0 = K[0] - p[0], g1 = K[1] - p[1], g2 = K[2] - p[2];
-            char* n2 = F(char*, o, 0x44);
-            float s = (F(F32, n2, 0x40) * g0 + F(F32, n2, 0x44) * g1) + F(F32, n2, 0x48) * g2;
-            if (OLe(s, 0.0f)) { if (q == 2) return; continue; }
-            float w0 = F(F32, n2, 0x40) * s, w1 = F(F32, n2, 0x44) * s, w2 = F(F32, n2, 0x48) * s;
-            float x = p[0] + w0, y = p[1] + w1, z = p[2] + w2;
-            p[0] = x; p[1] = y; p[2] = z;
-        }
+    if (alongNormal) {
+        Vec3f c;
+        Corner(c, box, e, o->sim->normal);
+        Above(o->Pos(i0), c, o);
+        Above(o->Pos(i1), c, o);
+        Above(o->Pos(i2), c, o);
         return;
     }
-    // least penetration over the faces, the normal (scaled by 1/|N|^2) and the edge axes (scaled by 1/|e x axis|^2)
+    Vec3f s;
     int best = 0;
-    for (int k = 1; k < 6; k++)
-        if (!OGe(D[k], D[best])) best = k;
-    float bv = D[best] * D[best];
-    float q6 = D[6] / ((N[0] * N[0] + N[1] * N[1]) + N[2] * N[2]);
-    float c6 = D[6] * q6;
-    D[6] = q6;
-    if (!OGe(c6, bv)) { bv = c6; best = 6; }
-    V3 W[3];
-    int k = 6;
-    for (int i = 0; i < 3; i++) {
-        float sx = ed[i].v[0] * ed[i].v[0], sy = ed[i].v[1] * ed[i].v[1], sz = ed[i].v[2] * ed[i].v[2];
-        W[i].v[0] = 1.0f / (sy + sz);
-        W[i].v[1] = 1.0f / (sx + sz);
-        W[i].v[2] = 1.0f / (sx + sy);
-        for (int j = 0; j < 6; j++) {
-            k++;
-            float c = D[k] * D[k] * W[i].v[j >> 1];
-            if (!OGe(c, bv)) { bv = c; best = k; }
+    for (i = 1; i < 6; i++)
+        if (d[i] < d[best]) best = i;
+    float low = d[best] * d[best];
+    float dn = d[6];
+    d[6] = dn / Dot(n, n);
+    dn *= d[6];
+    if (dn < low) { low = dn; best = 6; }
+    Vec3f inv[3];
+    k = 6;
+    for (i = 0; i < 3; i++) {
+        s = ed[i] * ed[i];
+        inv[i].Set(1.0f / (s.y + s.z), 1.0f / (s.x + s.z), 1.0f / (s.x + s.y));
+        float t;
+        k++; t = d[k] * d[k] * inv[i].X(); if (t < low) { low = t; best = k; }
+        k++; t = d[k] * d[k] * inv[i].X(); if (t < low) { low = t; best = k; }
+        k++; t = d[k] * d[k] * inv[i].Y(); if (t < low) { low = t; best = k; }
+        k++; t = d[k] * d[k] * inv[i].Y(); if (t < low) { low = t; best = k; }
+        k++; t = d[k] * d[k] * inv[i].Z(); if (t < low) { low = t; best = k; }
+        k++; t = d[k] * d[k] * inv[i].Z(); if (t < low) { low = t; best = k; }
+    }
+    float p0, p1, p2, p3, p4, p5;
+    switch (best) {
+    case 0: PUSH_MIN(X, e.X()) break;
+    case 1: PUSH_MAX(X, -e.X()) break;
+    case 2: PUSH_MIN(Y, e.Y()) break;
+    case 3: PUSH_MAX(Y, -e.Y()) break;
+    case 4: PUSH_MIN(Z, e.Z()) break;
+    case 5: PUSH_MAX(Z, -e.Z()) break;
+    case 6:
+        n *= d[6];
+        v0 += n;
+        v1 += n;
+        v2 += n;
+        break;
+    default:
+        i = best - 7;
+        k = i / 6;
+        switch (i % 6) {
+        case 0: PUSH_EDGE(Y, Z, X, ) break;
+        case 1: PUSH_EDGE(Y, Z, X, -) break;
+        case 2: PUSH_EDGE(Z, X, Y, ) break;
+        case 3: PUSH_EDGE(Z, X, Y, -) break;
+        case 4: PUSH_EDGE(X, Y, Z, ) break;
+        default: PUSH_EDGE(X, Y, Z, -) break;
         }
     }
-    switch (best) {
-    case 0:
-        for (int q = 0; q < 3; q++) if (!OGe(V[q].v[0], E[0])) V[q].v[0] = E[0];
-        break;
-    case 1:
-        for (int q = 0; q < 3; q++) if (!OLe(V[q].v[0], -E[0])) V[q].v[0] = -E[0];
-        break;
-    case 2:
-        for (int q = 0; q < 3; q++) if (!OGe(V[q].v[1], E[1])) V[q].v[1] = E[1];
-        break;
-    case 3:
-        for (int q = 0; q < 3; q++) if (!OLe(V[q].v[1], -E[1])) V[q].v[1] = -E[1];
-        break;
-    case 4:
-        for (int q = 0; q < 3; q++) if (!OGe(V[q].v[2], E[2])) V[q].v[2] = E[2];
-        break;
-    case 5:
-        for (int q = 0; q < 3; q++) if (!OLe(V[q].v[2], -E[2])) V[q].v[2] = -E[2];
-        break;
-    case 6: {
-        float n0 = N[0] * D[6], n1 = N[1] * D[6], n2 = N[2] * D[6];
-        for (int q = 0; q < 3; q++) { V[q].v[0] = V[q].v[0] + n0; V[q].v[1] = V[q].v[1] + n1; V[q].v[2] = V[q].v[2] + n2; }
-        break;
-    }
-    default: {
-        int kk = best - 7;
-        int i = kk / 6;
-        int r = kk - i * 6;
-        int j = r >> 1;
-        int c1 = (j + 1) % 3, c2 = (j + 2) % 3;
-        float pa = Pa[i].v[j], pb = Pb[i].v[j], e1 = ed[i].v[c1], e2 = ed[i].v[c2];
-        if (r & 1) { pa = -pa; pb = -pb; e1 = -e1; e2 = -e2; }
-        EdgePush(vp[i], vp[i + 1], vp[i + 2], j, pa, pb, Rr[i].v[j], W[i].v[j], e1, e2);
-        break;
-    }
-    }
-    for (int q = 0; q < 3; q++) {
-        V3 w = Cols(R, V[q].v[0], V[q].v[1], V[q].v[2]);
-        F32* p = Vtx(o, ids[q]);
-        float x = w.v[0] + C[0], y = w.v[1] + C[1], z = w.v[2] + C[2];
-        p[0] = x; p[1] = y; p[2] = z;
-    }
+    World(o->Pos(i0), box, v0);
+    World(o->Pos(i1), box, v1);
+    World(o->Pos(i2), box, v2);
 }

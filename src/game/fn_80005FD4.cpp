@@ -6,8 +6,8 @@ char* fn_801D5FBC(void*, void*, int);
 float fn_802AB6B8(void*, void*);
 char* fn_8023B9F8(void*, int);               // node by id
 int fn_802AD408(void*);                      // node usable
-void fn_802AD37C(void*, int);
-void fn_802AB564(void*, void*, int);
+int fn_802AD37C(void*, int);
+int fn_802AB564(void*, void*, int);
 void fn_802AB5A4(void*, void*, float);
 }
 
@@ -17,6 +17,12 @@ static inline const Mtx33& Rot(char* a) { return F(Mtx33, a, 0x40); }
 static inline void NodeLocal(Vec3f& p, char* node) {
     char* n = F(char*, node, 0xd8);
     p.Set(F(float, n, 0x30), F(float, n, 0x34), F(float, n, 0x38));
+}
+
+static inline void ReturnVec(void* a, void* b, Vec3f& p) {
+    fn_802AB5A4(a, b, p.x);
+    fn_802AB5A4(a, b, p.y);
+    fn_802AB5A4(a, b, p.z);
 }
 
 // Script: nearest usable skeleton node of actor arg0 to point (arg1..arg3); result "not found",
@@ -44,7 +50,8 @@ extern "C" void fn_80005FD4(void* a, void* b) {
         p = p * Rot(actor);
         p += Pos(actor);
         d = q - p;
-        if ((d * d).Ref().Sum() < best) {
+        float dist = (d * d).Ref().Sum();
+        if (dist < best) {
             if (fn_802AD408(node)) {
                 bestI = i;
                 best = (d * d).Ref().Sum();
@@ -58,7 +65,5 @@ extern "C" void fn_80005FD4(void* a, void* b) {
     int missing = fn_802AD408(node) ^ 1;
     fn_802AB564(a, b, missing);
     if (!missing && best < range) fn_802AD37C(node, 0);
-    fn_802AB5A4(a, b, p.x);
-    fn_802AB5A4(a, b, p.y);
-    fn_802AB5A4(a, b, p.z);
+    ReturnVec(a, b, p);
 }

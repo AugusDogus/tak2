@@ -11,11 +11,6 @@
 #include "math/vec.h"
 extern "C" {
 extern char lbl_803D5340[];             // message dispatcher
-extern F32 lbl_80346644[];            // 100000.0f
-extern F32 lbl_80346648[];            // 0.0f
-extern F32 lbl_8034664C[];            // 0.5f
-extern F32 lbl_80346650[];            // 1000.0f
-extern F32 lbl_80346654[];            // -1000.0f
 extern float lbl_80406F68, lbl_80406F6C;  // pi, 2pi
 void fn_801CA6EC(void*, int, void*, void*, void*);
 float fn_802AB6B8(void*, void*);
@@ -33,11 +28,11 @@ struct Rot {                             // object +0x40 rotation matrix
 struct FindMsg { Vec3f pos; F32 range; GP(char) found; };
 
 static inline float Atan2(float y, float x) {
-    float z = lbl_80346648[0];
+    float z = 0.0f;
     if (x == z) {
         if (y == z) return z;
-        if (y > z) return lbl_80406F68 * lbl_8034664C[0];
-        return -lbl_80406F68 * lbl_8034664C[0];
+        if (y > z) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
     }
     return fn_8018C24C(y, x);
 }
@@ -49,13 +44,12 @@ static inline void ReadVec(Vec3f* v, void* a, void* b) {
 }
 
 static inline float Sane(float a) {
-    if (a > lbl_80346650[0] || !(a >= lbl_80346654[0])) a = lbl_80346648[0];
+    if (a > 1000.0f || !(a >= -1000.0f)) a = 0.0f;
     return a;
 }
 static inline float WrapPi(float a) {
-    float pi = lbl_80406F68;
-    while (a < -pi) a += lbl_80406F6C;
-    while (a > pi) a -= lbl_80406F6C;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
     return a;
 }
 
@@ -65,10 +59,9 @@ static inline float WrapPi(float a) {
 extern "C" void fn_80012A50(char* a, void* b) {
     Vec3f p;
     ReadVec(&p, a, b);
-    Vec3f* pp = &p;
     FindMsg m;
     m.found = 0;
-    m.range = lbl_80346644[0];
+    m.range = 100000.0f;
     Vec3f v = ((ScriptPos*)(a + 0x10))->Pos();
     Vec3f* pv = &v;
     m.pos = *pv;
@@ -76,6 +69,7 @@ extern "C" void fn_80012A50(char* a, void* b) {
     char* o = m.found;
     *pv = ((Rot*)(o + 0x40))->Fwd();
     float yaw = Atan2(v.x, v.z);
-    float d = Atan2(p.x - F(float, o, 0x34), pp->z - F(float, o, 0x3c)) - yaw;
+    Vec3f* pp = &p;
+    float d = Atan2(pp->x - F(float, o, 0x34), pp->z - F(float, o, 0x3c)) - yaw;
     fn_802AB5A4(a, b, WrapPi(Sane(d)));
 }

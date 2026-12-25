@@ -8,78 +8,54 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 #include "game/array.h"
-
 extern "C" {
-extern char* lbl_80405750;
+extern GP(char) lbl_80405750;
 extern char lbl_803D5340[];   // message dispatcher
 struct TypeId { U32 value, mask; };
 extern TypeId lbl_803C5D4C[];
 void fn_801CA81C(void*, int, int, void*, void*);
 }
-
-extern "C" void fn_802378E0(float* rect, void* poly);
-
+extern "C" void fn_802378E0(F32* rect, F32* poly);
+struct V3 { F32 x, y, z; };
 // 2D (XZ) region: rectangle, origin + size, or a polygon converted by fn_802378E0.
+struct QBox {
+    F32 x0, z0, x1, z1;
+    void Set(float ax0, float az0, float ax1, float az1) { x0 = ax0; z0 = az0; x1 = ax1; z1 = az1; }
+};
 struct Region2 {
     S32 type;
-    F32 x0, z0, x1, z1;
-    Vec3f o;
-    Vec3f size;
-    char poly[0x3c];
-
-    Region2(const Vec3f& lo, const Vec3f& hi) {
-        type = 0;
-        x0 = lo.x;
-        z0 = lo.z;
-        x1 = hi.x;
-        z1 = hi.z;
-        // Update(), written out: g++ 2.95 will not inline it here and the game has no
-        // out-of-line copy
+    QBox box;
+    V3 o;
+    V3 size;
+    F32 poly[7];
+    void Update(F32* pts) {
+        QBox& b = box;
         switch (type) {
         case 1: {
-            const Vec3f& p = o;
-            const Vec3f& s = size;
-            if (s.x >= 0.0f) { x0 = p.x; x1 = p.x + s.x; }
-            else { x1 = p.x; x0 = p.x + s.x; }
-            if (s.z >= 0.0f) { z0 = p.z; z1 = p.z + s.z; }
-            else { z0 = p.z + s.z; z1 = p.z; }
+            const V3& p = o;
+            const V3& s = size;
+            if (s.x >= 0.0f) { b.x0 = p.x; b.x1 = p.x + s.x; }
+            else { b.x0 = p.x + s.x; b.x1 = p.x; }
+            if (s.z >= 0.0f) { b.z0 = p.z; b.z1 = p.z + s.z; }
+            else { b.z0 = p.z + s.z; b.z1 = p.z; }
             break;
         }
         case 2:
-            fn_802378E0(&x0, poly);
+            fn_802378E0(&b.x0, pts);
             break;
         }
     }
-    void Update() {
-        switch (type) {
-        case 1: {
-            const Vec3f& p = o;
-            const Vec3f& s = size;
-            if (s.x >= 0.0f) { x0 = p.x; x1 = p.x + s.x; }
-            else { x1 = p.x; x0 = p.x + s.x; }
-            if (s.z >= 0.0f) { z0 = p.z; z1 = p.z + s.z; }
-            else { z0 = p.z + s.z; z1 = p.z; }
-            break;
-        }
-        case 2:
-            fn_802378E0(&x0, poly);
-            break;
-        }
-    }
+    Region2* Updated(F32* pts) { Update(pts); return this; }
 };
-
-
+struct Shape;
 struct QNode;
-struct Box { F32 x0, z0, x1, z1; };   // the region's float box: the query functions take &r.x0, not the Region2
-extern "C" void fn_8002E788(QNode*, Array<GP(char)>*, Box*);
-
+extern "C" void fn_8002E788(QNode*, Array<GP(Shape)>*, QBox*);
 struct QItem {
     char pad[0x14];
-    GP(char) obj;
+    GP(Shape) obj;
     char pad2[4];
     GP(QItem) next;
 };
-
 // Quadtree node; results array at +0x5c in the root.
 struct QNode {
     F32 x0, z0, x1, z1;
@@ -87,12 +63,12 @@ struct QNode {
     char pad[0xc];
     GP(QNode) kids[4];
     char pad2[0x2c];
-    Array<GP(char)> results;
+    Array<GP(Shape)> results;
 
-    bool Overlaps(const Box* r) const {
+    bool Overlaps(const QBox* r) const {
         return x1 >= r->x0 && x0 <= r->x1 && z0 <= r->z1 && z1 >= r->z0;
     }
-    void Query(Array<GP(char)>* out, Box* r) {
+    void Query(Array<GP(Shape)>* out, QBox* r) {
         if (Overlaps(r)) {
             for (QItem* it = items; it; it = it->next) out->Add(it->obj);
             if (kids[0]) fn_8002E788(kids[0], out, r);
@@ -102,48 +78,57 @@ struct QNode {
         }
     }
 };
-
-struct ObjList {
-    GP(char)* data;   // host-side view of the guest array (returned by value)
-    S32 count;
-};
-
+static inline S32 Count(const Array<GP(Shape)>& a) { return a.count; }
+static inline GP(Shape)& At(const Array<GP(Shape)>& a, int i) { return a.data[i]; }
 struct QTree {
     GP(QNode) root;
-    ObjList Find(Region2* r) {
-        QNode* n = root;
-        Array<GP(char)>* out = &n->results;
-        out->Clear();
-        n->Query(out, (Box*)&r->x0);
-        ObjList l;
-        l.count = out->count;
-        l.data = l.count ? out->data : 0;
-        return l;
+    // &At(.., 0): the inline element access is needed for the retail order of the null case
+    void Find(GP(GP(Shape))& list, QBox* r, S32& n) {
+        QNode* q = root;
+        q->results.Clear();
+        q->Query(&q->results, r);
+        n = Count(q->results);
+        list = n ? &At(q->results, 0) : 0;
     }
+    S32 Get(GP(GP(Shape))& list, Region2& r, F32* pts) { S32 n; Find(list, &r.Updated(pts)->box, n); return n; }
 };
 
-static inline Vec3f Fwd(char* o) {
-    float* m = &F(float, o, 0x40);
-    return Vec3f(m[6], m[7], m[8]);
-}
+static inline bool IsType(char* o, TypeId* t) { return (F(unsigned, o, 0x0) & t->mask) == t->value; }
+static inline Shape* Rd(GP(Shape)* p) { return *p; }
+static inline Vec3f operator-(const Vec3f& v, float s) { return Vec3f(v.x - s, v.y - s, v.z - s); }
+static inline Vec3f operator+(const Vec3f& v, float s) { return Vec3f(v.x + s, v.y + s, v.z + s); }
+static inline Vec3f operator-=(Vec3f& v, float s) { v = v - s; return v; }
+static inline Vec3f operator+=(Vec3f& v, float s) { v = v + s; return v; }
+struct Rot {                             // object +0x40 rotation matrix
+    F32 m[9];
+    Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); }
+};
 
 // Script: send message 0x2007f to each object of type lbl_803C5D4C (state 0x27) within
 // half a unit of the caller and roughly in front of it (cos < 30 degrees).
 extern "C" void fn_8001C8D0(char* a) {
     char* self = F(char*, a, 0xc8);
     Vec3f p = F(Vec3f, self, 0x34);
-    Vec3f fwd = Fwd(self);
-    Vec3f lo = F(Vec3f, self, 0x34);
-    Vec3f hi = F(Vec3f, self, 0x34);
-    lo = Vec3f(lo.x - 0.5f, lo.y - 0.5f, lo.z - 0.5f);
-    hi = Vec3f(hi.x + 0.5f, hi.y + 0.5f, hi.z + 0.5f);
-    Region2 r(lo, hi);
-    ObjList l = ((QTree*)(lbl_80405750 + 0x10e4))->Find(&r);
-    for (int i = 0; i < l.count; i++) {
-        char* o = l.data[i];
-        if ((F(unsigned, o, 0) & lbl_803C5D4C[0].mask) == lbl_803C5D4C[0].value && F(int, o, 0x1fc) == 0x27) {
+    Vec3f fwd, lo, hi;
+    fwd = F(Rot, self, 0x40).Fwd();
+    lo = F(Vec3f, self, 0x34);
+    hi = F(Vec3f, self, 0x34);
+    lo -= 0.5f;
+    hi += 0.5f;
+    Region2 r;
+    r.type = 0;
+    QBox& box = r.box;
+    box.Set(lo.x, lo.z, hi.x, hi.z);
+    F32* pts = r.poly;
+    GP(GP(Shape)) list;
+    int n = ((QTree*)(lbl_80405750 + 0x10e4))->Get(list, r, pts);
+    for (int i = 0; i < n; i++) {
+        char* o = (char*)Rd(&list[i]);
+        if (IsType(o, lbl_803C5D4C) && F(int, o, 0x1fc) == 0x27) {
             Vec3f v = F(Vec3f, o, 0x34);
-            Vec3f d = v - p;
+            Vec3f d;
+            Vec3f t = v - p;
+            d = t;
             d.Normalize();
             fwd.Normalize();
             if ((d * fwd).Ref().Sum() > 0.866f)
