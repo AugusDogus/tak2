@@ -13013,6 +13013,41 @@ libgcc/_eh.c:
 	.text       start:0x80196D20 end:0x80196DFC
 	.data       start:0x803A4150 end:0x803A4158
 	.bss        start:0x803D1250 end:0x803D126C
+libsn/crt0.s:
+	.init       start:0x80003100 end:0x80003468
+	.data       start:0x803A3720 end:0x803A3770
+
+libsn/ppcdown.s:
+	.text       start:0x80188030 end:0x8018A0A0
+	.data       start:0x803A3770 end:0x803A3900
+	.bss        start:0x803C73C0 end:0x803D0C20
+
+libsn/fileserver.s:
+	.text       start:0x8018A0A0 end:0x8018A3F0
+	.data       start:0x803A3900 end:0x803A3A20
+
+libsn/proview.s:
+	.text       start:0x8018A3F0 end:0x8018AE14
+	.data       start:0x803A3A20 end:0x803A3A30
+	.bss        start:0x803D0C20 end:0x803D0C40
+
+libsn/tealeaf.s:
+	.text       start:0x8018AE14 end:0x8018AF6C
+	.rodata     start:0x80377EE8 end:0x80377EF0
+
+libsn/FSasync.c:
+	.text       start:0x8018AF6C end:0x8018B7A4
+	.data       start:0x803A3A30 end:0x803A3A40
+	.bss        start:0x803D0C40 end:0x803D0C80
+
+libsn/sndvd.c:
+	.text       start:0x8018B7A4 end:0x8018BDD4
+	.rodata     start:0x80377EF0 end:0x80377F08
+	.data       start:0x803A3A40 end:0x803A3A48
+	.bss        start:0x803D0C80 end:0x803D0CE0
+
+libsn/_exit.s:
+	.text       start:0x80195E08 end:0x80195E10
 
 dolphin/base/PPCArch.c:
 	.text       start:0x80196DFC end:0x80196F10
@@ -28692,3 +28727,10 @@ dolphin/gd/GDTexture.c:
 
 dolphin/gd/GDTransform.c:
 	.text       start:0x803275DC end:0x803279A8
+libsn/dummy.c:
+	.text       start:0x8030B950 end:0x8030BA8C
+	.data       start:0x803A9850 end:0x803A9858
+
+libsn/malloc.c:
+	.text       start:0x8030C5B8 end:0x8030C630
+	.rodata     start:0x8038B9B0 end:0x8038BBB0
