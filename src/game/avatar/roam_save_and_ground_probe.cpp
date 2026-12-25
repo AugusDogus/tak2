@@ -4,7 +4,6 @@
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/collision.h"
-#include "game/offset.h"
 #include "math/geom.h"
 
 // The roam mode in the saved game.
@@ -48,11 +47,6 @@ struct RoamSave {
     S32 unk_9C;                         // never written
 };
 SIZE_CHECK(RoamSave, 0xA0);
-
-extern "C" {
-extern char groundProbeVtable[] asm("_vt.17AvatarGroundProbe");
-extern char groundVolumeVtable[] asm("_vt.18AvatarGroundVolume");
-}
 
 // Cosine and sine of the steepest slope that counts as ground, 35 degrees.
 #define COS_35 0.819152f
@@ -290,19 +284,10 @@ int AvatarModeRoam__GetStateSaveSize(AvatarModeRoam* self) { return self->state-
 void AvatarModeRoam__SaveState(AvatarModeRoam* self, void* data, int save) { self->state->Save(data, save); }
 }
 
-// Constructor of AvatarGroundProbe. Written out, because the box gets its type before its frame.
-extern "C" AvatarGroundProbe* AvatarGroundProbe__ctor(AvatarGroundProbe* self, ObbShape* body)
+AvatarGroundProbe::AvatarGroundProbe(ObbShape* body)
 {
-    OFF(char*, self, 0) = groundProbeVtable;
-    OFF(char*, &self->volume, 0) = groundVolumeVtable;
-    AvatarGroundVolume* volume = &self->volume;
-    OwnedObbShape* box = &volume->box;
-    volume->box.type = kShapeObb;
-    box->rot = &self->volume.box.ownRot;
-    box->pos = &self->volume.box.ownPos;
-    self->hit = 0;
-    AvatarGroundVolume__Init(volume, body);
-    return self;
+    hit = 0;
+    AvatarGroundVolume__Init(&volume, body);
 }
 
 void* AvatarGroundProbe::GetCollisionShape()
