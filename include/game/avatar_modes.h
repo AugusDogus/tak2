@@ -9,17 +9,18 @@
 #include "game/actor.h"
 #include "game/array.h"
 #include "game/camera.h"
-#include "game/floating_body.h"
 #include "game/functor.h"
 #include "game/query.h"
 #include "game/surface_pairs.h"
 #include "game/text.h"
+#include "game/weapons.h"
 
 class BezierPath;
 class CActor;
 class CAvatar;
 class CRope;
 class CZipline;
+class FloatingBody;
 class Path;
 struct BoardTrick;
 struct Light;
@@ -463,6 +464,11 @@ public:
     void On_8013DE5C() asm("AvatarRoamState__OnStick");
 };
 SIZE_CHECK(AvatarRoamState, 0x110);
+
+// The original defines these classes here, which the order of their vtables shows.
+#include "game/melee_weapon.h"
+#include "game/inventory.h"
+#include "game/pickups.h"
 
 // Buttons in the combination history, AvatarRoamStandard__PushComboButton (descriptive names).
 enum AvatarComboButton {
@@ -2497,6 +2503,8 @@ public:
     void On_80169C08() asm("AvatarFloatKayakState__AttackB");
 };
 SIZE_CHECK(AvatarFloatKayakState, 0x1A8);
+
+#include "game/floating_body.h"
 
 // Up vector: normal of the ground below an avatar.
 class FCB_GroundNormal : public FCB_Behavior {

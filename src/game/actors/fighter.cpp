@@ -7,6 +7,7 @@
 #include "game/query.h"
 #include "game/ring.h"
 #include "game/script.h"
+#include "game/melee_weapon.h"
 #include "game/weapons.h"
 #include "game/world.h"
 #include "math/geom.h"

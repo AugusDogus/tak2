@@ -31,6 +31,43 @@ public:
 SIZE_CHECK(CWeapon, 0x350);
 OFFSET_CHECK(CWeapon, weapon, 0x34C);
 
+// Definition of a weapon that fires missiles. Descriptive name.
+class ProjectileWeaponDef : public WeaponDef {
+public:
+    U32 launchFrame;                // 0x4C
+    Vec3f launchOffset;             // 0x50
+    F32 speed;                      // 0x5C
+    S32 addOwnerVelocity;           // 0x60
+    Vec3f unk_064;
+    MissileBodyDef body;            // 0x70
+    MissileDef missile;             // 0x78
+    F32 unk_0E0;
+
+    ProjectileWeaponDef();                                              // 0x800805B4
+    ProjectileWeaponDef(const ProjectileWeaponDef& other) asm("ProjectileWeaponDef__copy_ctor");    // 0x80182FF0
+    virtual ~ProjectileWeaponDef();                                     // slot 0, 0x800805F0
+    virtual int GetKind();                                              // slot 1, 0x8018319C
+    virtual Weapon* Create();                                           // slot 3, 0x80080620
+    virtual void InitRecord(void* record);                              // slot 4, 0x80080664
+};
+SIZE_CHECK(ProjectileWeaponDef, 0xE4);
+OFFSET_CHECK(ProjectileWeaponDef, speed, 0x5C);
+OFFSET_CHECK(ProjectileWeaponDef, missile, 0x78);
+
+// A held weapon that fires missiles. Descriptive name.
+class ProjectileWeapon : public Weapon {
+public:
+    ProjectileWeapon(ProjectileWeaponDef* def);                         // 0x80080EC4
+    virtual ~ProjectileWeapon();                                        // slot 0, 0x801831A4
+    virtual void Update(CActor* owner, int part, int active, Vec3f* dir, short ticks, S32* fire, float power,
+                        Vec3f* target, int keepSpeed) asm("ProjectileWeapon__Update"); // slot 1, 0x80080F60
+    virtual void DetachMissiles(CActor* owner, Weapon* weapon);         // slot 2, 0x8008152C
+    virtual int TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore);// slot 3, 0x80080F58
+    virtual float GetDamage();                                          // slot 4, 0x801831D4
+    virtual float GetForce();                                           // slot 5, 0x801831F8
+};
+SIZE_CHECK(ProjectileWeapon, 0x54);
+
 // A thrown or fired object in flight. The type name is original, the C by analogy.
 class CMissile : public CWeapon {
 public:

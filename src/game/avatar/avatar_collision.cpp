@@ -11,6 +11,7 @@
 #include "game/script.h"
 #include "game/simple.h"
 #include "game/vtab.h"
+#include "game/missile.h"
 #include "game/weapons.h"
 #include "game/world.h"
 #include "game/inline/avatar_helpers.h"

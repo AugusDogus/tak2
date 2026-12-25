@@ -286,24 +286,6 @@ SIZE_CHECK(WeaponDef, 0x4C);
 OFFSET_CHECK(WeaponDef, growRate, 0x30);
 OFFSET_CHECK(WeaponDef, flags, 0x40);
 
-// Definition of a melee weapon. Descriptive name.
-class MeleeWeaponDef : public WeaponDef {
-public:
-    GP(MeleeRecord) record;         // 0x4C
-    Vec3f start;                    // 0x50
-    Vec3f end;                      // 0x5C
-    F32 damage;                     // 0x68
-    F32 force;                      // 0x6C
-
-    MeleeWeaponDef();                                                   // 0x800748F8
-    virtual ~MeleeWeaponDef();                                          // slot 0, 0x80074948
-    virtual int GetKind();                                              // slot 1, 0x80182628
-    virtual Weapon* Create();                                           // slot 3, 0x80074978
-    virtual void InitRecord(void* record);                              // slot 4, 0x800749BC
-};
-SIZE_CHECK(MeleeWeaponDef, 0x70);
-OFFSET_CHECK(MeleeWeaponDef, record, 0x4C);
-
 // Mass and surface of a missile's body.
 struct MissileBodyDef {
     F32 density;
@@ -344,29 +326,6 @@ OFFSET_CHECK(MissileDef, hitEffect, 0x28);
 OFFSET_CHECK(MissileDef, onLaunch, 0x4C);
 OFFSET_CHECK(MissileDef, record, 0x64);
 
-// Definition of a weapon that fires missiles. Descriptive name.
-class ProjectileWeaponDef : public WeaponDef {
-public:
-    U32 launchFrame;                // 0x4C
-    Vec3f launchOffset;             // 0x50
-    F32 speed;                      // 0x5C
-    S32 addOwnerVelocity;           // 0x60
-    Vec3f unk_064;
-    MissileBodyDef body;            // 0x70
-    MissileDef missile;             // 0x78
-    F32 unk_0E0;
-
-    ProjectileWeaponDef();                                              // 0x800805B4
-    ProjectileWeaponDef(const ProjectileWeaponDef& other) asm("ProjectileWeaponDef__copy_ctor");    // 0x80182FF0
-    virtual ~ProjectileWeaponDef();                                     // slot 0, 0x800805F0
-    virtual int GetKind();                                              // slot 1, 0x8018319C
-    virtual Weapon* Create();                                           // slot 3, 0x80080620
-    virtual void InitRecord(void* record);                              // slot 4, 0x80080664
-};
-SIZE_CHECK(ProjectileWeaponDef, 0xE4);
-OFFSET_CHECK(ProjectileWeaponDef, speed, 0x5C);
-OFFSET_CHECK(ProjectileWeaponDef, missile, 0x78);
-
 // A weapon in an inventory: its model, posed at the hand of the holder. Descriptive name. The vtable pointer is at 0x50.
 class Weapon {
 public:
@@ -396,48 +355,6 @@ public:
 SIZE_CHECK(Weapon, 0x54);
 OFFSET_CHECK(Weapon, model, 0x30);
 OFFSET_CHECK(Weapon, scale, 0x4C);
-
-// The two ends of the blade of a melee weapon.
-struct Blade : Segment {
-    ~Blade() {}
-};
-
-// A held weapon that hits by its own box while it is swung. Descriptive name.
-class MeleeWeapon : public Weapon {
-public:
-    S32 active;                     // 0x54
-    Blade lastBlade;                // 0x58, in the previous frame
-    Blade blade;                    // 0x70
-    ObbShape box;                   // 0x88, its frame is the next two members
-    Mtx33 rotation;                 // 0xB0
-    Vec3f center;                   // 0xD4
-
-    MeleeWeapon(MeleeWeaponDef* def);                                   // 0x80074A4C
-    virtual ~MeleeWeapon();                                             // slot 0, 0x80074CB4
-    virtual void Update(CActor* owner, int part, int active, Vec3f* dir, short ticks, S32* fire, float power,
-                        Vec3f* target, int keepSpeed) asm("MeleeWeapon__Update");  // slot 1, 0x8007777C
-    virtual void DetachMissiles(CActor* owner, Weapon* weapon);         // slot 2, 0x80182630
-    virtual int TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore);// slot 3, 0x80074D00
-    virtual float GetDamage();                                          // slot 4, 0x80182634
-    virtual float GetForce();                                           // slot 5, 0x80182658
-};
-SIZE_CHECK(MeleeWeapon, 0xE0);
-OFFSET_CHECK(MeleeWeapon, box, 0x88);
-OFFSET_CHECK(MeleeWeapon, rotation, 0xB0);
-
-// A held weapon that fires missiles. Descriptive name.
-class ProjectileWeapon : public Weapon {
-public:
-    ProjectileWeapon(ProjectileWeaponDef* def);                         // 0x80080EC4
-    virtual ~ProjectileWeapon();                                        // slot 0, 0x801831A4
-    virtual void Update(CActor* owner, int part, int active, Vec3f* dir, short ticks, S32* fire, float power,
-                        Vec3f* target, int keepSpeed) asm("ProjectileWeapon__Update"); // slot 1, 0x80080F60
-    virtual void DetachMissiles(CActor* owner, Weapon* weapon);         // slot 2, 0x8008152C
-    virtual int TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore);// slot 3, 0x80080F58
-    virtual float GetDamage();                                          // slot 4, 0x801831D4
-    virtual float GetForce();                                           // slot 5, 0x801831F8
-};
-SIZE_CHECK(ProjectileWeapon, 0x54);
 
 // The definitions of all weapons that the level uses, sorted by type. Descriptive name.
 struct WeaponRegistry {

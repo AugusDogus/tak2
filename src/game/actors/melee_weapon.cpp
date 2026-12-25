@@ -7,6 +7,7 @@
 #include "game/floater.h"
 #include "game/pool.h"
 #include "game/query.h"
+#include "game/melee_weapon.h"
 #include "game/weapons.h"
 #include "game/inline/aligned_new.h"
 

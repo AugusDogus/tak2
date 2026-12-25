@@ -12,6 +12,7 @@
 #include "game/pickups.h"
 #include "game/scene.h"
 #include "game/script.h"
+#include "game/missile.h"
 #include "game/weapons.h"
 #include "game/world.h"
 #include "game/inline/helpers.h"

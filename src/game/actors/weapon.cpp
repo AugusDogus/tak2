@@ -7,6 +7,8 @@
 #include "game/lodbounds.h"
 #include "game/query.h"
 #include "game/script.h"
+#include "game/melee_weapon.h"
+#include "game/missile.h"
 #include "game/weapons.h"
 #include "game/world.h"
 
