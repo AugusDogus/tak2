@@ -26,7 +26,7 @@ template <class T> struct Array {
     S32 cap;
     S32 grow;           // elements added when the array is full
     S32 clearOnFree;    // unused elements are kept zero
-    S32 f14;            // 1 in a few arrays whose holder owns the elements; no reader is known
+    S32 owns;           // 1 in the arrays whose holder owns the elements, as in List; never read
 
 #ifdef TAK2_HOST
     void* operator new(size_t n) { return port_alloc(n, 0); }
@@ -39,7 +39,7 @@ template <class T> struct Array {
         cap = n;
         grow = n;
         clearOnFree = 0;
-        f14 = 0;
+        owns = 0;
     }
     Array(int c, int g, int clear = 0)
     {
@@ -49,7 +49,7 @@ template <class T> struct Array {
         cap = c;
         grow = g;
         clearOnFree = clear;
-        f14 = 0;
+        owns = 0;
         if (clearOnFree && data) memset(data, 0, cap * sizeof(T));
     }
     ~Array() { if (data) ARR_DEL(data); }
@@ -137,5 +137,5 @@ template <class T> struct Array {
 };
 typedef Array<S32> ArrayS32;
 SIZE_CHECK(ArrayS32, 0x18);
-OFFSET_CHECK(ArrayS32, f14, 0x14);
+OFFSET_CHECK(ArrayS32, owns, 0x14);
 #endif

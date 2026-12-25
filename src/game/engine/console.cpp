@@ -78,7 +78,7 @@ static inline int AddVariable(VariableContext* context, Variable* variable) {
 
 // Starts with the context "global", which cannot be removed.
 CConsole::CConsole() : contexts(300, 4, 0, 1) {
-    contexts.r->f14 = 1;
+    contexts.r->owns = 1;
     output = 0;
     verbosity = VERBOSITY_ERROR;
     VariableContext* global = new VariableContext("global", 1, 60);
@@ -414,20 +414,13 @@ int CConsole__BindFloat(float scale, CConsole* self, const char* context, const 
                                      *(S32*)&scale, flags, changeEvent, listener);
 }
 
-// Float that also keeps its reciprocal, in reals or degrees. The game does not use it, only its constants are left: this code
-// is a guess.
+// Float that also keeps its reciprocal, in reals or degrees. Dropped by the linker of the original, which kept the constants:
+// this code is a guess.
 int VarReal__DroppedCreate(CConsole* self, const char* contextName, const char* name, F32* target, F32* reciprocal, int unit,
                            int flags, int changeEvent, EventHandler* listener) {
-    float scale;
-    switch (unit) {
-    case UNIT_REAL: scale = 1.0f; break;
-    case UNIT_DEGREES: scale = RADIANS_PER_DEGREE; break;
-    default: return 0;
-    }
+    float scale = 1.0f;
+    if (unit == UNIT_DEGREES) scale = RADIANS_PER_DEGREE;
     VariableContext* context = CmdCon__GetOrCreateContext(self, contextName);
-    if (!context) return 0;
-    VariableContext__AddTarget(context, target, name);
-    if (UsesPackedFiles()) return 1;
     return AddVariable(context, new VarReal(flags, name, target, reciprocal, scale, changeEvent, listener));
 }
 

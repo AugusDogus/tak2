@@ -3,9 +3,9 @@
 #include "game/sound.h"
 
 // The word has no known meaning.
-static inline void SetArrayWord(Array<MusicTrack>& tracks, int value) { tracks.f14 = value; }
+static inline void SetOwns(Array<MusicTrack>& tracks, int value) { tracks.owns = value; }
 
-MusicStreamQueue::MusicStreamQueue() : tracks(8, 4) { SetArrayWord(tracks, 1); }
+MusicStreamQueue::MusicStreamQueue() : tracks(8, 4) { SetOwns(tracks, 1); }
 
 MusicStreamQueue::~MusicStreamQueue()
 {

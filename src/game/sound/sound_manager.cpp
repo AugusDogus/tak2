@@ -11,8 +11,8 @@ template <class T> static inline void SetPoolWord(NodePool<T>* pool, int value) 
 
 CSoundMgr::CSoundMgr() : groups(8, 4), aliases(8, 4), pool2D(4, 8), pool3D(8, 16), aliasPool(4, 8)
 {
-    groups.r->f14 = 1;
-    aliases.r->f14 = 1;
+    groups.r->owns = 1;
+    aliases.r->owns = 1;
     SetPoolWord(&pool2D, 1);
     SetPoolWord(&pool3D, 1);
     SetPoolWord(&aliasPool, 1);

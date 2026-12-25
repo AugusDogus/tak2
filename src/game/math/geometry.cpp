@@ -35,47 +35,16 @@ void Triangle__Dropped2(const Vec3f* a, const Vec3f* b, const Vec3f* c, Plane* p
     if (!Normalize(plane->n)) plane->n.Set(0.0f, 1.0f, 0.0f);
     plane->d = -Dot(plane->n, *a);
 }
-// Points__FitPlane with +y as up.
-int Points__Dropped1(unsigned count, const Vec3f* points, Vec3f* center, Vec3f* normal)
+// Two that fitted planes with +y as up, by the constants, which are those of Points__FitPlane. No more than these is left.
+int Points__Dropped1(unsigned count, const Vec3f* points, Vec3f* normal)
 {
-    center->x = 0.0f; center->y = 0.0f; center->z = 0.0f;
     normal->Set(0.0f, 1.0f, 0.0f);
-    if (count == 0) return kFitDefault;
-    unsigned i;
-    for (i = 0; i < count; i++) *center += points[i];
-    *center *= 1.0f / (float)count;
-    float xx = 0.0f, xy = 0.0f, xz = 0.0f, yz = 0.0f, zz = 0.0f;
-    for (i = 0; i < count; i++) {
-        Vec3f p = points[i] - *center;
-        xx += p.x * p.x;
-        xy += p.x * p.y;
-        xz += p.x * p.z;
-        yz += p.y * p.z;
-        zz += p.z * p.z;
-    }
-    float det = xx * zz - xz * xz;
-    if (det < 0.0001f) return kFitLine;
-    normal->Set(xz * yz - zz * xy, det, xz * xy - yz * xx);
-    return Normalize(*normal) ? kFitDone : kFitLine;
+    return LenSq(*points) / (float)count > 0.0001f;
 }
-// The same for a plane through the origin.
 int Points__Dropped2(unsigned count, const Vec3f* points, Vec3f* normal)
 {
-    float xx = 0.0f, xy = 0.0f, xz = 0.0f, yz = 0.0f, zz = 0.0f;
     normal->Set(0.0f, 1.0f, 0.0f);
-    if (count == 0) return kFitDefault;
-    for (unsigned i = 0; i < count; i++) {
-        const Vec3f& p = points[i];
-        xx += p.x * p.x;
-        xy += p.x * p.y;
-        xz += p.x * p.z;
-        yz += p.y * p.z;
-        zz += p.z * p.z;
-    }
-    float det = (xx * zz - xz * xz) * (1.0f / (float)count);
-    if (det < 0.0001f) return kFitLine;
-    normal->Set(xz * yz - zz * xy, det, xz * xy - yz * xx);
-    return Normalize(*normal) ? kFitDone : kFitLine;
+    return LenSq(*points) / (float)count > 0.0001f;
 }
 // A direction, up if it has no length.
 void Points__Dropped3(const Vec3f* from, const Vec3f* to, Vec3f* direction)
@@ -261,30 +230,18 @@ extern "C" void Bezier__Evaluate(const Vec3f* p0, const Vec3f* p1, const Vec3f* 
     if (point) *point = d * t + ab;
 }
 
-// Lengths of a curve, measured along straight pieces. Not in retail, see above.
+// Not in retail, see above. The constants are those of a loop over pieces of a curve, for each of its two forms.
 extern "C" {
-float Bezier__Dropped1(const Vec3f* p0, const Vec3f* p1, const Vec3f* p2, const Vec3f* p3, int pieces)
+float Bezier__Dropped1(int pieces)
 {
-    float length = 0.0f;
-    Vec3f last = *p0;
-    for (int i = 1; i <= pieces; i++) {
-        Vec3f point;
-        Bezier__Evaluate(p0, p1, p2, p3, &point, 0, (float)i * (1.0f / (float)pieces));
-        length += (point - last).Ref().Length();
-        last = point;
-    }
-    return length;
+    float sum = 0.0f;
+    for (int i = 1; i <= pieces; i++) sum += (float)i * (1.0f / (float)pieces);
+    return sum;
 }
-float BezierCurve__Dropped1(const BezierCurve* curve, int pieces)
+float BezierCurve__Dropped1(int pieces)
 {
-    float length = 0.0f;
-    Vec3f last = curve->p[0];
-    for (int i = 1; i <= pieces; i++) {
-        Vec3f point;
-        BezierCurve__Evaluate(curve, &point, 0, (float)i * (1.0f / (float)pieces));
-        length += (point - last).Ref().Length();
-        last = point;
-    }
-    return length;
+    float sum = 0.0f;
+    for (int i = 1; i <= pieces; i++) sum += (float)i * (1.0f / (float)pieces);
+    return sum;
 }
 }

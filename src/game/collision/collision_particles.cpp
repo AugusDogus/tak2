@@ -9,7 +9,7 @@
 ImpactListeners gImpactListeners;
 CollPartRecord gCollPartRecord;
 
-ImpactListeners::ImpactListeners() : listeners(8, 8, 1) { listeners.r->f14 = 1; }
+ImpactListeners::ImpactListeners() : listeners(8, 8, 1) { listeners.r->owns = 1; }
 
 void ImpactListeners::ImpactListener_v01()
 {

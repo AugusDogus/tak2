@@ -6,7 +6,7 @@
 
 SoundDriver::SoundDriver() : banks(40, 8)
 {
-    banks.r->f14 = 1;
+    banks.r->owns = 1;
     outputMode = 1;
     listenerCount = 0;
     for (int i = 0; i < 4; i++) listeners[i] = 0;

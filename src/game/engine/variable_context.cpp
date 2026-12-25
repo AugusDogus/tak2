@@ -10,10 +10,10 @@ VariableContext::VariableContext(const char* name, int checkTargets) : variables
     scriptPath = 0;
     if (checkTargets) {
         targets = new Array<GP(void)>(8, 0x80);
-        targets->f14 = 1;
+        targets->owns = 1;
     } else {
         Array<GP(void)>* none = new Array<GP(void)>(0, 0x80);
-        none->f14 = 0;
+        none->owns = 0;
         targets = none;
     }
 }
@@ -26,10 +26,10 @@ VariableContext::VariableContext(const char* name, int checkTargets, int capacit
     this->checkTargets = checkTargets;
     if (checkTargets) {
         targets = new Array<GP(void)>(capacity, 0x80);
-        targets->f14 = 1;
+        targets->owns = 1;
     } else {
         Array<GP(void)>* none = new Array<GP(void)>(0, 0x80);
-        none->f14 = 0;
+        none->owns = 0;
         targets = none;
     }
 }
@@ -64,7 +64,7 @@ extern "C" int VariableContext__AddVariable(VariableContext* self, Variable* var
 }
 
 // The console calls this for its global context.
-extern "C" void VariableContext__MarkGlobal(VariableContext* self) { self->variables.r->f14 = 1; }
+extern "C" void VariableContext__MarkGlobal(VariableContext* self) { self->variables.r->owns = 1; }
 
 // The variable of that name, null if there is none.
 extern "C" Variable* VariableContext__FindVariable(VariableContext* self, const char* name)

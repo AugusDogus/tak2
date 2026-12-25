@@ -48,7 +48,7 @@ static inline VoiceOverEntry* NewGroup(int mode, const char* name)
     lines->cap = 0;
     lines->clearOnFree = 0;
     lines->grow = 2;
-    lines->f14 = 0;
+    lines->owns = 0;
     strcpy(group->name, name);
     return group;
 }
@@ -62,7 +62,7 @@ VoiceOverDB::VoiceOverDB()
     count = 0;
     cap = 0;
     clearOnFree = 0;
-    f14 = 0;
+    owns = 0;
 }
 
 VoiceOverDB::~VoiceOverDB() {}

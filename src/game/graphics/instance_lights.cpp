@@ -251,7 +251,7 @@ static inline void InitList(Array<Light*>& list, int cap, int grow, int count, i
     list.data = new Light*[cap];
     list.cap = cap;
     list.clearOnFree = count;
-    list.f14 = owns;
+    list.owns = owns;
     list.grow = grow;
     list.count = count;
 }
