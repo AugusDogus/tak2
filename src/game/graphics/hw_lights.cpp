@@ -7,8 +7,6 @@ const int kLightSlots = 4;
 // Directional lights are put this far away.
 #define FAR_AWAY 1048576.0f
 
-extern "C" { extern Vec4f gAmbientColor; }        // ambient colour as it was asked for
-
 static inline Vec3f RotateInto(Vec3f& to, const Mtx44& m, const Vec3f& v)
 {
     to.Set(v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0],
@@ -27,10 +25,10 @@ extern "C" void fn_802BA704() {}
 // Sets the ambient colour. The chip gets it 1.2 times as bright, and so does the caller's vector.
 extern "C" void HwLight__SetAmbient(Vec3f* color)
 {
-    gAmbientColor.x = color->x;
-    gAmbientColor.y = color->y;
-    gAmbientColor.z = color->z;
-    gAmbientColor.w = 1.0f;
+    gAmbientColor.r = color->x;
+    gAmbientColor.g = color->y;
+    gAmbientColor.b = color->z;
+    gAmbientColor.a = 1.0f;
     color->x *= 1.2f;
     color->y *= 1.2f;
     color->z *= 1.2f;

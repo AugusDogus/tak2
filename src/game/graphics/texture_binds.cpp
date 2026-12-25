@@ -20,15 +20,23 @@ enum {
 };
 
 extern "C" {
-extern U16 gRenderTargetTexture;                // texture that the frame buffer is copied to
-extern char gWhiteTexturePixelsEnd[];             // 31 bytes after the start of the buffer of the white texture
-
 int GXGetTexBufferSize(unsigned short width, unsigned short height, int format, int mipmap, int maxLod);
 }
 
+TexBindTable* gTexBinds = 0;                   // all texture ids
+// No code uses these four and the table.
+static S32 lbl_804058F0 = 0;
+static S32 lbl_804058F4 = 1;
+static S32 lbl_804058F8 = 0;
+static S32 lbl_804058FC = 1;
+static S32 lbl_803A96BC[] = { 0, 1, 2, 4 };
+TexBind* gBoundTextures[8];                    // texture bound to each unit
+U16 gRenderTargetTexture;                      // texture that the frame buffer is copied to
+S32 gTexBindLocks;                             // TexLock: what cannot be changed
+
 static inline TexBind* FindTexBind(TexBindTable* table, int id)
 {
-    TexBindBlock* block = TexBind__FindBlock(table, id);
+    TexBindBlock* block = table->Find(id);
     if (!block) return 0;
     return block->Get(id);
 }
@@ -51,7 +59,7 @@ static inline unsigned short NextUsed(unsigned short id)
     unsigned end = kBlockCount * kBlockSize;
     do {
         id = id + 1;
-        TexBindBlock* block = TexBind__FindBlock(table, id);
+        TexBindBlock* block = table->Find(id);
         if (block->unused == kBlockSize) {
             id = block->first + kBlockSize - 1;
         } else {
@@ -155,7 +163,7 @@ void TexBind__Release(int id, int force)
         if (bind->flags & kTexBind_Palette) {
             if (bind->state & kTexBind_OwnsPalette) gFrameMemory->Free(bind->tlut);
         }
-        TexBindBlock* block = TexBind__FindBlock(gTexBinds, id);
+        TexBindBlock* block = gTexBinds->Find(id);
         memset(block->Get(id), 0, sizeof(TexBind));
         block->unused++;
         if (block->unused == kBlockSize) {
@@ -541,7 +549,8 @@ void TexBind__CreateWhite(TextureMgr* textures)
 {
     DebugPrintf("Loading %d x %d 32-bit all-white texture\n", 4, 4);
     textures->defaultTexture = TexBind__Alloc();
-    char* pixels = (char*)((unsigned)gWhiteTexturePixelsEnd & ~31);
+    static char buffer[4 * 4 * 4 + 31];
+    char* pixels = (char*)(((unsigned)buffer + 31) & ~31);
     memset(pixels, 0xFF, 4 * 4 * 4);
     TexBind__CreateFromPixels(textures->defaultTexture, 4, 4, 4, pixels);
 }
@@ -697,4 +706,16 @@ void TextureStageState__SetSlot6(int stage, int value)
 {
     TextureStageState__Store(stage, 6, value);
 }
+}
+
+// The block that contains a texture id. An id above the last block gives the address after the blocks.
+inline TexBindBlock* TexBindTable::Find(unsigned id)
+{
+    TexBindBlock* block = blocks;
+    for (int n = 30; n; n--) {
+        if (id <= (unsigned short)(block->first + 99)) return block;
+        block++;
+    }
+    if (!block) return 0;
+    return block;
 }

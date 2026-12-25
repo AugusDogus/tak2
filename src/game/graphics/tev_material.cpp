@@ -6,6 +6,16 @@
 const int kTevListSize = 0x400;
 const int kMatrixListSize = 0xA0;
 
+// No code uses these two and the constants below.
+static S32 lbl_804058DC = 0;
+static S32 lbl_804058E0 = 1;
+CGfxContext* gGfxContext = 0;
+
+static S32 kGXAlphaFuncs[] = { GX_NEVER, GX_ALWAYS, GX_EQUAL, GX_NEQUAL, GX_LESS, GX_LEQUAL, GX_GREATER, GX_GEQUAL };
+static Color4 gUnusedColor = { 0.0f, 0.0f, 0.0f, 1.0f };
+static S32 kGXTextureMatrices[] = { GX_TEXMTX0, GX_TEXMTX1, GX_TEXMTX2, GX_TEXMTX3, GX_TEXMTX4, GX_TEXMTX5, GX_TEXMTX6, GX_TEXMTX7,
+                                    GX_TEXMTX8, GX_TEXMTX9 };
+
 // Macros, because the constants must not become parameters of an inline function for the code to come out right.
 #define SetOrder(s, Coord, Map, Color) { (s)->order.coord = (Coord); (s)->order.map = (Map); (s)->order.color = (Color); }
 #define SetTexGen(s, Coord, Func, Src) { (s)->gen.coord = (Coord); (s)->gen.func = (Func); (s)->gen.src = (Src); }

@@ -80,13 +80,10 @@ struct GDLObj {
 };
 SIZE_CHECK(GDLObj, 0x10);
 
-struct VertexDescList;
-
 extern "C" {
 extern GDLObj* __GDCurrentDL;
 void DCFlushRange(void* data, unsigned size);
 void DCFlushRangeNoSync(void* data, unsigned size);
-void VertexDescList__Clear(VertexDescList* list);
 }
 
 // GXVtxDescList for GDSetVtxDescv, with its length: how each attribute of a vertex is given. GX_VA_NULL ends it.
@@ -97,7 +94,8 @@ struct VertexDescList {
     VertexDesc items[27];
     S32 count;                   // 0xD8
 
-    VertexDescList() { VertexDescList__Clear(this); }
+    VertexDescList() { Clear(); }
+    void Clear();                // graphics/proc_model.cpp
     void Add(int attr, int type)
     {
         if (count < 26) {

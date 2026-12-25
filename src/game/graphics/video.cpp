@@ -10,10 +10,17 @@ enum { VI_NTSC = 0, VI_PAL = 1, VI_MPAL = 2 };
 
 enum { kHangRetraces = 360 };            // the GPU counts as hung after 6 seconds at 60 Hz
 
-// Values of gGfxState.
+// Values of GfxState::state.
 enum {
     kGfxStopped = 0x12345678,
     kGfxRunning = 0x87654321
+};
+
+// Only the first member is used; the types of the others are a guess.
+struct GfxState {
+    U32 state;
+    S32 unk_04, unk_08;
+    F32 unk_0C[5];
 };
 
 // Registers of the processor interface; what is written to the pipe goes to the fifo.
@@ -26,20 +33,6 @@ struct HardwareRegisters {
 extern "C" {
 extern _GXRenderModeObj GXNtsc480IntDf, GXPal528IntDf, GXMpal480IntDf;
 
-extern U32 gGfxState[];               // kGfxRunning or kGfxStopped
-extern S32 gCallEndFrameHook;                 // call fn_802B39F0 at the end of the frame
-extern char* gNextFrameBuffer;               // frame buffer to show from the next retrace on
-extern volatile U32 gRetraceCount;        // counts the retraces
-extern FrameMemory* gDrawnFrameMemory;        // of the frame that the GPU draws
-extern S16 gDrawSyncToken;                 // last draw sync token
-extern U32 gOverflowCheckFrames;                 // frames since the fifo overflows were reported
-extern char* gFrameBuffers[2];            // external frame buffers; only the first is allocated
-extern char* gScratchFrameBuffer;               // target of copies that only clear
-extern U8 gFrameBufferIndex;                  // current external frame buffer
-extern U16 gFrameToken;                 // draw sync token that the end of the frame waits for
-extern volatile U32 gRetracesThisFrame;        // retraces since the last frame
-extern FrameMemory* gFrameMemories[2];     // swapped every frame
-
 unsigned VIGetTvFormat();
 void VISetBlack(int);
 void VISetNextFrameBuffer(void*);
@@ -51,6 +44,53 @@ void GXDrawDone();
 int OSReport(const char*, ...);
 void GXSetDispCopyDst_void(unsigned short, unsigned short) asm("GXSetDispCopyDst");    // Gfx__Clear needs it without a result
 }
+
+S32 gCallEndFrameHook = 0;                    // call fn_802B39F0 at the end of the frame
+char* gNextFrameBuffer = 0;                   // frame buffer to show from the next retrace on
+volatile U32 gRetraceCount = 0;               // counts the retraces
+FrameMemory* gDrawnFrameMemory = 0;           // of the frame that the GPU draws
+FrameMemory* gFrameMemory = 0;
+S16 gDrawSyncToken = 0;                       // last draw sync token
+// No code uses these six and the ten after the next variable.
+static S32 lbl_80405874 = 1;
+static S32 lbl_80405878 = 0;
+static S32 lbl_8040587C = 1;
+static S32 lbl_80405880 = 0;
+static S32 lbl_80405884 = 0;
+static S32 lbl_80405888 = 0;
+U32 gOverflowCheckFrames = 0;                 // frames since the fifo overflows were reported
+static S32 lbl_80405890 = 0;
+static S32 lbl_80405894 = 0;
+static S32 lbl_80405898 = 0;
+static S32 lbl_8040589C = 0;
+static S32 lbl_804058A0 = 0;
+static S32 lbl_804058A4 = 0;
+static S32 lbl_804058A8 = 0;
+static S32 lbl_804058AC = 0;
+static S32 lbl_804058B0 = 0;
+static S32 lbl_804058B4 = 0;
+
+char* gFrameBuffers[1];                       // the external frame buffer; there are no more
+char* gScratchFrameBuffer;                    // target of copies that only clear
+U8 gFrameBufferIndex;                         // current external frame buffer
+U16 gFrameToken;                              // draw sync token that the end of the frame waits for
+volatile U32 gRetracesThisFrame;              // retraces since the last frame
+FrameMemory* gFrameMemories[2];               // swapped every frame
+static S32 lbl_804060AC, lbl_804060B0, lbl_804060B4;     // no code uses them
+
+DisplayInfo gDisplay = {
+    640, 480, 640, 480,
+    1.0f, 190.0f, 65.0f,                      // nearZ, farZ, fov
+    50.0f, 90.0f, 1, { 0, 0, 0, 0 }, 0, 0.5f, // the fog
+    { 0, 0, 0, 0 }, kClear_Color | kClear_Depth,
+    0, 1, 0xA0000                             // frame, unk_40, fifoSize
+};
+GfxState gGfxState = { kGfxStopped, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f } };
+
+Mtx44 gEnvironmentMatrix;                      // from -1..1 to texture coordinates, for environment maps
+// Corners of the unit square and their texture coordinates, which Gfx__DrawBlur changes.
+Vec3f gUnitSquare[4] = { Vec3f(0.0f, 0.0f, 0.0f), Vec3f(1.0f, 0.0f, 0.0f), Vec3f(1.0f, 1.0f, 0.0f), Vec3f(0.0f, 1.0f, 0.0f) };
+Vec2f gUnitSquareCoords[4] = { Vec2f(0.0f, 0.0f), Vec2f(1.0f, 0.0f), Vec2f(1.0f, 1.0f), Vec2f(0.0f, 1.0f) };
 
 static inline void SetTexCoordFormats(int format)
 {
@@ -458,7 +498,7 @@ extern "C" void Gfx__DrawSyncCallback(S16 token) { gDrawSyncToken = token; }
 // Starts the graphics; 0 when the video output cannot be started.
 extern "C" int Gfx__Initialize()
 {
-    gGfxState[0] = kGfxRunning;
+    gGfxState.state = kGfxRunning;
     if (!gfxInitVideo()) return 0;
     fn_802B96B0();
     fn_802B39F4();
@@ -470,7 +510,7 @@ extern "C" int Gfx__Initialize()
 }
 
 // Marks the graphics as stopped.
-extern "C" void Gfx__MarkStopped(int) { gGfxState[0] = kGfxStopped; }
+extern "C" void Gfx__MarkStopped(int) { gGfxState.state = kGfxStopped; }
 
 // Default view distances, field of view and fog.
 extern "C" void Gfx__SetNearZ(float nearZ) { gDisplay.nearZ = nearZ; }

@@ -200,6 +200,8 @@ SIZE_CHECK(TexBindBlock, 8);
 struct TexBindTable {
     TexBindBlock blocks[30];
     U16 last;                    // 0xF0, highest id handed out
+
+    TexBindBlock* Find(unsigned id);     // graphics/texture_binds.cpp
 };
 SIZE_CHECK(TexBindTable, 0xF4);
 OFFSET_CHECK(TexBindTable, last, 0xF0);
@@ -310,11 +312,7 @@ OFFSET_CHECK(Material, count, 0x04);
 OFFSET_CHECK(Material, stages, 0x06);
 
 extern "C" {
-extern TexBindTable* gTexBinds;      // all texture ids
-extern TextureMgr gTextureMgr;         // the texture manager
-extern TexBind* gBoundTextures[8];        // texture bound to each unit
 extern S32 gTextureAnimsEnabled;                // new texture animations run, 0 while a level loads
-extern S32 gTexBindLocks;                // bit 0: textures are not bound, bit 1: wrap modes and bit 2: filters are locked
 }
 
 #endif

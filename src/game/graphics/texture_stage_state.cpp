@@ -4,9 +4,10 @@
 
 enum { kTextureStage_Unknown6 = 6 };     // slot whose value is only stored
 
-extern "C" {
-extern S32 gTextureStageCount;                 // number of texture stages
-}
+S32 gTextureStageCount = 0;                    // number of texture stages
+S32 gCurrentTextureStage = 0;                  // current texture stage
+TextureStageState gTextureStageCache[8][kTextureStage_Count];
+static S32 gUnusedStageData[4];                // no code uses it: the type is a guess
 
 // Sets the number of stages and their defaults.
 extern "C" void TextureStageState__Init()

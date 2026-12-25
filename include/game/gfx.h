@@ -719,18 +719,10 @@ SIZE_CHECK(FmvQueue, 0x14);
 extern "C" {
 extern CGfxContext* gGfxContext;
 extern DisplayInfo gDisplay;                 // the symbol is named after the first member
-extern RenderState gRenderStateCache[kRenderState_Count];
-extern TextureStageState gTextureStageCache[][kTextureStage_Count];    // per texture stage
-extern S32 gRenderStatesDeferred;                         // deferred state changes are pending
-extern S32 gCurrentTextureStage;                         // current texture stage
 extern RenderSettings gRenderSettings;              // the render settings
 extern RenderDefaults gRenderDefaults;
 extern FrameHook gFrameHooks[kFrameHook_Count];
 extern DisplayShake gDisplayShake;                // the motion blur
-extern MatrixStack gMatrixStacks[kMatrixStack_Count];
-extern S32 gCurrentMatrixStack;                         // current matrix stack, MatrixStackId
-extern S32 gProjectionType;                         // current GX projection type
-extern S32 kMatrixStackSizes[kMatrixStack_Count];     // capacity of each matrix stack
 extern Mtx44 gIdentityMatrix;                       // identity
 extern Mtx33 kQuarterTurnY;                       // rotation by 90 degrees about y
 extern Vec3f kUpVector;                       // up, the y axis
@@ -741,17 +733,6 @@ extern Mtx44 gProjection;                       // projection of the camera, set
 extern F32 gProjectionAspect;                         // its aspect ratio,
 extern F32 gProjectionNear, gProjectionFar;           // near and far distance
 extern F32 gProjectionInvRange;                         // and 1 / (far - near)
-extern VertexStream gPositionStream;                // positions
-extern VertexStream gColorStream;                // colours
-extern VertexStream gNormalStream;                // normals
-extern VertexStream gTexCoordStreams[2];             // texture coordinates
-extern S32 gTexCoordStream;                         // texture coordinate that VertexStream calls change
-extern Vec3f gUnitSquare[4];                    // corners of the unit square
-extern Vec2f gUnitSquareCoords[4];                    // their texture coordinates; Gfx__DrawBlur changes them
-extern Vec3f gUnitCirclePoints[12];                   // unit circle in the xy plane, in steps of 30 degrees
-extern Mtx44 gEnvironmentMatrix;                       // from -1..1 to texture coordinates, for environment maps
-extern DebugLine gDebugLines[32];
-extern U32 gDebugLineCount;                         // lines queued
 extern FrameMemory* gFrameMemory;                // of the frame that is built now
 extern ReflectionMgr gReflectionMgr;
 }

@@ -9,9 +9,7 @@ enum { kVertex_Color = 1, kVertex_Normal = 2, kVertex_Color2 = 4 };
 // Bit of ProcModel::mode: the runs of indices are fans, not strips.
 enum { kProcModel_Fans = 1 };
 
-extern "C" {
-extern Color lbl_804058E8;               // white
-}
+static Color gProcModelColor = { 255, 255, 255, 255 };      // material colour
 
 inline ProcGeometry::ProcGeometry() : strips(30), indices(100)
 {
@@ -25,7 +23,7 @@ inline ProcGeometry::~ProcGeometry()
 {
     strips.Free();
     indices.Free();
-    ProcModel__QueueFreeGeometry(this);
+    FreeDisplayList();
 }
 
 // Adds the indices of a strip and notes where they are.
@@ -36,12 +34,12 @@ static inline void AddRun(Array<U16>& all, ProcStrip& run, const U16* from, unsi
     run.count = n;
 }
 
-// The display list has to be built again.
-static inline void DropDisplayList(ProcGeometry* g)
+// The GPU may still read the list, so its memory is freed after the frame.
+inline void ProcGeometry::FreeDisplayList()
 {
-    if (g->displayList) {
-        gFrameMemory->Free(g->displayList);
-        g->displayList = 0;
+    if (displayList) {
+        gFrameMemory->Free(displayList);
+        displayList = 0;
     }
 }
 
@@ -74,7 +72,7 @@ extern "C" int ProcModel__AddStrip(ProcModel* self, U16* indices, U16 count)
     StripRun run;
     AddRun(self->geometry->indices, run, indices, count);
     self->geometry->strips.Add(run);
-    DropDisplayList(self->geometry);
+    self->geometry->FreeDisplayList();
     return self->geometry->strips.count - 1;
 }
 
@@ -105,7 +103,7 @@ extern "C" void ProcModel__ClearStrips(ProcModel* self)
 {
     self->geometry->strips.Free();
     self->geometry->indices.Free();
-    DropDisplayList(self->geometry);
+    self->geometry->FreeDisplayList();
 }
 
 // Replaces a strip. If the new one is longer, its indices go to the end of the index array; the count of a strip that gets
@@ -120,7 +118,7 @@ extern "C" int ProcModel__ReplaceStrip(ProcModel* self, int strip, U16* indices,
         AddRun(self->geometry->indices, added, indices, count);
         (ProcStrip&)self->geometry->strips[strip] = added;
     }
-    DropDisplayList(self->geometry);
+    self->geometry->FreeDisplayList();
     return strip;
 }
 
@@ -159,7 +157,7 @@ extern "C" void ProcModel__DrawWithTextureMatrices(ProcModel* self, const Mtx44*
     int channel = 0;
     if (RenderState__Get(kRenderState_Lighting) == 1 && (v->mask & kVertex_Normal)) channel = 2;
     if (v->mask & kVertex_Color) channel |= 1;
-    Gfx__SetMaterialChannel(gGfxContext, channel, &lbl_804058E8);
+    Gfx__SetMaterialChannel(gGfxContext, channel, &gProcModelColor);
     GXSetArray(GX_VA_POS, v->data + frame * v->frameSize, GetStride(v));
     GXSetArray(GX_VA_NRM, v->data + frame * v->frameSize + v->normalOffset, GetStride(v));
     GXSetArray(GX_VA_CLR0, v->data + frame * v->frameSize + v->colorOffset, GetStride(v));
@@ -263,4 +261,14 @@ extern "C" void ProcGeometry__BuildDisplayList(ProcGeometry* geometry, VertexBuf
     GDFlushCurrToMem();
     geometry->displayListSize = __GDCurrentDL->ptr - __GDCurrentDL->start;
     OSUnlockMutex(gGfxContext->mutex);
+}
+
+// Empties the list: every attribute becomes GX_VA_NULL.
+inline void VertexDescList::Clear()
+{
+    for (int i = 0; i < 27; i++) {
+        items[i].attr = GX_VA_NULL;
+        items[i].type = GX_NONE;
+    }
+    count = 0;
 }

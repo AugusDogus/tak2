@@ -8,13 +8,28 @@
 #include "game/model.h"
 #include "game/scene.h"
 #include "game/texture.h"
+#include "game/inline/placement_new.h"
 
-extern "C" {
-extern Mtx44 gModelToView;                  // model to view, of the model that is drawn
-extern Color gModelMaterialColor;                  // material colour of the models
-extern TevMaterial* gDebugLineMaterial;           // setup of the debug lines, made when they are drawn first
-extern Color gDebugLineMaterialColor;                  // material colour of the debug lines
+// Copies a matrix element by element; Mtx44::MulFull calls it.
+extern "C" inline Mtx44* Mtx44__Copy2(Mtx44* to, const Mtx44* from)
+{
+    *to = *from;
+    return to;
 }
+
+Color gModelMaterialColor = { 255, 255, 255, 255 };        // material colour of the models
+U32 gDebugLineCount = 0;                       // lines queued
+TevMaterial* gDebugLineMaterial = 0;                       // setup of the debug lines, made when they are drawn first
+Color gDebugLineMaterialColor = { 255, 255, 255, 255 };    // material colour of the debug lines
+Mtx44 gModelToView;                                        // model to view, of the model that is drawn
+// Unit circle in the xy plane, in steps of 30 degrees.
+Vec3f gUnitCirclePoints[12] = {
+    Vec3f(1.0f, 0.0f, 0.0f), Vec3f(0.866f, 0.5f, 0.0f), Vec3f(0.5f, 0.866f, 0.0f),
+    Vec3f(0.0f, 1.0f, 0.0f), Vec3f(-0.5f, 0.866f, 0.0f), Vec3f(-0.866f, 0.5f, 0.0f),
+    Vec3f(-1.0f, 0.0f, 0.0f), Vec3f(-0.866f, -0.5f, 0.0f), Vec3f(-0.5f, -0.866f, 0.0f),
+    Vec3f(-0.0f, -1.0f, 0.0f), Vec3f(0.5f, -0.866f, 0.0f), Vec3f(0.866f, -0.5f, 0.0f)
+};
+DebugLine gDebugLines[32];
 
 struct GXMtx { F32 m[3][4]; };
 struct GXNormalMtx { F32 m[3][3]; };
@@ -363,7 +378,7 @@ void DebugDraw__Capsule(const Vec3f* from, const Vec3f* to, float radius, const 
 // Constructs a view with values of its own instead of those of the display.
 View* View__InitOffscreen(View* self)
 {
-    Frustum__ctor(&self->frustum);
+    new (&self->frustum) Frustum;
     memset(self, 0, sizeof(View));
     self->SetAspect(4.0f / 3.0f);
     self->SetFov(65.0f);

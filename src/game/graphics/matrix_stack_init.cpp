@@ -2,6 +2,11 @@
 #include "game/functions.h"
 #include "game/gfx.h"
 
+S32 kMatrixStackSizes[kMatrixStack_Count] = { 8, 16, 16 }; // capacity of each matrix stack
+MatrixStack gMatrixStacks[kMatrixStack_Count];
+S32 gCurrentMatrixStack = kMatrixStack_Projection; // MatrixStackId
+S32 gProjectionType;                           // current GX projection type
+
 extern "C" {
 // Allocates one block for the matrices of all stacks. The projection stack also remembers the GX projection type of each level.
 void MatrixStack__InitAll()

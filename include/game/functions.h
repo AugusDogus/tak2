@@ -9261,13 +9261,6 @@ VertexBuffer* VertexBuffer__ctor(VertexBuffer* self);
 void VertexBuffer__dtor(VertexBuffer* self, int flags);
 int VertexBuffer__Configure(VertexBuffer* self, int count, unsigned mask, const U32* texCoordTypes);
 int VertexBuffer__SetLayout(VertexBuffer* self, unsigned mask, const U32* texCoordTypes);
-void RendererShapes__InitGlobals(int construct, int priority);
-// Mtx44__Copy2: see math/mtx.h
-void Frustum__ctor(Frustum* frustum);
-void VertexDescList__Clear(VertexDescList* list);
-void ProcModel__QueueFreeGeometry(ProcGeometry* geometry);
-TexBindBlock* TexBind__FindBlock(TexBindTable* table, unsigned id);
-void RendererShapes__GlobalCtor();
 #endif
 #ifndef OWNS_802C1648
 int Contact__GetPlane(Contact* contact, Vec3f* point, Vec3f* normal);

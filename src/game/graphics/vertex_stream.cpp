@@ -12,9 +12,14 @@ struct DrawMaterial {
     MaterialStage stages[6];
 };
 
-extern "C" {
-extern S32 kGxPrimitives[];              // GXPrimitive of each VertexPrimitive
-}
+VertexStream gPositionStream = { 0 };
+VertexStream gColorStream = { 0 };
+VertexStream gNormalStream = { 0 };
+VertexStream gTexCoordStreams[2] = { { 0 } };
+S32 gTexCoordStream = 0;                       // texture coordinate that VertexStream calls change
+// GXPrimitive of each VertexPrimitive.
+S32 kGxPrimitives[] = { GX_LINES, GX_LINESTRIP, GX_LINESTRIP, GX_TRIANGLES, GX_TRIANGLESTRIP, GX_QUADS };
+static S32 kPositionMatrixIds[] = { GX_PNMTX0, GX_PNMTX1, GX_PNMTX2, GX_PNMTX3 };      // no code uses it
 
 static inline void PositionIndex(U16 i) { GXWGFifo[0].u16 = i; }
 static inline void NormalIndex(U16 i) { GXWGFifo[0].u16 = i; }

@@ -1,13 +1,22 @@
 // Handlers of the render states: each one applies a new value to GX and records it. RenderState__Change calls them.
 #include "game/functions.h"
 #include "game/gfx.h"
+#include "game/gx.h"
 #include "game/light.h"
 #include "game/camera.h"
 
-extern "C" {
-extern S32 kGXCompareFuncs[8];              // GX compare function for each value of DepthFunc and AlphaFunc
-extern S32 kGXFogTypes[4];              // GX fog type for each value of FogMode
-}
+enum { kNoPrimitive = -1 };
+
+// No code uses the tables without a name in symbols.txt.
+// GXPrimitive of the ten primitives of OpenGL, in the order of its constants (GL_POINTS to GL_POLYGON).
+static S32 kGXPrimitivesOfGL[] = { GX_POINTS, GX_LINES, GX_LINESTRIP, kNoPrimitive, GX_TRIANGLES, GX_TRIANGLESTRIP, GX_TRIANGLEFAN, GX_QUADS,
+                                   kNoPrimitive, kNoPrimitive, 0, 0 };
+// GX compare function for each value of DepthFunc and AlphaFunc.
+S32 kGXCompareFuncs[] = { GX_NEVER, GX_ALWAYS, GX_EQUAL, GX_NEQUAL, GX_LESS, GX_LEQUAL, GX_GREATER, GX_GEQUAL };
+// What to cull for each value of CullWinding and CullMode.
+static S32 kGXCullModes[2][3] = { { GX_CULL_BACK, GX_CULL_FRONT, GX_CULL_NONE }, { GX_CULL_FRONT, GX_CULL_BACK, GX_CULL_NONE } };
+// GX fog type for each value of FogMode.
+S32 kGXFogTypes[] = { GX_FOG_LIN, GX_FOG_EXP, GX_FOG_EXP2, GX_FOG_NONE };
 
 // Far plane in place of the one of the scene or the display.
 #define NO_FAR_CLIP 10000.0f

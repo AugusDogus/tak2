@@ -1,23 +1,7 @@
-// Vertex buffers: their layout, their data and the copy that is made while the GPU may still read the old data. After them
-// the constant shapes of the renderer and small functions that its other files share.
+// Vertex buffers: their layout, their data and the copy that is made while the GPU may still read the old data.
 #include "game/functions.h"
-#include "game/array.h"
-#include "game/camera.h"
 #include "game/gfx.h"
 #include "game/gx.h"
-#include "game/inline/placement_new.h"
-
-// The arrays of a Frustum that have constructors. A Frustum of its own would make a second constructor in this file.
-struct FrustumArrays {
-    struct PlaneItem { F32 value[4]; PlaneItem() {} };
-    PlaneItem local[8];
-    PlaneItem world[8];
-    Vec3f corners[8];
-    Vec3f skyCorners[4];
-
-    FrustumArrays() {}
-};
-OFFSET_CHECK(FrustumArrays, skyCorners, 0x160);
 
 extern "C" {
 // Constructor of VertexBufferRef.
@@ -156,100 +140,5 @@ int VertexBuffer__SetLayout(VertexBuffer* self, unsigned mask, const U32* texCoo
         }
     }
     self->frameSize = self->stride;
-}
-
-// Constructors of the renderer's global arrays, in the form of a compiler-made function: they run for priority 0xFFFF.
-void RendererShapes__InitGlobals(int construct, int priority)
-{
-    if (priority != 0xFFFF || !construct) return;
-    Vec3f* corner = gUnitSquare;
-    corner->Set(0.0f, 0.0f, 0.0f); corner++;
-    corner->Set(1.0f, 0.0f, 0.0f); corner++;
-    corner->Set(1.0f, 1.0f, 0.0f); corner++;
-    corner->Set(0.0f, 1.0f, 0.0f);
-    Vec2f* uv = gUnitSquareCoords;
-    uv->Set(0.0f, 0.0f); uv++;
-    uv->Set(1.0f, 0.0f); uv++;
-    uv->Set(1.0f, 1.0f); uv++;
-    uv->Set(0.0f, 1.0f);
-    Vec3f* point = gUnitCirclePoints;
-    point->Set(1.0f, 0.0f, 0.0f); point++;
-    point->Set(0.866f, 0.5f, 0.0f); point++;
-    point->Set(0.5f, 0.866f, 0.0f); point++;
-    point->Set(0.0f, 1.0f, 0.0f); point++;
-    point->Set(-0.5f, 0.866f, 0.0f); point++;
-    point->Set(-0.866f, 0.5f, 0.0f); point++;
-    point->Set(-1.0f, 0.0f, 0.0f); point++;
-    point->Set(-0.866f, -0.5f, 0.0f); point++;
-    point->Set(-0.5f, -0.866f, 0.0f); point++;
-    point->Set(-0.0f, -1.0f, 0.0f); point++;
-    point->Set(0.5f, -0.866f, 0.0f); point++;
-    point->Set(0.866f, -0.5f, 0.0f);
-    for (int i = 0; i < 32; i++) {}     // the debug lines, gDebugLines, whose constructor is empty
-}
-
-// Copies a matrix and returns the copy.
-Mtx44* Mtx44__Copy2(Mtx44* to, const Mtx44* from)
-{
-    to->m[0][0] = from->m[0][0];
-    to->m[0][1] = from->m[0][1];
-    to->m[0][2] = from->m[0][2];
-    to->m[0][3] = from->m[0][3];
-    to->m[1][0] = from->m[1][0];
-    to->m[1][1] = from->m[1][1];
-    to->m[1][2] = from->m[1][2];
-    to->m[1][3] = from->m[1][3];
-    to->m[2][0] = from->m[2][0];
-    to->m[2][1] = from->m[2][1];
-    to->m[2][2] = from->m[2][2];
-    to->m[2][3] = from->m[2][3];
-    to->m[3][0] = from->m[3][0];
-    to->m[3][1] = from->m[3][1];
-    to->m[3][2] = from->m[3][2];
-    to->m[3][3] = from->m[3][3];
-    return to;
-}
-
-// Constructor of Frustum: only the empty loops over its planes and corners are left.
-void Frustum__ctor(Frustum* frustum)
-{
-    new (frustum) FrustumArrays;
-}
-
-// Empties the list: every attribute becomes GX_VA_NULL.
-void VertexDescList__Clear(VertexDescList* list)
-{
-    for (int i = 0; i < 27; i++) {
-        list->items[i].attr = GX_VA_NULL;
-        list->items[i].type = GX_NONE;
-    }
-    list->count = 0;
-}
-
-// Frees the display list of a ProcModel after the frame.
-void ProcModel__QueueFreeGeometry(ProcGeometry* geometry)
-{
-    if (geometry->displayList != 0) {
-        gFrameMemory->Free(geometry->displayList);
-        geometry->displayList = 0;
-    }
-}
-
-// The block that contains a texture id. An id above the last block gives the address after the blocks.
-TexBindBlock* TexBind__FindBlock(TexBindTable* table, unsigned id)
-{
-    TexBindBlock* block = table->blocks;
-    for (int n = 30; n; n--) {
-        if (id <= (unsigned short)(block->first + 99)) return block;
-        block++;
-    }
-    if (!block) return 0;
-    return block;
-}
-
-// Runs the constructors above when the game starts; the table of constructors names it.
-void RendererShapes__GlobalCtor()
-{
-    RendererShapes__InitGlobals(1, 0xFFFF);
 }
 }

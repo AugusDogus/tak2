@@ -451,9 +451,6 @@ extern "C" {
 extern LightMgr gLightMgr;            // the light manager
 extern SceneLights gSceneLights;         // the hardware lights
 extern ShadowMgr gShadowMgr;           // the texture shadows
-extern HwLight* gLoadedHwLights[4];         // lights that are loaded into the GX slots
-extern S32 gLoadedHwLightCount;                 // how many of them
-extern S32 gHwLightsDirty;                 // they have to be loaded again
 extern U32 gHwLightMask;                 // GX light slots in use, a bit for each
 }
 

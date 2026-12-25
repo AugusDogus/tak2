@@ -426,6 +426,7 @@ struct ProcGeometry {
 
     ProcGeometry();
     ~ProcGeometry();
+    void FreeDisplayList();         // it has to be built again
 };
 SIZE_CHECK(ProcGeometry, 0x88);
 OFFSET_CHECK(ProcGeometry, materials, 0x30);

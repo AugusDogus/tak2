@@ -6,8 +6,11 @@ extern "C" {
 void GXLoadPosMtxImm(F32 (*m)[4], int id);
 void GXLoadNrmMtxImm(F32 (*m)[4], int id);
 void GXLoadTexMtxImm(F32 (*m)[4], int id, int type);
-extern S32 kGXTextureMatrixIds[];               // GX texture matrix of each texture stage
 }
+
+static S32 kNormalMatrixIds[] = { GX_PNMTX0, GX_PNMTX1, GX_PNMTX2, GX_PNMTX3 };        // no code uses it: the name is a guess
+// GX texture matrix of each texture stage.
+S32 kGXTextureMatrixIds[] = { GX_TEXMTX0, GX_TEXMTX1, GX_TEXMTX2, GX_TEXMTX3, GX_TEXMTX4, GX_TEXMTX5, GX_TEXMTX6, GX_TEXMTX7 };
 
 static inline Mtx44* CurrentMatrix() { return gMatrixStacks[gCurrentMatrixStack].top; }
 
