@@ -11843,4 +11843,5 @@ address	name	origin	evidence
 80407100	kClothPushAlong	descriptive	0x10, bit of SoftBodyParams::controlFlags
 80407101	kClothNormals	descriptive	0x20, bit of SoftBodyParams::controlFlags
 80407102	kClothDuplicates	descriptive	0x40, bit of SoftBodyParams::controlFlags
+80407104	kUnusedMinusOne	descriptive	-1, no code uses it
 80407118	kWaterQuarterFlip	descriptive	bit of the quarter number that changes in each direction

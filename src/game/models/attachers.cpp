@@ -5,16 +5,8 @@
 #include "game/light.h"
 #include "game/lodbounds.h"
 #include "game/model.h"
-#include "game/offset.h"
 #include "game/script.h"
 #include "game/inline/collision_pairs.h"
-
-extern "C" {
-// kRaySideMask and kRayModeMask. Not const here, because Attacher__PlaceAtHit reads one of them again after a call.
-extern U32 raySideMask asm("kRaySideMask");
-extern U32 rayModeMask asm("kRayModeMask");
-
-}
 
 static inline void SetRecords(AttacherMgr& mgr, Attacher* records) { mgr.records = records; }
 
@@ -52,7 +44,9 @@ struct LocalRay : CollisionShape {
 
     Vec3f& Start() { return start; }
     Vec3f& Dir() { return dir; }
-    void SetFlags(U32 bits, U32 mask) { flags = (flags & ~mask) | (bits & mask); }
+    void SetRange(U32 k) { flags = (flags & ~kRayRangeMask) | (k & kRayRangeMask); }
+    void SetSides(U32 k) { flags = (flags & ~kRaySideMask) | (k & kRaySideMask); }
+    void SetMode(U32 k) { flags = (flags & ~kRayModeMask) | (k & kRayModeMask); }
     void Set(const Vec3f& s, const Vec3f& d) { start = s; dir = d; }
     LocalRay()
     {
@@ -342,13 +336,13 @@ int Attacher__PlaceAtHit(CProtagonist* actor, const Vec3f* start, const Vec3f* d
     gAttacherMgr.rayStart = *start;
     gAttacherMgr.rayDir = *dir;
     LocalRay ray;
-    ray.SetFlags(kRayHitBoth, raySideMask);
-    ray.SetFlags(kRaySegment, kRayRangeMask);
+    ray.SetSides(kRayHitBoth);
+    ray.SetRange(kRaySegment);
     ray.t0 = 0.0f;
     ray.Set(*start, *dir);
-    ray.SetFlags(kRayAll, rayModeMask);
-    ray.SetFlags(kRayFromT0, kRayRangeMask);
-    ray.SetFlags(kRayNearest, rayModeMask);
+    ray.SetMode(kRayAll);
+    ray.SetRange(kRayFromT0);
+    ray.SetMode(kRayNearest);
     ray.t1 = 1.0f;
     int i = CollisionVolumeSet__CastRay(volumes, (RayShape*)&ray, &hit);
     if (i < 0) return 0;

@@ -4,7 +4,6 @@
 #include "game/chain.h"
 #include "game/gfx.h"
 #include "game/model.h"
-#include "game/offset.h"
 #include "game/texture.h"
 
 #include "game/inline/render_effect.h"
@@ -1013,6 +1012,6 @@ const U8 kClothPushAlong = 0x10;    // out of a box along SoftBodyParams::constr
 const U8 kClothNormals = 0x20;      // computes the normals
 const U8 kClothDuplicates = 0x40;   // copies the vertices to the other render vertices at the same place
 
-// No code uses it.
-extern "C" { extern const S32 lbl_80407104; }
-const S32 lbl_80407104 = -1;
+// No code uses it, so its meaning is not known.
+extern "C" { extern const S32 kUnusedMinusOne; }
+const S32 kUnusedMinusOne = -1;

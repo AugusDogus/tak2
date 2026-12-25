@@ -1,6 +1,7 @@
 // Animation files (.dbl chunk 0x100): conversion after loading, and the tables that an actor uses.
 #include "game/functions.h"
 #include "game/animation.h"
+#include "game/array.h"
 #include "game/byte_order.h"
 #include "game/files.h"
 #include "game/heap.h"
@@ -11,7 +12,6 @@ int OSDisableInterrupts();
 void OSRestoreInterrupts(int enabled);
 void OSDisableScheduler();
 void OSEnableScheduler();
-void* CopyMemory(void* to, const void* from, unsigned size) asm("memcpy");    // with a prototype, unlike memcpy of game/array.h
 }
 
 // The files are little-endian.
@@ -80,7 +80,7 @@ int AnimationTable__LoadChunk(AnimationTable* table, DatabaseChunk* chunk, GP(An
     OSEnableScheduler();
     OSRestoreInterrupts(enabled);
     if (copy) {
-        CopyMemory(copy, table, chunk->size);
+        CopyBytes(copy, table, chunk->size);
         table = copy;
     }
 
