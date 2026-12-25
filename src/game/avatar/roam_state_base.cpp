@@ -13,13 +13,6 @@ extern "C" {
 CActor* GetGroundActor(CAvatar* avatar) asm("CAvatar__GetNoCollideActor");
 void TouchActor(AvatarModeRoam* mode, CActor* other) asm("AvatarModeRoam__Touch");
 void StepMode(AvatarModeRoam* mode, float dt) asm("AvatarModeRoam__Step");
-
-void AvatarModeRoam__DrawDebug(AvatarModeRoam* mode);
-void AvatarRoamState__SteerFromStick(AvatarRoamState* self, float x, float y, float maxSpeed);
-void AvatarRoamTuning__SetForm(AvatarRoamTuning* self, AvatarRoamForm* form);
-void AvatarRoamTuning__SetAir(AvatarRoamTuning* self, AvatarAirTuning* air);
-float AvatarRoamTuning__GetMaxTurnRate(AvatarRoamTuning* self, int surface);
-float AvatarRoamTuning__GetMaxSpeed(AvatarRoamTuning* self, int surface, int onGround);
 }
 
 extern template struct FunctorB<AvatarRoamState>;

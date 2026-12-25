@@ -19,10 +19,6 @@ enum { kSpiritCat = 1 };             // CGameMgr::guise
 extern "C" {
 extern S32 lbl_80404E08;                // set by a script: no Dreamshaker in the last level
 
-int Avatar__CanUseThwark(CAvatar* self);
-void Avatar__ShowWeaponBone(CAvatar* self, int weapon, int show);
-int Avatar__GetThwarkBone(CAvatar* self);
-
 // Makes a function callable from the scripts; it gets the owner as its last argument. `unused` is always 0. Like the
 // next one it is declared int and returns nothing.
 int AvatarRegisterScriptFunction(CAvatar* self, void* function, const char* name, void* owner, int unused)

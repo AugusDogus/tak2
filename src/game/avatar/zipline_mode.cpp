@@ -44,13 +44,6 @@ extern Vec3f lbl_803C63D0;              // the hands from the position of the av
 extern Vec3f lbl_803BF7A0;              // static local of AvatarModeZipline__MoveAlong
 extern S32 lbl_80405BAC;                // its guard
 
-void AvatarModeZipline__Step(AvatarModeZipline* self, float dt);
-void AvatarModeZipline__AfterSteps(AvatarModeZipline* self);
-void AvatarModeZipline__LetGo(AvatarModeZipline* self);
-int AvatarModeZipline__Grab(AvatarModeZipline* self, CZipline* zipline);
-void AvatarModeZipline__MoveAlong(AvatarModeZipline* self, float distance);
-int AvatarModeZipline__GetRecordSize();
-
 int PlayLoop(const char* name, CActor* source, S32* handle) asm("Sfx__Play3DDefault");
 int SetLoopVolume(S32 handle, float volume) asm("Sound__SetHandleVolume");
 int Say(AvatarVoice* voice, const char* line, int priority, float volume) asm("AvatarVoice__Say");

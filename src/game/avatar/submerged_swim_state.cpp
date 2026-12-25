@@ -22,8 +22,6 @@ enum {
 enum { INPUT_SWIM = 4 };                    // index in AvatarInputMap::handlers
 
 extern "C" {
-void AvatarSwimSubmerged__OnStick(AvatarSwimSubmerged* self, float x, float y);
-void AvatarSwimSubmerged__QueueStroke(AvatarSwimSubmerged* self);
 void RegisterSetting(AvatarTuning* tuning, F32* value, const char* name, float initial, float min, float max, int flag)
     asm("AvatarConfig__RegisterFloatSetting");
 }

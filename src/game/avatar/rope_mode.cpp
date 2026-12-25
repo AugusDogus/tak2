@@ -31,22 +31,6 @@ int PlaySound(const char* name, Vec3f* pos, Vec3f* vel, S32* handle) asm("Sound_
 int PlaySoundAt(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");
 float call_sinf(float) asm("sinf");
 float call_cosf(float) asm("cosf");
-
-void AvatarModeRope__BeginStep(AvatarModeRope* self);
-void AvatarModeRope__Step(AvatarModeRope* self, float dt);
-void AvatarModeRope__EndStep(AvatarModeRope* self);
-void AvatarModeRope__AfterSteps(AvatarModeRope* self);
-void AvatarModeRope__ClimbDown(AvatarModeRope* self, float dt);
-void AvatarModeRope__ClimbUp(AvatarModeRope* self, float dt);
-void AvatarModeRope__ReleaseRope(AvatarModeRope* self);
-void AvatarModeRope__UpdateRopeNodes(AvatarModeRope* self);
-int AvatarModeRope__ResolveContact(AvatarModeRope* self, CActor* other, Contact* contact, int arg);
-int AvatarModeRope__Retrieve(AvatarModeRope* self, CRope* rope);
-int AvatarModeRope__AttachToRope(AvatarModeRope* self, CRope* rope);
-int AvatarModeRope__PlaceAvatar(AvatarModeRope* self);
-int AvatarModeRope__GetSwingState(AvatarModeRope* self);
-int AvatarModeRope__GetRecordSize(AvatarModeRope* self);
-void AvatarRopeState__dtor(AvatarRopeState* self, int flags);
 }
 
 extern template struct FunctorA<AvatarRopeState>;

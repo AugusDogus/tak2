@@ -18,7 +18,6 @@ struct WebFlags {
 enum { WEB_JUMP_HELD = 0x80000000 };
 
 extern "C" {
-void AvatarRoamWeb__UpdateJumpScale(AvatarRoamWeb* self);
 int PlaySoundOn(const char* name, CActor* actor, int) asm("Sfx__Play3DDefault");
 float GetScriptVarFloat(CAvatar* avatar, const char* name, int thread) asm("AvatarGetScriptVarFloat");
 }

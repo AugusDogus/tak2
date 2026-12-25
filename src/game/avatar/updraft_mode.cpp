@@ -33,14 +33,6 @@ extern template struct LazyValue<AvatarModeUpdraft, AvatarUpdraft>;
 
 extern "C" {
 extern F32 lbl_80406F70;                // pi / 2
-float asinf(float);
-
-void AvatarModeUpdraft__BeginStep(AvatarModeUpdraft* self);
-void AvatarModeUpdraft__Step(AvatarModeUpdraft* self, float dt);
-float AvatarModeUpdraft__Approach(AvatarModeUpdraft* self, float current, float goal, float timeConstant, float dt);
-int AvatarModeUpdraft__GetRecordSize(AvatarModeUpdraft* self);
-int AvatarModeUpdraft__GetStateId(AvatarModeUpdraft* self);
-void AvatarModeUpdraft__SetStateId(AvatarModeUpdraft* self, int state);
 
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 }

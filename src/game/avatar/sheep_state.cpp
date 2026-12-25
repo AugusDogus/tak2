@@ -20,10 +20,6 @@ Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraList__Find");
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 Task* StartTask(void (*run)(), int, int id, int, int, int, int) asm("Task__Create");
-
-void SheepIsOff(AvatarRoamSheep* self);
-void SheepWearShrinkDave(AvatarRoamSheep* self);
-void SheepThrow__Task();
 }
 
 // AvatarRoamSheep::flags

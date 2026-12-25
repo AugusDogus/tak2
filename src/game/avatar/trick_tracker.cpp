@@ -116,17 +116,6 @@ extern U32 kTrickCrash asm("lbl_80405188");
 extern U32 kTrickHalfTurn asm("lbl_8040518C");
 extern U32 kTrickLanded asm("lbl_80405190");
 
-void AvatarTrickTracker__Clear(AvatarTrickTracker* self);
-void AvatarTrickTracker__Reset(AvatarTrickTracker* self, AvatarInput* input);
-void AvatarTrickTracker__RecordAngles(AvatarTrickTracker* self);
-void AvatarTrickTracker__ClearTricks(AvatarTrickTracker* self);
-void AvatarTrickTracker__EndTrick(AvatarTrickTracker* self, float dt, AvatarInput* input, int finish);
-void AvatarTrickTracker__DropTrick(AvatarTrickTracker* self, float dt, AvatarInput* input);
-void AvatarTrickTracker__AddHoldTime(AvatarTrickTracker* self, float dt);
-TrickHold* AvatarTrickTracker__LastHold(AvatarTrickTracker* self);
-void AvatarTrickTracker__ResetHistory(AvatarTrickTracker* self, AvatarInput* input);
-int AvatarTrickTracker__UpdateTricks(AvatarTrickTracker* self, TrickResult* out, float dt, AvatarInput* input, BoardTrick* tricks, int which);
-
 int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
 int IsPressed(AvatarInput* input, int button) asm("AvatarInput__IsPressed");
 void GetStick(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetStick");

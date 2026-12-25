@@ -55,9 +55,7 @@ PathManager* GetPathManager() asm("GetPathMgr");
 int FindTarget(CAvatar* avatar, const TypeId* type, int kind, GP(char)* out, float range, float angle, int attach, float height)
     asm("CAvatar__FindTarget");
 
-void AvatarRoamSquirrel__ComputeGlide(AvatarRoamSquirrel* self);
 int AvatarRoamSquirrel__FindClimbPath(AvatarRoamSquirrel* self, GP(Path)* out, F32* time);
-void AvatarRoamSquirrel__UpdateUseAction(AvatarRoamSquirrel* self);
 }
 
 extern template struct FunctorA<AvatarRoamSquirrel>;

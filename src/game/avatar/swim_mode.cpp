@@ -73,24 +73,12 @@ SIZE_CHECK(SwimRecord, 0x84);
 
 extern "C" {
 extern F32 lbl_80406F70;        // pi / 2
-float asinf(float);
 
 int WaterMgr_CastSegment(CWaterMgr* water, const Segment* segment, WaterHit* hit, Vec3f* flow) asm("Water__CastSegment");
 // Returns the number of the pool, or WATER_NONE.
 int SplashMgr_CastSegment(CSplashMgr* pools, const Segment* segment, WaterHit* hit, Vec3f* flow) asm("Water__CastSegmentPools");
 void RegisterFloat(AvatarTuning* file, F32* value, const char* name, float start, float min, float max, int flag)
     asm("AvatarConfig__RegisterFloatSetting");
-
-int Water__FindSurfaceNear(Vec3f* pos, F32* height, S32* pool, Vec3f* flow, float floor, float ceiling);
-int AvatarModeSwim__DragStep(AvatarModeSwim* self, Vec3f* wanted, float dt, Vec3f* step, Vec3f* vel, int force);
-int AvatarModeSwim__FindSurfacePoint(AvatarModeSwim* self, Vec3f* pos);
-int AvatarModeSwim__RecordSize();
-int AvatarModeSwim__GetStateIndex(AvatarModeSwim* self);
-void AvatarModeSwim__SetStateIndex(AvatarModeSwim* self, int state);
-void AvatarModeSwim__TrackWaterLevel(AvatarModeSwim* self);
-void AvatarModeSwim__BeginStep(AvatarModeSwim* self);
-void AvatarModeSwim__Step(AvatarModeSwim* self, float dt);
-void AvatarModeSwim__EndStep(AvatarModeSwim* self, float dt);
 }
 
 static inline int Cast(CQueryXZ& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }

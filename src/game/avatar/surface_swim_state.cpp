@@ -43,10 +43,6 @@ extern F32 lbl_80406F70;                // pi / 2
 
 void RegisterSetting(AvatarTuning* tuning, F32* value, const char* name, float initial, float min, float max, int flag)
     asm("AvatarConfig__RegisterFloatSetting");
-
-void AvatarSwimSurface__OnStick(AvatarSwimSurface* self, float x, float y);
-void AvatarSwimSurface__ChoosePropulsion(AvatarSwimSurface* self);
-void AvatarSwimSurface__ResetSplashTimer(AvatarSwimSurface* self);
 }
 
 // The constructor of the item use stands between the base and the handlers.

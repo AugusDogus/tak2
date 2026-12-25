@@ -12,7 +12,6 @@ extern "C" {
 CMover* GetMountedMover(AvatarModeMount* mode) asm("CAvatar__GetMount");
 FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraList__Find");
 UserCamera* FindUserCamera(CameraStack* stack, int type) asm("CameraList__Find");
-void AvatarThroneState__GetOff(AvatarMountState_36B560* self);
 }
 
 enum { kEventReset = 0x1002C };

@@ -18,9 +18,6 @@ enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
 enum { INTERACT_PICK_UP = 9 };                              // AvatarInteractState::step
 
 extern "C" {
-void AvatarSwimSubmerged__StartKick(AvatarSwimSubmerged* self);
-void AvatarSwimSubmerged__StartGlide(AvatarSwimSubmerged* self);
-
 // Event at the end of a stroke: another one if the button was pressed again in the last SwimStrokeWindow seconds (unk_1AC is
 // what remains of them), a kick if it is only held (unk_1A8), else a glide.
 void CompleteStroke(AvatarSwimSubmerged* self, int thread)

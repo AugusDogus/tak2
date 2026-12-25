@@ -10,12 +10,6 @@ enum {
     kAnimTransformLanded = 0xF100
 };
 
-extern "C" {
-void AvatarRoamState__SteerFromStick(AvatarRoamState* self, float x, float y, float maxSpeed);
-void AvatarRoamTuning__SetForm(AvatarRoamTuning* self, AvatarRoamForm* form);
-void AvatarRoamTuning__SetAir(AvatarRoamTuning* self, AvatarAirTuning* air);
-}
-
 extern template struct FunctorA<AvatarRoamTransform>;
 extern template struct FunctorB<AvatarRoamTransform>;
 
