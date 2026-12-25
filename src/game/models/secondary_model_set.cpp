@@ -13,35 +13,35 @@ extern "C" {
 
 MeshLOD gMeshLod;
 GP(SoftBodyParams) gSoftBodyParams = 0;
+}
 
-// The constructor: room for `capacity` models that follow the instance `owner`.
-SecondaryModelSet* SecondaryModelSet__Construct(SecondaryModelSet* set, int capacity, Instance* owner)
+// Room for `capacity` models that follow the instance `owner`.
+SecondaryModelSet::SecondaryModelSet(int capacity, Instance* owner)
 {
-    set->owner = owner;
-    set->capacity = capacity;
+    this->owner = owner;
+    this->capacity = capacity;
     if (capacity <= 0) {
-        set->instances = 0;
+        instances = 0;
     } else {
-        set->instances = new Instance[capacity];
+        instances = new Instance[capacity];
     }
-    set->count = 0;
-    set->simulated = 0;
-    return set;
+    count = 0;
+    simulated = 0;
 }
 
-void SecondaryModelSet__Destroy(SecondaryModelSet* set, int flags)
+SecondaryModelSet::~SecondaryModelSet()
 {
-    for (int i = 0; i < set->count; i++) {
-        SceneMgr__DetachInstance(&set->instances[i], 0);
-        RenderInstance__FreeSkeleton(At(set, i));
-        RenderInstance__ReleaseRuntimeData(At(set, i));
-        Heap_Delete(set->instances[i].info);
-        delete set->instances[i].effect;
+    for (int i = 0; i < count; i++) {
+        SceneMgr__DetachInstance(&instances[i], 0);
+        RenderInstance__FreeSkeleton(At(this, i));
+        RenderInstance__ReleaseRuntimeData(At(this, i));
+        Heap_Delete(instances[i].info);
+        delete instances[i].effect;
     }
-    if (set->instances) Heap_DeleteArray(set->instances);
-    if (flags & 1) Heap_Delete(set);
+    if (instances) Heap_DeleteArray(instances);
 }
 
+extern "C" {
 // Adds a model for the actor and puts it into the scenes. Returns 0 if the set is full or the instance cannot be made.
 int SecondaryModelSet__AddModel(SecondaryModelSet* set, ClothDef* def, CActor* actor)
 {

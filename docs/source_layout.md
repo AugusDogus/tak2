@@ -11,6 +11,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `math/vec.h` | `Vec2f`, `Vec3f`, `Vec4f`, `Mtx33` (declarations of its members) |
 | `math/mtx.h`, `math/quat.h`, `math/color.h` | `Mat33`, `Mtx44`, the members of `Mtx33`; `Quat`; `Color`, `ColorArgb`, `ColorF` |
 | `math/geom.h` | the angle constants; scalar and vector helpers, `Aabb`, `RectXZ`, `Sphere`, `Plane`, `Segment` |
+| `math/root_function.h` | `RootFunction`, for the secant root finder |
 | `math/perlin_noise.h` | `PerlinNoise` and the generator of the wave signals |
 | `math/mtx_times.h` | `Mtx44::Times`, for the files that need it |
 | `math/clip_rect.h` | `ClipRect`, which cuts segments |

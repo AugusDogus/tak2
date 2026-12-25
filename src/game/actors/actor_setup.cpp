@@ -115,8 +115,7 @@ int CActor__MakeInstance(CActor* self, ModelRef* model)
         self->ts->actorInfo.actor = self;
     }
     if (secondary > 0) {
-        self->secondaryModels = SecondaryModelSet__Construct((SecondaryModelSet*)Heap_New(sizeof(SecondaryModelSet)), secondary,
-            (ts_Actor*)self->ts);
+        self->secondaryModels = new SecondaryModelSet(secondary, self->ts);
         rest = model->model;
         while (rest && rest->type == kObjectSecondaryModel) {
             if (!SecondaryModelSet__AddModel(self->secondaryModels, (ClothDef*)rest, self)) goto failed;
@@ -139,7 +138,7 @@ void CActor__ReleaseModel(CActor* self)
         SceneMgr__DetachInstance(ts, 0);
         RenderInstance__FreeSkeleton(self->ts);
     }
-    if (self->secondaryModels) SecondaryModelSet__Destroy(self->secondaryModels, 3);
+    delete self->secondaryModels;
     self->secondaryModels = 0;
 }
 

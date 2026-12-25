@@ -30,11 +30,8 @@ struct RowTable : RowTableMiddle {
 };
 SIZE_CHECK(RowTable, 0x14);
 
-// Function of one variable for MathUtil__FindRootSecant, for example the one that shapes a hanging rope (descriptive name).
-struct RootFunction {
-    virtual int ReturnsZero();                      // 0x801B7684
-    virtual int Eval(float x, F32* y) = 0;          // 0 if there is no value at x
-};
+// Behind the classes above: the order of the vtables is that of the class definitions.
+#include "math/root_function.h"
 
 extern "C" {
 // ---- Polynomials ----

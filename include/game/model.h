@@ -467,6 +467,9 @@ struct SecondaryModelSet {
     S32 capacity;
     GP(Instance) instances;         // 0x0C: each draws a SecondaryModel
     S32 simulated;                  // 0x10: one of them ran the full simulation in the last update
+
+    SecondaryModelSet(int capacity, Instance* owner);                       // 0x8028016C
+    ~SecondaryModelSet();                                                   // 0x802801E8
 };
 SIZE_CHECK(SecondaryModelSet, 0x14);
 

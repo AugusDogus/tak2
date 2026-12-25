@@ -2,6 +2,7 @@
 #define GAME_ROPE_H
 // CRope, a rope to climb and swing on, and the function that lays it out between two points.
 #include "port/types.h"
+#include "math/root_function.h"
 #include "game/chain.h"
 #include "game/check.h"
 #include "game/simple.h"
@@ -93,12 +94,6 @@ OFFSET_CHECK(CRope, hits, 0x588);
 OFFSET_CHECK(CRope, attachFlags, 0x5E8);
 OFFSET_CHECK(CRope, resetTime, 0x600);
 OFFSET_CHECK(CRope, motion, 0x630);
-
-// Function of one variable for MathUtil__FindRootSecant, which looks for its root.
-struct RootFunction {
-    virtual int ReturnsZero();                                      // slot 0, 0x801B7684
-    virtual int Eval(float x, F32* y) = 0;          // 0 if there is no value at x
-};
 
 // Length of a catenary with the parameter x, less the length of the rope. The parameter is the radius of the curve
 // at its lowest point.

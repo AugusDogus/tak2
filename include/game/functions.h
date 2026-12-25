@@ -7635,8 +7635,6 @@ void SecondaryModel__CollideEdge(SecondaryModel* self, ObbShape* box, int index,
 void SecondaryModel__CollideVertex(SecondaryModel* self, ObbShape* box, int index, int alongDir);
 void SecondaryModel__SetColor(SecondaryModel* self, U32 color);
 void SecondaryModel__DebugDraw(SecondaryModel* self);
-SecondaryModelSet* SecondaryModelSet__Construct(SecondaryModelSet* set, int capacity, Instance* owner);
-void SecondaryModelSet__Destroy(SecondaryModelSet* set, int flags);
 int SecondaryModelSet__AddModel(SecondaryModelSet* set, ClothDef* def, CActor* actor);
 void SecondaryModelSet__SetVisibilitySetByName(SecondaryModelSet* set, const char* name);
 void SecondaryModelSet__SetVisibilitySetByIndex(SecondaryModelSet* set, int index);
