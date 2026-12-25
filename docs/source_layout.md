@@ -40,6 +40,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/text.h`, `widgets.h` | `MenuItem`, `TextItem`, fonts; window frames, button hints, scroll bars |
 | `game/text_menu.h`, `menu.h`, `main_menu.h` | `EzNode` and the text menus; graphical menus and the on-screen display; the entries of the main menu |
 | `game/sound.h` | `CSoundMgr`, streams, voices, environment sounds, `AvatarVoice` |
+| `game/sound_occlusion.h` | the occlusion of sounds; apart from `sound.h` because of the order of two vtables |
 | `game/path.h`, `files.h`, `byte_order.h`, `box.h` | splines and paths; archives, level databases, partitions, level settings; byte swapping; corners and edges of a box |
 | `game/world.h`, `engine.h`, `level.h`, `save.h` | `CWorld`, `CGameMgr`; `Clock`, input, `CEngine`; `LevelInfo`, hints, `CutscenePlayer`; the memory card |
 | `game/cutscene.h` | the commands of a cutscene script |
