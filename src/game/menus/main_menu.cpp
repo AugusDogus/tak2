@@ -19,14 +19,6 @@ enum MainMenuImage {
     kImageGlowLast = 0x39
 };
 
-extern "C" {
-extern const char* kStoryMovies[8][4];          // movies of the story pages
-extern const char* kOtherMovies[2][4];          // movies of the pages with the other cutscenes
-extern float kMainMenuGlowX[8];                   // x offset of the glow, per entry
-extern float kMainMenuIconY[8];                   // y offset of the icon and the glow
-extern float kMainMenuIconX[8];                   // x offset of the icon
-}
-
 // Entry 0 is at the top left, the others follow clockwise: down goes 0 -> 4, 1 -> 2 -> 3, 4 -> 3.
 void MainMenu::OnDown() {
     MainMenuItem* item = list.GetSelected();
@@ -119,6 +111,29 @@ int MainMenu::MainMenu_v40() {
     if (IsSet("Final")) return 1;
     return 0;
 }
+
+// Movies of the story pages
+static const char* kStoryMovies[8][4] = {
+    { "Tak2_Intro", "MeetsDJ", "tak_depart", "belly1" },
+    { "belly2", "CutsBrdg", "MndRBol", "MndRGiv" },
+    { "Chasm", "Prison", "Torment", "DJJJoins" },
+    { "WizOfOz", "Wake", "PLArrive", "Brother" },
+    { "Princess", "Breaks", "MJujuInt", "Giant" },
+    { "Mnwhile1", "Trans1", "Mnwhile2", "Trans2" },
+    { "PNFight", "TakLate", "Fluffy", "StilAlv1" },
+    { "PreMonst", "StilAlv2", "tak2_end", "" },
+};
+
+// Movies of the pages with the other cutscenes
+static const char* kOtherMovies[2][4] = {
+    { "Tak2_Syn", "Intro", "LokRes", "E3_SPOT" },
+    { "REPLACEME", "REPLACEME", "REPLACEME", "REPLACEME" },
+};
+
+// Per entry
+static F32 kMainMenuGlowX[8] = { -87.0f, -120.0f, -137.0f, -141.0f, -137.0f, 0.0f, 0.0f, 0.0f };
+static F32 kMainMenuIconY[8] = { 0.0f, 0.0f, 2.0f, 6.0f, 13.0f, 0.0f, 0.0f, 0.0f };      // of the glow as well
+static F32 kMainMenuIconX[8] = { 17.0f, -5.0f, -15.0f, -15.0f, -18.0f, 0.0f, 0.0f, 0.0f };
 
 // Returns when the movie is over; then the music of the menu starts again.
 void MainMenu::PlayMovie(const char* name) {

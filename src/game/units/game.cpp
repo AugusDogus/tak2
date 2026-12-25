@@ -3,6 +3,7 @@
 #include "game/level/cutscene_commands.cpp"
 #include "game/level/cutscene_commands_2.cpp"
 #include "game/level/cutscene_player.cpp"
+#include "game/menus/menu_tables.cpp"
 #include "game/menus/boot_states.cpp"
 #include "game/menus/menu_input.cpp"
 #include "game/menus/main_menu_list.cpp"

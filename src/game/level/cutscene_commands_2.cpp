@@ -23,10 +23,6 @@
 extern "C" {
 extern Vec3f kZeroVector;              // zero
 extern S32 gDrawnFrame[];              // number of the frame that is drawn
-extern Mtx44 gCutsceneRotation;              // result of CutsceneCommand__GetRotationMatrix
-extern S32 gCutsceneRotationReady;                // set when it was used
-extern Vec3f gCutsceneLightAxis;              // direction of a light that is not turned
-extern S32 gCutsceneLightAxisReady;                // set when it has its value
 
 void SetCameraEye(GeneralCamera*, const Vec3f&) asm("GeneralCamera__SetEye");
 void SetCameraLook(GeneralCamera*, const Vec3f&) asm("GeneralCamera__SetLook");
@@ -864,34 +860,34 @@ void CutsceneCommand__SetRotation(CutsceneCommand* self, const Vec3f* angles)
 // Matrix of the rotation. It is valid until the next call.
 Mtx44* CutsceneCommand__GetRotationMatrix(CutsceneCommand* self)
 {
-    if (!gCutsceneRotationReady) gCutsceneRotationReady = 1;
+    static Mtx44 rotation;
     switch (self->flags & kCommandFlag_RotateMask) {
     case 0: {
         Quat& angles = self->rot;
-        gCutsceneRotation.SetRotX(angles.x);
-        gCutsceneRotation.RotateY(angles.y);
-        gCutsceneRotation.RotateZ(angles.z);
+        rotation.SetRotX(angles.x);
+        rotation.RotateY(angles.y);
+        rotation.RotateZ(angles.z);
         break;
     }
     case kCommandFlag_RotateXZY: {
         Quat& angles = self->rot;
-        gCutsceneRotation.SetRotX(angles.x);
-        gCutsceneRotation.RotateZ(angles.z);
-        gCutsceneRotation.RotateY(angles.y);
+        rotation.SetRotX(angles.x);
+        rotation.RotateZ(angles.z);
+        rotation.RotateY(angles.y);
         break;
     }
     case kCommandFlag_RotateZXY: {
         Quat& angles = self->rot;
-        gCutsceneRotation.SetRotZ(angles.z);
-        gCutsceneRotation.RotateX(angles.x);
-        gCutsceneRotation.RotateY(angles.y);
+        rotation.SetRotZ(angles.z);
+        rotation.RotateX(angles.x);
+        rotation.RotateY(angles.y);
         break;
     }
     case kCommandFlag_RotateQuat:
-        Quat__ToMatrix(&self->rot, &gCutsceneRotation);
+        Quat__ToMatrix(&self->rot, &rotation);
         break;
     }
-    return &gCutsceneRotation;
+    return &rotation;
 }
 
 static inline int Contains(ActorListNode* node, CActor* actor)
@@ -1086,11 +1082,8 @@ static inline Vec3f SetRotated(Vec3f& out, const Vec3f& v, const Mtx44& m)
 void CutsceneCommand__UpdateLightDirection(CutsceneCommand* self)
 {
     CutsceneCommand__UpdateMatrix(self);
-    if (!gCutsceneLightAxisReady) {
-        gCutsceneLightAxis.Set(0.0f, 0.0f, -1.0f);
-        gCutsceneLightAxisReady = 1;
-    }
-    SetRotated(self->pos, gCutsceneLightAxis, self->world);
+    static Vec3f axis(0.0f, 0.0f, -1.0f);      // direction of a light that is not turned
+    SetRotated(self->pos, axis, self->world);
 }
 
 // Links an actor command to a bone of the actor of another command; parent 0 ends the link.

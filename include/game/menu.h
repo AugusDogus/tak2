@@ -1436,14 +1436,12 @@ extern MemoryCardMenu* gMemoryCardMenus;        // list of the memory card menus
 extern S32 gCardJustFormatted;                    // the card was just formatted: the menus cannot be left
 extern S32 gContinuedWithFullCard;                    // the player went on without a save because the card is full
 extern S32 gMenuInputEnabled;                    // the menus take input
-extern S32 gMainMenuChoicePending;                    // an entry of the main menu was chosen and waits for the delay
 extern F32 gMainMenuChoiceDelay;                    // seconds until the chosen entry acts
+extern S32 gMainMenuChoicePending;                    // an entry of the main menu was chosen and waits for the delay
 extern void* gItemIconTextures;                  // texture database fluff\inventoryicons_gcn.dbl
 extern void* gMeterTextures;                  // that of the board or the catapult: snowsprites_GCN.dbl, catapultsprites.dbl
 extern HudSpriteSet gBoardMeters[2];        // per player
 extern HudBar gCatapultBars[2];
-extern HudGauge gJujuGauges[2];
-extern HudExtraGauge gGuiseIcon;
 extern DinkyHudElement* gDinkyHudElements[10];
 extern S32 gDinkyStartUpMenuShown;                    // a DinkyStartUpMenu is up
 extern S32 gDinkyModalShown;                    // a modal element is up

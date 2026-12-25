@@ -288,12 +288,13 @@ OFFSET_CHECK(CutsceneCommand, stringValue, 0x1A8);
 OFFSET_CHECK(CutsceneCommand, tracks, 0x214);
 
 extern "C" {
-extern CutsceneKeyword kCutsceneKeywords[];      // keywords of the command types
-extern S32 kNumCutsceneKeywords;                    // their number
-extern CutsceneTokenDef kCutsceneTokens[];     // names of the tokens
-extern S32 kNumCutsceneTokens;                    // their number
+extern S32 kNumCutsceneKeywords;            // keywords of the command types (cutscene_tables.h)
+extern S32 kNumCutsceneTokens;              // tokens
 extern GP(const char) kCutsceneChannelNames[20];     // names of the channels
 extern GP(DatabaseFile) gCutsceneFile;       // file of the running cutscene when it has animations
+extern S32 gNumKeyCurveTables;              // used elements of gKeyCurveTables
+extern Color kCinemaBarColor;               // black
+extern Color kCutsceneFadeColor;            // white
 int CutsceneCommand__ExpectToken(CutsceneCommand* self, int a, int b, int c);
 }
 

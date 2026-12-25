@@ -7,17 +7,6 @@
 #include "game/script.h"
 #include "game/world.h"
 
-// Row of the table of selectable characters.
-struct DinkyCharacter {
-    S32 model;                      // index in gPlayerModelNames
-    S32 unk_04, unk_08;
-};
-
-extern "C" {
-extern DinkyCharacter gDinkyCharacters[DinkyTemple::kNumCharacters];
-extern const char* gPlayerModelNames[];  // names of the player models: "dave", "dave2", "jb", "lok", ...
-}
-
 // Bits of the persistent value "dinky_1" to "dinky_18", one for each mini game.
 enum DinkyUnlockBits {
     DINKY_ONE_PLAYER = 1,
@@ -244,7 +233,7 @@ void DinkyTemple::StartGame() {
     gGame->menuScreen = 0;
     gGame->templeEnterWay = 0;
     gWorld->setup->state = SETUP_LEVEL;
-    CWorld__ChangeLevel(gWorld, gRequestedLevel[0] = gGame->dinkyLevel, 0);
+    CWorld__ChangeLevel(gWorld, gLevelRequest.level = gGame->dinkyLevel, 0);
     controlsLocked = 1;
 }
 

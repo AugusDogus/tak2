@@ -141,7 +141,7 @@ extern "C" void SaveGame__CopySharedDataToRecords(SaveGame* self, DateTime* date
 // Allocates the unpacked record.
 extern "C" void SaveGame__AllocUnpacked(SaveGame* self, int size)
 {
-    SaveGame__GetRecordIndex(self, gRequestedLevel[0]);
+    SaveGame__GetRecordIndex(self, gLevelRequest.level);
     self->unpacked = gMemoryCard->Alloc(size);
     self->packed = self->data;
     if (size) {
@@ -172,7 +172,7 @@ extern "C" void SaveGame__SerializePersistentData(SaveGame* self, int save)
     }
     if (!save) CWorld__ResetVoiceOverCounts(gWorld, kVoiceOverScopeLoad);
     gMemoryCard->Free(self->unpacked);
-    gRequestedLevel[0] = oldLevel;
+    gLevelRequest.level = oldLevel;
     self->unpacked = oldUnpacked;
     self->record = oldRecord;
 }
@@ -187,7 +187,7 @@ extern "C" void SaveGame__BuildRecord(SaveGame* self)
     SaveGame__SaveActors(self, (SavedPickup*)(self->unpacked + self->record->pickupsOffset),
                 (SavedActor*)(self->unpacked + self->record->actorsOffset));
     Database__CopyInstanceStates((S32*)(self->unpacked + self->record->section3Offset), 1);
-    self->record->levelKey = gRequestedLevel[0];
+    self->record->levelKey = gLevelRequest.level;
     self->record->nextScriptId = gScriptSystem.next;
     LoadIdleCallback();
     SavedClock* clock = (SavedClock*)(self->unpacked + self->record->clockOffset);
@@ -234,7 +234,7 @@ extern "C" void SaveGame__BuildRecord(SaveGame* self)
     self->record->musicVolume = setup->musicVolume;
     self->record->sfxVolume = setup->sfxVolume;
     LoadIdleCallback();
-    SaveGame__PackRecord(self, gRequestedLevel[0]);
+    SaveGame__PackRecord(self, gLevelRequest.level);
     LoadIdleCallback();
 }
 
@@ -356,7 +356,7 @@ extern "C" int SaveGame__WriteToCard(SaveGame* self)
     gMemoryCard->SelectSlot(0);
     if (error == 0) {
         char comment[0x40];
-        sprintf(comment, "%d. %s", self->slot + 1, gLevels[gRequestedLevel[0]].title);
+        sprintf(comment, "%d. %s", self->slot + 1, gLevels[gLevelRequest.level].title);
         error = gMemoryCard->SetComment(comment);
         if (error == 0) error = gMemoryCard->WriteFile(self->file, SaveFile::kCardSize);
     }
@@ -370,7 +370,7 @@ extern "C" int SaveGame__LoadFromCard(SaveGame* self)
     SaveGame__FreeUnpacked(self);
     int error = SaveGame__ReadRecordsFromCard(self);
     if (!error) {
-        gRequestedLevel[0] = self->record->levelKey;
+        gLevelRequest.level = self->record->levelKey;
         error = SaveGame__ReadDataFromCard(self);
         if (!error) SaveGame__SerializePersistentData(self, 0);
     }
@@ -460,7 +460,7 @@ extern "C" void SaveGame__ApplyRecord(SaveGame* self)
 {
     SaveRecord* record = self->records;
     SaveGame__FreeUnpacked(self);
-    int index = SaveGame__GetRecordIndex(self, gRequestedLevel[0]);
+    int index = SaveGame__GetRecordIndex(self, gLevelRequest.level);
     record += index;
     self->record = record;
     SaveGame__AllocUnpacked(self, record->size);

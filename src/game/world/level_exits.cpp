@@ -63,14 +63,14 @@ extern "C" void CWorld__QuitLevel(CWorld* self)
     int level = setup->level;
     if ((gLevels[level].flags & LEVEL_DINKY_GAME) && game->choosingPlayers == 0 && level != LEVEL_D_TMPL) {
         setup->state = SETUP_LEVEL;
-        gRequestedLevel[0] = LEVEL_D_TMPL;
+        gLevelRequest.level = LEVEL_D_TMPL;
         CGameMgr__ResetCharacters(game);
         StartLevel(self, gGame, LEVEL_D_TMPL);
     } else {
         fn_80053EC8(game);
         game = gGame;
         game->choosingPlayers = 0;
-        gRequestedLevel[0] = LEVEL_INTRO;
+        gLevelRequest.level = LEVEL_INTRO;
         CGameMgr__ResetCharacters(game);
         StartLevel(self, gGame, LEVEL_INTRO);
     }
@@ -107,7 +107,7 @@ extern "C" void CWorld__NewGame(CWorld* self, int startLevel)
     PersistentData__Clear(&game->persistentData);
     for (int i = 0; i < 2; i++) AvatarInventory__Reset(&gAvatarInventories[i]);
     SaveGame__Reset(gGame->saveGame);
-    if (startLevel) CWorld__ChangeLevel(self, gRequestedLevel[0], 0);
+    if (startLevel) CWorld__ChangeLevel(self, gLevelRequest.level, 0);
 }
 
 // Creates the textures that the frame buffer is copied to: one of 128 x 128 for each player, none of the other two kinds.

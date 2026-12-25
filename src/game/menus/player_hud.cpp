@@ -6,13 +6,24 @@
 #include "game/menu.h"
 #include "game/world.h"
 
-extern "C" {
-extern GP(MenuItem) gUnusedHudSprite;       // never made
-extern GP(MenuItem) gUnusedHudSprites[7];    // never made
-extern S32 gUnusedHudQuad;                // id of a screen quad, never made
-extern S32 kJujuGaugeImages[2];             // images of the juju gauge: frame, fill
-extern S32 gLoadingScreenOn;                // the loading screen is up
-}
+static MenuItem* gUnusedHudSprite = 0;      // never made
+static S32 gUnusedHudQuad = 0;              // id of a screen quad, never made
+#ifdef WHOLE_UNIT
+// No code uses these
+static S32 lbl_80404EC0 = 0;
+static F32 lbl_80404EC4 = 0.75f;
+static S32 lbl_80404EC8 = 0;
+#endif
+static S32 kJujuGaugeImages[2] = { 11, 12 };    // frame, fill
+
+static MenuItem* gUnusedHudSprites[7];      // never made
+#ifdef WHOLE_UNIT
+static S32 lbl_803C6704[259];           // no code uses it
+HudSpriteSet gBoardMeters[2];
+HudBar gCatapultBars[2];
+#endif
+static HudGauge gJujuGauges[2];
+static HudExtraGauge gGuiseIcon;
 
 // Sprites of the adrenaline meter.
 enum {
@@ -326,6 +337,79 @@ extern "C" void CatapultBar__Destroy(int player) {
     bar.fill = 0;
 }
 
+#ifdef WHOLE_UNIT
+// The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants.
+// Their code is a guess.
+void UnusedHudSprites__Dropped1(MenuItem* item) {
+    item->SetScale(1.0f, 1.0f);
+    item->SetPivot(0.5f, 0.5f);
+    item->SetPos(10.0f, 320.0f);
+    item->SetSize(230.0f, 1.6f);
+    item->SetRotation(0.0f);
+    item->SetPos(640.0f, 480.0f);
+}
+
+void UnusedHudSprites__Dropped2(MenuItem* item) {
+    item->SetWidth(10.0f);
+    item->SetPos(5.0f, 6.0f);
+}
+
+void UnusedHudSprites__Dropped3(MenuItem* item) { item->SetPos(5.0f, 6.0f); }
+
+void UnusedHudSprites__Dropped4(MenuItem* item) { item->SetPos(5.0f, 6.0f); }
+
+void UnusedHudSprites__Dropped5(MenuItem* item) {
+    item->SetScale(1.5f, 0.25f);
+    item->SetWidth(1.1f);
+}
+
+void UnusedHudSprites__Dropped6(MenuItem* item) {
+    item->SetScale(1.1f, 0.4f);
+    item->SetAlpha(0.25f);
+    item->SetColor(1.0f, 128.0f / 255.0f, 0.0f, 1.0f);
+    item->SetColor(96.0f / 255.0f, 96.0f / 255.0f, 0.2f, 1.0f);
+}
+
+void UnusedHudSprites__Dropped7(MenuItem* item) {
+    item->SetPos(0.0f, 600.0f);
+    item->SetOffset(15.0f, 4.0f);
+}
+
+// One color for each player
+void UnusedHudSprites__Dropped8(MenuItem* item, int player) {
+    static const Color colors[4] = { { 0xFF, 0x20, 0x20, 0xFF }, { 0x20, 0xFF, 0x20, 0xFF }, { 0x20, 0x20, 0xFF, 0xFF }, { 0xFF, 0xFF, 0x20, 0xFF } };
+    item->SetColorPacked(colors[player].Word());
+    item->SetPivot(0.0f, 0.5f);
+    item->SetPos(15.0f, 110.0f);
+    item->SetOffset(30.0f, 140.0f);
+    item->SetSize(80.0f, 0.75f);
+    item->SetScale(1.1f, 32.0f);
+    item->SetAlpha(1.0f);
+    item->SetPos(150.0f, 400.0f);
+    item->SetOffset(330.0f, 0.25f);
+    item->SetWidth(230.0f);
+}
+
+void UnusedHudSprites__Dropped9(MenuItem* item) {
+    item->SetScale(0.0f, 1.0f);
+    item->SetPos(300.0f, 0.5f);
+    item->SetPos(580.0f, 340.0f);
+    item->SetRotation(-90.0f);
+}
+
+void UnusedHudSprites__Dropped10(MenuItem* item) {
+    item->SetPivot(0.0f, 1.0f);
+    item->SetAlpha(0.3f);
+    item->SetPos(15.0f, 140.0f);
+    item->SetPos(256.0f, 30.0f);
+    item->SetPos(20.0f, 170.0f);
+    item->SetPos(210.0f, 230.0f);
+    item->SetPos(2.0f, 232.0f);
+    item->SetPos(98.0f, 330.0f);
+    item->SetPos(332.0f, 68.0f);
+}
+#endif
+
 // Deletes sprites that nothing makes any more.
 extern "C" void UnusedHudSprites__Destroy() {
     delete gUnusedHudSprite;
@@ -546,3 +630,16 @@ extern "C" void GuiseIcon__SetHidden(int hide) {
     }
     gGuiseIcon.sprite->Draw();
 }
+
+#ifdef WHOLE_UNIT
+// See UnusedHudSprites__Dropped1. An alpha that comes and goes within half a second would fit the constants.
+void GuiseIcon__Dropped1(F32* alpha) {
+    float dt = (float)gTime.delta * 0.001f;
+    *alpha += dt * 510.0f;
+}
+
+void GuiseIcon__Dropped2(F32* alpha) {
+    float dt = (float)gTime.delta * 0.001f;
+    *alpha -= dt * 510.0f;
+}
+#endif

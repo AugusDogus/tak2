@@ -428,7 +428,7 @@ char* CWorld__GetLevelFilePath(CWorld* self, char* path, const char* file) {
 
 // Leaves for another level (-1: the one already requested) after a fade of the given preset, or at once with -1.
 void CWorld__ChangeLevel(CWorld* self, int level, int fade) {
-    if (level != -1) gRequestedLevel[0] = level;
+    if (level != -1) gLevelRequest.level = level;
     if (fade == -1) {
         if (!self->backToIntro) self->quit = 1;
         self->done = 1;

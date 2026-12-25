@@ -4,6 +4,12 @@
 #include "game/save.h"
 #include "game/world.h"
 
+extern "C" {
+S32 gCardJustFormatted = 0;
+S32 gMenuInputEnabled = 1;
+MemoryCardMenu* gMemoryCardMenus = 0;
+}
+
 PickGameMenu::PickGameMenu() {
     frame.AddChild(&title);
     frame.AddChild(&games);

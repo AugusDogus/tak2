@@ -5,6 +5,7 @@
 #include "game/avatar_modes.h"
 #include "game/camera.h"
 #include "game/cutscene.h"
+#include "game/cutscene_tables.h"
 #include "game/engine.h"
 #include "game/events.h"
 #include "game/files.h"
@@ -16,15 +17,8 @@
 
 extern "C" {
 extern DatabaseTable* gKeyCurveTables[10]; // tables of key curves
-extern S32 gNumKeyCurveTables;                // number of tables
-extern Color kCinemaBarColor;              // of the bars, black
-extern S32 kCutsceneFadeColor;                // white
 extern S32 gLevelLoading;                // set while a level or a cutscene is loaded, never read
-extern const char* kRememberedCutscenes[];      // cutscenes that the save game remembers, "" at the end
 extern Vec3f kZeroVector;              // zero
-// Static locals of CutscenePlayer__AddBars and their guards
-extern Vec3f gBottomBarCorners[4], gTopBarCorners[4];
-extern S32 gBottomBarCornersReady, gTopBarCornersReady;
 
 int ActivateEmitter(int id) asm("Emitter__Activate");
 int DeactivateEmitter(int id) asm("Emitter__Deactivate");
@@ -418,10 +412,17 @@ extern "C" int CutscenePlayer__Play(CutscenePlayer* self, const char* name, int 
     CWorld* world = gWorld;
     world->inputDisabled = 1;
     world->GetPlayer(0)->invulnerableTime = 10000.0f;
+    // Cutscenes that the save game remembers
+    static const char* remembered[] = {
+        "MeetsDJ", "Intro2", "belly1", "belly2", "CutsBrdg", "MndRBol", "MndRGiv", "Chasm", "Prison", "Torment",
+        "DJJJoins", "WizOfOz", "Wake", "PLArrive", "Brother", "Princess", "Breaks", "MJujuInt", "Giant",
+        "Mnwhile1", "Trans1", "Mnwhile2", "Trans2", "PNFight", "TakLate", "Fluffy", "StilAlv1", "PreMonst",
+        "StilAlv2", "TakSavesDay", ""
+    };
     int i;
-    for (i = 0; strcasecmp(name, kRememberedCutscenes[i]) && kRememberedCutscenes[i][0]; i++)
+    for (i = 0; strcasecmp(name, remembered[i]) && remembered[i][0]; i++)
         ;
-    if (kRememberedCutscenes[i][0]) CPersistentData__SetInt(&gGame->persistentData, kRememberedCutscenes[i], 1);
+    if (remembered[i][0]) CPersistentData__SetInt(&gGame->persistentData, remembered[i], 1);
     world = gWorld;
     self->animationDelay = 0.0f;
     world->fadeInFrame = 0x7FFFFFFF;
@@ -570,30 +571,10 @@ extern "C" int CutscenePlayer__ParseScript(CutscenePlayer* self)
 extern "C" void CutscenePlayer__AddBars(CutscenePlayer* self)
 {
     if (self->bottomBar) return;
-    if (!gBottomBarCornersReady) {
-        Vec3f* corner = gBottomBarCorners;
-        corner->Set(0.0f, 0.0f, 0.0f);
-        corner++;
-        corner->Set(1.0f, 0.0f, 0.0f);
-        corner++;
-        corner->Set(1.0f, 0.05f, 0.0f);
-        corner++;
-        corner->Set(0.0f, 0.05f, 0.0f);
-        gBottomBarCornersReady = 1;
-    }
-    if (!gTopBarCornersReady) {
-        Vec3f* corner = gTopBarCorners;
-        corner->Set(0.0f, 0.95f, 0.0f);
-        corner++;
-        corner->Set(1.0f, 0.95f, 0.0f);
-        corner++;
-        corner->Set(1.0f, 1.0f, 0.0f);
-        corner++;
-        corner->Set(0.0f, 1.0f, 0.0f);
-        gTopBarCornersReady = 1;
-    }
-    self->bottomBar = (void*)EffectHandle__Create(kNoImage, 0, 0xFFFF, 0x20, gBottomBarCorners, 0, &kCinemaBarColor, -1);
-    self->topBar = (void*)EffectHandle__Create(kNoImage, 0, 0xFFFF, 0x20, gTopBarCorners, 0, &kCinemaBarColor, -1);
+    static Vec3f bottom[4] = { Vec3f(0.0f, 0.0f, 0.0f), Vec3f(1.0f, 0.0f, 0.0f), Vec3f(1.0f, 0.05f, 0.0f), Vec3f(0.0f, 0.05f, 0.0f) };
+    static Vec3f top[4] = { Vec3f(0.0f, 0.95f, 0.0f), Vec3f(1.0f, 0.95f, 0.0f), Vec3f(1.0f, 1.0f, 0.0f), Vec3f(0.0f, 1.0f, 0.0f) };
+    self->bottomBar = (void*)EffectHandle__Create(kNoImage, 0, 0xFFFF, 0x20, bottom, 0, &kCinemaBarColor, -1);
+    self->topBar = (void*)EffectHandle__Create(kNoImage, 0, 0xFFFF, 0x20, top, 0, &kCinemaBarColor, -1);
 }
 
 // Removes the black bars.
@@ -726,8 +707,8 @@ extern "C" void CutscenePlayer__FadeOut(CutscenePlayer* self)
         Fade__StartOutPreset(0, 1, 0);
         break;
     case 1: {
-        int color = kCutsceneFadeColor;
-        Fade__StartOut(0, 0.5f, *(Color*)&color, 1, 0.0f, 0.0f, 1, 0);
+        Color color = kCutsceneFadeColor;
+        Fade__StartOut(0, 0.5f, color, 1, 0.0f, 0.0f, 1, 0);
         break;
     }
     }

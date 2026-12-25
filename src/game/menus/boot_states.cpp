@@ -23,9 +23,16 @@ extern "C" {
 extern char AppState__vtable[];             // vtable of AppState
 extern char TitleState__vtable[];             // vtable of TitleState
 extern char CardCheckState__vtable[];             // vtable of CardCheckState
-extern S32 lbl_80404E80;                // set to 0 by the pause menu, nothing reads it
 extern S32 gSkipTitleOnce, gSkipTitle;  // if one of them is set, the title and the card check are skipped
+
+LevelRequest gLevelRequest;
+S32 lbl_80404E80 = 0;                   // set to 0 by the pause menu, nothing reads it
+S32 gContinuedWithFullCard = 0;
 }
+#ifdef WHOLE_UNIT
+static S32 lbl_80404E88 = 0;        // no code uses it
+static S32 lbl_803C64E0[130];       // nor this
+#endif
 
 // Same layout as TitleState, to destroy its items.
 struct TitleItems {
@@ -90,7 +97,7 @@ int TitleState::Init()
         text.SetLayer(5);
         text.Draw();
         gTime.Reset(17);
-        if (gRequestedLevel[0] == -1) {
+        if (gLevelRequest.level == -1) {
             TitleState__StartCopyright(this);
         } else {
             step = TITLE_DONE;
@@ -256,7 +263,7 @@ int CardCheckState::Update()
 int CardCheckState::Exit()
 {
     DefaultFont__Release();
-    gRequestedLevel[0] = LEVEL_INTRO;
+    gLevelRequest.level = LEVEL_INTRO;
     Audio__StopAll(gSound, 1);
     return CGameMgr::kIntroMovies;
 }

@@ -8,6 +8,7 @@
 #include "game/camera.h"
 #include "game/chain.h"
 #include "game/cutscene.h"
+#include "game/cutscene_tables.h"
 #include "game/events.h"
 #include "game/floater.h"
 #include "game/path.h"
@@ -20,6 +21,20 @@ extern "C" {
 int KillEmitter_CutsceneCommands(int id) asm("ParticleEmitter__Kill");
 int DeactivateEmitter(int id) asm("Emitter__Deactivate");
 int SpawnParticles(const char* name, const Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+
+S32 kNumCutsceneTokens = sizeof(kCutsceneTokens) / sizeof(kCutsceneTokens[0]);
+S32 kNumCutsceneKeywords = sizeof(kCutsceneKeywords) / sizeof(kCutsceneKeywords[0]);
+
+// In the order of CutsceneChannel
+const char* kCutsceneChannelNames[20] = {
+    "Unknown", "Translate X", "Translate Y", "Translate Z", "Rotate X", "Rotate Y", "Rotate Z", "Rotate W",
+    "Scale X", "Scale Y", "Scale Z", "Opacity", "Focal length", "Vertical aperture", "Horizontal aperture",
+    "Depth of field", "Path position", "Color red", "Color green", "Color blue"
+};
+S32 gNumKeyCurveTables = 0;
+DatabaseFile* gCutsceneFile = 0;
+Color kCinemaBarColor = { 0, 0, 0, 0xFF };
+Color kCutsceneFadeColor = { 0xFF, 0xFF, 0xFF, 0xFF };
 }
 
 static inline float Pitch(const Vec3f& dir) { return Atan2(-dir.y, LenXZ(dir)); }

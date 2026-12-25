@@ -157,7 +157,7 @@ struct GameSetup {
 SIZE_CHECK(GameSetup, 0x3C);
 OFFSET_CHECK(GameSetup, state, 0x20);
 
-// The next level and the choices of the debug menu. gRequestedLevel is the same word as level.
+// The next level and the choices of the debug menu.
 struct LevelRequest {
     S32 unk_00;
     S32 level;                    // 0x04, LevelId, -1 for none
@@ -291,6 +291,12 @@ OFFSET_CHECK(CutscenePlayer, commands, 0x5C);
 OFFSET_CHECK(CutscenePlayer, playerPos, 0xAC);
 OFFSET_CHECK(CutscenePlayer, base, 0xBC);
 
+// Row of the table of selectable characters (descriptive name).
+struct DinkyCharacter {
+    S32 model;                      // index in gPlayerModelNames
+    S32 unk_04, unk_08;
+};
+
 // State and texts of the Dinky Temple, where the mini games are chosen (name from the script functions).
 class DinkyTemple {
 public:
@@ -341,7 +347,7 @@ OFFSET_CHECK(DinkyTemple, numWins, 0x8C);
 extern "C" {
 extern LevelInfo gLevels[];               // 73 rows, indexed by LevelId
 extern LevelRequest gLevelRequest;
-extern S32 gRequestedLevel[];             // gLevelRequest.level
+extern DinkyCharacter gDinkyCharacters[DinkyTemple::kNumCharacters];
 extern S32 gLoadingScreenOn;                  // the loading screen is on
 extern ts_Actor gLoadingTak;             // the Tak of the loading screen
 }

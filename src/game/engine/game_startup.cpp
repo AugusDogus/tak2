@@ -96,7 +96,7 @@ int CGameMgr::Init()
             unsigned int start = Timer__GetMilliseconds();
             while (Timer__GetMilliseconds() - start < 50) {}
         }
-        gRequestedLevel[0] = -1;
+        gLevelRequest.level = -1;
         currentState = new TitleState(this, &setup);
         currentState->Init();
         currentState->Update();

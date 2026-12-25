@@ -109,7 +109,7 @@ CWorld* CWorld__ctor(CWorld* self, CGameMgr* game, GameSetup* setup) {
     MemHeap* heap = MemPool__SetCurrent(gHeapInfo.virtualHeap);
     self->hud = new PauseMenu;
     self->mainMenu = 0;
-    if (gRequestedLevel[0] == LEVEL_INTRO || gRequestedLevel[0] == LEVEL_TAK2_END) self->mainMenu = new MainMenu;
+    if (gLevelRequest.level == LEVEL_INTRO || gLevelRequest.level == LEVEL_TAK2_END) self->mainMenu = new MainMenu;
     self->loadMenu = new LoadGameMenu;
     self->saveMenu = new SaveGameMenu;
     MemPool__SetCurrent(heap);
@@ -336,7 +336,7 @@ void CWorld__SetSplitScreen(CWorld* self, int split) {
 int CWorld__Load(CWorld* self) {
     if (gSkipTitle && gSkipTitleOnce) self->setup->state = SETUP_LEVEL;
     if (!self->setup->state) self->setup->state = SETUP_TITLE;
-    self->setup->level = gRequestedLevel[0];
+    self->setup->level = gLevelRequest.level;
     self->setup->characters[0] = gGame->characters[0];
     if (gGame->IsTwoPlayerLevel(gWorld->setup->level)) {
         self->setup->characters[1] = gGame->characters[1];
@@ -512,7 +512,7 @@ int CWorld__Load(CWorld* self) {
     LoadIdleCallback();
     Environment__ClearEntityList(self->environment);
     CWorld__RespawnPlayers(self);
-    if (gRequestedLevel[0] == LEVEL_INTRO) CWorld__SetPlayerControl(self, 0);
+    if (gLevelRequest.level == LEVEL_INTRO) CWorld__SetPlayerControl(self, 0);
     LoadingScreen__End(&gGame->loadingScreen);
     FrameHook__Set(kFrameHook_BeforeScene, (void (*)(void*))CWorld__SelectViewLighting, self);
     FrameHook__Set(kFrameHook_AfterSprites, (void (*)(void*))CWorld__AfterSpritesHook, self);

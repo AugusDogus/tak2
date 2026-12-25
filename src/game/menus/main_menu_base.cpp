@@ -16,13 +16,23 @@ enum CheatButton {
 
 enum { kCheatLength = 8 };
 
+// Presses that unlock something on the first screen
+static S32 kCheatExtras[kCheatLength] = { kCheatY, kCheatL, kCheatX, kCheatB, kCheatR, kCheatX, kCheatY, kCheatL };
+static S32 kCheatDinkyGames[kCheatLength] = { kCheatL, kCheatR, kCheatX, kCheatY, kCheatR, kCheatB, kCheatB, kCheatX };
+static S32 kCheatCharacters[kCheatLength] = { kCheatB, kCheatX, kCheatY, kCheatL, kCheatL, kCheatX, kCheatR, kCheatB };
+static S32 gCheatInputs[kCheatLength] = { 0 };       // the last inputs, a ring
+static S32 gNumCheatInputs = 0;
+#ifdef WHOLE_UNIT
+static S32 lbl_80404E90 = 0;                    // no code uses it
+#endif
+
 extern "C" {
-extern S32 lbl_80404E8C;                    // number of recorded inputs
-extern S32 gCheatInputs[kCheatLength];      // the last inputs, a ring
-extern S32 kCheatExtras[kCheatLength];      // Y L X B R X Y L: the extras
-extern S32 kCheatDinkyGames[kCheatLength];      // L R X Y R B B X: the Dinky Games
-extern S32 kCheatCharacters[kCheatLength];      // B X Y L L X R B: the characters
+F32 gMainMenuChoiceDelay;
+S32 gMainMenuChoicePending;
 }
+#ifdef WHOLE_UNIT
+static S32 lbl_80405C3C, lbl_80405C40, lbl_80405C44, lbl_80405C48, lbl_80405C4C;     // no code uses them
+#endif
 
 // Selects the entry below, the first if none is selected. The last one stays selected.
 void MainMenuList::SelectNext() {
@@ -32,7 +42,7 @@ void MainMenuList::SelectNext() {
     } else {
         selected = (MainMenuItem*)selected->next;
         if (!selected) SelectLast();
-        else if (gRequestedLevel[0] == LEVEL_INTRO) Sfx__Play2D("menu_down", 1.0f, 0, 2.0f);
+        else if (gLevelRequest.level == LEVEL_INTRO) Sfx__Play2D("menu_down", 1.0f, 0, 2.0f);
     }
 }
 
@@ -44,7 +54,7 @@ void MainMenuList::SelectPrev() {
     } else {
         selected = (MainMenuItem*)selected->prev;
         if (!selected) SelectFirst();
-        else if (gRequestedLevel[0] == LEVEL_INTRO) Sfx__Play2D("menu_up", 1.0f, 0, 2.0f);
+        else if (gLevelRequest.level == LEVEL_INTRO) Sfx__Play2D("menu_up", 1.0f, 0, 2.0f);
     }
 }
 
@@ -114,7 +124,7 @@ void MainMenuBase::AddItem(const char* label, int id) { list.AddItem(label, id);
 
 // Compares the last inputs with a cheat code. An input matches if it has the button of the code among others.
 #define CHECK_CHEAT(code, unlock)                                                                                  \
-    for (j = 0; j < kCheatLength && (code[j] & gCheatInputs[(j + lbl_80404E8C) % kCheatLength]); j++) {            \
+    for (j = 0; j < kCheatLength && (code[j] & gCheatInputs[(j + gNumCheatInputs) % kCheatLength]); j++) {            \
         if (j == kCheatLength - 1) {                                                                               \
             Sfx__Play2D("menu_entry", 1.0f, 0, 0.0f);                                                               \
             unlock = 1;                                                                                            \
@@ -144,8 +154,8 @@ void MainMenuBase::PollInput() {
                 if (pad->IsPressed(PADKEY_R)) buttons |= kCheatR;
                 if (buttons) {
                     int j;
-                    gCheatInputs[lbl_80404E8C % kCheatLength] = buttons;
-                    lbl_80404E8C++;
+                    gCheatInputs[gNumCheatInputs % kCheatLength] = buttons;
+                    gNumCheatInputs++;
                     CHECK_CHEAT(kCheatExtras, gGame->unlockExtras)
                     CHECK_CHEAT(kCheatDinkyGames, gGame->unlockDinkyGames)
                     CHECK_CHEAT(kCheatCharacters, gGame->unlockCharacters)
