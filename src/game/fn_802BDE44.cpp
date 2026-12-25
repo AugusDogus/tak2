@@ -1,71 +1,138 @@
+// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "port/types.h"
-struct Chunk { GP(Chunk) prev; GP(Chunk) next; S32 arr[0x64]; S32 cnt; };
-struct L { GP(Chunk) head; GP(Chunk) tail; S32 pad; S32 count; };
-struct G { char pad[0x10]; L l; GP(Chunk) cur; };
+#include "game/alloc.h"
+#ifdef TAK2_HOST
+#include <string.h>
+#else
 extern "C" {
-extern GP(G) lbl_8040586C;
-void fn_801BADE8(void);
+void* memset(void*, int, unsigned);
+void* memcpy(void*, const void*, ...);
+void* memmove(void*, const void*, unsigned);
 }
-static inline void NewChunk(G* g)
-{
-    Chunk* c = new Chunk;
-    c->cnt = 0;
-    g->cur = c;
-    fn_801BADE8();
-    L* l = &g->l;
-    Chunk* nc = g->cur;
-    if (!l->head) {
-        l->tail = nc;
-        l->head = nc;
-        nc->prev = 0;
-        nc->next = 0;
-    } else {
-        nc->next = l->head;
-        nc->prev = 0;
-        l->head->prev = nc;
-        l->head = nc;
-    }
-    l->count++;
-}
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Ar { GP(void) p; S32 a, b; };
-extern "C" void fn_802BDE44(char* o)
-{
-    char* d = F(char*, o, 0x14);
-    if (F(void*, d, 0)) delete F(char*, d, 0);
-    int z = 0;
-    F(int, d, 0) = z;
-    F(int, d, 4) = z;
-    F(int, d, 8) = z;
-    d = F(char*, o, 0x14);
-    char* p18 = d + 0x18;
-    if (F(void*, d, 0x18)) delete F(char*, d, 0x18);
-    F(int, p18, 8) = z;
-    F(int, p18, 4) = z;
-    F(int, d, 0x18) = z;
-    d = F(char*, o, 0x14);
-    int x = F(int, d, 0x80);
-    if (x) {
-        G* g = lbl_8040586C;
-        if (!g->cur)
-            NewChunk(g);
-        int ok;
-        Chunk* c = g->cur;
-        if (c->cnt > 99) {
-            ok = 0;
-        } else {
-            c->arr[c->cnt] = x;
-            ok = 1;
-            c->cnt++;
-        }
-        if (!ok) {
-            NewChunk(g);
-            c = g->cur;
-            if (c->cnt <= 99) {
-                c->arr[c->cnt] = x;
-                c->cnt++;
+#endif
+struct Pair {
+    S32 a, b;
+    Pair() {}
+};
+template <class T> struct Array {
+    GP(T) data;
+    S32 count;
+    S32 cap;
+    S32 grow;
+    S32 clearOnFree;
+    S32 f14;
+    T& operator[](int i) { return data[i]; }
+    int Insert(int i, const T& v)
+    {
+        if (count == cap) {
+            int oldSize = count * sizeof(T);
+            int newSize = (count + grow) * sizeof(T);
+            T* nd = (T*)PORT_NEW_ARR(char, newSize);
+            if (!nd) return 0;
+            if (data) {
+                memcpy(nd, data, oldSize);
+                if (data) PORT_DELETE(data);
             }
+            data = nd;
+            cap = cap + grow;
+            if (clearOnFree) memset((char*)nd + oldSize, 0, newSize - oldSize);
         }
-        F(int, d, 0x80) = 0;
+        T* d = data;
+        T* at = d + i;
+        int tail = count - i;
+        if (tail) memmove(at + 1, at, tail * sizeof(T));
+        d[i] = v;
+        count++;
+        return 1;
     }
+    int Add(const T& v) { return Insert(count, v); }
+    void Free()
+    {
+        if (data) PORT_DELETE(data);
+        count = 0;
+        cap = 0;
+        data = 0;
+    }
+};
+struct Chunk;
+extern "C" void fn_801BADE8(Chunk*);
+struct Chunk {
+    GP(Chunk) prev;
+    GP(Chunk) next;
+    S32 arr[100];
+    S32 cnt;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Chunk() { cnt = 0; }
+    int Add(int x)
+    {
+        if (cnt >= 100) return 0;
+        arr[cnt] = x;
+        cnt++;
+        return 1;
+    }
+};
+struct ChunkList {
+    GP(Chunk) head;
+    GP(Chunk) tail;
+    S32 pad;
+    S32 count;
+    void AddHead(Chunk* c)
+    {
+        if (!head) {
+            tail = c;
+            head = c;
+            c->next = 0;
+            c->prev = 0;
+        } else {
+            c->next = head;
+            c->prev = 0;
+            head->prev = c;
+            head = c;
+        }
+        count++;
+    }
+};
+struct Trash {
+    char pad[0x10];
+    ChunkList l;
+    GP(Chunk) cur;
+    void NewChunk()
+    {
+        cur = new Chunk;
+        fn_801BADE8(cur);
+        l.AddHead(cur);
+    }
+    void Add(int x)
+    {
+        if (!cur) NewChunk();
+        if (!cur->Add(x)) {
+            NewChunk();
+            cur->Add(x);
+        }
+    }
+};
+extern "C" {
+extern GP(Trash) lbl_8040586C;
+}
+struct Strips {
+    Array<Pair> prims;
+    Array<U16> idx;
+    char pad[0x80 - 0x30];
+    S32 list;
+    void Dirty()
+    {
+        if (list) {
+            lbl_8040586C->Add(list);
+            list = 0;
+        }
+    }
+};
+struct O { char pad[0x14]; GP(Strips) s; };
+extern "C" void fn_802BDE44(O* o)
+{
+    o->s->prims.Free();
+    o->s->idx.Free();
+    o->s->Dirty();
 }

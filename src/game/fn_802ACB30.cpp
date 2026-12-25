@@ -1,50 +1,108 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern float lbl_803842C8[], lbl_803842CC[];   // 0.0f, 1.0f
-F32* fn_8000FBA0(F32* d, const F32* s);   // 4x4 matrix copy out a1=16 in a2=16
-void fn_8020FA64(char* src, F32* out);   // in a1=0 out a2=16
-}
-
-struct M4 { F32 m[16]; };
-
-// o = a * b for affine 4x4 matrices (rows of 4 floats, last column 0,0,0,1; translation row 3).
-#define MUL(o, a, b) do { \
-    (o)[0] = (a)[0] * (b)[0] + (a)[1] * (b)[4] + (a)[2] * (b)[8]; \
-    (o)[1] = (a)[0] * (b)[1] + (a)[1] * (b)[5] + (a)[2] * (b)[9]; \
-    (o)[2] = (a)[0] * (b)[2] + (a)[1] * (b)[6] + (a)[2] * (b)[10]; \
-    (o)[3] = lbl_803842C8[0]; \
-    (o)[4] = (a)[4] * (b)[0] + (a)[5] * (b)[4] + (a)[6] * (b)[8]; \
-    (o)[5] = (a)[4] * (b)[1] + (a)[5] * (b)[5] + (a)[6] * (b)[9]; \
-    (o)[6] = (a)[4] * (b)[2] + (a)[5] * (b)[6] + (a)[6] * (b)[10]; \
-    (o)[7] = lbl_803842C8[0]; \
-    (o)[8] = (a)[8] * (b)[0] + (a)[9] * (b)[4] + (a)[10] * (b)[8]; \
-    (o)[9] = (a)[8] * (b)[1] + (a)[9] * (b)[5] + (a)[10] * (b)[9]; \
-    (o)[10] = (a)[8] * (b)[2] + (a)[9] * (b)[6] + (a)[10] * (b)[10]; \
-    (o)[11] = lbl_803842C8[0]; \
-    (o)[12] = (a)[12] * (b)[0] + (a)[13] * (b)[4] + (a)[14] * (b)[8] + (b)[12]; \
-    (o)[13] = (a)[12] * (b)[1] + (a)[13] * (b)[5] + (a)[14] * (b)[9] + (b)[13]; \
-    (o)[14] = (a)[12] * (b)[2] + (a)[13] * (b)[6] + (a)[14] * (b)[10] + (b)[14]; \
-    (o)[15] = lbl_803842CC[0]; \
-} while (0)
-
-// Local-to-world matrix of a placed object: out = parent(+0xd8)->world * (scale(r5+0xc..) * rot(r5+0x18)
-// with translation r5[0..2]) * object matrix at +0x80.
-extern "C" void fn_802ACB30(char* o, F32* out, F32* r5) {
-    M4 R;
-    M4 B;
-    M4 T;
-    M4 T1;
-    fn_8020FA64((char*)r5 + 0x18, R.m);
-    T.m[0] = r5[3]; T.m[1] = lbl_803842C8[0]; T.m[2] = lbl_803842C8[0]; T.m[3] = lbl_803842C8[0];
-    T.m[4] = lbl_803842C8[0]; T.m[5] = r5[4]; T.m[6] = lbl_803842C8[0]; T.m[7] = lbl_803842C8[0];
-    T.m[8] = lbl_803842C8[0]; T.m[9] = lbl_803842C8[0]; T.m[10] = r5[5]; T.m[11] = lbl_803842C8[0];
-    T.m[12] = lbl_803842C8[0]; T.m[13] = lbl_803842C8[0]; T.m[14] = lbl_803842C8[0]; T.m[15] = lbl_803842CC[0];
-    MUL(T1.m, T.m, R.m);
-    fn_8000FBA0(R.m, T1.m);
-    R.m[12] = r5[0]; R.m[13] = r5[1]; R.m[14] = r5[2];
-    MUL(T.m, R.m, (F32*)(o + 0x80));
-    fn_8000FBA0(B.m, T.m);
-    MUL(T.m, (F32*)(F(char*, o, 0xd8) + 0x40), B.m);
-    fn_8000FBA0(out, T.m);
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct Vec3 { F32 x, y, z; };
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    void SetScale(float x, float y, float z)
+    {
+        m[0][0] = x; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = y; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = z; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    // *this = scale(v) * *this
+    void PreScale(const Vec3& v)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetScale(v.x, v.y, v.z);
+        Mul(s, *this);
+    }
+    void SetPos(const Vec3& p)
+    {
+        m[3][0] = p.x;
+        m[3][1] = p.y;
+        m[3][2] = p.z;
+    }
+};
+struct Obj { char pad[0x40]; M4 world; M4 local; char pad2[0xd8 - 0xc0]; GP(Obj) parent; };
+struct Pose { Vec3 pos; Vec3 scale; F32 rot[4]; };
+extern "C" void fn_8020FA64(F32*, M4*);
+extern "C" void fn_802ACB30(Obj* o, M4* out, Pose* p)
+{
+    PORT_TEMP0(M4, R);
+    PORT_TEMP0(M4, B);
+    fn_8020FA64(p->rot, &R);
+    R.PreScale(p->scale);
+    R.SetPos(p->pos);
+    B.Mul(R, o->local);
+    out->Mul(o->parent->world, B);
 }

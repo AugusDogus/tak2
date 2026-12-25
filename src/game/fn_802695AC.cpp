@@ -1,25 +1,103 @@
 #include "port/types.h"
-#include "game/nodepool.h"
-struct Hdr24 { char d[0x18]; };
-static inline void NpInit2(NodePool* pl, int blockBytes) {
-    int cnt = pl->count;
-    Array<GP(char)>* a = (Array<GP(char)>*)NP_NEW_OBJ(Hdr24);
-    if (cnt == 0) {
-        a->data = (GP(char)*)NP_NEW(4);
-        a->cap = 1;
-    } else {
-        a->data = (GP(char)*)NP_NEW(0x20);
-        a->cap = 8;
-        a->grow = 4;
-    }
-    a->count = 0;
-    a->clearOnFree = 0;
-    a->f14 = 0;
-    if (cnt == 0) a->grow = 0;
-    pl->blocks = a;
-    NpGrow(pl, blockBytes);
+#ifdef TAK2_HOST
+#include <string.h>
+#include <new>
+#else
+extern "C" {
+void* memset(void*, int, unsigned);
+void* memcpy(void*, const void*, ...);
+void* memmove(void*, const void*, unsigned);
 }
-struct Obj { char pad[0x64]; GP(char) vt; NodePool pool; S32 pad2; };
+#endif
+template <class T> struct Array {
+    GP(T) data;
+    S32 count;
+    S32 cap;
+    S32 grow;
+    S32 clearOnFree;
+    S32 f14;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Array(int c, int g)
+    {
+        data = PORT_NEW_ARR(T, c);
+        cap = c;
+        count = 0;
+        grow = g;
+        clearOnFree = 0;
+        f14 = 0;
+    }
+    int Insert(int i, const T& v)
+    {
+        if (count == cap) {
+            int oldSize = count * sizeof(T);
+            int newSize = (count + grow) * sizeof(T);
+            T* nd = (T*)PORT_NEW_ARR(char, newSize);
+            if (!nd) return 0;
+            if (data) {
+                memcpy(nd, data, oldSize);
+                if (data) PORT_DELETE(data);
+            }
+            data = nd;
+            cap = cap + grow;
+            if (clearOnFree) memset((char*)nd + oldSize, 0, newSize - oldSize);
+        }
+        T* d = data;
+        T* at = d + i;
+        int tail = count - i;
+        if (tail) memmove(at + 1, at, tail * sizeof(T));
+        d[i] = v;
+        count++;
+        return 1;
+    }
+    int Add(const T& v) { return Insert(count, v); }
+};
+// Free-list pool: blocks of n nodes; the first word of a free node points to the next one.
+template <class T> struct Pool {
+    GP(T) head;
+    S32 n;
+    GP(Array<GP(T)>) blocks;
+    S32 used;
+    Pool(int c)
+    {
+        n = c;
+        head = 0;
+        used = 0;
+        Init(c);
+    }
+    void Init(int c)
+    {
+        if (n == 0) blocks = new Array<GP(T)>(1, 0);
+        else blocks = new Array<GP(T)>(8, 4);
+        Grow(c);
+    }
+    int Grow(int c)
+    {
+        GP(T) blk = PORT_NEW_ARR(T, c);
+        if (!blk) return 0;
+        if (!blocks->Add(blk)) return 0;
+        T* first;
+        T* last;
+        T* p = blk;
+        for (int i = 0; i < c; i++) {
+            if (i == 0) first = p;
+            if (i == c - 1) last = p;
+            T* nx = p + 1;
+            p->next = nx;
+            p = nx;
+        }
+        last->next = head;
+        head = first;
+        return 1;
+    }
+};
+#ifndef TAK2_HOST
+inline void* operator new(unsigned, void* p) { return p; }
+#endif
+struct Node { GP(Node) next; char pad[0x5c - 4]; };
+struct Base { char pad[0x64]; GP(char) vt; };
+struct Obj : Base { Pool<Node> pool; };
 extern "C" {
 extern char lbl_80382128[];
 void fn_80268D3C(Obj*, const char*, int, int, int);
@@ -28,9 +106,6 @@ extern "C" Obj* fn_802695AC(Obj* o, const char* name, int a, int b, int c)
 {
     fn_80268D3C(o, name, a, b, c);
     o->vt = lbl_80382128;
-    o->pool.count = 8;
-    o->pool.head = 0;
-    o->pad2 = 0;
-    NpInit2(&o->pool, 0x5c);
+    new (&o->pool) Pool<Node>(8);
     return o;
 }

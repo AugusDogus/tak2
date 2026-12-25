@@ -7,22 +7,25 @@ extern GP(O) lbl_80405930;
 extern F32 lbl_803850E0[], lbl_803850E4[];
 O* fn_802CA374(O* o);
 }
+static inline void Inline1(F32* p, float v) { *p = v; }
+static inline void Inline2(S32* p, int v) { *p = v; }
+static inline void Inline1(O* o, int m, int z) { o->v468 = m; Inline2(&o->v49c, z); o->v470 = m; o->v478 = m; o->v480 = m; o->v488 = m; o->v490 = m; }
 extern "C" O* fn_802CB840(O* o)
 {
     fn_802CA374(o);
     O* g = lbl_80405930;
     o->vt = lbl_80387418;
-    if (g == 0) lbl_80405930 = o;
-    float a = lbl_803850E0[0];
+    int t1 = g == 0; if (t1) lbl_80405930 = o;
+    float a = 0.0f;
     int z = 0;
-    float b = lbl_803850E4[0];
+    float b = 1.0f;
     int m = -1;
-    o->f460 = a;
-    o->f45c = b;
-    o->v49c = z;
-    o->v4a0 = m;
-    o->vc0 = z;
-    o->f458 = a;
+     o->vc0 = z; o->f458 = a; o->f460 = a;
+    Inline1(&o->f45c, b);
+    
+    
+    
+    
     o->v464 = z;
     o->v46c = z;
     o->v474 = z;
@@ -30,12 +33,7 @@ extern "C" O* fn_802CB840(O* o)
     o->v484 = z;
     o->v48c = z;
     o->v494 = z;
-    o->v468 = m;
-    o->v470 = m;
-    o->v478 = m;
-    o->v480 = m;
-    o->v488 = m;
-    o->v490 = m;
-    o->v498 = m;
+    Inline1(o, m, z);
+    o->v498 = m; o->v4a0 = m;
     return o;
 }

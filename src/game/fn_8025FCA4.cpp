@@ -12,7 +12,7 @@ struct Child { char pad[0xc]; VS1(a) virtual void S1(); virtual void S2(int); };
 struct PList {
     GP(GP(Item)) data;
     S32 count, cap, grow, clearOnFree;
-    Item* Get(int i)
+    GP(Item)& Get(int i)
     {
         int n = count;
         while (i < 0)
@@ -33,13 +33,15 @@ struct PList {
     void RemoveAt(int i)
     {
         if (i >= 0) {
-            if (i >= count)
-                return;
-        } else
-            i = count - 1;
-        int tail = count - (i + 1);
-        if (tail > 0)
-            memmove(data + i, data + i + 1, tail * 4);
+            if (i < count) goto ok;
+            return;
+        }
+        i = count - 1;
+    ok:
+        GP(Item)* p = data + i;
+        int next = i + 1;
+        int tail = count - next;
+        if (tail > 0) memmove(p, p + 1, tail * 4);
         count--;
         if (clearOnFree)
             memset(data + count, 0, 4);
@@ -47,14 +49,15 @@ struct PList {
 };
 struct Host {
     GP(PList) l; S32 flag; char pad[0x58];
-    VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS1(f) virtual void S40();
+    VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS1(f) virtual void S40(Item*);
 };
 extern "C" void fn_8025FCA4(Host* h)
 {
     for (int i = h->l->count - 1; i >= 0; i--) {
-        if (h->l->Get(i)->n == 0)
+        Item* it = h->l->Get(i);
+        if (it->n == 0)
             return;
-        h->S40();
+        h->S40(it);
         if (h->flag) {
             GP(Child)* p = h->l->Slot(i);
             if (p) {

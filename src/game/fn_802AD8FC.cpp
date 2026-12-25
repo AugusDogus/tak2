@@ -14,8 +14,8 @@ extern "C" void fn_802AD8FC(O* o)
     F32* d = o->m;
     d[0] = one;
     float zero = lbl_80384328[0];
-    d[15] = one;
-    d[14] = zero;
+    
+    
     d[1] = zero;
     d[2] = zero;
     d[3] = zero;
@@ -25,10 +25,10 @@ extern "C" void fn_802AD8FC(O* o)
     d[7] = zero;
     d[8] = zero;
     d[9] = zero;
-    d[10] = one;
+    d[10] = one; d[15] = one;
     d[11] = zero;
     d[12] = zero;
-    d[13] = zero;
+    d[13] = zero; d[14] = zero;
     unsigned f = o->dc;
     o->dc = f | 0x400000;
     if (!((f | 0x400000) & 0x800000)) {

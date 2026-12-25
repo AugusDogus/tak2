@@ -1,67 +1,88 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=2
+#include "port/types.h"
+#ifdef TAK2_HOST
+#include <string.h>
+#else
 extern "C" {
-extern S32 lbl_804060DC;
-extern S32 lbl_80405948;
-void* memset(void*, int, unsigned int);
+void* memset(void*, int, unsigned);
 void* memcpy(void*, const void*, ...);
-void* memmove(void*, const void*, unsigned int);
-char* fn_802FCAD8(char*);
-int fn_802FD238(char*, int, int);
-int fn_80190E70(char*);
-void fn_80190DEC(char*, char*);
-void fn_802FCC64(char*, int);
-int fn_802FC454(int, int);
-char* fn_802DCA4C(int, int);
+void* memmove(void*, const void*, unsigned);
 }
-extern "C" void* __builtin_new(unsigned);
-struct PList {
-    GP(GP(char)) data;
-    S32 count, cap, grow, clearOnFree;
-    int Insert(int i, char* const& v) {
+#endif
+template <class T> struct Array {
+    GP(T) data;
+    S32 count;
+    S32 cap;
+    S32 grow;
+    S32 clearOnFree;
+    S32 f14;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Array(int c, int g)
+    {
+        data = PORT_NEW_ARR(T, c);
+        cap = c;
+        count = 0;
+        grow = g;
+        clearOnFree = 0;
+        f14 = 0;
+    }
+    int Insert(int i, const T& v)
+    {
         if (count == cap) {
-            int oldSize = count * 4 /* guest pointer size */;
-            int newSize = (count + grow) * 4 /* guest pointer size */;
-            GP(char)* nd = (GP(char)*)new char[newSize];
+            int oldSize = count * sizeof(T);
+            int newSize = (count + grow) * sizeof(T);
+            T* nd = (T*)PORT_NEW_ARR(char, newSize);
             if (!nd) return 0;
             if (data) {
                 memcpy(nd, data, oldSize);
-                if (data) delete data;
+                if (data) PORT_DELETE(data);
             }
             data = nd;
             cap = cap + grow;
             if (clearOnFree) memset((char*)nd + oldSize, 0, newSize - oldSize);
         }
-        GP(char)* d = data;
-        GP(char)* at = d + i;
+        T* d = data;
+        T* at = d + i;
         int tail = count - i;
-        if (tail) memmove(at + 1, at, tail * 4 /* guest pointer size */);
+        if (tail) memmove(at + 1, at, tail * sizeof(T));
         d[i] = v;
         count++;
         return 1;
     }
+    int Add(const T& v) { return Insert(count, v); }
 };
-struct Owner { GP(PList) list; };
-extern "C" char* fn_802FBC08(Owner* ow, int a, int b)
+struct Obj { char pad[8]; S32 id; char pad2[0x2cc - 0xc]; GP(char) name; };
+struct Rec { char pad[0x40]; S32 id; };
+struct Owner { GP(Array<GP(Obj)>) list; };
+extern "C" {
+extern S32 lbl_804060DC;
+extern S32 lbl_80405948;
+Obj* fn_802FCAD8(void*);
+int fn_802FD370(Obj*, int, const char*);
+int fn_802FD238(Obj*, int, const char*);
+int fn_80190E70(const char*);
+void fn_802FCC64(Obj*, int);
+void fn_80190DEC(char*, const char*);
+int fn_802FC454(int, const char*);
+Rec* fn_802DCA4C(int, const char*);
+}
+static inline int Append(Owner* ow, Obj* o) { return ow->list->Add(o); }
+extern "C" Obj* fn_802FBC08(Owner* ow, int a, const char* b)
 {
-    char* o = fn_802FCAD8((char*)__builtin_new(0x2d0));
-    if (!fn_802FD238(o, a, b))
+    Obj* o = fn_802FCAD8(operator new(0x2d0));
+    if (!fn_802FD238(o, a, b)) return 0;
+    if (!ow->list->Add((Obj*)o)) {
+        if (o) fn_802FCC64(o, 3);
         return 0;
-    PList* l = ow->list;
-    char* t = o;
-    if (l->Insert(l->count, t)) {
-        char* nb = (char*)(new char[fn_80190E70((char*)b) + 1]);
-        *(GP(char)*)(o + 0x2cc) = nb;
-        fn_80190DEC(nb, (char*)b);
-        int id = fn_802FC454(lbl_804060DC, b);
-        char* p = fn_802DCA4C(lbl_80405948, b);
-        if (p)
-            *(S32*)(p + 0x40) = id;
-        *(S32*)(o + 8) = id;
-        return o;
     }
-    if (o)
-        fn_802FCC64(o, 3);
-    return 0;
+    o->name = new char[fn_80190E70(b) + 1];
+    fn_80190DEC(o->name, b);
+    int id = fn_802FC454(lbl_804060DC, b);
+    Rec* p = fn_802DCA4C(lbl_80405948, b);
+    if (p) p->id = id;
+    o->id = id;
+    return o;
 }

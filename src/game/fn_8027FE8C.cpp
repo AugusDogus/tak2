@@ -8,9 +8,9 @@ extern "C" void fn_8027FE8C(O* o, int v) {
     while (k < *(U16*)(o->p4 + 0x32)) {
         int off = k * 0x18;
         char* e = *(GP(char)*)(o->p4 + 0x18);
-        unsigned nk = k + 1;
+        
         unsigned h = *(U16*)(off + (int)e + 0x14);
-        fn_802C0C7C(o->p14 + k);
+        fn_802C0C7C(o->p14 + k); unsigned nk = k + 1;
         for (unsigned m = 0; m < h; m++) {
             X* x = o->p14[k];
             *(S32*)(x->p2c + (m * x->c24 + x->c38)) = v;

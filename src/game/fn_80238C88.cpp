@@ -8,7 +8,7 @@ void fn_80238B2C(void);
 void fn_80238B50(void);
 void fn_8032DAF4(void (*a)(void), void (*b)(void));
 void fn_8032A1F8(void);
-void fn_8032A2AC(void (*f)(void), void* p);
+int fn_8032A2AC(void (*f)(void), void* p);
 void fn_8023960C(void);
 void fn_8032013C(void);
 void fn_8031E9F4(void);
@@ -20,9 +20,9 @@ extern "C" int fn_80238C88(void* unused, int a, float f)
 {
     Pair p = *(Pair*)lbl_8038010C;
     fn_8032DAF4(fn_80238B2C, fn_80238B50);
-    int z = 0;
+    lbl_80405FD0 = f; int z = 0;
     lbl_80405FDC = -1;
-    lbl_80405FD0 = f;
+    
     lbl_80405FD4 = z;
     fn_8032A2AC(fn_8032A1F8, &p);
     lbl_80405FD8 = z;

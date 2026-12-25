@@ -1,41 +1,146 @@
-#include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern const float lbl_80384318[], lbl_8038431C[], lbl_80384320[];
-void fn_8000FBA0(void*, void*);  // out a1=16
-}
-extern "C" void fn_802AD530(char* o)
-{
-    float a = (float)(int)F(unsigned char, o, 0xdc) * lbl_80384318[0];
-    float z = lbl_8038431C[0];
-    float M[16];
-    M[0] = a;
-    M[5] = a;
-    M[10] = a;
-    M[1] = z; M[2] = z; M[3] = z; M[4] = z; M[6] = z; M[7] = z; M[8] = z; M[9] = z;
-    M[11] = z; M[12] = z; M[13] = z; M[14] = z;
-    M[15] = lbl_80384320[0];
-    char* par = F(char*, o, 0xd8);
-    Vec3f v(F(float, par, 0x30), F(float, par, 0x34), F(float, par, 0x38));
-    Vec3f w = v;
-    Vec3f t(w.x * a, w.y * a, w.z * a);
-    Vec3f u(w.x - t.x, w.y - t.y, w.z - t.z);
-    M[12] = u.x;
-    M[13] = u.y;
-    M[14] = u.z;
-    F32* O = (F32*)o;
-    float P[16];
-    for (int i = 0; i < 3; i++) {
-        P[i * 4 + 0] = M[i * 4] * O[0] + M[i * 4 + 1] * O[4] + M[i * 4 + 2] * O[8];
-        P[i * 4 + 1] = M[i * 4] * O[1] + M[i * 4 + 1] * O[5] + M[i * 4 + 2] * O[9];
-        P[i * 4 + 2] = M[i * 4] * O[2] + M[i * 4 + 1] * O[6] + M[i * 4 + 2] * O[10];
-        P[i * 4 + 3] = z;
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
     }
-    P[12] = M[12] * O[0] + M[13] * O[4] + M[14] * O[8] + O[12];
-    P[13] = M[12] * O[1] + M[13] * O[5] + M[14] * O[9] + O[13];
-    P[14] = M[12] * O[2] + M[13] * O[6] + M[14] * O[10] + O[14];
-    P[15] = lbl_80384320[0];
-    fn_8000FBA0(o, P);
-    F(int, F(char*, o, 0xd0), 0x18) = 1;
+    void SetScale(float x, float y, float z)
+    {
+        m[0][0] = x; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = y; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = z; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    M4 operator*(const M4& b) const
+    {
+        PORT_TEMP0(M4, r);
+        r.Mul(*this, b);
+        return r;
+    }
+    Vec3f Transform(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
+                     v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
+                     v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
+    }
+    Vec3f Pos() const { return Vec3f(m[3][0], m[3][1], m[3][2]); }
+    // *this = scale(v) * *this
+    void PreScale(const Vec3f& v)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetScale(v.x, v.y, v.z);
+        Mul(s, *this);
+    }
+    void SetPos(const Vec3f& p)
+    {
+        m[3][0] = p.x;
+        m[3][1] = p.y;
+        m[3][2] = p.z;
+    }
+    void SetTranslate(float x, float y, float z)
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = x; m[3][1] = y; m[3][2] = z; m[3][3] = 1.0f;
+    }
+    // *this = translate(v) * *this
+    void PreTranslate(const Vec3f& v)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetTranslate(v.x, v.y, v.z);
+        Mul(s, *this);
+    }
+    // *this = *this * translate(v)
+    void PostTranslate(const Vec3f& v)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetTranslate(v.x, v.y, v.z);
+        Mul(*this, s);
+    }
+};
+struct Model { char pad[0x10]; M4 m; };
+struct Obj { char pad[0x80]; GP(Model) model; };
+struct Node { M4 world; M4 local; char pad[0xc0 - 0x80]; GP(Node) parent; char pad2[4]; GP(Node) child; GP(Node) next; GP(char) skel; char pad3[4]; GP(M4) info; U32 flags; };
+struct Stats { char pad[0x80]; S32 updates; };
+// Vec3f::operator-=, by value like operator+= in math/vec.h
+static inline Vec3f SubAssign(Vec3f& a, const Vec3f& b) { Vec3f t = a - b; a = t; return t; }
+extern "C" void fn_802AD530(Node* o)
+{
+    float s = (float)(int)PORT_F(U8, o, 0xdc) * 0.03125f;
+    PORT_TEMP0(M4, m);
+    m.SetScale(s, s, s);
+    Vec3f p;
+    p = o->info->Pos();
+    SubAssign(p, p * s);
+    m.SetPos(p);
+    o->world.Mul(m, o->world);
+    PORT_F(S32, (char*)o->skel, 0x18) = 1;
 }

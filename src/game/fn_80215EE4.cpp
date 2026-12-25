@@ -18,13 +18,12 @@ extern "C" char* fn_80215EE4(char* o)
     char* c = o + 0x28;
     PORT_F(F32, a, 4) = k;
     PORT_F(F32, a, 8) = k;
-    float k2 = lbl_8037F148[0];
+    float k2 = (-1.0f);
     PORT_F(F32, o, 0x1c) = k;
-    PORT_F(F32, b, 8) = k2;
+    PORT_F(F32, b, 4) = k; PORT_F(F32, b, 8) = k2;
     PORT_F(F32, o, 0x28) = k;
-    float k3 = lbl_8037F14C[0];
-    PORT_F(F32, b, 4) = k;
-    PORT_F(F32, c, 8) = k;
-    PORT_F(F32, c, 4) = k3;
+    float k3 = 1.0f;
+    PORT_F(F32, c, 4) = k3; PORT_F(F32, c, 8) = k;
+    
     return o;
 }

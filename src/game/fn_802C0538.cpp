@@ -1,62 +1,76 @@
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-struct Chunk { Chunk* prev; Chunk* next; int arr[0x64 - 0]; int cnt; };
-struct L { Chunk* head; Chunk* tail; int pad; int count; };
-struct G { char pad[0x10]; L l; Chunk* cur; };
+#include "port/types.h"
+struct Chunk;
+extern "C" void fn_801BADE8(Chunk*);
+struct Chunk {
+    GP(Chunk) prev;
+    GP(Chunk) next;
+    S32 arr[100];
+    S32 cnt;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Chunk() { cnt = 0; }
+    int Add(int x)
+    {
+        if (cnt >= 100) return 0;
+        arr[cnt] = x;
+        cnt++;
+        return 1;
+    }
+};
+struct ChunkList {
+    GP(Chunk) head;
+    GP(Chunk) tail;
+    S32 pad;
+    S32 count;
+    void AddHead(Chunk* c)
+    {
+        if (!head) {
+            tail = c;
+            head = c;
+            c->next = 0;
+            c->prev = 0;
+        } else {
+            c->next = head;
+            c->prev = 0;
+            head->prev = c;
+            head = c;
+        }
+        count++;
+    }
+};
+struct Trash {
+    char pad[0x10];
+    ChunkList l;
+    GP(Chunk) cur;
+    void NewChunk()
+    {
+        cur = new Chunk;
+        fn_801BADE8(cur);
+        l.AddHead(cur);
+    }
+    void Add(int x)
+    {
+        if (!cur) NewChunk();
+        if (!cur->Add(x)) {
+            NewChunk();
+            cur->Add(x);
+        }
+    }
+};
 extern "C" {
-extern GP(G) lbl_8040586C;
-void fn_801BADE8(void);
+extern GP(Trash) lbl_8040586C;
 }
 struct O { char pad[0x3c]; S32 slot[8]; char pad2[0x7c - 0x5c]; S32 ff[8]; };
-static inline void NewChunk(G* g)
-{
-    Chunk* c = new Chunk;
-    c->cnt = 0;
-    g->cur = c;
-    fn_801BADE8();
-    L* l = &g->l;
-    Chunk* nc = g->cur;
-    if (!l->head) {
-        l->tail = nc;
-        l->head = nc;
-        nc->prev = 0;
-        nc->next = 0;
-    } else {
-        nc->next = l->head;
-        nc->prev = 0;
-        l->head->prev = nc;
-        l->head = nc;
-    }
-    l->count++;
-}
 extern "C" void fn_802C0538(O* o)
 {
-    S32* p = o->slot;
-    int n = 8;
-    do {
-        int x = *p;
-        if (x) {
-            G* g = lbl_8040586C;
-            if (!g->cur) NewChunk(g);
-            int ok;
-            Chunk* c = g->cur;
-            if (c->cnt > 99) {
-                ok = 0;
-            } else {
-                c->arr[c->cnt] = x;
-                ok = 1;
-                c->cnt++;
-            }
-            if (!ok) {
-                NewChunk(g);
-                c = g->cur;
-                if (c->cnt <= 99) {
-                    c->arr[c->cnt] = x;
-                    c->cnt++;
-                }
-            }
-            *p = 0;
+    int i;
+    for (i = 0; i < 8; i++) {
+        if (o->slot[i]) {
+            lbl_8040586C->Add(o->slot[i]);
+            o->slot[i] = 0;
         }
-        p++;
-    } while (--n);
-    for (int i = 7; i >= 0; i--) o->ff[i] = 0xff;
+    }
+    for (i = 0; i < 8; i++) o->ff[i] = 0xff;
 }

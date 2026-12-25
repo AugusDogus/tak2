@@ -1,50 +1,150 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern const float lbl_8037CA80[], lbl_8037CA84[];
-float fn_8018D424(float);
-float fn_8018D25C(float);
-void fn_8000FBA0(void*, void*);  // out a1=16
-void fn_802AEC24(void*, void*);
-}
-extern "C" void fn_801E1964(char* o, float ang)
+struct M4;
+extern "C" float fn_8018D424(float);   // sin
+extern "C" float fn_8018D25C(float);   // cos
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct Vec3 {
+    F32 x, y, z;
+    Vec3() {}
+    Vec3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vec3 operator*(float s) const { return Vec3(x * s, y * s, z * s); }
+    Vec3 operator-() const { return Vec3(-x, -y, -z); }
+};
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    void SetScale(float x, float y, float z)
+    {
+        m[0][0] = x; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = y; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = z; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    M4 operator*(const M4& b) const
+    {
+        PORT_TEMP0(M4, r);
+        r.Mul(*this, b);
+        return r;
+    }
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = scale(v) * *this
+    void PreScale(const Vec3& v)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetScale(v.x, v.y, v.z);
+        Mul(s, *this);
+    }
+    void SetPos(const Vec3& p)
+    {
+        m[3][0] = p.x;
+        m[3][1] = p.y;
+        m[3][2] = p.z;
+    }
+    void SetTranslate(float x, float y, float z)
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = x; m[3][1] = y; m[3][2] = z; m[3][3] = 1.0f;
+    }
+    // *this = translate(v) * *this
+    void PreTranslate(const Vec3& v)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetTranslate(v.x, v.y, v.z);
+        Mul(s, *this);
+    }
+    // *this = *this * translate(v)
+    void PostTranslate(const Vec3& v)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetTranslate(v.x, v.y, v.z);
+        Mul(*this, s);
+    }
+};
+struct Bone;
+struct Joint { GP(Bone) bone; M4 m; };
+extern "C" void fn_802AEC24(Bone*, const M4*);
+extern "C" void fn_801E1964(Joint* o, float ang)
 {
-    if (!F(int, o, 0))
-        return;
-    float R[16];
-    float s = fn_8018D424(ang);
-    float c = fn_8018D25C(ang);
-    float z = lbl_8037CA80[0];
-    float one = lbl_8037CA84[0];
-    R[0] = c;
-    R[4] = -s;
-    R[5] = c;
-    R[2] = z; R[3] = z; R[6] = z; R[7] = z; R[8] = z; R[9] = z; R[11] = z; R[12] = z; R[13] = z; R[14] = z;
-    R[10] = one;
-    R[15] = one;
-    R[1] = s;
-    F32* M = (F32*)(o + 4);
-    float C[16];
-    C[0] = c * M[0] + s * M[4];
-    C[1] = c * M[1] + s * M[5];
-    C[2] = c * M[2] + s * M[6];
-    C[3] = z;
-    C[4] = R[4] * M[0] + R[5] * M[4] + R[6] * M[8];
-    C[5] = R[4] * M[1] + R[5] * M[5] + R[6] * M[9];
-    C[6] = R[4] * M[2] + R[5] * M[6] + R[6] * M[10];
-    C[7] = z;
-    C[8] = R[8] * M[0] + R[9] * M[4] + R[10] * M[8];
-    C[9] = R[8] * M[1] + R[9] * M[5] + R[10] * M[9];
-    C[10] = R[8] * M[2] + R[9] * M[6] + R[10] * M[10];
-    C[11] = z;
-    C[12] = R[12] * M[0] + R[13] * M[4] + R[14] * M[8] + M[12];
-    C[13] = R[12] * M[1] + R[13] * M[5] + R[14] * M[9] + M[13];
-    C[14] = R[12] * M[2] + R[13] * M[6] + R[14] * M[10] + M[14];
-    C[15] = one;
-    float D[16];
-    fn_8000FBA0(D, C);
-    float E[16];
-    for (int i = 0; i < 16; i++)
-        E[i] = D[i];
-    fn_802AEC24(F(void*, o, 0), E);
+    if (!o->bone) return;
+    PORT_TEMP0(M4, r);
+    r.SetRotZ(ang);
+    r = r * o->m;
+    fn_802AEC24(o->bone, &r);
 }

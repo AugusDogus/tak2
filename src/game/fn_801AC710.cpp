@@ -27,8 +27,8 @@ extern "C" int fn_801AC710(int argc, char** argv) {
     int len = 0;
     int i;
     for (i = 1; i < argc; i++) {
-        len++;
-        len += fn_80190E70(argv[i]);
+        int n = len + 1;
+        len = n + fn_80190E70(argv[i]);
     }
     for (i = 0; i < argc; i++) fn_801B77D8("arg %d = %s\n", i, argv[i]);
     char* cmd = (char*)fn_801BB95C(len + 1);

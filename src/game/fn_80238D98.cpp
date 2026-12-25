@@ -19,7 +19,7 @@ int fn_8019CB9C(void*, void*, int, char*, int, int, int);
 void fn_801BAC74(void*);
 void OSResumeThread(void*);
 int fn_8019C5A0(void*);
-void fn_8019D024(void*, void*);
+int fn_8019D024(void*, void*);
 void fn_802BF038(int, int);
 int DVDGetDriveStatus(void);
 int fn_801B97B0(int, int);
@@ -40,8 +40,8 @@ extern "C" int fn_80238D98(int a, int path, S32* out, int b, int c)
     lbl_80405FBC = buf;
     lbl_80405FC0 = b;
     lbl_80405FC4 = c;
-    lbl_80405FCC = 0;
-    lbl_80405FC8 = 0;
+    lbl_80405FC8 = 0; lbl_80405FCC = 0;
+    
     char* stack = fn_801BA0CC(0x8000, 8);
     if (!fn_8019CB9C(thr, (void*)fn_80238F54, 0, stack + 0x8000, 0x8000, 0x14, 0)) {
         fn_801BAC74(stack);

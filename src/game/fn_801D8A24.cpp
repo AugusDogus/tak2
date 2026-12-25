@@ -23,7 +23,7 @@ extern "C" void fn_801D8A24(char* o, int ch)
     char* ob = PORT_F(GP(char), PORT_F(GP(char), e, 0x80), 0x90);
     PORT_F(F32, ob, 0x24) = b;
     fn_802B7464(ob);
-    ob = PORT_F(GP(char), PORT_F(GP(char), e, 0x80), 0x90);
+    char* t1 = PORT_F(GP(char), PORT_F(GP(char), e, 0x80), 0x90); ob = t1;
     PORT_F(F32, ob, 0x28) = a;
     fn_802B7464(ob);
 }

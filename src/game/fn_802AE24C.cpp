@@ -1,45 +1,95 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_ARGS=a1=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct M4 { F32 m[16]; };
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+};
+struct Node { M4 world; M4 local; char pad[0xc0 - 0x80]; GP(Node) parent; char pad2[0xdc - 0xc4]; U32 flags; };
+struct Stats { char pad[0x80]; S32 updates; };
 extern "C" {
-extern const F32 lbl_8038434C[];
-extern const F32 lbl_80384350[];
-extern char lbl_803D6B0C[];
-void fn_8000FBA0(void*, M4*);
-void fn_802AD530(void*);
+extern Stats lbl_803D6B0C;
+void fn_802AD530(Node*);
 }
-extern "C" char* fn_802AE24C(char* o)
+extern "C" Node* fn_802AE24C(Node* o)
 {
-    if (F(unsigned, o, 0xdc) & 0x800000) {
-        char* par = F(char*, o, 0xc0);
-        if (par) {
-            fn_802AE24C(par);
-            F32* P = F(F32*, o, 0xc0);
-            F32* L = (F32*)(o + 0x40);
-            M4 c;
-            for (int i = 0; i < 3; i++) {
-                float a = L[i * 4], b = L[i * 4 + 1], d = L[i * 4 + 2];
-                c.m[i * 4 + 0] = a * P[0] + b * P[4] + d * P[8];
-                c.m[i * 4 + 1] = a * P[1] + b * P[5] + d * P[9];
-                c.m[i * 4 + 2] = a * P[2] + b * P[6] + d * P[10];
-                c.m[i * 4 + 3] = lbl_8038434C[0];
-            }
-            float a = L[12], b = L[13], d = L[14];
-            c.m[12] = a * P[0] + b * P[4] + d * P[8] + P[12];
-            c.m[13] = a * P[1] + b * P[5] + d * P[9] + P[13];
-            c.m[14] = a * P[2] + b * P[6] + d * P[10] + P[14];
-            c.m[15] = lbl_80384350[0];
-            fn_8000FBA0(o, &c);
+    if (o->flags & 0x800000) {
+        if (o->parent) {
+            fn_802AE24C(o->parent);
+            o->world.Mul(o->local, o->parent->world);
         } else {
-            for (int i = 0; i < 16; i++)
-                F(float, o, i * 4) = F(float, o, 0x40 + i * 4);
+            o->world = o->local;
         }
-        if (F(unsigned char, o, 0xdc) != 0x20)
-            fn_802AD530(o);
-        F(unsigned, o, 0xdc) = F(unsigned, o, 0xdc) & ~0x800000u;
-        F(int, lbl_803D6B0C, 0x80) = F(int, lbl_803D6B0C, 0x80) + 1;
+        if (PORT_F(U8, o, 0xdc) != 0x20) fn_802AD530(o);
+        o->flags &= ~0x800000;
+        lbl_803D6B0C.updates++;
     }
     return o;
 }

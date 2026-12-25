@@ -1,73 +1,70 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-struct Pg { GP(Pg) prev; GP(Pg) next; char pad[0x8 - 8]; GP(void) arr[100]; S32 i198; };
-struct Lst { GP(Pg) head; GP(Pg) tail; S32 a8; S32 count; };
-struct G { char pad[0x10]; Lst l; GP(Pg) p20; };
-extern "C" {
-extern GP(G) lbl_8040586C;
-void fn_801BADE8(Pg*);
-void* __builtin_new(unsigned);
-void __builtin_delete(void*);
-}
-struct O { char pad[0x2c]; GP(void) p2c; };
-extern "C" void fn_802C0EAC(O* o, int a) {
-    void* p = o->p2c;
-    if (p) {
-        G* g = lbl_8040586C;
-        int ok;
-        if (!g->p20) {
-            Pg* np = (Pg*)__builtin_new(0x19c);
-            np->i198 = 0;
-            g->p20 = np;
-            fn_801BADE8(np);
-            Lst* l = &g->l;
-            Pg* q = g->p20;
-            if (!l->head) {
-                l->tail = q;
-                l->head = q;
-                q->next = 0;
-                q->prev = 0;
-            } else {
-                q->next = l->head;
-                q->prev = 0;
-                l->head->prev = q;
-                l->head = q;
-            }
-            l->count = l->count + 1;
-        }
-        Pg* c = g->p20;
-        if (c->i198 > 99) {
-            ok = 0;
+#include "port/types.h"
+struct Chunk;
+extern "C" void fn_801BADE8(Chunk*);
+struct Chunk {
+    GP(Chunk) prev;
+    GP(Chunk) next;
+    S32 arr[100];
+    S32 cnt;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Chunk() { cnt = 0; }
+    int Add(int x)
+    {
+        if (cnt >= 100) return 0;
+        arr[cnt] = x;
+        cnt++;
+        return 1;
+    }
+};
+struct ChunkList {
+    GP(Chunk) head;
+    GP(Chunk) tail;
+    S32 pad;
+    S32 count;
+    void AddHead(Chunk* c)
+    {
+        if (!head) {
+            tail = c;
+            head = c;
+            c->next = 0;
+            c->prev = 0;
         } else {
-            c->arr[c->i198] = p;
-            ok = 1;
-            c->i198 = c->i198 + 1;
+            c->next = head;
+            c->prev = 0;
+            head->prev = c;
+            head = c;
         }
-        if (!ok) {
-            Pg* np = (Pg*)__builtin_new(0x19c);
-            np->i198 = ok;
-            g->p20 = np;
-            fn_801BADE8(np);
-            Lst* l = &g->l;
-            Pg* q = g->p20;
-            if (!l->head) {
-                l->tail = q;
-                l->head = q;
-                q->next = 0;
-                q->prev = 0;
-            } else {
-                q->next = l->head;
-                q->prev = 0;
-                l->head->prev = q;
-                l->head = q;
-            }
-            l->count = l->count + 1;
-            Pg* d = g->p20;
-            if (d->i198 <= 99) {
-                d->arr[d->i198] = p;
-                d->i198 = d->i198 + 1;
-            }
+        count++;
+    }
+};
+struct Trash {
+    char pad[0x10];
+    ChunkList l;
+    GP(Chunk) cur;
+    void NewChunk()
+    {
+        cur = new Chunk;
+        fn_801BADE8(cur);
+        l.AddHead(cur);
+    }
+    void Add(int x)
+    {
+        if (!cur) NewChunk();
+        if (!cur->Add(x)) {
+            NewChunk();
+            cur->Add(x);
         }
     }
-    if (a & 1) __builtin_delete(o);
+};
+extern "C" {
+extern GP(Trash) lbl_8040586C;
+}
+struct O { char pad[0x2c]; S32 p2c; };
+extern "C" void fn_802C0EAC(O* o, int flags)
+{
+    if (o->p2c) lbl_8040586C->Add(o->p2c);
+    if (flags & 1) PORT_DELETE(o);
 }

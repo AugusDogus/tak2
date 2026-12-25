@@ -1,114 +1,136 @@
 #include "port/types.h"
+#ifdef TAK2_HOST
+#include <string.h>
+#include <new>
+#else
 extern "C" {
-extern const F32 lbl_8038A1C4[];
-extern const F32 lbl_8038A1C8[];
-extern const F32 lbl_8038A1CC[];
-extern const F32 lbl_8038A1D0[];
-extern const F32 lbl_8038A1D4[];
-void* memset(void*, int, unsigned int);
+void* memset(void*, int, unsigned);
 void* memcpy(void*, const void*, ...);
-void* memmove(void*, const void*, unsigned int);
+void* memmove(void*, const void*, unsigned);
 }
-extern "C" void* __builtin_new(unsigned);
-extern "C" void* __builtin_vec_new(unsigned);
-struct PList {
-    GP(GP(char)) data;
-    S32 count, cap, grow, clearOnFree, f14;
-    int Add(char* const& v)
+#endif
+#ifndef TAK2_HOST
+inline void* operator new(unsigned, void* p) { return p; }
+#endif
+template <class T> struct Array {
+    GP(T) data;
+    S32 count;
+    S32 cap;
+    S32 grow;
+    S32 clearOnFree;
+    S32 f14;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Array(int c, int g)
     {
-        int i = count;
+        data = PORT_NEW_ARR(T, c);
+        cap = c;
+        count = 0;
+        grow = g;
+        clearOnFree = 0;
+        f14 = 0;
+    }
+    int Insert(int i, const T& v)
+    {
         if (count == cap) {
-            int oldSize = count * 4 /* guest pointer size */;
-            int newSize = (count + grow) * 4 /* guest pointer size */;
-            GP(char)* nd = (GP(char)*)new char[newSize];
-            if (!nd)
-                return 0;
+            int oldSize = count * sizeof(T);
+            int newSize = (count + grow) * sizeof(T);
+            T* nd = (T*)PORT_NEW_ARR(char, newSize);
+            if (!nd) return 0;
             if (data) {
                 memcpy(nd, data, oldSize);
-                if (data)
-                    delete data;
+                if (data) PORT_DELETE(data);
             }
             data = nd;
             cap = cap + grow;
-            if (clearOnFree)
-                memset((char*)nd + oldSize, 0, newSize - oldSize);
+            if (clearOnFree) memset((char*)nd + oldSize, 0, newSize - oldSize);
         }
-        GP(char)* d = data;
-        GP(char)* at = d + i;
+        T* d = data;
+        T* at = d + i;
         int tail = count - i;
-        if (tail)
-            memmove(at + 1, at, tail * 4 /* guest pointer size */);
+        if (tail) memmove(at + 1, at, tail * sizeof(T));
         d[i] = v;
         count++;
         return 1;
     }
+    int Add(const T& v) { return Insert(count, v); }
 };
-struct Pool { GP(char) freeh; S32 n; GP(PList) l; S32 z; };
-struct O { S32 a0; F32 f4, f8, fc; S32 f10; F32 f14, f18, f1c, f20, f24; S16 s28; char p2a[6]; S16 s30; S32 w34, w38, w3c, w40; Pool p; };
+// Free-list pool: blocks of n nodes; the first word of a free node points to the next one.
+template <class T> struct Pool {
+    GP(T) head;
+    S32 n;
+    GP(Array<GP(T)>) blocks;
+    S32 used;
+    Pool(int perBlock, int initial)
+    {
+        n = perBlock;
+        head = 0;
+        used = 0;
+        Init(initial);
+    }
+    void Init(int c)
+    {
+        if (n == 0) blocks = new Array<GP(T)>(1, 0);
+        else blocks = new Array<GP(T)>(8, 4);
+        Grow(c);
+    }
+    int Grow(int c)
+    {
+        GP(T) blk = PORT_NEW_ARR(T, c);
+        if (!blk) return 0;
+        if (!blocks->Add(blk)) return 0;
+        T* first;
+        T* last;
+        T* p = blk;
+        for (unsigned i = 0; i < (unsigned)c; i++) {
+            if (i == 0) first = p;
+            if ((int)i == c - 1) last = p;
+            T* nx = p + 1;
+            p->next = nx;
+            p = nx;
+        }
+        last->next = head;
+        head = first;
+        return 1;
+    }
+    T* Alloc()
+    {
+        if (!blocks) Init(n);
+        if (!head) {
+            if (n) {
+                if (!Grow(n)) return 0;
+            } else {
+                return 0;
+            }
+        }
+        T* p = head;
+        head = p->next;
+        return p;
+    }
+};
+struct Node { GP(Node) next; char pad[0x100 - 4]; };
+struct List { S32 head, tail, pad, count; List() { tail = 0; head = 0; pad = 0; count = 0; } };
+struct O {
+    S32 a0; F32 f4, f8, fc; S32 f10; F32 f14, f18, f1c, f20, f24; S16 s28; char p2a[6]; S16 s30;
+    List list;
+    Pool<Node> pool;
+};
 extern "C" O* fn_802EA7DC(O* o, int arg)
 {
-    int zero = 0;
-    o->w38 = zero;
-    o->w34 = zero;
-    o->w40 = zero;
-    o->w3c = zero;
-    Pool* l = &o->p;
-    l->n = 0x10;
-    l->freeh = (char*)zero;
-    l->z = zero;
-    PList* p;
-    if (l->n == 0) {
-        p = (PList*)__builtin_new(0x18);
-        int one = 1;
-        p->data = (GP(char)*)__builtin_vec_new(4);
-        p->cap = one;
-        p->f14 = zero;
-        p->count = zero;
-        p->grow = zero;
-    } else {
-        p = (PList*)__builtin_new(0x18);
-        int eight = 8;
-        p->data = (GP(char)*)__builtin_vec_new(0x20);
-        int four = 4;
-        p->cap = eight;
-        p->grow = four;
-        p->f14 = zero;
-        p->count = zero;
-    }
-    p->clearOnFree = zero;
-    l->l = p;
-    char* blk = (char*)__builtin_vec_new(0x2000);
-    if (blk) {
-        if (l->l->Add(blk)) {
-            char* first = 0;
-            char* last = 0;
-            char* c = blk;
-            int k = 0;
-            for (int n = 0x20; n; n--) {
-                if (k == 0)
-                    first = c;
-                if (k == 0x1f)
-                    last = c;
-                char* nx = c + 0x100;
-                k++;
-                *(GP(char)*)c = nx;
-                c = nx;
-            }
-            *(GP(char)*)last = l->freeh;
-            l->freeh = first;
-        }
-    }
+    new (&o->list) List;
+    new (&o->pool) Pool<Node>(16, 32);
     o->a0 = arg;
-    o->f4 = lbl_8038A1C4[0];
-    o->f8 = lbl_8038A1C8[0];
-    o->f1c = lbl_8038A1CC[0];
-    o->f20 = lbl_8038A1D0[0];
-    o->f24 = lbl_8038A1D4[0];
+    o->f4 = 3.0f;
+    o->f8 = 6.0f;
+    o->fc = 1.0f;
+    o->f10 = 0;
+    o->f18 = 1.0f;
+    o->f14 = 1.0f;
+    o->f1c = 1.0f;
+    o->f20 = 0.001f;
+    o->f24 = 0.0f;
     o->s28 = 200;
     o->s30 = 0;
-    o->fc = lbl_8038A1CC[0];
-    o->f10 = 0;
-    o->f18 = lbl_8038A1CC[0];
-    o->f14 = lbl_8038A1CC[0];
     return o;
 }

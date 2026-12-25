@@ -4,29 +4,139 @@
 // ppcdiff-run: --sane PPC_POKE=a1+0x370=0x3f800000,a1+0x374=0x40000000,a1+0x378=0x3f800000
 // ppcdiff-run: --sane PPC_FEWVALS=2
 // ppcdiff-run: --sane PPC_CMPVALS=1
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-extern "C" {
-void fn_8000FBA0(F32* dst, F32* src);    // in a2=16   set a 4x4 matrix
-}
-// Apply an object's scale (+0x370) to its model matrix (4x4 at model +0x10): unless the scale is (1, 1, 1), the
-// matrix is multiplied by the diagonal scale matrix and stored back.
-extern "C" void fn_800A102C(char* o)
-{
-    float sx = F(F32, o, 0x370), sy = F(F32, o, 0x374), sz = F(F32, o, 0x378);
-    if (sx == 1.0f && sy == 1.0f && sz == 1.0f) return;
-    volatile float S[16];
-    for (int i = 0; i < 16; i++) S[i] = 0.0f;
-    S[0] = sx; S[5] = sy; S[10] = sz; S[15] = 1.0f;
-    F32* m = (F32*)(F(GP(char), o, 0x80) + 0x10);
-    PORT_TEMP0(F32, R[16]);
-    for (int r = 0; r < 4; r++) {
-        for (int c = 0; c < 3; c++) {
-            float v = m[r * 4 + 2] * S[8 + c] + (m[r * 4 + 0] * S[c] + m[r * 4 + 1] * S[4 + c]);
-            if (r == 3) v = v + S[12 + c];
-            R[r * 4 + c] = v;
-        }
-        R[r * 4 + 3] = (r == 3) ? 1.0f : 0.0f;
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct Vec3 {
+    F32 x, y, z;
+    Vec3() {}
+    Vec3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vec3 operator*(float s) const { return Vec3(x * s, y * s, z * s); }
+    Vec3 operator-() const { return Vec3(-x, -y, -z); }
+};
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
     }
-    fn_8000FBA0(m, R);
+    void SetScale(float x, float y, float z)
+    {
+        m[0][0] = x; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = y; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = z; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    // *this = scale(v) * *this
+    void PreScale(const Vec3& v)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetScale(v.x, v.y, v.z);
+        Mul(s, *this);
+    }
+    void SetPos(const Vec3& p)
+    {
+        m[3][0] = p.x;
+        m[3][1] = p.y;
+        m[3][2] = p.z;
+    }
+    void SetTranslate(float x, float y, float z)
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = x; m[3][1] = y; m[3][2] = z; m[3][3] = 1.0f;
+    }
+    // *this = translate(v) * *this
+    void PreTranslate(const Vec3& v)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetTranslate(v.x, v.y, v.z);
+        Mul(s, *this);
+    }
+    // *this = *this * translate(v)
+    void PostTranslate(const Vec3& v)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetTranslate(v.x, v.y, v.z);
+        Mul(*this, s);
+    }
+    // *this = *this * scale(v)
+    void PostScale(const Vec3& v)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetScale(v.x, v.y, v.z);
+        Mul(*this, s);
+    }
+};
+struct Model { char pad[0x10]; M4 m; };
+struct Obj { char pad[0x80]; GP(Model) model; char pad2[0x370 - 0x84]; Vec3 scale; };
+extern "C" void fn_800A102C(Obj* o)
+{
+    const Vec3& s = o->scale;
+    if (s.x != 1.0f || s.y != 1.0f || s.z != 1.0f) o->model->m.PostScale(o->scale);
 }

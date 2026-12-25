@@ -1,46 +1,142 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Gl { char pad[0x80]; S32 cnt; };
-extern "C" {
-extern Gl lbl_803D6B0C;
-extern const F32 lbl_8038432C[];
-extern const F32 lbl_80384330[];
-void fn_802ADD1C(void*);
-void fn_802AD530(void*);
-void fn_8000FBA0(void*, F32*);
-void fn_802ADAF8(void*);
-}
-extern "C" void fn_802ADAF8(void* o)
-{
-    if (F(unsigned char, F(char*, o, 0xd8), 0xce))
-        fn_802ADD1C(o);
-    if (F(unsigned, o, 0xdc) & 0x800000) {
-        F32* P = F(F32*, o, 0xc0);
-        F32* L = (F32*)((char*)o + 0x40);
-        float R[16];
-        float k = lbl_8038432C[0];
-        for (int i = 0; i < 3; i++) {
-            F32* l = L + i * 4;
-            F32* r = R + i * 4;
-            r[0] = l[0] * P[0] + l[1] * P[4] + l[2] * P[8];
-            r[1] = l[0] * P[1] + l[1] * P[5] + l[2] * P[9];
-            r[2] = l[0] * P[2] + l[1] * P[6] + l[2] * P[10];
-            r[3] = k;
-        }
-        F32* l = L + 12;
-        R[12] = l[0] * P[0] + l[1] * P[4] + l[2] * P[8] + P[12];
-        R[13] = l[0] * P[1] + l[1] * P[5] + l[2] * P[9] + P[13];
-        R[14] = l[0] * P[2] + l[1] * P[6] + l[2] * P[10] + P[14];
-        R[15] = lbl_80384330[0];
-        fn_8000FBA0(o, R);
-        if (F(unsigned char, o, 0xdc) != 0x20)
-            fn_802AD530(o);
-        F(unsigned, o, 0xdc) = F(unsigned, o, 0xdc) & 0xff7fffff;
-        lbl_803D6B0C.cnt = lbl_803D6B0C.cnt + 1;
+#include "port/types.h"
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct Vec3 {
+    F32 x, y, z;
+    Vec3() {}
+    Vec3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vec3 operator*(float s) const { return Vec3(x * s, y * s, z * s); }
+    Vec3 operator-() const { return Vec3(-x, -y, -z); }
+};
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
     }
-    if (F(void*, o, 0xc8))
-        fn_802ADAF8(F(void*, o, 0xc8));
-    if (F(void*, o, 0xcc))
-        fn_802ADAF8(F(void*, o, 0xcc));
+    void SetScale(float x, float y, float z)
+    {
+        m[0][0] = x; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = y; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = z; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    // *this = scale(v) * *this
+    void PreScale(const Vec3& v)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetScale(v.x, v.y, v.z);
+        Mul(s, *this);
+    }
+    void SetPos(const Vec3& p)
+    {
+        m[3][0] = p.x;
+        m[3][1] = p.y;
+        m[3][2] = p.z;
+    }
+    void SetTranslate(float x, float y, float z)
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = x; m[3][1] = y; m[3][2] = z; m[3][3] = 1.0f;
+    }
+    // *this = translate(v) * *this
+    void PreTranslate(const Vec3& v)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetTranslate(v.x, v.y, v.z);
+        Mul(s, *this);
+    }
+    // *this = *this * translate(v)
+    void PostTranslate(const Vec3& v)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetTranslate(v.x, v.y, v.z);
+        Mul(*this, s);
+    }
+};
+struct Node { M4 world; M4 local; char pad[0xc0 - 0x80]; GP(Node) parent; char pad2[4]; GP(Node) child; GP(Node) next; GP(char) skel; char pad3[4]; GP(M4) info; U32 flags; };
+struct Stats { char pad[0x80]; S32 updates; };
+extern "C" {
+extern Stats lbl_803D6B0C;
+void fn_802ADD1C(Node*);
+void fn_802AD530(Node*);
+}
+extern "C" void fn_802ADAF8(Node* o)
+{
+    if (PORT_F(U8, (M4*)o->info, 0xce)) fn_802ADD1C(o);
+    if (o->flags & 0x800000) {
+        o->world.Mul(o->local, o->parent->world);
+        if (PORT_F(U8, o, 0xdc) != 0x20) fn_802AD530(o);
+        o->flags &= ~0x800000;
+        lbl_803D6B0C.updates++;
+    }
+    if (o->child) fn_802ADAF8(o->child);
+    if (o->next) fn_802ADAF8(o->next);
 }

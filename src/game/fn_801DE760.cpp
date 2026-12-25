@@ -22,7 +22,7 @@ extern "C" void fn_801DE760(char* o, int ch)
     char* ob = PORT_F(GP(char), h, 0x90);
     PORT_F(F32, ob, 0x24) = b;
     fn_802B7464(ob);
-    ob = PORT_F(GP(char), h, 0x90);
+    char* t1 = PORT_F(GP(char), h, 0x90); ob = t1;
     PORT_F(F32, ob, 0x28) = a;
     fn_802B7464(ob);
 }

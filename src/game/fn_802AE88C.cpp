@@ -1,28 +1,61 @@
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-struct M4 { float m[16]; };
-extern "C" float lbl_8038435C[]; // 0
-extern "C" float lbl_80384360[]; // 1
-static inline float Dot(const F32* a, const F32* b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
-extern "C" void fn_802AE88C(char* o, M4* out)
-{
-    char* par = *(GP(char)*)(o + 0xc0);
-    if (par) {
-        const F32* p = *(GP(F32)*)(par + 0xd8);
-        const F32* a = *(GP(F32)*)(o + 0xd8);
+#include "port/types.h"
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    M4 RelativeTo(const M4& p) const
+    {
+        const M4& a = *this;
         M4 r;
-        for (int i = 0; i < 3; i++) {
-            for (int j = 0; j < 3; j++)
-                r.m[i * 4 + j] = Dot(a + i * 4, p + j * 4);
-            r.m[i * 4 + 3] = lbl_8038435C[0];
-        }
-        float d0 = a[12] - p[12];
-        float d1 = a[13] - p[13];
-        float d2 = a[14] - p[14];
-        for (int j = 0; j < 3; j++)
-            r.m[12 + j] = d0 * p[j * 4] + d1 * p[j * 4 + 1] + d2 * p[j * 4 + 2];
-        r.m[15] = lbl_80384360[0];
-        *out = r;
+        r.m[0][0] = a.m[0][0] * p.m[0][0] + a.m[0][1] * p.m[0][1] + a.m[0][2] * p.m[0][2];
+        r.m[0][1] = a.m[0][0] * p.m[1][0] + a.m[0][1] * p.m[1][1] + a.m[0][2] * p.m[1][2];
+        r.m[0][2] = a.m[0][0] * p.m[2][0] + a.m[0][1] * p.m[2][1] + a.m[0][2] * p.m[2][2];
+        r.m[0][3] = 0.0f;
+        r.m[1][0] = a.m[1][0] * p.m[0][0] + a.m[1][1] * p.m[0][1] + a.m[1][2] * p.m[0][2];
+        r.m[1][1] = a.m[1][0] * p.m[1][0] + a.m[1][1] * p.m[1][1] + a.m[1][2] * p.m[1][2];
+        r.m[1][2] = a.m[1][0] * p.m[2][0] + a.m[1][1] * p.m[2][1] + a.m[1][2] * p.m[2][2];
+        r.m[1][3] = 0.0f;
+        r.m[2][0] = a.m[2][0] * p.m[0][0] + a.m[2][1] * p.m[0][1] + a.m[2][2] * p.m[0][2];
+        r.m[2][1] = a.m[2][0] * p.m[1][0] + a.m[2][1] * p.m[1][1] + a.m[2][2] * p.m[1][2];
+        r.m[2][2] = a.m[2][0] * p.m[2][0] + a.m[2][1] * p.m[2][1] + a.m[2][2] * p.m[2][2];
+        r.m[2][3] = 0.0f;
+        float x = a.m[3][0] - p.m[3][0];
+        float y = a.m[3][1] - p.m[3][1];
+        float z = a.m[3][2] - p.m[3][2];
+        r.m[3][0] = x * p.m[0][0] + y * p.m[0][1] + z * p.m[0][2];
+        r.m[3][1] = x * p.m[1][0] + y * p.m[1][1] + z * p.m[1][2];
+        r.m[3][2] = x * p.m[2][0] + y * p.m[2][1] + z * p.m[2][2];
+        r.m[3][3] = 1.0f;
+        return r;
+    }
+};
+struct Node { char pad[0xc0]; GP(Node) parent; char pad2[0xd8 - 0xc4]; GP(M4) world; };
+// The matrix of o relative to its parent.
+extern "C" void fn_802AE88C(Node* o, M4* out)
+{
+    if (o->parent) {
+        *out = o->world->RelativeTo(*o->parent->world);
     } else {
-        *out = **(GP(M4)*)(o + 0xd8);
+        *out = *o->world;
     }
 }

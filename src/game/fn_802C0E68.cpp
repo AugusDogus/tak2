@@ -5,8 +5,8 @@ extern "C" O* fn_802C0E68(O* o)
 {
     int m = -1;
     int z = 0;
-    o->v60 = m;
-    o->v88 = z;
+    
+    
     o->v2c = z;
     o->m[2] = m;
     o->m[0] = m;
@@ -17,6 +17,6 @@ extern "C" O* fn_802C0E68(O* o)
     o->m[6] = m;
     o->m[7] = m;
     o->m[8] = m;
-    o->m[9] = m;
+    o->m[9] = m; o->v60 = m; o->v88 = z;
     return o;
 }

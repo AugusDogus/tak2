@@ -29,8 +29,8 @@ static inline void Approach(F32* p, float z, float d) {
 // Countdown of the body (+0x6370): when it runs out, clear the stun (vtable +0x30, entry 0x60) and refresh the body.
 // ppcdiff-coverage: the 7 uncovered instructions are the v < z branch of Approach, dead here (the caller only enters when v > z)
 extern "C" void fn_8016C2B4(char* o) {
-    if (F(F32, F(GP(char), o, 0), 0x6370) > lbl_803658D8[0]) {
-        Approach(&F(F32, F(GP(char), o, 0), 0x6370), lbl_803658D8[0], lbl_803D5278[0]);
+    int t1 = 0x6370; if (F(F32, F(GP(char), o, 0), t1) > 0.0f) {
+        Approach(&F(F32, F(GP(char), o, 0), 0x6370), 0.0f, lbl_803D5278[0]);
         char* b = F(GP(char), o, 0);
         if (F(F32, b, 0x6370) == lbl_803658D8[0]) {
             VFN(void, (char*, int), b, 0x30, 0x60)(VTHIS(b, 0x30, 0x60), 0);

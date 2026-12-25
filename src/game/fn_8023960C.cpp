@@ -28,7 +28,7 @@ extern "C" void fn_8023960C(void) {
     fn_802B96B4();
     float b = lbl_80380148[0];
     float a = lbl_80380144[0];
-    fn_802B9D70(a, b, a, b, lbl_8038014C[0], b);
+    fn_802B9D70(0.0f, 1.0f, 0.0f, 1.0f, lbl_8038014C[0], 1.0f);
     fn_802BA2C4(1);
     fn_802BA170();
     fn_802B96B4();

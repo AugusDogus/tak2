@@ -1,77 +1,130 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-F32* fn_8000FBA0(F32* d, const F32* s);   // 4x4 matrix copy
-void fn_802AD2A8(char*);
-}
-
-struct M4 { F32 m[16]; };
-
-static inline void CopyM(F32* d, const F32* s) {
-    d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3];
-    d[4] = s[4]; d[5] = s[5]; d[6] = s[6]; d[7] = s[7];
-    d[8] = s[8]; d[9] = s[9]; d[10] = s[10]; d[11] = s[11];
-    d[12] = s[12]; d[13] = s[13]; d[14] = s[14]; d[15] = s[15];
-}
-
-// Set an object's world matrix (+0x40) to inverse(parent-ish matrix at +0xd8) * a, optionally
-// concatenated with the matrix of the object at +0xc0, then refresh it.
-extern "C" void fn_802AEC24(char* o, const F32* a) {
-    if (o == 0) return;
-    const F32* pm = F(const F32*, o, 0xd8);
-    M4 W;
-    W.m[0] = pm[0] * a[0] + pm[4] * a[4] + pm[8] * a[8];
-    W.m[1] = pm[0] * a[1] + pm[4] * a[5] + pm[8] * a[9];
-    W.m[2] = pm[0] * a[2] + pm[4] * a[6] + pm[8] * a[10];
-    W.m[3] = 0.0f;
-    W.m[4] = pm[1] * a[0] + pm[5] * a[4] + pm[9] * a[8];
-    W.m[5] = pm[1] * a[1] + pm[5] * a[5] + pm[9] * a[9];
-    W.m[6] = pm[1] * a[2] + pm[5] * a[6] + pm[9] * a[10];
-    W.m[7] = 0.0f;
-    W.m[8] = pm[2] * a[0] + pm[6] * a[4] + pm[10] * a[8];
-    W.m[9] = pm[2] * a[1] + pm[6] * a[5] + pm[10] * a[9];
-    W.m[10] = pm[2] * a[2] + pm[6] * a[6] + pm[10] * a[10];
-    W.m[11] = 0.0f;
-    float t0 = pm[12] * pm[0] + pm[13] * pm[1] + pm[14] * pm[2];
-    float t1 = pm[12] * pm[4] + pm[13] * pm[5] + pm[14] * pm[6];
-    float t2 = pm[12] * pm[8] + pm[13] * pm[9] + pm[14] * pm[10];
-    W.m[12] = a[12] - t0 * a[0] - t1 * a[4] - t2 * a[8];
-    W.m[13] = a[13] - t0 * a[1] - t1 * a[5] - t2 * a[9];
-    W.m[14] = a[14] - t0 * a[2] - t1 * a[6] - t2 * a[10];
-    W.m[15] = 1.0f;
-    M4 S = W;
-    CopyM((F32*)(o + 0x40), S.m);
-    if (F(char*, o, 0xc0)) {
-        const F32* q = F(const F32*, F(char*, o, 0xc0), 0xd8);
-        {
-            float x = S.m[0], y = S.m[1], z = S.m[2];
-            S.m[0] = x * q[0] + y * q[4] + z * q[8];
-            S.m[1] = x * q[1] + y * q[5] + z * q[9];
-            S.m[2] = x * q[2] + y * q[6] + z * q[10];
-            S.m[3] = 0.0f;
-        }
-        {
-            float x = S.m[4], y = S.m[5], z = S.m[6];
-            S.m[4] = x * q[0] + y * q[4] + z * q[8];
-            S.m[5] = x * q[1] + y * q[5] + z * q[9];
-            S.m[6] = x * q[2] + y * q[6] + z * q[10];
-            S.m[7] = 0.0f;
-        }
-        {
-            float x = S.m[8], y = S.m[9], z = S.m[10];
-            S.m[8] = x * q[0] + y * q[4] + z * q[8];
-            S.m[9] = x * q[1] + y * q[5] + z * q[9];
-            S.m[10] = x * q[2] + y * q[6] + z * q[10];
-            S.m[11] = 0.0f;
-        }
-        {
-            float x = S.m[12], y = S.m[13], z = S.m[14];
-            S.m[12] = x * q[0] + y * q[4] + z * q[8] + q[12];
-            S.m[13] = x * q[1] + y * q[5] + z * q[9] + q[13];
-            S.m[14] = x * q[2] + y * q[6] + z * q[10] + q[14];
-            S.m[15] = 1.0f;
-        }
-        fn_8000FBA0((F32*)(o + 0x40), S.m);
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
     }
+    // inverse(*this) * a for a rigid *this
+    M4 InverseMul(const M4& a) const
+    {
+        PORT_TEMP0(M4, t);
+        float a00 = a.m[0][0];
+        float a01 = a.m[0][1];
+        float a02 = a.m[0][2];
+        float a10 = a.m[1][0];
+        float a11 = a.m[1][1];
+        float a12 = a.m[1][2];
+        float a20 = a.m[2][0];
+        float a21 = a.m[2][1];
+        float a22 = a.m[2][2];
+        t.m[0][0] = m[0][0] * a00 + m[1][0] * a10 + m[2][0] * a20;
+        t.m[0][1] = m[0][0] * a01 + m[1][0] * a11 + m[2][0] * a21;
+        t.m[0][2] = m[0][0] * a02 + m[1][0] * a12 + m[2][0] * a22;
+        t.m[0][3] = 0.0f;
+        t.m[1][0] = m[0][1] * a00 + m[1][1] * a10 + m[2][1] * a20;
+        t.m[1][1] = m[0][1] * a01 + m[1][1] * a11 + m[2][1] * a21;
+        t.m[1][2] = m[0][1] * a02 + m[1][1] * a12 + m[2][1] * a22;
+        t.m[1][3] = 0.0f;
+        t.m[2][0] = m[0][2] * a00 + m[1][2] * a10 + m[2][2] * a20;
+        t.m[2][1] = m[0][2] * a01 + m[1][2] * a11 + m[2][2] * a21;
+        t.m[2][2] = m[0][2] * a02 + m[1][2] * a12 + m[2][2] * a22;
+        t.m[2][3] = 0.0f;
+        float a30 = a.m[3][0];
+        float a31 = a.m[3][1];
+        float a32 = a.m[3][2];
+        float d0 = m[3][0] * m[0][0] + m[3][1] * m[0][1] + m[3][2] * m[0][2];
+        float d1 = m[3][0] * m[1][0] + m[3][1] * m[1][1] + m[3][2] * m[1][2];
+        float d2 = m[3][0] * m[2][0] + m[3][1] * m[2][1] + m[3][2] * m[2][2];
+        float x = a30, y = a31, z = a32;
+        x -= d0 * a00;
+        y -= d0 * a01;
+        z -= d0 * a02;
+        x -= d1 * a10;
+        y -= d1 * a11;
+        z -= d1 * a12;
+        x -= d2 * a20;
+        y -= d2 * a21;
+        z -= d2 * a22;
+        t.m[3][0] = x;
+        t.m[3][1] = y;
+        t.m[3][2] = z;
+        t.m[3][3] = 1.0f;
+        return t;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b01 = b.m[0][1];
+        float b02 = b.m[0][2];
+        float b10 = b.m[1][0];
+        float b11 = b.m[1][1];
+        float b12 = b.m[1][2];
+        float b20 = b.m[2][0];
+        float b21 = b.m[2][1];
+        float b22 = b.m[2][2];
+        float b30 = b.m[3][0];
+        float b31 = b.m[3][1];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+};
+struct Info { char pad[0x40]; M4 local; char pad2[0xc0 - 0x80]; GP(Info) parent; char pad3[0xd8 - 0xc4]; GP(M4) world; };
+extern "C" void fn_802AD2A8(Info*);
+extern "C" void fn_802AEC24(Info* o, const M4* a)
+{
+    if (!o) return;
+    o->local = o->world->InverseMul(*a);
+    if (o->parent) o->local.Mul(o->local, *o->parent->world);
     fn_802AD2A8(o);
 }
