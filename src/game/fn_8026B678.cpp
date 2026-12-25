@@ -1,9 +1,0 @@
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-void Heap_Delete(void*);
-extern char lbl_80382AC8[];
-}
-extern "C" void fn_8026B678(char* self, int flags) {
-    F(void*, self, 0x4) = lbl_80382AC8;
-    if (flags & 1) Heap_Delete(self);
-}
