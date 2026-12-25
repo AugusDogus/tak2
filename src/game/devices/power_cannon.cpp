@@ -34,11 +34,6 @@ struct PowerCannonRecord {
 };
 SIZE_CHECK(PowerCannonRecord, 0x20);
 
-extern "C" {
-CSimple* CreateActor_PowerCannon(const char* type, const char* model, const char*, const char* script, const Vec3f* pos, int visibilitySet,
-                     float yaw) asm("Simple__CreateFromType");
-}
-
 static inline void StopTurnSound(CPowerCannon* self)
 {
     if (self->turnSound) {
@@ -185,7 +180,7 @@ void CPowerCannon::PreUpdate()
             Vec3f base = CActor__GetBoneStartPos(this, bone);
             Vec3f tip = CActor__GetBonePos(this, bone);
             CSimple* chicken =
-                CreateActor_PowerCannon("chicken", "chicken", "", "environ\\chicken\\chickenProjectile.adb", &base, -1, Y(aimAngles));
+                Simple__CreateFromType("chicken", "chicken", "", "environ\\chicken\\chickenProjectile.adb", base, Y(aimAngles), -1);
             Vec3f velocity = (tip - base) * 45.0f;
             SetVelocity(chicken, velocity);
             Vec3f size(1.5f, 1.5f, 1.5f);

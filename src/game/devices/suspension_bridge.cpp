@@ -23,8 +23,6 @@ struct EdgePoints { Vec3f at[2]; };     // one point on each cable
 extern "C" {
 extern S32 gRandomSeed;                // random seed
 extern Mat33 kQuarterTurnY;              // rotation by 90 degrees about y
-// Point and direction of the curve at t from 0 to 1. Not an inline function with a cast: that gives other code.
-void EvaluateCurve(const HangingCurve* curve, Vec3f* point, Vec3f* direction, float t) asm("BezierCurve__Evaluate");
 }
 
 S32 lbl_80405080 = 0;                       // nothing uses it
@@ -252,7 +250,7 @@ void CSuspensionBridge__ComputeRailOffsets(CSuspensionBridge* bridge)
     CSuspensionBridge__BuildCurveTable(bridge, &bridge->cables[0].curve, 0, bridge->boardCount);
     CurvePoints_SuspensionBridge deckPoints;
     int i;
-    for (i = 0; i < bridge->boardCount + 1; i++) EvaluateCurve(&bridge->cables[0].curve, &deckPoints.at[i], 0, gBridgeCurveTables[0][i]);
+    for (i = 0; i < bridge->boardCount + 1; i++) BezierCurve__Evaluate((const BezierCurve*)&bridge->cables[0].curve, &deckPoints.at[i], 0, gBridgeCurveTables[0][i]);
     // Near and far anchor of the rails, by model and rail.
     static Vec3f anchors[2][2][2] = {
         { { Vec3f(-2.16f, 1.185f, 1.27f), Vec3f(-1.93f, 1.185f, 13.32f) }, { Vec3f(2.26f, 1.185f, 1.12f), Vec3f(2.01f, 1.15f, 13.96f) } },
@@ -271,7 +269,7 @@ void CSuspensionBridge__ComputeRailOffsets(CSuspensionBridge* bridge)
         CSuspensionBridge__BuildCurveTable(bridge, &rail, 0, bridge->postCount - 1);
         for (i = 0; i < bridge->postCount; i++) {
             Vec3f point;
-            EvaluateCurve(&rail, &point, 0, gBridgeCurveTables[0][i]);
+            BezierCurve__Evaluate((const BezierCurve*)&rail, &point, 0, gBridgeCurveTables[0][i]);
             bridge->modelInfo->railOffsets[r][i] = point - deckPoints.at[i];
         }
     }
@@ -290,8 +288,8 @@ void CSuspensionBridge__PoseBoards(CSuspensionBridge* bridge)
     cur[1] = bridge->cables[1].curve.nearEnd;
     for (int i = 0; i < bridge->boardCount; i++) {
         EdgePoints next;
-        EvaluateCurve(&bridge->cables[0].curve, &next.at[0], 0, gBridgeCurveTables[0][i + 1]);
-        EvaluateCurve(&bridge->cables[1].curve, &next.at[1], 0, gBridgeCurveTables[1][i + 1]);
+        BezierCurve__Evaluate((const BezierCurve*)&bridge->cables[0].curve, &next.at[0], 0, gBridgeCurveTables[0][i + 1]);
+        BezierCurve__Evaluate((const BezierCurve*)&bridge->cables[1].curve, &next.at[1], 0, gBridgeCurveTables[1][i + 1]);
         if (bridge->modelInfo->boardBones[i] != kNoBone) {
             Vec3f mid = (next.at[0] + cur[0]) * 0.5f;
             float rise = (next.at[1].y + cur[1].y) * 0.5f - mid.y;
@@ -353,7 +351,7 @@ void CSuspensionBridge__UpdateUserBone(CSuspensionBridge* bridge)
             float u = (t - t0) / (t1 - t0);
             float a = gBridgeCurveTables[side][i];
             float b = gBridgeCurveTables[side][i + 1];
-            EvaluateCurve(&bridge->cables[side].curve, &pos, 0, u * (b - a) + a);
+            BezierCurve__Evaluate((const BezierCurve*)&bridge->cables[side].curve, &pos, 0, u * (b - a) + a);
         }
     }
     {
@@ -389,7 +387,7 @@ void CSuspensionBridge__BuildCurveTable(CSuspensionBridge* bridge, const Hanging
     for (i = 1; i <= kCurveSteps; i++) {
         Vec3f point;
         float t = (float)i / 9.0f;
-        EvaluateCurve(curve, &point, 0, t);
+        BezierCurve__Evaluate((const BezierCurve*)curve, &point, 0, t);
         length[i] = length[i - 1] + (point - last).Length();
         last = point;
     }

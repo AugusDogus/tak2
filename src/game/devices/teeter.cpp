@@ -10,10 +10,7 @@ enum { kEventTeeterTilted = EVENT_TO_ACTORS | 0x138 };
 
 static const int kMaxTeeterRiders = 5;
 
-extern "C" {
-
-int PlaySoundAt_Teeter(const char* name, const Vec3f& pos, int) asm("Sfx__Play3DAtPos");
-}
+static inline void PlayAt_Teeter(const char* name, const Vec3f& pos) { Sfx__Play3DAtPos(name, &pos, 0); }
 
 // Reads an angle in degrees; a missing setting leaves the default.
 #define READ_ANGLE(key, oldKey, member) \
@@ -167,7 +164,7 @@ void CTeeter::Move(F32 dt)
         stopped = 1;
         if (swinging) {
             Vec3f end(0.0f, 0.0f, -((ObbShape*)GetBox())->radius);
-            PlaySoundAt_Teeter("teeter_thump", Self(CActor::pos) + end * rot, 0);
+            PlayAt_Teeter("teeter_thump", Self(CActor::pos) + end * rot);
             swinging = 0;
         }
     } else if (angles.x > maxXAngle) {
@@ -176,7 +173,7 @@ void CTeeter::Move(F32 dt)
         stopped = 1;
         if (swinging) {
             Vec3f end(0.0f, 0.0f, ((ObbShape*)GetBox())->radius);
-            PlaySoundAt_Teeter("teeter_thump", Self(CActor::pos) + end * rot, 0);
+            PlayAt_Teeter("teeter_thump", Self(CActor::pos) + end * rot);
             swinging = 0;
         }
     }
@@ -202,8 +199,8 @@ void CTeeter::Move(F32 dt)
     if (angVel.x > 0.3f || angVel.x < -0.3f) {
         if (Timer__GetMilliseconds() > creakTime + 1300) {
             creakTime = Timer__GetMilliseconds();
-            if (angVel.x > 0.0f) PlaySoundAt_Teeter("g_ttr_tottr3", CActor::pos, 0);
-            else PlaySoundAt_Teeter("g_ttr_tottr4", CActor::pos, 0);
+            if (angVel.x > 0.0f) Sfx__Play3DAtPos("g_ttr_tottr3", &this->CActor::pos, 0);
+            else Sfx__Play3DAtPos("g_ttr_tottr4", &this->CActor::pos, 0);
         }
     }
     if (stopped) {

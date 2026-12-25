@@ -6,10 +6,6 @@
 #include "game/vehicle.h"
 #include "game/wheel_surfaces.h"
 
-extern "C" {
-int ResolveName(NameTable* types, const char* name, int type, int size) asm("EnumTable__ResolveName");
-}
-
 S32 gCatapultTuningCount = 0;
 GP(WheelSurfaceRecord) gWheelFriction = 0;
 GP(WheelParticleRecord) gWheelSpray = 0;
@@ -210,7 +206,7 @@ int CatapultTuning__ResolveUndercarriageSurface(CatapultTuning* self)
 // Looks up the tread of an axle in the tyre table.
 int CatapultTuning__ResolveTread(CatapultTuning* self, int axle)
 {
-    int tread = ResolveName(gWheelTreads, self->axle[axle].Tread(), self->axle[axle].treadId, sizeof(self->axle[axle].tread));
+    int tread = EnumTable__ResolveName(gWheelTreads, (char*)self->axle[axle].Tread(), self->axle[axle].treadId, sizeof(self->axle[axle].tread));
     self->axle[axle].treadId = tread;
     return tread;
 }

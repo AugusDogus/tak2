@@ -19,8 +19,6 @@
 extern "C" {
 extern S32 gShowPlants;                // 0 hides all plants
 extern S32 gRandomSeed;                // random seed
-
-int SetVoicePosition_Plant(SfxPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
 }
 
 #define RANDOM(lo, hi) RandRange(&gRandomSeed, (lo), (hi))
@@ -334,7 +332,7 @@ void CPlant::UpdateModel()
                 if (player) {
                     VoiceHandle* voice = player->CreateVoiceForSound(params->touchedSound);
                     if (voice) {
-                        SetVoicePosition_Plant(player, voice, &pos);
+                        Sfx3DPlayer__SetVoicePosition((Sfx3DPlayer*)player, voice, &pos);
                         SfxPlayer__SetVoiceVolume(player, voice, volume);
                         SfxPlayer__StartVoice(player, voice);
                         VoiceHandle__Destroy(voice, 3);

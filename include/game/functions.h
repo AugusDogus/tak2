@@ -2659,7 +2659,7 @@ int CTriggerBox__GetKind(CTriggerBox* self);
 int CTriggerBox__GetEnterEvent(CTriggerBox* self);
 int CTriggerBox__GetLeaveEvent(CTriggerBox* self);
 int CTriggerBox__GetActorType(CTriggerBox* self);
-const void* CTriggerBox__GetEventData(CTriggerBox* self);
+void* CTriggerBox__GetEventData(CTriggerBox* self);
 int CTriggerBox__GetSurface(CTriggerBox* self);
 void CTriggerBox__Reset(CTriggerBox* self);
 void CTriggerBox__CheckAvatars(CTriggerBox* self, int fire, int stopAtFirst);

@@ -40,11 +40,6 @@ struct DriverList {
 static const float kNeverReached = 3.39e38f;       // also health that no hit can use up
 
 extern "C" {
-void* CreateShadow_CatapultSetup(void* shadows, void* texture, Vec3f* pos, Mtx33* rot, int, int, int, float radius, float, float, float, float, float)
-    asm("GroundShadowMgr__CreateFixedShadow");
-int StopVoice(SfxPlayer* player, S32* voice) asm("SfxPlayer__StopVoice");
-Mtx44* BoneMatrix(Bone* bone) asm("Bone__GetDef");
-ControlSurface* ConstructCannon(void* cannon, const char* bone, Skeleton* skeleton) asm("ControlSurface__ctor");
 float asinf(float);
 }
 
@@ -185,7 +180,7 @@ CCatapult::CCatapult(int unused, const char* prefix, InputDevice* pad, void* sha
     for (int a = 0; a <= 1; a++)
         for (int s = 0; s < 2; s++) SetBody(axles[a].side[s].wheel, this);
     CCatapult__Setup(this, unused, prefix, pad, position, heading, registry);
-    shadow = CreateShadow_CatapultSetup(shadowMgr, shadowTexture, &this->CActor::pos, &rot, 0, 0, 0, tuning.shadowRadius, 1.0f, 10.0f, 25.0f, 0.5f, 0.05f);
+    shadow = GroundShadowMgr__CreateFixedShadow((GroundShadowMgr*)shadowMgr, (GroundShadowModel*)shadowTexture, &this->CActor::pos, &rot, 0, 0, 0, tuning.shadowRadius, 1.0f, 10.0f, 25.0f, 0.5f, 0.05f);
     GroundShadowMgr__SetShadowFadeStart(gShadows, (GroundShadow*)shadow, 0.8f);
     CEventDispatcher__Register(&gEvents, Events(*this), EVENT_TO_ACTORS);
     tension = 1.0f;
@@ -195,7 +190,7 @@ CCatapult::CCatapult(int unused, const char* prefix, InputDevice* pad, void* sha
 CCatapult::~CCatapult()
 {
     if (cannon) {
-        ControlSurface__dtor((ControlSurface*)cannon, 3);
+        delete cannon;
         cannon = 0;
     }
     CEventDispatcher__Unregister(&gEvents, Events(*this));
@@ -205,11 +200,11 @@ CCatapult::~CCatapult()
     }
     if (shadow && gShadows) GroundShadowMgr__DeleteShadow(gShadows, (GroundShadow**)&shadow);
     if (rollSound) {
-        StopVoice(soundPlayer, &rollSound);
+        SfxPlayer__StopVoice(soundPlayer, (VoiceHandle**)&rollSound);
         rollSound = 0;
     }
     if (tensionSound) {
-        StopVoice(soundPlayer, &tensionSound);
+        SfxPlayer__StopVoice(soundPlayer, (VoiceHandle**)&tensionSound);
         tensionSound = 0;
     }
     while (pieces) {
@@ -269,7 +264,7 @@ void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevi
     Skeleton__FindBoneByName(skeleton, &self->axles[0].side[1].bone, "frwhlR");
     Skeleton__FindBoneByName(skeleton, &self->axles[1].side[0].bone, "bkwhlL");
     Skeleton__FindBoneByName(skeleton, &self->axles[1].side[1].bone, "bkwhlR");
-    self->cannon = ConstructCannon(operator new(0x44), "cannon", skeleton);
+    self->cannon = new ControlSurface("cannon", skeleton);
     self->tilt = 0.0f;
     self->tiltSpeed = 1.0f;
     self->unk_2904 = 0.0f;
@@ -278,8 +273,8 @@ void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevi
         self->bodyBoneInverse.SetIdentity();
         ZeroVec(self->bodyBonePosition);
     } else {
-        self->bodyBonePosition = BoneMatrix(body)->Pos();
-        self->bodyBoneInverse.Set(*BoneMatrix(body));
+        self->bodyBonePosition = Bone__GetDef(body)->bind.Pos();
+        self->bodyBoneInverse.Set(Bone__GetDef(body)->bind);
         self->bodyBoneInverse.Invert();
     }
 

@@ -44,12 +44,6 @@ SIZE_CHECK(TriggerBoxRecord, 0x1C);
 
 extern "C" {
 extern Vec3f kZeroVector;              // zero
-
-Vec3f* FindPoint(LoadContext* files, const char* name, int) asm("NamedPoint__FindByName");
-void RegisterHandler_TriggerBox(CEventDispatcher* events, EventHandler& handler, int groups) asm("CEventDispatcher__Register");
-void SendToHandler_TriggerBox(CEventDispatcher* events, int id, const void* data, CActor* sender, EventHandler& to) asm("CEventDispatcher__Send");
-void SendToActor_TriggerBox(CEventDispatcher* events, int id, const void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
-void SendToEveryone(CEventDispatcher* events, int id, const void* data, CActor* sender) asm("CEventDispatcher__SendToAll");
 }
 
 const char* kTriggerSurfaces[1] = { "pressureplate" };      // by TriggerType::surface
@@ -148,6 +142,8 @@ static inline int HasFlags(CTriggerBox* self, U32 flags) { return (self->flags &
 static inline Vec3f CenterOf(const CSimple* actor) { return actor->obbCenter; }
 static inline int NumPlayers(CWorld* world) { return world->setup->numPlayers; }
 static inline int KindOf(CTriggerBox* self) { return gTriggerTypes[self->typeIndex].kind; }
+// Its address as an event handler; through a reference there is no test for null.
+static inline EventHandler* HandlerOf(CTriggerBox& self) { return &(EventHandler&)self; }
 static inline char* Setting(const char* key) { return Attr__ReadString(&gAttrReader, key, key); }
 
 // Takes an actor off the list of those inside. Always 0.
@@ -218,7 +214,7 @@ CTriggerBox::~CTriggerBox()
         char* name = Setting(nameKey);                                      \
         if (kind && *kind && name && *name) {                               \
             if (strcasecmp(kind, "point") == 0) {                           \
-                Vec3f* point = FindPoint(&gDataPath, name, 0);              \
+                Vec3f* point = (Vec3f*)NamedPoint__FindByName(&gDataPath, name, 0); \
                 if (point) place = *point;                                  \
                 else hasCamera = 0;                                         \
             } else if (strcasecmp(kind, "instance") == 0) {                 \
@@ -299,7 +295,7 @@ int CTriggerBox::Setup()
         hasCamera = 0;
     }
     if (flags & kTriggerRemove) category |= kLayer02000000;
-    if (flags & kTriggerListens) RegisterHandler_TriggerBox(&gEvents, *this, EVENT_TO_ACTORS);
+    if (flags & kTriggerListens) CEventDispatcher__Register(&gEvents, HandlerOf(*this), EVENT_TO_ACTORS);
     if (flags & kTriggerVolumetric) {
         CProtagonist__DisableCollision(this);
         if (flags & kTriggerWatchesActors) {
@@ -335,7 +331,7 @@ int CTriggerBox__GetLeaveEvent(CTriggerBox* self) { return gTriggerTypes[self->t
 int CTriggerBox__GetActorType(CTriggerBox* self) { return gTriggerTypes[self->typeIndex].actorType; }
 
 // Data of the events: the actor that fired the trigger, or the address of the data in the table.
-const void* CTriggerBox__GetEventData(CTriggerBox* self)
+void* CTriggerBox__GetEventData(CTriggerBox* self)
 {
     if (gTriggerTypes[self->typeIndex].eventData == -1) return self->toucher;
     return &gTriggerTypes[self->typeIndex].eventData;
@@ -532,7 +528,7 @@ void CTriggerBox__Touch(CTriggerBox* self, CActor* other, const Vec3f& normal, i
         self->delay = 1.0f;
         if (self->flags & kTriggerSendToToucher) {
             int id = CTriggerBox__GetEnterEvent(self);
-            SendToActor_TriggerBox(&gEvents, id, CTriggerBox__GetEventData(self), self, other);
+            CEventDispatcher__SendTo(&gEvents, id, CTriggerBox__GetEventData(self), self, other);
         }
     } else {
         CTriggerBox__Fire(self);
@@ -558,9 +554,9 @@ void CTriggerBox__SendEvent(CTriggerBox* self, int which)
     default: id = 0; break;
     }
     if (!id) return;
-    if (self->flags & kTriggerSend) SendToHandler_TriggerBox(&gEvents, id, CTriggerBox__GetEventData(self), self->toucher, *self);
-    else if (self->flags & kTriggerSendToToucher) SendToActor_TriggerBox(&gEvents, id, CTriggerBox__GetEventData(self), self, self->toucher);
-    if (self->flags & kTriggerSendToAll) SendToEveryone(&gEvents, id, CTriggerBox__GetEventData(self), self);
+    if (self->flags & kTriggerSend) CEventDispatcher__Send(&gEvents, id, CTriggerBox__GetEventData(self), self->toucher, HandlerOf(*self));
+    else if (self->flags & kTriggerSendToToucher) CEventDispatcher__SendTo(&gEvents, id, CTriggerBox__GetEventData(self), self, self->toucher);
+    if (self->flags & kTriggerSendToAll) CEventDispatcher__SendToAll(&gEvents, id, CTriggerBox__GetEventData(self), self);
 }
 }
 
@@ -597,7 +593,8 @@ void CTriggerBox::ProtagonistOff(CActor* who)
         if (!CanPress(this, flags, who)) return;
     }
     if (--protagonistsOn <= 0) {
-        if ((flags & kTriggerSteppedOn) && CTriggerBox__GetLeaveEvent(this)) SendToHandler_TriggerBox(&gEvents, CTriggerBox__GetLeaveEvent(this), 0, who, *this);
+        if ((flags & kTriggerSteppedOn) && CTriggerBox__GetLeaveEvent(this))
+            CEventDispatcher__Send(&gEvents, CTriggerBox__GetLeaveEvent(this), 0, who, HandlerOf(*this));
         protagonistsOn = 0;
     }
     CSimple::ProtagonistOff(who);
