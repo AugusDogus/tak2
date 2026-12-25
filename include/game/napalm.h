@@ -11,7 +11,7 @@
 
 class Sfx3DPlayer;   // of game/sound.h
 
-// Settings of the napalm blobs, the values of a NapalmBlobVars (game/variables.h). The names are the original ones.
+// Settings of the napalm blobs, the values of a tuning table (game/tuning.h). The names are the original ones.
 struct NapalmBlobSettings {
     F32 fStickiness;
     F32 fElasticity;
@@ -38,7 +38,7 @@ enum {
 
 class NapalmManager;
 
-// A drop of napalm that sticks where it lands, joins others and burns. Name after "napalmblob" and NapalmBlobVars.
+// A drop of napalm that sticks where it lands, joins others and burns. Name after "napalmblob".
 struct NapalmBlob {
     GP(NapalmBlob) prev;
     GP(NapalmBlob) next;

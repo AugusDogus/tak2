@@ -6,6 +6,7 @@
 #include "game/files.h"
 #include "game/floater.h"
 #include "game/pickups.h"
+#include "game/river_things.h"
 #include "game/script.h"
 #include "game/simple.h"
 #include "game/variables.h"

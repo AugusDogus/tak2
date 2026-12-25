@@ -31,7 +31,7 @@
 #include "game/catapult.h"
 #include "game/suspension_bridge.h"
 #include "game/bee_swarm.h"
-#include "game/river_things.h"
+#include "game/tippy_disc.h"
 #include "game/nutcracker.h"
 #include "game/rope.h"
 

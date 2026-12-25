@@ -38,24 +38,13 @@ __asm__(".set _._10NapalmBlob,NapalmBlob__dtor");
 GP(char) kNapalmLandEffects[2] = { "NMHappyBallTrail", "NMHappyBallTrail" };
 GP(char) kNapalmTouchEffects[2] = { "NMHappyBallTrail", "NMHappyBallTrail" };
 
-static inline NapalmBlobSettings* FindSettings(const char* name, const char* extension)
-{
-    NapalmBlobVars* table = (NapalmBlobVars*)TuningTable__FindByName(gTuning, name, sizeof(NapalmBlobSettings));
-    if (!table) {
-        table = new NapalmBlobVars;
-        TuningTable__Load(table, name, extension);
-        TuningTableList__Add(gTuning, table);
-    }
-    return table->Settings();
-}
-
 // Makes a blob. Nothing calls this, so it is not in retail: its linker dropped it but kept the constants. The code is a guess.
 extern "C" void NapalmBlob__Dropped(NapalmBlob* self, NapalmManager* mgr, const Vec3f* pos, const Vec3f* vel, int kind)
 {
     self->mgr = mgr;
     self->kind = kind;
-    if (kind == kNapalmFuel) self->settings = FindSettings("napalmblob", "var");
-    else self->settings = FindSettings("waterblob", "var");
+    if (kind == kNapalmFuel) self->settings = &GetTuningValues<NapalmBlobSettings>(gTuning, "napalmblob", "var");
+    else self->settings = &GetTuningValues<NapalmBlobSettings>(gTuning, "waterblob", "var");
     self->pos = *pos;
     self->vel = *vel;
     self->scale.Set(1.0f, 1.0f, 1.0f);
@@ -270,7 +259,7 @@ extern "C" int NapalmBlob__UpdateFuse(NapalmBlob* self, float dt)
 }
 
 #ifdef WHOLE_UNIT
-inline void NapalmBlobVars::Register() {
+template <> inline void TuningTableOf<NapalmBlobSettings>::Register() {
     TuningTable__AddFloat(this, &values.fStickiness, "fStickiness", 0.49f, 0.0f, 1.0f, -1);
     TuningTable__AddFloat(this, &values.fElasticity, "fElasticity", 0.0f, -1.0f, 1.0f, -1);
     TuningTable__AddFloat(this, &values.fTimeConstant, "fTimeConstant", 0.5f, 0.0f, 1.0f, -1);

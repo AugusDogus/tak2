@@ -56,7 +56,9 @@ UNIT_INLINE CActor* CCatapult::GetActor() {}
 UNIT_INLINE void CCatapult::Catapult_v49() {}
 
 // The destructors of the tables were made by the compiler and only pass on to the base.
-#ifndef WHOLE_UNIT      // there the compiler writes them for game/effects/napalm.cpp
+#ifndef WHOLE_UNIT      // there they are those of TuningTableOf, partly in effects/napalm.cpp
+typedef TuningTableOf<NapalmBlobSettings> NapalmBlobVars;
+
 extern "C" void NapalmBlobVars__dtor(NapalmBlobVars* self, int flags) { TuningTable_dtor(self, flags); }
 
 extern "C" void NapalmBlobVars__Register(NapalmBlobVars* self) {

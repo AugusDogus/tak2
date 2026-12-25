@@ -4,6 +4,7 @@
 #include "game/avatar_modes.h"
 #include "game/devices.h"
 #include "game/floating_body.h"
+#include "game/river_things.h"
 #include "game/tuning.h"
 #include "game/tuning.h"
 #include "game/variables.h"

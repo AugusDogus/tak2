@@ -1,21 +1,12 @@
 #ifndef GAME_RIVER_THINGS_H
 #define GAME_RIVER_THINGS_H
-// What floats down a river: driftwood, tipping discs and the Woodies in their kayaks.
+// What floats down a river: driftwood and the Woodies in their kayaks.
 #include "port/types.h"
 #include "game/check.h"
 #include "math/vec.h"
 #include "game/array.h"
 #include "game/fighter.h"
 #include "game/floating_body.h"
-
-// A disc that tips under its riders. Descriptive name; adds no data to a floater.
-class CTippyDisc : public CFloater {
-public:
-    CTippyDisc();                                                       // 0x800E1A5C
-    virtual ~CTippyDisc();                                              // slot 6, 0x800E1ABC
-    virtual int GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part); // ActorInterface slot 11, 0x800E1B10
-};
-SIZE_CHECK(CTippyDisc, 0x4EC);
 
 // Tuning of the Woodies on the river, section "RiverRunWoodies" (original names).
 struct RiverRunWoodyTuning {
