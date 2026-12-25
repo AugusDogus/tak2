@@ -6,10 +6,10 @@
 #include "math/geom.h"
 
 extern "C" {
-extern char lbl_80382418[];             // vtable of EnvZone
-extern char lbl_803823D0[];             // vtable of EnvSoundSource
-extern char lbl_803823A8[];             // vtables of EnvSoundEmitter
-extern char lbl_80382368[];
+extern const char lbl_80382418[];       // vtable of EnvZone
+extern const char lbl_80382368[];       // vtable of the ZoneSphere in an EnvSoundEmitter
+extern const char envSoundSourceVtable[] asm("_vt.14EnvSoundSource");
+extern const char envSoundEmitterVtable[] asm("_vt.15EnvSoundEmitter");
 }
 
 static inline float Product(const Vec3f& v) { return v.x * v.y * v.z; }
@@ -18,10 +18,10 @@ static inline float SmallestOf(float a, float b, float c) { return MinN(MinN(a, 
 // Constructor of EnvZone. The reverb falls off from innerRadius to the corners of the box; falloff 0 to 1 is the part of the
 // way from the nearest side to the corner that it takes.
 extern "C" EnvZone* EnvZone__Construct(EnvZone* self, int id, const ObbShape* box, int environment, float reverbGain,
-                                const AmbientTrack* ambient, float falloff)
+                                       const AmbientTrack* ambient, float falloff)
 {
     ZoneBox__ctor(self, id, (void*)box);
-    OFF(void*, self, 4) = lbl_80382418;
+    OFF(const char*, self, 4) = lbl_80382418;
     self->environment = environment;
     self->reverbGain = reverbGain;
     AmbientTrack__Copy(&self->ambient, ambient);
@@ -64,10 +64,10 @@ int RandomSoundSpawner::Spawn(SoundListener* listener, unsigned now, EnvSoundSpa
     return 1;
 }
 
-// Constructor.
+// Constructor of EnvSoundSource.
 extern "C" EnvSoundSource* EnvSoundSource__Construct(EnvSoundSource* self, const char* name)
 {
-    OFF(void*, self, 0x28) = lbl_803823D0;
+    OFF(const char*, self, 0x28) = envSoundSourceVtable;
     strncpy(self->name, name, sizeof(self->name) - 1);
     self->name[sizeof(self->name) - 1] = 0;
     self->voice = 0;
@@ -91,13 +91,13 @@ void EnvSoundSource::StopVoice()
 
 // Constructor of EnvSoundEmitter. The delays between two plays are in seconds, both 0 for a looped sound.
 extern "C" EnvSoundEmitter* EnvSoundEmitter__Construct(EnvSoundEmitter* self, int id, const char* name, const Vec3f* pos, float range,
-                                        float volume, float pitch, float panReductionOffset, float innerRadiusOffset,
-                                        int minDelay, int maxDelay)
+                                                       float volume, float pitch, float panReductionOffset, float innerRadiusOffset,
+                                                       int minDelay, int maxDelay)
 {
     EnvSoundSource__Construct(self, name);
     ZoneSphere__ctor((char*)self + 0x2C, id, (void*)pos, range);
-    OFF(void*, self, 0x30) = lbl_80382368;
-    OFF(void*, self, 0x28) = lbl_803823A8;
+    OFF(const char*, self, 0x30) = lbl_80382368;
+    OFF(const char*, self, 0x28) = envSoundEmitterVtable;
     self->volume = volume;
     self->pitch = pitch;
     self->panReductionOffset = panReductionOffset;

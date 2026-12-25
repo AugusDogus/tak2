@@ -36,6 +36,7 @@ extern "C" const char* SoundGroupAlias__GetName(SoundGroupAlias* self) { return 
 
 extern "C" SoundGroup* SoundGroupAlias__GetGroup(SoundGroupAlias* self) { return self->group; }
 
+// Constructor of SoundGroup.
 extern "C" SoundGroup* SoundGroup__Construct(SoundGroup* self, const char* name, SoundDriver* driver, int maxChannels, VoiceReclaim* reclaim)
 {
     OFF(const char*, self, 0x64) = soundGroupVtable;

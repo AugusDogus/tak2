@@ -12,6 +12,7 @@ extern const char voice3DVtable[] asm("_vt.7Voice3D");
 static inline bool IsZero(float f) { return !(Abs(f) >= 0.0000001f); }
 static inline Sound3DParams* GetParams(Voice3D* voice) { return Sfx3DPlayer__GetParams(Voice3D__GetPlayer(voice)); }
 
+// Constructor.
 extern "C" Voice3D* Voice3D__Construct(Voice3D* self, SfxPlayer* player, SoundDef* def)
 {
     Voice__Construct(self, player, def);
@@ -54,7 +55,7 @@ extern "C" void Voice3D__SetPositionSource(Voice3D* self, const Vec3f* source)
     Voice3D__ApplySpatialization(self);
 }
 
-// Despite its name it sets a constant velocity.
+// Gives the voice a constant velocity.
 extern "C" void Voice3D__SetFixedPosition(Voice3D* self, const Vec3f& vel)
 {
     self->vel = vel;

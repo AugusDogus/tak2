@@ -6,11 +6,11 @@
 enum { kDvdResultCanceled = -3 };       // DVD_RESULT_CANCELED
 
 extern "C" {
-extern S32 lbl_804057A4;
+extern S32 lbl_804057A4;                    // never read
 extern DvdFileInfo lbl_80404C60;            // file of the stream
-extern DvdCommandBlock lbl_80404C9C;         // for the status requests
-extern char lbl_80382070[];             // vtable of DvdStream
-extern char lbl_803826B8[];             // vtable of Stream
+extern DvdCommandBlock lbl_80404C9C;        // for the status requests
+extern const char dvdStreamVtable[] asm("_vt.9DvdStream");
+extern const char streamVtable[] asm("_vt.6Stream");
 
 int DVDCancel(DvdCommandBlock* block);
 int DVDClose(DvdFileInfo* file);
@@ -18,7 +18,6 @@ int DVDGetDriveStatus();
 int DVDConvertPathToEntrynum(const char* path);
 }
 
-// lbl_804057A4 is never read.
 extern "C" void fn_80262DAC(int value) { lbl_804057A4 = value; }
 
 inline Stream::~Stream() {}
@@ -51,7 +50,7 @@ int DvdStream::Play()
 
 int DvdStream::GetPosition() { return AIGetStreamSampleCount(); }
 
-int DvdStream::Stop(int a)
+int DvdStream::Stop(int unused)
 {
     AISetStreamVolLeft(0);
     AISetStreamVolRight(0);
@@ -94,9 +93,9 @@ int DvdStream::Update()
 
 int DvdStream::Stream_v05() { return 1; }
 
-int DvdStream::SetVolume(float v)
+int DvdStream::SetVolume(float level)
 {
-    volume = (int)(v * 255.0f);
+    volume = (int)(level * 255.0f);
     AISetStreamVolLeft(volume);
     AISetStreamVolRight(volume);
     return 1;
@@ -106,10 +105,10 @@ int DvdStream::SetVolume(float v)
 extern "C" DvdStream* DvdStream__Construct_802630E8(DvdStream* self, const char* path, int looped)
 {
     char dvdPath[256];
-    OFF(void*, self, 0x28) = lbl_803826B8;
-    strncpy(self->name, path, 0x1F);
-    self->name[0x1F] = 0;
-    OFF(void*, self, 0x28) = lbl_80382070;
+    OFF(const char*, self, 0x28) = streamVtable;
+    strncpy(self->name, path, sizeof(self->name) - 1);
+    self->name[sizeof(self->name) - 1] = 0;
+    OFF(const char*, self, 0x28) = dvdStreamVtable;
     DvdStream__ConvertPath((const unsigned char*)path, (unsigned char*)dvdPath);
     self->statusPending = 0;
     self->looped = looped;

@@ -10,14 +10,14 @@ inline void* operator new(unsigned, void* p) { return p; }
 enum { kChunkSoundBank = 0x302 };       // chunk type of a sound bank in a database
 
 extern "C" {
-extern void* lbl_803828B0[];      // vtable of SoundDriver
-extern void* lbl_80382250[];      // vtable of StreamQueue
+extern const char soundDriverVtable[] asm("_vt.11SoundDriver");
+extern const char streamQueueVtable[] asm("_vt.11StreamQueue");
 }
 
 // Constructor.
 extern "C" SoundDriver* SoundDriver__ConstructBase(SoundDriver* self)
 {
-    OFF(void**, self, 0x60) = lbl_803828B0;
+    OFF(const char*, self, 0x60) = soundDriverVtable;
     new (&self->banks) RingRef<SoundBank>(40, 8);
     self->banks.r->f14 = 1;
     self->outputMode = 1;
@@ -261,7 +261,7 @@ SoundDef* SoundDriver::FindSound(const char* name, GP(SoundBank)* bank)
 // Constructor of StreamQueue.
 extern "C" StreamQueue* StreamQueue__Construct(StreamQueue* self)
 {
-    OFF(void**, self, 0xB0) = lbl_80382250;
+    OFF(const char*, self, 0xB0) = streamQueueVtable;
     ConstructFade(&self->fadeIn, lbl_803822C8);
     ConstructFade(&self->fadeOut, lbl_803822F0);
     new (&self->requests) List<StreamRequest>;

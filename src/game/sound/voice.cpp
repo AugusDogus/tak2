@@ -7,6 +7,7 @@ extern "C" {
 extern const char voiceVtable[] asm("_vt.5Voice");
 }
 
+// Constructor.
 extern "C" Voice* Voice__Construct(Voice* self, SfxPlayer* player, SoundDef* def)
 {
     self->state = kVoiceNew;

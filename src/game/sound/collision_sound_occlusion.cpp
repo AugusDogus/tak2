@@ -17,9 +17,9 @@ struct UnusedNode {
 };
 
 extern "C" {
-extern char lbl_8037A2E0[];             // vtable of RayMeshPair
-extern char lbl_8037A2F8[];             // vtable of CollisionSoundOcclusion
-extern char lbl_80344EA0[];             // vtable of PooledObject
+extern const char rayMeshPairVtable[] asm("_vt.11RayMeshPair");
+extern const char collisionSoundOcclusionVtable[] asm("_vt.23CollisionSoundOcclusion");
+extern const char pooledObjectVtable[] asm("_vt.12PooledObject");
 extern List<UnusedNode> lbl_803D4A40;
 
 // Constructor of CollisionSoundOcclusion.
@@ -27,7 +27,7 @@ CollisionSoundOcclusion* CollisionSoundOcclusion__ctor(CollisionSoundOcclusion* 
 {
     SoundOcclusion__Construct(self);
     self->pair = 0;
-    OFF(void*, self, 0x800) = lbl_8037A2F8;
+    OFF(const char*, self, 0x800) = collisionSoundOcclusionVtable;
     return self;
 }
 }
@@ -191,7 +191,7 @@ LineToTerrain* LineToTerrain__ctor(LineToTerrain* self)
 // copy of that destructor in this file. If the pair is the kept hit of its ray, the ray gets back the hit and the limit from before.
 void RayMeshPair__dtor(RayMeshPair* self, int flags)
 {
-    OFF(void*, self, 0x10) = lbl_8037A2E0;
+    OFF(const char*, self, 0x10) = rayMeshPairVtable;
     if (self->best.triangle) {
         RayShape* ray = self->ray;
         CollisionPair* prevHit = self->prevHit;
@@ -205,7 +205,7 @@ void RayMeshPair__dtor(RayMeshPair* self, int flags)
     TriangleCells& found = self->walk.walk.found;
     if (found.pool && found.lock) found.pool->Unlock(found.lock);
     found.lock = 0;
-    OFF(void*, self, 0x10) = lbl_80344EA0;
+    OFF(const char*, self, 0x10) = pooledObjectVtable;
     if (flags & 1) delete (char*)self;
 }
 

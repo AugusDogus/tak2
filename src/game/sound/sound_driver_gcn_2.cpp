@@ -1,4 +1,4 @@
-// The GameCube sound driver: output mode, streams, samples in ARAM, reverb, hardware voices and the audio interrupt.
+// SoundDriverGcn, continued from sound_driver_gcn.cpp: output mode, streams, samples in ARAM, reverb, hardware voices and the audio interrupt.
 #include "game/functions.h"
 #include "game/sound.h"
 #include "game/offset.h"
@@ -6,11 +6,8 @@
 enum { kSoundModeMono = 0, kSoundModeStereo = 1 };          // of OSSetSoundMode and MIXSetSoundMode
 
 extern "C" {
-extern ReverbSettings lbl_803A8A04[24];                       // by EaxEnvironment
-extern AxVoiceSrc lbl_803A89F4;
-extern F32 lbl_80405790;                                    // output rate, 32000 Hz
-extern F32 lbl_804057A0;                                    // scale of the pan
-extern S32 lbl_804070D0;                                    // -904: silence, in 0.1 dB
+extern ReverbSettings lbl_803A8A04[24];                     // by EaxEnvironment
+extern AxVoiceSrc lbl_803A89F4;                             // scratch for AXSetVoiceSrc
 extern S32 lbl_804070DC;                                    // 64: pan in the middle
 extern S32 lbl_804070E8;                                    // 127: surround pan at the front
 
@@ -28,7 +25,7 @@ static inline void SetRatio(AxVoiceSrc& src, float ratio)
 }
 
 // Volume (0 to 1) in 0.1 dB, the unit of the MIX library.
-static inline int VolumeToMix(float volume) { return lbl_804070D0 * Sound__VolumeToLogHundredths(volume) / -10000; }
+static inline int MixerInput(float volume) { return lbl_804070D0 * Sound__VolumeToLogHundredths(volume) / -10000; }
 
 int SoundDriverGcn::SetOutputMode(int mode)
 {
@@ -173,7 +170,7 @@ extern "C" int SoundDriver__ApplyReverbSend(SoundDriverGcn* self, _AXVPB* voice,
         if (self->reverbEnvironment == 0) {
             MIXSetAuxA(voice, lbl_804070D0);
         } else {
-            if (reverb) MIXSetAuxA(voice, VolumeToMix(self->reverbGain));
+            if (reverb) MIXSetAuxA(voice, MixerInput(self->reverbGain));
             else MIXSetAuxA(voice, lbl_804070D0);
             if (dry == 0) MIXSetInput(voice, lbl_804070D0);
         }
@@ -203,7 +200,7 @@ extern "C" AxVoiceNode* SoundDriver__AcquireAxVoice(SoundDriverGcn* self, SoundS
     self->freeNodes.Remove(node);
     node->voice = voice;
     SetRatio(lbl_803A89F4, (float)(U32)sample->format.rate / lbl_80405790);
-    MIXInitChannel(voice, 1, VolumeToMix(SoundDriver__GetMasterVolume()), lbl_804070D0, lbl_804070D0, lbl_804070DC, lbl_804070E8, 0);
+    MIXInitChannel(voice, 1, MixerInput(SoundDriver__GetMasterVolume()), lbl_804070D0, lbl_804070D0, lbl_804070DC, lbl_804070E8, 0);
     AXSetVoiceAddr(voice, &sample->addr);
     AXSetVoiceSrcType(voice, 1);
     AXSetVoiceSrc(voice, &lbl_803A89F4);

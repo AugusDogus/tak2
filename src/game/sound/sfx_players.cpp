@@ -5,10 +5,10 @@
 #include "math/mtx.h"
 
 extern "C" {
-extern char lbl_80382458[];     // vtable of ActorSfxPlayer
-extern char lbl_80382490[];     // vtable of Sfx3DPlayer
-extern char lbl_80382538[];     // vtable of Sfx2DPlayer
-extern char lbl_803825E0[];     // vtable of SfxPlayer
+extern const char actorSfxPlayerVtable[] asm("_vt.14ActorSfxPlayer");
+extern const char sfx3DPlayerVtable[] asm("_vt.11Sfx3DPlayer");
+extern const char sfx2DPlayerVtable[] asm("_vt.11Sfx2DPlayer");
+extern const char sfxPlayerVtable[] asm("_vt.9SfxPlayer");
 }
 
 inline void* operator new(unsigned, void* at) { return at; }
@@ -56,7 +56,7 @@ extern "C" void Sound3DParams__SetOcclusion(Sound3DParams* self, SoundOcclusion*
 extern "C" Sfx2DPlayer* Sfx2DPlayer__Construct(Sfx2DPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
 {
     SfxPlayer__ConstructBase(self, name, driver, group);
-    OFF(void*, self, 0x3C) = lbl_80382538;
+    OFF(const char*, self, 0x3C) = sfx2DPlayerVtable;
     return self;
 }
 
@@ -85,7 +85,7 @@ extern "C" Voice2D* Sfx2DPlayer__GetVoice(Sfx2DPlayer* self, VoiceHandle* handle
 extern "C" Sfx3DPlayer* Sfx3DPlayer__Construct(Sfx3DPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
 {
     SfxPlayer__ConstructBase(self, name, driver, group);
-    OFF(void*, self, 0x3C) = lbl_80382490;
+    OFF(const char*, self, 0x3C) = sfx3DPlayerVtable;
     new (&self->params) Sound3DParams;
     Sfx3DPlayer__ClearFrame(self);
     Sfx3DPlayer__SetFrameVelocity(self, 0);
@@ -126,7 +126,7 @@ extern "C" int Sfx3DPlayer__SetVoicePositionSource(Sfx3DPlayer* self, VoiceHandl
     return 1;
 }
 
-// Constant velocity. Voice3D__SetFixedPosition has a wrong name, it stores Voice3D::vel.
+// Gives the voice a constant velocity.
 extern "C" int Sfx3DPlayer__SetVoiceVelocity(Sfx3DPlayer* self, VoiceHandle* handle, const Vec3f* vel)
 {
     Voice3D* voice = Sfx3DPlayer__GetVoice(self, handle);
@@ -207,7 +207,7 @@ extern "C" Voice3D* Sfx3DPlayer__GetVoice(Sfx3DPlayer* self, VoiceHandle* handle
 extern "C" ActorSfxPlayer* ActorSfxPlayer__Construct(ActorSfxPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
 {
     Sfx3DPlayer__Construct(self, name, driver, group);
-    OFF(void*, self, 0x3C) = lbl_80382458;
+    OFF(const char*, self, 0x3C) = actorSfxPlayerVtable;
     return self;
 }
 
@@ -278,10 +278,10 @@ extern "C" Voice* ActorSfxPlayer__FindPlayingVoice(ActorSfxPlayer* self, const c
 extern "C" SfxPlayer* SfxPlayer__ConstructBase(SfxPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
 {
     self->driver = driver;
-    OFF(void*, self, 0x3C) = lbl_803825E0;
+    OFF(const char*, self, 0x3C) = sfxPlayerVtable;
     self->group = group;
-    strncpy(self->name, name, 0x1F);
-    self->name[0x1F] = 0;
+    strncpy(self->name, name, sizeof(self->name) - 1);
+    self->name[sizeof(self->name) - 1] = 0;
     self->state = kPlayerOpen;
     self->volume = 1.0f;
     self->pitch = 0.0f;

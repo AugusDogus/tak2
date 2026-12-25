@@ -4,12 +4,12 @@
 #include "game/offset.h"
 
 extern "C" {
-extern const char AvatarVoice__vtable[] asm("_vt.11AvatarVoice");
+extern const char avatarVoiceVtable[] asm("_vt.11AvatarVoice");
 
 // Constructor. Without an actor the sounds are 2D.
 AvatarVoice* AvatarVoice__Construct(AvatarVoice* self, CActor* actor) {
     self->sound = 0;
-    OFF(const char*, self, 0x18) = AvatarVoice__vtable;
+    OFF(const char*, self, 0x18) = avatarVoiceVtable;
     self->actor = actor;
     self->reverb = 1.0f;
     self->streaming = 0;
@@ -24,10 +24,10 @@ extern "C" {
 int AvatarVoice__Say(AvatarVoice* self, const char* name, int priority, float volume) {
     if (self->IsBusy(priority, 0)) {
         CActor* actor = self->actor;
-        void* sound = self->PlaySound(name, actor, AvatarVoice__ScaleVolume(volume), self->reverb);
+        int sound = self->PlaySound(name, actor, AvatarVoice__ScaleVolume(volume), self->reverb);
         if (sound) {
             self->Cancel(priority);
-            self->sound = (int)sound;
+            self->sound = sound;
             return 1;
         }
     }
@@ -108,15 +108,15 @@ int AvatarVoice::Cancel(int priority) {
 }
 
 // Returns the handle of the sound, 0 on failure.
-void* AvatarVoice::PlaySound(const char* name, CActor* actor, float volume, float reverb) {
+int AvatarVoice::PlaySound(const char* name, CActor* actor, float volume, float reverb) {
     S32 handle;
     int started;
     if (actor == 0) started = Sfx__Play2D(name, volume, &handle, 0.0f);
     else started = Sfx__Play3D(name, actor, volume, 0.0f, &handle);
-    void* result;
+    int result;
     if (started) {
-        Sound__SetHandleVolumeAndPitch(handle, reverb, 1.0f);   // despite its name it sets the reverb and dry levels
-        result = (void*)handle;
+        Sound__SetHandleVolumeAndPitch(handle, reverb, 1.0f);
+        result = handle;
     } else
         result = 0;
     return result;

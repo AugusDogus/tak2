@@ -6,14 +6,14 @@
 inline void* operator new(unsigned, void* p) { return p; }
 
 extern "C" {
-extern void* lbl_80382210[];      // vtable of MusicStreamQueue
+extern const char musicStreamQueueVtable[] asm("_vt.16MusicStreamQueue");
 }
 
 // Constructor.
 extern "C" MusicStreamQueue* MusicStreamQueue__Construct(MusicStreamQueue* self)
 {
     StreamQueue__Construct(self);
-    OFF(void**, self, 0xB0) = lbl_80382210;
+    OFF(const char*, self, 0xB0) = musicStreamQueueVtable;
     Array<MusicTrack>* tracks = new (&self->tracks) Array<MusicTrack>(8, 4);
     tracks->f14 = 1;
     return self;
@@ -50,7 +50,7 @@ extern "C" void MusicStreamQueue__CopyTracks(MusicStreamQueue* self)
         if (!def) return;
         MusicTrack track;
         memset(&track, 0, sizeof(MusicTrack));
-        strncpy(track.name, def->name, 0x3F);
+        strncpy(track.name, def->name, sizeof(track.name) - 1);
         track.id = def->id;
         track.partCount = def->partCount;
         if (track.partCount > 0) {
@@ -62,7 +62,7 @@ extern "C" void MusicStreamQueue__CopyTracks(MusicStreamQueue* self)
                 MusicTrackPart* part = &track.parts[k];
                 MusicTrackPartDef* partDef = &def->parts[k];
                 part->kind = kStreamDelay;
-                strncpy(part->name, partDef->name, 0x3F);
+                strncpy(part->name, partDef->name, sizeof(part->name) - 1);
                 part->unk_88 = partDef->unk_44;
                 part->unk_44 = partDef->unk_40;
             }

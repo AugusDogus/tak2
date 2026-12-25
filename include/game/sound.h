@@ -52,7 +52,7 @@ enum SfxPlayerState {
     kPlayerDone = 2             // CSoundMgr deletes it
 };
 
-// Index into lbl_803A8BE4, last argument of the group constructors.
+// Index into lbl_803A8BE4, last argument of Audio__CreateSoundGroup2D and Audio__CreateSoundGroup3D.
 enum VoiceReclaimPolicy {
     kReclaimNone = 0,
     kReclaimFirst = 1,
@@ -401,8 +401,8 @@ struct SoundDef {
     GP(SoundBankSample) sample;
     S8 minVolume, maxVolume;    // percent
     S8 minPitch, maxPitch;      // quarter semitones
-    S8 panReduction;            // percent, read by SoundDef__GetMinDistance
-    S8 innerRadius;             // percent of the range at full volume, read by SoundDef__GetMaxDistance
+    S8 panReduction;            // percent
+    S8 innerRadius;             // percent of the range, full volume within it
     S8 unk_0E[2];
     U8 range;                   // 0x10, replaces Sound3DParams::range unless 0
     U8 unk_11[3];
@@ -481,7 +481,7 @@ public:
 
     virtual ~Stream();                                  // slot 0, 0x8026B62C
     virtual int Play() = 0;                             // slot 1
-    virtual int Stop(int a) = 0;                        // slot 2
+    virtual int Stop(int unused) = 0;                        // slot 2
     virtual int Update() = 0;                           // slot 3, 0 when the stream has ended
     virtual int GetPosition() = 0;                      // slot 4, samples or nibbles played, negative before the start
     virtual int Stream_v05() = 0;                       // slot 5
@@ -509,7 +509,7 @@ public:
     DvdStream(const char* path, int looped) asm("DvdStream__Construct_802630E8");
     virtual ~DvdStream();                               // slot 0, 0x80262DB4
     virtual int Play();                                 // slot 1, 0x80262E74
-    virtual int Stop(int a);                            // slot 2, 0x80262EF0
+    virtual int Stop(int unused);                            // slot 2, 0x80262EF0
     virtual int Update();                               // slot 3, 0x80262F28
     virtual int GetPosition();                          // slot 4, 0x80262ED0
     virtual int Stream_v05();                           // slot 5, 0x80263088
@@ -563,7 +563,7 @@ public:
     AxStream(const char* name, const char* path, int looped) asm("AxStream__Construct_80263604");
     virtual ~AxStream();                                // slot 0, 0x802632D0
     virtual int Play();                                 // slot 1, 0x802633CC
-    virtual int Stop(int a);                            // slot 2, 0x80263438
+    virtual int Stop(int unused);                            // slot 2, 0x80263438
     virtual int Update();                               // slot 3, 0x802634AC
     virtual int GetPosition();                          // slot 4, 0x80263430
     virtual int Stream_v05();                           // slot 5, 0x8026359C
@@ -684,7 +684,7 @@ public:
 SIZE_CHECK(MusicStreamQueue, 0xCC);
 OFFSET_CHECK(MusicStreamQueue, tracks, 0xB4);
 
-// Queue of streams of kind lbl_8040578C (AX), vtable 0x803821D0. Descriptive name.
+// Queue of AX streams (kind lbl_8040578C, which is kStreamAx), vtable 0x803821D0. Descriptive name.
 class DialogStreamQueue : public StreamQueue {
 public:
     DialogStreamQueue() {}
@@ -725,9 +725,9 @@ public:
 
     SoundDriver() asm("SoundDriver__ConstructBase");
     virtual ~SoundDriver();                             // slot 0, 0x8025EEB8
-    virtual int Initialize(int a) = 0;                  // slot 1
+    virtual int Initialize(int unused) = 0;                  // slot 1
     virtual int Shutdown();                             // slot 2, 0x8025F050
-    virtual int SetSampleRate(int rate, int b) = 0;     // slot 3
+    virtual int SetSampleRate(int rate, int unused) = 0;        // slot 3
     virtual int GetOutputMode();                        // slot 4, 0x8025EFEC
     virtual int SetOutputMode(int mode);                // slot 5, 0x8025EFF4
     virtual int SupportsOutputMode(int mode) = 0;       // slot 6
@@ -795,9 +795,9 @@ public:
 
     SoundDriverGcn() asm("SoundDriver__Construct");
     virtual ~SoundDriverGcn();                          // slot 0, 0x80261388
-    virtual int Initialize(int a);                      // slot 1, 0x8026157C
+    virtual int Initialize(int unused);                      // slot 1, 0x8026157C
     virtual int Shutdown();                             // slot 2, 0x80261728
-    virtual int SetSampleRate(int rate, int b);         // slot 3, 0x8026176C
+    virtual int SetSampleRate(int rate, int unused);         // slot 3, 0x8026176C
     virtual int GetOutputMode();                        // slot 4, 0x8026181C
     virtual int SetOutputMode(int mode);                // slot 5, 0x8026184C
     virtual int SupportsOutputMode(int mode);           // slot 6, 0x802618C0
@@ -825,7 +825,7 @@ OFFSET_CHECK(SoundDriverGcn, channels, 0x4DC);
 // ---------------------------------------------------------------------------------------------
 // Voices
 
-// Smart reference to a Voice; scripts see it as the sound handle. Name from the function names, not original.
+// Reference to a Voice that outlives it. The game and its scripts keep it in an S32, 0 for no sound. Name from the function names, not original.
 struct VoiceHandle {
     GP(Voice) voice;            // 0 when the voice is gone
 
@@ -1114,8 +1114,8 @@ public:
 
     SoundOcclusion() asm("SoundOcclusion__Construct");
     virtual ~SoundOcclusion();                          // slot 0, 0x8026B05C
-    virtual int Begin(const Vec3f* from, const Vec3f* to) = 0;                      // slot 1
-    virtual int Next(Vec3f* pos, unsigned char* surface) = 0;                       // slot 2
+    virtual int Begin(const Vec3f* from, const Vec3f* to) = 0;                      // slot 1, 0: nothing in between
+    virtual int Next(Vec3f* pos, unsigned char* surface) = 0;                       // slot 2, 0: no more surfaces
     virtual void End();                                 // slot 3, 0x8026B810
 };
 SIZE_CHECK(SoundOcclusion, 0x804);
@@ -1225,7 +1225,7 @@ OFFSET_CHECK(EnvSoundDef, pos, 0x24);
 class EnvSoundSource {
 public:
     char name[0x20];
-    GP(VoiceHandle) voice;      // 0x20, looped sounds only
+    GP(VoiceHandle) voice;      // 0x20, only while a looped sound plays
     S32 enabled;
     // vtable pointer at 0x28
 
@@ -1412,7 +1412,7 @@ public:
     virtual ~AvatarVoice();                                             // slot 0, 0x801C9E40
     virtual int IsBusy(int priority, int stream);                       // slot 1, 0x801CA1B8, 1: it may speak
     virtual int Cancel(int priority);                                   // slot 2, 0x801CA248
-    virtual void* PlaySound(const char* name, CActor* actor, float volume, float reverb);   // slot 3, 0x801CA2A8
+    virtual int PlaySound(const char* name, CActor* actor, float volume, float reverb);     // slot 3, 0x801CA2A8, the handle
     virtual int PlayStream(const char* name, float volume, float reverb);                   // slot 4, 0x801CA328
 };
 SIZE_CHECK(AvatarVoice, 0x1C);
@@ -1426,6 +1426,31 @@ enum VoiceOverMode {
     kVoiceOverRandomIteration = 1,          // "Random_Iteration"
     kVoiceOverSequential = 2,               // "Sequential", stays at the last line
     kVoiceOverSequentialLoop = 3            // "Sequential_Loop"
+};
+
+// Flags of CWorld__PlayVoiceOver. Without one it is kVoiceOverInterrupt.
+enum VoiceOverFlag {
+    kVoiceOverInterrupt = 0x1,              // stops the line that runs
+    kVoiceOverWait = 0x2,                   // comes after the lines that run or wait; the code does not test it
+    kVoiceOverIfSilent = 0x4,               // only if none runs or waits
+    kVoiceOverOnce = 0x8,                   // this and the next five limit how often it is heard, see VoiceOverScope
+    kVoiceOverOncePerLevel = 0x10,
+    kVoiceOverOncePerLoad = 0x20,
+    kVoiceOverThrice = 0x40,
+    kVoiceOverThricePerLevel = 0x80,
+    kVoiceOverThricePerLoad = 0x100,
+    kVoiceOverCounted = 0x1F8,
+    kVoiceOverYields = 0x200,               // the next line without this flag stops it
+    kVoiceOverReverb = 0x400,
+    kVoiceOverNoDucking = 0x800             // the music stays loud
+};
+
+// The value of a persistent entry "voiceover" is the scope and, in the low byte, how often the line was played.
+enum VoiceOverScope {
+    kVoiceOverScopeGame = 0x100,            // never forgotten
+    kVoiceOverScopeLevel = 0x200,           // the count starts again when a level loads
+    kVoiceOverScopeLoad = 0x300,            // and when a saved game is read
+    kVoiceOverScopeMask = 0xFF00
 };
 
 // One group of lines. Descriptive name.
@@ -1453,12 +1478,18 @@ extern GP(SfxEnvPlayer) gSfxEnvGroup;                   // "SfxEnv"
 extern F32 gMasterVolume;                               // of all sound effects
 extern VoiceOverDB gVoiceOver;
 extern GP(SoundDriverGcn) lbl_80405794;                 // the driver, for the audio interrupt
-extern GP(NodePool<VoiceHandle>) lbl_804057A8;
+extern GP(NodePool<VoiceHandle>) lbl_804057A8;          // pool of the handles
 extern GP(VoiceReclaim) lbl_803A8BE4[5];                // by VoiceReclaimPolicy
-extern CollisionSoundOcclusion lbl_803D4A50;
+extern CollisionSoundOcclusion lbl_803D4A50;            // occlusion of the 3D and the environment sounds
 extern GP(SoundBank) lbl_80405688;                      // bank of the 3D sounds
 extern GP(SoundBank) lbl_8040568C;                      // bank of the 2D sounds
 extern S32 lbl_8040569C;                                // occlusion on or off
+
+extern F32 lbl_80405790;                                // output rate in Hz, 32000
+extern F32 lbl_8040579C;                                // semitones added to every pitch, 0
+extern F32 lbl_804057A0;                                // scale of every pan, set by SoundDriver__SetOutputModeGain
+extern S32 lbl_804070BC;                                // 0x10007, SampleFormat::flags unless the file says otherwise
+extern S32 lbl_804070D0;                                // -904, silence of the MIX library, in 0.1 dB
 }
 
 #endif

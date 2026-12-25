@@ -4,14 +4,14 @@
 #include "game/sound.h"
 
 extern "C" {
-extern char kVoice2DVtable[] asm("_vt.7Voice2D");
+extern const char voice2DVtable[] asm("_vt.7Voice2D");
 }
 
 // Constructor.
 extern "C" Voice2D* Voice2D__Construct(Voice2D* self, SfxPlayer* player, SoundDef* def)
 {
     Voice__Construct(self, player, def);
-    OFF(char*, self, 0x54) = kVoice2DVtable;
+    OFF(const char*, self, 0x54) = voice2DVtable;
     self->pan = 0.0f;
     return self;
 }

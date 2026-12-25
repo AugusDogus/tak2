@@ -1,4 +1,4 @@
-// The time curves of the sound system.
+// The values of the fade curves; t is the time since the start in seconds.
 #include "game/functions.h"
 #include "game/sound.h"
 

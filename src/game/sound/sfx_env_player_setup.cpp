@@ -8,7 +8,7 @@
 inline void* operator new(unsigned, void* p) { return p; }
 
 extern "C" {
-extern char lbl_80382290[];             // vtable of SfxEnvPlayer
+extern const char sfxEnvPlayerVtable[] asm("_vt.12SfxEnvPlayer");
 
 // Returns a double: the original converts the range back to float.
 static inline double RangeOf(const EnvSoundDef* def) { return def->range; }
@@ -17,7 +17,7 @@ static inline double RangeOf(const EnvSoundDef* def) { return def->range; }
 SfxEnvPlayer* SfxEnvPlayer__Construct(SfxEnvPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
 {
     Sfx3DPlayer__Construct(self, name, driver, group);
-    OFF(void*, self, 0x3C) = lbl_80382290;
+    OFF(const char*, self, 0x3C) = sfxEnvPlayerVtable;
     new (&self->mixer) AmbientMixer;
     new (&self->points) List<EnvSoundPoint>;
     self->zones = 0;

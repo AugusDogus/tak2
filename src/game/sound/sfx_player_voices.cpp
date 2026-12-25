@@ -39,7 +39,7 @@ int SfxPlayer__SetVoicePitch(SfxPlayer* self, VoiceHandle* handle, float pitch)
     return 1;
 }
 
-// Despite its name: sets the levels, 0 to 1, that go to the reverb and directly to the output.
+// Sets how much of the voice goes to the reverb and how much directly to the output, each 0 to 1.
 int SfxPlayer__SetVoiceVolumeAndPitch(SfxPlayer* self, VoiceHandle* handle, float reverb, float dry)
 {
     Voice* voice = SfxPlayer__GetVoice(self, handle);

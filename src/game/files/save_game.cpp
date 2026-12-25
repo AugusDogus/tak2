@@ -204,7 +204,7 @@ extern "C" void SaveGame__SerializePersistentData(SaveGame* self, int save)
         self->unpacked = Compress__UnpackBlock(self->data + self->record->packedOffset, self->unpacked);
         GetPersistentData(gGame)->SaveState(self->unpacked, 0);
     }
-    if (!save) CWorld__ResetVoiceOverCounts(gWorld, 0x300);
+    if (!save) CWorld__ResetVoiceOverCounts(gWorld, kVoiceOverScopeLoad);
     gMemoryCard->Free(self->unpacked);
     gRequestedLevel[0] = oldLevel;
     self->unpacked = oldUnpacked;

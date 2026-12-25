@@ -393,7 +393,7 @@ int CWorld__Load(CWorld* self) {
     CWorld__InitSound(self);
     Timer__GetMilliseconds();
     LoadIdleCallback();
-    CWorld__ResetVoiceOverCounts(self, 0x200);
+    CWorld__ResetVoiceOverCounts(self, kVoiceOverScopeLevel);
     LoadIdleCallback();
     LoadingScreen__LoadLevelArchive(&gGame->loadingScreen, CWorld__GetLevelDir(self));
     VariableContext__LoadWorldDbv(CWorld__GetLevelDir(self));

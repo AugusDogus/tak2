@@ -17,7 +17,7 @@ extern "C" int CWorld__InitSound(CWorld* self) {
     if (strcasecmp(name, "none")) sprintf(path, "%1.1s\\%s", name, name);
     Sfx__Init3D(path, 25, 16);
     Audio__CreateSoundGroupAlias(gSound, "EnvironmentalAI", Sfx__Get3DGroupName());
-    Audio__CreateSoundGroup3D(gSound, "Plants", 4, 3);
+    Audio__CreateSoundGroup3D(gSound, "Plants", 4, kReclaimQuietest);
     Sfx3DPlayer* plants = Audio__CreateSfx3DPlayer(gSound, "plants", "Plants");
     self->environmentSounds = (SfxEnvPlayer*)plants;
     Sfx3DPlayer__GetParams(plants)->range = 40.0f;
@@ -79,36 +79,11 @@ extern "C" void CWorld__StartMusic(CWorld* self, int restart) {
     if (strlen(music)) MusicStreamQueue__Queue(&gSound->music, music, 1, 4.0f, 0.0f);
 }
 
-// Flags of a voice-over. Without one it is VOICE_INTERRUPT.
-enum VoiceOverFlag {
-    VOICE_INTERRUPT = 0x1,              // stops the one that runs
-    VOICE_WAIT = 0x2,                   // comes after the ones that run or wait; the code does not test it
-    VOICE_IF_SILENT = 0x4,              // only if none runs or waits
-    VOICE_ONCE = 0x8,                   // the next six limit how often it is heard, see VoiceOverScope
-    VOICE_ONCE_PER_LEVEL = 0x10,
-    VOICE_ONCE_PER_LOAD = 0x20,
-    VOICE_THRICE = 0x40,
-    VOICE_THRICE_PER_LEVEL = 0x80,
-    VOICE_THRICE_PER_LOAD = 0x100,
-    VOICE_COUNTED = 0x1F8,
-    VOICE_YIELDS = 0x200,               // the next one without this flag stops it
-    VOICE_REVERB = 0x400,
-    VOICE_NO_DUCKING = 0x800            // the music stays loud
-};
-
-// The value of a persistent entry "voiceover" is the scope and, in the low byte, how often the line was played.
-enum VoiceOverScope {
-    VOICE_SCOPE_GAME = 0x100,           // never forgotten
-    VOICE_SCOPE_LEVEL = 0x200,          // the count starts again when a level loads
-    VOICE_SCOPE_LOAD = 0x300,           // and when a saved game is read
-    VOICE_SCOPE_MASK = 0xFF00
-};
-
 // How many voice-overs run or wait.
 static inline int NumVoiceOvers(CSoundMgr* sound) { return (sound->dialog.stream != 0) + sound->dialog.requests.count; }
 
 // Plays a voice-over line; returns 0 if the flags forbid it. Counts the line and lowers the music.
-// voiceOverLocked says that the last line had VOICE_YIELDS; a line that stops such a one ignores its own limit.
+// voiceOverLocked says that the last line had kVoiceOverYields; a line that stops such a one ignores its own limit.
 extern "C" int CWorld__PlayVoiceOver(CWorld* self, const char* name, unsigned flags) {
     int play = 1;
     int stop = 0;
@@ -116,51 +91,51 @@ extern "C" int CWorld__PlayVoiceOver(CWorld* self, const char* name, unsigned fl
     int value = 0;
     if (entry) value = entry->value;
     int count = value & 0xFF;
-    int scope = value & VOICE_SCOPE_MASK;
+    int scope = value & kVoiceOverScopeMask;
     int newScope = 0;
-    if (flags == 0) flags = VOICE_INTERRUPT;
-    if (self->voiceOverLocked && !(flags & VOICE_YIELDS)) {
+    if (flags == 0) flags = kVoiceOverInterrupt;
+    if (self->voiceOverLocked && !(flags & kVoiceOverYields)) {
         stop = 1;
-    } else if (flags & VOICE_ONCE) {
-        if (scope == VOICE_SCOPE_GAME && count > 0) play = 0;
-        newScope = VOICE_SCOPE_GAME;
-    } else if (flags & VOICE_ONCE_PER_LEVEL) {
-        if (scope <= VOICE_SCOPE_LEVEL && count > 0) play = 0;
-        newScope = VOICE_SCOPE_LEVEL;
-    } else if (flags & VOICE_ONCE_PER_LOAD) {
-        if (scope == VOICE_SCOPE_LOAD && count > 0) play = 0;
-        newScope = VOICE_SCOPE_LOAD;
-    } else if (flags & VOICE_THRICE) {
-        if (scope == VOICE_SCOPE_GAME && count > 2) play = 0;
-        newScope = VOICE_SCOPE_GAME;
-    } else if (flags & VOICE_THRICE_PER_LEVEL) {
-        if (scope <= VOICE_SCOPE_LEVEL && count > 2) play = 0;
-        newScope = VOICE_SCOPE_LEVEL;
-    } else if (flags & VOICE_THRICE_PER_LOAD) {
-        if (scope == VOICE_SCOPE_LOAD && count > 2) play = 0;
-        newScope = VOICE_SCOPE_LOAD;
+    } else if (flags & kVoiceOverOnce) {
+        if (scope == kVoiceOverScopeGame && count > 0) play = 0;
+        newScope = kVoiceOverScopeGame;
+    } else if (flags & kVoiceOverOncePerLevel) {
+        if (scope <= kVoiceOverScopeLevel && count > 0) play = 0;
+        newScope = kVoiceOverScopeLevel;
+    } else if (flags & kVoiceOverOncePerLoad) {
+        if (scope == kVoiceOverScopeLoad && count > 0) play = 0;
+        newScope = kVoiceOverScopeLoad;
+    } else if (flags & kVoiceOverThrice) {
+        if (scope == kVoiceOverScopeGame && count > 2) play = 0;
+        newScope = kVoiceOverScopeGame;
+    } else if (flags & kVoiceOverThricePerLevel) {
+        if (scope <= kVoiceOverScopeLevel && count > 2) play = 0;
+        newScope = kVoiceOverScopeLevel;
+    } else if (flags & kVoiceOverThricePerLoad) {
+        if (scope == kVoiceOverScopeLoad && count > 2) play = 0;
+        newScope = kVoiceOverScopeLoad;
     }
-    if (flags & VOICE_IF_SILENT) {
+    if (flags & kVoiceOverIfSilent) {
         if (NumVoiceOvers(gSound)) play = 0;
-    } else if (flags & VOICE_INTERRUPT) {
+    } else if (flags & kVoiceOverInterrupt) {
         stop = 1;
     }
     if (stop) StreamQueue__FadeOut(&gSound->dialog, 0.0f);
     if (play) {
         float reverb;
-        if (flags & VOICE_REVERB) reverb = 1.0f;
+        if (flags & kVoiceOverReverb) reverb = 1.0f;
         else reverb = 0.0f;
         DialogStreamQueue__Queue(&gSound->dialog, name, 0, 0.0f, reverb);
-        if (entry || (flags & VOICE_COUNTED)) {
+        if (entry || (flags & kVoiceOverCounted)) {
             count++;
             if (count > 0xFF) count = 0xFF;
             value = newScope | count;
             if (entry) entry->value = value;
             else PersistentData__SetValue(&gGame->persistentData, "voiceover", name, -1, value);
         }
-        if (flags & VOICE_YIELDS) self->voiceOverLocked = 1;
+        if (flags & kVoiceOverYields) self->voiceOverLocked = 1;
         else self->voiceOverLocked = 0;
-        if (!(flags & VOICE_NO_DUCKING)) CWorld__DuckVolume(self, 0.5f, 0.6f, 1, 0);
+        if (!(flags & kVoiceOverNoDucking)) CWorld__DuckVolume(self, 0.5f, 0.6f, 1, 0);
         return 1;
     }
     return 0;
@@ -170,7 +145,7 @@ extern "C" int CWorld__PlayVoiceOver(CWorld* self, const char* name, unsigned fl
 extern "C" void CWorld__ResetVoiceOverCounts(CWorld* self, int scope) {
     for (PersistentEntry* entry = (PersistentEntry*)PersistentData__FindFirst(&gGame->persistentData, "voiceover", "", -1, 0, MATCH_NAME); entry;
          entry = PersistentData__FindNext(&gGame->persistentData, "voiceover", "", -1, 0, MATCH_NAME, entry)) {
-        int value = entry->value & VOICE_SCOPE_MASK;
+        int value = entry->value & kVoiceOverScopeMask;
         if (value == scope) entry->value = value;
     }
     self->voiceOverLocked = 0;

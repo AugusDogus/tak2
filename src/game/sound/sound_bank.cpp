@@ -72,7 +72,7 @@ extern "C" float SoundDef__RandomPitch(SoundDef* def)
     return (r * (float)(hi - lo) + base) * 0.25f;
 }
 
-// Not a distance: how much the pan is reduced, 0 to 1.
+// How much the pan is reduced, 0 to 1.
 extern "C" float SoundDef__GetMinDistance(SoundDef* def)
 {
     return ClampN((float)def->panReduction * 0.01f, 0.0f, 1.0f);

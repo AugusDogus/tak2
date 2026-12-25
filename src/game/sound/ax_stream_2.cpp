@@ -1,31 +1,28 @@
-// AxStream, an ADPCM file that plays from two ARAM buffers while the disc refills them, and the sound bank of the GameCube driver.
+// AxStream, a .dsp file that plays from two ARAM buffers while the disc refills them, and SoundBankGcn, the bank of the GameCube driver.
 #include "game/functions.h"
+#include "game/files.h"
 #include "game/offset.h"
 #include "game/sound.h"
 
 const int kStreamAram = 0xF00000;       // ARAM address of the first buffer
 const int kBufferSize = 0x4000;
-const int kDiscError = 0x11;            // what DVD__MapStatusToFileError makes of a disc error
 
 extern "C" {
-extern const S32 lbl_804070D0;          // -904, silence in units of the mixer (0.1 dB)
-extern F32 lbl_80405790;                // 32000, output rate in Hz
-extern char lbl_80381FF0[];             // vtable of AxStream
-extern char lbl_80382048[];             // vtable of SoundBankGcn
-extern char lbl_803826B8[];             // vtable of Stream
+extern const char axStreamVtable[] asm("_vt.8AxStream");
+extern const char soundBankGcnVtable[] asm("_vt.12SoundBankGcn");
+extern const char streamVtable[] asm("_vt.6Stream");
 
 int DVDGetDriveStatus();
 int DVDConvertPathToEntrynum(const char* path);
 int DVDReadAsyncPrio(DvdFileInfo* file, void* dest, unsigned size, unsigned offset, void (*callback)(int result, DvdFileInfo* file), int priority);
 void DCFlushRange(void* start, unsigned size);
 void DCInvalidateRange(void* start, unsigned size);
-
 }
 
-// Volume 0..1 as input level of the mixer. Sound__VolumeToLogHundredths gives hundredths of a decibel, -10000 for silence.
+// Volume (0 to 1) in 0.1 dB, the unit of the MIX library.
 static inline int MixerInput(float volume) { return lbl_804070D0 * Sound__VolumeToLogHundredths(volume) / -10000; }
 
-int AxStream::Stop(int a)
+int AxStream::Stop(int unused)
 {
     if (voice) {
         playing = 0;
@@ -44,7 +41,7 @@ extern "C" void AxStream__StopVoice(AxStream* self)
 // A disc error halts the voice. It goes on when the disc is back and the interrupted reads are done.
 int AxStream::Update()
 {
-    int discError = DVD__MapStatusToFileError(DVDGetDriveStatus(), kDiscError);
+    int discError = DVD__MapStatusToFileError(DVDGetDriveStatus(), kFileFatal);
     if (discError) {
         if (!error && playing) {
             AxStream__StopVoice(this);
@@ -68,14 +65,16 @@ int AxStream::SetVolume(float volume)
     return 1;
 }
 
+// Constructor of the base class Stream.
 static inline void ConstructBase(AxStream* self, const char* name)
 {
-    OFF(void*, self, 0x28) = lbl_803826B8;
-    strncpy(self->name, name, 0x1F);
-    self->name[0x1F] = 0;
+    OFF(const char*, self, 0x28) = streamVtable;
+    strncpy(self->name, name, sizeof(self->name) - 1);
+    self->name[sizeof(self->name) - 1] = 0;
     self->opened = 0;
 }
 
+// Opens the file for one of the buffers; 0 on failure.
 static inline int OpenBuffer(AxStream* self, int i)
 {
     int entry = self->entry;
@@ -111,7 +110,7 @@ static inline void Construct(AxStream* self, const char* name, const char* path)
     self->voice = 0;
     self->error = 0;
     self->readsPending = 0;
-    OFF(void*, self, 0x28) = lbl_80381FF0;
+    OFF(const char*, self, 0x28) = axStreamVtable;
     memset(&self->buffers[0], 0, sizeof(AxStreamBuffer));
     memset(&self->buffers[1], 0, sizeof(AxStreamBuffer));
 
@@ -127,6 +126,7 @@ static inline void Construct(AxStream* self, const char* name, const char* path)
     self->filePos = 0;
     self->fileEnd = self->buffers[0].file.length;
     AxStream__ReadChunk(&self->buffers[0], sizeof(DspAdpcmHeader));
+    // Silent in both auxiliary buses, in the middle and in front.
     MIXInitChannel(self->voice, 0, MixerInput(SoundDriver__GetMasterVolume()), -904, -904, 0x40, 0x7F, 0);
 
     // The voice loops over both buffers. Addresses count nibbles; the first two are the header of the ADPCM frame.
@@ -204,7 +204,7 @@ extern "C" void AxStream__UploadBuffer(AxStreamBuffer* buffer)
 
 static inline U32 ToFixed16(float x) { return (U32)(x * 65536.0f); }
 
-// A read from the disc is done. result is the number of bytes or a negative error.
+// A read from the disc is done. result is the number of bytes or a negative error, -1 for a fatal one.
 // The first read is the header: it sets up the decoder and starts the reads of both buffers.
 extern "C" void AxStream__OnReadComplete(int result, DvdFileInfo* file)
 {
@@ -212,7 +212,7 @@ extern "C" void AxStream__OnReadComplete(int result, DvdFileInfo* file)
     AxStream* stream = buffer->stream;
     buffer->reading = 0;
     if (result < 0) {
-        if (result == -1) stream->error = kDiscError;
+        if (result == -1) stream->error = kFileFatal;
         if (stream->playing) AxStream__StopVoice(stream);
         return;
     }
@@ -292,7 +292,7 @@ extern "C" void Path__ToForwardSlashes(const char* path, char* out)
 extern "C" SoundBankGcn* SoundBankGcn__Construct_80263E80(SoundBankGcn* self, SoundDriverGcn* driver)
 {
     SoundBank__Construct(self, driver);
-    OFF(void*, self, 0xC) = lbl_80382048;
+    OFF(const char*, self, 0xC) = soundBankGcnVtable;
     self->aramMark = driver->aramTop;
     return self;
 }

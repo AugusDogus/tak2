@@ -5762,7 +5762,7 @@ void AvatarVoice__BeginStream(AvatarVoice* self);
 void AvatarVoice__EndStream(AvatarVoice* self);
 int AvatarVoice__IsBusy(AvatarVoice* self, int priority, int stream);
 int AvatarVoice__Cancel(AvatarVoice* self, int priority);
-void* AvatarVoice__PlaySound(AvatarVoice* self, const char* name, CActor* actor, float volume, float reverb);
+int AvatarVoice__PlaySound(AvatarVoice* self, const char* name, CActor* actor, float volume, float reverb);
 int AvatarVoice__PlayStream(AvatarVoice* self, const char* name, float volume, float reverb);
 void fn_801CA374(char*, int);
 int EventListener__Construct(char*);
@@ -7377,9 +7377,9 @@ SoundDriver* SoundDriver__Create(int arg, const char* path);
 SoundDriverGcn* SoundDriver__Construct(SoundDriverGcn* self);
 void SoundDriver__Destroy_80261388(SoundDriverGcn* self, int flags);
 void SoundDriver__ReverbCallback(void* buffers, ReverbEffect* reverb);
-int SoundDriver__Initialize(SoundDriverGcn* self, int);
+int SoundDriver__Initialize(SoundDriverGcn* self, int unused);
 int SoundDriver__Shutdown_80261728(SoundDriverGcn* self);
-int SoundDriver__SetSampleRate(SoundDriverGcn* self, int rate, int);
+int SoundDriver__SetSampleRate(SoundDriverGcn* self, int rate, int unused);
 int SoundDriver__GetOutputMode_8026181C(SoundDriverGcn* self);
 #endif
 #ifndef OWNS_8026184C
@@ -7429,10 +7429,10 @@ void fn_80262DAC(int value);
 void DvdStream__Destroy(DvdStream* self, int flags);
 int DvdStream__Play(DvdStream* self);
 int DvdStream__GetPosition(DvdStream* self);
-int DvdStream__Stop(DvdStream* self, int a);
+int DvdStream__Stop(DvdStream* self, int unused);
 int DvdStream__Update(DvdStream* self);
 int fn_80263088(DvdStream* self);
-int DvdStream__SetVolume(DvdStream* self, float v);
+int DvdStream__SetVolume(DvdStream* self, float level);
 DvdStream* DvdStream__Construct_802630E8(DvdStream* self, const char* path, int looped);
 void DvdStream__PrepareCallback(int result, DvdFileInfo* file);
 void DvdStream__CommandCallback(int result, DvdCommandBlock* command);
@@ -7442,7 +7442,7 @@ int AxStream__Play(AxStream* self);
 int AxStream__GetPosition(AxStream* self);
 #endif
 #ifndef OWNS_80263438
-int AxStream__Stop(AxStream* self, int a);
+int AxStream__Stop(AxStream* self, int unused);
 void AxStream__StopVoice(AxStream* self);
 int AxStream__Update(AxStream* self);
 int AxStream__Stream_v05(AxStream* self);

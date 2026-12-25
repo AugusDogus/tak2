@@ -4,13 +4,8 @@
 #include "game/offset.h"
 
 extern "C" {
-extern char lbl_80382728[];                                 // vtable of SoundSampleData
-extern F32 lbl_80405790;                                    // output rate, 32000 Hz
-extern F32 lbl_8040579C;                                    // semitones added to every pitch
-extern F32 lbl_804057A0;                                    // scale of the pan, set by SoundDriver__SetOutputModeGain
-extern S32 lbl_804070A8;                                    // 0x10: format flag of samples whose channels the driver keeps
-extern S32 lbl_804070BC;                                    // 0x10007: default format flags
-extern S32 lbl_804070D0;                                    // -904: silence, in 0.1 dB
+extern const char soundSampleDataVtable[] asm("_vt.15SoundSampleData");
+extern S32 lbl_804070A8;                                    // 0x10, flag of a SampleFormat: the driver keeps the channels
 }
 
 extern "C" int SoundChannel__Start(SoundChannel* self, int highPriority)
@@ -66,8 +61,8 @@ extern "C" int SoundChannel__SetVolume(SoundChannel* self, float volume)
 {
     self->volume = volume;
     if (self->node->voice) {
-        int mix = lbl_804070D0 * Sound__VolumeToLogHundredths(volume * gMasterVolume) / -10000;
-        MIXSetInput(self->node->voice, mix);
+        int level = lbl_804070D0 * Sound__VolumeToLogHundredths(volume * gMasterVolume) / -10000;
+        MIXSetInput(self->node->voice, level);
     }
     return 1;
 }
@@ -181,7 +176,7 @@ extern "C" int SoundSample__ResumeChannels(SoundSample* sample)
 // SoundSampleData as its constructor sees it: the store of the vtable must be one to a member.
 struct SampleVtable {
     char members[0x50];
-    GP(char) vtable;
+    GP(const char) vtable;
 };
 
 // Nibble address of the driver's silent block, behind the header byte of its first ADPCM frame.
@@ -191,7 +186,7 @@ static inline U32 SilenceAddress(SoundSampleData* self) { return (self->ref->dri
 // aram: address of the sample data in bytes; the voice counts in nibbles.
 extern "C" SoundSampleData* SoundSampleData__Construct(SoundSampleData* self, SoundDriverRef* ref, const DspAdpcmHeader* header, U32 aram, const SampleFormat* format)
 {
-    ((SampleVtable*)self)->vtable = lbl_80382728;
+    ((SampleVtable*)self)->vtable = soundSampleDataVtable;
     self->ref = ref;
     self->format.Set(lbl_804070BC, 22050);
     self->format = *format;

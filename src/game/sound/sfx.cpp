@@ -64,7 +64,7 @@ void Sfx__SetSurfaceOcclusion(int surface, float volume, float pitch)
     SoundOcclusion__SetSurface(&lbl_803D4A50, surface, &effect);
 }
 
-// Gives the player the occlusion test, or takes it away, as lbl_8040569C says.
+// Gives the player the occlusion test if occlusion is on, otherwise takes it away.
 void Sfx__ApplyOcclusion(Sfx3DPlayer* player)
 {
     if (player) {
@@ -168,7 +168,7 @@ int Sfx__Play3DAtPos(const char* name, const Vec3f* pos, S32* handle)
     return Sound__Play3DWithSourceAndVolumePitch(name, pos, 1.0f, 0.0f, handle);
 }
 
-// Despite its name the sound does not follow *pos: the position is copied.
+// The position is copied: the sound does not follow *pos.
 int Sound__Play3DWithSourceAndVolumePitch(const char* name, const Vec3f* pos, float volume, float pitch, S32* handle)
 {
     Sound__ClearHandle(handle);
@@ -186,7 +186,7 @@ int Sound__Play3DWithSourceAndVolumePitch(const char* name, const Vec3f* pos, fl
     return 0;
 }
 
-// Does the handle still have a voice?
+// Whether the handle still has a voice.
 int Sound__IsHandlePlaying(S32 handle)
 {
     SfxPlayer* player = Sound__GetHandleVoice(handle);
@@ -212,7 +212,7 @@ int Sound__SetHandlePitch(S32 handle, float pitch)
     return 1;
 }
 
-// Despite its name: sets how much of a sound goes to the reverb and directly to the output, each 0 to 1.
+// Sets how much of a sound goes to the reverb and how much directly to the output, each 0 to 1. Returns 0 if the sound has ended.
 int Sound__SetHandleVolumeAndPitch(S32 handle, float reverb, float dry)
 {
     SfxPlayer* player = Sound__GetHandleVoice(handle);
@@ -241,7 +241,7 @@ void Sound__ReleaseHandle(S32* handle)
 
 SfxEnvPlayer* Sound__GetEnvPlayer() { return gSfxEnvGroup; }
 
-// The player (not the voice) that the sound of the handle belongs to, 0 if the sound has ended.
+// The player that the sound of the handle belongs to, 0 if the sound has ended.
 SfxPlayer* Sound__GetHandleVoice(S32 handle)
 {
     if (!handle) return 0;

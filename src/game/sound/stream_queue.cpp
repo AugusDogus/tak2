@@ -3,8 +3,7 @@
 #include "game/sound.h"
 
 extern "C" {
-extern S32 lbl_8040578C;                    // kStreamAx
-extern S32 lbl_804070BC;                    // SampleFormat::flags of a stream
+extern S32 lbl_8040578C;                    // kStreamAx, the kind of all speech
 }
 
 inline FadeCurve::~FadeCurve() {}

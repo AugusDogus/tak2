@@ -4,13 +4,14 @@
 #include "math/geom.h"
 
 inline void* operator new(unsigned, void* p) { return p; }
-// Retail inlines this destructor in the one of the manager.
+// The destructor of the manager contains this one.
 inline DialogStreamQueue::~DialogStreamQueue() {}
 
 // The word has no known meaning; the manager sets it in its pools.
 template <class T> static inline void SetPoolWord(NodePool<T>* pool, int value) { pool->unk_0C = value; }
 
 extern "C" {
+// Constructor.
 CSoundMgr* CSoundMgr__ctor(CSoundMgr* self) {
     new (&self->music) MusicStreamQueue;
     new (&self->dialog) DialogStreamQueue;

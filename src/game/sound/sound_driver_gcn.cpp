@@ -1,4 +1,4 @@
-// SoundDriverGcn, the sound hardware of the GameCube: creation, start and end, sample rate and output mode.
+// SoundDriverGcn, the sound hardware of the GameCube: creation, start and end, and sample rate. sound_driver_gcn_2.cpp has the rest.
 #include "game/functions.h"
 #include "game/sound.h"
 #include "game/offset.h"
@@ -6,8 +6,7 @@
 extern "C" {
 void DCStoreRange(void* start, int size);
 
-extern char lbl_80382740[];                 // vtable of SoundDriverGcn
-extern F32 lbl_80405790;                    // output rate in Hz
+extern const char soundDriverGcnVtable[] asm("_vt.14SoundDriverGcn");
 }
 
 // AXFX hook: allocates memory for the reverb.
@@ -54,7 +53,7 @@ template <class T> static inline void InitList(List<T>* list)
 extern "C" SoundDriverGcn* SoundDriver__Construct(SoundDriverGcn* self)
 {
     SoundDriver__ConstructBase(self);
-    OFF(void*, self, 0x60) = lbl_80382740;
+    OFF(const char*, self, 0x60) = soundDriverGcnVtable;
     InitList(&self->channels);
     InitList(&self->usedNodes);
     InitList(&self->freeNodes);
@@ -76,7 +75,7 @@ extern "C" void SoundDriver__ReverbCallback(void* buffers, ReverbEffect* reverb)
 }
 
 // Starts the audio libraries, takes the auxiliary RAM behind the virtual memory and clears its first 0x400 bytes.
-int SoundDriverGcn::Initialize(int)
+int SoundDriverGcn::Initialize(int unused)
 {
     lbl_80405794 = this;
     ARQInit();
@@ -129,7 +128,7 @@ int SoundDriverGcn::Shutdown()
 }
 
 // Takes 32000 or 48000 Hz.
-int SoundDriverGcn::SetSampleRate(int rate, int)
+int SoundDriverGcn::SetSampleRate(int rate, int unused)
 {
     switch (rate) {
     default:
@@ -149,7 +148,7 @@ int SoundDriverGcn::SetSampleRate(int rate, int)
     return 1;
 }
 
-// 1: stereo, as set in the console's menu.
+// 0: mono, 1: stereo, as set in the console's menu.
 int SoundDriverGcn::GetOutputMode()
 {
     if (!OSGetSoundMode()) return 0;

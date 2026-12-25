@@ -22,7 +22,7 @@ enum VoiceOverLineType {
 struct VoiceOverLineName { char text[kLineNameSize]; };
 
 extern "C" {
-extern S32 lbl_80405F88;            // random number stream
+extern S32 lbl_80405F88;            // state of the random numbers
 extern const S32 lbl_80390DF0[];    // kStepCount primes from 101 to 199
 }
 

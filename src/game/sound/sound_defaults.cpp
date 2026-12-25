@@ -18,6 +18,7 @@ extern VoiceReclaimRandom lbl_80405FF4;
 extern VoiceReclaimQuietest lbl_80405FF8;
 extern VoiceReclaimFarthest lbl_80405FFC;
 }
+
 inline void* operator new(unsigned, void* at) { return at; }
 
 // Static initialisation of the original file.

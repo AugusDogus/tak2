@@ -1,4 +1,4 @@
-// Streams that a hardware voice decodes from ARAM (.dsp files).
+// AxStream, a .dsp file that a hardware voice decodes from ARAM: its destructor, start and position. ax_stream_2.cpp has the rest.
 #include "game/functions.h"
 #include "game/sound.h"
 
