@@ -128,6 +128,9 @@ Inlining and copies
 - `new (p) T` tests `p` for null only if the placement `operator new` is declared `throw()`.
 - Converting a pointer to a second base (`RigidBodyInterface* i = body;`) adds a null test; a reference (`RigidBodyInterface& i = *body;`) does not.
 - `memcpy` is declared `(void*, const void*, ...)`: the original sets the varargs flag (`crclr`) before the call.
+- A top-level `asm` that switches to `.text` must end with `.previous`: the compiler does not notice the switch and would write the next constants into `.text`.
+- What the loop optimiser moves out of a loop depends on the number of instructions in the loop and on the distance between the first and the last use of a value, in which each inline
+  function that the value passes through counts (`CQueryXZ::SetTop`). Dead branches count too: `OctreeCell() : OctreeBranch(0)` gives other code than clearing the cell directly.
 
 Order and constants
 - A float constant in an inline function takes a number from the compiler's label counter, even if the function is never used. The numbers
