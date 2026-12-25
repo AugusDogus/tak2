@@ -34,10 +34,10 @@ public:
 
     NapalmBlobSettings* Settings() { return &values; }
 
-    virtual ~NapalmBlobVars();                                      // slot 0, 0x801843A4
-    virtual void HandleEvent(int id, void* data, CActor* sender);   // slot 1, 0x80184E10
-    virtual void Register();                                        // slot 2, 0x801843C4
-    virtual int GetDataSize();                                      // slot 3, 0x80184E14
+    // slot 0, 0x801843A4: the destructor of the compiler
+    virtual void HandleEvent(int id, void* data, CActor* sender) {} // slot 1, 0x80184E10
+    virtual void Register();                                        // slot 2, 0x801843C4, inline in effects/napalm.cpp
+    virtual int GetDataSize() { return sizeof(values); }            // slot 3, 0x80184E14
 };
 SIZE_CHECK(NapalmBlobVars, 0x40);
 

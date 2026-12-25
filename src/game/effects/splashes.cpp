@@ -10,9 +10,9 @@
 
 // The tables are indexed by the kind of the splash.
 extern "C" {
-extern GP(const char) kSplashModels[4];  // model and animation
-extern GP(const char) kDirtySplashModels[4];  // model in the dirty water of LEVEL_ST1D3
-extern GP(const char) kSplashEffects[4];  // particle effect
+GP(const char) kSplashModels[4] = { "SplashExplode", "SplashTak", "SplashSmall", "" };     // model and animation
+GP(const char) kDirtySplashModels[4] = { "DirtySplashExplode", "DirtySplashTak", "DirtySplashSmall", "" };     // model in the dirty water of LEVEL_ST1D3
+GP(const char) kSplashEffects[4] = { "SplashExpld", "SplashTak", "SplashSm", "LogDisturb" };     // particle effect
 extern Vec3f gSplashScales[4];           // scale of the model
 
 int FindActorType(const char* name) asm("ActorTypeIdFromName");             // without the second argument

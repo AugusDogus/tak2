@@ -318,13 +318,4 @@ struct ActorTypeInfo {
 };
 SIZE_CHECK(ActorTypeInfo, 0x14);
 
-enum { kNumActorTypeNames = 0x10D };
-
-extern "C" {
-extern ActorTypeInfo gActorTypes[];            // the type table
-extern GP(ActorTypeInfo) gActorTypesByName[];        // the same rows sorted by name
-extern S32 gNumSortedActorTypes;                        // number of sorted rows, 0 before the first search
-extern S32 gActorTypeSearchStep;                        // first step of the binary search
-}
-
 #endif

@@ -9,17 +9,20 @@
 #include "game/pool.h"
 #include "game/query.h"
 #include "game/sound.h"
+#include "game/tuning.h"
+#include "game/variables.h"
 #include "game/inline/helpers.h"
 
 enum { kMaxStuckBlobs = 90 };
 enum { kBlastToAll = EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST };
 
 extern "C" {
-extern ModelRef gNapalmModel;           // the model of a blob
-extern GP(Aabb) gNapalmModelBox;           // its box
-extern GP(Vec3f) gNapalmModelCenter;          // its center
-extern GP(char) kNapalmLandEffects[2];        // effect of a blob that lands, by kind
-extern GP(char) kNapalmTouchEffects[2];        // effect of a blob that is touched or absorbed, by kind
+ModelRef gNapalmModel = { 0, 0 };           // the model of a blob
+ModelRef gWaterBlobModel = { 0, 0 };        // not used
+GP(Aabb) gNapalmModelBox = 0;               // the box of gNapalmModel
+GP(Vec3f) gNapalmModelCenter = 0;           // its center
+extern GP(char) kNapalmLandEffects[2];      // effect of a blob that lands, by kind
+extern GP(char) kNapalmTouchEffects[2];     // effect of a blob that is touched or absorbed, by kind
 
 int SetVoicePosition(Sfx3DPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
 void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
@@ -31,6 +34,40 @@ int DestroySfxPlayer(CSoundMgr* sounds, SfxPlayer* player, int) asm("Audio__Dest
 
 __asm__(".set _._10NapalmBlob,NapalmBlob__dtor");
 
+#ifdef WHOLE_UNIT
+GP(char) kNapalmLandEffects[2] = { "NMHappyBallTrail", "NMHappyBallTrail" };
+GP(char) kNapalmTouchEffects[2] = { "NMHappyBallTrail", "NMHappyBallTrail" };
+
+static inline NapalmBlobSettings* FindSettings(const char* name, const char* extension)
+{
+    NapalmBlobVars* table = (NapalmBlobVars*)TuningTable__FindByName(gTuning, name, sizeof(NapalmBlobSettings));
+    if (!table) {
+        table = new NapalmBlobVars;
+        TuningTable__Load(table, name, extension);
+        TuningTableList__Add(gTuning, table);
+    }
+    return table->Settings();
+}
+
+// Makes a blob. Nothing calls this, so it is not in retail: its linker dropped it but kept the constants. The code is a guess.
+extern "C" void NapalmBlob__Dropped(NapalmBlob* self, NapalmManager* mgr, const Vec3f* pos, const Vec3f* vel, int kind)
+{
+    self->mgr = mgr;
+    self->kind = kind;
+    if (kind == kNapalmFuel) self->settings = FindSettings("napalmblob", "var");
+    else self->settings = FindSettings("waterblob", "var");
+    self->pos = *pos;
+    self->vel = *vel;
+    self->scale.Set(1.0f, 1.0f, 1.0f);
+    self->sizeSpeed = 0.0f;
+    self->fuse = 0.0f;
+    self->lifetime = 0.0f;
+    self->size = RandRange(&gRandomSeed, 0.8f, 1.2f);
+    self->pulseAngle = -1.0f;
+    self->flyTime = 2.5f;
+}
+#endif
+
 static inline GP(char)& SplashEffect(int kind) { return kNapalmTouchEffects[kind]; }
 // The sum goes through the accessors: written with the members, the loops of NapalmManager__MergeBlobs come out differently.
 static inline float Total(const Vec3f& v) { return X(v) + Y(v) + Z(v); }
@@ -40,6 +77,38 @@ static inline void NormalizeXyz(Vec3f& v)
     if (!IsZero(length, 1.0f)) v *= 1.0f / length;
 }
 static inline int Same_Napalm(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+
+// Directions to the 26 neighbours of a cube: the sides, the edges and the corners. Not used.
+#define DIAGONAL 0.70710677f
+static Vec3Data gNeighbourDirections[] = {
+    { 0.0f, -1.0f, 0.0f },
+    { 0.0f, 1.0f, 0.0f },
+    { 0.0f, 0.0f, 1.0f },
+    { 0.0f, 0.0f, -1.0f },
+    { 1.0f, 0.0f, 0.0f },
+    { -1.0f, 0.0f, 0.0f },
+    { 0.0f, DIAGONAL, DIAGONAL },
+    { 0.0f, DIAGONAL, -DIAGONAL },
+    { 0.0f, -DIAGONAL, DIAGONAL },
+    { 0.0f, -DIAGONAL, -DIAGONAL },
+    { DIAGONAL, 0.0f, DIAGONAL },
+    { DIAGONAL, 0.0f, -DIAGONAL },
+    { -DIAGONAL, 0.0f, DIAGONAL },
+    { -DIAGONAL, 0.0f, -DIAGONAL },
+    { DIAGONAL, DIAGONAL, 0.0f },
+    { DIAGONAL, -DIAGONAL, 0.0f },
+    { -DIAGONAL, DIAGONAL, 0.0f },
+    { -DIAGONAL, -DIAGONAL, 0.0f },
+    { DIAGONAL, DIAGONAL, DIAGONAL },
+    { DIAGONAL, DIAGONAL, -DIAGONAL },
+    { -DIAGONAL, DIAGONAL, DIAGONAL },
+    { -DIAGONAL, DIAGONAL, -DIAGONAL },
+    { DIAGONAL, -DIAGONAL, DIAGONAL },
+    { DIAGONAL, -DIAGONAL, -DIAGONAL },
+    { -DIAGONAL, -DIAGONAL, DIAGONAL },
+    { -DIAGONAL, -DIAGONAL, -DIAGONAL },
+};
+#undef DIAGONAL
 
 // Destructor of NapalmBlob.
 extern "C" void NapalmBlob__dtor(NapalmBlob* self, int flags)
@@ -199,6 +268,18 @@ extern "C" int NapalmBlob__UpdateFuse(NapalmBlob* self, float dt)
     }
     return 1;
 }
+
+#ifdef WHOLE_UNIT
+inline void NapalmBlobVars::Register() {
+    TuningTable__AddFloat(this, &values.fStickiness, "fStickiness", 0.49f, 0.0f, 1.0f, -1);
+    TuningTable__AddFloat(this, &values.fElasticity, "fElasticity", 0.0f, -1.0f, 1.0f, -1);
+    TuningTable__AddFloat(this, &values.fTimeConstant, "fTimeConstant", 0.5f, 0.0f, 1.0f, -1);
+    TuningTable__AddFloat(this, &values.fGravity, "fGravity", -9.8f, 0.0f, -19.6f, -1);
+    TuningTable__AddFloat(this, &values.fAlpha, "fAlpha", 1.0f, 0.0f, 1.0f, -1);
+    TuningTable__AddFloat(this, &values.fLifetime, "fLifetime", 40.0f, 0.0f, 100.0f, -1);
+    TuningTable__AddFloat(this, &values.fShrinkTime, "fShrinkTime", 2.0f, 0.0f, 10.0f, -1);
+}
+#endif
 
 NapalmManager::NapalmManager() : blobs(16, 16)
 {

@@ -13,11 +13,16 @@ struct EnvironmentObjectType {
 };
 SIZE_CHECK(EnvironmentObjectType, 0x8);
 
-enum { kNumEnvironmentObjectTypes = 7 };
-
-extern "C" {
-extern EnvironmentObjectType gEnvironmentObjectTypes[kNumEnvironmentObjectTypes];
-}
+static EnvironmentObjectType gEnvironmentObjectTypes[] = {
+    { "SoundEmitter", SoundEmitter__InitializeFromProperties },
+    { "SoundField", EnvLoad_SoundField },
+    { "StartPos", EnvLoad_StartPos },
+    { "Water", EnvLoad_Water },
+    { "GlobalWind", EnvLoad_GlobalWind },
+    { "WindGust", EnvLoad_WindGust },
+    { "VortexWind", VortexWind__InitializeFromProperties }
+};
+enum { kNumEnvironmentObjectTypes = sizeof(gEnvironmentObjectTypes) / sizeof(gEnvironmentObjectTypes[0]) };
 
 // A macro: as an inline function it changes the code of EnvLoad_GlobalWind.
 #define READ_FLOAT(key) Attr__ReadFloat(gAttrReader, key, "unsupported_key")

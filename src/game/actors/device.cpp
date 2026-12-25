@@ -21,6 +21,28 @@ extern S32 gRandomSeed;                // random seed
 
 }
 
+DeviceName kDeviceNames[] = {
+    { "shrine", DEVICE_SHRINE },
+    { "health_shrine", DEVICE_HEALTH_SHRINE },
+    { "warp_shrine", DEVICE_WARP_SHRINE },
+    { "animal_totem", DEVICE_ANIMAL_TOTEM },
+    { "alchemy_shrine", DEVICE_ALCHEMY_SHRINE },
+    { "choose_animal", DEVICE_CHOOSE_ANIMAL },
+    { "telescope", DEVICE_TELESCOPE },
+    { "", DEVICE_NONE }
+};
+
+DeviceType kDeviceTypes[] = {
+    { DEVICE_SHRINE, kDeviceHovers },
+    { DEVICE_HEALTH_SHRINE, 0 },
+    { DEVICE_WARP_SHRINE, 0 },
+    { DEVICE_ANIMAL_TOTEM, 0 },
+    { DEVICE_ALCHEMY_SHRINE, 0 },
+    { DEVICE_CHOOSE_ANIMAL, 0 },
+    { DEVICE_TELESCOPE, 0 },
+    { DEVICE_NONE, 0 }
+};
+
 CDevice::CDevice() : CFloater(*kClass_Device)
 {
     deviceType = 0;

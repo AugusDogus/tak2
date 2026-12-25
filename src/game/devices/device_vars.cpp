@@ -68,17 +68,19 @@ CActor* CCatapult::GetActor() {}
 void CCatapult::Catapult_v49() {}
 
 // The destructors of the tables were made by the compiler and only pass on to the base.
+#ifndef WHOLE_UNIT      // there the compiler writes them for game/effects/napalm.cpp
 extern "C" void NapalmBlobVars__dtor(NapalmBlobVars* self, int flags) { TuningTable_dtor(self, flags); }
 
-void NapalmBlobVars::Register() {
-    BindFloat(this, &values.fStickiness, "fStickiness", 0.49f, 0.0f, 1.0f, -1);
-    BindFloat(this, &values.fElasticity, "fElasticity", 0.0f, -1.0f, 1.0f, -1);
-    BindFloat(this, &values.fTimeConstant, "fTimeConstant", 0.5f, 0.0f, 1.0f, -1);
-    BindFloat(this, &values.fGravity, "fGravity", -9.8f, 0.0f, -19.6f, -1);
-    BindFloat(this, &values.fAlpha, "fAlpha", 1.0f, 0.0f, 1.0f, -1);
-    BindFloat(this, &values.fLifetime, "fLifetime", 40.0f, 0.0f, 100.0f, -1);
-    BindFloat(this, &values.fShrinkTime, "fShrinkTime", 2.0f, 0.0f, 10.0f, -1);
+extern "C" void NapalmBlobVars__Register(NapalmBlobVars* self) {
+    BindFloat(self, &self->values.fStickiness, "fStickiness", 0.49f, 0.0f, 1.0f, -1);
+    BindFloat(self, &self->values.fElasticity, "fElasticity", 0.0f, -1.0f, 1.0f, -1);
+    BindFloat(self, &self->values.fTimeConstant, "fTimeConstant", 0.5f, 0.0f, 1.0f, -1);
+    BindFloat(self, &self->values.fGravity, "fGravity", -9.8f, 0.0f, -19.6f, -1);
+    BindFloat(self, &self->values.fAlpha, "fAlpha", 1.0f, 0.0f, 1.0f, -1);
+    BindFloat(self, &self->values.fLifetime, "fLifetime", 40.0f, 0.0f, 100.0f, -1);
+    BindFloat(self, &self->values.fShrinkTime, "fShrinkTime", 2.0f, 0.0f, 10.0f, -1);
 }
+#endif
 
 int CRiverRunWoody::GetSaveSize() { return sizeof(onRiver); }
 
@@ -192,8 +194,8 @@ extern "C" void TrampolineTargetVars__HandleEvent(TrampolineTargetVars* self, in
 extern "C" int TrampolineTargetVars__GetDataSize(TrampolineTargetVars* self) { return sizeof(self->values); }
 
 extern "C" int TrampolineVars__GetDataSize(TrampolineVars* self) { return sizeof(self->values); }
+
+extern "C" void NapalmBlobVars__HandleEvent(NapalmBlobVars* self, int id, void* data, CActor* sender) {}
+
+extern "C" int NapalmBlobVars__GetDataSize(NapalmBlobVars* self) { return sizeof(self->values); }
 #endif
-
-void NapalmBlobVars::HandleEvent(int id, void* data, CActor* sender) {}
-
-int NapalmBlobVars::GetDataSize() { return sizeof(values); }

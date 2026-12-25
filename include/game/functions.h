@@ -2347,7 +2347,7 @@ char* CDevice__GetTypeName();
 int CDevice__GetOwnSaveSize(CDevice*);
 int CDevice__GetSaveSize(void*);
 void CDevice__SaveState(char*, char*, int);
-ActorTypeInfo* FindActorTypeInfo(const char* name);
+const ActorTypeInfo* FindActorTypeInfo(const char* name);
 int ActorTypeIdFromName(const char* name);
 const char* ActorTypeNameFromId(int type);
 Flags ActorTypeCategoryFromName(const char* name);
