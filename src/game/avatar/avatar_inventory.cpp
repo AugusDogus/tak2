@@ -49,7 +49,6 @@ struct AvatarInventorySave {
 SIZE_CHECK(AvatarInventorySave, 0x1C0);
 
 extern "C" {
-extern char AvatarInventory__vtable[] asm("_vt.15AvatarInventory");
 
 int PlaySoundOn(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");   // volume and pitch are not passed
 int PlaySoundAt(const char* name, const Vec3f* pos, int, int) asm("Sound__Play3D");
@@ -183,13 +182,9 @@ AvatarInventory::AvatarInventory()
     AvatarInventory__Reset(this);
 }
 
+AvatarInventory::~AvatarInventory() {}
+
 extern "C" {
-// Destructor.
-void AvatarInventory__dtor(AvatarInventory* self, int flags)
-{
-    OFF(char*, self, 0x220) = AvatarInventory__vtable;
-    if (flags & 1) operator delete(self);
-}
 
 // Does the avatar use its juju powers? That takes the shift button, input 10 or mana mania.
 int AvatarInventory__WantsPower(AvatarInventory* self)

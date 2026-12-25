@@ -129,7 +129,8 @@ struct AvatarInventory {
 #endif
     // vtable pointer at 0x220
 
-    AvatarInventory();                                  // 0x8011A688, the destructor AvatarInventory__dtor is not virtual
+    AvatarInventory();                                  // 0x8011A688
+    ~AvatarInventory();                                 // 0x8011A6FC, not virtual
     virtual int GetSaveSize();                                              // slot 0, 0x8011C6E4
     virtual void Save(void* data, int save);                                // slot 1, 0x8011C704
 

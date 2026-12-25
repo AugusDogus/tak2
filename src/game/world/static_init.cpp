@@ -13,13 +13,14 @@
 #include "game/inline/placement_new.h"
 
 class CRiverRunWoody;
+class CSuspensionBridge;
 struct EnemyGroup;
 
 extern "C" {
 extern ControllerMap gControllerMaps[4];                   // per controller
 extern AvatarInventory gAvatarInventories[2];                 // per player
 extern Vec3f gSplashScales[4];                           // scale of the splash models
-extern Array<GP(void)> lbl_803C605C;                    // not used elsewhere
+extern Array<GP(CSuspensionBridge)> gSuspensionBridges;    // not used elsewhere
 extern Array<GP(EnemyGroup)> gEnemyGroups;              // all groups
 extern Array<GP(CRiverRunWoody)> gRiverRunWoodies;          // all Woodies on the river
 extern Vec3f gZiplineHandOffset;                              // the hands on a zipline from the position of the avatar
@@ -200,7 +201,7 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
             scale++;
             new (scale) Vec3f(1.0f, 1.0f, 1.0f);
         }
-        new (&lbl_803C605C) Array<GP(void)>(8);
+        new (&gSuspensionBridges) Array<GP(CSuspensionBridge)>(8);
         new (&gEnemyGroups) Array<GP(EnemyGroup)>(32, 8);
         new (&gRiverRunWoodies) Array<GP(CRiverRunWoody)>(8);
         {
@@ -217,7 +218,7 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
     } else {
         gRiverRunWoodies.~Array();
         gEnemyGroups.~Array();
-        lbl_803C605C.~Array();
+        gSuspensionBridges.~Array();
         if (gAvatarInventories != 0) {
             AvatarInventory* p = gAvatarInventories + 2;
             while (p != gAvatarInventories) AvatarInventory__dtor(--p, 0);

@@ -10342,6 +10342,7 @@ address	name	origin	evidence
 803C5E8C	kClass_Enemy	descriptive	
 803C5E9C	kClass_PowerCannon	descriptive	define in entity.h
 803C5EAC	gSplashScales	descriptive	scale of the splash models
+803C605C	gSuspensionBridges	descriptive	Array that no code uses; that it is for the bridges is a guess from its place
 803C6074	gBridgeLoadOffset	descriptive	offset of the load from the middle line of the bridge
 803C6080	gEnemyGroups	descriptive	Array of pointers to all enemy groups
 803C6098	gRiverRunWoodies	descriptive	all Woodies on the river

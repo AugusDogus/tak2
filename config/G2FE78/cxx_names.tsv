@@ -2858,6 +2858,7 @@ _._14UiByteAnimator	UiByteAnimator__dtor
 _._14UiUIntAnimator	UiUIntAnimator__dtor
 _._14WeaponRegistry	WeaponRegistry__dtor
 _._15AlchemyCardMenu	AlchemyCardMenu__dtor
+_._15AvatarInventory	AvatarInventory__dtor
 _._15AvatarRoamSheep	AvatarRoamSheep__dtor
 _._15AvatarRopeState	AvatarRopeState__dtor
 _._15CinematicCamera	CinematicCamera__dtor

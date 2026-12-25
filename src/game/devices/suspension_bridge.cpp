@@ -40,6 +40,7 @@ F32 kBridgeStretch[10] = { 0.4f, 0.6f, 0.8f, 1.0f, 1.2f, 1.5f, 1.75f, 2.0f, 1.25
 F32 kBridgeRailBend[2][2] = { { 0.75f, -0.75f }, { 0.5f, -0.5f } };     // sideways bend of the rails, by model and rail
 F32 gBridgeCurveTables[2][20];              // curve parameters at equal distances, for two curves
 #ifdef WHOLE_UNIT
+Array<GP(CSuspensionBridge)> gSuspensionBridges(8);      // no code uses it; that it is for the bridges is a guess from its place
 Vec3f gBridgeLoadOffset;                    // offset of the load from the middle line of the bridge
 #else
 extern "C" Vec3f gBridgeLoadOffset;

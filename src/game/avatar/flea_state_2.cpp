@@ -75,9 +75,13 @@ enum {
 const float kFleaSpeed = 5.0f;
 
 extern "C" {
-extern Vec3f kFleaAimEye;        // (-0.35, 0.7, 0): the eye while aiming, in the space of the avatar
-extern Vec3f kFleaStart;        // (-0.35, 0.7, 0.25): where the flea starts, in the space of the avatar
-extern Vec3f kFleaScale;              // (0.2, 0.2, 0.2): scale of the flea
+#ifdef WHOLE_UNIT
+Vec3f kFleaAimEye(-0.35f, 0.7f, 0.0f);  // the eye while aiming, in the space of the avatar
+Vec3f kFleaStart(-0.35f, 0.7f, 0.25f);  // where the flea starts, in the space of the avatar
+Vec3f kFleaScale(0.2f, 0.2f, 0.2f);     // scale of the flea
+#else
+extern Vec3f kFleaAimEye, kFleaStart, kFleaScale;
+#endif
 extern Vec3f kZeroVector;              // (0, 0, 0)
 extern Vec3f kUpVector;              // (0, 1, 0)
 extern F32 gFlickFadeTime;                // 5: seconds in which a flick of the stick fades out
