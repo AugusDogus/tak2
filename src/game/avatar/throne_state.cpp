@@ -28,7 +28,7 @@ enum {
 static inline CNutcracker* Throne(AvatarThroneState* self) { return (CNutcracker*)(CActor*)self->mode->mount; }
 
 AvatarThroneState::AvatarThroneState(CAvatar* avatar, AvatarModeMount* mode)
-    : AvatarMountState(avatar, mode), on_114(this, &AvatarThroneState::On_8017AFB4)
+    : AvatarMountState(avatar, mode), onGetOff(this, &AvatarThroneState::GetOff)
 {
 }
 
@@ -39,7 +39,7 @@ void AvatarThroneState::Init()
     unk_F8.Init(this, &AvatarThroneState::ComputeUnkF8);
     avatar->unk_400 = &unk_F8;
     avatar->unk_400->Set(&unk_F4);
-    inputs.handlers[INPUT_B][INPUT_PRESSED] = &on_114;
+    inputs.handlers[INPUT_B][INPUT_PRESSED] = &onGetOff;
 }
 
 // Every frame: the stick of the rider sets the two layers of the animation, and the avatar takes over the place and the
@@ -103,42 +103,42 @@ void AvatarThroneState::Step(F32 dt)
         } else {
             avatar->yaw = Rad(Throne(this)->startHeading);
         }
-        if (Throne(this)->resetting) AvatarThroneState__GetOff(this);
+        if (Throne(this)->resetting) GetOff();
     }
     AvatarModeMount__Step(mode, dt);
 }
 
 // Gets off, also with the B button. If throwsRider is set the throne throws the avatar off to the side, 7 units per second and against
 // the direction of travel; otherwise the avatar keeps the velocity of the throne.
-extern "C" void AvatarThroneState__GetOff(AvatarThroneState* self)
+void AvatarThroneState::GetOff()
 {
-    if (Throne(self)->throwsRider) CAvatar__StartAnimation(self->avatar, 0x2D00, 1, 1, 0, 1);
-    else CAvatar__StartAnimation(self->avatar, 0x300, 1, 1, 0, 1);
-    CNutcracker__EndRide(Throne(self));
-    if (Throne(self)->throwsRider) {
+    if (Throne(this)->throwsRider) CAvatar__StartAnimation(avatar, 0x2D00, 1, 1, 0, 1);
+    else CAvatar__StartAnimation(avatar, 0x300, 1, 1, 0, 1);
+    CNutcracker__EndRide(Throne(this));
+    if (Throne(this)->throwsRider) {
         Vec3f side;
-        side = self->avatar->rot.Right();
-        float along = Dot(side, Unit(Throne(self)->vel));
+        side = avatar->rot.Right();
+        float along = Dot(side, Unit(Throne(this)->vel));
         if (along < 0.0f) side *= -1.0f;
         SetY(side, 0.0f);
         side *= 7.0f;
-        self->avatar->vel = Throne(self)->vel * -0.7f + side;
-        AddY(self->avatar->vel, 2.0f);
-        AddY(self->avatar->pos, 0.5f);
+        avatar->vel = Throne(this)->vel * -0.7f + side;
+        AddY(avatar->vel, 2.0f);
+        AddY(avatar->pos, 0.5f);
     } else {
-        self->avatar->vel = Throne(self)->vel;
-        AddY(self->avatar->vel, 2.0f);
-        AddY(self->avatar->pos, 0.5f);
+        avatar->vel = Throne(this)->vel;
+        AddY(avatar->vel, 2.0f);
+        AddY(avatar->pos, 0.5f);
     }
-    AvatarModeMount__SetMount(self->mode, 0);
-    CProtagonist__AttachTo(self->avatar, 0);
+    AvatarModeMount__SetMount(mode, 0);
+    CProtagonist__AttachTo(avatar, 0);
 }
 
 // What the avatar does not collide with: its throne.
 ActorInterface* AvatarThroneState::GetIgnoredInterface() { return CAvatar__GetMount(mode); }
 
 // The method of unk_F8: the value stays as it was set.
-extern "C" void AvatarThroneState__ComputeUnkF8(AvatarThroneState* self) { self->unk_F8.valid = 1; }
+void AvatarThroneState::ComputeUnkF8() { unk_F8.valid = 1; }
 
 void AvatarThroneState::HandleEvent(int id, void* data, CActor* sender)
 {
@@ -146,6 +146,6 @@ void AvatarThroneState::HandleEvent(int id, void* data, CActor* sender)
         LazyValueBase* control = avatar->control;
         S32 on = 0;
         control->Set(&on);
-        AvatarThroneState__GetOff(this);
+        GetOff();
     }
 }

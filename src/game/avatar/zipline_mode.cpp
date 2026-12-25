@@ -271,16 +271,16 @@ int AvatarModeZipline::Save(void* data, int save)
 AvatarZiplineState::AvatarZiplineState(CAvatar* avatar, AvatarModeZipline* mode)
     : AvatarState(avatar),
       mode(mode),
-      on_F4(this, &AvatarZiplineState::On_80154BA0),
-      on_104(this, &AvatarZiplineState::On_80154BCC)
+      onLetGo(this, &AvatarZiplineState::OnLetGo),
+      onStick(this, &AvatarZiplineState::OnStick)
 {
 }
 
 void AvatarZiplineState::Init()
 {
     AvatarInputMap& map = inputs;
-    map.handlers[INPUT_A][INPUT_PRESSED] = &on_F4;
-    map.stick = &on_104;
+    map.handlers[INPUT_A][INPUT_PRESSED] = &onLetGo;
+    map.stick = &onStick;
 }
 
 void AvatarZiplineState::Begin()
@@ -342,19 +342,17 @@ void AvatarZiplineState::Touch(CActor* other, Contact* contact)
     }
 }
 
-extern "C" {
 // The A button: lets go of the rope, but not in the first half second.
-void AvatarZiplineState__OnLetGo(AvatarZiplineState* self)
+void AvatarZiplineState::OnLetGo()
 {
-    if (gTime.prevTime >= self->startTime + 0.5f) self->letGo = 1;
+    if (gTime.prevTime >= startTime + 0.5f) letGo = 1;
 }
 
 // The stick: x swings the rope, y moves the avatar along a level rope.
-void AvatarZiplineState__OnStick(AvatarZiplineState* self, float x, float y)
+void AvatarZiplineState::OnStick(float x, float y)
 {
-    if (self->mode->flags & ZIPLINE_FORWARD) x = -x;
-    CZipline* zipline = self->mode->zipline;
+    if (mode->flags & ZIPLINE_FORWARD) x = -x;
+    CZipline* zipline = mode->zipline;
     if (zipline) ZiplineChain__Push(&zipline->chain, x);
-    self->mode->speed = y;
-}
+    mode->speed = y;
 }

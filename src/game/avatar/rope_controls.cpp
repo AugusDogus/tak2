@@ -30,23 +30,22 @@ ActorInterface* AvatarRopeState::GetIgnoredInterface()
     return rope->collision;
 }
 
-extern "C" {
 // The A button: jumps off. AvatarRopeState::BeginStep starts the animation for it; there is no climbing from now on.
-void AvatarRopeState__JumpOff(AvatarRopeState* self) { self->jumpingOff = 1; }
+void AvatarRopeState::JumpOff() { jumpingOff = 1; }
 
 // The X button: stops climbing and starts to swing, on a rope that allows it.
-void AvatarRopeState__StartSwing(AvatarRopeState* self)
+void AvatarRopeState::StartSwing()
 {
-    CRope* rope = self->mode->rope;
-    if (rope && rope->pump) self->swinging = 1;
+    CRope* rope = mode->rope;
+    if (rope && rope->pump) swinging = 1;
 }
 
 // The B button.
-int AvatarRopeState__OnButtonB(AvatarRopeState* self) { return CAvatar__StartAnimation(self->avatar, ANIM_ROPE_B, 1, 0, 0, 1); }
+void AvatarRopeState::OnButtonB() { CAvatar__StartAnimation(avatar, ANIM_ROPE_B, 1, 0, 0, 1); }
 
 // Handlers that AvatarRopeState::Init does not install.
-void fn_80145DFC(AvatarRopeState* self) {}
-void fn_80145E00(AvatarRopeState* self) {}
+void AvatarRopeState::UnusedHandlerA() {}
+void AvatarRopeState::UnusedHandlerB() {}
 
 // Swings the rope: a force on the node that the avatar holds, along its heading and in the direction in which the node
 // already moves. It gets weaker as the rope swings out and ends at 25 degrees from the vertical. The part of the swing to
@@ -100,39 +99,38 @@ static inline void StopClimbing(AvatarRopeState* self)
 
 // Stick handler: x turns the avatar around the rope, y climbs, each beyond a dead zone of 0.2. Climbing is three times as
 // fast in the vine level. A slippery rope has its own rates, and the avatar always slips down on it.
-void AvatarRopeState__Climb(AvatarRopeState* self, float x, float y)
+void AvatarRopeState::Climb(float x, float y)
 {
-    if (x < -0.2f || !(x <= 0.2f)) self->mode->headingRate = -x * self->mode->RopeMaxHeadingRate;
-    else self->mode->headingRate = 0.0f;
-    if (!self->jumpingOff && !self->swinging) {
+    if (x < -0.2f || !(x <= 0.2f)) mode->headingRate = -x * mode->RopeMaxHeadingRate;
+    else mode->headingRate = 0.0f;
+    if (!jumpingOff && !swinging) {
         if (!(y <= 0.2f)) {
-            if (self->gear != ROPE_GEAR_UP && self->sound) SfxLoop__Stop(&self->sound);
-            self->gear = ROPE_GEAR_UP;
-            if (self->mode->rope->slippery)
-                self->mode->speed = ((y - 0.2f) * self->mode->RopeSlipperyMaxAscentRate -
-                                     (1.0f - y) * self->mode->RopeSlipperySlipRate) * 1.25f;
+            if (gear != ROPE_GEAR_UP && sound) SfxLoop__Stop(&sound);
+            gear = ROPE_GEAR_UP;
+            if (mode->rope->slippery)
+                mode->speed = ((y - 0.2f) * mode->RopeSlipperyMaxAscentRate -
+                                     (1.0f - y) * mode->RopeSlipperySlipRate) * 1.25f;
             else if (gWorld->setup->level == LEVEL_D_VINE) {
                 float fast = (y - 0.2f) * 3.0f;
-                self->mode->speed = self->mode->RopeMaxAscentRate * fast * 1.25f;
+                mode->speed = mode->RopeMaxAscentRate * fast * 1.25f;
             } else
-                self->mode->speed = self->mode->RopeMaxAscentRate * (y - 0.2f) * 1.25f;
+                mode->speed = mode->RopeMaxAscentRate * (y - 0.2f) * 1.25f;
         } else if (!(y >= -0.2f)) {
-            if (self->gear != ROPE_GEAR_DOWN && !self->sound)
-                Sfx__Play3D("slippery_rope", self->avatar, 1.0f, 0.0f, &self->sound);
-            self->gear = ROPE_GEAR_DOWN;
-            if (self->mode->rope->slippery)
-                self->mode->speed = ((y + 0.2f) * self->mode->RopeSlipperyMaxDescentRate -
-                                     (y + 1.0f) * self->mode->RopeSlipperySlipRate) * 1.25f;
+            if (gear != ROPE_GEAR_DOWN && !sound)
+                Sfx__Play3D("slippery_rope", avatar, 1.0f, 0.0f, &sound);
+            gear = ROPE_GEAR_DOWN;
+            if (mode->rope->slippery)
+                mode->speed = ((y + 0.2f) * mode->RopeSlipperyMaxDescentRate -
+                                     (y + 1.0f) * mode->RopeSlipperySlipRate) * 1.25f;
             else
-                self->mode->speed = self->mode->RopeMaxDescentRate * (y + 0.2f) * 1.25f;
+                mode->speed = mode->RopeMaxDescentRate * (y + 0.2f) * 1.25f;
         } else {
-            StopClimbing(self);
+            StopClimbing(this);
         }
     } else {
-        StopClimbing(self);
+        StopClimbing(this);
     }
 }
 
 // Stops the sound of climbing down.
 void AvatarRopeState__StopSound(AvatarRopeState* self) { if (self->sound) SfxLoop__Stop(&self->sound); }
-}

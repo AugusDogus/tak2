@@ -7,66 +7,64 @@
 #include "game/inline/avatar_helpers.h"
 
 
-extern "C" {
 // Event at the end of a stroke: another one if the A button was pressed again in the last SwimStrokeWindow seconds (strokeWindow is
 // what remains of them), a kick if it is only held (swimHeld), else a glide.
-void CompleteStroke(AvatarSwimSubmerged* self, int thread)
+void AvatarSwimSubmerged::CompleteStroke(int thread)
 {
-    if (!self->swimHeld) {
-        AvatarSwimSubmerged__StartGlide(self);
-    } else if (!(self->strokeWindow > 0.0f)) {
-        AvatarSwimSubmerged__StartKick(self);
+    if (!swimHeld) {
+        StartGlide();
+    } else if (!(strokeWindow > 0.0f)) {
+        StartKick();
     } else {
-        CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_STROKE, thread);
-        self->command = SWIM_STROKE;
+        CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_STROKE, thread);
+        command = SWIM_STROKE;
     }
 }
 
 // Event in the middle of the dive: from here on it pushes the swimmer.
-void MidDive(AvatarSwimSubmerged* self)
+void AvatarSwimSubmerged::MidDive(int thread)
 {
-    self->divePush = 1.0f;
-    self->mode->buoyancy = 1;    // SWIM_DIVING, see swim_mode.cpp
+    divePush = 1.0f;
+    mode->buoyancy = 1;    // SWIM_DIVING, see swim_mode.cpp
 }
 
 // Event at the end of the dive: the body is left with the pitch of the dive, then the same as after a stroke.
-void CompleteDive(AvatarSwimSubmerged* self, int thread)
+void AvatarSwimSubmerged::CompleteDive(int thread)
 {
-    self->mode->diveStarted = 0;
-    AvatarModeSwim__SetPitch(self->mode, self->SwimDivePitch);
-    if (!self->swimHeld) {
-        AvatarSwimSubmerged__StartGlide(self);
-    } else if (!(self->strokeWindow > 0.0f)) {
-        AvatarSwimSubmerged__StartKick(self);
+    mode->diveStarted = 0;
+    AvatarModeSwim__SetPitch(mode, SwimDivePitch);
+    if (!swimHeld) {
+        StartGlide();
+    } else if (!(strokeWindow > 0.0f)) {
+        StartKick();
     } else {
-        CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_STROKE, thread);
-        self->command = SWIM_STROKE;
+        CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_STROKE, thread);
+        command = SWIM_STROKE;
     }
 }
 
 // Starts to kick. Releasing the button ends it.
-void AvatarSwimSubmerged__StartKick(AvatarSwimSubmerged* self)
+void AvatarSwimSubmerged::StartKick()
 {
     int held = 1;
-    self->command = SWIM_KICK;
-    AvatarInputMap* inputs = &self->inputs;
-    inputs->handlers[INPUT_A][INPUT_PRESSED] = &self->on_104;
-    inputs->handlers[INPUT_A][INPUT_RELEASED] = &self->on_154;
-    CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_KICK, 0);
-    self->swimHeld = held;
+    command = SWIM_KICK;
+    AvatarInputMap* inputs = &this->inputs;
+    inputs->handlers[INPUT_A][INPUT_PRESSED] = &onSwimPressed;
+    inputs->handlers[INPUT_A][INPUT_RELEASED] = &onStartGlide;
+    CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_KICK, 0);
+    swimHeld = held;
 }
 
 // Starts to glide. Pressing the button starts a stroke.
-void AvatarSwimSubmerged__StartGlide(AvatarSwimSubmerged* self)
+void AvatarSwimSubmerged::StartGlide()
 {
     int held = 0;
-    self->command = SWIM_GLIDE;
-    AvatarInputMap* inputs = &self->inputs;
-    inputs->handlers[INPUT_A][INPUT_PRESSED] = &self->on_124;
-    inputs->handlers[INPUT_A][INPUT_RELEASED] = &self->on_114;
-    CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_GLIDE, 0);
-    self->swimHeld = held;
-}
+    command = SWIM_GLIDE;
+    AvatarInputMap* inputs = &this->inputs;
+    inputs->handlers[INPUT_A][INPUT_PRESSED] = &onStartStroke;
+    inputs->handlers[INPUT_A][INPUT_RELEASED] = &onSwimReleased;
+    CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_GLIDE, 0);
+    swimHeld = held;
 }
 
 static inline void SetForward(Vec3f& v, float speed)
@@ -108,12 +106,12 @@ void AvatarSwimSubmerged::Step(F32 dt)
 }
 
 // The B button: with empty hands, picks up an object in front of the swimmer, within 1.5 units and 90 degrees to each side.
-extern "C" void AvatarSwimSubmerged__TryPickUp(AvatarSwimSubmerged* self)
+void AvatarSwimSubmerged::TryPickUp()
 {
-    CAvatar* avatar = self->avatar;
+    CAvatar* avatar = this->avatar;
     if (avatar->inventory->handItem) return;
     if (!CAvatar__FindTarget(avatar, kClass_Pickup, -1, &avatar->nearestPickup, 1.5f, Rad(90.0f), 0, 1.0f)) return;
-    avatar = self->avatar;
+    avatar = this->avatar;
     if (((CPickup*)(CActor*)avatar->nearestPickup)->info->flags & kPickupTakenByButton)
         AvatarInteractState__Start(&avatar->interactMode.state, INTERACT_PICK_UP);
 }

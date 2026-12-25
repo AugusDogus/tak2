@@ -191,8 +191,8 @@ class AvatarZiplineState : public AvatarState {
 public:
     GP(AvatarModeZipline) mode;         // 0x8
     AvatarInputMap inputs;              // 0xC
-    FunctorA<AvatarZiplineState> on_F4; // 0xF4
-    FunctorB<AvatarZiplineState> on_104; // 0x104
+    FunctorA<AvatarZiplineState> onLetGo; // 0xF4
+    FunctorB<AvatarZiplineState> onStick; // 0x104
     S32 letGo;                          // 0x114
     F32 startTime;                      // 0x118
 
@@ -205,8 +205,8 @@ public:
     virtual void Touch(CActor* other, Contact* contact);                    // slot 18, 0x801546D8
     virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x801546BC
 
-    void On_80154BA0() asm("AvatarZiplineState__OnLetGo");
-    void On_80154BCC(F32 x, F32 y) asm("AvatarZiplineState__OnStick");
+    void OnLetGo();
+    void OnStick(float x, float y);
 };
 SIZE_CHECK(AvatarZiplineState, 0x11C);
 
@@ -257,13 +257,13 @@ public:
     S32 swinging;                       // 0x8
     GP(AvatarModeRope) mode;            // 0xC
     AvatarInputMap inputs;              // 0x10
-    FunctorA<AvatarRopeState> on_F8;    // 0xF8
-    FunctorA<AvatarRopeState> on_108;   // 0x108
-    FunctorA<AvatarRopeState> on_118;   // 0x118
-    FunctorA<AvatarRopeState> on_128;   // 0x128
-    FunctorB<AvatarRopeState> on_138;   // 0x138
-    FunctorA<AvatarRopeState> on_148;   // 0x148
-    FunctorA<AvatarRopeState> on_158;   // 0x158
+    FunctorA<AvatarRopeState> onJumpOff;    // 0xF8
+    FunctorA<AvatarRopeState> onStartSwing;   // 0x108
+    FunctorA<AvatarRopeState> onStopReleased;   // 0x118
+    FunctorA<AvatarRopeState> onButtonB;   // 0x128
+    FunctorB<AvatarRopeState> onClimb;   // 0x138
+    FunctorA<AvatarRopeState> onUnusedHandlerA;   // 0x148
+    FunctorA<AvatarRopeState> onUnusedHandlerB;   // 0x158
     S32 jumpingOff;                     // 0x168
     S32 gear;                           // 0x16C
     S32 sound;                          // 0x170, loop
@@ -281,18 +281,18 @@ public:
     virtual void Touch(CActor* other, Contact* contact);                    // slot 18, 0x80145D70
     virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x80145D74
 
-    void On_80145D90() asm("AvatarRopeState__JumpOff");
-    void On_80145D9C() asm("AvatarRopeState__StartSwing");
-    void On_801825BC() asm("AvatarRopeState__StopReleased");
-    void On_80145DC4() asm("AvatarRopeState__OnButtonB");
-    void On_80146380(F32 x, F32 y) asm("AvatarRopeState__Climb");
-    void On_80145DFC() asm("fn_80145DFC");
-    void On_80145E00() asm("fn_80145E00");
+    void JumpOff();
+    void StartSwing();
+    void StopReleased();
+    void OnButtonB();
+    void Climb(float x, float y);
+    void UnusedHandlerA();
+    void UnusedHandlerB();
 };
 SIZE_CHECK(AvatarRopeState, 0x174);
 #ifdef UNIT_COPIES       // see game/unit.h
 // Input handler: the button that stops the avatar on the rope (AvatarRopeState__StartSwing) was released.
-extern "C" inline void AvatarRopeState__StopReleased(AvatarRopeState* self) { self->swinging = 0; }
+inline void AvatarRopeState::StopReleased() { swinging = 0; }
 #endif
 
 // Mode 6, on a rope (CRope).
@@ -465,7 +465,7 @@ class AvatarRoamState : public AvatarState {
 public:
     AvatarInputMap inputs;              // 0x8
     GP(AvatarModeRoam) mode;            // 0xF0
-    FunctorB<AvatarRoamState> on_F4;    // 0xF4, the stick
+    FunctorB<AvatarRoamState> onStick;    // 0xF4, the stick
     S32 moving;                         // 0x104, the stick is used
     F32 stickSpeed;                     // 0x108
     F32 unk_10C;
@@ -487,7 +487,7 @@ public:
     virtual void DebugDraw();                                         // slot 27, 0x8013DE38
     virtual const U32* GetGroundLayers();                               // slot 28, 0x80182620
 
-    void On_8013DE5C(F32 x, F32 y) asm("AvatarRoamState__OnStick");
+    void OnStick(float x, float y);
 };
 SIZE_CHECK(AvatarRoamState, 0x110);
 #ifdef UNIT_COPIES       // see game/unit.h
@@ -596,10 +596,10 @@ public:
     FunctorA<AvatarRoamStandard> onStartBolaThrow; // 0x1F0
     FunctorA<AvatarRoamStandard> onReleaseBolaMode2; // 0x200
     FunctorA<AvatarRoamStandard> onUseBlowgun; // 0x210
-    FunctorA<AvatarRoamStandard> on_220; // 0x220
-    FunctorA<AvatarRoamStandard> on_230; // 0x230
-    FunctorA<AvatarRoamStandard> on_240; // 0x240
-    FunctorA<AvatarRoamStandard> on_250; // 0x250
+    FunctorA<AvatarRoamStandard> onUnusedHandlerA; // 0x220
+    FunctorA<AvatarRoamStandard> onCheckMana; // 0x230
+    FunctorA<AvatarRoamStandard> onUnusedHandlerB; // 0x240
+    FunctorA<AvatarRoamStandard> onCheckItemMana; // 0x250
     FunctorA<AvatarRoamStandard> onSelectNextItem; // 0x260
     FunctorA<AvatarRoamStandard> onSelectPreviousItem; // 0x270
     FunctorA<AvatarRoamStandard> onThrowMagicSphere; // 0x280
@@ -637,43 +637,43 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x8012F9E8
     virtual int Save(void* data, int save);                                 // slot 26, 0x8012F9F0
 
-    void OnJump() asm("AvatarRoamStandard__OnJump");
-    void OnJumpAtMount() asm("AvatarRoamStandard__JumpAtMount");
-    void OnReleaseAirAttack() asm("AvatarRoamStandard__ReleaseAirAttack");
-    void OnSwing() asm("AvatarRoamStandard__Swing");
-    void OnPressThrow() asm("AvatarRoamStandard__PressThrow");
-    void OnPressAction() asm("AvatarRoamStandard__PressAction");
-    void OnAirAttack() asm("AvatarRoamStandard__AirAttack");
-    void OnHoldSwing() asm("AvatarRoamStandard__HoldSwing");
-    void OnReleaseThrow() asm("AvatarRoamStandard__ReleaseThrow");
-    void OnHoldThrow() asm("AvatarRoamStandard__HoldThrow");
-    void OnReleaseJujuThrow() asm("AvatarRoamStandard__ReleaseJujuThrow");
-    void OnBolaRelease() asm("AvatarRoamStandard__OnBolaRelease");
-    void OnBolaReleaseAlt() asm("AvatarRoamStandard__OnBolaReleaseAlt");
-    void OnStartBolaMode2() asm("AvatarRoamStandard__StartBolaMode2");
-    void OnStartBolaThrow() asm("AvatarRoamStandard__StartBolaThrow");
-    void OnReleaseBolaMode2() asm("AvatarRoamStandard__ReleaseBolaMode2");
-    void OnUseBlowgun() asm("AvatarRoamStandard__UseBlowgun");
-    void On_8012B7A4() asm("fn_8012B7A4");
-    void On_8012B6F4() asm("fn_8012B6F4");
-    void On_8012B7A0() asm("fn_8012B7A0");
-    void On_8012B63C() asm("fn_8012B63C");
-    void OnSelectNextItem() asm("AvatarRoamStandard__SelectNextItem");
-    void OnSelectPreviousItem() asm("AvatarRoamStandard__SelectPreviousItem");
-    void OnThrowMagicSphere() asm("AvatarRoamStandard__ThrowMagicSphere");
-    void OnToggleBolas() asm("AvatarRoamStandard__ToggleBolas");
-    void OnSendGo() asm("AvatarRoamStandard__SendGo");
-    void OnPressSpiritAttack() asm("AvatarRoamStandard__PressSpiritAttack");
-    void OnHoldSpiritAttack() asm("AvatarRoamStandard__HoldSpiritAttack");
-    void OnReleaseSpiritAttack() asm("AvatarRoamStandard__ReleaseSpiritAttack");
+    void OnJump();
+    void JumpAtMount();
+    void ReleaseAirAttack();
+    void Swing();
+    void PressThrow();
+    void PressAction();
+    void AirAttack();
+    void HoldSwing();
+    void ReleaseThrow();
+    void HoldThrow();
+    void ReleaseJujuThrow();
+    void OnBolaRelease();
+    void OnBolaReleaseAlt();
+    void StartBolaMode2();
+    void StartBolaThrow();
+    void ReleaseBolaMode2();
+    void UseBlowgun();
+    void UnusedHandlerA();
+    void CheckMana();
+    void UnusedHandlerB();
+    void CheckItemMana();
+    void SelectNextItem();
+    void SelectPreviousItem();
+    void ThrowMagicSphere();
+    void ToggleBolas();
+    void SendGo();
+    void PressSpiritAttack();
+    void HoldSpiritAttack();
+    void ReleaseSpiritAttack();
 };
 SIZE_CHECK(AvatarRoamStandard, 0x348);
 
 // Carrying a sheep. The scripts call MoveSheepToTarget, MoveSheepFromTarget, SheepIsOn and SheepIsOff.
 class AvatarRoamSheep : public AvatarRoamState {
 public:
-    FunctorA<AvatarRoamSheep> on_110;   // 0x110
-    FunctorA<AvatarRoamSheep> on_120;   // 0x120
+    FunctorA<AvatarRoamSheep> onPutDown;   // 0x110
+    FunctorA<AvatarRoamSheep> onBleat;   // 0x120
     S32 savedPushHint;                  // 0x130, CProtagonist::pushHint of the sheep
     U32 flags;                          // 0x134
     F32 savedCameraDistance;            // 0x138
@@ -692,8 +692,8 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x801425BC
     virtual int Save(void* data, int save);                                 // slot 26, 0x801425C4
 
-    void On_8014233C() asm("AvatarRoamSheep__OnPutDown");
-    void On_801423F0() asm("AvatarRoamSheep__OnBleat");
+    void OnPutDown();
+    void OnBleat();
 };
 SIZE_CHECK(AvatarRoamSheep, 0x140);
 #ifdef UNIT_COPIES       // see game/unit.h
@@ -836,8 +836,8 @@ OFFSET_CHECK(AvatarInteractState, mode, 0x11C);
 // Caught in a web.
 class AvatarRoamWeb : public AvatarRoamState {
 public:
-    FunctorA<AvatarRoamWeb> on_110;     // 0x110
-    FunctorA<AvatarRoamWeb> on_120;     // 0x120
+    FunctorA<AvatarRoamWeb> onButtonPressed;     // 0x110
+    FunctorA<AvatarRoamWeb> onButtonReleased;     // 0x120
     GP(CActor) web;                     // 0x130
     U32 flags;                          // 0x134
 
@@ -852,14 +852,14 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x801516A4
     virtual int Save(void* data, int save);                                 // slot 26, 0x801516AC
 
-    void On_8018277C() asm("AvatarRoamWeb__ButtonPressed");
-    void On_8018278C() asm("AvatarRoamWeb__ButtonReleased");
+    void ButtonPressed();
+    void ButtonReleased();
 };
 SIZE_CHECK(AvatarRoamWeb, 0x138);
 #ifdef UNIT_COPIES       // see game/unit.h
 // Input handlers: button 4 of the input map was pressed, or released. The highest flag says that it is down.
-extern "C" inline void AvatarRoamWeb__ButtonPressed(AvatarRoamWeb* self) { self->flags |= 0x80000000; }
-extern "C" inline void AvatarRoamWeb__ButtonReleased(AvatarRoamWeb* self) { self->flags &= ~0x80000000; }
+inline void AvatarRoamWeb::ButtonPressed() { flags |= 0x80000000; }
+inline void AvatarRoamWeb::ButtonReleased() { flags &= ~0x80000000; }
 #endif
 
 // Thrown by a trampoline or a catapult.
@@ -1061,18 +1061,18 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x80129B40
     virtual int Save(void* data, int save);                                 // slot 26, 0x80129B48
 
-    void WallSplatFreeze(int thread) asm("WallSplatFreeze");
-    void WallSplatRepel(int thread) asm("WallSplatRepel");
-    void BeginProneGetup(int thread) asm("BeginProneGetup");
-    void EndProneGetup(int thread) asm("EndProneGetup");
+    void WallSplatFreeze(int thread);
+    void WallSplatRepel(int thread);
+    void BeginProneGetup(int thread);
+    void EndProneGetup(int thread);
 };
 SIZE_CHECK(AvatarRoamWallSplat, 0x154);
 
 // Changing into another form.
 class AvatarRoamTransform : public AvatarRoamState {
 public:
-    FunctorB<AvatarRoamTransform> on_110; // 0x110
-    FunctorA<AvatarRoamTransform> on_120; // 0x120
+    FunctorB<AvatarRoamTransform> onStick; // 0x110
+    FunctorA<AvatarRoamTransform> onButton; // 0x120
     S32 step;                           // 0x130
     F32 time;                           // 0x134
 
@@ -1087,8 +1087,8 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x8013EA68
     virtual int Save(void* data, int save);                                 // slot 26, 0x8013EA70
 
-    void On_8013E82C(F32 x, F32 y) asm("AvatarRoamTransform__OnStick");
-    void On_8013E620() asm("AvatarRoamTransform__OnButton");
+    void OnStick(float x, float y);
+    void OnButton();
 };
 SIZE_CHECK(AvatarRoamTransform, 0x138);
 
@@ -1096,16 +1096,16 @@ SIZE_CHECK(AvatarRoamTransform, 0x138);
 class AvatarRoamSquirrel : public AvatarRoamState {
 public:
     AvatarItemUse animalForm;           // 0x110
-    FunctorB<AvatarRoamSquirrel> on_120; // 0x120
-    FunctorA<AvatarRoamSquirrel> on_130; // 0x130
-    FunctorA<AvatarRoamSquirrel> on_140; // 0x140
-    FunctorA<AvatarRoamSquirrel> on_150; // 0x150
-    FunctorA<AvatarRoamSquirrel> on_160; // 0x160
-    FunctorA<AvatarRoamSquirrel> on_170; // 0x170
-    FunctorA<AvatarRoamSquirrel> on_180; // 0x180
-    FunctorA<AvatarRoamSquirrel> on_190; // 0x190
-    FunctorA<AvatarRoamSquirrel> on_1A0; // 0x1A0
-    FunctorA<AvatarRoamSquirrel> on_1B0; // 0x1B0
+    FunctorB<AvatarRoamSquirrel> onStick; // 0x120
+    FunctorA<AvatarRoamSquirrel> onUnusedHandler; // 0x130
+    FunctorA<AvatarRoamSquirrel> onStartAttack; // 0x140
+    FunctorA<AvatarRoamSquirrel> onEndAttack; // 0x150
+    FunctorA<AvatarRoamSquirrel> onFlap; // 0x160
+    FunctorA<AvatarRoamSquirrel> onJumpReleased; // 0x170
+    FunctorA<AvatarRoamSquirrel> onJumpPressed; // 0x180
+    FunctorA<AvatarRoamSquirrel> onStartClimb; // 0x190
+    FunctorA<AvatarRoamSquirrel> onStartAcornThrow; // 0x1A0
+    FunctorA<AvatarRoamSquirrel> onEndAcornThrow; // 0x1B0
     LazyValue<AvatarRoamSquirrel, F32> glide; // 0x1C0, CAvatar::squirrelMeter
     F32 startTime;                      // 0x1D8
     F32 liftGoal;                       // 0x1DC, raised by each flap
@@ -1139,17 +1139,17 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x80161C00
     virtual int Save(void* data, int save);                                 // slot 26, 0x80161C08
 
-    void On_801618D0(F32 x, F32 y) asm("AvatarRoamSquirrel__OnStick");
-    void On_80160B14() asm("fn_80160B14");
-    void On_80160A28() asm("AvatarRoamSquirrel__StartAttack");
-    void On_80160AC0() asm("AvatarRoamSquirrel__EndAttack");
-    void On_80160B18() asm("AvatarRoamSquirrel__Flap");
-    void On_80160C28() asm("AvatarRoamSquirrel__OnJumpReleased");
-    void On_80160C38() asm("AvatarRoamSquirrel__OnJumpPressed");
-    void On_80160D74() asm("AvatarRoamSquirrel__StartClimb");
-    void On_80160DCC() asm("AvatarRoamSquirrel__StartAcornThrow");
-    void On_80160F88() asm("AvatarRoamSquirrel__EndAcornThrow");
-    void ComputeGlide() asm("AvatarRoamSquirrel__ComputeGlide");
+    void OnStick(float x, float y);
+    void UnusedHandler();
+    void StartAttack();
+    void EndAttack();
+    void Flap();
+    void OnJumpReleased();
+    void OnJumpPressed();
+    void StartClimb();
+    void StartAcornThrow();
+    void EndAcornThrow();
+    void ComputeGlide();
 };
 SIZE_CHECK(AvatarRoamSquirrel, 0x234);
 
@@ -1178,9 +1178,9 @@ inline void AvatarUpdraftState::UpdateAppear() {}
 class AvatarUpdraftSquirrel : public AvatarUpdraftState {
 public:
     AvatarItemUse animalForm;           // 0xF4
-    FunctorB<AvatarUpdraftSquirrel> on_104; // 0x104
-    FunctorA<AvatarUpdraftSquirrel> on_114; // 0x114
-    FunctorA<AvatarUpdraftSquirrel> on_124; // 0x124
+    FunctorB<AvatarUpdraftSquirrel> onStick; // 0x104
+    FunctorA<AvatarUpdraftSquirrel> onFlapPressed; // 0x114
+    FunctorA<AvatarUpdraftSquirrel> onFlapReleased; // 0x124
     F32 SquirrelUpdraftMaxPitch;        // 0x134
     F32 SquirrelUpdraftUpdraftScale;    // 0x138
     F32 SquirrelUpdraftPitchTimeConstant; // 0x13C
@@ -1217,12 +1217,12 @@ public:
     virtual void AfterSteps();                                              // slot 11, 0x801579A0
     virtual int AllowsCameraPitch();                                          // slot 23, 0x801827A8
 
-    void On_80157B38(F32 x, F32 y) asm("AvatarUpdraftSquirrel__Stick");
-    void On_80157384() asm("AvatarUpdraftSquirrel__FlapPressed");
-    void On_80157404() asm("AvatarUpdraftSquirrel__FlapReleased");
+    void Stick(float x, float y);
+    void FlapPressed();
+    void FlapReleased();
 };
 SIZE_CHECK(AvatarUpdraftSquirrel, 0x198);
-OFFSET_CHECK(AvatarUpdraftSquirrel, on_104, 0x104);
+OFFSET_CHECK(AvatarUpdraftSquirrel, onStick, 0x104);
 #ifdef UNIT_COPIES       // see game/unit.h
 inline int AvatarUpdraftSquirrel::AllowsCameraPitch() { return 1; }
 #endif
@@ -1596,8 +1596,8 @@ inline void AvatarRoamFlea::EndStep(F32 dt) {}
 // Free look through the scope.
 class AvatarRoamTelescope : public AvatarRoamState {
 public:
-    FunctorA<AvatarRoamTelescope> on_110; // 0x110
-    FunctorB<AvatarRoamTelescope> on_120; // 0x120
+    FunctorA<AvatarRoamTelescope> onLeave; // 0x110
+    FunctorB<AvatarRoamTelescope> onStick; // 0x120
     GP(CActor) telescope;               // 0x130, a CDevice
     Vec3f direction;                    // 0x134
     F32 restPitch;                      // 0x140
@@ -1620,8 +1620,8 @@ public:
     virtual void EndStep(F32 dt) {}                                           // slot 10, 0x80005024
     virtual void HandleEvent(int id, void* data, CActor* sender) {}           // slot 21, 0x80005028
 
-    void On_80004BDC() asm("AvatarRoamTelescope__OnLeave");
-    void On_80004C00(F32 x, F32 y) asm("AvatarRoamTelescope__OnStick");
+    void OnLeave();
+    void OnStick(float x, float y);
 };
 SIZE_CHECK(AvatarRoamTelescope, 0x174);
 
@@ -1843,10 +1843,10 @@ public:
     void OnUseChooseAnimal() asm("AvatarModeRoam__UseChooseAnimal");
     void OnStartLook() asm("AvatarModeRoam__StartLook");
     void OnSendUseEvent() asm("AvatarModeRoam__SendUseEvent");
-    void TrackFeet(int thread) asm("TrackFeet_801398A4");
-    void GetProneOrientation(int thread) asm("GetProneOrientation");
-    void GetWallOrientation(int thread) asm("GetWallOrientation");
-    void OverrideZVel(int thread) asm("OverrideZVel_80139A34");
+    void TrackFeet(int thread);
+    void GetProneOrientation(int thread);
+    void GetWallOrientation(int thread);
+    void OverrideZVel(int thread);
     void ComputeGroundHit() asm("AvatarModeRoam__ComputeGroundHit");
     void ComputeIsOnGround() asm("AvatarModeRoam__ComputeIsOnGround");
     void ComputeFloorHeight() asm("AvatarModeRoam__ComputeFloorHeight");
@@ -2037,7 +2037,7 @@ public:
     virtual int Save(void* data, int save);                                 // slot 13, 0x80152AD0
     virtual void Touch(void* other);                        // slot 14, 0x80152CD8
 
-    void ComputeUpdraft() asm("AvatarModeUpdraft__ComputeUpdraft");
+    void ComputeUpdraft();
 };
 SIZE_CHECK(AvatarModeUpdraft, 0x71C);
 #ifdef UNIT_COPIES       // see game/unit.h
@@ -2122,12 +2122,12 @@ public:
     AvatarItemUse animalForm;           // 0xF4
     S32 jumping;                        // 0x104
     F32 splashTime;                     // 0x108, until the next splash
-    FunctorB<AvatarSwimSurface> on_10C; // 0x10C
-    FunctorA<AvatarSwimSurface> on_11C; // 0x11C
-    FunctorA<AvatarSwimSurface> on_12C; // 0x12C
-    FunctorA<AvatarSwimSurface> on_13C; // 0x13C
-    FunctorA<AvatarSwimSurface> on_14C; // 0x14C
-    FunctorA<AvatarSwimSurface> on_15C; // 0x15C
+    FunctorB<AvatarSwimSurface> onStick; // 0x10C
+    FunctorA<AvatarSwimSurface> onStartJump; // 0x11C
+    FunctorA<AvatarSwimSurface> onStartDive; // 0x12C
+    FunctorA<AvatarSwimSurface> onTryPickUp; // 0x13C
+    FunctorA<AvatarSwimSurface> onUnusedHandlerA; // 0x14C
+    FunctorA<AvatarSwimSurface> onUnusedHandlerB; // 0x15C
     EventFunctor<AvatarSwimSurface> onCompleteSurfaceStroke; // 0x16C
     EventFunctor<AvatarSwimSurface> onCompleteJump; // 0x17C
     GP(AvatarSurfaceSwimTuning) tuning; // 0x18C, the set in use
@@ -2154,28 +2154,28 @@ public:
     virtual void EndStep(F32 dt);                                           // slot 10, 0x8014B608
     virtual void AfterSteps();                                              // slot 11, 0x8014BF64
 
-    void On_8014B714(F32 x, F32 y) asm("AvatarSwimSurface__OnStick");
-    void On_8014BB00() asm("AvatarSwimSurface__StartJump");
-    void On_8014BC38() asm("AvatarSwimSurface__StartDive");
-    void On_8014BC48() asm("AvatarSwimSurface__TryPickUp");
-    void On_8014BCE8() asm("fn_8014BCE8");
-    void On_8014BCEC() asm("fn_8014BCEC");
-    void CompleteSurfaceStroke(int thread) asm("CompleteSurfaceStroke");
-    void CompleteJump(int thread) asm("CompleteJump");
+    void OnStick(float x, float y);
+    void StartJump();
+    void StartDive();
+    void TryPickUp();
+    void UnusedHandlerA();
+    void UnusedHandlerB();
+    void CompleteSurfaceStroke(int thread);
+    void CompleteJump(int thread);
 };
 SIZE_CHECK(AvatarSwimSurface, 0x25C);
 
 // Swimming under water.
 class AvatarSwimSubmerged : public AvatarSwimState {
 public:
-    FunctorB<AvatarSwimSubmerged> on_F4; // 0xF4
-    FunctorA<AvatarSwimSubmerged> on_104; // 0x104
-    FunctorA<AvatarSwimSubmerged> on_114; // 0x114
-    FunctorA<AvatarSwimSubmerged> on_124; // 0x124
-    FunctorA<AvatarSwimSubmerged> on_134; // 0x134
-    FunctorA<AvatarSwimSubmerged> on_144; // 0x144
-    FunctorA<AvatarSwimSubmerged> on_154; // 0x154
-    FunctorA<AvatarSwimSubmerged> on_164; // 0x164
+    FunctorB<AvatarSwimSubmerged> onStick; // 0xF4
+    FunctorA<AvatarSwimSubmerged> onSwimPressed; // 0x104
+    FunctorA<AvatarSwimSubmerged> onSwimReleased; // 0x114
+    FunctorA<AvatarSwimSubmerged> onStartStroke; // 0x124
+    FunctorA<AvatarSwimSubmerged> onQueueStroke; // 0x134
+    FunctorA<AvatarSwimSubmerged> onStartKick; // 0x144
+    FunctorA<AvatarSwimSubmerged> onStartGlide; // 0x154
+    FunctorA<AvatarSwimSubmerged> onTryPickUp; // 0x164
     EventFunctor<AvatarSwimSubmerged> onCompleteStroke; // 0x174
     EventFunctor<AvatarSwimSubmerged> onMidDive; // 0x184
     EventFunctor<AvatarSwimSubmerged> onCompleteDive; // 0x194
@@ -2202,23 +2202,23 @@ public:
     virtual void Step(F32 dt);                                              // slot 9, 0x8012421C
     virtual void DebugDraw();                                         // slot 27, 0x801242FC
 
-    void On_80123E18(F32 x, F32 y) asm("AvatarSwimSubmerged__OnStick");
-    void On_80182964() asm("AvatarSwimSubmerged__OnSwimPressed");
-    void On_80182970() asm("AvatarSwimSubmerged__OnSwimReleased");
-    void On_80123E8C() asm("AvatarSwimSubmerged__StartStroke");
-    void On_80123EF0() asm("AvatarSwimSubmerged__QueueStroke");
-    void On_80124038() asm("AvatarSwimSubmerged__StartKick");
-    void On_80124098() asm("AvatarSwimSubmerged__StartGlide");
-    void On_8012425C() asm("AvatarSwimSubmerged__TryPickUp");
-    void CompleteStroke(int thread) asm("CompleteStroke");
-    void MidDive(int thread) asm("MidDive");
-    void CompleteDive(int thread) asm("CompleteDive");
+    void OnStick(float x, float y);
+    void OnSwimPressed();
+    void OnSwimReleased();
+    void StartStroke();
+    void QueueStroke();
+    void StartKick();
+    void StartGlide();
+    void TryPickUp();
+    void CompleteStroke(int thread);
+    void MidDive(int thread);
+    void CompleteDive(int thread);
 };
 SIZE_CHECK(AvatarSwimSubmerged, 0x1E4);
 #ifdef UNIT_COPIES       // see game/unit.h
 // Input handlers: the swim button was pressed, or released. swimHeld says that it is down, a stroke then goes on with a kick.
-extern "C" inline void AvatarSwimSubmerged__OnSwimPressed(AvatarSwimSubmerged* self) { self->swimHeld = 1; }
-extern "C" inline void AvatarSwimSubmerged__OnSwimReleased(AvatarSwimSubmerged* self) { self->swimHeld = 0; }
+inline void AvatarSwimSubmerged::OnSwimPressed() { swimHeld = 1; }
+inline void AvatarSwimSubmerged::OnSwimReleased() { swimHeld = 0; }
 #endif
 
 // Mode 7, in the water.
@@ -2280,7 +2280,7 @@ public:
     virtual int GetSaveSize();                                              // slot 12, 0x801506D8
     virtual int Save(void* data, int save);                                 // slot 13, 0x801506F8
 
-    void ComputeWater() asm("AvatarModeSwim__ComputeWater");
+    void ComputeWater();
 };
 SIZE_CHECK(AvatarModeSwim, 0x604);
 #ifdef UNIT_COPIES       // see game/unit.h
@@ -2391,7 +2391,7 @@ public:
     S32 unk_F4;                         // 0xF4, 1, the value of unk_F8
     LazyValue<AvatarThroneState, S32> unk_F8;
     F32 savedCameraDistance;            // 0x110
-    FunctorA<AvatarThroneState> on_114; // 0x114
+    FunctorA<AvatarThroneState> onGetOff; // 0x114
     char unk_124[0x4];
 
     AvatarThroneState(CAvatar* avatar, AvatarModeMount* mode); // 0x8017A808
@@ -2403,8 +2403,8 @@ public:
     virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x8017B34C
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x8017B390
 
-    void On_8017AFB4() asm("AvatarThroneState__GetOff");
-    void ComputeUnkF8() asm("AvatarThroneState__ComputeUnkF8");
+    void GetOff();
+    void ComputeUnkF8();
 };
 SIZE_CHECK(AvatarThroneState, 0x128);
 

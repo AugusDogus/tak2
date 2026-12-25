@@ -25,7 +25,6 @@ static inline void SpawnEffect(const char* name, Vec3f* pos, float scale)
     ParticleEffect__Spawn(name, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, scale, 0, -1, 0, 0);
 }
 
-extern "C" {
 // Starts the dash in the air. Pushes 0 if the avatar is dead or on the ground, else 1.
 void MidAirDashLaunch(AvatarModeRoam* self)
 {
@@ -212,50 +211,49 @@ void SetYVel(AvatarModeRoam* self)
 }
 
 // Pops whether the height of the feet over the bottom of the body counts.
-void TrackFeet_801398A4(AvatarModeRoam* self, int thread) { self->trackFeet = PopInt(self->avatar, thread) != 0; }
+void AvatarModeRoam::TrackFeet(int thread) { trackFeet = PopInt(avatar, thread) != 0; }
 
 // Pushes 1 if the spine of the avatar points forward in model space, else 0. Right after a hit that threw it, the answer is the
 // one that the hit left in thrownForward.
-void GetProneOrientation(AvatarModeRoam* self, int thread)
+void AvatarModeRoam::GetProneOrientation(int thread)
 {
-    if (self->thrown) {
-        int forward = self->thrownForward;
-        self->thrown = 0;
+    if (thrown) {
+        int forward = thrownForward;
+        thrown = 0;
         if (forward) goto forward;
-        PushScriptResult(self->avatar, 0, thread);
+        PushScriptResult(avatar, 0, thread);
         return;
     }
     {
-        Vec3f end = CActor__GetBoneEndModelPos(self->avatar, self->avatar->spineBone);
+        Vec3f end = CActor__GetBoneEndModelPos(avatar, avatar->spineBone);
         float z = end.z;
-        Vec3f start = CActor__GetBoneStartModelPos(self->avatar, self->avatar->spineBone);
+        Vec3f start = CActor__GetBoneStartModelPos(avatar, avatar->spineBone);
         if (z <= start.z) goto backward;
     }
 forward:
-    PushScriptResult(self->avatar, 1, thread);
+    PushScriptResult(avatar, 1, thread);
     return;
 backward:
-    PushScriptResult(self->avatar, 0, thread);
+    PushScriptResult(avatar, 0, thread);
 }
 
 // Pushes 1 if the spine of the avatar points up, else 0.
-void GetWallOrientation(AvatarModeRoam* self, int thread)
+void AvatarModeRoam::GetWallOrientation(int thread)
 {
-    Vec3f end = CActor__GetBoneEndModelPos(self->avatar, self->avatar->spineBone);
+    Vec3f end = CActor__GetBoneEndModelPos(avatar, avatar->spineBone);
     float y = end.y;
-    Vec3f start = CActor__GetBoneStartModelPos(self->avatar, self->avatar->spineBone);
-    if (y > start.y) PushScriptResult(self->avatar, 1, thread);
-    else PushScriptResult(self->avatar, 0, thread);
+    Vec3f start = CActor__GetBoneStartModelPos(avatar, avatar->spineBone);
+    if (y > start.y) PushScriptResult(avatar, 1, thread);
+    else PushScriptResult(avatar, 0, thread);
 }
 
 // Pops the speed that replaces the one from the stick, in the state that runs.
-void OverrideZVel_80139A34(AvatarModeRoam* self, int thread)
+void AvatarModeRoam::OverrideZVel(int thread)
 {
-    float speed = ts_PopFloat(self->avatar->ts, thread);
-    AvatarRoamState* state = self->state;
+    float speed = ts_PopFloat(avatar->ts, thread);
+    AvatarRoamState* state = this->state;
     state->stickSpeed = speed;
     state->moving = 1;
-}
 }
 
 #include "math/plain_calls_end.h"

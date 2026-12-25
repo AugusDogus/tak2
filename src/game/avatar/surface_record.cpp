@@ -141,7 +141,7 @@ void AvatarSurfaceRecord::FreeCells()
 }
 
 // Called once the table is read. The records of the tyre table take the row and column names here.
-extern "C" void fn_8014A70C(AvatarSurfaceRecord* self) {}
+extern "C" void AvatarSurfaceRecord__AfterRead(AvatarSurfaceRecord* self) {}
 
 void AvatarSurfaceRecord::OnFirstChange() {}
 

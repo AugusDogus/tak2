@@ -42,10 +42,10 @@ static inline void BindInputs(AvatarInputMap& inputs, Functor* leave, StickFunct
 
 AvatarRoamTelescope::AvatarRoamTelescope(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
-      on_110(this, &AvatarRoamTelescope::On_80004BDC),
-      on_120(this, &AvatarRoamTelescope::On_80004C00)
+      onLeave(this, &AvatarRoamTelescope::OnLeave),
+      onStick(this, &AvatarRoamTelescope::OnStick)
 {
-    BindInputs(inputs, &on_110, &on_120);
+    BindInputs(inputs, &onLeave, &onStick);
 }
 
 AvatarRoamTelescope::~AvatarRoamTelescope() {}
@@ -127,33 +127,31 @@ static inline float LimitedAngle(float rest, float offset)
     return WrapPi(rest + limited);
 }
 
-extern "C" {
 // Button handler: back to the standard state.
-void AvatarRoamTelescope__OnLeave(AvatarRoamTelescope* self) { AvatarModeRoam__StartStandard(self->mode); }
+void AvatarRoamTelescope::OnLeave() { AvatarModeRoam__StartStandard(mode); }
 
 // Stick handler: turns the view up to 45 degrees away from the rest direction, 5 to 30 degrees per second depending on
 // the zoom. The other stick changes the zoom, a field of view of 5 to 40 degrees.
-void AvatarRoamTelescope__OnStick(AvatarRoamTelescope* self, float x, float y)
+void AvatarRoamTelescope::OnStick(float x, float y)
 {
     float zoomX, zoomY;
-    AvatarInput__GetCStick(self->avatar->input, &zoomX, &zoomY);
+    AvatarInput__GetCStick(avatar->input, &zoomX, &zoomY);
     zoomX = 0.0f;
     if (Avatar__AreInputAxesNearZero(x, y) && Avatar__AreInputAxesNearZero(zoomX, zoomY)) return;
 
     float slowest = Rad(5.0f);
-    float speed = (Rad(30.0f) - slowest) * (self->zoom - 5.0f) * (1.0f / 35.0f) + slowest;
-    self->yaw += speed * -x * gTime.dt;
-    self->pitch += speed * -y * gTime.dt;
-    self->yaw = LimitedAngle(self->restYaw, OffsetFrom(self->restYaw, self->yaw));
-    self->pitch = LimitedAngle(self->restPitch, OffsetFrom(self->restPitch, self->pitch));
+    float speed = (Rad(30.0f) - slowest) * (zoom - 5.0f) * (1.0f / 35.0f) + slowest;
+    yaw += speed * -x * gTime.dt;
+    pitch += speed * -y * gTime.dt;
+    yaw = LimitedAngle(restYaw, OffsetFrom(restYaw, yaw));
+    pitch = LimitedAngle(restPitch, OffsetFrom(restPitch, pitch));
 
     Vec3f direction;
-    direction.Set(sinf(self->yaw), sinf(self->pitch), cosf(self->yaw));
-    GeneralCamera__SetDir(FindGeneralCamera(&self->avatar->camera->stack, kGeneralCam), direction);
+    direction.Set(sinf(yaw), sinf(pitch), cosf(yaw));
+    GeneralCamera__SetDir(FindGeneralCamera(&avatar->camera->stack, kGeneralCam), direction);
 
-    self->zoom -= zoomY;
-    self->zoom = Max(self->zoom, 5.0f);
-    self->zoom = Min(self->zoom, 40.0f);
-    SetFieldOfView(GetWorld(), self->zoom);
-}
+    zoom -= zoomY;
+    zoom = Max(zoom, 5.0f);
+    zoom = Min(zoom, 40.0f);
+    SetFieldOfView(GetWorld(), zoom);
 }

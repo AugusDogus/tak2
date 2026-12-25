@@ -14,7 +14,7 @@ void TouchActor(AvatarModeRoam* mode, CActor* other) asm("AvatarModeRoam__Touch"
 }
 
 AvatarRoamState::AvatarRoamState(CAvatar* avatar, AvatarModeRoam* mode)
-    : AvatarState(avatar), mode(mode), on_F4(this, &AvatarRoamState::On_8013DE5C)
+    : AvatarState(avatar), mode(mode), onStick(this, &AvatarRoamState::OnStick)
 {
     unk_10C = 0.0f;
 }
@@ -67,12 +67,11 @@ static inline void SetSpeed(AvatarModeRoam* mode, int speedMode, float speed)
 // The view direction of the camera as a heading.
 static inline float ViewYaw(const CCameraMgr* camera) { return Atan2(-camera->rot.m[6], -camera->rot.m[8]); }
 
-extern "C" {
 // Stick handler: moves with the top speed on the surface or in the air.
-void AvatarRoamState__OnStick(AvatarRoamState* self, float x, float y)
+void AvatarRoamState::OnStick(float x, float y)
 {
-    AvatarModeRoam* mode = self->mode;
-    AvatarRoamState__SteerFromStick(self, x, y, AvatarRoamTuning__GetMaxSpeed(&mode->tuning, mode->surface, mode->onGround));
+    AvatarModeRoam* mode = this->mode;
+    AvatarRoamState__SteerFromStick(this, x, y, AvatarRoamTuning__GetMaxSpeed(&mode->tuning, mode->surface, mode->onGround));
 }
 
 // Sets the goal of the mode from the stick. With most cameras the avatar turns to the direction of the stick as seen on the
@@ -128,5 +127,4 @@ void AvatarRoamState__SteerFromStick(AvatarRoamState* self, float x, float y, fl
         SetYaw(self->mode, 3, -x * turnRate);
         SetSpeed(self->mode, 0, y * maxSpeed);
     }
-}
 }

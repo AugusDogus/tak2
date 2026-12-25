@@ -672,7 +672,7 @@ void AvatarModeRope::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, in
     }
     if (!(avatar->health - power > 0.0f)) {
         regrabDelay = 10.0f;
-        AvatarRopeState__JumpOff(&state);
+        state.JumpOff();
     } else {
         CAvatar__AdjustHealth(avatar, -power);
         CAvatar__Say(avatar, "hit_grunt", 1.0f);
@@ -751,13 +751,13 @@ int AvatarModeRope::Save(void* data, int save)
 AvatarRopeState::AvatarRopeState(CAvatar* avatar, AvatarModeRope* mode)
     : AvatarState(avatar),
       mode(mode),
-      on_F8(this, &AvatarRopeState::On_80145D90),
-      on_108(this, &AvatarRopeState::On_80145D9C),
-      on_118(this, &AvatarRopeState::On_801825BC),
-      on_128(this, &AvatarRopeState::On_80145DC4),
-      on_138(this, &AvatarRopeState::On_80146380),
-      on_148(this, &AvatarRopeState::On_80145DFC),
-      on_158(this, &AvatarRopeState::On_80145E00)
+      onJumpOff(this, &AvatarRopeState::JumpOff),
+      onStartSwing(this, &AvatarRopeState::StartSwing),
+      onStopReleased(this, &AvatarRopeState::StopReleased),
+      onButtonB(this, &AvatarRopeState::OnButtonB),
+      onClimb(this, &AvatarRopeState::Climb),
+      onUnusedHandlerA(this, &AvatarRopeState::UnusedHandlerA),
+      onUnusedHandlerB(this, &AvatarRopeState::UnusedHandlerB)
 {
     sound = 0;
 }
@@ -770,11 +770,11 @@ AvatarRopeState::~AvatarRopeState()
 void AvatarRopeState::Init()
 {
     AvatarInputMap& map = inputs;
-    map.handlers[INPUT_A][INPUT_PRESSED] = &on_F8;
-    map.handlers[INPUT_X][INPUT_PRESSED] = &on_108;
-    map.handlers[INPUT_X][INPUT_RELEASED] = &on_118;
-    map.handlers[INPUT_B][INPUT_PRESSED] = &on_128;
-    map.stick = &on_138;
+    map.handlers[INPUT_A][INPUT_PRESSED] = &onJumpOff;
+    map.handlers[INPUT_X][INPUT_PRESSED] = &onStartSwing;
+    map.handlers[INPUT_X][INPUT_RELEASED] = &onStopReleased;
+    map.handlers[INPUT_B][INPUT_PRESSED] = &onButtonB;
+    map.stick = &onClimb;
 }
 
 // Grabs the rope. The avatar swings at once if B is held and the rope allows it; later the button for that is X.

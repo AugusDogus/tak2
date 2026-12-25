@@ -24,9 +24,9 @@ S32 lbl_80405C58;                              // no code uses it
 AvatarUpdraftSquirrel::AvatarUpdraftSquirrel(CAvatar* avatar, AvatarModeUpdraft* mode)
     : AvatarUpdraftState(avatar, mode),
       animalForm(avatar, &inputs),
-      on_104(this, &AvatarUpdraftSquirrel::On_80157B38),
-      on_114(this, &AvatarUpdraftSquirrel::On_80157384),
-      on_124(this, &AvatarUpdraftSquirrel::On_80157404)
+      onStick(this, &AvatarUpdraftSquirrel::Stick),
+      onFlapPressed(this, &AvatarUpdraftSquirrel::FlapPressed),
+      onFlapReleased(this, &AvatarUpdraftSquirrel::FlapReleased)
 {
 }
 
@@ -37,9 +37,9 @@ AvatarUpdraftSquirrel::AvatarUpdraftSquirrel(CAvatar* avatar, AvatarModeUpdraft*
 void AvatarUpdraftSquirrel::Init()
 {
     AvatarInputMap& map = inputs;
-    map.handlers[INPUT_A][INPUT_PRESSED] = &on_114;
-    map.handlers[INPUT_A][INPUT_RELEASED] = &on_124;
-    map.stick = &on_104;
+    map.handlers[INPUT_A][INPUT_PRESSED] = &onFlapPressed;
+    map.handlers[INPUT_A][INPUT_RELEASED] = &onFlapReleased;
+    map.stick = &onStick;
     SETTING(SquirrelUpdraftMaxPitch, 45.0f, 0.0f, 90.0f, 0);
     SETTING(SquirrelUpdraftUpdraftScale, 0.1f, 0.0f, 1.0f, 0);
     SETTING(SquirrelUpdraftPitchTimeConstant, 0.05f, 0.0f, 1.0f, 0);
@@ -65,22 +65,20 @@ void AvatarUpdraftSquirrel::Init()
 
 void AvatarUpdraftSquirrel::TuningChanged() {}
 
-extern "C" {
 // The A button: flaps, in a weak updraft that starts at the floor.
-void AvatarUpdraftSquirrel__FlapPressed(AvatarUpdraftSquirrel* self)
+void AvatarUpdraftSquirrel::FlapPressed()
 {
     F32 floor;
-    CActor__SetAnimScriptVarInt(self->avatar, "squirrelFlap", 1, 0);
-    self->avatar->floorHeight->Get(&floor);
-    CAvatar* avatar = self->avatar;
-    CAvatar__SetUpdraft(avatar, self->SquirrelUpdraftUpdraftScale, floor, 10000.0f, &avatar->CActor::pos);
+    CActor__SetAnimScriptVarInt(this->avatar, "squirrelFlap", 1, 0);
+    this->avatar->floorHeight->Get(&floor);
+    CAvatar* avatar = this->avatar;
+    CAvatar__SetUpdraft(avatar, SquirrelUpdraftUpdraftScale, floor, 10000.0f, &avatar->CActor::pos);
 }
 
 // The A button is released: ends the updraft, except while the game is paused.
-void AvatarUpdraftSquirrel__FlapReleased(AvatarUpdraftSquirrel* self)
+void AvatarUpdraftSquirrel::FlapReleased()
 {
-    if (gTime.mode != Clock::kPaused) AvatarUpdraftSquirrel__EndUpdraft(self);
-}
+    if (gTime.mode != Clock::kPaused) AvatarUpdraftSquirrel__EndUpdraft(this);
 }
 
 // The dinky game Glide Ride has a flight model of its own.
@@ -207,12 +205,12 @@ void AvatarUpdraftSquirrel::End()
 }
 
 // The stick. Beyond the largest angle of attack the nose goes down by itself.
-extern "C" void AvatarUpdraftSquirrel__Stick(AvatarUpdraftSquirrel* self, float x, float y)
+void AvatarUpdraftSquirrel::Stick(float x, float y)
 {
-    float pitch = Rad(self->SquirrelUpdraftNeutralPitch) + y * Rad(self->SquirrelUpdraftMaxPitch)
-        + self->excessAngle * gTime.dt * self->SquirrelUpdraftOutsideOfEnvelopeFactor;
-    SetPitch(self->mode, pitch, self->SquirrelUpdraftPitchTimeConstant);
-    SetYawRate(self->mode, -x * self->SquirrelUpdraftMaxTurnRate, self->SquirrelUpdraftTurnTimeConstant);
+    float pitch = Rad(SquirrelUpdraftNeutralPitch) + y * Rad(SquirrelUpdraftMaxPitch)
+        + excessAngle * gTime.dt * SquirrelUpdraftOutsideOfEnvelopeFactor;
+    SetPitch(mode, pitch, SquirrelUpdraftPitchTimeConstant);
+    SetYawRate(mode, -x * SquirrelUpdraftMaxTurnRate, SquirrelUpdraftTurnTimeConstant);
 }
 
 #undef SETTING

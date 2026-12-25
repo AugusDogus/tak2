@@ -79,62 +79,61 @@ static inline void TakeThwark(AvatarRoamStandard* self)
     AvatarInventory__TakeInHand(self->avatar->inventory, ITEM_THWARK, 0);
 }
 
-extern "C" {
 // B, on the ground: swings the thwark. After a long press it is the charged swing. If the avatar turned by more than 150 degrees
 // within the last three frames during a swing, it hits backwards, at the target that answers the event.
-void AvatarRoamStandard__Swing(AvatarRoamStandard* self)
+void AvatarRoamStandard::Swing()
 {
-    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
-    int state = GetThwarkState(self->avatar);
-    ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM2);
+    int animation = CurrentAnimationOf(avatar, TS_THREAD_ANIM);
+    int state = GetThwarkState(avatar);
+    ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM2);
     if (state > THWARK_CHARGE_SWING_B) return;
-    if (self->avatar->healthState > 2) return;
-    if (!IsControlled(self->avatar)) return;
-    TakeThwark(self);
-    if (self->mode->onGround) {
-        AvatarRoamStandard__PushComboButton(self, COMBO_SWING);
-        if (HOLDS_PUFFER(self->avatar)) {
-            CAvatar__StartAnimation(self->avatar, AVATAR_UPPER_THROW_HELD, 0, 1, TS_THREAD_ANIM2, 1);
+    if (avatar->healthState > 2) return;
+    if (!IsControlled(avatar)) return;
+    TakeThwark(this);
+    if (mode->onGround) {
+        AvatarRoamStandard__PushComboButton(this, COMBO_SWING);
+        if (HOLDS_PUFFER(avatar)) {
+            CAvatar__StartAnimation(avatar, AVATAR_UPPER_THROW_HELD, 0, 1, TS_THREAD_ANIM2, 1);
             return;
         }
-        if (self->avatar->charge > CHARGE_FULL) {
-            self->avatar->charge = 0.0f;
-            if (self->avatar->powerLevel > 1 && AvatarInventory__WantsPower(self->avatar->inventory) &&
-                HasJuju(self->avatar, self->avatar->tuning.jujuChargeThwarkSwingCost)) {
-                self->avatar->ts->scriptFlags |= kScriptJujuAttack;
-                SpendJuju(self->avatar, self->avatar->tuning.jujuChargeThwarkSwingCost);
-                AvatarRoamStandard__SetThwarkState(self, THWARK_CHARGE_SWING_B);
+        if (avatar->charge > CHARGE_FULL) {
+            avatar->charge = 0.0f;
+            if (avatar->powerLevel > 1 && AvatarInventory__WantsPower(avatar->inventory) &&
+                HasJuju(avatar, avatar->tuning.jujuChargeThwarkSwingCost)) {
+                avatar->ts->scriptFlags |= kScriptJujuAttack;
+                SpendJuju(avatar, avatar->tuning.jujuChargeThwarkSwingCost);
+                AvatarRoamStandard__SetThwarkState(this, THWARK_CHARGE_SWING_B);
                 if (animation == AVATAR_ANIM_SWING_CHARGED_A)
-                    CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_CHARGED_SWING_JUJU_A, 0, 1, TS_THREAD_ANIM, 1);
+                    CAvatar__StartAnimation(avatar, AVATAR_ANIM_CHARGED_SWING_JUJU_A, 0, 1, TS_THREAD_ANIM, 1);
                 else
-                    CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_CHARGED_SWING_JUJU_B, 0, 1, TS_THREAD_ANIM, 1);
+                    CAvatar__StartAnimation(avatar, AVATAR_ANIM_CHARGED_SWING_JUJU_B, 0, 1, TS_THREAD_ANIM, 1);
             } else {
-                AvatarRoamStandard__SetThwarkState(self, THWARK_CHARGE_SWING_B);
-                self->avatar->ts->scriptFlags &= ~kScriptJujuAttack;
+                AvatarRoamStandard__SetThwarkState(this, THWARK_CHARGE_SWING_B);
+                avatar->ts->scriptFlags &= ~kScriptJujuAttack;
                 if (state == THWARK_CHARGE_SWING_B)
-                    CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_CHARGED_SWING_B, 0, 1, TS_THREAD_ANIM, 1);
-                else CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_CHARGED_SWING_A, 0, 1, TS_THREAD_ANIM, 1);
+                    CAvatar__StartAnimation(avatar, AVATAR_ANIM_CHARGED_SWING_B, 0, 1, TS_THREAD_ANIM, 1);
+                else CAvatar__StartAnimation(avatar, AVATAR_ANIM_CHARGED_SWING_A, 0, 1, TS_THREAD_ANIM, 1);
             }
             return;
         }
-        CActor__SetAnimScriptVarInt(self->avatar, "rattleSwingRequest", 1, TS_THREAD_ANIM);
-        float yaw = self->mode->goalYaw;
+        CActor__SetAnimScriptVarInt(avatar, "rattleSwingRequest", 1, TS_THREAD_ANIM);
+        float yaw = mode->goalYaw;
         float turn;
         for (int i = 0; i < 3; i++) {
-            turn = Abs(WrapPi(yaw - self->yawHistory[i]) * kRadToDeg);
+            turn = Abs(WrapPi(yaw - yawHistory[i]) * kRadToDeg);
             if (turn > 100.0f) break;
         }
         if (turn > 150.0f && (animation & 0xFF00) == AVATAR_ANIM_SWING) {
-            if (self->avatar->powerLevel > 1 && AvatarInventory__WantsPower(self->avatar->inventory) &&
-                HasJuju(self->avatar, self->avatar->tuning.jujuThwarkSwingCost)) {
-                SpendJuju(self->avatar, self->avatar->tuning.jujuThwarkSwingCost);
-                self->avatar->ts->scriptFlags |= kScriptJujuAttack;
+            if (avatar->powerLevel > 1 && AvatarInventory__WantsPower(avatar->inventory) &&
+                HasJuju(avatar, avatar->tuning.jujuThwarkSwingCost)) {
+                SpendJuju(avatar, avatar->tuning.jujuThwarkSwingCost);
+                avatar->ts->scriptFlags |= kScriptJujuAttack;
             } else {
-                self->avatar->ts->scriptFlags &= ~kScriptJujuAttack;
+                avatar->ts->scriptFlags &= ~kScriptJujuAttack;
             }
             float back = yaw + kPI;
             FindTargetEvent find;
-            find.pos = self->avatar->CActor::pos;
+            find.pos = avatar->CActor::pos;
             find.range = 3.0f;
             find.arc = -70.0f;
             find.heading = back;
@@ -143,8 +142,8 @@ void AvatarRoamStandard__Swing(AvatarRoamStandard* self)
             find.unk_C = 0.0f;
             find.bestAngle = 0.0f;
             find.maxPitch = 0.0f;
-            SendEvent_RoamStandardAttacks(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, &find, self, 0);
-            ZeroVec(self->avatar->angVel);
+            SendEvent_RoamStandardAttacks(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, &find, this, 0);
+            ZeroVec(avatar->angVel);
             if (find.found) {
                 Vec3f direction;
                 direction = find.found->pos - find.pos;
@@ -152,186 +151,186 @@ void AvatarRoamStandard__Swing(AvatarRoamStandard* self)
                 F32 heading;
                 Camera__TryComputeHeadingBetweenXZPoints(&find.pos, find.found->pos.x, find.found->pos.z, &heading);
                 heading *= kDegToRad;
-                self->avatar->yaw = heading + kPI;
+                avatar->yaw = heading + kPI;
             } else {
-                self->avatar->yaw = back;
+                avatar->yaw = back;
             }
-            self->mode->SetYaw(AVATAR_YAW_SET, self->avatar->yaw, 0.0f, 1.0f);
-            self->avatar->ts->scriptFlags |= 0x1000;
-            CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_SWING_BACK, 0, 1, TS_THREAD_ANIM, 1);
+            mode->SetYaw(AVATAR_YAW_SET, avatar->yaw, 0.0f, 1.0f);
+            avatar->ts->scriptFlags |= 0x1000;
+            CAvatar__StartAnimation(avatar, AVATAR_ANIM_SWING_BACK, 0, 1, TS_THREAD_ANIM, 1);
         } else if ((animation & 0xFF00) != AVATAR_ANIM_SWING) {
-            if (animation == AVATAR_ANIM_CHARGE_SWING_B) CActor__SetAnimScriptVarInt(self->avatar, "thwarkSwingState", 1, TS_THREAD_ANIM);
-            else CActor__SetAnimScriptVarInt(self->avatar, "thwarkSwingState", 0, TS_THREAD_ANIM);
-            if (self->avatar->powerLevel > 1 && AvatarInventory__WantsPower(self->avatar->inventory) &&
-                HasJuju(self->avatar, self->avatar->tuning.jujuThwarkSwingCost)) {
-                SpendJuju(self->avatar, self->avatar->tuning.jujuThwarkSwingCost);
-                self->avatar->ts->scriptFlags |= kScriptJujuAttack;
-                CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_SWING, 0, 1, TS_THREAD_ANIM, 1);
+            if (animation == AVATAR_ANIM_CHARGE_SWING_B) CActor__SetAnimScriptVarInt(avatar, "thwarkSwingState", 1, TS_THREAD_ANIM);
+            else CActor__SetAnimScriptVarInt(avatar, "thwarkSwingState", 0, TS_THREAD_ANIM);
+            if (avatar->powerLevel > 1 && AvatarInventory__WantsPower(avatar->inventory) &&
+                HasJuju(avatar, avatar->tuning.jujuThwarkSwingCost)) {
+                SpendJuju(avatar, avatar->tuning.jujuThwarkSwingCost);
+                avatar->ts->scriptFlags |= kScriptJujuAttack;
+                CAvatar__StartAnimation(avatar, AVATAR_ANIM_SWING, 0, 1, TS_THREAD_ANIM, 1);
             } else {
-                self->avatar->ts->scriptFlags &= ~kScriptJujuAttack;
-                CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_SWING, 0, 1, TS_THREAD_ANIM, 1);
+                avatar->ts->scriptFlags &= ~kScriptJujuAttack;
+                CAvatar__StartAnimation(avatar, AVATAR_ANIM_SWING, 0, 1, TS_THREAD_ANIM, 1);
             }
         } else {
             // The script goes on with the next swing of the combination.
-            if (AvatarInventory__WantsPower(self->avatar->inventory) &&
-                HasJuju(self->avatar, self->avatar->tuning.jujuThwarkSwingCost)) {
-                self->avatar->ts->scriptFlags |= kScriptJujuAttack;
-                SpendJuju(self->avatar, self->avatar->tuning.jujuThwarkSwingCost);
+            if (AvatarInventory__WantsPower(avatar->inventory) &&
+                HasJuju(avatar, avatar->tuning.jujuThwarkSwingCost)) {
+                avatar->ts->scriptFlags |= kScriptJujuAttack;
+                SpendJuju(avatar, avatar->tuning.jujuThwarkSwingCost);
             } else {
-                self->avatar->ts->scriptFlags &= ~kScriptJujuAttack;
+                avatar->ts->scriptFlags &= ~kScriptJujuAttack;
             }
         }
     }
-    AvatarRoamStandard__SetThwarkState(self, THWARK_IDLE);
-    self->avatar->charge = 0.0f;
+    AvatarRoamStandard__SetThwarkState(this, THWARK_IDLE);
+    avatar->charge = 0.0f;
 }
 
 // Y pressed: after a swing it is the ground pound.
-void AvatarRoamStandard__PressThrow(AvatarRoamStandard* self)
+void AvatarRoamStandard::PressThrow()
 {
-    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
-    if (CAvatar__HasFlags(self->avatar, 1)) return;
-    if (self->avatar->healthState > 2) return;
-    if (!IsControlled(self->avatar)) return;
-    if (HOLDS_PUFFER(self->avatar)) return;
-    AvatarRoamStandard__PushComboButton(self, COMBO_THROW);
-    if (!AvatarRoamStandard__MatchCombo(self, kComboSwingThrow, 2)) return;
-    if (self->avatar->powerLevel > 3 && AvatarInventory__WantsPower(self->avatar->inventory) &&
-        HasJuju(self->avatar, self->avatar->tuning.jujuGroundPoundCost)) {
-        self->avatar->ts->scriptFlags |= kScriptJujuAttack;
-        SpendJuju(self->avatar, self->avatar->tuning.jujuGroundPoundCost);
+    int animation = CurrentAnimationOf(avatar, TS_THREAD_ANIM);
+    if (CAvatar__HasFlags(avatar, 1)) return;
+    if (avatar->healthState > 2) return;
+    if (!IsControlled(avatar)) return;
+    if (HOLDS_PUFFER(avatar)) return;
+    AvatarRoamStandard__PushComboButton(this, COMBO_THROW);
+    if (!AvatarRoamStandard__MatchCombo(this, kComboSwingThrow, 2)) return;
+    if (avatar->powerLevel > 3 && AvatarInventory__WantsPower(avatar->inventory) &&
+        HasJuju(avatar, avatar->tuning.jujuGroundPoundCost)) {
+        avatar->ts->scriptFlags |= kScriptJujuAttack;
+        SpendJuju(avatar, avatar->tuning.jujuGroundPoundCost);
     } else {
-        self->avatar->ts->scriptFlags &= ~kScriptJujuAttack;
+        avatar->ts->scriptFlags &= ~kScriptJujuAttack;
     }
-    TakeThwark(self);
-    CActor__SetAnimScriptVarInt(self->avatar, "rattleSwingRequest", 2, TS_THREAD_ANIM);
-    if (animation == AVATAR_ANIM_SWING_2) CActor__SetAnimScriptVarInt(self->avatar, "thwarkSwingState", 5, TS_THREAD_ANIM);
-    else if (animation == AVATAR_ANIM_SWING_1) CActor__SetAnimScriptVarInt(self->avatar, "thwarkSwingState", 6, TS_THREAD_ANIM);
-    else CActor__SetAnimScriptVarInt(self->avatar, "thwarkSwingState", 5, TS_THREAD_ANIM);
+    TakeThwark(this);
+    CActor__SetAnimScriptVarInt(avatar, "rattleSwingRequest", 2, TS_THREAD_ANIM);
+    if (animation == AVATAR_ANIM_SWING_2) CActor__SetAnimScriptVarInt(avatar, "thwarkSwingState", 5, TS_THREAD_ANIM);
+    else if (animation == AVATAR_ANIM_SWING_1) CActor__SetAnimScriptVarInt(avatar, "thwarkSwingState", 6, TS_THREAD_ANIM);
+    else CActor__SetAnimScriptVarInt(avatar, "thwarkSwingState", 5, TS_THREAD_ANIM);
     if (animation == AVATAR_ANIM_SWING_1 || animation == AVATAR_ANIM_SWING_2)
-        CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_SWING, 1, 1, TS_THREAD_ANIM, 1);
-    AvatarRoamStandard__PushComboButton(self, COMBO_NONE);
+        CAvatar__StartAnimation(avatar, AVATAR_ANIM_SWING, 1, 1, TS_THREAD_ANIM, 1);
+    AvatarRoamStandard__PushComboButton(this, COMBO_NONE);
 }
 
 // X pressed: after a swing it is the lightning.
-void AvatarRoamStandard__PressAction(AvatarRoamStandard* self)
+void AvatarRoamStandard::PressAction()
 {
-    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
-    if (self->avatar->healthState > 2) return;
-    if (!IsControlled(self->avatar)) return;
-    AvatarRoamStandard__PushComboButton(self, COMBO_ACTION);
-    if (!AvatarRoamStandard__MatchCombo(self, kComboSwingAction, 2)) return;
-    if (self->avatar->powerLevel > 6 && AvatarInventory__WantsPower(self->avatar->inventory) &&
-        HasJuju(self->avatar, self->avatar->tuning.jujuLightningCost)) {
-        self->avatar->ts->scriptFlags |= kScriptJujuAttack;
-        SpendJuju(self->avatar, self->avatar->tuning.jujuLightningCost);
+    int animation = CurrentAnimationOf(avatar, TS_THREAD_ANIM);
+    if (avatar->healthState > 2) return;
+    if (!IsControlled(avatar)) return;
+    AvatarRoamStandard__PushComboButton(this, COMBO_ACTION);
+    if (!AvatarRoamStandard__MatchCombo(this, kComboSwingAction, 2)) return;
+    if (avatar->powerLevel > 6 && AvatarInventory__WantsPower(avatar->inventory) &&
+        HasJuju(avatar, avatar->tuning.jujuLightningCost)) {
+        avatar->ts->scriptFlags |= kScriptJujuAttack;
+        SpendJuju(avatar, avatar->tuning.jujuLightningCost);
     } else {
-        self->avatar->ts->scriptFlags &= ~kScriptJujuAttack;
+        avatar->ts->scriptFlags &= ~kScriptJujuAttack;
     }
-    TakeThwark(self);
-    CActor__SetAnimScriptVarInt(self->avatar, "rattleSwingRequest", 2, TS_THREAD_ANIM);
-    if (animation == AVATAR_ANIM_SWING_1) CActor__SetAnimScriptVarInt(self->avatar, "thwarkSwingState", 8, TS_THREAD_ANIM);
-    else if (animation == AVATAR_ANIM_SWING_2) CActor__SetAnimScriptVarInt(self->avatar, "thwarkSwingState", 10, TS_THREAD_ANIM);
-    else CActor__SetAnimScriptVarInt(self->avatar, "thwarkSwingState", 8, TS_THREAD_ANIM);
+    TakeThwark(this);
+    CActor__SetAnimScriptVarInt(avatar, "rattleSwingRequest", 2, TS_THREAD_ANIM);
+    if (animation == AVATAR_ANIM_SWING_1) CActor__SetAnimScriptVarInt(avatar, "thwarkSwingState", 8, TS_THREAD_ANIM);
+    else if (animation == AVATAR_ANIM_SWING_2) CActor__SetAnimScriptVarInt(avatar, "thwarkSwingState", 10, TS_THREAD_ANIM);
+    else CActor__SetAnimScriptVarInt(avatar, "thwarkSwingState", 8, TS_THREAD_ANIM);
     if (animation == AVATAR_ANIM_SWING_1 || animation == AVATAR_ANIM_SWING_2)
-        CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_SWING, 1, 1, TS_THREAD_ANIM, 1);
-    AvatarRoamStandard__PushComboButton(self, COMBO_NONE);
+        CAvatar__StartAnimation(avatar, AVATAR_ANIM_SWING, 1, 1, TS_THREAD_ANIM, 1);
+    AvatarRoamStandard__PushComboButton(this, COMBO_NONE);
 }
 
 // B in the air: the jump roll, after a double jump the Kung Lao.
-void AvatarRoamStandard__AirAttack(AvatarRoamStandard* self)
+void AvatarRoamStandard::AirAttack()
 {
-    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
-    ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM2);
-    if (self->avatar->healthState > 2) return;
-    if (!IsControlled(self->avatar)) return;
-    if (GetThwarkState(self->avatar)) return;
+    int animation = CurrentAnimationOf(avatar, TS_THREAD_ANIM);
+    ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM2);
+    if (avatar->healthState > 2) return;
+    if (!IsControlled(avatar)) return;
+    if (GetThwarkState(avatar)) return;
     if (animation == AVATAR_ANIM_CHARGED_SWING_B || animation == AVATAR_ANIM_CHARGED_SWING_A ||
         animation == AVATAR_ANIM_CHARGED_SWING_JUJU_A || animation == AVATAR_ANIM_CHARGED_SWING_JUJU_B ||
         animation == AVATAR_ANIM_CHARGED_THROW || animation == AVATAR_ANIM_THROW ||
         animation == AVATAR_ANIM_RESPAWNED) return;
-    if (HOLDS_PUFFER(self->avatar)) {
-        CAvatar__StartAnimation(self->avatar, AVATAR_UPPER_THROW_HELD, 0, 1, TS_THREAD_ANIM2, 1);
+    if (HOLDS_PUFFER(avatar)) {
+        CAvatar__StartAnimation(avatar, AVATAR_UPPER_THROW_HELD, 0, 1, TS_THREAD_ANIM2, 1);
         return;
     }
-    TakeThwark(self);
-    self->avatar->charge = 0.0f;
-    if (!self->airJumpUsed) {
-        if (self->avatar->powerLevel > 1 && AvatarInventory__WantsPower(self->avatar->inventory) &&
-            HasJuju(self->avatar, self->avatar->tuning.jujuJumpRollCost)) {
-            self->avatar->ts->scriptFlags |= kScriptJujuAttack;
-            SpendJuju(self->avatar, self->avatar->tuning.jujuJumpRollCost);
-            CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_JUMP_ROLL_JUJU, 0, 1, TS_THREAD_ANIM, 1);
+    TakeThwark(this);
+    avatar->charge = 0.0f;
+    if (!airJumpUsed) {
+        if (avatar->powerLevel > 1 && AvatarInventory__WantsPower(avatar->inventory) &&
+            HasJuju(avatar, avatar->tuning.jujuJumpRollCost)) {
+            avatar->ts->scriptFlags |= kScriptJujuAttack;
+            SpendJuju(avatar, avatar->tuning.jujuJumpRollCost);
+            CAvatar__StartAnimation(avatar, AVATAR_ANIM_JUMP_ROLL_JUJU, 0, 1, TS_THREAD_ANIM, 1);
         } else {
-            self->avatar->ts->scriptFlags &= ~kScriptJujuAttack;
-            CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_JUMP_ROLL, 0, 1, TS_THREAD_ANIM, 1);
+            avatar->ts->scriptFlags &= ~kScriptJujuAttack;
+            CAvatar__StartAnimation(avatar, AVATAR_ANIM_JUMP_ROLL, 0, 1, TS_THREAD_ANIM, 1);
         }
     } else {
-        if (self->avatar->powerLevel > 2 && AvatarInventory__WantsPower(self->avatar->inventory) &&
-            HasJuju(self->avatar, self->avatar->tuning.jujuKungLaoCost)) {
-            self->avatar->ts->scriptFlags |= kScriptJujuAttack;
-            SpendJuju(self->avatar, self->avatar->tuning.jujuKungLaoCost);
-            CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_KUNG_LAO_JUJU, 0, 1, TS_THREAD_ANIM, 1);
+        if (avatar->powerLevel > 2 && AvatarInventory__WantsPower(avatar->inventory) &&
+            HasJuju(avatar, avatar->tuning.jujuKungLaoCost)) {
+            avatar->ts->scriptFlags |= kScriptJujuAttack;
+            SpendJuju(avatar, avatar->tuning.jujuKungLaoCost);
+            CAvatar__StartAnimation(avatar, AVATAR_ANIM_KUNG_LAO_JUJU, 0, 1, TS_THREAD_ANIM, 1);
         } else {
-            self->avatar->ts->scriptFlags &= ~kScriptJujuAttack;
-            CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_KUNG_LAO, 0, 1, TS_THREAD_ANIM, 1);
+            avatar->ts->scriptFlags &= ~kScriptJujuAttack;
+            CAvatar__StartAnimation(avatar, AVATAR_ANIM_KUNG_LAO, 0, 1, TS_THREAD_ANIM, 1);
         }
     }
 }
 
 // B released in the air.
-void AvatarRoamStandard__ReleaseAirAttack(AvatarRoamStandard* self) {}
+void AvatarRoamStandard::ReleaseAirAttack() {}
 
 // B held: swings after 0.25 seconds, and goes on to charge the next swing.
-void AvatarRoamStandard__HoldSwing(AvatarRoamStandard* self)
+void AvatarRoamStandard::HoldSwing()
 {
-    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
-    ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM2);
-    int state = GetThwarkState(self->avatar);
-    self->avatar->charge += gTime.dt;
+    int animation = CurrentAnimationOf(avatar, TS_THREAD_ANIM);
+    ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM2);
+    int state = GetThwarkState(avatar);
+    avatar->charge += gTime.dt;
     if (state != THWARK_IDLE) return;
-    if (!IsControlled(self->avatar)) return;
-    if (self->avatar->healthState > 2 || self->avatar->powerLevel <= 0) {
-        self->avatar->charge = 0.0f;
+    if (!IsControlled(avatar)) return;
+    if (avatar->healthState > 2 || avatar->powerLevel <= 0) {
+        avatar->charge = 0.0f;
         return;
     }
-    if (HOLDS_PUFFER(self->avatar)) return;
+    if (HOLDS_PUFFER(avatar)) return;
     if (animation == AVATAR_ANIM_CHARGED_SWING_B || animation == AVATAR_ANIM_CHARGED_SWING_A ||
         animation == AVATAR_ANIM_SWING_BACK || animation == AVATAR_ANIM_3F00 || animation == AVATAR_ANIM_3F01 ||
         animation == AVATAR_ANIM_SWING_UP || animation == AVATAR_ANIM_LIGHTNING || animation == AVATAR_ANIM_LIGHTNING_2 ||
         animation == AVATAR_ANIM_CHARGED_THROW || animation == AVATAR_ANIM_THROW) {
-        self->avatar->charge = 0.0f;
+        avatar->charge = 0.0f;
         return;
     }
-    if (!self->mode->onGround) return;
-    if (self->avatar->charge > CHARGE_FULL) {
+    if (!mode->onGround) return;
+    if (avatar->charge > CHARGE_FULL) {
         // The state is always 0 here, see above.
         if (state == THWARK_CHARGE_SWING_A || state == THWARK_CHARGE_SWING_B || animation == AVATAR_ANIM_CHARGE_SWING_A ||
             animation == AVATAR_ANIM_CHARGE_SWING_B) {
             if (animation == AVATAR_ANIM_CHARGE_SWING_B)
-                ts_SetCurrentScript(self->avatar->ts, TS_THREAD_ANIM, AVATAR_ANIM_SWING_CHARGED_B);
+                ts_SetCurrentScript(avatar->ts, TS_THREAD_ANIM, AVATAR_ANIM_SWING_CHARGED_B);
             else if (animation == AVATAR_ANIM_CHARGE_SWING_A)
-                ts_SetCurrentScript(self->avatar->ts, TS_THREAD_ANIM, AVATAR_ANIM_SWING_CHARGED_A);
+                ts_SetCurrentScript(avatar->ts, TS_THREAD_ANIM, AVATAR_ANIM_SWING_CHARGED_A);
         } else if (state == THWARK_IDLE) {
-            self->avatar->charge = 0.0f;
+            avatar->charge = 0.0f;
         }
-    } else if (state == THWARK_IDLE && self->avatar->charge > CHARGE_START) {
+    } else if (state == THWARK_IDLE && avatar->charge > CHARGE_START) {
         if (!(animation == AVATAR_ANIM_CHARGE_SWING_A || animation == AVATAR_ANIM_CHARGE_SWING_B ||
             animation == AVATAR_ANIM_SWING_1 || animation == AVATAR_ANIM_SWING_2 || animation == AVATAR_ANIM_SWING_END_B) &&
             animation != AVATAR_ANIM_SWING_END_A) {
-            TakeThwark(self);
-            if (AvatarInventory__WantsPower(self->avatar->inventory) &&
-                HasJuju(self->avatar, self->avatar->tuning.jujuThwarkSwingCost))
-                self->avatar->ts->scriptFlags |= kScriptJujuAttack;
+            TakeThwark(this);
+            if (AvatarInventory__WantsPower(avatar->inventory) &&
+                HasJuju(avatar, avatar->tuning.jujuThwarkSwingCost))
+                avatar->ts->scriptFlags |= kScriptJujuAttack;
             else
-                self->avatar->ts->scriptFlags &= ~kScriptJujuAttack;
-            CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_SWING, 0, 1, TS_THREAD_ANIM, 1);
+                avatar->ts->scriptFlags &= ~kScriptJujuAttack;
+            CAvatar__StartAnimation(avatar, AVATAR_ANIM_SWING, 0, 1, TS_THREAD_ANIM, 1);
         } else if (animation == AVATAR_ANIM_SWING_END_A) {
             if (!(animation == AVATAR_ANIM_CHARGE_SWING_B || animation == AVATAR_ANIM_CHARGED_SWING_A ||
                 animation == AVATAR_ANIM_SWING_CHARGED_A ||
-                animation == AVATAR_ANIM_SWING_CHARGED_B)) AvatarRoamStandard__SetThwarkState(self, THWARK_CHARGE_SWING_A);
+                animation == AVATAR_ANIM_SWING_CHARGED_B)) AvatarRoamStandard__SetThwarkState(this, THWARK_CHARGE_SWING_A);
         }
-        if (animation == AVATAR_ANIM_SWING_END_B) AvatarRoamStandard__SetThwarkState(self, THWARK_CHARGE_SWING_B);
+        if (animation == AVATAR_ANIM_SWING_END_B) AvatarRoamStandard__SetThwarkState(this, THWARK_CHARGE_SWING_B);
     }
 }
 
@@ -388,13 +387,13 @@ void AvatarRoamStandard__SetThwarkState(AvatarRoamStandard* self, int state)
 }
 
 // Y released: throws the thwark, charged after a long press. Short throws are 0.5 seconds apart.
-void AvatarRoamStandard__ReleaseThrow(AvatarRoamStandard* self)
+void AvatarRoamStandard::ReleaseThrow()
 {
-    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
-    int upper = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM2);
-    int state = GetThwarkState(self->avatar);
-    if (CAvatar__HasFlags(self->avatar, 1)) {
-        CAvatar__ClearFlags(self->avatar, 1);
+    int animation = CurrentAnimationOf(avatar, TS_THREAD_ANIM);
+    int upper = CurrentAnimationOf(avatar, TS_THREAD_ANIM2);
+    int state = GetThwarkState(avatar);
+    if (CAvatar__HasFlags(avatar, 1)) {
+        CAvatar__ClearFlags(avatar, 1);
         return;
     }
     if ((animation & 0xFF00) == AVATAR_ANIM_CHARGED_THROW) return;
@@ -403,122 +402,122 @@ void AvatarRoamStandard__ReleaseThrow(AvatarRoamStandard* self)
     if (animation == AVATAR_ANIM_SWING_UP) return;
     if (animation == AVATAR_ANIM_SWING_BACK) return;
     if (animation == AVATAR_ANIM_JUMP_ROLL) return;
-    if (HOLDS_PUFFER(self->avatar)) return;
-    if (!IsControlled(self->avatar) || (upper == AVATAR_UPPER_IDLE && state != THWARK_IDLE)) {
-        AvatarRoamStandard__SetThwarkState(self, THWARK_IDLE);
+    if (HOLDS_PUFFER(avatar)) return;
+    if (!IsControlled(avatar) || (upper == AVATAR_UPPER_IDLE && state != THWARK_IDLE)) {
+        AvatarRoamStandard__SetThwarkState(this, THWARK_IDLE);
         return;
     }
-    CActor__SetAnimScriptVarInt(self->avatar, "grenadeType", THROW_THWARK, TS_THREAD_ANIM);
-    if (self->avatar->charge > CHARGE_FULL && state != THWARK_IDLE) {
-        self->avatar->charge = 0.0f;
-        if (AvatarInventory__WantsPower(self->avatar->inventory) &&
-            HasJuju(self->avatar, self->avatar->tuning.jujuChargeThwarkThrowCost)) {
-            SpendJuju(self->avatar, self->avatar->tuning.jujuChargeThwarkThrowCost);
-            AvatarRoamStandard__SetThwarkState(self, THWARK_RELEASE_THROW_JUJU);
+    CActor__SetAnimScriptVarInt(avatar, "grenadeType", THROW_THWARK, TS_THREAD_ANIM);
+    if (avatar->charge > CHARGE_FULL && state != THWARK_IDLE) {
+        avatar->charge = 0.0f;
+        if (AvatarInventory__WantsPower(avatar->inventory) &&
+            HasJuju(avatar, avatar->tuning.jujuChargeThwarkThrowCost)) {
+            SpendJuju(avatar, avatar->tuning.jujuChargeThwarkThrowCost);
+            AvatarRoamStandard__SetThwarkState(this, THWARK_RELEASE_THROW_JUJU);
         } else {
-            AvatarRoamStandard__SetThwarkState(self, THWARK_RELEASE_THROW);
+            AvatarRoamStandard__SetThwarkState(this, THWARK_RELEASE_THROW);
         }
-    } else if (gTime.prevTime > self->nextThrowTime) {
-        self->avatar->charge = 0.0f;
-        Avatar__SetThwarkState(self->avatar, THWARK_RELEASE_THROW);
-        CAvatar__StartAnimation(self->avatar, AVATAR_UPPER_CHARGE_THROW, 1, 1, TS_THREAD_ANIM2, 1);
-        CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_THROW, 1, 1, TS_THREAD_ANIM, 1);
-        Avatar__SetThwarkState(self->avatar, THWARK_IDLE);
-        self->nextThrowTime = gTime.prevTime + 0.5f;
+    } else if (gTime.prevTime > nextThrowTime) {
+        avatar->charge = 0.0f;
+        Avatar__SetThwarkState(avatar, THWARK_RELEASE_THROW);
+        CAvatar__StartAnimation(avatar, AVATAR_UPPER_CHARGE_THROW, 1, 1, TS_THREAD_ANIM2, 1);
+        CAvatar__StartAnimation(avatar, AVATAR_ANIM_THROW, 1, 1, TS_THREAD_ANIM, 1);
+        Avatar__SetThwarkState(avatar, THWARK_IDLE);
+        nextThrowTime = gTime.prevTime + 0.5f;
     }
 }
 
 // Y held, with or without L: starts to charge the throw after 0.25 seconds; when it is charged, its effect is replaced.
-void AvatarRoamStandard__HoldThrow(AvatarRoamStandard* self)
+void AvatarRoamStandard::HoldThrow()
 {
-    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
-    int upper = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM2);
-    int state = GetThwarkState(self->avatar);
-    self->avatar->charge += gTime.dt;
-    if (CAvatar__HasFlags(self->avatar, 1)) return;
-    if (self->avatar->healthState > 2 || self->avatar->powerLevel <= 0) {
-        AvatarRoamStandard__SetThwarkState(self, THWARK_IDLE);
+    int animation = CurrentAnimationOf(avatar, TS_THREAD_ANIM);
+    int upper = CurrentAnimationOf(avatar, TS_THREAD_ANIM2);
+    int state = GetThwarkState(avatar);
+    avatar->charge += gTime.dt;
+    if (CAvatar__HasFlags(avatar, 1)) return;
+    if (avatar->healthState > 2 || avatar->powerLevel <= 0) {
+        AvatarRoamStandard__SetThwarkState(this, THWARK_IDLE);
         return;
     }
-    if (HOLDS_PUFFER(self->avatar)) return;
+    if (HOLDS_PUFFER(avatar)) return;
     if (animation == AVATAR_ANIM_CHARGED_SWING_B || animation == AVATAR_ANIM_CHARGED_SWING_A ||
         animation == AVATAR_ANIM_SWING_BACK || animation == AVATAR_ANIM_3F00 || animation == AVATAR_ANIM_3F01 ||
         animation == AVATAR_ANIM_SWING_UP || animation == AVATAR_ANIM_LIGHTNING || animation == AVATAR_ANIM_LIGHTNING_2 ||
-        animation == AVATAR_ANIM_CHARGED_THROW || animation == AVATAR_ANIM_THROW || !IsControlled(self->avatar) ||
+        animation == AVATAR_ANIM_CHARGED_THROW || animation == AVATAR_ANIM_THROW || !IsControlled(avatar) ||
         (upper == AVATAR_UPPER_IDLE && state != THWARK_IDLE)) {
-        AvatarRoamStandard__SetThwarkState(self, THWARK_IDLE);
+        AvatarRoamStandard__SetThwarkState(this, THWARK_IDLE);
         return;
     }
-    if (!self->mode->onGround) return;
-    if (self->avatar->charge > CHARGE_FULL && state != THWARK_IDLE) {
-        ts_SetCurrentScript(self->avatar->ts, TS_THREAD_ANIM, AVATAR_ANIM_THROW_CHARGED);
-        int emitter = AvatarGetScriptVarInt(self->avatar, "thwarkChargeEmitterHandle", TS_THREAD_ANIM);
+    if (!mode->onGround) return;
+    if (avatar->charge > CHARGE_FULL && state != THWARK_IDLE) {
+        ts_SetCurrentScript(avatar->ts, TS_THREAD_ANIM, AVATAR_ANIM_THROW_CHARGED);
+        int emitter = AvatarGetScriptVarInt(avatar, "thwarkChargeEmitterHandle", TS_THREAD_ANIM);
         if (emitter) {
             Attacher__FreeById(emitter);
-            void* bone = Skeleton__GetBoneById(self->avatar->ts->skeleton, Avatar__GetThwarkBone(self->avatar));
-            emitter = Attacher__AttachEmitterToBone("thwarkChargedUp", self->avatar, (Bone*)bone, 0.0f, 0.9f);
-            CActor__SetAnimScriptVarInt(self->avatar, "thwarkChargeEmitterHandle", emitter, TS_THREAD_ANIM);
+            void* bone = Skeleton__GetBoneById(avatar->ts->skeleton, Avatar__GetThwarkBone(avatar));
+            emitter = Attacher__AttachEmitterToBone("thwarkChargedUp", avatar, (Bone*)bone, 0.0f, 0.9f);
+            CActor__SetAnimScriptVarInt(avatar, "thwarkChargeEmitterHandle", emitter, TS_THREAD_ANIM);
         }
-    } else if (self->avatar->charge > CHARGE_START && state == THWARK_IDLE && animation != AVATAR_ANIM_CHARGED_THROW &&
+    } else if (avatar->charge > CHARGE_START && state == THWARK_IDLE && animation != AVATAR_ANIM_CHARGED_THROW &&
         animation != AVATAR_ANIM_THROW_CHARGED) {
-        AvatarRoamStandard__SetThwarkState(self, THWARK_CHARGE_THROW);
+        AvatarRoamStandard__SetThwarkState(this, THWARK_CHARGE_THROW);
     }
 }
 
 // L + Y released, the same as AvatarRoamStandard__ReleaseThrow except that the short throw also uses juju, from power level 2 on.
-void AvatarRoamStandard__ReleaseJujuThrow(AvatarRoamStandard* self)
+void AvatarRoamStandard::ReleaseJujuThrow()
 {
-    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
-    int state = GetThwarkState(self->avatar);
+    int animation = CurrentAnimationOf(avatar, TS_THREAD_ANIM);
+    int state = GetThwarkState(avatar);
     if (animation == AVATAR_ANIM_CHARGED_THROW || animation == AVATAR_ANIM_SWING_UP || animation == AVATAR_ANIM_JUMP_ROLL_JUJU)
         return;
-    if (!IsControlled(self->avatar)) return;
-    if (CAvatar__HasFlags(self->avatar, 1)) {
-        CAvatar__ClearFlags(self->avatar, 1);
+    if (!IsControlled(avatar)) return;
+    if (CAvatar__HasFlags(avatar, 1)) {
+        CAvatar__ClearFlags(avatar, 1);
         return;
     }
-    if (self->avatar->powerLevel <= 1) CActor__SetAnimScriptVarInt(self->avatar, "grenadeType", THROW_THWARK, TS_THREAD_ANIM);
-    else CActor__SetAnimScriptVarInt(self->avatar, "grenadeType", THROW_THWARK_JUJU, TS_THREAD_ANIM);
-    if (self->avatar->charge > CHARGE_FULL && state != THWARK_IDLE) {
-        self->avatar->charge = 0.0f;
-        if (AvatarInventory__WantsPower(self->avatar->inventory) &&
-            HasJuju(self->avatar, self->avatar->tuning.jujuChargeThwarkThrowCost)) {
-            SpendJuju(self->avatar, self->avatar->tuning.jujuChargeThwarkThrowCost);
-            AvatarRoamStandard__SetThwarkState(self, THWARK_RELEASE_THROW_JUJU);
+    if (avatar->powerLevel <= 1) CActor__SetAnimScriptVarInt(avatar, "grenadeType", THROW_THWARK, TS_THREAD_ANIM);
+    else CActor__SetAnimScriptVarInt(avatar, "grenadeType", THROW_THWARK_JUJU, TS_THREAD_ANIM);
+    if (avatar->charge > CHARGE_FULL && state != THWARK_IDLE) {
+        avatar->charge = 0.0f;
+        if (AvatarInventory__WantsPower(avatar->inventory) &&
+            HasJuju(avatar, avatar->tuning.jujuChargeThwarkThrowCost)) {
+            SpendJuju(avatar, avatar->tuning.jujuChargeThwarkThrowCost);
+            AvatarRoamStandard__SetThwarkState(this, THWARK_RELEASE_THROW_JUJU);
         } else {
-            AvatarRoamStandard__SetThwarkState(self, THWARK_RELEASE_THROW);
+            AvatarRoamStandard__SetThwarkState(this, THWARK_RELEASE_THROW);
         }
         return;
     }
-    if (AvatarInventory__WantsPower(self->avatar->inventory) &&
-        HasJuju(self->avatar, self->avatar->tuning.jujuChargeThwarkThrowCost))
-        SpendJuju(self->avatar, self->avatar->tuning.jujuChargeThwarkThrowCost);
+    if (AvatarInventory__WantsPower(avatar->inventory) &&
+        HasJuju(avatar, avatar->tuning.jujuChargeThwarkThrowCost))
+        SpendJuju(avatar, avatar->tuning.jujuChargeThwarkThrowCost);
     else
-        CActor__SetAnimScriptVarInt(self->avatar, "grenadeType", THROW_THWARK, TS_THREAD_ANIM);
-    if (gTime.prevTime > self->nextThrowTime) {
-        self->avatar->charge = 0.0f;
-        Avatar__SetThwarkState(self->avatar, THWARK_RELEASE_THROW);
-        CAvatar__StartAnimation(self->avatar, AVATAR_UPPER_CHARGE_THROW, 1, 1, TS_THREAD_ANIM2, 1);
-        CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_THROW, 1, 1, TS_THREAD_ANIM, 1);
-        Avatar__SetThwarkState(self->avatar, THWARK_IDLE);
-        self->nextThrowTime = gTime.prevTime + 0.5f;
+        CActor__SetAnimScriptVarInt(avatar, "grenadeType", THROW_THWARK, TS_THREAD_ANIM);
+    if (gTime.prevTime > nextThrowTime) {
+        avatar->charge = 0.0f;
+        Avatar__SetThwarkState(avatar, THWARK_RELEASE_THROW);
+        CAvatar__StartAnimation(avatar, AVATAR_UPPER_CHARGE_THROW, 1, 1, TS_THREAD_ANIM2, 1);
+        CAvatar__StartAnimation(avatar, AVATAR_ANIM_THROW, 1, 1, TS_THREAD_ANIM, 1);
+        Avatar__SetThwarkState(avatar, THWARK_IDLE);
+        nextThrowTime = gTime.prevTime + 0.5f;
     }
 }
 
 // Uses the blowgun, on the ground only when the avatar stands or stops. No button has this handler.
-void AvatarRoamStandard__UseBlowgun(AvatarRoamStandard* self)
+void AvatarRoamStandard::UseBlowgun()
 {
-    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
-    if (OnGround(self->mode) && Abs(LenSq(self->avatar->GetVel())) < 0.001f) {
-        CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_BLOWGUN, 0, 1, TS_THREAD_ANIM, 1);
-    } else if (OnGround(self->mode)) {
+    int animation = CurrentAnimationOf(avatar, TS_THREAD_ANIM);
+    if (OnGround(mode) && Abs(LenSq(avatar->GetVel())) < 0.001f) {
+        CAvatar__StartAnimation(avatar, AVATAR_ANIM_BLOWGUN, 0, 1, TS_THREAD_ANIM, 1);
+    } else if (OnGround(mode)) {
         switch (animation) {
         case AVATAR_ANIM_STANDING:
-            CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_BLOWGUN, 0, 1, TS_THREAD_ANIM, 1);
+            CAvatar__StartAnimation(avatar, AVATAR_ANIM_BLOWGUN, 0, 1, TS_THREAD_ANIM, 1);
             break;
         case AVATAR_ANIM_700:
-            self->avatar->vel = kZeroVector;
-            CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_BLOWGUN, 0, 1, TS_THREAD_ANIM, 1);
+            avatar->vel = kZeroVector;
+            CAvatar__StartAnimation(avatar, AVATAR_ANIM_BLOWGUN, 0, 1, TS_THREAD_ANIM, 1);
             break;
         }
     } else {
@@ -530,61 +529,61 @@ void AvatarRoamStandard__UseBlowgun(AvatarRoamStandard* self)
         case 0x105:
         case AVATAR_ANIM_JUMP:
         case AVATAR_ANIM_700:
-            CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_BLOWGUN_AIR, 0, 1, TS_THREAD_ANIM, 1);
+            CAvatar__StartAnimation(avatar, AVATAR_ANIM_BLOWGUN_AIR, 0, 1, TS_THREAD_ANIM, 1);
             break;
         }
     }
-    CActor__SetAnimScriptVarInt(self->avatar, "blowgunSwingRequest", 1, TS_THREAD_ANIM);
+    CActor__SetAnimScriptVarInt(avatar, "blowgunSwingRequest", 1, TS_THREAD_ANIM);
 }
 
 // Any attack button in a level without the thwark: throws the magic sphere. Both branches are the same; on the ground nothing is
 // returned, and nobody uses the result.
-int AvatarRoamStandard__ThrowMagicSphere(AvatarRoamStandard* self)
+void AvatarRoamStandard::ThrowMagicSphere()
 {
-    ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM);
-    CActor__SetAnimScriptVarInt(self->avatar, "grenadeType", THROW_MAGIC_SPHERE, TS_THREAD_ANIM);
-    if (self->mode->onGround) CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_THROW, 0, 1, TS_THREAD_ANIM, 1);
-    else return CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_THROW, 0, 1, TS_THREAD_ANIM, 1);
+    ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM);
+    CActor__SetAnimScriptVarInt(avatar, "grenadeType", THROW_MAGIC_SPHERE, TS_THREAD_ANIM);
+    if (mode->onGround) CAvatar__StartAnimation(avatar, AVATAR_ANIM_THROW, 0, 1, TS_THREAD_ANIM, 1);
+    else CAvatar__StartAnimation(avatar, AVATAR_ANIM_THROW, 0, 1, TS_THREAD_ANIM, 1);
 }
 
 // R: changes between the thwark and the bolas, and shows the picture of the new weapon in the HUD.
-void AvatarRoamStandard__ToggleBolas(AvatarRoamStandard* self)
+void AvatarRoamStandard::ToggleBolas()
 {
-    CAvatar* avatar = self->avatar;
+    CAvatar* avatar = this->avatar;
     S32 weapon = avatar->heldWeapon;
     if (weapon == WEAPON_MELEE) {
         if (GetThwarkState(avatar) != THWARK_IDLE) return;
-        if (self->avatar->inventory->slots[ITEM_BOLAS].amount <= 0.0f) return;
-        self->avatar->heldWeapon = WEAPON_BOLAS;
-        ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, PICTURE_BOLAS, 0, 0, 0);
+        if (this->avatar->inventory->slots[ITEM_BOLAS].amount <= 0.0f) return;
+        this->avatar->heldWeapon = WEAPON_BOLAS;
+        ItemDisplay__ShowPicture(this->avatar, this->avatar->playerIndex, PICTURE_BOLAS, 0, 0, 0);
     } else if (weapon == WEAPON_BOLAS) {
         CActor__SetAnimScriptVarInt(avatar, "bolaState", 0, TS_THREAD_ANIM2);
-        CActor__SetAnimScriptVarInt(self->avatar, "bolaMode", 0, TS_THREAD_ANIM2);
-        CAvatar__HideTether(self->avatar);
-        self->avatar->heldWeapon = WEAPON_MELEE;
-        AvatarInventory__AddItem(self->avatar->inventory, ITEM_THWARK, 0, 1.0f);
-        AvatarInventory__TakeInHand(self->avatar->inventory, ITEM_THWARK, 0);
-        avatar = self->avatar;
+        CActor__SetAnimScriptVarInt(this->avatar, "bolaMode", 0, TS_THREAD_ANIM2);
+        CAvatar__HideTether(this->avatar);
+        this->avatar->heldWeapon = WEAPON_MELEE;
+        AvatarInventory__AddItem(this->avatar->inventory, ITEM_THWARK, 0, 1.0f);
+        AvatarInventory__TakeInHand(this->avatar->inventory, ITEM_THWARK, 0);
+        avatar = this->avatar;
         if (avatar->thwarkBone != 0xFF) CActor__ShowBone(avatar, avatar->thwarkBone, 0);
         S32 level = gWorld->setup->level;
         if (level == LEVEL_HOLOJON || level == LEVEL_ST2MJINT || level == LEVEL_ANMLTMPL || level == LEVEL_ST2RWA ||
             level == LEVEL_ST2RAA || level == LEVEL_ST2RWB || level == LEVEL_ST2RAB || level == LEVEL_ST2RWC ||
             level == LEVEL_ANMLPZZL || level == LEVEL_ST2RR3 || level == LEVEL_DRMFORT ||
             (level == LEVEL_FINAL && !gFinalFightRunning))
-            ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, PICTURE_DREAMSHAKER, 0, 0, 1);
+            ItemDisplay__ShowPicture(this->avatar, this->avatar->playerIndex, PICTURE_DREAMSHAKER, 0, 0, 1);
         else
-            ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, PICTURE_THWARK, 0, 0, 1);
+            ItemDisplay__ShowPicture(this->avatar, this->avatar->playerIndex, PICTURE_THWARK, 0, 0, 1);
     }
 }
 
 // X, when CAvatar::goReceiver is set: sends it the event Go, once.
-void AvatarRoamStandard__SendGo(AvatarRoamStandard* self)
+void AvatarRoamStandard::SendGo()
 {
-    CSimple* target = (CSimple*)(CActor*)self->avatar->goReceiver;
+    CSimple* target = (CSimple*)(CActor*)avatar->goReceiver;
     if (target) {
         EventHandler& handler = *target;
         SendEvent_RoamStandardAttacks(&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, 0, &handler);
-        self->avatar->goReceiver = 0;
+        avatar->goReceiver = 0;
     }
 }
 
@@ -647,5 +646,4 @@ void AvatarRoamStandard__BolaTask()
     *running = 0;
     AvatarStopLoopSfx(avatar, 0);
     Task__Exit();
-}
 }

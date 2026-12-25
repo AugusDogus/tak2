@@ -34,7 +34,7 @@ AvatarTuning::AvatarTuning()
         gAvatarSurfaces = gAvatarSurfaceTableRecord = AvatarSurfaceRecord__ctor((AvatarSurfaceRecord*)operator new(sizeof(AvatarSurfaceRecord)));
         TableSet__AddRecord((SurfacePairTable*)gAvatarSurfaceTable, (SurfaceRecord*)gAvatarSurfaceTableRecord);
         TableSet__Load(gAvatarSurfaceTable, "tables\\AvaSurf.tbd");
-        fn_8014A70C(gAvatarSurfaceTableRecord);
+        AvatarSurfaceRecord__AfterRead(gAvatarSurfaceTableRecord);
     }
     gNumAvatarTunings++;
 }

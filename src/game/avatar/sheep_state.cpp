@@ -71,12 +71,12 @@ void AvatarRoamSheep::Init()
 {
     AvatarInputMap& map = inputs;
     flags = 0;
-    map.handlers[INPUT_X][INPUT_PRESSED] = &on_110;
-    map.handlers[INPUT_B][INPUT_PRESSED] = &on_120;
-    map.handlers[INPUT_Y][INPUT_PRESSED] = &on_120;
-    map.handlers[INPUT_A][INPUT_PRESSED] = &on_120;
-    map.handlers[INPUT_11][INPUT_PRESSED] = &on_120;
-    map.stick = &on_F4;
+    map.handlers[INPUT_X][INPUT_PRESSED] = &onPutDown;
+    map.handlers[INPUT_B][INPUT_PRESSED] = &onBleat;
+    map.handlers[INPUT_Y][INPUT_PRESSED] = &onBleat;
+    map.handlers[INPUT_A][INPUT_PRESSED] = &onBleat;
+    map.handlers[INPUT_11][INPUT_PRESSED] = &onBleat;
+    map.stick = &onStick;
 }
 
 // Puts the sheep 0.75 in front of the avatar and starts to pick it up.
@@ -300,7 +300,6 @@ void AvatarRoamSheep::HandleEvent(int id, void* data, CActor* sender)
     }
 }
 
-extern "C" {
 void MoveSheepToTarget(AvatarRoamSheep* self) { self->flags |= SHEEP_TO_HANDS; }
 
 // Throws the sheep forwards and up.
@@ -353,26 +352,26 @@ void SheepWearShrinkDave(AvatarRoamSheep* self)
 }
 
 // The X button: puts the sheep down.
-void AvatarRoamSheep__OnPutDown(AvatarRoamSheep* self)
+void AvatarRoamSheep::OnPutDown()
 {
-    U32 flags = self->flags;
+    U32 flags = this->flags;
     if (!(flags & SHEEP_IS_ON)) return;
     if (flags & SHEEP_LET_GO) return;
-    Sheep(self->avatar)->pushHint = self->savedPushHint;
-    self->flags |= SHEEP_LET_GO;
-    Sheep(self->avatar)->allowDisplace = 1;
-    CAvatar__StartAnimation(self->avatar, ANIM_SHEEP_PUT_DOWN, 1, 0, 0, 1);
-    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_SHEEP_PUT_DOWN, 0, self->avatar, Sheep(self->avatar));
+    Sheep(avatar)->pushHint = savedPushHint;
+    this->flags |= SHEEP_LET_GO;
+    Sheep(avatar)->allowDisplace = 1;
+    CAvatar__StartAnimation(avatar, ANIM_SHEEP_PUT_DOWN, 1, 0, 0, 1);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_SHEEP_PUT_DOWN, 0, avatar, Sheep(avatar));
 }
 
 // The other buttons: the sheep bleats, unless it still does.
-void AvatarRoamSheep__OnBleat(AvatarRoamSheep* self)
+void AvatarRoamSheep::OnBleat()
 {
-    U32 flags = self->flags;
+    U32 flags = this->flags;
     if (!(flags & SHEEP_IS_ON)) return;
     if (flags & SHEEP_LET_GO) return;
-    int sound = (int)(char*)self->sound;
-    if (!sound || !Sound__IsHandlePlaying(sound)) Sfx__Play3D("bleet_button", self->avatar, 1.0f, 1.0f, (int*)&self->sound);
+    int sound = (int)(char*)this->sound;
+    if (!sound || !Sound__IsHandlePlaying(sound)) Sfx__Play3D("bleet_button", avatar, 1.0f, 1.0f, (int*)&this->sound);
 }
 
 static inline bool IsRemoved_SheepState(CActor* actor)
@@ -410,7 +409,6 @@ void SheepThrow__Task()
         CSimple__SetRotVelY(sheep, 0.0f);
     }
     Task__Exit();
-}
 }
 
 int AvatarRoamSheep::GetSaveSize() { return sizeof(SheepRecord); }

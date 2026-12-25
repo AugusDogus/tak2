@@ -12,20 +12,20 @@ struct WebFlags {
 };
 enum { WEB_JUMP_HELD = 0x80000000 };
 
-// on_110 and on_120 set and clear the flag of the button.
+// onButtonPressed and onButtonReleased set and clear the flag of the button.
 AvatarRoamWeb::AvatarRoamWeb(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
-      on_110(this, &AvatarRoamWeb::On_8018277C),
-      on_120(this, &AvatarRoamWeb::On_8018278C)
+      onButtonPressed(this, &AvatarRoamWeb::ButtonPressed),
+      onButtonReleased(this, &AvatarRoamWeb::ButtonReleased)
 {
 }
 
 void AvatarRoamWeb::Init()
 {
     AvatarInputMap* map = &inputs;
-    map->handlers[INPUT_A][INPUT_PRESSED] = &on_110;
-    map->handlers[INPUT_A][INPUT_RELEASED] = &on_120;
-    map->stick = &on_F4;
+    map->handlers[INPUT_A][INPUT_PRESSED] = &onButtonPressed;
+    map->handlers[INPUT_A][INPUT_RELEASED] = &onButtonReleased;
+    map->stick = &onStick;
 }
 
 // The web is the trampoline that the avatar stands on, 0 for none.

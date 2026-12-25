@@ -13,8 +13,8 @@ enum {
 
 AvatarRoamTransform::AvatarRoamTransform(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
-      on_110(this, &AvatarRoamTransform::On_8013E82C),
-      on_120(this, &AvatarRoamTransform::On_8013E620)
+      onStick(this, &AvatarRoamTransform::OnStick),
+      onButton(this, &AvatarRoamTransform::OnButton)
 {
     step = -1;
 }
@@ -22,18 +22,18 @@ AvatarRoamTransform::AvatarRoamTransform(CAvatar* avatar, AvatarModeRoam* mode)
 void AvatarRoamTransform::Init()
 {
     AvatarInputMap* map = &inputs;
-    map->handlers[INPUT_A][INPUT_PRESSED] = &on_120;
-    map->stick = &on_110;
+    map->handlers[INPUT_A][INPUT_PRESSED] = &onButton;
+    map->stick = &onStick;
 }
 
 void AvatarRoamTransform::TuningChanged() {}
 
 // The A button: goes on with the second animation once the avatar is on the ground.
-extern "C" void AvatarRoamTransform__OnButton(AvatarRoamTransform* self)
+void AvatarRoamTransform::OnButton()
 {
-    if (AvatarGetScriptVarInt((CAvatar*)self->avatar, "onGround", 0)) {
-        CAvatar__StartAnimation(self->avatar, ANIM_TRANSFORM_LANDED, 1, 1, 0, 1);
-        CActor__SetAnimScriptVarInt((CAvatar*)self->avatar, "onGround", 0, 0);
+    if (AvatarGetScriptVarInt((CAvatar*)avatar, "onGround", 0)) {
+        CAvatar__StartAnimation(avatar, ANIM_TRANSFORM_LANDED, 1, 1, 0, 1);
+        CActor__SetAnimScriptVarInt((CAvatar*)avatar, "onGround", 0, 0);
     }
 }
 
@@ -65,9 +65,8 @@ void AvatarRoamTransform::AfterSteps() { AvatarModeRoam__AfterSteps(mode); }
 void AvatarRoamTransform::End() {}
 void AvatarRoamTransform::FollowSupport() {}
 
-extern "C" {
 // Stick handler: moves with at most 5 units per second.
-void AvatarRoamTransform__OnStick(AvatarRoamTransform* self, float x, float y) { AvatarRoamState__SteerFromStick(self, x, y, 5.0f); }
+void AvatarRoamTransform::OnStick(float x, float y) { AvatarRoamState__SteerFromStick(this, x, y, 5.0f); }
 
 // The next three are in the table of guises, for the chicken, the rhino and the sheep. They turn an animation of the
 // avatar into the one of the animal, -1 if it has none.
@@ -123,7 +122,6 @@ int Guise__MapSheepAnimation(int animation)
     case 0x2100: return -1;
     }
     return -1;
-}
 }
 
 int AvatarRoamTransform::GetSaveSize() { return 0; }

@@ -13,7 +13,7 @@ AvatarRoamBoomDust::~AvatarRoamBoomDust() {}
 void AvatarRoamBoomDust::Init()
 {
     AvatarInputMap& map = inputs;
-    map.stick = &on_F4;
+    map.stick = &onStick;
     map.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &onThrow;
     map.handlers[AVATAR_INPUT_L_X][AVATAR_INPUT_PRESSED] = &onThrow;
     carried = 0;

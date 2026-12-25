@@ -5,8 +5,8 @@
 
 AvatarRoamSheep::AvatarRoamSheep(CAvatar* owner, AvatarModeRoam* mode)
     : AvatarRoamState(owner, mode),
-      on_110(this, &AvatarRoamSheep::On_8014233C),
-      on_120(this, &AvatarRoamSheep::On_801423F0)
+      onPutDown(this, &AvatarRoamSheep::OnPutDown),
+      onBleat(this, &AvatarRoamSheep::OnBleat)
 {
     flags = 0;
     AvatarRegisterScriptFunction(avatar, ScriptThunk_MoveSheepToTarget, "MoveSheepToTarget", this, 0);

@@ -141,7 +141,6 @@ AvatarState* AvatarModeUpdraft::Continue()
     return state;
 }
 
-extern "C" {
 // Start of a step: keeps the rates and angles that the step starts from.
 void AvatarModeUpdraft__BeginStep(AvatarModeUpdraft* self)
 {
@@ -237,11 +236,10 @@ float AvatarModeUpdraft__Approach(AvatarModeUpdraft* self, float current, float 
 }
 
 // AvatarModeUpdraft::ComputeUpdraft: the value stays as it was set.
-void AvatarModeUpdraft__ComputeUpdraft(AvatarModeUpdraft* self) { self->updraft.valid = 1; }
+void AvatarModeUpdraft::ComputeUpdraft() { updraft.valid = 1; }
 
 // Size of the save record without the data of the state, in bytes.
 int AvatarModeUpdraft__GetRecordSize(AvatarModeUpdraft* self) { return sizeof(UpdraftSaveRecord); }
-}
 
 int AvatarModeUpdraft::GetSaveSize()
 {

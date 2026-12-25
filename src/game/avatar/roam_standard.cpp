@@ -76,7 +76,7 @@ void AvatarRoamStandard::End() { CAvatar__ClearFlags(avatar, 1); }
 void AvatarRoamStandard::Think()
 {
     AvatarModeRoam__UpdateScriptLimits(mode);
-    fn_8012BEFC(this);
+    AvatarRoamStandard__EmptyThink(this);
     yawHistory[2] = yawHistory[1];
     yawHistory[1] = yawHistory[0];
     yawHistory[0] = avatar->yaw;
@@ -132,7 +132,6 @@ static inline void PushButton(int button, float duration)
     gComboButtons[0].endTime = endTime;
 }
 
-extern "C" {
 // Adds a button to the combination history, COMBO_NONE clears it.
 void AvatarRoamStandard__PushComboButton(AvatarRoamStandard* self, int button)
 {
@@ -159,49 +158,49 @@ int AvatarRoamStandard__MatchCombo(AvatarRoamStandard* self, S32* buttons, int c
 }
 
 // L + X pressed: attacks with the spirit animal, after a swing it is the lightning.
-void AvatarRoamStandard__PressSpiritAttack(AvatarRoamStandard* self)
+void AvatarRoamStandard::PressSpiritAttack()
 {
-    AvatarRoamStandard__PushComboButton(self, COMBO_ACTION);
-    if (AvatarRoamStandard__MatchCombo(self, kComboSwingAction, 2)) {
+    AvatarRoamStandard__PushComboButton(this, COMBO_ACTION);
+    if (AvatarRoamStandard__MatchCombo(this, kComboSwingAction, 2)) {
         // AvatarRoamStandard__PressAction adds COMBO_ACTION itself.
-        AvatarRoamStandard__PushComboButton(self, COMBO_NONE);
-        AvatarRoamStandard__PushComboButton(self, COMBO_SWING);
-        AvatarRoamStandard__PressAction(self);
+        AvatarRoamStandard__PushComboButton(this, COMBO_NONE);
+        AvatarRoamStandard__PushComboButton(this, COMBO_SWING);
+        PressAction();
         return;
     }
     switch (gGame->guise) {
     case SPIRIT_NONE: break;
-    case SPIRIT_JAGUAR: AvatarRoamStandard__PressJaguar(self); break;
-    case SPIRIT_DRAGON: AvatarRoamStandard__PressDragon(self); break;
-    case SPIRIT_PIRANHA: AvatarRoamStandard__PressPiranha(self); break;
-    case SPIRIT_EAGLE: AvatarRoamStandard__PressEagle(self); break;
+    case SPIRIT_JAGUAR: AvatarRoamStandard__PressJaguar(this); break;
+    case SPIRIT_DRAGON: AvatarRoamStandard__PressDragon(this); break;
+    case SPIRIT_PIRANHA: AvatarRoamStandard__PressPiranha(this); break;
+    case SPIRIT_EAGLE: AvatarRoamStandard__PressEagle(this); break;
     default: break;
     }
 }
 
 // L + X held.
-void AvatarRoamStandard__HoldSpiritAttack(AvatarRoamStandard* self)
+void AvatarRoamStandard::HoldSpiritAttack()
 {
-    S16 animation = ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM);
+    S16 animation = ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM);
     if (animation == AVATAR_ANIM_LIGHTNING || animation == AVATAR_ANIM_LIGHTNING_2) return;
     switch (gGame->guise) {
     case SPIRIT_NONE: break;
-    case SPIRIT_JAGUAR: AvatarRoamStandard__HoldJaguar(self); break;
-    case SPIRIT_DRAGON: AvatarRoamStandard__HoldDragon(self); break;
-    case SPIRIT_PIRANHA: AvatarRoamStandard__HoldPiranha(self); break;
-    case SPIRIT_EAGLE: AvatarRoamStandard__HoldEagle(self); break;
+    case SPIRIT_JAGUAR: AvatarRoamStandard__HoldJaguar(this); break;
+    case SPIRIT_DRAGON: AvatarRoamStandard__HoldDragon(this); break;
+    case SPIRIT_PIRANHA: AvatarRoamStandard__HoldPiranha(this); break;
+    case SPIRIT_EAGLE: AvatarRoamStandard__HoldEagle(this); break;
     default: break;
     }
 }
 
 // L + X released.
-void AvatarRoamStandard__ReleaseSpiritAttack(AvatarRoamStandard* self)
+void AvatarRoamStandard::ReleaseSpiritAttack()
 {
     switch (gGame->guise) {
-    case SPIRIT_JAGUAR: AvatarRoamStandard__ReleaseJaguar(self); break;
-    case SPIRIT_DRAGON: AvatarRoamStandard__ReleaseDragon(self); break;
-    case SPIRIT_PIRANHA: AvatarRoamStandard__ReleasePiranha(self); break;
-    case SPIRIT_EAGLE: AvatarRoamStandard__ReleaseEagle(self); break;
+    case SPIRIT_JAGUAR: AvatarRoamStandard__ReleaseJaguar(this); break;
+    case SPIRIT_DRAGON: AvatarRoamStandard__ReleaseDragon(this); break;
+    case SPIRIT_PIRANHA: AvatarRoamStandard__ReleasePiranha(this); break;
+    case SPIRIT_EAGLE: AvatarRoamStandard__ReleaseEagle(this); break;
     case SPIRIT_NONE:
     default: break;
     }
@@ -358,7 +357,6 @@ int AvatarRoamStandard__IsWeaponShown(AvatarRoamStandard* self)
     bone = self->avatar->dreamshakerBone;
     if (bone != 0xFF && CActor__IsBoneRenderable(self->avatar, bone)) return 1;
     return 0;
-}
 }
 
 int AvatarRoamStandard::GetSaveSize() { return sizeof(RoamStandardSave); }

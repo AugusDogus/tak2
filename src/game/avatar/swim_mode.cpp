@@ -407,21 +407,20 @@ void AvatarModeSwim::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, in
     }
 }
 
-extern "C" {
 // Computes the four values of the avatar that describe the water around its center.
-void AvatarModeSwim__ComputeWater(AvatarModeSwim* self)
+void AvatarModeSwim::ComputeWater()
 {
     Vec3f flow;
     F32 floor, ceiling;
     F32 height;
     S32 pool, wet;
-    self->avatar->floorHeight->Get(&floor);
-    self->avatar->ceilingHeight->Get(&ceiling);
-    wet = Water__FindSurfaceNear(&self->avatar->worldCenter, &height, &pool, &flow, floor, ceiling);
-    self->avatar->inWater->Set(&wet);
-    self->avatar->waterHeight->Set(&height);
-    self->avatar->waterMaterial->Set(&pool);
-    self->avatar->waterFlow->Set(&flow);
+    avatar->floorHeight->Get(&floor);
+    avatar->ceilingHeight->Get(&ceiling);
+    wet = Water__FindSurfaceNear(&avatar->worldCenter, &height, &pool, &flow, floor, ceiling);
+    avatar->inWater->Set(&wet);
+    avatar->waterHeight->Set(&height);
+    avatar->waterMaterial->Set(&pool);
+    avatar->waterFlow->Set(&flow);
 }
 
 static inline int Cast_SwimMode(CQueryLine& query, RayHit& hit) { return hit.Fill(Self(query.GetRay()), gCollision->Find(&query)); }
@@ -504,7 +503,6 @@ int AvatarModeSwim__FindSurfacePoint(AvatarModeSwim* self, Vec3f* pos)
 
 // Size of a SwimRecord, rounded up to 16 bytes.
 int AvatarModeSwim__RecordSize() { return (sizeof(SwimRecord) + 15) & ~15; }
-}
 
 int AvatarModeSwim::GetSaveSize() { return AvatarModeSwim__RecordSize(); }
 

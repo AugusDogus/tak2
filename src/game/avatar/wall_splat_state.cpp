@@ -79,22 +79,20 @@ void AvatarRoamWallSplat::Touch(CActor* other, Contact* contact)
     AvatarModeRoam__Touch(mode, other, contact);
 }
 
-extern "C" {
-void WallSplatFreeze(AvatarRoamWallSplat* self)
+void AvatarRoamWallSplat::WallSplatFreeze(int thread)
 {
-    Vec3f& vel = self->avatar->vel;
+    Vec3f& vel = avatar->vel;
     vel.Zero();
-    self->stuckToWall = 1;
+    stuckToWall = 1;
 }
 
 // Pushes the avatar back from the wall by the setting WallRepelDeltaSpeed.
-void WallSplatRepel(AvatarRoamWallSplat* self)
+void AvatarRoamWallSplat::WallSplatRepel(int thread)
 {
     Vec3f forward;
-    forward = self->avatar->rot.Fwd();
-    self->avatar->vel -= forward * self->mode->tuning.WallRepelDeltaSpeed;
-    self->stuckToWall = 0;
+    forward = avatar->rot.Fwd();
+    avatar->vel -= forward * mode->tuning.WallRepelDeltaSpeed;
+    stuckToWall = 0;
 }
 
-void BeginProneGetup(AvatarRoamWallSplat* self) {}
-}
+void AvatarRoamWallSplat::BeginProneGetup(int thread) {}

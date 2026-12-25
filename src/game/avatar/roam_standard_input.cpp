@@ -71,7 +71,6 @@ static inline bool HasJuju(AvatarInventory* inventory, float cost)
 }
 static inline bool IsLate(float window, float now, float since) { return now > since + window; }
 
-extern "C" {
 // Chooses the handlers of the buttons for the next frame. X does what is possible at this place, and the hint for it is shown;
 // B and Y attack with the weapon in use. In the form of an animal nothing changes.
 void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
@@ -244,61 +243,61 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
 }
 
 // Ends the effect of the item in use, or complains when there is not enough mana for the item selected in the wheel.
-void fn_8012B63C(AvatarRoamStandard* self)
+void AvatarRoamStandard::CheckItemMana()
 {
-    AvatarInventory* inventory = self->avatar->inventory;
+    AvatarInventory* inventory = avatar->inventory;
     float juju = AvatarInventory__GetAmount(inventory, AVATAR_ITEM_JUJU);
     if (juju < ((ItemWheelEntry*)inventory->wheelA)[inventory->selectedA].cost) {
         Sfx__Play2D("buzzer", 1.0f, 0, 0.0f);
         HintTable__Show(&gGame->hints, HINT_NEED_MANA, 2.0f, 1);
         CWorld__PlayVoiceOver(gWorld, "GENP010", 4);
     } else
-        AvatarRoamStandard__StopItemEffect(self);
+        AvatarRoamStandard__StopItemEffect(this);
 }
 
 // Complains when there is less than 1 mana. Otherwise it calls an empty function.
-void fn_8012B6F4(AvatarRoamStandard* self)
+void AvatarRoamStandard::CheckMana()
 {
     float least = 1.0f;     // also the volume: one variable for both
-    if (AvatarInventory__GetAmount(self->avatar->inventory, AVATAR_ITEM_JUJU) < least) {
+    if (AvatarInventory__GetAmount(avatar->inventory, AVATAR_ITEM_JUJU) < least) {
         Sfx__Play2D("buzzer", least, 0, 0.0f);
         HintTable__Show(&gGame->hints, HINT_NEED_MANA, 2.0f, 1);
         CWorld__PlayVoiceOver(gWorld, "GENP010", 4);
     } else
-        fn_8012BF34(self);
+        AvatarRoamStandard__EmptyStopItem(this);
 }
 
 // Empty handlers.
-void fn_8012B7A0(AvatarRoamStandard* self) {}
+void AvatarRoamStandard::UnusedHandlerB() {}
 
-void fn_8012B7A4(AvatarRoamStandard* self) {}
+void AvatarRoamStandard::UnusedHandlerA() {}
 
 // A: a jump, or a dash when the avatar can jump again in the air. Not on a steep slope or on sliding ice.
-void AvatarRoamStandard__OnJump(AvatarRoamStandard* self)
+void AvatarRoamStandard::OnJump()
 {
-    if (self->mode->OnSteepGround()) return;
-    if (self->mode->surface == (int)gWorld->surfaceIceSlide) return;
-    if (self->canDoubleJump) {
-        self->jumpStartTime = gTime.prevTime;
-        AvatarInventory__WantsPower(self->avatar->inventory);
-        AvatarRoamStandard__MidAirDash(self);
+    if (mode->OnSteepGround()) return;
+    if (mode->surface == (int)gWorld->surfaceIceSlide) return;
+    if (canDoubleJump) {
+        jumpStartTime = gTime.prevTime;
+        AvatarInventory__WantsPower(avatar->inventory);
+        AvatarRoamStandard__MidAirDash(this);
     } else
-        AvatarRoamStandard__Jump(self, 0);
+        AvatarRoamStandard__Jump(this, 0);
 }
 
 // Jumps at the animal that can be ridden, whose place is in goal.
-void AvatarRoamStandard__JumpAtMount(AvatarRoamStandard* self)
+void AvatarRoamStandard::JumpAtMount()
 {
-    if (self->mode->OnSteepGround()) return;
-    if (self->avatar->inventory->handItem != 1) {
-        if (self->canDoubleJump) self->jumpStartTime = gTime.prevTime;
-        AvatarRoamStandard__Jump(self, 0);
+    if (mode->OnSteepGround()) return;
+    if (avatar->inventory->handItem != 1) {
+        if (canDoubleJump) jumpStartTime = gTime.prevTime;
+        AvatarRoamStandard__Jump(this, 0);
     }
-    Vec3f push = self->goal - self->avatar->pos;
+    Vec3f push = goal - avatar->pos;
     push.Normalize();
     Self(push).y += 0.6f;
     push = push * 7.0f;
-    self->avatar->vel += push;
+    avatar->vel += push;
 }
 
 // Dash in the air, only out of a jump that still rises fast enough.
@@ -382,15 +381,15 @@ void AvatarRoamStandard__Jump(AvatarRoamStandard* self, int alternative)
     }
 }
 
-void fn_8012BEFC(AvatarRoamStandard* self) {}
+void AvatarRoamStandard__EmptyThink(AvatarRoamStandard* self) {}
 
 void AvatarRoamStandard__StopItemEffects(AvatarRoamStandard* self)
 {
-    fn_8012BF34(self);
+    AvatarRoamStandard__EmptyStopItem(self);
     AvatarRoamStandard__StopItemEffect(self);
 }
 
-void fn_8012BF34(AvatarRoamStandard* self) {}
+void AvatarRoamStandard__EmptyStopItem(AvatarRoamStandard* self) {}
 
 // Releases the effect of the item in use.
 void AvatarRoamStandard__StopItemEffect(AvatarRoamStandard* self)
@@ -403,51 +402,51 @@ void AvatarRoamStandard__StopItemEffect(AvatarRoamStandard* self)
 }
 
 // Selects the next item of the wheel and ends the effect of the last one.
-void AvatarRoamStandard__SelectNextItem(AvatarRoamStandard* self)
+void AvatarRoamStandard::SelectNextItem()
 {
-    if (AvatarInventory__TurnWheel(self->avatar->inventory, 1)) {
-        fn_8012BF34(self);
-        AvatarRoamStandard__StopItemEffect(self);
+    if (AvatarInventory__TurnWheel(avatar->inventory, 1)) {
+        AvatarRoamStandard__EmptyStopItem(this);
+        AvatarRoamStandard__StopItemEffect(this);
     }
 }
 
 // Selects the previous item of the wheel.
-void AvatarRoamStandard__SelectPreviousItem(AvatarRoamStandard* self)
+void AvatarRoamStandard::SelectPreviousItem()
 {
-    if (AvatarInventory__TurnWheel(self->avatar->inventory, -1)) {
-        fn_8012BF34(self);
-        AvatarRoamStandard__StopItemEffect(self);
+    if (AvatarInventory__TurnWheel(avatar->inventory, -1)) {
+        AvatarRoamStandard__EmptyStopItem(this);
+        AvatarRoamStandard__StopItemEffect(this);
     }
 }
 
 // B or L + Y with the bolas: starts to swing them for a throw (bolaMode 1), unless a throw is still running.
-void AvatarRoamStandard__StartBolaThrow(AvatarRoamStandard* self)
+void AvatarRoamStandard::StartBolaThrow()
 {
-    if (AvatarInput__IsPressed(self->avatar->input, AVATAR_INPUT_Z)) return;
-    S16 animation = ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM);
+    if (AvatarInput__IsPressed(avatar->input, AVATAR_INPUT_Z)) return;
+    S16 animation = ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM);
     if (animation == AVATAR_ANIM_BOLA_THROW) return;
     if (animation == AVATAR_ANIM_BOLA_RUN_THROW) return;
-    if (!CAvatar__IsControlEnabled(self->avatar)) return;
-    int mode = AvatarGetScriptVarInt(self->avatar, "bolaMode", TS_THREAD_ANIM2);
-    int state = AvatarGetScriptVarInt(self->avatar, "bolaState", TS_THREAD_ANIM2);
+    if (!CAvatar__IsControlEnabled(avatar)) return;
+    int mode = AvatarGetScriptVarInt(avatar, "bolaMode", TS_THREAD_ANIM2);
+    int state = AvatarGetScriptVarInt(avatar, "bolaState", TS_THREAD_ANIM2);
     if (mode) return;
     if (state) return;
-    CActor__SetAnimScriptVarInt(self->avatar, "bolaMode", 1, TS_THREAD_ANIM2);
-    AvatarRoamStandard__StartBolaSwing(self);
+    CActor__SetAnimScriptVarInt(avatar, "bolaMode", 1, TS_THREAD_ANIM2);
+    AvatarRoamStandard__StartBolaSwing(this);
 }
 
 // Y with the bolas: starts to swing them in bolaMode 2.
-void AvatarRoamStandard__StartBolaMode2(AvatarRoamStandard* self)
+void AvatarRoamStandard::StartBolaMode2()
 {
-    if (AvatarInput__IsPressed(self->avatar->input, AVATAR_INPUT_Z)) return;
-    if (CAvatar__HasFlags(self->avatar, 1)) return;
-    int mode = AvatarGetScriptVarInt(self->avatar, "bolaMode", TS_THREAD_ANIM2);
-    int state = AvatarGetScriptVarInt(self->avatar, "bolaState", TS_THREAD_ANIM2);
-    if (!CAvatar__IsControlEnabled(self->avatar)) return;
+    if (AvatarInput__IsPressed(avatar->input, AVATAR_INPUT_Z)) return;
+    if (CAvatar__HasFlags(avatar, 1)) return;
+    int mode = AvatarGetScriptVarInt(avatar, "bolaMode", TS_THREAD_ANIM2);
+    int state = AvatarGetScriptVarInt(avatar, "bolaState", TS_THREAD_ANIM2);
+    if (!CAvatar__IsControlEnabled(avatar)) return;
     if (mode) return;
     if (state) return;
-    CActor__SetAnimScriptVarInt(self->avatar, "bolaMode", 2, TS_THREAD_ANIM2);
-    AvatarRoamStandard__StartBolaSwing(self);
+    CActor__SetAnimScriptVarInt(avatar, "bolaMode", 2, TS_THREAD_ANIM2);
+    AvatarRoamStandard__StartBolaSwing(this);
 }
 
 // Plays the swing of the bolas on the upper body.
@@ -463,12 +462,12 @@ void AvatarRoamStandard__StartBolaSwing(AvatarRoamStandard* self)
 }
 
 // B released with the bolas, then L + Y released.
-void AvatarRoamStandard__OnBolaRelease(AvatarRoamStandard* self) { AvatarRoamStandard__ReleaseBolas(self, 0); }
+void AvatarRoamStandard::OnBolaRelease() { AvatarRoamStandard__ReleaseBolas(this, 0); }
 
-void AvatarRoamStandard__OnBolaReleaseAlt(AvatarRoamStandard* self)
+void AvatarRoamStandard::OnBolaReleaseAlt()
 {
-    if (CAvatar__HasFlags(self->avatar, 1)) CAvatar__ClearFlags(self->avatar, 1);
-    else AvatarRoamStandard__ReleaseBolas(self, 1);
+    if (CAvatar__HasFlags(avatar, 1)) CAvatar__ClearFlags(avatar, 1);
+    else AvatarRoamStandard__ReleaseBolas(this, 1);
 }
 
 // Throws the bolas that swing in bolaMode 1, with different scripts for standing and running. With the shift button held, mana
@@ -522,28 +521,27 @@ void AvatarRoamStandard__ReleaseBolas(AvatarRoamStandard* self, int alternative)
 }
 
 // Y released: throws the bolas that swing in bolaMode 2. The swing is dropped when the game is paused, or without control or health.
-void AvatarRoamStandard__ReleaseBolaMode2(AvatarRoamStandard* self)
+void AvatarRoamStandard::ReleaseBolaMode2()
 {
-    if (CAvatar__HasFlags(self->avatar, 1)) {
-        CAvatar__ClearFlags(self->avatar, 1);
+    if (CAvatar__HasFlags(this->avatar, 1)) {
+        CAvatar__ClearFlags(this->avatar, 1);
         return;
     }
-    if (gTime.mode == Clock::kPaused || !CAvatar__IsControlEnabled(self->avatar)) {
-        CActor__SetAnimScriptVarInt(self->avatar, "bolaState", 0, TS_THREAD_ANIM2);
-        CActor__SetAnimScriptVarInt(self->avatar, "bolaMode", 0, TS_THREAD_ANIM2);
+    if (gTime.mode == Clock::kPaused || !CAvatar__IsControlEnabled(this->avatar)) {
+        CActor__SetAnimScriptVarInt(this->avatar, "bolaState", 0, TS_THREAD_ANIM2);
+        CActor__SetAnimScriptVarInt(this->avatar, "bolaMode", 0, TS_THREAD_ANIM2);
         return;
     }
-    CAvatar* avatar = self->avatar;
+    CAvatar* avatar = this->avatar;
     if (avatar->health == 0.0f) {
         CActor__SetAnimScriptVarInt(avatar, "bolaState", 0, TS_THREAD_ANIM2);
-        CActor__SetAnimScriptVarInt(self->avatar, "bolaMode", 0, TS_THREAD_ANIM2);
+        CActor__SetAnimScriptVarInt(this->avatar, "bolaMode", 0, TS_THREAD_ANIM2);
         return;
     }
     ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM);
-    int state = AvatarGetScriptVarInt(self->avatar, "bolaState", TS_THREAD_ANIM2);
-    if (AvatarGetScriptVarInt(self->avatar, "bolaMode", TS_THREAD_ANIM2) == 2 && state != 0 && state >= 0 && state <= 3) {
-        CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_BOLA_MODE_2_THROW, 1, 1, TS_THREAD_ANIM, 1);
-        CAvatar__StartAnimation(self->avatar, AVATAR_UPPER_BOLA_THROW, 1, 1, TS_THREAD_ANIM2, 1);
+    int state = AvatarGetScriptVarInt(this->avatar, "bolaState", TS_THREAD_ANIM2);
+    if (AvatarGetScriptVarInt(this->avatar, "bolaMode", TS_THREAD_ANIM2) == 2 && state != 0 && state >= 0 && state <= 3) {
+        CAvatar__StartAnimation(this->avatar, AVATAR_ANIM_BOLA_MODE_2_THROW, 1, 1, TS_THREAD_ANIM, 1);
+        CAvatar__StartAnimation(this->avatar, AVATAR_UPPER_BOLA_THROW, 1, 1, TS_THREAD_ANIM2, 1);
     }
-}
 }

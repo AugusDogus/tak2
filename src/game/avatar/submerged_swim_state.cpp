@@ -10,14 +10,14 @@ enum {
 
 AvatarSwimSubmerged::AvatarSwimSubmerged(CAvatar* avatar, AvatarModeSwim* mode)
     : AvatarSwimState(avatar, mode),
-      on_F4(this, &AvatarSwimSubmerged::On_80123E18),
-      on_104(this, &AvatarSwimSubmerged::On_80182964),
-      on_114(this, &AvatarSwimSubmerged::On_80182970),
-      on_124(this, &AvatarSwimSubmerged::On_80123E8C),
-      on_134(this, &AvatarSwimSubmerged::On_80123EF0),
-      on_144(this, &AvatarSwimSubmerged::On_80124038),
-      on_154(this, &AvatarSwimSubmerged::On_80124098),
-      on_164(this, &AvatarSwimSubmerged::On_8012425C)
+      onStick(this, &AvatarSwimSubmerged::OnStick),
+      onSwimPressed(this, &AvatarSwimSubmerged::OnSwimPressed),
+      onSwimReleased(this, &AvatarSwimSubmerged::OnSwimReleased),
+      onStartStroke(this, &AvatarSwimSubmerged::StartStroke),
+      onQueueStroke(this, &AvatarSwimSubmerged::QueueStroke),
+      onStartKick(this, &AvatarSwimSubmerged::StartKick),
+      onStartGlide(this, &AvatarSwimSubmerged::StartGlide),
+      onTryPickUp(this, &AvatarSwimSubmerged::TryPickUp)
 {
     AvatarRegisterScriptMethod(this->avatar, onCompleteStroke.Set(this, &AvatarSwimSubmerged::CompleteStroke), "CompleteStroke",
                                0);
@@ -28,8 +28,8 @@ AvatarSwimSubmerged::AvatarSwimSubmerged(CAvatar* avatar, AvatarModeSwim* mode)
 // Sets the handlers that never change and registers the settings.
 void AvatarSwimSubmerged::Init()
 {
-    inputs.stick = &on_F4;
-    inputs.handlers[INPUT_B][INPUT_PRESSED] = &on_164;
+    inputs.stick = &onStick;
+    inputs.handlers[INPUT_B][INPUT_PRESSED] = &onTryPickUp;
     AvatarConfig__RegisterFloatSetting(&avatar->tuning, &SwimSubmergedStrokeSpeed, "SwimSubmergedStrokeSpeed", 2.0f, 0.0f, 10.0f, 1);
     AvatarConfig__RegisterFloatSetting(&avatar->tuning, &SwimSubmergedKickSpeed, "SwimSubmergedKickSpeed", 1.0f, 0.0f, 10.0f, 1);
     AvatarConfig__RegisterFloatSetting(&avatar->tuning, &SwimStrokeWindow, "SwimStrokeWindow", 0.25f, 0.0f, 2.0f, 0);
@@ -58,10 +58,10 @@ void AvatarSwimSubmerged::Begin()
     F32 x;
     F32 y;
     CAvatar__GetStick(avatar, &x, &y);
-    AvatarSwimSubmerged__OnStick(this, x, y);
+    OnStick(x, y);
     if (mode->diveStarted) {
-        map->handlers[INPUT_A][INPUT_PRESSED] = &on_134;
-        map->handlers[INPUT_A][INPUT_RELEASED] = &on_114;
+        map->handlers[INPUT_A][INPUT_PRESSED] = &onQueueStroke;
+        map->handlers[INPUT_A][INPUT_RELEASED] = &onSwimReleased;
         int held = CAvatar__IsInputHeld(avatar, INPUT_A);
         if (held) swimHeld = 1;
         else swimHeld = held;
@@ -71,39 +71,37 @@ void AvatarSwimSubmerged::Begin()
         CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_STROKE, 0);
         CAvatar__StartAnimation(avatar, ANIM_SWIM_DIVE, 1, 1, 0, 1);
     } else {
-        if (CAvatar__IsInputHeld(avatar, INPUT_A)) AvatarSwimSubmerged__StartKick(this);
-        else AvatarSwimSubmerged__StartGlide(this);
+        if (CAvatar__IsInputHeld(avatar, INPUT_A)) StartKick();
+        else StartGlide();
         CAvatar__StartAnimation(avatar, ANIM_SWIM_SUBMERGED, 1, 1, 0, 1);
     }
 }
 
-extern "C" {
 // The stick: x sets the turn rate, y the pitch. The pitch stays 0 during the dive.
-void AvatarSwimSubmerged__OnStick(AvatarSwimSubmerged* self, float x, float y)
+void AvatarSwimSubmerged::OnStick(float x, float y)
 {
     if (Abs(x) < 0.0001f) x = 0.0f;
-    AvatarModeSwim* swim = self->mode;
+    AvatarModeSwim* swim = mode;
     swim->yawInput = -x * swim->tuning.limits->MaxTurnRate;
     swim->yawIsTarget = 0;
-    if (self->mode->diveStarted) self->mode->wantedPitch = 0.0f;
-    else self->mode->wantedPitch = y * self->mode->tuning.limits->MaxPitch;
+    if (mode->diveStarted) mode->wantedPitch = 0.0f;
+    else mode->wantedPitch = y * mode->tuning.limits->MaxPitch;
 }
 
 // The A button while gliding: starts a stroke.
-void AvatarSwimSubmerged__StartStroke(AvatarSwimSubmerged* self)
+void AvatarSwimSubmerged::StartStroke()
 {
-    AvatarInputMap* map = &self->inputs;
-    map->handlers[INPUT_A][INPUT_PRESSED] = &self->on_134;
-    map->handlers[INPUT_A][INPUT_RELEASED] = &self->on_114;
-    CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_STROKE, 0);
-    self->command = SWIM_STROKE;
-    AvatarSwimSubmerged__QueueStroke(self);
+    AvatarInputMap* map = &inputs;
+    map->handlers[INPUT_A][INPUT_PRESSED] = &onQueueStroke;
+    map->handlers[INPUT_A][INPUT_RELEASED] = &onSwimReleased;
+    CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_STROKE, 0);
+    command = SWIM_STROKE;
+    QueueStroke();
 }
 
 // The A button during a stroke or a dive. Another stroke follows if this one ends within SwimStrokeWindow.
-void AvatarSwimSubmerged__QueueStroke(AvatarSwimSubmerged* self)
+void AvatarSwimSubmerged::QueueStroke()
 {
-    self->swimHeld = 1;
-    self->strokeWindow = self->SwimStrokeWindow;
-}
+    swimHeld = 1;
+    strokeWindow = SwimStrokeWindow;
 }

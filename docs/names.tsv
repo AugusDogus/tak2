@@ -2966,11 +2966,17 @@ address	name	origin	evidence
 8012AA20	AvatarRoamStandard__dtor	descriptive	destructor
 8012AA54	AvatarRoamStandard__Init	descriptive	that member
 8012AA6C	AvatarRoamStandard__BindInputs	descriptive	Fills the AvatarInputMap from what is in reach, the weapon in use and the level, and shows the matching hint; called from Begin (8012E870) and AfterSteps (8012EBA0).
+8012B63C	AvatarRoamStandard__CheckItemMana	descriptive	handler that no input map gets: buzzes without the mana of the item selected in the wheel, else ends the effect of the item
+8012B6F4	AvatarRoamStandard__CheckMana	descriptive	handler that no input map gets: buzzes with less than 1 mana, else calls an empty function
+8012B7A0	AvatarRoamStandard__UnusedHandlerB	descriptive	empty handler that no input map gets
+8012B7A4	AvatarRoamStandard__UnusedHandlerA	descriptive	empty handler that no input map gets
 8012B7A8	AvatarRoamStandard__OnJump	descriptive	Handler that Init installs for input 4 (A): dashes when canDoubleJump is set, otherwise jumps; ignored on steep ground and on the ice slide surface.
 8012B850	AvatarRoamStandard__JumpAtMount	descriptive	Bound to X when fn_801234D0 finds a mount: jumps and adds 7 units/s towards goal, raised by 0.6.
 8012BAB0	AvatarRoamStandard__MidAirDash	descriptive	Sets the script variable bIsMidAirDashing and starts script 0x4000.
 8012BB9C	AvatarRoamStandard__Jump	descriptive	Starts jump script 0x300 or 0x3500 from the ground or as the second jump in the air; the second argument selects 0x3500.
-8012BF00	AvatarRoamStandard__StopItemEffects	descriptive	called by Begin: calls fn_8012BF34 (empty) and AvatarRoamStandard__StopItemEffect
+8012BEFC	AvatarRoamStandard__EmptyThink	descriptive	empty, called by Think in every frame
+8012BF00	AvatarRoamStandard__StopItemEffects	descriptive	called by Begin: calls AvatarRoamStandard__EmptyStopItem (empty) and AvatarRoamStandard__StopItemEffect
+8012BF34	AvatarRoamStandard__EmptyStopItem	descriptive	empty, called where the effect of an item ends or could begin
 8012BF38	AvatarRoamStandard__StopItemEffect	descriptive	Releases the emitter handle in member 0x2E0 and clears it.
 8012BF78	AvatarRoamStandard__SelectNextItem	descriptive	Calls the item wheel selection fn_8011A8E0 with direction 1, then stops the item effect.
 8012BFC8	AvatarRoamStandard__SelectPreviousItem	descriptive	Same as 8012BF78 with direction -1.
@@ -3244,6 +3250,8 @@ address	name	origin	evidence
 80145D90	AvatarRopeState__JumpOff	descriptive	wrong name: A button and deadly hits; BeginStep then plays the jump off animation 0xC06
 80145D9C	AvatarRopeState__StartSwing	descriptive	button handler, sets stopped on a rope with pump set; fn_80145E04 swings only while stopped is set
 80145DC4	AvatarRopeState__OnButtonB	descriptive	B button, starts animation 0xC08
+80145DFC	AvatarRopeState__UnusedHandlerA	descriptive	empty handler that Init does not install
+80145E00	AvatarRopeState__UnusedHandlerB	descriptive	empty handler that Init does not install
 80145E04	AvatarRopeState__Swing	descriptive	applies the swing force to the rope node that the avatar holds
 80146380	AvatarRopeState__Climb	descriptive	stick handler: heading rate from x, climbing speed and sound from y
 80146658	AvatarRopeState__StopSound	descriptive	stops the loop in AvatarRopeState::sound
@@ -3294,6 +3302,7 @@ address	name	origin	evidence
 80149F3C	AvatarSurfaceRecord__ReadProperty	descriptive	slot 2, reads one named value
 8014A410	AvatarSurfaceRecord__WriteProperties	descriptive	slot 3, writes the eleven values as text
 8014A6CC	AvatarSurfaceRecord__FreeCells	descriptive	slot 4, frees the properties
+8014A70C	AvatarSurfaceRecord__AfterRead	descriptive	empty, called by AvatarTuning__Init once the surface table is read
 8014A710	AvatarSurfaceRecord__OnFirstChange	descriptive	name of the method in the source
 8014A714	AvatarSurfaceRecord__GetCellOf	descriptive	slot 0 of the table side, same as in WheelSurfaceRecord
 8014A7C4	AvaSurf__SetPairProperties	descriptive	Slot 1 (SetCellOf) of the table side of the AvaSurf record, vtable 0x8036AD50; same role as SurfSurf__SetPairProperties
@@ -3312,6 +3321,8 @@ address	name	origin	evidence
 8014BB48	CompleteJump	original: registered for scripts	
 8014BC38	AvatarSwimSurface__StartDive	descriptive	Sets AvatarModeSwim::unk_5BC, which makes AvatarSwimSubmerged::Begin start with the dive
 8014BC48	AvatarSwimSurface__TryPickUp	descriptive	Button handler: finds a pickup in front with empty hands and starts the pick up interaction
+8014BCE8	AvatarSwimSurface__UnusedHandlerA	descriptive	empty handler that Init does not install
+8014BCEC	AvatarSwimSurface__UnusedHandlerB	descriptive	empty handler that Init does not install
 8014BCF0	AvatarSwimSurface__ChoosePropulsion	descriptive	Chooses stroke, kick or glide from the estimated and the wanted speed and sets swimCommand
 8014BF64	AvatarSwimSurface__AfterSteps	descriptive	Slot 11: item use tick and splashes
 8014C078	AvatarSwimSurface__ResetSplashTimer	descriptive	Sets the time to the next splash from the sprite emit settings
@@ -3560,6 +3571,7 @@ address	name	origin	evidence
 801609F4	AvatarRoamSquirrel__TuningChanged	descriptive	that member
 80160A28	AvatarRoamSquirrel__StartAttack	descriptive	animation 0x1B00, invisible weapon 0x34 in hand 4, weapon collision switched on
 80160AC0	AvatarRoamSquirrel__EndAttack	descriptive	weapon collision off, back to animation 0x100
+80160B14	AvatarRoamSquirrel__UnusedHandler	descriptive	empty handler that Init does not install
 80160B18	AvatarRoamSquirrel__Flap	descriptive	sets squirrelFlap and raises the meter by LiftTargetStep up to LiftTargetMax
 80160C28	AvatarRoamSquirrel__OnJumpReleased	descriptive	handler [4][1]: sets 0x1F0 to FlapTime
 80160C38	AvatarRoamSquirrel__OnJumpPressed	descriptive	handler [4][0]: jumps from the ground, begins the glide in the air
