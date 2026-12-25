@@ -10,10 +10,6 @@
 
 enum { kNoLibrary = kParticleLibraries };
 
-extern "C" {
-void* memset_varargs(void*, int, ...) asm("memset");    // this call sets the varargs flag
-}
-
 static Random swooshRandom(0);
 
 // Frees everything. Only the first free swoosh gets an empty box, as in the original.
@@ -558,12 +554,10 @@ extern "C" SwooshStreak* SwooshStreak__Create(SwooshDef* def, int library, float
     for (i = 0; i < n; i++) s->points[i].alpha = 1.0f;
     s->vertices = new WaterVertices;
     s->model = new ProcModel;
-    U32 texCoordSizes[8];
-    U32* sizes = texCoordSizes;
-    memset_varargs(sizes, 0, sizeof(texCoordSizes));
+    U32 texCoordSizes[8] = { 0 };
     texCoordSizes[0] = 2;
     int vertexCount = n * 2;
-    VertexBufferRef__Create(s->vertices, vertexCount, 1, sizes);
+    VertexBufferRef__Create(s->vertices, vertexCount, 1, texCoordSizes);
     VertexBufferRef__BeginWrite(s->vertices);
     for (i = 0; i < vertexCount; i += 2) {
         static Vec2f start(0.0f, 0.0f);

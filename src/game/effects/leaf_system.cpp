@@ -52,7 +52,7 @@ extern "C" void LeafSystem__Clear(LeafSystem* self)
     self->unk_10 = 0;
 }
 
-// Moves all leaves. view1 and view2 are the view matrices of the players, view2 is 0 with one player.
+// Moves all leaves. view1 and view2 are the view matrices of the players; view2 may be 0, and the world always passes 0.
 extern "C" void LeafSystem__Update(LeafSystem* self, Mtx44* view1, Mtx44* view2)
 {
     LeafSystem__UpdateMovers(self);
