@@ -393,7 +393,7 @@ extern "C" {
 void GetNearestAvatar(ts_Actor* ts, int thread) {
     FindNearestEvent event;
     event.found = 0;
-    event.range = 100000.0f;
+    event.distanceSq = 100000.0f;
     event.pos = ts->mtx.Pos();
     SendFindAvatar(ts, &event);
     Vec3f pos;
@@ -403,7 +403,7 @@ void GetNearestAvatar(ts_Actor* ts, int thread) {
     ts_PushFloat(ts, thread, pos.x);
     ts_PushFloat(ts, thread, pos.y);
     ts_PushFloat(ts, thread, pos.z);
-    ts_PushFloat(ts, thread, event.range);
+    ts_PushFloat(ts, thread, event.distanceSq);
 }
 
 // The angle by which the nearest avatar has to turn to face a point, -pi to pi. Crashes if there is no avatar.
@@ -412,7 +412,7 @@ void GetNearestAvatarAngleToPos(ts_Actor* ts, int thread) {
     PopVec(&goal, ts, thread);
     FindNearestEvent event;
     event.found = 0;
-    event.range = 100000.0f;
+    event.distanceSq = 100000.0f;
     Vec3f v = ts->mtx.Pos();
     Vec3f* p = &v;
     event.pos = *p;
@@ -429,7 +429,7 @@ void GetNearestAvatarAngleToPos(ts_Actor* ts, int thread) {
 void GetNearestAvatarAction(ts_Actor* ts, int thread) {
     FindNearestEvent event;
     event.found = 0;
-    event.range = 100000.0f;
+    event.distanceSq = 100000.0f;
     event.pos = ts->mtx.Pos();
     SendFindAvatar(ts, &event);
     int action;
@@ -441,7 +441,7 @@ void GetNearestAvatarAction(ts_Actor* ts, int thread) {
 void GetNearestAvatarSubAction(ts_Actor* ts, int thread) {
     FindNearestEvent event;
     event.found = 0;
-    event.range = 100000.0f;
+    event.distanceSq = 100000.0f;
     event.pos = ts->mtx.Pos();
     SendFindAvatar(ts, &event);
     int action;
@@ -453,7 +453,7 @@ void GetNearestAvatarSubAction(ts_Actor* ts, int thread) {
 void GetNearestAvatarActionNoSubAction(ts_Actor* ts, int thread) {
     FindNearestEvent event;
     event.found = 0;
-    event.range = 100000.0f;
+    event.distanceSq = 100000.0f;
     event.pos = ts->mtx.Pos();
     SendFindAvatar(ts, &event);
     int action;

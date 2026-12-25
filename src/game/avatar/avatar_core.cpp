@@ -580,19 +580,19 @@ static inline void SetRay(Vec3f& start, Vec3f& dir, const Vec3f& p)
 void CAvatar::HandleEvent(int id, void* data, CActor* sender)
 {
     switch ((unsigned)(U16)id) {
-    case 0x74:
+    case EVENT_PICKUP_TOUCHED:
         CAvatar__TakePickup(this, (PickupTouch*)data, sender);
         break;
     case EVENT_FIND_NEAREST_AVATAR: {
         FindNearestEvent* find = (FindNearestEvent*)data;
         float distance = DistSq(pos, find->pos);
-        if (!find->found || distance < find->range) {
+        if (!find->found || distance < find->distanceSq) {
             find->found = this;
-            find->range = distance;
+            find->distanceSq = distance;
         }
         break;
     }
-    case 0x10:
+    case EVENT_SETTINGS_CHANGED:
         CAvatar__TuningChanged(this);
         OnMoved();
         break;
@@ -880,7 +880,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
             }
         }
         break;
-    case 0x95:                          // in the cutscene of the shaman: explains the new power level
+    case EVENT_CUTSCENE_RELEASED:       // in the cutscene of the shaman: explains the new power level
         if (strcasecmp(gGame->cutscenePlayer->name, "shamanlevel") == 0) {
             static const char* gPowerLevelVoiceOvers[9] = { "DY1_1120", "DY2_910", "DY2_970", "DY3_1050", "DY3_960", "DY3_1100", "PL2_310", "ANT_630" };
             int power = powerLevel;

@@ -106,7 +106,7 @@ enum EventId {
     EVENT_NEW_STATE = 0x011,
     EVENT_AVATAR_MOUNTED = 0x012,        // an avatar got onto a mount or into a vehicle
     EVENT_BLAST = 0x015,                 // data: BlastEvent
-    EVENT_VOLUME_ENTERED = 0x01E,        // an avatar entered a CVolTrigger; data for the level script: its id
+    EVENT_VOLUME_ENTERED = 0x01E,        // an avatar entered a CVolTrigger (data for the level script: its id), or an actor a CTriggerBox
     EVENT_VOLUME_LEFT = 0x01F,
     EVENT_FALL_DEATH = 0x021,            // data: F32 delay before removal, or null
     EVENT_ACTOR_REMOVED = 0x023,         // the sender goes away: forget pointers to it
@@ -148,7 +148,7 @@ enum EventId {
 // Data of EVENT_FIND_NEAREST_AVATAR.
 struct FindNearestEvent {
     Vec3f pos;
-    F32 range;            // 0x0C, squared distance of found; the first avatar answers at any distance, the others only if they are closer
+    F32 distanceSq;       // 0x0C, of found; the first avatar answers at any distance, the others only if they are closer
     GP(CActor) found;     // 0x10
 };
 

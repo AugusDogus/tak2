@@ -105,7 +105,7 @@ void AvatarLedgeState::EndStep(F32 dt) {}
 void AvatarLedgeState::AfterSteps() {}
 int AvatarLedgeState::ResolveContact(CActor* other, Contact* contact, int arg) { return kContactIgnored; }
 
-// The interface of the actor it hangs on.
+// The interface of the actor that the avatar does not collide with (CAvatar::noCollide). That is not the one it hangs on.
 ActorInterface* AvatarLedgeState::GetIgnoredInterface()
 {
     CActor* actor = CAvatar__GetNoCollideActor(avatar);

@@ -578,7 +578,7 @@ CActor* FindNearestAvatar(Vec3f pos)
 {
     FindNearestEvent find;
     find.found = 0;
-    find.range = 100000.0f;
+    find.distanceSq = 100000.0f;
     find.pos = pos;
     CEventDispatcher__Send(&gEvents, EVENT_TO_AVATARS | EVENT_FIND_NEAREST_AVATAR, &find, 0, 0);
     return find.found;

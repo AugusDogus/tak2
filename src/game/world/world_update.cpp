@@ -27,7 +27,7 @@ enum {
     EVENT_FIELD_OF_VIEW = EVENT_TO_GAME | 0x05,
     EVENT_RESET_VIEW = EVENT_TO_GAME | 0x28,
     EVENT_END_WORLD = EVENT_TO_GAME | 0x3A,
-    EVENT_AVATAR_RESET = EVENT_TO_GAME | EVENT_TO_LEVEL | 0x39     // data: player number
+    EVENT_AVATAR_RESET = EVENT_TO_GAME | EVENT_TO_LEVEL | EVENT_AVATAR_RESPAWN     // data: player number
 };
 
 extern "C" {

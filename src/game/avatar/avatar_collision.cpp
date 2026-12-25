@@ -196,8 +196,8 @@ int CAvatar::Damage(CActor* by, int kind, Vec3f* point, Vec3f* normal, F32 damag
     charge = 0.0f;
     bool removed = false;
     if (by->dying && by->holdCount <= 0) removed = true;
-    if (!removed) CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | 0x37, 0, this, by);
-    CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0x37, 0, this, 0);
+    if (!removed) CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_HIT_LANDED, 0, this, by);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_HIT_LANDED, 0, this, 0);
     if (invulnerableTime == 0.0f && mode != AVATAR_MODE_NONE)
         modes[mode]->Hit(*point, *normal, force, damage, kind, -1, (int)result);
     return 1;

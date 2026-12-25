@@ -2631,8 +2631,8 @@ address	name	origin	evidence
 80110594	CAvatar__SetBoundsMaxZ	descriptive	Same for the high z side
 801107DC	CAvatar__RaiseBoundsMinY	descriptive	Like the low y side, but does nothing unless the new value is higher
 80110A24	CAvatar__GetCenterHeight	descriptive	Height of the center above the bottom of the box
-80110AD8	CAvatar__UpdateWorldCenter	descriptive	CAvatar slot 17: computes worldCenter and spinePos from pos and rot
-80110C38	CAvatar__PrepareRemoval	descriptive	CAvatar slot 8: calls CAvatar__Die and returns 0, as CSimple__CanRemove
+80110AD8	CAvatar__OnMoved	descriptive	CAvatar slot 17: computes worldCenter and spinePos from pos and rot
+80110C38	CAvatar__CanRemove	descriptive	CAvatar slot 8: calls CAvatar__Die and returns 0, as CSimple__CanRemove
 80110C5C	CAvatar__Kill	descriptive	Body of the native Avatar__Kill: ends powers, drops the carried actor, respawns, sets mode NONE; prints 'Fall To Death - SpawnActive TRUE'
 801110C8	CAvatar__Die	descriptive	Health 0, CAvatar_Kill with notify, then loads the checkpoint record outside the mini games
 80111158	CAvatar__EndTransformations	descriptive	Ends items 9 to 12, 14 and 23 to 27, with the 'transform' effect and sound when asked
@@ -2859,7 +2859,7 @@ address	name	origin	evidence
 80120C24	AvatarRideState__Think	descriptive	slot 7: exchanges the speed with the creature, sets lean frame and animation rates
 80120D60	AvatarRideState__Step	descriptive	slot 9: only calls AvatarMountState::Step
 80120D80	AvatarRideState__AfterSteps	descriptive	slot 11: stops the creature, updates the hint
-80120E0C	AvatarRideState__PlaceOnSeat	descriptive	slot 13: copies seat position, rotation, heading and velocities of the mount to the avatar
+80120E0C	AvatarRideState__FollowSupport	descriptive	slot 13: copies seat position, rotation, heading and velocities of the mount to the avatar
 80121098	AvatarRideState__HandleEvent	descriptive	slot 21: thrown off, fall death, mount removed, back to plain riding
 80121568	AvatarRideState__Dismount	descriptive	separates avatar and mount: event 0x13, camera restored, rider pointers and layer cleared
 80121818	AvatarRideState__OnStick	descriptive	stick handler: turns the rhino to the stick direction seen from the camera
@@ -2881,7 +2881,7 @@ address	name	origin	evidence
 80123F9C	CompleteDive	original: registered for scripts	
 80124038	AvatarSwimSubmerged__StartKick	descriptive	sets the phase to 1, swimCommand 1, button marked held; release goes to the glide
 80124098	AvatarSwimSubmerged__StartGlide	descriptive	sets the phase to 0, swimCommand 0, button marked not held; press starts a stroke
-801240F8	AvatarSwimSubmerged__BeginStep	descriptive	override of slot 8: sets the wanted velocity from the phase, then calls the mode's velocity step
+801240F8	AvatarSwimSubmerged__BeginStep	descriptive	override of slot 8: sets the thrust from the command, then calls the mode's velocity step
 8012421C	AvatarSwimSubmerged__Step	descriptive	override of slot 9: counts the stroke window down, then calls the mode's step
 8012425C	AvatarSwimSubmerged__TryPickUp	descriptive	button handler: with empty hands finds a CPickup within 1.5 units and starts interact step 9
 801242FC	AvatarSwimSubmerged__DebugDraw	descriptive	override of slot 27: draws a yellow debug cross at the avatar's position
@@ -2898,7 +2898,7 @@ address	name	origin	evidence
 801257A4	AvatarLedgeState__EndStep	descriptive	empty override of slot 10
 801257A8	AvatarLedgeState__AfterSteps	descriptive	empty override of slot 11
 801257AC	AvatarLedgeState__ResolveContact	descriptive	name of the method in the source
-801257B4	AvatarLedgeState__GetSupportInterface	descriptive	override of slot 19: returns the collision interface of the actor from fn_8010F4E0, or 0
+801257B4	AvatarLedgeState__GetIgnoredInterface	descriptive	override of slot 19: returns the collision interface of CAvatar::noCollide, or 0
 801257EC	AvatarLedgeState__Begin	descriptive	override of slot 5: installs the input map and calls slot 31
 80125838	AvatarLedgeState__Attach	descriptive	slot 31: sets flag 1, clears the fall flag and calls Simple_v48(avatar, 1.0) on the actor of the ledge
 801258B4	LedgeGravity	original: registered for scripts	
@@ -2921,8 +2921,8 @@ address	name	origin	evidence
 80128E98	AvatarModeLedge__Save	descriptive	slot 13, runs Begin when loading
 80128EE8	AvatarLedgeState__LetGo	descriptive	starts animation 0xA01, sets a velocity of 1.25 backwards and releases the base
 80128FB0	AvatarMountState_36BB68__ctor	descriptive	constructor
-80128FF4	AvatarAttachedState__Begin	descriptive	its class is now AvatarAttachedState
-8012920C	AvatarAttachedState__FollowMount	descriptive	its class is now AvatarAttachedState
+80128FF4	AvatarAttachedState__Begin	descriptive	slot 5 of AvatarAttachedState
+8012920C	AvatarAttachedState__FollowSupport	descriptive	slot 13: keeps the place of the avatar on the moving object
 80129374	AvatarRoamWallSplat__ctor	descriptive	constructor
 801294E4	AvatarRoamWallSplat__Init	descriptive	slot 0
 801294F0	AvatarRoamWallSplat__Begin	descriptive	slot 5
@@ -3007,8 +3007,8 @@ address	name	origin	evidence
 8012DF40	AvatarRoamStandard__ReleaseJujuThrow	descriptive	L+Y released: throw that uses juju also for the short throw
 8012E19C	AvatarRoamStandard__UseBlowgun	descriptive	sets blowgunSwingRequest and starts the blowgun animations
 8012E33C	AvatarRoamStandard__ThrowMagicSphere	descriptive	installed only while item 13 (magic sphere) is in the hand; starts the throw with grenadeType 0x35
-8012E3D8	AvatarRoamStandard__ToggleBolas	descriptive	R: changes CAvatar::unk_6374 between thwark and bolas and the HUD picture
-8012E5A8	AvatarRoamStandard__SendGo	descriptive	sends EVENT_GO to CAvatar::unk_5BA8 and clears it
+8012E3D8	AvatarRoamStandard__ToggleBolas	descriptive	R: changes CAvatar::heldWeapon between thwark and bolas and the HUD picture
+8012E5A8	AvatarRoamStandard__SendGo	descriptive	sends EVENT_GO to CAvatar::goReceiver and clears it
 8012E60C	AvatarRoamStandard__StartBolaTask	descriptive	starts the task AvatarRoamStandard__BolaTask once, flag at 0x314
 8012E6A0	AvatarRoamStandard__BolaTask	descriptive	task body that clears bolaState and bolaMode and stops the loop sound
 8012E870	AvatarRoamStandard__Begin	descriptive	AvatarRoamStandard::Begin
@@ -3065,8 +3065,8 @@ address	name	origin	evidence
 80130C3C	AvatarModeRoam__StartLook	descriptive	next state = look, the telescope
 80130C48	AvatarModeRoam__AcceptsStart	descriptive	slot 2, returns 1
 80130C50	AvatarModeRoam__Place	descriptive	slot 3, puts the avatar at a place at rest
-801310C4	AvatarModeRoam__Respawn	descriptive	slot 4: respawn animation, TakAppear effect and the sounds tak_respawn or guardian_respawn
-80131240	AvatarModeRoam__UpdateRespawn	descriptive	slot 5: counts stunTime down, then shows the avatar, sends event 0xA2 and makes it invulnerable for 3 seconds
+801310C4	AvatarModeRoam__Appear	descriptive	slot 4: respawn animation, TakAppear effect and the sounds tak_respawn or guardian_respawn
+80131240	AvatarModeRoam__UpdateAppear	descriptive	slot 5: counts stunTime down, then shows the avatar, sends event 0xA2 and makes it invulnerable for 3 seconds
 8013134C	AvatarModeRoam__Begin	descriptive	AvatarModeRoam::Begin
 8013182C	AvatarModeRoam__End	descriptive	AvatarModeRoam::End
 80131974	AvatarModeRoam__WantsControl	descriptive	AvatarModeRoam::WantsControl
@@ -3159,7 +3159,7 @@ address	name	origin	evidence
 8013DD94	AvatarRoamState__ResolveContact	descriptive	slot 16
 8013DDB8	AvatarRoamState__Touch	descriptive	that member
 8013DDDC	AvatarRoamState__GetIgnoredInterface	descriptive	slot 19
-8013DE14	AvatarRoamState__OnParentRemoved	descriptive	slot 20
+8013DE14	AvatarRoamState__ForceOnGround	descriptive	slot 20
 8013DE38	AvatarRoamState__DebugDraw	descriptive	slot 27
 8013DE5C	AvatarRoamState__OnStick	descriptive	stick handler of the base state, looks up the top speed and calls 8013DEC4
 8013DEC4	AvatarRoamState__SteerFromStick	descriptive	turns the stick and the camera view into goalYaw and goalSpeed of the mode
@@ -3171,7 +3171,7 @@ address	name	origin	evidence
 8013E720	AvatarRoamTransform__BeginStep	descriptive	that member
 8013E800	AvatarRoamTransform__AfterSteps	descriptive	that member
 8013E824	AvatarRoamTransform__End	descriptive	that member
-8013E828	AvatarRoamTransform__BeforeUpdateModel	descriptive	slot 13
+8013E828	AvatarRoamTransform__FollowSupport	descriptive	slot 13
 8013E82C	AvatarRoamTransform__OnStick	descriptive	stick handler of the transform state, top speed 5
 8013E854	Guise__MapChickenAnimation	descriptive	mapAnimation entry of the Chicken row in table 80376308
 8013E908	Guise__MapRhinoAnimation	descriptive	mapAnimation entry of the Rhino row in table 80376308
@@ -3201,7 +3201,7 @@ address	name	origin	evidence
 80141BF0	AvatarRoamSheep__AfterSteps	descriptive	slot 11, lifts the sheep with the avatar in the air
 80141CC4	CAvatar__FindSheepToPickUp	descriptive	searches the nearby actors for an ACTOR_SHEEP in front and stores it in CAvatar::held
 80141FFC	AvatarRoamSheep__GetIgnoredInterface	descriptive	slot 19, returns the collision interface of the sheep
-8014200C	AvatarRoamSheep__HandleEvent	descriptive	slot 21, ends the state when the sheep is gone or dies
+8014200C	AvatarRoamSheep__HandleEvent	descriptive	slot 21, ends the state when the sheep is removed or the avatar falls to its death
 801420C4	MoveSheepToTarget	original: registered for scripts	
 801420D4	MoveSheepFromTarget	original: registered for scripts	
 801421C8	SheepIsOn	original: registered for scripts	
@@ -3255,7 +3255,7 @@ address	name	origin	evidence
 80145D4C	AvatarRopeState__ResolveContact	descriptive	slot 16, forwards to 801438C0
 80145D70	AvatarRopeState__Touch	descriptive	that member
 80145D74	AvatarRopeState__GetIgnoredInterface	descriptive	slot 19
-80145D90	AvatarRopeState__JumpOff	descriptive	wrong name: A button and deadly hits; BeginStep then plays the jump off animation 0xC06
+80145D90	AvatarRopeState__JumpOff	descriptive	A button and deadly hits: sets jumpingOff; BeginStep then plays the jump off animation 0xC06
 80145D9C	AvatarRopeState__StartSwing	descriptive	button handler, sets swinging on a rope with pump set; AvatarRopeState__Swing works only while swinging is set
 80145DC4	AvatarRopeState__OnButtonB	descriptive	B button, starts animation 0xC08
 80145DFC	AvatarRopeState__UnusedHandlerA	descriptive	empty handler that Init does not install
@@ -3327,7 +3327,7 @@ address	name	origin	evidence
 8014BAE0	CompleteSurfaceStroke	original: registered for scripts	
 8014BB00	AvatarSwimSurface__StartJump	descriptive	Button handler: swimCommand 3 and ignores the stick until CompleteJump
 8014BB48	CompleteJump	original: registered for scripts	
-8014BC38	AvatarSwimSurface__StartDive	descriptive	Sets AvatarModeSwim::unk_5BC, which makes AvatarSwimSubmerged::Begin start with the dive
+8014BC38	AvatarSwimSurface__StartDive	descriptive	Sets AvatarModeSwim::diveStarted, which makes AvatarSwimSubmerged::Begin start with the dive
 8014BC48	AvatarSwimSurface__TryPickUp	descriptive	Button handler: finds a pickup in front with empty hands and starts the pick up interaction
 8014BCE8	AvatarSwimSurface__UnusedHandlerA	descriptive	empty handler that Init does not install
 8014BCEC	AvatarSwimSurface__UnusedHandlerB	descriptive	empty handler that Init does not install
@@ -3399,7 +3399,7 @@ address	name	origin	evidence
 80152B88	AvatarModeUpdraft__GetStateId	descriptive	number of the running state: 0 fan, 1 chicken, 2 squirrel, 3 arena
 80152BE0	AvatarModeUpdraft__SetStateId	descriptive	selects the state with that number, used when a game is restored
 80152C38	AvatarModeUpdraft__Hit	descriptive	that member
-80152CA0	AvatarModeUpdraft__UpdateRespawn	descriptive	mode slot 5
+80152CA0	AvatarModeUpdraft__UpdateAppear	descriptive	mode slot 5
 80152CD8	AvatarModeUpdraft__Touch	descriptive	virtual slot 14, called by AvatarUpdraftState::Touch; sends event 0x20014 to a touched CSimple
 80152D40	AvatarUpdraftState__ctor	descriptive	constructor
 80152D8C	AvatarUpdraftState__Begin	descriptive	that member
@@ -3503,7 +3503,7 @@ address	name	origin	evidence
 80159954	AvatarRoamBear__OnStick	descriptive	stick handler: steering, slide along the path group "bear", facing the pushed block
 80159F58	AvatarRoamBear__FindPushTarget	descriptive	looks for a block or tree nearby, installs the handler of input X for it and shows the hint
 8015A27C	AvatarRoamBear__Attack	descriptive	input B pressed: starts script 0x4500 and sets rattleSwingRequest
-8015A304	AvatarRoamBear__ResolvePair	descriptive	AvatarRoamBear::AvatarState_v15
+8015A304	AvatarRoamBear__ResolveContactForBoth	descriptive	slot 15
 8015A40C	AvatarRoamBear__ResolveContact	descriptive	AvatarRoamBear::AvatarState_v16
 8015A42C	AvatarRoamBear__AlignToGround	descriptive	builds the rotation of the avatar from the mean of the last ground normals and the yaw
 8015A7E0	AvatarRoamBear__AddGroundNormal	descriptive	stores a normal in the ring of six
@@ -3789,7 +3789,7 @@ address	name	origin	evidence
 8017A6A8	AvatarTrickTracker__Save	descriptive	writes or reads the save record
 8017A808	AvatarThroneState__ctor	descriptive	constructor
 8017A8A8	AvatarThroneState__Init	descriptive	that member
-8017A92C	AvatarThroneState__BeforeUpdateModel	descriptive	slot 13
+8017A92C	AvatarThroneState__FollowSupport	descriptive	slot 13
 8017ABD0	AvatarThroneState__Begin	descriptive	that member
 8017ACA4	AvatarThroneState__End	descriptive	that member
 8017AD04	AvatarThroneState__Step	descriptive	that member
@@ -3806,7 +3806,7 @@ address	name	origin	evidence
 8017BCDC	AvatarArenaUpdraft__OnStick	descriptive	stick handler: velocity, pitch and bank, limits of the arena
 8017C050	AvatarArenaUpdraft__Begin	descriptive	virtual slot 5
 8017C23C	AvatarArenaUpdraft__BeginStep	descriptive	virtual slot 8
-8017C480	AvatarArenaUpdraft__UpdateStun	descriptive	slot 4: counts stunTime down, then shows the avatar and gives control back
+8017C480	AvatarArenaUpdraft__UpdateAppear	descriptive	slot 4: counts stunTime down, then shows the avatar and gives control back
 8017C568	AvatarRoamGuardian__ctor	descriptive	constructor of AvatarRoamGuardian
 8017C644	AvatarRoamGuardian__Init	descriptive	AvatarRoamGuardian::Init
 8017C674	AvatarRoamGuardian__TuningChanged	descriptive	AvatarRoamGuardian::TuningChanged
@@ -3995,7 +3995,7 @@ address	name	origin	evidence
 80182C20	ScriptThunk_BoardJumpLaunch	original: registered for scripts	
 80182C44	AvatarModeBoard__TuningChanged	descriptive	slot 1, empty
 80182C48	AvatarModeBoard__Continue	descriptive	slot 9
-80182C50	CAvatar__GetSpinePos	descriptive	Slot 10 of CAvatar, returns &spinePos (0x34C), which CAvatar__Init places at the bone spine1
+80182C50	CAvatar__GetPosition	descriptive	Slot 10 of CAvatar, returns &spinePos (0x34C), which CAvatar__Init places at the bone spine1
 80182C58	CAvatar__GetPos	descriptive	GetPos of the AvatarInterface base, returns the position at 0x34
 80182C60	CAvatar__GetShape	descriptive	GetShape of the AvatarInterface base, returns ActorInterface slot 14 (the box)
 80182C98	CAvatar__GetVel	descriptive	GetVel of the AvatarInterface base, returns the velocity at 0x64

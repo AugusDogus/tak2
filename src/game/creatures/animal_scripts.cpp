@@ -138,7 +138,7 @@ void Animal__CheckForActor(ts_Actor* ts, int thread)
             if (avatars) {
                 FindNearestEvent nearest;
                 nearest.found = 0;
-                nearest.range = 100000.0f;
+                nearest.distanceSq = 100000.0f;
                 nearest.pos = self->pos;
                 CEventDispatcher__Send(&gEvents, EVENT_TO_AVATARS | EVENT_FIND_NEAREST_AVATAR, &nearest, self, 0);
                 CAvatar* avatar = (CAvatar*)(CActor*)nearest.found;
@@ -556,7 +556,7 @@ void Bear__GrabTak(ts_Actor* ts, int thread)
     }
     FindNearestEvent nearest;
     nearest.found = 0;
-    nearest.range = 3.39e38f;
+    nearest.distanceSq = 3.39e38f;
     nearest.pos = self->pos;
     CEventDispatcher__Send(&gEvents, EVENT_TO_AVATARS | EVENT_FIND_NEAREST_AVATAR, &nearest, self, 0);
     CActor* avatar = nearest.found;

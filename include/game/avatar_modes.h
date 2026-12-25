@@ -161,7 +161,7 @@ SIZE_CHECK(AvatarState, 0x8);
 class AvatarDeadState : public AvatarState {
 public:
     S32 landed;                         // 0x8
-    F32 stopTime;                       // 0xC, game time at which the animation is stopped
+    F32 stopTime;                       // 0xC, game time at which the animation script gets label 1
 
     AvatarDeadState(CAvatar* avatar);                // 0x800034A0
     virtual void Begin();                                                   // slot 5, 0x800042F0
@@ -2717,7 +2717,7 @@ public:
     S32 hanging;                        // 0xC
     U32 flags;                          // 0x10
     S32 noLedgeHangSurface;             // 0x14, number of the surface type NoLedgeHang
-    S32 ledgeHangSurface;               // 0x18, number of the surface type LedgeHang
+    S32 ledgeHangSurface;               // 0x18, number of the surface type LedgeHang; never read
     GP(CActor) base;                    // 0x1C, the ledge belongs to this actor
     char unk_20[0x34];
     AvatarInputMap inputs;              // 0x54

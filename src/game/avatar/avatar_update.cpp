@@ -279,7 +279,7 @@ void CAvatar__Kill(CAvatar* self, int notify)
         Sound__StopHandle(&self->powerSound);
         self->powerSound = 0;
     }
-    if (notify) CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_GAME | 0x39, &player, self);
+    if (notify) CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_GAME | EVENT_AVATAR_RESPAWN, &player, self);
     CWorld__RespawnPlayer(CWorld__GetInstance(), self->playerIndex);
     if (self->safeUsed[0] == 1) {
         CmdCon__PrintNotify(gConsole, "Fall To Death - SpawnActive TRUE");
