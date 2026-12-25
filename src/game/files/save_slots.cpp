@@ -68,7 +68,7 @@ extern "C" int SaveGame__IsActorNotRestored(CActor* actor)
     return 0;
 }
 
-// Size of the save data on the card in bytes.
+// Size of the save data for the count of its blocks. The file that SaveGame__WriteToCard writes has 16 bytes more.
 extern "C" int SaveGame__GetCardDataSize(SaveGame*)
 {
     return SaveFile::kCardDataSize;

@@ -380,7 +380,7 @@ struct DBFileMgr {
     GP(DatabaseFile) firstFile;     // 0x98
     GP(DatabaseFile) currentFile;   // 0x9C
     S32 levelLoading;               // 0xA0, as gLevelLoading, never read
-    GFN(void, afterChunk, (void));  // 0xA4, called once after the current chunk
+    GFN(void, afterChunk, (void));  // 0xA4, called once after the current chunk; nothing sets it
 };
 SIZE_CHECK(DBFileMgr, 0xA8);
 OFFSET_CHECK(DBFileMgr, header, 0x2C);
@@ -491,7 +491,7 @@ SIZE_CHECK(NamedPoint, 0x2C);
 // PartitionVolume::flags
 enum PartitionVolumeFlags {
     kVolumeSkipped = 1,             // not tested for the camera
-    kVolumeActive = 2,              // the camera is in it or in a neighbour
+    kVolumeActive = 2,              // shown: the camera is in it or in a neighbour, or in no volume and sees this one
     kVolumeLoaded = 4               // the scene tree is there; always set without a file
 };
 

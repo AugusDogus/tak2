@@ -14,7 +14,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `math/perlin_noise.h` | `PerlinNoise` and the generator of the wave signals |
 | `math/mtx_times.h` | `Mtx44::Times`, for the files that need it |
 | `math/clip_rect.h` | `ClipRect`, which cuts segments |
-| `math/plain_calls.h`, `plain_calls_end.h` | make `sinf`, `cosf`, `sqrtf`, `strcpy` ordinary calls: include the first at the start of a file and the second at its end |
+| `math/plain_calls.h`, `plain_calls_end.h` | make `sinf`, `cosf`, `sqrtf`, `strcpy` ordinary calls: include the first in front of the functions that need them and the second behind |
 | `game/heap.h`, `array.h`, `ring.h`, `list.h`, `pool.h` | heap blocks, `RuntimeInfo`; `Array`, `RingRef`, `List`, `IntrusiveList`, `SList`, `Task`; `NodePool`, `MarkPool`, `PoolMark`, `PooledObject` |
 | `game/tasks.h` | the running task and the lists of the tasks |
 | `game/string.h`, `flags.h`, `functor.h`, `lazy_value.h` | `EzString`, `ToLower`; `Flags`, `Bits`, `Id16`; callbacks; `LazyValue`, computed on demand |
@@ -49,8 +49,8 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/model.h`, `lodbounds.h`, `animation.h` | `Instance`, `Model`, `Skeleton`, `RenderEffect`; `Instance::UpdateBounds`; animation players |
 | `game/gfx.h`, `texture.h`, `light.h`, `water.h` | render state and settings, frame hooks, motion blur; textures and materials; lights, shadows, lens flares; water and leaves |
 | `game/gx.h` | constants, display lists and vertex descriptions of the graphics library |
-| `game/random.h` | `Random`, a generator of its own |
 | `game/signal.h`, `offset.h` | `WaterSignal`, waves over time; `OFF`, for members that their class does not declare yet |
+| `game/random.h` | `Random`, a generator, and `gRandom`, the one that most of the game uses |
 | `game/scene.h` | `SceneMgr`, `SceneNode`, `RenderStats`, `PooledFrustum`; needs `camera.h` and `gfx.h` |
 | `game/particle.h`, `effect.h` | particles, emitters, forces; sprites, swooshes, tire tracks, decals, ground shadows |
 | `game/screen_ripples.h`, `impact.h` | the full screen ripple effect; listeners for the impacts of rigid bodies, `CollPartRecord` |

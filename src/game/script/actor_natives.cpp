@@ -88,7 +88,7 @@ void Actor__LoadAnimScript(ts_Actor* ts, int thread)
     int target = ts_PopInt(ts, thread);
     int label = ts_PopInt(ts, thread);
     char* name = ts_PopString(ts, thread, &owned);
-    AnimScript__LoadThread(ts, target, name, 0x26, 1);
+    AnimScript__LoadThread(ts, target, name, kChunkAnimScript, 1);
     if (label != 0xFFFF) {
         ts_StartScript(ts, target, label & 0xFFFF, 1);
         ts_Advance(ts, target, 1);
