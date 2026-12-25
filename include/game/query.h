@@ -50,6 +50,7 @@ public:
         SetShape(&ray);
     }
     CQueryLine(const TypeId& id, int);                                  // see CStageEntity; in game/inline/query_line.h
+    CQueryLine(const TypeId& id, int, int);                             // for Water__BakeShadows, in the same file
     RayShape& GetRay() { return ray; }
     virtual int GetStageVolume(StageVolume* out);                      // 0x802C3544
     virtual const char* GetTypeName();                                  // 0x802C3644

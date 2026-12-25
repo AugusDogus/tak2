@@ -6,6 +6,7 @@
 #include "game/query.h"
 #include "game/scene.h"
 #include "game/water.h"
+#include "game/inline/query_line.h"
 #include "game/inline/render_effect.h"
 #include "game/inline/water_helpers.h"
 
@@ -25,157 +26,11 @@ int WaterPathMesh__BindPath(CWaterMgr* self, WaterPathMesh* mesh, WaterSurfaceDe
 }
 }
 
-// Line query of the two functions below: CQueryLine, RayShape and CCollisionMgr::Find with the vtable pointers as plain
-// members. The classes of game/query.h give other code in these loops.
-extern "C" {
-extern char CStageEntity__vtable[], CQuery__vtable[], CQueryLine__vtable[], SingleShapeInterface__vtable[], PooledListChunk__vtable[];
-}
-struct LineRay : CollisionShape {
-    Vec3f start, dir;
-    Bits flags;
-    F32 t0, t1, t;
-    CollisionPair* hit;
-    S32 active;
-
-    LineRay()
-    {
-        type = kShapeRay;
-        start.Zero();
-        dir.Set(1.0f, 0.0f, 0.0f);
-        Bits f;
-        f.v = 0;
-        f.Set2(kRayHitBoth, kRaySideMask);
-        f.Set2(kRaySegment, kRayRangeMask);
-        f.Set2(kRayAll, kRayModeMask);
-        flags = f;
-        active = 0;
-        t0 = 0.0f;
-        t1 = 1.0f;
-    }
-    void Set(const Vec3f& s, const Vec3f& d) { start = s; dir = d; }
-    void SetMode(U32 k)
-    {
-        flags.v &= ~kRayModeMask;
-        flags.v |= k & kRayModeMask;
-    }
-};
-struct LineQueryEntity {
-    TypeId type;
-    Flags category, includeMask, includeLacking, excludeMask, excludeLacking;
-    S32 selectShape;
-    CActor* ignoreActor;
-    void* shape;
-    char* vtable;
-
-    void SetIgnored(CActor* actor, int select) { selectShape = select; ignoreActor = actor; }
-    LineQueryEntity(const TypeId& id)
-    {
-        vtable = CStageEntity__vtable;
-        type = id;
-        category = kLayerNone;
-        includeMask = kLayerAll;
-        includeLacking = kLayerNone;
-        excludeMask = kLayerNone;
-        excludeLacking = kLayerNone;
-        SetIgnored(0, 1);
-        shape = 0;
-    }
-};
-struct LineQueryShape {
-    char* vtable;
-    LineRay* shape;
-    LineQueryShape() { vtable = SingleShapeInterface__vtable; shape = 0; }
-    void SetShape(LineRay* s) { shape = s; }
-};
-struct LineQueryMark {
-    PooledObject* node;
-    PoolMark* prev;
-    PoolMark* next;
-    S32 top, last;
-    LineQueryMark() { node = 0; prev = 0; next = 0; top = 0; last = -1; }
-};
-struct LineQueryHead : LineQueryEntity {
-    LineQueryHead(const TypeId& id) : LineQueryEntity(id) { vtable = CQuery__vtable; }
-};
-struct LineQueryBase : LineQueryHead {
-    S32 ownShape;
-    LineQueryShape single;
-    IgnoreList* ignored;
-    S32 ownsIgnored;
-    LineQueryMark mark;
-
-    LineQueryBase(const TypeId& id) : LineQueryHead(id)
-    {
-        category |= kLayerQueries;
-        ignored = 0;
-        ownsIgnored = 0;
-        selectShape = 1;
-        ignoreActor = 0;
-        ownShape = 0;
-    }
-    int IgnoresNone() const { return ignored == 0; }
-    void ApplyIgnored()
-    {
-        if (IgnoresNone()) {
-            selectShape = 0;
-            ignoreActor = 0;
-            return;
-        }
-        int n = ignored->count;
-        if (n > 1) {
-            selectShape = 1;
-        } else {
-            selectShape = 0;
-            if (n == 1) ignoreActor = ignored->data[0];
-            else ignoreActor = 0;
-        }
-    }
-};
-struct LineQueryTyped : LineQueryBase {
-    LineQueryTyped(const TypeId& id) : LineQueryBase(id) { vtable = CQueryLine__vtable; }
-};
-struct LineQuery : LineQueryTyped {
-    LineRay ray;
-
-    LineQuery(const TypeId& id = kClass_QueryLine[0]) : LineQueryTyped(id)
-    {
-        selectShape = 0;
-        ownShape = 1;
-        shape = &ray;
-        single.SetShape(&ray);
-        ApplyIgnored();
-    }
-    ~LineQuery();       // CQueryLine__dtor
-};
-SIZE_CHECK(LineQuery, 0x90);
-struct LineQueryResult {
-    MarkPool* pool;
-    S32 prev, self, end;
-    char* vtable;
-    Contact* items;
-
-    void* operator new(unsigned n) { return ::operator new(n); }
-    void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
-    LineQueryResult(MarkPool* p) { pool = p; vtable = PooledListChunk__vtable; items = 0; }
-    int IsEmpty() const { return items == 0; }
-};
-SIZE_CHECK(LineQueryResult, 0x18);
-static inline LineQueryResult* NewResult(MarkPool* p)
+// RayShape::SetMode in two steps, which Water__BakeShadows needs.
+static inline void SetRayMode(RayShape& ray, U32 mode)
 {
-    if (p) return new (p) LineQueryResult(p);
-    return new LineQueryResult(p);
-}
-static inline LineQueryResult* Find(CCollisionMgr* world, LineQuery* query)
-{
-    MarkPool* p = &world->pool;
-    LineQueryResult* n = NewResult(p);
-    if (!n) return 0;
-    world->Cast((PooledListChunk*)n, p, (CStageEntity*)query);
-    if (n->IsEmpty()) {
-        PoolDelete((PooledObject*)n);
-        n = 0;
-    }
-    return n;
+    ray.flags &= ~kRayModeMask;
+    ray.flags |= mode & kRayModeMask;
 }
 
 static inline float Mix(float a, float b, float t) { return (b - a) * t + a; }
@@ -205,20 +60,20 @@ void Water__BakeShadows(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def)
     for (int y = 0; y < mesh->yPoints; y++) {
         for (int x = 0; x < mesh->xPoints; x++) {
             gCollision->pool.Rewind();
-            LineQuery query;
+            CQueryLine query(kClass_QueryLine[0], 0, 0);       // the constructor that this code needs
             query.includeMask = kLayerWorld;
-            LineRay& ray = query.ray;
-            ray.SetMode(kRayAny);
+            RayShape& ray = query.ray;
+            SetRayMode(ray, kRayAny);
             Vec3f pos = WaterMesh__GetCellWorldPos(mesh, x, y);
             ray.Set(pos, up);
-            if (Find(gCollision, &query)) {
+            if (gCollision->Find(&query)) {
                 change.mask = kCellChange_Color;
                 change.color = MixColors(def->shadowColor, def->defaultVertexColor, 0.0f);
                 WaterMesh__ChangeCell(mesh, x, y, &change);
             }
-            ray.SetMode(kRayNearest);
+            SetRayMode(ray, kRayNearest);
             query.ray.dir = toLight;
-            if (Find(gCollision, &query)) {
+            if (gCollision->Find(&query)) {
                 float t = ray.t / def->shadowTestD;
                 Color color = MixColors(def->shadowColor, def->defaultVertexColor, t);
                 change.mask = kCellChange_Color;
@@ -246,13 +101,13 @@ void Water__AutoFindSurfaces(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef*)
     for (int y = 0; y < mesh->yPoints; y++) {
         for (int x = 0; x < mesh->xPoints; x++) {
             gCollision->pool.Rewind();
-            LineQuery query;
+            CQueryLine query;
             query.includeMask = kLayerWorld;
-            LineRay& ray = query.ray;
+            RayShape& ray = query.ray;
             ray.SetMode(kRayAny);
             Vec3f pos = WaterMesh__GetCellWorldPos(mesh, x, y);
             ray.Set(pos, up);
-            if (Find(gCollision, &query)) WaterMesh__ChangeCell(mesh, x, y, &change);
+            if (gCollision->Find(&query)) WaterMesh__ChangeCell(mesh, x, y, &change);
         }
     }
     VertexBufferRef__Flush(&mesh->vertices);

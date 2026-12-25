@@ -139,6 +139,7 @@ struct RayShape : CollisionShape {
         t1 = 1.0f;
         flags = Mix(flags, kRayAll, kRayModeMask);
     }
+    RayShape(int);          // the same values, stored in another order: game/inline/query_line.h
     // Inline functions stand before their callers in the class: g++ 2.95 does not inline them otherwise.
     void SetRange(U32 k) { flags = (flags & ~kRayRangeMask) | (k & kRayRangeMask); }
     void SetSides(U32 k) { flags = (flags & ~kRaySideMask) | (k & kRaySideMask); }
