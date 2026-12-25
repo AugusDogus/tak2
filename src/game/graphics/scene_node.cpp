@@ -7,7 +7,7 @@
 
 extern "C" {
 GP(Frustum) gTreeFrustum;        // of the scene that is being drawn, never read
-static S32 unusedAfterTree;
+S32 gUnusedAfterTreeFrustum;            // no code uses it
 GP(char) gSceneTreeBase;           // start of the tree that is being loaded, base of its offsets
 GP(DatabaseTable) gSceneTreeInstances;  // instances of the file that is being loaded
 

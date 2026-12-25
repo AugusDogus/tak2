@@ -5,10 +5,12 @@
 RenderDefaults gRenderDefaults = {
     {
         0, 1, 1, 1, 0,
-        { 0 },
+        { 0, 0, 0 },
+        1, 1,
         1, 0,                       // lods, forcedLod
-        { 0 },
-        0, 0,
+        { 0, 0 },
+        1,
+        0, 0,                       // useAlphaRef, alphaRef
         { 0 },
         0,
         { 0 },

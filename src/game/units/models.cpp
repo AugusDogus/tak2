@@ -1,3 +1,7 @@
+#include "game/inline/renderer_variables.h"
+#include "game/inline/squares.h"
+#include "game/camera.h"
+#include "game/inline/render_effect.h"
 #include "game/inline/sound_driver.h"
 #include "game/inline/new.h"
 #include "game/inline/frame.h"

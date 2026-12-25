@@ -11,7 +11,7 @@
 
 extern "C" {
 // Constants here: as the variables of math/geom.h they are loaded again after each call.
-extern Mtx33 kQuarterTurnY;     // rotation by 90 degrees about y
+extern Mat33 kQuarterTurnY;     // rotation by 90 degrees about y
 }
 
 // What the B button starts.

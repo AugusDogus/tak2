@@ -55,6 +55,8 @@ MeshLOD::~MeshLOD()
     MeshLOD__Clear(this);
 }
 
+inline int MeshLOD::GetLevel(const Vec3f* pos) { return MeshLOD__ComputeLevel(this, pos, 1); }
+
 extern "C" {
 
 // Makes room for the matrices of `count` views and reads the settings from section `name`.

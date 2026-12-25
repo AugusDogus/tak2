@@ -33,7 +33,7 @@ int DrawModelBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton)
 void CopyFramebuffer(int) asm("TexBind__CopyFramebuffer");
 }
 
-static Color4 shadowColor = { 0.55f, 0.55f, 0.55f, 0.55f };
+static Color4 shadowColor = { 0.81f, 0.81f, 0.81f, 0.5f };
 static Color clearColor = { 255, 255, 255, 255 };
 static Color debugColor = { 0, 0, 255, 255 };
 static Color unusedDebugColor = { 0, 0, 255, 20 };

@@ -4,7 +4,7 @@
 
 extern "C" {
 Frustum* gCurrentFrustum;
-static S32 unusedAfterFrustum;
+S32 gUnusedAfterFrustum;                  // no code uses it
 }
 
 // Called by gfxInitVideo.

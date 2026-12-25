@@ -25,6 +25,8 @@ OFFSET_CHECK(AsyncLoad, callback, 0x110);
 enum { kDatabaseVersion = 0x100 };
 
 extern "C" {
+DBFileMgr gDBFileMgr;
+S32 gSwapDatabase;
 S32 gLoadingDatabase = 0;                           // 1 while a file is loaded, never read
 }
 

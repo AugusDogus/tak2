@@ -258,29 +258,26 @@ static inline void InitList(Array<Light*>& list, int cap, int grow, int count, i
     list.count = count;
 }
 
+LightMgr::LightMgr()
+{
+    InitList(dynamicLights, 0x30, 0x30, 0, 1);
+    dynamicCount = 0;
+    directionalCount = 0;
+    pointCount = 0;
+    ambientCount = 0;
+    count = 0;
+    loaded = 0;
+    lights = 0;
+    dynamicSerial = 0;
+    enabled = 0;
+}
+
+LightMgr::~LightMgr()
+{
+    LightMgr__Clear(this);
+}
+
 extern "C" {
-LightMgr* LightMgr__Construct(LightMgr* self)
-{
-    InitList(self->dynamicLights, 0x30, 0x30, 0, 1);
-    self->dynamicCount = 0;
-    self->directionalCount = 0;
-    self->pointCount = 0;
-    self->ambientCount = 0;
-    self->count = 0;
-    self->loaded = 0;
-    self->lights = 0;
-    self->dynamicSerial = 0;
-    self->enabled = 0;
-    return self;
-}
-
-void LightMgr__Destroy(LightMgr* self, int flags)
-{
-    LightMgr__Clear(self);
-    self->dynamicLights.~Array();
-    if (flags & 1) delete (void*)self;
-}
-
 void LightMgr__Clear(LightMgr* self)
 {
     self->dynamicCount = 0;

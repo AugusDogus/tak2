@@ -95,6 +95,8 @@ public:
     S32 dynamicSerial;           // 0x34, number in the name of the next dynamic light
     S32 enabled;                 // 0x38
 
+    LightMgr();
+    ~LightMgr();
     int IsActive() const { return loaded && enabled; }
     Light*& Dynamic(int i) { return dynamicLights.data[i]; }
 };

@@ -16,17 +16,6 @@ extern "C" {
 extern const U8 kClothNothing, kClothMoveMask, kClothSimulate, kClothRestPose, kClothRelax, kClothGravity, kClothWind, kClothCollide;
 extern const U8 kClothPushAlong, kClothNormals, kClothDuplicates;
 }
-const U8 kClothNothing = 0;
-const U8 kClothMoveMask = 0x07;
-const U8 kClothSimulate = 0x01;
-const U8 kClothRestPose = 0x02;
-const U8 kClothRelax = 0x04;
-const U8 kClothGravity = 0x02;
-const U8 kClothWind = 0x04;
-const U8 kClothCollide = 0x08;
-const U8 kClothPushAlong = 0x10;    // out of a box along SoftBodyParams::constraintDir, else the shortest way
-const U8 kClothNormals = 0x20;      // computes the normals
-const U8 kClothDuplicates = 0x40;   // copies the vertices to the other render vertices at the same place
 
 // Vertex buffer of a mesh with its constructor and destructor.
 struct ClothBuffer : VertexBufferRef {
@@ -943,3 +932,16 @@ void SecondaryModel__DebugDraw(SecondaryModel* self)
 }
 
 }
+
+// Defined behind the functions, which read them from memory.
+const U8 kClothNothing = 0;
+const U8 kClothMoveMask = 0x07;
+const U8 kClothSimulate = 0x01;
+const U8 kClothRestPose = 0x02;
+const U8 kClothRelax = 0x04;
+const U8 kClothGravity = 0x02;
+const U8 kClothWind = 0x04;
+const U8 kClothCollide = 0x08;
+const U8 kClothPushAlong = 0x10;    // out of a box along SoftBodyParams::constraintDir, else the shortest way
+const U8 kClothNormals = 0x20;      // computes the normals
+const U8 kClothDuplicates = 0x40;   // copies the vertices to the other render vertices at the same place

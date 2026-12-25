@@ -551,6 +551,7 @@ Create__6EzNode	EzNode__Create
 Create__8BaseMenu	BaseMenu__Create
 Create__8GameMenu	GameMenu__Create
 Create__9DebugMenu	DebugMenu__Create
+CurPos__14SecondaryModeli	SecondaryModel__GetVertexPosition
 Damage__7CAvatarP6CActoriP5Vec3fiffiii	CAvatar__Damage
 DebugDrawCurve__10BezierPathf	BezierPath__DebugDrawCurve
 DebugDrawInRect__11CTriggerBoxPCf	CTriggerBox__DebugDraw
@@ -1869,6 +1870,7 @@ ResolveContact__6CMoverP6CActorP7Contacti	CMover__ResolveContact
 ResolveContact__7CAvatarP6CActorP7Contacti	CAvatar__ResolveContact
 ResolveContact__8CMissileP6CActorP7Contacti	CMissile__ResolveContact
 ResolveContact__9CCatapultP6CActorP7Contacti	CCatapult__ResolveContact
+RestPos__14SecondaryModeli	SecondaryModel__GetRestPosition
 RestartAll__15MenuItemAnimSeti	MenuItemAnimSet__RestartAll
 Restart__10UiAnimatori	UiAnimator__Restart
 ResumeAfterMovie__11SoundDriver	SoundDriver__ResumeAfterMovie
@@ -2646,6 +2648,7 @@ _._11DinkyTemple	fn_8004E57C
 _._11Environment	Environment__dtor
 _._11FadeInCurve	FadeInCurve__Destroy
 _._11FixedCamera	FixedCamera__dtor
+_._11IdGenerator	IdGenerator__Destroy
 _._11InputDevice	InputDevice__dtor
 _._11LevelObject	LevelObject__dtor
 _._11LevelScript	LevelScript__dtor
@@ -2715,6 +2718,7 @@ _._12SpriteEffect	SpriteEffect__dtor
 _._12TetherCamera	TetherCamera__dtor
 _._12TireTrackMgr	TireTrackMgr__Destroy
 _._12TireTrackSet	TireTrackSet__Destroy
+_._12UnusedStatic	UnusedStatic__dtor
 _._12VariableBase	VariableBase__dtor
 _._12ZiplineChain	ZiplineChain__dtor
 _._13ActorListNode	ActorNode__dtor
@@ -2898,6 +2902,7 @@ _._8DinkyLap	DinkyLap__dtor
 _._8EzString	EzString__dtor
 _._8GameMenu	GameMenu__dtor
 _._8HudMeter	HudMeter__dtor
+_._8LightMgr	LightMgr__Destroy
 _._8MainMenu	MainMenu__dtor
 _._8MenuItem	CMenuItem__dtor
 _._8MenuList	MenuList__dtor
@@ -3006,6 +3011,7 @@ __11ConsoleLinkP8CConsole	ConsoleLink__ctor
 __11DinkyTemple	fn_8004E568
 __11Environment	Environment__ctor
 __11FixedCamera	FixedCamera__ctor
+__11IdGenerator	IdGenerator__Construct
 __11InputDevice	InputDevice__ctor
 __11LevelScriptPCc	LevelScript__ctor
 __11LoadContext	LoadContext__Construct
@@ -3048,6 +3054,7 @@ __12MessagePanel	MessagePanel__ctor
 __12PathFollower	PathFollower__ctor
 __12PickGameMenu	PickGameMenu__Construct
 __12PooledObjectP8MarkPool	PooledObject__ctor
+__12RandomSourcei	Rand__Construct
 __12SfxEnvPlayerPCcP11SoundDriverP10SoundGroup	SfxEnvPlayer__Construct
 __12SoundBankGcnP14SoundDriverGcn	SoundBankGcn__Construct
 __12SoundChannelP11SoundSampleP11AxVoiceNode	SoundChannel__Construct
@@ -3058,6 +3065,7 @@ __12TetherCamera	TetherCamera__ctor
 __12TireTrackMgr	TireTrackMgr__Construct
 __12TireTrackSetP12TireTrackMgrPCcf	TireTrackSet__Construct
 __12UnusedRecord	UnusedRecord__ctor
+__12UnusedStatic	UnusedStatic__ctor
 __12ZiplineChain	ZiplineChain__ctor
 __13ActorListNodeP6CActorP9ActorList	ActorNode__ctor
 __13AvatarItemUseP7CAvatarP14AvatarInputMap	AvatarItemUse__ctor
@@ -3105,6 +3113,7 @@ __14InputDevicePadiP9CInputMgr	InputDevicePad__ctor
 __14MeleeWeaponDef	MeleeWeaponDef__ctor
 __14MemoryCardMenu	MemoryCardMenu__Construct
 __14PersistentData	PersistentData__ctor
+__14SecondaryModelP8ClothDefP8InstanceP7MeshLODPCc	SecondaryModel__Construct
 __14SidePathCamera	SidePathCamera__ctor
 __14SoundDriverGcn	SoundDriverGcn__Construct
 __14SoundOcclusion	SoundOcclusion__Construct
@@ -3199,6 +3208,7 @@ __21AvatarUpdraftSquirrelP7CAvatarP17AvatarModeUpdraft	AvatarUpdraftSquirrel__ct
 __22DinkySplitScreenBorder	DinkySplitScreenBorder__ctor
 __4Font	Font__Construct
 __4PathPCc	Path__Construct
+__4View	View__InitOffscreen
 __5CRope	CRope__ctor
 __5VoiceP9SfxPlayerP8SoundDef	Voice__Construct
 __6CActorRC6TypeId	CActor__ctor_8023A7FC
@@ -3246,6 +3256,7 @@ __8DinkyLapiiiUif	DinkyLap__ctor
 __8EzString	EzString__ctor
 __8GameMenu	GameMenu__ctor
 __8HudMeter	HudMeter__ctor
+__8LightMgr	LightMgr__Construct
 __8MenuItem	CMenuItem__ctor
 __8MenuList	MenuList__ctor
 __8MenuPage	MenuPage__ctor
@@ -3283,7 +3294,9 @@ __9WaterMesh	WaterMesh__ctor
 __9WaterPool	WaterPool__Construct
 __9WeaponDef	WeaponDef__ctor
 __as__13MenuItemPropsRC13MenuItemProps	MenuItemProps__Assign
+__as__4ViewRC4View	View__Copy
 __as__5Mtx44RC5Mtx44	Mtx44__Copy
+__as__5SceneRC5Scene	Scene__Copy
 __as__8TextItemRC8TextItem	TextItem__Assign
 __dl__11VoiceHandlePv	VoiceHandle__Free
 __nw__11VoiceHandleUi	VoiceHandle__Alloc

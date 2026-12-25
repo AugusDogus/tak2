@@ -618,10 +618,12 @@ struct RenderSettings {
     S32 fog;                     // 0x08, fog is allowed
     S32 unk_0C;
     S32 alwaysClear;             // 0x10, debug: Gfx__Clear always clears the colour, distortions have a plain colour
-    S32 unk_14[5];
+    S32 unk_14[3];
+    S32 unk_20, unk_24;
     S32 lods;                    // 0x28, 0: always the first level of detail
     U8 forcedLod;                // 0x2C, level + 1, 0 for none
-    char unk_2D[0x0F];
+    S32 unk_30[2];
+    S32 unk_38;
     S32 useAlphaRef;             // 0x3C
     U8 alphaRef;                 // 0x40
     char unk_41[7];
@@ -728,7 +730,7 @@ extern RenderDefaults gRenderDefaults;
 extern FrameHook gFrameHooks[kFrameHook_Count];
 extern DisplayShake gDisplayShake;                // the motion blur
 extern Mtx44 gIdentityMatrix;                       // identity
-extern Mtx33 kQuarterTurnY;                       // rotation by 90 degrees about y
+extern Mat33 kQuarterTurnY;                       // rotation by 90 degrees about y
 extern Vec3f kUpVector;                       // up, the y axis
 extern Mtx44 gViewMatrix;                       // view matrix, world to camera
 extern Mtx44 gCameraToWorld;                       // camera to world

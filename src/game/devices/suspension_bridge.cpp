@@ -21,7 +21,7 @@ struct EdgePoints { Vec3f at[2]; };     // one point on each cable
 
 extern "C" {
 extern S32 gRandomSeed;                // random seed
-extern Mtx33 kQuarterTurnY;              // rotation by 90 degrees about y
+extern Mat33 kQuarterTurnY;              // rotation by 90 degrees about y
 extern S32 gDrawnFrame[];              // number of the current frame
 // Point and direction of the curve at t from 0 to 1. Not an inline function with a cast: that gives other code.
 void EvaluateCurve(const HangingCurve* curve, Vec3f* point, Vec3f* direction, float t) asm("BezierCurve__Evaluate");
