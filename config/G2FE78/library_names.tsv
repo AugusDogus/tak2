@@ -971,3 +971,6 @@ _ctype_	lbl_803780A4
 _ctype_	lbl_803780A4
 _sn_iobf	lbl_803D0E84
 _sn_stat_g	lbl_803D1244
+__PADFixBits	lbl_80405E58
+__VIVersion	lbl_80405520
+__PADVersion	lbl_80405580

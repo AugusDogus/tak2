@@ -12909,6 +12909,42 @@ dolphin/dvd/dvdlow.c:
 	.bss        start:0x803D2EC8 end:0x803D2F98
 	.sdata      start:0x80405518 end:0x80405520
 	.sbss       start:0x80405DA8 end:0x80405DF0
+dolphin/vi/vi.c:
+	.text       start:0x801A287C end:0x801A4950
+	.data       start:0x803A61A8 end:0x803A6578
+	.bss        start:0x803D2F98 end:0x803D30E0
+	.sdata      start:0x80405520 end:0x80405530
+	.sbss       start:0x80405DF0 end:0x80405E50
+
+dolphin/si/SIBios.c:
+	.text       start:0x801A4950 end:0x801A6040
+	.data       start:0x803A6578 end:0x803A6690
+	.bss        start:0x803D30E0 end:0x803D32E0
+	.sdata      start:0x80405530 end:0x80405548
+	.sbss       start:0x80405E50 end:0x80405E60
+
+dolphin/si/SISamplingRate.c:
+	.text       start:0x801A6040 end:0x801A6148
+	.data       start:0x803A6690 end:0x803A6728
+	.sbss       start:0x80405E60 end:0x80405E68
+
+dolphin/exi/EXIBios.c:
+	.text       start:0x801A6148 end:0x801A7B24
+	.data       start:0x803A6728 end:0x803A6838
+	.bss        start:0x803D32E0 end:0x803D33A0
+	.sdata      start:0x80405548 end:0x80405580
+	.sbss       start:0x80405E68 end:0x80405E70
+
+dolphin/exi/EXIUart.c:
+	.text       start:0x801A7B24 end:0x801A80F8
+	.sbss       start:0x80405E70 end:0x80405E80
+
+dolphin/pad/Pad.c:
+	.text       start:0x801A80F8 end:0x801A9A54
+	.data       start:0x803A6838 end:0x803A6890
+	.bss        start:0x803D33A0 end:0x803D33F0
+	.sdata      start:0x80405580 end:0x804055A0
+	.sbss       start:0x80405E80 end:0x80405EB0
 
 game/fn_801AA348.cpp:
 	.text       start:0x801AA348 end:0x801AA34C
