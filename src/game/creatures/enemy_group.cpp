@@ -66,28 +66,15 @@ struct LineQueryEntity {
         shape = 0;
     }
 };
-struct LineQueryShape {
-    char* vtable;
-    LineRay* shape;
-    LineQueryShape() { vtable = SingleShapeInterface__vtable; shape = 0; }
-    void SetShape(LineRay* s) { shape = s; }
-};
-struct LineQueryMark {
-    PooledObject* node;
-    PoolMark* prev;
-    PoolMark* next;
-    S32 top, last;
-    LineQueryMark() { node = 0; prev = 0; next = 0; top = 0; last = -1; }
-};
 struct LineQueryHead : LineQueryEntity {
     LineQueryHead(const TypeId& id) : LineQueryEntity(id) { vtable = CQuery__vtable; }
 };
 struct LineQueryBase : LineQueryHead {
     S32 ownShape;
-    LineQueryShape single;
+    SingleShapeInterface single;
     IgnoreList* ignored;
     S32 ownsIgnored;
-    LineQueryMark mark;
+    PoolMark mark;
 
     LineQueryBase(const TypeId& id) : LineQueryHead(id)
     {
@@ -98,10 +85,9 @@ struct LineQueryBase : LineQueryHead {
         ignoreActor = 0;
         ownShape = 0;
     }
-    int IgnoresNone() const { return ignored == 0; }
     void ApplyIgnored()
     {
-        if (IgnoresNone()) {
+        if (ignored == 0) {
             selectShape = 0;
             ignoreActor = 0;
             return;
@@ -143,7 +129,6 @@ struct LineQueryResult {
     void* operator new(unsigned n) { return ::operator new(n); }
     void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
     LineQueryResult(MarkPool* p) { pool = p; vtable = PooledListChunk__vtable; items = 0; }
-    int IsEmpty() const { return items == 0; }
 };
 SIZE_CHECK(LineQueryResult, 0x18);
 static inline LineQueryResult* NewResult(MarkPool* p)
@@ -157,117 +142,15 @@ static inline LineQueryResult* Find(CCollisionMgr* world, EnemyLineQuery* query)
     LineQueryResult* n = NewResult(p);
     if (!n) return 0;
     world->Cast((PooledListChunk*)n, p, (CStageEntity*)query);
-    if (n->IsEmpty()) {
+    if (!n->items) {
         PoolDelete((PooledObject*)n);
         n = 0;
     }
     return n;
 }
-// RayHit of game/query.h with an unsigned material, and the colour behind one more reference: the loop needs both.
-struct LineHit {
-    CStageEntity* entity;
-    CActor* actor;                  // 0x04: the entity if it is an actor with a surface, else 0
-    Vec3f pos;                      // 0x08
-    Vec3f normal;                   // 0x14
-    U16 material;                   // 0x20: 0xFFFF: none
-    U8 surface;                     // 0x22: surface type, 0xFF: none
-    F32 t;                          // 0x24
-    CollisionPair* pair;            // 0x28
-    Contact* contact;               // 0x2C
-    S32 hasColor;                   // 0x30
-    F32 shade;                      // 0x34
-    Vec3f color;                    // 0x38
-
-    LineHit() { actor = 0; }
-    Vec3f& Color() { return color; }
-    Vec3f& Normal() { return normal; }
-    // RayMeshPair::Best with two returns.
-    static TriangleHit* Best(RayMeshPair* p)
-    {
-        if (!p->best.triangle) return 0;
-        return &p->best;
-    }
-    static Contact* FindContact(const LineQueryResult* list, const LineRay& ray)
-    {
-        for (Contact* c = list->items; c; c = c->next)
-            for (Touch* t = c->touches; t; t = t->next)
-                if (t->pair == ray.hit) return c;
-        return 0;
-    }
-    int Fill(LineRay& ray, LineQueryResult* list)
-    {
-        if (!list) { actor = 0; return 0; }
-        U32 mode = ray.flags.v & kRayModeMask;
-        if (mode == kRayAny) {
-            int any = 1;
-            actor = 0;
-            if (!ray.hit) any = 0;
-            return any;
-        }
-        if (mode == kRayAll) {
-            actor = 0;
-            return 1;
-        }
-        if (!ray.hit) { actor = 0; return 0; }
-        contact = FindContact(list, ray);
-        entity = contact->b;
-        t = ray.t;
-        pair = ray.hit;
-        CollisionPair* p = pair;
-        switch (p->kind) {
-        case kPairRayMesh: {
-            TriangleHit* h = Best((RayMeshPair*)p);
-            actor = 0;
-            pos = h->pos;
-            normal = h->triangle->Normal();
-            material = h->triangle->material;
-            surface = h->triangle->surface;
-            if (h->triangle->HasColor()) {
-                hasColor = 1;
-                color = h->triangle->Color();
-                shade = h->triangle->Shade();
-            } else {
-                ZeroVec(Self(Color()));
-                shade = 0.0f;
-                hasColor = 0;
-            }
-            break;
-        }
-        case kPairRayObb:
-            pos = ((RayObbPair*)p)->pos;
-            normal = ((RayObbPair*)p)->normal;
-            if (IsType(entity, kClass_Static)) {
-                StaticBox* box = (StaticBox*)(ObbShape*)((RayObbPair*)p)->box;
-                actor = 0;
-                material = box->material;
-                surface = box->surface;
-            } else if (IsType(entity, kClass_Protagonist)) {
-                actor = (CActor*)(CStageEntity*)entity;
-                material = 0xffff;
-                ActorInterface* a = actor->collision;
-                if (!a) surface = 0xff;
-                else surface = a->GetSurfaceType(pos, -Normal(), -1);
-            } else {
-                actor = 0;
-                material = 0xffff;
-                surface = 0xff;
-            }
-            break;
-        case kPairRayAabb:
-            pos = ((RayAabbPair*)p)->pos;
-            normal = ((RayAabbPair*)p)->normal;
-            actor = 0;
-            material = 0xffff;
-            surface = 0xff;
-            break;
-        }
-        return 1;
-    }
-};
-SIZE_CHECK(LineHit, 0x44);
-static inline int Cast(EnemyLineQuery& query, LineHit& hit)
+static inline int Cast_EnemyGroup(EnemyLineQuery& query, RayHit& hit)
 {
-    return hit.Fill(query.GetRay().Ref(), Find(gCollision, &query));
+    return hit.Fill((RayShape&)query.GetRay().Ref(), (PooledListChunk*)Find(gCollision, &query));
 }
 
 extern "C" {
@@ -329,21 +212,21 @@ int EnemyGroup__ReserveAttackPoint(EnemyGroup* self, CEnemy* enemy, int check)
             if (!check) return 1;
             Segment line;
             EnemyLineQuery query;
-            LineHit hit;
+            RayHit hit;
             line.a = enemy->CActor::pos;
             line.b = self->attackPoints[i];
             AddY(line.a, 0.25f);
             line.b.y += 0.25f;
             query.ray.SetSegment(line.a, line.b);
             query.excludeMask = kLayer02000000;
-            int found = Cast(query, hit);
+            int found = Cast_EnemyGroup(query, hit);
             if (!found) {
                 line.a = self->attackPoints[i];
                 AddY(line.a, 1.0f);
                 line.b.y -= 1.5f;
                 query.ray.SetSegment(line.a, line.b);
                 query.excludeMask = kLayerNone;
-                found = Cast(query, hit);
+                found = Cast_EnemyGroup(query, hit);
                 if (found) return 1;
             }
             self->attackers[i] = 0;
@@ -354,21 +237,21 @@ int EnemyGroup__ReserveAttackPoint(EnemyGroup* self, CEnemy* enemy, int check)
             } else if (LenSq(enemy->CActor::pos - self->attackPoints[i]) < best) {
                 Segment line;
                 EnemyLineQuery query;
-                LineHit hit;
+                RayHit hit;
                 line.a = enemy->CActor::pos;
                 line.b = self->attackPoints[i];
                 AddY(line.a, 0.25f);
                 line.b.y += 0.25f;
                 query.ray.SetSegment(line.a, line.b);
                 query.excludeMask = kLayer02000000;
-                int found = Cast(query, hit);
+                int found = Cast_EnemyGroup(query, hit);
                 if (!found) {
                     line.a = self->attackPoints[i];
                     AddY(line.a, 1.0f);
                     line.b.y -= 1.5f;
                     query.ray.SetSegment(line.a, line.b);
                     query.excludeMask = kLayer02000000;
-                    found = Cast(query, hit);
+                    found = Cast_EnemyGroup(query, hit);
                     if (found) {
                         best = LenSq(enemy->CActor::pos - self->attackPoints[i]);
                         point = i;

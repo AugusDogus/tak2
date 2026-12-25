@@ -185,7 +185,7 @@ struct RayHit {
                 color = h->triangle->Color();
                 shade = h->triangle->Shade();
             } else {
-                Color().Set(0.0f, 0.0f, 0.0f);
+                Self(Color()).Set(0.0f, 0.0f, 0.0f);
                 shade = 0.0f;
                 hasColor = 0;
             }
