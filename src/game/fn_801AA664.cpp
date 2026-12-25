@@ -3,7 +3,15 @@
 // ppcdiff-run: --sane PPC_POKE=0x80405F0C=0 PPC_AFTER=fn_801AA848:a1+0=1;fn_801AAAAC:a1+0=0x1f001234
 // ppcdiff-run: --sane PPC_POKE=0x80405F0C=0 PPC_AFTER=fn_801AA848:a1+0=1;fn_801AAAAC:a1+0=0x12001234
 // ppcdiff-run: --sane PPC_POKE=0x80405F0C=0 PPC_AFTER=fn_801AA848:a1+0=1;fn_801AAAAC:a1+0=0xff001234
+// Library code built by Metrowerks: matches with mwcc GC/1.2.5n and cflags_base, never with ProDG.
+#ifdef TAK2_HOST
 #include "port/types.h"
+#else
+typedef unsigned char U8;
+typedef int S32;
+typedef unsigned int U32;
+#define GFN(R, name, args) R (*name) args
+#endif
 extern "C" {
 int OSDisableInterrupts(void);
 void OSRestoreInterrupts(int);

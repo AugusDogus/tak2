@@ -1,5 +1,13 @@
-#include "port/types.h"
 // ppcdiff-run: --sane
+// Library code built by Metrowerks: matches with mwcc GC/1.2.5n and cflags_base, never with ProDG.
+#ifdef TAK2_HOST
+#include "port/types.h"
+#else
+typedef unsigned char U8;
+typedef int S32;
+typedef unsigned int U32;
+#define GFN(R, name, args) R (*name) args
+#endif
 extern "C" {
 void __OSMaskInterrupts(U32);
 void __OSUnmaskInterrupts(U32);
