@@ -41,4 +41,5 @@ FORCEFILES
     /* Every reference into .sdata2 is blocked/redirected (see config.yml), so mwld
        would otherwise dead-strip the whole section */
     auto_08_80406460_sdata2.o
+    auto_08_80407340_sdata2.o
 }

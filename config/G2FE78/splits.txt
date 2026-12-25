@@ -27864,3 +27864,59 @@ game/fn_8030B8F8.cpp:
 
 game/fn_8030B924.cpp:
 	.text       start:0x8030B924 end:0x8030B950
+dolphin/ax/AX.c:
+	.text       start:0x80310170 end:0x803101E0
+	.data       start:0x803AA420 end:0x803AA468
+	.sdata      start:0x80405A40 end:0x80405A48
+
+dolphin/ax/AXAlloc.c:
+	.text       start:0x803101E0 end:0x8031069C
+	.bss        start:0x803E78D0 end:0x803E79E0
+	.sbss       start:0x80406180 end:0x80406188
+
+dolphin/ax/AXAux.c:
+	.text       start:0x8031069C end:0x80310B20
+	.bss        start:0x803E79E0 end:0x803EA6E0
+	.sbss       start:0x80406188 end:0x804061C0
+
+dolphin/ax/AXCL.c:
+	.text       start:0x80310B20 end:0x80311240
+	.bss        start:0x803EA6E0 end:0x803EACE0
+	.sbss       start:0x804061C0 end:0x804061D8
+
+dolphin/ax/AXOut.c:
+	.text       start:0x80311240 end:0x803119F4
+	.bss        start:0x803EACE0 end:0x803EF780
+	.sbss       start:0x804061D8 end:0x80406210
+
+dolphin/ax/AXSPB.c:
+	.text       start:0x803119F4 end:0x80311EB8
+	.bss        start:0x803EF780 end:0x803EF7C0
+	.sbss       start:0x80406210 end:0x80406238
+
+dolphin/ax/AXVPB.c:
+	.text       start:0x80311EB8 end:0x80312F94
+	.data       start:0x803AA468 end:0x803AA540
+	.bss        start:0x803EF7C0 end:0x80400FC0
+	.sbss       start:0x80406238 end:0x80406248
+	.sdata2     start:0x80407290 end:0x804072E8
+
+dolphin/ax/AXComp.c:
+	.data       start:0x803AA540 end:0x803ABF80
+
+dolphin/ax/DSPCode.c:
+	.data       start:0x803ABF80 end:0x803ADE40
+	.sdata      start:0x80405A48 end:0x80405A50
+
+dolphin/ax/AXProf.c:
+	.text       start:0x80312F94 end:0x80312FDC
+	.sbss       start:0x80406248 end:0x80406258
+
+dolphin/axfx/reverb_std.c:
+	.text       start:0x80312FDC end:0x80313A18
+	.data       start:0x803ADE40 end:0x803ADE50
+	.sdata2     start:0x804072E8 end:0x80407340
+
+dolphin/axfx/axfx.c:
+	.text       start:0x80313A18 end:0x80313A74
+	.sdata      start:0x80405A50 end:0x80405A58

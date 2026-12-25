@@ -941,3 +941,10 @@ invertbins	lbl_803BE4B8
 __mb_cur_max	lbl_80405444
 _impure_ptr	lbl_80405458
 errno	lbl_80406448
+__AXCompressorTable	lbl_803AA540
+axDspSlave	lbl_803ABF80
+axDspSlaveLength	lbl_80405A48
+__AXFXAlloc	lbl_80405A50
+__AXFXFree	lbl_80405A54
+__AXClMode	lbl_804061D0
+__OSCurrHeap	lbl_80405B38
