@@ -12,11 +12,6 @@
 #include "game/weapons.h"
 #include "game/world.h"
 
-extern "C" {
-// Bone of the thwark, or of the dreamshaker in some levels. It takes the avatar, but Avatar__LaunchWeapon does not pass it.
-int GetWeaponBone() asm("Avatar__GetThwarkBone");
-}
-
 static inline CAvatar* PopAvatar(ts_Actor* ts, int thread) { return (CAvatar*)ts_PopActor(ts, thread, 0); }
 
 // The state that runs in the roam mode, for callers that know that it is the sheep state.
@@ -204,7 +199,7 @@ void Avatar__SetWeaponShotDirToBone(ts_Actor* ts, int thread) {
 // is dropped instead.
 void Avatar__LaunchWeapon(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
-    if (avatar->heldWeapon == AVATAR_HOLDS_THWARK && !CActor__IsBoneRenderable(avatar, GetWeaponBone())) {
+    if (avatar->heldWeapon == AVATAR_HOLDS_THWARK && !CActor__IsBoneRenderable(avatar, Avatar__GetThwarkBone(avatar))) {
         DropWeapon(avatar);
     } else {
         AvatarWeapons* weapons = &avatar->weapons;

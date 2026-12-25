@@ -3537,7 +3537,7 @@ void AvatarOnSurface(CAvatar* self, int thread);
 void DebugSignal(CAvatar* self, int thread);
 int CAvatar__UpdateNearby(CAvatar* self);
 int CAvatar__FindTarget(CAvatar* self, const TypeId* type, int kind, CActor** out, float range, float angle, int useGrip, float height);
-int CAvatar__AttractNearby(CAvatar* self, const TypeId* type, int kind, float range);
+bool CAvatar__AttractNearby(CAvatar* self, const TypeId* type, int kind, float range);
 void CAvatar__StartOverlayAnimation(CAvatar* self, int animation, int flags);
 void CAvatar__StopOverlayAnimation(CAvatar* self, int animation);
 void CAvatar__RaisePowerLevel(CAvatar* self);

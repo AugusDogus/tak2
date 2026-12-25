@@ -80,8 +80,6 @@ struct AvatarRecord {
 SIZE_CHECK(AvatarRecord, 0x330);
 
 extern "C" {
-bool DrawNearby(CAvatar* self, const TypeId* type, int kind, float range) asm("CAvatar__AttractNearby");
-
 extern S32 gRandomSeed;                // state of the random numbers
 }
 
@@ -337,13 +335,13 @@ static inline Vec3f& BoxCenter(CActor* actor)
 extern "C" {
 // Draws the nearby actors of a class (`kind` as above) that are closer than `range` to a point 0.5 above the feet, if nothing is in
 // between. Each one takes 0.02 s per unit longer than the one before; at most 11 in one call. Returns whether there was any.
-int CAvatar__AttractNearby(CAvatar* self, const TypeId* type, int kind, float range)
+bool CAvatar__AttractNearby(CAvatar* self, const TypeId* type, int kind, float range)
 {
     Vec3f d;
     Vec3f eye(self->pos);
     eye.y += 0.5f;
     Vec3f at;
-    int found = 0;
+    bool found = false;
     float rangeSq = range * range;
     AvatarLineHit hit;
     CQueryLine query;
@@ -388,7 +386,7 @@ int CAvatar__AttractNearby(CAvatar* self, const TypeId* type, int kind, float ra
                             CPickup__SetDeathTimer((CPickup*)actor, 0.0f);
                         }
                         drawn++;
-                        found = 1;
+                        found = true;
                         secondsPerUnit += 0.02f;
                     }
                 }
@@ -614,7 +612,7 @@ int CAvatar__StartAnimation(CAvatar* self, int animation, int restart, int advan
 }
 }
 
-static inline bool Draw(CAvatar* self, const TypeId* type, int kind, float range) { return DrawNearby(self, type, kind, range); }
+static inline bool Draw(CAvatar* self, const TypeId* type, int kind, float range) { return CAvatar__AttractNearby(self, type, kind, range); }
 static inline bool HasFreeHand_AvatarActions(const AvatarInventory* inventory)
 {
     bool isFree = false;
