@@ -10608,6 +10608,7 @@ address	name	origin	evidence
 80404F78	gWeaponTableCount	descriptive	number of rows of the weapon table
 80404F7C	gNextMissileOwner	descriptive	owner of the next missile when it is not the one that fires
 80404F80	gNapalmModel	descriptive	model of the napalm blobs
+80404F88	gWaterBlobModel	descriptive	never set, a ModelRef beside gNapalmModel
 80404F90	gNapalmModelBox	descriptive	box of that model
 80404F94	gNapalmModelCenter	descriptive	center of that model
 80404F98	kNapalmLandEffects	descriptive	effect of a blob that lands, by kind

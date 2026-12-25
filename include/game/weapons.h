@@ -53,7 +53,7 @@ enum WeaponId {
     kWeaponClub = 0x1C,
     kWeaponGunkShot = 0x1D,
     kWeaponHappyShot = 0x1E,
-    kWeaponFireBall = 0x1F,
+    kWeaponFireBall = 0x1F,             // to 0x23: only in the Phoenix Fight
     kWeaponFlameThrower = 0x20,
     kWeaponGrenade = 0x21,
     kWeaponHomingMissile = 0x22,
@@ -79,7 +79,7 @@ enum WeaponId {
     kWeaponGuardianFireball = 0x41,
     kWeaponDreamMana = 0x42,
     kWeaponDreamManaGift = 0x43,
-    kWeaponFireballA = 0x45,            // caught and thrown back in the fight against the guardian
+    kWeaponFireballA = 0x45,            // 0x49 and 0x57 to 0x5D as well: only in the final fight, caught and thrown back
     kWeaponTlalocShot = 0x46,
     kWeaponImpSpawner = 0x47,
     kWeaponStalkerSpawner = 0x48,
@@ -103,10 +103,10 @@ enum WeaponId {
     kWeaponFireball5B = 0x5B,
     kWeaponFireballC = 0x5C,
     kWeaponFireballD = 0x5D,
-    kWeaponPhoenixFireBall = 0x5E,
-    kWeaponPhoenixGrenade = 0x5F,
-    kWeaponPhoenixFlameThrower = 0x60,
-    kWeaponPhoenixMissile = 0x61,
+    kWeaponFortressFireBall = 0x5E,     // four shots of the cannon in the Dream Fortress
+    kWeaponFortressGrenade = 0x5F,
+    kWeaponFortressFlameThrower = 0x60,
+    kWeaponFortressMissile = 0x61,
     kWeaponSkull = 0x62,                // kills at once
     kWeaponSarlac = 0x63,
     kWeaponSlakShot = 0x64,

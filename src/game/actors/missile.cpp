@@ -467,13 +467,13 @@ void Missile__LaunchWithLight(CMissile* self)
         self->hasOwnDamage = 1;
         return;
     }
-    if ((type >= kWeaponPhoenixFireBall && type <= kWeaponPhoenixMissile) || type == kWeaponGuardianFireball) {
+    if ((type >= kWeaponFortressFireBall && type <= kWeaponFortressMissile) || type == kWeaponGuardianFireball) {
         ColorF color;
         switch (type) {
-        case kWeaponPhoenixFireBall: color.Set(1.0f, 1.0f, 0.0f, 1.0f); break;
-        case kWeaponPhoenixGrenade: color.Set(0.0f, 1.0f, 0.0f, 1.0f); break;
-        case kWeaponPhoenixFlameThrower: color.Set(1.0f, 0.0f, 0.0f, 1.0f); break;
-        case kWeaponPhoenixMissile: color.Set(0.75f, 0.75f, 1.0f, 1.0f); break;
+        case kWeaponFortressFireBall: color.Set(1.0f, 1.0f, 0.0f, 1.0f); break;
+        case kWeaponFortressGrenade: color.Set(0.0f, 1.0f, 0.0f, 1.0f); break;
+        case kWeaponFortressFlameThrower: color.Set(1.0f, 0.0f, 0.0f, 1.0f); break;
+        case kWeaponFortressMissile: color.Set(0.75f, 0.75f, 1.0f, 1.0f); break;
         default: color.Set(1.0f, 1.0f, 1.0f, 1.0f); break;
         }
         Vec3f pos = self->pos;

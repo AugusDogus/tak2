@@ -140,28 +140,28 @@ static ProjectileRecord gHomingMissileRecord = {
     "", "", "", "", 0, 0,
     0, 0, 0, CMissile__ThinkHoming, 20.0f
 };
-static ProjectileRecord gPhoenixFireBallRecord = {
+static ProjectileRecord gFortressFireBallRecord = {
     kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 3.0f, 0.0f, 0.1f, 0.0f,
     "", "FireBall", 0.01f, "FireBallHit", 0, 0,
     "yellow_shoot", "", "", "yellow_impact", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 20.0f
 };
-static ProjectileRecord gPhoenixFlameThrowerRecord = {
+static ProjectileRecord gFortressFlameThrowerRecord = {
     kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 3.0f, 0.0f, 0.1f, 0.0f,
     "", "FlameThrower", 0.01f, "FlameThrowerHit", 0, 0,
     "red_shoot", "", "", "red_impact", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 20.0f
 };
-static ProjectileRecord gPhoenixGrenadeRecord = {
+static ProjectileRecord gFortressGrenadeRecord = {
     kNoLaunchFrame, 0, { 0.0f, 0.2f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 3.0f, 0.0f, 0.2f, 3.0f,
     "", "GrenadeTrail", 0.01f, "GrenadeExp", 0, 0,
     "green_shoot", "", "", "g_egg_xpld", 0, 0,
     Missile__LaunchWithLight, Missile__ImpactExplode, 0, CMissile__ThinkMoveLight, 20.0f
 };
-static ProjectileRecord gPhoenixMissileRecord = {
+static ProjectileRecord gFortressMissileRecord = {
     kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 3.0f, 0.0f, 0.1f, 0.0f,
     "", "Missile", 0.01f, "MissileHit", 0, 0,
@@ -615,17 +615,17 @@ WeaponRecord gWeaponTable[] = {
       { kWeaponPea, kWeaponLaunchLevel | kWeaponFlags38, 0, 0, { -0.088f, -0.099f, -0.154f }, { 0.0f, 0.0f, 0.0f }, { 0.01f, 0.01f, 0.01f },
         1.0f, 0.0f, 2.0f, -1, 0.0f, &gPeaRecord }, 0 },
     { "null.dbl", 0, kWeaponProjectile, 0, IN(LEVEL_DRMFORT),
-      { kWeaponPhoenixFireBall, kWeaponFlags38, 0, 0, { -0.088f, -0.099f, -0.154f }, { 0.0f, 0.0f, 0.0f }, { 0.01f, 0.01f, 0.01f },
-        0.01f, 0.0f, 2.0f, -1, 0.0f, &gPhoenixFireBallRecord }, 0 },
+      { kWeaponFortressFireBall, kWeaponFlags38, 0, 0, { -0.088f, -0.099f, -0.154f }, { 0.0f, 0.0f, 0.0f }, { 0.01f, 0.01f, 0.01f },
+        0.01f, 0.0f, 2.0f, -1, 0.0f, &gFortressFireBallRecord }, 0 },
     { "null.dbl", 0, kWeaponProjectile, 0, IN(LEVEL_DRMFORT),
-      { kWeaponPhoenixFlameThrower, kWeaponLaunchLevel | kWeaponFlags38, 0, 0, { -0.088f, -0.099f, -0.154f }, { 0.0f, 0.0f, 0.0f }, { 0.01f, 0.01f, 0.01f },
-        0.02f, 0.0f, 2.0f, -1, 0.0f, &gPhoenixFlameThrowerRecord }, 0 },
+      { kWeaponFortressFlameThrower, kWeaponLaunchLevel | kWeaponFlags38, 0, 0, { -0.088f, -0.099f, -0.154f }, { 0.0f, 0.0f, 0.0f }, { 0.01f, 0.01f, 0.01f },
+        0.02f, 0.0f, 2.0f, -1, 0.0f, &gFortressFlameThrowerRecord }, 0 },
     { "null.dbl", 0, kWeaponProjectile, 0, IN(LEVEL_DRMFORT),
-      { kWeaponPhoenixGrenade, kWeaponFlags38, 0, 0, { -0.088f, -0.099f, -0.154f }, { 0.0f, 0.0f, 0.0f }, { 0.01f, 0.01f, 0.01f },
-        0.04f, 0.0f, 2.0f, -1, -9.8f, &gPhoenixGrenadeRecord }, 0 },
+      { kWeaponFortressGrenade, kWeaponFlags38, 0, 0, { -0.088f, -0.099f, -0.154f }, { 0.0f, 0.0f, 0.0f }, { 0.01f, 0.01f, 0.01f },
+        0.04f, 0.0f, 2.0f, -1, -9.8f, &gFortressGrenadeRecord }, 0 },
     { "null.dbl", 0, kWeaponProjectile, 0, IN(LEVEL_DRMFORT),
-      { kWeaponPhoenixMissile, kWeaponFlags38, 0, 0, { -0.088f, -0.099f, -0.154f }, { 0.0f, 0.0f, 0.0f }, { -0.5f, -0.5f, 0.01f },
-        0.08f, 0.0f, 2.0f, -1, 0.0f, &gPhoenixMissileRecord }, 0 },
+      { kWeaponFortressMissile, kWeaponFlags38, 0, 0, { -0.088f, -0.099f, -0.154f }, { 0.0f, 0.0f, 0.0f }, { -0.5f, -0.5f, 0.01f },
+        0.08f, 0.0f, 2.0f, -1, 0.0f, &gFortressMissileRecord }, 0 },
     { "null.dbl", 0, kWeaponProjectile, 0, IN(LEVEL_DRMTWR),
       { kWeaponGuardianFlame, kWeaponGrowByFactor, 0, 0x1000, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f },
         1.0f, 0.5f, 2.0f, -1, 0.0f, &gGuardianFlameRecord }, 0 },
