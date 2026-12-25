@@ -800,8 +800,10 @@ void CEnemy__DropShield(CEnemy* self)
     if (self->shield == 0) return;
     Vec3f vel, hand;
     hand = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "shield"));
-    SetYZ(vel, 5.0f, -0.5f);
-    vel.x = 1.0f;
+    ZeroVec(vel);
+    SetY(vel, 5.0f);
+    SetZ(vel, -0.5f);
+    SetX(vel, 1.0f);
     vel = vel * self->rot;
     CEnemy__SpawnBodyPart(self, "TikimenGrunt_Shield", &hand, &vel);
     self->pieces->pullTime = 3.39e38f;

@@ -107,7 +107,6 @@ inline Vec3f& Self(Vec3f& v) { return v; }
 inline void SetX(Vec3f& v, float x) { v.x = x; }
 inline void SetY(Vec3f& v, float y) { v.y = y; }
 inline void SetZ(Vec3f& v, float z) { v.z = z; }
-inline void SetYZ(Vec3f& v, float y, float z) { v.x = 0.0f; v.y = y; v.z = z; }
 inline void AddX(Vec3f& v, float d) { v.x += d; }
 inline void AddY(Vec3f& v, float d) { v.y += d; }
 inline void AddZ(Vec3f& v, float d) { v.z += d; }
