@@ -438,7 +438,7 @@ struct EngineConfig {
     S32 databaseRecords;      // 0x60
     S32 chunkHandlers;        // 0x64, for DBFileMgr__Initialize
     S32 matrices;             // 0x68, for MatrixPool__Initialize
-    S32 views;                // 0x6C
+    S32 frustums;             // 0x6C, for FrustumPool__Initialize
     S32 attacherInstances;    // 0x70
     char varDir[0x40];        // 0x74, "var\\"
     char varFile[0x40];       // 0xB4, file of console variables, "Tak2.vap"

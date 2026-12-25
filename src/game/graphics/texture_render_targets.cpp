@@ -125,7 +125,8 @@ void TextureMgr__SetRenderTargetDesc(int kind, int count, int format, int width,
     gTextureMgr.targetDescs[kind].secondHeight = secondHeight;
 }
 
-// Unloads all textures and starts the manager again if the wanted render targets have changed.
+// If the wanted render targets have changed: unloads all textures but the persistent ones and creates the render targets
+// and the default texture again.
 void TextureMgr__ApplyRenderTargetDescs()
 {
     TextureMgr* mgr = &gTextureMgr;

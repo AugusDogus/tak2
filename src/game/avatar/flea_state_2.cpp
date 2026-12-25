@@ -199,7 +199,7 @@ void AvatarRoamFlea::End()
     CutscenePlayer__UseFollowCamera(gGame->cutscenePlayer);
     SendEvent(EVENT_STOP, avatar, flea);
     ShowHint(HINT_NONE, 0.0f);
-    MotionBlur__Reset(&gDisplayShake);
+    MotionBlur__Reset(&gMotionBlur);
     KillReticle(this);
     KillTrail(this);
 }
@@ -289,7 +289,7 @@ void AvatarRoamFlea::Think()
         if (gTime.prevTime > timer) {
             step = FLEA_FLY;
             distance = 0.0f;
-            MotionBlur__AddTimed(&gDisplayShake, 2, 9999.0f, 1.0f);
+            MotionBlur__AddTimed(&gMotionBlur, 2, 9999.0f, 1.0f);
         }
         break;
     case FLEA_HIT_TARGET:
@@ -651,7 +651,7 @@ void AvatarRoamFlea::HandleEvent(int id, void* data, CActor* sender)
         flea->vel.Zero();
         rollRate = Rad(20.0f);
         ShowHint(HINT_NONE, 0.0f);
-        MotionBlur__Reset(&gDisplayShake);
+        MotionBlur__Reset(&gMotionBlur);
         if (effect) {
             AvatarRoamFlea__Explode(this);
             timer = gTime.prevTime + 1.0f;
@@ -660,7 +660,7 @@ void AvatarRoamFlea::HandleEvent(int id, void* data, CActor* sender)
             target = (CActor*)ts_GetVarInt(flea->ts, TS_THREAD_AI, "pBiteTarget");
             if (target) {
                 step = FLEA_HIT_TARGET;
-                MotionBlur__Reset(&gDisplayShake);
+                MotionBlur__Reset(&gMotionBlur);
                 Mtx33 toLocal = target->rot;
                 toLocal.Invert();
                 Vec3f offset = flea->pos - target->pos;
@@ -685,7 +685,7 @@ void AvatarRoamFlea::HandleEvent(int id, void* data, CActor* sender)
         step = FLEA_EATEN;
         flea->vel.Zero();
         SendEvent(EVENT_STOP, avatar, flea);
-        MotionBlur__Reset(&gDisplayShake);
+        MotionBlur__Reset(&gMotionBlur);
         timer = gTime.prevTime + 1.0f;
         break;
     }

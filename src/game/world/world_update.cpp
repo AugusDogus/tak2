@@ -149,7 +149,7 @@ int CWorld::Update() {
         LevelObjectList__UpdateAll(&levelObjects, camera->view);
         UpdateProjectedShadows(gShadows, camera);
         GroundDecalMgr__Update(gGroundDecals, camera);
-        MotionBlur__Update(&gDisplayShake);
+        MotionBlur__Update(&gMotionBlur);
         if (gWater) Water__Update(gWater, &camera->view);
         if (gSplashes) Water__UpdatePools(gSplashes, camera);
         LeafSystem__Update(gLeafSystem, &camera->view, 0);

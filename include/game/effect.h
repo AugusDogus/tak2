@@ -97,8 +97,8 @@ struct EffectHandleMgr {
     GP(Vec3f) vertexPos;            // 0x34, double buffered like the next two
     GP(Vec2f) vertexTexCoord;       // 0x38
     GP(Color) vertexColor;          // 0x3C
-    S32 buffer;                     // 0x40, half of the vertex arrays in use
-    S32 vertexCount;                // 0x44
+    S32 buffer;                     // 0x40, half of the vertex arrays for the next frame
+    S32 nextVertex;                 // 0x44, the first free one in the vertex arrays
     GP(S32) profilerBars;           // 0x48, one quad for each section
     S32 profilerBarCount;           // 0x4C
     S32 unk_50[40];                 // only cleared, like unk_F0

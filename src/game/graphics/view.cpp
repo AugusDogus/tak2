@@ -61,7 +61,7 @@ static inline void CountTriangles(const ModelBatch* batch)
 {
     if (gSceneMgr.current) {
         gSceneMgr.current->stats.triangles += batch->triangleCount;
-        if (gDrawnInstance->state & 4) gSceneMgr.current->stats.clippedTriangles += batch->triangleCount;
+        if (gDrawnInstance->state & kInstanceCrosses) gSceneMgr.current->stats.clippedTriangles += batch->triangleCount;
         else gSceneMgr.current->stats.unclippedTriangles += batch->triangleCount;
     }
     if (gSceneMgr.current) gSceneMgr.current->stats.polygons += batch->triangleCount;
@@ -103,7 +103,7 @@ float View__Dropped1(View* self)
 void RenderSettings__OnReset() {}
 
 // Draws the batches of a model. A skinned model gets a position, normal and environment matrix for each bone of the
-// skeleton. While shadows are rendered, only the batches that cast one are drawn.
+// skeleton. While the shadows are projected onto the scene, only the batches that they fall on are drawn, and no skinned model.
 void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton)
 {
     int flags = model->flags;
@@ -112,7 +112,7 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
     gModelToView = *mtx * gViewMatrix;
     if (shadow) {
         if (flags & kModelSkinned) return;
-        if (flags & kModelShadow) Model__DrawShadowBatches(model, &gModelToView);
+        if (flags & kModelReceivesShadow) Model__DrawShadowedBatches(model, &gModelToView);
         return;
     }
     Profiler__Start(PROFILE_RENDER_IMMEDIATE);
@@ -205,8 +205,8 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
     Profiler__Stop(PROFILE_RENDER_IMMEDIATE);
 }
 
-// Draws the batches of a model that cast a shadow. `mtx` is the matrix from the model to the view.
-void Model__DrawShadowBatches(Model* model, Mtx44* mtx)
+// Draws the batches of a model that shadows fall on, for ShadowMgr__ProjectShadows. `mtx` is the matrix from the model to the view.
+void Model__DrawShadowedBatches(Model* model, Mtx44* mtx)
 {
     MatrixStack__Select(kMatrixStack_Model);
     MatrixStack__Load(mtx);
@@ -214,7 +214,7 @@ void Model__DrawShadowBatches(Model* model, Mtx44* mtx)
     GXSetArray(GX_VA_TEX0, model->texCoords, sizeof(Vec2f));
     GXFlush();
     for (ModelBatch* batch = model->batches; batch; batch = batch->next) {
-        if (batch->flags & kBatchShadow) {
+        if (batch->flags & kBatchReceivesShadow) {
             RenderState__Change(kRenderState_CullMode, batch->flags & kBatchTwoSided ? 2 : 1);
             GXCallDisplayList(batch->displayList, batch->size);
             CountTriangles(batch);
@@ -262,7 +262,7 @@ void DebugDraw__Flush()
     }
 }
 
-// Lines beyond the 32nd of a frame are dropped.
+// Lines beyond the 32nd are dropped until DebugDraw__Flush has emptied the queue.
 void DebugDraw__QueueLine(const Vec3f* from, const Vec3f* to, const Color* color)
 {
     if (gDebugLineCount > 31) return;
@@ -393,8 +393,8 @@ void DebugDraw__Dropped2(const char* text, const Color* color)
     DebugDraw__QueueLine(&from, &to, color);
 }
 
-// Constructs a view with values of its own instead of those of the display.
-View* View__InitOffscreen(View* self)
+// Constructor of View: values of its own instead of those of the display, which View__Init takes.
+View* View__ctor(View* self)
 {
     new (&self->frustum) Frustum;
     memset(self, 0, sizeof(View));
@@ -435,8 +435,8 @@ void View__Apply(View* self)
     self->applying = 0;
 }
 
-// Copies the finished picture of the view to the display and clears for the next one.
-void View__CopyToDisplay(View* self)
+// Clears the part of the screen that the view covers, before it is drawn.
+void View__Clear(View* self)
 {
     Gfx__Clear(self->clearFlags, &self->clearColor, &self->viewport.x);
 }
@@ -459,7 +459,7 @@ void View__ApplyFogEnable(View* self, int on)
     }
 }
 
-// Chooses whether the colours are cleared when the picture is copied to the display. The depth is always cleared.
+// Chooses whether View__Clear clears the colours. The depth is always cleared.
 void View__SetClearColorEnable(View* self, int clear)
 {
     if (clear) self->clearFlags = kClear_Color | kClear_Depth;

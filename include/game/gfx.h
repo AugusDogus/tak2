@@ -583,9 +583,9 @@ enum ScreenFadeFlag {
     kScreenFade_Opaque = 0x200
 };
 
-// Fade of the whole screen or of one view between two colours (name from the recovered function names Fade__*).
+// Fade of the whole screen or of one scene between two colours (name from the recovered function names Fade__*).
 struct ScreenFade {
-    S32 id;                      // view, 0 for the whole screen
+    S32 id;                      // handle of the scene, 0 for the whole screen
     U32 flags;                   // ScreenFadeFlag
     F32 duration;                // 0x08
     F32 time;                    // 0x0C
@@ -632,10 +632,10 @@ struct RenderSettings {
     S32 debugShadows;            // 0x50, debug: tint the shadows, draw their frustums and count their triangles
     char unk_54[8];
     S32 projectingTexture;       // 0x5C, between ProjectedTexture__Begin and __End
-    U8 frameRetraces;            // 0x60, least number of retraces per frame, also the length of a single step
+    U8 frameRetraces;            // 0x60, least number of retraces per frame, also the length of a single step of the paused clock
     char unk_61[3];
     S32 clearScreen;             // 0x64, clear the screen once per frame, also without a scene
-    void (*loadIdle)();          // 0x68, called again and again while files load
+    void (*loadIdle)();          // 0x68, called again and again while files load or are saved; nothing sets it
     S32 unk_6C;
     S32 fadeCount;               // 0x70
     ScreenFade fades[kMaxFades]; // 0x74, the first one covers the whole screen
@@ -689,15 +689,15 @@ struct BlurEffect {
 };
 SIZE_CHECK(BlurEffect, 0x14);
 
-// Motion blur of the picture: the last frame is blended into the new one (name as in the recovered function names).
-struct DisplayShake {
+// Motion blur of the picture: the last frame is blended into the new one (name descriptive).
+struct MotionBlur {
     BlurEffect effects[4];       // in ascending order of kind; the last is never used
     S32 count;
 
-    DisplayShake();
-    ~DisplayShake();
+    MotionBlur();
+    ~MotionBlur();
 };
-SIZE_CHECK(DisplayShake, 0x54);
+SIZE_CHECK(MotionBlur, 0x54);
 
 // Asked after each frame of a movie, with the context given to MoviePlayer__Play: nonzero stops the movie.
 typedef int (*SkipTest)(void* context);
@@ -728,13 +728,13 @@ extern DisplayInfo gDisplay;
 extern RenderSettings gRenderSettings;              // the render settings
 extern RenderDefaults gRenderDefaults;
 extern FrameHook gFrameHooks[kFrameHook_Count];
-extern DisplayShake gDisplayShake;                // the motion blur
+extern MotionBlur gMotionBlur;                // the motion blur
 extern Mtx44 gIdentityMatrix;                       // identity
 extern Mat33 kQuarterTurnY;                       // rotation by 90 degrees about y
 extern Vec3f kUpVector;                       // up, the y axis
 extern Mtx44 gViewMatrix;                       // view matrix, world to camera
 extern Mtx44 gCameraToWorld;                       // camera to world
-extern Mtx44 gInstanceToView;                       // scratch: the matrix of a billboard, model to view of a shadow
+extern Mtx44 gInstanceMatrix;                       // scratch: the world matrix of a billboard; the shadows write to it, but do not use it
 extern Mtx44 gProjection;                       // projection of the camera, set by Projection__Set,
 extern F32 gProjectionAspect;                         // its aspect ratio,
 extern F32 gProjectionNear, gProjectionFar;           // near and far distance

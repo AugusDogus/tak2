@@ -76,7 +76,6 @@ void VertexStream__SetPositionArray(int count, int type, int gap, void* data)
     GXSetArray(GX_VA_POS, stream->data, stream->stride8);
 }
 
-// Sets the colours, not the normals.
 void VertexStream__SetColorArray(int count, int type, int gap, void* data)
 {
     VertexStream* stream = &gColorStream;

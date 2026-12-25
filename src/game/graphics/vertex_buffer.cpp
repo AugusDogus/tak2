@@ -139,6 +139,6 @@ int VertexBuffer__SetLayout(VertexBuffer* self, unsigned mask, const U32* texCoo
             self->texCoordCount++;
         }
     }
-    self->frameSize = self->stride;
+    self->arrayStride = self->stride;
 }
 }

@@ -229,13 +229,13 @@ void Mtx44__SetAxes(Vec3f* right, Vec3f* up, Vec3f* fwd, Vec3f* pos, Mtx44* out)
                 pos->x, pos->y, pos->z, 1.0f);
 }
 
-// Puts the matrix of a billboard into gInstanceToView: turned to the camera, or only about y.
+// Puts the world matrix of a billboard into gInstanceMatrix: turned to the camera, or only about y.
 void RenderInstance__UpdateBillboardMatrix(Instance* self)
 {
     Vec3f pos, viewPos;
     if (self->flags & kInstanceBillboard) {
         Vec3f unused;               // keeps the place of the others on the stack
-        gInstanceToView = self->mtx;
+        gInstanceMatrix = self->mtx;
         Vec3f right = self->mtx.Pos();
         pos = right;
         Vec3f up, fwd;
@@ -252,14 +252,14 @@ void RenderInstance__UpdateBillboardMatrix(Instance* self)
         up.Normalize();
         right = Cross(up, fwd);
         Mtx44__SetAxes(&right, &up, &fwd, &at, &turned);
-        gInstanceToView.SetRot(turned);
+        gInstanceMatrix.SetRot(turned);
     } else {
         pos = self->mtx.Pos();
         Transform(viewPos, pos, gViewMatrix);
         float yaw = gBillboardYaw + Atan2N(-viewPos.x, -viewPos.z);
-        gInstanceToView.SetRotY(yaw);
-        gInstanceToView.Mul(self->mtx, gInstanceToView);
-        gInstanceToView.SetPos(pos);
+        gInstanceMatrix.SetRotY(yaw);
+        gInstanceMatrix.Mul(self->mtx, gInstanceMatrix);
+        gInstanceMatrix.SetPos(pos);
     }
 }
 
@@ -315,7 +315,7 @@ void RenderInstance__Draw(Instance* self, float distance)
     RenderState__Change(kRenderState_FogRange, !(self->flags & kInstanceSky));
     if ((self->flags & kInstanceBillboard) || (self->flags & kInstanceBillboardY)) {
         RenderInstance__UpdateBillboardMatrix(self);
-        mtx = &gInstanceToView;
+        mtx = &gInstanceMatrix;
     }
     int actorLit = 0;
     CActor* actor = 0;
@@ -485,15 +485,15 @@ void RenderInstance__AllocInstanceData(Instance* self)
     }
 }
 
-// Lets an instance glow: its colour is added to the picture, and it does not write depth.
+// Lets an instance glow: its colour is added to the picture, it does not write depth, and it is drawn after the transparent ones.
 void Instance__SetHolographic(Instance* self, int enabled)
 {
     if (enabled) {
         self->state |= kInstanceAdditive | kInstanceNoZWrite;
-        self->flags |= 0x1400;
+        self->flags |= kInstanceLate | 1 << kInstanceSliceShift;
     } else {
         self->state &= ~(kInstanceAdditive | kInstanceNoZWrite);
-        self->flags &= ~0x1400;
+        self->flags &= ~(kInstanceLate | 1 << kInstanceSliceShift);
     }
 }
 

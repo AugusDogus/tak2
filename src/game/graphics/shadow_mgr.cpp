@@ -274,7 +274,7 @@ extern "C" void ShadowMgr__RenderShadowTextures(Shadow* s)
         eye = s->instance->center + s->dirs[i];
         Matrix__LookAt(&eye, &s->instance->center, &kUpVector, &gViewMatrix);
         COPY_MTX(s->matrices[i]->mtx, gViewMatrix);
-        gInstanceToView.Mul(s->instance->mtx, gViewMatrix);
+        gInstanceMatrix.Mul(s->instance->mtx, gViewMatrix);
         MatrixStack__Select(kMatrixStack_Projection);
         MatrixStack__Load(&s->projections[i]->mtx);
         TextureMgr__BindRenderTarget(0, s->textures[i], 1);

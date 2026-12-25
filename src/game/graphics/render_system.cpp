@@ -25,7 +25,7 @@ struct RenderSystemConfig {
     S32 swooshStreaks;              // 0x30
     S32 swooshGenerators;           // 0x34
     S32 matrices;                   // 0x38
-    S32 views;                      // 0x3C
+    S32 frustums;                   // 0x3C
     S32 attacherInstances;          // 0x40
     S32 chunkHandlers;              // 0x44
     S32 databaseObjects;            // 0x48
@@ -66,7 +66,7 @@ int RenderSystem__Initialize() {
     AttacherMgr__Initialize(config->attachers);
     SwooshStreak__InitializeSystem(config->swooshStreaks, config->swooshGenerators);
     MatrixPool__Initialize(config->matrices);
-    FrustumPool__Initialize(config->views);
+    FrustumPool__Initialize(config->frustums);
     InstancePool__Initialize(config->attacherInstances);
     return 1;
 }
@@ -145,7 +145,7 @@ void RenderSystem__SetDatabaseObjectCount(int count) { gRenderSystemConfig.datab
 void RenderSystem__SetDatabaseRecordCount(int count) { gRenderSystemConfig.databaseRecords = count; }
 void RenderSystem__SetTextureCount(int count) { gRenderSystemConfig.textures = count; }
 void RenderSystem__SetMatrixCount(int count) { gRenderSystemConfig.matrices = count; }
-void RenderSystem__SetViewCount(int count) { gRenderSystemConfig.views = count; }
+void RenderSystem__SetFrustumCount(int count) { gRenderSystemConfig.frustums = count; }
 void RenderSystem__SetAttacherInstanceCount(int count) { gRenderSystemConfig.attacherInstances = count; }
 void RenderSystem__SetChunkHandlerCount(int count) { gRenderSystemConfig.chunkHandlers = count; }
 }

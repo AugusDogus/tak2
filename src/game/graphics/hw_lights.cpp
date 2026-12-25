@@ -44,12 +44,12 @@ extern "C" void HwLight__SetAmbient(Vec3f* color)
 // also for a point light.
 extern "C" void HwLight__AddToActive(HwLight* light)
 {
-    if (gLoadedHwLightCount >= kLightSlots) return;
+    if (gActiveHwLightCount >= kLightSlots) return;
     if ((light->flags & kHwLight_On) && (light->flags & (kHwLight_Point | kHwLight_Directional))) {
         Vec3f unused;                    // never used, but the stack frame has room for it
-        gLoadedHwLights[gLoadedHwLightCount] = light;
+        gActiveHwLights[gActiveHwLightCount] = light;
         RotateInto(light->viewPos, gViewMatrix, light->pos);
-        gLoadedHwLightCount++;
+        gActiveHwLightCount++;
     }
 }
 
@@ -104,28 +104,28 @@ extern "C" void HwLight__DisableFrom(int slot)
 extern "C" void HwLight__RemoveFromActive(HwLight* light)
 {
     int kept = 0;
-    for (int i = 0; i < gLoadedHwLightCount; i++) {
-        HwLight* l = gLoadedHwLights[i];
+    for (int i = 0; i < gActiveHwLightCount; i++) {
+        HwLight* l = gActiveHwLights[i];
         if (l != light) {
-            if (i != kept) gLoadedHwLights[kept] = l;
+            if (i != kept) gActiveHwLights[kept] = l;
             kept++;
         }
     }
-    if (kept != gLoadedHwLightCount) gLoadedHwLightCount = kept;
+    if (kept != gActiveHwLightCount) gActiveHwLightCount = kept;
 }
 
 // Loads the active hardware lights into their slots if they or the scale of their colours changed.
 extern "C" void HwLight__LoadActive()
 {
     if (!LightingEnabled()) return;
-    if (!gLoadedHwLightCount) return;
+    if (!gActiveHwLightCount) return;
     int changed;
     float scale;
     SceneLights__GetChanged(&changed, &scale);
     if (!changed && !gHwLightsDirty) return;
     gHwLightMask = 0;
-    for (int i = 0; i < gLoadedHwLightCount; i++) {
-        HwLight* light = gLoadedHwLights[i];
+    for (int i = 0; i < gActiveHwLightCount; i++) {
+        HwLight* light = gActiveHwLights[i];
         if ((light->flags & (kHwLight_Point | kHwLight_Directional)) && (light->flags & kHwLight_On)) {
             gHwLightMask |= 1 << i;
             GXLightObj obj;
@@ -165,8 +165,8 @@ extern "C" void HwLight__LoadActive()
 // Updates viewPos of the active lights after a change of the view.
 extern "C" void HwLight__UpdateViewPositions()
 {
-    for (int i = 0; i < gLoadedHwLightCount; i++) {
-        HwLight* light = gLoadedHwLights[i];
+    for (int i = 0; i < gActiveHwLightCount; i++) {
+        HwLight* light = gActiveHwLights[i];
         RotateInto(light->viewPos, gViewMatrix, light->pos);
     }
     gHwLightsDirty = 1;

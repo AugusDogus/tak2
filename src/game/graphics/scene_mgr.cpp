@@ -9,22 +9,7 @@
 #include "game/scene.h"
 #include "game/simple.h"
 
-// Named region of the level with a tree of its own. The last one of a table can be boundless: it takes what is
-// in none of the others.
-struct ScenePartition {
-    Aabb box;
-    char name[0x20];                    // 0x18
-    GP(ObbShape) obb;                   // 0x38
-    char unk_3C[0x48];
-    U32 flags;                          // 0x84
-    GP(SceneNode) node;                 // 0x88
-    S32 fileNumber;                     // 0x8C, -1: no file
-};
-OFFSET_CHECK(ScenePartition, obb, 0x38);
-OFFSET_CHECK(ScenePartition, flags, 0x84);
-enum { kPartitionLoaded = 4 };          // ScenePartition::flags: the tree is there, always set without a file
-
-static inline ScenePartition* GetPartition(const Scene* scene, int i) { return (ScenePartition*)dblGetItem((DatabaseTable*)scene->partitions, i); }
+static inline PartitionVolume* GetPartition(const Scene* scene, int i) { return (PartitionVolume*)dblGetItem((DatabaseTable*)scene->partitions, i); }
 
 extern "C" {
 SceneMgr gSceneMgr;
@@ -239,7 +224,7 @@ int SceneMgr__SetSceneTree(SceneNode* root, DatabaseTable* partitions, U32 handl
         scene->partitions = partitions;
         if (partitions) {
             scene->partitionCount = partitions->count;
-            if (((ScenePartition*)dblGetItem(partitions, partitions->count - 1))->box.hi.x == 3.39e38f)
+            if (((PartitionVolume*)dblGetItem(partitions, partitions->count - 1))->bounds.hi.x == 3.39e38f)
                 scene->partitionCount = partitions->count - 1;
         }
         scene->cullPartitions = 0;
@@ -291,7 +276,7 @@ int SceneMgr__AttachInstance(Instance* instance, U32 handle, const char* name) {
             SceneNode* best = 0;
             if (name) {
                 for (int i = 0; i < scene->partitionCount; i++) {
-                    ScenePartition* partition = GetPartition(scene, i);
+                    PartitionVolume* partition = GetPartition(scene, i);
                     if (!strcasecmp(name, partition->name)) {
                         best = partition->node;
                         index = i;
@@ -302,13 +287,13 @@ int SceneMgr__AttachInstance(Instance* instance, U32 handle, const char* name) {
                 float most = 0.1f;
                 float least = 3.39e38f;
                 for (int i = 0; i < scene->partitionCount; i++) {
-                    ScenePartition* partition = GetPartition(scene, i);
+                    PartitionVolume* partition = GetPartition(scene, i);
                     Aabb common;
-                    if (AABB__Intersect(&partition->box, &instance->box, &common)) {
+                    if (AABB__Intersect(&partition->bounds, &instance->box, &common)) {
                         Vec3f d = common.hi - common.lo;
                         float shared = d.x * d.y * d.z;
                         if (!(shared < most)) {
-                            d = partition->box.hi - partition->box.lo;
+                            d = partition->bounds.hi - partition->bounds.lo;
                             float size = d.x * d.y * d.z;
                             int better = 0;
                             if (shared > most || (shared == most && !(size >= least))) better = 1;
@@ -515,15 +500,15 @@ void SceneMgr__ReserveBuckets(int presorted, int normal, int transparent, int pr
 // Lets new scenes take as many slices as are reserved.
 void SceneMgr__UseReservedBuckets(int on) { gSceneMgr.useReserved = on; }
 
-// Is the point outside of all partitions that are not loaded? The last partition is not looked at. Always 1 for a level
-// without partitions that have a file of their own.
-int SceneMgr__IsOutsidePartitions(Vec3f* point) {
+// Is the level loaded around the point, so that it is in no partition that is still missing? The last partition is not looked
+// at. Always 1 for a level without partitions that have a file of their own.
+int SceneMgr__IsLoadedAt(Vec3f* point) {
     Scene* scene = SceneMgr__FindSceneByType(kSceneScreen);
     if (!Scene__CullsPartitions(scene)) return 1;
     for (int i = 0; i < scene->partitions->count - 1; i++) {
-        ScenePartition* partition = GetPartition(scene, i);
-        if (partition->flags & kPartitionLoaded) continue;
-        if (partition->obb->Contains(*point)) return 0;
+        PartitionVolume* partition = GetPartition(scene, i);
+        if (partition->flags & kVolumeLoaded) continue;
+        if (partition->box->Contains(*point)) return 0;
     }
     return 1;
 }

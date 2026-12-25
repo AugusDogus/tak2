@@ -133,7 +133,7 @@ void AvatarBoardState::Begin()
     frozen = 0;
     wasGrounded = 0;
     grounded = 0;
-    MotionBlur__Reset(&gDisplayShake);
+    MotionBlur__Reset(&gMotionBlur);
     boosting = 0;
     boostTime = 0.0f;
     unk_A1C = 0.0f;

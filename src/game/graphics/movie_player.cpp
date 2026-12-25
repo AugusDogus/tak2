@@ -12,7 +12,6 @@ enum {
     kThreadStackSize = 0x8000,
     kThreadPriority = 20
 };
-enum { kDrawQuads = 5 };                // primitive of VertexStream__Draw
 enum { kBinkSurface32A = 5 };           // pixel format of BinkCopyToBuffer: 32 bits with alpha
 enum { kMovieTextureFormat = 0x1C };    // TextureDesc::format
 
@@ -228,7 +227,7 @@ extern "C" int MoviePlayer__Play(void* self, const char* name, S32* failed, Skip
 // skip test stops it. After a read error it shows a message until the drive is ready, then plays the movie from the start.
 extern "C" int MoviePlayer__ThreadMain()
 {
-    Clock__SetSingleStepLength(1);                     // clock steps of 1/60 s
+    RenderSettings__SetFrameRetraces(1);        // up to 60 frames per second; the start of a level sets it back to 2
     gMovie = BinkOpen(gMoviePath, 0);
     if (!gMovie) return 0;
     BinkSetVolume(gMovie, 0, (int)(gMovieVolume * 32768.0f));
@@ -278,7 +277,7 @@ extern "C" int MoviePlayer__ThreadMain()
         BinkCopyToBuffer(gMovie, image, width * 4, height, 0, 0, kBinkSurface32A);
         DCFlushRange(image, imageSize);
         GXInvalidateTexAll();
-        VertexStream__Draw(kDrawQuads, 0, 4);
+        VertexStream__Draw(kPrimitive_Quads, 0, 4);
         Gfx__EndFrame(1);
         if (gMovie->frameNum == gMovie->frames) {
             BinkClose(gMovie);
@@ -354,8 +353,8 @@ extern "C" void MoviePlayer__SetupRendering()
     RenderState__Change(kRenderState_Color, Gfx__PackColor(&white));
     TextureStageState__SetupStage(1, 0, 0, 0, 0, 0, 0);
     GXCallDisplayList(gGfxContext->matrixList, gGfxContext->matrixListSize);
-    VertexStream__SetPositionArray(3, 1, 0, gMovieCorners);
-    VertexStream__SetTexCoordArray(2, 1, 0, gMovieTexCoords);
+    VertexStream__SetPositionArray(3, kVertexComponent_F32, 0, gMovieCorners);
+    VertexStream__SetTexCoordArray(2, kVertexComponent_F32, 0, gMovieTexCoords);
     VertexStream__Enable(kVertexStream_Position);
     VertexStream__Enable(kVertexStream_TexCoord);
     VertexStream__Disable(kVertexStream_Color);

@@ -9,13 +9,6 @@
 #include "game/model.h"
 #include "game/scene.h"
 
-// Bits of Instance::state
-enum {
-    kInstanceCrosses = 0x4,         // crosses the frustum
-    kInstanceCrosses2 = 0x40,       // the same with the result 2
-    kInstanceNoShadow = 0x80        // shadows do not fall on it
-};
-
 // Scene::overlayFlags
 enum {
     kOverlay_BlendMask = 3,         // 1 add, 2 blend mode 9, otherwise normal
@@ -129,7 +122,7 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
     if (gFrameHooks[kFrameHook_BeforeScene].enabled) gFrameHooks[kFrameHook_BeforeScene].func(gFrameHooks[kFrameHook_BeforeScene].arg);
     View* view = &scene->view;
     View__Apply(view);
-    View__CopyToDisplay(view);
+    View__Clear(view);
     static Vec3f worldX(1.0f, 0.0f, 0.0f);
     Vec3f xAxis;
     RotateTo(xAxis, worldX, gViewMatrix);
@@ -344,7 +337,7 @@ extern "C" void Scene__RenderBucketCulled(Scene* scene, int bucket, const Frustu
             next = next->nextInBucket;
             Instance* instance = node->instance;
             if (instance == skip) continue;
-            if (gShadowMgr.active && (instance->state & kInstanceNoShadow)) continue;
+            if (gShadowMgr.active && (instance->state & kInstanceNoReceiveShadows)) continue;
             int seen = 1;
             if (frustum) seen = Frustum__TestSphereAndAABBIn((Frustum*)frustum, (const Sphere*)&instance->center, &instance->box, 0, 0, (instance->flags >> 9) & 1);
             if (!seen) continue;

@@ -291,7 +291,7 @@ int CWorld::Init() {
     numSameResults = 0;
     for (int i = 0; i < 2; i++) numResults[i] = 0;
     LoadIdleCallback();
-    MotionBlur__Reset(&gDisplayShake);
+    MotionBlur__Reset(&gMotionBlur);
     Gfx__SetClearColorEnabled(gLevels[setup->level].clearColorEnabled);
     ControllerMap__ResetAll();
     CEventDispatcher__Init(&gEvents, 0xFFFF0000, (EventHandler* (*)(CActor*))CAvatar__AsEventHandler);
@@ -395,7 +395,7 @@ int CWorld::Init() {
     CWorld__StartMusic(this, 1);
     gTime.Reset(17);
     LoadIdleCallback();
-    Clock__SetSingleStepLength(2);
+    RenderSettings__SetFrameRetraces(2);
     unk_1BBC = 0.0f;
     LoadIdleCallback();
     frame = 0;

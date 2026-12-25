@@ -156,7 +156,7 @@ public:
     S32 tlutSize;                // 0x0C
     S32 gxFormat[2];             // 0x10, of the first and of the second image
     S32 tlutFormat[2];           // 0x18
-    S32 tlutEntries;             // 0x20
+    S32 tlutEntries;             // 0x20, in groups of 16 colours (GXTlutSize)
     U8 wrapS, wrapT;             // 0x24
     U8 filter;                   // 0x26, 0..5
     U8 levels;                   // 0x27

@@ -11,7 +11,7 @@ Mtx44 gIdentityMatrix;
 static Mtx44 unusedMatrix;
 Mtx44 gViewMatrix;                      // world to camera
 Mtx44 gCameraToWorld;
-Mtx44 gInstanceToView;
+Mtx44 gInstanceMatrix;
 static Mtx44 unusedMatrix2;
 Mat33 kQuarterTurnY;                    // rotation by 90 degrees about y
 Vec3f gFrustumCorners[8];               // scratch for the corners of a frustum or a box

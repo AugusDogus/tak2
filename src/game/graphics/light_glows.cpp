@@ -199,10 +199,10 @@ extern "C" int LightGlowSet__DrawMovingGlow(LightGlowSet* self, const Mtx44* vie
         if (facing > 0.0f) return 0;
         size *= -facing;
     }
-    if (glow->fades) size *= 1.0f - (distance - gProjectionNear) * gProjectionInvRange;
+    if (glow->linearSize) size *= 1.0f - (distance - gProjectionNear) * gProjectionInvRange;
     else size *= 1.0f / distance;
     if (size < 0.005f) return 0;
-    if (!glow->fades) {
+    if (!glow->linearSize) {
         float least = glow->size * 0.2f;
         if (!(size >= least)) size = least;
     }

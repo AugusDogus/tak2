@@ -5,8 +5,8 @@
 #include "math/color.h"
 
 S32 gRenderStatesDeferred = 0;                      // drawing has begun, see RenderState__BeginDeferred
-HwLight* gLoadedHwLights[4];                   // lights that are loaded into the GX slots
-S32 gLoadedHwLightCount = 0;                   // how many of them
+HwLight* gActiveHwLights[4];                   // lights that HwLight__LoadActive loads into the GX slots
+S32 gActiveHwLightCount = 0;                   // how many of them
 S32 gHwLightsDirty = 0;                        // they have to be loaded again
 Color4 gAmbientColor = { 0.2f, 0.2f, 0.2f, 1.0f };  // ambient colour as it was asked for
 static Color4 gUnusedLightColors[8] = { { 0.0f } }; // no code uses it: the type is a guess, one colour for each light of the chip

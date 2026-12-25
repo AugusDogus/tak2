@@ -1,4 +1,4 @@
-// DisplayShake, the blur of the picture: the last frame is blended into the new one. Several effects can ask for it, the one
+// MotionBlur, the blur of the picture: the last frame is blended into the new one. Several effects can ask for it, the one
 // with the smallest kind is shown.
 #include "game/functions.h"
 #include "game/engine.h"
@@ -13,15 +13,15 @@ struct BlurLook {
 // For the kinds 0 to 2.
 static BlurLook kBlurLooks[] = { { 96.0f, 256.0f }, { 80.0f, 32.0f }, { 64.0f, 0.0f } };
 
-DisplayShake gDisplayShake;
+MotionBlur gMotionBlur;
 
-DisplayShake::DisplayShake() { MotionBlur__Reset(this); }
+MotionBlur::MotionBlur() { MotionBlur__Reset(this); }
 
-DisplayShake::~DisplayShake() { MotionBlur__Reset(this); }
+MotionBlur::~MotionBlur() { MotionBlur__Reset(this); }
 
 extern "C" {
 // Adds a blur that stays for `hold` seconds and then fades out in `fade` seconds.
-void MotionBlur__AddTimed(DisplayShake* self, int kind, float hold, float fade)
+void MotionBlur__AddTimed(MotionBlur* self, int kind, float hold, float fade)
 {
     if (self->count + 1 <= 3) {
         BlurEffect* effect = &self->effects[self->count];
@@ -40,7 +40,7 @@ void MotionBlur__AddTimed(DisplayShake* self, int kind, float hold, float fade)
 }
 
 // Adds a blur without an end that takes its strength (0 to 1) from *strength.
-void MotionBlur__AddDriven(DisplayShake* self, int kind, const F32* strength)
+void MotionBlur__AddDriven(MotionBlur* self, int kind, const F32* strength)
 {
     int n = self->count;
     if (n + 1 <= 3) {
@@ -54,7 +54,7 @@ void MotionBlur__AddDriven(DisplayShake* self, int kind, const F32* strength)
 }
 
 // Every frame: removes the effects that have ended and sets the blur of the first one.
-void MotionBlur__Update(DisplayShake* self)
+void MotionBlur__Update(MotionBlur* self)
 {
     float now = gTime.time;
     int i;
@@ -84,7 +84,7 @@ void MotionBlur__Update(DisplayShake* self)
 }
 
 // Removes all effects and switches the blur off.
-void MotionBlur__Reset(DisplayShake* self)
+void MotionBlur__Reset(MotionBlur* self)
 {
     for (int i = 0; i < 4; i++) {
         self->effects[i].end = 0.0f;
@@ -98,7 +98,7 @@ void MotionBlur__Reset(DisplayShake* self)
 }
 
 // Sorts the effects by kind.
-void MotionBlur__Sort(DisplayShake* self)
+void MotionBlur__Sort(MotionBlur* self)
 {
     for (int i = 0; i < self->count; i++) {
         BlurEffect* a = &self->effects[i];

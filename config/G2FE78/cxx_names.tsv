@@ -2894,6 +2894,7 @@ _._10LeafSystem	LeafSystem__Destroy
 _._10LedgeQuery	CQueryLine__dtor
 _._10LinkCamera	LinkCamera__dtor
 _._10MenuScreen	MenuScreen__Destroy
+_._10MotionBlur	MotionBlur__Destroy
 _._10NapalmBlob	NapalmBlob__dtor
 _._10NoiseTable	NoiseTable__Destroy
 _._10ObbObbPair	ObbObbPair__dtor
@@ -2972,7 +2973,6 @@ _._12DebugConsole	DebugConsole__dtor
 _._12DebugOverlay	DebugOverlay__dtor
 _._12DebugSession	DebugSession__dtor
 _._12DinkyMessage	DinkyMessage__dtor
-_._12DisplayShake	MotionBlur__Destroy
 _._12EventHandler	EventHandler__dtor
 _._12FadeOutCurve	FadeOutCurve__Destroy
 _._12FlareElement	LensFlareElement__Destroy
@@ -3294,6 +3294,7 @@ __10LeafSystem	LeafSystem__Construct
 __10LinkCamera	LinkCamera__ctor
 __10MemoryCard	MemoryCard__ctor
 __10MenuScreen	MenuScreen__Construct
+__10MotionBlur	MotionBlur__Construct
 __10PathCamera	PathCamera__ctor
 __10SoundGroupPCcP11SoundDriveriP12VoiceReclaim	SoundGroup__Construct
 __10SplinePathPCcP5Vec3fiii	SplinePath__Construct
@@ -3346,7 +3347,6 @@ __12CPowerCannon	CPowerCannon__ctor
 __12CProtagonistRC6TypeId	CProtagonist__ctor
 __12DebugSession	DebugSession__ctor
 __12DinkyMessagePCciiiff	DinkyMessage__ctor
-__12DisplayShake	MotionBlur__Construct
 __12EventHandler	EventHandler__ctor
 __12FlareElement	LensFlareElement__Construct
 __12FloatingBodyP6CActorP17AvatarFloatTuning	FloatingBody__ctor
@@ -3539,7 +3539,7 @@ __22DinkySplitScreenBorder	DinkySplitScreenBorder__ctor
 __23CollisionSoundOcclusion	CollisionSoundOcclusion__ctor
 __4Font	Font__Construct
 __4PathPCc	Path__Construct
-__4View	View__InitOffscreen
+__4View	View__ctor
 __5CRope	CRope__ctor
 __5VoiceP9SfxPlayerP8SoundDef	Voice__Construct
 __6CActorRC6TypeId	CActor__ctor_8023A7FC

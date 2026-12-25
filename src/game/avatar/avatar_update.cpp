@@ -468,7 +468,7 @@ static inline float ReplenishAmount(const AvatarTuning& tuning) { return tuning.
 void CAvatar::PreUpdate()
 {
     int i;
-    inWorld = SceneMgr__IsOutsidePartitions(&pos);
+    inWorld = SceneMgr__IsLoadedAt(&pos);
     if (!inWorld) return;
     if ((S16)ts_GetCurrentScript(ts, 0) == 1) CAvatar__Die(this);
     CAvatar__UpdateNearby(this);

@@ -67,7 +67,7 @@ extern "C" void EffectHandle__SwapBuffers()
     EffectHandleMgr* mgr = &gScreenQuads;
     int buffer = mgr->buffer;
     mgr->buffer = buffer ^ 1;
-    mgr->vertexCount = buffer * (4 * gScreenQuads.count);
+    mgr->nextVertex = buffer * (4 * gScreenQuads.count);
 }
 
 static inline unsigned ScaleColor(unsigned c, unsigned alpha)
@@ -129,13 +129,12 @@ extern "C" void EffectHandle__DrawAll()
     RenderState__Change(kRenderState_Fog, 0);
     VertexStream__SetPositionArray(3, kVertexComponent_F32, 0, gScreenQuads.vertexPos);
     VertexStream__SetTexCoordArray(2, kVertexComponent_F32, 0, gScreenQuads.vertexTexCoord);
-    // This is the colour array, in spite of its name
     VertexStream__SetColorArray(4, kVertexComponent_U8, 0, gScreenQuads.vertexColor);
     VertexStream__Enable(kVertexStream_Position);
     VertexStream__Enable(kVertexStream_TexCoord);
     VertexStream__Enable(kVertexStream_Color);
 
-    int n = gScreenQuads.vertexCount;
+    int n = gScreenQuads.nextVertex;
     EffectHandle* next = (EffectHandle*)gScreenQuads.used.head;
     while (next) {
         q = next;
@@ -198,7 +197,7 @@ extern "C" void EffectHandle__DrawAll()
             RenderState__Flush();
         }
     }
-    gScreenQuads.vertexCount = n;
+    gScreenQuads.nextVertex = n;
     RenderState__MarkDirty(kRenderState_Color);
     MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Pop();

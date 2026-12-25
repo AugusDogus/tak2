@@ -109,7 +109,7 @@ void CutsceneCommand__Release(CutsceneCommand* self)
         self->waves[1] = 0;
         break;
     case kCommand_MotionBlur:
-        MotionBlur__Reset(&gDisplayShake);
+        MotionBlur__Reset(&gMotionBlur);
         break;
     case kCommand_Fade: {
         // A bug: the mode is not one of the flags of a fade, so it is lost.
@@ -479,7 +479,7 @@ int CutsceneCommand__ReadDistortion(CutsceneCommand* self)
 int CutsceneCommand__ReadMotionBlur(CutsceneCommand* self)
 {
     self->scale.x = 0.0f;
-    MotionBlur__AddDriven(&gDisplayShake, 1, &self->scale.x);
+    MotionBlur__AddDriven(&gMotionBlur, 1, &self->scale.x);
     return CutsceneCommand__ReadNextTime(self);
 }
 

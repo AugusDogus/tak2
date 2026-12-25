@@ -129,7 +129,8 @@ void LightSet__Update(LightSet* self, Vec3f* pos, U32 mask, int posed)
 }
 
 // Inserts a light into its list, which is sorted by distance. `max` is the limit for point lights.
-// Quirk of the original: all types are tested against the mask bit of the point lights.
+// Quirks of the original: all types are tested against the mask bit of the point lights, and a directional light that is
+// nearer than all others takes the place of the second one, which is lost.
 void LightSet__InsertLight(LightSet* self, int max, Light* light)
 {
     float dist = DistSq(light->Pos(), gLitPosition);
@@ -281,8 +282,8 @@ void LightMgr__Clear(LightMgr* self)
     self->enabled = 0;
 }
 
-// Takes the lights of the level file, chunk 0x200 "1000": switches them on, multiplies the colours by the intensity
-// and counts them by type.
+// Takes the lights of the level file, chunk 0x200 "1000": switches them on, multiplies the colours by the intensity (not
+// that of the ambient ones) and counts them by type.
 void LightMgr__LoadLevelLights(LightMgr* self)
 {
     self->count = 0;
@@ -320,7 +321,7 @@ void LightMgr__Dropped1(Light* light)
 {
     light->intensityNoise = 0.1f;
     light->jitter = 0.2f;
-    light->jitterCm = 0.05f;
+    light->jitterWidth = 0.05f;
 }
 
 // Debug: draws a line in its colour from the instance to each light of the set.

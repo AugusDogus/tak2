@@ -135,12 +135,12 @@ struct MatrixWords {
     U32 words[16];
 };
 
-// The stride of the vertex arrays, as the hardware takes it. It is equal to frameSize.
-static inline U8 GetStride(const VertexBuffer* v) { return ((const U8*)&v->frameSize)[3]; }
+// The stride of the vertex arrays, as the hardware takes it. It is equal to arrayStride.
+static inline U8 GetStride(const VertexBuffer* v) { return ((const U8*)&v->arrayStride)[3]; }
 
-// Draws all strips once for each textured layer. texture is a matrix per layer, frame the copy of the vertices to use.
+// Draws all strips once for each textured layer. texture is a matrix per layer. The indices of the strips count from firstVertex, always 0.
 // The original tests self->vertices only after it has used it.
-extern "C" void ProcModel__DrawWithTextureMatrices(ProcModel* self, const Mtx44* world, const Mtx44* view, const Mtx44* texture, int frame)
+extern "C" void ProcModel__DrawWithTextureMatrices(ProcModel* self, const Mtx44* world, const Mtx44* view, const Mtx44* texture, int firstVertex)
 {
     VertexBuffer* v = self->vertices->buffer;
     if (self->geometry->strips.count == 0 || !self->vertices) return;
@@ -155,16 +155,16 @@ extern "C" void ProcModel__DrawWithTextureMatrices(ProcModel* self, const Mtx44*
     MatrixStack__Push();
     MatrixStack__Load(&modelView);
     int channel = 0;
-    if (RenderState__Get(kRenderState_Lighting) == 1 && (v->mask & kVertex_Normal)) channel = 2;
-    if (v->mask & kVertex_Color) channel |= 1;
+    if (RenderState__Get(kRenderState_Lighting) == 1 && (v->mask & kVertex_Normal)) channel = kChannel_Lit;
+    if (v->mask & kVertex_Color) channel |= kChannel_VertexColors;
     Gfx__SetMaterialChannel(gGfxContext, channel, &gProcModelColor);
-    GXSetArray(GX_VA_POS, v->data + frame * v->frameSize, GetStride(v));
-    GXSetArray(GX_VA_NRM, v->data + frame * v->frameSize + v->normalOffset, GetStride(v));
-    GXSetArray(GX_VA_CLR0, v->data + frame * v->frameSize + v->colorOffset, GetStride(v));
+    GXSetArray(GX_VA_POS, v->data + firstVertex * v->arrayStride, GetStride(v));
+    GXSetArray(GX_VA_NRM, v->data + firstVertex * v->arrayStride + v->normalOffset, GetStride(v));
+    GXSetArray(GX_VA_CLR0, v->data + firstVertex * v->arrayStride + v->colorOffset, GetStride(v));
     U32 layers = self->layerCount == -1 ? v->texCoordCount : self->layerCount;
     for (U32 i = 0; i < layers; i++) {
         if (v->texCoordType[i] && self->geometry->textures[i]) {
-            GXSetArray(GX_VA_TEX0, v->data + frame * v->frameSize + v->texCoordOffset[i], GetStride(v));
+            GXSetArray(GX_VA_TEX0, v->data + firstVertex * v->arrayStride + v->texCoordOffset[i], GetStride(v));
             TextureStageState__SelectStage(0);
             MatrixStack__Select(kMatrixStack_Texture);
             MatrixStack__Load(&texture[i]);

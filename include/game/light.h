@@ -27,8 +27,8 @@ enum LightType {
 // Light::flags
 enum LightFlag {
     kLight_On = 1,
-    kLight_Jitter = 2,           // moves about `base` by up to `jitter`
-    kLight_JitterCm = 4          // the same with `jitterCm`
+    kLight_Jitter = 2,           // moves about `base` by up to `jitter` along each axis
+    kLight_JitterWidth = 4          // the same by up to half of `jitterWidth`, unless kLight_Jitter is set
 };
 
 // Light of the level file (section 0x200) or made by a script (name from the script functions Light__*).
@@ -47,7 +47,7 @@ struct Light {
     F32 intensity;               // 0x60
     F32 intensityNoise;          // 0x64, part of the intensity that is random
     F32 jitter;                  // 0x68
-    F32 jitterCm;                // 0x6C
+    F32 jitterWidth;                // 0x6C
     U32 flags;                   // 0x70, LightFlag
     char name[0x40];             // 0x74
     CActor* actor;               // 0xB4, attached to it
@@ -153,7 +153,7 @@ struct HwLight {
     F32 falloffStart;            // 0x10
     F32 falloff;                 // 0x14
     Vec3f color;                 // 0x18
-    Vec3f viewPos;               // 0x24, pos in view space
+    Vec3f viewPos;               // 0x24, pos turned by the view matrix, without its translation
     S32 unk_30;
 };
 SIZE_CHECK(HwLight, 0x34);
@@ -278,9 +278,9 @@ public:
     U16 serial;                  // 0x1C
     S32 count;                   // 0x20
     S32 enabled;                 // 0x24
-    S32 active;                  // 0x28
-    S32 drawing;                 // 0x2C
-    S32 drawn;                   // 0x30
+    S32 active;                  // 0x28, the shadows are being projected onto the scene
+    S32 drawing;                 // 0x2C, the texture of a shadow is being made
+    S32 drawn;                   // 0x30, a texture was made in this frame
     char unk_34[8];
 };
 SIZE_CHECK(ShadowMgr, 0x3C);
@@ -304,8 +304,8 @@ struct LensFlareDef {
     F32 pos;                     // on the line from the source through the middle of the screen
     F32 size;
     Color color;                 // 0x0C
-    S32 turns;                   // 0x10, turned along the line
-    S32 bright;                  // 0x14, doubles the colour
+    S32 turns;                   // 0x10, turns with the line, by half of its angle
+    S32 bright;                  // 0x14, was meant to double the colour, see LensFlare__CreateElements
     F32 minSize, maxSize;        // 0x18
     F32 minAlpha, maxAlpha;      // 0x20
     F32 threshold;               // 0x28, alpha below it is taken as 0
@@ -394,7 +394,7 @@ struct MovingLightGlow {
     S32 hidden;                  // 0x1C
     Color color;                 // 0x20
     F32 size;                    // 0x24
-    S32 fades;                   // 0x28, fades linearly with the distance
+    S32 linearSize;              // 0x28, shrinks linearly to nothing at the far plane, otherwise as 1 / distance
     S32 turned;                  // 0x2C
     S32 axis;                    // 0x30, GlowAxis, seen only when this axis of rot points at the camera
     S32 allLayers;               // 0x34
@@ -405,7 +405,7 @@ struct MovingLightGlow {
 };
 SIZE_CHECK(MovingLightGlow, 0x48);
 OFFSET_CHECK(MovingLightGlow, local, 0x10);
-OFFSET_CHECK(MovingLightGlow, fades, 0x28);
+OFFSET_CHECK(MovingLightGlow, linearSize, 0x28);
 OFFSET_CHECK(MovingLightGlow, sprite, 0x3C);
 
 // All glows of a level (name descriptive).
@@ -440,9 +440,9 @@ struct LensFlare : LevelObject {
     F32 blindCone;               // 0x38, 1 is straight at the source and 0 away from it, the screen turns white above it
     S32 hidden;                  // 0x3C
     S32 flicker;                 // 0x40
-    F32 flickerRate;             // 0x44
+    F32 flickerRate;             // 0x44, steps of the noise per second
     F32 flickerAmount;           // 0x48
-    F32 flickerSpeed;            // 0x4C, of the camera at which it is steady
+    F32 flickerSpeed;            // 0x4C, of the camera from which on it flickers fully; it is steady while the camera stands still
     Vec3f lastCamera;            // 0x50
     F32 lastTime;                // 0x5C
     Array<S32> seeThrough;       // 0x60, surfaces that do not hide the source

@@ -24,8 +24,8 @@ Light* LightMgr__FindByName(LightMgr* self, const char* name)
     return 0;
 }
 
-// Update of a frame: moves the point lights and hands the ambient light and the strongest directional light to the
-// hardware lights. The dynamic lights are moved twice.
+// Update of a frame: moves the point lights and sets the ambient colour of the scene, and lets the strongest directional light cast the shadows, from
+// its place, not its direction. The dynamic lights are moved twice.
 void LightMgr__Update(LightMgr* self)
 {
     if (!self->IsActive()) return;
@@ -54,7 +54,7 @@ void LightMgr__Update(LightMgr* self)
         rgb.Set(brightest->color.r, brightest->color.g, brightest->color.b);
         Vec3f pos = brightest->pos;
         Vec3f color = rgb;
-        SceneLights__SetDirectionalLight(&pos, &color);
+        SceneLights__SetFixedShadowLight(&pos, &color);
     }
     for (i = 0; i < self->dynamicCount; i++) {
         if (self->Dynamic(i)->type == kLight_Point) LightMgr__UpdatePointLight(self, self->Dynamic(i));
@@ -80,9 +80,9 @@ void LightMgr__UpdatePointLight(LightMgr*, Light* light)
             Vec3f move(RANDOM(-1.0f, 1.0f), RANDOM(-1.0f, 1.0f), RANDOM(-1.0f, 1.0f));
             move *= light->jitter;
             light->pos = light->base + move;
-        } else if (light->flags & kLight_JitterCm) {
+        } else if (light->flags & kLight_JitterWidth) {
             Vec3f move(RANDOM(-1.0f, 1.0f), RANDOM(-1.0f, 1.0f), RANDOM(-1.0f, 1.0f));
-            move *= light->jitterCm * 0.5f;
+            move *= light->jitterWidth * 0.5f;
             light->pos = light->Base() + move;
         }
     }

@@ -31,8 +31,8 @@ void Render__DrawFrame() {
     Gfx__EndFrame(0);
 }
 
-// Sets how far the paused game clock goes in a single step, in 1/60 s.
-void Clock__SetSingleStepLength(int length) { gRenderSettings.frameRetraces = length; }
+// Sets the least number of retraces per frame: 1 for 60 frames per second, 2 for 30. A single step of the paused clock is as long.
+void RenderSettings__SetFrameRetraces(int count) { gRenderSettings.frameRetraces = count; }
 
 // Starts projecting a texture: everything is drawn with this texture alone, placed by a texture matrix.
 // With fromClipSpace the matrix begins with the step from -1..1 to 0..1.
@@ -113,7 +113,7 @@ void ProjectedTexture__EndPass() {
     RenderState__SetDefaults();
 }
 
-// Called again and again while files load.
+// Called again and again while files load or are saved. Nothing sets a function, so it does nothing.
 void LoadIdleCallback() {
     if (gRenderSettings.loadIdle) gRenderSettings.loadIdle();
 }

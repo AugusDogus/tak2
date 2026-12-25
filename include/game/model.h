@@ -148,7 +148,7 @@ SIZE_CHECK(Skeleton, 0x1C);
 // ModelBatch::flags
 enum {
     kBatchTwoSided = 0x2,
-    kBatchShadow = 0x20,            // casts a shadow
+    kBatchReceivesShadow = 0x20,            // shadows fall on it
     kBatchNoDepthWrite = 0x40
 };
 
@@ -179,7 +179,7 @@ enum {
     kModelColors32 = 0x400,         // vertex colours of 4 bytes instead of 2
     kModelFades = 0x800,            // fades between levels of detail
     kModelEnvironmentMap = 0x2000,
-    kModelShadow = 0x4000           // has batches that cast a shadow
+    kModelReceivesShadow = 0x4000           // has batches that shadows fall on
 };
 
 // A model as it is in the file (sections 0x20 to 0x28).
@@ -262,9 +262,11 @@ OFFSET_CHECK(InstanceInfo, actor, 0x18);
 // Instance::state
 enum {
     kInstanceNoZWrite = 0x02,
+    kInstanceCrosses = 0x04,        // crosses the frustum; never set, the test does not report it
     kInstanceAdditive = 0x10,       // its colour is added to the picture
     kInstanceEffect = 0x20,         // draws a RenderEffect
-    kInstanceNoReceiveShadows = 0x80
+    kInstanceCrosses2 = 0x40,       // the same with the result 2
+    kInstanceNoReceiveShadows = 0x80    // shadows do not fall on it
 };
 
 // Instance::flags
@@ -373,7 +375,7 @@ struct VertexBuffer {
     S32 normalOffset;               // 0x40
     S32 texCoordOffset[8];          // 0x44
     S32 texCoordSize[8];            // 0x64: floats in each
-    S32 frameSize;                  // 0x84
+    S32 arrayStride;                // 0x84: the same as stride, for GXSetArray
     S32 drawn;                      // 0x88: the GPU may be reading the data
 };
 SIZE_CHECK(VertexBuffer, 0x8C);

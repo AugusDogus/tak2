@@ -92,7 +92,7 @@ int CEngine::Init(const char* commandLine) {
     RenderSystem__SetDatabaseRecordCount(config.databaseRecords);
     RenderSystem__SetChunkHandlerCount(config.chunkHandlers);
     RenderSystem__SetMatrixCount(config.matrices);
-    RenderSystem__SetViewCount(config.views);
+    RenderSystem__SetFrustumCount(config.frustums);
     RenderSystem__SetAttacherInstanceCount(config.attacherInstances);
     if (!RenderSystem__Initialize()) return 0;
     if (!gGameStatic->Init()) return 0;
@@ -161,7 +161,7 @@ void EngineConfig__SetDefaults(EngineConfig* config) {
     config->databaseRecords = 250;
     config->matrices = 100;
     config->mainHeapPools = 0;
-    config->views = 16;
+    config->frustums = 16;
     config->openFiles = 10;
     config->heapHandles = 1000;
     config->virtualHeapPools = 0;

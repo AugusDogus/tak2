@@ -243,8 +243,8 @@ extern "C" void SceneLights__ChooseShadowLight()
 // The light that casts the shadows.
 extern "C" HwLight* SceneLights__GetShadowLight() { return gSceneLights.shadowLight; }
 
-// Lets a light with this direction and colour cast the shadows from now on, not one of the scene.
-extern "C" void SceneLights__SetDirectionalLight(const Vec3f* dir, const Vec3f* color)
+// Lets a light with this direction and colour cast the shadows from now on, not one of the scene. It does not light anything.
+extern "C" void SceneLights__SetFixedShadowLight(const Vec3f* dir, const Vec3f* color)
 {
     gSceneLights.fixedShadowLight.pos = *dir;
     SceneLights* lights = &gSceneLights;

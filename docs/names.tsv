@@ -7197,7 +7197,7 @@ address	name	origin	evidence
 802724E8	RenderSystem__SetDatabaseRecordCount	descriptive	Second argument of fn_80272D24
 802724F4	RenderSystem__SetTextureCount	descriptive	Argument of fn_802B7678, the number of 0x4C-byte TextureSet records of the texture manager
 80272500	RenderSystem__SetMatrixCount	descriptive	Argument of MatrixPool__Initialize
-8027250C	RenderSystem__SetViewCount	descriptive	Argument of fn_8028BA6C, the pool that fn_8028BBA0 takes View records from
+8027250C	RenderSystem__SetFrustumCount	descriptive	number of records of FrustumPool__Initialize
 80272518	RenderSystem__SetAttacherInstanceCount	descriptive	Argument of fn_8028BC3C, which sets up the InstancePool
 80272524	RenderSystem__SetChunkHandlerCount	descriptive	Argument of DBFileMgr__Initialize, the number of DatabaseChunkHandler records
 80272530	Database__LoadScript	descriptive	Chunk loader for types 0x25 and 0x26: byte-swaps a ts_Script and turns its offsets into pointers
@@ -7492,7 +7492,7 @@ address	name	origin	evidence
 8028B264	SceneLights__AllocLight	descriptive	takes a record from the free list and gives it a handle that is not 0
 8028B2EC	SceneLights__ChooseShadowLight	descriptive	picks the brightest directional light as shadowLight, there is no cache
 8028B3F8	SceneLights__GetShadowLight	descriptive	returns the light that casts the shadows
-8028B404	SceneLights__SetDirectionalLight	descriptive, from dbzsagas-decomp (same engine)	
+8028B404	SceneLights__SetFixedShadowLight	descriptive	fills SceneLights::fixedShadowLight and makes it the shadowLight; adds no light to the hardware
 8028B4A4	SceneLights__ClampColor	descriptive, from dbzsagas-decomp (same engine)	
 8028B4EC	SceneLights__RenderProjectedLights	descriptive, from dbzsagas-decomp (same engine)	
 8028B568	SceneLights__RenderProjectedLight	descriptive	draws the scene with the texture of one projected light; called for each by RenderProjectedLights
@@ -7628,7 +7628,7 @@ address	name	origin	evidence
 80299138	FrameHook__Set	descriptive	Enables a callback with its argument for a stage of the frame
 80299160	FrameHook__Clear	descriptive	Removes the callback of a stage
 80299188	Render__DrawFrame	descriptive	Begins the frame, creates shadows, draws scenes, blur, distortion and sprites, calls the frame hooks, ends the frame
-802992A8	Clock__SetSingleStepLength	descriptive	Sets RenderSettings::frameRetraces, which Clock::Tick multiplies by 16.67 ms for a single step
+802992A8	RenderSettings__SetFrameRetraces	descriptive	sets RenderSettings::frameRetraces, the least number of retraces Gfx__EndFrame waits for; 1 for movies, 2 in levels. Clock::Tick also takes it as the length of a single step
 802992B4	ProjectedTexture__Begin	descriptive	Sets the projecting flag, loads the texture matrix and locks the plain colour material
 8029939C	ProjectedTexture__End	descriptive	Clears the flag, the texture matrix and the locks of 802992B4
 802993EC	ProjectedTexture__IsActive	descriptive	Returns the flag set by 802992B4
@@ -7678,7 +7678,7 @@ address	name	origin	evidence
 8029B6B0	SceneMgr__NextFrustum	descriptive	Returns the frustum of the next scene of the iteration, 0 at the end
 8029B6DC	SceneMgr__ReserveBuckets	descriptive	Allocates the bucket lists that survive a reset, with a size per bucket
 8029B7E8	SceneMgr__UseReservedBuckets	descriptive	Flag that makes new scenes take the reserved sizes
-8029B7F4	SceneMgr__IsOutsidePartitions	descriptive	1 if the point is in none of the partitions that have a file
+8029B7F4	SceneMgr__IsLoadedAt	descriptive	0 if the point is in a partition whose file is not loaded, else 1; stored in CAvatar::inWorld
 8029B984	SceneMgr__AllocScene	descriptive	Pops a scene from the free list, clears it and gives it a new handle
 8029BA24	SceneMgr__AllocSceneNode	descriptive, from dbzsagas-decomp (same engine)	
 8029BAB8	RenderStats__BeginFrame	descriptive	Sets the number of scenes drawn in the frame to 0
@@ -8158,18 +8158,18 @@ address	name	origin	evidence
 802B40FC	View__GetDisplayAspect	descriptive	returns 4/3; View__SetViewportRect multiplies it by width / height to get the aspect
 802B4108	RenderSettings__OnReset	descriptive	empty, called at the end of RenderSettings__Reset and by RenderSettings__Shutdown
 802B410C	Model__DrawBatches	descriptive	sets matrices and vertex arrays of a Model and draws its ModelBatch list
-802B557C	Model__DrawShadowBatches	descriptive	draws only the batches with flag 0x20, called while lbl_803D6D1C.active (shadow pass)
+802B557C	Model__DrawShadowedBatches	descriptive	draws the batches with flag 0x20 while ShadowMgr::active is set: ShadowMgr__ProjectShadows then draws the instances that the shadow falls on
 802B56C4	DebugDraw__Flush	descriptive	draws all queued debug lines and sets the count to 0
 802B5854	DebugDraw__QueueLine	descriptive, from dbzsagas-decomp (same engine)	
 802B58C0	DebugDraw__QueuePoint	descriptive	empty; its caller DebugDraw__Point passes a position, a size and a colour, as DebugDraw__Sphere does to DebugDraw__QueueSphere
 802B58C4	DebugDraw__QueueSphere	descriptive	queues six vertical circles and the equator around a centre
 802B5C64	DebugDraw__Capsule	descriptive	queues the outline of a capsule between two points; falls back to the sphere if they coincide
-802B6C9C	View__InitOffscreen	descriptive, from dbzsagas-decomp (same engine)	
+802B6C9C	View__ctor	descriptive	default constructor of View; used by the static Scene of ReflectionMgr__RenderEntry
 802B6DBC	View__Apply	descriptive, from dbzsagas-decomp (same engine)	
-802B6ECC	View__CopyToDisplay	descriptive	calls the display copy fn_802B39F8 with the view's clear flags, clear colour and viewport
+802B6ECC	View__Clear	descriptive	only calls Gfx__Clear with the clear flags, colour and viewport of the view; called by Scene__Render before the scene is drawn, nothing goes to the display
 802B6EFC	View__UpdateFrustum	descriptive, from dbzsagas-decomp (same engine)	
 802B6F48	View__ApplyFogEnable	descriptive, from dbzsagas-decomp (same engine)	
-802B6F70	View__SetClearColorEnable	descriptive	sets clearFlags to 3 or 2; bit 0 decides whether colour is cleared during the display copy
+802B6F70	View__SetClearColorEnable	descriptive	sets clearFlags to 3 or 2; bit 0 decides whether View__Clear clears the colour
 802B6F90	View__SetViewportRect	descriptive, from dbzsagas-decomp (same engine)	
 802B7088	View__SetPixelSize	descriptive	stores width and height in pixels and turns the viewport off
 802B709C	View__ApplyProjection	descriptive, from dbzsagas-decomp (same engine)	
@@ -8242,7 +8242,7 @@ address	name	origin	evidence
 802B8DF0	VertexStream__Disable	descriptive, from dbzsagas-decomp (same engine)	
 802B8E64	VertexStream__SelectTexCoord	descriptive	Sets the texture coordinate that the other VertexStream calls change
 802B8E6C	VertexStream__SetPositionArray	descriptive, from dbzsagas-decomp (same engine)	
-802B8EDC	VertexStream__SetColorArray	descriptive	wrong name: sets the colour array (GXSetArray 0xB)
+802B8EDC	VertexStream__SetColorArray	descriptive	sets the colour array (GXSetArray 0xB)
 802B8F4C	VertexStream__SetTexCoordArray	descriptive, from dbzsagas-decomp (same engine)	
 802B8FE0	VertexStream__Draw	descriptive	Sets up TEV, vertex descriptors and textures, then draws count vertices from the enabled arrays
 802B95F0	MatrixStack__InitAll	descriptive	Allocates the matrices of the three stacks and the projection type stack
@@ -8268,7 +8268,7 @@ address	name	origin	evidence
 802BA700	RenderState__OnBeginDeferred	descriptive	empty, called by RenderState__BeginDeferred with the value of state 21
 802BA704	RenderState__OnFlush	descriptive	empty, called by RenderState__Flush
 802BA708	HwLight__SetAmbient	descriptive	stores the colour, scales it by 1.2 and calls GXSetChanAmbColor
-802BA81C	HwLight__AddToActive	descriptive	appends a light that is on to lbl_803DAA34 (at most 4); counterpart of HwLight__RemoveFromActive
+802BA81C	HwLight__AddToActive	descriptive	appends a light that is on to gActiveHwLights (at most 4); counterpart of HwLight__RemoveFromActive
 802BA8E8	HwLight__LoadLevelLight	descriptive	builds a GX light object from a Light of the level and loads it into a slot
 802BAE64	HwLight__DisableFrom	descriptive, from dbzsagas-decomp (same engine)	
 802BAE90	HwLight__RemoveFromActive	descriptive, from dbzsagas-decomp (same engine)	
@@ -8328,7 +8328,7 @@ address	name	origin	evidence
 802BDE44	ProcModel__ClearStrips	descriptive	frees both arrays and the display list
 802BE000	ProcModel__ReplaceStrip	descriptive	overwrites the indices of a strip or moves it to the end of the index array when it is longer
 802BE2F8	ProcModel__Draw	descriptive	vtable slot 1, declared as Draw in model.h; draws with identity texture matrices
-802BE39C	ProcModel__DrawWithTextureMatrices	descriptive	draws with a texture matrix per layer and a vertex frame number
+802BE39C	ProcModel__DrawWithTextureMatrices	descriptive	draws with a texture matrix per layer; the last argument is the vertex that the indices count from, always 0
 802BE8CC	ProcModel__SetLayerCount	descriptive	stores layerCount (0x10)
 802BE8D4	ProcModel__OnListOverflow	descriptive	GD overflow callback of the display list of ProcGeometry; a single invalid instruction
 802BE8DC	ProcGeometry__BuildDisplayList	descriptive	writes all strips to a new display list and stores it with its size
@@ -8373,7 +8373,7 @@ address	name	origin	evidence
 802C0B7C	TextureStageState__SetFilter	descriptive	stores slot 5
 802C0BA4	TextureStageState__SetSlot6	descriptive	stores slot 6, meaning unknown
 802C0BCC	VertexBufferRef__ctor	descriptive	clears the buffer pointer and returns self
-802C0BD8	VertexBufferRef__dtor	descriptive	wrong name: it is the destructor of VertexBufferRef
+802C0BD8	VertexBufferRef__dtor	descriptive	destructor of VertexBufferRef: destroys the buffer, frees the object if flags & 1
 802C0C28	VertexBufferRef__Create	descriptive, from dbzsagas-decomp (same engine)	
 802C0C7C	VertexBufferRef__BeginWrite	descriptive	allocates the data, or replaces it by a copy if the GPU may still read it
 802C0E3C	VertexBufferRef__Flush	descriptive	DCFlushRange over the vertex data
@@ -9271,7 +9271,7 @@ address	name	origin	evidence
 802F372C	LensFlare__CreateBlindSprite	descriptive	Creates the full screen quad blindSprite and hides it
 802F3884	LensFlare__UpdateBlindSprite	descriptive	Sets the alpha of the white screen from the angle to the source, compared with blindCone
 802F3990	LensFlare__HideBlindSprite	descriptive	Hides blindSprite
-802F39B4	MotionBlur__Construct	descriptive	the class only blends the last frame into the new one, nothing shakes; rename the struct DisplayShake to MotionBlur as well
+802F39B4	MotionBlur__Construct	descriptive	the class only blends the last frame into the new one, nothing shakes; calls MotionBlur__Reset
 802F39E4	MotionBlur__Destroy	descriptive	same class
 802F3A24	MotionBlur__AddTimed	descriptive	same class
 802F3AA4	MotionBlur__AddDriven	descriptive	same class
@@ -11333,7 +11333,7 @@ address	name	origin	evidence
 803D5F38	gIdentityMatrix	descriptive	set to identity in RenderSystem__Initialize
 803D5FB8	gViewMatrix	descriptive	view matrix
 803D5FF8	gCameraToWorld	descriptive	its inverse
-803D6038	gInstanceToView	descriptive	model to view matrix of the instance that is drawn
+803D6038	gInstanceMatrix	descriptive	world matrix of the billboard that is drawn; the shadows store model to view in it, which nothing reads
 803D60B8	kQuarterTurnY	descriptive	Mtx33, 90 degrees about y; rope_controls.cpp already has this alias
 803D60DC	gFrustumCorners	descriptive	scratch array of eight corners for the frustum code and the projected lights
 803D613C	kZeroVector	descriptive	(0, 0, 0), set by RenderSystem__Initialize
@@ -11374,7 +11374,7 @@ address	name	origin	evidence
 803DA5E4	gModelToView	descriptive	model to view of the model that is drawn
 803DA624	gUnitCirclePoints	descriptive	12 points of the unit circle
 803DA6B4	gDebugLines	descriptive	queue of DebugDraw__QueueLine
-803DAA34	gLoadedHwLights	descriptive	HwLight in each GX slot
+803DAA34	gActiveHwLights	descriptive	lights that HwLight__AddToActive has added; HwLight__LoadActive loads them into the GX slots
 803DAA44	gRenderStateCache	descriptive	
 803DABB8	gTextureStageCache	descriptive	TextureStageState cache, like gRenderStateCache
 803DAE58	gUnusedStageData	descriptive	four words that no code uses
@@ -11395,7 +11395,7 @@ address	name	origin	evidence
 803E0300	gCollPartRecord	descriptive	the CollPart record of gSurfaceMaterials
 803E0330	kLightGlowTexCoords	descriptive	texture coordinates of the corners, used by light_glows.cpp
 803E0350	kLensFlareTexCoords	descriptive	the same, used by lens_flare.cpp
-803E0370	gDisplayShake	descriptive	The display shake, used with DisplayShake__AddTimed and DisplayShake__Reset
+803E0370	gMotionBlur	descriptive	the MotionBlur, updated by the world every frame
 803E03C4	gLensFlareNoise	descriptive	noise generator for the flicker of the lens flares
 803E3BFC	gPerlinNoise	descriptive	state of the noise generator
 803E7434	kEffectGravity	descriptive	(0, -9.8, 0), used for the leaves
@@ -11783,7 +11783,7 @@ address	name	origin	evidence
 80405840	gSaveExclusionTest	descriptive	test set by AnimScript__SetSaveExclusionTest
 80405844	gAnimMixerPass	descriptive	number of the mixer pass, compared with AnimMixerEntry::pass
 80405848	gRenderStatesDeferred	descriptive	flag of fn_802B1C4C and RenderState__Flush
-8040584C	gLoadedHwLightCount	descriptive	how many lights are loaded
+8040584C	gActiveHwLightCount	descriptive	how many lights are in gActiveHwLights
 80405850	gHwLightsDirty	descriptive	the hardware lights have to be loaded again
 80405854	gTextureStageCount	descriptive	number of stages
 80405858	gCurrentTextureStage	descriptive	result of TextureStageState__GetCurrentStage

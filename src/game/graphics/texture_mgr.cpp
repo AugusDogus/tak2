@@ -239,7 +239,7 @@ int TextureMgr__LoadTextureSet(const char* name, TextureSetFile* file, DatabaseC
 }
 
 // The texture for copies of the back buffer, created again if the format changes. Without a format it is RGB565.
-// The first two arguments are not used, here and in the two capture functions.
+// The first two arguments are not used, nor are those of the two capture functions.
 short TextureMgr__GetScreenTexture(float, int, unsigned format)
 {
     if (!(format & (kFormat_KindMask | kFormat_SizeMask))) format |= kFormat_Color | 2;
