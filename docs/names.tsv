@@ -2903,8 +2903,8 @@ address	name	origin	evidence
 80125838	AvatarLedgeState__Attach	descriptive	slot 31: sets flag 1, clears the fall flag and calls Simple_v48(avatar, 1.0) on the actor of the ledge
 801258B4	LedgeGravity	original: registered for scripts	
 801258C4	SetLedgeCriteriaGround	original: registered for scripts	
-8012590C	AvatarLedgeState__OnStick	descriptive	stick handler on_13C: lets go when the stick is pushed more than half way against the facing
-80125B1C	AvatarLedgeState__ClimbUp	descriptive	button handler on_14C: while hanging (0x901) releases the base and starts animation 0xB01; that 0xB01 is the climb is inferred from the let-go animation being 0xA01
+8012590C	AvatarLedgeState__OnStick	descriptive	stick handler: lets go when the stick is pushed more than half way against the facing
+80125B1C	AvatarLedgeState__ClimbUp	descriptive	button handler: while hanging (0x901) releases the base and starts animation 0xB01; that 0xB01 is the climb is inferred from the let-go animation being 0xA01
 80125BB4	AvatarLedgeState__UnusedHandlerA	descriptive	Empty handler, bound to no input
 80125BB8	AvatarLedgeState__UnusedHandlerB	descriptive	Empty handler, bound to no input
 80125BBC	AvatarModeLedge__WantsControl	descriptive	slot 6 of AvatarModeLedge
@@ -3604,10 +3604,10 @@ address	name	origin	evidence
 80162618	AvatarRoamFlea__End	descriptive	Slot 6: restores the camera and its up vector, sends EVENT_STOP to the flea, kills the reticle and the trail
 801627EC	AvatarRoamFlea__Think	descriptive	Slot 7: per-frame step machine
 801632C4	AvatarRoamFlea__AfterSteps	descriptive	Slot 11: flea on its target, water splash, camera behind the flea
-80163C28	AvatarRoamFlea__Cancel	descriptive	Input handler on_110: in the aim step plays the put away animations and returns to the follow camera
-80163DAC	AvatarRoamFlea__ThrowOrBite	descriptive	Input handler on_120: throws the flea while aiming; on a target sends event 0xB8 and plays flea_bite
-80163EFC	AvatarRoamFlea__LetGo	descriptive	Input handler on_130: on a target sends event 0xB9 and ends without a bite
-80163F9C	AvatarRoamFlea__OnStick	descriptive	Stick handler on_140 (x, y): aims, steers the flying flea
+80163C28	AvatarRoamFlea__Cancel	descriptive	Input handler of Z: in the aim step plays the put away animations and returns to the follow camera
+80163DAC	AvatarRoamFlea__ThrowOrBite	descriptive	Input handler of A: throws the flea while aiming; on a target sends event 0xB8 and plays flea_bite
+80163EFC	AvatarRoamFlea__LetGo	descriptive	Input handler of X: on a target sends event 0xB9 and ends without a bite
+80163F9C	AvatarRoamFlea__OnStick	descriptive	Stick handler (x, y): aims, steers the flying flea
 80164D54	AvatarRoamFlea__UpdateIgnite	descriptive	At power level 8 spends 400 juju, spawns JujuFleaIgnite and JujuFleaTrail; keeps the trail at the bone
 80164F00	AvatarRoamFlea__Explode	descriptive	Kills the trail, spawns JujuFleaHit and sends EVENT_BLAST with radius 3
 80165040	AvatarRoamFlea__FilterFlick	descriptive	Replaces a released stick axis with the strongest value of the last 0.5 s, which fades out
@@ -3819,7 +3819,7 @@ address	name	origin	evidence
 8017CAC8	AvatarRoamGuardian__EndStep	descriptive	slot 10, throws the fireball and runs the catch timer
 8017CC58	AvatarRoamGuardian__End	descriptive	slot 6
 8017CD7C	AvatarRoamGuardian__DropFireball	descriptive	ends particles, sound and light of the held fireball and resets the item
-8017CE34	AvatarRoamGuardian__OnStick	descriptive	stick handler on_110, sideways movement only
+8017CE34	AvatarRoamGuardian__OnStick	descriptive	stick handler, sideways movement only
 8017CF48	AvatarRoamGuardian__HandleEvent	descriptive	slot 21
 8017CFAC	AvatarRoamGuardian__OnHit	descriptive	slot 24, reacts to the weapon type of a shot: catch, damage or drop
 8017D1F4	AvatarRoamGuardian__CanCatch	descriptive	true only during animation 0x5B01 while the catch flag is set
