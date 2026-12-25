@@ -114,6 +114,12 @@ Classes and vtables
 Inlining and copies
 - An inline function is only inlined into code that follows it. One defined later in the class becomes a call and an extra copy.
 - `Mtx33 = Mtx33` copies words (`lwz`/`stw`), `Assign()` and `Mat33 =` copy floats (`lfs`/`stfs`). Do not give `Mtx33` a constructor or `operator=`.
+- The same holds for constants: an inline member in a header reads an `extern const` from memory, although the unit defines it before the code that calls the member
+  (`SampleFormat`, `game/inline/sound_classes.h`).
+- A class whose first virtual that is not inline is defined in the unit gets a copy of each inline member there, also of one that is inline everywhere. The linker drops the unused copy, but its
+  constants stay in `.rodata`: they say which members a class had and in which order (`FadeOutCurve::IsDone`).
+- A constructor stores its vtable before it sets its members. If retail stores a member of the derived class first, there is a class between the two; its own vtable store is dead and leaves no
+  trace, nor does its vtable (`TimedCurve` in `game/sound.h`).
 - `new (p) T` tests `p` for null only if the placement `operator new` is declared `throw()`.
 - Converting a pointer to a second base (`RigidBodyInterface* i = body;`) adds a null test; a reference (`RigidBodyInterface& i = *body;`) does not.
 - `memcpy` is declared `(void*, const void*, ...)`: the original sets the varargs flag (`crclr`) before the call.

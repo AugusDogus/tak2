@@ -5,8 +5,6 @@
 enum { kSoundModeMono = 0, kSoundModeStereo = 1 };          // of OSSetSoundMode and MIXSetSoundMode
 
 extern "C" {
-extern const S32 kMixPanCenter;                                    // 64: pan in the middle
-extern const S32 kMixSurroundPanFront;                                    // 127: surround pan at the front
 
 void DCStoreRange(void* start, unsigned size);
 void DCInvalidateRange(void* start, unsigned size);

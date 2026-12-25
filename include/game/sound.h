@@ -1524,7 +1524,9 @@ extern S32 gSoundOcclusionEnabled;                                // occlusion o
 extern F32 gSoundOutputRate;                                // output rate in Hz, 32000
 extern F32 gSoundPitchOffset;                                // semitones added to every pitch, 0
 extern F32 gSoundPanScale;                                // scale of every pan, set by SoundDriver__SetOutputModeGain
-extern const S32 kMixSilence;                                // -904, silence of the MIX library, in 0.1 dB
+extern const S32 kMixSilence;                               // -904, silence of the MIX library, in 0.1 dB
+extern const S32 kMixPanCenter;                             // 64: pan in the middle
+extern const S32 kMixSurroundPanFront;                      // 127: surround pan at the front
 }
 
 #endif
