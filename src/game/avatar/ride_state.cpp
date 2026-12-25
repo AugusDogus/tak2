@@ -20,7 +20,6 @@ enum {
 };
 
 enum { HINT_BOAR = 52 };
-    // FollowCamera::flags while the avatar rides
 
 AvatarRideState::AvatarRideState(CAvatar* avatar, AvatarModeMount* mode)
     : AvatarMountState(avatar, mode),

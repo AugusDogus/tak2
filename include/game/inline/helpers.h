@@ -29,21 +29,6 @@
 #include "game/simple.h"
 #include "game/text.h"
 
-// MemoryCardMenu with the argument of slot 111, which the implementation ignores.
-struct CardErrorMenu : MenuItem {
-    virtual void v101();
-    virtual void v102();
-    virtual void v103();
-    virtual void v104();
-    virtual void v105();
-    virtual void v106();
-    virtual void v107();
-    virtual void v108();
-    virtual void v109();
-    virtual void v110();
-    virtual void ShowFormatError(int error);      // slot 111
-};
-
 static inline int Level() { return gWorld->setup->level; }
 // Whether the manager is about to delete the actor.
 static inline int IsDead(CActor* actor)

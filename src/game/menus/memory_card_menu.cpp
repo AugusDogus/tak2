@@ -194,4 +194,4 @@ void MemoryCardMenu::ShowCardStatus(int status) {
     errorList.SetIdleAnimation(1);
 }
 
-void MemoryCardMenu::ShowFormatError() { ShowCardStatus(CARD_IO_ERROR); }
+void MemoryCardMenu::ShowFormatError(int error) { ShowCardStatus(CARD_IO_ERROR); }

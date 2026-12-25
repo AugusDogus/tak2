@@ -182,8 +182,6 @@ void AvatarModeFloat::ComputeRiverDistance()
 // What the mode itself does after a step of the body: nothing.
 void AvatarModeFloat__AfterBodyStep(AvatarModeFloat* self) {}
 
-// Adds a push that was set for 30 frames per second.
-
 // The spear of a woody pushes the float and hurts the avatar, unless a crash is still playing.
 void AvatarModeFloat::Hit(const Vec3f& pos, const Vec3f& dir, float up, float power, int kind, int a, int b)
 {

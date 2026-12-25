@@ -262,7 +262,7 @@ struct MemoryCardMenu : MenuItem {
     virtual void* GetTextures();                        // slot 108, 0x800443D8
     virtual void UnusedHandlerA();                      // slot 109, 0x800443E4, empty
     virtual void ShowCardStatus(int status);            // slot 110, 0x800443E8
-    virtual void ShowFormatError();                 // slot 111, 0x80044738, shows CARD_IO_ERROR; its callers pass the error of MemoryCard::Format
+    virtual void ShowFormatError(int error);        // slot 111, 0x80044738, shows CARD_IO_ERROR; ignores the error of MemoryCard::Format
     virtual void OnCardError(int status);       // slot 112, 0x80044770, calls ShowCardStatus
     virtual void SetupCardStatus(int status);           // slot 113, 0x80049B68, text and entries of errorList
     virtual void ShowAccessing();                       // slot 114, 0x800447A4

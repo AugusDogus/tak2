@@ -16,8 +16,6 @@
 // AvatarFloatKayakState::emitters
 enum { EMITTER_JUJU_HOVER = 0, EMITTER_JUJU_HOVER2 = 1, EMITTER_WAKE = 2 };
 
-             // RayHit::surface when nothing was hit
-
 // Animations of the ride. Left is a stick position below 0.
 enum FloatAnimation {
     ANIM_WAKE_UP = 0x3700,

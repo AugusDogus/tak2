@@ -121,7 +121,7 @@ void MemoryCardMenu::FormatCard() {
     int error = gMemoryCard->Format();
     gEngine->resetBlocked = 0;
     if (error && error != CARD_NO_FILE) {
-        ((CardErrorMenu*)this)->ShowFormatError(error);
+        ShowFormatError(error);
         return;
     }
     statusPanel.Transition(0.2f, 0);
