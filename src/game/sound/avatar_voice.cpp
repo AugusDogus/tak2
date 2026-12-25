@@ -1,20 +1,13 @@
 // Speech of the avatar and of floaters: one line at a time, as a sound effect or as a stream of the dialog queue.
 #include "game/functions.h"
 #include "game/sound.h"
-#include "game/offset.h"
 
-extern "C" {
-extern const char avatarVoiceVtable[] asm("_vt.11AvatarVoice");
-
-// Constructor. Without an actor the sounds are 2D.
-AvatarVoice* AvatarVoice__Construct(AvatarVoice* self, CActor* actor) {
-    self->sound = 0;
-    OFF(const char*, self, 0x18) = avatarVoiceVtable;
-    self->actor = actor;
-    self->reverb = 1.0f;
-    self->streaming = 0;
-    return self;
-}
+// Without an actor the sounds are 2D.
+AvatarVoice::AvatarVoice(CActor* actor) {
+    this->actor = actor;
+    reverb = 1.0f;
+    sound = 0;
+    streaming = 0;
 }
 
 AvatarVoice::~AvatarVoice() { AvatarVoice__Stop(this); }

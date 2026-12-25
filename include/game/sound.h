@@ -1395,7 +1395,7 @@ public:
     F32 savedVolume;            // of the dialog queue
     // vtable pointer at 0x18
 
-    AvatarVoice(CActor* actor) asm("AvatarVoice__Construct");
+    AvatarVoice(CActor* actor);                                         // 0x801C9E10
     virtual ~AvatarVoice();                                             // slot 0, 0x801C9E40
     virtual int IsBusy(int priority, int stream);                       // slot 1, 0x801CA1B8, 1: it may speak
     virtual int Cancel(int priority);                                   // slot 2, 0x801CA248

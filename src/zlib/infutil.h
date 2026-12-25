@@ -28,11 +28,7 @@ inflate_block_mode;
 struct inflate_blocks_state {
 
   /* mode */
-#ifdef TAK2
-  int mode; /* game: switches on mode compare signed (cmpwi) */
-#else
   inflate_block_mode  mode;     /* current inflate_block mode */
-#endif
 
   /* mode dependent information */
   union {
@@ -97,6 +93,5 @@ extern int inflate_flush OF((
     z_streamp ,
     int));
 
-struct internal_state      {int dummy;}; /* for buggy compilers */
 
 #endif

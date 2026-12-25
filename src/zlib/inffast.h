@@ -8,6 +8,9 @@
    subject to change. Applications should only use zlib.h.
  */
 
+#ifndef _INFFAST_H
+#define _INFFAST_H
+
 extern int inflate_fast OF((
     uInt,
     uInt,
@@ -15,3 +18,5 @@ extern int inflate_fast OF((
     inflate_huft *,
     inflate_blocks_statef *,
     z_streamp ));
+
+#endif

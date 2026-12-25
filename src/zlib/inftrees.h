@@ -8,6 +8,9 @@
    subject to change. Applications should only use zlib.h.
  */
 
+#ifndef _INFTREES_H
+#define _INFTREES_H
+
 /* Huffman code lookup table entry--this entry is four bytes for machines
    that have 16-bit pointers (e.g. PC's in the small or medium model). */
 
@@ -56,3 +59,5 @@ extern int inflate_trees_fixed OF((
     inflate_huft * FAR *,       /* literal/length tree result */
     inflate_huft * FAR *,       /* distance tree result */
     z_streamp));                /* for memory allocation */
+
+#endif

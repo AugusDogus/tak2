@@ -207,6 +207,9 @@ public:
     U32 singleGroups;             // 0x1C, groups with exactly one receiver, found in single
     GP(EventHandler) single[32];  // 0x20
     GFN(EventHandler*, resolve, (CActor*)); // 0xA0, receiver of an actor that is not a CSimple
+
+    CEventDispatcher();           // 0x801CA4CC
+    ~CEventDispatcher();          // 0x801CA4E4
 };
 SIZE_CHECK(CEventDispatcher, 0xA4);
 OFFSET_CHECK(CEventDispatcher, single, 0x20);
@@ -224,6 +227,8 @@ struct EventNameRegistry {
     S32 emptyNameId;      // 0x0C, result for an empty name
     S32 nextId;           // 0x10
     S32 initialised;      // 0x14
+
+    EventNameRegistry();  // 0x8028BF40
 };
 SIZE_CHECK(EventNameRegistry, 0x18);
 

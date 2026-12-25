@@ -50,7 +50,7 @@ extern "C" void CWorld__InitSoundOcclusion(CWorld* self) {
     Sfx__SetSurfaceOcclusion(19, 0.9f, 1.0f);
     Sfx__SetSurfaceOcclusion(19, 1.0f, 1.0f);        // replaces the line before
     Sfx__SetOcclusionEnabled(1);
-    Sound__RegisterEnvSoundTables(gLevelDbl[0]);
+    Sound__RegisterEnvSoundTables(gDataPath.database);
     Sound__BuildEnvSoundGrids();
 }
 

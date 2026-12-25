@@ -1,36 +1,28 @@
 // Event handlers and the dispatcher that sends them events, singly or by groups.
 #include "game/functions.h"
+#include "game/buffer_owner.h"
 #include "game/events.h"
 #include "game/simple.h"
 
-// Class of a part that the object below owns (descriptive name). Its destructor is in engine_globals.cpp.
-class UnusedOwnedObject {
-public:
-    char unk_00[0x24];
-    // vtable pointer at 0x24
-
-    virtual ~UnusedOwnedObject();
-};
-
-// Object with a buffer and a part; nothing in the game refers to it or to its vtable (descriptive name).
-struct BufferOwner {
-    GP(void) buffer;
-    GP(UnusedOwnedObject) part;     // 0x04
-    GP(const char) vtable;          // 0x08
-};
-
-extern "C" {
-extern const char BufferOwner__vtable[];           // vtable of BufferOwner
-
-// Destructor of BufferOwner.
-void BufferOwner__dtor(BufferOwner* self, int flags) {
-    UnusedOwnedObject* part = self->part;
-    self->vtable = BufferOwner__vtable;
-    if (part) delete part;
-    if (self->buffer) MemFree(self->buffer);
-    if (flags & 1) delete self;
+// The game does not have the code of this and of the next function; the vtable of the part and two constants tell of them.
+BufferOwner::BufferOwner() {
+    buffer = 0;
+    part = new UnusedOwnedObject;
 }
+
+inline void UnusedOwnedObject::Reset() {
+    pos.x = pos.y = pos.z = 0.0f;
+    rot.x = rot.y = rot.z = 0.0f;
+    rot.w = 1.0f;
 }
+
+BufferOwner::~BufferOwner() {
+    delete part;
+    if (buffer) MemFree(buffer);
+}
+
+EventNameRegistry gEventNames;
+CEventDispatcher gEvents;
 
 EventHandler::EventHandler() {
     prev = 0;
@@ -50,20 +42,16 @@ EventHandler::~EventHandler() {
     CEventDispatcher__UnlinkHandler(&gEvents, this);
 }
 
+// CEventDispatcher__Init sets the rest.
+CEventDispatcher::CEventDispatcher() {
+    first = 0;
+    allowedGroups = 0;
+    lastAll = 0;
+}
+
+CEventDispatcher::~CEventDispatcher() {}
+
 extern "C" {
-// Constructor of the dispatcher; CEventDispatcher__Init sets the rest.
-CEventDispatcher* CEventDispatcher__Construct(CEventDispatcher* self) {
-    self->first = 0;
-    self->allowedGroups = 0;
-    self->lastAll = 0;
-    return self;
-}
-
-// Destructor of the dispatcher.
-void CEventDispatcher__Destroy(CEventDispatcher* self, int flags) {
-    if (flags & 1) delete self;
-}
-
 void CEventDispatcher__Init(CEventDispatcher* self, U32 allowedGroups, EventHandler* (*resolve)(CActor*)) {
     self->first = 0;
     self->usedGroups = 0;

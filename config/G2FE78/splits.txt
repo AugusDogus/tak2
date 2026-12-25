@@ -1383,82 +1383,14 @@ game/units/geometry.cpp:
 	.rodata     start:0x8037AEF0 end:0x8037AFB8
 	.data       start:0x803A6C10 end:0x803A6E98
 
-game/sound/avatar_voice.cpp:
-	.text       start:0x801C9E10 end:0x801CA374
-
-game/engine/events.cpp:
-	.text       start:0x801CA374 end:0x801CA940
-
-game/files/load_context.cpp:
-	.text       start:0x801CA940 end:0x801CC34C
-
-game/files/partitions.cpp:
-	.text       start:0x801CC34C end:0x801CD438
-
-game/camera/camera_lod.cpp:
-	.text       start:0x801CD438 end:0x801CD958
-
-game/engine/tuning_table.cpp:
-	.text       start:0x801CD958 end:0x801CDDE0
-
-game/engine/tuning_reciprocal.cpp:
-	.text       start:0x801CDDE0 end:0x801CDE2C
-
-game/math/random.cpp:
-	.text       start:0x801CDE2C end:0x801CE078
-
-game/collision/surface_tables.cpp:
-	.text       start:0x801CE078 end:0x801CEF38
-
-zlib/adler32.c:
-	.text       start:0x801CEF38 end:0x801CF0BC
-
-zlib/compress.c:
-	.text       start:0x801CF0BC end:0x801CF170
-
-game/files/compressed_block.cpp:
-	.text       start:0x801CF170 end:0x801CF3F4
-
-zlib/deflate.c:
-	.text       start:0x801CF3F4 end:0x801D0D54
-
-zlib/infblock.c:
-	.text       start:0x801D0D54 end:0x801D1AA4
-	.rodata     start:0x8037B2D8 end:0x8037B34C
-
-zlib/infcodes.c:
-	.text       start:0x801D1AA4 end:0x801D22EC
-
-zlib/inffast.c:
-	.text       start:0x801D22EC end:0x801D2740
-
-zlib/inflate.c:
-	.text       start:0x801D2740 end:0x801D2F6C
-	.rodata     start:0x8037B380 end:0x8037B3C8
-
-zlib/inftrees.c:
-	.text       start:0x801D2F6C end:0x801D37F4
-	.rodata     start:0x8037B3F0 end:0x8037B4E0
-	.data       start:0x803A6E98 end:0x803A7F98
-	.sdata      start:0x804056DC end:0x804056E4
-
-zlib/infutil.c:
-	.text       start:0x801D37F4 end:0x801D3974
-	.data       start:0x803A7F98 end:0x803A7FDC
-
-zlib/trees.c:
-	.text       start:0x801D3974 end:0x801D5708
-	.rodata     start:0x8037B4E0 end:0x8037B7E0
-	.data       start:0x803A7FDC end:0x803A8018
-
-zlib/uncompr.c:
-	.text       start:0x801D5708 end:0x801D57B4
-
-zlib/zutil.c:
-	.text       start:0x801D57B4 end:0x801D5820
-
-game/engine/engine_globals.cpp:
-	.text       start:0x801D5820 end:0x801D5974
+game/units/resources.cpp:
+	.text       start:0x801C9E10 end:0x801D5974
+	.rodata     start:0x8037AFB8 end:0x8037C7E0
+	.data       start:0x803A6E98 end:0x803A8040
+	.sdata      start:0x804056B0 end:0x804056E8
+	.sbss       start:0x80405F7C end:0x80405F8C
+	.bss        start:0x803D5328 end:0x803D555C
+	.sdata2     start:0x80406F60 end:0x80406F64
 
 game/script/actor_threads.cpp:
 	.text       start:0x801D5974 end:0x801D6014

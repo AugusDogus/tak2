@@ -10330,7 +10330,6 @@ address	name	origin	evidence
 803D5328	gEventNames	descriptive	the EventNameRegistry
 803D5340	gEvents	descriptive	
 803D53E4	gDataPath	descriptive	
-803D53F4	gLevelDbl	descriptive	
 803D555C	sNoVector	descriptive	static local of PropertyStream__ReadVector, stands for no value
 803D55A8	gSurfaceTypeName	descriptive	name of the last surface type that was set
 803D55F4	gAttrReader	descriptive	
@@ -10902,8 +10901,8 @@ address	name	origin	evidence
 80405F68	gProfilerRunning	descriptive	
 80405F6C	gProfilerDepth	descriptive	
 80405F74	gFoundModelRef	descriptive	result of Model__FindLoaded
-80405F7C	gLoadedModelRef	descriptive	result of Model__LoadFromDirectory
-80405F84	gUnpackCount	descriptive	counts unpacked blocks
+80405F7C	gLoadedModelRef	descriptive	result of Model__LoadFromDirectory, a static of that function
+80405F84	gUnpackCount	descriptive	counts unpacked blocks, a static of Compress__UnpackBlock
 80405F88	gRandomSeed	descriptive	State of the random numbers
 80405F90	sNoVectorReady	descriptive	guard of sNoVector
 80405FA8	kFloatMax	descriptive	

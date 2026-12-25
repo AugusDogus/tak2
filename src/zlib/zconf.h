@@ -8,10 +8,6 @@
 #ifndef _ZCONF_H
 #define _ZCONF_H
 
-/* TAK2: build as linked into Tak 2 (G2FE78): dead-stripped functions are
-   compiled out and data the game pools elsewhere is referenced as extern. */
-#define TAK2 1
-
 /*
  * If you *really* need a unique prefix for all types and library functions,
  * compile with -DZ_PREFIX. The "standard" zlib should be compiled without it.

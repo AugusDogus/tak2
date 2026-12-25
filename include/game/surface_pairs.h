@@ -7,7 +7,27 @@
 
 class CSurfaceTable;
 class NameTable;
-class SurfacePairTable;
+class SurfaceRecord;
+
+// Table for pairs of surface types, a *.tbd file, vtable 0x8037B8F8.
+class SurfacePairTable {
+public:
+    S32 pairCount;              // 0x00
+    GP(SurfaceRecord) records;  // 0x04
+    TableReader reader;         // 0x08
+    GP(File) output;            // 0x0C
+    // vtable pointer at 0x10
+
+    SurfacePairTable();                                         // 0x801CE59C
+    virtual ~SurfacePairTable();                                // slot 0, 0x801CE5E8
+    virtual void Clear();                                       // slot 1, 0x801CE640
+    virtual int FindRow(const char* name) = 0;                  // slot 2
+    virtual int FindColumn(const char* name) = 0;               // slot 3
+    virtual int GetPair(int row, int column) = 0;               // slot 4, -1 if there is none
+    virtual int GetPairNames(int pair, const char** row, const char** column) = 0;  // slot 5
+};
+SIZE_CHECK(SurfacePairTable, 0x14);
+OFFSET_CHECK(SurfacePairTable, output, 0xC);
 
 // One property set of a pair table, vtable 0x8037B8C0. It has one cell for every pair.
 class SurfaceRecord {
@@ -24,26 +44,6 @@ public:
     virtual void FreeCells() = 0;                               // slot 4
 };
 SIZE_CHECK(SurfaceRecord, 0xC);
-
-// Table for pairs of surface types, a *.tbd file, vtable 0x8037B8F8.
-class SurfacePairTable {
-public:
-    S32 pairCount;              // 0x00
-    GP(SurfaceRecord) records;  // 0x04
-    TableReader reader;         // 0x08
-    GP(File) output;            // 0x0C
-    // vtable pointer at 0x10
-
-    SurfacePairTable() asm("TableSet__Construct");
-    virtual ~SurfacePairTable();                                // slot 0, 0x801CE5E8
-    virtual void Clear();                                       // slot 1, 0x801CE640
-    virtual int FindRow(const char* name) = 0;                  // slot 2
-    virtual int FindColumn(const char* name) = 0;               // slot 3
-    virtual int GetPair(int row, int column) = 0;               // slot 4, -1 if there is none
-    virtual int GetPairNames(int pair, const char** row, const char** column) = 0;  // slot 5
-};
-SIZE_CHECK(SurfacePairTable, 0x14);
-OFFSET_CHECK(SurfacePairTable, output, 0xC);
 
 // Table of the pairs of level surface types (each pair once), vtable 0x803810A8, tables\SurfSurf.tbd.
 class SurfacePairMap : public SurfacePairTable {

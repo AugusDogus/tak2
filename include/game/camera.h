@@ -7,6 +7,7 @@
 #include "math/color.h"
 #include "math/geom.h"
 #include "game/array.h"
+#include "game/camera_lod.h"
 #include "game/check.h"
 #include "game/collision.h"
 #include "game/events.h"
@@ -1109,36 +1110,6 @@ SIZE_CHECK(Scene, 0x3A8);
 OFFSET_CHECK(Scene, pos, 0x2C4);
 OFFSET_CHECK(Scene, type, 0x31C);
 OFFSET_CHECK(Scene, stats, 0x34C);
-
-// Interface of CameraLOD, without data. Descriptive name.
-class CameraLODBase {
-public:
-    // vtable pointer at 0x0
-    virtual int ComputeLevel(const Vec3f& p) = 0;                    // slot 0
-    virtual float GetNearestCameraDistance(const Vec3f* p) = 0;      // slot 1, squared
-};
-
-// Level of detail from the distance to the nearest camera. Name from a related engine.
-class CameraLOD : public CameraLODBase {
-public:
-    S32 level;                            // 0x4, fixed level, -1: computed
-    F32 LODScale;                         // 0x8, settings (original names)
-    F32 ONCAMERA;                         // 0xC
-    F32 NEARCAMERA;                       // 0x10
-    F32 MEDIUMCAMERA;                     // 0x14
-    F32 FARCAMERA;                        // 0x18
-    F32 OFFCAMERA;                        // 0x1C
-    F32 behind;                           // 0x20, level 5 for points less than this in front of the camera
-    F32 squared[6];                       // 0x24, squares of the six values before
-    S32 cameraCount;                      // 0x3C
-    GP(CCameraMgr) cameras[4];            // 0x40
-
-    CameraLOD();                          // 0x801CD438
-    virtual int ComputeLevel(const Vec3f& p);                        // 0x801CD7DC
-    virtual float GetNearestCameraDistance(const Vec3f* p);          // 0x801CD85C
-};
-SIZE_CHECK(CameraLOD, 0x50);
-OFFSET_CHECK(CameraLOD, squared, 0x24);
 
 extern "C" {
 extern GP(CCameraMgr) gCameraMgr;         // one per player

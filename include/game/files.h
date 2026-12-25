@@ -198,6 +198,9 @@ SIZE_CHECK(File, 0x20);
 struct TableReader {
     GP(File) file;
 
+    TableReader();                  // 0x801CEC80
+    TableReader(const char* name);  // 0x801CEC8C
+    ~TableReader();                 // 0x801CECC4
     bool IsOpen() { return file != 0; }
 };
 SIZE_CHECK(TableReader, 4);
@@ -618,6 +621,9 @@ struct LoadContext {
     GP(PartitionPool) pool;         // 0x160
     GP(FileHandle) readHandle;      // 0x164
     PartitionCallbackList callbacks;    // 0x168
+
+    LoadContext();                  // 0x801CA9A4
+    ~LoadContext();                 // 0x801CAA44
 };
 SIZE_CHECK(LoadContext, 0x178);
 OFFSET_CHECK(LoadContext, loaded, 0x114);
@@ -639,7 +645,6 @@ SIZE_CHECK(PropertyStream, 0x10);
 extern "C" {
 extern LoadContext gDataPath;
 extern PropertyStream gAttrReader[];     // the only one; an array, so that its name is the pointer the functions take
-extern GP(DatabaseFile) gLevelDbl[];    // the same word as gDataPath.database
 
 extern S32 gFileError;              // FileError
 extern S32 gUseGcnDataDir;          // prefix names with DATA_GCN or DATA

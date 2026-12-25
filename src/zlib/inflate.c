@@ -6,7 +6,6 @@
 #include "zutil.h"
 #include "infblock.h"
 
-struct inflate_blocks_state {int dummy;}; /* for buggy compilers */
 
 typedef enum {
       METHOD,   /* waiting for method byte */
@@ -21,19 +20,15 @@ typedef enum {
       CHECK3,   /* three check bytes to go */
       CHECK2,   /* two check bytes to go */
       CHECK1,   /* one check byte to go */
-      DONE,     /* finished check, done */
-      BAD}      /* got an error--stay here */
+      INFLATE_DONE,     /* finished check, done */
+      INFLATE_BAD}      /* got an error--stay here */
 inflate_mode;
 
 /* inflate private state */
-struct internal_state {
+struct inflate_state {
 
   /* mode */
-#ifdef TAK2
-  int mode; /* game: switches on mode compare signed (cmpwi) */
-#else
   inflate_mode  mode;   /* current inflate mode */
-#endif
 
   /* mode dependent information */
   union {
@@ -42,7 +37,7 @@ struct internal_state {
       uLong was;                /* computed check value */
       uLong need;               /* stream check value */
     } check;            /* if CHECK, check values to compare */
-    uInt marker;        /* if BAD, inflateSync's marker bytes count */
+    uInt marker;        /* if INFLATE_BAD, inflateSync's marker bytes count */
   } sub;        /* submode */
 
   /* mode independent information */
@@ -54,39 +49,39 @@ struct internal_state {
 };
 
 
-int ZEXPORT inflateReset(z)
-z_streamp z;
+int ZEXPORT inflateReset(
+    z_streamp z)
 {
-  if (z == Z_NULL || z->state == Z_NULL)
+  if (z == Z_NULL || z->istate == Z_NULL)
     return Z_STREAM_ERROR;
   z->total_in = z->total_out = 0;
   z->msg = Z_NULL;
-  z->state->mode = z->state->nowrap ? BLOCKS : METHOD;
-  inflate_blocks_reset(z->state->blocks, z, Z_NULL);
+  z->istate->mode = z->istate->nowrap ? BLOCKS : METHOD;
+  inflate_blocks_reset(z->istate->blocks, z, Z_NULL);
   Tracev((stderr, "inflate: reset\n"));
   return Z_OK;
 }
 
 
-int ZEXPORT inflateEnd(z)
-z_streamp z;
+int ZEXPORT inflateEnd(
+    z_streamp z)
 {
-  if (z == Z_NULL || z->state == Z_NULL || z->zfree == Z_NULL)
+  if (z == Z_NULL || z->istate == Z_NULL || z->zfree == Z_NULL)
     return Z_STREAM_ERROR;
-  if (z->state->blocks != Z_NULL)
-    inflate_blocks_free(z->state->blocks, z);
-  ZFREE(z, z->state);
-  z->state = Z_NULL;
+  if (z->istate->blocks != Z_NULL)
+    inflate_blocks_free(z->istate->blocks, z);
+  ZFREE(z, z->istate);
+  z->istate = Z_NULL;
   Tracev((stderr, "inflate: end\n"));
   return Z_OK;
 }
 
 
-int ZEXPORT inflateInit2_(z, w, version, stream_size)
-z_streamp z;
-int w;
-const char *version;
-int stream_size;
+int ZEXPORT inflateInit2_(
+    z_streamp z,
+    int w,
+    const char *version,
+    int stream_size)
 {
   if (version == Z_NULL || version[0] != ZLIB_VERSION[0] ||
       stream_size != sizeof(z_stream))
@@ -102,17 +97,17 @@ int stream_size;
     z->opaque = (voidpf)0;
   }
   if (z->zfree == Z_NULL) z->zfree = zcfree;
-  if ((z->state = (struct internal_state FAR *)
-       ZALLOC(z,1,sizeof(struct internal_state))) == Z_NULL)
+  if ((z->istate = (struct inflate_state FAR *)
+       ZALLOC(z,1,sizeof(struct inflate_state))) == Z_NULL)
     return Z_MEM_ERROR;
-  z->state->blocks = Z_NULL;
+  z->istate->blocks = Z_NULL;
 
   /* handle undocumented nowrap option (no zlib header or check) */
-  z->state->nowrap = 0;
+  z->istate->nowrap = 0;
   if (w < 0)
   {
     w = - w;
-    z->state->nowrap = 1;
+    z->istate->nowrap = 1;
   }
 
   /* set window size */
@@ -121,11 +116,11 @@ int stream_size;
     inflateEnd(z);
     return Z_STREAM_ERROR;
   }
-  z->state->wbits = (uInt)w;
+  z->istate->wbits = (uInt)w;
 
   /* create inflate_blocks state */
-  if ((z->state->blocks =
-      inflate_blocks_new(z, z->state->nowrap ? Z_NULL : adler32, (uInt)1 << w))
+  if ((z->istate->blocks =
+      inflate_blocks_new(z, z->istate->nowrap ? Z_NULL : adler32, (uInt)1 << w))
       == Z_NULL)
   {
     inflateEnd(z);
@@ -139,10 +134,10 @@ int stream_size;
 }
 
 
-int ZEXPORT inflateInit_(z, version, stream_size)
-z_streamp z;
-const char *version;
-int stream_size;
+int ZEXPORT inflateInit_(
+    z_streamp z,
+    const char *version,
+    int stream_size)
 {
   return inflateInit2_(z, DEF_WBITS, version, stream_size);
 }
@@ -151,82 +146,82 @@ int stream_size;
 #define NEEDBYTE {if(z->avail_in==0)return r;r=f;}
 #define NEXTBYTE (z->avail_in--,z->total_in++,*z->next_in++)
 
-int ZEXPORT inflate(z, f)
-z_streamp z;
-int f;
+int ZEXPORT inflate(
+    z_streamp z,
+    int f)
 {
   int r;
   uInt b;
 
-  if (z == Z_NULL || z->state == Z_NULL || z->next_in == Z_NULL)
+  if (z == Z_NULL || z->istate == Z_NULL || z->next_in == Z_NULL)
     return Z_STREAM_ERROR;
   f = f == Z_FINISH ? Z_BUF_ERROR : Z_OK;
   r = Z_BUF_ERROR;
-  while (1) switch (z->state->mode)
+  while (1) switch (z->istate->mode)
   {
     case METHOD:
       NEEDBYTE
-      if (((z->state->sub.method = NEXTBYTE) & 0xf) != Z_DEFLATED)
+      if (((z->istate->sub.method = NEXTBYTE) & 0xf) != Z_DEFLATED)
       {
-        z->state->mode = BAD;
+        z->istate->mode = INFLATE_BAD;
         z->msg = (char*)"unknown compression method";
-        z->state->sub.marker = 5;       /* can't try inflateSync */
+        z->istate->sub.marker = 5;       /* can't try inflateSync */
         break;
       }
-      if ((z->state->sub.method >> 4) + 8 > z->state->wbits)
+      if ((z->istate->sub.method >> 4) + 8 > z->istate->wbits)
       {
-        z->state->mode = BAD;
+        z->istate->mode = INFLATE_BAD;
         z->msg = (char*)"invalid window size";
-        z->state->sub.marker = 5;       /* can't try inflateSync */
+        z->istate->sub.marker = 5;       /* can't try inflateSync */
         break;
       }
-      z->state->mode = FLAG;
+      z->istate->mode = FLAG;
     case FLAG:
       NEEDBYTE
       b = NEXTBYTE;
-      if (((z->state->sub.method << 8) + b) % 31)
+      if (((z->istate->sub.method << 8) + b) % 31)
       {
-        z->state->mode = BAD;
+        z->istate->mode = INFLATE_BAD;
         z->msg = (char*)"incorrect header check";
-        z->state->sub.marker = 5;       /* can't try inflateSync */
+        z->istate->sub.marker = 5;       /* can't try inflateSync */
         break;
       }
       Tracev((stderr, "inflate: zlib header ok\n"));
       if (!(b & PRESET_DICT))
       {
-        z->state->mode = BLOCKS;
+        z->istate->mode = BLOCKS;
         break;
       }
-      z->state->mode = DICT4;
+      z->istate->mode = DICT4;
     case DICT4:
       NEEDBYTE
-      z->state->sub.check.need = (uLong)NEXTBYTE << 24;
-      z->state->mode = DICT3;
+      z->istate->sub.check.need = (uLong)NEXTBYTE << 24;
+      z->istate->mode = DICT3;
     case DICT3:
       NEEDBYTE
-      z->state->sub.check.need += (uLong)NEXTBYTE << 16;
-      z->state->mode = DICT2;
+      z->istate->sub.check.need += (uLong)NEXTBYTE << 16;
+      z->istate->mode = DICT2;
     case DICT2:
       NEEDBYTE
-      z->state->sub.check.need += (uLong)NEXTBYTE << 8;
-      z->state->mode = DICT1;
+      z->istate->sub.check.need += (uLong)NEXTBYTE << 8;
+      z->istate->mode = DICT1;
     case DICT1:
       NEEDBYTE
-      z->state->sub.check.need += (uLong)NEXTBYTE;
-      z->adler = z->state->sub.check.need;
-      z->state->mode = DICT0;
+      z->istate->sub.check.need += (uLong)NEXTBYTE;
+      z->adler = z->istate->sub.check.need;
+      z->istate->mode = DICT0;
       return Z_NEED_DICT;
     case DICT0:
-      z->state->mode = BAD;
-      z->msg = ZMSG("need dictionary", z_msg_need_dictionary);
-      z->state->sub.marker = 0;       /* can try inflateSync */
+      z->istate->mode = INFLATE_BAD;
+      z->msg = (char*)"need dictionary";
+      z->istate->sub.marker = 0;       /* can try inflateSync */
       return Z_STREAM_ERROR;
     case BLOCKS:
-      r = inflate_blocks(z->state->blocks, z, r);
+      r = inflate_blocks(z->istate->blocks, z, r);
       if (r == Z_DATA_ERROR)
       {
-        z->state->mode = BAD;
-        z->state->sub.marker = 0;       /* can try inflateSync */
+        z->istate->mode = INFLATE_BAD;
+        z->istate->sub.marker = 0;       /* can try inflateSync */
         break;
       }
       if (r == Z_OK)
@@ -234,41 +229,41 @@ int f;
       if (r != Z_STREAM_END)
         return r;
       r = f;
-      inflate_blocks_reset(z->state->blocks, z, &z->state->sub.check.was);
-      if (z->state->nowrap)
+      inflate_blocks_reset(z->istate->blocks, z, &z->istate->sub.check.was);
+      if (z->istate->nowrap)
       {
-        z->state->mode = DONE;
+        z->istate->mode = INFLATE_DONE;
         break;
       }
-      z->state->mode = CHECK4;
+      z->istate->mode = CHECK4;
     case CHECK4:
       NEEDBYTE
-      z->state->sub.check.need = (uLong)NEXTBYTE << 24;
-      z->state->mode = CHECK3;
+      z->istate->sub.check.need = (uLong)NEXTBYTE << 24;
+      z->istate->mode = CHECK3;
     case CHECK3:
       NEEDBYTE
-      z->state->sub.check.need += (uLong)NEXTBYTE << 16;
-      z->state->mode = CHECK2;
+      z->istate->sub.check.need += (uLong)NEXTBYTE << 16;
+      z->istate->mode = CHECK2;
     case CHECK2:
       NEEDBYTE
-      z->state->sub.check.need += (uLong)NEXTBYTE << 8;
-      z->state->mode = CHECK1;
+      z->istate->sub.check.need += (uLong)NEXTBYTE << 8;
+      z->istate->mode = CHECK1;
     case CHECK1:
       NEEDBYTE
-      z->state->sub.check.need += (uLong)NEXTBYTE;
+      z->istate->sub.check.need += (uLong)NEXTBYTE;
 
-      if (z->state->sub.check.was != z->state->sub.check.need)
+      if (z->istate->sub.check.was != z->istate->sub.check.need)
       {
-        z->state->mode = BAD;
-        z->msg = ZMSG("incorrect data check", z_msg_incorrect_data_check);
-        z->state->sub.marker = 5;       /* can't try inflateSync */
+        z->istate->mode = INFLATE_BAD;
+        z->msg = (char*)"incorrect data check";
+        z->istate->sub.marker = 5;       /* can't try inflateSync */
         break;
       }
       Tracev((stderr, "inflate: zlib check ok\n"));
-      z->state->mode = DONE;
-    case DONE:
+      z->istate->mode = INFLATE_DONE;
+    case INFLATE_DONE:
       return Z_STREAM_END;
-    case BAD:
+    case INFLATE_BAD:
       return Z_DATA_ERROR;
     default:
       return Z_STREAM_ERROR;
@@ -279,35 +274,32 @@ int f;
 }
 
 
-#ifndef TAK2 /* dead-stripped in the game */
-int ZEXPORT inflateSetDictionary(z, dictionary, dictLength)
-z_streamp z;
-const Bytef *dictionary;
-uInt  dictLength;
+int ZEXPORT inflateSetDictionary(
+    z_streamp z,
+    const Bytef *dictionary,
+    uInt dictLength)
 {
   uInt length = dictLength;
 
-  if (z == Z_NULL || z->state == Z_NULL || z->state->mode != DICT0)
+  if (z == Z_NULL || z->istate == Z_NULL || z->istate->mode != DICT0)
     return Z_STREAM_ERROR;
 
   if (adler32(1L, dictionary, dictLength) != z->adler) return Z_DATA_ERROR;
   z->adler = 1L;
 
-  if (length >= ((uInt)1<<z->state->wbits))
+  if (length >= ((uInt)1<<z->istate->wbits))
   {
-    length = (1<<z->state->wbits)-1;
+    length = (1<<z->istate->wbits)-1;
     dictionary += dictLength - length;
   }
-  inflate_set_dictionary(z->state->blocks, dictionary, length);
-  z->state->mode = BLOCKS;
+  inflate_set_dictionary(z->istate->blocks, dictionary, length);
+  z->istate->mode = BLOCKS;
   return Z_OK;
 }
-#endif
 
 
-#ifndef TAK2 /* dead-stripped in the game */
-int ZEXPORT inflateSync(z)
-z_streamp z;
+int ZEXPORT inflateSync(
+    z_streamp z)
 {
   uInt n;       /* number of bytes to look at */
   Bytef *p;     /* pointer to bytes */
@@ -315,17 +307,17 @@ z_streamp z;
   uLong r, w;   /* temporaries to save total_in and total_out */
 
   /* set up */
-  if (z == Z_NULL || z->state == Z_NULL)
+  if (z == Z_NULL || z->istate == Z_NULL)
     return Z_STREAM_ERROR;
-  if (z->state->mode != BAD)
+  if (z->istate->mode != INFLATE_BAD)
   {
-    z->state->mode = BAD;
-    z->state->sub.marker = 0;
+    z->istate->mode = INFLATE_BAD;
+    z->istate->sub.marker = 0;
   }
   if ((n = z->avail_in) == 0)
     return Z_BUF_ERROR;
   p = z->next_in;
-  m = z->state->sub.marker;
+  m = z->istate->sub.marker;
 
   /* search */
   while (n && m < 4)
@@ -344,7 +336,7 @@ z_streamp z;
   z->total_in += p - z->next_in;
   z->next_in = p;
   z->avail_in = n;
-  z->state->sub.marker = m;
+  z->istate->sub.marker = m;
 
   /* return no joy or set up to restart on a new block */
   if (m != 4)
@@ -352,10 +344,9 @@ z_streamp z;
   r = z->total_in;  w = z->total_out;
   inflateReset(z);
   z->total_in = r;  z->total_out = w;
-  z->state->mode = BLOCKS;
+  z->istate->mode = BLOCKS;
   return Z_OK;
 }
-#endif
 
 
 /* Returns true if inflate is currently at the end of a block generated
@@ -365,12 +356,10 @@ z_streamp z;
  * decompressing, PPP checks that at the end of input packet, inflate is
  * waiting for these length bytes.
  */
-#ifndef TAK2 /* dead-stripped in the game */
-int ZEXPORT inflateSyncPoint(z)
-z_streamp z;
+int ZEXPORT inflateSyncPoint(
+    z_streamp z)
 {
-  if (z == Z_NULL || z->state == Z_NULL || z->state->blocks == Z_NULL)
+  if (z == Z_NULL || z->istate == Z_NULL || z->istate->blocks == Z_NULL)
     return Z_STREAM_ERROR;
-  return inflate_blocks_sync_point(z->state->blocks);
+  return inflate_blocks_sync_point(z->istate->blocks);
 }
-#endif

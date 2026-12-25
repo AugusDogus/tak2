@@ -5,33 +5,19 @@
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/files.h"
-#include "game/offset.h"
 #include "game/surface_pairs.h"
 #include "game/surface_types.h"
 
-extern "C" {
-extern char nameTableVtable[] asm("_vt.9NameTable");
-extern char surfaceTypeTableVtable[] asm("_vt.16SurfaceTypeTable");
-extern char surfacePairTableVtable[] asm("_vt.16SurfacePairTable");
-
 // ---- List of names ----
 
-// Constructor.
-SurfaceTypeTable* NameList__Construct(SurfaceTypeTable* table) {
-    OFF(void*, table, 0x4) = surfaceTypeTableVtable;
-    table->count = 0;
-    table->entries = 0;
-    return table;
+SurfaceTypeTable::SurfaceTypeTable() {
+    count = 0;
+    entries = 0;
 }
 
-// Destructor. Bit 0 of the flags frees the memory of the object, here and in the other destructors.
-void NameList__Destroy(SurfaceTypeTable* table, int flags) {
-    OFF(void*, table, 0x4) = surfaceTypeTableVtable;
-    NameList__Clear(table);
-    OFF(void*, table, 0x4) = nameTableVtable;
-    if (flags & 1) delete (void*)table;
-}
+SurfaceTypeTable::~SurfaceTypeTable() { NameList__Clear(this); }
 
+extern "C" {
 void NameList__Clear(SurfaceTypeTable* table) {
     if (table->entries) {
         for (int i = 0; i < table->count; i++) {
@@ -48,21 +34,14 @@ void NameList__Clear(SurfaceTypeTable* table) {
 void NameList__Load(SurfaceTypeTable* table, const char* fileName) {
     if (table->entries == 0) {
         char token[0x100];
-        TableReader reader;
         int tokens = 0;
-        TableReader__ConstructAndOpen(&reader, fileName);
+        TableReader reader(fileName);
         if (reader.IsOpen()) {
             while (TableReader__ReadToken(&reader, token, sizeof(token)) > 0) tokens++;
         }
-        if (tokens <= 0) {
-            TableReader__Destroy(&reader, 2);
-            return;
-        }
+        if (tokens <= 0) return;
         table->entries = new SurfaceTypeTable::Entry[tokens];
-        if (!table->entries) {
-            TableReader__Destroy(&reader, 2);
-            return;
-        }
+        if (!table->entries) return;
         table->count = 0;
         if (reader.IsOpen()) {
             TableReader__Rewind(&reader);
@@ -71,13 +50,11 @@ void NameList__Load(SurfaceTypeTable* table, const char* fileName) {
                 if (CSurfaceTable__FindType(table, token, -1) < 0) {
                     if (table->count >= tokens || !NameList__AddName(table, token, length)) {
                         NameList__Clear(table);
-                        TableReader__Destroy(&reader, 2);
                         return;
                     }
                 }
             }
         }
-        TableReader__Destroy(&reader, 2);
     }
 }
 
@@ -150,20 +127,14 @@ int EnumTable__ResolveName(NameTable* table, char* name, int i, int size) {
 
 // ---- Table of pairs ----
 
-// Constructor.
-SurfacePairTable* TableSet__Construct(SurfacePairTable* table) {
-    OFF(void*, table, 0x10) = surfacePairTableVtable;
-    TableReader__Construct(&table->reader);
-    table->records = 0;
-    table->pairCount = 0;
-    return table;
-}
 }
 
-SurfacePairTable::~SurfacePairTable() {
-    SurfacePairTable::Clear();
-    TableReader__Destroy(&reader, 2);
+SurfacePairTable::SurfacePairTable() {
+    records = 0;
+    pairCount = 0;
 }
+
+SurfacePairTable::~SurfacePairTable() { SurfacePairTable::Clear(); }
 
 void SurfacePairTable::Clear() {
     TableSet__ClearAll(this);
@@ -281,25 +252,18 @@ int TableSet__ParsePairToken(SurfacePairTable* table, char* token, char** row, c
 
 SurfaceRecord::~SurfaceRecord() {}
 
-extern "C" {
 // ---- Token reader ----
 
-// Constructor.
-void TableReader__Construct(TableReader* reader) { reader->file = 0; }
+TableReader::TableReader() { file = 0; }
 
-// Constructor that opens a file.
-TableReader* TableReader__ConstructAndOpen(TableReader* reader, const char* name) {
-    reader->file = 0;
-    TableReader__Open(reader, name);
-    return reader;
+TableReader::TableReader(const char* name) {
+    file = 0;
+    TableReader__Open(this, name);
 }
 
-// Destructor.
-void TableReader__Destroy(TableReader* reader, int flags) {
-    TableReader__Close(reader);
-    if (flags & 1) delete (void*)reader;
-}
+TableReader::~TableReader() { TableReader__Close(this); }
 
+extern "C" {
 int TableReader__Open(TableReader* reader, const char* name) {
     TableReader__Close(reader);
     reader->file = (File*)File__Open_801BF5C4((char*)name, File::kRead, 1);

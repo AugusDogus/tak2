@@ -8,6 +8,9 @@
    subject to change. Applications should only use zlib.h.
  */
 
+#ifndef _INFCODES_H
+#define _INFCODES_H
+
 struct inflate_codes_state;
 typedef struct inflate_codes_state FAR inflate_codes_statef;
 
@@ -25,3 +28,4 @@ extern void inflate_codes_free OF((
     inflate_codes_statef *,
     z_streamp ));
 
+#endif

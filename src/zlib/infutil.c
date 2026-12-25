@@ -9,7 +9,6 @@
 #include "infcodes.h"
 #include "infutil.h"
 
-struct inflate_codes_state {int dummy;}; /* for buggy compilers */
 
 /* And'ing with mask[n] masks the lower n bits */
 uInt inflate_mask[17] = {
@@ -20,10 +19,10 @@ uInt inflate_mask[17] = {
 
 
 /* copy as much as possible from the sliding window to the output area */
-int inflate_flush(s, z, r)
-inflate_blocks_statef *s;
-z_streamp z;
-int r;
+int inflate_flush(
+    inflate_blocks_statef *s,
+    z_streamp z,
+    int r)
 {
   uInt n;
   Bytef *p;
@@ -85,3 +84,6 @@ int r;
   /* done */
   return r;
 }
+
+#undef exop     /* names of members in trees.c */
+#undef bits

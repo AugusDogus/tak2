@@ -11,8 +11,6 @@
 // Seconds that a partition stays loaded after it was last wanted.
 #define kPartitionKeepTime 2.0f
 
-__asm__(".set _._9Partition,Partition__Destroy");      // the name g++ gives Partition::~Partition
-
 // Takes a partition out of a list and gives it back to the pool.
 static inline void Release(LoadContext* self, PartitionList* list, Partition* p)
 {

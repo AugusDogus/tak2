@@ -38,12 +38,6 @@ extern "C" {
 #endif
 
 #define ZLIB_VERSION "1.1.4"
-#ifdef TAK2
-extern const char zlib_version_string[]; /* the game's single pooled "1.1.4" */
-#  define ZLIB_VERSION_STR zlib_version_string
-#else
-#  define ZLIB_VERSION_STR ZLIB_VERSION
-#endif
 
 /* 
      The 'zlib' compression library provides in-memory compression and
@@ -70,6 +64,7 @@ typedef voidpf (*alloc_func) OF((voidpf opaque, uInt items, uInt size));
 typedef void   (*free_func)  OF((voidpf opaque, voidpf address));
 
 struct internal_state;
+struct inflate_state;
 
 typedef struct z_stream_s {
     Bytef    *next_in;  /* next input byte */
@@ -81,7 +76,10 @@ typedef struct z_stream_s {
     uLong    total_out; /* total nb of bytes output so far */
 
     char     *msg;      /* last error message, NULL if no error */
-    struct internal_state FAR *state; /* not visible by applications */
+    union {
+        struct internal_state FAR *state; /* not visible by applications */
+        struct inflate_state FAR *istate; /* the same when inflating */
+    };
 
     alloc_func zalloc;  /* used to allocate the internal state */
     free_func  zfree;   /* used to free the internal state */
@@ -874,14 +872,14 @@ ZEXTERN int ZEXPORT deflateInit2_ OF((z_streamp strm, int  level, int  method,
 ZEXTERN int ZEXPORT inflateInit2_ OF((z_streamp strm, int  windowBits,
                                       const char *version, int stream_size));
 #define deflateInit(strm, level) \
-        deflateInit_((strm), (level),       ZLIB_VERSION_STR, sizeof(z_stream))
+        deflateInit_((strm), (level),       ZLIB_VERSION, sizeof(z_stream))
 #define inflateInit(strm) \
-        inflateInit_((strm),                ZLIB_VERSION_STR, sizeof(z_stream))
+        inflateInit_((strm),                ZLIB_VERSION, sizeof(z_stream))
 #define deflateInit2(strm, level, method, windowBits, memLevel, strategy) \
         deflateInit2_((strm),(level),(method),(windowBits),(memLevel),\
-                      (strategy),           ZLIB_VERSION_STR, sizeof(z_stream))
+                      (strategy),           ZLIB_VERSION, sizeof(z_stream))
 #define inflateInit2(strm, windowBits) \
-        inflateInit2_((strm), (windowBits), ZLIB_VERSION_STR, sizeof(z_stream))
+        inflateInit2_((strm), (windowBits), ZLIB_VERSION, sizeof(z_stream))
 
 
 #if !defined(_Z_UTIL_H) && !defined(NO_DUMMY_DECL)

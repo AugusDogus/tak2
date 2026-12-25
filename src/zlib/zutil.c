@@ -7,13 +7,11 @@
 
 #include "zutil.h"
 
-struct internal_state      {int dummy;}; /* for buggy compilers */
 
 #ifndef STDC
 extern void exit OF((int));
 #endif
 
-#ifndef TAK2 /* game: z_errmsg is linked from elsewhere; zlibVersion stripped */
 const char *z_errmsg[10] = {
 "need dictionary",     /* Z_NEED_DICT       2  */
 "stream end",          /* Z_STREAM_END      1  */
@@ -32,8 +30,6 @@ const char * ZEXPORT zlibVersion()
     return ZLIB_VERSION;
 }
 
-#endif
-
 #ifdef DEBUG
 
 #  ifndef verbose
@@ -41,33 +37,30 @@ const char * ZEXPORT zlibVersion()
 #  endif
 int z_verbose = verbose;
 
-void z_error (m)
-    char *m;
+void z_error(
+    char *m)
 {
     fprintf(stderr, "%s\n", m);
     exit(1);
 }
 #endif
 
-#ifndef TAK2 /* game: dead-stripped */
 /* exported to allow conversion of error code to string for compress() and
  * uncompress()
  */
-const char * ZEXPORT zError(err)
-    int err;
+const char * ZEXPORT zError(
+    int err)
 {
     return ERR_MSG(err);
 }
 
 
-#endif
-
 #ifndef HAVE_MEMCPY
 
-void zmemcpy(dest, source, len)
-    Bytef* dest;
-    const Bytef* source;
-    uInt  len;
+void zmemcpy(
+    Bytef* dest,
+    const Bytef* source,
+    uInt len)
 {
     if (len == 0) return;
     do {
@@ -75,10 +68,10 @@ void zmemcpy(dest, source, len)
     } while (--len != 0);
 }
 
-int zmemcmp(s1, s2, len)
-    const Bytef* s1;
-    const Bytef* s2;
-    uInt  len;
+int zmemcmp(
+    const Bytef* s1,
+    const Bytef* s2,
+    uInt len)
 {
     uInt j;
 
@@ -88,9 +81,9 @@ int zmemcmp(s1, s2, len)
     return 0;
 }
 
-void zmemzero(dest, len)
-    Bytef* dest;
-    uInt  len;
+void zmemzero(
+    Bytef* dest,
+    uInt len)
 {
     if (len == 0) return;
     do {
@@ -204,17 +197,10 @@ void  zcfree (voidpf opaque, voidpf ptr)
 #endif /* MSC */
 
 
-#ifdef TAK2
-/* game: allocate through the engine heap (8-byte aligned), zero filled */
-#  define MY_ZCALLOC
-extern voidpf MemAlloc OF((unsigned size, int align));
-extern void MemFree OF((voidpf ptr));
-extern void *memset OF((void *s, int c, unsigned n));
+/* Changed for Tak 2: allocate through the engine's heap (8-byte aligned), filled with zeros */
+#define MY_ZCALLOC
 
-voidpf zcalloc (opaque, items, size)
-    voidpf opaque;
-    unsigned items;
-    unsigned size;
+voidpf zcalloc (voidpf opaque, unsigned items, unsigned size)
 {
     unsigned n = items * size;
     voidpf p = MemAlloc(n, 8);
@@ -222,13 +208,11 @@ voidpf zcalloc (opaque, items, size)
     return p;
 }
 
-void  zcfree (opaque, ptr)
-    voidpf opaque;
-    voidpf ptr;
+void  zcfree (voidpf opaque, voidpf ptr)
 {
     MemFree(ptr);
 }
-#endif /* TAK2 */
+
 
 #ifndef MY_ZCALLOC /* Any system without a special alloc function */
 
@@ -237,18 +221,18 @@ extern voidp  calloc OF((uInt items, uInt size));
 extern void   free   OF((voidpf ptr));
 #endif
 
-voidpf zcalloc (opaque, items, size)
-    voidpf opaque;
-    unsigned items;
-    unsigned size;
+voidpf zcalloc(
+    voidpf opaque,
+    unsigned items,
+    unsigned size)
 {
     if (opaque) items += size - size; /* make compiler happy */
     return (voidpf)calloc(items, size);
 }
 
-void  zcfree (opaque, ptr)
-    voidpf opaque;
-    voidpf ptr;
+void  zcfree(
+    voidpf opaque,
+    voidpf ptr)
 {
     free(ptr);
     if (opaque) return; /* make compiler happy */

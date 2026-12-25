@@ -2,25 +2,24 @@
 #include "game/functions.h"
 #include "game/variables.h"
 
-extern "C" {
-TuningTableList* TuningTableList__Construct(TuningTableList* self)
+GP(TuningTableList) gTuning = 0;
+
+TuningTableList::TuningTableList()
 {
-    self->first = 0;
-    return self;
+    first = 0;
 }
 
-// flags: 1 frees the list itself too
-void TuningTableList__Destroy(TuningTableList* self, int flags)
+TuningTableList::~TuningTableList()
 {
-    TuningTable* next = self->first;
+    TuningTable* next = first;
     while (next) {
         TuningTable* table = next;
         next = table->next;
         delete table;
     }
-    if (flags & 1) operator delete(self);
 }
 
+extern "C" {
 // The data size tells tables of different classes with the same name apart.
 TuningTable* TuningTable__FindByName(TuningTableList* self, const char* name, int dataSize)
 {

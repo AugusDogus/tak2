@@ -298,7 +298,7 @@ void LightMgr__LoadLevelLights(LightMgr* self)
 {
     self->count = 0;
     if (self->loaded) return;
-    LightChunk* chunk = (LightChunk*)dblFindSection(0x200, "1000", gLevelDbl[0], 0);
+    LightChunk* chunk = (LightChunk*)dblFindSection(0x200, "1000", gDataPath.database, 0);
     if (!chunk) return;
     self->lights = chunk->lights;
     self->count = chunk->count;

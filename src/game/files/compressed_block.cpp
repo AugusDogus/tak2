@@ -1,29 +1,26 @@
 // Blocks of data packed with zlib, with a header that has the sizes and checksums.
 #include "game/functions.h"
 #include "game/files.h"
+#include "zlib/zlib.h"
 
 enum { kHeaderSize = 0x14 };        // of a CompressedBlock
 
 extern "C" {
-extern S32 gUnpackCount;            // goes up by 2 with each unpacked block, never read elsewhere
-int compress2(void* dest, U32* destSize, const void* source, U32 sourceSize, int level);    // zlib, 0 is success
-int uncompress(void* dest, U32* destSize, const void* source, U32 sourceSize);              // zlib, 0 is success
-
 void Compress__Free(void* memory) {
     if (memory) MemFree(memory);
 }
 
 // The result is the packed size, 0 after an error.
 unsigned Compress__DeflateBuffer(const void* source, void* dest, unsigned size, unsigned capacity) {
-    U32 packedSize = capacity;
-    if (compress2(dest, &packedSize, source, size, 9) == 0) return packedSize;
+    uLongf packedSize = capacity;
+    if (compress2((Bytef*)dest, &packedSize, (const Bytef*)source, size, Z_BEST_COMPRESSION) == Z_OK) return packedSize;
     return 0;
 }
 
 // The result is the unpacked size, 0 after an error.
 int Compress__InflateBuffer(const void* source, void* dest, unsigned packedSize, unsigned capacity) {
-    U32 size = capacity;
-    if (uncompress(dest, &size, source, packedSize)) return 0;
+    uLongf size = capacity;
+    if (uncompress((Bytef*)dest, &size, (const Bytef*)source, packedSize) != Z_OK) return 0;
     return size;
 }
 
@@ -52,7 +49,8 @@ void* Compress__UnpackBlock(CompressedBlock* block, void* dest) {
         Compress__Free(dest);
         return 0;
     }
-    if (++gUnpackCount) ++gUnpackCount;
+    static int count;           // goes up by 2 with each unpacked block, never read elsewhere
+    if (++count) ++count;
     if (Hash__Buffer32(dest, size, 0) != block->checksum) {
         Compress__Free(dest);
         return 0;

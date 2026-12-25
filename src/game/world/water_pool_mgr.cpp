@@ -103,7 +103,7 @@ int Water__LoadPools(CSplashMgr* self, char* directory)
         if (CmdCon__VarFileExists(gConsole, path))
             self->effects.Add(SpriteEffect_Construct(operator new(sizeof(SpriteEffect)), name, "var"));
     }
-    DatabaseTable* table = (DatabaseTable*)dblFindSection(kSectionWaterPools, "1000", gLevelDbl[0], 0);
+    DatabaseTable* table = (DatabaseTable*)dblFindSection(kSectionWaterPools, "1000", gDataPath.database, 0);
     if (table) {
         for (unsigned k = 0; k < table->count; k++) {
             LoadIdleCallback();

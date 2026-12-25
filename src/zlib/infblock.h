@@ -8,6 +8,9 @@
    subject to change. Applications should only use zlib.h.
  */
 
+#ifndef _INFBLOCK_H
+#define _INFBLOCK_H
+
 struct inflate_blocks_state;
 typedef struct inflate_blocks_state FAR inflate_blocks_statef;
 
@@ -37,3 +40,5 @@ extern void inflate_set_dictionary OF((
 
 extern int inflate_blocks_sync_point OF((
     inflate_blocks_statef *s));
+
+#endif

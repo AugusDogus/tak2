@@ -218,6 +218,15 @@ class Tables(unittest.TestCase):
             "gB = .sdata:0x80405768; // type:object size:0x4",
         ])
 
+    def test_a_symbol_around_a_section_is_cut_twice(self):
+        path = self.write("symbols.txt", "kA = .sdata2:0x80406F54; // type:object size:0x14 data:4byte\n")
+        self.assertEqual(unit.cut_symbols([0x80406F60, 0x80406F64]), 2)
+        self.assertEqual(path.read_text(encoding="utf-8").splitlines(), [
+            "kA = .sdata2:0x80406F54; // type:object size:0xC data:4byte",
+            "lbl_80406F60 = .sdata2:0x80406F60; // type:object size:0x4",
+            "lbl_80406F64 = .sdata2:0x80406F64; // type:object size:0x4",
+        ])
+
     def test_names_stay_sorted_and_single(self):
         path = self.write("cxx_names.tsv", "a__Fv\tfn_1\nc__Fv\tfn_3\n")
         unit.add_names({"b__Fv": "fn_2", "a__Fv": "fn_1"})

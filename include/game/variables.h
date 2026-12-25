@@ -7,6 +7,7 @@
 #include "game/check.h"
 #include "game/events.h"
 #include "game/ring.h"
+#include "game/tuning_table.h"
 
 class ConsoleOutput;          // game/engine.h
 class Variable;
@@ -291,24 +292,6 @@ public:
 };
 SIZE_CHECK(CConsole, 0x28);
 OFFSET_CHECK(CConsole, commands, 0x1C);
-
-// Set of tuning values that a section of a .var file loads (name from the recovered methods).
-class TuningTable : public EventHandler {
-public:
-    GP(char) name;            // 0x1C
-    GP(TuningTable) next;     // 0x20
-
-    TuningTable();                                      // 0x801CDA94
-    virtual ~TuningTable();                             // slot 0, 0x801CDADC
-    virtual void Register();                            // slot 2, 0x801D5918: binds each value to its name and default
-    virtual int GetDataSize() = 0;                      // slot 3, bytes of values after this base; also tells the kinds apart
-};
-SIZE_CHECK(TuningTable, 0x24);
-
-// All loaded tuning tables.
-struct TuningTableList {
-    GP(TuningTable) first;
-};
 
 extern "C" {
 extern GP(CConsole) gConsole;

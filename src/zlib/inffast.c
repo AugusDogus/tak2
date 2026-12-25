@@ -10,7 +10,6 @@
 #include "infutil.h"
 #include "inffast.h"
 
-struct inflate_codes_state {int dummy;}; /* for buggy compilers */
 
 /* simplify the use of the inflate_huft type with some defines */
 #define exop word.what.Exop
@@ -25,12 +24,13 @@ struct inflate_codes_state {int dummy;}; /* for buggy compilers */
    at least ten.  The ten bytes are six bytes for the longest length/
    distance pair plus four bytes for overloading the bit buffer. */
 
-int inflate_fast(bl, bd, tl, td, s, z)
-uInt bl, bd;
-inflate_huft *tl;
-inflate_huft *td; /* need separate declaration for Borland C++ */
-inflate_blocks_statef *s;
-z_streamp z;
+int inflate_fast(
+    uInt bl,
+    uInt bd,
+    inflate_huft *tl,
+    inflate_huft *td,  /* need separate declaration for Borland C++ */
+    inflate_blocks_statef *s,
+    z_streamp z)
 {
   inflate_huft *t;      /* temporary pointer */
   uInt e;               /* extra bits or operation */
@@ -137,7 +137,7 @@ z_streamp z;
           }
           else
           {
-            z->msg = ZMSG("invalid distance code", z_msg_invalid_distance_code);
+            z->msg = (char*)"invalid distance code";
             UNGRAB
             UPDATE
             return Z_DATA_ERROR;
@@ -168,7 +168,7 @@ z_streamp z;
       }
       else
       {
-        z->msg = ZMSG("invalid literal/length code", z_msg_invalid_literal_length_code);
+        z->msg = (char*)"invalid literal/length code";
         UNGRAB
         UPDATE
         return Z_DATA_ERROR;

@@ -11,6 +11,17 @@ enum {
     kLodBehind = 5              // behind the camera
 };
 
+extern "C" {
+GP(CameraLOD) gActorLod = 0;
+}
+
+// Names of levels that nothing uses.
+static char lodOff[] = "Off";
+static char lodHigh[] = "High";
+static char lodMedium[] = "Medium";
+static char lodLow[] = "Low";
+static char lodAbsent[] = "Absent";
+
 CameraLOD::CameraLOD()
 {
     for (int i = 0; i < 4; i++) cameras[i] = 0;
@@ -19,6 +30,18 @@ CameraLOD::CameraLOD()
     F32* values = &ONCAMERA;
     for (int i = 0; i < 6; i++) values[i] = 0.0f;
     level = kLodComputed;
+}
+
+// Nothing uses this one and the game does not have its code: only its constants, which are those of the first, tell of it.
+CameraLOD::CameraLOD(CCameraMgr* camera, const char* name)
+{
+    for (int i = 0; i < 4; i++) cameras[i] = 0;
+    cameraCount = 0;
+    LODScale = 100.0f;
+    F32* values = &ONCAMERA;
+    for (int i = 0; i < 6; i++) values[i] = 0.0f;
+    level = kLodComputed;
+    CameraLOD__Initialize(this, camera, name);
 }
 
 extern "C" {

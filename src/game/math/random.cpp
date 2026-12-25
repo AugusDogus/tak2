@@ -2,14 +2,23 @@
 #include "game/functions.h"
 #include "port/types.h"
 
-extern "C" {
-// Starts a generator; -1 takes the seed from rand().
-S32* Rand__Construct(S32* seed, int value) {
-    if (value == -1) *seed = rand();
-    else *seed = value;
-    return seed;
+// Generator (descriptive name). The functions below take the address of its seed.
+struct Random {
+    S32 seed;
+
+    Random(int value);
+};
+
+// The generator that most of the game uses. The other files know it as its seed, gRandomSeed.
+Random gRandom asm("gRandomSeed") = -1;
+
+// -1 takes the seed from rand().
+Random::Random(int value) {
+    if (value == -1) seed = rand();
+    else seed = value;
 }
 
+extern "C" {
 // 0 to 32767, with the constants of the rand() of Microsoft's C library.
 int Rand__Next(S32* seed) {
     int next = *seed * 214013 + 2531011;

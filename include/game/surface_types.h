@@ -10,8 +10,9 @@ public:
     S32 count;
     // vtable pointer at 0x04
     virtual const char* GetEntryName(int i) = 0;        // slot 0
-    virtual int FormatHeader(char* buf, int size);      // slot 1, 0x801D58DC
-    virtual const char* FormatRow(int i, char* buf, int size);  // slot 2, 0x801D58E4
+    virtual int FormatHeader(char* buf, int size) { return 0; }                             // slot 1, 0x801D58DC, no header
+    virtual const char* FormatRow(int i, char* buf, int size) { return GetEntryName(i); }   // slot 2, 0x801D58E4
+    ~NameTable() {}
 };
 SIZE_CHECK(NameTable, 8);
 
@@ -24,7 +25,8 @@ public:
     };
     GP(Entry) entries;          // 0x08
 
-    SurfaceTypeTable() asm("NameList__Construct");
+    SurfaceTypeTable();                                 // 0x801CE078
+    ~SurfaceTypeTable();                                // 0x801CE098
     virtual const char* GetEntryName(int i);            // NameList__GetEntryName
 };
 SIZE_CHECK(SurfaceTypeTable, 0xC);

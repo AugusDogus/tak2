@@ -17,7 +17,7 @@ section	start	end	unit	confidence
 .text	0x801BD470	0x801C1794	debug_draw	high
 .text	0x801C1794	0x801C6F7C	console	high
 .text	0x801C6F7C	0x801C9E10	geometry	high
-.text	0x801C9E10	0x801D5974	resources	medium
+.text	0x801C9E10	0x801D5974	resources	high
 .text	0x801D5974	0x8020C6D4	script_natives	high
 .text	0x8020C6D4	0x802101E8	matrix	high
 .text	0x802101E8	0x8021912C	cameras	high
@@ -54,7 +54,7 @@ section	start	end	unit	confidence
 .rodata	0x8037A130	0x8037A358	debug_draw	high
 .rodata	0x8037A358	0x8037AEF0	console	high
 .rodata	0x8037AEF0	0x8037AFB8	geometry	high
-.rodata	0x8037AFB8	0x8037C7E0	resources	medium
+.rodata	0x8037AFB8	0x8037C7E0	resources	high
 .rodata	0x8037C7E0	0x8037EC98	script_natives	high
 .rodata	0x8037EC98	0x8037EDF8	matrix	high
 .rodata	0x8037EDF8	0x8037F6C0	cameras	high
@@ -82,7 +82,7 @@ section	start	end	unit	confidence
 .data	0x803A6924	0x803A6B4C	runtime	high
 .data	0x803A6B4C	0x803A6BEC	console	high
 .data	0x803A6C10	0x803A6E98	geometry	high
-.data	0x803A6E98	0x803A8040	resources	low
+.data	0x803A6E98	0x803A8040	resources	high
 .data	0x803A89F4	0x803A8BF8	sound	low
 .data	0x803A8C78	0x803A92F0	models	low
 .data	0x803A92F0	0x803A96CC	renderer	high
@@ -108,7 +108,7 @@ section	start	end	unit	confidence
 .sdata	0x804055E0	0x80405680	runtime	high
 .sdata	0x80405680	0x804056A0	debug_draw	high
 .sdata	0x804056A0	0x804056B0	console	high
-.sdata	0x804056D8	0x804056E8	resources	low
+.sdata	0x804056B0	0x804056E8	resources	high
 .sdata	0x80405714	0x80405750	cameras	low
 .sdata	0x8040578C	0x804057B0	sound	low
 .sdata	0x804057B0	0x804057E0	paths	high
@@ -147,3 +147,6 @@ section	start	end	unit	confidence
 .bss	0x803D52A8	0x803D5328	console	high
 .bss	0x803D5768	0x803D5774	paths	high
 .sbss	0x80406000	0x80406004	paths	high
+.bss	0x803D5328	0x803D555C	resources	high
+.sbss	0x80405F7C	0x80405F8C	resources	high
+.sdata2	0x80406F60	0x80406F64	resources	high

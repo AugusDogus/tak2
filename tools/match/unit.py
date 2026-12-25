@@ -164,10 +164,12 @@ def cut_symbols(boundaries: List[int]) -> int:
         m = pattern.match(line)
         if m:
             start, size = int(m[3], 16), int(m[4], 16)
-            for cut in boundaries:
+            name, rest = m[1], m[5]
+            for cut in sorted(set(boundaries)):
                 if start < cut < start + size:
-                    lines.append(f"{m[1]} = {m[2]}:0x{start:08X}; // type:object size:0x{cut - start:X}{m[5]}")
-                    line = f"lbl_{cut:08X} = {m[2]}:0x{cut:08X}; // type:object size:0x{start + size - cut:X}"
+                    lines.append(f"{name} = {m[2]}:0x{start:08X}; // type:object size:0x{cut - start:X}{rest}")
+                    name, rest, size, start = f"lbl_{cut:08X}", "", start + size - cut, cut
+                    line = f"{name} = {m[2]}:0x{start:08X}; // type:object size:0x{size:X}"
                     count += 1
         lines.append(line)
     if count:

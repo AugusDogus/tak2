@@ -571,7 +571,6 @@ extern InstancePool gInstancePool;           // instances for the attachers
 extern MeshLOD gMeshLod;                // detail levels of the soft bodies
 extern GP(Instance) gDrawnInstance;           // the instance that is being drawn
 extern ModelRef gFoundModelRef;               // result of Model__FindLoaded
-extern ModelRef gLoadedModelRef;               // result of Model__LoadFromDirectory
 }
 
 #endif

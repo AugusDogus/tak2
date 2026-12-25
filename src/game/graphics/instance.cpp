@@ -44,7 +44,7 @@ DatabaseTable* FindInstances(int type, const char* name, DatabaseFile* file, int
 int Database__GetInstanceStateSize()
 {
     int size = 0;
-    DatabaseTable* table = FindInstances(kChunkInstances, "1000", gLevelDbl[0], 0);
+    DatabaseTable* table = FindInstances(kChunkInstances, "1000", gDataPath.database, 0);
     if (table) size = table->count << 2;
     return size + (((size ^ 15) + 1) & 15);
 }
@@ -52,7 +52,7 @@ int Database__GetInstanceStateSize()
 // Saves (save is 1) or restores the first word of each instance of the level: type, state and flags.
 void Database__CopyInstanceStates(S32* data, int save)
 {
-    DatabaseTable* table = FindInstances(kChunkInstances, "1000", gLevelDbl[0], 0);
+    DatabaseTable* table = FindInstances(kChunkInstances, "1000", gDataPath.database, 0);
     S32* to = data;
     if (table) {
         for (unsigned i = 0; i < table->count; i++) {
@@ -67,7 +67,7 @@ void Database__CopyInstanceStates(S32* data, int save)
 // Id of an instance of the level, 0 for any other object.
 int Database__GetInstanceId(Instance* object)
 {
-    DatabaseTable* table = FindInstances(kChunkInstances, "1000", gLevelDbl[0], 0);
+    DatabaseTable* table = FindInstances(kChunkInstances, "1000", gDataPath.database, 0);
     if (table) {
         for (unsigned i = 0; i < table->count; i++) {
             if (object == dblGetItem(table, i)) return object->id;
@@ -79,7 +79,7 @@ int Database__GetInstanceId(Instance* object)
 // Instance of the level with an id, 0 if there is none.
 Instance* Database__FindInstanceById(int id)
 {
-    DatabaseTable* table = FindInstances(kChunkInstances, "1000", gLevelDbl[0], 0);
+    DatabaseTable* table = FindInstances(kChunkInstances, "1000", gDataPath.database, 0);
     if (table) {
         for (unsigned i = 0; i < table->count; i++) {
             Instance* instance = (Instance*)dblGetItem(table, i);

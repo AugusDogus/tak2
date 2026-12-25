@@ -15,16 +15,8 @@
 
 #include "zlib.h"
 
-#ifdef STDC
-#  include <stddef.h>
-#  include <string.h>
-#  include <stdlib.h>
-#endif
-#ifdef NO_ERRNO_H
-    extern int errno;
-#else
-#   include <errno.h>
-#endif
+/* Changed for Tak 2: the game's declarations instead of the headers of the C library */
+#include "game/functions.h"
 
 #ifndef local
 #  define local static
@@ -39,17 +31,6 @@ typedef unsigned long  ulg;
 
 extern const char *z_errmsg[10]; /* indexed by 2-zlib_error */
 /* (size given to avoid silly warnings with Visual C++) */
-
-#ifdef TAK2
-/* game: these messages are pooled with identical strings elsewhere */
-extern char z_msg_need_dictionary[];
-extern char z_msg_incorrect_data_check[];
-extern char z_msg_invalid_literal_length_code[];
-extern char z_msg_invalid_distance_code[];
-#  define ZMSG(s, name) (name)
-#else
-#  define ZMSG(s, name) (char*)s
-#endif
 
 #define ERR_MSG(err) z_errmsg[Z_NEED_DICT-(err)]
 

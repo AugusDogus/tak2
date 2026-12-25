@@ -10,19 +10,14 @@
 #  define BUILDFIXED   /* non ANSI compilers may not accept inffixed.h */
 #endif
 
-#ifdef TAK2
-/* inflate_copyright: dead-stripped */
-#else
 const char inflate_copyright[] =
    " inflate 1.1.4 Copyright 1995-2002 Mark Adler ";
-#endif
 /*
   If you use the zlib library in a product, an acknowledgment is welcome
   in the documentation of your product. If for some reason you cannot
   include such an acknowledgment, I would appreciate that you keep this
   copyright string in the executable of your product.
  */
-struct internal_state  {int dummy;}; /* for buggy compilers */
 
 /* simplify the use of the inflate_huft type with some defines */
 #define exop word.what.Exop
@@ -42,37 +37,21 @@ local int huft_build OF((
     uIntf * ));         /* space for values */
 
 /* Tables for deflate from PKZIP's appnote.txt. */
-#ifdef TAK2 /* game: pooled with the other zlib data */
-extern const uInt cplens[31];
-#else
 local const uInt cplens[31] = { /* Copy lengths for literal codes 257..285 */
         3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31,
         35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258, 0, 0};
-#endif
         /* see note #13 above about 258 */
-#ifdef TAK2 /* game: pooled with the other zlib data */
-extern const uInt cplext[31];
-#else
 local const uInt cplext[31] = { /* Extra bits for literal codes 257..285 */
         0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
         3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0, 112, 112}; /* 112==invalid */
-#endif
-#ifdef TAK2 /* game: pooled with the other zlib data */
-extern const uInt cpdist[30];
-#else
 local const uInt cpdist[30] = { /* Copy offsets for distance codes 0..29 */
         1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193,
         257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145,
         8193, 12289, 16385, 24577};
-#endif
-#ifdef TAK2 /* game: pooled with the other zlib data */
-extern const uInt cpdext[30];
-#else
 local const uInt cpdext[30] = { /* Extra bits for distance codes */
         0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
         7, 7, 8, 8, 9, 9, 10, 10, 11, 11,
         12, 12, 13, 13};
-#endif
 
 /*
    Huffman code decoding is performed using a multi-level table lookup.
@@ -110,17 +89,17 @@ local const uInt cpdext[30] = { /* Extra bits for distance codes */
 /* If BMAX needs to be larger than 16, then h and x[] should be uLong. */
 #define BMAX 15         /* maximum bit length of any code */
 
-local int huft_build(b, n, s, d, e, t, m, hp, hn, v)
-uIntf *b;               /* code lengths in bits (all assumed <= BMAX) */
-uInt n;                 /* number of codes (assumed <= 288) */
-uInt s;                 /* number of simple-valued codes (0..s-1) */
-const uIntf *d;         /* list of base values for non-simple codes */
-const uIntf *e;         /* list of extra bits for non-simple codes */
-inflate_huft * FAR *t;  /* result: starting table */
-uIntf *m;               /* maximum lookup bits, returns actual */
-inflate_huft *hp;       /* space for trees */
-uInt *hn;               /* hufts used in space */
-uIntf *v;               /* working area: values in order of bit length */
+local int huft_build(
+    uIntf *b,  /* code lengths in bits (all assumed <= BMAX) */
+    uInt n,  /* number of codes (assumed <= 288) */
+    uInt s,  /* number of simple-valued codes (0..s-1) */
+    const uIntf *d,  /* list of base values for non-simple codes */
+    const uIntf *e,  /* list of extra bits for non-simple codes */
+    inflate_huft * FAR *t,  /* result: starting table */
+    uIntf *m,  /* maximum lookup bits, returns actual */
+    inflate_huft *hp,  /* space for trees */
+    uInt *hn,  /* hufts used in space */
+    uIntf *v)  /* working area: values in order of bit length */
 /* Given a list of code lengths and a maximum table size, make a set of
    tables to decode that set of codes.  Return Z_OK on success, Z_BUF_ERROR
    if the given code set is incomplete (the tables are still built in this
@@ -147,10 +126,6 @@ uIntf *v;               /* working area: values in order of bit length */
   int y;                        /* number of dummy codes added */
   uInt z;                       /* number of entries in current table */
 
-
-#ifdef TAK2
-  (void)&r;   /* game: r lives on the stack (byte stores), not in registers */
-#endif
 
   /* Generate counts for each bit length */
   p = c;
@@ -247,11 +222,7 @@ uIntf *v;               /* working area: values in order of bit length */
             {
               if ((f <<= 1) <= *++xp)
                 break;          /* enough codes to use up j bits */
-#ifdef TAK2
-              f -= *(volatile uIntf *)xp; /* game reloads *xp here */
-#else
               f -= *xp;         /* else deduct codes from patterns */
-#endif
             }
         }
         z = 1 << j;             /* table entries for j-bit table */
@@ -318,12 +289,12 @@ uIntf *v;               /* working area: values in order of bit length */
 }
 
 
-int inflate_trees_bits(c, bb, tb, hp, z)
-uIntf *c;               /* 19 code lengths */
-uIntf *bb;              /* bits tree desired/actual depth */
-inflate_huft * FAR *tb; /* bits tree result */
-inflate_huft *hp;       /* space for trees */
-z_streamp z;            /* for messages */
+int inflate_trees_bits(
+    uIntf *c,  /* 19 code lengths */
+    uIntf *bb,  /* bits tree desired/actual depth */
+    inflate_huft * FAR *tb,  /* bits tree result */
+    inflate_huft *hp,  /* space for trees */
+    z_streamp z)  /* for messages */
 {
   int r;
   uInt hn = 0;          /* hufts used in space */
@@ -345,16 +316,16 @@ z_streamp z;            /* for messages */
 }
 
 
-int inflate_trees_dynamic(nl, nd, c, bl, bd, tl, td, hp, z)
-uInt nl;                /* number of literal/length codes */
-uInt nd;                /* number of distance codes */
-uIntf *c;               /* that many (total) code lengths */
-uIntf *bl;              /* literal desired/actual bit depth */
-uIntf *bd;              /* distance desired/actual bit depth */
-inflate_huft * FAR *tl; /* literal/length tree result */
-inflate_huft * FAR *td; /* distance tree result */
-inflate_huft *hp;       /* space for trees */
-z_streamp z;            /* for messages */
+int inflate_trees_dynamic(
+    uInt nl,  /* number of literal/length codes */
+    uInt nd,  /* number of distance codes */
+    uIntf *c,  /* that many (total) code lengths */
+    uIntf *bl,  /* literal desired/actual bit depth */
+    uIntf *bd,  /* distance desired/actual bit depth */
+    inflate_huft * FAR *tl,  /* literal/length tree result */
+    inflate_huft * FAR *td,  /* distance tree result */
+    inflate_huft *hp,  /* space for trees */
+    z_streamp z)  /* for messages */
 {
   int r;
   uInt hn = 0;          /* hufts used in space */
@@ -423,12 +394,12 @@ local inflate_huft *fixed_td;
 #endif
 
 
-int inflate_trees_fixed(bl, bd, tl, td, z)
-uIntf *bl;               /* literal desired/actual bit depth */
-uIntf *bd;               /* distance desired/actual bit depth */
-inflate_huft * FAR *tl;  /* literal/length tree result */
-inflate_huft * FAR *td;  /* distance tree result */
-z_streamp z;             /* for memory allocation */
+int inflate_trees_fixed(
+    uIntf *bl,  /* literal desired/actual bit depth */
+    uIntf *bd,  /* distance desired/actual bit depth */
+    inflate_huft * FAR *tl,  /* literal/length tree result */
+    inflate_huft * FAR *td,  /* distance tree result */
+    z_streamp z)  /* for memory allocation */
 {
 #ifdef BUILDFIXED
   /* build fixed tables if not already */

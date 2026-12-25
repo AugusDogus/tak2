@@ -12,8 +12,7 @@
 #include "game/inline/placement_new.h"
 
 enum { kNoScript = 0xFFFF };         // load the script file, but start nothing
-
-__asm__(".set _._9Partition,Partition__Destroy");      // the name g++ gives Partition::~Partition
+enum { kReportMissingReplacements = 0 };    // off in the release; only the text of the message is left
 
 // Section `name` of a database; without a name any section of the type.
 static inline DatabaseTable* FindTable(int type, const char* name, DatabaseFile* database)
@@ -21,47 +20,34 @@ static inline DatabaseTable* FindTable(int type, const char* name, DatabaseFile*
     return (DatabaseTable*)dblFindSection(type, name, database, 0);
 }
 
+LoadContext gDataPath;
+
+Partition::~Partition() {
+    if (database) Database__UnloadFile(database, 0);
+    else if (buffer) MemFree(buffer);
+}
+
+// The lists of partitions do not own their nodes, which come from the pool.
+LoadContext::LoadContext() {
+    path = 0;
+    previousPath = 0;
+    previousPath2 = 0;
+    unk_00C = 0;
+    database = 0;
+    reading = 0;
+    loading = 0;
+    loaded.SetOwns(0);
+    wanted.SetOwns(0);
+    toRead.SetOwns(0);
+    toLoad.SetOwns(0);
+}
+
+LoadContext::~LoadContext() {
+    LoadContext__Clear(this);
+    callbacks.DeleteAll();
+}
+
 extern "C" {
-// Destructor.
-void Partition__Destroy(Partition* self, int flags) {
-    if (self->database) Database__UnloadFile(self->database, 0);
-    else if (self->buffer) MemFree(self->buffer);
-    if (flags & 1) operator delete(self);
-}
-
-// Constructor. The lists of partitions do not own their nodes, which come from the pool.
-LoadContext* LoadContext__Construct(LoadContext* self) {
-    PartitionList* loaded = new (&self->loaded) PartitionList;
-    PartitionList* wanted = new (&self->wanted) PartitionList;
-    PartitionList* toRead = new (&self->toRead) PartitionList;
-    PartitionList* toLoad = new (&self->toLoad) PartitionList;
-    new (&self->callbacks) PartitionCallbackList;
-    self->path = 0;
-    self->previousPath = 0;
-    self->previousPath2 = 0;
-    self->unk_00C = 0;
-    self->database = 0;
-    self->reading = 0;
-    self->loading = 0;
-    loaded->owns = 0;
-    wanted->owns = 0;
-    toRead->owns = 0;
-    toLoad->owns = 0;
-    return self;
-}
-
-// Destructor.
-void LoadContext__Destroy(LoadContext* self, unsigned flags) {
-    LoadContext__Clear(self);
-    self->callbacks.DeleteAll();
-    self->callbacks.~PartitionCallbackList();
-    self->toLoad.~PartitionList();
-    self->toRead.~PartitionList();
-    self->wanted.~PartitionList();
-    self->loaded.~PartitionList();
-    if (flags & 1) operator delete(self);
-}
-
 // Unloads all partitions and frees the pool and the paths.
 void LoadContext__Clear(LoadContext* self) {
     delete[] self->path;
@@ -191,8 +177,9 @@ ModelRef* Model__LoadFromDirectory(const char* directory, const char* name, cons
     DatabaseFile* database = dblLoad(path, 0, 0);
     if (!database) return 0;
     if (persistent) Database__SetPersistent(database, 1);
-    Database__ResolveRootObject(&gLoadedModelRef, database, 0);
-    return &gLoadedModelRef;
+    static ModelRef loaded;
+    Database__ResolveRootObject(&loaded, database, 0);
+    return &loaded;
 }
 
 // Unloads the file that an object came from.
@@ -275,6 +262,8 @@ ModelRef* LoadModelDBL(LoadContext* self, const char* name, const char* director
         if (model != 0) {
             ModelRef__Register(model, buf);
             CmdCon__PrintNotify(gConsole, " >>>>>>>> Overriding %s with file: %s\n", name, buf);
+        } else if (kReportMissingReplacements) {
+            CmdCon__PrintNotify(gConsole, ">>>>>>>>>>>>>Model not found in replace: %s<<<<<<<<<<<<<<<<<<<\n", buf);
         }
     }
     return model;

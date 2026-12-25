@@ -331,28 +331,6 @@ config.libs = [
             for name in game_sources(config.sn_sda["splits"])
         ],
     },
-    {
-        # zlib 1.1.4 ("1.1.4" at 0x8037B2C8), unmodified C sources with TAK2 blocks for
-        # what the game build dead-stripped or pooled (see src/zlib/zconf.h).
-        "lib": "zlib",
-        "mw_version": "ProDG/3.9.3",
-        "cflags": [*cflags_prodg, "-I include/libc"],
-        "progress_category": "game",
-        "objects": [
-            Object(Matching, "zlib/adler32.c"),
-            Object(Matching, "zlib/compress.c"),
-            Object(Matching, "zlib/deflate.c"),
-            Object(Matching, "zlib/infblock.c"),
-            Object(Matching, "zlib/infcodes.c"),
-            Object(Matching, "zlib/inffast.c"),
-            Object(Matching, "zlib/inflate.c"),
-            Object(Matching, "zlib/inftrees.c"),
-            Object(Matching, "zlib/infutil.c"),
-            Object(Matching, "zlib/trees.c"),
-            Object(Matching, "zlib/uncompr.c"),
-            Object(Matching, "zlib/zutil.c"),
-        ],
-    },
 ]
 
 # The other libraries are declared in one file each, which defines LIBS with the names below at hand.

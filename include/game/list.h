@@ -19,6 +19,7 @@ template <class T> struct List {
         count = 0;
     }
     ~List() { if (owns) DeleteAll(); }
+    void SetOwns(int own) { owns = own; }
 
     // Walks the list: Next(0) is the first node.
     T* Next(T* n) const

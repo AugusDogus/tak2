@@ -9,19 +9,14 @@
 #include "infcodes.h"
 #include "infutil.h"
 
-struct inflate_codes_state {int dummy;}; /* for buggy compilers */
 
 /* simplify the use of the inflate_huft type with some defines */
 #define exop word.what.Exop
 #define bits word.what.Bits
 
 /* Table for deflate from PKZIP's appnote.txt. */
-#ifdef TAK2 /* game: pooled with the other zlib data */
-extern const uInt border[19];
-#else
 local const uInt border[] = { /* Order of the bit length code lengths */
         16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15};
-#endif
 
 /*
    Notes beyond the 1.93a appnote.txt:
@@ -69,10 +64,10 @@ local const uInt border[] = { /* Order of the bit length code lengths */
  */
 
 
-void inflate_blocks_reset(s, z, c)
-inflate_blocks_statef *s;
-z_streamp z;
-uLongf *c;
+void inflate_blocks_reset(
+    inflate_blocks_statef *s,
+    z_streamp z,
+    uLongf *c)
 {
   if (c != Z_NULL)
     *c = s->check;
@@ -90,10 +85,10 @@ uLongf *c;
 }
 
 
-inflate_blocks_statef *inflate_blocks_new(z, c, w)
-z_streamp z;
-check_func c;
-uInt w;
+inflate_blocks_statef *inflate_blocks_new(
+    z_streamp z,
+    check_func c,
+    uInt w)
 {
   inflate_blocks_statef *s;
 
@@ -121,10 +116,10 @@ uInt w;
 }
 
 
-int inflate_blocks(s, z, r)
-inflate_blocks_statef *s;
-z_streamp z;
-int r;
+int inflate_blocks(
+    inflate_blocks_statef *s,
+    z_streamp z,
+    int r)
 {
   uInt t;               /* temporary storage */
   uLong b;              /* bit buffer */
@@ -373,9 +368,9 @@ int r;
 }
 
 
-int inflate_blocks_free(s, z)
-inflate_blocks_statef *s;
-z_streamp z;
+int inflate_blocks_free(
+    inflate_blocks_statef *s,
+    z_streamp z)
 {
   inflate_blocks_reset(s, z, Z_NULL);
   ZFREE(z, s->window);
@@ -386,26 +381,22 @@ z_streamp z;
 }
 
 
-#ifndef TAK2 /* dead-stripped in the game */
-void inflate_set_dictionary(s, d, n)
-inflate_blocks_statef *s;
-const Bytef *d;
-uInt  n;
+void inflate_set_dictionary(
+    inflate_blocks_statef *s,
+    const Bytef *d,
+    uInt n)
 {
   zmemcpy(s->window, d, n);
   s->read = s->write = s->window + n;
 }
-#endif
 
 
 /* Returns true if inflate is currently at the end of a block generated
  * by Z_SYNC_FLUSH or Z_FULL_FLUSH. 
  * IN assertion: s != Z_NULL
  */
-#ifndef TAK2 /* dead-stripped in the game */
-int inflate_blocks_sync_point(s)
-inflate_blocks_statef *s;
+int inflate_blocks_sync_point(
+    inflate_blocks_statef *s)
 {
   return s->mode == LENS;
 }
-#endif
