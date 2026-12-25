@@ -299,10 +299,9 @@ int StreamQueue::GetStreamError()
     return stream ? stream->GetError() : 0;
 }
 
-// DialogStreamQueue::Queue
-extern "C" void DialogStreamQueue__Queue(DialogStreamQueue* self, const char* name, int looped, float fadeIn, float reverb)
+void DialogStreamQueue::Queue(const char* name, int looped, float fadeIn, float reverb)
 {
-    StreamQueue__AddRequest(self, fadeIn, name, looped, reverb, 0, 0, 0, lbl_8040578C);
+    StreamQueue__AddRequest(this, fadeIn, name, looped, reverb, 0, 0, 0, lbl_8040578C);
 }
 
 // Queues speech with callbacks for its start and end.

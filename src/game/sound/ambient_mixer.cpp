@@ -1,34 +1,21 @@
 // AmbientMixer, which fades between the background sounds of the zones, and AmbientTrack, one such sound.
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/sound.h"
-
-extern "C" {
-extern char lbl_80382318[];             // vtables of FadeCurve, FadeInCurve and FadeOutCurve
-extern char lbl_803822C8[];
-extern char lbl_803822F0[];
-}
 
 static inline float Seconds(unsigned ms) { return (float)ms * 0.001f; }
 static inline int HasSound(AmbientTrack* track) { return AmbientTrack__IsEmpty(track) == 0; }
 
-// Constructor of a FadeInCurve or FadeOutCurve; the base class sets its own vtable and the scale.
-template <class Curve> static inline void InitCurve(Curve* curve, void* vtable)
-{
-    OFF(void*, curve, 8) = lbl_80382318;
-    curve->scale = 1.0f;
-    curve->start = 0.0f;
-    curve->length = 1.0f;
-    OFF(void*, curve, 8) = vtable;
-}
+inline FadeCurve::~FadeCurve() {}
+inline FadeInCurve::~FadeInCurve() {}
+inline FadeOutCurve::~FadeOutCurve() {}
 
 extern "C" {
 
 // Constructor.
 AmbientMixer* AmbientMixer__Construct(AmbientMixer* self)
 {
-    InitCurve(&self->fadeIn, lbl_803822C8);
-    InitCurve(&self->fadeOut, lbl_803822F0);
+    ConstructFade(&self->fadeIn, lbl_803822C8);
+    ConstructFade(&self->fadeOut, lbl_803822F0);
     self->player = 0;
     self->right = 0;
     self->left = 0;
@@ -39,14 +26,11 @@ AmbientMixer* AmbientMixer__Construct(AmbientMixer* self)
     return self;
 }
 
-// Destructor.
-void AmbientMixer__Destroy(AmbientMixer* self, int flags)
-{
-    AmbientMixer__StopVoices(self);
-    OFF(void*, &self->fadeOut, 8) = lbl_80382318;
-    OFF(void*, &self->fadeIn, 8) = lbl_80382318;
-    if (flags & 1) delete (char*)self;
 }
+
+AmbientMixer::~AmbientMixer() { AmbientMixer__StopVoices(this); }
+
+extern "C" {
 
 void AmbientMixer__SetPlayer(AmbientMixer* self, SfxPlayer* player) { self->player = player; }
 

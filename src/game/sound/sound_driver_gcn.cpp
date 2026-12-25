@@ -27,7 +27,7 @@ extern "C" int SoundDriver__ReverbFree(void* block)
 // Creates and starts the driver at 32 kHz; path is the directory of the sound files. 0 on failure.
 extern "C" SoundDriver* SoundDriver__Create(int arg, const char* path)
 {
-    SoundDriver* driver = SoundDriver__Construct((SoundDriverGcn*)operator new(sizeof(SoundDriverGcn)));
+    SoundDriver* driver = new SoundDriverGcn;
     if (driver == 0) return 0;
     strcpy(driver->path, path);
     if (!driver->Initialize(arg)) {

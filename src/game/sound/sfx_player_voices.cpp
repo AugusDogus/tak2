@@ -9,12 +9,12 @@ static inline Voice* NextVoice(SfxPlayer* player, Voice* voice)
 }
 
 // Makes a voice for a sound of the loaded banks, 0 if there is none. It is silent until SfxPlayer__StartVoice.
-extern "C" VoiceHandle* SfxPlayer__CreateVoiceForSound(SfxPlayer* self, const char* name)
+VoiceHandle* SfxPlayer::CreateVoiceForSound(const char* name)
 {
     GP(SoundBank) bank = 0;
-    SoundDef* def = self->driver->FindSound(name, &bank);
+    SoundDef* def = driver->FindSound(name, &bank);
     if (!def) return 0;
-    Voice* voice = SoundGroup__CreateVoice(self->group, self, def);
+    Voice* voice = SoundGroup__CreateVoice(group, this, def);
     if (!voice) return 0;
     return Voice__GetHandle(voice);
 }

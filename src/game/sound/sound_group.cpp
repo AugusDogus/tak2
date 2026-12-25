@@ -15,12 +15,12 @@ extern const char soundGroup3DVtable[] asm("_vt.12SoundGroup3D");
 static inline Voice* ConstructVoice(Voice2D* voice, SfxPlayer* player, SoundDef* def)
 {
     if (!voice) return 0;
-    return Voice2D__Construct(voice, player, def);
+    return new (voice) Voice2D(player, def);
 }
 static inline Voice* ConstructVoice(Voice3D* voice, SfxPlayer* player, SoundDef* def)
 {
     if (!voice) return 0;
-    return Voice3D__Construct(voice, player, def);
+    return new (voice) Voice3D(player, def);
 }
 
 // Constructor of SoundGroupAlias.
@@ -72,7 +72,7 @@ extern "C" Voice* SoundGroup__CreateVoice(SoundGroup* self, SfxPlayer* player, S
 {
     Voice* voice = self->NewVoice(player, def);
     if (!voice) return 0;
-    VoiceHandle* handle = VoiceHandle__Construct(VoiceHandle__Alloc(sizeof(VoiceHandle)), voice);
+    VoiceHandle* handle = new VoiceHandle(voice);
     SfxPlayer__GetName(player);   // the name of the player, not used
     if (!handle) {
         SoundGroup__ReleaseVoice(self, voice);

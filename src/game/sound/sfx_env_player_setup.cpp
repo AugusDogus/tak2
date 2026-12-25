@@ -18,7 +18,7 @@ SfxEnvPlayer* SfxEnvPlayer__Construct(SfxEnvPlayer* self, const char* name, Soun
 {
     Sfx3DPlayer__Construct(self, name, driver, group);
     OFF(void*, self, 0x3C) = lbl_80382290;
-    AmbientMixer__Construct(&self->mixer);
+    new (&self->mixer) AmbientMixer;
     new (&self->points) List<EnvSoundPoint>;
     self->zones = 0;
     self->foundZones = 0;
@@ -76,9 +76,8 @@ EnvSoundEmitter* SfxEnvPlayer__AddEmitter(SfxEnvPlayer* self, EnvSoundDef* def)
     float range;
     if (!(__builtin_fabsf(def->range) < 0.0000001f)) range = RangeOf(def);
     else range = self->params.range;
-    EnvSoundEmitter* emitter = (EnvSoundEmitter*)operator new(sizeof(EnvSoundEmitter));
-    emitter = EnvSoundEmitter__Construct(emitter, self->nextEmitterId++, def->name, &def->pos, range, def->volume, def->pitch,
-                          def->panReductionOffset, def->innerRadiusOffset, def->minDelay, def->maxDelay);
+    EnvSoundEmitter* emitter = new EnvSoundEmitter(self->nextEmitterId++, def->name, &def->pos, range, def->volume, def->pitch,
+                                                   def->panReductionOffset, def->innerRadiusOffset, def->minDelay, def->maxDelay);
     SpatialGrid__AddZone(self->emitters, static_cast<ZoneSphere*>(emitter));
     return emitter;
 }

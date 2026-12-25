@@ -1,6 +1,5 @@
 // The sound manager ("Audio"): music and dialog queues, volumes, banks, sound groups with their aliases, and players.
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/sound.h"
 #include "math/geom.h"
 
@@ -8,42 +7,13 @@ inline void* operator new(unsigned, void* p) { return p; }
 // Retail inlines this destructor in the one of the manager.
 inline DialogStreamQueue::~DialogStreamQueue() {}
 
-// Aliases are tested for null before they are deleted, which plain delete leaves out for a class without destructor.
-template <> inline void RingRef<SoundGroupAlias>::Clear() {
-    if (owns) {
-        unsigned n = r->count;
-        for (unsigned i = 0; i < n; i++) {
-            SoundGroupAlias* alias = r->Get(i);
-            if (alias) delete alias;
-        }
-    }
-    r->Clear();
-}
-template <> inline int RingRef<SoundGroupAlias>::Delete(int i) {
-    if (owns) {
-        GP(SoundGroupAlias)* p = Slot(i);
-        if (p) {
-            SoundGroupAlias* alias = *p;
-            if (alias) delete alias;
-        }
-    }
-    return r->RemoveAt(i);
-}
-
 // The word has no known meaning; the manager sets it in its pools.
 template <class T> static inline void SetPoolWord(NodePool<T>* pool, int value) { pool->unk_0C = value; }
 
 extern "C" {
-extern const char lbl_803821D0[];    // vtable of DialogStreamQueue
-
-static inline void ConstructDialogQueue(DialogStreamQueue* queue) {
-    StreamQueue__Construct(queue);
-    OFF(const char*, queue, 0xB0) = lbl_803821D0;
-}
-
 CSoundMgr* CSoundMgr__ctor(CSoundMgr* self) {
-    MusicStreamQueue__Construct(&self->music);
-    ConstructDialogQueue(&self->dialog);
+    new (&self->music) MusicStreamQueue;
+    new (&self->dialog) DialogStreamQueue;
     new (&self->groups) RingRef<SoundGroup>(8, 4);
     new (&self->aliases) RingRef<SoundGroupAlias>(8, 4);
     new (&self->pool2D) NodePool<SoundGroup2D>(4, 8);
@@ -202,7 +172,7 @@ int Audio__CreateSoundGroup2D(CSoundMgr* self, const char* name, int maxChannels
     if (Audio__FindSoundGroup(self, name)) return 1;
     SoundGroup2D* node = self->pool2D.Alloc();
     if (!node) return 0;
-    SoundGroup* group = SoundGroup2D__Construct(node, name, self->driver, maxChannels, VoiceReclaim__Get(reclaim));
+    SoundGroup* group = new (node) SoundGroup2D(name, self->driver, maxChannels, VoiceReclaim__Get(reclaim));
     self->groups.Add(group);
     DebugPrintf("2D Group %s created using %d channels. %d of %d channels used. %s\n", name, maxChannels, Audio__GetAllocatedChannels(self),
                 Audio__GetMaxChannels(self),
@@ -215,7 +185,7 @@ int Audio__CreateSoundGroup3D(CSoundMgr* self, const char* name, int maxChannels
     if (Audio__FindSoundGroup(self, name)) return 1;
     SoundGroup3D* node = self->pool3D.Alloc();
     if (!node) return 0;
-    SoundGroup* group = SoundGroup3D__Construct(node, name, self->driver, maxChannels, VoiceReclaim__Get(reclaim));
+    SoundGroup* group = new (node) SoundGroup3D(name, self->driver, maxChannels, VoiceReclaim__Get(reclaim));
     self->groups.Add(group);
     DebugPrintf("3D Group %s created using %d channels. %d of %d channels used. %s\n", name, maxChannels, Audio__GetAllocatedChannels(self),
                 Audio__GetMaxChannels(self),
@@ -229,7 +199,7 @@ int Audio__CreateSoundGroupAlias(CSoundMgr* self, const char* name, const char* 
     SoundGroup* group = Audio__FindSoundGroup(self, groupName);
     SoundGroupAlias* node;
     if (!group || !(node = self->aliasPool.Alloc())) return 0;
-    SoundGroupAlias* alias = SoundGroupAlias__Construct(node, name, group);
+    SoundGroupAlias* alias = new (node) SoundGroupAlias(name, group);
     self->aliases.Add(alias);
     return 1;
 }
@@ -272,7 +242,7 @@ Sfx2DPlayer* Audio__CreateSfx2DPlayer(CSoundMgr* self, const char* name, const c
     if (!self->driver) return 0;
     SoundGroup* group = Audio__FindSoundGroup(self, groupName);
     if (!group) return 0;
-    Sfx2DPlayer* player = Sfx2DPlayer__Construct((Sfx2DPlayer*)operator new(sizeof(Sfx2DPlayer)), name, self->driver, group);
+    Sfx2DPlayer* player = new Sfx2DPlayer(name, self->driver, group);
     if (!player) return 0;
     self->players.AddTail(player);
     return player;
@@ -283,7 +253,7 @@ Sfx3DPlayer* Audio__CreateSfx3DPlayer(CSoundMgr* self, const char* name, const c
     if (!self->driver) return 0;
     SoundGroup* group = Audio__FindSoundGroup(self, groupName);
     if (!group) return 0;
-    Sfx3DPlayer* player = Sfx3DPlayer__Construct((Sfx3DPlayer*)operator new(sizeof(Sfx3DPlayer)), name, self->driver, group);
+    Sfx3DPlayer* player = new Sfx3DPlayer(name, self->driver, group);
     if (!player) return 0;
     self->players.AddTail(player);
     return player;
@@ -294,7 +264,7 @@ ActorSfxPlayer* Audio__CreateActorSfxPlayer(CSoundMgr* self, const char* name, c
     if (!self->driver) return 0;
     SoundGroup* group = Audio__FindSoundGroup(self, groupName);
     if (!group) return 0;
-    ActorSfxPlayer* player = ActorSfxPlayer__Construct((ActorSfxPlayer*)operator new(sizeof(ActorSfxPlayer)), name, self->driver, group);
+    ActorSfxPlayer* player = new ActorSfxPlayer(name, self->driver, group);
     if (!player) return 0;
     self->players.AddTail(player);
     return player;
@@ -304,7 +274,7 @@ SfxEnvPlayer* Audio__CreateSfxEnvPlayer(CSoundMgr* self, const char* name, const
     if (!self->driver) return 0;
     SoundGroup* group = Audio__FindSoundGroup(self, groupName);
     if (!group) return 0;
-    SfxEnvPlayer* player = SfxEnvPlayer__Construct((SfxEnvPlayer*)operator new(sizeof(SfxEnvPlayer)), name, self->driver, group);
+    SfxEnvPlayer* player = new SfxEnvPlayer(name, self->driver, group);
     if (!player) return 0;
     self->players.AddTail(player);
     return player;

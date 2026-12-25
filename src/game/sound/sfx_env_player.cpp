@@ -81,16 +81,15 @@ extern "C" EnvZone* SfxEnvPlayer__CreateZone(SfxEnvPlayer* self, EnvZoneDef* def
         self->zones = (ZoneGrid*)SpatialGrid__ctor(mem, &rect, 8.0f, 32);
         if (self->zones == 0) return 0;
     }
-    AmbientTrack ambient;
     int environment = EaxEnvironment__FromName(def->environment);
     float gain = def->reverbGain;
-    AmbientTrack__InitFromDef(&ambient, def);
+    AmbientTrack ambient(def);
     ZoneShape box;
     box.SetBounds(Extent(-def->halfSize, def->halfSize));
     Vec3f unused0, unused1, unused2, unused3, unused4;  // the stack frame needs them
     box.ownRot.Assign(def->rot);
     box.SetPos(def->pos);
-    EnvZone* zone = EnvZone__Construct((EnvZone*)operator new(sizeof(EnvZone)), self->nextZoneId++, &box, environment, gain, &ambient, def->falloff);
+    EnvZone* zone = new EnvZone(self->nextZoneId++, &box, environment, gain, &ambient, def->falloff);
     if (!zone) return 0;
     SpatialGrid__AddZone(self->zones, zone);
     return zone;

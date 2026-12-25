@@ -151,7 +151,7 @@ void Sound__ConstructOrDestroyStatics(int construct, unsigned priority)
     if (priority == 0xFFFF) {
         if (construct) {
             new (&lbl_803D4A40) List<UnusedNode>;
-            CollisionSoundOcclusion__ctor(&lbl_803D4A50);
+            new (&lbl_803D4A50) CollisionSoundOcclusion;
             gTime.maxDelta = 100;
             SetSmoothing(gTime, 0.95f, 1.0f);
             Clock__Reset(&gTime);

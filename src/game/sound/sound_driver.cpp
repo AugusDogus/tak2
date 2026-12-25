@@ -12,9 +12,6 @@ enum { kChunkSoundBank = 0x302 };       // chunk type of a sound bank in a datab
 extern "C" {
 extern void* lbl_803828B0[];      // vtable of SoundDriver
 extern void* lbl_80382250[];      // vtable of StreamQueue
-extern void* lbl_80382318[];      // vtable of FadeCurve
-extern void* lbl_803822C8[];      // vtable of FadeInCurve
-extern void* lbl_803822F0[];      // vtable of FadeOutCurve
 }
 
 // Constructor.
@@ -170,7 +167,7 @@ float SoundDriver::ListenerDistanceSq(Vec3f* pos)
 
 SoundListener* SoundDriver::CreateListener(Mtx44* view)
 {
-    return SoundListener__Construct(operator new(sizeof(SoundListener)), view);
+    return new SoundListener(view);
 }
 
 void SoundDriver::ReleaseLevelScope(SoundListener* listener) { delete listener; }
@@ -228,7 +225,7 @@ extern "C" int EaxEnvironment__FromName(const char* name)
 
 SoundBank* SoundDriver::CreateBank()
 {
-    return SoundBank__Construct(operator new(sizeof(SoundBank)), this);
+    return new SoundBank(this);
 }
 
 // Deletes unloaded banks from the end of the list up to the first one that is still in use: the samples are a stack.
@@ -261,30 +258,12 @@ SoundDef* SoundDriver::FindSound(const char* name, GP(SoundBank)* bank)
     return 0;
 }
 
-// Constructors of the two fade curves of a queue.
-static inline void ConstructFadeIn(FadeInCurve* curve)
-{
-    OFF(void**, curve, 8) = lbl_80382318;
-    curve->scale = 1.0f;
-    curve->start = 0.0f;
-    curve->length = 1.0f;
-    OFF(void**, curve, 8) = lbl_803822C8;
-}
-static inline void ConstructFadeOut(FadeOutCurve* curve)
-{
-    OFF(void**, curve, 8) = lbl_80382318;
-    curve->scale = 1.0f;
-    curve->start = 0.0f;
-    curve->length = 1.0f;
-    OFF(void**, curve, 8) = lbl_803822F0;
-}
-
 // Constructor of StreamQueue.
 extern "C" StreamQueue* StreamQueue__Construct(StreamQueue* self)
 {
     OFF(void**, self, 0xB0) = lbl_80382250;
-    ConstructFadeIn(&self->fadeIn);
-    ConstructFadeOut(&self->fadeOut);
+    ConstructFade(&self->fadeIn, lbl_803822C8);
+    ConstructFade(&self->fadeOut, lbl_803822F0);
     new (&self->requests) List<StreamRequest>;
     self->driver = 0;
     self->hasPath = 0;

@@ -5,6 +5,7 @@
 #include "game/collision.h"
 #include "game/check.h"
 #include "game/list.h"
+#include "game/offset.h"
 #include "game/pool.h"
 #include "game/ring.h"
 #include "math/vec.h"
@@ -22,6 +23,7 @@ class SoundDriverGcn;
 class SoundGroup;
 class SoundOcclusion;
 class Voice;
+struct EnvZoneDef;
 struct RayMeshPair;
 struct SoundChannel;
 struct SoundSample;
@@ -166,6 +168,22 @@ public:
     void Go(float now) { SetStart(now); }
 };
 SIZE_CHECK(FadeOutCurve, 0x14);
+
+extern "C" {
+extern const char fadeCurveVtable[] asm("_vt.9FadeCurve");
+extern const char lbl_803822C8[];       // vtable of FadeInCurve
+extern const char lbl_803822F0[];       // vtable of FadeOutCurve
+}
+
+// Constructor of a FadeInCurve or FadeOutCurve that takes one second. Constructors of the classes give the stores in another order.
+template <class Curve> inline void ConstructFade(Curve* curve, const char* vtable)
+{
+    OFF(const char*, curve, 8) = fadeCurveVtable;
+    curve->scale = 1.0f;
+    curve->start = 0.0f;
+    curve->length = 1.0f;
+    OFF(const char*, curve, 8) = vtable;
+}
 
 // sin(rate * t), vtable 0x80381FC8, never created. Descriptive name.
 class SineCurve : public FadeCurve {
@@ -317,6 +335,7 @@ public:
     AxVoiceAdpcmLoop adpcmLoop; // 0x48
     // vtable pointer at 0x50
 
+    SoundSampleData(SoundDriverRef* ref, const DspAdpcmHeader* header, U32 aram, const SampleFormat* format) asm("SoundSampleData__Construct");
     virtual ~SoundSampleData();             // slot 0, 0x80262D78
 };
 SIZE_CHECK(SoundSampleData, 0x54);
@@ -358,6 +377,8 @@ OFFSET_CHECK(SoundChannel, node, 0x1C);
 struct SoundSample : public SoundSampleData {
     List<SoundChannel> channels;       // 0x54
 
+    SoundSample(SoundDriverRef* ref, const DspAdpcmHeader* header, U32 aram, const SampleFormat* format)
+        : SoundSampleData(ref, header, aram, format) {}
     virtual ~SoundSample();                 // slot 0, 0x8026B55C
 };
 SIZE_CHECK(SoundSample, 0x64);
@@ -430,6 +451,7 @@ public:
     GP(SoundBankData) data;
     // vtable pointer at 0x0C
 
+    SoundBank(SoundDriver* driver) asm("SoundBank__Construct");
     virtual int LoadTables(void* tables, int size);     // slot 0, 0x8025E670
     virtual int LoadFromImage(SoundBankFile* file);     // slot 1, 0x8025E894
     virtual ~SoundBank();                               // slot 2, 0x8025E378
@@ -441,6 +463,7 @@ class SoundBankGcn : public SoundBank {
 public:
     S32 aramMark;               // 0x10
 
+    SoundBankGcn(SoundDriverGcn* driver) asm("SoundBankGcn__Construct_80263E80");
     virtual ~SoundBankGcn();                            // slot 2, 0x80263EC8
 };
 SIZE_CHECK(SoundBankGcn, 0x14);
@@ -483,6 +506,7 @@ public:
     S32 error;
     U8 volume;                  // 0x54
 
+    DvdStream(const char* path, int looped) asm("DvdStream__Construct_802630E8");
     virtual ~DvdStream();                               // slot 0, 0x80262DB4
     virtual int Play();                                 // slot 1, 0x80262E74
     virtual int Stop(int a);                            // slot 2, 0x80262EF0
@@ -536,6 +560,7 @@ public:
     S32 error;
     S32 readsPending;           // 0x1D8, before it resumes after a disc error
 
+    AxStream(const char* name, const char* path, int looped) asm("AxStream__Construct_80263604");
     virtual ~AxStream();                                // slot 0, 0x802632D0
     virtual int Play();                                 // slot 1, 0x802633CC
     virtual int Stop(int a);                            // slot 2, 0x80263438
@@ -594,6 +619,7 @@ public:
     List<StreamRequest> requests;      // 0xA0
     // vtable pointer at 0xB0
 
+    StreamQueue() asm("StreamQueue__Construct");
     virtual ~StreamQueue();                             // slot 0, 0x80260044
     virtual int Initialize(SoundDriver* d);             // slot 1, 0x80260120
     virtual void Shutdown();                            // slot 2, 0x8026012C
@@ -649,6 +675,7 @@ class MusicStreamQueue : public StreamQueue {
 public:
     Array<MusicTrack> tracks;   // 0xB4
 
+    MusicStreamQueue() asm("MusicStreamQueue__Construct");
     virtual ~MusicStreamQueue();                        // slot 0, 0x8025DB50
     virtual int Initialize(SoundDriver* d);             // slot 1, 0x8025DBA8
     virtual void Shutdown();                            // slot 2, 0x8025DBEC
@@ -660,6 +687,7 @@ OFFSET_CHECK(MusicStreamQueue, tracks, 0xB4);
 // Queue of streams of kind lbl_8040578C (AX), vtable 0x803821D0. Descriptive name.
 class DialogStreamQueue : public StreamQueue {
 public:
+    DialogStreamQueue() {}
     virtual ~DialogStreamQueue();                       // slot 0, 0x8026B7E0
     virtual void Queue(const char* name, int looped, float fadeIn, float reverb);       // slot 3, 0x80261150
 };
@@ -678,6 +706,7 @@ public:
     F32 speed;
     // vtable pointer at 0x24
 
+    SoundListener(Mtx44* view) asm("SoundListener__Construct");
     virtual void Update();                              // slot 0, 0x8025DFCC
     virtual ~SoundListener();                           // slot 1, 0x8026B4CC
 };
@@ -694,6 +723,7 @@ public:
     char path[0x40];            // 0x20
     // vtable pointer at 0x60
 
+    SoundDriver() asm("SoundDriver__ConstructBase");
     virtual ~SoundDriver();                             // slot 0, 0x8025EEB8
     virtual int Initialize(int a) = 0;                  // slot 1
     virtual int Shutdown();                             // slot 2, 0x8025F050
@@ -763,6 +793,7 @@ public:
     List<AxVoiceNode> usedNodes;       // 0x4EC
     List<AxVoiceNode> freeNodes;       // 0x4FC
 
+    SoundDriverGcn() asm("SoundDriver__Construct");
     virtual ~SoundDriverGcn();                          // slot 0, 0x80261388
     virtual int Initialize(int a);                      // slot 1, 0x8026157C
     virtual int Shutdown();                             // slot 2, 0x80261728
@@ -798,7 +829,9 @@ OFFSET_CHECK(SoundDriverGcn, channels, 0x4DC);
 struct VoiceHandle {
     GP(Voice) voice;            // 0 when the voice is gone
 
+    VoiceHandle(Voice* voice) asm("VoiceHandle__Construct");
     ~VoiceHandle();                         // 0x8026A5CC
+    void* operator new(unsigned size) asm("VoiceHandle__Alloc");    // from lbl_804057A8
     void operator delete(void* p);          // 0x8026A9B0, back to lbl_804057A8
 };
 SIZE_CHECK(VoiceHandle, 0x4);
@@ -829,6 +862,7 @@ public:
     GP(Voice) next;             // 0x50
     // vtable pointer at 0x54
 
+    Voice(SfxPlayer* player, SoundDef* def) asm("Voice__Construct");
     virtual ~Voice();                                   // slot 0, 0x80268434
     virtual int GetKind() = 0;                          // slot 1, SoundKind
     virtual int Start();                                // slot 2, 0x80268614, 0: out of range
@@ -852,6 +886,7 @@ class Voice2D : public Voice {
 public:
     F32 pan;                    // 0x58
 
+    Voice2D(SfxPlayer* player, SoundDef* def) asm("Voice2D__Construct");
     virtual ~Voice2D();                                 // slot 0, 0x80267670
     virtual int GetKind();                              // slot 1, 0x802676A0
     virtual void ApplyAll();                            // slot 11, 0x8026772C
@@ -877,6 +912,7 @@ public:
     F32 occlusionPitch;         // scales dopplerPitch
     U32 nextOcclusionTest;      // 0xB0
 
+    Voice3D(SfxPlayer* player, SoundDef* def) asm("Voice3D__Construct");
     virtual ~Voice3D();                                 // slot 0, 0x80267850
     virtual int GetKind();                              // slot 1, 0x80267880
     virtual int Start();                                // slot 2, 0x80267AA4
@@ -934,6 +970,7 @@ public:
     S32 reclaimCount;           // times that no channel was free
     // vtable pointer at 0x64
 
+    SoundGroup(const char* name, SoundDriver* driver, int maxChannels, VoiceReclaim* reclaim) asm("SoundGroup__Construct");
     virtual int GetKind() = 0;                          // slot 0, SoundKind
     virtual Voice* NewVoice(SfxPlayer* player, SoundDef* def) = 0;                  // slot 1
     virtual void FreeVoice(Voice* voice) = 0;           // slot 2
@@ -947,6 +984,7 @@ class SoundGroup2D : public SoundGroup {
 public:
     NodePool<Voice2D> pool;    // 0x68
 
+    SoundGroup2D(const char* name, SoundDriver* driver, int maxChannels, VoiceReclaim* reclaim) asm("SoundGroup2D__Construct");
     virtual int GetKind();                              // slot 0, 0x8026986C
     virtual Voice* NewVoice(SfxPlayer* player, SoundDef* def);                      // slot 1, 0x80269874
     virtual void FreeVoice(Voice* voice);               // slot 2, 0x80269C18
@@ -959,6 +997,7 @@ class SoundGroup3D : public SoundGroup {
 public:
     NodePool<Voice3D> pool;    // 0x68
 
+    SoundGroup3D(const char* name, SoundDriver* driver, int maxChannels, VoiceReclaim* reclaim) asm("SoundGroup3D__Construct");
     virtual int GetKind();                              // slot 0, 0x80269F30
     virtual Voice* NewVoice(SfxPlayer* player, SoundDef* def);                      // slot 1, 0x80269F38
     virtual void FreeVoice(Voice* voice);               // slot 2, 0x8026A2DC
@@ -970,6 +1009,9 @@ SIZE_CHECK(SoundGroup3D, 0x78);
 struct SoundGroupAlias {
     char name[0x40];
     GP(SoundGroup) group;
+
+    SoundGroupAlias(const char* name, SoundGroup* group) asm("SoundGroupAlias__Construct");
+    ~SoundGroupAlias() {}
 };
 SIZE_CHECK(SoundGroupAlias, 0x44);
 
@@ -989,6 +1031,7 @@ public:
     GP(SfxPlayer) next;         // 0x38
     // vtable pointer at 0x3C
 
+    SfxPlayer(const char* name, SoundDriver* driver, SoundGroup* group) asm("SfxPlayer__ConstructBase");
     virtual int GetKind() = 0;                          // slot 0, SoundKind
     virtual VoiceHandle* CreateVoiceForSound(const char* name);                     // slot 1, 0x80264854
     virtual int Activate();                             // slot 2, 0x80264B68, no new voices: ends with the last one
@@ -1002,6 +1045,7 @@ OFFSET_CHECK(SfxPlayer, prev, 0x34);
 // vtable 0x80382538. Name from the function names, not original.
 class Sfx2DPlayer : public SfxPlayer {
 public:
+    Sfx2DPlayer(const char* name, SoundDriver* driver, SoundGroup* group) asm("Sfx2DPlayer__Construct");
     virtual int GetKind();                              // slot 0, 0x8026B668
     virtual ~Sfx2DPlayer();                             // slot 4, 0x80263FAC
 };
@@ -1020,6 +1064,8 @@ struct Sound3DParams {
     GP(SoundOcclusion) occlusion;           // 0x20
     S32 loopOcclusionDelay;     // ms between the tests of a looped voice
     S32 occlusionDelay;         // 0x28, the same for other voices, 0: test once
+
+    Sound3DParams() asm("Sound3DParams__SetDefaults");
 };
 SIZE_CHECK(Sound3DParams, 0x2C);
 
@@ -1034,6 +1080,7 @@ public:
     GP(const Vec3f) framePosSource; // 0xA4
     GP(const Vec3f) frameVelSource; // 0xA8
 
+    Sfx3DPlayer(const char* name, SoundDriver* driver, SoundGroup* group) asm("Sfx3DPlayer__Construct");
     virtual int GetKind();                              // slot 0, 0x8026B670
     virtual int Activate();                             // slot 2, 0x80264324
     virtual void Update();                              // slot 3, 0x80264304
@@ -1046,6 +1093,7 @@ OFFSET_CHECK(Sfx3DPlayer, framePosSource, 0xA4);
 // Player that has at most one voice per sound name, vtable 0x80382458. Name from the function names, not original.
 class ActorSfxPlayer : public Sfx3DPlayer {
 public:
+    ActorSfxPlayer(const char* name, SoundDriver* driver, SoundGroup* group) asm("ActorSfxPlayer__Construct");
     virtual VoiceHandle* CreateVoiceForSound(const char* name);                     // slot 1, 0x80264548
     virtual ~ActorSfxPlayer();                          // slot 4, 0x802644B0
 };
@@ -1064,6 +1112,7 @@ public:
     SurfaceOcclusion surfaces[256];
     // vtable pointer at 0x800
 
+    SoundOcclusion() asm("SoundOcclusion__Construct");
     virtual ~SoundOcclusion();                          // slot 0, 0x8026B05C
     virtual int Begin(const Vec3f* from, const Vec3f* to) = 0;                      // slot 1
     virtual int Next(Vec3f* pos, unsigned char* surface) = 0;                       // slot 2
@@ -1077,6 +1126,7 @@ public:
     GP(RayMeshPair) pair;       // 0x804, the test of the ray against the level, with the surfaces it hits
     S32 cursor;                 // next hit
 
+    CollisionSoundOcclusion() asm("CollisionSoundOcclusion__ctor");
     virtual ~CollisionSoundOcclusion();                 // slot 0, 0x801C1024
     virtual int Begin(const Vec3f* from, const Vec3f* to);                          // slot 1, 0x801C1054
     virtual int Next(Vec3f* pos, unsigned char* surface);                           // slot 2, 0x801C1298
@@ -1095,6 +1145,8 @@ struct AmbientTrack {
     S32 minDelay, maxDelay;     // 0x28, ms between plays, both 0: looped
     F32 fadeIn;                 // 0x30, seconds
     F32 fadeOut;
+
+    AmbientTrack(const EnvZoneDef* def) asm("AmbientTrack__InitFromDef");
 };
 SIZE_CHECK(AmbientTrack, 0x38);
 
@@ -1111,6 +1163,7 @@ public:
     AmbientTrack pending;       // 0x70
     U32 nextTrigger;            // 0xA8, ms, 0 for a looped track
 
+    AmbientMixer() asm("AmbientMixer__Construct");
     ~AmbientMixer();                        // 0x80264D64
 };
 SIZE_CHECK(AmbientMixer, 0xAC);
@@ -1146,6 +1199,7 @@ public:
     F32 falloffScale;           // 1 / width of the falloff
     AmbientTrack ambient;       // 0x78
 
+    EnvZone(int id, const ObbShape* box, int environment, float reverbGain, const AmbientTrack* ambient, float falloff) asm("EnvZone__Construct");
     virtual ~EnvZone();                                 // slot 0, 0x8026B678
     virtual int IsActive();                             // slot 4, 0x8026B6AC
 };
@@ -1175,6 +1229,7 @@ public:
     S32 enabled;
     // vtable pointer at 0x28
 
+    EnvSoundSource(const char* name) asm("EnvSoundSource__Construct");
     virtual ~EnvSoundSource();                          // slot 0, 0x80265AF8
     virtual int EnvSoundSource_v01() = 0;               // slot 1
     virtual void StopVoice();                           // slot 2, 0x80265B44
@@ -1193,6 +1248,8 @@ public:
     S32 minDelay, maxDelay;     // ms between plays, both 0: looped
     U32 nextPlay;               // 0x5C, ms
 
+    EnvSoundEmitter(int id, const char* name, const Vec3f* pos, float range, float volume, float pitch, float panReductionOffset,
+                    float innerRadiusOffset, int minDelay, int maxDelay) asm("EnvSoundEmitter__Construct");
     virtual ~EnvSoundEmitter();                         // slot 0, 0x8026B6E8
     virtual int EnvSoundSource_v01();                   // slot 1, 0x8026B724
     virtual int IsActive();                             // zone slot 4, 0x8026B72C
@@ -1251,6 +1308,7 @@ public:
     GP(EnvSoundPoint) prev;     // 0x60
     GP(EnvSoundPoint) next;
 
+    EnvSoundPoint(const char* name);        // not in the game
     virtual ~EnvSoundPoint();                           // slot 0, 0x80265F3C
     virtual int EnvSoundSource_v01();                   // slot 1, 0x8026B734
 };
@@ -1297,6 +1355,7 @@ public:
     U32 nextUpdate;             // 0x204, ms
     S32 paused;                 // 0x208
 
+    SfxEnvPlayer(const char* name, SoundDriver* driver, SoundGroup* group) asm("SfxEnvPlayer__Construct");
     virtual void Update();                              // slot 3, 0x802666E0
     virtual ~SfxEnvPlayer();                            // slot 4, 0x80266210
 };
@@ -1325,6 +1384,7 @@ public:
     List<SfxPlayer> players;           // 0x1C8
     char path[0x40];            // 0x1D8, copied to SoundDriver::path
 
+    CSoundMgr() asm("CSoundMgr__ctor");
     ~CSoundMgr();                           // 0x8025B014
 };
 SIZE_CHECK(CSoundMgr, 0x218);
@@ -1348,6 +1408,7 @@ public:
     F32 savedVolume;            // of the dialog queue
     // vtable pointer at 0x18
 
+    AvatarVoice(CActor* actor) asm("AvatarVoice__Construct");
     virtual ~AvatarVoice();                                             // slot 0, 0x801C9E40
     virtual int IsBusy(int priority, int stream);                       // slot 1, 0x801CA1B8, 1: it may speak
     virtual int Cancel(int priority);                                   // slot 2, 0x801CA248

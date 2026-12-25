@@ -1,8 +1,7 @@
 // SoundBank, a loaded bank file: its tables, the search for a sound by name, the random ranges of a sound.
 #include "game/functions.h"
+#include "game/offset.h"
 #include "game/sound.h"
-
-inline void* operator new(unsigned, void* p) { return p; }
 
 enum {
     kSoundBankMagic = 0x534D4F44,       // 'SMOD'
@@ -10,6 +9,8 @@ enum {
 };
 
 extern "C" {
+extern const char soundBankVtable[] asm("_vt.9SoundBank");
+
 extern const S32 lbl_804070AC;          // 0x10000
 extern const S32 lbl_804070B0;          // 0x20000
 extern const S32 lbl_804070B4;          // 0x10000000
@@ -27,9 +28,9 @@ extern "C" void SoundDriver__InitSampleFormat(SampleFormat* format, DspAdpcmHead
 }
 
 // Constructor.
-extern "C" SoundBank* SoundBank__Construct(void* mem, SoundDriver* driver)
+extern "C" SoundBank* SoundBank__Construct(SoundBank* self, SoundDriver* driver)
 {
-    SoundBank* self = new (mem) SoundBank;
+    OFF(const char*, self, 0xC) = soundBankVtable;
     self->driver = driver;
     self->unloaded = 0;
     self->data = 0;

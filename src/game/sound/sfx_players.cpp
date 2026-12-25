@@ -11,6 +11,8 @@ extern char lbl_80382538[];     // vtable of Sfx2DPlayer
 extern char lbl_803825E0[];     // vtable of SfxPlayer
 }
 
+inline void* operator new(unsigned, void* at) { return at; }
+
 static inline Voice* FirstVoice(SfxPlayer* player) { return SoundGroup__FirstVoiceForPlayer(player->group, player); }
 static inline Voice* NextVoice(SfxPlayer* player, Voice* voice)
 {
@@ -84,7 +86,7 @@ extern "C" Sfx3DPlayer* Sfx3DPlayer__Construct(Sfx3DPlayer* self, const char* na
 {
     SfxPlayer__ConstructBase(self, name, driver, group);
     OFF(void*, self, 0x3C) = lbl_80382490;
-    Sound3DParams__SetDefaults(&self->params);
+    new (&self->params) Sound3DParams;
     Sfx3DPlayer__ClearFrame(self);
     Sfx3DPlayer__SetFrameVelocity(self, 0);
     return self;

@@ -6,7 +6,6 @@
 enum { kSoundModeMono = 0, kSoundModeStereo = 1 };          // of OSSetSoundMode and MIXSetSoundMode
 
 extern "C" {
-extern char lbl_80382710[];                                 // vtable of SoundSample
 extern ReverbSettings lbl_803A8A04[24];                       // by EaxEnvironment
 extern AxVoiceSrc lbl_803A89F4;
 extern F32 lbl_80405790;                                    // output rate, 32000 Hz
@@ -20,8 +19,6 @@ void DCInvalidateRange(void* start, int size);
 int OSEnableInterrupts();
 void OSRestoreInterrupts(int enabled);
 }
-
-inline void* operator new(unsigned, void* at) { return at; }
 
 static inline void SetRatio(AxVoiceSrc& src, float ratio)
 {
@@ -92,12 +89,12 @@ Stream* SoundDriverGcn::OpenStream(const char* name, SampleFormat* format, int l
     Stream* stream;
     if (ax) {
         Path__BuildWithExtension(path, GetStreamDirectory(), name, GetAxStreamExtension());
-        axStream = AxStream__Construct_80263604((AxStream*)::operator new(sizeof(AxStream)), name, path, looped);
+        axStream = new AxStream(name, path, looped);
         stream = axStream;
         axStream->driver = this;
     } else {
         Path__BuildWithExtension(path, GetStreamDirectory(), name, GetDvdStreamExtension());
-        stream = DvdStream__Construct_802630E8((DvdStream*)::operator new(sizeof(DvdStream)), path, looped);
+        stream = new DvdStream(path, looped);
     }
     if (!stream->opened) {
         delete stream;
@@ -122,10 +119,7 @@ SoundSample* SoundDriverGcn::CreateSample(SoundBank* bank, void* data, int size)
     SampleFormat format;
     format.Set(7, 22050);
     SoundDriver__InitSampleFormat(&format, header);
-    SoundSample* sample = (SoundSample*)::operator new(sizeof(SoundSample));
-    SoundSampleData__Construct(sample, ref, header, aram, &format);
-    OFF(void*, sample, 0x50) = lbl_80382710;
-    new (&sample->channels) List<SoundChannel>;
+    SoundSample* sample = new SoundSample(ref, header, aram, &format);
     while (ARGetDMAStatus()) {}
     return sample;
 }
@@ -144,7 +138,7 @@ void SoundDriverGcn::ResumeChannels()
 
 SoundBank* SoundDriverGcn::CreateBank()
 {
-    return SoundBankGcn__Construct_80263E80((SoundBankGcn*)::operator new(sizeof(SoundBankGcn)), this);
+    return new SoundBankGcn(this);
 }
 
 // Gives back the ARAM of the bank and of all banks loaded after it.
