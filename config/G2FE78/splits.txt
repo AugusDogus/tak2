@@ -12777,6 +12777,7 @@ libc/vfprintf.c:
 	.data       start:0x803A3DCC end:0x803A3DF4
 	.bss        start:0x803D0CE0 end:0x803D0E04
 	.sdata      start:0x80405434 end:0x8040543C
+
 libc/vfiprintf.c:
 	.text       start:0x80192D74 end:0x8019413C
 	.rodata     start:0x80378038 end:0x803780A4
@@ -12785,6 +12786,7 @@ libc/vfiprintf.c:
 
 libc/strtol.c:
 	.text       start:0x8019413C end:0x80194324
+
 libc/isdigit.c:
 	.text       start:0x80194324 end:0x80194338
 
@@ -12870,12 +12872,6 @@ dolphin/dvd/dvd.c:
 	.sdata      start:0x804054A8 end:0x804054C8
 	.sbss       start:0x80405D38 end:0x80405D90
 
-dolphin/ai/ai.c:
-	.text       start:0x801A9A54 end:0x801AA348
-	.data       start:0x803A6890 end:0x803A68D4
-	.bss        start:0x803D33F0 end:0x803D3420
-	.sdata      start:0x804055A0 end:0x804055A8
-	.sbss       start:0x80405EB0 end:0x80405F00
 dolphin/dvd/dvdqueue.c:
 	.text       start:0x801A120C end:0x801A1404
 	.data       start:0x803A5BD8 end:0x803A5D40
@@ -12909,6 +12905,7 @@ dolphin/dvd/dvdlow.c:
 	.bss        start:0x803D2EC8 end:0x803D2F98
 	.sdata      start:0x80405518 end:0x80405520
 	.sbss       start:0x80405DA8 end:0x80405DF0
+
 dolphin/vi/vi.c:
 	.text       start:0x801A287C end:0x801A4950
 	.data       start:0x803A61A8 end:0x803A6578
@@ -12945,6 +12942,13 @@ dolphin/pad/Pad.c:
 	.bss        start:0x803D33A0 end:0x803D33F0
 	.sdata      start:0x80405580 end:0x804055A0
 	.sbss       start:0x80405E80 end:0x80405EB0
+
+dolphin/ai/ai.c:
+	.text       start:0x801A9A54 end:0x801AA348
+	.data       start:0x803A6890 end:0x803A68D4
+	.bss        start:0x803D33F0 end:0x803D3420
+	.sdata      start:0x804055A0 end:0x804055A8
+	.sbss       start:0x80405EB0 end:0x80405F00
 
 game/fn_801AA348.cpp:
 	.text       start:0x801AA348 end:0x801AA34C
@@ -28079,6 +28083,45 @@ game/fn_8030B8F8.cpp:
 game/fn_8030B924.cpp:
 	.text       start:0x8030B924 end:0x8030B950
 
+libc/tolower.c:
+	.text       start:0x8030BEDC end:0x8030BEF8
+
+libc/fclose.c:
+	.text       start:0x8030BEF8 end:0x8030BFB0
+
+libc/fputs.c:
+	.text       start:0x8030BFB0 end:0x8030C008
+
+libc/fvwrite.c:
+	.text       start:0x8030C008 end:0x8030C384
+
+libc/vprintf.c:
+	.text       start:0x8030C384 end:0x8030C3B8
+
+libc/vsprintf.c:
+	.text       start:0x8030C3B8 end:0x8030C414
+
+libc/wsetup.c:
+	.text       start:0x8030C414 end:0x8030C4FC
+
+libc/atexit.c:
+	.text       start:0x8030C4FC end:0x8030C594
+
+libc/rand.c:
+	.text       start:0x8030C594 end:0x8030C5B8
+
+libc/strchr.c:
+	.text       start:0x8030C630 end:0x8030C6CC
+
+libc/strlwr.c:
+	.text       start:0x8030C6CC end:0x8030C710
+
+libc/strncmp.c:
+	.text       start:0x8030C710 end:0x8030C7F0
+
+libc/strrchr.c:
+	.text       start:0x8030C7F0 end:0x8030C83C
+
 dolphin/ar/ar.c:
 	.text       start:0x8030E2F4 end:0x8030FDD4
 	.data       start:0x803AA390 end:0x803AA3D8
@@ -28217,44 +28260,7 @@ dolphin/card/CARDUnlock.c:
 
 dolphin/card/CARDRdwr.c:
 	.text       start:0x8031CD80 end:0x8031D000
-libc/tolower.c:
-	.text       start:0x8030BEDC end:0x8030BEF8
 
-libc/fclose.c:
-	.text       start:0x8030BEF8 end:0x8030BFB0
-
-libc/fputs.c:
-	.text       start:0x8030BFB0 end:0x8030C008
-
-libc/fvwrite.c:
-	.text       start:0x8030C008 end:0x8030C384
-
-libc/vprintf.c:
-	.text       start:0x8030C384 end:0x8030C3B8
-
-libc/vsprintf.c:
-	.text       start:0x8030C3B8 end:0x8030C414
-
-libc/wsetup.c:
-	.text       start:0x8030C414 end:0x8030C4FC
-
-libc/atexit.c:
-	.text       start:0x8030C4FC end:0x8030C594
-
-libc/rand.c:
-	.text       start:0x8030C594 end:0x8030C5B8
-
-libc/strchr.c:
-	.text       start:0x8030C630 end:0x8030C6CC
-
-libc/strlwr.c:
-	.text       start:0x8030C6CC end:0x8030C710
-
-libc/strncmp.c:
-	.text       start:0x8030C710 end:0x8030C7F0
-
-libc/strrchr.c:
-	.text       start:0x8030C7F0 end:0x8030C83C
 dolphin/gx/GXBump.c:
 	.text       start:0x803229D4 end:0x80322C48
 	.sdata2     start:0x80407418 end:0x80407430
@@ -28280,6 +28286,7 @@ dolphin/gx/GXTransform.c:
 dolphin/gx/GXPerf.c:
 	.text       start:0x80323D84 end:0x80324848
 	.data       start:0x803AFE40 end:0x803AFF88
+
 bink/src/sdk/decode/ngc/ngcsnd.c:
 	.text       start:0x80328F14 end:0x8032A238
 	.rodata     start:0x8038BBB0 end:0x8038BBF8
