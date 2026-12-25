@@ -39,11 +39,11 @@ enum AvatarItem {
     AVATAR_ITEM_COUNT = 30
 };
 
-// AvatarItemDef::flags
+// AvatarItemDef::flags and AvatarWheelItem::flags. No item has STAYS_CARRIED, THROWN, RELEASED, TIMED, ON_WHEEL or SPECIAL.
 enum AvatarItemFlags {
     AVATAR_ITEM_IN_HAND = 0x1,
     AVATAR_ITEM_KEEP = 0x2,                 // goes back to its slot when it is put away
-    AVATAR_ITEM_STAYS_CARRIED = 0x4,        // the pickup is only hidden while the item is in the hand; no item has it
+    AVATAR_ITEM_STAYS_CARRIED = 0x4,        // the pickup is only hidden while the item is in the hand
     AVATAR_ITEM_SHOW = 0x10,                // shown in the HUD
     AVATAR_ITEM_THROWN = 0x20,              // leaves the hand as a missile
     AVATAR_ITEM_RELEASED = 0x40,            // leaves the hand as the pickup, which shows up again there

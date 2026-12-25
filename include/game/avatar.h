@@ -223,8 +223,8 @@ public:
     GP(CActor) goReceiver;              // 0x5BA8, gets EVENT_GO when the button is pressed, set by event 0x102
     LazyValue<CAvatar, CActor*> noCollideValue; // 0x5BAC, noCollide points here
     GP(CCameraMgr) camera;              // 0x5BC4
-    GP(AvatarState) cameraState;        // 0x5BC8, nextCamera is set when this is not the state
-    S32 nextCamera;                     // 0x5BCC, camera type, 0 for none
+    GP(AvatarState) cameraState;        // 0x5BC8, never set; the camera changes to nextCamera once another state runs
+    S32 nextCamera;                     // 0x5BCC, CameraType, always 0: none
     F32 savedCameraBack;                // 0x5BD0, settings before cameraOverrides
     F32 savedCameraHeight;              // 0x5BD4
     F32 savedCameraFocalHeight;         // 0x5BD8
@@ -263,8 +263,8 @@ public:
     F32 unk_6338;
     S32 snowSprayEmitter;               // 0x633C
     S32 turboTrailEmitter;              // 0x6340
-    S32 lookOn;                         // 0x6344
-    Vec3f look;                         // 0x6348, point in front of the camera
+    S32 lookOn;                         // 0x6344, always 0
+    Vec3f look;                         // 0x6348, point 10 in front of the camera, computed while lookOn is set
     Vec3f unk_6354;
     GP(TireTrack) snowTrack;            // 0x6360
     GP(CActor) held;                    // 0x6364, for example a sheep
@@ -288,7 +288,7 @@ public:
     GP(CActor) nearestPickup;           // 0x64D4, becomes `carried` when the avatar takes it
     GP(CActor) carried;                 // 0x64D8
     GP(CActor) usedDevice;              // 0x64DC, CDevice that was found for an action
-    GP(CActor) unk_64E0;
+    GP(CActor) unk_64E0;                // 0x64E0, always null, but saved
     char unk_64E4[0x4];
     Vec2f unk_64E8;                     // 0x64E8, set when the avatar starts to turn a device, only saved and loaded
     Vec3f unk_64F0;                     // 0x64F0, the same
@@ -307,7 +307,7 @@ public:
     F32 headScaleSpeed;                 // 0x653C
     F32 magnetTime;                     // 0x6540, seconds for which pickups are drawn in Feather Frenzy
     S32 unk_6544;
-    TextItem doorTimerText;             // 0x6548
+    TextItem doorTimerText;             // 0x6548, not used; the members of the timer are only set
     F32 unk_6734;
     F32 doorTime;                       // 0x6738, Avatar__StartDoorTimer
     S32 unk_673C;

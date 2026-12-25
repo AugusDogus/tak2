@@ -380,12 +380,12 @@ int AvatarInventory__PayJuju(AvatarInventory* self, int always, float amount)
     }
     return 0;
 }
-}
 
-// Changes of an amount for AvatarInventory__AddJuju and AvatarInventory__TakeJuju. The writes to `item` at the end keep the
-// compiler from putting in its value.
-static inline void Collect(AvatarInventory* self, int item, float amount, int raiseMax)
+// Adds juju. With raiseMax the maximum grows with it, up to 2000.
+void AvatarInventory__AddJuju(AvatarInventory* self, int raiseMax, float amount)
 {
+    int item = AVATAR_ITEM_NONE;            // set twice, here and in TakeJuju: otherwise the compiler puts in its value
+    item = AVATAR_ITEM_JUJU;
     self->slots[item].amount += amount;
     if (self->slots[item].amount > self->slots[item].max) {
         if (raiseMax) {
@@ -396,10 +396,14 @@ static inline void Collect(AvatarInventory* self, int item, float amount, int ra
         if (self->slots[item].amount > self->slots[item].max) self->slots[item].amount = self->slots[item].max;
     }
     PlayPickupEffects(self, item);
-    item = -1;
 }
-static inline void Spend(AvatarInventory* self, int item, float amount)
+
+// Takes juju away. A maximum above 1000 shrinks by the same amount, down to 1000.
+void AvatarInventory__TakeJuju(AvatarInventory* self, float amount)
 {
+    if (amount == 0.0f) return;
+    int item = AVATAR_ITEM_NONE;
+    item = AVATAR_ITEM_JUJU;
     PlayUseEffects(self, item);
     if (self->slots[item].amount < amount) self->slots[item].amount = 0.0f;
     else self->slots[item].amount -= amount;
@@ -407,21 +411,6 @@ static inline void Spend(AvatarInventory* self, int item, float amount)
         self->slots[item].max -= amount;
         if (self->slots[item].max < kNormalMaxJuju) self->slots[item].max = kNormalMaxJuju;
     }
-    item = -1;
-}
-
-extern "C" {
-// Adds juju. With raiseMax the maximum grows with it, up to 2000.
-void AvatarInventory__AddJuju(AvatarInventory* self, int raiseMax, float amount)
-{
-    Collect(self, AVATAR_ITEM_JUJU, amount, raiseMax);
-}
-
-// Takes juju away. A maximum above 1000 shrinks by the same amount.
-void AvatarInventory__TakeJuju(AvatarInventory* self, float amount)
-{
-    if (amount == 0.0f) return;
-    Spend(self, AVATAR_ITEM_JUJU, amount);
 }
 
 // Runs in every frame: mana mania, the end of a timed guise, the HUD, and the effect at the hand that holds a magic sphere.

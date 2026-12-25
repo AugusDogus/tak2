@@ -2376,7 +2376,7 @@ SIZE_CHECK(AvatarAttachedState, 0x104);
 // In a power cannon (CPowerCannon), which gives the avatar its seat and rotation.
 class AvatarCannonState : public AvatarMountState {
 public:
-    char unk_F4[0x4];
+    char unk_F4[0x4];                   // 0xF4, this and the next one are not used; AvatarThroneState has its throneValue here
     LazyValue<AvatarCannonState, S32> unk_F8;
     F32 savedCameraDistance;            // 0x110
     FunctorA<AvatarCannonState> onGetOut; // 0x114
