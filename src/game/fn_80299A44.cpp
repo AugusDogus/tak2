@@ -6,6 +6,7 @@ extern "C" {
 extern T lbl_803D6BE0;
 extern Ent lbl_803D6C54;
 }
+static inline int Inline1(int a, const int& b) { return a < b; }
 extern "C" Ent* fn_80299A44(int id)
 {
     if (id) {
@@ -21,7 +22,7 @@ extern "C" Ent* fn_80299A44(int id)
                 if (id == v) return p;
                 i++;
                 p++;
-            } while (i < n);
+            } while (Inline1(i, n));
         }
     }
     return &lbl_803D6C54;

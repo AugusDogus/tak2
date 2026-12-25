@@ -14,10 +14,10 @@ extern "C" int fn_80207C04(char* o, int a, int b, int c, int d, int e, int f)
         Rec r;
         r.a = b;
         r.b = f;
-        r.o = o;
+        r.o = o; r.e = PORT_F(S32, p, 0x78);
         r.c = c;
         r.d = e;
-        r.e = PORT_F(S32, p, 0x78);
+        
         r.f = d;
         fn_801CA6EC(lbl_803D5340, lbl_804056F0, &r, a, o + 0x194);
     }

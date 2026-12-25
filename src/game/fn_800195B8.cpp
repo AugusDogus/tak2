@@ -19,7 +19,7 @@ extern "C" void fn_800195B8(char* a, void* b) {
     if (!busy) {
         char* act = F(char*, o, 0x80);
         int has = 1;
-        if (!F(char*, act, 0xf4)) has = 0;
+        int t1 = 0xf4; if (!F(char*, act, t1)) has = 0;
         if (has) F(short, F(char*, act, 0xf4), 0xa) = v;
     }
 }

@@ -25,7 +25,7 @@ extern "C" void fn_8002B644(char* a, void* b) {
             return;
         }
         if (it) it = it->next;
-        else it = F(ListNode*, L, 0x2c);
+        else it = F(ListNode*, lbl_80405778, 0x2c);
     }
     fn_802AB564(a, b, 0);
 }

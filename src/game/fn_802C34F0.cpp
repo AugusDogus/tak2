@@ -6,21 +6,22 @@
 struct O { char a[0x30]; S32 v30; };
 struct Q { char a[0x1c]; U32 v1c; F32 f20; F32 f24; F32 f28; S32 v2c; S32 v30; };
 extern "C" { extern U32 lbl_80406FD8; }
+static inline float Inline1(Q* q) { return q->f24; }
+static inline unsigned Inline2(Q* q) { unsigned m = q->v1c; q->v30 = 0; return m; }
 extern "C" void fn_802C34F0(char* o)
 {
     Q* q = (Q*)(o + 0x5c);
-    unsigned m = q->v1c;
-    q->v30 = 0;
+    unsigned m = Inline2(q);
     m = lbl_80406FD8 & m;
-    if (m == 0x10) {
+    switch (m) { case 0x10: {
         float a = q->f24;
         float b = q->f28;
         q->f28 = a;
         q->f24 = b;
-    } else if (m == 0x20) {
+    } break; case 0x20: {
         float a = q->f20;
         float b = q->f28;
         q->f28 = a;
         q->f20 = b;
-    }
+    } break; }
 }

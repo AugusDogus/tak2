@@ -11,8 +11,7 @@ extern "C" void fn_802C3C54(char* o)
     unsigned mask = lbl_80406FD8;
     unsigned m = q->v1c;
     q->v30 = 1;
-    m = m & mask;
+    unsigned t1 = m & mask; m = t1;
     q->v2c = 0;
-    if (m == 0x10) q->f28 = q->f24;
-    else if (m == 0x20) q->f28 = q->f20;
+    switch (m) { case 0x10: q->f28 = q->f24; break; case 0x20: q->f28 = q->f20; break; }
 }
