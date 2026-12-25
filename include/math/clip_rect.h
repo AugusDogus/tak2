@@ -24,6 +24,42 @@ struct ClipRect {
     }
     // Returns 0 if the segment misses the rectangle.
     int Clip(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+
+    bool InX(float x) const { return x >= minX && x <= maxX; }
+    bool InZ(float z) const { return z >= minZ && z <= maxZ; }
+    // Whether a point on one of the lines z = minZ, z = maxZ (onZ) or x = minX, x = maxX is on the edge of the rectangle.
+    bool OnSide(const Vec3f* p, int onZ) const
+    {
+        if (!onZ) return InZ(p->z);
+        return InX(p->x);
+    }
+
+    // One for each pair of regions that a segment can connect, see math/clip_rect.cpp.
+    int Clip04(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip05(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip07(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip08(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip13(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip14(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip15(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip16(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip17(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip18(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip23(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip24(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip26(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip27(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip34(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip35(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip37(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip38(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip44(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip45(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip46(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip47(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip48(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip56(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
+    int Clip57(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
 };
 SIZE_CHECK(ClipRect, 0x10);
 

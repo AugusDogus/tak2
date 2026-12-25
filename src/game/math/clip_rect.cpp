@@ -56,66 +56,58 @@ static inline int CrossLaterSide(const Vec3f& d, const Vec3f* a, float x, float 
     return 1;
 }
 
-static inline bool InX(const ClipRect* rect, float x) { return x >= rect->minX && x <= rect->maxX; }
-static inline bool InZ(const ClipRect* rect, float z) { return z >= rect->minZ && z <= rect->maxZ; }
-static inline bool OnSide(const ClipRect* rect, const Vec3f* p, int onZ)
-{
-    if (!onZ) return InZ(rect, p->z);
-    return InX(rect, p->x);
-}
-
 // Region 0 to 4
-extern "C" int ClipRect__Clip04(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip04(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
-    CrossLater(d, a, rect->minX, rect->minZ, outA);
+    CrossLater(d, a, minX, minZ, outA);
     *outB = *b;
     return 1;
 }
 
 // Region 0 to 5
-extern "C" int ClipRect__Clip05(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip05(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
-    CrossX(d, a, rect->maxX, outB);
-    if (!InZ(rect, outB->z)) return 0;
-    CrossLater(d, a, rect->minX, rect->minZ, outA);
+    CrossX(d, a, maxX, outB);
+    if (!InZ(outB->z)) return 0;
+    CrossLater(d, a, minX, minZ, outA);
     return 1;
 }
 
 // Region 0 to 7
-extern "C" int ClipRect__Clip07(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip07(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
-    CrossZ(d, a, rect->maxZ, outB);
-    if (!InX(rect, outB->x)) return 0;
-    CrossLater(d, a, rect->minX, rect->minZ, outA);
+    CrossZ(d, a, maxZ, outB);
+    if (!InX(outB->x)) return 0;
+    CrossLater(d, a, minX, minZ, outA);
     return 1;
 }
 
 // Region 0 to 8
-extern "C" int ClipRect__Clip08(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip08(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
-    int onZ = CrossLaterSide(d, a, rect->minX, rect->minZ, outA);
-    if (!OnSide(rect, outA, onZ)) return 0;
-    CrossEarlier(d, a, rect->maxX, rect->maxZ, outB);
+    int onZ = CrossLaterSide(d, a, minX, minZ, outA);
+    if (!OnSide(outA, onZ)) return 0;
+    CrossEarlier(d, a, maxX, maxZ, outB);
     return 1;
 }
 
 // Region 1 to 3
-extern "C" int ClipRect__Clip13(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip13(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
     int hit;
-    CrossZ(d, a, rect->minZ, outA);
-    if (InX(rect, outA->x)) {
-        CrossX(d, a, rect->minX, outB);
+    CrossZ(d, a, minZ, outA);
+    if (InX(outA->x)) {
+        CrossX(d, a, minX, outB);
         hit = 1;
     } else {
         hit = 0;
@@ -124,24 +116,24 @@ extern "C" int ClipRect__Clip13(const ClipRect* rect, const Vec3f* a, const Vec3
 }
 
 // Region 1 to 4
-extern "C" int ClipRect__Clip14(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip14(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
-    CrossZ(d, a, rect->minZ, outA);
+    CrossZ(d, a, minZ, outA);
     *outB = *b;
     return 1;
 }
 
 // Region 1 to 5
-extern "C" int ClipRect__Clip15(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip15(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
     int hit;
-    CrossZ(d, a, rect->minZ, outA);
-    if (InX(rect, outA->x)) {
-        CrossX(d, a, rect->maxX, outB);
+    CrossZ(d, a, minZ, outA);
+    if (InX(outA->x)) {
+        CrossX(d, a, maxX, outB);
         hit = 1;
     } else {
         hit = 0;
@@ -150,109 +142,109 @@ extern "C" int ClipRect__Clip15(const ClipRect* rect, const Vec3f* a, const Vec3
 }
 
 // Region 1 to 6
-extern "C" int ClipRect__Clip16(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip16(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
-    CrossZ(d, a, rect->minZ, outA);
-    if (!InX(rect, outA->x)) return 0;
-    CrossEarlier(d, a, rect->minX, rect->maxZ, outB);
+    CrossZ(d, a, minZ, outA);
+    if (!InX(outA->x)) return 0;
+    CrossEarlier(d, a, minX, maxZ, outB);
     return 1;
 }
 
 // Region 1 to 7
-extern "C" int ClipRect__Clip17(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip17(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
-    CrossZ(d, a, rect->minZ, outA);
-    CrossZ(d, a, rect->maxZ, outB);
+    CrossZ(d, a, minZ, outA);
+    CrossZ(d, a, maxZ, outB);
     return 1;
 }
 
 // Region 1 to 8
-extern "C" int ClipRect__Clip18(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip18(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
-    CrossZ(d, a, rect->minZ, outA);
-    if (!InX(rect, outA->x)) return 0;
-    CrossEarlier(d, a, rect->maxX, rect->maxZ, outB);
+    CrossZ(d, a, minZ, outA);
+    if (!InX(outA->x)) return 0;
+    CrossEarlier(d, a, maxX, maxZ, outB);
     return 1;
 }
 
 // Region 2 to 3
-extern "C" int ClipRect__Clip23(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip23(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
-    CrossX(d, a, rect->minX, outB);
-    if (!InZ(rect, outB->z)) return 0;
-    CrossLater(d, a, rect->maxX, rect->minZ, outA);
+    CrossX(d, a, minX, outB);
+    if (!InZ(outB->z)) return 0;
+    CrossLater(d, a, maxX, minZ, outA);
     return 1;
 }
 
 // Region 2 to 4
-extern "C" int ClipRect__Clip24(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip24(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
-    CrossLater(d, a, rect->maxX, rect->minZ, outA);
+    CrossLater(d, a, maxX, minZ, outA);
     *outB = *b;
     return 1;
 }
 
 // Region 2 to 6
-extern "C" int ClipRect__Clip26(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip26(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
-    int onZ = CrossLaterSide(d, a, rect->maxX, rect->minZ, outA);
-    if (!OnSide(rect, outA, onZ)) return 0;
-    CrossEarlier(d, a, rect->minX, rect->maxZ, outB);
+    int onZ = CrossLaterSide(d, a, maxX, minZ, outA);
+    if (!OnSide(outA, onZ)) return 0;
+    CrossEarlier(d, a, minX, maxZ, outB);
     return 1;
 }
 
 // Region 2 to 7
-extern "C" int ClipRect__Clip27(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip27(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
-    CrossZ(d, a, rect->maxZ, outB);
-    if (!InX(rect, outB->x)) return 0;
-    CrossLater(d, a, rect->maxX, rect->minZ, outA);
+    CrossZ(d, a, maxZ, outB);
+    if (!InX(outB->x)) return 0;
+    CrossLater(d, a, maxX, minZ, outA);
     return 1;
 }
 
 // Region 3 to 4
-extern "C" int ClipRect__Clip34(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip34(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
-    CrossX(d, a, rect->minX, outA);
+    CrossX(d, a, minX, outA);
     *outB = *b;
     return 1;
 }
 
 // Region 3 to 5
-extern "C" int ClipRect__Clip35(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip35(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
-    CrossX(d, a, rect->minX, outA);
-    CrossX(d, a, rect->maxX, outB);
+    CrossX(d, a, minX, outA);
+    CrossX(d, a, maxX, outB);
     return 1;
 }
 
 // Region 3 to 7
-extern "C" int ClipRect__Clip37(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip37(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
     int hit;
-    CrossX(d, a, rect->minX, outA);
-    if (InZ(rect, outA->z)) {
-        CrossZ(d, a, rect->maxZ, outB);
+    CrossX(d, a, minX, outA);
+    if (InZ(outA->z)) {
+        CrossZ(d, a, maxZ, outB);
         hit = 1;
     } else {
         hit = 0;
@@ -261,18 +253,18 @@ extern "C" int ClipRect__Clip37(const ClipRect* rect, const Vec3f* a, const Vec3
 }
 
 // Region 3 to 8
-extern "C" int ClipRect__Clip38(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip38(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
-    CrossX(d, a, rect->minX, outA);
-    if (!InZ(rect, outA->z)) return 0;
-    CrossEarlier(d, a, rect->maxX, rect->maxZ, outB);
+    CrossX(d, a, minX, outA);
+    if (!InZ(outA->z)) return 0;
+    CrossEarlier(d, a, maxX, maxZ, outB);
     return 1;
 }
 
 // Region 4 to 4: both ends are inside
-extern "C" int ClipRect__Clip44(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip44(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     *outA = *a;
     *outB = *b;
@@ -280,68 +272,89 @@ extern "C" int ClipRect__Clip44(const ClipRect* rect, const Vec3f* a, const Vec3
 }
 
 // Region 4 to 5
-extern "C" int ClipRect__Clip45(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip45(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
     *outA = *a;
-    CrossX(d, a, rect->maxX, outB);
+    CrossX(d, a, maxX, outB);
     return 1;
 }
 
 // Region 4 to 6
-extern "C" int ClipRect__Clip46(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip46(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
     *outA = *a;
-    CrossEarlier(d, a, rect->minX, rect->maxZ, outB);
+    CrossEarlier(d, a, minX, maxZ, outB);
     return 1;
 }
 
 // Region 4 to 7
-extern "C" int ClipRect__Clip47(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip47(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
     *outA = *a;
-    CrossZ(d, a, rect->maxZ, outB);
+    CrossZ(d, a, maxZ, outB);
     return 1;
 }
 
 // Region 4 to 8
-extern "C" int ClipRect__Clip48(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip48(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
     *outA = *a;
-    CrossEarlier(d, a, rect->maxX, rect->maxZ, outB);
+    CrossEarlier(d, a, maxX, maxZ, outB);
     return 1;
 }
 
 // Region 5 to 6
-extern "C" int ClipRect__Clip56(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip56(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
-    CrossX(d, a, rect->maxX, outA);
-    if (!InZ(rect, outA->z)) return 0;
-    CrossEarlier(d, a, rect->minX, rect->maxZ, outB);
+    CrossX(d, a, maxX, outA);
+    if (!InZ(outA->z)) return 0;
+    CrossEarlier(d, a, minX, maxZ, outB);
     return 1;
 }
 
 // Region 5 to 7
-extern "C" int ClipRect__Clip57(const ClipRect* rect, const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
+int ClipRect::Clip57(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     Vec3f d;
     Copy(d, *b - *a);
     int hit;
-    CrossX(d, a, rect->maxX, outA);
-    if (InZ(rect, outA->z)) {
-        CrossZ(d, a, rect->maxZ, outB);
+    CrossX(d, a, maxX, outA);
+    if (InZ(outA->z)) {
+        CrossZ(d, a, maxZ, outB);
         hit = 1;
     } else {
         hit = 0;
     }
     return hit;
 }
+
+ClipRect::ClipMethod gClipMethods[9][9] = {
+    { 0, 0, 0, 0, &ClipRect::Clip04,
+      &ClipRect::Clip05, 0, &ClipRect::Clip07, &ClipRect::Clip08 },
+    { 0, 0, 0, &ClipRect::Clip13, &ClipRect::Clip14,
+      &ClipRect::Clip15, &ClipRect::Clip16, &ClipRect::Clip17, &ClipRect::Clip18 },
+    { 0, 0, 0, &ClipRect::Clip23, &ClipRect::Clip24,
+      0, &ClipRect::Clip26, &ClipRect::Clip27, 0 },
+    { 0, &ClipRect::Clip13, &ClipRect::Clip23, 0, &ClipRect::Clip34,
+      &ClipRect::Clip35, 0, &ClipRect::Clip37, &ClipRect::Clip38 },
+    { &ClipRect::Clip04, &ClipRect::Clip14, &ClipRect::Clip24, &ClipRect::Clip34, &ClipRect::Clip44,
+      &ClipRect::Clip45, &ClipRect::Clip46, &ClipRect::Clip47, &ClipRect::Clip48 },
+    { &ClipRect::Clip05, &ClipRect::Clip15, 0, &ClipRect::Clip35, &ClipRect::Clip45,
+      0, &ClipRect::Clip56, &ClipRect::Clip57, 0 },
+    { 0, &ClipRect::Clip16, &ClipRect::Clip26, 0, &ClipRect::Clip46,
+      &ClipRect::Clip56, 0, 0, 0 },
+    { &ClipRect::Clip07, &ClipRect::Clip17, &ClipRect::Clip27, &ClipRect::Clip37, &ClipRect::Clip47,
+      &ClipRect::Clip57, 0, 0, 0 },
+    { &ClipRect::Clip08, &ClipRect::Clip18, 0, &ClipRect::Clip38, &ClipRect::Clip48,
+      0, 0, 0, 0 },
+};

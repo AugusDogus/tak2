@@ -16,7 +16,7 @@ section	start	end	unit	confidence
 .text	0x801B76F4	0x801BD470	runtime	high
 .text	0x801BD470	0x801C1794	debug_draw	high
 .text	0x801C1794	0x801C6F7C	console	high
-.text	0x801C6F7C	0x801C9E10	geometry	medium
+.text	0x801C6F7C	0x801C9E10	geometry	high
 .text	0x801C9E10	0x801D5974	resources	medium
 .text	0x801D5974	0x8020C6D4	script_natives	high
 .text	0x8020C6D4	0x802101E8	matrix	high
@@ -53,10 +53,10 @@ section	start	end	unit	confidence
 .rodata	0x80379BD8	0x8037A130	runtime	high
 .rodata	0x8037A130	0x8037A358	debug_draw	high
 .rodata	0x8037A358	0x8037AEF0	console	high
-.rodata	0x8037AEF0	0x8037AFB8	geometry	medium
+.rodata	0x8037AEF0	0x8037AFB8	geometry	high
 .rodata	0x8037AFB8	0x8037C7E0	resources	medium
 .rodata	0x8037C7E0	0x8037EC98	script_natives	high
-.rodata	0x8037EC98	0x8037EDF8	matrix	medium
+.rodata	0x8037EC98	0x8037EDF8	matrix	high
 .rodata	0x8037EDF8	0x8037F6C0	cameras	high
 .rodata	0x8037F6C0	0x8037FF98	collision	high
 .rodata	0x8037FF98	0x80380088	fmv_queue	high
@@ -81,7 +81,7 @@ section	start	end	unit	confidence
 .data	0x803A6890	0x803A6924	engine	medium
 .data	0x803A6928	0x803A6B4C	runtime	low
 .data	0x803A6B4C	0x803A6C10	console	medium
-.data	0x803A6C10	0x803A6E98	geometry	medium
+.data	0x803A6C10	0x803A6E98	geometry	high
 .data	0x803A6E98	0x803A8040	resources	low
 .data	0x803A89F4	0x803A8BF8	sound	low
 .data	0x803A8C78	0x803A92F0	models	low

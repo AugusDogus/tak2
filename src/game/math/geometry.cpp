@@ -19,6 +19,84 @@ enum {
     kFitDone = 3
 };
 
+// The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants. What the code did
+// is a guess.
+extern "C" {
+// The normal of a triangle, up if it has no area.
+void Triangle__Dropped1(const Vec3f* a, const Vec3f* b, const Vec3f* c, Vec3f* normal)
+{
+    *normal = Cross(*b - *a, *c - *a);
+    if (!Normalize(*normal)) normal->Set(0.0f, 1.0f, 0.0f);
+}
+// Its plane.
+void Triangle__Dropped2(const Vec3f* a, const Vec3f* b, const Vec3f* c, Plane* plane)
+{
+    plane->n = Cross(*b - *a, *c - *a);
+    if (!Normalize(plane->n)) plane->n.Set(0.0f, 1.0f, 0.0f);
+    plane->d = -Dot(plane->n, *a);
+}
+// Points__FitPlane with +y as up.
+int Points__Dropped1(unsigned count, const Vec3f* points, Vec3f* center, Vec3f* normal)
+{
+    center->x = 0.0f; center->y = 0.0f; center->z = 0.0f;
+    normal->Set(0.0f, 1.0f, 0.0f);
+    if (count == 0) return kFitDefault;
+    unsigned i;
+    for (i = 0; i < count; i++) *center += points[i];
+    *center *= 1.0f / (float)count;
+    float xx = 0.0f, xy = 0.0f, xz = 0.0f, yz = 0.0f, zz = 0.0f;
+    for (i = 0; i < count; i++) {
+        Vec3f p = points[i] - *center;
+        xx += p.x * p.x;
+        xy += p.x * p.y;
+        xz += p.x * p.z;
+        yz += p.y * p.z;
+        zz += p.z * p.z;
+    }
+    float det = xx * zz - xz * xz;
+    if (det < 0.0001f) return kFitLine;
+    normal->Set(xz * yz - zz * xy, det, xz * xy - yz * xx);
+    return Normalize(*normal) ? kFitDone : kFitLine;
+}
+// The same for a plane through the origin.
+int Points__Dropped2(unsigned count, const Vec3f* points, Vec3f* normal)
+{
+    float xx = 0.0f, xy = 0.0f, xz = 0.0f, yz = 0.0f, zz = 0.0f;
+    normal->Set(0.0f, 1.0f, 0.0f);
+    if (count == 0) return kFitDefault;
+    for (unsigned i = 0; i < count; i++) {
+        const Vec3f& p = points[i];
+        xx += p.x * p.x;
+        xy += p.x * p.y;
+        xz += p.x * p.z;
+        yz += p.y * p.z;
+        zz += p.z * p.z;
+    }
+    float det = (xx * zz - xz * xz) * (1.0f / (float)count);
+    if (det < 0.0001f) return kFitLine;
+    normal->Set(xz * yz - zz * xy, det, xz * xy - yz * xx);
+    return Normalize(*normal) ? kFitDone : kFitLine;
+}
+// A direction, up if it has no length.
+void Points__Dropped3(const Vec3f* from, const Vec3f* to, Vec3f* direction)
+{
+    *direction = *to - *from;
+    if (!Normalize(*direction)) direction->Set(0.0f, 1.0f, 0.0f);
+}
+// The mean of points and whether they are all at that place.
+bool Points__Dropped4(unsigned count, const Vec3f* points, Vec3f* center)
+{
+    center->x = 0.0f; center->y = 0.0f; center->z = 0.0f;
+    unsigned i;
+    for (i = 0; i < count; i++) *center += points[i];
+    *center *= 1.0f / (float)count;
+    for (i = 0; i < count; i++) {
+        if (DistSq(points[i], *center) > 0.0001f) return false;
+    }
+    return true;
+}
+}
+
 // Fits a plane to points by least squares of the distances along up. center is the mean of the points, normal has length 1 and
 // is on the side of up. An up without length counts as +y.
 extern "C" int Points__FitPlane(unsigned count, const Vec3f* points, const Vec3f* up, Vec3f* center, Vec3f* normal)
@@ -181,4 +259,32 @@ extern "C" void Bezier__Evaluate(const Vec3f* p0, const Vec3f* p1, const Vec3f* 
     d = bc - ab;
     if (tangent) *tangent = Unit(d);
     if (point) *point = d * t + ab;
+}
+
+// Lengths of a curve, measured along straight pieces. Not in retail, see above.
+extern "C" {
+float Bezier__Dropped1(const Vec3f* p0, const Vec3f* p1, const Vec3f* p2, const Vec3f* p3, int pieces)
+{
+    float length = 0.0f;
+    Vec3f last = *p0;
+    for (int i = 1; i <= pieces; i++) {
+        Vec3f point;
+        Bezier__Evaluate(p0, p1, p2, p3, &point, 0, (float)i * (1.0f / (float)pieces));
+        length += (point - last).Ref().Length();
+        last = point;
+    }
+    return length;
+}
+float BezierCurve__Dropped1(const BezierCurve* curve, int pieces)
+{
+    float length = 0.0f;
+    Vec3f last = curve->p[0];
+    for (int i = 1; i <= pieces; i++) {
+        Vec3f point;
+        BezierCurve__Evaluate(curve, &point, 0, (float)i * (1.0f / (float)pieces));
+        length += (point - last).Ref().Length();
+        last = point;
+    }
+    return length;
+}
 }
