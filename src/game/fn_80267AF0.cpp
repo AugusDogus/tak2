@@ -1,25 +1,22 @@
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_CMPVALS=1
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
+
 extern "C" {
-void fn_8026865C(void* o, int a);
-void fn_80267DC0(void* o, int a);
-void* fn_8026837C(void* o);
-char* fn_802640DC(void* p);
-}
-struct Ob { char d[0x54]; VS8(a) VS3(b) virtual void Go(); };   // vptr at +0x54, slot 11
-// When active (+0x20 == 1) refreshes, runs the virtual and schedules the next time (a + period); else clears +0x24.
-extern "C" void fn_80267AF0(char* o, int a)
-{
-    fn_8026865C(o, a);
-    int t;
-    if (PORT_F(S32, o, 0x20) != 1) {
-        t = 0;
+void fn_8026865C(void*, int);
+int fn_80267DC0(void*, int);
+int fn_8026837C(void*);
+char* fn_802640DC(int);
+void fn_80267AF0(void* self, int now) {
+    fn_8026865C(self, now);
+    if (PORT_F(S32, self, 0x20) != 1) {
+        PORT_F(S32, self, 0x24) = 0;
     } else {
-        fn_80267DC0(o, a);
-        ((Ob*)o)->Go();
-        t = a + PORT_F(S32, fn_802640DC(fn_8026837C(o)), 0x1c);
+        fn_80267DC0(self, now);
+        void* vt = PORT_F(GP(void), self, 0x54);
+        PORT_FNAT(int, (void*), vt, 0x64)((char*)self + PORT_F(S16, vt, 0x60));
+        PORT_F(S32, self, 0x24) = now + PORT_F(S32, fn_802640DC(fn_8026837C(self)), 0x1C);
     }
-    PORT_F(S32, o, 0x24) = t;
+}
 }

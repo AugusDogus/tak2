@@ -11,7 +11,7 @@ extern F32 lbl_8034F4F8[];
 char* fn_80055060(void*, const char*, int, int, int, int);
 void fn_80054EBC(void*, const char*, int, int, int);
 void fn_8006CBE0(void*, int);
-void fn_80071A1C(void*);
+void fn_80071A1C(void*, int);
 void fn_80067674(void*, int, float);
 void fn_800680E4(void*, int, int);      // start a level
 }
@@ -25,7 +25,7 @@ extern "C" void fn_80054A80(GP(char)* out, int a, int b, int c) {
     if (F(int, *out, 0x38) == F(int, F(char*, lbl_80404F64, 0x3a0), 0x4)) {
         fn_8006CBE0(lbl_80404F64, 0);
     } else {
-        fn_80071A1C(F(void*, lbl_80404EDC, 0x54a4));
+        fn_80071A1C(F(void*, lbl_80404EDC, 0x54a4), F(int, *out, 0x38));
         fn_80067674(lbl_80404F64, 1, lbl_8034F4F8[0]);
         fn_800680E4(lbl_80404F64, F(int, *out, 0x38), 0);
     }

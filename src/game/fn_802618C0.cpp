@@ -1,6 +1,9 @@
-extern "C" int fn_802618C0(int a, int b)
+static inline bool InRange(int i, int last)
 {
-    int r = 0;
-    if (b >= 0) r = b <= 1;
-    return r;
+    if (i >= 0 && i <= last) return true;
+    return false;
+}
+extern "C" bool fn_802618C0(void*, int i)
+{
+    return InRange(i, 1);
 }

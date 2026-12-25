@@ -1,30 +1,32 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct O { char a[8]; S16 h8; S16 ha; S16 hc; S16 he; GP(void) v10; GP(void) v14; F32 f18, f1c, f20, f24, f28, f2c; };
+
 extern "C" {
+void fn_802B742C(void *, unsigned short);
+void fn_802B74D4(void *);
 extern S32 lbl_804058C8;
-extern F32 lbl_80384878[];
-void fn_802B742C(O* o, int v);
-void fn_802B74D4(O* o);
+void *fn_802B7190(void *self, int a0, int a1, unsigned short a2, unsigned short a3) {
+    float c = 0.0f;
+    int g = lbl_804058C8;
+    int neg1 = -1;
+    int zero = 0;
+    PORT_F(U16, self, 0x8) = a3;
+    PORT_F(U16, self, 0xA) = a3;
+    PORT_F(S16, self, 0xC) = (short)neg1;
+    PORT_F(S32, self, 0x10) = a1;
+    PORT_F(S32, self, 0x14) = a0;
+    PORT_F(F32, self, 0x18) = c;
+    PORT_F(F32, self, 0x1C) = c;
+    PORT_F(F32, self, 0x20) = c;
+    PORT_F(F32, self, 0x24) = c;
+    PORT_F(F32, self, 0x28) = c;
+    PORT_F(F32, self, 0x2C) = c;
+    PORT_F(S16, self, 0xE) = (short)zero;
+    if (g != 0) {
+        PORT_F(S16, self, 0xE) = 2;
+    }
+    fn_802B742C(self, a2);
+    fn_802B74D4(self);
+    return self;
 }
-extern "C" O* fn_802B7190(O* o, void* a, void* b, int c, short d)
-{
-    float k = lbl_80384878[0];
-    int fl = lbl_804058C8;
-    o->ha = d;
-    o->hc = -1;
-    o->v10 = b;
-    o->v14 = a;
-    o->f2c = k;
-    o->he = 0;
-    o->h8 = d;
-    o->f18 = k;
-    o->f1c = k;
-    o->f20 = k;
-    o->f24 = k;
-    o->f28 = k;
-    if (fl) o->he = 2;
-    fn_802B742C(o, c);
-    fn_802B74D4(o);
-    return o;
 }

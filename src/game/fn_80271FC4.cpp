@@ -1,28 +1,49 @@
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // ppcdiff-run: PPC_SEEDSTUB=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" { extern char* lbl_80406068; int fn_8026FD28(char* a, int b, int c); int fn_80270DF8(char* g, int a, int b, int c); int fn_8027144C(char* g, int a, int b); }
-extern "C" int fn_80271FC4(int a, int b, char* out, int c, int flag) {
-    if (flag) {
-        F(char, lbl_80406068, 0x1cc) = 1;
-        char* g = lbl_80406068;
-        F(int, g, 0x1d0) = 0;
-        F(char*, g, 0x1c8) = g + 0x1a8;
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
+
+extern "C" {
+typedef struct {
+    char pad[0x1C0];
+    S32 w1C0;
+    char pad1C4[4];
+    GP(void) p1C8;
+    S8 b1CC;
+    char pad1CD[3];
+    S32 w1D0;
+} G;
+extern GP(G) lbl_80406068;
+int fn_8026FD28(void *, void *, int);
+int fn_80270DF8(void *, void *, int, int);
+int fn_8027144C(void *, void *, int);
+
+int fn_80271FC4(void *sphere, void *aabb, signed char *out, int mode, int flag) {
+    int cl;
+    int result;
+    if (flag != 0) {
+        lbl_80406068->b1CC = 1;
+        lbl_80406068->w1D0 = 0;
+        lbl_80406068->p1C8 = (void *)((char *)lbl_80406068 + 0x1A8);
     } else {
-        F(char, lbl_80406068, 0x1cc) = flag;
-        char* g = lbl_80406068;
-        int t = F(int, g, 0x1c0);
-        F(char*, g, 0x1c8) = g + 0x190;
-        F(int, g, 0x1d0) = t;
+        lbl_80406068->b1CC = flag;
+        lbl_80406068->p1C8 = (void *)((char *)lbl_80406068 + 0x190);
+        lbl_80406068->w1D0 = lbl_80406068->w1C0;
     }
-    char* g2 = lbl_80406068;
-    if (fn_8026FD28(F(char*, g2, 0x1c8), b, 0)) {
-        if (out) *out = 0;
-        int r = fn_80270DF8(lbl_80406068, a, 0, c);
-        if (r) {
-            if (r == 1) return 1;
-            return fn_8027144C(lbl_80406068, b, 0);
-        }
+    if (fn_8026FD28(lbl_80406068->p1C8, aabb, 0) == 0) {
+        return 0;
     }
-    return 0;
+    if (out != 0) {
+        *out = 0;
+    }
+    cl = fn_80270DF8(lbl_80406068, sphere, 0, mode);
+    if (cl == 0) {
+        return 0;
+    }
+    result = 1;
+    if (cl != 1) {
+        result = fn_8027144C(lbl_80406068, aabb, 0);
+    }
+    return result;
+}
 }

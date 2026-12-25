@@ -1,11 +1,22 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct E { char a[0xe0]; };
-struct O { U16 n; char a[0xe]; GP(E) p; };
-extern "C" E* fn_802AD9D8(O* o, unsigned i)
-{
-    if (o) {
-        if (i < o->n) return (E*)((char*)o->p + i * 0xe0);
-    }
+
+extern "C" {
+typedef struct {
+    char pad[0xE0];
+} Bone;
+
+typedef struct {
+    U16 count;
+    char pad02[0x0E];
+    GP(Bone) bones;
+} Skeleton;
+
+Bone *fn_802AD9D8(Skeleton *skeleton, int id) {
+    if (skeleton == 0)
+        return 0;
+    if ((unsigned int)id < skeleton->count)
+        return skeleton->bones + id;
     return 0;
+}
 }

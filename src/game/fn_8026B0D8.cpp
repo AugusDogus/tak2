@@ -1,30 +1,36 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-extern "C" float fabsf(float);
-struct Pr { F32 a, b; };
-struct O {
-    Pr tab[0x100];
-    VS1(a)
-    virtual int Begin();
-    virtual int Next(void* a, void* b);
-    virtual void End();
-};
-extern "C" const float lbl_80381F20[];
-extern "C" float lbl_80381F24[];
-extern "C" int fn_8026B0D8(O* o, int unused1, int unused2, F32* o1, F32* o2) {
-    int ok = 1;
-    *o1 = lbl_80381F20[0];
-    *o2 = lbl_80381F20[0];
-    if (!o->Begin()) return 1;
-    float lim = lbl_80381F24[0];
+
+extern "C" {
+int fn_8026B0D8(char *arg0, int arg1, int arg2, F32 *out1, F32 *out2) {
     char buf[16];
-    unsigned char idx;
-    while (ok && o->Next(buf, &idx)) {
-        *o1 = *o1 * *(F32*)((char*)o + (idx << 3));
-        Pr* e = (Pr*)((char*)o + (idx << 3));
-        *o2 = *o2 * e->b;
-        ok = fabsf(*o1) >= lim;
+    unsigned char flag;
+    char *v;
+    int r29;
+    float thr;
+    int idx;
+    float one;
+    one = 1.0f;
+    *out1 = one;
+    *out2 = one;
+    v = PORT_F(GP(char), arg0, 0x800);
+    if (PORT_FNAT(int, (char *, int, int), v, 0x14)(arg0 + PORT_F(S16, v, 0x10), arg1, arg2) == 0) {
+        return 1;
     }
-    o->End();
-    return ok;
+    r29 = 1;
+    thr = 1e-07f;
+    while (r29 != 0) {
+        if (PORT_FNAT(int, (char *, char *, unsigned char *), PORT_F(GP(char), arg0, 0x800),
+                      0x1C)(arg0 + PORT_F(S16, PORT_F(GP(char), arg0, 0x800), 0x18), buf, &flag) == 0) {
+            break;
+        }
+        idx = flag * 8;
+        *out1 *= *(F32 *)((char *)arg0 + idx);
+        *out2 *= *(F32 *)((char *)arg0 + idx + 4);
+        r29 = (__builtin_fabsf(*out1) >= thr);
+    }
+    v = PORT_F(GP(char), arg0, 0x800);
+    PORT_FNAT(void, (char *), v, 0x24)(arg0 + PORT_F(S16, v, 0x20));
+    return r29;
+}
 }

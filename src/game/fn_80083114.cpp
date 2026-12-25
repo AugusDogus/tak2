@@ -14,7 +14,6 @@ void fn_801C0BFC(char*, Vec3f*, int);
 // Something stepped at p: every active entry within 0.2 of its size pulses, splashes and sloshes (owns its literals).
 extern "C" void fn_80083114(char* o, Vec3f* p)
 {
-    GP(char)* tbl = lbl_80404FA0;
     for (Ent* c = F(Ent*, o, 0x1c); c; ) {
         Ent* e = c;
         c = c->next;
@@ -23,6 +22,7 @@ extern "C" void fn_80083114(char* o, Vec3f* p)
             float r = e->size * 0.2f;
             if (!((d * d).Ref().Sum() >= r * r)) {
                 fn_800826A8(e, -lbl_80406F68);
+                GP(char)* tbl = lbl_80404FA0;
                 fn_8028D774(tbl[e->kind], &e->pos, e->rot, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
                 fn_801C0BFC(lbl_80354D58, &e->pos, 0);
             }

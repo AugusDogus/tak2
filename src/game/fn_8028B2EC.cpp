@@ -1,40 +1,66 @@
 // ppcdiff-run: PPC_CMPVALS=1
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-extern "C" float lbl_80383AA4[];
-#include "math/vec.h"
-struct N { GP(N) next; U32 fl; char p[4]; F32 w; char a[0xc]; Vec3f v; };
-struct G { char a[0x14]; GP(N) head; char b[0x3c]; GP(S32) cur; char c[0x34]; S32 flag; };
+
 extern "C" {
-extern G lbl_803D6224;
-void fn_8029DBD0(void* p);
-void fn_8029DC20(void* p);
-}
-extern "C" void fn_8028B2EC(void)
-{
-    G* g = &lbl_803D6224;
-    if (g->flag) return;
-    N* n = g->head;
-    S32* old = g->cur;
-    g->cur = 0;
-    float best = lbl_80383AA4[0];
-    if (n) {
-        G* q = g;
-        float zero = best;
+void fn_8029DBD0(void *);
+void fn_8029DC20(void *);
+
+typedef struct { char pad[0x14]; GP(void) head; char pad2[0x54 - 0x18]; GP(void) cached; char pad3[0x8C - 0x58]; S32 flag; } SL;
+extern SL lbl_803D6224[];
+
+typedef struct { F32 x, y, z; } V3;
+typedef struct LNode { GP(LNode) next; S32 flags; char pad[4]; F32 c; char pad2[12]; F32 x; F32 y; F32 z; } LNode;
+
+void fn_8028B2EC(void) {
+    V3 sp8;
+    V3 *q;
+    V3 *p;
+    LNode *node;
+    void *old;
+    void *nw;
+    float best;
+    float best0;
+    float d2;
+    float fx;
+    float fy;
+    float fz;
+    if (lbl_803D6224[0].flag != 0)
+        return;
+    node = (LNode *)lbl_803D6224[0].head;
+    old = lbl_803D6224[0].cached;
+    lbl_803D6224[0].cached = 0;
+    best = 0.0f;
+    if (node != 0) {
+        best0 = best;
+        q = &sp8;
         do {
-            if ((n->fl & 5) == 5) {
-                float d = (n->v * n->v).Ref().Sum();
-                if (d > best && n->w > zero) {
-                    best = d;
-                    q->cur = (S32*)((char*)n + 4);
-                }
-            }
-            n = n->next;
-        } while (n);
+            if ((node->flags & 5) != 5)
+                goto next;
+            p = (V3 *)((char *)node + 0x1C);
+            fx = node->x;
+            fy = p->y;
+            fz = p->z;
+            sp8.x = fx * fx;
+            sp8.y = fy * fy;
+            sp8.z = fz * fz;
+            d2 = sp8.x + q->y + q->z;
+            if (d2 <= best)
+                goto next;
+            if (node->c <= best0)
+                goto next;
+            best = d2;
+            lbl_803D6224[0].cached = (void *)((char *)node + 4);
+next:
+            node = node->next;
+        } while (node != 0);
     }
-    g = &lbl_803D6224;
-    if (old != g->cur) {
-        if (old) fn_8029DBD0(old);
-        if (g->cur) fn_8029DC20(g->cur);
-    }
+    if (old == lbl_803D6224[0].cached)
+        return;
+    if (old != 0)
+        fn_8029DBD0(old);
+    nw = lbl_803D6224[0].cached;
+    if (nw != 0)
+        fn_8029DC20(nw);
+}
 }

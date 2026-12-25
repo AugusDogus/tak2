@@ -41,11 +41,11 @@ extern "C" char* fn_800898EC(char* o)
     F(float, o, 0x788) = 0.0f;
     F(float, o, 0x78c) = 0.0f;
     F(float, o, 0x794) = 1.0f;
-    F(float, o, 0x7a4) = 0.0f;
-    F(int, o, 0x798) = 0;
     F(int, o, 0x79c) = 0;
     F(float, o, 0x7a0) = 0.0f;
     F(int, o, 0x7a8) = 0;
     F(int, o, 0x7b4) = 0;
+    F(float, o, 0x7a4) = 0.0f;
+    F(int, o, 0x798) = 0;
     return o;
 }

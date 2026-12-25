@@ -10,7 +10,7 @@ void fn_8005EF08(void*, int);
 }
 
 // Select the special item 9 with an explicit id (unless busy).
-extern "C" void fn_8005574C(Stats* p, int id, int busy, float t) {
+extern "C" void fn_8005574C(Stats* p, float t, int id, int busy) {
     if (p->busy) return;
     p->cur = 9;
     fn_8005EF08(F(void*, lbl_80404F64, 0x388c), id);

@@ -11,6 +11,14 @@ float fn_8018D25C(float);               // cosf
 void fn_80093A50(void* self, Vec3f* target, int mode, float time);  // move to
 }
 
+static inline void SetRotY(Mtx33& r, float a) {
+    float s = fn_8018D424(a);
+    float c = fn_8018D25C(a);
+    r.m[0] = c; r.m[1] = 0.0f; r.m[2] = -s;
+    r.m[3] = 0.0f; r.m[4] = 1.0f; r.m[5] = 0.0f;
+    r.m[6] = s; r.m[7] = 0.0f; r.m[8] = c;
+}
+
 // Script (object, time, spread): move the caller (mode 0) to a point at the object's distance,
 // rotated about Y by a random angle in +-spread degrees.
 extern "C" void fn_8001373C(char* a, void* b) {
@@ -24,12 +32,8 @@ extern "C" void fn_8001373C(char* a, void* b) {
         Vec3f d;
         d = *pp - F(Vec3f, self, 0x34);
         float ang = fn_801CDFCC(&lbl_80405F88, -r, r) * lbl_80406F88;
-        float s = fn_8018D424(ang);
-        float c = fn_8018D25C(ang);
         Mtx33 m;
-        m.m[0] = c; m.m[1] = 0.0f; m.m[2] = -s;
-        m.m[3] = 0.0f; m.m[4] = 1.0f; m.m[5] = 0.0f;
-        m.m[6] = s; m.m[7] = 0.0f; m.m[8] = c;
+        SetRotY(m, ang);
         d = d * m;
         *pp = F(Vec3f, self, 0x34) + d;
         fn_80093A50(self, pp, 0, t);

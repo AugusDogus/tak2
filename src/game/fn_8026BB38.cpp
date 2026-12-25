@@ -1,13 +1,25 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "math/vec.h"
-extern "C" { extern F32 lbl_80382B8C[]; }
-extern "C" float fn_8026BB38(char* o, Vec3f* a, Vec3f* b)
-{
-    Vec3f d;
-    Vec3f* p = &d;
+
+extern "C" {
+typedef struct { F32 x, y, z; } PVec3;
+
+float fn_8026BB38(void *arg0, void *arg1, void *arg2) {
+    PVec3 d;
+    PVec3 *dp = &d;
+    PVec3 *a = (PVec3 *)arg1;
+    PVec3 *b = (PVec3 *)arg2;
+
     d.x = b->x - a->x;
-    p->z = b->z - a->z;
-    p->y = b->y - a->y;
-    if (!PORT_F(S32, o, 0x10)) p->y = lbl_80382B8C[0];
-    return d.x * d.x + p->y * p->y + p->z * p->z;
+    dp->y = b->y - a->y;
+    dp->z = b->z - a->z;
+    if (PORT_F(S32, arg0, 0x10) == 0) {
+        dp->y = 0.0f;
+    }
+    {
+        float y = dp->y;
+        float z = dp->z;
+        return d.x * d.x + y * y + z * z;
+    }
+}
 }

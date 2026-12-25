@@ -1,6 +1,6 @@
 #include "port/types.h"
 extern "C" {
-void fn_801B6534(void* a, float f, void* b, int c, void* d, int e, int g);
+int fn_801B6534(void* a, float f, void* b, int c, void* d, int e, int g);
 void fn_8020B34C(void* o);
 }
 // Stores the float at +0x68 and starts the transition (+0x538) from the position/vector; returns the new state.

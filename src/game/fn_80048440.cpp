@@ -51,23 +51,23 @@ void fn_80260484(void*);
 // Build the "save over / save in Game N?" confirmation dialog (+0x3b7b0) for the selected slot.
 extern "C" void fn_80048440(char* p) {
     Panel* pn = F(Panel*, lbl_80404EDC, 0x54a4);
-    int slot = pn->cur;
     lbl_80404E94 = 0;
+    int slot = pn->cur;
     fn_800747B0(pn);
     fn_802CDD90(p + 0x17400, 0.2f, 0);
     if (F(Panel*, lbl_80404EDC, 0x54a4)->busy) fn_802CF198(p + 0x220f8);
     if (!F(Panel*, lbl_80404EDC, 0x54a4)->slot[slot]) {
         fn_802D24E4(p + 0x3b7b0, fn_802CE570(p + 0x17400), 9, 0, 1, 1);
-        fn_802CED68(p + 0x3b7b0, fn_802D6284("Do you really want to save over Game %d?", ++slot));
+        fn_802CED68(p + 0x3b7b0, fn_802D6284("Do you really want to save over Game %d?", slot + 1));
         fn_802CEDB0(p + 0x3b7b0, 32.0f, -4.0f, 0.5f);
-        fn_802CDFF0(p + 0x3b7b0, fn_802D6284("Overwrite Game %d?", slot));
+        fn_802CDFF0(p + 0x3b7b0, fn_802D6284("Overwrite Game %d?", slot + 1));
         fn_802CE8B8(p + 0x3b7b0, lbl_8034D118, 0x208);
         fn_802CE8B8(p + 0x3b7b0, lbl_8034D11C, 0x209);
     } else {
         fn_802D24E4(p + 0x3b7b0, fn_802CE570(p + 0x17400), 9, 0, 1, 1);
-        fn_802CED68(p + 0x3b7b0, fn_802D6284("Do you really want to save in Game %d?", ++slot));
+        fn_802CED68(p + 0x3b7b0, fn_802D6284("Do you really want to save in Game %d?", slot + 1));
         fn_802CEDB0(p + 0x3b7b0, 32.0f, -4.0f, 0.5f);
-        fn_802CDFF0(p + 0x3b7b0, fn_802D6284("Save in Game %d?", slot));
+        fn_802CDFF0(p + 0x3b7b0, fn_802D6284("Save in Game %d?", slot + 1));
         fn_802CE8B8(p + 0x3b7b0, lbl_8034D118, 0x215);
         fn_802CE8B8(p + 0x3b7b0, lbl_8034D11C, 0x209);
     }

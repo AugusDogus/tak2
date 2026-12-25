@@ -2,7 +2,7 @@
 extern "C" {
 extern F32 lbl_8037C9E4[];
 float fn_802AB6B8(void* o, int ch);
-void fn_801B6534(char* w, char* pos, F32* v, F32* u, int a, int b, float f);
+int fn_801B6534(char* w, char* pos, F32* v, F32* u, int a, int b, float f);
 void fn_802AB5A4(void* o, int ch, float v);
 }
 struct V3 { F32 x, y, z; };

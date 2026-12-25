@@ -31,10 +31,10 @@ struct Oo {
     VS8(f16)
     VS8(f17)
     VS5(f18)
-    virtual P* s149();
+    virtual P* s149(int id);
 };
-extern "C" void fn_802CF4AC(Oo* o, float a, float b) {
-    P* p = o->s149();
+extern "C" void fn_802CF4AC(Oo* o, int id, float a, float b) {
+    P* p = o->s149(id);
     if (p) {
         for (int i = 0; i < 2; i++) p->e[i].s28(a, b);
         fn_802D30A8(p->d + 0x18, a, b);

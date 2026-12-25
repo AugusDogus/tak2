@@ -1,26 +1,40 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2
-extern "C" { int fn_802BFB58(int h); int fn_802BFBEC(int h); int fn_802BFD14(int h); void fn_80320CB8(int a, int b, int c, int d); void fn_80320D68(int a, int b, int c, int d); void fn_803213DC(int a, int b); void fn_803205B4(void); }
-struct G { char pad[8]; U16 h8; char pad2[2]; S32 c; };
-extern "C" G lbl_803DAE68;
-extern "C" short fn_802B7D40(void) {
-    G* g = &lbl_803DAE68;
-    int r = 0;
-    unsigned short h = g->h8;
-    if (h) {
-        unsigned short a = fn_802BFB58(h);
-        unsigned short b = fn_802BFBEC(h);
-        int p;
-        if ((p = fn_802BFD14(h)) != 0) {
-            fn_80320CB8(0, 0, a, b);
-            fn_80320D68(a, b, 4, 0);
-            fn_803213DC(fn_802BFD14(h), 0);
-            fn_803205B4();
-            g->c = 1;
-            return h;
-        }
-        g->c = p;
-        r = 0;
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
+
+extern "C" {
+int fn_802BFB58(int);
+int fn_802BFBEC(int);
+int fn_802BFD14(int);
+void fn_80320CB8(int, int, int, int);
+void fn_80320D68(int, int, int, int);
+void fn_803213DC(int, int);
+void fn_803205B4(void);
+
+typedef struct { char pad[8]; U16 id; U16 padX; S32 flag; } CapDB;
+extern CapDB lbl_803DAE68[];
+
+short fn_802B7D40(void) {
+    CapDB *db = lbl_803DAE68;
+    unsigned short id = db->id;
+    unsigned short w;
+    unsigned short h;
+    int p;
+    if (id == 0) {
+        return 0;
     }
-    return r;
+    w = (unsigned short)fn_802BFB58(id);
+    h = (unsigned short)fn_802BFBEC(id);
+    p = fn_802BFD14(id);
+    if (p == 0) {
+        db->flag = p;
+        return 0;
+    }
+    fn_80320CB8(0, 0, w, h);
+    fn_80320D68(w, h, 4, 0);
+    fn_803213DC(fn_802BFD14(id), 0);
+    fn_803205B4();
+    db->flag = 1;
+    return (short)id;
+}
 }

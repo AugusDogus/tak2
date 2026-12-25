@@ -19,7 +19,13 @@ extern "C" int fn_80283C60(A* a, B* b, GP(A)* o1, S32* o2) {
         C* c = (C*)fn_80275B34((int)a, i);
         c->p0 = fn_80275B34(r26, c->p0);
         switch (c->i4) {
-        case 0x100: case 0x400: case 0x800:
+        case 0x100:
+            c->p8 = fn_80275B34(r28, c->p8);
+            break;
+        case 0x400:
+            c->p8 = fn_80275B34(r28, c->p8);
+            break;
+        case 0x800:
             c->p8 = fn_80275B34(r28, c->p8);
             break;
         default: break;

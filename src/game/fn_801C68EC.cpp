@@ -37,6 +37,7 @@ extern "C" int fn_801C68EC(void)
     int type = w >> 16;
     char* t = fn_801C66B0(lbl_804056AC, w & 0xffff);
     if (!t) return 0;
+    int x;
     switch (type) {
     case 4:
         *(F32*)t = *(F32*)lbl_804056A8;
@@ -51,19 +52,19 @@ extern "C" int fn_801C68EC(void)
         lbl_804056A8 += 4;
         break;
     case 7: {
-        int x = *(S32*)lbl_804056A8;
+        x = *(S32*)lbl_804056A8;
         lbl_804056A8 += 4;
         *(S16*)t = x;
         break;
     }
     case 8: {
-        int x = *(S32*)lbl_804056A8;
+        x = *(S32*)lbl_804056A8;
         lbl_804056A8 += 4;
         *(char*)t = x;
         break;
     }
     case 9: {
-        int x = *(S32*)lbl_804056A8;
+        x = *(S32*)lbl_804056A8;
         lbl_804056A8 += 4;
         int b = 1;
         if (!x) b = 0;

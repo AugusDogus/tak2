@@ -35,12 +35,12 @@ extern "C" char* fn_80052B88(char* h) {
     F(int, h, 0x110) = 0;
     lbl_80404EDC = h;
     F(int, h, 0x158) = -1;
-    F(int, h, 0x150) = 0;
     F(int, h, 0x154) = 0;
     F(int, h, 0xb4) = 0;
     F(int, h, 0xb8) = 0;
     F(int, h, 0xbc) = 0;
     F(int, h, 0x100) = 0;
+    F(int, h, 0x150) = 0;
     F(int, h, 0x104) = 1;
     lbl_80405760 = 1;
     return h;

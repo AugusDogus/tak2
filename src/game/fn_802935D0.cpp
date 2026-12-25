@@ -4,24 +4,26 @@
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct Ent { U32 id; U32 fl; char a[0x108]; };
-extern "C" { extern GP(Ent) lbl_803D66E4[]; }
+
 extern "C" {
-int fn_8029370C(unsigned h);
-void fn_802937D8(void* e);
-}
-extern "C" int fn_802935D0(unsigned h)
-{
-    int r = 0;
-    Ent* e = &lbl_803D66E4[0][h >> 16];
-    if (e->id == h) {
-        if (!fn_8029370C(e->id)) {
-            e->fl = e->fl | 0x40;
-            fn_802937D8(e);
-            r = 1;
-        }
+int fn_8029370C(unsigned int);
+void fn_802937D8(char*);
+extern GP(char) lbl_803D66E4[];
+
+int fn_802935D0(unsigned int id) {
+    int off = (id >> 16) * 0x110;
+    int cur = PORT_F(S32, lbl_803D66E4[0] + off, 0);
+    char* e = lbl_803D66E4[0] + off;
+    if (cur != (int)id) {
+        return 0;
     }
-    return r;
+    if (fn_8029370C(cur) != 0) {
+        return 0;
+    }
+    PORT_F(S32, e, 4) = PORT_F(S32, e, 4) | 0x40;
+    fn_802937D8(e);
+    return 1;
+}
 }

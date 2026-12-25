@@ -115,11 +115,8 @@ struct W { char d[0x198];
     virtual void s111();
     virtual float A();
 };
-struct O { char pad[0x1ac]; F32 f; };
-extern "C" { extern F32 lbl_80385440[]; }
-extern "C" float fn_802D8A90(W* w)
+struct O : W { char pad[0x10]; F32 f; };
+extern "C" float fn_802D8A90(O* o)
 {
-    float f = ((O*)w)->f;
-    if (!(f > lbl_80385440[0])) f = w->A();
-    return f;
+    return o->f > 0.0f ? o->f : o->A();
 }

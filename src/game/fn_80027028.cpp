@@ -3,7 +3,7 @@
 #include "math/vec.h"
 extern "C" {
 char* fn_802AB650(void*, void*);
-Mtx33 fn_8020D210(Vec3f* dir, int, int, int);    // look-along matrix
+Mtx33* fn_8020D210(Mtx33*, Vec3f* dir, int, int, int);    // look-along matrix constructor, returns this
 void fn_8010F408(char*, Vec3f*, float);
 void fn_8010F474(char*, Vec3f*, float);
 
@@ -20,7 +20,8 @@ extern "C" void fn_80027028(char* a, void* b) {
     pv->Set(lbl_80347290[0], lbl_80347290[0], lbl_80347294[0]);
     PORT_TEMP0(Vec3f, d);   // passed by address to fn_8020D210 (assigned inside the argument)
     Vec3f w;
-    Mtx33 M = fn_8020D210(&(d = *op - F(Vec3f, t, 0x34)), 2, 1, 1);
+    PORT_TEMP0(Mtx33, M);
+    fn_8020D210(&M, &(d = *op - F(Vec3f, t, 0x34)), 2, 1, 1);
     w = *pv * M;
     w = w + *op;
     float y = op->y;

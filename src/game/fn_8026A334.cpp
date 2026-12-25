@@ -7,6 +7,14 @@ struct PArr {
     S32 grow;
     S32 clearOnFree;
     S32 f14;
+    PArr(int n, int g) {
+        data = (GP(char)*)new char[n * 4];
+        count = 0;
+        cap = n;
+        grow = g;
+        clearOnFree = 0;
+        f14 = 0;
+    }
     int Add(char* const& v) {
         int n = count;
         if (n == cap) {
@@ -31,27 +39,24 @@ struct PArr {
         return 1;
     }
 };
-struct Pool { GP(char) head; S32 n; GP(PArr) blocks; S32 pad; };
+struct Pool {
+    GP(char) head;
+    S32 n;
+    GP(PArr) blocks;
+    S32 pad;
+    Pool(int count, int grow) {
+        n = count;
+        head = 0;
+        pad = 0;
+        blocks = new PArr(count, grow);
+    }
+};
 extern "C" {
 extern GP(Pool) lbl_804057A8;
 }
 extern "C" void fn_8026A334(int unused)
 {
-    int zero = 0;
-    Pool* p = new Pool;
-    int eight = 8;
-    int four = 4;
-    p->n = eight;
-    p->head = (char*)zero;
-    p->pad = zero;
-    PArr* a = new PArr;
-    a->data = (GP(char)*)new char[0x20];
-    a->cap = eight;
-    a->grow = four;
-    a->f14 = zero;
-    p->blocks = a;
-    a->count = zero;
-    a->clearOnFree = zero;
+    Pool* p = new Pool(8, 4);
     char* blk = new char[0x400];
     if (blk) {
         PArr* arr = p->blocks;

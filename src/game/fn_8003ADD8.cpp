@@ -1,26 +1,26 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
+struct Rec { char pad[0x130]; U32 flags; char pad2[0xec]; };
+struct Mgr { char pad[0xfc]; GP(Rec) rec[5]; };
 extern "C" {
 void* fn_80033B20(void*);               // record constructor (0x220 bytes)
-void fn_80033BBC(char*, int);           // reset record
+void fn_80033BBC(Rec*, int);           // reset record
 }
-static inline bool IsFree(char* r) {
+static inline bool IsFree(Rec* r) {
     bool b = true;
-    if (!(F(U32, r, 0x130) & 0x200)) b = false;
+    if (!(r->flags & 0x200)) b = false;
     return b;
 }
 
 // Take a free command record from the pool of five (reset, keeping its buffer), or allocate
 // a new one.
-extern "C" char* fn_8003ADD8(char* p) {
+extern "C" Rec* fn_8003ADD8(Mgr* p) {
     int i;
     for (i = 0; i < 5; i++)
-        if (IsFree((&F(GP(char), p, 0xfc))[i])) break;
+        if (IsFree(p->rec[i])) break;
     if (i != 5) {
-        GP(char)* rec = &F(GP(char), p, 0xfc);
-        F(U32, rec[i], 0x130) &= ~0x200;
-        fn_80033BBC(rec[i], 0);
-        return rec[i];
+        p->rec[i]->flags &= ~0x200;
+        fn_80033BBC(p->rec[i], 0);
+        return p->rec[i];
     }
-    return (char*)fn_80033B20(::operator new(0x220));
+    return (Rec*)fn_80033B20(::operator new(0x220));
 }

@@ -20,6 +20,8 @@ extern "C" void fn_80086FA8(char* o)
     switch (F(int, o, 0x4ec)) {
     case 4:
         fn_800872A0(o);
+        F(int, o, 0x534) = 1;
+        break;
     case 1:
         F(int, o, 0x534) = 1;
         break;
@@ -30,6 +32,9 @@ extern "C" void fn_80086FA8(char* o)
     case 6:
         fn_80055000(lbl_80404EDC + 0x15c, lbl_8034FF7C, F(int, o, 0x4f0));
         fn_80252418(o);
+        break;
+    case 2:   // empty: 2 and 7 have labels, they shape the compare tree
+    case 7:
         break;
     }
 }

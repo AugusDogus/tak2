@@ -3,9 +3,8 @@ static inline int Has(char* m, int id)
 {
     if (m && id) {
         int n = PORT_F(S32, m, 0x18);
-        S32* a = PORT_F(S32*, m, 0x20);
         for (int i = 0; i < n; i++) {
-            if (id == *a++) return 1;
+            if (id == PORT_F(S32*, m, 0x20)[i]) return 1;
         }
     }
     return 0;

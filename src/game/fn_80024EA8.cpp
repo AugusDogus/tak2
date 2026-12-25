@@ -21,7 +21,10 @@ extern "C" void fn_80024EA8(char* a, void* b) {
     char* t = (char*)fn_802AB650(a, b);
     char* o = fn_801D5FBC(a, b, 1);
     fn_80205B5C(t, F(float, o, 0x2a4), lbl_803471A4[0], lbl_803471A4[0]);
-    Vec3f v(lbl_803471A4[0], lbl_803471A8[0], lbl_803471A8[0]);
+    Vec3f v;
+    Vec3f* pv = &v;
+    pv->x = lbl_803471A4[0];
+    pv->y = pv->z = lbl_803471A8[0];
     v = Rot(v, F(Mtx33, o, 0x40));
     F(Vec3f, t, 0x64) = v;
     fn_800B65C8(t, 0x1b);

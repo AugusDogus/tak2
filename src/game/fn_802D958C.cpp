@@ -15,13 +15,5 @@ struct Ch : Cv { char e[0x50]; };
 struct O { char a[0x19c]; GP(Ch) p19c; S32 n; };
 extern "C" void fn_802D958C(O* o, int k)
 {
-    int i = 0;
-    if (i >= o->n) return;
-    int off = 0;
-    do {
-        Ch* c = (Ch*)((char*)o->p19c + off);
-        i++;
-        off += 0x1ec;
-        c->s49(k + 1);
-    } while (i < o->n);
+    for (int i = 0; i < o->n; i++) o->p19c[i].s49(k + 1);
 }

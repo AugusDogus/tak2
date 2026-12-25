@@ -38,9 +38,10 @@ extern "C" void fn_8007A24C(char* o, void* a, void* b, int quiet)
     Vec3f* p = &F(Vec3f, o, 0x34);
     Vec3f q;
     if (F(int, o, 0x458)) {
-        q.x = p->x;
-        q.z = p->z;
+        float x = p->x, z = p->z;
+        q.x = x;
         q.y = F(float, o, 0x41c);
+        q.z = z;
         fn_80088880(lbl_80404F64->fx, 0, &q);
     }
     if (quiet == 0) {
@@ -48,6 +49,6 @@ extern "C" void fn_8007A24C(char* o, void* a, void* b, int quiet)
         if (w == 0 || w == 3 || w == 5) fn_8028D774(lbl_80354894, a, b, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
     }
     fn_801CA8D4(lbl_803D5340, 0xb0015, &m, o);
-    q = *p;
+    q = F(Vec3f, o, 0x34);
     fn_80215348(0.6f, 0.25f, 20.0f, 3.0f, 15.0f, lbl_8040572C, &q);
 }

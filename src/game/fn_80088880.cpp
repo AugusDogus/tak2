@@ -11,6 +11,7 @@
 #include "math/vec.h"
 #include "game/vtab.h"
 struct V3i { S32 x, y, z; };
+struct Flags { U32 v; Flags() {} Flags(const Flags& o) : v(o.v) {} };
 extern "C" {
 extern GP(char) lbl_803A0218[4];         // pickup model names
 extern GP(char) lbl_803A0228[4];         // pickup model names in level type 6
@@ -23,7 +24,7 @@ extern char lbl_8035521C[];              // animation set name
 extern char* lbl_80404F64;               // game globals
 char* fn_80087670(const char* name);     // create an object by class name
 int fn_800875B8(const char*);            // type id by name, -1 if none
-void fn_80087624(U32* out, const char* name);   // out a1=1   (class flags by name)
+Flags fn_80087624(const char* name);     // class flags by name
 int fn_8018E650(char*, const char*, ...);       // out a1=4   (sprintf)
 void fn_8020206C(char*, const char*);
 void fn_8020679C(char*, V3i*);           // in a2=3
@@ -32,7 +33,7 @@ void fn_80206BE4(void* o, float t, float b, int id);
 void fn_8020C020(char* p, int v);
 void fn_8023AF58(void*, float);
 void fn_8023B620(char*, Vec3f*, F32*);   // in a2=3 a3=9
-void fn_8023B764(void* g, char* a, char* b, char* c, int v, int z, int w);
+int fn_8023B764(void* g, char* a, char* b, char* c, int v, int z, int w);
 void fn_8023B800(char*, int, int, int, int, int);
 void fn_80252418(char*);
 int fn_80273D64(char*);                  // file exists
@@ -65,9 +66,8 @@ extern "C" int fn_80088880(void* unused, int idx, Vec3f* pos)
         fn_8020206C(o, name);
         ((Obj*)o)->S45();
         F(S32, o, 0x1fc) = fn_800875B8(lbl_8035520C);
-        PORT_TEMP0(U32, fl);
-        fn_80087624(&fl, lbl_8035520C);
-        F(U32, o, 0x10) |= fl;
+        Flags fl = fn_80087624(lbl_8035520C);
+        F(U32, o, 0x10) |= fl.v;
         fn_80252418(o);
         F(U16, F(GP(char), o, 0x80), 2) |= 0x400;
         F(U16, F(GP(char), o, 0x80), 2) |= 0x2000;

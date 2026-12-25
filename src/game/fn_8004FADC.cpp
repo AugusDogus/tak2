@@ -10,15 +10,9 @@ extern void* lbl_80404EA0;              // icon resource
 extern char* lbl_80404F64;              // game globals
 extern float lbl_8039166C[];            // counter x
 extern float lbl_8039167C[];            // counter y
-extern const float lbl_8034E658[];
-extern const float lbl_8034E65C[];
-extern const float lbl_8034E660[];
-extern const float lbl_8034E664[];
-extern const float lbl_8034E668[];
-extern const float lbl_8034E66C[];
 int fn_8029F7FC(void*);                 // icon item id
 int fn_8029F9D8(void*);                // free icon
-void* fn_802A0348(void*, int, int, int, int, int, float, float, float, float);   // new icon
+void* fn_802A0348(void*, float, float, float, float, int, int, int, int, int);   // new icon
 float fn_8004F3D0(int, float);          // screen x
 float fn_8004F3E0(int, float);          // screen y
 void fn_8004F538(int, unsigned short, int, int, unsigned int);   // counter text
@@ -38,21 +32,18 @@ extern "C" void fn_8004FADC(void*, int slot, int item, int count, int show) {
         if ((unsigned int)(item - 7) <= 2) {
             key = 1;
             void* r = lbl_80404EA0;
-            float x = fn_8004F3D0(slot, lbl_8039166C[3] - lbl_8034E658[0]);
-            lbl_80404EAC[slot] = fn_802A0348(r, item, 0x4200, 0x2000, 0xffffff, 0xaa, x,
-                                             fn_8004F3E0(slot, lbl_8039167C[3] - lbl_8034E65C[0]), lbl_8034E660[0], lbl_8034E660[0]);
+            float x = fn_8004F3D0(slot, lbl_8039166C[3] - 0.02f);
+            lbl_80404EAC[slot] = fn_802A0348(r, x, fn_8004F3E0(slot, lbl_8039167C[3] - 0.06f), 0.75f, 0.75f, item, 0x4200, 0x2000, 0xffffff, 0xaa);
         } else {
             other = 1;
             if (item == 0x14) {
                 void* r = lbl_80404EA0;
-                float x = fn_8004F3D0(slot, lbl_8039166C[0] - lbl_8034E664[0]);
-                lbl_80404EAC[slot] = fn_802A0348(r, 0x14, 0x4200, 0x2000, 0xffffff, 0xaa, x,
-                                                 fn_8004F3E0(slot, lbl_8039167C[0] - lbl_8034E668[0]), lbl_8034E660[0], lbl_8034E660[0]);
+                float x = fn_8004F3D0(slot, lbl_8039166C[0] - 0.21f);
+                lbl_80404EAC[slot] = fn_802A0348(r, x, fn_8004F3E0(slot, lbl_8039167C[0] - 0.1f), 0.75f, 0.75f, 0x14, 0x4200, 0x2000, 0xffffff, 0xaa);
             } else {
                 void* r = lbl_80404EA0;
-                float x = fn_8004F3D0(slot, lbl_8039166C[0] - lbl_8034E66C[0]);
-                lbl_80404EAC[slot] = fn_802A0348(r, item, 0x4200, 0x2000, 0xffffff, 0xaa, x,
-                                                 fn_8004F3E0(slot, lbl_8039167C[0] - lbl_8034E668[0]), lbl_8034E660[0], lbl_8034E660[0]);
+                float x = fn_8004F3D0(slot, lbl_8039166C[0] - 0.15f);
+                lbl_80404EAC[slot] = fn_802A0348(r, x, fn_8004F3E0(slot, lbl_8039167C[0] - 0.1f), 0.75f, 0.75f, item, 0x4200, 0x2000, 0xffffff, 0xaa);
             }
         }
     }

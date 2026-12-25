@@ -1,6 +1,6 @@
 #include "port/types.h"
 extern "C" float fn_8018CF54(float);
-extern "C" int fn_801B6330(F32* out1, F32* out2, int complex, float b, float c) {
+extern "C" int fn_801B6330(float b, float c, F32* out1, F32* out2, int complex) {
     if (!(__builtin_fabsf(c) >= 1.000000013351432e-10f)) {
         *out1 = b;
         *out2 = 0.0f;

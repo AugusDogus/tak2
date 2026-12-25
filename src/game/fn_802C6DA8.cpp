@@ -15,7 +15,4 @@ struct W { char d[0x2c];
 struct O { char pad[0xc]; F32 fc; };
 extern "C" void fn_802C6DA8(W* w, float a, float b)
 {
-    O* r = w->A();
-    if (r) r->fc = b;
-    ((O*)w)->fc = a;
-}
+O* r = w->A(); if (r) { r->fc = b; ((O*)w)->fc = a; } else ((O*)w)->fc = a; }

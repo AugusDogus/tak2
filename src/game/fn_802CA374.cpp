@@ -14,22 +14,17 @@ extern "C" O* fn_802CA374(O* o)
     o->vt = lbl_803876C0;
     fn_802D208C((char*)o + 0xc4);
     fn_802C68A4((char*)o + 0x380);
-    int n = 18;
-    int z = 0;
-    o->v454 = z;
-    o->v444 = z;
-    int zz = 0;
-    o->v450 = z;
-    S32* p = o->a3f8;
-    do {
-        p[-102] = zz;
-        p[-84] = zz;
-        p[-66] = zz;
-        p[-48] = zz;
-        p[-18] = zz;
-        p[0] = zz;
-        p++;
-    } while (--n);
-    lbl_8040592C = lbl_8040592C + 0x458;
+    o->v444 = 0;
+    o->v450 = 0;
+    o->v454 = 0;
+    for (int i = 0; i < 18; i++) {
+        o->a260[i] = 0;
+        o->a2a8[i] = 0;
+        o->a2f0[i] = 0;
+        o->a338[i] = 0;
+        o->a3b0[i] = 0;
+        o->a3f8[i] = 0;
+    }
+    lbl_8040592C += 0x458;
     return o;
 }

@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 extern "C" {
 int fn_80252460(void* o);
-void fn_8023D11C(void* o, int a, int b);
+int fn_8023D11C(void* o, int a, int b);
 int fn_80252468(void* o);
 }
 // Forwards the offset argument (plus the base) and finishes.

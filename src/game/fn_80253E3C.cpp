@@ -1,14 +1,13 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
+
 extern "C" {
-void fn_8023DEF8(void* p, int a);
-void fn_80246AA8(void* p, int a);
+int fn_8023DEF8(int, int);
+int fn_80246AA8(int, int);
+void fn_80253E3C(int arg0, int arg1) {
+    fn_8023DEF8(arg0 + 0x14, arg1);
+    fn_8023DEF8(arg0 + 0x2C, arg1);
+    fn_8023DEF8(arg0 + 0x44, arg1);
+    fn_80246AA8(arg0 + 0x80, arg1);
 }
-// Forwards the argument to four members.
-extern "C" void fn_80253E3C(char* o, int a)
-{
-    fn_8023DEF8(o + 0x14, a);
-    fn_8023DEF8(o + 0x2c, a);
-    fn_8023DEF8(o + 0x44, a);
-    fn_80246AA8(o + 0x80, a);
 }

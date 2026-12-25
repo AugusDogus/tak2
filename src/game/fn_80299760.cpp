@@ -1,11 +1,9 @@
 #include "port/types.h"
-#include "game/vtab.h"
+struct Col { U32 v; };
 extern "C" {
-void fn_80299A9C(int a, S32* x, S32* y, int c, int d, int e, float f1, float f2, float f3);
+void fn_80299A9C(int a, Col x, Col y, int c, int d, int e, float f1, float f2, float f3);
 }
-extern "C" void fn_80299760(int a, S32* p, S32* q, int c, int d, int e, float f1, float f2, float f3)
+extern "C" void fn_80299760(int a, Col p, Col q, float f1, int c, int d, int e, float f2, float f3)
 {
-    int x = *p;
-    int y = *q;
-    fn_80299A9C(a, &x, &y, c, d, e, f1, f2, f3);
+    fn_80299A9C(a, p, q, c, d, e, f1, f2, f3);
 }

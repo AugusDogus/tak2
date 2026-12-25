@@ -1,24 +1,49 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-extern "C" { extern F32 lbl_8037B230[]; }
-#include "math/vec.h"
-// The smallest squared length of point p transformed by each used slot matrix (rows at +0, +0x10, +0x20, translation at +0x30).
-extern "C" float fn_801CD85C(char* o, Vec3f* p)
-{
-    float best = lbl_8037B230[0];
-    int n = PORT_F(S32, o, 0x3c);
-    S32* t = (S32*)(o + 0x40);
+
+extern "C" {
+float fn_801CD85C(void *arg0, F32 *arg1) {
+    int n = *(S32 *)((char *)arg0 + 0x3C);
+    float best = 3.39e+38f;
     if (n > 0) {
-        for (int i = 0; i < n; i++) {
-            char* e = (char*)*t++;
-            if (e == 0) continue;
-            Vec3f v;
-            v.x = p->x * PORT_F(F32, e, 0x00) + p->y * PORT_F(F32, e, 0x10) + p->z * PORT_F(F32, e, 0x20) + PORT_F(F32, e, 0x30);
-            v.y = p->x * PORT_F(F32, e, 0x04) + p->y * PORT_F(F32, e, 0x14) + p->z * PORT_F(F32, e, 0x24) + PORT_F(F32, e, 0x34);
-            v.z = p->x * PORT_F(F32, e, 0x08) + p->y * PORT_F(F32, e, 0x18) + p->z * PORT_F(F32, e, 0x28) + PORT_F(F32, e, 0x38);
-            float sq = (v * v).Ref().Sum();
-            if (sq > best || sq == best) continue;
-            best = sq;
+        GP(void) *it = (GP(void) *)((char *)arg0 + 0x40);
+        F32 d[3];
+        F32 q[3];
+        F32 *pd = d;
+        F32 *pq = q;
+        void *cur;
+        float ax, ay, az;
+        F32 *m;
+        float dx, dy, dz;
+        float sq, t1, t2, s;
+        int i;
+        for (i = n; i != 0; --i) {
+            cur = *it;
+            it++;
+            if (cur != 0) {
+                ax = arg1[0];
+                ay = arg1[1];
+                az = arg1[2];
+                m = (F32 *)cur;
+                dx = (az * m[8] + (ax * m[0] + ay * m[4])) + m[12];
+                dy = (az * m[9] + (ax * m[1] + ay * m[5])) + m[13];
+                dz = (az * m[10] + (ax * m[2] + ay * m[6])) + m[14];
+                d[0] = dx;
+                d[1] = dy;
+                d[2] = dz;
+                sq = dx * dx;
+                t1 = pd[1];
+                t2 = pd[2];
+                q[0] = sq;
+                q[1] = t1 * t1;
+                q[2] = t2 * t2;
+                s = sq + pq[1] + pq[2];
+                if (!(s >= best)) {
+                    best = s;
+                }
+            }
         }
     }
     return best;
+}
 }

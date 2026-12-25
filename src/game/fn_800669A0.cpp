@@ -16,8 +16,8 @@ extern "C" void fn_800669A0(StartInfo* s)
 {
     char buf[0x80];
     char name[0x10];
+    fn_80068070(s, buf, (char*)"player");
     char* sect = (char*)"player";
-    fn_80068070(s, buf, sect);
     fn_801C1D78(lbl_804056A0, sect);
     fn_801C211C(lbl_804056A0, sect, buf);
     for (int i = 0; i <= 1; i++) {

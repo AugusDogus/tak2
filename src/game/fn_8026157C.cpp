@@ -1,13 +1,32 @@
 #include "port/types.h"
-struct Node { GP(Node) next; GP(Node) prev; S32 pad; };
-struct List { GP(Node) head; GP(Node) tail; S32 pad; S32 count; };
+struct Node { GP(Node) next; GP(Node) prev; S32 data; };
+struct List {
+    GP(Node) head;
+    GP(Node) tail;
+    S32 pad;
+    S32 count;
+    void AddHead(Node* n) {
+        if (!head) {
+            tail = n;
+            head = n;
+            n->next = 0;
+            n->prev = 0;
+        } else {
+            n->next = head;
+            n->prev = 0;
+            head->prev = n;
+            head = n;
+        }
+        count++;
+    }
+};
 struct Hud { S32 pad; S32 size; };
 struct Obj {
     char pad[0x8]; S32 i8;
     char pad1[0x64 - 0xc]; GP(S32) p64; S32 i68; S32 i6c; S32 i70; S32 i74; S32 i78;
     Node nodes[64];
     char pad2[0x4fc - 0x7c - 64 * 12];
-    GP(Node) head;
+    List freeNodes;
 };
 extern "C" {
 extern GP(Obj) lbl_80405794;
@@ -65,27 +84,9 @@ extern "C" int fn_8026157C(Obj* o)
     *p = (int)o;
     o->p64 = p;
     if (!p) return 0;
-    List* l = (List*)((char*)o + 0x4fc);
-    char* z = (char*)o + 0x84;
-    Node* n = &o->nodes[0];
-    int off = 0;
     for (int i = 0; i < 64; i++) {
-        *(S32*)(off + (int)z) = 0;
-        Node* old = o->head;
-        if (!old) {
-            l->tail = n;
-            o->head = n;
-            n->next = old;
-            n->prev = old;
-        } else {
-            n->next = old;
-            n->prev = 0;
-            o->head->prev = n;
-            o->head = n;
-        }
-        l->count++;
-        n++;
-        off += 12;
+        o->nodes[i].data = 0;
+        o->freeNodes.AddHead(&o->nodes[i]);
     }
     AISetStreamVolLeft(0);
     AISetStreamVolRight(0);

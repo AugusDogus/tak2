@@ -1,27 +1,36 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-struct Buf { GP(void) data; S32 a; S32 size; S32 cap; S32 d; S32 one; };
-struct Obj { GP(Buf) buf; S32 a; S32 one; S32 c; S32 arr[4]; };
+
 extern "C" {
-extern char lbl_803828B0[];
+struct List { GP(void) data; S32 count; S32 cap; S32 grow; S32 clear; S32 flag; };
+void* fn_801BB8D8(int);
+void* fn_801BB95C(int);
+extern S32 lbl_803828B0[];
+
+char* fn_8025EE18(char* self) {
+    int cap = 0x28;
+    int grow = 8;
+    int z = 0;
+
+    PORT_F(GP(S32), self, 0x60) = lbl_803828B0;
+    List* list = (List*)fn_801BB8D8(0x18);
+    list->data = fn_801BB95C(0xA0);
+    list->cap = cap;
+    list->grow = grow;
+    list->flag = 1;
+    PORT_F(S32, self, 8) = 1;
+    char* p = self + 0x1C;
+    PORT_F(S32, self, 0xC) = z;
+    list->count = z;
+    list->clear = z;
+    PORT_F(GP(List), self, 0) = list;
+    PORT_F(S32, self, 4) = z;
+    int n = 4;
+    do {
+        PORT_F(S32, p, 0) = 0;
+        p -= 4;
+        n -= 1;
+    } while (n);
+    return self;
 }
-extern "C" Obj* fn_8025EE18(char* t)
-{
-    *(GP(char)*)(t + 0x60) = lbl_803828B0;
-    int size = 0x28;
-    Buf* b = new Buf;
-    int cap = 8;
-    int zero = 0;
-    b->data = new char[0xa0];
-    b->size = size;
-    b->cap = cap;
-    b->one = 1;
-    Obj* o = (Obj*)t;
-    o->one = 1;
-    o->c = zero;
-    b->a = zero;
-    b->d = zero;
-    o->buf = b;
-    o->a = zero;
-    for (int i = 3; i >= 0; i--) o->arr[i] = 0;
-    return o;
 }

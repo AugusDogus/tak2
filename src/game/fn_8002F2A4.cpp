@@ -4,12 +4,21 @@
 #include "math/vec.h"
 struct TypeId { U32 value, mask; };
 extern "C" {
-extern GP(char) lbl_80405778;              // object lists (+0x2c active, +0x20 hidden)
+extern GP(struct ObjLists) lbl_80405778;              // object lists (+0x2c active, +0x20 hidden)
 extern TypeId lbl_803C5D1C[], lbl_803C5E5C[];
 
 extern F32 lbl_803478D0[];
 }
 struct ListNode { GP(char) obj; char pad[0x10]; GP(ListNode) next; };
+
+struct ObjLists {
+    char pad[0x20];
+    GP(ListNode) hidden;
+    char pad2[8];
+    GP(ListNode) active;
+    ListNode* NextActive(ListNode* n) { if (n) return n->next; return active; }
+    ListNode* NextHidden(ListNode* n) { if (n) return n->next; return hidden; }
+};
 
 // Nearest type 5D1C object (other than self) whose state is in states[0..n) to pos, searching
 // the active list and then the hidden list.
@@ -17,21 +26,17 @@ extern "C" char* fn_8002F2A4(S32* states, int n, Vec3f* pos, char* self) {
     float best = lbl_803478D0[0];
     char* res = 0;
     int first = 1;
-    ListNode* it = F(ListNode*, lbl_80405778, 0x2c);
+    ListNode* it = lbl_80405778->active;
     if (it) do {
         char* o = it->obj;
         if (first) {
-            char* L = lbl_80405778;
-            if (it) it = it->next;
-            else it = F(ListNode*, L, 0x2c);
+            it = lbl_80405778->NextActive(it);
             if (!it) {
-                it = F(ListNode*, L, 0x20);
+                it = lbl_80405778->hidden;
                 first = 0;
             }
         } else {
-            char* L = lbl_80405778;
-            if (it) it = it->next;
-            else it = F(ListNode*, L, 0x20);
+            it = lbl_80405778->NextHidden(it);
         }
         if (o != self && (F(unsigned, o, 0) & lbl_803C5D1C[0].mask) == lbl_803C5D1C[0].value) {
             int st = F(int, o, 0x1fc);

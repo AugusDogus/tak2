@@ -5,7 +5,6 @@
 // ppcdiff-run: PPC_FEWVALS=2
 #include "port/types.h"
 extern "C" {
-extern F32 lbl_8037DBE0[], lbl_8037DBE4[];
 extern F32 lbl_80406F68;   // pi
 float fn_8018C24C(float x, float z);   // atan2
 void fn_80205B5C(void* o, float y, float a, float b);
@@ -13,13 +12,13 @@ void fn_80205B5C(void* o, float y, float a, float b);
 // Heading from the point to the point to the object (x/z), then forwards it with the two arguments.
 extern "C" void fn_80206514(char* o, float a, float b, F32* p)
 {
-    float dz = PORT_F(F32, o, 0x3c) - p[2];
     float dx = PORT_F(F32, o, 0x34) - p[0];
+    float dz = PORT_F(F32, o, 0x3c) - p[2];
     float yaw;
-    if (dz == lbl_8037DBE0[0]) {
-        if (dx == lbl_8037DBE0[0]) yaw = lbl_8037DBE0[0];
-        else if (dx > lbl_8037DBE0[0]) yaw = lbl_80406F68 * lbl_8037DBE4[0];
-        else yaw = -lbl_80406F68 * lbl_8037DBE4[0];
+    if (dz == 0.0f) {
+        if (dx == 0.0f) yaw = 0.0f;
+        else if (dx > 0.0f) yaw = lbl_80406F68 * 0.5f;
+        else yaw = -lbl_80406F68 * 0.5f;
     } else {
         yaw = fn_8018C24C(dx, dz);
     }

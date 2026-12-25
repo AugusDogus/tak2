@@ -6,7 +6,9 @@
 struct O { unsigned char kind; char pad[0x8b]; S32 n; GP(char) base; };
 extern "C" unsigned fn_80282998(O* o)
 {
-    char* p = o->base + o->n * 8;
-    if (o->kind != 0x15) return ((unsigned)p + 0xf) & ~0xfu;
-    return ((unsigned)p + 3) & ~3u;
+    char* q = o->base + o->n * 8;
+    unsigned p = (unsigned)q;
+    if (o->kind == 0x15) p = (p + 3) & ~3u;
+    else p = (p + 0xf) & ~0xfu;
+    return p;
 }

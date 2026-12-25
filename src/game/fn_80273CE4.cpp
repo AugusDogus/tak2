@@ -1,25 +1,26 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
+
 extern "C" {
-extern GP(GP(char)) lbl_80405F20;
-void fn_80273A2C(void);
-void fn_802739E4(int v);
-void fn_802739F8(int v);
-void fn_80275454(int a, int b);
-int fn_80273FA0(void* o, int a, int b, int c);
-void fn_80273A54(void);
 void fn_801BC1C4(void);
-}
-// Worker thread body: initialises, runs the main loop and calls the finish callback with its result.
-extern "C" void fn_80273CE4(void)
-{
-    char* o = *lbl_80405F20;
+int fn_80273A2C(void);
+int fn_802739E4(int);
+int fn_802739F8(int);
+int fn_80275454(int, int);
+int fn_80273FA0(void *, int, int, int);
+int fn_80273A54(void);
+extern GP(GP(void)) lbl_80405F20;
+void fn_80273CE4(void) {
+    void *temp_r30;
+    int temp_r29;
+    temp_r30 = *lbl_80405F20;
     fn_80273A2C();
     fn_802739E4(0x10);
     fn_802739F8(2);
-    fn_80275454(PORT_F(S32, o, 0x100), PORT_F(S32, o, 0x104));
-    int r = fn_80273FA0(o, PORT_F(S32, o, 0x10c), 0, 0);
+    fn_80275454(PORT_F(S32, temp_r30, 0x100), PORT_F(S32, temp_r30, 0x104));
+    temp_r29 = fn_80273FA0(temp_r30, PORT_F(S32, temp_r30, 0x10C), 0, 0);
     fn_80273A54();
-    ((void (*)(int, int))PORT_F(void*, o, 0x110))(PORT_F(S32, o, 0x108), r);
+    PORT_FNAT(void, (int, int), temp_r30, 0x110)(PORT_F(S32, temp_r30, 0x108), temp_r29);
     fn_801BC1C4();
+}
 }

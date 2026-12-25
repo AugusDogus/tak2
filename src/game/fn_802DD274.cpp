@@ -1,32 +1,38 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-extern "C" void fn_802DD32C(void* o, int id);
-struct N { S32 id; F32 a, b; GP(N) prev; GP(N) next; };
-struct L { GP(N) head; GP(N) tail; S32 pad; S32 count; };
-struct O { char pad[0x14]; L l; };
-extern "C" void fn_802DD274(O* o, int id, float a, float b) {
-    if (id) {
-        fn_802DD32C(o, id);
-        N* n = new N;
-        if (n) {
-            n->id = id;
-            n->a = a;
-            n->b = b;
-            L* l = &o->l;
-            N* h = l->head;
-            if (h == 0) {
-                l->tail = n;
-                l->head = n;
-                n->prev = (N*)h;
-                n->next = (N*)h;
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
+
+extern "C" {
+char * fn_801BB8D8(unsigned int);
+void fn_802DD32C(char *, int);
+void fn_802DD274(char *arg0, int arg1, float farg0, float farg1) {
+    char *temp_r0;
+    char *temp_r10;
+    char *temp_r3;
+
+    if (arg1 != 0) {
+        fn_802DD32C(arg0, arg1);
+        temp_r3 = fn_801BB8D8(0x14U);
+        if (temp_r3 != 0) {
+            PORT_F(S32, temp_r3, 0) = arg1;
+            temp_r10 = arg0 + 0x14;
+            PORT_F(F32, temp_r3, 4) = farg0;
+            PORT_F(F32, temp_r3, 8) = farg1;
+            temp_r0 = PORT_F(GP(char), arg0, 0x14);
+            if (temp_r0 == 0) {
+                PORT_F(GP(char), temp_r10, 4) = temp_r3;
+                PORT_F(GP(char), arg0, 0x14) = temp_r3;
+                PORT_F(GP(char), temp_r3, 0x10) = temp_r0;
+                PORT_F(GP(char), temp_r3, 0xC) = temp_r0;
             } else {
-                n->next = 0;
-                n->prev = l->tail;
-                l->tail->next = n;
-                l->tail = n;
+                PORT_F(GP(char), temp_r3, 0x10) = 0;
+                PORT_F(GP(char), temp_r3, 0xC) = (char *) PORT_F(GP(char), temp_r10, 4);
+                PORT_F(GP(char), PORT_F(GP(char), temp_r10, 4), 0x10) = temp_r3;
+                PORT_F(GP(char), temp_r10, 4) = temp_r3;
             }
-            l->count = l->count + 1;
+            PORT_F(S32, temp_r10, 0xC) = (int) (PORT_F(S32, temp_r10, 0xC) + 1);
         }
     }
+}
 }

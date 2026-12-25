@@ -142,14 +142,13 @@ extern "C" int fn_80036D00(char* p, float t) {
     ((Lens*)(fn_8029AC10(0) + 0xc))->SetFov(fov * lbl_80406F8C);
     ((Lens*)(fn_8029AC10(0) + 0xc))->SetAspect(F(F32, p, 0xc4) / F(F32, p, 0xc0));
     if (F(U32, p, 0x130) & 2) {
-        Mtx44* m = &F(Mtx44, p, 0xd4);
-        { PORT_TEMP(Vec3f, pos)(m->Pos()); fn_80217548(F(GP(void), p, 0x34), pos); }   // the temporaries are read by game code: guest memory on the host
+        { void* cam = F(GP(void), p, 0x34); PORT_TEMP(Vec3f, pos)(F(Mtx44, p, 0xd4).Pos()); fn_80217548(cam, pos); }   // the temporaries are read by game code: guest memory on the host
         char* o = F(GP(char), p, 0x28);
         if (o) {
             fn_80217520(F(GP(void), p, 0x34), o + 0x34);
         } else {
-            { PORT_TEMP(Vec3f, up)(m->Up()); fn_80217568(F(GP(void), p, 0x34), up); }
-            { PORT_TEMP(Vec3f, fwd)(m->Fwd()); fn_802174F8(F(GP(void), p, 0x34), fwd); }
+            { void* cam = F(GP(void), p, 0x34); PORT_TEMP(Vec3f, up)(F(Mtx44, p, 0xd4).Up()); fn_80217568(cam, up); }
+            { void* cam = F(GP(void), p, 0x34); PORT_TEMP(Vec3f, fwd)(F(Mtx44, p, 0xd4).Fwd()); fn_802174F8(cam, fwd); }
         }
     }
     return 1;

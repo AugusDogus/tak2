@@ -1,38 +1,53 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_CMPVALS=1
-#include "game/vtab.h"
-struct XB { char pad[0x20]; S32 i20; char pad2[4]; virtual ~XB(); };
-struct XD : XB { GP(void) p2c; };
-struct OB { char pad[0x60]; VS8(a) VS8(b) VS8(c) VS8(d) VS1(e) virtual int S33(); virtual int S34(); VS1(f) virtual int S36(); };
-struct O : OB { char pad2[0x384 - 0x64]; GP(XB) p384; };
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
+
 extern "C" {
-void fn_801C04B8(char*, int, int, int);
-void* __builtin_new(unsigned);
-XB* fn_80263604(void*, int, char*, int);
-XB* fn_802630E8(void*, char*, int);
-}
-extern "C" XB* fn_80261A90(O* o, int a, int unused, int b, int c) {
-    char buf[0x100];
-    XB* x;
-    if (c) {
-        int v1 = o->S36();
-        int v2 = o->S33();
-        fn_801C04B8(buf, v1, a, v2);
-        o->p384 = x = fn_80263604(__builtin_new(0x1dc), a, buf, b);
-        ((XD*)x)->p2c = o;
+int fn_801C04B8(char *, char *, char *, char *);
+char *fn_802630E8(char *, char *, int);
+char *fn_801BB8D8(int);
+char *fn_80263604(char *, char *, char *, int);
+
+
+char *fn_80261A90(char *arg0, char *arg1, int arg2, int arg3, int arg4) {
+    char path[256];
+    char *ext;
+    char *vt;
+    char *stream;
+    char *tmp;
+    char *made;
+
+    if (arg4 != 0) {
+        vt = PORT_F(GP(char), arg0, 0x60);
+        tmp = PORT_FNAT(char *, (char *), vt, 0x12C)((char *) arg0 + PORT_F(S16, vt, 0x128));
+        vt = PORT_F(GP(char), arg0, 0x60);
+        ext = PORT_FNAT(char *, (char *), vt, 0x114)((char *) arg0 + PORT_F(S16, vt, 0x110));
+        fn_801C04B8(path, tmp, arg1, ext);
+        made = fn_80263604(fn_801BB8D8(0x1DC), arg1, path, arg3);
+        PORT_F(GP(char), arg0, 0x384) = made;
+        stream = made;
+        PORT_F(GP(char), stream, 0x2C) = arg0;
     } else {
-        int v1 = o->S36();
-        int v2 = o->S34();
-        fn_801C04B8(buf, v1, a, v2);
-        x = fn_802630E8(__builtin_new(0x58), buf, b);
+        vt = PORT_F(GP(char), arg0, 0x60);
+        tmp = PORT_FNAT(char *, (char *), vt, 0x12C)((char *) arg0 + PORT_F(S16, vt, 0x128));
+        vt = PORT_F(GP(char), arg0, 0x60);
+        ext = PORT_FNAT(char *, (char *), vt, 0x11C)((char *) arg0 + PORT_F(S16, vt, 0x118));
+        fn_801C04B8(path, tmp, arg1, ext);
+        stream = fn_802630E8(fn_801BB8D8(0x58), path, arg3);
     }
-    int z = x->i20;
-    if (!z) {
-        if (x) delete x;
-        if (c) o->p384 = (XB*)z;
+    tmp = PORT_F(GP(char), stream, 0x20);
+    if (tmp == 0) {
+        if (stream != 0) {
+            vt = PORT_F(GP(char), stream, 0x28);
+            PORT_FNAT(void, (char *, int), vt, 0xC)(stream + PORT_F(S16, vt, 8), 3);
+        }
+        if (arg4 != 0) {
+            PORT_F(GP(char), arg0, 0x384) = tmp;
+        }
         return 0;
     }
-    return x;
+    return stream;
+}
 }

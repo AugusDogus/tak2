@@ -1,48 +1,34 @@
 #include "port/types.h"
 extern "C" {
-extern char lbl_8038470C[];
-extern char lbl_80384728[];
-extern char lbl_80384748[];
-extern char lbl_80384770[];
-extern char lbl_80384798[];
-extern char lbl_803847C8[];
-void fn_80324784(S32*, S32*, S32*, S32*);
+void fn_80324784(U32*, U32*, U32*, U32*);
 void fn_8031E83C(unsigned char*, unsigned char*, unsigned char*, unsigned char*, unsigned char*);
 int OSReport(const char*, ...);
 }
 extern "C" void fn_802B3CE0(void)
 {
-    unsigned char x0;
-    unsigned char x1;
-    unsigned char x2;
-    int a;
-    int b;
-    int c;
-    int d;
-    int e;
-    int f;
-    int g;
-    int h;
-    fn_80324784(&a, &b, &c, &d);
-    int r30 = 1;
-    fn_80324784(&e, &f, &g, &h);
-    int r29 = f == b;
-    int r31 = e == a;
-    if (h == d)
-        r30 = 0;
-    int r28 = 1;
-    if (g == c)
-        r28 = 0;
-    fn_8031E83C(&x0, &x0, &x1, &x2, &x0);
-    OSReport(lbl_8038470C, x1, x2, r29, r31, r30, r28);
-    if (!r31 && r30)
-        OSReport(lbl_80384728);
-    else if (!r29 && r31 && r30)
-        OSReport(lbl_80384748);
-    else if (x2 == 0 && r29 && r31 && r30)
-        OSReport(lbl_80384770);
-    else if (x1 && x2 && r29 && r31 && r30 && r28)
-        OSReport(lbl_80384798);
+    unsigned char junk, readIdle, cmdIdle;
+    U32 xfBot0, xfTop0, r0Rdy0, suRdy0;
+    U32 xfBot1, xfTop1, r0Rdy1, suRdy1;
+
+    fn_80324784(&xfBot0, &xfTop0, &r0Rdy0, &suRdy0);
+    fn_80324784(&xfBot1, &xfTop1, &r0Rdy1, &suRdy1);
+
+    unsigned xfTopD = (xfTop1 - xfTop0) == 0;
+    unsigned xfBotD = (xfBot1 - xfBot0) == 0;
+    unsigned suRdyD = (suRdy1 - suRdy0) > 0;
+    unsigned r0RdyD = (r0Rdy1 - r0Rdy0) > 0;
+
+    fn_8031E83C(&junk, &junk, &readIdle, &cmdIdle, &junk);
+    OSReport("GP status %d%d%d%d%d%d --> ", readIdle, cmdIdle, xfTopD, xfBotD, suRdyD, r0RdyD);
+
+    if (!xfBotD && suRdyD)
+        OSReport("GP hang due to XF stall bug.\n");
+    else if (!xfTopD && xfBotD && suRdyD)
+        OSReport("GP hang due to unterminated primitive.\n");
+    else if (!cmdIdle && xfTopD && xfBotD && suRdyD)
+        OSReport("GP hang due to illegal instruction.\n");
+    else if (readIdle && cmdIdle && xfTopD && xfBotD && suRdyD && r0RdyD)
+        OSReport("GP appears to be not hung (waiting for input).\n");
     else
-        OSReport(lbl_803847C8);
+        OSReport("GP is in unknown state.\n");
 }

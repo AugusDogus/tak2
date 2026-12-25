@@ -1,57 +1,74 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct M { char pad[0x3c]; VS1(a) virtual int S1(char*); };
-struct O { GP(M) m; S32 h4; S32 h8; };
+
 extern "C" {
+int fn_802648D4(char *, int, float);
+int fn_802649BC(char *, int);
+char * fn_80190CB4(char *, char *);
+void fn_80264AB4(char *, char *);
+char * fn_80190DEC(char *, const char *);
+int fn_8026556C(char *);
+int fn_80265690(char *);
+char *fn_8026568C(char *);
+float fn_80265698(char *);
+int fn_80263FDC(char *, int, float);
 extern char lbl_80381D44[];
 extern char lbl_80381D48[];
-extern const F32 lbl_80381D4C[];
-extern const F32 lbl_80381D50[];
-int fn_8026556C(void*);
-int fn_80265690(void*);
-char* fn_8026568C(void*);
-float fn_80265698(void*);
-void fn_80264AB4(M*, void*);
-void fn_802648D4(M*, int, float);
-void fn_802649BC(M*, int);
-void fn_80263FDC(M*, int, float);
-void fn_80190DEC(char*, char*);
-void fn_80190CB4(char*, char*);
-}
-extern "C" void fn_802650D8(O* o, float f31)
-{
-    if (o->m) {
-        char* m = (char*)o + 0x38;
-        if (!fn_8026556C(m)) {
-            fn_80264AB4(o->m, &o->h4);
-            fn_80264AB4(o->m, &o->h8);
-            if (!fn_80265690(m)) {
-                M* mg = o->m;
-                int r = mg->S1(fn_8026568C(m));
-                M* m2 = o->m;
-                o->h4 = r;
-                fn_802648D4(m2, r, fn_80265698(m) * f31);
-                fn_802649BC(o->m, o->h4);
-            } else {
-                char b1[0x20];
-                char b2[0x20];
-                fn_80190DEC(b1, fn_8026568C(m));
-                fn_80190CB4(b1, lbl_80381D44);
-                fn_80190DEC(b2, fn_8026568C(m));
-                fn_80190CB4(b2, lbl_80381D48);
-                int r = o->m->S1(b1);
-                M* m2 = o->m;
-                o->h4 = r;
-                fn_802648D4(m2, r, fn_80265698(m) * f31);
-                fn_80263FDC(o->m, o->h8, lbl_80381D4C[0]);
-                fn_802649BC(o->m, o->h4);
-                int r2 = o->m->S1(b2);
-                M* m3 = o->m;
-                o->h8 = r2;
-                fn_802648D4(m3, r2, fn_80265698(m) * f31);
-                fn_80263FDC(o->m, o->h8, lbl_80381D50[0]);
-                fn_802649BC(o->m, o->h8);
-            }
+
+void fn_802650D8(char *arg0, float farg0) {
+    char sp8[40];
+    char sp30[40];
+    char *temp_r11;
+    char *temp_r11_2;
+    char *temp_r29;
+    char *temp_r29_2;
+    char *temp_r29_3;
+    char *temp_r29_4;
+    char *temp_r29_5;
+    int temp_r3;
+    int temp_r3_2;
+    int temp_r3_3;
+    char *temp_r27;
+    char *temp_r30;
+    char *temp_r30_2;
+    char *temp_r9;
+    char *temp_r9_2;
+
+    if ((PORT_F(GP(char), arg0, 0) != 0) && (temp_r27 = arg0 + 0x38, ((fn_8026556C(temp_r27) == 0) != 0))) {
+        fn_80264AB4(PORT_F(GP(char), arg0, 0), arg0 + 4);
+        fn_80264AB4(PORT_F(GP(char), arg0, 0), arg0 + 8);
+        if (fn_80265690(temp_r27) == 0) {
+            temp_r29 = PORT_F(GP(char), arg0, 0);
+            temp_r30 = PORT_F(GP(char), temp_r29, 0x3C);
+            temp_r30_2 = temp_r30 + 0x10;
+            temp_r29_2 = temp_r29 + PORT_F(S16, temp_r30, 0x10);
+            temp_r3 = PORT_FNAT(int, (char *, char *), temp_r30_2, 4)(temp_r29_2, fn_8026568C(temp_r27));
+            temp_r29_3 = PORT_F(GP(char), arg0, 0);
+            PORT_F(S32, arg0, 4) = temp_r3;
+            fn_802648D4(temp_r29_3, temp_r3, fn_80265698(temp_r27) * farg0);
+            fn_802649BC(PORT_F(GP(char), arg0, 0), PORT_F(S32, arg0, 4));
+            return;
         }
+        fn_80190DEC(sp8, fn_8026568C(temp_r27));
+        fn_80190CB4(sp8, lbl_80381D44);
+        fn_80190DEC(sp30, fn_8026568C(temp_r27));
+        fn_80190CB4(sp30, lbl_80381D48);
+        temp_r11 = PORT_F(GP(char), arg0, 0);
+        temp_r9 = PORT_F(GP(char), temp_r11, 0x3C);
+        temp_r3_2 = PORT_FNAT(int, (char *, char *), temp_r9, 0x14)(temp_r11 + PORT_F(S16, temp_r9, 0x10), sp8);
+        temp_r29_4 = PORT_F(GP(char), arg0, 0);
+        PORT_F(S32, arg0, 4) = temp_r3_2;
+        fn_802648D4(temp_r29_4, temp_r3_2, fn_80265698(temp_r27) * farg0);
+        fn_80263FDC(PORT_F(GP(char), arg0, 0), PORT_F(S32, arg0, 8), -1.0f);
+        fn_802649BC(PORT_F(GP(char), arg0, 0), PORT_F(S32, arg0, 4));
+        temp_r11_2 = PORT_F(GP(char), arg0, 0);
+        temp_r9_2 = PORT_F(GP(char), temp_r11_2, 0x3C);
+        temp_r3_3 = PORT_FNAT(int, (char *, char *), temp_r9_2, 0x14)(temp_r11_2 + PORT_F(S16, temp_r9_2, 0x10), sp30);
+        temp_r29_5 = PORT_F(GP(char), arg0, 0);
+        PORT_F(S32, arg0, 8) = temp_r3_3;
+        fn_802648D4(temp_r29_5, temp_r3_3, fn_80265698(temp_r27) * farg0);
+        fn_80263FDC(PORT_F(GP(char), arg0, 0), PORT_F(S32, arg0, 8), 1.0f);
+        fn_802649BC(PORT_F(GP(char), arg0, 0), PORT_F(S32, arg0, 8));
     }
+}
 }

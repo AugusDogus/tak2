@@ -1,19 +1,26 @@
 // ppcdiff-run: PPC_CMPVALS=1
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-// Table lookup (64 entries from +0x1c) with range checks against the window (+0x10, +0x14, flag +0x18); out-of-window indices give the default (+4).
-extern "C" int fn_80259ECC(char* o, int a, int b, int i)
-{
-    if (i < 0) {
-        i = PORT_F(S32, o, 0xc);
-        if (i < 0) return PORT_F(S32, o, 4);
+
+extern "C" {
+struct SurfaceMap {
+    char pad[4];
+    GP(void) defSurf;
+    char pad8[4];
+    S32 defIdx;
+    S32 first;
+    S32 last;
+    S32 wrapped;
+    GP(void) table[64];
+    int Has(int i) { return wrapped ? (i >= last && i <= first) : (i >= last || i <= first); }
+};
+
+void* fn_80259ECC(SurfaceMap* self, int a, int b, int idx) {
+    if (idx < 0) {
+        idx = self->defIdx;
+        if (idx < 0) return self->defSurf;
     }
-    if (PORT_F(S32, o, 0x18)) {
-        if (i < PORT_F(S32, o, 0x14)) return PORT_F(S32, o, 4);
-    } else {
-        if (i >= PORT_F(S32, o, 0x14)) goto done;
-    }
-    if (i > PORT_F(S32, o, 0x10)) return PORT_F(S32, o, 4);
-done:
-    return PORT_F(S32, o + 0x1c, (i & 0x3f) << 2);
+    if (self->wrapped ? (idx < self->last || idx > self->first) : (idx < self->last && idx > self->first)) return self->defSurf;
+    return self->table[idx & 0x3F];
+}
 }

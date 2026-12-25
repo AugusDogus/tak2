@@ -1,27 +1,22 @@
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+#include "port/types.h"
+struct Meter { S32 db; F32 x, y, w, h, u0, u1, scaleX, scaleY; S32 f24; F32 f28, f2c; S32 f30, f34, f38; };
 // Constructor of the parameter block: sizes 128 x 32, texture span 0.0859375..0.9140625, scale 1,
 // the rest 0 (owns its literals).
-extern "C" char* fn_80064140(char* o)
+extern "C" Meter* fn_80064140(Meter* o)
 {
-    float zero = 0.0f;
-    float w = 128.0f;
-    float h = 32.0f;
-    float one = 1.0f;
-    float u0 = 0.0859375f;
-    float u1 = 0.9140625f;
-    F(float, o, 0x1c) = one;
-    F(float, o, 0xc) = w;
-    F(float, o, 0x10) = h;
-    F(float, o, 0x20) = one;
-    F(float, o, 0x14) = u0;
-    F(float, o, 0x4) = zero;
-    F(float, o, 0x18) = u1;
-    F(float, o, 0x8) = zero;
-    F(int, o, 0x24) = 0;
-    F(float, o, 0x28) = zero;
-    F(int, o, 0x30) = 0;
-    F(float, o, 0x2c) = zero;
-    F(int, o, 0x34) = 0;
-    F(int, o, 0x38) = 0;
+    o->x = 0.0f;
+    o->y = 0.0f;
+    o->w = 128.0f;
+    o->h = 32.0f;
+    o->scaleX = 1.0f;
+    o->scaleY = 1.0f;
+    o->u0 = 0.0859375f;
+    o->u1 = 0.9140625f;
+    o->f24 = 0;
+    o->f28 = 0.0f;
+    o->f2c = 0.0f;
+    o->f30 = 0;
+    o->f34 = 0;
+    o->f38 = 0;
     return o;
 }

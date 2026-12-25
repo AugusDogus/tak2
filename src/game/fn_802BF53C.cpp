@@ -1,30 +1,46 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-struct Rec { char pad[0xa0]; U16 flags; };
-struct R { U16 w0, w2; GP(Rec) recs; };
-struct Pool;
+
 extern "C" {
-extern GP(Pool) lbl_804058EC;
-int fn_802B874C(void);
-int fn_802B871C(void);
-int fn_802B8728(void);
-R* fn_802C15D8(Pool*, int);
-}
-extern "C" int fn_802BF53C(int a, unsigned mask)
-{
-    Pool* pool = lbl_804058EC;
-    if (fn_802B874C()) {
+char * fn_802C15D8(char *, unsigned int);
+unsigned short fn_802B8728(void);
+unsigned short fn_802B871C(void);
+unsigned short fn_802B874C(void);
+extern GP(char) lbl_804058EC;
+
+int fn_802BF53C(int arg0, int arg1) {
+    char *temp_r9;
+    int var_r31;
+    int var_r3;
+    char *temp_r30;
+    char *temp_r3;
+    char *var_r0;
+    char *var_r3_2;
+
+    var_r31 = arg0;
+    temp_r30 = lbl_804058EC;
+    if (fn_802B874C() != 0) {
         fn_802B871C();
-        if (a == fn_802B8728()) a = fn_802B871C();
+        if (var_r31 == fn_802B8728()) {
+            var_r31 = fn_802B871C();
+        }
     }
-    R* r = fn_802C15D8(pool, a);
-    Rec* rec;
-    if (!r) rec = 0;
-    else {
-        Rec* x = 0;
-        if (r->recs) x = (Rec*)((char*)r->recs + (a - r->w0) * 0xa8);
-        rec = x;
+    temp_r3 = fn_802C15D8(temp_r30, (unsigned int) var_r31);
+    if (temp_r3 == 0) {
+        var_r3_2 = 0;
+    } else {
+        temp_r9 = PORT_F(GP(char), temp_r3, 4);
+        if (temp_r9 == 0) {
+            var_r0 = 0;
+        } else {
+            var_r0 = temp_r9 + ((var_r31 - PORT_F(U16, temp_r3, 0)) * 0xA8);
+        }
+        var_r3_2 = var_r0;
     }
-    int ok = 1;
-    if (!(rec->flags & mask)) ok = 0;
-    return ok;
+    var_r3 = 1;
+    if ((PORT_F(U16, var_r3_2, 0xA0) & arg1) == 0) {
+        var_r3 = 0;
+    }
+    return var_r3;
+}
 }

@@ -1,19 +1,22 @@
 #include "port/types.h"
-#include "game/vtab.h"
-struct Sl2 { char a[0x38]; S32 v38; };
-struct Sl { char a[8]; S8 b8; S8 b9; S16 h0a; S32 vc; S32 v10; S32 v14; char c[4]; GP(Sl2) p1c; char d[0x10]; GP(S32) v30; GP(char) v34; };
-struct O { char a[0xf0]; GP(Sl) s[4]; };
-extern "C" int fn_802A9340(O* o, int i, S32* pc)
+#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+// A script thread: its value stack holds 4-byte cells, float or int, with one type byte per cell.
+struct S {
+    char pad[0x8];
+    signed char n;
+    char pad2[0x30 - 0x9];
+    GP(F32) st;
+    F32* Top() { return &st[n]; }
+    void SetTop(float f) { st[n] = f; }
+    F32* Pop() { F32* q = &st[n]; n--; return q; }
+};
+struct T { char pad[0xf0]; GP(S) arr[1]; };
+extern "C" int fn_802A9340(T* p, int i, GP(S32)* cnt)
 {
-    Sl* s = o->s[i];
-    if (s) if (s->p1c->v38) *pc = *pc + 4;
-    unsigned char k = s->b8;
-    s->b8 = k - 1;
-    char* t = (char*)s->v30;
-    int oa = ((signed char)(k - 1)) * 4;
-    int ob = ((signed char)k) * 4;
-    int a = *(S32*)(t + oa);
-    int b = *(S32*)(t + ob);
-    *(S32*)(t + oa) = a ^ b;
+    S* s = p->arr[i];
+    if (s && F(int, F(char*, s, 0x1c), 0x38)) (*cnt)++;
+    int b = *(S32*)s->Pop();
+    int v = *(S32*)s->Top() ^ b;
+    s->SetTop(*(float*)&v);
     return 0;
 }

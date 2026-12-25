@@ -1,4 +1,15 @@
 #include "port/types.h"
+struct Rec { char pad[0xd0]; char d0[1]; };
+struct Owner {
+    char pad[0x34];
+    F32 v34[3];
+    F32 v40[3];
+    char pad4c[0x18];
+    F32 v64[3];
+    char pad70[0x10];
+    GP(Rec) rec;
+};
+struct Emitter { GP(Owner) owner; S32 handle; S32 c8; GP(char) table; };
 extern "C" {
 extern char lbl_80381680[];
 extern S32 lbl_80405788;
@@ -7,16 +18,13 @@ void fn_802640E4(int h, void* a, void* b);
 void fn_80264104(int h, void* a);
 }
 // Constructor: table pointer, owner and a handle created from the owner's record; configures it from the owner's vectors.
-extern "C" char* fn_8023D93C(char* o, char* p, int pa5)
+extern "C" Emitter* fn_8023D93C(Emitter* o, Owner* p, int pa5)
 {
-    PORT_F(char*, o, 0xc) = lbl_80381680;
-    PORT_F(S32, o, 8) = 0;
-    PORT_F(char*, o, 0) = p;
-    int g = lbl_80405788;
-    int h = fn_8025D2BC(g, PORT_F(char*, p, 0x80) + 0xd0, pa5);
-    PORT_F(S32, o, 4) = h;
-    char* q = PORT_F(char*, o, 0);
-    fn_802640E4(h, q + 0x40, q + 0x34);
-    fn_80264104(PORT_F(S32, o, 4), PORT_F(char*, o, 0) + 0x64);
+    o->table = lbl_80381680;
+    o->c8 = 0;
+    o->owner = p;
+    o->handle = fn_8025D2BC(lbl_80405788, p->rec->d0, pa5);
+    fn_802640E4(o->handle, o->owner->v40, o->owner->v34);
+    fn_80264104(o->handle, o->owner->v64);
     return o;
 }

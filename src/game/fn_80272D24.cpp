@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" void memset(void*, int, int);
+extern "C" void* memset(void*, int, unsigned);
 struct List { GP(char) head; GP(char) tail; S32 count; };
 struct Mgr {
     GP(char) recA;                          // +0x00 n x 0x18

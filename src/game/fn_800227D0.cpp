@@ -26,15 +26,13 @@ struct Obj {
 // Script (object): make the object appear.
 extern "C" void fn_800227D0(char* a, void* b) {
     char* o = fn_801D5FBC(a, b, 0);
-    Vec3f* op = &F(Vec3f, o, 0x34);
     Vec3f p;
     Vec3f s;
-    Vec3f* ps = &s;
     Vec3f* pp = &p;
-    pp->x = op->x;
-    pp->y = op->y;
-    pp->z = op->z;
-    ps->z = ps->y = ps->x = lbl_80346EAC[0];
+    Vec3f* op = &F(Vec3f, o, 0x34);
+    Vec3f* ps = &s;
+    pp->x = op->x; pp->y = op->y; pp->z = op->z;
+    { float z = lbl_80346EAC[0]; ps->z = z; ps->y = z; ps->x = z; }
     fn_80293088(lbl_80346EA0, pp, ps, 0, 0, 0, 1, 0, -1);
     F(int, o, 0x520) = 1;
     fn_8020B34C(o);

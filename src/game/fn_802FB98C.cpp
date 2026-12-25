@@ -1,26 +1,41 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-struct A2 { GP(S32) data; S32 count, cap, grow, clear, f14; };
-struct O { GP(A2) a; S32 n4; S32 p8; GP(A2) b; S32 n10; };
-extern "C" O* fn_802FB98C(O* o) {
-    int one = 1; int eight = 8; int zero = 0;
-    A2* t = new A2;
-    t->data = new int[8];
-    o->a = t;
-    o->n4 = one;
-    t->grow = eight;
-    t->count = zero;
-    t->cap = eight;
-    t->clear = zero;
-    t->f14 = zero;
-    t = new A2;
-    t->data = new int[1];
-    o->b = t;
-    t->count = zero;
-    t->cap = one;
-    t->grow = one;
-    t->clear = zero;
-    t->f14 = zero;
-    o->n10 = one;
-    o->p8 = zero;
-    return o;
+
+extern "C" {
+typedef struct { GP(char) arr; S32 f4; S32 f8; S32 f12; S32 f16; S32 f20; } Pool;
+
+void *fn_801BB8D8(unsigned int size);
+void *fn_801BB95C(unsigned int size);
+
+char *fn_802FB98C(char *self) {
+    Pool *pool;
+    Pool *pool2;
+    char *p12;
+    int one = 1;
+    int zero = 0;
+    int eight;
+
+    pool = (Pool *)fn_801BB8D8(24);
+    eight = 8;
+    p12 = (char *)self + 12;
+    pool->arr = (char *)fn_801BB95C(32);
+    PORT_F(GP(Pool), self, 0) = pool;
+    ((S32 *)self)[1] = one;
+    pool->f4 = zero;
+    pool->f8 = eight;
+    pool->f16 = zero;
+    pool->f20 = zero;
+    pool->f12 = eight;
+    pool2 = (Pool *)fn_801BB8D8(24);
+    pool2->arr = (char *)fn_801BB95C(4);
+    PORT_F(GP(Pool), p12, 0) = pool2;
+    pool2->f8 = one;
+    pool2->f12 = one;
+    pool2->f16 = zero;
+    pool2->f20 = zero;
+    pool2->f4 = zero;
+    ((S32 *)p12)[1] = one;
+    ((S32 *)self)[2] = zero;
+    return self;
+}
 }

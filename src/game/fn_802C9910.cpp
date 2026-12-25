@@ -13,12 +13,12 @@ struct A {
     VS8(f0)
     VS8(f1)
     VS3(f2)
-    virtual B* s19();
+    virtual B* s19(int id);
 };
 struct Pr { S32 a, b; };
 extern "C" B* fn_802C9910(A* o, int u, int x, Pr p, int c)
 {
-    B* bb = o->s19();
+    B* bb = o->s19(u);
     if (bb) {
         Pr t = p;
         bb->s31(x, (S32*)&t, c);

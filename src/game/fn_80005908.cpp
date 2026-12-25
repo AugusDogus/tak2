@@ -61,13 +61,13 @@ struct Obj {
     virtual void Warp_pad55();
     virtual void Warp(V3*, float);
 };
-extern "C" { extern char lbl_80345528[]; extern float lbl_80345530[], lbl_80345534[]; Obj* fn_801D5A28(const char*); }
+extern "C" { Obj* fn_801D5A28(const char*); }
 extern "C" void fn_80005908() {
-    Obj* o = fn_801D5A28(lbl_80345528);
+    Obj* o = fn_801D5A28("log_017");
     if (o) {
         V3 p = F(V3, o, 0x34);
         V3* q = &p;
-        q->y = q->y - lbl_80345530[0];
-        o->Warp(q, lbl_80345534[0]);
+        q->y = q->y - 4.5f;
+        o->Warp(q, 1.0f);
     }
 }

@@ -1,17 +1,16 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
+
 extern "C" {
-extern char lbl_803823D0[];
-char* fn_80191044(char* d, const char* s, int n);   // strncpy
+char * fn_80191044(char *, char *, unsigned int);
+extern S32 lbl_803823D0[];
+
+char *fn_80265AA0(char *arg0, char *arg1) {
+    PORT_F(GP(S32), arg0, 0x28) = lbl_803823D0;
+    fn_80191044(arg0, arg1, 0x1FU);
+    PORT_F(char, arg0, 0x1F) = 0;
+    PORT_F(S32, arg0, 0x20) = 0;
+    PORT_F(S32, arg0, 0x24) = 1;
+    return arg0;
 }
-// Constructor: table pointer, name (31 chars) and counters; returns the object.
-extern "C" char* fn_80265AA0(char* o, const char* s)
-{
-    PORT_F(char*, o, 0x28) = lbl_803823D0;
-    fn_80191044(o, s, 0x1f);
-    int z = 0;
-    PORT_F(char, o, 0x1f) = 0;
-    PORT_F(S32, o, 0x20) = z;
-    PORT_F(S32, o, 0x24) = 1;
-    return o;
 }

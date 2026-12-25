@@ -17,10 +17,13 @@ struct Entry { S32 a, b, c; F32 x, y, z; };
 struct EntryList {
     GP(Entry) data;
     S32 count, cap, grow, clearOnFree, f14;
-    Entry& Get(int i) {
-        int n = count;
+    static int Wrap(int i, int n) {
         while (i < 0) i += n;
         while (i >= n) i -= n;
+        return i;
+    }
+    Entry& Get(int i) {
+        i = Wrap(i, count);
         return data[i];
     }
     void Insert(int i, const Entry& v) {

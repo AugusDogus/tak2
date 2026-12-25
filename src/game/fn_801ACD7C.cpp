@@ -1,6 +1,48 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-struct Cal { S32 sec, min, hour, mday, mon, year, wday, yday, msec, usec; };
-struct Date { S32 year, mon, day, hour, min, sec, a, b; };
-extern "C" long long OSGetTime(void);
-extern "C" void fn_8019DA70(long long, Cal*);
-extern "C" Date fn_801ACD7C(void) { Cal c; fn_8019DA70(OSGetTime(), &c); Date d; d.year = c.year; d.mon = c.mon + 1; d.day = c.mday; d.hour = c.hour; d.min = c.min; d.sec = c.sec; d.a = 0; d.b = 1; return d; }
+
+extern "C" {
+typedef struct {
+    S32 sec;
+    S32 min;
+    S32 hour;
+    S32 mday;
+    S32 mon;
+    S32 year;
+    S32 wday;
+    S32 yday;
+    S32 msec;
+    S32 usec;
+} CalendarTime;
+
+typedef struct {
+    S32 year;
+    S32 month;
+    S32 day;
+    S32 hour;
+    S32 minute;
+    S32 second;
+    S32 f18;
+    S32 f1C;
+} DateTime;
+
+long long OSGetTime(void);
+void fn_8019DA70(long long, CalendarTime *);
+
+DateTime *fn_801ACD7C(DateTime *out) {
+    DateTime dt;
+    CalendarTime ct;
+
+    fn_8019DA70(OSGetTime(), &ct);
+    dt.year = ct.year;
+    dt.month = ct.mon + 1;
+    dt.day = ct.mday;
+    dt.f18 = 0;
+    dt.hour = ct.hour;
+    dt.minute = ct.min;
+    dt.second = ct.sec;
+    dt.f1C = 1;
+    *out = dt;
+    return out;
+}
+}

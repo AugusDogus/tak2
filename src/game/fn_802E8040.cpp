@@ -1,32 +1,55 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000010=0,0x92000000=0x92100000,0x92000004=0x92100000,0x9210000c=0,0x92100008=0
-// ppcdiff-coverage: the head-else branch (n->prev->next = n->next) is dead: n is always the current head
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct N { char a[8]; GP(N) prev; GP(N) next; };
-struct L { GP(N) head; GP(N) tail; S32 pad; S32 cnt; GP(N) v10; };
+
 extern "C" {
-void fn_802E8700(L* l, N* n);
-void fn_801BAC74(void* p);
-}
-extern "C" void fn_802E8040(L* l)
-{
-    while (l->v10) fn_802E8700(l, l->v10);
-    N* n = l->head;
-    if (n) {
-        int z = 0;
-        do {
-            if (l->head == n) l->head = n->next;
-            else n->prev->next = n->next;
-            if (l->tail == n) l->tail = n->prev;
-            else n->next->prev = n->prev;
-            n->prev = (N*)z;
-            n->next = (N*)z;
-            l->cnt = l->cnt - 1;
-            fn_801BAC74(n);
-            n = l->head;
-        } while (n);
+void fn_802E8700(void *, char *);
+void fn_801BAC74(void *);
+
+typedef struct Node {
+    char pad[8];
+    GP(Node) prev;
+    GP(Node) next;
+} Node;
+
+typedef struct {
+    GP(Node) head;
+    GP(Node) tail;
+    char pad[12 - 8];
+    S32 count;
+    GP(char) w16;
+} Self;
+
+void fn_802E8040(Self *self) {
+    char *obj;
+    Node *node;
+
+    while ((obj = self->w16) != 0) {
+        fn_802E8700(self, obj);
     }
+    node = self->head;
+    if (node != 0) {
+        Node *nil = 0;
+        do {
+            if (self->head == node) {
+                self->head = node->next;
+            } else {
+                node->prev->next = node->next;
+            }
+            if (self->tail == node) {
+                self->tail = node->prev;
+            } else {
+                node->next->prev = node->prev;
+            }
+            node->prev = nil;
+            node->next = nil;
+            self->count--;
+            fn_801BAC74(node);
+            node = self->head;
+        } while (node != 0);
+    }
+}
 }

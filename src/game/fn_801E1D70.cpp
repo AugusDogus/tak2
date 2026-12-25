@@ -1,15 +1,23 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
+
 extern "C" {
+char *fn_801E1E58(void *, char *, char *);
+int fn_80190D44(const char *, const char *);
 extern char lbl_8037CA90[];
 extern char lbl_8037CA9C[];
-char* fn_801E1E58(char* o, const char* a, const char* b);
-int fn_80190D44(char* s, const char* t);
-}
-extern "C" char* fn_801E1D70(char* o)
-{
-    if (PORT_F(S32, o, 0)) {
-        char* t = fn_801E1E58(o, lbl_8037CA90, lbl_8037CA90);
-        return fn_80190D44(t, lbl_8037CA9C) ? t : 0;
+
+char *fn_801E1D70(void *arg0) {
+    void *p = arg0;
+    char *s;
+
+    if (*(S32 *)p == 0) {
+        return 0;
     }
-    return 0;
+    s = fn_801E1E58(p, lbl_8037CA90, lbl_8037CA90);
+    if (fn_80190D44(s, lbl_8037CA9C) == 0) {
+        return 0;
+    }
+    return s;
+}
 }

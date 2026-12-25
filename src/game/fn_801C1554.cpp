@@ -21,22 +21,34 @@ extern char lbl_80344EA0[];              // base vtable
 extern U32 lbl_80406FD8;
 void fn_801BB9E0(void*);                 // operator delete
 }
+struct Ray {
+    S32 kind;
+    F32 from[3], dir[3];
+    U32 flags;                           // +0x1c
+    F32 t20, t24, t28;
+    S32 owner;                           // +0x2c
+    S32 busy;
+    // Set the end distance that belongs to the query type.
+    void SetRange(float t) {
+        switch (flags & lbl_80406FD8) {
+        case 0x10: t24 = t; break;
+        case 0x20: t20 = t; break;
+        case 0x30: t28 = t; break;
+        }
+    }
+};
 // All-hits result node dtor: give the ray its range back (when this node set it), free the hit
 // array, invalidate the list stamp, then the base part.
 extern "C" void fn_801C1554(char* n, int flags)
 {
     F(char*, n, 0x10) = lbl_8037A2E0;
     if (F(int, n, 0x34)) {
-        char* R = F(char*, n, 0x18);
-        int v = F(int, n, 0x7e8);
-        float f = F(float, n, 0x7ec);
-        if (F(int, R, 0x30) && n == F(char*, R, 0x2c)) {
-            F(int, R, 0x2c) = v;
-            switch (F(unsigned, R, 0x1c) & lbl_80406FD8) {
-            case 0x10: F(float, R, 0x24) = f; break;
-            case 0x20: F(float, R, 0x20) = f; break;
-            case 0x30: F(float, R, 0x28) = f; break;
-            }
+        Ray* r = (Ray*)F(char*, n, 0x18);
+        int owner = F(int, n, 0x7e8);
+        float t = F(float, n, 0x7ec);
+        if (r->busy && n == F(char*, r, 0x2c)) {
+            r->owner = owner;
+            r->SetRange(t);
         }
     }
     if (F(char*, n, 0x48)) PoolDelete(F(char*, n, 0x48));

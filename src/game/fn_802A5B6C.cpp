@@ -1,29 +1,31 @@
-#include "port/types.h"
-struct Tbl { char pad[0x14]; U32 n14; char pad2[0x10]; GP(char) p28; };
-struct Obj { char pad[0x1c]; GP(Tbl) p1c; char pad2[0x8]; GP(F32) f28; };
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0,a3=0x93000000,a4=1 PPC_POKE=0x920000f0=0x92100000,0x930000f4=0x92200000,0x9210001c=0x92110000,0x92100028=0x92130000,0x92110014=3,0x92110028=0x92120000,0x92120000=1,0x92120014=2,0x92120028=3,0x92130000=0x3f900000,0x92130004=0x3fa00000,0x92130008=0x3fb00000,0x9220001c=0x92210000,0x92200028=0x92230000,0x92210014=4,0x92210028=0x92220000,0x92220000=3,0x92220014=9,0x92220028=1,0x9222003c=7,0x92230000=0x3fa00000,0x92230004=0x3fb00000,0x92230008=0x3fc00000,0x9223000c=0x3fd00000
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0,a3=0x93000000,a4=1 PPC_POKE=0x920000f0=0x92100000,0x930000f4=0x92200000,0x9210001c=0x92110000,0x92100028=0x92130000,0x92110014=2,0x92110028=0x92120000,0x92120000=5,0x92120014=6,0x92130000=0x3f900000,0x92130004=0x3fa00000,0x9220001c=0x92210000,0x92200028=0x92230000,0x92210014=2,0x92210028=0x92220000,0x92220000=7,0x92220014=8,0x92230000=0x3fa00000,0x92230004=0x3fb00000
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0,a3=0x93000000,a4=1 PPC_POKE=0x920000f0=0x92100000,0x930000f4=0x92200000,0x9210001c=0x92110000,0x92100028=0x92130000,0x92110014=0,0x92110028=0x92120000,0x9220001c=0x92210000,0x92200028=0x92230000,0x92210014=1,0x92210028=0x92220000,0x92220000=1,0x92230000=0x3fa00000
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0,a3=0x93000000,a4=1 PPC_POKE=0x920000f0=0x92100000,0x930000f4=0x92200000,0x9210001c=0x92110000,0x92100028=0x92130000,0x92110014=2,0x92110028=0x92120000,0x92120000=4,0x92120014=4,0x92130000=0x3f900000,0x92130004=0x3fa00000,0x9220001c=0x92210000,0x92200028=0x92230000,0x92210014=1,0x92210028=0x92220000,0x92220000=4,0x92230000=0x3fa00000
-// ppcdiff-plain: off random table sizes never finish (step limit); steered runs build both key tables
-extern "C" void fn_802A5B6C(char* a, int i, char* b, int j) {
-    GP(Obj)* ta = (GP(Obj)*)(a + 0xf0);
-    GP(Obj)* tb = (GP(Obj)*)(b + 0xf0);
-    Obj* x = ta[i];
-    Obj* y = tb[j];
-    int k = 0;
-    while ((unsigned)k < x->p1c->n14) {
-        Tbl* tx = x->p1c;
-        Tbl* ty = y->p1c;
-        int nk = k + 1;
-        unsigned m = 0;
-        while (m < ty->n14) {
-            if (*(S32*)((char*)(m * 0x14) + (int)ty->p28) == *(S32*)((char*)(k * 0x14) + (int)tx->p28)) {
-                x->f28[k] = y->f28[m];
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
+
+extern "C" {
+typedef struct { S32 id; char pad[16]; } VarEntry;
+typedef struct { char pad[20]; S32 count; char pad2[16]; GP(VarEntry) vars; } VarList;
+typedef struct { char pad[28]; GP(VarList) list; char pad2[8]; GP(F32) floats; } Slot;
+typedef struct { char pad[240]; GP(Slot) slots[1]; } AnimState;
+
+void fn_802A5B6C(AnimState *dst, int di, AnimState *src, int si) {
+    Slot *d = dst->slots[di];
+    unsigned int i = 0;
+    Slot *s = src->slots[si];
+
+    while (i < (unsigned int)d->list->count) {
+        unsigned int j = 0;
+        while (j < (unsigned int)s->list->count) {
+            if (s->list->vars[j].id == d->list->vars[i].id) {
+                d->floats[i] = s->floats[j];
                 break;
             }
-            m++;
+            j++;
         }
-        k = nk;
+        i++;
     }
+}
 }

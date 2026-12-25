@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
 void fn_8029B3C8(void* a, int b);
-void fn_8029AEA0(void* a, int b, int c);
+int fn_8029AEA0(void* a, int b, int c);
 void fn_8029D5E4(void* a, void* b);
 }
 // Replaces the owner (+0x80); returns the previous one.

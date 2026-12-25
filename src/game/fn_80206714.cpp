@@ -1,14 +1,19 @@
 // ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
-extern "C" { extern F32 lbl_8037DC00[]; }
-// Sets component z (+0x78) and the constant in the vector at +0x2b8, then flags whether the vector is non-zero.
-extern "C" void fn_80206714(char* o, float f)
+struct V3 { F32 x, y, z; };
+struct Obj {
+    char pad0[0x70];
+    V3 pos;           // 0x70
+    char pad7c[0x218 - 0x7c];
+    S32 moving;       // 0x218
+    char pad21c[0x2b8 - 0x21c];
+    V3 vel;           // 0x2b8
+};
+// Sets component z of the position, clears it in the velocity, then flags whether the velocity is non-zero.
+extern "C" void fn_80206714(Obj* o, float f)
 {
-    float k = lbl_8037DC00[0];
-    PORT_F(F32, o, 0x78) = f;
-    int nz = 0;
-    char* v = o + 0x2b8;
-    PORT_F(F32, v, 8) = k;
-    if (PORT_F(F32, o, 0x2b8) != k || PORT_F(F32, v, 4) != k) nz = 1;
-    PORT_F(S32, o, 0x218) = nz;
+    V3& v = o->vel;
+    o->pos.z = f;
+    v.z = 0.0f;
+    o->moving = v.x != 0.0f || v.y != 0.0f || v.z != 0.0f;
 }

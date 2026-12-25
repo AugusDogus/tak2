@@ -6,7 +6,7 @@ struct O { char pad[0x58]; S32 c58, c5c; char pad2[0x1c]; S32 c7c, c80, c84; GP(
 extern "C" void fn_802C6250(O* o, int a) {
     if (o->c84 == 0) {
         if (a) {
-            char* src = lbl_80405918 + (o->c58 + o->c58) + o->c5c * 0xa0;
+            char* src = lbl_80405918 + (o->c58 << 1) + o->c5c * 0xa0;
             char* dst = o->p88;
             int i = 0;
             while (i < o->c90) {

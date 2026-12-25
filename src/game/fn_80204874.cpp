@@ -9,7 +9,6 @@
 extern "C" {
 extern char lbl_803D55F4[];
 extern char lbl_8037D4A8[], lbl_8037D9BC[];
-extern F32 lbl_8037D9D0[], lbl_8037D9D4[], lbl_8037D9D8[], lbl_8037D9DC[], lbl_8037D9E0[], lbl_8037D9E4[];
 void fn_801E1DF8(void* g, int a, int b);
 void fn_801E1DFC(void* g);
 void fn_801E1E00(void* g, const char* s);
@@ -23,16 +22,12 @@ extern "C" void fn_80204874(char* o)
         fn_801E1DFC(lbl_803D55F4);
         fn_801E1E00(lbl_803D55F4, lbl_8037D4A8);
         float f = fn_801E1E30(lbl_803D55F4, lbl_8037D9BC, lbl_8037D9BC);
-        if (f == lbl_8037D9D0[0]) return;
-        if (f == lbl_8037D9D4[0]) return;
-        int m;
-        if (!(f > lbl_8037D9D8[0])) m = 0;
-        else if (!(f > lbl_8037D9DC[0])) m = 1;
-        else if (!(f > lbl_8037D9E0[0])) m = 2;
-        else {
-            m = 5;
-            if (!(f > lbl_8037D9E4[0])) m = 3;
-        }
-        PORT_F(S32, o, 0x3f0) = m;
+        if (f == 3.39e38f) return;
+        if (f == 0.0f) return;
+        if (!(f > 5.0f)) PORT_F(S32, o, 0x3f0) = 0;
+        else if (!(f > 10.0f)) PORT_F(S32, o, 0x3f0) = 1;
+        else if (!(f > 25.0f)) PORT_F(S32, o, 0x3f0) = 2;
+        else if (!(f > 51.0f)) PORT_F(S32, o, 0x3f0) = 3;
+        else PORT_F(S32, o, 0x3f0) = 5;
     }
 }

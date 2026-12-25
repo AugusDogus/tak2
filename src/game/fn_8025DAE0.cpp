@@ -1,29 +1,28 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
+
 extern "C" {
-extern char lbl_80382210[];              // vtable
-char* fn_8025FF6C(char*);                // base ctor
+char * fn_801BB95C(int);
+int fn_8025FF6C(void *);
+extern S32 lbl_80382210[];
+
+void *fn_8025DAE0(void *arg0) {
+    int eight;
+    void *arr;
+    int zero = 0;
+    int four;
+
+    arr = (char *)arg0 + 0xB4;
+    fn_8025FF6C(arg0);
+    eight = 8;
+    PORT_F(GP(void), arg0, 0xB0) = lbl_80382210;
+    four = 4;
+    PORT_F(GP(void), arg0, 0xB4) = fn_801BB95C(0x280);
+    PORT_F(S32, arr, 8) = eight;
+    PORT_F(S32, arr, 12) = four;
+    PORT_F(S32, arr, 4) = zero;
+    PORT_F(S32, arr, 16) = zero;
+    PORT_F(S32, arr, 0x14) = 1;
+    return arg0;
 }
-struct Elem { char b[0x50]; };
-struct Ring {
-    GP(Elem) data;
-    S32 count;
-    S32 cap;
-    S32 grow;
-    S32 clear;
-    S32 owns;
-    Ring(int c, int g, int z) { data = new Elem[c]; cap = c; clear = z; count = z; grow = g; owns = 1; }
-};
-struct Obj {
-    char base[0xb0];
-    GP(char) vt;                            // +0xb0
-    Ring items;                          // +0xb4
-};
-inline void* operator new(unsigned, void* p) { return p; }
-// Ctor: base, vtable, ring of 8 0x50-byte elements (grow 4, owned).
-extern "C" Obj* fn_8025DAE0(Obj* o)
-{
-    fn_8025FF6C((char*)o);
-    o->vt = lbl_80382210;
-    new (&o->items) Ring(8, 4, 0);
-    return o;
 }

@@ -1,20 +1,33 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct S { char a[0x440]; GP(char) head; char b[0xec]; S32 flag; };
+
 extern "C" {
-extern S lbl_803D62B4;
-void fn_80293840(void* n);
-}
-extern "C" void fn_8028DF44(void)
-{
-    S* s = &lbl_803D62B4;
-    char* n = s->head;
-    if (n) do {
-        char* c = n;
-        int f = s->flag;
-        n = PORT_F(char*, c, 0xb4);
-        if (!f || (PORT_F(U32, c, 4) & 0x20000)) {
-            if (PORT_F(U32, c, 4) & 0x40) fn_80293840(c);
+typedef struct Emitter {
+    char pad[4];
+    U32 flags;
+    char pad2[180 - 8];
+    GP(Emitter) next;
+} Emitter;
+extern char lbl_803D62B4[];
+void fn_80293840(Emitter *);
+void fn_8028DF44(void) {
+    char *m = lbl_803D62B4;
+    char *m2;
+    Emitter *e;
+    Emitter *cur;
+    e = PORT_F(GP(Emitter), m, 1088);
+    if (PORT_F(GP(Emitter), m, 1088) == 0) {
+        return;
+    }
+    do {
+        m2 = lbl_803D62B4;
+        cur = e;
+        e = e->next;
+        if (PORT_F(S32, m2, 1328) == 0 || (cur->flags & 0x20000) != 0) {
+            if ((cur->flags & 64) != 0) {
+                fn_80293840(cur);
+            }
         }
-    } while (n);
+    } while (e != 0);
+}
 }

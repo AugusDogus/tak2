@@ -4,23 +4,24 @@
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_ARGS=a3=2
 #include "port/types.h"
-#include "game/vtab.h"
-struct Sl2 { char a[0x20]; S32 v20; char b[8]; S32 v2c; S32 v30; S32 v34; S32 v38; };
-struct Sl { char a[8]; S8 b8; S8 b9; S16 h0a; S32 vc; S32 v10; S32 v14; char c[4]; GP(Sl2) p1c; char d[0xc]; GP(char) v2c; GP(F32) v30; GP(char) v34; };
-struct O { char a[0xf0]; GP(Sl) s[4]; };
-extern "C" { extern F32 lbl_803841E8[]; }
-extern "C" int fn_802A895C(O* o, int i, S32* pc)
+#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+// A script thread: its value stack holds 4-byte cells, float or int, with one type byte per cell.
+struct S {
+    char pad[0x8];
+    signed char n;
+    char pad2[0x30 - 0x9];
+    GP(F32) st;
+    GP(char) ty;
+};
+struct T { char pad[0xf0]; GP(S) arr[1]; };
+extern "C" int fn_802A895C(T* p, int i, GP(S32)* cnt)
 {
-    Sl* s = o->s[i];
-    if (s) if (s->p1c->v38) *pc = *pc + 4;
-    signed char idx = s->b8;
-    if (s->v34[idx] == 4) {
-        F32* p = (F32*)((S32*)s->v30)[idx];
-        if (p) delete[] p;
+    S* s = p->arr[i];
+    if (s && F(int, F(char*, s, 0x1c), 0x38)) (*cnt)++;
+    if (s->ty[s->n] == 4) {
+        F32* q = PORT_PTR(F32, *(S32*)&s->st[s->n]);
+        if (q) delete[] q;
     }
-    unsigned char k = s->b8;
-    float kk = lbl_803841E8[0];
-    s->b8 = k - 1;
-    s->v30[(signed char)k] = kk;
+    s->st[s->n--] = 0.0f;
     return 0;
 }

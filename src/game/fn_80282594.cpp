@@ -6,7 +6,7 @@ extern "C" {
 extern char lbl_803831D4[];
 void* fn_801BA0CC(int, int);
 int fn_80274FF4(int, void*, int);
-int fn_802829CC(P*, P*, int, int, S32*);
+void fn_802829CC(P*, P*, int, int, S32*);
 unsigned short fn_80282EC0(int);
 }
 extern "C" int fn_80282594(O* o, P* p)
@@ -25,8 +25,8 @@ extern "C" int fn_80282594(O* o, P* p)
     s->ic = fn_80274FF4(0x103, lbl_803831D4, 0);
     s->i18 = zero;
     fn_802829CC(p, p, 0, n, &local);
-    unsigned short r = fn_80282EC0(local);
-    if (!(r > 0)) r = 1;
+    int r = fn_80282EC0(local);
+    if (r <= 0) r = 1;
     s->s2 = r;
     o->s = s;
     return 1;

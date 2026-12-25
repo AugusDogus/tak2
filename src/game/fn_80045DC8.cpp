@@ -1,7 +1,10 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Pair { S32 a, b; };
+struct Wd;
+typedef void (Wd::*Action)();
+struct Panel { char pad[0x48]; S32 cur; };
+struct Hud { char p[0x54a4]; GP(Panel) panel; };
 struct Wd {
     char data[0x198];
     virtual void s0();
@@ -125,7 +128,7 @@ struct Wd {
     virtual void s118();
     virtual void s119();
     virtual void s120();
-    virtual void Message(Pair*);   // vtable +0x3d0
+    virtual void Message(Action);   // vtable +0x3d0
 };
 struct Card {
     char pad[0xc];
@@ -143,9 +146,9 @@ struct Card {
 extern "C" {
 extern GP(char) lbl_804055B0;
 extern GP(Card) lbl_804055C0;
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(Hud) lbl_80404EDC;              // HUD
 extern S32 lbl_80404E94;
-extern Pair lbl_8034D30C[];             // message id
+extern Action lbl_8034D30C[];             // message id
 extern char lbl_8034D3A4[];             // "Formatting"
 extern char lbl_8034D1C4[];             // "Please wait..."
 extern char lbl_8034D3B0[];             // "Format Successful"
@@ -179,10 +182,9 @@ extern "C" void fn_80045DC8(Wd* w) {
         if (fn_802CE0CC(pg)) fn_802CDD90(pg, lbl_8034D3C8[0], 0);
         w->Back();
     } else {
-        char* panel = F(char*, lbl_80404EDC, 0x54a4);
-        Pair m = lbl_8034D30C[0];
-        F(int, panel, 0x48) = 0;
-        w->Message(&m);
+        Action m = lbl_8034D30C[0];
+        lbl_80404EDC->panel->cur = 0;
+        w->Message(m);
     }
     if (!F(int, w, 0x46648)) lbl_80404E94 = 1;
 }

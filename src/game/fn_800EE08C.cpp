@@ -20,11 +20,12 @@ struct Icon { S32 mode; S32 w4; S32 w8; GP(char) vt; S32 one; F32 secs; GP(char)
 extern "C" char* fn_800EE08C(char* o, int seconds, S32 mode)
 {
     Icon* ic = (Icon*)o;
-    ic->secs = (float)seconds + 0.99f;
+    ic->secs = (float)seconds;
     ic->vt = lbl_8036A2F0;
     ic->w8 = 0;
     ic->mode = 0;
     ic->one = 1;
+    ic->secs += 0.99f;
     fn_8029F1D4(lbl_8040642C);
     Widget* w = fn_802D208C(fn_801BB8D8(0x19c));
     ic->sprite = (char*)w;

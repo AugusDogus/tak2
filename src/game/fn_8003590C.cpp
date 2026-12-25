@@ -3,7 +3,7 @@
 extern "C" {
 void fn_8002E950(void*, int, float, float);   // particle controller init
 void fn_802F8128(int, int, int, float);
-void fn_802F8F3C(int, int, int, int, void*, float, float, float, float, float, float, float);
+void* fn_802F8F3C(int, int, int, int, void*, float, float, float, float, float, float, float);
 int fn_80038530(char*);
 }
 struct Ctl {

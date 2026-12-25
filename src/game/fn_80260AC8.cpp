@@ -1,17 +1,29 @@
-extern "C" int fn_80190E70(const char* s);
-extern "C" void fn_80260AC8(void* o, char* p, char* out) {
-    int n = fn_80190E70(p) - 1;
-    if (n > 0) {
-        while (n > 0 && p[n] != 0x5c) n--;
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
+
+extern "C" {
+extern int fn_80190E70(const char *);
+
+void fn_80260AC8(void *unused, char *path, char *out) {
+    int i = fn_80190E70(path) - 1;
+    int j;
+    unsigned char c;
+    while (i > 0 && path[i] != '\\') {
+        i--;
     }
-    if (p[n] == 0x5c) n++;
-    char c = p[n];
-    int i = 0;
-    while (c != 0 && c != 0x2e) {
-        out[i] = c;
-        n++;
-        c = p[n];
+    if (path[i] == '\\') {
         i++;
     }
-    out[i] = 0;
+    c = path[i];
+    j = 0;
+    while (1) {
+        signed char t = c;
+        if (t == 0 || t == '.') break;
+        out[j] = c;
+        i++;
+        c = path[i];
+        j++;
+    }
+    out[j] = 0;
+}
 }

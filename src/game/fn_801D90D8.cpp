@@ -7,5 +7,7 @@ extern S32 lbl_80407070;
 extern "C" void fn_801D90D8(char* o)
 {
     char* b = PORT_F(char*, o, 0xc8);
-    PORT_F(S32, b, 0x128) = PORT_F(S32, b, 0x128) & ~lbl_8040706C & ~lbl_80407070;
+    int flags = ~lbl_8040706C & PORT_F(S32, b, 0x128);
+    flags &= ~lbl_80407070;
+    PORT_F(S32, b, 0x128) = flags;
 }

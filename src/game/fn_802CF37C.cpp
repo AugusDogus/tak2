@@ -32,15 +32,11 @@ struct Ov {
     VS8(f16)
     VS8(f17)
     VS5(f18)
-    virtual P* s149();
+    virtual P* s149(int id);
 };
-extern "C" void fn_802CF37C(Ov* o, float a, float b)
+extern "C" void fn_802CF37C(Ov* o, int id, float a, float b)
 {
-    P* p = o->s149();
+    P* p = o->s149(id);
     if (!p) return;
-    int i = 0;
-    do {
-        p->sub[i].s23(a, b);
-        i++;
-    } while (i < 2);
+    for (int i = 0; i < 2; i++) p->sub[i].s23(a, b);
 }

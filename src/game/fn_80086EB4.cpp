@@ -5,7 +5,8 @@ struct Flags {
     U32 v;
     Flags(unsigned x) : v(x) {}
     Flags(const Flags& o) : v(o.v) {}
-    Flags operator|(const Flags& o) const { return Flags(v | o.v); }
+    Flags operator|(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; }
+    void operator|=(const Flags& o) { v |= o.v; }
 };
 extern "C" {
 extern const Flags lbl_80405C00, lbl_80405BD8;
@@ -35,7 +36,7 @@ extern "C" void fn_80086EB4(char* o)
         break;
     }
     case 1:
-        F(Flags, o, 0x10) = F(Flags, o, 0x10) | (lbl_80405C00 | lbl_80405BD8);
+        F(Flags, o, 0x10) |= lbl_80405C00 | lbl_80405BD8;
         break;
     }
 }

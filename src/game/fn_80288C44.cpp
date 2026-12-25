@@ -13,7 +13,7 @@ struct N {
 };
 extern "C" const float lbl_80383A3C[];
 extern "C" N* fn_80287CB4(int);
-extern "C" void* fn_80288C44(V3* p, int fl, unsigned char flags, int arg, float a, float b, float c, float d, float e, float g, float h) {
+extern "C" void* fn_80288C44(V3* p, float a, float b, float c, float d, float e, float g, float h, int fl, unsigned char flags, int arg) {
     N* n = fn_80287CB4(arg);
     if (!n) return 0;
     n->b1 = 2;

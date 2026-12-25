@@ -1,9 +1,6 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_SEEDSTUB=1
 extern "C" {
-extern const F32 lbl_80383188[];       // 1.0
-extern const F32 lbl_8038318C[];       // 0.0
-extern const F32 lbl_80383190[];       // 90.0
 extern const F32 lbl_80406F88;         // pi / 180
 extern F32 lbl_803D5F38[16];           // identity 4x4
 extern F32 lbl_803D60B8[9];            // 90 degree rotation about y
@@ -37,50 +34,55 @@ struct Settings {
     U32 magic;                      // +0x54
 };
 extern "C" Settings lbl_803A8C78;
+static inline void SetIdentity(F32* m)
+{
+    m[0] = 1.0f;
+    m[1] = 0.0f;
+    m[2] = 0.0f;
+    m[3] = 0.0f;
+    m[4] = 0.0f;
+    m[5] = 1.0f;
+    m[6] = 0.0f;
+    m[7] = 0.0f;
+    m[8] = 0.0f;
+    m[9] = 0.0f;
+    m[10] = 1.0f;
+    m[11] = 0.0f;
+    m[12] = 0.0f;
+    m[13] = 0.0f;
+    m[14] = 0.0f;
+    m[15] = 1.0f;
+}
+static inline void SetRotationY(F32* r, float angle)
+{
+    float sn = fn_8018D424(angle);
+    float cs = fn_8018D25C(angle);
+    r[0] = cs;
+    r[1] = 0.0f;
+    r[2] = -sn;
+    r[3] = 0.0f;
+    r[4] = 1.0f;
+    r[5] = 0.0f;
+    r[6] = sn;
+    r[7] = 0.0f;
+    r[8] = cs;
+}
+static inline void SetVec(F32* v, float x, float y, float z)
+{
+    v[0] = x;
+    v[1] = y;
+    v[2] = z;
+}
 // Render/world start-up: constant matrices and vectors, then the subsystems configured from the
 // settings record; 0 if a prerequisite fails.
 extern "C" int fn_80272128(void)
 {
     Settings* s = &lbl_803A8C78;
-    float k = lbl_80383190[0];
-    float zero = lbl_8038318C[0];
-    float one = lbl_80383188[0];
-    float a = lbl_80406F88 * k;
     s->magic = 0x87654321;
-    lbl_803D5F38[0] = one;
-    lbl_803D5F38[1] = zero;
-    lbl_803D5F38[2] = zero;
-    lbl_803D5F38[3] = zero;
-    lbl_803D5F38[4] = zero;
-    lbl_803D5F38[5] = one;
-    lbl_803D5F38[6] = zero;
-    lbl_803D5F38[7] = zero;
-    lbl_803D5F38[8] = zero;
-    lbl_803D5F38[9] = zero;
-    lbl_803D5F38[10] = one;
-    lbl_803D5F38[11] = zero;
-    lbl_803D5F38[12] = zero;
-    lbl_803D5F38[13] = zero;
-    lbl_803D5F38[14] = zero;
-    lbl_803D5F38[15] = one;
-    F32* r = lbl_803D60B8;
-    float sn = fn_8018D424(a);
-    float cs = fn_8018D25C(a);
-    r[0] = cs;
-    r[1] = zero;
-    r[2] = -sn;
-    r[3] = zero;
-    r[4] = one;
-    r[5] = zero;
-    r[6] = sn;
-    r[7] = zero;
-    r[8] = cs;
-    lbl_803D613C[0] = zero;
-    lbl_803D613C[1] = zero;
-    lbl_803D613C[2] = zero;
-    lbl_803D6148[0] = zero;
-    lbl_803D6148[1] = one;
-    lbl_803D6148[2] = zero;
+    SetIdentity(lbl_803D5F38);
+    SetRotationY(lbl_803D60B8, lbl_80406F88 * 90.0f);
+    SetVec(lbl_803D613C, 0.0f, 0.0f, 0.0f);
+    SetVec(lbl_803D6148, 0.0f, 1.0f, 0.0f);
     if (!fn_801B8628()) return 0;
     if (!fn_802B3EA0()) return 0;
     fn_8029901C();

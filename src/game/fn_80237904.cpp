@@ -1,17 +1,32 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-extern "C" { extern F32 lbl_8037FBC0[]; }
-// Balances the two extents (x: [0],[2]; y: [1],[3]) by moving the narrower one outward by half the difference.
-extern "C" void fn_80237904(F32* r)
-{
-    float a = r[2] - r[0];
-    float b = r[3] - r[1];
-    if (a > b) {
-        float d = (a - b) * lbl_8037FBC0[0];
-        r[3] = r[3] + d;
-        r[1] = r[1] - d;
-    } else if (a < b) {
-        float d = (b - a) * lbl_8037FBC0[0];
-        r[2] = r[2] + d;
-        r[0] = r[0] - d;
+
+extern "C" {
+typedef struct Rect {
+    F32 x1, y1, x2, y2;
+} Rect;
+
+void fn_80237904(Rect *r) {
+    float x2 = r->x2;
+    float x1 = r->x1;
+    float y2 = r->y2;
+    float y1 = r->y1;
+    float w = x2 - x1;
+    float h = y2 - y1;
+    float d;
+    float  d_b;
+
+    if (!(w <= h)) {
+        d = (w - h) * 0.5f;
+        r->y1 = y1 - d;
+        r->y2 = y2 + d;
+        return;
     }
+    if (w >= h) {
+        return;
+    }
+    d_b = (h - w) * 0.5f;
+    r->x1 = x1 - d_b;
+    r->x2 = x2 + d_b;
+}
 }

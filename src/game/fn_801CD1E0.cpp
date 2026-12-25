@@ -8,8 +8,8 @@ int fn_8029D254(int s);   // takes the previous call's result, left in r3 (proto
 void fn_8029CDB4(int h, int z);
 void fn_801CCA50(void* o);
 void fn_8029955C();
-int fn_801CCD48(void* o);
-int fn_801CCF8C(void* o, int z);
+void fn_801CCD48(void* o);
+void fn_801CCF8C(void* o, int z);
 int fn_801CD1A0(void* o);
 }
 // As NpAddBlock but the value is passed by const reference (the original copies it to a stack temporary).
@@ -82,7 +82,7 @@ extern "C" void fn_801CD1E0(char* o, int n, F32* pts)
     if (fn_8029D254(h)) {
         V3* src = (V3*)pts;
         for (int i = 0; i < n; i++) {
-            F(V3, h, 0x2c4) = *src++;
+            F(V3, h, 0x2c4) = src[i];
             fn_8029CDB4(h, 0);
         }
         fn_801CCA50(o);

@@ -2,6 +2,9 @@
 #include "game/vtab.h"
 struct V { virtual void F(); };
 struct E { S32 a, b; };
+struct Slot { GP(V) v; S32 x, y; };
+struct List { S32 n; Slot s[19]; };
+struct P { GP(List) l; GP(char) o; };
 extern "C" E lbl_8035FF84[];
 extern "C" int fn_80054618(char*, int, int);
-extern "C" void fn_80119B44(char* p) { if (!PORT_F(S32, p, 0)) return; E* e = lbl_8035FF84; int o = 0; do { if (PORT_F(GP(V), PORT_F(GP(char), p, 0) + 4, o) && fn_80054618(PORT_F(GP(char), p, 4), e->a, e->b)) PORT_F(GP(V), PORT_F(GP(char), p, 0) + 4, o)->F(); e++; o += 0xc; } while (e <= &lbl_8035FF84[18]); }
+extern "C" void fn_80119B44(P* p) { if (!p->l) return; for (int i = 0; i < 19; i++) { if (p->l->s[i].v && fn_80054618(p->o, lbl_8035FF84[i].a, lbl_8035FF84[i].b)) p->l->s[i].v->F(); } }

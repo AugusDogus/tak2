@@ -12,9 +12,8 @@ extern "C" void fn_80246D68(char* o, char* p)
 {
     PORT_F(S32, p, 0x184) = 0;
     char* n = PORT_F(char*, o, 0x3c);
-    for (; n; n = PORT_F(char*, n, 0x10)) {
-        if (fn_8023DF34(n, p)) return;
-    }
+    while (n && !fn_8023DF34(n, p)) n = PORT_F(char*, n, 0x10);
+    if (n) return;
     int g = 1;
     if (!(PORT_F(S32, p, 0x10) & lbl_80405BD0)) g = 0;
     if (g) fn_8023DF34(o + 0x30, p);

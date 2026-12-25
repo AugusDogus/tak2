@@ -1,55 +1,68 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // ppcdiff-run: PPC_RET=fn_80264A80=0 PPC_FEWVALS=2
-#include "game/vtab.h"
-struct Ob { char pad[0x60]; VS8(a) VS8(b) VS5(c) virtual int S21(); virtual char* S22(int); };
-struct M { char pad[0x3c]; VS1(a) virtual int S1(void*); };
-struct Tg { virtual void D0(); virtual int S1(char*, int, char*); };
-struct Me { char pad[0x28]; VS2(a) virtual void S2(); };
-struct OB { char pad0[0x20]; S32 h; S32 f24; };
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
+
 extern "C" {
 int fn_8030C594(void);
-void fn_802648D4(float, M*, int);
-void fn_8026491C(float, M*, int);
-void fn_8026422C(float, M*, int);
-void fn_80264274(float, M*, int);
-void fn_8026410C(M*, int, char*);
-void fn_8026419C(M*, int, char*);
-void fn_802649BC(M*, int);
-int fn_80264A80(M*, int);
+int fn_802648D4(void *, int, float);
+int fn_8026491C(void *, int, float);
+int fn_8026422C(void *, int, float);
+int fn_80264274(void *, int, float);
+int fn_802649BC(void *, int);
+int fn_80264A80(void *, int);
 void fn_8026A5CC(int, int);
-}
-extern "C" void fn_80265FA8(Me* o, Ob* a, M* b, int t)
-{
-    if (F(int, o, 0x24)) {
-        int r = fn_8030C594();
-        int n = a->S21();
-        int i = r - (r / n) * n;
-        char* x = a->S22(i);
-        int ok = F(Tg*, o, 0x34)->S1(x, t, (char*)o + 0x38);
-        if (!ok) {
-            int c = 1;
-            if (F(int, o, 0x20) == 0)
-                c = 0;
-            if (c)
-                o->S2();
-        } else {
-            int v = b->S1(o);
-            F(int, o, 0x20) = v;
-            fn_802648D4(F(float, o, 0x50), b, v);
-            fn_8026491C(F(float, o, 0x54), b, F(int, o, 0x20));
-            fn_8026410C(b, F(int, o, 0x20), (char*)o + 0x38);
-            fn_8026419C(b, F(int, o, 0x20), (char*)o + 0x44);
-            fn_8026422C(F(float, o, 0x58), b, F(int, o, 0x20));
-            fn_80264274(F(float, o, 0x5c), b, F(int, o, 0x20));
-            fn_802649BC(b, F(int, o, 0x20));
-            int p = fn_80264A80(b, F(int, o, 0x20));
-            if (p == 0) {
-                if (F(int, o, 0x20))
-                    fn_8026A5CC(F(int, o, 0x20), 3);
-                F(int, o, 0x20) = p;
-            }
-        }
+int fn_8026410C(void *, int, void *);
+int fn_8026419C(void *, int, void *);
+
+void fn_80265FA8(void *arg0, void *arg1, void *arg2, int arg3) {
+    void *vt;
+    void *tgt;
+    int r;
+    int handle;
+    int looping;
+    int pick;
+    void *pos;
+    int has;
+    void *vt2;
+    void *vt3;
+    void *vt4;
+
+    if (PORT_F(S32, arg0, 0x24) == 0) {
+        return;
     }
+    r = fn_8030C594();
+    pos = (char *) arg0 + 0x38;
+    vt = PORT_F(GP(void), arg1, 0x60);
+    r = r % PORT_FNAT(int, (void *), vt, 0xB4)((char *) arg1 + PORT_F(S16, vt, 0xB0));
+    vt2 = PORT_F(GP(void), arg1, 0x60);
+    pick = PORT_FNAT(int, (void *, int), vt2, 0xBC)((char *) arg1 + PORT_F(S16, vt2, 0xB8), r);
+    tgt = PORT_F(GP(void), arg0, 0x34);
+    vt3 = *(GP(void) *) tgt;
+    if (PORT_FNAT(int, (void *, int, int, void *), vt3, 0x14)((char *) tgt + PORT_F(S16, vt3, 0x10), pick, arg3, pos) == 0) {
+        has = (PORT_F(S32, arg0, 0x20) != 0);
+        if (has != 0) {
+            vt = PORT_F(GP(void), arg0, 0x28);
+            PORT_FNAT(void, (void *), vt, 0x1C)((char *) arg0 + PORT_F(S16, vt, 0x18));
+        }
+        return;
+    }
+    vt = PORT_F(GP(void), arg2, 0x3C);
+    handle = PORT_FNAT(int, (void *, void *), vt, 0x14)((char *) arg2 + PORT_F(S16, vt, 0x10), arg0);
+    PORT_F(S32, arg0, 0x20) = handle;
+    fn_802648D4(arg2, handle, PORT_F(F32, arg0, 0x50));
+    fn_8026491C(arg2, PORT_F(S32, arg0, 0x20), PORT_F(F32, arg0, 0x54));
+    fn_8026410C(arg2, PORT_F(S32, arg0, 0x20), pos);
+    fn_8026419C(arg2, PORT_F(S32, arg0, 0x20), (char *) arg0 + 0x44);
+    fn_8026422C(arg2, PORT_F(S32, arg0, 0x20), PORT_F(F32, arg0, 0x58));
+    fn_80264274(arg2, PORT_F(S32, arg0, 0x20), PORT_F(F32, arg0, 0x5C));
+    fn_802649BC(arg2, PORT_F(S32, arg0, 0x20));
+    looping = fn_80264A80(arg2, PORT_F(S32, arg0, 0x20));
+    if (looping == 0) {
+        if (PORT_F(S32, arg0, 0x20) != 0) {
+            fn_8026A5CC(PORT_F(S32, arg0, 0x20), 3);
+        }
+        PORT_F(S32, arg0, 0x20) = looping;
+    }
+}
 }

@@ -39,10 +39,16 @@ extern "C" int fn_80037998(char* p, float t) {
         if (!fn_80038530(p)) return 0;
     }
     fn_80039688(p, t);
-    Ctl* c = F(Ctl*, p, 0x40);
-    c->b = F(float, p, 0x84);
-    c = F(Ctl*, p, 0x44);
-    c->b = F(float, p, 0x84);
+    {
+        Ctl* c = F(Ctl*, p, 0x40);
+        float v = F(float, p, 0x84);
+        c->b = v;
+    }
+    {
+        float v = F(float, p, 0x84);
+        Ctl* c = F(Ctl*, p, 0x44);
+        c->b = v;
+    }
     fn_802F8988(F(float, p, 0x88));
     return 1;
 }

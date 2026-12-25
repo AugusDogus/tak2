@@ -1,6 +1,6 @@
 #include "port/types.h"
 #include "game/vtab.h"
-struct V { char pad[4]; VS8(a) VS8(b) VS8(c) VS2(d) virtual void F(char*, int); };
+struct V { char pad[4]; VS8(a) VS8(b) VS8(c) VS2(d) virtual int F(char*, int); };
 extern "C" int fn_80152B88(char*);
 extern "C" void fn_80152BE0(char*, int);
 extern "C" int fn_80152A78(char*);

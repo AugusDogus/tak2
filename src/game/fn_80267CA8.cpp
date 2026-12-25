@@ -1,17 +1,22 @@
 // ppcdiff-run: PPC_SEEDSTUB=1
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
+
 extern "C" {
-extern F32 lbl_80381E6C[], lbl_80381E70[];
-float fn_8025E5D0(void* p);
+extern float fn_8025E5D0(void *def);
+
+float fn_80267CA8(char *self) {
+    float v = *(F32 *)(self + 0x94) + fn_8025E5D0(*(GP(void) *)(self + 4));
+    float lo = 0.0f;
+    float hi = 1.0f;
+    float r;
+    if (!(v >= lo)) {
+        r = lo;
+    } else if (!(v <= hi)) {
+        r = hi;
+    } else {
+        r = v;
+    }
+    return r;
 }
-// The value (+0x94) plus the object's float (+4), clamped to [lo, hi].
-extern "C" float fn_80267CA8(char* o)
-{
-    float x = PORT_F(F32, o, 0x94) + fn_8025E5D0(PORT_F(char*, o, 4));
-    float lo = lbl_80381E6C[0];
-    float hi = lbl_80381E70[0];
-    float v = x;
-    if (x < lo) v = lo;
-    else if (x > hi) v = hi;
-    return v;
 }

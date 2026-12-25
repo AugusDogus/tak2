@@ -1,2 +1,13 @@
 #include "port/types.h"
-extern "C" void fn_8008AB2C(char* p, int v) { int f = 0; if (v != -1) { f = 1; PORT_F(S32, p, 0x750) = v; } PORT_F(S32, p, 0x740) = f; PORT_F(U32, p, 0x10) &= ~0x400; }
+struct O { char a[0x10]; U32 flags; char b[0x740 - 0x14]; S32 has; char c[0xc]; S32 v; };
+// Set the optional value v (-1 = none) and clear flag 0x400.
+extern "C" void fn_8008AB2C(O* p, int v)
+{
+    if (v == -1) {
+        p->has = 0;
+    } else {
+        p->has = 1;
+        p->v = v;
+    }
+    p->flags &= ~0x400;
+}

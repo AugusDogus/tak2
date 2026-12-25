@@ -23,12 +23,14 @@ struct RingRef {
     GP(Ring) r;
     S32 owns;
     RingRef(int c, int g, int z, int one) { r = new Ring(c, g, z); owns = one; r->b = one; }
-    int Get(int i) const {
-        int n = r->count;
-        S32* d = r->data;
+    S32& Get(int i) const {
+        Ring* q = r;
+        int n = q->count;
         while (i < 0) i += n;
-        while (i >= n) i -= n;
-        return d[i];
+        if (n <= i) {
+            do i -= n; while (i >= n);
+        }
+        return q->data[i];
     }
 };
 struct Entry { S32 w[4]; };
@@ -54,9 +56,9 @@ extern "C" Mgr* fn_801C1794(Mgr* o)
     fn_801C63AC(e);
     fn_801C1C1C(o, e);
     o->sel = o->ring.Get(0);
+    o->s14 = 0;
     o->s18 = 0;
     o->tableCount = 10;
-    o->s14 = 0;
     o->table = new Entry[10];
     for (int i = 0; i < o->tableCount; i++) o->table[i] = ((Entry*)lbl_803A6B4C)[i];
     o->s24 = 0;

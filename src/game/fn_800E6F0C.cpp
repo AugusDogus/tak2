@@ -1,5 +1,29 @@
 #include "port/types.h"
-extern "C" F32 lbl_803D5278[]; extern "C" F32 lbl_8035D9F8[]; extern "C" F32 lbl_8035D9FC[]; extern "C" F32 lbl_8035DA00[]; extern "C" F32 lbl_8035DA04[]; extern "C" F32 lbl_8035DA08[]; extern "C" F32 lbl_8035DA0C[]; extern "C" F32 lbl_8035DA10[];
-extern "C" char lbl_8035D9E0[]; extern "C" char lbl_8035D9EC[]; extern "C" GP(char) lbl_80404F64;
-extern "C" void fn_801C0BD0(char*, char*, char*, float, float); extern "C" void fn_801C0E70(char*); extern "C" void fn_801C0C2C(char*, char*, int, float, float); extern "C" void fn_8026491C(int, int, float);
-extern "C" int fn_800E6F0C(char* p) { if (!PORT_F(S32, p, 0x2b48)) { float t = lbl_803D5278[0]; float v = PORT_F(F32, p, 0x2ae0); float d = v - lbl_8035D9F8[0]; char* g = lbl_80404F64; PORT_F(F32, p, 0x2ae0) = v - d * (t * lbl_8035D9FC[0]); if (PORT_F(S32, PORT_F(GP(char), g, 0x3a0), 4) != 0x25) { if (!PORT_F(S32, p, 0x2b00)) fn_801C0BD0(lbl_8035D9E0, p, p + 0x2b00, lbl_8035DA00[0], lbl_8035DA04[0]); float w = PORT_F(F32, p, 0x2ae0); if (!(w > lbl_8035DA08[0])) { PORT_F(F32, p, 0x2ae0) = lbl_8035DA08[0]; PORT_F(S32, p, 0x2b48) = 1; fn_801C0E70(p + 0x2b00); fn_801C0C2C(lbl_8035D9EC, p + 0x34, 0, lbl_8035DA0C[0], lbl_8035DA04[0]); PORT_F(F32, p, 0x2b4c) = lbl_8035DA04[0]; } else { float r = lbl_8035DA10[0] - w * lbl_8035DA10[0]; PORT_F(F32, p, 0x2b4c) = r; fn_8026491C(PORT_F(S32, p, 0x2af8), PORT_F(S32, p, 0x2b00), r); } } } return PORT_F(S32, p, 0x2b48); }
+extern "C" F32 lbl_803D5278[];
+extern "C" GP(char) lbl_80404F64;
+extern "C" void fn_801C0BD0(const char*, char*, char*, float, float); extern "C" void fn_801C0E70(char*); extern "C" void fn_801C0C2C(const char*, char*, int, float, float); extern "C" void fn_8026491C(int, int, float);
+struct Info { S32 pad; S32 level; };
+struct Glob { char pad[0x3a0]; GP(Info) info; };
+struct Cata { char pad0[0x34]; char pos[0x2ae0 - 0x34]; F32 tension; char pad1[0x2af8 - 0x2ae4]; S32 sfx; S32 padc; S32 loop; char pad2[0x2b48 - 0x2b04]; S32 latched; F32 pitch; };
+extern "C" int fn_800E6F0C(Cata* p) {
+    if (!p->latched) {
+        float dt = lbl_803D5278[0];
+        float d = p->tension - 0.2f;
+        float k = dt * 2.5f;
+        p->tension -= d * k;
+        if (((Glob*)lbl_80404F64)->info->level != 0x25) {
+            if (!p->loop) fn_801C0BD0("cata_clik_1", (char*)p, (char*)&p->loop, 1.0f, 0.0f);
+            if (!(p->tension > 0.25f)) {
+                p->tension = 0.25f;
+                p->latched = 1;
+                fn_801C0E70((char*)&p->loop);
+                fn_801C0C2C("cata_latch2", p->pos, 0, 0.9f, 0.0f);
+                p->pitch = 0.0f;
+            } else {
+                p->pitch = 8.0f - p->tension * 8.0f;
+                fn_8026491C(p->sfx, p->loop, p->pitch);
+            }
+        }
+    }
+    return p->latched;
+}

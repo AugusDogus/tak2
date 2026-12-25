@@ -10,8 +10,6 @@ extern "C" {
 extern GP(char) lbl_80404F64;
 extern S32 lbl_80405B50;            // static init guard
 extern Vec3f lbl_803BEC18[];        // static probe half-extent
-extern float lbl_80345A5C[], lbl_80345A60[];
-extern char lbl_80345A50[];         // material name
 extern GP(void) lbl_80405948;
 extern GP(void) lbl_804060DC;
 char* fn_802AB650(void*, void*);
@@ -31,7 +29,7 @@ extern "C" void fn_8000B7BC(char* a, void* b) {
     int r = 1;
     if (F(int, F(char*, lbl_80404F64, 0x3a0), 0x4) == 0x11) {
         if (!lbl_80405B50) {
-            lbl_803BEC18[0].Set(lbl_80345A5C[0], lbl_80345A60[0], lbl_80345A5C[0]);
+            lbl_803BEC18[0].Set(0.0f, 5.0f, 0.0f);
             lbl_80405B50 = 1;
         }
         Segment s(F(Vec3f, o, 0x34) - lbl_803BEC18[0], F(Vec3f, o, 0x34) + lbl_803BEC18[0]);
@@ -44,7 +42,7 @@ extern "C" void fn_8000B7BC(char* a, void* b) {
             int id = fn_802FC184(lbl_804060DC, &s, &hit, &hit);
             if (id != -1) mat = F(char*, fn_802FC418(lbl_804060DC, id), 0x2cc);
         }
-        if (mat && F(int, F(char*, lbl_80404F64, 0x3a0), 0x4) == 0x11 && !fn_80190C20(mat, lbl_80345A50)) r = 0;
+        if (mat && F(int, F(char*, lbl_80404F64, 0x3a0), 0x4) == 0x11 && !fn_80190C20(mat, "clear_water")) r = 0;
     }
     fn_802AB564(a, b, r);
 }

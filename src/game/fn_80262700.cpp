@@ -1,16 +1,17 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
+
 extern "C" {
+void fn_80314AEC(int, int);
 extern F32 lbl_804057A0;
-extern F32 lbl_80381BFC[];
-void fn_80314AEC(void* h, int v);
-}
-// Stores the value at +4 and sets the handle's volume from it; returns 1.
-extern "C" int fn_80262700(char* o, float f)
-{
-    char* c = PORT_F(char*, o, 0x1c);
-    PORT_F(F32, o, 4) = f;
-    char* h = PORT_F(char*, c, 8);
-    if (h) fn_80314AEC(h, (int)((f * lbl_804057A0) * lbl_80381BFC[0] + lbl_80381BFC[0]));
+
+int fn_80262700(void *arg0, float farg0) {
+    int h;
+    PORT_F(F32, arg0, 4) = farg0;
+    h = PORT_F(S32, PORT_F(GP(void), arg0, 0x1C), 8);
+    if (h != 0) {
+        fn_80314AEC(h, (int) ((farg0 * lbl_804057A0 * 64.0f) + 64.0f));
+    }
     return 1;
+}
 }

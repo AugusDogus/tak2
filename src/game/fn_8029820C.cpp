@@ -1,23 +1,33 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct HW { char pad[0x8000]; union { unsigned char u8; unsigned short u16; unsigned u32; } fifo; };
-#define GX_U8(x) (((volatile HW*)0xcc000000)->fifo.u8 = (x))
-#define GX_U16(x) (((volatile HW*)0xcc000000)->fifo.u16 = (x))
+
 extern "C" {
-void fn_80320980(int a, int b, unsigned c);
+void fn_80320980(int, int, unsigned short);
 void fn_8032013C(void);
-}
-extern "C" void fn_8029820C(int a, int n)
-{
-    fn_80320980(0x80, 0, n & 0xffff);
-    int end = n + a;
-    for (; a < end; a++) {
-        unsigned short lo = a;
-        unsigned short mid = a >> 2;
-        unsigned char b = a & 3;
-        GX_U16(lo);
-        GX_U16(mid);
-        GX_U8(b);
+
+void fn_8029820C(int arg0, int arg1) {
+    int temp_r30;
+    int var_r29;
+    unsigned int t1;
+    unsigned int t2;
+    unsigned int t3;
+    U16 *fifo;
+
+    fn_80320980(0x80, 0, (unsigned short)arg1);
+    var_r29 = arg0;
+    temp_r30 = arg1 + var_r29;
+    if (var_r29 < temp_r30) {
+        fifo = (U16 *)0xCC010000;
+        do {
+            t1 = var_r29 & 0xFFFF;
+            t2 = ((unsigned int)var_r29 >> 2) & 0xFFFF;
+            ((volatile U16 *)fifo)[-0x4000] = (unsigned short)t1;
+            t3 = var_r29 & 3;
+            ((volatile U16 *)fifo)[-0x4000] = (unsigned short)t2;
+            var_r29++;
+            ((volatile unsigned char *)fifo)[-0x8000] = (unsigned char)t3;
+        } while (var_r29 < temp_r30);
     }
     fn_8032013C();
+}
 }

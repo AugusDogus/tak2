@@ -1,13 +1,32 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "math/vec.h"
-// Constructor: state 2; when a template is given copies its two vectors (position at +4, direction at +0x10) and caches the direction length at +0x1c.
-extern "C" char* fn_80229394(char* o, char* p)
-{
-    PORT_F(S32, o, 0) = 2;
-    if (p) {
-        PORT_F(Vec3f, o, 4) = PORT_F(Vec3f, p, 0);
-        PORT_F(Vec3f, o, 0x10) = PORT_F(Vec3f, p, 0xc);
-        PORT_F(F32, o, 0x1c) = PORT_F(Vec3f, o, 0x10).Length();
+
+extern "C" {
+typedef struct { F32 x, y, z; } V3;
+float fn_8018CF54(float);
+void *fn_80229394(char *self, V3 *in) {
+    V3 sq;
+    V3 t1;
+    V3 t2;
+    V3 *pc = (V3 *)(self + 4);
+    *(S32 *)self = 2;
+    if (in != 0) {
+        V3 *ie = in + 1;
+        V3 *pe = (V3 *)(self + 0x10);
+        V3 *pq = &sq;
+        float x;
+        *pc = in[0];
+        *pe = *ie;
+        x = pe->x;
+        {
+            float y = pe->y;
+            float z = pe->z;
+            sq.y = y * y;
+            sq.z = z * z;
+        }
+        sq.x = x * x;
+        *(F32 *)(self + 0x1C) = fn_8018CF54(sq.x + pq->y + pq->z);
     }
-    return o;
+    return self;
+}
 }

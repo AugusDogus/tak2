@@ -43,7 +43,7 @@ void fn_8025EC9C(void*, int, void*);
 void* fn_801B8D84(void*, S32*, S32*);
 void fn_8029955C(void);
 int fn_801B914C(void*, int, int, int, S32*);
-void fn_801B91B0(void*, int);
+int fn_801B91B0(void*, int);
 int fn_80273BEC(void*, int, int, int, int, int);
 void* fn_80274F60(int, void*, int, int);
 }

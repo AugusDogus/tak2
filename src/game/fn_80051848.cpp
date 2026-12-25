@@ -110,6 +110,7 @@ extern "C" void fn_80051848(int i) {
     int wide = 0;
     if ((fl & 0x10) || (F(int, hud, 0xf0) && (fl & 0x40))) wide = 1;
     if (wide) aspect = 2.0f;
+    float x = 0.0f;   // never used; its constant sits before 0.5f in the retail pool
     if (!lbl_803BF7E8[i].a) {
         lbl_803BF7E8[i].a = fn_802D208C(fn_801BB8D8(0x19c));
         lbl_803BF7E8[i].a->SetFrame(lbl_80404EA4, 0, 0, 1, 1);

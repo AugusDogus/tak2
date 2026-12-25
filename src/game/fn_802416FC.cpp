@@ -1,16 +1,42 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-struct V { F32 x, y, z; };
-struct A { char pad[0xd0]; V lo; V hi; };
-extern "C" void fn_802416FC(void* u, A* a, V* o) {
-    F32* hi = &a->hi.x;
-    if (hi[0] > o->x) o->x = hi[0];
-    float t = -a->lo.x;
-    if (t > o->x) o->x = t;
-    V* lo = &a->lo;
-    if (hi[1] > o->y) o->y = hi[1];
-    t = -lo->y;
-    if (t > o->y) o->y = t;
-    if (hi[2] > o->z) o->z = hi[2];
-    t = -lo->z;
-    if (t > o->z) o->z = t;
+
+extern "C" {
+void fn_802416FC(char *arg0, char *arg1, char *arg2) {
+    float temp_f0;
+    float temp_f0_2;
+    float temp_f13;
+    float temp_f13_2;
+    float temp_f13_3;
+    float temp_f13_4;
+    char *temp_r4;
+    char *temp_r9;
+
+    temp_f13 = PORT_F(F32, arg1, 0xDC);
+    temp_r9 = arg1 + 0xDC;
+    if (!(temp_f13 <= PORT_F(F32, arg2, 0))) {
+        PORT_F(F32, arg2, 0) = temp_f13;
+    }
+    temp_r4 = arg1 + 0xD0;
+    temp_f13_2 = -PORT_F(F32, arg1, 0xD0);
+    if (!(temp_f13_2 <= PORT_F(F32, arg2, 0))) {
+        PORT_F(F32, arg2, 0) = temp_f13_2;
+    }
+    temp_f13_3 = PORT_F(F32, temp_r9, 4);
+    if (!(temp_f13_3 <= PORT_F(F32, arg2, 4))) {
+        PORT_F(F32, arg2, 4) = temp_f13_3;
+    }
+    temp_f0 = -PORT_F(F32, temp_r4, 4);
+    if (!(temp_f0 <= PORT_F(F32, arg2, 4))) {
+        PORT_F(F32, arg2, 4) = temp_f0;
+    }
+    temp_f13_4 = PORT_F(F32, temp_r9, 8);
+    if (!(temp_f13_4 <= PORT_F(F32, arg2, 8))) {
+        PORT_F(F32, arg2, 8) = temp_f13_4;
+    }
+    temp_f0_2 = -PORT_F(F32, temp_r4, 8);
+    if (!(temp_f0_2 <= PORT_F(F32, arg2, 8))) {
+        PORT_F(F32, arg2, 8) = temp_f0_2;
+    }
+}
 }

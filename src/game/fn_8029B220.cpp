@@ -24,7 +24,7 @@ extern "C" int fn_8029B220(Host* a, int b, int c)
     if (!lbl_803D6A08.on)
         return 0;
     if (c) {
-        n = fn_8029ABE0(c);
+        Rec* n = fn_8029ABE0(c);
         if (!n)
             return 0;
         if (n->f328 == 0) {
@@ -52,7 +52,7 @@ extern "C" int fn_8029B220(Host* a, int b, int c)
             n->o->fl &= ~0x10000000u;
     }
     int ok = 1;
-    for (n = lbl_803D6A18[0]; n; n = n->next) {
+    for (n = lbl_803D6A08.head; n; n = n->next) {
         if (n->o) {
             if (!(n->o->fl & 0x10000000)) {
                 if (!fn_8029B220(a, b, n->key))

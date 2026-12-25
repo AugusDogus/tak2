@@ -19,7 +19,6 @@ struct LevelInfo { S32 pad0; S32 world; char pad8[0x20 - 8]; S32 state; };
 struct Game { char pad[0x3a0]; GP(LevelInfo) info; };
 static inline void Go(Game* g, char* m0, int lvl)
 {
-    lbl_803C64B8[0] = lvl;
     fn_80052B68(m0);
     float z = 0.0f;
     char* m = lbl_80404EDC;
@@ -45,11 +44,13 @@ extern "C" void fn_80070AF0(Game* g)
     int seen;
     if ((lbl_80399440[w].flags & 0x80) && (seen = F(int, m, 0xc8)) == 0 && w != 0x2a) {
         in->state = 7;
+        lbl_803C64B8[0] = 0x2a;
         Go(g, m, 0x2a);
     } else {
         fn_80053EC8(m);
         m = lbl_80404EDC;
         F(int, m, 0xc8) = 0;
+        lbl_803C64B8[0] = 0x34;
         Go(g, m, 0x34);
     }
 }

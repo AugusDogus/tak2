@@ -1,50 +1,65 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
-struct N { char name[0x80]; S32 i80; GP(N) prev; GP(N) next; };
-struct L { char pad[4]; GP(N) head; GP(N) tail; S32 pad2; S32 count; };
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
+
 extern "C" {
+int fn_80238C4C(char *);
+void *fn_801BB8D8(int);
+char * fn_8018E650(char *, const char *, ...);
+char * fn_80190DEC(char *, const char *);
+char * fn_8030C7F0(const char *, int);
+extern const char lbl_80380070[];
+extern const char lbl_8038007C[];
 extern S32 lbl_80405760;
-extern char lbl_80380070[];
-extern char lbl_8038007C[];
-void fn_80190DEC(char*, char*);
-char* fn_8030C7F0(char*, int);
-int fn_8018E650(char*, ...);
-int fn_80238C4C(char*);
-void* __builtin_new(unsigned);
-}
-extern "C" int fn_8023857C(L* l, char* s, int x) {
-    char path[0x100];
-    char tmp[0x100];
-    if (lbl_80405760) {
-        fn_80190DEC(tmp, s);
-        char* p = fn_8030C7F0(tmp, 0x5c);
-        if (!p) p = fn_8030C7F0(tmp, 0x2f);
-        if (!p) {
+
+typedef struct FMNode { char name[0x80]; S32 val; GP(FMNode) prev; GP(FMNode) next; } FMNode;
+typedef struct FMQH { GP(FMNode) head; GP(FMNode) tail; S32 f8; S32 count; } FMQH;
+typedef struct FMQ { S32 pad0; FMQH q; } FMQ;
+
+int fn_8023857C(FMQ *arg0, char *arg1, int arg2) {
+    char path[256];
+    char tmp[252];
+    char *sep;
+    FMNode *node;
+    FMNode *h;
+    FMQH *q;
+
+    if (lbl_80405760 != 0) {
+        fn_80190DEC(tmp, arg1);
+        sep = fn_8030C7F0(tmp, '\\');
+        if ((sep == 0) && (sep = fn_8030C7F0(tmp, '/'), (sep == 0))) {
             fn_8018E650(path, lbl_80380070, tmp, tmp);
         } else {
-            *p = 0;
-            p = p + 1;
-            fn_8018E650(path, lbl_8038007C, tmp, p, p);
+            *sep = 0;
+            sep += 1;
+            fn_8018E650(path, lbl_8038007C, tmp, sep, sep);
         }
     } else {
-        fn_80190DEC(path, s);
+        fn_80190DEC(path, arg1);
     }
-    if (!fn_80238C4C(path)) return 0;
-    N* n = (N*)__builtin_new(0x8c);
-    if (!n) return 0;
-    fn_80190DEC(n->name, path);
-    n->i80 = x;
-    if (l->head == 0) {
-        l->tail = n;
-        l->head = n;
-        n->prev = 0;
-        n->next = 0;
+    if (fn_80238C4C(path) == 0) {
+        return 0;
+    }
+    node = (FMNode *) fn_801BB8D8(0x8C);
+    if (node == 0) {
+        return 0;
+    }
+    fn_80190DEC(node->name, path);
+    node->val = arg2;
+    q = &arg0->q;
+    h = q->head;
+    if (h == 0) {
+        q->tail = node;
+        q->head = node;
+        node->next = h;
+        node->prev = h;
     } else {
-        n->next = 0;
-        n->prev = l->tail;
-        l->tail->next = n;
-        l->tail = n;
+        node->next = 0;
+        node->prev = q->tail;
+        q->tail->next = node;
+        q->tail = node;
     }
-    l->count = l->count + 1;
+    q->count += 1;
     return 1;
+}
 }

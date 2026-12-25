@@ -1,13 +1,18 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-// Index of the pair (a, b) (a <= b after ordering) in a triangular table of n columns (+0x1c); -1 when a is out of range (+0x18).
-extern "C" int fn_80256D58(char* o, int a, int b)
-{
+
+extern "C" {
+typedef struct { char pad[0x18]; S32 limit; S32 count; GP(S32) table; } SurfacePairMap;
+int fn_80256D58(SurfacePairMap *self, int a, int b) {
+    int t;
     if (a > b) {
-        int t = a;
+        t = a;
         a = b;
         b = t;
     }
-    if (a < PORT_F(S32, o, 0x18)) return b + ((a * (PORT_F(S32, o, 0x1c) * 2 - a - 1)) >> 1);
-    return -1;
+    if (a >= self->limit) {
+        return -1;
+    }
+    return b + ((a * ((self->count << 1) - a - 1)) >> 1);
+}
 }

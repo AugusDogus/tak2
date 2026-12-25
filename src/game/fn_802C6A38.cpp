@@ -1,100 +1,116 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=2
-struct W { char d[0x2c];
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual void s24();
-    virtual void s25();
-    virtual void Stop();
-    virtual void s27();
-    virtual void s28();
-    virtual int Active();
-    virtual void s30();
-    virtual int Loops();
-    virtual void s32();
-    virtual void Event();
-};
-struct Nd { GP(Nd) prev; GP(Nd) next; F32 t; F32 v; };
-struct O { char pad[4]; F32 now; F32 f8; char pad1[8]; GP(Nd) cur; GP(Nd) nxt; };
-extern "C" void fn_802C6A38(W* w, float dt)
-{
-    O* o = (O*)w;
-    if (w->Active()) {
-        float t = o->now + dt;
-        o->now = t;
-        Nd* e = o->nxt;
-        if (e && !e->next && !(e->t > t)) {
-            if (!w->Loops()) {
-                o->now = e->t;
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
+
+extern "C" {
+typedef struct Key { GP(Key) prev; GP(Key) next; F32 time; } Key;
+typedef struct UaVt {
+    char pad[0xD8];
+    S16 adjD8; S16 padDA;
+    GFN(void, fnDC, (void *));
+    char padE0[0xF0 - 0xE0];
+    S16 adjF0; S16 padF2;
+    GFN(S32, fnF4, (void *));
+    char padF8[0x100 - 0xF8];
+    S16 adj100; S16 pad102;
+    GFN(S32, fn104, (void *));
+    char pad108[0x110 - 0x108];
+    S16 adj110; S16 pad112;
+    GFN(void, fn114, (void *));
+} UaVt;
+typedef struct UiAnimator {
+    char pad[4];
+    F32 f4;
+    F32 f8;
+    char pad2[8];
+    GP(Key) w20;
+    GP(Key) w24;
+    char pad3[16];
+    GP(UaVt) vt;
+} UiAnimator;
+
+void fn_802C6A38(UiAnimator *self, float dt) {
+    Key *node;
+    Key *k;
+    float t;
+    float f12;
+    float st;
+    float ttime;
+    float tf4;
+
+    if (self->vt->fnF4((char *)self + self->vt->adjF0) != 0) {
+        t = self->f4;
+        node = self->w24;
+        self->f4 = t + dt;
+        if (node != 0 && node->next == 0 && !(node->time > self->f4)) {
+            if (self->vt->fn104((char *)self + self->vt->adj100) == 0) {
+                self->f4 = self->w24->time;
             } else {
-                e = o->nxt;
-                float f12 = o->now;
-                if (!(f12 < e->t)) {
+                Key *nd = self->w24;
+                f12 = self->f4;
+                if (!(f12 < nd->time)) {
                     do {
-                        float f0 = e->t;
-                        o->now = f12 - f0;
-                        f12 = o->now;
-                    } while (!(f12 < e->t));
+                        st = f12 - nd->time;
+                        self->f4 = st;
+                        f12 = st;
+                    } while (f12 >= nd->time);
                 }
-                o->now = o->now + o->f8;
+                self->f4 = self->f4 + self->f8;
             }
         }
-        if (w->Active()) {
-            Nd* cur = o->cur;
-            if (cur) {
-                if (cur->prev && cur->t > o->now) {
-                    float f13 = o->now;
-                    do {
-                        cur = cur->prev;
-                        o->cur = cur;
-                        if (!cur->prev) break;
-                    } while (cur->t > f13);
+        if (self->vt->fnF4((char *)self + self->vt->adjF0) != 0) {
+            k = self->w20;
+            if (k != 0) {
+                if (k->prev != 0) {
+                    ttime = k->time;
+                    tf4 = self->f4;
+                    if (!(ttime <= tf4)) {
+                    loopA:
+                        k = k->prev;
+                        self->w20 = k;
+                        if (k->prev != 0) {
+                            if (k->time > tf4)
+                                goto loopA;
+                        }
+                    }
                 }
-                e = o->cur;
-                o->nxt = e;
-                if (e->next && !(e->t > o->now)) {
-                    float f13 = o->now;
-                    do {
-                        e = o->nxt->next;
-                        o->nxt = e;
-                        if (!e->next) break;
-                    } while (!(e->t > f13));
+                {
+                    Key *n2 = self->w20;
+                    self->w24 = n2;
+                    if (n2->next != 0) {
+                        float tf4b = self->f4;
+                        if (!(n2->time > tf4b)) {
+                        loopB:
+                            {
+                                Key *nx = self->w24->next;
+                                self->w24 = nx;
+                                if (nx->next != 0) {
+                                    if (nx->time <= tf4b)
+                                        goto loopB;
+                                }
+                            }
+                        }
+                    }
                 }
-                e = o->nxt;
-                o->cur = e->prev;
-                if (!e->prev) o->cur = e;
-                w->Event();
+                {
+                    Key *n3 = self->w24;
+                    Key *pv = n3->prev;
+                    self->w20 = pv;
+                    if (pv == 0)
+                        self->w20 = n3;
+                }
+                self->vt->fn114((char *)self + self->vt->adj110);
             }
-            e = o->nxt;
-            if (e->t == o->now) {
-                if (!w->Loops()) w->Stop();
+            node = self->w24;
+            if (node->time == self->f4) {
+                if (self->vt->fn104((char *)self + self->vt->adj100) == 0)
+                    self->vt->fnDC((char *)self + self->vt->adjD8);
             }
         }
     }
+}
 }

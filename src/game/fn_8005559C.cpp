@@ -7,14 +7,15 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Slot { unsigned char count, max; char p2[2]; int loaded; float t; };
 struct Mode { char p[0x4c]; unsigned hi : 20; unsigned paused : 1; unsigned lo : 11; int Paused() { return paused; } };
+struct Level { int pad; int id; };
+struct Game { char p[0x3a0]; Level* level; };
 struct Stats { Slot s[0x43]; int cur; float time; int busy; };
 extern "C" {
 extern char* lbl_80404EDC;              // HUD
-extern char* lbl_80404F64;              // game globals
+extern Game* lbl_80404F64;              // game globals
 extern int lbl_8039A420[];
 extern char lbl_803D5340[];
 extern char lbl_8034FEB0[];             // item counter name format
-extern float lbl_8034FEB8[];
 int fn_8018E650(char*, const char*, ...);   // sprintf
 unsigned int fn_80054FD4(void*, const char*);   // flag word by name
 void fn_80055000(void*, const char*, unsigned int);   // store a flag word by name
@@ -25,12 +26,12 @@ void fn_801CA6EC(void*, int, void*, int, int);
 
 // Select item `item` for time t (falls back to none when its slot is empty), counting how
 // often each item was used.
-extern "C" void fn_8005559C(Stats* p, int item, int busy, float t) {
-    int lvl = F(int, F(char*, lbl_80404F64, 0x3a0), 0x4);
+extern "C" void fn_8005559C(Stats* p, int item, float t, int busy) {
+    int lvl = lbl_80404F64->level->id;
     if (lvl == 0x34 || lvl == -1) return;
     if (p->busy) return;
     if (F(Mode*, lbl_80404EDC, 0x54a0)->Paused()) return;
-    if (p->s[item].t > lbl_8034FEB8[0]) item = 0;
+    if (p->s[item].t > 0.0f) item = 0;
     if (item == p->cur) return;
     p->cur = item;
     if (p->s[item].max) {
@@ -41,7 +42,8 @@ extern "C" void fn_8005559C(Stats* p, int item, int busy, float t) {
             p->s[item].loaded = 1;
         }
         if (p->s[item].count >= p->s[item].max) return;   // at the limit: no switch, no time/busy update (bge to the end)
-        fn_80055000(lbl_80404EDC + 0x15c, name, ++F(unsigned char, p, item * 12));
+        p->s[item].count++;
+        fn_80055000(lbl_80404EDC + 0x15c, name, p->s[item].count);
     }
     if (!item) {
         fn_8005F40C(F(void*, lbl_80404F64, 0x388c));

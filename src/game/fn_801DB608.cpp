@@ -1,26 +1,40 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
+
 extern "C" {
-char* fn_802AB73C(void* o, int ch, S32* own);
-char* fn_801D5FBC(void* o, int ch, int stop);
-void fn_8023B958(char* g, char* name, unsigned char* out);   // out a3=1
-struct Ret3 { F32 x, y, z; };   // 3-float result returned by value (the callee's definition)
-Ret3 fn_8023BF5C(char* e, int b);   // returns by value like its definition (was an out pointer; host ABI, 2026-10-07)   // out a1=3
-void fn_802AB5A4(void* o, int ch, float v);
-void fn_801BBA44(void* p);   // operator delete[]
+extern char *fn_802AB73C(void *, void *, S32 *);
+extern void *fn_801D5FBC(void *, void *, int);
+extern int fn_8023B958(void *, const char *, signed char *);
+extern void fn_8023BF5C(F32 *, void *, int);
+extern void fn_802AB5A4(void *, void *, float);
+extern void fn_801BBA44(char *);
+
+typedef struct Vec3 {
+    F32 x;
+    F32 y;
+    F32 z;
+} Vec3;
+
+void fn_801DB608(void *script, void *stack) {
+    struct {
+        S8 bone_id;
+        char pad0[7];
+        Vec3 position;
+        char pad1[4];
+        S32 owned;
+    } locals;
+    char *name;
+    void *actor;
+
+    name = fn_802AB73C(script, stack, &locals.owned);
+    actor = fn_801D5FBC(script, stack, 0);
+    fn_8023B958(actor, name, &locals.bone_id);
+    fn_8023BF5C(&locals.position.x, actor, (unsigned char)locals.bone_id);
+    fn_802AB5A4(script, stack, locals.position.x);
+    fn_802AB5A4(script, stack, locals.position.y);
+    fn_802AB5A4(script, stack, locals.position.z);
+    if ((locals.owned != 0) && (name != 0)) {
+        fn_801BBA44(name);
+    }
 }
-struct V3 { F32 x, y, z; };
-// Looks up the name argument for the entry and pushes the three floats fn_8023BF5C returns.
-extern "C" void fn_801DB608(char* o, int ch)
-{
-    unsigned char b;
-    V3 out;
-    int own;
-    char* name = fn_802AB73C(o, ch, &own);
-    char* e = fn_801D5FBC(o, ch, 0);
-    fn_8023B958(e, name, &b);
-    *(Ret3*)(&out.x) = fn_8023BF5C(e, b);
-    fn_802AB5A4(o, ch, out.x);
-    fn_802AB5A4(o, ch, out.y);
-    fn_802AB5A4(o, ch, out.z);
-    if (own && name) fn_801BBA44(name);
 }

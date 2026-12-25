@@ -29,9 +29,5 @@ extern "C" int fn_80208334(float a, float b, float c)
             else c = c + lbl_80406F6C;
         }
     }
-    if (a < b || !(a <= c)) {
-        if (a < c) return 0;
-        if (a > b) return 0;
-    }
-    return 1;
+    return (a >= b && a <= c) || (a >= c && a <= b);
 }

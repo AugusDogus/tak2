@@ -1,25 +1,31 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
+
 extern "C" {
-char* fn_802355B8(void* p);
-void fn_80235618(void* p, int mask, int base);
-}
-// Constructor: clears the 32 entries and adds one per non-zero size (mask bit i).
-extern "C" char* fn_80235EC4(char* o, int a, S32* sizes, int base)
-{
-    PORT_F(S32, o, 0) = a;
-    char* e = o + 4;
-    int k = 0x1f;
+typedef struct Part { char b[48]; } Part;
+typedef struct Mesh { S32 root; Part parts[32]; S32 count; } Mesh;
+void fn_802355B8(Part *);
+void fn_80235618(Part *, int, char *);
+
+Mesh *fn_80235EC4(Mesh *self, int root, S32 *sizes, char *data) {
+    int i;
+    Part *p;
+    int n;
+    self->root = root;
+    p = self->parts;
+    n = 31;
     do {
-        fn_802355B8(e);
-        e += 0x30;
-    } while (k--);
-    PORT_F(S32, o, 0x604) = 0;
-    for (int i = 0; i < 32; i++) {
-        if (sizes[i]) {
-            fn_80235618(o + PORT_F(S32, o, 0x604) * 0x30 + 4, 1 << i, base);
-            PORT_F(S32, o, 0x604) = PORT_F(S32, o, 0x604) + 1;
-            base += sizes[i];
+        fn_802355B8(p);
+        p++;
+    } while (n-- != 0);
+    self->count = 0;
+    for (i = 0; i < 32; i++) {
+        if (sizes[i] != 0) {
+            fn_80235618(&self->parts[self->count], 1 << i, data);
+            data += sizes[i];
+            self->count++;
         }
     }
-    return o;
+    return self;
+}
 }

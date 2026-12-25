@@ -1,13 +1,46 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct R { F32 a, b, c, d; };
-struct Q { char a[8]; F32 x; char b[4]; F32 y; F32 h; };
-extern "C" { extern F32 lbl_80384AD0[]; }
-extern "C" void fn_802C3DE0(R* o, Q* q)
-{
-    float k = q->h * lbl_80384AD0[0];
-    o->d = q->y + k;
-    o->c = q->x + k;
-    o->a = q->x - k;
-    o->b = q->y - k;
+
+extern "C" {
+typedef struct {
+    F32 unk0;
+    F32 unk4;
+    F32 fx;
+    F32 unkC;
+    F32 fz;
+    F32 radius;
+} ZoneSphere;
+
+typedef struct {
+    F32 minX;
+    F32 minZ;
+    F32 maxX;
+    F32 maxZ;
+} BoundsXZ;
+
+BoundsXZ *fn_802C3DE0(BoundsXZ *out, ZoneSphere *in) {
+    BoundsXZ *o;
+    float rad;
+    float zzx;
+    float aaa;
+    float r;
+    float subZ;
+    float subX;
+    float addX;
+    float addZ;
+    rad = in->radius;
+    o = out;
+    zzx = in->fx;
+    aaa = in->fz;
+    r = rad * 1.4142f;
+    subX = zzx - r;
+    subZ = aaa - r;
+    addX = zzx + r;
+    addZ = aaa + r;
+    o->minZ = subZ;
+    o->minX = subX;
+    o->maxX = addX;
+    o->maxZ = addZ;
+    return out;
+}
 }

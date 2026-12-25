@@ -1,17 +1,16 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
+
 extern "C" {
-extern F32 lbl_80381EA4[], lbl_80381EA8[];
-float fn_80264844(void* p);
+float fn_80264844(int);
+typedef struct VoiceObj { S32 owner; char pad[0x28]; F32 gainA; char pad2[4]; F32 gainB; } VoiceObj;
+
+float fn_80268A5C(VoiceObj *self) {
+    float v = fn_80264844(self->owner) * self->gainA * self->gainB;
+    float lo = 0.0f;
+    float hi = 1.0f;
+    float r;
+    if (!(v >= lo)) r = lo; else if (!(v <= hi)) r = hi; else r = v;
+    return r;
 }
-// Product of the base value and the two factors (+0x2c, +0x34), clamped to [lo, hi].
-extern "C" float fn_80268A5C(char* o)
-{
-    float x = fn_80264844(PORT_F(char*, o, 0)) * PORT_F(F32, o, 0x2c) * PORT_F(F32, o, 0x34);
-    float lo = lbl_80381EA4[0];
-    float hi = lbl_80381EA8[0];
-    float v = x;
-    if (x < lo) v = lo;
-    else if (x > hi) v = hi;
-    return v;
 }

@@ -13,7 +13,24 @@ void fn_80061884(char*);
 void fn_800611DC(char*);
 void fn_80061280(char*);
 }
-struct Fade { char pad[0x28]; F32 level; char pad2c[0x3c - 0x2c]; S32 mode; S32 steps; };
+// Frame clock: SetMode undoes the scaling of the old mode, then enters the new one (the entry code of modes 1 and 2 is unused here).
+struct Fade {
+    char pad[0x28]; F32 level; char pad2c[0x3c - 0x2c]; S32 mode; S32 steps;
+    void SetMode(int m, int n = 0)
+    {
+        switch (mode) {
+        case 0: level = 0.017f; break;
+        case 1: for (int i = 0; i < steps; i++) level = level * 2.0f; break;
+        case 2: for (int i = 0; i < steps; i++) level = level * 0.5f; break;
+        }
+        switch (m) {
+        case 3: mode = 3; break;
+        case 0: mode = 0; level = 0.0f; break;
+        case 1: mode = 1; steps = n; for (int i = 0; i < steps; i++) level = level * 0.5f; break;
+        case 2: mode = 2; steps = n; for (int i = 0; i < steps; i++) level = level * 2.0f; break;
+        }
+    }
+};
 extern "C" Fade lbl_803D525C;
 struct Obj { char pad[0xe8]; virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void Enable(int); };
@@ -22,27 +39,14 @@ struct Pads { virtual void v0(); virtual void v1(); virtual void v2(); virtual v
     virtual Obj* Get(unsigned); };
 extern "C" Pads* lbl_804055C4;
 struct LevelInfo { char pad[0x10]; U32 players; };
-struct Game { char pad[0x3a0]; GP(LevelInfo) info; };
+struct Game { char pad[0x3a0]; GP(LevelInfo) info; char pad3a4[0x3fc - 0x3a4]; F32 fadeA; F32 pad400; F32 fadeB; };
 // Leave (on) or enter the pause/HUD state: reset the fade, re-enable every pad, refresh the meter (owns its literals).
 extern "C" void fn_8006871C(Game* g, int on)
 {
     if (on) {
-        Fade* f = &lbl_803D525C;
-        switch (f->mode) {
-        case 0:
-            f->level = 0.017f;
-            break;
-        case 1:
-            for (int i = 0; i < f->steps; i++) f->level = f->level * 2.0f;
-            break;
-        case 2:
-            for (int i = 0; i < f->steps; i++) f->level = f->level * 0.5f;
-            break;
-        }
-        f->mode = 0;
-        f->level = 0.0f;
-        F(float, g, 0x3fc) = 0.0f;
-        F(float, g, 0x404) = 0.0f;
+        lbl_803D525C.SetMode(0);
+        g->fadeB = 0.0f;
+        g->fadeA = 0.0f;
         unsigned i = 0;
         fn_8025B510(lbl_80405788, 0);
         F(int, F(char*, g, 0x388c), 0x6cf28) = 1;

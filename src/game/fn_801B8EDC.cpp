@@ -1,6 +1,6 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
-extern "C" { extern S32 lbl_8040561C; extern char lbl_803780A5[]; int fn_80190E70(const char*); void fn_801B90DC(int, const char*, int, int); }
+extern "C" { extern S32 lbl_8040561C; extern char lbl_803780A5[]; int fn_80190E70(const char*); int fn_801B90DC(int, const char*, int, int); }
 extern "C" void fn_801B8EDC(char* src) {
     char buf[0x100];
     if (lbl_8040561C) {

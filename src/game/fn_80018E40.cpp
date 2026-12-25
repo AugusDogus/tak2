@@ -30,12 +30,12 @@ extern "C" void fn_80018E40(char* a, void* b) {
     Mtx33 m;
     Vec3f f;
     unsigned char node;
-    Mtx33 n;
     int own;
     char* o = fn_801D5FBC(a, b, 0);
     char* name = fn_802AB73C(a, b, &own);
     fn_8023B958(o, name, &node);
     fn_8023BB9C(o, node, &m);
+    Mtx33 n;
     {
         Mtx33 t;
         Mul(t, m, F(Mtx33, o, 0x40));

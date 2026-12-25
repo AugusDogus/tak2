@@ -22,11 +22,10 @@ struct Ring {
     int* data;
     int count;
     int& Get(int i) {
-        Ring* q = this;
-        int n = q->count;
+        int n = count;
         while (i < 0) i += n;
         while (i >= n) i -= n;
-        return q->data[i];
+        return data[i];
     }
 };
 struct L { N* head; N* tail; int flag; int count; };
@@ -61,10 +60,6 @@ extern "C" void fn_8025D5A0(O* o)
             n = next;
         } while (n);
         int cnt = o->ring->count;
-        for (int i = 0; i < cnt; ) {
-            int j = i + 1;
-            fn_80269290(o->ring->Get(i));
-            i = j;
-        }
+        for (int i = 0; i < cnt; i++) fn_80269290(o->ring->Get(i));
     }
 }

@@ -1,16 +1,48 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-extern "C" { char* fn_802AD9D8(void* a, int b); F32* fn_802AE24C(void* a); }
-struct V { F32 x, y, z; };
-struct Ob { char pad[0xd8]; GP(char) pd8; };
-extern "C" void fn_802AF658(void* a, int b, V* out) {
-    Ob* o = (Ob*)fn_802AD9D8(a, b);   // the caller's own arguments pass through (protoscan PASS, 2026-10-07)
-    if (o) {
-        F32* m = fn_802AE24C(o);
-        V* v = (V*)(o->pd8 + 0x94);
-        V r;
-        r.x = v->x * m[0] + v->y * m[4] + v->z * m[8] + m[12];
-        r.y = v->x * m[1] + v->y * m[5] + v->z * m[9] + m[13];
-        r.z = v->x * m[2] + v->y * m[6] + v->z * m[10] + m[14];
-        *out = r;
+
+extern "C" {
+typedef struct { F32 x, y, z; } Vec3;
+void *fn_802AD9D8(void *, int);
+void *fn_802AE24C(void *);
+void fn_802AF658(void *arg0, int arg1, void *arg2) {
+    void *bone;
+    F32 *m;
+    void *d;
+    F32 *pp;
+    float x;
+    float y;
+    float z;
+    float X;
+    float Y;
+    float Z;
+    float res[3];
+    S32 *ip;
+    int ix;
+    int iz;
+    int iy;
+    S32 *out = (S32 *)arg2;
+    bone = fn_802AD9D8(arg0, arg1);
+    if (bone != 0) {
+        m = (F32 *)fn_802AE24C(bone);
+        ip = (S32 *)res;
+        d = *(GP(void) *)((char *)bone + 0xD8);
+        pp = (F32 *)((char *)d + 148);
+        x = *(F32 *)((char *)d + 148);
+        y = pp[1];
+        z = pp[2];
+        X = (z * m[8] + (x * m[0] + y * m[4])) + m[12];
+        Y = (z * m[9] + (x * m[1] + y * m[5])) + m[13];
+        Z = (z * m[10] + (x * m[2] + y * m[6])) + m[14];
+        res[0] = X;
+        res[1] = Y;
+        res[2] = Z;
+        ix = *(S32 *)&res[0];
+        iy = ip[1];
+        iz = ip[2];
+        out[0] = ix;
+        out[1] = iy;
+        out[2] = iz;
     }
+}
 }

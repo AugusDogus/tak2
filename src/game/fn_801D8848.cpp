@@ -5,7 +5,7 @@ extern F32 lbl_8037C938[];
 char* fn_801D5FBC(void* o, int ch, int stop);
 char* fn_802AB73C(void* o, int ch, S32* own);
 float fn_802AB6B8(void* o, int ch);
-void fn_8023B958(char* g, char* name, unsigned char* out);
+int fn_8023B958(char* g, char* name, unsigned char* out);
 void fn_80208F18(char* e, char* g, float f, int b);
 void fn_801BBA44(void* p);   // operator delete[]
 }

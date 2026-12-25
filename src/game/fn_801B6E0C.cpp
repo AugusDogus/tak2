@@ -1,20 +1,30 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// Solve (L D L^T) x = b in place, L/D from fn_801B6CAC.
-extern "C" void fn_801B6E0C(F32* a, F32* b, int n) {
-    int i, k;
-    for (i = 1; i < n; i++) {
-        float sum = b[0] * a[i];
-        for (k = 1; k < i; k++) {
-            int r = (k * (n * 2 - k - 1)) >> 1;
-            sum = b[k] * a[r + i] + sum;
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
+
+extern "C" {
+void fn_801B6E0C(F32 *matrix, F32 *values, int size) {
+    int i;
+    int j;
+    int row;
+    float sum;
+
+    for (i = 1; i < size; i++) {
+        int n2 = size + size;
+        sum = values[0] * matrix[i];
+        for (j = 1; j < i; j++) {
+            sum += values[j] * matrix[((j * (n2 - 2 - (j - 1))) >> 1) + i];
         }
-        b[i] = b[i] - sum;
+        values[i] = values[i] - sum;
     }
-    for (i = n - 1; i >= 0; i--) {
-        float sum = 0.0f;
-        int r = (i * (n * 2 - i - 1)) >> 1;
-        for (k = i + 1; k < n; k++) sum = a[r + k] * b[k] + sum;
-        b[i] = b[i] / a[r + i] - sum;
+    for (i = size - 1; i >= 0; i--) {
+        int n3 = size << 1;
+        sum = 0.0f;
+        row = (i * (n3 - i - 1)) >> 1;
+        for (j = i + 1; j < size; j++) {
+            sum += matrix[row + j] * values[j];
+        }
+        values[i] = values[i] / matrix[row + i] - sum;
     }
+}
 }

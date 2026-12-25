@@ -3,31 +3,44 @@
 // ppcdiff-run: PPC_ARGS=a1=5 PPC_RET=fn_802B874C=1,fn_802B8728=4,fn_802C15D8=0x81000000 PPC_POKE=0x81000000=0x00010000,0x81000004=0
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct E { U16 h0; char a[2]; GP(char) v4; S32 v8; };
-struct R { S32 v0; S32 v8; };
+
 extern "C" {
-extern S32 lbl_804058EC;
-int fn_802B874C(void);
-int fn_802B871C(void);
-int fn_802B8728(void);
-R* fn_802C15D8(int a, int b);
-}
-extern "C" int fn_802BFC80(int v)
-{
-    int h = lbl_804058EC;
-    if (fn_802B874C()) {
+unsigned short fn_802B874C(void);
+unsigned short fn_802B871C(void);
+unsigned short fn_802B8728(void);
+char * fn_802C15D8(char *, unsigned int);
+extern GP(char) lbl_804058EC;
+
+int fn_802BFC80(int arg0) {
+    char *temp_r9;
+    int var_r31;
+    char *temp_r30;
+    char *temp_r3;
+    char *var_r0;
+    char *var_r3;
+
+    var_r31 = arg0;
+    temp_r30 = lbl_804058EC;
+    if (fn_802B874C() != 0) {
         fn_802B871C();
-        if (v == fn_802B8728()) v = fn_802B871C();
+        if (var_r31 == fn_802B8728()) {
+            var_r31 = fn_802B871C();
+        }
     }
-    R* r = fn_802C15D8(h, v);
-    // the original does not return early when the lookup fails: the record pointer becomes 0 and the field below is still read
-    // (from address 0x8 / 0x0); kept as in the original, see docs/for_port.md
-    S32* e = 0;
-    if (r) {
-        char* base = *(GP(char)*)((char*)r + 4);
-        if (base) e = (S32*)(base + (v - *(U16*)r) * 0xa8);
+    temp_r3 = fn_802C15D8(temp_r30, (unsigned int) var_r31);
+    if (temp_r3 == 0) {
+        var_r3 = 0;
+    } else {
+        temp_r9 = PORT_F(GP(char), temp_r3, 4);
+        if (temp_r9 == 0) {
+            var_r0 = 0;
+        } else {
+            var_r0 = temp_r9 + ((var_r31 - PORT_F(U16, temp_r3, 0)) * 0xA8);
+        }
+        var_r3 = var_r0;
     }
-    return e[2];
+    return PORT_F(S32, var_r3, 8);
+}
 }
