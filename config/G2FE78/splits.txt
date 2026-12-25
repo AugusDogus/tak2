@@ -28549,3 +28549,8 @@ bink/src/sdk/bitplane.c:
 bink/src/sdk/decode/ngc/binkngc.c:
 	.text       start:0x8034394C end:0x80343B08
 	.data       start:0x803BE5D8 end:0x803BE5E0
+xml/xml.c:
+	.text       start:0x80343B08 end:0x80344790
+	.data       start:0x803BE5E0 end:0x803BE5F0
+	.sdata      start:0x80405B28 end:0x80405B38
+	.sbss       start:0x80406364 end:0x80406370

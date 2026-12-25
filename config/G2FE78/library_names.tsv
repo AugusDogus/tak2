@@ -1012,3 +1012,5 @@ RGBshift	lbl_803BE160
 rgb_layout	lbl_803BE194
 _mbtowc_r	fn_8018F7C4
 _ctype_	lbl_803780A4
+XmlParse	fn_803443CC
+XmlFree	fn_80344718
