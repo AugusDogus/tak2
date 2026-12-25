@@ -46,6 +46,10 @@ FORCEACTIVE
     fn_803215BC
     /* dolphin/vm/VM.c: an unreferenced variable that retail kept */
     lbl_80406328
+    /* GXSetVtxDescv, GXGetVtxDesc, GXGetVtxAttrFmt: unused, but in retail */
+    fn_8031EF04
+    fn_8031F36C
+    fn_8031FAD0
 }
 
 FORCEFILES
@@ -265,4 +269,5 @@ FORCEFILES
     /* Alignment at the end of .text and .data */
     auto_01_80344A4C_text.o
     auto_04_803BE988_data.o
+    auto_08_80407368_sdata2.o
 }
