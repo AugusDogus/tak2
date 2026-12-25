@@ -67,10 +67,6 @@ FORCEFILES
     auto_03_8037B34C_rodata.o
     auto_03_8037B3C8_rodata.o
     auto_03_8037B7E0_rodata.o
-    auto_03_80384878_rodata.o
-    auto_03_8038A6E4_rodata.o
-    auto_03_8038A6E8_rodata.o
-    auto_03_8038B6C8_rodata.o
     auto_03_8038BCD8_rodata.o
     auto_03_8038C1F8_rodata.o
     auto_03_80390700_rodata.o

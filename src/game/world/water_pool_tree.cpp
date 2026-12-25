@@ -1,0 +1,306 @@
+// WaterPoolSurface: the quadtree that gives finer cells around the floaters, the update for one frame and the height of
+// the lasting swells.
+#define OWNS_8030531C
+#include "game/functions.h"
+#include "game/water.h"
+
+// Results of fn_8030531C and fn_8030562C that are not the index of a node. The larger one wins.
+enum {
+    kNode_None = 0xFF,
+    kNode_LastIndex = 0x100,        // larger results are failures
+    kNode_PoolFull = 0x101,
+    kNode_TooDeep = 0x102
+};
+
+// WaterPoolNode::quad: bit 0 east (high x), bit 1 south (high z)
+enum { kQuad_NorthWest, kQuad_NorthEast, kQuad_SouthWest, kQuad_SouthEast };
+
+// WaterPoolSwell::kind
+enum { kSwell_Segment = 0, kSwell_Arc = 1 };
+
+// WaterPoolSurface::swells and swellCount as one member, which the code of fn_80306524 needs.
+struct WaterPoolSwellList {
+    WaterPoolSwell* items;
+    S32 count;
+
+    int Count() const { return count; }
+    WaterPoolSwell& operator[](int i) { return items[i]; }
+};
+static inline WaterPoolSwellList& Swells(WaterPoolSurface* self) { return *(WaterPoolSwellList*)&self->swells; }
+
+extern "C" {
+// Constant here, a variable in math/geom.h: the code of this file needs it so.
+extern const F32 kTwoPi asm("lbl_80406F6C");
+extern const F32 kHalfPi asm("lbl_80406F70");
+
+int fn_8030531C(WaterPoolSurface* self, int node, int quad);
+int fn_8030562C(WaterPoolSurface* self, int node, float centerX, float centerZ, float half, int depth, float minX, float minZ,
+                float maxX, float maxZ);
+}
+
+extern "C" {
+// Child `quad` of a node, created if it is missing. The two outer neighbours of a new child are children of the node's
+// neighbours; they are created too, and if one of them fails the new child is given back.
+int fn_8030531C(WaterPoolSurface* self, int node, int quad)
+{
+    if (node == kNode_None) return kNode_None;
+    WaterPoolNode* n = &self->nodes[node];
+    if (n->kids[quad] != kNode_None) return n->kids[quad];
+    if (self->nodeCount == self->nodeCapacity) return kNode_PoolFull;
+    if (n->depth + 1 > self->maxDepth) return kNode_TooDeep;
+    U8 index = self->nodeCount++;
+    WaterPoolNode* child = self->nextNode++;
+    n->kids[quad] = index;
+    child->parent = node;
+    child->quad = quad;
+    child->kids[0] = kNode_None;
+    child->kids[1] = kNode_None;
+    child->kids[2] = kNode_None;
+    child->kids[3] = kNode_None;
+    child->depth = n->depth + 1;
+    int nodeQuad = n->quad;
+    int south = node, west = node, east = node, north = node;
+    switch (quad) {
+    case kQuad_NorthEast:
+        north = fn_8030531C(self, n->north, nodeQuad ^ 2);
+        east = fn_8030531C(self, n->east, nodeQuad ^ 1);
+        break;
+    case kQuad_SouthEast:
+        south = fn_8030531C(self, n->south, nodeQuad ^ 2);
+        east = fn_8030531C(self, n->east, nodeQuad ^ 1);
+        break;
+    case kQuad_NorthWest:
+        north = fn_8030531C(self, n->north, nodeQuad ^ 2);
+        west = fn_8030531C(self, n->west, nodeQuad ^ 1);
+        break;
+    case kQuad_SouthWest:
+        south = fn_8030531C(self, n->south, nodeQuad ^ 2);
+        west = fn_8030531C(self, n->west, nodeQuad ^ 1);
+        break;
+    }
+    if (north > kNode_LastIndex || east > kNode_LastIndex || west > kNode_LastIndex || south > kNode_LastIndex) {
+        self->nextNode--;
+        self->nodeCount--;
+        n->kids[quad] = kNode_None;
+        return Max(Max(north, south), Max(west, east));
+    }
+    child->north = north;
+    child->east = east;
+    child->south = south;
+    child->west = west;
+    return index;
+}
+
+// Creates all nodes below `node` down to depth + 1.
+void WaterPool__BuildRippleSubtree(WaterPoolSurface* self, int depth, int node)
+{
+    WaterPoolNode* n = self->nodes + node;
+    if (n->depth > depth) return;
+    int child = fn_8030531C(self, node, kQuad_NorthWest);
+    if (child != kNode_None) WaterPool__BuildRippleSubtree(self, depth, child);
+    child = fn_8030531C(self, node, kQuad_NorthEast);
+    if (child != kNode_None) WaterPool__BuildRippleSubtree(self, depth, child);
+    child = fn_8030531C(self, node, kQuad_SouthWest);
+    if (child != kNode_None) WaterPool__BuildRippleSubtree(self, depth, child);
+    child = fn_8030531C(self, node, kQuad_SouthEast);
+    if (child != kNode_None) WaterPool__BuildRippleSubtree(self, depth, child);
+}
+
+// Creates the children that a rectangle overlaps, `depth` more levels down. half is half the size of the node.
+// Returns the first failure, else kNode_None.
+int fn_8030562C(WaterPoolSurface* self, int node, float centerX, float centerZ, float half, int depth, float minX, float minZ,
+                float maxX, float maxZ)
+{
+    float west = centerX - half, east = centerX + half;
+    float north = centerZ - half, south = centerZ + half;
+    bool inNorth = minZ < centerZ && maxZ > north;
+    bool inSouth = minZ < south && maxZ > centerZ;
+    bool inWest = minX < centerX && maxX > west;
+    bool inEast = minX < east && maxX > centerX;
+    float quarter = half * 0.5f;
+    if (inNorth) {
+        if (inWest) {
+            int r = fn_8030531C(self, node, kQuad_NorthWest);
+            if (r <= kNode_None && depth > 0)
+                r = fn_8030562C(self, r, centerX - quarter, centerZ - quarter, quarter, depth - 1, minX, minZ, maxX, maxZ);
+            if (r > kNode_LastIndex) return r;
+        }
+        if (inEast) {
+            int r = fn_8030531C(self, node, kQuad_NorthEast);
+            if (r <= kNode_None && depth > 0)
+                r = fn_8030562C(self, r, centerX + quarter, centerZ - quarter, quarter, depth - 1, minX, minZ, maxX, maxZ);
+            if (r > kNode_LastIndex) return r;
+        }
+    }
+    if (inSouth) {
+        if (inWest) {
+            int r = fn_8030531C(self, node, kQuad_SouthWest);
+            if (r <= kNode_None && depth > 0)
+                r = fn_8030562C(self, r, centerX - quarter, centerZ + quarter, quarter, depth - 1, minX, minZ, maxX, maxZ);
+            if (r > kNode_LastIndex) return r;
+        }
+        if (inEast) {
+            int r = fn_8030531C(self, node, kQuad_SouthEast);
+            if (r <= kNode_None && depth > 0)
+                r = fn_8030562C(self, r, centerX + quarter, centerZ + quarter, quarter, depth - 1, minX, minZ, maxX, maxZ);
+            if (r > kNode_LastIndex) return r;
+        }
+    }
+    return kNode_None;
+}
+}
+
+// Creates the nodes in the square with half size `radius` around a point, `depth` levels below the first.
+static inline int Refine(WaterPoolSurface* self, int depth, const Vec3f& pos, float radius)
+{
+    float halfX = radius * self->invSizeX;
+    float halfZ = radius * self->invSizeZ;
+    return fn_8030562C(self, 0, 0.5f, 0.5f, 0.5f, depth, pos.x - halfX, pos.z - halfZ, pos.x + halfX, pos.z + halfZ);
+}
+
+extern "C" {
+// Refines the tree around the floaters of the pool, the last one first. The rings of a floater shrink from its maxRadius to
+// its minRadius, each one a level deeper. Stops when there are no more nodes.
+void fn_803058C4(WaterPoolSurface* self)
+{
+    int count = self->pool->floaters.r->count;
+    if (count == 0) return;
+    for (int i = count - 1; i >= 0; i--) {
+        WaterPoolFloater* floater = self->pool->floaters.At(i);
+        if (floater->rings == 0) continue;
+        float radius = floater->maxRadius;
+        float step = 0.0f;
+        if (floater->rings > 1) step = (radius - floater->minRadius) / (float)(floater->rings - 1);
+        Vec3f pos = floater->GetPos();
+        pos = self->toLocal.Transform(pos);
+        for (int ring = 0; ring < floater->rings; ring++) {
+            if (Refine(self, ring, pos, radius) > kNode_LastIndex) return;
+            radius -= step;
+        }
+    }
+}
+
+// Starts the tree again: the root, the levels that are always there and the cells around the floaters.
+void WaterPool__InitRippleTree(WaterPoolSurface* self)
+{
+    self->nodeCount = 1;
+    self->nextNode = self->nodes + 1;
+    self->nodes->kids[0] = kNode_None;
+    self->nodes->kids[1] = kNode_None;
+    self->nodes->kids[2] = kNode_None;
+    self->nodes->kids[3] = kNode_None;
+    self->nodes->parent = kNode_None;
+    self->nodes->quad = 0;
+    self->nodes->north = kNode_None;
+    self->nodes->south = kNode_None;
+    self->nodes->west = kNode_None;
+    self->nodes->east = kNode_None;
+    self->nodes->depth = 0;
+    if (self->minDepth) WaterPool__BuildRippleSubtree(self, self->minDepth, 0);
+    fn_803058C4(self);
+}
+}
+
+// Mtx44::Transform into d. The copy that it returns is never used, but it is in the code.
+static inline Vec3f TransformTo(Vec3f& d, const Vec3f& v, const Mtx44& mtx)
+{
+    d.Set(v.x * mtx.m[0][0] + v.y * mtx.m[1][0] + v.z * mtx.m[2][0] + mtx.m[3][0],
+          v.x * mtx.m[0][1] + v.y * mtx.m[1][1] + v.z * mtx.m[2][1] + mtx.m[3][1],
+          v.x * mtx.m[0][2] + v.y * mtx.m[1][2] + v.z * mtx.m[2][2] + mtx.m[3][2]);
+    return d;
+}
+
+// Moves the surface by one frame, if the pools do not stand still: the place of the camera, the bounds (1 above and below
+// the water level), the physics and the opacity of the layers. view is the view matrix.
+extern "C" void fn_80305BB0(WaterPoolSurface* self, float dt, Mtx44* view)
+{
+    if (gSplashes->flags & 1) return;
+    Vec3f viewPos;
+    viewPos = view->Pos();
+    Vec3f camera = view->Unrotate(viewPos);
+    Negate(camera);
+    Vec3f origin;       // not used
+    origin = self->instance->mtx.Pos();
+    TransformTo(self->eye, camera, self->toLocal);
+    Vec3f& eye = self->eye;
+    eye.x *= self->sizeX;
+    eye.z *= self->sizeZ;
+    self->time += dt;
+    self->GetBox()->lo.y = self->pool->level - 1.0f;
+    self->GetBox()->hi.y = self->pool->level + 1.0f;
+    self->InitBounds(self->instance);
+    if (self->usePhysics) fn_802FC868(self, dt);
+    WaterPoolLayer* layer = self->layers;
+    for (int i = 0; i < self->layerCount; i++, layer++) layer->Step(dt);
+}
+
+static inline Vec3f Assign(Vec3f& d, const Vec3f& v) { d.Set(v.x, v.y, v.z); return d; }
+static inline Vec3f Copy(const Vec3f& v) { return Vec3f(v.x, v.y, v.z); }
+
+extern "C" {
+// Horizontal distance of (x, 0, z) from the segment of a swell. The nearest point is searched in three dimensions.
+float fn_80305EE4(WaterPoolSurface* self, WaterPoolSwell* swell, float x, float z)
+{
+    Vec3f p(x, 0.0f, z);
+    Vec3f toPoint, dir, a, b, nearest;
+    Assign(a, swell->a);
+    Assign(b, *(Vec3f*)swell->b);
+    dir = b - a;
+    toPoint = p - a;
+    float length = dir.Length();
+    NormFast(dir);
+    float t = Dot(dir, toPoint);
+    if (t < 0.0f) nearest = a;
+    else if (t > length) nearest = b;
+    else nearest = a + dir * t;
+    return LenXZ(p - nearest);
+}
+
+// Horizontal distance of (x, 0, z) from the arc of a swell, whose angles go from +x to +z. Beyond the ends of the arc the
+// original measures from (sin, 0, cos) of the nearer angle, without the centre and the radius.
+float fn_80306208(WaterPoolSurface* self, WaterPoolSwell* swell, float x, float z)
+{
+    Vec3f nearest;
+    Vec3f p(x, 0.0f, z);
+    Vec3f dir = p - Copy(swell->a);
+    NormFast(dir);
+    nearest = Copy(swell->a) + dir * swell->b[0];
+    Vec3f axisZ(0.0f, 0.0f, 1.0f);
+    Vec3f axisX(1.0f, 0.0f, 0.0f);
+    float angle = ACos(Dot(axisX, dir));
+    if (Dot(axisZ, dir) < 0.0f) angle = kTwoPi - angle;
+    if (angle < swell->b[1]) angle += kTwoPi;
+    if (angle > swell->b[2]) {
+        float pastEnd = angle - swell->b[2];
+        float pastStart = angle - swell->b[1] - kTwoPi;
+        angle = swell->b[1];
+        if (pastEnd > pastStart) angle = swell->b[2];
+        nearest.Set(sinf(angle), 0.0f, cosf(angle));
+    }
+    return LenXZ(p - nearest);
+}
+
+// Height that the swells add at (x, z): the mean of those in reach, each falls off as a sine. A swell of another kind would
+// use the distance of the one before.
+float fn_80306524(WaterPoolSurface* self, float x, float z)
+{
+    float sum = 0.0f;
+    int hits = 0;
+    float d;
+    for (int i = 0; i < Swells(self).Count(); i++) {
+        WaterPoolSwell* swell = &Swells(self)[i];
+        switch (swell->kind) {
+        case kSwell_Segment: d = fn_80305EE4(self, swell, x, z); break;
+        case kSwell_Arc: d = fn_80306208(self, swell, x, z); break;
+        }
+        if (d < swell->radius) {
+            hits++;
+            d = (swell->radius - d) / swell->radius;
+            d *= kHalfPi;
+            sum += sinf(d) * swell->amp;
+        }
+    }
+    if (!hits) return 0.0f;
+    return sum / (float)hits;
+}
+}

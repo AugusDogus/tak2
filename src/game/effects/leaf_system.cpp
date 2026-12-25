@@ -1,0 +1,630 @@
+// Leaves on the ground: groups that are laid out again wherever the player looks, clusters that lie in a circle, and the
+// actors (movers) that blow them about.
+#define OWNS_802EE4C4
+#include "game/functions.h"
+#include "math/geom.h"
+#include "math/mtx.h"
+#include "math/color.h"
+#include "game/actor.h"
+#include "game/collision.h"
+#include "game/engine.h"
+#include "game/lodbounds.h"
+#include "game/path.h"
+#include "game/query.h"
+#include "game/water.h"
+
+inline void* operator new(unsigned, void* at) { return at; }
+
+enum { kNoGroundColor = 0xFFFF };
+
+extern "C" {
+extern Vec3f lbl_803D6148;              // up
+
+void LeafSystem__Clear(LeafSystem* self);
+void fn_802EEB94(LeafSystem* self, float end, float start, float rate);
+void fn_802EEBBC(LeafSystem* self);
+void fn_802EED58(LeafSystem* self, LeafInstance* leaves, int count);
+void LeafSystem__SetInstancesVisible(LeafSystem* self, LeafInstance* leaves, int count, int visible);
+void LeafSystem__AttachInstances(LeafSystem* self, LeafInstance* leaves, int count);
+void LeafSystem__DetachInstances(LeafSystem* self, LeafInstance* leaves, int count);
+void fn_802EEE64(LeafSystem* self, LeafInstance* leaf, unsigned color);
+void LeafSystem__DestroyGroup(LeafSystem* self, LeafGroup* group);
+int fn_802EF028(LeafSystem* self, LeafMover* mover, Vec3f* eyes, Vec3f* directions, int views);
+int fn_802EF13C(LeafSystem* self, LeafGroup* group, Vec3f* eye, Vec3f* direction);
+void fn_802EF1C8(LeafSystem* self, LeafGroup* group, Vec3f* eyes, Vec3f* directions, int views);
+void LeafSystem__UpdateSpawners(LeafSystem* self, LeafGroup* group);
+void fn_802EF760(LeafSystem* self, LeafGroup* group, LeafInstance* leaf);
+int fn_802EFD9C(LeafSystem* self, LeafCluster* cluster);
+void fn_802EFE70(LeafSystem* self, LeafCluster* cluster);
+void fn_802EFF48(LeafSystem* self, LeafCluster* cluster);
+void LeafSystem__DestroyCluster(LeafSystem* self, LeafCluster* cluster);
+void fn_802F0054(LeafSystem* self, LeafCluster* cluster);
+void LeafSystem__ShowCluster(LeafSystem* self, LeafCluster* cluster);
+void LeafSystem__HideCluster(LeafSystem* self, LeafCluster* cluster);
+void fn_802F0238(LeafSystem* self, LeafCluster* cluster);
+void fn_802F0490(const Vec3f* center, float radius, float height, Mtx44* matrix, U16* color);
+void fn_802F0678(LeafSystem* self, LeafMover* mover, float dt, LeafInstance* leaf);
+void fn_802F12E4(const Vec3f& up, const Vec3f& direction, Mtx44& matrix);
+float fn_802F149C(float x, float z, float y, float above, Vec3f* normal, U16* color);
+}
+
+// The leaves of a group lie in a strip ahead of the actor: LeafGroup::width is its length and pathLength half its width.
+// LeafGroup::onPath is the Path that the strip follows, 0 if there is none; LeafMover::path only gives the place of the actor.
+static inline Path* StripPath(LeafGroup* group) { return (Path*)group->onPath; }
+static inline float Height(const Leaf& leaf) { return leaf.type->height; }
+static inline void SetPathPos(Leaf& leaf, float pathPos) { leaf.pathPos = pathPos; }
+static inline const Vec3f& Pos(const Leaf& leaf) { return leaf.pos; }
+static inline const Mtx33& Rot(const Leaf& leaf) { return leaf.rot; }
+static inline void SetPush(Leaf* leaf, const Vec3f& push) { leaf->push = push; }
+static inline LeafInstance* Leaves(LeafCluster* cluster) { return cluster->leaves; }
+
+extern "C" LeafSystem* LeafSystem__Construct(LeafSystem* self)
+{
+    new (&self->unk_00) List<LeafSystemEntry>(0);
+    for (int i = 0; i < 8; i++) new (&self->movers[i]) LeafMover;
+    new (&self->groups) List<LeafGroup>(0);
+    new (&self->clusters) List<LeafCluster>(0);
+    self->unk_10 = 0;
+    self->moverCount = 0;
+    fn_802EEB94(self, 15.0f, 10.0f, 2.0f);
+    return self;
+}
+
+// Destructor; bit 0 of flags also frees the memory.
+extern "C" void LeafSystem__Destroy(LeafSystem* self, int flags)
+{
+    LeafSystem__Clear(self);
+    self->clusters.~List<LeafCluster>();
+    self->groups.~List<LeafGroup>();
+    self->unk_00.~List<LeafSystemEntry>();
+    if (flags & 1) ::operator delete(self);
+}
+
+// Called after the constructor, does nothing.
+extern "C" int fn_802EE720(LeafSystem* self) { return 1; }
+
+// Removes all clusters, groups and movers.
+extern "C" void LeafSystem__Clear(LeafSystem* self)
+{
+    LeafCluster* cluster;
+    while ((cluster = self->clusters.head) != 0) LeafSystem__DestroyCluster(self, cluster);
+    LeafGroup* group;
+    while ((group = self->groups.head) != 0) LeafSystem__DestroyGroup(self, group);
+    LeafSystemEntry* entry = self->unk_00.head;
+    self->moverCount = 0;
+    while (entry) {
+        self->unk_00.Remove(entry);
+        delete entry;
+        entry = self->unk_00.head;
+    }
+    self->unk_10 = 0;
+}
+
+// Moves all leaves. view1 and view2 are the view matrices of the players, view2 is 0 with one player.
+extern "C" void fn_802EE810(LeafSystem* self, Mtx44* view1, Mtx44* view2)
+{
+    fn_802EEBBC(self);
+    Vec3f eyes[2];
+    Vec3f directions[2];
+    int views = 1;
+    Vec3f offset;
+    offset = view1->Pos();
+    eyes[0] = view1->Unrotate(offset);
+    Negate(eyes[0]);
+    directions[0] = view1->Col2();
+    Negate(directions[0]);
+    if (view2) {
+        views = 2;
+        offset = view2->Pos();
+        eyes[1] = view2->Unrotate(offset);
+        Negate(eyes[1]);
+        directions[1] = view2->Col2();
+        Negate(directions[1]);
+    }
+    for (LeafGroup* group = self->groups.head; group; group = group->next) fn_802EF1C8(self, group, eyes, directions, views);
+    for (LeafCluster* cluster = self->clusters.head; cluster;) {
+        LeafCluster* next = cluster->next;
+        if (cluster->active || fn_802EFD9C(self, cluster)) {
+            fn_802F0054(self, cluster);
+            fn_802EFE70(self, cluster);
+        }
+        cluster = next;
+    }
+}
+
+// Leaves of a group fade between the distances start and end, or by rate per second when they are out of view.
+extern "C" void fn_802EEB94(LeafSystem* self, float end, float start, float rate)
+{
+    float range = end - start;
+    float one = 1.0f;
+    float startSq = start * start;
+    self->fadeRate = rate;
+    float scale = one / range;
+    self->fadeStartSq = startSq;
+    self->fadeScale = scale * scale;
+}
+
+// Reads speed, axes and place on the path of the actor of a mover.
+static inline void UpdateMover(LeafMover* mover)
+{
+    mover->speedSq = LenSq(mover->actor->vel);
+    mover->along = mover->actor->rot.Fwd();
+    mover->across = mover->actor->rot.Right();
+    mover->power = Min(sqrtf(mover->speedSq * mover->speedScale), 1.0f);
+    if (mover->path) mover->pathPos = Max(mover->path->GetNearestDistance(mover->actor->pos), 0.0f);
+}
+
+// Updates all movers.
+extern "C" void fn_802EEBBC(LeafSystem* self)
+{
+    for (int i = 0; i < self->moverCount; i++) UpdateMover(&self->movers[i]);
+}
+
+// Frees the array of a group or a cluster.
+extern "C" void fn_802EED58(LeafSystem* self, LeafInstance* leaves, int count)
+{
+    if (leaves) MemFree(leaves);
+}
+
+extern "C" void LeafSystem__SetInstancesVisible(LeafSystem* self, LeafInstance* leaves, int count, int visible)
+{
+    for (int i = 0; i < count; i++) {
+        if (visible) leaves[i].instance.flags &= ~kInstanceHidden;
+        else leaves[i].instance.flags |= kInstanceHidden;
+    }
+}
+
+extern "C" void LeafSystem__AttachInstances(LeafSystem* self, LeafInstance* leaves, int count)
+{
+    for (int i = 0; i < count; i++) fn_8029AEA0(&leaves[i], 0, 0);
+}
+
+extern "C" void LeafSystem__DetachInstances(LeafSystem* self, LeafInstance* leaves, int count)
+{
+    for (int i = 0; i < count; i++) SceneMgr__DetachInstance(&leaves[i], 0);
+}
+
+static inline int ClampByte(int v)
+{
+    if (v < 0) return 0;
+    if (v > 255) return 255;
+    return v;
+}
+
+// Shades a leaf with the colour of the ground, 5 bits red (lowest), 6 green, 5 blue. A dark ground gives a darker base.
+extern "C" void fn_802EEE64(LeafSystem* self, LeafInstance* leaf, unsigned color)
+{
+    struct Rgb {
+        U8 r, g, b;
+    };
+    Rgb light = { 160, 160, 160 };
+    Rgb dark = { 60, 60, 60 };
+    int r = (color & 0x1F) << 3;
+    int g = (color >> 3) & 0xFC;
+    int b = (color >> 8) & 0xF8;
+    Color shade;
+    if (g > 127) {
+        shade.r = ClampByte(light.r + r);
+        shade.g = ClampByte(light.g + g);
+        shade.b = ClampByte(light.b + b);
+    } else {
+        shade.r = ClampByte(dark.r + r);
+        shade.g = ClampByte(dark.g + g);
+        shade.b = ClampByte(dark.b + b);
+    }
+    shade.a = 255;
+    leaf->shade[0] = shade;
+    leaf->shade[1] = shade;
+    leaf->shade[2] = shade;
+    leaf->shade[3] = shade;
+}
+
+extern "C" void LeafSystem__DestroyGroup(LeafSystem* self, LeafGroup* group)
+{
+    LeafSystem__DetachInstances(self, group->leaves, group->count);
+    fn_802EED58(self, group->leaves, group->count);
+    List<LeafGroup>* list = &self->groups;
+    list->Remove(group);
+    delete group;
+}
+
+// The view that shows the leaves of a mover: its own, or else the nearer one.
+extern "C" int fn_802EF028(LeafSystem* self, LeafMover* mover, Vec3f* eyes, Vec3f* directions, int views)
+{
+    if (views == 1) return 0;
+    if (mover->side >= 0) return mover->side;
+    Vec3f pos = mover->actor->pos;
+    float distSq0 = LenSq(eyes[0] - pos);
+    float distSq1 = LenSq(eyes[1] - pos);
+    return distSq0 >= distSq1;
+}
+
+// Is the actor of the group near enough to the eye?
+extern "C" int fn_802EF13C(LeafSystem* self, LeafGroup* group, Vec3f* eye, Vec3f* direction)
+{
+    Vec3f d = group->actor->pos - *eye;
+    return LenSq(d) < group->viewDistSq;
+}
+
+// Sets d to the way from the eye to the leaf.
+static inline int IsNearOnPath(LeafGroup* group, const LeafInstance& leaf, const Vec3f& eye, Vec3f& d)
+{
+    d = leaf.leaf.pos - eye;
+    return group->pathPos - leaf.leaf.pathPos < group->width * 0.4f;
+}
+
+static inline int IsInView(LeafGroup* group, const LeafInstance& leaf, const Vec3f& eye, const Vec3f& direction, Vec3f& d)
+{
+    d = leaf.leaf.pos - eye;
+    float nearSq = group->nearSq;
+    if (Dot(d, direction) > 0.0f) return 1;
+    return LenSq(d) < nearSq;
+}
+
+static inline void SetAlpha(LeafInstance& leaf, float alpha) { leaf.instance.alpha = Clamp(alpha, 0.0f, 1.0f); }
+
+// Moves and fades the leaves of a group. Those that have faded out are laid out again near the actor while the group is
+// spawning, or else hidden.
+extern "C" void fn_802EF1C8(LeafSystem* self, LeafGroup* group, Vec3f* eyes, Vec3f* directions, int views)
+{
+    UpdateMover(group);
+    int view = fn_802EF028(self, group, eyes, directions, views);
+    int visible = fn_802EF13C(self, group, &eyes[view], &directions[view]);
+    if (visible != group->visible) {
+        if (!visible) LeafSystem__SetInstancesVisible(self, group->leaves, group->count, 0);
+        else if (group->spawning) LeafSystem__UpdateSpawners(self, group);
+        group->visible = visible;
+    }
+    if (visible) {
+        float dt = gTime.dt;
+        for (int i = 0; i < group->count; i++) {
+            fn_802F0678(self, group, dt, &group->leaves[i]);
+            Vec3f d;
+            int inView = group->onPath ? IsNearOnPath(group, group->leaves[i], eyes[view], d)
+                                       : IsInView(group, group->leaves[i], eyes[view], directions[view], d);
+            if (inView) {
+                SetAlpha(group->leaves[i], 1.0f - (LenSq(d) - self->fadeStartSq) * self->fadeScale);
+            } else if (group->leaves[i].instance.alpha > 0.1f) {
+                group->leaves[i].instance.alpha = Clamp(group->leaves[i].instance.alpha - dt * self->fadeRate, 0.0f, 1.0f);
+            } else if (group->spawning) {
+                fn_802EF760(self, group, &group->leaves[i]);
+            } else {
+                group->leaves[i].instance.flags |= kInstanceHidden;
+            }
+        }
+    }
+}
+
+// Lays out all leaves of a group.
+extern "C" void LeafSystem__UpdateSpawners(LeafSystem* self, LeafGroup* group)
+{
+    for (int i = 0; i < group->count; i++) fn_802EF760(self, group, &group->leaves[i]);
+}
+
+// Horizontal unit vector in a random direction.
+static inline Vec3f RandomHeading()
+{
+    Vec3f d;
+    Self(d).Set(fn_8020CAB0(), 0.0f, fn_8020CAB0());
+    NormFast(Self(d));
+    return d;
+}
+
+// Lays a leaf on the ground at a random place ahead of the actor of the group, or of its place on the path.
+extern "C" void fn_802EF760(LeafSystem* self, LeafGroup* group, LeafInstance* leaf)
+{
+    leaf->instance.flags &= ~kInstanceHidden;
+    Vec3f pos;
+    if (StripPath(group)) {
+        float ahead = (fn_8020CA60() + group->power) * 0.5f + 0.5f;
+        ahead = ahead * group->width + group->pathPos;
+        SetPathPos(leaf->leaf, ahead);
+        pos = StripPath(group)->EvaluateAtDistance(ahead);
+        float offset = group->pathLength * fn_8020CAB0();
+        Vec3f across = Cross(StripPath(group)->GetTangentAtDistance(ahead), lbl_803D6148);
+        pos += across * offset;
+        leaf->instance.alpha = 0.0f;
+    } else {
+        pos = group->actor->pos;
+        float ahead = (fn_8020CA60() + group->power) * 0.5f + 0.5f;
+        pos += group->along * (group->width * ahead);
+        float halfWidth = ahead * group->pathLength * 4.0f + group->pathLength;
+        pos += group->across * (fn_8020CAB0() * halfWidth);
+    }
+    Vec3f normal;
+    U16 color;
+    float ground = fn_802F149C(pos.x, Self(pos).z, 100000.0f, 0.5f, &normal, &color);
+    Self(pos).y = ground + Height(leaf->leaf);
+    fn_802EEE64(self, leaf, color);
+    fn_802F12E4(normal, RandomHeading(), leaf->instance.mtx);
+    leaf->instance.mtx.SetPos(pos);
+    LeafSystem__InitLeafInstance(&leaf->leaf, 1);
+    leaf->instance.UpdateBounds();
+}
+
+// Shows a cluster if a mover is in view distance of it.
+extern "C" int fn_802EFD9C(LeafSystem* self, LeafCluster* cluster)
+{
+    for (int i = 0; i < self->moverCount; i++) {
+        Vec3f d = self->movers[i].actor->pos - cluster->pos;
+        if (LenSq(d) < cluster->viewDistSq) {
+            fn_802EFF48(self, cluster);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// Hides a cluster if no mover is in view distance of it, or destroys it if it is a temporary one.
+extern "C" void fn_802EFE70(LeafSystem* self, LeafCluster* cluster)
+{
+    for (int i = 0; i < self->moverCount; i++) {
+        Vec3f d = self->movers[i].actor->pos - cluster->pos;
+        if (LenSq(d) < cluster->viewDistSq) return;
+    }
+    if (cluster->temporary) {
+        LeafSystem__DestroyCluster(self, cluster);
+    } else {
+        cluster->active = 0;
+        LeafSystem__HideCluster(self, cluster);
+    }
+}
+
+// Lays out the leaves of a cluster and shows them.
+extern "C" void fn_802EFF48(LeafSystem* self, LeafCluster* cluster)
+{
+    cluster->active = 1;
+    fn_802F0238(self, cluster);
+    LeafSystem__ShowCluster(self, cluster);
+}
+
+extern "C" void LeafSystem__DestroyCluster(LeafSystem* self, LeafCluster* cluster)
+{
+    if (cluster) {
+        List<LeafCluster>* list = &self->clusters;
+        list->Remove(cluster);
+        if (cluster->visible) LeafSystem__DetachInstances(self, cluster->leaves, cluster->count);
+        fn_802EED58(self, cluster->leaves, cluster->count);
+        delete cluster;
+    }
+}
+
+// Moves the leaves of a cluster. Of the movers that touch its circle only the nearest one counts.
+extern "C" void fn_802F0054(LeafSystem* self, LeafCluster* cluster)
+{
+    LeafMover* nearest = 0;
+    for (int i = 0; i < self->moverCount; i++) {
+        LeafMover* mover = &self->movers[i];
+        Vec3f d = cluster->pos - mover->actor->pos;
+        float distSq = LenSq(d);
+        mover->distSq = distSq;
+        float reach = mover->radius + cluster->radius;
+        reach = reach * reach;
+        if (!(distSq >= reach)) {
+            if (!nearest || distSq < nearest->distSq) nearest = mover;
+        }
+    }
+    float dt = gTime.dt;
+    for (int j = 0; j < cluster->count; j++) fn_802F0678(self, nearest, dt, &cluster->leaves[j]);
+}
+
+extern "C" void LeafSystem__ShowCluster(LeafSystem* self, LeafCluster* cluster)
+{
+    if (!cluster->visible) {
+        LeafSystem__AttachInstances(self, cluster->leaves, cluster->count);
+        cluster->visible = 1;
+    }
+}
+
+extern "C" void LeafSystem__HideCluster(LeafSystem* self, LeafCluster* cluster)
+{
+    if (cluster->visible) {
+        LeafSystem__DetachInstances(self, cluster->leaves, cluster->count);
+        cluster->visible = 0;
+    }
+}
+
+// Lays out the leaves of a cluster.
+extern "C" void fn_802F0238(LeafSystem* self, LeafCluster* cluster)
+{
+    for (int i = 0; i < cluster->count; i++) {
+        U16 color;
+        fn_802F0490(&cluster->pos, cluster->radius, Height(Leaves(cluster)[i].leaf), &cluster->leaves[i].instance.mtx, &color);
+        LeafSystem__InitLeafInstance(&cluster->leaves[i].leaf, 1);
+        fn_802EEE64(self, &cluster->leaves[i], color);
+        cluster->leaves[i].instance.UpdateBounds();
+    }
+}
+
+// Random place for a leaf on the ground of a circle. The leaves form a heap that is a tenth of the radius high in the middle.
+// height is the distance of a leaf from the ground; color gets the colour of the ground.
+extern "C" void fn_802F0490(const Vec3f* center, float radius, float height, Mtx44* matrix, U16* color)
+{
+    Vec2f u;
+    do {
+        float x = fn_8020CAB0(), y = fn_8020CAB0();
+        u.x = x;
+        u.y = y;
+    } while (u.x * u.x + u.y * u.y > 1.0f);
+    Vec3f place;
+    Vec3f& pos = place;
+    Vec3f normal;
+    pos.x = u.x * radius + center->x;
+    pos.z = u.y * radius + center->z;
+    float ground = fn_802F149C(pos.x, pos.z, center->y, 0.5f, &normal, color);
+    float heap = radius * 0.1f;
+    pos.y = (1.0f - (u.x * u.x + u.y * u.y)) * heap + (ground + height);
+    Vec3f heading = RandomHeading();
+    fn_802F12E4(normal, heading, *matrix);
+    matrix->SetPos(place);
+}
+
+static inline const TriangleHit* BestHit(const RayMeshPair* pair)
+{
+    if (!pair->best.triangle) return 0;
+    return &pair->best;
+}
+
+// Point and normal of the hit that a ray kept, 0 if there is none.
+static inline int GetHit(const RayShape& ray, Vec3f& pos, Vec3f& normal)
+{
+    if (!ray.KeepsHit()) return 0;
+    const CollisionPair* pair = ray.hit;
+    switch (pair->kind) {
+    case kPairRayMesh:
+        pos = BestHit((const RayMeshPair*)pair)->pos;
+        normal = BestHit((const RayMeshPair*)pair)->triangle->Normal();
+        break;
+    case kPairRayObb:
+        pos = ((const RayObbPair*)pair)->pos;
+        normal = ((const RayObbPair*)pair)->normal;
+        break;
+    case kPairRayAabb:
+        pos = ((const RayAabbPair*)pair)->pos;
+        normal = ((const RayAabbPair*)pair)->normal;
+        break;
+    default:
+        return 0;
+    }
+    return 1;
+}
+
+static inline float NotPositive(float v) { if (v > 0.0f) v = -v; return v; }
+
+// Moves one leaf: a mover in reach (0 if there is none) blows it up with a random spin, then it falls until it hits the ground.
+extern "C" void fn_802F0678(LeafSystem* self, LeafMover* mover, float dt, LeafInstance* instance)
+{
+    Leaf* leaf = &instance->leaf;
+    ZeroVec(leaf->push);
+    ZeroVec(leaf->twist);
+    float k;        // one variable for two things: nearness to the mover, then speed against the face of the leaf
+    if (mover) {
+        Vec3f d = Pos(*leaf) - mover->actor->pos;
+        float distSq = LenSq(d);        // not used, but it changes the code
+        float dist = d.Length();
+        k = 1.0f - dist / mover->radius;
+        float power = k * mover->power;
+        Vec3f dir = d * (1.0f / dist);
+        float ahead = Dot(mover->along, dir);
+        if (k > 0.0f && power > 0.1f) {
+            Vec3f v;
+            if (leaf->resting) {
+                float x = fn_8020CAB0(), y = fn_8020CAB0(), z = fn_8020CAB0();
+                v.Set(x, y, z);
+                v *= leaf->type->mass * (mover->power * 0.4f + 0.6f);
+                fn_802F5168(leaf, &v);
+            }
+            float force = power * mover->strength;
+            if (ahead > 0.0f) {
+                // In front of the mover: away from it, and up the more it is straight ahead.
+                SetY(dir, 0.0f);
+                v = dir * ((1.0f - ahead) * 0.5f);
+                v.y += ahead;
+                SetPush(leaf, v * force);
+                leaf->resting = 0;
+            } else if (dist < mover->nearRadius) {
+                // Close behind it: towards it and up.
+                v.x = -dir.x;
+                v.y = -ahead;
+                v.z = -dir.z;
+                SetPush(leaf, v * force);
+                leaf->resting = 0;
+            }
+        }
+    }
+    if (!leaf->resting) {
+        CQueryLine query;
+        Vec3f up;
+        query.includeMask = kLayerC0000000;
+        query.GetRay().SetMode(kRayNearest);
+        query.GetRay().start = leaf->pos;
+        up = Rot(*leaf).Up();
+        const Vec3f& velocity = leaf->velocity;
+        k = NotPositive(Dot(velocity, up));
+        Vec3f drag;
+        drag = velocity * k * 0.33f;
+        leaf->push += drag;
+        leaf->resting = 0;
+        LeafSystem__UpdateLeafTransform(leaf, dt);
+        query.GetRay().Dir() = leaf->pos - query.GetRay().Start();
+        gCollision->pool.Rewind();
+        if (gCollision->Find(&query)) {
+            Vec3f pos, normal;
+            if (GetHit(query.GetRay(), pos, normal)) {
+                Mtx44& matrix = instance->instance.mtx;
+                Vec3f direction;
+                direction = matrix.Fwd();
+                fn_802F12E4(normal, direction, matrix);
+                float x = pos.x;
+                float y = pos.y + leaf->type->height;
+                float z = pos.z;
+                matrix.m[3][0] = x;
+                matrix.m[3][2] = z;
+                matrix.m[3][1] = y;
+                pos.y = y;
+                LeafSystem__InitLeafInstance(leaf, 1);
+            }
+        }
+    }
+    instance->instance.UpdateBounds();
+}
+
+// Sets the axes of a matrix: y is up, z is the direction made square to it. The translation stays.
+extern "C" void fn_802F12E4(const Vec3f& up, const Vec3f& direction, Mtx44& matrix)
+{
+    Vec3f right = Cross(up, direction);
+    NormFast(right);
+    Vec3f forward = Cross(right, up);
+    matrix.SetRows(right, up, forward);
+}
+
+// The colour of the ground is the material number of what the ray hit.
+static inline U16 GetGroundColor(const RayShape* ray, const PooledListChunk* list)
+{
+    if (list && ray->KeepsHit()) {
+        const CollisionPair* pair = ray->hit;
+        switch (pair->kind) {
+        case kPairRayMesh:
+            return ((const RayMeshPair*)pair)->Best()->triangle->material;
+        case kPairRayObb:
+            if (IsType(RayHit::FindContact(list, *ray)->b, kClass_40000000))
+                return ((StaticBox*)(ObbShape*)((const RayObbPair*)pair)->box)->material;
+            break;
+        }
+    }
+    return kNoGroundColor;
+}
+
+// CQueryXZ whose destructor is called by hand: the two exits of fn_802F149C pass its address in different ways.
+struct GroundQuery {
+    U32 storage[sizeof(CQueryXZ) / sizeof(U32)];
+
+    GroundQuery() { new ((void*)this) CQueryXZ; }
+    CQueryXZ& Query() { return *(CQueryXZ*)(void*)this; }
+    void Destroy(int flags) asm("CQuery__dtor");
+    GroundQuery* Self() { return this; }
+};
+
+// Height of the ground at (x, z), searched from y + above downwards, with its normal and its colour. Without ground it is y.
+extern "C" float fn_802F149C(float x, float z, float y, float above, Vec3f* normal, U16* color)
+{
+    gCollision->pool.Rewind();
+    GroundQuery query;
+    query.Query().includeMask = kLayer80000000;
+    query.Query().Set(x, y + above, z);
+    const RayShape* ray = &query.Query().ray;
+    // Two variables: with one, both null tests share a compare.
+    const PooledListChunk* found = gCollision->Find(&query.Query());
+    const PooledListChunk* list = found;
+    if (!found) {
+        *normal = lbl_803D6148;
+        *color = kNoGroundColor;
+        query.Destroy(2);
+        return y;
+    }
+    GetHitNormal(*ray, *normal);
+    *color = GetGroundColor(ray, list);
+    float height = query.Query().end.Ref().y;
+    query.Self()->Destroy(2);
+    return height;
+}
