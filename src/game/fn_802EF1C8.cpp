@@ -1,97 +1,74 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_RET=fn_802EF13C=0 PPC_FEWVALS=2
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
-#include "game/vtab.h"
-#include "game/fcmp.h"
-extern "C" {
-extern F32 lbl_8038A2BC[], lbl_8038A2C0[];  // 1.0f, 0.0f
-extern F32 lbl_803D5278;               // frame time
-float fn_8018CF54(float);                // sqrtf
-int fn_802EF028(char* t, char* e, Vec3f* pa, Vec3f* pb, int x);
-int fn_802EF13C(char* t, char* e, Vec3f* pa, Vec3f* pb);
-void fn_802EED80(char* t, char* subs, int n, int z);
-void fn_802EF6F8(char* t, char* e);
-void fn_802F0678(char* t, char* e, char* sub, float dt);
-void fn_802EF760(char* t, char* e, char* sub);   // r5 = the sub-record (PORT proto_asm 2026-10-06)
-}
-
-// Object with vptr at +0x14; slot 3 returns a distance/strength for a point.
-struct Probe {
-    char pad[0x14];
-    VS3(a) virtual float Strength(Vec3f* p);
+struct Path { char pad[0x14]; virtual void Q0(); virtual Vec3f Pos(float t); virtual Vec3f Dir(float t); virtual float Nearest(Vec3f p); };
+struct M33 : Mtx33 { Vec3f Right() const { return Vec3f(m[0], m[1], m[2]); } Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); } };
+struct Body { char pad[0x34]; Vec3f pos; M33 rot; Vec3f size; };
+static inline float Min(float a, float b) { if (a < b) return a; return b; }
+static inline float Max(float a, float b) { if (a > b) return a; return b; }
+static inline float Clamp(float v, float lo, float hi) { if (v < lo) return lo; if (v > hi) return hi; return v; }
+static inline float LenSq(const Vec3f& d) { return (d * d).Ref().Sum(); }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+struct State { char pad[0x20]; Vec3f pos; char pad2c[0x88]; GP(char) info; F32 t; F32 bc; };
+struct Blob { U8 b0, flags; U16 h2; char pad4[0x88]; F32 alpha; char pad90[0x70]; State st; };
+struct Group {
+    GP(Body) b; char pad[0x14]; F32 lenSq; F32 frac; Vec3f along; Vec3f side; F32 len; GP(Path) path; F32 t;
+    F32 f44; F32 width; F32 f4c; F32 nearSq; S32 onPath; GP(Blob) blobs; S32 count; S32 moving; S32 visible;
+    void Update()
+    {
+        lenSq = (b->size * b->size).Ref().Sum();
+        along = b->rot.Fwd();
+        side = b->rot.Right();
+        len = Min(fn_8018CF54(lenSq * frac), 1.0f);
+        if (path) t = Max(path->Nearest(b->pos), 0.0f);
+    }
 };
-
-// Every compare of the original is an ordered one (blt, or cror + bso), so a NaN falls through; the helpers of game/fcmp.h keep that.
-static inline float Clamp(float v, float lo, float hi) {   // NaN -> lo
-    if (!OGe(v, lo)) return lo;
-    if (OLe(v, hi)) return v;
-    return hi;
+static inline int OnPath(Group* g, const Blob& b, const Vec3f& p, Vec3f& d)
+{
+    d = b.st.pos - p;
+    return g->t - b.st.t < g->width * 0.4f;
 }
-
-static inline float Clamp01(float v) {   // NaN -> 1.0
-    if (OLt(v, 0.0f)) return 0.0f;
-    if (OLe(v, 1.0f)) return v;
-    return 1.0f;
+static inline int InView(Group* g, const Blob& b, const Vec3f& p, const Vec3f& n, Vec3f& d)
+{
+    d = b.st.pos - p;
+    float r = g->nearSq; if (Dot(d, n) > 0.0f) return 1; return LenSq(d) < r;
 }
-
-// Update an influence entity e of system t for the current samples pa/pb: refresh its derived
-// bounds (+0x18..0x40), pick the active sample (fn_802EF028/13C), react to state changes (+0x64),
-// then fade every sub-influence (0x1c0 bytes each at +0x58) in or out depending on its distance.
-extern "C" void fn_802EF1C8(char* t, char* e, Vec3f* pa, Vec3f* pb, int x) {
-    char* body = F(char*, e, 0);
-    Vec3f v = F(Vec3f, body, 0x64);
-    Vec3f sq(v.x * v.x, v.y * v.y, v.z * v.z);
-    F(float, e, 0x18) = sq.x + sq.y + sq.z;
-    F(Vec3f, e, 0x20) = F(Vec3f, body, 0x58);
-    F(Vec3f, e, 0x2c) = F(Vec3f, body, 0x40);
-    float len = fn_8018CF54(F(float, e, 0x18) * F(float, e, 0x1c));
-    F(float, e, 0x38) = OGe(len, 1.0f) ? 1.0f : len;
-    if (F(Probe*, e, 0x3c)) {
-        Vec3f p = F(Vec3f, body, 0x34);
-        float s = F(Probe*, e, 0x3c)->Strength(&p);
-        F(float, e, 0x40) = OLe(s, 0.0f) ? 0.0f : s;
+struct Mgr { char pad[0x248]; F32 fadeScale; F32 fadeStart; F32 fadeRate; };
+extern "C" {
+extern F32 lbl_803D5278[];
+int fn_802EF028(Mgr*, Group*, Vec3f*, Vec3f*, int);
+int fn_802EF13C(Mgr*, Group*, Vec3f*, Vec3f*);
+void fn_802EED80(Mgr*, Blob*, int, int);
+void fn_802EF6F8(Mgr*, Group*);
+void fn_802F0678(Mgr*, Group*, float, Blob*);
+void fn_802EF760(Mgr*, Group*, Blob*);
+}
+static inline void Fade(Blob& b, float a) { b.alpha = Clamp(a, 0.0f, 1.0f); }
+extern "C" void fn_802EF1C8(Mgr* o, Group* g, Vec3f* pos, Vec3f* dir, int n)
+{
+    g->Update();
+    int k = fn_802EF028(o, g, pos, dir, n);
+    int vis = fn_802EF13C(o, g, &pos[k], &dir[k]);
+    if (vis != g->visible) {
+        if (!vis) fn_802EED80(o, g->blobs, g->count, 0);
+        else if (g->moving) fn_802EF6F8(o, g);
+        g->visible = vis;
     }
-    int k = fn_802EF028(t, e, pa, pb, x);
-    int r = fn_802EF13C(t, e, pa + k, pb + k);
-    if (r != F(int, e, 0x64)) {
-        if (r == 0) fn_802EED80(t, F(char*, e, 0x58), F(int, e, 0x5c), 0);
-        else if (F(int, e, 0x60)) fn_802EF6F8(t, e);
-        F(int, e, 0x64) = r;
-    }
-    if (r == 0) return;
-    float dt = lbl_803D5278;
-    for (int i = 0; i < F(int, e, 0x5c); i++) {
-        char* sub = F(char*, e, 0x58) + i * 0x1c0;
-        fn_802F0678(t, e, sub, dt);
-        Vec3f d;
-        int inside;
-        if (F(int, e, 0x54)) {
-            d = F(Vec3f, sub, 0x120) - pa[k];
-            inside = OLt(F(float, e, 0x40) - F(float, sub, 0x1b8), F(float, e, 0x48) * 0.4f);
-        } else {
-            d = F(Vec3f, sub, 0x120) - pa[k];
-            Vec3f pr(d.x * pb[k].x, d.y * pb[k].y, d.z * pb[k].z);
-            if (!OLe(pr.x + pr.y + pr.z, 0.0f)) {
-                inside = 1;
+    if (vis) {
+        float dt = lbl_803D5278[0];
+        for (int i = 0; i < g->count; i++) {
+            fn_802F0678(o, g, dt, &g->blobs[i]);
+            Vec3f d;
+            int in = g->onPath ? OnPath(g, g->blobs[i], pos[k], d) : InView(g, g->blobs[i], pos[k], dir[k], d);
+            if (in) {
+                Fade(g->blobs[i], 1.0f - (LenSq(d) - o->fadeStart) * o->fadeScale);
+            } else if (g->blobs[i].alpha > 0.1f) {
+                g->blobs[i].alpha = Clamp(g->blobs[i].alpha - dt * o->fadeRate, 0.0f, 1.0f);
+            } else if (g->moving) {
+                fn_802EF760(o, g, &g->blobs[i]);
             } else {
-                Vec3f s2(d.x * d.x, d.y * d.y, d.z * d.z);
-                inside = OLt(s2.x + s2.y + s2.z, F(float, e, 0x50));
-            }
-        }
-        if (inside) {
-            Vec3f s3(d.x * d.x, d.y * d.y, d.z * d.z);
-            float m = s3.x + s3.y + s3.z;
-            F(float, sub, 0x8c) = Clamp01(1.0f - (m - F(float, t, 0x24c)) * F(float, t, 0x248));
-        } else {
-            float cur = F(float, sub, 0x8c);
-            if (!OLe(cur, 0.1f)) {
-                F(float, sub, 0x8c) = Clamp(cur - dt * F(float, t, 0x250), lbl_8038A2C0[0], lbl_8038A2BC[0]);
-            } else if (F(int, e, 0x60)) {
-                fn_802EF760(t, e, sub);
-            } else {
-                F(unsigned short, sub, 2) = F(unsigned short, sub, 2) | 1;
+                g->blobs[i].h2 |= 1;
             }
         }
     }

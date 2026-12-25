@@ -1,52 +1,63 @@
 #include "port/types.h"
-#include "game/vtab.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Anim { VS3(a) virtual void Tick(); };
+struct M4 {
+    F32 m[4][4];
+    void SetIdentity()
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetPos(const Vec3f& p) { m[3][0] = p.x; m[3][1] = p.y; m[3][2] = p.z; }
+    Vec3f Transform(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
+                     v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
+                     v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
+    }
+};
+static inline Vec3f Sub(const Vec3f& v, float r) { return Vec3f(v.x - r, v.y - r, v.z - r); }
+static inline Vec3f Add(const Vec3f& v, float r) { return Vec3f(v.x + r, v.y + r, v.z + r); }
+struct Inst;
+struct Sphere { S32 pad; Vec3f c; F32 r; };
+struct LodSet { GP(Sphere) s0; GP(Sphere) s1; union { GP(Sphere) s2; F32 d0; }; F32 d1; };
+struct Bounder { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Update(Inst* i); };
+struct Inst {
+    U8 b0, flags; U16 h2; char pad4[0xc]; M4 m; Vec3f center; F32 radius; Vec3f lo; Vec3f hi;
+    union { GP(Bounder) bounder; GP(Sphere) sphere; GP(LodSet) lods; };
+    char pad7c[0x10]; F32 f8c; char pad90[0x70];
+    bool Dyn() const { return flags & 0x20; }
+    bool HasLods() const { return (h2 & 4) != 0; }
+    Sphere* Lod(float d)
+    {
+        if (!HasLods()) return sphere;
+        if (!(d >= lods->d0)) return lods->s0;
+        if (!(d >= lods->d1)) return lods->s1;
+        return lods->s2;
+    }
+    void Bounds()
+    {
+        if (Dyn()) bounder->Update(this);
+        else { Sphere* s = Lod(0.0f); if (s) { center = m.Transform(s->c); lo = Sub(center, radius); hi = Add(center, radius); } }
+    }
+};
+struct Info { char pad[8]; F32 height; };
+struct State { float H() const { return info->height; } char pad[0xb4]; GP(Info) info; F32 t; F32 bc; };
+struct Blob : Inst { State st; };
+struct Patch { Vec3f pos; F32 fc; F32 rad; char pad14[8]; S32 on; GP(Blob) blobs; S32 count; Blob* Arr() { return blobs; } };
 extern "C" {
-extern const F32 lbl_8038A2F4[];
-void fn_802F0490(void*, void*, U16*, float, float);  // out a3=1
-void fn_802F4530(void*, int);
-void fn_802EEE64(void*, void*, unsigned short);
+void fn_802F0490(Vec3f* c, float rad, float h, M4* o, U16* col);
+void fn_802EEE64(void*, Blob*, int);
+void fn_802F4530(State*, int);
 }
-extern "C" void fn_802F0238(char* o, char* s)
+extern "C" void fn_802F0238(void* o, Patch* s)
 {
-    for (int i = 0; i < F(int, s, 0x24); i++) {
-        int off = i * 0x1c0;
-        unsigned short out;
-        fn_802F0490(s, F(char*, s, 0x20) + off + 0x10, &out, F(float, s, 0x10), F(float, F(char*, F(char*, s, 0x20) + off, 0x1b4), 8));
-        fn_802F4530(F(char*, s, 0x20) + off + 0x100, 1);
-        fn_802EEE64(o, F(char*, s, 0x20) + off, out);
-        char* e = F(char*, s, 0x20) + off;
-        if (F(unsigned char, e, 1) & 0x20) {
-            F(Anim*, e, 0x78)->Tick();
-        } else {
-            float K = lbl_8038A2F4[0];
-            char* t;
-            if (!(F(unsigned short, e, 2) & 4))
-                t = F(char*, e, 0x78);
-            else {
-                char* m = F(char*, e, 0x78);
-                if (!(K >= F(float, m, 8)))
-                    t = F(char*, m, 0);
-                else if (!(K >= F(float, m, 0xc)))
-                    t = F(char*, m, 4);
-                else
-                    t = F(char*, m, 8);
-            }
-            if (t) {
-                Vec3f v = F(Vec3f, t, 4);
-                F32* M = (F32*)(e + 0x10);
-                Vec3f p(v.x * M[0] + v.y * M[4] + v.z * M[8] + M[12],
-                        v.x * M[1] + v.y * M[5] + v.z * M[9] + M[13],
-                        v.x * M[2] + v.y * M[6] + v.z * M[10] + M[14]);
-                F(Vec3f, e, 0x50) = p;
-                float r = F(float, e, 0x5c);
-                Vec3f lo(F(float, e, 0x50) - r, F(float, e, 0x54) - r, F(float, e, 0x58) - r);
-                F(Vec3f, e, 0x60) = lo;
-                Vec3f hi(F(float, e, 0x50) + r, F(float, e, 0x54) + r, F(float, e, 0x58) + r);
-                F(Vec3f, e, 0x6c) = hi;
-            }
-        }
+    for (int i = 0; i < s->count; i++) {
+        U16 col;
+        fn_802F0490(&s->pos, s->rad, s->Arr()[i].st.H(), &s->blobs[i].m, &col);
+        fn_802F4530(&s->blobs[i].st, 1);
+        fn_802EEE64(o, &s->blobs[i], col);
+        s->blobs[i].Bounds();
     }
 }

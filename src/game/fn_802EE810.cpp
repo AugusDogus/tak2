@@ -1,47 +1,50 @@
 #include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+static inline void Negate(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); }
+struct M4 {
+    F32 m[4][4];
+    Vec3f Pos() const { return Vec3f(m[3][0], m[3][1], m[3][2]); }
+    Vec3f Col2() const { return Vec3f(m[0][2], m[1][2], m[2][2]); }
+    Vec3f Unrotate(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[0][1] + v.z * m[0][2],
+                     v.x * m[1][0] + v.y * m[1][1] + v.z * m[1][2],
+                     v.x * m[2][0] + v.y * m[2][1] + v.z * m[2][2]);
+    }
+};
+struct Group { char pad[0x6c]; GP(Group) next; };
+struct Patch { char pad[0x18]; S32 dead; char pad1c[0x10]; GP(Patch) next; };
+struct Mgr { char pad[0x238]; GP(Group) groups; char pad23c[0x18]; GP(Patch) patches; };
 extern "C" {
-void fn_802EEBBC(void*);
-void fn_802EF1C8(void*, void*, Vec3f*, Vec3f*, int);  // in a3=6 a4=6
-int fn_802EFD9C(void*, void*);
-void fn_802F0054(void*, void*);
-void fn_802EFE70(void*, void*);
+void fn_802EEBBC(Mgr*);
+void fn_802EF1C8(Mgr*, Group*, Vec3f*, Vec3f*, int);
+int fn_802EFD9C(Mgr*, Patch*);
+void fn_802F0054(Mgr*, Patch*);
+void fn_802EFE70(Mgr*, Patch*);
 }
-static inline void Frame(const F32* A, Vec3f* v, Vec3f* u)
-{
-    Vec3f t(A[12], A[13], A[14]);
-    Vec3f t2 = t;
-    Vec3f q(t2.x * A[0] + t2.y * A[1] + t2.z * A[2],
-            t2.x * A[4] + t2.y * A[5] + t2.z * A[6],
-            t2.x * A[8] + t2.y * A[9] + t2.z * A[10]);
-    Vec3f q2 = q;
-    Vec3f nv(-q2.x, -q2.y, -q2.z);
-    *v = nv;
-    Vec3f col(A[2], A[6], A[10]);
-    *u = col;
-    Vec3f nu(-u->x, -u->y, -u->z);
-    *u = nu;
-}
-extern "C" void fn_802EE810(char* o, F32* A, F32* B)
+extern "C" void fn_802EE810(Mgr* o, M4* A, M4* B)
 {
     fn_802EEBBC(o);
     Vec3f v[2];
     Vec3f u[2];
-    int cnt = 1;
-    Frame(A, &v[0], &u[0]);
+    int n = 1;
+    Vec3f p;
+    p = A->Pos();
+    v[0] = A->Unrotate(p); Negate(v[0]);
+    u[0] = A->Col2(); Negate(u[0]);
     if (B) {
-        cnt = 2;
-        Frame(B, &v[1], &u[1]);
+        n = 2;
+        p = B->Pos();
+        v[1] = B->Unrotate(p); Negate(v[1]);
+        u[1] = B->Col2(); Negate(u[1]);
     }
-    for (char* n = F(char*, o, 0x238); n; n = F(char*, n, 0x6c))
-        fn_802EF1C8(o, n, v, u, cnt);
-    for (char* n = F(char*, o, 0x254); n; ) {
-        char* nx = F(char*, n, 0x2c);
-        if (F(int, n, 0x18) != 0 || fn_802EFD9C(o, n) != 0) {
-            fn_802F0054(o, n);
-            fn_802EFE70(o, n);
+    for (Group* g = o->groups; g; g = g->next) fn_802EF1C8(o, g, v, u, n);
+    for (Patch* q = o->patches; q;) {
+        Patch* next = q->next;
+        if (q->dead || fn_802EFD9C(o, q)) {
+            fn_802F0054(o, q);
+            fn_802EFE70(o, q);
         }
-        n = nx;
+        q = next;
     }
 }

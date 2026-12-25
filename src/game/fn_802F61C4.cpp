@@ -1,70 +1,110 @@
 // ppcdiff-run: --sane
 // ppcdiff-run: --sane PPC_RET=fn_801BA0CC=0x92100000
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
+#ifdef TAK2_HOST
+#include <string.h>
+#else
+extern "C" void* memset(void*, int, unsigned);
+#endif
+#ifndef TAK2_HOST
+inline void* operator new(unsigned, void* p) { return p; }
+#else
+#include <new>
+#endif
+struct Vec3f {
+    F32 x, y, z;
+    Vec3f() {}
+    Vec3f(float a, float b, float c) { x = a; y = b; z = c; }
+    void Set(float a, float b, float c) { x = a; y = b; z = c; }
+    Vec3f operator-(float s) const { return Vec3f(x - s, y - s, z - s); }
+    Vec3f operator+(float s) const { return Vec3f(x + s, y + s, z + s); }
+};
+struct M4 {
+    F32 m[16];
+    void SetIdentity()
+    {
+        m[0] = 1.0f; m[5] = 1.0f; m[10] = 1.0f; m[15] = 1.0f;
+        m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f; m[4] = 0.0f; m[6] = 0.0f; m[7] = 0.0f; m[8] = 0.0f; m[9] = 0.0f;
+        m[11] = 0.0f; m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f;
+    }
+};
+struct Box { Vec3f lo, hi; };
+struct Sphere { Vec3f c; F32 r; };
+struct Node { U8 b0, flags; U16 kind; char pad4[0xc]; M4 mtx; };    // 0xb0 bytes
+struct SceneObj;
+struct VertBuf { GP(void) d; };
+struct Prims { S32 w[7]; };
 extern "C" {
 extern char lbl_8038B4E0[];              // vtable of the base
 extern char lbl_8038B198[];              // vtable of this class
-extern char lbl_8038A544[];              // default name
 char* fn_80191044(char*, const char*, int);   // strncpy
-char* fn_801BA0CC(int, int);             // aligned heap allocation
-void fn_801BD8DC(void*, void*, void*, int);
-void fn_8029AEA0(char*, int, int);
-void* fn_802BD850(void*);
-void fn_802BD944(void*, int);
-void fn_802BDD68(void*, void*);
-void fn_802C0BCC(char*);
-void fn_802C0C28(void*, int, int, void*);     // in a4=1
-void fn_80307C8C(char*);
-void* memset(void*, int, unsigned);
+void* fn_801BA0CC(int, int);             // aligned heap allocation
+int fn_801BD8DC(SceneObj*, void*, void*, int);
+int fn_8029AEA0(void*, int, int);
+void* fn_802BD850(Prims*);
+int fn_802BD944(Prims*, int);
+void fn_802BDD68(Prims*, VertBuf*);
+void* fn_802C0BCC(VertBuf*);
+int fn_802C0C28(VertBuf*, int, int, void*);     // in a4=1
+void fn_80307C8C(void*);
 }
-// Constructor of a scene object (o): base part with a 0xb0-byte node and a 0x40-byte block, the default name, a
-// zero position with radius 100000 and the matching box, the node flagged (0x1408, 1) with an identity matrix;
-// then the derived part: a vertex format (+0x48, one 0x20-byte element description of kind 2) and a buffer
-// (+0x4c) bound to it. Returns o.
-extern "C" char* fn_802F61C4(char* o)
+// Base part: a node with an identity matrix, a name and a bounding sphere with its box.
+struct SceneObj {
+    GP(char) vt;
+    Sphere s;               // +0x04
+    Box box;                // +0x14
+    char name[0x14];        // +0x2c
+    GP(Node) node;          // +0x40
+    GP(void) data;          // +0x44
+    SceneObj(const char* nm, int z = 0)
+    {
+        vt = lbl_8038B4E0;
+        node = (Node*)fn_801BA0CC(0xb0, 8);
+        data = fn_801BA0CC(0x40, 8);
+        fn_80191044(name, nm, 0x13);
+        name[0x13] = z;
+        s.c.Set(0.0f, 0.0f, 0.0f);
+        s.r = 100000.0f;
+        box.lo = s.c - s.r;
+        box.hi = s.c + s.r;
+        fn_801BD8DC(this, node, data, 1);
+        node->kind |= 0x1408;
+        node->flags |= 1;
+        node->mtx.SetIdentity();
+        fn_80307C8C(node);
+        fn_8029AEA0(node, 0, 0);
+    }
+};
+// Vertex format element.
+struct Element { S32 kind; S32 w[7]; };
+struct TireTrack : SceneObj {
+    VertBuf vb;             // +0x48
+    Prims prims;            // +0x4c
+    S32 n;                  // +0x68
+    S32 handle;             // +0x6c
+    U32 color;              // +0x70
+    S32 id;
+    U8 refs, f79;           // +0x78
+    TireTrack() : SceneObj("TireTrack")
+    {
+        vt = lbl_8038B198;
+        fn_802C0BCC(&vb);
+        fn_802BD850(&prims);
+        refs = 0;
+        f79 = 0;
+        n = 0;
+        Element e;
+        Element* p = &e;
+        memset(p, 0, sizeof(e));
+        p->kind = 2;
+        fn_802C0C28(&vb, 0x20, 1, p);
+        fn_802BD944(&prims, 0);
+        fn_802BDD68(&prims, &vb);
+        handle = -1;
+    }
+};
+extern "C" TireTrack* fn_802F61C4(TireTrack* o)
 {
-    F(GP(char), o, 0) = lbl_8038B4E0;
-    F(GP(char), o, 0x40) = fn_801BA0CC(0xb0, 8);
-    F(GP(char), o, 0x44) = fn_801BA0CC(0x40, 8);
-    fn_80191044(o + 0x2c, lbl_8038A544, 0x13);
-    F(U8, o, 0x3f) = 0;
-    F(F32, o, 4) = 0.0f;
-    F(F32, o, 8) = 0.0f;
-    F(F32, o, 0xc) = 0.0f;
-    F(F32, o, 0x10) = 100000.0f;
-    float r = 100000.0f;
-    float x0 = F(F32, o, 4) - r, y0 = F(F32, o, 8) - r, z0 = F(F32, o, 0xc) - r;
-    F(F32, o, 0x14) = x0;
-    F(F32, o, 0x1c) = z0;
-    F(F32, o, 0x18) = y0;
-    r = F(F32, o, 0x10);
-    float x1 = F(F32, o, 4) + r, z1 = F(F32, o, 0xc) + r, y1 = F(F32, o, 8) + r;
-    F(F32, o, 0x20) = x1;
-    F(F32, o, 0x28) = z1;
-    F(F32, o, 0x24) = y1;
-    fn_801BD8DC(o, F(GP(void), o, 0x40), F(GP(void), o, 0x44), 1);
-    char* n = F(GP(char), o, 0x40);
-    F(U16, n, 2) = F(U16, n, 2) | 0x1408;
-    n = F(GP(char), o, 0x40);
-    F(U8, n, 1) = F(U8, n, 1) | 1;
-    n = F(GP(char), o, 0x40);
-    for (int i = 0; i < 4; i++)
-        for (int j = 0; j < 4; j++) F(F32, n, 0x10 + (i * 4 + j) * 4) = (i == j) ? 1.0f : 0.0f;
-    fn_80307C8C(F(GP(char), o, 0x40));
-    fn_8029AEA0(F(GP(char), o, 0x40), 0, 0);
-    F(GP(char), o, 0) = lbl_8038B198;
-    fn_802C0BCC(o + 0x48);
-    fn_802BD850(o + 0x4c);
-    F(S32, o, 0x68) = 0;
-    F(U8, o, 0x78) = 0;
-    F(U8, o, 0x79) = 0;
-    S32 desc[8];
-    memset(desc, 0, 0x20);
-    desc[0] = 2;
-    fn_802C0C28(o + 0x48, 0x20, 1, desc);
-    fn_802BD944(o + 0x4c, 0);
-    fn_802BDD68(o + 0x4c, o + 0x48);
-    F(S32, o, 0x6c) = -1;
+    new ((void*)o) TireTrack;
     return o;
 }
