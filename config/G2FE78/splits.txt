@@ -1611,92 +1611,13 @@ game/physics/bone_chain_box.cpp:
 game/physics/physics_inlines.cpp:
 	.text       start:0x80259768 end:0x8025A980
 
-game/sound/sound_manager.cpp:
-	.text       start:0x8025A980 end:0x8025DAE0
-
-game/sound/music_stream_queue.cpp:
-	.text       start:0x8025DAE0 end:0x8025DF84
-
-game/sound/sound_listener.cpp:
-	.text       start:0x8025DF84 end:0x8025E2F8
-
-game/sound/sound_bank.cpp:
-	.text       start:0x8025E2F8 end:0x8025EE18
-
-game/sound/sound_driver.cpp:
-	.text       start:0x8025EE18 end:0x80260044
-
-game/sound/stream_queue.cpp:
-	.text       start:0x80260044 end:0x802611C0
-
-game/sound/sound_driver_gcn.cpp:
-	.text       start:0x802611C0 end:0x8026184C
-
-game/sound/sound_driver_gcn_2.cpp:
-	.text       start:0x8026184C end:0x802624F8
-
-game/sound/sound_channel.cpp:
-	.text       start:0x802624F8 end:0x80262DAC
-
-game/sound/dvd_stream.cpp:
-	.text       start:0x80262DAC end:0x802632D0
-
-game/sound/ax_stream.cpp:
-	.text       start:0x802632D0 end:0x80263438
-
-game/sound/ax_stream_2.cpp:
-	.text       start:0x80263438 end:0x80263EF8
-
-game/sound/sfx_players.cpp:
-	.text       start:0x80263EF8 end:0x80264854
-
-game/sound/sfx_player_voices.cpp:
-	.text       start:0x80264854 end:0x80264CB8
-
-game/sound/ambient_mixer.cpp:
-	.text       start:0x80264CB8 end:0x802656C0
-
-game/sound/env_sound_sources.cpp:
-	.text       start:0x802656C0 end:0x80266150
-
-game/sound/sfx_env_player_setup.cpp:
-	.text       start:0x80266150 end:0x802665F8
-
-game/sound/sfx_env_player.cpp:
-	.text       start:0x802665F8 end:0x8026709C
-
-game/sound/fade_curves.cpp:
-	.text       start:0x8026709C end:0x8026715C
-
-game/sound/voice_reclaim.cpp:
-	.text       start:0x8026715C end:0x80267628
-
-game/sound/voice_2d.cpp:
-	.text       start:0x80267628 end:0x80267760
-
-game/sound/voice_3d.cpp:
-	.text       start:0x80267760 end:0x80268384
-
-game/sound/voice.cpp:
-	.text       start:0x80268384 end:0x802684E0
-
-game/sound/voice_playback.cpp:
-	.text       start:0x802684E0 end:0x80268CEC
-
-game/sound/sound_group.cpp:
-	.text       start:0x80268CEC end:0x8026A334
-
-game/sound/voice_handle.cpp:
-	.text       start:0x8026A334 end:0x8026AA14
-
-game/sound/doppler_occlusion.cpp:
-	.text       start:0x8026AA14 end:0x8026B434
-
-game/sound/sound_defaults.cpp:
-	.text       start:0x8026B434 end:0x8026B89C
-
-game/sound/sound_attenuation.cpp:
-	.text       start:0x8026B89C end:0x8026BA3C
+game/units/sound.cpp:
+	.text       start:0x8025A980 end:0x8026BA3C
+	.rodata     start:0x80381820 end:0x80382B08
+	.data       start:0x803A89F4 end:0x803A8BF8
+	.sdata      start:0x80405788 end:0x804057B0
+	.sbss       start:0x80405FEC end:0x80406000
+	.sdata2     start:0x8040709C end:0x804070F8
 
 game/units/paths.cpp:
 	.text       start:0x8026BA3C end:0x8026F3D0

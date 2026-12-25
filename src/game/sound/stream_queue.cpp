@@ -4,8 +4,7 @@
 
 S32 gDialogStreamKind = kStreamAx;                  // the kind of all speech
 
-// The time of the driver in seconds.
-static inline float Now(StreamQueue* self) { return (float)self->driver->GetTime() * 0.001f; }
+static inline float Now(StreamQueue* self) { return MsToSeconds(self->driver->GetTime()); }
 
 StreamQueue::~StreamQueue()
 {

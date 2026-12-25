@@ -2,7 +2,6 @@
 #include "game/functions.h"
 #include "game/sound.h"
 
-static inline float Seconds(unsigned ms) { return (float)ms * 0.001f; }
 static inline int HasSound(AmbientTrack* track) { return AmbientTrack__IsEmpty(track) == 0; }
 
 AmbientMixer::AmbientMixer()
@@ -43,7 +42,7 @@ void AmbientMixer__Update(AmbientMixer* self, unsigned now)
         if (AmbientTrack__IsEmpty(&self->pending) != 1) AmbientMixer__SwitchToPendingTrack(self, now);
     } else if (state == kAmbientFadeIn) {
         FadeInCurve* curve = &self->fadeIn;
-        float time = Seconds(now);
+        float time = MsToSeconds(now);
         float volume = curve->Get(time);
         if (self->player) {
             SfxPlayer__SetVoiceVolume(self->player, self->left, volume);
@@ -52,7 +51,7 @@ void AmbientMixer__Update(AmbientMixer* self, unsigned now)
         if (curve->IsDone(time)) self->state = kAmbientPlaying;
     } else if (state == kAmbientFadeOut) {
         FadeOutCurve* curve = &self->fadeOut;
-        float time = Seconds(now);
+        float time = MsToSeconds(now);
         float volume = curve->Get(time);
         if (self->player) {
             SfxPlayer__SetVoiceVolume(self->player, self->left, volume);
@@ -116,7 +115,7 @@ void AmbientMixer__StartTrack(AmbientMixer* self, float volume)
 void AmbientMixer__BeginFadeIn(AmbientMixer* self, unsigned now, float volume)
 {
     FadeInCurve* curve = &self->fadeIn;
-    curve->Go(Seconds(now));
+    curve->Go(MsToSeconds(now));
     curve->scale = volume;
     curve->length = AmbientTrack__GetFadeIn(&self->current);
     self->state = kAmbientFadeIn;
@@ -127,7 +126,7 @@ void AmbientMixer__BeginFadeIn(AmbientMixer* self, unsigned now, float volume)
 void AmbientMixer__BeginFadeOut(AmbientMixer* self, unsigned now)
 {
     FadeOutCurve* curve = &self->fadeOut;
-    curve->Go(Seconds(now));
+    curve->Go(MsToSeconds(now));
     self->fadeIn.length = AmbientTrack__GetFadeOut(&self->current);
     self->state = kAmbientFadeOut;
 }

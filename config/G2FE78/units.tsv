@@ -83,7 +83,7 @@ section	start	end	unit	confidence
 .data	0x803A6B4C	0x803A6BEC	console	high
 .data	0x803A6C10	0x803A6E98	geometry	high
 .data	0x803A6E98	0x803A8040	resources	high
-.data	0x803A89F4	0x803A8BF8	sound	low
+.data	0x803A89F4	0x803A8BF8	sound	high
 .data	0x803A8C78	0x803A92F0	models	low
 .data	0x803A92F0	0x803A96CC	renderer	high
 .data	0x803A96CC	0x803A96D8	debug_windows	medium
@@ -110,7 +110,7 @@ section	start	end	unit	confidence
 .sdata	0x804056A0	0x804056B0	console	high
 .sdata	0x804056B0	0x804056E8	resources	high
 .sdata	0x80405714	0x80405750	cameras	low
-.sdata	0x8040578C	0x804057B0	sound	low
+.sdata	0x80405788	0x804057B0	sound	high
 .sdata	0x804057B0	0x804057E0	paths	high
 .sdata	0x804057E0	0x80405848	models	medium
 .sdata	0x80405848	0x80405900	renderer	high
@@ -126,14 +126,14 @@ section	start	end	unit	confidence
 .sbss	0x80405F90	0x80405FA8	script_natives	low
 .sbss	0x80405FB4	0x80405FB8	collision	high
 .sbss	0x80405FBC	0x80405FE4	movie_player	medium
-.sbss	0x80405FEC	0x80406000	sound	low
+.sbss	0x80405FEC	0x80406000	sound	high
 .sbss	0x80406010	0x80406090	models	low
 .sbss	0x80406090	0x804060C8	renderer	high
 .sbss	0x804060D0	0x8040610C	world_effects	low
 .sbss	0x8040610C	0x80406120	distortion	medium
 .sbss	0x80406120	0x80406380	(lib_8030B950)	medium
 .sdata2	0x804064FC	0x80406F50	(lib_80188030)	medium
-.sdata2	0x804070A8	0x804070F8	sound	low
+.sdata2	0x8040709C	0x804070F8	sound	high
 .sdata2	0x804070F8	0x80407108	models	medium
 .sdata2	0x80407160	0x804074E0	(lib_8030B950)	low
 .bss	0x803BEDD4	0x803BEF60	actor_scripts	high

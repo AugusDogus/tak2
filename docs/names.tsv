@@ -11185,11 +11185,24 @@ address	name	origin	evidence
 80407090	kContactTooLate	descriptive	contact result 4, the step is repeated with a shorter time; same macro
 80407094	kContactResolved	descriptive	result 3 of Protagonist_v31: it was moved out
 80407098	kContactEndStep2	descriptive	value 2 once more; define in actor.h
+8040709C	kSampleFlag1	descriptive	0x1, SampleFormat flag, no known meaning; part of kDefaultSampleFlags
+804070A0	kSampleFlag2	descriptive	0x2, the same
+804070A4	kSampleFlag4	descriptive	0x4, the same
 804070A8	kSampleDriverChannels	descriptive	0x10, SampleFormat flag: the driver keeps the channels, SoundDriver__LinkActiveChannel
+804070AC	kSampleFlag10000	descriptive	0x10000, SampleFormat flag, set for every sample of a bank
+804070B0	kSampleFlag20000	descriptive	0x20000, SampleFormat flag, cleared for every sample of a bank
+804070B4	kSampleFlag10000000	descriptive	0x10000000, SampleFormat flag, set for every sample of a bank
+804070B8	kSampleFlag80000000	descriptive	0x80000000, by its neighbours; part of the unused 0x80010001
 804070BC	kDefaultSampleFlags	descriptive	0x10007, flags of a SampleFormat before the file sets it
 804070D0	kMixSilence	descriptive	-904, silence of the MIX library in 0.1 dB
+804070D4	kMixFull	descriptive	0, by its neighbours; full volume of the MIX library
+804070D8	kMixPanRight	descriptive	127, by its neighbours
 804070DC	kMixPanCenter	descriptive	64, pan argument of MIXInitChannel
+804070E0	kMixPanLeft	descriptive	0, by its neighbours
+804070E4	kMixSurroundPanCenter	descriptive	64, by its neighbours
 804070E8	kMixSurroundPanFront	descriptive	127, span argument of MIXInitChannel
+804070EC	kMaxSampleRate	descriptive	100000, limit in SoundChannel__SetPitch, which has its value
+804070F0	kMinSampleRate	descriptive	0, the other limit
 804070F9	kClothMoveMask	descriptive	0x07 of SoftBodyParams::controlFlags; cloth.cpp has a macro of this name, drop it then
 804070FA	kClothSimulate	descriptive	0x01, same macro
 804070FB	kClothRestPose	descriptive	0x02, same macro

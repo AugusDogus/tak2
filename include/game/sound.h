@@ -156,22 +156,12 @@ struct SampleFormat {
     SampleFormat(S32 f, S32 r) { flags = f; rate = r; }
     SampleFormat& operator=(const SampleFormat& o) { flags = o.flags; rate = o.rate; return *this; }
 
-    int HasDriverChannels() { return HasFlag(kSampleDriverChannels); }
-    void SetFlag10000(int on) { SetFlag(kSampleFlag10000, on); }
-    void SetFlag20000(int on) { SetFlag(kSampleFlag20000, on); }
-    void SetFlag10000000(int on) { SetFlag(kSampleFlag10000000, on); }
-
-    // Behind the members that call them, which therefore do not have them inline.
-    int HasFlag(int mask)
-    {
-        if (flags & mask) return 1;
-        return 0;
-    }
-    void SetFlag(int mask, int on)
-    {
-        if (on) flags |= mask;
-        else flags &= ~mask;
-    }
+    int HasDriverChannels();
+    void SetFlag10000(int on);
+    void SetFlag20000(int on);
+    void SetFlag10000000(int on);
+    int HasFlag(int mask);                  // whether one of the flags in the mask is set
+    void SetFlag(int mask, int on);
 };
 SIZE_CHECK(SampleFormat, 0x8);
 
@@ -511,6 +501,9 @@ OFFSET_CHECK(SoundDriverGcn, nodes, 0x7C);
 OFFSET_CHECK(SoundDriverGcn, axStream, 0x384);
 OFFSET_CHECK(SoundDriverGcn, reverb, 0x388);
 OFFSET_CHECK(SoundDriverGcn, channels, 0x4DC);
+
+// A time of SoundDriver::GetTime in seconds.
+inline float MsToSeconds(unsigned ms) { return (float)ms * 0.001f; }
 
 // ---------------------------------------------------------------------------------------------
 // Samples

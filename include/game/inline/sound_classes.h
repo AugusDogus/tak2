@@ -4,6 +4,22 @@
 #include "game/sound.h"
 #include "game/functions.h"
 
+inline int SampleFormat::HasDriverChannels() { return HasFlag(kSampleDriverChannels); }
+inline void SampleFormat::SetFlag10000(int on) { SetFlag(kSampleFlag10000, on); }
+inline void SampleFormat::SetFlag20000(int on) { SetFlag(kSampleFlag20000, on); }
+inline void SampleFormat::SetFlag10000000(int on) { SetFlag(kSampleFlag10000000, on); }
+// Behind the members that call them, which therefore do not have them inline.
+inline int SampleFormat::HasFlag(int mask)
+{
+    if (flags & mask) return 1;
+    return 0;
+}
+inline void SampleFormat::SetFlag(int mask, int on)
+{
+    if (on) flags |= mask;
+    else flags &= ~mask;
+}
+
 inline SoundListener::~SoundListener() {}
 
 inline int SoundDriver::SoundDriver_v12() { return 0; }
