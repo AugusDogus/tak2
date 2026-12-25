@@ -1,5 +1,6 @@
 // Leaves on the ground: groups that are laid out again ahead of an actor, clusters that lie in a circle, and the actors (movers)
-// that blow them about. The functions that made them were dropped by the linker of the original: the game has no leaves.
+// that blow them about. Nothing in the game makes any leaves; the functions for that were probably
+// dropped by the linker of the original.
 #include "game/functions.h"
 #include "math/geom.h"
 #include "math/mtx.h"
