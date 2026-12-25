@@ -148,8 +148,6 @@ AttachedCamera::AttachedCamera(CActor* actor)
     else AttachedCamera__Reset(this);
 }
 
-inline Camera::~Camera() {}
-
 AttachedCamera::~AttachedCamera() { AttachedCamera__Shutdown(this); }
 
 extern "C" void AttachedCamera__Init(AttachedCamera* self, CActor* actor)

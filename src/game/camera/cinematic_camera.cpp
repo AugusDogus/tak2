@@ -5,9 +5,6 @@
 #include "game/events.h"
 #include "game/script.h"
 
-// Inline here, for the destructors below.
-inline Camera::~Camera() {}
-
 // ---- Time curve ----
 
 extern "C" int CameraEase__IsSet(CameraEase* self) { return self->curve != 0; }

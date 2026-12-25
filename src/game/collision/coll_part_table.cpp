@@ -28,12 +28,12 @@ void CollPartTable__OnChanged(CollPartGrid* self) {}
 void CollPartTable__Refresh(CollPartGrid* self) { RefreshTable(self); }
 }
 
-WaterPoolFloatMap::~WaterPoolFloatMap()
+template <> WaterPoolMap<F32>::~WaterPoolMap()
 {
     if (data) MemFree(data);
 }
 
-WaterPoolByteMap::~WaterPoolByteMap()
+template <> WaterPoolMap<U8>::~WaterPoolMap()
 {
     if (data) MemFree(data);
 }

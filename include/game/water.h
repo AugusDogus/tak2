@@ -709,24 +709,18 @@ struct WaterPoolSwells {
     WaterPoolSwell& operator[](int i) { return items[i]; }
 };
 
-// Byte map over the unit square, sampled by Bilinear__SampleByteGrid.
-struct WaterPoolByteMap {
+// Map over the unit square.
+template <class T> struct WaterPoolMap {
     S32 width;                   // values per row
     S32 cells;                   // cells per unit
     S32 unk_08[3];
-    U8* data;                    // 0x14
-    ~WaterPoolByteMap();         // 0x80306C44
+    T* data;                     // 0x14
+    ~WaterPoolMap();
+    T Sample(float u, float v);  // Bilinear__SampleFloatGrid and Bilinear__SampleByteGrid, in game/inline/water.h
 };
+typedef WaterPoolMap<F32> WaterPoolFloatMap;
+typedef WaterPoolMap<U8> WaterPoolByteMap;
 SIZE_CHECK(WaterPoolByteMap, 0x18);
-
-// Float map over the unit square, sampled by Bilinear__SampleFloatGrid.
-struct WaterPoolFloatMap {
-    S32 width;                   // values per row
-    S32 cells;                   // cells per unit
-    S32 unk_08[3];
-    F32* data;                   // 0x14
-    ~WaterPoolFloatMap();        // 0x80306BF8
-};
 SIZE_CHECK(WaterPoolFloatMap, 0x18);
 
 // One cell of a WaterPool, drawn as a quadtree over the unit square (name descriptive).

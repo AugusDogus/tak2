@@ -14,5 +14,7 @@
 #include "game/inline/camera.h"
 #include "game/inline/ava_surf.h"
 #include "game/inline/avatar.h"
+#include "game/inline/functor.h"
+#include "game/inline/water.h"
 
 #endif

@@ -1733,6 +1733,8 @@ Rewind__10UiAnimator	UiAnimator__Rewind
 Rotate__8MenuItemf	CMenuItem__Rotate
 RunFrame__10EngineBase	EngineBase__RunFrame
 RunFrame__7CEngine	CEngine__RunFrame
+Sample__t12WaterPoolMap1ZUcff	Bilinear__SampleByteGrid
+Sample__t12WaterPoolMap1Zfff	Bilinear__SampleFloatGrid
 SaveRestore__10CRigidBodyPvi	CRigidBody__SaveRestore
 SaveRestore__11CTriggerBoxPvi	CTriggerBox__SaveRestore
 SaveRestore__12CPowerCannonPvi	CPowerCannon__Save
@@ -2464,6 +2466,7 @@ _._11Sfx2DPlayer	Sfx2DPlayer__Destroy
 _._11Sfx3DPlayer	Sfx3DPlayer__Destroy
 _._11SoundDriver	SoundDriver__Destroy
 _._11SoundSample	SoundSample__Destroy
+_._11StickCamera	StickCamera__dtor
 _._11StreamQueue	StreamQueue__Destroy
 _._11TerrainMesh	TerrainMesh__Destroy
 _._11TextRowTree	TextRowTree__dtor
@@ -2643,6 +2646,8 @@ _._9SoundBank	SoundBank__Destroy
 _._9TrackPath	TrackPath__Destroy
 _._9WaterMesh	WaterMesh__Destroy
 _._9WeaponDef	WeaponDef__dtor
+_._t12WaterPoolMap1ZUc	WaterPoolByteMap__dtor
+_._t12WaterPoolMap1Zf	WaterPoolFloatMap__dtor
 __10BezierPathPCcP5Vec3fii	BezierPath__Construct
 __10ButtonHint	ButtonHint__Construct
 __10CCameraMgr	CCameraMgr__ctor

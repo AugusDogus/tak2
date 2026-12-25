@@ -2255,12 +2255,12 @@ public:
     ~AvatarRoamTelescope();                               // 0x80004404
     virtual void Begin();                                                   // slot 5, 0x80004438
     virtual void End();                                                     // slot 6, 0x80004A90
-    virtual void Think();                                                   // slot 7, 0x80005014
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x8000501C
-    virtual void Step(F32 dt);                                              // slot 9, 0x80005020
-    virtual void EndStep(F32 dt);                                           // slot 10, 0x80005024
-    virtual void AfterSteps();                                              // slot 11, 0x80005018
-    virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x80005028
+    virtual void Think() {}                                                   // slot 7, 0x80005014
+    virtual void AfterSteps() {}                                              // slot 11, 0x80005018
+    virtual void BeginStep(F32 dt) {}                                         // slot 8, 0x8000501C
+    virtual void Step(F32 dt) {}                                              // slot 9, 0x80005020
+    virtual void EndStep(F32 dt) {}                                           // slot 10, 0x80005024
+    virtual void HandleEvent(int id, void* data, CActor* sender) {}           // slot 21, 0x80005028
 
     void On_80004BDC() asm("AvatarRoamTelescope__OnLeave");
     void On_80004C00() asm("AvatarRoamTelescope__OnStick");

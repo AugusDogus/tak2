@@ -68,11 +68,11 @@ public:
     // vtable pointer at 0xC
 
     Camera() { next = 0; prev = 0; id = 0; }
-    virtual ~Camera();                    // slot 0, 0x80005654
-    virtual void ComputeMatrix(Mtx44* out);  // slot 1, 0x80005688: writes the view matrix (original name)
-    virtual void OnActivate();            // slot 2, 0x80005610: called when the camera becomes the current one
-    virtual void LoadSettings();            // slot 3, 0x80005614: called when the camera is added, loads its settings
-    virtual int GetType();             // slot 4, 0x80005618: the type id
+    virtual ~Camera() {}                 // slot 0, 0x80005654
+    virtual void ComputeMatrix(Mtx44* out) {}  // slot 1, 0x80005688: writes the view matrix (original name)
+    virtual void OnActivate() {}         // slot 2, 0x80005610: called when the camera becomes the current one
+    virtual void LoadSettings() {}         // slot 3, 0x80005614: called when the camera is added, loads its settings
+    virtual int GetType() { return id; }// slot 4, 0x80005618: the type id
 
     void SetId(int n) { id = n; }
     // Links n in after this node.
@@ -189,7 +189,7 @@ public:
     S32 savedCamera;                      // 0x54, CameraType to return to
 
     StickCamera();                        // 0x8000512C
-    virtual ~StickCamera();               // 0x80005620
+    virtual ~StickCamera() {}             // 0x80005620
     virtual void ComputeMatrix(Mtx44* out);  // 0x80005490
 };
 SIZE_CHECK(StickCamera, 0x58);

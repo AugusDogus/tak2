@@ -1,13 +1,8 @@
-// StickCamera, which looks at the player from the place of another actor, and the empty defaults of the Camera base class.
+// StickCamera, which looks at the player from the place of another actor.
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/camera.h"
-#include "game/offset.h"
-
-extern "C" {
-extern char Camera__vtable[];             // vtable of Camera
-}
 
 StickCamera::StickCamera()
 {
@@ -89,20 +84,3 @@ extern "C" void StickCamera__SetDistanceAndAngle(StickCamera* self, float distan
 }
 
 extern "C" void StickCamera__SetFocusAboveActor(StickCamera* self, float height) { self->focusAboveActor = height; }
-
-void Camera::OnActivate() {}
-
-void Camera::LoadSettings() {}
-
-int Camera::GetType() { return id; }
-
-// Destructor. That of Camera is inline here, although it is defined below, so its vtable is set by hand.
-extern "C" void StickCamera__dtor(StickCamera* self, int flags)
-{
-    OFF(void*, self, 0xC) = Camera__vtable;
-    if (flags & 1) Heap_Delete(self);
-}
-
-Camera::~Camera() {}
-
-void Camera::ComputeMatrix(Mtx44*) {}

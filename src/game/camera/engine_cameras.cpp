@@ -9,9 +9,6 @@ extern Vec3f lbl_803D56A0;                // (0, 1, 0), not used
 
 }
 
-// Inline here, for the destructors below.
-inline Camera::~Camera() {}
-
 // Body of the destructors that are not written as members.
 static inline void Destroy(Camera* self, int flags)
 {

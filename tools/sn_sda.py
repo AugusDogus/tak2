@@ -468,7 +468,10 @@ def own_data(
     for i, hdr in enumerate(elf.sections):
         if sections[i] in (".ctors", ".dtors") or i in relocations and sections[hdr[7]] in (".ctors", ".dtors"):
             elf.contents[i] = b""
-            hdr[5], hdr[8] = 0, 1
+            elf.sections[i] = [0] * 10  # mwld refuses even an empty .ctors
+            for symbol in table:
+                if symbol[5] == i:
+                    symbol[:] = [0] * 6
     elf.contents[symtab_index] = b"".join(struct.pack(">IIIBBH", *symbol) for symbol in table)
     elf.contents[strtab_index] = bytes(strtab)
     return elf.write()

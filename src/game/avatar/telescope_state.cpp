@@ -13,15 +13,6 @@
 
 extern "C" {
 extern Vec3f kUpVector;                              // up vector of the camera
-extern S32 gWhite;                                // white
-
-// Static locals of Begin with their guards.
-extern Vec3f eyeOffset asm("gTelescopeEyeOffset");
-extern S32 eyeOffsetIsSet asm("gTelescopeEyeOffsetIsSet");
-extern Vec3f overlayCorners[4][4] asm("gTelescopeOverlayCorners");
-extern S32 overlayCornersAreSet asm("gTelescopeOverlayCornersAreSet");
-extern Vec2f overlayUv[4] asm("gTelescopeOverlayUv");
-extern S32 overlayUvIsSet asm("gTelescopeOverlayUvIsSet");
 
 GeneralCamera* FindGeneralCamera(CameraStack* stack, int type) asm("CameraStack__Find");
 void SetCameraEye(GeneralCamera* camera, const Vec3f& eye) asm("GeneralCamera__SetEye");
@@ -34,8 +25,7 @@ Instance* FindInstance(LoadContext* files, const char* name, const char* kind, i
 CActor* FindSimple(const char* name) asm("CActorMgr__FindSimpleByName");
 }
 
-extern template struct FunctorA<AvatarRoamTelescope>;
-extern template struct FunctorB<AvatarRoamTelescope>;
+static U32 white = 0xFFFFFFFF;
 
 // Rows, by the keys of the default mapping, and a column of AvatarInputMap::handlers.
 enum { INPUT_B = 0, INPUT_A = 4, INPUT_X = 5 };
@@ -65,16 +55,6 @@ static inline float Pitch(const Vec3f& v) { float y = v.y; return Atan2(y, LenXZ
 // Name of the instance or actor at which a telescope looks first.
 static inline const char* LinkedInstance(CActor* telescope) { return ((CDevice*)telescope)->linkedInstance; }
 
-// Sets the four corners of a quad and returns the first corner of the next one.
-static inline Vec3f* SetQuad(Vec3f* corner, float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3)
-{
-    corner->Set(x0, y0, 0.0f);
-    (++corner)->Set(x1, y1, 0.0f);
-    (++corner)->Set(x2, y2, 0.0f);
-    (++corner)->Set(x3, y3, 0.0f);
-    return ++corner;
-}
-
 // Puts the camera on the telescope and aims it at the instance or actor that the telescope names, or else along the
 // view of the player. Four mirrored quads, one for each quarter of the screen, make up the overlay.
 void AvatarRoamTelescope::Begin()
@@ -86,10 +66,7 @@ void AvatarRoamTelescope::Begin()
     avatar->camera->SetMode(kGeneralCam);
     GeneralCamera* camera = FindGeneralCamera(&avatar->camera->stack, kGeneralCam);
     savedUp = GetCameraUp(camera);
-    if (!eyeOffsetIsSet) {
-        eyeOffset.Set(0.0f, 2.0f, 0.0f);
-        eyeOffsetIsSet = 1;
-    }
+    static Vec3f eyeOffset(0.0f, 2.0f, 0.0f);
     SetCameraEye(camera, telescope->pos + eyeOffset);
     SetCameraUp(camera, kUpVector);
 
@@ -116,25 +93,16 @@ void AvatarRoamTelescope::Begin()
     pitch = restPitch;
     EffectHandle__SelectTextureSet((int)gWorld->hud->hudTextures);
 
-    if (!overlayCornersAreSet) {
-        Vec3f* corner = overlayCorners[0];
-        corner = SetQuad(corner, 0.0f, 0.0f, 0.5f, 0.0f, 0.5f, 0.5f, 0.0f, 0.5f);
-        corner = SetQuad(corner, 1.0f, 0.0f, 0.5f, 0.0f, 0.5f, 0.5f, 1.0f, 0.5f);
-        corner = SetQuad(corner, 1.0f, 1.0f, 0.5f, 1.0f, 0.5f, 0.5f, 1.0f, 0.5f);
-        corner = SetQuad(corner, 0.0f, 1.0f, 0.5f, 1.0f, 0.5f, 0.5f, 0.0f, 0.5f);
-        overlayCornersAreSet = 1;
-    }
-    if (!overlayUvIsSet) {
-        Vec2f* uv = overlayUv;
-        uv->Set(-0.35f, 0.0f);
-        (++uv)->Set(1.0f, 0.0f);
-        (++uv)->Set(1.0f, 1.0f);
-        (++uv)->Set(-0.35f, 1.0f);
-        overlayUvIsSet = 1;
-    }
+    static Vec3f overlayCorners[4][4] = {
+        { Vec3f(0.0f, 0.0f, 0.0f), Vec3f(0.5f, 0.0f, 0.0f), Vec3f(0.5f, 0.5f, 0.0f), Vec3f(0.0f, 0.5f, 0.0f) },
+        { Vec3f(1.0f, 0.0f, 0.0f), Vec3f(0.5f, 0.0f, 0.0f), Vec3f(0.5f, 0.5f, 0.0f), Vec3f(1.0f, 0.5f, 0.0f) },
+        { Vec3f(1.0f, 1.0f, 0.0f), Vec3f(0.5f, 1.0f, 0.0f), Vec3f(0.5f, 0.5f, 0.0f), Vec3f(1.0f, 0.5f, 0.0f) },
+        { Vec3f(0.0f, 1.0f, 0.0f), Vec3f(0.5f, 1.0f, 0.0f), Vec3f(0.5f, 0.5f, 0.0f), Vec3f(0.0f, 0.5f, 0.0f) },
+    };
+    static Vec2f overlayUv[4] = { Vec2f(-0.35f, 0.0f), Vec2f(1.0f, 0.0f), Vec2f(1.0f, 1.0f), Vec2f(-0.35f, 1.0f) };
     int texture = Sprite__GetTextureIndex(0x13);
     for (int i = 0; i < 4; i++)
-        overlay[i] = EffectHandle__Create(texture, 0, 0xFFFE, 0x20, overlayCorners[i], overlayUv, (Color*)&gWhite, -1);
+        overlay[i] = EffectHandle__Create(texture, 0, 0xFFFE, 0x20, overlayCorners[i], overlayUv, (Color*)&white, -1);
 }
 
 void AvatarRoamTelescope::End()
@@ -189,13 +157,3 @@ void AvatarRoamTelescope__OnStick(AvatarRoamTelescope* self, float x, float y)
     SetFieldOfView(GetWorld(), self->zoom);
 }
 }
-
-void AvatarRoamTelescope::Think() {}
-void AvatarRoamTelescope::AfterSteps() {}
-void AvatarRoamTelescope::BeginStep(F32 dt) {}
-void AvatarRoamTelescope::Step(F32 dt) {}
-void AvatarRoamTelescope::EndStep(F32 dt) {}
-void AvatarRoamTelescope::HandleEvent(int id, void* data, CActor* sender) {}
-
-template <> void FunctorB<AvatarRoamTelescope>::Call() { (owner->*fn)(); }
-template <> void FunctorA<AvatarRoamTelescope>::Call() { (owner->*fn)(); }

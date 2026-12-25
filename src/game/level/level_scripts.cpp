@@ -8,9 +8,9 @@
 #include "game/menu.h"
 #include "game/script.h"
 #include "game/world.h"
+#include "game/inline/level_animals.h"
 
 extern "C" {
-extern const char* kTowerGunkBones[42];                // the bones of the tower's gunk
 void RespawnWoody(CActor* woody) asm("CRiverRunWoody__Respawn");
 
 // Sends EVENT_GO to every actor called <name><number>.
@@ -157,13 +157,23 @@ void Level__MoverMovingToPos(ts_Actor* ts, int thread) {
 }
 }
 
+// The bones of the gunk on the tower.
+static const char* towerGunkBones[42] = {
+    "gunk", "gunk1", "gunk2", "gunk3", "gunk4", "gunk5", "gunk6", "gunk7",
+    "gunk8", "gunk9", "gunk10", "gunk11", "gunk12", "gunk13", "gunk14", "gunk15",
+    "gunk16", "gunk17", "gunk18", "gunk19", "gunk20", "gunk21", "gunk22", "gunk23",
+    "gunk24", "gunk25", "gunk26", "gunk27", "gunk28", "gunk29", "gunk30", "gunk31",
+    "gunk32", "gunk33", "gunk34", "gunk35", "gunk36", "gunk37", "gunk38", "gunk39",
+    "gunk40", "gunk41",
+};
+
 static inline const Vec3f& Pos(CActor* actor) { return actor->pos; }
 static inline const Mtx33& Rot(CActor* actor) { return actor->rot; }
 static inline void GetLocalPos(Vec3f& p, Bone* bone) {
     BoneDef* def = bone->def;
     p.Set(def->bind.m[3][0], def->bind.m[3][1], def->bind.m[3][2]);
 }
-static inline Bone* TowerBone(CActor* tower, int i) { return (Bone*)CActor__GetBoneByName(tower, kTowerGunkBones[i]); }
+static inline Bone* TowerBone(CActor* tower, int i) { return (Bone*)CActor__GetBoneByName(tower, towerGunkBones[i]); }
 static inline void PushVec(ts_Actor* ts, int thread, Vec3f& p) {
     ts_PushFloat(ts, thread, p.x);
     ts_PushFloat(ts, thread, p.y);
@@ -297,8 +307,4 @@ void Night4__SpawnManaForSectionFromBasename(ts_Actor* ts, int thread) {
     }
     if (owned && name) delete[] name;
 }
-
-// The static constructors of the file: there are none.
-void LevelScripts__StaticInit_80006C94(int, unsigned) {}
-void LevelScripts__GlobalCtor_80006C98() { LevelScripts__StaticInit_80006C94(1, 0xFFFF); }
 }

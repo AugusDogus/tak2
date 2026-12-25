@@ -21,8 +21,6 @@ Path* FindNearestPath(PathManager* paths, Vec3f pos, int groupMask) asm("PathMan
 // Farther than any contact.
 #define kFarAway 3.39e+38f
 
-inline Camera::~Camera() {}
-
 FlexibleCamera::FlexibleCamera() : anchors(8), behaviors(8)
 {
     nextId = 0;

@@ -4,7 +4,6 @@
 #include "game/world.h"
 
 // The destructors of the base classes, inline here.
-inline Camera::~Camera() {}
 inline FreeCamera::~FreeCamera() { gNextFreeCameraPort = 0; }
 inline BanjoCamera::~BanjoCamera() {}
 

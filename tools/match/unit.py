@@ -296,7 +296,17 @@ class Report:
         own = self.own.get(section, [])
         if section == ".rodata" or not own:
             return self.ranges.get(section)
-        return min(own), max(a + self.retail.sizes.get(a, 4) for a in own)
+        start, last = min(own), max(own)
+        # symbols.txt often counts variables behind the last one to it that no code uses. They can be another unit's.
+        end = last + self.retail.sizes.get(last, 4)
+        return start, min(end, max(last + 4, start + self.unit.size(section)))
+
+    def unused(self, section: str, end: int) -> List[str]:
+        """What lies between a section placed by use and the next variable that code uses."""
+        if section in self.certain or section == ".rodata" or not self.own.get(section):
+            return []
+        stop = max(a + self.retail.sizes.get(a, 4) for a in self.own[section])
+        return [f"  note: no code uses 0x{end:08X}..0x{stop:08X}; they are statics of a header, of this unit or the next"] if stop > end else []
 
     def compare_data(self, section: str, count: int, dump: bool) -> Tuple[bool, List[str]]:
         unit, retail = self.unit, self.retail
@@ -313,7 +323,8 @@ class Report:
             return f"   used by {', '.join(users[address][:3])}" if address in users else ""
 
         if section in (".sbss", ".bss"):
-            return self.compare_variables(section, base, end, ours, head, count, user)
+            good, lines = self.compare_variables(section, base, end, ours, head, count, user)
+            return good, lines + self.unused(section, end)
         index = unit.sections.index(section) if section in unit.sections else -1
         content = unit.elf.contents[index] if ours else b""
         mine_pointers: Dict[int, str] = {}
@@ -377,6 +388,7 @@ class Report:
         if not hunks and section in self.certain and ours > end - base:
             lines.append("  the unit is longer than its range in splits.txt")
             hunks = 1
+        lines += self.unused(section, end)
         return not hunks, [f"{head}: {'equal' if not hunks else f'{equal} of {len(a)} items equal'}", *lines]
 
     def compare_variables(self, section, base, end, ours, head, count, user) -> Tuple[bool, List[str]]:
@@ -414,7 +426,7 @@ class Report:
         """Give the unit its place in splits.txt instead of its parts, and its functions their names in cxx_names.tsv."""
         lines, boundaries = [], []
         for section in (".text", *DATA):
-            place = self.ranges[section] if section in (".text", ".rodata") and section in self.ranges else self.place(section)
+            place = self.ranges[section] if section == ".text" else self.place(section)
             size = self.unit.size(section)
             if section == ".text":
                 assert place is not None
@@ -488,9 +500,14 @@ def check(retail: Retail, name: str, args: argparse.Namespace) -> Tuple[bool, Li
             if errors:
                 return False, [f"{name}: does not compile", *("  " + line for line in errors.splitlines()[:60])]
         data = path.read_bytes()
+        if b".text\0" not in data:
+            return False, [f"{name}: the compiler crashed without a message and left an empty object (see the traps in docs/source_layout.md)"]
     everywhere = {section: ranges[section] for section in ranges}
-    report = Report(retail, Unit(retail, data, everywhere, name), ranges, certain)
-    lines = [f"{name}: {'converted' if certain else 'not converted'}; {len(report.theirs) - len(report.bad)} of {len(report.theirs)} functions equal"]
+    unit = Unit(retail, data, everywhere, name)
+    for section, _, address in (place.partition("=") for place in args.at or []):
+        certain[section] = (int(address, 16), int(address, 16) + unit.size(section))
+    report = Report(retail, unit, ranges, certain)
+    lines = [f"{name}: {'converted' if ".text" in certain else 'not converted'}; {len(report.theirs) - len(report.bad)} of {len(report.theirs)} functions equal"]
     limit = args.count * 4
     lines += [f"  {text}" for text in report.bad[:limit]]
     if len(report.bad) > limit:
@@ -513,6 +530,7 @@ def main() -> int:
     parser.add_argument("--object", type=Path, help="compare this object instead of compiling the unit")
     parser.add_argument("--section", action="append", help="only this data section")
     parser.add_argument("--dump", action="store_true", help="print retail's and the unit's data side by side in full")
+    parser.add_argument("--at", action="append", metavar="SECTION=ADDRESS", help="place of a section that no code gives away")
     parser.add_argument("--convert", action="store_true", help="if all is equal, replace the parts by the unit in splits.txt and add its names to cxx_names.tsv")
     parser.add_argument("--force", action="store_true", help="convert a unit that still differs")
     parser.add_argument("--all", action="store_true", help="one line for each unit")

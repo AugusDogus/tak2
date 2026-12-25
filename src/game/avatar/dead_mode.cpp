@@ -69,55 +69,6 @@ int AvatarDeadMode::WantsControl()
     return 0;
 }
 
-extern "C" {
-// Value of a map at a point of the unit square, bilinear between the four values around it.
-float Bilinear__SampleFloatGrid(WaterPoolFloatMap* map, float u, float v)
-{
-    int width = map->width;
-    float cells = (float)map->cells;
-    float x = u * cells;
-    float y = v * cells;
-    int x0 = (int)x;
-    int x1 = x0 + 1;
-    int y0 = (int)y;
-    int row0 = y0 * width;
-    int row1 = (y0 + 1) * width;
-    x -= (float)x0;
-    y -= (float)y0;
-    float v10 = ((F32*)map->data)[x1 + row0];
-    float v00 = ((F32*)map->data)[x0 + row0];
-    float v11 = ((F32*)map->data)[x1 + row1];
-    float v01 = ((F32*)map->data)[x0 + row1];
-    float ry = 1.0f - y;
-    float rx = 1.0f - x;
-    return v01 * (rx * y) + (v11 * (x * y) + (v00 * (rx * ry) + v10 * (x * ry)));
-}
-
-// The same for a map of bytes; the result is cut to a byte.
-int Bilinear__SampleByteGrid(WaterPoolByteMap* map, float u, float v)
-{
-    int width = map->width;
-    float cells = (float)map->cells;
-    float x = u * cells;
-    float y = v * cells;
-    int x0 = (int)x;
-    int x1 = x0 + 1;
-    int y0 = (int)y;
-    int row0 = y0 * width;
-    int row1 = (y0 + 1) * width;
-    x -= (float)x0;
-    y -= (float)y0;
-    int v10, v00, v11, v01;
-    v00 = map->data[x0 + row0];
-    v10 = map->data[x1 + row0];
-    v11 = map->data[x1 + row1];
-    v01 = map->data[x0 + row1];
-    float value = (float)v00 * ((1.0f - x) * (1.0f - y)) + (float)v10 * (x * (1.0f - y))
-        + (float)v11 * (x * y) + (float)v01 * ((1.0f - x) * y);
-    return (U8)(int)value;
-}
-}
-
 inline void AvatarDeadState::Begin()
 {
     landed = 0;

@@ -18,14 +18,23 @@ game/units/dead_mode.cpp:
 	.bss        start:0x803BE9A0 end:0x803BE9AC
 	.sbss       start:0x80405B40 end:0x80405B44
 
-game/avatar/telescope_state.cpp:
+game/units/telescope_state.cpp:
 	.text       start:0x8000435C end:0x8000512C
+	.rodata     start:0x80344EB8 end:0x803451B0
+	.bss        start:0x803BE9AC end:0x803BEA98
+	.sdata      start:0x80404CE0 end:0x80404CE4
+	.sbss       start:0x80405B44 end:0x80405B50
 
-game/camera/stick_camera.cpp:
+game/units/stick_camera.cpp:
 	.text       start:0x8000512C end:0x8000568C
+	.rodata     start:0x803451B0 end:0x803453C8
 
-game/level/level_scripts.cpp:
+game/units/level_scripts.cpp:
 	.text       start:0x8000568C end:0x80006CC4
+	.rodata     start:0x803453C8 end:0x803456D8
+	.data       start:0x80390900 end:0x803909A8
+	.bss        start:0x803BEA98 end:0x803BEC18
+	.sdata      start:0x80404CE4 end:0x80404D40
 
 game/creatures/animal_scripts.cpp:
 	.text       start:0x80006CC4 end:0x8000B974
