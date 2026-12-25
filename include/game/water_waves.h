@@ -9,7 +9,7 @@
 struct WaterPoolFloater {
     F32 minRadius, maxRadius;    // rings of finer cells around it
     U8 rings;                    // 0x08
-    S32 unk_0C;
+    S32 unk_0C;                  // 0, never read
     F32 weight;                  // 0x10
     F32 topSpeed;                // 0x14
     // the vtable pointer is here, at 0x18

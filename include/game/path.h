@@ -110,7 +110,7 @@ class BezierPath : public SplinePath {
 public:
     S32 handleCount;                // 0x54
     GP(Vec3f) handles;              // 0x58
-    S32 unk_05C;
+    S32 unk_05C;                    // 0, never read
     F32 lastDistance;               // 0x60, argument of the last EvaluateAtDistance, reused by GetDerivativeAtDistance
     F32 lastU;                      // 0x64, parameter within the segment
     GP(Vec3f) lastPoint0;           // 0x68, control points of the segment
@@ -186,9 +186,9 @@ public:
     enum { kMaxGroups = 32, kAllGroups = -1, kCircuitGroup = 0x80000000 };
 
     GP(BezierPath) circuit;         // 0x00, the last path of the group "CIRCUIT", the track of the TrackPaths
-    S32 unk_004;
+    S32 unk_004;                    // 0, never read; so are the last three
     GP(PathGroup) groups[32];       // 0x08
-    S32 unk_088;                    // -1
+    S32 unk_088;                    // -1, never read
     S32 unk_08C;
     S32 unk_090;
     S32 unk_094;

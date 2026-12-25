@@ -107,7 +107,7 @@ public:
     S32 numSameResults;                       // 0x0050
     Vec3f startPos[kMaxPlayers];              // 0x0054, setting startPos%d
     F32 startRot[kMaxPlayers];                // 0x006C, setting startRot%d
-    Vec3f unk_0074[kMaxPlayers][20];
+    Vec3f unk_0074[kMaxPlayers][20];          // the next three are set to 0, never read
     F32 unk_0254[kMaxPlayers][20];
     S32 unk_02F4[kMaxPlayers][20];
     S32 updating[2];                          // 0x0394, by WorldPart: 0 makes that part stand still
@@ -128,7 +128,7 @@ public:
     S32 numViews;                             // 0x03D8
     GP(CAvatar) players[kMaxPlayers];         // 0x03DC
     U32 numPlayers;                           // 0x03E4
-    S32 unk_03E8[2];
+    S32 unk_03E8[2];                          // 3, never read
     GP(ModelRef) playerModels[2];             // 0x03F0
     U32 numPlayerModels;                      // 0x03F8
     F32 gameSpeed;                            // 0x03FC, requested speed of gTime
@@ -184,7 +184,7 @@ public:
     S32 cameraMode;                           // 0x3868
     S32 startsUnderWater;                     // 0x386C, first value of cameraUnderWater, always 0
     S32 cameraUnderWater;                     // 0x3870
-    S32 unk_3874;
+    S32 unk_3874;                             // 0, never read; so are unk_3898, unk_38B4, unk_38C8 and unk_3900
     GP(MainMenu) mainMenu;                    // 0x3878, only in the main menu level
     GP(LoadGameMenu) loadMenu;                // 0x387C
     GP(SaveGameMenu) saveMenu;                // 0x3880
@@ -193,18 +193,18 @@ public:
     GP(PauseMenu) hud;                        // 0x388C, the menus and displays of a running level
     char unk_3890[8];
     S32 unk_3898;
-    F32 unk_389C[2];
+    F32 unk_389C[2];                          // 0.5, never read
     GP(Sfx3DPlayer) plantSounds;              // 0x38A4
     char unk_38A8[4];
     S32 quit;                                 // 0x38AC, set when the level ends for good, never read
     S32 backToIntro;                          // 0x38B0, Exit returns kIntroMovies instead of kLevel
     S32 unk_38B4;
-    S32 unk_38B8;
+    S32 unk_38B8;                             // 2, never read
     S32 showProfiler;                         // 0x38BC
     S32 logEvents;                            // 0x38C0, print the events that scripts send
     S32 showHeap;                             // 0x38C4, line of the debug overlay
     S32 unk_38C8;
-    F32 unk_38CC;
+    F32 unk_38CC;                             // 0.7, never read
     char unk_38D0[8];
     S32 voiceOverYields;                      // 0x38D8, the last voice-over had kVoiceOverYields: one without that flag stops it
     S32 inputDisabled;                        // 0x38DC, Camera__DisableUserInputMaster
