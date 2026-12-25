@@ -45,10 +45,10 @@ struct BoardTrick {
     S32 axis;                           // 0x18, TrickAxis
     TrickKey keys[8];                   // 0x1C
     S32 startAnimation;                 // 0x5C
-    S32 unk_60;
+    S32 unk_60;                         // 0x60, -1 in all tricks, never read
     S32 endAnimation;                   // 0x64, -1 for none
     S32 points;                         // 0x68, per second
-    F32 unk_6C;
+    F32 unk_6C;                         // 0x6C, set to 1, never read
     GP(BoardTrick) next;                // 0x70
 };
 SIZE_CHECK(BoardTrick, 0x74);

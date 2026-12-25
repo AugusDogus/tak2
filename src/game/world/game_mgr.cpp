@@ -165,7 +165,7 @@ CGameMgr::CGameMgr() {
     DebugPrintf("sizeof( CExploder ) : %d\n", sizeof(CExploder));
     currentState = 0;
     gGame = this;
-    unk_0158 = -1;
+    otherStart = -1;
     unk_0154 = 0;
     unlockExtras = 0;
     unlockDinkyGames = 0;

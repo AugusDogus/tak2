@@ -60,7 +60,7 @@ SIZE_CHECK(Axle, 0x1160);
 // The drivable catapult. Name from the script function Catapult__Create.
 class CCatapult : public CRigidBody, public EventHandler, public PathFollower {
 public:
-    S32 unk_408;
+    S32 unk_408;                    // 0x408, only CCatapult__Reset sets these six, nothing reads them
     S32 unk_40C;
     F32 unk_410;
     F32 unk_414;
@@ -77,7 +77,7 @@ public:
     F32 steering;                   // 0x57C
     F32 engineTorque;               // 0x580
     F32 airTime;                    // 0x584, seconds since a wheel was last on the ground
-    F32 unk_588;
+    F32 unk_588;                    // 0x588, set to 0, never read; so are unk_58C, unk_2AD0 and unk_2AE4
     F32 unk_58C;
     Mtx33 bodyBoneInverse;          // 0x590, rotation from the bone that carries the wheels
     Vec3f bodyBonePosition;         // 0x5B4

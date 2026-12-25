@@ -1055,7 +1055,7 @@ address	name	origin	evidence
 80053C10	CGameMgr__LoadPersistentAnimations	descriptive	persistent database plus AnimationTable__Load
 80053C60	CGameMgr__LoadPersistentAnimScript	descriptive	persistent database plus AnimScript__LoadThread for thread 0, chunk 0x26
 80053CB8	CGameMgr__LoadPersistentAiScript	descriptive	the same for the AI thread, chunk 0x25
-80053D10	CGameMgr__StartOtherwise	descriptive	returns 1; CGameMgr::Init returns its result instead of starting the title when member 0x158 is not -1, which never happens
+80053D10	CGameMgr__StartOtherwise	descriptive	returns 1; CGameMgr::Init returns its result instead of starting the title when otherStart is not -1, which never happens
 80053D18	DiscErrorThread__Start	descriptive	creates and resumes the thread fn_80053DDC
 80053D80	DiscErrorThread__Stop	descriptive	cancels the thread and blanks the screen if it drew a message
 80053DDC	DiscErrorThread__Main	descriptive	loop that draws the message for the drive status

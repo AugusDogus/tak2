@@ -107,9 +107,9 @@ struct ItemSelector : EzNode {
     MenuItem root;                          // 0x0014
     WindowFrame backFrame;                  // 0x01B0
     WindowFrame frame;                      // 0x2F20
-    MenuItem unk_5C90;                      // these three are in the tree, but never get an image or a text
-    ButtonHint unk_5E2C;
-    ButtonHint unk_636C;
+    MenuItem hintParent;                      // these three are in the tree, but never get an image or a text
+    ButtonHint firstHint;
+    ButtonHint secondHint;
     MenuItem unk_68AC;
     S32 horizontal;                         // 0x6A48, moves with left and right, else with up and down
     S32 isOpen;                             // 0x6A4C
@@ -147,7 +147,7 @@ struct ItemSelector : EzNode {
 };
 SIZE_CHECK(ItemSelector, 0x6A5C);
 OFFSET_CHECK(ItemSelector, frame, 0x2F20);
-OFFSET_CHECK(ItemSelector, unk_5E2C, 0x5E2C);
+OFFSET_CHECK(ItemSelector, firstHint, 0x5E2C);
 OFFSET_CHECK(ItemSelector, horizontal, 0x6A48);
 
 // Object that MenuPanel::SetFrameAnimation hands the frame to.

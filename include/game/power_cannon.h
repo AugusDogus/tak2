@@ -21,7 +21,7 @@ public:
     Vec3f startPosition;            // 0x848
     Vec3f aimAngles;                // 0x854, pitch, heading, roll
     S32 cannonActive;               // 0x860, set by Planetarium__SetCannonActive: it can be entered and aimed
-    S32 unk_864;
+    S32 unk_864;                    // 0x864, set to 0, never read; so are unk_86C, unk_880 to unk_888 and unk_8A8
     S32 gunnerLeft;                 // 0x868, 1 once the gunner got out, 0 when one gets in; nothing reads it
     S32 unk_86C;
     S32 mountSet;                   // 0x870, mountPosition is valid

@@ -5,9 +5,9 @@
 ItemSelector::ItemSelector() {
     frame.SetParent(&root);
     frame.AddChild(&backFrame);
-    frame.AddChild(&unk_5C90);
-    frame.AddChild(&unk_636C);
-    unk_5C90.AddChild(&unk_5E2C);
+    frame.AddChild(&hintParent);
+    frame.AddChild(&secondHint);
+    hintParent.AddChild(&firstHint);
     root.EnsureAnimSet(0);
     horizontal = 0;
     isOpen = 0;

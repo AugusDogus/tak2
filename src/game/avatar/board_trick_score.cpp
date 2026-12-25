@@ -347,13 +347,11 @@ extern "C" int AvatarTrickTracker__ScoreCombo(AvatarTrickTracker* self, int land
 
 // What the tracker writes into a saved game.
 struct TrickTrackerRecord {
-    struct Words { S32 a, b, c, d; };
-
     Vec3f angles;
-    Vec3f goalAngles;                       // 0x0C
-    Words unk_38;                       // 0x18
-    S32 feathersCollected;                         // 0x28
-    Vec3f lastTurn;                      // 0x2C
+    Vec3f goalAngles;                   // 0x0C
+    Quat rotation;                      // 0x18
+    S32 feathersCollected;              // 0x28
+    Vec3f lastTurn;                     // 0x2C
     S32 total;                          // 0x38
     S32 record;
     S32 feathers;
@@ -370,7 +368,7 @@ void AvatarTrickTracker__Save(AvatarTrickTracker* self, TrickTrackerRecord* reco
     if (save) {
         record->angles.x = self->angles.x; record->angles.y = self->angles.y; record->angles.z = self->angles.z;
         record->goalAngles.x = self->goalAngles.x; record->goalAngles.y = self->goalAngles.y; record->goalAngles.z = self->goalAngles.z;
-        record->unk_38 = *(TrickTrackerRecord::Words*)&self->rotation;
+        record->rotation = self->rotation;
         record->feathersCollected = self->feathersCollected;
         record->lastTurn.x = self->lastTurn.x; record->lastTurn.y = self->lastTurn.y; record->lastTurn.z = self->lastTurn.z;
         record->total = self->total;
@@ -379,7 +377,7 @@ void AvatarTrickTracker__Save(AvatarTrickTracker* self, TrickTrackerRecord* reco
     } else {
         self->angles.x = record->angles.x; self->angles.y = record->angles.y; self->angles.z = record->angles.z;
         self->goalAngles.x = record->goalAngles.x; self->goalAngles.y = record->goalAngles.y; self->goalAngles.z = record->goalAngles.z;
-        *(TrickTrackerRecord::Words*)&self->rotation = record->unk_38;
+        self->rotation = record->rotation;
         self->feathersCollected = record->feathersCollected;
         self->lastTurn.x = record->lastTurn.x; self->lastTurn.y = record->lastTurn.y; self->lastTurn.z = record->lastTurn.z;
         self->total = record->total;

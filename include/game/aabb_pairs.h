@@ -62,7 +62,7 @@ SIZE_CHECK(MeshFaceArray, 0x24);
 
 // The triangles that touch a shape. Vertices and edges are filled in when they are asked for.
 struct MeshFaces {
-    S32 unk_00;
+    S32 unk_00;                 // set to 5, never read
     GP(MarkPool) pool;          // 0x04
     S32 open;                   // 0x08: triangles are being added
     GP(PooledArray<MeshFace>) faces;        // 0x0C

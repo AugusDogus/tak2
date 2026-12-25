@@ -142,7 +142,7 @@ int CGameMgr::Init()
     s->musicVolume = Audio__GetMasterMusicVolume(gSound);
     s->stereo = 1;
     for (unsigned int i = 0; i < 2; i++) setup.rumble[i] = 1;
-    if (unk_0158 != -1) return CGameMgr__StartOtherwise(this);
+    if (otherStart != -1) return CGameMgr__StartOtherwise(this);
     CGameMgr__NewGame(this);
     currentState = new TitleState(this, &setup);
     if (!GameApp__SetCurrentLoop(this, currentState)) return 0;
@@ -354,7 +354,7 @@ int CGameMgr__LoadPersistentAiScript(CGameMgr*, const char* name)
     AnimScript__LoadThread((ts_Actor*)actor, TS_THREAD_AI, name, kChunkAiScript, 0);
 }
 
-// Init returns the result of this if member 0x158 is not -1, which never happens.
+// Init returns the result of this if otherStart is not -1, which never happens.
 int CGameMgr__StartOtherwise(CGameMgr*) { return 1; }
 
 // Starts the disc error thread on the given stack.

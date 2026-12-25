@@ -60,7 +60,7 @@ public:
     S32 twoPlayers;                   // 0x00F0
     S32 characters[2];                // 0x00F4, PlayerCharacter of each player
     S32 nextIdleMovie;                // 0x00FC, 0 to 3
-    S32 unk_0100;
+    S32 unk_0100;                     // 0x0100, set to 0, never read; so are unk_010C, unk_0154, unk_54AC and unk_54B0
     S32 pauseCheatFlag;               // 1 at the start, switched by a combination of buttons in the pause menu; never read
     S32 unk_0108;
     S32 unk_010C;
@@ -68,7 +68,7 @@ public:
     GameSetup setup;                  // 0x0114
     S32 permanentDataLoaded;          // 0x0150, never read
     S32 unk_0154;
-    S32 unk_0158;
+    S32 otherStart;                   // 0x0158, always -1; Init does not start the title if it has another value
     PersistentData persistentData;    // 0x015C
     HintTable hints;                  // 0x516C
     LoadingScreen loadingScreen;      // 0x549C

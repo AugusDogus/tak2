@@ -19,7 +19,7 @@ public:
     Vec3f riderVelocity;            // 0x63C, given to the rider in each frame; nothing sets it
     Vec3f startPosition;            // 0x648
     S32 ridden;                     // 0x654
-    S32 unk_658;
+    S32 unk_658;                    // 0x658, set to 0, never read; so are unk_660, unk_670, unk_678, unk_6A8 and unk_6DC
     S32 unk_65C;
     S32 unk_660;
     char unk_664[8];
@@ -45,7 +45,7 @@ public:
     F32 uphillGain;                 // 0x6BC
     F32 downhillGain;               // 0x6C0
     F32 speedKept;                  // 0x6C4
-    F32 unk_6C8;
+    F32 unk_6C8;                    // 0x6C8, set to 0.6, never read
     F32 minSpeed;                   // 0x6CC
     F32 maxSpeed;                   // 0x6D0
     F32 brakeGain;                  // 0x6D4

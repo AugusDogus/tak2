@@ -10,7 +10,7 @@
 class CTeeter : public CFloater {
 public:
     S32 seesaw;                     // 0x4EC, tilts about one axis only
-    F32 unk_4F0;
+    F32 unk_4F0;                    // 0x4F0, set to 0.5, never read
     F32 mass;                       // 0x4F4, moment of inertia of the empty board
     F32 minXAngle;                  // 0x4F8, radians
     F32 maxXAngle;                  // 0x4FC

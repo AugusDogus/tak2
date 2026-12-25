@@ -112,8 +112,8 @@ struct AvatarInventory {
     F32 nextTimeA;                      // 0x1D8
     F32 nextTimeB;                      // 0x1DC
     S32 useRowB;                        // 0x1E0
-    S32 unk_1E4;
-    S32 unk_1E8;
+    S32 unk_1E4;                        // 0x1E4, set to 0, never read
+    S32 unk_1E8;                        // 0x1E8, the same
     char unk_1EC[0xC];
     GP(char) marker;                    // 0x1F8, effect above the head
     Vec3f markerPos;                    // 0x1FC
