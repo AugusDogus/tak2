@@ -30,36 +30,36 @@ void Fade__StartOutPreset(int preset, int gameTime, int scene) {
     Fade__StartOutColors(gRenderDefaults.fades[preset].flags, gRenderDefaults.fades[preset].from, gRenderDefaults.fades[preset].to,
                 gRenderDefaults.fades[preset].duration,
                 gRenderDefaults.fades[preset].additive, gameTime, scene,
-                gRenderDefaults.fades[preset].distortSize, gRenderDefaults.fades[preset].distortAmplitude);
+                gRenderDefaults.fades[preset].distortOpacity, gRenderDefaults.fades[preset].distortAmplitude);
 }
 
 // Starts the fade in that belongs to fade out `preset`.
 void Fade__StartInPreset(int preset, int gameTime, int scene) {
     Fade__StartInColors(gRenderDefaults.fades[preset].flags, gRenderDefaults.fades[preset].from, gRenderDefaults.fades[preset].duration,
                 gRenderDefaults.fades[preset].additive, gameTime, scene,
-                gRenderDefaults.fades[preset].distortSize, gRenderDefaults.fades[preset].distortAmplitude);
+                gRenderDefaults.fades[preset].distortOpacity, gRenderDefaults.fades[preset].distortAmplitude);
 }
 
 // Fades out to a colour.
-void Fade__StartOut(int flags, float seconds, Color color, int additive, float distortSize, float distortAmplitude, int gameTime, int scene) {
-    Fade__Start(flags, seconds, color, color, additive, distortSize, distortAmplitude, gameTime, scene);
+void Fade__StartOut(int flags, float seconds, Color color, int additive, float distortOpacity, float distortAmplitude, int gameTime, int scene) {
+    Fade__Start(flags, seconds, color, color, additive, distortOpacity, distortAmplitude, gameTime, scene);
 }
 
 // Fades in from the colour that the last fade ended with.
-void Fade__StartIn(int flags, float seconds, int additive, float distortSize, float distortAmplitude, int gameTime, int scene) {
+void Fade__StartIn(int flags, float seconds, int additive, float distortOpacity, float distortAmplitude, int gameTime, int scene) {
     Color color = Fade__GetColor(scene);
-    Fade__Start(flags | kScreenFade_In, seconds, color, color, additive, distortSize, distortAmplitude, gameTime, scene);
+    Fade__Start(flags | kScreenFade_In, seconds, color, color, additive, distortOpacity, distortAmplitude, gameTime, scene);
 }
 
 // Fades out while the colour goes from one to another.
-void Fade__StartOutColors(int flags, Color from, Color to, float seconds, int additive, int gameTime, int scene, float distortSize, float distortAmplitude) {
-    Fade__Start(flags, seconds, from, to, additive, distortSize, distortAmplitude, gameTime, scene);
+void Fade__StartOutColors(int flags, Color from, Color to, float seconds, int additive, int gameTime, int scene, float distortOpacity, float distortAmplitude) {
+    Fade__Start(flags, seconds, from, to, additive, distortOpacity, distortAmplitude, gameTime, scene);
 }
 
 // Fades in while the colour goes from that of the last fade to another.
-void Fade__StartInColors(int flags, Color to, float seconds, int additive, int gameTime, int scene, float distortSize, float distortAmplitude) {
+void Fade__StartInColors(int flags, Color to, float seconds, int additive, int gameTime, int scene, float distortOpacity, float distortAmplitude) {
     Color from = Fade__GetColor(scene);
-    Fade__Start(flags | kScreenFade_In, seconds, from, to, additive, distortSize, distortAmplitude, gameTime, scene);
+    Fade__Start(flags | kScreenFade_In, seconds, from, to, additive, distortOpacity, distortAmplitude, gameTime, scene);
 }
 
 // Is the scene covered by a fade out that has ended?
@@ -112,8 +112,9 @@ ScreenFade* Fade__Find(int scene) {
     return &gRenderSettings.fades[0];
 }
 
-// Starts a fade. Distortion needs kScreenFade_Distort: distortSize belongs to its grid, distortAmplitude to its two waves.
-void Fade__Start(U32 flags, float seconds, Color from, Color to, int additive, float distortSize, float distortAmplitude, int gameTime, int scene) {
+// Starts a fade. Distortion needs kScreenFade_Distort: distortOpacity is the opacity of the last frame, which is drawn over the
+// distorted picture, distortAmplitude the height of the two waves.
+void Fade__Start(U32 flags, float seconds, Color from, Color to, int additive, float distortOpacity, float distortAmplitude, int gameTime, int scene) {
     int i = 0;
     if (scene) {
         for (i = 1; i < gRenderSettings.fadeCount; i++)
@@ -153,7 +154,7 @@ void Fade__Start(U32 flags, float seconds, Color from, Color to, int additive, f
         float attack = 0.0f, decay = 0.0f;
         if (flags & kScreenFade_In) decay = seconds;
         else attack = seconds;
-        ScreenRipples__Start(20, 15, 0, distortSize);
+        ScreenRipples__Start(20, 15, 0, distortOpacity);
         ScreenRipples__Add(0, 0.5f, 0.5f, 0.0f, 0.5f, 0, attack, 0.0f, decay, 1, 0,
                      (WaterSignal*)new DistortionWave(DistortionWave::kSine, 0.8f, distortAmplitude));
         ScreenRipples__Add(1, 0.5f, 0.5f, 0.0f, 0.5f, 0, attack, 0.0f, decay, 1, 0,

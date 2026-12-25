@@ -605,7 +605,7 @@ struct ScreenFadePreset {
     F32 duration;
     Color from, to;
     S32 additive;
-    F32 distortSize, distortAmplitude;
+    F32 distortOpacity, distortAmplitude;    // see Fade__Start
 };
 SIZE_CHECK(ScreenFadePreset, 0x1C);
 
@@ -634,7 +634,7 @@ struct RenderSettings {
     S32 projectingTexture;       // 0x5C, between ProjectedTexture__Begin and __End
     U8 frameRetraces;            // 0x60, least number of retraces per frame, also the length of a single step of the paused clock
     char unk_61[3];
-    S32 clearScreen;             // 0x64, clear the screen once per frame, also without a scene
+    S32 clearScreen;             // 0x64, clear the whole screen before the scenes are drawn; if not, each view clears its own part
     void (*loadIdle)();          // 0x68, called again and again while files load or are saved; nothing sets it
     S32 unk_6C;
     S32 fadeCount;               // 0x70

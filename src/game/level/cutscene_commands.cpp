@@ -479,7 +479,7 @@ int CutsceneCommand__ReadDistortion(CutsceneCommand* self)
 int CutsceneCommand__ReadMotionBlur(CutsceneCommand* self)
 {
     self->scale.x = 0.0f;
-    MotionBlur__AddDriven(&gMotionBlur, 1, &self->scale.x);
+    MotionBlur__AddDriven(&gMotionBlur, kBlur_Cutscene, &self->scale.x);
     return CutsceneCommand__ReadNextTime(self);
 }
 

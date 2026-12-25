@@ -150,8 +150,8 @@ enum HwLightFlag {
 struct HwLight {
     U32 flags;                   // HwLightFlag
     Vec3f pos;                   // 0x04, position, or direction of a directional light
-    F32 falloffStart;            // 0x10
-    F32 falloff;                 // 0x14
+    F32 falloffStart;            // 0x10, never read
+    F32 falloff;                 // 0x14, distance at which a point light has 1% of its brightness
     Vec3f color;                 // 0x18
     Vec3f viewPos;               // 0x24, pos turned by the view matrix, without its translation
     S32 unk_30;

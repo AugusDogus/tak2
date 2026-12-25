@@ -157,7 +157,7 @@ void SceneMgr__GrowBuckets(S32* sizes) {
     }
 }
 
-// Draws all scenes, those of type kSceneTexture first. Without a scene the screen is only cleared.
+// Draws all scenes, those of type kSceneTexture first. Without a scene the screen is only cleared, unless that was done already.
 void SceneMgr__RenderAll() {
     SceneMgr* mgr = &gSceneMgr;
     if (!mgr->drawing) return;

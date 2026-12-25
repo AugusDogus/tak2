@@ -289,7 +289,7 @@ void AvatarRoamFlea::Think()
         if (gTime.prevTime > timer) {
             step = FLEA_FLY;
             distance = 0.0f;
-            MotionBlur__AddTimed(&gMotionBlur, 2, 9999.0f, 1.0f);
+            MotionBlur__AddTimed(&gMotionBlur, kBlur_Turbo, 9999.0f, 1.0f);
         }
         break;
     case FLEA_HIT_TARGET:

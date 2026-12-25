@@ -469,7 +469,7 @@ void AvatarBoardState::Step(F32 dt)
         normal = groundNormal;
         if (boostTime > 0.0f && slipping == 0) {
             if (!boosting) {
-                MotionBlur__AddTimed(&gMotionBlur, 2, 9999.0f, 1.0f);
+                MotionBlur__AddTimed(&gMotionBlur, kBlur_Turbo, 9999.0f, 1.0f);
                 Sfx__Play3D("turbo", avatar, 1.0f, 1.0f, &sounds[BOARD_LOOP_TURBO]);
                 if (avatar->turboTrailEmitter) Emitter__Activate(avatar->turboTrailEmitter);
                 Vec3f v;

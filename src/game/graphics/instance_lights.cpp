@@ -86,7 +86,8 @@ void LightSet__Fill(LightSet* self, U32 mask)
     }
 }
 
-// Chooses the nearest lights for an instance at pos. A posed instance gets at most two dynamic lights.
+// Chooses the nearest lights for an instance at pos. If it has to choose, it takes at most two point lights, but three when there
+// are dynamic ones and the instance is not posed.
 void LightSet__Update(LightSet* self, Vec3f* pos, U32 mask, int posed)
 {
     unsigned i;
@@ -129,8 +130,8 @@ void LightSet__Update(LightSet* self, Vec3f* pos, U32 mask, int posed)
 }
 
 // Inserts a light into its list, which is sorted by distance. `max` is the limit for point lights.
-// Quirks of the original: all types are tested against the mask bit of the point lights, and a directional light that is
-// nearer than all others takes the place of the second one, which is lost.
+// Quirks of the original: all types are tested against the mask bit of the point lights, and when a directional light
+// is nearer than all others, the second one is lost.
 void LightSet__InsertLight(LightSet* self, int max, Light* light)
 {
     float dist = DistSq(light->Pos(), gLitPosition);

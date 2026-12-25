@@ -46,7 +46,7 @@ extern "C" void RenderSettings__Reset()
 // Shutdown; the function it calls is empty.
 extern "C" void RenderSettings__Shutdown() { RenderSettings__OnReset(); }
 
-// Whether the screen is cleared once per frame, also without a scene.
+// Whether the whole screen is cleared before the scenes are drawn.
 extern "C" void RenderSettings__SetClearScreen(int clear) { gRenderSettings.clearScreen = clear; }
 
 extern "C" void RenderSettings__SetDatabase(void* database) { gRenderSettings.database = database; }
