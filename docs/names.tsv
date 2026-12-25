@@ -10076,11 +10076,12 @@ address	name	origin	evidence
 803A4150	__terminate_func	library source	
 803A68D4	gMainTimings	descriptive	five bars; the title of the display is "Main Timings"
 803A6924	gHeapInfo	descriptive	
-803A6930	gMainPool	descriptive	
-803A693C	gVirtualPool	descriptive	
 803A6960	gDataRoot	descriptive	root directory of File__BuildPath
 803A6A60	gGameTitle	descriptive	name of the game, set by App__SetTitle
-803A6AD4	kHeapFindFunctions	descriptive	the four search functions of the heaps
+803A6AA0	gHostRoot	descriptive	"host0:", the root of files on the host computer; nothing uses it
+803A6ABC	gHostExtensions	descriptive	.env, .envchk, .dbv, .log and 0; nothing uses it
+803A6AD0	kHeapFindFunctions	descriptive	the five search functions of the heaps
+803A6AE4	gHeapFindFlags	descriptive	five numbers, the last is 1; nothing uses them
 803A6AF8	gHexTexts	descriptive	results of MemHeap__FormatHex
 803A6B1C	kProfilerColors	descriptive	colours of the bars
 803A6B34	kProfilerColorNames	descriptive	names of the colours
@@ -10623,7 +10624,6 @@ address	name	origin	evidence
 80405624	gFileError	descriptive	
 80405628	gUseGcnDataDir	descriptive	
 80405638	kHeapTakeFunctions	descriptive	from the back and from the front of a free block
-8040563C	kHeapTakeFromFront	descriptive	second entry of that table, used by MemPool__Create
 80405640	gNextHexText	descriptive	next of the texts of MemHeap__FormatHex
 80405644	gNewAlign	descriptive	
 80405648	gTaskPool	descriptive	memory of all tasks
@@ -11008,6 +11008,7 @@ address	name	origin	evidence
 80406467	kWheelInAirMask	descriptive	constant 8 tested against Wheel::state (enum value kWheelInAir)
 80406F50	kVirtualHeapBase	descriptive	address of the virtual memory
 80406F54	kVirtualHeapSize	descriptive	its size
+80406F58	kVirtualHeapCache	descriptive	the size of the cache that the engine passes to VMInit; nothing reads it here
 80406F68	kPI	descriptive	pi; several files have const aliases of this name, some of which the code needs const
 80406F6C	kTwoPI	descriptive	2 pi; as kPi
 80406F70	kHalfPI	descriptive	pi / 2; some files already have a const alias of this name

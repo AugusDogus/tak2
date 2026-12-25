@@ -604,10 +604,6 @@ extern GP(CInputMgr) gInput;
 extern GP(GameApp) gGameStatic;
 extern GP(ControllerMap) lbl_80404EF0;        // four, one per player
 extern GP(ProfilerSection) gProfilerRecords;
-extern S32 gProfilerRunning;
-extern S32 gProfilerDepth;                    // entries of gProfilerStack
-extern S32 gProfilerStack[];
-extern long long gTimerLo_A;                  // time of the last Timer__GetMilliseconds call, in ticks
 }
 
 #endif

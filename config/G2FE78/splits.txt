@@ -1399,47 +1399,14 @@ game/units/math_util.cpp:
 	.bss        start:0x803D3C88 end:0x803D3C94
 	.sbss       start:0x80405F18 end:0x80405F1C
 
-game/engine/debug.cpp:
-	.text       start:0x801B76F4 end:0x801B7878
-
-game/engine/intrusive_list.cpp:
-	.text       start:0x801B7878 end:0x801B7AA8
-
-game/files/file_stream.cpp:
-	.text       start:0x801B7AA8 end:0x801B8620
-
-game/engine/runtime.cpp:
-	.text       start:0x801B8620 end:0x801B8A90
-
-game/files/file_access.cpp:
-	.text       start:0x801B8A90 end:0x801B8D10
-
-game/files/file_handle.cpp:
-	.text       start:0x801B8D10 end:0x801B92B4
-
-game/files/dvd_file.cpp:
-	.text       start:0x801B92B4 end:0x801B9BDC
-
-game/engine/heap_setup.cpp:
-	.text       start:0x801B9BDC end:0x801B9F00
-
-game/engine/heap.cpp:
-	.text       start:0x801B9F00 end:0x801BBAB8
-
-game/engine/slist.cpp:
-	.text       start:0x801BBAB8 end:0x801BBC24
-
-game/engine/task.cpp:
-	.text       start:0x801BBC24 end:0x801BC4C0
-
-game/engine/task_kill.cpp:
-	.text       start:0x801BC4C0 end:0x801BC648
-
-game/engine/profiler.cpp:
-	.text       start:0x801BC648 end:0x801BD064
-
-game/engine/runtime_lists.cpp:
-	.text       start:0x801BD064 end:0x801BD470
+game/units/runtime.cpp:
+	.text       start:0x801B76F4 end:0x801BD470
+	.rodata     start:0x80379BD8 end:0x8037A130
+	.data       start:0x803A6924 end:0x803A6B4C
+	.bss        start:0x803D3CA0 end:0x803D4A40
+	.sdata      start:0x804055E0 end:0x80405680
+	.sbss       start:0x80405F1C end:0x80405F70
+	.sdata2     start:0x80406F50 end:0x80406F5C
 
 game/engine/context_switch.cpp:
 	.text       start:0x801BD470 end:0x801BD5C4

@@ -5,6 +5,7 @@
 #include "game/gfx.h"
 #include "game/heap.h"
 #include "game/list.h"
+#include "game/tasks.h"
 #include "game/model.h"
 #include "game/path.h"
 #include "game/sound.h"

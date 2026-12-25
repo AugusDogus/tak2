@@ -37,8 +37,8 @@ SIZE_CHECK(MemBlock, 0xC);
 
 // One memory region with its address-ordered list of free blocks (descriptive name). There are four headers.
 struct MemHeap {
-    typedef MemBlock* (*FindFunc)(MemHeap*, int size, int align);
-    typedef MemBlock* (*TakeFunc)(MemHeap*, MemBlock*, int size, int align);
+    typedef MemBlock* (*FindFunc)(MemHeap*, int size, unsigned align);
+    typedef MemBlock* (*TakeFunc)(MemHeap*, MemBlock*, int size, unsigned align);
     GP(MemBlock) freeList;
     S32 unk_04;
     GP(MemHeap) next;      // 0x08
@@ -47,8 +47,8 @@ struct MemHeap {
     U32 size;              // 0x14
     GP(const char) name;   // 0x18, "MAIN" or "VIRTUAL"
 #ifdef TAK2_HOST
-    GFN(MemBlock*, find, (MemHeap*, int, int));
-    GFN(MemBlock*, take, (MemHeap*, MemBlock*, int, int));
+    GFN(MemBlock*, find, (MemHeap*, int, unsigned));
+    GFN(MemBlock*, take, (MemHeap*, MemBlock*, int, unsigned));
 #else
     FindFunc find;         // 0x1C, chooses a free block
     TakeFunc take;         // 0x20, cuts the allocation out of it
@@ -88,11 +88,6 @@ enum RuntimeState {
 #ifndef TAK2_HOST
 extern "C" {
 extern RuntimeInfo gHeapInfo;
-extern char gHeapMutex[];           // OSMutex
-extern GP(MemHeap) gCurMemPool;     // MemAlloc takes memory from this heap
-extern GP(MemHeap) gFreeMemPools;   // unused headers
-extern GP(MemHeap) gMemPoolList;    // heaps in use
-extern S32 gNewAlign;               // alignment of the next new, then 8 again
 }
 #endif
 #endif

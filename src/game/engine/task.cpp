@@ -3,10 +3,17 @@
 #include "game/functions.h"
 #include "game/heap.h"
 #include "game/list.h"
+#include "game/tasks.h"
+
+Task* gTaskPool = 0;                // memory of all tasks
+TaskContext gMainContext;           // saved context of the main program
+static S32 sUnused8;                // nothing uses it
+
+List<Task> gActiveTasks(0);         // the active tasks
+List<Task> gFreeTasks(0);           // the free tasks
+List<Task> gEndedTasks(0);          // the tasks that ended in this update; their stacks are still to be freed
 
 extern "C" {
-extern GP(Task) gTaskPool;       // memory of all tasks
-extern TaskContext gMainContext[1] __attribute__((section(".sbss")));     // saved context of the main program
 // Second half of the context switch Task__SwitchContext: loads a context without saving the present one.
 void ResumeContext(TaskContext* to) asm("Task__SwitchContext+168");
 
@@ -92,7 +99,7 @@ void Task__SleepSteps(int steps) {
     Task* task = gCurrentTask;
     task->stepsLeft = steps;
     task->flags = (task->flags & ~kTaskSleepMask) | kTaskSleepsSteps;
-    TaskContext__Switch(gMainContext, &task->context);
+    TaskContext__Switch(&gMainContext, &task->context);
 }
 
 // The running task sleeps for a time in seconds.
@@ -100,7 +107,7 @@ void Task__SleepSeconds(float seconds) {
     Task* task = gCurrentTask;
     task->secondsLeft = seconds;
     task->flags = (task->flags & ~kTaskSleepMask) | kTaskSleepsSeconds;
-    TaskContext__Switch(gMainContext, &task->context);
+    TaskContext__Switch(&gMainContext, &task->context);
 }
 
 // Ends the running task and does not return. Its stack is still in use here, so Task__UpdateAll frees it.
@@ -109,7 +116,7 @@ void Task__Exit() {
     if (task->onExit) task->onExit(task);
     gActiveTasks.Remove(task);
     gEndedTasks.AddHead(task);
-    ResumeContext(gMainContext);
+    ResumeContext(&gMainContext);
 }
 
 static inline int IsSet(int flag) {
@@ -132,14 +139,14 @@ void Task__UpdateAll(int paused, float realTime, float gameTime) {
         if ((int)gCurrentTask->flags < 0) {     // kTaskSleepsSteps
             if (--gCurrentTask->stepsLeft <= 0) {
                 gCurrentTask->stepsLeft = 0;
-                TaskContext__Switch(&gCurrentTask->context, gMainContext);
+                TaskContext__Switch(&gCurrentTask->context, &gMainContext);
             }
         } else {
             if (gCurrentTask->flags & kTaskRealTime) gCurrentTask->secondsLeft -= realTime;
             else gCurrentTask->secondsLeft -= gameTime;
             if (gCurrentTask->secondsLeft <= 0.0f) {
                 gCurrentTask->secondsLeft = 0.0f;
-                TaskContext__Switch(&gCurrentTask->context, gMainContext);
+                TaskContext__Switch(&gCurrentTask->context, &gMainContext);
             }
         }
         gCurrentTask = next;

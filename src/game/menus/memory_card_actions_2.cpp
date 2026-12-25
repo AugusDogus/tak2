@@ -6,6 +6,7 @@
 #include "game/save.h"
 #include "game/world.h"
 #include "game/inline/helpers.h"
+#include "game/tasks.h"
 
 extern "C" {
 

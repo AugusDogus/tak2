@@ -15,6 +15,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `math/clip_rect.h` | `ClipRect`, which cuts segments |
 | `math/plain_calls.h`, `plain_calls_end.h` | make `sinf`, `cosf`, `sqrtf`, `strcpy` ordinary calls: include the first at the start of a file and the second at its end |
 | `game/heap.h`, `array.h`, `ring.h`, `list.h`, `pool.h` | heap blocks, `RuntimeInfo`; `Array`, `RingRef`, `List`, `IntrusiveList`, `SList`, `Task`; `NodePool`, `MarkPool`, `PoolMark`, `PooledObject` |
+| `game/tasks.h` | the running task and the lists of the tasks |
 | `game/string.h`, `flags.h`, `functor.h` | `EzString`, `ToLower`; `Flags`, `Bits`, `Id16`; callbacks and `LazyValue` |
 | `game/script.h`, `events.h`, `variables.h` | script threads and `ts_Actor`; class ids, `EventHandler`; console and tuning variables |
 | `game/entity.h`, `collision.h`, `query.h` | `CStageEntity`; shapes, pairs, contacts, zones, surfaces, `CStageStatic`, `CStageTerrain`; the `CQuery` classes, `CCollisionMgr`, `RayHit` |

@@ -152,14 +152,5 @@ SIZE_CHECK(Task, 0x34);
 OFFSET_CHECK(Task, flags, 0x24);
 OFFSET_CHECK(Task, context, 0x2C);
 
-#ifndef TAK2_HOST
-extern "C" {
-extern List<Task> gActiveTasks;     // the active tasks
-extern List<Task> gFreeTasks;     // the free tasks
-extern List<Task> gEndedTasks;     // the tasks that ended in this update; their stacks are still to be freed
-extern GP(Task) gCurrentTask;       // the running task, 0 outside of tasks
-}
-#endif
-
 // The list of actors, ActorList, is in game/actor.h.
 #endif

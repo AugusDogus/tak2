@@ -6,6 +6,7 @@
 #include "game/events.h"
 #include "game/level.h"
 #include "game/list.h"
+#include "game/tasks.h"
 #include "game/script.h"
 #include "game/simple.h"
 #include "game/world.h"

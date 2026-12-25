@@ -1,3 +1,6 @@
+#include "game/inline/variables.h"
+#include "game/inline/sound_driver.h"
+
 #include "game/engine/debug.cpp"
 #include "game/engine/intrusive_list.cpp"
 #include "game/files/file_stream.cpp"
@@ -11,4 +14,3 @@
 #include "game/engine/task.cpp"
 #include "game/engine/task_kill.cpp"
 #include "game/engine/profiler.cpp"
-#include "game/engine/runtime_lists.cpp"

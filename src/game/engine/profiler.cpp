@@ -19,25 +19,41 @@ enum {
     kSectionColors = 6
 };
 
+S32 gUseRecordedTime = 0;           // recorded input is played back: Timer__GetMilliseconds returns gRecordedTime
+S32 gRecordedTime = 0;              // recorded time in milliseconds
+F32 gSecPerTick = 1.0f / 60.0f;     // real length of a frame in seconds, the average of the last 15, at most 0.1
+U32 gLastTime = 0;                  // result of the last Timer__GetMilliseconds
+
+// Time in ticks. Retail has these variables at multiples of 4 from the start of the unit's .sbss, not of 8.
+typedef long long Ticks __attribute__((aligned(4)));
+
+S32 gNextFrameStart;                // next entry of gFrameStartTimes
+Ticks gTimerLo_A;                   // time of the last Timer__GetMilliseconds call, in ticks
+static Ticks sUnusedTime;           // nothing uses it
+Ticks gTimerStart;                  // start of the timer
+U32 gFirstTimerStart;               // milliseconds at the first start, never read
+U32 gFrameStartTimes[kTimedFrames]; // times of the last frames, in milliseconds
+
+ProfilerSection* gProfilerRecords = 0;
+S32* gProfilerOrder = 0;            // the sections in the order of their registration
+S32 gProfilerCapacity = 0;          // sections allocated
+S32 gProfilerSectionEnd = 0;        // highest registered section + 1
+S32 gProfilerFrame = 0;             // current entry of ProfilerSection::ticks
+S32 gProfilerHistoryPos = 0;        // next entry of ProfilerSection::history
+S32 gProfilerHistoryFull = 0;       // the history has been filled once, never read
+S32 gProfilerLegendChanged = 0;     // sections were added since the legend was printed
+S32 gProfilerSectionCount;          // sections registered
+S32 gProfilerRunning;
+S32 gProfilerDepth;                 // entries of gProfilerStack
+S32 gProfilerStack[16];
+
+// Colours of the bars, RGBA, and their names.
+U32 kProfilerColors[kSectionColors] = { 0xFF00FF80, 0xFF000080, 0x00FF0080, 0x0000FF80, 0xFFFF0080, 0x00FFFF80 };
+const char* kProfilerColorNames[kSectionColors] = { "purple  ", "red     ", "green   ", "blue    ", "yellow  ", "lt. blue" };
+
+S32 gTimerNeverStarted = 1;         // the timer has never been started
+
 extern "C" {
-extern S32 gTimerNeverStarted;            // the timer has never been started
-extern S32 gNextFrameStart;            // next entry of gFrameStartTimes
-extern long long gTimerStart;      // start of the timer, in ticks
-extern U32 gFirstTimerStart;            // milliseconds at the first start, never read
-extern U32 gFrameStartTimes[kTimedFrames];  // times of the last frames, in milliseconds
-
-extern GP(S32) gProfilerOrder;        // the sections in the order of their registration
-extern S32 gProfilerCapacity;            // sections allocated
-extern S32 gProfilerSectionEnd;            // highest registered section + 1
-extern S32 gProfilerFrame;            // current entry of ProfilerSection::ticks
-extern S32 gProfilerHistoryPos;            // next entry of ProfilerSection::history
-extern S32 gProfilerHistoryFull;            // the history has been filled once, never read
-extern S32 gProfilerLegendChanged;            // sections were added since the legend was printed
-extern S32 gProfilerSectionCount;            // sections registered
-
-extern U32 kProfilerColors[kSectionColors];                // colours of the bars, RGBA
-extern GP(const char) kProfilerColorNames[kSectionColors];     // and their names
-
 // Starts the timer at 0.
 void Timer__Init() {
     long long ticks = OSGetTime();
@@ -229,6 +245,13 @@ float Profiler__ComputeSectionTime(int id) {
         if (i != gProfilerFrame) sum += ticks[i];
     }
     return (float)sum * 1000.0f / ((float)OS_TIMER_CLOCK * (float)(kTimedFrames - 1));
+}
+
+// Text with the time of a section. Retail has only the string.
+const char* Profiler__Dropped1(int id) {
+    static char text[0x14];
+    sprintf(text, "%.1f ", Profiler__ComputeSectionTime(id));
+    return text;
 }
 
 // Number of bars to draw.

@@ -3,6 +3,13 @@
 #include "game/files.h"
 #include "game/string.h"
 
+Archive* gArchives = 0;
+S32 gArchiveCount = 0;
+FileStream* gFileStreams = 0;
+S32 gFileStreamCount = 0;
+S32 lbl_804055F0 = 0;                       // only ever cleared, by FileStream__ShutdownPools
+S32 gArchiveSearchOrder = kArchiveOnly;     // ArchiveSearch
+
 extern "C" {
 int FileStream__InitializePools(int archives, int streams, int searchOrder) {
     int archiveBytes = archives * sizeof(Archive);

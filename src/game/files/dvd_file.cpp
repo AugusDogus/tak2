@@ -11,8 +11,6 @@ enum {
 };
 
 extern "C" {
-extern char gGameTitle[];         // name of the game, "App Title" until it is set
-
 typedef void (*DvdCallback)(int result, DvdFileInfo* info);
 int DVDConvertPathToEntrynum(const char* path);
 int DVDClose(void* info);
@@ -20,6 +18,22 @@ int DVDReadAsyncPrio(void* info, void* buffer, int size, int offset, DvdCallback
 int DVDGetCommandBlockStatus(void* info);
 void DCStoreRange(void* start, int size);
 }
+
+S32 gFileError = kFileOk;                   // FileError
+S32 gUseGcnDataDir = 1;                     // prefix names with DATA_GCN or DATA
+static S32 sUnused6 = 0;                    // nothing uses these two
+static S32 sUnused7 = 0;
+
+static char sUnusedBlock[2 * kDvdBlockSize] __attribute__((aligned(32)));      // nothing uses it
+char gDiscReadBlock[2 * kDvdBlockSize] __attribute__((aligned(32)));    // for the end of a disc read
+char gDataRoot[0x100] = "";                 // root directory of File__BuildPath
+char gGameTitle[0x40] = "App Title";        // name of the game
+
+// The directory of the host computer, and the files that were read from there. Nothing uses them any more.
+char gHostRoot[0x1C] = "host0:";
+const char* gHostExtensions[] = { ".env", ".envchk", ".dbv", ".log", 0 };
+
+List<DvdFile> gOpenDiscFiles(0);            // the open disc files
 
 // Ends an operation that the drive did not accept.
 inline void SetReadError(DvdFile* file) {
@@ -227,6 +241,25 @@ int DvdFile__PollStatus(DvdFile* file, S32* outTransferred) {
 
 // Stores the name of the game.
 void App__SetTitle(const char* name) { strcpy(gGameTitle, name); }
+
+// Text about an error of the drive. Retail has only the strings.
+const char* DvdFile__Dropped1(int error) {
+    static char message[0x200];
+    switch (error) {
+    case kFileCoverOpen:
+        return "The Disc Cover is open. If you want to continue the game, please close the Disc Cover.";
+    case kFileNoDisk:
+    case kFileWrongDisk:
+        sprintf(message, "Please insert the %s Game Disc.", gGameTitle);
+        return message;
+    case kFileRetry:
+        return "The Game Disc could not be read. Please read the Nintendo GameCube Instruction Booklet for more information.";
+    case kFileFatal:
+        return "An error has occurred. Turn the power off and refer to the Nintendo GameCube Instruction Booklet for further "
+               "instructions.";
+    }
+    return 0;
+}
 
 // Path of a data file on the disc. Without gUseGcnDataDir the name is used as it is.
 void File__BuildPath(const char* name, char* out, int platformData) {

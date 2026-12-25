@@ -644,10 +644,7 @@ extern GP(DatabaseFile) gLevelDbl[];    // the same word as gDataPath.database
 extern S32 gFileError;              // FileError
 extern S32 gUseGcnDataDir;          // prefix names with DATA_GCN or DATA
 extern char gDataRoot[];         // root directory of File__BuildPath
-extern char gGcnDataPath[];         // last name under DATA_GCN
-extern char gCommonDataPath[];         // last name under DATA
 extern List<DvdFile> gOpenDiscFiles;  // the open disc files
-extern char gDiscReadBlock[];         // aligned block for the end of a disc read
 
 extern GP(Archive) gArchives;
 extern S32 gArchiveCount;            // number of archives

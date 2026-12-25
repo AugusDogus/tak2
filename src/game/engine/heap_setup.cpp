@@ -9,11 +9,28 @@ enum {
     kMaxIndent = 10
 };
 
+S32 lbl_80405634 = 0;                               // always 0
+MemHeap::TakeFunc kHeapTakeFunctions[2] = {
+    MemHeap__TakeFromBack,                          // from the back of a free block
+    MemHeap__TakeFromFront
+};
+MemHeap::FindFunc kHeapFindFunctions[5] = {
+    MemHeap__FindFirstFit,
+    MemHeap__FindBestFit,
+    MemHeap__FindLastFit,
+    MemHeap__FindFirstFitAlt,
+    MemHeap__FindLastFitAlt
+};
+S32 gHeapFindFlags[5] = { 0, 0, 0, 0, 1 };          // one per search function, not used
+MemHeap* gCurMemPool;                               // MemAlloc takes memory from this heap
+MemHeap* gFreeMemPools;                             // unused headers
+MemHeap* gMemPoolList;                              // heaps in use
+MemHeap gHeapHeaders[kHeapCount];                   // the heap headers
+char gHeapMutex[0x18];                              // OSMutex
+char gHexTexts[kHexTextCount][9] = { "00000000", "00000000", "00000000", "00000000" };
+S32 gNextHexText = 0;                               // next of the texts of MemHeap__FormatHex
+
 extern "C" {
-extern MemHeap gHeapHeaders[kHeapCount];            // the heap headers
-extern MemHeap::TakeFunc kHeapTakeFunctions[2];           // MemHeap__TakeFromBack (from the back of a free block), MemHeap__TakeFromFront (from the front)
-extern S32 gNextHexText;                            // next of the texts of MemHeap__FormatHex
-extern char gHexTexts[kHexTextCount][9];
 char* __builtin_saveregs();                         // with this type va_start copies in place, without a call of memcpy
 
 // Prints one line about a block: a text in the given color (an escape sequence), address, size and alignment. indent: 0 to 10.

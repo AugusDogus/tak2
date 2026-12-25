@@ -14,9 +14,6 @@ enum {
 };
 
 extern "C" {
-extern S32 lbl_80405634;            // always 0
-extern MemHeap::TakeFunc kHeapTakeFromFront;      // MemHeap__TakeFromFront
-extern MemHeap::FindFunc kHeapFindFunctions[];    // MemHeap__FindBestFit, MemHeap__FindLastFit, MemHeap__FindFirstFitAlt, MemHeap__FindLastFitAlt
 void* OSGetArenaLo();
 void OSSetArenaLo(void* start);
 }
@@ -94,8 +91,8 @@ MemHeap* MemPool__Create(unsigned base, unsigned size, unsigned flags, const cha
             rest = 0;
         }
     } while (rest);
-    heap->take = kHeapTakeFromFront;
-    heap->find = kHeapFindFunctions[0];
+    heap->take = kHeapTakeFunctions[1];
+    heap->find = kHeapFindFunctions[1];
     if (!gCurMemPool) gCurMemPool = heap;
     MemHeap__SetLowWaterTracking(heap, 0);
     return heap;
@@ -506,9 +503,9 @@ MemBlock* MemHeap__FindLastFit(MemHeap* heap, int wanted, unsigned align) {
 }
 
 // Another first fit and another last fit for the table of search functions. They lack a return statement.
-void MemHeap__FindFirstFitAlt(MemHeap* heap, int size, int align) { MemHeap__FindFirstFit(heap, size, align); }
+MemBlock* MemHeap__FindFirstFitAlt(MemHeap* heap, int size, unsigned align) { MemHeap__FindFirstFit(heap, size, align); }
 
-void MemHeap__FindLastFitAlt(MemHeap* heap, int size, int align) { MemHeap__FindLastFit(heap, size, align); }
+MemBlock* MemHeap__FindLastFitAlt(MemHeap* heap, int size, unsigned align) { MemHeap__FindLastFit(heap, size, align); }
 
 // Cuts an allocation out of the front of a free block. What is left before (because of the alignment) and behind it
 // becomes a free block again if it is large enough. A new heap uses this one,
@@ -584,6 +581,13 @@ void MemHeap__PrintFreeBlocks(MemHeap* heap) {
     }
 }
 
+// Prints a used block and the place of its allocation. Retail has only the strings.
+void MemHeap__Dropped1(MemBlock* block, const char* name, const char* place) {
+    MemHeap__PrintBlock(6, block, "\x1b[34m", "%s (%s)", name, place);
+}
+
+S32 gNewAlign = 8;                  // alignment of the next new, then 8 again
+
 static inline int HasMainHeap() {
     int has = 1;
     if (!gHeapInfo.mainHeap) has = 0;
@@ -635,5 +639,38 @@ void Heap_DeleteArray(void* memory) {
 // Sets the alignment of the next new or new[] only; the default is 8.
 void Heap__SetNextAlign(unsigned align) {
     if (align > 8) gNewAlign = align;
+}
+
+// Bytes to skip after the header until the payload is aligned.
+inline unsigned MemBlock__AlignmentPadding(const MemBlock* block) {
+    unsigned padding = 0;
+    unsigned align = MemBlock__GetAlignment(block);
+    unsigned rest = ((unsigned)block + sizeof(block->hdr)) % align;
+    if (rest) padding = align - rest;
+    return padding;
+}
+
+// Size of the payload.
+inline int MemBlock__GetSize(const MemBlock* block) {
+    return block->Size();
+}
+
+inline int MemBlock__GetSizePlusPadding(const MemBlock* block) {
+    int size = block->Size();
+    unsigned padding = 0;
+    unsigned align = MemBlock__GetAlignment(block);
+    unsigned rest = ((unsigned)block + sizeof(block->hdr)) % align;
+    if (rest) padding = align - rest;
+    return size + padding;
+}
+
+// Alignment - 1.
+inline unsigned MemBlock__GetAlignMask(const MemBlock* block) {
+    return ~(~0u << (block->hdr >> 27));
+}
+
+// Alignment of the payload in bytes.
+inline unsigned MemBlock__GetAlignment(const MemBlock* block) {
+    return 1u << (block->hdr >> 27);
 }
 }

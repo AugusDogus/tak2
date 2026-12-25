@@ -2,10 +2,26 @@
 #include "game/functions.h"
 #include "game/heap.h"
 
+RuntimeInfo gHeapInfo = {
+    40 * 1024 * 1024,               // heapSize
+    200,                            // heapHandles
+    0, 0, 0, 0, 0, 0,
+    1,                              // messageBufferValue
+    1,                              // unk_024
+    1,                              // openFiles
+    8,                              // archives
+    32,                             // tasks
+    50,                             // profilerSections
+    kRuntimeStopped
+};
+
+S16 lbl_80405F26;
+static S32 sUnusedState;            // nothing uses it
+
 extern "C" {
-extern S16 lbl_80405F26;
-extern GP(void) kVirtualHeapBase;       // address of the virtual memory, 0x7E000000
-extern S32 kVirtualHeapSize;            // its size, 12 MB
+extern void* const kVirtualHeapBase;
+extern const S32 kVirtualHeapSize;
+extern const S32 kVirtualHeapCache;
 void* OSGetArenaLo();
 void* OSGetArenaHi();
 void OSSetArenaLo(void* start);
@@ -120,3 +136,8 @@ int MainHeap__GetLowWaterMark(S32* leastFree, S32* mostUsed) {
 
 int MainHeap__GetSize() { return MemHeap__GetSize(gHeapInfo.mainHeap); }
 }
+
+// The virtual memory, which is in the auxiliary RAM.
+void* const kVirtualHeapBase = (void*)0x7E000000;
+const S32 kVirtualHeapSize = 12 * 1024 * 1024;
+const S32 kVirtualHeapCache = 0x180000;     // main memory that holds its pages

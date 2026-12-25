@@ -1,6 +1,7 @@
 // Ending tasks from outside: one task, or all whose id matches a mask.
 #include "game/functions.h"
 #include "game/list.h"
+#include "game/tasks.h"
 
 extern "C" {
 // The running task cannot be killed: it ends with Task__Exit.

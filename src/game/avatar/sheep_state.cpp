@@ -8,6 +8,7 @@
 #include "game/events.h"
 #include "game/floater.h"
 #include "game/list.h"
+#include "game/tasks.h"
 #include "game/script.h"
 #include "math/geom.h"
 #include "game/inline/avatar_helpers.h"
