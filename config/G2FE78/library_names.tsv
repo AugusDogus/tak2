@@ -1017,3 +1017,4 @@ _ctors	lbl_803A9858
 __OSRebootParams	lbl_803D12D0
 __OSRebootParams	lbl_803D12D0
 __OSFpscrEnableBits	lbl_80405480
+__GDCurrentDL	lbl_80406308

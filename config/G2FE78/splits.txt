@@ -13203,66 +13203,20 @@ dolphin/os/OSResetSW.c:
 
 game/fn_801AA348.cpp:
 	.text       start:0x801AA348 end:0x801AA34C
+dolphin/db/db.c:
+	.text       start:0x8019DF74 end:0x8019E060
+	.data       start:0x803A5650 end:0x803A5668
+	.bss        start:0x803D1D90 end:0x803D2D90
+	.sdata      start:0x80405498 end:0x804054A0
+	.sbss       start:0x80405D10 end:0x80405D18
 
-game/fn_801AA34C.cpp:
-	.text       start:0x801AA34C end:0x801AA350
+dolphin/amcstubs/AmcExi2Stubs.c:
+	.text       start:0x801AA348 end:0x801AA370
 
-game/fn_801AA350.cpp:
-	.text       start:0x801AA350 end:0x801AA358
-
-game/fn_801AA358.cpp:
-	.text       start:0x801AA358 end:0x801AA360
-
-game/fn_801AA360.cpp:
-	.text       start:0x801AA360 end:0x801AA368
-
-game/fn_801AA368.cpp:
-	.text       start:0x801AA368 end:0x801AA36C
-
-game/fn_801AA36C.cpp:
-	.text       start:0x801AA36C end:0x801AA370
-
-game/fn_801AA370.cpp:
-	.text       start:0x801AA370 end:0x801AA374
-
-game/fn_801AA374.cpp:
-	.text       start:0x801AA374 end:0x801AA378
-
-game/fn_801AA378.cpp:
-	.text       start:0x801AA378 end:0x801AA5D8
-
-game/fn_801AA5D8.cpp:
-	.text       start:0x801AA5D8 end:0x801AA664
-
-game/fn_801AA664.cpp:
-	.text       start:0x801AA664 end:0x801AA700
-
-game/fn_801AA700.cpp:
-	.text       start:0x801AA700 end:0x801AA754
-
-game/fn_801AA754.cpp:
-	.text       start:0x801AA754 end:0x801AA7CC
-
-game/fn_801AA7CC.cpp:
-	.text       start:0x801AA7CC end:0x801AA80C
-
-game/fn_801AA80C.cpp:
-	.text       start:0x801AA80C end:0x801AA848
-
-game/fn_801AA848.cpp:
-	.text       start:0x801AA848 end:0x801AA8F4
-
-game/fn_801AA8F4.cpp:
-	.text       start:0x801AA8F4 end:0x801AA9D0
-
-game/fn_801AA9D0.cpp:
-	.text       start:0x801AA9D0 end:0x801AAAAC
-
-game/fn_801AAAAC.cpp:
-	.text       start:0x801AAAAC end:0x801AAB58
-
-game/fn_801AAB58.cpp:
-	.text       start:0x801AAB58 end:0x801AADF0
+dolphin/OdemuExi2/DebuggerDriver.c:
+	.text       start:0x801AA370 end:0x801AADF0
+	.sdata      start:0x804055A8 end:0x804055B0
+	.sbss       start:0x80405F00 end:0x80405F18
 
 game/fn_801AADF0.cpp:
 	.text       start:0x801AADF0 end:0x801AAE60
@@ -28707,3 +28661,34 @@ dolphin/os/OSAlloc.c:
 	.data       start:0x803BE5F0 end:0x803BE988
 	.sdata      start:0x80405B38 end:0x80405B40
 	.sbss       start:0x80406370 end:0x80406380
+dolphin/mtx/mtx.c:
+	.text       start:0x8030DFF8 end:0x8030E18C
+	.sdata      start:0x80405A28 end:0x80405A30
+	.sdata2     start:0x804071A8 end:0x804071E8
+
+dolphin/mtx/mtx44.c:
+	.text       start:0x8030E18C end:0x8030E2F4
+	.data       start:0x803AA380 end:0x803AA390
+	.sdata2     start:0x804071E8 end:0x80407228
+
+dolphin/gd/GDBase.c:
+	.text       start:0x80324848 end:0x803249BC
+	.sbss       start:0x80406308 end:0x80406310
+
+dolphin/gd/GDGeometry.c:
+	.text       start:0x803249BC end:0x80325FCC
+	.data       start:0x803AFF88 end:0x803B0088
+	.sdata      start:0x80405AD8 end:0x80405AE0
+
+dolphin/gd/GDTev.c:
+	.text       start:0x80325FCC end:0x803267BC
+	.data       start:0x803B0088 end:0x803B0098
+
+dolphin/gd/GDTexture.c:
+	.text       start:0x803267BC end:0x803275DC
+	.data       start:0x803B0098 end:0x803B00A0
+	.sdata      start:0x80405AE0 end:0x80405B18
+	.sdata2     start:0x804074C8 end:0x804074D0
+
+dolphin/gd/GDTransform.c:
+	.text       start:0x803275DC end:0x803279A8

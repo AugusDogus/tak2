@@ -50,6 +50,8 @@ FORCEACTIVE
     fn_8031EF04
     fn_8031F36C
     fn_8031FAD0
+    /* GDGeometry.c: GDSetVtxAttrFmtv, unused, but in retail */
+    fn_80324FB8
 }
 
 FORCEFILES
@@ -270,4 +272,5 @@ FORCEFILES
     auto_08_80407368_sdata2.o
     /* Alignment between .init and .text */
     auto_00_8000348C_init.o
+    auto_08_804074D0_sdata2.o
 }
