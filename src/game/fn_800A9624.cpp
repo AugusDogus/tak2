@@ -1,31 +1,52 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
+struct Rider { S32 obj; F32 mass; };
+struct Riders { Rider r[3]; };
+struct Sprung {                          // spring-mounted platform
+    char p0[0x34];
+    Vec3f pos;
+    Mtx33 rot;
+    Vec3f vel, spin;
+    char p7c[0x134 - 0x7c];
+    S32 flags;
+    char p138[0x27c - 0x138];
+    Vec3f center, centerOff;
+    char p294[0x418 - 0x294];
+    Vec3f axis, anchor;
+    Mtx33 frame;
+    S32 empty;
+    F32 mass, f45c;
+    F32 ext, extVel, extAcc;             // spring extension along the axis
+    Vec3f worldAnchor;
+    Mtx33 worldFrame;
+    Vec3f worldVel;
+    char p4a8[0x4c0 - 0x4a8];
+    Riders was, riders;
+};
 extern "C" {
 extern char lbl_803D5340[];              // message hub
 void fn_801CA6EC(void*, int, int, void*, void*);   // post a message (the third word is a value here)
 }
-// Reports the rope link's (s) swing value (+0x470 -> *value) and the world height of its tip (*height): the tip
-// is the anchor offset (+0x424) plus the axis (+0x418) times the length (+0x460), crossed with the local axis
-// +0x70, pushed along the axis by +0x468 and transformed by the link's matrix (+0x40, position +0x64). The
-// height (truncated) is also posted as message 0x2013a from the link's brain (+0x194).
-extern "C" void fn_800A9624(char* s, F32* value, F32* height)
-{
-    *value = F(F32, s, 0x470);
-    F32* a = (F32*)(s + 0x418);
-    F32* b = (F32*)(s + 0x424);
-    F32* n = (F32*)(s + 0x70);
-    F32* m = (F32*)(s + 0x40);
-    float len = F(F32, s, 0x460);
-    float px = b[0] + a[0] * len, py = b[1] + a[1] * len, pz = b[2] + a[2] * len;
-    float cx = n[1] * pz - py * n[2];
-    float cy = px * n[2] - n[0] * pz;
-    float cz = n[0] * py - px * n[1];
-    float k = F(F32, s, 0x468);
-    float qx = cx + a[0] * k, qy = cy + a[1] * k, qz = cz + a[2] * k;
-    float wy = qz * m[7] + (qx * m[1] + qy * m[4]) + F(F32, s, 0x68);
-    *height = wy;
-    fn_801CA6EC(lbl_803D5340, 0x2013a, (int)wy, s, s + 0x194);
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b) {
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
 }
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) {
+    Vec3f r;
+    SetCross(r, a, b);
+    return r;
+}
+// Reports the height of the sprung platform's attachment point (*height) and its vertical speed (*speed) with the
+// spring's rate +0x468; the speed (truncated) is also posted as message 0x2013a.
+extern "C" void fn_800A9624(Sprung* s, F32* height, F32* speed)
+{
+    *height = s->worldAnchor.y;
+    Vec3f p = s->anchor + s->axis * s->ext;
+    float y = Y((Cross(s->spin, p) + s->axis * s->extAcc) * s->rot + s->vel);
+    *speed = y;
+    fn_801CA6EC(lbl_803D5340, 0x2013a, (int)y, s, (char*)s + 0x194);
+}
+// ppcdiff-run: --sane
+// ppcdiff-run: --sane PPC_FEWVALS=3

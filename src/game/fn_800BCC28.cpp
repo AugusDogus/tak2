@@ -1,78 +1,4 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-void fn_800B5820(char*, Vec3f*);         // in a2=3   (face a point)
-void fn_800B65C8(char*, int);            // set state
-void fn_800B6808(char*, int);            // set action
-float fn_8018CF54(float);                // sqrt
-void fn_80205B5C(char*, float, float, float);
-void fn_8023B8C8(char*, int, int, int, int);   // play animation
-}
-static inline unsigned Exp(float f) { return (*(unsigned*)&f >> 23) & 0xff; }
-static inline bool Tiny(float a, float b)
-{
-    unsigned e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Enemy "return to post" state: walks (animation 0x100) at speed 3 toward its post (o+0x978) until within o+0x850
-// (squared), then action 5 -> state 3. While it carries something (o+0x870) it keeps facing the target point
-// (o+0x90c, +0.5) and falls back to state 1 when the target is more than 1.25 times o+0x838 away.
-extern "C" void fn_800BCC28(char* o)
-{
-    if (F(S32, o, 0x960) != 0)
-        return;
-    switch (F(S32, o, 0x934)) {
-    case 0:
-        fn_8023B8C8(o, 0x100, 0, 0, 0);
-        fn_800B6808(o, 1);
-        break;
-    case 1: {
-        if (F(S32, o, 0x870) != 0) {
-            PORT_TEMP(Vec3f, at)(F(F32, o, 0x90c), F(F32, o, 0x910) + 0.5f, F(F32, o, 0x914));
-            fn_800B5820(o, &at);
-            float dist = F(F32, o, 0x918), reach = F(F32, o, 0x838);
-            if (FcNan(dist) || FcNan(reach) || (double)dist > (double)reach * 1.25) {
-                fn_800B65C8(o, 1);
-                break;
-            }
-        }
-        float dy = F(F32, o, 0x97c) - F(F32, o, 0x38), dz = F(F32, o, 0x980) - F(F32, o, 0x3c), dx = F(F32, o, 0x978) - F(F32, o, 0x34);
-        if (!OLe(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz), F(F32, o, 0x850))) {
-            float len = fn_8018CF54(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz));
-            if (!Tiny(len, 1.0f)) {
-                float inv = 1.0f / len;
-                dx = Mulf(dx, inv);
-                dz = Mulf(dz, inv);
-                dy = Mulf(dy, inv);
-            }
-            F(F32, o, 0x64) = dx * 3.0f;
-            F(F32, o, 0x6c) = dz * 3.0f;
-            F(F32, o, 0x68) = dy * 3.0f;
-            fn_80205B5C(o, F(F32, o, 0x984), 1.0f, 0.0f);
-        } else {
-            fn_800B6808(o, 5);
-            F(F32, o, 0x64) = 0.0f;
-            F(F32, o, 0x6c) = 0.0f;
-            F(F32, o, 0x68) = 0.0f;
-        }
-        break;
-    }
-    case 5:
-        fn_800B65C8(o, 3);
-        break;
-    default:
-        break;
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x870=0,a1+0x918=0x41200000,a1+0x838=0x40800000,a1+0x850=0x43c80000,a1+0x984=0x402fc754,a1+0x34=0x409a957f,a1+0x978=0x40e047d4,a1+0x38=0x4099d553,a1+0x97c=0x40e6c61e,a1+0x3c=0xc0247e07,a1+0x980=0xbe07af1a,a1+0x90c=0x3f5671cc,a1+0x910=0xc08368f8,a1+0x914=0xbfddd166
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x870=1,a1+0x918=0x41200000,a1+0x838=0x40800000,a1+0x850=0x3e800000,a1+0x984=0xbfa10142,a1+0x34=0xc05d4974,a1+0x978=0xbfa55c76,a1+0x38=0x3f85f699,a1+0x97c=0x4072127a,a1+0x3c=0x406d069e,a1+0x980=0x409e1202,a1+0x90c=0xbf8af5d5,a1+0x910=0x40383374,a1+0x914=0xc0900465
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x870=0,a1+0x918=0x40000000,a1+0x838=0x41a00000,a1+0x850=0x3e800000,a1+0x984=0x3fc5f590,a1+0x34=0x40026693,a1+0x978=0x408f8580,a1+0x38=0xbabb7e7f,a1+0x97c=0x402b2a33,a1+0x3c=0xc086e658,a1+0x980=0xbff53191,a1+0x90c=0xbfb12227,a1+0x910=0xbf0483bf,a1+0x914=0x4006107b
@@ -105,3 +31,88 @@ extern "C" void fn_800BCC28(char* o)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x870=0,a1+0x918=0x40000000,a1+0x838=0x41a00000,a1+0x850=0x3e800000,a1+0x984=0x3fe94c1c,a1+0x34=0x3e7a12c9,a1+0x978=0x4012a4ae,a1+0x38=0xc06021ab,a1+0x97c=0xbfc93f96,a1+0x3c=0xc08c201c,a1+0x980=0xc0372551,a1+0x90c=0x40212aa8,a1+0x910=0x407ea271,a1+0x914=0xc075f9e9
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x870=0,a1+0x918=0x40000000,a1+0x838=0x40800000,a1+0x850=0x3e800000,a1+0x984=0x3fd8668c,a1+0x34=0xc091df0b,a1+0x978=0xc0475c99,a1+0x38=0xc097c152,a1+0x97c=0xc067a292,a1+0x3c=0xbfbddedf,a1+0x980=0xbe0721fd,a1+0x90c=0x4039229e,a1+0x910=0x40837566,a1+0x914=0xc04a21a0
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=1,a1+0x934=1,a1+0x870=1,a1+0x918=0x40000000,a1+0x838=0x41a00000,a1+0x850=0x43c80000,a1+0x984=0xbe181767,a1+0x34=0xbf9ef480,a1+0x978=0x3f1e65cf,a1+0x38=0xbf46b7a0,a1+0x97c=0x3f07f7ff,a1+0x3c=0x408c95dc,a1+0x980=0x40d2045a,a1+0x90c=0xbf3bc154,a1+0x910=0x4007f244,a1+0x914=0x406c8746
+#include "math/vec.h"
+struct AnimState { char p0[0xa]; S16 id; };
+struct AnimCtl { char p0[0xf0]; GP(AnimState) st; };
+struct Mount { char p0[0x1b8]; S32 f1b8; };
+struct Npc {
+    char p0[0x28]; S32 f28;
+    char p2c[8]; Vec3f pos;
+    Mtx33 rot; Vec3f vel;
+    char p70[0x10]; GP(AnimCtl) model;
+    char p84[0x210 - 0x84]; S32 f210; char p214[0x24c - 0x214]; S32 f24c; S32 f250; char p254[0x2a4 - 0x254]; F32 yaw;
+    char p2a8[0x32c - 0x2a8]; S32 f32c; char p330[0x374 - 0x330]; S32 f374; S32 f378;
+    char p37c[0x534 - 0x37c]; F32 f534;
+    char p538[0x77c - 0x538]; S32 damage; char p780[0x7e4 - 0x780]; S32 f7e4;
+    char p7e8[0x824 - 0x7e8]; S32 stance; char p828[0x10]; F32 range;
+    char p83c[4]; F32 nearRange;
+    char p844[4]; F32 f848; char p84c[4]; F32 reach;
+    char p854[0x868 - 0x854]; S32 f868; S32 f86c; S32 f870;
+    char p874[0xc]; S32 armed;
+    char p884[4]; F32 stopDist;
+    char p88c[8]; S32 helpers; S32 carry; GP(Npc) helper[5];
+    char p8b0[0x8dc - 0x8b0]; GP(void) effect;
+    char p8e0[8]; S32 sound; S32 sound2;
+    char p8f0[0x908 - 0x8f0]; GP(Npc) target; Vec3f targetPos; F32 dist;
+    F32 targetYaw; F32 turn2; char p924[4]; S32 state;
+    char p92c[8]; S32 phase;
+    char p938[0xc]; S32 drop; F32 volume; GP(Npc) recruit;
+    char p950[0x10]; S32 busy; F32 busyStart;
+    F32 timeout; char p96c[0xc]; Vec3f aim; F32 aimYaw; F32 turn; F32 aimDistSq;
+    char p990[0xa20 - 0x990]; S32 fa20;
+    S32 fa24; S32 fa28; F32 fa2c; F32 fa30; F32 fa34;
+    char pa38[0xa7c - 0xa38]; GP(void) group;
+    char pa80[4]; Vec3f home; Vec3f startPos;
+    char pa9c[0x10]; GP(Vec3f) way[5]; S32 wayIndex;
+    char pac4[0x5bf8 - 0xac4]; GP(Mount) mount; char p5bfc[0x6364 - 0x5bfc]; S32 f6364;
+    const Vec3f& Pos() const { return pos; }
+    void SetVel(const Vec3f& v) { vel = v; }
+};
+extern "C" {
+int fn_800B5820(Npc*, Vec3f*);         // in a2=3
+int fn_800B65C8(Npc*, int);            // set state
+void fn_800B6808(Npc*, int);           // set action
+void fn_80205B5C(Npc*, float, float, float);
+int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
+}
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+// Enemy "return to post" state: walks (animation 0x100) at speed 3 toward its post (o+0x978) until within o+0x850
+// (squared), then action 5 -> state 3. While it carries something (o+0x870) it keeps facing the target point
+// (o+0x90c, +0.5) and falls back to state 1 when the target is more than 1.25 times o+0x838 away.
+extern "C" void fn_800BCC28(Npc* s)
+{
+    if (s->busy != 0) return;
+    Vec3f d;
+    switch (s->phase) {
+    case 0:
+        fn_8023B8C8(s, 0x100, 0, 0, 0);
+        fn_800B6808(s, 1);
+        break;
+    case 1:
+        if (s->f870 != 0) {
+            Vec3f t = s->targetPos;
+            t.y = Y(s->targetPos) + 0.5f;
+            PORT_TEMP(Vec3f, p)(t);
+            fn_800B5820(s, &p);
+            if (!(s->dist <= s->range * 1.25)) {
+                fn_800B65C8(s, 1);
+                return;
+            }
+        }
+        if (!(LenSq(s->aim - s->Pos()) <= s->reach)) {
+            d = s->aim - s->pos;
+            d.Normalize();
+            s->SetVel(d * 3.0f);
+            fn_80205B5C(s, s->aimYaw, 1.0f, 0.0f);
+        } else {
+            fn_800B6808(s, 5);
+            d.Set(0.0f, 0.0f, 0.0f);
+            s->vel = d;
+        }
+        break;
+    case 5:
+        fn_800B65C8(s, 3);
+        break;
+    }
+}

@@ -1,3 +1,4 @@
+#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=0x92003000 PPC_RET=fn_802C1648=1 PPC_AFTER=fn_801B74A0:a2+0=0;fn_801B74A0:a2+4=0;fn_801B74A0:a2+8=0;fn_802C1648:a3+0=0x3e4ccccd;fn_802C1648:a3+4=0x3f000000;fn_802C1648:a3+8=0x3f800000;fn_8021D378#9:a2+0x14=0x92800000;fn_8021D378#1:a4+0x88=0x92820000;fn_8021D378#1:a4+0x84=0x3f000000;fn_8021D378#1:a4+0x88>+0x14=1;fn_8021D378#1:a4+0x88>+0x34>+0+0x23=50331648;fn_8021D378#1:a2+0x14>+0x18>+0=48;fn_8021D378#1:a4+0x88>+0x1c>+0x58=305397760;fn_8021D378#1:a4+0x88>+0x1c>+0x5a=83886080;fn_8021D378#2:a2+0x14=0;fn_8021D378#3:a2+0x14=0x92800000;fn_8021D378#3:a4+0x88=0x92820000;fn_8021D378#3:a4+0x84=0x3f000000;fn_8021D378#3:a4+0x88>+0x14=1;fn_8021D378#3:a4+0x88>+0x34>+0+0x23=50331648;fn_8021D378#3:a2+0x14>+0x18>+0=48;fn_8021D378#3:a4+0x88>+0x1c>+0x58=305397760;fn_8021D378#3:a4+0x88>+0x1c>+0x5a=83886080 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x30,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850020=1,0x9285001f=0x00,0x92850000=0x92860000,0x92850004=0x92860100,0x92880018=0x92830000,0x9288001c=0x92820000,0x92880028=0,0x92890028=0x92891000,0x92891028=0,0x9289001c=0x92899000,0x92891000=0,0x80406fd8=0xff,0x80406fc4=0x11,0x80406fcc=51,0x80406fc0=341,0x803c5c6c=0x10,0x803c5c70=0xff,0x803c5cfc=0x20,0x803c5d00=0xff,0x92830098=0x928a0000,0x928a0000=0x928b0000,0x803d5278=0x3f800000,0x92000010=2449539072,0x92000038=2,0x9200005c=0,0x92000060=1,0x9201015c=2449543168,0x92000054=0x00000000,0x92000058=0xbdcccccd,0x92000064=0x00000000,0x92000068=0x00000000,0x92010034=0x00000000,0x92010038=0x3f800000,0x9201003c=0x00000000,0x92010064=0x3f800000,0x92010068=0x3f800000,0x9201006c=0x3f800000,0x9201036c=0xc7c35000,0x92011000=0x3f000000,0x92011004=0x3f800000,0x92011008=0x3f000000,0x92010038=0xc0400000,0x92010034=0x3dcccccd,0x9201003c=0x3dcccccd,0x92000064=0,0x92010068=0,0x92000068=0
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=0x92003000 PPC_RET=fn_802C1648=1 PPC_AFTER=fn_801B74A0:a2+0=0;fn_801B74A0:a2+4=0;fn_801B74A0:a2+8=0;fn_802C1648:a3+0=0x3e4ccccd;fn_802C1648:a3+4=0x3f000000;fn_802C1648:a3+8=0x3f800000;fn_8021D378#9:a2+0x14=0x92800000;fn_8021D378#1:a4+0x88=0x92820000;fn_8021D378#1:a4+0x84=0x3f000000;fn_8021D378#1:a4+0x88>+0x14=1;fn_8021D378#1:a4+0x88>+0x34>+0+0x23=50331648;fn_8021D378#1:a2+0x14>+0x18>+0=32;fn_8021D378#1:a4+0x88>+0x1c>+0x58=0;fn_8021D378#1:a4+0x88>+0x1c>+0x5a=100663296;fn_8021D378#9:a2+0x14=0x92800000;fn_8021D378#2:a4+0x88=0x92820000;fn_8021D378#2:a4+0x84=0x3f000000;fn_8021D378#2:a4+0x88>+0x14=4;fn_8021D378#2:a4+0x88>+0x34>+0+0x23=0;fn_8021D378#2:a2+0x14>+0x18>+0=32;fn_8021D378#2:a4+0x88>+0x1c>+0x58=305397760;fn_8021D378#2:a4+0x88>+0x1c>+0x5a=100663296;fn_8021D378#3:a2+0x14=0 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850020=1,0x9285001f=0x00,0x92850000=0x92860000,0x92850004=0x92860100,0x92880018=0x92830000,0x9288001c=0x92820000,0x92880028=0,0x92890028=0x92891000,0x92891028=0,0x9289001c=0x92899000,0x92891000=0,0x80406fd8=0xff,0x80406fc4=0x11,0x80406fcc=68,0x80406fc0=290,0x803c5c6c=0x10,0x803c5c70=0xff,0x803c5cfc=0x20,0x803c5d00=0xff,0x92830098=0,0x928a0000=0x928b0000,0x803d5278=0x3c83126f,0x92000010=2449539072,0x92000038=2,0x9200005c=0,0x92000060=1,0x9201015c=2449543168,0x92000054=0x00000000,0x92000058=0xbdcccccd,0x92000064=0x40400000,0x92000068=0x00000000,0x92010034=0x3f800000,0x92010038=0x3f800000,0x9201003c=0x00000000,0x92010064=0x00000000,0x92010068=0x3f800000,0x9201006c=0x3f800000,0x9201036c=0x40800000,0x92011000=0x00000000,0x92011004=0x3f000000,0x92011008=0x00000000,0x92010038=0xc0400000,0x92010034=0x3dcccccd,0x9201003c=0x3dcccccd,0x92000064=0,0x92010068=0,0x92000068=0
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=0x92003000 PPC_RET=fn_802C1648=1 PPC_AFTER=fn_801B74A0:a2+0=0;fn_801B74A0:a2+4=0;fn_801B74A0:a2+8=0;fn_802C1648:a3+0=0x3e4ccccd;fn_802C1648:a3+4=0x3f000000;fn_802C1648:a3+8=0x3f800000;fn_8021D378#1:a2+0x14=0;fn_8021D378#9:a2+0x14=0x92800000;fn_8021D378#2:a4+0x88=0x92820000;fn_8021D378#2:a4+0x84=0x3f000000;fn_8021D378#2:a4+0x88>+0x14=1;fn_8021D378#2:a4+0x88>+0x34>+0+0x23=50331648;fn_8021D378#2:a2+0x14>+0x18>+0=48;fn_8021D378#2:a4+0x88>+0x1c>+0x58=305397760;fn_8021D378#2:a4+0x88>+0x1c>+0x5a=83886080;fn_8021D378#3:a2+0x14=0x92800000;fn_8021D378#3:a4+0x88=0x92820000;fn_8021D378#3:a4+0x84=0x3f000000;fn_8021D378#3:a4+0x88>+0x14=0;fn_8021D378#3:a4+0x88>+0x34>+0+0x23=0;fn_8021D378#3:a2+0x14>+0x18>+0=16;fn_8021D378#3:a4+0x88>+0x1c>+0x58=0;fn_8021D378#3:a4+0x88>+0x1c>+0x5a=100663296 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850020=1,0x9285001f=0x00,0x92850000=0x92860000,0x92850004=0x92860100,0x92880018=0x92830000,0x9288001c=0x92820000,0x92880028=0,0x92890028=0x92891000,0x92891028=0,0x9289001c=0x92899000,0x92891000=0,0x80406fd8=0xff,0x80406fc4=0x11,0x80406fcc=68,0x80406fc0=341,0x803c5c6c=0x10,0x803c5c70=0xff,0x803c5cfc=0x20,0x803c5d00=0xff,0x92830098=0x928a0000,0x928a0000=0x928b0000,0x803d5278=0x3c83126f,0x92000010=2449539072,0x92000038=2,0x9200005c=1,0x92000060=0,0x9201015c=2449543168,0x92000054=0x00000000,0x92000058=0x3dcccccd,0x92000064=0x3f000000,0x92000068=0x3f800000,0x92010034=0x00000000,0x92010038=0x3f800000,0x9201003c=0x3f800000,0x92010064=0x3f800000,0x92010068=0x40000000,0x9201006c=0xbf800000,0x9201036c=0xc7c35000,0x92011000=0x3f800000,0x92011004=0x3f800000,0x92011008=0x3f800000,0x92010038=0xc0400000,0x92010034=0x3dcccccd,0x9201003c=0x3dcccccd,0x92000064=0,0x92010068=0,0x92000068=0
@@ -113,269 +114,609 @@
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=0x92003000 PPC_RET=fn_802C1648=1 PPC_AFTER=fn_8021D378#1:a2+0x14=0;fn_8021D378#2:a2+0x14=0x92800000;fn_8021D378#2:a4+0x88=0x92820000;fn_8021D378#2:a4+0x84=0x3f000000;fn_8021D378#2:a4+0x88>+0x14=0;fn_8021D378#2:a4+0x88>+0x34>+0+0x23=50331648;fn_8021D378#2:a2+0x14>+0x18>+0=32;fn_8021D378#2:a4+0x88>+0x1c>+0x58=0;fn_8021D378#2:a4+0x88>+0x1c>+0x5a=100663296;fn_8021D378#3:a2+0x14=0 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0x92880000,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92890000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850020=1,0x9285001f=0x00,0x92850000=0x92860000,0x92850004=0x92860100,0x92880018=0x92830000,0x9288001c=0x92820000,0x92880028=0,0x92890028=0x92891000,0x92891028=0,0x9289001c=0x92899000,0x92891000=0,0x80406fd8=0xff,0x80406fc4=0x11,0x80406fcc=68,0x80406fc0=290,0x803c5c6c=0x10,0x803c5c70=0xff,0x803c5cfc=0x20,0x803c5d00=0xff,0x92830098=0,0x928a0000=0x928b0000,0x803d5278=0x3f000000,0x92000010=2449539072,0x92000038=2,0x9200005c=0,0x92000060=0,0x9201015c=2449543168,0x92000054=0x00000000,0x92000058=0x00000000,0x92000064=0x00000000,0x92000068=0xbf800000,0x92010034=0x3f800000,0x92010038=0x00000000,0x9201003c=0x00000000,0x92010064=0x3f800000,0x92010068=0x40000000,0x9201006c=0x00000000,0x9201036c=0xc0000000,0x92011000=0x3f800000,0x92011004=0x3f800000,0x92011008=0x3f000000
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=0x92003000 PPC_RET=fn_802C1648=1 PPC_AFTER=fn_8021D378#1:a2+0x14=0x92800000;fn_8021D378#1:a4+0x88=0x92820000;fn_8021D378#1:a4+0x84=0x3f000000;fn_8021D378#1:a4+0x88>+0x14=0;fn_8021D378#1:a4+0x88>+0x34>+0+0x23=0;fn_8021D378#1:a2+0x14>+0x18>+0=32;fn_8021D378#1:a4+0x88>+0x1c>+0x58=0;fn_8021D378#1:a4+0x88>+0x1c>+0x5a=83886080;fn_8021D378#2:a2+0x14=0x92800000;fn_8021D378#2:a4+0x88=0x92820000;fn_8021D378#2:a4+0x84=0x3f000000;fn_8021D378#2:a4+0x88>+0x14=1;fn_8021D378#2:a4+0x88>+0x34>+0+0x23=50331648;fn_8021D378#2:a2+0x14>+0x18>+0=16;fn_8021D378#2:a4+0x88>+0x1c>+0x58=0;fn_8021D378#2:a4+0x88>+0x1c>+0x5a=100663296;fn_8021D378#3:a2+0x14=0x92800000;fn_8021D378#3:a4+0x88=0x92820000;fn_8021D378#3:a4+0x84=0x3f000000;fn_8021D378#3:a4+0x88>+0x14=4;fn_8021D378#3:a4+0x88>+0x34>+0+0x23=50331648;fn_8021D378#3:a2+0x14>+0x18>+0=48;fn_8021D378#3:a4+0x88>+0x1c>+0x58=305397760;fn_8021D378#3:a4+0x88>+0x1c>+0x5a=100663296 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0x92880000,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92890000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850020=1,0x9285001f=0x00,0x92850000=0x92860000,0x92850004=0x92860100,0x92880018=0x92830000,0x9288001c=0x92820000,0x92880028=0,0x92890028=0x92891000,0x92891028=0,0x9289001c=0x92899000,0x92891000=0,0x80406fd8=0xff,0x80406fc4=0x11,0x80406fcc=68,0x80406fc0=290,0x803c5c6c=0x10,0x803c5c70=0xff,0x803c5cfc=0x20,0x803c5d00=0xff,0x92830098=0x928a0000,0x928a0000=0x928b0000,0x803d5278=0x3f800000,0x92000010=2449539072,0x92000038=2,0x9200005c=0,0x92000060=1,0x9201015c=2449543168,0x92000054=0xc0400000,0x92000058=0x00000000,0x92000064=0x40400000,0x92000068=0x3f800000,0x92010034=0x3f800000,0x92010038=0x00000000,0x9201003c=0x3f800000,0x92010064=0x00000000,0x92010068=0x00000000,0x9201006c=0xbf800000,0x9201036c=0x47c35000,0x92011000=0x3f000000,0x92011004=0x00000000,0x92011008=0x3f800000
 // ppcdiff-plain: off random inputs alias the collision pool with its own nodes; the steered runs build a valid pool and hit chain
-#include "port/types.h"
+// The one-line predicates (IsNull, IsHeap, IsTop, Fits ...) are part of the match: they fix the number of
+// instructions before gcse, and with it the hash order that numbers the spill slots.
 #include "math/vec.h"
-#include "game/rayquery.h"
-#include "game/segquery.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/qexclude.h"
-#include "game/fcmp.h"
-#include "game/rayhit.h"
-#define SQ(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern F32 lbl_8035F350[], lbl_8035F354[], lbl_8035F358[], lbl_8035F35C[], lbl_8035F360[], lbl_8035F364[], lbl_8035F368[], lbl_8035F36C[];
-extern F32 lbl_8035F370[], lbl_8035F374[], lbl_8035F378[], lbl_8035F37C[], lbl_8035F380[], lbl_8035F394[];
-extern float lbl_803D5278, lbl_804050FC, lbl_80405100, lbl_80405104, lbl_80405108, lbl_8040510C, lbl_80406F68, lbl_80406F6C, lbl_80406F88, lbl_80406F8C;
-extern int lbl_8040514C;
-extern unsigned lbl_80406FB4;
-void fn_801B74A0(float* in, float* out, float ang, float scale);   // in a1=3 out a2=3
-float fn_8018CF54(float);
-void fn_8002E9AC(char* q, int flags);
-void fn_801816FC(char* q, int flags);
-void fn_8021428C(float* a, float* b, float* c, char* p2);   // in a1=3 a2=3 a3=3 out a1=3
-int fn_802C1648(char* node, float* c, float* out);   // out a3=3
-extern int lbl_803C5CCC[];
-extern char lbl_80373580[];
-extern char* lbl_80405754;
+#ifdef TAK2_HOST
+typedef __SIZE_TYPE__ SizeT;
+#else
+typedef unsigned SizeT;
+#endif
+struct Pool;
+struct Mark;
+struct Chunk {
+    GP(Pool) pool;
+    S32 prev, self, end;
+    int IsFirst() const { return prev == -1; }
+    Chunk(Pool* p) { pool = p; }
+    virtual ~Chunk();
+};
+struct Pool {
+    GP(char) base;
+    S32 f4;
+    S32 size;
+    S32 top;
+    S32 last;
+    S32 limit;
+    char pad[0x30 - 0x18];
+    GP(Mark) marks;
+    int Fits(unsigned n) const { return (unsigned)(top + n) < (unsigned)limit; }
+    int IsEmpty() const { return last == -1; }
+    void* Alloc(unsigned n)
+    {
+        if (!Fits(n)) return 0;
+        Chunk* p = (Chunk*)(base + top);
+        p->prev = last;
+        last = top;
+        top = last + n;
+        p->self = top;
+        p->end = top;
+        return p;
+    }
+    int IsTop(const Chunk* n) const { return n->end == top; }
+    void Free(Chunk* n)
+    {
+        if (IsTop(n)) {
+            last = n->prev;
+            if (IsEmpty()) {
+                top = 0;
+            } else {
+                Chunk* p = (Chunk*)(base + last);
+                top = p->end;
+                p->self = top;
+            }
+        } else {
+            ((Chunk*)(base + n->self))->prev = n->prev;
+            if (!n->IsFirst()) ((Chunk*)(base + n->prev))->self = n->self;
+        }
+    }
+    void Rewind();
+};
+struct Mark {
+    GP(Chunk) node;
+    GP(Mark) prev;
+    GP(Mark) next;
+    S32 top;
+    S32 last;
+    void Clear()
+    {
+        node = 0;
+        prev = 0;
+        next = 0;
+        top = 0;
+        last = -1;
+    }
+    Mark() { Clear(); }
+};
+inline void Pool::Rewind()
+{
+    top = marks->top;
+    last = marks->last;
+    limit = size;
 }
-extern "C" void fn_8021D378(void*, void*, void*, void*);   // in a4=38 ign a4=31 a4=32 a4=33 a4=34 a4=36 a4=37
-#define BAR(p) __asm__ __volatile__("" : : "r"(p) : "memory")
-static inline float WrapPi(float a) {
-    float pi = lbl_80406F68;
-    if (!OGe(a, -pi)) { do { a = a + lbl_80406F6C; } while (OLt(a, -pi)); }
-    if (!OLe(a, pi)) { do { a = a - lbl_80406F6C; } while (OGt(a, pi)); }
-    return a;
+// Collision query classes: CStageEntity <- CQuery <- CQueryXZ (vertical line). Vtable pointers are plain members here.
+struct Id16 { S32 w[4]; };
+struct Flags { U32 v; Flags() {} Flags(const Flags& o) : v(o.v) {}
+    Flags& operator=(const Flags& o) { v = o.v; return *this; }
+    void operator|=(const Flags& o) { v |= o.v; } };
+struct Prim;
+struct Ray;
+struct Query;
+static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+extern "C" {
+extern Id16 lbl_803C5CCC, lbl_803C5C9C;
+extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4;
+extern const U32 lbl_80406FAC, lbl_80406FB4, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FCC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
+extern char lbl_80381640[], lbl_8037FC10[], lbl_80373580[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
+void fn_8002E9AC(Query*, int);
+void fn_801816FC(Query*, int);
+}
+struct StageEntity {
+    Id16 id;
+    Flags f10, f14, f18, f1c, f20;
+    S32 f24, f28;
+    GP(void) f2c;
+    GP(char) vt;
+    StageEntity(const Id16& i) {
+        vt = lbl_80381640;
+        id = i;
+        f10 = lbl_80405BBC;
+        f14 = lbl_80405BEC;
+        f18 = lbl_80405BBC;
+        f1c = lbl_80405BBC;
+        f20 = lbl_80405BBC;
+        f24 = 1;
+        f28 = 0;
+        f2c = 0;
+    }
+};
+struct Filter {
+    GP(char) vt;
+    GP(Ray) ray;
+    Filter() { vt = lbl_80344E68; ray = 0; }
+    void SetRay(Ray* r) { ray = r; }
+};
+struct Targets { char p0[0x18]; S32 count; S32 f1c; GP(S32) ids; };
+struct Query;
+struct QueryVt : StageEntity {
+    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+};
+struct Query : QueryVt {
+    S32 f34;
+    Filter filter;
+    GP(Targets) targets;
+    S32 owns;
+    Mark mark;
+    Query(const Id16& i) : QueryVt(i) {
+        f10 |= lbl_80405BC8;
+        targets = 0;
+        owns = 0;
+        f24 = 1;
+        f28 = 0;
+        f34 = 0;
+    }
+    int NoTargets() const { return targets == 0; }
+    void SetTargets() {
+        if (NoTargets()) {
+            f24 = 0;
+            f28 = 0;
+            return;
+        }
+        int n = targets->count;
+        if (n > 1) {
+            f24 = 1;
+        } else {
+            f24 = 0;
+            if (n == 1) f28 = targets->ids[0];
+            else f28 = 0;
+        }
+    }
+};
+struct Bits {
+    U32 v;
+    Bits() {}
+    void Set(U32 x, U32 mask) { v = (v & ~mask) | (x & mask); }
+    static U32 Mix(U32 f, U32 x, U32 mask) { return (f & ~mask) | (x & mask); }
+};
+struct Ray {
+    S32 type;
+    Vec3f start, dir;
+    Bits flags;
+    F32 t0, t1, t;
+    GP(Prim) prim;
+    S32 f30;
+    Ray() {
+        type = 1;
+        ZeroVec(start);
+        dir.Set(1.0f, 0.0f, 0.0f);
+        t0 = 0.0f;
+        t1 = 1.0f;
+        U32 f = 0;
+        f = Bits::Mix(f, lbl_80406FBC, lbl_80406FD4);
+        f = Bits::Mix(f, lbl_80406FAC, lbl_80406FD0);
+        f = Bits::Mix(f, lbl_80406FC0, lbl_80406FD8);
+        flags.v = f;
+        f30 = 0;
+    }
+    void SetStart(const Vec3f& s) { start = s; }
+    void SetDir(const Vec3f& d) { dir = d; }
+    void SetMode(U32 k) { flags.v = (flags.v & ~lbl_80406FD4) | (k & lbl_80406FD4); }
+    void SetKind(U32 k) { flags.v = (flags.v & ~lbl_80406FD8) | (k & lbl_80406FD8); }
+    int IsKind(U32 k) const { return (flags.v & lbl_80406FD8) == k; }
+    int Missed() const { return prim == 0; }
+    int Any() { int r = 1; if (!prim) r = 0; return r; }
+    Vec3f& Start() { return start; }
+    Vec3f& Dir() { return dir; }
+};
+struct SegQueryVt : Query {
+    SegQueryVt(const Id16& i) : Query(i) { vt = lbl_80384B70; }
+};
+struct SegQuery : SegQueryVt {
+    Ray ray;
+    Ray& GetRay() { return ray; }
+    SegQuery(const Id16& i = lbl_803C5C9C) : SegQueryVt(i) {
+        f24 = 0;
+        f34 = 1;
+        f2c = &ray;
+        filter.SetRay(&ray);
+        SetTargets();
+    }
+    void Destroy(int) asm("fn_8002E9AC");
+};
+struct Mat3 {
+    F32 xx, xy, xz, yx, yy, yz, zx, zy, zz;
+    Mat3() {}
+    Mat3(float a, float b, float c, float d, float e, float f, float g, float h, float i) { xx = a; xy = b; xz = c; yx = d; yy = e; yz = f; zx = g; zy = h; zz = i; }
+    Mat3& operator=(const Mat3& o) { xx = o.xx; xy = o.xy; xz = o.xz; yx = o.yx; yy = o.yy; yz = o.yz; zx = o.zx; zy = o.zy; zz = o.zz; return *this; }
+};
+static inline Vec3f operator-(const Vec3f& a, float s) { return Vec3f(a.x - s, a.y - s, a.z - s); }
+static inline Vec3f operator+(const Vec3f& a, float s) { return Vec3f(a.x + s, a.y + s, a.z + s); }
+struct Box {
+    S32 type;
+    Vec3f lo, hi;
+    F32 radius;
+    GP(Mat3) rot;
+    GP(Vec3f) pos;
+    Box(Mat3* r, Vec3f* p) { type = 2; rot = r; pos = p; }
+    void Set(const Vec3f& c, float size) {
+        float h = size * 0.5f;
+        lo = c - h;
+        hi = c + h;
+    }
+};
+struct ObbQueryVt : Query {
+    ObbQueryVt(const Id16& i) : Query(i) { vt = lbl_80373580; }
+};
+struct ObbQuery : ObbQueryVt {
+    Box box;
+    Mat3 rot;
+    Vec3f pos;
+    ObbQuery(const Id16& i = lbl_803C5CCC) : ObbQueryVt(i), box(&rot, &pos) {
+        f34 = 1;
+        f2c = &box;
+        filter.SetRay((Ray*)&box);
+        SetTargets();
+    }
+    Box& GetBox() { return box; }
+    Mat3& Rot() { return rot; }
+    Vec3f& Pos() { return pos; }
+    void Set(const Mat3& m, const Vec3f& p, const Vec3f& c, float size) {
+        Rot() = m;
+        Pos() = p;
+        box.Set(c, size);
+    }
+    void Destroy(int) asm("fn_801816FC");
+};
+struct Result {
+    GP(Pool) pool;
+    S32 prev, self, end;
+    GP(void) vt;
+    GP(char) hits;
+    void* operator new(SizeT n) { return ::operator new(n); }
+    void* operator new(SizeT n, Pool* p) throw() { return p->Alloc(n); }
+    int Empty() const { return hits == 0; }
+    int IsHeap() const { return pool == 0; }
+    Result(Pool* p) { vt = lbl_80344E50; pool = p; hits = 0; }
+};
+static inline Result* NewResult(Pool* p) { if (p) return new (p) Result(p); return new Result(p); }
+static inline void Dtor(Result* n, int f) { PORT_FNAT(void, (void*, int), n->vt, 0xc)((char*)n + PORT_F(S16, n->vt, 8), f); }
+static inline void Delete(Result* n)
+{
+    if (!n->IsHeap()) {
+        Dtor(n, 2);
+        n->pool->Free((Chunk*)n);
+    } else
+        Dtor(n, 3);
 }
 
-extern "C" void fn_80104DC0(char* self, char* p2) {
-    char* obj = F(char*, self, 0x10);
-    if (obj == 0) return;
-    if (lbl_8040514C != 0) return;
-    float zero = lbl_8035F350[0], one = lbl_8035F354[0];
-    float P[3];
-    P[0] = F(float, obj, 0x34); P[1] = F(float, obj, 0x38); P[2] = F(float, obj, 0x3c);
-    P[1] = P[1] + lbl_8035F358[0];
-    float zv[3] = { zero, zero, zero }, Dv[3] = { zero, zero, zero };
-    float ang = F(float, obj, 0x36c);
-    float turn = ang - F(float, self, 0x54);
-    float kdt = lbl_803D5278;
-    if (OGt(turn, lbl_8035F35C[0]) || !OGe(turn, lbl_8035F360[0])) turn = zero;
-    int mode = F(int, self, 0x38);
-    turn = WrapPi(turn);
-    if (mode != 2) {
+struct Index24 { U8 b[3]; int Get() const { return b[0] | (b[1] << 8) | (b[2] << 16); } };
+static inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+struct Tri {
+    char p0[4];
+    U16 mat;
+    U8 surf;
+    char p7;
+    Vec3f normal;
+    char p14[0x1f - 0x14];
+    U8 table;
+    Index24 color;
+    U8 shade;
+    Vec3f Normal() const { return normal; }
+    int HasColor() const { int r = 1; if (shade == 0) r = 0; return r; }
+    Vec3f Color() const;
+    float Shade() const { return (float)(shade - 1) * (1.0f / 254.0f); }
+};
+extern "C" GP(Vec3f) lbl_803A85F4[];           // vertex colour tables
+inline Vec3f Tri::Color() const { return lbl_803A85F4[table][color.Get()]; }
+struct TriHit { GP(Tri) tri; Vec3f pos; int None() const { return tri == 0; } };
+struct Surface { char p0[0x58]; U16 mat; U8 surf; };
+struct Prim {
+    char p0[0x14];
+    S32 type;
+    char p18[4];
+    GP(Surface) surface;
+    char p20[0x34 - 0x20];
+    TriHit tri;
+    char p44[0x64 - 0x44];
+    Vec3f pos4, nrm4;
+    Vec3f pos1, nrm1;
+    TriHit* GetTri() { TriHit* r = &tri; if (tri.None()) r = 0; return r; }
+};
+struct TypeId { U32 value, mask; };
+struct SurfMap {
+    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
+    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
+    virtual void S10();
+    virtual int Find(const Vec3f& p, const Vec3f& dir, int);
+};
+struct Obj { U32 type; char p4[0x98 - 4]; GP(SurfMap) surfaces; };
+extern "C" TypeId lbl_803C5C6C[], lbl_803C5CFC[];
+static inline bool IsType(Obj* o, TypeId* t) { return (o->type & t->mask) == t->value; }
+struct Touch { char p0[0x1c]; GP(Prim) prim; char p20[8]; GP(Touch) next; bool Is(Prim* p) const { return prim == p; } };
+struct Hit { char p0[0x18]; GP(Obj) obj; GP(Touch) touches; char p20[8]; GP(Hit) next;
+};
+static inline int IsNull(const void* p) { return p == 0; }
+struct HitRec {
+    GP(Obj) obj;
+    GP(Obj) sub;
+    Vec3f pos, nrm;
+    S16 mat;
+    U8 surf;
+    F32 t;
+    GP(Prim) prim;
+    GP(Hit) owner;
+    S32 hasCol;
+    F32 shade;
+    Vec3f col;
+    HitRec() { sub = 0; }
+    Vec3f& Col() { return col; }
+    Vec3f& Nrm() { return nrm; }
+    static Hit* FindOwner(Result* n, const Ray& r) {
+        for (Hit* x = (Hit*)(void*)n->hits; x; x = x->next)
+            for (Touch* y = x->touches; y; y = y->next)
+                if (y->Is(r.prim)) return x;
+        return 0;
+    }
+    int Fill(Ray& r, Result* n) {
+        if (IsNull(n)) { sub = 0; return 0; }
+        if (r.IsKind(lbl_80406FCC)) {
+            int any = 1;
+            sub = 0;
+            if (!r.prim) any = 0;
+            return any;
+        }
+        if (r.IsKind(lbl_80406FC0)) {
+            sub = 0;
+            return 1;
+        }
+        if (r.Missed()) { sub = 0; return 0; }
+        owner = FindOwner(n, r);
+        obj = owner->obj;
+        t = r.t;
+        prim = r.prim;
+        Prim* p = prim;
+        switch (p->type) {
+        case 0: {
+            TriHit* m = p->GetTri();
+            sub = 0;
+            pos = m->pos;
+            nrm = m->tri->Normal();
+            mat = m->tri->mat;
+            surf = m->tri->surf;
+            if (m->tri->HasColor()) {
+                hasCol = 1;
+                col = m->tri->Color();
+                shade = m->tri->Shade();
+            } else {
+                ZeroVec(Col());
+                shade = 0.0f;
+                hasCol = 0;
+            }
+            break;
+        }
+        case 1:
+            pos = p->pos1;
+            nrm = p->nrm1;
+            if (IsType(obj, lbl_803C5C6C)) {
+                Surface* s = p->surface;
+                sub = 0;
+                mat = s->mat;
+                surf = s->surf;
+            } else if (IsType(obj, lbl_803C5CFC)) {
+                sub = obj;
+                mat = -1;
+                SurfMap* sm = sub->surfaces;
+                if (IsNull(sm)) surf = 0xff;
+                else surf = sm->Find(pos, -Nrm(), -1);
+            } else {
+                sub = 0;
+                mat = -1;
+                surf = 0xff;
+            }
+            break;
+        case 4:
+            pos = p->pos4;
+            nrm = p->nrm4;
+            sub = 0;
+            mat = -1;
+            surf = 0xff;
+            break;
+        }
+        return 1;
+    }
+};
+struct Engine;
+extern "C" {
+extern GP(Engine) lbl_80405750;
+void fn_8021D378(Engine*, Result*, Pool*, Query*);
+}
+struct Engine {
+    S32 f0;
+    Pool pool;
+    Result* Find(Query* q)
+    {
+        Pool* p = &pool;
+        Result* n = NewResult(p);
+        if (IsNull(n)) return 0;
+        fn_8021D378(this, n, p, q);
+        if (n->Empty()) {
+            Delete(n);
+            n = 0;
+        }
+        return n;
+    }
+};
+struct Target {
+    char p0[0x34];
+    Vec3f pos;
+    char p40[0x64 - 0x40];
+    Vec3f vel;
+    char p70[0x15c - 0x70];
+    GP(Vec3f) center;
+    char p160[0x36c - 0x160];
+    F32 heading;
+};
+struct ChaseCam {
+    char p0[0x10];
+    GP(Target) target;
+    char p14[0x2c - 0x14];
+    Vec3f pos;                  // 0x2c
+    S32 state;                  // 0x38
+    char p3c[0x54 - 0x3c];
+    F32 heading;                // 0x54
+    F32 turn;                   // 0x58, heading speed
+    S32 slow;                   // 0x5c
+    S32 rising;                 // 0x60
+    F32 lift;                   // 0x64
+    F32 baseVel;                // 0x68
+    int NoTarget() const { return target == 0; }
+    int Is(int s) const { return state == s; }
+};
+extern "C" {
+extern F32 lbl_803D5278[];                  // frame time
+extern S32 lbl_8040514C;
+extern F32 lbl_804050FC, lbl_80405100, lbl_80405104, lbl_80405108, lbl_8040510C;
+extern F32 lbl_80406F68, lbl_80406F6C, lbl_80406F88, lbl_80406F8C;   // pi, 2 pi, degrees to radians and back
+void fn_801B74A0(Vec3f* from, Vec3f* to, float degrees, float dist);
+void fn_8021428C(Vec3f* eye, Vec3f* at, Vec3f* up, void* m);
+int fn_802C1648(Hit*, Vec3f* point, Vec3f* normal);
+}
+static inline float WrapPi(float a)
+{
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    return a;
+}
+static inline void Approach(F32& cur, float to, float rate, float dt)
+{
+    float d = to - cur;
+    if (d > rate * dt) cur += rate * dt;
+    else if (d < -rate * dt) cur -= rate * dt;
+    else cur += d;
+}
+static inline float ClampUnit(float v)
+{
+    if (v > 1.0f) v = 1.0f;
+    if (v < -1.0f) v = -1.0f;
+    return v;
+}
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void AddY(Vec3f& v, float y) { v.y += y; }
+static inline void Norm(Vec3f& d) { float l = d.Length(); d *= 1.0f / l; }
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
+{
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+}
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline int Cast(SegQuery& q, HitRec& h) { lbl_80405750->pool.Rewind(); return h.Fill(q.GetRay(), lbl_80405750->Find(&q)); }
+
+// Chase camera, per frame: swings the heading toward the target's, places the eye behind the target, keeps it out
+// of walls (two ray queries and a small box query), then builds the view matrix m.
+extern "C" void fn_80104DC0(ChaseCam* c, void* m)
+{
+    if (c->NoTarget()) return;
+    if (lbl_8040514C) return;
+    PORT_TEMP0(Vec3f, at);
+    PORT_TEMP0(Vec3f, from);
+    Vec3f eye, vel;
+    PORT_TEMP0(Vec3f, up);
+    Mtx33 unusedRot;                // takes stack space in the original, never used
+    PORT_TEMP0(Vec3f, dir);
+    PORT_TEMP0(Vec3f, zero);
+    up.Set(0.0f, 1.0f, 0.0f);
+    at = c->target->pos;
+    AddY(at, 1.5f);
+    zero.Set(0.0f, 0.0f, 0.0f);
+    dir.Set(0.0f, 0.0f, 0.0f);
+    float dt = lbl_803D5278[0];
+    float ang = c->target->heading;
+    float turn = WrapPi(ang - c->heading);
+    if (c->state != 2) {
         float rate = lbl_804050FC * lbl_80406F88;
-        float t = lbl_8035F364[0];
-        if (F(int, self, 0x5c) != 0) { t = t + t; rate = rate * lbl_8035F368[0]; }
-        float want = turn / t;
-        float cur = F(float, self, 0x58);
-        float step = rate * kdt;
-        float diff = want - cur;
-        float nv;
-        if (OGt(diff, step)) nv = cur + step;
-        else if (OLt(diff, -rate * kdt)) nv = cur - step;
-        else nv = cur + diff;
-        F(float, self, 0x58) = nv;
-        ang = F(float, self, 0x58) * kdt + F(float, self, 0x54);
-    }
-    fn_801B74A0(zv, Dv, ang * lbl_80406F8C + lbl_8035F36C[0], lbl_8035F354[0]);
-    if (F(int, self, 0x38) == 2) F(int, self, 0x38) = 0;
-    // velocity-based displacement of the probe origin P
-    float V[3], Pa[3];
-    V[0] = F(float, obj, 0x64); V[1] = F(float, obj, 0x68); V[2] = F(float, obj, 0x6c);
-    V[1] = zero;
-    float pr0 = V[0] * Dv[0], pr1 = V[1] * Dv[1], pr2 = V[2] * Dv[2];
-    Pa[0] = pr0; Pa[1] = pr1; Pa[2] = pr2;
-    float dot = (pr0 + Pa[1]) + Pa[2];
-    if (!OGe(dot, lbl_8035F370[0])) {
-        Pa[0] = -Dv[0]; Pa[1] = -Dv[1]; Pa[2] = -Dv[2];
-        Dv[0] = Pa[0]; Dv[1] = Pa[1]; Dv[2] = Pa[2];
-    }
-    float Q[3];
-    {
-        float k3 = lbl_8035F374[0];
-        float s0 = Dv[0] * k3, s1 = Dv[1] * k3, s2 = Dv[2] * k3;
-        Q[0] = P[0] - s0; Q[1] = P[1] - s1; Q[2] = P[2] - s2;
-    }
-    float Wv[3], Nv[3], Uv[3] = { zero, one, zero }, Cv[3];
-    {
-        float qy = Q[1] + lbl_8035F358[0];
-        Wv[0] = P[0] - Q[0]; Wv[1] = P[1] - qy; Wv[2] = P[2] - Q[2];
-        Q[1] = qy;
-        BAR(Wv);
-        float x2 = Wv[0] * Wv[0], y2 = Wv[1] * Wv[1], z2 = Wv[2] * Wv[2];
-        float len = fn_8018CF54((x2 + y2) + z2);
-        float inv = one / len;
-        Nv[0] = Wv[0] * inv; Nv[1] = Wv[1] * inv; Nv[2] = Wv[2] * inv;
-        BAR(Nv);
-        Cv[0] = Uv[1] * Nv[2] - Nv[1] * Uv[2];
-        Cv[2] = Uv[0] * Nv[1] - Nv[0] * Uv[1];
-        Cv[1] = Nv[0] * Uv[2] - Uv[0] * Nv[2];
-    }
-    float gain = F(float, self, 0x58) * lbl_80406F8C * lbl_8035F378[0];
-    float g = __builtin_fabsf(gain);
-    if (!OLe(g, one)) g = one;
-    if (!OGe(g, lbl_8035F37C[0])) g = lbl_8035F37C[0];
-    float turn2 = F(float, F(char*, self, 0x10), 0x36c) - ang;
-    if (OGt(turn2, lbl_8035F35C[0]) || !OGe(turn2, lbl_8035F360[0])) turn2 = zero;
-    turn2 = WrapPi(turn2);
-    float g2 = g + g;
-    float sc = turn2 * lbl_80406F8C * lbl_8035F380[0];
-    float ex = Cv[0] * sc, ey = Cv[1] * sc, ez = Cv[2] * sc;
-    float mx = ex * g2, my = ey * g2, mz = ez * g2;
-    P[0] = P[0] + mx; P[1] = P[1] + my; P[2] = P[2] + mz;
-    if (F(int, self, 0x60) != 0) {
-        float v = __builtin_fabsf(F(float, F(char*, self, 0x10), 0x68) - F(float, self, 0x68));
-        v = v / lbl_80405104;
-        v = lbl_80405100 * v;
-        F(float, self, 0x64) = v;
-        if (!OLe(v, lbl_80405100)) F(float, self, 0x64) = lbl_80405100;
-    } else {
-        float c = F(float, self, 0x64);
-        if (OGt(c, zero)) {
-            float nv = c - lbl_80405108 * kdt;
-            F(float, self, 0x64) = nv;
-            if (!OGe(nv, zero)) F(float, self, 0x64) = zero;
+        float time = 0.75f;
+        if (c->slow) {
+            time *= 2.0f;
+            rate *= 0.5f;
         }
+        Approach(c->turn, turn / time, rate, dt);
+        ang = c->turn * dt + c->heading;
     }
-    Q[1] = Q[1] + F(float, self, 0x64);
-    PORT_TEMP0(RayQuery, rq);
-    char* Qc = (char*)&rq;
-    char* R = Qc + 0x5c;
+    fn_801B74A0(&zero, &dir, ang * lbl_80406F8C + 90.0f, 1.0f);
+    if (c->Is(2)) c->state = 0;
+    vel = c->target->vel;
+    SetY(vel, 0.0f);
+    if (Dot(vel, dir) < -10.0f) dir = -dir;
+    eye = at - dir * 3.0f;
+    eye.y += 1.5f;
+    Vec3f side, axis, d;
+    d = at - eye;
+    Norm(d);
+    axis.Set(0.0f, 1.0f, 0.0f);
+    side = Cross(axis, d);
+    float k = ClampUnit(__builtin_fabsf(c->turn * lbl_80406F8C * 0.01f));
+    at += side * (WrapPi(c->target->heading - ang) * lbl_80406F8C * (1.0f / 90.0f)) * (k * 2.0f);
+    if (c->rising) {
+        c->lift = lbl_80405100 * (__builtin_fabsf(c->target->vel.y - c->baseVel) / lbl_80405104);
+        if (c->lift > lbl_80405100) c->lift = lbl_80405100;
+    } else if (c->lift > 0.0f) {
+        c->lift -= lbl_80405108 * dt;
+        if (c->lift < 0.0f) c->lift = 0.0f;
+    }
+    eye.y += c->lift;
+    PORT_TEMP0(SegQuery, q);
+    q.f14 = lbl_80405BF4;
+    q.GetRay().SetStart(at);
+    q.GetRay().SetDir(eye - at);
+    q.GetRay().SetMode(lbl_80406FB4);
+    q.GetRay().SetKind(lbl_80406FC4);
     HitRec h;
-    h.sub = 0;
-    SegQueryInitBase(&rq, zero, one);
-    SQ(int, Qc, 0x14) = lbl_80405BF4;
-    float d[3];
-    BAR(P); BAR(Q);
-    SQ(float, R, 0x04) = P[0]; SQ(float, R, 0x08) = P[1]; SQ(float, R, 0x0c) = P[2];
-    d[0] = Q[0] - P[0]; d[1] = Q[1] - P[1]; d[2] = Q[2] - P[2];
-    SQ(float, R, 0x10) = d[0]; SQ(float, R, 0x14) = d[1]; SQ(float, R, 0x18) = d[2];
-    SQ(unsigned, R, 0x1c) = RqIns(RqIns(SQ(unsigned, R, 0x1c), lbl_80406FB4, lbl_80406FD4), lbl_80406FC4, lbl_80406FD8);
-    h.sub = 0;
-    SegPoolReset();
-    char* node = SegQueryCast(&rq);
-    int ok = node ? HitFill(&rq, node, &h) : 0;
-    if (ok) {
-        float k2 = lbl_8035F394[0];
-        float n0 = h.nrm.x * k2, n1 = h.nrm.y * k2, n2 = h.nrm.z * k2;
-        Q[0] = h.pos.x + n0; Q[1] = h.pos.y + n1; Q[2] = h.pos.z + n2;
+    if (Cast(q, h)) {
+        eye = h.pos;
+        eye += h.nrm * 0.2f;
     }
-    {
-        float* c = F(float*, obj, 0x15c);
-        float A2[3] = { c[0], c[1], c[2] };
-        SQ(int, Qc, 0x14) = lbl_80405BF4;
-        BAR(A2); BAR(Q);
-        SQ(float, R, 0x04) = A2[0]; SQ(float, R, 0x08) = A2[1]; SQ(float, R, 0x0c) = A2[2];
-        d[0] = Q[0] - A2[0]; d[1] = Q[1] - A2[1]; d[2] = Q[2] - A2[2];
-        SQ(float, R, 0x10) = d[0]; SQ(float, R, 0x14) = d[1]; SQ(float, R, 0x18) = d[2];
-        SQ(unsigned, R, 0x1c) = RqIns(RqIns(SQ(unsigned, R, 0x1c), lbl_80406FB4, lbl_80406FD4), lbl_80406FC4, lbl_80406FD8);
-        h.sub = 0;
-        SegPoolReset();
-        node = SegQueryCast(&rq);
-        ok = node ? HitFill(&rq, node, &h) : 0;
-        if (ok) {
-            float k2 = lbl_8035F394[0];
-            float n0 = h.nrm.x * k2, n1 = h.nrm.y * k2, n2 = h.nrm.z * k2;
-            Q[0] = h.pos.x + n0; Q[1] = h.pos.y + n1; Q[2] = h.pos.z + n2;
-        }
+    Vec3f mid = *c->target->center;
+    q.f14 = lbl_80405BF4;
+    q.GetRay().SetStart(mid);
+    q.GetRay().SetDir(eye - mid);
+    q.GetRay().SetMode(lbl_80406FB4);
+    q.GetRay().SetKind(lbl_80406FC4);
+    if (Cast(q, h)) {
+        eye = h.pos;
+        eye += h.nrm * 0.2f;
     }
-    // second query: a small box (type 2 shape) around the corrected point, used to push the point out of what it overlaps
-    struct Q2Obj { RayQuery rq; float tail[16]; } q2o;   // the box matrix and centre live right behind the query record
-    RayQuery& rq2 = q2o.rq;
-    char* Q2 = (char*)&rq2;
-    char* R2 = Q2 + 0x5c;
-    float M9[9] = { one, zero, zero, zero, one, zero, zero, zero, one };
-    F32* Mc = (F32*)(R2 + 0x28);
-    for (int i = 0; i < 9; i++) Mc[i] = M9[i];
-    SQ(int, Q2, 0x00) = lbl_803C5CCC[0];
-    SQ(int, Q2, 0x04) = lbl_803C5CCC[1];
-    SQ(int, Q2, 0x08) = lbl_803C5CCC[2];
-    SQ(int, Q2, 0x0c) = lbl_803C5CCC[3];
-    SQ(int, Q2, 0x10) = lbl_80405BBC;
-    SQ(int, Q2, 0x14) = lbl_80405BEC;
-    SQ(int, Q2, 0x18) = lbl_80405BBC;
-    SQ(int, Q2, 0x1c) = lbl_80405BBC;
-    SQ(int, Q2, 0x20) = lbl_80405BBC;
-    SQ(int, Q2, 0x24) = 1;
-    SQ(int, Q2, 0x28) = 0;
-    SQ(int, Q2, 0x2c) = 0;
-    SQ(void*, Q2, 0x30) = lbl_80381640;
-    SQ(void*, Q2, 0x30) = lbl_8037FC10;
-    SQ(void*, Q2, 0x38) = lbl_80344E68;
-    SQ(int, Q2, 0x3c) = 0;
-    SQ(int, Q2, 0x48) = 0;
-    SQ(int, Q2, 0x4c) = 0;
-    SQ(int, Q2, 0x50) = 0;
-    SQ(int, Q2, 0x54) = 0;
-    SQ(int, Q2, 0x58) = -1;
-    SQ(int, Q2, 0x10) |= lbl_80405BC8;
-    SQ(int, Q2, 0x40) = 0;
-    SQ(int, Q2, 0x44) = 0;
-    SQ(int, Q2, 0x24) = 1;
-    SQ(int, Q2, 0x28) = 0;
-    SQ(int, Q2, 0x34) = 0;
-    SQ(void*, Q2, 0x30) = lbl_80373580;
-    SQ(int, R2, 0x00) = 2;
-    SQ(int, Q2, 0x34) = 1;
-    SQ(char*, Q2, 0x2c) = R2;
-    SQ(char*, Q2, 0x3c) = R2;
-    {
-        char* sh = SQ(char*, Q2, 0x40);
-        if (!sh) {
-            SQ(int, Q2, 0x28) = 0;
-            SQ(int, Q2, 0x24) = 0;
-        } else if (SQ(int, sh, 0x18) > 1) {
-            SQ(int, Q2, 0x24) = 1;
-        } else {
-            SQ(int, Q2, 0x24) = 0;
-            if (SQ(int, sh, 0x18) == 1) SQ(int, Q2, 0x28) = SQ(int, SQ(char*, sh, 0x20), 0x0);
-            else SQ(int, Q2, 0x28) = 0;
-        }
-    }
-    SQ(float*, R2, 0x20) = Mc;
-    F32* Cc = (F32*)(R2 + 0x4c);
-    Cc[0] = Q[0]; Cc[1] = Q[1]; Cc[2] = Q[2];
-    SQ(float*, R2, 0x24) = Cc;
-    float Zc[3] = { zero, zero, zero };
-    float half = lbl_8040510C * lbl_8035F368[0];
-    float t2c0[3];
-    t2c0[0] = Zc[0] - half; t2c0[1] = Zc[1] - half; t2c0[2] = Zc[2] - half;
-    SQ(float, R2, 0x04) = t2c0[0]; SQ(float, R2, 0x08) = t2c0[1]; SQ(float, R2, 0x0c) = t2c0[2];
-    t2c0[0] = Zc[0] + half; t2c0[1] = Zc[1] + half; t2c0[2] = Zc[2] + half;
-    SQ(float, R2, 0x10) = t2c0[0]; SQ(float, R2, 0x14) = t2c0[1]; SQ(float, R2, 0x18) = t2c0[2];
-    {
-        float ax = SQ(float, R2, 0x14) * SQ(float, R2, 0x14), az = SQ(float, R2, 0x18) * SQ(float, R2, 0x18);
-        float ay = SQ(float, R2, 0x10) * SQ(float, R2, 0x10);
-        t2c0[1] = ax; t2c0[0] = ay; t2c0[2] = az;
-        float rr = fn_8018CF54((t2c0[0] + t2c0[1]) + t2c0[2]);
-        SQ(float, R2, 0x1c) = rr;
-    }
-    SQ(int, Q2, 0x14) = lbl_80405BF4;
-    SegPoolReset();
-    BAR(t2c0);
-    node = SegQueryCast(&rq2);
-    if (node) {
-        for (char* x = SQ(char*, node, 0x14); x; x = SQ(char*, x, 0x28)) {
-            float o[3];
-            BAR(t2c0);
-            if (fn_802C1648(x, t2c0, o)) {
-                float dx = Q[0] - t2c0[0], dy = Q[1] - t2c0[1], dz = Q[2] - t2c0[2];
-                float l2[3] = { dx * dx, dy * dy, dz * dz };
-                float len = fn_8018CF54((l2[0] + l2[1]) + l2[2]);
-                if (OGe(len, lbl_8040510C)) continue;
-                float f = lbl_8040510C - len;
-                float s0 = o[0] * f, s1 = o[1] * f, s2 = o[2] * f;
-                Q[0] = Q[0] + s0; Q[1] = Q[1] + s1; Q[2] = Q[2] + s2;
+    Mat3 id;
+    id.xx = 1.0f; id.xy = 0.0f; id.xz = 0.0f;
+    id.yx = 0.0f; id.yy = 1.0f; id.yz = 0.0f;
+    id.zx = 0.0f; id.zy = 0.0f; id.zz = 1.0f;
+    Vec3f unusedVec;                // the same
+    PORT_TEMP0(ObbQuery, b);
+    Vec3f org;
+    ZeroVec(org);
+    b.Set(id, eye, org, lbl_8040510C);
+    b.GetBox().radius = b.GetBox().hi.Length();
+    b.f14 = lbl_80405BF4;
+    lbl_80405750->pool.Rewind();
+    Result* r = lbl_80405750->Find(&b);
+    if (r) {
+        for (Hit* x = (Hit*)(void*)r->hits; x; x = x->next) {
+            PORT_TEMP0(Vec3f, p);
+            PORT_TEMP0(Vec3f, n);
+            if (fn_802C1648(x, &p, &n)) {
+                Vec3f e = eye - p;
+                float len = e.Length();
+                if (len < lbl_8040510C) eye += n * (lbl_8040510C - len);
             }
         }
     }
-    {
-        float Qo[3] = { Q[0], Q[1], Q[2] };
-        BAR(Qo);
-        fn_8021428C(Qo, P, Uv, p2);
-        F(float, self, 0x2c) = Qo[0]; F(float, self, 0x30) = Qo[1]; F(float, self, 0x34) = Qo[2];
-    }
-    F(float, self, 0x54) = ang;
-    fn_801816FC(Q2, 2);
-    fn_8002E9AC(Qc, 2);
+    from = eye;
+    fn_8021428C(&from, &at, &up, m);
+    c->pos = from;
+    c->heading = ang;
+    b.Destroy(2);
+    q.Destroy(2);
 }

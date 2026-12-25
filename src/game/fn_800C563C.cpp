@@ -1,135 +1,3 @@
-#include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern F32 lbl_803D527C;                 // game time
-extern char lbl_8035C6C8[], lbl_8035C6D4[], lbl_8035C6E4[];   // hit sounds
-void fn_801E8AE8(char*, float);
-void fn_800B5820(char*, Vec3f*);         // in a2=3
-void fn_801C0BFC(char*, char*, int);     // sound at position
-int fn_8023B8C8(char*, int, int, int, int);   // play animation
-void fn_800D0A18(char*, int, char*, char*);
-void fn_800B65C8(char*, int);            // set state
-void fn_800B6808(char*, int);            // set action
-float fn_8018CF54(float);                // sqrt
-}
-struct V3 { F32 x, y, z; };
-// unit vector from the attacker position (o+0xa54) to the enemy
-static inline V3 Away(char* o)
-{
-    V3 d;
-    d.x = F(F32, o, 0x34) - F(F32, o, 0xa54);
-    d.y = F(F32, o, 0x38) - F(F32, o, 0xa58);
-    d.z = F(F32, o, 0x3c) - F(F32, o, 0xa5c);
-    float inv = 1.0f / fn_8018CF54(d.x * d.x + d.y * d.y + d.z * d.z);
-    d.x = d.x * inv;
-    d.y = d.y * inv;
-    d.z = d.z * inv;
-    return d;
-}
-static inline void React(char* o, char* sound, int anim)
-{
-    fn_801C0BFC(sound, o + 0x34, 0);
-    fn_8023B8C8(o, anim, 1, 0, 0);
-}
-// Enemy takes a hit (attack kind o+0xa4c, flags o+0xa3c/+0xa44/+0xa48): sound, flinch animation, health (o+0x830)
-// loss and knock-back velocity by kind; dies at zero health, otherwise enters the knocked-back action.
-extern "C" void fn_800C563C(char* o)
-{
-    if (F(S32, o, 0x960) != 0)
-        return;
-    switch (F(S32, o, 0x934)) {
-    case 0:
-        break;
-    case 1:
-        fn_800B6808(o, 5);
-        return;
-    case 5:
-        F(S32, o, 0x24c) = 0;
-        fn_800B65C8(o, 1);
-        return;
-    default:
-        return;
-    }
-    F(S32, o, 0xa20) = 0;
-    fn_801E8AE8(o, 0.0f);
-    PORT_TEMP(Vec3f, src)(F(F32, o, 0xa54), F(F32, o, 0xa58), F(F32, o, 0xa5c));
-    fn_800B5820(o, &src);
-    V3 v;
-    v.x = v.y = v.z = 0.0f;
-    S32 kind = F(S32, o, 0xa4c);
-    if (kind == 0) {
-        React(o, lbl_8035C6C8, 0x600);
-    } else if (F(S32, o, 0xa3c) != 0 && kind == 4) {
-        React(o, lbl_8035C6D4, 0x1a00);
-        V3 d = Away(o);
-        F(F32, o, 0x830) = 0.0f;
-        v.x = d.x * 5.0f;
-        v.z = d.z * 5.0f;
-        v.y = 5.0f;
-        fn_800D0A18(o, 3, o + 0xa6c, o + 0xa60);
-    } else if (F(S32, o, 0xa3c) != 0 && F(S32, o, 0xa44) != 0 && kind == 1) {
-        React(o, lbl_8035C6D4, 0x1a00);
-        V3 d = Away(o);
-        float hp = F(F32, o, 0x830) - 1.0f;
-        v.x = d.x * 5.0f;
-        v.z = d.z * 5.0f;
-        v.y = 5.0f;
-        F(F32, o, 0x830) = hp;
-        fn_800D0A18(o, 2, o + 0xa6c, o + 0xa60);
-    } else if (F(S32, o, 0xa3c) != 0 && F(S32, o, 0xa4c) == 2) {
-        React(o, lbl_8035C6E4, 0x1a00);
-        V3 d = Away(o);
-        float hp = F(F32, o, 0x830) - 1.0f;
-        v.x = d.x * 5.0f;
-        v.z = d.z * 5.0f;
-        v.y = 5.0f;
-        F(F32, o, 0x830) = hp;
-        fn_800D0A18(o, 2, o + 0xa6c, o + 0xa60);
-        if (!OGt(F(F32, o, 0x830), 0.0f)) {
-            fn_800B65C8(o, 5);
-            F(U32, o, 0x974) = F(U32, o, 0x974) | 2;
-            return;
-        }
-        goto alive;
-    } else if (F(S32, o, 0xa3c) != 0 && F(S32, o, 0xa48) != 0) {
-        React(o, lbl_8035C6C8, 0x600);
-        V3 d = Away(o);
-        float hp = F(F32, o, 0x830) - 0.34f;
-        v.x = d.x * 4.0f;
-        v.z = d.z * 4.0f;
-        v.y = 1.0f;
-        F(F32, o, 0x830) = hp;
-        fn_800D0A18(o, 1, o + 0xa6c, o + 0xa60);
-    } else {
-        React(o, lbl_8035C6C8, 0x600);
-        V3 d = Away(o);
-        float hp = F(F32, o, 0x830) - 0.34f;
-        v.x = d.x + d.x;
-        v.y = d.y + d.y;
-        v.z = d.z + d.z;
-        F(F32, o, 0x830) = hp;
-        fn_800D0A18(o, 1, o + 0xa6c, o + 0xa60);
-    }
-    if (!OGt(F(F32, o, 0x830), 0.0f)) {
-        fn_800B65C8(o, 5);
-        return;
-    }
-alive:
-    F(F32, o, 0xa30) = F(F32, o, 0x984);
-    F(F32, o, 0xa34) = 0.0f;
-    F(S32, o, 0xa24) = 1;
-    F(S32, o, 0xa28) = 1;
-    if (F(S32, o, 0xa4c) != 0 && F(S32, o, 0xa50) != 0x36) {
-        F(F32, o, 0x64) = v.x;
-        F(F32, o, 0x6c) = v.z;
-        F(F32, o, 0x68) = v.y;
-    }
-    fn_800B6808(o, 1);
-    F(S32, o, 0x960) = 1;
-    F(F32, o, 0x964) = lbl_803D527C;
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=0,a1+0xa3c=1,a1+0xa44=1,a1+0xa48=1,a1+0x830=0x40400000,a1+0xa50=0,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0xc0400000,a1+0xa54=0x3f000000,a1+0xa58=0x3f800000,a1+0xa5c=0x40800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=1,a1+0xa3c=1,a1+0xa44=1,a1+0xa48=1,a1+0x830=0x3f800000,a1+0xa50=0x36,a1+0x34=0x40a00000,a1+0x38=0x40000000,a1+0x3c=0xc0400000,a1+0xa54=0x3f000000,a1+0xa58=0x3f800000,a1+0xa5c=0x40800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=2,a1+0xa3c=0,a1+0xa44=1,a1+0xa48=0,a1+0x830=0x3f800000,a1+0xa50=0,a1+0x34=0x40a00000,a1+0x38=0x40000000,a1+0x3c=0xc0400000,a1+0xa54=0x3f000000,a1+0xa58=0x3f800000,a1+0xa5c=0x40800000
@@ -170,3 +38,146 @@ alive:
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0xa4c=2,a1+0xa3c=0,a1+0xa44=1,a1+0xa48=1,a1+0x830=0x3f800000,a1+0xa50=0,a1+0x34=0x40a00000,a1+0x38=0x40000000,a1+0x3c=0xc0400000,a1+0xa54=0x3f000000,a1+0xa58=0x3f800000,a1+0xa5c=0x40800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=2,a1+0xa4c=3,a1+0xa3c=1,a1+0xa44=0,a1+0xa48=1,a1+0x830=0x3e4ccccd,a1+0xa50=0,a1+0x34=0x40a00000,a1+0x38=0x40000000,a1+0x3c=0xc0400000,a1+0xa54=0x3f000000,a1+0xa58=0x3f800000,a1+0xa5c=0x40800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=1,a1+0x934=0,a1+0xa4c=4,a1+0xa3c=1,a1+0xa44=0,a1+0xa48=1,a1+0x830=0x3f800000,a1+0xa50=0,a1+0x34=0x40a00000,a1+0x38=0x40000000,a1+0x3c=0xc0400000,a1+0xa54=0x3f000000,a1+0xa58=0x3f800000,a1+0xa5c=0x40800000
+#include "port/types.h"
+#include "math/vec.h"
+struct Target { char pad0[0x34]; Vec3f pos; char pad40[0x21c - 0x40]; F32 m21c; const Vec3f& Pos() const { return pos; } };
+struct Anim { char pad0[0xa]; S16 id; };
+struct Model { char pad0[0xf0]; GP(Anim) anim; char padf4[0x10]; U32 flags; char track[4]; };
+struct Attacker { U32 type; char pad4[0x80 - 4]; GP(Model) model; char pad84[0x1fc - 0x84]; S32 id; };
+struct Hit { GP(Attacker) by; S32 type; S32 m8, mc, m10; S32 strength; S32 kind; Vec3f pos, from, dir; };
+struct Creature {
+    char pad0[0x34]; Vec3f pos;            // +0x34
+    Mtx33 rot; Vec3f vel;                  // +0x64
+    char pad70[0x10]; GP(Model) model;
+    char pad84[0x15c - 0x84]; GP(Vec3f) marker;    // +0x15c
+    char pad160[0x24c - 0x160]; S32 m24c, m250;
+    char pad254[0x410 - 0x254]; S32 m410;
+    char pad414[0x4b0 - 0x414]; S32 m4b0;
+    char pad4b4[0x4f0 - 0x4b4]; S32 gravityOff;    // +0x4f0
+    char pad4f4[0x534 - 0x4f4]; F32 gravity;
+    char pad538[0x77c - 0x538]; S32 hold;  // +0x77c
+    char pad780[0x824 - 0x780]; S32 stance;
+    char pad828[8]; F32 health; F32 m834, giveUp, m83c, far;  // +0x830
+    char pad844[0x86c - 0x844]; S32 m86c;
+    char pad870[0x890 - 0x870]; F32 respawn;
+    char pad894[0x8dc - 0x894]; GP(void) effect;   // +0x8dc
+    char pad8e0[8]; S32 sound1, sound2;    // +0x8e8
+    char pad8f0[0x908 - 0x8f0]; GP(Target) target;
+    Vec3f goal;                            // +0x90c
+    F32 dist;                              // +0x918
+    F32 yaw, turn;                         // +0x91c
+    char pad924[4]; S32 state, prevState, m930, phase;   // +0x928
+    char pad938[0x944 - 0x938]; S32 event; // +0x944
+    char pad948[4]; S32 m94c; F32 stateTime;
+    Vec3f effectPos; S32 running; F32 since, until;  // +0x954
+    char pad96c[4]; S32 armed; U32 flags;  // +0x970
+    char pad978[0x984 - 0x978]; F32 goalYaw;
+    char pad988[0xa20 - 0x988]; S32 moveOn, aimOn, turnOn; F32 speed, aimYaw, aimPitch;
+    Hit hit;                               // +0xa38
+    char pada78[4]; GP(char) group;        // +0xa7c
+    const Vec3f& Pos() const { return pos; }
+    const Vec3f& Goal() const { return goal; }
+    const Mtx33& Rot() const { return rot; }
+    void SetVel(const Vec3f& v) { vel = v; }
+};
+extern "C" {
+extern F32 lbl_803D527C[];                              // game time
+int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+void fn_800B6808(Creature*, int);                       // set action
+void fn_800B65C8(Creature*, int);                       // set state
+void fn_800B5820(Creature*, Vec3f*);                    // turn to
+int fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // drop loot
+int fn_801C0BFC(const char*, Vec3f*, int);              // sound at position
+void fn_801E8AE8(Creature*, float);
+}
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+// Creature hit reaction: sound, flinch animation, health loss, dropped loot and knock-back away from the hit by attack
+// kind; state 5 at zero health (a big hit, strength 2, also sets flag 2 for an immediate burst).
+extern "C" void fn_800C563C(Creature* p)
+{
+    Vec3f v;
+    if (p->running) return;
+    switch (p->phase) {
+    case 0:
+        p->moveOn = 0;
+        fn_801E8AE8(p, 0.0f);
+        {
+            Vec3f src = p->hit.pos;
+            fn_800B5820(p, &src);
+        }
+        if (p->hit.strength == 0) {
+            fn_801C0BFC("woody_hit", &p->pos, 0);
+            fn_8023B8C8(p, 0x600, 1, 0, 0);
+        } else if (p->hit.type && p->hit.strength == 4) {
+            fn_801C0BFC("woody_hit_juju", &p->pos, 0);
+            fn_8023B8C8(p, 0x1a00, 1, 0, 0);
+            v = p->Pos() - p->hit.pos;
+            NormFast(v);
+            v = v * 5.0f;
+            SetY(v, 5.0f);
+            p->health = 0.0f;
+            fn_800D0A18(p, 3, &p->hit.dir, &p->hit.from);
+        } else if (p->hit.type && p->hit.mc && p->hit.strength == 1) {
+            fn_801C0BFC("woody_hit_juju", &p->pos, 0);
+            fn_8023B8C8(p, 0x1a00, 1, 0, 0);
+            v = p->Pos() - p->hit.pos;
+            NormFast(v);
+            v = v * 5.0f;
+            SetY(v, 5.0f);
+            p->health -= 1.0f;
+            fn_800D0A18(p, 2, &p->hit.dir, &p->hit.from);
+        } else if (p->hit.type && p->hit.strength == 2) {
+            fn_801C0BFC("woody_hit_big", &p->pos, 0);
+            fn_8023B8C8(p, 0x1a00, 1, 0, 0);
+            v = p->Pos() - p->hit.pos;
+            NormFast(v);
+            v = v * 5.0f;
+            SetY(v, 5.0f);
+            p->health -= 1.0f;
+            fn_800D0A18(p, 2, &p->hit.dir, &p->hit.from);
+            if (!(p->health > 0.0f)) {
+                fn_800B65C8(p, 5);
+                p->flags |= 2;
+                break;
+            }
+        } else if (p->hit.type && p->hit.m10) {
+            fn_801C0BFC("woody_hit", &p->pos, 0);
+            fn_8023B8C8(p, 0x600, 1, 0, 0);
+            v = p->Pos() - p->hit.pos;
+            NormFast(v);
+            v = v * 4.0f;
+            SetY(v, 1.0f);
+            p->health -= 0.34f;
+            fn_800D0A18(p, 1, &p->hit.dir, &p->hit.from);
+        } else {
+            fn_801C0BFC("woody_hit", &p->pos, 0);
+            fn_8023B8C8(p, 0x600, 1, 0, 0);
+            v = p->Pos() - p->hit.pos;
+            NormFast(v);
+            v = v * 2.0f;
+            p->health -= 0.34f;
+            fn_800D0A18(p, 1, &p->hit.dir, &p->hit.from);
+        }
+        if (!(p->health > 0.0f)) {
+            fn_800B65C8(p, 5);
+            break;
+        }
+        p->aimYaw = p->goalYaw;
+        p->aimPitch = 0.0f;
+        p->turnOn = 1;
+        p->aimOn = 1;
+        if (p->hit.strength && p->hit.kind != 0x36) p->vel = v;
+        fn_800B6808(p, 1);
+        p->running = 1;
+        p->since = lbl_803D527C[0];
+        break;
+    case 1:
+        fn_800B6808(p, 5);
+        break;
+    case 5:
+        p->m24c = 0;
+        fn_800B65C8(p, 1);
+        break;
+    }
+}

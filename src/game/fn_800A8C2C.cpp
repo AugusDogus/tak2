@@ -1,185 +1,150 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+struct M33 : Mtx33 {
+    M33() {}
+    M33(const M33& b) { *(Mtx33*)this = b; }
+    M33& operator=(const M33& b) {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    M33 operator*(const M33& r) const {
+        M33 t;
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        return t;
+    }
+};
+struct Rider { S32 obj; F32 mass; };
+struct Riders { Rider r[3]; };
+struct Cfg {
+    F32 f0, f4, rest, fc, omega, f14, damp2, f1c, damp0;
+};
+struct Sprung {                          // spring-mounted platform
+    char p0[0x34];
+    Vec3f pos;
+    M33 rot;
+    Vec3f vel, spin;
+    char p7c[0x134 - 0x7c];
+    S32 flags;
+    char p138[0x27c - 0x138];
+    Vec3f center, centerOff;
+    char p294[0x40c - 0x294];
+    GP(Cfg) cfg;
+    char p410[0x418 - 0x410];
+    Vec3f axis, anchor;
+    M33 frame;
+    S32 empty;
+    F32 mass, f45c;
+    F32 ext, extVel, extAcc;             // spring extension along the axis
+    Vec3f worldAnchor;
+    M33 worldFrame;
+    Vec3f worldVel;
+    S32 mode;
+    F32 reach2, v0, t0, a0, b0;
+    Riders was, riders;
+    S32 changed;
+    F32 lastX, lastV;
+};
 extern "C" {
 float fn_8018C46C(float);                // exp
-float fn_8018CF54(float);                // sqrt
 float fn_8018D25C(float);                // cos
 float fn_8018D424(float);                // sin
 }
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b) {
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
 }
-static inline float Divf(float a, float b)
-{
-    volatile float t = a / b;
-    return t;
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) {
+    Vec3f r;
+    SetCross(r, a, b);
+    return r;
 }
-static inline float Addf(float a, float b)
+// Spring-mounted platform, one step of dt: closed-form step of the oscillator along the axis, in three modes
+// (0 driven with decay and an energy cap, 1 free, other damped with an energy floor). A positive offset is the stop:
+// the offset snaps to 0 and the impact speed is kept in extAcc. Then the world attachment point, frame, velocity and
+// centre are derived.
+extern "C" void fn_800A8C2C(Sprung* o, float dt)
 {
-    volatile float t = a + b;
-    return t;
-}
-// keep the oscillation energy v^2 + (w dx)^2 at `lim` by adjusting the speed (sign kept)
-static inline void FixSpeed(char* o, float v, float k, float lim)
-{
-    if (OLt(v, 0.0f))
-        F(F32, o, 0x464) = -fn_8018CF54(lim - k);
-    else
-        F(F32, o, 0x464) = fn_8018CF54(lim - k);
-}
-// Spring-mounted piece (bouncy plank / spring board) f(o, dt): closed-form step of the oscillator along the axis
-// o+0x418 (parameters o+0x40c: +8 rest offset, +0x10 angular frequency, +0x18 / +0x20 damping), in three modes
-// (o+0x4a8: 0 driven with decay and an energy cap, 1 free, other damped with an energy floor). A positive offset is
-// the stop: the offset snaps to 0 and the impact speed is kept in o+0x468. Then the world position (o+0x46c), the
-// world orientation (o+0x478), the point velocity (o+0x49c) and the pivot (o+0x27c) are derived.
-extern "C" void fn_800A8C2C(char* o, float dt)
-{
-    if (F(S32, o, 0x4f0) != 0) {
-        F(S32, o, 0x4f0) = 0;
-        U32 a = F(U32, o, 0x4c0), b = F(U32, o, 0x4c4), c = F(U32, o, 0x4c8), d = F(U32, o, 0x4cc);
-        F(U32, o, 0x4d8) = a;
-        F(U32, o, 0x4dc) = b;
-        F(U32, o, 0x4e0) = c;
-        F(U32, o, 0x4e4) = d;
-        U32 f = F(U32, o, 0x4d4), e = F(U32, o, 0x4d0);
-        F(U32, o, 0x4ec) = f;
-        F(U32, o, 0x4e8) = e;
+    if (o->changed) {
+        o->changed = 0;
+        o->riders = o->was;
     }
-    if (F(S32, o, 0x454) != 0) {
-        F(F32, o, 0x464) = 0.0f;
-        F(F32, o, 0x460) = 0.0f;
+    if (o->empty) {
+        o->ext = 0.0f;
+        o->extVel = 0.0f;
     } else {
-        char* P = F(GP(char), o, 0x40c);
-        float th = Mulf(F(F32, P, 0x10), dt);
+        float th = o->cfg->omega * dt;
         float s = fn_8018D424(th);
         float c = fn_8018D25C(th);
-        S32 mode = F(S32, o, 0x4a8);
-        if (mode == 1) {
-            P = F(GP(char), o, 0x40c);
-            float v0 = F(F32, o, 0x4f8);
-            float x0 = F(F32, P, 0x8);
-            float t = Divf(Mulf(v0, s), F(F32, P, 0x10));
-            float dx = F(F32, o, 0x4f4) - x0;
-            float x = Addf(dx * c + t, x0);
-            F(F32, o, 0x460) = x;
-            float g = Mulf(Mulf(F(F32, P, 0x10), dx), s);
-            F(F32, o, 0x464) = v0 * c - g;
-        } else if (mode == 0) {
-            float e = fn_8018C46C(Mulf(-F(F32, F(GP(char), o, 0x40c), 0x20), dt));
-            P = F(GP(char), o, 0x40c);
-            float A = F(F32, o, 0x4b0);
-            float aw = Divf(A, F(F32, P, 0x10));
-            float D = F(F32, o, 0x4bc), C = F(F32, o, 0x4b8);
-            float lim = F(F32, o, 0x4ac);
-            float Be = Mulf(F(F32, o, 0x4b4), e);
-            float u = C * c - Mulf(D, s);
-            float sum = Addf(Be, aw);
-            float x = sum * u + F(F32, P, 0x8);
-            F(F32, o, 0x460) = x;
-            float w = F(F32, P, 0x10), c1 = F(F32, P, 0x20);
-            float g = c1 * D - Mulf(w, C);
-            float h = c1 * C + Mulf(w, D);
-            float p = A * C - Mulf(g, Be);
-            float q = (-A) * D - Mulf(h, Be);
-            float v = q * c - Mulf(p, s);
-            F(F32, o, 0x464) = v;
-            float dx = x - F(F32, P, 0x8);
-            float wd = Mulf(F(F32, P, 0x10), dx);
-            float k = Mulf(wd, wd);
-            float E = v * v + k;
-            if (!OLe(E, lim)) {
-                if (OGt(k, lim)) {
-                    F(F32, o, 0x464) = 0.0f;
-                    float r = fn_8018CF54(lim);
-                    P = F(GP(char), o, 0x40c);
-                    r = r / F(F32, P, 0x10);
-                    F(F32, o, 0x460) = r;
-                    if (OLt(dx, 0.0f))
-                        F(F32, o, 0x460) = F(F32, P, 0x8) - r;
-                    else
-                        F(F32, o, 0x460) = r + F(F32, P, 0x8);
+        switch (o->mode) {
+        case 0: {
+            float e = fn_8018C46C(-o->cfg->damp0 * dt);
+            float te = o->t0 * e;
+            o->ext = (te + o->v0 / o->cfg->omega) * (o->a0 * c - o->b0 * s) + o->cfg->rest;
+            o->extVel = (-o->v0 * o->b0 - (o->cfg->damp0 * o->a0 + o->cfg->omega * o->b0) * te) * c
+                      - (o->v0 * o->a0 - (o->cfg->damp0 * o->b0 - o->cfg->omega * o->a0) * te) * s;
+            float dx = o->ext - o->cfg->rest;
+            float k = o->cfg->omega * dx;
+            k = k * k;
+            if (!(o->extVel * o->extVel + k <= o->reach2)) {
+                if (!(k > o->reach2)) {
+                    if (!(o->extVel < 0.0f)) o->extVel = fn_8018CF54(o->reach2 - k);
+                    else o->extVel = -fn_8018CF54(o->reach2 - k);
                 } else {
-                    FixSpeed(o, v, k, lim);
+                    o->extVel = 0.0f;
+                    o->ext = fn_8018CF54(o->reach2) / o->cfg->omega;
+                    if (!(dx < 0.0f)) o->ext = o->ext + o->cfg->rest;
+                    else o->ext = o->cfg->rest - o->ext;
                 }
             }
-        } else {
-            P = F(GP(char), o, 0x40c);
-            float dx0 = F(F32, o, 0x4f4) - F(F32, P, 0x8);
-            float e = fn_8018C46C(Mulf(-F(F32, P, 0x18), dt));
-            P = F(GP(char), o, 0x40c);
-            float v0 = F(F32, o, 0x4f8);
-            float c2 = F(F32, P, 0x18), w = F(F32, P, 0x10);
-            float lim = F(F32, o, 0x4ac);
-            float t = Divf(Mulf(c2 * dx0 + v0, s), w);
-            float inner = dx0 * c + t;
-            float x = e * inner + F(F32, P, 0x8);
-            F(F32, o, 0x460) = x;
-            c2 = F(F32, P, 0x18);
-            w = F(F32, P, 0x10);
-            float ww = w * w + Mulf(c2, c2);
-            float t2 = Divf(Mulf(c2 * v0 + Mulf(ww, dx0), s), w);
-            float vv = v0 * c - t2;
-            float v = Mulf(e, vv);
-            F(F32, o, 0x464) = v;
-            float dx = x - F(F32, P, 0x8);
-            float wd = Mulf(F(F32, P, 0x10), dx);
-            float k = Mulf(wd, wd);
-            float E = v * v + k;
-            if (!OGe(E, lim))
-                FixSpeed(o, v, k, lim);
+            break;
+        }
+        case 1: {
+            float dx = o->lastX - o->cfg->rest;
+            o->ext = dx * c + o->lastV * s / o->cfg->omega + o->cfg->rest;
+            o->extVel = o->lastV * c - o->cfg->omega * dx * s;
+            break;
+        }
+        case 2:
+        default: {
+            float dx0 = o->lastX - o->cfg->rest;
+            float e = fn_8018C46C(-o->cfg->damp2 * dt);
+            o->ext = e * (dx0 * c + (o->cfg->damp2 * dx0 + o->lastV) * s / o->cfg->omega) + o->cfg->rest;
+            o->extVel = e * (o->lastV * c - (o->cfg->damp2 * o->lastV + (o->cfg->omega * o->cfg->omega + o->cfg->damp2 * o->cfg->damp2) * dx0) * s / o->cfg->omega);
+            float dx = o->ext - o->cfg->rest;
+            float k = o->cfg->omega * dx;
+            k = k * k;
+            if (!(o->extVel * o->extVel + k >= o->reach2)) {
+                if (!(o->extVel < 0.0f)) o->extVel = fn_8018CF54(o->reach2 - k);
+                else o->extVel = -fn_8018CF54(o->reach2 - k);
+            }
+            break;
+        }
         }
     }
-    float x = F(F32, o, 0x460);
-    if (!OLe(x, 0.0f)) {
-        char* P = F(GP(char), o, 0x40c);
-        float v = F(F32, o, 0x464);
-        float two = F(F32, P, 0x8) + F(F32, P, 0x8);
-        float w2 = Mulf(F(F32, P, 0x10), F(F32, P, 0x10));
-        float t = Mulf(Mulf(w2, x), x - two);
-        F(F32, o, 0x468) = fn_8018CF54(v * v + t);
-        F(F32, o, 0x460) = 0.0f;
-        F(F32, o, 0x464) = 0.0f;
+    if (!(o->ext <= 0.0f)) {
+        o->extAcc = fn_8018CF54(o->extVel * o->extVel + o->cfg->omega * o->cfg->omega * o->ext * (o->ext - 2.0f * o->cfg->rest));
+        o->extVel = 0.0f;
+        o->ext = 0.0f;
     } else {
-        F(F32, o, 0x468) = F(F32, o, 0x464);
+        o->extAcc = o->extVel;
     }
-    float off = F(F32, o, 0x460);
-    float dy = Mulf(F(F32, o, 0x41c), off), dz = Mulf(F(F32, o, 0x420), off), dx = Mulf(F(F32, o, 0x418), off);
-    Vec3f p(F(F32, o, 0x424) + dx, F(F32, o, 0x428) + dy, F(F32, o, 0x42c) + dz);
-    Vec3f q = p * F(Mtx33, o, 0x40);
-    float wx = q.x + F(F32, o, 0x34), wz = q.z + F(F32, o, 0x3c), wy = q.y + F(F32, o, 0x38);
-    F(F32, o, 0x46c) = wx;
-    F(F32, o, 0x470) = wy;
-    F(F32, o, 0x474) = wz;
-    char* N = o + 0x430;
-    char* M = o + 0x40;
-    float T[9];
-    for (int n = 0; n < 9; n++) {
-        int i = n / 3, j = n % 3;
-        T[n] = F(F32, N, (i * 3 + 2) * 4) * F(F32, M, (6 + j) * 4) + (F(F32, N, (i * 3) * 4) * F(F32, M, j * 4) + Mulf(F(F32, N, (i * 3 + 1) * 4), F(F32, M, (3 + j) * 4)));
-    }
-    for (int n = 0; n < 9; n++)
-        F(F32, o, 0x478 + n * 4) = T[n];
-    float ax = F(F32, o, 0x70), ay = F(F32, o, 0x74), az = F(F32, o, 0x78);
-    float cx = ay * p.z - Mulf(p.y, az);
-    float cz = ax * p.y - Mulf(p.x, ay);
-    float cy = p.x * az - Mulf(ax, p.z);
-    float sp = F(F32, o, 0x464);
-    float by = Mulf(F(F32, o, 0x41c), sp), bx = Mulf(F(F32, o, 0x418), sp), bz = Mulf(F(F32, o, 0x420), sp);
-    Vec3f u(cx + bx, cy + by, cz + bz);
-    Vec3f r = u * F(Mtx33, o, 0x40);
-    float vx = r.x + F(F32, o, 0x64), vz = r.z + F(F32, o, 0x6c), vy = r.y + F(F32, o, 0x68);
-    F(F32, o, 0x49c) = vx;
-    F(F32, o, 0x4a4) = vz;
-    F(F32, o, 0x4a0) = vy;
-    Vec3f h = F(Vec3f, o, 0x288) * F(Mtx33, o, 0x478);
-    float px = h.x + F(F32, o, 0x46c), pz = h.z + F(F32, o, 0x474), py = h.y + F(F32, o, 0x470);
-    F(F32, o, 0x27c) = px;
-    F(F32, o, 0x284) = pz;
-    F(F32, o, 0x280) = py;
+    Vec3f p = o->anchor + o->axis * o->ext;
+    o->worldAnchor = p * o->rot + o->pos;
+    o->worldFrame = o->frame * o->rot;
+    o->worldVel = (Cross(o->spin, p) + o->axis * o->extVel) * o->rot + o->vel;
+    o->center = o->centerOff * o->worldFrame + o->worldAnchor;
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.033333335 PPC_POKE=a1+0x40c=0x92600000,a1+0x4f0=0,a1+0x454=0,a1+0x4a8=0,0x92600008=0x00000000,0x92600010=0x41200000,0x92600018=0x3f000000,0x92600020=0x3f000000,a1+0x4ac=0x41c80000,a1+0x4b0=0xc0400000,a1+0x4b4=0xbf800000,a1+0x4b8=0xbf000000,a1+0x4bc=0x3f000000,a1+0x4f4=0x3e4ccccd,a1+0x4f8=0x40000000,a1+0x460=0x3e99999a,a1+0x464=0xbf800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.033333335 PPC_POKE=a1+0x40c=0x92600000,a1+0x4f0=1,a1+0x454=0,a1+0x4a8=1,0x92600008=0x00000000,0x92600010=0x3f800000,0x92600018=0x3f000000,0x92600020=0x40400000,a1+0x4ac=0x3f800000,a1+0x4b0=0xc0400000,a1+0x4b4=0xbf800000,a1+0x4b8=0xbf000000,a1+0x4bc=0x3f000000,a1+0x4f4=0xbfc00000,a1+0x4f8=0xc0000000,a1+0x460=0xbe99999a,a1+0x464=0x00000000

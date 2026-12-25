@@ -1,76 +1,78 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+#include "math/vec.h"
+struct Body { char p0[0x64]; Vec3f vel; const Vec3f& Vel() const { return vel; } };
+struct Rider { GP(Body) obj; F32 mass; };
+struct Riders { Rider r[3]; };
+struct Sprung {                          // spring-mounted platform
+    char p0[0x34];
+    Vec3f pos;
+    Mtx33 rot;
+    Vec3f vel, spin;
+    char p7c[0x134 - 0x7c];
+    S32 flags;
+    char p138[0x188 - 0x138];
+    S32 asleep;
+    char p18c[0x27c - 0x18c];
+    Vec3f center, centerOff;
+    char p294[0x418 - 0x294];
+    Vec3f axis, anchor;
+    Mtx33 frame;
+    S32 empty;
+    F32 mass, f45c;
+    F32 ext, extVel, extAcc;             // spring extension along the axis
+    Vec3f worldAnchor;
+    Mtx33 worldFrame;
+    Vec3f worldVel;
+    char p4a8[0x4c0 - 0x4a8];
+    Riders was, riders;
+    S32 changed;
+};
 extern "C" {
-void fn_800A8400(char*);
+void fn_800A8400(Sprung*);
 }
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b) {
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+}
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) {
+    Vec3f r;
+    SetCross(r, a, b);
     return r;
 }
-// Something of mass `mass` (object o) lands on the sprung platform p. Unless o is already one of its (up to 3) riders
-// (p+0x4d8: {object, mass} pairs), the platform's velocity along its spring axis (local axis p+0x418, world velocity
-// p+0x49c) becomes the momentum-weighted mean of its own (mass p+0x458) and the lander's. The speed of the spring
-// attachment point (p+0x424 + axis * p+0x460, turning with p+0x70) along the axis is stored at p+0x464, o joins the
-// riders and the platform is woken (flag p+0x4f0 when asleep in a group, else fn_800A8400).
-extern "C" void fn_800A7F84(char* p, float mass, char* o)
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline Vec3f MulCol(const Mtx33& M, const Vec3f& v) {
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+// Something of mass `mass` (object o) lands on the sprung platform p. Unless o is already one of its (up to 3)
+// riders, the platform's velocity along its spring axis becomes the momentum-weighted mean of its own and the
+// lander's. The speed of the spring attachment point along the axis is stored in extVel, o joins the riders and the
+// platform is woken (changed when asleep in a group, else fn_800A8400).
+extern "C" void fn_800A7F84(Sprung* p, float mass, Body* o)
 {
-    if (o == 0)
-        return;
-    S32 slot = -1;
+    if (!o) return;
+    int slot = -1;
     for (int i = 0; i < 3; i++) {
-        char* r = F(GP(char), p, 0x4d8 + i * 8);
-        if (r == o)
-            return;
-        if (r == 0)
-            slot = i;
+        if (o == p->riders.r[i].obj) return;
+        if (!p->riders.r[i].obj) slot = i;
     }
-    const F32* M = &F(F32, p, 0x40);
-    float ax = F(F32, p, 0x418), ay = F(F32, p, 0x41c), az = F(F32, p, 0x420);
-    volatile float t0 = ax * M[0] + Mulf(ay, M[3]);
-    volatile float t1 = ax * M[1] + Mulf(ay, M[4]);
-    volatile float t2 = ax * M[2] + Mulf(ay, M[5]);
-    volatile float wxv = az * M[6] + t0;
-    volatile float wyv = az * M[7] + t1;
-    volatile float wzv = az * M[8] + t2;
-    float wx = wxv, wy = wyv, wz = wzv;                    // spring axis in the world
-    float own = Mulf(F(F32, p, 0x49c), wx) + Mulf(F(F32, p, 0x4a0), wy) + Mulf(F(F32, p, 0x4a4), wz);
-    float his = Mulf(F(F32, o, 0x64), wx) + Mulf(F(F32, o, 0x68), wy) + Mulf(F(F32, o, 0x6c), wz);
-    float m0 = F(F32, p, 0x458);
-    volatile float mom = m0 * own + Mulf(mass, his);
-    float dv = mom / (mass + m0) - own;
-    {
-        float ix = Mulf(wx, dv), iy = Mulf(wy, dv), iz = Mulf(wz, dv);
-        float nx = F(F32, p, 0x49c) + ix, ny = F(F32, p, 0x4a0) + iy, nz = F(F32, p, 0x4a4) + iz;
-        F(F32, p, 0x49c) = nx;
-        F(F32, p, 0x4a0) = ny;
-        F(F32, p, 0x4a4) = nz;
-    }
-    float k = F(F32, p, 0x460);
-    float lax = F(F32, p, 0x418);
-    float cy = F(F32, p, 0x428) + Mulf(F(F32, p, 0x41c), k), cz = F(F32, p, 0x42c) + Mulf(F(F32, p, 0x420), k), cx = F(F32, p, 0x424) + Mulf(lax, k);
-    float rx = F(F32, p, 0x49c) - F(F32, p, 0x64), rz = F(F32, p, 0x4a4) - F(F32, p, 0x6c), ry = F(F32, p, 0x4a0) - F(F32, p, 0x68);
-    volatile float l0 = rx * M[0] + Mulf(ry, M[1]);
-    volatile float l1 = rx * M[3] + Mulf(ry, M[4]);
-    volatile float l2 = rx * M[6] + Mulf(ry, M[7]);
-    volatile float lxv = rz * M[2] + l0;
-    volatile float lyv = rz * M[5] + l1;
-    volatile float lzv = rz * M[8] + l2;
-    float ox = F(F32, p, 0x70), oy = F(F32, p, 0x74), oz = F(F32, p, 0x78);
-    volatile float c0 = oy * cz - Mulf(cy, oz);
-    volatile float c1 = cx * oz - Mulf(ox, cz);
-    volatile float c2 = ox * cy - Mulf(cx, oy);
-    float ex = lxv - c0, ey = lyv - c1, ez = lzv - c2;
-    F(F32, p, 0x464) = Mulf(ex, lax) + Mulf(ey, F(F32, p, 0x41c)) + Mulf(ez, F(F32, p, 0x420));
+    Vec3f axis = p->axis * p->rot;
+    float own = Dot(p->worldVel, axis);
+    float his = Dot(o->Vel(), axis);
+    float dv = (p->mass * own + mass * his) / (mass + p->mass) - own;
+    p->worldVel += axis * dv;
+    Vec3f at = p->anchor + p->axis * p->ext;
+    Vec3f v = MulCol(p->rot, p->worldVel - p->vel) - Cross(p->spin, at);
+    p->extVel = Dot(v, p->axis);
     if (slot >= 0) {
-        F(GP(char), p, 0x4d8 + slot * 8) = o;
-        F(F32, p, 0x4dc + slot * 8) = mass;
+        p->riders.r[slot].obj = o;
+        p->riders.r[slot].mass = mass;
     }
-    if (F(S32, p, 0x188) != 0)
-        F(S32, p, 0x4f0) = 1;
-    else
-        fn_800A8400(p);
+    if (p->asleep) p->changed = 1;
+    else fn_800A8400(p);
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0,f1=1.0
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000,f1=1.0 PPC_POKE=a1+0x4d8=0x92700000,a1+0x4e0=0,a1+0x4e8=0x92710000,a1+0x188=1,a1+0x458=0x3f800000,a1+0x460=0x3f2209e3,a1+0x40=0xbf0e4f2d,a1+0x44=0x3e4f499d,a1+0x48=0x3ec6a7c2,a1+0x4c=0x3ec90a03,a1+0x50=0x3f559bf5,a1+0x54=0x3f25b9b2,a1+0x58=0x3f42c38c,a1+0x5c=0xbf4e6821,a1+0x60=0x3e0f97b9,a1+0x418=0x3f0e3339,a1+0x41c=0x3fdc68f3,a1+0x420=0xbfcb61a9,a1+0x424=0x3f8fb43e,a1+0x428=0xbf30552c,a1+0x42c=0x3fd54418,a1+0x49c=0xbfde45b0,a1+0x4a0=0xbfd9068f,a1+0x4a4=0xbe1ec532,a1+0x64=0x3ed07ffc,a1+0x68=0xbfdab89a,a1+0x6c=0x3db056e0,a1+0x70=0x3ec437bc,a1+0x74=0x3fbcb8a9,a1+0x78=0xbf88b605,a2+0x64=0xbf09bcff,a2+0x68=0x3fe83ff2,a2+0x6c=0xc02641fe

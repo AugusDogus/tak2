@@ -1,85 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern F32 lbl_803D527C;                 // game time
-extern char lbl_8035C714[];              // "stalker_explode"
-extern char lbl_80354894[];              // "NMOctoDie"
-void fn_800B6808(char*, int);            // set action
-void fn_800D0928(char*);
-void fn_800DA1F0(char*, char*);          // leave group
-float fn_8018CF54(float);                // sqrt
-void fn_801C0BFC(char*, Vec3f*, int);    // sound at position
-void fn_8023AF58(void*, float);
-int fn_8023B8C8(char*, int, int, int, int);   // play animation
-int fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
-int fn_80294BF0(void*);
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline void Stop(char* o)
-{
-    F(F32, o, 0x64) = 0.0f;
-    F(F32, o, 0x68) = 0.0f;
-    F(F32, o, 0x6c) = 0.0f;
-}
-// Stalker killed: leaves its group and is pushed 2.5 away from o+0x90c; kind 3 (o+0x824) falls (gravity, animation
-// 0x400) and goes to action 1, where it stops and bursts after 1.5 s (at once with flag 2 of o+0x974): sound,
-// "NMOctoDie", fn_800D0928, removed.
-extern "C" void fn_800C612C(char* o)
-{
-    if (F(S32, o, 0x960) != 0)
-        return;
-    switch (F(S32, o, 0x934)) {
-    case 0: {
-        if (F(GP(char), o, 0xa7c) != 0)
-            fn_800DA1F0(F(GP(char), o, 0xa7c), o);
-        F(F32, o, 0x890) = lbl_803D527C + 1.5f;
-        float dx = F(F32, o, 0x34) - F(F32, o, 0x90c), dz = F(F32, o, 0x3c) - F(F32, o, 0x914), dy = F(F32, o, 0x38) - F(F32, o, 0x910);
-        float inv = 1.0f / fn_8018CF54(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz));
-        float vx = Mulf(dx, inv) * 2.5f, vy = Mulf(dy, inv) * 2.5f, vz = Mulf(dz, inv) * 2.5f;
-        if (F(S32, o, 0x824) == 3) {
-            if (F(GP(void), o, 0x8dc) != 0) {
-                fn_80294BF0(F(GP(void), o, 0x8dc));
-                F(GP(void), o, 0x8dc) = 0;
-            }
-            F(F32, o, 0x534) = -9.8f;
-            fn_8023B8C8(o, 0x400, 1, 0, 0);
-            fn_800B6808(o, 1);
-            if (!(F(U32, o, 0x974) & 2)) {
-                F(S32, o, 0x960) = 1;
-                F(F32, o, 0x964) = lbl_803D527C;
-            }
-        }
-        F(F32, o, 0x64) = vx;
-        F(F32, o, 0x6c) = vz;
-        F(F32, o, 0x68) = vy;
-        break;
-    }
-    case 1:
-        Stop(o);
-        if (F(U32, o, 0x974) & 2) {
-            fn_801C0BFC(lbl_8035C714, (Vec3f*)(o + 0x34), 0);
-            fn_8028D774(lbl_80354894, (Vec3f*)(o + 0x34), 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-            fn_800D0928(o);
-            fn_8023AF58(o, 0.0f);
-        } else if (!OGe(F(F32, o, 0x890), lbl_803D527C)) {
-            fn_800D0928(o);
-            fn_801C0BFC(lbl_8035C714, (Vec3f*)(o + 0x34), 0);
-            fn_8028D774(lbl_80354894, (Vec3f*)(o + 0x34), 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-            fn_8023AF58(o, 0.0f);
-        } else {
-            Stop(o);
-        }
-        break;
-    default:
-        break;
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa7c=0x92600000,a1+0x8dc=0x92610000,a1+0x824=3,a1+0x974=0,0x803D527C=0x41200000,a1+0x890=0x41100000,a1+0x34=0x405042c3,a1+0x38=0xc0255b54,a1+0x3c=0x3fbe1887,a1+0x90c=0xbfb79ade,a1+0x910=0x3f267c68,a1+0x914=0x402eaaaa
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0xa7c=0x92600000,a1+0x8dc=0,a1+0x824=3,a1+0x974=2,0x803D527C=0x41200000,a1+0x890=0x41100000,a1+0x34=0x409cac40,a1+0x38=0x3d783b6b,a1+0x3c=0xbf11f754,a1+0x90c=0xbf9684dd,a1+0x910=0x3f597c7c,a1+0x914=0x407cc944
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa7c=0x92600000,a1+0x8dc=0x92610000,a1+0x824=3,a1+0x974=2,0x803D527C=0x41200000,a1+0x890=0x41300000,a1+0x34=0x400ddfbc,a1+0x38=0xbf930658,a1+0x3c=0x4095896c,a1+0x90c=0xc04d0bd2,a1+0x910=0xc0833721,a1+0x914=0x3ff7dcc0
@@ -104,3 +22,110 @@ extern "C" void fn_800C612C(char* o)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0xa7c=0x92600000,a1+0x8dc=0x92610000,a1+0x824=3,a1+0x974=0,0x803D527C=0x41200000,a1+0x890=0x41100000,a1+0x34=0x3ed6e47b,a1+0x38=0x406417dc,a1+0x3c=0x40287e89,a1+0x90c=0xc05702c7,a1+0x910=0xc0858252,a1+0x914=0x3f1c3859
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa7c=0x92600000,a1+0x8dc=0x92610000,a1+0x824=3,a1+0x974=0,0x803D527C=0x41200000,a1+0x890=0x41300000,a1+0x34=0x3fdd8a63,a1+0x38=0xbe37a84f,a1+0x3c=0xc08d76c0,a1+0x90c=0xc09d882c,a1+0x910=0x408e6bbd,a1+0x914=0x3ff541c1
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=1,a1+0x934=1,a1+0xa7c=0x92600000,a1+0x8dc=0x92610000,a1+0x824=3,a1+0x974=2,0x803D527C=0x41200000,a1+0x890=0x41100000,a1+0x34=0xbf282ad6,a1+0x38=0x408bb6e3,a1+0x3c=0x405c0a25,a1+0x90c=0x3fd69191,a1+0x910=0xbedd8b86,a1+0x914=0x4087c5b4
+#include "port/types.h"
+#include "math/vec.h"
+struct Target { char pad0[0x34]; Vec3f pos; char pad40[0x21c - 0x40]; F32 m21c; const Vec3f& Pos() const { return pos; } };
+struct Anim { char pad0[0xa]; S16 id; };
+struct Model { char pad0[0xf0]; GP(Anim) anim; char padf4[0x10]; U32 flags; char track[4]; };
+struct Attacker { U32 type; char pad4[0x80 - 4]; GP(Model) model; char pad84[0x1fc - 0x84]; S32 id; };
+struct Hit { GP(Attacker) by; S32 type; S32 m8, mc, m10; S32 strength; S32 kind; Vec3f pos, from, dir; };
+struct Creature {
+    char pad0[0x34]; Vec3f pos;            // +0x34
+    Mtx33 rot; Vec3f vel;                  // +0x64
+    char pad70[0x10]; GP(Model) model;
+    char pad84[0x15c - 0x84]; GP(Vec3f) marker;    // +0x15c
+    char pad160[0x24c - 0x160]; S32 m24c, m250;
+    char pad254[0x410 - 0x254]; S32 m410;
+    char pad414[0x4b0 - 0x414]; S32 m4b0;
+    char pad4b4[0x4f0 - 0x4b4]; S32 gravityOff;    // +0x4f0
+    char pad4f4[0x534 - 0x4f4]; F32 gravity;
+    char pad538[0x77c - 0x538]; S32 hold;  // +0x77c
+    char pad780[0x824 - 0x780]; S32 stance;
+    char pad828[8]; F32 health; F32 m834, giveUp, m83c, far;  // +0x830
+    char pad844[0x86c - 0x844]; S32 m86c;
+    char pad870[0x890 - 0x870]; F32 respawn;
+    char pad894[0x8dc - 0x894]; GP(void) effect;   // +0x8dc
+    char pad8e0[8]; S32 sound1, sound2;    // +0x8e8
+    char pad8f0[0x908 - 0x8f0]; GP(Target) target;
+    Vec3f goal;                            // +0x90c
+    F32 dist;                              // +0x918
+    F32 yaw, turn;                         // +0x91c
+    char pad924[4]; S32 state, prevState, m930, phase;   // +0x928
+    char pad938[0x944 - 0x938]; S32 event; // +0x944
+    char pad948[4]; S32 m94c; F32 stateTime;
+    Vec3f effectPos; S32 running; F32 since, until;  // +0x954
+    char pad96c[4]; S32 armed; U32 flags;  // +0x970
+    char pad978[0x984 - 0x978]; F32 goalYaw;
+    char pad988[0xa20 - 0x988]; S32 moveOn, aimOn, turnOn; F32 speed, aimYaw, aimPitch;
+    Hit hit;                               // +0xa38
+    char pada78[4]; GP(char) group;        // +0xa7c
+    const Vec3f& Pos() const { return pos; }
+    const Vec3f& Goal() const { return goal; }
+    const Mtx33& Rot() const { return rot; }
+    void SetVel(const Vec3f& v) { vel = v; }
+};
+struct Clock { char pad0[0x20]; F32 now; };
+extern "C" {
+extern F32 lbl_803D527C[];                              // game time
+extern Clock lbl_803D525C;                              // clock, now at +0x20
+int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+void fn_800B6808(Creature*, int);                       // set action
+void fn_800D0928(Creature*);
+void fn_800DA1F0(char*, Creature*);                     // leave group
+int fn_801C0BFC(const char*, Vec3f*, int);              // sound at position
+void fn_8023AF58(Creature*, float);
+int fn_80294BF0(void*);
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+}
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+// Stalker killed: leaves its group and is pushed 2.5 away from the goal; stance 3 falls (gravity, animation 0x400) and
+// goes to phase 1, where it stops and bursts after 1.5 s (at once with flag 2).
+extern "C" void fn_800C612C(Creature* p)
+{
+    Vec3f v;
+    if (p->running) return;
+    switch (p->phase) {
+    case 0: {
+        if (p->group) fn_800DA1F0(p->group, p);
+        Clock* c = &lbl_803D525C;
+        p->respawn = c->now + 1.5f;
+        v = p->Pos() - p->goal;
+        NormFast(v);
+        v = v * 2.5f;
+        if (p->stance == 3) {
+            if (p->effect) {
+                fn_80294BF0(p->effect);
+                p->effect = 0;
+            }
+            p->gravity = -9.8f;
+            fn_8023B8C8(p, 0x400, 1, 0, 0);
+            fn_800B6808(p, 1);
+            if (!(p->flags & 2)) {
+                p->running = 1;
+                p->since = c->now;
+            }
+        }
+        p->vel = v;
+        break;
+    }
+    case 1:
+        Zero(v);
+        p->vel = v;
+        if (p->flags & 2) {
+            fn_801C0BFC("stalker_explode", &p->pos, 0);
+            fn_8028D774("NMOctoDie", &p->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            fn_800D0928(p);
+            fn_8023AF58(p, 0.0f);
+        } else if (!(p->respawn >= lbl_803D527C[0])) {
+            fn_800D0928(p);
+            fn_801C0BFC("stalker_explode", &p->pos, 0);
+            fn_8028D774("NMOctoDie", &p->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            fn_8023AF58(p, 0.0f);
+        } else {
+            Zero(v);
+            p->vel = v;
+        }
+        break;
+    }
+}

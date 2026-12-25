@@ -1,96 +1,6 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=2
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-#include "math/vec.h"
-extern "C" {
-extern F32 lbl_803D527C[];       // game time
-extern S32 lbl_80405F88;           // random seed
-float fn_801CDFCC(S32* seed, float lo, float hi);   // random float in [lo, hi]
-float fn_8018CF54(float);          // sqrt
-void fn_8023B8C8(char*, int, int, int, int);
-void fn_800B6808(char*, int);
-void fn_800B65C8(char*, int);
-void fn_800B5820(char*, Vec3f*);
-int fn_800D3714(char*);
-void fn_80205B5C(char*, float, float, float);
-}
-
-// Wander/idle state machine for a creature (p+0x934 state: 0 enter, 1 wander, 5 leave). State 1 steers toward a
-// point 2.75 up / 3 back from the leader p+0x908 (jittered by a random 0.2 offset), then sets the move vector
-// p+0x64 toward the goal p+0x978 (length 5 when farther than 1, else 0.5).
-extern "C" void fn_800BB33C(char* p) {
-    if (F(int, p, 0x960) != 0) return;
-    int st = F(int, p, 0x934);
-    if (st == 1) {
-        float dx = F(float, p, 0x34) - F(float, p, 0xa84);
-        float dy = F(float, p, 0x38) - F(float, p, 0xa88);
-        float dz = F(float, p, 0x3c) - F(float, p, 0xa8c);
-        float d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 > F(float, p, 0x838) + 50.0f) {
-            fn_800B65C8(p, 1);
-            return;
-        }
-        if (lbl_803D527C[0] > F(float, p, 0x968)) {
-            F(float, p, 0x968) = lbl_803D527C[0] + 5.0f;
-            if (fn_800D3714(p) != 0) {
-                fn_800B6808(p, 5);
-                return;
-            }
-        }
-        char* q = F(char*, p, 0x908);
-        float ox = 0.0f, oy = 2.75f, oz = -3.0f;
-        float vx = F(float, q, 0x58) * oz + (ox * F(float, q, 0x40) + F(float, q, 0x4c) * oy);
-        float vy = F(float, q, 0x5c) * oz + (ox * F(float, q, 0x44) + F(float, q, 0x50) * oy);
-        float vz = F(float, q, 0x60) * oz + (ox * F(float, q, 0x48) + F(float, q, 0x54) * oy);
-        float tx = vx + F(float, q, 0x34);
-        float ty = vy + F(float, q, 0x38);
-        float tz = vz + F(float, q, 0x3c);
-        float ex = tx - F(float, p, 0x34);
-        float ey = ty - F(float, p, 0x38);
-        float ez = tz - F(float, p, 0x3c);
-        if (ex * ex + ey * ey + ez * ez > 0.1) {
-            float rx = fn_801CDFCC(&lbl_80405F88, -1.5f, 1.5f);
-            float ry = fn_801CDFCC(&lbl_80405F88, -1.5f, 1.5f);
-            float rz = fn_801CDFCC(&lbl_80405F88, -1.5f, 1.5f);
-            float rl = fn_8018CF54(rx * rx + ry * ry + rz * rz);
-            if (!IsZero(rl, 1.0f)) {
-                float k = 1.0f / rl;
-                rx = rx * k;
-                ry = ry * k;
-                rz = rz * k;
-            }
-            Vec3f t(tx + rx * 0.2f, ty + ry * 0.2f, tz + rz * 0.2f);
-            fn_800B5820(p, &t);
-        }
-        float gx = F(float, p, 0x978) - F(float, p, 0x34);
-        float gy = F(float, p, 0x97c) - F(float, p, 0x38);
-        float gz = F(float, p, 0x980) - F(float, p, 0x3c);
-        float gl = fn_8018CF54(gx * gx + gy * gy + gz * gz);
-        if (!IsZero(gl, 1.0f)) {
-            float k = 1.0f / gl;
-            gx = gx * k;
-            gy = gy * k;
-            gz = gz * k;
-        }
-        float hx = F(float, p, 0x978) - F(float, p, 0x34);
-        float hy = F(float, p, 0x97c) - F(float, p, 0x38);
-        float hz = F(float, p, 0x980) - F(float, p, 0x3c);
-        float s = (hx * hx + hy * hy + hz * hz > 1.0f) ? 5.0f : 0.5f;
-        F(float, p, 0x64) = gx * s;
-        F(float, p, 0x68) = gy * s;
-        F(float, p, 0x6c) = gz * s;
-        fn_80205B5C(p, F(float, p, 0x984), 1.0f, 0.0f);
-    } else if (st > 1) {
-        if (st == 5) fn_800B65C8(p, 7);
-    } else if (st == 0) {
-        fn_8023B8C8(p, 0x100, 0, 0, 0);
-        fn_800B6808(p, 1);
-        Vec3f v(F(float, p, 0x34), F(float, p, 0x38), F(float, p, 0x3c));
-        fn_800B5820(p, &v);
-        F(float, p, 0x968) = lbl_803D527C[0] + 5.0f;
-    }
-}
 // ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0xa84=0x3f800000,a1+0xa88=0,a1+0xa8c=0,a1+0x838=0x41200000,0x803D527C=0x41200000,a1+0x908=0x92600000,a1+0x978=0x40a00000,a1+0x97c=0,a1+0x980=0,a1+0x984=0x3f800000,a1+0x934=1,a1+0x968=0x42c80000 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0xa84=0x3f800000,a1+0xa88=0,a1+0xa8c=0,a1+0x838=0x41200000,0x803D527C=0x41200000,a1+0x908=0x92600000,a1+0x978=0x40a00000,a1+0x97c=0,a1+0x980=0,a1+0x984=0x3f800000,a1+0x934=1,a1+0x968=0 PPC_RET=fn_800D3714=0 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0xa84=0x3f800000,a1+0xa88=0,a1+0xa8c=0,a1+0x838=0x41200000,0x803D527C=0x41200000,a1+0x908=0x92600000,a1+0x978=0x40a00000,a1+0x97c=0,a1+0x980=0,a1+0x984=0x3f800000,a1+0x934=1,a1+0x968=0 PPC_RET=fn_800D3714=1
@@ -101,3 +11,108 @@ extern "C" void fn_800BB33C(char* p) {
 // ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0xa84=0x3f800000,a1+0xa88=0,a1+0xa8c=0,a1+0x838=0x41200000,0x803D527C=0x41200000,a1+0x908=0x92600000,a1+0x978=0x40a00000,a1+0x97c=0,a1+0x980=0,a1+0x984=0x3f800000,a1+0x934=5
 // ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0xa84=0x3f800000,a1+0xa88=0,a1+0xa8c=0,a1+0x838=0x41200000,0x803D527C=0x41200000,a1+0x908=0x92600000,a1+0x978=0x40a00000,a1+0x97c=0,a1+0x980=0,a1+0x984=0x3f800000,a1+0x934=3
 // ppcdiff-run: PPC_POKE=a1+0x960=1
+#include "math/vec.h"
+struct AnimState { char p0[0xa]; S16 id; };
+struct AnimCtl { char p0[0xf0]; GP(AnimState) st; };
+struct Mount { char p0[0x1b8]; S32 f1b8; };
+struct Npc {
+    char p0[0x28]; S32 f28;
+    char p2c[8]; Vec3f pos;
+    Mtx33 rot; Vec3f vel;
+    char p70[0x10]; GP(AnimCtl) model;
+    char p84[0x210 - 0x84]; S32 f210; char p214[0x24c - 0x214]; S32 f24c; S32 f250; char p254[0x2a4 - 0x254]; F32 yaw;
+    char p2a8[0x32c - 0x2a8]; S32 f32c; char p330[0x374 - 0x330]; S32 f374; S32 f378;
+    char p37c[0x534 - 0x37c]; F32 f534;
+    char p538[0x77c - 0x538]; S32 damage; char p780[0x7e4 - 0x780]; S32 f7e4;
+    char p7e8[0x824 - 0x7e8]; S32 stance; char p828[0x10]; F32 range;
+    char p83c[4]; F32 nearRange;
+    char p844[4]; F32 f848; char p84c[4]; F32 reach;
+    char p854[0x868 - 0x854]; S32 f868; S32 f86c; S32 f870;
+    char p874[0xc]; S32 armed;
+    char p884[4]; F32 stopDist;
+    char p88c[8]; S32 helpers; S32 carry; GP(Npc) helper[5];
+    char p8b0[0x8dc - 0x8b0]; GP(void) effect;
+    char p8e0[8]; S32 sound; S32 sound2;
+    char p8f0[0x908 - 0x8f0]; GP(Npc) target; Vec3f targetPos; F32 dist;
+    F32 targetYaw; F32 turn2; char p924[4]; S32 state;
+    char p92c[8]; S32 phase;
+    char p938[0xc]; S32 drop; F32 volume; GP(Npc) recruit;
+    char p950[0x10]; S32 busy; F32 busyStart;
+    F32 timeout; char p96c[0xc]; Vec3f aim; F32 aimYaw; F32 turn; F32 aimDistSq;
+    char p990[0xa20 - 0x990]; S32 fa20;
+    S32 fa24; S32 fa28; F32 fa2c; F32 fa30; F32 fa34;
+    char pa38[0xa7c - 0xa38]; GP(void) group;
+    char pa80[4]; Vec3f home; Vec3f startPos;
+    char pa9c[0x10]; GP(Vec3f) way[5]; S32 wayIndex;
+    char pac4[0x5bf8 - 0xac4]; GP(Mount) mount; char p5bfc[0x6364 - 0x5bfc]; S32 f6364;
+    const Vec3f& Pos() const { return pos; }
+};
+extern "C" {
+extern F32 lbl_803D527C[];             // game time
+int fn_800B5820(Npc*, Vec3f*);         // in a2=3
+int fn_800B65C8(Npc*, int);            // set state
+void fn_800B6808(Npc*, int);           // set action
+int fn_800D3714(Npc*);
+extern S32 lbl_80405F88;               // RNG
+float fn_801CDFCC(S32* seed, float lo, float hi);
+void fn_80205B5C(Npc*, float, float, float);
+int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
+}
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+// Wander/idle state machine for a creature (p+0x934 state: 0 enter, 1 wander, 5 leave). State 1 steers toward a
+// point 2.75 up / 3 back from the leader p+0x908 (jittered by a random 0.2 offset), then sets the move vector
+// p+0x64 toward the goal p+0x978 (length 5 when farther than 1, else 0.5).
+extern "C" void fn_800BB33C(Npc* s)
+{
+    if (s->busy != 0) return;
+    Vec3f v;
+    Vec3f r;
+    switch (s->phase) {
+    case 0: {
+        fn_8023B8C8(s, 0x100, 0, 0, 0);
+        fn_800B6808(s, 1);
+        v = s->pos;
+        PORT_TEMP(Vec3f, p)(v);
+        fn_800B5820(s, &p);
+        s->timeout = lbl_803D527C[0] + 5.0f;
+        break;
+    }
+    case 1:
+        if (!(LenSq(s->Pos() - s->home) <= s->range + 50.0f)) {
+            fn_800B65C8(s, 1);
+            return;
+        }
+        if (!(lbl_803D527C[0] <= s->timeout)) {
+            s->timeout = lbl_803D527C[0] + 5.0f;
+            if (fn_800D3714(s) != 0) {
+                fn_800B6808(s, 5);
+                return;
+            }
+        }
+        v.Set(0.0f, 2.75f, -3.0f);
+        v = v * s->target->rot;
+        v = v + s->target->pos;
+        if (!(LenSq(v - s->pos) <= 0.1)) {
+            Zero(r);
+            r.x = fn_801CDFCC(&lbl_80405F88, -1.5f, 1.5f);
+            r.y = fn_801CDFCC(&lbl_80405F88, -1.5f, 1.5f);
+            r.z = fn_801CDFCC(&lbl_80405F88, -1.5f, 1.5f);
+            r.Normalize();
+            r *= 0.2f;
+            v = v + r;
+            PORT_TEMP(Vec3f, p)(v);
+            fn_800B5820(s, &p);
+        }
+        v = s->aim - s->pos;
+        v.Normalize();
+        if (!(LenSq(s->aim - s->pos) <= 1.0f)) v *= 5.0f;
+        else v *= 0.5f;
+        s->vel = v;
+        fn_80205B5C(s, s->aimYaw, 1.0f, 0.0f);
+        break;
+    case 5:
+        fn_800B65C8(s, 7);
+        break;
+    }
+}
