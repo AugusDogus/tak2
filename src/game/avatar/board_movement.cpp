@@ -578,7 +578,7 @@ void AvatarBoardState__TiltToGround(AvatarBoardState* s, Vec3f* normal, float he
     s->avatar->rot.SetEuler(a);
 }
 
-// Update on the ground: the sounds, the speed, the height of the avatar and the turbo. Input 16 starts the turbo: it takes half
+// Update on the ground: the sounds, the speed, the height of the avatar and the turbo. Z starts the turbo: it takes half
 // of a full adrenaline meter and lasts 3 seconds.
 void AvatarBoardState__UpdateGround(AvatarBoardState* s, ts_Actor* ts, float dt)
 {
@@ -605,7 +605,7 @@ void AvatarBoardState__UpdateGround(AvatarBoardState* s, ts_Actor* ts, float dt)
         PORT_TEMP0(F32, height);
         if (AvatarBoardState__ProbeGround(s, &from, &probe, &hit, &height, 0)) AddY(s->avatar->CActor::pos, -height);
     }
-    if (AvatarInput__IsPressed(s->avatar->input, 16) && s->adrenaline > 0.0f
+    if (AvatarInput__IsPressed(s->avatar->input, BOARD_INPUT_Z) && s->adrenaline > 0.0f
         && (s->avatar->ts->threads[TS_THREAD_ANIM]->label & 0xFF) != BOARD_KIND_CRASH && s->adrenaline >= 0.5f) {
         s->adrenaline -= 0.5f;
         s->boostStrength += 0.5f;

@@ -29,13 +29,13 @@ AvatarArenaUpdraft::AvatarArenaUpdraft(CAvatar* avatar, AvatarModeUpdraft* mode)
     inWanderlands = gWorld->setup->level == LEVEL_ANMLPZZL;
 }
 
-// Inputs 0 and 1 do nothing.
+// B and L + B do nothing.
 void AvatarArenaUpdraft::IgnoreInput() {}
 
-// Input 4 pressed: forward thrust.
+// A pressed: forward thrust.
 void AvatarArenaUpdraft::ThrustOn() { thrust = FanUpdraftForwardThrust; }
 
-// Input 4 released.
+// A released.
 void AvatarArenaUpdraft::ThrustOff() { thrust = 0.0f; }
 
 // Registers a setting of the avatar with its default and its range.
@@ -46,14 +46,14 @@ void AvatarArenaUpdraft::ThrustOff() { thrust = 0.0f; }
 void AvatarArenaUpdraft::Init()
 {
     AvatarInputMap& map = inputs;
-    Bind(map, 0, 0, &onIgnored);
-    Bind(map, 1, 0, &onIgnored);
-    Bind(map, 0, 1, 0);
-    Bind(map, 1, 1, 0);
-    Bind(map, 0, 2, 0);
-    Bind(map, 1, 2, 0);
-    Bind(map, 4, 0, &onThrust);
-    Bind(map, 4, 1, &onThrustEnd);
+    Bind(map, AVATAR_INPUT_B, AVATAR_INPUT_PRESSED, &onIgnored);
+    Bind(map, AVATAR_INPUT_L_B, AVATAR_INPUT_PRESSED, &onIgnored);
+    Bind(map, AVATAR_INPUT_B, AVATAR_INPUT_RELEASED, 0);
+    Bind(map, AVATAR_INPUT_L_B, AVATAR_INPUT_RELEASED, 0);
+    Bind(map, AVATAR_INPUT_B, AVATAR_INPUT_HELD, 0);
+    Bind(map, AVATAR_INPUT_L_B, AVATAR_INPUT_HELD, 0);
+    Bind(map, AVATAR_INPUT_A, AVATAR_INPUT_PRESSED, &onThrust);
+    Bind(map, AVATAR_INPUT_A, AVATAR_INPUT_RELEASED, &onThrustEnd);
     map.stick = &onStick;
     SETTING(FanUpdraftMaxAscent, 5.0f, 0.0f, 20.0f, 1);
     SETTING(FanUpdraftMaxDescent, -6.0f, -20.0f, 0.0f, 1);

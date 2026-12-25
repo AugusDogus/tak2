@@ -82,6 +82,7 @@ enum BoardInput {
     BOARD_INPUT_RIGHT = 13,
     BOARD_INPUT_DOWN = 14,
     BOARD_INPUT_LEFT = 15,
+    BOARD_INPUT_Z = 16,
     BOARD_INPUT_L = 17,
     BOARD_INPUT_R = 18
 };
