@@ -1,12 +1,15 @@
 // Axis-aligned box against an oriented box and against the terrain meshes.
 #include "game/functions.h"
 #include "game/collision.h"
-#include "game/offset.h"
 #include "game/pool.h"
 #include "game/terrain_walk.h"
 
+// `done` of the pairs
 extern "C" {
-extern char AabbMeshPair__vtable[];             // vtable of AabbMeshPair
+extern const U32 kAabbObbTested;
+const U32 kAabbAabbTested = CollisionPair::kDoneTest;
+const U32 kAabbObbTested = CollisionPair::kDoneTest;
+const U32 kAabbMeshTested = CollisionPair::kDoneTest;
 }
 
 // Half size h of the first box plus the reach of the half sizes e of the second along one axis.
@@ -103,20 +106,15 @@ int AabbObbPair__Test(AabbObbPair* self)
     return 1;
 }
 
-// Destructor of AabbMeshPair. It is not written as ~AabbMeshPair because an inline ~PooledObject, which it needs, would leave a
-// second copy of that destructor in this file.
-void AabbMeshPair__dtor(AabbMeshPair* self, int flags)
-{
-    OFF(void*, self, 0x10) = AabbMeshPair__vtable;
-    self->walk.parts.walk.found.Release();
-    MeshFaces& touching = self->touching;
-    Delete(touching.edges);
-    Delete(touching.vertices);
-    Delete(touching.faces);
-    OFF(void*, self, 0x10) = PooledObject__vtable;
-    if (flags & 1) delete (char*)self;
 }
 
+AabbMeshPair::~AabbMeshPair()
+{
+    walk.parts.walk.found.Release();
+    Delete(touching);
+}
+
+extern "C" {
 // Collects the triangles of the meshes that touch the box.
 void AabbMeshPair__Test(AabbMeshPair* self)
 {

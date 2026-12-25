@@ -5,6 +5,24 @@
 #include "game/pool.h"
 #include "game/terrain_walk.h"
 
+// Three bytes that nothing reads. What they are for is not known.
+struct UnusedIndex {
+    S8 value;
+
+    UnusedIndex() { value = -1; }
+};
+
+extern "C" {
+UnusedIndex lbl_80405FB4;
+UnusedIndex lbl_80405FB5;
+UnusedIndex lbl_80405FB6;
+
+Vec3f gOctreeChildDirections[8] = {
+    Vec3f(1.0f, 1.0f, 1.0f),  Vec3f(-1.0f, 1.0f, 1.0f),  Vec3f(1.0f, -1.0f, 1.0f),  Vec3f(-1.0f, -1.0f, 1.0f),
+    Vec3f(1.0f, 1.0f, -1.0f), Vec3f(-1.0f, 1.0f, -1.0f), Vec3f(1.0f, -1.0f, -1.0f), Vec3f(-1.0f, -1.0f, -1.0f),
+};
+}
+
 static inline OctreeNode** ChildLinks(const OctreeNode* node) { return (OctreeNode**)((char*)node + (node->count * 4 + 4)); }
 // The children of a stored cell, 0 where there is none.
 static inline void GetChildren(const OctreeNode* node, GP(OctreeNode)* to)

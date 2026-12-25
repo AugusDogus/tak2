@@ -1,12 +1,14 @@
 // Sphere against an oriented box and against the terrain meshes.
 #include "game/functions.h"
 #include "game/collision.h"
-#include "game/offset.h"
 #include "game/pool.h"
 #include "game/terrain_walk.h"
 
 extern "C" {
-extern char SphereMeshPair__vtable[];             // vtable of SphereMeshPair
+extern const U32 kSphereObbTested;
+const U32 kSphereObbSpheres = SphereObbPair::kDoneSpheres;
+const U32 kSphereObbTested = SphereObbPair::kDoneBox;
+const U32 kSphereMeshTested = CollisionPair::kDoneTest;
 }
 
 static inline void CopySigns(Vec3f& p, const Vec3f& s)
@@ -96,20 +98,15 @@ int SphereObbPair__Test(SphereObbPair* self)
     return self->hit;
 }
 
-// Destructor of SphereMeshPair. It is not written as ~SphereMeshPair because an inline ~PooledObject, which it needs, would leave a
-// second copy of that destructor in this file.
-void SphereMeshPair__dtor(SphereMeshPair* self, int flags)
-{
-    OFF(void*, self, 0x10) = SphereMeshPair__vtable;
-    self->walk.parts.walk.found.Release();
-    MeshFaces& touching = self->touching;
-    Delete(touching.edges);
-    Delete(touching.vertices);
-    Delete(touching.faces);
-    OFF(void*, self, 0x10) = PooledObject__vtable;
-    if (flags & 1) delete (char*)self;
 }
 
+SphereMeshPair::~SphereMeshPair()
+{
+    walk.parts.walk.found.Release();
+    Delete(touching);
+}
+
+extern "C" {
 // Collects the triangles of the meshes that the sphere touches.
 void SphereMeshPair__Test(SphereMeshPair* self)
 {

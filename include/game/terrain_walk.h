@@ -153,12 +153,16 @@ template <class T> inline void Delete(PooledArray<T>* array)
 {
     if (array) PoolDelete(array);
 }
-// Starts a list of faces; 0 if there is no memory.
-inline int BeginFaces(MeshFaces& m, MarkPool* pool)
+inline void Delete(MeshFaces& m)
 {
     Delete(m.edges);
     Delete(m.vertices);
     Delete(m.faces);
+}
+// Starts a list of faces; 0 if there is no memory.
+inline int BeginFaces(MeshFaces& m, MarkPool* pool)
+{
+    Delete(m);
     m.pool = pool;
     m.vertices = 0;
     m.edges = 0;

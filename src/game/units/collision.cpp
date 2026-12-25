@@ -1,4 +1,15 @@
+#include "game/inline/new.h"
+#include "game/aabb_pairs.h"
+#include "game/inline/pooled_array.h"
+#include "game/inline/collision_pairs.h"
+#include "game/pair_tests.h"
+
 #include "game/collision/aabb_pairs.cpp"
+
+#include "game/inline/terrain.h"
+#include "game/inline/sound_driver.h"
+#include "game/inline/frame.h"
+
 #include "game/collision/collision_mgr.cpp"
 #include "game/collision/query_cast.cpp"
 #include "game/collision/entity_contacts.cpp"
@@ -11,6 +22,10 @@
 #include "game/collision/query.cpp"
 #include "game/collision/sphere_pairs.cpp"
 #include "game/collision/static_stage.cpp"
+
+#include "game/inline/variables.h"
+
 #include "game/collision/terrain_mesh.cpp"
 #include "game/collision/mesh_faces.cpp"
-#include "game/collision/pair_destructors.cpp"
+#include "game/collision/suspect_triangles.cpp"
+#include "game/collision/ground_rects.cpp"

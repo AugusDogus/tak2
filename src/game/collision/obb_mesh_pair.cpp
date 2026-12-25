@@ -1,21 +1,10 @@
 // Oriented box against the terrain meshes: the triangles that touch it, the sum of their normals and the contact points.
 #include "game/functions.h"
 #include "game/collision.h"
-#include "game/offset.h"
+#include "game/inline/collision_pairs.h"
+#include "game/pair_tests.h"
 #include "game/pool.h"
 #include "game/terrain_walk.h"
-
-extern "C" {
-extern char ObbMeshPair__vtable[];             // vtable of ObbMeshPair
-extern U8 lbl_80407010, lbl_80407011, lbl_80407012, lbl_80407013, lbl_80407014, lbl_80407015;
-}
-// Bits of the corners in PlaneCut::valid
-#define kCorner0 lbl_80407010           // 0x01
-#define kCorner1 lbl_80407011           // 0x02
-#define kCorner2 lbl_80407012           // 0x04
-#define kCorner3 lbl_80407013           // 0x08
-#define kCorner4 lbl_80407014           // 0x10
-#define kCorner5 lbl_80407015           // 0x20
 
 static inline void Set(MeshFace* face, TerrainTriangle* t, const Vec3f& normal, const Vec3f& a, const Vec3f& b, const Vec3f& c)
 {
@@ -124,137 +113,27 @@ static inline bool TouchesTriangle(const ObbShape* box, const Vec3f& n, const Ve
     return true;
 }
 
-// IsZero of math/vec.h with the arguments swapped: v / n cannot be calculated.
-static inline bool TooSmall(float v, float n)
-{
-    unsigned e = (*(unsigned*)&n >> 23) & 0xff;
-    if (e != 0) return ((*(unsigned*)&v >> 23) & 0xff) >= e + 127;
-    return true;
-}
-inline void PlaneCut::Mark(U8 b)
-{
-    valid |= b;
-    fresh |= b;
-}
-// Corner i on an edge of the box: two coordinates come from the box, the third is the given number divided by that of the normal.
-inline void PlaneCut::SolveX(int i, U8 b, float x, float y, float z, const Vec3f& n)
-{
-    Self(v[i]).Set(x, y, z);
-    if (!TooSmall(X(v[i]), n.x)) SetX(v[i], X(v[i]) / n.x);
-    else SetX(v[i], 0.0f);
-    Mark(b);
-}
-inline void PlaneCut::SolveY(int i, U8 b, float y, float x, float z, const Vec3f& n)
-{
-    Self(v[i]).Set(x, y, z);
-    if (!TooSmall(Y(v[i]), n.y)) SetY(v[i], Y(v[i]) / n.y);
-    else SetY(v[i], 0.0f);
-    Mark(b);
-}
-inline void PlaneCut::SolveZ(int i, U8 b, float z, float x, float y, const Vec3f& n)
-{
-    Self(v[i]).Set(x, y, z);
-    if (!TooSmall(Z(v[i]), n.z)) SetZ(v[i], Z(v[i]) / n.z);
-    else SetZ(v[i], 0.0f);
-    Mark(b);
-}
-// The plane goes through p with the normal n, in the frame of the box; 0 if it misses the box.
-inline int PlaneCut::Cut(const ObbShape* box, const Vec3f& n, const Vec3f& p)
-{
-    valid = 0;
-    fresh = 0;
-    Vec3f h = box->Half();
-    if (n.x < 0.0f) h.x = -h.x;
-    if (n.y < 0.0f) h.y = -h.y;
-    if (n.z < 0.0f) h.z = -h.z;
-    Vec3f e = h.Ref() * n;
-    float r = e.x + e.y + e.z;
-    float d = Dot(n, p);
-    if (d > r || d < -r) return 0;
-    r = e.y + e.z - e.x;
-    if (d > r) {
-        SolveX(5, kCorner5, d - e.y - e.z, h.y, h.z, n);
-        v[0] = v[5];
-        valid |= kCorner0;
-    }
-    if (d < -r) {
-        SolveX(2, kCorner2, d + e.y + e.z, -h.y, -h.z, n);
-        v[3] = v[2];
-        valid |= kCorner3;
-    }
-    if (!(valid & (kCorner1 | kCorner2)) || !(valid & (kCorner4 | kCorner5))) {
-        r = e.x - e.y + e.z;
-        if (d > r) {
-            SolveY(1, kCorner1, d - e.x - e.z, h.x, h.z, n);
-            v[2] = v[1];
-            valid |= kCorner2;
-        }
-        if (d < -r) {
-            SolveY(4, kCorner4, d + e.x + e.z, -h.x, -h.z, n);
-            v[5] = v[4];
-            valid |= kCorner5;
-        }
-    }
-    if (!(valid & (kCorner3 | kCorner4)) || !(valid & (kCorner0 | kCorner1))) {
-        r = e.x + e.y - e.z;
-        if (d > r) {
-            SolveZ(3, kCorner3, d - e.x - e.y, h.x, h.y, n);
-            v[4] = v[3];
-            valid |= kCorner4;
-        }
-        if (d < -r) {
-            SolveZ(0, kCorner0, d + e.x + e.y, -h.x, -h.y, n);
-            v[1] = v[0];
-            valid |= kCorner1;
-        }
-    }
-    if (!(valid & kCorner0)) {
-        SolveY(0, kCorner0, d + e.x - e.z, -h.x, h.z, n);
-    }
-    if (!(valid & kCorner1)) {
-        SolveX(1, kCorner1, d + e.y - e.z, -h.y, h.z, n);
-    }
-    if (!(valid & kCorner2)) {
-        SolveZ(2, kCorner2, d - e.x + e.y, h.x, -h.y, n);
-    }
-    if (!(valid & kCorner3)) {
-        SolveY(3, kCorner3, d - e.x + e.z, h.x, -h.z, n);
-    }
-    if (!(valid & kCorner4)) {
-        SolveX(4, kCorner4, d - e.y + e.z, h.y, -h.z, n);
-    }
-    if (!(valid & kCorner5)) {
-        SolveZ(5, kCorner5, d + e.x - e.y, -h.x, h.y, n);
-    }
-    return 1;
-}
-// Side of the line a-b on which the point (x, y) lies: the sign of the cross product.
-static inline int Side(float bx, float by, float x, float y, float ax, float ay)
-{
-    float ex = bx - ax, ey = by - ay, dx = x - bx, dy = y - by;
-    return Triangle__EdgeSign(ex * dy - ey * dx);
-}
 // Whether v is inside the triangle a, b, c, seen along one axis.
 static inline int InYZ(const Vec3f& a, const Vec3f& b, const Vec3f& c, const Vec3f& v)
 {
     int s0 = Side(b.y, b.z, v.y, v.z, a.y, a.z);
     int s1 = Side(c.y, c.z, v.y, v.z, b.y, b.z);
     int s2 = Side(a.y, a.z, v.y, v.z, c.y, c.z);
-    return Triangle__IsInsideFromEdgeSigns(s0, s1, s2);
+    return AreInside(s0, s1, s2);
 }
 static inline int InXZ(const Vec3f& a, const Vec3f& b, const Vec3f& c, const Vec3f& v)
 {
     int s0 = Side(b.x, b.z, v.x, v.z, a.x, a.z);
     int s1 = Side(c.x, c.z, v.x, v.z, b.x, b.z);
     int s2 = Side(a.x, a.z, v.x, v.z, c.x, c.z);
-    return Triangle__IsInsideFromEdgeSigns(s0, s1, s2);
+    return AreInside(s0, s1, s2);
 }
 static inline int InXY(const Vec3f& a, const Vec3f& b, const Vec3f& c, const Vec3f& v)
 {
     int s0 = Side(b.x, b.y, v.x, v.y, a.x, a.y);
     int s1 = Side(c.x, c.y, v.x, v.y, b.x, b.y);
     int s2 = Side(a.x, a.y, v.x, v.y, c.x, c.y);
-    return Triangle__IsInsideFromEdgeSigns(s0, s1, s2);
+    return AreInside(s0, s1, s2);
 }
 
 inline void ContactCursor::SetAxis(const Vec3f& normal)
@@ -295,22 +174,22 @@ static inline MeshVertex& Vertex(const MeshFaces& m, int i) { return (*m.vertice
 static inline MeshEdge& Edge(const MeshFaces& m, int i) { return (*m.edges)[i]; }
 static inline Vec3f VertexPos(const MeshFaces& m, int i) { return Vertex(m, i).pos; }
 
-extern "C" {
-// Destructor of ObbMeshPair. It is not written as ~ObbMeshPair because an inline ~PooledObject, which it needs, would leave a second copy
-// of that destructor in this file.
-void ObbMeshPair__dtor(ObbMeshPair* self, int flags)
+// Deletes the points and the triangles.
+ObbMeshPair::~ObbMeshPair()
 {
-    OFF(void*, self, 0x10) = ObbMeshPair__vtable;
-    Delete(self->inner);
-    Delete(self->crossings);
-    self->walk.parts.walk.found.Release();
-    MeshFaces& touching = self->touching;
-    Delete(touching.edges);
-    Delete(touching.vertices);
-    Delete(touching.faces);
-    OFF(void*, self, 0x10) = PooledObject__vtable;
-    if (flags & 1) delete (char*)self;
+    Delete(inner);
+    Delete(crossings);
+    walk.parts.walk.found.Release();
+    Delete(touching);
 }
+
+extern "C" {
+const U32 kObbMeshTested = CollisionPair::kDoneTest;
+extern const U32 kObbMeshNormalSum, kObbMeshBit2;
+const U32 kObbMeshNormalSum = ObbMeshPair::kDoneNormalSum;
+const U32 kObbMeshBit2 = 0x04;
+const U32 kObbMeshCrossings = ObbMeshPair::kDoneCrossings;
+const U32 kObbMeshInner = ObbMeshPair::kDoneInner;
 
 // Collects the triangles that touch the box, with their normal and corners in its frame, and makes room for the contact points.
 int ObbMeshPair__Test(ObbMeshPair* self)
@@ -364,6 +243,25 @@ void ObbMeshPair__ComputeNormalSum(ObbMeshPair* self)
     ZeroVec(self->normalSum);
     int n = self->touching.Count();
     for (int i = 0; i < n; i++) self->normalSum += Face(self->touching, i).triangle->Normal();
+}
+
+// Not in retail, see collision_mgr.cpp: the lowest place of the box above the planes of the triangles, 0 or less.
+float ObbMeshPair__Dropped1(ObbMeshPair* self)
+{
+    float lowest = 0.0f;
+    for (int i = 0; i < self->touching.Count(); i++) {
+        const MeshFace& face = Face(self->touching, i);
+        float d = -Dot(face.normal, face.points[0]) - Dot(Abs(face.normal).Ref(), self->box->Half());
+        if (d < lowest) lowest = d;
+    }
+    return lowest;
+}
+// Not in retail, see collision_mgr.cpp: the sum of the normals with length 1, up if they cancel out.
+void ObbMeshPair__Dropped2(ObbMeshPair* self, Vec3f* normal)
+{
+    ZeroVec(*normal);
+    for (int i = 0; i < self->touching.Count(); i++) *normal += Face(self->touching, i).triangle->Normal();
+    if (!Normalize(*normal)) SetY(*normal, 1.0f);
 }
 
 // Sets the cursor before the first contact point; 0 if no triangle touches the box.
@@ -433,6 +331,25 @@ void ObbMeshPair__CollectCrossings(ObbMeshPair* self)
     }
 }
 
+// Not in retail, see collision_mgr.cpp: draws the points at which the edge from a to b crosses the surface of the box.
+void ObbMeshPair__Dropped3(ObbMeshPair* self, const Vec3f* a, const Vec3f* b, int color)
+{
+    Vec3f dir = *b - *a;
+    S32 face0, face1;
+    F32 t0, t1;
+    if (ClipLine(self->box, *a, dir, face0, t0, face1, t1) && t0 <= 1.0f && t1 >= 0.0f) {
+        DebugDraw__Point_801BDB48((*a + dir * t0).Ref(), color, 0.02f);
+        DebugDraw__Point_801BDB48((*a + dir * t1).Ref(), color, 0.02f);
+    }
+}
+// Not in retail, see collision_mgr.cpp: whether a part of the edge from a to b is in the box.
+int ObbMeshPair__Dropped4(ObbMeshPair* self, const Vec3f* a, const Vec3f* b)
+{
+    S32 face0, face1;
+    F32 t0, t1;
+    return ClipLine(self->box, *a, (*b - *a).Ref(), face0, t0, face1, t1) && t0 <= 1.0f && t1 >= 0.0f;
+}
+
 // Collects the corners of the touching triangles that are inside the box.
 void ObbMeshPair__CollectInnerVertices(ObbMeshPair* self)
 {
@@ -458,6 +375,3 @@ void ObbMeshPair__DebugDraw(ObbMeshPair* self)
     MeshFaces__DebugDrawEdges(&self->touching, 1);
 }
 }
-
-// The rest of this class is in static_box_tree.cpp.
-TerrainQuadtree::~TerrainQuadtree() {}

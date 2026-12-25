@@ -5859,7 +5859,7 @@ address	name	origin	evidence
 802351B4	CStageStatic__GetCollisionInterface	descriptive	slot 1 of vtable 8037FCA8: collects the boxes near the other entity, returns the node at 0x34
 8023541C	CStageStatic__EndCollision	descriptive	slot 2 of vtable 8037FCA8: frees the list of found boxes
 8023551C	CStageStatic__NextBox	descriptive	CollisionInterface_v03 in vtable 8037FC78: advances the cursor, 0 behind the last box
-8023554C	StaticBoxIterator__GetShape	descriptive	slot 0 of vtable 8037FCE8: returns the current box
+8023554C	FoundBoxes__GetCollisionShape	descriptive	slot 0 of vtable 8037FCE8: returns the current box
 80235564	CStageStatic__DebugDraw	descriptive	slot 3 of vtable 8037FCA8: draws the box of every touch of the contact
 802355AC	CStageStatic__GetTypeName	descriptive	slot 4 of vtable 8037FCA8, returns "Static"
 802355B8	TerrainMeshPart__Construct	descriptive, from dbzsagas-decomp (same engine)	
@@ -5903,7 +5903,7 @@ address	name	origin	evidence
 80237ED8	Contact__dtor	descriptive	sets vtable 8037FE78, deletes the owned touches
 80238030	CStageTerrain__GetTypeName	descriptive	returns "Terrain", slot 4 of vtable 8037FD48
 8023803C	CStageTerrain__DebugDrawContact	descriptive	slot 3 of vtable 8037FD48, calls the debug drawing of each touching pair
-802380B8	CStageStatic__GetCollisionShape	descriptive	slot 0 of vtable 8037FC78 (the CollisionInterface side of CStageStatic), returns 0; vtable word checked in the DOL
+802380B8	CollisionInterface__GetCollisionShape	descriptive	slot 0 of vtable 8037FD18 and of 8037FC78 (the CollisionInterface side of CStageStatic), returns 0; vtable words checked in the DOL
 802380C0	PooledArray_Segment__dtor	descriptive	slot 0 of vtable 8037FBC8, the array of hit edges
 80238130	PooledArray_Vec3f__dtor	descriptive	slot 0 of vtable 8037FBE0
 802381A0	PooledArray_StaticBox__dtor	descriptive	slot 0 of vtable 8037FC60
@@ -9899,20 +9899,30 @@ address	name	origin	evidence
 8037F4C0	FixedCamera__vtable	descriptive	
 8037F570	CinematicCamera__vtable	descriptive	vtable of TrackCamera
 8037F5E8	CameraStack__vtable	descriptive	vtable of CameraStack
+8037FBC8	PooledArray_Segment__vtable	descriptive	vtable of PooledArray<Segment>
+8037FBE0	PooledArray_Vec3f__vtable	descriptive	vtable of PooledArray<Vec3f>
 8037FC10	CQuery__vtable	descriptive	
+8037FC60	PooledArray_StaticBox__vtable	descriptive	vtable of PooledArray<StaticBox>
 8037FC78	CStageStatic__shape_vtable	descriptive	vtable of its CollisionInterface side; also in cxx_names.tsv and a .set line
 8037FCA8	CStageStatic__vtable	descriptive	vtable of the entity side; also in cxx_names.tsv and a .set line
 8037FCE8	FoundBoxes__vtable	descriptive	vtable of FoundBoxes; cxx_names.tsv maps _vt.10FoundBoxes to it
+8037FD18	CollisionInterface__vtable	descriptive	vtable of CollisionInterface
 8037FD48	CStageTerrain__vtable	descriptive	vtable; cxx_names.tsv and the .set line in collision_mgr.cpp refer to it
+8037FD88	SphereObbPair__vtable	descriptive	vtable of SphereObbPair
 8037FDA0	SphereMeshPair__vtable	descriptive	vtable; also in cxx_names.tsv
 8037FDD0	ObbMeshPair__vtable	descriptive	vtable; also in cxx_names.tsv
 8037FDE8	RaySpherePair__vtable	descriptive	vtable; also in cxx_names.tsv
 8037FE00	RayAabbPair__vtable	descriptive	vtable stored by RayAabbPair__dtor
 8037FE18	RayObbPair__vtable	descriptive	vtable
+8037FE30	PooledArray_TriangleHit__vtable	descriptive	vtable of PooledArray<TriangleHit>
 8037FE60	Touch__vtable	descriptive	vtable of Touch
 8037FE78	Contact__vtable	descriptive	vtable
 8037FE90	AabbMeshPair__vtable	descriptive	vtable of AabbMeshPair
+8037FEA8	PooledArray_MeshFace__vtable	descriptive	vtable of PooledArray<MeshFace>
+8037FEC0	PooledArray_MeshVertex__vtable	descriptive	vtable of PooledArray<MeshVertex>
+8037FED8	PooledArray_MeshEdge__vtable	descriptive	vtable of PooledArray<MeshEdge>
 8037FEF0	AabbObbPair__vtable	descriptive	vtable of AabbObbPair
+8037FF08	AabbAabbPair__vtable	descriptive	vtable of AabbAabbPair
 803811B0	ProtagonistGroup__vtable	descriptive	vtable
 80381208	ProtagonistSubgroup__vtable	descriptive	vtable
 80381240	ProtagonistNode__vtable	descriptive	vtable
@@ -10140,6 +10150,8 @@ address	name	origin	evidence
 803A8040	gModelPath	descriptive	directory of the next model, set by CSimple__SetModelPath
 803A80A4	kBoxCorners	descriptive	indices of the corners of an Aabb
 803A8104	kBoxEdges	descriptive	the 12 edges of a box as pairs of corners, for debug lines
+803A8164	kBoxSides	descriptive	the corners of the six sides of a box, behind kBoxEdges; no code uses it
+803A81C4	kMarks	descriptive	strings of 0 to 3 stars, for the columns Cnr and Srd of the table of suspect triangles
 803A81D4	kNormalColors	descriptive	debug colours of the triangle normals in terrain_mesh.cpp
 803A81E4	kEdgeColors	descriptive	debug colours of the triangle edges in terrain_mesh.cpp
 803A81F4	gPartCorners	descriptive	corner arrays of the registered mesh parts
@@ -11082,10 +11094,13 @@ address	name	origin	evidence
 80406F8C	kRadToDeg	descriptive	180 / pi
 80406F90	kSqrt2	descriptive	square root of 2
 80406F94	kAabbAabbTested	descriptive	bit of done in the pair class; #define in game/collision.h, like the next ones
+80406F98	kAabbObbTested	descriptive	bit of done; no code uses it
 80406F9C	kAabbMeshTested	descriptive	bit of done
+80406FA0	kRayNoLimit	descriptive	no limit of a ray, before kRayFromT0; no code uses it
 80406FA4	kRayFromT0	descriptive	ray flag 0x01; #define in game/collision.h, like the next ones
 80406FA8	kRayToT1	descriptive	ray flag 0x02
 80406FAC	kRaySegment	descriptive	ray flags 0x03, both limits
+80406FB0	kRayHitNone	descriptive	no side of a ray, before kRayHitFront; no code uses it
 80406FB4	kRayHitFront	descriptive	ray flag 0x04, faces turned to the start
 80406FB8	kRayHitBack	descriptive	ray flag 0x08, faces turned away from the start
 80406FBC	kRayHitBoth	descriptive	ray flags 0x0C
@@ -11097,20 +11112,38 @@ address	name	origin	evidence
 80406FD4	kRaySideMask	descriptive	0x0C
 80406FD8	kRayModeMask	descriptive	0x30
 80406FDC	kRayAabbTested	descriptive	bit of done
+80406FE0	kRayAabbEntryPos	descriptive	bit of done; by its place, no code uses it
+80406FE4	kRayAabbExitPos	descriptive	bit of done; by its place, no code uses it
 80406FE8	kRayObbTested	descriptive	bit of done
 80406FEC	kRayObbEntryPos	descriptive	bit of done
 80406FF0	kRayObbEntryNormal	descriptive	bit of done
 80406FF4	kRayObbExitPos	descriptive	bit of done
 80406FF8	kRayObbExitNormal	descriptive	bit of done
 80406FFC	kRaySphereTested	descriptive	bit of done
+80407000	kRaySphereFarPos	descriptive	bit of done; by its place, no code uses it
+80407004	kRaySphereFarNormal	descriptive	bit of done; by its place, no code uses it
+80407008	kRaySphereNearPos	descriptive	bit of done; by its place, no code uses it
+8040700C	kRaySphereNearNormal	descriptive	bit of done; by its place, no code uses it
+80407010	kCorner0	descriptive	bit of a corner in PlaneCut::valid
+80407011	kCorner1	descriptive	bit of a corner in PlaneCut::valid
+80407012	kCorner2	descriptive	bit of a corner in PlaneCut::valid
+80407013	kCorner3	descriptive	bit of a corner in PlaneCut::valid
+80407014	kCorner4	descriptive	bit of a corner in PlaneCut::valid
+80407015	kCorner5	descriptive	bit of a corner in PlaneCut::valid
 80407018	kObbObbSpheres	descriptive	bit of done
+8040701C	kObbObbTested	descriptive	bit of done
+80407020	kObbObbBit2	descriptive	bit of done with no known meaning
 80407024	kObbObbRelative	descriptive	bit of done; obb_pair.cpp also has an asm alias to it (relativeBit)
 80407028	kObbObbPoints	descriptive	bit of done
 8040702C	kObbObbAxis	descriptive	bit of done
+80407030	kObbObbNormal	descriptive	bit of done
 80407034	kObbMeshTested	descriptive	bit of done
+80407038	kObbMeshNormalSum	descriptive	bit of done
+8040703C	kObbMeshBit2	descriptive	bit of done with no known meaning
 80407040	kObbMeshCrossings	descriptive	bit of done
 80407044	kObbMeshInner	descriptive	bit of done
 80407048	kSphereObbSpheres	descriptive	bit of done
+8040704C	kSphereObbTested	descriptive	bit of done
 80407050	kSphereMeshTested	descriptive	bit of done
 80407054	kChainMaskPinned	descriptive	value of kChainPinned; the enum in chain.h has that name
 80407058	kChainMaskSpring	descriptive	value of kChainSpring

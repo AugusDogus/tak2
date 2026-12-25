@@ -5,9 +5,7 @@
 #include "game/entity.h"
 #include "game/pool.h"
 
-typedef PooledArray<GP(StaticBox)> StaticBoxArray;
-
-static inline StaticBoxArray* NewArray(MarkPool* pool)
+static inline StaticBoxArray* NewBoxes(MarkPool* pool)
 {
     if (pool) return new (pool) StaticBoxArray(pool);
     return new StaticBoxArray(5);
@@ -44,7 +42,7 @@ static inline void Flatten(StageVolume* volume)
 }
 static inline bool Collect(FoundBoxes* found, TerrainQuadtree* tree, StageVolume* volume)
 {
-    found->boxes = NewArray(found->pool);
+    found->boxes = NewBoxes(found->pool);
     if (!found->boxes) return false;
     found->boxes->count = 0;
     if (volume->kind == StageVolume::kSegment) {
@@ -57,43 +55,40 @@ static inline bool Collect(FoundBoxes* found, TerrainQuadtree* tree, StageVolume
     return true;
 }
 
-extern "C" {
-// GetCollisionInterface: collects the boxes near the other entity; 0 if it has no bounds.
-CollisionInterface* CStageStatic__GetCollisionInterface(CStageStatic* self, CStageEntity* other)
+// Collects the boxes near the other entity; 0 if it has no bounds.
+CollisionInterface* CStageStatic::GetCollisionInterface(CStageEntity* other)
 {
     StageVolume volume;
-    if (!other || !other->GetStageVolume(&volume) || !Collect(&self->found, self->parts.head, &volume)) return 0;
-    CollisionInterface& node = *self;
+    if (!other || !other->GetStageVolume(&volume) || !Collect(&found, parts.head, &volume)) return 0;
+    CollisionInterface& node = *this;
     return &node;
 }
 
-// EndCollision: frees the list of boxes.
-int CStageStatic__EndCollision(CStageStatic* self, Contact* contact)
+// Frees the list of boxes.
+int CStageStatic::EndCollision(Contact* contact)
 {
-    FoundBoxes* found = &self->found;
+    FoundBoxes* found = &this->found;
     if (found->boxes) PoolDelete(found->boxes);
     found->boxes = 0;
     return 1;
 }
 
-// NextChild: moves on to the next box; 0 behind the last one.
-CollisionInterface* CStageStatic__NextBox(CStageStatic* self)
+// Moves on to the next box; 0 behind the last one.
+CollisionInterface* CStageStatic::NextChild()
 {
-    FoundBoxes* found = &self->found;
+    FoundBoxes* found = &this->found;
     FoundBoxes* next = 0;
     if (++found->current < found->boxes->Count()) next = found;
     return next;
 }
 
-// GetCollisionShape of the found boxes: the current box.
-void* StaticBoxIterator__GetShape(FoundBoxes* self) { return (*self->boxes)[self->current]; }
+// The current box.
+void* FoundBoxes::GetCollisionShape() { return (*boxes)[current]; }
 
-// DebugDraw: draws the boxes of the contact.
-void CStageStatic__DebugDraw(CStageStatic* self, Contact* contact)
+// Draws the boxes of the contact.
+void CStageStatic::DebugDraw(Contact* contact)
 {
     for (Touch* touch = contact->touches; touch; touch = touch->next) CollisionShape__DebugDraw(touch->b, 5);
 }
 
-// GetTypeName
-const char* CStageStatic__GetTypeName() { return "Static"; }
-}
+const char* CStageStatic::GetTypeName() { return "Static"; }

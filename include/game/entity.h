@@ -177,15 +177,4 @@ OFFSET_CHECK(CStageEntity, category, 0x10);
 OFFSET_CHECK(CStageEntity, excludeMask, 0x1C);
 OFFSET_CHECK(CStageEntity, shape, 0x2C);
 
-// Node of the shape tree of an entity (descriptive name).
-class CollisionInterface {
-public:
-    // vtable pointer at 0x00
-    virtual void* GetCollisionShape() { return 0; }                  // slot 0, the shape
-    virtual int RejectsPair(CollisionPair* pair) { return 0; }          // slot 1, not zero rejects the pair
-    virtual void ReportCollision(int report, Touch* touch) {}      // slot 2, CollisionReport and the touch made, or 0
-    virtual CollisionInterface* NextChild() { return 0; }               // slot 3, the next child
-};
-SIZE_CHECK(CollisionInterface, 0x4);
-
 #endif

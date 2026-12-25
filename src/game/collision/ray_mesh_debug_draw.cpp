@@ -4,12 +4,7 @@
 #include "game/pool.h"
 #include "game/terrain_walk.h"
 
-static inline bool Start(RayMeshPair* pair, const Vec3f& a, const Vec3f& b)
-{
-    pair->walk.SetSegment(a, b);
-    return pair->walk.First(pair->mesh);
-}
-static inline bool HitPlane(const RayShape* ray, Vec3f n, const Vec3f& p, F32* t, Vec3f* pos)
+static inline bool HitPlaneAt(const RayShape* ray, Vec3f n, const Vec3f& p, F32* t, Vec3f* pos)
 {
     if (!ray->HitPlane(n, p, t)) return false;
     *pos = ray->start + ray->dir * *t;
@@ -26,7 +21,7 @@ extern "C" void RayMeshPair__DebugDraw(RayMeshPair* self)
     while ((triangle = self->walk.Next()) != 0) {
         F32 t;
         Vec3f pos;
-        if (HitPlane(self->ray, triangle->Normal(), triangle->P0(), &t, &pos) && TerrainTriangle__ContainsPoint(triangle, &pos)) {
+        if (HitPlaneAt(self->ray, triangle->Normal(), triangle->P0(), &t, &pos) && TerrainTriangle__ContainsPoint(triangle, &pos)) {
             if (!MeshShape__SetHitTriangleEdges(self->mesh, triangle, &drawn)) return;
         }
     }

@@ -2,13 +2,24 @@
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/byte_order.h"
+#include "game/engine.h"
+#include "game/inline/collision_pairs.h"
 #include "game/pool.h"
 
-extern "C" {
-extern const S32 kNormalColors[];        // debug colours of the normals
-extern const S32 kEdgeColors[];        // debug colours of the edges
+extern "C" void DebugDraw__Line(const Vec3f* a, const Vec3f* b, int color) asm("DebugDraw__Line_801BDA74");
 
-void DebugDraw__Line(const Vec3f* a, const Vec3f* b, int color) asm("DebugDraw__Line_801BDA74");
+extern "C" {
+// The combinations of three edge signs that mean inside, for Triangle__IsInsideFromEdgeSigns: one bit for each. Either no sign is
+// negative or none is positive.
+S32 kInsideSigns = 0x06C3761B;
+
+// 0 to 3 marks for the table of the suspect triangles.
+char kMarks[4][4] = { "   ", "  *", " **", "***" };
+// The colours of the normal and of the edges of a suspect triangle, by the two bits in SuspectTriangle::faults.
+S32 kNormalColors[4] = { kDebugWhite, kDebugBlack, kDebugRed, kDebugMagenta };
+S32 kEdgeColors[4] = { kDebugGreen, kDebugBlue, kDebugYellow, kDebugCyan };
+GP(Vec3f) gPartCorners[256] = { 0 };
+GP(Vec3f) gPartColors[256] = { 0 };
 }
 
 // Swapped of game/byte_order.h for a material, in the form that TerrainMeshPart__Init needs.
@@ -27,7 +38,7 @@ static inline void Load(TerrainTriangle& t, unsigned char part)
     t.corner1 = Swapped(t.corner1);
     Swap(t.normal);
     t.material = SwapMaterial(t.material);
-    TerrainTriangle__SetPart(&t, part);
+    SetPart(t, part);
 }
 static inline void SetTriangles(TriangleStamp& stamp, TerrainTriangle* triangles, int count)
 {
@@ -36,7 +47,7 @@ static inline void SetTriangles(TriangleStamp& stamp, TerrainTriangle* triangles
     stamp.count = count;
 }
 
-static inline PooledArray<Segment>* NewArray(MarkPool* pool)
+static inline PooledArray<Segment>* NewEdges(MarkPool* pool)
 {
     if (pool) return new (pool) PooledArray<Segment>(pool);
     return new PooledArray<Segment>(5);
@@ -137,7 +148,7 @@ void MeshShape__BeginHitEdges(MeshShape* mesh, MarkPool* pool, HitEdges* out)
 int MeshShape__SetHitTriangleEdges(MeshShape* mesh, TerrainTriangle* triangle, HitEdges* out)
 {
     Delete(out->edges);
-    out->edges = NewArray(out->pool);
+    out->edges = NewEdges(out->pool);
     if (!out->edges) return 0;
     out->edges->count = 0;
     if (!MeshShape__AddHitEdge(mesh, &triangle->P0(), &triangle->P1(), out) || !MeshShape__AddHitEdge(mesh, &triangle->P1(), &triangle->P2(), out) ||
@@ -167,19 +178,89 @@ int MeshShape__AddHitEdge(MeshShape* mesh, const Vec3f* a, const Vec3f* b, HitEd
     return 1;
 }
 
-// Draws the recorded triangles: the edges, and the normal at the centre.
+// Not in retail, see collision_mgr.cpp: prints the suspect triangles, as a table or one by one. The strings are retail's.
+void MeshShape__Dropped1(const MeshShape* mesh, int table)
+{
+    if (mesh->suspectCount) {
+        if (table) DebugPrintf("LocX\tLocY\tLocZ\tRH\tUN\tCnr\tSrd\n");
+        for (unsigned i = 0; i < mesh->suspectCount; i++) {
+            const TerrainTriangle* t = mesh->suspects[i].triangle;
+            unsigned faults = mesh->suspects[i].faults;
+            Vec3f center = (t->P0() + t->P1() + t->P2()) * (1.0f / 3.0f);
+            if (!table) {
+                DebugPrintf("Suspect triangle at [%f, %f, %f]\n", center.x, center.y, center.z);
+                if (faults & SuspectTriangle::kRightHanded) DebugPrintf("\tRight Handed\n");
+                if (faults & SuspectTriangle::kUnitNormal) DebugPrintf("\tUnit Normal\n");
+                if (faults & SuspectTriangle::kCorner1) DebugPrintf("\tCorner 1\n");
+                if (faults & SuspectTriangle::kMulti1) DebugPrintf("\tMulti 1\n");
+                if (faults & SuspectTriangle::kCorner2) DebugPrintf("\tCorner 2\n");
+                if (faults & SuspectTriangle::kMulti2) DebugPrintf("\tMulti 2\n");
+                if (faults & SuspectTriangle::kCorner3) DebugPrintf("\tCorner 3\n");
+                if (faults & SuspectTriangle::kMulti3) DebugPrintf("\tMulti 3\n");
+            } else {
+                int corners = 0, shared = 0;
+                for (int edge = 0; edge < 3; edge++) {
+                    if (faults & SuspectTriangle::kCorner1 << edge * 2) corners++;
+                    if (faults & SuspectTriangle::kMulti1 << edge * 2) shared++;
+                }
+                DebugPrintf("%f\t%f\t%f\t%c\t%c\t%s\t%s\n", center.x, center.y, center.z, faults & SuspectTriangle::kRightHanded ? '*' : ' ',
+                            faults & SuspectTriangle::kUnitNormal ? '*' : ' ', kMarks[corners], kMarks[shared]);
+            }
+        }
+        DebugPrintf("\nSuspect Drawing Legend\n");
+        DebugPrintf("  Normal:\n");
+        DebugPrintf("    Right Handed - BLACK\n");
+        DebugPrintf("    Unit Normal  - RED\n");
+        DebugPrintf("    Both         - MAGENTA\n");
+        DebugPrintf("    Neither      - WHITE\n");
+        DebugPrintf("  Edge:\n");
+        DebugPrintf("    Corner       - BLUE\n");
+        DebugPrintf("    Shared       - YELLOW\n");
+        DebugPrintf("    Both         - CYAN\n");
+        DebugPrintf("    Neither      - GREEN\n");
+    } else {
+        DebugPrintf("No suspect triangles.\n");
+    }
+}
+
+// Draws the suspect triangles: the edges, and the normal at the centre.
 void MeshShape__DebugDrawTriangles(MeshShape* mesh)
 {
-    for (unsigned i = 0; i < mesh->drawnCount; i++) {
-        TerrainTriangle* t = mesh->drawn[i].triangle;
-        unsigned colors = mesh->drawn[i].colors;
-        DebugDraw__Line(&t->P0(), &t->P1(), kEdgeColors[(colors >> 2) & 3]);
-        DebugDraw__Line(&t->P1(), &t->P2(), kEdgeColors[(colors >> 4) & 3]);
-        DebugDraw__Line(&t->P2(), &t->P0(), kEdgeColors[(colors >> 6) & 3]);
+    for (unsigned i = 0; i < mesh->suspectCount; i++) {
+        TerrainTriangle* t = mesh->suspects[i].triangle;
+        unsigned faults = mesh->suspects[i].faults;
+        DebugDraw__Line(&t->P0(), &t->P1(), kEdgeColors[(faults >> 2) & 3]);
+        DebugDraw__Line(&t->P1(), &t->P2(), kEdgeColors[(faults >> 4) & 3]);
+        DebugDraw__Line(&t->P2(), &t->P0(), kEdgeColors[(faults >> 6) & 3]);
         Vec3f center = (t->P0() + t->P1() + t->P2()) * (1.0f / 3.0f);
         Vec3f normal = t->Normal();
-        DebugDraw__Vector(center, normal, kNormalColors[colors & 3], 0.75f);
+        DebugDraw__Vector(center, normal, kNormalColors[faults & 3], 0.75f);
     }
+}
+
+// Not in retail, see collision_mgr.cpp: a random triangle of a mesh part, by area.
+TerrainTriangle* TerrainMeshPart__Dropped1(TerrainMeshPart* self, float area)
+{
+    float sum = 0.0f;
+    float limit = (float)rand();
+    limit *= 1.0f / 32767.0f;
+    limit *= area;
+    TerrainTriangle* t = self->triangles;
+    for (int i = 0; i < self->header->triangleCount - 1; i++, t++) {
+        sum += Cross((t->P1() - t->P0()).Ref(), (t->P2() - t->P0()).Ref()).Ref().Length();
+        if (sum > limit) break;
+    }
+    return t;
+}
+// Not in retail, see collision_mgr.cpp: the area for it, twice that of the triangles.
+float TerrainMeshPart__Dropped2(const TerrainMeshPart* self)
+{
+    float sum = 0.0f;
+    for (int i = 0; i < self->header->triangleCount; i++) {
+        const TerrainTriangle* t = &self->triangles[i];
+        sum += Cross((t->P1() - t->P0()).Ref(), (t->P2() - t->P0()).Ref()).Ref().Length();
+    }
+    return sum;
 }
 
 // Whether p, a point in the plane of the triangle, is inside it: compares the signed areas of the parts.

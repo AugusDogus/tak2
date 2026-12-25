@@ -153,6 +153,28 @@ void CCollisionMgr__CastList(CCollisionMgr* self, PooledListChunk* out, MarkPool
     Profiler__Stop(kProfileCollision);
 }
 
+// Not in retail, see collision_mgr.cpp: the place on the segment that is nearest to p, 0 to 1.
+float Segment__Dropped1(const Segment* segment, const Vec3f* p)
+{
+    Vec3f d = segment->b - segment->a;
+    float len = LenSq(d.Ref());
+    if (len < 1e-7f) return 0.0f;
+    float t = Dot((*p - segment->a).Ref(), d) / len;
+    if (t < 0.0f) return 0.0f;
+    if (t > 1.0f) return 1.0f;
+    return t;
+}
+// Not in retail, see collision_mgr.cpp: the ray parameter of the plane through p with the normal n, 1 if the segment does not reach it.
+float Segment__Dropped2(const Segment* segment, const Vec3f* n, const Vec3f* p)
+{
+    float t = 1.0f;
+    float den = Dot(*n, (segment->b - segment->a).Ref());
+    if (Abs(den) < 1e-7f) return t;
+    float at = Dot(*n, (*p - segment->a).Ref()) / den;
+    if (at >= 0.0f && at <= t) t = at;
+    return t;
+}
+
 // Cuts the segment off at the faces of the cube, 0.01 inside of them; 0 if it misses the cube.
 int OctreeCube__ClipSegment(const OctreeCube* cube, Vec3f* from, Vec3f* to)
 {
@@ -253,6 +275,25 @@ int OctreeCube__FindSegmentExit(float margin, const OctreeCube* cube, const Vec3
     int hit = 0;
     if (!(Abs(out->x - cube->center.x) > cube->half)) hit = Abs(out->y - cube->center.y) <= cube->half;
     return hit;
+}
+
+// Not in retail, see collision_mgr.cpp: the face through which a segment enters the cube, numbered as in OctreeCube__FindExitFace.
+int OctreeCube__Dropped1(const OctreeCube* cube, const Vec3f* from, const Vec3f* to)
+{
+    Vec3f d = *to - *from;
+    int upX = d.x > 0.0f;
+    int upY = Y(d) > 0.0f;
+    int upZ = Z(d) > 0.0f;
+    float tx = -kFloatMax, ty = -kFloatMax, tz = -kFloatMax;
+    if (!(Abs(d.x) < 1e-7f)) tx = ((upX ? cube->center.x - cube->half : cube->center.x + cube->half) - from->x) / d.x;
+    if (!(Abs(Y(d)) < 1e-7f)) ty = ((upY ? cube->center.y - cube->half : cube->center.y + cube->half) - from->y) / Y(d);
+    if (!(Abs(Z(d)) < 1e-7f)) tz = ((upZ ? cube->center.z - cube->half : cube->center.z + cube->half) - from->z) / Z(d);
+    if (tx > ty) {
+        if (tx > tz) return upX ? 3 : 0;
+    } else if (ty > tz) {
+        return upY ? 4 : 1;
+    }
+    return upZ ? 5 : 2;
 }
 
 // The face through which a segment that starts in the cube leaves it: 0 to 2 for +x, +y, +z, 3 to 5 for -x, -y, -z.

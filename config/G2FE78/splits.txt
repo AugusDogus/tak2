@@ -1516,53 +1516,14 @@ game/camera/cinematic_camera.cpp:
 game/camera/engine_cameras.cpp:
 	.text       start:0x80215EE4 end:0x8021912C
 
-game/collision/aabb_pairs.cpp:
-	.text       start:0x8021912C end:0x8021B728
-
-game/collision/collision_mgr.cpp:
-	.text       start:0x8021B728 end:0x8021D378
-
-game/collision/query_cast.cpp:
-	.text       start:0x8021D378 end:0x8021EC98
-
-game/collision/entity_contacts.cpp:
-	.text       start:0x8021EC98 end:0x8022411C
-
-game/collision/ray_pairs.cpp:
-	.text       start:0x8022411C end:0x80228C34
-
-game/collision/ray_mesh_debug_draw.cpp:
-	.text       start:0x80228C34 end:0x80229394
-
-game/collision/obb_pair.cpp:
-	.text       start:0x80229394 end:0x8022B6A4
-
-game/collision/obb_mesh_pair.cpp:
-	.text       start:0x8022B6A4 end:0x802304E4
-
-game/collision/static_box_tree.cpp:
-	.text       start:0x802304E4 end:0x8023165C
-
-game/collision/terrain_octree.cpp:
-	.text       start:0x8023165C end:0x80232DC0
-
-game/collision/query.cpp:
-	.text       start:0x80232DC0 end:0x80232E3C
-
-game/collision/sphere_pairs.cpp:
-	.text       start:0x80232E3C end:0x802351B4
-
-game/collision/static_stage.cpp:
-	.text       start:0x802351B4 end:0x802355B8
-
-game/collision/terrain_mesh.cpp:
-	.text       start:0x802355B8 end:0x80236DB8
-
-game/collision/mesh_faces.cpp:
-	.text       start:0x80236DB8 end:0x802378C0
-
-game/collision/pair_destructors.cpp:
-	.text       start:0x802378C0 end:0x802383FC
+game/units/collision.cpp:
+	.text       start:0x8021912C end:0x802383FC
+	.rodata     start:0x8037F6C0 end:0x8037FF98
+	.data       start:0x803A80A4 end:0x803A89F4
+	.bss        start:0x803D56AC end:0x803D570C
+	.sdata      start:0x80405750 end:0x80405760
+	.sbss       start:0x80405FB4 end:0x80405FB8
+	.sdata2     start:0x80406F94 end:0x80407054
 
 game/units/fmv_queue.cpp:
 	.text       start:0x802383FC end:0x80238B2C

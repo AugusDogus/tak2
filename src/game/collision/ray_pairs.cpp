@@ -2,14 +2,52 @@
 #include "math/plain_calls.h"
 #include "game/functions.h"
 #include "game/collision.h"
+#include "game/inline/collision_pairs.h"
+#include "game/pair_tests.h"
 #include "game/pool.h"
 #include "game/terrain_walk.h"
 
-// ---- Rays ----
+// ---- Constants ----
 
-static inline bool Counts(const RayShape* ray, U32 side, const F32& t) { return RayShape::Has(ray->flags, side) && ray->InRange(t); }
-// Rays that hit both sides also hit a shape in which they start or end.
-static inline bool HitsBothSides(const RayShape* ray) { return (ray->flags & kRaySideMask) == kRayHitBoth; }
+extern "C" {
+extern const U32 kRayNoLimit, kRayHitNone;     // no code uses them
+const U32 kRayNoLimit = 0x00;
+const U32 kRayFromT0 = 0x01;
+const U32 kRayToT1 = 0x02;
+const U32 kRaySegment = 0x03;
+const U32 kRayHitNone = 0x00;
+const U32 kRayHitFront = 0x04;
+const U32 kRayHitBack = 0x08;
+const U32 kRayHitBoth = 0x0C;
+const U32 kRayAll = 0x00;
+const U32 kRayNearest = 0x10;
+const U32 kRayFarthest = 0x20;
+const U32 kRayAny = 0x30;
+const U32 kRayRangeMask = 0x03;
+const U32 kRaySideMask = 0x0C;
+const U32 kRayModeMask = 0x30;
+
+// `done` of the pairs, see the enums in game/collision.h. No code uses those that game/collision.h does not have.
+extern const U32 kRayAabbEntryPos, kRayAabbExitPos;
+const U32 kRayAabbTested = CollisionPair::kDoneTest;
+const U32 kRayAabbEntryPos = 0x02;
+const U32 kRayAabbExitPos = 0x04;
+
+const U32 kRayObbTested = CollisionPair::kDoneTest;
+const U32 kRayObbEntryPos = RayObbPair::kDoneEntryPos;
+const U32 kRayObbEntryNormal = RayObbPair::kDoneEntryNormal;
+const U32 kRayObbExitPos = RayObbPair::kDoneExitPos;
+const U32 kRayObbExitNormal = RayObbPair::kDoneExitNormal;
+
+extern const U32 kRaySphereFarPos, kRaySphereFarNormal, kRaySphereNearPos, kRaySphereNearNormal;
+const U32 kRaySphereTested = CollisionPair::kDoneTest;
+const U32 kRaySphereFarPos = 0x02;
+const U32 kRaySphereFarNormal = 0x04;
+const U32 kRaySphereNearPos = 0x08;
+const U32 kRaySphereNearNormal = 0x10;
+}
+
+// ---- Rays ----
 
 // Makes the pair the kept hit of its ray.
 template <class Pair> static inline void Keep(Pair* pair)
@@ -118,19 +156,6 @@ static inline void RemoveLast(PooledArray<TriangleHit>* hits, int n)
     hits->count -= n;
 }
 
-// Dot and RayShape::HitPlane with one Ref more: the shared ones give other code in the loops of RayMeshPair__Test.
-static inline float LoopDot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Ref().Sum(); }
-static inline bool HitPlane(const RayShape* ray, const Vec3f& n, const Vec3f& p, F32* out)
-{
-    float den = LoopDot(n, ray->dir);
-    U32 f = ray->flags;
-    if ((!RayShape::Has(f, kRayHitFront) && den <= 0.0f) || (!RayShape::Has(f, kRayHitBack) && den >= 0.0f)) return false;
-    float num = LoopDot(n, (p - ray->start).Ref());
-    *out = num;
-    if (IsZero(den, num)) return false;
-    *out = *out / den;
-    return ray->InRange(*out);
-}
 static inline bool HitPlaneOf(const RayShape* ray, GP(TerrainTriangle)& triangle, F32* t, Vec3f* pos)
 {
     const Vec3f& n = triangle->Normal();
@@ -197,9 +222,9 @@ void RayAabbPair__Test(RayAabbPair* pair)
     pair->done |= CollisionPair::kDoneTest;
     if (Clip(pair) && pair->ray->Overlaps(pair->entry.t, pair->exit.t)) {
         pair->hit = 1;
-        pair->entered = Counts(pair->ray, kRayHitFront, pair->entry.t);
-        pair->left = Counts(pair->ray, kRayHitBack, pair->exit.t);
-        switch (pair->ray->flags & kRayModeMask) {
+        pair->entered = CountsFront(pair->ray, pair->entry.t);
+        pair->left = CountsBack(pair->ray, pair->exit.t);
+        switch (Mode(pair->ray)) {
         case RayShape::kAll:
             return;
         case RayShape::kNearest:
@@ -254,9 +279,9 @@ void RayObbPair__Test(RayObbPair* pair)
         return;
     }
     pair->hit = 1;
-    pair->entered = Counts(pair->ray, kRayHitFront, pair->entry.t);
-    pair->left = Counts(pair->ray, kRayHitBack, pair->exit.t);
-    switch (pair->ray->flags & kRayModeMask) {
+    pair->entered = CountsFront(pair->ray, pair->entry.t);
+    pair->left = CountsBack(pair->ray, pair->exit.t);
+    switch (Mode(pair->ray)) {
     case RayShape::kNearest:
         pair->prevLimit = pair->ray->t1;
         if (pair->entered) {
@@ -321,9 +346,9 @@ void RaySpherePair__Test(RaySpherePair* pair)
     pair->nearT = pair->nearT / a;
     if (!pair->ray->Overlaps(pair->farT, pair->nearT)) goto miss;
     pair->hit = 1;
-    pair->farCounts = Counts(pair->ray, kRayHitFront, pair->farT);
-    pair->nearCounts = Counts(pair->ray, kRayHitBack, pair->nearT);
-    switch (pair->ray->flags & kRayModeMask) {
+    pair->farCounts = CountsFront(pair->ray, pair->farT);
+    pair->nearCounts = CountsBack(pair->ray, pair->nearT);
+    switch (Mode(pair->ray)) {
     case RayShape::kAll:
         return;
     case RayShape::kNearest:
@@ -366,24 +391,24 @@ miss:
 // Ray against the terrain meshes. kRayAll collects the hits in an array, the other modes keep one in best. Returns whether there is a hit.
 int RayMeshPair__Test(RayMeshPair* pair)
 {
-    switch (pair->ray->flags & kRayModeMask) {
+    switch (Mode(pair->ray)) {
     case RayShape::kAll: {
         bool started = Start(pair, pair->ray->At(pair->ray->t0), pair->ray->At(pair->ray->t1));
         if (!started || !(pair->hits = NewHits(pair->pool))) {
-            TriangleCells__Release(&pair->walk.parts.walk.found);
+            Release(pair->walk);
             return 0;
         }
         pair->hits->count = 0;
         TriangleHit* hit = pair->hits->Alloc(1);
         if (!hit) {
-            TriangleCells__Release(&pair->walk.parts.walk.found);
+            Release(pair->walk);
             return 0;
         }
         while ((hit->triangle = pair->walk.Next()) != 0) {
             if (HitTriangle(pair, hit)) {
                 hit = pair->hits->Alloc(1);
                 if (!hit) {
-                    TriangleCells__Release(&pair->walk.parts.walk.found);
+                    Release(pair->walk);
                     return pair->hits->Count() > 0;
                 }
             }
@@ -408,7 +433,7 @@ int RayMeshPair__Test(RayMeshPair* pair)
         while (FindHit(pair)) {
             pair->ray->t = pair->current.t;
             pair->best = pair->current;
-            TriangleCells__Release(&pair->walk.parts.walk.found);
+            Release(pair->walk);
             break;
         }
         break;

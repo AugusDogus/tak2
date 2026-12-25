@@ -124,7 +124,7 @@ section	start	end	unit	confidence
 .sbss	0x80405C60	0x80405F18	(lib_80188030)	medium
 .sbss	0x80405F1C	0x80405F70	runtime	high
 .sbss	0x80405F90	0x80405FA8	script_natives	low
-.sbss	0x80405FB4	0x80405FBC	collision	low
+.sbss	0x80405FB4	0x80405FB8	collision	high
 .sbss	0x80405FBC	0x80405FE4	movie_player	medium
 .sbss	0x80405FEC	0x80406000	sound	low
 .sbss	0x80406010	0x80406090	models	low
@@ -151,3 +151,7 @@ section	start	end	unit	confidence
 .sbss	0x80405F7C	0x80405F8C	resources	high
 .sdata2	0x80406F5C	0x80406F64	resources	medium
 .sdata2	0x80406F64	0x80406F68	script_natives	medium
+.data	0x803A80A4	0x803A89F4	collision	high
+.bss	0x803D56AC	0x803D570C	collision	high
+.sdata	0x80405750	0x80405760	collision	high
+.sdata2	0x80406F94	0x80407054	collision	high

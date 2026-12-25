@@ -276,6 +276,7 @@ class Report:
             if len(owner) == 1 and address in retail.by_address:
                 self.owners.setdefault(retail.symbols[retail.by_address[address]][0], []).append((address, owner.pop()))
         self.pairs = self.align()
+        self.globals: Dict[str, List[int]] = {}  # section -> addresses of the variables that the unit defines under a known name
         self.bases: Dict[str, Dict[int, int]] = {}  # section -> retail address of offset 0 -> number of uses that say so
         self.renamed: Dict[str, str] = {}  # guesses: functions that the link step dropped, by their size
         self.bad = self.compare_functions()
@@ -335,6 +336,7 @@ class Report:
             if section in (".data", ".sdata", ".sbss", ".bss") and retail.symbols.get(name, ("",))[0] == section:
                 base = retail.symbols[name][1] - value
                 self.bases.setdefault(section, {}).setdefault(base, 1)
+                self.globals.setdefault(section, []).append(retail.symbols[name][1])
         return bad
 
     def references(self, entries: List[Tuple[int, int, int, int]], shift: int) -> List[str]:
@@ -422,7 +424,7 @@ class Report:
         own = self.own.get(section, [])
         if section == ".rodata" or not own:
             return self.ranges.get(section)
-        start, last = min([*own, *defined]), max(own)
+        start, last = min([*own, *defined]), max([*own, *self.globals.get(section, [])])
         # symbols.txt often counts variables behind the last one to it that no code uses. They can be another unit's.
         end = last + self.retail.sizes.get(last, 4)
         return start, aligned_end(section, min(end, max(last + 4, start + size)))

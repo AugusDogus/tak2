@@ -6863,7 +6863,6 @@ void fn_80219100();
 #endif
 #ifndef OWNS_8021912C
 int AabbObbPair__Test(AabbObbPair* self);
-void AabbMeshPair__dtor(AabbMeshPair* self, int flags);
 void AabbMeshPair__Test(AabbMeshPair* self);
 void AabbMeshPair__DebugDraw(AabbMeshPair* self);
 CCollisionMgr* CCollisionMgr__ctor(CCollisionMgr* self);
@@ -6906,7 +6905,6 @@ void ObbObbPair__ClipBoxEdges(ObbObbPair* self, const Mtx44* m, const Vec3f* hal
 void ObbObbPair__ClipEdge(ObbObbPair* self, const Vec3f& center, const Vec3f& half, ObbShape* box, int tag);
 void ObbObbPair__ComputePushAxis(ObbObbPair* self);
 void ObbObbPair__GetContact(ObbObbPair* self, Vec3f* pos, Vec3f* normal);
-void ObbMeshPair__dtor(ObbMeshPair* self, int flags);
 int ObbMeshPair__Test(ObbMeshPair* self);
 const Vec3f* ObbMeshPair__GetNormalSum(ObbMeshPair* self);
 void ObbMeshPair__ComputeNormalSum(ObbMeshPair* self);
@@ -6915,7 +6913,6 @@ int ObbMeshPair__NextContactPoint(ObbMeshPair* self, ContactCursor* cursor, Terr
 void ObbMeshPair__CollectCrossings(ObbMeshPair* self);
 void ObbMeshPair__CollectInnerVertices(ObbMeshPair* self);
 void ObbMeshPair__DebugDraw(ObbMeshPair* self);
-void TerrainQuadtree__dtor(TerrainQuadtree* self, int flags);
 #endif
 #ifndef OWNS_802304E4
 TerrainQuadtree* TerrainQuadtree__Load(DatabaseFile* file, U32* layers);
@@ -6938,17 +6935,9 @@ void LineToTerrain__CollectCell(LineToTerrain* walk, OctreeBranch* cell);
 void OctreeNode__Load(OctreeNode* node, unsigned base);
 void CQuery__Begin(CQuery* self);
 void CQuery__End(CQuery* self);
-CollisionInterface* CQuery__GetCollisionInterface(CQuery* self, CStageEntity* other);
 const char* CQuery__GetTypeName(CQuery* self);
 int SphereObbPair__Test(SphereObbPair* self);
-void SphereMeshPair__dtor(SphereMeshPair* self, int flags);
 void SphereMeshPair__Test(SphereMeshPair* self);
-CollisionInterface* CStageStatic__GetCollisionInterface(CStageStatic* self, CStageEntity* other);
-int CStageStatic__EndCollision(CStageStatic* self, Contact* contact);
-CollisionInterface* CStageStatic__NextBox(CStageStatic* self);
-void* StaticBoxIterator__GetShape(FoundBoxes* self);
-void CStageStatic__DebugDraw(CStageStatic* self, Contact* contact);
-const char* CStageStatic__GetTypeName();
 #endif
 #ifndef OWNS_802355B8
 TerrainMeshPart* TerrainMeshPart__Construct(TerrainMeshPart* self);
@@ -6977,30 +6966,10 @@ TriangleRange* TriangleRange__ctor(TriangleRange* self);
 void TriangleRange__Set(TriangleRange* self, TerrainTriangle* triangles, int count);
 void Rect__SetFromAabbXZ(RectXZ* self, const Aabb* box);
 void Rect__ExpandToSquare(RectXZ* self);
-void Collide__ConstructOrDestroyStatics(int construct, int priority);
-void AabbAabbPair__dtor(AabbAabbPair* self, int flags);
-void AabbObbPair__dtor(AabbObbPair* self, int flags);
 int Triangle__EdgeSign(float f);
 int Triangle__IsInsideFromEdgeSigns(int sign0, int sign1, int sign2);
 void TerrainTriangle__SetPart(TerrainTriangle* self, unsigned char part);
 void TriangleCells__Release(TriangleCells* self);
-void RayObbPair__dtor(RayObbPair* self, int flags);
-void RayAabbPair__dtor(RayAabbPair* self, int flags);
-void RaySpherePair__dtor(RaySpherePair* self, int flags);
-void SphereObbPair__dtor(SphereObbPair* self, int flags);
-void Touch__dtor(Touch* self, int flags);
-void Contact__dtor(Contact* self, int flags);
-const char* CStageTerrain__GetTypeName();
-void CStageTerrain__DebugDrawContact(CStageTerrain* self, Contact* contact);
-void* CStageStatic__GetCollisionShape();
-void PooledArray_Segment__dtor(PooledArray<Segment>* self, int flags);
-void PooledArray_Vec3f__dtor(PooledArray<Vec3f>* self, int flags);
-void PooledArray_StaticBox__dtor(PooledArray<GP(StaticBox)>* self, int flags);
-void PooledArray_TriangleHit__dtor(PooledArray<TriangleHit>* self, int flags);
-void PooledArray_MeshFace__dtor(PooledArray<MeshFace>* self, int flags);
-void PooledArray_MeshVertex__dtor(PooledArray<MeshVertex>* self, int flags);
-void PooledArray_MeshEdge__dtor(PooledArray<MeshEdge>* self, int flags);
-void Collide__StaticInit();
 #endif
 #ifndef OWNS_802383FC
 FmvQueue* FmvQueue__Construct(FmvQueue* self);

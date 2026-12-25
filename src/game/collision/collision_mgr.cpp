@@ -10,6 +10,9 @@
 #include "game/ring.h"
 #include "game/inline/placement_new.h"
 
+CCollisionMgr* gCollision = 0;
+MarkPool* gCollisionPool = 0;       // the pool of gCollision
+
 // ---- The pool ----
 
 inline void MarkPool::Create(int n)
@@ -81,11 +84,6 @@ inline SpatialTree::SpatialTree(const RectXZ& area, float minSize) : nodePool(32
 }
 inline void SpatialTreeRef::Create(const RectXZ& area) { if (!tree) tree = new SpatialTree(area, 1.0f); }
 
-// The names of the vtables in symbols.txt.
-__asm__(".set _vt.13CStageTerrain,CStageTerrain__vtable");
-__asm__(".set _vt.12CStageStatic,CStageStatic__vtable");
-__asm__(".set _vt.12CStageStatic.18CollisionInterface,CStageStatic__shape_vtable");
-
 inline CCollisionMgr::CCollisionMgr(U32 layersOn) : terrain(&layers), statics(&layers)
 {
     layers = layersOn;
@@ -94,6 +92,15 @@ inline CCollisionMgr::CCollisionMgr(U32 layersOn) : terrain(&layers), statics(&l
 inline CCollisionMgr::~CCollisionMgr() {}
 
 extern "C" {
+// The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants and strings. What the code
+// did is a guess, here and in the other files of this unit.
+void CCollisionMgr__Dropped1(char* path, const char* directory, const char* name)
+{
+    strcpy(path, directory);
+    strcat(path, "\\");
+    strcat(path, name);
+}
+
 // Only layer 0 is on at first.
 CCollisionMgr* CCollisionMgr__ctor(CCollisionMgr* self) { return new (self) CCollisionMgr(1); }
 

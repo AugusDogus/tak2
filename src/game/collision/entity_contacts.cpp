@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/entity.h"
+#include "game/pair_tests.h"
 #include "game/pool.h"
 
 // ---- Layers ----
@@ -21,71 +22,6 @@ static inline bool Accepts(const CStageEntity* a, const CStageEntity* b)
 static inline void Delete(PooledObject* object)
 {
     if (object) PoolDelete(object);
-}
-
-// The full test of each pair class. It runs once, the result stays in the pair.
-static inline int Test(RayMeshPair* pair) { return pair->Test(); }
-static inline int Test(RayObbPair* pair)
-{
-    if (!(pair->done & kRayObbTested)) RayObbPair__Test(pair);
-    return pair->hit;
-}
-static inline int Test(ObbMeshPair* pair)
-{
-    if (!(pair->done & kObbMeshTested)) pair->Test();
-    return pair->hit;
-}
-static inline int Test(ObbObbPair* pair) { return pair->Test(); }
-static inline int Test(RayAabbPair* pair)
-{
-    if (!(pair->done & kRayAabbTested)) RayAabbPair__Test(pair);
-    return pair->hit;
-}
-static inline int Test(AabbMeshPair* pair)
-{
-    if (!(pair->done & kAabbMeshTested)) AabbMeshPair__Test(pair);
-    return pair->hit;
-}
-static inline int Test(AabbObbPair* pair) { return pair->Test(); }
-static inline int Test(AabbAabbPair* pair)
-{
-    if (pair->done & kAabbAabbTested) return pair->hit;
-    pair->hit = 0;
-    pair->done |= kAabbAabbTested;
-    return pair->hit = pair->a->box.Overlaps(pair->b->box);
-}
-static inline int Test(RaySpherePair* pair)
-{
-    if (!(pair->done & kRaySphereTested)) RaySpherePair__Test(pair);
-    return pair->hit;
-}
-static inline int Test(SphereMeshPair* pair)
-{
-    if (!(pair->done & kSphereMeshTested)) SphereMeshPair__Test(pair);
-    return pair->hit;
-}
-static inline int Test(SphereObbPair* pair) { return pair->Test(); }
-
-// The cheap test of the bounding spheres that comes before Test.
-static inline int TestSpheres(ObbObbPair* pair)
-{
-    if (!(pair->done & kObbObbSpheres)) {
-        Vec3f d = pair->a->Pos() - pair->b->Pos();
-        float r = pair->a->radius + pair->b->radius;
-        pair->spheresHit = LenSq(d.Ref()) < r * r;
-        pair->done |= kObbObbSpheres;
-    }
-    return pair->spheresHit;
-}
-static inline int TestSpheres(SphereObbPair* pair)
-{
-    if (!(pair->done & kSphereObbSpheres)) {
-        Vec3f d = pair->sphere->Center() - pair->box->Pos();
-        float r = pair->sphere->radius + pair->box->radius;
-        pair->spheresHit = LenSq(d.Ref()) < r * r;
-        pair->done |= kSphereObbSpheres;
-    }
-    return pair->spheresHit;
 }
 
 // Makes a pair of the class Pair; 0 if the shapes do not touch or there is no memory.
@@ -332,5 +268,15 @@ void Contact__AddTrees(Contact* contact, CollisionInterface* a, CollisionInterfa
     } else {
         while ((child = b->NextChild()) != 0) Contact__AddTrees(contact, a, child, pool);
     }
+}
+
+// Not in retail, see collision_mgr.cpp.
+int Contact__Dropped1(const Vec3f* a, const Vec3f* b) { return DistSq(*a, *b) < 0.0001f; }
+void Aabb__Dropped1(const Aabb* box, Vec3f* center) { *center = (box->lo + box->hi) * 0.5f; }
+void Aabb__Dropped2(const Aabb* box, Vec3f* half) { *half = (box->hi - box->lo) * 0.5f; }
+void Aabb__Dropped3(const Aabb* box, Vec3f* center, Vec3f* half)
+{
+    *center = (box->lo + box->hi) * 0.5f;
+    *half = box->hi - *center;
 }
 }

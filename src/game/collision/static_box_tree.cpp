@@ -4,8 +4,6 @@
 #include "game/byte_order.h"
 #include "game/pool.h"
 
-typedef PooledArray<GP(StaticBox)> StaticBoxArray;
-
 // Head of the section in the level file. The trees of all layers follow it.
 struct QuadtreeFile {
     U32 version;
@@ -52,6 +50,8 @@ static inline bool ClipRay(const RectXZ& r, const Vec3f& start, const Vec3f& dir
         return true;
     }
 }
+
+TerrainQuadtree::~TerrainQuadtree() {}
 
 extern "C" {
 // Loads the quadtrees of a level file; 0 if it has none.
@@ -121,6 +121,16 @@ void StaticBoxNode__CollectLine(StaticBoxNode* node, StaticBoxArray* out, const 
     if (node->children[2]) StaticBoxNode__CollectLine(node->children[2], out, start, dir);
     if (node->children[3]) StaticBoxNode__CollectLine(node->children[3], out, start, dir);
 }
+
+// Not in retail, see collision_mgr.cpp: the middle of the node and a quarter of its area.
+float StaticBoxNode__Dropped1(const StaticBoxNode* node, F32* x, F32* z)
+{
+    *x = (node->rect.minX + node->rect.maxX) * 0.5f;
+    *z = (node->rect.minZ + node->rect.maxZ) * 0.5f;
+    return node->rect.Width() * node->rect.Depth() * 0.25f;
+}
+// Not in retail, see collision_mgr.cpp: whether the box is too small to be hit.
+int StaticBox__Dropped1(const StaticBox* box) { return LenSq(box->Half()) < 1e-7f || box->radius < 1e-5f; }
 
 // Collects the boxes of every node that overlaps the rectangle.
 void StaticBoxNode__CollectRect(StaticBoxNode* node, StaticBoxArray* out, const RectXZ* rect)

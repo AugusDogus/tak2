@@ -2,13 +2,37 @@
 #include "game/functions.h"
 #include "game/box.h"
 #include "game/collision.h"
+#include "game/pair_tests.h"
 
 extern "C" {
-// kObbObbRelative as a variable: with the constant ObbObbPair__GetContact does not come out right
-extern U32 relativeBit asm("kObbObbRelative");
+const U8 kCorner0 = 0x01;
+const U8 kCorner1 = 0x02;
+const U8 kCorner2 = 0x04;
+const U8 kCorner3 = 0x08;
+const U8 kCorner4 = 0x10;
+const U8 kCorner5 = 0x20;
+
+extern const U32 kObbObbTested, kObbObbBit2, kObbObbNormal;
+const U32 kObbObbSpheres = ObbObbPair::kDoneSpheres;
+const U32 kObbObbTested = ObbObbPair::kDoneBoxes;
+const U32 kObbObbBit2 = 0x04;
+const U32 kObbObbRelative = ObbObbPair::kDoneRelative;
+const U32 kObbObbPoints = ObbObbPair::kDonePoints;
+const U32 kObbObbAxis = ObbObbPair::kDoneAxis;
+const U32 kObbObbNormal = ObbObbPair::kDoneNormal;
 }
 
-static inline void SetRelative(ObbObbPair* pair, Mat33 rows) { pair->relative.Set(rows); }
+BoxCorner kBoxCorners[8] = {
+    { 0, 1, 2 }, { 3, 1, 2 }, { 0, 1, 5 }, { 3, 1, 5 }, { 0, 4, 2 }, { 3, 4, 2 }, { 0, 4, 5 }, { 3, 4, 5 },
+};
+BoxEdge kBoxEdges[12] = {
+    { 0, 1 }, { 1, 3 }, { 3, 2 }, { 2, 0 }, { 5, 4 }, { 4, 6 }, { 6, 7 }, { 7, 5 }, { 0, 4 }, { 1, 5 }, { 2, 6 }, { 3, 7 },
+};
+// The corners of the six sides, no code uses them.
+S32 kBoxSides[6][4] = {
+    { 0, 2, 6, 4 }, { 1, 5, 7, 3 }, { 0, 1, 3, 2 }, { 4, 6, 7, 5 }, { 0, 4, 5, 1 }, { 2, 3, 7, 6 },
+};
+
 static inline F32* Floats(Vec3f& v) { return (F32*)&v; }
 static inline Vec3f Corner(const F32* bounds, int i)
 {
@@ -98,6 +122,44 @@ void OrientedBox__DebugDraw(ObbShape* self, int color)
     Vec3f corners[8];
     GetCorners(self, corners);
     for (unsigned i = 0; i < 12; i++) DebugDraw__Line_801BDA74(corners[kBoxEdges[i].a], corners[kBoxEdges[i].b], color);
+}
+
+// Not in retail, see collision_mgr.cpp: a box around eight corners, with the middle of the corners as its centre.
+void OrientedBox__Dropped1(ObbShape* self, const Vec3f* corners, Vec3f* axis)
+{
+    Vec3f sum(0.0f, 0.0f, 0.0f);
+    for (int i = 0; i < 8; i++) sum += corners[i];
+    *self->pos = sum * 0.125f;
+    *axis = corners[1] - corners[0];
+    *axis *= 1.0f / axis->Length();
+}
+// Not in retail, see collision_mgr.cpp: gives the box the axes of the world, or turns its first axis to the given direction.
+int OrientedBox__Dropped2(ObbShape* self, const Vec3f* direction)
+{
+    Vec3f x(1.0f, 0.0f, 0.0f);
+    Vec3f y(0.0f, 1.0f, 0.0f);
+    int turned = 0;
+    if (!(LenSq(*direction) < 1e-7f)) {
+        x = Unit(*direction);
+        y = Unit(Cross(Vec3f(x.y, x.z, x.x), x));
+        turned = 1;
+    }
+    Vec3f z = Cross(x, y);
+    F32* m = self->rot->m;
+    m[0] = x.x; m[1] = x.y; m[2] = x.z;
+    m[3] = y.x; m[4] = y.y; m[5] = y.z;
+    m[6] = z.x; m[7] = z.y; m[8] = z.z;
+    return turned;
+}
+// Not in retail, see collision_mgr.cpp: whether two boxes are about the same.
+int OrientedBox__Dropped3(const ObbShape* a, const ObbShape* b)
+{
+    if (DistSq(*a->pos, *b->pos) > 0.0001f) return 0;
+    float x = Dot(a->rot->Right(), b->rot->Right());
+    float y = Dot(a->rot->Up(), b->rot->Up());
+    float z = Dot(a->rot->Fwd(), b->rot->Fwd());
+    if (x < 0.999f || y < 0.999f || z < 0.999f) return 0;
+    return Abs(a->radius - b->radius) < 0.01f && x + y + z <= 3.0f;
 }
 
 // Tests the boxes once on their 15 separating axes: the axes of a, the axes of b and the cross products of both. Keeps the overlap on each
@@ -219,6 +281,13 @@ int ObbObbPair__Test(ObbObbPair* self)
     return 1;
 }
 
+// Not in retail, see collision_mgr.cpp: the distance of the centres as a direction, up if they are at one place.
+void ObbObbPair__Dropped1(const ObbObbPair* self, Vec3f* direction)
+{
+    *direction = *self->a->pos - *self->b->pos;
+    if (!Normalize(*direction)) direction->Set(0.0f, 1.0f, 0.0f);
+}
+
 // Clips the twelve edges of the box with the frame m and the half lengths half against the other box, in the frame of the latter.
 void ObbObbPair__ClipBoxEdges(ObbObbPair* self, const Mtx44* m, const Vec3f* half, ObbShape* box, int tag)
 {
@@ -314,15 +383,15 @@ void ObbObbPair__GetContact(ObbObbPair* self, Vec3f* pos, Vec3f* normal)
     if (!(self->done & ObbObbPair::kDoneNormal)) {
         if (!(self->done & ObbObbPair::kDonePoints)) {
             self->count = 0;
-            if (!(self->done & relativeBit)) {
+            if (!HasRelative(self)) {
                 SetRelative(self, self->a->rot->MulT(*self->b->rot));
-                self->done |= relativeBit;
+                MarkRelative(self);
             }
             Mtx44 inverse;
             ObbObbPair__ClipBoxEdges(self, &self->relative, &self->a->box.hi, self->b, ObbObbPair::kFaceOfB);
             Matrix__InvertOrthonormal(&self->relative, &inverse);
             ObbObbPair__ClipBoxEdges(self, &inverse, &self->b->box.hi, self->a, 0);
-            self->done |= kObbObbPoints;
+            MarkPoints(self);
         }
         if (!(self->done & ObbObbPair::kDoneAxis)) ObbObbPair__ComputePushAxis(self);
         if (self->count > 0) {
@@ -338,5 +407,16 @@ void ObbObbPair__GetContact(ObbObbPair* self, Vec3f* pos, Vec3f* normal)
     }
     *pos = self->pos;
     *normal = self->normal;
+}
+
+// Not in retail, see collision_mgr.cpp: draws the contact points with the normal, up if it is not known yet.
+void ObbObbPair__Dropped2(const ObbObbPair* self, int color)
+{
+    Vec3f normal(0.0f, 1.0f, 0.0f);
+    if (self->done & ObbObbPair::kDoneNormal) normal = self->normal;
+    for (int i = 0; i < self->count; i++) {
+        DebugDraw__Point_801BDB48(self->points[i], color, 0.02f);
+        DebugDraw__Vector(self->points[i], normal, color, 1.0f);
+    }
 }
 }
