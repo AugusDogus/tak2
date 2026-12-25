@@ -6,10 +6,10 @@
 enum { kSoundModeMono = 0, kSoundModeStereo = 1 };          // of OSSetSoundMode and MIXSetSoundMode
 
 extern "C" {
-extern ReverbSettings lbl_803A8A04[24];                     // by EaxEnvironment
-extern AxVoiceSrc lbl_803A89F4;                             // scratch for AXSetVoiceSrc
-extern S32 lbl_804070DC;                                    // 64: pan in the middle
-extern S32 lbl_804070E8;                                    // 127: surround pan at the front
+extern ReverbSettings gReverbPresets[24];                     // by EaxEnvironment
+extern AxVoiceSrc gAxVoiceSrc;                             // scratch for AXSetVoiceSrc
+extern S32 kMixPanCenter;                                    // 64: pan in the middle
+extern S32 kMixSurroundPanFront;                                    // 127: surround pan at the front
 
 void DCStoreRange(void* start, int size);
 void DCInvalidateRange(void* start, int size);
@@ -25,7 +25,7 @@ static inline void SetRatio(AxVoiceSrc& src, float ratio)
 }
 
 // Volume (0 to 1) in 0.1 dB, the unit of the MIX library.
-static inline int MixerInput(float volume) { return lbl_804070D0 * Sound__VolumeToLogHundredths(volume) / -10000; }
+static inline int MixerInput(float volume) { return kMixSilence * Sound__VolumeToLogHundredths(volume) / -10000; }
 
 int SoundDriverGcn::SetOutputMode(int mode)
 {
@@ -156,7 +156,7 @@ int SoundDriverGcn::SetReverbEnvironment(int env, float gain)
         }
         reverbEnvironment = env;
         if (!env) return 1;
-        SoundDriver__LoadReverbPreset(this);
+        SoundDriverGcn__LoadReverbPreset(this);
         AXFXReverbStdInit(&reverb);
         AXRegisterAuxACallback(SoundDriver__ReverbCallback, &reverb);
     }
@@ -164,33 +164,33 @@ int SoundDriverGcn::SetReverbEnvironment(int env, float gain)
 }
 
 // reverb, dry: whether the voice is heard through the reverb and directly.
-extern "C" int SoundDriver__ApplyReverbSend(SoundDriverGcn* self, _AXVPB* voice, int reverb, int dry)
+extern "C" int SoundDriverGcn__ApplyReverbSend(SoundDriverGcn* self, _AXVPB* voice, int reverb, int dry)
 {
     if (voice) {
         if (self->reverbEnvironment == 0) {
-            MIXSetAuxA(voice, lbl_804070D0);
+            MIXSetAuxA(voice, kMixSilence);
         } else {
             if (reverb) MIXSetAuxA(voice, MixerInput(self->reverbGain));
-            else MIXSetAuxA(voice, lbl_804070D0);
-            if (dry == 0) MIXSetInput(voice, lbl_804070D0);
+            else MIXSetAuxA(voice, kMixSilence);
+            if (dry == 0) MIXSetInput(voice, kMixSilence);
         }
     }
     return 1;
 }
 
-extern "C" void SoundDriver__LoadReverbPreset(SoundDriverGcn* self)
+extern "C" void SoundDriverGcn__LoadReverbPreset(SoundDriverGcn* self)
 {
     int env = self->reverbEnvironment;
     self->reverb.tempDisable = 0;
-    self->reverb.settings.coloration = lbl_803A8A04[env].coloration;
-    self->reverb.settings.mix = lbl_803A8A04[env].mix;
-    self->reverb.settings.time = lbl_803A8A04[env].time;
-    self->reverb.settings.damping = lbl_803A8A04[env].damping;
-    self->reverb.settings.preDelay = lbl_803A8A04[env].preDelay;
+    self->reverb.settings.coloration = gReverbPresets[env].coloration;
+    self->reverb.settings.mix = gReverbPresets[env].mix;
+    self->reverb.settings.time = gReverbPresets[env].time;
+    self->reverb.settings.damping = gReverbPresets[env].damping;
+    self->reverb.settings.preDelay = gReverbPresets[env].preDelay;
 }
 
 // Takes a free voice and sets it up for a sample; 0 when none is available.
-extern "C" AxVoiceNode* SoundDriver__AcquireAxVoice(SoundDriverGcn* self, SoundSampleData* sample)
+extern "C" AxVoiceNode* SoundDriverGcn__AcquireAxVoice(SoundDriverGcn* self, SoundSampleData* sample)
 {
     AxVoiceSrc unused;                          // the original has it too
     AxVoiceNode* node = self->freeNodes.Next(0);
@@ -199,11 +199,11 @@ extern "C" AxVoiceNode* SoundDriver__AcquireAxVoice(SoundDriverGcn* self, SoundS
     if (!voice) return 0;
     self->freeNodes.Remove(node);
     node->voice = voice;
-    SetRatio(lbl_803A89F4, (float)(U32)sample->format.rate / lbl_80405790);
-    MIXInitChannel(voice, 1, MixerInput(SoundDriver__GetMasterVolume()), lbl_804070D0, lbl_804070D0, lbl_804070DC, lbl_804070E8, 0);
+    SetRatio(gAxVoiceSrc, (float)(U32)sample->format.rate / gSoundOutputRate);
+    MIXInitChannel(voice, 1, MixerInput(SoundDriver__GetMasterVolume()), kMixSilence, kMixSilence, kMixPanCenter, kMixSurroundPanFront, 0);
     AXSetVoiceAddr(voice, &sample->addr);
     AXSetVoiceSrcType(voice, 1);
-    AXSetVoiceSrc(voice, &lbl_803A89F4);
+    AXSetVoiceSrc(voice, &gAxVoiceSrc);
     AXSetVoiceAdpcm(voice, &sample->adpcm);
     AXSetVoiceAdpcmLoop(voice, &sample->adpcmLoop);
     AXSetVoiceState(voice, kAxVoiceStop);
@@ -211,7 +211,7 @@ extern "C" AxVoiceNode* SoundDriver__AcquireAxVoice(SoundDriverGcn* self, SoundS
     return node;
 }
 
-extern "C" void SoundDriver__ReleaseAxVoice(SoundDriverGcn* self, AxVoiceNode* node)
+extern "C" void SoundDriverGcn__ReleaseAxVoice(SoundDriverGcn* self, AxVoiceNode* node)
 {
     _AXVPB* voice = node->voice;
     if (voice) {
@@ -234,8 +234,8 @@ extern "C" void SoundDriver__AxFrameCallback()
 {
     int enabled = OSEnableInterrupts();
     MIXUpdateSettings();
-    if (lbl_80405794) {
-        AxStream* stream = lbl_80405794->axStream;
+    if (gSoundDriver) {
+        AxStream* stream = gSoundDriver->axStream;
         if (stream) {
             _AXVPB* voice = stream->voice;
             int state = 0;
@@ -298,15 +298,15 @@ extern "C" void SoundDriver__SetOutputModeGain(int mode)
 {
     switch (mode) {
     case 0:
-        lbl_804057A0 = 0.0f;
+        gSoundPanScale = 0.0f;
         break;
     case 1:
     case 3:
     case 4:
-        lbl_804057A0 = 1.0f;
+        gSoundPanScale = 1.0f;
         break;
     case 2:
-        lbl_804057A0 = -1.0f;
+        gSoundPanScale = -1.0f;
         break;
     }
 }

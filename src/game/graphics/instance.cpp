@@ -30,10 +30,10 @@ struct InstanceKeywordDef {
 };
 
 extern "C" {
-extern S32 lbl_804057E8;            // level of detail that is being drawn
-extern Skeleton* lbl_804057EC;      // skeleton for the next RenderInstance__AllocInstanceData, instead of a new one
-extern S32 lbl_804057F4;            // the hardware lights are off
-extern InstanceKeywordDef lbl_803A8CD0[];
+extern S32 gDrawnLevel;            // level of detail that is being drawn
+extern Skeleton* gNextSkeleton;      // skeleton for the next RenderInstance__AllocInstanceData, instead of a new one
+extern S32 gInstanceLightsOff;            // the hardware lights are off
+extern InstanceKeywordDef kInstanceKeywords[];
 
 int FirstTextureSet() asm("TextureMgr__GetCurrentSet");
 void SetAmbientColor(Vec3f color) asm("HwLight__SetAmbient");
@@ -65,7 +65,7 @@ void Database__CopyInstanceStates(S32* data, int save)
 }
 
 // Id of an instance of the level, 0 for any other object.
-int Database__GetLinkedValueForObject(Instance* object)
+int Database__GetInstanceId(Instance* object)
 {
     DatabaseTable* table = FindInstances(kChunkInstances, "1000", gLevelDbl[0], 0);
     if (table) {
@@ -77,7 +77,7 @@ int Database__GetLinkedValueForObject(Instance* object)
 }
 
 // Instance of the level with an id, 0 if there is none.
-Instance* Database__FindObjectByLinkedValue(int id)
+Instance* Database__FindInstanceById(int id)
 {
     DatabaseTable* table = FindInstances(kChunkInstances, "1000", gLevelDbl[0], 0);
     if (table) {
@@ -104,7 +104,7 @@ void RenderInstance__ReleaseRuntimeData(Instance* self)
     }
     if (!(self->state & kInstanceEffect)) {
         for (int i = 0; i < 2; i++) {
-            if (Database__GetReferencedObject(self, i)) memset(self->lodData[i], 0, sizeof(self->lodData[i]));
+            if (Instance__GetModelAtLevel(self, i)) memset(self->lodData[i], 0, sizeof(self->lodData[i]));
         }
     }
 }
@@ -117,12 +117,12 @@ void RenderInstance__SelectLod(Instance* self, float distance, S32* level, F32* 
     float lo, hi;
     if (self->flags & kInstanceLods) {
         *opacity = 1.0f;
-        if (lbl_803D6BE0.lods == 0) {
+        if (gRenderSettings.lods == 0) {
             *level = 0;
             return;
         }
-        if (lbl_803D6BE0.forcedLod) {
-            *level = lbl_803D6BE0.forcedLod - 1;
+        if (gRenderSettings.forcedLod) {
+            *level = gRenderSettings.forcedLod - 1;
             while (!self->lods->models[*level]) (*level)--;
             return;
         }
@@ -175,10 +175,10 @@ void RenderInstance__SelectLod(Instance* self, float distance, S32* level, F32* 
 }
 
 // The first model of an instance.
-Model* Instance__GetModel(Instance* self) { return Database__GetReferencedObject(self, 0); }
+Model* Instance__GetModel(Instance* self) { return Instance__GetModelAtLevel(self, 0); }
 
 // The model of a level of detail. An instance without levels has only level 0.
-Model* Database__GetReferencedObject(Instance* self, int level)
+Model* Instance__GetModelAtLevel(Instance* self, int level)
 {
     if (self->flags & kInstanceLods) {
         LodSet* lods = self->lods;
@@ -189,7 +189,7 @@ Model* Database__GetReferencedObject(Instance* self, int level)
 }
 
 // Tells whether an instance draws a model or a set of levels of detail.
-void Database__GetReferenceStorage(Instance* self, ModelRef* out)
+void Instance__GetModelRef(Instance* self, ModelRef* out)
 {
     int hasLods = self->flags & kInstanceLods;
     if (hasLods) {
@@ -231,19 +231,19 @@ void Mtx44__SetAxes(Vec3f* right, Vec3f* up, Vec3f* fwd, Vec3f* pos, Mtx44* out)
                 pos->x, pos->y, pos->z, 1.0f);
 }
 
-// Puts the matrix of a billboard into lbl_803D6038: turned to the camera, or only about y.
+// Puts the matrix of a billboard into gInstanceToView: turned to the camera, or only about y.
 void RenderInstance__UpdateBillboardMatrix(Instance* self)
 {
     Vec3f pos, viewPos;
     if (self->flags & kInstanceBillboard) {
         Vec3f unused;               // keeps the place of the others on the stack
-        lbl_803D6038 = self->mtx;
+        gInstanceToView = self->mtx;
         Vec3f right = self->mtx.Pos();
         pos = right;
         Vec3f up, fwd;
         Mtx44 turned;
         Vec3f at = pos;
-        Vec3f camera = lbl_803D5FF8.Pos();
+        Vec3f camera = gCameraToWorld.Pos();
         Vec3f worldUp(0.0f, 1.0f, 0.0f);
         fwd = at;
         fwd -= camera;
@@ -254,19 +254,19 @@ void RenderInstance__UpdateBillboardMatrix(Instance* self)
         up.Normalize();
         right = Cross(up, fwd);
         Mtx44__SetAxes(&right, &up, &fwd, &at, &turned);
-        lbl_803D6038.SetRot(turned);
+        gInstanceToView.SetRot(turned);
     } else {
         pos = self->mtx.Pos();
-        Transform(viewPos, pos, lbl_803D5FB8);
-        float yaw = lbl_80406064 + Atan2N(-viewPos.x, -viewPos.z);
-        lbl_803D6038.SetRotY(yaw);
-        lbl_803D6038.Mul(self->mtx, lbl_803D6038);
-        lbl_803D6038.SetPos(pos);
+        Transform(viewPos, pos, gViewMatrix);
+        float yaw = gBillboardYaw + Atan2N(-viewPos.x, -viewPos.z);
+        gInstanceToView.SetRotY(yaw);
+        gInstanceToView.Mul(self->mtx, gInstanceToView);
+        gInstanceToView.SetPos(pos);
     }
 }
 
 // Draws an instance with a RenderEffect.
-void RenderInstance__DrawModel(Instance* self, float distance, Mtx44* mtx)
+void RenderInstance__DrawEffect(Instance* self, float distance, Mtx44* mtx)
 {
     if (!ProjectedTexture__IsActive()) {
         if (self->state & kInstanceNoZWrite) RenderState__Change(kRenderState_DepthWrite, 0);
@@ -307,8 +307,8 @@ extern "C" {
 // Draws an instance: lights it, fades it with the distance and draws two levels of detail while they blend.
 void RenderInstance__Draw(Instance* self, float distance)
 {
-    lbl_804057E4 = self;
-    self->info->drawnFrame = lbl_803D6A08.frame;
+    gDrawnInstance = self;
+    self->info->drawnFrame = gSceneMgr.frame;
     RenderState__Change(kRenderState_CullWinding, !(self->flags & kInstanceMirrored));
     float alpha = self->alpha;
     if (alpha == 0.0f) return;
@@ -317,7 +317,7 @@ void RenderInstance__Draw(Instance* self, float distance)
     RenderState__Change(kRenderState_FogRange, !(self->flags & kInstanceSky));
     if ((self->flags & kInstanceBillboard) || (self->flags & kInstanceBillboardY)) {
         RenderInstance__UpdateBillboardMatrix(self);
-        mtx = &lbl_803D6038;
+        mtx = &gInstanceToView;
     }
     int actorLit = 0;
     CActor* actor = 0;
@@ -329,9 +329,9 @@ void RenderInstance__Draw(Instance* self, float distance)
             SceneLights__ApplyAmbient(CActor__GetAmbientLight(actor), actor->light.intensity);
         }
     }
-    if (lbl_803D617C.IsActive()) {
+    if (gLightMgr.IsActive()) {
         if (self->lights && (self->lightMask & 1)) {
-            lbl_804057F4 = 0;
+            gInstanceLightsOff = 0;
             RenderState__Change(kRenderState_Lighting, 1);
             if (!(self->lights->flags & kLightSet_Filled)) LightSet__Fill(self->lights, self->lightMask);
             int posed = IsPosed(self);
@@ -342,15 +342,15 @@ void RenderInstance__Draw(Instance* self, float distance)
             LightSet__Apply(self->lights, posedToo, self->lightScale, distance);
             LightSet__DebugDraw(self->lights, posed, &center, self->lightMask);
             if (actorLit) SetAmbientColor(CActor__GetAmbientLight(actor));
-        } else if (!lbl_804057F4) {
-            LightMgr__DisableHwLightsFrom(&lbl_803D617C, 0);
-            lbl_804057F4 = 1;
+        } else if (!gInstanceLightsOff) {
+            LightMgr__DisableHwLightsFrom(&gLightMgr, 0);
+            gInstanceLightsOff = 1;
         }
     }
     if (self->state & kInstanceEffect) {
         if (self->state & kInstanceNoZWrite) RenderState__Change(kRenderState_DepthWrite, 0);
         RenderState__Change(kRenderState_KonstAlpha0, RenderState__FloatToBits(self->alpha));
-        RenderInstance__DrawModel(self, distance, mtx);
+        RenderInstance__DrawEffect(self, distance, mtx);
         return;
     }
     S32 firstLevel;
@@ -383,7 +383,7 @@ void RenderInstance__Draw(Instance* self, float distance)
             if (self->flags & kInstanceSky) depthWrite = 0;
             if (self->state & kInstanceNoZWrite) depthWrite = 0;
             float modelAlpha = alpha * levelAlpha;
-            lbl_804057E8 = level;
+            gDrawnLevel = level;
             int additive = 0;
             RenderState__Change(kRenderState_KonstAlpha0, RenderState__FloatToBits(modelAlpha));
             drawnAlpha += modelAlpha;
@@ -407,7 +407,7 @@ void RenderInstance__Draw(Instance* self, float distance)
     }
     if (!(Abs(drawnAlpha) >= 1e-7f)) self->info->drawnFrame = 0;
     if (actorLit) SceneLights__RestoreAmbient();
-    lbl_804057E4 = 0;
+    gDrawnInstance = 0;
 }
 
 // Prepares an instance of a loaded chunk 0x60: turns its indices and offsets into pointers.
@@ -421,7 +421,7 @@ void RenderInstance__Initialize(Instance* self, DatabaseTable* instances, Databa
     int i;
     for (i = 0; i <= 1; i++) {
         if ((int)self->colors[i] != -1) {
-            Model* model = Database__GetReferencedObject(self, i);
+            Model* model = Instance__GetModelAtLevel(self, i);
             if ((U32)self->colors[i] < model->colorSetCount) self->colors[i] = model->colorSets[(U32)self->colors[i]];
             else self->colors[i] = 0;
         } else {
@@ -434,7 +434,7 @@ void RenderInstance__Initialize(Instance* self, DatabaseTable* instances, Databa
     self->info->unk_10 = 0;
     self->info->actor = 0;
     for (i = 0; i < 2; i++) self->info->unk_04[i] = 0;
-    int reflection = (int)Database__FindObjectByType(Database__GetReferencedObject(self, 0), 0, 0, 0, 0, 0, 0, 0);
+    int reflection = (int)Database__FindRecord(Instance__GetModelAtLevel(self, 0), 0, 0, 0, 0, 0, 0, 0);
     if (reflection) ReflectionMgr__AddInstance(self, reflection);
     if ((self->flags & kInstanceBillboard) || (self->flags & kInstanceBillboardY)) {
         // An upright billboard keeps only its scale and position.
@@ -458,10 +458,10 @@ void RenderInstance__AllocInstanceData(Instance* self)
 {
     if (!(self->state & kInstanceEffect)) {
         Model* model = Instance__GetModel(self);
-        Skeleton* given = lbl_804057EC;
+        Skeleton* given = gNextSkeleton;
         if (given) {
             self->skeleton = given;
-            lbl_804057EC = 0;
+            gNextSkeleton = 0;
         } else if (model->flags & kModelSkinned) {
             Skeleton* skeleton = (Skeleton*)MemAlloc(sizeof(Skeleton), 8);
             *skeleton = *model->skeleton;
@@ -490,15 +490,15 @@ void Instance__SetHolographic(Instance* self, int enabled)
 }
 
 // Loader of chunk 0x60, the instances. The models and levels of detail are in chunks with the same name.
-int Database__LoadChunk96(DatabaseTable* table, DatabaseChunk* chunk, GP(DatabaseTable)* out, S32* size)
+int Database__LoadInstances(DatabaseTable* table, DatabaseChunk* chunk, GP(DatabaseTable)* out, S32* size)
 {
     Database__FixupPointerArray(table);
-    DatabaseTable* models = (DatabaseTable*)Database__FindInCurrentFile(kChunkModels22, Database__GetObjectName(chunk), 0);
+    DatabaseTable* models = (DatabaseTable*)Database__FindInCurrentFile(kChunkModels22, Database__GetChunkName(chunk), 0);
     if (!models) {
-        models = (DatabaseTable*)Database__FindInCurrentFile(kChunkModels23, Database__GetObjectName(chunk), 0);
-        if (!models) models = (DatabaseTable*)Database__FindInCurrentFile(kChunkModels28, Database__GetObjectName(chunk), 0);
+        models = (DatabaseTable*)Database__FindInCurrentFile(kChunkModels23, Database__GetChunkName(chunk), 0);
+        if (!models) models = (DatabaseTable*)Database__FindInCurrentFile(kChunkModels28, Database__GetChunkName(chunk), 0);
     }
-    DatabaseTable* lods = (DatabaseTable*)Database__FindInCurrentFile(kChunkLodSets, Database__GetObjectName(chunk), 0);
+    DatabaseTable* lods = (DatabaseTable*)Database__FindInCurrentFile(kChunkLodSets, Database__GetChunkName(chunk), 0);
     for (U16 i = 0; i < table->count; i++) {
         Instance* instance = (Instance*)dblGetItem(table, i);
         RenderInstance__Initialize(instance, table, models, lods);
@@ -522,21 +522,21 @@ static inline void SetSpin(TextureAnim* anim, float v) { anim->spin = v; Texture
 extern "C" {
 // Loader of chunk 0x209, settings for the instances of the same name: pairs of a keyword and a value, both strings that
 // end in 0, then an empty string. Returns 0 at the first error.
-int Database__LoadChunk521(const char* text, DatabaseChunk* chunk, GP(char)*, S32*)
+int Database__LoadInstanceSettings(const char* text, DatabaseChunk* chunk, GP(char)*, S32*)
 {
-    DatabaseTable* table = (DatabaseTable*)Database__FindInCurrentFile(kChunkInstances, Database__GetObjectName(chunk), 0);
+    DatabaseTable* table = (DatabaseTable*)Database__FindInCurrentFile(kChunkInstances, Database__GetChunkName(chunk), 0);
     if (!table) return 0;
     Instance* instance = 0;
     const char* p = text;
     while (*p) {
         int i;
         for (i = 0;; i++) {
-            if (lbl_803A8CD0[i].keyword == kKeywordEnd) break;
-            if (!strcmp(lbl_803A8CD0[i].name, p)) break;
+            if (kInstanceKeywords[i].keyword == kKeywordEnd) break;
+            if (!strcmp(kInstanceKeywords[i].name, p)) break;
         }
         p += strlen(p) + 1;
-        if (!instance && lbl_803A8CD0[i].keyword != kKeywordInstance) return 0;
-        switch (lbl_803A8CD0[i].keyword) {
+        if (!instance && kInstanceKeywords[i].keyword != kKeywordInstance) return 0;
+        switch (kInstanceKeywords[i].keyword) {
         case kKeywordInstance:
             i = atoi(p);
             if (i < 0 || i >= table->count) return 0;

@@ -5,7 +5,7 @@
 #include "game/water.h"
 
 extern "C" {
-extern char lbl_803E0290[];             // the text that SpriteEffectVars__LayerFieldName returns
+extern char gLayerFieldName[];             // the text that SpriteEffectVars__LayerFieldName returns
 }
 
 // The settings with this name; they are created and loaded if there are none yet.
@@ -75,7 +75,7 @@ void SpriteEffect__Spawn(SpriteEffect* self, int poolIndex, Vec3f* pos, Vec3f* d
 // Name of a setting of one layer. The text is valid until the next call.
 char* SpriteEffectVars__LayerFieldName(const char* name, int layer)
 {
-    sprintf(lbl_803E0290, "Sprite%d_%s", layer, name);
-    return lbl_803E0290;
+    sprintf(gLayerFieldName, "Sprite%d_%s", layer, name);
+    return gLayerFieldName;
 }
 }

@@ -12,18 +12,18 @@
 #include "math/geom.h"
 
 extern "C" {
-extern Vec3f lbl_803D6148;                              // up vector of the camera
-extern S32 lbl_80404CE0;                                // white
+extern Vec3f kUpVector;                              // up vector of the camera
+extern S32 gWhite;                                // white
 
 // Static locals of Begin with their guards.
-extern Vec3f eyeOffset asm("lbl_803BE9AC");
-extern S32 eyeOffsetIsSet asm("lbl_80405B44");
-extern Vec3f overlayCorners[4][4] asm("lbl_803BE9B8");
-extern S32 overlayCornersAreSet asm("lbl_80405B48");
-extern Vec2f overlayUv[4] asm("lbl_803BEA78");
-extern S32 overlayUvIsSet asm("lbl_80405B4C");
+extern Vec3f eyeOffset asm("gTelescopeEyeOffset");
+extern S32 eyeOffsetIsSet asm("gTelescopeEyeOffsetIsSet");
+extern Vec3f overlayCorners[4][4] asm("gTelescopeOverlayCorners");
+extern S32 overlayCornersAreSet asm("gTelescopeOverlayCornersAreSet");
+extern Vec2f overlayUv[4] asm("gTelescopeOverlayUv");
+extern S32 overlayUvIsSet asm("gTelescopeOverlayUvIsSet");
 
-GeneralCamera* FindGeneralCamera(CameraStack* stack, int type) asm("CameraList__Find");
+GeneralCamera* FindGeneralCamera(CameraStack* stack, int type) asm("CameraStack__Find");
 void SetCameraEye(GeneralCamera* camera, const Vec3f& eye) asm("GeneralCamera__SetEye");
 void SetCameraUp(GeneralCamera* camera, const Vec3f& up) asm("GeneralCamera__SetUp");
 const Vec3f& GetCameraEye(GeneralCamera* camera) asm("GeneralCamera__GetEye");
@@ -34,8 +34,8 @@ Instance* FindInstance(LoadContext* files, const char* name, const char* kind, i
 CActor* FindSimple(const char* name) asm("CActorMgr__FindSimpleByName");
 }
 
-extern template struct FunctorA<AvatarRoam_345088>;
-extern template struct FunctorB<AvatarRoam_345088>;
+extern template struct FunctorA<AvatarRoamTelescope>;
+extern template struct FunctorB<AvatarRoamTelescope>;
 
 // Rows, by the keys of the default mapping, and a column of AvatarInputMap::handlers.
 enum { INPUT_B = 0, INPUT_A = 4, INPUT_X = 5 };
@@ -50,15 +50,15 @@ static inline void BindInputs(AvatarInputMap& inputs, Functor* leave, Functor* t
     inputs.stick = turn;
 }
 
-AvatarRoam_345088::AvatarRoam_345088(CAvatar* avatar, AvatarModeRoam* mode)
+AvatarRoamTelescope::AvatarRoamTelescope(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
-      on_110(this, &AvatarRoam_345088::On_80004BDC),
-      on_120(this, &AvatarRoam_345088::On_80004C00)
+      on_110(this, &AvatarRoamTelescope::On_80004BDC),
+      on_120(this, &AvatarRoamTelescope::On_80004C00)
 {
     BindInputs(inputs, &on_110, &on_120);
 }
 
-AvatarRoam_345088::~AvatarRoam_345088() {}
+AvatarRoamTelescope::~AvatarRoamTelescope() {}
 
 static inline float Pitch(const Vec3f& v) { float y = v.y; return Atan2(y, LenXZ(v)); }
 
@@ -77,11 +77,11 @@ static inline Vec3f* SetQuad(Vec3f* corner, float x0, float y0, float x1, float 
 
 // Puts the camera on the telescope and aims it at the instance or actor that the telescope names, or else along the
 // view of the player. Four mirrored quads, one for each quarter of the screen, make up the overlay.
-void AvatarRoam_345088::Begin()
+void AvatarRoamTelescope::Begin()
 {
     CAvatar__SetInputMap(avatar, &inputs);
     telescope = avatar->usedDevice;
-    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
+    HintTable__Show(&gGame->hints, 0, 0.0f, 0);
 
     avatar->camera->SetMode(kGeneralCam);
     GeneralCamera* camera = FindGeneralCamera(&avatar->camera->stack, kGeneralCam);
@@ -91,7 +91,7 @@ void AvatarRoam_345088::Begin()
         eyeOffsetIsSet = 1;
     }
     SetCameraEye(camera, telescope->pos + eyeOffset);
-    SetCameraUp(camera, lbl_803D6148);
+    SetCameraUp(camera, kUpVector);
 
     Instance* lookAt = 0;
     if (strlen(LinkedInstance(telescope)))
@@ -134,10 +134,10 @@ void AvatarRoam_345088::Begin()
     }
     int texture = Sprite__GetTextureIndex(0x13);
     for (int i = 0; i < 4; i++)
-        overlay[i] = EffectHandle__Create(texture, 0, 0xFFFE, 0x20, overlayCorners[i], overlayUv, (Color*)&lbl_80404CE0, -1);
+        overlay[i] = EffectHandle__Create(texture, 0, 0xFFFE, 0x20, overlayCorners[i], overlayUv, (Color*)&gWhite, -1);
 }
 
-void AvatarRoam_345088::End()
+void AvatarRoamTelescope::End()
 {
     SetCameraUp(FindGeneralCamera(&avatar->camera->stack, kGeneralCam), savedUp);
     SetFieldOfView(GetWorld(), savedFov);
@@ -161,11 +161,11 @@ static inline float LimitedAngle(float rest, float offset)
 
 extern "C" {
 // Button handler: back to the standard state.
-void AvatarRoamTelescope__OnLeave(AvatarRoam_345088* self) { AvatarModeRoam__StartStandard(self->mode); }
+void AvatarRoamTelescope__OnLeave(AvatarRoamTelescope* self) { AvatarModeRoam__StartStandard(self->mode); }
 
 // Stick handler: turns the view up to 45 degrees away from the rest direction, 5 to 30 degrees per second depending on
 // the zoom. The other stick changes the zoom, a field of view of 5 to 40 degrees.
-void AvatarRoamTelescope__OnStick(AvatarRoam_345088* self, float x, float y)
+void AvatarRoamTelescope__OnStick(AvatarRoamTelescope* self, float x, float y)
 {
     float zoomX, zoomY;
     AvatarInput__GetCStick(self->avatar->input, &zoomX, &zoomY);
@@ -190,12 +190,12 @@ void AvatarRoamTelescope__OnStick(AvatarRoam_345088* self, float x, float y)
 }
 }
 
-void AvatarRoam_345088::Think() {}
-void AvatarRoam_345088::AfterSteps() {}
-void AvatarRoam_345088::BeginStep(F32 dt) {}
-void AvatarRoam_345088::Step(F32 dt) {}
-void AvatarRoam_345088::EndStep(F32 dt) {}
-void AvatarRoam_345088::HandleEvent(int id, void* data, CActor* sender) {}
+void AvatarRoamTelescope::Think() {}
+void AvatarRoamTelescope::AfterSteps() {}
+void AvatarRoamTelescope::BeginStep(F32 dt) {}
+void AvatarRoamTelescope::Step(F32 dt) {}
+void AvatarRoamTelescope::EndStep(F32 dt) {}
+void AvatarRoamTelescope::HandleEvent(int id, void* data, CActor* sender) {}
 
-template <> void FunctorB<AvatarRoam_345088>::Call() { (owner->*fn)(); }
-template <> void FunctorA<AvatarRoam_345088>::Call() { (owner->*fn)(); }
+template <> void FunctorB<AvatarRoamTelescope>::Call() { (owner->*fn)(); }
+template <> void FunctorA<AvatarRoamTelescope>::Call() { (owner->*fn)(); }

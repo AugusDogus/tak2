@@ -5,7 +5,7 @@
 
 extern "C" {
 extern const char soundSampleDataVtable[] asm("_vt.15SoundSampleData");
-extern S32 lbl_804070A8;                                    // 0x10, flag of a SampleFormat: the driver keeps the channels
+extern S32 kSampleDriverChannels;                                    // 0x10, flag of a SampleFormat: the driver keeps the channels
 }
 
 extern "C" int SoundChannel__Start(SoundChannel* self, int highPriority)
@@ -61,7 +61,7 @@ extern "C" int SoundChannel__SetVolume(SoundChannel* self, float volume)
 {
     self->volume = volume;
     if (self->node->voice) {
-        int level = lbl_804070D0 * Sound__VolumeToLogHundredths(volume * gMasterVolume) / -10000;
+        int level = kMixSilence * Sound__VolumeToLogHundredths(volume * gMasterVolume) / -10000;
         MIXSetInput(self->node->voice, level);
     }
     return 1;
@@ -72,7 +72,7 @@ extern "C" int SoundChannel__SetPan(SoundChannel* self, float pan)
 {
     self->pan = pan;
     _AXVPB* voice = self->node->voice;
-    if (voice) MIXSetPan(voice, (int)(pan * lbl_804057A0 * 64.0f + 64.0f));
+    if (voice) MIXSetPan(voice, (int)(pan * gSoundPanScale * 64.0f + 64.0f));
     return 1;
 }
 
@@ -95,7 +95,7 @@ static inline int ClampRate(int rate, int lo, int hi)
 extern "C" void SoundChannel__SetPitch(SoundChannel* self, float pitch)
 {
     self->pitch = pitch;
-    pitch += lbl_8040579C;
+    pitch += gSoundPitchOffset;
     int base = self->sample->format.rate;
     int rate = (int)((float)base * PitchRatio(pitch));
     SoundChannel__SetSampleRate(self, ClampRate(rate, 0, 100000));
@@ -106,7 +106,7 @@ extern "C" int SoundChannel__SetSampleRate(SoundChannel* self, int rate)
 {
     self->sampleRate = rate;
     _AXVPB* voice = self->node->voice;
-    if (voice) AXSetVoiceSrcRatio(voice, (float)rate / lbl_80405790);
+    if (voice) AXSetVoiceSrcRatio(voice, (float)rate / gSoundOutputRate);
     return 1;
 }
 
@@ -117,12 +117,12 @@ extern "C" int SoundChannel__SetEffectSend(SoundChannel* self, float reverb, flo
     AxVoiceNode* node = self->node;
     self->reverbOn = reverb > 0.0f;
     self->dryOn = dry > 0.0f;
-    SoundDriver__ApplyReverbSend(sample->ref->driver, node->voice, self->reverbOn, self->dryOn);
+    SoundDriverGcn__ApplyReverbSend(sample->ref->driver, node->voice, self->reverbOn, self->dryOn);
     return 1;
 }
 
 // Milliseconds before the sound starts.
-extern "C" int fn_80262948(SoundChannel* self) { return 0; }
+extern "C" int SoundChannel__GetStartDelay(SoundChannel* self) { return 0; }
 
 extern "C" SoundChannel* SoundChannel__Construct(SoundChannel* self, SoundSample* sample, AxVoiceNode* node)
 {
@@ -138,20 +138,20 @@ extern "C" SoundChannel* SoundChannel__Construct(SoundChannel* self, SoundSample
 
 SoundChannel::~SoundChannel()
 {
-    SoundDriver__ReleaseAxVoice(sample->ref->driver, node);
+    SoundDriverGcn__ReleaseAxVoice(sample->ref->driver, node);
 }
 
 // Makes a stopped channel for the sample; 0 when no voice is free. The name of the sound is not used.
 extern "C" SoundChannel* SoundChannel__Create(SoundSample* sample, const char* name)
 {
-    AxVoiceNode* node = SoundDriver__AcquireAxVoice(sample->ref->driver, sample);
+    AxVoiceNode* node = SoundDriverGcn__AcquireAxVoice(sample->ref->driver, sample);
     if (!node) return 0;
     SoundChannel* channel = SoundChannel__Construct((SoundChannel*)::operator new(sizeof(SoundChannel)), sample, node);
     if (!channel) {
-        SoundDriver__ReleaseAxVoice(sample->ref->driver, node);
+        SoundDriverGcn__ReleaseAxVoice(sample->ref->driver, node);
         return 0;
     }
-    if (SoundFlags__Test(&sample->format, lbl_804070A8)) SoundDriver__LinkActiveChannel(sample->ref, channel);
+    if (SoundFlags__Test(&sample->format, kSampleDriverChannels)) SoundDriver__LinkActiveChannel(sample->ref, channel);
     else sample->channels.AddHead(channel);
     return channel;
 }
@@ -188,7 +188,7 @@ extern "C" SoundSampleData* SoundSampleData__Construct(SoundSampleData* self, So
 {
     ((SampleVtable*)self)->vtable = soundSampleDataVtable;
     self->ref = ref;
-    self->format.Set(lbl_804070BC, 22050);
+    self->format.Set(kDefaultSampleFlags, 22050);
     self->format = *format;
     aram *= 2;
     self->start = aram;

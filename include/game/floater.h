@@ -56,31 +56,31 @@ public:
 
     PathFollower();                                                         // 0x801FCE74
     virtual ~PathFollower();                                                // slot 0, 0x801FCF3C
-    virtual void PathFollower_v01(int orFirstPath);                         // slot 1, 0x801FCFD4: reads the level settings
-    virtual void PathFollower_v02(const char* name, F32 initSpeed, F32 targetSpeed, F32 accel, F32 maxG, F32 resetDelay,
+    virtual void ReadSettings(int orFirstPath);                         // slot 1, 0x801FCFD4: reads the level settings
+    virtual void StartOnPath(const char* name, F32 initSpeed, F32 targetSpeed, F32 accel, F32 maxG, F32 resetDelay,
         int dropOnGround, int trueGroundTest, int keepOrient, int reverseAtEnd, int faceMovementDirection, int orientYAngleOnly,
         int boundedWithMate, int calcIn3D, int orFirstPath);                // slot 2, 0x801FD230: starts on a named path
-    virtual int PathFollower_v03(F32 dt);                                   // slot 3, 0x801FE124: one step
-    virtual int PathFollower_v04(F32 dt);                                   // slot 4, 0x801FE1C4: one step with the states
-    virtual Vec3f PathFollower_v05(Vec3f* dir, F32 dt);                     // slot 5, 0x801FE558: moves pos along dir
-    virtual Vec3f PathFollower_v06();                                       // slot 6, 0x801FD67C: position from distance
-    virtual void PathFollower_v07();                                        // slot 7, 0x801FDC60: orientation from dir
-    virtual void PathFollower_v08(F32 distance);                            // slot 8, 0x801FDF2C: advances
-    virtual void PathFollower_v09(F32 dt);                                  // slot 9, 0x801FE0E8: advances by speed
-    virtual void PathFollower_v10(F32 dt);                                  // slot 10, 0x801FD5C8: new speed
-    virtual int PathFollower_v11(Path* path);                               // slot 11, 0x801FD558: sets the path, 0 for none
-    virtual void PathFollower_v12(F32 distance);                            // slot 12, 0x801FD574: sets the distance
+    virtual int FollowPath(F32 dt);                                   // slot 3, 0x801FE124: one step
+    virtual int FollowBackAndForth(F32 dt);                                   // slot 4, 0x801FE1C4: one step with the states
+    virtual Vec3f MoveAlongDirection(Vec3f* dir, F32 dt);                     // slot 5, 0x801FE558: moves pos along dir
+    virtual Vec3f DropOnGround();                                       // slot 6, 0x801FD67C: position from distance
+    virtual void UpdateOrientation();                                        // slot 7, 0x801FDC60: orientation from dir
+    virtual void AdvanceDistance(F32 distance);                            // slot 8, 0x801FDF2C: advances
+    virtual void AdvanceTime(F32 dt);                                  // slot 9, 0x801FE0E8: advances by speed
+    virtual void UpdateSpeed(F32 dt);                                  // slot 10, 0x801FD5C8: new speed
+    virtual int SetPath(Path* path);                               // slot 11, 0x801FD558: sets the path, 0 for none
+    virtual void SetDistance(F32 distance);                            // slot 12, 0x801FD574: sets the distance
     virtual void SetDistanceFromT(F32 t);                                   // slot 13, 0x801FD57C: t from 0 to 1
-    virtual void PathFollower_v14(Vec3f* point);                            // slot 14, 0x8020C37C: nearest distance to point
-    virtual void PathFollower_v15(F32 speed);                               // slot 15, 0x8020C3E8: sets targetSpeed
-    virtual void PathFollower_v16(F32 speed);                               // slot 16, 0x8020C3F0: sets speed
-    virtual F32 PathFollower_v17(F32 dt);                                   // slot 17, 0x801FF480: speed after dt
-    virtual F32 PathFollower_v18(F32 dt);                                   // slot 18, 0x801FF53C: speed after dt when braking
-    virtual void PathFollower_v19(F32 dt);                                  // slot 19, 0x801FF5D0: speeds up
-    virtual void PathFollower_v20(F32 dt);                                  // slot 20, 0x801FF61C: brakes
-    virtual void PathFollower_v21(F32 dt);                                  // slot 21, 0x801FF66C: speeds up backwards
-    virtual void PathFollower_v22();                                        // slot 22, 0x8020C3F8
-    virtual int PathFollower_v23(F32 dt);                                   // slot 23, 0x801FE640: slow enough for the next turn
+    virtual void SetNearestDistance(Vec3f* point);                            // slot 14, 0x8020C37C: nearest distance to point
+    virtual void SetTargetSpeed(F32 speed);                               // slot 15, 0x8020C3E8: sets targetSpeed
+    virtual void SetSpeed(F32 speed);                               // slot 16, 0x8020C3F0: sets speed
+    virtual F32 ComputeSpeed(F32 dt);                                   // slot 17, 0x801FF480: speed after dt
+    virtual F32 ComputeBrakingSpeed(F32 dt);                                   // slot 18, 0x801FF53C: speed after dt when braking
+    virtual void Accelerate(F32 dt);                                  // slot 19, 0x801FF5D0: speeds up
+    virtual void Brake(F32 dt);                                  // slot 20, 0x801FF61C: brakes
+    virtual void AccelerateBackwards(F32 dt);                                  // slot 21, 0x801FF66C: speeds up backwards
+    virtual void DebugDrawPath();                                        // slot 22, 0x8020C3F8
+    virtual int IsSlowEnoughForTurn(F32 dt);                                   // slot 23, 0x801FE640: slow enough for the next turn
 
     int HasPath()
     {
@@ -136,17 +136,17 @@ public:
     CFloater(const TypeId& id);                                             // 0x801E2090
     virtual const char* GetTypeName();                                      // slot 4, 0x801E4304
     virtual ~CFloater();                                                    // slot 6, 0x801E210C
-    virtual int Actor_v22();                                                // slot 22, 0x801E3F90
-    virtual int Actor_v23(void* record, int save);                          // slot 23, 0x801E3FF8
-    virtual void Protagonist_v25(F32 dt);                                   // slot 25, 0x801E3D9C
-    virtual void Protagonist_v26(F32 dt);                                   // slot 26, 0x801E3E30
-    virtual int Simple_v45();                                               // slot 45, 0x801E2198
-    virtual int Simple_v51();                                               // slot 51, 0x801E3D34
-    virtual int Simple_v54();                                               // slot 54, 0x8020C438: stationary
-    virtual int Simple_v55();                                               // slot 55, 0x801E3F38
-    virtual int Floater_v56(Vec3f* to, F32 seconds);                        // slot 56, 0x801E2348: moves to a point
-    virtual void Floater_v57(Vec3f* from, F32 speed);                       // slot 57, 0x801E28D0: XZ velocity away from a point
-    virtual void Floater_v58(Vec3f* from, F32 speed);                       // slot 58, 0x801E2A88: velocity away from a point
+    virtual int GetSaveSize();                                                // slot 22, 0x801E3F90
+    virtual int SaveRestore(void* record, int save);                          // slot 23, 0x801E3FF8
+    virtual void BeginStep(F32 dt);                                   // slot 25, 0x801E3D9C
+    virtual void Move(F32 dt);                                   // slot 26, 0x801E3E30
+    virtual int Setup();                                               // slot 45, 0x801E2198
+    virtual int IsRotationDriven();                                               // slot 51, 0x801E3D34
+    virtual int IsStationary();                                               // slot 54, 0x8020C438: stationary
+    virtual int GetCollisionUse();                                               // slot 55, 0x801E3F38
+    virtual int MoveToPos(Vec3f* to, F32 seconds);                        // slot 56, 0x801E2348: moves to a point
+    virtual void MoveAwayFromXZ(Vec3f* from, F32 speed);                       // slot 57, 0x801E28D0: XZ velocity away from a point
+    virtual void MoveAwayFrom(Vec3f* from, F32 speed);                       // slot 58, 0x801E2A88: velocity away from a point
 };
 SIZE_CHECK(CFloater, 0x4EC);
 OFFSET_CHECK(CFloater, followingPath, 0x4B0);
@@ -260,28 +260,28 @@ public:
     CMover(const TypeId& id);                                               // 0x801E43F0
     virtual const char* GetTypeName();                                      // slot 4, 0x801F9C9C
     virtual ~CMover();                                                      // slot 6, 0x801E44C8
-    virtual void Actor_v12();                                               // slot 12, 0x801E5D58
-    virtual void Actor_v14();                                               // slot 14, 0x801E4F90
-    virtual void Actor_v16();                                               // slot 16, 0x801E5EE8
-    virtual int Actor_v22();                                                // slot 22, 0x801F98C4
-    virtual int Actor_v23(void* record, int save);                          // slot 23, 0x801F9900
-    virtual void Protagonist_v25(F32 dt);                                   // slot 25, 0x801E4FF0
-    virtual void Protagonist_v26(F32 dt);                                   // slot 26, 0x801E580C
-    virtual void Protagonist_v27(F32 dt);                                   // slot 27, 0x801E5BBC
-    virtual int Protagonist_v29(CActor* other);                             // slot 29, 0x801E7FB4
-    virtual int Protagonist_v31(CActor* other, Contact* contact, int arg);  // slot 31, 0x801E8038
-    virtual void Protagonist_v33(CActor* other, Contact* contact);          // slot 33, 0x801E84A4
-    virtual int Simple_v45();                                               // slot 45, 0x801E4564
-    virtual void Simple_v46();                                              // slot 46, 0x801E4724
-    virtual void Simple_v50();                                              // slot 50, 0x801E4E8C
-    virtual int Simple_v55();                                               // slot 55, 0x801E8554
-    virtual int Floater_v56(Vec3f* to, F32 seconds);                        // slot 56, 0x801E4F50
-    virtual void Mover_v59(Vec3f* out);                                     // slot 59, 0x801E85EC: position of the seat
-    virtual void Mover_v60(Mtx33* out);                                     // slot 60, 0x801E8700: rotation of the seat
-    virtual Vec3f Mover_v61(F32 scale);                                     // slot 61, 0x801E890C: point the stick aims at
-    virtual F32 Mover_v62();                                                // slot 62, 0x801E8A90: forward and back of the stick
-    virtual int Mover_v63(Vec3f* dir, F32 dist);                            // slot 63, 0x801F6068: Mover__CheckPitVector
-    virtual int Mover_v64(Vec3f* dir, F32 dist);                            // slot 64, 0x801F64D4: Mover__CheckObstacleVector
+    virtual void UpdateModel();                                               // slot 12, 0x801E5D58
+    virtual void PreUpdate();                                               // slot 14, 0x801E4F90
+    virtual void PostUpdate();                                               // slot 16, 0x801E5EE8
+    virtual int GetSaveSize();                                                // slot 22, 0x801F98C4
+    virtual int SaveRestore(void* record, int save);                          // slot 23, 0x801F9900
+    virtual void BeginStep(F32 dt);                                   // slot 25, 0x801E4FF0
+    virtual void Move(F32 dt);                                   // slot 26, 0x801E580C
+    virtual void EndStep(F32 dt);                                   // slot 27, 0x801E5BBC
+    virtual int GetPushHint(CActor* other);                             // slot 29, 0x801E7FB4
+    virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 31, 0x801E8038
+    virtual void OnTouched(CActor* other, Contact* contact);          // slot 33, 0x801E84A4
+    virtual int Setup();                                               // slot 45, 0x801E4564
+    virtual void PostSetup();                                              // slot 46, 0x801E4724
+    virtual void UpdateEnvActive();                                              // slot 50, 0x801E4E8C
+    virtual int GetCollisionUse();                                               // slot 55, 0x801E8554
+    virtual int MoveToPos(Vec3f* to, F32 seconds);                        // slot 56, 0x801E4F50
+    virtual void GetSeatPosition(Vec3f* out);                                     // slot 59, 0x801E85EC: position of the seat
+    virtual void GetSeatRotation(Mtx33* out);                                     // slot 60, 0x801E8700: rotation of the seat
+    virtual Vec3f GetStickTarget(F32 scale);                                     // slot 61, 0x801E890C: point the stick aims at
+    virtual F32 GetStickY();                                                // slot 62, 0x801E8A90: forward and back of the stick
+    virtual int CheckPitVector(Vec3f* dir, F32 dist);                            // slot 63, 0x801F6068: Mover__CheckPitVector
+    virtual int CheckObstacleVector(Vec3f* dir, F32 dist);                            // slot 64, 0x801F64D4: Mover__CheckObstacleVector
 };
 SIZE_CHECK(CMover, 0x5CC);
 OFFSET_CHECK(CMover, onGround, 0x500);
@@ -317,14 +317,14 @@ public:
     CFighter(const TypeId& id);                                             // 0x80092B50
     virtual const char* GetTypeName();                                      // slot 4, 0x80093CF0
     virtual ~CFighter();                                                    // slot 6, 0x80092C0C
-    virtual void Actor_v12();                                               // slot 12, 0x80093134
-    virtual void Actor_v14();                                               // slot 14, 0x800933A8
-    virtual int Actor_v22();                                                // slot 22, 0x80093B58
-    virtual int Actor_v23(void* record, int save);                          // slot 23, 0x80093B94
-    virtual int Simple_v45();                                               // slot 45, 0x80092DFC
-    virtual int Fighter_v65();                                              // slot 65, 0x80093D14: is dead
-    virtual void Fighter_v66();                                             // slot 66, 0x80093D1C: sends itself event 0x2000F
-    virtual void Fighter_v67();                                             // slot 67, 0x80093D64
+    virtual void UpdateModel();                                               // slot 12, 0x80093134
+    virtual void PreUpdate();                                               // slot 14, 0x800933A8
+    virtual int GetSaveSize();                                                // slot 22, 0x80093B58
+    virtual int SaveRestore(void* record, int save);                          // slot 23, 0x80093B94
+    virtual int Setup();                                               // slot 45, 0x80092DFC
+    virtual int IsDead();                                              // slot 65, 0x80093D14: is dead
+    virtual void OnPiranhaBite();                                             // slot 66, 0x80093D1C: sends itself event 0x2000F
+    virtual void SetOnFire();                                             // slot 67, 0x80093D64
 };
 SIZE_CHECK(CFighter, 0x7C8);
 OFFSET_CHECK(CFighter, weaponPart, 0x77C);
@@ -474,22 +474,22 @@ public:
 
     CEnemy();                                                               // 0x800B2608
     virtual ~CEnemy();                                                      // slot 6, 0x800B273C
-    virtual void Actor_v12();                                               // slot 12, 0x800B2EAC
-    virtual void Actor_v14();                                               // slot 14, 0x800B2ECC
-    virtual int Actor_v22();                                                // slot 22, 0x800D7280
-    virtual int Actor_v23(void* record, int save);                          // slot 23, 0x800D72BC
-    virtual void Protagonist_v25(F32 dt);                                   // slot 25, 0x800B3048
-    virtual void Protagonist_v26(F32 dt);                                   // slot 26, 0x800B3068
-    virtual void Protagonist_v27(F32 dt);                                   // slot 27, 0x800B3088
-    virtual int Protagonist_v31(CActor* other, Contact* contact, int arg);  // slot 31, 0x800B3178
-    virtual void Protagonist_v33(CActor* other, Contact* contact);          // slot 33, 0x800B32F8
-    virtual int Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b, char* xf, S32* result,
+    virtual void UpdateModel();                                               // slot 12, 0x800B2EAC
+    virtual void PreUpdate();                                               // slot 14, 0x800B2ECC
+    virtual int GetSaveSize();                                                // slot 22, 0x800D7280
+    virtual int SaveRestore(void* record, int save);                          // slot 23, 0x800D72BC
+    virtual void BeginStep(F32 dt);                                   // slot 25, 0x800B3048
+    virtual void Move(F32 dt);                                   // slot 26, 0x800B3068
+    virtual void EndStep(F32 dt);                                   // slot 27, 0x800B3088
+    virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 31, 0x800B3178
+    virtual void OnTouched(CActor* other, Contact* contact);          // slot 33, 0x800B32F8
+    virtual int HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b, char* xf, S32* result,
         int surface);                                                       // slot 35, 0x800B4BC4
-    virtual int Simple_v45();                                               // slot 45, 0x800B295C
-    virtual void Simple_v50();                                              // slot 50, 0x800B3124
-    virtual int Fighter_v65();                                              // slot 65, 0x800B73F8
-    virtual void Fighter_v66();                                             // slot 66, 0x800B7238
-    virtual void Fighter_v67();                                             // slot 67, 0x800B717C
+    virtual int Setup();                                               // slot 45, 0x800B295C
+    virtual void UpdateEnvActive();                                              // slot 50, 0x800B3124
+    virtual int IsDead();                                              // slot 65, 0x800B73F8
+    virtual void OnPiranhaBite();                                             // slot 66, 0x800B7238
+    virtual void SetOnFire();                                             // slot 67, 0x800B717C
     virtual void HandleEvent(int id, void* data, CActor* sender);           // 0x800B3318
 };
 SIZE_CHECK(CEnemy, 0xAE0);

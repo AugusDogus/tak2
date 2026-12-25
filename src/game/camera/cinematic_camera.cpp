@@ -45,7 +45,7 @@ extern "C" float CameraEase__Evaluate(CameraEase* self, float t)
 // ---- Key track ----
 
 // Destructor of CameraTrackArray.
-extern "C" void Camera__DeleteTrackArray(CameraTrackArray* self, int flags)
+extern "C" void CameraTrackArray__dtor(CameraTrackArray* self, int flags)
 {
     F32* times = self->times;
     if (times) delete[] times;
@@ -76,16 +76,16 @@ extern "C" void CameraTrackArray__Evaluate(CameraTrackArray* self, Vec3f* point,
 
 // ---- Camera ----
 
-TrackCamera::~TrackCamera()
+CinematicCamera::~CinematicCamera()
 {
     delete (char*)script;
-    Camera__DeleteTrackArray(&lookTrack, 2);
-    Camera__DeleteTrackArray(&eyeTrack, 2);
+    CameraTrackArray__dtor(&lookTrack, 2);
+    CameraTrackArray__dtor(&eyeTrack, 2);
 }
 
 // Runs the script, 300 ticks per second, then moves the eye and the look point. The ease curve of the look point is read at the
 // time of the eye, and its values are percent.
-void TrackCamera::ComputeMatrix(Mtx44* out)
+void CinematicCamera::ComputeMatrix(Mtx44* out)
 {
     if (script) {
         if (scriptDone) {

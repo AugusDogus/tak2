@@ -10,12 +10,12 @@ enum { kMaxAmbientLights = 2, kMaxLights = 3 };
 
 
 extern "C" {
-extern Vec3f lbl_803D61B8;          // the place that is lit
-extern U32 lbl_80406074;            // light mask of the instance
-extern S32 lbl_804057F8;            // point lights are on
-extern Vec3f lbl_803A8D18;          // ambient colour without ambient lights: black
-extern F32 lbl_804057FC;            // a light that is attenuated more than this is left out
-extern S32 lbl_80405800;            // draw lines to the lights in use
+extern Vec3f gLitPosition;          // the place that is lit
+extern U32 gLitMask;            // light mask of the instance
+extern S32 gPointLightsOn;            // point lights are on
+extern Vec3f kNoAmbient;          // ambient colour without ambient lights: black
+extern F32 gMaxLightAttenuation;            // a light that is attenuated more than this is left out
+extern S32 gDrawLightLines;            // draw lines to the lights in use
 
 }
 
@@ -59,13 +59,13 @@ void LightSet__Fill(LightSet* self, U32 mask)
     self->ambientCount = 0;
     self->pointCount = 0;
     self->directionalCount = 0;
-    if (!lbl_803D617C.IsActive()) return;
+    if (!gLightMgr.IsActive()) return;
     unsigned i;
     self->flags |= kLightSet_Filled;
     if (mask & kLightMask_Ambient) {
-        if (lbl_803D617C.ambientCount <= kMaxAmbientLights) {
-            for (i = 0; i < lbl_803D617C.count; i++) {
-                Light* light = lbl_803D617C.lights[i];
+        if (gLightMgr.ambientCount <= kMaxAmbientLights) {
+            for (i = 0; i < gLightMgr.count; i++) {
+                Light* light = gLightMgr.lights[i];
                 if (light->type == kLight_Ambient && (light->flags & kLight_On)) {
                     APPEND_LIGHT(self, ambientCount, 0x08, light);
                 }
@@ -76,9 +76,9 @@ void LightSet__Fill(LightSet* self, U32 mask)
         self->flags |= kLightSet_Ambient;
     }
     if (mask & kLightMask_Point) {
-        if (lbl_803D617C.pointCount <= kMaxLights) {
-            for (i = 0; i < lbl_803D617C.count; i++) {
-                Light* light = lbl_803D617C.lights[i];
+        if (gLightMgr.pointCount <= kMaxLights) {
+            for (i = 0; i < gLightMgr.count; i++) {
+                Light* light = gLightMgr.lights[i];
                 if (light->type == kLight_Point && (light->flags & kLight_On)) {
                     APPEND_LIGHT(self, pointCount, 0x1C, light);
                 }
@@ -89,9 +89,9 @@ void LightSet__Fill(LightSet* self, U32 mask)
         self->flags |= kLightSet_Point;
     }
     if (mask & kLightMask_Directional) {
-        if (lbl_803D617C.directionalCount <= kMaxLights) {
-            for (i = 0; i < lbl_803D617C.count; i++) {
-                Light* light = lbl_803D617C.lights[i];
+        if (gLightMgr.directionalCount <= kMaxLights) {
+            for (i = 0; i < gLightMgr.count; i++) {
+                Light* light = gLightMgr.lights[i];
                 if (light->type == kLight_Directional && (light->flags & kLight_On)) {
                     APPEND_LIGHT(self, directionalCount, 0x38, light);
                 }
@@ -107,17 +107,17 @@ void LightSet__Fill(LightSet* self, U32 mask)
 void LightSet__Update(LightSet* self, Vec3f* pos, U32 mask, int posed)
 {
     unsigned i;
-    if (!lbl_803D617C.IsActive()) return;
-    lbl_803D61B8 = *pos;
-    lbl_80406074 = mask;
+    if (!gLightMgr.IsActive()) return;
+    gLitPosition = *pos;
+    gLitMask = mask;
     if (self->flags & kLightSet_Ambient) {
         for (i = 0; i < self->ambientCount; i++)
-            AMBIENT_DIST(self, i) = DistSq(AMBIENT_LIGHT(self, i)->pos, lbl_803D61B8);
+            AMBIENT_DIST(self, i) = DistSq(AMBIENT_LIGHT(self, i)->pos, gLitPosition);
     }
     // Dynamic lights are point lights: while there are any, the choice is made again.
     if (self->flags & kLightSet_Point) {
-        if (lbl_803D617C.dynamicCount) self->flags &= ~kLightSet_Point;
-    } else if (lbl_803D617C.dynamicCount == 0 && lbl_803D617C.pointCount <= 2) {
+        if (gLightMgr.dynamicCount) self->flags &= ~kLightSet_Point;
+    } else if (gLightMgr.dynamicCount == 0 && gLightMgr.pointCount <= 2) {
         LightSet__Fill(self, mask);
     }
     if (self->flags == (kLightSet_Ambient | kLightSet_Point | kLightSet_Directional | kLightSet_Filled)) return;
@@ -125,7 +125,7 @@ void LightSet__Update(LightSet* self, Vec3f* pos, U32 mask, int posed)
         for (i = 0; i < kMaxAmbientLights; i++) AMBIENT_DIST(self, i) = 3.39e38f;
         self->ambientCount = 0;
     }
-    if (!(self->flags & kLightSet_Point) || lbl_803D617C.dynamicCount) {
+    if (!(self->flags & kLightSet_Point) || gLightMgr.dynamicCount) {
         for (i = 0; i < kMaxLights; i++) POINT_DIST(self, i) = 3.39e38f;
         self->pointCount = 0;
     }
@@ -135,12 +135,12 @@ void LightSet__Update(LightSet* self, Vec3f* pos, U32 mask, int posed)
     }
     int max = 3;
     if (posed) max = 2;
-    for (i = 0; i < lbl_803D617C.count; i++) {
-        Light* light = lbl_803D617C.lights[i];
+    for (i = 0; i < gLightMgr.count; i++) {
+        Light* light = gLightMgr.lights[i];
         if (light->flags & kLight_On) LightSet__InsertLight(self, 2, light);
     }
-    for (i = 0; i < lbl_803D617C.dynamicCount; i++) {
-        Light* light = lbl_803D617C.Dynamic(i);
+    for (i = 0; i < gLightMgr.dynamicCount; i++) {
+        Light* light = gLightMgr.Dynamic(i);
         if (light->flags & kLight_On) LightSet__InsertLight(self, max, light);
     }
 }
@@ -149,10 +149,10 @@ void LightSet__Update(LightSet* self, Vec3f* pos, U32 mask, int posed)
 // Quirk of the original: all types are tested against the mask bit of the point lights.
 void LightSet__InsertLight(LightSet* self, int max, Light* light)
 {
-    float dist = DistSq(light->Pos(), lbl_803D61B8);
+    float dist = DistSq(light->Pos(), gLitPosition);
     switch (light->type) {
     case kLight_Point:
-        if (lbl_804057F8 && (lbl_80406074 & kLightMask_Point) && !(self->flags & kLightSet_Point)) {
+        if (gPointLightsOn && (gLitMask & kLightMask_Point) && !(self->flags & kLightSet_Point)) {
             int n = Min(max, self->pointCount + 1);
             for (int i = 0; i < n; i++) {
                 if (!(POINT_DIST(self, i) < dist)) {
@@ -168,7 +168,7 @@ void LightSet__InsertLight(LightSet* self, int max, Light* light)
         }
         break;
     case kLight_Directional:
-        if ((lbl_80406074 & kLightMask_Point) && !(self->flags & kLightSet_Directional)) {
+        if ((gLitMask & kLightMask_Point) && !(self->flags & kLightSet_Directional)) {
             unsigned n = Min(kMaxLights, self->directionalCount + 1);
             for (unsigned i = 0; i < n; i++) {
                 if (!(DIRECTIONAL_DIST(self, i) < dist)) {
@@ -184,7 +184,7 @@ void LightSet__InsertLight(LightSet* self, int max, Light* light)
         }
         break;
     case kLight_Ambient:
-        if (!(lbl_80406074 & kLightMask_Point) || (self->flags & kLightSet_Ambient)) break;
+        if (!(gLitMask & kLightMask_Point) || (self->flags & kLightSet_Ambient)) break;
         {
             unsigned n = Min(kMaxAmbientLights, self->ambientCount + 1);
             for (unsigned i = 0; i < n; i++) {
@@ -208,7 +208,7 @@ void LightSet__InsertLight(LightSet* self, int max, Light* light)
 void LightSet__Apply(LightSet* self, int posed, float scale, float viewDistance)
 {
     int slot = 0;
-    if (lbl_803D617C.count == 0 && lbl_803D617C.dynamicCount == 0) return;
+    if (gLightMgr.count == 0 && gLightMgr.dynamicCount == 0) return;
     if (self->ambientCount) {
         if (self->ambientCount > 1) {
             float d0 = self->ambient[0].dist, d1 = self->ambient[1].dist;
@@ -225,7 +225,7 @@ void LightSet__Apply(LightSet* self, int posed, float scale, float viewDistance)
         }
     } else {
         Vec3f ambient;
-        ambient = lbl_803A8D18;
+        ambient = kNoAmbient;
         HwLight__SetAmbient(&ambient);
     }
     unsigned i;
@@ -233,7 +233,7 @@ void LightSet__Apply(LightSet* self, int posed, float scale, float viewDistance)
         if (posed) {
             if (!(viewDistance >= 25.0f)) {
                 Light* light = POINT_LIGHT(self, i);
-                if (!(light->quadraticAttenuation * light->quadraticAttenuation * POINT_DIST(self, i) >= lbl_804057FC))
+                if (!(light->quadraticAttenuation * light->quadraticAttenuation * POINT_DIST(self, i) >= gMaxLightAttenuation))
                     HwLight__LoadLevelLight(slot++, light, scale);
             }
         } else {
@@ -242,7 +242,7 @@ void LightSet__Apply(LightSet* self, int posed, float scale, float viewDistance)
         }
     }
     for (i = 0; i < self->directionalCount; i++, slot++) HwLight__LoadLevelLight(slot, self->directional[i].light, scale);
-    LightMgr__DisableHwLightsFrom(&lbl_803D617C, slot);
+    LightMgr__DisableHwLightsFrom(&gLightMgr, slot);
 }
 
 }
@@ -329,7 +329,7 @@ void LightMgr__LoadLevelLights(LightMgr* self)
 // Debug: draws a line in its colour from the instance to each light of the set.
 void LightSet__DebugDraw(LightSet* self, int posed, Vec3f* from, U32)
 {
-    if (!lbl_80405800) return;
+    if (!gDrawLightLines) return;
     unsigned i;
     for (i = 0; i < self->pointCount; i++) {
         Light* light = POINT_LIGHT(self, i);
@@ -338,7 +338,7 @@ void LightSet__DebugDraw(LightSet* self, int posed, Vec3f* from, U32)
         pos = light->pos;
         ColorF color = light->color;
         float attenuation = light->quadraticAttenuation * light->quadraticAttenuation * dist;
-        if (!posed || !(attenuation >= lbl_804057FC)) {
+        if (!posed || !(attenuation >= gMaxLightAttenuation)) {
             Vec3f rgb = *(Vec3f*)&color;
             Vec3f line;
             line = rgb;

@@ -5,7 +5,7 @@
 enum { kHeaderSize = 0x14 };        // of a CompressedBlock
 
 extern "C" {
-extern S32 lbl_80405F84;            // goes up by 2 with each unpacked block, never read elsewhere
+extern S32 gUnpackCount;            // goes up by 2 with each unpacked block, never read elsewhere
 int compress2(void* dest, U32* destSize, const void* source, U32 sourceSize, int level);    // zlib, 0 is success
 int uncompress(void* dest, U32* destSize, const void* source, U32 sourceSize);              // zlib, 0 is success
 
@@ -52,7 +52,7 @@ void* Compress__UnpackBlock(CompressedBlock* block, void* dest) {
         Compress__Free(dest);
         return 0;
     }
-    if (++lbl_80405F84) ++lbl_80405F84;
+    if (++gUnpackCount) ++gUnpackCount;
     if (Hash__Buffer32(dest, size, 0) != block->checksum) {
         Compress__Free(dest);
         return 0;

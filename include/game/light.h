@@ -448,13 +448,13 @@ OFFSET_CHECK(LightGlowSet, sprites, 0x1C);
 OFFSET_CHECK(LightGlowSet, moving, 0x44);
 
 extern "C" {
-extern LightMgr lbl_803D617C;            // the light manager
-extern SceneLights lbl_803D6224;         // the hardware lights
-extern ShadowMgr lbl_803D6D1C;           // the texture shadows
-extern HwLight* lbl_803DAA34[4];         // lights that are loaded into the GX slots
-extern S32 lbl_8040584C;                 // how many of them
-extern S32 lbl_80405850;                 // they have to be loaded again
-extern U32 lbl_80406060;                 // GX light slots in use, a bit for each
+extern LightMgr gLightMgr;            // the light manager
+extern SceneLights gSceneLights;         // the hardware lights
+extern ShadowMgr gShadowMgr;           // the texture shadows
+extern HwLight* gLoadedHwLights[4];         // lights that are loaded into the GX slots
+extern S32 gLoadedHwLightCount;                 // how many of them
+extern S32 gHwLightsDirty;                 // they have to be loaded again
+extern U32 gHwLightMask;                 // GX light slots in use, a bit for each
 }
 
 #endif

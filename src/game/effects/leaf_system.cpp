@@ -17,7 +17,7 @@ inline void* operator new(unsigned, void* at) { return at; }
 enum { kNoGroundColor = 0xFFFF };
 
 extern "C" {
-extern Vec3f lbl_803D6148;              // up
+extern Vec3f kUpVector;              // up
 }
 
 static inline float Height(const Leaf& leaf) { return leaf.type->height; }
@@ -241,7 +241,7 @@ extern "C" void LeafSystem__UpdateGroup(LeafSystem* self, LeafGroup* group, Vec3
     int visible = LeafSystem__IsGroupVisible(self, group, &eyes[view], &directions[view]);
     if (visible != group->visible) {
         if (!visible) LeafSystem__SetInstancesVisible(self, group->leaves, group->count, 0);
-        else if (group->spawning) LeafSystem__UpdateSpawners(self, group);
+        else if (group->spawning) LeafSystem__SpawnGroupLeaves(self, group);
         group->visible = visible;
     }
     if (visible) {
@@ -265,7 +265,7 @@ extern "C" void LeafSystem__UpdateGroup(LeafSystem* self, LeafGroup* group, Vec3
 }
 
 // Lays out all leaves of a group.
-extern "C" void LeafSystem__UpdateSpawners(LeafSystem* self, LeafGroup* group)
+extern "C" void LeafSystem__SpawnGroupLeaves(LeafSystem* self, LeafGroup* group)
 {
     for (int i = 0; i < group->count; i++) LeafSystem__SpawnGroupLeaf(self, group, &group->leaves[i]);
 }
@@ -290,7 +290,7 @@ extern "C" void LeafSystem__SpawnGroupLeaf(LeafSystem* self, LeafGroup* group, L
         SetPathPos(leaf->leaf, ahead);
         pos = group->stripPath->EvaluateAtDistance(ahead);
         float offset = group->halfWidth * Random__FloatSigned();
-        Vec3f across = Cross(group->stripPath->GetTangentAtDistance(ahead), lbl_803D6148);
+        Vec3f across = Cross(group->stripPath->GetTangentAtDistance(ahead), kUpVector);
         pos += across * offset;
         leaf->instance.alpha = 0.0f;
     } else {
@@ -307,7 +307,7 @@ extern "C" void LeafSystem__SpawnGroupLeaf(LeafSystem* self, LeafGroup* group, L
     LeafSystem__SetLeafShade(self, leaf, color);
     Leaf__AlignToGround(normal, RandomHeading(), leaf->instance.mtx);
     leaf->instance.mtx.SetPos(pos);
-    LeafSystem__InitLeafInstance(&leaf->leaf, 1);
+    Leaf__StopAtMatrix(&leaf->leaf, 1);
     leaf->instance.UpdateBounds();
 }
 
@@ -399,7 +399,7 @@ extern "C" void LeafSystem__PlaceClusterLeaves(LeafSystem* self, LeafCluster* cl
     for (int i = 0; i < cluster->count; i++) {
         U16 color;
         Leaf__PlaceInCircle(&cluster->pos, cluster->radius, Height(Leaves(cluster)[i].leaf), &cluster->leaves[i].instance.mtx, &color);
-        LeafSystem__InitLeafInstance(&cluster->leaves[i].leaf, 1);
+        Leaf__StopAtMatrix(&cluster->leaves[i].leaf, 1);
         LeafSystem__SetLeafShade(self, &cluster->leaves[i], color);
         cluster->leaves[i].instance.UpdateBounds();
     }
@@ -504,7 +504,7 @@ extern "C" void LeafSystem__UpdateLeaf(LeafSystem* self, LeafMover* mover, float
     if (!leaf->motion.resting) {
         CQueryLine query;
         Vec3f up;
-        query.includeMask = kLayerC0000000;
+        query.includeMask = kLayerWorld;
         query.GetRay().SetMode(kRayNearest);
         query.GetRay().start = leaf->motion.pos;
         up = Rot(*leaf).Up();
@@ -514,7 +514,7 @@ extern "C" void LeafSystem__UpdateLeaf(LeafSystem* self, LeafMover* mover, float
         drag = velocity * k * 0.33f;
         leaf->push += drag;
         leaf->motion.resting = 0;
-        LeafSystem__UpdateLeafTransform(leaf, dt);
+        Leaf__Move(leaf, dt);
         query.GetRay().Dir() = leaf->motion.pos - query.GetRay().Start();
         gCollision->pool.Rewind();
         if (gCollision->Find(&query)) {
@@ -531,7 +531,7 @@ extern "C" void LeafSystem__UpdateLeaf(LeafSystem* self, LeafMover* mover, float
                 matrix.m[3][2] = z;
                 matrix.m[3][1] = y;
                 pos.y = y;
-                LeafSystem__InitLeafInstance(leaf, 1);
+                Leaf__StopAtMatrix(leaf, 1);
             }
         }
     }
@@ -556,7 +556,7 @@ static inline U16 GetGroundColor(const RayShape* ray, const PooledListChunk* lis
         case kPairRayMesh:
             return ((const RayMeshPair*)pair)->Best()->triangle->material;
         case kPairRayObb:
-            if (IsType(RayHit::FindContact(list, *ray)->b, kClass_40000000))
+            if (IsType(RayHit::FindContact(list, *ray)->b, kClass_Static))
                 return ((StaticBox*)(ObbShape*)((const RayObbPair*)pair)->box)->material;
             break;
         }
@@ -570,7 +570,7 @@ struct GroundQuery {
 
     GroundQuery() { new ((void*)this) CQueryXZ; }
     CQueryXZ& Query() { return *(CQueryXZ*)(void*)this; }
-    void Destroy(int flags) asm("CQuery__dtor");
+    void Destroy(int flags) asm("CQueryXZ__dtor");
     GroundQuery* Self() { return this; }
 };
 
@@ -579,14 +579,14 @@ extern "C" float Leaf__FindGround(float x, float z, float y, float above, Vec3f*
 {
     gCollision->pool.Rewind();
     GroundQuery query;
-    query.Query().includeMask = kLayer80000000;
+    query.Query().includeMask = kLayerTerrain;
     query.Query().Set(x, y + above, z);
     const RayShape* ray = &query.Query().ray;
     // Two variables: with one, both null tests share a compare.
     const PooledListChunk* found = gCollision->Find(&query.Query());
     const PooledListChunk* list = found;
     if (!found) {
-        *normal = lbl_803D6148;
+        *normal = kUpVector;
         *color = kNoGroundColor;
         query.Destroy(2);
         return y;

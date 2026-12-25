@@ -8,7 +8,7 @@ const float kNoInterval = 100.0f;       // Emitter::interval of an emitter that 
 const float kNoNearDist = 1000.0f;      // Emitter::nearDist when the distance to the camera does not count
 
 extern "C" {
-extern Mtx33 lbl_803D60B8;              // rotation by 90 degrees about y
+extern Mtx33 kQuarterTurnY;              // rotation by 90 degrees about y
 }
 
 static inline bool IsNanOrInf(float f) { return (*(unsigned*)&f & 0x7F800000) == 0x7F800000; }
@@ -32,7 +32,7 @@ extern "C" unsigned Emitter__Create(int library, unsigned type, int effect, cons
     e->effect = effect;
     e->anchor = anchor;
     e->interval = interval;
-    e->timer = Rand__FloatMax(&lbl_80406058, interval);
+    e->timer = Rand__FloatMax(&gParticleRandomSeed, interval);
     e->distInterval = distInterval;
     e->radius = radius;
     e->baseInterval = interval;
@@ -172,7 +172,7 @@ extern "C" int Emitter__SetSpinParams(unsigned id, float radius, float speed, co
     ParticleMgr* mgr = &gParticleSystem;
     Emitter* e = mgr->GetEmitter(id);
     if (e->id != id) return 0;
-    e->orbitAngle = Rand__FloatMax(&lbl_80406058, kTwoPi);
+    e->orbitAngle = Rand__FloatMax(&gParticleRandomSeed, kTwoPi);
     e->orbitRadius = radius;
     e->orbitSpeed = speed;
     e->axis = axis;
@@ -221,7 +221,7 @@ extern "C" int Emitter__SetEmitRate(unsigned id, float interval, int keepBase)
     Emitter* e = gParticleSystem.GetEmitter(id);
     if (e->id != id) return 0;
     if (e->Type() == kEmitterBox) {
-        Emitter__FreeParticles(e, interval);
+        Emitter__SetBoxInterval(e, interval);
     } else {
         if (!keepBase) e->baseInterval = interval;
         float left = e->timer;
@@ -325,11 +325,11 @@ extern "C" void Emitter__Update(Emitter* e)
     }
 
     int visible = 0;
-    lbl_803D616C.center = *e->anchor;
-    lbl_803D616C.radius = e->radius;
+    gParticleBounds.center = *e->anchor;
+    gParticleBounds.radius = e->radius;
     Frustum* frustum = SceneMgr__FirstFrustum();
     while (frustum) {
-        if (Frustum__TestSphereIn((Frustum*)frustum, &lbl_803D616C, 0)) {
+        if (Frustum__TestSphereIn((Frustum*)frustum, &gParticleBounds, 0)) {
             visible = 1;
             frustum = 0;
         } else {
@@ -421,7 +421,7 @@ extern "C" void Emitter__Update(Emitter* e)
                 if (type == kEmitterWakePair) {
                     side = dirValue;
                     NormFast(side);
-                    side = side * lbl_803D60B8;
+                    side = side * kQuarterTurnY;
                     leftDir = side;
                     leftDir.y += 0.7f;
                     side.x *= 0.1f;

@@ -6,36 +6,36 @@
 
 extern "C" {
 extern S32 lbl_80406028, lbl_8040602C;      // guards of the next two
-extern Scene lbl_803D57AC;                  // copy of the scene that is drawn
-extern Mtx44 lbl_803D5B54;                  // the mirrored camera
+extern Scene gSavedScene;                  // copy of the scene that is drawn
+extern Mtx44 gMirroredCamera;                  // the mirrored camera
 void CopyFramebuffer() asm("TexBind__CopyFramebuffer");      // to the texture given to TexBind__BeginRenderTarget
 }
 
 // Sets up the manager with room for `count` mirrors.
 extern "C" void ReflectionMgr__Init(int count)
 {
-    memset(&lbl_803D6F58, 0, sizeof(ReflectionMgr));
-    lbl_803D6F58.count = count;
-    lbl_803D6F58.records = (Reflection*)MemAlloc(count * sizeof(Reflection), 8);
-    SList__Init(&lbl_803D6F58.free, 0);
-    SList__LinkArray(&lbl_803D6F58.free, lbl_803D6F58.records, lbl_803D6F58.count, sizeof(Reflection));
-    SList__Init(&lbl_803D6F58.used, 0);
-    for (Reflection* r = lbl_803D6F58.free.head; r; r = r->next) r->handle.id = 0;
-    lbl_803D6F58.enabled = 1;
+    memset(&gReflectionMgr, 0, sizeof(ReflectionMgr));
+    gReflectionMgr.count = count;
+    gReflectionMgr.records = (Reflection*)MemAlloc(count * sizeof(Reflection), 8);
+    SList__Init(&gReflectionMgr.free, 0);
+    SList__LinkArray(&gReflectionMgr.free, gReflectionMgr.records, gReflectionMgr.count, sizeof(Reflection));
+    SList__Init(&gReflectionMgr.used, 0);
+    for (Reflection* r = gReflectionMgr.free.head; r; r = r->next) r->handle.id = 0;
+    gReflectionMgr.enabled = 1;
 }
 
 extern "C" void ReflectionMgr__Reset()
 {
     ReflectionMgr__FreeAll();
-    for (Reflection* r = lbl_803D6F58.free.head; r; r = r->next) r->handle.id = 0;
-    lbl_803D6F58.enabled = 1;
+    for (Reflection* r = gReflectionMgr.free.head; r; r = r->next) r->handle.id = 0;
+    gReflectionMgr.enabled = 1;
 }
 
 // Frees everything the manager has.
 extern "C" void ReflectionMgr__Shutdown()
 {
     ReflectionMgr__FreeAll();
-    ReflectionMgr* mgr = &lbl_803D6F58;
+    ReflectionMgr* mgr = &gReflectionMgr;
     if (mgr->records) MemFree(mgr->records);
     memset(mgr, 0, sizeof(ReflectionMgr));
 }
@@ -69,13 +69,13 @@ extern "C" int ReflectionMgr__AddInstance(Instance* inst, U16 texture)
     r->bottom = inst->mtx.Transform(r->bottom);
     r->width = TexBind__GetWidth(texture);
     r->height = TexBind__GetHeight(texture);
-    SList__PushFront(&lbl_803D6F58.used, r);
+    SList__PushFront(&gReflectionMgr.used, r);
     return r->handle.id;
 }
 
 extern "C" void ReflectionMgr__FreeEntry(unsigned handle)
 {
-    ReflectionMgr* mgr = &lbl_803D6F58;
+    ReflectionMgr* mgr = &gReflectionMgr;
     Reflection* r = &mgr->records[handle >> 16];
     if (r->handle.id == handle) {
         r->handle.id = 0;
@@ -86,13 +86,13 @@ extern "C" void ReflectionMgr__FreeEntry(unsigned handle)
 
 extern "C" void ReflectionMgr__FreeAll()
 {
-    while (lbl_803D6F58.used.head) ReflectionMgr__FreeEntry(lbl_803D6F58.used.head->handle.id);
+    while (gReflectionMgr.used.head) ReflectionMgr__FreeEntry(gReflectionMgr.used.head->handle.id);
 }
 
 // Draws all mirrors that the scene shows.
 extern "C" void ReflectionMgr__RenderAll(Scene* scene)
 {
-    ReflectionMgr* mgr = &lbl_803D6F58;
+    ReflectionMgr* mgr = &gReflectionMgr;
     if (mgr->enabled && mgr->used.head) {
         Frustum__TransformToWorld(&scene->view.frustum, &scene->cameraToWorld);
         for (Reflection* r = mgr->used.head; r; r = r->next) ReflectionMgr__RenderEntry(r, scene);
@@ -100,7 +100,7 @@ extern "C" void ReflectionMgr__RenderAll(Scene* scene)
 }
 
 // Destructor of the saved scene, called at exit.
-extern "C" void fn_80298A5C() {}
+extern "C" void ReflectionMgr__DestroySavedScene() {}
 
 static inline void Construct(Scene* scene) { View__InitOffscreen(&scene->view); }
 
@@ -112,16 +112,16 @@ extern "C" void ReflectionMgr__RenderEntry(Reflection* r, Scene* scene)
     if (!Frustum__TestSphereAndAABBIn(&scene->view.frustum, (const Sphere*)&r->instance->center, &r->instance->box, 0, 0, 0)) return;
     if (!(Dot(r->normal, scene->pos) + r->dist > 0.0f)) return;
     if (!lbl_80406028) {
-        Construct(&lbl_803D57AC);
+        Construct(&gSavedScene);
         lbl_80406028 = 1;
-        atexit(fn_80298A5C);
+        atexit(ReflectionMgr__DestroySavedScene);
     }
-    Scene__Copy(&lbl_803D57AC, scene);
+    Scene__Copy(&gSavedScene, scene);
     Plane__MirrorPoint((const Plane*)&r->normal.x, &scene->pos, &scene->pos);
     if (!lbl_8040602C) lbl_8040602C = 1;
-    Matrix__LookAt(&scene->pos, &r->pos, &lbl_803D6148, &lbl_803D5B54);
-    scene->camera = &lbl_803D5B54;
-    Matrix__InvertAffine(&lbl_803D5B54, &scene->cameraToWorld);
+    Matrix__LookAt(&scene->pos, &r->pos, &kUpVector, &gMirroredCamera);
+    scene->camera = &gMirroredCamera;
+    Matrix__InvertAffine(&gMirroredCamera, &scene->cameraToWorld);
     View__SetPixelSize(view, r->width, r->height);
     // The view just covers the mirror: the angles between the middles of opposite edges.
     Vec3f a, b;
@@ -137,22 +137,22 @@ extern "C" void ReflectionMgr__RenderEntry(Reflection* r, Scene* scene)
     float bottomLength = a.Length();
     float topLength = b.Length();
     float angleY = ACos(dotY / (bottomLength * topLength));
-    view->SetFov(angleY * lbl_80406F8C);
+    view->SetFov(angleY * kRadToDeg);
     view->SetAspect(tanf(angleX * 0.5f) / tanf(angleY * 0.5f));
     TexBind__BeginRenderTarget(r->texture, 0);
     Instance__Hide_80275DE0(r->instance);
     Scene__Render(scene, 1);
     Instance__Show_80275DD0(r->instance);
     CopyFramebuffer();
-    Scene__Copy(scene, &lbl_803D57AC);
+    Scene__Copy(scene, &gSavedScene);
 }
 
 // A new mirror with a new handle, not in the used list yet; 0 if there is no room.
 extern "C" Reflection* ReflectionMgr__AllocEntry()
 {
-    Reflection* r = (Reflection*)SList__PopFront(&lbl_803D6F58.free);
+    Reflection* r = (Reflection*)SList__PopFront(&gReflectionMgr.free);
     if (!r) return 0;
-    ReflectionMgr* mgr = &lbl_803D6F58;
+    ReflectionMgr* mgr = &gReflectionMgr;
     r->handle.part.index = r - mgr->records;
     U16 serial = mgr->serial++;
     r->handle.part.serial = serial;

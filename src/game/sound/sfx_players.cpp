@@ -55,7 +55,7 @@ extern "C" void Sound3DParams__SetOcclusion(Sound3DParams* self, SoundOcclusion*
 // Constructor.
 extern "C" Sfx2DPlayer* Sfx2DPlayer__Construct(Sfx2DPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
 {
-    SfxPlayer__ConstructBase(self, name, driver, group);
+    SfxPlayer__Construct(self, name, driver, group);
     OFF(const char*, self, 0x3C) = sfx2DPlayerVtable;
     return self;
 }
@@ -84,7 +84,7 @@ extern "C" Voice2D* Sfx2DPlayer__GetVoice(Sfx2DPlayer* self, VoiceHandle* handle
 // Constructor.
 extern "C" Sfx3DPlayer* Sfx3DPlayer__Construct(Sfx3DPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
 {
-    SfxPlayer__ConstructBase(self, name, driver, group);
+    SfxPlayer__Construct(self, name, driver, group);
     OFF(const char*, self, 0x3C) = sfx3DPlayerVtable;
     new (&self->params) Sound3DParams;
     Sfx3DPlayer__ClearFrame(self);
@@ -113,7 +113,7 @@ extern "C" int Sfx3DPlayer__SetVoicePosition(Sfx3DPlayer* self, VoiceHandle* han
 {
     Voice3D* voice = Sfx3DPlayer__GetVoice(self, handle);
     if (!voice) return 0;
-    Voice3D__SetStaticPosition(voice, *pos);
+    Voice3D__SetPosition(voice, *pos);
     return 1;
 }
 
@@ -131,7 +131,7 @@ extern "C" int Sfx3DPlayer__SetVoiceVelocity(Sfx3DPlayer* self, VoiceHandle* han
 {
     Voice3D* voice = Sfx3DPlayer__GetVoice(self, handle);
     if (!voice) return 0;
-    Voice3D__SetFixedPosition(voice, *vel);
+    Voice3D__SetVelocity(voice, *vel);
     return 1;
 }
 
@@ -149,7 +149,7 @@ extern "C" int Sfx3DPlayer__SetVoicePanReductionOffset(Sfx3DPlayer* self, VoiceH
 {
     Voice3D* voice = Sfx3DPlayer__GetVoice(self, handle);
     if (!voice) return 0;
-    Voice3D__SetMinDistanceOffset(voice, offset);
+    Voice3D__SetPanReductionOffset(voice, offset);
     return 1;
 }
 
@@ -158,7 +158,7 @@ extern "C" int Sfx3DPlayer__SetVoiceInnerRadiusOffset(Sfx3DPlayer* self, VoiceHa
 {
     Voice3D* voice = Sfx3DPlayer__GetVoice(self, handle);
     if (!voice) return 0;
-    Voice3D__SetMaxDistanceOffset(voice, offset);
+    Voice3D__SetInnerRadiusOffset(voice, offset);
     return 1;
 }
 
@@ -275,7 +275,7 @@ extern "C" Voice* ActorSfxPlayer__FindPlayingVoice(ActorSfxPlayer* self, const c
 // SfxPlayer
 
 // Constructor.
-extern "C" SfxPlayer* SfxPlayer__ConstructBase(SfxPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
+extern "C" SfxPlayer* SfxPlayer__Construct(SfxPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
 {
     self->driver = driver;
     OFF(const char*, self, 0x3C) = sfxPlayerVtable;

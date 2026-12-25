@@ -3,7 +3,7 @@
 #include "game/functions.h"
 #include "game/water.h"
 
-// Results of WaterPool__GetOrCreateChildNode and WaterPool__RefineRect that are not the index of a node. The larger one wins.
+// Results of WaterPoolSurface__GetOrCreateChildNode and WaterPoolSurface__RefineRect that are not the index of a node. The larger one wins.
 enum {
     kNode_None = 0xFF,
     kNode_LastIndex = 0x100,        // larger results are failures
@@ -24,7 +24,7 @@ extern "C" {
 extern "C" {
 // Child `quad` of a node, created if it is missing. The two outer neighbours of a new child are children of the node's
 // neighbours; they are created too, and if one of them fails the new child is given back.
-int WaterPool__GetOrCreateChildNode(WaterPoolSurface* self, int node, int quad)
+int WaterPoolSurface__GetOrCreateChildNode(WaterPoolSurface* self, int node, int quad)
 {
     if (node == kNode_None) return kNode_None;
     WaterPoolNode* n = &self->nodes[node];
@@ -45,20 +45,20 @@ int WaterPool__GetOrCreateChildNode(WaterPoolSurface* self, int node, int quad)
     int south = node, west = node, east = node, north = node;
     switch (quad) {
     case kQuad_NorthEast:
-        north = WaterPool__GetOrCreateChildNode(self, n->north, nodeQuad ^ 2);
-        east = WaterPool__GetOrCreateChildNode(self, n->east, nodeQuad ^ 1);
+        north = WaterPoolSurface__GetOrCreateChildNode(self, n->north, nodeQuad ^ 2);
+        east = WaterPoolSurface__GetOrCreateChildNode(self, n->east, nodeQuad ^ 1);
         break;
     case kQuad_SouthEast:
-        south = WaterPool__GetOrCreateChildNode(self, n->south, nodeQuad ^ 2);
-        east = WaterPool__GetOrCreateChildNode(self, n->east, nodeQuad ^ 1);
+        south = WaterPoolSurface__GetOrCreateChildNode(self, n->south, nodeQuad ^ 2);
+        east = WaterPoolSurface__GetOrCreateChildNode(self, n->east, nodeQuad ^ 1);
         break;
     case kQuad_NorthWest:
-        north = WaterPool__GetOrCreateChildNode(self, n->north, nodeQuad ^ 2);
-        west = WaterPool__GetOrCreateChildNode(self, n->west, nodeQuad ^ 1);
+        north = WaterPoolSurface__GetOrCreateChildNode(self, n->north, nodeQuad ^ 2);
+        west = WaterPoolSurface__GetOrCreateChildNode(self, n->west, nodeQuad ^ 1);
         break;
     case kQuad_SouthWest:
-        south = WaterPool__GetOrCreateChildNode(self, n->south, nodeQuad ^ 2);
-        west = WaterPool__GetOrCreateChildNode(self, n->west, nodeQuad ^ 1);
+        south = WaterPoolSurface__GetOrCreateChildNode(self, n->south, nodeQuad ^ 2);
+        west = WaterPoolSurface__GetOrCreateChildNode(self, n->west, nodeQuad ^ 1);
         break;
     }
     if (north > kNode_LastIndex || east > kNode_LastIndex || west > kNode_LastIndex || south > kNode_LastIndex) {
@@ -75,23 +75,23 @@ int WaterPool__GetOrCreateChildNode(WaterPoolSurface* self, int node, int quad)
 }
 
 // Creates all nodes below `node` down to depth + 1.
-void WaterPool__BuildRippleSubtree(WaterPoolSurface* self, int depth, int node)
+void WaterPoolSurface__BuildSubtree(WaterPoolSurface* self, int depth, int node)
 {
     WaterPoolNode* n = self->nodes + node;
     if (n->depth > depth) return;
-    int child = WaterPool__GetOrCreateChildNode(self, node, kQuad_NorthWest);
-    if (child != kNode_None) WaterPool__BuildRippleSubtree(self, depth, child);
-    child = WaterPool__GetOrCreateChildNode(self, node, kQuad_NorthEast);
-    if (child != kNode_None) WaterPool__BuildRippleSubtree(self, depth, child);
-    child = WaterPool__GetOrCreateChildNode(self, node, kQuad_SouthWest);
-    if (child != kNode_None) WaterPool__BuildRippleSubtree(self, depth, child);
-    child = WaterPool__GetOrCreateChildNode(self, node, kQuad_SouthEast);
-    if (child != kNode_None) WaterPool__BuildRippleSubtree(self, depth, child);
+    int child = WaterPoolSurface__GetOrCreateChildNode(self, node, kQuad_NorthWest);
+    if (child != kNode_None) WaterPoolSurface__BuildSubtree(self, depth, child);
+    child = WaterPoolSurface__GetOrCreateChildNode(self, node, kQuad_NorthEast);
+    if (child != kNode_None) WaterPoolSurface__BuildSubtree(self, depth, child);
+    child = WaterPoolSurface__GetOrCreateChildNode(self, node, kQuad_SouthWest);
+    if (child != kNode_None) WaterPoolSurface__BuildSubtree(self, depth, child);
+    child = WaterPoolSurface__GetOrCreateChildNode(self, node, kQuad_SouthEast);
+    if (child != kNode_None) WaterPoolSurface__BuildSubtree(self, depth, child);
 }
 
 // Creates the children that a rectangle overlaps, `depth` more levels down. half is half the size of the node.
 // Returns the first failure, else kNode_None.
-int WaterPool__RefineRect(WaterPoolSurface* self, int node, float centerX, float centerZ, float half, int depth, float minX, float minZ,
+int WaterPoolSurface__RefineRect(WaterPoolSurface* self, int node, float centerX, float centerZ, float half, int depth, float minX, float minZ,
                 float maxX, float maxZ)
 {
     float west = centerX - half, east = centerX + half;
@@ -103,29 +103,29 @@ int WaterPool__RefineRect(WaterPoolSurface* self, int node, float centerX, float
     float quarter = half * 0.5f;
     if (inNorth) {
         if (inWest) {
-            int r = WaterPool__GetOrCreateChildNode(self, node, kQuad_NorthWest);
+            int r = WaterPoolSurface__GetOrCreateChildNode(self, node, kQuad_NorthWest);
             if (r <= kNode_None && depth > 0)
-                r = WaterPool__RefineRect(self, r, centerX - quarter, centerZ - quarter, quarter, depth - 1, minX, minZ, maxX, maxZ);
+                r = WaterPoolSurface__RefineRect(self, r, centerX - quarter, centerZ - quarter, quarter, depth - 1, minX, minZ, maxX, maxZ);
             if (r > kNode_LastIndex) return r;
         }
         if (inEast) {
-            int r = WaterPool__GetOrCreateChildNode(self, node, kQuad_NorthEast);
+            int r = WaterPoolSurface__GetOrCreateChildNode(self, node, kQuad_NorthEast);
             if (r <= kNode_None && depth > 0)
-                r = WaterPool__RefineRect(self, r, centerX + quarter, centerZ - quarter, quarter, depth - 1, minX, minZ, maxX, maxZ);
+                r = WaterPoolSurface__RefineRect(self, r, centerX + quarter, centerZ - quarter, quarter, depth - 1, minX, minZ, maxX, maxZ);
             if (r > kNode_LastIndex) return r;
         }
     }
     if (inSouth) {
         if (inWest) {
-            int r = WaterPool__GetOrCreateChildNode(self, node, kQuad_SouthWest);
+            int r = WaterPoolSurface__GetOrCreateChildNode(self, node, kQuad_SouthWest);
             if (r <= kNode_None && depth > 0)
-                r = WaterPool__RefineRect(self, r, centerX - quarter, centerZ + quarter, quarter, depth - 1, minX, minZ, maxX, maxZ);
+                r = WaterPoolSurface__RefineRect(self, r, centerX - quarter, centerZ + quarter, quarter, depth - 1, minX, minZ, maxX, maxZ);
             if (r > kNode_LastIndex) return r;
         }
         if (inEast) {
-            int r = WaterPool__GetOrCreateChildNode(self, node, kQuad_SouthEast);
+            int r = WaterPoolSurface__GetOrCreateChildNode(self, node, kQuad_SouthEast);
             if (r <= kNode_None && depth > 0)
-                r = WaterPool__RefineRect(self, r, centerX + quarter, centerZ + quarter, quarter, depth - 1, minX, minZ, maxX, maxZ);
+                r = WaterPoolSurface__RefineRect(self, r, centerX + quarter, centerZ + quarter, quarter, depth - 1, minX, minZ, maxX, maxZ);
             if (r > kNode_LastIndex) return r;
         }
     }
@@ -138,13 +138,13 @@ static inline int Refine(WaterPoolSurface* self, int depth, const Vec3f& pos, fl
 {
     float halfX = radius * self->invSizeX;
     float halfZ = radius * self->invSizeZ;
-    return WaterPool__RefineRect(self, 0, 0.5f, 0.5f, 0.5f, depth, pos.x - halfX, pos.z - halfZ, pos.x + halfX, pos.z + halfZ);
+    return WaterPoolSurface__RefineRect(self, 0, 0.5f, 0.5f, 0.5f, depth, pos.x - halfX, pos.z - halfZ, pos.x + halfX, pos.z + halfZ);
 }
 
 extern "C" {
 // Refines the tree around the floaters of the pool, the last one first. The rings of a floater shrink from its maxRadius to
 // its minRadius, each one a level deeper. Stops when there are no more nodes.
-void WaterPool__RefineAroundFloaters(WaterPoolSurface* self)
+void WaterPoolSurface__RefineAroundFloaters(WaterPoolSurface* self)
 {
     int count = self->pool->floaters.r->count;
     if (count == 0) return;
@@ -164,7 +164,7 @@ void WaterPool__RefineAroundFloaters(WaterPoolSurface* self)
 }
 
 // Starts the tree again: the root, the levels that are always there and the cells around the floaters.
-void WaterPool__InitRippleTree(WaterPoolSurface* self)
+void WaterPoolSurface__BuildTree(WaterPoolSurface* self)
 {
     self->nodeCount = 1;
     self->nextNode = self->nodes + 1;
@@ -179,8 +179,8 @@ void WaterPool__InitRippleTree(WaterPoolSurface* self)
     self->nodes->west = kNode_None;
     self->nodes->east = kNode_None;
     self->nodes->depth = 0;
-    if (self->minDepth) WaterPool__BuildRippleSubtree(self, self->minDepth, 0);
-    WaterPool__RefineAroundFloaters(self);
+    if (self->minDepth) WaterPoolSurface__BuildSubtree(self, self->minDepth, 0);
+    WaterPoolSurface__RefineAroundFloaters(self);
 }
 }
 

@@ -41,7 +41,7 @@ void Simple__SetAlwaysOnStage(ts_Actor* ts, int thread) {
 void Simple__AIScriptRun(ts_Actor* ts, int thread) {
     CSimple* actor = PopSimple(ts, thread);
     RunAiThread(actor->ts);
-    actor->Simple_v46();
+    actor->PostSetup();
 }
 
 // The AI thread counts as started while one of its variables is set.
@@ -200,7 +200,7 @@ void Actor__GetBonePosition(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     CActor* actor = ts_PopActor(ts, thread, 0);
     U8 bone;
-    CActor__GetBoneMatrix(actor, name, &bone);
+    CActor__FindBoneId(actor, name, &bone);
     Vec3f pos = CActor__GetBoneStartPos(actor, bone);
     ts_PushFloat(ts, thread, pos.x);
     ts_PushFloat(ts, thread, pos.y);

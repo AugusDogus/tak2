@@ -7,9 +7,9 @@
 enum { kMaxRipples = 10 };
 
 extern "C" {
-extern S32 lbl_80405980;                // changes between 0 and 1 with every update; nothing in this file reads it
-extern char lbl_803E3BFC[];             // tables of the noise
-extern char lbl_803736A8[], lbl_80344EA0[];     // vtables of ObbObbPair and PooledObject
+extern S32 gWaterUpdateParity;                // changes between 0 and 1 with every update; nothing in this file reads it
+extern char gPerlinNoise[];             // tables of the noise
+extern char ObbObbPair__vtable[], PooledObject__vtable[];     // vtables of ObbObbPair and PooledObject
 }
 
 // ObbObbPair with an inline destructor, for a test on the stack.
@@ -17,14 +17,14 @@ struct LocalPooled {
     GP(MarkPool) pool;
     S32 links[3];
     GP(char) vtable;
-    LocalPooled() { vtable = lbl_80344EA0; pool = 0; }
-    ~LocalPooled() { vtable = lbl_80344EA0; }
+    LocalPooled() { vtable = PooledObject__vtable; pool = 0; }
+    ~LocalPooled() { vtable = PooledObject__vtable; }
 };
 struct LocalPair : LocalPooled {
     S32 kind;                   // CollisionPairKind
     GP(ObbShape) a;
     GP(ObbShape) b;
-    LocalPair(int k, ObbShape* x, ObbShape* y) { vtable = lbl_803736A8; kind = k; a = x; b = y; }
+    LocalPair(int k, ObbShape* x, ObbShape* y) { vtable = ObbObbPair__vtable; kind = k; a = x; b = y; }
 };
 struct LocalObbPair : LocalPair {
     U32 done;
@@ -130,7 +130,7 @@ float WaterPool__GetWakeHeight(WaterPool* self, float time, float x, float z)
 // Height that the noise adds at (x, z).
 float WaterPool__GetNoiseHeight(WaterPool* self, float time, float x, float z)
 {
-    char* noise = lbl_803E3BFC;
+    char* noise = gPerlinNoise;
     Vec3f* scale = &self->noiseScale;
     float amp = scale->y;
     float height = PerlinNoise__Noise2((const PerlinNoise*)noise, time * self->noiseFrequency, x * self->noiseScale.x);
@@ -178,7 +178,7 @@ void WaterPool__UpdateFloaters(WaterPool* self)
     int surfaceCount = self->surfaces.r->count;
     int floaterCount = self->floaters.r->count;
     if (self->dt == 0.0f || surfaceCount == 0) return;
-    lbl_80405980 = lbl_80405980 ^ 1;
+    gWaterUpdateParity = gWaterUpdateParity ^ 1;
     for (int i = 0; i < floaterCount; i++) {
         WaterPoolFloater* floater = self->floaters.At(i);
         if (floater->weight == 0.0f) continue;

@@ -13,14 +13,14 @@
 
 extern "C" {
 // Tables by avatar surface type, the result of AvatarRoamTuning__GetFootEffect.
-extern S32 lbl_803A2D90[21];                // not zero: footprints stay on it
-extern GP(const char) lbl_803A2DE4[21];     // step effects, walking: the foot that touched down
-extern GP(const char) lbl_803A2E38[21];     // the other foot
-extern GP(const char) lbl_803A2E8C[21];     // step effects, running: the foot that touched down
-extern GP(const char) lbl_803A2EE0[21];     // the other foot
-extern GP(const char) lbl_803A3030[21];     // roll effects
-extern GP(const char) lbl_803A3084[21];     // landing effects
-extern GP(const char) lbl_803A30D8[21];     // slide effects
+extern S32 kSurfaceTakesFootprints[21];                // not zero: footprints stay on it
+extern GP(const char) kWalkStepEffects[21];     // step effects, walking: the foot that touched down
+extern GP(const char) kWalkOtherFootEffects[21];     // the other foot
+extern GP(const char) kRunStepEffects[21];     // step effects, running: the foot that touched down
+extern GP(const char) kRunOtherFootEffects[21];     // the other foot
+extern GP(const char) kRollEffects[21];     // roll effects
+extern GP(const char) kLandEffects[21];     // landing effects
+extern GP(const char) kSlideEffects[21];     // slide effects
 
 }
 
@@ -98,7 +98,7 @@ void Footprint(AvatarModeRoam* self)
     SetY(left, self->avatar->CActor::pos.y + 0.05f);
     Vec3f right = CActor__GetBoneStartPos(self->avatar, self->avatar->rightFootBone);
     right.y = self->avatar->CActor::pos.y + 0.05f;
-    if (lbl_803A2D90[surface]) {
+    if (kSurfaceTakesFootprints[surface]) {
         int allowed = 1;
         if (self->ground && IsType(self->ground, kClass_Simple)) {
             switch (((CSimple*)(CActor*)self->ground)->actorType) {
@@ -116,11 +116,11 @@ void Footprint(AvatarModeRoam* self)
         if (allowed) {
             if (feet & kLeftFoot) {
                 ((GroundDecalSet*)(char*)self->avatar->footprints)->model = self->avatar->leftFootprint;
-                GroundDecalSet__AddOnGround((GroundDecalSet*)self->avatar->footprints, &left, self->avatar->yaw * lbl_80406F8C);
+                GroundDecalSet__AddOnGround((GroundDecalSet*)self->avatar->footprints, &left, self->avatar->yaw * kRadToDeg);
             }
             if (feet & kRightFoot) {
                 ((GroundDecalSet*)(char*)self->avatar->footprints)->model = self->avatar->rightFootprint;
-                GroundDecalSet__AddOnGround((GroundDecalSet*)self->avatar->footprints, &right, self->avatar->yaw * lbl_80406F8C);
+                GroundDecalSet__AddOnGround((GroundDecalSet*)self->avatar->footprints, &right, self->avatar->yaw * kRadToDeg);
             }
         }
     }
@@ -135,11 +135,11 @@ void Footprint(AvatarModeRoam* self)
     const char* stepping;
     const char* other;
     if (LenSq(self->avatar->vel) > 9.0f) {
-        stepping = lbl_803A2E8C[surface];
-        other = lbl_803A2EE0[surface];
+        stepping = kRunStepEffects[surface];
+        other = kRunOtherFootEffects[surface];
     } else {
-        stepping = lbl_803A2DE4[surface];
-        other = lbl_803A2E38[surface];
+        stepping = kWalkStepEffects[surface];
+        other = kWalkOtherFootEffects[surface];
     }
     const char* leftEffect = 0;
     const char* rightEffect = 0;
@@ -166,7 +166,7 @@ void RollParticle(AvatarModeRoam* self)
 {
     int surface = SurfaceType(self);
     CAvatar* avatar = self->avatar;
-    const char* effect = lbl_803A3030[surface];
+    const char* effect = kRollEffects[surface];
     Vec3f pos = avatar->CActor::pos;
     if (effect) SpawnEffect(effect, &pos, avatar->light.intensity);
 }
@@ -176,7 +176,7 @@ void LandParticle(AvatarModeRoam* self)
     Vec3f pos = self->avatar->CActor::pos;
     AddY(pos, 0.25f);
     int surface = SurfaceType(self);
-    const char* effect = lbl_803A3084[surface];
+    const char* effect = kLandEffects[surface];
     if (effect) SpawnEffect(effect, &pos, self->avatar->light.intensity);
 }
 
@@ -184,7 +184,7 @@ void SlideParticle(AvatarModeRoam* self)
 {
     int surface = SurfaceType(self);
     CAvatar* avatar = self->avatar;
-    const char* effect = lbl_803A30D8[surface];
+    const char* effect = kSlideEffects[surface];
     Vec3f pos = avatar->CActor::pos;
     if (effect) SpawnEffect(effect, &pos, avatar->light.intensity);
 }

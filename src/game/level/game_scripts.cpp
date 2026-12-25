@@ -11,7 +11,7 @@
 #include "game/world.h"
 
 extern "C" {
-extern const char* lbl_80390A54[38];                // texts of the custom hints
+extern const char* kCustomHintTexts[38];                // texts of the custom hints
 void StartFadeOut(int flags, float seconds, Color color, int additive, float, float, int gameTime, int view) asm("Fade__StartOut");
 
 void Game__IsCurrentLevel(ts_Actor* ts, int thread) {
@@ -37,7 +37,7 @@ void Game__SwitchToLevel(ts_Actor* ts, int thread) {
     if (owned) delete name;
     SaveGame__CancelRestore(gGame->saveGame, level);
     CWorld__StartVolumeFade(CWorld__GetInstance(), 1, 0.75f);
-    CWorld__LeaveLevel_800680E4(CWorld__GetInstance(), level, 0);
+    CWorld__ChangeLevel(CWorld__GetInstance(), level, 0);
     if (Fade__IsFadingOut(0) || Fade__IsFadedOut(0)) gWorld->fadeInFrame = 0x7FFFFFFF;
 }
 
@@ -79,7 +79,7 @@ void Game__QuitGame() {
         gWorld->hud->OpenMessage("Game Over", "Restart the Game or Quit?", "Restart", "Quit", 0x16B, 0x16C,
                                  (PauseMenu::ResultFunction)PauseMenu__ResultCallback, 0, 1);
     } else {
-        CWorld__LeaveLevel_80070AF0(gWorld);
+        CWorld__QuitLevel(gWorld);
     }
 }
 
@@ -136,7 +136,7 @@ void Game__ShowCustomHint(ts_Actor* ts, int thread) {
     int show = ts_PopInt(ts, thread) == 1;
     float seconds = ts_PopFloat(ts, thread);
     if (hint) {
-        if (show) HintTable__ShowCustom(&gGame->hints, seconds, lbl_80390A54[hint], 1);
+        if (show) HintTable__ShowCustom(&gGame->hints, seconds, kCustomHintTexts[hint], 1);
         else HintTable__Clear(&gGame->hints);
     }
 }

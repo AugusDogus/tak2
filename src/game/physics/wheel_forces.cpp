@@ -9,7 +9,7 @@
 #include "game/rigid_body.h"
 #include "game/vehicle.h"
 
-extern "C" const char lbl_803665F0[];   // vtable of WheelSurfaceTable
+extern "C" const char WheelSurfaceTable__vtable[];   // vtable of WheelSurfaceTable
 
 // Dynamic friction in the direction (x, z) of the contact frame. The friction limit is an ellipse with the lateral and
 // the longitudinal coefficient as half axes. Returns 0 if the direction is zero.
@@ -135,7 +135,7 @@ extern "C" void Wheel__ApplyTireForce(Wheel* wheel, TireForce* result)
 {
     wheel->force = result->force * wheel->mountRot;
     wheel->grip = wheel->contactRot * result->grip * wheel->worldMountRot + wheel->hitPos;
-    if (wheel->ground) wheel->gripLocal = wheel->ground->ActorInterface_v06(wheel->grip);
+    if (wheel->ground) wheel->gripLocal = wheel->ground->WorldToLocalPoint(wheel->grip);
     wheel->spinSpeed = result->spinSpeed;
     wheel->state = result->state;
 }
@@ -191,7 +191,7 @@ extern "C" void Wheel__UpdateTrack(Wheel* wheel)
 extern "C" WheelSurfaceTable* WheelSurfaceTable__ctor(WheelSurfaceTable* self)
 {
     TableSet__Construct(self);
-    OFF(const char*, self, 0x10) = lbl_803665F0;
+    OFF(const char*, self, 0x10) = WheelSurfaceTable__vtable;
     self->rowTypes = 0;
     self->columnTypes = 0;
     return self;
@@ -200,9 +200,9 @@ extern "C" WheelSurfaceTable* WheelSurfaceTable__ctor(WheelSurfaceTable* self)
 // Destructor.
 extern "C" void WheelSurfaceTable__dtor(WheelSurfaceTable* self, int flags)
 {
-    OFF(const char*, self, 0x10) = lbl_803665F0;
+    OFF(const char*, self, 0x10) = WheelSurfaceTable__vtable;
     self->WheelSurfaceTable::Clear();
-    GridBase__Destroy(self, flags);
+    SurfacePairTable__Destroy(self, flags);
 }
 
 // Sets the treads and the surfaces of an empty table.

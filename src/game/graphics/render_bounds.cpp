@@ -9,9 +9,9 @@ inline RenderEffect::~RenderEffect() {}
 inline RenderBounds::~RenderBounds() {}
 
 extern "C" {
-extern F32 lbl_8040638C;            // 1 / distance between two pairs of points of a tire track
-extern F32 lbl_80405968;            // 1 / 15, a piece of track has 16 pairs
-extern F32 lbl_80404870[];          // v at each pair of a piece
+extern F32 gTireTrackInvSegmentLength;            // 1 / distance between two pairs of points of a tire track
+extern F32 kTireTrackPairStep;            // 1 / 15, a piece of track has 16 pairs
+extern F32 gTireTrackPairV[];          // v at each pair of a piece
 }
 
 Aabb* RenderBounds::GetBox() { return &box; }
@@ -92,7 +92,7 @@ void TireTrackEffect__SetPair(TireTrackEffect* self, int index, Vec3f* left, Vec
     Vec2f a, b;
     a.x = 1.0f;
     b.x = 0.0f;
-    a.y = length * lbl_8040638C * lbl_80405968 + lbl_80404870[index >> 1];
+    a.y = length * gTireTrackInvSegmentLength * kTireTrackPairStep + gTireTrackPairV[index >> 1];
     b.y = a.x;
     self->vertices.SetTexCoord(index, a);
     self->vertices.SetTexCoord(index + 1, b);

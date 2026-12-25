@@ -22,7 +22,7 @@ unsigned short Animation__GetLength(Animation* animation) { return (int)((float)
 unsigned short Animation__GetFrameCount(Animation* animation) { return animation->length; }
 
 // Moves a looping animation to a place from 0 to 1.
-void Animation__SetFrameFraction(AnimPlayer* player, float fraction) {
+void AnimPlayer__SetFrameFraction(AnimPlayer* player, float fraction) {
     if (player->current) {
         if (player->flags & kAnimLoop) {
             unsigned length = Animation__GetLength(player->current);
@@ -46,11 +46,11 @@ unsigned short AnimPlayer__GetTicks(AnimPlayer* player) { return player->frame; 
 // Advances the blend or, without one, the animation. kAnimClamp stops at the ends, unless the last position was within a
 // frame of the end already.
 void AnimPlayer__Advance(AnimPlayer* player, int ticks) {
-    int step = Animation__ApplyRate(player, ticks);
-    if (!Animation__TryLoop(player)) {
+    int step = AnimPlayer__ScaleTicks(player, ticks);
+    if (!AnimPlayer__FinishBlend(player)) {
         if (player->flags & kAnimAdvanceInBlend) player->frame += step;
         player->blendLeft -= (int)__builtin_fabs((double)step);
-        if (Animation__TryLoop(player)) player->flags &= ~kAnimBlending;
+        if (AnimPlayer__FinishBlend(player)) player->flags &= ~kAnimBlending;
     } else if (!(player->flags & kAnimLoop)) {
         int frame = player->frame + step;
         if (player->flags & kAnimClamp) {
@@ -72,7 +72,7 @@ void AnimPlayer__SetRate(AnimPlayer* player, float rate) { player->rate = (int)(
 void AnimPlayer__SetBlend(AnimPlayer* player, float weight) { player->blend = (int)(weight * 32767.0f); }
 
 // Ticks multiplied by the rate, limited to 16 bits.
-short Animation__ApplyRate(AnimPlayer* player, int ticks) {
+short AnimPlayer__ScaleTicks(AnimPlayer* player, int ticks) {
     int scaled = (ticks * player->rate) >> 8;
     if (scaled > 0x7FFF) scaled = 0x7FFF;
     if (scaled < -0x8000) scaled = -0x8000;
@@ -80,7 +80,7 @@ short Animation__ApplyRate(AnimPlayer* player, int ticks) {
 }
 
 // Whether a player has no animation or has reached its end.
-int Animation__IsFinished(AnimPlayer* player) {
+int AnimPlayer__IsFinished(AnimPlayer* player) {
     if ((player && !player->current) ||
         (!(player->flags & (kAnimLoop | kAnimBlending)) && player->frame >= Animation__GetLength(player->current)))
         return 1;
@@ -88,7 +88,7 @@ int Animation__IsFinished(AnimPlayer* player) {
 }
 
 // Returns 0 while a blend from another animation runs. Otherwise makes `next` the current animation and returns 1.
-int Animation__TryLoop(AnimPlayer* player) {
+int AnimPlayer__FinishBlend(AnimPlayer* player) {
     if (player) {
         if (player->flags & kAnimBlending) {
             if (player->blendLeft > 0) {

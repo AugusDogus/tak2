@@ -28,8 +28,8 @@ void DebugMenu::Confirm() {
 }
 
 // Leaves the submenu and ends editing.
-void DebugMenu::BaseMenu_v47() {
-    BaseMenu::BaseMenu_v47();
+void DebugMenu::Cancel() {
+    BaseMenu::Cancel();
     editing = 0;
 }
 
@@ -45,7 +45,7 @@ BaseMenu* DebugMenu::AddLabelItem(const char* label, const char* command) {
 }
 
 // AddCallbackItem with the callback and its first argument swapped.
-BaseMenu* DebugMenu::DebugMenu_v65(const char* label, int callbackArg, MenuCallback f, int arg) {
+BaseMenu* DebugMenu::AddCallbackItem(const char* label, int callbackArg, MenuCallback f, int arg) {
     return BaseMenu::AddCallbackItem(label, f, callbackArg, arg);
 }
 

@@ -105,10 +105,10 @@ void AvatarLedgeState::Step(F32 dt)
 
 void AvatarLedgeState::EndStep(F32 dt) {}
 void AvatarLedgeState::AfterSteps() {}
-int AvatarLedgeState::AvatarState_v16(CActor* other, Contact* contact, int arg) { return kContactIgnored; }
+int AvatarLedgeState::ResolveContact(CActor* other, Contact* contact, int arg) { return kContactIgnored; }
 
 // The interface of the actor it hangs on.
-ActorInterface* AvatarLedgeState::AvatarState_v19()
+ActorInterface* AvatarLedgeState::GetIgnoredInterface()
 {
     CActor* actor = CAvatar__GetNoCollideActor(avatar);
     if (actor) return actor->collision;
@@ -118,15 +118,15 @@ ActorInterface* AvatarLedgeState::AvatarState_v19()
 void AvatarLedgeState::Begin()
 {
     CAvatar__SetInputMap(avatar, &inputs);
-    AvatarLedgeState_v31();
+    Attach();
 }
 
 // Takes hold: the actor of the ledge is told that the avatar is on it, with a mass of 1.
-int AvatarLedgeState::AvatarLedgeState_v31()
+int AvatarLedgeState::Attach()
 {
     CActor* actor = base;
     flags = (flags | LEDGE_ATTACHED) & ~LEDGE_FALLING;
-    if (actor && IsType(actor, kClass_Simple)) ((CSimple*)actor)->Simple_v48(avatar, 1.0f);
+    if (actor && IsType(actor, kClass_Simple)) ((CSimple*)actor)->ProtagonistOnWithMass(avatar, 1.0f);
 }
 
 // Event of the animation: nothing holds the avatar any more.

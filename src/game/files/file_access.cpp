@@ -6,21 +6,21 @@ inline void* operator new[](unsigned, void* at) { return at; }
 
 extern "C" {
 void FileHandle__InitializePool(int handles) {
-    lbl_8040560C = handles;
+    gFileHandleCount = handles;
     if (!handles) {
-        lbl_80405610 = 0;
+        gFileHandles = 0;
     } else {
         void* memory = MemAlloc(handles * sizeof(FileHandle), 8);
-        lbl_80405610 = new (memory) FileHandle[lbl_8040560C];
+        gFileHandles = new (memory) FileHandle[gFileHandleCount];
     }
     int archives = Archive__GetPoolSize();
-    lbl_80405618 = archives;
+    gArchiveRecordCount = archives;
     if (!archives) {
-        lbl_80405614 = 0;
+        gArchiveRecords = 0;
     } else {
         ArchiveRecord* records = (ArchiveRecord*)MemAlloc(archives * sizeof(ArchiveRecord), 8);
-        lbl_80405614 = records;
-        for (int i = 0; i < lbl_80405618; i++) records[i].unk_080 = 0;
+        gArchiveRecords = records;
+        for (int i = 0; i < gArchiveRecordCount; i++) records[i].unk_080 = 0;
     }
     gFileError = kFileOk;
 }
@@ -30,14 +30,14 @@ void File__SetGameName(const char* name) { App__SetTitle(name); }
 
 // Path of a file under DATA_GCN. The text is valid until the next call.
 char* File__GetGcnDataPath(const char* name) {
-    File__BuildPath(name, lbl_803D3CA0, 1);
-    return lbl_803D3CA0;
+    File__BuildPath(name, gGcnDataPath, 1);
+    return gGcnDataPath;
 }
 
 // Path of a file under DATA. The text is valid until the next call.
 char* File__GetDataPath(const char* name) {
-    File__BuildPath(name, lbl_803D3DA0, 0);
-    return lbl_803D3DA0;
+    File__BuildPath(name, gCommonDataPath, 0);
+    return gCommonDataPath;
 }
 
 void File__SetUseGcnDataDir(int on) { gUseGcnDataDir = on; }

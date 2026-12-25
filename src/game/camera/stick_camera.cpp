@@ -6,7 +6,7 @@
 #include "game/offset.h"
 
 extern "C" {
-extern char lbl_80345390[];             // vtable of Camera
+extern char Camera__vtable[];             // vtable of Camera
 }
 
 StickCamera::StickCamera()
@@ -46,7 +46,7 @@ extern "C" void StickCamera__End(StickCamera* self)
         camera->blending = 0;
         camera->SetMode(self->savedCamera);
         if (self->savedCamera == kFollowCam) {
-            FollowCamera* follow = (FollowCamera*)CameraList__Find(&camera->stack, kFollowCam);
+            FollowCamera* follow = (FollowCamera*)CameraStack__Find(&camera->stack, kFollowCam);
             follow->eye = self->eye;
             follow->focus = self->look;
             follow->targetGrip = self->look;
@@ -90,16 +90,16 @@ extern "C" void StickCamera__SetDistanceAndAngle(StickCamera* self, float distan
 
 extern "C" void StickCamera__SetFocusAboveActor(StickCamera* self, float height) { self->focusAboveActor = height; }
 
-void Camera::Camera_v02() {}
+void Camera::OnActivate() {}
 
-void Camera::Camera_v03() {}
+void Camera::LoadSettings() {}
 
-int Camera::Camera_v04() { return id; }
+int Camera::GetType() { return id; }
 
 // Destructor. That of Camera is inline here, although it is defined below, so its vtable is set by hand.
 extern "C" void StickCamera__dtor(StickCamera* self, int flags)
 {
-    OFF(void*, self, 0xC) = lbl_80345390;
+    OFF(void*, self, 0xC) = Camera__vtable;
     if (flags & 1) Heap_Delete(self);
 }
 

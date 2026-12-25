@@ -71,7 +71,7 @@ extern "C" void SoundOcclusion__ResetSurfaces(SoundOcclusion* self)
 extern "C" void SoundOcclusion__SetSurface(SoundOcclusion* self, int surface, SurfaceOcclusion* effect) { self->surfaces[surface] = *effect; }
 
 // Multiplies the effects of all surfaces between the two points. 0 if the sound is no longer audible.
-extern "C" int SoundEffectParams__ComputeOcclusion(SoundOcclusion* self, Vec3f* from, Vec3f* to, float* volume, float* pitch)
+extern "C" int SoundOcclusion__Compute(SoundOcclusion* self, Vec3f* from, Vec3f* to, float* volume, float* pitch)
 {
     Vec3f pos;
     unsigned char surface;

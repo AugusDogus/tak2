@@ -101,9 +101,9 @@ CFighter::~CFighter()
 }
 
 // Setup: the name of the actor decides where it holds its weapon, and for some which weapon it has.
-int CFighter::Simple_v45()
+int CFighter::Setup()
 {
-    if (!CMover::Simple_v45()) return 0;
+    if (!CMover::Setup()) return 0;
     category |= kLayer02000000;
     weapons.registry = &gWorld->weapons;
     firePending = 0;
@@ -151,14 +151,14 @@ int CFighter::Simple_v45()
     }
     if (strcasecmp(name, "squirrel") == 0) weaponPart = kPartHandRight;
     emitter = 0;
-    CActor__GetBoneMatrix(this, "handleft", &sphereBone);
+    CActor__FindBoneId(this, "handleft", &sphereBone);
     return 1;
 }
 
 // Moves the selected weapon with the model and fires it if a shot is pending. After a shot no weapon is selected.
-void CFighter::Actor_v12()
+void CFighter::UpdateModel()
 {
-    CMover::Actor_v12();
+    CMover::UpdateModel();
     Weapon* weapon = SelectedWeapon(this);
     if (weapon) {
         Vec3f dir;
@@ -186,9 +186,9 @@ void CFighter::Actor_v12()
 
 // Tests what the selected weapon touches. A melee weapon hits each actor only once until it is disabled: hitActors holds the
 // actors that it has hit. The magic sphere has an effect above the left hand while its model is visible.
-void CFighter::Actor_v14()
+void CFighter::PreUpdate()
 {
-    CMover::Actor_v14();
+    CMover::PreUpdate();
     if (!envActive || !gTime.mode || !gTime.stepMs) return;
     Weapon* weapon = SelectedWeapon(this);
     if (weapon) {
@@ -205,7 +205,7 @@ void CFighter::Actor_v14()
                 hitActors.Add(hit.actor);
                 S32 result;
                 result = 0;
-                ((CProtagonist*)(CActor*)hit.actor)->Protagonist_v35(this, weapon, &hit.pos, &hit.normal, weapon->GetDamage(),
+                ((CProtagonist*)(CActor*)hit.actor)->HitByWeapon(this, weapon, &hit.pos, &hit.normal, weapon->GetDamage(),
                     weapon->GetForce(), (char*)&hit.actor->vel, &result, (int)hit.contact);
                 if (disableOnHit) CFighter__EnableWeapon(this, 0);
                 if (weapon->def->GetKind() == kWeaponMelee) MeleeWeapon__PlayHitEffects((MeleeWeapon*)weapon, &hit.pos);
@@ -288,9 +288,9 @@ void CFighter__SetWeaponSrlacTenticle(CFighter* self) { self->weaponPart = kPart
 int CFighter__OwnSaveSize(CFighter* self) { return sizeof(FighterRecord); }
 }
 
-int CFighter::Actor_v22() { return CFighter__OwnSaveSize(this) + CMover::Actor_v22(); }
+int CFighter::GetSaveSize() { return CFighter__OwnSaveSize(this) + CMover::GetSaveSize(); }
 
-int CFighter::Actor_v23(void* data, int save)
+int CFighter::SaveRestore(void* data, int save)
 {
     FighterRecord* record = (FighterRecord*)data;
     if (save) {
@@ -315,8 +315,8 @@ int CFighter::Actor_v23(void* data, int save)
         hasFireTarget = record->hasFireTarget;
         WeaponInventory__Select(&weapons, record->weaponType);
     }
-    CMover::Actor_v23((char*)record + CFighter__OwnSaveSize(this), save);
-    return CFighter::Actor_v22();
+    CMover::SaveRestore((char*)record + CFighter__OwnSaveSize(this), save);
+    return CFighter::GetSaveSize();
 }
 
 // CFighter::GetTypeName. As a member it would emit the vtables here.
@@ -329,9 +329,9 @@ extern "C" void CFighter__RemoveChaser(CFighter* self)
     if (self->numPiranhas > 0) self->numPiranhas--;
 }
 
-int CFighter::Fighter_v65() { return 0; }
+int CFighter::IsDead() { return 0; }
 
 // A piranha has bitten it.
-void CFighter::Fighter_v66() { HandleEvent(EVENT_TO_ACTORS | 0xF, 0, 0); }
+void CFighter::OnPiranhaBite() { HandleEvent(EVENT_TO_ACTORS | 0xF, 0, 0); }
 
-void CFighter::Fighter_v67() {}
+void CFighter::SetOnFire() {}

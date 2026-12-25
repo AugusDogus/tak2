@@ -20,13 +20,13 @@ public:
     CWeapon(const TypeId& type);                                        // 0x80083D00
     virtual const char* GetTypeName();                                  // slot 4, 0x80084780
     virtual ~CWeapon();                                                 // slot 6, 0x80182F64
-    virtual void Actor_v12();                                           // slot 12, 0x80182FC0
-    virtual int Actor_v22();                                            // slot 22, 0x80084664
-    virtual int Actor_v23(void* record, int save);                      // slot 23, 0x800846A0
-    virtual void Protagonist_v25(F32 dt);                               // slot 25, 0x800843D8
+    virtual void UpdateModel();                                           // slot 12, 0x80182FC0
+    virtual int GetSaveSize();                                            // slot 22, 0x80084664
+    virtual int SaveRestore(void* record, int save);                      // slot 23, 0x800846A0
+    virtual void BeginStep(F32 dt);                               // slot 25, 0x800843D8
     virtual void Setup(ModelRef* model, const MissileBodyDef* body, Weapon* weapon);// slot 48, 0x80083D64
-    virtual CActor* ActorInterface_v05();                               // RigidBodyInterface slot 5, 0x80182FEC
-    virtual int ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int part); // RigidBodyInterface slot 11, 0x80182FE4
+    virtual CActor* GetActor();                               // RigidBodyInterface slot 5, 0x80182FEC
+    virtual int GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part); // RigidBodyInterface slot 11, 0x80182FE4
 };
 SIZE_CHECK(CWeapon, 0x350);
 OFFSET_CHECK(CWeapon, weapon, 0x34C);
@@ -75,15 +75,15 @@ public:
              Vec3f* position);                              // 0x800781D0
     virtual const char* GetTypeName();                                  // slot 4, 0x800805A8
     virtual ~CMissile();                                                // slot 6, 0x80078328
-    virtual void Actor_v14();                                           // slot 14, 0x80079DB4
-    virtual int Actor_v22();                                            // slot 22, 0x8008020C
-    virtual int Actor_v23(void* record, int save);                      // slot 23, 0x80080248
-    virtual void Protagonist_v25(F32 dt);                               // slot 25, 0x80078BC4
-    virtual void Protagonist_v27(F32 dt);                               // slot 27, 0x8007911C
-    virtual int Protagonist_v31(CActor* other, Contact* contact, int arg);  // slot 31, 0x8007A06C
-    virtual void Protagonist_v33(CActor* other, Contact* contact);      // slot 33, 0x80078600
+    virtual void PreUpdate();                                           // slot 14, 0x80079DB4
+    virtual int GetSaveSize();                                            // slot 22, 0x8008020C
+    virtual int SaveRestore(void* record, int save);                      // slot 23, 0x80080248
+    virtual void BeginStep(F32 dt);                               // slot 25, 0x80078BC4
+    virtual void EndStep(F32 dt);                               // slot 27, 0x8007911C
+    virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 31, 0x8007A06C
+    virtual void OnTouched(CActor* other, Contact* contact);      // slot 33, 0x80078600
     virtual void PlayFlySound(const char* name);                        // slot 49, 0x800785D0
-    virtual ActorInterface* ActorInterface_v18();                       // RigidBodyInterface slot 18, 0x8007A11C
+    virtual ActorInterface* GetIgnoredInterface();                       // RigidBodyInterface slot 18, 0x8007A11C
 };
 SIZE_CHECK(CMissile, 0x478);
 OFFSET_CHECK(CMissile, def, 0x36C);

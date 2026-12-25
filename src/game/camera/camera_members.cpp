@@ -5,7 +5,7 @@
 
 // The destructors of the base classes, inline here.
 inline Camera::~Camera() {}
-inline FreeCamera::~FreeCamera() { lbl_80405730 = 0; }
+inline FreeCamera::~FreeCamera() { gNextFreeCameraPort = 0; }
 inline BanjoCamera::~BanjoCamera() {}
 
 // Body of the destructors without work of their own.
@@ -26,7 +26,7 @@ extern "C" void TakTetherCamera__dtor(TakTetherCamera* self, int flags) { Destro
 extern "C" void TakFirstPersonCamera__dtor(TakFirstPersonCamera* self, int flags) { Destroy(self, flags); }
 
 // Destructor of the first person camera with the matrix function FirstPersonCamera__FlyWithPad, which nothing uses.
-extern "C" void fn_8018236C(FirstPersonCamera* self, int flags) { Destroy(self, flags); }
+extern "C" void PadFirstPersonCamera__dtor(FirstPersonCamera* self, int flags) { Destroy(self, flags); }
 
 TakBanjoCamera::~TakBanjoCamera() {}
 
@@ -42,9 +42,9 @@ extern "C" void UserCamera__dtor(UserCamera* self, int flags) { Destroy(self, fl
 
 extern "C" void BoardCamera__dtor(BoardCamera* self, int flags) { Destroy(self, flags); }
 
-// FCB_Behavior::FCB_Behavior_v01, for behaviours that have nothing to prepare.
-extern "C" void fn_80182544(FCB_Behavior* self) {}
+// FCB_Behavior::Start, for behaviours that have nothing to prepare.
+extern "C" void FCB_Behavior__Start(FCB_Behavior* self) {}
 
-void FCB_MassMovement::FCB_Behavior_v01() { ZeroVec(vel); }
+void FCB_MassMovement::Start() { ZeroVec(vel); }
 
 OrbitCamera* CWorld::GetOrbitCamera(int player) { return &orbitCameras[player]; }

@@ -27,7 +27,7 @@ enum { kPartitionLoaded = 4 };          // ScenePartition::flags: the tree is th
 
 static inline ScenePartition* GetPartition(const Scene* scene, int i) { return (ScenePartition*)dblGetItem((DatabaseTable*)scene->partitions, i); }
 
-// Static object of 0x148 bytes (lbl_803D68C0) that nothing but its constructor and destructor uses.
+// Static object of 0x148 bytes (gUnusedStatic) that nothing but its constructor and destructor uses.
 struct UnusedStatic {
     struct Buffer {
         GP(char) data;
@@ -50,7 +50,7 @@ struct UnusedStatic {
 OFFSET_CHECK(UnusedStatic, buffer, 0xC0);
 
 extern "C" {
-void fn_8029A2C0(UnusedStatic* self) {
+void UnusedStatic__ctor(UnusedStatic* self) {
     self->flags = 0x20000;
     self->unk_00 = 0;
     self->unk_04 = 0;
@@ -76,7 +76,7 @@ void fn_8029A2C0(UnusedStatic* self) {
     for (int i = 4; i >= 0; i--) self->unk_5C[i] = 0;
 }
 
-void fn_8029A340(UnusedStatic* self, int flags) {
+void UnusedStatic__dtor(UnusedStatic* self, int flags) {
     if (self->data) delete[] self->data;
     delete self->buffer;
     self->data = 0;
@@ -98,32 +98,32 @@ void fn_8029A340(UnusedStatic* self, int flags) {
 
 // Sets up the manager with room for a number of scenes and of instances in them.
 void SceneMgr__Initialize(int sceneCount, int nodeCount) {
-    memset(&lbl_803D6A08, 0, sizeof(SceneMgr));
-    lbl_803D6A08.count = sceneCount;
-    lbl_803D6A08.records = (Scene*)MemAlloc(sceneCount * sizeof(Scene), 8);
-    SList__Init(&lbl_803D6A08.free, 0);
-    SList__LinkArray(&lbl_803D6A08.free, lbl_803D6A08.records, lbl_803D6A08.count, sizeof(Scene));
-    SList__Init(&lbl_803D6A08.used, 0);
-    for (Scene* scene = lbl_803D6A08.free.head; scene; scene = scene->next) scene->handle = 0;
-    SceneMgr* mgr = &lbl_803D6A08;
+    memset(&gSceneMgr, 0, sizeof(SceneMgr));
+    gSceneMgr.count = sceneCount;
+    gSceneMgr.records = (Scene*)MemAlloc(sceneCount * sizeof(Scene), 8);
+    SList__Init(&gSceneMgr.free, 0);
+    SList__LinkArray(&gSceneMgr.free, gSceneMgr.records, gSceneMgr.count, sizeof(Scene));
+    SList__Init(&gSceneMgr.used, 0);
+    for (Scene* scene = gSceneMgr.free.head; scene; scene = scene->next) scene->handle = 0;
+    SceneMgr* mgr = &gSceneMgr;
     mgr->nodeCount = nodeCount;
     mgr->nodes = (SceneNode*)MemAlloc(nodeCount * sizeof(SceneNode), 8);
-    for (int i = 0; i < lbl_803D6A08.nodeCount; i++) SceneNode__Init(&lbl_803D6A08.nodes[i]);
-    lbl_803D6A08.drawing = 1;
-    lbl_803D6A08.attaching = 1;
+    for (int i = 0; i < gSceneMgr.nodeCount; i++) SceneNode__Init(&gSceneMgr.nodes[i]);
+    gSceneMgr.drawing = 1;
+    gSceneMgr.attaching = 1;
 }
 
 // Removes all scenes and nodes, and the slices except the reserved ones.
 void SceneMgr__Reset() {
     Scene* scene;
-    for (scene = lbl_803D6A08.used.head; scene; scene = scene->next) Scene__FreeOverlay(scene);
-    SList__Init(&lbl_803D6A08.free, 0);
-    SceneMgr* mgr = &lbl_803D6A08;
-    SList__LinkArray(&lbl_803D6A08.free, mgr->records, mgr->count, sizeof(Scene));
+    for (scene = gSceneMgr.used.head; scene; scene = scene->next) Scene__FreeOverlay(scene);
+    SList__Init(&gSceneMgr.free, 0);
+    SceneMgr* mgr = &gSceneMgr;
+    SList__LinkArray(&gSceneMgr.free, mgr->records, mgr->count, sizeof(Scene));
     SList__Init(&mgr->used, 0);
     for (scene = mgr->free.head; scene; scene = scene->next) scene->handle = 0;
-    for (int i = 0; i < lbl_803D6A08.nodeCount; i++) SceneNode__Init(&lbl_803D6A08.nodes[i]);
-    SceneMgr* m = &lbl_803D6A08;
+    for (int i = 0; i < gSceneMgr.nodeCount; i++) SceneNode__Init(&gSceneMgr.nodes[i]);
+    SceneMgr* m = &gSceneMgr;
     if (m->slices && m->slices != m->reservedSlices) {
         MemFree(m->slices);
         if (m->reservedSlices) {
@@ -137,7 +137,7 @@ void SceneMgr__Reset() {
             memset(&m->sizes, 0, sizeof(m->sizes));
         }
     }
-    SceneMgr* last = &lbl_803D6A08;
+    SceneMgr* last = &gSceneMgr;
     last->drawing = 1;
     last->attaching = 1;
     last->useReserved = 0;
@@ -145,22 +145,22 @@ void SceneMgr__Reset() {
 
 // Shuts the manager down and frees its memory.
 void SceneMgr__Shutdown() {
-    for (Scene* scene = lbl_803D6A08.used.head; scene; scene = scene->next) Scene__FreeOverlay(scene);
-    SceneMgr* mgr = &lbl_803D6A08;
+    for (Scene* scene = gSceneMgr.used.head; scene; scene = scene->next) Scene__FreeOverlay(scene);
+    SceneMgr* mgr = &gSceneMgr;
     if (mgr->records) MemFree(mgr->records);
     if (mgr->nodes) MemFree(mgr->nodes);
     if (mgr->slices && mgr->slices != mgr->reservedSlices) MemFree(mgr->slices);
-    mgr = &lbl_803D6A08;
+    mgr = &gSceneMgr;
     if (mgr->reservedSlices) MemFree(mgr->reservedSlices);
     memset(mgr, 0, sizeof(SceneMgr));
 }
 
 // Divides `slices` among the buckets.
 void SceneMgr__LayoutBuckets() {
-    lbl_803D6A08.sliceCount = 0;
+    gSceneMgr.sliceCount = 0;
     for (int i = 0; i < kBucket_Count; i++) {
-        lbl_803D6A08.buckets[i] = lbl_803D6A08.slices + lbl_803D6A08.sliceCount;
-        lbl_803D6A08.sliceCount += lbl_803D6A08.sizes.n[i];
+        gSceneMgr.buckets[i] = gSceneMgr.slices + gSceneMgr.sliceCount;
+        gSceneMgr.sliceCount += gSceneMgr.sizes.n[i];
     }
 }
 
@@ -168,7 +168,7 @@ void SceneMgr__LayoutBuckets() {
 U32 SceneMgr__CreateScene(Mtx44* camera, int type, int texture) {
     Scene* scene = SceneMgr__AllocScene();
     if (!scene) return 0;
-    SList__PushFront(&lbl_803D6A08.used, scene);
+    SList__PushFront(&gSceneMgr.used, scene);
     scene->type = type;
     scene->texture = texture;
     scene->camera = camera;
@@ -186,8 +186,8 @@ void SceneMgr__DestroyScene(U32 handle) {
     if (scene) {
         Scene__FreeOverlay(scene);
         scene->handle = 0;
-        SList__Remove(&lbl_803D6A08.used, scene);
-        SList__PushFront(&lbl_803D6A08.free, scene);
+        SList__Remove(&gSceneMgr.used, scene);
+        SList__PushFront(&gSceneMgr.free, scene);
     }
 }
 
@@ -212,7 +212,7 @@ void SceneMgr__InitSceneBuckets(U32 handle) {
         case kBucket_Transparent: scene->sliceCount[i] = SliceCount(scene->view, 1.1f); break;
         default: scene->sliceCount[i] = 1; break;
         }
-        if (lbl_803D6A08.useReserved) scene->sliceCount[i] = lbl_803D6A08.reservedSizes.n[i];
+        if (gSceneMgr.useReserved) scene->sliceCount[i] = gSceneMgr.reservedSizes.n[i];
     }
     SceneMgr__GrowBuckets(scene->sliceCount);
 }
@@ -221,7 +221,7 @@ void SceneMgr__InitSceneBuckets(U32 handle) {
 void SceneMgr__GrowBuckets(S32* sizes) {
     int total = 0;
     int grown = 0;
-    SceneMgr* mgr = &lbl_803D6A08;
+    SceneMgr* mgr = &gSceneMgr;
     for (int i = 0; i < kBucket_Count; i++) {
         if (sizes[i] > mgr->sizes.n[i]) {
             mgr->sizes.n[i] = sizes[i];
@@ -230,36 +230,36 @@ void SceneMgr__GrowBuckets(S32* sizes) {
         total += mgr->sizes.n[i];
     }
     if (grown) {
-        mgr = &lbl_803D6A08;
+        mgr = &gSceneMgr;
         if (mgr->slices && mgr->slices != mgr->reservedSlices) MemFree(mgr->slices);
         int bytes = total * sizeof(SceneNode*);
-        lbl_803D6A08.slices = (GP(SceneNode)*)MemAlloc(bytes, 8);
-        memset(lbl_803D6A08.slices, 0, bytes);
+        gSceneMgr.slices = (GP(SceneNode)*)MemAlloc(bytes, 8);
+        memset(gSceneMgr.slices, 0, bytes);
         SceneMgr__LayoutBuckets();
     }
 }
 
 // Draws all scenes, those of type kSceneTexture first. Without a scene the screen is only cleared.
 void SceneMgr__RenderAll() {
-    SceneMgr* mgr = &lbl_803D6A08;
+    SceneMgr* mgr = &gSceneMgr;
     if (!mgr->drawing) return;
     mgr->frame++;
-    if (!mgr->used.head && !lbl_803D6BE0.clearScreen) {
-        Gfx__Clear(gScreenWidth.clearFlags, &gScreenWidth.clearColor, 0);
+    if (!mgr->used.head && !gRenderSettings.clearScreen) {
+        Gfx__Clear(gDisplay.clearFlags, &gDisplay.clearColor, 0);
         return;
     }
     ParticleMgr__ResetRenderState();
     Scene* scene;
-    for (scene = lbl_803D6A08.used.head; scene; scene = scene->next) {
+    for (scene = gSceneMgr.used.head; scene; scene = scene->next) {
         if (scene->type == kSceneTexture) {
             TexBind__BeginRenderTarget(scene->texture, 0);
             Scene__Render(scene, 0);
             TexBind__CopyFramebuffer();
         }
     }
-    for (scene = lbl_803D6A08.used.head; scene; scene = scene->next)
+    for (scene = gSceneMgr.used.head; scene; scene = scene->next)
         if (scene->type == kSceneScreen) Scene__Render(scene, 0);
-    lbl_803D6A08.current = 0;
+    gSceneMgr.current = 0;
 }
 
 // Draws the instances of all buckets once more, with a projected texture: only those in the frustum (0: all) and not `skip`.
@@ -269,15 +269,15 @@ void SceneMgr__RenderAllBucketsCulled(Scene* scene, Frustum* frustum, Instance* 
 
 // The scene of a handle, 0 if it does not exist any more.
 Scene* SceneMgr__GetScene(U32 handle) {
-    Scene* scene = &lbl_803D6A08.records[handle >> 16];
+    Scene* scene = &gSceneMgr.records[handle >> 16];
     if (scene->handle != handle) return 0;
     return scene;
 }
 
 // First scene of a SceneType.
 Scene* SceneMgr__FindSceneByType(int type) {
-    if (type == kSceneAny) return lbl_803D6A08.used.head;
-    Scene* scene = lbl_803D6A08.used.head;
+    if (type == kSceneAny) return gSceneMgr.used.head;
+    Scene* scene = gSceneMgr.used.head;
     while (scene && scene->type != type) scene = scene->next;
     return scene;
 }
@@ -292,8 +292,8 @@ Scene* SceneMgr__FindSceneInListByType(Scene* scene, int type) {
 
 // View of the scene that is being drawn.
 View* SceneMgr__GetCurrentView() {
-    if (!lbl_803D6A08.current) return 0;
-    return &lbl_803D6A08.current->view;
+    if (!gSceneMgr.current) return 0;
+    return &gSceneMgr.current->view;
 }
 
 // Sets the tree and the partitions of a scene, of all scenes for handle 0.
@@ -321,13 +321,13 @@ int SceneMgr__SetSceneTree(SceneNode* root, DatabaseTable* partitions, U32 handl
         return 1;
     }
     int result = 1;
-    for (Scene* scene = lbl_803D6A08.used.head; scene; scene = scene->next)
+    for (Scene* scene = gSceneMgr.used.head; scene; scene = scene->next)
         if (!SceneMgr__SetSceneTree(root, partitions, scene->handle)) result = 0;
     return result;
 }
 
 // Node of the instance in the tree of the scene or in one of its partitions.
-SceneNode* SceneMgr__IsInstanceInScene(Instance* instance, U32 handle) {
+SceneNode* SceneMgr__FindInstanceNode(Instance* instance, U32 handle) {
     Scene* scene = SceneMgr__GetScene(handle);
     if (!scene) return 0;
     if (!scene->root) return 0;
@@ -345,16 +345,16 @@ SceneNode* SceneMgr__IsInstanceInScene(Instance* instance, U32 handle) {
 // Adds an instance to a scene, or with handle 0 to all. With partitions it goes into the one called `name`; without a
 // name into the one that shares the most volume with its box, the smaller one of two equals.
 int SceneMgr__AttachInstance(Instance* instance, U32 handle, const char* name) {
-    if (!lbl_803D6A08.attaching) return 0;
+    if (!gSceneMgr.attaching) return 0;
     if (handle) {
         Scene* scene = SceneMgr__GetScene(handle);
         if (!scene) return 0;
         if (scene->locked) return 1;
         if (!scene->root) return 0;
-        if (SceneMgr__IsInstanceInScene(instance, handle)) return 1;
+        if (SceneMgr__FindInstanceNode(instance, handle)) return 1;
         int index = -1;
         SceneNode* parent = scene->root;
-        if (scene->partitions && lbl_803D6A08.usePartitions) {
+        if (scene->partitions && gSceneMgr.usePartitions) {
             SceneNode* best = 0;
             if (name) {
                 for (int i = 0; i < scene->partitionCount; i++) {
@@ -403,10 +403,10 @@ int SceneMgr__AttachInstance(Instance* instance, U32 handle, const char* name) {
         return 1;
     } else {
         Scene* scene;
-        for (scene = lbl_803D6A08.used.head; scene; scene = scene->next)
+        for (scene = gSceneMgr.used.head; scene; scene = scene->next)
             if (scene->root) scene->root->flags &= ~kSceneNode_Done;
         int result = 1;
-        for (scene = lbl_803D6A08.used.head; scene; scene = scene->next) {
+        for (scene = gSceneMgr.used.head; scene; scene = scene->next) {
             if (scene->root && !(scene->root->flags & kSceneNode_Done)) {
                 if (!SceneMgr__AttachInstance(instance, scene->handle, name)) result = 0;
                 scene->root->flags |= kSceneNode_Done;
@@ -418,14 +418,14 @@ int SceneMgr__AttachInstance(Instance* instance, U32 handle, const char* name) {
 
 // The same with the index of the partition, -1 for none.
 int SceneMgr__AttachInstanceToPartition(Instance* instance, int partition, U32 handle) {
-    if (!lbl_803D6A08.attaching) return 0;
+    if (!gSceneMgr.attaching) return 0;
     Scene* scene;
     if (handle) {
         Scene* scene = SceneMgr__GetScene(handle);
         if (!scene) return 0;
         if (!scene->locked) {
             if (!scene->root) return 0;
-            if (!SceneMgr__IsInstanceInScene(instance, handle)) {
+            if (!SceneMgr__FindInstanceNode(instance, handle)) {
                 SceneNode* parent = scene->root;
                 if (partition != -1) parent = GetPartition(scene, partition)->node;
                 SceneNode* node = SceneMgr__AllocSceneNode();
@@ -438,10 +438,10 @@ int SceneMgr__AttachInstanceToPartition(Instance* instance, int partition, U32 h
         }
         return 1;
     }
-    for (scene = lbl_803D6A08.used.head; scene; scene = scene->next)
+    for (scene = gSceneMgr.used.head; scene; scene = scene->next)
         if (scene->root) scene->root->flags &= ~kSceneNode_Done;
     int result = 1;
-    for (scene = lbl_803D6A08.used.head; scene; scene = scene->next) {
+    for (scene = gSceneMgr.used.head; scene; scene = scene->next) {
         if (scene->root && !(scene->root->flags & kSceneNode_Done)) {
             if (!SceneMgr__AttachInstanceToPartition(instance, partition, scene->handle)) result = 0;
             scene->root->flags |= kSceneNode_Done;
@@ -457,7 +457,7 @@ void SceneMgr__DetachInstance(Instance* instance, U32 handle) {
         if (!scene) return;
         if (scene->locked) return;
         if (!scene->root) return;
-        SceneNode* node = SceneMgr__IsInstanceInScene(instance, handle);
+        SceneNode* node = SceneMgr__FindInstanceNode(instance, handle);
         if (node) {
             SceneNode__Unlink(node);
             node->flags &= ~kSceneNode_Used;
@@ -465,9 +465,9 @@ void SceneMgr__DetachInstance(Instance* instance, U32 handle) {
         return;
     }
     Scene* scene;
-    for (scene = lbl_803D6A08.used.head; scene; scene = scene->next)
+    for (scene = gSceneMgr.used.head; scene; scene = scene->next)
         if (scene->root) scene->root->flags &= ~kSceneNode_Done;
-    for (scene = lbl_803D6A08.used.head; scene; scene = scene->next) {
+    for (scene = gSceneMgr.used.head; scene; scene = scene->next) {
         if (scene->root && !(scene->root->flags & kSceneNode_Done)) {
             SceneMgr__DetachInstance(instance, scene->handle);
             scene->root->flags |= kSceneNode_Done;
@@ -476,15 +476,15 @@ void SceneMgr__DetachInstance(Instance* instance, U32 handle) {
 }
 
 // Is the instance in the scene, or with handle 0 in any?
-int SceneMgr__FindSceneOfInstance(Instance* instance, U32 handle) {
+int SceneMgr__HasInstance(Instance* instance, U32 handle) {
     if (handle) {
         Scene* scene = SceneMgr__GetScene(handle);
         if (!scene) return 0;
         if (!scene->root) return 0;
-        return SceneMgr__IsInstanceInScene(instance, handle) != 0;
+        return SceneMgr__FindInstanceNode(instance, handle) != 0;
     }
-    for (Scene* scene = lbl_803D6A08.used.head; scene; scene = scene->next)
-        if (SceneMgr__FindSceneOfInstance(instance, scene->handle) == 1) return 1;
+    for (Scene* scene = gSceneMgr.used.head; scene; scene = scene->next)
+        if (SceneMgr__HasInstance(instance, scene->handle) == 1) return 1;
     return 0;
 }
 
@@ -494,15 +494,15 @@ void SceneMgr__ReattachInstance(Instance* instance, U32 handle) {
         Scene* scene = SceneMgr__GetScene(handle);
         if (!scene) return;
         if (!scene->partitions) return;
-        if (!SceneMgr__FindSceneOfInstance(instance, handle)) return;
+        if (!SceneMgr__HasInstance(instance, handle)) return;
         SceneMgr__DetachInstance(instance, handle);
         SceneMgr__AttachInstance(instance, handle, 0);
         return;
     }
     Scene* scene;
-    for (scene = lbl_803D6A08.used.head; scene; scene = scene->next)
+    for (scene = gSceneMgr.used.head; scene; scene = scene->next)
         if (scene->root) scene->root->flags &= ~kSceneNode_Done;
-    for (scene = lbl_803D6A08.used.head; scene; scene = scene->next) {
+    for (scene = gSceneMgr.used.head; scene; scene = scene->next) {
         if (scene->root && !(scene->root->flags & kSceneNode_Done)) {
             SceneMgr__ReattachInstance(instance, scene->handle);
             scene->root->flags |= kSceneNode_Done;
@@ -512,13 +512,13 @@ void SceneMgr__ReattachInstance(Instance* instance, U32 handle) {
 
 // Goes through the scenes for their frustums: this gives the first one, SceneMgr__NextFrustum the next, 0 at the end.
 Frustum* SceneMgr__FirstFrustum() {
-    SceneMgr* mgr = &lbl_803D6A08;
+    SceneMgr* mgr = &gSceneMgr;
     mgr->iterator = mgr->used.head;
     return SceneMgr__NextFrustum();
 }
 
 Frustum* SceneMgr__NextFrustum() {
-    SceneMgr* mgr = &lbl_803D6A08;
+    SceneMgr* mgr = &gSceneMgr;
     Scene* scene = mgr->iterator;
     Frustum* frustum;
     if (!scene) frustum = 0;
@@ -531,12 +531,12 @@ Frustum* SceneMgr__NextFrustum() {
 
 // Allocates the reserved slices, which are kept when the scenes are removed. The arguments are the slices of each bucket.
 void SceneMgr__ReserveBuckets(int presorted, int normal, int transparent, int presortedLate, int overOverlay) {
-    SceneMgr* mgr = &lbl_803D6A08;
+    SceneMgr* mgr = &gSceneMgr;
     if (mgr->slices && mgr->slices == mgr->reservedSlices) {
         mgr->slices = 0;
         memset(&mgr->sizes, 0, sizeof(mgr->sizes));
     }
-    SceneMgr* m = &lbl_803D6A08;
+    SceneMgr* m = &gSceneMgr;
     if (m->reservedSlices) MemFree(m->reservedSlices);
     m->reservedSlices = 0;
     m->reservedSizes.n[kBucket_Presorted] = presorted;
@@ -556,7 +556,7 @@ void SceneMgr__ReserveBuckets(int presorted, int normal, int transparent, int pr
 }
 
 // Lets new scenes take as many slices as are reserved.
-void SceneMgr__UseReservedBuckets(int on) { lbl_803D6A08.useReserved = on; }
+void SceneMgr__UseReservedBuckets(int on) { gSceneMgr.useReserved = on; }
 
 // Is the point outside of all partitions that are not loaded? The last partition is not looked at. Always 1 for a level
 // without partitions that have a file of their own.
@@ -580,11 +580,11 @@ struct SceneHead {
 
 // Takes a scene from the free list and gives it a new handle, never 0.
 Scene* SceneMgr__AllocScene() {
-    Scene* scene = (Scene*)SList__PopFront(&lbl_803D6A08.free);
+    Scene* scene = (Scene*)SList__PopFront(&gSceneMgr.free);
     Scene* result = 0;
     if (scene) {
         memset(scene, 0, sizeof(Scene));
-        SceneMgr* mgr = &lbl_803D6A08;
+        SceneMgr* mgr = &gSceneMgr;
         SceneHead* head = (SceneHead*)scene;
         head->index = scene - mgr->records;
         head->serial = mgr->serial++;
@@ -595,22 +595,22 @@ Scene* SceneMgr__AllocScene() {
 }
 
 SceneNode* SceneMgr__AllocSceneNode() {
-    for (int i = 0; i < lbl_803D6A08.nodeCount; i++) {
-        if (lbl_803D6A08.nodes[i].flags & kSceneNode_Used) continue;
-        SceneNode__Init(&lbl_803D6A08.nodes[i]);
-        lbl_803D6A08.nodes[i].flags |= kSceneNode_Used;
-        return &lbl_803D6A08.nodes[i];
+    for (int i = 0; i < gSceneMgr.nodeCount; i++) {
+        if (gSceneMgr.nodes[i].flags & kSceneNode_Used) continue;
+        SceneNode__Init(&gSceneMgr.nodes[i]);
+        gSceneMgr.nodes[i].flags |= kSceneNode_Used;
+        return &gSceneMgr.nodes[i];
     }
     return 0;
 }
 
 // Forgets which scenes were drawn, at the beginning of a frame.
-void RenderStats__BeginFrame() { lbl_803D6B0C.sceneCount = 0; }
+void RenderStats__BeginFrame() { gRenderStats.sceneCount = 0; }
 
 // Counts the frame and adds up the counters of its scenes.
 void RenderStats__EndFrame() {
-    RenderStats* stats = &lbl_803D6B0C;
-    lbl_803D6B0C.frame++;
+    RenderStats* stats = &gRenderStats;
+    gRenderStats.frame++;
     if (stats->sceneCount == 1) {
         stats->total = stats->scenes[0]->stats;
         return;
@@ -618,35 +618,35 @@ void RenderStats__EndFrame() {
     memset(&stats->total, 0, sizeof(SceneStats));
     if (stats->sceneCount > 1) {
         for (int i = 0; i < stats->sceneCount; i++) {
-            SceneStats* counters = &lbl_803D6B0C.scenes[i]->stats;
-            lbl_803D6B0C.total.drawn += counters->drawn;
-            lbl_803D6B0C.total.culled += counters->culled;
-            lbl_803D6B0C.total.unk_00C += counters->unk_00C;
-            lbl_803D6B0C.total.triangles += counters->triangles;
-            lbl_803D6B0C.total.clippedTriangles += counters->clippedTriangles;
-            lbl_803D6B0C.total.unclippedTriangles += counters->unclippedTriangles;
-            lbl_803D6B0C.total.unk_008 += counters->unk_008;
-            lbl_803D6B0C.total.vertices += counters->vertices;
-            lbl_803D6B0C.total.polygons += counters->polygons;
-            lbl_803D6B0C.total.culledSpheres += counters->culledSpheres;
-            lbl_803D6B0C.total.culledBoxes += counters->culledBoxes;
-            lbl_803D6B0C.total.shadowTriangles += counters->shadowTriangles;
-            lbl_803D6B0C.total.frustumTriangles += counters->frustumTriangles;
-            lbl_803D6B0C.total.bonesComputed += counters->bonesComputed;
-            lbl_803D6B0C.total.bonesUpdated += counters->bonesUpdated;
-            lbl_803D6B0C.total.bonesRendered += counters->bonesRendered;
+            SceneStats* counters = &gRenderStats.scenes[i]->stats;
+            gRenderStats.total.drawn += counters->drawn;
+            gRenderStats.total.culled += counters->culled;
+            gRenderStats.total.unk_00C += counters->unk_00C;
+            gRenderStats.total.triangles += counters->triangles;
+            gRenderStats.total.clippedTriangles += counters->clippedTriangles;
+            gRenderStats.total.unclippedTriangles += counters->unclippedTriangles;
+            gRenderStats.total.unk_008 += counters->unk_008;
+            gRenderStats.total.vertices += counters->vertices;
+            gRenderStats.total.polygons += counters->polygons;
+            gRenderStats.total.culledSpheres += counters->culledSpheres;
+            gRenderStats.total.culledBoxes += counters->culledBoxes;
+            gRenderStats.total.shadowTriangles += counters->shadowTriangles;
+            gRenderStats.total.frustumTriangles += counters->frustumTriangles;
+            gRenderStats.total.bonesComputed += counters->bonesComputed;
+            gRenderStats.total.bonesUpdated += counters->bonesUpdated;
+            gRenderStats.total.bonesRendered += counters->bonesRendered;
         }
     }
 }
 
 // Notes that a scene is drawn in this frame and clears its counters.
 void RenderStats__AddScene(Scene* scene) {
-    RenderStats* stats = &lbl_803D6B0C;
+    RenderStats* stats = &gRenderStats;
     stats->scenes[stats->sceneCount++] = scene;
     memset(&scene->stats, 0, sizeof(SceneStats));
 }
 
 // Chooses the partitions that Scene__UpdatePartitionVolumes shows (PartitionMode).
-void SceneMgr__SetPartitionMode(int mode) { lbl_803D6A08.partitionMode = mode; }
+void SceneMgr__SetPartitionMode(int mode) { gSceneMgr.partitionMode = mode; }
 
 }

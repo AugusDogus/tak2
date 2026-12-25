@@ -228,7 +228,7 @@ static inline float FloatFromBits(int bits) { return *(F32*)&bits; }
 // The initialisation of the globals of this file, as the compiler writes it for
 //     float kFloatMax = FloatFromBits(0x7f800000);
 //     float kFloatMin = FloatFromBits(0xff800000);
-extern "C" void fn_80210188(int initialize, int priority)
+extern "C" void Quat__InitFloatConstants(int initialize, int priority)
 {
     if (priority == kDefaultInitPriority && initialize) {
         kFloatMax = FloatFromBits(0x7f800000);
@@ -237,4 +237,4 @@ extern "C" void fn_80210188(int initialize, int priority)
 }
 
 // Runs before main.
-extern "C" void fn_802101BC() { fn_80210188(1, kDefaultInitPriority); }
+extern "C" void Quat__ConstructStatics() { Quat__InitFloatConstants(1, kDefaultInitPriority); }

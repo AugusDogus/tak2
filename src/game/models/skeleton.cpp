@@ -74,7 +74,7 @@ int Bone__SampleTrack(AnimationTrack* track, Bone* bone, Mtx44* out, int time, i
 void Bone__ResetHierarchyAndUpdate(Bone* bone) {
     if (bone) {
         Bone__ResetHierarchy(bone);
-        Bone__UpdateTransform(bone->skeleton);
+        Skeleton__UpdateTransforms(bone->skeleton);
     }
 }
 
@@ -97,7 +97,7 @@ void Bone__MarkTransformDirty(Bone* bone) {
         MarkDirty(bone);
         bone->skeleton->dirty = 1;
     }
-    lbl_803D6B0C.total.bonesComputed++;
+    gRenderStats.total.bonesComputed++;
 }
 
 // Marks a bone, its siblings and all below them.
@@ -185,7 +185,7 @@ Bone* Skeleton__GetBoneById(Skeleton* skeleton, int id) {
 }
 
 // Computes the world transforms of all bones that are out of date.
-void Bone__UpdateTransform(Skeleton* skeleton) {
+void Skeleton__UpdateTransforms(Skeleton* skeleton) {
     Bone* root = skeleton->bones;
     if (root->flags & kBoneDirty) {
         root->world = root->local;
@@ -203,7 +203,7 @@ void Bone__UpdateHierarchy(Bone* bone) {
         bone->world.Mul(bone->local, bone->parent->world);
         if (bone->b.scale != kBoneFullScale) Bone__ApplyScale(bone);
         bone->flags &= ~kBoneDirty;
-        lbl_803D6B0C.total.bonesUpdated++;
+        gRenderStats.total.bonesUpdated++;
     }
     if (bone->child) Bone__UpdateHierarchy(bone->child);
     if (bone->next) Bone__UpdateHierarchy(bone->next);
@@ -263,7 +263,7 @@ Mtx44* Bone__GetWorldMatrix(Bone* bone) {
         }
         if (bone->b.scale != kBoneFullScale) Bone__ApplyScale(bone);
         bone->flags &= ~kBoneDirty;
-        lbl_803D6B0C.total.bonesUpdated++;
+        gRenderStats.total.bonesUpdated++;
     }
     return &bone->world;
 }
@@ -327,7 +327,7 @@ void Skeleton__GetBoneWorldMatrix(Skeleton* skeleton, int id, Mtx44* out) {
 }
 
 // The whole world transform of the parent, or of the bone itself if it is the root.
-void Skeleton__GetBoneWorldRotation(Skeleton* skeleton, int id, Mtx44* out) {
+void Skeleton__GetParentWorldMatrix(Skeleton* skeleton, int id, Mtx44* out) {
     Bone* bone = Skeleton__GetBoneById(skeleton, id);
     if (bone) {
         Bone* parent = bone->parent;
@@ -343,7 +343,7 @@ void Skeleton__GetBoneModelMatrix(Skeleton* skeleton, int id, Mtx44* out) {
 }
 
 // The end of a bone in model space.
-void Skeleton__GetBoneModelOffsetPosition(Skeleton* skeleton, int id, Vec3f* out) {
+void Skeleton__GetBoneModelEnd(Skeleton* skeleton, int id, Vec3f* out) {
     Bone* bone = Skeleton__GetBoneById(skeleton, id);
     if (bone) {
         Mtx44* world = Bone__GetWorldMatrix(bone);
@@ -352,7 +352,7 @@ void Skeleton__GetBoneModelOffsetPosition(Skeleton* skeleton, int id, Vec3f* out
 }
 
 // The start of a bone in model space.
-void Skeleton__GetBoneModelPosition(Skeleton* skeleton, int id, Vec3f* out) {
+void Skeleton__GetBoneModelStart(Skeleton* skeleton, int id, Vec3f* out) {
     Bone* bone = Skeleton__GetBoneById(skeleton, id);
     if (bone) {
         Mtx44* world = Bone__GetWorldMatrix(bone);

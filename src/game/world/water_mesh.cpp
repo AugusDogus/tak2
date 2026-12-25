@@ -13,8 +13,8 @@ inline RenderBounds::~RenderBounds() {}
 enum { kMaterialSize = 6 + 6 * sizeof(MaterialStage) };
 
 extern "C" {
-extern S32 lbl_803D6A94[];          // number of the current frame
-extern char lbl_803E3BFC[];         // state of the noise generator
+extern S32 gDrawnFrame[];          // number of the current frame
+extern char gPerlinNoise[];         // state of the noise generator
 }
 
 static inline WaterCell* GetCell(WaterMesh* self, int x, int y) { return WaterMesh__GetCell(self, x, y); }
@@ -35,7 +35,7 @@ int WaterPathMesh__BindPath(CWaterMgr* self, WaterPathMesh* mesh, WaterSurfaceDe
 // Line query of the two functions below: CQueryLine, RayShape and CCollisionMgr::Find with the vtable pointers as plain
 // members. The classes of game/query.h give other code in these loops.
 extern "C" {
-extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
+extern char CStageEntity__vtable[], CQuery__vtable[], CQueryLine__vtable[], SingleShapeInterface__vtable[], PooledListChunk__vtable[];
 }
 struct LineRay : CollisionShape {
     Vec3f start, dir;
@@ -91,7 +91,7 @@ struct LineQueryEntity {
 struct LineQueryShape {
     char* vtable;
     LineRay* shape;
-    LineQueryShape() { vtable = lbl_80344E68; shape = 0; }
+    LineQueryShape() { vtable = SingleShapeInterface__vtable; shape = 0; }
     void SetShape(LineRay* s) { shape = s; }
 };
 struct LineQueryMark {
@@ -113,7 +113,7 @@ struct LineQueryBase : LineQueryHead {
 
     LineQueryBase(const TypeId& id) : LineQueryHead(id)
     {
-        category |= kLayer20000000;
+        category |= kLayerQueries;
         ignored = 0;
         ownsIgnored = 0;
         selectShape = 1;
@@ -139,12 +139,12 @@ struct LineQueryBase : LineQueryHead {
     }
 };
 struct LineQueryTyped : LineQueryBase {
-    LineQueryTyped(const TypeId& id) : LineQueryBase(id) { vtable = lbl_80384B70; }
+    LineQueryTyped(const TypeId& id) : LineQueryBase(id) { vtable = CQueryLine__vtable; }
 };
 struct LineQuery : LineQueryTyped {
     LineRay ray;
 
-    LineQuery(const TypeId& id = kClass_64000000[0]) : LineQueryTyped(id)
+    LineQuery(const TypeId& id = kClass_QueryLine[0]) : LineQueryTyped(id)
     {
         selectShape = 0;
         ownShape = 1;
@@ -152,7 +152,7 @@ struct LineQuery : LineQueryTyped {
         single.SetShape(&ray);
         ApplyIgnored();
     }
-    ~LineQuery();       // CastQuery__dtor_a
+    ~LineQuery();       // CQueryLine__dtor
 };
 SIZE_CHECK(LineQuery, 0x90);
 struct LineQueryResult {
@@ -163,7 +163,7 @@ struct LineQueryResult {
 
     void* operator new(unsigned n) { return ::operator new(n); }
     void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
-    LineQueryResult(MarkPool* p) { pool = p; vtable = lbl_80344E50; items = 0; }
+    LineQueryResult(MarkPool* p) { pool = p; vtable = PooledListChunk__vtable; items = 0; }
     int IsEmpty() const { return items == 0; }
 };
 SIZE_CHECK(LineQueryResult, 0x18);
@@ -213,7 +213,7 @@ void Water__BakeShadows(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def)
         for (int x = 0; x < mesh->xPoints; x++) {
             gCollision->pool.Rewind();
             LineQuery query;
-            query.includeMask = kLayerC0000000;
+            query.includeMask = kLayerWorld;
             LineRay& ray = query.ray;
             ray.SetMode(kRayAny);
             Vec3f pos = WaterMesh__GetCellWorldPos(mesh, x, y);
@@ -221,7 +221,7 @@ void Water__BakeShadows(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def)
             if (Find(gCollision, &query)) {
                 change.mask = kCellChange_Color;
                 change.color = MixColors(def->shadowColor, def->defaultVertexColor, 0.0f);
-                WaterMesh__TryGetCell(mesh, x, y, &change);
+                WaterMesh__ChangeCell(mesh, x, y, &change);
             }
             ray.SetMode(kRayNearest);
             query.ray.dir = toLight;
@@ -234,7 +234,7 @@ void Water__BakeShadows(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def)
                     change.shadow = 1;
                     change.mask = kCellChange_Color | kCellChange_Shadow;
                 }
-                WaterMesh__TryGetCell(mesh, x, y, &change);
+                WaterMesh__ChangeCell(mesh, x, y, &change);
             }
         }
     }
@@ -254,12 +254,12 @@ void Water__AutoFindSurfaces(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef*)
         for (int x = 0; x < mesh->xPoints; x++) {
             gCollision->pool.Rewind();
             LineQuery query;
-            query.includeMask = kLayerC0000000;
+            query.includeMask = kLayerWorld;
             LineRay& ray = query.ray;
             ray.SetMode(kRayAny);
             Vec3f pos = WaterMesh__GetCellWorldPos(mesh, x, y);
             ray.Set(pos, up);
-            if (Find(gCollision, &query)) WaterMesh__TryGetCell(mesh, x, y, &change);
+            if (Find(gCollision, &query)) WaterMesh__ChangeCell(mesh, x, y, &change);
         }
     }
     VertexBufferRef__Flush(&mesh->vertices);
@@ -338,7 +338,7 @@ int WaterMesh__SetupMaterial(WaterMesh* self, Color* color, const char* textureF
             self->layers[i].uWrap = params[i].uWrap;
             self->layers[i].vWrap = params[i].vWrap;
             self->layers[i].mapType = params[i].mapType;
-            self->layers[i].coordMode = WaterMesh__ClampTextureCount(self, self->layers[i].mapType);
+            self->layers[i].coordMode = WaterMesh__GetCoordMode(self, self->layers[i].mapType);
             if (self->layers[i].coordMode == 1) {
                 self->needView = 1;
                 self->needNormals = 1;
@@ -476,7 +476,7 @@ void WaterMesh__EnablePhysics(WaterMesh* self, float waveSpeed, float viscosity)
 }
 
 // Changes one cell; 0 if it is outside of the grid.
-int WaterMesh__TryGetCell(WaterMesh* self, int x, int y, WaterCellChange* change)
+int WaterMesh__ChangeCell(WaterMesh* self, int x, int y, WaterCellChange* change)
 {
     if (x < 0 || x >= self->xPoints || y < 0 || y >= self->yPoints) return 0;
     WaterCell* cell = GetCell(self, x, y);
@@ -627,7 +627,7 @@ static inline float Evaluate(WaterSignal& s, float time, float phase)
     case kWaterSignal_Sin: return s.amp * sinf(time * s.freq + phase);
     case kWaterSignal_Cos: return s.amp * cosf(time * s.freq + phase);
     case kWaterSignal_Noise:
-        return s.amp * PerlinNoise__TileableNoise1((const PerlinNoise*)lbl_803E3BFC, fmodf(time * s.freq + phase, s.freq), s.freq);
+        return s.amp * PerlinNoise__TileableNoise1((const PerlinNoise*)gPerlinNoise, fmodf(time * s.freq + phase, s.freq), s.freq);
     case kWaterSignal_FastNoise: return s.amp * NearestNoise(s.noise, time + phase);
     case kWaterSignal_FastSmoothNoise: return s.amp * SmoothNoise(s.noise, time + phase);
     }
@@ -664,7 +664,7 @@ void WaterMesh__Update(WaterMesh* self, float dt, Mtx44* view)
 {
     if (!self->cells) return;
     if (self->flags & kWaterMesh_NoUpdate) return;
-    if (self->instance->info->drawnFrame != lbl_803D6A94[0]) return;
+    if (self->instance->info->drawnFrame != gDrawnFrame[0]) return;
     self->dt = dt;
     self->time += dt;
     Mtx44 mtx;
@@ -845,7 +845,7 @@ int WaterMesh::CastSegment(const Segment* seg, void* result, Vec3f* flow)
     VertexBufferRef__BeginWrite(&vertices);
     for (int y = y0; y <= y1; y++)
         for (int x = x0; x <= x1; x++)
-            if (WaterMesh__IsPointInCell(this, &cut, x, y, hit)) hit->mesh = this;
+            if (WaterMesh__CastSegmentCell(this, &cut, x, y, hit)) hit->mesh = this;
     VertexBufferRef__Flush(&vertices);
     if (!hit->mesh) return 0;
     hit->pos = instance->mtx.Transform(hit->pos);
@@ -856,7 +856,7 @@ int WaterMesh::CastSegment(const Segment* seg, void* result, Vec3f* flow)
 
 extern "C" {
 // Segment in the space of the mesh against the two triangles between a cell and its neighbours.
-int WaterMesh__IsPointInCell(WaterMesh* self, const Segment* seg, int x, int y, WaterHit* hit)
+int WaterMesh__CastSegmentCell(WaterMesh* self, const Segment* seg, int x, int y, WaterHit* hit)
 {
     Vec3f* corners[4];
     int width = self->xPoints;

@@ -132,14 +132,14 @@ extern "C" void SetMenuScreenSize(float width, float height)
 extern "C" float GetScreenWidthF()
 {
     float w = gScreenWidthOverride;
-    if (w == 0.0f) return (float)gScreenWidth.width;
+    if (w == 0.0f) return (float)gDisplay.width;
     return w;
 }
 
 extern "C" float GetScreenHeightF()
 {
     float h = gScreenHeightOverride;
-    if (h == 0.0f) return (float)gScreenWidth.height;
+    if (h == 0.0f) return (float)gDisplay.height;
     return h;
 }
 
@@ -148,23 +148,23 @@ extern "C" float GetScreenHeightF()
 // Draws the queued items and empties the queue.
 extern "C" void MenuItem__DrawQueued()
 {
-    MenuItem* item = lbl_80406380;
+    MenuItem* item = gDrawQueueFirst;
     for (int i = kQueueHistory - 1; i > 0; i--) lbl_803A96D8[i] = lbl_803A96D8[i - 1];
     for (; item; item = item->nextQueued) {
         item->queued = 0;
         item->DrawSelf();
     }
     lbl_803A96D8[0] = 0;
-    lbl_80406380 = 0;
-    lbl_80406384 = 0;
+    gDrawQueueFirst = 0;
+    gDrawQueueLast = 0;
 }
 
 // Empties the queue without drawing.
 extern "C" void MenuItem__ClearDrawQueue()
 {
-    for (MenuItem* item = lbl_80406380; item; item = item->nextQueued) item->queued = 0;
-    lbl_80406380 = 0;
-    lbl_80406384 = 0;
+    for (MenuItem* item = gDrawQueueFirst; item; item = item->nextQueued) item->queued = 0;
+    gDrawQueueFirst = 0;
+    gDrawQueueLast = 0;
 }
 
 // ---- Setup ----
@@ -172,7 +172,7 @@ extern "C" void MenuItem__ClearDrawQueue()
 void MenuItem::Init(void* textures, U32 image, int a, int b, int c)
 {
     SetTexture(textures, image, a, b, c);
-    MenuItem_v94();
+    OnInit();
 }
 
 // Copies the properties only: no children, animators or screen quads.
@@ -246,7 +246,7 @@ void MenuItem::DrawSelf()
     if ((!props.visible || props.color.a == 0.0f) && !firstChild) {
         ReleaseSprites();
     } else {
-        MenuItem_v98();
+        OnDrawSelf();
         UpdateMatrix();
         UpdateSprites();
     }
@@ -256,9 +256,9 @@ void MenuItem::DrawSelf()
 void MenuItem::QueueDraw()
 {
     if (queued) return;
-    if (!lbl_80406380) lbl_80406380 = this;
-    if (lbl_80406384) lbl_80406384->nextQueued = this;
-    lbl_80406384 = this;
+    if (!gDrawQueueFirst) gDrawQueueFirst = this;
+    if (gDrawQueueLast) gDrawQueueLast->nextQueued = this;
+    gDrawQueueLast = this;
     nextQueued = 0;
     queued = 1;
 }
@@ -267,13 +267,13 @@ void MenuItem::QueueDraw()
 void MenuItem::UnqueueDraw()
 {
     if (!queued) return;
-    MenuItem* first = lbl_80406380;
+    MenuItem* first = gDrawQueueFirst;
     if (first == this) {
-        if (lbl_80406384 == this) {
-            lbl_80406384 = 0;
-            lbl_80406380 = 0;
+        if (gDrawQueueLast == this) {
+            gDrawQueueLast = 0;
+            gDrawQueueFirst = 0;
         } else {
-            lbl_80406380 = nextQueued;
+            gDrawQueueFirst = nextQueued;
         }
         return;
     }
@@ -283,7 +283,7 @@ void MenuItem::UnqueueDraw()
         before = before->nextQueued;
         if (!before) return;
     }
-    if (lbl_80406384 == this) lbl_80406384 = before;
+    if (gDrawQueueLast == this) gDrawQueueLast = before;
     before->nextQueued = nextQueued;
 }
 

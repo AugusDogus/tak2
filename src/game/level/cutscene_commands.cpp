@@ -100,7 +100,7 @@ void CutsceneCommand__Release(CutsceneCommand* self)
         self->waves[1] = 0;
         break;
     case kCommand_MotionBlur:
-        DisplayShake__Reset(&lbl_803E0370);
+        MotionBlur__Reset(&gDisplayShake);
         break;
     case kCommand_Fade: {
         // A bug: the mode is not one of the flags of a fade, so it is lost.
@@ -112,7 +112,7 @@ void CutsceneCommand__Release(CutsceneCommand* self)
         if (!actor) break;
         if (IsType(actor, kClass_Avatar)) {
             CAvatar* avatar = (CAvatar*)actor;
-            ((AvatarMode_36B3A0*)(AvatarMode*)avatar->modes[AVATAR_MODE_1])->active = 0;
+            ((AvatarIdleMode*)(AvatarMode*)avatar->modes[AVATAR_MODE_1])->active = 0;
             if (self->flags & kCommandFlag_ShowThwark) CActor__ShowBone(avatar, avatar->thwarkBone, 0);
             if (self->flags & kCommandFlag_ShowBolas) CActor__ShowBone(avatar, avatar->bolasBone, 0);
             if (self->flags & kCommandFlag_ShowDreamshaker) CActor__ShowBone(avatar, avatar->dreamshakerBone, 0);
@@ -144,7 +144,7 @@ void CutsceneCommand__Release(CutsceneCommand* self)
                 CSimple__SetAngles((CSimple*)self->actor, &v);
             }
         }
-        self->actor->Actor_v11(0);
+        self->actor->Hide(0);
         Instance__SelectAnimationSlot(self->actor->ts, 0);
         Instance__ClearAnimationSlot((ts_Actor*)self->actor->ts, 1);
         CActor__StopAnimationById(self->actor, -1, 0);
@@ -190,11 +190,11 @@ int CutsceneCommand__Read(CutsceneCommand* self, const char* script, const char*
     self->scale.Set(1.0f, 1.0f, 1.0f);
     if (!ReadToken(self, kToken_Type)) return 0;
     int i;
-    for (i = 0; i < lbl_80404E6C; i++)
-        if (!strcasecmp(lbl_80373EF4[i].name, self->stringValue)) break;
-    if (i == lbl_80404E6C) return 0;
-    const char* name = lbl_80373EF4[i].name;
-    int type = lbl_80373EF4[i].type;
+    for (i = 0; i < kNumCutsceneKeywords; i++)
+        if (!strcasecmp(kCutsceneKeywords[i].name, self->stringValue)) break;
+    if (i == kNumCutsceneKeywords) return 0;
+    const char* name = kCutsceneKeywords[i].name;
+    int type = kCutsceneKeywords[i].type;
     self->typeName = name;
     self->type = type;
     if (type == kCommand_File) return 1;
@@ -233,7 +233,7 @@ int CutsceneCommand__ReadActor(CutsceneCommand* self)
     if (!ReadToken(self, kToken_Name)) return 0;
     self->actor = CutsceneCommand__AcquireActor(self);
     if (!self->actor) return 0;
-    if (lbl_80404E74) AnimationTable__BindAnimation(lbl_80404E74, self->actor->ts, 1);
+    if (gCutsceneFile) AnimationTable__BindAnimation(gCutsceneFile, self->actor->ts, 1);
     if (!CutsceneCommand__ReadRotationType(self)) return 0;
     Vec3f angles;
     self->pos = self->actor->pos;
@@ -285,7 +285,7 @@ int CutsceneCommand__ReadInstance(CutsceneCommand* self)
 {
     if (!ReadToken(self, kToken_Name)) return 0;
     self->instance = 0;
-    if (!strcasecmp(self->stringValue, "tak")) self->instance = &lbl_803C5544;
+    if (!strcasecmp(self->stringValue, "tak")) self->instance = &gLoadingTak;
     if (!self->instance) return 0;
     if (!CutsceneCommand__ReadRotationType(self)) return 0;
     Vec3f v = self->instance->mtx.Pos();
@@ -308,9 +308,9 @@ int CutsceneCommand__ReadCamera(CutsceneCommand* self)
     SetZ(angles, 0.0f);
     CutsceneCommand__SetRotation(self, &angles);
     self->actor = 0;
-    self->generalCamera = (GeneralCamera*)CameraList__Find(&gCameraMgr[self->player->view].GetStack(), kGeneralCam);
-    self->pathCamera = (PathCamera*)CameraList__Find(&gCameraMgr[self->player->view].GetStack(), kPathCam);
-    self->followCamera = (FollowCamera*)CameraList__Find(&gCameraMgr[self->player->view].GetStack(), kFollowCam);
+    self->generalCamera = (GeneralCamera*)CameraStack__Find(&gCameraMgr[self->player->view].GetStack(), kGeneralCam);
+    self->pathCamera = (PathCamera*)CameraStack__Find(&gCameraMgr[self->player->view].GetStack(), kPathCam);
+    self->followCamera = (FollowCamera*)CameraStack__Find(&gCameraMgr[self->player->view].GetStack(), kFollowCam);
     self->startPos = self->pos;
     self->startRot = self->rot;
     self->startAngles = angles;
@@ -380,7 +380,7 @@ extern "C" void CutsceneCommand__JoinCurveToGameCamera(CutsceneCommand* self, Cu
             rot.y = Yaw(dir);
             SetZW(rot, 0.0f, 0.0f);
             if (self->flags & kCommandFlag_RotateQuat)
-                Quat__FromEulerDegrees(&rot, rot.x * lbl_80406F8C, rot.y * lbl_80406F8C, rot.z * lbl_80406F8C);
+                Quat__FromEulerDegrees(&rot, rot.x * kRadToDeg, rot.y * kRadToDeg, rot.z * kRadToDeg);
             break;
         }
         }
@@ -399,8 +399,8 @@ extern "C" void CutsceneCommand__JoinCurveToGameCamera(CutsceneCommand* self, Cu
         }
         if (!(self->flags & kCommandFlag_RotateQuat)) {
             // The short way round.
-            float step = value < points[other].Value() ? lbl_80406F6C : -lbl_80406F6C;
-            while (Abs(value - points[other].Value()) > lbl_80406F68) value += step;
+            float step = value < points[other].Value() ? kTwoPI : -kTwoPI;
+            while (Abs(value - points[other].Value()) > kPI) value += step;
         }
         points[changed].SetValue(value);
         break;
@@ -471,7 +471,7 @@ int CutsceneCommand__ReadDistortion(CutsceneCommand* self)
 int CutsceneCommand__ReadMotionBlur(CutsceneCommand* self)
 {
     self->scale.x = 0.0f;
-    DisplayShake__AddDriven(&lbl_803E0370, 1, &self->scale.x);
+    MotionBlur__AddDriven(&gDisplayShake, 1, &self->scale.x);
     return CutsceneCommand__ReadNextTime(self);
 }
 

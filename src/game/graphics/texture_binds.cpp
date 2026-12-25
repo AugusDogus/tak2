@@ -6,7 +6,7 @@
 #include "game/gx.h"
 #include "game/texture.h"
 
-// Bits of lbl_804060C0
+// Bits of gTexBindLocks
 enum {
     kTexLock_Bind = 1,
     kTexLock_Wrap = 2,
@@ -20,8 +20,8 @@ enum {
 };
 
 extern "C" {
-extern U16 lbl_804060BC;                // texture that the frame buffer is copied to
-extern char lbl_803DA513[];             // 31 bytes after the start of the buffer of the white texture
+extern U16 gRenderTargetTexture;                // texture that the frame buffer is copied to
+extern char gWhiteTexturePixelsEnd[];             // 31 bytes after the start of the buffer of the white texture
 
 int GXGetTexBufferSize(unsigned short width, unsigned short height, int format, int mipmap, int maxLod);
 }
@@ -36,7 +36,7 @@ static inline TexBind* FindTexBind(TexBindTable* table, int id)
 // The texture with this id, or the one that replaces it.
 static inline TexBind* GetTexBind(int id)
 {
-    TexBindTable* table = gGfxState244;
+    TexBindTable* table = gTexBinds;
     if (TextureMgr__IsReplaceOn()) {
         TextureMgr__GetReplaceTo();
         if (id == TextureMgr__GetReplaceFrom()) id = TextureMgr__GetReplaceTo();
@@ -47,7 +47,7 @@ static inline TexBind* GetTexBind(int id)
 // The next id in use after `id`, 0 if there is none.
 static inline unsigned short NextUsed(unsigned short id)
 {
-    TexBindTable* table = gGfxState244;
+    TexBindTable* table = gTexBinds;
     unsigned end = kBlockCount * kBlockSize;
     do {
         id = id + 1;
@@ -76,10 +76,10 @@ void TexBind__InitTable()
         block->binds = 0;
         block++;
     }
-    gGfxState244 = table;
+    gTexBinds = table;
     MemDebugStub(table);
-    for (int unit = 7; unit >= 0; unit--) lbl_803DAFA0[unit] = 0;
-    lbl_804060C0 = 0;
+    for (int unit = 7; unit >= 0; unit--) gBoundTextures[unit] = 0;
+    gTexBindLocks = 0;
 }
 
 // Releases all textures. `force` includes the persistent ones and deletes the table.
@@ -91,7 +91,7 @@ void TexBind__ReleaseAll(int force)
         id = NextUsed(id);
     }
     if (force) {
-        TexBindTable* table = gGfxState244;
+        TexBindTable* table = gTexBinds;
         if (table) {
             TexBindBlock* block = table->blocks + kBlockCount;
             while (table->blocks != block) {
@@ -100,7 +100,7 @@ void TexBind__ReleaseAll(int force)
             }
             delete table;
         }
-        gGfxState244 = 0;
+        gTexBinds = 0;
     }
 }
 
@@ -111,7 +111,7 @@ void fn_802BEF48() {}
 // Takes a free texture id, kNoTexture if there is none. The binds of a block are allocated with its first id.
 unsigned short TexBind__Alloc()
 {
-    TexBindTable* table = gGfxState244;
+    TexBindTable* table = gTexBinds;
     TexBindBlock* block = table->blocks;
     if (!block->unused) {
         int n = kBlockCount;
@@ -147,15 +147,15 @@ done:
 // unless `force` is set.
 void TexBind__Release(int id, int force)
 {
-    TexBind* bind = FindTexBind(gGfxState244, id);
+    TexBind* bind = FindTexBind(gTexBinds, id);
     TexBind__FreeLists(bind);
     if (force == 0 && (bind->flags & kTexBind_Persistent)) return;
     if (bind->flags & kTexBind_Used) {
-        if (bind->state & kTexBind_OwnsImage) lbl_8040586C->Free(bind->image);
+        if (bind->state & kTexBind_OwnsImage) gFrameMemory->Free(bind->image);
         if (bind->flags & kTexBind_Palette) {
-            if (bind->state & kTexBind_OwnsPalette) lbl_8040586C->Free(bind->tlut);
+            if (bind->state & kTexBind_OwnsPalette) gFrameMemory->Free(bind->tlut);
         }
-        TexBindBlock* block = TexBind__FindBlock(gGfxState244, id);
+        TexBindBlock* block = TexBind__FindBlock(gTexBinds, id);
         memset(block->Get(id), 0, sizeof(TexBind));
         block->unused++;
         if (block->unused == kBlockSize) {
@@ -164,7 +164,7 @@ void TexBind__Release(int id, int force)
         }
     }
     for (int unit = 0; unit < 8; unit++) {
-        if (lbl_803DAFA0[unit] == bind) lbl_803DAFA0[unit] = 0;
+        if (gBoundTextures[unit] == bind) gBoundTextures[unit] = 0;
     }
 }
 
@@ -356,7 +356,7 @@ void* TexBind__GetImageData(int id)
 void TexBind__SetWrap(unsigned short id, int wrapS, int wrapT, int force)
 {
     TexBind* bind = GetTexBind(id);
-    if (lbl_804060C0 & kTexLock_Wrap) return;
+    if (gTexBindLocks & kTexLock_Wrap) return;
     if (!force && wrapS == bind->wrapS && wrapT == bind->wrapT) return;
     bind->wrapS = wrapS;
     bind->wrapT = wrapT;
@@ -372,7 +372,7 @@ void TexBind__SetWrap(unsigned short id, int wrapS, int wrapT, int force)
 void TexBind__SetFilter(unsigned short id, int filter, int force)
 {
     TexBind* bind = GetTexBind(id);
-    int locked = lbl_804060C0 & kTexLock_Filter;
+    int locked = gTexBindLocks & kTexLock_Filter;
     if (locked) return;
     if (!force && filter == bind->filter) return;
     bind->filter = filter;
@@ -449,12 +449,12 @@ void TexBind__SetFilter(unsigned short id, int filter, int force)
 // Locks what the bits name (kTexLock_Bind and so on): it cannot be changed until it is unlocked.
 void TexBind__Lock(int locks)
 {
-    lbl_804060C0 |= locks;
+    gTexBindLocks |= locks;
 }
 
 void TexBind__Unlock(int locks)
 {
-    lbl_804060C0 &= ~locks;
+    gTexBindLocks &= ~locks;
 }
 
 // Loads a texture into a texture unit, with texture coordinate `coord`. A texture with a second image takes the next unit
@@ -462,12 +462,12 @@ void TexBind__Unlock(int locks)
 int TexBind__Bind(unsigned short id, int unit, int coord)
 {
     TexBind* bind = GetTexBind(id);
-    if (lbl_804060C0 & kTexLock_Bind) {
+    if (gTexBindLocks & kTexLock_Bind) {
         unit++;
         if (bind->state & kTexBind_SecondImage) unit++;
         return unit;
     }
-    if (lbl_803DAFA0[unit] == bind && !(bind->state & kTexBind_Dirty) && bind->coords[unit] == coord) {
+    if (gBoundTextures[unit] == bind && !(bind->state & kTexBind_Dirty) && bind->coords[unit] == coord) {
         return bind->state & kTexBind_SecondImage ? unit + 2 : unit + 1;
     }
     if ((bind->state & kTexBind_Dirty) || bind->coords[unit] != coord) {
@@ -475,7 +475,7 @@ int TexBind__Bind(unsigned short id, int unit, int coord)
         bind->state &= ~kTexBind_Dirty;
     }
     if (!bind->lists[unit]) TexBind__BuildList(bind, unit, coord);
-    lbl_803DAFA0[unit] = bind;
+    gBoundTextures[unit] = bind;
     bind->coords[unit] = coord;
     GXCallDisplayList(bind->lists[unit], bind->listSizes[unit]);
     unit++;
@@ -484,7 +484,7 @@ int TexBind__Bind(unsigned short id, int unit, int coord)
 }
 
 // The name is wrong: true if the texture has a second image (kTexBind_SecondImage).
-int TexBind__IsPaletteAllocated(int id)
+int TexBind__HasSecondImage(int id)
 {
     return (GetTexBind(id)->state >> 2) & 1;
 }
@@ -513,7 +513,7 @@ void TextureMgr__InitRenderTargetSlot(TextureRenderTarget* target, U16, U16, U16
 // Starts drawing into a texture: the viewport gets its size, TexBind__CopyFramebuffer copies to it.
 void TexBind__BeginRenderTarget(int id, int)
 {
-    lbl_804060BC = id;
+    gRenderTargetTexture = id;
     int width = TexBind__GetWidth(id);
     int height = TexBind__GetHeight(id);
     Gfx__SetViewport(0, 0, width, height);
@@ -523,8 +523,8 @@ void TexBind__BeginRenderTarget(int id, int)
 void TexBind__CopyFramebuffer()
 {
     // GetTexBind written out: the table has to be read before the id.
-    TexBindTable* table = gGfxState244;
-    unsigned short id = lbl_804060BC;
+    TexBindTable* table = gTexBinds;
+    unsigned short id = gRenderTargetTexture;
     if (TextureMgr__IsReplaceOn()) {
         TextureMgr__GetReplaceTo();
         if (id == TextureMgr__GetReplaceFrom()) id = TextureMgr__GetReplaceTo();
@@ -541,7 +541,7 @@ void TexBind__CreateWhite(TextureMgr* textures)
 {
     DebugPrintf("Loading %d x %d 32-bit all-white texture\n", 4, 4);
     textures->defaultTexture = TexBind__Alloc();
-    char* pixels = (char*)((unsigned)lbl_803DA513 & ~31);
+    char* pixels = (char*)((unsigned)gWhiteTexturePixelsEnd & ~31);
     memset(pixels, 0xFF, 4 * 4 * 4);
     TexBind__CreateFromPixels(textures->defaultTexture, 4, 4, 4, pixels);
 }
@@ -559,7 +559,7 @@ void TexBind__FreeLists(TexBind* bind)
     int unit;
     for (unit = 0; unit < 8; unit++) {
         if (bind->lists[unit]) {
-            lbl_8040586C->Free(bind->lists[unit]);
+            gFrameMemory->Free(bind->lists[unit]);
             bind->lists[unit] = 0;
         }
     }
@@ -657,7 +657,7 @@ void TexBind__ComputeTlutAddress(int unit, S32* tmem)
 // Selects the current texture stage.
 void TextureStageState__SetCurrent(int stage)
 {
-    lbl_80405858 = stage;
+    gCurrentTextureStage = stage;
 }
 
 // The setters that TextureStageState__Change calls, one for each TextureStageSlot. They only store the value.

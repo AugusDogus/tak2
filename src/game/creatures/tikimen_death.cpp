@@ -5,7 +5,7 @@
 #include "game/events.h"
 
 extern "C" {
-extern Vec3f lbl_803D613C;              // zero
+extern Vec3f kZeroVector;              // zero
 }
 
 // Reads b.y and b.z first.
@@ -51,14 +51,14 @@ extern "C" void CEnemy__WarriorDeath(CEnemy* self)
         self->respawnTime = gTime.prevTime + 2.0f;
         break;
     case kPhaseRun:
-        self->Actor_v11(1);
-        v = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "spine1"));
+        self->Hide(1);
+        v = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "spine1"));
         SpawnEffect("BeavChew", &v);
-        v = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "head"));
+        v = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "head"));
         SpawnEffect("BeavChew", &v);
-        v = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "handright"));
+        v = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "handright"));
         SpawnEffect("BeavChew", &v);
-        v = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "handleft"));
+        v = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "handleft"));
         SpawnEffect("BeavChew", &v);
         Sfx__Play3DAtPos("warrior_explode", &self->CActor::pos, 0);
         CEnemy__DropPickup(self);
@@ -92,7 +92,7 @@ extern "C" void CEnemy__ShamanDeath(CEnemy* self)
         if (self->group != 0) EnemyGroup__ReleaseAttackPoint(self->group, self);
         CEnemy__HideEffects(self);
         CSimple__DestroyShadow(self);
-        v = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "head"));
+        v = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "head"));
         SpawnEffect("GotSpirit", &v);
         ZeroVec(v);
         v = self->Pos() - self->hit.from;
@@ -104,12 +104,12 @@ extern "C" void CEnemy__ShamanDeath(CEnemy* self)
         CEnemy__SetPhase(self, kPhaseRun);
         if (self->stateFlags & ENEMY_HAS_BURST) {
             CEnemy__SetPhase(self, kPhaseEnd);
-            self->vel = lbl_803D613C;
+            self->vel = kZeroVector;
             self->busy = 0;
         }
         break;
     case kPhaseRun:
-        self->Actor_v11(1);
+        self->Hide(1);
         CEnemy__DropPickup(self);
         PlaySoundOn("shaman_explode", self, 0);
         CEnemy__BreakApart(self, 1.0f);
@@ -177,7 +177,7 @@ extern "C" void CEnemy__GruntDeath(CEnemy* self)
     case kPhaseRun: {
         CEnemy__HideEffects(self);
         self->gravity = -9.81f;
-        self->Actor_v11(1);
+        self->Hide(1);
         float burst = self->stateValue;
         CEnemy__DropPickup(self);
         CEnemy__BreakApart(self, burst);

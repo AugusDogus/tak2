@@ -122,7 +122,7 @@ extern "C" int FindTargetEvent__TestActor(FindTargetEvent* find, CActor* actor)
     float heading;
     if (!(find->arc < 0.0f)) heading = WrapPi(find->heading);
     else heading = WrapPi(Rad(180.0f) + find->heading);
-    angle = WrapPi(Rad(angle) - heading) * lbl_80406F8C;
+    angle = WrapPi(Rad(angle) - heading) * kRadToDeg;
     if (Abs(angle) > Abs(find->arc * 0.5f)) return 0;
     if (find->maxPitch != 0.0f) {
         dir = actor->Pos() - find->pos;

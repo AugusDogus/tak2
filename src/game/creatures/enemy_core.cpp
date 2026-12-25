@@ -34,17 +34,17 @@ struct GatherTargets {
 SIZE_CHECK(GatherTargets, 0x28);
 
 extern "C" {
-extern Vec3f lbl_803D6148;              // up
-extern Vec3f lbl_803D613C;              // zero
+extern Vec3f kUpVector;              // up
+extern Vec3f kZeroVector;              // zero
 
 Vec3f* FindNamedPoint(LoadContext* data, const char* name, int) asm("NamedPoint__FindByName");
 }
 
 static inline int PhasingState(const CEnemy* enemy) { return enemy->phasingState; }
 
-void CEnemy::Actor_v14()
+void CEnemy::PreUpdate()
 {
-    CFighter::Actor_v14();
+    CFighter::PreUpdate();
     if (!envActive) {
         if (effectsShown) CEnemy__HideEffects(this);
         return;
@@ -78,13 +78,13 @@ void CEnemy::Actor_v14()
     CEnemy__UpdatePhasing(this);
 }
 
-void CEnemy::Protagonist_v25(F32 dt) { CMover::Protagonist_v25(dt); }
+void CEnemy::BeginStep(F32 dt) { CMover::BeginStep(dt); }
 
-void CEnemy::Protagonist_v26(F32 dt) { CMover::Protagonist_v26(dt); }
+void CEnemy::Move(F32 dt) { CMover::Move(dt); }
 
-void CEnemy::Protagonist_v27(F32 dt)
+void CEnemy::EndStep(F32 dt)
 {
-    CMover::Protagonist_v27(dt);
+    CMover::EndStep(dt);
     int grounded = 0;
     if (onGround || !(percentSubmerged <= 0.05)) grounded = 1;
     ts_SetVarInt(ts, TS_THREAD_ANIM, "onGround", AsBool(grounded));
@@ -92,7 +92,7 @@ void CEnemy::Protagonist_v27(F32 dt)
 }
 
 // A dead enemy stays awake, except in kPhaseRun of its death.
-void CEnemy::Simple_v50()
+void CEnemy::UpdateEnvActive()
 {
     int awake = 1;
     if (state == ENEMY_STATE_DEAD && statePhase != kPhaseRun) {
@@ -101,27 +101,27 @@ void CEnemy::Simple_v50()
             CSimple__UpdateCollisionMask(this);
         }
     } else
-        CSimple::Simple_v50();
+        CSimple::UpdateEnvActive();
 }
 
 // Puffers do not push each other, they only move 0.001 apart.
-int CEnemy::Protagonist_v31(CActor* other, Contact* contact, int arg)
+int CEnemy::ResolveContact(CActor* other, Contact* contact, int arg)
 {
     if (kind == ENEMY_PUFFER && IsType(other, kClass_Enemy) && ((CEnemy*)other)->kind == ENEMY_PUFFER) {
         Vec3f point;
         Vec3f normal;
         float back, front;
-        if (!Contact__GetPlane(contact, &point, &normal)) return lbl_80407084;
+        if (!Contact__GetPlane(contact, &point, &normal)) return kContactIgnored;
         Contact__GetDepths(contact, &point, &normal, &back, &front);
         float step = 0.001f;
         if (this == contact->b) Negate(normal);
         CActor::pos += normal * step;
-        return lbl_80407094;
+        return kContactResolved;
     }
-    return CMover::Protagonist_v31(other, contact, arg);
+    return CMover::ResolveContact(other, contact, arg);
 }
 
-void CEnemy::Protagonist_v33(CActor* other, Contact* contact) { CMover::Protagonist_v33(other, contact); }
+void CEnemy::OnTouched(CActor* other, Contact* contact) { CMover::OnTouched(other, contact); }
 
 // The number of helpers is in gunkHits.
 static inline void RemoveHelper(CEnemy* self, int i)
@@ -193,7 +193,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
     case EVENT_GO:
         if (startInactive) {
             startInactive = 0;
-            Actor_v11(0);
+            Hide(0);
             CProtagonist__EnableCollision(this);
             CEnemy__AttachJointEffects(this, 0);
             CSimple__AddShadow(this, 0.5f, 0.8f);
@@ -237,9 +237,9 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
         hit.normal = away;
         if (!(f >= search->bestDistanceSq + 0.5f)) {
             if (kind == ENEMY_HAPPY) {
-                if (!(f >= 1.0f)) Fighter_v67();
+                if (!(f >= 1.0f)) SetOnFire();
             } else
-                Fighter_v67();
+                SetOnFire();
         }
         break;
     }
@@ -328,7 +328,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
             busy = 0;
             break;
         case kAnimSpiderReload: {
-            int head = CActor__GetBoneMatrixAlt(this, "head");
+            int head = CActor__GetBoneIdByName(this, "head");
             Vec3f mouth;
             ZeroVec(mouth);
             SetY(mouth, 0.6f);
@@ -353,7 +353,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
         break;
     case 0xD9: {        // data: F32 damage. The direction to the sender is not used.
         Vec3f dir = sender->Pos() - box.Pos();
-        if (!Normalize(dir)) dir = lbl_803D6148;
+        if (!Normalize(dir)) dir = kUpVector;
         health -= *(F32*)data;
         ZeroVec(effectPos);
         CEnemy__SetState(this, ENEMY_STATE_HURT);
@@ -470,11 +470,11 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
         if (kind == ENEMY_SPAWNER || Kind(this) == ENEMY_OCTOPUS || kind == ENEMY_PUFFER) {
             if (gWorld->setup->level == LEVEL_ST2RWC) {
                 moveOn = 0;
-                vel = lbl_803D613C;
+                vel = kZeroVector;
                 CActor::pos = home;
                 CEnemy__SetState(this, ENEMY_STATE_IDLE);
-                Actor_v20();
-                Actor_v17();
+                UpdateInstanceMatrix();
+                OnMoved();
                 if (envActiveLocked) envActiveLocked = 0;
             }
             if (kind == ENEMY_PUFFER && (holding || madeBySpawner)) {
@@ -492,7 +492,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
 
 // Hit by a weapon. The state, the weapon, the attacker, the shield and the phasing may each take the hit; otherwise the enemy
 // is hurt.
-int CEnemy::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b, char* xf, S32* result, int surface)
+int CEnemy::HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b, char* xf, S32* result, int surface)
 {
     Vec3f unused;       // takes room on the stack
     CEnemy__RecordHit(this, by, normal, point, weapon);
@@ -538,7 +538,7 @@ void CEnemy__ReadSettings(CEnemy* self)
 {
     CEnemy__SetDefaultSettings(self);
     if (self->hasAttributes) {
-        fn_801E1DF8(gAttrReader, self->readerArg0, self->readerArg1);
+        PropertyStream__SetArgs(gAttrReader, self->readerArg0, self->readerArg1);
         READ_INT("iEnemy_type", self->kind)
         READ_INT("iIdleBehavior", self->idleBehavior)
         READ_INT("iAlertType", self->alertType)
@@ -592,7 +592,7 @@ void CEnemy__ReadSettings(CEnemy* self)
         if (self->patrol) {
             READ_STRING("sPatrolPath", self->patrolPath)
             Path* path = FindPath(GetPathManager(), self->patrolPath, PathManager::kAllGroups);
-            self->PathFollower_v11(path);
+            self->SetPath(path);
         }
         for (int i = 0; i < 5; i++) self->trails[i] = 0;
     } else {
@@ -663,7 +663,7 @@ void CEnemy__GetAimPoint(CEnemy* self, Vec3f* out)
     case ENEMY_SHAMAN:
     case ENEMY_IMP:
     case ENEMY_HAPPY:
-        bone = CActor__GetBoneMatrixAlt(self, "head");
+        bone = CActor__GetBoneIdByName(self, "head");
         break;
     case ENEMY_WARRIOR:
     case ENEMY_STALKER:
@@ -673,10 +673,10 @@ void CEnemy__GetAimPoint(CEnemy* self, Vec3f* out)
     case ENEMY_OCTOPUS:
     case ENEMY_SPIDER:
     case ENEMY_SPIDER_ANG:
-        bone = CActor__GetBoneMatrixAlt(self, "main");
+        bone = CActor__GetBoneIdByName(self, "main");
         break;
     case ENEMY_GRUNT:
-        bone = CActor__GetBoneMatrixAlt(self, "brow");
+        bone = CActor__GetBoneIdByName(self, "brow");
         break;
     }
     *out = CActor__GetBonePos(self, bone);
@@ -758,7 +758,7 @@ void CEnemy__StartClubTrail(CEnemy* self)
     U8 bone = 0;
     if (self->clubTrail) CEnemy__StopClubTrail(self);
     if (self->kind == ENEMY_WARRIOR) {
-        if (!CActor__GetBoneMatrix(self, "club3", &bone)) bone = 0;
+        if (!CActor__FindBoneId(self, "club3", &bone)) bone = 0;
     }
     if (bone && self->kind == ENEMY_WARRIOR)
         self->clubTrail = Attacher__AttachEmitterToBone("WWMaceHeadTrail", self, (Bone*)CActor__GetBoneById(self, bone), 0.0f, 0.5f);
@@ -794,7 +794,7 @@ void CEnemy__GiveShield(CEnemy* self)
 {
     int shield = self->shield;
     if (shield) return;
-    int bone = CActor__GetBoneMatrixAlt(self, "shield");
+    int bone = CActor__GetBoneIdByName(self, "shield");
     ParticleEffect__Spawn("TakAppear", &self->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, (ParticlePlanes*)shield, (Path*)shield);
     CActor__ShowBone(self, bone, 1);
     self->shield = 1;
@@ -805,7 +805,7 @@ void CEnemy__DropShield(CEnemy* self)
 {
     if (self->shield == 0) return;
     Vec3f vel, hand;
-    hand = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "shield"));
+    hand = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "shield"));
     SetYZ(vel, 5.0f, -0.5f);
     vel.x = 1.0f;
     vel = vel * self->rot;

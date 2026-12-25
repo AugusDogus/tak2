@@ -5,20 +5,20 @@
 extern "C" {
 // The running task cannot be killed: it ends with Task__Exit.
 void Task__Kill(Task* task) {
-    if (!task || task == lbl_80405F20 || (task->flags & kTaskProtected)) return;
+    if (!task || task == gCurrentTask || (task->flags & kTaskProtected)) return;
     if (task->onExit) task->onExit(task);
     MemFree(task->buf);
     task->buf = 0;
-    lbl_803D40C4.Remove(task);
-    lbl_803D40D4.AddHead(task);
+    gActiveTasks.Remove(task);
+    gFreeTasks.AddHead(task);
 }
 
 // Kills every task but the running one whose id equals `id` in the bits of `mask`.
 void Task__KillMatching(int id, int mask) {
-    Task* task = lbl_803D40C4.head;
+    Task* task = gActiveTasks.head;
     int wanted = id & mask;
     while (task) {
-        if (task == lbl_80405F20 || wanted != (task->id & mask)) {
+        if (task == gCurrentTask || wanted != (task->id & mask)) {
             task = task->next;
         } else {
             Task* match = task;

@@ -45,13 +45,13 @@ Font::~Font() { Release(); }
 extern "C" {
 
 // Loads the default font.
-void DefaultFont__Load(const char* name) { lbl_803DC248.Load(name); }
+void DefaultFont__Load(const char* name) { gDefaultFont.Load(name); }
 
 // Releases the default font.
-void DefaultFont__Release() { lbl_803DC248.Release(); }
+void DefaultFont__Release() { gDefaultFont.Release(); }
 
 // The default font.
-Font* DefaultFont__Get() { return &lbl_803DC248; }
+Font* DefaultFont__Get() { return &gDefaultFont; }
 
 }
 

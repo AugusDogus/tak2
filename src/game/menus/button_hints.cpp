@@ -53,7 +53,7 @@ int ButtonHint::IsOn() { return on; }
 float ButtonHint::GetWidth() {
     float width = 0.0f;
     if (icon.props.textures) width = icon.props.width;
-    if (label.text.EzString_v10() > 0) width += label.GetTextWidth();
+    if (label.text.GetLength() > 0) width += label.GetTextWidth();
     return width;
 }
 
@@ -61,7 +61,7 @@ float ButtonHint::GetHeight() {
     float height = 0.0f;
     float textHeight = height;
     if (icon.props.textures) height = icon.props.height;
-    if (label.text.EzString_v10() > 0) textHeight = label.GetTextHeight();
+    if (label.text.GetLength() > 0) textHeight = label.GetTextHeight();
     if (Bits(height) < Bits(textHeight)) height = textHeight;
     return height;
 }

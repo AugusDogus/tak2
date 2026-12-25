@@ -38,7 +38,7 @@ struct GatherTargets {
 SIZE_CHECK(GatherTargets, 0x28);
 
 extern "C" {
-extern S32 lbl_80405F88;                // random seed
+extern S32 gRandomSeed;                // random seed
 
 void SendEvent(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher__Send");
 void SendEventTo(CEventDispatcher* events, int id, void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
@@ -55,7 +55,7 @@ static inline int IsDead(CActor* actor)
     if (actor->dying && actor->holdCount <= 0) dead = 1;
     return dead;
 }
-static inline float HalfAngle(float degrees) { return lbl_80406F88 * degrees * 0.5f; }
+static inline float HalfAngle(float degrees) { return kDegToRad * degrees * 0.5f; }
 static inline Vec3f Center(const CSimple* actor) { return actor->obbCenter; }
 // Heading and pitch of the flight.
 static inline float FlightYaw(const CActor* self)
@@ -89,7 +89,7 @@ static inline void SetFrame(CRigidBody* body, const Vec3f& center, const Mat33& 
 static inline void RemoveLight(CMissile* self)
 {
     if (self->trailLight) {
-        LightMgr__RemoveDynamicLight(&lbl_803D617C, self->trailLight);
+        LightMgr__RemoveDynamicLight(&gLightMgr, self->trailLight);
         if (self->trailLight) delete self->trailLight;
         self->trailLight = 0;
     }
@@ -147,12 +147,12 @@ extern "C" void Merv__FireTripleShot(CAvatar* owner, Vec3f* pos, CActor* bomb)
                 v = gather.found[i]->Pos() - *pos;
                 v.Normalize();
                 firstYaw = Atan2(v.x, v.z);
-                firstYaw = WrapPi(firstYaw) * lbl_80406F8C;
+                firstYaw = WrapPi(firstYaw) * kRadToDeg;
             } else if (n < 3) {
                 v = gather.found[i]->Pos() - *pos;
                 v.Normalize();
                 yaw = Atan2(v.x, v.z);
-                yaw = WrapPi(yaw) * lbl_80406F8C;
+                yaw = WrapPi(yaw) * kRadToDeg;
                 if (__builtin_fabsf(yaw - firstYaw) > 25.0f) targets[n++] = gather.found[i];
             }
         }
@@ -166,7 +166,7 @@ extern "C" void Merv__FireTripleShot(CAvatar* owner, Vec3f* pos, CActor* bomb)
     }
     if (count < 3) {
         if (count == 0) {
-            yaw = RandRange(&lbl_80405F88, 0.0f, 360.0f) * lbl_80406F88;
+            yaw = RandRange(&gRandomSeed, 0.0f, 360.0f) * kDegToRad;
             for (i = 0; i < 3; i++) {
                 v.Set(0.0f, 0.0f, 5.0f);
                 rot.SetRotY((float)i * Rad(120.0f) + yaw);
@@ -249,7 +249,7 @@ extern "C" void CMissile__ImpactDreamMana(CMissile* self, Vec3f* point, Vec3f* n
         } else {
             CFloater__SetPosition(pickup, point);
             CPickup__SetStationary(pickup, 1);
-            pickup->Actor_v11(0);
+            pickup->Hide(0);
         }
     }
     self->carried = 0;
@@ -336,7 +336,7 @@ extern "C" void CMissile__BounceOff(CMissile* self, Vec3f* point, Vec3f* normal,
         dir = self->owner->pos - hit->pos;
         dir.Normalize();
         ZeroVec(dir);
-        SetY(dir, RandRange(&lbl_80405F88, 0.3f, 1.0f));
+        SetY(dir, RandRange(&gRandomSeed, 0.3f, 1.0f));
         dir *= 10.0f;
     }
     self->vel = dir;
@@ -347,8 +347,8 @@ extern "C" void CMissile__BounceOff(CMissile* self, Vec3f* point, Vec3f* normal,
     self->stopSpin = 1;
     self->skipImpact = 0;
     self->endTime += 0.5f;
-    self->Actor_v17();
-    self->Actor_v20();
+    self->OnMoved();
+    self->UpdateInstanceMatrix();
 }
 
 // onImpact of the tether bolas: ties the avatar that threw them to what they hit, if that can be tied. The point that is
@@ -361,7 +361,7 @@ extern "C" void CMissile__ImpactTether(CMissile* self, Vec3f* point, Vec3f* norm
         avatar->tetherTarget = hit;
         SendEvent(&gEvents, EVENT_TO_AVATARS | 0xCC, hit, self, 0);
         Vec3f ahead = avatar->pos;
-        MathUtil__OffsetPointXZByAngle(avatar->yaw * lbl_80406F8C, 2.0f, &avatar->pos, &ahead);
+        MathUtil__OffsetPointXZByAngle(avatar->yaw * kRadToDeg, 2.0f, &avatar->pos, &ahead);
     }
 }
 
@@ -375,7 +375,7 @@ extern "C" void CMissile__BecomePickup(CMissile* self, Vec3f* point)
     } else {
         CFloater__SetPosition(pickup, point);
         CPickup__SetStationary(pickup, 0);
-        pickup->Actor_v11(0);
+        pickup->Hide(0);
     }
     self->carried = 0;
     CMissile__Remove(self);
@@ -560,11 +560,11 @@ extern "C" void CMissile__ThinkPiranha(CMissile* self)
     float push = 100.0f, brake = -50.0f;
     float lift;
     Vec3f d;
-    if (prey && !prey->Fighter_v65()) {
+    if (prey && !prey->IsDead()) {
         lift = self->target->ts->radius * 0.5f;
         d = self->target->pos - self->pos;
         if (LenSq(d) < 4.0f && self->wanderTime > 1.0f) {
-            prey->Fighter_v66();
+            prey->OnPiranhaBite();
             self->wanderTime = 0.0f;
         }
     } else {
@@ -577,9 +577,9 @@ extern "C" void CMissile__ThinkPiranha(CMissile* self)
         if (self->wanderTime > 0.25f) {
             Vec3f r;
             r.x = 0.0f; r.y = 0.0f; r.z = 0.0f;
-            r.x = RandRange(&lbl_80405F88, -7.5f, 7.5f);
-            r.y = RandRange(&lbl_80405F88, -2.0f, 0.0f);
-            r.z = RandRange(&lbl_80405F88, -1.0f, 5.0f);
+            r.x = RandRange(&gRandomSeed, -7.5f, 7.5f);
+            r.y = RandRange(&gRandomSeed, -2.0f, 0.0f);
+            r.z = RandRange(&gRandomSeed, -1.0f, 5.0f);
             r = r * self->owner->rot;
             d += r;
             self->wanderDirection = d;
@@ -666,7 +666,7 @@ extern "C" void CMissile__Remove(CMissile* self)
 {
     if (self->dead) return;
     self->dead = 1;
-    self->Actor_v11(1);
+    self->Hide(1);
     CActor__MarkForDeath(self, 0.0f);
     if (self->carried) {
         if (!IsDead(self->carried) && self->carried->deathDelay == 0.0f) CActor__MarkForDeath(self->carried, 0.0f);
@@ -707,8 +707,8 @@ extern "C" int CMissile__Deflect(CMissile* self, Vec3f* point, Vec3f* normal, CA
     self->startTime = gTime.time;
     self->endTime = self->startTime + self->def->life + 2.0f;
     self->path.active = 0;
-    self->Actor_v17();
-    self->Actor_v20();
+    self->OnMoved();
+    self->UpdateInstanceMatrix();
     return 1;
 }
 

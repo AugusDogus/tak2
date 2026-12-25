@@ -73,13 +73,13 @@ extern "C" float SoundDef__RandomPitch(SoundDef* def)
 }
 
 // How much the pan is reduced, 0 to 1.
-extern "C" float SoundDef__GetMinDistance(SoundDef* def)
+extern "C" float SoundDef__GetPanReduction(SoundDef* def)
 {
     return ClampN((float)def->panReduction * 0.01f, 0.0f, 1.0f);
 }
 
 // The part of the range in which the sound has its full volume, 0 to 1.
-extern "C" float SoundDef__GetMaxDistance(SoundDef* def)
+extern "C" float SoundDef__GetInnerRadius(SoundDef* def)
 {
     return ClampN((float)def->innerRadius * 0.01f, 0.0f, 1.0f);
 }
@@ -130,7 +130,7 @@ int SoundBank::LoadFromImage(SoundBankFile* file)
 }
 
 // Index of the variation with this name, -1 if there is none.
-extern "C" int SoundBank__FindSoundIndex(SoundBank* self, const char* name)
+extern "C" int SoundBank__FindVariationIndex(SoundBank* self, const char* name)
 {
     int lo = 0;
     int hi = self->data->variationCount - 1;
@@ -145,7 +145,7 @@ extern "C" int SoundBank__FindSoundIndex(SoundBank* self, const char* name)
 }
 
 // Index of the single sound with this name, -1 if there is none.
-extern "C" int SoundBank__FindAliasIndex(SoundBank* self, const char* name)
+extern "C" int SoundBank__FindSoundIndex(SoundBank* self, const char* name)
 {
     int lo = 0;
     int hi = self->data->soundCount - 1;
@@ -160,7 +160,7 @@ extern "C" int SoundBank__FindAliasIndex(SoundBank* self, const char* name)
 }
 
 // Picks the next sound of a variation.
-extern "C" SoundDef* SoundBank__ResolveEntry(SoundBank* self, SoundVariation* variation)
+extern "C" SoundDef* SoundBank__PickVariation(SoundBank* self, SoundVariation* variation)
 {
     SoundDef* def = 0;
     int unused[32];
@@ -203,9 +203,9 @@ extern "C" SoundDef* SoundBank__ResolveEntry(SoundBank* self, SoundVariation* va
 extern "C" SoundDef* SoundBank__FindSound(SoundBank* self, const char* name)
 {
     if (!self->data) return 0;
-    int i = SoundBank__FindSoundIndex(self, name);
-    if (i >= 0) return SoundBank__ResolveEntry(self, &self->data->variations[i]);
-    i = SoundBank__FindAliasIndex(self, name);
+    int i = SoundBank__FindVariationIndex(self, name);
+    if (i >= 0) return SoundBank__PickVariation(self, &self->data->variations[i]);
+    i = SoundBank__FindSoundIndex(self, name);
     if (i >= 0) return &self->data->sounds[i];
     return 0;
 }

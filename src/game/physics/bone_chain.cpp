@@ -146,7 +146,7 @@ void BoneChain::Reset()
 {
     if (Bone__IsRenderable(links[1].bone)) {
         BoneChain__ResetLinks(this);
-        BoneChain__ApplyRootTransform(this);
+        BoneChain__FinishReset(this);
     }
 }
 
@@ -180,7 +180,7 @@ extern "C" void BoneChain__ResetLinks(BoneChain* self)
 }
 
 // Widens the box by the size of the longest bone, then resets the next chain.
-extern "C" void BoneChain__ApplyRootTransform(BoneChain* self)
+extern "C" void BoneChain__FinishReset(BoneChain* self)
 {
     self->bounds.lo -= self->maxLinkLength * self->scale;
     self->bounds.hi += self->maxLinkLength * self->scale;
@@ -277,11 +277,11 @@ extern "C" void BoneChain__MeasureBone(BoneChain* self, Model* model, BoneDef* b
     if (extent->x < 0.0f) extent->x = -extent->x;
     if (extent->y < 0.0f) extent->y = -extent->y;
     if (extent->z < 0.0f) extent->z = -extent->z;
-    BoneChain__ClampJointAngles(self, bone, extent);
+    BoneChain__GrowExtentToBox(self, bone, extent);
     if (withFollowers) {
         BoneDef* def = model->skeleton->defs;
         for (int i = 0; i < model->skeleton->boneCount; i++, def++) {
-            if (def->followBone[0] == bone->id) BoneChain__ClampJointAngles(self, def, extent);
+            if (def->followBone[0] == bone->id) BoneChain__GrowExtentToBox(self, def, extent);
         }
     }
     if (extent->x < 0.005f) extent->x = 0.005f;
@@ -290,7 +290,7 @@ extern "C" void BoneChain__MeasureBone(BoneChain* self, Model* model, BoneDef* b
 }
 
 // Raises the extent to the box of the bone.
-extern "C" void BoneChain__ClampJointAngles(BoneChain* self, BoneDef* bone, Vec3f* extent)
+extern "C" void BoneChain__GrowExtentToBox(BoneChain* self, BoneDef* bone, Vec3f* extent)
 {
     const Vec3f& hi = bone->box.hi;
     if (hi.x > extent->x) extent->x = hi.x;

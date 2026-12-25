@@ -252,10 +252,10 @@ void Contact__GetSurfaces(Contact* contact, const Vec3f* point, const Vec3f* nor
     if (!contact) return;
     if (IsType(contact->a, kClass_Protagonist)) {
         ActorInterface* shape = ((CActor*)(CStageEntity*)contact->a)->collision;
-        if (shape) *surfaceA = shape->ActorInterface_v11(*point, *normal, -1);
+        if (shape) *surfaceA = shape->GetSurfaceType(*point, *normal, -1);
     }
     CStageEntity* b = contact->b;
-    if (IsType(b, kClass_40000000)) {
+    if (IsType(b, kClass_Static)) {
         GetNearestSurface(contact->touches, point, surfaceB);
     } else if (IsType(b, kClass_Terrain)) {
         // The triangle whose centre is nearest to the point
@@ -285,7 +285,7 @@ void Contact__GetSurfaces(Contact* contact, const Vec3f* point, const Vec3f* nor
         *surfaceB = (*faces->faces)[nearest].triangle->surface;
     } else if (IsType(b, kClass_Protagonist)) {
         ActorInterface* shape = ((CActor*)b)->collision;
-        if (shape) *surfaceB = shape->ActorInterface_v11(*point, *normal, -1);
+        if (shape) *surfaceB = shape->GetSurfaceType(*point, *normal, -1);
     }
 }
 }

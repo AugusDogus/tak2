@@ -71,9 +71,9 @@ public:
     Camera() { next = 0; prev = 0; id = 0; }
     virtual ~Camera();                    // slot 0, 0x80005654
     virtual void ComputeMatrix(Mtx44* out);  // slot 1, 0x80005688: writes the view matrix (original name)
-    virtual void Camera_v02();            // slot 2, 0x80005610: called when the camera becomes the current one
-    virtual void Camera_v03();            // slot 3, 0x80005614: called when the camera is added, loads its settings
-    virtual int Camera_v04();             // slot 4, 0x80005618: the type id
+    virtual void OnActivate();            // slot 2, 0x80005610: called when the camera becomes the current one
+    virtual void LoadSettings();            // slot 3, 0x80005614: called when the camera is added, loads its settings
+    virtual int GetType();             // slot 4, 0x80005618: the type id
 
     void SetId(int n) { id = n; }
     // Links n in after this node.
@@ -101,7 +101,7 @@ public:
     CameraStack() { cur = 0; }
     virtual ~CameraStack();               // 0x80218DFC
     virtual void ComputeMatrix(Mtx44* out);  // 0x80218E30
-    virtual int Camera_v04();             // 0x80218E70
+    virtual int GetType();             // 0x80218E70
 
     int SetCurrent(int type) asm("CameraStack__SetCurrent");  // 1 when there is a camera of that type
     // Type of the current camera, 0 without one.
@@ -109,7 +109,7 @@ public:
     {
         int r;
         if (!cur) r = 0;
-        else r = cur->Camera_v04();
+        else r = cur->GetType();
         return r;
     }
     void Add(Camera* n)
@@ -118,9 +118,9 @@ public:
             cur->Insert(n);
         } else {
             cur = n;
-            n->Camera_v02();
+            n->OnActivate();
         }
-        n->Camera_v03();
+        n->LoadSettings();
     }
 };
 SIZE_CHECK(CameraStack, 0x14);
@@ -339,7 +339,7 @@ public:
     FollowCamera();                       // 0x800F48C8
     virtual ~FollowCamera();              // 0x80182440
     virtual void ComputeMatrix(Mtx44* out);  // 0x800F4D2C
-    virtual void Camera_v03();            // 0x800FC714
+    virtual void LoadSettings();            // 0x800FC714
 };
 SIZE_CHECK(FollowCamera, 0x260);
 OFFSET_CHECK(FollowCamera, crumb, 0xAC);
@@ -537,40 +537,40 @@ public:
 
     FCB_Behavior() { time = 0.0f; }
     FCB_Behavior(float t) { time = t; }
-    virtual Vec3f FCB_Behavior_v00(FlexibleCamera* camera, float dt) = 0;  // slot 0: the value
-    virtual void FCB_Behavior_v01();      // slot 1, 0x80182544: called when added and when the camera starts
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt) = 0;  // slot 0: the value
+    virtual void Start();      // slot 1, 0x80182544: called when added and when the camera starts
 };
 SIZE_CHECK(FCB_Behavior, 8);
 
 // Up vector: normal of the ground below an avatar.
-class FCB_Behavior_36B148 : public FCB_Behavior {
+class FCB_GroundNormal : public FCB_Behavior {
 public:
     GP(CAvatar) avatar;                   // 0x8
 
-    FCB_Behavior_36B148(CAvatar* a) { avatar = a; }
-    virtual Vec3f FCB_Behavior_v00(FlexibleCamera* camera, float dt);  // 0x80168024
+    FCB_GroundNormal(CAvatar* a) { avatar = a; }
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80168024
 };
-SIZE_CHECK(FCB_Behavior_36B148, 0xC);
+SIZE_CHECK(FCB_GroundNormal, 0xC);
 
 // Adds a vector to the position for a short time.
-class FCB_Behavior_36E748 : public FCB_Behavior {
+class FCB_Offset : public FCB_Behavior {
 public:
     Vec3f offset;                         // 0x8
 
-    FCB_Behavior_36E748(float t, Vec3f v) : FCB_Behavior(t), offset(v) {}
-    virtual Vec3f FCB_Behavior_v00(FlexibleCamera* camera, float dt);  // 0x801092D4
+    FCB_Offset(float t, Vec3f v) : FCB_Behavior(t), offset(v) {}
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x801092D4
 };
-SIZE_CHECK(FCB_Behavior_36E748, 0x14);
+SIZE_CHECK(FCB_Offset, 0x14);
 
 // Position of an actor.
-class FCB_Behavior_36E7E8 : public FCB_Behavior {
+class FCB_ActorPosition : public FCB_Behavior {
 public:
     GP(CActor) actor;                     // 0x8
 
-    FCB_Behavior_36E7E8(CActor* a) { actor = a; }
-    virtual Vec3f FCB_Behavior_v00(FlexibleCamera* camera, float dt);  // 0x80107F4C
+    FCB_ActorPosition(CActor* a) { actor = a; }
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80107F4C
 };
-SIZE_CHECK(FCB_Behavior_36E7E8, 0xC);
+SIZE_CHECK(FCB_ActorPosition, 0xC);
 
 // Spring towards the goal. Original name.
 class FCB_MassMovement : public FCB_Behavior {
@@ -581,8 +581,8 @@ public:
     Vec3f vel;                            // 0x14
 
     FCB_MassMovement(float m, float d, float p) { mass = m; damping = d; power = p; }
-    virtual Vec3f FCB_Behavior_v00(FlexibleCamera* camera, float dt);  // 0x80107BA0
-    virtual void FCB_Behavior_v01();      // 0x80182548
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80107BA0
+    virtual void Start();      // 0x80182548
 };
 SIZE_CHECK(FCB_MassMovement, 0x20);
 
@@ -604,7 +604,7 @@ public:
         radius = r;
         noCollide = FindCameraSurface(gSurfaces, "CamNoCollide", -1);
     }
-    virtual Vec3f FCB_Behavior_v00(FlexibleCamera* camera, float dt);  // 0x80108824
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80108824
 };
 SIZE_CHECK(FCB_CollisionSphere, 0x4C);
 OFFSET_CHECK(FCB_CollisionSphere, pos, 0x3C);
@@ -620,7 +620,7 @@ public:
         outerRadius = outer;
         outerPush = push;
     }
-    virtual Vec3f FCB_Behavior_v00(FlexibleCamera* camera, float dt);  // 0x80109190
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80109190
 };
 SIZE_CHECK(FCB_DoubleCollisionSphere, 0x54);
 
@@ -631,7 +631,7 @@ public:
     F32 height;                           // 0xC
 
     FCB_LineOfSite(float d, float h) { distance = d; height = h; }
-    virtual Vec3f FCB_Behavior_v00(FlexibleCamera* camera, float dt);  // 0x80107F74
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80107F74
 };
 SIZE_CHECK(FCB_LineOfSite, 0x10);
 
@@ -644,8 +644,8 @@ public:
     FCB_SplineBased() {}
     void Set(const char* n, float l) { lead = l; name = n; }  // the constructor needs it, declared first
     FCB_SplineBased(const char* n, float l) { Set(n, l); }
-    virtual Vec3f FCB_Behavior_v00(FlexibleCamera* camera, float dt);  // 0x80107980
-    virtual void FCB_Behavior_v01();      // 0x80107B10
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80107980
+    virtual void Start();      // 0x80107B10
 };
 SIZE_CHECK(FCB_SplineBased, 0x10);
 
@@ -681,8 +681,8 @@ public:
     FlexibleCamera();                     // 0x80106A6C
     virtual ~FlexibleCamera();            // 0x80106B04
     virtual void ComputeMatrix(Mtx44* out);  // 0x801073D0
-    virtual void Camera_v02();            // 0x80106B88
-    virtual void Camera_v03();            // 0x80106B94
+    virtual void OnActivate();            // 0x80106B88
+    virtual void LoadSettings();            // 0x80106B94
 
     Vec3f Anchor() const { return anchor; }
     Vec3f NextLook() const { return nextLook; }
@@ -719,7 +719,7 @@ class TakTetherCamera : public TetherCamera {
 public:
     TakTetherCamera() {}
     virtual ~TakTetherCamera();           // 0x80182304
-    virtual void Camera_v02();            // 0x801007A0
+    virtual void OnActivate();            // 0x801007A0
 };
 SIZE_CHECK(TakTetherCamera, 0x5C);
 
@@ -739,7 +739,7 @@ public:
     FreeCamera();                         // 0x802165EC
     virtual ~FreeCamera();                // 0x80218F20
     virtual void ComputeMatrix(Mtx44* out);  // 0x8021691C
-    virtual void FreeCamera_v05(F32* ahead, F32* side, F32* up, F32* pitch, F32* yaw);  // slot 5, 0x802166E4: reads the pad
+    virtual void ReadPad(F32* ahead, F32* side, F32* up, F32* pitch, F32* yaw);  // slot 5, 0x802166E4: reads the pad
 };
 SIZE_CHECK(FreeCamera, 0x40C);
 
@@ -751,7 +751,7 @@ public:
     TakFreeCamera();                      // 0x801006E4
     virtual ~TakFreeCamera();             // 0x80182290
     virtual void ComputeMatrix(Mtx44* out);  // 0x80100780
-    virtual void Camera_v02();            // 0x80100728
+    virtual void OnActivate();            // 0x80100728
 };
 SIZE_CHECK(TakFreeCamera, 0x410);
 
@@ -777,7 +777,7 @@ public:
     TakFirstPersonCamera();               // 0x801007C4
     virtual ~TakFirstPersonCamera();      // 0x80182338
     virtual void ComputeMatrix(Mtx44* out);  // 0x80100814
-    virtual void Camera_v02();            // 0x80100900
+    virtual void OnActivate();            // 0x80100900
 };
 SIZE_CHECK(TakFirstPersonCamera, 0x3C);
 
@@ -807,10 +807,10 @@ public:
     BanjoCamera();                        // 0x80210EEC
     virtual ~BanjoCamera();               // 0x80218EB8
     virtual void ComputeMatrix(Mtx44* out);  // 0x80211AAC
-    virtual void BanjoCamera_v05(Vec3f* start);  // slot 5, 0x80210FEC: starts at a point, or beside the target (0)
+    virtual void Start(Vec3f* start);  // slot 5, 0x80210FEC: starts at a point, or beside the target (0)
 
     void SetStartSide(int s) { side = s; }
-    void SetSide(int s) { side = s; BanjoCamera_v05(0); }
+    void SetSide(int s) { side = s; Start(0); }
 };
 SIZE_CHECK(BanjoCamera, 0x12C);
 OFFSET_CHECK(BanjoCamera, fixed, 0x78);
@@ -839,9 +839,9 @@ public:
     TakBanjoCamera();                     // 0x80100E6C
     virtual ~TakBanjoCamera();            // 0x801823A0
     virtual void ComputeMatrix(Mtx44* out);  // 0x8010137C
-    virtual void Camera_v02();            // 0x80101A68
-    virtual void Camera_v03();            // 0x80101BD0
-    virtual void BanjoCamera_v05(Vec3f* start);  // 0x80101350
+    virtual void OnActivate();            // 0x80101A68
+    virtual void LoadSettings();            // 0x80101BD0
+    virtual void Start(Vec3f* start);  // 0x80101350
     virtual void HandleEvent(int id, void* data, CActor* sender);  // 0x8010134C, does nothing
 };
 SIZE_CHECK(TakBanjoCamera, 0x198);
@@ -882,7 +882,7 @@ public:
     LinkCamera();                         // 0x802175A0
     virtual ~LinkCamera();                // 0x80218FFC
     virtual void ComputeMatrix(Mtx44* out);  // 0x802177D0
-    virtual void Camera_v02();            // 0x8021765C
+    virtual void OnActivate();            // 0x8021765C
 };
 SIZE_CHECK(LinkCamera, 0x60);
 
@@ -935,7 +935,7 @@ public:
 };
 SIZE_CHECK(WatchCamera, 0x20);
 
-// Key curve holder of a TrackCamera. Descriptive name.
+// Key curve holder of a CinematicCamera. Descriptive name.
 struct CameraTrackArray {
     GP(Vec3f) keys;                       // three per segment
     S32 count;                            // 0x4
@@ -953,7 +953,7 @@ struct CameraEaseCurve {
 };
 OFFSET_CHECK(CameraEaseCurve, keys, 0x48);
 
-// Time curve of a TrackCamera. Descriptive name.
+// Time curve of a CinematicCamera. Descriptive name.
 struct CameraEase {
     GP(CameraEaseCurve) curve;
     S32 loop;                             // 0x4
@@ -961,7 +961,7 @@ struct CameraEase {
 SIZE_CHECK(CameraEase, 8);
 
 // Moves eye and look point along key tracks, steered by a script. Nothing constructs it. Descriptive name.
-class TrackCamera : public Camera {
+class CinematicCamera : public Camera {
 public:
     Vec3f eye;                            // 0x10
     Vec3f look;                           // 0x1C
@@ -981,10 +981,10 @@ public:
     S32 scriptDone;                       // 0x9C
     S32 doneMessage;                      // 0xA0
 
-    virtual ~TrackCamera();               // 0x80215ADC
+    virtual ~CinematicCamera();               // 0x80215ADC
     virtual void ComputeMatrix(Mtx44* out);  // 0x80215B50
 };
-SIZE_CHECK(TrackCamera, 0xA4);
+SIZE_CHECK(CinematicCamera, 0xA4);
 
 // Indices of Frustum::local and Frustum::world.
 enum FrustumPlane {
@@ -1151,30 +1151,30 @@ OFFSET_CHECK(CameraLOD, squared, 0x24);
 
 extern "C" {
 extern GP(CCameraMgr) gCameraMgr;         // one per player
-extern FollowCrumb lbl_803C60B0[kNumCrumbs];      // breadcrumbs of the follow camera
-extern GP(Frustum) lbl_80406068;          // frustum of the running culling tests
-extern GP(Scene) lbl_803D6A44[];          // scene being drawn
-extern S32 lbl_80404DFC;                  // attribute volumes of the follow camera the player is in
-extern S32 lbl_80405B58;                  // camera to return to after Camera__PathCut
-extern S32 lbl_80405B5C;                  // camera to return to after Camera__Cut
-extern S32 lbl_80405730;                  // pad port of the next FreeCamera
-extern Vec3f lbl_803D6148;                // y axis, the up vector of most cameras
-extern F32 lbl_803A9390[];                // how far in front of the eye the feelers of the banjo camera start
+extern FollowCrumb gFollowCrumbs[kNumCrumbs];      // breadcrumbs of the follow camera
+extern GP(Frustum) gCurrentFrustum;          // frustum of the running culling tests
+extern GP(Scene) gCurrentScene[];          // scene being drawn
+extern S32 gFollowCamVolumes;                  // attribute volumes of the follow camera the player is in
+extern S32 gCameraBeforePathCut;                  // camera to return to after Camera__PathCut
+extern S32 gCameraBeforeCut;                  // camera to return to after Camera__Cut
+extern S32 gNextFreeCameraPort;                  // pad port of the next FreeCamera
+extern Vec3f kUpVector;                // y axis, the up vector of most cameras
+extern F32 gBanjoCamFeelerStart[];                // how far in front of the eye the feelers of the banjo camera start
 // Settings "PlatCam" of the banjo camera
-extern F32 lbl_80405710;                  // Distance
-extern F32 lbl_80405714;                  // Height
-extern F32 lbl_80405718;                  // MinHeight
-extern F32 lbl_8040571C;                  // MaxHeight
-extern F32 lbl_80405720;                  // LeadDistance
-extern F32 lbl_80405724;                  // LeadHeight
-extern F32 lbl_80405728;                  // LeadGain
+extern F32 gPlatCamDistance;                  // Distance
+extern F32 gPlatCamHeight;                  // Height
+extern F32 gPlatCamMinHeight;                  // MinHeight
+extern F32 gPlatCamMaxHeight;                  // MaxHeight
+extern F32 gPlatCamLeadDistance;                  // LeadDistance
+extern F32 gPlatCamLeadHeight;                  // LeadHeight
+extern F32 gPlatCamLeadGain;                  // LeadGain
 // Defaults of the tether camera
-extern F32 lbl_80405738;                  // fullSpeed
-extern F32 lbl_8040573C;                  // minDist
-extern F32 lbl_80405740;                  // closest
-extern F32 lbl_80405744;                  // maxDist
-extern F32 lbl_80405748;                  // lookHeight
-extern F32 lbl_8040574C;                  // eyeHeight
+extern F32 gTetherCamFullSpeed;                  // fullSpeed
+extern F32 gTetherCamMinDist;                  // minDist
+extern F32 gTetherCamClosest;                  // closest
+extern F32 gTetherCamMaxDist;                  // maxDist
+extern F32 gTetherCamLookHeight;                  // lookHeight
+extern F32 gTetherCamEyeHeight;                  // eyeHeight
 }
 
 #endif

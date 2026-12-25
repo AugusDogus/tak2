@@ -73,7 +73,7 @@ void Mover__CheckObstacleVector(ts_Actor* ts, int thread) {
     float distance = ts_PopFloat(ts, thread);
     Vec3f dir;
     PopVec(ts, thread, dir);
-    if (Mover(ts)->Mover_v64(&dir, distance)) ts_PushInt(ts, thread, 1);
+    if (Mover(ts)->CheckObstacleVector(&dir, distance)) ts_PushInt(ts, thread, 1);
     else ts_PushInt(ts, thread, 0);
 }
 
@@ -82,7 +82,7 @@ void Mover__CheckPitVector(ts_Actor* ts, int thread) {
     float distance = ts_PopFloat(ts, thread);
     Vec3f dir;
     PopVec(ts, thread, dir);
-    if (Mover(ts)->Mover_v63(&dir, distance)) ts_PushInt(ts, thread, 1);
+    if (Mover(ts)->CheckPitVector(&dir, distance)) ts_PushInt(ts, thread, 1);
     else ts_PushInt(ts, thread, 0);
 }
 
@@ -101,12 +101,12 @@ void Mover__SetAllowDisplace(ts_Actor* ts, int thread) {
 void Mover__GetJoystickWorldDir(ts_Actor* ts, int thread) {
     CMover* mover = Mover(ts);
     float scale = ts_PopFloat(ts, thread);
-    Vec3f point = mover->Mover_v61(scale);
+    Vec3f point = mover->GetStickTarget(scale);
     PushVec(ts, thread, point);
 }
 
 void Mover__GetJoystickYDir(ts_Actor* ts, int thread) {
-    ts_PushFloat(ts, thread, Mover(ts)->Mover_v62());
+    ts_PushFloat(ts, thread, Mover(ts)->GetStickY());
 }
 
 void Mover__Mount(ts_Actor* ts, int thread) {

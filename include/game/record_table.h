@@ -69,11 +69,11 @@ template <class T> inline void Destroy(RecordTable<T>* self, int flags, void* vt
 template <class T> inline void RefreshTable(RecordTable<T>* self)
 {
     if (self->ready) {
-        self->RecordTable_v11();
+        self->OnChanged();
     } else {
         self->ready = 1;
-        self->RecordTable_v11();
-        self->RecordTable_v12();
+        self->OnChanged();
+        self->OnFirstChange();
     }
 }
 

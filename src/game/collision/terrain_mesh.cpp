@@ -5,8 +5,8 @@
 #include "game/pool.h"
 
 extern "C" {
-extern const S32 lbl_803A81D4[];        // debug colours of the normals
-extern const S32 lbl_803A81E4[];        // debug colours of the edges
+extern const S32 kNormalColors[];        // debug colours of the normals
+extern const S32 kEdgeColors[];        // debug colours of the edges
 
 void DebugDraw__Line(const Vec3f* a, const Vec3f* b, int color) asm("DebugDraw__Line_801BDA74");
 }
@@ -52,7 +52,7 @@ extern "C" {
 TerrainMeshPart* TerrainMeshPart__Construct(TerrainMeshPart* self)
 {
     SetTriangles(self->stamp, 0, 0);
-    fn_802378C0(&self->all);
+    TriangleRange__ctor(&self->all);
     self->layer = 0;
     self->header = 0;
     self->corners = 0;
@@ -86,7 +86,7 @@ void TerrainMeshPart__Init(TerrainMeshPart* self, int layer, TerrainPartHeader* 
     self->root = (OctreeNode*)(self->triangles + self->header->triangleCount);
     OctreeNode__Load(self->root, (unsigned)header);
     SetTriangles(self->stamp, self->triangles, self->header->triangleCount);
-    fn_802378D4(&self->all, self->triangles, self->header->triangleCount);
+    TriangleRange__Set(&self->all, self->triangles, self->header->triangleCount);
 }
 
 // Destructor of a part.
@@ -173,12 +173,12 @@ void MeshShape__DebugDrawTriangles(MeshShape* mesh)
     for (unsigned i = 0; i < mesh->drawnCount; i++) {
         TerrainTriangle* t = mesh->drawn[i].triangle;
         unsigned colors = mesh->drawn[i].colors;
-        DebugDraw__Line(&t->P0(), &t->P1(), lbl_803A81E4[(colors >> 2) & 3]);
-        DebugDraw__Line(&t->P1(), &t->P2(), lbl_803A81E4[(colors >> 4) & 3]);
-        DebugDraw__Line(&t->P2(), &t->P0(), lbl_803A81E4[(colors >> 6) & 3]);
+        DebugDraw__Line(&t->P0(), &t->P1(), kEdgeColors[(colors >> 2) & 3]);
+        DebugDraw__Line(&t->P1(), &t->P2(), kEdgeColors[(colors >> 4) & 3]);
+        DebugDraw__Line(&t->P2(), &t->P0(), kEdgeColors[(colors >> 6) & 3]);
         Vec3f center = (t->P0() + t->P1() + t->P2()) * (1.0f / 3.0f);
         Vec3f normal = t->Normal();
-        DebugDraw__Vector(center, normal, lbl_803A81D4[colors & 3], 0.75f);
+        DebugDraw__Vector(center, normal, kNormalColors[colors & 3], 0.75f);
     }
 }
 
@@ -202,9 +202,9 @@ int TerrainTriangle__ContainsPoint(TerrainTriangle* self, const Vec3f* p)
 unsigned char TerrainMesh__RegisterPart(Vec3f* corners, Vec3f* colors)
 {
     for (int i = 0; i < 256; i++) {
-        if (lbl_803A81F4[i] == 0) {
-            lbl_803A81F4[i] = corners;
-            lbl_803A85F4[i] = colors;
+        if (gPartCorners[i] == 0) {
+            gPartCorners[i] = corners;
+            gPartColors[i] = colors;
             unsigned char slot = i;
             return slot;
         }
@@ -215,9 +215,9 @@ unsigned char TerrainMesh__RegisterPart(Vec3f* corners, Vec3f* colors)
 // Frees the slot; 0 if it was free.
 int TerrainMesh__UnregisterPart(unsigned char slot)
 {
-    if (!lbl_803A81F4[slot]) return 0;
-    lbl_803A81F4[slot] = 0;
-    lbl_803A85F4[slot] = 0;
+    if (!gPartCorners[slot]) return 0;
+    gPartCorners[slot] = 0;
+    gPartColors[slot] = 0;
     return 1;
 }
 }

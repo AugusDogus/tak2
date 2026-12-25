@@ -31,7 +31,7 @@ extern "C" SaveGame* SaveGame__ctor(SaveGame* self)
     self->keepPlayer = 0;
     self->checkpoint = 0;
     self->restoreArg = 0;
-    self->dataUsed = fn_80070F98(self);
+    self->dataUsed = SaveGame__GetFirstRecordOffset(self);
     self->environment = 0;
     self->numValidSlots = -1;
     self->saveLevel = 1;
@@ -50,7 +50,7 @@ extern "C" void SaveGame__Reset(SaveGame* self)
     self->unk_24 = 0;
     self->keepPlayer = 0;
     self->checkpoint = 0;
-    self->dataUsed = fn_80070F98(self);
+    self->dataUsed = SaveGame__GetFirstRecordOffset(self);
     self->numValidSlots = -1;
     memset(self->file, 0, 0x10);
     memset(self->records, 0, sizeof(self->file->records));
@@ -60,7 +60,7 @@ extern "C" void SaveGame__Reset(SaveGame* self)
 extern "C" void SaveGame__EnableSaveLevel(SaveGame* self) { self->saveLevel = 1; }
 
 // Offset of the first packed record in SaveFile::data.
-extern "C" int fn_80070F98(SaveGame* self) { return 0; }
+extern "C" int SaveGame__GetFirstRecordOffset(SaveGame* self) { return 0; }
 
 // Allocates the save file.
 extern "C" void SaveGame__AllocFile(SaveGame* self)
@@ -149,7 +149,7 @@ extern "C" void SaveGame__AllocUnpacked(SaveGame* self, int size)
 // Saves the persistent data in their record, or reads them back when save is 0.
 extern "C" void SaveGame__SerializePersistentData(SaveGame* self, int save)
 {
-    LevelRequest* request = &lbl_803C64B4;
+    LevelRequest* request = &gLevelRequest;
     SaveRecord* oldRecord = self->record;
     int oldLevel = request->level;
     char* oldUnpacked = self->unpacked;
@@ -207,7 +207,7 @@ extern "C" void SaveGame__BuildRecord(SaveGame* self)
     clock->singleStep = time->singleStep;
     LoadIdleCallback();
     CAvatar* player = gWorld->GetPlayer(0);
-    FollowCamera* camera = (FollowCamera*)CameraList__Find(&player->camera->stack, kFollowCam);
+    FollowCamera* camera = (FollowCamera*)CameraStack__Find(&player->camera->stack, kFollowCam);
     self->record->cameraPos = camera->eye;
     int phase = CPersistentData__GetInt(&gGame->persistentData, "phase");
     self->record->phase = phase;
@@ -239,7 +239,7 @@ extern "C" void SaveGame__SaveCheckpoint(SaveGame* self, Environment* environmen
 {
     self->environment = environment;
     SaveGame__FreeUnpacked(self);
-    LevelRequest* request = &lbl_803C64B4;
+    LevelRequest* request = &gLevelRequest;
     int keptPlayer = self->keepPlayer;
     int oldCheckpoint = self->checkpoint;
     int oldLevel = request->level;
@@ -258,7 +258,7 @@ extern "C" void SaveGame__SaveCheckpoint(SaveGame* self, Environment* environmen
 // Applies the checkpoint record.
 extern "C" void SaveGame__RestoreForReset(SaveGame* self)
 {
-    LevelRequest* request = &lbl_803C64B4;
+    LevelRequest* request = &gLevelRequest;
     int oldLevel = request->level;
     int off = 0;
     request->level = SAVE_KEY_CHECKPOINT;
@@ -276,7 +276,7 @@ extern "C" void SaveGame__RespawnActors(SaveGame* self)
     int on = 1;
     int off = 0;
     ActorList__DeleteDying(&gActorMgr->all);
-    LevelRequest* request = &lbl_803C64B4;
+    LevelRequest* request = &gLevelRequest;
     int oldLevel = request->level;
     request->level = SAVE_KEY_CHECKPOINT;
     SaveRecord* record = self->records;
@@ -302,7 +302,7 @@ extern "C" void SaveGame__RespawnActors(SaveGame* self)
 extern "C" void SaveGame__SaveBookmark(SaveGame* self)
 {
     SaveGame__FreeUnpacked(self);
-    LevelRequest* request = &lbl_803C64B4;
+    LevelRequest* request = &gLevelRequest;
     int index = SaveGame__GetRecordIndex(self, request->level);
     if (index != -1) {
         self->record = &self->records[index];
@@ -321,7 +321,7 @@ extern "C" void SaveGame__SaveBookmark(SaveGame* self)
 extern "C" void SaveGame__CancelRestore(SaveGame* self, int level)
 {
     SaveGame__FreeUnpacked(self);
-    lbl_803C64B4.restore = 0;
+    gLevelRequest.restore = 0;
 }
 
 // Writes the save file to the card, with new records of the level and the persistent data if saveLevel is set.
@@ -329,7 +329,7 @@ extern "C" void SaveGame__CancelRestore(SaveGame* self, int level)
 extern "C" int SaveGame__WriteToCard(SaveGame* self)
 {
     SaveGame__FreeUnpacked(self);
-    LevelRequest* request = &lbl_803C64B4;
+    LevelRequest* request = &gLevelRequest;
     int index = SaveGame__GetRecordIndex(self, request->level);
     self->record = &self->records[index];
     if (self->checkpoint == 0) SaveGame__SetLevel(self, request->level);
@@ -424,7 +424,7 @@ extern "C" int SaveGame__ReadRecordsFromCard(SaveGame* self)
     records[index] = checkpoint;
     if (!SaveGame__VerifySmallBlockHash(self, file, records)) return CARD_DAMAGED_FILE;
     index = SaveGame__GetRecordIndex(self, records->level);
-    self->dataUsed = fn_80070F98(self);
+    self->dataUsed = SaveGame__GetFirstRecordOffset(self);
     SaveRecord* record = records;
     for (int i = 0; i < 3; i++, record++) {
         if (record->used && record->levelKey != SAVE_KEY_CHECKPOINT) self->dataUsed += Align16(record->packedSize);
@@ -489,12 +489,12 @@ extern "C" void SaveGame__ApplyRecord(SaveGame* self)
     CCameraMgr* cameras = gWorld->GetPlayer(0)->camera;
     CameraStack* stack = &cameras->stack;
     CCameraMgr__SetBlendTime(cameras, 0.001f);
-    ((FollowCamera*)CameraList__Find(stack, kFollowCam))->eye = self->record->cameraPos;
+    ((FollowCamera*)CameraStack__Find(stack, kFollowCam))->eye = self->record->cameraPos;
     if (stack->SetCurrent(kFollowCam)) cameras->BlendFromHere();
-    FollowCamera__Reset((FollowCamera*)CameraList__Find(stack, kFollowCam));
+    FollowCamera__Reset((FollowCamera*)CameraStack__Find(stack, kFollowCam));
     CCameraMgr__Update(cameras);
     CCameraMgr__SetBlendTime(cameras, 0.5f);
-    if (self->keepPlayer == 0) fn_80070A14(gWorld);
+    if (self->keepPlayer == 0) CWorld__OnSaveApplied(gWorld);
     IdGenerator__SetNext(&gScriptSystem, self->record->nextScriptId);
     if (self->keepPlayer == 0 && self->checkpoint == 0) {
         GameSetup* setup = &gGame->setup;

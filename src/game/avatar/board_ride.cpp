@@ -50,7 +50,7 @@ struct BoardSave {
 SIZE_CHECK(BoardSave, 0x7C);
 
 extern "C" {
-extern GP(BoardTrick) lbl_803A367C[];   // tricks without turbo, ends with a null
+extern GP(BoardTrick) gNormalTricks[];   // tricks without turbo, ends with a null
 
 int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
 int IsPressed(AvatarInput* input, int button) asm("AvatarInput__IsPressed");
@@ -60,7 +60,7 @@ void SetScriptVarInt(CAvatar* avatar, const char* name, int value, int thread) a
 void ReturnInt(CAvatar* avatar, int value, int thread) asm("AvatarPushInt");
 void StartLoop(const char* name, S32* sound) asm("Sfx__Play2DDefault");
 int PlaySound(const char* name, CAvatar* source, S32* sound) asm("Sfx__Play3DDefault");
-BoardCamera* FindCamera(CameraStack* stack, int type) asm("CameraList__Find");
+BoardCamera* FindCamera(CameraStack* stack, int type) asm("CameraStack__Find");
 CWorld* GetWorld() asm("CWorld__GetInstance");
 }
 
@@ -108,7 +108,7 @@ void AvatarBoardState__UpdateGroundSpeed(AvatarBoardState* self, float dt)
     }
     float gravity = self->gravity;
     if (self->velocity.x > 0.0f && (self->slopeFlags & SLOPE_ALONG_BOARD)) gravity *= self->unk_9B8;
-    float pull = dt * sinf(self->slopePitch * lbl_80406F88) * -gravity * (1.0f / 150.0f);
+    float pull = dt * sinf(self->slopePitch * kDegToRad) * -gravity * (1.0f / 150.0f);
     float gain = pull * self->slope;
     if (Abs(self->slopePitch) > 8.0f || Abs(self->velocity.x) > 5.0f) self->velocity.x += gain;
     if (self->slipping) {
@@ -116,7 +116,7 @@ void AvatarBoardState__UpdateGroundSpeed(AvatarBoardState* self, float dt)
             gravity = self->gravity;
             if (Z(self->velocity) > 0.0f && (self->slopeFlags & SLOPE_ACROSS_BOARD)) gravity *= self->unk_9B8;
             float speed = Z(self->velocity);
-            float pull = dt * sinf(self->slopeRoll * lbl_80406F88) * -gravity * (1.0f / 150.0f);
+            float pull = dt * sinf(self->slopeRoll * kDegToRad) * -gravity * (1.0f / 150.0f);
             SetZ(self->velocity, speed + pull * self->slope);
         }
     } else {
@@ -137,10 +137,10 @@ void AvatarBoardState__UpdateGroundSpeed(AvatarBoardState* self, float dt)
         if (self->velocity.x > 0.0f) self->velocity.x = self->maxSpeed;
         else self->velocity.x = -self->maxSpeed;
     }
-    if (!(self->boostTime > 0.0f) && self->grounded && self->tracker.trickSet != lbl_803A367C) {
+    if (!(self->boostTime > 0.0f) && self->grounded && self->tracker.trickSet != gNormalTricks) {
         AvatarTrickTracker__ClearTricks(&self->tracker);
-        AvatarTrickTracker__AddTricks(&self->tracker, lbl_803A367C);
-        self->tracker.trickSet = lbl_803A367C;
+        AvatarTrickTracker__AddTricks(&self->tracker, gNormalTricks);
+        self->tracker.trickSet = gNormalTricks;
     }
 }
 }
@@ -152,7 +152,7 @@ void AvatarBoardState::Begin()
     frozen = 0;
     wasGrounded = 0;
     grounded = 0;
-    DisplayShake__Reset(&lbl_803E0370);
+    MotionBlur__Reset(&gDisplayShake);
     boosting = 0;
     boostTime = 0.0f;
     unk_A1C = 0.0f;
@@ -164,7 +164,7 @@ void AvatarBoardState::Begin()
     Bone* bone;
     if (Skeleton__FindBoneByName(avatar->ts->skeleton, &bone, "jujujuniorsnowb")) isJujuJunior = 1;
     bodyLean = 0.0f;
-    maxLean = lbl_80406F88 * 60.0f;
+    maxLean = kDegToRad * 60.0f;
     friction = 0.25f;
     maxSpeed = 20.0f;
     AvatarTrickTracker* tricks = &tracker;
@@ -187,8 +187,8 @@ void AvatarBoardState::Begin()
     avatar->forceAnimation = 1;
     AvatarTrickTracker__Clear(tricks);
     tricks->speed = 1.0f;
-    AvatarTrickTracker__AddTricks(tricks, lbl_803A367C);
-    tracker.trickSet = lbl_803A367C;
+    AvatarTrickTracker__AddTricks(tricks, gNormalTricks);
+    tracker.trickSet = gNormalTricks;
     CActor__ShowBone(avatar, avatar->thwarkBone, 0);
 }
 
@@ -337,7 +337,7 @@ void AvatarBoardState__OnStick(AvatarBoardState* self, float x, float y)
     if (self->grounded) self->yawRate = -x * self->maxLean;
     else self->yawRate = 0.0f;
     self->bodyLean = self->stickX;
-    if (self->bodyLean == 0.0f || !self->grounded) self->maxLean = lbl_80406F88 * 60.0f;
+    if (self->bodyLean == 0.0f || !self->grounded) self->maxLean = kDegToRad * 60.0f;
 }
 
 // Handler of the jump button, pressed and released: the board jumps when the button is let go. Up to half a second after the board
@@ -369,9 +369,9 @@ void AvatarBoardState__OnJumpButton(AvatarBoardState* self)
 }
 
 // Button handlers that do nothing.
-void fn_801775EC(AvatarBoardState* self) {}
-void fn_801775F0(AvatarBoardState* self) {}
-void fn_801775F4(AvatarBoardState* self) {}
+void AvatarBoardState__IgnoreB(AvatarBoardState* self) {}
+void AvatarBoardState__IgnoreInput10Pressed(AvatarBoardState* self) {}
+void AvatarBoardState__IgnoreInput10Released(AvatarBoardState* self) {}
 }
 
 int AvatarBoardState::GetSaveSize() { return AvatarTrickTracker__GetSaveSize(&tracker) + sizeof(BoardSave); }
@@ -426,7 +426,7 @@ void AvatarModeBoard::End()
     board.End();
     BoardMeter__Destroy(avatar->playerIndex);
     CatapultBar__Destroy(avatar->playerIndex);
-    fn_80051C00();
+    UnusedHudSprites__Destroy();
     PauseMenu__CloseHintBox(gWorld->hud);
 }
 
@@ -437,8 +437,8 @@ void AvatarModeBoard::Place(Vec3f* pos, float heading)
     s->Place(pos, heading);
 }
 
-void AvatarModeBoard::AvatarMode_v04() { next->AvatarState_v03(); }
-void AvatarModeBoard::AvatarMode_v05() { next->AvatarState_v04(); }
+void AvatarModeBoard::Appear() { next->Appear(); }
+void AvatarModeBoard::UpdateAppear() { next->UpdateAppear(); }
 
 int AvatarModeBoard::AcceptsStart(Vec3f* pos, float heading)
 {

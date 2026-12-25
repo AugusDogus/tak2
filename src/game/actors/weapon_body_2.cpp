@@ -15,10 +15,10 @@ struct WeaponBodyRecord {
 static inline CAvatar* Player(CWorld* world, unsigned i) { return i < world->numPlayers ? world->players[i] : 0; }
 
 // Restoring gives the weapon to the first player and takes the body's weapon and model from there.
-int CWeapon::Actor_v23(void* record, int save)
+int CWeapon::SaveRestore(void* record, int save)
 {
     // A second variable for the record gives other code.
-    record = (char*)record + CRigidBody::Actor_v23(record, save);
+    record = (char*)record + CRigidBody::SaveRestore(record, save);
     if (save) {
         ((WeaponBodyRecord*)record)->surfaceType = surfaceType;
         ((WeaponBodyRecord*)record)->weaponType = weapon->def->type;
@@ -34,9 +34,9 @@ int CWeapon::Actor_v23(void* record, int save)
         if (def) model.model = (Model*)def->modelId;
         else model.model = (Model*)def;
         model.lods = 0;
-        CProtagonist::Actor_v07(&model);
+        CProtagonist::CreateInstance(&model);
     }
-    return CWeapon::Actor_v22();
+    return CWeapon::GetSaveSize();
 }
 
 // CWeapon::GetTypeName

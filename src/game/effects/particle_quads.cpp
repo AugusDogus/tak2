@@ -10,11 +10,11 @@ enum {
 };
 
 extern "C" {
-extern Mtx44 lbl_803D5FF8;                                      // camera to world
-extern Vec3f lbl_803D6148;                                      // up
-extern S32 lbl_80406024;                                        // guard of lbl_803D578C
-extern Vec2f lbl_803D578C[4];                                   // texture coordinates of the corners
-extern U16 lbl_80405828;                                        // texture bound last
+extern Mtx44 gCameraToWorld;                                      // camera to world
+extern Vec3f kUpVector;                                      // up
+extern S32 gParticleQuadCornersReady;                                        // guard of kParticleQuadCorners
+extern Vec2f kParticleQuadCorners[4];                                   // texture coordinates of the corners
+extern U16 gParticleTexture;                                        // texture bound last
 void DCFlushRangeNoSync(void* p, unsigned size);
 }
 
@@ -67,7 +67,7 @@ extern "C" int Particle__AddQuad(Particle* p, int options, S32* next, int hidden
     *color = *(U32*)p->color;
     if (gParticleSystem.fog) {
         Vec3f mid = (quad[0] + quad[2]) * 0.5f;
-        const Mtx44& view = lbl_803D5FB8;
+        const Mtx44& view = gViewMatrix;
         float depth = -(view.m[0][2] * mid.x + view.m[1][2] * mid.y + view.m[2][2] * mid.z + view.m[3][2]);
         if (depth > gParticleSystem.fogStart) {
             if (depth >= gParticleSystem.fogEnd) return 0;
@@ -103,9 +103,9 @@ extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* center, Vec3f* quad, V
         src[0].Set(-X(p->size), Y(p->size), 0.0f);
         src[1].Set(X(p->size), Y(p->size), 0.0f);
         if (p->flags & kParticleAlongVelocity) {
-            Mtx44 m(lbl_803D5FF8);
+            Mtx44 m(gCameraToWorld);
             Vec3f dir;
-            RotateTo(dir, p->vel, lbl_803D5FB8);
+            RotateTo(dir, p->vel, gViewMatrix);
             float a = Atan2N(dir.y, dir.x);
             if (a != 0.0f) {
                 Mtx44 t;
@@ -115,7 +115,7 @@ extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* center, Vec3f* quad, V
             }
             Matrix__RotateVectors((const Mtx44*)&m.m[0][0], src, corner, 2);
         } else if (p->flags & kParticleSpins) {
-            Mtx44 m(lbl_803D5FF8);
+            Mtx44 m(gCameraToWorld);
             float a = Z(p->rot);
             Mtx44 t;
             Mtx44& turn = t;
@@ -123,7 +123,7 @@ extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* center, Vec3f* quad, V
             m.Mul(turn, m);
             Matrix__RotateVectors((const Mtx44*)&m.m[0][0], src, corner, 2);
         } else {
-            Matrix__RotateVectors((const Mtx44*)&lbl_803D5FF8.m[0][0], src, corner, 2);
+            Matrix__RotateVectors((const Mtx44*)&gCameraToWorld.m[0][0], src, corner, 2);
         }
         break;
     }
@@ -144,7 +144,7 @@ extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* center, Vec3f* quad, V
                     m.Mul(turn, m);
                 }
                 Vec3f dir;
-                RotateTo(dir, p->vel, lbl_803D5FB8);
+                RotateTo(dir, p->vel, gViewMatrix);
                 if (dir.z < 0.0f) dir.z = -dir.z;
                 float a = Atan2N(dir.x, dir.z);
                 Mtx44 t;
@@ -165,7 +165,7 @@ extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* center, Vec3f* quad, V
             m.SetIdentity();
         }
         Matrix__RotateVectors((const Mtx44*)&m.m[0][0], src, corner, 2);
-        if (options & kParticleDefNormal) *normal = m.Transform(lbl_803D6148);
+        if (options & kParticleDefNormal) *normal = m.Transform(kUpVector);
         break;
     }
     case kParticleDefFaceUp: {
@@ -190,7 +190,7 @@ extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* center, Vec3f* quad, V
             m.SetIdentity();
         }
         Matrix__RotateVectors((const Mtx44*)&m.m[0][0], src, corner, 2);
-        if (options & kParticleDefNormal) *normal = m.Transform(lbl_803D6148);
+        if (options & kParticleDefNormal) *normal = m.Transform(kUpVector);
         break;
     }
     }
@@ -221,23 +221,23 @@ extern "C" void ParticleMgr__FlushVertexBuffers()
 // Starts new vertex buffers for up to 200 quads: positions, one colour for each quad, and the shared texture coordinates.
 extern "C" void ParticleMgr__BeginVertexBuffers(S32* next)
 {
-    if (lbl_80406024 == 0) {
-        Vec2f* corner = lbl_803D578C;
-        lbl_80406024 = 1;
+    if (gParticleQuadCornersReady == 0) {
+        Vec2f* corner = kParticleQuadCorners;
+        gParticleQuadCornersReady = 1;
         corner->Set(0.0f, 0.0f); corner++;
         corner->Set(1.0f, 0.0f); corner++;
         corner->Set(1.0f, 1.0f); corner++;
         corner->Set(0.0f, 1.0f);
     }
     ParticleMgr__FlushVertexBuffers();
-    gParticleSystem.quadPos = (Vec3f*)lbl_8040586C->Alloc(kQuadPosSize);
-    gParticleSystem.quadTexCoord = lbl_803D578C;
-    gParticleSystem.quadColor = (U32*)lbl_8040586C->Alloc(kQuadColorSize);
+    gParticleSystem.quadPos = (Vec3f*)gFrameMemory->Alloc(kQuadPosSize);
+    gParticleSystem.quadTexCoord = kParticleQuadCorners;
+    gParticleSystem.quadColor = (U32*)gFrameMemory->Alloc(kQuadColorSize);
     VertexStream__SetPositionArray(3, 1, 0, gParticleSystem.quadPos);
     VertexStream__Enable(kVertexStream_Position);
     VertexStream__SetTexCoordArray(2, 1, 0, gParticleSystem.quadTexCoord);
     VertexStream__Enable(kVertexStream_TexCoord);
-    VertexStream__SetNormalArray(4, 0, 0, gParticleSystem.quadColor);
+    VertexStream__SetColorArray(4, 0, 0, gParticleSystem.quadColor);
     VertexStream__Enable(kVertexStream_Color);
     *next = 0;
 }
@@ -276,17 +276,17 @@ extern "C" void ParticleMgr__BindTexture(unsigned id)
 {
     FullMaterial material;
     int none = 0;
-    if (id == lbl_80405828) return;
-    lbl_80405828 = id;
+    if (id == gParticleTexture) return;
+    gParticleTexture = id;
     if (id == 0) return;
     material.count = 1;
     material.stages[0].flags = none;
     material.stages[0].texture = id;
     material.stages[0].tevMode = 3;
     TevMaterial* tev = (TevMaterial*)TevMaterialCache__Get(gGfxContext, &material, 0, 0);
-    TexBind__SetWrap(lbl_80405828, 0, 0, 0);
-    TexBind__SetFilter(lbl_80405828, 1, 0);
-    TexBind__Bind(lbl_80405828, 0, 0);
+    TexBind__SetWrap(gParticleTexture, 0, 0, 0);
+    TexBind__SetFilter(gParticleTexture, 1, 0);
+    TexBind__Bind(gParticleTexture, 0, 0);
     CGfxContext* gfx = gGfxContext;
     if (gfx->tevLocked) return;
     if (gfx->current == tev) return;

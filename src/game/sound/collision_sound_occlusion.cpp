@@ -123,13 +123,13 @@ void Sound__ConstructOrDestroyStatics(int construct, unsigned priority)
     if (priority == 0xFFFF) {
         if (construct) {
             new (&lbl_803D4A40) List<UnusedNode>;
-            new (&lbl_803D4A50) CollisionSoundOcclusion;
+            new (&gSoundOcclusion) CollisionSoundOcclusion;
             gTime.maxDelta = 100;
             SetSmoothing(gTime, 0.95f, 1.0f);
             Clock__Reset(&gTime);
             return;
         }
-        lbl_803D4A50.CollisionSoundOcclusion::~CollisionSoundOcclusion();
+        gSoundOcclusion.CollisionSoundOcclusion::~CollisionSoundOcclusion();
         lbl_803D4A40.~List();
     }
 }

@@ -444,8 +444,8 @@ public:
     AvatarModeUpdraft updraftMode;      // 0x43B4
     AvatarModeSwim swimMode;            // 0x4AD0
     AvatarModeMount mountMode;          // 0x50D4
-    AvatarMode_36B3A0 mode1;            // 0x5618
-    AvatarMode_344CE0 deadMode;         // 0x562C
+    AvatarIdleMode mode1;            // 0x5618
+    AvatarDeadMode deadMode;         // 0x562C
     AvatarModeFloat floatMode;          // 0x5648
     S32 canLeaveCatapult;               // 0x5BA0, set by event 0xF3
     S32 leaveCatapultHint;              // 0x5BA4, show the hint for it
@@ -548,43 +548,43 @@ public:
     F32 charge;                         // 0x6754
 
     CAvatar(AvatarInventory* inventory);                // 0x8010AC24
-    virtual CollisionInterface* StageEntity_v01(CStageEntity* other);       // slot 1, 0x80113E44
+    virtual CollisionInterface* GetCollisionInterface(CStageEntity* other);       // slot 1, 0x80113E44
     virtual const char* GetTypeName();                                      // slot 4, 0x80118F84
     virtual ~CAvatar();                                                     // slot 6, 0x8010B058
-    virtual int Actor_v08();                                                // slot 8, 0x80110C38
-    virtual Vec3f* Actor_v10();                                             // slot 10, 0x80182C50
-    virtual void Actor_v12();                                               // slot 12, 0x801133F0
-    virtual void Actor_v14();                                               // slot 14, 0x80111C84: input, choice of the mode, state
-    virtual void Actor_v16();                                               // slot 16, 0x801126E8
-    virtual void Actor_v17();                                               // slot 17, 0x80110AD8
-    virtual void Actor_v21();                                               // slot 21, 0x801133B8
-    virtual int Actor_v22();                                                // slot 22, 0x80117CD8
-    virtual int Actor_v23(void* record, int save);                          // slot 23, 0x80117D68
-    virtual void Protagonist_v25(F32 dt);                                   // slot 25, 0x801123F4
-    virtual void Protagonist_v26(F32 dt);                                   // slot 26, 0x80112500
-    virtual void Protagonist_v27(F32 dt);                                   // slot 27, 0x801126A4
-    virtual int Protagonist_v29(CActor* other);                             // slot 29, 0x80113EAC
-    virtual int Protagonist_v30(CActor* other, Contact* contact, U32* mine, U32* theirs); // slot 30, 0x80113EDC
-    virtual int Protagonist_v31(CActor* other, Contact* contact, int arg);  // slot 31, 0x80113F14
-    virtual int Protagonist_v32(CActor* other, Contact* contact);           // slot 32, 0x8011425C
-    virtual void Protagonist_v33(CActor* other, Contact* contact);          // slot 33, 0x80114328
-    virtual int Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* xf,
+    virtual int CanRemove();                                                // slot 8, 0x80110C38
+    virtual Vec3f* GetPosition();                                             // slot 10, 0x80182C50
+    virtual void UpdateModel();                                               // slot 12, 0x801133F0
+    virtual void PreUpdate();                                               // slot 14, 0x80111C84: input, choice of the mode, state
+    virtual void PostUpdate();                                               // slot 16, 0x801126E8
+    virtual void OnMoved();                                               // slot 17, 0x80110AD8
+    virtual void AdjustInstanceMatrix();                                               // slot 21, 0x801133B8
+    virtual int GetSaveSize();                                                // slot 22, 0x80117CD8
+    virtual int SaveRestore(void* record, int save);                          // slot 23, 0x80117D68
+    virtual void BeginStep(F32 dt);                                   // slot 25, 0x801123F4
+    virtual void Move(F32 dt);                                   // slot 26, 0x80112500
+    virtual void EndStep(F32 dt);                                   // slot 27, 0x801126A4
+    virtual int GetPushHint(CActor* other);                             // slot 29, 0x80113EAC
+    virtual int ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs); // slot 30, 0x80113EDC
+    virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 31, 0x80113F14
+    virtual int TryGrab(CActor* other, Contact* contact);           // slot 32, 0x8011425C
+    virtual void OnTouched(CActor* other, Contact* contact);          // slot 33, 0x80114328
+    virtual int HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* xf,
         S32* result, int surface);                          // slot 35, 0x80114A08: hit by a weapon, blocked or passed to Damage
-    virtual void Protagonist_v37(int use);                                  // slot 37, 0x80182CE0
-    virtual void Protagonist_v43(int arg);                                  // slot 43, 0x80114C48
+    virtual void SetUseVolumes(int use);                                  // slot 37, 0x80182CE0
+    virtual void OnParentRemoved(int arg);                                  // slot 43, 0x80114C48
     virtual int Damage(CActor* by, int kind, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* xf, S32* result,
         int surface);                                       // slot 45, 0x801148DC: arguments of slot 35
-    virtual void* CollisionInterface_v00();                                 // 0x80113EA4
-    virtual CActor* ActorInterface_v05();                                   // 0x80182CA0
-    virtual Vec3f ActorInterface_v06(const Vec3f& point);                   // 0x80114C80
-    virtual Vec3f ActorInterface_v07(const Vec3f& point);                   // 0x80114D28
-    virtual Vec3f ActorInterface_v08(const Vec3f& point);                   // 0x80114DD0
-    virtual Vec3f ActorInterface_v09(const Vec3f& dir);                     // 0x80114EF4
-    virtual Vec3f ActorInterface_v10(const Vec3f& dir);                     // 0x80114F60
-    virtual int ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int part); // 0x80114FCC
-    virtual void* ActorInterface_v14();                                     // 0x80182CA4
-    virtual CollisionVolumeSet* ActorInterface_v16();                       // 0x80182CAC
-    virtual ActorInterface* ActorInterface_v18();                           // 0x80114FD8
+    virtual void* GetCollisionShape();                                 // 0x80113EA4
+    virtual CActor* GetActor();                                   // 0x80182CA0
+    virtual Vec3f WorldToLocalPoint(const Vec3f& point);                   // 0x80114C80
+    virtual Vec3f LocalToWorldPoint(const Vec3f& point);                   // 0x80114D28
+    virtual Vec3f GetPointVelocity(const Vec3f& point);                   // 0x80114DD0
+    virtual Vec3f WorldToLocalDir(const Vec3f& dir);                     // 0x80114EF4
+    virtual Vec3f LocalToWorldDir(const Vec3f& dir);                     // 0x80114F60
+    virtual int GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part); // 0x80114FCC
+    virtual void* GetBox();                                     // 0x80182CA4
+    virtual CollisionVolumeSet* GetVolumes();                       // 0x80182CAC
+    virtual ActorInterface* GetIgnoredInterface();                           // 0x80114FD8
     virtual void HandleEvent(int id, void* data, CActor* sender);           // 0x8010D404
     virtual const Vec3f& GetPos();                                          // 0x80182C58
     virtual void* GetShape();                                               // 0x80182C60
@@ -647,7 +647,7 @@ struct AvatarButton {
 
 extern "C" {
 extern GP(SurfaceTypeTable) gAvatarSurfaceTypes;    // tables\\AvaType.tbl
-extern const AvatarButton lbl_8035FF84[19];
+extern const AvatarButton kAvatarButtons[19];
 }
 
 #endif

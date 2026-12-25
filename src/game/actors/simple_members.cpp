@@ -13,7 +13,7 @@
 
 enum { kSimpleRecordMagic = 0x12345678 };
 
-// What CSimple::Actor_v23 saves. Other actors are kept by their saveKey, 0 for none.
+// What CSimple::SaveRestore saves. Other actors are kept by their saveKey, 0 for none.
 struct SimpleRecord {
     S32 magic;                      // kSimpleRecordMagic, not checked
     Vec3f obbCenter;                // 0x04
@@ -77,9 +77,9 @@ extern "C" {
 // Size of the part of the save record that belongs to CSimple.
 extern "C" int CSimple__RecordSize(CSimple*) { return sizeof(SimpleRecord); }
 
-int CSimple::Actor_v22() { return CSimple__RecordSize(this) + CProtagonist::Actor_v22(); }
+int CSimple::GetSaveSize() { return CSimple__RecordSize(this) + CProtagonist::GetSaveSize(); }
 
-int CSimple::Actor_v23(void* record, int save)
+int CSimple::SaveRestore(void* record, int save)
 {
     SimpleRecord* rec = (SimpleRecord*)record;
     if (save) {
@@ -190,84 +190,84 @@ int CSimple::Actor_v23(void* record, int save)
         }
         CSimple__UpdateCollisionMask(this);
     }
-    CProtagonist::Actor_v23((char*)record + CSimple__RecordSize(this), save);
-    return CSimple::Actor_v22();
+    CProtagonist::SaveRestore((char*)record + CSimple__RecordSize(this), save);
+    return CSimple::GetSaveSize();
 }
 
 // The actor is not kept in a saved game (SAVE_GAME_NONE).
 extern "C" void CActor__ClearSaveState(CActor* self) { self->saveKey &= SAVE_GAME_NUMBER_MASK; }
 
 // Compiler-made: constructs the globals of the original file, which is only gAttrReader.
-extern "C" void fn_8020BE48(int construct, int priority)
+extern "C" void StaticInit__AttrReader(int construct, int priority)
 {
     if (priority == 0xFFFF && construct) PropertyStream__ctor(gAttrReader);
 }
 
-void CSimple::Simple_v48(CActor* who, F32) { ProtagonistOn(who); }
+void CSimple::ProtagonistOnWithMass(CActor* who, F32) { ProtagonistOn(who); }
 
-int CSimple::Simple_v51() { return 0; }
+int CSimple::IsRotationDriven() { return 0; }
 
 // Moves the box with the actor, also if obbInWorldLocked is set.
-void CSimple::Actor_v17() { obbCenter = obbCenterLocal * rot + pos; }
+void CSimple::OnMoved() { obbCenter = obbCenterLocal * rot + pos; }
 
-void CSimple::Actor_v20() { CProtagonist::Actor_v20(); }
+void CSimple::UpdateInstanceMatrix() { CProtagonist::UpdateInstanceMatrix(); }
 
-CActor* CSimple::ActorInterface_v05() { return this; }
+CActor* CSimple::GetActor() { return this; }
 
-void* CSimple::ActorInterface_v14() { return &box; }
+void* CSimple::GetBox() { return &box; }
 
-CollisionVolumeSet* CSimple::ActorInterface_v16() { return Protagonist_v36(); }
+CollisionVolumeSet* CSimple::GetVolumes() { return GetActiveVolumes(); }
 
-// The volumes need StageEntity_v01, a single box does not.
-void CSimple::Protagonist_v37(int use)
+// The volumes need GetCollisionInterface, a single box does not.
+void CSimple::SetUseVolumes(int use)
 {
     useVolumes = use;
     if (use) selectShape = 1;
     else selectShape = 0;
 }
 
-ActorInterface* CSimple::ActorInterface_v18() { return ignoreInterface; }
+ActorInterface* CSimple::GetIgnoredInterface() { return ignoreInterface; }
 
 void CSimple::Simple_v52() {}
 
 void CSimple::Simple_v53() {}
 
-int CSimple::Simple_v54() { return 1; }
+int CSimple::IsStationary() { return 1; }
 
 extern "C" int CSimple__HasTarget(CSimple* self) { return self->hasTarget; }
 
 extern "C" void CSimple__SetFadeOutBeforeRemoval(CSimple* self, int fade) { self->fadeOutBeforeRemoval = fade; }
 
-Vec3f CSimple::ActorInterface_v06(const Vec3f& point) { return ObbShape::Rows(point - pos, rot); }
+Vec3f CSimple::WorldToLocalPoint(const Vec3f& point) { return ObbShape::Rows(point - pos, rot); }
 
-Vec3f CSimple::ActorInterface_v07(const Vec3f& point) { return pos + point * rot; }
+Vec3f CSimple::LocalToWorldPoint(const Vec3f& point) { return pos + point * rot; }
 
-Vec3f CSimple::ActorInterface_v09(const Vec3f& dir) { return ObbShape::Rows(dir, rot); }
+Vec3f CSimple::WorldToLocalDir(const Vec3f& dir) { return ObbShape::Rows(dir, rot); }
 
-Vec3f CSimple::ActorInterface_v10(const Vec3f& dir) { return dir * rot; }
+Vec3f CSimple::LocalToWorldDir(const Vec3f& dir) { return dir * rot; }
 
 // angVel is in the frame of the actor.
-Vec3f CSimple::ActorInterface_v08(const Vec3f& point) { return vel + Cross(pos - point, angVel * rot); }
+Vec3f CSimple::GetPointVelocity(const Vec3f& point) { return vel + Cross(pos - point, angVel * rot); }
 
-int CSimple::ActorInterface_v11(const Vec3f&, const Vec3f&, int) { return surfaceType; }
+int CSimple::GetSurfaceType(const Vec3f&, const Vec3f&, int) { return surfaceType; }
 
-void PathFollower::PathFollower_v14(Vec3f* point) { distance = path->GetNearestDistance(*point); }
+void PathFollower::SetNearestDistance(Vec3f* point) { distance = path->GetNearestDistance(*point); }
 
-void PathFollower::PathFollower_v15(F32 speed) { targetSpeed = speed; }
+void PathFollower::SetTargetSpeed(F32 speed) { targetSpeed = speed; }
 
-void PathFollower::PathFollower_v16(F32 speed) { this->speed = speed; }
+void PathFollower::SetSpeed(F32 speed) { this->speed = speed; }
 
 // Debug display of the path, which has to be a BezierPath.
-void PathFollower::PathFollower_v22() { ((BezierPath*)path)->DebugDrawCurve(0.25f); }
+void PathFollower::DebugDrawPath() { ((BezierPath*)path)->DebugDrawCurve(0.25f); }
 
-int CFloater::Simple_v54() { return stationary; }
+int CFloater::IsStationary() { return stationary; }
 
 extern "C" int CMover__GetIgnoreGroundCol(CMover* self) { return self->ignoreGroundCol; }
 
 // The destructor of RopeChain.
 extern "C" void RopeChain__dtor(RopeChain* self, int flags) { DynamicBoneChain__Destroy(self, flags); }
 
-int CRope::Simple_v55() { return 7; }
+int CRope::GetCollisionUse() { return 7; }
 
 // The actor that a script instance belongs to.
 extern "C" CActor* ts_GetActor(ts_Actor* ts) { return ts->actorInfo.actor; }
@@ -281,7 +281,7 @@ static inline void SetBoxAround(StageVolume* out, const Vec3f& center, const Vec
 // The volumes of the query, a member behind CQuery that the class does not declare.
 #define VOLUMES(query) OFF(CollisionVolumeSet*, query, 0x5C)
 
-// CQueryObbChildList::StageEntity_v00: the bounding box of the volumes, along the axes of the world.
+// CQueryObbChildList::GetStageVolume: the bounding box of the volumes, along the axes of the world.
 extern "C" int CQueryObbChildList__GetBounds(CQueryObbChildList* self, StageVolume* out)
 {
     CollisionVolumeSet* volumes = self->volumes;
@@ -306,7 +306,7 @@ static inline int Contains(IgnoreList* list, CActor* actor)
     return 0;
 }
 
-CollisionInterface* CQueryObbChildList::StageEntity_v01(CStageEntity* other)
+CollisionInterface* CQueryObbChildList::GetCollisionInterface(CStageEntity* other)
 {
     int skip = Contains(ignored, (CActor*)other);
     if (skip) return 0;
@@ -324,6 +324,6 @@ extern "C" int HasReachedValue(float goal, float from, float now)
 }
 
 // Compiler-made: entries of the lists of static constructors and destructors.
-extern "C" void fn_8020C67C() { fn_8020BE48(1, 0xFFFF); }
+extern "C" void fn_8020C67C() { StaticInit__AttrReader(1, 0xFFFF); }
 
-extern "C" void fn_8020C6A8() { fn_8020BE48(0, 0xFFFF); }
+extern "C" void fn_8020C6A8() { StaticInit__AttrReader(0, 0xFFFF); }

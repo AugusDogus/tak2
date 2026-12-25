@@ -29,9 +29,9 @@ void ScriptThunk_SetYVel(ts_Actor* ts, int thread, AvatarModeRoam* mode) { SetYV
 // ---- In an updraft ----
 
 // The player may pitch the follow camera while the avatar flies.
-int AvatarUpdraftFan_36C490::AvatarState_v23() { return 1; }
-int AvatarUpdraftFan_36C370::AvatarState_v23() { return 1; }
-void AvatarModeUpdraft::AvatarMode_v04() {}
+int AvatarUpdraftFan::AllowsCameraPitch() { return 1; }
+int AvatarArenaUpdraft::AllowsCameraPitch() { return 1; }
+void AvatarModeUpdraft::Appear() {}
 
 // ---- In the water ----
 
@@ -39,51 +39,51 @@ void AvatarModeUpdraft::AvatarMode_v04() {}
 extern "C" void AvatarSwimSubmerged__OnSwimPressed(AvatarSwimSubmerged* self) { self->swimHeld = 1; }
 extern "C" void AvatarSwimSubmerged__OnSwimReleased(AvatarSwimSubmerged* self) { self->swimHeld = 0; }
 
-void AvatarModeSwim::AvatarMode_v04() {}
-void AvatarModeSwim::AvatarMode_v05() {}
+void AvatarModeSwim::Appear() {}
+void AvatarModeSwim::UpdateAppear() {}
 
 // ---- On a mount ----
 
 CNutcracker::~CNutcracker() {}
 int CNutcracker::Nutcracker_v65() { return 5; }
 
-void AvatarModeMount::AvatarMode_v04() {}
-void AvatarModeMount::AvatarMode_v05() {}
+void AvatarModeMount::Appear() {}
+void AvatarModeMount::UpdateAppear() {}
 
 // ---- Scripted interactions ----
 
-void AvatarModeInteract::AvatarMode_v04() {}
-void AvatarModeInteract::AvatarMode_v05() {}
+void AvatarModeInteract::Appear() {}
+void AvatarModeInteract::UpdateAppear() {}
 
 // ---- Mode 1 ----
 
 // Place, extern "C" because a member here would emit the vtable of the class.
-extern "C" void fn_801829F0(AvatarMode_36B3A0* self, Vec3f* pos, float heading) {}
-void AvatarMode_36B3A0::AvatarMode_v04() {}
-void AvatarMode_36B3A0::AvatarMode_v05() {}
-int AvatarMode_36B3A0::WantsControl() { return active; }
-AvatarState* AvatarMode_36B3A0::Continue() { return &state; }
+extern "C" void AvatarMode1__Place(AvatarIdleMode* self, Vec3f* pos, float heading) {}
+void AvatarIdleMode::Appear() {}
+void AvatarIdleMode::UpdateAppear() {}
+int AvatarIdleMode::WantsControl() { return active; }
+AvatarState* AvatarIdleMode::Continue() { return &state; }
 
 // ---- Floating ----
 
-void AvatarModeFloat::AvatarModeFloat_v14() {}
+void AvatarModeFloat::ThinkStep() {}
 
-// Start of a step: the body takes over the place, rotation and velocity of the avatar. fn_80167060 does nothing.
-void AvatarModeFloat::AvatarModeFloat_v15()
+// Start of a step: the body takes over the place, rotation and velocity of the avatar. AvatarModeFloat__BeforeBodyStart does nothing.
+void AvatarModeFloat::BeginStep()
 {
-    fn_80167060(this);
+    AvatarModeFloat__BeforeBodyStart(this);
     body.Start();
 }
 
-// Moves the body. fn_80166E80 does nothing.
-void AvatarModeFloat::AvatarModeFloat_v16(float dt)
+// Moves the body. AvatarModeFloat__AfterBodyStep does nothing.
+void AvatarModeFloat::Step(float dt)
 {
     body.Step(dt);
-    fn_80166E80(this);
+    AvatarModeFloat__AfterBodyStep(this);
 }
 
-void AvatarModeFloat::AvatarModeFloat_v17() {}
-void AvatarModeFloat::AvatarModeFloat_v18() {}
+void AvatarModeFloat::EndStep() {}
+void AvatarModeFloat::AfterSteps() {}
 
 // ---- On a ledge ----
 
@@ -93,8 +93,8 @@ void ScriptThunk_SetLedgeCriteriaGround(ts_Actor* ts, int thread, AvatarLedgeSta
 }
 
 void AvatarModeLedge::TuningChanged() {}
-void AvatarModeLedge::AvatarMode_v04() {}
-void AvatarModeLedge::AvatarMode_v05() {}
+void AvatarModeLedge::Appear() {}
+void AvatarModeLedge::UpdateAppear() {}
 
 // ---- Weapons and surfaces ----
 
@@ -113,16 +113,16 @@ AvatarState* AvatarModeBoard::Continue() { return state; }
 
 // ---- The avatar as the rest of the game sees it ----
 
-Vec3f* CAvatar::Actor_v10() { return &feet; }
+Vec3f* CAvatar::GetPosition() { return &feet; }
 const Vec3f& CAvatar::GetPos() { return CActor::pos; }
-void* CAvatar::GetShape() { return ActorInterface_v14(); }
+void* CAvatar::GetShape() { return GetBox(); }
 const Vec3f& CAvatar::GetVel() { return vel; }
-CActor* CAvatar::ActorInterface_v05() { return this; }
-void* CAvatar::ActorInterface_v14() { return &box; }
-CollisionVolumeSet* CAvatar::ActorInterface_v16() { return Protagonist_v36(); }
+CActor* CAvatar::GetActor() { return this; }
+void* CAvatar::GetBox() { return &box; }
+CollisionVolumeSet* CAvatar::GetVolumes() { return GetActiveVolumes(); }
 
 // Collides with the volumes on the bones instead of the box.
-void CAvatar::Protagonist_v37(int use)
+void CAvatar::SetUseVolumes(int use)
 {
     useVolumes = use;
     if (use) selectShape = 1;

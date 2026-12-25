@@ -30,8 +30,8 @@ enum MainMenuBackground {
 // MainMenu::Setup: builds the screen gGame->menuScreen.
 extern "C" void MainMenu__Setup(MainMenu* self) {
     float half = 0.5f;
-    lbl_80405C38 = 0;
-    lbl_80405C34 = half;
+    gMainMenuChoicePending = 0;
+    gMainMenuChoiceDelay = half;
     float centerX = GetScreenWidthF() * half;
     float centerY = GetScreenHeightF() * half;
     self->list.SetSize(centerX, centerY);
@@ -41,24 +41,24 @@ extern "C" void MainMenu__Setup(MainMenu* self) {
     if (gGame->menuScreen == kScreenMain) {
         self->extrasTop.Clear();
         self->extrasTopBar.Clear();
-        self->backgroundLeft.Init(self->GetResource(), kImageMainLeft, 0, 1, 1);
+        self->backgroundLeft.Init(self->GetTextures(), kImageMainLeft, 0, 1, 1);
         float imageHeight = self->backgroundLeft.GetHeight();
         float imageWidth = self->backgroundLeft.GetWidth();
         float scaleY = GetScreenHeightF() / imageHeight;
         float scaleX = GetScreenWidthF() * half / imageWidth;
         float leftWidth = GetScreenWidthF() * half;
         self->backgroundLeft.SetSize(leftWidth, GetScreenHeightF());
-        self->backgroundRight.Init(self->GetResource(), kImageMainRight, 0, 1, 1);
+        self->backgroundRight.Init(self->GetTextures(), kImageMainRight, 0, 1, 1);
         float rightWidth = GetScreenWidthF() * half;
         self->backgroundRight.SetSize(rightWidth, GetScreenHeightF());
         self->backgroundRight.SetPos(GetScreenWidthF() * half, 0.0f);
-        self->panel.Init(self->GetResource(), kImagePanel, 0, 1, 1);
+        self->panel.Init(self->GetTextures(), kImagePanel, 0, 1, 1);
         self->panel.SetLayer(0x3000);
         self->panel.SetPivot(half, half);
         float panelX = GetScreenWidthF() * half + 3.0f;
         self->panel.SetPos(panelX, GetScreenHeightF() * half - 18.0f);
         self->panel.SetScale(0.9f, 0.9f);
-        self->cursor.Init(self->GetResource(), kImageCursor, 0, 1, 1);
+        self->cursor.Init(self->GetTextures(), kImageCursor, 0, 1, 1);
         self->cursor.SetLayer(0x3000);
         self->cursor.SetPivot(half, half);
         float cursorX = GetScreenWidthF() * half + 6.0f;
@@ -84,24 +84,24 @@ extern "C" void MainMenu__Setup(MainMenu* self) {
     } else {
         self->panel.Clear();
         self->cursor.Clear();
-        self->backgroundLeft.Init(self->GetResource(), kImageExtrasLeft, 0, 1, 1);
+        self->backgroundLeft.Init(self->GetTextures(), kImageExtrasLeft, 0, 1, 1);
         self->backgroundLeft.GetHeight();
         self->backgroundLeft.GetWidth();
         GetScreenHeightF();
         GetScreenWidthF();
         float leftWidth = GetScreenWidthF() * half;
         self->backgroundLeft.SetSize(leftWidth, GetScreenHeightF());
-        self->backgroundRight.Init(self->GetResource(), kImageExtrasRight, 0, 1, 1);
+        self->backgroundRight.Init(self->GetTextures(), kImageExtrasRight, 0, 1, 1);
         float rightWidth = GetScreenWidthF() * half;
         self->backgroundRight.SetSize(rightWidth, GetScreenHeightF());
         self->backgroundRight.SetPos(GetScreenWidthF() * half, 0.0f);
-        self->extrasTop.Init(self->GetResource(), kImageExtrasTop, 0, 1, 1);
+        self->extrasTop.Init(self->GetTextures(), kImageExtrasTop, 0, 1, 1);
         self->extrasTop.SetLayer(0x3000);
         self->extrasTop.SetPivot(half, half);
         float topX = GetScreenWidthF() * 0.61f;
         self->extrasTop.SetPos(topX, GetScreenHeightF() * 0.18f);
         self->extrasTop.UseImageSize();
-        self->extrasTopBar.Init(self->GetResource(), kNoImage, 0, 1, 1);
+        self->extrasTopBar.Init(self->GetTextures(), kNoImage, 0, 1, 1);
         self->extrasTopBar.SetLayer(-1);
         self->extrasTopBar.SetPivot(half, half);
         self->extrasTopBar.SetColor(0.1396f, 0.2336f, 0.2948f, 0.7f);
@@ -118,12 +118,12 @@ extern "C" void MainMenu__Setup(MainMenu* self) {
         self->extrasTop.ShowSelf();
         self->extrasTopBar.ShowSelf();
     }
-    lbl_803C64B4.previous = -1;
-    lbl_803C64B4.next = -1;
+    gLevelRequest.previous = -1;
+    gLevelRequest.next = -1;
     const char* newAdventure = "New Adventure";
     const char* dinkyGames;             // only set for the first screen
     if (gGame->menuScreen == kScreenMain) {
-        lbl_803C64B4.dinkyLevel = LEVEL_D_TMPL;
+        gLevelRequest.dinkyLevel = LEVEL_D_TMPL;
         dinkyGames = "Dinky Games";
     }
     switch (gGame->menuScreen) {
@@ -240,7 +240,7 @@ extern "C" void MainMenu__Setup(MainMenu* self) {
     self->inputDelay = 3;
     void* gadgets = (void*)dblLoad("shell\\gadgets.dbl", 0, 0);
     self->hints.ClearTree();
-    self->hints.Init(self->GetResource(), kNoImage, 0, 1, 1);
+    self->hints.Init(self->GetTextures(), kNoImage, 0, 1, 1);
     self->hints.SetSize(GetScreenWidthF(), 100.0f);
     self->hints.SetPivot(0.5f, 0.5f);
     float hintsX = GetScreenWidthF() * 0.5f;
@@ -324,12 +324,12 @@ void MainMenu::OnRight() {
             Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
         } else {
             if (IS_MENU_OPEN()) Sfx__Play2D("menu_right", 1.0f, 0, 0.0f);
-            lbl_803C64B4.menuItems[0]++;
-            if (lbl_803C64B4.menuItems[0] > kNumMusicTests - 1) lbl_803C64B4.menuItems[0] = -1;
+            gLevelRequest.soundTests[0]++;
+            if (gLevelRequest.soundTests[0] > kNumMusicTests - 1) gLevelRequest.soundTests[0] = -1;
             list.OnRight();
             if (item) {
-                if (lbl_803C64B4.menuItems[0] == -1) item->label.SetText("Tak 2 Music");
-                else item->label.SetText(lbl_80390F8C[lbl_803C64B4.menuItems[0]].title);
+                if (gLevelRequest.soundTests[0] == -1) item->label.SetText("Tak 2 Music");
+                else item->label.SetText(kMusicTests[gLevelRequest.soundTests[0]].title);
                 CenterLabel(item);
             }
             SelectionChanged();
@@ -340,12 +340,12 @@ void MainMenu::OnRight() {
             Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
         } else {
             if (IS_MENU_OPEN()) Sfx__Play2D("menu_right", 1.0f, 0, 0.0f);
-            lbl_803C64B4.menuItems[1]++;
-            if (lbl_803C64B4.menuItems[1] > kNumSoundTests1 - 1) lbl_803C64B4.menuItems[1] = -1;
+            gLevelRequest.soundTests[1]++;
+            if (gLevelRequest.soundTests[1] > kNumSoundTests1 - 1) gLevelRequest.soundTests[1] = -1;
             list.OnRight();
             if (item) {
-                if (lbl_803C64B4.menuItems[1] == -1) item->label.SetText("Tak 2 Sound Effects 1");
-                else item->label.SetText(lbl_80391094[lbl_803C64B4.menuItems[1]].title);
+                if (gLevelRequest.soundTests[1] == -1) item->label.SetText("Tak 2 Sound Effects 1");
+                else item->label.SetText(kSoundTests1[gLevelRequest.soundTests[1]].title);
                 CenterLabel(item);
             }
             SelectionChanged();
@@ -356,12 +356,12 @@ void MainMenu::OnRight() {
             Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
         } else {
             if (IS_MENU_OPEN()) Sfx__Play2D("menu_right", 1.0f, 0, 0.0f);
-            lbl_803C64B4.menuItems[2]++;
-            if (lbl_803C64B4.menuItems[2] > kNumSoundTests2 - 1) lbl_803C64B4.menuItems[2] = -1;
+            gLevelRequest.soundTests[2]++;
+            if (gLevelRequest.soundTests[2] > kNumSoundTests2 - 1) gLevelRequest.soundTests[2] = -1;
             list.OnRight();
             if (item) {
-                if (lbl_803C64B4.menuItems[2] == -1) item->label.SetText("Tak 2 Sound Effects 2");
-                else item->label.SetText(lbl_803910CC[lbl_803C64B4.menuItems[2]].title);
+                if (gLevelRequest.soundTests[2] == -1) item->label.SetText("Tak 2 Sound Effects 2");
+                else item->label.SetText(kSoundTests2[gLevelRequest.soundTests[2]].title);
                 CenterLabel(item);
             }
             SelectionChanged();
@@ -406,12 +406,12 @@ void MainMenu::OnLeft() {
             Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
         } else {
             if (IS_MENU_OPEN()) Sfx__Play2D("menu_left", 1.0f, 0, 0.0f);
-            lbl_803C64B4.menuItems[0]--;
-            if (lbl_803C64B4.menuItems[0] < -1) lbl_803C64B4.menuItems[0] = kNumMusicTests - 1;
+            gLevelRequest.soundTests[0]--;
+            if (gLevelRequest.soundTests[0] < -1) gLevelRequest.soundTests[0] = kNumMusicTests - 1;
             list.OnLeft();
             if (item) {
-                if (lbl_803C64B4.menuItems[0] == -1) item->label.SetText("Tak 2 Music");
-                else item->label.SetText(lbl_80390F8C[lbl_803C64B4.menuItems[0]].title);
+                if (gLevelRequest.soundTests[0] == -1) item->label.SetText("Tak 2 Music");
+                else item->label.SetText(kMusicTests[gLevelRequest.soundTests[0]].title);
                 CenterLabel(item);
             }
             SelectionChanged();
@@ -422,12 +422,12 @@ void MainMenu::OnLeft() {
             Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
         } else {
             if (IS_MENU_OPEN()) Sfx__Play2D("menu_left", 1.0f, 0, 0.0f);
-            lbl_803C64B4.menuItems[1]--;
-            if (lbl_803C64B4.menuItems[1] < -1) lbl_803C64B4.menuItems[1] = kNumSoundTests1 - 1;
+            gLevelRequest.soundTests[1]--;
+            if (gLevelRequest.soundTests[1] < -1) gLevelRequest.soundTests[1] = kNumSoundTests1 - 1;
             list.OnLeft();
             if (item) {
-                if (lbl_803C64B4.menuItems[1] == -1) item->label.SetText("Tak 2 Sound Effects 1");
-                else item->label.SetText(lbl_80391094[lbl_803C64B4.menuItems[1]].title);
+                if (gLevelRequest.soundTests[1] == -1) item->label.SetText("Tak 2 Sound Effects 1");
+                else item->label.SetText(kSoundTests1[gLevelRequest.soundTests[1]].title);
                 CenterLabel(item);
             }
             SelectionChanged();
@@ -438,12 +438,12 @@ void MainMenu::OnLeft() {
             Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
         } else {
             if (IS_MENU_OPEN()) Sfx__Play2D("menu_left", 1.0f, 0, 0.0f);
-            lbl_803C64B4.menuItems[2]--;
-            if (lbl_803C64B4.menuItems[2] < -1) lbl_803C64B4.menuItems[2] = kNumSoundTests2 - 1;
+            gLevelRequest.soundTests[2]--;
+            if (gLevelRequest.soundTests[2] < -1) gLevelRequest.soundTests[2] = kNumSoundTests2 - 1;
             list.OnLeft();
             if (item) {
-                if (lbl_803C64B4.menuItems[2] == -1) item->label.SetText("Tak 2 Sound Effects 2");
-                else item->label.SetText(lbl_803910CC[lbl_803C64B4.menuItems[2]].title);
+                if (gLevelRequest.soundTests[2] == -1) item->label.SetText("Tak 2 Sound Effects 2");
+                else item->label.SetText(kSoundTests2[gLevelRequest.soundTests[2]].title);
                 CenterLabel(item);
             }
             SelectionChanged();

@@ -40,7 +40,7 @@ enum {
 enum { MAX_RIPPLES = 10 };                                  // no splash in a pool that has as many
 
 extern "C" {
-extern S32 lbl_80405F88;                // random seed
+extern S32 gRandomSeed;                // random seed
 
 void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
     asm("AvatarConfig__RegisterFloatSetting");
@@ -74,7 +74,7 @@ void AvatarSwimSurface::Init()
     SETTING(swim.StrokeSpeed, "SwimSurfaceStrokeSpeed", 1, 3.0f, 0.0f, 10.0f);
     SETTING(swim.KickSpeed, "SwimSurfaceKickSpeed", 1, 2.0f, 0.0f, 10.0f);
     SETTING(swim.JumpDeltaSpeed, "SwimJumpDeltaSpeed", 1, 5.0f, 0.0f, 30.0f);
-    float quarterTurn = lbl_80406F70;
+    float quarterTurn = kHalfPI;
     SETTING(swim.JumpAngle, "SwimJumpAngle", 1, 1.0f, 0.0f, quarterTurn);
     SETTING(swim.MinPropulsionTime, "SwimMinPropulsionTime", 0, 0.5f, 0.0f, 5.0f);
     SETTING(swim.MaxPropulsionTime, "SwimMaxPropulsionTime", 0, 3.0f, 0.0f, 5.0f);
@@ -292,12 +292,12 @@ void AvatarSwimSurface__ChoosePropulsion(AvatarSwimSurface* self)
         if (self->wantedSpeed < self->tuning->KickSpeed) {
             float afterStroke = (self->speed - self->tuning->StrokeSpeed) * self->strokeDecay + self->tuning->StrokeSpeed;
             if (self->wantedSpeed < afterStroke) {
-                float r = sqrtf(Rand__FloatInclusive(&lbl_80405F88));
+                float r = sqrtf(Rand__FloatInclusive(&gRandomSeed));
                 self->propulsionTime =
                     (self->tuning->MaxPropulsionTime - self->tuning->MinPropulsionTime) * r + self->tuning->MinPropulsionTime;
                 float left = expf(-self->propulsionTime * self->mode->forwardDrag);
                 float afterKick = (self->speed - self->tuning->KickSpeed) * left + self->tuning->KickSpeed;
-                if (self->wantedSpeed <= afterKick || self->wantedSpeed < RandRange(&lbl_80405F88, afterKick, afterStroke)) {
+                if (self->wantedSpeed <= afterKick || self->wantedSpeed < RandRange(&gRandomSeed, afterKick, afterStroke)) {
                     self->maxWantedSpeed = afterStroke;
                     self->propulsion = PROPEL_KICK | PROPEL_STROKE;
                 } else {
@@ -313,7 +313,7 @@ void AvatarSwimSurface__ChoosePropulsion(AvatarSwimSurface* self)
     } else {
         self->minWantedSpeed = 0.0f;
         self->maxWantedSpeed = self->speed + self->tuning->PropulsionThresholdBuffer;
-        float r = sqrtf(Rand__FloatInclusive(&lbl_80405F88));
+        float r = sqrtf(Rand__FloatInclusive(&gRandomSeed));
         self->propulsionTime =
             (self->tuning->MaxPropulsionTime - self->tuning->MinPropulsionTime) * r + self->tuning->MinPropulsionTime;
         if (self->wantedSpeed > self->tuning->KickSpeed) {
@@ -321,7 +321,7 @@ void AvatarSwimSurface__ChoosePropulsion(AvatarSwimSurface* self)
             float afterGlide = self->speed * left;
             if (self->wantedSpeed > afterGlide) {
                 float afterKick = (self->speed - self->tuning->KickSpeed) * left + self->tuning->KickSpeed;
-                if (self->wantedSpeed >= afterKick || self->wantedSpeed > RandRange(&lbl_80405F88, afterGlide, afterKick)) {
+                if (self->wantedSpeed >= afterKick || self->wantedSpeed > RandRange(&gRandomSeed, afterGlide, afterKick)) {
                     self->minWantedSpeed = afterGlide;
                     self->propulsion = PROPEL_KICK;
                 } else {
@@ -366,11 +366,11 @@ extern "C" void AvatarSwimSurface__ResetSplashTimer(AvatarSwimSurface* self)
     float time;
     if (speed > t->SpriteEmitSpeedThreshold) {
         float range = t->MoveSpriteEmitFreqRandomness;
-        random = RandRange(&lbl_80405F88, -range, range);
+        random = RandRange(&gRandomSeed, -range, range);
         time = self->tuning->MoveSpriteEmitFrequency;
     } else {
         float range = t->StillSpriteEmitFreqRandomness;
-        random = RandRange(&lbl_80405F88, -range, range);
+        random = RandRange(&gRandomSeed, -range, range);
         time = self->tuning->StillSpriteEmitFrequency;
     }
     self->splashTime = time + random;

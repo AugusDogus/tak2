@@ -3,11 +3,11 @@
 #include "game/chain.h"
 #include "game/offset.h"
 
-extern "C" { extern char lbl_80381460[]; }  // vtable of BoneChain
+extern "C" { extern char BoneChain__vtable[]; }  // vtable of BoneChain
 
-extern "C" BoneChain* BoneChain__ctor_8023E714(BoneChain* self)
+extern "C" BoneChain* BoneChain__ctor(BoneChain* self)
 {
-    OFF(char*, self, 0x34) = lbl_80381460;
+    OFF(char*, self, 0x34) = BoneChain__vtable;
     self->child = 0;
     self->name = 0;
     self->count = 0;

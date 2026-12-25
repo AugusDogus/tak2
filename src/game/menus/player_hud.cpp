@@ -7,11 +7,11 @@
 #include "game/world.h"
 
 extern "C" {
-extern GP(MenuItem) lbl_80404EB8;       // never made
-extern GP(MenuItem) lbl_803C66E8[7];    // never made
-extern S32 lbl_80404EBC;                // id of a screen quad, never made
-extern S32 lbl_80404ECC[2];             // images of the juju gauge: frame, fill
-extern S32 lbl_80404F00;                // the loading screen is up
+extern GP(MenuItem) gUnusedHudSprite;       // never made
+extern GP(MenuItem) gUnusedHudSprites[7];    // never made
+extern S32 gUnusedHudQuad;                // id of a screen quad, never made
+extern S32 kJujuGaugeImages[2];             // images of the juju gauge: frame, fill
+extern S32 gLoadingScreenOn;                // the loading screen is up
 }
 
 // Sprites of the adrenaline meter.
@@ -131,51 +131,51 @@ extern "C" void BoardMeter__Update(float amount, int player, float glow, float h
     if (game->IsTwoPlayerLevel(gWorld->GetLevel())) shrink = 2.0f;
     float top = 0.0f;
     if (player == 1) top = 240.0f;
-    if (lbl_804050E8 || !CAvatar__IsControlEnabled(gWorld->GetPlayer(player))) {
-        HideSet(lbl_803BF7B8[player]);
-        DrawSet(lbl_803BF7B8[player]);
+    if (gDinkyModalShown || !CAvatar__IsControlEnabled(gWorld->GetPlayer(player))) {
+        HideSet(gBoardMeters[player]);
+        DrawSet(gBoardMeters[player]);
         return;
     }
-    ShowSet(lbl_803BF7B8[player]);
-    if (lbl_803BF7B8[player].sprites[0] && lbl_803BF7B8[player].sprites[1] && lbl_803BF7B8[player].sprites[2] &&
-        lbl_803BF7B8[player].sprites[3] && lbl_803BF7B8[player].sprites[4] && lbl_803BF7B8[player].sprites[5]) {
-        lbl_803BF7B8[player].sprites[kMeterFrame]->SetPos(600.0f, top + 330.0f / shrink);
-        lbl_803BF7B8[player].sprites[kMeterCap]->SetPos(599.0f, top + 330.0f / shrink - 135.0f / shrink);
+    ShowSet(gBoardMeters[player]);
+    if (gBoardMeters[player].sprites[0] && gBoardMeters[player].sprites[1] && gBoardMeters[player].sprites[2] &&
+        gBoardMeters[player].sprites[3] && gBoardMeters[player].sprites[4] && gBoardMeters[player].sprites[5]) {
+        gBoardMeters[player].sprites[kMeterFrame]->SetPos(600.0f, top + 330.0f / shrink);
+        gBoardMeters[player].sprites[kMeterCap]->SetPos(599.0f, top + 330.0f / shrink - 135.0f / shrink);
         if (amount > 0.5f) {
             float fill = (amount - 0.5f) * 2.0f;
-            lbl_803BF7B8[player].sprites[kMeterFirstFill]->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
-            lbl_803BF7B8[player].sprites[kMeterFirstFill]->SetClipRect(0.0f, 0.0f, 1.0f - fill, 1.0f);
-            lbl_803BF7B8[player].sprites[kMeterFirstFill]->SetScale(1.6f / shrink, 1.2f / shrink);
-            lbl_803BF7B8[player].sprites[kMeterFirstFill]->MultiplyScale(0.906f, 0.781f);
-            lbl_803BF7B8[player].sprites[kMeterFirstFill]->SetRotation(90.0f);
-            lbl_803BF7B8[player].sprites[kMeterFirstFill]->SetPos(600.0f + 3.0f / shrink, top + 330.0f / shrink + 3.0f / shrink);
-            lbl_803BF7B8[player].sprites[kMeterLampHalf]->ShowSelf();
-            if (amount >= 1.0f) lbl_803BF7B8[player].sprites[kMeterLampFull]->ShowSelf();
-            else lbl_803BF7B8[player].sprites[kMeterLampFull]->HideSelf();
-            lbl_803BF7B8[player].sprites[kMeterSecondFill]->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
-            lbl_803BF7B8[player].sprites[kMeterSecondFill]->SetClipRect(1.0f - fill, 0.0f, 1.0f, 1.0f);
-            lbl_803BF7B8[player].sprites[kMeterSecondFill]->SetScale(1.6f / shrink, 1.2f / shrink);
-            lbl_803BF7B8[player].sprites[kMeterSecondFill]->MultiplyScale(0.906f, 0.781f);
-            lbl_803BF7B8[player].sprites[kMeterSecondFill]->SetRotation(90.0f);
-            lbl_803BF7B8[player].sprites[kMeterSecondFill]->SetPos(600.0f + 3.0f / shrink, top + 330.0f / shrink + 3.0f / shrink);
+            gBoardMeters[player].sprites[kMeterFirstFill]->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+            gBoardMeters[player].sprites[kMeterFirstFill]->SetClipRect(0.0f, 0.0f, 1.0f - fill, 1.0f);
+            gBoardMeters[player].sprites[kMeterFirstFill]->SetScale(1.6f / shrink, 1.2f / shrink);
+            gBoardMeters[player].sprites[kMeterFirstFill]->MultiplyScale(0.906f, 0.781f);
+            gBoardMeters[player].sprites[kMeterFirstFill]->SetRotation(90.0f);
+            gBoardMeters[player].sprites[kMeterFirstFill]->SetPos(600.0f + 3.0f / shrink, top + 330.0f / shrink + 3.0f / shrink);
+            gBoardMeters[player].sprites[kMeterLampHalf]->ShowSelf();
+            if (amount >= 1.0f) gBoardMeters[player].sprites[kMeterLampFull]->ShowSelf();
+            else gBoardMeters[player].sprites[kMeterLampFull]->HideSelf();
+            gBoardMeters[player].sprites[kMeterSecondFill]->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+            gBoardMeters[player].sprites[kMeterSecondFill]->SetClipRect(1.0f - fill, 0.0f, 1.0f, 1.0f);
+            gBoardMeters[player].sprites[kMeterSecondFill]->SetScale(1.6f / shrink, 1.2f / shrink);
+            gBoardMeters[player].sprites[kMeterSecondFill]->MultiplyScale(0.906f, 0.781f);
+            gBoardMeters[player].sprites[kMeterSecondFill]->SetRotation(90.0f);
+            gBoardMeters[player].sprites[kMeterSecondFill]->SetPos(600.0f + 3.0f / shrink, top + 330.0f / shrink + 3.0f / shrink);
         } else {
             float fill = amount * 2.0f;
-            lbl_803BF7B8[player].sprites[kMeterSecondFill]->SetClipRect(1.0f, 0.0f, 1.0f, 1.0f);
-            lbl_803BF7B8[player].sprites[kMeterSecondFill]->SetScale(1.6f / shrink, 1.2f / shrink);
-            lbl_803BF7B8[player].sprites[kMeterSecondFill]->MultiplyScale(0.906f, 0.781f);
-            lbl_803BF7B8[player].sprites[kMeterSecondFill]->SetRotation(90.0f);
-            lbl_803BF7B8[player].sprites[kMeterSecondFill]->SetPos(600.0f + 3.0f / shrink, top + 330.0f / shrink + 3.0f / shrink);
-            if (amount == 0.5f) lbl_803BF7B8[player].sprites[kMeterLampHalf]->ShowSelf();
-            else lbl_803BF7B8[player].sprites[kMeterLampHalf]->HideSelf();
-            lbl_803BF7B8[player].sprites[kMeterLampFull]->HideSelf();
-            lbl_803BF7B8[player].sprites[kMeterFirstFill]->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
-            lbl_803BF7B8[player].sprites[kMeterFirstFill]->SetClipRect(1.0f - fill, 0.0f, 1.0f, 1.0f);
-            lbl_803BF7B8[player].sprites[kMeterFirstFill]->SetScale(1.6f / shrink, 1.2f / shrink);
-            lbl_803BF7B8[player].sprites[kMeterFirstFill]->MultiplyScale(0.906f, 0.781f);
-            lbl_803BF7B8[player].sprites[kMeterFirstFill]->SetRotation(90.0f);
-            lbl_803BF7B8[player].sprites[kMeterFirstFill]->SetPos(600.0f + 3.0f / shrink, top + 330.0f / shrink + 3.0f / shrink);
+            gBoardMeters[player].sprites[kMeterSecondFill]->SetClipRect(1.0f, 0.0f, 1.0f, 1.0f);
+            gBoardMeters[player].sprites[kMeterSecondFill]->SetScale(1.6f / shrink, 1.2f / shrink);
+            gBoardMeters[player].sprites[kMeterSecondFill]->MultiplyScale(0.906f, 0.781f);
+            gBoardMeters[player].sprites[kMeterSecondFill]->SetRotation(90.0f);
+            gBoardMeters[player].sprites[kMeterSecondFill]->SetPos(600.0f + 3.0f / shrink, top + 330.0f / shrink + 3.0f / shrink);
+            if (amount == 0.5f) gBoardMeters[player].sprites[kMeterLampHalf]->ShowSelf();
+            else gBoardMeters[player].sprites[kMeterLampHalf]->HideSelf();
+            gBoardMeters[player].sprites[kMeterLampFull]->HideSelf();
+            gBoardMeters[player].sprites[kMeterFirstFill]->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+            gBoardMeters[player].sprites[kMeterFirstFill]->SetClipRect(1.0f - fill, 0.0f, 1.0f, 1.0f);
+            gBoardMeters[player].sprites[kMeterFirstFill]->SetScale(1.6f / shrink, 1.2f / shrink);
+            gBoardMeters[player].sprites[kMeterFirstFill]->MultiplyScale(0.906f, 0.781f);
+            gBoardMeters[player].sprites[kMeterFirstFill]->SetRotation(90.0f);
+            gBoardMeters[player].sprites[kMeterFirstFill]->SetPos(600.0f + 3.0f / shrink, top + 330.0f / shrink + 3.0f / shrink);
         }
-        DrawSet(lbl_803BF7B8[player]);
+        DrawSet(gBoardMeters[player]);
     }
 }
 
@@ -186,72 +186,72 @@ extern "C" void BoardMeter__Create(int player) {
     if (game->IsTwoPlayerLevel(gWorld->GetLevel())) shrink = 2.0f;
     float top = 0.0f;
     if (player == 1) top = 240.0f;
-    if (!lbl_803BF7B8[player].sprites[kMeterFrame]) {
-        lbl_803BF7B8[player].sprites[kMeterFrame] = new MenuItem;
-        lbl_803BF7B8[player].sprites[kMeterFrame]->Init(lbl_80404EA4, 0, 0, 1, 1);
-        lbl_803BF7B8[player].sprites[kMeterFrame]->SetPivot(0.5f, 0.5f);
-        lbl_803BF7B8[player].sprites[kMeterFrame]->SetPos(600.0f, 330.0f / shrink);
-        lbl_803BF7B8[player].sprites[kMeterFrame]->SetLayer(0x1000);
-        lbl_803BF7B8[player].sprites[kMeterFrame]->SetScale(1.6f / shrink, 1.2f / shrink);
-        lbl_803BF7B8[player].sprites[kMeterFrame]->SetRotation(90.0f);
-        lbl_803BF7B8[player].sprites[kMeterFrame]->Draw();
+    if (!gBoardMeters[player].sprites[kMeterFrame]) {
+        gBoardMeters[player].sprites[kMeterFrame] = new MenuItem;
+        gBoardMeters[player].sprites[kMeterFrame]->Init(gMeterTextures, 0, 0, 1, 1);
+        gBoardMeters[player].sprites[kMeterFrame]->SetPivot(0.5f, 0.5f);
+        gBoardMeters[player].sprites[kMeterFrame]->SetPos(600.0f, 330.0f / shrink);
+        gBoardMeters[player].sprites[kMeterFrame]->SetLayer(0x1000);
+        gBoardMeters[player].sprites[kMeterFrame]->SetScale(1.6f / shrink, 1.2f / shrink);
+        gBoardMeters[player].sprites[kMeterFrame]->SetRotation(90.0f);
+        gBoardMeters[player].sprites[kMeterFrame]->Draw();
     }
-    if (!lbl_803BF7B8[player].sprites[kMeterFirstFill]) {
-        lbl_803BF7B8[player].sprites[kMeterFirstFill] = new MenuItem;
-        lbl_803BF7B8[player].sprites[kMeterFirstFill]->Init(lbl_80404EA4, 1, 0, 1, 1);
-        lbl_803BF7B8[player].sprites[kMeterFirstFill]->SetPivot(0.5f, 0.5f);
-        lbl_803BF7B8[player].sprites[kMeterFirstFill]->SetPos(600.0f, 330.0f / shrink);
-        lbl_803BF7B8[player].sprites[kMeterFirstFill]->SetLayer(0xE00);
-        lbl_803BF7B8[player].sprites[kMeterFirstFill]->SetClipRect(0.0f, 1.0f, 1.0f, 1.0f);
-        lbl_803BF7B8[player].sprites[kMeterFirstFill]->SetScale(1.6f / shrink, 1.2f / shrink);
-        lbl_803BF7B8[player].sprites[kMeterFirstFill]->SetRotation(90.0f);
-        lbl_803BF7B8[player].sprites[kMeterFirstFill]->Draw();
+    if (!gBoardMeters[player].sprites[kMeterFirstFill]) {
+        gBoardMeters[player].sprites[kMeterFirstFill] = new MenuItem;
+        gBoardMeters[player].sprites[kMeterFirstFill]->Init(gMeterTextures, 1, 0, 1, 1);
+        gBoardMeters[player].sprites[kMeterFirstFill]->SetPivot(0.5f, 0.5f);
+        gBoardMeters[player].sprites[kMeterFirstFill]->SetPos(600.0f, 330.0f / shrink);
+        gBoardMeters[player].sprites[kMeterFirstFill]->SetLayer(0xE00);
+        gBoardMeters[player].sprites[kMeterFirstFill]->SetClipRect(0.0f, 1.0f, 1.0f, 1.0f);
+        gBoardMeters[player].sprites[kMeterFirstFill]->SetScale(1.6f / shrink, 1.2f / shrink);
+        gBoardMeters[player].sprites[kMeterFirstFill]->SetRotation(90.0f);
+        gBoardMeters[player].sprites[kMeterFirstFill]->Draw();
     }
-    if (!lbl_803BF7B8[player].sprites[kMeterSecondFill]) {
-        lbl_803BF7B8[player].sprites[kMeterSecondFill] = new MenuItem;
-        lbl_803BF7B8[player].sprites[kMeterSecondFill]->Init(lbl_80404EA4, 2, 0, 1, 1);
-        lbl_803BF7B8[player].sprites[kMeterSecondFill]->SetPivot(0.5f, 0.5f);
-        lbl_803BF7B8[player].sprites[kMeterSecondFill]->SetPos(600.0f, 330.0f / shrink);
-        lbl_803BF7B8[player].sprites[kMeterSecondFill]->SetLayer(0xF00);
-        lbl_803BF7B8[player].sprites[kMeterSecondFill]->SetClipRect(0.0f, 1.0f, 1.0f, 1.0f);
-        lbl_803BF7B8[player].sprites[kMeterSecondFill]->SetScale(1.6f / shrink, 1.2f / shrink);
-        lbl_803BF7B8[player].sprites[kMeterSecondFill]->SetRotation(90.0f);
-        lbl_803BF7B8[player].sprites[kMeterSecondFill]->Draw();
+    if (!gBoardMeters[player].sprites[kMeterSecondFill]) {
+        gBoardMeters[player].sprites[kMeterSecondFill] = new MenuItem;
+        gBoardMeters[player].sprites[kMeterSecondFill]->Init(gMeterTextures, 2, 0, 1, 1);
+        gBoardMeters[player].sprites[kMeterSecondFill]->SetPivot(0.5f, 0.5f);
+        gBoardMeters[player].sprites[kMeterSecondFill]->SetPos(600.0f, 330.0f / shrink);
+        gBoardMeters[player].sprites[kMeterSecondFill]->SetLayer(0xF00);
+        gBoardMeters[player].sprites[kMeterSecondFill]->SetClipRect(0.0f, 1.0f, 1.0f, 1.0f);
+        gBoardMeters[player].sprites[kMeterSecondFill]->SetScale(1.6f / shrink, 1.2f / shrink);
+        gBoardMeters[player].sprites[kMeterSecondFill]->SetRotation(90.0f);
+        gBoardMeters[player].sprites[kMeterSecondFill]->Draw();
     }
-    if (!lbl_803BF7B8[player].sprites[kMeterCap]) {
-        lbl_803BF7B8[player].sprites[kMeterCap] = new MenuItem;
-        lbl_803BF7B8[player].sprites[kMeterCap]->Init(lbl_80404EA4, 5, 0, 1, 1);
-        lbl_803BF7B8[player].sprites[kMeterCap]->SetPivot(0.5f, 0.5f);
-        lbl_803BF7B8[player].sprites[kMeterCap]->SetPos(599.0f, 330.0f / shrink - 135.0f / shrink);
-        lbl_803BF7B8[player].sprites[kMeterCap]->SetLayer(0x1000);
-        lbl_803BF7B8[player].sprites[kMeterCap]->SetScale(1.1f / shrink, 1.1f / shrink);
-        lbl_803BF7B8[player].sprites[kMeterCap]->Draw();
+    if (!gBoardMeters[player].sprites[kMeterCap]) {
+        gBoardMeters[player].sprites[kMeterCap] = new MenuItem;
+        gBoardMeters[player].sprites[kMeterCap]->Init(gMeterTextures, 5, 0, 1, 1);
+        gBoardMeters[player].sprites[kMeterCap]->SetPivot(0.5f, 0.5f);
+        gBoardMeters[player].sprites[kMeterCap]->SetPos(599.0f, 330.0f / shrink - 135.0f / shrink);
+        gBoardMeters[player].sprites[kMeterCap]->SetLayer(0x1000);
+        gBoardMeters[player].sprites[kMeterCap]->SetScale(1.1f / shrink, 1.1f / shrink);
+        gBoardMeters[player].sprites[kMeterCap]->Draw();
     }
-    if (!lbl_803BF7B8[player].sprites[kMeterLampHalf]) {
-        lbl_803BF7B8[player].sprites[kMeterLampHalf] = new MenuItem;
-        lbl_803BF7B8[player].sprites[kMeterLampHalf]->Init(lbl_80404EA4, 4, 0, 1, 1);
-        lbl_803BF7B8[player].sprites[kMeterLampHalf]->SetPivot(0.5f, 0.5f);
-        lbl_803BF7B8[player].sprites[kMeterLampHalf]->SetPos(595.0f - 13.0f / shrink, top + 330.0f / shrink - 135.0f / shrink);
-        lbl_803BF7B8[player].sprites[kMeterLampHalf]->SetLayer(0xE00);
-        lbl_803BF7B8[player].sprites[kMeterLampHalf]->SetClipRect(0.0f, 0.0f, 1.0f, 1.0f);
-        lbl_803BF7B8[player].sprites[kMeterLampHalf]->SetScale(0.8f / shrink, 0.80000007f / shrink);
-        lbl_803BF7B8[player].sprites[kMeterLampHalf]->Draw();
+    if (!gBoardMeters[player].sprites[kMeterLampHalf]) {
+        gBoardMeters[player].sprites[kMeterLampHalf] = new MenuItem;
+        gBoardMeters[player].sprites[kMeterLampHalf]->Init(gMeterTextures, 4, 0, 1, 1);
+        gBoardMeters[player].sprites[kMeterLampHalf]->SetPivot(0.5f, 0.5f);
+        gBoardMeters[player].sprites[kMeterLampHalf]->SetPos(595.0f - 13.0f / shrink, top + 330.0f / shrink - 135.0f / shrink);
+        gBoardMeters[player].sprites[kMeterLampHalf]->SetLayer(0xE00);
+        gBoardMeters[player].sprites[kMeterLampHalf]->SetClipRect(0.0f, 0.0f, 1.0f, 1.0f);
+        gBoardMeters[player].sprites[kMeterLampHalf]->SetScale(0.8f / shrink, 0.80000007f / shrink);
+        gBoardMeters[player].sprites[kMeterLampHalf]->Draw();
     }
-    if (!lbl_803BF7B8[player].sprites[kMeterLampFull]) {
-        lbl_803BF7B8[player].sprites[kMeterLampFull] = new MenuItem;
-        lbl_803BF7B8[player].sprites[kMeterLampFull]->Init(lbl_80404EA4, 4, 0, 1, 1);
-        lbl_803BF7B8[player].sprites[kMeterLampFull]->SetPivot(0.5f, 0.5f);
-        lbl_803BF7B8[player].sprites[kMeterLampFull]->SetPos(604.0f + 11.0f / shrink, top + 330.0f / shrink - 135.0f / shrink - 1.0f);
-        lbl_803BF7B8[player].sprites[kMeterLampFull]->SetLayer(0xF00);
-        lbl_803BF7B8[player].sprites[kMeterLampFull]->SetClipRect(0.0f, 0.0f, 1.0f, 1.0f);
-        lbl_803BF7B8[player].sprites[kMeterLampFull]->SetScale(0.8f / shrink, 0.80000007f / shrink);
-        lbl_803BF7B8[player].sprites[kMeterLampFull]->Draw();
+    if (!gBoardMeters[player].sprites[kMeterLampFull]) {
+        gBoardMeters[player].sprites[kMeterLampFull] = new MenuItem;
+        gBoardMeters[player].sprites[kMeterLampFull]->Init(gMeterTextures, 4, 0, 1, 1);
+        gBoardMeters[player].sprites[kMeterLampFull]->SetPivot(0.5f, 0.5f);
+        gBoardMeters[player].sprites[kMeterLampFull]->SetPos(604.0f + 11.0f / shrink, top + 330.0f / shrink - 135.0f / shrink - 1.0f);
+        gBoardMeters[player].sprites[kMeterLampFull]->SetLayer(0xF00);
+        gBoardMeters[player].sprites[kMeterLampFull]->SetClipRect(0.0f, 0.0f, 1.0f, 1.0f);
+        gBoardMeters[player].sprites[kMeterLampFull]->SetScale(0.8f / shrink, 0.80000007f / shrink);
+        gBoardMeters[player].sprites[kMeterLampFull]->Draw();
     }
 }
 
 // Deletes the adrenaline meter of a player.
 extern "C" void BoardMeter__Destroy(int player) {
-    DeleteSet(lbl_803BF7B8[player]);
+    DeleteSet(gBoardMeters[player]);
 }
 
 // Updates the bar that shows how far the catapult of a player is loaded. The bar is full at an amount of 0.5; above that
@@ -262,29 +262,29 @@ extern "C" void CatapultBar__Update(float amount, int player, float, float) {
     if (game->IsTwoPlayerLevel(gWorld->GetLevel())) shrink = 2.0f;
     float top = 0.0f;
     if (player == 1) top = 240.0f;
-    if (lbl_804050E8 || !CAvatar__IsControlEnabled(gWorld->GetPlayer(player))) {
-        HideBar(lbl_803BF7E8[player]);
-        DrawBar(lbl_803BF7E8[player]);
+    if (gDinkyModalShown || !CAvatar__IsControlEnabled(gWorld->GetPlayer(player))) {
+        HideBar(gCatapultBars[player]);
+        DrawBar(gCatapultBars[player]);
         return;
     }
-    ShowBar(lbl_803BF7E8[player]);
-    if (lbl_803BF7E8[player].frame && lbl_803BF7E8[player].fill) {
+    ShowBar(gCatapultBars[player]);
+    if (gCatapultBars[player].frame && gCatapultBars[player].fill) {
         float y = top + 330.0f / shrink;
-        lbl_803BF7E8[player].frame->SetPos(580.0f, y);
+        gCatapultBars[player].frame->SetPos(580.0f, y);
         if (amount > 0.5f) {
             float fill = (amount - 0.5f) * 2.0f;
-            lbl_803BF7E8[player].fill->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
-            lbl_803BF7E8[player].fill->SetClipRect(0.0f, 0.0f, fill, 1.0f);
-            lbl_803BF7E8[player].fill->SetScale(1.5f, 1.25f);
-            lbl_803BF7E8[player].fill->SetPos(3.0f / shrink + 600.0f - 22.0f, y + 3.0f / shrink);
+            gCatapultBars[player].fill->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+            gCatapultBars[player].fill->SetClipRect(0.0f, 0.0f, fill, 1.0f);
+            gCatapultBars[player].fill->SetScale(1.5f, 1.25f);
+            gCatapultBars[player].fill->SetPos(3.0f / shrink + 600.0f - 22.0f, y + 3.0f / shrink);
         } else {
             float fill = amount * 2.0f;
-            lbl_803BF7E8[player].fill->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
-            lbl_803BF7E8[player].fill->SetClipRect(0.0f, 0.0f, fill, 1.0f);
-            lbl_803BF7E8[player].fill->SetScale(1.5f, 1.25f);
-            lbl_803BF7E8[player].fill->SetPos(3.0f / shrink + 600.0f - 22.0f, y + 3.0f / shrink - 1.0f);
+            gCatapultBars[player].fill->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+            gCatapultBars[player].fill->SetClipRect(0.0f, 0.0f, fill, 1.0f);
+            gCatapultBars[player].fill->SetScale(1.5f, 1.25f);
+            gCatapultBars[player].fill->SetPos(3.0f / shrink + 600.0f - 22.0f, y + 3.0f / shrink - 1.0f);
         }
-        DrawBar(lbl_803BF7E8[player]);
+        DrawBar(gCatapultBars[player]);
     }
 }
 
@@ -294,32 +294,32 @@ extern "C" void CatapultBar__Create(int player) {
     float shrink = 1.0f;
     if (game->IsTwoPlayerLevel(gWorld->GetLevel())) shrink = 2.0f;
     float top = 0.0f;           // not used
-    if (!lbl_803BF7E8[player].frame) {
-        lbl_803BF7E8[player].frame = new MenuItem;
-        lbl_803BF7E8[player].frame->Init(lbl_80404EA4, 0, 0, 1, 1);
-        lbl_803BF7E8[player].frame->SetPivot(0.5f, 0.5f);
-        lbl_803BF7E8[player].frame->SetPos(580.0f, 330.0f / shrink);
-        lbl_803BF7E8[player].frame->SetLayer(0x1000);
-        lbl_803BF7E8[player].frame->SetScale(1.5f, 1.25f);
-        lbl_803BF7E8[player].frame->Rotate(-90.0f);
-        lbl_803BF7E8[player].frame->Draw();
+    if (!gCatapultBars[player].frame) {
+        gCatapultBars[player].frame = new MenuItem;
+        gCatapultBars[player].frame->Init(gMeterTextures, 0, 0, 1, 1);
+        gCatapultBars[player].frame->SetPivot(0.5f, 0.5f);
+        gCatapultBars[player].frame->SetPos(580.0f, 330.0f / shrink);
+        gCatapultBars[player].frame->SetLayer(0x1000);
+        gCatapultBars[player].frame->SetScale(1.5f, 1.25f);
+        gCatapultBars[player].frame->Rotate(-90.0f);
+        gCatapultBars[player].frame->Draw();
     }
-    if (!lbl_803BF7E8[player].fill) {
-        lbl_803BF7E8[player].fill = new MenuItem;
-        lbl_803BF7E8[player].fill->Init(lbl_80404EA4, 1, 0, 1, 1);
-        lbl_803BF7E8[player].fill->SetPivot(0.5f, 0.5f);
-        lbl_803BF7E8[player].fill->SetPos(578.0f, 330.0f / shrink);
-        lbl_803BF7E8[player].fill->SetLayer(0xE00);
-        lbl_803BF7E8[player].fill->SetClipRect(1.0f, 0.0f, 1.0f, 1.0f);
-        lbl_803BF7E8[player].fill->SetScale(1.5f, 1.25f);
-        lbl_803BF7E8[player].fill->Rotate(-90.0f);
-        lbl_803BF7E8[player].fill->Draw();
+    if (!gCatapultBars[player].fill) {
+        gCatapultBars[player].fill = new MenuItem;
+        gCatapultBars[player].fill->Init(gMeterTextures, 1, 0, 1, 1);
+        gCatapultBars[player].fill->SetPivot(0.5f, 0.5f);
+        gCatapultBars[player].fill->SetPos(578.0f, 330.0f / shrink);
+        gCatapultBars[player].fill->SetLayer(0xE00);
+        gCatapultBars[player].fill->SetClipRect(1.0f, 0.0f, 1.0f, 1.0f);
+        gCatapultBars[player].fill->SetScale(1.5f, 1.25f);
+        gCatapultBars[player].fill->Rotate(-90.0f);
+        gCatapultBars[player].fill->Draw();
     }
 }
 
 // Deletes the catapult bar of a player.
 extern "C" void CatapultBar__Destroy(int player) {
-    HudBar& bar = lbl_803BF7E8[player];
+    HudBar& bar = gCatapultBars[player];
     delete bar.frame;
     delete bar.fill;
     bar.frame = 0;
@@ -327,13 +327,13 @@ extern "C" void CatapultBar__Destroy(int player) {
 }
 
 // Deletes sprites that nothing makes any more.
-extern "C" void fn_80051C00() {
-    delete lbl_80404EB8;
-    for (int i = 0; i < 7; i++) SAFE_DELETE(lbl_803C66E8[i]);
-    lbl_80404EB8 = 0;
-    if (lbl_80404EBC) {
-        EffectHandle__Release((int)lbl_80404EBC);
-        lbl_80404EBC = 0;
+extern "C" void UnusedHudSprites__Destroy() {
+    delete gUnusedHudSprite;
+    for (int i = 0; i < 7; i++) SAFE_DELETE(gUnusedHudSprites[i]);
+    gUnusedHudSprite = 0;
+    if (gUnusedHudQuad) {
+        EffectHandle__Release((int)gUnusedHudQuad);
+        gUnusedHudQuad = 0;
     }
 }
 
@@ -341,13 +341,13 @@ extern "C" void fn_80051C00() {
 extern "C" void JujuGauge__Create(int player, int enable) {
     if (enable && gWorld->setup->level != LEVEL_D_VINE) {
         for (int i = 0; i < 2; i++) {
-            lbl_803C6B10[player].sprites[i] = new MenuItem;
-            lbl_803C6B10[player].sprites[i]->Init(lbl_80404EA0, lbl_80404ECC[i], 0, 1, 1);
-            lbl_803C6B10[player].sprites[i]->SetPivot(0.5f, 0.5f);
-            lbl_803C6B10[player].sprites[i]->SetColor(1.0f, 1.0f, 1.0f, 0.7f);
-            lbl_803C6B10[player].sprites[i]->SetScale(0.7f, 0.7f);
-            lbl_803C6B10[player].sprites[i]->EnableShadow();
-            lbl_803C6B10[player].sprites[i]->SetLayer(0x1100 + i * 0x100);
+            gJujuGauges[player].sprites[i] = new MenuItem;
+            gJujuGauges[player].sprites[i]->Init(gItemIconTextures, kJujuGaugeImages[i], 0, 1, 1);
+            gJujuGauges[player].sprites[i]->SetPivot(0.5f, 0.5f);
+            gJujuGauges[player].sprites[i]->SetColor(1.0f, 1.0f, 1.0f, 0.7f);
+            gJujuGauges[player].sprites[i]->SetScale(0.7f, 0.7f);
+            gJujuGauges[player].sprites[i]->EnableShadow();
+            gJujuGauges[player].sprites[i]->SetLayer(0x1100 + i * 0x100);
             float x, y;
             if (player == 0) {
                 x = 58.0f;
@@ -363,51 +363,51 @@ extern "C" void JujuGauge__Create(int player, int enable) {
                 y = 85.0f;
             }
             if (gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME) y += 30.0f;
-            lbl_803C6B10[player].sprites[i]->SetPos(x, y);
-            lbl_803C6B10[player].sprites[i]->Draw();
-            lbl_803C6B10[player].height = lbl_803C6B10[player].sprites[i]->GetHeight();
+            gJujuGauges[player].sprites[i]->SetPos(x, y);
+            gJujuGauges[player].sprites[i]->Draw();
+            gJujuGauges[player].height = gJujuGauges[player].sprites[i]->GetHeight();
         }
-        lbl_803C6B10[player].used = 1;
-        lbl_803C6B10[player].on = 1;
-        lbl_803C6B10[player].blinkTime = 0.0f;
-        lbl_803C6B10[player].visible = 1;
-        if (lbl_80404F00) {
-            lbl_803C6B10[player].hiddenForLoading = 1;
+        gJujuGauges[player].used = 1;
+        gJujuGauges[player].on = 1;
+        gJujuGauges[player].blinkTime = 0.0f;
+        gJujuGauges[player].visible = 1;
+        if (gLoadingScreenOn) {
+            gJujuGauges[player].hiddenForLoading = 1;
             JujuGauge__SetHidden(player, 1);
         }
     } else {
-        lbl_803C6B10[player].used = 0;
-        lbl_803C6B10[player].on = 0;
+        gJujuGauges[player].used = 0;
+        gJujuGauges[player].on = 0;
     }
 }
 
 // Deletes the juju gauge of a player.
 extern "C" void JujuGauge__Destroy(int player) {
-    if (lbl_803C6B10[player].used) {
-        for (int i = 0; i < 2; i++) SAFE_DELETE(lbl_803C6B10[player].sprites[i]);
-        lbl_803C6B10[player].used = 0;
-        lbl_803C6B10[player].on = 0;
+    if (gJujuGauges[player].used) {
+        for (int i = 0; i < 2; i++) SAFE_DELETE(gJujuGauges[player].sprites[i]);
+        gJujuGauges[player].used = 0;
+        gJujuGauges[player].on = 0;
     }
 }
 
 // Switches the juju gauge of a player on or off. While it is off, JujuGauge__SetHidden leaves it alone.
 extern "C" void JujuGauge__SetEnabled(int player, int on) {
-    if (lbl_803C6B10[player].used) {
-        lbl_803C6B10[player].on = 1;
+    if (gJujuGauges[player].used) {
+        gJujuGauges[player].on = 1;
         JujuGauge__SetHidden(player, on == 0);
-        lbl_803C6B10[player].on = on;
+        gJujuGauges[player].on = on;
     }
 }
 
 // Updates the juju gauge of a player; amount is 0 to 1. Below a quarter it blinks with a sound if warn is set, faster
 // the less is left.
 extern "C" void JujuGauge__Update(int player, int warn, float amount) {
-    if (!lbl_803C6B10[player].on) return;
-    if (lbl_803C6B10[player].hiddenForLoading) {
-        int loading = lbl_80404F00;
+    if (!gJujuGauges[player].on) return;
+    if (gJujuGauges[player].hiddenForLoading) {
+        int loading = gLoadingScreenOn;
         if (!loading) {
             JujuGauge__SetHidden(player, 0);
-            lbl_803C6B10[player].hiddenForLoading = loading;
+            gJujuGauges[player].hiddenForLoading = loading;
         }
     }
     if (gGame->cutscenePlayer->bits.running) {
@@ -415,20 +415,20 @@ extern "C" void JujuGauge__Update(int player, int warn, float amount) {
         return;
     }
     if (amount == 0.0f) {
-        lbl_803C6B10[player].sprites[0]->SetImage(lbl_80404ECC[0], 0, 1, 1);
-        lbl_803C6B10[player].sprites[1]->SetClipRect(0.0f, 1.0f, 1.0f, 1.0f);
+        gJujuGauges[player].sprites[0]->SetImage(kJujuGaugeImages[0], 0, 1, 1);
+        gJujuGauges[player].sprites[1]->SetClipRect(0.0f, 1.0f, 1.0f, 1.0f);
     } else {
-        lbl_803C6B10[player].sprites[0]->SetImage(lbl_80404ECC[0], 0, 1, 1);
-        lbl_803C6B10[player].sprites[1]->SetClipRect(0.0f, 1.0f - amount, 1.0f, 1.0f);
-        lbl_803C6B10[player].sprites[1]->Draw();
+        gJujuGauges[player].sprites[0]->SetImage(kJujuGaugeImages[0], 0, 1, 1);
+        gJujuGauges[player].sprites[1]->SetClipRect(0.0f, 1.0f - amount, 1.0f, 1.0f);
+        gJujuGauges[player].sprites[1]->Draw();
     }
-    if (lbl_803C6B10[player].hiddenForLoading) return;
-    lbl_803C6B10[player].blinkTime += gTime.dt;
+    if (gJujuGauges[player].hiddenForLoading) return;
+    gJujuGauges[player].blinkTime += gTime.dt;
     if (amount < 0.25f && warn) {
-        if (lbl_803C6B10[player].blinkTime > Max(amount * 5.0f, 0.1f)) {
-            JujuGauge__SetHidden(player, lbl_803C6B10[player].visible);
-            lbl_803C6B10[player].blinkTime = 0.0f;
-            if (lbl_803C6B10[player].visible) Sfx__Play2D("low_mana_warning_on", 1.0f, 0, 0.0f);
+        if (gJujuGauges[player].blinkTime > Max(amount * 5.0f, 0.1f)) {
+            JujuGauge__SetHidden(player, gJujuGauges[player].visible);
+            gJujuGauges[player].blinkTime = 0.0f;
+            if (gJujuGauges[player].visible) Sfx__Play2D("low_mana_warning_on", 1.0f, 0, 0.0f);
             else Sfx__Play2D("low_mana_warning_off", 1.0f, 0, 0.0f);
         }
     } else {
@@ -441,76 +441,76 @@ extern "C" void fn_80052418(int, int) {}
 
 // Hides or shows the juju gauge of a player.
 extern "C" void JujuGauge__SetHidden(int player, int hide) {
-    if (!lbl_803C6B10[player].on) return;
+    if (!gJujuGauges[player].on) return;
     for (int i = 0; i < 2; i++) {
         if (hide) {
-            lbl_803C6B10[player].sprites[i]->HideSelf();
-            lbl_803C6B10[player].sprites[i]->SetScale(0.0f, 0.0f);
-            lbl_803C6B10[player].visible = 0;
+            gJujuGauges[player].sprites[i]->HideSelf();
+            gJujuGauges[player].sprites[i]->SetScale(0.0f, 0.0f);
+            gJujuGauges[player].visible = 0;
         } else {
-            lbl_803C6B10[player].sprites[i]->ShowSelf();
-            lbl_803C6B10[player].sprites[i]->SetScale(1.0f, 1.0f);
-            lbl_803C6B10[player].visible = 1;
+            gJujuGauges[player].sprites[i]->ShowSelf();
+            gJujuGauges[player].sprites[i]->SetScale(1.0f, 1.0f);
+            gJujuGauges[player].visible = 1;
         }
-        lbl_803C6B10[player].sprites[i]->Draw();
+        gJujuGauges[player].sprites[i]->Draw();
     }
 }
 
 // Makes the icon of the animal guise, which is shown while there is enough juju for its attack.
 extern "C" void GuiseIcon__Create(int create, CAvatar* avatar) {
     if (create) {
-        HudExtraGauge* gauge = &lbl_803C6B58;
+        HudExtraGauge* gauge = &gGuiseIcon;
         gauge->sprite = new MenuItem;
         switch (gGame->guise) {
         default:
-            lbl_803C6B58.sprite->Init(lbl_80404EA0, kImageEagle, 0, 1, 1);
-            lbl_803C6B58.cost = avatar->tuning.SpiritEagleAttackCost;
+            gGuiseIcon.sprite->Init(gItemIconTextures, kImageEagle, 0, 1, 1);
+            gGuiseIcon.cost = avatar->tuning.SpiritEagleAttackCost;
             break;
         case kGuiseCat:
-            lbl_803C6B58.sprite->Init(lbl_80404EA0, kImageCat, 0, 1, 1);
+            gGuiseIcon.sprite->Init(gItemIconTextures, kImageCat, 0, 1, 1);
             gauge->cost = avatar->tuning.SpiritJaguarAttackCost;
             break;
         case kGuiseDragon:
-            lbl_803C6B58.sprite->Init(lbl_80404EA0, kImageDragon, 0, 1, 1);
+            gGuiseIcon.sprite->Init(gItemIconTextures, kImageDragon, 0, 1, 1);
             gauge->cost = 600.0f;
             break;
         case kGuisePiranha:
-            lbl_803C6B58.sprite->Init(lbl_80404EA0, kImagePiranha, 0, 1, 1);
+            gGuiseIcon.sprite->Init(gItemIconTextures, kImagePiranha, 0, 1, 1);
             gauge->cost = 600.0f;
             break;
         }
-        lbl_803C6B58.sprite->SetPivot(0.5f, 0.5f);
-        lbl_803C6B58.sprite->SetColor(1.0f, 1.0f, 1.0f, 0.7f);
-        lbl_803C6B58.sprite->SetScale(1.0f, 1.0f);
-        lbl_803C6B58.sprite->EnableShadow();
-        lbl_803C6B58.sprite->SetLayer(0x1E00);
-        lbl_803C6B58.sprite->SetPos(GetScreenWidthF() * 0.156f, GetScreenHeightF() * 0.12f);
-        lbl_803C6B58.sprite->Draw();
-        float height = lbl_803C6B58.sprite->GetHeight();
-        lbl_803C6B58.used = 1;
-        lbl_803C6B58.height = height;
-        lbl_803C6B58.visible = 1;
-        if (lbl_80404F00 && gGame->guise) GuiseIcon__SetHidden(1);
+        gGuiseIcon.sprite->SetPivot(0.5f, 0.5f);
+        gGuiseIcon.sprite->SetColor(1.0f, 1.0f, 1.0f, 0.7f);
+        gGuiseIcon.sprite->SetScale(1.0f, 1.0f);
+        gGuiseIcon.sprite->EnableShadow();
+        gGuiseIcon.sprite->SetLayer(0x1E00);
+        gGuiseIcon.sprite->SetPos(GetScreenWidthF() * 0.156f, GetScreenHeightF() * 0.12f);
+        gGuiseIcon.sprite->Draw();
+        float height = gGuiseIcon.sprite->GetHeight();
+        gGuiseIcon.used = 1;
+        gGuiseIcon.height = height;
+        gGuiseIcon.visible = 1;
+        if (gLoadingScreenOn && gGame->guise) GuiseIcon__SetHidden(1);
     } else {
-        lbl_803C6B58.used = create;
+        gGuiseIcon.used = create;
     }
 }
 
 // Deletes the icon of the guise.
 extern "C" void GuiseIcon__Destroy() {
-    if (lbl_803C6B58.used && lbl_803C6B58.sprite) {
-        delete lbl_803C6B58.sprite;
-        lbl_803C6B58.sprite = 0;
+    if (gGuiseIcon.used && gGuiseIcon.sprite) {
+        delete gGuiseIcon.sprite;
+        gGuiseIcon.sprite = 0;
     }
-    lbl_803C6B58.used = 0;
+    gGuiseIcon.used = 0;
 }
 
 // Updates the icon of the guise for an amount of juju.
 extern "C" void GuiseIcon__Update(float juju) {
-    HudExtraGauge* gauge = &lbl_803C6B58;
+    HudExtraGauge* gauge = &gGuiseIcon;
     if (!gauge->used) return;
     if (gGame->guise) GuiseIcon__SetHidden(0);
-    if ((gGame->cutscenePlayer->bits.running) || lbl_80404F00) {
+    if ((gGame->cutscenePlayer->bits.running) || gLoadingScreenOn) {
         if (gGame->guise) {
             gauge->unk_0C = 0;
             GuiseIcon__SetHidden(1);
@@ -519,30 +519,30 @@ extern "C" void GuiseIcon__Update(float juju) {
     }
     if (!(gauge->cost > juju)) {
         switch (gGame->guise) {
-        default: lbl_803C6B58.sprite->SetImage(kImageEagle, 0, 1, 1); break;
-        case kGuiseCat: lbl_803C6B58.sprite->SetImage(kImageCat, 0, 1, 1); break;
-        case kGuiseDragon: lbl_803C6B58.sprite->SetImage(kImageDragon, 0, 1, 1); break;
-        case kGuisePiranha: lbl_803C6B58.sprite->SetImage(kImagePiranha, 0, 1, 1); break;
+        default: gGuiseIcon.sprite->SetImage(kImageEagle, 0, 1, 1); break;
+        case kGuiseCat: gGuiseIcon.sprite->SetImage(kImageCat, 0, 1, 1); break;
+        case kGuiseDragon: gGuiseIcon.sprite->SetImage(kImageDragon, 0, 1, 1); break;
+        case kGuisePiranha: gGuiseIcon.sprite->SetImage(kImagePiranha, 0, 1, 1); break;
         }
-        if (gGame->guise) lbl_803C6B58.sprite->Show();
+        if (gGame->guise) gGuiseIcon.sprite->Show();
     } else {
-        if (gGame->guise) lbl_803C6B58.sprite->Hide();
+        if (gGame->guise) gGuiseIcon.sprite->Hide();
     }
-    lbl_803C6B58.sprite->Draw();
+    gGuiseIcon.sprite->Draw();
 }
 
 // Hides or shows the icon of the guise.
 extern "C" void GuiseIcon__SetHidden(int hide) {
-    HudExtraGauge* gauge = &lbl_803C6B58;
+    HudExtraGauge* gauge = &gGuiseIcon;
     if (!gauge->used) return;
     if (hide) {
-        lbl_803C6B58.sprite->HideSelf();
-        lbl_803C6B58.sprite->SetScale(0.0f, 0.0f);
+        gGuiseIcon.sprite->HideSelf();
+        gGuiseIcon.sprite->SetScale(0.0f, 0.0f);
         gauge->visible = 0;
     } else {
-        lbl_803C6B58.sprite->ShowSelf();
-        lbl_803C6B58.sprite->SetScale(1.0f, 1.0f);
+        gGuiseIcon.sprite->ShowSelf();
+        gGuiseIcon.sprite->SetScale(1.0f, 1.0f);
         gauge->visible = 1;
     }
-    lbl_803C6B58.sprite->Draw();
+    gGuiseIcon.sprite->Draw();
 }

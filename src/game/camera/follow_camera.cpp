@@ -11,12 +11,12 @@
 #include "game/simple.h"
 
 extern "C" {
-extern char lbl_80344E50[];             // vtable of PooledListChunk
+extern char PooledListChunk__vtable[];             // vtable of PooledListChunk
 extern char FollowCamera__vtable[];
 ObbShape* ObbShape_Construct(ObbShape* self, Mtx33* rotation, Vec3f* position, const Vec3f* half) asm("OrientedBox__Construct");
 }
 
-static inline float Deg(float rad) { return rad * lbl_80406F8C; }
+static inline float Deg(float rad) { return rad * kRadToDeg; }
 static inline bool Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 static inline float Len(const Vec3f& v) { return sqrtf((v * v).Ref().Ref().Sum()); }
 
@@ -72,7 +72,7 @@ struct SightHit : RayHit {
         case kPairRayObb:
             pos = ((RayObbPair*)p)->pos;
             normal = ((RayObbPair*)p)->normal;
-            if (IsKind(entity, kClass_40000000)) {
+            if (IsKind(entity, kClass_Static)) {
                 StaticBox* s = (StaticBox*)(ObbShape*)((RayObbPair*)p)->box;
                 actor = 0;
                 material = s->material;
@@ -82,7 +82,7 @@ struct SightHit : RayHit {
                 material = -1;
                 ActorInterface* a = actor->collision;
                 if (!a) surface = 0xff;
-                else surface = a->ActorInterface_v11(pos, Opposite(Normal()), -1);
+                else surface = a->GetSurfaceType(pos, Opposite(Normal()), -1);
             } else {
                 actor = 0;
                 material = -1;
@@ -111,7 +111,7 @@ struct CastResult {
 
     void* operator new(unsigned n) { return ::operator new(n); }
     void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
-    CastResult(MarkPool* p) { vtable = lbl_80344E50; pool = p; contacts = 0; }
+    CastResult(MarkPool* p) { vtable = PooledListChunk__vtable; pool = p; contacts = 0; }
 };
 static inline PooledListChunk* NewResult(MarkPool* p)
 {
@@ -229,7 +229,7 @@ extern "C" FollowCamera* FollowCamera__ctor(FollowCamera* self)
     self->freeEye.Zero();
     self->freeAngles.Zero();
     self->noCollide = -1;
-    memset(lbl_803C60B0, 0, sizeof(lbl_803C60B0));
+    memset(gFollowCrumbs, 0, sizeof(gFollowCrumbs));
     self->boxRot.SetIdentity();
     self->boxHalf.Set(0.5f, 0.5f, 0.5f);
     bounds->lo = -self->boxHalf;
@@ -483,14 +483,14 @@ extern "C" void FollowCamera__Turn(FollowCamera* self, Vec3f*, float rate, float
 }
 
 // Called for action 18 of the controls while the follow camera is current.
-extern "C" void fn_800F6478(FollowCamera*) {}
+extern "C" void FollowCamera__OnTestAction(FollowCamera*) {}
 
 // Heading in degrees, -180 to 180, of the way from a point to (x, z). Returns 0 and leaves *heading alone if they are the same.
 extern "C" int Camera__TryComputeHeadingBetweenXZPoints(Vec3f* from, float x, float z, F32* heading)
 {
     if (from->x == x && from->z == z) return 0;
     float a = Atan2(from->x - x, from->z - z);
-    a = a + lbl_80406F68;
+    a = a + kPI;
     *heading = Deg(WrapPiN(a));
     return 1;
 }
@@ -672,9 +672,9 @@ extern "C" void FollowCamera__ComputeGoal(FollowCamera* self, float distance, fl
 extern "C" void FollowCamera__DropCrumb(FollowCamera* self, Vec3f* pos)
 {
     if (self->crumbCursor == -1) {
-        lbl_803C60B0[0].pos = *pos;
-        lbl_803C60B0[0].used = 1;
-        lbl_803C60B0[0].serial = self->crumbSerial;
+        gFollowCrumbs[0].pos = *pos;
+        gFollowCrumbs[0].used = 1;
+        gFollowCrumbs[0].serial = self->crumbSerial;
         self->crumbCursor = 1;
         self->crumbSerial++;
         return;
@@ -682,11 +682,11 @@ extern "C" void FollowCamera__DropCrumb(FollowCamera* self, Vec3f* pos)
     int last = self->crumbCursor - 1;
     if (last < 0) last = kNumCrumbs - 1;
     Vec3f d = *pos;
-    d = d - lbl_803C60B0[last].pos;
+    d = d - gFollowCrumbs[last].pos;
     if (LenSq(d) < 0.25f * 0.25f) return;
-    lbl_803C60B0[self->crumbCursor].pos = *pos;
-    lbl_803C60B0[self->crumbCursor].used = 1;
-    lbl_803C60B0[self->crumbCursor].serial = self->crumbSerial;
+    gFollowCrumbs[self->crumbCursor].pos = *pos;
+    gFollowCrumbs[self->crumbCursor].used = 1;
+    gFollowCrumbs[self->crumbCursor].serial = self->crumbSerial;
     self->crumbSerial++;
     self->crumbCursor = (self->crumbCursor + 1) % kNumCrumbs;
 }
@@ -696,11 +696,11 @@ extern "C" Vec3f* FollowCamera__GetNewestCrumb(FollowCamera* self, S32* index)
 {
     *index = self->crumbCursor - 1;
     if (*index < 0) *index = kNumCrumbs - 1;
-    if (!lbl_803C60B0[*index].used) {
+    if (!gFollowCrumbs[*index].used) {
         *index = -1;
-        return &lbl_803C60B0[0].pos;
+        return &gFollowCrumbs[0].pos;
     }
-    return &lbl_803C60B0[*index].pos;
+    return &gFollowCrumbs[*index].pos;
 }
 
 // The breadcrumb before *index and its index. If *index is the oldest one, *before is -1 and the result is that of *index.
@@ -708,11 +708,11 @@ extern "C" Vec3f* FollowCamera__GetCrumbBefore(FollowCamera* self, S32* index, S
 {
     *before = *index - 1;
     if (*before < 0) *before = kNumCrumbs - 1;
-    if (*index == self->crumbCursor || !lbl_803C60B0[*before].used) {
+    if (*index == self->crumbCursor || !gFollowCrumbs[*before].used) {
         *before = -1;
-        return &lbl_803C60B0[*index].pos;
+        return &gFollowCrumbs[*index].pos;
     }
-    return &lbl_803C60B0[*before].pos;
+    return &gFollowCrumbs[*before].pos;
 }
 
 // Finds a breadcrumb for a detour of the camera from `to` to the target at `from`. Goes back from the newest one to the last that can
@@ -744,8 +744,8 @@ extern "C" int FollowCamera__FindDetourCrumb(FollowCamera* self, Vec3f* from, Ve
             d = pos - *from;
             float distSq = LenSq(d);
             if (self->flags & kFollowDetour) {
-                if (lbl_803C60B0[before].serial < lbl_803C60B0[self->crumb].serial) {
-                    *out = lbl_803C60B0[current].pos;
+                if (gFollowCrumbs[before].serial < gFollowCrumbs[self->crumb].serial) {
+                    *out = gFollowCrumbs[current].pos;
                     *index = current;
                     return 1;
                 }
@@ -756,7 +756,7 @@ extern "C" int FollowCamera__FindDetourCrumb(FollowCamera* self, Vec3f* from, Ve
             current = before;
             n++;
         }
-        place = lbl_803C60B0[current].pos;
+        place = gFollowCrumbs[current].pos;
         *out = place;
         *index = current;
         query.GetRay().SetSegment(place, *to);

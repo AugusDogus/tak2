@@ -11,12 +11,12 @@ extern const char envSoundSpawnerVtable[] asm("_vt.15EnvSoundSpawner");
 extern const char envSoundEmitterZoneVtable[] asm("_vt.15EnvSoundEmitter.4Zone");
 extern const char envSoundEmitterVtable[] asm("_vt.15EnvSoundEmitter");
 
-// The voice reclaim policies, to which lbl_803A8BE4 points: objects without members.
-extern VoiceReclaimNone lbl_80405FEC;
-extern VoiceReclaimFirst lbl_80405FF0;
-extern VoiceReclaimRandom lbl_80405FF4;
-extern VoiceReclaimQuietest lbl_80405FF8;
-extern VoiceReclaimFarthest lbl_80405FFC;
+// The voice reclaim policies, to which gVoiceReclaimPolicies points: objects without members.
+extern VoiceReclaimNone gVoiceReclaimNone;
+extern VoiceReclaimFirst gVoiceReclaimFirst;
+extern VoiceReclaimRandom gVoiceReclaimRandom;
+extern VoiceReclaimQuietest gVoiceReclaimQuietest;
+extern VoiceReclaimFarthest gVoiceReclaimFarthest;
 }
 
 inline void* operator new(unsigned, void* at) { return at; }
@@ -25,11 +25,11 @@ inline void* operator new(unsigned, void* at) { return at; }
 extern "C" void VoiceReclaim__ConstructStatics(int construct, int priority)
 {
     if (priority == 0xFFFF && construct) {
-        new (&lbl_80405FEC) VoiceReclaimNone;
-        new (&lbl_80405FF0) VoiceReclaimFirst;
-        new (&lbl_80405FF4) VoiceReclaimRandom;
-        new (&lbl_80405FF8) VoiceReclaimQuietest;
-        new (&lbl_80405FFC) VoiceReclaimFarthest;
+        new (&gVoiceReclaimNone) VoiceReclaimNone;
+        new (&gVoiceReclaimFirst) VoiceReclaimFirst;
+        new (&gVoiceReclaimRandom) VoiceReclaimRandom;
+        new (&gVoiceReclaimQuietest) VoiceReclaimQuietest;
+        new (&gVoiceReclaimFarthest) VoiceReclaimFarthest;
     }
 }
 
@@ -96,10 +96,10 @@ extern "C" void EnvSoundEmitter__Destroy(EnvSoundEmitter* self, int flags)
     EnvSoundSource__Destroy(self, flags);
 }
 
-int EnvSoundEmitter::EnvSoundSource_v01() { return 0; }
+int EnvSoundEmitter::GetKind() { return 0; }
 int EnvSoundEmitter::IsActive() { return enabled; }
 
-int EnvSoundPoint::EnvSoundSource_v01() { return 1; }
+int EnvSoundPoint::GetKind() { return 1; }
 
 FadeCurve::~FadeCurve() {}
 void FadeCurve::SetStart(float now) { start = now; }
@@ -126,7 +126,7 @@ int AxStream::GetError() { return error; }
 // Only on or off: each part is sent if its level is above 0.
 int AxStream::SetEffectSend(float reverb, float dry)
 {
-    return SoundDriver__ApplyReverbSend(lbl_80405794, voice, reverb > 0.0f, dry > 0.0f);
+    return SoundDriverGcn__ApplyReverbSend(gSoundDriver, voice, reverb > 0.0f, dry > 0.0f);
 }
 
 extern "C" void SineCurve__Destroy(SineCurve* self, int flags)

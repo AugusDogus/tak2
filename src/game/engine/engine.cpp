@@ -5,14 +5,14 @@
 #include "game/variables.h"
 
 extern "C" {
-extern char lbl_80378E18[];         // vtable of CEngine
-extern char lbl_803791E8[];         // vtable of EngineBase
+extern char CEngine__vtable[];         // vtable of CEngine
+extern char EngineBase__vtable[];         // vtable of EngineBase
 extern S32 lbl_804055B8;            // only cleared here
-extern S32 lbl_804055BC;            // the controllers exist
+extern S32 gControllersCreated;            // the controllers exist
 
 CEngine* CEngine__ctor(CEngine* self) {
     EngineBase__ctor(self);
-    OFF(char*, self, 0x384) = lbl_80378E18;
+    OFF(char*, self, 0x384) = CEngine__vtable;
     CInputMgr__ctor(&self->input);
     CSoundMgr__ctor(&self->sound);
     MemoryCard__ctor(&self->card);
@@ -31,12 +31,12 @@ CEngine* CEngine__ctor(CEngine* self) {
 
 // Destructor of CEngine.
 void CEngine__dtor(CEngine* self, int flags) {
-    OFF(char*, self, 0x384) = lbl_80378E18;
+    OFF(char*, self, 0x384) = CEngine__vtable;
     if (self->startPath) delete[] self->startPath;
     delete self->console;
     self->sound.~CSoundMgr();
     self->input.CInputMgr::~CInputMgr();
-    OFF(char*, self, 0x384) = lbl_803791E8;
+    OFF(char*, self, 0x384) = EngineBase__vtable;
     if (flags & 1) operator delete(self);
 }
 }
@@ -44,7 +44,7 @@ void CEngine__dtor(CEngine* self, int flags) {
 // Lets the game change the settings, passes them on and starts the runtime, the graphics and the game. 0 if one of them
 // fails.
 int CEngine::Init(const char* commandLine) {
-    fn_801B76F4();
+    Platform__Startup();
     if (commandLine && *commandLine) {
         startPath = new char[strlen(commandLine) + 1];
         strcpy(startPath, commandLine);
@@ -53,16 +53,16 @@ int CEngine::Init(const char* commandLine) {
     if (console) {
         consoleLink = new ConsoleLink(console);
         CmdCon__SetOutput(console, consoleLink);
-        fn_801AC51C(this);
+        Platform__OnConsoleReady(this);
         CmdCon__SetDirectory(console, config.varDir);
     }
     App__SetMaxOpenFiles(config.openFiles);
     App__SetHeapHandles(config.heapHandles);
     App__SetHeapSize(config.heapSize);
-    fn_801B88A4(config.mainHeapPools);
-    fn_801B88B0(config.virtualHeapPools);
+    App__SetMainHeapPools(config.mainHeapPools);
+    App__SetVirtualHeapPools(config.virtualHeapPools);
     if (!App__InitializeRuntime()) return 0;
-    if (!fn_801AC490(this)) return 0;
+    if (!Platform__OnRuntimeStarted(this)) return 0;
     RenderSystem__SetParticleCount(config.particles);
     RenderSystem__SetEmitterCount(config.emitters);
     RenderSystem__SetEffectHandleCount(config.effectHandles);
@@ -82,7 +82,7 @@ int CEngine::Init(const char* commandLine) {
     if (!RenderSystem__Initialize()) return 0;
     if (!gGameStatic->Init()) return 0;
     lbl_804055B8 = 0;
-    fn_801B88C8();
+    App__CheckMemoryHeaps();
     return 1;
 }
 
@@ -156,12 +156,12 @@ void EngineConfig__SetDefaults(EngineConfig* config) {
 }
 
 // Called when the runtime has started. Nothing to do on the GameCube.
-int fn_801AC490(CEngine* self) { return 1; }
+int Platform__OnRuntimeStarted(CEngine* self) { return 1; }
 
 int Platform__CreateControllers(CEngine* self) {
-    if (!lbl_804055BC) {
+    if (!gControllersCreated) {
         if (!CInputMgr__Init(&self->input)) return 0;
-        lbl_804055BC = 1;
+        gControllersCreated = 1;
     }
     return 1;
 }
@@ -172,7 +172,7 @@ int Platform__InitializeAudio(CEngine* self) {
 }
 
 // Called when the console has its output. Nothing to do on the GameCube.
-int fn_801AC51C(CEngine* self) { return 1; }
+int Platform__OnConsoleReady(CEngine* self) { return 1; }
 
 // Search order for FileStream__InitializePools.
 int Platform__GetFileSearchOrder(CEngine* self) { return 1; }

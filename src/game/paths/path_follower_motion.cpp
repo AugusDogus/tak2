@@ -10,8 +10,8 @@
 #include "math/quat.h"
 
 extern "C" {
-extern S32 lbl_80405F88;                // random seed
-extern S32 lbl_803D6A94[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
+extern S32 gRandomSeed;                // random seed
+extern S32 gDrawnFrame[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 
 }
 
@@ -37,27 +37,27 @@ void PathFollower::SetDistanceFromT(F32 t)
 }
 
 // New speed: approaches targetSpeed, or slows down for a turn that is too tight.
-void PathFollower::PathFollower_v10(F32 dt)
+void PathFollower::UpdateSpeed(F32 dt)
 {
-    if (!constantSpeed && !PathFollower_v23(dt)) {
+    if (!constantSpeed && !IsSlowEnoughForTurn(dt)) {
         float stopped = 0.0f;
         float slower = speed - acceleration * dt;
         speed = slower;
         if (!(slower > stopped)) speed = 1.0f;
     } else {
-        speed = PathFollower_v17(dt);
+        speed = ComputeSpeed(dt);
     }
 }
 
 // Puts pos on the ground when dropOnGround is set and returns the ground normal. The ground is looked for only while the
 // actor is drawn; otherwise pos drops by the mean height of the path.
-Vec3f PathFollower::PathFollower_v06()
+Vec3f PathFollower::DropOnGround()
 {
     Vec3f up(0.0f, 1.0f, 0.0f);
     if (!constantSpeed && dropOnGround) {
-        if (trueGroundTest && actor && actor->ts->info->drawnFrame == lbl_803D6A94[0]) {
+        if (trueGroundTest && actor && actor->ts->info->drawnFrame == gDrawnFrame[0]) {
             CQueryXZ query;
-            query.includeMask = kLayerC0000000;
+            query.includeMask = kLayerWorld;
             const RayShape* ray = &query.ray;
             query.Above(pos, 1.0f);
             if (CastQuery(&query)) {
@@ -76,7 +76,7 @@ Vec3f PathFollower::PathFollower_v06()
 }
 
 // Orientation and heading from dir; no rotation with keepOrient or constantSpeed.
-void PathFollower::PathFollower_v07()
+void PathFollower::UpdateOrientation()
 {
     if (keepOrient || constantSpeed) {
         Quat q;
@@ -97,7 +97,7 @@ void PathFollower::PathFollower_v07()
 
 // Advances by a distance. At an end of the path it goes round, turns back or stops. A follower with constantSpeed uses
 // the straight pieces between the knots, the others the curve.
-void PathFollower::PathFollower_v08(F32 step)
+void PathFollower::AdvanceDistance(F32 step)
 {
     atEndPoint = 0;
     distance += step;
@@ -123,19 +123,19 @@ void PathFollower::PathFollower_v08(F32 step)
     }
 }
 
-void PathFollower::PathFollower_v09(F32 dt) { PathFollower_v08(speed * dt); }
+void PathFollower::AdvanceTime(F32 dt) { AdvanceDistance(speed * dt); }
 
-int PathFollower::PathFollower_v03(F32 dt)
+int PathFollower::FollowPath(F32 dt)
 {
-    PathFollower_v10(dt);
-    PathFollower_v09(dt);
-    Vec3f up = PathFollower_v06();
-    PathFollower_v07();
+    UpdateSpeed(dt);
+    AdvanceTime(dt);
+    Vec3f up = DropOnGround();
+    UpdateOrientation();
     return 1;
 }
 
 // One step of a follower that brakes at both ends and runs back.
-int PathFollower::PathFollower_v04(F32 dt)
+int PathFollower::FollowBackAndForth(F32 dt)
 {
     switch (state) {
     case kPathWait:
@@ -143,7 +143,7 @@ int PathFollower::PathFollower_v04(F32 dt)
         if (startDelay > 0.0f) state = kPathRun;
         break;
     case kPathRun:
-        PathFollower_v19(dt);
+        Accelerate(dt);
         distance += speed * dt;
         if (distance > CPath__GetLength(path) - 0.5f) {
             if (Path__IsClosed(path)) {
@@ -155,17 +155,17 @@ int PathFollower::PathFollower_v04(F32 dt)
         }
         break;
     case kPathBrakeAtEnd:
-        PathFollower_v20(dt);
+        Brake(dt);
         distance += speed * dt;
         if (speed == 0.0f) state = kPathRunBack;
         break;
     case kPathRunBack:
-        PathFollower_v21(dt);
+        AccelerateBackwards(dt);
         distance += speed * dt;
         if (distance < 0.5f) state = kPathBrakeAtStart;
         break;
     case kPathBrakeAtStart:
-        PathFollower_v20(dt);
+        Brake(dt);
         distance += speed * dt;
         if (speed == 0.0f) state = kPathRun;
         break;
@@ -179,12 +179,12 @@ int PathFollower::PathFollower_v04(F32 dt)
         if (speed < 0.0f) dir = -path->GetTangentAtDistance(distance);
         else dir = path->GetTangentAtDistance(distance);
     }
-    PathFollower_v07();
+    UpdateOrientation();
     return 1;
 }
 
 // Moves pos along a direction, without the path. Returns the new pos.
-Vec3f PathFollower::PathFollower_v05(Vec3f* direction, F32 dt)
+Vec3f PathFollower::MoveAlongDirection(Vec3f* direction, F32 dt)
 {
     Vec3f move, p;
     move = *direction * (speed * dt);
@@ -202,7 +202,7 @@ static inline float Distance(const Vec3f& a, const Vec3f& b)
 
 // Is it slow enough for the bend that it passes in the next step? The radius of the bend, length by angle, has to be at least
 // the smallest radius that maxGees allows at this speed, scaled by dt.
-int PathFollower::PathFollower_v23(F32 dt)
+int PathFollower::IsSlowEnoughForTurn(F32 dt)
 {
     if (constantSpeed || speed < kSafeTurnSpeed) return 1;
     Vec3f oldDir, newDir, oldPos, newPos;
@@ -268,7 +268,7 @@ void PathFollower__SetupBoundingMatePaths(PathFollower* self)
     }
     BezierPath__MeasureSegments(self->boundPaths[0]);
     BezierPath__MeasureSegments(self->boundPaths[1]);
-    self->boundBlend = RandRange(&lbl_80405F88, 0.3f, 0.7f);
+    self->boundBlend = RandRange(&gRandomSeed, 0.3f, 0.7f);
     PathFollower__MakeRandomPath(self);
     Attr__ReadInt(gAttrReader, "draw_bounding_path", "draw_bounding_path");
 }
@@ -296,7 +296,7 @@ void PathFollower__MakeRandomPath(PathFollower* self)
         u = u / CPath__GetLength(self->boundPaths[more]);
         Vec3f p = PosAt(self->boundPaths[other], u);
         Vec3f dir = DirAt(self->boundPaths[other], u);
-        float blend = RandRange(&lbl_80405F88, Max(0.0f, last - maxDown), Min(1.0f, last + maxUp));
+        float blend = RandRange(&gRandomSeed, Max(0.0f, last - maxDown), Min(1.0f, last + maxUp));
         if (knots - i <= 4) {
             float range = (float)(knots - i) * 0.1f;
             blend = Max(blend, self->boundBlend - range);
@@ -351,7 +351,7 @@ static inline float StepDown(float v, float step, float goal)
 }
 
 // Speed after dt. A target speed of 0 or less is reached at once from below.
-F32 PathFollower::PathFollower_v17(F32 dt)
+F32 PathFollower::ComputeSpeed(F32 dt)
 {
     if (constantSpeed) return targetSpeed;
     float rate = acceleration;
@@ -370,7 +370,7 @@ F32 PathFollower::PathFollower_v17(F32 dt)
 }
 
 // Speed after dt when braking.
-F32 PathFollower::PathFollower_v18(F32 dt)
+F32 PathFollower::ComputeBrakingSpeed(F32 dt)
 {
     if (constantSpeed) return targetSpeed;
     float rate = acceleration;
@@ -384,22 +384,22 @@ F32 PathFollower::PathFollower_v18(F32 dt)
     return v;
 }
 
-void PathFollower::PathFollower_v19(F32 dt)
+void PathFollower::Accelerate(F32 dt)
 {
     targetSpeed = cruiseSpeed;
-    speed = PathFollower_v17(dt);
+    speed = ComputeSpeed(dt);
 }
 
-void PathFollower::PathFollower_v20(F32 dt)
+void PathFollower::Brake(F32 dt)
 {
     targetSpeed = 0.0f;
-    speed = PathFollower_v18(dt);
+    speed = ComputeBrakingSpeed(dt);
 }
 
-void PathFollower::PathFollower_v21(F32 dt)
+void PathFollower::AccelerateBackwards(F32 dt)
 {
     targetSpeed = -cruiseSpeed;
-    speed = PathFollower_v17(dt);
+    speed = ComputeSpeed(dt);
 }
 
 // What a saved game keeps of a follower.

@@ -17,10 +17,10 @@ struct BoxEdge {
 SIZE_CHECK(BoxEdge, 0x8);
 
 extern "C" {
-extern BoxCorner lbl_803A80A4[8];
-extern BoxEdge lbl_803A8104[12];
+extern BoxCorner kBoxCorners[8];
+extern BoxEdge kBoxEdges[12];
 }
-#define kBoxCorners lbl_803A80A4
-#define kBoxEdges lbl_803A8104
+#define kBoxCorners kBoxCorners
+#define kBoxEdges kBoxEdges
 
 #endif

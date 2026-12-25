@@ -12,7 +12,7 @@ enum {
 
 extern "C" {
 void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
-void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("CGameMgr__ShowHint");
+void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("HintTable__Show");
 void SetRoamForm(AvatarRoamTuning* tuning, AvatarRoamForm* form) asm("AvatarRoamTuning__SetForm");
 void SetAirTuning(AvatarRoamTuning* tuning, AvatarAirTuning* air) asm("AvatarRoamTuning__SetAir");
 void BeginForm(AvatarItemUse* form, const char* boundary) asm("AvatarItemUse__Begin");
@@ -54,20 +54,20 @@ void AvatarRoamBoar__Jump(AvatarRoamBoar* self)
 }
 
 // B: attacks.
-void fn_8015AAA4(AvatarRoamBoar* self)
+void AvatarRoamBoar__Attack(AvatarRoamBoar* self)
 {
     if (self->mode->onGround) CAvatar__StartAnimation(self->avatar, ANIM_ATTACK, 0, 0, 0, 1);
 }
 
 // The next three are handlers without a button: the end of the attack, and another attack with its end.
-int fn_8015AAEC(AvatarRoamBoar* self) { return CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_STAND, 0, 0, 0, 1); }
+int AvatarRoamBoar__EndAttack(AvatarRoamBoar* self) { return CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_STAND, 0, 0, 0, 1); }
 
-void fn_8015AB24(AvatarRoamBoar* self)
+void AvatarRoamBoar__Attack2(AvatarRoamBoar* self)
 {
     if (self->mode->onGround) CAvatar__StartAnimation(self->avatar, ANIM_ATTACK_2, 0, 0, 0, 1);
 }
 
-int fn_8015AB6C(AvatarRoamBoar* self) { return CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_STAND, 0, 0, 0, 1); }
+int AvatarRoamBoar__EndAttack2(AvatarRoamBoar* self) { return CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_STAND, 0, 0, 0, 1); }
 }
 
 // The bones of the feet are looked up again, because the model is another one. End puts the old ones back.
@@ -77,8 +77,8 @@ void AvatarRoamBoar::Begin()
     CAvatar* owner = avatar;
     footBones[1] = owner->rightFootBone;
     footBones[0] = owner->leftFootBone;
-    CActor__GetBoneMatrix(owner, "footLeft", &owner->leftFootBone);
-    CActor__GetBoneMatrix(avatar, "footRight", &avatar->rightFootBone);
+    CActor__FindBoneId(owner, "footLeft", &owner->leftFootBone);
+    CActor__FindBoneId(avatar, "footRight", &avatar->rightFootBone);
     AvatarModeRoam* roam = mode;
     CAvatar* feet = avatar;
     footBones[2] = roam->toesLeftBone;

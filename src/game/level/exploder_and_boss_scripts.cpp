@@ -14,7 +14,7 @@
 #include "game/world.h"
 
 extern "C" {
-extern Vec3f lbl_803D6148;              // y axis
+extern Vec3f kUpVector;              // y axis
 }
 
 static inline int HasActorType(const CSimple* actor, const char* name)
@@ -102,7 +102,7 @@ void Dummy__ProcessIdleMovement(ts_Actor* ts, int thread) {
     ts_PopInt(ts, thread);
     float phase = ts_PopFloat(ts, thread) + (gTime.dt + gTime.dt);
     center - *pos;                      // the result is not used
-    if (phase > lbl_80406F6C) phase -= lbl_80406F6C;
+    if (phase > kTwoPI) phase -= kTwoPI;
     offset.x = 0.0f;
     offset.y = 0.0f;
     offset.z = 0.0f;
@@ -162,7 +162,7 @@ void MirrorImage__Update(ts_Actor* ts, int thread) {
     fwd.Normalize();
     inPlane = fwd - normal * Dot(fwd, normal);
     Vec3f newFwd = inPlane * 2.0f - fwd;
-    Vec3f newUp = lbl_803D6148;
+    Vec3f newUp = kUpVector;
     if (!(__builtin_fabsf(normal.y) < 1e-7f)) {
         Vec3f up = original->ts->mtx.Up();
         up.Normalize();
@@ -216,17 +216,17 @@ void Hud__InitializeEnemyHealthBar(ts_Actor* ts, int thread) {
     float scaleX = ts_PopFloat(ts, thread);
     float scaleY = ts_PopFloat(ts, thread);
     int slot = ts_PopInt(ts, thread);
-    if (lbl_80390DDC[slot]) delete lbl_80390DDC[slot];
-    lbl_80390DDC[slot] = new HudMeter;
-    lbl_80390DDC[slot]->textures = (void*)dblLoad("worlds\\d_phnx\\meters.dbl", 0, 0);
-    lbl_80390DDC[slot]->Setup(markerImage, x, y, scaleX, scaleY);
+    if (gEnemyHealthBars[slot]) delete gEnemyHealthBars[slot];
+    gEnemyHealthBars[slot] = new HudMeter;
+    gEnemyHealthBars[slot]->textures = (void*)dblLoad("worlds\\d_phnx\\meters.dbl", 0, 0);
+    gEnemyHealthBars[slot]->Setup(markerImage, x, y, scaleX, scaleY);
 }
 
 void Hud__DeleteEnemyHealthBar(ts_Actor* ts, int thread) {
     int slot = ts_PopInt(ts, thread);
-    if (lbl_80390DDC[slot]) {
-        delete lbl_80390DDC[slot];
-        lbl_80390DDC[slot] = 0;
+    if (gEnemyHealthBars[slot]) {
+        delete gEnemyHealthBars[slot];
+        gEnemyHealthBars[slot] = 0;
     }
 }
 
@@ -234,9 +234,9 @@ void Hud__DeleteEnemyHealthBar(ts_Actor* ts, int thread) {
 void Hud__UpdateEnemyHealthBar(ts_Actor* ts, int thread) {
     float health = ts_PopFloat(ts, thread);
     int slot = ts_PopInt(ts, thread);
-    if (lbl_80390DDC[slot]) {
-        lbl_80390DDC[slot]->value = health;
-        lbl_80390DDC[slot]->Update();
+    if (gEnemyHealthBars[slot]) {
+        gEnemyHealthBars[slot]->value = health;
+        gEnemyHealthBars[slot]->Update();
     }
 }
 

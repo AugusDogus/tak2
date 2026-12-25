@@ -45,7 +45,7 @@ SIZE_CHECK(ItemWheelEntry, 0xC);
 extern "C" {
 int FindNearby(CAvatar* avatar, const TypeId* type, int kind, CActor** found, float range, float angle, int attach, float height)
     asm("CAvatar__FindTarget");
-void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("CGameMgr__ShowHint");
+void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("HintTable__Show");
 int CurrentAnimation(ts_Actor* ts, int thread) asm("ts_GetCurrentScript");
 void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 int GetScriptVar(CAvatar* avatar, const char* name, int thread) asm("AvatarGetScriptVarInt");
@@ -163,8 +163,8 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
         Bind(self->inputs, AVATAR_INPUT_X, AVATAR_INPUT_PRESSED, 0);
 
     if (self->avatar->goReceiver) {
-        if (answersEvent) gWorld->hud->ShowRecord();
-        else gWorld->hud->HideRecord();
+        if (answersEvent) gWorld->hud->ShowHelpIcon();
+        else gWorld->hud->HideHelpIcon();
     }
     if (!WasShownEnough(gGame, HINT_RIDE_BOAR)) {
         CActor* boar = 0;
@@ -402,7 +402,7 @@ void AvatarRoamStandard__Jump(AvatarRoamStandard* self, int alternative)
 
 void fn_8012BEFC(AvatarRoamStandard* self) {}
 
-void fn_8012BF00(AvatarRoamStandard* self)
+void AvatarRoamStandard__StopItemEffects(AvatarRoamStandard* self)
 {
     fn_8012BF34(self);
     AvatarRoamStandard__StopItemEffect(self);

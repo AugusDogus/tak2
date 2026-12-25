@@ -5,7 +5,7 @@
 
 extern "C" {
 // kObbObbRelative as a variable: with the constant ObbObbPair__GetContact does not come out right
-extern U32 relativeBit asm("lbl_80407024");
+extern U32 relativeBit asm("kObbObbRelative");
 }
 
 static inline void SetRelative(ObbObbPair* pair, Mat33 rows) { pair->relative.Set(rows); }

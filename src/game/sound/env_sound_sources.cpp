@@ -6,8 +6,8 @@
 #include "math/geom.h"
 
 extern "C" {
-extern const char lbl_80382418[];       // vtable of EnvZone
-extern const char lbl_80382368[];       // vtable of the ZoneSphere in an EnvSoundEmitter
+extern const char EnvZone__vtable[];       // vtable of EnvZone
+extern const char EnvSoundEmitter__zoneVtable[];       // vtable of the ZoneSphere in an EnvSoundEmitter
 extern const char envSoundSourceVtable[] asm("_vt.14EnvSoundSource");
 extern const char envSoundEmitterVtable[] asm("_vt.15EnvSoundEmitter");
 }
@@ -21,7 +21,7 @@ extern "C" EnvZone* EnvZone__Construct(EnvZone* self, int id, const ObbShape* bo
                                        const AmbientTrack* ambient, float falloff)
 {
     ZoneBox__ctor(self, id, (const ObbShape*)box);
-    OFF(const char*, self, 4) = lbl_80382418;
+    OFF(const char*, self, 4) = EnvZone__vtable;
     self->environment = environment;
     self->reverbGain = reverbGain;
     AmbientTrack__Copy(&self->ambient, ambient);
@@ -96,7 +96,7 @@ extern "C" EnvSoundEmitter* EnvSoundEmitter__Construct(EnvSoundEmitter* self, in
 {
     EnvSoundSource__Construct(self, name);
     ZoneSphere__ctor((ZoneSphere*)((char*)self + 0x2C), id, (const Vec3f*)pos, range);
-    OFF(const char*, self, 0x30) = lbl_80382368;
+    OFF(const char*, self, 0x30) = EnvSoundEmitter__zoneVtable;
     OFF(const char*, self, 0x28) = envSoundEmitterVtable;
     self->volume = volume;
     self->pitch = pitch;
@@ -112,7 +112,7 @@ extern "C" EnvSoundEmitter* EnvSoundEmitter__Construct(EnvSoundEmitter* self, in
 
 // Whether an emitter should play now. A timed one that has not played for longer than twice its maximum delay waits for a
 // random time first.
-extern "C" int EnvSoundSource__CheckTriggerTime(EnvSoundEmitter* self, unsigned now)
+extern "C" int EnvSoundEmitter__IsDue(EnvSoundEmitter* self, unsigned now)
 {
     if (!self->IsActive()) return 0;
     int timed = self->IsTimed();
@@ -129,7 +129,7 @@ extern "C" int EnvSoundSource__CheckTriggerTime(EnvSoundEmitter* self, unsigned 
 
 // Plays an emitter. Only a looped sound keeps its handle; one without a loop repeats after 5 to 10 seconds if the level
 // gives no delays.
-extern "C" void EnvSoundSource__Start(EnvSoundEmitter* self, Sfx3DPlayer* player, unsigned now)
+extern "C" void EnvSoundEmitter__Start(EnvSoundEmitter* self, Sfx3DPlayer* player, unsigned now)
 {
     if (self->HasVoice()) self->StopVoice();
     self->voice = player->CreateVoiceForSound(self->name);
@@ -157,7 +157,7 @@ extern "C" void EnvSoundSource__Start(EnvSoundEmitter* self, Sfx3DPlayer* player
 EnvSoundPoint::~EnvSoundPoint() { delete spawner; }
 
 // Update of an EnvSoundPoint: plays its sound around a random listener when the spawner says so.
-extern "C" void EnvSoundSource__Update(EnvSoundPoint* self, SoundDriver* driver, Sfx3DPlayer* player, unsigned now)
+extern "C" void EnvSoundPoint__Update(EnvSoundPoint* self, SoundDriver* driver, Sfx3DPlayer* player, unsigned now)
 {
     if (!self->enabled) return;
     int i = rand() % driver->GetListenerCount();

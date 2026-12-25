@@ -8,8 +8,8 @@
 enum { kMaxQuads = 200 };                       // in one set of vertex buffers
 
 extern "C" {
-extern S32 lbl_803D6BE8[];                      // fog is allowed
-extern Color lbl_80405824;                      // white
+extern S32 gParticleFogAllowed[];                      // fog is allowed
+extern Color kParticleWhite;                      // white
 
 Vec3f* SceneLights_GetAmbient() asm("SceneLights__GetAmbientColor");
 }
@@ -86,18 +86,18 @@ extern "C" int ParticleMgr__FindLibrary(int handle)
     return i;
 }
 
-// Before the particles of a library are drawn. fn_802B7F40 is empty.
-extern "C" void fn_8028D338(int library)
+// Before the particles of a library are drawn. TextureSet__BeginDraw is empty.
+extern "C" void ParticleMgr__BeginLibrary(int library)
 {
     void* textures = gParticleSystem.textureSets[library];
-    if (textures) fn_802B7F40((TextureSet*)textures, 0);
+    if (textures) TextureSet__BeginDraw((TextureSet*)textures, 0);
 }
 
 // After the particles of a library are drawn.
-extern "C" void fn_8028D378(int library)
+extern "C" void ParticleMgr__EndLibrary(int library)
 {
     void* textures = gParticleSystem.textureSets[library];
-    if (textures) fn_802B7F34((TextureSet*)textures, 0);
+    if (textures) TextureSet__EndDraw((TextureSet*)textures, 0);
 }
 
 extern "C" void ParticleMgr__SetCollideCallback(ParticleCollideFn collide) { gParticleSystem.collide = collide; }
@@ -411,7 +411,7 @@ extern "C" void ParticleMgr__Render(Scene* scene)
     for (i = 0; i < kParticleLibraries; i++)
         if (gParticleSystem.libraries[i] && gParticleSystem.active[i].head) break;
     if (i == kParticleLibraries) return;
-    gParticleSystem.fog = RenderState__Get(kRenderState_Fog) && lbl_803D6BE8[0];
+    gParticleSystem.fog = RenderState__Get(kRenderState_Fog) && gParticleFogAllowed[0];
     View* view = &scene->view;
     gParticleSystem.fogStart = view->fogStart;
     gParticleSystem.fogEnd = view->fogEnd;
@@ -443,10 +443,10 @@ extern "C" void ParticleMgr__Render(Scene* scene)
     MatrixStack__LoadIdentity();
     RenderState__Change(kRenderState_LightsChanged, 1);
     MatrixStack__Select(kMatrixStack_Model);
-    MatrixStack__Load(&lbl_803D5FB8);
+    MatrixStack__Load(&gViewMatrix);
     RenderState__MarkAllDirty();
     RenderState__SetDefaults();
-    TevMaterial__Bind(gGfxContext, 15);
+    CGfxContext__Reset(gGfxContext, 15);
     TextureStageState__SelectStage(0);
     MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__Push();
@@ -467,7 +467,7 @@ extern "C" void ParticleMgr__Render(Scene* scene)
     GXSetVtxDesc(9, 3);         // position, 16-bit index
     GXSetVtxDesc(11, 3);        // colour, 16-bit index
     GXSetVtxDesc(13, 2);        // texture coordinates, 8-bit index
-    Gfx__SetMaterialChannel(gGfxContext, 1, &lbl_80405824);
+    Gfx__SetMaterialChannel(gGfxContext, 1, &kParticleWhite);
     for (int j = 0; j < kParticleLibraries; j++)
         if (gParticleSystem.libraries[j]) ParticleMgr__RenderLibrary(j, viewIndex, &quads);
     MatrixStack__Select(kMatrixStack_Projection);
@@ -493,7 +493,7 @@ extern "C" void ParticleMgr__RenderLibrary(int library, int view, S32* quads)
     if (list->head) {
         ParticleMgr__BindTexture(0);
         ParticleMgr__CullLibrary(library, view);
-        fn_8028D338(library);
+        ParticleMgr__BeginLibrary(library);
         Particle* next = (Particle*)list->head;
         if (next) {
             do {
@@ -527,7 +527,7 @@ extern "C" void ParticleMgr__RenderLibrary(int library, int view, S32* quads)
                 if ((unsigned)(count + first) >= kMaxQuads) ParticleMgr__BeginVertexBuffers(quads);
             } while (next);
         }
-        fn_8028D378(library);
+        ParticleMgr__EndLibrary(library);
     }
 }
 
@@ -547,7 +547,7 @@ extern "C" void ParticleMgr__CullLibrary(int library, int view)
             }
             int i = 0;
             do {
-                ParticleHideBox* box = lbl_803D6F44[i];
+                ParticleHideBox* box = gParticleHideBoxes[i];
                 if (box && Box__ContainsPoint(box->halfEdges, &box->center, &p->pos)) {
                     p->flags |= kParticleSkip;
                     break;
@@ -556,11 +556,11 @@ extern "C" void ParticleMgr__CullLibrary(int library, int view)
             } while (i < kParticleHideBoxes);
             if (p->flags & kParticleSkip) continue;
         }
-        lbl_803D616C.center = p->pos;
-        lbl_803D616C.radius = Larger(p->size);
-        lbl_803D616C.radius += p->orbitRadius;
+        gParticleBounds.center = p->pos;
+        gParticleBounds.radius = Larger(p->size);
+        gParticleBounds.radius += p->orbitRadius;
         View* v = (View*)SceneMgr__GetCurrentView();
-        if (Frustum__TestSphereIn(&v->frustum, &lbl_803D616C, 0)) p->flags |= kParticleSeen;
+        if (Frustum__TestSphereIn(&v->frustum, &gParticleBounds, 0)) p->flags |= kParticleSeen;
         else p->flags |= kParticleSkip;
         if (p->size.x == 0.0f || Y(p->size) == 0.0f || p->color[3] == 0) p->flags |= kParticleSkip;
     }

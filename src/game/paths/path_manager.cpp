@@ -5,7 +5,7 @@
 #include "game/variables.h"
 
 extern "C" {
-extern GP(char) lbl_804057DC[1];        // names of the only paths to draw, no limit if the first is 0; never set
+extern GP(char) gDrawOnlyPaths[1];        // names of the only paths to draw, no limit if the first is 0; never set
 
 int CreateBoolVariable(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
 }
@@ -194,11 +194,11 @@ int PathManager__LoadPaths(PathManager* self, PathDataTable* table)
     }
     for (i = 0; i < PathManager::kMaxGroups; i++) {
         sprintf(buf, "Path%d", i);
-        CreateBoolVariable(gConsole, "paths", buf, &lbl_803A8BF8[i], 0, -1, 0);
+        CreateBoolVariable(gConsole, "paths", buf, &gDrawPathGroups[i], 0, -1, 0);
     }
-    CConsole__BindFloat(1.0f, gConsole, "paths", "arcLength", &lbl_804057D8, 0, 0, -1, 0);
-    CreateBoolVariable(gConsole, "paths", "drawSplines", &lbl_804057D4, 0, -1, 0);
-    CreateBoolVariable(gConsole, "paths", "drawSegments", &lbl_804057D0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, "paths", "arcLength", &gPathArcLength, 0, 0, -1, 0);
+    CreateBoolVariable(gConsole, "paths", "drawSplines", &gDrawPathSplines, 0, -1, 0);
+    CreateBoolVariable(gConsole, "paths", "drawSegments", &gDrawPathSegments, 0, -1, 0);
     return ok;
 }
 
@@ -326,23 +326,23 @@ void PathGroup__AddPath(PathGroup* self, PathData* data, SplinePath* track)
 // Draws the paths of the groups that are switched on in the console section "paths".
 void PathManager__DebugDraw(PathManager* self)
 {
-    if (lbl_804057D0 || lbl_804057D4) {
+    if (gDrawPathSegments || gDrawPathSplines) {
         for (int i = 0; i < PathManager::kMaxGroups; i++) {
-            if (self->groups[i] && lbl_803A8BF8[i]) {
+            if (self->groups[i] && gDrawPathGroups[i]) {
                 for (PathNode* node = self->groups[i]->paths; node; node = node->next) {
                     bool draw = true;
-                    if (lbl_804057DC[0]) {
+                    if (gDrawOnlyPaths[0]) {
                         draw = false;
-                        for (unsigned j = 0; j < sizeof(lbl_804057DC) / sizeof(lbl_804057DC[0]); j++) {
-                            if (lbl_804057DC[j] && !strcasecmp(lbl_804057DC[j], node->path->name)) {
+                        for (unsigned j = 0; j < sizeof(gDrawOnlyPaths) / sizeof(gDrawOnlyPaths[0]); j++) {
+                            if (gDrawOnlyPaths[j] && !strcasecmp(gDrawOnlyPaths[j], node->path->name)) {
                                 draw = true;
                                 break;
                             }
                         }
                     }
                     if (draw) {
-                        if (lbl_804057D0) ((SplinePath*)node->path)->SplinePath::DebugDraw();
-                        if (lbl_804057D4) ((BezierPath*)node->path)->BezierPath::DebugDrawCurve(lbl_804057D8);
+                        if (gDrawPathSegments) ((SplinePath*)node->path)->SplinePath::DebugDraw();
+                        if (gDrawPathSplines) ((BezierPath*)node->path)->BezierPath::DebugDrawCurve(gPathArcLength);
                     }
                 }
             }

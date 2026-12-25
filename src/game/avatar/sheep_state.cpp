@@ -12,9 +12,9 @@
 #include "math/geom.h"
 
 extern "C" {
-extern GP(Task) lbl_80405F20;                           // the task that runs
+extern GP(Task) gCurrentTask;                           // the task that runs
 
-FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraList__Find");
+FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraStack__Find");
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 Task* StartTask(void (*run)(), int, int id, int, int, int, int) asm("Task__Create");
 }
@@ -89,13 +89,13 @@ void AvatarRoamSheep::Begin()
 {
     sound = 0;
     savedPushHint = Sheep(avatar)->pushHint;
-    Sheep(avatar)->pushHint = lbl_8040706C;
+    Sheep(avatar)->pushHint = kHintImpotent;
     Sheep(avatar)->ignoreGroundCol = 1;
     CAvatar__SetInputMap(avatar, &inputs);
     CAvatar__StartAnimation(avatar, ANIM_SHEEP_PICK_UP, 0, 0, 0, 1);
     SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_SHEEP_PICKED_UP, 0, avatar, Sheep(avatar));
     Vec3f pos = Sheep(avatar)->CActor::pos;
-    MathUtil__OffsetPointXZByAngle(avatar->yaw * lbl_80406F8C, 0.75f, &avatar->CActor::pos, &pos);
+    MathUtil__OffsetPointXZByAngle(avatar->yaw * kRadToDeg, 0.75f, &avatar->CActor::pos, &pos);
     CFloater__SetPosition((CFloater*)avatar->held, &pos);
     Sheep(avatar)->vel.Zero();
     flags |= SHEEP_STARTED;
@@ -154,9 +154,9 @@ void AvatarRoamSheep::Think()
         to = avatar->CActor::pos;
         pos = avatar->held->pos;
         step = dt * 0.45f;
-        float rate = lbl_80406F88 * 60.0f;
+        float rate = kDegToRad * 60.0f;
         float turn = rate * dt;
-        CActor__GetBoneMatrix(avatar, "pelvis", &bone);
+        CActor__FindBoneId(avatar, "pelvis", &bone);
         Vec3f pelvis = CActor__GetBoneStartPos(avatar, bone);
         SetY(to, pelvis.y - 0.25f);
         if (flags & SHEEP_IS_ON) {
@@ -178,22 +178,22 @@ void AvatarRoamSheep::Think()
             float goal = WrapPi(avatar->yaw);
             float yaw = WrapPi(Sheep(avatar)->angles.y);
             float diff = yaw - goal;
-            if (Abs(diff) > lbl_80406F88 * 5.0f) {
+            if (Abs(diff) > kDegToRad * 5.0f) {
                 if (diff > 0.0f) yaw -= turn;
                 else yaw += turn;
                 CSimple__SetAngleY((CSimple*)avatar->held, yaw);
             }
         }
         CFloater__SetPosition((CFloater*)avatar->held, &pos);
-        avatar->held->Actor_v20();
-        avatar->held->Actor_v17();
+        avatar->held->UpdateInstanceMatrix();
+        avatar->held->OnMoved();
     } else if (flags & SHEEP_FROM_HANDS) {
         to = avatar->CActor::pos;
         pos = avatar->held->pos;
         Vec3f goal;
         Vec3f zero;
         step = dt * 3.0f;
-        MathUtil__OffsetPointXZByAngle(avatar->yaw * lbl_80406F8C, 1.25f, &to, &goal);
+        MathUtil__OffsetPointXZByAngle(avatar->yaw * kRadToDeg, 1.25f, &to, &goal);
         d = pos - goal;
         ZeroVec(zero);
         if (Abs(d.x) > 0.2f) {
@@ -250,8 +250,8 @@ void AvatarRoamSheep::AfterSteps()
     Vec3f pos = avatar->CActor::pos;
     AddY(pos, 0.2f);
     CFloater__SetPosition((CFloater*)avatar->held, &pos);
-    avatar->held->Actor_v20();
-    avatar->held->Actor_v17();
+    avatar->held->UpdateInstanceMatrix();
+    avatar->held->OnMoved();
 }
 
 extern "C" {
@@ -273,8 +273,8 @@ int CAvatar__FindSheepToPickUp(CAvatar* avatar)
             if (Abs(Y(d)) < 0.25f && LenSqXZ(d) < 1.3225f) {
                 F32 heading;
                 Camera__TryComputeHeadingBetweenXZPoints(&pos, sheepPos.x, sheepPos.z, &heading);
-                heading = WrapPi(heading * lbl_80406F88 - yaw) * lbl_80406F8C;
-                if (Abs(heading) < 90.0f && Abs(yaw - sheepYaw) < 90.0f * lbl_80406F88) {
+                heading = WrapPi(heading * kDegToRad - yaw) * kRadToDeg;
+                if (Abs(heading) < 90.0f && Abs(yaw - sheepYaw) < 90.0f * kDegToRad) {
                     avatar->held = actor;
                     return 1;
                 }
@@ -285,7 +285,7 @@ int CAvatar__FindSheepToPickUp(CAvatar* avatar)
 }
 }
 
-ActorInterface* AvatarRoamSheep::AvatarState_v19() { return avatar->held->collision; }
+ActorInterface* AvatarRoamSheep::GetIgnoredInterface() { return avatar->held->collision; }
 
 // The sheep is gone or dies: ends the state.
 void AvatarRoamSheep::HandleEvent(int id, void* data, CActor* sender)
@@ -315,7 +315,7 @@ void MoveSheepFromTarget(AvatarRoamSheep* self)
     Vec3f vel;
     Vec3f zero;
     zero.Zero();
-    MathUtil__OffsetPointXZByAngle(self->avatar->yaw * lbl_80406F8C, 0.5f, &zero, &vel);
+    MathUtil__OffsetPointXZByAngle(self->avatar->yaw * kRadToDeg, 0.5f, &zero, &vel);
     Sheep(self->avatar)->gravity = -20.0f;
     Sheep(self->avatar)->ignoreGroundCol = 0;
     Task* task = StartTask(SheepThrow__Task, 0, 0x1B000004, 1, 0x1000, 0xC0, 0);
@@ -390,7 +390,7 @@ static inline bool IsRemoved(CActor* actor)
 // Task that throws the sheep: gives it the velocity, waits until it is on the ground and stops it there.
 void SheepThrow__Task()
 {
-    SheepThrow* args = (SheepThrow*)lbl_80405F20->buf;
+    SheepThrow* args = (SheepThrow*)gCurrentTask->buf;
     CMover* sheep = args->sheep;
     Vec3f start(args->x, args->y, args->z);
     if (sheep->ballistic.active == 1) {

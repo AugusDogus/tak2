@@ -23,8 +23,8 @@ enum {
 };
 
 extern "C" {
-extern char lbl_803A8040[0x64];     // directory of the models, set by CSimple__SetModelPath, may be empty
-extern const S32 lbl_80407060;      // kChainWind
+extern char gModelPath[0x64];     // directory of the models, set by CSimple__SetModelPath, may be empty
+extern const S32 kChainMaskWind;      // kChainWind
 
 // Places for the point names "dummy" to "dummy3", static in CSimple__ReadAIParameters, and their guards.
 extern Vec3f lbl_803D5568, lbl_803D5578, lbl_803D5588, lbl_803D5598;
@@ -53,9 +53,9 @@ CSimple::~CSimple()
         CProtagonist__AttachTo(this, 0);
     }
     if (shadow) {
-        if (gShadows) Render__DeleteShadow(gShadows, (GroundShadow**)&shadow);
+        if (gShadows) GroundShadowMgr__DeleteShadow(gShadows, (GroundShadow**)&shadow);
     }
-    if (lbl_804056EC) CSimple::HandleEvent(lbl_804056EC, 0, this);
+    if (gEventDestroyed) CSimple::HandleEvent(gEventDestroyed, 0, this);
 }
 
 extern "C" {
@@ -76,8 +76,8 @@ void CSimple__SetModelName(CSimple* self, const char* name)
 // Sets the directory that the setup loads models from. It is cut off after 31 characters.
 int CSimple__SetModelPath(void* unused, const char* path)
 {
-    strncpy(lbl_803A8040, path, sizeof(lbl_803A8040));
-    lbl_803A8040[0x1F] = 0;
+    strncpy(gModelPath, path, sizeof(gModelPath));
+    gModelPath[0x1F] = 0;
 }
 
 // Forgets the settings, when their file is closed.
@@ -166,12 +166,12 @@ static inline Instance& Part(SecondaryModelSet* set, int i) { return set->instan
 // Setup. With settings, the instance of the level that they name is replaced: its model (unless they name another one), its
 // place and its look are taken over. Without them it is a new object with the model `name`. Returns 0 when no name is
 // given or no model is found.
-int CSimple::Simple_v45()
+int CSimple::Setup()
 {
     char* instName = name;
     float f;
     char* s;
-    fn_801E1DF8(gAttrReader, readerArg0, readerArg1);
+    PropertyStream__SetArgs(gAttrReader, readerArg0, readerArg1);
     activeLOD = 2;
     forceFirstFrame = 1;
     shadow = 0;
@@ -186,12 +186,12 @@ int CSimple::Simple_v45()
     ModelRef model;
     if (!sourceInstance) {
         const char* used = instName;
-        char* path = lbl_803A8040;
+        char* path = gModelPath;
         if (!*path) path = 0;
         ModelRef* found = LoadModel(&gDataPath, instName, path, 0);
         if (!found) {
             if (hasAttributes) {
-                fn_801E1DFC(gAttrReader);
+                PropertyStream__OnRead(gAttrReader);
                 used = READ_STRING("model_name", "model_name");
                 if (used) found = LoadModel(&gDataPath, used, path, 0);
             }
@@ -206,8 +206,8 @@ int CSimple::Simple_v45()
     } else {
         ts->unk_98 = sourceInstance->unk_98;
         ts->unk_98 = sourceInstance->unk_98;
-        Database__GetReferenceStorage(sourceInstance, &model);
-        fn_801E1DFC(gAttrReader);
+        Instance__GetModelRef(sourceInstance, &model);
+        PropertyStream__OnRead(gAttrReader);
         if (READ_INT("replace_model", "replace_model")) {
             const char* s = READ_STRING("model_name", "unsupported_key");
             if (!s || !*s || !strcmp(s, "None")) {
@@ -224,9 +224,9 @@ int CSimple::Simple_v45()
             }
         }
     }
-    lbl_803D6A08.attaching = 0;
-    int ok = CProtagonist::Actor_v07(&model);
-    lbl_803D6A08.attaching = 1;
+    gSceneMgr.attaching = 0;
+    int ok = CProtagonist::CreateInstance(&model);
+    gSceneMgr.attaching = 1;
     if (!ok) return 0;
 
     if (sourceInstance) {
@@ -272,7 +272,7 @@ int CSimple::Simple_v45()
         }
         float sourceDistance = sourceInstance->fadeDistance;
         if (!Near(sourceDistance, kNoSetting) && !Near(sourceDistance, 0.0f)) ts->fadeDistance = sourceDistance;
-        fn_801E1DFC(gAttrReader);
+        PropertyStream__OnRead(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "InstanceSettings");
         float distance = READ_FLOAT("simple_fadeout_distance", "simple_fadeout_distance");
         if (!Near(distance, kNoSetting) && !Near(distance, 0.0f)) ts->fadeDistance = distance;
@@ -341,7 +341,7 @@ int CSimple::Simple_v45()
         PORT_TEMP(Vec3f, one)(1.0f, 1.0f, 1.0f);
         CSimple__SetScale(this, &one);
     }
-    if (sourceInstance && (sourceInstance->flags & kInstanceHidden)) Actor_v11(1);
+    if (sourceInstance && (sourceInstance->flags & kInstanceHidden)) Hide(1);
     ignoreInterface = 0;
     ignoredActor = 0;
     ignoreActor = 0;
@@ -355,7 +355,7 @@ int CSimple::Simple_v45()
 
     if (hasAttributes) {
         strcpy(name, "No name");
-        fn_801E1DFC(gAttrReader);
+        PropertyStream__OnRead(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "simple_info");
         s = READ_STRING("env_name", "name");
         if (s && *s) {
@@ -401,14 +401,14 @@ int CSimple::Simple_v45()
             while (chain) {
                 chain->gravity.Set(0.0f, -9.81f, 0.0f);
                 chain->SetMass(0, 1.0f);
-                chain->SetControlMask(0, lbl_80407054);
-                for (int i = 1; i < chain->Count(); i++) chain->SetControlMask(i, lbl_80407058 | lbl_80407060);
+                chain->SetControlMask(0, kChainMaskPinned);
+                for (int i = 1; i < chain->Count(); i++) chain->SetControlMask(i, kChainMaskSpring | kChainMaskWind);
                 if (chain->child) chain = (ModelBoneChain*)chain->child;
                 else chain = chain->next;
             }
         }
 
-        fn_801E1DFC(gAttrReader);
+        PropertyStream__OnRead(gAttrReader);
         Vec3f start;
         start = *(Vec3f*)PropertyStream__ReadVector(gAttrReader, "unsupported_key", "initial_position");
         if (start.x != kNoSetting) {
@@ -450,7 +450,7 @@ int CSimple::Simple_v45()
     } else {
         SetSaveKind(this, SAVE_GAME_RESPAWN);
     }
-    Actor_v20();
+    UpdateInstanceMatrix();
     CActor__UpdateSecondaryModels(this, 0.0f);
     ts->UpdateBounds();
 
@@ -464,20 +464,20 @@ int CSimple::Simple_v45()
             if (s && !strcasecmp(s, "world")) usePartitions = 0;
             set = READ_STRING("visibility_set_specific_set", "unsupported_key");
         }
-        lbl_803D6A08.usePartitions = usePartitions;
+        gSceneMgr.usePartitions = usePartitions;
         CActor__SetVisibilitySetByName(this, set);
-        lbl_803D6A08.usePartitions = 0;
+        gSceneMgr.usePartitions = 0;
     }
     Cast__AddProtagonist(gActorMgr, this);
     onActiveList = 1;
     alwaysOnStage = 0;
     deleteWhenUnlisted = 1;
     if (hasAttributes) {
-        fn_801E1DFC(gAttrReader);
+        PropertyStream__OnRead(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "simple_info");
         if (READ_INT("simple_non_protagonist", "non_protagonist") == 1) CProtagonist__DisableCollision(this);
         if (READ_INT("always_on_stage", "always_on_stage") == 1) alwaysOnStage = 1;
-        fn_801E1DFC(gAttrReader);
+        PropertyStream__OnRead(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "animation");
         s = READ_STRING("motion_filename", "motion_filename");
         if (s && *s && strcasecmp(s, "none")) {
@@ -490,7 +490,7 @@ int CSimple::Simple_v45()
             CActor__LoadMotionFrom(this, subdir, s, script, (U16)action, 0, 0xFFFF);
             LoadContext__SetBasePath(&gDataPath, oldPath);
         }
-        fn_801E1DFC(gAttrReader);
+        PropertyStream__OnRead(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "bounding_box");
         if (READ_INT("bounding_x_override", "xsize_enable") == 1) CSimple__SetBoxSizeX(this, READ_FLOAT("bounding_x_size", "xsize"));
         if (READ_INT("bounding_y_override", "ysize_enable") == 1) CSimple__SetBoxSizeY(this, READ_FLOAT("bounding_y_size", "ysize"));
@@ -518,11 +518,11 @@ int CSimple::Simple_v45()
 }
 
 // Reads the distance up to which it is active, as a level of detail.
-void CSimple::Simple_v46()
+void CSimple::PostSetup()
 {
     if (hasAttributes) {
-        fn_801E1DF8(gAttrReader, readerArg0, readerArg1);
-        fn_801E1DFC(gAttrReader);
+        PropertyStream__SetArgs(gAttrReader, readerArg0, readerArg1);
+        PropertyStream__OnRead(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "simple_info");
         float range = READ_FLOAT("simple_lod_range", "simple_lod_range");
         if (range == kNoSetting) return;
@@ -539,8 +539,8 @@ extern "C" {
 // Loads the AI script that the settings name. Returns 1 when there is none, else the result of the load.
 int CSimple__LoadAIScript(CSimple* self, int arg)
 {
-    fn_801E1DF8(gAttrReader, self->readerArg0, self->readerArg1);
-    fn_801E1DFC(gAttrReader);
+    PropertyStream__SetArgs(gAttrReader, self->readerArg0, self->readerArg1);
+    PropertyStream__OnRead(gAttrReader);
     AttribReader_BeginSection(gAttrReader, "ai_script");
     char* file = READ_STRING("ai_script_filename", "file");
     if (!file || !*file) return 1;
@@ -555,8 +555,8 @@ void CSimple__RunAIScript(CSimple* self) { AnimScript__RunActorThread(self->ts);
 void CSimple__ReadAIParameters(CSimple* self)
 {
     if (!self->ts->threads[TS_THREAD_AI]) return;
-    fn_801E1DF8(gAttrReader, self->readerArg0, self->readerArg1);
-    fn_801E1DFC(gAttrReader);
+    PropertyStream__SetArgs(gAttrReader, self->readerArg0, self->readerArg1);
+    PropertyStream__OnRead(gAttrReader);
     AttribReader_BeginSection(gAttrReader, "ai_script");
     for (int i = 1; i <= kAiParameters; i++) {
         char key[56];

@@ -13,20 +13,20 @@ enum {
 enum { kMessageBufferWords = 0x140 };
 
 extern "C" {
-extern GP(const char) lbl_80405F1C;                 // argument of the last Debug__ReportMissingFile
-extern S32 lbl_803D4174[kMessageBufferWords];       // message buffer
-extern U8 lbl_80405F24;                             // first argument of Debug__InitializeMessageBuffer
+extern GP(const char) gMissingFileName;                 // argument of the last Debug__ReportMissingFile
+extern S32 gDebugMessageBuffer[kMessageBufferWords];       // message buffer
+extern U8 gDebugMessageFill;                             // first argument of Debug__InitializeMessageBuffer
 extern char gDebugStream[];                         // text of the last DebugPrintf
 char* __builtin_saveregs();                         // with this type va_start copies in place, without a call of memcpy
 
-void fn_801B76F4() { fn_801B7714(); }
+void Platform__Startup() { Platform__StartupHook(); }
 
-void fn_801B7714() {}
+void Platform__StartupHook() {}
 
 // Called with the name of a file that could not be opened. The second argument is not used.
-void Debug__ReportMissingFile(const char* name, int) { fn_801B7740(lbl_80405F1C = name); }
+void Debug__ReportMissingFile(const char* name, int) { Debug__OnMissingFile(gMissingFileName = name); }
 
-int fn_801B7740(const char*) { return 1; }
+int Debug__OnMissingFile(const char*) { return 1; }
 
 // Prepares a new task: the first switch to it "returns" to the entry function on the new stack.
 void TaskContext__Init(TaskContext* context, void (*entry)(), char* stack, int stackSize, int extraSize) {
@@ -48,9 +48,9 @@ void TaskContext__Switch(TaskContext* to, TaskContext* from) { Task__SwitchConte
 void Debug__InitializeMessageBuffer(U8 value, int fillWithOnes) {
     int fill = 0;
     if (fillWithOnes) fill = -1;
-    S32* p = lbl_803D4174;
+    S32* p = gDebugMessageBuffer;
     for (int i = 0; i < kMessageBufferWords; i++) *p++ = fill;
-    lbl_80405F24 = value;
+    gDebugMessageFill = value;
 }
 
 // The text is formatted but not printed anywhere.

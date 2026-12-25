@@ -16,8 +16,8 @@ enum { kWarpMatch = MATCH_NAME | MATCH_KEY | MATCH_LEVEL };
 enum { kDeviceHovers = 4 };     // DeviceType::flags
 
 extern "C" {
-extern S32 lbl_803D6A94[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
-extern S32 lbl_80405F88;                // random seed
+extern S32 gDrawnFrame[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
+extern S32 gRandomSeed;                // random seed
 
 }
 
@@ -30,27 +30,27 @@ CDevice::CDevice() : CFloater(*kClass_Device)
 CDevice::~CDevice() {}
 
 // Reads the settings of the section device_info. The kind of the device follows from its name.
-int CDevice::Simple_v45()
+int CDevice::Setup()
 {
     int i = 0;
     kind = DEVICE_NONE;
     deviceType = 0;
     used = 0;
-    if (!CFloater::Simple_v45()) return 0;
-    fn_801E1DFC(gAttrReader);
+    if (!CFloater::Setup()) return 0;
+    PropertyStream__OnRead(gAttrReader);
     AttribReader_BeginSection(gAttrReader, "device_info");
     const char* deviceName = name;
     if (deviceName) {
         int n = 0;
-        while (strlen(lbl_803A0198[n].name) && strcasecmp(deviceName, lbl_803A0198[n].name)) n++;
-        if (strlen(lbl_803A0198[n].name)) kind = lbl_803A0198[n].kind;
+        while (strlen(kDeviceNames[n].name) && strcasecmp(deviceName, kDeviceNames[n].name)) n++;
+        if (strlen(kDeviceNames[n].name)) kind = kDeviceNames[n].kind;
     }
-    for (; lbl_803A01D8[i].kind; i++)
-        if (lbl_803A01D8[i].kind == kind) {
-            deviceType = &lbl_803A01D8[i];
+    for (; kDeviceTypes[i].kind; i++)
+        if (kDeviceTypes[i].kind == kind) {
+            deviceType = &kDeviceTypes[i];
             break;
         }
-    if (!deviceType) deviceType = &lbl_803A01D8[i];
+    if (!deviceType) deviceType = &kDeviceTypes[i];
     id = 0;
     unsigned number = Attr__ReadInt(gAttrReader, "device_ID", "ID");
     if (number <= 31) id = 1 << number;
@@ -93,7 +93,7 @@ int CDevice::Simple_v45()
 }
 
 // A warp shrine that is not hidden gets an entry in the persistent data.
-void CDevice::Simple_v46()
+void CDevice::PostSetup()
 {
     switch (kind) {
     case DEVICE_WARP_SHRINE: {
@@ -160,22 +160,22 @@ int CDevice__IsActive(CDevice* self)
 
 // A hovering device moves up and down and turns to the left or right for 1 to 3 seconds at a time. A totem counts its
 // enemies and gets less transparent the fewer are left.
-void CDevice::Actor_v14()
+void CDevice::PreUpdate()
 {
-    CSimple::Actor_v14();
+    CSimple::PreUpdate();
     if (deviceType->flags & kDeviceHovers) {
         float dt = gTime.dt;
         float time = hoverTime + dt;
         hoverTime = time;
         spinTimeLeft = spinTimeLeft - dt;
-        if (ts->info->drawnFrame == lbl_803D6A94[0]) {
+        if (ts->info->drawnFrame == gDrawnFrame[0]) {
             float slow = sinf(time + time);
             float three = 3.0f;         // for the time, the longest turn and the speed
             float fast = sinf(hoverTime * three);
             CFloater__SetHeight(this, (slow + fast) * 0.15f + home.y);
             if (!(spinTimeLeft > 0.0f)) {
-                spinTimeLeft = RandRange(&lbl_80405F88, 1.0f, three);
-                if (Rand__RangeInt(&lbl_80405F88, 0, 10) <= 4) spinSpeed = three;
+                spinTimeLeft = RandRange(&gRandomSeed, 1.0f, three);
+                if (Rand__RangeInt(&gRandomSeed, 0, 10) <= 4) spinSpeed = three;
                 else spinSpeed = -3.0f;
             }
             CSimple__SetRotVelY(this, spinSpeed);
@@ -213,12 +213,12 @@ extern "C" {
 int CDevice__GetOwnSaveSize(CDevice*) { return 16; }
 }
 
-int CDevice::Actor_v22() { return CDevice__GetOwnSaveSize(this) + CFloater::Actor_v22(); }
+int CDevice::GetSaveSize() { return CDevice__GetOwnSaveSize(this) + CFloater::GetSaveSize(); }
 
-int CDevice::Actor_v23(void* record, int save)
+int CDevice::SaveRestore(void* record, int save)
 {
     if (save) *(S32*)record = used;
     else used = *(S32*)record;
-    CFloater::Actor_v23((char*)record + CDevice__GetOwnSaveSize(this), save);
-    return CDevice::Actor_v22();
+    CFloater::SaveRestore((char*)record + CDevice__GetOwnSaveSize(this), save);
+    return CDevice::GetSaveSize();
 }

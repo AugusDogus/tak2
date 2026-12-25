@@ -8,21 +8,21 @@ void MatrixStack__InitAll()
 {
     int total = 0;
     int i;
-    for (i = 0; i < kMatrixStack_Count; i++) total += lbl_803A95B0[i];
+    for (i = 0; i < kMatrixStack_Count; i++) total += kMatrixStackSizes[i];
     Mtx44* matrices = (Mtx44*)MemAlloc(total * sizeof(Mtx44), 8);
-    MatrixStack* stack = lbl_803DAF58;
+    MatrixStack* stack = gMatrixStacks;
     for (i = 0; i < kMatrixStack_Count; i++) {
         stack->base = matrices;
-        matrices += lbl_803A95B0[i];
+        matrices += kMatrixStackSizes[i];
         stack->top = stack->base;
-        stack->capacity = lbl_803A95B0[i];
+        stack->capacity = kMatrixStackSizes[i];
         stack->depth = 0;
         stack->projectionTypes = 0;
         stack->projectionType = 0;
         stack++;
     }
-    lbl_803DAF58[kMatrixStack_Projection].projectionType = lbl_803DAF58[kMatrixStack_Projection].projectionTypes =
-        (S32*)MemAlloc(lbl_803A95B0[kMatrixStack_Projection] * sizeof(S32), 8);
+    gMatrixStacks[kMatrixStack_Projection].projectionType = gMatrixStacks[kMatrixStack_Projection].projectionTypes =
+        (S32*)MemAlloc(kMatrixStackSizes[kMatrixStack_Projection] * sizeof(S32), 8);
 }
 
 // Does nothing.

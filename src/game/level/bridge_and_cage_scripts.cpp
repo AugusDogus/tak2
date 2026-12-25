@@ -10,16 +10,16 @@
 #include "game/script.h"
 #include "math/mtx.h"
 
-// Variables of the scene code; the frame number is lbl_803D6A94.
+// Variables of the scene code; the frame number is gDrawnFrame.
 struct SceneState {
     char unk_0[0x8C];
     S32 frame;                      // number of the frame that is drawn
 };
 
 extern "C" {
-extern SceneState lbl_803D6A08;
-extern Vec3f lbl_803BEC24[4];       // static table of HangingBridge__Advance
-extern S32 lbl_80405B54;            // it is filled
+extern SceneState gSceneMgr;
+extern Vec3f gHangingBridgeCorners[4];       // static table of HangingBridge__Advance
+extern S32 gHangingBridgeCornersReady;            // it is filled
 
 extern char lbl_80345D08[];         // vtable of AvatarState
 extern char lbl_8036E0E8[];         // vtable of AvatarRoamState
@@ -46,7 +46,7 @@ static inline void PushVec(ts_Actor* ts, int thread, const Vec3f& v)
     ts_PushFloat(ts, thread, v.z);
 }
 
-static inline bool WasDrawn(const CActor* actor) { return actor->ts->info->drawnFrame == lbl_803D6A08.frame; }
+static inline bool WasDrawn(const CActor* actor) { return actor->ts->info->drawnFrame == gSceneMgr.frame; }
 static inline void SetEither(bool& result, bool a, bool b) { result = a | b; }
 
 extern "C" {
@@ -62,14 +62,14 @@ void WoodyBridge__AdjustRopes(ts_Actor* ts, int thread)
     Vec3f right(0.0f, 0.0f, 0.0f);
     CRope* rope = (CRope*)CActorMgr__FindSimpleByName(rightName);
     if (rope) {
-        CActor__GetBoneMatrix(self, "roperight", &bone);
+        CActor__FindBoneId(self, "roperight", &bone);
         right = CActor__GetBoneStartPos(self, bone);
         Hang(rope, right);
     }
     Vec3f left(0.0f, 0.0f, 0.0f);
     rope = (CRope*)CActorMgr__FindSimpleByName(leftName);
     if (rope) {
-        CActor__GetBoneMatrix(self, "ropeleft", &bone);
+        CActor__FindBoneId(self, "ropeleft", &bone);
         left = CActor__GetBoneStartPos(self, bone);
         Hang(rope, left);
     }
@@ -119,9 +119,9 @@ void HangingBridge__Advance(ts_Actor* ts, int thread)
     for (i = 0; i < 4; i++) {
         CRope* rope = (CRope*)CActorMgr__FindSimpleByName(names[i]);
         if (rope) {
-            if (!lbl_80405B54) {
-                lbl_80405B54 = 1;
-                Vec3f* corner = lbl_803BEC24;
+            if (!gHangingBridgeCornersReady) {
+                gHangingBridgeCornersReady = 1;
+                Vec3f* corner = gHangingBridgeCorners;
                 corner->Set(1.8f, 0.0f, -1.0f);
                 corner++;
                 corner->Set(1.8f, 0.0f, 1.0f);
@@ -130,7 +130,7 @@ void HangingBridge__Advance(ts_Actor* ts, int thread)
                 corner++;
                 corner->Set(-1.8f, 0.0f, 1.0f);
             }
-            Vec3f pos = self->Pos() + lbl_803BEC24[i] * self->Rot();
+            Vec3f pos = self->Pos() + gHangingBridgeCorners[i] * self->Rot();
             CRope__AttachTo(rope, &pos);
         }
     }
@@ -264,7 +264,7 @@ void AlchemyAnimal__GiveAlchemyAmount(ts_Actor* ts, int thread)
 }
 
 // The static constructors of the file: there are none.
-void StaticInit__LevelScripts(int construct, unsigned priority) {}
+void BridgeAndCageScripts__StaticInit(int construct, unsigned priority) {}
 
 Mtx44* Mtx44__Copy(Mtx44* d, const Mtx44* s)
 {
@@ -349,4 +349,4 @@ void AvatarState::Step(F32 dt) {}
 
 template <> void FunctorB<AvatarRoamState>::Call() { (owner->*fn)(); }
 
-extern "C" void GlobalCtor__LevelScripts() { StaticInit__LevelScripts(1, 0xFFFF); }
+extern "C" void BridgeAndCageScripts__GlobalCtor() { BridgeAndCageScripts__StaticInit(1, 0xFFFF); }

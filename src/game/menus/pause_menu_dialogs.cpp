@@ -61,15 +61,15 @@ struct RumbleSwitch {
 };
 
 extern "C" {
-extern S32 lbl_804055C8;            // error of the disc drive, 0 for none
-extern S32 lbl_80405C50;            // mode of gTime when the device error box was opened
-extern S32 lbl_8039A58C[8];         // the last buttons pressed in the pause menu, a ring
-extern S32 lbl_8039A56C[8];         // the cheat: B X Y Y B X Y Y
-extern S32 lbl_80404F50;            // number of entries written to lbl_8039A58C
+extern S32 gDiscError;            // error of the disc drive, 0 for none
+extern S32 gTimeModeBeforeDiscError;            // mode of gTime when the device error box was opened
+extern S32 gCheatInput[8];         // the last buttons pressed in the pause menu, a ring
+extern S32 kCheatButtons[8];         // the cheat: B X Y Y B X Y Y
+extern S32 gCheatInputCount;            // number of entries written to gCheatInput
 void GoToWarp(PersistentData* data, int level, const char* key, int value) asm("PersistentData__WarpTo");
 }
 
-// The word behind MenuList::SetCallbackArg tells what the message box is open for; the callback does not get it.
+// The word behind MenuList::SetUserData tells what the message box is open for; the callback does not get it.
 static inline int GetBoxId(MenuList& box) { return (int)box.userData; }
 static inline void SetBoxId(MenuList& box, int id) { box.userData = (void*)id; }
 
@@ -79,10 +79,10 @@ static inline InputDevice* GetConnectedDevice(int player) { return gInput->HasDe
 
 // Adds a set of buttons to the ring; when the last eight match the cheat, unk_0104 of the game is toggled.
 static inline void RecordCheat(int buttons) {
-    lbl_8039A58C[lbl_80404F50 % 8] = buttons;
-    lbl_80404F50++;
+    gCheatInput[gCheatInputCount % 8] = buttons;
+    gCheatInputCount++;
     for (int k = 0; k <= 7; k++) {
-        if (!(lbl_8039A56C[k] & lbl_8039A58C[(k + lbl_80404F50) % 8])) break;
+        if (!(kCheatButtons[k] & gCheatInput[(k + gCheatInputCount) % 8])) break;
         if (k == 7) gGame->unk_0104 ^= 1;
     }
 }
@@ -110,7 +110,7 @@ static inline void RecordCheat(int buttons) {
 void PauseMenu::PollInput() {
     int musicError = StreamQueue__GetStreamError(&gSound->music);
     int dialogError = StreamQueue__GetStreamError(&gSound->dialog);
-    int discError = lbl_804055C8;
+    int discError = gDiscError;
     RumbleSwitch* rumble = (RumbleSwitch*)gInput->GetPlayerDevice(0);
     if (musicError || dialogError || discError) {
         if (!messageBox.IsOpen()) {
@@ -128,8 +128,8 @@ void PauseMenu::PollInput() {
             messageBox.SetLayer(0xFE00);
             SetBoxId(messageBox, kDeviceErrorBox);
             messageBox.Draw();
-            lbl_80405C50 = gTime.mode;
-            if (lbl_80405C50) CWorld__SetPaused(gWorld, 1, 0, 0);
+            gTimeModeBeforeDiscError = gTime.mode;
+            if (gTimeModeBeforeDiscError) CWorld__SetPaused(gWorld, 1, 0, 0);
             rumble->AllowRumble(0);
         }
         if (musicError) messageBox.SetMessage(GetDiscErrorText(musicError));
@@ -138,7 +138,7 @@ void PauseMenu::PollInput() {
     } else if (messageBox.IsOpen() && GetBoxId(messageBox) == kDeviceErrorBox) {
         messageBox.Transition(0.0f, 0);
         rumble->AllowRumble(1);
-        if (lbl_80405C50) CWorld__SetPaused(gWorld, 0, 0, 0);
+        if (gTimeModeBeforeDiscError) CWorld__SetPaused(gWorld, 0, 0, 0);
     }
     if (messageBox.IsOpen() && GetBoxId(messageBox) == kInputOffBox) MenuInput__SetEnabled(0);
     else MenuInput__SetEnabled(1);
@@ -175,7 +175,7 @@ void PauseMenu::PollInput() {
         MenuInput__Key14Pressed(i);
         if (!(gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME) && pad->IsPressed(15) && gWorld->setup->state == SETUP_LEVEL && !messageOpen) {
             if (!statusShown) holdTime = 3.0f;
-            PauseMenu_v120();
+            UpdateStatusUnlessCutscene();
         }
         // With two players only the one who opened the menu can use it.
         if (alchemy.IsOpen() && (numPlayers != 2 || gGame->menuDevice == i)) {
@@ -197,7 +197,7 @@ void PauseMenu::PollInput() {
                 if (pad->IsPressed(PADKEY_X)) alchemy.OnHelp();
             }
         }
-        if (start && gWorld->setup->state == SETUP_LEVEL && !messageOpen && !lbl_804050E8 && gWorld->setup->level != LEVEL_D_TMPL &&
+        if (start && gWorld->setup->state == SETUP_LEVEL && !messageOpen && !gDinkyModalShown && gWorld->setup->level != LEVEL_D_TMPL &&
             !Fade__IsActive(0) && !Fade__IsFadedOut(0)) {
             fn_8003CD24(0);
             if (pauseList.IsOpen()) {
@@ -219,7 +219,7 @@ void PauseMenu::PollInput() {
                 messageOpen = 0;
                 gGame->menuDevice = -1;
                 CWorld__SetPaused(gWorld, 0, 0, 1);
-                for (unsigned j = 0; j < gWorld->setup->numPlayers; j++) Controller__ClearPresses(gInput->GetPlayerDevice(j));
+                for (unsigned j = 0; j < gWorld->setup->numPlayers; j++) InputDevice__ClearPresses(gInput->GetPlayerDevice(j));
             } else if (MenuInput__CancelPressed(i)) {
                 list->OnCancel();
             }
@@ -255,14 +255,14 @@ void PauseMenu::PollInput() {
                 CWorld__SetPaused(gWorld, 0, 0, 1);
             }
         } else if (titleScreen) {
-            if (MenuInput__UpPressed(i)) titleScreen->MenuPage_v116();
-            if (MenuInput__DownPressed(i)) titleScreen->MenuPage_v117();
-            if (MenuInput__LeftPressed(i)) titleScreen->MenuPage_v118();
-            if (MenuInput__RightPressed(i)) titleScreen->MenuPage_v119();
-            if (MenuInput__SelectPressed(i)) titleScreen->MenuPage_v120();
-            if (MenuInput__CancelPressed(i)) titleScreen->MenuPage_v121();
-            if (MenuInput__StartPressed(i)) titleScreen->MenuPage_v122();
-            if (MenuInput__Key14Pressed(i)) titleScreen->MenuPage_v123();
+            if (MenuInput__UpPressed(i)) titleScreen->OnUp();
+            if (MenuInput__DownPressed(i)) titleScreen->OnDown();
+            if (MenuInput__LeftPressed(i)) titleScreen->OnLeft();
+            if (MenuInput__RightPressed(i)) titleScreen->OnRight();
+            if (MenuInput__SelectPressed(i)) titleScreen->OnSelect();
+            if (MenuInput__CancelPressed(i)) titleScreen->OnCancel();
+            if (MenuInput__StartPressed(i)) titleScreen->OnStart();
+            if (MenuInput__Key14Pressed(i)) titleScreen->OnSelectKey();
         } else if (messageBox.IsOpen() && GetBoxId(messageBox) == kAutosaveBox) {
             MenuList* list = &messageBox;
             if (MenuInput__SelectPressed(i)) list->OnSelect();
@@ -329,7 +329,7 @@ void PauseMenu::OpenChoice(const char* title, const char* item1, const char* ite
 }
 
 void PauseMenu::OpenPauseList() {
-    lbl_80404E94 = 0;
+    gCardJustFormatted = 0;
     pauseList.SetIdleAnimation(1);
     pauseList.Open(0.0f, 0);
     Sfx__Play2D("menu_entry", 1.0f, 0, 0.0f);
@@ -353,7 +353,7 @@ extern "C" void PauseMenu__ResultCallback(int id, void* menu) {
 // Lets the game run again and forgets the buttons that are held.
 #define RESUME_GAME()                                                  \
     CWorld__SetPaused(gWorld, 0, 0, 1);                                      \
-    for (i = 0; i < gWorld->setup->numPlayers; i++) Controller__ClearPresses(gInput->GetPlayerDevice(i));
+    for (i = 0; i < gWorld->setup->numPlayers; i++) InputDevice__ClearPresses(gInput->GetPlayerDevice(i));
 
 // Does what an entry of the pause menu or an answer to one of its questions stands for.
 void PauseMenu::OnResult(int id) {
@@ -363,19 +363,19 @@ void PauseMenu::OnResult(int id) {
     case kStartWithoutSave:
         optionsList.Transition(0.2f, 0);
         gGame->setup.unk_24 = 2;
-        CWorld__LeaveLevel_800680E4(gWorld, -1, 0);
+        CWorld__ChangeLevel(gWorld, -1, 0);
         break;
     case kStartCardFull:
-        lbl_80404E84 = 1;
+        gContinuedWithFullCard = 1;
         optionsList.Transition(0.2f, 0);
         gGame->setup.unk_24 = 2;
-        CWorld__LeaveLevel_800680E4(gWorld, -1, 0);
+        CWorld__ChangeLevel(gWorld, -1, 0);
         break;
     case kShowLoadMenu:
         optionsList.Transition(0.2f, 0);
         gGame->menuScreen = 0;
         gGame->moviePlaying = 1;
-        gWorld->inGame = 1;
+        gWorld->isNewAdventure = 1;
         CWorld__OpenLoadMenu(gWorld);
         break;
     case kAskRestartDinkyGame:
@@ -408,7 +408,7 @@ void PauseMenu::OnResult(int id) {
     case kEndDinkyGame:
         optionsList.Transition(0.2f, 0);
         gGame->gameOverShown = 0;
-        CWorld__LeaveLevel_80070AF0(gWorld);
+        CWorld__QuitLevel(gWorld);
         break;
     case kCloseChoice:
     case kRefuseRestartTemple:
@@ -480,7 +480,7 @@ void PauseMenu::OnResult(int id) {
         levelEnded = 0;
         gGame->menuScreen = 0;
         CPersistentData__SetInt(&gGame->persistentData, "bossFightRunning", 0);
-        CWorld__LeaveLevel_80070AF0(gWorld);
+        CWorld__QuitLevel(gWorld);
         StreamQueue__FadeOut(&gSound->dialog, 0.0f);
         StreamQueue__Kill(&gSound->dialog);
         CloseMessage();
@@ -501,7 +501,7 @@ void PauseMenu::OnResult(int id) {
         gGame->menuScreen = 0;
         gGame->menuDevice = -1;
         CPersistentData__SetInt(&gGame->persistentData, "bossFightRunning", 0);
-        CWorld__LeaveLevel_80070AF0(gWorld);
+        CWorld__QuitLevel(gWorld);
         StreamQueue__FadeOut(&gSound->dialog, 0.0f);
         StreamQueue__Kill(&gSound->dialog);
         CloseMessage();
@@ -509,7 +509,7 @@ void PauseMenu::OnResult(int id) {
     case kQuit:
         levelEnded = 0;
         if (messageOpen) messageOpen = 0;
-        CWorld__LeaveLevel_80070AF0(gWorld);
+        CWorld__QuitLevel(gWorld);
         CloseMessage();
         break;
     case kBackToMainMenu:
@@ -582,7 +582,7 @@ void PauseMenu::OnResult(int id) {
             CWorld* world = CWorld__GetInstance();
             CWorld__EndLevel(world, 3, 0, 0, 0, 0);
             CloseMessage();
-            CWorld__LeaveLevel_800680E4(world, world->setup->level, -1);
+            CWorld__ChangeLevel(world, world->setup->level, -1);
         }
         break;
     }
@@ -593,12 +593,12 @@ void PauseMenu::PauseMenu_v108() {}
 void PauseMenu::PauseMenu_v109() {}
 
 void PauseMenu::LoadTextures() {
-    PauseMenu_v107();
+    ReleaseTextures();
     textures = (void*)dblLoad("shell\\gadgets.dbl", 0, 0);
     hudTextures = (void*)dblLoad("fluff\\inventoryicons_gcn.dbl", 0, 0);
 }
 
-void PauseMenu::PauseMenu_v107() {}
+void PauseMenu::ReleaseTextures() {}
 
 // Sets up the pause menu, or the menu at the end of the level, and the box for its questions.
 // During a boss fight the menu is higher.
@@ -804,7 +804,7 @@ void PauseMenu::CloseWarpDialog() {
     int i = 0;
     if (i < (int)gWorld->setup->numPlayers) do {
         CAvatar__EnableControl(gWorld->GetPlayer(i), 1);
-        Controller__ClearPresses(gInput->GetPlayerDevice(i));
+        InputDevice__ClearPresses(gInput->GetPlayerDevice(i));
     } while (++i < (int)gWorld->setup->numPlayers);
     if (warps) {
         MemFree(warps);

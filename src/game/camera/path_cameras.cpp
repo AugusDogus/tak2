@@ -150,7 +150,7 @@ AttachedCamera::AttachedCamera(CActor* actor)
 
 inline Camera::~Camera() {}
 
-AttachedCamera::~AttachedCamera() { fn_801001A4(this); }
+AttachedCamera::~AttachedCamera() { AttachedCamera__Shutdown(this); }
 
 extern "C" void AttachedCamera__Init(AttachedCamera* self, CActor* actor)
 {
@@ -159,7 +159,7 @@ extern "C" void AttachedCamera__Init(AttachedCamera* self, CActor* actor)
 }
 
 // Called by the destructor, does nothing.
-extern "C" void fn_801001A4(AttachedCamera*) {}
+extern "C" void AttachedCamera__Shutdown(AttachedCamera*) {}
 
 extern "C" void AttachedCamera__SetTarget(AttachedCamera* self, CActor* actor) { self->target = actor; }
 

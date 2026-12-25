@@ -17,7 +17,7 @@ static inline MeleeWeaponDef* Def(MeleeWeapon* self) { return (MeleeWeaponDef*)(
 // Makes the definitions of the weapons that the level uses, 0 if one could not be made.
 extern "C" int WeaponRegistry__AddLevelWeapons(WeaponRegistry* self)
 {
-    return WeaponRegistry__Load(self, lbl_8039D6F0, lbl_80404F78);
+    return WeaponRegistry__Load(self, gWeaponTable, gWeaponTableCount);
 }
 
 MeleeWeaponDef::MeleeWeaponDef()
@@ -205,7 +205,7 @@ public:
         ignoreActor = 0;
         shape = 0;
     }
-    virtual int StageEntity_v00(StageVolume* out);
+    virtual int GetStageVolume(StageVolume* out);
 };
 
 // CQuery.
@@ -219,14 +219,14 @@ public:
 
     HitQuery(const TypeId& id) : HitQueryEntity(id)
     {
-        category |= kLayer20000000;
+        category |= kLayerQueries;
         ignored = 0;
         ownsIgnored = 0;
         selectShape = 1;
         ignoreActor = 0;
         ownShape = 0;
     }
-    virtual int StageEntity_v00(StageVolume* out);
+    virtual int GetStageVolume(StageVolume* out);
     void ApplyIgnored()
     {
         if (ignored == 0) {
@@ -285,13 +285,13 @@ class LineQuery : public HitQuery {
 public:
     RayShape ray;                   // 0x5C
 
-    LineQuery() : HitQuery(kClass_64000000[0])
+    LineQuery() : HitQuery(kClass_QueryLine[0])
     {
         selectShape = 0;
         SetShape(&ray);
     }
-    ~LineQuery();                                                       // CastQuery__dtor_a
-    virtual int StageEntity_v00(StageVolume* out);
+    ~LineQuery();                                                       // CQueryLine__dtor
+    virtual int GetStageVolume(StageVolume* out);
     RayShape& GetRay() { return ray; }
 };
 SIZE_CHECK(LineQuery, 0x90);
@@ -317,7 +317,7 @@ public:
 
     BoxQuery() : HitQuery(kClass_QueryObb[0]) { SetShape(&box); }
     ~BoxQuery();                                                        // 0x801816FC
-    virtual int StageEntity_v00(StageVolume* out);
+    virtual int GetStageVolume(StageVolume* out);
     virtual const char* GetTypeName();
     QueryBox& Box() { return box; }
 };

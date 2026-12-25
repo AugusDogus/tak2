@@ -13,7 +13,7 @@
 TakFreeCamera::TakFreeCamera() { target = 0; }
 
 // Starts 2 m from the target along the z axis and 1 m above it.
-void TakFreeCamera::Camera_v02()
+void TakFreeCamera::OnActivate()
 {
     if (!target) return;
     eye = target->pos;
@@ -24,7 +24,7 @@ void TakFreeCamera::Camera_v02()
 void TakFreeCamera::ComputeMatrix(Mtx44* out) { FreeCamera::ComputeMatrix(out); }
 
 // Starts behind the target.
-void TakTetherCamera::Camera_v02() { TetherCamera__PlaceBeside(this, 3); }
+void TakTetherCamera::OnActivate() { TetherCamera__PlaceBeside(this, 3); }
 
 // ---- First person camera ----
 
@@ -51,7 +51,7 @@ void TakFirstPersonCamera::ComputeMatrix(Mtx44* out)
 }
 
 // Starts at the neck of the player, in the direction the player faces.
-void TakFirstPersonCamera::Camera_v02()
+void TakFirstPersonCamera::OnActivate()
 {
     eye = TakFirstPersonCamera__GetEyePos(this);
     dir = player->rot.Fwd();
@@ -62,7 +62,7 @@ void TakFirstPersonCamera::Camera_v02()
 extern "C" Vec3f TakFirstPersonCamera__GetEyePos(TakFirstPersonCamera* self)
 {
     U8 neck;
-    CActor__GetBoneMatrix(self->player, "neck", &neck);
+    CActor__FindBoneId(self->player, "neck", &neck);
     Vec3f offset(0.0f, 0.5f, 0.0f);
     Vec3f r = CActor__GetBoneStartPosOffset(self->player, neck, offset);
     return r;
@@ -116,11 +116,11 @@ extern "C" void TakBanjoCamera__Spin(TakBanjoCamera* self, float spin, float dec
 extern "C" void TakBanjoCamera__SetHeading(TakBanjoCamera* self, float heading)
 {
     Vec3f d = self->eye;
-    d -= *self->target->Actor_v10();
+    d -= *self->target->GetPosition();
     Mtx33 m;
     m.SetRotY(heading - Yaw(d));
     d = d * m;
-    self->eye = *self->target->Actor_v10();
+    self->eye = *self->target->GetPosition();
     self->eye += d;
 }
 
@@ -141,15 +141,15 @@ extern "C" void TakBanjoCamera__SetCloseMode(TakBanjoCamera* self, int close)
         BanjoCamera__SetDistance(self, self->savedDistance);
         BanjoCamera__SetLeadDistance(self, self->savedLeadDistance);
         BanjoCamera__SetFollow(self, 0.5f);
-        self->BanjoCamera_v05(0);
+        self->Start(0);
         TakBanjoCamera__SetFixedDirection(self, 0);
         self->closeMode = close;
     } else {
-        float distance = lbl_80405710 + lbl_80405710;
+        float distance = gPlatCamDistance + gPlatCamDistance;
         self->savedLeadDistance = BanjoCamera__SetLeadDistance(self, 0.0f);
         self->savedDistance = BanjoCamera__SetDistance(self, distance);
         BanjoCamera__SetFollow(self, 1.0f);
-        self->BanjoCamera_v05(0);
+        self->Start(0);
         TakBanjoCamera__SetHeading(self, 0.0f);
         TakBanjoCamera__SetFixedDirection(self, 1);
         self->closeMode = 1;
@@ -167,10 +167,10 @@ extern "C" void TakBanjoCamera__SetTarget(TakBanjoCamera* self, CActor* target, 
 
 void TakBanjoCamera::HandleEvent(int, void*, CActor*) {}
 
-void TakBanjoCamera::BanjoCamera_v05(Vec3f* start)
+void TakBanjoCamera::Start(Vec3f* start)
 {
     height = startHeight;
-    BanjoCamera::BanjoCamera_v05(start);
+    BanjoCamera::Start(start);
 }
 
 // The C stick raises and turns the camera. It swings behind the target when something is within 1 m behind the eye, and once
@@ -193,7 +193,7 @@ void TakBanjoCamera::ComputeMatrix(Mtx44* out)
     if (turn != 0.0f) TakBanjoCamera__Spin(this, turn, 3.0f);
     BanjoCamera::ComputeMatrix(out);
     CQueryLine q;
-    q.includeMask = kLayerC0000000;
+    q.includeMask = kLayerWorld;
     RayShape& ray = q.ray;
     ray.Set(eye, Unit(eye - look));
     ray.SetMode(kRayAny);
@@ -212,21 +212,21 @@ void TakBanjoCamera::ComputeMatrix(Mtx44* out)
 }
 
 // Starts behind the target as seen from the current view.
-void TakBanjoCamera::Camera_v02()
+void TakBanjoCamera::OnActivate()
 {
     CActor* actor = target;
     if (actor) {
         Vec3f p;
         p = gCameraMgr->rot.Fwd();
-        p *= lbl_80405710;
-        p += *actor->Actor_v10();
+        p *= gPlatCamDistance;
+        p += *actor->GetPosition();
         AddY(p, height);
-        BanjoCamera_v05(&p);
+        Start(&p);
     }
 }
 
 // Loads the settings of the level, worlds\LEVEL\PlatCam.
-void TakBanjoCamera::Camera_v03()
+void TakBanjoCamera::LoadSettings()
 {
     GameSetup* setup = ((CWorld*)CWorld__GetInstance())->setup;
     CWorld__GetInstance();
@@ -257,7 +257,7 @@ extern "C" void TakBanjoCamera__SwingBehindTarget(TakBanjoCamera* self)
     float side = Dot(d, right);
     if (c > 1.0f) c = 1.0f;
     if (c < -1.0f) c = -1.0f;
-    float angle = lbl_80406F68 - ACos(c);
+    float angle = kPI - ACos(c);
     if (side < 0.0f) angle = -angle;
     TakBanjoCamera__Spin(self, angle, 1.0f);
     self->seated = 1;
@@ -276,7 +276,7 @@ SpectatorCamera::SpectatorCamera()
 // 0.273 * (9.5 - z).
 void SpectatorCamera::ComputeMatrix(Mtx44* out)
 {
-    Vec3f at(*target->Actor_v10());
+    Vec3f at(*target->GetPosition());
     Vec3f up(0.0f, 1.0f, 0.0f);
     if (gWorld->setup->level == LEVEL_DRMFORT) {
         if (Z(at) > 7.4f) SetZ(at, 7.4f);

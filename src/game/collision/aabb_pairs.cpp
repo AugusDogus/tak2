@@ -6,7 +6,7 @@
 #include "game/terrain_walk.h"
 
 extern "C" {
-extern char lbl_8037FE90[];             // vtable of AabbMeshPair
+extern char AabbMeshPair__vtable[];             // vtable of AabbMeshPair
 }
 
 // Half size h of the first box plus the reach of the half sizes e of the second along one axis.
@@ -107,13 +107,13 @@ int AabbObbPair__Test(AabbObbPair* self)
 // second copy of that destructor in this file.
 void AabbMeshPair__dtor(AabbMeshPair* self, int flags)
 {
-    OFF(void*, self, 0x10) = lbl_8037FE90;
+    OFF(void*, self, 0x10) = AabbMeshPair__vtable;
     self->walk.parts.walk.found.Release();
     MeshFaces& touching = self->touching;
     Delete(touching.edges);
     Delete(touching.vertices);
     Delete(touching.faces);
-    OFF(void*, self, 0x10) = lbl_80344EA0;
+    OFF(void*, self, 0x10) = PooledObject__vtable;
     if (flags & 1) delete (char*)self;
 }
 

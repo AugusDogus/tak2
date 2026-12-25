@@ -8,8 +8,8 @@ enum { kDvdResultCanceled = -3 };       // DVD_RESULT_CANCELED
 
 extern "C" {
 extern S32 lbl_804057A4;                    // never read
-extern DvdFileInfo lbl_80404C60;            // file of the stream
-extern DvdCommandBlock lbl_80404C9C;        // for the status requests
+extern DvdFileInfo gDvdStreamFile;            // file of the stream
+extern DvdCommandBlock gDvdStreamStatusBlock;        // for the status requests
 extern const char dvdStreamVtable[] asm("_vt.9DvdStream");
 extern const char streamVtable[] asm("_vt.6Stream");
 
@@ -28,12 +28,12 @@ DvdStream::~DvdStream()
     AISetStreamVolLeft(0);
     AISetStreamVolRight(0);
     AISetStreamPlayState(0);
-    if (statusPending) DVDCancel(&lbl_80404C9C);
+    if (statusPending) DVDCancel(&gDvdStreamStatusBlock);
     if (prepared) {
-        DVDCancel(&lbl_80404C60.block);
-        DVDCancelStreamAsync(&lbl_80404C60.block, 0);
+        DVDCancel(&gDvdStreamFile.block);
+        DVDCancelStreamAsync(&gDvdStreamFile.block, 0);
     }
-    if (fileOpen) DVDClose(&lbl_80404C60);
+    if (fileOpen) DVDClose(&gDvdStreamFile);
 }
 
 // Starts now if the stream is prepared, otherwise in the callback.
@@ -82,12 +82,12 @@ int DvdStream::Update()
     if (playing && prepared && !statusPending && !status) {
         statusPending = 1;
         statusReady = 0;
-        DVDGetStreamErrorStatusAsync(&lbl_80404C9C, DvdStream__CommandCallback);
+        DVDGetStreamErrorStatusAsync(&gDvdStreamStatusBlock, DvdStream__StatusCallback);
     }
     if (!prepared && !preparing && !statusPending && !error) {
         prepareResult = 0;
         preparing = 1;
-        DVDPrepareStreamAsync(&lbl_80404C60, 0, 0, DvdStream__PrepareCallback);
+        DVDPrepareStreamAsync(&gDvdStreamFile, 0, 0, DvdStream__PrepareCallback);
     }
     return playing;
 }
@@ -103,7 +103,7 @@ int DvdStream::SetVolume(float level)
 }
 
 // Constructor. Stream::opened tells whether the file could be opened.
-extern "C" DvdStream* DvdStream__Construct_802630E8(DvdStream* self, const char* path, int looped)
+extern "C" DvdStream* DvdStream__Construct(DvdStream* self, const char* path, int looped)
 {
     char dvdPath[256];
     OFF(const char*, self, 0x28) = streamVtable;
@@ -126,13 +126,13 @@ extern "C" DvdStream* DvdStream__Construct_802630E8(DvdStream* self, const char*
         self->opened = 0;
         return self;
     }
-    int ok = DVDFastOpen(self->entry, &lbl_80404C60);
+    int ok = DVDFastOpen(self->entry, &gDvdStreamFile);
     if (ok) {
         self->fileOpen = 1;
-        lbl_80404C9C.userData = self;
-        lbl_80404C60.block.userData = self;
+        gDvdStreamStatusBlock.userData = self;
+        gDvdStreamFile.block.userData = self;
         self->preparing = 1;
-        ok = DVDPrepareStreamAsync(&lbl_80404C60, 0, 0, DvdStream__PrepareCallback);
+        ok = DVDPrepareStreamAsync(&gDvdStreamFile, 0, 0, DvdStream__PrepareCallback);
     }
     if (!ok) self->opened = ok;
     else self->opened = 1;
@@ -151,7 +151,7 @@ extern "C" void DvdStream__PrepareCallback(int result, DvdFileInfo* file)
     }
 }
 
-extern "C" void DvdStream__CommandCallback(int result, DvdCommandBlock* command)
+extern "C" void DvdStream__StatusCallback(int result, DvdCommandBlock* command)
 {
     DvdStream* stream = (DvdStream*)command->userData;
     stream->statusPending = 0;

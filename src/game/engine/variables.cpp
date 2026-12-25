@@ -11,9 +11,9 @@ typedef float (*VarScaledConvertFn)(int scaleBits, float value);
 static const float kRadiansPerDegree = 0.017453292f;
 
 extern "C" {
-extern char lbl_803D52E8[0x40]; // text returned by VarReal::GetTypeName
-extern char lbl_8037AE18[];     // vtable of VarRealUnit
-extern char lbl_8037AEA8[];     // vtable of VariableBase
+extern char gRealTypeName[0x40]; // text returned by VarReal::GetTypeName
+extern char VarRealUnit__vtable[];     // vtable of VarRealUnit
+extern char VariableBase__vtable[];     // vtable of VariableBase
 }
 
 // Sets a bool: text that starts with t, y or 1, and "on", mean true, everything else means false.
@@ -68,9 +68,9 @@ VarRealUnit::VarRealUnit(int flags, const char* name, F32* target, const char* u
 
 extern "C" void VarRealUnit__Destroy(VarRealUnit* self, int flags)
 {
-    OFF(char*, self, 0x04) = lbl_8037AE18;
+    OFF(char*, self, 0x04) = VarRealUnit__vtable;
     if (self->unitName) delete[] self->unitName;
-    OFF(char*, self, 0x04) = lbl_8037AEA8;
+    OFF(char*, self, 0x04) = VariableBase__vtable;
     if (flags & 1) operator delete(self);
 }
 
@@ -360,11 +360,11 @@ const char* VarReal::GetTypeName()
 {
     if (scale == 1.0f) return "real";
     if (scale == kRadiansPerDegree) {
-        sprintf(lbl_803D52E8, "deg");
-        return lbl_803D52E8;
+        sprintf(gRealTypeName, "deg");
+        return gRealTypeName;
     }
-    sprintf(lbl_803D52E8, "*%g", scale);
-    return lbl_803D52E8;
+    sprintf(gRealTypeName, "*%g", scale);
+    return gRealTypeName;
 }
 
 int VarReal::SetFromString(const char* text)

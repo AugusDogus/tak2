@@ -41,13 +41,13 @@ static inline PartitionVolume* GetVolume(DatabaseTable* volumes, int i) { return
 // Distance of an instance in front of the camera.
 static inline float ViewDepth(const Instance* instance)
 {
-    return -(lbl_803D5FB8.m[0][2] * instance->mtx.m[3][0] + lbl_803D5FB8.m[1][2] * instance->mtx.m[3][1] +
-             lbl_803D5FB8.m[2][2] * instance->mtx.m[3][2] + lbl_803D5FB8.m[3][2]);
+    return -(gViewMatrix.m[0][2] * instance->mtx.m[3][0] + gViewMatrix.m[1][2] * instance->mtx.m[3][1] +
+             gViewMatrix.m[2][2] * instance->mtx.m[3][2] + gViewMatrix.m[3][2]);
 }
 
 extern "C" int SceneMgr__IsBucketEnabled(int bucket)
 {
-    switch (lbl_803D6A08.bucketFilter) {
+    switch (gSceneMgr.bucketFilter) {
     case kFilter_All:
     default: return 1;
     case kFilter_Normal: return bucket == kBucket_Normal;
@@ -66,25 +66,25 @@ extern "C" void SceneMgr__QueueNode(SceneNode* node)
     U8 crossed;      // always 0: the test does not set it to anything else
     S32 unused;
     if (!Frustum_TestInstance(&instance->center, &instance->box, &crossed, &unused, (instance->flags >> 9) & 1)) {
-        if (lbl_803D6A44[0]) lbl_803D6A44[0]->stats.culled++;
+        if (gCurrentScene[0]) gCurrentScene[0]->stats.culled++;
         return;
     }
-    if (lbl_803D6A44[0]) lbl_803D6A44[0]->stats.drawn++;
+    if (gCurrentScene[0]) gCurrentScene[0]->stats.drawn++;
     if (crossed) {
         instance->state |= kInstanceCrosses;
         if (crossed == 2) instance->state |= kInstanceCrosses2;
     } else {
         instance->state &= ~(kInstanceCrosses | kInstanceCrosses2);
     }
-    if ((instance->flags2 & kInstanceOverOverlay) && Scene__HasOverlay(lbl_803D6A44[0])) {
+    if ((instance->flags2 & kInstanceOverOverlay) && Scene__HasOverlay(gCurrentScene[0])) {
         SceneMgr__AddNodeToBucket(node, instance, kBucket_OverOverlay);
         return;
     }
     if (instance->flags & kInstanceSliceMask) {
         int slice = ((instance->flags & kInstanceSliceMask) >> kInstanceSliceShift) - 1;
         int bucket = instance->flags & kInstanceLate ? kBucket_PresortedLate : kBucket_Presorted;
-        node->nextInBucket = lbl_803D6A08.buckets[bucket][slice];
-        lbl_803D6A08.buckets[bucket][slice] = node;
+        node->nextInBucket = gSceneMgr.buckets[bucket][slice];
+        gSceneMgr.buckets[bucket][slice] = node;
     } else if (instance->flags & kInstanceTransparent) {
         SceneMgr__AddNodeToBucket(node, instance, kBucket_Transparent);
     } else {
@@ -95,19 +95,19 @@ extern "C" void SceneMgr__QueueNode(SceneNode* node)
 // Puts a node into the slice of a bucket that belongs to its distance. Billboards count as 1 farther away.
 extern "C" void SceneMgr__AddNodeToBucket(SceneNode* node, Instance* instance, int bucket)
 {
-    if (lbl_803D6A08.current->sliceCount[bucket] == 1) {
-        node->nextInBucket = lbl_803D6A08.buckets[bucket][0];
-        lbl_803D6A08.buckets[bucket][0] = node;
+    if (gSceneMgr.current->sliceCount[bucket] == 1) {
+        node->nextInBucket = gSceneMgr.buckets[bucket][0];
+        gSceneMgr.buckets[bucket][0] = node;
     } else {
         Vec3f pos = instance->mtx.Pos();
-        Vec3f d = lbl_803D6A08.current->pos - pos;
+        Vec3f d = gSceneMgr.current->pos - pos;
         float dist = d.Length();
         if (*(U32*)instance & (kInstanceBillboardY | kInstanceBillboard)) dist += 1.0f;
-        dist /= lbl_803D6A08.current->sliceDepth[bucket];
+        dist /= gSceneMgr.current->sliceDepth[bucket];
         int slice = (int)dist;
-        if (slice >= lbl_803D6A08.current->sliceCount[bucket]) slice = lbl_803D6A08.current->sliceCount[bucket] - 1;
-        node->nextInBucket = lbl_803D6A08.buckets[bucket][slice];
-        lbl_803D6A08.buckets[bucket][slice] = node;
+        if (slice >= gSceneMgr.current->sliceCount[bucket]) slice = gSceneMgr.current->sliceCount[bucket] - 1;
+        node->nextInBucket = gSceneMgr.buckets[bucket][slice];
+        gSceneMgr.buckets[bucket][slice] = node;
     }
 }
 
@@ -144,10 +144,10 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
         scene->pos = cameraToWorld->Pos();
         ReflectionMgr__RenderAll(scene);
     }
-    lbl_803D6A44[0] = scene;
-    lbl_803D5FB8 = *scene->camera;
-    lbl_803D5FF8 = *cameraToWorld;
-    if (lbl_803D6B98[kFrameHook_BeforeScene].enabled) lbl_803D6B98[kFrameHook_BeforeScene].func(lbl_803D6B98[kFrameHook_BeforeScene].arg);
+    gCurrentScene[0] = scene;
+    gViewMatrix = *scene->camera;
+    gCameraToWorld = *cameraToWorld;
+    if (gFrameHooks[kFrameHook_BeforeScene].enabled) gFrameHooks[kFrameHook_BeforeScene].func(gFrameHooks[kFrameHook_BeforeScene].arg);
     View* view = &scene->view;
     View__Apply(view);
     View__CopyToDisplay(view);
@@ -158,16 +158,16 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
         lbl_8040603C = 1;
     }
     Vec3f xAxis;
-    RotateTo(xAxis, lbl_803D5C0C, lbl_803D5FB8);
-    lbl_80406064 = Atan2(Z(xAxis), X(xAxis));
+    RotateTo(xAxis, lbl_803D5C0C, gViewMatrix);
+    gBillboardYaw = Atan2(Z(xAxis), X(xAxis));
 
     Frustum* frustum = &scene->view.frustum;
-    Frustum__TransformToWorld(frustum, &lbl_803D5FF8);
-    memset(lbl_803D6A08.slices, 0, lbl_803D6A08.sliceCount * sizeof(SceneNode*));
+    Frustum__TransformToWorld(frustum, &gCameraToWorld);
+    memset(gSceneMgr.slices, 0, gSceneMgr.sliceCount * sizeof(SceneNode*));
     SceneTree__SetFrustum(scene->root, frustum);
     Frustum__SetCurrent(frustum);
     Scene__UpdatePartitionVolumes(scene, 1);
-    Distort__UpdateAll(&lbl_803D5FB8);
+    Distort__UpdateAll(&gViewMatrix);
     Profiler__Start(PROFILE_WALK_SCENE_TREE);
     SceneTree__Render((SceneNode*)(void*)scene->root);
     Profiler__Stop(PROFILE_WALK_SCENE_TREE);
@@ -185,7 +185,7 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
     Profiler__Start(PROFILE_RENDER_SHADOWS);
     ShadowMgr__ProjectShadows(scene);
     Profiler__Stop(PROFILE_RENDER_SHADOWS);
-    if (lbl_803D6B98[kFrameHook_AfterScene].enabled) lbl_803D6B98[kFrameHook_AfterScene].func(lbl_803D6B98[kFrameHook_AfterScene].arg);
+    if (gFrameHooks[kFrameHook_AfterScene].enabled) gFrameHooks[kFrameHook_AfterScene].func(gFrameHooks[kFrameHook_AfterScene].arg);
 
     if (Scene__HasOverlay(scene) && !(Scene__GetOverlayFlags(scene) & kOverlay_AfterParticles)) {
         Scene__DrawOverlay(scene);
@@ -204,12 +204,12 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
     RenderState__Unlock(0);
     RenderState__SetDefaults();
     MatrixStack__Select(kMatrixStack_Model);
-    MatrixStack__Load(&lbl_803D5FB8);
+    MatrixStack__Load(&gViewMatrix);
     DebugDraw__Flush();
     fn_802B8D50();
-    if (lbl_803D6BE0.drawTreeBoxes) {
+    if (gRenderSettings.drawTreeBoxes) {
         MatrixStack__Select(kMatrixStack_Model);
-        MatrixStack__Load(&lbl_803D5FB8);
+        MatrixStack__Load(&gViewMatrix);
         SceneTree__DebugDrawBounds((SceneNode*)(void*)scene->root);
     }
     SceneTree__SetFrustum(scene->root, 0);
@@ -219,7 +219,7 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
 extern "C" void Scene__FreeOverlay(Scene* scene)
 {
     if (scene->overlayVertices) {
-        SwooshStreak__DestroyResource(scene->overlayVertices, 3);   // the destructor of VertexBufferRef
+        VertexBufferRef__dtor(scene->overlayVertices, 3);   // the destructor of VertexBufferRef
         scene->overlayVertices = 0;
     }
     if (scene->overlayModel) {
@@ -324,7 +324,7 @@ extern "C" void Scene__RenderBucket(Scene* scene, int bucket)
             break;
         }
         for (int i = start; i != end; i += step) {
-            for (SceneNode* node = lbl_803D6A08.buckets[bucket][i]; node; node = node->nextInBucket) {
+            for (SceneNode* node = gSceneMgr.buckets[bucket][i]; node; node = node->nextInBucket) {
                 Instance* instance = node->instance;
                 RenderInstance__Draw(instance, ViewDepth(instance));
             }
@@ -351,13 +351,13 @@ extern "C" void Scene__RenderBucketCulled(Scene* scene, int bucket, const Frustu
         break;
     }
     for (; i != end; i += step) {
-        SceneNode* next = lbl_803D6A08.buckets[bucket][i];
+        SceneNode* next = gSceneMgr.buckets[bucket][i];
         while (next) {
             SceneNode* node = next;
             next = next->nextInBucket;
             Instance* instance = node->instance;
             if (instance == skip) continue;
-            if (lbl_803D6D1C.active && (instance->state & kInstanceNoShadow)) continue;
+            if (gShadowMgr.active && (instance->state & kInstanceNoShadow)) continue;
             int seen = 1;
             if (frustum) seen = Frustum_TestInstanceIn(frustum, &instance->center, &instance->box, 0, 0, (instance->flags >> 9) & 1);
             if (!seen) continue;
@@ -382,8 +382,8 @@ extern "C" void Scene__RenderBucketCulled(Scene* scene, int bucket, const Frustu
 static inline int ShowAllVolumes()
 {
     int show = 0;
-    switch (lbl_803D6A08.partitionMode) {
-    case kPartitions_BlinkAll: show = (lbl_803D6A08.frame >> 2) & 1; break;
+    switch (gSceneMgr.partitionMode) {
+    case kPartitions_BlinkAll: show = (gSceneMgr.frame >> 2) & 1; break;
     case kPartitions_All: show = 1; break;
     }
     return show;
@@ -413,17 +413,17 @@ extern "C" void Scene__UpdatePartitionVolumes(Scene* scene, int useFrustum)
         PartitionVolume* volume = GetVolume(VOLUMES(scene), i);
         if (volume->flags & kVolumeSkipped) continue;
         int inside = volume->box->Contains(scene->pos);
-        if (lbl_803D6A08.partitionMode == kPartitions_Probe) {
-            inside = volume->box->Contains(lbl_803D6A08.probe);
-            DebugDraw__Point_801BDB48(lbl_803D6A08.probe, kDebugWhite, 0.2f);
+        if (gSceneMgr.partitionMode == kPartitions_Probe) {
+            inside = volume->box->Contains(gSceneMgr.probe);
+            DebugDraw__Point_801BDB48(gSceneMgr.probe, kDebugWhite, 0.2f);
         }
         if (inside) {
             PartitionVolume__SetActive(volume, 1);
             found = 1;
-            if (lbl_803D6A08.partitionMode > kPartitions_All) PartitionVolume__DebugDrawBox(volume, kDebugWhite);
+            if (gSceneMgr.partitionMode > kPartitions_All) PartitionVolume__DebugDrawBox(volume, kDebugWhite);
             for (unsigned j = 0; j < volume->neighbourCount; j++) {
                 PartitionVolume__SetActive(volume->neighbours[j].volume, 1);
-                if (lbl_803D6A08.partitionMode > kPartitions_All) PartitionVolume__DebugDrawBox(volume->neighbours[j].volume, kDebugYellow);
+                if (gSceneMgr.partitionMode > kPartitions_All) PartitionVolume__DebugDrawBox(volume->neighbours[j].volume, kDebugYellow);
             }
         }
     }

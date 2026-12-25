@@ -3,12 +3,12 @@
 #include "game/devices.h"
 #include "game/pickups.h"
 
-void CVolTrigger::Actor_v12() { forceFirstFrame = 0; }
+void CVolTrigger::UpdateModel() { forceFirstFrame = 0; }
 
-int CVolTrigger::Simple_v55() { return 0; }
+int CVolTrigger::GetCollisionUse() { return 0; }
 
-void CPlant::Actor_v15(F32 dt) {}
+void CPlant::Step(F32 dt) {}
 
-int CShatterPieces::ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int part) { return surfaceType; }
+int CShatterPieces::GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part) { return surfaceType; }
 
-CActor* CShatterPieces::ActorInterface_v05() { return this; }
+CActor* CShatterPieces::GetActor() { return this; }

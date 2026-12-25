@@ -62,7 +62,7 @@ struct DebugRect {
 
 // Text window. Its characters are on the screen while it is shown and in a buffer of its own while it is hidden.
 struct DebugWindow {
-    S32 frame;                      // index in lbl_803A96CC, -1: no frame
+    S32 frame;                      // index in kDebugFrames, -1: no frame
     char title[0x50];
     S32 titleLength;                // 0x54
     DebugRect rect;                 // 0x58, on the screen, without the frame
@@ -157,13 +157,13 @@ struct DebugFrame {
 extern "C" {
 char* __builtin_saveregs();                         // with this type va_start copies in place, without a call of memcpy
 
-extern DebugClock lbl_803DAFC0;
-extern DebugSession lbl_803DAFCC;
-extern List<DebugWindowGroup> lbl_803DAFD8;         // all groups
-extern GP(DebugWindowGroup) lbl_80405910;           // the group that is shown
-extern GP(DebugConsole) lbl_80405914;
-extern GP(char) lbl_80405918;                       // cells of the screen
-extern GP(const DebugFrame) lbl_803A96CC[];         // single line, double line, double line at the top only
+extern DebugClock gDebugClock;
+extern DebugSession gDebugSession;
+extern List<DebugWindowGroup> gDebugWindowGroups;         // all groups
+extern GP(DebugWindowGroup) gShownDebugGroup;           // the group that is shown
+extern GP(DebugConsole) gDebugConsole;
+extern GP(char) gDebugScreenCells;                       // cells of the screen
+extern GP(const DebugFrame) kDebugFrames[];         // single line, double line, double line at the top only
 }
 
 inline void* operator new(unsigned, void* at) { return at; }
@@ -177,15 +177,15 @@ static inline void SetCell(char* p, char character, int attribute)
 
 static inline void BeginUpdate()
 {
-    if (lbl_80405914) lbl_80405914->BeginUpdate();
+    if (gDebugConsole) gDebugConsole->BeginUpdate();
 }
 static inline void EndUpdate(int left, int top, int right, int bottom)
 {
-    if (lbl_80405914) lbl_80405914->EndUpdate(left, top, right, bottom);
+    if (gDebugConsole) gDebugConsole->EndUpdate(left, top, right, bottom);
 }
 static inline void EndScreenUpdate()
 {
-    if (lbl_80405914) lbl_80405914->EndUpdate(0, 0, kScreenColumns - 1, kScreenRows - 1);
+    if (gDebugConsole) gDebugConsole->EndUpdate(0, 0, kScreenColumns - 1, kScreenRows - 1);
 }
 
 DebugClock::DebugClock()
@@ -247,31 +247,31 @@ DebugWindowGroup::~DebugWindowGroup() {}
 void DebugWindowGroup::Release(DebugWindowGroup* group)
 {
     if (group) {
-        if (group == lbl_80405910) ActivateNext();
-        lbl_803DAFD8.Delete(group);
+        if (group == gShownDebugGroup) ActivateNext();
+        gDebugWindowGroups.Delete(group);
     }
 }
 
 // Shows a group in place of the current one.
 void DebugWindowGroup::Activate(DebugWindowGroup* group)
 {
-    DebugWindowGroup* current = lbl_80405910;
+    DebugWindowGroup* current = gShownDebugGroup;
     if (group == current) return;
     current->SetVisible(0);
-    if (lbl_80405914) lbl_80405914->Fill(kDarkShade, kAttributeGrey);
-    lbl_80405910 = group;
+    if (gDebugConsole) gDebugConsole->Fill(kDarkShade, kAttributeGrey);
+    gShownDebugGroup = group;
     group->SetVisible(1);
 }
 
 // Shows the group after the current one, or the first one after the last.
 void DebugWindowGroup::ActivateNext()
 {
-    DebugWindowGroup* group = lbl_80405910;
+    DebugWindowGroup* group = gShownDebugGroup;
     if (group) {
-        group = lbl_80405910->next;
-        if (!group) group = lbl_803DAFD8.head;
+        group = gShownDebugGroup->next;
+        if (!group) group = gDebugWindowGroups.head;
     } else {
-        group = lbl_803DAFD8.head;
+        group = gDebugWindowGroups.head;
     }
     Activate(group);
 }
@@ -365,7 +365,7 @@ void DebugWindow::Show()
 {
     if (open && hidden) {
         BeginUpdate();
-        char* to = lbl_80405918 + (rect.left << kCellShift) + rect.top * kScreenStride;
+        char* to = gDebugScreenCells + (rect.left << kCellShift) + rect.top * kScreenStride;
         char* from = savedCells;
         for (int i = 0; i < savedRows; i++) {
             memcpy(to, from, savedStride);
@@ -374,7 +374,7 @@ void DebugWindow::Show()
         }
         stride = kScreenStride;
         hidden = 0;
-        cells = lbl_80405918;
+        cells = gDebugScreenCells;
         DrawFrame();
         EndScreenUpdate();
     }
@@ -422,7 +422,7 @@ void DebugWindow::Hide(int save)
 {
     if (!hidden) {
         if (save) {
-            char* from = lbl_80405918 + (rect.left << kCellShift) + rect.top * kScreenStride;
+            char* from = gDebugScreenCells + (rect.left << kCellShift) + rect.top * kScreenStride;
             char* to = savedCells;
             for (int i = 0; i < savedRows; i++) {
                 memcpy(to, from, savedStride);
@@ -441,12 +441,12 @@ extern "C" void DebugSession__ConstructOrDestroyStatics(int construct, int prior
 {
     if (priority != kDefaultInitPriority) return;
     if (construct) {
-        new (&lbl_803DAFC0) DebugClock;
-        new (&lbl_803DAFCC) DebugSession;
-        new (&lbl_803DAFD8) List<DebugWindowGroup>(0);
+        new (&gDebugClock) DebugClock;
+        new (&gDebugSession) DebugSession;
+        new (&gDebugWindowGroups) List<DebugWindowGroup>(0);
     } else {
-        lbl_803DAFD8.~List<DebugWindowGroup>();
-        lbl_803DAFCC.~DebugSession();
+        gDebugWindowGroups.~List<DebugWindowGroup>();
+        gDebugSession.~DebugSession();
     }
 }
 
@@ -475,10 +475,10 @@ void DebugWindow::DrawFrame()
     int titleSpace = width - 4;
     if (frame == -1) return;
     BeginUpdate();
-    cell->Set(lbl_803A96CC[frame]->topLeft, kAttributeWhite);
+    cell->Set(kDebugFrames[frame]->topLeft, kAttributeWhite);
     cell++;
     if (titleLength > 0 && titleSpace > 0) {
-        cell->Set(lbl_803A96CC[frame]->titleLeft, kAttributeWhite);
+        cell->Set(kDebugFrames[frame]->titleLeft, kAttributeWhite);
         cell++;
         cell->Set(' ', kAttributeWhite);
         cell++;
@@ -492,36 +492,36 @@ void DebugWindow::DrawFrame()
         }
         cell->Set(' ', kAttributeWhite);
         cell++;
-        cell->Set(lbl_803A96CC[frame]->titleRight, kAttributeWhite);
+        cell->Set(kDebugFrames[frame]->titleRight, kAttributeWhite);
         cell++;
         count = titleSpace - titleLength;
         for (i = 0; i < count; i++) {
-            cell->Set(lbl_803A96CC[frame]->top, kAttributeWhite);
+            cell->Set(kDebugFrames[frame]->top, kAttributeWhite);
             cell++;
         }
     } else {
         for (int i = 0; i < width; i++) {
-            cell->Set(lbl_803A96CC[frame]->top, kAttributeWhite);
+            cell->Set(kDebugFrames[frame]->top, kAttributeWhite);
             cell++;
         }
     }
-    cell->Set(lbl_803A96CC[frame]->topRight, kAttributeWhite);
+    cell->Set(kDebugFrames[frame]->topRight, kAttributeWhite);
     cell++;
     cell = (DebugCell*)((char*)cell + skip);
     for (int y = 0; y < rect.Height(); y++) {
-        cell->Set(lbl_803A96CC[frame]->left, kAttributeWhite);
+        cell->Set(kDebugFrames[frame]->left, kAttributeWhite);
         cell = (DebugCell*)((char*)cell + ((width + 1) << kCellShift));
-        cell->Set(lbl_803A96CC[frame]->right, kAttributeWhite);
+        cell->Set(kDebugFrames[frame]->right, kAttributeWhite);
         cell++;
         cell = (DebugCell*)((char*)cell + skip);
     }
-    cell->Set(lbl_803A96CC[frame]->bottomLeft, kAttributeWhite);
+    cell->Set(kDebugFrames[frame]->bottomLeft, kAttributeWhite);
     cell++;
     for (int i = 0; i < width; i++) {
-        cell->Set(lbl_803A96CC[frame]->bottom, kAttributeWhite);
+        cell->Set(kDebugFrames[frame]->bottom, kAttributeWhite);
         cell++;
     }
-    cell->Set(lbl_803A96CC[frame]->bottomRight, kAttributeWhite);
+    cell->Set(kDebugFrames[frame]->bottomRight, kAttributeWhite);
     cell++;
     EndScreenUpdate();
 }

@@ -14,7 +14,7 @@ extern const char streamQueueVtable[] asm("_vt.11StreamQueue");
 }
 
 // Constructor.
-extern "C" SoundDriver* SoundDriver__ConstructBase(SoundDriver* self)
+extern "C" SoundDriver* SoundDriver__Construct(SoundDriver* self)
 {
     OFF(const char*, self, 0x60) = soundDriverVtable;
     new (&self->banks) RingRef<SoundBank>(40, 8);
@@ -113,7 +113,7 @@ int SoundDriver::UnloadAllBanks()
 }
 
 // Adds a listener, at most 4.
-int SoundDriver::PushLevelScope(Mtx44* view)
+int SoundDriver::PushListener(Mtx44* view)
 {
     if (view && listenerCount != 4) {
         listeners[listenerCount] = CreateListener(view);
@@ -125,10 +125,10 @@ int SoundDriver::PushLevelScope(Mtx44* view)
     return 0;
 }
 
-int SoundDriver::PopAllLevelScopes()
+int SoundDriver::PopAllListeners()
 {
     for (int i = 0; i < listenerCount; i++) {
-        ReleaseLevelScope(listeners[i]);
+        DestroyListener(listeners[i]);
         listeners[i] = 0;
     }
     listenerCount = 0;
@@ -169,7 +169,7 @@ SoundListener* SoundDriver::CreateListener(Mtx44* view)
     return new SoundListener(view);
 }
 
-void SoundDriver::ReleaseLevelScope(SoundListener* listener) { delete listener; }
+void SoundDriver::DestroyListener(SoundListener* listener) { delete listener; }
 
 // Pauses every channel that plays a sample of a bank.
 void SoundDriver::PauseChannels()
@@ -261,8 +261,8 @@ SoundDef* SoundDriver::FindSound(const char* name, GP(SoundBank)* bank)
 extern "C" StreamQueue* StreamQueue__Construct(StreamQueue* self)
 {
     OFF(const char*, self, 0xB0) = streamQueueVtable;
-    ConstructFade(&self->fadeIn, lbl_803822C8);
-    ConstructFade(&self->fadeOut, lbl_803822F0);
+    ConstructFade(&self->fadeIn, FadeInCurve__vtable);
+    ConstructFade(&self->fadeOut, FadeOutCurve__vtable);
     new (&self->requests) List<StreamRequest>;
     self->driver = 0;
     self->hasPath = 0;

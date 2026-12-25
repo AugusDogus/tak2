@@ -137,7 +137,7 @@ int AnimScript__OpWaitBlendFinished(ts_Actor* ts, int thread, S32** pc) {
         skipped = 1;
         (*pc)++;
     }
-    if (Animation__TryLoop(&ts->players[0])) return 0;
+    if (AnimPlayer__FinishBlend(&ts->players[0])) return 0;
     (*pc)--;
     if (skipped) (*pc)--;
     return 1;
@@ -219,7 +219,7 @@ int AnimScript__OpRandomInt(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int count = t->PopInt();
-    t->condition = Rand__RangeInt(&lbl_80405F88, 0, count - 1);
+    t->condition = Rand__RangeInt(&gRandomSeed, 0, count - 1);
     return 0;
 }
 
@@ -232,7 +232,7 @@ int AnimScript__OpGetAnimFrame(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // The label of the thread, without its sign.
-int AnimScript__Op55LoadThreadWord(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpLoadLabel(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
     ts->threads[thread]->condition = ts->threads[thread]->label;
     ts->threads[thread]->condition &= 0xFFFF;
@@ -265,9 +265,9 @@ int AnimScript__OpTestLabelGroup(ts_Actor* ts, int thread, S32** pc) {
     return 0;
 }
 
-int AnimScript__Op59TestAnimFinished(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpTestAnimFinished2(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
-    int finished = Animation__IsFinished(&ts->players[0]);
+    int finished = AnimPlayer__IsFinished(&ts->players[0]);
     ts->threads[thread]->condition = finished;
     return 0;
 }
@@ -277,7 +277,7 @@ int AnimScript__OpRandomChance(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     float chance = t->PopFloat();
-    t->condition = Rand__Float(&lbl_80405F88) < chance;
+    t->condition = Rand__Float(&gRandomSeed) < chance;
     return 0;
 }
 
@@ -293,7 +293,7 @@ int AnimScript__OpTestAnimFrameReached(ts_Actor* ts, int thread, S32** pc) {
 // Tests whether the first player has finished blending to its next animation.
 int AnimScript__OpTestBlendFinished(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
-    int done = Animation__TryLoop(&ts->players[0]);
+    int done = AnimPlayer__FinishBlend(&ts->players[0]);
     ts->threads[thread]->condition = done;
     return 0;
 }
@@ -319,7 +319,7 @@ int AnimScript__Op64Unused(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Lets the second player go on.
-int AnimScript__OpClearActorFlag292(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpResumeSecondaryAnimation(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
     ts->players[1].flags &= ~kAnimPaused;
     return 0;
@@ -340,7 +340,7 @@ int AnimScript__Op67Unused(ts_Actor* ts, int thread, S32** pc) {
     return 0;
 }
 
-int AnimScript__OpTestActorReady(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpTestOnGround(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
     ts->threads[thread]->condition = ts->scriptFlags & TS_ON_GROUND;
     return 0;

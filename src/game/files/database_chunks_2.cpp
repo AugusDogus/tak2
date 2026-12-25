@@ -9,7 +9,7 @@
 #include "game/scene.h"
 #include "game/texture.h"
 
-// Tables that Database__LoadChunk517 looks up, meaning unknown
+// Tables that Database__LoadInstanceItems looks up, meaning unknown
 enum {
     kChunkItems206 = 0x206,
     kChunkItems207 = 0x207,
@@ -53,7 +53,7 @@ TextureSet* CurrentTextureSet() asm("TextureMgr__GetCurrentSet");
 
 static inline DatabaseTable* FindTable(int type, DatabaseChunk* chunk)
 {
-    return (DatabaseTable*)Database__FindInCurrentFile(type, Database__GetObjectName(chunk), 0);
+    return (DatabaseTable*)Database__FindInCurrentFile(type, Database__GetChunkName(chunk), 0);
 }
 
 // Result of a loader that leaves the data in the file buffer.
@@ -109,17 +109,17 @@ extern "C" void PartitionVolume__DebugDrawBox(PartitionVolume* self, int color)
 }
 
 // Loader of the sets of levels of detail (kChunkLodSets).
-extern "C" int Database__LoadChunk98(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadLodSets(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     DatabaseTable* models = FindTable(kChunkModels22, chunk);
     if (!models) models = FindTable(kChunkModels23, chunk);
-    for (U16 i = 0; i < table->count; i++) Database__FixupChunk98Element((LodSet*)dblGetItem(table, i), models);
+    for (U16 i = 0; i < table->count; i++) LodSet__Fixup((LodSet*)dblGetItem(table, i), models);
     return Keep(table, chunk, out, size);
 }
 
 // Turns the model numbers of a set into pointers. There is no model after the distance 1e7.
-extern "C" void Database__FixupChunk98Element(LodSet* set, DatabaseTable* models)
+extern "C" void LodSet__Fixup(LodSet* set, DatabaseTable* models)
 {
     float unlimited = 10000000.0f;
     int last = 0;
@@ -131,7 +131,7 @@ extern "C" void Database__FixupChunk98Element(LodSet* set, DatabaseTable* models
 }
 
 // Loader of the instance groups (kChunkInstanceGroups).
-extern "C" int Database__LoadChunk97(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadInstanceGroups(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     if (chunk->flags & kChunkDiscard) {
         *out = 0;
@@ -141,12 +141,12 @@ extern "C" int Database__LoadChunk97(DatabaseTable* table, DatabaseChunk* chunk,
     unsigned i = 0;
     DatabaseTable* instances = FindTable(kChunkInstances, chunk);
     GP(char) lists = (char*)dblGetItem(table, table->count);
-    while (i < table->count) Database__FixupChunk97Element((InstanceGroup*)dblGetItem(table, i++), instances, &lists);
+    while (i < table->count) InstanceGroup__Fixup((InstanceGroup*)dblGetItem(table, i++), instances, &lists);
     return Keep(table, chunk, out, size);
 }
 
 // Takes the lists of a group from *lists, and turns their item numbers into pointers.
-extern "C" void Database__FixupChunk97Element(InstanceGroup* group, DatabaseTable* instances, GP(char)* lists)
+extern "C" void InstanceGroup__Fixup(InstanceGroup* group, DatabaseTable* instances, GP(char)* lists)
 {
     group->unk_3C = 0;
     U16 count = group->count;
@@ -227,7 +227,7 @@ extern "C" int Database__LoadChunk99(void* data, DatabaseChunk* chunk, GP(void)*
 }
 
 // Loader of the particle effects (kChunkEffects).
-extern "C" int Database__LoadChunk102(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int ParticleLibrary__LoadEffectDefs(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     DatabaseTable* particles = FindTable(kChunkParticles, chunk);
@@ -376,7 +376,7 @@ extern "C" int Database__LoadChunk520(DatabaseTable* table, DatabaseChunk* chunk
 
 // Loader of the chunk type 0x205: turns the instance and item numbers of its records into pointers. The tables 0x207 and
 // 0x208 are looked up but not used.
-extern "C" int Database__LoadChunk517(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadInstanceItems(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     U16 i = 0;
     Database__FixupPointerArray(table);

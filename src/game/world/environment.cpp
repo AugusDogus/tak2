@@ -12,7 +12,7 @@
 #include "game/world.h"
 
 extern "C" {
-extern char lbl_803BF66C[16];           // "ENV:" and the type of the actor that was created last
+extern char gEnvActorLabel[16];           // "ENV:" and the type of the actor that was created last
 
 // Without the varargs flag of memcpy in game/array.h.
 void* CopyBytes(void* to, const void* from, unsigned size) asm("memcpy");
@@ -21,26 +21,26 @@ void* CopyBytes(void* to, const void* from, unsigned size) asm("memcpy");
 // Row of the type table, 0 for an unknown name. The first call sorts the table by name.
 ActorTypeInfo* FindActorTypeInfo(const char* name)
 {
-    if (!lbl_80404FA8) {
-        lbl_80404FA8 = kNumActorTypeNames;
-        lbl_80404FAC = 1;
-        do lbl_80404FAC = lbl_80404FAC + lbl_80404FAC;
-        while (lbl_80404FAC - 1 < lbl_80404FA8);
-        lbl_80404FAC = lbl_80404FAC / 2 - 1;
-        for (int i = 0; i < lbl_80404FA8; i++) {
+    if (!gNumSortedActorTypes) {
+        gNumSortedActorTypes = kNumActorTypeNames;
+        gActorTypeSearchStep = 1;
+        do gActorTypeSearchStep = gActorTypeSearchStep + gActorTypeSearchStep;
+        while (gActorTypeSearchStep - 1 < gNumSortedActorTypes);
+        gActorTypeSearchStep = gActorTypeSearchStep / 2 - 1;
+        for (int i = 0; i < gNumSortedActorTypes; i++) {
             int at = 0;
-            while (at < i && strcasecmp(lbl_80374730[i].name, lbl_803BF238[at]->name) > 0) at++;
-            for (int k = i - 1; k >= at; k--) lbl_803BF238[k + 1] = lbl_803BF238[k];
-            lbl_803BF238[at] = &lbl_80374730[i];
+            while (at < i && strcasecmp(gActorTypes[i].name, gActorTypesByName[at]->name) > 0) at++;
+            for (int k = i - 1; k >= at; k--) gActorTypesByName[k + 1] = gActorTypesByName[k];
+            gActorTypesByName[at] = &gActorTypes[i];
         }
     }
-    int pos = lbl_80404FAC;
+    int pos = gActorTypeSearchStep;
     int step = pos + 1;
     while (step) {
         step /= 2;
-        if (pos < lbl_80404FA8) {
-            int order = strcasecmp(name, lbl_803BF238[pos]->name);
-            if (order == 0) return lbl_803BF238[pos];
+        if (pos < gNumSortedActorTypes) {
+            int order = strcasecmp(name, gActorTypesByName[pos]->name);
+            if (order == 0) return gActorTypesByName[pos];
             if (!(order < 0)) {
                 pos += step;
                 continue;
@@ -62,7 +62,7 @@ int ActorTypeIdFromName(const char* name)
 // First name of the type, 0 for an unknown one.
 const char* ActorTypeNameFromId(int type)
 {
-    ActorTypeInfo* info = lbl_80374730;
+    ActorTypeInfo* info = gActorTypes;
     for (int i = 0; i < kNumActorTypeNames; i++, info++)
         if (info->type == type) return info->name;
     return 0;
@@ -84,9 +84,9 @@ CSimple* CreateActorByTypeName(const char* name)
         CmdCon__PrintNotify(gConsole, "!!!!! InitializeEnvironment: Unknown entity type: \"%s\" <<<<<<<<<<<<<<<<<<<<<<<<<\n", name);
         return 0;
     }
-    strcpy(lbl_803BF66C, "ENV:");
+    strcpy(gEnvActorLabel, "ENV:");
     CSimple* actor = 0;
-    strncat(lbl_803BF66C, name, sizeof(lbl_803BF66C) - 1 - strlen(lbl_803BF66C));
+    strncat(gEnvActorLabel, name, sizeof(gEnvActorLabel) - 1 - strlen(gEnvActorLabel));
     switch (info->actorClass) {
     case ACTOR_CLASS_SIMPLE: actor = new CSimple; break;
     case ACTOR_CLASS_FLOATER: actor = new CFloater; break;
@@ -147,13 +147,13 @@ int Environment__Load(Environment* self, char* level)
     if (name) {
         do {
             LoadIdleCallback();
-            if (!Environment__InitializeTypeProperties(name, 0, 0)) {
+            if (!Environment__LoadObject(name, 0, 0)) {
                 EnvironmentActor entry;
                 entry.settings[0] = name;
                 actor = CreateActorByTypeName(name);
                 if (actor) {
                     PropertyStream__SetHasAttributes(gAttrReader, actor);
-                    int created = actor->Simple_v45();
+                    int created = actor->Setup();
                     actor->category |= ActorTypeCategoryFromName(name);
                     if (created) {
                         entry.actor = actor;
@@ -199,7 +199,7 @@ int Environment__Load(Environment* self, char* level)
         LoadIdleCallback();
         actor = self->actors->At(i).actor;
         self->actors->At(i).settings[3] = gAttrReader->Cursor();
-        actor->Simple_v46();
+        actor->PostSetup();
         self->actors->At(i).settingsSize[3] = gAttrReader->Cursor() - self->actors->At(i).settings[3];
     }
     gAttrReader->unk_08 = 1;
@@ -231,7 +231,7 @@ void Environment__SetActorType(Environment*, CSimple* actor)
 {
     int type = ActorTypeIdFromName(actor->name);
     actor->actorType = type;
-    if (type == ACTOR_CHICKEN) actor->pushHint = lbl_8040706C;
+    if (type == ACTOR_CHICKEN) actor->pushHint = kHintImpotent;
 }
 
 // Index of an actor, -1 if it is not from the level file.
@@ -276,7 +276,7 @@ CSimple* Environment__CreateActorFromSettings(Environment* self, char* settings,
     CSimple* actor = CreateActorByTypeName(name);
     if (!actor) return 0;
     actor->hasAttributes = 1;
-    if (!actor->Simple_v45()) {
+    if (!actor->Setup()) {
         delete actor;
         PropertyStream__SetData(gAttrReader, 0);
         return 0;
@@ -292,7 +292,7 @@ CSimple* Environment__CreateActorFromSettings(Environment* self, char* settings,
         actor->ts->threads[TS_THREAD_AI]->flags &= ~TS_STARTED;
         if (actor->ts->threads[TS_THREAD_AI]) CSimple__RunAIScript(actor);
     }
-    actor->Simple_v46();
+    actor->PostSetup();
     PropertyStream__SetData(gAttrReader, 0);
     return actor;
 }

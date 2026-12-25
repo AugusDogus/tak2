@@ -19,7 +19,7 @@ struct FloorRange {
 enum { kNumWallPieces = 35 };
 
 extern "C" {
-extern FloorRange lbl_80390D50[kNumWallPieces][2];  // the floor pieces that hold each wall piece
+extern FloorRange kWallPieceFloors[kNumWallPieces][2];  // the floor pieces that hold each wall piece
 Path* FindPath(PathManager* mgr, const char* name, int group) asm("PathManager__FindPath");
 PathManager* GetPathManager() asm("GetPathMgr");
 }
@@ -74,7 +74,7 @@ void Simple__HidePtr(ts_Actor* ts, int thread) {
     int hide = 1;
     CActor* actor = ts_PopActor(ts, thread, 0);
     if (ts_PopInt(ts, thread) == 0) hide = 0;
-    actor->Actor_v11(hide);
+    actor->Hide(hide);
     CSimple__HideShadow((CSimple*)actor, hide);
     if (hide) CProtagonist__DisableCollision((CProtagonist*)actor);
     else CProtagonist__EnableCollision((CProtagonist*)actor);
@@ -120,7 +120,7 @@ void DreamTower__SetStageOneCamera(ts_Actor* ts, int thread) {
     Vec3f v(0.0f, 0.0f, 0.0f);
     Vec3f& eye = v;
     ActorInterface& body = *player;
-    v = body.ActorInterface_v07(eye);
+    v = body.LocalToWorldPoint(eye);
     Vec3f away(x, eye.y, z);
     Vec3f axis(x, eye.y, z);
     away = eye - away;
@@ -145,7 +145,7 @@ void DreamTower__UpdateStageOneCamera(ts_Actor* ts, int thread) {
     Vec3f v(0.0f, 0.0f, 0.0f);
     Vec3f* eye = &v;
     ActorInterface& body = *player;
-    v = body.ActorInterface_v07(*eye);
+    v = body.LocalToWorldPoint(*eye);
     Vec3f away(x, eye->y, z);
     Vec3f axis(x, eye->y, z);
     away = *eye - away;
@@ -154,11 +154,11 @@ void DreamTower__UpdateStageOneCamera(ts_Actor* ts, int thread) {
     Vec3f pos = axis - away;
     v = pos;
     eye->y += height;
-    SpectatorCamera* spectator = (SpectatorCamera*)CameraList__Find(&camera->stack, kSpectatorCam);
+    SpectatorCamera* spectator = (SpectatorCamera*)CameraStack__Find(&camera->stack, kSpectatorCam);
     SpectatorCamera__SetTarget(spectator, player);
     SpectatorCamera__SetEye(spectator, eye);
     if (camera->stack.CurrentId() == kSpectatorCam) {
-        FollowCamera* follow = (FollowCamera*)CameraList__Find(&camera->stack, kFollowCam);
+        FollowCamera* follow = (FollowCamera*)CameraStack__Find(&camera->stack, kFollowCam);
         follow->eye = v;
         FollowCamera__ComputeFocus(follow, &pos, 0.0f, 1);
     }
@@ -173,7 +173,7 @@ void DreamTower__SetStageTwoCamera(ts_Actor* ts, int thread) {
     CCameraMgr* camera = player->camera;
     Vec3f eye(x, y, z);
     camera->SetMode(kSpectatorCam);
-    SpectatorCamera* spectator = (SpectatorCamera*)CameraList__Find(&camera->stack, kSpectatorCam);
+    SpectatorCamera* spectator = (SpectatorCamera*)CameraStack__Find(&camera->stack, kSpectatorCam);
     SpectatorCamera__SetTarget(spectator, player);
     SpectatorCamera__SetEye(spectator, &eye);
 }
@@ -186,7 +186,7 @@ void DreamTower__MoveSplineToCamera(ts_Actor* ts, int thread) {
     CAvatar* player = gWorld->GetPlayer(0);
     Mtx44 view;
     Mtx44 place;
-    CameraList__Find(&player->camera->stack, kSpectatorCam)->ComputeMatrix(&view);
+    CameraStack__Find(&player->camera->stack, kSpectatorCam)->ComputeMatrix(&view);
     Matrix__InvertAffine(&view, &place);
     CopiedBezierPath__Transform((CopiedBezierPath*)path, &place);
 }
@@ -246,13 +246,13 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
     CSimple* actor;
     if (whole) {
         for (i = 0; i < kNumWallPieces; i++) {
-            if (IN_RANGE(lbl_80390D50[i][0], piece) || IN_RANGE(lbl_80390D50[i][1], piece)) {
+            if (IN_RANGE(kWallPieceFloors[i][0], piece) || IN_RANGE(kWallPieceFloors[i][1], piece)) {
                 sprintf(name, "Wall_piece%d", i);
                 actor = CActorMgr__FindSimpleByName(name);
                 if (actor) CExploder__Break((CExploder*)actor, push);
             }
-            if (IN_RANGE(lbl_80390D50[i][0], piece)) {
-                for (j = lbl_80390D50[i][0].last; j > 0 && j >= lbl_80390D50[i][0].first; j--) {
+            if (IN_RANGE(kWallPieceFloors[i][0], piece)) {
+                for (j = kWallPieceFloors[i][0].last; j > 0 && j >= kWallPieceFloors[i][0].first; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = CActorMgr__FindSimpleByName(name);
                     if (actor) CExploder__Break((CExploder*)actor, push);
@@ -262,7 +262,7 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
                     actor = CActorMgr__FindSimpleByName(name);
                     if (actor) CExploder__Break((CExploder*)actor, push);
                 }
-                for (j = lbl_80390D50[i][0].last - 1; j > 0; j--) {
+                for (j = kWallPieceFloors[i][0].last - 1; j > 0; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = CActorMgr__FindSimpleByName(name);
                     if (actor && !IsRemoved(actor)) {
@@ -271,8 +271,8 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
                     }
                 }
             }
-            if (IN_RANGE(lbl_80390D50[i][1], piece)) {
-                for (j = lbl_80390D50[i][1].last; j > 0 && j >= lbl_80390D50[i][1].first; j--) {
+            if (IN_RANGE(kWallPieceFloors[i][1], piece)) {
+                for (j = kWallPieceFloors[i][1].last; j > 0 && j >= kWallPieceFloors[i][1].first; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = CActorMgr__FindSimpleByName(name);
                     if (actor) CExploder__Break((CExploder*)actor, push);
@@ -282,7 +282,7 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
                     actor = CActorMgr__FindSimpleByName(name);
                     if (actor) CExploder__Break((CExploder*)actor, push);
                 }
-                for (j = lbl_80390D50[i][1].last - 1; j > 0; j--) {
+                for (j = kWallPieceFloors[i][1].last - 1; j > 0; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = CActorMgr__FindSimpleByName(name);
                     if (actor && !IsRemoved(actor)) {

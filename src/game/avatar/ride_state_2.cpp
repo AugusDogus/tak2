@@ -11,7 +11,7 @@
 #include "game/query.h"
 #include "game/world.h"
 
-typedef AvatarMountState_36BC58 RideState;
+typedef AvatarRideState RideState;
 
 // Another creature that can be ridden. No name of the type table has this number.
 enum { ACTOR_TYPE_15 = 15 };
@@ -51,9 +51,9 @@ enum {
 };
 
 extern "C" {
-extern Vec3f lbl_803D613C;              // zero
+extern Vec3f kZeroVector;              // zero
 void SetNoCollide(CAvatar* avatar, CActor* other) asm("CAvatar__SetNoCollideActor");
-FollowCamera* FindCamera(CameraStack* stack, int type) asm("CameraList__Find");
+FollowCamera* FindCamera(CameraStack* stack, int type) asm("CameraStack__Find");
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 }
 
@@ -61,11 +61,11 @@ static inline int AnimClass(CActor* actor) { return ts_GetCurrentScript(actor->t
 static inline FollowCamera* RideCamera(CCameraMgr* cameras) { return FindCamera(&cameras->stack, kFollowCam); }
 static inline RigidBodyInterface& Body(CCatapult* catapult) { return *catapult; }
 static inline void ClearCategory(CActor* actor, const Flags& layers) { actor->category &= ~layers; }
-static inline float ToRad(float degrees) { return lbl_80406F88 * degrees; }
+static inline float ToRad(float degrees) { return kDegToRad * degrees; }
 static inline Vec3f& Pos(CMover* mover) { return mover->CActor::pos; }
 
 // Leaves the state. The avatar gets off if it still has a mount.
-void AvatarMountState_36BC58::End()
+void AvatarRideState::End()
 {
     CAvatar__StopOverlayAnimation(avatar, -1);
     FollowCamera__ClearFlags(RideCamera(gCameraMgr), kFollowSwingBehind);
@@ -165,7 +165,7 @@ void AvatarRideState__LeaveRhinoOrCatapult(RideState* self)
 // Every frame. Before the action the creature moves with the speed of this state. During it the state follows the
 // creature, the avatar leans with the stick (15% of the way in a frame) and two animation channels of the avatar run at a
 // sixth of the speed.
-void AvatarMountState_36BC58::Think()
+void AvatarRideState::Think()
 {
     if (!mode->mount) return;
     if (!inAction) {
@@ -185,25 +185,25 @@ void AvatarMountState_36BC58::Think()
     }
 }
 
-void AvatarMountState_36BC58::Step(F32 dt) { AvatarMountState::Step(dt); }
+void AvatarRideState::Step(F32 dt) { AvatarMountState::Step(dt); }
 
 // After the movement: a creature that is not in its action stops, except a boar.
-void AvatarMountState_36BC58::AfterSteps()
+void AvatarRideState::AfterSteps()
 {
     if (mode->mount && !inAction) {
         speed = 0.0f;
         if (AvatarModeMount__IsMover(mode) && CAvatar__GetMount(mode)->actorType != ACTOR_BOAR)
-            CSimple__SetRotVel(CAvatar__GetMount(mode), &lbl_803D613C);
+            CSimple__SetRotVel(CAvatar__GetMount(mode), &kZeroVector);
     }
     AvatarRideState__UpdateHint(this);
 }
 
 // Puts the avatar on the seat, turned and moving like the mount. In a catapult it leans against the steering.
-void AvatarMountState_36BC58::AvatarState_v13()
+void AvatarRideState::FollowSupport()
 {
     if (AvatarModeMount__IsMover(mode)) {
-        CAvatar__GetMount(mode)->Mover_v59(&avatar->pos);
-        CAvatar__GetMount(mode)->Mover_v60(&avatar->rot);
+        CAvatar__GetMount(mode)->GetSeatPosition(&avatar->pos);
+        CAvatar__GetMount(mode)->GetSeatRotation(&avatar->rot);
         avatar->yaw = Y(CAvatar__GetMount(mode)->angles);
         avatar->vel = CAvatar__GetMount(mode)->vel;
         avatar->angVel = CAvatar__GetMount(mode)->angVel;
@@ -220,7 +220,7 @@ void AvatarMountState_36BC58::AvatarState_v13()
     }
 }
 
-void AvatarMountState_36BC58::HandleEvent(int id, void* data, CActor* sender)
+void AvatarRideState::HandleEvent(int id, void* data, CActor* sender)
 {
     Vec3f vel;
     switch ((U32)id & 0xFFFF) {
@@ -387,8 +387,8 @@ void AvatarRideState__SteerBoar(RideState* self, float x, float y)
 }
 
 // Two handlers that do nothing and are bound to no input.
-void fn_80121EB4(RideState* self) {}
-void fn_80121EB8(RideState* self) {}
+void AvatarRideState__UnusedHandlerA(RideState* self) {}
+void AvatarRideState__UnusedHandlerB(RideState* self) {}
 
 // Keeps the creature away from walls and edges. An obstacle in front stops it, a turn towards one at the side becomes a slow
 // turn away. If there is no ground below one corner it turns away from that side, faster and pushed 0.15 aside if there is
@@ -475,9 +475,9 @@ int CAvatar__FindCreatureToRide(CAvatar* avatar, Vec3f* out)
             if (Abs(Y(d)) < 0.25f && LenSqXZ(d) < 1.15f * 1.15f) {
                 F32 angle;
                 Camera__TryComputeHeadingBetweenXZPoints(&from, to.x, to.z, &angle);
-                angle = WrapPi(angle * lbl_80406F88 - yaw) * lbl_80406F8C;
+                angle = WrapPi(angle * kDegToRad - yaw) * kRadToDeg;
                 if (Abs(angle) < 45.0f) {
-                    if (creature->actorType == ACTOR_RHINO) CGameMgr__ShowHint(&gGame->hints, HINT_MOUNT_RHINO, 0.0f, 0);
+                    if (creature->actorType == ACTOR_RHINO) HintTable__Show(&gGame->hints, HINT_MOUNT_RHINO, 0.0f, 0);
                     *out = creature->CActor::pos;
                     return 1;
                 }
@@ -496,6 +496,6 @@ void AvatarRideState__UpdateHint(RideState* self)
         CAvatar* avatar = self->avatar;
         if (avatar->canLeaveCatapult && avatar->leaveCatapultHint) hint = HINT_LEAVE_CATAPULT;
     }
-    CGameMgr__ShowHint(&gGame->hints, hint, time, 0);
+    HintTable__Show(&gGame->hints, hint, time, 0);
 }
 }

@@ -8,8 +8,8 @@
 #include "game/world.h"
 
 extern "C" {
-extern const char* lbl_80390AEC[18];                // "arena1" to "arena18", the pictures of the mini games
-extern S32 lbl_80405F88;                            // state of the random numbers
+extern const char* gDinkyGameTextureNames[18];                // "arena1" to "arena18", the pictures of the mini games
+extern S32 gRandomSeed;                            // state of the random numbers
 void OpenHintBox(PauseMenu* hud, const char* text) asm("PauseMenu__OpenHintBox");
 }
 
@@ -26,7 +26,7 @@ extern "C" {
 // Pushes the name of the picture of an entry in the list of mini games.
 void DinkyTemple__GetGameTextureName(ts_Actor* ts, int thread) {
     int i = ts_PopInt(ts, thread);
-    ScriptPushPointer(ts, thread, lbl_80390AEC[gGame->dinkyTemple->levels[i] - LEVEL_D_PHNX], 0, 0);
+    ScriptPushPointer(ts, thread, gDinkyGameTextureNames[gGame->dinkyTemple->levels[i] - LEVEL_D_PHNX], 0, 0);
 }
 
 void DinkyTemple__GetFreePlay(ts_Actor* ts, int thread) {
@@ -328,7 +328,7 @@ void DinkyTemple__RandomizeDinkyGame(ts_Actor* ts, int thread) {
     int i;
     CGameMgr* game;
     do {
-        i = Rand__RangeInt(&lbl_80405F88, 0, gGame->dinkyTemple->numLevels - 1);
+        i = Rand__RangeInt(&gRandomSeed, 0, gGame->dinkyTemple->numLevels - 1);
         game = gGame;
         game->dinkyLevel = game->dinkyTemple->levels[i];
     } while (!game->twoPlayers ? (gLevels[game->dinkyLevel].flags & LEVEL_TWO_PLAYERS)

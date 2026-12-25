@@ -9,7 +9,7 @@ extern "C" {
 static inline int AlignPadding(int size) { return ((size ^ 0xF) + 1) & 0xF; }
 
 // Whether the pointer is an actor of the stage; it may be any value.
-int Cast__ContainsActor(void* actor) {
+int CActorMgr__ContainsActor(void* actor) {
     ActorListNode* n = (ActorListNode*)gActorMgr;   // one variable for both pointers, or the code differs
     CActorMgr* mgr = (CActorMgr*)n;
     n = mgr->all.head;
@@ -21,7 +21,7 @@ int Cast__ContainsActor(void* actor) {
 }
 
 // Save value of an object of the level database, 0 when it is none.
-int Database__GetObjectSaveValue(void* object) { return Database__GetLinkedValueForObject((Instance*)object); }
+int Database__GetObjectSaveValue(void* object) { return Database__GetInstanceId((Instance*)object); }
 
 // The actor with a save key, 0 when there is none.
 CActor* CActorMgr__FindBySaveKey(int saveKey) {
@@ -47,7 +47,7 @@ void AnimScript__SetThreadSaved(ts_Actor* ts, int thread, int saved) {
 }
 
 // Sets the test for actors that must not be saved by reference.
-void AnimScript__SetSaveExclusionTest(int (*isExcluded)(CActor*)) { lbl_80405840 = isExcluded; }
+void AnimScript__SetSaveExclusionTest(int (*isExcluded)(CActor*)) { gSaveExclusionTest = isExcluded; }
 
 // Replaces the object pointers among the variables by ids (toIds) or the ids by pointers.
 void AnimScript__ConvertVariableReferences(ts_Actor* ts, int thread, int toIds) {
@@ -58,11 +58,11 @@ void AnimScript__ConvertVariableReferences(ts_Actor* ts, int thread, int toIds) 
             int type = t->varTypes[i];
             if (type == TS_INT) {
                 CActor* actor = *(CActor**)&t->vars[i];
-                if (Cast__ContainsActor(actor)) {
+                if (CActorMgr__ContainsActor(actor)) {
                     t->varTypes[i] = TS_SAVED_ACTOR;
                     S32 key = actor->saveKey;
                     *(S32*)&t->vars[i] = key;
-                    if (lbl_80405840 && lbl_80405840(actor)) {
+                    if (gSaveExclusionTest && gSaveExclusionTest(actor)) {
                         t->varTypes[i] = type;
                         t->vars[i] = 0.0f;
                     }
@@ -83,7 +83,7 @@ void AnimScript__ConvertVariableReferences(ts_Actor* ts, int thread, int toIds) 
             F32* vars = t->vars;
             int value = *(S32*)&vars[i];
             t->varTypes[i] = TS_INT;
-            *(Instance**)&vars[i] = Database__FindObjectByLinkedValue(value);
+            *(Instance**)&vars[i] = Database__FindInstanceById(value);
         }
     }
 }
@@ -106,7 +106,7 @@ unsigned AnimScript__SaveState(ts_Actor* ts, SavedThread* out) {
         ts_Thread* t = 0;
         if (ts->threads[i] && ts->threads[i]->pc) t = ts->threads[i];
         if (!t) continue;
-        memcpy(lbl_803D5C18, t->vars, t->script->varCount * 4);
+        memcpy(gSavedVariables, t->vars, t->script->varCount * 4);
         AnimScript__ConvertVariableReferences(ts, i, 1);
         if (t->saved) {
             int code = ts->threads[i] ? (int)ts->threads[i]->script->code : 0;
@@ -155,7 +155,7 @@ unsigned AnimScript__SaveState(ts_Actor* ts, SavedThread* out) {
             out = (SavedThread*)((char*)out + size);
         }
         AnimScript__ConvertVariableReferences(ts, i, 0);
-        memcpy(t->vars, lbl_803D5C18, t->script->varCount * 4);
+        memcpy(t->vars, gSavedVariables, t->script->varCount * 4);
     }
     return mask;
 }

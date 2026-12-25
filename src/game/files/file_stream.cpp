@@ -6,42 +6,42 @@
 extern "C" {
 int FileStream__InitializePools(int archives, int streams, int searchOrder) {
     int archiveBytes = archives * sizeof(Archive);
-    lbl_804055E4 = archives;
+    gArchiveCount = archives;
     if (archiveBytes) {
-        if (!(lbl_804055E0 = (Archive*)MemAlloc(archiveBytes, 8))) return 0;
-        memset(lbl_804055E0, 0, archiveBytes);
+        if (!(gArchives = (Archive*)MemAlloc(archiveBytes, 8))) return 0;
+        memset(gArchives, 0, archiveBytes);
     }
     int streamBytes = streams * sizeof(FileStream);
-    lbl_804055EC = streams;
-    if (!(lbl_804055E8 = (FileStream*)MemAlloc(streamBytes, 8))) return 0;
-    memset(lbl_804055E8, 0, streamBytes);
+    gFileStreamCount = streams;
+    if (!(gFileStreams = (FileStream*)MemAlloc(streamBytes, 8))) return 0;
+    memset(gFileStreams, 0, streamBytes);
     Archive__SetDefaultSearchOrder(searchOrder);
     return 1;
 }
 
 void FileStream__ShutdownPools() {
-    if (lbl_804055E8) {
-        for (int i = 0; i < lbl_804055EC; i++) FileStream__CloseSlot(&lbl_804055E8[i]);
-        MemFree(lbl_804055E8);
-        lbl_804055E8 = 0;
+    if (gFileStreams) {
+        for (int i = 0; i < gFileStreamCount; i++) FileStream__CloseSlot(&gFileStreams[i]);
+        MemFree(gFileStreams);
+        gFileStreams = 0;
     }
-    lbl_804055EC = 0;
+    gFileStreamCount = 0;
     lbl_804055F0 = 0;
-    if (lbl_804055E0) {
-        for (int i = 0; i < lbl_804055E4; i++) Archive__Close(&lbl_804055E0[i]);
-        MemFree(lbl_804055E0);
-        lbl_804055E0 = 0;
+    if (gArchives) {
+        for (int i = 0; i < gArchiveCount; i++) Archive__Close(&gArchives[i]);
+        MemFree(gArchives);
+        gArchives = 0;
     }
-    lbl_804055E4 = 0;
-    lbl_804055F4 = kArchiveOnly;
+    gArchiveCount = 0;
+    gArchiveSearchOrder = kArchiveOnly;
 }
 
-int Archive__GetPoolSize() { return lbl_804055E4; }
+int Archive__GetPoolSize() { return gArchiveCount; }
 
 // Sets the search order of the archives that have none of their own.
 void Archive__SetDefaultSearchOrder(int searchOrder) {
-    if (searchOrder == kArchiveDefault) lbl_804055F4 = kArchiveOnly;
-    else lbl_804055F4 = searchOrder;
+    if (searchOrder == kArchiveDefault) gArchiveSearchOrder = kArchiveOnly;
+    else gArchiveSearchOrder = searchOrder;
 }
 
 // Whether the file can be opened.
@@ -91,7 +91,7 @@ int FileStream__Read(void* out, int size, FileStream* stream) {
         CopyBytes(out, stream->data + stream->pos, count);
         break;
     }
-    lbl_80405620 += count;
+    gStreamBytesRead += count;
     stream->pos += count;
     return count;
 }
@@ -174,7 +174,7 @@ FileStream* FileStream__OpenInternal(Archive* owner, const char* name, int load,
     char key[0x80];
     FileStream* stream;
     if (archive && archive->inMemory) ownerInMemory = 1;
-    if (!archive || archive->searchOrder == kArchiveDefault) searchOrder = lbl_804055F4;
+    if (!archive || archive->searchOrder == kArchiveDefault) searchOrder = gArchiveSearchOrder;
     else searchOrder = archive->searchOrder;
     if (ownerInMemory) searchOrder = kArchiveOnly;
     if (searchOrder == kArchiveLooseFirst) {
@@ -187,8 +187,8 @@ FileStream* FileStream__OpenInternal(Archive* owner, const char* name, int load,
         entry = Archive__FindEntry(owner, key);
     } else {
         entry = 0;
-        for (int i = 0; i < lbl_804055E4 && !entry; i++) {
-            archive = &lbl_804055E0[i];
+        for (int i = 0; i < gArchiveCount && !entry; i++) {
+            archive = &gArchives[i];
             if (!(archive->flags & kArchiveHidden)) entry = Archive__FindEntry(archive, key);
         }
     }
@@ -266,8 +266,8 @@ FileStream* FileStream__OpenArchiveEntry(Archive* archive, ArchiveEntry* entry, 
 }
 
 FileStream* FileStream__FindFreeSlot() {
-    for (int i = 0; i < lbl_804055EC; i++) {
-        FileStream* stream = &lbl_804055E8[i];
+    for (int i = 0; i < gFileStreamCount; i++) {
+        FileStream* stream = &gFileStreams[i];
         if (stream->type == kStreamFree) return stream;
     }
     return 0;

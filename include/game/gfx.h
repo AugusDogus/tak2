@@ -138,7 +138,7 @@ enum VertexComponent {
     kVertexComponent_F32 = 1
 };
 
-// What VertexStream__Draw draws, index of the table lbl_803A9588.
+// What VertexStream__Draw draws, index of the table kGxPrimitives.
 enum VertexPrimitive {
     kPrimitive_Lines = 0,
     kPrimitive_LineStrip = 1,
@@ -310,7 +310,7 @@ enum ClearFlag {
     kClear_Depth = 2
 };
 
-// Screen size, default view and video settings, starts at gScreenWidth (name descriptive).
+// Screen size, default view and video settings, starts at gDisplay (name descriptive).
 struct DisplayInfo {
     S32 width, height;
     S32 unk_08, unk_0C;
@@ -664,7 +664,7 @@ struct FrameHook {
 };
 SIZE_CHECK(FrameHook, 0x0C);
 
-// Kinds of blur, rows of the table lbl_803A9820.
+// Kinds of blur, rows of the table kBlurLooks.
 enum BlurKind {
     kBlur_Cutscene = 1,
     kBlur_Turbo = 2,                     // of the board, and of the flea in flight
@@ -712,42 +712,42 @@ SIZE_CHECK(FmvQueue, 0x14);
 
 extern "C" {
 extern CGfxContext* gGfxContext;
-extern DisplayInfo gScreenWidth;                 // the symbol is named after the first member
+extern DisplayInfo gDisplay;                 // the symbol is named after the first member
 extern RenderState gRenderStateCache[kRenderState_Count];
-extern TextureStageState lbl_803DABB8[][kTextureStage_Count];    // per texture stage
-extern S32 lbl_80405848;                         // deferred state changes are pending
-extern S32 lbl_80405858;                         // current texture stage
-extern RenderSettings lbl_803D6BE0;              // the render settings
-extern RenderDefaults lbl_803A8D54;
-extern FrameHook lbl_803D6B98[kFrameHook_Count];
-extern DisplayShake lbl_803E0370;                // the motion blur
-extern MatrixStack lbl_803DAF58[kMatrixStack_Count];
-extern S32 lbl_804058D8;                         // current matrix stack, MatrixStackId
-extern S32 lbl_804060B8;                         // current GX projection type
-extern S32 lbl_803A95B0[kMatrixStack_Count];     // capacity of each matrix stack
-extern Mtx44 lbl_803D5F38;                       // identity
-extern Mtx33 lbl_803D60B8;                       // rotation by 90 degrees about y
-extern Vec3f lbl_803D6148;                       // up, the y axis
-extern Mtx44 lbl_803D5FB8;                       // view matrix, world to camera
-extern Mtx44 lbl_803D5FF8;                       // camera to world
-extern Mtx44 lbl_803D6038;                       // scratch: the matrix of a billboard, model to view of a shadow
-extern Mtx44 lbl_803E744C;                       // projection of the camera, set by Projection__Set,
-extern F32 lbl_80406404;                         // its aspect ratio,
-extern F32 lbl_80406408, lbl_8040640C;           // near and far distance
-extern F32 lbl_80406410;                         // and 1 / (far - near)
-extern VertexStream lbl_803A94FC;                // positions
-extern VertexStream lbl_803A9518;                // colours
-extern VertexStream lbl_803A9534;                // normals
-extern VertexStream lbl_803A9550[2];             // texture coordinates
-extern S32 lbl_804058D4;                         // texture coordinate that VertexStream calls change
-extern Vec3f lbl_803DA594[4];                    // corners of the unit square
-extern Vec2f lbl_803DA5C4[4];                    // their texture coordinates; Gfx__DrawBlur changes them
-extern Vec3f lbl_803DA624[12];                   // unit circle in the xy plane, in steps of 30 degrees
-extern Mtx44 lbl_803DA554;                       // from -1..1 to texture coordinates, for environment maps
-extern DebugLine lbl_803DA6B4[32];
-extern U32 lbl_804058BC;                         // lines queued
-extern FrameMemory* lbl_8040586C;                // of the frame that is built now
-extern ReflectionMgr lbl_803D6F58;
+extern TextureStageState gTextureStageCache[][kTextureStage_Count];    // per texture stage
+extern S32 gRenderStatesDeferred;                         // deferred state changes are pending
+extern S32 gCurrentTextureStage;                         // current texture stage
+extern RenderSettings gRenderSettings;              // the render settings
+extern RenderDefaults gRenderDefaults;
+extern FrameHook gFrameHooks[kFrameHook_Count];
+extern DisplayShake gDisplayShake;                // the motion blur
+extern MatrixStack gMatrixStacks[kMatrixStack_Count];
+extern S32 gCurrentMatrixStack;                         // current matrix stack, MatrixStackId
+extern S32 gProjectionType;                         // current GX projection type
+extern S32 kMatrixStackSizes[kMatrixStack_Count];     // capacity of each matrix stack
+extern Mtx44 gIdentityMatrix;                       // identity
+extern Mtx33 kQuarterTurnY;                       // rotation by 90 degrees about y
+extern Vec3f kUpVector;                       // up, the y axis
+extern Mtx44 gViewMatrix;                       // view matrix, world to camera
+extern Mtx44 gCameraToWorld;                       // camera to world
+extern Mtx44 gInstanceToView;                       // scratch: the matrix of a billboard, model to view of a shadow
+extern Mtx44 gProjection;                       // projection of the camera, set by Projection__Set,
+extern F32 gProjectionAspect;                         // its aspect ratio,
+extern F32 gProjectionNear, gProjectionFar;           // near and far distance
+extern F32 gProjectionInvRange;                         // and 1 / (far - near)
+extern VertexStream gPositionStream;                // positions
+extern VertexStream gColorStream;                // colours
+extern VertexStream gNormalStream;                // normals
+extern VertexStream gTexCoordStreams[2];             // texture coordinates
+extern S32 gTexCoordStream;                         // texture coordinate that VertexStream calls change
+extern Vec3f gUnitSquare[4];                    // corners of the unit square
+extern Vec2f gUnitSquareCoords[4];                    // their texture coordinates; Gfx__DrawBlur changes them
+extern Vec3f gUnitCirclePoints[12];                   // unit circle in the xy plane, in steps of 30 degrees
+extern Mtx44 gEnvironmentMatrix;                       // from -1..1 to texture coordinates, for environment maps
+extern DebugLine gDebugLines[32];
+extern U32 gDebugLineCount;                         // lines queued
+extern FrameMemory* gFrameMemory;                // of the frame that is built now
+extern ReflectionMgr gReflectionMgr;
 }
 
 #endif

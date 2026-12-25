@@ -34,17 +34,17 @@ int AnimMixer__Update(AnimMixer* mixer, int ticks, int apply) {
     Profiler__Start(kProfileAnimMixer);
     int playing = 0;
     AnimPose__ClearBoneChannels(mixer->pose);
-    lbl_80405844++;
+    gAnimMixerPass++;
     AnimMixerEntry* entry;
-    while ((entry = AnimMixer__TakeNextEntry(mixer, lbl_80405844, 0)) != 0) {
+    while ((entry = AnimMixer__TakeNextEntry(mixer, gAnimMixerPass, 0)) != 0) {
         AnimPose__SetChannels(mixer->pose, entry->groupMask, entry->func, entry->arg, entry->player, entry->priority, ticks, apply);
         playing = 1;
     }
     AnimPose* overlay = 0;
     AnimPose__Apply(mixer->pose);
-    lbl_80405844++;
+    gAnimMixerPass++;
     AnimPose__ClearBoneChannels(mixer->pose);
-    while ((entry = AnimMixer__TakeNextEntry(mixer, lbl_80405844, 1)) != 0) {
+    while ((entry = AnimMixer__TakeNextEntry(mixer, gAnimMixerPass, 1)) != 0) {
         if (!overlay) overlay = AnimPose__Create(mixer->pose->skeleton);
         AnimPose__SetChannels(overlay, entry->groupMask, entry->func, entry->arg, entry->player, entry->priority, ticks, apply);
         playing = 1;
@@ -57,7 +57,7 @@ int AnimMixer__Update(AnimMixer* mixer, int ticks, int apply) {
         AnimMixerEntry* e = &mixer->entries[i];
         if (e->func && e->player && !(e->player->flags & kAnimPaused)) {
             AnimPlayer__Advance(e->player, ticks);
-            if (Animation__IsFinished(e->player)) {
+            if (AnimPlayer__IsFinished(e->player)) {
                 unsigned flags = e->player->flags;
                 if (flags & kAnimKeepFrame) {
                     if (ticks < 0) e->player->frame = Animation__GetLength(e->player->current);

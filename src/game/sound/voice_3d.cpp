@@ -42,7 +42,7 @@ Voice3D::~Voice3D() {}
 int Voice3D::GetKind() { return kSound3D; }
 
 // Unlike the other setters it leaves the running sound as it is until the next update.
-extern "C" void Voice3D__SetStaticPosition(Voice3D* self, const Vec3f& pos)
+extern "C" void Voice3D__SetPosition(Voice3D* self, const Vec3f& pos)
 {
     self->pos = pos;
     self->posSource = 0;
@@ -56,7 +56,7 @@ extern "C" void Voice3D__SetPositionSource(Voice3D* self, const Vec3f* source)
 }
 
 // Gives the voice a constant velocity.
-extern "C" void Voice3D__SetFixedPosition(Voice3D* self, const Vec3f& vel)
+extern "C" void Voice3D__SetVelocity(Voice3D* self, const Vec3f& vel)
 {
     self->vel = vel;
     self->velSource = 0;
@@ -80,14 +80,14 @@ extern "C" void Voice3D__ClearSources(Voice3D* self)
 extern "C" Vec3f* Voice3D__GetWorldPosition(Voice3D* self) { return &self->worldPos; }
 
 // Sets the pan reduction that is added to the one of the sound, 0 to 1.
-extern "C" void Voice3D__SetMinDistanceOffset(Voice3D* self, float offset)
+extern "C" void Voice3D__SetPanReductionOffset(Voice3D* self, float offset)
 {
     self->panReductionOffset = Clamp(offset, 0.0f, 1.0f);
     Voice3D__ApplySpatialization(self);
 }
 
 // Sets the inner radius that is added to the one of the sound, 0 to 1 (a part of the range).
-extern "C" void Voice3D__SetMaxDistanceOffset(Voice3D* self, float offset)
+extern "C" void Voice3D__SetInnerRadiusOffset(Voice3D* self, float offset)
 {
     self->innerRadiusOffset = Clamp(offset, 0.0f, 1.0f);
     Voice3D__ApplySpatialization(self);
@@ -142,15 +142,15 @@ float Voice3D::ComputeVolume() { return Voice::ComputeVolume() * distanceGain * 
 float Voice3D::ComputePitch() { return dopplerPitch * occlusionPitch + Voice::ComputePitch(); }
 
 // How much less than the full pan the voice gets, 0 to 1.
-extern "C" float Voice3D__GetMinDistance(Voice3D* self)
+extern "C" float Voice3D__GetPanReduction(Voice3D* self)
 {
-    return ClampN(self->panReductionOffset + SoundDef__GetMinDistance(self->def), 0.0f, 1.0f);
+    return ClampN(self->panReductionOffset + SoundDef__GetPanReduction(self->def), 0.0f, 1.0f);
 }
 
 // Radius of full volume as a part of the range, 0 to 1.
-extern "C" float Voice3D__GetMaxDistance(Voice3D* self)
+extern "C" float Voice3D__GetInnerRadius(Voice3D* self)
 {
-    return ClampN(self->innerRadiusOffset + SoundDef__GetMaxDistance(self->def), 0.0f, 1.0f);
+    return ClampN(self->innerRadiusOffset + SoundDef__GetInnerRadius(self->def), 0.0f, 1.0f);
 }
 
 void Voice3D::ApplyVolume() { Voice3D__ApplySpatialization(this); }
@@ -196,15 +196,15 @@ extern "C" int Voice3D__UpdateSpatialization(Voice3D* self, unsigned now)
     SoundListener* listener = player->driver->NearestListener(&self->worldPos);
     Sound3DParams* params = &player->params;
     float range = IsZero(self->range) ? params->range : self->range;
-    float innerRadius = range * Voice3D__GetMaxDistance(self);
+    float innerRadius = range * Voice3D__GetInnerRadius(self);
     float panScale = params->panScale;
-    panScale *= 1.0f - Voice3D__GetMinDistance(self);
+    panScale *= 1.0f - Voice3D__GetPanReduction(self);
     int audible = Sound__ComputePanAndVolume(listener->view, &self->worldPos, &self->pan, &self->distanceGain, panScale, innerRadius, range);
     SoundOcclusion* occlusion = params->occlusion;
     if (audible && occlusion) {
         if (!now || now > self->nextOcclusionTest) {
-            SoundEffectParams__ComputeOcclusion(occlusion, &self->worldPos, &listener->pos, &self->occlusionVolume, &self->occlusionPitch);
-            int delay = Voice__IsLooped_8026849C(self) ? params->loopOcclusionDelay : params->occlusionDelay;
+            SoundOcclusion__Compute(occlusion, &self->worldPos, &listener->pos, &self->occlusionVolume, &self->occlusionPitch);
+            int delay = Voice__IsSampleLooped(self) ? params->loopOcclusionDelay : params->occlusionDelay;
             if (delay) self->nextOcclusionTest = now + delay;
         }
         audible = Abs(self->occlusionVolume) >= 0.0000001f;

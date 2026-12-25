@@ -13,9 +13,9 @@
 enum { kEventTouched = 0x027 };
 
 extern "C" {
-extern S8 lbl_803A1360[4][6];           // guitar chords: pitch of each string
-extern GP(char) lbl_803A1378[6];        // sounds of the strings, "guitar_6thE" to "guitar_1stE"
-extern GP(char) lbl_803A1390[];         // values of the setting zipline_pitch: "Random", then the strings; ends with ""
+extern S8 kZiplineChords[4][6];           // guitar chords: pitch of each string
+extern GP(char) kZiplineStringSounds[6];        // sounds of the strings, "guitar_6thE" to "guitar_1stE"
+extern GP(char) kZiplinePitchNames[];         // values of the setting zipline_pitch: "Random", then the strings; ends with ""
 }
 
 static inline int NumPlayers(const CWorld* world) { return world->setup->numPlayers; }
@@ -30,9 +30,9 @@ CZipline::CZipline() : CSimple(*kClass_Zipline) {}
     }
 
 // Reads the settings of the section zipline_info and hangs the rope between the object and the named point or instance.
-int CZipline::Simple_v45()
+int CZipline::Setup()
 {
-    if (!CSimple::Simple_v45()) return 0;
+    if (!CSimple::Setup()) return 0;
     category |= kLayer02000000.Plus(kLayer00000004);
     category |= kLayer00200000;
     if (!envActiveLocked) {
@@ -44,7 +44,7 @@ int CZipline::Simple_v45()
     pitch = -1;
     ZiplineChain__Init(&chain, ts, "Rope", 0);
     if (hasAttributes) {
-        fn_801E1DFC(gAttrReader);
+        PropertyStream__OnRead(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "zipline_info");
         READ_SETTING("zipline_max_sag", "max_sag", chain.SetMaxSag)
         READ_SETTING("zipline_max_sag_start", "max_sag_start", chain.SetMaxSagStart)
@@ -57,14 +57,14 @@ int CZipline::Simple_v45()
         char* pitchName = Attr__ReadString(gAttrReader, "zipline_pitch", "pitch");
         if (pitchName) {
             int i = 0;
-            while (lbl_803A1390[i][0] && strcmp(pitchName, lbl_803A1390[i])) i++;
+            while (kZiplinePitchNames[i][0] && strcmp(pitchName, kZiplinePitchNames[i])) i++;
             if (i == 0) pitch = -1;
         }
     }
     Vec3f to;
     to.Set(kNoSetting, kNoSetting, kNoSetting);
     if (hasAttributes) {
-        fn_801E1DFC(gAttrReader);
+        PropertyStream__OnRead(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "zipline_info");
         char* attachType = Attr__ReadString(gAttrReader, "zipline_attach_type", "attach_type");
         char* attachName = Attr__ReadString(gAttrReader, "zipline_attach_name", "attach_name");
@@ -80,7 +80,7 @@ int CZipline::Simple_v45()
     }
     ZiplineChain__Hang(&chain, &pos, &to);
     BoneChain__PoseBones(&chain);
-    Bone__UpdateTransform(ts->skeleton);
+    Skeleton__UpdateTransforms(ts->skeleton);
     level = Abs(chain.Start().y - chain.End().y) < 0.1f;
     rot.SetIdentity();
 
@@ -167,14 +167,14 @@ void CZipline__Release(CZipline* self)
     if (self->pitch != -1) {
         Segment* rope = &self->chain.line;
         Vec3f middle = (rope->a + rope->b) * 0.5f;
-        Sound__Play3DWithSourceAndVolumePitch(lbl_803A1378[self->pitch], &middle, 1.0f,
-            (float)lbl_803A1360[lbl_804050A0][self->pitch], 0);
+        Sound__Play3DAtPosWithVolumePitch(kZiplineStringSounds[self->pitch], &middle, 1.0f,
+            (float)kZiplineChords[gZiplineChord][self->pitch], 0);
     }
 }
 }
 
 // Runs the AI script and offers the rope to every avatar whose box touches it.
-void CZipline::Actor_v14()
+void CZipline::PreUpdate()
 {
     if (ts->threads[TS_THREAD_AI]) ts_Advance(ts, TS_THREAD_AI, (U16)(gTime.dt * (float)kScriptTicksPerSecond));
     if (ts->flags & kInstanceHidden) return;
@@ -185,8 +185,8 @@ void CZipline::Actor_v14()
             // The rope that the avatar let go of a moment ago.
             if (this == mode->lastZipline && mode->regrabDelay != 0.0f) return;
             int hit = 0;
-            ObbShape* obb = (ObbShape*)ActorInterface_v14();
-            StackObbObbPair pair(obb, (ObbShape*)avatar->ActorInterface_v14());
+            ObbShape* obb = (ObbShape*)GetBox();
+            StackObbObbPair pair(obb, (ObbShape*)avatar->GetBox());
             hit = ObbObbPair__Test((ObbObbPair*)(void*)&pair);
             if (hit) AvatarModeZipline__Grab(mode, this);
         }
@@ -194,35 +194,35 @@ void CZipline::Actor_v14()
 }
 
 // The rope is only simulated while something hangs on it or it still swings.
-void CZipline::Protagonist_v25(F32 dt)
+void CZipline::BeginStep(F32 dt)
 {
     ZiplineChain* rope = &chain;
     if (rope->loaded) ZiplineChain__BeginStep(rope);
 }
 
-void CZipline::Protagonist_v26(F32 dt)
+void CZipline::Move(F32 dt)
 {
     ZiplineChain* rope = &chain;
     if (rope->loaded) ZiplineChain__Step(rope, dt);
 }
 
-void CZipline::Protagonist_v27(F32 dt)
+void CZipline::EndStep(F32 dt)
 {
     ZiplineChain* rope = &chain;
     if (rope->loaded) ZiplineChain__UpdateLinks(rope);
 }
 
-void CZipline::Actor_v16()
+void CZipline::PostUpdate()
 {
     if (chain.loaded) {
-        CSimple::Actor_v16();
-        Bone__UpdateTransform(ts->skeleton);
+        CSimple::PostUpdate();
+        Skeleton__UpdateTransforms(ts->skeleton);
         CZipline__UpdateBox(this);
     }
 }
 
 // A missile that touches the rope or a blast that reaches it plucks it. With the first string, any blast also changes to
-// the next chord; Simple_v45 never gives a rope that string.
+// the next chord; Setup never gives a rope that string.
 void CZipline::HandleEvent(int id, void* data, CActor* sender)
 {
     switch (id) {
@@ -234,8 +234,8 @@ void CZipline::HandleEvent(int id, void* data, CActor* sender)
         const Segment& rope = chain.line;
         if (rope.DistSq(blast->pos) < blast->radius * blast->radius) CZipline__Pluck(this, &blast->pos);
         if (pitch == 0) {
-            lbl_804050A0++;
-            if (lbl_804050A0 > 3) lbl_804050A0 = 0;
+            gZiplineChord++;
+            if (gZiplineChord > 3) gZiplineChord = 0;
         }
         break;
     }

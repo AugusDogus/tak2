@@ -15,7 +15,7 @@ struct ScreenWave {
 
     ScreenWave(int kind, float frequency, float amplitude) {
         table = 0;
-        DistortionWave__Init((WaterSignal*)this, kind, frequency, amplitude);
+        WaterSignal__Init((WaterSignal*)this, kind, frequency, amplitude);
     }
 };
 SIZE_CHECK(ScreenWave, 0x14);

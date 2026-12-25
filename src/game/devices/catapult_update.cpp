@@ -26,8 +26,8 @@ static const int kScriptPlaying = 1;    // ts_Actor::scriptFlags, an animation r
 
 extern "C" {
 extern GP(GroundShadowMgr) gShadows;
-extern Vec3f lbl_803BF794;              // place of the rider's origin in the catapult's frame, set on first use
-extern S32 lbl_80405BA8;                // 1 once lbl_803BF794 is set
+extern Vec3f gCatapultRiderOffset;              // place of the rider's origin in the catapult's frame, set on first use
+extern S32 gCatapultRiderOffsetSet;                // 1 once gCatapultRiderOffset is set
 }
 
 static inline int Released(const CCatapult* self, int action) { return ControllerMap__IsReleased(self->pad, action, 0); }
@@ -74,7 +74,7 @@ static inline Weapon* CurrentWeapon(CCatapult* self) { return (Weapon*)WeaponInv
 
 // One frame: tension display, driving with the pad of the driver, firing, brakes, sounds. Juju makes the engine and the
 // shot stronger while the driver has enough of it.
-void CCatapult::Actor_v14()
+void CCatapult::PreUpdate()
 {
     if (automatic) CCatapult__UpdateAutomatic(this);
     float charge = (tension - 0.25f) * 1.3333334f;
@@ -180,12 +180,12 @@ static inline void ApplyForce(CCatapult* self, const Vec3f& f) { self->force += 
 static inline void ApplyTorque(CCatapult* self, const Vec3f& t) { self->torque += self->axes * t; }
 
 // Sums up the forces of a step. An automatic catapult stands still: it only turns, damped, and is held on the ground.
-void CCatapult::Protagonist_v25(F32 dt)
+void CCatapult::BeginStep(F32 dt)
 {
-    CRigidBody::Protagonist_v25(dt);
+    CRigidBody::BeginStep(dt);
     if (automatic) {
         CQueryXZ query;
-        query.includeMask = kLayerC0000000;
+        query.includeMask = kLayerWorld;
         const Vec3f& from = Pos();
         query.Above(from, 0.25f);
         if (CastQuery(&query)) startState.center.y = query.end.y;
@@ -206,7 +206,7 @@ void CCatapult::Protagonist_v25(F32 dt)
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 2; j++) {
             Wheel__UpdateLoad(&axles[i].side[j].wheel);
-            if (!(lbl_80406467 & State(axles[i].side[j].wheel))) anyOnGround = 1;
+            if (!(kWheelInAirMask & State(axles[i].side[j].wheel))) anyOnGround = 1;
         }
     }
     if (Y(turnTorque) != 0.0f) {
@@ -221,7 +221,7 @@ void CCatapult::Protagonist_v25(F32 dt)
             ApplyTorque(this, pitch);
         }
     }
-    ApplyForce(this, rot * (lbl_803D3C4C * mass));
+    ApplyForce(this, rot * (gGravity * mass));
     if (X(hitForce) != 0.0f) {
         ApplyForce(this, hitForce, hitPosition);
         ApplyTorque(this, hitTorque);
@@ -232,7 +232,7 @@ void CCatapult::Protagonist_v25(F32 dt)
     if (anyOnGround) {
         for (i = 0; i < 2; i++) {
             for (j = 0; j < 2; j++) {
-                if (!(lbl_80406467 & State(axles[i].side[j].wheel))) CCatapult__ApplyWheelForce(this, &axles[i].side[j].wheel, 0.0f);
+                if (!(kWheelInAirMask & State(axles[i].side[j].wheel))) CCatapult__ApplyWheelForce(this, &axles[i].side[j].wheel, 0.0f);
             }
         }
         clock = 0.0f;
@@ -296,9 +296,9 @@ void CCatapult__UpdatePlatform(CCatapult* self)
 
 // End of a step: turns the wheels, runs the dust of those on the ground and finds the platform. The sum of the ground
 // normals is not used.
-void CCatapult::Protagonist_v27(F32 dt)
+void CCatapult::EndStep(F32 dt)
 {
-    CRigidBody::Protagonist_v27(dt);
+    CRigidBody::EndStep(dt);
     CCatapult__ClearGround(this);
     Vec3f normals(0.0f, 0.0f, 0.0f);
     for (int i = 0; i < 2; i++) {
@@ -340,9 +340,9 @@ static inline void SetSpin(Mat33& out, float angle)
 
 // Poses the bones of the wheels: each turns by its spin angle, mirrored on the second side, and sits at the end of its
 // suspension.
-void CCatapult::Actor_v16()
+void CCatapult::PostUpdate()
 {
-    CRigidBody::Actor_v16();
+    CRigidBody::PostUpdate();
     for (int i = 0; i < 2; i++) {
         for (int j = 0; j < 2; j++) {
             Wheel__UpdateTrack(&axles[i].side[j].wheel);
@@ -411,7 +411,7 @@ void CCatapult__SteerFrontWheels(CCatapult* self)
 }
 
 // Surface type of the body: a contact from below is on the undercarriage.
-int CCatapult::ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int part)
+int CCatapult::GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part)
 {
     if (Y(rot * dir) > tuning.undercarriageCOS) return undercarriageSurface;
     return bodySurface;
@@ -441,7 +441,7 @@ void CCatapult__HideWeapon(CCatapult* self)
     if (weapon) Weapon__Hide(weapon);
 }
 
-// Lets the stone go forward, or backwards. The shot leaves with the next Actor_v12.
+// Lets the stone go forward, or backwards. The shot leaves with the next UpdateModel.
 void CCatapult__LaunchWeapon(CCatapult* self)
 {
     self->shotDirection = self->rot.Fwd();
@@ -452,7 +452,7 @@ void CCatapult__LaunchWeapon(CCatapult* self)
 }
 
 // Updates the weapon, which fires a pending shot, and the animation of the steering.
-void CCatapult::Actor_v12()
+void CCatapult::UpdateModel()
 {
     CActor__Animate(this, 1, 0);
     Weapon* weapon = CurrentWeapon(this);
@@ -483,26 +483,26 @@ static inline int IsDead(const CActor* actor)
 static inline void PlayBump(CCatapult* self, float speedSq)
 {
     if (speedSq > 4.0f && gTime.time > self->bumpTime + 2.0f) {
-        Sound__Play3DWithSourceAndVolumePitch("cata_bump", &self->CActor::pos, Clamp(speedSq * 0.01f, 0.0f, 1.0f), 0.0f, 0);
+        Sound__Play3DAtPosWithVolumePitch("cata_bump", &self->CActor::pos, Clamp(speedSq * 0.01f, 0.0f, 1.0f), 0.0f, 0);
     }
 }
 
 // The body hit something: the driver is thrown out and the catapult breaks.
-void CCatapult::Catapult_v48(ActorInterface* other, const Vec3f& point, const Vec3f& dir)
+void CCatapult::Bump(ActorInterface* other, const Vec3f& point, const Vec3f& dir)
 {
     float speedSq = LenSq(vel);
     float unused = LenSq(vel);      // computed twice in the original
     if (IsDead(this)) return;
     CCatapult__EjectDriver(this);
     CCatapult__Break(this);
-    if (other->ActorInterface_v05()) return;
-    other->ActorInterface_v11(point, dir, -1);
+    if (other->GetActor()) return;
+    other->GetSurfaceType(point, dir, -1);
     PlayBump(this, speedSq);
     bumpTime = gTime.time;
 }
 
 // The driver takes the hit. In Catapult Chaos the catapult is also pushed along the shot and turned.
-int CCatapult::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b, char* xf, S32* result, int surface)
+int CCatapult::HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b, char* xf, S32* result, int surface)
 {
     if (avatarIndex <= 1) {
         if (CurrentLevel(gWorld) == LEVEL_D_PULT) {
@@ -511,7 +511,7 @@ int CCatapult::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* 
             else hitTorque.Set(0.0f, -250000.0f, 0.0f);
             hitPosition = *point;
         }
-        return gWorld->GetPlayer(avatarIndex)->Protagonist_v35(by, weapon, point, normal, a, b, xf, result, surface);
+        return gWorld->GetPlayer(avatarIndex)->HitByWeapon(by, weapon, point, normal, a, b, xf, result, surface);
     }
     return 1;
 }
@@ -531,7 +531,7 @@ int CCatapult__WindUp(CCatapult* self)
                 self->tension = 0.25f;
                 self->latched = 1;
                 SfxLoop__Stop(&self->tensionSound);
-                Sound__Play3DWithSourceAndVolumePitch("cata_latch2", &self->CActor::pos, 0.9f, 0.0f, 0);
+                Sound__Play3DAtPosWithVolumePitch("cata_latch2", &self->CActor::pos, 0.9f, 0.0f, 0);
                 self->tensionPitch = 0.0f;
             } else {
                 self->tensionPitch = 8.0f - self->tension * 8.0f;
@@ -588,19 +588,19 @@ void CCatapult__SetAutomatic(CCatapult* self)
 void CCatapult__UpdateAutomatic(CCatapult* self)
 {
     if (self->rider) {
-        if (!lbl_80405BA8) {
-            lbl_803BF794.Set(0.0f, 0.0f, 1.11f);
-            lbl_80405BA8 = 1;
+        if (!gCatapultRiderOffsetSet) {
+            gCatapultRiderOffset.Set(0.0f, 0.0f, 1.11f);
+            gCatapultRiderOffsetSet = 1;
         }
-        self->rider->pos = self->Pos() + lbl_803BF794 * self->Rot();
+        self->rider->pos = self->Pos() + gCatapultRiderOffset * self->Rot();
         self->rider->rot.Assign(self->rot);
     }
     if (self->fireTime == kCatapultNoShot) return;
     if (self->wakeTime > 0.0f) {
         self->wakeTime -= gTime.dt;
         if (self->wakeTime > 0.0f) return;
-        self->Actor_v11(0);
-        if (self->shadow) Render__ShowShadow(gShadows, (GroundShadow*)self->shadow);
+        self->Hide(0);
+        if (self->shadow) GroundShadowMgr__ShowShadow(gShadows, (GroundShadow*)self->shadow);
         CCatapult__ShowWeapon(self);
         CProtagonist__EnableCollision(self);
         self->fireTime = 3.0f;
@@ -758,7 +758,7 @@ void CCatapult__SpawnPieces(CCatapult* self, float minFade, float maxFade, float
         spin.y = random.Range(-kPi, kPi);
         spin.z = random.Range(-kPi, kPi);
         ModelRef model;
-        Database__GetReferenceStorage((Instance*)piece->model, &model);
+        Instance__GetModelRef((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, pos + offset, pieceRot.Times(rot), vel + away, spin, 1.0f, 1, 1, fade);
         Cast__AddNonProtagonist(gActorMgr, piece->debris);
     }
@@ -766,11 +766,11 @@ void CCatapult__SpawnPieces(CCatapult* self, float minFade, float maxFade, float
 }
 
 // Contact with another actor. It drives through pickups.
-int CCatapult::Protagonist_v31(CActor* other, Contact* contact, int arg)
+int CCatapult::ResolveContact(CActor* other, Contact* contact, int arg)
 {
-    if (IsType(other, kClass_Pickup)) return lbl_80407084;
+    if (IsType(other, kClass_Pickup)) return kContactIgnored;
     float speedSq = LenSq(vel);
     PlayBump(this, speedSq);
     bumpTime = gTime.time;
-    return CRigidBody::Protagonist_v31(other, contact, arg);
+    return CRigidBody::ResolveContact(other, contact, arg);
 }

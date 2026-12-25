@@ -17,7 +17,7 @@ enum { kNoBone = 0xFF };
 enum { kSpiritCat = 1 };                // CGameMgr::guise
 
 extern "C" {
-extern S32 lbl_80404E08;                // the final fight runs, set by Tlaloc__FinalFightParams
+extern S32 gFinalFightRunning;                // the final fight runs, set by Tlaloc__FinalFightParams
 
 // Makes a function callable from the scripts; it gets the owner as its last argument. `unused` is always 0. Like the
 // next one it is declared int and returns nothing.
@@ -159,7 +159,7 @@ int Avatar__GetThwarkBone(CAvatar* self)
     case LEVEL_HOLOJON:
         return self->dreamshakerBone;
     case LEVEL_FINAL:
-        if (!lbl_80404E08) return self->dreamshakerBone;
+        if (!gFinalFightRunning) return self->dreamshakerBone;
     }
     return self->thwarkBone;
 }
@@ -180,8 +180,8 @@ void OffsetActor(CAvatar* self, int thread)
     v->y = ts_PopFloat(self->ts, thread);
     v->x = ts_PopFloat(self->ts, thread);
     self->pos += *v * self->rot;
-    FollowCamera__ResetTargetPoints((FollowCamera*)CameraList__Find(&self->camera->stack, kFollowCam));
-    self->Actor_v17();
+    FollowCamera__ResetTargetPoints((FollowCamera*)CameraStack__Find(&self->camera->stack, kFollowCam));
+    self->OnMoved();
 }
 
 static inline void PopVector(CAvatar* self, int thread, Vec3f& v)

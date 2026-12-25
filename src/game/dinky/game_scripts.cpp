@@ -17,7 +17,7 @@ static inline void PreScale(Mtx44& mtx, float scale) {
 }
 
 extern "C" {
-extern const U32 lbl_803A150C[3];                   // colours of the two players and of a tie, RGBA
+extern const U32 kPlayerColors[3];                   // colours of the two players and of a tie, RGBA
 
 // Pushes the new object, which is the first argument of the functions that update and destroy it. The split screen
 // border, the timers, the lap counter and the wrong way message work in the same way.
@@ -163,11 +163,11 @@ void DinkyGames__GetTime(ts_Actor* ts, int thread) {
 
 void DinkyGames__StopTimer(ts_Actor* ts, int thread) { ((DinkyTimer*)ts_PopInt(ts, thread))->Stop(); }
 
-void DinkyGames__GetScore(ts_Actor* ts, int thread) { ts_PushFloat(ts, thread, lbl_8040641C[ts_PopInt(ts, thread)]); }
+void DinkyGames__GetScore(ts_Actor* ts, int thread) { ts_PushFloat(ts, thread, gDinkyScores[ts_PopInt(ts, thread)]); }
 
 void DinkyGames__SetScore(ts_Actor* ts, int thread) {
     int player = ts_PopInt(ts, thread);
-    lbl_8040641C[player] = ts_PopFloat(ts, thread);
+    gDinkyScores[player] = ts_PopFloat(ts, thread);
 }
 
 // Arguments: player, score to reach. The text is in the corner of the player's view.
@@ -175,14 +175,14 @@ void DinkyGames__ShowScore(ts_Actor* ts, int thread) {
     int player = ts_PopInt(ts, thread);
     int goal = ts_PopInt(ts, thread);
     if (gLevels[gWorld->setup->level].flags & LEVEL_SPLIT_SIDE_BY_SIDE)
-        new DinkyScore(player, player * 300 + 32, 32, 1.0f, lbl_803A150C[player], goal);
+        new DinkyScore(player, player * 300 + 32, 32, 1.0f, kPlayerColors[player], goal);
     else
-        new DinkyScore(player, 32, player * 240 + 32, 1.0f, lbl_803A150C[player], goal);
+        new DinkyScore(player, 32, player * 240 + 32, 1.0f, kPlayerColors[player], goal);
 }
 
 void DinkyGames__ShowScoreWithIcon(ts_Actor* ts, int thread) {
     int player = ts_PopInt(ts, thread);
-    DinkyScoreWithIcon* score = new DinkyScoreWithIcon(player, player * 500 + 55, 40, 1.0f, lbl_803A150C[player]);
+    DinkyScoreWithIcon* score = new DinkyScoreWithIcon(player, player * 500 + 55, 40, 1.0f, kPlayerColors[player]);
     score->textures = (void*)dblLoad("worlds\\d_phnx\\meters.dbl", 0, 0);
     score->MakeIcon(player);
 }
@@ -197,7 +197,7 @@ void DinkyGames__SetLap(ts_Actor* ts, int thread) {
 void DinkyGames__ShowLap(ts_Actor* ts, int thread) {
     int player = ts_PopInt(ts, thread);
     int numLaps = ts_PopInt(ts, thread);
-    ts_PushInt(ts, thread, (int)new DinkyLap(32, player * 240 + 190, lbl_803A150C[player], numLaps, 1.0f));
+    ts_PushInt(ts, thread, (int)new DinkyLap(32, player * 240 + 190, kPlayerColors[player], numLaps, 1.0f));
 }
 
 void DinkyGames__ShowGoingWrongWay(ts_Actor* ts, int thread) {
@@ -251,7 +251,7 @@ void DinkyGames__ShowWinLossMessage(ts_Actor* ts, int thread) {
     }
     if (gGame->dinkyTemple->lastWinner == 0) gGame->dinkyTemple->numWins[0]++;
     if (gGame->dinkyTemple->lastWinner == 1) gGame->dinkyTemple->numWins[1]++;
-    new DinkyMessage(text, 320, 220, lbl_803A150C[winner], 1.0f, -1.0f);
+    new DinkyMessage(text, 320, 220, kPlayerColors[winner], 1.0f, -1.0f);
 }
 
 // The argument is the round, from 0. The message stays for two seconds.

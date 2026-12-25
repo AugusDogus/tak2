@@ -51,8 +51,8 @@ int FileHandle__GetLastError() { return gFileError; }
 
 // First free handle of the pool, or 0 with kFileNoFreeHandle.
 FileHandle* FileHandle__AllocSlot() {
-    for (int i = 0; i < lbl_8040560C; i++) {
-        FileHandle* handle = lbl_80405610 + i;
+    for (int i = 0; i < gFileHandleCount; i++) {
+        FileHandle* handle = gFileHandles + i;
         if (!InUse(handle)) return handle;
     }
     gFileError = kFileNoFreeHandle;
@@ -62,7 +62,7 @@ FileHandle* FileHandle__AllocSlot() {
 // Adds the name of an opened file to the log, if there is one: without a leading "\" or ".\", in lower case, with backslashes.
 void FileHandle__LogOpenedFile(const char* path) {
     char line[0x100];
-    if (lbl_8040561C) {
+    if (gOpenedFilesLog) {
         if (path[0] == '\\') path += 1;
         else if (path[0] == '.' && path[1] == '\\') path += 2;
         int length = strlen(path);
@@ -73,8 +73,8 @@ void FileHandle__LogOpenedFile(const char* path) {
             else line[i] = ToLower(c);
         }
         line[i] = 0;
-        FileHandle__Write(lbl_8040561C, line, length, 0);
-        FileHandle__Write(lbl_8040561C, "\r\n", 2, 0);
+        FileHandle__Write(gOpenedFilesLog, line, length, 0);
+        FileHandle__Write(gOpenedFilesLog, "\r\n", 2, 0);
     }
 }
 

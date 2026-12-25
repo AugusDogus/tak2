@@ -41,8 +41,8 @@ struct TrampolineCopy {
 SIZE_CHECK(TrampolineCopy, sizeof(AvatarRoamTrampoline));
 
 extern "C" {
-extern S32 lbl_80404E08;                // the final fight runs, set by Tlaloc__FinalFightParams
-extern S32 lbl_80405F88;                // seed of the random numbers
+extern S32 gFinalFightRunning;                // the final fight runs, set by Tlaloc__FinalFightParams
+extern S32 gRandomSeed;                // seed of the random numbers
 
 CMissile* FireMissile(WeaponDef* def, const Mtx33* rot, const Vec3f* pos, const Vec3f* velocity, const Vec3f* spin, CActor* owner,
                       Weapon* weapon, int, CActor* target) asm("ProjectileWeaponDef__FireMissile");
@@ -55,7 +55,7 @@ static inline void SetMass(CRigidBody* body, float mass) {
 }
 static inline float Sq(float r) { return r * r; }
 static inline float Half(float a) { return a * 0.5f; }
-static inline float Radians(float deg) { return lbl_80406F88 * deg; }
+static inline float Radians(float deg) { return kDegToRad * deg; }
 // PathFollower::HasPath with the test the other way round.
 static inline int HasPath(const PathFollower& follower) {
     int has = 0;
@@ -69,8 +69,8 @@ static inline void FollowPoints(CFloater* floater, Vec3f* points, int count) {
 }
 static inline void SetPathSpeed(CFloater* floater, float speed) {
     floater->moveSpeed = speed;
-    floater->PathFollower_v16(speed);
-    floater->PathFollower_v15(speed);
+    floater->SetSpeed(speed);
+    floater->SetTargetSpeed(speed);
 }
 
 extern "C" {
@@ -137,7 +137,7 @@ void Missile__GetWeaponID(ts_Actor* ts, int thread) {
 
 // The next missile does not hit this actor: it counts as its owner.
 void Missile__OverrideNextIgnoreActor(ts_Actor* ts, int thread) {
-    lbl_80404F7C = ts_PopActor(ts, thread, 0);
+    gNextMissileOwner = ts_PopActor(ts, thread, 0);
 }
 
 // Arguments: actor, name of the string variable that receives the name of its model. Never frees the variable name.
@@ -156,7 +156,7 @@ void Simple__GetModelName(ts_Actor* ts, int thread) {
 void Avatar__SetTrampBounceCamera() {
     CAvatar* avatar = gWorld->GetPlayer(0);
     avatar->tripFlags |= 2;
-    FollowCamera* camera = (FollowCamera*)CameraList__Find(&avatar->camera->stack, kFollowCam);
+    FollowCamera* camera = (FollowCamera*)CameraStack__Find(&avatar->camera->stack, kFollowCam);
     TrampolineCopy trampoline;
     AvatarRoamTrampoline__CopyConstruct((AvatarRoamTrampoline*)&trampoline, &((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
     trampoline.savedCameraDistance = camera->defaultHeight;
@@ -199,7 +199,7 @@ void Eagle__DirectionalAttachActor(ts_Actor* ts, int thread) {
     int owned;
     char* boneName = ts_PopString(ts, thread, &owned);
     U8 bone;
-    CActor__GetBoneMatrix(self, boneName, &bone);
+    CActor__FindBoneId(self, boneName, &bone);
     Vec3f aim;
     CEnemy__GetAimPoint((CEnemy*)actor, &aim);
     SetCarrierDelta(actor, actor->pos - aim);
@@ -246,7 +246,7 @@ void Eagle__Create() {
     Vec3f side;
     ZeroVec(side);
     SetZ(side, 1.0f);
-    float angle = RandRange(&lbl_80405F88, 0.0f, kTwoPi);
+    float angle = RandRange(&gRandomSeed, 0.0f, kTwoPi);
     Mtx33 turn;
     turn.SetRotY(angle);
     side = side * turn;
@@ -379,7 +379,7 @@ void Avatar__IsDreamShaker(ts_Actor* ts, int thread) {
         has = 1;
         break;
     case LEVEL_FINAL:
-        has = lbl_80404E08 == 0;
+        has = gFinalFightRunning == 0;
         break;
     default:
         has = 0;
@@ -389,7 +389,7 @@ void Avatar__IsDreamShaker(ts_Actor* ts, int thread) {
 }
 
 void Tlaloc__FinalFightParams(ts_Actor* ts, int thread) {
-    lbl_80404E08 = ts_PopInt(ts, thread) != 0;
+    gFinalFightRunning = ts_PopInt(ts, thread) != 0;
 }
 
 // Lets an avatar that lies on the ground stand up.

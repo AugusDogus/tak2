@@ -15,16 +15,16 @@
 
 
 extern "C" {
-extern DatabaseTable* lbl_80404C38[10]; // tables of key curves
-extern S32 lbl_80404E70;                // number of tables
-extern Color lbl_80404E78;              // of the bars, black
-extern S32 lbl_80404E7C;                // white
-extern S32 lbl_80405684;                // set while a level or a cutscene is loaded, never read
-extern const char* lbl_80390EB0[];      // cutscenes that the save game remembers, "" at the end
-extern Vec3f lbl_803D613C;              // zero
+extern DatabaseTable* gKeyCurveTables[10]; // tables of key curves
+extern S32 gNumKeyCurveTables;                // number of tables
+extern Color kCinemaBarColor;              // of the bars, black
+extern S32 kCutsceneFadeColor;                // white
+extern S32 gLevelLoading;                // set while a level or a cutscene is loaded, never read
+extern const char* kRememberedCutscenes[];      // cutscenes that the save game remembers, "" at the end
+extern Vec3f kZeroVector;              // zero
 // Static locals of CutscenePlayer__AddBars and their guards
-extern Vec3f lbl_803BF144[4], lbl_803BF174[4];
-extern S32 lbl_80405B70, lbl_80405B74;
+extern Vec3f gBottomBarCorners[4], gTopBarCorners[4];
+extern S32 gBottomBarCornersReady, gTopBarCornersReady;
 
 int ActivateEmitter(int id) asm("Emitter__Activate");
 int DeactivateEmitter(int id) asm("Emitter__Deactivate");
@@ -38,8 +38,8 @@ extern "C" int CutsceneCommand__ReadCurve(CutsceneCommand* self)
     if (!ReadToken(self, kToken_Curve)) return 0;
     const char* curve = 0;
     int j;
-    for (j = 0; j < lbl_80404E70; j++) {
-        DatabaseTable* table = lbl_80404C38[j];
+    for (j = 0; j < gNumKeyCurveTables; j++) {
+        DatabaseTable* table = gKeyCurveTables[j];
         int i;
         for (i = 0; i < table->count; i++) {
             curve = (const char*)dblGetItem(table, i);
@@ -130,7 +130,7 @@ extern "C" int CutsceneCommand__SetHidden(CutsceneCommand* self, int hide)
 {
     switch (self->type) {
     case kCommand_Actor:
-        self->actor->Actor_v11(hide);
+        self->actor->Hide(hide);
         if (IsType(self->actor, kClass_Simple)) CSimple__HideShadow((CSimple*)self->actor, hide);
         break;
     case kCommand_Instance:
@@ -143,7 +143,7 @@ extern "C" int CutsceneCommand__SetHidden(CutsceneCommand* self, int hide)
         break;
     case kCommand_ActorLink:
         if (self->linkParent) {
-            if (hide) CutsceneCommand__LinkToBone(self->linkChild, 0, 0xFF, &lbl_803D613C);
+            if (hide) CutsceneCommand__LinkToBone(self->linkChild, 0, 0xFF, &kZeroVector);
             else CutsceneCommand__LinkToBone(self->linkChild, self->linkParent, self->linkBone, &self->linkOffset);
         }
         break;
@@ -187,11 +187,11 @@ extern "C" int CutsceneCommand__NextToken(CutsceneCommand* self, int)
 {
     ReadInt(self, self->token);
     int i;
-    for (i = 0; i < lbl_80404E68; i++)
-        if (lbl_80373BB4[i].token == self->token) break;
-    if (i == lbl_80404E68) return 0;
-    strcpy(self->tokenName, lbl_80373BB4[i].name);
-    int type = lbl_80373BB4[i].type;
+    for (i = 0; i < kNumCutsceneTokens; i++)
+        if (kCutsceneTokens[i].token == self->token) break;
+    if (i == kNumCutsceneTokens) return 0;
+    strcpy(self->tokenName, kCutsceneTokens[i].name);
+    int type = kCutsceneTokens[i].type;
     switch (type) {
     case kTokenValue_Int:
         self->valueType = type;
@@ -227,10 +227,10 @@ extern "C" int CutsceneCommand__SeekLabel(CutsceneCommand* self, const char* nam
 extern "C" const char* CutsceneCommand__GetTokenName(CutsceneCommand*, int token)
 {
     int i;
-    for (i = 0; i < lbl_80404E68; i++)
-        if (token == lbl_80373BB4[i].token) break;
-    if (i == lbl_80404E68) return 0;
-    return lbl_80373BB4[i].name;
+    for (i = 0; i < kNumCutsceneTokens; i++)
+        if (token == kCutsceneTokens[i].token) break;
+    if (i == kNumCutsceneTokens) return 0;
+    return kCutsceneTokens[i].name;
 }
 
 // Reads the type of the next event.
@@ -274,10 +274,10 @@ extern "C" void Scene__SetFadeColor(Scene* scene, Vec4f color, U32 flags)
 // Collects the key curves of all loaded databases.
 extern "C" void Cutscene__CollectKeyCurves()
 {
-    lbl_80404E70 = 0;
+    gNumKeyCurveTables = 0;
     for (void* file = Database__FirstObject(kObjectDatabaseFile); file; file = Database__NextObject())
-        for (void* table = Database__FindObjectByType(file, kChunkKeyCurves, 0, 0, 0, 0, 0, 0); table; table = Database__NextRecord())
-            lbl_80404C38[lbl_80404E70++] = (DatabaseTable*)table;
+        for (void* table = Database__FindRecord(file, kChunkKeyCurves, 0, 0, 0, 0, 0, 0); table; table = Database__NextRecord())
+            gKeyCurveTables[gNumKeyCurveTables++] = (DatabaseTable*)table;
 }
 
 CutscenePlayer::CutscenePlayer()
@@ -316,7 +316,7 @@ extern "C" int CutscenePlayer__Unload(CutscenePlayer* self, int full)
     self->databases[1] = 0;
     self->databases[2] = 0;
     self->fileData = 0;
-    lbl_80404E74 = 0;
+    gCutsceneFile = 0;
     CutscenePlayer__FreeCommands(self);
     if (full) {
         CutsceneCommand** records = self->free;
@@ -328,7 +328,7 @@ extern "C" int CutscenePlayer__Unload(CutscenePlayer* self, int full)
     gTime.maxDelta = 100;
     if (self->flags & CUTSCENE_AMBIENT_CHANGED) SceneLights__RestoreAmbientColor();
     if (self->flags & CUTSCENE_LIGHTS_REPLACED) SceneLights__ResumeDirectionalLights();
-    if (self->flags & CUTSCENE_LIGHTS_WERE_ON) lbl_803D617C.enabled = 1;
+    if (self->flags & CUTSCENE_LIGHTS_WERE_ON) gLightMgr.enabled = 1;
     U32 flags = self->flags;
     self->flags = flags & ~(CUTSCENE_AMBIENT_CHANGED | CUTSCENE_LIGHTS_REPLACED | CUTSCENE_LIGHTS_WERE_ON);
     if (!(flags & CUTSCENE_NO_BARS)) CutscenePlayer__RemoveBars(self);
@@ -419,9 +419,9 @@ extern "C" int CutscenePlayer__Play(CutscenePlayer* self, const char* name, int 
     world->inputDisabled = 1;
     world->GetPlayer(0)->invulnerableTime = 10000.0f;
     int i;
-    for (i = 0; strcasecmp(name, lbl_80390EB0[i]) && lbl_80390EB0[i][0]; i++)
+    for (i = 0; strcasecmp(name, kRememberedCutscenes[i]) && kRememberedCutscenes[i][0]; i++)
         ;
-    if (lbl_80390EB0[i][0]) CPersistentData__SetInt(&gGame->persistentData, lbl_80390EB0[i], 1);
+    if (kRememberedCutscenes[i][0]) CPersistentData__SetInt(&gGame->persistentData, kRememberedCutscenes[i], 1);
     world = gWorld;
     self->animationDelay = 0.0f;
     world->fadeInFrame = 0x7FFFFFFF;
@@ -444,10 +444,10 @@ extern "C" int CutscenePlayer__FinishLoading(CutscenePlayer* self)
     if (!self->databases[0]) goto fail;
     self->fileData = 0;
     strcpy(self->sound, "");
-    if (lbl_803D617C.IsActive()) self->flags |= CUTSCENE_LIGHTS_WERE_ON;
+    if (gLightMgr.IsActive()) self->flags |= CUTSCENE_LIGHTS_WERE_ON;
     if (!(self->flags & (CUTSCENE_KEEP_SAVED_CAMERA | CUTSCENE_REPLACED_OTHER))) {
         self->oldCameraMode = gCameraMgr[self->view].stack.CurrentId();
-        self->oldCameraPos = GeneralCamera__GetUp((GeneralCamera*)CameraList__Find(&gCameraMgr[self->view].GetStack(), kGeneralCam));
+        self->oldCameraPos = GeneralCamera__GetUp((GeneralCamera*)CameraStack__Find(&gCameraMgr[self->view].GetStack(), kGeneralCam));
         self->oldFov = ((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->view.fov;
         self->oldAspect = ((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->view.aspect;
     }
@@ -467,11 +467,11 @@ extern "C" int CutscenePlayer__FinishLoading(CutscenePlayer* self)
         int scriptSize;     // not used
         self->script = dblFindSection(kChunkCutsceneScript, "1000", (DatabaseFile*)self->databases[0], &scriptSize);
     }
-    if (dblFindSection(kChunkAnimations, "1000", (DatabaseFile*)self->databases[0], 0)) lbl_80404E74 = (DatabaseFile*)self->databases[0];
+    if (dblFindSection(kChunkAnimations, "1000", (DatabaseFile*)self->databases[0], 0)) gCutsceneFile = (DatabaseFile*)self->databases[0];
     Cutscene__CollectKeyCurves();
     if (self->flags & CUTSCENE_LIKE_LEVEL_LOAD) {
         fn_802752B8(1);
-        lbl_80405684 = 1;
+        gLevelLoading = 1;
     }
     if (!CutscenePlayer__ParseScript(self)) {
     fail:
@@ -479,7 +479,7 @@ extern "C" int CutscenePlayer__FinishLoading(CutscenePlayer* self)
         return 0;
     }
     fn_802752B8(0);
-    lbl_80405684 = 0;
+    gLevelLoading = 0;
     gTime.maxDelta = 100000;
     if (Fade__IsFadingOut(0) || Fade__IsFadedOut(0)) self->flags |= CUTSCENE_FADE_IN;
     if ((self->flags & CUTSCENE_FADE_IN) && !Fade__IsFadingOut(0) && !Fade__IsFadedOut(0)) {
@@ -570,8 +570,8 @@ extern "C" int CutscenePlayer__ParseScript(CutscenePlayer* self)
 extern "C" void CutscenePlayer__AddBars(CutscenePlayer* self)
 {
     if (self->bottomBar) return;
-    if (!lbl_80405B70) {
-        Vec3f* corner = lbl_803BF144;
+    if (!gBottomBarCornersReady) {
+        Vec3f* corner = gBottomBarCorners;
         corner->Set(0.0f, 0.0f, 0.0f);
         corner++;
         corner->Set(1.0f, 0.0f, 0.0f);
@@ -579,10 +579,10 @@ extern "C" void CutscenePlayer__AddBars(CutscenePlayer* self)
         corner->Set(1.0f, 0.05f, 0.0f);
         corner++;
         corner->Set(0.0f, 0.05f, 0.0f);
-        lbl_80405B70 = 1;
+        gBottomBarCornersReady = 1;
     }
-    if (!lbl_80405B74) {
-        Vec3f* corner = lbl_803BF174;
+    if (!gTopBarCornersReady) {
+        Vec3f* corner = gTopBarCorners;
         corner->Set(0.0f, 0.95f, 0.0f);
         corner++;
         corner->Set(1.0f, 0.95f, 0.0f);
@@ -590,10 +590,10 @@ extern "C" void CutscenePlayer__AddBars(CutscenePlayer* self)
         corner->Set(1.0f, 1.0f, 0.0f);
         corner++;
         corner->Set(0.0f, 1.0f, 0.0f);
-        lbl_80405B74 = 1;
+        gTopBarCornersReady = 1;
     }
-    self->bottomBar = (void*)EffectHandle__Create(kNoImage, 0, 0xFFFF, 0x20, lbl_803BF144, 0, &lbl_80404E78, -1);
-    self->topBar = (void*)EffectHandle__Create(kNoImage, 0, 0xFFFF, 0x20, lbl_803BF174, 0, &lbl_80404E78, -1);
+    self->bottomBar = (void*)EffectHandle__Create(kNoImage, 0, 0xFFFF, 0x20, gBottomBarCorners, 0, &kCinemaBarColor, -1);
+    self->topBar = (void*)EffectHandle__Create(kNoImage, 0, 0xFFFF, 0x20, gTopBarCorners, 0, &kCinemaBarColor, -1);
 }
 
 // Removes the black bars.
@@ -624,11 +624,11 @@ extern "C" void CutscenePlayer__RestoreCamera(CutscenePlayer* self)
 {
     if (self->flags & CUTSCENE_FOLLOW_CAMERA) {
         SetCameraMode(self, kFollowCam);
-        FollowCamera__Reset((FollowCamera*)CameraList__Find(&gCameraMgr[self->view].GetStack(), kFollowCam));
+        FollowCamera__Reset((FollowCamera*)CameraStack__Find(&gCameraMgr[self->view].GetStack(), kFollowCam));
     } else {
         SetCameraMode(self, self->oldCameraMode);
     }
-    GeneralCamera__SetUp((GeneralCamera*)CameraList__Find(&gCameraMgr[self->view].GetStack(), kGeneralCam), self->oldCameraPos);
+    GeneralCamera__SetUp((GeneralCamera*)CameraStack__Find(&gCameraMgr[self->view].GetStack(), kGeneralCam), self->oldCameraPos);
     ((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->view.SetFov(self->oldFov);
     ((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->view.SetAspect(self->oldAspect);
 }
@@ -726,7 +726,7 @@ extern "C" void CutscenePlayer__FadeOut(CutscenePlayer* self)
         Fade__StartOutPreset(0, 1, 0);
         break;
     case 1: {
-        int color = lbl_80404E7C;
+        int color = kCutsceneFadeColor;
         Fade__StartOut(0, 0.5f, *(Color*)&color, 1, 0.0f, 0.0f, 1, 0);
         break;
     }

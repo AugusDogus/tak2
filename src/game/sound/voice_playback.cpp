@@ -98,9 +98,9 @@ int Voice::PlayChannel(int now)
     if (state == kVoicePlaying) Voice__StopForRestart(this);
     state = kVoicePlaying;
     ApplyAll();
-    startTime = now + fn_80262948(channel);
+    startTime = now + SoundChannel__GetStartDelay(channel);
     if (oneShot) nextUpdate = startTime;
-    SoundChannel__Start(channel, Voice__IsLooped_8026849C(this));
+    SoundChannel__Start(channel, Voice__IsSampleLooped(this));
     return 1;
 }
 
@@ -129,7 +129,7 @@ extern "C" int Voice__IsPaused(Voice* self) { return self->paused; }
 
 extern "C" int Voice__IsOneShot(Voice* self) { return self->oneShot; }
 
-extern "C" int Voice__IsLooped_802689FC(Voice* self) { return self->looped; }
+extern "C" int Voice__IsLooped(Voice* self) { return self->looped; }
 
 // A locked voice never loses its channel to another one.
 extern "C" int Voice__IsLocked(Voice* self) { return self->locked > 0; }

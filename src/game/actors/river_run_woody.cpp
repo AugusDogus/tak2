@@ -24,7 +24,7 @@ enum {
 };
 
 extern "C" {
-extern S32 lbl_80405F88;                // state of the random numbers
+extern S32 gRandomSeed;                // state of the random numbers
 
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath(PathManager* paths, const char* name, int group) asm("PathManager__FindPath");
@@ -54,7 +54,7 @@ static inline float SubmersionOf(const FloatingBody& body) { return body.submers
 static inline void AddForce(FloatingBody& body, const Vec3f& force, float dt) { body.force += force * 0.03333f * (1.0f / dt); }
 
 // Attacks the nearest avatar and keeps the distance to it and to the nearest other Woody, then moves the body.
-void CRiverRunWoody::Protagonist_v26(F32 dt)
+void CRiverRunWoody::Move(F32 dt)
 {
     if (!onRiver) return;
     if (!(Abs(dt) < 1e-7f)) {
@@ -87,7 +87,7 @@ static inline void SetSegment(RayShape& ray, const Vec3f& from, const Vec3f& to)
 
 // Keeps the Woody out of the level geometry: casts a line from one unit behind the body to the new position and lets the
 // body react to a hit. Dies when the body is more than 20 units away from the water surface.
-void CRiverRunWoody::Protagonist_v27(F32)
+void CRiverRunWoody::EndStep(F32)
 {
     if (!onRiver) return;
     if (!(Abs(SubmersionOf(body)) <= 20.0f)) {
@@ -101,7 +101,7 @@ void CRiverRunWoody::Protagonist_v27(F32)
     Vec3f from = body.position - dir;
     Vec3f to = CActor::pos;
     SetSegment(query.ray, from, to);
-    query.includeMask = kLayer80000000;
+    query.includeMask = kLayerTerrain;
     query.GetRay().SetMode(RayShape::kNearest);
     SetY(hit.pos, -10000.0f);
     hit.surface = 0xff;
@@ -176,14 +176,14 @@ CRiverRunWoody* CRiverRunWoody__FindNearestBuddy(CRiverRunWoody* self, F32* dist
 {
     *distanceSq = kFloatMax;
     CRiverRunWoody* nearest = 0;
-    for (int i = 0; i < lbl_803C6098.count; i++) {
-        CRiverRunWoody* woody = lbl_803C6098[i];
+    for (int i = 0; i < gRiverRunWoodies.count; i++) {
+        CRiverRunWoody* woody = gRiverRunWoodies[i];
         if (woody == self || !woody->onRiver) continue;
         Vec3f d = self->Pos() - woody->Pos();
         float l = LenSq(d);
         if (!(l >= *distanceSq)) {
             *distanceSq = l;
-            nearest = lbl_803C6098[i];
+            nearest = gRiverRunWoodies[i];
             *offset = d;
         }
     }
@@ -236,7 +236,7 @@ void CRiverRunWoody::HandleEvent(int id, void* data, CActor* sender)
         Vec3f at = CActor::pos;
         F32 distance;
         if (sender != NearestAvatar(&at, &distance)) return;
-        int roll = Rand__RangeInt(&lbl_80405F88, 0, 99);
+        int roll = Rand__RangeInt(&gRandomSeed, 0, 99);
         if (tuning->chance_to_die_when_hit_by_tak > roll) {
             if (!IsRemoved(this)) {
                 CRiverRunWoody__PlayEffect(this, "RRWoody_DieHit");
@@ -271,7 +271,7 @@ void CRiverRunWoody__PlayEffect(CRiverRunWoody* self, char* name)
     if (!name) return;
     float full = 1.0f;
     Vec3f* at = &self->CActor::pos;
-    Sound__Play3DWithSourceAndVolumePitch(name, at, full, 0.0f, 0);
+    Sound__Play3DAtPosWithVolumePitch(name, at, full, 0.0f, 0);
     char line[100];
     strcpy(line, name);
     strcat(line, "2");
@@ -279,10 +279,10 @@ void CRiverRunWoody__PlayEffect(CRiverRunWoody* self, char* name)
     ParticleEffect__Spawn(name, at, 0, 0, 0, 0.0f, full, 0, full, full, 0, -1, 0, 0);
 }
 
-int CRiverRunWoody::Protagonist_v31(CActor* other, Contact* contact, int arg) { return body.Touch(other, contact, arg); }
+int CRiverRunWoody::ResolveContact(CActor* other, Contact* contact, int arg) { return body.Touch(other, contact, arg); }
 
 // Crashed into something: it may die, at most one try in 0.25 s.
-void CRiverRunWoody::Protagonist_v33(CActor*, Contact*)
+void CRiverRunWoody::OnTouched(CActor*, Contact*)
 {
     if (dieWanted && !IsRemoved(this)) {
         CRiverRunWoody__PlayEffect(this, "RRWoody_DieCrash");
@@ -291,7 +291,7 @@ void CRiverRunWoody::Protagonist_v33(CActor*, Contact*)
     float now = gTime.prevTime;
     if (now - lastHitTime < 0.25f) return;
     lastHitTime = now;
-    int roll = Rand__RangeInt(&lbl_80405F88, 0, 99);
+    int roll = Rand__RangeInt(&gRandomSeed, 0, 99);
     if (tuning->chance_to_die_when_colliding > roll && (ts->flags2 & 2)) {
         if (!IsRemoved(this)) {
             CRiverRunWoody__PlayEffect(this, "RRWoody_DieCrash");
@@ -316,9 +316,9 @@ void CRiverRunWoody__Die(CRiverRunWoody* self)
 // An attack of the avatar: hits the Woodies around it. attack: only printed.
 void CRiverRunWoody__AttackAll(int attack)
 {
-    for (int i = 0; i < lbl_803C6098.count; i++) {
-        if (!lbl_803C6098[i]->onRiver) continue;
-        Vec3f pos = lbl_803C6098[i]->CActor::pos;
+    for (int i = 0; i < gRiverRunWoodies.count; i++) {
+        if (!gRiverRunWoodies[i]->onRiver) continue;
+        Vec3f pos = gRiverRunWoodies[i]->CActor::pos;
         Vec3f at = pos;
         F32 distance;
         CAvatar* avatar = NearestAvatar(&at, &distance);
@@ -326,18 +326,18 @@ void CRiverRunWoody__AttackAll(int attack)
         Vec3f offset = at - pos;
         float distanceSq = LenSq(offset);
         DebugPrintf("attack %d on woody at %f hits in %f\n", attack, sqrtf(distanceSq),
-            lbl_803C6098[i]->tuning->tak_death_blossom_radius);
-        if (distanceSq >= lbl_803C6098[i]->tuning->tak_death_blossom_radius * lbl_803C6098[i]->tuning->tak_death_blossom_radius) continue;
+            gRiverRunWoodies[i]->tuning->tak_death_blossom_radius);
+        if (distanceSq >= gRiverRunWoodies[i]->tuning->tak_death_blossom_radius * gRiverRunWoodies[i]->tuning->tak_death_blossom_radius) continue;
         Vec3f unused = at - pos;    // the original computes it again
-        lbl_803C6098[i]->HandleEvent(EVENT_WOODY_HIT, 0, avatar);
+        gRiverRunWoodies[i]->HandleEvent(EVENT_WOODY_HIT, 0, avatar);
     }
 }
 
 // Kills all Woodies on the river.
 void CRiverRunWoody__KillAll()
 {
-    for (int i = 0; i < lbl_803C6098.count; i++) {
-        CRiverRunWoody* woody = lbl_803C6098[i];
+    for (int i = 0; i < gRiverRunWoodies.count; i++) {
+        CRiverRunWoody* woody = gRiverRunWoodies[i];
         if (woody->onRiver) CRiverRunWoody__Die(woody);
     }
 }
@@ -345,8 +345,8 @@ void CRiverRunWoody__KillAll()
 // Lets all Woodies on the river die at their next crash.
 void CRiverRunWoody__MarkAllAsWeak()
 {
-    for (int i = 0; i < lbl_803C6098.count; i++) {
-        CRiverRunWoody* woody = lbl_803C6098[i];
+    for (int i = 0; i < gRiverRunWoodies.count; i++) {
+        CRiverRunWoody* woody = gRiverRunWoodies[i];
         if (woody->onRiver) woody->dieWanted = 1;
     }
 }
@@ -355,7 +355,7 @@ void CRiverRunWoody__MarkAllAsWeak()
 int CRiverRunWoody__GetCount(ts_Actor*)
 {
     int n = 0;
-    for (int i = 0; i < lbl_803C6098.count; i++)
-        if (lbl_803C6098[i]->onRiver) n++;
+    for (int i = 0; i < gRiverRunWoodies.count; i++)
+        if (gRiverRunWoodies[i]->onRiver) n++;
     return n;
 }

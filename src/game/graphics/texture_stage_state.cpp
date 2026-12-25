@@ -5,31 +5,31 @@
 enum { kTextureStage_Unknown6 = 6 };     // slot whose value is only stored
 
 extern "C" {
-extern S32 lbl_80405854;                 // number of texture stages
+extern S32 gTextureStageCount;                 // number of texture stages
 }
 
 // Sets the number of stages and their defaults.
 extern "C" void TextureStageState__Init()
 {
-    lbl_80405854 = 8;
+    gTextureStageCount = 8;
     TextureStageState__MarkAllDirty();
     TextureStageState__ResetAll();
 }
 
 // Number of texture stages.
-extern "C" int TextureStageState__GetStageCount() { return lbl_80405854; }
+extern "C" int TextureStageState__GetStageCount() { return gTextureStageCount; }
 
 // Current texture stage.
-extern "C" int TextureStageState__GetCurrentStage() { return lbl_80405858; }
+extern "C" int TextureStageState__GetCurrentStage() { return gCurrentTextureStage; }
 
 // Sets a slot (TextureStageSlot) unless it is locked or already has the value. The stage becomes the current one.
 extern "C" void TextureStageState__Change(int stage, int slot, int value)
 {
-    TextureStageState* state = &lbl_803DABB8[stage][slot];
+    TextureStageState* state = &gTextureStageCache[stage][slot];
     if (state->locked) return;
     if (state->value == value && !state->dirty) return;
-    if (lbl_80405848) RenderState__Flush();
-    if (stage != lbl_80405858) TextureStageState__SetCurrent(stage);
+    if (gRenderStatesDeferred) RenderState__Flush();
+    if (stage != gCurrentTextureStage) TextureStageState__SetCurrent(stage);
     switch (slot) {
     case kTextureStage_Enabled: TextureStageState__SetEnabled(stage, value); break;
     case kTextureStage_Texture: TextureStageState__SetTexture(stage, value); break;
@@ -61,13 +61,13 @@ extern "C" void TextureStageState__SetupStage(int stage, int enabled, int textur
 // Makes a stage the current one.
 extern "C" void TextureStageState__SelectStage(int stage)
 {
-    if (stage != lbl_80405858) TextureStageState__SetCurrent(stage);
+    if (stage != gCurrentTextureStage) TextureStageState__SetCurrent(stage);
 }
 
 // Makes the next change of a slot count even if the value is the same. Locked slots are left alone.
 extern "C" void TextureStageState__MarkDirty(int stage, int slot)
 {
-    TextureStageState* state = &lbl_803DABB8[stage][slot];
+    TextureStageState* state = &gTextureStageCache[stage][slot];
     if (!state->locked) state->dirty = 1;
 }
 
@@ -90,24 +90,24 @@ extern "C" void TextureStageState__ResetAll()
 // Value of a slot.
 extern "C" int TextureStageState__Get(int stage, int slot)
 {
-    TextureStageState* state = &lbl_803DABB8[stage][slot];
+    TextureStageState* state = &gTextureStageCache[stage][slot];
     return state->value;
 }
 
 // Stores the value of a slot in the cache.
 extern "C" void TextureStageState__Store(int stage, int slot, int value)
 {
-    TextureStageState* state = &lbl_803DABB8[stage][slot];
+    TextureStageState* state = &gTextureStageCache[stage][slot];
     state->value = value;
     state->dirty = 0;
-    fn_802B20BC();
+    RenderState__OnChanged();
 }
 
 // Locks a slot: changes are ignored until it is unlocked.
-extern "C" void TextureStageState__Lock(int stage, int slot) { lbl_803DABB8[stage][slot].locked = 1; }
+extern "C" void TextureStageState__Lock(int stage, int slot) { gTextureStageCache[stage][slot].locked = 1; }
 
 // Unlocks a slot.
-extern "C" void TextureStageState__Unlock(int stage, int slot) { lbl_803DABB8[stage][slot].locked = 0; }
+extern "C" void TextureStageState__Unlock(int stage, int slot) { gTextureStageCache[stage][slot].locked = 0; }
 
 // Unlocks all slots of all stages.
 extern "C" void TextureStageState__UnlockAll()

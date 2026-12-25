@@ -370,20 +370,20 @@ int RayMeshPair__Test(RayMeshPair* pair)
     case RayShape::kAll: {
         bool started = Start(pair, pair->ray->At(pair->ray->t0), pair->ray->At(pair->ray->t1));
         if (!started || !(pair->hits = NewHits(pair->pool))) {
-            CollideStack__ReleaseMarker(&pair->walk.parts.walk.found);
+            TriangleCells__Release(&pair->walk.parts.walk.found);
             return 0;
         }
         pair->hits->count = 0;
         TriangleHit* hit = pair->hits->Alloc(1);
         if (!hit) {
-            CollideStack__ReleaseMarker(&pair->walk.parts.walk.found);
+            TriangleCells__Release(&pair->walk.parts.walk.found);
             return 0;
         }
         while ((hit->triangle = pair->walk.Next()) != 0) {
             if (HitTriangle(pair, hit)) {
                 hit = pair->hits->Alloc(1);
                 if (!hit) {
-                    CollideStack__ReleaseMarker(&pair->walk.parts.walk.found);
+                    TriangleCells__Release(&pair->walk.parts.walk.found);
                     return pair->hits->Count() > 0;
                 }
             }
@@ -408,7 +408,7 @@ int RayMeshPair__Test(RayMeshPair* pair)
         while (FindHit(pair)) {
             pair->ray->t = pair->current.t;
             pair->best = pair->current;
-            CollideStack__ReleaseMarker(&pair->walk.parts.walk.found);
+            TriangleCells__Release(&pair->walk.parts.walk.found);
             break;
         }
         break;

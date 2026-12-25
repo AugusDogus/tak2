@@ -11,7 +11,7 @@ enum {
 };
 
 extern "C" {
-extern char lbl_803A6A60[];         // name of the game, "App Title" until it is set
+extern char gGameTitle[];         // name of the game, "App Title" until it is set
 
 typedef void (*DvdCallback)(int result, DvdFileInfo* info);
 int DVDConvertPathToEntrynum(const char* path);
@@ -105,7 +105,7 @@ int DvdFile__GetSize(DvdFile* file) {
     return file->size;
 }
 
-// Reads from the current position. Whole blocks go directly into the buffer, the rest through lbl_803D48C0.
+// Reads from the current position. Whole blocks go directly into the buffer, the rest through gDiscReadBlock.
 int DvdFile__Read(void* buffer, int size, DvdFile* file) {
     if (file->busy) {
         gFileError = kFileBusy;
@@ -123,7 +123,7 @@ int DvdFile__Read(void* buffer, int size, DvdFile* file) {
     file->alignedSize = alignedSize;
     if (file->alignedSize == 0) {
         file->restSize = 0;
-        if (!DVDReadAsyncPrio(&file->info, lbl_803D48C0, kDvdBlockSize, file->pos, DvdFile__ReadCallback, kDvdReadPriority)) SetReadError(file);
+        if (!DVDReadAsyncPrio(&file->info, gDiscReadBlock, kDvdBlockSize, file->pos, DvdFile__ReadCallback, kDvdReadPriority)) SetReadError(file);
     } else {
         if (!DVDReadAsyncPrio(&file->info, buffer, alignedSize, file->pos, DvdFile__ReadCallback, kDvdReadPriority)) SetReadError(file);
     }
@@ -159,7 +159,7 @@ void DvdFile__ReadCallback(int result, DvdFileInfo* info) {
     }
     int restSize = file->restSize;
     if (restSize != 0) {
-        DVDReadAsyncPrio(info, lbl_803D48C0, kDvdBlockSize, file->pos + file->alignedSize, DvdFile__ReadCallback, kDvdReadPriority);
+        DVDReadAsyncPrio(info, gDiscReadBlock, kDvdBlockSize, file->pos + file->alignedSize, DvdFile__ReadCallback, kDvdReadPriority);
         file->restSize = 0;
         return;
     }
@@ -168,7 +168,7 @@ void DvdFile__ReadCallback(int result, DvdFileInfo* info) {
     if (done != size) {
         char* rest = (char*)file->buffer + done;
         int count = size - done;
-        memcpy(rest, lbl_803D48C0, count);
+        memcpy(rest, gDiscReadBlock, count);
         DCStoreRange(rest, count);
     }
     // restSize is 0 here.
@@ -226,7 +226,7 @@ int DvdFile__PollStatus(DvdFile* file, S32* outTransferred) {
 }
 
 // Stores the name of the game.
-void App__SetTitle(const char* name) { strcpy(lbl_803A6A60, name); }
+void App__SetTitle(const char* name) { strcpy(gGameTitle, name); }
 
 // Path of a data file on the disc. Without gUseGcnDataDir the name is used as it is.
 void File__BuildPath(const char* name, char* out, int platformData) {
@@ -236,7 +236,7 @@ void File__BuildPath(const char* name, char* out, int platformData) {
         const char* directory;
         if (platformData) directory = "DATA_GCN\\";
         else directory = "DATA\\";
-        Path__Join(name, out, directory, lbl_803A6960);
+        Path__Join(name, out, directory, gDataRoot);
     }
 }
 
@@ -277,13 +277,13 @@ again:              // as a loop statement this gives other code
 DvdFile* DvdFile__Create() {
     DvdFile* file = DvdFile__New();
     if (!file) return 0;
-    lbl_803D40B4.AddTail(file);
+    gOpenDiscFiles.AddTail(file);
     return file;
 }
 
 void DvdFile__Destroy(DvdFile* file) {
     if (file) {
-        lbl_803D40B4.Remove(file);
+        gOpenDiscFiles.Remove(file);
         delete file;
     }
 }

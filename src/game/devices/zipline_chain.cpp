@@ -5,18 +5,18 @@
 #include "game/offset.h"
 
 extern "C" {
-extern char lbl_803686E0[];             // vtable of ZiplineChain
-extern F32 lbl_804050A8;                // 90, a push works up to this angle on the opposite side, degrees
-extern F32 lbl_804050AC;                // 60, and on the side that it pushes to
-extern F32 lbl_804050B0;                // 100, acceleration of a push
-extern F32 lbl_804050B4;                // 10, length that the swing is scaled to for a step
-extern F32 lbl_804050B8;                // -1, damping of the velocity away from or towards the straight rope
-extern F32 lbl_804050BC;                // -20, the same for the way out near the limit of the sag
-extern F32 lbl_804050C0;                // -0.5, damping across the swing
+extern char ZiplineChain__vtable[];             // vtable of ZiplineChain
+extern F32 gZiplinePushAngleAgainst;                // 90, a push works up to this angle on the opposite side, degrees
+extern F32 gZiplinePushAngleWith;                // 60, and on the side that it pushes to
+extern F32 gZiplinePushAcceleration;                // 100, acceleration of a push
+extern F32 gZiplineStepLength;                // 10, length that the swing is scaled to for a step
+extern F32 gZiplineRadialDamping;                // -1, damping of the velocity away from or towards the straight rope
+extern F32 gZiplineLimitDamping;                // -20, the same for the way out near the limit of the sag
+extern F32 gZiplineSwingDamping;                // -0.5, damping across the swing
 
 // Results of ZiplineChain__GetSwingVelocity, ZiplineChain__ClosestPoint and ZiplineChain__GetPoint, and whether they were used.
-extern Vec3f lbl_803BF758, lbl_803BF764, lbl_803BF770;
-extern S32 lbl_80405B98, lbl_80405B9C, lbl_80405BA0;
+extern Vec3f gZiplineSwingVelocity, gZiplineClosestPoint, gZiplinePoint;
+extern S32 gZiplineSwingVelocityUsed, gZiplineClosestPointUsed, gZiplinePointUsed;
 
 U32 CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
@@ -53,10 +53,10 @@ extern "C" {
 // Constructor.
 ZiplineChain* ZiplineChain__ctor(ZiplineChain* self)
 {
-    BoneChain* base = (BoneChain*)BoneChain__ctor_8023E714(self);
+    BoneChain* base = (BoneChain*)BoneChain__ctor(self);
     self->rest = 0;
-    OFF(void*, self, 0x34) = lbl_803686E0;
-    fn_800AEC44((ZiplineChain*)base);
+    OFF(void*, self, 0x34) = ZiplineChain__vtable;
+    ZiplineChain__OnConstructed((ZiplineChain*)base);
     return self;
 }
 }
@@ -65,13 +65,13 @@ ZiplineChain::~ZiplineChain()
 {
     if (rest) delete[] (Vec3f*)rest;
     if (indicator) KillEmitter(indicator);
-    fn_800AEC48();
+    ZiplineChain__OnDestroyed();
 }
 
 extern "C" {
-void fn_800AEC44(ZiplineChain*) {}
+void ZiplineChain__OnConstructed(ZiplineChain*) {}
 
-void fn_800AEC48() {}
+void ZiplineChain__OnDestroyed() {}
 }
 
 int ZiplineChain::ClearBones()
@@ -246,16 +246,16 @@ int ZiplineChain__LoadAtEnd(ZiplineChain* self)
 // A tenth of the velocity of the swing, in the world: what the load keeps when it lets go.
 Vec3f* ZiplineChain__GetSwingVelocity(ZiplineChain* self)
 {
-    if (!lbl_80405B98) lbl_80405B98 = 1;
+    if (!gZiplineSwingVelocityUsed) gZiplineSwingVelocityUsed = 1;
     const Vec2f& vel = self->swing.vel;
     float x = vel.x;
     x *= cosf(self->yaw);
     float y = vel.y;
     float z = vel.x;
     z *= -sinf(self->yaw);
-    lbl_803BF758.Set(x, y, z);
-    lbl_803BF758 *= 0.1f;
-    return &lbl_803BF758;
+    gZiplineSwingVelocity.Set(x, y, z);
+    gZiplineSwingVelocity *= 0.1f;
+    return &gZiplineSwingVelocity;
 }
 
 // Place of the load.
@@ -264,9 +264,9 @@ Vec3f* ZiplineChain__GetLoadPoint(ZiplineChain* self) { return ZiplineChain__Get
 // The point nearest to another one on the straight line through the ends of the rope.
 Vec3f* ZiplineChain__ClosestPoint(ZiplineChain* self, const Vec3f* point)
 {
-    if (!lbl_80405B9C) lbl_80405B9C = 1;
-    lbl_803BF764 = ClosestOnLine(self->line.a, self->line.b, *point);
-    return &lbl_803BF764;
+    if (!gZiplineClosestPointUsed) gZiplineClosestPointUsed = 1;
+    gZiplineClosestPoint = ClosestOnLine(self->line.a, self->line.b, *point);
+    return &gZiplineClosestPoint;
 }
 
 // Point of the hanging rope at t, 0 to 1.
@@ -285,10 +285,10 @@ Vec3f* ZiplineChain__GetPoint(ZiplineChain* self, float t)
         t -= (float)i / (float)self->count;
         t *= (float)self->count;
     }
-    if (!lbl_80405BA0) lbl_80405BA0 = 1;
-    if (t == 0.0f) lbl_803BF770 = self->Pos(i);
-    else lbl_803BF770 = self->Pos(i) + (self->Pos(i + 1) - self->Pos(i)) * t;
-    return &lbl_803BF770;
+    if (!gZiplinePointUsed) gZiplinePointUsed = 1;
+    if (t == 0.0f) gZiplinePoint = self->Pos(i);
+    else gZiplinePoint = self->Pos(i) + (self->Pos(i + 1) - self->Pos(i)) * t;
+    return &gZiplinePoint;
 }
 
 // The player pushes to swing, x is the stick. A push that works against a fast swing far out stalls until the stick is
@@ -303,13 +303,13 @@ void ZiplineChain__Push(ZiplineChain* self, float x)
         else x = 0.0f;
     }
     self->push.Zero();
-    float degrees = self->swingAngle * lbl_80406F8C;
-    float lo = -(x < 0.0f ? lbl_804050AC : lbl_804050A8);
-    float hi = x < 0.0f ? lbl_804050A8 : lbl_804050AC;
+    float degrees = self->swingAngle * kRadToDeg;
+    float lo = -(x < 0.0f ? gZiplinePushAngleWith : gZiplinePushAngleAgainst);
+    float hi = x < 0.0f ? gZiplinePushAngleAgainst : gZiplinePushAngleWith;
     if (degrees < lo || degrees > hi) return;
-    self->push.Set(x * lbl_804050B0 * CallCos(self->swingAngle), x * lbl_804050B0 * CallSin(self->swingAngle));
+    self->push.Set(x * gZiplinePushAcceleration * CallCos(self->swingAngle), x * gZiplinePushAcceleration * CallSin(self->swingAngle));
     float d = self->push.Dot(self->swing.vel);
-    if (d < lbl_804050B0 * -0.5f) self->push.Zero();
+    if (d < gZiplinePushAcceleration * -0.5f) self->push.Zero();
     if (d < -100.0f && Fabs(self->swingAngle) > Rad(40.0f)) self->pushStalled = 1;
 }
 
@@ -342,7 +342,7 @@ void ZiplineChain__Step(ZiplineChain* self, float dt)
     if (dt == 0.0f) return;
     if (self->loadMass == 0.0f) {
         // A free rope is a spring of 4 Hz.
-        float w = lbl_80406F6C * 4.0f;
+        float w = kTwoPI * 4.0f;
         float damping = -0.3f;
         float k = w * w * dt;
         float inv = 1.0f / ((w * (2.0f * damping) + k) * dt + 1.0f);
@@ -357,11 +357,11 @@ void ZiplineChain__Step(ZiplineChain* self, float dt)
     float sagSq = self->prevSwing.pos.LenSq();
     if (sagSq != 0.0f && self->prevSwing.vel.LenSq() != 0.0f) {
         Vec2f outward = Project(self->prevSwing.vel, self->prevSwing.pos);
-        along = outward * lbl_804050B8;
+        along = outward * gZiplineRadialDamping;
         Vec2f right;
         right.SetPerp(self->prevSwing.pos);
-        across = Project(self->prevSwing.vel, right) * lbl_804050C0;
-        if (sagSq > self->taperStartSq && outward.Dot(self->prevSwing.pos) > 0.0f) along = outward * lbl_804050BC;
+        across = Project(self->prevSwing.vel, right) * gZiplineSwingDamping;
+        if (sagSq > self->taperStartSq && outward.Dot(self->prevSwing.pos) > 0.0f) along = outward * gZiplineLimitDamping;
     } else {
         along.Zero();
         across.Zero();
@@ -370,12 +370,12 @@ void ZiplineChain__Step(ZiplineChain* self, float dt)
     // Near the limit the step is made with a swing of fixed length.
     float length;
     if (sagSq == 0.0f || !self->nearLimit) {
-        length = lbl_804050B4;
+        length = gZiplineStepLength;
     } else {
         length = self->prevSwing.pos.Length();
-        self->prevSwing.pos *= lbl_804050B4 / length;
+        self->prevSwing.pos *= gZiplineStepLength / length;
     }
-    float scale = length / lbl_804050B4;
+    float scale = length / gZiplineStepLength;
     self->swing.vel = self->prevSwing.vel + force * dt;
     self->swing.pos = self->prevSwing.pos + self->swing.vel * dt;
     self->prevSwing.pos *= scale;

@@ -9,7 +9,7 @@ enum { kSwarmSize = 35 };
 enum { kEventAvatarOut = EVENT_TO_LEVEL | EVENT_TO_GAME | 0x39 };
 
 extern "C" {
-extern S32 lbl_80405F88;                // random seed
+extern S32 gRandomSeed;                // random seed
 
 unsigned SpawnParticle(const char* name, Vec3f* pos, Vec3f* vel, F32* speed, Vec3f*, void (*onFree)(CBeeSwarm*, unsigned), void* arg,
                        float, float) asm("Particle__SpawnOwned");
@@ -30,13 +30,13 @@ CBeeSwarm::~CBeeSwarm()
 // Random point near center, on the side of the positive axes: three random weights with the sum 1, scaled by at most radius.
 extern "C" Vec3f CBeeSwarm__RandomPointNear(CBeeSwarm* self, Vec3f center)
 {
-    int a = Rand__RangeInt(&lbl_80405F88, 0, 20000);
-    int b = Rand__RangeInt(&lbl_80405F88, 0, 20000);
-    int c = Rand__RangeInt(&lbl_80405F88, 0, 20000);
+    int a = Rand__RangeInt(&gRandomSeed, 0, 20000);
+    int b = Rand__RangeInt(&gRandomSeed, 0, 20000);
+    int c = Rand__RangeInt(&gRandomSeed, 0, 20000);
     int sum = a + b + c;
     Vec3f weights((float)a / sum, (float)b / sum, (float)c / sum);
     Vec3f& w = weights;
-    float r = RandRange(&lbl_80405F88, 0.0f, 1.0f);
+    float r = RandRange(&gRandomSeed, 0.0f, 1.0f);
     Vec3f p(w.x * r * self->radius, w.y * r * self->radius, w.z * r * self->radius);
     p = p + center;
     return p;
@@ -71,7 +71,7 @@ extern "C" int CBeeSwarm__AddBee(CBeeSwarm* self, int index)
     InsertBee(self->bees, index, bee);
     self->bees[index].position = self->startPosition;
     self->bees[index].goal = CBeeSwarm__RandomPointNear(self, self->lastPosition);
-    self->bees[index].leash = RandRange(&lbl_80405F88, 0.2f, 0.35f);
+    self->bees[index].leash = RandRange(&gRandomSeed, 0.2f, 0.35f);
     Vec3f way = self->bees[index].goal - self->bees[index].position;
     if (way.Length() > self->bees[index].leash) self->bees[index].velocity = Unit(way) * self->bees[index].leash;
     else self->bees[index].velocity = way;
@@ -109,9 +109,9 @@ void CBeeSwarm::HandleEvent(int id, void* data, CActor* sender)
     CSimple::HandleEvent(id, data, sender);
 }
 
-int CBeeSwarm::Simple_v45()
+int CBeeSwarm::Setup()
 {
-    if (!CMover::Simple_v45()) return 0;
+    if (!CMover::Setup()) return 0;
     lastPosition = CActor::pos;
     startPosition = lastPosition;
     gone = 0;
@@ -129,9 +129,9 @@ static inline int BeesPerFrame(CBeeSwarm* self, float dt)
 
 // Lets bees arrive or leave, then moves the others: their goals move with the swarm, and a bee that has reached its goal
 // gets a new one.
-void CBeeSwarm::Protagonist_v27(F32 dt)
+void CBeeSwarm::EndStep(F32 dt)
 {
-    CMover::Protagonist_v27(dt);
+    CMover::EndStep(dt);
     if (gTime.mode == Clock::kPaused) return;
     if (leaving == 1) {
         int n = BeesPerFrame(this, dt);
@@ -177,16 +177,16 @@ void CBeeSwarm::Protagonist_v27(F32 dt)
 }
 
 // The swarm goes only after the last bee has left.
-int CBeeSwarm::Actor_v08()
+int CBeeSwarm::CanRemove()
 {
     int removable = gone != 0;
     leaving = 1;
     return removable;
 }
 
-int CBeeSwarm::Actor_v23(void* record, int save) { return CBeeSwarm::Actor_v22(); }
+int CBeeSwarm::SaveRestore(void* record, int save) { return CBeeSwarm::GetSaveSize(); }
 
-int CBeeSwarm::Actor_v22() { return CBeeSwarm__OwnSaveSize(this); }
+int CBeeSwarm::GetSaveSize() { return CBeeSwarm__OwnSaveSize(this); }
 
 // Size of the swarm's own save record: nothing is saved, the values of the base classes are left out too.
 extern "C" int CBeeSwarm__OwnSaveSize(CBeeSwarm* self) { return 0; }

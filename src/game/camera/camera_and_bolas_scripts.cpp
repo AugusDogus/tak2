@@ -101,7 +101,7 @@ void BolasGrapnelPull(ts_Actor* ts, int thread) {
             CEnemy__DropShield((CEnemy*)target);
         } else {
             Vec3f goal = avatar->pos;
-            MathUtil__OffsetPointXZByAngle(avatar->yaw * lbl_80406F8C, 2.0f, &avatar->pos, &goal);
+            MathUtil__OffsetPointXZByAngle(avatar->yaw * kRadToDeg, 2.0f, &avatar->pos, &goal);
             if (above > 0.5f) CMover__JumpTo((CMover*)(void*)target, &goal, 6.0f);
             else CMover__JumpTo((CMover*)(void*)target, &goal, 3.0f);
         }
@@ -137,7 +137,7 @@ void FlexibleCamera__AddBehavior(ts_Actor* ts, int thread) {
     float weight = ts_PopFloat(ts, thread);
     float seconds = ts_PopFloat(ts, thread);
     FCB_Behavior* behavior = (FCB_Behavior*)ts_PopInt(ts, thread);
-    FlexibleCamera__AddBehavior_80106BA0(gWorld->flexibleCameras, stage, behavior, weight, seconds);
+    FlexibleCamera__AddWeightedBehavior(gWorld->flexibleCameras, stage, behavior, weight, seconds);
 }
 }
 

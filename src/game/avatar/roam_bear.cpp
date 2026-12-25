@@ -32,7 +32,7 @@ int FindNearby(CAvatar* avatar, const TypeId* type, int kind, GP(CActor)* found,
     asm("CAvatar__FindTarget");
 int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
 int CurrentAnimation(ts_Actor* ts, int thread) asm("ts_GetCurrentScript");
-void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("CGameMgr__ShowHint");
+void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("HintTable__Show");
 void SetRoamForm(AvatarRoamTuning* tuning, AvatarRoamForm* form) asm("AvatarRoamTuning__SetForm");
 void SetAirTuning(AvatarRoamTuning* tuning, AvatarAirTuning* air) asm("AvatarRoamTuning__SetAir");
 float SurfaceSpeed(AvatarRoamTuning* tuning, int surface, int onGround) asm("AvatarRoamTuning__GetMaxSpeed");
@@ -143,8 +143,8 @@ void AvatarRoamBear::Begin()
     CAvatar* owner = avatar;
     footBones[1] = owner->rightFootBone;
     footBones[0] = owner->leftFootBone;
-    CActor__GetBoneMatrix(owner, "footLeft", &owner->leftFootBone);
-    CActor__GetBoneMatrix(avatar, "footRight", &avatar->rightFootBone);
+    CActor__FindBoneId(owner, "footLeft", &owner->leftFootBone);
+    CActor__FindBoneId(avatar, "footRight", &avatar->rightFootBone);
     AvatarModeRoam* roam = mode;
     CAvatar* feet = avatar;
     footBones[2] = roam->toesLeftBone;
@@ -334,29 +334,29 @@ void AvatarRoamBear__Attack(AvatarRoamBear* self)
 
 // Contact with a block while the avatar pushes: lets the block be displaced. A mistake of the original: the test of the class
 // is inverted, blocks are movers, so this returns 0 for all of them.
-int AvatarRoamBear::AvatarState_v15(CActor* other, Contact* contact, U32* mine, U32* theirs)
+int AvatarRoamBear::ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs)
 {
     if (IsType(other, kClass_Mover)) return 0;
     CMover* block = (CMover*)other;
     if (block->actorType == ACTOR_PUSHABLE_BLOCK && pushing) {
-        if (block->pushedHint != lbl_80407070) {
+        if (block->pushedHint != kHintJuggernaut) {
             block->playerDisplace = 1;
             block->planeFitAlwaysVertical = 1;
-            *mine = block->Protagonist_v31(avatar, contact, 0);
+            *mine = block->ResolveContact(avatar, contact, 0);
             block->playerDisplace = 0;
-            *theirs = AvatarState_v16(other, contact, 1);
+            *theirs = ResolveContact(other, contact, 1);
         } else {
-            *mine = lbl_80407084;
-            *theirs = AvatarState_v16(other, contact, 0);
+            *mine = kContactIgnored;
+            *theirs = ResolveContact(other, contact, 0);
         }
         return 1;
     }
     return 0;
 }
 
-int AvatarRoamBear::AvatarState_v16(CActor* other, Contact* contact, int arg)
+int AvatarRoamBear::ResolveContact(CActor* other, Contact* contact, int arg)
 {
-    return AvatarRoamState::AvatarState_v16(other, contact, arg);
+    return AvatarRoamState::ResolveContact(other, contact, arg);
 }
 
 extern "C" {
@@ -372,15 +372,15 @@ void AvatarRoamBear__AlignToGround(AvatarRoamBear* self, float dt)
     for (U32 i = 0; i < self->numNormals; i++) normal += self->normals[i];
     normal *= 1.0f / (float)self->numNormals;
     ZeroVec(origin);
-    float heading = self->avatar->yaw * lbl_80406F8C;
+    float heading = self->avatar->yaw * kRadToDeg;
     MathUtil__OffsetPointXZByAngle(heading, 1.0f, &origin, &point);
     SetY(point, 0.0f);
     v.Set(point.x, point.y, point.z);
-    float pitch = 90.0f - ACos(Dot(normal, v)) * lbl_80406F8C;
+    float pitch = 90.0f - ACos(Dot(normal, v)) * kRadToDeg;
     MathUtil__OffsetPointXZByAngle(heading + 90.0f, 1.0f, &origin, &point);
     SetY(point, 0.0f);
     v.Set(point.x, point.y, point.z);
-    float roll = ACos(Dot(normal, v)) * lbl_80406F8C - 90.0f;
+    float roll = ACos(Dot(normal, v)) * kRadToDeg - 90.0f;
     v.Set(Rad(pitch), self->avatar->yaw, Rad(roll));
     self->avatar->rot.SetEuler(v);
 }

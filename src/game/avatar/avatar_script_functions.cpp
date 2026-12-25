@@ -147,12 +147,12 @@ void AvatarSay(CAvatar* self, int thread)
     owned = 0;
 }
 
-// The result is 0 with every camera: fn_800FE9A8 does nothing but return 0.
+// The result is 0 with every camera: FollowCamera__IsNoY does nothing but return 0.
 void AvatarCheckCamNoY(CAvatar* self, int thread)
 {
     int result;
-    if (gCameraMgr->stack.cur->Camera_v04() == kFollowCam)
-        result = fn_800FE9A8((FollowCamera*)CameraList__Find(&gCameraMgr->stack, kFollowCam));
+    if (gCameraMgr->stack.cur->GetType() == kFollowCam)
+        result = FollowCamera__IsNoY((FollowCamera*)CameraStack__Find(&gCameraMgr->stack, kFollowCam));
     else
         result = 0;
     ts_PushInt(self->ts, thread, result);
@@ -171,7 +171,7 @@ void AvatarShowParticleEffect(CAvatar* self, int thread)
         break;
     case 1: {
         U8 bone;
-        CActor__GetBoneMatrix(self, "rattle", &bone);
+        CActor__FindBoneId(self, "rattle", &bone);
         pos = CActor__GetBonePos(self, bone);
         SetY(pos, self->pos.y);
         break;

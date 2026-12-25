@@ -10,8 +10,8 @@
 static inline float ArcTan(float y, float x, float zero) {
     if (x == zero) {
         if (y == zero) return zero;
-        if (y > zero) return lbl_80406F68 * 0.5f;
-        return -lbl_80406F68 * 0.5f;
+        if (y > zero) return kPI * 0.5f;
+        return -kPI * 0.5f;
     }
     return atan2f(y, x);
 }

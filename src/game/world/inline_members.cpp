@@ -13,7 +13,7 @@
 #include "game/world.h"
 
 extern "C" {
-extern char lbl_80344EA0[];         // vtable of PooledObject
+extern char PooledObject__vtable[];         // vtable of PooledObject
 extern S32 lbl_80404EE0;            // value of CGameMgr::GameApp_v03, 1 at the start
 }
 
@@ -90,7 +90,7 @@ TextItem& TextItem::operator=(const TextItem& o)
 // Constructor of PooledObject. Not a member, because game/pool.h has it inline.
 extern "C" PooledObject* PooledObject__ctor(PooledObject* self, MarkPool* pool)
 {
-    OFF(void*, self, 0x10) = lbl_80344EA0;
+    OFF(void*, self, 0x10) = PooledObject__vtable;
     self->pool = pool;
     return self;
 }
@@ -98,29 +98,29 @@ extern "C" PooledObject* PooledObject__ctor(PooledObject* self, MarkPool* pool)
 // Destructor of ObbObbPair.
 extern "C" void ObbObbPair__dtor(ObbObbPair* self, int flags)
 {
-    OFF(void*, self, 0x10) = lbl_80344EA0;
+    OFF(void*, self, 0x10) = PooledObject__vtable;
     if (flags & 1) Heap_Delete(self);
 }
 
 ActorInterface::~ActorInterface() {}
 
-CActor* ActorInterface::ActorInterface_v05() { return 0; }
+CActor* ActorInterface::GetActor() { return 0; }
 
-int ActorInterface::ActorInterface_v12() { return -1; }
+int ActorInterface::GetNewestPart() { return -1; }
 
-void ActorInterface::ActorInterface_v13(int value) {}
+void ActorInterface::SetCurrentPart(int value) {}
 
-void* ActorInterface::ActorInterface_v14() { return 0; }
+void* ActorInterface::GetBox() { return 0; }
 
-int ActorInterface::ActorInterface_v15() { return 0; }
+int ActorInterface::SetVolumes() { return 0; }
 
-CollisionVolumeSet* ActorInterface::ActorInterface_v16() { return 0; }
+CollisionVolumeSet* ActorInterface::GetVolumes() { return 0; }
 
-void ActorInterface::ActorInterface_v17(int use) {}
+void ActorInterface::UseVolumes(int use) {}
 
-ActorInterface* ActorInterface::ActorInterface_v18() { return 0; }
+ActorInterface* ActorInterface::GetIgnoredInterface() { return 0; }
 
-void* ActorInterface::CollisionInterface_v00() { return ActorInterface_v14(); }
+void* ActorInterface::GetCollisionShape() { return GetBox(); }
 
 // ---- Water pools ----
 
@@ -174,7 +174,7 @@ static inline int SetRect(StageVolume* out, const ObbShape& box)
     return 1;
 }
 
-// CQueryObb::StageEntity_v00.
+// CQueryObb::GetStageVolume.
 extern "C" int CQueryObb__GetBounds(CQueryObb* self, StageVolume* out) { return SetRect(out, self->box); }
 
 const char* CQueryObb::GetTypeName() { return "Obb"; }
@@ -187,7 +187,7 @@ static inline void SetCube(StageVolume* out, const Vec3f& center, float half)
     out->box.hi = center + half;
 }
 
-// CQuerySphere::StageEntity_v00: a box around the sphere, larger than needed by the square root of 2.
+// CQuerySphere::GetStageVolume: a box around the sphere, larger than needed by the square root of 2.
 extern "C" int CQuerySphere__GetBounds(CQuerySphere* self, StageVolume* out)
 {
     out->kind = 2;

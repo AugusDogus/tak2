@@ -24,22 +24,22 @@ struct FrustumPool {
 SIZE_CHECK(FrustumPool, 0x20);
 
 extern "C" {
-extern MatrixPool lbl_803D6EE4;
-extern FrustumPool lbl_803D6F04;
+extern MatrixPool gMatrixPool;
+extern FrustumPool gFrustumPool;
 
 // ---- Matrices ----
 
 int MatrixPool__Initialize(int count)
 {
-    memset(&lbl_803D6EE4, 0, sizeof(MatrixPool));
+    memset(&gMatrixPool, 0, sizeof(MatrixPool));
     if (!count) return 1;
-    lbl_803D6EE4.count = count;
-    lbl_803D6EE4.records = (PooledMatrix*)MemAlloc(count * sizeof(PooledMatrix), 8);
-    SList__Init(&lbl_803D6EE4.free, 4);
-    SList__LinkArray(&lbl_803D6EE4.free, lbl_803D6EE4.records, lbl_803D6EE4.count, sizeof(PooledMatrix));
-    SList__Init(&lbl_803D6EE4.used, 4);
-    PooledMatrix* matrix = lbl_803D6EE4.records;
-    for (int i = 0; i < lbl_803D6EE4.count; i++) {
+    gMatrixPool.count = count;
+    gMatrixPool.records = (PooledMatrix*)MemAlloc(count * sizeof(PooledMatrix), 8);
+    SList__Init(&gMatrixPool.free, 4);
+    SList__LinkArray(&gMatrixPool.free, gMatrixPool.records, gMatrixPool.count, sizeof(PooledMatrix));
+    SList__Init(&gMatrixPool.used, 4);
+    PooledMatrix* matrix = gMatrixPool.records;
+    for (int i = 0; i < gMatrixPool.count; i++) {
         matrix->unk_00 = 7;
         matrix->unk_01 = 0;
         matrix++;
@@ -50,13 +50,13 @@ int MatrixPool__Initialize(int count)
 // Gives all matrices back.
 void MatrixPool__Reset()
 {
-    while (lbl_803D6EE4.used.head) MatrixPool__Free(lbl_803D6EE4.used.head);
+    while (gMatrixPool.used.head) MatrixPool__Free(gMatrixPool.used.head);
 }
 
 // Frees the memory of the pool.
 void MatrixPool__Shutdown()
 {
-    MatrixPool* pool = &lbl_803D6EE4;
+    MatrixPool* pool = &gMatrixPool;
     if (pool->count) {
         if (pool->records) MemFree(pool->records);
         memset(pool, 0, sizeof(MatrixPool));
@@ -66,9 +66,9 @@ void MatrixPool__Shutdown()
 // Takes a matrix for `owner`; 0 if all are in use.
 PooledMatrix* MatrixPool__Alloc(void* owner)
 {
-    PooledMatrix* matrix = (PooledMatrix*)SList__PopFront(&lbl_803D6EE4.free);
+    PooledMatrix* matrix = (PooledMatrix*)SList__PopFront(&gMatrixPool.free);
     if (!matrix) return 0;
-    SList__PushFront(&lbl_803D6EE4.used, matrix);
+    SList__PushFront(&gMatrixPool.used, matrix);
     matrix->owner = owner;
     return matrix;
 }
@@ -76,34 +76,34 @@ PooledMatrix* MatrixPool__Alloc(void* owner)
 // Gives a matrix back.
 void MatrixPool__Free(void* matrix)
 {
-    SList__Remove(&lbl_803D6EE4.used, matrix);
-    SList__PushFront(&lbl_803D6EE4.free, matrix);
+    SList__Remove(&gMatrixPool.used, matrix);
+    SList__PushFront(&gMatrixPool.free, matrix);
 }
 
 // ---- View volumes ----
 
 int FrustumPool__Initialize(int count)
 {
-    memset(&lbl_803D6F04, 0, sizeof(FrustumPool));
+    memset(&gFrustumPool, 0, sizeof(FrustumPool));
     if (!count) return 1;
-    lbl_803D6F04.count = count;
-    lbl_803D6F04.records = (PooledFrustum*)MemAlloc(count * sizeof(PooledFrustum), 8);
-    SList__Init(&lbl_803D6F04.free, 0);
-    SList__LinkArray(&lbl_803D6F04.free, lbl_803D6F04.records, lbl_803D6F04.count, sizeof(PooledFrustum));
-    SList__Init(&lbl_803D6F04.used, 0);
+    gFrustumPool.count = count;
+    gFrustumPool.records = (PooledFrustum*)MemAlloc(count * sizeof(PooledFrustum), 8);
+    SList__Init(&gFrustumPool.free, 0);
+    SList__LinkArray(&gFrustumPool.free, gFrustumPool.records, gFrustumPool.count, sizeof(PooledFrustum));
+    SList__Init(&gFrustumPool.used, 0);
     return 1;
 }
 
 // Gives all view volumes back.
 void FrustumPool__Reset()
 {
-    while (lbl_803D6F04.used.head) FrustumPool__Free(lbl_803D6F04.used.head);
+    while (gFrustumPool.used.head) FrustumPool__Free(gFrustumPool.used.head);
 }
 
 // Frees the memory of the pool.
 void FrustumPool__Shutdown()
 {
-    FrustumPool* pool = &lbl_803D6F04;
+    FrustumPool* pool = &gFrustumPool;
     if (pool->count) {
         if (pool->records) MemFree(pool->records);
         memset(pool, 0, sizeof(FrustumPool));
@@ -113,17 +113,17 @@ void FrustumPool__Shutdown()
 // Takes a view volume; 0 if all are in use.
 PooledFrustum* FrustumPool__Alloc()
 {
-    PooledFrustum* frustum = (PooledFrustum*)SList__PopFront(&lbl_803D6F04.free);
+    PooledFrustum* frustum = (PooledFrustum*)SList__PopFront(&gFrustumPool.free);
     if (!frustum) return 0;
-    SList__PushFront(&lbl_803D6F04.used, frustum);
+    SList__PushFront(&gFrustumPool.used, frustum);
     return frustum;
 }
 
 // Gives a view volume back.
 void FrustumPool__Free(void* frustum)
 {
-    SList__Remove(&lbl_803D6F04.used, frustum);
-    SList__PushFront(&lbl_803D6F04.free, frustum);
+    SList__Remove(&gFrustumPool.used, frustum);
+    SList__PushFront(&gFrustumPool.free, frustum);
 }
 
 // ---- Instances ----
@@ -131,15 +131,15 @@ void FrustumPool__Free(void* frustum)
 // Every instance starts out empty, with the name "InstancePool" and turned by 180 degrees about y.
 int InstancePool__Initialize(int count)
 {
-    memset(&lbl_803D6F24, 0, sizeof(InstancePool));
+    memset(&gInstancePool, 0, sizeof(InstancePool));
     if (!count) return 1;
-    lbl_803D6F24.count = count;
-    lbl_803D6F24.records = (PooledInstance*)MemAlloc(count * sizeof(PooledInstance), 8);
-    SList__Init(&lbl_803D6F24.free, 0);
-    SList__LinkArray(&lbl_803D6F24.free, lbl_803D6F24.records, lbl_803D6F24.count, sizeof(PooledInstance));
-    SList__Init(&lbl_803D6F24.used, 0);
-    PooledInstance* p = lbl_803D6F24.records;
-    for (int i = 0; i < lbl_803D6F24.count; i++, p++) {
+    gInstancePool.count = count;
+    gInstancePool.records = (PooledInstance*)MemAlloc(count * sizeof(PooledInstance), 8);
+    SList__Init(&gInstancePool.free, 0);
+    SList__LinkArray(&gInstancePool.free, gInstancePool.records, gInstancePool.count, sizeof(PooledInstance));
+    SList__Init(&gInstancePool.used, 0);
+    PooledInstance* p = gInstancePool.records;
+    for (int i = 0; i < gInstancePool.count; i++, p++) {
         memset(&p->inst, 0, sizeof(Instance));
         memset(&p->info, 0, sizeof(InstanceInfo));
         p->inst.info = &p->info;
@@ -156,13 +156,13 @@ int InstancePool__Initialize(int count)
 // Gives all instances back.
 void InstancePool__Reset()
 {
-    while (lbl_803D6F24.used.head) InstancePool__Free(lbl_803D6F24.used.head);
+    while (gInstancePool.used.head) InstancePool__Free(gInstancePool.used.head);
 }
 
 // Frees the memory of the pool.
 void InstancePool__Shutdown()
 {
-    InstancePool* pool = &lbl_803D6F24;
+    InstancePool* pool = &gInstancePool;
     if (pool->count) {
         if (pool->records) MemFree(pool->records);
         memset(pool, 0, sizeof(InstancePool));
@@ -172,9 +172,9 @@ void InstancePool__Shutdown()
 // Takes an instance for an attacher; 0 if all are in use.
 PooledInstance* InstancePool__Alloc(Attacher* owner)
 {
-    PooledInstance* instance = (PooledInstance*)SList__PopFront(&lbl_803D6F24.free);
+    PooledInstance* instance = (PooledInstance*)SList__PopFront(&gInstancePool.free);
     if (!instance) return 0;
-    SList__PushFront(&lbl_803D6F24.used, instance);
+    SList__PushFront(&gInstancePool.used, instance);
     instance->owner = owner;
     return instance;
 }
@@ -182,7 +182,7 @@ PooledInstance* InstancePool__Alloc(Attacher* owner)
 // Gives an instance back.
 void InstancePool__Free(void* instance)
 {
-    SList__Remove(&lbl_803D6F24.used, instance);
-    SList__PushFront(&lbl_803D6F24.free, instance);
+    SList__Remove(&gInstancePool.used, instance);
+    SList__PushFront(&gInstancePool.free, instance);
 }
 }

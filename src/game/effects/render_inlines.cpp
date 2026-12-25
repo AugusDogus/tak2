@@ -13,11 +13,11 @@
 #include "math/geom.h"
 
 extern "C" {
-extern char lbl_8038B0F8[];         // vtable of WaterWaveGenerator
-extern char lbl_8038B748[];         // vtable of ImpactListener
+extern char WaterWaveGenerator__vtable[];         // vtable of WaterWaveGenerator
+extern char ImpactListener__vtable[];         // vtable of ImpactListener
 
 void BindFloat(TuningTable* table, F32* value, const char* name, float initial, float min, float max, int event)
-    asm("CTuningSet__BindFloat");
+    asm("TuningTable__AddFloat");
 void TuningTable_dtor(TuningTable* self, int flags) asm("TuningTable__Destroy");
 }
 
@@ -28,7 +28,7 @@ static inline void SetRow(Vec3f& v, const Mtx33& rot, int row)
 static inline void Reverse(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); }
 
 // Where the shadow belongs, seen from above.
-extern "C" void Render__GetProjectedObjectGroundXZ(GroundShadow* shadow, F32* x, F32* z)
+extern "C" void GroundShadow__GetGroundXZ(GroundShadow* shadow, F32* x, F32* z)
 {
     if (shadow->hasOffset) {
         const F32* m = shadow->rot->m;
@@ -44,7 +44,7 @@ extern "C" void Render__GetProjectedObjectGroundXZ(GroundShadow* shadow, F32* x,
 
 // Alpha of a shadow on ground at height groundY, seen from a distance (squared). It falls with the height of the owner above
 // the ground and with the distance, and follows the running fade; a shadow that has faded out is hidden.
-extern "C" void Render__UpdateProjectedObjectAlpha(GroundShadow* shadow, float groundY, float distSq)
+extern "C" void GroundShadow__UpdateAlpha(GroundShadow* shadow, float groundY, float distSq)
 {
     float alpha;
     if (shadow->heightFadeScale == 0.0f) {
@@ -72,7 +72,7 @@ extern "C" void Render__UpdateProjectedObjectAlpha(GroundShadow* shadow, float g
 }
 
 // Alpha of a shadow that stays where it was placed: only the distance changes it.
-extern "C" void Render__UpdatePlacedObjectAlpha(GroundShadow* shadow, float distSq)
+extern "C" void GroundShadow__UpdatePlacedAlpha(GroundShadow* shadow, float distSq)
 {
     if (!(distSq >= shadow->distFadeStart * shadow->distFadeStart)) {
         shadow->alpha = shadow->strength * shadow->heightFade;
@@ -122,7 +122,7 @@ extern "C" Vec3f LightGlowSet__GetGlowDirection(LightGlowSet* self, MovingLightG
 // Destructor of WaterWaveGenerator.
 extern "C" void WaterWaveGenerator__dtor(WaterWaveGenerator* self, int flags)
 {
-    OFF(void*, self, 0x28) = lbl_8038B0F8;
+    OFF(void*, self, 0x28) = WaterWaveGenerator__vtable;
     if (flags & 1) delete (void*)self;
 }
 
@@ -173,13 +173,13 @@ U16* CollPartTable__GetCell(RecordTable<U16>* self, int row, int column) { retur
 // Destructor of ImpactListener.
 void ImpactListener__dtor(ImpactListener* self, int flags)
 {
-    OFF(void*, self, 0) = lbl_8038B748;
+    OFF(void*, self, 0) = ImpactListener__vtable;
     if (flags & 1) delete (void*)self;
 }
 
 // Entry of the constructor table.
-void fn_80309118() { fn_80307698(1, 0xffff); }
+void WorldEffects__ConstructStatics() { WorldEffects__ConstructOrDestroyStatics(1, 0xffff); }
 
 // Entry of the destructor table.
-void fn_80309144() { fn_80307698(0, 0xffff); }
+void WorldEffects__DestroyStatics() { WorldEffects__ConstructOrDestroyStatics(0, 0xffff); }
 }

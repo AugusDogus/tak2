@@ -95,42 +95,42 @@ extern "C" void AnimScript__CreateThread(ts_Actor* ts, int thread, ts_Script* sc
     // The sizes in the script are not used.
     t->script->stackSize = 16;
     t->script->callDepth = 6;
-    lbl_803A92C4.threads++;
+    gScriptMemory.threads++;
     if (t->script->importCount) {
         total = t->script->importCount * sizeof(S32);
-        lbl_803A92C4.natives += total;
+        gScriptMemory.natives += total;
         nativeArgs = total;
         int argSize = t->script->importCount * sizeof(S32);
-        lbl_803A92C4.nativeArgs += argSize;
+        gScriptMemory.nativeArgs += argSize;
         total += argSize;
     }
     if (t->script->varCount) {
         size = t->script->varCount * sizeof(F32);
-        lbl_803A92C4.vars += size;
+        gScriptMemory.vars += size;
         vars = total;
         total += size;
         varTypes = total;
         size = Align4(t->script->varCount);
-        lbl_803A92C4.vars += size;
+        gScriptMemory.vars += size;
         total += size;
     }
     if (t->script->stackSize) {
         size = t->script->stackSize * sizeof(F32);
-        lbl_803A92C4.stacks += size;
+        gScriptMemory.stacks += size;
         stack = total;
         total += size;
         stackTypes = total;
         size = Align4(t->script->stackSize);
-        lbl_803A92C4.stacks += size;
+        gScriptMemory.stacks += size;
         total += size;
     }
     if (t->script->callDepth) {
         size = t->script->callDepth * sizeof(S32);
-        lbl_803A92C4.callStacks += size;
+        gScriptMemory.callStacks += size;
         callStack = total;
         total += size;
     }
-    lbl_803A92C4.total += total;
+    gScriptMemory.total += total;
     char* block = new char[total];
     memset(block, 0, total);
     t->stateSize = total - vars;
@@ -262,7 +262,7 @@ extern "C" void ts_Advance(ts_Actor* ts, int thread, int ticks)
         S32* pc = ts->threads[thread]->pc;
         int op = *pc;
         ts->threads[thread]->pc = pc + 1;
-        stop = lbl_803A9094[op](ts, thread, &ts->threads[thread]->pc);
+        stop = kOpcodeHandlers[op](ts, thread, &ts->threads[thread]->pc);
     } while (stop != 1);
     Profiler__Stop(PROFILE_SCRIPT_PROCESSING);
 }

@@ -17,12 +17,12 @@ struct SurfaceVolumes {
 };
 
 extern "C" {
-extern char lbl_80344E50[];                 // vtable of PooledListChunk
+extern char PooledListChunk__vtable[];                 // vtable of PooledListChunk
 // Tables by avatar surface type, the result of AvatarRoamTuning__GetFootEffect.
-extern SurfaceVolumes lbl_803A2BEC[21];
-extern GP(const char) lbl_803A2F34[21];     // sounds of steps, walking
-extern GP(const char) lbl_803A2F88[21];     // running
-extern GP(const char) lbl_803A2FDC[21];     // landing
+extern SurfaceVolumes kSurfaceStepVolumes[21];
+extern GP(const char) kWalkStepSounds[21];     // sounds of steps, walking
+extern GP(const char) kRunStepSounds[21];     // running
+extern GP(const char) kLandSounds[21];     // landing
 }
 
 static inline int NumSamples(const AvatarRoamTuning& tuning) { return tuning.NumSurfaceSamples; }
@@ -60,7 +60,7 @@ struct RayResult {
 
     void* operator new(unsigned n) { return ::operator new(n); }
     void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
-    RayResult(MarkPool* p) { pool = p; vtable = lbl_80344E50; items = 0; }
+    RayResult(MarkPool* p) { pool = p; vtable = PooledListChunk__vtable; items = 0; }
 };
 SIZE_CHECK(RayResult, 0x18);
 static inline PooledListChunk* NewResult(MarkPool* p)
@@ -146,7 +146,7 @@ template <class Test> static inline int Fill(RayHit& hit, RayShape& ray, PooledL
     case kPairRayObb:
         hit.pos = ((RayObbPair*)pair)->pos;
         hit.normal = ((RayObbPair*)pair)->normal;
-        if (IsKind(hit.entity, kClass_40000000)) {
+        if (IsKind(hit.entity, kClass_Static)) {
             StaticBox* box = (StaticBox*)(ObbShape*)((RayObbPair*)pair)->box;
             hit.actor = 0;
             hit.material = box->material;
@@ -156,7 +156,7 @@ template <class Test> static inline int Fill(RayHit& hit, RayShape& ray, PooledL
             hit.material = -1;
             ActorInterface* body = hit.actor->collision;
             if (!body) hit.surface = 0xff;
-            else hit.surface = body->ActorInterface_v11(hit.pos, Opposite(hit.Normal()), -1);
+            else hit.surface = body->GetSurfaceType(hit.pos, Opposite(hit.Normal()), -1);
         } else {
             hit.actor = 0;
             hit.material = -1;
@@ -185,10 +185,10 @@ int AvatarModeRoam__FindGround(AvatarModeRoam* self, Vec3f* pos, float above, fl
     RayHit hit;
     gCollision->pool.Rewind();
     AvatarRoamState* state = self->state;
-    query.includeMask = *(const Flags*)state->AvatarRoamState_v28();
+    query.includeMask = *(const Flags*)state->GetGroundLayers();
     query.excludeMask = kLayer0A000000;
-    ActorInterface* other = self->state->AvatarState_v19();
-    if (other) query.Ignore(other->ActorInterface_v05());
+    ActorInterface* other = self->state->GetIgnoredInterface();
+    if (other) query.Ignore(other->GetActor());
     out->t = 1.1f;      // more than the end of the segments
     query.ray.start.y = pos->y + above;
     query.GetRay().dir.Set(0.0f, below - above, 0.0f);
@@ -257,7 +257,7 @@ void AvatarModeRoam__ComputeCeilingHeight(AvatarModeRoam* self)
     RayHit hit;
     hit.pos.y = 10000.0f;
     CQueryXZ query;
-    query.includeMask = kLayerC0000000;
+    query.includeMask = kLayerWorld;
     query.Ignore(self->avatar);
     const Vec3f& center = self->avatar->worldCenter;
     query.SetBottom(center.y);
@@ -278,7 +278,7 @@ void AvatarModeRoam__SetGround(AvatarModeRoam* self, CActor* ground)
     CActor* old = self->ground;
     if (old && IsType(old, kClass_Simple)) ((CSimple*)old)->ProtagonistOff(self->avatar);
     self->ground = ground;
-    if (ground && IsType(ground, kClass_Simple)) ((CSimple*)ground)->Simple_v48(self->avatar, self->tuning.form->SupportMass);
+    if (ground && IsType(ground, kClass_Simple)) ((CSimple*)ground)->ProtagonistOnWithMass(self->avatar, self->tuning.form->SupportMass);
 }
 
 // Takes over the plane of the ground: its normal, the height of the avatar above it, and the surface. A steep slope counts as the
@@ -298,7 +298,7 @@ void AvatarModeRoam__SetGroundPlane(AvatarModeRoam* self, RayHit* hit)
 void AvatarModeRoam__GetActorVelocityAt(AvatarModeRoam* self, CActor* actor, Vec3f* point, Vec3f* out)
 {
     if (actor->collision) {
-        *out = actor->collision->ActorInterface_v08(*point);
+        *out = actor->collision->GetPointVelocity(*point);
     } else {
         const Vec3f& pos = actor->pos;
         float x = pos.x - point->x, y = pos.y - point->y, z = pos.z - point->z;
@@ -333,7 +333,7 @@ void AvatarModeRoam__LeaveTrampoline(AvatarModeRoam* self)
 
 // Changes the time constant and the damping of turning on surfaces with a static friction of 5 or more. On the ground the turn
 // (radians) also limits the speed: 45% for more than 10 degrees below speed 1, else down to 30% at 125 degrees.
-void AvatarModeRoam__AdjustSlipperyTurn(AvatarModeRoam* self, F32* timeConstant, F32* damping, int enabled, int onGround,
+void AvatarModeRoam__AdjustGrippyTurn(AvatarModeRoam* self, F32* timeConstant, F32* damping, int enabled, int onGround,
     float turn)
 {
     if (enabled == 0) return;
@@ -373,19 +373,19 @@ void AvatarModeRoam__PlayStepSound(AvatarModeRoam* self, int surface)
     const char* sound;
     float volume;
     if (self->goalSpeed >= 4.0f) {
-        sound = lbl_803A2F88[surface];
-        volume = lbl_803A2BEC[surface].run;
+        sound = kRunStepSounds[surface];
+        volume = kSurfaceStepVolumes[surface].run;
     } else {
-        sound = lbl_803A2F34[surface];
-        volume = lbl_803A2BEC[surface].walk;
+        sound = kWalkStepSounds[surface];
+        volume = kSurfaceStepVolumes[surface].walk;
     }
-    if (sound) Sound__Play3DWithSourceAndVolumePitch(sound, &self->avatar->CActor::pos, volume, 0.0f, 0);
+    if (sound) Sound__Play3DAtPosWithVolumePitch(sound, &self->avatar->CActor::pos, volume, 0.0f, 0);
 }
 
 // Sound of landing on the surface.
 void AvatarModeRoam__PlayLandSound(AvatarModeRoam* self, int surface, float volume)
 {
-    const char* sound = lbl_803A2FDC[surface];
-    if (sound) Sound__Play3DWithSourceAndVolumePitch(sound, &self->avatar->CActor::pos, volume, 0.0f, 0);
+    const char* sound = kLandSounds[surface];
+    if (sound) Sound__Play3DAtPosWithVolumePitch(sound, &self->avatar->CActor::pos, volume, 0.0f, 0);
 }
 }

@@ -3,7 +3,7 @@
 #include "game/water.h"
 
 extern "C" {
-extern S32 lbl_80405F88;                // random seed
+extern S32 gRandomSeed;                // random seed
 }
 
 // Clears what the constructor sets again afterwards, but also some members that it has set before.
@@ -49,10 +49,10 @@ WaterRipple* WaterRipple__ctor(WaterRipple* self, int texture, Vec3f* pos, float
     Reset(self);
     self->pos = *pos;
     self->offset.Set(0.5f, 0.5f, 0.5f);
-    self->angle = angle + RandRange(&lbl_80405F88, -angleVar, angleVar);
-    self->spin = spin + RandRange(&lbl_80405F88, -spinVar, spinVar);
-    self->angle *= lbl_80406F88;
-    self->spin *= lbl_80406F88;
+    self->angle = angle + RandRange(&gRandomSeed, -angleVar, angleVar);
+    self->spin = spin + RandRange(&gRandomSeed, -spinVar, spinVar);
+    self->angle *= kDegToRad;
+    self->spin *= kDegToRad;
     return self;
 }
 
@@ -68,7 +68,7 @@ void WaterRipple__UpdateMatrix(WaterRipple* self)
     if (!self->pool) return;
     PORT_TEMP0(Mtx44, m);
     m.SetIdentity();
-    m.RotateX(lbl_80406F70);
+    m.RotateX(kHalfPI);
     Mtx44 frame = (Water__FindPoolByNumber(gWater, self->pool->id))->instance->mtx;
     Vec3f origin = frame.Pos();
     Vec3f d = origin - self->pos;
@@ -82,7 +82,7 @@ void WaterRipple__UpdateMatrix(WaterRipple* self)
     m.PostScale(scale, scale, scale);
     m.RotateY(self->angle);
     m.PostTranslate(self->offset);
-    m.RotateX(-lbl_80406F70);
+    m.RotateX(-kHalfPI);
     self->mtx = m;
 }
 

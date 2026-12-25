@@ -7,46 +7,46 @@
 
 enum { ANIM_FAN_FLY = 0x1D00 };
 
-extern template struct FunctorA<AvatarUpdraftFan_36C490>;
-extern template struct FunctorB<AvatarUpdraftFan_36C490>;
+extern template struct FunctorA<AvatarUpdraftFan>;
+extern template struct FunctorB<AvatarUpdraftFan>;
 
-AvatarMode_36B3A0::AvatarMode_36B3A0(CAvatar* avatar) : AvatarMode(avatar), state(avatar) { active = 0; }
+AvatarIdleMode::AvatarIdleMode(CAvatar* avatar) : AvatarMode(avatar), state(avatar) { active = 0; }
 
 // The avatar gets no input in this mode.
-AvatarState* AvatarMode_36B3A0::Begin()
+AvatarState* AvatarIdleMode::Begin()
 {
     CAvatar__SetInputMap(avatar, 0);
     return &state;
 }
 
-AvatarUpdraftFan_36C490::AvatarUpdraftFan_36C490(CAvatar* avatar, AvatarModeUpdraft* mode)
+AvatarUpdraftFan::AvatarUpdraftFan(CAvatar* avatar, AvatarModeUpdraft* mode)
     : AvatarUpdraftState(avatar, mode),
-      on_F4(this, &AvatarUpdraftFan_36C490::On_8011EFE4),
-      on_104(this, &AvatarUpdraftFan_36C490::On_8011E8A0),
-      on_114(this, &AvatarUpdraftFan_36C490::On_8011E8AC)
+      on_F4(this, &AvatarUpdraftFan::On_8011EFE4),
+      on_104(this, &AvatarUpdraftFan::On_8011E8A0),
+      on_114(this, &AvatarUpdraftFan::On_8011E8AC)
 {
     accepted[0] = 5.0f;
     accepted[1] = -6.0f;
-    accepted[2] = lbl_80406F74;
-    accepted[3] = lbl_80406F74 * 0.5f;
+    accepted[2] = kQuarterPI;
+    accepted[3] = kQuarterPI * 0.5f;
     accepted[4] = 0.25f;
-    accepted[5] = lbl_80406F74;
+    accepted[5] = kQuarterPI;
     accepted[6] = 5.0f;
 }
 
 extern "C" {
 // A pressed: forward thrust.
-void AvatarUpdraftFan__OnThrust(AvatarUpdraftFan_36C490* self) { self->thrust = self->FanUpdraftForwardThrust; }
+void AvatarUpdraftFan__OnThrust(AvatarUpdraftFan* self) { self->thrust = self->FanUpdraftForwardThrust; }
 
 // A released.
-void AvatarUpdraftFan__OnThrustEnd(AvatarUpdraftFan_36C490* self) { self->thrust = 0.0f; }
+void AvatarUpdraftFan__OnThrustEnd(AvatarUpdraftFan* self) { self->thrust = 0.0f; }
 }
 
 // Registers a setting of the avatar with its default and its range.
 #define SETTING(name, value, lo, hi, flag) \
     AvatarConfig__RegisterFloatSetting(&avatar->tuning, &name, #name, value, lo, hi, flag)
 
-void AvatarUpdraftFan_36C490::Init()
+void AvatarUpdraftFan::Init()
 {
     Functor* press = &on_104;
     Functor* release = &on_114;
@@ -77,14 +77,14 @@ void AvatarUpdraftFan_36C490::Init()
 // Climb over the pitch p: ascentCurve, (c0 * p + c1) * p * p + c2, is MaxAscent at pitch 0, 0 at NeutralPitch and MaxDescent at
 // a quarter turn. Horizontal speed: ascentSlope * p * p up to the breakpoint, then the cubic speedCurve through the breakpoint
 // and the peak (where it is level) down to 0 at a quarter turn.
-void AvatarUpdraftFan_36C490::TuningChanged()
+void AvatarUpdraftFan::TuningChanged()
 {
     if (FanUpdraftMaxAscent < 0.0f) FanUpdraftMaxAscent = 0.0f;
     if (FanUpdraftMaxDescent > 0.0f) FanUpdraftMaxDescent = 0.0f;
     if (FanUpdraftNeutralPitch < 0.0f) FanUpdraftNeutralPitch = 0.0f;
-    if (FanUpdraftNeutralPitch > lbl_80406F70) FanUpdraftNeutralPitch = lbl_80406F70;
+    if (FanUpdraftNeutralPitch > kHalfPI) FanUpdraftNeutralPitch = kHalfPI;
     {
-        float neutral = FanUpdraftNeutralPitch, end = lbl_80406F70, end2 = end * end, end3 = end2 * end;
+        float neutral = FanUpdraftNeutralPitch, end = kHalfPI, end2 = end * end, end3 = end2 * end;
         float den = end2 * neutral * neutral * (neutral - end);
         float m = (FanUpdraftMaxAscent - FanUpdraftMaxDescent) * neutral * neutral;
         float c0 = m - end2 * FanUpdraftMaxAscent;
@@ -93,7 +93,7 @@ void AvatarUpdraftFan_36C490::TuningChanged()
             c0 /= den;
             c1 /= den;
             // It has to fall all the way.
-            if (c1 <= 0.0f && c1 <= -3.0f * lbl_80406F74 * c0) {
+            if (c1 <= 0.0f && c1 <= -3.0f * kQuarterPI * c0) {
                 ascentCurve[0] = c0;
                 ascentCurve[1] = c1;
                 ascentCurve[2] = FanUpdraftMaxAscent;
@@ -108,16 +108,16 @@ void AvatarUpdraftFan_36C490::TuningChanged()
     FanUpdraftNeutralPitch = accepted[2];
 
     if (FanUpdraftBreakpointHorizPitch < 0.0f) FanUpdraftBreakpointHorizPitch = 0.0f;
-    if (FanUpdraftBreakpointHorizPitch > lbl_80406F70) FanUpdraftBreakpointHorizPitch = lbl_80406F70;
+    if (FanUpdraftBreakpointHorizPitch > kHalfPI) FanUpdraftBreakpointHorizPitch = kHalfPI;
     if (FanUpdraftBreakpointHorizSpeed < 0.0f) FanUpdraftBreakpointHorizSpeed = 0.0f;
     if (FanUpdraftPeakHorizPitch < 0.0f) FanUpdraftPeakHorizPitch = 0.0f;
-    if (FanUpdraftPeakHorizPitch > lbl_80406F70) FanUpdraftPeakHorizPitch = lbl_80406F70;
+    if (FanUpdraftPeakHorizPitch > kHalfPI) FanUpdraftPeakHorizPitch = kHalfPI;
     if (FanUpdraftPeakHorizSpeed < 0.0f) FanUpdraftPeakHorizSpeed = 0.0f;
     float slope = FanUpdraftBreakpointHorizPitch * FanUpdraftBreakpointHorizPitch;
     if (!IsZero(slope, FanUpdraftBreakpointHorizSpeed)) {
         F32 a[4][4], c[4], scale[4];
         S32 perm[4];
-        float start = FanUpdraftBreakpointHorizPitch, peak = FanUpdraftPeakHorizPitch, end = lbl_80406F70;
+        float start = FanUpdraftBreakpointHorizPitch, peak = FanUpdraftPeakHorizPitch, end = kHalfPI;
         slope = FanUpdraftBreakpointHorizSpeed / slope;
         a[0][3] = 1.0f; a[0][2] = start; a[0][1] = start * start; a[0][0] = start * start * start;
         a[1][3] = 1.0f; a[1][2] = peak; a[1][1] = peak * peak; a[1][0] = peak * peak * peak;
@@ -151,8 +151,8 @@ void AvatarUpdraftFan_36C490::TuningChanged()
 static inline void SetPitch(AvatarModeUpdraft* mode, float pitch, float timeConstant)
 {
     mode->pitchTo.byAngle = 1;
-    if (pitch < -lbl_80406F70) mode->pitchTo.want = -lbl_80406F70;
-    else if (pitch > lbl_80406F70) mode->pitchTo.want = lbl_80406F70;
+    if (pitch < -kHalfPI) mode->pitchTo.want = -kHalfPI;
+    else if (pitch > kHalfPI) mode->pitchTo.want = kHalfPI;
     else mode->pitchTo.want = pitch;
     mode->pitchTo.timeConstant = timeConstant;
 }
@@ -174,13 +174,13 @@ static inline void SetClimb(AvatarModeUpdraft* mode, float climb, float timeCons
 }
 
 // The stick: y is the pitch, x the turn rate.
-extern "C" void AvatarUpdraftFan__OnStick(AvatarUpdraftFan_36C490* self, float x, float y)
+extern "C" void AvatarUpdraftFan__OnStick(AvatarUpdraftFan* self, float x, float y)
 {
-    SetPitch(self->mode, y * lbl_80406F70, self->FanUpdraftPitchTimeConstant);
+    SetPitch(self->mode, y * kHalfPI, self->FanUpdraftPitchTimeConstant);
     SetYawRate(self->mode, -x * self->FanUpdraftMaxTurnRate, self->FanUpdraftTurnTimeConstant);
 }
 
-void AvatarUpdraftFan_36C490::Begin()
+void AvatarUpdraftFan::Begin()
 {
     CAvatar__SetInputMap(avatar, &inputs);
     CActor__SetAnimScriptVarInt(avatar, "underControl", 1, 0);
@@ -196,7 +196,7 @@ void AvatarUpdraftFan_36C490::Begin()
 
 // Wanted speeds from the pitch. Where the updraft is weak gravity takes over; near its bottom the avatar climbs at least
 // with the speed of the cushion.
-void AvatarUpdraftFan_36C490::BeginStep(F32 dt)
+void AvatarUpdraftFan::BeginStep(F32 dt)
 {
     float pitch = mode->pitch;
     float p;

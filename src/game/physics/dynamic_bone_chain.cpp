@@ -4,13 +4,13 @@
 #include "game/offset.h"
 #include "game/variables.h"
 
-extern "C" char lbl_80381418[];         // vtable of DynamicBoneChain
+extern "C" char DynamicBoneChain__vtable[];         // vtable of DynamicBoneChain
 
 // Constructor.
 extern "C" DynamicBoneChain* DynamicBoneChain__Construct(DynamicBoneChain* self)
 {
-    BoneChain__ctor_8023E714(self);
-    OFF(char*, self, 0x34) = lbl_80381418;
+    BoneChain__ctor(self);
+    OFF(char*, self, 0x34) = DynamicBoneChain__vtable;
     self->nextChain = 0;
     self->nodes = 0;
     self->hook = 0;
@@ -191,6 +191,6 @@ void DynamicBoneChain::Reset()
         }
         collided = 0;
         dt = 0.0f;
-        BoneChain__ApplyRootTransform(this);
+        BoneChain__FinishReset(this);
     }
 }

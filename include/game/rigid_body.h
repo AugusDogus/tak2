@@ -23,9 +23,9 @@ public:
         volumes = 0;
     }
     virtual ~RigidBodyInterface();                                          // slot 4, 0x801B2934
-    virtual int ActorInterface_v15();                                       // slot 15, 0x801B47B4
-    virtual CollisionVolumeSet* ActorInterface_v16();                       // slot 16, 0x801B5C70: the volumes when used
-    virtual void ActorInterface_v17(int use);                               // slot 17, 0x801B5C8C
+    virtual int SetVolumes();                                       // slot 15, 0x801B47B4
+    virtual CollisionVolumeSet* GetVolumes();                       // slot 16, 0x801B5C70: the volumes when used
+    virtual void UseVolumes(int use);                               // slot 17, 0x801B5C8C
     // The point p touches something with normal n that moves with velocity vel and has the surface type surface.
     virtual void ResolveContact(const Vec3f& p, const Vec3f& vel, const Vec3f& n, int surface); // slot 19, 0x801B299C
     virtual void GetState(F32* mass, Mat33* inertia, Vec3f* center, Mat33* orient, Vec3f* vel, Vec3f* angVel) = 0; // slot 20
@@ -70,27 +70,27 @@ public:
     CRigidBody(const TypeId& id) asm("CRigidBody__Construct");
     virtual const char* GetTypeName();                                      // slot 4, 0x801B21C0
     virtual ~CRigidBody();                                                  // slot 6, 0x801B5C94
-    virtual Vec3f* Actor_v10();                                             // slot 10, 0x801B5F14: state.center
-    virtual void Actor_v16();                                               // slot 16, 0x801AFCF0: normalises the matrices
-    virtual void Actor_v17();                                               // slot 17, 0x801AFE8C: state from pos and rot
-    virtual int Actor_v22();                                                // slot 22, 0x801B21D4
-    virtual int Actor_v23(void* record, int save);                          // slot 23, 0x801B2210
-    virtual void Protagonist_v25(F32 dt);                                   // slot 25, 0x801AF0B8: keeps the start state
-    virtual void Protagonist_v26(F32 dt);                                   // slot 26, 0x801AF16C: integrates
-    virtual void Protagonist_v27(F32 dt);                                   // slot 27, 0x801AFC98: clears the forces
-    virtual int Protagonist_v30(CActor* other, Contact* contact, U32* mine, U32* theirs);   // slot 30, 0x801B0F2C
-    virtual int Protagonist_v31(CActor* other, Contact* contact, int arg);  // slot 31, 0x801B10B8
+    virtual Vec3f* GetPosition();                                             // slot 10, 0x801B5F14: state.center
+    virtual void PostUpdate();                                               // slot 16, 0x801AFCF0: normalises the matrices
+    virtual void OnMoved();                                               // slot 17, 0x801AFE8C: state from pos and rot
+    virtual int GetSaveSize();                                                // slot 22, 0x801B21D4
+    virtual int SaveRestore(void* record, int save);                          // slot 23, 0x801B2210
+    virtual void BeginStep(F32 dt);                                   // slot 25, 0x801AF0B8: keeps the start state
+    virtual void Move(F32 dt);                                   // slot 26, 0x801AF16C: integrates
+    virtual void EndStep(F32 dt);                                   // slot 27, 0x801AFC98: clears the forces
+    virtual int ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs);   // slot 30, 0x801B0F2C
+    virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 31, 0x801B10B8
     virtual void AddForce(const Vec3f& f, const Vec3f& p);                  // slot 45, 0x801B5CF8: f acts at p, world space
     virtual int Translate(const Vec3f& d);                                  // slot 46, 0x801B1450: with everything on it
     virtual void ApplyEnergyLoss();                                         // slot 47, 0x801B16AC: slows it by energyLoss
 
     // RigidBodyInterface, vtable 0x80379690
-    virtual Vec3f ActorInterface_v06(const Vec3f& point);                   // slot 6, 0x801B0BE0
-    virtual Vec3f ActorInterface_v07(const Vec3f& point);                   // slot 7, 0x801B0C88
-    virtual Vec3f ActorInterface_v08(const Vec3f& point);                   // slot 8, 0x801B0D30
-    virtual Vec3f ActorInterface_v09(const Vec3f& dir);                     // slot 9, 0x801B0E54
-    virtual Vec3f ActorInterface_v10(const Vec3f& dir);                     // slot 10, 0x801B0EC0
-    virtual void* ActorInterface_v14();                                     // slot 14, 0x801B5CF0
+    virtual Vec3f WorldToLocalPoint(const Vec3f& point);                   // slot 6, 0x801B0BE0
+    virtual Vec3f LocalToWorldPoint(const Vec3f& point);                   // slot 7, 0x801B0C88
+    virtual Vec3f GetPointVelocity(const Vec3f& point);                   // slot 8, 0x801B0D30
+    virtual Vec3f WorldToLocalDir(const Vec3f& dir);                     // slot 9, 0x801B0E54
+    virtual Vec3f LocalToWorldDir(const Vec3f& dir);                     // slot 10, 0x801B0EC0
+    virtual void* GetBox();                                     // slot 14, 0x801B5CF0
     virtual void GetState(F32* mass, Mat33* inertia, Vec3f* center, Mat33* orient, Vec3f* vel, Vec3f* angVel); // slot 20, 0x801B1C10
     virtual void SetVelocity(const Vec3f& vel, const Vec3f& angVel);        // slot 21, 0x801B1D18
 
@@ -244,7 +244,7 @@ class ProtagonistList : public ActorList {
 public:
     ProtagonistList(ActorListOwner* owner) : ActorList(owner) {}
     virtual ~ProtagonistList();                                             // slot 0, 0x802599A8
-    virtual void ActorList_v02();                                           // slot 2, 0x802526A4
+    virtual void Advance();                                           // slot 2, 0x802526A4
 };
 SIZE_CHECK(ProtagonistList, 0xC);
 
@@ -258,7 +258,7 @@ public:
 
     ProtagonistSubgroup(ActorListOwner* owner) asm("ProtagonistSubgroup__Construct");
     virtual ~ProtagonistSubgroup();                                         // slot 0, 0x80242E6C
-    virtual void ActorList_v02();                                           // slot 2, 0x80242F34
+    virtual void Advance();                                           // slot 2, 0x80242F34
 };
 SIZE_CHECK(ProtagonistSubgroup, 0x18);
 
@@ -335,13 +335,13 @@ public:
     NodePool<ProtagonistNode> nodes;            // 0x04
     ProtagonistSweep sweep;                     // 0x14
     ProtagonistList others;                     // 0x24 in no subgroup
-    ProtagonistList avatars;                    // 0x30 the same for those in kLayer08000000
+    ProtagonistList avatars;                    // 0x30 the same for those in kLayerAvatars
     List<ProtagonistSubgroup> subgroups;        // 0x3C
     NodePool<ProtagonistSubgroup> subgroupPool; // 0x4C
 
     ProtagonistGroup() asm("ProtagonistGroup__Construct");
-    virtual ActorListNode* ActorListOwner_v00(CActor* actor, ActorList* list); // slot 0, 0x802599D8
-    virtual void ActorListOwner_v01(ActorListNode* node);                   // slot 1, 0x80259D70
+    virtual ActorListNode* CreateNode(CActor* actor, ActorList* list); // slot 0, 0x802599D8
+    virtual void FreeNode(ActorListNode* node);                   // slot 1, 0x80259D70
 };
 SIZE_CHECK(ProtagonistGroup, 0x5C);
 OFFSET_CHECK(ProtagonistGroup, sweep, 0x14);
@@ -350,9 +350,9 @@ OFFSET_CHECK(ProtagonistGroup, subgroups, 0x3C);
 OFFSET_CHECK(ProtagonistGroup, subgroupPool, 0x4C);
 
 extern "C" {
-extern Vec3f lbl_803D3C40;          // direction of gravity
-extern Vec3f lbl_803D3C4C;          // gravity
-extern F32 lbl_804055D0;            // its strength, 9.81
+extern Vec3f gGravityDirection;          // direction of gravity
+extern Vec3f gGravity;          // gravity
+extern F32 gGravityStrength;            // its strength, 9.81
 }
 
 #endif

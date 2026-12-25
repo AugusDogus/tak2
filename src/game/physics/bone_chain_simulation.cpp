@@ -23,15 +23,15 @@ enum BoxContact {
 static inline int IsHeld(const DynamicBoneChain* chain, int i)
 {
     int held = 0;
-    if (!(chain->nodes[i].controlMask & lbl_80407058) && (chain->nodes[i].controlMask & lbl_80407054)) held = 1;
+    if (!(chain->nodes[i].controlMask & kChainMaskSpring) && (chain->nodes[i].controlMask & kChainMaskPinned)) held = 1;
     return held;
 }
 static inline int Collides(const DynamicBoneChain* chain, int i)
 {
     int mask = chain->nodes[i].controlMask;
     int collides = 0;
-    if ((mask & lbl_80407058) || !(mask & lbl_80407054)) {
-        if (!(mask & lbl_80407068)) collides = 1;
+    if ((mask & kChainMaskSpring) || !(mask & kChainMaskPinned)) {
+        if (!(mask & kChainMaskNoCollision)) collides = 1;
     }
     return collides;
 }
@@ -40,7 +40,7 @@ static inline int FollowsSkeleton(const DynamicBoneChain* chain, int i)
 {
     int mask = chain->nodes[i].controlMask;
     int follows = 0;
-    if (mask & lbl_80407058) follows = !(mask & lbl_80407054);
+    if (mask & kChainMaskSpring) follows = !(mask & kChainMaskPinned);
     return follows;
 }
 
@@ -268,15 +268,15 @@ extern "C" void DynamicBoneChain__SatisfyConstraints(DynamicBoneChain* chain, Co
             if (Collides(chain, 0)) {
                 if (!Collides(chain, 1)) {
                     Vec3f ext;
-                    DynamicBoneChain__PointToBoxSpace(chain, box, &chain->links[0].pos, &lbl_803D575C, &ext,
+                    DynamicBoneChain__PointToBoxSpace(chain, box, &chain->links[0].pos, &gChainPrevNodeLocal, &ext,
                         chain->scale * chain->nodes[0].radius);
-                    if (DynamicBoneChain__IsInsideBox(chain, &lbl_803D575C, &ext)) {
-                        int side = DynamicBoneChain__NearestBoxSide(chain, &lbl_803D575C, &ext);
-                        DynamicBoneChain__MoveToBoxSide(chain, side, box, &lbl_803D575C, &ext, &chain->links[0].pos);
+                    if (DynamicBoneChain__IsInsideBox(chain, &gChainPrevNodeLocal, &ext)) {
+                        int side = DynamicBoneChain__NearestBoxSide(chain, &gChainPrevNodeLocal, &ext);
+                        DynamicBoneChain__MoveToBoxSide(chain, side, box, &gChainPrevNodeLocal, &ext, &chain->links[0].pos);
                         chain->collided = 1;
                     }
                 } else {
-                    lbl_803D575C = MulRows(chain->links[0].pos - *box->pos, *box->rot);
+                    gChainPrevNodeLocal = MulRows(chain->links[0].pos - *box->pos, *box->rot);
                 }
             }
             for (i = 1; i < chain->count; i++) DynamicBoneChain__CollideLinkWithBox(chain, i, box);
@@ -308,7 +308,7 @@ extern "C" void DynamicBoneChain__SatisfyConstraints(DynamicBoneChain* chain, Co
     chain->bounds.hi += chain->maxLinkLength * chain->scale;
 }
 
-// Moves link i out of a box. lbl_803D575C holds the node before it in the space of the box, from the call for that link.
+// Moves link i out of a box. gChainPrevNodeLocal holds the node before it in the space of the box, from the call for that link.
 // When both nodes collide the segment between them is pushed out, otherwise only the end point.
 extern "C" void DynamicBoneChain__CollideLinkWithBox(DynamicBoneChain* chain, int i, ObbShape* box)
 {
@@ -316,15 +316,15 @@ extern "C" void DynamicBoneChain__CollideLinkWithBox(DynamicBoneChain* chain, in
         if (!Collides(chain, i)) return;
         if (i == chain->count - 1 || !Collides(chain, i + 1)) {
             Vec3f ext;
-            DynamicBoneChain__PointToBoxSpace(chain, box, &chain->links[i].pos, &lbl_803D575C, &ext,
+            DynamicBoneChain__PointToBoxSpace(chain, box, &chain->links[i].pos, &gChainPrevNodeLocal, &ext,
                 chain->scale * chain->nodes[i].radius);
-            if (DynamicBoneChain__IsInsideBox(chain, &lbl_803D575C, &ext)) {
-                int side = DynamicBoneChain__NearestBoxSide(chain, &lbl_803D575C, &ext);
-                DynamicBoneChain__MoveToBoxSide(chain, side, box, &lbl_803D575C, &ext, &chain->links[i].pos);
+            if (DynamicBoneChain__IsInsideBox(chain, &gChainPrevNodeLocal, &ext)) {
+                int side = DynamicBoneChain__NearestBoxSide(chain, &gChainPrevNodeLocal, &ext);
+                DynamicBoneChain__MoveToBoxSide(chain, side, box, &gChainPrevNodeLocal, &ext, &chain->links[i].pos);
                 chain->collided = 1;
             }
         } else {
-            lbl_803D575C = MulRows(chain->links[i].pos - *box->pos, *box->rot);
+            gChainPrevNodeLocal = MulRows(chain->links[i].pos - *box->pos, *box->rot);
         }
         return;
     }
@@ -338,40 +338,40 @@ extern "C" void DynamicBoneChain__CollideLinkWithBox(DynamicBoneChain* chain, in
     DynamicBoneChain__SegmentToBoxSpace(chain, box, i, &p, &center, &half, &ext);
     switch (DynamicBoneChain__TestSegmentBox(chain, box, &center, &half, &ext, &depthSq, &push)) {
     case kContactNone:
-        lbl_803D575C = p;
+        gChainPrevNodeLocal = p;
         return;
     case kContactPosX:
-        if (X(lbl_803D575C) < ext.x) SetX(lbl_803D575C, ext.x);
+        if (X(gChainPrevNodeLocal) < ext.x) SetX(gChainPrevNodeLocal, ext.x);
         if (X(p) < ext.x) SetX(p, ext.x);
         break;
     case kContactNegX:
-        if (X(lbl_803D575C) > -ext.x) SetX(lbl_803D575C, -ext.x);
+        if (X(gChainPrevNodeLocal) > -ext.x) SetX(gChainPrevNodeLocal, -ext.x);
         if (X(p) > -ext.x) SetX(p, -ext.x);
         break;
     case kContactPosY:
-        if (Y(lbl_803D575C) < ext.y) SetY(lbl_803D575C, ext.y);
+        if (Y(gChainPrevNodeLocal) < ext.y) SetY(gChainPrevNodeLocal, ext.y);
         if (Y(p) < ext.y) SetY(p, ext.y);
         break;
     case kContactNegY:
-        if (Y(lbl_803D575C) > -ext.y) SetY(lbl_803D575C, -ext.y);
+        if (Y(gChainPrevNodeLocal) > -ext.y) SetY(gChainPrevNodeLocal, -ext.y);
         if (Y(p) > -ext.y) SetY(p, -ext.y);
         break;
     case kContactPosZ:
-        if (Z(lbl_803D575C) < ext.z) SetZ(lbl_803D575C, ext.z);
+        if (Z(gChainPrevNodeLocal) < ext.z) SetZ(gChainPrevNodeLocal, ext.z);
         if (Z(p) < ext.z) SetZ(p, ext.z);
         break;
     case kContactNegZ:
-        if (Z(lbl_803D575C) > -ext.z) SetZ(lbl_803D575C, -ext.z);
+        if (Z(gChainPrevNodeLocal) > -ext.z) SetZ(gChainPrevNodeLocal, -ext.z);
         if (Z(p) > -ext.z) SetZ(p, -ext.z);
         break;
     case kContactEdge:
-        lbl_803D575C += push;
+        gChainPrevNodeLocal += push;
         p += push;
         break;
     }
-    chain->links[i - 1].pos = lbl_803D575C * *box->rot + *box->pos;
+    chain->links[i - 1].pos = gChainPrevNodeLocal * *box->rot + *box->pos;
     chain->links[i].pos = p * *box->rot + *box->pos;
-    lbl_803D575C = p;
+    gChainPrevNodeLocal = p;
     chain->collided = 1;
 }
 
@@ -473,12 +473,12 @@ extern "C" void DynamicBoneChain__PointToBoxSpace(DynamicBoneChain* chain, ObbSh
     *ext += chain->constraintScale * radius;
 }
 
-// The same for link i, with the middle and the half of the segment that starts at the node before it (lbl_803D575C).
+// The same for link i, with the middle and the half of the segment that starts at the node before it (gChainPrevNodeLocal).
 extern "C" void DynamicBoneChain__SegmentToBoxSpace(DynamicBoneChain* chain, ObbShape* box, int i, Vec3f* local,
     Vec3f* center, Vec3f* half, Vec3f* ext)
 {
     *local = MulRows(chain->links[i].pos - *box->pos, *box->rot);
-    *center = (lbl_803D575C + *local) * 0.5f;
+    *center = (gChainPrevNodeLocal + *local) * 0.5f;
     *half = *local - *center;
     *ext = box->box.hi * chain->constraintScale;
     *ext += chain->constraintScale * chain->scale * chain->nodes[i].radius;
@@ -708,7 +708,7 @@ extern "C" void DynamicBoneChain__DebugDraw(DynamicBoneChain* chain, int color, 
 }
 
 // Places the box of the chain: frame is its place on the bone, or in the world without one.
-extern "C" void DynamicBoneChain__SetRootTransform(DynamicBoneChain* chain, Bone* bone, const Mtx44* frame)
+extern "C" void DynamicBoneChain__SetBox(DynamicBoneChain* chain, Bone* bone, const Mtx44* frame)
 {
     chain->boxBone = bone;
     if (bone) {

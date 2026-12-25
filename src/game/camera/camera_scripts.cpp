@@ -5,8 +5,8 @@
 #include "game/script.h"
 #include "game/world.h"
 
-static inline FollowCamera* GetFollowCamera() { return (FollowCamera*)CameraList__Find(&gCameraMgr->stack, kFollowCam); }
-static inline UserCamera* GetUserCamera() { return (UserCamera*)CameraList__Find(&gCameraMgr->stack, kUserCam); }
+static inline FollowCamera* GetFollowCamera() { return (FollowCamera*)CameraStack__Find(&gCameraMgr->stack, kFollowCam); }
+static inline UserCamera* GetUserCamera() { return (UserCamera*)CameraStack__Find(&gCameraMgr->stack, kUserCam); }
 
 static inline void PushVector(ts_Actor* ts, int thread, const Vec3f* v) {
     ts_PushFloat(ts, thread, v->x);
@@ -21,7 +21,7 @@ void Camera__Shake(ts_Actor* ts, int thread) {
     float time = ts_PopFloat(ts, thread);
     float amplitude = ts_PopFloat(ts, thread);
     float speed = ts_PopFloat(ts, thread);
-    Camera__StartShake_80215320(gCameraMgr, time, amplitude, speed);
+    CCameraMgr__StartShake(gCameraMgr, time, amplitude, speed);
 }
 
 // Shakes until Camera__StopShake.
@@ -31,7 +31,7 @@ void Camera__StartShake_800170AC(ts_Actor* ts, int thread) {
     CCameraMgr__StartEndlessShake(gCameraMgr, amplitude, speed);
 }
 
-void Camera__StopShake() { CCameraMgr__StopShake_802154A0(gCameraMgr); }
+void Camera__StopShake() { CCameraMgr__FadeOutShake(gCameraMgr); }
 
 // Arguments: on (1), actor to look at on the way, actor to look at after the end, speed (negative: minus the seconds for the whole path),
 // name of the path, blend time for the way back. Switches to the path camera or back to the one before it.
@@ -48,12 +48,12 @@ void Camera__PathCut(ts_Actor* ts, int thread) {
     if (lookActor) look = lookActor->ts;
     if (targetActor) target = targetActor->ts;
     CCameraMgr* mgr = gCameraMgr;
-    if (on && lbl_80405B58 != kPathCam) {
+    if (on && gCameraBeforePathCut != kPathCam) {
         if (mgr->stack.CurrentId() != kPathCam) {
             CameraStack* stack = &mgr->stack;
-            lbl_80405B58 = stack->CurrentId();
+            gCameraBeforePathCut = stack->CurrentId();
             if (gWorld->GetPlayer(0)->mode == AVATAR_MODE_ROAM) {
-                if (AvatarModeRoam__GetStateId((AvatarModeRoam*)gWorld->GetPlayer(0)->CurrentMode()) == AVATAR_ROAM_FLEA) lbl_80405B58 = kFollowCam;
+                if (AvatarModeRoam__GetStateId((AvatarModeRoam*)gWorld->GetPlayer(0)->CurrentMode()) == AVATAR_ROAM_FLEA) gCameraBeforePathCut = kFollowCam;
             }
             CCameraMgr__SetBlendTime(mgr, 1.0f);
             mgr->CutTo(kPathCam);
@@ -74,7 +74,7 @@ void Camera__PathCut(ts_Actor* ts, int thread) {
             mgr->blendOnce = 1;
             CCameraMgr__SetBlendTime(mgr, blendTime);
         }
-        mgr->CutTo(lbl_80405B58);
+        mgr->CutTo(gCameraBeforePathCut);
         CWorld* world = gWorld;
         world->inputDisabled = 0;
         CWorld__SetPlayerControl(world, 1);
@@ -102,8 +102,8 @@ void Camera__Cut(ts_Actor* ts, int thread) {
     int on = ts_PopInt(ts, thread);
     Vec3f* eye = (Vec3f*)ts_PopInt(ts, thread);
     CCameraMgr* mgr = gCameraMgr;
-    if (on && lbl_80405B5C != kGeneralCam) {
-        lbl_80405B5C = mgr->stack.CurrentId();
+    if (on && gCameraBeforeCut != kGeneralCam) {
+        gCameraBeforeCut = mgr->stack.CurrentId();
         CameraStack* stack = &mgr->stack;
         CCameraMgr__SetBlendTime(mgr, 1.0f);
         mgr->CutTo(kGeneralCam);
@@ -113,7 +113,7 @@ void Camera__Cut(ts_Actor* ts, int thread) {
         CWorld__SetPlayerControl(gWorld, 0);
     } else {
         CCameraMgr__SetBlendTime(mgr, 1.0f);
-        mgr->CutTo(lbl_80405B5C);
+        mgr->CutTo(gCameraBeforeCut);
         CWorld__SetPlayerControl(gWorld, 1);
     }
     ts_PushInt(ts, thread, on);
@@ -209,9 +209,9 @@ void Camera__FollowCamReset() { FollowCamera__Reset(GetFollowCamera()); }
 // Adds the argument to the number of attribute volumes the player is in, 0 resets it. Returns the number.
 void Camera__InFollowCamAttribVolume(ts_Actor* ts, int thread) {
     int change = ts_PopInt(ts, thread);
-    if (!change) lbl_80404DFC = 0;
-    else lbl_80404DFC += change;
-    ts_PushInt(ts, thread, lbl_80404DFC);
+    if (!change) gFollowCamVolumes = 0;
+    else gFollowCamVolumes += change;
+    ts_PushInt(ts, thread, gFollowCamVolumes);
 }
 
 void Camera__SetTransitionTime(ts_Actor* ts, int thread) {
@@ -322,7 +322,7 @@ void Camera__EnableCamInput() {
 void Camera__GetFollowCamHeading(ts_Actor* ts, int thread) {
     float heading = 0.0f;
     CameraStack* stack = &gCameraMgr->stack;
-    FollowCamera* camera = (FollowCamera*)CameraList__Find(stack, kFollowCam);
+    FollowCamera* camera = (FollowCamera*)CameraStack__Find(stack, kFollowCam);
     if (stack->CurrentId() == kFollowCam) heading = FollowCamera__GetHeadingRadians(camera);
     ts_PushFloat(ts, thread, heading);
 }

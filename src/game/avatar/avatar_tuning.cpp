@@ -8,9 +8,9 @@
 extern template struct EventFunctor<AvatarTuning>;
 
 extern "C" {
-extern S32 lbl_8040511C;                    // number of AvatarTuning, they share the tables
-extern GP(AvatarSurfaceTable) lbl_80406414;
-extern GP(AvatarSurfaceRecord) lbl_80406418;    // its properties, the same as lbl_8040513C
+extern S32 gNumAvatarTunings;                    // number of AvatarTuning, they share the tables
+extern GP(AvatarSurfaceTable) gAvatarSurfaceTable;
+extern GP(AvatarSurfaceRecord) gAvatarSurfaceTableRecord;    // its properties, the same as gAvatarSurfaces
 
 int AddFloat(CConsole* console, const char* context, const char* name, F32* target, int, int, int changeEvent, EventHandler* listener,
     float value, float min, float max) asm("VarRealUnit__CreateWithUnit");
@@ -27,17 +27,17 @@ AvatarTuning::AvatarTuning()
 {
     fileName = 0;
     avatar = 0;
-    if (!lbl_8040511C) {
+    if (!gNumAvatarTunings) {
         gAvatarSurfaceTypes = new SurfaceTypeTable;
         NameList__Load(gAvatarSurfaceTypes, "tables\\AvaType.tbl");
-        lbl_80406414 = new AvatarSurfaceTable;
-        AvatarSurfaceTable__SetTypes(lbl_80406414, gAvatarSurfaceTypes, gSurfaces);
-        lbl_8040513C = lbl_80406418 = AvatarSurfaceRecord__ctor((AvatarSurfaceRecord*)operator new(sizeof(AvatarSurfaceRecord)));
-        TableSet__AddRecord((SurfacePairTable*)lbl_80406414, (SurfaceRecord*)lbl_80406418);
-        TableSet__Load(lbl_80406414, "tables\\AvaSurf.tbd");
-        fn_8014A70C(lbl_80406418);
+        gAvatarSurfaceTable = new AvatarSurfaceTable;
+        AvatarSurfaceTable__SetTypes(gAvatarSurfaceTable, gAvatarSurfaceTypes, gSurfaces);
+        gAvatarSurfaces = gAvatarSurfaceTableRecord = AvatarSurfaceRecord__ctor((AvatarSurfaceRecord*)operator new(sizeof(AvatarSurfaceRecord)));
+        TableSet__AddRecord((SurfacePairTable*)gAvatarSurfaceTable, (SurfaceRecord*)gAvatarSurfaceTableRecord);
+        TableSet__Load(gAvatarSurfaceTable, "tables\\AvaSurf.tbd");
+        fn_8014A70C(gAvatarSurfaceTableRecord);
     }
-    lbl_8040511C++;
+    gNumAvatarTunings++;
 }
 
 AvatarTuning::~AvatarTuning()
@@ -46,12 +46,12 @@ AvatarTuning::~AvatarTuning()
         delete[] fileName;
         fileName = 0;
     }
-    if (lbl_8040511C == 1) {
+    if (gNumAvatarTunings == 1) {
         if (gAvatarSurfaceTypes) NameList__Destroy(gAvatarSurfaceTypes, 3);
-        delete lbl_80406414;
-        delete lbl_80406418;
+        delete gAvatarSurfaceTable;
+        delete gAvatarSurfaceTableRecord;
     }
-    if (--lbl_8040511C < 0) lbl_8040511C = 0;
+    if (--gNumAvatarTunings < 0) gNumAvatarTunings = 0;
 }
 
 extern "C" {

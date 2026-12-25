@@ -22,15 +22,15 @@ struct DiscMessage {
 };
 
 extern "C" {
-extern S32 lbl_80404ED4;                // the disc error thread has drawn a message
-extern S32 lbl_80404EE4;                // either of these two skips the title screen
-extern S32 lbl_80404EE8;
-extern GP(char) lbl_80404F48;           // stack of the loading threads, 0x2000 bytes
-extern ModelRef lbl_80405B78;           // result of CGameMgr__GetGuiseModel
-extern char lbl_80391720[];             // built-in files: fonts\Karavan.dbl,
-extern char lbl_803963C0[];             // fonts\Karavan.fnt,
-extern char lbl_80397FE0[];             // and the banner and icon of the save file
-extern char lbl_803C6B70[];             // OSThread of the disc error thread
+extern S32 gDiscErrorShown;                // the disc error thread has drawn a message
+extern S32 gSkipTitleOnce;                // either of these two skips the title screen
+extern S32 gSkipTitle;
+extern GP(char) gLoadingThreadStack;           // stack of the loading threads, 0x2000 bytes
+extern ModelRef gGuiseModel;           // result of CGameMgr__GetGuiseModel
+extern char kKaravanDatabase[];             // built-in files: fonts\Karavan.dbl,
+extern char kKaravanFont[];             // fonts\Karavan.fnt,
+extern char kSaveIcon[];             // and the banner and icon of the save file
+extern char gDiscErrorThread[];             // OSThread of the disc error thread
 
 int OSResumeThread(void* thread);
 void OSCancelThread(void* thread);
@@ -69,18 +69,18 @@ int CGameMgr::Init()
     if (!CGameMgr__SetDisplayDefaults()) return 0;
     CEngine* engine = gEngine;
     unk_010C = zero;
-    CompressedBlock__Register((CompressedBlock*)lbl_80391720, "fonts\\Karavan.dbl");
+    CompressedBlock__Register((CompressedBlock*)kKaravanDatabase, "fonts\\Karavan.dbl");
     unsigned int titleShown = 0;        // time in milliseconds
-    CGameMgr__RegisterBuiltInFile(this, "fonts\\Karavan.fnt", lbl_803963C0, sizeof(FontFile));
+    CGameMgr__RegisterBuiltInFile(this, "fonts\\Karavan.fnt", kKaravanFont, sizeof(FontFile));
     Database__FinalizeRegistration();
-    CGameMgr__RegisterBuiltInFile(this, "jjgcn.ico", lbl_80397FE0, 0x1460);
+    CGameMgr__RegisterBuiltInFile(this, "jjgcn.ico", kSaveIcon, 0x1460);
     DefaultFont__Load("fonts\\karavan");
     Database__SetPersistent((DatabaseFile*)DefaultFont__Get()->textures, 1);
     Database__FinalizeRegistration();
     gGfxContext->keepMaterials = 1;
-    if (!lbl_80404EE4 && !lbl_80404EE8) {
+    if (!gSkipTitleOnce && !gSkipTitle) {
         fn_802BEF44();
-        fn_801B88C8();
+        App__CheckMemoryHeaps();
         int black = titleShown;
         Gfx__SetClearColor(*(Color*)&black);
         Gfx__SetClearColorEnabled(1);
@@ -94,7 +94,7 @@ int CGameMgr::Init()
         currentState->Init();
         currentState->Update();
         Render__DrawFrame();
-        fn_801B88C8();
+        App__CheckMemoryHeaps();
         gGfxContext->keepMaterials = 0;
         titleShown = Timer__GetMilliseconds();
         delete currentState;
@@ -107,14 +107,14 @@ int CGameMgr::Init()
     StreamQueue__AppendPath(&sound->dialog, sound->path);
     Platform__InitializeDevices(engine);
     Script__RegisterCommonNatives();
-    fn_80099628();
+    LevelScript__InitSystem();
     Script__RegisterGameNatives();
     dinkyTemple = new DinkyTemple;
     CGameMgr__ResetCharacters(this);
     saveGame = SaveGame__ctor((SaveGame*)Heap_New(sizeof(SaveGame)));
     cutscenePlayer = new CutscenePlayer;
     nextIdleMovie = 0;
-    DiscErrorThread__Start(lbl_80404F48, 0x2000);
+    DiscErrorThread__Start(gLoadingThreadStack, 0x2000);
     unsigned int start = Timer__GetMilliseconds();
     while (Timer__GetMilliseconds() - start < 1250) {}
     CGameMgr__LoadPermanentData(this);
@@ -188,25 +188,25 @@ void CGameMgr::SetMode(int mode)
     }
     case kLevel: {
         currentState = new CWorld(this, &setup);
-        if (lbl_803C64B4.level == LEVEL_INTRO && setup.state == SETUP_MAIN_MENU) {
-            lbl_803C64B4.level = LEVEL_TAK2_INTRO;
+        if (gLevelRequest.level == LEVEL_INTRO && setup.state == SETUP_MAIN_MENU) {
+            gLevelRequest.level = LEVEL_TAK2_INTRO;
             CWorld__NewGame((CWorld*)(AppState*)currentState, 0);
         }
-        while (gLevels[lbl_803C64B4.level].flags & LEVEL_IS_MOVIE) {
+        while (gLevels[gLevelRequest.level].flags & LEVEL_IS_MOVIE) {
             DefaultFont__Load("fonts\\karavan");
             FmvQueue* movies = FmvQueue__Construct((FmvQueue*)Heap_New(sizeof(FmvQueue)));
             S32 done = 0;
             ApplyVolume(&setup);
-            if (lbl_803C64B4.level == LEVEL_TAK2_INTRO) FmvQueue__AddMovie(movies, gLevels[lbl_803C64B4.level].name, 1);
-            else FmvQueue__AddMovie(movies, gLevels[lbl_803C64B4.level].name, 0);
-            CPersistentData__SetInt(&gGame->persistentData, gLevels[lbl_803C64B4.level].name, 1);
+            if (gLevelRequest.level == LEVEL_TAK2_INTRO) FmvQueue__AddMovie(movies, gLevels[gLevelRequest.level].name, 1);
+            else FmvQueue__AddMovie(movies, gLevels[gLevelRequest.level].name, 0);
+            CPersistentData__SetInt(&gGame->persistentData, gLevels[gLevelRequest.level].name, 1);
             FmvQueue__Open(movies, GetDiscErrorText);
             while (!done && FmvQueue__PlayNext(movies, &done)) {}
             FmvQueue__Close(movies);
             if (movies) FmvQueue__Destroy(movies, 3);
             DefaultFont__Release();
-            lbl_803C64B4.level = gLevels[lbl_803C64B4.level].next;
-            if (lbl_803C64B4.level == LEVEL_INTRO) ShowTitle(&setup);
+            gLevelRequest.level = gLevels[gLevelRequest.level].next;
+            if (gLevelRequest.level == LEVEL_INTRO) ShowTitle(&setup);
         }
         break;
     }
@@ -236,10 +236,10 @@ int CGameMgr__SetDisplayDefaults()
 // Resets the settings for a new game with one player.
 void CGameMgr__NewGame(CGameMgr* self)
 {
-    lbl_803C64B4.previous = lbl_803C64B4.level;
+    gLevelRequest.previous = gLevelRequest.level;
     CGameMgr* game = gGame;
-    lbl_803C64B4.characters[0] = self->setup.characters[0] = game->characters[0];
-    lbl_803C64B4.characters[1] = self->setup.characters[1] = game->characters[1];
+    gLevelRequest.characters[0] = self->setup.characters[0] = game->characters[0];
+    gLevelRequest.characters[1] = self->setup.characters[1] = game->characters[1];
     self->setup.numPlayers = 1;
     self->setup.unk_00 = 0;
     self->setup.unk_24 = 0;
@@ -344,19 +344,19 @@ int fn_80053D10(CGameMgr*) { return 1; }
 void DiscErrorThread__Start(char* stack, unsigned int size)
 {
     DefaultFont__Load("fonts\\karavan");
-    OSCreateThread(lbl_803C6B70, DiscErrorThread__Main, 0, stack + size, size, 3, 1);
-    OSResumeThread(lbl_803C6B70);
+    OSCreateThread(gDiscErrorThread, DiscErrorThread__Main, 0, stack + size, size, 3, 1);
+    OSResumeThread(gDiscErrorThread);
 }
 
 // Stops the disc error thread. If it has drawn a message, the screen is black for two frames.
 void DiscErrorThread__Stop()
 {
-    OSCancelThread(lbl_803C6B70);
-    if (lbl_80404ED4) {
+    OSCancelThread(gDiscErrorThread);
+    if (gDiscErrorShown) {
         VISetBlack(1);
         VIFlush();
-        gfxFifoHangCheck(0);
-        gfxFifoHangCheck(0);
+        Gfx__EndFrame(0);
+        Gfx__EndFrame(0);
         VISetBlack(0);
         VIFlush();
     }
@@ -370,7 +370,7 @@ void* DiscErrorThread__Main(void*)
         VIWaitForRetrace();
         int error = GetDiscError();
         if (error) {
-            lbl_80404ED4 = 1;
+            gDiscErrorShown = 1;
             DiscMessage* message = new DiscMessage;
             message->text.SetPivot(0.5f, 0.5f);
             message->text.SetScreenPos(0.5f, 0.5f);
@@ -401,7 +401,7 @@ int CGameMgr__LoadAvatarData(CGameMgr* self)
 // Model of the guise the avatar wears.
 ModelRef* CGameMgr__GetGuiseModel(CGameMgr* self)
 {
-    Database__ResolveRootObject(&lbl_80405B78, (DatabaseFile*)self->guiseData, 0);
-    return &lbl_80405B78;
+    Database__ResolveRootObject(&gGuiseModel, (DatabaseFile*)self->guiseData, 0);
+    return &gGuiseModel;
 }
 }

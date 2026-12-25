@@ -89,7 +89,7 @@ int AvatarModeSwim::AcceptsStart(Vec3f* pos, float heading)
     RayHit hit;
     gCollision->pool.Rewind();
     if (!Cast(query, hit)) {
-        query.SetTop(lbl_80405900);
+        query.SetTop(kQueryXZHeight);
         if (!Cast(query, hit)) hit.pos = *pos;
     }
     query.SetBottom(pos->y);
@@ -120,7 +120,7 @@ void AvatarModeSwim::Place(Vec3f* pos, float heading)
     avatar->yaw = WrapPi(heading);
     avatar->rot.SetRotY(avatar->yaw);
     avatar->CActor::pos = *pos;
-    avatar->Actor_v17();
+    avatar->OnMoved();
     F32 height;
     avatar->waterHeight->Get(&height);
     avatar->feet.Set(pos->x, height - tuning.depths->NeutralSurfaceDepth, pos->z);
@@ -177,16 +177,16 @@ AvatarState* AvatarModeSwim::Begin()
     if (inventory->defs[inventory->handItem].flags & ITEM_NOT_IN_WATER) AvatarInventory__ClearHand(inventory, 0);
     inventory = avatar->inventory;
     if (inventory->defs[inventory->guise].flags & ITEM_NOT_IN_WATER) AvatarInventory__UseItem(inventory, inventory->guise, 0, 1.0f);
-    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
+    HintTable__Show(&gGame->hints, 0, 0.0f, 0);
     const Mtx33& rot = avatar->rot;
     Vec3f v;
     v = rot.Fwd();
     if (Y(v) > 0.9999f) {
-        pitch = -lbl_80406F70;
+        pitch = -kHalfPI;
         v = rot.Up();
         Negate(v);
     } else if (Y(v) < -0.9999f) {
-        pitch = lbl_80406F70;
+        pitch = kHalfPI;
         v = rot.Up();
     } else {
         pitch = asinf(-Y(v));
@@ -333,8 +333,8 @@ void AvatarModeSwim__Step(AvatarModeSwim* self, float dt)
 {
     if (self->yawIsTarget) {
         float turn = self->yawInput - self->avatar->stepYaw;
-        if (turn < -lbl_80406F68) turn += lbl_80406F6C;
-        else if (turn > lbl_80406F68) turn -= lbl_80406F6C;
+        if (turn < -kPI) turn += kTwoPI;
+        else if (turn > kPI) turn -= kTwoPI;
         float limit = MaxTurnRate(self->tuning) * dt;
         if (turn > limit) turn = limit;
         else if (turn < -limit) turn = -limit;
@@ -345,8 +345,8 @@ void AvatarModeSwim__Step(AvatarModeSwim* self, float dt)
         self->avatar->angVel.y = self->yawInput;
     }
     float tilt;
-    if (self->wantedPitch < -lbl_80406F70) tilt = -lbl_80406F70 - self->oldPitch;
-    else if (self->wantedPitch > lbl_80406F70) tilt = lbl_80406F70 - self->oldPitch;
+    if (self->wantedPitch < -kHalfPI) tilt = -kHalfPI - self->oldPitch;
+    else if (self->wantedPitch > kHalfPI) tilt = kHalfPI - self->oldPitch;
     else tilt = self->wantedPitch - self->oldPitch;
     float limit = MaxPitchRate(self->tuning) * dt;
     if (tilt > limit) tilt = limit;
@@ -475,7 +475,7 @@ int Water__FindSurfaceNear(Vec3f* pos, F32* height, S32* pool, Vec3f* flow, floa
             gCollision->pool.Rewind();
             CQueryLine query;
             SetSegment(query.GetRay(), *pos, *pos - down);
-            query.includeMask = kLayer80000000;
+            query.includeMask = kLayerTerrain;
             query.GetRay().SetMode(RayShape::kNearest);
             RayHit ground;
             if (Cast(query, ground) && ground.hasColor) *flow = ground.color * -0.2f;

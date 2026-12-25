@@ -37,17 +37,17 @@ SIZE_CHECK(RenderSystemConfig, 0x58);
 OFFSET_CHECK(RenderSystemConfig, matrices, 0x38);
 
 extern "C" {
-extern RenderSystemConfig lbl_803A8C78;
-extern Vec3f lbl_803D613C;          // origin
+extern RenderSystemConfig gRenderSystemConfig;
+extern Vec3f kZeroVector;          // origin
 
 // Sets the constant matrices and vectors and starts the subsystems. 0 if the runtime or the graphics fail.
 int RenderSystem__Initialize() {
-    RenderSystemConfig* config = &lbl_803A8C78;
+    RenderSystemConfig* config = &gRenderSystemConfig;
     config->state = kRenderSystemRunning;
-    lbl_803D5F38.SetIdentity();
-    lbl_803D60B8.SetRotY(Rad(90.0f));
-    lbl_803D613C.Set(0.0f, 0.0f, 0.0f);
-    lbl_803D6148.Set(0.0f, 1.0f, 0.0f);
+    gIdentityMatrix.SetIdentity();
+    kQuarterTurnY.SetRotY(Rad(90.0f));
+    kZeroVector.Set(0.0f, 0.0f, 0.0f);
+    kUpVector.Set(0.0f, 1.0f, 0.0f);
     if (!App__InitializeRuntime()) return 0;
     if (!Gfx__Initialize()) return 0;
     RenderSettings__SetDefaults();
@@ -89,22 +89,22 @@ void RenderSystem__Reset() {
     FrustumPool__Reset();
     InstancePool__Reset();
     Database__ResetQueries();
-    if (lbl_80405794) lbl_80405794->SetReverbEnvironment(0, 0.0f);
-    gfxFifoHangCheck(0);
-    gfxFifoHangCheck(0);
+    if (gSoundDriver) gSoundDriver->SetReverbEnvironment(0, 0.0f);
+    Gfx__EndFrame(0);
+    Gfx__EndFrame(0);
     App__HasMemoryHeaps();
     TextureMgr__CreateDefaults();
 }
 
 // Shuts the subsystems and the runtime down.
 void RenderSystem__Shutdown() {
-    lbl_803A8C78.state = kRenderSystemStopped;
+    gRenderSystemConfig.state = kRenderSystemStopped;
     AttacherMgr__Shutdown();
     ParticleMgr__Shutdown();
     SwooshStreak__ShutdownSystem();
     DBFileMgr__Shutdown();
     TextureMgr__Shutdown();
-    fn_80299100();
+    RenderSettings__Shutdown();
     ReflectionMgr__Shutdown();
     SceneMgr__Shutdown();
     ShadowMgr__Shutdown();
@@ -131,20 +131,20 @@ void RenderSystem__Update() {
 }
 
 // Setters of the pool sizes; they take effect at the start.
-void RenderSystem__SetSceneCount(int count) { lbl_803A8C78.scenes = count; }
-void RenderSystem__SetSceneNodeCount(int count) { lbl_803A8C78.sceneNodes = count; }
-void RenderSystem__SetEffectHandleCount(int count) { lbl_803A8C78.effectHandles = count; }
-void RenderSystem__SetParticleCount(int count) { lbl_803A8C78.particles = count; }
-void RenderSystem__SetEmitterCount(int count) { lbl_803A8C78.emitters = count; }
-void RenderSystem__SetForceCount(int count) { lbl_803A8C78.forces = count; }
-void RenderSystem__SetAttacherCount(int count) { lbl_803A8C78.attachers = count; }
-void RenderSystem__SetSwooshStreakCount(int count) { lbl_803A8C78.swooshStreaks = count; }
-void RenderSystem__SetSwooshGeneratorCount(int count) { lbl_803A8C78.swooshGenerators = count; }
-void RenderSystem__SetDatabaseObjectCount(int count) { lbl_803A8C78.databaseObjects = count; }
-void RenderSystem__SetDatabaseRecordCount(int count) { lbl_803A8C78.databaseRecords = count; }
-void RenderSystem__SetTextureCount(int count) { lbl_803A8C78.textures = count; }
-void RenderSystem__SetMatrixCount(int count) { lbl_803A8C78.matrices = count; }
-void RenderSystem__SetViewCount(int count) { lbl_803A8C78.views = count; }
-void RenderSystem__SetAttacherInstanceCount(int count) { lbl_803A8C78.attacherInstances = count; }
-void RenderSystem__SetChunkHandlerCount(int count) { lbl_803A8C78.chunkHandlers = count; }
+void RenderSystem__SetSceneCount(int count) { gRenderSystemConfig.scenes = count; }
+void RenderSystem__SetSceneNodeCount(int count) { gRenderSystemConfig.sceneNodes = count; }
+void RenderSystem__SetEffectHandleCount(int count) { gRenderSystemConfig.effectHandles = count; }
+void RenderSystem__SetParticleCount(int count) { gRenderSystemConfig.particles = count; }
+void RenderSystem__SetEmitterCount(int count) { gRenderSystemConfig.emitters = count; }
+void RenderSystem__SetForceCount(int count) { gRenderSystemConfig.forces = count; }
+void RenderSystem__SetAttacherCount(int count) { gRenderSystemConfig.attachers = count; }
+void RenderSystem__SetSwooshStreakCount(int count) { gRenderSystemConfig.swooshStreaks = count; }
+void RenderSystem__SetSwooshGeneratorCount(int count) { gRenderSystemConfig.swooshGenerators = count; }
+void RenderSystem__SetDatabaseObjectCount(int count) { gRenderSystemConfig.databaseObjects = count; }
+void RenderSystem__SetDatabaseRecordCount(int count) { gRenderSystemConfig.databaseRecords = count; }
+void RenderSystem__SetTextureCount(int count) { gRenderSystemConfig.textures = count; }
+void RenderSystem__SetMatrixCount(int count) { gRenderSystemConfig.matrices = count; }
+void RenderSystem__SetViewCount(int count) { gRenderSystemConfig.views = count; }
+void RenderSystem__SetAttacherInstanceCount(int count) { gRenderSystemConfig.attacherInstances = count; }
+void RenderSystem__SetChunkHandlerCount(int count) { gRenderSystemConfig.chunkHandlers = count; }
 }

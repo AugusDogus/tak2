@@ -99,7 +99,7 @@ void GetInstanceFromName(ts_Actor* ts, int thread) {
 void Event__ResolveName(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    ts_PushInt(ts, thread, EventNameRegistry__ResolveId(&lbl_803D5328, name));
+    ts_PushInt(ts, thread, EventNameRegistry__ResolveId(&gEventNames, name));
     if (owned && name) delete[] name;
 }
 

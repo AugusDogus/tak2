@@ -12,24 +12,24 @@ enum { kMaterialSize = 6 + sizeof(MaterialStage) };   // without padding at the 
 inline void* operator new(unsigned, void* p) { return p; }
 
 extern "C" {
-extern char lbl_8038B4E0[];         // vtable of RenderNode
-extern char lbl_8038B198[];         // vtable of TireTrackEffect
-extern char lbl_8038B150[];         // vtable of PooledTireTrack
-extern char lbl_80384500[];         // vtable of RenderEffect
+extern char RenderNode__vtable[];         // vtable of RenderNode
+extern char TireTrackEffect__vtable[];         // vtable of TireTrackEffect
+extern char PooledTireTrack__vtable[];         // vtable of PooledTireTrack
+extern char RenderEffect__vtable[];         // vtable of RenderEffect
 
-extern F32 lbl_80406388;                // length of a piece
-extern F32 lbl_8040638C;                // 1 / length of a segment
-extern F32 lbl_80406390;                // length of a segment
-extern F32 lbl_80406394;                // square of the smallest movement that changes a track
-extern F32 lbl_80406398;                // height above the ground
-extern F32 lbl_80405968;                // 1 / 15
-extern F32 lbl_80404870[kPairsPerPiece];        // v of each pair
-extern U16 lbl_80404830[2 * kPairsPerPiece];    // indices of the strip: 0, 1, 2...
+extern F32 gTireTrackPieceLength;                // length of a piece
+extern F32 gTireTrackInvSegmentLength;                // 1 / length of a segment
+extern F32 gTireTrackSegmentLength;                // length of a segment
+extern F32 gTireTrackMinStepSq;                // square of the smallest movement that changes a track
+extern F32 gTireTrackHeight;                // height above the ground
+extern F32 kTireTrackPairStep;                // 1 / 15
+extern F32 gTireTrackPairV[kPairsPerPiece];        // v of each pair
+extern U16 gTireTrackIndices[2 * kPairsPerPiece];    // indices of the strip: 0, 1, 2...
 
 void DrawModel(ProcModel* model, Instance* inst, const Mtx44* mtx, const Mtx44* view, float distance) asm("ProcModel__Draw");
 }
 
-__asm__(".set _._12TireTrackSet,LevelObjectList__DestroyAll");
+__asm__(".set _._12TireTrackSet,TireTrackSet__Destroy");
 
 // Tracks
 
@@ -47,16 +47,16 @@ TireTrack* TireTrack__Construct(TireTrack* self, TireTrackSet* set)
 // Sizes for all tracks: the length of a piece, the smallest movement that changes a track and the height above the ground.
 void TireTrack__SetSizes(float length, float minStep, float height)
 {
-    lbl_80406394 = minStep * minStep;
-    lbl_80406390 = length * kPairStep;
-    lbl_80406398 = height;
+    gTireTrackMinStepSq = minStep * minStep;
+    gTireTrackSegmentLength = length * kPairStep;
+    gTireTrackHeight = height;
 }
 
 // Gives back the piece that the track is adding to.
 void TireTrack__FreePiece(TireTrack* self)
 {
     if (self->piece) {
-        LevelObjectList__FreeEntry(self->set, self->piece);
+        TireTrackSet__FreePiece(self->set, self->piece);
         self->piece = 0;
     }
 }
@@ -73,7 +73,7 @@ static inline void SetPair(TireTrackEffect* piece, int vertex, Vec3f* left, Vec3
     Vec2f a, b;
     a.x = 1.0f;
     b.x = 0.0f;
-    a.y = length * lbl_8040638C * lbl_80405968 + lbl_80404870[vertex >> 1];
+    a.y = length * gTireTrackInvSegmentLength * kTireTrackPairStep + gTireTrackPairV[vertex >> 1];
     b.y = a.x;                          // not a.y, as in the original
     piece->vertices.SetTexCoord(vertex, a);
     piece->vertices.SetTexCoord(vertex + 1, b);
@@ -112,14 +112,14 @@ void TireTrack__Update(TireTrack* self, const Vec3f* pos, Vec3f* dir, int on)
     if (!on) {
         if (self->piece) {
             self->piece->refs--;
-            if (self->piece->pairCount == 1) LevelObjectList__FreeEntry(self->set, self->piece);
+            if (self->piece->pairCount == 1) TireTrackSet__FreePiece(self->set, self->piece);
             self->piece = 0;
         }
         return;
     }
     Vec3f d = *pos - self->lastPos;
     float distSq = LenSq(d);
-    if (distSq < lbl_80406394) return;
+    if (distSq < gTireTrackMinStepSq) return;
     float zero = 0.0f;
     dir->y = zero;
     if (Abs(LenSq(*dir)) < 1e-7f) return;
@@ -136,15 +136,15 @@ void TireTrack__Update(TireTrack* self, const Vec3f* pos, Vec3f* dir, int on)
     }
     float before = self->length;
     self->length += sqrtf(distSq);
-    while (self->length > lbl_80406390) {
-        float t = (lbl_80406390 - before) / (self->length - before);
+    while (self->length > gTireTrackSegmentLength) {
+        float t = (gTireTrackSegmentLength - before) / (self->length - before);
         Vec3f p, n;
         Lerp(self->lastPos, *pos, self->lastDir, *dir, t, &p, &n);
         Vec3f left, right;
         GetEdges(self, &p, &n, &left, &right);
-        AddPair(self->piece, &left, &right, lbl_80406390);
+        AddPair(self->piece, &left, &right, gTireTrackSegmentLength);
         if (self->piece->pairCount == kPairsPerPiece) NEXT_PIECE(self, &left, &right, zero);
-        self->length -= lbl_80406390;
+        self->length -= gTireTrackSegmentLength;
         self->lastPos = p;
         self->lastDir = n;
     }
@@ -166,10 +166,10 @@ void TireTrack__Update(TireTrack* self, const Vec3f* pos, Vec3f* dir, int on)
 void TireTrack__GetEdges(TireTrack* self, const Vec3f* pos, const Vec3f* dir, Vec3f* left, Vec3f* right)
 {
     float x = pos->x;
-    left->Set(x + dir->z * self->halfWidth, pos->y + lbl_80406398, pos->z - dir->x * self->halfWidth);
+    left->Set(x + dir->z * self->halfWidth, pos->y + gTireTrackHeight, pos->z - dir->x * self->halfWidth);
     float dx = dir->x * self->halfWidth;
     float dz = dir->z * self->halfWidth;
-    right->Set(pos->x - dz, pos->y + lbl_80406398, pos->z + dx);
+    right->Set(pos->x - dz, pos->y + gTireTrackHeight, pos->z + dx);
 }
 }
 
@@ -178,7 +178,7 @@ void TireTrack__GetEdges(TireTrack* self, const Vec3f* pos, const Vec3f* dir, Ve
 // The constructor of RenderNode: an instance at the origin with a huge sphere, which is put into the scene.
 static inline void ConstructRenderNode(RenderNode* node, const char* name)
 {
-    OFF(char*, node, 0) = lbl_8038B4E0;
+    OFF(char*, node, 0) = RenderNode__vtable;
     node->instance = (Instance*)MemAlloc(sizeof(Instance), 8);
     node->instanceInfo = (InstanceInfo*)MemAlloc(sizeof(InstanceInfo), 8);
     Vec3f& lo = node->box.lo;
@@ -201,7 +201,7 @@ extern "C" {
 TireTrackEffect* TireTrackEffect__Construct(TireTrackEffect* self)
 {
     ConstructRenderNode(self, "TireTrack");
-    OFF(char*, self, 0) = lbl_8038B198;
+    OFF(char*, self, 0) = TireTrackEffect__vtable;
     VertexBufferRef__ctor(&self->vertices);
     ProcModel__Construct(&self->model);
     self->refs = 0;
@@ -218,16 +218,16 @@ TireTrackEffect* TireTrackEffect__Construct(TireTrackEffect* self)
 }
 
 // Destructor, with those of RenderNode and RenderEffect.
-void LevelObjectList__DestroyEntry(TireTrackEffect* self, int flags)
+void TireTrackEffect__Destroy(TireTrackEffect* self, int flags)
 {
-    OFF(char*, self, 0) = lbl_8038B198;
+    OFF(char*, self, 0) = TireTrackEffect__vtable;
     ProcModel__Destroy(&self->model, 2);
-    SwooshStreak__DestroyResource(&self->vertices, 2);
-    OFF(char*, self, 0) = lbl_8038B4E0;
+    VertexBufferRef__dtor(&self->vertices, 2);
+    OFF(char*, self, 0) = RenderNode__vtable;
     SceneMgr__DetachInstance(self->instance, 0);
     MemFree(self->instance);
     MemFree(self->instanceInfo);
-    OFF(char*, self, 0) = lbl_80384500;
+    OFF(char*, self, 0) = RenderEffect__vtable;
     if (flags & 1) ::operator delete(self);
 }
 
@@ -236,19 +236,19 @@ void TireTrackEffect__SetTextureRepeat(int repeats, float length)
 {
     float step = kPairStep;
     float scale = repeats;
-    lbl_80406388 = length;
-    lbl_8040638C = 1.0f / (length * step);
-    for (int i = 0; i < kPairsPerPiece; i++) lbl_80404870[i] = (float)i * step * scale;
-    for (int i = 0; i < 2 * kPairsPerPiece; i++) lbl_80404830[i] = i;
+    gTireTrackPieceLength = length;
+    gTireTrackInvSegmentLength = 1.0f / (length * step);
+    for (int i = 0; i < kPairsPerPiece; i++) gTireTrackPairV[i] = (float)i * step * scale;
+    for (int i = 0; i < 2 * kPairsPerPiece; i++) gTireTrackIndices[i] = i;
 }
 }
 
 void TireTrackEffect::Draw(Instance* inst, const Mtx44* view, float distance)
 {
-    if (gTracks->enabled && pairCount > 1) {
-        if (strip == -1) strip = ProcModel__AddStrip(&model, lbl_80404830, (U16)(pairCount * 2));
-        else strip = ProcModel__ReplaceStrip(&model, strip, lbl_80404830, (U16)(pairCount * 2));
-        DrawModel(&model, inst, view, &lbl_803D5FB8, distance);
+    if (gTireTracks->enabled && pairCount > 1) {
+        if (strip == -1) strip = ProcModel__AddStrip(&model, gTireTrackIndices, (U16)(pairCount * 2));
+        else strip = ProcModel__ReplaceStrip(&model, strip, gTireTrackIndices, (U16)(pairCount * 2));
+        DrawModel(&model, inst, view, &gViewMatrix, distance);
     }
 }
 
@@ -256,8 +256,8 @@ extern "C" {
 // Destructor of PooledTireTrack.
 void PooledTireTrack__Destroy(PooledTireTrack* self, int flags)
 {
-    OFF(char*, self, 0) = lbl_8038B150;
-    LevelObjectList__DestroyEntry(self, flags);
+    OFF(char*, self, 0) = PooledTireTrack__vtable;
+    TireTrackEffect__Destroy(self, flags);
 }
 
 // Sets: the tracks with the same texture
@@ -277,7 +277,7 @@ TireTrackSet* TireTrackSet__Construct(TireTrackSet* self, TireTrackMgr* mgr, con
 }
 
 // Destructor.
-void LevelObjectList__DestroyAll(TireTrackSet* self, int flags)
+void TireTrackSet__Destroy(TireTrackSet* self, int flags)
 {
     if (self->name) delete[] self->name;
     self->pieces.~List<PooledTireTrack>();
@@ -301,11 +301,11 @@ PooledTireTrack* TireTrackSet__NewPiece(TireTrackSet* self)
 }
 
 // Takes a piece out of the set and gives it back to the pool.
-void LevelObjectList__FreeEntry(TireTrackSet* self, PooledTireTrack* piece)
+void TireTrackSet__FreePiece(TireTrackSet* self, PooledTireTrack* piece)
 {
     if (piece) {
         self->pieces.Delete(piece);
-        LevelObjectList__PushFreeEntry(self->mgr, piece);
+        TireTrackMgr__FreePiece(self->mgr, piece);
     }
 }
 
@@ -313,7 +313,7 @@ void LevelObjectList__FreeEntry(TireTrackSet* self, PooledTireTrack* piece)
 void TireTrackSet__FreeAllPieces(TireTrackSet* self)
 {
     PooledTireTrack* piece;
-    while ((piece = self->pieces.head) != 0) LevelObjectList__FreeEntry(self, piece);
+    while ((piece = self->pieces.head) != 0) TireTrackSet__FreePiece(self, piece);
 }
 
 // Makes the material: white with the given alpha and the first texture of the database.
@@ -420,7 +420,7 @@ void TireTrackMgr__FreeAllPieces(TireTrackMgr* self)
 static inline PooledTireTrack* ConstructPiece(PooledTireTrack* piece)
 {
     TireTrackEffect__Construct(piece);
-    OFF(char*, piece, 0) = lbl_8038B150;
+    OFF(char*, piece, 0) = PooledTireTrack__vtable;
     return piece;
 }
 static inline PooledTireTrack* NewPiece(NodePool<PooledTireTrack>& pool)
@@ -444,7 +444,7 @@ PooledTireTrack* TireTrackMgr__AllocPiece(TireTrackMgr* self, TireTrackSet* set)
 }
 
 // Destroys a piece and gives it back to the pool.
-void LevelObjectList__PushFreeEntry(TireTrackMgr* self, PooledTireTrack* piece)
+void TireTrackMgr__FreePiece(TireTrackMgr* self, PooledTireTrack* piece)
 {
     if (piece) {
         if (piece->IsReferenced()) piece->refs--;
@@ -468,7 +468,7 @@ void TireTrackMgr__FreeOldestPieces(TireTrackMgr* self)
             }
         }
         if (!oldest) return;
-        if (!oldest->IsReferenced()) LevelObjectList__FreeEntry(owner, oldest);
+        if (!oldest->IsReferenced()) TireTrackSet__FreePiece(owner, oldest);
     }
 }
 }

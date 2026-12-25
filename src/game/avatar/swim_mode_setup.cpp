@@ -83,5 +83,5 @@ extern "C" void AvatarModeSwim__SetPitch(AvatarModeSwim* self, float pitch)
     self->avatar->rot.SetRotX(pitch);
     self->avatar->rot.RotateY(self->avatar->yaw);
     PlaceAtFeet(self->avatar);
-    self->avatar->Actor_v20();
+    self->avatar->UpdateInstanceMatrix();
 }

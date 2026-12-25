@@ -16,16 +16,16 @@ CShatterPieces::~CShatterPieces()
     if (emitter) ParticleEmitter__Kill(emitter);
 }
 
-int CShatterPieces::Actor_v07(ModelRef* model)
+int CShatterPieces::CreateInstance(ModelRef* model)
 {
-    int created = CProtagonist::Actor_v07(model);
+    int created = CProtagonist::CreateInstance(model);
     maxStep = 1.0f;
     light.baseAmbient = SceneLights__GetAmbientColor();
     CActor__SetLightSource(this, 1);       // light from the floor
     CShatterPieces__InitBody(this);
     CRigidBody__ActorFromState(this);          // pos and rot from the state of the body
-    Actor_v17();
-    Actor_v20();
+    OnMoved();
+    UpdateInstanceMatrix();
     deleteWhenUnlisted = 1;
     age = 0.0f;
     unk_35C = 0;
@@ -47,14 +47,14 @@ static inline void SetMassFrame(CShatterPieces* self, const Vec3f& offset, const
 {
     self->centerOffset = offset;
     self->axes = axes;
-    self->Actor_v17();
+    self->OnMoved();
 }
 
 static inline void SetBoxFrame(CShatterPieces* self, const Vec3f& offset, const Mat33& axes)
 {
     self->boxOffset = offset;
     self->boxAxes = axes;
-    self->Actor_v17();
+    self->OnMoved();
 }
 
 static inline void SetMass(CShatterPieces* self, float mass)
@@ -86,7 +86,7 @@ void CShatterPieces__InitBody(CShatterPieces* self)
     identity.SetIdentity();
     SetMassFrame(self, center, identity);
     SetBoxFrame(self, center, identity);
-    lbl_804055D0 = 14.0f;
+    gGravityStrength = 14.0f;
     char surface[0x40] = "throne";
     self->surfaceType = SurfaceType__ResolveKineticName(gSurfaces, surface, -1, sizeof(surface));
     SetMass(self, 10.0f);
@@ -95,7 +95,7 @@ void CShatterPieces__InitBody(CShatterPieces* self)
     self->timeLeft = self->lifeTime;
 }
 
-void CShatterPieces::Actor_v21()
+void CShatterPieces::AdjustInstanceMatrix()
 {
     const Vec3f& s = scale;
     if (s.x != 1.0f || s.y != 1.0f || s.z != 1.0f) ts->mtx.PostScale(scale);
@@ -110,7 +110,7 @@ static inline U16 HitMaterial(const RayShape* ray, PooledListChunk* hits)
         case kPairRayMesh:
             return ((const RayMeshPair*)pair)->Best()->triangle->material;
         case kPairRayObb:
-            if (IsType(RayHit::FindContact(hits, *ray)->b, kClass_40000000))
+            if (IsType(RayHit::FindContact(hits, *ray)->b, kClass_Static))
                 return ((StaticBox*)(ObbShape*)((const RayObbPair*)pair)->box)->material;
             break;
         }
@@ -124,7 +124,7 @@ void CShatterPieces__UpdateGroundLight(CShatterPieces* self)
     if (self->applyLighting == 1 && !(self->ts->flags & kInstanceUnlit) && self->light.source == 1) {
         gCollision->pool.Rewind();
         CQueryXZ query;
-        query.includeMask = kLayerC0000000;
+        query.includeMask = kLayerWorld;
         const RayShape* ray = &query.ray;
         query.Above(self->pos, 0.1f);
         PooledListChunk* hits = gCollision->Find(&query);
@@ -133,41 +133,41 @@ void CShatterPieces__UpdateGroundLight(CShatterPieces* self)
     }
 }
 
-void CShatterPieces::Actor_v15(F32 dt)
+void CShatterPieces::Step(F32 dt)
 {
     age += gTime.dt;
     unk_35C = 0;
-    Protagonist_v25(dt);
-    Protagonist_v26(dt);
+    BeginStep(dt);
+    Move(dt);
     CCollisionMgr* world = gCollision;
     world->pool.Rewind();
     if (collides) {
         PooledListChunk* hits = world->Find(this);
         if (hits) {
-            for (Contact* c = Contact::First(hits); c; c = c->next) Protagonist_v31((CActor*)(CStageEntity*)c->b, c, 0);
+            for (Contact* c = Contact::First(hits); c; c = c->next) ResolveContact((CActor*)(CStageEntity*)c->b, c, 0);
         }
     }
-    Protagonist_v27(dt);
+    EndStep(dt);
 }
 
 static inline void AddLocalForce(CShatterPieces* self, const Vec3f& f) { self->force += ObbShape::Rows(f, self->axes); }
 
 // Adds the weight to the forces of the step, in the frame of the principal axes.
-void CShatterPieces::Protagonist_v25(F32 dt)
+void CShatterPieces::BeginStep(F32 dt)
 {
-    CRigidBody::Protagonist_v25(dt);
-    AddLocalForce(this, ObbShape::Rows(lbl_803D3C40 * (mass * lbl_804055D0), rot));
+    CRigidBody::BeginStep(dt);
+    AddLocalForce(this, ObbShape::Rows(gGravityDirection * (mass * gGravityStrength), rot));
 }
 
 // Counts down the life, then fades the piece out and removes it.
-void CShatterPieces::Actor_v16()
+void CShatterPieces::PostUpdate()
 {
     CShatterPieces__UpdateGroundLight(this);
     if (!unk_35C && !(timeLeft < 0.0f)) timeLeft -= gTime.dt;
     if (fading) {
         if (!(timeLeft >= 0.0f)) {
             timeLeft = 0.0f;
-            Actor_v11(1);
+            Hide(1);
             CActor__MarkForDeath(this, 0.0f);
         } else {
             ts->alpha = timeLeft / fadeTime;
@@ -180,7 +180,7 @@ void CShatterPieces::Actor_v16()
             emitter = 0;
         }
     }
-    CRigidBody::Actor_v16();
+    CRigidBody::PostUpdate();
 }
 
 const char* CShatterPieces::GetTypeName() { return "ShatterPieces"; }

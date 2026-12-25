@@ -2,17 +2,17 @@
 #include "game/functions.h"
 #include "game/entity.h"
 
-int CStageEntity::StageEntity_v00(StageVolume* out) { return 0; }
+int CStageEntity::GetStageVolume(StageVolume* out) { return 0; }
 
-CollisionInterface* CStageEntity::StageEntity_v01(CStageEntity* other) { return 0; }
+CollisionInterface* CStageEntity::GetCollisionInterface(CStageEntity* other) { return 0; }
 
-int CStageEntity::StageEntity_v02(Contact* contact) { return 1; }
+int CStageEntity::EndCollision(Contact* contact) { return 1; }
 
-void CStageEntity::StageEntity_v03(Contact* contact) {}
+void CStageEntity::DebugDraw(Contact* contact) {}
 
 const char* CStageEntity::GetTypeName() { return "StageEntity"; }
 
-void CStageEntity::StageEntity_v05(char* text) {}
+void CStageEntity::AppendInstanceName(char* text) {}
 
 // Constructor of the one-word object lbl_80405FE8.
 extern "C" void fn_802567B8(S32* self) { *self = 0; }

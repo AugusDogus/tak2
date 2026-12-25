@@ -53,14 +53,14 @@ UiAnimator::~UiAnimator()
 // Advances the running animators of all layers that are not paused. dt in seconds.
 extern "C" void UiAnimator__UpdateAll(float dt)
 {
-    for (UiAnimator* a = lbl_80405920; a; a = a->nextRunning)
-        if (a->layer >= lbl_80405924) a->Update(dt);
+    for (UiAnimator* a = gRunningAnimators; a; a = a->nextRunning)
+        if (a->layer >= gMinAnimatorLayer) a->Update(dt);
 }
 
 // Sets the lowest layer that runs; animators below it stand still.
 extern "C" void UiAnimator__SetMinLayer(int layer)
 {
-    lbl_80405924 = layer;
+    gMinAnimatorLayer = layer;
 }
 
 void UiAnimator::Reset()
@@ -242,9 +242,9 @@ void UiAnimator::Start(int loop)
 {
     if (!keys) return;
     if (IsStopped()) {
-        UiAnimator* first = lbl_80405920;
+        UiAnimator* first = gRunningAnimators;
         nextRunning = first;
-        lbl_80405920 = this;
+        gRunningAnimators = this;
         if (first == this) return;
     }
     int others = flags & ~kUiAnimLoop;
@@ -256,10 +256,10 @@ void UiAnimator::Start(int loop)
 void UiAnimator::Stop()
 {
     if (!IsRunning()) return;
-    if (lbl_80405920 == this) {
-        lbl_80405920 = nextRunning;
+    if (gRunningAnimators == this) {
+        gRunningAnimators = nextRunning;
     } else {
-        for (UiAnimator* a = lbl_80405920; a->nextRunning; a = a->nextRunning) {
+        for (UiAnimator* a = gRunningAnimators; a->nextRunning; a = a->nextRunning) {
             if (a->nextRunning == this) {
                 a->nextRunning = nextRunning;
                 break;

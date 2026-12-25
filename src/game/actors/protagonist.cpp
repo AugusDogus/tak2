@@ -40,20 +40,20 @@ static inline void Fit(ObbShape& box, const Aabb* bounds)
 }
 
 // Creates the instance, fits the box to its model and puts the actor into the collision world.
-int CProtagonist::Actor_v07(ModelRef* model)
+int CProtagonist::CreateInstance(ModelRef* model)
 {
-    if (!CActor::Actor_v07(model)) return 0;
+    if (!CActor::CreateInstance(model)) return 0;
     if (ts->GetModel(0.0f)) Fit(box, &ts->GetModel(0.0f)->box);
     AddEntry(gCollision->entities, this);
     chainLayers = kLayerNone;
     return 1;
 }
 
-void CProtagonist::Actor_v15(F32 dt)
+void CProtagonist::Step(F32 dt)
 {
-    Protagonist_v25(dt);
-    Protagonist_v26(dt);
-    Protagonist_v27(dt);
+    BeginStep(dt);
+    Move(dt);
+    EndStep(dt);
 }
 
 // Tells the actors that stand on this one that it has moved.
@@ -69,7 +69,7 @@ extern "C" void CProtagonist__NotifyAttached(CProtagonist* self)
 // The same for this actor, its later siblings and everything that stands on them.
 extern "C" void CProtagonist__NotifyMovedTree(CProtagonist* self)
 {
-    self->Protagonist_v44();
+    self->OnParentMoved();
     if (self->groupNode) {
         CProtagonist* next = self->groupNode->links.next;
         if (next) CProtagonist__NotifyMovedTree(next);
@@ -78,9 +78,9 @@ extern "C" void CProtagonist__NotifyMovedTree(CProtagonist* self)
     }
 }
 
-void CProtagonist::Actor_v20()
+void CProtagonist::UpdateInstanceMatrix()
 {
-    CActor::Actor_v20();
+    CActor::UpdateInstanceMatrix();
     CProtagonist__NotifyAttached(this);
 }
 
@@ -138,7 +138,7 @@ template <int N> struct ColliderBuffer : Colliders {
 };
 
 // Animation step: gives the bone chains the shapes near them, moves the bones, then the volumes that follow the bones.
-void CProtagonist::Protagonist_v24(int force)
+void CProtagonist::Animate(int force)
 {
     Vec3f lo, hi;
     Profiler__Start(PROFILE_STAGE_CHAIN_OBB);
@@ -147,14 +147,14 @@ void CProtagonist::Protagonist_v24(int force)
         gCollision->pool.Rewind();
         CQueryAabb query;
         query.box.Set(lo, hi);
-        query.excludeMask = kLayer80000000.Plus(chainLayers);
+        query.excludeMask = kLayerTerrain.Plus(chainLayers);
         query.Ignore(this);
         colliders.Collect(gCollision->Find(&query));
     }
-    CActor__SetChainUpdateMode(this, &colliders);
+    CActor__SetChainColliders(this, &colliders);
     Profiler__Stop(PROFILE_STAGE_CHAIN_OBB);
-    CActor::Actor_v13(force, 0);
-    if (Protagonist_v36()) CProtagonist__UpdateVolumes(this);
+    CActor::AdvanceAnimation(force, 0);
+    if (GetActiveVolumes()) CProtagonist__UpdateVolumes(this);
 }
 
 // Makes room for volumes on bones. They replace the ones that are there.
@@ -175,7 +175,7 @@ extern "C" int CProtagonist__AddBoneVolumeByName(CProtagonist* self, const char*
 {
     U8 index;
     int added;
-    if (CActor__GetBoneMatrix(self, bone, &index)) added = CProtagonist__AddBoneVolume(self, (Bone*)CActor__GetBoneById(self, index), 0);
+    if (CActor__FindBoneId(self, bone, &index)) added = CProtagonist__AddBoneVolume(self, (Bone*)CActor__GetBoneById(self, index), 0);
     else added = 0;
     return added;
 }
@@ -242,7 +242,7 @@ extern "C" int CProtagonist__ScaleBoneVolume(CProtagonist* self, const char* bon
 {
     if (!self->volumes) return 0;
     U8 index;
-    if (!CActor__GetBoneMatrix(self, boneName, &index)) return 0;
+    if (!CActor__FindBoneId(self, boneName, &index)) return 0;
     void* bone = CActor__GetBoneById(self, index);
     unsigned i;
     for (i = 0; i < (U32)self->volumes->count; i++)
@@ -260,7 +260,7 @@ extern "C" int CProtagonist__MoveBoneVolume(CProtagonist* self, const char* bone
 {
     if (!self->volumes) return 0;
     U8 index;
-    if (!CActor__GetBoneMatrix(self, boneName, &index)) return 0;
+    if (!CActor__FindBoneId(self, boneName, &index)) return 0;
     void* bone = CActor__GetBoneById(self, index);
     unsigned i;
     for (i = 0; i < (U32)self->volumes->count; i++)
@@ -310,14 +310,14 @@ extern "C" void CProtagonist__DisableCollision(CProtagonist* self)
 // Size of what CProtagonist itself adds to the save record: nothing.
 extern "C" int CProtagonist__OwnSaveSize(CProtagonist*) { return 0; }
 
-int CProtagonist::Actor_v22() { return CProtagonist__OwnSaveSize(this) + CActor::Actor_v22(); }
+int CProtagonist::GetSaveSize() { return CProtagonist__OwnSaveSize(this) + CActor::GetSaveSize(); }
 
-int CProtagonist::Actor_v23(void* record, int save)
+int CProtagonist::SaveRestore(void* record, int save)
 {
     char* base = (char*)record;
     base += CProtagonist__OwnSaveSize(this);
-    CActor::Actor_v23(base, save);
-    return CProtagonist::Actor_v22();
+    CActor::SaveRestore(base, save);
+    return CProtagonist::GetSaveSize();
 }
 
 // Bounds of the turned box in the world.
@@ -333,7 +333,7 @@ static inline int GetBounds(const ObbShape& box, StageVolume* out)
     out->box.hi = center + e.Ref();
     return 1;
 }
-int CProtagonist::StageEntity_v00(StageVolume* out) { return GetBounds(box, out); }
+int CProtagonist::GetStageVolume(StageVolume* out) { return GetBounds(box, out); }
 
 const char* CProtagonist::GetTypeName() { return "Protagonist"; }
 

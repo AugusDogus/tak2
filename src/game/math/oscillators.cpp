@@ -42,14 +42,14 @@ struct OscillatorPool {
 SIZE_CHECK(OscillatorPool, 0x24);
 
 extern "C" {
-extern OscillatorPool lbl_803D6E88;
+extern OscillatorPool gOscillatorPool;
 extern F32 gSecPerTick;
 
 int OscillatorPool__Initialize(int count)
 {
-    memset(&lbl_803D6E88, 0, sizeof(OscillatorPool));
+    memset(&gOscillatorPool, 0, sizeof(OscillatorPool));
     if (!count) return 1;
-    OscillatorPool* pool = &lbl_803D6E88;
+    OscillatorPool* pool = &gOscillatorPool;
     pool->records = (Oscillator*)MemAlloc(count * sizeof(Oscillator), 8);
     SList__Init(&pool->free, 0x28);
     SList__LinkArray(&pool->free, pool->records, count, sizeof(Oscillator));
@@ -67,8 +67,8 @@ int OscillatorPool__Initialize(int count)
 // Gives an oscillator back to the pool.
 void Oscillator__Free(Oscillator* self)
 {
-    SList__Remove(&lbl_803D6E88.used, self);
-    SList__PushFront(&lbl_803D6E88.free, self);
+    SList__Remove(&gOscillatorPool.used, self);
+    SList__PushFront(&gOscillatorPool.free, self);
     self->flags = 0;
 }
 
@@ -76,14 +76,14 @@ void Oscillator__Free(Oscillator* self)
 void OscillatorPool__Update()
 {
     Oscillator* o;
-    if (!lbl_803D6E88.FirstUsed()) return;
-    lbl_803D6E88.updateCount = 0;
-    for (o = lbl_803D6E88.FirstUsed(); o; o = o->next) {
-        lbl_803D6E88.updating[lbl_803D6E88.updateCount++] = o;
+    if (!gOscillatorPool.FirstUsed()) return;
+    gOscillatorPool.updateCount = 0;
+    for (o = gOscillatorPool.FirstUsed(); o; o = o->next) {
+        gOscillatorPool.updating[gOscillatorPool.updateCount++] = o;
         o->flags |= kOscillatorActive;
     }
-    for (int i = 0; i < lbl_803D6E88.updateCount; i++) {
-        o = lbl_803D6E88.updating[i];
+    for (int i = 0; i < gOscillatorPool.updateCount; i++) {
+        o = gOscillatorPool.updating[i];
         if ((o->flags & kOscillatorActive) == 0) continue;
         int ended = 0;
         if (o->flags & kOscillatorSine) o->phase += o->phaseSpeed * gSecPerTick;

@@ -19,7 +19,7 @@ void CActorSoundEmitter::PlayVoice(const char* name)
     Vec3f pos;
     pos.Zero();
     U8 bone;
-    if (CActor__GetBoneMatrix(owner, "head", &bone)) pos = CActor__GetBoneStartModelPos(owner, bone);
+    if (CActor__FindBoneId(owner, "head", &bone)) pos = CActor__GetBoneStartModelPos(owner, bone);
     else DebugPrintf("CActorSoundEmitter::PlayVoice() : missing head bone.\n");
     Sfx3DPlayer__SetVoicePosition((Sfx3DPlayer*)player, started, &pos);
     if (!SfxPlayer__StartVoice(player, started))

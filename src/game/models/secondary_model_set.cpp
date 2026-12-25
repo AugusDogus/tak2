@@ -30,7 +30,7 @@ void SecondaryModelSet__Destroy(SecondaryModelSet* set, int flags)
 {
     for (int i = 0; i < set->count; i++) {
         SceneMgr__DetachInstance(&set->instances[i], 0);
-        RenderInstance__FreeInstanceData(At(set, i));
+        RenderInstance__FreeSkeleton(At(set, i));
         RenderInstance__ReleaseRuntimeData(At(set, i));
         Heap_Delete(set->instances[i].info);
         delete set->instances[i].effect;
@@ -79,14 +79,14 @@ void SecondaryModelSet__Update(SecondaryModelSet* set, float dt)
     set->simulated = 0;
     for (int i = 0; i < set->count; i++) {
         set->simulated = set->simulated || SecondaryModel__Update(ModelOf(set, i), dt,
-            set->instances[i].info->drawnFrame == lbl_803D6A08.frame);
+            set->instances[i].info->drawnFrame == gSceneMgr.frame);
         Instance* inst = At(set, i);
         inst->effect->UpdateBounds(inst);
     }
 }
 
 // The shapes that all models collide with.
-void SecondaryModelSet__SetUpdateMode(SecondaryModelSet* set, Colliders* colliders)
+void SecondaryModelSet__SetColliders(SecondaryModelSet* set, Colliders* colliders)
 {
     for (int i = 0; i < set->count; i++) ModelOf(set, i)->colliders = colliders;
 }

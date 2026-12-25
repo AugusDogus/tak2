@@ -62,13 +62,13 @@ void AvatarWeapons__Init(AvatarWeapons* self, WeaponRegistry* registry)
 {
     if (registry) {
         self->inventory.registry = registry;
-        fn_8011DA38(self, (U16)CWorld__GetInstance()->setup->level);
+        AvatarWeapons__SetLevel(self, (U16)CWorld__GetInstance()->setup->level);
     }
     self->launch = 0;
     self->collisionEnabled = 0;
 }
 
-void fn_8011DA38(AvatarWeapons* self, int level) {}
+void AvatarWeapons__SetLevel(AvatarWeapons* self, int level) {}
 
 // Every frame: tests what the current weapon touches and hits it. A melee weapon hits each actor only once in a swing, with
 // sound, rumble and the script variable meleeWeaponHit; hitActors is emptied when the collision is disabled.
@@ -96,7 +96,7 @@ void AvatarWeapons__UpdateHits(AvatarWeapons* self)
                             else Rumble(self->avatar, 336);
                         }
                         // The last argument should be hit.surface, but the pointer to the contact is passed.
-                        if (((CProtagonist*)(CActor*)hit.actor)->Protagonist_v35(self->avatar, weapon, &hit.pos, &hit.normal,
+                        if (((CProtagonist*)(CActor*)hit.actor)->HitByWeapon(self->avatar, weapon, &hit.pos, &hit.normal,
                                 weapon->GetDamage(), weapon->GetForce(), (char*)&hit.actor->vel, &result, (int)hit.contact)) {
                             if (weapon->def->GetKind()) self->collisionEnabled = 0;
                         }
@@ -186,7 +186,7 @@ void WeaponShow(AvatarWeapons* self) { AvatarWeapons__Show(self, 1); }
 void WeaponLaunch(AvatarWeapons* self) { AvatarWeapons__Launch(self); }
 
 // The same for the states of the avatar.
-void fn_8011E644(AvatarWeapons* self) { AvatarWeapons__Launch(self); }
+void AvatarWeapons__LaunchNow(AvatarWeapons* self) { AvatarWeapons__Launch(self); }
 
 void WeaponEnableCollision(AvatarWeapons* self, int thread)
 {

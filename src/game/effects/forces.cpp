@@ -17,15 +17,15 @@ enum RippleEffect { kRipple_Fades = 8, kRipple_FadesAtEnd = 0x10, kRipple_Negati
 enum MovingForceEffect { kForce_Moves = 1, kForce_Accelerates = 2, kGust_PerFrame = 8 };
 
 extern "C" {
-extern Vec3f lbl_803D6148;          // up
-extern S32 lbl_80405818;            // draws the spheres of the forces
-extern S32 lbl_80405F88;            // random seed
+extern Vec3f kUpVector;          // up
+extern S32 gDrawForces;            // draws the spheres of the forces
+extern S32 gRandomSeed;            // random seed
 }
 
-#define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
+#define RANDOM(lo, hi) RandRange(&gRandomSeed, lo, hi)
 
 static inline Vec3f Copy(const Vec3f& v) { return Vec3f(v.x, v.y, v.z); }
-static inline ForceEntry* FirstUsed() { return (ForceEntry*)lbl_803D6EAC.used.head; }
+static inline ForceEntry* FirstUsed() { return (ForceEntry*)gWindMgr.used.head; }
 
 static inline void AtLeast(Vec3f& v, float k)
 {
@@ -70,18 +70,18 @@ static inline Vec3f SetRotated(const Vec3f& to, const Vec3f& v, const Mtx44& m)
 // Makes a pool for `count` forces; without any there is no pool.
 extern "C" int WindMgr__Initialize(int count)
 {
-    memset(&lbl_803D6EAC, 0, sizeof(WindMgr));
-    lbl_803D6EAC.nextGroup = kFirstGroup;
-    lbl_803D6EAC.groupsWrapped = 0;
+    memset(&gWindMgr, 0, sizeof(WindMgr));
+    gWindMgr.nextGroup = kFirstGroup;
+    gWindMgr.groupsWrapped = 0;
     if (count == 0) return 1;
-    lbl_803D6EAC.count = count;
-    lbl_803D6EAC.entries = (ForceEntry*)MemAlloc(count * sizeof(ForceEntry), 8);
-    SList__Init(&lbl_803D6EAC.free, kForceNextOffset);
-    SList__LinkArray(&lbl_803D6EAC.free, lbl_803D6EAC.entries, lbl_803D6EAC.count, sizeof(ForceEntry));
-    SList__Init(&lbl_803D6EAC.used, kForceNextOffset);
-    lbl_803D6EAC.active = (ForceEntry**)MemAlloc(lbl_803D6EAC.count * sizeof(ForceEntry*), 8);
-    ForceEntry* force = lbl_803D6EAC.entries;
-    for (int i = 0; i < lbl_803D6EAC.count; i++, force++) {
+    gWindMgr.count = count;
+    gWindMgr.entries = (ForceEntry*)MemAlloc(count * sizeof(ForceEntry), 8);
+    SList__Init(&gWindMgr.free, kForceNextOffset);
+    SList__LinkArray(&gWindMgr.free, gWindMgr.entries, gWindMgr.count, sizeof(ForceEntry));
+    SList__Init(&gWindMgr.used, kForceNextOffset);
+    gWindMgr.active = (ForceEntry**)MemAlloc(gWindMgr.count * sizeof(ForceEntry*), 8);
+    ForceEntry* force = gWindMgr.entries;
+    for (int i = 0; i < gWindMgr.count; i++, force++) {
         force->unk_00 = 2;
         force->type = kForcePoint;
         force->flags = 0;
@@ -93,8 +93,8 @@ extern "C" int WindMgr__Initialize(int count)
 extern "C" void WindMgr__Reset()
 {
     WindMgr__FreeAll();
-    ForceEntry* force = (ForceEntry*)lbl_803D6EAC.free.head;
-    WindMgr* mgr = &lbl_803D6EAC;
+    ForceEntry* force = (ForceEntry*)gWindMgr.free.head;
+    WindMgr* mgr = &gWindMgr;
     mgr->nextGroup = kFirstGroup;
     mgr->wind = 0;
     mgr->groupsWrapped = 0;
@@ -104,7 +104,7 @@ extern "C" void WindMgr__Reset()
 extern "C" void WindMgr__Shutdown()
 {
     WindMgr__FreeAll();
-    WindMgr* mgr = &lbl_803D6EAC;
+    WindMgr* mgr = &gWindMgr;
     if (mgr->entries) MemFree(mgr->entries);
     if (mgr->active) MemFree(mgr->active);
     memset(mgr, 0, sizeof(WindMgr));
@@ -113,12 +113,12 @@ extern "C" void WindMgr__Shutdown()
 // Takes a record from the pool and gives it an id, which is never 0. Returns 0 if all are in use.
 extern "C" ForceEntry* WindMgr__AllocEntry(U16 group)
 {
-    ForceEntry* force = (ForceEntry*)SList__PopFront(&lbl_803D6EAC.free);
+    ForceEntry* force = (ForceEntry*)SList__PopFront(&gWindMgr.free);
     if (!force) return 0;
-    force->index = force - lbl_803D6EAC.entries;
-    force->serial = lbl_803D6EAC.nextSerial++;
-    if (force->id == 0) force->serial = lbl_803D6EAC.nextSerial++;
-    SList__PushFront(&lbl_803D6EAC.used, force);
+    force->index = force - gWindMgr.entries;
+    force->serial = gWindMgr.nextSerial++;
+    if (force->id == 0) force->serial = gWindMgr.nextSerial++;
+    SList__PushFront(&gWindMgr.used, force);
     force->group = group;
     force->flags = kForceEnabled;
     return force;
@@ -127,7 +127,7 @@ extern "C" ForceEntry* WindMgr__AllocEntry(U16 group)
 // Frees all forces.
 extern "C" void WindMgr__FreeAll()
 {
-    while (lbl_803D6EAC.used.head) WindMgr__FreeEntry(FirstUsed());
+    while (gWindMgr.used.head) WindMgr__FreeEntry(FirstUsed());
 }
 
 extern "C" void WindMgr__FreeGroup(int group)
@@ -143,13 +143,13 @@ extern "C" void WindMgr__FreeGroup(int group)
 // Next group number that no force has.
 extern "C" U16 WindMgr__AllocateGroupId()
 {
-    WindMgr* mgr = &lbl_803D6EAC;
+    WindMgr* mgr = &gWindMgr;
     if (mgr->nextGroup > kLastGroup) {
         mgr->groupsWrapped = 1;
         mgr->nextGroup = kFirstGroup;
     }
-    while (WindMgr__IsGroupIdInUse(lbl_803D6EAC.nextGroup)) lbl_803D6EAC.nextGroup++;
-    return lbl_803D6EAC.nextGroup++;
+    while (WindMgr__IsGroupIdInUse(gWindMgr.nextGroup)) gWindMgr.nextGroup++;
+    return gWindMgr.nextGroup++;
 }
 
 extern "C" int WindMgr__IsGroupIdInUse(int group)
@@ -165,8 +165,8 @@ extern "C" void WindMgr__ApplyForces(Vec3f* pos, Vec3f* vel, int mask)
 {
     Vec3f at = *pos;
     float dt = gTime.dt;
-    for (int i = 0; i < lbl_803D6EAC.activeCount; i++) {
-        ForceEntry* entry = lbl_803D6EAC.active[i];
+    for (int i = 0; i < gWindMgr.activeCount; i++) {
+        ForceEntry* entry = gWindMgr.active[i];
         if (!(entry->flags & mask)) continue;
         Vec3f offset;
         float distance, factor;         // distance is squared where it is compared with radiusSq
@@ -195,7 +195,7 @@ extern "C" void WindMgr__ApplyForces(Vec3f* pos, Vec3f* vel, int mask)
             distance = offset.Length();
             if (!(Abs(force->radius - distance) >= force->range)) {
                 Vec3f along;
-                along = CrossOf(offset, lbl_803D6148);
+                along = CrossOf(offset, kUpVector);
                 factor = 1.0f / along.Length();
                 along *= factor;
                 factor = force->amplitude * (force->range - distance) / force->range;
@@ -289,7 +289,7 @@ extern "C" unsigned GlobalWind__Spawn(const Vec3f* dir, float strength, float si
     force->swing.effects = effects;
     if (sinAngleInc != 0.0f && !(min >= max)) force->swing.effects = effects | kWind_Swings;
     if (damping != 0.0f && !(force->swing.effects & kWind_FadesAtEnd)) force->swing.effects |= kWind_Fades;
-    lbl_803D6EAC.wind = &force->swing;
+    gWindMgr.wind = &force->swing;
     Wind__EvaluateGustStrength(&force->swing);
     return force->id;
 }
@@ -363,20 +363,20 @@ extern "C" void Wind__EvaluateGustStrength(WindSwing* wind)
 // Advances every enabled force by the time of the frame and frees those that have ended.
 extern "C" void WindMgr__Update()
 {
-    if (!lbl_803D6EAC.used.head) return;
+    if (!gWindMgr.used.head) return;
     float dt = gTime.dt;
-    lbl_803D6EAC.activeCount = 0;
+    gWindMgr.activeCount = 0;
     ForceEntry* next = FirstUsed();
     while (next) {
         ForceEntry* entry = next;
         next = next->next;
         if (entry->flags & kForceEnabled) {
-            lbl_803D6EAC.active[lbl_803D6EAC.activeCount++] = entry;
+            gWindMgr.active[gWindMgr.activeCount++] = entry;
             entry->flags |= kForcePending;
         }
     }
-    for (int i = 0; i < lbl_803D6EAC.activeCount; i++) {
-        ForceEntry* entry = lbl_803D6EAC.active[i];
+    for (int i = 0; i < gWindMgr.activeCount; i++) {
+        ForceEntry* entry = gWindMgr.active[i];
         if (!(entry->flags & kForcePending)) continue;
         int done = 0;
         switch (entry->type) {
@@ -408,8 +408,8 @@ extern "C" void WindMgr__Update()
                     else done = 1;
                 }
             }
-            if (done && lbl_803D6EAC.wind == &force->swing) lbl_803D6EAC.wind = 0;
-            else lbl_803D6EAC.wind = &force->swing;
+            if (done && gWindMgr.wind == &force->swing) gWindMgr.wind = 0;
+            else gWindMgr.wind = &force->swing;
             Wind__EvaluateGustStrength(&force->swing);
             break;
         }
@@ -443,7 +443,7 @@ extern "C" void WindMgr__Update()
             WindGust* force = (WindGust*)entry;
             if (force->effects & kForce_Moves) force->localPos = Copy(force->localPos) + Copy(force->vel) * dt;
             if (force->effects & kForce_Accelerates) force->vel = Copy(force->vel) + Copy(force->acc) * dt;
-            if (lbl_80405818) {
+            if (gDrawForces) {
                 Vec3f center;
                 CopyTo(center, force->localPos);
                 DebugDraw__Sphere_801BDB9C(center, kDebugWhite, force->radius);
@@ -474,7 +474,7 @@ extern "C" void WindMgr__Update()
             break;
         case kForceField: {
             ForceField* force = (ForceField*)entry;
-            if (lbl_80405818) DebugDraw__Sphere_801BDB9C(*force->center, kDebugWhite, force->radius);
+            if (gDrawForces) DebugDraw__Sphere_801BDB9C(*force->center, kDebugWhite, force->radius);
             if (force->lifetime != 0.0f) {
                 force->lifetime -= dt;
                 if (force->lifetime <= 0.0f) {
@@ -548,15 +548,15 @@ extern "C" void WindMgr__Update()
 // Puts the enabled forces that match the mask into the work list. Returns how many there are.
 extern "C" int WindMgr__CollectActive(int, unsigned mask)
 {
-    lbl_803D6EAC.activeCount = 0;
+    gWindMgr.activeCount = 0;
     ForceEntry* next = FirstUsed();
     while (next) {
         ForceEntry* force = next;
         next = next->next;
         U16 flags = force->flags;
-        if ((flags & kForceEnabled) && (flags & mask)) lbl_803D6EAC.active[lbl_803D6EAC.activeCount++] = force;
+        if ((flags & kForceEnabled) && (flags & mask)) gWindMgr.active[gWindMgr.activeCount++] = force;
     }
-    return lbl_803D6EAC.activeCount;
+    return gWindMgr.activeCount;
 }
 
 // Moves the enabled forces from local to world space. Without a matrix, and for forces that are in world space, both are the same.
@@ -638,7 +638,7 @@ extern "C" void WindMgr__TransformForces(const Mtx44* world, const Mtx44* rot)
 // Velocity of the last global wind, 0 if there is none.
 extern "C" Vec3f* WindMgr__GetWindVelocity()
 {
-    WindSwing* wind = lbl_803D6EAC.wind;
+    WindSwing* wind = gWindMgr.wind;
     if (wind) return &wind->localVel;
     return 0;
 }
@@ -646,7 +646,7 @@ extern "C" Vec3f* WindMgr__GetWindVelocity()
 // Direction of the last global wind, 0 if there is none.
 extern "C" Vec3f* WindMgr__GetWindDirection()
 {
-    WindSwing* wind = lbl_803D6EAC.wind;
+    WindSwing* wind = gWindMgr.wind;
     if (wind) return &wind->dir;
     return 0;
 }
@@ -666,20 +666,20 @@ extern "C" void WindMgr__FreeEntry(Force* force)
     }
     force->id = 0;
     force->flags = 0;
-    SList__Remove(&lbl_803D6EAC.used, force);
-    SList__PushFront(&lbl_803D6EAC.free, force);
+    SList__Remove(&gWindMgr.used, force);
+    SList__PushFront(&gWindMgr.free, force);
 }
 
 // Frees the force with this id if it still exists.
 extern "C" void WindMgr__FreeByHandle(unsigned id)
 {
-    ForceEntry* force = lbl_803D6EAC.Get(id);
+    ForceEntry* force = gWindMgr.Get(id);
     if (force->id == id) WindMgr__FreeEntry(force);
 }
 
 extern "C" void WindMgr__SetEnabledByHandle(unsigned id, int on)
 {
-    ForceEntry* force = lbl_803D6EAC.Get(id);
+    ForceEntry* force = gWindMgr.Get(id);
     if (force->id != id) return;
     if (on) force->flags = force->flags | kForceEnabled;
     else force->flags = force->flags & ~kForceEnabled;

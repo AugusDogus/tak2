@@ -16,7 +16,7 @@ extern "C" {
 Vec3f GetGripPosition(CAvatar* avatar) asm("CAvatar__GetSpinePosition");
 }
 
-static inline float Deg(float rad) { return rad * lbl_80406F8C; }
+static inline float Deg(float rad) { return rad * kRadToDeg; }
 
 // The heading in radians.
 extern "C" float FollowCamera__GetHeadingRadians(FollowCamera* self) { return Rad(self->heading); }
@@ -30,7 +30,7 @@ extern "C" void FollowCamera__ComputeFocus(FollowCamera* self, Vec3f* out, float
     Vec3f lift(0.0f, 0.4205f, 0.0f);
     Vec3f vel, goal, step;
     grip = GetGripPosition(self->target);
-    centre = *self->target->Actor_v10();
+    centre = *self->target->GetPosition();
     vel = self->target->vel;
     Vec3f__ZeroSmallComponents(&vel);
     AvatarMode* current = self->target->CurrentMode();
@@ -70,17 +70,17 @@ extern "C" void FollowCamera__ComputeFocus(FollowCamera* self, Vec3f* out, float
         out->y += self->FocalHeight;
     }
     if (reset) {
-        self->focus = *self->target->Actor_v10();
+        self->focus = *self->target->GetPosition();
         SetY(self->focus, Y(self->focus) + self->FocalHeight);
         F32 yaw = Y(self->angles);
         Camera__TryComputeHeadingBetweenXZPoints(&self->eye, out->x, out->z, &yaw);
         SetY(self->angles, yaw);
         self->freeAngles.y = Rad(Y(self->angles));
         self->lastFocus = self->focus;
-        CCameraMgr__StopShake_802152D8(gCameraMgr);
-        self->targetGrip = *self->target->Actor_v10();
+        CCameraMgr__ClearShake(gCameraMgr);
+        self->targetGrip = *self->target->GetPosition();
         self->targetCentre = self->targetGrip;
-        memset(lbl_803C60B0, 0, sizeof(lbl_803C60B0));
+        memset(gFollowCrumbs, 0, sizeof(gFollowCrumbs));
         self->acceleration = 16.0f;
         self->maxSpeed = 20.0f;
     }
@@ -162,7 +162,7 @@ extern "C" void FollowCamera__ApplyStick(FollowCamera* self, Vec3f* focus, float
     Vec3f__ZeroSmallComponents(&vel);
     if (vel.x != 0.0f || vel.y != 0.0f || vel.z != 0.0f) canPitch = 0;
     if (self->height - self->defaultHeight > 1.0f) canPitch = 0;
-    if (self->target->state->AvatarState_v23()) canPitch = 1;
+    if (self->target->state->AllowsCameraPitch()) canPitch = 1;
     if (!canPitch) stickY = 0.0f;
     float part = Abs(stickX * stickX * stickX);
     if (part > 1.0f) part = 1.0f;
@@ -177,7 +177,7 @@ extern "C" void FollowCamera__ApplyStick(FollowCamera* self, Vec3f* focus, float
     rot.SetEuler(angles);
     arm = rot.Transform(arm);
     Camera__TryComputeHeadingBetweenXZPoints(&arm, 0.0f, 0.0f, &heading);
-    heading *= lbl_80406F88;
+    heading *= kDegToRad;
     angles.Set(0.0f, -heading, 0.0f);
     rot.SetEuler(angles);
     arm = rot.Transform(arm);
@@ -209,10 +209,10 @@ extern "C" void FollowCamera__ApplyStick(FollowCamera* self, Vec3f* focus, float
             else if (self->pitch < 0.0f) self->pitch += d;
         }
     }
-    if (self->pitch > lbl_80406F88 * 35.0f) self->pitch = lbl_80406F88 * 35.0f;
+    if (self->pitch > kDegToRad * 35.0f) self->pitch = kDegToRad * 35.0f;
     if (self->pitch < 0.0f) {
-        if (self->pitch < lbl_80406F88 * -35.0f) self->pitch = lbl_80406F88 * -35.0f;
-        self->lift = self->pitch / (lbl_80406F88 * -60.0f) * 1.5f;
+        if (self->pitch < kDegToRad * -35.0f) self->pitch = kDegToRad * -35.0f;
+        self->lift = self->pitch / (kDegToRad * -60.0f) * 1.5f;
     }
     angles.Set(self->pitch, 0.0f, 0.0f);
     rot.SetEuler(angles);
@@ -269,10 +269,10 @@ extern "C" void FollowCamera__Reset(FollowCamera* self)
     self->freeAngles.y = Rad(angles->y);
     self->lastFocus = *focus;
     self->blockedTime = 0.0f;
-    CCameraMgr__StopShake_802152D8(gCameraMgr);
+    CCameraMgr__ClearShake(gCameraMgr);
     gCameraMgr->blending = 0;
-    self->targetGrip = *self->target->Actor_v10();
-    memset(lbl_803C60B0, 0, sizeof(lbl_803C60B0));
+    self->targetGrip = *self->target->GetPosition();
+    memset(gFollowCrumbs, 0, sizeof(gFollowCrumbs));
     self->acceleration = 16.0f;
     self->maxSpeed = 20.0f;
 }
@@ -322,7 +322,7 @@ extern "C" int FollowCamera__LoadSettings(FollowCamera* self, const char* file)
 }
 
 // Loads the settings of the level, or the general ones.
-void FollowCamera::Camera_v03()
+void FollowCamera::LoadSettings()
 {
     char file[256];
     GameSetup* setup = CWorld__GetInstance()->setup;
@@ -544,7 +544,7 @@ extern "C" void FollowCamera__SetFocalHeight(FollowCamera* self, int mode, float
     self->FocalHeight = height;
 }
 
-extern "C" int fn_800FE9A8(FollowCamera*) { return 0; }
+extern "C" int FollowCamera__IsNoY(FollowCamera*) { return 0; }
 
 // Takes the place of the target as the last one seen.
 extern "C" void FollowCamera__ResetTargetPoints(FollowCamera* self)
@@ -745,7 +745,7 @@ extern "C" void FollowCamera__EaseDistance(FollowCamera* self, float dt, int pul
 extern "C" void FollowCamera__FindFreeView(FollowCamera* self, Vec3f* focus, Vec3f* goal)
 {
     Vec3f pos;
-    pos = *self->target->Actor_v10();
+    pos = *self->target->GetPosition();
     AddY(pos, self->FocalHeight);
     float y = Y(pos);
     float behind = Deg(self->target->yaw);

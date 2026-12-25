@@ -22,7 +22,7 @@ static inline int IsSplitScreen(int level) {
 }
 
 extern "C" {
-extern S32 lbl_80404E00;            // words in use by all TriggerInstances
+extern S32 gTriggerInstanceWords;            // words in use by all TriggerInstances
 
 // Bit 8 is always set for an avatar whose script has the flag 0x40000.
 void Avatar__SetHitFlags(ts_Actor* ts, int thread) {
@@ -68,7 +68,7 @@ void TriggerBox__CacheInstances(ts_Actor* ts, int thread) {
     TriggerInstances* instances = new TriggerInstances;
     instances->count = count;
     instances->items = new CActor*[count];
-    lbl_80404E00 += 1 + count;
+    gTriggerInstanceWords += 1 + count;
     for (int i = 0; i < instances->count; i++) {
         sprintf(name, "%s%d", baseName, i + 1);
         CActor* actor = (CActor*)CActorMgr__FindSimpleByName(name);
@@ -83,7 +83,7 @@ void TriggerBox__DestroyInstances(ts_Actor* ts, int thread) {
     TriggerInstances* instances = (TriggerInstances*)ts_PopInt(ts, thread);
     if (instances) {
         if (instances->items) delete[] instances->items;
-        lbl_80404E00 -= 1 + instances->count;
+        gTriggerInstanceWords -= 1 + instances->count;
         delete instances;
     }
 }

@@ -3,7 +3,7 @@
 #include "game/camera.h"
 
 extern "C" {
-extern Vec3f lbl_803D60DC[8];       // the corners that are worked on
+extern Vec3f gFrustumCorners[8];       // the corners that are worked on
 }
 
 // Called by gfxInitVideo.
@@ -26,8 +26,8 @@ extern "C" void Frustum__Setup(Frustum* f, float nearClip, float farClip, int fo
                             float aspect)
 {
     float halfY = fov * 0.5f;
-    float angle = lbl_80406F70;
-    halfY *= lbl_80406F88;
+    float angle = kHalfPI;
+    halfY *= kDegToRad;
     float tilt = angle - halfY;
     f->local[kPlaneNear].n.Set(0.0f, 0.0f, 1.0f);
     f->local[kPlaneNear].d = nearClip;
@@ -94,13 +94,13 @@ extern "C" void Frustum__TransformToWorld(Frustum* f, const Mtx44* cameraToWorld
         p = cameraToWorld->Transform(p);
         f->world[i].d = (-(f->world[i].n * p)).Sum();
     }
-    for (int i = 0; i < 8; i++) lbl_803D60DC[i] = cameraToWorld->Transform(f->corners[i]);
+    for (int i = 0; i < 8; i++) gFrustumCorners[i] = cameraToWorld->Transform(f->corners[i]);
     AABB__SetEmpty(&f->bounds);
-    AABB__AddPoints(&f->bounds, lbl_803D60DC, 8);
+    AABB__AddPoints(&f->bounds, gFrustumCorners, 8);
     // The bounds for the sky: the near rectangle and the one at the depth of the sky.
-    for (int i = 0; i < 4; i++) lbl_803D60DC[4 + i] = cameraToWorld->Transform(f->skyCorners[i]);
+    for (int i = 0; i < 4; i++) gFrustumCorners[4 + i] = cameraToWorld->Transform(f->skyCorners[i]);
     AABB__SetEmpty(&f->skyBounds);
-    AABB__AddPoints(&f->skyBounds, lbl_803D60DC, 8);
+    AABB__AddPoints(&f->skyBounds, gFrustumCorners, 8);
 }
 
 // Distance of a point from a world plane, positive outside. As a macro, because Plane::Dist loads the members in another order.
@@ -108,7 +108,7 @@ extern "C" void Frustum__TransformToWorld(Frustum* f, const Mtx44* cameraToWorld
 
 static inline int RejectSphere()
 {
-    Scene* scene = lbl_803D6A44[0];
+    Scene* scene = gCurrentScene[0];
     if (scene) scene->stats.culledSpheres++;
     return 0;
 }
@@ -170,14 +170,14 @@ done:
 // Leaves the loop with i = 8 when all corners are outside the plane.
 #define COUNT_OUTSIDE(plane) \
     for (i = 0; i < 8; i++) \
-        if (DISTANCE(plane, lbl_803D60DC[i]) <= 0.0f) break;
+        if (DISTANCE(plane, gFrustumCorners[i]) <= 0.0f) break;
 // Bit 1 of `sides`: a corner is outside, bit 2: a corner is inside. With both, the plane is stored and the rest is only
 // tested for rejection, from `next` on.
 #define FIND_STRADDLED(plane, next) \
     { \
         int sides = 0; \
         for (i = 0; i < 8;) { \
-            if (DISTANCE(plane, lbl_803D60DC[i]) > 0.0f) sides |= 1; \
+            if (DISTANCE(plane, gFrustumCorners[i]) > 0.0f) sides |= 1; \
             else sides |= 2; \
             i++; \
             if (sides == 3) break; \
@@ -194,20 +194,20 @@ done:
 extern "C" int Frustum__TestAABB(Frustum* f, const Aabb* box, U8* crossed)
 {
     int i;
-    lbl_803D60DC[0] = box->lo;
-    lbl_803D60DC[1] = box->lo;
-    SetZ(lbl_803D60DC[1], box->Hi().z);
-    lbl_803D60DC[2] = box->lo;
-    SetY(lbl_803D60DC[2], box->Hi().y);
-    lbl_803D60DC[3] = box->hi;
-    SetX(lbl_803D60DC[3], box->Lo().x);
-    lbl_803D60DC[4] = box->lo;
-    SetX(lbl_803D60DC[4], box->Hi().x);
-    lbl_803D60DC[5] = box->hi;
-    SetY(lbl_803D60DC[5], box->Lo().y);
-    lbl_803D60DC[6] = box->hi;
-    SetZ(lbl_803D60DC[6], box->Lo().z);
-    lbl_803D60DC[7] = box->hi;
+    gFrustumCorners[0] = box->lo;
+    gFrustumCorners[1] = box->lo;
+    SetZ(gFrustumCorners[1], box->Hi().z);
+    gFrustumCorners[2] = box->lo;
+    SetY(gFrustumCorners[2], box->Hi().y);
+    gFrustumCorners[3] = box->hi;
+    SetX(gFrustumCorners[3], box->Lo().x);
+    gFrustumCorners[4] = box->lo;
+    SetX(gFrustumCorners[4], box->Hi().x);
+    gFrustumCorners[5] = box->hi;
+    SetY(gFrustumCorners[5], box->Lo().y);
+    gFrustumCorners[6] = box->hi;
+    SetZ(gFrustumCorners[6], box->Lo().z);
+    gFrustumCorners[7] = box->hi;
     if (f->testFog) {
         COUNT_OUTSIDE(kPlaneFogEnd)
         if (i == 8) goto reject;
@@ -244,7 +244,7 @@ testLeft:
     COUNT_OUTSIDE(kPlaneLeft)
     if (i == 8) {
 reject:
-        Scene* scene = lbl_803D6A44[0];
+        Scene* scene = gCurrentScene[0];
         if (scene) scene->stats.culledBoxes++;
         return 0;
     }
@@ -256,13 +256,13 @@ accept:
 static inline void SelectBounds(int sky)
 {
     if (sky) {
-        lbl_80406068->testSky = 1;
-        lbl_80406068->testFog = 0;
-        lbl_80406068->testBounds = &lbl_80406068->skyBounds;
+        gCurrentFrustum->testSky = 1;
+        gCurrentFrustum->testFog = 0;
+        gCurrentFrustum->testBounds = &gCurrentFrustum->skyBounds;
     } else {
-        lbl_80406068->testSky = sky;
-        lbl_80406068->testBounds = &lbl_80406068->bounds;
-        lbl_80406068->testFog = lbl_80406068->fogCulls;
+        gCurrentFrustum->testSky = sky;
+        gCurrentFrustum->testBounds = &gCurrentFrustum->bounds;
+        gCurrentFrustum->testFog = gCurrentFrustum->fogCulls;
     }
 }
 
@@ -271,7 +271,7 @@ extern "C" int Frustum__TestAABBCurrent(const Aabb* box, int sky)
 {
     SelectBounds(sky);
     int visible;
-    if (AABB__Intersect(lbl_80406068->testBounds, box, 0)) visible = Frustum__TestAABB(lbl_80406068, box, 0);
+    if (AABB__Intersect(gCurrentFrustum->testBounds, box, 0)) visible = Frustum__TestAABB(gCurrentFrustum, box, 0);
     else visible = 0;
     return visible;
 }
@@ -279,10 +279,10 @@ extern "C" int Frustum__TestAABBCurrent(const Aabb* box, int sky)
 extern "C" int Frustum__TestSphereCurrent(const Sphere* s, int sky)
 {
     SelectBounds(sky);
-    int overlaps = AABB__OverlapsSphereBounds(lbl_80406068->testBounds, s);
+    int overlaps = AABB__OverlapsSphereBounds(gCurrentFrustum->testBounds, s);
     int visible = 0;
     if (overlaps != 0) {
-        int result = Frustum__TestSphere(lbl_80406068, s, 0, 0);
+        int result = Frustum__TestSphere(gCurrentFrustum, s, 0, 0);
         visible = 1;
         if (result == 0) visible = 0;
     }
@@ -311,17 +311,17 @@ extern "C" int Frustum__TestAABBIn(Frustum* f, const Aabb* box, int sky)
 extern "C" int Frustum__TestSphereAndAABBCurrent(const Sphere* s, const Aabb* box, U8* crossed, int unused, int sky)
 {
     SelectBounds(sky);
-    if (AABB__Intersect(lbl_80406068->testBounds, box, 0) == 0) return 0;
+    if (AABB__Intersect(gCurrentFrustum->testBounds, box, 0) == 0) return 0;
     if (crossed) *crossed = 0;
-    int result = Frustum__TestSphere(lbl_80406068, s, 0, unused);
+    int result = Frustum__TestSphere(gCurrentFrustum, s, 0, unused);
     if (result == 0) return 0;
     int visible = 1;
-    if (result != 1) visible = Frustum__TestAABB(lbl_80406068, box, 0);
+    if (result != 1) visible = Frustum__TestAABB(gCurrentFrustum, box, 0);
     return visible;
 }
 
 // Sets the current frustum.
-extern "C" void Frustum__SetCurrent(Frustum* f) { lbl_80406068 = f; }
+extern "C" void Frustum__SetCurrent(Frustum* f) { gCurrentFrustum = f; }
 
 extern "C" int Frustum__IsSphereAndAABBVisible(const Sphere* s, const Aabb* box, U8* crossed, int unused, int sky)
 {

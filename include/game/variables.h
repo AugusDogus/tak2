@@ -431,8 +431,8 @@ SIZE_CHECK(SpriteEffectVars, 0x114);
 extern "C" {
 extern GP(CConsole) gConsole;
 extern GP(TuningTableList) gTuning;
-extern S32 lbl_804056A4;              // set when the console changes a variable
-extern GP(char) lbl_804056A8;         // packed .var files of the world; while set, variables are not created
+extern S32 gVariableChanged;              // set when the console changes a variable
+extern GP(char) gWorldVarFiles;         // packed .var files of the world; while set, variables are not created
 }
 
 #endif

@@ -145,7 +145,7 @@ void Frog__WatchFlea(ts_Actor* ts, int thread)
     float distance = 3.39e38f;
     U8 tongue = 0xFF;
     if (target) {
-        CActor__GetBoneMatrix(self, "tongue", &tongue);
+        CActor__FindBoneId(self, "tongue", &tongue);
         Vec3f d = target->Pos() - CActor__GetBoneStartPos(self, tongue);
         distance = d.Length();
     }
@@ -159,7 +159,7 @@ void Frog__WatchFlea(ts_Actor* ts, int thread)
         end.x = ScriptGetVariableFloat(ts, thread, "fTargetX");
         end.y = ScriptGetVariableFloat(ts, thread, "fTargetY");
         end.z = ScriptGetVariableFloat(ts, thread, "fTargetZ");
-        if (tongue == 0xFF) CActor__GetBoneMatrix(self, "tongue", &tongue);
+        if (tongue == 0xFF) CActor__FindBoneId(self, "tongue", &tongue);
         start = CActor__GetBoneStartPos(self, tongue);
     }
     switch (state) {
@@ -253,7 +253,7 @@ void Frog__Grindline(ts_Actor* ts, int thread)
         end.x = ScriptGetVariableFloat(ts, thread, "fTargetX");
         tip->y = ScriptGetVariableFloat(ts, thread, "fTargetY");
         tip->z = ScriptGetVariableFloat(ts, thread, "fTargetZ");
-        CActor__GetBoneMatrix(self, "tongue", &tongue);
+        CActor__FindBoneId(self, "tongue", &tongue);
         start = CActor__GetBoneStartPos(self, tongue);
         Vec3f d = end - start;
         d.Length();         // not used
@@ -330,7 +330,7 @@ void Frog__ReactToHit(ts_Actor* ts, int thread)
 
     gCollision->pool.Rewind();
     CQueryXZ ground;
-    ground.includeMask = kLayerC0000000.Plus(kLayer10000000);
+    ground.includeMask = kLayerWorld.Plus(kLayerActors);
     ground.Above(self->Pos(), 0.25f);
     float t;
     if (!gCollision->Find(&ground) || (t = MathUtil__BallisticTimeToHeight(Y(self->Pos()), ground.end.y, vel.y, self->gravity)) == 0.0f) {
@@ -376,16 +376,16 @@ void Frog__RunAlongCircle(ts_Actor* ts, int thread)
         r -= gTime.dt;
         r = Max(r, radius);
     }
-    float step = gTime.dt * lbl_80406F6C * (3.2f / (lbl_80406F68 * 2.0f * radius));
+    float step = gTime.dt * kTwoPI * (3.2f / (kPI * 2.0f * radius));
     float otherAngle = Atan2(Pos(other).x - middle.x, Pos(other).z - Z(middle));
     float angle = Atan2(Pos(self).x - middle.x, Pos(self).z - Z(middle));
     float yaw;
     if (WrapPi(angle - otherAngle) < 0.0f) {
         angle = WrapPi(angle - step);
-        yaw = angle - lbl_80406F70;
+        yaw = angle - kHalfPI;
     } else {
         angle = WrapPi(angle + step);
-        yaw = angle + lbl_80406F70;
+        yaw = angle + kHalfPI;
     }
     Pos(self).x = X(middle) + r * sinf(angle);
     Pos(self).z = Z(middle) + r * cosf(angle);
@@ -417,7 +417,7 @@ void Squirrel__CalculateTarget(ts_Actor* ts, int thread)
             Vec3f target = path->EvaluateAtDistance(distance);
             gCollision->pool.Rewind();
             CQueryXZ ground;
-            ground.includeMask = kLayerC0000000;
+            ground.includeMask = kLayerWorld;
             ground.Above(target, 0.25f);
             if (gCollision->Find(&ground)) SetY(target, ground.end.y);
             Vec3f vel = target - self->CActor::pos;

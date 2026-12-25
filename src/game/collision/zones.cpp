@@ -4,10 +4,10 @@
 #include "game/offset.h"
 
 extern "C" {
-extern char lbl_80384C60[];             // vtable of ZoneSphere
-extern char lbl_80384C20[];             // vtable of ZoneBox
-extern char lbl_80382AC8[];             // vtable of Zone
-extern char lbl_8037FEF0[];             // vtable of AabbObbPair
+extern char ZoneSphere__vtable[];             // vtable of ZoneSphere
+extern char ZoneBox__vtable[];             // vtable of ZoneBox
+extern char Zone__vtable[];             // vtable of Zone
+extern char AabbObbPair__vtable[];             // vtable of AabbObbPair
 void SortZones(GP(Zone)* zones, int count, int size, int (*compare)(GP(Zone)*, GP(Zone)*)) asm("qsort");
 }
 
@@ -47,7 +47,7 @@ struct LocalAabbObbPair : LocalCollisionPair {
 
     LocalAabbObbPair(AabbShape* a, ObbShape* b) : LocalCollisionPair(kPairAabbObb)
     {
-        vtable = lbl_8037FEF0;
+        vtable = AabbObbPair__vtable;
         aabb = a;
         obb = b;
         done = 0;
@@ -83,7 +83,7 @@ extern "C" {
 ZoneSphere* ZoneSphere__ctor(ZoneSphere* self, int id, const Vec3f* center, float radius)
 {
     self->id = id;
-    OFF(void*, self, 4) = lbl_80384C60;
+    OFF(void*, self, 4) = ZoneSphere__vtable;
     self->center = *center;
     self->radius = radius;
     return self;
@@ -131,7 +131,7 @@ extern "C" {
 ZoneBox* ZoneBox__ctor(ZoneBox* self, int id, const ObbShape* box)
 {
     self->id = id;
-    OFF(void*, self, 4) = lbl_80384C20;
+    OFF(void*, self, 4) = ZoneBox__vtable;
     SetBox(self->box, box, &self->box.ownRot, &self->box.ownPos);
     self->box.ownRot.Assign(*box->rot);
     self->box.ownPos = *box->pos;
@@ -427,18 +427,18 @@ void SpatialGrid__InitCellList(ZoneCell* cell, GP(Zone)* zones, int count)
 // Destructor of ZoneSphere.
 void ZoneSphere__dtor(ZoneSphere* self, int flags)
 {
-    OFF(void*, self, 4) = lbl_80382AC8;
+    OFF(void*, self, 4) = Zone__vtable;
     if (flags & 1) delete (char*)self;
 }
 
 // Destructor of ZoneBox.
 void ZoneBox__dtor(ZoneBox* self, int flags)
 {
-    OFF(void*, self, 4) = lbl_80382AC8;
+    OFF(void*, self, 4) = Zone__vtable;
     if (flags & 1) delete (char*)self;
 }
 
-// The shape of a volume. (CollisionVolume::CollisionInterface_v00; written as a member it would put the vtable into this file.)
+// The shape of a volume. (CollisionVolume::GetCollisionShape; written as a member it would put the vtable into this file.)
 ObbShape* CollisionVolume__GetShape(CollisionVolume* self) { return &self->box; }
 
 // Whether the circle of the sphere touches the segment on the ground plane.

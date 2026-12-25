@@ -103,7 +103,7 @@ void AvatarModeRoam__EndStep(AvatarModeRoam* self, float dt)
             self->avatar->tripFlags |= AVATAR_TRIP_TRAMPOLINE;
         } else {
             if (self->avatar->tripFlags & AVATAR_TRIP_TRAMPOLINE) {
-                FollowCamera* camera = (FollowCamera*)CameraList__Find(&self->avatar->camera->stack, kFollowCam);
+                FollowCamera* camera = (FollowCamera*)CameraStack__Find(&self->avatar->camera->stack, kFollowCam);
                 // Read from a copy of the whole state.
                 AvatarRoamTrampoline saved(((AvatarModeRoam*)self->avatar->modes[AVATAR_MODE_ROAM])->trampoline);
                 FollowCamera__SetHeight(camera, 0, saved.savedCameraHeight);
@@ -188,13 +188,13 @@ CollisionInterface* AvatarModeRoam__GetCollision(AvatarModeRoam* self, CStageEnt
     else { local.c = boxLo.c; normal = -b->rot->Row(r); }
 
 // Pushes the avatar out of its contact with other, cancels the velocity into it and looks for the ground again. The result is
-// lbl_80407094 when it moved by more than 0.01, else lbl_80407084.
+// kContactResolved when it moved by more than 0.01, else kContactIgnored.
 int AvatarModeRoam__ResolveContact(AvatarModeRoam* self, CActor* other, Contact* contact, int test)
 {
     F32 share;
     Vec3f point, normal;
     if (!NeedsPushOut(self->avatar, other, &contact, test, &share) || !Contact__GetPlane(contact, &point, &normal))
-        return lbl_80407084;
+        return kContactIgnored;
     if (self->avatar == contact->b) Flip(normal);
     int alongGround = 0;
     float d;
@@ -205,7 +205,7 @@ int AvatarModeRoam__ResolveContact(AvatarModeRoam* self, CActor* other, Contact*
             if (d < -0.95f && IsType(other, kClass_Actor)) {
                 // Pressed against the ground from above: leave the box of the actor by a side instead.
                 if (other->collision) {
-                    ObbShape* b = (ObbShape*)other->collision->ActorInterface_v14();
+                    ObbShape* b = (ObbShape*)other->collision->GetBox();
                     const Vec3f& boxHi = b->box.hi;
                     const Vec3f& boxLo = b->box.lo;
                     Vec3f facing = Abs(ObbShape::Rows(normal, *b->rot));
@@ -241,7 +241,7 @@ int AvatarModeRoam__ResolveContact(AvatarModeRoam* self, CActor* other, Contact*
         else e -= share * depthA;
         point += normal * e;
         ActorInterface& body = *self->avatar;
-        float depth = Depth((ObbShape*)(&body)->ActorInterface_v14(), point, normal);
+        float depth = Depth((ObbShape*)(&body)->GetBox(), point, normal);
         if (!(depth < 0.0f)) {
             ZeroVec(move);
         } else {
@@ -267,10 +267,10 @@ int AvatarModeRoam__ResolveContact(AvatarModeRoam* self, CActor* other, Contact*
     self->groundPos += move;
     self->avatar->pos = self->groundPos;
     Self(self->avatar->pos).y -= self->footLift;
-    self->avatar->Actor_v17();
+    self->avatar->OnMoved();
     Vec3f otherVel;
     if (IsType(other, kClass_Protagonist)) {
-        otherVel = other->collision->ActorInterface_v08(point);
+        otherVel = other->collision->GetPointVelocity(point);
         Vec3f a = Abs(otherVel);
         if (a.x > 10000.0f || a.y > 10000.0f || a.z > 10000.0f) ZeroVec(otherVel);
     } else {
@@ -349,8 +349,8 @@ int AvatarModeRoam__ResolveContact(AvatarModeRoam* self, CActor* other, Contact*
         self->onGround = 0;
         self->heightAboveGround = 0.0f;
     }
-    int result = lbl_80407094;
-    if (!(Dot(move, move) > 1e-4f)) result = lbl_80407084;
+    int result = kContactResolved;
+    if (!(Dot(move, move) > 1e-4f)) result = kContactIgnored;
     return result;
 }
 
@@ -388,7 +388,7 @@ void AvatarModeRoam__HitByMagicSphere(AvatarModeRoam* self)
 {
     CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0x9D, 0, self->avatar);
     if (self->avatar->chains) {
-        BoneChainSet__SetExternalForceScale(self->avatar->chains, 1.0f);
+        BoneChainSet__SetConstraintScale(self->avatar->chains, 1.0f);
         BoneChainSet__DeactivateAll(self->avatar->chains);
     }
     Sfx__Play3DAtPos("sphere_miss", &self->avatar->pos, 0);
@@ -411,16 +411,16 @@ static inline float Heading(const Vec3f& v)
     float x = v.x, z = v.z;
     if (z == 0.0f) {
         if (x == 0.0f) return 0.0f;
-        if (x > 0.0f) return lbl_80406F68 * 0.5f;
-        return -lbl_80406F68 * 0.5f;
+        if (x > 0.0f) return kPI * 0.5f;
+        return -kPI * 0.5f;
     }
     return atan2f(x, z);
 }
 // WrapPiN on the variable itself: the inline function gives other registers.
 #define WRAP_ANGLE(a) \
     if (a > 1000.0f || !(a >= -1000.0f)) a = 0.0f; \
-    while (a < -lbl_80406F68) a += lbl_80406F6C; \
-    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    while (a < -kPI) a += kTwoPI; \
+    while (a > kPI) a -= kTwoPI;
 
 // The avatar is hit from `dir` and loses health. A speed above 5 throws it back into the wall splat state, a weaker hit only
 // starts the hit animation.
@@ -428,7 +428,7 @@ void AvatarModeRoam__Hit(AvatarModeRoam* self, const Vec3f* pos, const Vec3f* di
     int b)
 {
     // The state may take the hit itself; it gets the same arguments.
-    if (self->state->AvatarState_v24((int)pos, (int)dir, kind, a, speed, damage, (U32*)b) != 0) return;
+    if (self->state->OnHit((int)pos, (int)dir, kind, a, speed, damage, (U32*)b) != 0) return;
     if (AvatarModeRoam__GetStateId(self) == AVATAR_ROAM_SHEEP) return;
     if (AvatarModeRoam__GetStateId(self) == AVATAR_ROAM_CARRY) AvatarRoamBoomDust__BreakBarrel(&self->carry);
     if (AvatarModeRoam__GetStateId(self) == AVATAR_ROAM_FLEA) {
@@ -464,8 +464,8 @@ void AvatarModeRoam__Hit(AvatarModeRoam* self, const Vec3f* pos, const Vec3f* di
         float yaw = Heading(v);
         float difference = self->avatar->yaw - yaw;
         WRAP_ANGLE(difference)
-        if (fabsf(difference) > lbl_80406F70) {
-            yaw = yaw + lbl_80406F68;
+        if (fabsf(difference) > kHalfPI) {
+            yaw = yaw + kPI;
             WRAP_ANGLE(yaw)
             turned = 1;
         }

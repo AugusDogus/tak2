@@ -26,7 +26,7 @@ class CSimple;
 class Sfx3DPlayer;
 struct SplashSpawner;
 
-// Surface types of the level geometry by part number (name from the recovered functions). gWorldObj410 points to it.
+// Surface types of the level geometry by part number (name from the recovered functions). gSurfaceMap points to it.
 class SurfaceMap : public ActorInterface {
 public:
     S32 defaultSurface;           // 0x04, for parts that are not in the table
@@ -39,14 +39,14 @@ public:
 
     SurfaceMap();                                                                   // 0x802577A0
     virtual ~SurfaceMap();                                                          // slot 4, 0x80259DC8
-    virtual Vec3f ActorInterface_v06(const Vec3f& point);                           // slot 6, 0x80259DFC
-    virtual Vec3f ActorInterface_v07(const Vec3f& point);                           // slot 7, 0x80259E1C
-    virtual Vec3f ActorInterface_v08(const Vec3f& point);                           // slot 8, 0x80259E3C, zero
-    virtual Vec3f ActorInterface_v09(const Vec3f& dir);                             // slot 9, 0x80259E7C
-    virtual Vec3f ActorInterface_v10(const Vec3f& dir);                             // slot 10, 0x80259E9C
-    virtual int ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int part); // slot 11, 0x80259ECC
-    virtual int ActorInterface_v12();                                               // slot 12, 0x80259EBC
-    virtual void ActorInterface_v13(int value);                                     // slot 13, 0x80259EC4
+    virtual Vec3f WorldToLocalPoint(const Vec3f& point);                           // slot 6, 0x80259DFC
+    virtual Vec3f LocalToWorldPoint(const Vec3f& point);                           // slot 7, 0x80259E1C
+    virtual Vec3f GetPointVelocity(const Vec3f& point);                           // slot 8, 0x80259E3C, zero
+    virtual Vec3f WorldToLocalDir(const Vec3f& dir);                             // slot 9, 0x80259E7C
+    virtual Vec3f LocalToWorldDir(const Vec3f& dir);                             // slot 10, 0x80259E9C
+    virtual int GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part); // slot 11, 0x80259ECC
+    virtual int GetNewestPart();                                               // slot 12, 0x80259EBC
+    virtual void SetCurrentPart(int value);                                     // slot 13, 0x80259EC4
 };
 SIZE_CHECK(SurfaceMap, 0x11C);
 OFFSET_CHECK(SurfaceMap, table, 0x1C);
@@ -201,7 +201,7 @@ public:
     GP(LoadGameMenu) loadMenu;                // 0x387C
     GP(SaveGameMenu) saveMenu;                // 0x3880
     S32 autosaving;                           // 0x3884, the save menu saves without a list of games; nothing sets it to 1
-    S32 inGame;                               // 0x3888, the memory card menus offer to go on without a save
+    S32 isNewAdventure;                               // 0x3888, the memory card menus offer to go on without a save
     GP(PauseMenu) hud;                        // 0x388C, the menus and displays of a running level
     char unk_3890[8];
     S32 unk_3898;
@@ -320,7 +320,7 @@ struct LoadingScreen {
 };
 SIZE_CHECK(LoadingScreen, 1);
 
-// CGameMgr::characters. The names are those of the models (lbl_8039A314).
+// CGameMgr::characters. The names are those of the models (gPlayerModelNames).
 enum PlayerCharacter {
     CHARACTER_DAVE = 0,               // Tak
     CHARACTER_DAVE2 = 1,
@@ -417,12 +417,12 @@ extern GP(CWorld) gWorld;
 extern GP(CWorld) gWorldAlias;        // the same pointer
 extern CGameMgr gGameMgrStatic;
 extern GP(CGameMgr) gGame;
-extern GP(SurfaceMap) gWorldObj410;   // &gWorld->surfaceMap
-extern GP(CameraLOD) gWorldObj3818;   // &gWorld->actorLod
-extern S32 lbl_80404EE4;              // either of these two skips the title screen
-extern S32 lbl_80404EE8;
-extern S32 lbl_80404F00;              // the loading screen is up
-extern const char* lbl_8039A314[];    // names of the player models, by PlayerCharacter
+extern GP(SurfaceMap) gSurfaceMap;   // &gWorld->surfaceMap
+extern GP(CameraLOD) gActorLod;   // &gWorld->actorLod
+extern S32 gSkipTitleOnce;              // either of these two skips the title screen
+extern S32 gSkipTitle;
+extern S32 gLoadingScreenOn;              // the loading screen is up
+extern const char* gPlayerModelNames[];    // names of the player models, by PlayerCharacter
 }
 
 #endif

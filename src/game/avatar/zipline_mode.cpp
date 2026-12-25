@@ -39,14 +39,14 @@ extern template struct FunctorA<AvatarZiplineState>;
 extern template struct FunctorB<AvatarZiplineState>;
 
 extern "C" {
-extern Vec3f lbl_803C63D0;              // the hands from the position of the avatar, (0, 0.75, 0)
-extern Vec3f lbl_803BF7A0;              // static local of AvatarModeZipline__MoveAlong
-extern S32 lbl_80405BAC;                // its guard
+extern Vec3f gZiplineHandOffset;              // the hands from the position of the avatar, (0, 0.75, 0)
+extern Vec3f gZiplineHangOffset;              // static local of AvatarModeZipline__MoveAlong
+extern S32 gZiplineHangOffsetIsSet;                // its guard
 
 int PlayLoop(const char* name, CActor* source, S32* handle) asm("Sfx__Play3DDefault");
 int SetLoopVolume(S32 handle, float volume) asm("Sound__SetHandleVolume");
 int Say(AvatarVoice* voice, const char* line, int priority, float volume) asm("AvatarVoice__Say");
-FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraList__Find");
+FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraStack__Find");
 }
 
 static inline Vec3f Direction(const Vec3f& from, const Vec3f& to) { return to - from; }
@@ -221,7 +221,7 @@ int AvatarModeZipline__TryGrab(AvatarModeZipline* self, CZipline* zipline)
 // way, if that is nearer to its heading.
 int AvatarModeZipline__Grab(AvatarModeZipline* self, CZipline* zipline)
 {
-    PORT_TEMP(Vec3f, hands)(lbl_803C63D0 * self->avatar->rot + self->avatar->pos);
+    PORT_TEMP(Vec3f, hands)(gZiplineHandOffset * self->avatar->rot + self->avatar->pos);
     if (!CZipline__CanGrab(zipline, &hands, 1.0f)) return 0;
     CAvatar* avatar = self->avatar;
     self->zipline = zipline;
@@ -230,10 +230,10 @@ int AvatarModeZipline__Grab(AvatarModeZipline* self, CZipline* zipline)
     float yaw = self->zipline->chain.yaw;
     self->flags |= ZIPLINE_FORWARD;
     if (self->zipline->level) {
-        float back = Abs(WrapPi(self->avatar->yaw - (yaw + lbl_80406F68)));
+        float back = Abs(WrapPi(self->avatar->yaw - (yaw + kPI)));
         float forward = Abs(WrapPi(self->avatar->yaw - yaw));
         if (back < forward) {
-            yaw = WrapPi(yaw + lbl_80406F68);
+            yaw = WrapPi(yaw + kPI);
             self->flags &= ~ZIPLINE_FORWARD;
         }
     }
@@ -251,11 +251,11 @@ void AvatarModeZipline__MoveAlong(AvatarModeZipline* self, float distance)
     if (!(self->flags & ZIPLINE_FORWARD)) roll = -roll;
     self->avatar->rot.SetRotZ(roll);
     self->avatar->rot.RotateY(self->avatar->yaw);
-    if (!lbl_80405BAC) {
-        lbl_803BF7A0.Set(0.0f, -0.75f, 0.0f);
-        lbl_80405BAC = 1;
+    if (!gZiplineHangOffsetIsSet) {
+        gZiplineHangOffset.Set(0.0f, -0.75f, 0.0f);
+        gZiplineHangOffsetIsSet = 1;
     }
-    self->avatar->pos = self->grip + lbl_803BF7A0 * self->avatar->rot;
+    self->avatar->pos = self->grip + gZiplineHangOffset * self->avatar->rot;
 }
 
 // Size of the save record in bytes.
@@ -326,7 +326,7 @@ void AvatarZiplineState::Step(F32 dt) { AvatarModeZipline__Step(mode, dt); }
 void AvatarZiplineState::AfterSteps() { AvatarModeZipline__AfterSteps(mode); }
 
 // What the avatar does not collide with: the rope.
-ActorInterface* AvatarZiplineState::AvatarState_v19()
+ActorInterface* AvatarZiplineState::GetIgnoredInterface()
 {
     CZipline* zipline = mode->zipline;
     if (!zipline) return 0;

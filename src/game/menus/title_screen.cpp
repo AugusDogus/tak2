@@ -7,8 +7,8 @@
 
 extern "C" {
 // If one of them is set, the game does not wait for START.
-extern S32 lbl_80404EE4;
-extern S32 lbl_80404EE8;
+extern S32 gSkipTitleOnce;
+extern S32 gSkipTitle;
 }
 
 void TitleScreen::Setup() {
@@ -20,7 +20,7 @@ void TitleScreen::Setup() {
 }
 
 void TitleScreen::ShowTitle() {
-    if (!lbl_80404EE4 && !lbl_80404EE8) gInput->ResetPlayers();
+    if (!gSkipTitleOnce && !gSkipTitle) gInput->ResetPlayers();
     LoadTextures("shell\\titlescr.dbl");
     logo.Init(GetTextures(), 0, 0, 1, 1);
     logo.UseImageSize();
@@ -52,7 +52,7 @@ void TitleScreen::FadeOut() {
 }
 
 // Called when the state of the title screen has changed: starts the fade after START, else opens the main menu.
-void TitleScreen::TitleScreen_v126() {
+void TitleScreen::OnStateChanged() {
     if (gWorld->setup->state == SETUP_TITLE_CLOSING) {
         FadeOut();
         gGame->menuScreen = 0;
@@ -67,7 +67,7 @@ void TitleScreen::TitleScreen_v126() {
     }
 }
 
-void TitleScreen::TitleScreen_v127() { Gfx__SetClearColorEnabled(1); }
+void TitleScreen::EnableClearColor() { Gfx__SetClearColorEnabled(1); }
 
 void TitleScreen::Update() {
     MenuPage::Update();
@@ -83,7 +83,7 @@ void TitleScreen::Update() {
             gWorld->setup->state = SETUP_MAIN_MENU;
             gGame->moviePlaying = 0;
             gGame->idleTime = 0.0f;
-            TitleScreen_v126();
+            OnStateChanged();
         }
     }
 }
@@ -91,7 +91,7 @@ void TitleScreen::Update() {
 // TitleScreen::Clear
 extern "C" void TitleScreen__Clear(TitleScreen* self) { self->logo.Clear(); }
 
-void TitleScreen::MenuPage_v116() {}
-void TitleScreen::MenuPage_v117() {}
-void TitleScreen::MenuPage_v120() {}
-void TitleScreen::MenuPage_v121() {}
+void TitleScreen::OnUp() {}
+void TitleScreen::OnDown() {}
+void TitleScreen::OnSelect() {}
+void TitleScreen::OnCancel() {}

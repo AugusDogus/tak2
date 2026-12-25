@@ -10,21 +10,21 @@
 // differ only for a NaN in a build without that option. Helpers that return b first are the same functions with swapped arguments.
 
 extern "C" {
-extern const F32 lbl_80406F68, lbl_80406F6C, lbl_80406F70, lbl_80406F74, lbl_80406F84, lbl_80406F90;
-extern F32 lbl_80406F88, lbl_80406F8C;
+extern const F32 kPI, kTwoPI, kHalfPI, kQuarterPI, kTinyLengthSq, kSqrt2;
+extern F32 kDegToRad, kRadToDeg;
 extern float kFloatMax;        // +infinity
 extern float kFloatMin;        // -infinity
 float atan2f(float, float);
 float acosf(float);
 }
-#define kPi lbl_80406F68
-#define kTwoPi lbl_80406F6C
-#define kHalfPi lbl_80406F70
-#define kQuarterPi lbl_80406F74
-#define kTinyLengthSq lbl_80406F84          // 1e-7: a segment is a point if the square of its length is below this
-#define kRadPerDeg lbl_80406F88      // pi / 180
-#define kDegPerRad lbl_80406F8C      // 180 / pi
-#define kSqrt2 lbl_80406F90
+#define kPi kPI
+#define kTwoPi kTwoPI
+#define kHalfPi kHalfPI
+#define kQuarterPi kQuarterPI
+#define kTinyLengthSq kTinyLengthSq          // 1e-7: a segment is a point if the square of its length is below this
+#define kRadPerDeg kDegToRad      // pi / 180
+#define kDegPerRad kRadToDeg      // 180 / pi
+#define kSqrt2 kSqrt2
 
 // Scalars
 inline float Abs(float f) { return __builtin_fabsf(f); }

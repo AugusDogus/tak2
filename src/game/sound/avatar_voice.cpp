@@ -115,7 +115,7 @@ int AvatarVoice::PlaySound(const char* name, CActor* actor, float volume, float 
     else started = Sfx__Play3D(name, actor, volume, 0.0f, &handle);
     int result;
     if (started) {
-        Sound__SetHandleVolumeAndPitch(handle, reverb, 1.0f);
+        Sound__SetHandleEffectSend(handle, reverb, 1.0f);
         result = handle;
     } else
         result = 0;

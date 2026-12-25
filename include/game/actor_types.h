@@ -321,10 +321,10 @@ SIZE_CHECK(ActorTypeInfo, 0x14);
 enum { kNumActorTypeNames = 0x10D };
 
 extern "C" {
-extern ActorTypeInfo lbl_80374730[];            // the type table
-extern GP(ActorTypeInfo) lbl_803BF238[];        // the same rows sorted by name
-extern S32 lbl_80404FA8;                        // number of sorted rows, 0 before the first search
-extern S32 lbl_80404FAC;                        // first step of the binary search
+extern ActorTypeInfo gActorTypes[];            // the type table
+extern GP(ActorTypeInfo) gActorTypesByName[];        // the same rows sorted by name
+extern S32 gNumSortedActorTypes;                        // number of sorted rows, 0 before the first search
+extern S32 gActorTypeSearchStep;                        // first step of the binary search
 }
 
 #endif

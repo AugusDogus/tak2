@@ -20,24 +20,24 @@ extern "C" void MemberFunctorCallback(ts_Actor* ts, int thread, ScriptMethod* me
     if (method) method->Call(thread);
 }
 
-void AvatarMode_36B3A0::End() {}
+void AvatarIdleMode::End() {}
 
-void AvatarModeZipline::AvatarMode_v04() {}
-void AvatarModeZipline::AvatarMode_v05() {}
+void AvatarModeZipline::Appear() {}
+void AvatarModeZipline::UpdateAppear() {}
 
 // Input handler: the button that stops the avatar on the rope (AvatarRopeState__StartSwing) was released.
 extern "C" void AvatarRopeState__StopReleased(AvatarRopeState* self) { self->swinging = 0; }
 
-void AvatarModeRope::AvatarMode_v04() {}
-void AvatarModeRope::AvatarMode_v05() {}
+void AvatarModeRope::Appear() {}
+void AvatarModeRope::UpdateAppear() {}
 
 // Script callbacks, registered with the mode or state that they call.
 extern "C" void ScriptThunk_RopeLaunch(ts_Actor* ts, int thread, AvatarModeRope* mode) { RopeLaunch(mode); }
 extern "C" void ScriptThunk_RopeSwingState(ts_Actor* ts, int thread, AvatarModeRope* mode) { RopeSwingState(mode); }
 
-void AvatarRoamState::AvatarState_v12() {}
-void AvatarRoamState::AvatarState_v13() {}
-const U32* AvatarRoamState::AvatarRoamState_v28() { return &kLayerAll.v; }
+void AvatarRoamState::AdjustModelMatrix() {}
+void AvatarRoamState::FollowSupport() {}
+const U32* AvatarRoamState::GetGroundLayers() { return &kLayerAll.v; }
 
 int MeleeWeaponDef::GetKind() { return 0; }
 
@@ -50,7 +50,7 @@ extern "C" MeleeWeaponDef* MeleeWeapon__GetDef(MeleeWeapon* self) { return (Mele
 // How much of an item the avatar has.
 extern "C" float AvatarInventory__GetAmount(AvatarInventory* self, int item) { return self->slots[item].amount; }
 
-void CPickup::Actor_v11(int hide)
+void CPickup::Hide(int hide)
 {
     CActor__Hide(this, hide);
     CSimple__UpdateCollisionMask(this);
@@ -66,12 +66,12 @@ extern "C" void ScriptThunk_SheepWearShrinkDave(ts_Actor* ts, int thread, Avatar
 extern "C" void AvatarRoamWeb__ButtonPressed(AvatarRoamWeb* self) { self->flags |= 0x80000000; }
 extern "C" void AvatarRoamWeb__ButtonReleased(AvatarRoamWeb* self) { self->flags &= ~0x80000000; }
 
-int AvatarRoam_36D4E0::AvatarState_v22() { return 1; }
+int AvatarRoamGoTo::AvatarState_v22() { return 1; }
 
-// AvatarUpdraftState::AvatarState_v04. As a member it would put the vtable of the class into this file.
+// AvatarUpdraftState::UpdateAppear. As a member it would put the vtable of the class into this file.
 extern "C" void AvatarUpdraftState__AvatarState_v04(AvatarUpdraftState* self) {}
-int AvatarUpdraftSquirrel::AvatarState_v23() { return 1; }
-int AvatarUpdraftChicken::AvatarState_v23() { return 1; }
+int AvatarUpdraftSquirrel::AllowsCameraPitch() { return 1; }
+int AvatarUpdraftChicken::AllowsCameraPitch() { return 1; }
 
 void AvatarRoamFlea::BeginStep(F32 dt) {}
 void AvatarRoamFlea::Step(F32 dt) {}

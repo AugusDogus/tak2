@@ -12,32 +12,32 @@ inline void* operator new(unsigned, void* p) { return p; }
 typedef RingRef<ScreenRipple> ScreenRipples;
 
 extern "C" {
-extern char lbl_8038B748[];             // vtable of ImpactListener
+extern char ImpactListener__vtable[];             // vtable of ImpactListener
 
-extern Vec2f lbl_803E0330[4];           // texture coordinates of the corners, for the light glows
-extern Vec2f lbl_803E0350[4];           // the same for the lens flares
-extern char lbl_803E03C4[];             // noise generator of the lens flares
-extern char lbl_803E3BFC[];             // noise generator of the wave signals
-extern Vec3f lbl_803E7434;              // gravity
-extern Vec3f lbl_803E7440;              // down
-extern void* lbl_804060D8;              // never read
+extern Vec2f kLightGlowTexCoords[4];           // texture coordinates of the corners, for the light glows
+extern Vec2f kLensFlareTexCoords[4];           // the same for the lens flares
+extern char gLensFlareNoise[];             // noise generator of the lens flares
+extern char gPerlinNoise[];             // noise generator of the wave signals
+extern Vec3f kEffectGravity;              // gravity
+extern Vec3f kEffectDown;              // down
+extern void* gUnusedRecord;              // never read
 
 // Destructor of ImpactListeners. The vtable is that of the base, whose destructor follows.
-void ImpactListenerList__dtor(ImpactListeners* self, int flags)
+void ImpactListeners__dtor(ImpactListeners* self, int flags)
 {
     self->listeners.~RingRef<ImpactListener>();
-    OFF(void*, self, 0) = lbl_8038B748;
+    OFF(void*, self, 0) = ImpactListener__vtable;
     if (flags & 1) delete (void*)self;
 }
 
 // Constructs the globals (construct = 1) or destroys them, for the only priority that is used.
-void fn_80307698(int construct, int priority)
+void WorldEffects__ConstructOrDestroyStatics(int construct, int priority)
 {
     if (priority != 0xFFFF) return;
     if (construct) {
-        new (&lbl_803E02F4) ImpactListeners;
-        CollPartRecord__Construct(&lbl_803E0300);
-        Vec2f* uv = lbl_803E0330;
+        new (&gImpactListeners) ImpactListeners;
+        CollPartRecord__Construct(&gCollPartRecord);
+        Vec2f* uv = kLightGlowTexCoords;
         uv->Set(0.0f, 0.0f);
         uv++;
         uv->Set(1.0f, 0.0f);
@@ -45,7 +45,7 @@ void fn_80307698(int construct, int priority)
         uv->Set(1.0f, 1.0f);
         uv++;
         uv->Set(0.0f, 1.0f);
-        Vec2f* uv2 = lbl_803E0350;
+        Vec2f* uv2 = kLensFlareTexCoords;
         uv2->Set(0.0f, 0.0f);
         uv2++;
         uv2->Set(1.0f, 0.0f);
@@ -53,14 +53,14 @@ void fn_80307698(int construct, int priority)
         uv2->Set(1.0f, 1.0f);
         uv2++;
         uv2->Set(0.0f, 1.0f);
-        DisplayShake__Construct(&lbl_803E0370);
-        PerlinNoise__Construct((PerlinNoise*)lbl_803E03C4);
-        PerlinNoise__Construct((PerlinNoise*)lbl_803E3BFC);
-        lbl_803E7434.Set(0.0f, -9.8f, 0.0f);
-        lbl_803E7440.Set(0.0f, -1.0f, 0.0f);
-        lbl_804060D8 = fn_802F55C8((UnusedRecord*)operator new(0x24));
+        MotionBlur__Construct(&gDisplayShake);
+        PerlinNoise__Construct((PerlinNoise*)gLensFlareNoise);
+        PerlinNoise__Construct((PerlinNoise*)gPerlinNoise);
+        kEffectGravity.Set(0.0f, -9.8f, 0.0f);
+        kEffectDown.Set(0.0f, -1.0f, 0.0f);
+        gUnusedRecord = UnusedRecord__ctor((UnusedRecord*)operator new(0x24));
         // The loops that the compiler makes for an array of objects; two for loops give other code.
-        ScreenRipples (*row)[2] = lbl_803E748C;
+        ScreenRipples (*row)[2] = gScreenRipples;
         int rowsLeft = 1;
         do {
             int left = rowsLeft - 1;
@@ -75,13 +75,13 @@ void fn_80307698(int construct, int priority)
             row = next;
         } while (rowsLeft != -1);
     } else {
-        if (lbl_803E748C != 0) {
-            ScreenRipples* ripples = &lbl_803E748C[0][0] + 4;
-            while (ripples != &lbl_803E748C[0][0]) (--ripples)->~ScreenRipples();
+        if (gScreenRipples != 0) {
+            ScreenRipples* ripples = &gScreenRipples[0][0] + 4;
+            while (ripples != &gScreenRipples[0][0]) (--ripples)->~ScreenRipples();
         }
-        DisplayShake__Destroy(&lbl_803E0370, 2);
-        CollPartRecord__Destroy(&lbl_803E0300, 2);
-        ImpactListenerList__dtor(&lbl_803E02F4, 2);
+        MotionBlur__Destroy(&gDisplayShake, 2);
+        CollPartRecord__Destroy(&gCollPartRecord, 2);
+        ImpactListeners__dtor(&gImpactListeners, 2);
     }
 }
 }

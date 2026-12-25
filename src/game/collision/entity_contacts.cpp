@@ -231,14 +231,14 @@ int CStageEntity__TestShapes(CStageEntity* a, CStageEntity* b, GP(Contact)* out,
 int CStageEntity__TestTreeWithShape(CStageEntity* tree, CStageEntity* single, int treeFirst, GP(Contact)* out, MarkPool* pool)
 {
     if (tree == (void*)single->ignoreActor) return 0;
-    CollisionInterface* root = tree->StageEntity_v01(single);
+    CollisionInterface* root = tree->GetCollisionInterface(single);
     if (root) {
         *out = NewContact(pool);
         if (*out) {
             Contact__AddTreeWithShape(*out, root, (CollisionShape*)single->shape, treeFirst, pool);
-            return tree->StageEntity_v02(*out);
+            return tree->EndCollision(*out);
         }
-        tree->StageEntity_v02(0);
+        tree->EndCollision(0);
     }
     return 0;
 }
@@ -246,91 +246,91 @@ int CStageEntity__TestTreeWithShape(CStageEntity* tree, CStageEntity* single, in
 // Tests the shape with the node and everything below it.
 void Contact__AddTreeWithShape(Contact* contact, CollisionInterface* node, CollisionShape* shape, int nodeFirst, MarkPool* pool)
 {
-    CollisionShape* own = (CollisionShape*)node->CollisionInterface_v00();
+    CollisionShape* own = (CollisionShape*)node->GetCollisionShape();
     if (own) {
         CollisionPair* pair = nodeFirst ? MakePair(own, shape, pool) : MakePair(shape, own, pool);
         if (!pair) {
-            node->CollisionInterface_v02(kReportApart, 0);
-        } else if (node->CollisionInterface_v01(pair)) {
+            node->ReportCollision(kReportApart, 0);
+        } else if (node->RejectsPair(pair)) {
             Delete(pair);
-            node->CollisionInterface_v02(kReportRejected, 0);
+            node->ReportCollision(kReportRejected, 0);
         } else {
             Touch* touch = nodeFirst ? NewTouch(pool, own, shape, pair, 1) : NewTouch(pool, shape, own, pair, 1);
             if (!touch) {
                 Delete(pair);
-                node->CollisionInterface_v02(kReportRejected, 0);
+                node->ReportCollision(kReportRejected, 0);
                 return;
             }
             contact->Add(touch, 1);
-            node->CollisionInterface_v02(kReportTouch, touch);
+            node->ReportCollision(kReportTouch, touch);
         }
     }
     CollisionInterface* child;
-    while ((child = node->CollisionInterface_v03()) != 0) Contact__AddTreeWithShape(contact, child, shape, nodeFirst, pool);
+    while ((child = node->NextChild()) != 0) Contact__AddTreeWithShape(contact, child, shape, nodeFirst, pool);
 }
 
 // Two entities with shape trees.
 int CStageEntity__TestTrees(CStageEntity* a, CStageEntity* b, GP(Contact)* out, MarkPool* pool)
 {
-    CollisionInterface* rootA = a->StageEntity_v01(b);
+    CollisionInterface* rootA = a->GetCollisionInterface(b);
     if (!rootA) return 0;
-    CollisionInterface* rootB = b->StageEntity_v01(a);
+    CollisionInterface* rootB = b->GetCollisionInterface(a);
     if (!rootB) {
-        a->StageEntity_v02(0);
+        a->EndCollision(0);
         return 0;
     }
     *out = NewContact(pool);
     if (!*out) {
-        a->StageEntity_v02(0);
-        b->StageEntity_v02(0);
+        a->EndCollision(0);
+        b->EndCollision(0);
         return 0;
     }
     Contact__AddTrees(*out, rootA, rootB, pool);
-    return a->StageEntity_v02(*out) && b->StageEntity_v02(*out);
+    return a->EndCollision(*out) && b->EndCollision(*out);
 }
 
 // Tests every shape of the tree a with every shape of the tree b. Nodes without a shape only lead to their children.
 void Contact__AddTrees(Contact* contact, CollisionInterface* a, CollisionInterface* b, MarkPool* pool)
 {
     CollisionInterface* child;
-    CollisionShape* x = (CollisionShape*)a->CollisionInterface_v00();
+    CollisionShape* x = (CollisionShape*)a->GetCollisionShape();
     if (!x) {
-        while ((child = a->CollisionInterface_v03()) != 0) Contact__AddTrees(contact, child, b, pool);
+        while ((child = a->NextChild()) != 0) Contact__AddTrees(contact, child, b, pool);
         return;
     }
-    CollisionShape* y = (CollisionShape*)b->CollisionInterface_v00();
+    CollisionShape* y = (CollisionShape*)b->GetCollisionShape();
     if (!y) {
-        a->CollisionInterface_v02(kReportNoShape, 0);
-        while ((child = b->CollisionInterface_v03()) != 0) Contact__AddTrees(contact, a, child, pool);
+        a->ReportCollision(kReportNoShape, 0);
+        while ((child = b->NextChild()) != 0) Contact__AddTrees(contact, a, child, pool);
         return;
     }
     CollisionPair* pair = MakePair(x, y, pool);
     if (!pair) {
-        a->CollisionInterface_v02(kReportApart, 0);
-        b->CollisionInterface_v02(kReportApart, 0);
-    } else if (a->CollisionInterface_v01(pair) || b->CollisionInterface_v01(pair)) {
+        a->ReportCollision(kReportApart, 0);
+        b->ReportCollision(kReportApart, 0);
+    } else if (a->RejectsPair(pair) || b->RejectsPair(pair)) {
         Delete(pair);
-        a->CollisionInterface_v02(kReportRejected, 0);
-        b->CollisionInterface_v02(kReportRejected, 0);
+        a->ReportCollision(kReportRejected, 0);
+        b->ReportCollision(kReportRejected, 0);
     } else {
         Touch* touch = NewTouch(pool, x, y, pair, 1);
         if (!touch) {
             Delete(pair);
-            a->CollisionInterface_v02(kReportRejected, 0);
-            b->CollisionInterface_v02(kReportRejected, 0);
+            a->ReportCollision(kReportRejected, 0);
+            b->ReportCollision(kReportRejected, 0);
             return;
         }
         contact->Add(touch, 1);
-        a->CollisionInterface_v02(kReportTouch, touch);
-        b->CollisionInterface_v02(kReportTouch, touch);
+        a->ReportCollision(kReportTouch, touch);
+        b->ReportCollision(kReportTouch, touch);
     }
-    child = a->CollisionInterface_v03();
+    child = a->NextChild();
     if (child) {
         do {
             Contact__AddTrees(contact, child, b, pool);
-        } while ((child = a->CollisionInterface_v03()) != 0);
+        } while ((child = a->NextChild()) != 0);
     } else {
-        while ((child = b->CollisionInterface_v03()) != 0) Contact__AddTrees(contact, a, child, pool);
+        while ((child = b->NextChild()) != 0) Contact__AddTrees(contact, a, child, pool);
     }
 }
 }

@@ -35,12 +35,12 @@ int Instance__InitFromModel(const ModelRef* ref, Instance* inst, InstanceInfo* i
     inst->info->actor = 0;
     for (int i = 0; i < 2; i++) inst->info->unk_04[i] = 0;
     inst->mtx.SetIdentity();
-    model = Database__GetReferencedObject(inst, 0);
+    model = Instance__GetModelAtLevel(inst, 0);
     inst->Bounds() = model->Bounds();
     inst->box = model->box;
     inst->textureAnim = 0;
     if (model->textures) {
-        int record = (int)Database__FindObjectByType(model, kRecordTextureAnim, 0, 0, 0, 0, 0, 0);
+        int record = (int)Database__FindRecord(model, kRecordTextureAnim, 0, 0, 0, 0, 0, 0);
         if (record) {
             U16 id = record;
             TextureAnimFile* file;
@@ -91,7 +91,7 @@ int Instance__InitFromEffect(RenderEffect* effect, Instance* inst, InstanceInfo*
 
 // Frees what the instance owns, not the instance itself.
 int Instance__Release(Instance* inst) {
-    RenderInstance__FreeInstanceData(inst);
+    RenderInstance__FreeSkeleton(inst);
     RenderInstance__ReleaseRuntimeData(inst);
     return 1;
 }

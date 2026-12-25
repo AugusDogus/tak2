@@ -53,20 +53,20 @@ void ScrollingText::SetLineHeight(float h) { lineHeight = h; }
 
 void ScrollingText::SetSpacing(float s) { spacing = s + 1.0f; }
 
-void ScrollingText::ScrollingText_v104(float w) { cellWidth = w; }
+void ScrollingText::SetCellWidth(float w) { cellWidth = w; }
 
-void ScrollingText::ScrollingText_v105(float g) { lineGap = g; }
+void ScrollingText::SetLineGap(float g) { lineGap = g; }
 
-void ScrollingText::ScrollingText_v106(float j) { justify = j; }
+void ScrollingText::SetJustify(float j) { justify = j; }
 
-void ScrollingText::ScrollingText_v107(float w) { wrapWidth = w; }
+void ScrollingText::SetWrapWidth(float w) { wrapWidth = w; }
 
-void ScrollingText::ScrollingText_v108(float w, float h) {
+void ScrollingText::SetMaxSize(float w, float h) {
     maxWidth = w;
     maxHeight = h;
 }
 
-void ScrollingText::ScrollingText_v109(float x) { indent = x; }
+void ScrollingText::SetIndent(float x) { indent = x; }
 
 // Gives the lines the layer n + 1. The layer of the item itself does not change.
 void ScrollingText::SetLayer(int n) {

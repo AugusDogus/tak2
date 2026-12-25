@@ -224,9 +224,9 @@ int File__ReadLine(File* file, char* out, int size) {
     return 1;
 }
 
-// Copies the name in lower case. From the first pattern of lbl_80405680 found in it on, the rest is replaced.
+// Copies the name in lower case. From the first pattern of gPathRemaps found in it on, the rest is replaced.
 void File__RemapPath(char* path, const char* name) {
-    PathRemap* remap = lbl_80405680;
+    PathRemap* remap = gPathRemaps;
     strcpy(path, name);
     strlwr(path);
     if (remap && remap->pattern) {
@@ -266,7 +266,7 @@ File* File__OpenRegistered(const char* name, char* data, int size) {
 void File__DestroyAll(int all) {
     for (File* file = (File*)Database__FirstObject(kObjectFile); file; file = (File*)Database__NextObject()) {
         if (!file->persistent || all == 1) {
-            Database__UnloadType(file);
+            Database__UnregisterObject(file);
             if (file) File__Close(file, 3);
         }
     }

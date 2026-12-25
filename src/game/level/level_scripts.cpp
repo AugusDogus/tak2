@@ -10,7 +10,7 @@
 #include "game/world.h"
 
 extern "C" {
-extern const char* lbl_80390900[42];                // the bones of the tower's gunk
+extern const char* kTowerGunkBones[42];                // the bones of the tower's gunk
 void RespawnWoody(CActor* woody) asm("CRiverRunWoody__Respawn");
 
 // Sends EVENT_GO to every actor called <name><number>.
@@ -59,7 +59,7 @@ void Day2__LowerBearPlatform() {
         Vec3f pos = log->CActor::pos;
         Vec3f* p = &pos;
         p->y = p->y - 4.5f;
-        log->Floater_v56(p, 1.0f);
+        log->MoveToPos(p, 1.0f);
     }
 }
 
@@ -142,7 +142,7 @@ void Level__MoverMoveToPosSeconds(ts_Actor* ts, int thread) {
     p->z = ts_PopFloat(ts, thread);
     mover->gravity = 0.0f;
     CFloater__SetStationary(mover, 0);
-    mover->Floater_v56(p, seconds);
+    mover->MoveToPos(p, seconds);
 }
 
 // Stops a mover that has arrived; the result is whether it is still moving.
@@ -163,7 +163,7 @@ static inline void GetLocalPos(Vec3f& p, Bone* bone) {
     BoneDef* def = bone->def;
     p.Set(def->bind.m[3][0], def->bind.m[3][1], def->bind.m[3][2]);
 }
-static inline Bone* TowerBone(CActor* tower, int i) { return (Bone*)CActor__GetBoneByName(tower, lbl_80390900[i]); }
+static inline Bone* TowerBone(CActor* tower, int i) { return (Bone*)CActor__GetBoneByName(tower, kTowerGunkBones[i]); }
 static inline void PushVec(ts_Actor* ts, int thread, Vec3f& p) {
     ts_PushFloat(ts, thread, p.x);
     ts_PushFloat(ts, thread, p.y);
@@ -299,6 +299,6 @@ void Night4__SpawnManaForSectionFromBasename(ts_Actor* ts, int thread) {
 }
 
 // The static constructors of the file: there are none.
-void fn_80006C94(int, unsigned) {}
-void fn_80006C98() { fn_80006C94(1, 0xFFFF); }
+void LevelScripts__StaticInit_80006C94(int, unsigned) {}
+void LevelScripts__GlobalCtor_80006C98() { LevelScripts__StaticInit_80006C94(1, 0xFFFF); }
 }

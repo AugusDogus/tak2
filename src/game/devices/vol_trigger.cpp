@@ -23,7 +23,7 @@ int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
 }
 
 // The box of an actor.
-template <class T> static inline ObbShape* BoxOf(T* actor) { return (ObbShape*)actor->ActorInterface_v14(); }
+template <class T> static inline ObbShape* BoxOf(T* actor) { return (ObbShape*)actor->GetBox(); }
 static inline float BoxTop(CVolTrigger* self) { float y = BoxOf(self)->pos->y; return y + BoxOf(self)->box.hi.y; }
 static inline float BoxBottom(CVolTrigger* self) { float y = BoxOf(self)->pos->y; return y + BoxOf(self)->box.lo.y; }
 
@@ -52,17 +52,17 @@ CVolTrigger::~CVolTrigger()
 }
 
 // Reads the settings of the section voltrigger_info.
-int CVolTrigger::Simple_v45()
+int CVolTrigger::Setup()
 {
     char* text = 0;
-    if (!CSimple::Simple_v45()) return 0;
+    if (!CSimple::Setup()) return 0;
     sound = 0;
     topEmitter = 0;
     bottomEmitter = 0;
     bottomOffset = 0.0f;
     swooshes = 0;
     if (hasAttributes) {
-        fn_801E1DFC(gAttrReader);
+        PropertyStream__OnRead(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "voltrigger_info");
         char* effect = Attr__ReadString(gAttrReader, "topemitter", "topemitter");
         if (effect && effect[0]) {
@@ -83,8 +83,8 @@ int CVolTrigger::Simple_v45()
         text = Attr__ReadString(gAttrReader, "triggeraction", "triggeraction");
         action = -1;
         if (text) {
-            for (int i = 0; lbl_803A1338[i].action; i++) {
-                if (!strcasecmp(text, lbl_803A1338[i].name)) action = lbl_803A1338[i].action;
+            for (int i = 0; kVolTriggerActions[i].action; i++) {
+                if (!strcasecmp(text, kVolTriggerActions[i].name)) action = kVolTriggerActions[i].action;
             }
             CVolTrigger__ReadActionSettings(this);
         }
@@ -95,7 +95,7 @@ int CVolTrigger::Simple_v45()
     float radius = Min(x, BoxOf(this)->box.hi.z);
     radiusSq = radius * radius;
     CProtagonist__DisableCollision(this);
-    Actor_v11(1);
+    Hide(1);
     activeLOD = 5;
     CEventDispatcher__Register(&gEvents, this, EVENT_TO_ACTORS);
     avatarIndex = -1;
@@ -103,7 +103,7 @@ int CVolTrigger::Simple_v45()
 }
 
 // Draws the box while the volume is enabled.
-void CVolTrigger::Actor_v19(const F32* rect)
+void CVolTrigger::DebugDrawInRect(const F32* rect)
 {
     if (!enabled) return;
     InstanceRect bounds(ts);
@@ -111,9 +111,9 @@ void CVolTrigger::Actor_v19(const F32* rect)
 }
 
 // Moves the effects with the volume and finds out which avatar is inside. Only one avatar counts at a time.
-void CVolTrigger::Actor_v14()
+void CVolTrigger::PreUpdate()
 {
-    CSimple::Actor_v14();
+    CSimple::PreUpdate();
     if (!envActive) return;
     Vec3f& place = pos;
     Vec3f& top = topPosition;
@@ -140,9 +140,9 @@ void CVolTrigger::Actor_v14()
     }
 }
 
-void CVolTrigger::Protagonist_v26(F32 dt)
+void CVolTrigger::Move(F32 dt)
 {
-    CSimple::Protagonist_v26(dt);
+    CSimple::Move(dt);
     if (envActive) CVolTrigger__StepAction(this, dt);
 }
 
@@ -231,7 +231,7 @@ void CVolTrigger__InitUpdraft(CVolTrigger* self)
     float height = top - BoxOf(self)->box.lo.y;
     float falloff = 1.0f;
     if (self->hasAttributes) {
-        fn_801E1DFC(gAttrReader);
+        PropertyStream__OnRead(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "voltrigger_info");
         self->maxUpdraft = Attr__ReadFloat(gAttrReader, "maxupdraft", "maxupdraft");
         falloff = Attr__ReadFloat(gAttrReader, "falloff", "falloff");
@@ -272,7 +272,7 @@ void CVolTrigger__InitGeyser(CVolTrigger* self)
     float top = BoxOf(self)->box.hi.y;
     float height = top - BoxOf(self)->box.lo.y;
     if (self->hasAttributes) {
-        fn_801E1DFC(gAttrReader);
+        PropertyStream__OnRead(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "voltrigger_info");
         self->triggerDelay = Attr__ReadFloat(gAttrReader, "triggerdelay", "triggerdelay");
         self->maxRiseSpeed = Attr__ReadFloat(gAttrReader, "maxrisespeed", "maxrisespeed");
@@ -387,7 +387,7 @@ void CVolTrigger__NotifyScriptLeft(CVolTrigger* self, CAvatar* avatar)
 void CVolTrigger__InitNotifyLevel(CVolTrigger* self)
 {
     if (self->hasAttributes) {
-        fn_801E1DFC(gAttrReader);
+        PropertyStream__OnRead(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "voltrigger_info");
         self->id = Attr__ReadInt(gAttrReader, "id", "id");
     }

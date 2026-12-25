@@ -6,7 +6,7 @@
 #include "game/sound.h"
 #include "game/world.h"
 
-void MemoryCardMenu::MemoryCardMenu_v112(int status) { ShowCardStatus(status); }
+void MemoryCardMenu::OnCardError(int status) { ShowCardStatus(status); }
 
 void MemoryCardMenu::ShowAccessing() {
     statusPanel.Transition(0.2f, 0);
@@ -51,16 +51,16 @@ void MemoryCardMenu::ShowStatus(const char* title, const char* text) {
 }
 
 // Reads the save file from the card.
-void MemoryCardMenu::MemoryCardMenu_v119() { SaveGame__ReadDataFromCard(gGame->saveGame); }
+void MemoryCardMenu::ReadSaveFile() { SaveGame__ReadDataFromCard(gGame->saveGame); }
 
 void MemoryCardMenu::SetSaveSlot(int i) { gGame->saveGame->slot = i; }
 
 int MemoryCardMenu::GetSaveSlot() { return gGame->saveGame->slot; }
 
-void MemoryCardMenu::MemoryCardMenu_v118() { MemoryCardMenu_v140(); }
+void MemoryCardMenu::RefreshDescription() { DescribeGame(); }
 
 // Marks the current slot as valid and writes the save file to the card.
-void MemoryCardMenu::ClearSaveSlot() {
+void MemoryCardMenu::WriteSaveSlot() {
     SaveGame* save = gGame->saveGame;
     save->slotErrors[GetSaveSlot()] = 0;
     SaveGame__WriteToCard(gGame->saveGame);
@@ -68,7 +68,7 @@ void MemoryCardMenu::ClearSaveSlot() {
 
 // In a level the pause menu opens again.
 void MemoryCardMenu::Leave() {
-    if (lbl_80404E94) return;
+    if (gCardJustFormatted) return;
     games.Transition(0.2f, 0);
     StreamQueue__FadeOut(&gSound->dialog, 0.0f);
     StreamQueue__Kill(&gSound->dialog);
@@ -78,7 +78,7 @@ void MemoryCardMenu::Leave() {
 }
 
 // Goes on without the card: back to the pause menu, or from the title or main menu into the game.
-void MemoryCardMenu::MemoryCardMenu_v124() {
+void MemoryCardMenu::ContinueWithoutSave() {
     switch (gWorld->setup->state) {
     case SETUP_LEVEL:
         gWorld->hud->OpenPauseList();
@@ -95,7 +95,7 @@ void MemoryCardMenu::Retry() {
     StartFirstAction();
 }
 
-void MemoryCardMenu::MemoryCardMenu_v126() { AskFormat(); }
+void MemoryCardMenu::OnFormat() { AskFormat(); }
 
 void MemoryCardMenu::ConfirmFormat() {
     confirmList.Transition(0.2f, 0);
@@ -141,7 +141,7 @@ void MemoryCardMenu::AskDelete() {
     confirmList.hints.SetLabelStyles(32.0f, -4.0f, 0.0f);
 }
 
-void MemoryCardMenu::MemoryCardMenu_v130() { AskDelete(); }
+void MemoryCardMenu::OnDeleteFile() { AskDelete(); }
 
 // Asks the system thread for a hot reset into the menu of the console ("Manage Memory Card") and waits for it.
 void MemoryCardMenu::HardReset() {
@@ -160,7 +160,7 @@ void MemoryCardMenu::ConfirmOverwrite() {
     SaveGame* save = gGame->saveGame;
     SaveGame__SetSlotError(save, games.games.GetSelectedId() - kGame1, 1);
     confirmList.Transition(0.2f, 0);
-    StartAction(&MemoryCardMenu::MemoryCardMenu_v147);
+    StartAction(&MemoryCardMenu::WriteGame);
 }
 
 void MemoryCardMenu::RefuseOverwrite() {
@@ -173,7 +173,7 @@ static inline void MarkSlotInvalid(SaveGame* save) { save->slotErrors[save->slot
 void MemoryCardMenu::ConfirmNewSave() {
     MarkSlotInvalid(gGame->saveGame);
     confirmList.Transition(0.2f, 0);
-    StartAction(&MemoryCardMenu::MemoryCardMenu_v147);
+    StartAction(&MemoryCardMenu::WriteGame);
 }
 
 void MemoryCardMenu::ShowGames() {
@@ -181,11 +181,11 @@ void MemoryCardMenu::ShowGames() {
     PickGameMenu__Setup(&games, 0, 1);
     games.SetTitle("Load Game");
     games.games.SetCallback(MemoryCardMenu__OnResult, (int)this);
-    MemoryCardMenu_v140();
+    DescribeGame();
 }
 
 // Goes back to the pause menu.
-void MemoryCardMenu::MemoryCardMenu_v136() {
+void MemoryCardMenu::BackToPauseMenu() {
     confirmList.Transition(0.2f, 0);
     StreamQueue__FadeOut(&gSound->dialog, 0.0f);
     StreamQueue__Kill(&gSound->dialog);
@@ -193,7 +193,7 @@ void MemoryCardMenu::MemoryCardMenu_v136() {
 }
 
 // Same as slot 136.
-void MemoryCardMenu::MemoryCardMenu_v137() {
+void MemoryCardMenu::BackToPauseMenu2() {
     confirmList.Transition(0.2f, 0);
     StreamQueue__FadeOut(&gSound->dialog, 0.0f);
     StreamQueue__Kill(&gSound->dialog);
@@ -210,4 +210,4 @@ void MemoryCardMenu::RefuseDelete() {
     games.Open(0.75f, 0);
 }
 
-void MemoryCardMenu::StartGameAction() { StartAction(&MemoryCardMenu::MemoryCardMenu_v144); }
+void MemoryCardMenu::StartGameAction() { StartAction(&MemoryCardMenu::UsePickedGame); }

@@ -226,13 +226,13 @@ SIZE_CHECK(KeyCurveReader, 0x38);
 
 extern "C" {
 extern GP(PathManager) gPathMgr;
-extern S32 lbl_803A8BF8[];          // console "paths" Path0 .. Path31: draw this group
-extern S32 lbl_804057D0;            // console "paths" drawSegments
-extern S32 lbl_804057D4;            // console "paths" drawSplines
-extern F32 lbl_804057D8;            // console "paths" arcLength, step of drawSplines
-extern S32 lbl_804057B0;            // profiler section of the path queries
-extern GP(PathDataTable) lbl_804057B4;  // paths of the level, for PathManager__LoadPaths
-extern Vec3f lbl_803D5768;          // set by the constructor of SplinePath, never read
+extern S32 gDrawPathGroups[];          // console "paths" Path0 .. Path31: draw this group
+extern S32 gDrawPathSegments;            // console "paths" drawSegments
+extern S32 gDrawPathSplines;            // console "paths" drawSplines
+extern F32 gPathArcLength;            // console "paths" arcLength, step of drawSplines
+extern S32 gPathProfilerSection;            // profiler section of the path queries
+extern GP(PathDataTable) gLevelPaths;  // paths of the level, for PathManager__LoadPaths
+extern Vec3f gPathsSquareOffset;          // set by the constructor of SplinePath, never read
 }
 
 #endif

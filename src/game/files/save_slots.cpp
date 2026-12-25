@@ -9,7 +9,7 @@
 #include "game/world.h"
 
 extern "C" {
-extern const char* lbl_8039AA8C[];      // "Tak2a.sav", "Tak2b.sav", "Tak2c.sav"
+extern const char* kSaveFileNames[];      // "Tak2a.sav", "Tak2b.sav", "Tak2c.sav"
 }
 
 enum { kNumSaveSlots = 3 };
@@ -93,7 +93,7 @@ extern "C" int SaveGame__GetActorPhases(SaveGame*, CSimple* actor)
 // Makes the file of a slot the current one.
 extern "C" void SaveGame__SelectSlot(SaveGame* self, int slot)
 {
-    SaveGame__SelectOrAddStorageFile(self, lbl_8039AA8C[slot]);
+    SaveGame__SelectOrAddStorageFile(self, kSaveFileNames[slot]);
 }
 
 // Reads all slots and notes which are valid. CARD_OK if there is a valid one, CARD_NO_FILE if there is no file.

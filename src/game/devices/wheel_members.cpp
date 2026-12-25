@@ -5,7 +5,7 @@
 // Puts the wheel in the air, at rest and without a surface.
 extern "C" void Wheel__Reset(Wheel* self)
 {
-    self->state = lbl_80406467;
+    self->state = kWheelInAirMask;
     self->spinSpeed = 0.0f;
     self->spinAngle = 0.0f;
     self->spinning = 0;
@@ -28,9 +28,9 @@ extern "C" void Wheel__SetBrake(Wheel* self, float brake)
     self->dynamicBrakeTorque = self->dynamicBrakeRatio * torque;
 }
 
-extern "C" void fn_80187ED0(Wheel* self, int on) { self->unk_0A4 = on; }
-extern "C" void fn_80187ED8(Wheel* self, int on) { self->unk_0A8 = on; }
-extern "C" void fn_80187EE0(Wheel* self, int on) { self->unk_0AC = on; }
+extern "C" void Wheel__SetHoldAnyTorque(Wheel* self, int on) { self->unk_0A4 = on; }
+extern "C" void Wheel__SetRollAnyForce(Wheel* self, int on) { self->unk_0A8 = on; }
+extern "C" void Wheel__SetNeverSlide(Wheel* self, int on) { self->unk_0AC = on; }
 
 // The first two values are along the suspension, the next two across it. A negative clamp stands for none.
 extern "C" void Wheel__SetSuspension(Wheel* self, float stiffness, float damping, float sliderStiffness, float sliderDamping, float clamp)

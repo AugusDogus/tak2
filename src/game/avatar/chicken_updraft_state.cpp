@@ -79,8 +79,8 @@ void AvatarUpdraftChicken__FlapReleased(AvatarUpdraftChicken* self) { self->flap
 static inline void SetPitch(AvatarModeUpdraft* mode, float angle, float timeConstant)
 {
     mode->pitchTo.byAngle = 1;
-    if (angle < -lbl_80406F70) mode->pitchTo.want = -lbl_80406F70;
-    else if (angle > lbl_80406F70) mode->pitchTo.want = lbl_80406F70;
+    if (angle < -kHalfPI) mode->pitchTo.want = -kHalfPI;
+    else if (angle > kHalfPI) mode->pitchTo.want = kHalfPI;
     else mode->pitchTo.want = angle;
     mode->pitchTo.timeConstant = timeConstant;
 }

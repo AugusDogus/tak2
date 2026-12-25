@@ -11,7 +11,7 @@ int AvatarInput__IsHeld(AvatarInput* self, int input)
 {
     int held;
     if (!self->enabled) held = 0;
-    else held = ControllerMap__IsHeld(Pad(self), lbl_8035FF84[input].action, lbl_8035FF84[input].ignoreShift);
+    else held = ControllerMap__IsHeld(Pad(self), kAvatarButtons[input].action, kAvatarButtons[input].ignoreShift);
     return held;
 }
 
@@ -20,7 +20,7 @@ int AvatarInput__IsPressed(AvatarInput* self, int input)
 {
     int pressed;
     if (!self->enabled) pressed = 0;
-    else pressed = ControllerMap__IsPressed(Pad(self), lbl_8035FF84[input].action, lbl_8035FF84[input].ignoreShift);
+    else pressed = ControllerMap__IsPressed(Pad(self), kAvatarButtons[input].action, kAvatarButtons[input].ignoreShift);
     return pressed;
 }
 
@@ -36,7 +36,7 @@ int AvatarInput__IsReleased(AvatarInput* self, int input)
 {
     int released;
     if (!self->enabled) released = 0;
-    else released = ControllerMap__IsReleased(Pad(self), lbl_8035FF84[input].action, lbl_8035FF84[input].ignoreShift);
+    else released = ControllerMap__IsReleased(Pad(self), kAvatarButtons[input].action, kAvatarButtons[input].ignoreShift);
     return released;
 }
 
@@ -74,8 +74,8 @@ float Avatar__GetInputAngleRadians(float x, float y)
     float angle;
     if (y == 0.0f) {
         if (left == 0.0f) angle = 0.0f;
-        else if (left > 0.0f) angle = lbl_80406F68 * 0.5f;
-        else angle = -lbl_80406F68 * 0.5f;
+        else if (left > 0.0f) angle = kPI * 0.5f;
+        else angle = -kPI * 0.5f;
     } else {
         angle = atan2f(left, y);
     }

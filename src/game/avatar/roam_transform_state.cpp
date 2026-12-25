@@ -69,7 +69,7 @@ void AvatarRoamTransform::BeginStep(F32 dt)
 
 void AvatarRoamTransform::AfterSteps() { AvatarModeRoam__AfterSteps(mode); }
 void AvatarRoamTransform::End() {}
-void AvatarRoamTransform::AvatarState_v13() {}
+void AvatarRoamTransform::FollowSupport() {}
 
 extern "C" {
 // Stick handler: moves with at most 5 units per second.

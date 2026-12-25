@@ -66,11 +66,11 @@ extern "C" void Mtx44__LookAt(const Vec3f* eye, const Vec3f* at, const Vec3f* wo
 // CameraStack::SetCurrent: makes the camera of a type the current one; 0 if there is none.
 extern "C" int CameraStack__SetCurrent(CameraStack* self, int type)
 {
-    Camera* camera = CameraList__Find(self, type);
+    Camera* camera = CameraStack__Find(self, type);
     int found;
     if (camera) {
         self->cur = camera;
-        camera->Camera_v02();
+        camera->OnActivate();
         found = 1;
     } else {
         found = 0;
@@ -79,13 +79,13 @@ extern "C" int CameraStack__SetCurrent(CameraStack* self, int type)
 }
 
 // The camera of a type (CameraType), 0 if there is none. The search goes backwards from the current camera.
-extern "C" Camera* CameraList__Find(CameraStack* self, int type)
+extern "C" Camera* CameraStack__Find(CameraStack* self, int type)
 {
     Camera* first = self->cur;
     if (!first) return 0;
     Camera* c = first;
     do {
-        if (c->Camera_v04() == type) return c;
+        if (c->GetType() == type) return c;
         c = c->prev;
     } while (c != self->cur && c);
     return 0;
@@ -99,7 +99,7 @@ CCameraMgr::CCameraMgr()
     blendLeft = 0.0f;
     blendOnce = 0;
     unk_0DC = 0;
-    CCameraMgr__StopShake_802152D8(this);
+    CCameraMgr__ClearShake(this);
     shakeEnabled = 1;
     view.SetIdentity();
     ZeroVec(pos);
@@ -133,7 +133,7 @@ extern "C" void CCameraMgr__Update(CCameraMgr* self)
                 self->blending = 0;
             }
         }
-        float s = sinf(lbl_80406F70 * (1.0f - self->blendLeft / self->blendTime));
+        float s = sinf(kHalfPI * (1.0f - self->blendLeft / self->blendTime));
         Vec3f eye;
         eye = self->pos - self->fromPos;
         eye *= s;
@@ -198,7 +198,7 @@ extern "C" Vec3f CCameraMgr__UpdateShake(CCameraMgr* self, const Vec3f* pos)
 }
 
 // Ends the shake.
-extern "C" void CCameraMgr__StopShake_802152D8(CCameraMgr* self)
+extern "C" void CCameraMgr__ClearShake(CCameraMgr* self)
 {
     self->shakeAmplitude = 0.0f;
     self->shakeSpeed = 0.0f;
@@ -210,5 +210,5 @@ extern "C" void CCameraMgr__StopShake_802152D8(CCameraMgr* self)
 extern "C" void CCameraMgr__EnableShake(CCameraMgr* self, int enable)
 {
     self->shakeEnabled = enable;
-    if (!enable) CCameraMgr__StopShake_802152D8(self);
+    if (!enable) CCameraMgr__ClearShake(self);
 }

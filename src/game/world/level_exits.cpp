@@ -6,7 +6,7 @@
 #include "game/world.h"
 
 extern "C" {
-extern AvatarInventory lbl_803C57EC[2];                 // per player
+extern AvatarInventory gAvatarInventories[2];                 // per player
 }
 
 // Forgets the time without input and starts loading a level.
@@ -15,17 +15,17 @@ static inline void StartLevel(CWorld* self, CGameMgr* game, int level)
     float zero = 0.0f;
     game->moviePlaying = 0;
     game->idleTime = zero;
-    lbl_80404EE4 = 0;
-    CWorld__LeaveLevel_800680E4(self, level, 0);
+    gSkipTitleOnce = 0;
+    CWorld__ChangeLevel(self, level, 0);
 }
 
 // Called after a save record was applied; does nothing.
-extern "C" void fn_80070A14(CWorld* self) {}
+extern "C" void CWorld__OnSaveApplied(CWorld* self) {}
 
 // Applies the save record if the level was started from a saved game.
 extern "C" void CWorld__ApplyPendingSave(CWorld* self)
 {
-    LevelRequest* request = &lbl_803C64B4;
+    LevelRequest* request = &gLevelRequest;
     if (request->restore) {
         SaveGame__ApplyRecord(gGame->saveGame);
         request->restore = 0;
@@ -49,14 +49,14 @@ extern "C" void CWorld__OpenLoadMenu(CWorld* self)
 }
 
 // Leaves the level. A Dinky game returns to the Dinky Temple unless CGameMgr::choosingPlayers is set, all others to the main menu.
-extern "C" void CWorld__LeaveLevel_80070AF0(CWorld* self)
+extern "C" void CWorld__QuitLevel(CWorld* self)
 {
     if (!(gLevels[self->setup->level].flags & LEVEL_DINKY_GAME)) {
-        LevelRequest* request = &lbl_803C64B4;
+        LevelRequest* request = &gLevelRequest;
         request->previous = request->level;
     } else
-        lbl_803C64B4.previous = -1;
-    if (lbl_80404EE8) self->setup->state = SETUP_MAIN_MENU;
+        gLevelRequest.previous = -1;
+    if (gSkipTitle) self->setup->state = SETUP_MAIN_MENU;
     else self->setup->state = SETUP_TITLE;
     GameSetup* setup = self->setup;
     CGameMgr* game = gGame;
@@ -79,15 +79,15 @@ extern "C" void CWorld__LeaveLevel_80070AF0(CWorld* self)
 // Goes to the main menu, past the title screen.
 extern "C" void CWorld__GoToMainMenu(CWorld* self)
 {
-    LevelRequest* request = &lbl_803C64B4;
+    LevelRequest* request = &gLevelRequest;
     request->previous = request->level;
     self->setup->state = SETUP_MAIN_MENU;
     request->level = LEVEL_INTRO;
     CGameMgr* game = gGame;
     game->idleTime = 0.0f;
     game->moviePlaying = 0;
-    lbl_80404EE4 = 0;
-    CWorld__LeaveLevel_800680E4(self, request->level, 0);
+    gSkipTitleOnce = 0;
+    CWorld__ChangeLevel(self, request->level, 0);
 }
 
 // Opens the menu that saves the game.
@@ -105,9 +105,9 @@ extern "C" void CWorld__NewGame(CWorld* self, int startLevel)
     CGameMgr* game = gGame;
     self->setup->state = SETUP_LEVEL;
     PersistentData__Clear(&game->persistentData);
-    for (int i = 0; i < 2; i++) AvatarInventory__Reset(&lbl_803C57EC[i]);
+    for (int i = 0; i < 2; i++) AvatarInventory__Reset(&gAvatarInventories[i]);
     SaveGame__Reset(gGame->saveGame);
-    if (startLevel) CWorld__LeaveLevel_800680E4(self, gRequestedLevel[0], 0);
+    if (startLevel) CWorld__ChangeLevel(self, gRequestedLevel[0], 0);
 }
 
 // Creates the textures that the frame buffer is copied to: one of 128 x 128 for each player, none of the other two kinds.
@@ -120,4 +120,4 @@ extern "C" void CWorld__CreateRenderTargets(CWorld* self)
 }
 
 // Called when the world is destroyed; does nothing.
-extern "C" void fn_80070E48(CWorld* self) {}
+extern "C" void CWorld__OnDestroy(CWorld* self) {}

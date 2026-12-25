@@ -13,9 +13,9 @@ extern "C" {
 extern F32 gSecPerTick;             // average length of a frame in seconds, at most 0.1
 extern F32 lbl_803A9398[];           // field of view, set by Gfx__SetFov
 extern S32 lbl_803D6C30[];           // debug display of the shadows
-extern U32 lbl_80404F54;            // polygons since the last full second
-extern U32 lbl_80404F58;            // polygons of the second before
-extern U32 lbl_80404F5C;            // time of the last full second, in milliseconds
+extern U32 gPolygonCount;            // polygons since the last full second
+extern U32 gPolygonsPerSecond;            // polygons of the second before
+extern U32 gPolygonCountTime;            // time of the last full second, in milliseconds
 void GetHeapUse(S32* freeBytes, S32* freeHandles, S32* usedBytes, S32* usedHandles) asm("MainHeap__GetStats");
 int GetHeapHighWater(int, S32* bytes) asm("MainHeap__GetLowWaterMark");
 }
@@ -102,27 +102,27 @@ void DebugOverlay::Draw() {
         if (Abs(vel.z) < 0.001f) v.z = 0.0f;
         Vec3f forward = gWorld->GetPlayer(0)->rot.Fwd();
         forward.Normalize();
-        float degrees = Atan2(-forward.x, -forward.z) * lbl_80406F8C;
+        float degrees = Atan2(-forward.x, -forward.z) * kRadToDeg;
         float radians = WrapPi(Rad(degrees));
         velocityText.SetText(CMenuItem__Printf("TakVel: X=%.2f Y=%.2f Z=%.2f Heading=%3.0f", vel.x, vel.y, vel.z, degrees));
     }
     if (showAll || showCamera) cameraText.SetText(CMenuItem__Printf("%s", CameraModeName(gCameraMgr->stack.CurrentId())));
     if (showAll) {
-        U32 polygons = lbl_803D6B0C.total.polygons;
-        int strips = lbl_803D6B0C.total.vertices;     // the text calls the vertices strips
+        U32 polygons = gRenderStats.total.polygons;
+        int strips = gRenderStats.total.vertices;     // the text calls the vertices strips
         float averageStrip;
         if (polygons) averageStrip = (float)polygons / (float)strips;
         else averageStrip = 0.0f;
-        lbl_80404F54 += polygons;
-        if (Timer__GetMilliseconds() - lbl_80404F5C > 1000) {
-            lbl_80404F5C = Timer__GetMilliseconds();
-            lbl_80404F58 = lbl_80404F54;
-            lbl_80404F54 = 0;
+        gPolygonCount += polygons;
+        if (Timer__GetMilliseconds() - gPolygonCountTime > 1000) {
+            gPolygonCountTime = Timer__GetMilliseconds();
+            gPolygonsPerSecond = gPolygonCount;
+            gPolygonCount = 0;
         }
-        statLines[2].SetText(CMenuItem__Printf("Strips/Plys/APPS/PPS: %5ld/%8ld/%3.1f/%8ld", strips, lbl_803D6B0C.total.polygons,
-                                              averageStrip, lbl_80404F58));
-        statLines[3].SetText(CMenuItem__Printf("Bones Comp/Updt/Rend: %4ld/%4ld/%4ld", lbl_803D6B0C.total.bonesComputed,
-                                              lbl_803D6B0C.total.bonesUpdated, lbl_803D6B0C.total.bonesRendered));
+        statLines[2].SetText(CMenuItem__Printf("Strips/Plys/APPS/PPS: %5ld/%8ld/%3.1f/%8ld", strips, gRenderStats.total.polygons,
+                                              averageStrip, gPolygonsPerSecond));
+        statLines[3].SetText(CMenuItem__Printf("Bones Comp/Updt/Rend: %4ld/%4ld/%4ld", gRenderStats.total.bonesComputed,
+                                              gRenderStats.total.bonesUpdated, gRenderStats.total.bonesRendered));
         if (gWorld->showHeap) {
             if (!gHeapInfo.heapBase) {
                 statLines[2].SetText("Not using Avalanche memory manager");
@@ -138,8 +138,8 @@ void DebugOverlay::Draw() {
             }
         }
         if (lbl_803D6C30[0]) {
-            statLines[2].SetText(CMenuItem__Printf("Shadow tris/tris in frustum: %d/%d", lbl_803D6B0C.total.shadowTriangles,
-                                                  lbl_803D6B0C.total.frustumTriangles));
+            statLines[2].SetText(CMenuItem__Printf("Shadow tris/tris in frustum: %d/%d", gRenderStats.total.shadowTriangles,
+                                                  gRenderStats.total.frustumTriangles));
         }
         int first = logStart;
         for (int i = 0; i < kLogLines; i++) {
@@ -157,7 +157,7 @@ void DebugOverlay::Draw() {
 void DebugOverlay::SetLogLine(int i, const char* text) { logLines[i].SetText(text); }
 
 // Switches everything on or off.
-void DebugOverlay::DebugOverlay_v103() {
+void DebugOverlay::ToggleAll() {
     if (!showAll) {
         ShowAll(1);
         fn_80052418(0, 1);

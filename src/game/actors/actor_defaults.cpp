@@ -16,16 +16,16 @@ void fn_802577F8(int initialize, int priority)
 }
 }
 
-int CActor::Actor_v08() { return 1; }
+int CActor::CanRemove() { return 1; }
 
-Vec3f* CActor::Actor_v10() { return &pos; }
+Vec3f* CActor::GetPosition() { return &pos; }
 
-void CActor::Actor_v14() {}
+void CActor::PreUpdate() {}
 
-void CActor::Actor_v15(F32 dt) {}
+void CActor::Step(F32 dt) {}
 
-void CActor::Actor_v17() {}
+void CActor::OnMoved() {}
 
-void CActor::Actor_v19(const F32* rect) {}
+void CActor::DebugDrawInRect(const F32* rect) {}
 
-void CActor::Actor_v21() {}
+void CActor::AdjustInstanceMatrix() {}

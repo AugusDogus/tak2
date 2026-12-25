@@ -353,11 +353,11 @@ struct MenuItem {
     virtual void DeleteSprites();                               // slot 91, 0x802D5C20
     virtual int CreateShadowSprites();                          // slot 92, 0x802D5CAC
     virtual void DeleteShadowSprites();                         // slot 93, 0x802D5E18
-    virtual void MenuItem_v94();                                // slot 94, 0x802D5EA8, end of Init, calls Reset
+    virtual void OnInit();                                // slot 94, 0x802D5EA8, end of Init, calls Reset
     virtual void MenuItem_v95();                                // slot 95, 0x802D5EDC, empty
     virtual void MenuItem_v96();                                // slot 96, 0x802D5EE4, empty
     virtual void MenuItem_v97();                                // slot 97, 0x802D5EE0, empty
-    virtual void MenuItem_v98();                                // slot 98, 0x802D5EE8, start of DrawSelf, empty
+    virtual void OnDrawSelf();                                // slot 98, 0x802D5EE8, start of DrawSelf, empty
     virtual void Update();                                      // slot 99, 0x802D5EEC, start of Draw, empty
     virtual int HasNoSprites();                                 // slot 100, 0x802D21D4
 };
@@ -576,24 +576,24 @@ struct ScrollingText : MenuItem {
     virtual void SetFont(Font* font, float height, float spacing);      // slot 101, 0x802D94B0, null: default font
     virtual void SetLineHeight(float h);                        // slot 102, 0x802D953C
     virtual void SetSpacing(float s);                           // slot 103, 0x802D9544, stores s + 1
-    virtual void ScrollingText_v104(float w);                   // slot 104, 0x802D9558, sets cellWidth
-    virtual void ScrollingText_v105(float g);                   // slot 105, 0x802D9560, sets lineGap
-    virtual void ScrollingText_v106(float j);                   // slot 106, 0x802D9568, sets justify
-    virtual void ScrollingText_v107(float w);                   // slot 107, 0x802D9570, sets wrapWidth
-    virtual void ScrollingText_v108(float w, float h);          // slot 108, 0x802D9578, sets maxWidth and maxHeight
-    virtual void ScrollingText_v109(float x);                   // slot 109, 0x802D9584, sets indent
+    virtual void SetCellWidth(float w);                   // slot 104, 0x802D9558, sets cellWidth
+    virtual void SetLineGap(float g);                   // slot 105, 0x802D9560, sets lineGap
+    virtual void SetJustify(float j);                   // slot 106, 0x802D9568, sets justify
+    virtual void SetWrapWidth(float w);                   // slot 107, 0x802D9570, sets wrapWidth
+    virtual void SetMaxSize(float w, float h);          // slot 108, 0x802D9578, sets maxWidth and maxHeight
+    virtual void SetIndent(float x);                   // slot 109, 0x802D9584, sets indent
 };
 OFFSET_CHECK(ScrollingText, mode, 0x1B0);
 OFFSET_CHECK(ScrollingText, indent, 0x1D8);
 
 extern "C" {
-extern UiAnimator* lbl_80405920;            // list of the running animators
-extern S8 lbl_80405924;                     // lowest animator layer that runs
-extern MenuItem* lbl_80406380;              // first and last item queued for drawing
-extern MenuItem* lbl_80406384;
+extern UiAnimator* gRunningAnimators;            // list of the running animators
+extern S8 gMinAnimatorLayer;                     // lowest animator layer that runs
+extern MenuItem* gDrawQueueFirst;              // first and last item queued for drawing
+extern MenuItem* gDrawQueueLast;
 extern F32 gScreenWidthOverride;            // size of the menu screen, 0: size of the real one
 extern F32 gScreenHeightOverride;
-extern Font lbl_803DC248;                   // default font
+extern Font gDefaultFont;                   // default font
 }
 
 #endif

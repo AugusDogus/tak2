@@ -7,14 +7,14 @@
 
 // Colours of the debug lines and points
 extern "C" {
-// Bounds of the knots of all paths created so far, and the square around them; lbl_803D5768 moves the middle of the shorter side to
+// Bounds of the knots of all paths created so far, and the square around them; gPathsSquareOffset moves the middle of the shorter side to
 // that of the longer one. Nothing else in the game reads these.
-extern F32 lbl_804057B8;        // highest x
-extern F32 lbl_804057BC;        // lowest x
-extern F32 lbl_804057C0;        // highest z
-extern F32 lbl_804057C4;        // lowest z
-extern F32 lbl_804057C8;        // end of the longer side
-extern F32 lbl_804057CC;        // start of the longer side
+extern F32 gPathsMaxX;        // highest x
+extern F32 gPathsMinX;        // lowest x
+extern F32 gPathsMaxZ;        // highest z
+extern F32 gPathsMinZ;        // lowest z
+extern F32 gPathsSquareEnd;        // end of the longer side
+extern F32 gPathsSquareStart;        // start of the longer side
 }
 
 static inline int Round(float f) { return (int)(f + 0.5f); }
@@ -62,20 +62,20 @@ SplinePath::SplinePath(const char* name, Vec3f* from, int count, int step, int f
         if (Z(p) < Z(min)) lo.z = p.z;
         else if (Z(p) > Z(max)) max.z = p.z;
     }
-    if (X(min) < lbl_804057BC) lbl_804057BC = X(min);
-    if (X(max) > lbl_804057B8) lbl_804057B8 = X(max);
-    if (Z(min) < lbl_804057C4) lbl_804057C4 = Z(min);
-    if (Z(max) > lbl_804057C0) lbl_804057C0 = Z(max);
-    if (lbl_804057B8 - lbl_804057BC > lbl_804057C0 - lbl_804057C4) {
-        lbl_803D5768.x = 0.0f;
-        lbl_804057CC = lbl_804057BC;
-        lbl_804057C8 = lbl_804057B8;
-        lbl_803D5768.z = (lbl_804057B8 + lbl_804057BC) * 0.5f - (lbl_804057C0 + lbl_804057C4) * 0.5f;
+    if (X(min) < gPathsMinX) gPathsMinX = X(min);
+    if (X(max) > gPathsMaxX) gPathsMaxX = X(max);
+    if (Z(min) < gPathsMinZ) gPathsMinZ = Z(min);
+    if (Z(max) > gPathsMaxZ) gPathsMaxZ = Z(max);
+    if (gPathsMaxX - gPathsMinX > gPathsMaxZ - gPathsMinZ) {
+        gPathsSquareOffset.x = 0.0f;
+        gPathsSquareStart = gPathsMinX;
+        gPathsSquareEnd = gPathsMaxX;
+        gPathsSquareOffset.z = (gPathsMaxX + gPathsMinX) * 0.5f - (gPathsMaxZ + gPathsMinZ) * 0.5f;
     } else {
-        lbl_803D5768.z = 0.0f;
-        lbl_804057CC = lbl_804057C4;
-        lbl_804057C8 = lbl_804057C0;
-        lbl_803D5768.x = (lbl_804057C0 + lbl_804057C4) * 0.5f - (lbl_804057B8 + lbl_804057BC) * 0.5f;
+        gPathsSquareOffset.z = 0.0f;
+        gPathsSquareStart = gPathsMinZ;
+        gPathsSquareEnd = gPathsMaxZ;
+        gPathsSquareOffset.x = (gPathsMaxZ + gPathsMinZ) * 0.5f - (gPathsMaxX + gPathsMinX) * 0.5f;
     }
 }
 
@@ -94,7 +94,7 @@ extern "C" float SplinePath__GetSegmentStart(SplinePath* self, int segment) { re
 
 Vec3f SplinePath::EvaluateAtDistance(float distance)
 {
-    Profiler__Start(lbl_804057B0);
+    Profiler__Start(gPathProfilerSection);
     if (cachedDistance != distance) {
         int i = SplinePath__FindSegment(this, distance);
         cachedDistance = distance;
@@ -103,20 +103,20 @@ Vec3f SplinePath::EvaluateAtDistance(float distance)
         point = *segments[i].from + segments[i].dir * (distance - segments[i].start);
         cachedPoint = point;
     }
-    Profiler__Stop(lbl_804057B0);
+    Profiler__Stop(gPathProfilerSection);
     return cachedPoint;
 }
 
 Vec3f SplinePath::GetTangentAtDistance(float distance)
 {
-    Profiler__Start(lbl_804057B0);
+    Profiler__Start(gPathProfilerSection);
     distance = SplinePath__WrapDistance(this, distance);
     if (cachedDistance != distance) {
         int i = SplinePath__FindSegment(this, distance);
         cachedDistance = distance;
         cachedSegment = i;
     }
-    Profiler__Stop(lbl_804057B0);
+    Profiler__Stop(gPathProfilerSection);
     return segments[cachedSegment].dir;
 }
 
@@ -130,7 +130,7 @@ float SplinePath::GetNearestDistance(Vec3f p)
         DebugPrintf("WARNING: Bike in boonies (%5g, %5g, %5g), warping to (%5g, %5g, %5g)\n", p.x, p.y, p.z, points->x, points->y, points->z);
         p = *points;
     }
-    Profiler__Start(lbl_804057B0);
+    Profiler__Start(gPathProfilerSection);
     Vec3f& last = cachedPoint;
     if (last.x != p.x || last.y != p.y || last.z != p.z) {
         int next = SplinePath__FindNearestControlPoint(this, p);
@@ -175,7 +175,7 @@ float SplinePath::GetNearestDistance(Vec3f p)
         cachedPrevSegment = prev;
         cachedNextSegment = next;
     }
-    Profiler__Stop(lbl_804057B0);
+    Profiler__Stop(gPathProfilerSection);
     return cachedDistance;
 }
 
@@ -187,7 +187,7 @@ float SplinePath::GetNearestDistanceInRange(Vec3f p, float limit, int axis)
                     points[0].z);
         p = points[0];
     }
-    Profiler__Start(lbl_804057B0);
+    Profiler__Start(gPathProfilerSection);
     Vec3f& last = cachedPoint;
     if (last.x != p.x || last.y != p.y || last.z != p.z) {
         int next = SplinePath__FindNearestControlPointInRange(this, p, axis, limit);
@@ -231,7 +231,7 @@ float SplinePath::GetNearestDistanceInRange(Vec3f p, float limit, int axis)
         cachedPrevSegment = prev;
         cachedNextSegment = next;
     }
-    Profiler__Stop(lbl_804057B0);
+    Profiler__Stop(gPathProfilerSection);
     return cachedDistance;
 }
 
@@ -259,7 +259,7 @@ void SplinePath::GetSegmentBounds(S32* first, S32* next, float distance)
 // Downward ray of SplinePath__GetHeightAboveGround: CQueryXZ, RayShape and CCollisionMgr::Find with the vtable pointers as plain members. The classes of
 // game/query.h give other code in that loop.
 extern "C" {
-extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B20[], lbl_80344E68[], lbl_80344E50[];
+extern char CStageEntity__vtable[], CQuery__vtable[], CQueryXZ__vtable[], SingleShapeInterface__vtable[], PooledListChunk__vtable[];
 }
 static inline void SetVec(Vec3f& v, float x, float y, float z) { v.Set(x, y, z); }
 struct GroundRay : CollisionShape {
@@ -320,7 +320,7 @@ struct GroundQueryEntity {
 struct GroundQueryShape {
     char* vtable;
     GroundRay* shape;
-    GroundQueryShape() { vtable = lbl_80344E68; shape = 0; }
+    GroundQueryShape() { vtable = SingleShapeInterface__vtable; shape = 0; }
     void SetShape(GroundRay* s) { shape = s; }
 };
 struct GroundQueryMark {
@@ -342,7 +342,7 @@ struct GroundQueryBase : GroundQueryHead {
 
     GroundQueryBase(const TypeId& id) : GroundQueryHead(id)
     {
-        category |= kLayer20000000;
+        category |= kLayerQueries;
         ignored = 0;
         ownsIgnored = 0;
         selectShape = 1;
@@ -367,7 +367,7 @@ struct GroundQueryBase : GroundQueryHead {
     }
 };
 struct GroundQueryTyped : GroundQueryBase {
-    GroundQueryTyped(const TypeId& id) : GroundQueryBase(id) { vtable = lbl_80384B20; }
+    GroundQueryTyped(const TypeId& id) : GroundQueryBase(id) { vtable = CQueryXZ__vtable; }
 };
 struct GroundQuery : GroundQueryTyped {
     GroundRay ray;
@@ -381,15 +381,15 @@ struct GroundQuery : GroundQueryTyped {
     void SetXZ(float x, float z) { ray.Start().x = x; ray.Start().z = z; }
     void Set(float x, float y, float z) { SetTop(y); SetXZ(x, z); }
     void Above(const Vec3f& p, float h) { Set(p.x, p.y + h, p.z); }
-    GroundQuery(const TypeId& id = kClass_68000000[0]) : GroundQueryTyped(id)
+    GroundQuery(const TypeId& id = kClass_QueryXZ[0]) : GroundQueryTyped(id)
     {
         selectShape = 0;
         ownShape = 1;
         shape = &ray;
         single.SetShape(&ray);
         ApplyIgnored();
-        ray.Init(kRayNearest, 0.0f, lbl_80405908);
-        SetTop(lbl_80405900);
+        ray.Init(kRayNearest, 0.0f, kQueryXZLength);
+        SetTop(kQueryXZHeight);
         SetXZ(0.0f, 0.0f);
     }
 };
@@ -402,8 +402,8 @@ struct GroundHits {
 
     void* operator new(unsigned n) { return ::operator new(n); }
     void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
-    GroundHits(MarkPool* p) { pool = p; vtable = lbl_80344E50; items = 0; }
-    GroundHits() { pool = 0; vtable = lbl_80344E50; items = 0; }
+    GroundHits(MarkPool* p) { pool = p; vtable = PooledListChunk__vtable; items = 0; }
+    GroundHits() { pool = 0; vtable = PooledListChunk__vtable; items = 0; }
 };
 SIZE_CHECK(GroundHits, 0x18);
 static inline GroundHits* NewHits(MarkPool* p)
@@ -450,17 +450,17 @@ float SplinePath__GetHeightAboveGround(SplinePath* self)
         for (int i = 0; i < self->pointCount; i++) {
             Vec3f* knot = &self->points[i];
             GroundQuery query;
-            query.includeMask = kLayerC0000000;
+            query.includeMask = kLayerWorld;
             query.Above(*knot, 1.0f);
             gCollision->pool.Rewind();
             int hit = FindGround(gCollision, &query) != 0;
             if (!hit) {
-                query.SetTop(lbl_80405900);
+                query.SetTop(kQueryXZHeight);
                 hit = FindGround(gCollision, &query) != 0;
             }
             if (!hit) misses++;
             else if (query.end.y < knot->y) sum += knot->y - query.end.y;
-            CQuery__dtor(&query, 2);
+            CQueryXZ__dtor(&query, 2);
         }
         if (misses == self->pointCount) self->heightAboveGround = 0.0f;
         else self->heightAboveGround = sum / (float)(self->pointCount - misses);

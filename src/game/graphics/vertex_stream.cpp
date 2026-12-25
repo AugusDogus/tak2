@@ -23,7 +23,7 @@ extern "C" {
 // Write-gather pipe. As a symbol, not as a constant pointer: the address is loaded in another way.
 extern volatile GxPipe GXWGFifo[];
 __asm__(".set GXWGFifo,0xCC008000");
-extern S32 lbl_803A9588[];              // GXPrimitive of each VertexPrimitive
+extern S32 kGxPrimitives[];              // GXPrimitive of each VertexPrimitive
 }
 
 static inline void PositionIndex(U16 i) { GXWGFifo[0].u16 = i; }
@@ -48,30 +48,30 @@ int VertexStream__GetComponentSize(int type)
 void VertexStream__Enable(int kind)
 {
     switch (kind) {
-    case kVertexStream_Position: lbl_803A94FC.enabled = 1; break;
-    case kVertexStream_Color: lbl_803A9518.enabled = 1; break;
-    case kVertexStream_Normal: lbl_803A9534.enabled = 1; break;
-    case kVertexStream_TexCoord: lbl_803A9550[lbl_804058D4].enabled = 1; break;
+    case kVertexStream_Position: gPositionStream.enabled = 1; break;
+    case kVertexStream_Color: gColorStream.enabled = 1; break;
+    case kVertexStream_Normal: gNormalStream.enabled = 1; break;
+    case kVertexStream_TexCoord: gTexCoordStreams[gTexCoordStream].enabled = 1; break;
     }
 }
 
 void VertexStream__Disable(int kind)
 {
     switch (kind) {
-    case kVertexStream_Position: lbl_803A94FC.enabled = 0; break;
-    case kVertexStream_Color: lbl_803A9518.enabled = 0; break;
-    case kVertexStream_Normal: lbl_803A9534.enabled = 0; break;
-    case kVertexStream_TexCoord: lbl_803A9550[lbl_804058D4].enabled = 0; break;
+    case kVertexStream_Position: gPositionStream.enabled = 0; break;
+    case kVertexStream_Color: gColorStream.enabled = 0; break;
+    case kVertexStream_Normal: gNormalStream.enabled = 0; break;
+    case kVertexStream_TexCoord: gTexCoordStreams[gTexCoordStream].enabled = 0; break;
     }
 }
 
 // Selects the texture coordinate (0 or 1) that the other calls change.
-void VertexStream__SelectTexCoord(int unit) { lbl_804058D4 = unit; }
+void VertexStream__SelectTexCoord(int unit) { gTexCoordStream = unit; }
 
 // `count` components of `type` (VertexComponent) per vertex, `gap` unused bytes between the vertices.
 void VertexStream__SetPositionArray(int count, int type, int gap, void* data)
 {
-    VertexStream* stream = &lbl_803A94FC;
+    VertexStream* stream = &gPositionStream;
     stream->count = count;
     stream->type = type;
     stream->data = data;
@@ -82,9 +82,9 @@ void VertexStream__SetPositionArray(int count, int type, int gap, void* data)
 }
 
 // Sets the colours, not the normals.
-void VertexStream__SetNormalArray(int count, int type, int gap, void* data)
+void VertexStream__SetColorArray(int count, int type, int gap, void* data)
 {
-    VertexStream* stream = &lbl_803A9518;
+    VertexStream* stream = &gColorStream;
     stream->count = count;
     stream->type = type;
     stream->data = data;
@@ -96,14 +96,14 @@ void VertexStream__SetNormalArray(int count, int type, int gap, void* data)
 
 void VertexStream__SetTexCoordArray(int count, int type, int gap, void* data)
 {
-    int unit = lbl_804058D4;
-    lbl_803A9550[unit].count = count;
-    lbl_803A9550[unit].type = type;
-    lbl_803A9550[unit].gap = gap;
-    lbl_803A9550[unit].data = data;
-    lbl_803A9550[unit].stride = count * VertexStream__GetComponentSize(type);
-    lbl_803A9550[unit].stride8 = (U8)lbl_803A9550[unit].stride + gap;
-    GXSetArray(unit + GX_VA_TEX0, lbl_803A9550[unit].data, lbl_803A9550[unit].stride8);
+    int unit = gTexCoordStream;
+    gTexCoordStreams[unit].count = count;
+    gTexCoordStreams[unit].type = type;
+    gTexCoordStreams[unit].gap = gap;
+    gTexCoordStreams[unit].data = data;
+    gTexCoordStreams[unit].stride = count * VertexStream__GetComponentSize(type);
+    gTexCoordStreams[unit].stride8 = (U8)gTexCoordStreams[unit].stride + gap;
+    GXSetArray(unit + GX_VA_TEX0, gTexCoordStreams[unit].data, gTexCoordStreams[unit].stride8);
 }
 
 // Draws `count` vertices as VertexPrimitive `primitive` from number `first` on, with the enabled arrays and the textures of the first two texture stages.
@@ -116,7 +116,7 @@ void VertexStream__Draw(int primitive, int first, int count)
     int i;
     for (i = 0; i <= 1; i++) {
         int on = TextureStageState__Get(i, kTextureStage_Enabled);
-        if (lbl_803A9550[i].enabled && on == 1) {
+        if (gTexCoordStreams[i].enabled && on == 1) {
             material.count++;
             material.stages[i].texture = TextureStageState__Get(i, kTextureStage_Texture);
             material.stages[i].tevMode = TextureStageState__Get(i, kTextureStage_TevMode);
@@ -128,9 +128,9 @@ void VertexStream__Draw(int primitive, int first, int count)
     RenderState__Change(kRenderState_CullMode, 2);
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, GX_INDEX16);
-    if (RenderState__Get(kRenderState_Lighting) == 1 && lbl_80406060 && lbl_803A9534.enabled) channelMode = kChannel_Lit;
+    if (RenderState__Get(kRenderState_Lighting) == 1 && gHwLightMask && gNormalStream.enabled) channelMode = kChannel_Lit;
     Color color;
-    if (lbl_803A9518.enabled) {
+    if (gColorStream.enabled) {
         GXSetVtxDesc(GX_VA_CLR0, GX_INDEX16);
         arrays |= kColor;
         color.r = 255;
@@ -147,13 +147,13 @@ void VertexStream__Draw(int primitive, int first, int count)
         color.a = c.a;
     }
     Gfx__SetMaterialChannel(gGfxContext, channelMode, &color);
-    if (lbl_803A9534.enabled) {
+    if (gNormalStream.enabled) {
         arrays |= kNormal;
         GXSetVtxDesc(GX_VA_NRM, GX_INDEX16);
     }
     for (i = 0; i <= 1; i++) {
         int on = TextureStageState__Get(i, kTextureStage_Enabled);
-        if (lbl_803A9550[i].enabled && on == 1) {
+        if (gTexCoordStreams[i].enabled && on == 1) {
             GXSetVtxDesc(i + GX_VA_TEX0, GX_INDEX16);
             arrays |= kTexCoord0 << i;
         }
@@ -162,7 +162,7 @@ void VertexStream__Draw(int primitive, int first, int count)
     int unit;
     for (i = 0, unit = 0; i <= 1; i++) {
         int on = TextureStageState__Get(i, kTextureStage_Enabled);
-        if (lbl_803A9550[i].enabled && on == 1) {
+        if (gTexCoordStreams[i].enabled && on == 1) {
             U16 texture = TextureStageState__Get(i, kTextureStage_Texture);
             U16 wrapS = TextureStageState__Get(i, kTextureStage_WrapS);
             U16 wrapT = TextureStageState__Get(i, kTextureStage_WrapT);
@@ -173,7 +173,7 @@ void VertexStream__Draw(int primitive, int first, int count)
         }
     }
     gGfxContext->Load(tev);
-    GXBegin(lbl_803A9588[primitive], GX_VTXFMT0, count);
+    GXBegin(kGxPrimitives[primitive], GX_VTXFMT0, count);
     switch (arrays) {
     case 0:
         for (int i = first; i < count + first; i++) {

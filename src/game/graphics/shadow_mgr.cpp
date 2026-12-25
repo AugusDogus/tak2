@@ -24,12 +24,12 @@ struct MtxWords {
 #define kMinShadowAngle 60.0f       // degrees, light that comes in flatter is turned up to it
 
 extern "C" {
-extern Mtx44 lbl_803D6038;          // model to view, of the instance that is drawn
-extern Vec3f lbl_803D6148;          // up
-extern Vec3f lbl_803D60DC[8];       // scratch for the corners of a frustum in the world
-extern Color lbl_80405834[2];       // white, clears the shadow textures
-extern Color lbl_80405838[2];       // blue, for debug lines
-extern Color4 lbl_803A9074;         // colour of the shadows
+extern Mtx44 gInstanceToView;          // model to view, of the instance that is drawn
+extern Vec3f kUpVector;          // up
+extern Vec3f gFrustumCorners[8];       // scratch for the corners of a frustum in the world
+extern Color kShadowClearColor[2];       // white, clears the shadow textures
+extern Color kShadowDebugColor[2];       // blue, for debug lines
+extern Color4 gShadowColor;         // colour of the shadows
 
 // The first has no result and the second no parameter, but the registers need this form.
 int DrawModelBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton) asm("Model__DrawBatches");
@@ -39,42 +39,42 @@ void CopyFramebuffer(int) asm("TexBind__CopyFramebuffer");
 // Allocates the manager and `count` shadows.
 extern "C" void ShadowMgr__Initialize(int count)
 {
-    memset(&lbl_803D6D1C, 0, sizeof(ShadowMgr));
-    lbl_803D6D1C.count = count;
-    lbl_803D6D1C.records = (Shadow*)MemAlloc(count * sizeof(Shadow), 8);
-    SList__Init(&lbl_803D6D1C.free, 0);
-    SList__LinkArray(&lbl_803D6D1C.free, lbl_803D6D1C.records, lbl_803D6D1C.count, sizeof(Shadow));
-    SList__Init(&lbl_803D6D1C.used, 0);
-    for (Shadow* s = lbl_803D6D1C.free.head; s; s = s->next) s->handle.id = 0;
-    lbl_803D6D1C.enabled = 1;
+    memset(&gShadowMgr, 0, sizeof(ShadowMgr));
+    gShadowMgr.count = count;
+    gShadowMgr.records = (Shadow*)MemAlloc(count * sizeof(Shadow), 8);
+    SList__Init(&gShadowMgr.free, 0);
+    SList__LinkArray(&gShadowMgr.free, gShadowMgr.records, gShadowMgr.count, sizeof(Shadow));
+    SList__Init(&gShadowMgr.used, 0);
+    for (Shadow* s = gShadowMgr.free.head; s; s = s->next) s->handle.id = 0;
+    gShadowMgr.enabled = 1;
 }
 
 // Frees all shadows.
 extern "C" void ShadowMgr__Reset()
 {
     Shadow* s;
-    for (s = lbl_803D6D1C.used.head; s; s = s->next)
+    for (s = gShadowMgr.used.head; s; s = s->next)
         for (int i = 0; i < s->count; i++) ShadowMgr__ReleaseLightSlot(s, i);
-    SList__Init(&lbl_803D6D1C.free, 0);
-    SList__LinkArray(&lbl_803D6D1C.free, lbl_803D6D1C.records, lbl_803D6D1C.count, sizeof(Shadow));
-    SList__Init(&lbl_803D6D1C.used, 0);
-    for (s = lbl_803D6D1C.free.head; s; s = s->next) s->handle.id = 0;
-    lbl_803D6D1C.enabled = 1;
+    SList__Init(&gShadowMgr.free, 0);
+    SList__LinkArray(&gShadowMgr.free, gShadowMgr.records, gShadowMgr.count, sizeof(Shadow));
+    SList__Init(&gShadowMgr.used, 0);
+    for (s = gShadowMgr.free.head; s; s = s->next) s->handle.id = 0;
+    gShadowMgr.enabled = 1;
 }
 
 extern "C" void ShadowMgr__Shutdown()
 {
-    for (Shadow* s = lbl_803D6D1C.used.head; s; s = s->next)
+    for (Shadow* s = gShadowMgr.used.head; s; s = s->next)
         for (int i = 0; i < s->count; i++) ShadowMgr__ReleaseLightSlot(s, i);
-    if (lbl_803D6D1C.records) MemFree(lbl_803D6D1C.records);
-    memset(&lbl_803D6D1C, 0, sizeof(ShadowMgr));
+    if (gShadowMgr.records) MemFree(gShadowMgr.records);
+    memset(&gShadowMgr, 0, sizeof(ShadowMgr));
 }
 
-extern "C" void ShadowMgr__Enable() { lbl_803D6D1C.enabled = 1; }
+extern "C" void ShadowMgr__Enable() { gShadowMgr.enabled = 1; }
 
-extern "C" void ShadowMgr__Disable() { lbl_803D6D1C.enabled = 0; }
+extern "C" void ShadowMgr__Disable() { gShadowMgr.enabled = 0; }
 
-extern "C" void ShadowMgr__SetColor(float r, float g, float b, float a) { lbl_803A9074.Set(r, g, b, a); }
+extern "C" void ShadowMgr__SetColor(float r, float g, float b, float a) { gShadowColor.Set(r, g, b, a); }
 
 // Makes a shadow for an instance, with a first light if there is one. size: see ShadowMgr__AddLight. Returns its handle, 0 if
 // there are no more.
@@ -82,7 +82,7 @@ extern "C" U32 ShadowMgr__CreateShadow(Instance* instance, HwLight* light, float
 {
     Shadow* s = ShadowMgr__AllocEntry();
     if (!s) return 0;
-    SList__PushFront(&lbl_803D6D1C.used, s);
+    SList__PushFront(&gShadowMgr.used, s);
     s->instance = instance;
     s->count = 0;
     s->enabled = 1;
@@ -93,7 +93,7 @@ extern "C" U32 ShadowMgr__CreateShadow(Instance* instance, HwLight* light, float
 // Chooses whether ShadowMgr__AddLightToAll applies to the shadow.
 extern "C" void ShadowMgr__SetFollowsLight(unsigned id, int follow)
 {
-    Shadow* s = &lbl_803D6D1C.records[id >> 16];
+    Shadow* s = &gShadowMgr.records[id >> 16];
     if (s->handle.id != id) return;
     s->followsLight = follow;
 }
@@ -101,16 +101,16 @@ extern "C" void ShadowMgr__SetFollowsLight(unsigned id, int follow)
 // Gives the shadows of an instance to another one.
 extern "C" void ShadowMgr__ReplaceInstance(Instance* old, Instance* instance)
 {
-    if (!lbl_803D6D1C.enabled) return;
-    for (Shadow* s = lbl_803D6D1C.used.head; s; s = s->next)
+    if (!gShadowMgr.enabled) return;
+    for (Shadow* s = gShadowMgr.used.head; s; s = s->next)
         if (s->instance == old) s->instance = instance;
 }
 
 // Switches the shadows of an instance on or off.
 extern "C" void ShadowMgr__SetInstanceShadowEnabled(Instance* instance, int enabled)
 {
-    if (!lbl_803D6D1C.enabled) return;
-    for (Shadow* s = lbl_803D6D1C.used.head; s; s = s->next)
+    if (!gShadowMgr.enabled) return;
+    for (Shadow* s = gShadowMgr.used.head; s; s = s->next)
         if (s->instance == instance) s->enabled = enabled;
 }
 
@@ -119,7 +119,7 @@ extern "C" void ShadowMgr__SetInstanceShadowEnabled(Instance* instance, int enab
 extern "C" int ShadowMgr__AddLight(unsigned id, HwLight* light, float size)
 {
     if (!(light->flags & kHwLight_Directional)) return 0;
-    Shadow* s = &lbl_803D6D1C.records[id >> 16];
+    Shadow* s = &gShadowMgr.records[id >> 16];
     if (s->handle.id != id) return 0;
     for (int i = 0; i < s->count; i++)
         if (s->lights[i] == light) return 1;
@@ -152,7 +152,7 @@ extern "C" int ShadowMgr__AddLight(unsigned id, HwLight* light, float size)
     float radius = s->instance->radius;
     float nearClip = kShadowDistance - radius;
     float farClip = kShadowFar;
-    float fov = atanf((radius + radius) * size * (1.0f / kShadowDistance)) * lbl_80406F8C;
+    float fov = atanf((radius + radius) * size * (1.0f / kShadowDistance)) * kRadToDeg;
     Frustum__Setup(&s->frustums[s->count]->frustum, nearClip, farClip, 0, 0.0f, 0.0f, fov, 1.0f);
     Vec3f dir = light->pos;
     float flat = LenXZ(dir);
@@ -176,7 +176,7 @@ extern "C" int ShadowMgr__AddLight(unsigned id, HwLight* light, float size)
 // the lights behind it stay where they were.
 extern "C" void ShadowMgr__RemoveLight(unsigned id, HwLight* light)
 {
-    Shadow* s = &lbl_803D6D1C.records[id >> 16];
+    Shadow* s = &gShadowMgr.records[id >> 16];
     if (s->handle.id != id) return;
     int i;
     for (i = 0; i < s->count; i++)
@@ -192,12 +192,12 @@ extern "C" void ShadowMgr__RemoveLight(unsigned id, HwLight* light)
 
 extern "C" void ShadowMgr__RemoveLightFromAll(HwLight* light)
 {
-    for (Shadow* s = lbl_803D6D1C.used.head; s; s = s->next) ShadowMgr__RemoveLight(s->handle.id, light);
+    for (Shadow* s = gShadowMgr.used.head; s; s = s->next) ShadowMgr__RemoveLight(s->handle.id, light);
 }
 
 extern "C" void ShadowMgr__AddLightToAll(HwLight* light)
 {
-    for (Shadow* s = lbl_803D6D1C.used.head; s; s = s->next)
+    for (Shadow* s = gShadowMgr.used.head; s; s = s->next)
         if (s->followsLight) ShadowMgr__AddLight(s->handle.id, light, 1.0f);
 }
 
@@ -205,10 +205,10 @@ extern "C" void ShadowMgr__AddLightToAll(HwLight* light)
 // textures; the render states are locked so that the materials do not change them.
 extern "C" void ShadowMgr__RenderTextures()
 {
-    if (!lbl_803D6D1C.enabled) return;
+    if (!gShadowMgr.enabled) return;
     if (!SceneLights__GetShadowLight()) return;
-    lbl_803D6D1C.drawn = 0;
-    if (!lbl_803D6D1C.used.head) return;
+    gShadowMgr.drawn = 0;
+    if (!gShadowMgr.used.head) return;
     MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Push();
     RenderState__Change(kRenderState_DepthTest, 0);
@@ -224,10 +224,10 @@ extern "C" void ShadowMgr__RenderTextures()
         TextureStageState__Lock(i, kTextureStage_TevMode);
     }
     F32 color[4];
-    color[0] = lbl_803A9074.r;
-    color[1] = lbl_803A9074.g;
-    color[2] = lbl_803A9074.b;
-    color[3] = lbl_803A9074.a;
+    color[0] = gShadowColor.r;
+    color[1] = gShadowColor.g;
+    color[2] = gShadowColor.b;
+    color[3] = gShadowColor.a;
     RenderState__Change(kRenderState_Color, Gfx__PackColorFromFloats(color));
     RenderState__Lock(kRenderState_Color);
     RenderState__Change(kRenderState_BlendMode, kBlend_Alpha);
@@ -243,7 +243,7 @@ extern "C" void ShadowMgr__RenderTextures()
     gGfxContext->Load(gGfxContext->colorMaterial);
     gGfxContext->tevLocked = 1;
     TexBind__Lock(-1);
-    for (Shadow* s = lbl_803D6D1C.used.head; s; s = s->next) ShadowMgr__RenderShadowTextures(s);
+    for (Shadow* s = gShadowMgr.used.head; s; s = s->next) ShadowMgr__RenderShadowTextures(s);
     MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Pop();
     Gfx__SetFullViewport();
@@ -261,8 +261,8 @@ extern "C" void ShadowMgr__RenderTextures()
 extern "C" void ShadowMgr__RenderShadowTextures(Shadow* s)
 {
     if (!s->count || !s->enabled || (s->instance->flags & kInstanceHidden)) return;
-    lbl_804057E4 = s->instance;
-    lbl_803D6D1C.drawing = 1;
+    gDrawnInstance = s->instance;
+    gShadowMgr.drawing = 1;
     int lod = 0;
     Model* model;
     if (s->instance->flags & kInstanceLods) model = s->instance->lods->models[lod];
@@ -271,9 +271,9 @@ extern "C" void ShadowMgr__RenderShadowTextures(Shadow* s)
         HwLight* light = s->lights[i];   // not used, but the registers need it
         Vec3f eye;
         eye = s->instance->center + s->dirs[i];
-        Matrix__LookAt(&eye, &s->instance->center, &lbl_803D6148, &lbl_803D5FB8);
-        COPY_MTX(s->matrices[i]->mtx, lbl_803D5FB8);
-        lbl_803D6038.Mul(s->instance->mtx, lbl_803D5FB8);
+        Matrix__LookAt(&eye, &s->instance->center, &kUpVector, &gViewMatrix);
+        COPY_MTX(s->matrices[i]->mtx, gViewMatrix);
+        gInstanceToView.Mul(s->instance->mtx, gViewMatrix);
         MatrixStack__Select(kMatrixStack_Projection);
         MatrixStack__Load(&s->projections[i]->mtx);
         TextureMgr__BindRenderTarget(0, s->textures[i], 1);
@@ -282,15 +282,15 @@ extern "C" void ShadowMgr__RenderShadowTextures(Shadow* s)
         F32 rect[4];
         rect[0] = 0.0f;
         rect[1] = 0.0f;
-        rect[2] = (float)width / (float)gScreenWidth.mode->fbWidth;
-        rect[3] = (float)height / (float)gScreenWidth.mode->efbHeight;
-        Gfx__Clear(kClear_Color, lbl_80405834, rect);
+        rect[2] = (float)width / (float)gDisplay.mode->fbWidth;
+        rect[3] = (float)height / (float)gDisplay.mode->efbHeight;
+        Gfx__Clear(kClear_Color, kShadowClearColor, rect);
         Gfx__SetViewport(1, 1, width - 2, height - 2);   // the border stays white
-        RenderState__Change(kRenderState_CullWinding, (lbl_804057E4->flags & 2) == 0);
+        RenderState__Change(kRenderState_CullWinding, (gDrawnInstance->flags & 2) == 0);
         CopyFramebuffer(DrawModelBatches(model, &s->instance->mtx, s->instance->colors[lod], s->instance->skeleton));
     }
-    lbl_803D6D1C.drawn = 1;
-    lbl_803D6D1C.drawing = 0;
+    gShadowMgr.drawn = 1;
+    gShadowMgr.drawing = 0;
 }
 
 // Sets a 4x4 matrix, for row vectors, from a 3x4 matrix of the graphics library, for column vectors.
@@ -305,16 +305,16 @@ static inline void SetFromMtx34(Mtx44& d, const Mtx34& s)
     d.m[0][3] = 0.0f; d.m[1][3] = 0.0f; d.m[2][3] = 0.0f; d.m[3][3] = 1.0f;
 }
 
-#define DRAW_EDGE(a, b) DebugDraw__QueueLine(&lbl_803D60DC[a], &lbl_803D60DC[b], lbl_80405838)
+#define DRAW_EDGE(a, b) DebugDraw__QueueLine(&gFrustumCorners[a], &gFrustumCorners[b], kShadowDebugColor)
 
 // Projects the shadows: draws the instances of a scene that are in the frustum of a shadow once more, with its texture.
 extern "C" void ShadowMgr__ProjectShadows(Scene* scene)
 {
-    if (!lbl_803D6D1C.enabled) return;
-    if (!lbl_803D6D1C.used.head) return;
-    if (!lbl_803D6D1C.drawn) return;
+    if (!gShadowMgr.enabled) return;
+    if (!gShadowMgr.used.head) return;
+    if (!gShadowMgr.drawn) return;
     if (!SceneLights__GetShadowLight()) return;
-    lbl_803D6D1C.active = 1;
+    gShadowMgr.active = 1;
     int fog = RenderState__Get(kRenderState_Fog);
     RenderState__Unlock(kRenderState_Fog);
     RenderState__Change(kRenderState_Fog, 0);
@@ -323,7 +323,7 @@ extern "C" void ShadowMgr__ProjectShadows(Scene* scene)
     RenderState__Lock(kRenderState_Lighting);
     ProjectedTexture__Begin(0);
     ProjectedTexture__BeginPass(2);
-    Shadow* next = lbl_803D6D1C.used.head;
+    Shadow* next = gShadowMgr.used.head;
     while (next) {
         Shadow* s = next;
         next = next->next;
@@ -348,7 +348,7 @@ extern "C" void ShadowMgr__ProjectShadows(Scene* scene)
             Mtx44 projection;
             Mtx34 lightProjection;
             float angle = atanf(s->instance->radius * 2.0f * (1.0f / kShadowDistance));
-            float fov = angle * lbl_80406F8C;
+            float fov = angle * kRadToDeg;
             float aspect = 1.0f;
             C_MTXLightPerspective(&lightProjection, fov, aspect, 0.5f, -0.5f, 0.5f, 0.5f);
             SetFromMtx34(projection, lightProjection);
@@ -357,8 +357,8 @@ extern "C" void ShadowMgr__ProjectShadows(Scene* scene)
             Mtx44 lightToWorld;
             Matrix__InvertAffine(&s->matrices[i]->mtx, &lightToWorld);
             Frustum__TransformToWorld(&s->frustums[i]->frustum, &lightToWorld);
-            if (lbl_803D6BE0.debugShadows) {
-                for (int j = 0; j < 8; j++) lbl_803D60DC[j] = lightToWorld.Transform(s->frustums[i]->frustum.corners[j]);
+            if (gRenderSettings.debugShadows) {
+                for (int j = 0; j < 8; j++) gFrustumCorners[j] = lightToWorld.Transform(s->frustums[i]->frustum.corners[j]);
                 DRAW_EDGE(0, 1);
                 DRAW_EDGE(1, 2);
                 DRAW_EDGE(2, 3);
@@ -384,17 +384,17 @@ extern "C" void ShadowMgr__ProjectShadows(Scene* scene)
     ProjectedTexture__EndPass();
     RenderState__Unlock(kRenderState_Fog);
     RenderState__Change(kRenderState_Fog, fog);
-    lbl_803D6D1C.active = 0;
+    gShadowMgr.active = 0;
 }
 
 // Takes a shadow off the free list and gives it a handle: its index and a serial number, together never 0.
 extern "C" Shadow* ShadowMgr__AllocEntry()
 {
-    Shadow* s = (Shadow*)SList__PopFront(&lbl_803D6D1C.free);
+    Shadow* s = (Shadow*)SList__PopFront(&gShadowMgr.free);
     if (!s) return 0;
-    s->handle.part.index = s - lbl_803D6D1C.records;
-    s->handle.part.serial = lbl_803D6D1C.serial++;
-    if (s->handle.id == 0) s->handle.part.serial = lbl_803D6D1C.serial++;
+    s->handle.part.index = s - gShadowMgr.records;
+    s->handle.part.serial = gShadowMgr.serial++;
+    if (s->handle.id == 0) s->handle.part.serial = gShadowMgr.serial++;
     s->instance = 0;
     s->count = 0;
     s->followsLight = 0;

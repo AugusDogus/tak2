@@ -34,7 +34,7 @@ VertexBufferRef* VertexBufferRef__ctor(VertexBufferRef* self)
 }
 
 // Destructor of VertexBufferRef; the swooshes are only one of its users.
-void SwooshStreak__DestroyResource(VertexBufferRef* self, int flags)
+void VertexBufferRef__dtor(VertexBufferRef* self, int flags)
 {
     if (self->buffer) VertexBuffer__dtor(self->buffer, 3);
     if (flags & 1) delete self;
@@ -56,7 +56,7 @@ void VertexBufferRef__BeginWrite(VertexBufferRef* self)
         char* data = (char*)MemAlloc(self->buffer->size, 8);
         if (self->buffer->data) {
             memcpy(data, self->buffer->data, self->buffer->size);
-            lbl_8040586C->Free(self->buffer->data);
+            gFrameMemory->Free(self->buffer->data);
         }
         self->buffer->data = data;
         self->buffer->drawn = 0;
@@ -93,7 +93,7 @@ VertexBuffer* VertexBuffer__ctor(VertexBuffer* self)
 // Destructor of VertexBuffer.
 void VertexBuffer__dtor(VertexBuffer* self, int flags)
 {
-    if (self->data) lbl_8040586C->Free(self->data);
+    if (self->data) gFrameMemory->Free(self->data);
     if (flags & 1) PORT_DELETE(self);
 }
 
@@ -165,20 +165,20 @@ int VertexBuffer__SetLayout(VertexBuffer* self, unsigned mask, const U32* texCoo
 }
 
 // Constructors of the renderer's global arrays, in the form of a compiler-made function: they run for priority 0xFFFF.
-void fn_802C120C(int construct, int priority)
+void RendererShapes__InitGlobals(int construct, int priority)
 {
     if (priority != 0xFFFF || !construct) return;
-    Vec3f* corner = lbl_803DA594;
+    Vec3f* corner = gUnitSquare;
     corner->Set(0.0f, 0.0f, 0.0f); corner++;
     corner->Set(1.0f, 0.0f, 0.0f); corner++;
     corner->Set(1.0f, 1.0f, 0.0f); corner++;
     corner->Set(0.0f, 1.0f, 0.0f);
-    Vec2f* uv = lbl_803DA5C4;
+    Vec2f* uv = gUnitSquareCoords;
     uv->Set(0.0f, 0.0f); uv++;
     uv->Set(1.0f, 0.0f); uv++;
     uv->Set(1.0f, 1.0f); uv++;
     uv->Set(0.0f, 1.0f);
-    Vec3f* point = lbl_803DA624;
+    Vec3f* point = gUnitCirclePoints;
     point->Set(1.0f, 0.0f, 0.0f); point++;
     point->Set(0.866f, 0.5f, 0.0f); point++;
     point->Set(0.5f, 0.866f, 0.0f); point++;
@@ -191,7 +191,7 @@ void fn_802C120C(int construct, int priority)
     point->Set(-0.0f, -1.0f, 0.0f); point++;
     point->Set(0.5f, -0.866f, 0.0f); point++;
     point->Set(0.866f, -0.5f, 0.0f);
-    for (int i = 0; i < 32; i++) {}     // the debug lines, lbl_803DA6B4, whose constructor is empty
+    for (int i = 0; i < 32; i++) {}     // the debug lines, gDebugLines, whose constructor is empty
 }
 
 // Copies a matrix and returns the copy.
@@ -236,7 +236,7 @@ void VertexDescList__Clear(VertexDescList* list)
 void ProcModel__QueueFreeGeometry(ProcGeometry* geometry)
 {
     if (geometry->displayList != 0) {
-        lbl_8040586C->Free(geometry->displayList);
+        gFrameMemory->Free(geometry->displayList);
         geometry->displayList = 0;
     }
 }
@@ -254,8 +254,8 @@ TexBindBlock* TexBind__FindBlock(TexBindTable* table, unsigned id)
 }
 
 // Runs the constructors above when the game starts; the table of constructors names it.
-void fn_802C161C()
+void RendererShapes__GlobalCtor()
 {
-    fn_802C120C(1, 0xFFFF);
+    RendererShapes__InitGlobals(1, 0xFFFF);
 }
 }

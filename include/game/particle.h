@@ -730,10 +730,10 @@ OFFSET_CHECK(WindMgr, active, 0x2C);
 
 extern "C" {
 extern ParticleMgr gParticleSystem;
-extern WindMgr lbl_803D6EAC;
-extern GP(ParticleHideBox) lbl_803D6F44[kParticleHideBoxes];
-extern S32 lbl_80406058;            // state of the random numbers of the particles and emitters
-extern Sphere lbl_803D616C;         // bounds of the particle or emitter whose visibility is tested
+extern WindMgr gWindMgr;
+extern GP(ParticleHideBox) gParticleHideBoxes[kParticleHideBoxes];
+extern S32 gParticleRandomSeed;            // state of the random numbers of the particles and emitters
+extern Sphere gParticleBounds;         // bounds of the particle or emitter whose visibility is tested
 }
 
 #endif

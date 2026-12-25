@@ -35,8 +35,8 @@ static inline float ArcTan(float y, float x) {
     float zero = 0.0f;
     if (x == zero) {
         if (y == zero) return zero;
-        if (y > zero) return lbl_80406F68 * 0.5f;
-        return -lbl_80406F68 * 0.5f;
+        if (y > zero) return kPI * 0.5f;
+        return -kPI * 0.5f;
     }
     return atan2f(y, x);
 }
@@ -117,7 +117,7 @@ void GetGrenadeBlastLaunchVector(ts_Actor* ts, int thread) {
     SetY(d, 0.0f);
     float distance = d.Length();
     if (distance > 1.0f) power = power / sqrtf(distance);
-    float angle = distance / radius * lbl_80406F70;
+    float angle = distance / radius * kHalfPI;
     float s = sinf(angle);
     power += 1.0f;
     float c = cosf(angle);
@@ -369,7 +369,7 @@ void LightningStrike(ts_Actor* ts, int thread) {
         def = weapon->def;
         pos = *from;
         pos.y += 5.0f;
-        MathUtil__OffsetPointXZByAngle((avatar->yaw + 1.57f) * lbl_80406F8C, 1.5f, from, &pos);
+        MathUtil__OffsetPointXZByAngle((avatar->yaw + 1.57f) * kRadToDeg, 1.5f, from, &pos);
         CMissile* missile = FireMissile(def, &rot, &pos, &vel, &angVel, avatar, weapon, 0, 0);
         if (missile) missile->target = 0;
         WeaponInventory__Add(weapons, kWeaponLightning);
@@ -377,7 +377,7 @@ void LightningStrike(ts_Actor* ts, int thread) {
         def = weapon->def;
         pos = *from;
         pos.y += 5.0f;
-        MathUtil__OffsetPointXZByAngle((avatar->yaw - 1.57f) * lbl_80406F8C, 1.5f, from, &pos);
+        MathUtil__OffsetPointXZByAngle((avatar->yaw - 1.57f) * kRadToDeg, 1.5f, from, &pos);
         missile = FireMissile(def, &rot, &pos, &vel, &angVel, avatar, weapon, 0, 0);
         if (missile) missile->target = 0;
     }

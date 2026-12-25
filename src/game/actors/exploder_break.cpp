@@ -36,10 +36,10 @@ enum {
 };
 
 extern "C" {
-extern S32 lbl_80405F88;                // random seed
+extern S32 gRandomSeed;                // random seed
 extern GP(GroundShadowMgr) gShadows;
-extern Vec3f lbl_803D613C;              // zero
-extern BreakSound lbl_803A0280[7];
+extern Vec3f kZeroVector;              // zero
+extern BreakSound gBreakSounds[7];
 
 int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, float, float, int, float, float, int, int, int, int)
     asm("ParticleEffect__Spawn");
@@ -50,7 +50,7 @@ CSimple* CreateActor(const char* type, const char* model, const char*, const cha
 
 }
 
-#define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
+#define RANDOM(lo, hi) RandRange(&gRandomSeed, lo, hi)
 static inline bool HasLayer(const Flags& layers, const Flags& layer) { return (layers.v & layer.v) != 0; }
 // Two tests of the type side by side would be merged into one range test.
 static inline int HasType(const CSimple* actor, int type) { return actor->actorType == type; }
@@ -69,7 +69,7 @@ static inline void SetScriptHits(CExploder* self)
 }
 
 // Something touches the object: avatars, missiles, mounts, vehicles and movers break it if the settings say so.
-void CExploder::Protagonist_v33(CActor* other, Contact* contact)
+void CExploder::OnTouched(CActor* other, Contact* contact)
 {
     if (landingBreaks) {
         if (LenSq(oldVel) > 4.0f) {
@@ -85,12 +85,12 @@ void CExploder::Protagonist_v33(CActor* other, Contact* contact)
             return;
         case kWeaponEgg:
             if (!exploderBreaks) return;
-            CExploder__Break(this, lbl_803D613C);
+            CExploder__Break(this, kZeroVector);
             return;
         case kWeaponCannonSmall:
             if (!specialAttacks) return;
             if (specialAttackType != kSpecialCatapultStone) return;
-            CExploder__Break(this, lbl_803D613C);
+            CExploder__Break(this, kZeroVector);
             return;
         default: {
             if (!projectileBreaks) {
@@ -165,7 +165,7 @@ void CExploder::Protagonist_v33(CActor* other, Contact* contact)
 static inline Vec3f From(const CActor* actor, const Vec3f& point) { return actor->pos - point; }
 
 // Hit by a weapon. Only a melee weapon counts, or the special attack that the settings ask for.
-int CExploder::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* vel,
+int CExploder::HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* vel,
     S32* result, int contact)
 {
     Vec3f away;
@@ -189,7 +189,7 @@ int CExploder::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* 
             specialAttacks = 0;
             meleeBreaks = 1;
             SetScriptHits(this);
-            CMover::Protagonist_v35(by, weapon, point, normal, damage, force, vel, result, contact);
+            CMover::HitByWeapon(by, weapon, point, normal, damage, force, vel, result, contact);
             return 1;
         }
         if (meleeBreaks || special) {
@@ -229,26 +229,26 @@ int CExploder::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* 
         }
     }
     if (actorType != ACTOR_TARGET_DUMMY || !specialAttacks)
-        CMover::Protagonist_v35(by, weapon, point, normal, damage, force, vel, result, contact);
+        CMover::HitByWeapon(by, weapon, point, normal, damage, force, vel, result, contact);
     return 1;
 }
 
 // Breaks it when breakDelay has run out, and with landingBreaks also when it is completely under water.
-void CExploder::Actor_v14()
+void CExploder::PreUpdate()
 {
     if (breakPending) {
         float left = breakDelay - gTime.dt;
         breakDelay = left;
-        if (!(left > 0.0f)) CExploder__Break(this, lbl_803D613C);
+        if (!(left > 0.0f)) CExploder__Break(this, kZeroVector);
     }
-    if (landingBreaks && percentSubmerged == 1.0f) CExploder__Break(this, lbl_803D613C);
-    CMover::Actor_v14();
+    if (landingBreaks && percentSubmerged == 1.0f) CExploder__Break(this, kZeroVector);
+    CMover::PreUpdate();
 }
 
-void CExploder::Protagonist_v25(F32 dt)
+void CExploder::BeginStep(F32 dt)
 {
     CExploder__UpdateRespawn(this);
-    CMover__BeginStep(this);      // CMover::Protagonist_v25, without its dt
+    CMover__BeginStep(this);      // CMover::BeginStep, without its dt
 }
 
 static inline bool IsCarried(CSimple* actor)
@@ -259,14 +259,14 @@ static inline bool IsCarried(CSimple* actor)
 }
 
 // No collision while it is broken or carried.
-int CExploder::Simple_v55()
+int CExploder::GetCollisionUse()
 {
     int bits = collisionParticipating;
     if (bits != -1) return bits;
     if (!envActive) return 0;
     if (!intact) return 0;
     if (IsCarried(this)) return 0;
-    return kUseCollisionLayers | kUseLayer20000000;
+    return kUseCollisionLayers | kUseLayerQueries;
 }
 
 // A target dummy is not broken by an area attack. From now on any melee hit counts, and its script is told.
@@ -387,8 +387,8 @@ static inline void PlayBreakSound(CExploder* self)
 {
     if (strcmp(self->soundName, "") == 0) {
         for (unsigned i = 0; i <= 6; i++) {
-            if (strcasecmp(lbl_803A0280[i].basePiece, self->basePiece) == 0) {
-                Sfx__Play3D(lbl_803A0280[i].sound, self, lbl_803A0280[i].volume, 0.0f, 0);
+            if (strcasecmp(gBreakSounds[i].basePiece, self->basePiece) == 0) {
+                Sfx__Play3D(gBreakSounds[i].sound, self, gBreakSounds[i].volume, 0.0f, 0);
                 break;
             }
         }
@@ -426,7 +426,7 @@ void CExploder__BreakInPlace(CExploder* self)
     for (BreakPiece* piece = self->pieces; piece; piece = piece->next) {
         piece->offset = piece->offset * self->rot;
         ModelRef model;
-        Database__GetReferenceStorage((Instance*)piece->model, &model);
+        Instance__GetModelRef((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, zero, zero, self->pieceLifeTime,
                                            self->piecesCollide, self->piecesApplyLighting, 2.0f);
         Cast__AddNonProtagonist(gActorMgr, piece->debris);
@@ -480,7 +480,7 @@ void CExploder__Break(CExploder* self, const Vec3f& push)
             vel += push;
         }
         ModelRef model;
-        Database__GetReferenceStorage((Instance*)piece->model, &model);
+        Instance__GetModelRef((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, vel, spin, self->pieceLifeTime,
                                            self->piecesCollide, self->piecesApplyLighting, 2.0f);
         Cast__AddNonProtagonist(gActorMgr, piece->debris);
@@ -533,7 +533,7 @@ void CExploder__BreakPinata(CExploder* self, const Vec3f& push)
         vel.y += 1.0f;
         vel += push;
         ModelRef model;
-        Database__GetReferenceStorage((Instance*)piece->model, &model);
+        Instance__GetModelRef((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, vel, spin, self->pieceLifeTime,
                                            self->piecesCollide, self->piecesApplyLighting, 0.5f);
         Cast__AddNonProtagonist(gActorMgr, piece->debris);
@@ -579,7 +579,7 @@ void CExploder__BreakGunk(CExploder* self)
         vel.z = 0.0f;
         vel.y = -1.0f;
         ModelRef model;
-        Database__GetReferenceStorage((Instance*)piece->model, &model);
+        Instance__GetModelRef((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, vel, spin, self->pieceLifeTime,
                                            self->piecesCollide, self->piecesApplyLighting, 2.0f);
         Cast__AddNonProtagonist(gActorMgr, piece->debris);
@@ -617,7 +617,7 @@ void CExploder__BreakToward(CExploder* self, const Vec3f& target, const Vec3f& i
         { float y = vel.y; vel.y = y * RANDOM(1.0f, 2.0f); }
         spin = side * RANDOM(2.0f, 5.5f);
         ModelRef model;
-        Database__GetReferenceStorage((Instance*)piece->model, &model);
+        Instance__GetModelRef((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, vel, spin, self->pieceLifeTime,
                                            0, self->piecesApplyLighting, 2.0f);
         vel = target - piece->offset;
@@ -842,7 +842,7 @@ void CExploder__ScatterFeathers(CExploder* self, int count)
         floater = CreateActor("River Floater", model, "", "", pos, -1, yaw);                                             \
         if (!floater) return;                                                                                            \
         CRiverFloater__SetLifeTime((CRiverFloater*)floater, self->riverFloaterLifespan);                                                                \
-        CRiverFloater__SetRiverId((CRiverFloater*)floater, self->riverFloatersCollide);                                                                        \
+        CRiverFloater__SetCollides((CRiverFloater*)floater, self->riverFloatersCollide);                                                                        \
     }
 
 // Spawns the floater that riverFloaters[slot] asks for. The six models of a river have the numbers from `first` on.
@@ -907,12 +907,12 @@ void CExploder__SpawnFloatersRR3(CExploder* self)
 void CExploder__RemoveBroken(CExploder* self, float delay)
 {
     if (self->actorType == ACTOR_CIRCUITGUNK || HasType(self, ACTOR_CIRCUITFUSEGUNK) || self->actorType == ACTOR_CAGE) {
-        self->Actor_v11(1);
+        self->Hide(1);
         CProtagonist__DisableCollision(self);
     } else if (self->respawn || gWorld->setup->level == LEVEL_D_PULT) {
-        self->Actor_v11(1);
+        self->Hide(1);
         CProtagonist__DisableCollision(self);
-        Render__FadeShadow(gShadows, (GroundShadow*)self->shadow, 0.0f, 0.01f);
+        GroundShadowMgr__FadeShadow(gShadows, (GroundShadow*)self->shadow, 0.0f, 0.01f);
         self->respawnPending = 0;
         self->respawnLeft = self->respawnTime;
     } else {
@@ -939,7 +939,7 @@ void CExploder__UpdateRespawn(CExploder* self)
         self->respawnPending = 0;
         self->intact = 1;
         self->breakPending = 0;
-        self->Actor_v11(0);
+        self->Hide(0);
         CProtagonist__EnableCollision(self);
         CSimple__UpdateCollisionMask(self);
         Vec3f scale;
@@ -947,7 +947,7 @@ void CExploder__UpdateRespawn(CExploder* self)
         CSimple__SetScale(self, &scale);
         scale.Set(1.0f, 1.0f, 1.0f);
         CSimple__ScaleToTarget(self, &scale, 1.5f, 0.0f, 0);
-        Render__FadeShadow(gShadows, (GroundShadow*)self->shadow, 1.0f, 2.5f);
+        GroundShadowMgr__FadeShadow(gShadows, (GroundShadow*)self->shadow, 1.0f, 2.5f);
         SpawnEffect(self->respawnPartfx, &self->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         PlaySoundAt(self->respawnSoundName, &self->CActor::pos, 0, 0);
     }
@@ -958,7 +958,7 @@ void CExploder__SetMovesInWorld(CExploder* self)
 {
     self->pushHint = 0;
     self->category |= kLayer01000000;
-    SetCollisionLayers(self, kLayer10000000);
+    SetCollisionLayers(self, kLayerActors);
     CFloater__SetStationary(self, 0);
 }
 
@@ -979,10 +979,10 @@ extern "C" const char* CExploder__GetTypeName(CExploder* self) { return "Explode
 
 extern "C" int CExploder__GetOwnSaveSize(CExploder* self) { return 16; }
 
-int CExploder::Actor_v22() { return CExploder__GetOwnSaveSize(this) + CMover::Actor_v22(); }
+int CExploder::GetSaveSize() { return CExploder__GetOwnSaveSize(this) + CMover::GetSaveSize(); }
 
-int CExploder::Actor_v23(void* record, int save)
+int CExploder::SaveRestore(void* record, int save)
 {
-    CMover::Actor_v23((char*)record + CExploder__GetOwnSaveSize(this), save);
-    return CExploder::Actor_v22();
+    CMover::SaveRestore((char*)record + CExploder__GetOwnSaveSize(this), save);
+    return CExploder::GetSaveSize();
 }

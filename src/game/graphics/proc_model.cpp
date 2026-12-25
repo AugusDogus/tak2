@@ -40,7 +40,7 @@ static inline void AddRun(Array<U16>& all, ProcStrip& run, const U16* from, unsi
 static inline void DropDisplayList(ProcGeometry* g)
 {
     if (g->displayList) {
-        lbl_8040586C->Free(g->displayList);
+        gFrameMemory->Free(g->displayList);
         g->displayList = 0;
     }
 }

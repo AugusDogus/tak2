@@ -22,8 +22,8 @@ enum VoiceOverLineType {
 struct VoiceOverLineName { char text[kLineNameSize]; };
 
 extern "C" {
-extern S32 lbl_80405F88;            // state of the random numbers
-extern const S32 lbl_80390DF0[];    // kStepCount primes from 101 to 199
+extern S32 gRandomSeed;            // state of the random numbers
+extern const S32 kVoiceOverSteps[];    // kStepCount primes from 101 to 199
 }
 
 static inline void AddLine(VoiceOverEntry* group, char* line) { group->lines.Add(line); }
@@ -200,7 +200,7 @@ extern "C" const char* VoiceOverDB__NextLine(VoiceOverDB* db, const char* name)
             int line;
             switch (group->mode) {
             case kVoiceOverRandom:
-                line = Rand__RangeInt(&lbl_80405F88, 0, count - 1);
+                line = Rand__RangeInt(&gRandomSeed, 0, count - 1);
                 break;
             case kVoiceOverRandomIteration:
                 group->current = (group->current + group->step) % count;
@@ -238,13 +238,13 @@ extern "C" void VoiceOverEntry__StartRound(VoiceOverEntry* group, int randomStar
 {
     int count = group->lines.count;
     if (randomStart) {
-        int line = Rand__RangeInt(&lbl_80405F88, 0, count - 1);
+        int line = Rand__RangeInt(&gRandomSeed, 0, count - 1);
         group->current = line;
         group->start = line;
     } else {
         group->start = group->current;
     }
-    group->step = lbl_80390DF0[Rand__RangeInt(&lbl_80405F88, 0, kStepCount - 1)] % count;
+    group->step = kVoiceOverSteps[Rand__RangeInt(&gRandomSeed, 0, kStepCount - 1)] % count;
 }
 
 // Entry of the constructor table.

@@ -42,14 +42,14 @@ void MemoryCardMenu::PickNewGame() {
     StartNewGame(gWorld);
 }
 
-void MemoryCardMenu::MemoryCardMenu_v140() {}
+void MemoryCardMenu::DescribeGame() {}
 
 void MemoryCardMenu::MemoryCardMenu_v141() {}
 
 // Starts a task that runs the action, or the first action of the screen if it is null.
 void MemoryCardMenu::StartAction(Action a) {
     StopTask();
-    if (!a) action = &MemoryCardMenu::MemoryCardMenu_v142;
+    if (!a) action = &MemoryCardMenu::CheckCard;
     else action = a;
     task = Task_Start(MemoryCardMenu__RunTask, MemoryCardMenu__OnTaskExit, 0, 0, 0x10000, 0x10000, 3);
 }
@@ -127,11 +127,11 @@ void MemoryCardMenu::Update() {
         }
     }
     cardStatus = status;
-    if (oldGame != games.games.GetSelectedId()) MemoryCardMenu_v140();
+    if (oldGame != games.games.GetSelectedId()) DescribeGame();
     if (MenuInput__SelectPressed(0)) list->OnSelect();
 }
 
-void MemoryCardMenu::MemoryCardMenu_v142() {}
+void MemoryCardMenu::CheckCard() {}
 
 void MemoryCardMenu::FormatCard() {
     gEngine->resetBlocked = 1;
@@ -152,16 +152,16 @@ void MemoryCardMenu::FormatCard() {
         StartFirstAction();
     } else {
         gGame->saveGame->slot = 0;
-        StartAction(&MemoryCardMenu::MemoryCardMenu_v147);
+        StartAction(&MemoryCardMenu::WriteGame);
     }
-    if (!cardFormatted) lbl_80404E94 = 1;
+    if (!cardFormatted) gCardJustFormatted = 1;
 }
 
-void MemoryCardMenu::MemoryCardMenu_v147() {}
+void MemoryCardMenu::WriteGame() {}
 
-void MemoryCardMenu::MemoryCardMenu_v148() {}
+void MemoryCardMenu::LoadGame() {}
 
-void MemoryCardMenu::MemoryCardMenu_v144() {}
+void MemoryCardMenu::UsePickedGame() {}
 
 // Deletes the selected game: marks its slot as empty and writes the file again. The message stays for 2.75 s.
 void MemoryCardMenu::DeleteGame() {
@@ -183,12 +183,12 @@ void MemoryCardMenu::DeleteGame() {
     }
     gEngine->resetBlocked = 0;
     if (error) {
-        MemoryCardMenu_v112(error);
+        OnCardError(error);
         return;
     }
     statusPanel.Transition(0.2f, 0);
     games.games.RemoveItem(kNewGame);
-    MemoryCardMenu_v118();
+    RefreshDescription();
     games.Open(0.75f, 0);
 }
 
@@ -221,7 +221,7 @@ void MemoryCardMenu::DeleteGameFile() {
     gEngine->resetBlocked = 0;
     statusPanel.Transition(0.2f, 0);
     accessPanel.Transition(0.2f, 0);
-    if (error) MemoryCardMenu_v112(error);
+    if (error) OnCardError(error);
     else StartFirstAction();
 }
 
@@ -234,29 +234,29 @@ extern "C" void MemoryCardMenu__OnResult(int result, void* arg) {
     case kStartWithoutSave:
         gWorld->hud->CloseMessage();
         gGame->setup.unk_24 = 2;
-        CWorld__LeaveLevel_800680E4(gWorld, -1, 0);
+        CWorld__ChangeLevel(gWorld, -1, 0);
         break;
     case kStartCardFull:
-        lbl_80404E84 = 1;
+        gContinuedWithFullCard = 1;
         gWorld->hud->CloseMessage();
         gGame->setup.unk_24 = 2;
-        CWorld__LeaveLevel_800680E4(gWorld, -1, 0);
+        CWorld__ChangeLevel(gWorld, -1, 0);
         break;
     case kConfirmOverwrite: menu->ConfirmOverwrite(); break;
     case kRefuseOverwrite: menu->RefuseOverwrite(); break;
     case kConfirmNewSave: menu->ConfirmNewSave(); break;
-    case kBackToPauseMenu: menu->MemoryCardMenu_v136(); break;
-    case kBackToPauseMenu2: menu->MemoryCardMenu_v137(); break;
-    case kAskDeleteFile: menu->MemoryCardMenu_v130(); break;
+    case kBackToPauseMenu: menu->BackToPauseMenu(); break;
+    case kBackToPauseMenu2: menu->BackToPauseMenu2(); break;
+    case kAskDeleteFile: menu->OnDeleteFile(); break;
     case kConfirmDelete: menu->ConfirmDelete(); break;
     case kRefuseDelete: menu->RefuseDelete(); break;
     case kCancelMenuId:
         if (menu->confirmList.IsOpen()) menu->confirmList.Transition(0.0f, 0);
         menu->Leave();
         break;
-    case kContinueWithoutSave: menu->MemoryCardMenu_v124(); break;
+    case kContinueWithoutSave: menu->ContinueWithoutSave(); break;
     case kRetry: menu->Retry(); break;
-    case kAskFormat: menu->MemoryCardMenu_v126(); break;
+    case kAskFormat: menu->OnFormat(); break;
     case kConfirmFormat: menu->ConfirmFormat(); break;
     case kRefuseFormat: menu->RefuseFormat(); break;
     case kManageCard: menu->HardReset(); break;
@@ -281,9 +281,9 @@ extern "C" void MemoryCardMenu__OnResult(int result, void* arg) {
 
 // The task of StartAction: runs the action of the screen that owns it.
 extern "C" void MemoryCardMenu__RunTask() {
-    for (MemoryCardMenu* menu = lbl_80404E9C; menu; menu = menu->nextMenu) {
-        if (menu->task == lbl_80405F20) {
-            if (!menu->action) menu->action = &MemoryCardMenu::MemoryCardMenu_v142;
+    for (MemoryCardMenu* menu = gMemoryCardMenus; menu; menu = menu->nextMenu) {
+        if (menu->task == gCurrentTask) {
+            if (!menu->action) menu->action = &MemoryCardMenu::CheckCard;
             (menu->*menu->action)();
         }
     }
@@ -292,6 +292,6 @@ extern "C" void MemoryCardMenu__RunTask() {
 
 // Called when a task ends: its screen forgets it.
 extern "C" void MemoryCardMenu__OnTaskExit(Task* task) {
-    for (MemoryCardMenu* menu = lbl_80404E9C; menu; menu = menu->nextMenu)
+    for (MemoryCardMenu* menu = gMemoryCardMenus; menu; menu = menu->nextMenu)
         if (menu->task == task) menu->task = 0;
 }

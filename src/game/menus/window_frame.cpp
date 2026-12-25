@@ -39,7 +39,7 @@ void WindowFrame::SetTitle(float x, float y, const char* text)
     titlePivot.y = y;
 }
 
-void WindowFrame::WindowFrame_v104() {}
+void WindowFrame::ShowTitleBar() {}
 void WindowFrame::HideTitleBar() { titleBar.HideSelf(); }
 
 // Textures, sizes and layers of all parts, then the size of the window: one tile per edge. The image of the window is the

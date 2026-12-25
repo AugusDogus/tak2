@@ -163,7 +163,7 @@ struct LevelRequest {
     S32 level;                    // 0x04, LevelId, -1 for none
     S32 previous;                 // 0x08
     S32 next;                     // 0x0C
-    S32 menuItems[3];             // 0x10
+    S32 soundTests[3];             // 0x10
     S32 dinkyLevel;               // 0x1C, LevelId, the level of the entries for the Dinky Games
     S16 characters[2];            // 0x20
     S32 unk_24;
@@ -224,7 +224,7 @@ enum CutsceneFlag {
     CUTSCENE_LOADING = 0x400,
     CUTSCENE_RUNNING = 0x800,
     CUTSCENE_REPLACED_OTHER = 0x1000,
-    CUTSCENE_LIKE_LEVEL_LOAD = 0x2000,    // reads the script with the settings of CWorld__Load (fn_802752B8, lbl_80405684)
+    CUTSCENE_LIKE_LEVEL_LOAD = 0x2000,    // reads the script with the settings of CWorld__Load (fn_802752B8, gLevelLoading)
     CUTSCENE_START_SOUND = 0x4000,
     CUTSCENE_WAITS_FOR_SOUND = 0x8000,
     CUTSCENE_STARTED = 0x10000,
@@ -340,10 +340,10 @@ OFFSET_CHECK(DinkyTemple, numWins, 0x8C);
 
 extern "C" {
 extern LevelInfo gLevels[];               // 73 rows, indexed by LevelId
-extern LevelRequest lbl_803C64B4;
-extern S32 gRequestedLevel[];             // lbl_803C64B4.level
-extern S32 lbl_80404F00;                  // the loading screen is on
-extern ts_Actor lbl_803C5544;             // the Tak of the loading screen
+extern LevelRequest gLevelRequest;
+extern S32 gRequestedLevel[];             // gLevelRequest.level
+extern S32 gLoadingScreenOn;                  // the loading screen is on
+extern ts_Actor gLoadingTak;             // the Tak of the loading screen
 }
 
 #endif

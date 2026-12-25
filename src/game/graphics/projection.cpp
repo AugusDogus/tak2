@@ -3,14 +3,14 @@
 #include "game/gfx.h"
 #include "math/geom.h"
 
-// Allocated once at the start of the game with 0x24 bytes (lbl_804060D8) and never used.
+// Allocated once at the start of the game with 0x24 bytes (gUnusedRecord) and never used.
 struct UnusedRecord {
     S32 unk_00, unk_04;
 };
 
 extern "C" {
 // Constructor.
-UnusedRecord* fn_802F55C8(UnusedRecord* self)
+UnusedRecord* UnusedRecord__ctor(UnusedRecord* self)
 {
     self->unk_00 = 0;
     self->unk_04 = 0;
@@ -21,11 +21,11 @@ UnusedRecord* fn_802F55C8(UnusedRecord* self)
 int Projection__Set(float fov, float aspect, float nearZ, float farZ)
 {
     float range = farZ - nearZ;
-    lbl_80406408 = nearZ;
-    lbl_8040640C = farZ;
-    lbl_80406410 = 1.0f / range;
-    lbl_80406404 = aspect;
-    Mtx44__SetPerspective(&lbl_803E744C, fov, aspect, nearZ, farZ);
+    gProjectionNear = nearZ;
+    gProjectionFar = farZ;
+    gProjectionInvRange = 1.0f / range;
+    gProjectionAspect = aspect;
+    Mtx44__SetPerspective(&gProjection, fov, aspect, nearZ, farZ);
     return 1;
 }
 

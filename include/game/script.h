@@ -259,10 +259,10 @@ SIZE_CHECK(IdGenerator, 0x10);
 extern "C" {
 extern ts_NativeTable gNativeTable;
 extern IdGenerator gScriptSystem;
-extern ts_OpcodeFn lbl_803A9094[140];     // opcode handlers
-extern ts_MemoryStats lbl_803A92C4;
-extern F32 lbl_803D5C18[200];             // copy of the variables while they are written to save data
-extern GFN(int, lbl_80405840, (CActor*)); // true for an actor that must not be saved by reference
+extern ts_OpcodeFn kOpcodeHandlers[140];     // opcode handlers
+extern ts_MemoryStats gScriptMemory;
+extern F32 gSavedVariables[200];             // copy of the variables while they are written to save data
+extern GFN(int, gSaveExclusionTest, (CActor*)); // true for an actor that must not be saved by reference
 }
 
 #endif

@@ -14,8 +14,8 @@ static inline int HasPath(const PathFollower& follower) { int r = 0; if (followe
 static inline void SetPathSpeed(CEnemy* enemy, float speed)
 {
     enemy->CFloater::moveSpeed = speed;
-    enemy->PathFollower_v16(speed);
-    enemy->PathFollower_v15(speed);
+    enemy->SetSpeed(speed);
+    enemy->SetTargetSpeed(speed);
 }
 
 static inline void SetAlertDist(CEnemy* enemy, float dist) { enemy->alertDist = dist; enemy->alertDistSq = dist * dist; }
@@ -67,7 +67,7 @@ void CEnemy__UpdateState(CEnemy* self)
         CEnemy__UpdateHurt(self);
         break;
     case ENEMY_STATE_DEAD:
-        CEnemy__DyingState(self);
+        CEnemy__StateDead(self);
         break;
     case ENEMY_STATE_RESPAWN:
         CEnemy__StateRespawn(self);
@@ -117,7 +117,7 @@ void CEnemy__UpdateState(CEnemy* self)
         CEnemy__StateFalling(self);
         break;
     case ENEMY_STATE_CATAPULT_DRIVER:
-        CEnemy__StateInvulnerable(self);
+        CEnemy__StateCatapultDriver(self);
         break;
     case ENEMY_STATE_CARRIED_OFF:
         self->stateLocked = 1;
@@ -192,7 +192,7 @@ void CEnemy__FollowPathHappy(CEnemy* self)
         break;
     case kPhaseRun: {
         self->envActiveLocked = 0;
-        self->Actor_v11(0);
+        self->Hide(0);
         PathFollower& follower = *self;
         SetPathSpeed(self, 3.0f);
         self->followingPath = HasPath(follower);
@@ -333,7 +333,7 @@ void CEnemy__StateStart(CEnemy* self)
             return;
         }
         case ENEMY_WARRIOR:
-            if (gWorld->setup->level == LEVEL_ARENA) self->pushHint = lbl_80407070;
+            if (gWorld->setup->level == LEVEL_ARENA) self->pushHint = kHintJuggernaut;
             CProtagonist__CreateVolumes(self, 9);
             CProtagonist__AddBoneVolumeByName(self, "thighright");
             CProtagonist__AddBoneVolumeByName(self, "thighleft");
@@ -353,14 +353,14 @@ void CEnemy__StateStart(CEnemy* self)
                 Vec3f scale(0.25f, 0.25f, 0.25f);
                 CProtagonist__ScaleBoneVolume(self, "club3", &scale);
             }
-            self->Protagonist_v37(1);
+            self->SetUseVolumes(1);
             CSimple__AddShadow(self, 1.5f, 1.5f);
             SetAlertDist(self, 15.0f);
             SetAttackRange(self, 7.0f);
             if (self->spawned != 0) {
                 Path* path = FindPath(GetPathManager(), "GM_WarriorSpawnPath", PathManager::kAllGroups);
                 if (path != 0) {
-                    self->PathFollower_v11(path);
+                    self->SetPath(path);
                     CEnemy__SetState(self, ENEMY_STATE_FOLLOW_PATH);
                     return;
                 }
@@ -375,10 +375,10 @@ void CEnemy__StateStart(CEnemy* self)
             Vec3f v;
             Vec3f unused;
             IgnoreActor(self, (CSimple*)(CActor*)self->target);
-            self->includeMask = kLayer00000800.Plus(kLayer10000000);
+            self->includeMask = kLayer00000800.Plus(kLayerActors);
             int zero = 0;
             // Swims off to a point 4 units away.
-            float angle = RANDOM(0.0f, lbl_80406F6C);
+            float angle = RANDOM(0.0f, kTwoPI);
             self->aimYaw = angle;
             float s = sinf(angle);
             float c = cosf(angle);

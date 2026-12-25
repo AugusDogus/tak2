@@ -6,4 +6,4 @@ CTippyDisc::CTippyDisc() {}
 
 CTippyDisc::~CTippyDisc() {}
 
-int CTippyDisc::ActorInterface_v11(const Vec3f&, const Vec3f&, int) { return surfaceType; }
+int CTippyDisc::GetSurfaceType(const Vec3f&, const Vec3f&, int) { return surfaceType; }

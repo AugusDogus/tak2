@@ -1,4 +1,4 @@
-// A copy of the state AvatarUpdraftFan_36C490 in which the stick sets a velocity. It keeps the avatar at one height over a small
+// A copy of the state AvatarUpdraftFan in which the stick sets a velocity. It keeps the avatar at one height over a small
 // rectangle; in the Wanderlands there are no limits, the avatar sinks and the flexible camera is used.
 #include "game/functions.h"
 #include "game/avatar.h"
@@ -9,24 +9,24 @@
 #include "game/world.h"
 #include "math/geom.h"
 
-extern template struct FunctorA<AvatarUpdraftFan_36C370>;
-extern template struct FunctorB<AvatarUpdraftFan_36C370>;
+extern template struct FunctorA<AvatarArenaUpdraft>;
+extern template struct FunctorB<AvatarArenaUpdraft>;
 
-AvatarUpdraftFan_36C370::AvatarUpdraftFan_36C370(CAvatar* avatar, AvatarModeUpdraft* mode)
+AvatarArenaUpdraft::AvatarArenaUpdraft(CAvatar* avatar, AvatarModeUpdraft* mode)
     : AvatarUpdraftState(avatar, mode),
-      on_F4(this, &AvatarUpdraftFan_36C370::On_8017BCDC),
-      on_104(this, &AvatarUpdraftFan_36C370::On_8017B55C),
-      on_114(this, &AvatarUpdraftFan_36C370::On_8017B568),
-      on_124(this, &AvatarUpdraftFan_36C370::On_8017B558)
+      on_F4(this, &AvatarArenaUpdraft::On_8017BCDC),
+      on_104(this, &AvatarArenaUpdraft::On_8017B55C),
+      on_114(this, &AvatarArenaUpdraft::On_8017B568),
+      on_124(this, &AvatarArenaUpdraft::On_8017B558)
 {
     accepted[0] = 5.0f;
     accepted[1] = -6.0f;
-    accepted[2] = lbl_80406F74;
-    accepted[3] = lbl_80406F74 * 0.5f;
+    accepted[2] = kQuarterPI;
+    accepted[3] = kQuarterPI * 0.5f;
     accepted[4] = 0.25f;
-    accepted[5] = lbl_80406F74;
+    accepted[5] = kQuarterPI;
     accepted[6] = 5.0f;
-    unk_1B4 = lbl_80406F74;
+    unk_1B4 = kQuarterPI;
     thrust = 0.0f;
     inWanderlands = gWorld->setup->level == LEVEL_ANMLPZZL;
 }
@@ -36,10 +36,10 @@ extern "C" {
 void AvatarArenaUpdraft__IgnoreInput() {}
 
 // Input 4 pressed: forward thrust.
-void AvatarArenaUpdraft__ThrustOn(AvatarUpdraftFan_36C370* self) { self->thrust = self->FanUpdraftForwardThrust; }
+void AvatarArenaUpdraft__ThrustOn(AvatarArenaUpdraft* self) { self->thrust = self->FanUpdraftForwardThrust; }
 
 // Input 4 released.
-void AvatarArenaUpdraft__ThrustOff(AvatarUpdraftFan_36C370* self) { self->thrust = 0.0f; }
+void AvatarArenaUpdraft__ThrustOff(AvatarArenaUpdraft* self) { self->thrust = 0.0f; }
 }
 
 static inline void Bind(AvatarInputMap& map, int input, int event, Functor* handler) { map.handlers[input][event] = handler; }
@@ -48,8 +48,8 @@ static inline void Bind(AvatarInputMap& map, int input, int event, Functor* hand
 #define SETTING(name, value, lo, hi, flag) \
     AvatarConfig__RegisterFloatSetting(&avatar->tuning, &name, #name, value, lo, hi, flag)
 
-// The settings have the names of those of AvatarUpdraftFan_36C490.
-void AvatarUpdraftFan_36C370::Init()
+// The settings have the names of those of AvatarUpdraftFan.
+void AvatarArenaUpdraft::Init()
 {
     AvatarInputMap& map = inputs;
     Bind(map, 0, 0, &on_124);
@@ -83,15 +83,15 @@ void AvatarUpdraftFan_36C370::Init()
 // Climb over the pitch p: ascentCurve, (c0 * p + c1) * p * p + c2, is MaxAscent at pitch 0, 0 at NeutralPitch and MaxDescent at
 // a quarter turn. Horizontal speed: ascentSlope * p * p up to the breakpoint, then the cubic speedCurve through the breakpoint
 // and the peak (where it is level) down to 0 at a quarter turn.
-void AvatarUpdraftFan_36C370::TuningChanged()
+void AvatarArenaUpdraft::TuningChanged()
 {
     FanUpdraftMaxTurnRate = 6.0f;
     if (FanUpdraftMaxAscent < 0.0f) FanUpdraftMaxAscent = 0.0f;
     if (FanUpdraftMaxDescent > 0.0f) FanUpdraftMaxDescent = 0.0f;
     if (FanUpdraftNeutralPitch < 0.0f) FanUpdraftNeutralPitch = 0.0f;
-    if (FanUpdraftNeutralPitch > lbl_80406F70) FanUpdraftNeutralPitch = lbl_80406F70;
+    if (FanUpdraftNeutralPitch > kHalfPI) FanUpdraftNeutralPitch = kHalfPI;
     {
-        float neutral = FanUpdraftNeutralPitch, end = lbl_80406F70, end2 = end * end, end3 = end2 * end;
+        float neutral = FanUpdraftNeutralPitch, end = kHalfPI, end2 = end * end, end3 = end2 * end;
         float den = end2 * neutral * neutral * (neutral - end);
         float m = (FanUpdraftMaxAscent - FanUpdraftMaxDescent) * neutral * neutral;
         float c0 = m - end2 * FanUpdraftMaxAscent;
@@ -100,7 +100,7 @@ void AvatarUpdraftFan_36C370::TuningChanged()
             c0 /= den;
             c1 /= den;
             // It has to fall all the way.
-            if (c1 <= 0.0f && c1 <= -3.0f * lbl_80406F74 * c0) {
+            if (c1 <= 0.0f && c1 <= -3.0f * kQuarterPI * c0) {
                 ascentCurve[0] = c0;
                 ascentCurve[1] = c1;
                 ascentCurve[2] = FanUpdraftMaxAscent;
@@ -115,16 +115,16 @@ void AvatarUpdraftFan_36C370::TuningChanged()
     FanUpdraftNeutralPitch = accepted[2];
 
     if (FanUpdraftBreakpointHorizPitch < 0.0f) FanUpdraftBreakpointHorizPitch = 0.0f;
-    if (FanUpdraftBreakpointHorizPitch > lbl_80406F70) FanUpdraftBreakpointHorizPitch = lbl_80406F70;
+    if (FanUpdraftBreakpointHorizPitch > kHalfPI) FanUpdraftBreakpointHorizPitch = kHalfPI;
     if (FanUpdraftBreakpointHorizSpeed < 0.0f) FanUpdraftBreakpointHorizSpeed = 0.0f;
     if (FanUpdraftPeakHorizPitch < 0.0f) FanUpdraftPeakHorizPitch = 0.0f;
-    if (FanUpdraftPeakHorizPitch > lbl_80406F70) FanUpdraftPeakHorizPitch = lbl_80406F70;
+    if (FanUpdraftPeakHorizPitch > kHalfPI) FanUpdraftPeakHorizPitch = kHalfPI;
     if (FanUpdraftPeakHorizSpeed < 0.0f) FanUpdraftPeakHorizSpeed = 0.0f;
     float slope = FanUpdraftBreakpointHorizPitch * FanUpdraftBreakpointHorizPitch;
     if (!IsZero(slope, FanUpdraftBreakpointHorizSpeed)) {
         F32 a[4][4], c[4], scale[4];
         S32 perm[4];
-        float start = FanUpdraftBreakpointHorizPitch, peak = FanUpdraftPeakHorizPitch, end = lbl_80406F70;
+        float start = FanUpdraftBreakpointHorizPitch, peak = FanUpdraftPeakHorizPitch, end = kHalfPI;
         slope = FanUpdraftBreakpointHorizSpeed / slope;
         a[0][3] = 1.0f; a[0][2] = start; a[0][1] = start * start; a[0][0] = start * start * start;
         a[1][3] = 1.0f; a[1][2] = peak; a[1][1] = peak * peak; a[1][0] = peak * peak * peak;
@@ -158,8 +158,8 @@ void AvatarUpdraftFan_36C370::TuningChanged()
 static inline void SetPitch(AvatarModeUpdraft* mode, float pitch, float timeConstant)
 {
     mode->pitchTo.byAngle = 1;
-    if (pitch < -lbl_80406F70) mode->pitchTo.want = -lbl_80406F70;
-    else if (pitch > lbl_80406F70) mode->pitchTo.want = lbl_80406F70;
+    if (pitch < -kHalfPI) mode->pitchTo.want = -kHalfPI;
+    else if (pitch > kHalfPI) mode->pitchTo.want = kHalfPI;
     else mode->pitchTo.want = pitch;
     mode->pitchTo.timeConstant = timeConstant;
 }
@@ -201,7 +201,7 @@ static inline int CanPay(AvatarInventory* inventory, float cost) { return Avatar
 
 // The stick: the avatar flies forward and to the side with 2 units per second, 4 while it pays with juju, and leans that way.
 // Outside the Wanderlands it stays at a height of 60 over a rectangle of 7.5 by 5.5 units.
-extern "C" void AvatarArenaUpdraft__OnStick(AvatarUpdraftFan_36C370* self, float x, float y)
+extern "C" void AvatarArenaUpdraft__OnStick(AvatarArenaUpdraft* self, float x, float y)
 {
     float speed = 2.0f;
     if (AvatarInventory__WantsPower(self->avatar->inventory)) {
@@ -210,7 +210,7 @@ extern "C" void AvatarArenaUpdraft__OnStick(AvatarUpdraftFan_36C370* self, float
             AvatarInventory__PayJuju(self->avatar->inventory, 0, self->avatar->tuning.jujuMoveCostPerSecond * gTime.dt);
         }
     }
-    SetPitch(self->mode, y * lbl_80406F70 * 0.25f, self->FanUpdraftPitchTimeConstant);
+    SetPitch(self->mode, y * kHalfPI * 0.25f, self->FanUpdraftPitchTimeConstant);
     Vec3f v = self->avatar->rot.Fwd() * y;
     v += -self->avatar->rot.Right() * x;
     v *= speed;
@@ -222,10 +222,10 @@ extern "C" void AvatarArenaUpdraft__OnStick(AvatarUpdraftFan_36C370* self, float
         self->avatar->pos.y = 60.0f;
     }
     SetVelocity(self->mode, v);
-    SetBank(self->mode, x * lbl_80406F70 * 0.25f, self->FanUpdraftPitchTimeConstant);
+    SetBank(self->mode, x * kHalfPI * 0.25f, self->FanUpdraftPitchTimeConstant);
 }
 
-void AvatarUpdraftFan_36C370::Begin()
+void AvatarArenaUpdraft::Begin()
 {
     CAvatar__SetInputMap(avatar, &inputs);
     CActor__SetAnimScriptVarInt(avatar, "underControl", 1, 0);
@@ -246,9 +246,9 @@ void AvatarUpdraftFan_36C370::Begin()
     }
 }
 
-// Wanted speeds. The climb from the curves is computed as in AvatarUpdraftFan_36C490 but not used: the avatar sinks with 18
+// Wanted speeds. The climb from the curves is computed as in AvatarUpdraftFan but not used: the avatar sinks with 18
 // units per second in the Wanderlands and keeps its height elsewhere.
-void AvatarUpdraftFan_36C370::BeginStep(F32 dt)
+void AvatarArenaUpdraft::BeginStep(F32 dt)
 {
     float pitch = mode->pitch;
     float p;
@@ -285,12 +285,12 @@ void AvatarUpdraftFan_36C370::BeginStep(F32 dt)
 }
 
 // Counts down the time for which the avatar is stunned. At the end it is visible again and the players get control back.
-void AvatarUpdraftFan_36C370::AvatarState_v04()
+void AvatarArenaUpdraft::UpdateAppear()
 {
     if (avatar->stunTime > 0.0f) {
         Approach(avatar->stunTime, 0.0f, gTime.dt);
         if (avatar->stunTime == 0.0f) {
-            avatar->Actor_v11(0);
+            avatar->Hide(0);
             CWorld__SetPlayerControl(gWorld, 1);
             CAvatar__StartAnimation(avatar, 0x6700, 1, 1, 0, 1);
         }

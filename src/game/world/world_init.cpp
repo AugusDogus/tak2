@@ -30,14 +30,14 @@ OFFSET_CHECK(LevelEmitter, effect, 0x24);
 enum { kChunkEmitters = 0x90, kChunk91 = 0x91 };
 
 extern "C" {
-extern AvatarInventory lbl_803C57EC[2]; // per player
+extern AvatarInventory gAvatarInventories[2]; // per player
 
 int CreateScene(CCameraMgr* camera, int type, int texture) asm("SceneMgr__CreateScene");
 void SetupBanjoCamera(TakBanjoCamera* camera, CActor* target, float height, float radius, float leadDistance) asm("TakBanjoCamera__SetTarget");
 TitleScreen* CurrentMenuPage() asm("MenuPage__GetFirst");
 int LoadLightGlowTextures(LightGlowSet* glows, const char* database) asm("LightGlowSet__LoadTextures");
 int LoadLensFlareTextures(LensFlare* flare, const char* database) asm("LensFlare__LoadTextures");
-S32 LoadProjectedTexture(void* shadows, LoadContext* context, const char* name) asm("Render__CreateObjectFromDbl");
+S32 LoadProjectedTexture(void* shadows, LoadContext* context, const char* name) asm("GroundShadowMgr__LoadModel");
 void SetParticleRayCast(int (*cast)(const Vec3f*, const Vec3f*, Vec3f*, Vec3f*, int*, int, int)) asm("ParticleMgr__SetCollideCallback");
 int CreateEmitter(const char* effect, Vec3f* pos, Vec3f* vel, int, int, int, int active, int group, int) asm("ParticleEmitter__Create");
 void SetupAvatarInput(AvatarInput* input, ControllerMap* map, int enabled, int owned) asm("AvatarInput__Init");
@@ -93,8 +93,8 @@ int CWorld__InitViews(CWorld* self) {
 // Gives every player his cameras and chooses the one the level starts with.
 int CWorld__InitCameras(CWorld* self) {
     char* section = "Display";
-    self->fieldOfView[0] = gScreenWidth.fov;
-    self->fieldOfView[1] = gScreenWidth.fov;
+    self->fieldOfView[0] = gDisplay.fov;
+    self->fieldOfView[1] = gDisplay.fov;
     CmdCon__RemoveContext(gConsole, section);
     CConsole__BindFloat(1.0f, gConsole, section, "FieldOfView", &self->fieldOfView[0], 0, 0, -1, 0);
     CConsole__ExecFile(gConsole, section);
@@ -166,22 +166,22 @@ int CWorld__InitCameras(CWorld* self) {
         case LEVEL_D_KUALIFIER:
         case LEVEL_D_KRASHKOURSE:
             self->cameraMode = kFlexibleCam;
-            FlexibleCamera__AddBehavior_80106BA0(&self->flexibleCameras[i], kFCBUp, new FCB_Behavior_36B148(self->players[i]), 1.0f, 0.0f);
-            FlexibleCamera__AddBehavior_80106BA0(&self->flexibleCameras[i], kFCBUpSmooth, new FCB_MassMovement(0.06f, 0.9f, 1.8f), 1.0f, 0.0f);
-            FlexibleCamera__AddBehavior_80106BA0(&self->flexibleCameras[i], kFCBEyeCollide, new FCB_CollisionSphere(0.5f), 1.0f, 0.0f);
-            FlexibleCamera__AddBehavior_80106BA0(&self->flexibleCameras[i], kFCBLookSmooth, new FCB_MassMovement(0.1f, 0.9f, 1.0f), 1.0f, 0.0f);
-            FlexibleCamera__AddBehavior_80106BA0(&self->flexibleCameras[i], kFCBEyeSmooth, new FCB_MassMovement(0.1f, 0.8f, 1.0f), 1.0f, 0.0f);
-            FlexibleCamera__AddBehavior_80106BA0(&self->flexibleCameras[i], kFCBEyeFinal10, new FCB_DoubleCollisionSphere(1.0f, 2.1f, 0.75f), 1.0f, 0.0f);
-            FlexibleCamera__AddBehavior_80106BA0(&self->flexibleCameras[i], kFCBEye, new FCB_LineOfSite(2.0f, 0.0f), 0.5f, 0.0f);
+            FlexibleCamera__AddWeightedBehavior(&self->flexibleCameras[i], kFCBUp, new FCB_GroundNormal(self->players[i]), 1.0f, 0.0f);
+            FlexibleCamera__AddWeightedBehavior(&self->flexibleCameras[i], kFCBUpSmooth, new FCB_MassMovement(0.06f, 0.9f, 1.8f), 1.0f, 0.0f);
+            FlexibleCamera__AddWeightedBehavior(&self->flexibleCameras[i], kFCBEyeCollide, new FCB_CollisionSphere(0.5f), 1.0f, 0.0f);
+            FlexibleCamera__AddWeightedBehavior(&self->flexibleCameras[i], kFCBLookSmooth, new FCB_MassMovement(0.1f, 0.9f, 1.0f), 1.0f, 0.0f);
+            FlexibleCamera__AddWeightedBehavior(&self->flexibleCameras[i], kFCBEyeSmooth, new FCB_MassMovement(0.1f, 0.8f, 1.0f), 1.0f, 0.0f);
+            FlexibleCamera__AddWeightedBehavior(&self->flexibleCameras[i], kFCBEyeFinal10, new FCB_DoubleCollisionSphere(1.0f, 2.1f, 0.75f), 1.0f, 0.0f);
+            FlexibleCamera__AddWeightedBehavior(&self->flexibleCameras[i], kFCBEye, new FCB_LineOfSite(2.0f, 0.0f), 0.5f, 0.0f);
             // fall through
         case LEVEL_ANMLPZZL:
-            FlexibleCamera__AddBehavior_80106BA0(&self->flexibleCameras[i], kFCBAnchor, new FCB_Behavior_36E7E8(self->players[i]), 1.0f, 0.0f);
-            FlexibleCamera__AddBehavior_80106BA0(&self->flexibleCameras[i], kFCBLook, new FCB_SplineBased("target", 12.0f), 1.0f, 0.0f);
+            FlexibleCamera__AddWeightedBehavior(&self->flexibleCameras[i], kFCBAnchor, new FCB_ActorPosition(self->players[i]), 1.0f, 0.0f);
+            FlexibleCamera__AddWeightedBehavior(&self->flexibleCameras[i], kFCBLook, new FCB_SplineBased("target", 12.0f), 1.0f, 0.0f);
             {
                 FCB_SplineBased* eye = new FCB_SplineBased;
                 eye->name = "camera";
                 eye->lead = -2.0f;
-                FlexibleCamera__AddBehavior_80106BA0(&self->flexibleCameras[i], kFCBEye, eye, 0.5f, 0.0f);
+                FlexibleCamera__AddWeightedBehavior(&self->flexibleCameras[i], kFCBEye, eye, 0.5f, 0.0f);
             }
             break;
         case LEVEL_D_SNOW:
@@ -196,7 +196,7 @@ int CWorld__InitCameras(CWorld* self) {
             switch (self->setup->state) {
             case SETUP_MAIN_MENU:
                 self->cameraMode = kFollowCam;
-                if (CurrentMenuPage()) CurrentMenuPage()->TitleScreen_v126();
+                if (CurrentMenuPage()) CurrentMenuPage()->OnStateChanged();
                 break;
             case SETUP_TITLE:
                 self->cameraMode = kFollowCam;
@@ -221,9 +221,9 @@ int CWorld__InitCameras(CWorld* self) {
     }
     CameraLOD__Initialize(&self->actorLod, gCameraMgr, "ActorLOD");
     if (self->setup->numViews == 2) CameraLOD__SetCamera(&self->actorLod, 1, &gCameraMgr[1]);
-    MeshLOD__Initialize(&lbl_803D61C4, self->setup->numViews, "MeshLOD");
-    MeshLOD__SetView(&lbl_803D61C4, 0, &gCameraMgr->view);
-    if (self->setup->numViews == 2) MeshLOD__SetView(&lbl_803D61C4, 1, &gCameraMgr[1].view);
+    MeshLOD__Initialize(&gMeshLod, self->setup->numViews, "MeshLOD");
+    MeshLOD__SetView(&gMeshLod, 0, &gCameraMgr->view);
+    if (self->setup->numViews == 2) MeshLOD__SetView(&gMeshLod, 1, &gCameraMgr[1].view);
     return 1;
 }
 
@@ -231,15 +231,15 @@ int CWorld__InitCameras(CWorld* self) {
 int CWorld__InitPhysics(CWorld*) {
     Vec3f gravity(0.0f, -9.81f, 0.0f);
     Physics__SetGravity(gravity);
-    TableSet__AddRecord(gSurfaceMaterials, &lbl_803D3C58);
-    TableSet__AddRecord(gSurfaceMaterials, &lbl_803E0300);
+    TableSet__AddRecord(gSurfaceMaterials, &gSurfSurfRecord);
+    TableSet__AddRecord(gSurfaceMaterials, &gCollPartRecord);
     return 1;
 }
 
 // Creates the tracks in snow, light glows, particles, lens flare, projected shadows, decals, leaves and water.
 int CWorld__LoadEffects(CWorld* self) {
     char path[0x100];
-    gTracks = 0;
+    gTireTracks = 0;
     int level = self->setup->level;
     int hasTracks = (gLevels[level].flags & LEVEL_TRACKS) != 0;
     switch (level) {
@@ -249,10 +249,10 @@ int CWorld__LoadEffects(CWorld* self) {
         hasTracks = 1;
     }
     if (hasTracks) {
-        gTracks = TireTrackMgr__Construct((TireTrackMgr*)::operator new(sizeof(TireTrackMgr)));
-        TireTrackMgr__SetSizes(gTracks, 0.025f, 0.07f, 8.0f, 2);
-        TireTrackMgr__SetMaxPieces(gTracks, 30);
-        TireTrackMgr* tracks = gTracks;
+        gTireTracks = TireTrackMgr__Construct((TireTrackMgr*)::operator new(sizeof(TireTrackMgr)));
+        TireTrackMgr__SetSizes(gTireTracks, 0.025f, 0.07f, 8.0f, 2);
+        TireTrackMgr__SetMaxPieces(gTireTracks, 30);
+        TireTrackMgr* tracks = gTireTracks;
         tracks->unk_24 = 40.0f;
         TireTrackMgr__AddSet(tracks, "miscobj\\snowtrak.dbl", 1.0f);
     }
@@ -308,24 +308,24 @@ int CWorld__LoadEffects(CWorld* self) {
         }
     }
     SetParticleRayCast(Collision__CastSegment);
-    Projection__Set(gScreenWidth.fov, 1.3333334f, gScreenWidth.nearZ, gScreenWidth.farZ);
+    Projection__Set(gDisplay.fov, 1.3333334f, gDisplay.nearZ, gDisplay.farZ);
     CWorld__GetLevelFilePath(self, path, "flare");
     strcat(path, ".var");
     if (File__Exists_801B8BE8(path)) LoadLensFlareTextures(&self->lensFlare, "miscobj\\flare.dbl");
     LensFlare__ExecuteScript(&self->lensFlare, CWorld__GetLevelFilePath(self, path, "flare"), 0, 0);
     LevelObjectList__Add(&self->levelObjects, &self->lensFlare);
     CWorld__CreateEmitters(self);
-    fn_8006A560(self);
+    CWorld__LookUpWindData(self);
     GroundShadowMgr* shadows = new GroundShadowMgr;
     gShadows = shadows;
-    fn_802E8038(shadows);
+    GroundShadowMgr__Init(shadows);
     self->squareShadowTexture = LoadProjectedTexture(gShadows, &gDataPath, "miscobj\\sqarshad");
     self->shadowTexture = LoadProjectedTexture(gShadows, &gDataPath, "miscobj\\shadow");
     GroundDecalMgr* decals = GroundDecalMgr__Construct((GroundDecalMgr*)::operator new(sizeof(GroundDecalMgr)));
-    gWorldFx40 = decals;
+    gGroundDecals = decals;
     GroundDecalMgr__Init(decals);
     LeafSystem* leaves = LeafSystem__Construct((LeafSystem*)::operator new(sizeof(LeafSystem)));
-    gWorldFx612 = leaves;
+    gLeafSystem = leaves;
     LeafSystem__Init(leaves);
     gWater = new CWaterMgr;
     gSplashes = Water__Construct((CSplashMgr*)::operator new(sizeof(CSplashMgr)));
@@ -355,7 +355,7 @@ void CWorld__CreateEmitters(CWorld*) {
 }
 
 // Looks up two things of the level database and does nothing with them.
-void fn_8006A560(CWorld*) {
+void CWorld__LookUpWindData(CWorld*) {
     Database__GetWindGroup(gDataPath.database);
     dblFindSection(kChunk91, "1000", gDataPath.database, 0);
 }
@@ -391,7 +391,7 @@ int CWorld__InitControllers(CWorld* self) {
 int CWorld__CreatePlayer(CWorld* self, int character, int isPlayer) {
     char directory[0x100];
     char model[0x80];
-    const char* name = lbl_8039A314[character];
+    const char* name = gPlayerModelNames[character];
     strcpy(directory, "players\\");
     strcat(directory, "dave");
     LoadContext__PushPath(&gDataPath, directory);
@@ -404,7 +404,7 @@ int CWorld__CreatePlayer(CWorld* self, int character, int isPlayer) {
     *self->playerModels[self->numPlayerModels] = ref;
     AvatarInput* input = AvatarInput__ctor(new AvatarInput);
     SetupAvatarInput(input, ControllerMap__Get(self->numPlayers), 1, 1);
-    self->players[self->numPlayers] = new CAvatar(&lbl_803C57EC[self->numPlayers]);
+    self->players[self->numPlayers] = new CAvatar(&gAvatarInventories[self->numPlayers]);
     SetupAvatar(self->players[self->numPlayers], model, directory, &ref, isPlayer, input, self->numPlayers, &self->weapons,
                 &gCameraMgr[self->numPlayers]);
     if (gWorld->GetLevel() == LEVEL_D_FROGGER) {

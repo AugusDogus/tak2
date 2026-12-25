@@ -21,12 +21,12 @@
 #include "math/quat.h"
 
 extern "C" {
-extern Vec3f lbl_803D613C;              // zero
-extern S32 lbl_803D6A94[];              // number of the frame that is drawn
-extern Mtx44 lbl_803BF0F8;              // result of CutsceneCommand__GetRotationMatrix
-extern S32 lbl_80405B68;                // set when it was used
-extern Vec3f lbl_803BF138;              // direction of a light that is not turned
-extern S32 lbl_80405B6C;                // set when it has its value
+extern Vec3f kZeroVector;              // zero
+extern S32 gDrawnFrame[];              // number of the frame that is drawn
+extern Mtx44 gCutsceneRotation;              // result of CutsceneCommand__GetRotationMatrix
+extern S32 gCutsceneRotationReady;                // set when it was used
+extern Vec3f gCutsceneLightAxis;              // direction of a light that is not turned
+extern S32 gCutsceneLightAxisReady;                // set when it has its value
 
 void SetCameraEye(GeneralCamera*, const Vec3f&) asm("GeneralCamera__SetEye");
 void SetCameraLook(GeneralCamera*, const Vec3f&) asm("GeneralCamera__SetLook");
@@ -205,7 +205,7 @@ int CutsceneCommand__UpdateActor(CutsceneCommand* self, float t)
         self->actor->ts->UpdateBounds();
     }
     self->actor->pos = self->world.Pos();
-    self->actor->Actor_v17();
+    self->actor->OnMoved();
     const Vec3f& scale = self->scale;
     if (scale.x == 0.0f || scale.y == 0.0f || scale.z == 0.0f) Instance__Hide_80275DE0(self->actor->ts);
     else if (self->flags & kCommandFlag_Shown) Instance__Show_80275DD0(self->actor->ts);
@@ -222,7 +222,7 @@ int CutsceneCommand__UpdateActor(CutsceneCommand* self, float t)
         Vec3f moved = self->actor->pos - oldPos;
         if (LenSq(moved) > 1.0f) BoneChainSet__ResetAll(self->actor->chains);
     }
-    self->actor->ts->info->drawnFrame = lbl_803D6A94[0] + 1;
+    self->actor->ts->info->drawnFrame = gDrawnFrame[0] + 1;
     return 1;
 }
 
@@ -348,7 +348,7 @@ int CutsceneCommand__UpdateCamera(CutsceneCommand* self, float t)
     // 13.8 is about half an inch in millimetres (12.7): the aperture seems to be in inches, the focal length in millimetres.
     float fov = atanf(self->verticalAperture * 13.8f / self->focalLength);
     fov = fov + fov;
-    ScreenScene()->view.SetFov(fov * lbl_80406F8C);
+    ScreenScene()->view.SetFov(fov * kRadToDeg);
     ScreenScene()->view.SetAspect(self->horizontalAperture / self->verticalAperture);
     if (self->flags & kCommandFlag_GeneralCamera) {
         SetCameraEye(self->generalCamera, self->world.Pos());
@@ -439,7 +439,7 @@ int CutsceneCommand__UpdateLight(CutsceneCommand* self, float t)
 {
     if (!(self->flags & kCommandFlag_Started)) {
         self->flags |= kCommandFlag_Started;
-        if (lbl_803D617C.IsActive()) lbl_803D617C.enabled = 0;
+        if (gLightMgr.IsActive()) gLightMgr.enabled = 0;
         if ((self->flags & kCommandFlag_AmbientLight) && !(self->player->flags & CUTSCENE_AMBIENT_CHANGED)) {
             SceneLights__SaveAmbientColor();
             self->player->flags |= CUTSCENE_AMBIENT_CHANGED;
@@ -725,7 +725,7 @@ int CutsceneCommand__UpdateActorLink(CutsceneCommand* self, float t)
                 return 0;
             }
             if (!ReadToken(self, kToken_Name)) return 0;
-            self->linkBone = CActor__GetBoneMatrixAlt(self->linkParent->actor, name);
+            self->linkBone = CActor__GetBoneIdByName(self->linkParent->actor, name);
             if (self->linkBone == 0xFF) {
                 self->linkChild = 0;
                 return 0;
@@ -855,7 +855,7 @@ int CutsceneCommand__ReadRotationType(CutsceneCommand* self)
 void CutsceneCommand__SetRotation(CutsceneCommand* self, const Vec3f* angles)
 {
     if (self->flags & kCommandFlag_RotateQuat) {
-        Quat__FromEulerDegrees(&self->rot, angles->x * lbl_80406F8C, angles->y * lbl_80406F8C, angles->z * lbl_80406F8C);
+        Quat__FromEulerDegrees(&self->rot, angles->x * kRadToDeg, angles->y * kRadToDeg, angles->z * kRadToDeg);
     } else {
         self->rot.SetCopy(angles->x, angles->y, angles->z, 1.0f);
     }
@@ -864,34 +864,34 @@ void CutsceneCommand__SetRotation(CutsceneCommand* self, const Vec3f* angles)
 // Matrix of the rotation. It is valid until the next call.
 Mtx44* CutsceneCommand__GetRotationMatrix(CutsceneCommand* self)
 {
-    if (!lbl_80405B68) lbl_80405B68 = 1;
+    if (!gCutsceneRotationReady) gCutsceneRotationReady = 1;
     switch (self->flags & kCommandFlag_RotateMask) {
     case 0: {
         Quat& angles = self->rot;
-        lbl_803BF0F8.SetRotX(angles.x);
-        lbl_803BF0F8.RotateY(angles.y);
-        lbl_803BF0F8.RotateZ(angles.z);
+        gCutsceneRotation.SetRotX(angles.x);
+        gCutsceneRotation.RotateY(angles.y);
+        gCutsceneRotation.RotateZ(angles.z);
         break;
     }
     case kCommandFlag_RotateXZY: {
         Quat& angles = self->rot;
-        lbl_803BF0F8.SetRotX(angles.x);
-        lbl_803BF0F8.RotateZ(angles.z);
-        lbl_803BF0F8.RotateY(angles.y);
+        gCutsceneRotation.SetRotX(angles.x);
+        gCutsceneRotation.RotateZ(angles.z);
+        gCutsceneRotation.RotateY(angles.y);
         break;
     }
     case kCommandFlag_RotateZXY: {
         Quat& angles = self->rot;
-        lbl_803BF0F8.SetRotZ(angles.z);
-        lbl_803BF0F8.RotateX(angles.x);
-        lbl_803BF0F8.RotateY(angles.y);
+        gCutsceneRotation.SetRotZ(angles.z);
+        gCutsceneRotation.RotateX(angles.x);
+        gCutsceneRotation.RotateY(angles.y);
         break;
     }
     case kCommandFlag_RotateQuat:
-        Quat__ToMatrix(&self->rot, &lbl_803BF0F8);
+        Quat__ToMatrix(&self->rot, &gCutsceneRotation);
         break;
     }
-    return &lbl_803BF0F8;
+    return &gCutsceneRotation;
 }
 
 static inline int Contains(ActorListNode* node, CActor* actor)
@@ -917,7 +917,7 @@ CActor* CutsceneCommand__AcquireActor(CutsceneCommand* self)
     name[31] = 0;
     if (!strcasecmp(name, "tak")) {
         CAvatar* tak = gWorld->GetPlayer(0);
-        ((AvatarMode_36B3A0*)tak->modes[AVATAR_MODE_1])->active = 1;
+        ((AvatarIdleMode*)tak->modes[AVATAR_MODE_1])->active = 1;
         actor = tak;
         if (READ_SWITCH(kToken_RestoreToStartPos)) self->flags |= kCommandFlag_RestoreStartPos;
         if (READ_SWITCH(kToken_ShowThwark)) self->flags |= kCommandFlag_ShowThwark;
@@ -932,10 +932,10 @@ CActor* CutsceneCommand__AcquireActor(CutsceneCommand* self)
             strcpy(model, self->stringValue);
             char path[100] = "";
             if (CutsceneCommand__ReadOptionalToken(self, kToken_AlternateLoadPath)) strcpy(path, self->stringValue);
-            actor = Simple__CreateFromType(type, model, path, "", lbl_803D613C, 0.0f, -1);
+            actor = Simple__CreateFromType(type, model, path, "", kZeroVector, 0.0f, -1);
             if (actor) {
                 strcpy(actor->ts->info->name, name);
-                actor->Actor_v11(1);
+                actor->Hide(1);
                 if (actor->ts->skeleton != 0 && strcasecmp(type, "simple")) {
                     char motion[200];
                     sprintf(motion, "Environ\\%s\\%s.mdb", type, type);
@@ -992,7 +992,7 @@ CActor* CutsceneCommand__AcquireActor(CutsceneCommand* self)
         simple->envActiveLocked = 1;
         CSimple__UpdateCollisionMask(simple);
         if (IsType(simple, kClass_Floater)) {
-            if (simple->Simple_v54()) self->flags |= kCommandFlag_WasStationary;
+            if (simple->IsStationary()) self->flags |= kCommandFlag_WasStationary;
             CFloater__SetStationary((CFloater*)simple, 1);
         }
     }
@@ -1035,7 +1035,7 @@ void CutsceneCommand__EvaluateTracks(CutsceneCommand* self, float t)
 {
     for (int i = 0; i < self->numTracks; i++) {
         CutsceneTrack* track = &self->tracks[i];
-        float v = KeyCurveReader__Evaluate(&track->reader, lbl_80390E60[track->channel], t);
+        float v = KeyCurveReader__Evaluate(&track->reader, kCutsceneChannelNames[track->channel], t);
         switch (self->tracks[i].channel) {
         case kChannel_TranslateX: self->pos.x = v; break;
         case kChannel_TranslateY: SetY(self->pos, v); break;
@@ -1086,11 +1086,11 @@ static inline Vec3f SetRotated(Vec3f& out, const Vec3f& v, const Mtx44& m)
 void CutsceneCommand__UpdateLightDirection(CutsceneCommand* self)
 {
     CutsceneCommand__UpdateMatrix(self);
-    if (!lbl_80405B6C) {
-        lbl_803BF138.Set(0.0f, 0.0f, -1.0f);
-        lbl_80405B6C = 1;
+    if (!gCutsceneLightAxisReady) {
+        gCutsceneLightAxis.Set(0.0f, 0.0f, -1.0f);
+        gCutsceneLightAxisReady = 1;
     }
-    SetRotated(self->pos, lbl_803BF138, self->world);
+    SetRotated(self->pos, gCutsceneLightAxis, self->world);
 }
 
 // Links an actor command to a bone of the actor of another command; parent 0 ends the link.

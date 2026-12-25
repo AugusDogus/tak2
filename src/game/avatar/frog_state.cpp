@@ -159,8 +159,8 @@ void AvatarRoamFrog::Begin()
     CAvatar* owner = avatar;
     footBones[1] = owner->rightFootBone;
     footBones[0] = owner->leftFootBone;
-    CActor__GetBoneMatrix(owner, "footLeft", &owner->leftFootBone);
-    CActor__GetBoneMatrix(avatar, "footRight", &avatar->rightFootBone);
+    CActor__FindBoneId(owner, "footLeft", &owner->leftFootBone);
+    CActor__FindBoneId(avatar, "footRight", &avatar->rightFootBone);
     AvatarModeRoam* roam = mode;
     CAvatar* feet = avatar;
     footBones[2] = roam->toesLeftBone;
@@ -178,10 +178,10 @@ void AvatarRoamFrog::Begin()
         S32 on = 1;
         control->Set(&on);
     }
-    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
+    HintTable__Show(&gGame->hints, 0, 0.0f, 0);
     tonguePhase = TONGUE_IDLE;
     tongue = 0;
-    jawBone = CActor__GetBoneMatrixAlt(avatar, "jaw");
+    jawBone = CActor__GetBoneIdByName(avatar, "jaw");
     unk_1FC = 0;
     canDoubleJump = 0;
 }

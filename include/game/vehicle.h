@@ -61,7 +61,7 @@ public:
     virtual int AddName(const char* name, int isRow);           // 0x800E9CEC
     virtual const char* GetTypeName();                          // 0x80184CB8
     virtual int GetVersion();                                   // 0x80184CC4
-    virtual void RecordTable_v12();                             // 0x800E9BC8
+    virtual void OnFirstChange();                             // 0x800E9BC8
 };
 SIZE_CHECK(WheelSurfaceRecord, 0x30);
 
@@ -87,7 +87,7 @@ public:
     virtual int AddName(const char* name, int isRow);           // 0x800EA2BC
     virtual const char* GetTypeName();                          // 0x80184CCC
     virtual int GetVersion();                                   // 0x80184CD8
-    virtual void RecordTable_v12();                             // 0x800EA220
+    virtual void OnFirstChange();                             // 0x800EA220
 };
 SIZE_CHECK(WheelParticleRecord, 0x30);
 
@@ -319,14 +319,14 @@ OFFSET_CHECK(CatapultTuning, axle, 0x8C);
 OFFSET_CHECK(CatapultTuning, driverSeat, 0x10C);
 
 extern "C" {
-extern S32 lbl_804050D8;                        // number of catapults that use the tyre tables
-extern GP(NameTable) lbl_80406430;              // the treads
-extern GP(WheelSurfaceTable) lbl_80406434;
-extern GP(WheelSurfaceRecord) lbl_80406438;
-extern GP(WheelParticleRecord) lbl_8040643C;
-extern GP(WheelSurfaceRecord) lbl_804050DC;     // the same records again
-extern GP(WheelParticleRecord) lbl_804050E0;
-extern const U8 lbl_80406467;                   // Wheel::state of a wheel in the air
+extern S32 gCatapultTuningCount;                        // number of catapults that use the tyre tables
+extern GP(NameTable) gWheelTreads;              // the treads
+extern GP(WheelSurfaceTable) gWheelSurfaceTable;
+extern GP(WheelSurfaceRecord) gWheelSurfaceRecord;
+extern GP(WheelParticleRecord) gWheelParticleRecord;
+extern GP(WheelSurfaceRecord) gWheelFriction;     // the same records again
+extern GP(WheelParticleRecord) gWheelSpray;
+extern const U8 kWheelInAirMask;                   // Wheel::state of a wheel in the air
 }
 
 #endif

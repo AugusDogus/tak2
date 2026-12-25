@@ -6,12 +6,12 @@
 #include "game/query.h"
 
 extern "C" {
-extern S32 lbl_8040514C;                    // debug switch of the board ride: the camera stands still
-extern F32 lbl_804050FC;                    // 360: change of the turn speed in degrees per second squared
-extern F32 lbl_80405100;                    // 2: highest lift
-extern F32 lbl_80405104;                    // 15: change of the vertical velocity that gives the highest lift
-extern F32 lbl_80405108;                    // 5: speed at which the lift ends
-extern F32 lbl_8040510C;                    // 0.2: size of the box around the eye that is kept out of walls
+extern S32 gBoardDebug;                    // debug switch of the board ride: the camera stands still
+extern F32 gBoardCamTurnAcceleration;                    // 360: change of the turn speed in degrees per second squared
+extern F32 gBoardCamMaxLift;                    // 2: highest lift
+extern F32 gBoardCamLiftVelocity;                    // 15: change of the vertical velocity that gives the highest lift
+extern F32 gBoardCamLiftFall;                    // 5: speed at which the lift ends
+extern F32 gBoardCamBoxSize;                    // 0.2: size of the box around the eye that is kept out of walls
 }
 
 // Moves v towards the goal by at most rate * dt.
@@ -51,7 +51,7 @@ static inline void SetCube(CQueryObb& query, const Mtx33& rot, const Vec3f& pos,
     Pos(query) = pos;
     SetCube(Box(query), centre, size);
 }
-__asm__(".set _vt.9CQueryObb,lbl_80373580");
+__asm__(".set _vt.9CQueryObb,CQueryObb__vtable");
 
 static inline int CastRay(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), CastQuery(&query)); }
 
@@ -86,7 +86,7 @@ extern "C" void BoardCamera__Reset(BoardCamera* self)
 void BoardCamera::ComputeMatrix(Mtx44* out)
 {
     if (!target) return;
-    if (IsSet(lbl_8040514C)) return;
+    if (IsSet(gBoardDebug)) return;
     Vec3f look, from, eye, vel, up;
     Mtx33 unusedRot;                        // never used, only takes room on the stack
     Vec3f dir, zero;
@@ -99,7 +99,7 @@ void BoardCamera::ComputeMatrix(Mtx44* out)
     float yaw = target->yaw;
     float turn = WrapPi(yaw - heading);
     if (state != kBoardCamSnap) {
-        float rate = lbl_804050FC * lbl_80406F88;
+        float rate = gBoardCamTurnAcceleration * kDegToRad;
         float time = 0.75f;
         if (IsSet(airborne)) {
             time *= 2.0f;
@@ -108,7 +108,7 @@ void BoardCamera::ComputeMatrix(Mtx44* out)
         Approach(turnSpeed, turn / time, rate, dt);
         yaw = turnSpeed * dt + heading;
     }
-    MathUtil__OffsetPointXZByAngle(yaw * lbl_80406F8C + 90.0f, 1.0f, &zero, &dir);
+    MathUtil__OffsetPointXZByAngle(yaw * kRadToDeg + 90.0f, 1.0f, &zero, &dir);
     if (state == kBoardCamSnap) state = kBoardCamFollow;
     vel = target->vel;
     SetY(vel, 0.0f);
@@ -122,20 +122,20 @@ void BoardCamera::ComputeMatrix(Mtx44* out)
     NormFast(view);
     axis.Set(0.0f, 1.0f, 0.0f);
     side = Cross(axis, view);
-    float share = ClampUnit(Abs(turnSpeed * lbl_80406F8C * 0.01f));
-    look += side * (WrapPi(target->yaw - yaw) * lbl_80406F8C * (1.0f / 90.0f)) * (share * 2.0f);
+    float share = ClampUnit(Abs(turnSpeed * kRadToDeg * 0.01f));
+    look += side * (WrapPi(target->yaw - yaw) * kRadToDeg * (1.0f / 90.0f)) * (share * 2.0f);
 
     if (IsSet(rising)) {
-        lift = lbl_80405100 * (Abs(target->vel.y - startVelY) / lbl_80405104);
-        if (lift > lbl_80405100) lift = lbl_80405100;
+        lift = gBoardCamMaxLift * (Abs(target->vel.y - startVelY) / gBoardCamLiftVelocity);
+        if (lift > gBoardCamMaxLift) lift = gBoardCamMaxLift;
     } else if (lift > 0.0f) {
-        lift -= lbl_80405108 * dt;
+        lift -= gBoardCamLiftFall * dt;
         if (lift < 0.0f) lift = 0.0f;
     }
     eye.y += lift;
 
     CQueryLine ray;
-    ray.includeMask = kLayerC0000000;
+    ray.includeMask = kLayerWorld;
     ray.GetRay().SetSegment(look, eye);
     ray.GetRay().SetSides(kRayHitFront);
     ray.GetRay().SetMode(kRayNearest);
@@ -145,7 +145,7 @@ void BoardCamera::ComputeMatrix(Mtx44* out)
         eye += hit.normal * 0.2f;
     }
     Vec3f centre = *target->box.pos;
-    ray.includeMask = kLayerC0000000;
+    ray.includeMask = kLayerWorld;
     ray.GetRay().SetSegment(centre, eye);
     ray.GetRay().SetSides(kRayHitFront);
     ray.GetRay().SetMode(kRayNearest);
@@ -160,9 +160,9 @@ void BoardCamera::ComputeMatrix(Mtx44* out)
     CQueryObb query;
     Vec3f origin;
     ZeroVec(origin);
-    SetCube(query, identity, eye, origin, lbl_8040510C);
+    SetCube(query, identity, eye, origin, gBoardCamBoxSize);
     Box(query).radius = Box(query).box.hi.Length();
-    query.includeMask = kLayerC0000000;
+    query.includeMask = kLayerWorld;
     PooledListChunk* contacts = CastQuery(&query);
     if (contacts) {
         for (Contact* contact = Contact::First(contacts); contact; contact = contact->next) {
@@ -170,7 +170,7 @@ void BoardCamera::ComputeMatrix(Mtx44* out)
             if (IsSet(Contact__GetPlane(contact, &point, &normal))) {
                 Vec3f d = eye - point;
                 float dist = d.Length();
-                if (dist < lbl_8040510C) eye += normal * (lbl_8040510C - dist);
+                if (dist < gBoardCamBoxSize) eye += normal * (gBoardCamBoxSize - dist);
             }
         }
     }

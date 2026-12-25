@@ -14,7 +14,7 @@ static inline const Vec3f& Position(const CEnemy* enemy) { return enemy->CActor:
 // Line query of EnemyGroup__ReserveAttackPoint: CQueryLine, RayShape and CCollisionMgr::Find with the vtable pointers as plain members.
 // The classes of game/query.h give other code in its loop.
 extern "C" {
-extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
+extern char CStageEntity__vtable[], CQuery__vtable[], CQueryLine__vtable[], SingleShapeInterface__vtable[], PooledListChunk__vtable[];
 }
 struct LineRay : CollisionShape {
     Vec3f start, dir;
@@ -69,7 +69,7 @@ struct LineQueryEntity {
 struct LineQueryShape {
     char* vtable;
     LineRay* shape;
-    LineQueryShape() { vtable = lbl_80344E68; shape = 0; }
+    LineQueryShape() { vtable = SingleShapeInterface__vtable; shape = 0; }
     void SetShape(LineRay* s) { shape = s; }
 };
 struct LineQueryMark {
@@ -91,7 +91,7 @@ struct LineQueryBase : LineQueryHead {
 
     LineQueryBase(const TypeId& id) : LineQueryHead(id)
     {
-        category |= kLayer20000000;
+        category |= kLayerQueries;
         ignored = 0;
         ownsIgnored = 0;
         selectShape = 1;
@@ -117,12 +117,12 @@ struct LineQueryBase : LineQueryHead {
     }
 };
 struct LineQueryTyped : LineQueryBase {
-    LineQueryTyped(const TypeId& id) : LineQueryBase(id) { vtable = lbl_80384B70; }
+    LineQueryTyped(const TypeId& id) : LineQueryBase(id) { vtable = CQueryLine__vtable; }
 };
 struct LineQuery : LineQueryTyped {
     LineRay ray;
 
-    LineQuery(const TypeId& id = kClass_64000000[0]) : LineQueryTyped(id)
+    LineQuery(const TypeId& id = kClass_QueryLine[0]) : LineQueryTyped(id)
     {
         selectShape = 0;
         ownShape = 1;
@@ -131,7 +131,7 @@ struct LineQuery : LineQueryTyped {
         ApplyIgnored();
     }
     LineRay& GetRay() { return ray; }
-    ~LineQuery();       // CastQuery__dtor_a
+    ~LineQuery();       // CQueryLine__dtor
 };
 SIZE_CHECK(LineQuery, 0x90);
 struct LineQueryResult {
@@ -142,7 +142,7 @@ struct LineQueryResult {
 
     void* operator new(unsigned n) { return ::operator new(n); }
     void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
-    LineQueryResult(MarkPool* p) { pool = p; vtable = lbl_80344E50; items = 0; }
+    LineQueryResult(MarkPool* p) { pool = p; vtable = PooledListChunk__vtable; items = 0; }
     int IsEmpty() const { return items == 0; }
 };
 SIZE_CHECK(LineQueryResult, 0x18);
@@ -236,7 +236,7 @@ struct LineHit {
         case kPairRayObb:
             pos = ((RayObbPair*)p)->pos;
             normal = ((RayObbPair*)p)->normal;
-            if (IsType(entity, kClass_40000000)) {
+            if (IsType(entity, kClass_Static)) {
                 StaticBox* box = (StaticBox*)(ObbShape*)((RayObbPair*)p)->box;
                 actor = 0;
                 material = box->material;
@@ -246,7 +246,7 @@ struct LineHit {
                 material = 0xffff;
                 ActorInterface* a = actor->collision;
                 if (!a) surface = 0xff;
-                else surface = a->ActorInterface_v11(pos, -Normal(), -1);
+                else surface = a->GetSurfaceType(pos, -Normal(), -1);
             } else {
                 actor = 0;
                 material = 0xffff;

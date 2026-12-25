@@ -9,13 +9,13 @@ enum {
 };
 
 extern "C" {
-unsigned short TextureMgr__GetDefaultTexture() { return lbl_803DAE68.defaultTexture; }
+unsigned short TextureMgr__GetDefaultTexture() { return gTextureMgr.defaultTexture; }
 
 // Starts an animation of a texture set at `frame`; frameTime in milliseconds, -1 for one that does not advance.
 TextureAnim* TextureAnim__Create(TextureSet* set, TextureAnimFile* file, U16 frame, S16 frameTime)
 {
     TextureAnim* anim = TextureAnim__Init((TextureAnim*)Heap_New(sizeof(TextureAnim)), set, file, frame, frameTime);
-    SList__PushFront(&lbl_803DAE68.anims, anim);
+    SList__PushFront(&gTextureMgr.anims, anim);
     return anim;
 }
 
@@ -23,7 +23,7 @@ TextureAnim* TextureAnim__Create(TextureSet* set, TextureAnimFile* file, U16 fra
 TextureAnim* TextureAnim__CreateForSet(TextureSet* set)
 {
     TextureAnim* anim = TextureAnim__Init((TextureAnim*)Heap_New(sizeof(TextureAnim)), set, 0, 0, -1);
-    SList__PushFront(&lbl_803DAE68.anims, anim);
+    SList__PushFront(&gTextureMgr.anims, anim);
     return anim;
 }
 
@@ -43,16 +43,16 @@ TextureAnim* TextureAnim__CreateForTexture(TextureSet* set, int texture, U16 fra
 }
 
 // While a replacement is on, replaceTo is used wherever replaceFrom is asked for.
-unsigned short TextureMgr__GetReplaceTo() { return lbl_803DAE68.replaceTo; }
-unsigned short TextureMgr__GetReplaceFrom() { return lbl_803DAE68.replaceFrom; }
-char* TextureMgr__GetReplaceName() { return lbl_803DAE68.replaceName; }
-unsigned short TextureMgr__IsReplaceSearching() { return lbl_803DAE68.replaceSearch; }
-unsigned short TextureMgr__IsReplaceOn() { return lbl_803DAE68.replaceOn; }
+unsigned short TextureMgr__GetReplaceTo() { return gTextureMgr.replaceTo; }
+unsigned short TextureMgr__GetReplaceFrom() { return gTextureMgr.replaceFrom; }
+char* TextureMgr__GetReplaceName() { return gTextureMgr.replaceName; }
+unsigned short TextureMgr__IsReplaceSearching() { return gTextureMgr.replaceSearch; }
+unsigned short TextureMgr__IsReplaceOn() { return gTextureMgr.replaceOn; }
 
 // Replaces `texture` from now on; called when a texture with replaceName in its name is loaded.
 void TextureMgr__StartReplace(U16 texture)
 {
-    TextureMgr* mgr = &lbl_803DAE68;
+    TextureMgr* mgr = &gTextureMgr;
     mgr->replaceOn = 1;
     mgr->replaceFrom = texture;
 }
@@ -60,23 +60,23 @@ void TextureMgr__StartReplace(U16 texture)
 // Clears the texture replacement and creates the render targets that targetDescs asks for.
 void TextureMgr__CreateRenderTargets()
 {
-    strcpy(lbl_803DAE68.replaceName, "none");
-    lbl_803DAE68.replaceFrom = 0;
-    lbl_803DAE68.replaceTo = 0;
-    lbl_803DAE68.replaceSearch = 0;
-    lbl_803DAE68.replaceOn = 0;
+    strcpy(gTextureMgr.replaceName, "none");
+    gTextureMgr.replaceFrom = 0;
+    gTextureMgr.replaceTo = 0;
+    gTextureMgr.replaceSearch = 0;
+    gTextureMgr.replaceOn = 0;
     for (int kind = 0; kind < kRenderTargetKinds; kind++) {
-        if (lbl_803DAE68.targetDescs[kind].count) {
-            lbl_803DAE68.targetCounts[kind] = lbl_803DAE68.targetDescs[kind].count;
-            lbl_803DAE68.targets[kind] = (TextureRenderTarget*)MemAlloc(lbl_803DAE68.targetCounts[kind] * sizeof(TextureRenderTarget), 8);
-            memset(lbl_803DAE68.targets[kind], 0, lbl_803DAE68.targetCounts[kind] * sizeof(TextureRenderTarget));
-            for (int i = 0; i < lbl_803DAE68.targetCounts[kind]; i++) {
-                lbl_803DAE68.targets[kind][i].bind = 0;
-                lbl_803DAE68.targets[kind][i].secondBind = 0;
-                TextureMgr__InitRenderTargetSlot(&lbl_803DAE68.targets[kind][i], lbl_803DAE68.targetDescs[kind].width,
-                    lbl_803DAE68.targetDescs[kind].height, lbl_803DAE68.targetDescs[kind].format, lbl_803DAE68.targetDescs[kind].secondWidth,
-                    lbl_803DAE68.targetDescs[kind].secondHeight, lbl_803DAE68.targetDescs[kind].secondFormat);
-                lbl_803DAE68.targets[kind][i].unused = 1;
+        if (gTextureMgr.targetDescs[kind].count) {
+            gTextureMgr.targetCounts[kind] = gTextureMgr.targetDescs[kind].count;
+            gTextureMgr.targets[kind] = (TextureRenderTarget*)MemAlloc(gTextureMgr.targetCounts[kind] * sizeof(TextureRenderTarget), 8);
+            memset(gTextureMgr.targets[kind], 0, gTextureMgr.targetCounts[kind] * sizeof(TextureRenderTarget));
+            for (int i = 0; i < gTextureMgr.targetCounts[kind]; i++) {
+                gTextureMgr.targets[kind][i].bind = 0;
+                gTextureMgr.targets[kind][i].secondBind = 0;
+                TextureMgr__InitRenderTargetSlot(&gTextureMgr.targets[kind][i], gTextureMgr.targetDescs[kind].width,
+                    gTextureMgr.targetDescs[kind].height, gTextureMgr.targetDescs[kind].format, gTextureMgr.targetDescs[kind].secondWidth,
+                    gTextureMgr.targetDescs[kind].secondHeight, gTextureMgr.targetDescs[kind].secondFormat);
+                gTextureMgr.targets[kind][i].unused = 1;
             }
         }
     }
@@ -86,14 +86,14 @@ void TextureMgr__CreateRenderTargets()
 void TextureMgr__DestroyRenderTargets()
 {
     for (int kind = 0; kind < kRenderTargetKinds; kind++) {
-        if (lbl_803DAE68.targets[kind]) {
-            for (int i = 0; i < lbl_803DAE68.targetCounts[kind]; i++) {
-                if (lbl_803DAE68.targets[kind][i].bind) TexBind__Release(lbl_803DAE68.targets[kind][i].bind, 0);
-                if (lbl_803DAE68.targets[kind][i].secondBind) TexBind__Release(lbl_803DAE68.targets[kind][i].secondBind, 0);
+        if (gTextureMgr.targets[kind]) {
+            for (int i = 0; i < gTextureMgr.targetCounts[kind]; i++) {
+                if (gTextureMgr.targets[kind][i].bind) TexBind__Release(gTextureMgr.targets[kind][i].bind, 0);
+                if (gTextureMgr.targets[kind][i].secondBind) TexBind__Release(gTextureMgr.targets[kind][i].secondBind, 0);
             }
-            MemFree(lbl_803DAE68.targets[kind]);
-            lbl_803DAE68.targets[kind] = 0;
-            lbl_803DAE68.targetCounts[kind] = 0;
+            MemFree(gTextureMgr.targets[kind]);
+            gTextureMgr.targets[kind] = 0;
+            gTextureMgr.targetCounts[kind] = 0;
         }
     }
 }
@@ -102,8 +102,8 @@ void TextureMgr__DestroyRenderTargets()
 void TextureMgr__SetRenderTargetDesc(int kind, int count, int format, int width, int height, int secondFormat, int secondWidth, int secondHeight)
 {
     if (!count) {
-        if (lbl_803DAE68.targetDescs[kind].count) lbl_803DAE68.targetsChanged = 1;
-        lbl_803DAE68.targetDescs[kind].count = count;
+        if (gTextureMgr.targetDescs[kind].count) gTextureMgr.targetsChanged = 1;
+        gTextureMgr.targetDescs[kind].count = count;
         return;
     }
     if (!secondWidth) {
@@ -111,24 +111,24 @@ void TextureMgr__SetRenderTargetDesc(int kind, int count, int format, int width,
         secondHeight = height;
         secondFormat = format;
     }
-    if (lbl_803DAE68.targetDescs[kind].count != count || lbl_803DAE68.targetDescs[kind].format != format ||
-        lbl_803DAE68.targetDescs[kind].width != width || lbl_803DAE68.targetDescs[kind].height != height ||
-        lbl_803DAE68.targetDescs[kind].secondFormat != secondFormat || lbl_803DAE68.targetDescs[kind].secondWidth != secondWidth ||
-        lbl_803DAE68.targetDescs[kind].secondHeight != secondHeight)
-        lbl_803DAE68.targetsChanged = 1;
-    lbl_803DAE68.targetDescs[kind].count = count;
-    lbl_803DAE68.targetDescs[kind].format = format;
-    lbl_803DAE68.targetDescs[kind].width = width;
-    lbl_803DAE68.targetDescs[kind].height = height;
-    lbl_803DAE68.targetDescs[kind].secondFormat = secondFormat;
-    lbl_803DAE68.targetDescs[kind].secondWidth = secondWidth;
-    lbl_803DAE68.targetDescs[kind].secondHeight = secondHeight;
+    if (gTextureMgr.targetDescs[kind].count != count || gTextureMgr.targetDescs[kind].format != format ||
+        gTextureMgr.targetDescs[kind].width != width || gTextureMgr.targetDescs[kind].height != height ||
+        gTextureMgr.targetDescs[kind].secondFormat != secondFormat || gTextureMgr.targetDescs[kind].secondWidth != secondWidth ||
+        gTextureMgr.targetDescs[kind].secondHeight != secondHeight)
+        gTextureMgr.targetsChanged = 1;
+    gTextureMgr.targetDescs[kind].count = count;
+    gTextureMgr.targetDescs[kind].format = format;
+    gTextureMgr.targetDescs[kind].width = width;
+    gTextureMgr.targetDescs[kind].height = height;
+    gTextureMgr.targetDescs[kind].secondFormat = secondFormat;
+    gTextureMgr.targetDescs[kind].secondWidth = secondWidth;
+    gTextureMgr.targetDescs[kind].secondHeight = secondHeight;
 }
 
 // Unloads all textures and starts the manager again if the wanted render targets have changed.
 void TextureMgr__ApplyRenderTargetDescs()
 {
-    TextureMgr* mgr = &lbl_803DAE68;
+    TextureMgr* mgr = &gTextureMgr;
     if (mgr->targetsChanged) {
         TextureMgr__UnloadAll(0);
         TextureMgr__CreateDefaults();
@@ -139,13 +139,13 @@ void TextureMgr__ApplyRenderTargetDescs()
 static inline TextureRenderTarget* GetTarget(int kind, unsigned handle)
 {
     unsigned index = handle & kRenderTargetIndex;
-    return lbl_803DAE68.targets[kind] + index;
+    return gTextureMgr.targets[kind] + index;
 }
 
 // Makes a render target the current one, with a viewport of its size. The callee ignores arg.
 void TextureMgr__BindRenderTarget(int kind, int handle, int arg)
 {
-    TexBind__BeginRenderTarget(lbl_803DAE68.targets[kind][handle & kRenderTargetIndex].bind, arg);
+    TexBind__BeginRenderTarget(gTextureMgr.targets[kind][handle & kRenderTargetIndex].bind, arg);
 }
 
 // Texture id, size and format of a render target; each pointer may be null.
@@ -170,7 +170,7 @@ void TextureMgr__GetRenderTargetSecondaryBinds(int kind, unsigned handle, U16* t
 // Handle of an unused render target, 0 if there is none.
 unsigned TextureMgr__AllocRenderTarget(int kind)
 {
-    TextureMgr* mgr = &lbl_803DAE68;
+    TextureMgr* mgr = &gTextureMgr;
     if (!mgr->targets[kind]) return 0;
     int count = mgr->targetCounts[kind];
     TextureRenderTarget* target = mgr->targets[kind];
@@ -190,7 +190,7 @@ void TextureMgr__FreeRenderTarget(int kind, unsigned handle)
 
 void TextureAnim__SetAllEnabled(int enabled)
 {
-    for (TextureAnim* anim = lbl_803DAE68.anims.head; anim; anim = anim->next) {
+    for (TextureAnim* anim = gTextureMgr.anims.head; anim; anim = anim->next) {
         if (enabled) anim->flags = anim->flags | kTextureAnim_Enabled;
         else anim->flags = anim->flags & ~kTextureAnim_Enabled;
     }

@@ -36,8 +36,8 @@ static inline float ClampVar(float v, float lo, float hi) {
 
 CNutcracker::CNutcracker() : CMover(kClass_Nutcracker[0]) {}
 
-int CNutcracker::Simple_v45() {
-    if (!CMover::Simple_v45()) return 0;
+int CNutcracker::Setup() {
+    if (!CMover::Setup()) return 0;
     char surface[] = "throne";
     surfaceType = SurfaceType__ResolveKineticName(gSurfaces, surface, -1, sizeof(surface));
     startHeading = Atan2(rot.m[6], rot.m[8]);
@@ -94,7 +94,7 @@ int CNutcracker::Simple_v45() {
     lean = 0.5f;
     unk_690 = 0;
     emitter = 0;
-    Actor_v11(1);
+    Hide(1);
     CSimple__HideShadow(this, 1);
     return 1;
 }
@@ -113,8 +113,8 @@ void CNutcracker__StartRide(CNutcracker* self, ControllerMap* controls) {
     self->ridden = 1;
     self->unk_690 = 0;
     self->moveSpeed = self->startSpeed;
-    self->PathFollower_v16(self->startSpeed);
-    self->PathFollower_v16(self->startSpeed);
+    self->SetSpeed(self->startSpeed);
+    self->SetSpeed(self->startSpeed);
     self->startRotation.Assign(self->rot);
     CProtagonist__DisableCollision(self);                      // it moves without collision during the ride
     self->resetting = 0;
@@ -138,7 +138,7 @@ void CNutcracker__EndRide(CNutcracker* self) {
 }
 
 // The speed grows downhill and shrinks uphill. The stick adds to it for one frame, until the rider lets go.
-void CNutcracker::Actor_v14() {
+void CNutcracker::PreUpdate() {
     if (resetting) {
         resetTime += gTime.dt;
         if (resetTime > 0.5f) CNutcracker__ResetToStart(this);
@@ -164,31 +164,31 @@ void CNutcracker::Actor_v14() {
         }
         lastSpeed = rideSpeed;
         moveSpeed = rideSpeed + speedChange;
-        PathFollower_v16(moveSpeed);
-        PathFollower_v15(rideSpeed + speedChange);
+        SetSpeed(moveSpeed);
+        SetTargetSpeed(rideSpeed + speedChange);
         speedChange = 0.0f;
     }
 }
 
 // The ride ends 5 units before the end of the path.
-void CNutcracker::Actor_v16() {
+void CNutcracker::PostUpdate() {
     float end = CPath__GetLength(path) - 5.0f;
     if (rideDistance >= end) resetting = 1;
-    CActor::Actor_v16();
+    CActor::PostUpdate();
 }
 
-void CNutcracker::Mover_v59(Vec3f* out) { *out = mountPosition * rot + CActor::pos; }
+void CNutcracker::GetSeatPosition(Vec3f* out) { *out = mountPosition * rot + CActor::pos; }
 
-void CNutcracker::Mover_v60(Mtx33* out) { out->Assign(mountRotation * rot); }
+void CNutcracker::GetSeatRotation(Mtx33* out) { out->Assign(mountRotation * rot); }
 
 extern "C" {
 
 // Puts the throne back to the start of its path, at rest.
 void CNutcracker__ResetToStart(CNutcracker* self) {
-    self->PathFollower_v12(0.0f);
+    self->SetDistance(0.0f);
     self->moveSpeed = 0.0f;
-    self->PathFollower_v16(0.0f);
-    self->PathFollower_v15(0.0f);
+    self->SetSpeed(0.0f);
+    self->SetTargetSpeed(0.0f);
     self->resetting = 0;
     self->rideSpeed = 0.0f;
     self->rideDistance = 0.0f;

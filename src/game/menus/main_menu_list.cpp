@@ -22,7 +22,7 @@ MainMenuList::MainMenuList() {
     SetHasLayout(0);
 }
 
-MainMenuList::~MainMenuList() { MainMenuList_v103(); }
+MainMenuList::~MainMenuList() { Shutdown(); }
 
 // Adds an entry at the end and selects the first one.
 void MainMenuList::AddItem(const char* label, int id) {
@@ -40,7 +40,7 @@ void MainMenuList::DeleteItems() {
     previous = 0;
 }
 
-void MainMenuList::MainMenuList_v103() { DeleteItems(); }
+void MainMenuList::Shutdown() { DeleteItems(); }
 
 void MainMenuList::OnUp() { SelectPrev(); }
 

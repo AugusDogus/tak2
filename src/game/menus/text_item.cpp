@@ -77,7 +77,7 @@ void TextItem::ClearText()
 void TextItem::Clear()
 {
     MenuItem::Clear();
-    text.EzString_v04();
+    text.Clear();
     ReleaseSprites();
     TextEffect* owned = effect;
     if (owned) delete owned;
@@ -127,7 +127,7 @@ void TextItem::Layout(int measure, TextBounds* bounds)
     Color colors[4];
     float maxX, advance, height;
     int breakLine = 0;
-    int length = text.EzString_v10();
+    int length = text.GetLength();
     int lastBreak = 0;
     int quadCount = length * subdivision * subdivision;
     ReserveGlyphs(quadCount);
@@ -353,8 +353,8 @@ void TextItem::Layout(int measure, TextBounds* bounds)
     // Quads are placed on a screen of 1 by 1
     float pixelX = gScreenWidthOverride;
     float pixelY = gScreenHeightOverride;
-    if (pixelX == 0.0f) pixelX = (float)gScreenWidth.width;
-    if (pixelY == 0.0f) pixelY = (float)gScreenWidth.height;
+    if (pixelX == 0.0f) pixelX = (float)gDisplay.width;
+    if (pixelY == 0.0f) pixelY = (float)gDisplay.height;
     toScreen = props.matrix;
     pixelX = 1.0f / pixelX;
     pixelY = 1.0f / pixelY;
@@ -380,11 +380,11 @@ void TextItem::Layout(int measure, TextBounds* bounds)
             quads[i].quad = EffectHandle__Create(font->image, 0, (U16)depth, 0, pos, texCoord, colors, -1);
         } else {
             EffectHandle__Update(quads[i].quad, 0, (U16)depth, 0, pos, texCoord, colors);
-            EffectHandle__ClearFrontPriority(quads[i].quad);
+            EffectHandle__Show(quads[i].quad);
         }
     }
     for (i = quadCount; i < glyphs.count; i++)
-        if (quads[i].quad) EffectHandle__SetFrontPriority(quads[i].quad);
+        if (quads[i].quad) EffectHandle__Hide(quads[i].quad);
 
     if (!props.shadow.on) {
         DeleteShadowSprites();
@@ -428,7 +428,7 @@ void TextItem::Layout(int measure, TextBounds* bounds)
             shadowQuads[i] = EffectHandle__Create(font->image, 0, (U16)(depth - 1), 0, pos, texCoord, colors, -1);
         } else {
             EffectHandle__Update(shadowQuads[i], 0, (U16)(depth - 1), 0, pos, texCoord, colors);
-            EffectHandle__ClearFrontPriority(shadowQuads[i]);
+            EffectHandle__Show(shadowQuads[i]);
         }
     }
 }
@@ -440,7 +440,7 @@ void TextItem::CopyText(const TextItem* from)
     TextItem* source = (TextItem*)from;
     MenuItem::CopyProperties(source);
     SetFont(source->font, 0.0f, 0.0f);
-    SetText(source->text.EzString_v08());
+    SetText(source->text.GetString());
     SetLineHeight(source->GetLineHeight());
     SetSpacing(source->spacing);
 }
@@ -475,7 +475,7 @@ Font* TextItem::GetFont()
 
 const char* TextItem::GetText()
 {
-    return text.EzString_v08();
+    return text.GetString();
 }
 
 float TextItem::GetTextWidth()

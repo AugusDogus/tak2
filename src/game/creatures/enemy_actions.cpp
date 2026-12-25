@@ -218,7 +218,7 @@ void CEnemy__Wander(CEnemy* self)
     float veer = 0.0f;
     if (d.Length() < self->maxDistance) {
         veer = (self->maxDistance - d.Length()) / self->maxDistance;
-        veer = RANDOM(-veer, veer) * lbl_80406F68;
+        veer = RANDOM(-veer, veer) * kPI;
     }
     self->turnOn = 0;
     self->wantedYaw = self->aimYaw + veer;

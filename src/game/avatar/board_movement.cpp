@@ -9,8 +9,8 @@
 #include "game/snowboard.h"
 
 extern "C" {
-extern Vec3f normalSum asm("lbl_803BF7AC");             // a static local of AvatarBoardState__ProbeGroundPoints, with its flag
-extern S32 normalSumIsSet asm("lbl_80405BB0");
+extern Vec3f normalSum asm("gGroundNormalSum");             // a static local of AvatarBoardState__ProbeGroundPoints, with its flag
+extern S32 normalSumIsSet asm("gGroundNormalSumIsSet");
 
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindNearestPath(void* manager, Vec3f pos, int groups) asm("PathManager__FindNearestPath");
@@ -21,8 +21,8 @@ enum { kGroundProbes = 7, kMiddleProbe = 3 };
 #define kBoardOnGround 0x10000000           // ts_Actor::scriptFlags
 
 static inline int State(const AvatarTrickTracker& t) { return t.state; }
-static inline float Deg(float rad) { return rad * lbl_80406F8C; }
-static inline void SetRad(Vec3f& to, const Vec3f& deg) { to.Set(deg.x * lbl_80406F88, deg.y * lbl_80406F88, deg.z * lbl_80406F88); }
+static inline float Deg(float rad) { return rad * kRadToDeg; }
+static inline void SetRad(Vec3f& to, const Vec3f& deg) { to.Set(deg.x * kDegToRad, deg.y * kDegToRad, deg.z * kDegToRad); }
 static inline Path* GetRail(const AvatarTrickTracker& t) { return (Path*)t.rail; }
 static inline void SetRail(AvatarTrickTracker& t, Path* rail) { t.rail = rail; }
 static inline int SameSign(float a, float b)
@@ -32,7 +32,7 @@ static inline int SameSign(float a, float b)
 }
 static inline AvatarSurface* FindSurface(AvatarBoardState* s, int type)
 {
-    return AvatarSurfaceRecord__Find(lbl_8040513C, s->surfaceType, type);
+    return AvatarSurfaceRecord__Find(gAvatarSurfaces, s->surfaceType, type);
 }
 static inline void SetVolume(S32 sound, float volume) { Sound__SetHandleVolume(sound, volume); }
 
@@ -108,7 +108,7 @@ int AvatarBoardState__ProbeGround(AvatarBoardState* s, Vec3f* from, Vec3f* dir, 
     RayHit above, below;
     PORT_TEMP0(CQueryLine, query);
     gCollision->pool.Rewind();
-    query.includeMask = kLayerC0000000;
+    query.includeMask = kLayerWorld;
     query.GetRay().SetMode(kRayNearest);
     up.Set(0.0f, 1.0f, 0.0f);
     query.GetRay().Set(*from, *dir);
@@ -382,7 +382,7 @@ void AvatarBoardState__ProbeGroundPoints(AvatarBoardState* s)
             s->groundNormals[i] = hit.normal;
             s->groundDistances[i] = height;
             s->groundPoints[i] = hit.pos;
-            const char* name = AvatarSurfaceRecord__GetSurfaceName(lbl_8040513C, hit.surface);
+            const char* name = AvatarSurfaceRecord__GetSurfaceName(gAvatarSurfaces, hit.surface);
             if (name && !strcasecmp(name, "crash")) s->crash = 1;
         } else {
             s->groundDistances[i] = kNoGround;
@@ -459,7 +459,7 @@ void AvatarBoardState__UpdateGrounded(AvatarBoardState* s, float dt)
                 int rideable = 1;
                 if (!AvatarBoardState__IsHitRideable(s, &hit)) rideable = 0;
                 Vec3f y(0.0f, 1.0f, 0.0f);
-                if (rideable && (!s->slipping || Dot(hit.normal, y) > cosf(lbl_80406F88 * 85.0f))) s->grounded = 1;
+                if (rideable && (!s->slipping || Dot(hit.normal, y) > cosf(kDegToRad * 85.0f))) s->grounded = 1;
             }
         }
         if (State(s->tracker) == RAIL_RIDING) s->grounded = 1;
@@ -477,9 +477,9 @@ void AvatarBoardState__UpdateGrounded(AvatarBoardState* s, float dt)
         if (s->maxSpeed < 1.0f) s->maxSpeed = 1.0f;
         // Turning by more than 60 degrees costs speed, down to a sixth at 180.
         float turn = s->maxLean * s->stickX;
-        float limit = lbl_80406F88 * 60.0f;
+        float limit = kDegToRad * 60.0f;
         if (turn > limit)
-            s->maxSpeed = (turn - limit) / (lbl_80406F88 * 180.0f - limit) * (s->maxSpeed * (1.0f / 6.0f) - s->maxSpeed) + s->maxSpeed;
+            s->maxSpeed = (turn - limit) / (kDegToRad * 180.0f - limit) * (s->maxSpeed * (1.0f / 6.0f) - s->maxSpeed) + s->maxSpeed;
         if (s->maxSpeed > oldSpeed) {
             float step = dt * 5.0f;
             if (s->maxSpeed - oldSpeed > step) s->maxSpeed = oldSpeed + step;
@@ -598,7 +598,7 @@ void AvatarBoardState__UpdateGround(AvatarBoardState* s, ts_Actor* ts, float dt)
         SetVolume(s->sounds[BOARD_LOOP_ROCK], Abs(s->velocity.x) * 0.25f / s->maxSpeed + 0.5f);
     else SetVolume(s->sounds[BOARD_LOOP_ROCK], 0.0f);
     if (Abs(s->stickX) > 0.1f && Abs(s->velocity.x) > 4.0f) {
-        float full = lbl_80406F88 * 180.0f;
+        float full = kDegToRad * 180.0f;
         float volume = Abs(s->stickX) * s->maxLean / full * 0.75f;
         if (volume > 0.4f) volume = 0.4f;
         SetVolume(s->sounds[BOARD_LOOP_GLIDE], volume);

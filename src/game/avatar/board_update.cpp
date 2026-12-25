@@ -27,30 +27,30 @@ int SpawnEffect(const char* name, Vec3f* pos, Vec3f* dir, F32* speed, int, float
     asm("ParticleEffect__Spawn");
 int SayLine(CAvatar*, const char* line, float chance) asm("CAvatar__Say");
 
-extern S32 lbl_80405F88;                // random seed
-extern GP(BoardTrick) lbl_803A369C[];   // the tricks during a turbo, ends with a null
-extern S32 lbl_8040514C;                // debug switch, 1: the board stands still and the path of the rail is shown
+extern S32 gRandomSeed;                // random seed
+extern GP(BoardTrick) gTurboTricks[];   // the tricks during a turbo, ends with a null
+extern S32 gBoardDebug;                // debug switch, 1: the board stands still and the path of the rail is shown
 
 // Only the debug display of Step uses these.
 extern Vec3f lbl_803C6400, lbl_803C640C, lbl_803C6418, lbl_803C6424, lbl_803C6430, lbl_803C643C, lbl_803C6448, lbl_803C6454;
-extern F32 lbl_80405154, lbl_80405158;  // distance along the rail and speed
+extern F32 gRailDebugDistance, gRailDebugSpeed;  // distance along the rail and speed
 extern S32 lbl_8040515C;
 
 // Turn rates of the tricks, 225 degrees per second each.
-extern F32 gTrickSpinRate asm("lbl_80405160");
-extern F32 gTrickRollRate asm("lbl_80405164");
-extern F32 gTrickFlipRate asm("lbl_80405168");
+extern F32 gTrickSpinRate;
+extern F32 gTrickRollRate;
+extern F32 gTrickFlipRate;
 
 // Bits of TrickResult::flags. The first six turn the rider about an axis.
-extern const U32 kTrickRollLeft asm("lbl_8040516C");
-extern const U32 kTrickSpinLeft asm("lbl_80405170");
-extern const U32 kTrickFlipLeft asm("lbl_80405174");
-extern const U32 kTrickRollRight asm("lbl_80405178");
-extern const U32 kTrickSpinRight asm("lbl_8040517C");
-extern const U32 kTrickFlipRight asm("lbl_80405180");
-extern const U32 kTrickCrash asm("lbl_80405188");
-extern const U32 kTrickHalfTurn asm("lbl_8040518C");
-extern const U32 kTrickLanded asm("lbl_80405190");
+extern const U32 kTrickRollLeft;
+extern const U32 kTrickSpinLeft;
+extern const U32 kTrickFlipLeft;
+extern const U32 kTrickRollRight;
+extern const U32 kTrickSpinRight;
+extern const U32 kTrickFlipRight;
+extern const U32 kTrickCrash;
+extern const U32 kTrickHalfTurn;
+extern const U32 kTrickLanded;
 }
 
 static inline float AddDot(float c, float k, const Vec3f& a, const Vec3f& b) { return c + k * Dot(a, b); }
@@ -113,7 +113,7 @@ void AvatarBoardState::Touch(CActor* other, Contact* contact)
     // Compares the state, not the avatar, so it is always surfaceB.
     if ((void*)this == (void*)contact->b) id = surfaceA;
     else id = surfaceB;
-    AvatarSurface* surface = AvatarSurfaceRecord__Find(lbl_8040513C, surfaceType, id);
+    AvatarSurface* surface = AvatarSurfaceRecord__Find(gAvatarSurfaces, surfaceType, id);
     if (!AvatarBoardState__IsSurfaceFrictionless(this, surface) && AvatarBoardState__IsSurfaceRideable(this, surface)) return;
     if (AvatarBoardState__IsSurfaceFrictionless(this, surface)) {
         boostTime = 0.0f;
@@ -266,13 +266,13 @@ void AvatarBoardState::Think()
         if (wrong) wrongWayTime += gTime.dt;
         else wrongWayTime = 0.0f;
         if (wrong) {
-            if (!SphereText__IsDrawable(&warningText) && wrongWayTime > 1.0f) {
+            if (!CTextItem__IsDrawable(&warningText) && wrongWayTime > 1.0f) {
                 CMenuItem__Show(&warningText);
                 CMenuItem__Draw(&warningText);
             }
         } else {
             wrongWayTime = 0.0f;
-            if (SphereText__IsDrawable(&warningText)) {
+            if (CTextItem__IsDrawable(&warningText)) {
                 CMenuItem__Hide(&warningText);
                 CMenuItem__Draw(&warningText);
             }
@@ -283,7 +283,7 @@ void AvatarBoardState::Think()
     time -= (float)(minutes * 60);
     int seconds = (int)time;
     int hundredths = (int)((time - (float)seconds) * 100.0f);
-    if (isJujuJunior == 0 && lbl_804050E8 == 0 && CAvatar__IsControlEnabled(avatar)) {
+    if (isJujuJunior == 0 && gDinkyModalShown == 0 && CAvatar__IsControlEnabled(avatar)) {
         char text[64];
         switch (gWorld->setup->level) {
         case LEVEL_D_SNOW:
@@ -292,13 +292,13 @@ void AvatarBoardState::Think()
         case LEVEL_D_SNOWTRICK:
             if ((S32)gWorld->setup->numPlayers > 1) sprintf(text, "Air Time: %d:%02d:%02d", minutes, seconds, hundredths);
             else sprintf(text, "Air Time: %d:%02d:%02d / %d:%02d:%02d", minutes, seconds, hundredths, 1, 0, 0);
-            lbl_8040641C[avatar->playerIndex] = totalAirTime;
+            gDinkyScores[avatar->playerIndex] = totalAirTime;
             CTextItem__SetText(&timerText, text);
             break;
         case LEVEL_D_SANDAIR:
             if ((S32)gWorld->setup->numPlayers > 1) sprintf(text, "Score: %d", Score(&tracker));
             else sprintf(text, "Score: %d / %d", Score(&tracker), 50000);
-            lbl_8040641C[avatar->playerIndex] = (float)Score(&tracker);
+            gDinkyScores[avatar->playerIndex] = (float)Score(&tracker);
             CTextItem__SetText(&timerText, text);
             break;
         }
@@ -321,7 +321,7 @@ static inline float AbsDouble(float v) { return __builtin_fabs(v); }
 
 static inline void ToRadians(Vec3f& out, const Vec3f& degrees)
 {
-    out.Set(degrees.x * lbl_80406F88, degrees.y * lbl_80406F88, degrees.z * lbl_80406F88);
+    out.Set(degrees.x * kDegToRad, degrees.y * kDegToRad, degrees.z * kDegToRad);
 }
 
 // One step of the ride. Does nothing while the avatar is stunned or after the end of the ride; a dying avatar only falls.
@@ -358,11 +358,11 @@ void AvatarBoardState::Step(F32 dt)
     ts_Actor* ts = avatar->ts;
     if (unk_948) return;
     AvatarBoardState__ProbeGroundPoints(this);
-    if (lbl_8040514C == 0 && frozen == 0) {
+    if (gBoardDebug == 0 && frozen == 0) {
         // Leaning into a turn raises the limit of the lean, up to 180 degrees.
         if (SameSign(stickX, bodyLean) && Abs(stickX) > 0.25f) {
-            float limit = lbl_80406F88 * 180.0f;
-            float rate = limit - lbl_80406F88 * 60.0f;
+            float limit = kDegToRad * 180.0f;
+            float rate = limit - kDegToRad * 60.0f;
             float half = dt * 0.5f;
             maxLean += rate * half * Abs(stickX);
             if (maxLean > limit) maxLean = limit;
@@ -373,9 +373,9 @@ void AvatarBoardState::Step(F32 dt)
         }
         AvatarBoardState__Move(this, dt);
     }
-    ((BoardCamera*)CameraList__Find(&avatar->camera->stack, kBoardCam))->SetAirborne(tracker.state);
+    ((BoardCamera*)CameraStack__Find(&avatar->camera->stack, kBoardCam))->SetAirborne(tracker.state);
     AvatarBoardState__ProbeGroundPoints(this);
-    if (lbl_8040514C == 1) {
+    if (gBoardDebug == 1) {
         Vec3f x(1.0f, 0.0f, 0.0f), y(0.0f, 1.0f, 0.0f), z(0.0f, 0.0f, 1.0f);
         DrawDebugLine(lbl_803C6400, lbl_803C640C, 1);
         DrawDebugLine(Minus(lbl_803C6400, Times(x, 0.25f)), Plus(lbl_803C6400, Times(x, 0.25f)), 2);
@@ -398,29 +398,29 @@ void AvatarBoardState::Step(F32 dt)
         SplinePath* path = rail;        // the rail, then the other one of the pair
         path->DebugDraw();
         ((SplinePath*)Rail__GetOtherPath(path))->DebugDraw();
-        lbl_80405154 += lbl_80405158 * dt;
-        if (lbl_80405154 > CPath__GetLength(path)) lbl_80405154 = 0.0f;
-        if (lbl_80405154 > CPath__GetLength((SplinePath*)Rail__GetOtherPath(path))) lbl_80405154 = 0.0f;
+        gRailDebugDistance += gRailDebugSpeed * dt;
+        if (gRailDebugDistance > CPath__GetLength(path)) gRailDebugDistance = 0.0f;
+        if (gRailDebugDistance > CPath__GetLength((SplinePath*)Rail__GetOtherPath(path))) gRailDebugDistance = 0.0f;
         {
             Vec3f point, dir;
-            point = rail->EvaluateAtDistance(lbl_80405154);
-            dir = rail->GetTangentAtDistance(lbl_80405154);
+            point = rail->EvaluateAtDistance(gRailDebugDistance);
+            dir = rail->GetTangentAtDistance(gRailDebugDistance);
             DrawDebugLine(point, Plus(point, dir), 0);
             DebugDraw__Point_801BDB48(point, 0, 0.1f);
         }
         path = (SplinePath*)Rail__GetOtherPath(rail);
         {
             Vec3f point, dir;
-            point = path->EvaluateAtDistance(lbl_80405154);
-            dir = path->GetTangentAtDistance(lbl_80405154);
+            point = path->EvaluateAtDistance(gRailDebugDistance);
+            dir = path->GetTangentAtDistance(gRailDebugDistance);
             DrawDebugLine(point, Plus(point, dir), 0);
             DebugDraw__Point_801BDB48(point, 0, 0.1f);
         }
-        if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_LEFT)) lbl_80405158 *= 0.95f;
-        if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_RIGHT)) lbl_80405158 *= 1.05f;
+        if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_LEFT)) gRailDebugSpeed *= 0.95f;
+        if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_RIGHT)) gRailDebugSpeed *= 1.05f;
         if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_UP)) lbl_8040515C ^= 1;
-        if (lbl_80405158 < 0.0f) lbl_80405158 = 0.0f;
-        if (lbl_80405158 > 20.0f) lbl_80405158 = 20.0f;
+        if (gRailDebugSpeed < 0.0f) gRailDebugSpeed = 0.0f;
+        if (gRailDebugSpeed > 20.0f) gRailDebugSpeed = 20.0f;
         return;
     }
     if (frozen == 0) {
@@ -433,7 +433,7 @@ void AvatarBoardState::Step(F32 dt)
         normal = groundNormal;
         if (boostTime > 0.0f && slipping == 0) {
             if (!boosting) {
-                DisplayShake__AddTimed(&lbl_803E0370, 2, 9999.0f, 1.0f);
+                MotionBlur__AddTimed(&gDisplayShake, 2, 9999.0f, 1.0f);
                 Sfx__Play3D("turbo", avatar, 1.0f, 1.0f, &sounds[BOARD_LOOP_TURBO]);
                 if (avatar->turboTrailEmitter) Emitter__Activate(avatar->turboTrailEmitter);
                 Vec3f v;
@@ -450,16 +450,16 @@ void AvatarBoardState::Step(F32 dt)
         if (!(boostTime > 0.0f) || slipping) {
             if (boosting) {
                 boostTime = 0.0f;
-                DisplayShake__Reset(&lbl_803E0370);
+                MotionBlur__Reset(&gDisplayShake);
                 SfxLoop__Stop(&sounds[BOARD_LOOP_TURBO]);
                 if (avatar->turboTrailEmitter) Emitter__Deactivate(avatar->turboTrailEmitter);
                 boosting = 0;
             }
         }
-        if (boostTime > 0.0f && tracker.trickSet != lbl_803A369C) {
+        if (boostTime > 0.0f && tracker.trickSet != gTurboTricks) {
             AvatarTrickTracker__ClearTricks(&tracker);
-            AvatarTrickTracker__AddTricks(&tracker, (BoardTrick**)lbl_803A369C);
-            tracker.trickSet = lbl_803A369C;
+            AvatarTrickTracker__AddTricks(&tracker, (BoardTrick**)gTurboTricks);
+            tracker.trickSet = gTurboTricks;
         }
         if (!grounded) {
             if (hasBeenGrounded) {
@@ -481,7 +481,7 @@ void AvatarBoardState::Step(F32 dt)
             canFlip = 0;
             if (!wasGrounded) {
                 // Landed backwards: the rider turns around and rides on the other way.
-                float yaw = AbsDouble(WrapPi(Angles(&tracker).y * lbl_80406F88) * lbl_80406F8C);
+                float yaw = AbsDouble(WrapPi(Angles(&tracker).y * kDegToRad) * kRadToDeg);
                 if (yaw > 90.0f && tracker.state != RAIL_RIDING && tracker.state != RAIL_LEAVING) {
                     if (Angles(&tracker).y < 0.0f) AvatarTrickTracker__SetAngle(&tracker, Angles(&tracker).y + 180.0f, 1);
                     else AvatarTrickTracker__SetAngle(&tracker, Angles(&tracker).y - 180.0f, 1);
@@ -570,14 +570,14 @@ void AvatarBoardState::EndStep(F32 dt)
 {
     soundTimer -= dt;
     if (soundTimer > 0.0f) return;
-    soundTimer = RandRange(&lbl_80405F88, 60.0f, 120.0f);
-    float x = X(avatar->pos) + RandRange(&lbl_80405F88, -30.0f, 30.0f);
-    float y = Y(avatar->pos) + RandRange(&lbl_80405F88, 0.0f, 30.0f);
-    float z = Z(avatar->pos) + RandRange(&lbl_80405F88, -30.0f, 30.0f);
+    soundTimer = RandRange(&gRandomSeed, 60.0f, 120.0f);
+    float x = X(avatar->pos) + RandRange(&gRandomSeed, -30.0f, 30.0f);
+    float y = Y(avatar->pos) + RandRange(&gRandomSeed, 0.0f, 30.0f);
+    float z = Z(avatar->pos) + RandRange(&gRandomSeed, -30.0f, 30.0f);
     soundPos.Set(x, y, z);
-    soundDirection.Set(RandRange(&lbl_80405F88, -1.0f, 1.0f),
-                       RandRange(&lbl_80405F88, -1.0f, 1.0f),
-                       RandRange(&lbl_80405F88, -1.0f, 1.0f));
+    soundDirection.Set(RandRange(&gRandomSeed, -1.0f, 1.0f),
+                       RandRange(&gRandomSeed, -1.0f, 1.0f),
+                       RandRange(&gRandomSeed, -1.0f, 1.0f));
     soundDirection.Normalize();
     Sound__Play3DWithVolumePitch("Hawk_screech", &soundPos, &soundDirection, 0, 1.0f, 0.0f);
 }
@@ -620,8 +620,8 @@ extern "C" void AvatarBoardState__RotateModel(AvatarBoardState* self, const Vec3
 static inline int SteerSide(const AvatarBoardState* self)
 {
     int side = 0;
-    if (self->steer < lbl_80406F88 * -5.0f) side = -1;
-    else if (self->steer > lbl_80406F88 * 5.0f) side = 1;
+    if (self->steer < kDegToRad * -5.0f) side = -1;
+    else if (self->steer > kDegToRad * 5.0f) side = 1;
     if (self->flipped) side = -side;
     return side;
 }

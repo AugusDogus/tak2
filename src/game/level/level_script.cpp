@@ -8,7 +8,7 @@
 #include "game/simple.h"
 
 extern "C" {
-extern S32 lbl_80405F88;                // seed of the random numbers
+extern S32 gRandomSeed;                // seed of the random numbers
 
 Flags GetActorTypeCategory(const char* name) asm("ActorTypeCategoryFromName");
 }
@@ -72,7 +72,7 @@ extern "C" void LevelScript__Update(LevelScript* self)
 }
 
 // Called once when the game starts, does nothing.
-extern "C" void fn_80099628() {}
+extern "C" void LevelScript__InitSystem() {}
 
 void LevelScript::HandleEvent(int id, void* data, CActor* sender)
 {
@@ -120,7 +120,7 @@ extern "C" CSimple* Simple__CreateFromType(const char* type, const char* model, 
     CSimple__SetModelName(actor, model);
     if (modelPath) CSimple__SetModelPath(actor, modelPath);
     actor->visibilitySet = visibilitySet;
-    if (!actor->Simple_v45()) {
+    if (!actor->Setup()) {
         delete actor;
         actor = 0;
     } else {
@@ -137,7 +137,7 @@ extern "C" CSimple* Simple__CreateFromType(const char* type, const char* model, 
 extern "C" int Game__GetNewRandomIntImpl(S32* last, int lo, int hi)
 {
     int number;
-    do number = Rand__RangeInt(&lbl_80405F88, lo, hi);
+    do number = Rand__RangeInt(&gRandomSeed, lo, hi);
     while (number == *last);
     *last = number;
     return number;
@@ -153,7 +153,7 @@ extern "C" int Game__GetNewRandomIntListImpl(S32* list, int count, int lo, int h
     int i;
     do {
         found = 0;
-        number = Rand__RangeInt(&lbl_80405F88, lo, hi);
+        number = Rand__RangeInt(&gRandomSeed, lo, hi);
         for (i = 0; i < count; i++) {
             if (number == list[i]) {
                 found = 1;

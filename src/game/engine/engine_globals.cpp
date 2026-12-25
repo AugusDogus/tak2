@@ -6,7 +6,7 @@
 #include "game/files.h"
 #include "game/variables.h"
 
-// Class that only fn_801CA374 deletes; the game never creates one. Vtable 0x8037B9A0, descriptive name.
+// Class that only BufferOwner__dtor deletes; the game never creates one. Vtable 0x8037B9A0, descriptive name.
 class UnusedOwnedObject {
 public:
     char unk_00[0x24];
@@ -20,10 +20,10 @@ extern "C" {
 void EngineGlobals__ConstructOrDestroyStatics(int construct, int priority) {
     if (priority != kDefaultInitPriority) return;
     if (construct) {
-        EventNameRegistry__Construct(&lbl_803D5328);
+        EventNameRegistry__Construct(&gEventNames);
         CEventDispatcher__Construct(&gEvents);
         LoadContext__Construct(&gDataPath);
-        Rand__Construct(&lbl_80405F88, -1);
+        Rand__Construct(&gRandomSeed, -1);
     } else {
         LoadContext__Destroy(&gDataPath, 2);
         CEventDispatcher__Destroy(&gEvents, 2);

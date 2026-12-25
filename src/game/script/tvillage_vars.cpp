@@ -9,7 +9,7 @@
 
 extern "C" {
 void BindFloat(TuningTable* table, F32* value, const char* name, float initial, float min, float max, int event)
-    asm("CTuningSet__BindFloat");
+    asm("TuningTable__AddFloat");
 void TuningTable_dtor(TuningTable* self, int flags) asm("TuningTable__Destroy");
 
 // Construction of the static objects of the unit; there is nothing to construct.
@@ -21,7 +21,7 @@ void SpatialTree__CollectEntriesOverlappingBounds(SpatialNode* node, Array<GP(CS
 }
 
 // Sets up a signal; without frequency or amplitude it is none. The noise table is made for the last two kinds.
-void DistortionWave__Init(WaterSignal* signal, int type, float freq, float amp) {
+void WaterSignal__Init(WaterSignal* signal, int type, float freq, float amp) {
     if (freq == 0.0f || amp == 0.0f) type = kWaterSignal_None;
     signal->amp = amp;
     signal->type = type;

@@ -8,15 +8,15 @@
 typedef RecordTable<SurfacePair> SurfacePairGrid;
 
 extern "C" {
-extern char lbl_8037B8C0[];     // vtable of SurfaceRecord
-extern char lbl_80379520[];     // vtables of SurfSurfRecord
-extern char lbl_803795A0[];
+extern char SurfaceRecord__vtable[];     // vtable of SurfaceRecord
+extern char SurfSurfRecord__table_vtable[];     // vtables of SurfSurfRecord
+extern char SurfSurfRecord__vtable[];
 extern char lbl_80379610[];     // vtable of SurfacePairGrid
-extern GP(char) lbl_804055D4;   // directory of the .var files, "var/"
+extern GP(char) gSurfSurfDirectory;   // directory of the .var files, "var/"
 
 }
 
-static inline char* Directory(SurfacePairGrid*) { return lbl_804055D4; }
+static inline char* Directory(SurfacePairGrid*) { return gSurfSurfDirectory; }
 static inline void SetPath(SurfacePairGrid* self, char* name) { SurfSurfGrid__SetPath(self, name); }
 static inline void AppendName(SurfacePairGrid* self, const char* name, GP(GP(char))* names, S32* count)
 {
@@ -29,11 +29,11 @@ SurfSurfRecord* SurfSurf__Construct(SurfSurfRecord* self)
 {
     self->table = 0;
     self->next = 0;
-    OFF(void*, self, 0x8) = lbl_8037B8C0;
+    OFF(void*, self, 0x8) = SurfaceRecord__vtable;
     SurfacePairGrid& grid = *self;
     SurfSurfGrid__Construct(&grid);
-    OFF(void*, self, 0xC) = lbl_80379520;
-    OFF(void*, self, 0x8) = lbl_803795A0;
+    OFF(void*, self, 0xC) = SurfSurfRecord__table_vtable;
+    OFF(void*, self, 0x8) = SurfSurfRecord__vtable;
     self->properties = 0;
     return self;
 }
@@ -41,8 +41,8 @@ SurfSurfRecord* SurfSurf__Construct(SurfSurfRecord* self)
 // Destructor.
 void SurfSurf__Destroy(SurfSurfRecord* self, int flags)
 {
-    OFF(void*, self, 0xC) = lbl_80379520;
-    OFF(void*, self, 0x8) = lbl_803795A0;
+    OFF(void*, self, 0xC) = SurfSurfRecord__table_vtable;
+    OFF(void*, self, 0x8) = SurfSurfRecord__vtable;
     self->SurfSurfRecord::FreeCells();
     SurfacePairGrid& grid = *self;
     SurfSurfGrid__Destroy(&grid, 0);
@@ -120,7 +120,7 @@ extern "C" void SurfSurf__FreeNames(SurfSurfRecord* self)
     FreeCells<SurfacePair>(*self);
 }
 
-void SurfSurfRecord::RecordTable_v12() {}
+void SurfSurfRecord::OnFirstChange() {}
 
 // The original copies the values only to its own stack: `out` stays unchanged.
 void SurfSurfRecord::GetCellOf(int row, int column, SurfacePair* out)
@@ -167,7 +167,7 @@ int SurfSurfRecord::Save(const char* name)
 extern "C" {
 SurfacePairGrid* SurfSurfGrid__Construct(SurfacePairGrid* self) { return Construct(self, lbl_80379610); }
 void SurfSurfGrid__Destroy(SurfacePairGrid* self, int flags) { Destroy(self, flags, lbl_80379610); }                    // slot 6
-void fn_801B526C(SurfacePairGrid* self) {}                                                                             // slot 11
+void SurfSurfGrid__OnChanged(SurfacePairGrid* self) {}                                                                             // slot 11
 void SurfSurfGrid__Refresh(SurfacePairGrid* self) { RefreshTable(self); }                                               // slot 10
 void SurfSurfGrid__SetPath(SurfacePairGrid* self, char* name) { MakePath(self, name); }
 int SurfSurfGrid__ReadCell(SurfacePairGrid* self, void* file, void* cell, int size) { return File__Read((File*)file, cell, size); }     // slot 13
@@ -182,19 +182,19 @@ void StaticInit__RigidBody(int construct, int priority)
 {
     if (priority == 0xFFFF) {
         if (construct) {
-            lbl_803D3C40.x = 0.0f;
-            lbl_803D3C40.y = -1.0f;
-            lbl_803D3C40.z = 0.0f;
-            lbl_803D3C4C.x = 0.0f;
-            lbl_803D3C4C.y = -9.81f;
-            lbl_803D3C4C.z = 0.0f;
-            SurfSurf__Construct(&lbl_803D3C58);
+            gGravityDirection.x = 0.0f;
+            gGravityDirection.y = -1.0f;
+            gGravityDirection.z = 0.0f;
+            gGravity.x = 0.0f;
+            gGravity.y = -9.81f;
+            gGravity.z = 0.0f;
+            SurfSurf__Construct(&gSurfSurfRecord);
         } else {
-            SurfSurf__Destroy(&lbl_803D3C58, 2);
+            SurfSurf__Destroy(&gSurfSurfRecord, 2);
         }
     }
 }
 }
 
-CollisionVolumeSet* RigidBodyInterface::ActorInterface_v16() { return Volumes(); }
-void RigidBodyInterface::ActorInterface_v17(int use) { useVolumes = use; }
+CollisionVolumeSet* RigidBodyInterface::GetVolumes() { return Volumes(); }
+void RigidBodyInterface::UseVolumes(int use) { useVolumes = use; }

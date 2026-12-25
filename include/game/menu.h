@@ -159,7 +159,7 @@ struct BaseMenu : EzNode {
     virtual void FocusParent();                         // slot 44
     virtual void FocusChild();                          // slot 45
     virtual void Confirm();                             // slot 46
-    virtual void BaseMenu_v47();                        // slot 47, 0x802CA1D8, calls FocusParent
+    virtual void Cancel();                        // slot 47, 0x802CA1D8, calls FocusParent
     virtual void BaseMenu_v48();                        // slot 48, 0x802CA20C, empty
     virtual void FocusRoot();                           // slot 49
     virtual void Activate();                            // slot 50
@@ -251,9 +251,9 @@ struct DebugMenu : GameMenu {
     virtual void FocusParent();                         // slot 44, 0x802CB98C, or lowers the value
     virtual void FocusChild();                          // slot 45, 0x802CBAA0, or raises the value
     virtual void Confirm();                             // slot 46
-    virtual void BaseMenu_v47();                        // slot 47, 0x802CBC38
+    virtual void Cancel();                        // slot 47, 0x802CBC38
     virtual void Hide();                                // slot 64, 0x802CBC6C
-    virtual BaseMenu* DebugMenu_v65(const char* label, int callbackArg, MenuCallback f, int arg);       // slot 65, 0x802CBCE0, AddCallbackItem
+    virtual BaseMenu* AddCallbackItem(const char* label, int callbackArg, MenuCallback f, int arg);       // slot 65, 0x802CBCE0, AddCallbackItem
     virtual DebugMenu* AddBoolItem(const char* label, S32* p);  // slot 66
     virtual DebugMenu* AddU8Item(const char* label, U8* p);     // slot 67
     virtual DebugMenu* AddS8Item(const char* label, S8* p);     // slot 68
@@ -431,7 +431,7 @@ struct WindowFrame : MenuItem {
     virtual void ShowBack();                            // slot 101, 0x802D9E3C
     virtual void HideBack();                            // slot 102, 0x802D9E60
     virtual void SetTitle(float x, float y, const char* text);  // slot 103, 0x802D9E84
-    virtual void WindowFrame_v104();                    // slot 104, 0x802D9ED4, empty
+    virtual void ShowTitleBar();                    // slot 104, 0x802D9ED4, empty
     virtual void HideTitleBar();                        // slot 105, 0x802D9ED8
     virtual void SetFrameTexture(void* textures, int image);    // slot 106, 0x802DA6DC, all parts
     virtual void SetBorderTexture(void* textures, int image);   // slot 107, 0x802DA898, corners and edges
@@ -446,7 +446,7 @@ struct FrameAnimation {
     virtual void Apply(WindowFrame* frame);             // slot 0
 };
 
-// Window that opens and closes with an animation (descriptive name; one of its functions is called BaseMenu__Transition).
+// Window that opens and closes with an animation (descriptive name; one of its functions is called MenuPanel__Transition).
 struct MenuPanel : MenuItem {
     S32 isOpen;                             // 0x019C
     WindowFrame frame;                      // 0x01A0
@@ -531,7 +531,7 @@ struct MenuListColor {
 };
 
 // Panel with a message, a scrolling list of entries and button hints (descriptive name; two of its
-// functions are called BaseMenu__AddItem_802CE8B8 and BaseMenu__SetMessage).
+// functions are called MenuList__AddItem and MenuList__SetMessage).
 struct MenuList : MenuPanel {
     TextItem message;                       // 0x5C80
     ButtonHintBar hints;                    // 0x5E6C
@@ -588,7 +588,7 @@ struct MenuList : MenuPanel {
     virtual void OnRight();                             // slot 120, 0x802CEB4C, empty
     virtual void OnSelect();                            // slot 121, 0x802CEB50
     virtual void OnCancel();                            // slot 122, 0x802CEBC4
-    virtual void MenuList_v123();                       // slot 123, 0x802CEC00, same as OnCancel
+    virtual void OnStart();                       // slot 123, 0x802CEC00, same as OnCancel
     virtual void SetEntryColor(float r, float g, float b, float a);     // slot 124, 0x802CEC3C
     virtual void SetSelectedColor(float r, float g, float b, float a);  // slot 125, 0x802CEC54
     virtual void SetSelectedScale(float x, float y);    // slot 126, 0x802CED14
@@ -601,8 +601,8 @@ struct MenuList : MenuPanel {
     virtual void SetMessageStyle(float height, float spacing, float justify);   // slot 133, 0x802CEDB0
     virtual void SetMessageShadow(int on, int alpha, int x, int y);     // slot 134, 0x802CEE10
     virtual void SetMargins(float left, float right, float top, float bottom);  // slot 135, 0x802CEE34
-    virtual void SetCallbackArg(void* arg);             // slot 136, 0x802DC45C, stores userData
-    virtual void* GetCallbackArg();                     // slot 137, 0x802DC468, returns userData
+    virtual void SetUserData(void* arg);             // slot 136, 0x802DC45C, stores userData
+    virtual void* GetUserData();                     // slot 137, 0x802DC468, returns userData
     virtual void SelectFirst();                         // slot 138, 0x802CEE4C
     virtual void SelectNext();                          // slot 139, 0x802CEEB8
     virtual void SelectPrev();                          // slot 140, 0x802CEF4C
@@ -627,7 +627,7 @@ struct MenuList : MenuPanel {
     virtual void SelectionChanged();                    // slot 159, 0x802D0248
     virtual void OnItemSelected();                      // slot 160, 0x802D02E0
     virtual void OnItemDeselected();                    // slot 161, 0x802D03C4
-    virtual void MenuList_v162();                       // slot 162, 0x802D04A8, after a selection was left, calls slot 163
+    virtual void AfterItemDeselected();                       // slot 162, 0x802D04A8, after a selection was left, calls slot 163
     virtual void MenuList_v163();                       // slot 163, 0x802D04DC, empty
 };
 SIZE_CHECK(MenuList, 0xAB0C);
@@ -729,14 +729,14 @@ struct MenuPage : MenuItem {
     MenuItem icon0, icon1, icon2;           // 0x085C
     TextItem count0, count1, count2;        // 0x0D30
     TextItem caption;                       // 0x12F4
-    MenuPage* nextPage;                     // 0x14E0, list lbl_80404F60
+    MenuPage* nextPage;                     // 0x14E0, list gMenuPages
     void* textures;                         // 0x14E4, texture database
     // vtable 0x8036EF50
 
     MenuPage();                                         // 0x8005F8B4
     virtual ~MenuPage();                                // slot 0, 0x8005F980
     virtual void Setup();                               // slot 101, 0x8005FAE0
-    virtual void MenuPage_v102();                       // slot 102, 0x8005FC1C, calls ReleaseTextures
+    virtual void Shutdown();                       // slot 102, 0x8005FC1C, calls ReleaseTextures
     virtual int LoadTextures(const char* name);         // slot 103, 0x8005FEB0
     virtual void ReleaseTextures();                     // slot 104, 0x8005FF18
     virtual void* GetTextures();                        // slot 105, 0x8005FF5C
@@ -750,14 +750,14 @@ struct MenuPage : MenuItem {
     virtual void ShowCaption(const char* text, float time, float r, float g, float b, float a);         // slot 113, 0x800607A0
     virtual void MakeOpaque();                          // slot 114, 0x800609F8
     virtual void MakeTransparent();                     // slot 115, 0x80060A08
-    virtual void MenuPage_v116();                       // slot 116, 0x80060A18, empty
-    virtual void MenuPage_v117();                       // slot 117, 0x80060A1C, empty
-    virtual void MenuPage_v118();                       // slot 118, 0x80060A20, empty
-    virtual void MenuPage_v119();                       // slot 119, 0x80060A24, empty
-    virtual void MenuPage_v120();                       // slot 120, 0x80060A28, empty
-    virtual void MenuPage_v121();                       // slot 121, 0x80060A2C, empty
-    virtual void MenuPage_v122();                       // slot 122, 0x80060A30, empty
-    virtual void MenuPage_v123();                       // slot 123, 0x80060A34, empty
+    virtual void OnUp();                       // slot 116, 0x80060A18, empty
+    virtual void OnDown();                       // slot 117, 0x80060A1C, empty
+    virtual void OnLeft();                       // slot 118, 0x80060A20, empty
+    virtual void OnRight();                       // slot 119, 0x80060A24, empty
+    virtual void OnSelect();                       // slot 120, 0x80060A28, empty
+    virtual void OnCancel();                       // slot 121, 0x80060A2C, empty
+    virtual void OnStart();                       // slot 122, 0x80060A30, empty
+    virtual void OnSelectKey();                       // slot 123, 0x80060A34, empty
     virtual void ShowMessage(const char* text, float x, float y);       // slot 124, 0x8005FC50
     virtual void HideMessage();                         // slot 125, 0x8005FE2C, fades out
 };
@@ -776,12 +776,12 @@ struct TitleScreen : MenuPage {
     virtual void Clear();                               // slot 3, 0x8005F878
     virtual void Update();                              // slot 99, 0x8005F7C0
     virtual void Setup();                               // slot 101, 0x8005F440
-    virtual void MenuPage_v116();                       // slot 116, 0x8005F89C, empty
-    virtual void MenuPage_v117();                       // slot 117, 0x8005F8A0, empty
-    virtual void MenuPage_v120();                       // slot 120, 0x8005F8A4, empty
-    virtual void MenuPage_v121();                       // slot 121, 0x8005F8A8, empty
-    virtual void TitleScreen_v126();                    // slot 126, 0x8005F700, to the main menu, or back to the start
-    virtual void TitleScreen_v127();                    // slot 127, 0x8005F79C
+    virtual void OnUp();                       // slot 116, 0x8005F89C, empty
+    virtual void OnDown();                       // slot 117, 0x8005F8A0, empty
+    virtual void OnSelect();                       // slot 120, 0x8005F8A4, empty
+    virtual void OnCancel();                       // slot 121, 0x8005F8A8, empty
+    virtual void OnStateChanged();                    // slot 126, 0x8005F700, to the main menu, or back to the start
+    virtual void EnableClearColor();                    // slot 127, 0x8005F79C
     virtual void ShowTitle();                           // slot 128, 0x8005F4BC, loads shell\titlescr.dbl
     virtual void FadeOut();                             // slot 129, 0x8005F654
 };
@@ -864,7 +864,7 @@ struct AlchemyCardMenu : MenuItem {
     virtual void RemoveChildren();                      // slot 105, 0x80061088
     virtual void LoadTextures(const char* name);        // slot 106, 0x800630A0
     virtual void ReleaseTextures();                     // slot 107, 0x800630F8
-    virtual int AlchemyCardMenu_v108();                 // slot 108, 0x80063104, returns 0
+    virtual int GetTextures();                 // slot 108, 0x80063104, returns 0
     virtual void OnUp();                                // slot 109, 0x8006340C
     virtual void OnDown();                              // slot 110, 0x80063500
     virtual void OnLeft();                              // slot 111, 0x800635DC
@@ -968,7 +968,7 @@ enum CardMenuResult {
     kContinueWithoutSave = 0x100,           // back to the pause menu, or from the main menu into a new game
     kStartWithoutSave = 0x128,              // no save slot was chosen for the new adventure
     kShowLoadMenu = 0x129,                  // choose the save slot again
-    kStartCardFull = 0x16A,                 // like kStartWithoutSave, also sets lbl_80404E84
+    kStartCardFull = 0x16A,                 // like kStartWithoutSave, also sets gContinuedWithFullCard
     kShowGames = 0x180,
     kRetry = 0x201,
     kAskFormat = 0x202,
@@ -1004,7 +1004,7 @@ struct MemoryCardMenu : MenuItem {
     S32 cardFormatted;                      // 0x46648
     S32 cardStatus;                         // 0x4664C
     S32 unk_46650;
-    MemoryCardMenu* nextMenu;               // 0x46654, list lbl_80404E9C
+    MemoryCardMenu* nextMenu;               // 0x46654, list gMemoryCardMenus
     void* textures;                         // 0x46658, texture database
     Task* task;                             // 0x4665C, null while no action runs
     Action action;                          // 0x46660, what the task runs
@@ -1023,44 +1023,44 @@ struct MemoryCardMenu : MenuItem {
     virtual void* GetTextures();                        // slot 108, 0x800443D8
     virtual void MemoryCardMenu_v109();                 // slot 109, 0x800443E4, empty
     virtual void ShowCardStatus(int status);            // slot 110, 0x800443E8
-    virtual void MemoryCardMenu_v111();                 // slot 111, 0x80044738, shows CARD_IO_ERROR; its callers pass the error of MemoryCard::Format
-    virtual void MemoryCardMenu_v112(int status);       // slot 112, 0x80044770, calls ShowCardStatus
+    virtual void ShowFormatError();                 // slot 111, 0x80044738, shows CARD_IO_ERROR; its callers pass the error of MemoryCard::Format
+    virtual void OnCardError(int status);       // slot 112, 0x80044770, calls ShowCardStatus
     virtual void SetupCardStatus(int status);           // slot 113, 0x80049B68, text and entries of errorList
     virtual void ShowAccessing();                       // slot 114, 0x800447A4
     virtual void ShowStatus(const char* title, const char* text);       // slot 115, 0x80044984
     virtual void SetSaveSlot(int i);                    // slot 116, 0x80044BAC
     virtual int GetSaveSlot();                          // slot 117, 0x80044BBC
-    virtual void MemoryCardMenu_v118();                 // slot 118, 0x80044BCC, calls slot 140
-    virtual void MemoryCardMenu_v119();                 // slot 119, 0x80044B84, reads the save file
-    virtual void ClearSaveSlot();                       // slot 120, 0x80044C00, makes the current slot valid and writes the save file
+    virtual void RefreshDescription();                 // slot 118, 0x80044BCC, calls slot 140
+    virtual void ReadSaveFile();                 // slot 119, 0x80044B84, reads the save file
+    virtual void WriteSaveSlot();                       // slot 120, 0x80044C00, makes the current slot valid and writes the save file
     virtual void StartAction(Action a);                 // slot 121, 0x80045688, null: slot 142
     virtual void StopTask();                            // slot 122, 0x8004573C
     virtual void Leave();                               // slot 123, 0x80044C60, also for the cancel button
-    virtual void MemoryCardMenu_v124();                 // slot 124, 0x80044D14, kContinueWithoutSave
+    virtual void ContinueWithoutSave();                 // slot 124, 0x80044D14, kContinueWithoutSave
     virtual void Retry();                               // slot 125, 0x80044D88, kRetry
-    virtual void MemoryCardMenu_v126();                 // slot 126, 0x80044DF4, kAskFormat, calls AskFormat
+    virtual void OnFormat();                 // slot 126, 0x80044DF4, kAskFormat, calls AskFormat
     virtual void ConfirmFormat();                       // slot 127, 0x80044E28, kConfirmFormat
     virtual void RefuseFormat();                        // slot 128, 0x80044E80, kRefuseFormat
     virtual void HardReset();                           // slot 129, 0x800451E4, kManageCard
-    virtual void MemoryCardMenu_v130();                 // slot 130, 0x800451B0, kAskDeleteFile, calls AskDelete
+    virtual void OnDeleteFile();                 // slot 130, 0x800451B0, kAskDeleteFile, calls AskDelete
     virtual void ConfirmDelete();                       // slot 131, 0x80045514, kConfirmDelete
     virtual void RefuseDelete();                        // slot 132, 0x80045588, kRefuseDelete
     virtual void ConfirmOverwrite();                    // slot 133, 0x80045214, kConfirmOverwrite
     virtual void RefuseOverwrite();                     // slot 134, 0x800452AC, kRefuseOverwrite
     virtual void ConfirmNewSave();                      // slot 135, 0x80045304, kConfirmNewSave
-    virtual void MemoryCardMenu_v136();                 // slot 136, 0x8004542C, kBackToPauseMenu
-    virtual void MemoryCardMenu_v137();                 // slot 137, 0x800454A0, kBackToPauseMenu2
+    virtual void BackToPauseMenu();                 // slot 136, 0x8004542C, kBackToPauseMenu
+    virtual void BackToPauseMenu2();                 // slot 137, 0x800454A0, kBackToPauseMenu2
     virtual void StartGameAction();                     // slot 138, 0x800455E0, a game was picked, slot 144
     virtual void PickNewGame();                         // slot 139, 0x80045630, kNewGame
-    virtual void MemoryCardMenu_v140();                 // slot 140, 0x80045680, empty, another game has the focus
+    virtual void DescribeGame();                 // slot 140, 0x80045680, empty, another game has the focus
     virtual void MemoryCardMenu_v141();                 // slot 141, 0x80045684, empty
-    virtual void MemoryCardMenu_v142();                 // slot 142, 0x80045DC4, empty, first action of the task
+    virtual void CheckCard();                 // slot 142, 0x80045DC4, empty, first action of the task
     virtual void FormatCard();                          // slot 143, 0x80045DC8, task action
-    virtual void MemoryCardMenu_v144();                 // slot 144, 0x80045F98, empty, task action for the picked game
+    virtual void UsePickedGame();                 // slot 144, 0x80045F98, empty, task action for the picked game
     virtual void DeleteGame();                          // slot 145, 0x80045F9C, task action
     virtual void DeleteGameFile();                      // slot 146, 0x800461A0, task action
-    virtual void MemoryCardMenu_v147();                 // slot 147, 0x80045F90, empty
-    virtual void MemoryCardMenu_v148();                 // slot 148, 0x80045F94, empty
+    virtual void WriteGame();                 // slot 147, 0x80045F90, empty
+    virtual void LoadGame();                 // slot 148, 0x80045F94, empty
     virtual void ShowGames();                           // slot 149, 0x80045394, kShowGames
 };
 SIZE_CHECK(MemoryCardMenu, 0x46668);
@@ -1079,8 +1079,8 @@ struct MemoryCardBootCheck : MemoryCardMenu {
     virtual void Setup();                               // slot 101, 0x80048DC0
     virtual void SetupCardStatus(int status);           // slot 113, 0x8004952C
     virtual void Leave();                               // slot 123, 0x800494DC, starts Finish
-    virtual void MemoryCardMenu_v124();                 // slot 124, 0x8004948C, starts Finish
-    virtual void MemoryCardMenu_v142();                 // slot 142, 0x80048F9C, checks the card
+    virtual void ContinueWithoutSave();                 // slot 124, 0x8004948C, starts Finish
+    virtual void CheckCard();                 // slot 142, 0x80048F9C, checks the card
     virtual void FormatCard();                          // slot 143, 0x800492E8
     virtual void Finish();                              // slot 150, 0x80049440, task action
     virtual int MemoryCardBootCheck_v151(int v);        // slot 151, 0x80049B60, returns v
@@ -1093,10 +1093,10 @@ struct SaveGameMenu : MemoryCardMenu {
     // vtable 0x80370C60
 
     virtual void Leave();                               // slot 123, 0x80048890
-    virtual void MemoryCardMenu_v140();                 // slot 140, 0x8004891C, shows the description of the game
-    virtual void MemoryCardMenu_v142();                 // slot 142, 0x80047B48
-    virtual void MemoryCardMenu_v144();                 // slot 144, 0x80048440, asks before saving
-    virtual void MemoryCardMenu_v147();                 // slot 147, 0x80047EC0
+    virtual void DescribeGame();                 // slot 140, 0x8004891C, shows the description of the game
+    virtual void CheckCard();                 // slot 142, 0x80047B48
+    virtual void UsePickedGame();                 // slot 144, 0x80048440, asks before saving
+    virtual void WriteGame();                 // slot 147, 0x80047EC0
     virtual void ShowSaveError(int error);              // slot 150, 0x80048D04
 };
 SIZE_CHECK(SaveGameMenu, 0x466F0);
@@ -1110,10 +1110,10 @@ struct LoadGameMenu : MemoryCardMenu {
 
     virtual void SetupCardStatus(int status);           // slot 113, 0x80046824
     virtual void Leave();                               // slot 123, 0x80047658
-    virtual void MemoryCardMenu_v140();                 // slot 140, 0x800476C8
-    virtual void MemoryCardMenu_v142();                 // slot 142, 0x80046F68, reads the save slots
-    virtual void MemoryCardMenu_v144();                 // slot 144, 0x800471C8, loads the picked game
-    virtual void MemoryCardMenu_v148();                 // slot 148, 0x800473D4, loads and reports success
+    virtual void DescribeGame();                 // slot 140, 0x800476C8
+    virtual void CheckCard();                 // slot 142, 0x80046F68, reads the save slots
+    virtual void UsePickedGame();                 // slot 144, 0x800471C8, loads the picked game
+    virtual void LoadGame();                 // slot 148, 0x800473D4, loads and reports success
 };
 SIZE_CHECK(LoadGameMenu, 0x5BD04);
 
@@ -1191,7 +1191,7 @@ struct PauseMenu : MenuScreen {
     virtual void OpenTitleScreen();                     // slot 104, 0x800586EC
     virtual void CloseTitleScreen();                    // slot 105, 0x80058790
     virtual void LoadTextures();                        // slot 106, 0x8005DB10
-    virtual void PauseMenu_v107();                      // slot 107, 0x8005DB80, empty
+    virtual void ReleaseTextures();                      // slot 107, 0x8005DB80, empty
     virtual void PauseMenu_v108();                      // slot 108, 0x8005DB08, empty
     virtual void PauseMenu_v109();                      // slot 109, 0x8005DB0C, empty
     virtual void BuildPauseMenu();                      // slot 110, 0x8005DB84
@@ -1203,12 +1203,12 @@ struct PauseMenu : MenuScreen {
     virtual void CloseShopList();                       // slot 116, 0x800587E8
     virtual void OpenPauseList();                       // slot 117, 0x8005CAEC
     virtual void ClosePauseList();                      // slot 118, 0x8005CB5C
-    virtual void UpdateResults();                       // slot 119, 0x8005A264
-    virtual void PauseMenu_v120();                      // slot 120, 0x8005AEAC, calls UpdateResults
-    virtual void ResetResults();                        // slot 121, 0x8005AEF8
+    virtual void UpdateStatusDisplay();                       // slot 119, 0x8005A264
+    virtual void UpdateStatusUnlessCutscene();                      // slot 120, 0x8005AEAC, calls UpdateStatusDisplay
+    virtual void HideStatusDisplay();                        // slot 121, 0x8005AEF8
     virtual void ShowHealth(int force);                 // slot 122, 0x8005A4CC
-    virtual void ShowRecord();                          // slot 123, 0x8005AC80
-    virtual void HideRecord();                          // slot 124, 0x8005AE7C
+    virtual void ShowHelpIcon();                          // slot 123, 0x8005AC80
+    virtual void HideHelpIcon();                          // slot 124, 0x8005AE7C
     virtual void ShowObjectiveCompleted();              // slot 125, 0x8005AF44
     virtual void ShowBonusUnlocked();                   // slot 126, 0x8005B08C
     virtual void OnResult(int id);                      // slot 127, 0x8005CC24, entry of any of the lists
@@ -1261,7 +1261,7 @@ struct DebugOverlay : MenuScreen {
     virtual void Draw();                                // slot 6, 0x80059524
     virtual void Setup();                               // slot 101, 0x80059174
     virtual void SetLogLine(int i, const char* text);   // slot 102, 0x80059DA0
-    virtual void DebugOverlay_v103();                   // slot 103, 0x80059DE8, toggles with slot 104
+    virtual void ToggleAll();                   // slot 103, 0x80059DE8, toggles with slot 104
     virtual void ShowAll(int on);                       // slot 104, 0x80059E68
     virtual void ToggleFps();                           // slot 105, 0x80059FD0
     virtual void ShowFps(int on);                       // slot 106, 0x8005A038
@@ -1286,7 +1286,7 @@ struct UnusedStatusScreen : MenuItem {
 
     virtual void Reset();                               // slot 5, 0x8017D588
     virtual void DrawSelf();                            // slot 7, 0x8017D638
-    virtual void MenuItem_v94();                        // slot 94, 0x8017D840
+    virtual void OnInit();                        // slot 94, 0x8017D840
 };
 SIZE_CHECK(UnusedStatusScreen, 0x9E90);
 OFFSET_CHECK(UnusedStatusScreen, sprites, 0x6FAC);
@@ -1321,7 +1321,7 @@ struct MainMenuList : MenuItem {
     virtual void UpdateSprites();                       // slot 88, 0x8003DC74
     virtual void AddItem(const char* label, int id);    // slot 101, 0x8003D7D8
     virtual void DeleteItems();                         // slot 102, 0x8003D850
-    virtual void MainMenuList_v103();                   // slot 103, 0x8003D8B4, calls DeleteItems
+    virtual void Shutdown();                   // slot 103, 0x8003D8B4, calls DeleteItems
     virtual void OnUp();                                // slot 104, 0x8003D8E8
     virtual void OnDown();                              // slot 105, 0x8003D91C
     virtual void OnLeft();                              // slot 106, 0x8003D950, empty
@@ -1344,17 +1344,17 @@ struct MainMenuList : MenuItem {
 SIZE_CHECK(MainMenuList, 0x1A8);
 
 // Base of the full-screen menus that are not menu items (the name comes from the functions DebugTextPager__*).
-struct DebugTextPager {
+struct FullScreenMenu {
     S32 visible;                            // 0x0
     void* textures;                         // 0x4, texture database
     // vtable pointer at 0x8, vtable 0x803855A8
 
-    DebugTextPager();                                   // 0x802D96B4
-    virtual ~DebugTextPager();                          // slot 0, 0x802D96D0
+    FullScreenMenu();                                   // 0x802D96B4
+    virtual ~FullScreenMenu();                          // slot 0, 0x802D96D0
     virtual void Setup();                               // slot 1, 0x802D971C, empty
-    virtual int LoadResource(const char* name);         // slot 2
-    virtual void ReleaseResource();                     // slot 3, 0x802D9788
-    virtual void* GetResource();                        // slot 4, 0x802D9794
+    virtual int LoadTextures(const char* name);         // slot 2
+    virtual void ReleaseTextures();                     // slot 3, 0x802D9788
+    virtual void* GetTextures();                        // slot 4, 0x802D9794
     virtual void RefreshTexture();                      // slot 5, runs every frame, calls PollInput while visible
     virtual void PollInput();                           // slot 6, 0x802D97FC, empty
     virtual void Show();                                // slot 7, 0x802D9814
@@ -1365,27 +1365,27 @@ struct DebugTextPager {
     virtual void OnStickDown();                         // slot 12, 0x802D98C0, calls OnDown
     virtual void OnStickLeft();                         // slot 13, 0x802D98F4, calls OnLeft
     virtual void OnStickRight();                        // slot 14, 0x802D9928, calls OnRight
-    virtual void DebugTextPager_v15();                  // slot 15, 0x802D995C, Y, calls OnCancel
-    virtual void DebugTextPager_v16();                  // slot 16, 0x802D9990, X, empty
-    virtual void DebugTextPager_v17();                  // slot 17, 0x802D9994, B, calls OnCancel
-    virtual void DebugTextPager_v18();                  // slot 18, 0x802D99C8, A, calls OnSelect
-    virtual void DebugTextPager_v19();                  // slot 19, 0x802D99FC, START, calls slot 27
-    virtual void DebugTextPager_v20();                  // slot 20, 0x802D9A30, kPadKeySelect, calls slot 28
+    virtual void OnButtonY();                  // slot 15, 0x802D995C, Y, calls OnCancel
+    virtual void OnButtonX();                  // slot 16, 0x802D9990, X, empty
+    virtual void OnButtonB();                  // slot 17, 0x802D9994, B, calls OnCancel
+    virtual void OnButtonA();                  // slot 18, 0x802D99C8, A, calls OnSelect
+    virtual void OnButtonStart();                  // slot 19, 0x802D99FC, START, calls slot 27
+    virtual void OnButtonSelect();                  // slot 20, 0x802D9A30, kPadKeySelect, calls slot 28
     virtual void OnUp();                                // slot 21, 0x802D9A64, empty
     virtual void OnDown();                              // slot 22, 0x802D9A68, empty
     virtual void OnLeft();                              // slot 23, 0x802D9A6C, empty
     virtual void OnRight();                             // slot 24, 0x802D9A70, empty
     virtual void OnSelect();                            // slot 25, 0x802D9A74, empty
     virtual void OnCancel();                            // slot 26, 0x802D9A78, empty
-    virtual void DebugTextPager_v27();                  // slot 27, 0x802D9A7C, empty
-    virtual void DebugTextPager_v28();                  // slot 28, 0x802D9A80, empty
+    virtual void OnStart();                  // slot 27, 0x802D9A7C, empty
+    virtual void OnSelectKey();                  // slot 28, 0x802D9A80, empty
     virtual void OnShow();                              // slot 29, 0x802D9A84, empty
     virtual void OnHide();                              // slot 30, 0x802D9A88, empty
 };
-SIZE_CHECK(DebugTextPager, 0xC);
+SIZE_CHECK(FullScreenMenu, 0xC);
 
 // Main menu without its contents (descriptive name).
-struct MainMenuBase : DebugTextPager {
+struct MainMenuBase : FullScreenMenu {
     S32 inputDelay;                         // 0x0000C, updates until the next input
     MainMenuList list;                      // 0x00010
     ButtonHintBar hints;                    // 0x001B8
@@ -1411,7 +1411,7 @@ struct MainMenuBase : DebugTextPager {
     virtual void SelectionChanged();                    // slot 33, 0x8003E378
     virtual void OnItemSelected();                      // slot 34, 0x8003E5CC, empty
     virtual void OnItemDeselected();                    // slot 35, 0x8003E5D0
-    virtual void MainMenuBase_v36();                    // slot 36, 0x8003E6D0, empty, after OnItemDeselected
+    virtual void AfterItemDeselected();                    // slot 36, 0x8003E6D0, empty, after OnItemDeselected
 };
 SIZE_CHECK(MainMenuBase, 0x344E4);
 OFFSET_CHECK(MainMenuBase, hints, 0x1B8);
@@ -1438,8 +1438,8 @@ struct MainMenu : MainMenuBase {
     virtual void OnCancel();                            // slot 26, 0x80040A18
     virtual void OnItemSelected();                      // slot 34, 0x80042590
     virtual void OnItemDeselected();                    // slot 35, 0x80042C10
-    virtual void MainMenuBase_v36();                    // slot 36, 0x80042E40, empty
-    virtual void MainMenu_v37(int id);                  // slot 37, 0x800417CC, calls Choose
+    virtual void AfterItemDeselected();                    // slot 36, 0x80042E40, empty
+    virtual void ChooseItem(int id);                  // slot 37, 0x800417CC, calls Choose
     virtual void PlayMovie(const char* name);           // slot 38, 0x800419A8
     virtual int MainMenu_v39();                         // slot 39, 0x80041800
     virtual int MainMenu_v40();                         // slot 40, 0x800418C4
@@ -1560,7 +1560,7 @@ struct DinkMeters {
 SIZE_CHECK(DinkMeters, 0xA60);
 OFFSET_CHECK(DinkMeters, title, 0x678);
 
-// Element of the display of the Dinky games, in the list lbl_803A14E4 (descriptive name). The
+// Element of the display of the Dinky games, in the list gDinkyHudElements (descriptive name). The
 // destructor is inline in the original.
 struct DinkyHudElement {
     S32 modal;                              // 0x0, stops the game
@@ -1758,28 +1758,28 @@ struct DinkyMenu {
 SIZE_CHECK(DinkyMenu, 0xC8);
 
 extern "C" {
-extern BaseMenu* lbl_80405928;              // the entry whose action runs
-extern S32 lbl_8040592C;                    // bytes used by GameMenu objects
-extern DebugMenu* lbl_80405930;             // the first DebugMenu
-extern MenuPage* lbl_80404F60;              // list of the pages
-extern MemoryCardMenu* lbl_80404E9C;        // list of the memory card menus
-extern S32 lbl_80404E94;                    // the card was just formatted: the menus cannot be left
-extern S32 lbl_80404E84;                    // the player went on without a save because the card is full
-extern S32 lbl_80404E98;                    // the menus take input
-extern S32 lbl_80405C38;                    // an entry of the main menu was chosen and waits for the delay
-extern F32 lbl_80405C34;                    // seconds until the chosen entry acts
-extern void* lbl_80404EA0;                  // texture database fluff\inventoryicons_gcn.dbl
-extern void* lbl_80404EA4;                  // that of the board or the catapult: snowsprites_GCN.dbl, catapultsprites.dbl
-extern HudMeter* lbl_80390DDC[];            // enemy health bars of the scripts
-extern HudSpriteSet lbl_803BF7B8[2];        // per player
-extern HudBar lbl_803BF7E8[2];
-extern HudGauge lbl_803C6B10[2];
-extern HudExtraGauge lbl_803C6B58;
+extern BaseMenu* gExecutingMenuItem;              // the entry whose action runs
+extern S32 gGameMenuBytes;                    // bytes used by GameMenu objects
+extern DebugMenu* gDebugMenu;             // the first DebugMenu
+extern MenuPage* gMenuPages;              // list of the pages
+extern MemoryCardMenu* gMemoryCardMenus;        // list of the memory card menus
+extern S32 gCardJustFormatted;                    // the card was just formatted: the menus cannot be left
+extern S32 gContinuedWithFullCard;                    // the player went on without a save because the card is full
+extern S32 gMenuInputEnabled;                    // the menus take input
+extern S32 gMainMenuChoicePending;                    // an entry of the main menu was chosen and waits for the delay
+extern F32 gMainMenuChoiceDelay;                    // seconds until the chosen entry acts
+extern void* gItemIconTextures;                  // texture database fluff\inventoryicons_gcn.dbl
+extern void* gMeterTextures;                  // that of the board or the catapult: snowsprites_GCN.dbl, catapultsprites.dbl
+extern HudMeter* gEnemyHealthBars[];            // enemy health bars of the scripts
+extern HudSpriteSet gBoardMeters[2];        // per player
+extern HudBar gCatapultBars[2];
+extern HudGauge gJujuGauges[2];
+extern HudExtraGauge gGuiseIcon;
 extern DinkMeters* gDinkMeters;
-extern DinkyHudElement* lbl_803A14E4[10];
-extern S32 lbl_804050E4;                    // a DinkyStartUpMenu is up
-extern S32 lbl_804050E8;                    // a modal element is up
-extern F32 lbl_8040641C[2];                 // scores by player
+extern DinkyHudElement* gDinkyHudElements[10];
+extern S32 gDinkyStartUpMenuShown;                    // a DinkyStartUpMenu is up
+extern S32 gDinkyModalShown;                    // a modal element is up
+extern F32 gDinkyScores[2];                 // scores by player
 }
 
 #endif

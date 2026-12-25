@@ -16,34 +16,34 @@ int BindVector(CConsole* console, const char* section, const char* name, Vec3f* 
 // Constructor. The first catapult loads the tyre tables.
 CatapultTuning* CatapultTuning__ctor(CatapultTuning* self)
 {
-    if (!lbl_804050D8) {
-        lbl_80406430 = new SurfaceTypeTable;
-        lbl_80406434 = new WheelSurfaceTable;
-        lbl_804050DC = lbl_80406438 = new WheelSurfaceRecord;
-        lbl_804050E0 = lbl_8040643C = new WheelParticleRecord;
-        NameList__Load((SurfaceTypeTable*)lbl_80406430, "tables\\WhlType.tbl");
-        AddRecord(lbl_80406434, lbl_80406438);
-        AddRecord(lbl_80406434, lbl_8040643C);
-        WheelSurfaceTable__SetTypes(lbl_80406434, lbl_80406430, gSurfaces);
-        AllocateRecords(lbl_80406434);
-        TableSet__ReadFile(lbl_80406434, "tables\\WhlSurf.tbd");
-        WheelSurfaceRecord__CopyNames(lbl_80406438);
-        WheelParticleRecord__CopyNames(lbl_8040643C);
+    if (!gCatapultTuningCount) {
+        gWheelTreads = new SurfaceTypeTable;
+        gWheelSurfaceTable = new WheelSurfaceTable;
+        gWheelFriction = gWheelSurfaceRecord = new WheelSurfaceRecord;
+        gWheelSpray = gWheelParticleRecord = new WheelParticleRecord;
+        NameList__Load((SurfaceTypeTable*)gWheelTreads, "tables\\WhlType.tbl");
+        AddRecord(gWheelSurfaceTable, gWheelSurfaceRecord);
+        AddRecord(gWheelSurfaceTable, gWheelParticleRecord);
+        WheelSurfaceTable__SetTypes(gWheelSurfaceTable, gWheelTreads, gSurfaces);
+        AllocateRecords(gWheelSurfaceTable);
+        TableSet__ReadFile(gWheelSurfaceTable, "tables\\WhlSurf.tbd");
+        WheelSurfaceRecord__CopyNames(gWheelSurfaceRecord);
+        WheelParticleRecord__CopyNames(gWheelParticleRecord);
     }
-    lbl_804050D8++;
+    gCatapultTuningCount++;
     return self;
 }
 
 // Destructor. The last catapult frees the tyre tables.
 void CatapultTuning__dtor(CatapultTuning* self, int flags)
 {
-    if (lbl_804050D8 == 1) {
-        if (lbl_80406430) NameList__Destroy((SurfaceTypeTable*)lbl_80406430, 3);
-        delete lbl_80406434;
-        delete lbl_80406438;
-        delete lbl_8040643C;
+    if (gCatapultTuningCount == 1) {
+        if (gWheelTreads) NameList__Destroy((SurfaceTypeTable*)gWheelTreads, 3);
+        delete gWheelSurfaceTable;
+        delete gWheelSurfaceRecord;
+        delete gWheelParticleRecord;
     }
-    if (--lbl_804050D8 < 0) lbl_804050D8 = 0;
+    if (--gCatapultTuningCount < 0) gCatapultTuningCount = 0;
     if (flags & 1) operator delete(self);
 }
 
@@ -190,7 +190,7 @@ void CatapultTuning__Load(CatapultTuning* self, const char* prefix)
 }
 
 // Called after the settings are read.
-void fn_800E930C(CatapultTuning* self) {}
+void CatapultTuning__OnLoaded(CatapultTuning* self) {}
 
 // Looks up the surface type of the body.
 int CatapultTuning__ResolveBodySurface(CatapultTuning* self)
@@ -210,7 +210,7 @@ int CatapultTuning__ResolveUndercarriageSurface(CatapultTuning* self)
 // Looks up the tread of an axle in the tyre table.
 int CatapultTuning__ResolveTread(CatapultTuning* self, int axle)
 {
-    int tread = ResolveName(lbl_80406430, self->axle[axle].Tread(), self->axle[axle].treadId, sizeof(self->axle[axle].tread));
+    int tread = ResolveName(gWheelTreads, self->axle[axle].Tread(), self->axle[axle].treadId, sizeof(self->axle[axle].tread));
     self->axle[axle].treadId = tread;
     return tread;
 }

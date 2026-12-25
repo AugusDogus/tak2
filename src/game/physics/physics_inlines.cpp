@@ -11,11 +11,11 @@
 #include "game/world.h"
 
 extern "C" {
-extern char lbl_80373600[];                         // vtable of ActorInterface
+extern char ActorInterface__vtable[];                         // vtable of ActorInterface
 
 // Each entry has a default and a range; the last argument is the event sent on a change, -1 for none.
 void BindFloat(TuningTable* table, F32* value, const char* name, float initial, float min, float max, int event)
-    asm("CTuningSet__BindFloat");
+    asm("TuningTable__AddFloat");
 void BindVector(TuningTable* table, Vec3f* value, const char* name, float x, float y, float z, float minX, float minY, float minZ,
                 float maxX, float maxY, float maxZ, int event) asm("TuningTable__AddVector");
 }
@@ -40,29 +40,29 @@ extern "C" void DynamicBoneChain__CollideAllWithBoxes(DynamicBoneChain* self, Co
 
 // ---- CProtagonist: what an actor does that does not override it ----
 
-void CProtagonist::Protagonist_v25(F32 dt) {}
-void CProtagonist::Protagonist_v26(F32 dt) {}
-void CProtagonist::Protagonist_v27(F32 dt) {}
-void CProtagonist::Protagonist_v28() {}
-int CProtagonist::Protagonist_v29(CActor* other) { return pushHint; }
-int CProtagonist::Protagonist_v30(CActor* other, Contact* contact, U32* mine, U32* theirs) { return 0; }
-int CProtagonist::Protagonist_v31(CActor* other, Contact* contact, int arg) { return kContactIgnored; }
-int CProtagonist::Protagonist_v32(CActor* other, Contact* contact) { return 0; }
-void CProtagonist::Protagonist_v33(CActor* other, Contact* contact) {}
+void CProtagonist::BeginStep(F32 dt) {}
+void CProtagonist::Move(F32 dt) {}
+void CProtagonist::EndStep(F32 dt) {}
+void CProtagonist::GiveUpStep() {}
+int CProtagonist::GetPushHint(CActor* other) { return pushHint; }
+int CProtagonist::ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs) { return 0; }
+int CProtagonist::ResolveContact(CActor* other, Contact* contact, int arg) { return kContactIgnored; }
+int CProtagonist::TryGrab(CActor* other, Contact* contact) { return 0; }
+void CProtagonist::OnTouched(CActor* other, Contact* contact) {}
 int CProtagonist::Protagonist_v34() { return 0; }
-int CProtagonist::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b, char* xf, S32* result,
+int CProtagonist::HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b, char* xf, S32* result,
                                   int surface)
 {
     return 0;
 }
-CollisionVolumeSet* CProtagonist::Protagonist_v36() { return useVolumes ? volumes : 0; }
-void CProtagonist::Protagonist_v37(int use) { useVolumes = use; }
-void CProtagonist::Protagonist_v38() {}
-void CProtagonist::Protagonist_v39() {}
-void CProtagonist::Protagonist_v40(void* parent) {}
-Vec3f* CProtagonist::Protagonist_v41() { return &vel; }
-void CProtagonist::Protagonist_v43(int parent) {}
-void CProtagonist::Protagonist_v44() {}
+CollisionVolumeSet* CProtagonist::GetActiveVolumes() { return useVolumes ? volumes : 0; }
+void CProtagonist::SetUseVolumes(int use) { useVolumes = use; }
+void CProtagonist::OnParentChanged() {}
+void CProtagonist::OnPendingParentDropped() {}
+void CProtagonist::OnParentPending(void* parent) {}
+Vec3f* CProtagonist::GetVelocity() { return &vel; }
+void CProtagonist::OnParentRemoved(int parent) {}
+void CProtagonist::OnParentMoved() {}
 
 static inline void SetReach(F32* reach, float minX, float minZ, float maxX, float maxZ)
 {
@@ -73,12 +73,12 @@ static inline void SetReach(F32* reach, float minX, float minZ, float maxX, floa
 }
 
 // Rectangle on the ground (x and z) that the box can reach in dt seconds at the present velocity.
-void CProtagonist::Protagonist_v42(F32 dt)
+void CProtagonist::UpdateReach(F32 dt)
 {
     ObbShape* shape = &box;
     float r = shape->radius;
     float x0 = shape->pos->x - r, z0 = shape->pos->z - r, x1 = shape->pos->x + r, z1 = shape->pos->z + r;
-    Vec3f* v = Protagonist_v41();
+    Vec3f* v = GetVelocity();
     if (v->x < 0.0f) x0 += v->x * dt;
     else x1 += v->x * dt;
     if (v->z < 0.0f) z0 += v->z * dt;
@@ -96,39 +96,39 @@ extern "C" int ProtagonistSubgroupList__IsEmpty(List<ProtagonistSubgroup>* list)
 
 ProtagonistList::~ProtagonistList() {}
 
-// ActorListOwner_v00: creates a node from the pool.
+// CreateNode: creates a node from the pool.
 extern "C" ActorListNode* ProtagonistGroup__CreateNode(ProtagonistGroup* self, CActor* actor, ActorList* list)
 {
     return new (self->nodes.Alloc()) ProtagonistNode(actor, list);
 }
 
 // Destroys a node and gives it back to the pool.
-void ProtagonistGroup::ActorListOwner_v01(ActorListNode* node) { nodes.Free((ProtagonistNode*)node); }
+void ProtagonistGroup::FreeNode(ActorListNode* node) { nodes.Free((ProtagonistNode*)node); }
 
 // ---- SurfaceMap: the level geometry does not move, so its local space is the world ----
 
 // Destructor.
 extern "C" void SurfaceMap__Destroy(SurfaceMap* self, int flags)
 {
-    OFF(char*, self, 0) = lbl_80373600;
+    OFF(char*, self, 0) = ActorInterface__vtable;
     if (flags & 1) operator delete(self);
 }
 
-Vec3f SurfaceMap::ActorInterface_v06(const Vec3f& point) { return point; }
-Vec3f SurfaceMap::ActorInterface_v07(const Vec3f& point) { return point; }
-Vec3f SurfaceMap::ActorInterface_v08(const Vec3f& point)
+Vec3f SurfaceMap::WorldToLocalPoint(const Vec3f& point) { return point; }
+Vec3f SurfaceMap::LocalToWorldPoint(const Vec3f& point) { return point; }
+Vec3f SurfaceMap::GetPointVelocity(const Vec3f& point)
 {
     Vec3f v;
     ZeroVec(v);
     return v;
 }
-Vec3f SurfaceMap::ActorInterface_v09(const Vec3f& dir) { return dir; }
-Vec3f SurfaceMap::ActorInterface_v10(const Vec3f& dir) { return dir; }
-int SurfaceMap::ActorInterface_v12() { return newestPart; }
-void SurfaceMap::ActorInterface_v13(int value) { currentPart = value; }
+Vec3f SurfaceMap::WorldToLocalDir(const Vec3f& dir) { return dir; }
+Vec3f SurfaceMap::LocalToWorldDir(const Vec3f& dir) { return dir; }
+int SurfaceMap::GetNewestPart() { return newestPart; }
+void SurfaceMap::SetCurrentPart(int value) { currentPart = value; }
 
 // Surface type of a part of the geometry; a part below 0 stands for currentPart.
-int SurfaceMap::ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int part)
+int SurfaceMap::GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part)
 {
     if (part < 0) {
         part = currentPart;
@@ -141,13 +141,13 @@ int SurfaceMap::ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int par
 
 // ---- CActorMgr ----
 
-// ActorListOwner_v00: creates a node from the pool.
+// CreateNode: creates a node from the pool.
 extern "C" ActorListNode* CActorMgr__CreateNode(CActorMgr* self, CActor* actor, ActorList* list)
 {
     return new (self->nodePool.Alloc()) ActorListNode(actor, list);
 }
 
-// ActorListOwner_v01: destroys a node and gives it back to the pool.
+// FreeNode: destroys a node and gives it back to the pool.
 extern "C" void CActorMgr__FreeNode(CActorMgr* self, ActorListNode* node) { self->nodePool.Free(node); }
 
 // ---- DynamicBoneChainParams ----
@@ -184,7 +184,7 @@ void DynamicBoneChainParams::Register()
             else DataVarInt(this, &chain->nodes[i].controlMask, name, chain->nodes[i].controlMask, 0, 31, -1);
             sprintf(name, "Mass%d", i);
             // The file has the mass, the value is 1 / mass.
-            DynamicBoneChainParams__RegisterRealVariable(this, &chain->nodes[i].invMass, name, 1.0f, 0.0f, 100.0f, -1);
+            TuningTable__AddReciprocal(this, &chain->nodes[i].invMass, name, 1.0f, 0.0f, 100.0f, -1);
             sprintf(name, "NaturalFrequency%d", i);
             BindFloat(this, &chain->nodes[i].naturalFrequency, name, 6.0f, 0.0f, 50.0f, -1);
             sprintf(name, "DampingFactor%d", i);

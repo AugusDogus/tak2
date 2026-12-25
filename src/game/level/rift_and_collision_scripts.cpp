@@ -112,8 +112,8 @@ void SetFloaterParms(ts_Actor* ts, int thread) {
     int atOnce = ts_PopInt(ts, thread);
     if (IsType(floater, kClass_Floater) && speed != -1000.0f) {
         if (floater->followingPath) {
-            floater->PathFollower_v15(speed);
-            if (atOnce) floater->PathFollower_v16(speed);
+            floater->SetTargetSpeed(speed);
+            if (atOnce) floater->SetSpeed(speed);
         } else {
             floater->moveSpeed = speed;
         }

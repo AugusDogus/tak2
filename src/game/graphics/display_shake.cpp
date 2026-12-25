@@ -11,24 +11,24 @@ struct BlurLook {
 };
 
 extern "C" {
-extern const BlurLook lbl_803A9820[3];     // for the kinds 0 to 2
+extern const BlurLook kBlurLooks[3];     // for the kinds 0 to 2
 
 // Constructor.
-DisplayShake* DisplayShake__Construct(DisplayShake* self)
+DisplayShake* MotionBlur__Construct(DisplayShake* self)
 {
-    DisplayShake__Reset(self);
+    MotionBlur__Reset(self);
     return self;
 }
 
 // Destructor.
-void DisplayShake__Destroy(DisplayShake* self, int flags)
+void MotionBlur__Destroy(DisplayShake* self, int flags)
 {
-    DisplayShake__Reset(self);
+    MotionBlur__Reset(self);
     if (flags & 1) Heap_Delete(self);
 }
 
 // Adds a blur that stays for `hold` seconds and then fades out in `fade` seconds.
-void DisplayShake__AddTimed(DisplayShake* self, int kind, float hold, float fade)
+void MotionBlur__AddTimed(DisplayShake* self, int kind, float hold, float fade)
 {
     if (self->count + 1 <= 3) {
         BlurEffect* effect = &self->effects[self->count];
@@ -42,12 +42,12 @@ void DisplayShake__AddTimed(DisplayShake* self, int kind, float hold, float fade
             effect->source = 0;
         }
         self->count++;
-        DisplayShake__Sort(self);
+        MotionBlur__Sort(self);
     }
 }
 
 // Adds a blur without an end that takes its strength (0 to 1) from *strength.
-void DisplayShake__AddDriven(DisplayShake* self, int kind, const F32* strength)
+void MotionBlur__AddDriven(DisplayShake* self, int kind, const F32* strength)
 {
     int n = self->count;
     if (n + 1 <= 3) {
@@ -56,19 +56,19 @@ void DisplayShake__AddDriven(DisplayShake* self, int kind, const F32* strength)
         effect->source = strength;
         effect->end = 3.39e38f;
         self->count++;
-        DisplayShake__Sort(self);
+        MotionBlur__Sort(self);
     }
 }
 
 // Every frame: removes the effects that have ended and sets the blur of the first one.
-void DisplayShake__Update(DisplayShake* self)
+void MotionBlur__Update(DisplayShake* self)
 {
     float now = gTime.time;
     int i;
     for (i = 0; i < self->count; i++) {
         if (self->effects[i].end <= now) {
             self->effects[i].kind = kBlur_None;
-            DisplayShake__Sort(self);
+            MotionBlur__Sort(self);
             self->count--;
         }
     }
@@ -84,14 +84,14 @@ void DisplayShake__Update(DisplayShake* self)
         }
     }
     if (self->count > 0)
-        Gfx__SetBlur((int)(lbl_803A9820[self->effects[0].kind].alpha * self->effects[0].strength),
-                    (int)(lbl_803A9820[self->effects[0].kind].size * self->effects[0].strength));
+        Gfx__SetBlur((int)(kBlurLooks[self->effects[0].kind].alpha * self->effects[0].strength),
+                    (int)(kBlurLooks[self->effects[0].kind].size * self->effects[0].strength));
     else
         Gfx__SetBlur(0, 0);
 }
 
 // Removes all effects and switches the blur off.
-void DisplayShake__Reset(DisplayShake* self)
+void MotionBlur__Reset(DisplayShake* self)
 {
     for (int i = 0; i < 4; i++) {
         self->effects[i].end = 0.0f;
@@ -105,7 +105,7 @@ void DisplayShake__Reset(DisplayShake* self)
 }
 
 // Sorts the effects by kind.
-void DisplayShake__Sort(DisplayShake* self)
+void MotionBlur__Sort(DisplayShake* self)
 {
     for (int i = 0; i < self->count; i++) {
         BlurEffect* a = &self->effects[i];

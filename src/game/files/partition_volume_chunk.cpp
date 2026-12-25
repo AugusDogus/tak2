@@ -6,7 +6,7 @@ extern "C" {
 // Chunk kChunkPartitionVolumes. The volumes refer to the scene tree of the same name, which has to be loaded before them.
 int PartitionVolume__LoadChunk(DatabaseTable* table, DatabaseChunk* chunk, GP(DatabaseTable)* out, S32* size)
 {
-    SceneNode* tree = (SceneNode*)Database__FindInCurrentFile(kChunkSceneTree, Database__GetObjectName(chunk), 0);
+    SceneNode* tree = (SceneNode*)Database__FindInCurrentFile(kChunkSceneTree, Database__GetChunkName(chunk), 0);
     if (!tree) return 0;
     Database__FixupPointerArray(table);
     for (int i = 0; i < table->count; i++) PartitionVolume__Fixup((PartitionVolume*)dblGetItem(table, i), tree, table);

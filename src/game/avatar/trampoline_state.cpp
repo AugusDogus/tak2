@@ -80,7 +80,7 @@ void AvatarRoamTrampoline::Begin()
         }
         avatar->yaw = yaw;
         avatar->camera->SetMode(kFollowCam);
-        FollowCamera__Reset((FollowCamera*)CameraList__Find(&avatar->camera->stack, kFollowCam));
+        FollowCamera__Reset((FollowCamera*)CameraStack__Find(&avatar->camera->stack, kFollowCam));
         break;
     }
     case STEP_LEAVE_A:

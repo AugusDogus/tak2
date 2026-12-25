@@ -5,8 +5,8 @@
 #include "game/query.h"
 
 extern "C" {
-extern char lbl_80384BC0[];             // vtable of CollisionVolumeSet
-extern char lbl_8037FE18[];             // vtable of RayObbPair
+extern char CollisionVolumeSet__vtable[];             // vtable of CollisionVolumeSet
+extern char RayObbPair__vtable[];             // vtable of RayObbPair
 }
 
 // RayObbPair on the stack, with an inline destructor. The virtual destructor of the header would be a call.
@@ -34,8 +34,8 @@ struct LocalRayObbPair : StackPooledObject {
         }
     }
     void Unlink() { if (linked) Unlink(ray, this, prevHit, prevLimit); }
-    LocalRayObbPair() : StackPooledObject(0) { vtable = lbl_8037FE18; kind = kPairRayObb; ray = 0; box = 0; linked = 0; done = 0; }
-    ~LocalRayObbPair() { vtable = lbl_8037FE18; Unlink(); }
+    LocalRayObbPair() : StackPooledObject(0) { vtable = RayObbPair__vtable; kind = kPairRayObb; ray = 0; box = 0; linked = 0; done = 0; }
+    ~LocalRayObbPair() { vtable = RayObbPair__vtable; Unlink(); }
     void Set(RayShape* r, ObbShape* b) { Unlink(); box = b; linked = 0; done = 0; ray = r; }
     int Test() { RayObbPair__Test((RayObbPair*)(void*)this); return hit; }
     int Test(RayShape* r, ObbShape* b) { Set(r, b); return Test(); }
@@ -93,7 +93,7 @@ void CQueryLine::Begin()
 
 void CQueryLine::End() { ray.End(); }
 
-// The bounds. (CQueryLine::StageEntity_v00; written as a member it would put the vtable into this file.)
+// The bounds. (CQueryLine::GetStageVolume; written as a member it would put the vtable into this file.)
 extern "C" int CQueryLine__GetBounds(CQueryLine* self, StageVolume* out) { return GetSegment(self->ray, out); }
 
 const char* CQueryLine::GetTypeName() { return "Line"; }
@@ -105,7 +105,7 @@ CollisionVolumeSet* CollisionVolumeSet__ctor(CollisionVolumeSet* self, ObbShape*
     self->capacity = count;
     self->count = count;
     self->current = count;
-    OFF(void*, self, 0) = lbl_80384BC0;
+    OFF(void*, self, 0) = CollisionVolumeSet__vtable;
     self->bounds = bounds;
     self->volumes = new CollisionVolume[count];
     return self;
@@ -114,7 +114,7 @@ CollisionVolumeSet* CollisionVolumeSet__ctor(CollisionVolumeSet* self, ObbShape*
 // Destructor
 void CollisionVolumeSet__Destroy(CollisionVolumeSet* self, int flags)
 {
-    OFF(void*, self, 0) = lbl_80384BC0;
+    OFF(void*, self, 0) = CollisionVolumeSet__vtable;
     if (self->volumes) delete[] self->volumes;
     if (flags & 1) delete self;
 }
@@ -125,15 +125,15 @@ void CollisionVolumeSet__DebugDraw(CollisionVolumeSet* self, int color)
     for (unsigned i = 0; i < (unsigned)self->count; i++) OrientedBox__DebugDraw(Box(self->volumes[i]), color);
 }
 
-// The shape that is tested first. (CollisionVolumeSet::CollisionInterface_v00; written as a member it would put the vtable into this file.)
+// The shape that is tested first. (CollisionVolumeSet::GetCollisionShape; written as a member it would put the vtable into this file.)
 ObbShape* CollisionVolumeSet__GetShape(CollisionVolumeSet* self) { return self->bounds; }
 }
 
 // Rejects the pair with the bounds: only the volumes count.
-int CollisionVolumeSet::CollisionInterface_v01(CollisionPair* pair) { return 1; }
+int CollisionVolumeSet::RejectsPair(CollisionPair* pair) { return 1; }
 
 // The volumes are visited only if the bounds were touched.
-void CollisionVolumeSet::CollisionInterface_v02(int report, Touch* touch)
+void CollisionVolumeSet::ReportCollision(int report, Touch* touch)
 {
     if (report == kReportRejected) {
         current = -1;
@@ -143,7 +143,7 @@ void CollisionVolumeSet::CollisionInterface_v02(int report, Touch* touch)
 }
 
 // The next volume, 0 behind the last one.
-CollisionInterface* CollisionVolumeSet::CollisionInterface_v03()
+CollisionInterface* CollisionVolumeSet::NextChild()
 {
     if (++current < count) return &volumes[current];
     return 0;
@@ -177,7 +177,7 @@ void CQueryXZ::End()
     ray.At(ray.t, end);
 }
 
-// The bounds: a rectangle without extent. (CQueryXZ::StageEntity_v00, see CQueryLine__GetBounds)
+// The bounds: a rectangle without extent. (CQueryXZ::GetStageVolume, see CQueryLine__GetBounds)
 extern "C" int CQueryXZ__GetBounds(CQueryXZ* self, StageVolume* out)
 {
     out->kind = StageVolume::kRect;

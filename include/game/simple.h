@@ -10,11 +10,11 @@
 
 struct Instance;
 
-// Result bits of CSimple::Simple_v55, what the actor collides with.
+// Result bits of CSimple::GetCollisionUse, what the actor collides with.
 enum {
     kUseCollisionLayers = 1,        // CSimple::collisionLayers
-    kUseLayerC0000000 = 2,          // the static world
-    kUseLayer20000000 = 4           // collision queries
+    kUseLayerWorld = 2,          // the static world
+    kUseLayerQueries = 4           // collision queries
 };
 
 // Actor with settings from the level, scale, alpha, rotation to an angle, and a carrier (original name, printed with its
@@ -25,7 +25,7 @@ public:
     S32 readerArg0;                 // 0x1B4
     char name[0x20];                // 0x1B8, level setting env_name
     char modelName[0x20];           // 0x1D8
-    S32 collisionParticipating;     // 0x1F8, bits that replace the result of Simple_v55, -1 for none
+    S32 collisionParticipating;     // 0x1F8, bits that replace the result of GetCollisionUse, -1 for none
     S32 actorType;                  // 0x1FC, ActorType
     S32 surfaceType;                // 0x200, index of the surface (Simple__SetSurfaceType)
     S32 frameEvent;                 // 0x204, event sent to itself in every frame, -1 for none
@@ -52,7 +52,7 @@ public:
     S32 touched;                    // 0x260, touched another actor in this frame
     S32 hasAttributes;              // 0x264, created from a level file
     S32 skipScatterUpdate;          // 0x268
-    S32 fadeOutBeforeRemoval;       // 0x26C, Actor_v08 starts a fade of fadeOutTime
+    S32 fadeOutBeforeRemoval;       // 0x26C, CanRemove starts a fade of fadeOutTime
     S32 obbInWorldLocked;           // 0x270, obbCenter is not updated
     S32 unk_274;                    // set to 0 by the setup, never read, as the next one
     S32 unk_278;
@@ -109,46 +109,46 @@ public:
     CSimple();                                                              // 0x80201C88
     CSimple(const TypeId& id);                                              // 0x80201DFC
     virtual const char* GetTypeName();                                      // slot 4, 0x8020B694
-    virtual void StageEntity_v05(char* text);                               // slot 5, 0x8020B6A0
+    virtual void AppendInstanceName(char* text);                               // slot 5, 0x8020B6A0
     virtual ~CSimple();                                                     // slot 6, 0x80201F68
-    virtual int Actor_v08();                                                // slot 8, 0x802096DC
-    virtual void Actor_v12();                                               // slot 12, 0x8020A470
-    virtual void Actor_v14();                                               // slot 14, 0x8020973C
-    virtual void Actor_v16();                                               // slot 16, 0x80209BA4
-    virtual void Actor_v17();                                               // slot 17, 0x8020BEC4
-    virtual void Actor_v20();                                               // slot 20, 0x8020BF80
-    virtual void Actor_v21();                                               // slot 21, 0x80209328
-    virtual int Actor_v22();                                                // slot 22, 0x8020B700
-    virtual int Actor_v23(void* record, int save);                          // slot 23, 0x8020B73C
-    virtual void Protagonist_v25(F32 dt);                                   // slot 25, 0x802098AC
-    virtual void Protagonist_v26(F32 dt);                                   // slot 26, 0x80209A9C
-    virtual void Protagonist_v27(F32 dt);                                   // slot 27, 0x80209B8C
-    virtual void Protagonist_v33(CActor* other, Contact* contact);          // slot 33, 0x8020B0E4
-    virtual int Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* vel, S32* result,
+    virtual int CanRemove();                                                // slot 8, 0x802096DC
+    virtual void UpdateModel();                                               // slot 12, 0x8020A470
+    virtual void PreUpdate();                                               // slot 14, 0x8020973C
+    virtual void PostUpdate();                                               // slot 16, 0x80209BA4
+    virtual void OnMoved();                                               // slot 17, 0x8020BEC4
+    virtual void UpdateInstanceMatrix();                                               // slot 20, 0x8020BF80
+    virtual void AdjustInstanceMatrix();                                               // slot 21, 0x80209328
+    virtual int GetSaveSize();                                                // slot 22, 0x8020B700
+    virtual int SaveRestore(void* record, int save);                          // slot 23, 0x8020B73C
+    virtual void BeginStep(F32 dt);                                   // slot 25, 0x802098AC
+    virtual void Move(F32 dt);                                   // slot 26, 0x80209A9C
+    virtual void EndStep(F32 dt);                                   // slot 27, 0x80209B8C
+    virtual void OnTouched(CActor* other, Contact* contact);          // slot 33, 0x8020B0E4
+    virtual int HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* vel, S32* result,
         int contact);                                                       // slot 35, 0x80207C04
-    virtual void Protagonist_v37(int use);                                  // slot 37, 0x8020BFE0
-    virtual int Simple_v45();                                               // slot 45, 0x80202138: setup, 0 if it fails
-    virtual void Simple_v46();                                              // slot 46, 0x80204874: second part, after all others exist
+    virtual void SetUseVolumes(int use);                                  // slot 37, 0x8020BFE0
+    virtual int Setup();                                               // slot 45, 0x80202138: setup, 0 if it fails
+    virtual void PostSetup();                                              // slot 46, 0x80204874: second part, after all others exist
     // Original name, from a debug string of CTeeter.
     virtual void ProtagonistOn(CActor* who);                                // slot 47, 0x80207ACC: who got onto it
-    virtual void Simple_v48(CActor* who, F32 mass);                         // slot 48, 0x8020BE88: ProtagonistOn with a mass
+    virtual void ProtagonistOnWithMass(CActor* who, F32 mass);                         // slot 48, 0x8020BE88: ProtagonistOn with a mass
     virtual void ProtagonistOff(CActor* who);                               // slot 49, 0x80207B1C (original name too)
-    virtual void Simple_v50();                                              // slot 50, 0x80207B68: may wake up because of its support
-    virtual int Simple_v51();                                               // slot 51, 0x8020BEBC: rot is given by something else
+    virtual void UpdateEnvActive();                                              // slot 50, 0x80207B68: may wake up because of its support
+    virtual int IsRotationDriven();                                               // slot 51, 0x8020BEBC: rot is given by something else
     virtual void Simple_v52();                                              // slot 52, 0x8020C008
     virtual void Simple_v53();                                              // slot 53, 0x8020C00C
-    virtual int Simple_v54();                                               // slot 54, 0x8020C010: does not move by itself
-    virtual int Simple_v55();                                               // slot 55, 0x8020B414: kUseCollisionLayers and so on
-    virtual CActor* ActorInterface_v05();                                   // 0x8020BFA0
-    virtual Vec3f ActorInterface_v06(const Vec3f& point);                   // 0x8020C028
-    virtual Vec3f ActorInterface_v07(const Vec3f& point);                   // 0x8020C0D0
-    virtual Vec3f ActorInterface_v08(const Vec3f& point);                   // 0x8020C250
-    virtual Vec3f ActorInterface_v09(const Vec3f& dir);                     // 0x8020C178
-    virtual Vec3f ActorInterface_v10(const Vec3f& dir);                     // 0x8020C1E4
-    virtual int ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int part); // 0x8020C374
-    virtual void* ActorInterface_v14();                                     // 0x8020BFA4
-    virtual CollisionVolumeSet* ActorInterface_v16();                       // 0x8020BFAC
-    virtual ActorInterface* ActorInterface_v18();                           // 0x8020C000
+    virtual int IsStationary();                                               // slot 54, 0x8020C010: does not move by itself
+    virtual int GetCollisionUse();                                               // slot 55, 0x8020B414: kUseCollisionLayers and so on
+    virtual CActor* GetActor();                                   // 0x8020BFA0
+    virtual Vec3f WorldToLocalPoint(const Vec3f& point);                   // 0x8020C028
+    virtual Vec3f LocalToWorldPoint(const Vec3f& point);                   // 0x8020C0D0
+    virtual Vec3f GetPointVelocity(const Vec3f& point);                   // 0x8020C250
+    virtual Vec3f WorldToLocalDir(const Vec3f& dir);                     // 0x8020C178
+    virtual Vec3f LocalToWorldDir(const Vec3f& dir);                     // 0x8020C1E4
+    virtual int GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part); // 0x8020C374
+    virtual void* GetBox();                                     // 0x8020BFA4
+    virtual CollisionVolumeSet* GetVolumes();                       // 0x8020BFAC
+    virtual ActorInterface* GetIgnoredInterface();                           // 0x8020C000
     virtual void HandleEvent(int id, void* data, CActor* sender);           // 0x8020B464
 
     // Moves the box with the actor.
@@ -179,16 +179,16 @@ OFFSET_CHECK(CSimple, sourceInstance, 0x404);
 
 // Events of the actors, ids with their groups. The start of the world sets them, until then they are 0 and nothing is sent.
 extern "C" {
-extern S32 lbl_804056E8;        // 0x2002D: a mover ran straight into a wall, sent to itself
-extern S32 lbl_804056EC;        // 0xFFFF0054: a CSimple is destroyed, sent to itself
-extern S32 lbl_804056F0;        // 0x2000F: hit by a weapon, sent to itself
-extern S32 lbl_804056F4;        // 0x30037: hit by a weapon, sent to the attacker
-extern S32 lbl_804056F8;        // 0x20027: touched another actor, sent to itself
-extern S32 lbl_804056FC;        // 0x20061: the same, sent to the other actor
-extern S32 lbl_80405700;        // 0x200BE: an actor got onto the sender
-extern S32 lbl_80405704;        // 0x200BF: and left it
-extern S32 lbl_80405708;        // EVENT_TO_ACTORS: added to CActor::deathEvents of an actor that another one points to
-extern S32 lbl_8040570C;        // 0xFFFF: mask of the number in an id
+extern S32 gEventRanIntoWall;        // 0x2002D: a mover ran straight into a wall, sent to itself
+extern S32 gEventDestroyed;        // 0xFFFF0054: a CSimple is destroyed, sent to itself
+extern S32 gEventWeaponHit;        // 0x2000F: hit by a weapon, sent to itself
+extern S32 gEventHitLanded;        // 0x30037: hit by a weapon, sent to the attacker
+extern S32 gEventTouched;        // 0x20027: touched another actor, sent to itself
+extern S32 gEventTouchedBy;        // 0x20061: the same, sent to the other actor
+extern S32 gEventProtagonistOn;        // 0x200BE: an actor got onto the sender
+extern S32 gEventProtagonistOff;        // 0x200BF: and left it
+extern S32 gIgnoredActorEvents;        // EVENT_TO_ACTORS: added to CActor::deathEvents of an actor that another one points to
+extern S32 gEventNumberMask;        // 0xFFFF: mask of the number in an id
 }
 
 #endif

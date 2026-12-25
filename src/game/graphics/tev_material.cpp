@@ -7,7 +7,7 @@ const int kTevListSize = 0x400;
 const int kMatrixListSize = 0xA0;
 
 extern "C" {
-extern volatile S32 lbl_80406060;        // lights in use, a bit for each; every use reads it again
+extern volatile S32 gHwLightMask;        // lights in use, a bit for each; every use reads it again
 }
 
 // Macros, because the constants must not become parameters of an inline function for the code to come out right.
@@ -132,7 +132,7 @@ extern "C" TevMaterial* TevMaterial__ConstructFromMaterial(TevMaterial* self, Ma
                 SetTexGen(s, coord, GX_TG_MTX2x4, GX_TG_TEX0 + uvSet++);
             }
             int texColor = GX_CC_TEXC;
-            if (TexBind__IsPaletteAllocated(layer->texture)) {
+            if (TexBind__HasSecondImage(layer->texture)) {
                 // The first image goes to register 0, the second one is combined.
                 TevStage* first = s++;
                 s->gen = first->gen;
@@ -211,7 +211,7 @@ extern "C" TevMaterial* TevMaterial__ConstructFromMaterialPair(TevMaterial* self
                     SetTexGen(s, coord, GX_TG_MTX2x4, GX_TG_TEX0 + uvSet++);
                 }
                 int texColor = GX_CC_TEXC;
-                if (TexBind__IsPaletteAllocated(layer->texture)) {
+                if (TexBind__HasSecondImage(layer->texture)) {
                     // The first image goes to register 0, the second one is combined.
                     TevStage* first = s++;
                     s->gen = first->gen;
@@ -445,7 +445,7 @@ extern "C" TevMaterial* TevMaterialCache__GetPair(CGfxContext* self, Material* b
 }
 
 // Forgets the state that is known to be loaded; flags is a set of GfxResetFlag.
-extern "C" void TevMaterial__Bind(CGfxContext* self, int flags)
+extern "C" void CGfxContext__Reset(CGfxContext* self, int flags)
 {
     if (flags & kGfxReset_Tev) {
         self->unk_1C = 0.0f;
@@ -469,7 +469,7 @@ extern "C" void TevMaterial__Bind(CGfxContext* self, int flags)
 // Frees all setups except those that were built while keepMaterials was set.
 extern "C" void TevMaterialCache__Clear(CGfxContext* self)
 {
-    TevMaterial__Bind(self, kGfxReset_Channel | kGfxReset_Tev | kGfxReset_Matrices | kGfxReset_Color);
+    CGfxContext__Reset(self, kGfxReset_Channel | kGfxReset_Tev | kGfxReset_Matrices | kGfxReset_Color);
     TevMaterial* next = self->materials.head;
     while (next) {
         if (next->keep) {
@@ -492,8 +492,8 @@ extern "C" void Gfx__SetMaterialChannel(CGfxContext* self, int mode, Color* colo
         self->materialColor = *color;
         GXSetChanMatColor(GX_COLOR0A0, *color);
     }
-    if (mode == self->channelMode && lbl_80406060 == self->channelLights) return;
-    int lights = lbl_80406060;
+    if (mode == self->channelMode && gHwLightMask == self->channelLights) return;
+    int lights = gHwLightMask;
     self->channelMode = mode;
     self->channelLights = lights;
     if (mode & kChannel_Lit) {

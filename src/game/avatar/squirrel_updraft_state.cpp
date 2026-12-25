@@ -22,7 +22,7 @@ extern template struct FunctorA<AvatarUpdraftSquirrel>;
 extern template struct FunctorB<AvatarUpdraftSquirrel>;
 
 extern "C" {
-extern F32 lbl_80405C54;                // forward acceleration of the last step
+extern F32 gSquirrelGlideAcceleration;                // forward acceleration of the last step
 
 }
 
@@ -93,8 +93,8 @@ void AvatarUpdraftSquirrel__FlapReleased(AvatarUpdraftSquirrel* self)
 static inline void SetPitch(AvatarModeUpdraft* mode, float angle, float timeConstant)
 {
     mode->pitchTo.byAngle = 1;
-    if (angle < -lbl_80406F70) mode->pitchTo.want = -lbl_80406F70;
-    else if (angle > lbl_80406F70) mode->pitchTo.want = lbl_80406F70;
+    if (angle < -kHalfPI) mode->pitchTo.want = -kHalfPI;
+    else if (angle > kHalfPI) mode->pitchTo.want = kHalfPI;
     else mode->pitchTo.want = angle;
     mode->pitchTo.timeConstant = timeConstant;
 }
@@ -186,10 +186,10 @@ void AvatarUpdraftSquirrel::Step(F32 dt)
     avatar->updraft->Get(&updraft);
     float speedSq = LenSq(avatar->vel);
     float unusedSpeed = LenXZ(avatar->vel);
-    float path = -(Climb(avatar->vel) * lbl_80406F8C);      // degrees, positive on the way down
+    float path = -(Climb(avatar->vel) * kRadToDeg);      // degrees, positive on the way down
     float pathSin = sinf(Rad(path));
     float pathCos = cosf(Rad(path));
-    float liftFactor = AvatarUpdraftSquirrel__LiftCoefficient(this, &excessAngle, path - pitch * lbl_80406F8C);
+    float liftFactor = AvatarUpdraftSquirrel__LiftCoefficient(this, &excessAngle, path - pitch * kRadToDeg);
     float rho = SquirrelUpdraftSRho;
     float dragFactor = SquirrelUpdraftParasiticDragCoefficient + liftFactor * liftFactor / SquirrelUpdraftInducedDragCoefficient;
     float lift = liftFactor * rho * speedSq;
@@ -200,8 +200,8 @@ void AvatarUpdraftSquirrel::Step(F32 dt)
     if (climb < SquirrelUpdraftMaxDescent) climb = SquirrelUpdraftMaxDescent;
     float forward = lift * pathSin - drag * pathCos;
     SetClimb(mode, climb, SquirrelUpdraftVerticalTimeConstant);
-    lbl_80405C54 = SquirrelUpdraftInverseMassKG * forward;
-    float speed = lbl_80405C54 * step + LenXZ(avatar->vel);
+    gSquirrelGlideAcceleration = SquirrelUpdraftInverseMassKG * forward;
+    float speed = gSquirrelGlideAcceleration * step + LenXZ(avatar->vel);
     speed += excessAngle * step * SquirrelUpdraftOutsideOfEnvelopeFactor;
     if (speed < SquirrelUpdraftMinForwardThrust) speed = SquirrelUpdraftMinForwardThrust;
     SetSpeed(mode, speed, SquirrelUpdraftHorizontalTimeConstant);

@@ -10,7 +10,7 @@ CShatterPieces::CShatterPieces(ModelRef* model, const Vec3f& position, const Mtx
     applyLighting = light;
     selectShape = 0;
     category |= kLayer01000000;
-    includeMask = kLayerC0000000;
+    includeMask = kLayerWorld;
     CActor__Place(this, &position, &rotation);
     vel = velocity;
     angVel = spin;
@@ -18,7 +18,7 @@ CShatterPieces::CShatterPieces(ModelRef* model, const Vec3f& position, const Mtx
     fadeTime = fade;
     emitter = 0;
     scale.Set(1.0f, 1.0f, 1.0f);
-    CShatterPieces::Actor_v07(model);
+    CShatterPieces::CreateInstance(model);
 }
 
 extern "C" {

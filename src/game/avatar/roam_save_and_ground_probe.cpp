@@ -291,7 +291,7 @@ void AvatarModeRoam__SaveState(AvatarModeRoam* self, void* data, int save) { sel
 }
 
 // Constructor of AvatarGroundProbe. Written out, because the box gets its type before its frame.
-extern "C" AvatarGroundProbe* fn_8013D680(AvatarGroundProbe* self, ObbShape* body)
+extern "C" AvatarGroundProbe* AvatarGroundProbe__ctor(AvatarGroundProbe* self, ObbShape* body)
 {
     OFF(char*, self, 0) = groundProbeVtable;
     OFF(char*, &self->volume, 0) = groundVolumeVtable;
@@ -305,7 +305,7 @@ extern "C" AvatarGroundProbe* fn_8013D680(AvatarGroundProbe* self, ObbShape* bod
     return self;
 }
 
-void* AvatarGroundProbe::CollisionInterface_v00()
+void* AvatarGroundProbe::GetCollisionShape()
 {
     hit = 0;
     return volume.body;
@@ -313,7 +313,7 @@ void* AvatarGroundProbe::CollisionInterface_v00()
 
 // The box of the avatar touches something. If that is another box and its surface is flat enough to stand on, the pair is
 // rejected and the volume, turned to the contact, is tested instead.
-int AvatarGroundProbe::CollisionInterface_v01(CollisionPair* pair)
+int AvatarGroundProbe::RejectsPair(CollisionPair* pair)
 {
     if (pair->kind == kPairObbObb) {
         Vec3f contact;
@@ -331,7 +331,7 @@ int AvatarGroundProbe::CollisionInterface_v01(CollisionPair* pair)
     return 0;
 }
 
-CollisionInterface* AvatarGroundProbe::CollisionInterface_v03()
+CollisionInterface* AvatarGroundProbe::NextChild()
 {
     if (hit) {
         hit = 0;
@@ -377,4 +377,4 @@ void AvatarGroundVolume__Place(AvatarGroundVolume* self, const Vec3f* contact)
 }
 }
 
-void* AvatarGroundVolume::CollisionInterface_v00() { return &box; }
+void* AvatarGroundVolume::GetCollisionShape() { return &box; }

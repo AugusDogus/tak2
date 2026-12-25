@@ -15,7 +15,7 @@ template <class T> static inline void Swap(T* items, int a, int b)
 extern "C" {
 
 // Pushes the condition of the thread.
-int AnimScript__OpPushFlag(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpPushCondition(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int value = ts->threads[thread]->condition;
@@ -25,7 +25,7 @@ int AnimScript__OpPushFlag(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Pops an integer into the condition of the thread.
-int AnimScript__OpPopFlag(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpPopCondition(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int value = t->PopInt();
@@ -43,7 +43,7 @@ int AnimScript__OpLoadIndirectInt(ts_Actor* ts, int thread, S32** pc) {
     return 0;
 }
 
-int AnimScript__Op125LoadIndirectInt(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpLoadIndirectInt2(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     const F32* address = *(F32**)&t->stack[t->sp];

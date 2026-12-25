@@ -29,23 +29,23 @@ template <class T> static inline void CopyArray(T* to, const T* from, int count)
 }
 
 extern "C" {
-extern char lbl_803D68C0[0x148];    // only constructed and destroyed
-extern Vec2f lbl_803D6AB4[4];       // texture coordinates of a sprite that shows its whole texture
-extern S32 lbl_80406058;            // state of the random numbers for the particles
-extern S32 lbl_8040605C;            // state of the random numbers for the effects
+extern char gUnusedStatic[0x148];    // only constructed and destroyed
+extern Vec2f gWholeTextureCoords[4];       // texture coordinates of a sprite that shows its whole texture
+extern S32 gParticleRandomSeed;            // state of the random numbers for the particles
+extern S32 gSwooshRandomSeed;            // state of the random numbers for the effects
 
 // Constructs the globals, or destroys them in the opposite order.
 void Renderer__InitGlobals(int construct, int priority) {
     if (priority != kDefaultInitPriority) return;
     if (construct) {
-        new (&lbl_803D617C) EightPoints;
-        LightMgr__Construct(&lbl_803D617C);
-        MeshLOD__Construct(&lbl_803D61C4);
-        Rand__Construct(&lbl_80406058, 0);
-        fn_8029A2C0((UnusedStatic*)lbl_803D68C0);
-        new (lbl_803D6AB4) FourPoints;
-        new (lbl_803D6AB4) FourPoints;
-        Vec2f* corner = lbl_803D6AB4;
+        new (&gLightMgr) EightPoints;
+        LightMgr__Construct(&gLightMgr);
+        MeshLOD__Construct(&gMeshLod);
+        Rand__Construct(&gParticleRandomSeed, 0);
+        UnusedStatic__ctor((UnusedStatic*)gUnusedStatic);
+        new (gWholeTextureCoords) FourPoints;
+        new (gWholeTextureCoords) FourPoints;
+        Vec2f* corner = gWholeTextureCoords;
         corner->Set(0.0f, 0.0f);
         corner++;
         corner->Set(1.0f, 0.0f);
@@ -53,18 +53,18 @@ void Renderer__InitGlobals(int construct, int priority) {
         corner->Set(1.0f, 1.0f);
         corner++;
         corner->Set(0.0f, 1.0f);
-        Rand__Construct(&lbl_8040605C, 0);
+        Rand__Construct(&gSwooshRandomSeed, 0);
         IdGenerator__Construct(&gScriptSystem);
-        AnimSample* sample = &lbl_803D6AE4;
+        AnimSample* sample = &gDefaultAnimSample;
         sample->pos.Set(0.0f, 0.0f, 0.0f);
         sample->scale.Set(1.0f, 1.0f, 1.0f);
         ((Vec3f*)sample->rot)->Set(0.0f, 0.0f, 0.0f);
         sample->rot[3] = 1.0f;
     } else {
         IdGenerator__Destroy(&gScriptSystem, 2);
-        fn_8029A340((UnusedStatic*)lbl_803D68C0, 2);
-        MeshLOD__Destroy(&lbl_803D61C4, 2);
-        LightMgr__Destroy(&lbl_803D617C, 2);
+        UnusedStatic__dtor((UnusedStatic*)gUnusedStatic, 2);
+        MeshLOD__Destroy(&gMeshLod, 2);
+        LightMgr__Destroy(&gLightMgr, 2);
     }
 }
 

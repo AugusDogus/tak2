@@ -9,9 +9,9 @@
 #include "game/world.h"
 
 extern "C" {
-extern S32 lbl_80405760;                // movies lie in directories named by their first letter
-extern char lbl_8039A380[];             // tables for EngineConfig
-extern char lbl_8039A3F8[];
+extern S32 gMoviesInSubdirs;                // movies lie in directories named by their first letter
+extern char kMainHeapPools[];             // tables for EngineConfig
+extern char kVirtualHeapPools[];
 }
 
 // The destructor below contains a copy of it.
@@ -46,7 +46,7 @@ CGameMgr::CGameMgr() {
     unk_0100 = 0;
     permanentDataLoaded = 0;
     unk_0104 = 1;
-    lbl_80405760 = 1;
+    gMoviesInSubdirs = 1;
 }
 
 CGameMgr::~CGameMgr() {
@@ -76,8 +76,8 @@ void CGameMgr::Configure(EngineConfig* config) {
     config->attacherInstances = 50;
     config->openFiles = 12;
     config->heapHandles = 18000;
-    config->mainHeapPools = lbl_8039A380;
-    config->virtualHeapPools = lbl_8039A3F8;
+    config->mainHeapPools = kMainHeapPools;
+    config->virtualHeapPools = kVirtualHeapPools;
     config->heapSize = 0;
     strcpy(config->varDir, "var\\");
     strcpy(config->varFile, "Tak2.vap");

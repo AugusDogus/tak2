@@ -10,7 +10,7 @@
 //    inside         3         4         5
 //    z > maxZ       6         7         8
 //
-// The table lbl_803A6C10[region of a][region of b] has the function for a segment, or none if the segment cannot touch the
+// The table gClipMethods[region of a][region of b] has the function for a segment, or none if the segment cannot touch the
 // rectangle. The caller passes the end with the lower region first, so a function handles both directions.
 // All of them write the two ends of the part inside, outA on the side of a, and return 1, or return 0 if the segment
 // misses the rectangle. y is interpolated.

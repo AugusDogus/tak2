@@ -10,7 +10,7 @@
 
 extern "C" {
 // Constants here: as the variables of math/geom.h they are loaded again after each call.
-extern Mtx33 kQuarterTurnY asm("lbl_803D60B8");     // rotation by 90 degrees about y
+extern Mtx33 kQuarterTurnY;     // rotation by 90 degrees about y
 }
 
 // AvatarRopeState::gear
@@ -29,7 +29,7 @@ static inline const Vec3f& Force(RopeChain& chain, int i) { return chain.nodes[i
 void AvatarRopeState::Touch(CActor* other, Contact* contact) {}
 
 // The avatar does not collide with its rope.
-ActorInterface* AvatarRopeState::AvatarState_v19()
+ActorInterface* AvatarRopeState::GetIgnoredInterface()
 {
     CRope* rope = mode->rope;
     if (!rope) return 0;
@@ -38,7 +38,7 @@ ActorInterface* AvatarRopeState::AvatarState_v19()
 
 extern "C" {
 // The A button: jumps off. AvatarRopeState::BeginStep starts the animation for it; there is no climbing from now on.
-void AvatarRopeState__LockClimb(AvatarRopeState* self) { self->jumpingOff = 1; }
+void AvatarRopeState__JumpOff(AvatarRopeState* self) { self->jumpingOff = 1; }
 
 // The X button: stops climbing and starts to swing, on a rope that allows it.
 void AvatarRopeState__StartSwing(AvatarRopeState* self)
@@ -48,7 +48,7 @@ void AvatarRopeState__StartSwing(AvatarRopeState* self)
 }
 
 // The B button.
-int fn_80145DC4(AvatarRopeState* self) { return CAvatar__StartAnimation(self->avatar, ANIM_ROPE_B, 1, 0, 0, 1); }
+int AvatarRopeState__OnButtonB(AvatarRopeState* self) { return CAvatar__StartAnimation(self->avatar, ANIM_ROPE_B, 1, 0, 0, 1); }
 
 // Handlers that AvatarRopeState::Init does not install.
 void fn_80145DFC(AvatarRopeState* self) {}
@@ -62,7 +62,7 @@ void AvatarRopeState__Swing(AvatarRopeState* self)
     if (!self->swinging) return;
     Vec3f hang = self->mode->rope->chain.Pos(0) - self->mode->rope->chain.Pos(self->mode->segment);
     float angle = Atan2N(LenXZ(hang), Y(hang));
-    float limit = lbl_80406F88 * 25.0f;
+    float limit = kDegToRad * 25.0f;
     if (!(angle >= limit)) {
         float power = (1.0f - angle / limit) * 160.0f;
         Vec3f vel = self->mode->rope->chain.Vel(self->mode->segment);

@@ -55,7 +55,7 @@ Some headers are split because one class holds another by value: `CFighter` (`fl
 - `CActor`, `CProtagonist`, `CSimple`, `CFloater`, `CMover`, `CFighter`, `CTriggerBox`, `CVolTrigger`, `CPickup`, `CPlant`, `CExploder` and
   `ts_Actor` are printed by the game with their sizes (`fn_80052B88`). Some other classes have a `C` by analogy with a type string
   (`CStageEntity`, `CWeapon`, `CMissile`). The line above a class says which it is; "descriptive" means that the name is ours.
-- `unk_1A4`: member at offset 0x1A4 with no known meaning. `Simple_v45`, `AvatarMode_v04`: virtual slot with no known meaning; the number
+- `unk_1A4`: member at offset 0x1A4 with no known meaning. `Setup`, `Appear`: virtual slot with no known meaning; the number
   is the slot, the prefix the class that introduces it. A comment such as `// 0x1C4` is the offset of the member.
 - `fn_ADDRESS`, `lbl_ADDRESS`: symbols without a recovered name. A few headers give such a constant a readable name with a `#define`
   (`kRayNearest`, `kLayer02000000`); drop it when the symbol is renamed.

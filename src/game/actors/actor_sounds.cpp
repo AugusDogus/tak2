@@ -46,7 +46,7 @@ void CActorSoundEmitter::PlayAtBone(const char* sound, const char* bone)
     Vec3f offset;
     ZeroVec(offset);
     U8 id;
-    if (CActor__GetBoneMatrix(owner, bone, &id)) offset = CActor__GetBoneStartModelPos(owner, id);
+    if (CActor__FindBoneId(owner, bone, &id)) offset = CActor__GetBoneStartModelPos(owner, id);
     else DebugPrintf("CActorSoundEmitter::PlayAtBone() : missing bone: %s.\n", bone);
     PlaySound(sound, &offset);
 }

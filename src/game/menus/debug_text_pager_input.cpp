@@ -1,40 +1,40 @@
-// DebugTextPager: showing and hiding, and the default input handlers that hand the pad on to the menu actions.
+// FullScreenMenu: showing and hiding, and the default input handlers that hand the pad on to the menu actions.
 #include "game/functions.h"
 #include "game/menu.h"
 
-void DebugTextPager::Show()
+void FullScreenMenu::Show()
 {
     visible = 1;
     OnShow();
 }
 
-void DebugTextPager::Hide()
+void FullScreenMenu::Hide()
 {
     visible = 0;
     OnHide();
 }
 
-void DebugTextPager::OnStickUp() { OnUp(); }
-void DebugTextPager::OnStickDown() { OnDown(); }
-void DebugTextPager::OnStickLeft() { OnLeft(); }
-void DebugTextPager::OnStickRight() { OnRight(); }
+void FullScreenMenu::OnStickUp() { OnUp(); }
+void FullScreenMenu::OnStickDown() { OnDown(); }
+void FullScreenMenu::OnStickLeft() { OnLeft(); }
+void FullScreenMenu::OnStickRight() { OnRight(); }
 
 // Pad buttons, as MainMenuBase::PollInput assigns them.
-void DebugTextPager::DebugTextPager_v15() { OnCancel(); }               // Y
-void DebugTextPager::DebugTextPager_v16() {}                            // X
-void DebugTextPager::DebugTextPager_v17() { OnCancel(); }               // B
-void DebugTextPager::DebugTextPager_v18() { OnSelect(); }               // A
-void DebugTextPager::DebugTextPager_v19() { DebugTextPager_v27(); }     // START
-void DebugTextPager::DebugTextPager_v20() { DebugTextPager_v28(); }     // kPadKeySelect
+void FullScreenMenu::OnButtonY() { OnCancel(); }               // Y
+void FullScreenMenu::OnButtonX() {}                            // X
+void FullScreenMenu::OnButtonB() { OnCancel(); }               // B
+void FullScreenMenu::OnButtonA() { OnSelect(); }               // A
+void FullScreenMenu::OnButtonStart() { OnStart(); }     // START
+void FullScreenMenu::OnButtonSelect() { OnSelectKey(); }     // kPadKeySelect
 
 // Actions, for the menus to override.
-void DebugTextPager::OnUp() {}
-void DebugTextPager::OnDown() {}
-void DebugTextPager::OnLeft() {}
-void DebugTextPager::OnRight() {}
-void DebugTextPager::OnSelect() {}
-void DebugTextPager::OnCancel() {}
-void DebugTextPager::DebugTextPager_v27() {}
-void DebugTextPager::DebugTextPager_v28() {}
-void DebugTextPager::OnShow() {}
-void DebugTextPager::OnHide() {}
+void FullScreenMenu::OnUp() {}
+void FullScreenMenu::OnDown() {}
+void FullScreenMenu::OnLeft() {}
+void FullScreenMenu::OnRight() {}
+void FullScreenMenu::OnSelect() {}
+void FullScreenMenu::OnCancel() {}
+void FullScreenMenu::OnStart() {}
+void FullScreenMenu::OnSelectKey() {}
+void FullScreenMenu::OnShow() {}
+void FullScreenMenu::OnHide() {}

@@ -84,7 +84,7 @@ EzString::EzString()
 
 EzString::~EzString()
 {
-    EzString::EzString_v04();
+    EzString::Clear();
 }
 
 void EzString::Reserve(int n)
@@ -112,11 +112,11 @@ void EzString::Resize(int n)
 
 void EzString::ShrinkToFit()
 {
-    Resize(EzString_v10());
+    Resize(GetLength());
 }
 
 // Frees the buffer.
-void EzString::EzString_v04()
+void EzString::Clear()
 {
     if (buf) delete[] buf;
     buf = 0;
@@ -141,7 +141,7 @@ void EzString::AssignFloat(double v)
 }
 
 // The text, null if there is no buffer.
-char* EzString::EzString_v08()
+char* EzString::GetString()
 {
     return buf;
 }
@@ -149,31 +149,31 @@ char* EzString::EzString_v08()
 // Character i, 0 if there is no buffer.
 int EzString::GetChar(int i)
 {
-    char* s = EzString_v08();
+    char* s = GetString();
     if (s) return s[i];
     return 0;
 }
 
 // Length of the text.
-int EzString::EzString_v10()
+int EzString::GetLength()
 {
     return EzString__StrLen(buf);
 }
 
 // The text as a whole number.
-int EzString::EzString_v11()
+int EzString::ToInt()
 {
     return atoi(buf);
 }
 
 // The text as a float.
-float EzString::EzString_v12()
+float EzString::ToFloat()
 {
     return (float)atof(buf);
 }
 
 // Equality with a text. The tests return -1 for true.
-int EzString::EzString_v13(const char* s)
+int EzString::Equals(const char* s)
 {
     int difference = EzString__StrCompare((const signed char*)buf, (const signed char*)s);
     int equal = -1;
@@ -183,18 +183,18 @@ int EzString::EzString_v13(const char* s)
 
 int EzString::EqualsEzString(EzString* s)
 {
-    return EzString_v13(s->EzString_v08());
+    return Equals(s->GetString());
 }
 
 // operator== with a string and with a text.
-int EzString::EzString_v19(EzString* s)
+int EzString::OperatorEqualsEzString(EzString* s)
 {
     return EqualsEzString(s);
 }
 
-int EzString::EzString_v20(const char* s)
+int EzString::OperatorEquals(const char* s)
 {
-    return EzString_v13(s);
+    return Equals(s);
 }
 
 // These two return 1 for true.
@@ -205,33 +205,33 @@ int EzString::OperatorNotEqualsEzString(EzString* s)
 
 int EzString::OperatorNotEquals(const char* s)
 {
-    return EzString_v13(s) == 0;
+    return Equals(s) == 0;
 }
 
 // Order of two texts: 0 if equal, positive if s comes after this one.
-int EzString::EzString_v15(const char* s)
+int EzString::Compare(const char* s)
 {
     return EzString__StrCompare((const signed char*)buf, (const signed char*)s);
 }
 
 int EzString::CompareEzString(EzString* s)
 {
-    return EzString_v15(s->EzString_v08());
+    return Compare(s->GetString());
 }
 
 // The same without regard to case.
-int EzString::EzString_v17(const char* s)
+int EzString::CompareNoCase(const char* s)
 {
     return EzString__StrCompareNoCase((const signed char*)buf, (const unsigned char*)s);
 }
 
 int EzString::CompareNoCaseEzString(EzString* s)
 {
-    return EzString_v17(s->EzString_v08());
+    return CompareNoCase(s->GetString());
 }
 
 // operator= with a text.
-void EzString::EzString_v23(const char* s)
+void EzString::OperatorAssign(const char* s)
 {
     Assign(s);
 }
@@ -240,7 +240,7 @@ void EzString::EzString_v23(const char* s)
 void EzString::AssignN(const char* s, int n)
 {
     if (EzString__StrLen(s) < n) {
-        EzString_v23(s);
+        OperatorAssign(s);
     } else {
         if (n > cap) Reserve(n);
         memcpy(buf, s, n);

@@ -168,7 +168,7 @@ int Asset__LoadWorldDatabase(LoadContext* self, const char* directory, const cha
     if (!self->database) return 0;
     TextureMgr__RememberLevelSets();
     RenderSettings__SetDatabase(self->database);
-    fn_8027534C(self->database);
+    Database__MarkLevelFile(self->database);
     Model* model = (Model*)dblFindSection(kChunkModels22, "1000", self->database, 0);
     if (!model) model = (Model*)dblFindSection(kChunkModels23, "1000", self->database, 0);
     if (!model) model = (Model*)dblFindSection(kChunkModels28, "1000", self->database, 0);
@@ -192,8 +192,8 @@ ModelRef* Model__LoadFromDirectory(const char* directory, const char* name, cons
     DatabaseFile* database = dblLoad(path, 0, 0);
     if (!database) return 0;
     if (persistent) Database__SetPersistent(database, 1);
-    Database__ResolveRootObject(&lbl_80405F7C, database, 0);
-    return &lbl_80405F7C;
+    Database__ResolveRootObject(&gLoadedModelRef, database, 0);
+    return &gLoadedModelRef;
 }
 
 // Unloads the file that an object came from.

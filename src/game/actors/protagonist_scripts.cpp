@@ -29,7 +29,7 @@ void Protagonist__FinishOBBChildList(ts_Actor* ts) { CProtagonist__EndVolumes((C
 void Protagonist__EnableOBBChildList(ts_Actor* ts, int thread)
 {
     int enable = ts_PopInt(ts, thread) != 0;
-    ((CProtagonist*)ts->actorInfo.actor)->Protagonist_v37(enable);
+    ((CProtagonist*)ts->actorInfo.actor)->SetUseVolumes(enable);
 }
 
 void Protagonist__ScaleChildOBB(ts_Actor* ts, int thread)
@@ -142,7 +142,7 @@ void Simple__Hide(ts_Actor* ts, int thread)
     int hide = 1;
     if (ts_PopInt(ts, thread) == 0) hide = 0;
     CSimple* actor = (CSimple*)ts->actorInfo.actor;
-    actor->Actor_v11(hide);
+    actor->Hide(hide);
     CSimple__HideShadow(actor, hide);
     if (hide) CProtagonist__DisableCollision(actor);
     else CProtagonist__EnableCollision(actor);
@@ -154,8 +154,8 @@ void Simple__SetPos(ts_Actor* ts, int thread)
     SetZ(actor->pos, ts_PopFloat(ts, thread));
     SetY(actor->pos, ts_PopFloat(ts, thread));
     actor->pos.x = ts_PopFloat(ts, thread);
-    actor->Actor_v20();
-    actor->Actor_v17();
+    actor->UpdateInstanceMatrix();
+    actor->OnMoved();
 }
 
 void Simple__SetVelocity(ts_Actor* ts, int thread)
@@ -176,7 +176,7 @@ void Actor__SetPos(ts_Actor* ts, int thread)
     actor->pos.x = x;
     SetY(actor->pos, y);
     SetZ(actor->pos, z);
-    actor->Actor_v20();
-    actor->Actor_v17();
+    actor->UpdateInstanceMatrix();
+    actor->OnMoved();
 }
 }

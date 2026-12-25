@@ -50,7 +50,7 @@ extern "C" void MemoryCardBootCheck__Setup(MemoryCardBootCheck* menu) {
 }
 
 // First action of the task: shows the title for two seconds, then checks that the card has room for a save.
-void MemoryCardBootCheck::MemoryCardMenu_v142() {
+void MemoryCardBootCheck::CheckCard() {
     S32 files, blocks;
     gEngine->resetBlocked = 1;
     Task__SleepSeconds(0.2f);
@@ -123,7 +123,7 @@ void MemoryCardBootCheck::FormatCard() {
     Task__SleepSeconds(3.0f);
     statusPanel.Transition(0.2f, 0);
     StartAction((CardAction)&MemoryCardBootCheck::Finish);
-    lbl_80404E94 = 1;
+    gCardJustFormatted = 1;
 }
 
 void MemoryCardBootCheck::Finish() {
@@ -132,7 +132,7 @@ void MemoryCardBootCheck::Finish() {
     done = 1;
 }
 
-void MemoryCardBootCheck::MemoryCardMenu_v124() { StartAction((CardAction)&MemoryCardBootCheck::Finish); }
+void MemoryCardBootCheck::ContinueWithoutSave() { StartAction((CardAction)&MemoryCardBootCheck::Finish); }
 
 void MemoryCardBootCheck::Leave() { StartAction((CardAction)&MemoryCardBootCheck::Finish); }
 
@@ -144,7 +144,7 @@ void MemoryCardBootCheck::SetupCardStatus(int status) {
     int blocks1 = BlocksOfSlot(1);
     int allBlocks = blocks0 + blocks1 + BlocksOfSlot(2);
     gEngine->resetBlocked = missing;
-    lbl_80404E94 = missing;
+    gCardJustFormatted = missing;
     errorList.SetSize(GetScreenWidthF() * 0.83f, GetScreenHeightF() * 0.63f);
     errorList.message.SetWrapWidth(GetScreenWidthF() * 0.78f);
     switch (status) {
@@ -264,7 +264,7 @@ void MemoryCardMenu::SetupCardStatus(int status) {
     int blocks0 = BlocksOfSlot(0);
     int blocks1 = BlocksOfSlot(1);
     int allBlocks = blocks0 + blocks1 + BlocksOfSlot(2);
-    lbl_80404E94 = formatted;
+    gCardJustFormatted = formatted;
     switch (status) {
     case CARD_WRONG_DEVICE:
         errorList.ClearItems();
@@ -345,7 +345,7 @@ void MemoryCardMenu::SetupCardStatus(int status) {
         errorList.SetMessage("The Memory Card in Slot A is damaged and cannot be used.");
         errorList.AddItem("Retry", kRetry);
         if (cardFormatted) {
-            if (gWorld->inGame) errorList.AddItem("Continue Without Save", kStartWithoutSave);
+            if (gWorld->isNewAdventure) errorList.AddItem("Continue Without Save", kStartWithoutSave);
             else errorList.AddItem("Continue Without Save", kCancelMenuId);
         } else {
             errorList.AddItem("Continue Without Save", kCancelMenuId);

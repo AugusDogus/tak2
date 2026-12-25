@@ -59,8 +59,8 @@ void Floater__SetSpeed(ts_Actor* ts, int thread) {
     float speed = ts_PopFloat(ts, thread);
     CFloater* self = Self(ts);
     if (self->followingPath) {
-        self->PathFollower_v15(speed);
-        self->PathFollower_v16(speed);
+        self->SetTargetSpeed(speed);
+        self->SetSpeed(speed);
     } else {
         self->moveSpeed = speed;
     }
@@ -78,7 +78,7 @@ void Floater__SetPath(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     CFloater* floater = PopFloater(ts, thread);
     Path* path = FindPath(GetPathManager(), name, PathManager::kAllGroups);
-    floater->PathFollower_v11(path);
+    floater->SetPath(path);
     floater->actor = floater;
     if (owned && name) delete[] name;
 }
@@ -98,7 +98,7 @@ void Floater__GetFollowingPath(ts_Actor* ts, int thread) {
 // From now on it aims for its cruise speed backwards along the path.
 void Floater__PathReverse(ts_Actor* ts, int thread) {
     CFloater* self = Self(ts);
-    self->PathFollower_v21(0.0f);
+    self->AccelerateBackwards(0.0f);
 }
 
 void Floater__PathReverseAtEnd(ts_Actor* ts, int thread) {
@@ -172,7 +172,7 @@ void Floater__MoveToSmoothSecondsTargetVel(ts_Actor* ts, int thread) {
 void Floater__MoveToPos(ts_Actor* ts, int thread) {
     Vec3f to;
     PopVec(ts, thread, &to);
-    Self(ts)->Floater_v56(&to, 0.0f);
+    Self(ts)->MoveToPos(&to, 0.0f);
 }
 
 void Floater__MoveToPosSeconds(ts_Actor* ts, int thread) {
@@ -180,7 +180,7 @@ void Floater__MoveToPosSeconds(ts_Actor* ts, int thread) {
     CFloater* floater = PopFloater(ts, thread);
     float seconds = ts_PopFloat(ts, thread);
     PopVec(ts, thread, &to);
-    floater->Floater_v56(&to, seconds);
+    floater->MoveToPos(&to, seconds);
 }
 
 void Floater__MovingToPos(ts_Actor* ts, int thread) {
@@ -224,7 +224,7 @@ void Floater__SetPathAndDistance(ts_Actor* ts, int thread) {
     Path* path = (Path*)ts_PopInt(ts, thread);
     CFloater* self = Self(ts);
     PathFollower& follower = *self;
-    self->PathFollower_v11(path);
+    self->SetPath(path);
     follower.distance = distance;
 }
 
@@ -233,7 +233,7 @@ void Floater__SetPathAndDistanceActor(ts_Actor* ts, int thread) {
     Path* path = (Path*)ts_PopInt(ts, thread);
     CFloater* floater = PopFloater(ts, thread);
     PathFollower& follower = *floater;
-    floater->PathFollower_v11(path);
+    floater->SetPath(path);
     follower.distance = distance;
 }
 
@@ -251,13 +251,13 @@ void Floater__GetPathCurrentSpeed(ts_Actor* ts, int thread) {
 void Floater__SetPathCurrentSpeed(ts_Actor* ts, int thread) {
     float speed = ts_PopFloat(ts, thread);
     CFloater* self = Self(ts);
-    self->PathFollower_v16(speed);
+    self->SetSpeed(speed);
 }
 
 void Floater__SetPathCurrentSpeedActor(ts_Actor* ts, int thread) {
     float speed = ts_PopFloat(ts, thread);
     CFloater* floater = PopFloater(ts, thread);
-    floater->PathFollower_v16(speed);
+    floater->SetSpeed(speed);
 }
 
 void Floater__GetPathLength(ts_Actor* ts, int thread) {

@@ -9,7 +9,7 @@ CActorMgr::CActorMgr()
 }
 
 // Destructor of CActorMgr.
-extern "C" void Cast__Destroy(CActorMgr* self, int flags)
+extern "C" void CActorMgr__dtor(CActorMgr* self, int flags)
 {
     ProtagonistGroup__Destroy(&self->physics, 2);
     self->toSleep.ActorList::~ActorList();
@@ -28,7 +28,7 @@ extern "C" void Cast__Destroy(CActorMgr* self, int flags)
 // Names the sections that this manager measures.
 extern "C" void Profiler__InitStageTimingBars(CActorMgr* self)
 {
-    fn_80246A68(&self->physics);
+    ProtagonistGroup__InitStageTimingBars(&self->physics);
     Profiler__SetName(PROFILE_STAGE_ADVANCE, "Stage profile: ADVANCE", 0);
     Profiler__SetName(PROFILE_STAGE_BEGIN_FRAME, "Stage profile: BEGIN_FRAME", 0);
     Profiler__SetName(PROFILE_STAGE_BUILD_CLUSTER, "Stage profile: BUILD_CLUSTER", 0);

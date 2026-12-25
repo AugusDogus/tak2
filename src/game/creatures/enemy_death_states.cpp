@@ -19,7 +19,7 @@ static inline void SpawnDeathCloud(CEnemy* self)
 extern "C" {
 // One step of the state. A phasing enemy becomes visible, and at the start the level script and
 // the actors are told which group has lost a member. CEnemy::busy ends with an event in the animation that was started.
-void CEnemy__DyingState(CEnemy* self)
+void CEnemy__StateDead(CEnemy* self)
 {
     if (self->phasing && self->phasingState != ENEMY_OPAQUE && self->phasingState != ENEMY_TO_OPAQUE)
         CEnemy__StartPhasing(self, ENEMY_OPAQUE);
@@ -101,13 +101,13 @@ void CEnemy__DyingHappy(CEnemy* self)
         v.Set(0.0f, 4.0f, -2.0f);
         v = v * self->Rot();
         CActor__StartAnimation(self, 0x300, 1, 0, 0);
-        Sound__Play3DWithSourceAndVolumePitch("happy_hit", &self->Pos(), 1.0f, 0.0f, 0);
-        Sound__Play3DWithSourceAndVolumePitch("happy_hit_voice", &self->Pos(), 1.0f, 0.0f, 0);
+        Sound__Play3DAtPosWithVolumePitch("happy_hit", &self->Pos(), 1.0f, 0.0f, 0);
+        Sound__Play3DAtPosWithVolumePitch("happy_hit_voice", &self->Pos(), 1.0f, 0.0f, 0);
         Sfx__Play3D("happy_spinning_loop", self, 1.0f, 0.0f, (int*)&self->loopSounds[0]);
         self->busyUntil = gTime.prevTime + 2.0f;
         if (self->prevState == ENEMY_STATE_ON_FIRE) {
             RemoveEffect(self->effects[0]);
-            self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "head"));
+            self->effectPos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "head"));
             self->busyUntil += 2.0f;
             ZeroVec(w);
             SetY(w, 2.0f);
@@ -128,7 +128,7 @@ void CEnemy__DyingHappy(CEnemy* self)
             ZeroVec(w);
             SetZ(w, 0.1f);
             w = w * self->Rot();
-            self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "head"), w);
+            self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneIdByName(self, "head"), w);
         }
         if (gTime.prevTime > self->busyUntil) {
             self->partner = 0;
@@ -142,7 +142,7 @@ void CEnemy__DyingHappy(CEnemy* self)
         if (self->path) {
             self->patrol = 1;
             CFloater__SetPosition(self, &self->home);
-            self->Actor_v11(1);
+            self->Hide(1);
             self->busyUntil = gTime.prevTime + self->respawnTime;
             CEnemy__SetPhase(self, 3);
         } else {
@@ -349,7 +349,7 @@ void CEnemy__DyingAngler(CEnemy* self)
             if (caught->ts->flags & kInstanceHidden) {
                 gWorld->inputDisabled = 0;
                 CAvatar__EnableControl((CAvatar*)caught, 1);
-                caught->Actor_v11(0);
+                caught->Hide(0);
             }
         }
         WaitForAnimation(self);
@@ -384,8 +384,8 @@ void CEnemy__DyingOctopus(CEnemy* self)
         v = v * 6.0f;
         SetY(v, 4.0f);
         self->vel = v;
-        self->Actor_v17();
-        self->Actor_v20();
+        self->OnMoved();
+        self->UpdateInstanceMatrix();
         RemoveEffect(self->effects[0]);
         CActor__StartAnimation(self, 0x500, 1, 0, 0);
         CEnemy__SetPhase(self, kPhaseRun);
@@ -428,7 +428,7 @@ void CEnemy__DyingImp(CEnemy* self)
         CEnemy__SetPhase(self, kPhaseRun);
         self->vel = v;
         v = -v;
-        self->trails[0] = (void*)AttachEffect("ImpDieBlowBack", self, CActor__GetBoneById(self, CActor__GetBoneMatrixAlt(self, "head")),
+        self->trails[0] = (void*)AttachEffect("ImpDieBlowBack", self, CActor__GetBoneById(self, CActor__GetBoneIdByName(self, "head")),
             0.0f, 0.0f);
         break;
     case kPhaseRun:

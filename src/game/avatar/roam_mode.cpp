@@ -120,7 +120,7 @@ void AvatarModeRoam::Init()
     sheep.AvatarRoamSheep::Init();
     carry.AvatarRoamBoomDust::Init();
     web.AvatarRoamWeb::Init();
-    goTo.AvatarRoam_36D4E0::Init();
+    goTo.AvatarRoamGoTo::Init();
     wallSplat.AvatarRoamWallSplat::Init();
     transform.AvatarRoamTransform::Init();
     squirrel.AvatarRoamSquirrel::Init();
@@ -138,8 +138,8 @@ void AvatarModeRoam::Init()
     int level = gWorld->setup->level;
     if (level != LEVEL_ST1RR1 && level != LEVEL_ST1RR2 && level != LEVEL_ST2RR3 && level != LEVEL_D_KUALIFIER
         && level != LEVEL_D_KRASHKOURSE) {
-        CActor__GetBoneMatrix(avatar, "toesleft", &toesLeftBone);
-        CActor__GetBoneMatrix(avatar, "toesright", &toesRightBone);
+        CActor__FindBoneId(avatar, "toesleft", &toesLeftBone);
+        CActor__FindBoneId(avatar, "toesright", &toesRightBone);
     }
     unk_2980 = 0;
     footLift = 0.0f;
@@ -180,14 +180,14 @@ void AvatarModeRoam__StartStandard(AvatarModeRoam* self) { SetNextState(self, &s
 
 void AvatarModeRoam__StartSheep(AvatarModeRoam* self)
 {
-    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
+    HintTable__Show(&gGame->hints, 0, 0.0f, 0);
     PutAwayHandItem(self->avatar->inventory, 0);
     SetNextState(self, &self->sheep);
 }
 
 void AvatarModeRoam__StartCarry(AvatarModeRoam* self)
 {
-    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
+    HintTable__Show(&gGame->hints, 0, 0.0f, 0);
     PutAwayHandItem(self->avatar->inventory, 0);
     SetNextState(self, &self->carry);
 }
@@ -205,17 +205,17 @@ void AvatarModeRoam__StartFlea(AvatarModeRoam* self)
 }
 
 // The next functions start an interaction, which takes over from the roam mode.
-int fn_80130828(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, AVATAR_INTERACT_TAKE_TOUCHED); }
-int fn_80130854(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, 3); }
+int AvatarModeRoam__TakeTouched(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, AVATAR_INTERACT_TAKE_TOUCHED); }
+int AvatarModeRoam__StartInteraction3(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, 3); }
 int AvatarModeRoam__StartUseShrine(AvatarModeRoam* self)
 {
     return StartInteraction(&self->avatar->interactMode.state, AVATAR_INTERACT_USE_SHRINE);
 }
-int fn_801308AC(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, 5); }
-int fn_801308D8(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, 11); }
-int fn_80130904(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, 6); }
+int AvatarModeRoam__StartInteraction5(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, 5); }
+int AvatarModeRoam__StartInteraction11(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, 11); }
+int AvatarModeRoam__StartInteraction6(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, 6); }
 
-int fn_80130930(AvatarModeRoam* self)
+int AvatarModeRoam__TurnDevice(AvatarModeRoam* self)
 {
     PutAwayHandItem(self->avatar->inventory, 0);
     return StartInteraction(&self->avatar->interactMode.state, AVATAR_INTERACT_TURN_DEVICE);
@@ -232,15 +232,15 @@ void AvatarModeRoam__SendUseEvent(AvatarModeRoam* self)
     }
 }
 
-void fn_801309CC(AvatarModeRoam* self) { StartInteraction(&self->avatar->interactMode.state, 15); }
+void AvatarModeRoam__StartInteraction15(AvatarModeRoam* self) { StartInteraction(&self->avatar->interactMode.state, 15); }
 
-void fn_801309F8(AvatarModeRoam* self, CActor* partner)
+void AvatarModeRoam__StartAtPartner(AvatarModeRoam* self, CActor* partner)
 {
     StartInteraction(&self->avatar->interactMode.state, AVATAR_INTERACT_AT_PARTNER);
     self->avatar->interactMode.partner = partner;
 }
 
-void fn_80130A3C(AvatarModeRoam* self, CActor* partner)
+void AvatarModeRoam__StartOnNose(AvatarModeRoam* self, CActor* partner)
 {
     StartInteraction(&self->avatar->interactMode.state, AVATAR_INTERACT_ON_NOSE);
     self->avatar->interactMode.partner = partner;
@@ -250,12 +250,12 @@ void AvatarModeRoam__StartCostumeChange(AvatarModeRoam* self)
 {
     StartInteraction(&self->avatar->interactMode.state, AVATAR_INTERACT_CHANGE_COSTUME);
 }
-int fn_80130AAC(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, 8); }
+int AvatarModeRoam__StartInteraction8(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, 8); }
 
 // Steers the falling avatar to a goal if it can still get there.
 void AvatarModeRoam__StartGoTo(AvatarModeRoam* self, Vec3f* goal, float minDrop, float speed, float slack)
 {
-    AvatarRoam_36D4E0* goTo = &self->goTo;
+    AvatarRoamGoTo* goTo = &self->goTo;
     if (AvatarRoamGoTo__CanReach(goTo, goal, minDrop, speed, slack)) {
         AvatarRoamGoTo__SetGoal(goTo, *goal, speed);
         SetNextState(self, goTo);
@@ -278,14 +278,14 @@ void AvatarModeRoam__UseAnimalTotem(AvatarModeRoam* self)
     self->avatar->formButtonUsed = 1;
 }
 
-void fn_80130BBC(AvatarModeRoam* self) { CWorld__ShowAlchemyCards(gWorld, 1); }
+void AvatarModeRoam__ShowAlchemyCards(AvatarModeRoam* self) { CWorld__ShowAlchemyCards(gWorld, 1); }
 
 // Chooses an animal: uses the device and changes the costume.
 void AvatarModeRoam__UseChooseAnimal(AvatarModeRoam* self)
 {
     CAvatar* avatar = self->avatar;
     CDevice__Use(UsedDevice(avatar), avatar);
-    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
+    HintTable__Show(&gGame->hints, 0, 0.0f, 0);
     AvatarModeRoam__StartCostumeChange(self);
 }
 
@@ -350,13 +350,13 @@ void AvatarModeRoam::Place(Vec3f* pos, float heading)
     next->Place(pos, heading);
 }
 
-// The avatar appears. After the first time it stays hidden for a second behind an effect; AvatarMode_v05 shows it then.
-void AvatarModeRoam::AvatarMode_v04()
+// The avatar appears. After the first time it stays hidden for a second behind an effect; UpdateAppear shows it then.
+void AvatarModeRoam::Appear()
 {
     CAvatar__StartAnimation(avatar, AVATAR_ANIM_STAND, 1, 1, 0, 1);
     avatar->forceAnimation = 1;
     if (avatar->timesAppeared > 0) {
-        avatar->Actor_v11(1);
+        avatar->Hide(1);
         avatar->stunTime = 1.0f;
         CAvatar__EnableControl(avatar, 0);
         ParticleEffect__Spawn("TakAppear", &avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
@@ -367,7 +367,7 @@ void AvatarModeRoam::AvatarMode_v04()
         } else {
             PlaySound("tak_respawn", 1.0f, &sound, 0.0f);
         }
-        Sound__SetHandleVolumeAndPitch((S32)sound, 1.0f, 1.0f);
+        Sound__SetHandleEffectSend((S32)sound, 1.0f, 1.0f);
         if (sound) VoiceHandle__Destroy((VoiceHandle*)sound, 3);
         PlayRespawnVoiceOver(avatar);
     }
@@ -375,13 +375,13 @@ void AvatarModeRoam::AvatarMode_v04()
 }
 
 // Ends the time in which the avatar is hidden, and protects it for three seconds.
-void AvatarModeRoam::AvatarMode_v05()
+void AvatarModeRoam::UpdateAppear()
 {
     if (avatar->stunTime > 0.0f) {
         Approach(avatar->stunTime, 0.0f, gTime.dt);
         if (avatar->stunTime == 0.0f) {
             int player = avatar->playerIndex;
-            avatar->Actor_v11(0);
+            avatar->Hide(0);
             SendEventToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0xA2, player, avatar);
             CAvatar__StartAnimation(avatar, AVATAR_ANIM_RESPAWNED, 1, 1, 0, 1);
             avatar->invulnerableTime = 3.0f;

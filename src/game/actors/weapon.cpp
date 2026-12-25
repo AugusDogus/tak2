@@ -135,7 +135,7 @@ Weapon::Weapon(WeaponDef* d)
         Skeleton* skeleton = Instance__GetSkeleton(Ts(this));
         if (skeleton) ((ts_Actor*)model)->mixer = (AnimMixer*)AnimMixer__Create(3, skeleton);
         chains = (BoneChainSet*)BoneChainSet__CreateFromModel(Ts(this));
-        if (chains) BoneChainSet__SetupAll(chains);
+        if (chains) BoneChainSet__LoadParams(chains);
         model->mtx.SetIdentity();
         Weapon__Hide(this);
         SceneMgr__AttachInstance(model, 0, 0);
@@ -190,89 +190,89 @@ extern "C" U8 Weapon__GetBone(Weapon* self, CActor* owner, int part)
     U8 bone = 0;
     switch (part) {
     case kPartHandLeft:
-        CActor__GetBoneMatrix(owner, "handleft", &bone);
+        CActor__FindBoneId(owner, "handleft", &bone);
         break;
     case kPartHandRight:
-        CActor__GetBoneMatrix(owner, "handright", &bone);
+        CActor__FindBoneId(owner, "handright", &bone);
         break;
     case kPartCannon:
-        CActor__GetBoneMatrix(owner, "cannon", &bone);
+        CActor__FindBoneId(owner, "cannon", &bone);
         break;
     case kPartMouth:
-        CActor__GetBoneMatrix(owner, "mouth", &bone);
+        CActor__FindBoneId(owner, "mouth", &bone);
         break;
     case kPartBlowgun:
-        CActor__GetBoneMatrix(owner, "blowgun", &bone);
+        CActor__FindBoneId(owner, "blowgun", &bone);
         break;
     case kPartEyeball:
-        CActor__GetBoneMatrix(owner, "at eyeball", &bone);
-        if (bone == 0) CActor__GetBoneMatrix(owner, "eyeball", &bone);
+        CActor__FindBoneId(owner, "at eyeball", &bone);
+        if (bone == 0) CActor__FindBoneId(owner, "eyeball", &bone);
         break;
     case kPartMain:
-        CActor__GetBoneMatrix(owner, "main", &bone);
+        CActor__FindBoneId(owner, "main", &bone);
         break;
     case kPartNamed:
-        CActor__GetBoneMatrix(owner, self->boneName, &bone);
+        CActor__FindBoneId(owner, self->boneName, &bone);
         break;
     case kPartRattle:
-        CActor__GetBoneMatrix(owner, "rattle", &bone);
+        CActor__FindBoneId(owner, "rattle", &bone);
         break;
     case kPartHead:
-        CActor__GetBoneMatrix(owner, "head", &bone);
+        CActor__FindBoneId(owner, "head", &bone);
         break;
     case kPartBarrel:
-        CActor__GetBoneMatrix(owner, "Barrel", &bone);
+        CActor__FindBoneId(owner, "Barrel", &bone);
         break;
     case kPartPelvis:
-        CActor__GetBoneMatrix(owner, "Pelvis", &bone);
+        CActor__FindBoneId(owner, "Pelvis", &bone);
         break;
     case kPartStaff:
-        CActor__GetBoneMatrix(owner, "Staff", &bone);
+        CActor__FindBoneId(owner, "Staff", &bone);
         break;
     case kPartJaw:
-        CActor__GetBoneMatrix(owner, "jaw", &bone);
+        CActor__FindBoneId(owner, "jaw", &bone);
         break;
     case kPartClub:
-        CActor__GetBoneMatrix(owner, "club", &bone);
+        CActor__FindBoneId(owner, "club", &bone);
         break;
     case kPartClub1:
-        CActor__GetBoneMatrix(owner, "club1", &bone);
+        CActor__FindBoneId(owner, "club1", &bone);
         break;
     case kPartFootRight:
-        CActor__GetBoneMatrix(owner, "footright", &bone);
+        CActor__FindBoneId(owner, "footright", &bone);
         break;
     case kPartFootLeft:
-        CActor__GetBoneMatrix(owner, "footleft", &bone);
+        CActor__FindBoneId(owner, "footleft", &bone);
         break;
     case kPartHandRight2:
-        CActor__GetBoneMatrix(owner, "handright", &bone);
+        CActor__FindBoneId(owner, "handright", &bone);
         break;
     case kPartNeck3:
-        CActor__GetBoneMatrix(owner, "neck3", &bone);
+        CActor__FindBoneId(owner, "neck3", &bone);
         break;
     case kPartNeck6:
-        CActor__GetBoneMatrix(owner, "neck6", &bone);
+        CActor__FindBoneId(owner, "neck6", &bone);
         break;
     case kPartThwark:
-        CActor__GetBoneMatrix(owner, "thwark", &bone);
+        CActor__FindBoneId(owner, "thwark", &bone);
         break;
     case kPartBicepLeft:
-        CActor__GetBoneMatrix(owner, "bicepleft", &bone);
+        CActor__FindBoneId(owner, "bicepleft", &bone);
         break;
     case kPartTail1:
-        CActor__GetBoneMatrix(owner, "tail1", &bone);
+        CActor__FindBoneId(owner, "tail1", &bone);
         break;
     case kPartTentacle:
-        CActor__GetBoneMatrix(owner, "tenticle6a", &bone);
+        CActor__FindBoneId(owner, "tenticle6a", &bone);
         break;
     case kPartWeapon:
-        CActor__GetBoneMatrix(owner, "weapon", &bone);
+        CActor__FindBoneId(owner, "weapon", &bone);
         break;
     case kPartTongue:
-        CActor__GetBoneMatrix(owner, "tongue3", &bone);
+        CActor__FindBoneId(owner, "tongue3", &bone);
         break;
     case kPartDreamshaker:
-        CActor__GetBoneMatrix(owner, "dreamshaker", &bone);
+        CActor__FindBoneId(owner, "dreamshaker", &bone);
         break;
     }
     return bone;
@@ -325,16 +325,16 @@ extern "C" int Weapon__UpdatePose(Weapon* self, CActor* owner, int part, Mat33* 
         if (self->emitter) self->chainVelocity = LinkVelocity(self->chains->first, 6);
         Vec3f lo;
         Vec3f hi;
-        BoneChainSet__SetTimeScale(self->chains, gTime.dt);
+        BoneChainSet__SetStepTime(self->chains, gTime.dt);
         if (WindMgr__CollectActive(0, 0x10)) WindMgr__TransformForces(0, 0);
         BoneChainSet__GetBounds(self->chains, &lo, &hi, 0);
         CQueryAabb query;
         query.box.Set(lo, hi);
         gCollision->pool.Rewind();
-        query.excludeMask = kLayer80000000.Plus(kLayer00000002).Plus(kLayer00000004).Plus(kLayer00000020);
+        query.excludeMask = kLayerTerrain.Plus(kLayer00000002).Plus(kLayer00000004).Plus(kLayer00000020);
         ColliderBuffer<50> colliders;
         colliders.Collect(gCollision->Find(&query));
-        BoneChainSet__SetUpdateMode(self->chains, &colliders);
+        BoneChainSet__SetColliders(self->chains, &colliders);
         if (self->resetChains) {
             BoneChainSet__ResetAll(self->chains);
             self->resetChains = 0;

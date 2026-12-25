@@ -13,14 +13,14 @@ extern "C" {
 extern char lbl_80366570[];         // vtable of WheelFrictionGrid
 extern char lbl_80366438[];         // vtable of WheelSprayGrid
 extern char lbl_8036AE08[];         // vtable of AvatarSurfaceGrid
-extern char* lbl_8040519C;          // the directory "var/", one for each type
-extern char* lbl_804051A0;
-extern char* lbl_804051A4;
+extern char* gWheelSprayDirectory;          // the directory "var/", one for each type
+extern char* gWheelFrictionDirectory;
+extern char* gAvatarSurfaceDirectory;
 }
 
-static inline char* Directory(WheelSprayGrid*) { return lbl_8040519C; }
-static inline char* Directory(WheelFrictionGrid*) { return lbl_804051A0; }
-static inline char* Directory(AvatarSurfaceGrid*) { return lbl_804051A4; }
+static inline char* Directory(WheelSprayGrid*) { return gWheelSprayDirectory; }
+static inline char* Directory(WheelFrictionGrid*) { return gWheelFrictionDirectory; }
+static inline char* Directory(AvatarSurfaceGrid*) { return gAvatarSurfaceDirectory; }
 
 static inline void SetPath(WheelSprayGrid* self, char* name) { WheelParticleGrid__SetPath(self, name); }
 static inline void SetPath(WheelFrictionGrid* self, char* name) { WheelSurfaceGrid__SetPath(self, name); }
@@ -43,12 +43,12 @@ extern "C" {
 // Constructors, destructors, slots 11 and 10 (Refresh)
 WheelFrictionGrid* WheelSurfaceGrid__ctor(WheelFrictionGrid* self) { return Construct(self, lbl_80366570); }
 void WheelSurfaceGrid__dtor(WheelFrictionGrid* self, int flags) { Destroy(self, flags, lbl_80366570); }
-void fn_8017E068(WheelFrictionGrid* self) {}
+void WheelSurfaceGrid__OnChanged(WheelFrictionGrid* self) {}
 void WheelSurfaceGrid__Refresh(WheelFrictionGrid* self) { RefreshTable(self); }
 
 WheelSprayGrid* WheelParticleGrid__ctor(WheelSprayGrid* self) { return Construct(self, lbl_80366438); }
 void WheelParticleGrid__dtor(WheelSprayGrid* self, int flags) { Destroy(self, flags, lbl_80366438); }
-void fn_8017E22C(WheelSprayGrid* self) {}
+void WheelParticleGrid__OnChanged(WheelSprayGrid* self) {}
 void WheelParticleGrid__Refresh(WheelSprayGrid* self) { RefreshTable(self); }
 
 AvatarSurfaceGrid* AvatarSurfaceGrid__ctor(AvatarSurfaceGrid* self) { return Construct(self, lbl_8036AE08); }
@@ -74,7 +74,7 @@ int WheelSurfaceGrid__AddName(WheelFrictionGrid* self, const char* name, int isR
 
 // Movement of the avatar
 void AvatarSurfaceGrid__SetPath(AvatarSurfaceGrid* self, char* name) { MakePath(self, name); }
-void fn_8017F67C(AvatarSurfaceGrid* self) {}
+void AvatarSurfaceGrid__OnChanged(AvatarSurfaceGrid* self) {}
 void AvatarSurfaceGrid__Refresh(AvatarSurfaceGrid* self) { RefreshTable(self); }
 int AvatarSurfaceGrid__Read(AvatarSurfaceGrid* self, void* file, void* cell, int size) { return File__Read((File*)file, cell, size); }
 int AvatarSurfaceGrid__Load(AvatarSurfaceGrid* self, char* name) { return LoadTable(self, name); }

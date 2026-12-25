@@ -21,8 +21,8 @@ extern "C" {
 extern GP(GroundShadowMgr) gShadows;
 
 int CreateShadow(GroundShadowMgr* shadows, int texture, Vec3f* pos, Mtx33* rot, float width, float length, void*, int, int, float, float,
-                 float, float, float) asm("Render__CreateProjectedObject");
-int SetShadowStrength(GroundShadowMgr* shadows, int shadow, float strength) asm("Render__SetShadowFadeStart");
+                 float, float, float) asm("GroundShadowMgr__CreateTurningShadow");
+int SetShadowStrength(GroundShadowMgr* shadows, int shadow, float strength) asm("GroundShadowMgr__SetShadowFadeStart");
 int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
 void SendEvent(CEventDispatcher* to, int id, void* data, CActor* sender, EventHandler* receiver) asm("CEventDispatcher__Send");
@@ -52,13 +52,13 @@ SIZE_CHECK(MissileRecord, 0x70);
 
 extern "C" int CMissile__GetRecordSize(CMissile* self) { return sizeof(MissileRecord); }
 
-int CMissile::Actor_v22() { return CMissile__GetRecordSize(this) + CWeapon__GetSaveSize(this); }
+int CMissile::GetSaveSize() { return CMissile__GetRecordSize(this) + CWeapon__GetSaveSize(this); }
 
 // Saves or restores the missile. Restoring finds the owner and the carried pickup by their numbers and makes a new shadow and trail.
 // Slot 23 of CMissile.
 extern "C" int CMissile__SaveRestore(CMissile* self, MissileRecord* record, int save)
 {
-    record = (MissileRecord*)((char*)record + self->CWeapon::Actor_v23(record, save));
+    record = (MissileRecord*)((char*)record + self->CWeapon::SaveRestore(record, save));
     if (save) {
         record->endTime = self->endTime;
         record->startTime = self->startTime;
@@ -105,7 +105,7 @@ extern "C" int CMissile__SaveRestore(CMissile* self, MissileRecord* record, int 
         }
         if (self->def->trailEmitter) self->emitter = CreateEmitter(self->def->trailEmitter, &self->pos, &self->vel, 0, 0, 0, 0, 0, -1);
     }
-    return self->CMissile::Actor_v22();
+    return self->CMissile::GetSaveSize();
 }
 
 // Slot 4 of CMissile, GetTypeName.
@@ -203,7 +203,7 @@ extern "C" CMissile* ProjectileWeaponDef__FireMissile(ProjectileWeaponDef* def, 
             if (carried) {
                 missile->carried = (CPickup*)carried;
                 AvatarInventory__ClearHand(avatar->inventory, 0);
-                missile->carried->Actor_v11(1);
+                missile->carried->Hide(1);
                 CPickup__SetStationary(missile->carried, 1);
             } else {
                 AvatarInventory* inventory = avatar->inventory;

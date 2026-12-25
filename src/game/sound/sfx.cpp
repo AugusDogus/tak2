@@ -8,45 +8,45 @@ extern "C" {
 // Loads the bank of the 2D sounds and makes their player.
 int Sfx__Init2D(const char* bank, int maxChannels)
 {
-    lbl_8040568C = Audio__LoadBank(gSound, bank);
+    gSfx2DBank = Audio__LoadBank(gSound, bank);
     Audio__CreateSoundGroup2D(gSound, Sfx__Get2DGroupName(), maxChannels, kReclaimFirst);
-    gSfx2DGroup = Audio__CreateSfx2DPlayer(gSound, "Sfx2D", Sfx__Get2DGroupName());
-    return gSfx2DGroup != 0;
+    gSfx2DPlayer = Audio__CreateSfx2DPlayer(gSound, "Sfx2D", Sfx__Get2DGroupName());
+    return gSfx2DPlayer != 0;
 }
 
 // Loads the bank of the level and makes the players of the 3D sounds and of the environment sounds. The background sounds of the
 // environment go through the 2D player.
 int Sfx__Init3D(const char* bank, int maxChannels3D, int maxChannelsEnv)
 {
-    lbl_80405688 = Audio__LoadBank(gSound, bank);
+    gSfx3DBank = Audio__LoadBank(gSound, bank);
     Audio__CreateSoundGroup3D(gSound, Sfx__Get3DGroupName(), maxChannels3D, kReclaimQuietest);
     Audio__CreateSoundGroup3D(gSound, Sfx__GetEnvGroupName(), maxChannelsEnv, kReclaimQuietest);
-    gSfx3DGroup = Audio__CreateSfx3DPlayer(gSound, "Sfx3D", Sfx__Get3DGroupName());
-    gSfxEnvGroup = Audio__CreateSfxEnvPlayer(gSound, "SfxEnv", Sfx__GetEnvGroupName());
-    if (gSfxEnvGroup) SfxEnvPlayer__SetAmbientPlayer(gSfxEnvGroup, gSfx2DGroup);
-    Sfx__SetOcclusionEnabled(lbl_8040569C);
-    return lbl_80405688 && gSfx3DGroup && gSfxEnvGroup;
+    gSfx3DPlayer = Audio__CreateSfx3DPlayer(gSound, "Sfx3D", Sfx__Get3DGroupName());
+    gSfxEnvPlayer = Audio__CreateSfxEnvPlayer(gSound, "SfxEnv", Sfx__GetEnvGroupName());
+    if (gSfxEnvPlayer) SfxEnvPlayer__SetAmbientPlayer(gSfxEnvPlayer, gSfx2DPlayer);
+    Sfx__SetOcclusionEnabled(gSoundOcclusionEnabled);
+    return gSfx3DBank && gSfx3DPlayer && gSfxEnvPlayer;
 }
 
 // Undoes Sfx__Init3D.
 void Sfx__Shutdown3D()
 {
-    Audio__DestroySfxPlayer(gSound, gSfxEnvGroup, 0);
-    gSfxEnvGroup = 0;
-    Audio__DestroySfxPlayer(gSound, gSfx3DGroup, 0);
-    gSfx3DGroup = 0;
+    Audio__DestroySfxPlayer(gSound, gSfxEnvPlayer, 0);
+    gSfxEnvPlayer = 0;
+    Audio__DestroySfxPlayer(gSound, gSfx3DPlayer, 0);
+    gSfx3DPlayer = 0;
     Audio__DestroySoundGroup(gSound, Sfx__Get3DGroupName());
     Audio__DestroySoundGroup(gSound, Sfx__GetEnvGroupName());
-    Audio__UnloadBank(gSound, lbl_80405688);
-    lbl_80405688 = 0;
+    Audio__UnloadBank(gSound, gSfx3DBank);
+    gSfx3DBank = 0;
 }
 
 // Switches the occlusion of sounds by the level geometry on or off.
 void Sfx__SetOcclusionEnabled(int on)
 {
-    lbl_8040569C = on;
-    Sfx__ApplyOcclusion(gSfx3DGroup);
-    Sfx__ApplyOcclusion(gSfxEnvGroup);
+    gSoundOcclusionEnabled = on;
+    Sfx__ApplyOcclusion(gSfx3DPlayer);
+    Sfx__ApplyOcclusion(gSfxEnvPlayer);
 }
 
 // Sets how much of a sound's volume and pitch passes through a surface of this type.
@@ -55,14 +55,14 @@ void Sfx__SetSurfaceOcclusion(int surface, float volume, float pitch)
     SurfaceOcclusion effect;
     effect.volume = volume;
     effect.pitch = pitch;
-    SoundOcclusion__SetSurface(&lbl_803D4A50, surface, &effect);
+    SoundOcclusion__SetSurface(&gSoundOcclusion, surface, &effect);
 }
 
 // Gives the player the occlusion test if occlusion is on, otherwise takes it away.
 void Sfx__ApplyOcclusion(Sfx3DPlayer* player)
 {
     if (player) {
-        if (lbl_8040569C) Sound3DParams__SetOcclusion(Sfx3DPlayer__GetParams(player), &lbl_803D4A50);
+        if (gSoundOcclusionEnabled) Sound3DParams__SetOcclusion(Sfx3DPlayer__GetParams(player), &gSoundOcclusion);
         else Sound3DParams__SetOcclusion(Sfx3DPlayer__GetParams(player), 0);
     }
 }
@@ -70,30 +70,30 @@ void Sfx__ApplyOcclusion(Sfx3DPlayer* player)
 // Adds the sounds and the zones of the level database to the environment player.
 int Sound__RegisterEnvSoundTables(DatabaseFile* database)
 {
-    if (!gSfxEnvGroup) return 0;
+    if (!gSfxEnvPlayer) return 0;
     DatabaseTable* table = (DatabaseTable*)dblFindSection(kChunkEnvSounds, "1000", database, 0);
     if (table) {
         for (unsigned i = 0; i < table->count; i++) {
             EnvSoundDef* sound = (EnvSoundDef*)dblGetItem(table, i);
-            if (sound) SfxEnvPlayer__AddEmitter(gSfxEnvGroup, sound);
+            if (sound) SfxEnvPlayer__AddEmitter(gSfxEnvPlayer, sound);
         }
     }
     table = (DatabaseTable*)dblFindSection(kChunkEnvZones, "1000", database, 0);
     if (table) {
         for (unsigned i = 0; i < table->count; i++) {
             EnvZoneDef* zone = (EnvZoneDef*)dblGetItem(table, i);
-            if (zone) SfxEnvPlayer__AddZone(gSfxEnvGroup, zone);
+            if (zone) SfxEnvPlayer__AddZone(gSfxEnvPlayer, zone);
         }
     }
     return 1;
 }
 
 // Builds the search trees of the environment player, after its sounds and zones have been added.
-int Sound__BuildEnvSoundTrees()
+int Sound__BuildEnvSoundGrids()
 {
-    if (gSfxEnvGroup) {
-        SfxEnvPlayer__BuildEmitterGrid(gSfxEnvGroup);
-        SfxEnvPlayer__BuildTriggerTree(gSfxEnvGroup);
+    if (gSfxEnvPlayer) {
+        SfxEnvPlayer__BuildEmitterGrid(gSfxEnvPlayer);
+        SfxEnvPlayer__BuildZoneGrid(gSfxEnvPlayer);
     }
     return 1;
 }
@@ -108,12 +108,12 @@ void Sfx__Play2DDefault(const char* name, S32* handle)
 int Sfx__Play2D(const char* name, float volume, S32* handle, float pitch)
 {
     Sound__ClearHandle(handle);
-    if (gSfx2DGroup && name && name[0]) {
-        VoiceHandle* voice = gSfx2DGroup->CreateVoiceForSound(name);
+    if (gSfx2DPlayer && name && name[0]) {
+        VoiceHandle* voice = gSfx2DPlayer->CreateVoiceForSound(name);
         if (voice) {
-            SfxPlayer__SetVoiceVolume(gSfx2DGroup, voice, volume);
-            SfxPlayer__SetVoicePitch(gSfx2DGroup, voice, pitch);
-            SfxPlayer__StartVoice(gSfx2DGroup, voice);
+            SfxPlayer__SetVoiceVolume(gSfx2DPlayer, voice, volume);
+            SfxPlayer__SetVoicePitch(gSfx2DPlayer, voice, pitch);
+            SfxPlayer__StartVoice(gSfx2DPlayer, voice);
             Sound__StoreHandle(handle, voice);
             return 1;
         }
@@ -130,14 +130,14 @@ int Sound__Play3D(const char* name, const Vec3f* pos, const Vec3f* vel, S32* han
 int Sound__Play3DWithVolumePitch(const char* name, const Vec3f* pos, const Vec3f* vel, S32* handle, float volume, float pitch)
 {
     Sound__ClearHandle(handle);
-    if (gSfx3DGroup && name && name[0]) {
-        VoiceHandle* voice = gSfx3DGroup->CreateVoiceForSound(name);
+    if (gSfx3DPlayer && name && name[0]) {
+        VoiceHandle* voice = gSfx3DPlayer->CreateVoiceForSound(name);
         if (voice) {
-            SfxPlayer__SetVoiceVolume(gSfx3DGroup, voice, volume);
-            SfxPlayer__SetVoicePitch(gSfx3DGroup, voice, pitch);
-            Sfx3DPlayer__SetVoicePositionSource(gSfx3DGroup, voice, pos);
-            Sfx3DPlayer__SetVoiceVelocitySource(gSfx3DGroup, voice, vel);
-            SfxPlayer__StartVoice(gSfx3DGroup, voice);
+            SfxPlayer__SetVoiceVolume(gSfx3DPlayer, voice, volume);
+            SfxPlayer__SetVoicePitch(gSfx3DPlayer, voice, pitch);
+            Sfx3DPlayer__SetVoicePositionSource(gSfx3DPlayer, voice, pos);
+            Sfx3DPlayer__SetVoiceVelocitySource(gSfx3DPlayer, voice, vel);
+            SfxPlayer__StartVoice(gSfx3DPlayer, voice);
             Sound__StoreHandle(handle, voice);
             return 1;
         }
@@ -159,20 +159,20 @@ int Sfx__Play3D(const char* name, CActor* actor, float volume, float pitch, S32*
 // Plays a sound at a fixed place.
 int Sfx__Play3DAtPos(const char* name, const Vec3f* pos, S32* handle)
 {
-    return Sound__Play3DWithSourceAndVolumePitch(name, pos, 1.0f, 0.0f, handle);
+    return Sound__Play3DAtPosWithVolumePitch(name, pos, 1.0f, 0.0f, handle);
 }
 
 // The position is copied: the sound does not follow *pos.
-int Sound__Play3DWithSourceAndVolumePitch(const char* name, const Vec3f* pos, float volume, float pitch, S32* handle)
+int Sound__Play3DAtPosWithVolumePitch(const char* name, const Vec3f* pos, float volume, float pitch, S32* handle)
 {
     Sound__ClearHandle(handle);
-    if (gSfx3DGroup && name && name[0]) {
-        VoiceHandle* voice = gSfx3DGroup->CreateVoiceForSound(name);
+    if (gSfx3DPlayer && name && name[0]) {
+        VoiceHandle* voice = gSfx3DPlayer->CreateVoiceForSound(name);
         if (voice) {
-            SfxPlayer__SetVoiceVolume(gSfx3DGroup, voice, volume);
-            SfxPlayer__SetVoicePitch(gSfx3DGroup, voice, pitch);
-            Sfx3DPlayer__SetVoicePosition(gSfx3DGroup, voice, pos);
-            SfxPlayer__StartVoice(gSfx3DGroup, voice);
+            SfxPlayer__SetVoiceVolume(gSfx3DPlayer, voice, volume);
+            SfxPlayer__SetVoicePitch(gSfx3DPlayer, voice, pitch);
+            Sfx3DPlayer__SetVoicePosition(gSfx3DPlayer, voice, pos);
+            SfxPlayer__StartVoice(gSfx3DPlayer, voice);
             Sound__StoreHandle(handle, voice);
             return 1;
         }
@@ -183,7 +183,7 @@ int Sound__Play3DWithSourceAndVolumePitch(const char* name, const Vec3f* pos, fl
 // Whether the handle still has a voice.
 int Sound__IsHandlePlaying(S32 handle)
 {
-    SfxPlayer* player = Sound__GetHandleVoice(handle);
+    SfxPlayer* player = Sound__GetHandlePlayer(handle);
     if (!player) return 0;
     return SfxPlayer__HasVoice(player, (VoiceHandle*)handle);
 }
@@ -191,7 +191,7 @@ int Sound__IsHandlePlaying(S32 handle)
 // Sets the volume of a sound, 0 to 1. Returns 0 if the sound has ended.
 int Sound__SetHandleVolume(S32 handle, float volume)
 {
-    SfxPlayer* player = Sound__GetHandleVoice(handle);
+    SfxPlayer* player = Sound__GetHandlePlayer(handle);
     if (!player) return 0;
     SfxPlayer__SetVoiceVolume(player, (VoiceHandle*)handle, volume);
     return 1;
@@ -200,18 +200,18 @@ int Sound__SetHandleVolume(S32 handle, float volume)
 // Sets the pitch of a sound, in semitones. Returns 0 if the sound has ended.
 int Sound__SetHandlePitch(S32 handle, float pitch)
 {
-    SfxPlayer* player = Sound__GetHandleVoice(handle);
+    SfxPlayer* player = Sound__GetHandlePlayer(handle);
     if (!player) return 0;
     SfxPlayer__SetVoicePitch(player, (VoiceHandle*)handle, pitch);
     return 1;
 }
 
 // Sets how much of a sound goes to the reverb and how much directly to the output, each 0 to 1. Returns 0 if the sound has ended.
-int Sound__SetHandleVolumeAndPitch(S32 handle, float reverb, float dry)
+int Sound__SetHandleEffectSend(S32 handle, float reverb, float dry)
 {
-    SfxPlayer* player = Sound__GetHandleVoice(handle);
+    SfxPlayer* player = Sound__GetHandlePlayer(handle);
     if (!player) return 0;
-    SfxPlayer__SetVoiceVolumeAndPitch(player, (VoiceHandle*)handle, reverb, dry);
+    SfxPlayer__SetVoiceEffectSend(player, (VoiceHandle*)handle, reverb, dry);
     return 1;
 }
 
@@ -219,7 +219,7 @@ int Sound__SetHandleVolumeAndPitch(S32 handle, float reverb, float dry)
 void SfxLoop__Stop(S32* handle)
 {
     if (*handle) {
-        SfxPlayer* player = Sound__GetHandleVoice(*handle);
+        SfxPlayer* player = Sound__GetHandlePlayer(*handle);
         if (player) SfxPlayer__StopVoice(player, (VoiceHandle**)handle);
         else delete (VoiceHandle*)*handle;
         *handle = 0;
@@ -233,10 +233,10 @@ void Sound__ReleaseHandle(S32* handle)
     *handle = 0;
 }
 
-SfxEnvPlayer* Sound__GetEnvPlayer() { return gSfxEnvGroup; }
+SfxEnvPlayer* Sound__GetEnvPlayer() { return gSfxEnvPlayer; }
 
 // The player that the sound of the handle belongs to, 0 if the sound has ended.
-SfxPlayer* Sound__GetHandleVoice(S32 handle)
+SfxPlayer* Sound__GetHandlePlayer(S32 handle)
 {
     if (!handle) return 0;
     Voice* voice = VoiceHandle__GetVoice((VoiceHandle*)handle);

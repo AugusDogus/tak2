@@ -32,7 +32,7 @@ extern "C" void GroundDecalSet__AddOnGround(GroundDecalSet* self, const Vec3f* p
     Vec3f normal;
     float x = pos->x;
     Vec3f place(x, GroundDecalSet__FindGround(self, pos, &normal) + self->groundOffset, pos->z);
-    angle *= lbl_80406F88;
+    angle *= kDegToRad;
     Vec3f heading(sinf(angle), 0.0f, cosf(angle));
     Vec3f right(Cross(normal, heading));
     Vec3f forward(Cross(right, normal));
@@ -139,7 +139,7 @@ extern "C" float GroundDecalSet__FindGround(GroundDecalSet* self, const Vec3f* p
 {
     gCollision->pool.Rewind();
     CQueryXZ query;
-    query.includeMask = kLayerC0000000;
+    query.includeMask = kLayerWorld;
     query.Above(*pos, self->rayHeight);
     const RayShape* ray = &query.ray;
     if (!gCollision->Find(&query)) {

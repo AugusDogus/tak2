@@ -28,11 +28,11 @@ enum {
 };
 
 extern "C" {
-extern const char* lbl_8039AA7C[4];     // movies that run when nobody touches the main menu
-extern F32 lbl_8040506C;                // seconds until a plant may drop feathers again
-extern F32 lbl_80404F6C;                // phase of the field of view under water
+extern const char* gAttractMovies[4];     // movies that run when nobody touches the main menu
+extern F32 gPlantFeatherDelay;                // seconds until a plant may drop feathers again
+extern F32 gUnderWaterFovPhase;                // phase of the field of view under water
 
-void UpdateProjectedShadows(void* shadows, CCameraMgr* camera) asm("Render__UpdateObjects");
+void UpdateProjectedShadows(void* shadows, CCameraMgr* camera) asm("GroundShadowMgr__Update");
 void UpdateGroundDecals(GroundDecalMgr* decals, CCameraMgr* camera) asm("GroundDecalMgr__Update");
 int LoadLevelDatabase(LoadContext* context, const char* path, int) asm("LoadContext__LoadWorldDatabase");
 int LoadCollision(CCollisionMgr* collision, DatabaseFile* database) asm("CCollisionMgr__Load");
@@ -59,9 +59,9 @@ int CWorld::Update() {
     if (showProfiler) Profiler__Print();
     Profiler__Start(PROFILE_GAME_LOGIC);
     CWorld__UpdateGameSpeed(this);
-    MoveToZero(lbl_8040506C, gTime.dt);
+    MoveToZero(gPlantFeatherDelay, gTime.dt);
     ControllerMap__UpdateAll();
-    if (!fn_8006B484(this)) CWorld__UpdateMenus(this);
+    if (!CWorld__SkipsMenuUpdate(this)) CWorld__UpdateMenus(this);
     DinkyHud__Update();
     if (leaving) CWorld__UpdateVolumeFade(this, 0.1f);
     else CWorld__UpdateVolumeFade(this, dt);
@@ -80,13 +80,13 @@ int CWorld::Update() {
         Fade__SetUseGameTime(0, 0);
         if (!Fade__IsFadingOut(0)) {
             leaving = 0;
-            CWorld__LeaveLevel_800680E4(this, -1, -1);
+            CWorld__ChangeLevel(this, -1, -1);
         }
     }
     // The title screen plays a movie after 30 seconds without input.
     if (setup->state == SETUP_TITLE) {
         int input = 0;
-        if (gInput->HasDevice(0)) input = Controller__HasAnyInput(gInput->GetPlayerDevice(0));
+        if (gInput->HasDevice(0)) input = InputDevice__HasAnyInput(gInput->GetPlayerDevice(0));
         float seconds = gTime.dt;
         if (!input && !gGame->moviePlaying) gGame->idleTime += seconds;
         else gGame->idleTime = 0.0f;
@@ -95,7 +95,7 @@ int CWorld::Update() {
             StreamQueue__Kill(&gSound->music);
             FmvQueue* movies = FmvQueue__Construct((FmvQueue*)::operator new(sizeof(FmvQueue)));
             S32 done = 0;
-            FmvQueue__AddMovie(movies, lbl_8039AA7C[gGame->nextIdleMovie], 1);
+            FmvQueue__AddMovie(movies, gAttractMovies[gGame->nextIdleMovie], 1);
             if (++gGame->nextIdleMovie > 3) gGame->nextIdleMovie = 0;
             FmvQueue__Open(movies, GetDiscErrorText);
             while (!done && FmvQueue__PlayNextIdle(movies, &done)) {}
@@ -130,8 +130,8 @@ int CWorld::Update() {
                 }
                 if (cameraUnderWater) {
                     Clock* clock = &gTime;
-                    float phase = lbl_80404F6C + clock->dt * 1.5f;
-                    lbl_80404F6C = phase;
+                    float phase = gUnderWaterFovPhase + clock->dt * 1.5f;
+                    gUnderWaterFovPhase = phase;
                     float amplitude = 2.1f;
                     float slowPhase = phase * 0.33f;
                     float fast = sinf(phase);
@@ -140,18 +140,18 @@ int CWorld::Update() {
                     Gfx__SetFov(slow * amplitude + (fast * amplitude + fieldOfView[i]));
                 }
                 if (gCameraMgr[i].stack.CurrentId() == kFollowCam && ControllerMap__IsHeld((ControllerMap*)controls, kActionFollowCameraTest, 0))
-                    fn_800F6478(&followCameras[i]);
+                    FollowCamera__OnTestAction(&followCameras[i]);
             }
         }
         CCameraMgr* camera = gCameraMgr;
-        Projection__Set(gScreenWidth.fov, 1.3333334f, gScreenWidth.nearZ, gScreenWidth.farZ);
+        Projection__Set(gDisplay.fov, 1.3333334f, gDisplay.nearZ, gDisplay.farZ);
         LevelObjectList__UpdateAll(&levelObjects, camera->view);
         UpdateProjectedShadows(gShadows, camera);
-        UpdateGroundDecals(gWorldFx40, camera);
-        DisplayShake__Update(&lbl_803E0370);
+        UpdateGroundDecals(gGroundDecals, camera);
+        MotionBlur__Update(&gDisplayShake);
         if (gWater) Water__Update(gWater, &camera->view);
         if (gSplashes) Water__UpdatePools(gSplashes, camera);
-        LeafSystem__Update(gWorldFx612, &camera->view, 0);
+        LeafSystem__Update(gLeafSystem, &camera->view, 0);
         hud->Draw();
         CWorld__DrawMenus(this);
         if (setup->level == LEVEL_D_TMPL) CWorld__UpdateDinkyTemple(this);
@@ -170,10 +170,10 @@ int CWorld::Update() {
         Render__DrawFrame();
         Profiler__Stop(PROFILE_RENDER_MANAGER);
         Profiler__Stop(PROFILE_GAME_LOGIC);
-        if (hud->statusShown) hud->PauseMenu_v120();
+        if (hud->statusShown) hud->UpdateStatusUnlessCutscene();
     }
     if (done) return 0;
-    LightMgr__Update(&lbl_803D617C);
+    LightMgr__Update(&gLightMgr);
     if (pausePending && !leaving) {
         CWorld__ApplyPause(this);
         pausePending = 0;
@@ -319,8 +319,8 @@ int CWorld__LoadLevelData(CWorld* self, int) {
     strcpy(table, "tables\\SurfType.tbl");
     SurfaceType__Load(gSurfaces, gDataPath.database, table);
     SurfacePairMap__Build(gSurfaceMaterials, gSurfaces);
-    SetDefaultSurface(gWorldObj410, "asphalt");
-    lbl_804057B4 = (PathDataTable*)dblFindSection(kChunkPaths, "1000", gDataPath.database, 0);
+    SetDefaultSurface(gSurfaceMap, "asphalt");
+    gLevelPaths = (PathDataTable*)dblFindSection(kChunkPaths, "1000", gDataPath.database, 0);
     PathManager__CreateInstance();
     switch (self->setup->level) {
     case LEVEL_DRMTWR:
@@ -393,9 +393,9 @@ int CWorld__LoadLevelData(CWorld* self, int) {
     PathManager__AddGroup(GetPathMgr(), "GM-", 4, kPathKindBezier);
     PathManager__AddGroup(GetPathMgr(), "GM_", 8, kPathKindBezier);
     PathManager__AddGroup(GetPathMgr(), "path", 0x10, kPathKindBezier);
-    PathManager__LoadPaths(GetPathMgr(), lbl_804057B4);
-    LightMgr__LoadLevelLights(&lbl_803D617C);
-    lbl_803D617C.enabled = 0;
+    PathManager__LoadPaths(GetPathMgr(), gLevelPaths);
+    LightMgr__LoadLevelLights(&gLightMgr);
+    gLightMgr.enabled = 0;
     return 1;
 }
 
@@ -425,7 +425,7 @@ char* CWorld__GetLevelFilePath(CWorld* self, char* path, const char* file) {
 }
 
 // Leaves for another level (-1: the one already requested) after a fade of the given preset, or at once with -1.
-void CWorld__LeaveLevel_800680E4(CWorld* self, int level, int fade) {
+void CWorld__ChangeLevel(CWorld* self, int level, int fade) {
     if (level != -1) gRequestedLevel[0] = level;
     if (fade == -1) {
         if (!self->backToIntro) self->quit = 1;

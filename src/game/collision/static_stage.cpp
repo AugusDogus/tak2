@@ -58,16 +58,16 @@ static inline bool Collect(FoundBoxes* found, TerrainQuadtree* tree, StageVolume
 }
 
 extern "C" {
-// StageEntity_v01: collects the boxes near the other entity; 0 if it has no bounds.
+// GetCollisionInterface: collects the boxes near the other entity; 0 if it has no bounds.
 CollisionInterface* CStageStatic__GetCollisionInterface(CStageStatic* self, CStageEntity* other)
 {
     StageVolume volume;
-    if (!other || !other->StageEntity_v00(&volume) || !Collect(&self->found, self->parts.head, &volume)) return 0;
+    if (!other || !other->GetStageVolume(&volume) || !Collect(&self->found, self->parts.head, &volume)) return 0;
     CollisionInterface& node = *self;
     return &node;
 }
 
-// StageEntity_v02: frees the list of boxes.
+// EndCollision: frees the list of boxes.
 int CStageStatic__EndCollision(CStageStatic* self, Contact* contact)
 {
     FoundBoxes* found = &self->found;
@@ -76,7 +76,7 @@ int CStageStatic__EndCollision(CStageStatic* self, Contact* contact)
     return 1;
 }
 
-// CollisionInterface_v03: moves on to the next box; 0 behind the last one.
+// NextChild: moves on to the next box; 0 behind the last one.
 CollisionInterface* CStageStatic__NextBox(CStageStatic* self)
 {
     FoundBoxes* found = &self->found;
@@ -85,10 +85,10 @@ CollisionInterface* CStageStatic__NextBox(CStageStatic* self)
     return next;
 }
 
-// CollisionInterface_v00 of the found boxes: the current box.
+// GetCollisionShape of the found boxes: the current box.
 void* StaticBoxIterator__GetShape(FoundBoxes* self) { return (*self->boxes)[self->current]; }
 
-// StageEntity_v03: draws the boxes of the contact.
+// DebugDraw: draws the boxes of the contact.
 void CStageStatic__DebugDraw(CStageStatic* self, Contact* contact)
 {
     for (Touch* touch = contact->touches; touch; touch = touch->next) CollisionShape__DebugDraw(touch->b, 5);

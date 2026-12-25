@@ -50,8 +50,8 @@ static inline int HasLayer(U32 layers, U32 layer)
 // Whether the masks of an entity let the collision queries see it.
 static inline int IsVisibleToQueries(const CStageEntity* entity)
 {
-    return (HasLayer(entity->includeMask.v, kLayer20000000.v) || HasLayer(entity->includeLacking.v, ~kLayer20000000.v))
-        && !HasLayer(entity->excludeMask.v, kLayer20000000.v) && !HasLayer(entity->excludeLacking.v, ~kLayer20000000.v);
+    return (HasLayer(entity->includeMask.v, kLayerQueries.v) || HasLayer(entity->includeLacking.v, ~kLayerQueries.v))
+        && !HasLayer(entity->excludeMask.v, kLayerQueries.v) && !HasLayer(entity->excludeLacking.v, ~kLayerQueries.v);
 }
 // Puts an entry into the tree or takes it out.
 static inline void SetInTree(SpatialTree* tree, SpatialEntry* entry, int inTree)
@@ -72,7 +72,7 @@ static inline void UpdateTree(GP(SpatialTree)* tree)
         SpatialEntry* entry = entries.Get(i);
         StageVolume volume;
         StageVolume* bounds = &volume;
-        int hasBounds = entry->entity->StageEntity_v00(bounds);
+        int hasBounds = entry->entity->GetStageVolume(bounds);
         SetRect(entry, Flatten(bounds));
         int inTree = 0;
         if (hasBounds && IsVisibleToQueries(entry->entity)) inTree = 1;
@@ -181,7 +181,7 @@ void CActorMgr__Advance(CActorMgr* self)
 {
     Profiler__Start(PROFILE_STAGE_ADVANCE);
     Profiler__Start(PROFILE_STAGE_BEGIN_FRAME);
-    self->all.ActorList_v01();
+    self->all.BeginFrame();
     Cast__ProcessSleepQueues(self);
     Profiler__Stop(PROFILE_STAGE_BEGIN_FRAME);
     Profiler__Start(PROFILE_STAGE_BUILD_CLUSTER);
@@ -189,28 +189,28 @@ void CActorMgr__Advance(CActorMgr* self)
     Profiler__Stop(PROFILE_STAGE_BUILD_CLUSTER);
     Profiler__Start(PROFILE_STAGE_PROTAGONIST);
     Profiler__Start(PROFILE_STAGE_FIRST_SCATTER);
-    Others(self)->ActorList_v02();
+    Others(self)->Advance();
     Profiler__Stop(PROFILE_STAGE_FIRST_SCATTER);
     Profiler__Start(PROFILE_STAGE_CLUSTER);
     ProtagonistSubgroup* group;
-    for (group = self->physics.subgroups.head; group; group = group->next) group->ActorList_v02();
+    for (group = self->physics.subgroups.head; group; group = group->next) group->Advance();
     Profiler__Stop(PROFILE_STAGE_CLUSTER);
     Profiler__Start(PROFILE_STAGE_LAST_SCATTER);
-    Avatars(self)->ActorList_v02();
+    Avatars(self)->Advance();
     Profiler__Stop(PROFILE_STAGE_LAST_SCATTER);
     Profiler__Stop(PROFILE_STAGE_PROTAGONIST);
     Profiler__Start(PROFILE_STAGE_NON_PROTAGONIST);
-    self->activeNonProtagonists.ActorList_v02();
+    self->activeNonProtagonists.Advance();
     Profiler__Stop(PROFILE_STAGE_NON_PROTAGONIST);
     Profiler__Start(PROFILE_STAGE_END_FRAME);
-    self->all.ActorList_v03();
+    self->all.EndFrame();
     Profiler__Stop(PROFILE_STAGE_END_FRAME);
     Profiler__Start(PROFILE_STAGE_ANIMATE);
-    Others(self)->ActorList_v04();
-    for (group = self->physics.subgroups.head; group; group = group->next) group->ActorList_v04();
-    Avatars(self)->ActorList_v04();
-    self->asleepProtagonists.ActorList_v04();
-    self->nonProtagonists.ActorList_v04();
+    Others(self)->UpdateModels();
+    for (group = self->physics.subgroups.head; group; group = group->next) group->UpdateModels();
+    Avatars(self)->UpdateModels();
+    self->asleepProtagonists.UpdateModels();
+    self->nonProtagonists.UpdateModels();
     Profiler__Stop(PROFILE_STAGE_ANIMATE);
     Profiler__Start(PROFILE_STAGE_GARBAGE);
     Cast__ProcessSleepQueues(self);

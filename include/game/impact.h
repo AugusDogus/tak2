@@ -34,7 +34,7 @@ public:
 SIZE_CHECK(ImpactListeners, 0xC);
 
 extern "C" {
-extern ImpactListeners lbl_803E02F4;        // the only one
+extern ImpactListeners gImpactListeners;        // the only one
 }
 
 #endif

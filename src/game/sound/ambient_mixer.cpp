@@ -14,8 +14,8 @@ extern "C" {
 // Constructor.
 AmbientMixer* AmbientMixer__Construct(AmbientMixer* self)
 {
-    ConstructFade(&self->fadeIn, lbl_803822C8);
-    ConstructFade(&self->fadeOut, lbl_803822F0);
+    ConstructFade(&self->fadeIn, FadeInCurve__vtable);
+    ConstructFade(&self->fadeOut, FadeOutCurve__vtable);
     self->player = 0;
     self->right = 0;
     self->left = 0;

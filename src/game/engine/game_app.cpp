@@ -19,7 +19,7 @@ void GameApp__PlaybackRecordedFrameTime(GameApp* self) {
             char* data = File__LoadToBuffer(self->recordName, &self->recordSize, error);
             self->recordData = data;
             self->recordCursor = data;
-            lbl_8040564C = 1;
+            gUseRecordedTime = 1;
         }
         int size = GameApp__ReadRecordedInput(self, self->recordCursor);
         int pos = self->recordPos;
@@ -30,14 +30,14 @@ void GameApp__PlaybackRecordedFrameTime(GameApp* self) {
         char* next = cursor + size;
         self->recordCursor = next;
         int time = *(S32*)(cursor + size);
-        lbl_80405650 = time;
+        gRecordedTime = time;
         self->recordCursor = next + 4;
         self->recordPos = timePos + 4;
         if (timePos + 4 >= end || time == -1) {
             self->recording = GameApp::kPlaybackDone;
             MemFree(self->recordData);
-            lbl_8040564C = 0;
-            lbl_80405650 = lbl_803D5260[0];
+            gUseRecordedTime = 0;
+            gRecordedTime = lbl_803D5260[0];
         }
     }
 }

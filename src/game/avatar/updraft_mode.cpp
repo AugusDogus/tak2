@@ -95,11 +95,11 @@ AvatarState* AvatarModeUpdraft::Begin()
     Vec3f dir;
     dir = avatar->rot.Fwd();
     if (Y(dir) > 0.9999f) {
-        pitch = -lbl_80406F70;
+        pitch = -kHalfPI;
         dir = avatar->rot.Up();
         Negate(dir);
     } else if (Y(dir) < -0.9999f) {
-        pitch = lbl_80406F70;
+        pitch = kHalfPI;
         dir = avatar->rot.Up();
     } else {
         pitch = asinf(-Y(dir));
@@ -178,11 +178,11 @@ void AvatarModeUpdraft__Step(AvatarModeUpdraft* self, float dt)
     } else {
         self->pitchRate = AvatarModeUpdraft__Approach(self, self->oldPitchRate, self->pitchTo.want, self->pitchTo.timeConstant, dt);
         self->pitch = self->oldPitch + self->pitchRate * dt;
-        if (self->pitch < -lbl_80406F70) {
-            self->pitch = -lbl_80406F70;
+        if (self->pitch < -kHalfPI) {
+            self->pitch = -kHalfPI;
             self->pitchRate = 0.0f;
-        } else if (self->pitch > lbl_80406F70) {
-            self->pitch = lbl_80406F70;
+        } else if (self->pitch > kHalfPI) {
+            self->pitch = kHalfPI;
             self->pitchRate = 0.0f;
         }
     }
@@ -195,11 +195,11 @@ void AvatarModeUpdraft__Step(AvatarModeUpdraft* self, float dt)
     } else {
         self->bankRate = AvatarModeUpdraft__Approach(self, self->oldBankRate, self->bankTo.want, self->bankTo.timeConstant, dt);
         self->bank = self->oldBank + self->bankRate * dt;
-        if (self->bank < -lbl_80406F70) {
-            self->bank = -lbl_80406F70;
+        if (self->bank < -kHalfPI) {
+            self->bank = -kHalfPI;
             self->bankRate = 0.0f;
-        } else if (self->bank > lbl_80406F70) {
-            self->bank = lbl_80406F70;
+        } else if (self->bank > kHalfPI) {
+            self->bank = kHalfPI;
             self->bankRate = 0.0f;
         }
     }
@@ -312,10 +312,10 @@ void AvatarModeUpdraft::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a,
     }
 }
 
-void AvatarModeUpdraft::AvatarMode_v05() { next->AvatarState_v04(); }
+void AvatarModeUpdraft::UpdateAppear() { next->UpdateAppear(); }
 
 // The avatar touched something: tells it if it is a CSimple.
-void AvatarModeUpdraft::AvatarModeUpdraft_v14(void* other)
+void AvatarModeUpdraft::Touch(void* other)
 {
     if (IsType(other, kClass_Simple))
         SendEvent(&gEvents, EVENT_TO_ACTORS | kEventTouchedInFlight, avatar, this, (CSimple*)other);
@@ -329,4 +329,4 @@ void AvatarUpdraftState::BeginStep(F32 dt) { AvatarModeUpdraft__BeginStep(mode);
 void AvatarUpdraftState::Step(F32 dt) { AvatarModeUpdraft__Step(mode, dt); }
 void AvatarUpdraftState::EndStep(F32 dt) {}
 void AvatarUpdraftState::AfterSteps() {}
-void AvatarUpdraftState::Touch(CActor* other, Contact* contact) { mode->AvatarModeUpdraft_v14(other); }
+void AvatarUpdraftState::Touch(CActor* other, Contact* contact) { mode->Touch(other); }

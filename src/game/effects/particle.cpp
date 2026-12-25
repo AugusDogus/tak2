@@ -6,14 +6,14 @@
 #include "math/color.h"
 
 extern "C" {
-extern Mtx44 lbl_803D5FF8;              // camera to world
-extern Vec3f lbl_803D613C;              // zero
-extern Vec3f lbl_803D6148;              // up
+extern Mtx44 gCameraToWorld;              // camera to world
+extern Vec3f kZeroVector;              // zero
+extern Vec3f kUpVector;              // up
 // Static locals of Particle__Spawn and Particle__GetOrbitPosition with their guards
-extern Vec3f lbl_803D5774;              // x axis
-extern S32 lbl_8040601C;
-extern Vec3f lbl_803D5780;              // place on an orbit
-extern S32 lbl_80406020;
+extern Vec3f kParticleForward;              // x axis
+extern S32 gParticleForwardReady;
+extern Vec3f gParticleOrbitPos;              // place on an orbit
+extern S32 gParticleOrbitPosReady;
 }
 
 static inline U8 ColorByte(float v, float scale) { float c = v * 255.0f; return (U8)(int)(scale * c); }
@@ -117,7 +117,7 @@ extern "C" unsigned Particle__Spawn(int library, const Vec3f* offset, const Vec3
     if (def->firstTexture == def->lastTexture) {
         p->flags &= ~kParticleAnimateTexture;
     } else if (def->flags & kParticleDefRandomTexture) {
-        p->texture = Rand__RangeInt(&lbl_80406058, def->firstTexture, def->lastTexture);
+        p->texture = Rand__RangeInt(&gParticleRandomSeed, def->firstTexture, def->lastTexture);
     }
     if (def->fps == 0) {
         p->flags &= ~kParticleAnimateTexture;
@@ -217,20 +217,20 @@ extern "C" unsigned Particle__Spawn(int library, const Vec3f* offset, const Vec3
     startSpeed = Particle__RandomizeFloat(startSpeed, def->speedVar);
     // Turn the direction away from the middle of a cone; 255 is 90 degrees.
     if (def->cone || def->coneVar) {
-        if (!lbl_8040601C) {
-            lbl_803D5774.x = 1.0f;
-            lbl_803D5774.y = 0.0f;
-            lbl_803D5774.z = 0.0f;
-            lbl_8040601C = 1;
+        if (!gParticleForwardReady) {
+            kParticleForward.x = 1.0f;
+            kParticleForward.y = 0.0f;
+            kParticleForward.z = 0.0f;
+            gParticleForwardReady = 1;
         }
         Mtx44 turn;
         Mtx44 basis;
         Vec3f y, z;
-        float angle = Rand__FloatMax(&lbl_80406058, kTwoPi);
+        float angle = Rand__FloatMax(&gParticleRandomSeed, kTwoPi);
         turn.SetRotX(angle);
         float unit = kHalfPi * (1.0f / 255.0f);
         angle = (float)def->cone * unit;
-        if (def->coneVar) angle += Rand__FloatMax(&lbl_80406058, (float)def->coneVar * unit);
+        if (def->coneVar) angle += Rand__FloatMax(&gParticleRandomSeed, (float)def->coneVar * unit);
         {
             Mtx44 rot;
             Mtx44& r = rot;
@@ -244,7 +244,7 @@ extern "C" unsigned Particle__Spawn(int library, const Vec3f* offset, const Vec3
             z = Cross(v, y);
             basis.SetRows(v, y, z);
         }
-        v = turn.Transform(lbl_803D5774);
+        v = turn.Transform(kParticleForward);
         v = basis.Transform(v);
     }
     if (mtx) RotateTo(v, v, *mtx);
@@ -253,8 +253,8 @@ extern "C" unsigned Particle__Spawn(int library, const Vec3f* offset, const Vec3
     p->target = target;
     if (addVel) p->vel += *addVel;
     if (def->flags & kParticleDefCameraSpace) {
-        RotateTo(p->vel, p->vel, lbl_803D5FF8);
-        p->pos = lbl_803D5FF8.Transform(p->pos);
+        RotateTo(p->vel, p->vel, gCameraToWorld);
+        p->pos = gCameraToWorld.Transform(p->pos);
     }
     if (def->flags & kParticleDefRandomRotation) {
         p->rot.Set(Particle__RandomizeFloat(kTwoPi, 100), Particle__RandomizeFloat(kTwoPi, 100), Particle__RandomizeFloat(kTwoPi, 100));
@@ -298,7 +298,7 @@ extern "C" unsigned Particle__Spawn(int library, const Vec3f* offset, const Vec3
     if (def->collide & kCollideFloat) {
         p->flags |= kParticleFixed;
         ZeroVec(p->vel);
-        p->dir = lbl_803D6148;
+        p->dir = kUpVector;
         p->flags |= kParticleHasDir;
     }
     // A bubble that rises straight up or is slowed down needs no water test in each frame: it dies at the distance of the surface.
@@ -350,7 +350,7 @@ extern "C" unsigned Particle__Spawn(int library, const Vec3f* offset, const Vec3
                 liveDir = 0;
             }
         }
-        if ((p->child = Emitter__CreateFromDef(p->library, def->emitter, &p->pos, vel, aim, liveDir, &lbl_803D6148, ownPos, 0, view))) {
+        if ((p->child = Emitter__CreateFromDef(p->library, def->emitter, &p->pos, vel, aim, liveDir, &kUpVector, ownPos, 0, view))) {
             Emitter* e = &gParticleSystem.emitters[p->childIndex];
             e->particle = p;
             e->flags &= ~kEmitterActive;
@@ -591,7 +591,7 @@ extern "C" int Particle__SetOwnedWorldPosition(unsigned id, const Vec3f* pos)
 extern "C" Vec3f Particle__GetOwnedWorldPosition(unsigned id)
 {
     Particle* p = gParticleSystem.GetParticle(id);
-    if (p->id != id) return lbl_803D613C;
+    if (p->id != id) return kZeroVector;
     return p->pos;
 }
 
@@ -773,7 +773,7 @@ extern "C" float Particle__EvaluateCurve(Particle* p, int curve)
 extern "C" float Particle__RandomizeFloat(float base, int var)
 {
     if (var) {
-        float r = RandRange(&lbl_80406058, -1.0f, 1.0f);
+        float r = RandRange(&gParticleRandomSeed, -1.0f, 1.0f);
         if (var == 255) {
             base *= r;
         } else if (base >= 0.0f) {
@@ -793,7 +793,7 @@ extern "C" float Particle__RandomizeFloat(float base, int var)
 extern "C" int Particle__RandomizeInt(int base, int var)
 {
     if (var) {
-        float r = RandRange(&lbl_80406058, -1.0f, 1.0f);
+        float r = RandRange(&gParticleRandomSeed, -1.0f, 1.0f);
         if (var == 255) {
             base = (int)((float)base * r);
         } else {
@@ -820,18 +820,18 @@ extern "C" void Particle__UpdateColor(Particle* p, float blend)
 // Place on the orbit around the position of the particle. The result is overwritten by the next call.
 extern "C" Vec3f* Particle__GetOrbitPosition(Particle* p)
 {
-    if (lbl_80406020 == 0) lbl_80406020 = 1;
+    if (gParticleOrbitPosReady == 0) gParticleOrbitPosReady = 1;
     float angle = p->orbitAngle;
     float s = sinf(angle);
     float c = cosf(angle);
     switch (p->def->flags & kParticleDefOrbitMask) {
     case kParticleDefOrbitVelocity:
         if (X(p->vel) != 0.0f || Y(p->vel) != 0.0f || Z(p->vel) != 0.0f) {
-            lbl_803D5780.Set(p->orbitRadius * s, 0.0f, p->orbitRadius * -c);
+            gParticleOrbitPos.Set(p->orbitRadius * s, 0.0f, p->orbitRadius * -c);
             Vec3f n = p->vel;
             NormFast(n);
             if (!(Y(n) >= -0.99f)) {
-                lbl_803D5780.Set(p->orbitRadius * -s, 0.0f, p->orbitRadius * c);
+                gParticleOrbitPos.Set(p->orbitRadius * -s, 0.0f, p->orbitRadius * c);
             } else if (!(Y(n) >= 0.99f)) {
                 Vec3f right, fwd;
                 right = Vec3f(0.0f, 1.0f, 0.0f) - n * Y(n);
@@ -839,20 +839,20 @@ extern "C" Vec3f* Particle__GetOrbitPosition(Particle* p)
                 fwd = Cross(right, n);
                 Mtx33 r;
                 r.SetRows(right, n, fwd);
-                lbl_803D5780 = (lbl_803D5780 * r).Ref();
+                gParticleOrbitPos = (gParticleOrbitPos * r).Ref();
             }
-            lbl_803D5780 += p->pos;
+            gParticleOrbitPos += p->pos;
             break;
         }
         // Without velocity as kParticleDefOrbitCamera
     case kParticleDefOrbitCamera:
-        lbl_803D5780.Set(p->orbitRadius * c, p->orbitRadius * s, 0.0f);
-        RotateTo(lbl_803D5780, lbl_803D5780, lbl_803D5FF8);
-        lbl_803D5780 += p->pos;
+        gParticleOrbitPos.Set(p->orbitRadius * c, p->orbitRadius * s, 0.0f);
+        RotateTo(gParticleOrbitPos, gParticleOrbitPos, gCameraToWorld);
+        gParticleOrbitPos += p->pos;
         break;
     case kParticleDefOrbitGround:
-        lbl_803D5780.Set(p->orbitRadius * s + X(p->pos), Y(p->pos), p->orbitRadius * c + Z(p->pos));
+        gParticleOrbitPos.Set(p->orbitRadius * s + X(p->pos), Y(p->pos), p->orbitRadius * c + Z(p->pos));
         break;
     }
-    return &lbl_803D5780;
+    return &gParticleOrbitPos;
 }

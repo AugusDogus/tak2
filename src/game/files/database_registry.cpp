@@ -23,7 +23,7 @@
 
 extern "C" {
 void Database__Shutdown() {
-    Database* db = &lbl_803D6D58;
+    Database* db = &gDatabase;
     if (db->objectPool) MemFree(db->objectPool);
     if (db->recordPool) MemFree(db->recordPool);
     memset(db, 0, sizeof(Database));
@@ -31,7 +31,7 @@ void Database__Shutdown() {
 
 // Marks all that is registered as permanent. The ids given so far stay reserved: ts_Init goes on after them.
 void Database__FinalizeRegistration() {
-    for (DatabaseObjectEntry* entry = lbl_803D6D58.objects.head; entry; entry = entry->next) {
+    for (DatabaseObjectEntry* entry = gDatabase.objects.head; entry; entry = entry->next) {
         entry->flags |= kEntryPermanent;
         Database__TraceObject(entry, "Mark permanent");
         for (DatabaseRecord* record = entry->records.head; record; record = record->next) {
@@ -43,17 +43,17 @@ void Database__FinalizeRegistration() {
 }
 
 // Registers an object without records; false when the pool is empty.
-bool Database__RegisterObject(void* object, int kind) { return Database__GetOrCreateType(object, kind) != 0; }
+bool Database__RegisterObject(void* object, int kind) { return Database__GetOrCreateObject(object, kind) != 0; }
 
 // Adds a record to an object, which is registered if necessary. Data that the object already has is not added again.
 // Returns 0 when a pool is empty.
 int Database__RegisterRecord(void* object, int kind, char* data, int type, int flags, const char* name, int size) {
-    DatabaseObjectEntry* entry = Database__GetOrCreateType(object, kind);
+    DatabaseObjectEntry* entry = Database__GetOrCreateObject(object, kind);
     if (!entry) return 0;
     for (DatabaseRecord* old = entry->records.head; old; old = old->next) {
         if (old->data == data) return 1;
     }
-    DatabaseRecord* record = (DatabaseRecord*)SList__PopFront(&lbl_803D6D58.freeRecords);
+    DatabaseRecord* record = (DatabaseRecord*)SList__PopFront(&gDatabase.freeRecords);
     if (!record) {
         Database__OutOfRecords();
         return 0;
@@ -71,18 +71,18 @@ int Database__RegisterRecord(void* object, int kind, char* data, int type, int f
 }
 
 // Entry of an object, a new one if it is not registered yet; 0 when the pool is empty.
-DatabaseObjectEntry* Database__GetOrCreateType(void* object, int kind) {
+DatabaseObjectEntry* Database__GetOrCreateObject(void* object, int kind) {
     DatabaseObjectEntry* entry;
-    for (entry = lbl_803D6D58.objects.head; entry; entry = entry->next) {
+    for (entry = gDatabase.objects.head; entry; entry = entry->next) {
         if (entry->object == object) break;
     }
     if (!entry) {
-        entry = (DatabaseObjectEntry*)SList__PopFront(&lbl_803D6D58.freeObjects);
+        entry = (DatabaseObjectEntry*)SList__PopFront(&gDatabase.freeObjects);
         if (!entry) {
             Database__OutOfRecords();
             return 0;
         }
-        SList__PushFront(&lbl_803D6D58.objects, entry);
+        SList__PushFront(&gDatabase.objects, entry);
         entry->object = object;
         entry->kind = kind;
         entry->flags = 0;
@@ -93,24 +93,24 @@ DatabaseObjectEntry* Database__GetOrCreateType(void* object, int kind) {
 }
 
 // Removes an object and all its records.
-void Database__UnloadType(void* object) {
-    DatabaseObjectEntry* entry = lbl_803D6D58.objects.head;
+void Database__UnregisterObject(void* object) {
+    DatabaseObjectEntry* entry = gDatabase.objects.head;
     while (entry) {
         if (object == entry->object) break;
         entry = entry->next;
     }
     if (entry) {
         Database__TraceObject(entry, "Remove");
-        while (entry->records.head) Database__UnloadRecord(object, entry->records.head->data);
+        while (entry->records.head) Database__UnregisterRecord(object, entry->records.head->data);
         Database__SkipRemovedObject(entry);
-        SList__Remove(&lbl_803D6D58.objects, entry);
-        SList__PushFront(&lbl_803D6D58.freeObjects, entry);
+        SList__Remove(&gDatabase.objects, entry);
+        SList__PushFront(&gDatabase.freeObjects, entry);
     }
 }
 
 // Removes one record of an object, and frees its data if the record owns it.
-void Database__UnloadRecord(void* object, char* data) {
-    DatabaseObjectEntry* entry = lbl_803D6D58.objects.head;
+void Database__UnregisterRecord(void* object, char* data) {
+    DatabaseObjectEntry* entry = gDatabase.objects.head;
     while (entry != 0 && object != entry->object) entry = entry->next;
     if (entry == 0) return;
     DatabaseRecord* record = entry->records.head;
@@ -120,12 +120,12 @@ void Database__UnloadRecord(void* object, char* data) {
     if (record->flags & kRecordOwnsData) MemFree(record->data);
     Database__SkipRemovedRecord(record);
     SList__Remove(&entry->records, record);
-    SList__PushFront(&lbl_803D6D58.freeRecords, record);
+    SList__PushFront(&gDatabase.freeRecords, record);
 }
 
 // Saves the running searches. Only one level: a second call before Database__RestoreQuery stops the game.
 void Database__SaveQuery() {
-    Database* db = &lbl_803D6D58;
+    Database* db = &gDatabase;
     if (db->querySaved) TRAP();
     db->querySaved = 1;
     COPY_QUERY(db->savedQuery, db->query);
@@ -133,33 +133,33 @@ void Database__SaveQuery() {
 
 // Goes back to the searches saved by Database__SaveQuery.
 void Database__RestoreQuery() {
-    Database* db = &lbl_803D6D58;
+    Database* db = &gDatabase;
     if (!db->querySaved) TRAP();
     db->querySaved = 0;
     COPY_QUERY(db->query, db->savedQuery);
 }
 
-void Database__ResetObjectQuery() { lbl_803D6D58.query.object = 0; }
+void Database__ResetObjectQuery() { gDatabase.query.object = 0; }
 
-void Database__ResetRecordQuery() { lbl_803D6D58.query.record = 0; }
+void Database__ResetRecordQuery() { gDatabase.query.record = 0; }
 
 // Moves the running search past an object that is removed.
 void Database__SkipRemovedObject(DatabaseObjectEntry* entry) {
-    Database* db = &lbl_803D6D58;
+    Database* db = &gDatabase;
     if (db->query.object == entry) db->query.object = entry->next;
 }
 
 // Moves the running search past a record that is removed.
 void Database__SkipRemovedRecord(DatabaseRecord* record) {
-    Database* db = &lbl_803D6D58;
+    Database* db = &gDatabase;
     if (db->query.record == record) db->query.record = record->next;
 }
 
 static inline void* TakeObject() {
-    DatabaseObjectEntry* entry = lbl_803D6D58.query.object;
+    DatabaseObjectEntry* entry = gDatabase.query.object;
     if (entry) {
         void* object = entry->object;
-        lbl_803D6D58.query.object = entry->next;
+        gDatabase.query.object = entry->next;
         return object;
     }
     return 0;
@@ -167,46 +167,46 @@ static inline void* TakeObject() {
 
 // First object of the searched kind, starting at an entry; 0 at the end.
 void* Database__NextObjectFrom(DatabaseObjectEntry* from) {
-    lbl_803D6D58.query.object = from;
-    while (lbl_803D6D58.query.object && lbl_803D6D58.query.object->kind != lbl_803D6D58.query.objectKind)
-        lbl_803D6D58.query.object = lbl_803D6D58.query.object->next;
-    if (lbl_803D6D58.query.object) return TakeObject();
+    gDatabase.query.object = from;
+    while (gDatabase.query.object && gDatabase.query.object->kind != gDatabase.query.objectKind)
+        gDatabase.query.object = gDatabase.query.object->next;
+    if (gDatabase.query.object) return TakeObject();
     return 0;
 }
 
 // First object of a kind (DatabaseObjectKind). Database__NextObject gives the others.
 void* Database__FirstObject(int kind) {
-    Database* db = &lbl_803D6D58;
+    Database* db = &gDatabase;
     db->query.objectKind = kind;
     return Database__NextObjectFrom(db->objects.head);
 }
 
-void* Database__NextObject() { return Database__NextObjectFrom(lbl_803D6D58.query.object); }
+void* Database__NextObject() { return Database__NextObjectFrom(gDatabase.query.object); }
 
 // First record that fits the search, starting at the given one. Fills the outputs of the query and returns the data; 0 at the end.
 char* Database__NextRecordFrom(DatabaseRecord* from) {
-    Database* start = &lbl_803D6D58;
+    Database* start = &gDatabase;
     int found = 0;
     start->query.record = from;
     if (!from) return 0;
     do {
         U16 type = kRecordAny;
-        U16 wanted = lbl_803D6D58.query.type;
-        if (wanted != kRecordAny) type = lbl_803D6D58.query.record->type;
+        U16 wanted = gDatabase.query.type;
+        if (wanted != kRecordAny) type = gDatabase.query.record->type;
         char* name = 0;
-        if (lbl_803D6D58.query.name) name = lbl_803D6D58.query.record->name;
+        if (gDatabase.query.name) name = gDatabase.query.record->name;
         int id = 0;
-        if (lbl_803D6D58.query.id) id = lbl_803D6D58.query.record->id;
-        if (type == wanted && id == lbl_803D6D58.query.id) {
+        if (gDatabase.query.id) id = gDatabase.query.record->id;
+        if (type == wanted && id == gDatabase.query.id) {
             if (!name) {
-                if (!lbl_803D6D58.query.name) found = 1;
-            } else if (lbl_803D6D58.query.name) {
-                found = Database__ComparePaths(name, lbl_803D6D58.query.name) == 0;
+                if (!gDatabase.query.name) found = 1;
+            } else if (gDatabase.query.name) {
+                found = Database__ComparePaths(name, gDatabase.query.name) == 0;
             }
         }
         if (found) break;
-    } while ((lbl_803D6D58.query.record = lbl_803D6D58.query.record->next) != 0);
-    Database* db = &lbl_803D6D58;
+    } while ((gDatabase.query.record = gDatabase.query.record->next) != 0);
+    Database* db = &gDatabase;
     if (!db->query.record) return 0;
     if (db->query.outType) *db->query.outType = db->query.record->type;
     if (db->query.outName) *db->query.outName = db->query.record->name;
@@ -220,14 +220,14 @@ char* Database__NextRecordFrom(DatabaseRecord* from) {
 
 // First record of an object with this type (or kRecordAny), name (or 0) and id (or 0). Returns its data and fills the
 // outputs that are not null. Database__NextRecord gives the others.
-char* Database__FindObjectByType(void* object, int type, const char* name, int id, U16* outType, GP(char)* outName,
+char* Database__FindRecord(void* object, int type, const char* name, int id, U16* outType, GP(char)* outName,
                                  S32* outSize, S32* outId) {
     DatabaseObjectEntry* entry;
-    for (entry = lbl_803D6D58.objects.head; entry; entry = entry->next) {
+    for (entry = gDatabase.objects.head; entry; entry = entry->next) {
         if (object == entry->object) break;
     }
     if (!entry) return 0;
-    Database* db = &lbl_803D6D58;
+    Database* db = &gDatabase;
     db->query.type = type;
     db->query.name = name;
     db->query.id = id;
@@ -238,7 +238,7 @@ char* Database__FindObjectByType(void* object, int type, const char* name, int i
     return Database__NextRecordFrom(entry->records.head);
 }
 
-char* Database__NextRecord() { return Database__NextRecordFrom(lbl_803D6D58.query.record); }
+char* Database__NextRecord() { return Database__NextRecordFrom(gDatabase.query.record); }
 
 // Gives an object a file name, unless an object of this kind has the name already.
 int Database__RegisterRecordByPath(void* object, int kind, const char* path) {
@@ -251,7 +251,7 @@ int Database__RegisterRecordByPath(void* object, int kind, const char* path) {
 // Object of a kind that is registered under this file name, 0 if there is none.
 void* Database__FindRecordByPath(int kind, const char* path) {
     for (void* object = Database__FirstObject(kind); object; object = Database__NextObject()) {
-        for (char* name = Database__FindObjectByType(object, kRecordName, 0, 0, 0, 0, 0, 0); name; name = Database__NextRecord()) {
+        for (char* name = Database__FindRecord(object, kRecordName, 0, 0, 0, 0, 0, 0); name; name = Database__NextRecord()) {
             if (!Database__ComparePaths(path, name)) return object;
         }
     }

@@ -35,8 +35,8 @@ extern template struct FunctorA<AvatarFloatKayakState>;
 extern template struct FunctorB<AvatarFloatKayakState>;
 
 extern "C" {
-extern F32 gLastIgnoredTouch asm("lbl_80405148");   // game time of the last ignored contact
-extern U8 gLastTouchedSurface asm("lbl_80405144"); // surface type of the last accepted contact
+extern F32 gLastIgnoredTouch;   // game time of the last ignored contact
+extern U8 gLastTouchedSurface; // surface type of the last accepted contact
 
 int StartAnimation(CAvatar* avatar, U16 animation, int, int, int, int) asm("CAvatar__StartAnimation");
 void SendEventToAll(CEventDispatcher* events, int id, int data, void* sender) asm("CEventDispatcher__SendToAll");
@@ -76,7 +76,7 @@ int AvatarModeFloat__TouchSurface(AvatarModeFloat* mode, int surface, const Vec3
     } else {
         CQueryLine query;
         SetSegment(query.ray, *point - *normal, *point + *normal);
-        query.includeMask = kLayer80000000;
+        query.includeMask = kLayerTerrain;
         query.GetRay().SetMode(RayShape::kNearest);
         RayHit hit;
         gCollision->pool.Rewind();
@@ -99,7 +99,7 @@ void AvatarModeFloat__PlayEvent(AvatarModeFloat* mode, const char* name, int ani
     }
     if (name) {
         float volume = 1.0f;
-        Sound__Play3DWithSourceAndVolumePitch(name, &mode->avatar->CActor::pos, volume, 0.0f, 0);
+        Sound__Play3DAtPosWithVolumePitch(name, &mode->avatar->CActor::pos, volume, 0.0f, 0);
         int played = 0;
         char line[0x40];
         char ownLine[0x40];
@@ -124,8 +124,8 @@ void AvatarModeFloat__PlayEvent(AvatarModeFloat* mode, const char* name, int ani
     if (animation != -1) StartAnimation(mode->avatar, animation, 1, 0, 0, 1);
 }
 
-// FCB_Behavior_36B148::FCB_Behavior_v00, the up vector of the camera: the normal of the river below the avatar, or straight up.
-Vec3f FCB_Behavior_36B148__GetUp(FCB_Behavior_36B148* self, FlexibleCamera* camera, float dt)
+// FCB_GroundNormal::Evaluate, the up vector of the camera: the normal of the river below the avatar, or straight up.
+Vec3f FCB_GroundNormal__Evaluate(FCB_GroundNormal* self, FlexibleCamera* camera, float dt)
 {
     RayHit hit;
     self->avatar->floatHit->Get(&hit);
@@ -137,11 +137,11 @@ Vec3f FCB_Behavior_36B148__GetUp(FCB_Behavior_36B148* self, FlexibleCamera* came
 // The base of the floating states passes everything on to the mode.
 AvatarFloatState::AvatarFloatState(CAvatar* a, AvatarModeFloat* m) : AvatarState(a) { mode = m; }
 void AvatarFloatState::Begin() { CAvatar__SetInputMap(avatar, &inputs); }
-void AvatarFloatState::Think() { mode->AvatarModeFloat_v14(); }
-void AvatarFloatState::BeginStep(F32 dt) { mode->AvatarModeFloat_v15(); }
-void AvatarFloatState::Step(F32 dt) { mode->AvatarModeFloat_v16(dt); }
-void AvatarFloatState::EndStep(F32 dt) { mode->AvatarModeFloat_v17(); }
-void AvatarFloatState::AfterSteps() { mode->AvatarModeFloat_v18(); }
+void AvatarFloatState::Think() { mode->ThinkStep(); }
+void AvatarFloatState::BeginStep(F32 dt) { mode->BeginStep(); }
+void AvatarFloatState::Step(F32 dt) { mode->Step(dt); }
+void AvatarFloatState::EndStep(F32 dt) { mode->EndStep(); }
+void AvatarFloatState::AfterSteps() { mode->AfterSteps(); }
 
 // Registers a setting of the tuning under the prefix and its own name: default, lowest and highest value.
 #define SETTING(kind, name, value, low, high) \
@@ -317,12 +317,12 @@ void AvatarFloatKayakState::Begin()
 void AvatarFloatKayakState::End() {}
 
 // Counts down the stun. After it the avatar wakes up and cannot be hurt for 3 seconds.
-void AvatarFloatKayakState::AvatarState_v04()
+void AvatarFloatKayakState::UpdateAppear()
 {
     if (avatar->stunTime > 0.0f) {
         Approach(avatar->stunTime, 0.0f, gTime.dt);
         if (avatar->stunTime == 0.0f) {
-            avatar->Actor_v11(0);
+            avatar->Hide(0);
             CAvatar__StartAnimation(avatar, ANIM_WAKE_UP, 1, 1, 0, 1);
             avatar->invulnerableTime = 3.0f;
         }
@@ -331,9 +331,9 @@ void AvatarFloatKayakState::AvatarState_v04()
 }
 
 // Ends the stun at once.
-void AvatarFloatKayakState::AvatarState_v03()
+void AvatarFloatKayakState::Appear()
 {
-    avatar->Actor_v11(0);
+    avatar->Hide(0);
     CAvatar__StartAnimation(avatar, ANIM_WAKE_UP, 1, 1, 0, 1);
     avatar->invulnerableTime = 3.0f;
     CAvatar__EnableControl(avatar, 1);
@@ -575,7 +575,7 @@ void AvatarFloatKayakState::Step(F32 dt)
     AvatarFloatState::Step(dt);
 }
 
-int AvatarFloatKayakState::AvatarState_v16(CActor* other, Contact* contact, int arg)
+int AvatarFloatKayakState::ResolveContact(CActor* other, Contact* contact, int arg)
 {
     Contact* c = contact;
     F32 distance;
@@ -589,7 +589,7 @@ int AvatarFloatKayakState::AvatarState_v16(CActor* other, Contact* contact, int 
     return AvatarModeFloat__TouchSurface(mode, surfaceB, &point, &normal, back + front);
 }
 
-CollisionInterface* AvatarFloatKayakState::AvatarState_v14(CStageEntity* other) { return CActor__GetShape(avatar, other); }
+CollisionInterface* AvatarFloatKayakState::GetCollision(CStageEntity* other) { return CActor__GetShape(avatar, other); }
 
 // Crashes into the other entity, with the normal turned towards the avatar.
 void AvatarFloatKayakState::Touch(CActor* other, Contact* contact)

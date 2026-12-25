@@ -48,8 +48,8 @@ struct DiscMessage {
         background.SetCornerColor(2, 0.0f, 0.0f, 0.0f, 1.0f);
         background.SetCornerColor(3, 0.0f, 0.0f, 0.0f, 1.0f);
         background.SetPos(0.0f, 0.0f);
-        background.SetWidth((float)gScreenWidth.width);
-        background.SetHeight((float)gScreenWidth.height);
+        background.SetWidth((float)gDisplay.width);
+        background.SetHeight((float)gDisplay.height);
         background.SetLayer(0xF00D);
         text.SetPivot(0.5f, 0.5f);
         text.SetScreenPos(0.5f, 0.5f);
@@ -61,18 +61,18 @@ struct DiscMessage {
 };
 
 extern "C" {
-extern const char* lbl_80405FBC;        // path of the movie on the disc
-extern SkipTest lbl_80405FC0;           // may be null
-extern void* lbl_80405FC4;              // context of the skip test
-extern S32 lbl_80405FC8;                // FileError of the disc drive
-extern S32 lbl_80405FCC;                // set once a movie is open: the movie thread shows the disc errors
-extern F32 lbl_80405FD0;                // volume, 0 to 1
-extern Bink* lbl_80405FD4;              // the open movie
-extern U16 lbl_80405FD8;                // id of the texture the movie is drawn with, 0 for none
-extern S32 lbl_80405FDC;                // next free ARAM address for Bink, -1 before a movie was started
-extern DiscErrorText lbl_80405FE0;
-extern Vec3f lbl_803D570C[4];           // corners of the movie, in units of the screen
-extern Vec2f lbl_803D573C[4];           // their texture coordinates
+extern const char* gMoviePath;        // path of the movie on the disc
+extern SkipTest gMovieSkipTest;           // may be null
+extern void* gMovieSkipContext;              // context of the skip test
+extern S32 gMovieDiscError;                // FileError of the disc drive
+extern S32 gMovieStarted;                // set once a movie is open: the movie thread shows the disc errors
+extern F32 gMovieVolume;                // volume, 0 to 1
+extern Bink* gMovie;              // the open movie
+extern U16 gMovieTexture;                // id of the texture the movie is drawn with, 0 for none
+extern S32 gMovieAramNext;                // next free ARAM address for Bink, -1 before a movie was started
+extern DiscErrorText gMovieErrorText;
+extern Vec3f gMovieCorners[4];           // corners of the movie, in units of the screen
+extern Vec2f gMovieTexCoords[4];           // their texture coordinates
 
 int DVDConvertPathToEntrynum(const char* path);
 int DVDGetDriveStatus();
@@ -107,10 +107,10 @@ extern "C" int MoviePlayer__BinkFree(void* memory) { return MemFree(memory); }
 // Gives Bink ARAM behind the samples of the game. It is never freed: each movie starts again at the same address.
 extern "C" int MoviePlayer__AllocAram(int size)
 {
-    int address = lbl_80405FDC;
+    int address = gMovieAramNext;
     if (address == -1) TRAP();
     size = (size + 31) & ~31;
-    lbl_80405FDC = address + size;
+    gMovieAramNext = address + size;
     return address;
 }
 
@@ -149,13 +149,13 @@ extern "C" int MoviePlayer__Open(void* self, DiscErrorText errorText, float volu
 {
     BinkSoundMemory memory = { MoviePlayer__AllocAram, MoviePlayer__FreeAram };
     RADSetMemory((void*)MoviePlayer__BinkAlloc, (void*)MoviePlayer__BinkFree);
-    lbl_80405FD0 = volume;
-    lbl_80405FDC = -1;
-    lbl_80405FD4 = 0;
+    gMovieVolume = volume;
+    gMovieAramNext = -1;
+    gMovie = 0;
     BinkSetSoundSystem((void*)BinkOpenNGCSound, &memory);
-    lbl_80405FD8 = 0;
+    gMovieTexture = 0;
     MoviePlayer__SetupRendering();
-    lbl_80405FE0 = errorText;
+    gMovieErrorText = errorText;
     GXFlush();
     GXDisableBreakPt();
     GXDrawDone();
@@ -168,9 +168,9 @@ extern "C" void MoviePlayer__Close(void* self)
     char* read;
     char* write;
     GXFlush();
-    GXGetFifoPtrs(gScreenWidth.fifo, &read, &write);
+    GXGetFifoPtrs(gDisplay.fifo, &read, &write);
     GXEnableBreakPt(write);
-    gfxFifoHangCheck(0);
+    Gfx__EndFrame(0);
     MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Pop();
     MatrixStack__Select(kMatrixStack_Model);
@@ -187,14 +187,14 @@ extern "C" int MoviePlayer__Play(void* self, const char* name, S32* failed, Skip
     char path[0x80];
     OSThread thread;
     void* result[2];
-    lbl_80405FDC = (lbl_80405794->aramTop + 31) & ~31;
+    gMovieAramNext = (gSoundDriver->aramTop + 31) & ~31;
     *failed = 0;
     MoviePlayer__BuildPath(name, path);
-    lbl_80405FBC = path;
-    lbl_80405FC0 = skip;
-    lbl_80405FC4 = context;
-    lbl_80405FC8 = 0;
-    lbl_80405FCC = 0;
+    gMoviePath = path;
+    gMovieSkipTest = skip;
+    gMovieSkipContext = context;
+    gMovieDiscError = 0;
+    gMovieStarted = 0;
 
     char* stack = (char*)MemAlloc(kThreadStackSize, 8);
     if (!OSCreateThread(&thread, (void*)MoviePlayer__ThreadMain, 0, stack + kThreadStackSize, kThreadStackSize, kThreadPriority, 0)) {
@@ -207,23 +207,23 @@ extern "C" int MoviePlayer__Play(void* self, const char* name, S32* failed, Skip
         if (OSIsThreadTerminated(&thread)) {
             OSJoinThread(&thread, result);
             MemFree(stack);
-            if (lbl_80405FD8) TexBind__Release(lbl_80405FD8, 0);
-            lbl_80405FD8 = 0;
+            if (gMovieTexture) TexBind__Release(gMovieTexture, 0);
+            gMovieTexture = 0;
             return 1;
         }
         // The stack of the cancelled thread is not freed.
-        if (lbl_80405FC8 && !lbl_80405FCC) {
+        if (gMovieDiscError && !gMovieStarted) {
             OSCancelThread(&thread);
-            if (lbl_80405FD4) CloseBink(lbl_80405FD4);
-            lbl_80405FD4 = 0;
-            if (lbl_80405FD8) TexBind__Release(lbl_80405FD8, 0);
-            lbl_80405FD8 = 0;
+            if (gMovie) CloseBink(gMovie);
+            gMovie = 0;
+            if (gMovieTexture) TexBind__Release(gMovieTexture, 0);
+            gMovieTexture = 0;
             *failed = 1;
             return 1;
         }
         // An error is only cleared when DVDCheckDisk finds the disc.
         int error = DVD__MapStatusToFileError(DVDGetDriveStatus(), 0);
-        if (error || (lbl_80405FC8 && DVDCheckDisk())) lbl_80405FC8 = error;
+        if (error || (gMovieDiscError && DVDCheckDisk())) gMovieDiscError = error;
         VIWaitForRetrace();
     }
 }
@@ -233,72 +233,72 @@ extern "C" int MoviePlayer__Play(void* self, const char* name, S32* failed, Skip
 extern "C" int MoviePlayer__ThreadMain()
 {
     Clock__SetSingleStepLength(1);                     // clock steps of 1/60 s
-    lbl_80405FD4 = OpenBink(lbl_80405FBC, 0);
-    if (!lbl_80405FD4) return 0;
-    BinkSetVolume(lbl_80405FD4, 0, (int)(lbl_80405FD0 * 32768.0f));
-    int width = lbl_80405FD4->width;
-    int height = lbl_80405FD4->height;
-    if (lbl_80405FD8) {
-        TexBind__Release(lbl_80405FD8, 0);
-        lbl_80405FD8 = 0;
+    gMovie = OpenBink(gMoviePath, 0);
+    if (!gMovie) return 0;
+    BinkSetVolume(gMovie, 0, (int)(gMovieVolume * 32768.0f));
+    int width = gMovie->width;
+    int height = gMovie->height;
+    if (gMovieTexture) {
+        TexBind__Release(gMovieTexture, 0);
+        gMovieTexture = 0;
     }
-    lbl_80405FD8 = NewTextureId();
-    if (!lbl_80405FD8) return 0;
+    gMovieTexture = NewTextureId();
+    if (!gMovieTexture) return 0;
     TextureDesc desc;
     memset(&desc, 0, sizeof(desc));
     desc.format = kMovieTextureFormat;
     desc.width = width;
     desc.height = height;
-    TexBind__Create(lbl_80405FD8, 0, &desc, 1);
-    void* image = TextureImage(lbl_80405FD8);
-    int imageSize = TexBind__GetImageSize(lbl_80405FD8);
-    TextureStageState__SetupStage(0, 1, lbl_80405FD8, kTevMode_Replace, 0, 0, 1);
-    if (width < gScreenWidth.width || height < gScreenWidth.height) {
-        float left = (float)gScreenWidth.width - (float)width;
-        float top = (float)gScreenWidth.height - (float)height;
-        left = left / (float)gScreenWidth.width * 0.5f;
-        top = top / (float)gScreenWidth.height * 0.5f;
+    TexBind__Create(gMovieTexture, 0, &desc, 1);
+    void* image = TextureImage(gMovieTexture);
+    int imageSize = TexBind__GetImageSize(gMovieTexture);
+    TextureStageState__SetupStage(0, 1, gMovieTexture, kTevMode_Replace, 0, 0, 1);
+    if (width < gDisplay.width || height < gDisplay.height) {
+        float left = (float)gDisplay.width - (float)width;
+        float top = (float)gDisplay.height - (float)height;
+        left = left / (float)gDisplay.width * 0.5f;
+        top = top / (float)gDisplay.height * 0.5f;
         float right = 1.0f - left, bottom = 1.0f - top;
-        lbl_803D570C[0].Set(left, top, 0.0f);
-        lbl_803D570C[1].Set(right, top, 0.0f);
-        lbl_803D570C[2].Set(right, bottom, 0.0f);
-        lbl_803D570C[3].Set(left, bottom, 0.0f);
+        gMovieCorners[0].Set(left, top, 0.0f);
+        gMovieCorners[1].Set(right, top, 0.0f);
+        gMovieCorners[2].Set(right, bottom, 0.0f);
+        gMovieCorners[3].Set(left, bottom, 0.0f);
     } else {
-        lbl_803D570C[0].Set(0.0f, 0.0f, 0.0f);
-        lbl_803D570C[1].Set(1.0f, 0.0f, 0.0f);
-        lbl_803D570C[2].Set(1.0f, 1.0f, 0.0f);
-        lbl_803D570C[3].Set(0.0f, 1.0f, 0.0f);
+        gMovieCorners[0].Set(0.0f, 0.0f, 0.0f);
+        gMovieCorners[1].Set(1.0f, 0.0f, 0.0f);
+        gMovieCorners[2].Set(1.0f, 1.0f, 0.0f);
+        gMovieCorners[3].Set(0.0f, 1.0f, 0.0f);
     }
-    DCFlushRange(lbl_803D570C, sizeof(lbl_803D570C));
+    DCFlushRange(gMovieCorners, sizeof(gMovieCorners));
     GXInvalidateVtxCache();
     Color black = { 0, 0, 0, 0 };
-    lbl_80405FCC = 1;
+    gMovieStarted = 1;
     black.a = 255;
     int stop;                           // not initialised in the original: undefined without a skip test
     for (;;) {
         ClearFrame(kClear_Color | kClear_Depth, &black, 0);
         GXFlush();
-        BinkDoFrame(lbl_80405FD4);
-        BinkCopyToBuffer(lbl_80405FD4, image, width * 4, height, 0, 0, kBinkSurface32A);
+        BinkDoFrame(gMovie);
+        BinkCopyToBuffer(gMovie, image, width * 4, height, 0, 0, kBinkSurface32A);
         DCFlushRange(image, imageSize);
         GXInvalidateTexAll();
         VertexStream__Draw(kDrawQuads, 0, 4);
-        gfxFifoHangCheck(1);
-        if (lbl_80405FD4->frameNum == lbl_80405FD4->frames) {
-            CloseBink(lbl_80405FD4);
-            lbl_80405FD4 = 0;
+        Gfx__EndFrame(1);
+        if (gMovie->frameNum == gMovie->frames) {
+            CloseBink(gMovie);
+            gMovie = 0;
             return 0;
         }
-        if (lbl_80405FC0) stop = lbl_80405FC0(lbl_80405FC4);
+        if (gMovieSkipTest) stop = gMovieSkipTest(gMovieSkipContext);
         if (stop) {
-            CloseBink(lbl_80405FD4);
-            lbl_80405FD4 = 0;
+            CloseBink(gMovie);
+            gMovie = 0;
             return 0;
         }
-        BinkNextFrame(lbl_80405FD4);
-        if (lbl_80405FD4->readError) {
-            CloseBink(lbl_80405FD4);
-            lbl_80405FD4 = 0;
+        BinkNextFrame(gMovie);
+        if (gMovie->readError) {
+            CloseBink(gMovie);
+            gMovie = 0;
             // Any file that is on the disc will do: the read is cancelled when the drive is ready again.
             DVDFileInfo file;
             if (!DVDOpen("opening.bnr", &file)) return 0;
@@ -308,26 +308,26 @@ extern "C" int MoviePlayer__ThreadMain()
             }
             VIWaitForRetrace();
             DiscMessage* message = new DiscMessage;
-            while (lbl_80405FC8) {
+            while (gMovieDiscError) {
                 ClearFrame(kClear_Color | kClear_Depth, &black, 0);
                 EffectHandle__SwapBuffers();
-                message->text.SetText(lbl_80405FE0(lbl_80405FC8));
+                message->text.SetText(gMovieErrorText(gMovieDiscError));
                 message->background.Draw();
                 UiAnimator__UpdateAll(33.333336f);
                 MenuItem__DrawQueued();
                 EffectHandle__DrawAll();
-                gfxFifoHangCheck(1);
+                Gfx__EndFrame(1);
             }
             DVDCancel(&file);
             DVDClose(&file);
             delete message;
-            lbl_80405FD4 = OpenBink(lbl_80405FBC, 0);
-            if (!lbl_80405FD4) return 0;
-            BinkSetVolume(lbl_80405FD4, 0, (int)(lbl_80405FD0 * 32768.0f));
+            gMovie = OpenBink(gMoviePath, 0);
+            if (!gMovie) return 0;
+            BinkSetVolume(gMovie, 0, (int)(gMovieVolume * 32768.0f));
             MoviePlayer__SetupRendering();
-            TextureStageState__SetupStage(0, 1, lbl_80405FD8, kTevMode_Replace, 0, 0, 1);
+            TextureStageState__SetupStage(0, 1, gMovieTexture, kTevMode_Replace, 0, 0, 1);
         } else {
-            while (BinkWait(lbl_80405FD4)) {}
+            while (BinkWait(gMovie)) {}
         }
     }
 }
@@ -358,8 +358,8 @@ extern "C" void MoviePlayer__SetupRendering()
     RenderState__Change(kRenderState_Color, Gfx__PackColor(&white));
     TextureStageState__SetupStage(1, 0, 0, 0, 0, 0, 0);
     GXCallDisplayList(gGfxContext->matrixList, gGfxContext->matrixListSize);
-    VertexStream__SetPositionArray(3, 1, 0, lbl_803D570C);
-    VertexStream__SetTexCoordArray(2, 1, 0, lbl_803D573C);
+    VertexStream__SetPositionArray(3, 1, 0, gMovieCorners);
+    VertexStream__SetTexCoordArray(2, 1, 0, gMovieTexCoords);
     VertexStream__Enable(kVertexStream_Position);
     VertexStream__Enable(kVertexStream_TexCoord);
     VertexStream__Disable(kVertexStream_Color);
@@ -367,15 +367,15 @@ extern "C" void MoviePlayer__SetupRendering()
 }
 
 // Construction of the globals: the quad covers the whole screen.
-extern "C" void fn_80239768(int initialize, int priority)
+extern "C" void MoviePlayer__InitGlobals(int initialize, int priority)
 {
     if (priority == kDefaultInitPriority && initialize) {
-        Vec3f* corner = lbl_803D570C;
+        Vec3f* corner = gMovieCorners;
         corner->Set(0.0f, 0.0f, 0.0f); corner++;
         corner->Set(1.0f, 0.0f, 0.0f); corner++;
         corner->Set(1.0f, 1.0f, 0.0f); corner++;
         corner->Set(0.0f, 1.0f, 0.0f);
-        Vec2f* uv = lbl_803D573C;
+        Vec2f* uv = gMovieTexCoords;
         uv->Set(0.0f, 0.0f); uv++;
         uv->Set(1.0f, 0.0f); uv++;
         uv->Set(1.0f, 1.0f); uv++;
@@ -384,4 +384,4 @@ extern "C" void fn_80239768(int initialize, int priority)
 }
 
 // Runs before main.
-extern "C" void fn_802397F4() { fn_80239768(1, kDefaultInitPriority); }
+extern "C" void MoviePlayer__ConstructGlobals() { MoviePlayer__InitGlobals(1, kDefaultInitPriority); }

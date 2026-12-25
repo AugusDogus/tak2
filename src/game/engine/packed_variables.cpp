@@ -29,7 +29,7 @@ enum {
 };
 
 extern "C" {
-extern GP(VariableContext) lbl_804056AC;    // context of the values that are read
+extern GP(VariableContext) gPackedVarsContext;    // context of the values that are read
 }
 
 // Size of a string in a record, with its terminator and padding.
@@ -41,24 +41,24 @@ extern "C" void VariableContext__LoadWorldDbv(const char* world)
     char path[200];
     sprintf(path, "Worlds\\%s\\%s.dbv", world, world);
     DatabaseFile* file = dblFind(path);
-    if (file) lbl_804056A8 = dblFindSection(kChunkPackedVariables, "1000", file, 0);
-    else lbl_804056A8 = (char*)file;
+    if (file) gWorldVarFiles = dblFindSection(kChunkPackedVariables, "1000", file, 0);
+    else gWorldVarFiles = (char*)file;
 }
 
 // Ends the reading of packed variables. The world is not used.
-extern "C" void VariableContext__CloseWorldDbv(const char* world) { lbl_804056A8 = 0; }
+extern "C" void VariableContext__CloseWorldDbv(const char* world) { gWorldVarFiles = 0; }
 
 // Reads the context records at the cursor, the last one stays selected.
 extern "C" void PackedVars__ReadContexts()
 {
-    char* record = lbl_804056A8;
+    char* record = gWorldVarFiles;
     if (!record) return;
     while (*(S32*)record == kPackedContext) {
-        lbl_804056A8 = record + 4;
-        lbl_804056AC = CmdCon__FindContext(gConsole, record + 4);
-        int size = PACKED_STRING_SIZE(lbl_804056A8);
-        char* text = lbl_804056A8;
-        lbl_804056A8 = text + size;
+        gWorldVarFiles = record + 4;
+        gPackedVarsContext = CmdCon__FindContext(gConsole, record + 4);
+        int size = PACKED_STRING_SIZE(gWorldVarFiles);
+        char* text = gWorldVarFiles;
+        gWorldVarFiles = text + size;
         record = text + size;
     }
 }
@@ -66,21 +66,21 @@ extern "C" void PackedVars__ReadContexts()
 // Whether the file record at the cursor has this name; its own name is returned in found.
 extern "C" int PackedVars__IsFileNamed(const char* name, GP(char)* found)
 {
-    *found = lbl_804056A8 + 8;
-    return strcmp(name, lbl_804056A8 + 8) == 0;
+    *found = gWorldVarFiles + 8;
+    return strcmp(name, gWorldVarFiles + 8) == 0;
 }
 
 // Whether the file of the record at the cursor exists.
 extern "C" int PackedVars__FileExists()
 {
-    return *(S32*)(lbl_804056A8 + 4) == kPackedFile;
+    return *(S32*)(gWorldVarFiles + 4) == kPackedFile;
 }
 
 // Skips the header and the name of a file record.
 extern "C" void PackedVars__SkipFileRecord()
 {
-    lbl_804056A8 += 8;
-    lbl_804056A8 += PACKED_STRING_SIZE(lbl_804056A8);
+    gWorldVarFiles += 8;
+    gWorldVarFiles += PACKED_STRING_SIZE(gWorldVarFiles);
 }
 
 // Reads all values of a file. Returns 0 if the next record is for another file or the file does not exist.
@@ -91,7 +91,7 @@ extern "C" int PackedVars__ReadFile(const char* name)
     int exists = PackedVars__FileExists();
     PackedVars__SkipFileRecord();
     if (!exists) return 0;
-    while (*(S32*)lbl_804056A8 && PackedVars__ReadValue()) {}
+    while (*(S32*)gWorldVarFiles && PackedVars__ReadValue()) {}
     PackedVars__SkipFileRecord();
     return 1;
 }
@@ -99,62 +99,62 @@ extern "C" int PackedVars__ReadFile(const char* name)
 // Reads one value into its variable. Returns 0 if there is no such variable, 1 also at the end of a file.
 extern "C" int PackedVars__ReadValue()
 {
-    if (!lbl_804056A8) return 0;
+    if (!gWorldVarFiles) return 0;
     PackedVars__ReadContexts();
-    if (!lbl_804056AC) return 0;
-    U32 header = *(U32*)lbl_804056A8;
+    if (!gPackedVarsContext) return 0;
+    U32 header = *(U32*)gWorldVarFiles;
     if (!header) return 1;
-    lbl_804056A8 += 4;
+    gWorldVarFiles += 4;
     int type = header >> 16;
-    void* target = VariableContext__GetTarget(lbl_804056AC, header & 0xFFFF);
+    void* target = VariableContext__GetTarget(gPackedVarsContext, header & 0xFFFF);
     if (!target) return 0;
     int value;
     switch (type) {
     case kPackedFloat:
-        *(F32*)target = *(F32*)lbl_804056A8;
-        lbl_804056A8 += 4;
+        *(F32*)target = *(F32*)gWorldVarFiles;
+        gWorldVarFiles += 4;
         break;
     case kPackedInt:
-        *(S32*)target = *(S32*)lbl_804056A8;
-        lbl_804056A8 += 4;
+        *(S32*)target = *(S32*)gWorldVarFiles;
+        gWorldVarFiles += 4;
         break;
     case kPackedInt32:
-        *(S32*)target = *(S32*)lbl_804056A8;
-        lbl_804056A8 += 4;
+        *(S32*)target = *(S32*)gWorldVarFiles;
+        gWorldVarFiles += 4;
         break;
     case kPackedInt16:
-        value = *(S32*)lbl_804056A8;
-        lbl_804056A8 += 4;
+        value = *(S32*)gWorldVarFiles;
+        gWorldVarFiles += 4;
         *(S16*)target = value;
         break;
     case kPackedInt8:
-        value = *(S32*)lbl_804056A8;
-        lbl_804056A8 += 4;
+        value = *(S32*)gWorldVarFiles;
+        gWorldVarFiles += 4;
         *(char*)target = value;
         break;
     case kPackedBool: {
-        value = *(S32*)lbl_804056A8;
-        lbl_804056A8 += 4;
+        value = *(S32*)gWorldVarFiles;
+        gWorldVarFiles += 4;
         int on = 1;
         if (!value) on = 0;
         *(S32*)target = on;
         break;
     }
     case kPackedString:
-        strcpy((char*)target, lbl_804056A8);
-        lbl_804056A8 += PACKED_STRING_SIZE(lbl_804056A8);
+        strcpy((char*)target, gWorldVarFiles);
+        gWorldVarFiles += PACKED_STRING_SIZE(gWorldVarFiles);
         break;
     case kPackedVector:
-        CopyBytes(target, lbl_804056A8, sizeof(Vec3f));
-        lbl_804056A8 += sizeof(Vec3f);
+        CopyBytes(target, gWorldVarFiles, sizeof(Vec3f));
+        gWorldVarFiles += sizeof(Vec3f);
         break;
     case kPackedMatrix4:
-        CopyBytes(target, lbl_804056A8, sizeof(Mtx44));
-        lbl_804056A8 += sizeof(Mtx44);
+        CopyBytes(target, gWorldVarFiles, sizeof(Mtx44));
+        gWorldVarFiles += sizeof(Mtx44);
         break;
     case kPackedMatrix3:
-        CopyBytes(target, lbl_804056A8, sizeof(Mtx33));
-        lbl_804056A8 += sizeof(Mtx33);
+        CopyBytes(target, gWorldVarFiles, sizeof(Mtx33));
+        gWorldVarFiles += sizeof(Mtx33);
         break;
     }
     return 1;

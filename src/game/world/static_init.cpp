@@ -13,18 +13,18 @@ class CRiverRunWoody;
 struct EnemyGroup;
 
 extern "C" {
-extern ControllerMap lbl_803C4CB4[4];                   // per controller
-extern AvatarInventory lbl_803C57EC[2];                 // per player
-extern Vec3f lbl_803C5EAC[4];                           // scale of the splash models
+extern ControllerMap gControllerMaps[4];                   // per controller
+extern AvatarInventory gAvatarInventories[2];                 // per player
+extern Vec3f gSplashScales[4];                           // scale of the splash models
 extern Array<GP(void)> lbl_803C605C;                    // not used elsewhere
 extern Array<GP(EnemyGroup)> gEnemyGroups;              // all groups
-extern Array<GP(CRiverRunWoody)> lbl_803C6098;          // all Woodies on the river
-extern Vec3f lbl_803C63D0;                              // the hands on a zipline from the position of the avatar
-extern Vec3f lbl_803C63DC;                              // eye of AvatarRoamFlea__Begin from the position of the avatar
-extern Vec3f lbl_803C63E8;                              // the launched actor of AvatarRoamFlea__Think, likewise
-extern Vec3f lbl_803C63F4;                              // scale of that actor
-extern U32 lbl_80405C2C;                                // all of the next six
-extern U32 lbl_8040516C, lbl_80405170, lbl_80405174, lbl_80405178, lbl_8040517C, lbl_80405180;     // result flags of AvatarTrickTracker__UpdateTricks
+extern Array<GP(CRiverRunWoody)> gRiverRunWoodies;          // all Woodies on the river
+extern Vec3f gZiplineHandOffset;                              // the hands on a zipline from the position of the avatar
+extern Vec3f kFleaAimEye;                              // eye of AvatarRoamFlea__Begin from the position of the avatar
+extern Vec3f kFleaStart;                              // the launched actor of AvatarRoamFlea__Think, likewise
+extern Vec3f kFleaScale;                              // scale of that actor
+extern U32 gTrickResultMask;                                // all of the next six
+extern U32 kTrickRollLeft, kTrickSpinLeft, kTrickFlipLeft, kTrickRollRight, kTrickSpinRight, kTrickFlipRight;     // result flags of AvatarTrickTracker__UpdateTricks
 }
 
 inline void* operator new(unsigned, void* p) { return p; }
@@ -82,7 +82,7 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
     if (priority != 0xFFFF) return;
     if (init) {
         {
-            HudSpriteSet* p = lbl_803BF7B8;
+            HudSpriteSet* p = gBoardMeters;
             int i = 1;
             do {
                 new (p) HudSpriteSet;
@@ -90,7 +90,7 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
             } while (i-- != 0);
         }
         {
-            HudBar* p = lbl_803BF7E8;
+            HudBar* p = gCatapultBars;
             int i = 1;
             do {
                 new (p) HudBar;
@@ -99,7 +99,7 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
         }
         CGameMgr__ctor(&gGameMgrStatic);
         {
-            ControllerMap* p = lbl_803C4CB4;
+            ControllerMap* p = gControllerMaps;
             int i = 3;
             do {
                 ControllerMap__ctor(p);
@@ -113,7 +113,7 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
             } while (i-- != 0);
         }
         {
-            AvatarInventory* p = lbl_803C57EC;
+            AvatarInventory* p = gAvatarInventories;
             int i = 1;
             do {
                 AvatarInventory__ctor(p);
@@ -122,11 +122,11 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
         }
 
         kLayerNone.v = 0;
-        kLayer80000000.v = 0x80000000;
-        kLayer40000000.v = 0x40000000;
-        kLayer20000000.v = 0x20000000;
-        kLayer10000000.v = 0x10000000;
-        kLayer08000000.v = 0x08000000;
+        kLayerTerrain.v = 0x80000000;
+        kLayerStaticBoxes.v = 0x40000000;
+        kLayerQueries.v = 0x20000000;
+        kLayerActors.v = 0x10000000;
+        kLayerAvatars.v = 0x08000000;
         kLayer04000000.v = 0x04000000;
         kLayer02000000.v = 0x02000000;
         kLayer01000000.v = 0x01000000;
@@ -134,8 +134,8 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
         kLayer00400000.v = 0x00400000;
         kLayer00200000.v = 0x00200000;
         kLayerAll.v = SetComplement(kLayerAll, kLayerNone).v;
-        kLayer1FBFFFFF.v = SetComplement(kLayer1FBFFFFF, kLayer80000000.Plus(kLayer40000000).Plus(kLayer20000000).Plus(kLayer00400000)).v;
-        kLayerC0000000.v = SetUnion(kLayerC0000000, kLayer80000000, kLayer40000000).v;
+        kLayer1FBFFFFF.v = SetComplement(kLayer1FBFFFFF, kLayerTerrain.Plus(kLayerStaticBoxes).Plus(kLayerQueries).Plus(kLayer00400000)).v;
+        kLayerWorld.v = SetUnion(kLayerWorld, kLayerTerrain, kLayerStaticBoxes).v;
         kLayer00000001.v = 0x0001;
         kLayer00000002.v = 0x0002;
         kLayer00000004.v = 0x0004;
@@ -148,15 +148,15 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
         kLayer00000400.v = 0x0400;
         kLayer00000800.v = 0x0800;
         kLayer00001000.v = 0x1000;
-        kLayer0A000000.v = SetUnion(kLayer0A000000, kLayer08000000, kLayer02000000).v;
+        kLayer0A000000.v = SetUnion(kLayer0A000000, kLayerAvatars, kLayer02000000).v;
 
         InitRootClass(kClass_Root[0], 4);
         InitClass(kClass_Root[0], kClass_Terrain[0], 1);
-        InitClass(kClass_Root[0], kClass_40000000[0], 2);
+        InitClass(kClass_Root[0], kClass_Static[0], 2);
         InitClass(kClass_Root[0], kClass_Query[0], 3, 6);
         InitClass(kClass_Root[0], kClass_Actor[0], 4, 1);
-        InitClass(kClass_Query[0], kClass_64000000[0], 1);
-        InitClass(kClass_Query[0], kClass_68000000[0], 2);
+        InitClass(kClass_Query[0], kClass_QueryLine[0], 1);
+        InitClass(kClass_Query[0], kClass_QueryXZ[0], 2);
         InitClass(kClass_Query[0], kClass_QueryAabb[0], 3);
         InitClass(kClass_Query[0], kClass_QueryObb[0], 4);
         InitClass(kClass_Query[0], lbl_803C5CDC[0], 5);
@@ -190,7 +190,7 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
         InitClass(kClass_Fighter[0], kClass_PowerCannon[0], 2);
 
         {
-            Vec3f* scale = lbl_803C5EAC;
+            Vec3f* scale = gSplashScales;
             new (scale) Vec3f(2.0f, 3.0f, 2.0f);
             scale++;
             new (scale) Vec3f(1.7f, 2.2f, 1.7f);
@@ -201,29 +201,29 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
         }
         new (&lbl_803C605C) Array<GP(void)>(8);
         new (&gEnemyGroups) Array<GP(EnemyGroup)>(32, 8);
-        new (&lbl_803C6098) Array<GP(CRiverRunWoody)>(8);
+        new (&gRiverRunWoodies) Array<GP(CRiverRunWoody)>(8);
         {
             // Forty objects with an empty constructor.
             int i = 39;
             do {
             } while (i-- != 0);
         }
-        new (&lbl_803C63D0) Vec3f(0.0f, 0.75f, 0.0f);
-        new (&lbl_803C63DC) Vec3f(-0.35f, 0.7f, 0.0f);
-        new (&lbl_803C63E8) Vec3f(-0.35f, 0.7f, 0.25f);
-        new (&lbl_803C63F4) Vec3f(0.2f, 0.2f, 0.2f);
-        lbl_80405C2C = lbl_8040516C | lbl_80405170 | lbl_80405174 | lbl_80405178 | lbl_8040517C | lbl_80405180;
+        new (&gZiplineHandOffset) Vec3f(0.0f, 0.75f, 0.0f);
+        new (&kFleaAimEye) Vec3f(-0.35f, 0.7f, 0.0f);
+        new (&kFleaStart) Vec3f(-0.35f, 0.7f, 0.25f);
+        new (&kFleaScale) Vec3f(0.2f, 0.2f, 0.2f);
+        gTrickResultMask = kTrickRollLeft | kTrickSpinLeft | kTrickFlipLeft | kTrickRollRight | kTrickSpinRight | kTrickFlipRight;
     } else {
-        lbl_803C6098.~Array();
+        gRiverRunWoodies.~Array();
         gEnemyGroups.~Array();
         lbl_803C605C.~Array();
-        if (lbl_803C57EC != 0) {
-            AvatarInventory* p = lbl_803C57EC + 2;
-            while (p != lbl_803C57EC) AvatarInventory__dtor(--p, 0);
+        if (gAvatarInventories != 0) {
+            AvatarInventory* p = gAvatarInventories + 2;
+            while (p != gAvatarInventories) AvatarInventory__dtor(--p, 0);
         }
-        if (lbl_803C4CB4 != 0) {
-            ControllerMap* p = lbl_803C4CB4 + 4;
-            while (p != lbl_803C4CB4) --p;
+        if (gControllerMaps != 0) {
+            ControllerMap* p = gControllerMaps + 4;
+            while (p != gControllerMaps) --p;
         }
         CGameMgr__dtor(&gGameMgrStatic, 2);
     }

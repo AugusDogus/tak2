@@ -334,9 +334,9 @@ SIZE_CHECK(WeaponInventory, 0x1B0);
 OFFSET_CHECK(WeaponInventory, current, 0x1AC);
 
 extern "C" {
-extern WeaponRecord lbl_8039D6F0[];         // the weapon table
-extern U32 lbl_80404F78;                    // number of rows
-extern GP(CActor) lbl_80404F7C;             // owner of the next missile, when it is not the one that fires
+extern WeaponRecord gWeaponTable[];         // the weapon table
+extern U32 gWeaponTableCount;                    // number of rows
+extern GP(CActor) gNextMissileOwner;             // owner of the next missile, when it is not the one that fires
 }
 
 #endif

@@ -12,15 +12,15 @@ extern "C" {
 void Runtime__ConstructGlobalLists(int construct, int priority) {
     if (priority != kDefaultInitPriority) return;
     if (construct) {
-        new (&lbl_803D40B4) List<DvdFile>(0);
-        new (&lbl_803D40C4) List<Task>(0);
-        new (&lbl_803D40D4) List<Task>(0);
-        new (&lbl_803D40E4) List<Task>(0);
+        new (&gOpenDiscFiles) List<DvdFile>(0);
+        new (&gActiveTasks) List<Task>(0);
+        new (&gFreeTasks) List<Task>(0);
+        new (&gEndedTasks) List<Task>(0);
     } else {
-        lbl_803D40E4.~List<Task>();
-        lbl_803D40D4.~List<Task>();
-        lbl_803D40C4.~List<Task>();
-        lbl_803D40B4.~List<DvdFile>();
+        gEndedTasks.~List<Task>();
+        gFreeTasks.~List<Task>();
+        gActiveTasks.~List<Task>();
+        gOpenDiscFiles.~List<DvdFile>();
     }
 }
 

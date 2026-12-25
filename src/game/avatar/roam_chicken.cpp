@@ -87,7 +87,7 @@ void AvatarRoamChicken__DropEgg(AvatarRoamChicken* self)
         direction = direction * self->avatar->rot;
         SetShotDirection(self->avatar->weapons, direction);
         self->avatar->weapons.hasTarget = 0;
-        fn_8011E644(&self->avatar->weapons);
+        AvatarWeapons__LaunchNow(&self->avatar->weapons);
         self->flags |= kEggFalling;
         self->eggCooldown = 1.0f;
     }
@@ -163,8 +163,8 @@ void AvatarRoamChicken::Begin()
     CAvatar* owner = avatar;
     footBones[1] = owner->rightFootBone;
     footBones[0] = owner->leftFootBone;
-    CActor__GetBoneMatrix(owner, "footLeft", &owner->leftFootBone);
-    CActor__GetBoneMatrix(avatar, "footRight", &avatar->rightFootBone);
+    CActor__FindBoneId(owner, "footLeft", &owner->leftFootBone);
+    CActor__FindBoneId(avatar, "footRight", &avatar->rightFootBone);
     AvatarModeRoam* roam = mode;
     CAvatar* feet = avatar;
     footBones[2] = roam->toesLeftBone;
@@ -252,7 +252,7 @@ void AvatarRoamChicken::AfterSteps()
                     Vec3f p = avatar->pos;
                     RayHit ground;
                     CQueryXZ query;
-                    query.includeMask = kLayerC0000000;
+                    query.includeMask = kLayerWorld;
                     query.Above(p, 0.25f);
                     int hit = ground.Fill(query.GetRay(), gCollision->Find(&query));
                     if (hit && __builtin_fabsf(Y(p)) - __builtin_fabsf(ground.pos.y) > 7.0f)
@@ -317,7 +317,7 @@ void AvatarRoamChicken__SetCamera(AvatarRoamChicken* self, int on)
     FollowCamera* camera;
     if (on && !IsCameraMoved(self)) {
         gCameraMgr[self->avatar->playerIndex].blending = 1;
-        camera = (FollowCamera*)CameraList__Find(&self->avatar->camera->stack, kFollowCam);
+        camera = (FollowCamera*)CameraStack__Find(&self->avatar->camera->stack, kFollowCam);
         self->savedCameraDistance = camera->defaultDistance;
         self->savedCameraHeight = camera->defaultHeight;
         self->savedCameraFocalHeight = camera->defaultFocalHeight;
@@ -327,7 +327,7 @@ void AvatarRoamChicken__SetCamera(AvatarRoamChicken* self, int on)
         self->flags |= kCameraMoved;
     } else if (IsCameraMoved(self) && !on) {
         gCameraMgr[self->avatar->playerIndex].blending = 1;
-        camera = (FollowCamera*)CameraList__Find(&self->avatar->camera->stack, kFollowCam);
+        camera = (FollowCamera*)CameraStack__Find(&self->avatar->camera->stack, kFollowCam);
         FollowCamera__SetDistance(camera, 0, self->savedCameraDistance, 3.39e38f);
         FollowCamera__SetHeight(camera, 0, self->savedCameraHeight);
         FollowCamera__SetFocalHeight(camera, 0, self->savedCameraFocalHeight);

@@ -23,9 +23,9 @@ int PlaySoundAt(const char* name, const Vec3f& pos, int) asm("Sfx__Play3DAtPos")
 CTeeter::CTeeter() : CFloater(*kClass_Teeter) {}
 
 // Reads the settings of the section teeter_info.
-int CTeeter::Simple_v45()
+int CTeeter::Setup()
 {
-    if (!CFloater::Simple_v45()) return 0;
+    if (!CFloater::Setup()) return 0;
     seesaw = 1;
     unk_4F0 = 0.5f;
     mass = 10.0f;
@@ -41,7 +41,7 @@ int CTeeter::Simple_v45()
     torqueX = 0.0f;
     torqueZ = 0.0f;
     tiltSent = 0;
-    fn_801E1DFC(gAttrReader);
+    PropertyStream__OnRead(gAttrReader);
     AttribReader_BeginSection(gAttrReader, "teeter_info");
     float value = Attr__ReadFloat(gAttrReader, "teeter_init_x_rotation", "init_xangle");
     if (value != kNoSetting) {
@@ -69,10 +69,10 @@ int CTeeter::Simple_v45()
 
 // Start of a step: the torque of the riders over the moment of inertia of the board with them. A CSimple of any kind
 // weighs 4, others such as avatars 10.
-void CTeeter::Protagonist_v25(F32 dt)
+void CTeeter::BeginStep(F32 dt)
 {
     if (!envActive) return;
-    CFloater::Protagonist_v25(dt);
+    CFloater::BeginStep(dt);
     if (lastHeading != angles.y) {
         lastHeading = angles.y;
         normal.Set(-sinf(lastHeading), 0.0f, -cosf(lastHeading));
@@ -149,7 +149,7 @@ static inline bool SameSign(float a, float b)
 
 // Turns the board. It stops at its limits, with a thump at the end that hits the ground if it passed the middle since
 // the last one, and creaks at most every 1.3 seconds while it turns.
-void CTeeter::Protagonist_v26(F32 dt)
+void CTeeter::Move(F32 dt)
 {
     if (!envActive) return;
     Vec3f& speed = angVel;
@@ -166,7 +166,7 @@ void CTeeter::Protagonist_v26(F32 dt)
         angVel.x = 0.0f;
         stopped = 1;
         if (swinging) {
-            Vec3f end(0.0f, 0.0f, -((ObbShape*)ActorInterface_v14())->radius);
+            Vec3f end(0.0f, 0.0f, -((ObbShape*)GetBox())->radius);
             PlaySoundAt("teeter_thump", Self(CActor::pos) + end * rot, 0);
             swinging = 0;
         }
@@ -175,7 +175,7 @@ void CTeeter::Protagonist_v26(F32 dt)
         angVel.x = 0.0f;
         stopped = 1;
         if (swinging) {
-            Vec3f end(0.0f, 0.0f, ((ObbShape*)ActorInterface_v14())->radius);
+            Vec3f end(0.0f, 0.0f, ((ObbShape*)GetBox())->radius);
             PlaySoundAt("teeter_thump", Self(CActor::pos) + end * rot, 0);
             swinging = 0;
         }

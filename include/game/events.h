@@ -36,10 +36,10 @@ static inline bool IsType(const void* object, const TypeId* id) { return (*(cons
 
 extern "C" {
 extern TypeId kClass_Root[];
-extern TypeId kClass_40000000[];
+extern TypeId kClass_Static[];
 extern TypeId kClass_Actor[];
-extern TypeId kClass_64000000[];
-extern TypeId kClass_68000000[];
+extern TypeId kClass_QueryLine[];
+extern TypeId kClass_QueryXZ[];
 extern TypeId kClass_Protagonist[];
 extern TypeId kClass_Simple[];
 extern TypeId kClass_Floater[];
@@ -229,7 +229,7 @@ SIZE_CHECK(EventNameRegistry, 0x18);
 
 extern "C" {
 extern CEventDispatcher gEvents;
-extern EventNameRegistry lbl_803D5328;
+extern EventNameRegistry gEventNames;
 }
 
 #endif

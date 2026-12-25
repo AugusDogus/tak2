@@ -122,7 +122,7 @@ int AnimationTable__LoadChunk(AnimationTable* table, DatabaseChunk* chunk, GP(An
             SWAP_WORD(track->curves);
             RELOCATE(AnimJoint, track->joint);
             RELOCATE(AnimCurve, track->curves);
-            int curveCount = Bits__CountTrailingOnes16(track->mask);
+            int curveCount = Bits__CountOnes16(track->mask);
             for (int k = 0; k < curveCount; k++) {
                 AnimCurve* curve = &track->curves[k];
                 SwapBytes(curve->count);
@@ -174,7 +174,7 @@ Animation* AnimationTable__GetById(AnimationTable* self, int id)
 }
 
 // Number of bits set in the lower half of a word, not only of the trailing ones.
-int Bits__CountTrailingOnes16(unsigned bits)
+int Bits__CountOnes16(unsigned bits)
 {
     int count = 0;
     for (int i = 0; i < 16; i++) {

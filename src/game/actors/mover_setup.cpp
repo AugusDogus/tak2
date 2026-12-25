@@ -12,7 +12,7 @@ enum { kScriptOnGround = 0x10000000 };
 #define NO_GROUND (-100000.0f)
 
 extern "C" {
-extern U32 moverLayer asm("lbl_80405BDC");      // kLayer01000000, as a plain number
+extern U32 moverLayer asm("kLayer01000000");      // kLayer01000000, as a plain number
 }
 
 CMover::CMover() : CFloater(kClass_Mover[0]), defaultGravity(-9.8f), avoidedSurfaces(8) {
@@ -44,8 +44,8 @@ CMover::~CMover() {
     if (navigator) delete navigator;
 }
 
-int CMover::Simple_v45() {
-    if (!CFloater::Simple_v45()) return 0;
+int CMover::Setup() {
+    if (!CFloater::Setup()) return 0;
     activeLOD = 2;
     onGround = 0;
     category.v |= moverLayer;
@@ -55,7 +55,7 @@ int CMover::Simple_v45() {
     oldBallistic = 0;
     attachment = 0;
     if (hasAttributes) {
-        fn_801E1DFC((PropertyStream*)gAttrReader);
+        PropertyStream__OnRead((PropertyStream*)gAttrReader);
         AttribReader_BeginSection((PropertyStream*)gAttrReader, "mover_info");
         float height = Attr__ReadFloat((PropertyStream*)gAttrReader, "mover_step_up", "stepup_height");
         if (height != NO_FLOAT) CMover__SetStepUpHeight(this, height);
@@ -98,11 +98,11 @@ static inline void SetHeight(CMover* self, float y) {
 
 // Looks for the ground from 0.25 above the mover down. The mover is lifted when it is below the ground, and falls when it is
 // more than 0.1 above it.
-void CMover::Simple_v46() {
-    CSimple::Simple_v46();
-    if (Simple_v54()) return;
+void CMover::PostSetup() {
+    CSimple::PostSetup();
+    if (IsStationary()) return;
     CQueryXZ query;
-    query.includeMask = kLayerC0000000;
+    query.includeMask = kLayerWorld;
     query.Above(CActor::pos, 0.25f);
     SetOnGround(this, CastQuery(&query) != 0);
     if (onGround) {
@@ -154,10 +154,10 @@ int CMover__JumpTo(CMover* self, Vec3f* target, float speedUp) {
 }
 
 // A mover that falls freely wakes up at once.
-void CMover::Simple_v50() {
+void CMover::UpdateEnvActive() {
     if (!onGround) {
         int canMove = 0;
-        if (!Simple_v54()) canMove = carrier == 0;
+        if (!IsStationary()) canMove = carrier == 0;
         if (canMove && gravity < 0.0f && percentSubmerged == 0.0f && !followingPath) {
             if (!envActiveLocked) {
                 envActive = 1;
@@ -166,17 +166,17 @@ void CMover::Simple_v50() {
             return;
         }
     }
-    CSimple::Simple_v50();
+    CSimple::UpdateEnvActive();
 }
 
 // With gravity the move leaves the height alone.
-int CMover::Floater_v56(Vec3f* to, F32 seconds) {
+int CMover::MoveToPos(Vec3f* to, F32 seconds) {
     if (gravity < 0.0f) return CFloater__MoveToPosOnAxes(this, to, seconds, MOVE_AXIS_X | MOVE_AXIS_Z);
-    return CFloater::Floater_v56(to, seconds);
+    return CFloater::MoveToPos(to, seconds);
 }
 
-void CMover::Actor_v14() {
-    CSimple::Actor_v14();
+void CMover::PreUpdate() {
+    CSimple::PreUpdate();
     if (envActive) {
         CActor* standsOn = (CActor*)CProtagonist__GetParent(this);
         int now = ballistic.active;
@@ -189,9 +189,9 @@ void CMover::Actor_v14() {
     }
 }
 
-void CMover::Protagonist_v25(F32 dt) {
+void CMover::BeginStep(F32 dt) {
     if (envActive) {
-        CFloater::Protagonist_v25(dt);
+        CFloater::BeginStep(dt);
         wallTouches = 0;
     }
 }

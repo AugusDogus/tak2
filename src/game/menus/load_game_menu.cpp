@@ -14,7 +14,7 @@ int SaveGame_GetBlocks(SaveGame* save, int slot) asm("SaveGame__GetSlotBlocks");
 static inline PauseMenu* GetHud() { return gWorld->hud; }
 
 // LoadGameMenu::SetupCardStatus: text and entries of the message about the state of the card. For a new adventure
-// (CWorld::inGame) the player can go on without a save, otherwise the screen is left. As a member it would put the vtable and a copy of the destructor into this file.
+// (CWorld::isNewAdventure) the player can go on without a save, otherwise the screen is left. As a member it would put the vtable and a copy of the destructor into this file.
 extern "C" void LoadGameMenu__SetupCardStatus(LoadGameMenu* menu, int status) {
     int blocks = SaveGame_GetBlocks(gGame->saveGame, gGame->saveGame->slot);
     int allBlocks = SaveGame_GetBlocks(gGame->saveGame, 0) + SaveGame_GetBlocks(gGame->saveGame, 1)
@@ -26,7 +26,7 @@ extern "C" void LoadGameMenu__SetupCardStatus(LoadGameMenu* menu, int status) {
         menu->errorList.ShowHighlight(1);
         menu->errorList.SetTitle("Attention");
         menu->errorList.SetMessage("Wrong Device in Slot A. Please insert a Memory Card.");
-        if (gWorld->inGame) menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
+        if (gWorld->isNewAdventure) menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
         else menu->errorList.AddItem("Continue Without Save", kCancelMenuId);
         menu->errorList.AddItem("Retry", kRetry);
         menu->errorList.SelectItem(kRetry);
@@ -36,13 +36,13 @@ extern "C" void LoadGameMenu__SetupCardStatus(LoadGameMenu* menu, int status) {
         menu->errorList.ShowHighlight(1);
         menu->errorList.SetTitle("File Not Found");
         menu->errorList.SetMessage("The Memory Card in Slot A does not have a Tak 2: The Staff of Dreams save game file.");
-        if (gWorld->inGame) menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
+        if (gWorld->isNewAdventure) menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
         else menu->errorList.AddItem("Continue Without Loading", kCancelMenuId);
         menu->errorList.AddItem("Retry", kRetry);
         menu->errorList.SelectItem(kRetry);
         break;
     case CARD_NO_CARD:
-        if (!gWorld->inGame) {
+        if (!gWorld->isNewAdventure) {
             menu->errorList.ClearItems();
             menu->errorList.ShowHighlight(1);
             menu->errorList.SetTitle("Load Game");
@@ -74,7 +74,7 @@ extern "C" void LoadGameMenu__SetupCardStatus(LoadGameMenu* menu, int status) {
         menu->cardFormatted = 1;
         menu->errorList.AddItem("Format Memory Card", kAskFormat);
         menu->errorList.AddItem("Retry", kRetry);
-        if (gWorld->inGame) {
+        if (gWorld->isNewAdventure) {
             menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
             menu->errorList.SelectItem(kStartWithoutSave);
         } else {
@@ -87,7 +87,7 @@ extern "C" void LoadGameMenu__SetupCardStatus(LoadGameMenu* menu, int status) {
         menu->errorList.SetMessage(CMenuItem__Printf("No Memory Card found in Slot A.", blocks, allBlocks));
         menu->errorList.ShowHighlight(1);
         menu->errorList.frame.HideTitleBar();
-        if (gWorld->inGame) menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
+        if (gWorld->isNewAdventure) menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
         else menu->errorList.AddItem("Continue Without Loading", kCancelMenuId);
         menu->errorList.AddItem("Retry", kRetry);
         menu->errorList.SelectItem(kRetry);
@@ -98,13 +98,13 @@ extern "C" void LoadGameMenu__SetupCardStatus(LoadGameMenu* menu, int status) {
         menu->errorList.SetTitle("Attention");
         menu->errorList.SetMessage("A Tak 2: The Staff of Dreams file on the Memory Card in Slot A is corrupt. This file needs to be deleted.");
         menu->errorList.AddItem("Delete File", kAskDeleteFile);
-        if (gWorld->inGame) menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
+        if (gWorld->isNewAdventure) menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
         else menu->errorList.AddItem("Continue Without Loading", kCancelMenuId);
         menu->errorList.AddItem("Try Again", kRetry);
         menu->errorList.SelectItem(kRetry);
         break;
     case CARD_NO_SPACE:
-        if (gWorld->inGame) {
+        if (gWorld->isNewAdventure) {
             menu->errorList.ClearItems();
             menu->errorList.ShowHighlight(1);
             menu->errorList.AddItem("Retry", kRetry);
@@ -128,7 +128,7 @@ extern "C" void LoadGameMenu__SetupCardStatus(LoadGameMenu* menu, int status) {
         menu->errorList.ClearItems();
         menu->errorList.SetTitle("Attention");
         menu->errorList.SetMessage("The Memory Card in Slot A is damaged and cannot be used.");
-        if (gWorld->inGame) menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
+        if (gWorld->isNewAdventure) menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
         else menu->errorList.AddItem("Continue", kCancelMenuId);
         menu->errorList.AddItem("Retry", kRetry);
         menu->errorList.ShowHighlight(1);
@@ -139,7 +139,7 @@ extern "C" void LoadGameMenu__SetupCardStatus(LoadGameMenu* menu, int status) {
 
 // First action: reads the save slots and shows the list of games. A new adventure starts at once with the first empty
 // slot, if the card has room for it; its list is only shown when all slots are used.
-void LoadGameMenu::MemoryCardMenu_v142() {
+void LoadGameMenu::CheckCard() {
     gEngine->resetBlocked = 1;
     ShowAccessing();
     Task__SleepSeconds(2.0f);
@@ -160,22 +160,22 @@ void LoadGameMenu::MemoryCardMenu_v142() {
                 empty++;
             }
         }
-        if (gWorld->inGame) {
+        if (gWorld->isNewAdventure) {
             if (empty > 0) {
                 gGame->saveGame->slot = first;
                 if (SaveGame__CheckSpaceInSlot(gGame->saveGame, first)) ShowCardStatus(CARD_NO_SPACE);
-                else CWorld__LeaveLevel_800680E4(gWorld, -1, 0);
+                else CWorld__ChangeLevel(gWorld, -1, 0);
             } else {
                 PickGameMenu__Setup(&games, 0, 1);
                 games.SetTitle("New Game");
                 games.games.SetCallback(MemoryCardMenu__OnResult, (int)this);
-                MemoryCardMenu_v140();
+                DescribeGame();
             }
         } else {
             PickGameMenu__Setup(&games, 0, 1);
             games.SetTitle("Load Game");
             games.games.SetCallback(MemoryCardMenu__OnResult, (int)this);
-            MemoryCardMenu_v140();
+            DescribeGame();
         }
     }
     Task__Exit();
@@ -183,10 +183,10 @@ void LoadGameMenu::MemoryCardMenu_v142() {
 
 // Action for the picked game: loads it. For a new adventure the slot is only chosen for the next save, and a used one
 // needs a confirmation.
-void LoadGameMenu::MemoryCardMenu_v144() {
+void LoadGameMenu::UsePickedGame() {
     games.games.GetSelectedId();
     SaveGame__FindLastValidSlot(gGame->saveGame);
-    if (gWorld->inGame) games.Transition(0.2f, 0);
+    if (gWorld->isNewAdventure) games.Transition(0.2f, 0);
     switch (games.games.TakeChoice()) {
     case kGame1: gGame->saveGame->slot = 0; break;
     case kGame2: gGame->saveGame->slot = 1; break;
@@ -197,21 +197,21 @@ void LoadGameMenu::MemoryCardMenu_v144() {
     SaveGame* save = game->saveGame;
     SaveGame__SelectSlot(save, save->slot);
     if (SaveGame__CheckCardFile(gGame->saveGame)) {
-        if (gWorld->inGame) CWorld__LeaveLevel_800680E4(gWorld, -1, 0);
-    } else if (gWorld->inGame) {
+        if (gWorld->isNewAdventure) CWorld__ChangeLevel(gWorld, -1, 0);
+    } else if (gWorld->isNewAdventure) {
         GetHud()->OpenMessage(CMenuItem__Printf("Replace Game %d", gGame->saveGame->slot + 1),
                               "Do you want to overwrite this game on the next save?", "Yes", "No",
                               kStartWithoutSave, kShowLoadMenu, (PauseMenu::ResultFunction)PauseMenu__ResultCallback, 0, 1);
     } else {
         Sfx__Play2D("menu_select", 1.0f, 0, 0.0f);
         games.Transition(0.2f, 0);
-        StartAction(&MemoryCardMenu::MemoryCardMenu_v148);
+        StartAction(&MemoryCardMenu::LoadGame);
     }
     Task__Exit();
 }
 
 // Loads the picked game and starts its level. The first message stays for 1.5 s, the second one for 1 s.
-void LoadGameMenu::MemoryCardMenu_v148() {
+void LoadGameMenu::LoadGame() {
     float time = 1.5f;
     ShowStatus("Loading Game", "Please wait...\nDo not remove the Memory Card in Slot A or press the POWER Button.");
     int error = gMemoryCard->MountSlot(0);
@@ -220,10 +220,10 @@ void LoadGameMenu::MemoryCardMenu_v148() {
         time -= (float)gTime.delta * 0.001f;
         error = gMemoryCard->MountSlot(0);
     }
-    lbl_803C64B4.restore = 0;
+    gLevelRequest.restore = 0;
     error = SaveGame__LoadFromCard(gGame->saveGame);
     if (!error && !(error = gMemoryCard->MountSlot(0))) {
-        lbl_803C64B4.restore = 1;
+        gLevelRequest.restore = 1;
         statusPanel.Transition(0.0f, 0);
         ShowStatus("Loading Game", "Loading Successful!");
         time = 1.0f;

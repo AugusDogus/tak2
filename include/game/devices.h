@@ -80,11 +80,11 @@ public:
     CDevice();                                                          // 0x80086B0C
     virtual const char* GetTypeName();                                  // slot 4, 0x8008737C
     virtual ~CDevice();                                                 // slot 6, 0x80086B80
-    virtual void Actor_v14();                                           // slot 14, 0x8008711C
-    virtual int Actor_v22();                                            // slot 22, 0x80087390
-    virtual int Actor_v23(void* record, int save);                      // slot 23, 0x800873CC
-    virtual int Simple_v45();                                           // slot 45, 0x80086BD4
-    virtual void Simple_v46();                                          // slot 46, 0x80086EB4
+    virtual void PreUpdate();                                           // slot 14, 0x8008711C
+    virtual int GetSaveSize();                                            // slot 22, 0x80087390
+    virtual int SaveRestore(void* record, int save);                      // slot 23, 0x800873CC
+    virtual int Setup();                                           // slot 45, 0x80086BD4
+    virtual void PostSetup();                                          // slot 46, 0x80086EB4
 };
 SIZE_CHECK(CDevice, 0x598);
 OFFSET_CHECK(CDevice, home, 0x51C);
@@ -120,9 +120,9 @@ public:
     CTeeter();                                                          // 0x800A5E60
     virtual const char* GetTypeName();                                  // slot 4, 0x800A7054
     virtual ~CTeeter();                                                 // slot 6, 0x80184200
-    virtual void Protagonist_v25(F32 dt);                               // slot 25, 0x800A621C
-    virtual void Protagonist_v26(F32 dt);                               // slot 26, 0x800A6748
-    virtual int Simple_v45();                                           // slot 45, 0x800A5EC8
+    virtual void BeginStep(F32 dt);                               // slot 25, 0x800A621C
+    virtual void Move(F32 dt);                               // slot 26, 0x800A6748
+    virtual int Setup();                                           // slot 45, 0x800A5EC8
     virtual void ProtagonistOn(CActor* who);                            // slot 47, 0x800A63DC
     virtual void ProtagonistOff(CActor* who);                           // slot 49, 0x800A6678
     virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x800A7060
@@ -206,24 +206,24 @@ public:
     char unk_4FC[4];
 
     CTrampoline();                                                      // 0x800A70F8
-    virtual void StageEntity_v03(Contact* contact);                     // slot 3, 0x800A9800
+    virtual void DebugDraw(Contact* contact);                     // slot 3, 0x800A9800
     virtual const char* GetTypeName();                                  // slot 4, 0x800A98C8
-    virtual void StageEntity_v05(char* text);                           // slot 5, 0x800A98D4
+    virtual void AppendInstanceName(char* text);                           // slot 5, 0x800A98D4
     virtual ~CTrampoline();                                             // slot 6, 0x80183E6C
-    virtual void Actor_v16();                                           // slot 16, 0x800A94DC
-    virtual void Actor_v21();                                           // slot 21, 0x800A9514
-    virtual void Protagonist_v25(F32 dt);                               // slot 25, 0x800A8A48
-    virtual void Protagonist_v26(F32 dt);                               // slot 26, 0x800A8C2C
-    virtual void Protagonist_v27(F32 dt);                               // slot 27, 0x800A94A4
-    virtual int Simple_v45();                                           // slot 45, 0x800A7154
+    virtual void PostUpdate();                                           // slot 16, 0x800A94DC
+    virtual void AdjustInstanceMatrix();                                           // slot 21, 0x800A9514
+    virtual void BeginStep(F32 dt);                               // slot 25, 0x800A8A48
+    virtual void Move(F32 dt);                               // slot 26, 0x800A8C2C
+    virtual void EndStep(F32 dt);                               // slot 27, 0x800A94A4
+    virtual int Setup();                                           // slot 45, 0x800A7154
     virtual void ProtagonistOn(CActor* who);                            // slot 47, 0x800A7F48
-    virtual void Simple_v48(CActor* who, F32 mass);                     // slot 48, 0x800A7F84
+    virtual void ProtagonistOnWithMass(CActor* who, F32 mass);                     // slot 48, 0x800A7F84
     virtual void ProtagonistOff(CActor* who);                           // slot 49, 0x800A833C
-    virtual Vec3f ActorInterface_v06(const Vec3f& point);               // ActorInterface slot 6, 0x80183EB4
-    virtual Vec3f ActorInterface_v07(const Vec3f& point);               // ActorInterface slot 7, 0x80183F5C
-    virtual Vec3f ActorInterface_v08(const Vec3f& point);               // ActorInterface slot 8, 0x801840DC
-    virtual Vec3f ActorInterface_v09(const Vec3f& dir);                 // ActorInterface slot 9, 0x80184004
-    virtual Vec3f ActorInterface_v10(const Vec3f& dir);                 // ActorInterface slot 10, 0x80184070
+    virtual Vec3f WorldToLocalPoint(const Vec3f& point);               // ActorInterface slot 6, 0x80183EB4
+    virtual Vec3f LocalToWorldPoint(const Vec3f& point);               // ActorInterface slot 7, 0x80183F5C
+    virtual Vec3f GetPointVelocity(const Vec3f& point);               // ActorInterface slot 8, 0x801840DC
+    virtual Vec3f WorldToLocalDir(const Vec3f& dir);                 // ActorInterface slot 9, 0x80184004
+    virtual Vec3f LocalToWorldDir(const Vec3f& dir);                 // ActorInterface slot 10, 0x80184070
 };
 SIZE_CHECK(CTrampoline, 0x500);
 OFFSET_CHECK(CTrampoline, frame, 0x430);
@@ -300,17 +300,17 @@ public:
     CTriggerBox();                                                      // 0x800A98D8
     virtual const char* GetTypeName();                                  // slot 4, 0x800ABF00
     virtual ~CTriggerBox();                                             // slot 6, 0x800A9960
-    virtual void Actor_v14();                                           // slot 14, 0x800ABA04
-    virtual void Actor_v19(const F32* rect);                            // slot 19, 0x800AB954
-    virtual int Actor_v22();                                            // slot 22, 0x800ABF14
-    virtual int Actor_v23(void* record, int save);                      // slot 23, 0x800ABF50
-    virtual int Protagonist_v30(CActor* other, Contact* contact, U32* mine, U32* theirs);   // slot 30, 0x800ABC88
-    virtual void Protagonist_v33(CActor* other, Contact* contact);      // slot 33, 0x800ABCE4
-    virtual int Simple_v45();                                           // slot 45, 0x800A99D8
+    virtual void PreUpdate();                                           // slot 14, 0x800ABA04
+    virtual void DebugDrawInRect(const F32* rect);                            // slot 19, 0x800AB954
+    virtual int GetSaveSize();                                            // slot 22, 0x800ABF14
+    virtual int SaveRestore(void* record, int save);                      // slot 23, 0x800ABF50
+    virtual int ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs);   // slot 30, 0x800ABC88
+    virtual void OnTouched(CActor* other, Contact* contact);      // slot 33, 0x800ABCE4
+    virtual int Setup();                                           // slot 45, 0x800A99D8
     virtual void ProtagonistOn(CActor* who);                            // slot 47, 0x800AB680
     virtual void ProtagonistOff(CActor* who);                           // slot 49, 0x800AB7AC
-    virtual void Simple_v50();                                          // slot 50, 0x800AB8D4
-    virtual int Simple_v55();                                           // slot 55, 0x800ABD6C
+    virtual void UpdateEnvActive();                                          // slot 50, 0x800AB8D4
+    virtual int GetCollisionUse();                                           // slot 55, 0x800ABD6C
     virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x800ABDC8
 };
 SIZE_CHECK(CTriggerBox, 0x548);
@@ -374,12 +374,12 @@ public:
     CVolTrigger();                                                      // 0x800AC0BC
     virtual const char* GetTypeName();                                  // slot 4, 0x800AD724
     virtual ~CVolTrigger();                                             // slot 6, 0x800AC118
-    virtual void Actor_v12();                                           // slot 12, 0x80183288
-    virtual void Actor_v14();                                           // slot 14, 0x800AC568
-    virtual void Actor_v19(const F32* rect);                            // slot 19, 0x800AC4AC
-    virtual void Protagonist_v26(F32 dt);                               // slot 26, 0x800AC714
-    virtual int Simple_v45();                                           // slot 45, 0x800AC1AC
-    virtual int Simple_v55();                                           // slot 55, 0x80183294
+    virtual void UpdateModel();                                           // slot 12, 0x80183288
+    virtual void PreUpdate();                                           // slot 14, 0x800AC568
+    virtual void DebugDrawInRect(const F32* rect);                            // slot 19, 0x800AC4AC
+    virtual void Move(F32 dt);                               // slot 26, 0x800AC714
+    virtual int Setup();                                           // slot 45, 0x800AC1AC
+    virtual int GetCollisionUse();                                           // slot 55, 0x80183294
     virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x800AD5F4
 };
 SIZE_CHECK(CVolTrigger, 0x484);
@@ -400,13 +400,13 @@ public:
     CZipline();                                                         // 0x800AD730
     virtual const char* GetTypeName();                                  // slot 4, 0x800B1620
     virtual ~CZipline();                                                // slot 6, 0x80183DF8
-    virtual void Actor_v12();                                           // slot 12, 0x80183E60
-    virtual void Actor_v14();                                           // slot 14, 0x800AE5F8
-    virtual void Actor_v16();                                           // slot 16, 0x800AE840
-    virtual void Protagonist_v25(F32 dt);                               // slot 25, 0x800AE7B0
-    virtual void Protagonist_v26(F32 dt);                               // slot 26, 0x800AE7E0
-    virtual void Protagonist_v27(F32 dt);                               // slot 27, 0x800AE810
-    virtual int Simple_v45();                                           // slot 45, 0x800AD794
+    virtual void UpdateModel();                                           // slot 12, 0x80183E60
+    virtual void PreUpdate();                                           // slot 14, 0x800AE5F8
+    virtual void PostUpdate();                                           // slot 16, 0x800AE840
+    virtual void BeginStep(F32 dt);                               // slot 25, 0x800AE7B0
+    virtual void Move(F32 dt);                               // slot 26, 0x800AE7E0
+    virtual void EndStep(F32 dt);                               // slot 27, 0x800AE810
+    virtual int Setup();                                           // slot 45, 0x800AD794
     virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x800AE88C
 };
 SIZE_CHECK(CZipline, 0x508);
@@ -472,17 +472,17 @@ public:
 
     CRope();                                                            // 0x801FF9B0
     virtual const char* GetTypeName();                                  // slot 4, 0x80201C78
-    virtual void StageEntity_v05(char* text);                           // slot 5, 0x80201C84
+    virtual void AppendInstanceName(char* text);                           // slot 5, 0x80201C84
     virtual ~CRope();                                                   // slot 6, 0x801FFA54
-    virtual void Actor_v12();                                           // slot 12, 0x80201848
-    virtual void Actor_v14();                                           // slot 14, 0x80200F6C
-    virtual void Actor_v16();                                           // slot 16, 0x80201804
-    virtual void Protagonist_v25(F32 dt);                               // slot 25, 0x80201694
-    virtual void Protagonist_v26(F32 dt);                               // slot 26, 0x802016C4
-    virtual void Protagonist_v27(F32 dt);                               // slot 27, 0x80201770
-    virtual void Protagonist_v33(CActor* other, Contact* contact);      // slot 33, 0x80201914
-    virtual int Simple_v45();                                           // slot 45, 0x801FFAF4
-    virtual int Simple_v55();                                           // slot 55, 0x8020C468
+    virtual void UpdateModel();                                           // slot 12, 0x80201848
+    virtual void PreUpdate();                                           // slot 14, 0x80200F6C
+    virtual void PostUpdate();                                           // slot 16, 0x80201804
+    virtual void BeginStep(F32 dt);                               // slot 25, 0x80201694
+    virtual void Move(F32 dt);                               // slot 26, 0x802016C4
+    virtual void EndStep(F32 dt);                               // slot 27, 0x80201770
+    virtual void OnTouched(CActor* other, Contact* contact);      // slot 33, 0x80201914
+    virtual int Setup();                                           // slot 45, 0x801FFAF4
+    virtual int GetCollisionUse();                                           // slot 55, 0x8020C468
 };
 SIZE_CHECK(CRope, 0x648);
 OFFSET_CHECK(CRope, hits, 0x588);
@@ -576,13 +576,13 @@ public:
     CSuspensionBridge();                                                // 0x800A1D18
     virtual const char* GetTypeName();                                  // slot 4, 0x800A5E54
     virtual ~CSuspensionBridge();                                       // slot 6, 0x800A1DE4
-    virtual void Actor_v14();                                           // slot 14, 0x800A5484
-    virtual void Actor_v16();                                           // slot 16, 0x800A5B50
-    virtual void Protagonist_v25(F32 dt);                               // slot 25, 0x800A5528
-    virtual void Protagonist_v26(F32 dt);                               // slot 26, 0x800A55DC
-    virtual void Protagonist_v27(F32 dt);                               // slot 27, 0x800A57CC
-    virtual int Simple_v45();                                           // slot 45, 0x800A1EB0
-    virtual void Simple_v46();                                          // slot 46, 0x800A29D0
+    virtual void PreUpdate();                                           // slot 14, 0x800A5484
+    virtual void PostUpdate();                                           // slot 16, 0x800A5B50
+    virtual void BeginStep(F32 dt);                               // slot 25, 0x800A5528
+    virtual void Move(F32 dt);                               // slot 26, 0x800A55DC
+    virtual void EndStep(F32 dt);                               // slot 27, 0x800A57CC
+    virtual int Setup();                                           // slot 45, 0x800A1EB0
+    virtual void PostSetup();                                          // slot 46, 0x800A29D0
     virtual void ProtagonistOn(CActor* who);                            // slot 47, 0x800A52F0
     virtual void ProtagonistOff(CActor* who);                           // slot 49, 0x800A53F4
     virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x800A5B9C
@@ -598,7 +598,7 @@ class CTippyDisc : public CFloater {
 public:
     CTippyDisc();                                                       // 0x800E1A5C
     virtual ~CTippyDisc();                                              // slot 6, 0x800E1ABC
-    virtual int ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int part); // ActorInterface slot 11, 0x800E1B10
+    virtual int GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part); // ActorInterface slot 11, 0x800E1B10
 };
 SIZE_CHECK(CTippyDisc, 0x4EC);
 
@@ -672,16 +672,16 @@ public:
     S32 settling;                   // 0x458, first update after the setup
 
     CPlant();                                                           // 0x8009C584
-    virtual void StageEntity_v03(Contact* contact);                     // slot 3, 0x8009F958
+    virtual void DebugDraw(Contact* contact);                     // slot 3, 0x8009F958
     virtual const char* GetTypeName();                                  // slot 4, 0x8009FB94
-    virtual void StageEntity_v05(char* text);                           // slot 5, 0x8009FBA0
+    virtual void AppendInstanceName(char* text);                           // slot 5, 0x8009FBA0
     virtual ~CPlant();                                                  // slot 6, 0x8009C5F0
-    virtual void Actor_v12();                                           // slot 12, 0x8009DD10
-    virtual void Actor_v15(F32 dt);                                     // slot 15, 0x8018329C
-    virtual void Actor_v18();                                           // slot 18, 0x8009DC48
-    virtual void Actor_v21();                                           // slot 21, 0x8009F374
-    virtual int Simple_v45();                                           // slot 45, 0x8009C65C
-    virtual int Simple_v55();                                           // slot 55, 0x8009DCE8
+    virtual void UpdateModel();                                           // slot 12, 0x8009DD10
+    virtual void Step(F32 dt);                                     // slot 15, 0x8018329C
+    virtual void SetupChains();                                           // slot 18, 0x8009DC48
+    virtual void AdjustInstanceMatrix();                                           // slot 21, 0x8009F374
+    virtual int Setup();                                           // slot 45, 0x8009C65C
+    virtual int GetCollisionUse();                                           // slot 55, 0x8009DCE8
 };
 SIZE_CHECK(CPlant, 0x45C);
 OFFSET_CHECK(CPlant, trunk, 0x434);
@@ -712,11 +712,11 @@ public:
 
     CBeeSwarm();                                                        // 0x800B162C
     virtual ~CBeeSwarm();                                               // slot 6, 0x800B16D0
-    virtual int Actor_v08();                                            // slot 8, 0x800B259C
-    virtual int Actor_v22();                                            // slot 22, 0x800B25E0
-    virtual int Actor_v23(void* record, int save);                      // slot 23, 0x800B25C0
-    virtual void Protagonist_v27(F32 dt);                               // slot 27, 0x800B206C
-    virtual int Simple_v45();                                           // slot 45, 0x800B1FE4
+    virtual int CanRemove();                                            // slot 8, 0x800B259C
+    virtual int GetSaveSize();                                            // slot 22, 0x800B25E0
+    virtual int SaveRestore(void* record, int save);                      // slot 23, 0x800B25C0
+    virtual void EndStep(F32 dt);                               // slot 27, 0x800B206C
+    virtual int Setup();                                           // slot 45, 0x800B1FE4
     virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x800B1F78
 };
 SIZE_CHECK(CBeeSwarm, 0x610);
@@ -737,9 +737,9 @@ public:
 
     CRiverFloater();                                                    // 0x800DF2D0
     virtual ~CRiverFloater();                                           // slot 6, 0x800DF380
-    virtual void Protagonist_v25(F32 dt);                               // slot 25, 0x800DF4BC
-    virtual void Protagonist_v26(F32 dt);                               // slot 26, 0x800DF510
-    virtual int Simple_v45();                                           // slot 45, 0x800DF3C8
+    virtual void BeginStep(F32 dt);                               // slot 25, 0x800DF4BC
+    virtual void Move(F32 dt);                               // slot 26, 0x800DF510
+    virtual int Setup();                                           // slot 45, 0x800DF3C8
 };
 SIZE_CHECK(CRiverFloater, 0x5F4);
 OFFSET_CHECK(CRiverFloater, tuning, 0x530);
@@ -783,14 +783,14 @@ public:
 
     CRiverRunWoody();                                                   // 0x800DF6B8
     virtual ~CRiverRunWoody();                                          // slot 6, 0x800DF8B4
-    virtual int Actor_v22();                                            // slot 22, 0x80184510
-    virtual int Actor_v23(void* record, int save);                      // slot 23, 0x80184518
-    virtual void Protagonist_v25(F32 dt);                               // slot 25, 0x800DFA4C
-    virtual void Protagonist_v26(F32 dt);                               // slot 26, 0x800DFAA8
-    virtual void Protagonist_v27(F32 dt);                               // slot 27, 0x800DFBE4
-    virtual int Protagonist_v31(CActor* other, Contact* contact, int arg);  // slot 31, 0x800E15B4
-    virtual void Protagonist_v33(CActor* other, Contact* contact);      // slot 33, 0x800E15D8
-    virtual int Simple_v45();                                           // slot 45, 0x800DF9F0
+    virtual int GetSaveSize();                                            // slot 22, 0x80184510
+    virtual int SaveRestore(void* record, int save);                      // slot 23, 0x80184518
+    virtual void BeginStep(F32 dt);                               // slot 25, 0x800DFA4C
+    virtual void Move(F32 dt);                               // slot 26, 0x800DFAA8
+    virtual void EndStep(F32 dt);                               // slot 27, 0x800DFBE4
+    virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 31, 0x800E15B4
+    virtual void OnTouched(CActor* other, Contact* contact);      // slot 33, 0x800E15D8
+    virtual int Setup();                                           // slot 45, 0x800DF9F0
     virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x800E132C
 };
 SIZE_CHECK(CRiverRunWoody, 0x9D0);
@@ -838,14 +838,14 @@ public:
 
     CPowerCannon();                                                     // 0x800DDDD4
     virtual ~CPowerCannon();                                            // slot 6, 0x800DDE48
-    virtual void Actor_v12();                                           // slot 12, 0x800DE228
-    virtual void Actor_v14();                                           // slot 14, 0x800DE248
-    virtual void Actor_v16();                                           // slot 16, 0x800DEBF0
-    virtual int Actor_v22();                                            // slot 22, 0x800DF18C
-    virtual int Actor_v23(void* record, int save);                      // slot 23, 0x800DF1C8
-    virtual int Simple_v45();                                           // slot 45, 0x800DDECC
-    virtual void Mover_v59(Vec3f* out);                                 // slot 59, 0x800DEC10
-    virtual void Mover_v60(Mtx33* out);                                 // slot 60, 0x800DEE38
+    virtual void UpdateModel();                                           // slot 12, 0x800DE228
+    virtual void PreUpdate();                                           // slot 14, 0x800DE248
+    virtual void PostUpdate();                                           // slot 16, 0x800DEBF0
+    virtual int GetSaveSize();                                            // slot 22, 0x800DF18C
+    virtual int SaveRestore(void* record, int save);                      // slot 23, 0x800DF1C8
+    virtual int Setup();                                           // slot 45, 0x800DDECC
+    virtual void GetSeatPosition(Vec3f* out);                                 // slot 59, 0x800DEC10
+    virtual void GetSeatRotation(Mtx33* out);                                 // slot 60, 0x800DEE38
     virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x800DE0C4
 };
 SIZE_CHECK(CPowerCannon, 0x8D0);
@@ -903,11 +903,11 @@ public:
 
     CNutcracker();                                                      // 0x800F3330
     virtual ~CNutcracker();                                             // slot 6, 0x80182984
-    virtual void Actor_v14();                                           // slot 14, 0x800F3940
-    virtual void Actor_v16();                                           // slot 16, 0x800F3E38
-    virtual int Simple_v45();                                           // slot 45, 0x800F33A4
-    virtual void Mover_v59(Vec3f* out);                                 // slot 59, 0x800F3E90
-    virtual void Mover_v60(Mtx33* out);                                 // slot 60, 0x800F3F48
+    virtual void PreUpdate();                                           // slot 14, 0x800F3940
+    virtual void PostUpdate();                                           // slot 16, 0x800F3E38
+    virtual int Setup();                                           // slot 45, 0x800F33A4
+    virtual void GetSeatPosition(Vec3f* out);                                 // slot 59, 0x800F3E90
+    virtual void GetSeatRotation(Mtx33* out);                                 // slot 60, 0x800F3F48
     virtual int Nutcracker_v65();                                      // slot 65, 0x801829D8, 5
     virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x800F3764
 };
@@ -1032,20 +1032,20 @@ public:
     CCatapult(int unused, const char* prefix, InputDevice* pad, void* shadowMgr, void* shadowTexture, WeaponRegistry* weapons,
               Vec3f* position, float heading, int avatarIndex);
     virtual ~CCatapult();                                               // slot 6, 0x800E1D28
-    virtual void Actor_v12();                                           // slot 12, 0x800E69CC
-    virtual void Actor_v14();                                           // slot 14, 0x800E3E6C
-    virtual void Actor_v16();                                           // slot 16, 0x800E5700
-    virtual void Protagonist_v25(F32 dt);                               // slot 25, 0x800E45F4
-    virtual void Protagonist_v27(F32 dt);                               // slot 27, 0x800E5578
-    virtual int Protagonist_v31(CActor* other, Contact* contact, int arg);  // slot 31, 0x800E83B4
-    virtual int Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b,
+    virtual void UpdateModel();                                           // slot 12, 0x800E69CC
+    virtual void PreUpdate();                                           // slot 14, 0x800E3E6C
+    virtual void PostUpdate();                                           // slot 16, 0x800E5700
+    virtual void BeginStep(F32 dt);                               // slot 25, 0x800E45F4
+    virtual void EndStep(F32 dt);                               // slot 27, 0x800E5578
+    virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 31, 0x800E83B4
+    virtual int HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b,
                     char* xf, S32* result, int surface);                // slot 35, 0x800E6C98
-    virtual void Catapult_v48(ActorInterface* other, const Vec3f& point, const Vec3f& dir); // slot 48, 0x800E6AF0, bump
+    virtual void Bump(ActorInterface* other, const Vec3f& point, const Vec3f& dir); // slot 48, 0x800E6AF0, bump
     virtual void Catapult_v49();                                       // slot 49, 0x801843A0
     virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x800E3250
-    virtual CActor* ActorInterface_v05();                               // RigidBodyInterface slot 5, 0x8018439C
-    virtual int ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int part); // RigidBodyInterface slot 11, 0x800E6724
-    virtual ActorInterface* ActorInterface_v18();                       // RigidBodyInterface slot 18, 0x80184394
+    virtual CActor* GetActor();                               // RigidBodyInterface slot 5, 0x8018439C
+    virtual int GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part); // RigidBodyInterface slot 11, 0x800E6724
+    virtual ActorInterface* GetIgnoredInterface();                       // RigidBodyInterface slot 18, 0x80184394
 
     int HasDriver() const { return avatarIndex <= 1; }
 };
@@ -1061,15 +1061,15 @@ OFFSET_CHECK(CCatapult, rider, 0x2BBC);
 OFFSET_CHECK(CCatapult, grounded, 0x2C08);
 
 extern "C" {
-extern DeviceName lbl_803A0198[];               // the last row has an empty name
-extern DeviceType lbl_803A01D8[];
-extern TriggerType lbl_803A0E18[];              // the last row has an empty name
-extern VolTriggerActionName lbl_803A1338[];     // the last row has action 0
-extern GP(PlantParams) lbl_80405070;            // list of all plant parameters
-extern S32 lbl_80405078;                        // number of suspension bridges, the last one frees the next table
-extern GP(BridgeModelInfo) lbl_8040507C;        // one for each modelIndex
-extern S32 lbl_804050A0;                        // chord that the next zipline plays, 0 to 3
-extern Array<GP(CRiverRunWoody)> lbl_803C6098;  // all Woodies on the river
+extern DeviceName kDeviceNames[];               // the last row has an empty name
+extern DeviceType kDeviceTypes[];
+extern TriggerType gTriggerTypes[];              // the last row has an empty name
+extern VolTriggerActionName kVolTriggerActions[];     // the last row has action 0
+extern GP(PlantParams) gPlantParams;            // list of all plant parameters
+extern S32 gBridgeCount;                        // number of suspension bridges, the last one frees the next table
+extern GP(BridgeModelInfo) gBridgeModelInfo;        // one for each modelIndex
+extern S32 gZiplineChord;                        // chord that the next zipline plays, 0 to 3
+extern Array<GP(CRiverRunWoody)> gRiverRunWoodies;  // all Woodies on the river
 }
 
 #endif

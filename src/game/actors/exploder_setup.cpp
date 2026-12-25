@@ -22,7 +22,7 @@ enum {
 };
 
 extern "C" {
-extern SpawnTypeName lbl_803A0558[];
+extern SpawnTypeName gSpawnTypeNames[];
 
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
 Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
@@ -31,25 +31,25 @@ Instance* FindInstance(LoadContext* files, const char* name, const char* kind, i
 
 // Names in the defaults of the types, in writable arrays. The size of the short ones puts them in small data.
 extern "C" {
-extern char barrelPiece[] asm("lbl_803A0718");                      // "EXBarrelA"
-extern char barrelEffect[] asm("lbl_803A0724");                     // "BarrelExp"
-extern char barrelSound[] asm("lbl_803A0730");                      // "Barrel_Explode"
-extern char barrelSwampEffect[] asm("lbl_803A0740");                // "GCNBarrelExp"
-extern char barrelPieceEffect[4] asm("lbl_80405008");               // ""
-extern char dummyPiece[] asm("lbl_803A0750");                       // "EXBarrelA"
-extern char dummyEffect[] asm("lbl_803A075C");                      // "DummyExp"
-extern char dummySound[] asm("lbl_803A0768");                       // "Barrel_Explode"
-extern char dummyPieceEffect[4] asm("lbl_80405014");                // ""
-extern char smallPillarEffect[] asm("lbl_803A0778");                // "FF_Pillar_Weak_First"
-extern char smallPillarPieceEffect[4] asm("lbl_80405020");          // ""
-extern char smallPillarSound[4] asm("lbl_80405024");                // ""
-extern char mediumPillarEffect[] asm("lbl_803A0790");               // "FF_Pillar_Weak"
-extern char mediumPillarPieceEffect[4] asm("lbl_80405030");         // ""
-extern char mediumPillarSound[4] asm("lbl_80405034");               // ""
-extern char bigPillarPiece[8] asm("lbl_80405040");                  // "Srock"
-extern char bigPillarEffect[] asm("lbl_803A07A0");                  // "FF_Pillar_Strong"
-extern char bigPillarPieceEffect[4] asm("lbl_80405048");            // ""
-extern char bigPillarSound[4] asm("lbl_8040504C");                  // ""
+extern char barrelPiece[] asm("gBarrelPiece");                      // "EXBarrelA"
+extern char barrelEffect[] asm("gBarrelEffect");                     // "BarrelExp"
+extern char barrelSound[] asm("gBarrelSound");                      // "Barrel_Explode"
+extern char barrelSwampEffect[] asm("gBarrelSwampEffect");                // "GCNBarrelExp"
+extern char barrelPieceEffect[4] asm("gBarrelPieceEffect");               // ""
+extern char dummyPiece[] asm("gDummyPiece");                       // "EXBarrelA"
+extern char dummyEffect[] asm("gDummyEffect");                      // "DummyExp"
+extern char dummySound[] asm("gDummySound");                       // "Barrel_Explode"
+extern char dummyPieceEffect[4] asm("gDummyPieceEffect");                // ""
+extern char smallPillarEffect[] asm("gSmallPillarEffect");                // "FF_Pillar_Weak_First"
+extern char smallPillarPieceEffect[4] asm("gSmallPillarPieceEffect");          // ""
+extern char smallPillarSound[4] asm("gSmallPillarSound");                // ""
+extern char mediumPillarEffect[] asm("gMediumPillarEffect");               // "FF_Pillar_Weak"
+extern char mediumPillarPieceEffect[4] asm("gMediumPillarPieceEffect");         // ""
+extern char mediumPillarSound[4] asm("gMediumPillarSound");               // ""
+extern char bigPillarPiece[8] asm("gBigPillarPiece");                  // "Srock"
+extern char bigPillarEffect[] asm("gBigPillarEffect");                  // "FF_Pillar_Strong"
+extern char bigPillarPieceEffect[4] asm("gBigPillarPieceEffect");            // ""
+extern char bigPillarSound[4] asm("gBigPillarSound");                  // ""
 }
 
 // Next setting of the section. As inline functions these would load the arguments in another order.
@@ -65,7 +65,7 @@ extern char bigPillarSound[4] asm("lbl_8040504C");                  // ""
         else member = 0;                                                                                                 \
     }
 
-CExploder::CExploder() : CMover(*lbl_803C5E7C)
+CExploder::CExploder() : CMover(*kClass_Exploder)
 {
     pieces = 0;
     intact = 1;
@@ -124,7 +124,7 @@ static inline int CanBeSetUp(const CExploder* self)
 }
 
 // Setup from the settings, or with the defaults of the type when it was not created from a level file.
-int CExploder::Simple_v45()
+int CExploder::Setup()
 {
     char* baseName = 0;
     char* baseEffect = 0;
@@ -134,7 +134,7 @@ int CExploder::Simple_v45()
     char* respawnEffect = 0;
     EventHandler& handler = *this;
     CEventDispatcher__Register(&gEvents, &handler, EVENT_TO_ACTORS);
-    if (!CMover::Simple_v45()) return 0;
+    if (!CMover::Setup()) return 0;
     pushHint = kHintJuggernaut;
     category &= ~kLayer01000000;
     CFloater__SetStationary(this, 1);
@@ -146,7 +146,7 @@ int CExploder::Simple_v45()
     if (!CanBeSetUp(this)) return 0;
     if (hasAttributes) {
         hitsLeft = 1;
-        fn_801E1DFC(gAttrReader);
+        PropertyStream__OnRead(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "exploder_info");
         sound = READ_STRING("sound_name");
         baseName = READ_STRING("base_piece");
@@ -249,8 +249,8 @@ int CExploder::Simple_v45()
         if (spawn) {
             const char* type = READ_STRING("spawn_type");
             int i;
-            for (i = 0; lbl_803A0558[i].type != -1 && strcasecmp(lbl_803A0558[i].name, type); i++) {}
-            spawnType = lbl_803A0558[i].type;
+            for (i = 0; gSpawnTypeNames[i].type != -1 && strcasecmp(gSpawnTypeNames[i].name, type); i++) {}
+            spawnType = gSpawnTypeNames[i].type;
             if (spawnType == -1) spawn = 0;
         }
         respawn = READ_INT("respawn") == 1;
@@ -343,7 +343,7 @@ int CExploder::Simple_v45()
             hitsToBreak = 0;
             catapultBreaks = 1;
             catapultStoneBreaks = 1;
-            Actor_v11(1);
+            Hide(1);
             break;
         case ACTOR_FINAL_BOSS_PILLAR_EXPLODE_MED:
             baseName = 0;
@@ -369,7 +369,7 @@ int CExploder::Simple_v45()
             hitsToBreak = 0;
             catapultBreaks = 1;
             catapultStoneBreaks = 1;
-            Actor_v11(1);
+            Hide(1);
             break;
         case ACTOR_FINAL_BOSS_PILLAR_EXPLODE_BIG:
             baseName = bigPillarPiece;
@@ -395,7 +395,7 @@ int CExploder::Simple_v45()
             pieceLifeTime = 2.5f;
             catapultBreaks = 1;
             catapultStoneBreaks = 1;
-            Actor_v11(1);
+            Hide(1);
             break;
         default:
             return 0;
@@ -572,4 +572,4 @@ void BreakPiece__HideAll(const char* name, BreakPiece** pieces)
 }
 }
 
-int CExploder::Protagonist_v32(CActor* other, Contact* contact) { return 0; }
+int CExploder::TryGrab(CActor* other, Contact* contact) { return 0; }

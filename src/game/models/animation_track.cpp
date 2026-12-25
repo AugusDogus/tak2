@@ -57,7 +57,7 @@ float AnimCurve__Evaluate(AnimCurve* curve, unsigned time) {
 int AnimationTrack__Sample(AnimSample* out, AnimationTrack* track, int time, int mirrored) {
     unsigned mask = track->mask;
     AnimCurve* curve = track->curves;
-    *out = lbl_803D6AE4;
+    *out = gDefaultAnimSample;
     int moves = 0;
     if (mask & kTrackPosition) {
         moves = 1;

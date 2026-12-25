@@ -10,12 +10,12 @@
 enum { kScriptOnGround = 0x10000000 };
 
 extern "C" {
-extern Vec3f lbl_803D6148;              // up
+extern Vec3f kUpVector;              // up
 extern char CStageEntity__vtable[], CQuery__vtable[];
-extern char lbl_80384B70[];             // vtable of CQueryLine
-extern char lbl_80344E50[];             // vtable of PooledListChunk
-extern char lbl_80344EA0[];             // vtable of PooledObject
-extern char lbl_803736A8[];             // vtable of ObbObbPair
+extern char CQueryLine__vtable[];             // vtable of CQueryLine
+extern char PooledListChunk__vtable[];             // vtable of PooledListChunk
+extern char PooledObject__vtable[];             // vtable of PooledObject
+extern char ObbObbPair__vtable[];             // vtable of ObbObbPair
 
 
 }
@@ -29,14 +29,14 @@ struct LocalPair {
     GP(ObbShape) a;
     GP(ObbShape) b;
     LocalPair(void* p, char* v, const int& k, ObbShape* x, ObbShape* y) { pool = p; kind = k; vtable = v; a = x; b = y; }
-    ~LocalPair() { vtable = lbl_80344EA0; }
+    ~LocalPair() { vtable = PooledObject__vtable; }
 };
 struct LocalObbPair : LocalPair {
     U32 done;
     char results[0x154];
     Vec3f points[48];
     char result[0x28];
-    LocalObbPair(ObbShape* x, ObbShape* y) : LocalPair(0, lbl_803736A8, kPairObbObb, x, y) { done = 0; }
+    LocalObbPair(ObbShape* x, ObbShape* y) : LocalPair(0, ObbObbPair__vtable, kPairObbObb, x, y) { done = 0; }
 };
 SIZE_CHECK(LocalObbPair, 0x3E0);
 
@@ -122,7 +122,7 @@ struct FeelerQuery : FeelerQueryHead {
     PoolMark mark;
     FeelerQuery(const FeelerType& id) : FeelerQueryHead(id)
     {
-        category |= kLayer20000000;
+        category |= kLayerQueries;
         ignored = 0;
         ownsIgnored = 0;
         selectShape = 1;
@@ -147,11 +147,11 @@ struct FeelerQuery : FeelerQueryHead {
     }
 };
 struct FeelerLine : FeelerQuery {
-    FeelerLine(const FeelerType& id) : FeelerQuery(id) { vtable = lbl_80384B70; }
+    FeelerLine(const FeelerType& id) : FeelerQuery(id) { vtable = CQueryLine__vtable; }
 };
 struct Feeler : FeelerLine {
     FeelerRay ray;
-    Feeler(const FeelerType& id = *(const FeelerType*)kClass_64000000) : FeelerLine(id)
+    Feeler(const FeelerType& id = *(const FeelerType*)kClass_QueryLine) : FeelerLine(id)
     {
         selectShape = 0;
         ownShape = 1;
@@ -162,7 +162,7 @@ struct Feeler : FeelerLine {
     float T() const { return ray.t; }
     float Length() const { return ray.dir.Length(); }
     int GetNormal(Vec3f& out) const { return ray.GetNormal(out); }
-    ~Feeler() { CastQuery__dtor_a(this, 0); }
+    ~Feeler() { CQueryLine__dtor(this, 0); }
 };
 SIZE_CHECK(Feeler, 0x90);
 struct FeelerResult {
@@ -172,7 +172,7 @@ struct FeelerResult {
     GP(Contact) items;
     void* operator new(unsigned n) { return ::operator new(n); }
     void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
-    FeelerResult(MarkPool* p) { pool = p; vtable = lbl_80344E50; items = 0; }
+    FeelerResult(MarkPool* p) { pool = p; vtable = PooledListChunk__vtable; items = 0; }
 };
 static inline FeelerResult* NewFeelerResult(MarkPool* p)
 {
@@ -239,7 +239,7 @@ extern "C" Vec3f CMover__AvoidWalls(CMover* self, float dt)
         float sideZ = k * Z(step);
         Feeler feelers[3];
 
-        feelers[0].includeMask = kLayerC0000000;
+        feelers[0].includeMask = kLayerWorld;
         FeelerRay& middle = feelers[0].ray;
         Vec3f& start = middle.Start();
         const Vec3f& from = self->oldPos;
@@ -248,14 +248,14 @@ extern "C" Vec3f CMover__AvoidWalls(CMover* self, float dt)
         middle.Dir().Set(sideX + step.x, 0.0f, sideZ + Z(step));
         middle.SetSides(kRayHitFront);
 
-        feelers[1].includeMask = kLayerC0000000;
+        feelers[1].includeMask = kLayerWorld;
         FeelerRay& left = feelers[1].ray;
         left.SetMode(kRayNearest);
         left.Start().Set(from.x + sideZ, start.y, from.z - sideX);
         left.Dir() = step;
         left.SetSides(kRayHitFront);
 
-        feelers[2].includeMask = kLayerC0000000;
+        feelers[2].includeMask = kLayerWorld;
         FeelerRay& right = feelers[2].ray;
         right.SetMode(kRayNearest);
         right.Start().Set(from.x - sideZ, start.y, from.z + sideX);
@@ -290,7 +290,7 @@ extern "C" Vec3f CMover__AvoidWalls(CMover* self, float dt)
 }
 
 // Moves for one step: along the ballistic path, or with the velocity after adding up the accelerations.
-void CMover::Protagonist_v26(F32 dt)
+void CMover::Move(F32 dt)
 {
     if (!envActive) return;
     Vec3f accel;
@@ -312,7 +312,7 @@ void CMover::Protagonist_v26(F32 dt)
             AddZ(accel, k * oldVel.z);
         }
         int moves = 0;
-        if (!Simple_v54() && !carrier) moves = 1;
+        if (!IsStationary() && !carrier) moves = 1;
         if (moves) vel = oldVel + accel * dt;
         CFloater__UpdateMovement(this, dt);
     }
@@ -320,10 +320,10 @@ void CMover::Protagonist_v26(F32 dt)
 }
 
 // End of a step: advances the time of the ballistic path. Where it ends, the mover is pushed out of others.
-void CMover::Protagonist_v27(F32 dt)
+void CMover::EndStep(F32 dt)
 {
     if (envActive) {
-        CSimple::Protagonist_v27(dt);
+        CSimple::EndStep(dt);
         BallisticPath* path = &ballistic;
         if (ballistic.active) {
             MathUtil__AdvanceBallisticPathTime(path, dt);
@@ -346,9 +346,9 @@ extern "C" void CMover__Mount(CMover* self, CMover* mount)
     ActorInterface* body = self->mount->collision;
     self->ignoreInterface = body;
     if (body) {
-        self->ignoreActor = body->ActorInterface_v05();
-        CActor* ignored = self->ignoreInterface->ActorInterface_v05();
-        int events = lbl_80405708;
+        self->ignoreActor = body->GetActor();
+        CActor* ignored = self->ignoreInterface->GetActor();
+        int events = gIgnoredActorEvents;
         self->ignoredActor = ignored;
         if (events) ignored->deathEvents |= events;
     } else {
@@ -374,26 +374,26 @@ extern "C" void CMover__Dismount(CMover* self)
 extern "C" void CMover__SetSeatOffset(CMover* self, Vec3f* offset) { self->seatOffset = *offset; }
 
 // A rider takes its place and its velocity from the mount.
-void CMover::Actor_v12()
+void CMover::UpdateModel()
 {
     if (mount) {
-        mount->Mover_v59(&this->CActor::pos);
-        mount->Mover_v60(&rot);
+        mount->GetSeatPosition(&this->CActor::pos);
+        mount->GetSeatRotation(&rot);
         UpdateObbCenter();
         vel = mount->vel;
         angVel = mount->angVel;
-        Actor_v20();
+        UpdateInstanceMatrix();
     }
-    CSimple::Actor_v12();
+    CSimple::UpdateModel();
 }
 
 // After the movement: finds the ground below the mover, puts it there and tells the actor that it stands on. In place of
 // that a mover with an attachment follows it.
-void CMover::Actor_v16()
+void CMover::PostUpdate()
 {
     if (!envActive) return;
     if (mount) {
-        CSimple::Actor_v16();
+        CSimple::PostUpdate();
         return;
     }
     int wasOnGround = onGround;
@@ -402,7 +402,7 @@ void CMover::Actor_v16()
         vel.y = 0.0f;
     } else {
         int noGround = 0;
-        if (Simple_v54() || CMover__GetIgnoreGroundCol(this) || carrier) noGround = 1;
+        if (IsStationary() || CMover__GetIgnoreGroundCol(this) || carrier) noGround = 1;
         ObbShape* body;
         if (noGround) {
             SetOnGround(this, 0);
@@ -415,7 +415,7 @@ void CMover::Actor_v16()
         } else {
             // The ray starts in the middle of the box, higher if the mover falls fast.
             float height = (box.box.lo.y + box.box.hi.y) * 0.5f + Y(obbCenterLocal);
-            if (Protagonist_v41()->y < gravity * 0.1f) height -= Protagonist_v41()->y * gTime.dt;
+            if (GetVelocity()->y < gravity * 0.1f) height -= GetVelocity()->y * gTime.dt;
             gCollision->pool.Rewind();
             CQueryXZ query;
             query.SetIgnored((IgnoreList*)CCollisionMgr__MakeIgnoreList(this, ignoreSupport, 0), 0);
@@ -484,12 +484,12 @@ void CMover::Actor_v16()
             }
         }
     }
-    CSimple::Actor_v16();
+    CSimple::PostUpdate();
 }
 
 // Contact with a surface at a point. A mover that moves into the surface loses that part of its velocity. If the surface is a
 // steep wall it also turns away by 180 degrees per second. One that faces the wall within 0.44 rad does not turn, but the
-// touch is counted for Protagonist_v33.
+// touch is counted for OnTouched.
 extern "C" int CMover__RespondToSurface(CMover* self, Vec3f* point, Vec3f* normal)
 {
     int result = kContactIgnored;
@@ -502,7 +502,7 @@ extern "C" int CMover__RespondToSurface(CMover* self, Vec3f* point, Vec3f* norma
         dir.Normalize();
         gCollision->pool.Rewind();
         CQueryLine query;
-        query.includeMask = kLayerC0000000;
+        query.includeMask = kLayerWorld;
         Vec3f end = *point + dir;
         query.GetRay().SetMode(kRayAny);
         query.GetRay().SetSegment(self->Pos(), end);
@@ -527,7 +527,7 @@ extern "C" int CMover__RespondToSurface(CMover* self, Vec3f* point, Vec3f* norma
 }
 
 // pushHint as it counts against other. Actors in kLayer04000000 (avatars) can only push it if playerDisplace is set.
-int CMover::Protagonist_v29(CActor* other)
+int CMover::GetPushHint(CActor* other)
 {
     int impotent = kHintImpotent;
     int hint = pushHint;
@@ -542,7 +542,7 @@ int CMover::Protagonist_v29(CActor* other)
 }
 
 // Resolves the contact for this side: moves out of the other actor if it has to give way, and slides along the surface.
-int CMover::Protagonist_v31(CActor* other, Contact* contact, int otherMoved)
+int CMover::ResolveContact(CActor* other, Contact* contact, int otherMoved)
 {
     int yields = 1;
     int hit = 0;
@@ -554,7 +554,7 @@ int CMover::Protagonist_v31(CActor* other, Contact* contact, int otherMoved)
         isProtagonist = 1;
         if (allowDisplace == 0) yields = 0;
         else if (pushHint & kHintJuggernaut) yields = 0;
-        else if (o->Protagonist_v29(this) & kHintImpotent) yields = 0;
+        else if (o->GetPushHint(this) & kHintImpotent) yields = 0;
         else if (HasLayer(o->category, kLayer04000000) && playerDisplace == 0) yields = 0;
         else if (IsType(o, kClass_Mover) && o->onGround == 0) yields = 0;
         if (o->pushHint & kHintJuggernaut) yields = 1;
@@ -567,7 +567,7 @@ int CMover::Protagonist_v31(CActor* other, Contact* contact, int otherMoved)
     F32 back;
     F32 front;
     int found;
-    if (planeFitAlwaysVertical) found = Contact__GetPlaneEx(contact, &lbl_803D6148, &point, &normal);
+    if (planeFitAlwaysVertical) found = Contact__GetPlaneEx(contact, &kUpVector, &point, &normal);
     else found = Contact__GetPlane(contact, &point, &normal);
     if (found) {
         Contact__GetDepths(contact, &point, &normal, &back, &front);
@@ -579,7 +579,7 @@ int CMover::Protagonist_v31(CActor* other, Contact* contact, int otherMoved)
         CActor::pos += push;
         obbCenter += push;
         result |= kContactMoved;
-        CollisionVolumeSet* set = Protagonist_v36();
+        CollisionVolumeSet* set = GetActiveVolumes();
         if (set) {
             for (unsigned i = 0; i < (unsigned)set->count; i++) {
                 CollisionVolume* volume = &set->volumes[i];
@@ -594,14 +594,14 @@ int CMover::Protagonist_v31(CActor* other, Contact* contact, int otherMoved)
 
 // Touched another actor: ends the ballistic flight. If CMover__RespondToSurface found a wall straight ahead in this step, the mover sends
 // itself the event for that.
-void CMover::Protagonist_v33(CActor* other, Contact* contact)
+void CMover::OnTouched(CActor* other, Contact* contact)
 {
     if (wallTouches) {
-        int event = lbl_804056E8;
+        int event = gEventRanIntoWall;
         if (event) ((EventHandler&)*this).HandleEvent(event, 0, 0);
         wallTouches = 0;
     }
-    CSimple::Protagonist_v33(other, contact);
+    CSimple::OnTouched(other, contact);
     if (ballistic.active) {
         ballistic.active = 0;
         ZeroVec(vel);
@@ -610,17 +610,17 @@ void CMover::Protagonist_v33(CActor* other, Contact* contact)
 
 // What it collides with now: only the static world in a ballistic flight, everything but that when it is stationary, nothing
 // while it is carried or not active.
-int CMover::Simple_v55()
+int CMover::GetCollisionUse()
 {
     int bits = collisionParticipating;
     if (bits == -1) {
         if (envActive) {
-            if (ballistic.active) return kUseLayerC0000000;
+            if (ballistic.active) return kUseLayerWorld;
             int carried = 1;
             if (carrier == 0) carried = 0;
             if (!carried) {
-                if (Simple_v54()) return kUseCollisionLayers | kUseLayer20000000;
-                return kUseCollisionLayers | kUseLayerC0000000 | kUseLayer20000000;
+                if (IsStationary()) return kUseCollisionLayers | kUseLayerQueries;
+                return kUseCollisionLayers | kUseLayerWorld | kUseLayerQueries;
             }
         }
         return 0;
@@ -629,17 +629,17 @@ int CMover::Simple_v55()
 }
 
 // Position of the seat: the rider bone and seatOffset, which turns with the seat.
-void CMover::Mover_v59(Vec3f* out)
+void CMover::GetSeatPosition(Vec3f* out)
 {
     Vec3f seat = CActor__GetBoneStartPos(this, riderBone->bone->b.id);
     Mtx33 m;
-    Mover_v60(&m);
+    GetSeatRotation(&m);
     seat = seat + seatOffset * m;
     *out = seat;
 }
 
 // Rotation of the seat in the world.
-void CMover::Mover_v60(Mtx33* out)
+void CMover::GetSeatRotation(Mtx33* out)
 {
     Mat33 m;
     CActor__GetBoneParentRotation(this, riderBone->bone->b.id, &m);
@@ -653,7 +653,7 @@ static inline float StickX(InputDevice* device)
 }
 
 // A point 1 in front of the mover, to the side by the stick or the direction buttons.
-Vec3f CMover::Mover_v61(F32 scale)
+Vec3f CMover::GetStickTarget(F32 scale)
 {
     InputDevice* device = gInput->GetPlayerDevice(pad);
     Vec3f d(-StickX(device) * scale, 0.0f, 1.0f);
@@ -667,7 +667,7 @@ Vec3f CMover::Mover_v61(F32 scale)
 }
 
 // Stick of the controller, forward and back.
-F32 CMover::Mover_v62()
+F32 CMover::GetStickY()
 {
     InputDevice* device = gInput->GetPlayerDevice(pad);
     float y;

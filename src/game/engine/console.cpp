@@ -24,13 +24,13 @@ enum {
 typedef int (*ConsoleHandler)(CConsole* console, const char* command, const char* arguments);
 
 extern "C" {
-extern ConsoleCommand lbl_803A6B4C[];       // the commands of a new console
-extern char lbl_803D52A8[];                 // unit name for CConsole__BindFloat
+extern ConsoleCommand kConsoleCommands[];       // the commands of a new console
+extern char gBindUnitName[];                 // unit name for CConsole__BindFloat
 char* __builtin_saveregs();                 // with this type va_start copies in place, without a call of memcpy
 }
 
 // The packed .var files of the world are in use: they set the values directly and no variables are created.
-static inline int UsesPackedFiles() { return lbl_804056A8 != 0; }
+static inline int UsesPackedFiles() { return gWorldVarFiles != 0; }
 
 // The first context: Array::Get(0) with the loops written in another way, which gives other code.
 static inline GP(VariableContext)& GlobalContext(CConsole* self) {
@@ -65,14 +65,14 @@ CConsole::CConsole() : contexts(300, 4, 0, 1) {
     output = 0;
     verbosity = VERBOSITY_ERROR;
     VariableContext* global = new VariableContext("global", 1, 60);
-    fn_801C63AC(global);
+    VariableContext__MarkGlobal(global);
     CmdCon__AddContext(this, global);
     current = GlobalContext(this);
     line = 0;
     lineSize = 0;
     commandCount = kCommandCount;
     commands = new ConsoleCommand[kCommandCount];
-    for (int i = 0; i < commandCount; i++) commands[i] = lbl_803A6B4C[i];
+    for (int i = 0; i < commandCount; i++) commands[i] = kConsoleCommands[i];
     directory = 0;
 }
 
@@ -108,7 +108,7 @@ int CmdCon__AddContext(CConsole* self, VariableContext* context) {
     if (CmdCon__FindContext(self, context->name)) return 1;
     if (self->contexts.Count() > 0 && !strcasecmp(context->name, "global")) return 0;
     int added = self->contexts.Add(context);
-    fn_801C3548(self);
+    CmdCon__OnContextAdded(self);
     return added;
 }
 
@@ -227,7 +227,7 @@ int CConsole__ExecFile(CConsole* self, const char* name) {
     text[size] = 0;
     File__Close(file, 3);
     CmdCon__PrintNotify(self, "Executing '%s'.", path);
-    lbl_804056A4 = 0;
+    gVariableChanged = 0;
     int verbosity = self->verbosity;
     self->verbosity = VERBOSITY_ERROR;
     int result = CmdCon__ExecuteText(self, (const S8*)text);
@@ -375,12 +375,12 @@ int CConsole__BindFloat(float scale, CConsole* self, const char* context, const 
                                          *(S32*)&scale, flags, changeEvent, listener);
     }
     if (inverse) {
-        sprintf(lbl_803D52A8, "*1/%g", scale);
-        return VarRealUnit__CreateScaled(self, context, name, target, lbl_803D52A8, VarConvert__ScaledReciprocal, VarConvert__ScaledReciprocal,
+        sprintf(gBindUnitName, "*1/%g", scale);
+        return VarRealUnit__CreateScaled(self, context, name, target, gBindUnitName, VarConvert__ScaledReciprocal, VarConvert__ScaledReciprocal,
                                          *(S32*)&scale, flags, changeEvent, listener);
     }
-    sprintf(lbl_803D52A8, "*%g", scale);
-    return VarRealUnit__CreateScaled(self, context, name, target, lbl_803D52A8, VarConvert__Multiply, VarConvert__Divide,
+    sprintf(gBindUnitName, "*%g", scale);
+    return VarRealUnit__CreateScaled(self, context, name, target, gBindUnitName, VarConvert__Multiply, VarConvert__Divide,
                                      *(S32*)&scale, flags, changeEvent, listener);
 }
 
@@ -485,7 +485,7 @@ int CmdCon__FindContextIndex(CConsole* self, const char* name) {
 }
 
 // Called after a context was added.
-void fn_801C3548(CConsole*) {}
+void CmdCon__OnContextAdded(CConsole*) {}
 
 // Runs one line: a comment, a command, or a variable as "[context.]name [value]". The result is that of the command.
 int CmdCon__ExecuteLine(CConsole* self, const char* line) {
@@ -690,7 +690,7 @@ int CmdCon__ExecuteVariable(CConsole* self, const char* contextName, const char*
             if (contextName) CmdCon__PrintNotify(self, "%s.%s = %s", contextName, name, text);
             else CmdCon__PrintNotify(self, "%s = %s", name, text);
         }
-        lbl_804056A4 = 1;
+        gVariableChanged = 1;
     } else {
         if (variable->flags & VAR_NO_READ) {
             CmdCon__PrintError(self, "'%s' is write only.", name);

@@ -22,7 +22,7 @@ void CEnemy__Approach(CEnemy* self)
     case ENEMY_SPAWNER: CEnemy__ApproachSpawner(self); break;
     case ENEMY_SPIDER: CEnemy__ApproachSpider(self); break;
     case ENEMY_ANGLER: CEnemy__ApproachAngler(self); break;
-    case ENEMY_SPIDER_ANG: CEnemy__ApproachSpiderAng(self); break;
+    case ENEMY_SPIDER_ANG: CEnemy__ApproachSpiderAngler(self); break;
     case ENEMY_HAPPY: CEnemy__ApproachHappy(self); break;
     }
 }
@@ -105,7 +105,7 @@ void CEnemy__ApproachAngler(CEnemy* self)
 }
 
 // Angler spider: walks to the target. It teleports when the way is blocked, and at random while it is more than 6 units away.
-void CEnemy__ApproachSpiderAng(CEnemy* self)
+void CEnemy__ApproachSpiderAngler(CEnemy* self)
 {
     if (self->busy) return;
     CEnemy__TurnToward(self, self->goal);

@@ -5,13 +5,13 @@
 #include "game/offset.h"
 
 extern "C" {
-extern char lbl_8037AEA8[];                 // vtable of VariableBase
+extern char VariableBase__vtable[];                 // vtable of VariableBase
 }
 
 // End of every destructor here. They are written out because real ones would put the vtables into this file.
 static inline void DestroyVariable(VariableBase* self, int flags)
 {
-    OFF(void*, self, 4) = lbl_8037AEA8;
+    OFF(void*, self, 4) = VariableBase__vtable;
     if (flags & 1) Heap_Delete(self);
 }
 

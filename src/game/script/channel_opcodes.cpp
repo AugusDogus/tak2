@@ -49,7 +49,7 @@ int AnimScript__OpTestAnimFinishedOnChannel(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
-    int finished = Animation__IsFinished(&ts->players[t->PopInt()]);
+    int finished = AnimPlayer__IsFinished(&ts->players[t->PopInt()]);
     ts->threads[thread]->condition = finished;
     return 0;
 }
@@ -78,7 +78,7 @@ int AnimScript__OpWaitAnimFinishedOnChannel(ts_Actor* ts, int thread, S32** pc)
         (*pc)++;
     }
     int channel = *(S32*)&t->stack[t->sp];
-    if (Animation__IsFinished(&ts->players[channel])) {
+    if (AnimPlayer__IsFinished(&ts->players[channel])) {
         t->sp--;
         return 0;
     }
@@ -99,7 +99,7 @@ int AnimScript__OpWaitAnimFrameOnChannel(ts_Actor* ts, int thread, S32** pc)
     int channel = *(S32*)&t->stack[t->sp];
     unsigned frame = *(S32*)&t->stack[t->sp - 1];
     AnimPlayer* player = &ts->players[channel];
-    if (Animation__IsFinished(player) || (Animation__TryLoop(player) && (unsigned)AnimPlayer__GetFrame(player) >= frame)) {
+    if (AnimPlayer__IsFinished(player) || (AnimPlayer__FinishBlend(player) && (unsigned)AnimPlayer__GetFrame(player) >= frame)) {
         t->sp -= 2;
         return 0;
     }
@@ -137,7 +137,7 @@ int AnimScript__OpWaitBlendOnChannel(ts_Actor* ts, int thread, S32** pc)
         (*pc)++;
     }
     int channel = *(S32*)&t->stack[t->sp];
-    if (Animation__TryLoop(&ts->players[channel])) {
+    if (AnimPlayer__FinishBlend(&ts->players[channel])) {
         t->sp--;
         return 0;
     }
@@ -147,7 +147,7 @@ int AnimScript__OpWaitBlendOnChannel(ts_Actor* ts, int thread, S32** pc)
 }
 
 // Pauses the animation of a player.
-int AnimScript__OpEnableChannelFlag(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpPauseAnimationOnChannel(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
@@ -156,7 +156,7 @@ int AnimScript__OpEnableChannelFlag(ts_Actor* ts, int thread, S32** pc)
 }
 
 // Resumes the animation of a player.
-int AnimScript__OpDisableChannelFlag(ts_Actor* ts, int thread, S32** pc)
+int AnimScript__OpResumeAnimationOnChannel(ts_Actor* ts, int thread, S32** pc)
 {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);

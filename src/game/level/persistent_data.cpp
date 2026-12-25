@@ -20,9 +20,9 @@ struct PersistentGoal {
 };
 
 extern "C" {
-extern PersistentGoal lbl_8039AAD0[];   // ends with the name "-1", which is the only row in the game
-extern S32 lbl_80404EFC;                // text buffer used last
-extern char lbl_803BF1A4[2][0x32];
+extern PersistentGoal kPersistentGoals[];   // ends with the name "-1", which is the only row in the game
+extern S32 gWarpTitleIndex;                // text buffer used last
+extern char gWarpTitleBuffers[2][0x32];
 }
 
 enum { MATCH_ENTRY = MATCH_NAME | MATCH_KEY | MATCH_LEVEL };
@@ -52,7 +52,7 @@ void PersistentData__WarpTo(PersistentData* self, int level, const char* key, in
     } else {
         SaveGame__CancelRestore(gGame->saveGame, self->warp->level);
         CWorld__StartVolumeFade(gWorld, 1, 0.5f);
-        CWorld__LeaveLevel_800680E4(gWorld, self->warp->level, 0);
+        CWorld__ChangeLevel(gWorld, self->warp->level, 0);
     }
 }
 
@@ -85,10 +85,10 @@ void PersistentData__GetWarpPosition(PersistentData* self, Vec3f* pos, F32* yaw)
 // Text for a warp destination: the title of its level, or what to show if there is none. Two buffers take turns.
 char* PersistentData__GetWarpTitle(PersistentData*, PersistentEntry* warp, int isHere)
 {
-    int i = lbl_80404EFC ^= 1;
-    if (!warp) strcpy(lbl_803BF1A4[i], isHere ? "???" : "None available");
-    else sprintf(lbl_803BF1A4[i], "%s", (const char*)gLevels[warp->level].title);
-    return lbl_803BF1A4[lbl_80404EFC];
+    int i = gWarpTitleIndex ^= 1;
+    if (!warp) strcpy(gWarpTitleBuffers[i], isHere ? "???" : "None available");
+    else sprintf(gWarpTitleBuffers[i], "%s", (const char*)gLevels[warp->level].title);
+    return gWarpTitleBuffers[gWarpTitleIndex];
 }
 
 // Appends an entry, null if the table is full.
@@ -169,20 +169,20 @@ void PersistentData__OnValueChanged(PersistentData* self, PersistentEntry* entry
 {
     int i = 0;
     if (!entry) return;
-    for (; strcmp(lbl_8039AAD0[i].name, "-1"); i++) {
-        if (strcasecmp(lbl_8039AAD0[i].name, entry->name)) continue;
-        if (lbl_8039AAD0[i].level == -1) {
-            if (PersistentData__TallyDataByNameImpl(self, entry->name) != lbl_8039AAD0[i].value) continue;
-            CWorld__PlayVoiceOver(gWorld, lbl_8039AAD0[i].voiceOver, 2);
+    for (; strcmp(kPersistentGoals[i].name, "-1"); i++) {
+        if (strcasecmp(kPersistentGoals[i].name, entry->name)) continue;
+        if (kPersistentGoals[i].level == -1) {
+            if (PersistentData__TallyDataByNameImpl(self, entry->name) != kPersistentGoals[i].value) continue;
+            CWorld__PlayVoiceOver(gWorld, kPersistentGoals[i].voiceOver, 2);
             return;
         }
-        if (lbl_8039AAD0[i].level != entry->level) {
+        if (kPersistentGoals[i].level != entry->level) {
             if (entry->level != -1) continue;
-            if (lbl_8039AAD0[i].kind != 1 && lbl_8039AAD0[i].kind != 2) continue;
+            if (kPersistentGoals[i].kind != 1 && kPersistentGoals[i].kind != 2) continue;
         }
-        if (entry->value != lbl_8039AAD0[i].value) return;
+        if (entry->value != kPersistentGoals[i].value) return;
         gWorld->hud->ShowObjectiveCompleted();
-        if (lbl_8039AAD0[i].voiceOver) CWorld__PlayVoiceOver(gWorld, lbl_8039AAD0[i].voiceOver, 2);
+        if (kPersistentGoals[i].voiceOver) CWorld__PlayVoiceOver(gWorld, kPersistentGoals[i].voiceOver, 2);
         return;
     }
 }

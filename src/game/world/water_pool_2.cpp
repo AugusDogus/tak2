@@ -12,8 +12,8 @@ struct OwnedRipple : WaterRipple {
 };
 
 extern "C" {
-extern const char lbl_8036E640[];    // vtable of WaterPoolFloater
-extern char lbl_803E752C[];          // buffer for the names of settings, 100 characters
+extern const char WaterPoolFloater__vtable[];    // vtable of WaterPoolFloater
+extern char gWaterSettingName[];          // buffer for the names of settings, 100 characters
 
 float SampleFloatMap(WaterPoolFloatMap* map, float x, float z) asm("Bilinear__SampleFloatGrid");
 
@@ -51,14 +51,14 @@ void WaterPoolSurface__SplatPhysicsHeight(WaterPoolSurface* self, const Vec3f* p
     int x1 = x0 + 1, z1 = z0 + 1;
     float fx = x - (float)x0;
     float fz = z - (float)z0;
-    WaterCell__SetPhysicsHeight(self, x0, z0, height * (1.0f - fx) * (1.0f - fz));
-    WaterCell__SetPhysicsHeight(self, x1, z0, height * fx * (1.0f - fz));
-    WaterCell__SetPhysicsHeight(self, x0, z1, height * (1.0f - fx) * fz);
-    WaterCell__SetPhysicsHeight(self, x1, z1, height * fx * fz);
+    WaterPoolSurface__SetGridHeight(self, x0, z0, height * (1.0f - fx) * (1.0f - fz));
+    WaterPoolSurface__SetGridHeight(self, x1, z0, height * fx * (1.0f - fz));
+    WaterPoolSurface__SetGridHeight(self, x0, z1, height * (1.0f - fx) * fz);
+    WaterPoolSurface__SetGridHeight(self, x1, z1, height * fx * fz);
 }
 
 // Sets a point of the physics grid. The points on the edge do not move.
-void WaterCell__SetPhysicsHeight(WaterPoolSurface* self, int x, int z, float height)
+void WaterPoolSurface__SetGridHeight(WaterPoolSurface* self, int x, int z, float height)
 {
     if (x <= 0) return;
     if (x >= self->grid.cells) return;
@@ -143,7 +143,7 @@ WaterPool* WaterPool__Construct(WaterPool* self)
 struct OwnedFloater {
     char unk_00[0x18];
     const char* vtable;
-    ~OwnedFloater() { vtable = lbl_8036E640; }
+    ~OwnedFloater() { vtable = WaterPoolFloater__vtable; }
 };
 
 static inline RingRef<OwnedRipple>& Ripples(WaterPool* self) { return (RingRef<OwnedRipple>&)self->ripples; }
@@ -497,15 +497,15 @@ void WaterPoolDef__BindVariables(const char* section, WaterPoolDef* def)
 // Name of a setting of a layer, in a buffer that the next call uses again.
 char* Water__FormatLayerKey(const char* prefix, int i, const char* suffix)
 {
-    sprintf(lbl_803E752C, "%s%d%s", prefix, i, suffix);
-    return lbl_803E752C;
+    sprintf(gWaterSettingName, "%s%d%s", prefix, i, suffix);
+    return gWaterSettingName;
 }
 
 // Name of a setting of a cell, in the same buffer.
 char* Water__FormatCellKey(const char* prefix, int i, int j, const char* suffix)
 {
-    sprintf(lbl_803E752C, "%s%d_%d%s", prefix, i, j, suffix);
-    return lbl_803E752C;
+    sprintf(gWaterSettingName, "%s%d_%d%s", prefix, i, j, suffix);
+    return gWaterSettingName;
 }
 }
 

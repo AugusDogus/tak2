@@ -25,13 +25,13 @@ static inline void SetBoxFrame(CWeapon* self, const Vec3f& offset, const Mat33& 
 {
     self->boxOffset = offset;
     self->boxAxes = axes;
-    self->Actor_v17();
+    self->OnMoved();
 }
 static inline void SetMassFrame(CWeapon* self, const Vec3f& offset, const Mat33& axes)
 {
     self->centerOffset = offset;
     self->axes = axes;
-    self->Actor_v17();
+    self->OnMoved();
 }
 // Lower corner first: the order of the operands decides the registers.
 static inline Vec3f Extent(const Vec3f& lo, const Vec3f& hi) { return Vec3f(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z); }
@@ -40,7 +40,7 @@ static inline Vec3f Extent(const Vec3f& lo, const Vec3f& hi) { return Vec3f(hi.x
 // mass and inertia are those of a solid box. The mass is at least 0.7.
 void CWeapon::Setup(ModelRef* model, const MissileBodyDef* body, Weapon* newWeapon)
 {
-    CProtagonist::Actor_v07(model);
+    CProtagonist::CreateInstance(model);
     weapon = newWeapon;
     if (!body) return;
     Vec3f lo = ts->GetModel(0.0f)->box.lo;
@@ -56,8 +56,8 @@ void CWeapon::Setup(ModelRef* model, const MissileBodyDef* body, Weapon* newWeap
     identity.SetIdentity();
     SetBoxFrame(this, center, identity);
     SetMassFrame(this, center, identity);
-    ObbShape* shape = (ObbShape*)ActorInterface_v14();
-    Vec3f d = Extent(((ObbShape*)ActorInterface_v14())->box.lo, shape->box.hi);
+    ObbShape* shape = (ObbShape*)GetBox();
+    Vec3f d = Extent(((ObbShape*)GetBox())->box.lo, shape->box.hi);
     float m = body->density * d.x * d.y * d.z;
     if (!(m >= 0.7f)) m = 0.7f;
     mass = m;
@@ -77,8 +77,8 @@ extern "C" void CWeapon__Launch(CWeapon* self, const Mtx33* rot, const Vec3f* po
     self->pos = *pos;
     self->vel = *vel;
     self->angVel = *angVel;
-    self->Actor_v17();
-    self->Actor_v20();
+    self->OnMoved();
+    self->UpdateInstanceMatrix();
 }
 
 // Turn a vector from object space into body space and add it to the sums of the step.
@@ -86,9 +86,9 @@ static inline void AddLocalForce(CWeapon* self, const Vec3f& f) { self->force +=
 static inline void AddLocalTorque(CWeapon* self, const Vec3f& t) { self->torque += self->axes * t; }
 
 // Start of a physics step: the gravity of the weapon definition and a damping of the rotation.
-void CWeapon::Protagonist_v25(F32 dt)
+void CWeapon::BeginStep(F32 dt)
 {
-    CRigidBody::Protagonist_v25(dt);
+    CRigidBody::BeginStep(dt);
     WeaponDef* def = weapon->def;
     if (def && def->gravity != 0.0f) {
         Vec3f gravity(0.0f, def->gravity, 0.0f);
@@ -103,4 +103,4 @@ extern "C" void Actor__PlaySound3D(CActor* self, const char* sound, float volume
 // Size of the part of the save record that CWeapon adds to the one of CRigidBody.
 extern "C" int CWeapon__GetRecordSize(CWeapon* self) { return 16; }
 
-int CWeapon::Actor_v22() { return CWeapon__GetRecordSize(this) + CRigidBody::Actor_v22(); }
+int CWeapon::GetSaveSize() { return CWeapon__GetRecordSize(this) + CRigidBody::GetSaveSize(); }

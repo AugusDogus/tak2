@@ -304,7 +304,7 @@ void AvatarRoamTuning__ResolveSurfaces(AvatarRoamTuning* self)
 // The values of the form in use on a surface, with a default for the pairs that are not in the table.
 static inline AvatarSurface* Find(AvatarRoamTuning* self, int surface)
 {
-    return AvatarSurfaceRecord__Find(lbl_8040513C, self->form->surfaceId, surface);
+    return AvatarSurfaceRecord__Find(gAvatarSurfaces, self->form->surfaceId, surface);
 }
 
 float AvatarRoamTuning__GetMaxTurnRate(AvatarRoamTuning* self, int surface)

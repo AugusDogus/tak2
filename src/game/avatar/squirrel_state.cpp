@@ -236,8 +236,8 @@ void AvatarRoamSquirrel::Begin()
     CAvatar* owner = avatar;
     footBones[1] = owner->rightFootBone;
     footBones[0] = owner->leftFootBone;
-    CActor__GetBoneMatrix(owner, "footLeft", &owner->leftFootBone);
-    CActor__GetBoneMatrix(avatar, "footRight", &avatar->rightFootBone);
+    CActor__FindBoneId(owner, "footLeft", &owner->leftFootBone);
+    CActor__FindBoneId(avatar, "footRight", &avatar->rightFootBone);
     AvatarModeRoam* roam = mode;
     CAvatar* feet = avatar;
     footBones[2] = roam->toesLeftBone;
@@ -278,7 +278,7 @@ void AvatarRoamSquirrel::Begin()
         S32 on = 1;
         control->Set(&on);
     }
-    CGameMgr__ShowHint(&gGame->hints, HINT_NONE, 0.0f, 0);
+    HintTable__Show(&gGame->hints, HINT_NONE, 0.0f, 0);
 }
 
 void AvatarRoamSquirrel::BeginStep(F32 dt)
@@ -310,7 +310,7 @@ void AvatarRoamSquirrel::AfterSteps()
             ZeroVec(avatar->vel);
             avatar->pos = end;
             mode->groundPos = end;
-            avatar->Actor_v17();
+            avatar->OnMoved();
             CAvatar__EnableControl(avatar, 1);
             CAvatar__StartAnimation(avatar, ANIM_STAND, 0, 0, 0, 1);
         } else {
@@ -324,7 +324,7 @@ void AvatarRoamSquirrel::AfterSteps()
             mode->groundPos = place;
             Vec3f direction = path->GetTangentAtDistance(pathTime);
             Matrix3__FromUnitDirection(&avatar->rot, &direction, 2, 1, 1);
-            avatar->Actor_v17();
+            avatar->OnMoved();
         }
     } else if ((S16)ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM) != ANIM_ATTACK) {
         if (mode->onGround == 0) {
@@ -334,7 +334,7 @@ void AvatarRoamSquirrel::AfterSteps()
             } else {
                 float smoothDt = gTime.smoothDt;
                 flapTimer = 0.0f;
-                if (avatar->Protagonist_v41()->y < 0.0f) {
+                if (avatar->GetVelocity()->y < 0.0f) {
                     if (AvatarInput__IsHeld(avatar->input, INPUT_A)) {
                         CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 1, 0);
                     } else {
@@ -463,7 +463,7 @@ void AvatarRoamSquirrel__UpdateUseAction(AvatarRoamSquirrel* self)
         self->inputs.handlers[INPUT_X][INPUT_PRESSED] = &self->on_190;
         hint = HINT_CLIMB;
     }
-    if (hint) CGameMgr__ShowHint(&gGame->hints, hint, seconds, 0);
+    if (hint) HintTable__Show(&gGame->hints, hint, seconds, 0);
 }
 }
 

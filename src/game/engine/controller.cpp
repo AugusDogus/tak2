@@ -39,7 +39,7 @@ static inline void SetMotor(CInputMgr* manager, int port, int command) {
 ConsoleLink::ConsoleLink(CConsole* console) { this->console = console; }
 
 // ConsoleLink::Print. As a member it would need another symbol name.
-extern "C" int fn_801AE1BC(ConsoleLink* self, const char* text) { return 1; }
+extern "C" int ConsoleLink__Print(ConsoleLink* self, const char* text) { return 1; }
 
 InputDevicePad::InputDevicePad(int port, CInputMgr* manager) {
     for (int axis = 0; axis < PADAXIS_COUNT; axis++) SetResponse(axis, 0, 1.0f, 15.0f, 39.0f);
@@ -64,7 +64,7 @@ const char* InputDevicePad::GetName() {
 // Fills the response curve of an axis. In each direction the first lead percent of the way read 0, the last tail percent
 // 1; curve and gain set the shape between them.
 int InputDevicePad::SetResponse(int axis, int curve, float gain, float lead, float tail) {
-    Controller__BuildResponseCurve(this, curves[axis], 256, curve, gain, lead, tail);
+    InputDevice__BuildResponseCurve(this, curves[axis], 256, curve, gain, lead, tail);
     return 1;
 }
 
@@ -87,7 +87,7 @@ int InputDevicePad::StartRumble(int strength, int unused) {
 
 int InputDevicePad::StartRumbleFor(int ms, int strength, int unused) {
     if (!StartRumble(strength, unused)) return 0;
-    rumbleEnd = lbl_80405658 + ms;
+    rumbleEnd = gLastTime + ms;
     return 1;
 }
 
@@ -133,14 +133,14 @@ void InputDevicePad::BeginFrame() {
     SetKey(PADKEY_L2, 0);
     SetKey(PADKEY_L3, 0);
     SetKey(17, 0);
-    Controller__DeriveStickDirections(this);
+    InputDevice__DeriveStickDirections(this);
 }
 
 int InputDevicePad::IsSoftResetComboHeld() { return 0; }
 
 // Drives the motor, which is only on or off: the strength sets in how many frames it is on.
 void InputDevicePad::EndFrame() {
-    if (rumbleEnd != 0 && rumbleEnd <= lbl_80405658) {
+    if (rumbleEnd != 0 && rumbleEnd <= gLastTime) {
         StopRumble(1);
         rumbleEnd = 0;
     }

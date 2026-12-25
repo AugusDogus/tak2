@@ -45,7 +45,7 @@ extern "C" CRiverRunWoody* CRiverRunWoody__ctor(CRiverRunWoody* self)
     t->HardSurface = 0;
     t->InverseAvatarMass = 2.1f;
     CRiverRunWoody* woody = self;
-    lbl_803C6098.Add(woody);
+    gRiverRunWoodies.Add(woody);
     self->tuning = &FindTuning(gTuning, "RiverRunWoodies", "var")->values;
     self->deathStarted = 0;
     self->dieWanted = 0;
@@ -55,9 +55,9 @@ extern "C" CRiverRunWoody* CRiverRunWoody__ctor(CRiverRunWoody* self)
 
 CRiverRunWoody::~CRiverRunWoody()
 {
-    for (int i = 0; i < lbl_803C6098.count; i++) {
-        if (lbl_803C6098[i] == this) {
-            lbl_803C6098.RemoveAt(i);
+    for (int i = 0; i < gRiverRunWoodies.count; i++) {
+        if (gRiverRunWoodies[i] == this) {
+            gRiverRunWoodies.RemoveAt(i);
             break;
         }
     }
@@ -66,14 +66,14 @@ CRiverRunWoody::~CRiverRunWoody()
 static inline void ScaleY(Vec3f& v, float scale) { v.y *= scale; }
 
 // Setup. Returns no value.
-int CRiverRunWoody::Simple_v45()
+int CRiverRunWoody::Setup()
 {
-    CFighter::Simple_v45();
+    CFighter::Setup();
     ScaleY(box.box.lo, tuning->collision_box_y_scale);
     ScaleY(box.box.hi, tuning->collision_box_y_scale);
 }
 
-void CRiverRunWoody::Protagonist_v25(F32 dt)
+void CRiverRunWoody::BeginStep(F32 dt)
 {
     if (onRiver) {
         body.Start();

@@ -38,7 +38,7 @@ void UnusedStatusScreen::DrawSelf()
 }
 
 // Called at the end of Init: gives the sprites their images, which follow the image of the screen, and places everything.
-void UnusedStatusScreen::MenuItem_v94()
+void UnusedStatusScreen::OnInit()
 {
     sprites[0].MenuItem::Init(props.textures, props.image, 0, 1, 1);
     sprites[1].MenuItem::Init(props.textures, props.image + 1, 0, 1, 1);
@@ -114,5 +114,5 @@ void UnusedStatusScreen::MenuItem_v94()
     texts[8].TextItem::SetMaxSize(184.0f, 0.0f);
     texts[9].TextItem::SetMaxSize(184.0f, 0.0f);
     texts[10].TextItem::SetMaxSize(184.0f, 0.0f);
-    MenuItem::MenuItem_v94();
+    MenuItem::OnInit();
 }

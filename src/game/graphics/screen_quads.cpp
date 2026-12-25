@@ -11,45 +11,45 @@
 enum { kKeepValue = 0xffff };   // for the group and the priority in EffectHandle__Update
 
 extern "C" {
-extern Vec2f lbl_803D6AB4[4];           // texture coordinates of the whole texture
-extern Color lbl_803A9084[4];           // white
+extern Vec2f gWholeTextureCoords[4];           // texture coordinates of the whole texture
+extern Color kWhiteQuadColors[4];           // white
 }
 
-static inline ImagePart* SpriteTable() { return TextureSet__GetSprites(lbl_803D6F84.textureSet); }
+static inline ImagePart* SpriteTable() { return TextureSet__GetSprites(gScreenQuads.textureSet); }
 
 // Makes room for `count` quads, all of them free.
 extern "C" void EffectHandle__InitializeSystem(int count)
 {
-    memset(&lbl_803D6F84, 0, sizeof(lbl_803D6F84));
-    lbl_803D6F84.library = 0;
-    lbl_803D6F84.count = count;
-    lbl_803D6F84.entries = (EffectHandle*)MemAlloc(count * sizeof(EffectHandle), 8);
-    IntrusiveList__Init(&lbl_803D6F84.free, 0, 4);
-    IntrusiveList__LinkArray(&lbl_803D6F84.free, lbl_803D6F84.entries, lbl_803D6F84.count, sizeof(EffectHandle));
-    IntrusiveList__Init(&lbl_803D6F84.used, 0, 4);
-    for (EffectHandle* q = (EffectHandle*)lbl_803D6F84.free.head; q; q = q->next) q->id = 0;
+    memset(&gScreenQuads, 0, sizeof(gScreenQuads));
+    gScreenQuads.library = 0;
+    gScreenQuads.count = count;
+    gScreenQuads.entries = (EffectHandle*)MemAlloc(count * sizeof(EffectHandle), 8);
+    IntrusiveList__Init(&gScreenQuads.free, 0, 4);
+    IntrusiveList__LinkArray(&gScreenQuads.free, gScreenQuads.entries, gScreenQuads.count, sizeof(EffectHandle));
+    IntrusiveList__Init(&gScreenQuads.used, 0, 4);
+    for (EffectHandle* q = (EffectHandle*)gScreenQuads.free.head; q; q = q->next) q->id = 0;
     // Two buffers of four vertices for each quad
-    lbl_803D6F84.vertexPos = (Vec3f*)MemAlloc(lbl_803D6F84.count * (2 * 4 * sizeof(Vec3f)), 8);
-    lbl_803D6F84.vertexTexCoord = (Vec2f*)MemAlloc(lbl_803D6F84.count * (2 * 4 * sizeof(Vec2f)), 8);
-    lbl_803D6F84.vertexColor = (Color*)MemAlloc(lbl_803D6F84.count * (2 * 4 * sizeof(Color)), 8);
-    for (int i = 39; i >= 0; i--) lbl_803D6F84.unk_50[i] = 0;
-    lbl_803D6F84.unk_F0 = 0;
+    gScreenQuads.vertexPos = (Vec3f*)MemAlloc(gScreenQuads.count * (2 * 4 * sizeof(Vec3f)), 8);
+    gScreenQuads.vertexTexCoord = (Vec2f*)MemAlloc(gScreenQuads.count * (2 * 4 * sizeof(Vec2f)), 8);
+    gScreenQuads.vertexColor = (Color*)MemAlloc(gScreenQuads.count * (2 * 4 * sizeof(Color)), 8);
+    for (int i = 39; i >= 0; i--) gScreenQuads.unk_50[i] = 0;
+    gScreenQuads.unk_F0 = 0;
 }
 
 extern "C" void EffectHandle__ResetSystem()
 {
     EffectHandle__ReleaseAll();
-    EffectHandleMgr* mgr = &lbl_803D6F84;
+    EffectHandleMgr* mgr = &gScreenQuads;
     mgr->library = 0;
     mgr->textureSet = 0;
     EffectHandle__FreeProfilerBars();
     for (int i = 39; i >= 0; i--) mgr->unk_50[i] = 0;
-    lbl_803D6F84.unk_F0 = 0;
+    gScreenQuads.unk_F0 = 0;
 }
 
 extern "C" void EffectHandle__ShutdownSystem()
 {
-    EffectHandleMgr* mgr = &lbl_803D6F84;
+    EffectHandleMgr* mgr = &gScreenQuads;
     if (mgr->entries) {
         MemFree(mgr->entries);
         MemFree(mgr->vertexPos);
@@ -63,10 +63,10 @@ extern "C" void EffectHandle__ShutdownSystem()
 // Changes to the other half of the vertex arrays.
 extern "C" void EffectHandle__SwapBuffers()
 {
-    EffectHandleMgr* mgr = &lbl_803D6F84;
+    EffectHandleMgr* mgr = &gScreenQuads;
     int buffer = mgr->buffer;
     mgr->buffer = buffer ^ 1;
-    mgr->vertexCount = buffer * (4 * lbl_803D6F84.count);
+    mgr->vertexCount = buffer * (4 * gScreenQuads.count);
 }
 
 static inline unsigned ScaleColor(unsigned c, unsigned alpha)
@@ -77,9 +77,9 @@ static inline unsigned ScaleColor(unsigned c, unsigned alpha)
 }
 
 // Typed views of the vertex arrays. Macros, because the arrays are read again for each vertex.
-#define VERTEX_POS (lbl_803D6F84.vertexPos)
-#define VERTEX_TEXCOORD (lbl_803D6F84.vertexTexCoord)
-#define VERTEX_COLOR (lbl_803D6F84.vertexColor)
+#define VERTEX_POS (gScreenQuads.vertexPos)
+#define VERTEX_TEXCOORD (gScreenQuads.vertexTexCoord)
+#define VERTEX_COLOR (gScreenQuads.vertexColor)
 #define OWN_COLOR(q, i) ((q)->ownColors.rgba[i])
 
 // Draws the visible quads in the order of their priority. Quads that share texture and blend mode are drawn together,
@@ -87,12 +87,12 @@ static inline unsigned ScaleColor(unsigned c, unsigned alpha)
 extern "C" void EffectHandle__DrawAll()
 {
     EffectHandle__UpdateProfilerBars();
-    if (!lbl_803D6F84.used.head) return;
+    if (!gScreenQuads.used.head) return;
     int visible = 0;
     int unsorted = 0;
     unsigned lastPriority = 0;
     EffectHandle* q;
-    for (q = (EffectHandle*)lbl_803D6F84.used.head; q; q = q->next) {
+    for (q = (EffectHandle*)gScreenQuads.used.head; q; q = q->next) {
         if (q->flags & kQuadHidden) {
             q->flags |= kQuadSkip;
         } else {
@@ -119,23 +119,23 @@ extern "C" void EffectHandle__DrawAll()
     MatrixStack__LoadIdentity();
     MatrixStack__Scale(2.0f, -2.0f, 1.0f);
     MatrixStack__Translate(-0.5f, -0.5f, -1.0f);
-    TevMaterial__Bind(gGfxContext, 0xf);
+    CGfxContext__Reset(gGfxContext, 0xf);
     RenderState__SetDefaults();
     RenderState__Change(kRenderState_DepthFunc, 1);
     RenderState__Change(kRenderState_DepthWrite, 0);
     RenderState__Change(21, 10);
     RenderState__Change(kRenderState_CullMode, 2);
     RenderState__Change(kRenderState_Fog, 0);
-    VertexStream__SetPositionArray(3, kVertexComponent_F32, 0, lbl_803D6F84.vertexPos);
-    VertexStream__SetTexCoordArray(2, kVertexComponent_F32, 0, lbl_803D6F84.vertexTexCoord);
+    VertexStream__SetPositionArray(3, kVertexComponent_F32, 0, gScreenQuads.vertexPos);
+    VertexStream__SetTexCoordArray(2, kVertexComponent_F32, 0, gScreenQuads.vertexTexCoord);
     // This is the colour array, in spite of its name
-    VertexStream__SetNormalArray(4, kVertexComponent_U8, 0, lbl_803D6F84.vertexColor);
+    VertexStream__SetColorArray(4, kVertexComponent_U8, 0, gScreenQuads.vertexColor);
     VertexStream__Enable(kVertexStream_Position);
     VertexStream__Enable(kVertexStream_TexCoord);
     VertexStream__Enable(kVertexStream_Color);
 
-    int n = lbl_803D6F84.vertexCount;
-    EffectHandle* next = (EffectHandle*)lbl_803D6F84.used.head;
+    int n = gScreenQuads.vertexCount;
+    EffectHandle* next = (EffectHandle*)gScreenQuads.used.head;
     while (next) {
         q = next;
         while (q && (q->flags & kQuadSkip)) q = q->next;
@@ -188,7 +188,7 @@ extern "C" void EffectHandle__DrawAll()
             // The mask is repeated, the code differs without it
             if (additive & kQuadAdditive) RenderState__Change(kRenderState_BlendMode, kBlend_Add);
             else RenderState__Change(kRenderState_BlendMode, kBlend_Alpha);
-            fn_802B1C4C();
+            RenderState__BeginDeferred();
             int count = n - start;
             DCStoreRangeNoSync((char*)&VERTEX_POS[start], count * sizeof(Vec3f));
             DCStoreRangeNoSync((char*)&VERTEX_TEXCOORD[start], count * sizeof(Vec2f));
@@ -197,7 +197,7 @@ extern "C" void EffectHandle__DrawAll()
             RenderState__Flush();
         }
     }
-    lbl_803D6F84.vertexCount = n;
+    gScreenQuads.vertexCount = n;
     RenderState__MarkDirty(kRenderState_Color);
     MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Pop();
@@ -215,7 +215,7 @@ static inline TextureSet* FindTextureSet(int library)
 // Takes the textures of new quads from the texture set of a database. Returns 0 if the database has none.
 extern "C" int EffectHandle__SelectTextureSet(int library)
 {
-    EffectHandleMgr* mgr = &lbl_803D6F84;
+    EffectHandleMgr* mgr = &gScreenQuads;
     if (mgr->library == library) return 1;
     TextureSet* set = FindTextureSet(library);
     mgr->textureSet = set;
@@ -225,7 +225,7 @@ extern "C" int EffectHandle__SelectTextureSet(int library)
     return found;
 }
 
-extern "C" void EffectHandle__ForgetTextureSetByName(int library)
+extern "C" void EffectHandle__ForgetTextureSetOf(int library)
 {
     EffectHandle__ForgetTextureSet(FindTextureSet(library));
 }
@@ -233,7 +233,7 @@ extern "C" void EffectHandle__ForgetTextureSetByName(int library)
 // Deselects a texture set if it is the current one.
 extern "C" void EffectHandle__ForgetTextureSet(TextureSet* set)
 {
-    EffectHandleMgr* mgr = &lbl_803D6F84;
+    EffectHandleMgr* mgr = &gScreenQuads;
     if (set != mgr->textureSet) return;
     mgr->textureSet = 0;
     mgr->library = 0;
@@ -249,21 +249,21 @@ extern "C" int EffectHandle__Create(int texture, int group, int priority, unsign
         // Empty in the original too, but the test is made before that of q
     }
     if (!q) return 0;
-    IntrusiveList__PushFront(&lbl_803D6F84.used, q);
+    IntrusiveList__PushFront(&gScreenQuads.used, q);
     if (texture != kQuadNoTexture) texture &= 0xffffff;
     if ((flags & kQuadWholeTexture) || texture == kQuadNoTexture) {
         flags &= ~kQuadExternalTexCoord;
-        texCoord = lbl_803D6AB4;
+        texCoord = gWholeTextureCoords;
     }
     if (flags & kQuadWhite) {
         flags &= ~kQuadExternalColor;
-        colors = lbl_803A9084;
+        colors = kWhiteQuadColors;
         flags |= kQuadOneColor;
     }
     q->sprite = sprite;
     if (texture == kQuadNoTexture) q->texture = 0;
     else if (flags & kQuadTextureId) q->texture = texture;
-    else q->texture = TextureSet__GetTexture(lbl_803D6F84.textureSet, texture);
+    else q->texture = TextureSet__GetTexture(gScreenQuads.textureSet, texture);
     q->group = group;
     q->priority = priority;
     if (flags & kQuadExternalPos) {
@@ -297,15 +297,15 @@ extern "C" int EffectHandle__Create(int texture, int group, int priority, unsign
 // Changes a quad; null arrays and kKeepValue leave the old values. Returns 0 if the quad is gone.
 extern "C" int EffectHandle__Update(int id, int group, int priority, int flags, Vec3f* pos, Vec2f* texCoord, Color* colors)
 {
-    EffectHandle* q = lbl_803D6F84.Get(id);
+    EffectHandle* q = gScreenQuads.Get(id);
     if (q->id != id) return 0;
     if (flags & kQuadWholeTexture) {
         q->flags &= ~kQuadExternalTexCoord;
-        texCoord = lbl_803D6AB4;
+        texCoord = gWholeTextureCoords;
     }
     if (flags & kQuadWhite) {
         q->flags &= ~kQuadExternalColor;
-        colors = lbl_803A9084;
+        colors = kWhiteQuadColors;
         flags |= kQuadOneColor;
     }
     if (group != kKeepValue) q->group = group;
@@ -327,10 +327,10 @@ extern "C" int EffectHandle__Update(int id, int group, int priority, int flags, 
     return 1;
 }
 
-// The functions from here to EffectHandle__SetFrontPriority return 0 if the quad is gone, EffectHandle__GetSprite returns -1.
+// The functions from here to EffectHandle__Hide return 0 if the quad is gone, EffectHandle__GetSprite returns -1.
 extern "C" int EffectHandle__GetInfo(int id, S32* flags, Vec3f** pos, Vec2f** texCoord, Color** colors)
 {
-    EffectHandle* q = lbl_803D6F84.Get(id);
+    EffectHandle* q = gScreenQuads.Get(id);
     if (q->id != id) return 0;
     if (flags) *flags = q->flags;
     if (pos) *pos = (Vec3f*)q->pos;
@@ -341,7 +341,7 @@ extern "C" int EffectHandle__GetInfo(int id, S32* flags, Vec3f** pos, Vec2f** te
 
 extern "C" int EffectHandle__GetTexBind(int id)
 {
-    EffectHandle* q = lbl_803D6F84.Get(id);
+    EffectHandle* q = gScreenQuads.Get(id);
     if (q->id != id) return 0;
     return q->texture;
 }
@@ -349,14 +349,14 @@ extern "C" int EffectHandle__GetTexBind(int id)
 // The index in the sprite table that the quad was made from.
 extern "C" int EffectHandle__GetSprite(int id)
 {
-    EffectHandle* q = lbl_803D6F84.Get(id);
+    EffectHandle* q = gScreenQuads.Get(id);
     if (q->id != id) return -1;
     return q->sprite;
 }
 
 extern "C" int EffectHandle__SetPriority(int id, int priority)
 {
-    EffectHandle* q = lbl_803D6F84.Get(id);
+    EffectHandle* q = gScreenQuads.Get(id);
     if (q->id != id) return 0;
     q->priority = priority;
     return 1;
@@ -364,14 +364,14 @@ extern "C" int EffectHandle__SetPriority(int id, int priority)
 
 extern "C" int EffectHandle__GetPriority(int id)
 {
-    EffectHandle* q = lbl_803D6F84.Get(id);
+    EffectHandle* q = gScreenQuads.Get(id);
     if (q->id != id) return 0;
     return q->priority;
 }
 
 extern "C" int EffectHandle__SetFlags(int id, int flags)
 {
-    EffectHandle* q = lbl_803D6F84.Get(id);
+    EffectHandle* q = gScreenQuads.Get(id);
     if (q->id != id) return 0;
     q->flags = flags;
     return 1;
@@ -380,42 +380,42 @@ extern "C" int EffectHandle__SetFlags(int id, int flags)
 // Sets the alpha that kQuadTint and kQuadTintAlpha multiply the colours with.
 extern "C" int EffectHandle__SetAlpha(int id, int alpha)
 {
-    EffectHandle* q = lbl_803D6F84.Get(id);
+    EffectHandle* q = gScreenQuads.Get(id);
     if (q->id != id) return 0;
     q->alpha = alpha;
     return 1;
 }
 
 // Shows a quad again.
-extern "C" int EffectHandle__ClearFrontPriority(int id)
+extern "C" int EffectHandle__Show(int id)
 {
-    EffectHandle* q = lbl_803D6F84.Get(id);
+    EffectHandle* q = gScreenQuads.Get(id);
     if (q->id != id) return 0;
     q->flags &= ~kQuadHidden;
     return 1;
 }
 
 // Hides a quad. The sorting moves hidden quads to the front of the list.
-extern "C" int EffectHandle__SetFrontPriority(int id)
+extern "C" int EffectHandle__Hide(int id)
 {
-    EffectHandle* q = lbl_803D6F84.Get(id);
+    EffectHandle* q = gScreenQuads.Get(id);
     if (q->id != id) return 0;
     q->flags |= kQuadHidden;
     return 1;
 }
 
 // Shows the quads of a group.
-extern "C" void EffectHandle__ClearFrontPriorityForGroup(int group)
+extern "C" void EffectHandle__ShowGroup(int group)
 {
-    for (EffectHandle* q = (EffectHandle*)lbl_803D6F84.used.head; q; q = q->next) {
+    for (EffectHandle* q = (EffectHandle*)gScreenQuads.used.head; q; q = q->next) {
         if (q->group == group) q->flags &= ~kQuadHidden;
     }
 }
 
 // Hides the quads of a group.
-extern "C" void EffectHandle__SetFrontPriorityForGroup(int group)
+extern "C" void EffectHandle__HideGroup(int group)
 {
-    for (EffectHandle* q = (EffectHandle*)lbl_803D6F84.used.head; q; q = q->next) {
+    for (EffectHandle* q = (EffectHandle*)gScreenQuads.used.head; q; q = q->next) {
         if (q->group == group) q->flags |= kQuadHidden;
     }
 }
@@ -423,7 +423,7 @@ extern "C" void EffectHandle__SetFrontPriorityForGroup(int group)
 extern "C" int EffectHandle__Release(int id)
 {
     int released;
-    EffectHandleMgr* mgr = &lbl_803D6F84;
+    EffectHandleMgr* mgr = &gScreenQuads;
     EffectHandle* q = mgr->Get(id);
     if (q->id == id) {
         q->id = 0;
@@ -439,7 +439,7 @@ extern "C" int EffectHandle__Release(int id)
 // Releases the quads of a group.
 extern "C" void EffectHandle__ReleaseGroup(int group)
 {
-    EffectHandle* next = (EffectHandle*)lbl_803D6F84.used.head;
+    EffectHandle* next = (EffectHandle*)gScreenQuads.used.head;
     while (next) {
         EffectHandle* q = next;
         next = next->next;
@@ -449,15 +449,15 @@ extern "C" void EffectHandle__ReleaseGroup(int group)
 
 extern "C" void EffectHandle__ReleaseAll()
 {
-    while (lbl_803D6F84.used.head) EffectHandle__Release(((EffectHandle*)lbl_803D6F84.used.head)->id);
+    while (gScreenQuads.used.head) EffectHandle__Release(((EffectHandle*)gScreenQuads.used.head)->id);
 }
 
 // Takes a quad from the free list and gives it an id: index << 16 | serial, never 0.
 extern "C" EffectHandle* EffectHandle__AllocateEntry()
 {
-    EffectHandle* q = (EffectHandle*)IntrusiveList__PopFront(&lbl_803D6F84.free);
+    EffectHandle* q = (EffectHandle*)IntrusiveList__PopFront(&gScreenQuads.free);
     if (!q) return 0;
-    EffectHandleMgr* mgr = &lbl_803D6F84;
+    EffectHandleMgr* mgr = &gScreenQuads;
     q->index = q - mgr->entries;
     q->serial = mgr->nextSerial++;
     if (!q->id) q->serial = mgr->nextSerial++;
@@ -467,18 +467,18 @@ extern "C" EffectHandle* EffectHandle__AllocateEntry()
 // Sorts the quads by priority (insertion sort), the hidden ones first.
 extern "C" void EffectHandle__SortByPriority()
 {
-    EffectHandle* next = (EffectHandle*)lbl_803D6F84.used.head;
+    EffectHandle* next = (EffectHandle*)gScreenQuads.used.head;
     while (next) {
         EffectHandle* q = next;
         next = next->next;
         if (q->flags & kQuadHidden) {
-            IntrusiveList__Remove(&lbl_803D6F84.used, q);
-            IntrusiveList__PushFront(&lbl_803D6F84.used, q);
+            IntrusiveList__Remove(&gScreenQuads.used, q);
+            IntrusiveList__PushFront(&gScreenQuads.used, q);
         } else {
             while (1) {
                 EffectHandle* prev = q->prev;
                 if (prev && !(prev->flags & kQuadHidden) && q->priority < prev->priority)
-                    IntrusiveList__InsertBefore(&lbl_803D6F84.used, (char*)prev, (char*)q);
+                    IntrusiveList__InsertBefore(&gScreenQuads.used, (char*)prev, (char*)q);
                 else break;
             }
         }
@@ -492,13 +492,13 @@ extern "C" void EffectHandle__UpdateProfilerBars()
     Vec3f corners[4];
     int i;
     int count = Profiler__GetSectionCount();
-    if (count != lbl_803D6F84.profilerBarCount) {
-        if (lbl_803D6F84.profilerBars) {
-            for (i = 0; i < lbl_803D6F84.profilerBarCount; i++) EffectHandle__Release(lbl_803D6F84.profilerBars[i]);
-            MemFree(lbl_803D6F84.profilerBars);
+    if (count != gScreenQuads.profilerBarCount) {
+        if (gScreenQuads.profilerBars) {
+            for (i = 0; i < gScreenQuads.profilerBarCount; i++) EffectHandle__Release(gScreenQuads.profilerBars[i]);
+            MemFree(gScreenQuads.profilerBars);
         }
-        lbl_803D6F84.profilerBarCount = count;
-        lbl_803D6F84.profilerBars = (S32*)MemAlloc(count * sizeof(S32), 8);
+        gScreenQuads.profilerBarCount = count;
+        gScreenQuads.profilerBars = (S32*)MemAlloc(count * sizeof(S32), 8);
         SetX(corners[0], 0.13f);
         SetX(corners[3], 0.13f);
         SetX(corners[1], 0.14f);
@@ -515,7 +515,7 @@ extern "C" void EffectHandle__UpdateProfilerBars()
             SetY(corners[3], y + 0.005f);
             y += 0.005f * 2.5f;
             Color color = *(Color*)Profiler__GetSectionColor(i);
-            lbl_803D6F84.profilerBars[i] =
+            gScreenQuads.profilerBars[i] =
                 EffectHandle__Create(kQuadNoTexture, 0, 0x8000, kQuadOneColor, corners, 0, &color, -1);
         }
     }
@@ -524,7 +524,7 @@ extern "C" void EffectHandle__UpdateProfilerBars()
         if (!(load >= 0.005f)) load = 0.005f;
         if (!(load <= 1.0f)) load = 1.0f;
         Vec3f* pos;
-        EffectHandle__GetInfo(lbl_803D6F84.profilerBars[i], 0, &pos, 0, 0);
+        EffectHandle__GetInfo(gScreenQuads.profilerBars[i], 0, &pos, 0, 0);
         float right = load * 0.8f + 0.13f;
         pos[1].x = right;
         pos[2].x = right;
@@ -534,7 +534,7 @@ extern "C" void EffectHandle__UpdateProfilerBars()
 // Frees the list of the profiler bars, not the quads.
 extern "C" void EffectHandle__FreeProfilerBars()
 {
-    EffectHandleMgr* mgr = &lbl_803D6F84;
+    EffectHandleMgr* mgr = &gScreenQuads;
     if (mgr->profilerBars) {
         MemFree(mgr->profilerBars);
         mgr->profilerBars = 0;
@@ -549,7 +549,7 @@ extern "C" int Sprite__GetTextureIndex(int sprite) { return SpriteTable()[sprite
 extern "C" short Sprite__GetTextureWidth(int sprite)
 {
     int texture = Sprite__GetTextureIndex(sprite);
-    return TexBind__GetWidth(TextureSet__GetTexture(lbl_803D6F84.textureSet, texture));
+    return TexBind__GetWidth(TextureSet__GetTexture(gScreenQuads.textureSet, texture));
 }
 
 // Width, height and offset of a sprite.
@@ -585,7 +585,7 @@ extern "C" void Sprite__GetTexCoords(Vec2f* out, int sprite)
     float height = (float)Sprite__GetHeight(sprite);
     float textureWidth = (float)Sprite__GetTextureWidth(sprite);
     int texture = Sprite__GetTextureIndex(sprite);
-    float textureHeight = (float)(short)TexBind__GetHeight(TextureSet__GetTexture(lbl_803D6F84.textureSet, texture));
+    float textureHeight = (float)(short)TexBind__GetHeight(TextureSet__GetTexture(gScreenQuads.textureSet, texture));
     Quad__SetTexCoordsFromTexels(out, x, y, width, height, textureWidth, textureHeight);
 }
 

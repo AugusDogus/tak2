@@ -85,7 +85,7 @@ enum RippleMode {
 };
 
 extern "C" {
-extern RingRef<ScreenRipple> lbl_803E748C[2][2];    // [layer][axis]; layer 1 is drawn with the last frame
+extern RingRef<ScreenRipple> gScreenRipples[2][2];    // [layer][axis]; layer 1 is drawn with the last frame
 }
 
 #endif

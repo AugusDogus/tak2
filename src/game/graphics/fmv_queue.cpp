@@ -5,7 +5,7 @@
 #include "game/sound.h"
 
 extern "C" {
-extern S32 lbl_80405760;                // movies lie in directories named by their first letter
+extern S32 gMoviesInSubdirs;                // movies lie in directories named by their first letter
 
 }
 
@@ -17,7 +17,7 @@ static inline int IsAnyButtonPressed()
     gInput->BeginFrame();
     for (int i = 0; i < 1; i++) {
         InputDevice* device = gInput->GetPlayerDevice(i);
-        if (device && Controller__IsAnyButtonReleased(device)) pressed = 1;
+        if (device && InputDevice__IsAnyButtonPressed(device)) pressed = 1;
     }
     gInput->EndFrame();
     return pressed;
@@ -59,7 +59,7 @@ extern "C" int FmvQueue__AddMovie(FmvQueue* self, const char* name, int skippabl
     char path[256];
     char directory[252];
 
-    if (lbl_80405760) {
+    if (gMoviesInSubdirs) {
         strcpy(directory, name);
         char* file = strrchr(directory, '\\');
         if (!file) file = strrchr(directory, '/');

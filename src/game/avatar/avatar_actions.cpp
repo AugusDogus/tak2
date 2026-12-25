@@ -87,7 +87,7 @@ int NextRandom(S32* recent, int count, int min, int max) asm("Game__GetNewRandom
 
 bool DrawNearby(CAvatar* self, const TypeId* type, int kind, float range) asm("CAvatar__AttractNearby");
 
-extern S32 lbl_80405F88;                // state of the random numbers
+extern S32 gRandomSeed;                // state of the random numbers
 }
 
 // A rectangle, a segment or a box on the ground plane, for a search in the tree of the entities.
@@ -231,7 +231,7 @@ int CAvatar__FindTarget(CAvatar* self, const TypeId* type, int kind, CActor** ou
         if (distance >= rangeSq) continue;
         F32 bearing;
         Camera__TryComputeHeadingBetweenXZPoints(&pos, at.x, at.z, &bearing);
-        bearing *= lbl_80406F88;
+        bearing *= kDegToRad;
         float turn = WrapPi(bearing - heading);
         if (Abs(turn) >= angle) continue;
         if (Is(actor, kClass_Pickup)) {
@@ -304,7 +304,7 @@ struct LineHit : RayHit {
         case kPairRayObb:
             pos = ((RayObbPair*)p)->pos;
             normal = ((RayObbPair*)p)->normal;
-            if (Is(entity, kClass_40000000)) {
+            if (Is(entity, kClass_Static)) {
                 StaticBox* box = (StaticBox*)(ObbShape*)((RayObbPair*)p)->box;
                 actor = 0;
                 material = box->material;
@@ -314,7 +314,7 @@ struct LineHit : RayHit {
                 material = -1;
                 ActorInterface* body = actor->collision;
                 if (!body) surface = 0xff;
-                else surface = body->ActorInterface_v11(pos, -Self(Normal()), -1);
+                else surface = body->GetSurfaceType(pos, -Self(Normal()), -1);
             } else {
                 actor = 0;
                 material = -1;
@@ -338,7 +338,7 @@ static inline float LengthSq(const Vec3f& v) { return (v * v).Ref().Ref().Ref().
 static inline Vec3f& BoxCenter(CActor* actor)
 {
     ActorInterface& body = *(CSimple*)actor;
-    return *((ObbShape*)body.ActorInterface_v14())->pos;
+    return *((ObbShape*)body.GetBox())->pos;
 }
 
 extern "C" {
@@ -355,7 +355,7 @@ int CAvatar__AttractNearby(CAvatar* self, const TypeId* type, int kind, float ra
     LineHit hit;
     CQueryLine query;
     query.GetRay().SetMode(kRayAny);
-    query.includeMask = kLayerC0000000;
+    query.includeMask = kLayerWorld;
     int count = self->nearby.count;
     int drawn = 0;
     float secondsPerUnit = 0.1f;
@@ -388,7 +388,7 @@ int CAvatar__AttractNearby(CAvatar* self, const TypeId* type, int kind, float ra
                         CFloater__SetStationary((CFloater*)actor, 0);
                         float distance = d.Length();
                         if (distance == 0.0f) distance = 1e-5f;
-                        ((CFloater*)actor)->Floater_v56(&eye, distance * secondsPerUnit);
+                        ((CFloater*)actor)->MoveToPos(&eye, distance * secondsPerUnit);
                         if (Is(actor, kClass_Pickup)) {
                             ((CPickup*)actor)->followingPath = 0;
                             ((CPickup*)actor)->gravity = 0.0f;
@@ -437,18 +437,18 @@ void CAvatar__RaisePowerLevel(CAvatar* self)
 int CAvatar__GetOwnSaveSize(CAvatar* self) { return sizeof(AvatarRecord); }
 }
 
-int CAvatar::Actor_v22()
+int CAvatar::GetSaveSize()
 {
     int own = CAvatar__GetOwnSaveSize(this);
     int items = inventory->GetSaveSize();
-    int base = CProtagonist::Actor_v22();
+    int base = CProtagonist::GetSaveSize();
     int current = modes[mode]->GetSaveSize();
     return own + items + base + current;
 }
 
 // Saves the avatar, or restores it and sets up what depends on the state. The record of the inventory follows its own.
 // After a restore the avatar stands at the first safe place. Returns the size, 0 after a restore.
-int CAvatar::Actor_v23(void* data, int save)
+int CAvatar::SaveRestore(void* data, int save)
 {
     AvatarRecord* record = (AvatarRecord*)data;
     float savedHealth;
@@ -557,9 +557,9 @@ int CAvatar::Actor_v23(void* data, int save)
             pos = safePos[0];
             yaw = safeYaw[0];
         }
-        fn_8011A864(inventory);
-        Actor_v17();
-        Actor_v20();
+        AvatarInventory__RestoreHandItem(inventory);
+        OnMoved();
+        UpdateInstanceMatrix();
         FollowCamera__Reset(&CWorld__GetInstance()->followCameras[playerIndex]);
         CActor__ResetChains(this);
         CAvatar__Kill(this, 0);
@@ -567,7 +567,7 @@ int CAvatar::Actor_v23(void* data, int save)
         restoring = save;
         return 0;
     } else {
-        return CAvatar::Actor_v22();
+        return CAvatar::GetSaveSize();
     }
 }
 
@@ -696,7 +696,7 @@ void CAvatar__SayStream(CAvatar* self, const char* line, unsigned flags)
 // `own`: with the voice of the avatar, otherwise as a voice-over of the level.
 void CAvatar__SayRandomLine(CAvatar* self, const char** lines, int count, S32* recent, int chance, int memory, int flags, int own)
 {
-    if (Rand__IntInclusive(&lbl_80405F88, 100) >= chance) return;
+    if (Rand__IntInclusive(&gRandomSeed, 100) >= chance) return;
     int kept = memory;
     if (kept > count - 1) kept = count - 1;
     int i = NextRandom(recent, kept, 0, count - 1);
@@ -724,7 +724,7 @@ const char* CAvatar::GetTypeName() { return "Avatar"; }
 
 extern "C" {
 // The avatar took `taken` into its hand: the other pickups whose unk_63C is set have at most 5 seconds left.
-void fn_80118F90(CAvatar* self, CActor* taken)
+void CAvatar__ExpireOtherPickups(CAvatar* self, CActor* taken)
 {
     for (ActorListNode* node = gActorMgr->all.head; node; node = gActorMgr->all.Next(node)) {
         CActor* actor = node->actor;
@@ -739,7 +739,7 @@ void CAvatar__UpdateTether(CAvatar* self)
     if (!self->tether || !target || !SwooshStreak__IsActive(self->tether)) return;
     Vec3f hand, end;
     U8 bone;
-    CActor__GetBoneMatrix(self, "handright", &bone);
+    CActor__FindBoneId(self, "handright", &bone);
     hand = CActor__GetBoneStartPos(self, bone);
     end = target->pos;
     if (IsType(target, kClass_Fighter)) end.y += 0.8f;
@@ -845,20 +845,20 @@ int CAvatar__HasFlags(CAvatar* self, int flags)
 void CAvatar__FindBones(CAvatar* self)
 {
     U8* thwark = &self->thwarkBone;
-    CActor__GetBoneMatrix(self, "thwark", thwark);
-    CActor__GetBoneMatrix(self, "snowboard", &self->snowboardBone);
-    CActor__GetBoneMatrix(self, "barrel", &self->barrelBone);
-    CActor__GetBoneMatrix(self, "kayak", &self->kayakBone);
-    CActor__GetBoneMatrix(self, "dreamshaker", &self->dreamshakerBone);
-    CActor__GetBoneMatrix(self, "thwark", thwark);
-    CActor__GetBoneMatrix(self, "bolas", &self->bolasBone);
-    CActor__GetBoneMatrix(self, "claws", &self->clawsBone);
-    CActor__GetBoneMatrix(self, "bigf!2", &self->featherBone);
-    CActor__GetBoneMatrix(self, "spine1", &self->spineBone);
-    CActor__GetBoneMatrix(self, "head", &self->headBone);
-    CActor__GetBoneMatrix(self, "handright", &self->rightHandBone);
-    CActor__GetBoneMatrix(self, "footLeft", &self->leftFootBone);
-    CActor__GetBoneMatrix(self, "footRight", &self->rightFootBone);
+    CActor__FindBoneId(self, "thwark", thwark);
+    CActor__FindBoneId(self, "snowboard", &self->snowboardBone);
+    CActor__FindBoneId(self, "barrel", &self->barrelBone);
+    CActor__FindBoneId(self, "kayak", &self->kayakBone);
+    CActor__FindBoneId(self, "dreamshaker", &self->dreamshakerBone);
+    CActor__FindBoneId(self, "thwark", thwark);
+    CActor__FindBoneId(self, "bolas", &self->bolasBone);
+    CActor__FindBoneId(self, "claws", &self->clawsBone);
+    CActor__FindBoneId(self, "bigf!2", &self->featherBone);
+    CActor__FindBoneId(self, "spine1", &self->spineBone);
+    CActor__FindBoneId(self, "head", &self->headBone);
+    CActor__FindBoneId(self, "handright", &self->rightHandBone);
+    CActor__FindBoneId(self, "footLeft", &self->leftFootBone);
+    CActor__FindBoneId(self, "footRight", &self->rightFootBone);
 }
 
 // Sets the power level and restores the health. From level 5 on the maximum is 1.5.

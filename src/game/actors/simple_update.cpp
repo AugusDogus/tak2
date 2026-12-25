@@ -11,7 +11,7 @@
 
 enum { kNoMaterial = 0xFFFF };
 extern "C" {
-extern char lbl_803D55A8[0x40];         // name of the last surface type that was set
+extern char gSurfaceTypeName[0x40];         // name of the last surface type that was set
 extern GP(GroundShadowMgr) gShadows;      // manager of the projected ground shadows
 
 // Whether now is at or past the target when it started at from.
@@ -21,13 +21,13 @@ int ResolveKineticSurface(CSurfaceTable* table, char* name, int fallback, int si
 
 // The shadow is drawn from pos and rot. It fades out while the actor rises from fadeStart to fadeEnd above the ground.
 void* CreateShadow(void* mgr, void* model, const Vec3f* pos, const Mtx33* rot, float width, float depth, const F32* alpha, int, int,
-    float fadeStart, float fadeEnd, float viewDistance, float startHeight, float lift) asm("Render__CreateProjectedObject");
-int SetShadowFade(void* mgr, void* shadow, float start) asm("Render__SetShadowFadeStart");
-int FadeShadow(void* mgr, void* shadow, float target, float seconds) asm("Render__FadeShadow");
-int HideShadow(void* mgr, void* shadow) asm("Render__HideShadow");
-int ShowShadow(void* mgr, void* shadow) asm("Render__ShowShadow");
-int SetShadowAlpha(void* mgr, void* shadow, float alpha) asm("Render__SetShadowStrength");
-int DeleteShadow(void* mgr, GP(void)* shadow) asm("Render__DeleteShadow");
+    float fadeStart, float fadeEnd, float viewDistance, float startHeight, float lift) asm("GroundShadowMgr__CreateTurningShadow");
+int SetShadowFade(void* mgr, void* shadow, float start) asm("GroundShadowMgr__SetShadowFadeStart");
+int FadeShadow(void* mgr, void* shadow, float target, float seconds) asm("GroundShadowMgr__FadeShadow");
+int HideShadow(void* mgr, void* shadow) asm("GroundShadowMgr__HideShadow");
+int ShowShadow(void* mgr, void* shadow) asm("GroundShadowMgr__ShowShadow");
+int SetShadowAlpha(void* mgr, void* shadow, float alpha) asm("GroundShadowMgr__SetShadowStrength");
+int DeleteShadow(void* mgr, GP(void)* shadow) asm("GroundShadowMgr__DeleteShadow");
 
 // sqrtf as an ordinary call, not the built-in function: CSimple__UpdateInstanceBounds needs it.
 float SquareRoot(float) asm("sqrtf");
@@ -98,7 +98,7 @@ void CSimple__AdvanceTransform(CSimple* self, float dt)
         int flat = 0;
         if (self->scale.x == 0.0f || Y(self->scale) == 0.0f || Z(self->scale) == 0.0f) flat = 1;
         self->flat = flat;
-        self->Actor_v11(flat);
+        self->Hide(flat);
     }
     self->ts->alpha = self->oldAlpha;
     if (self->alphaRate != 0.0f) {
@@ -108,7 +108,7 @@ void CSimple__AdvanceTransform(CSimple* self, float dt)
             self->ts->alpha = self->targetAlpha;
     }
     int turn = 0;
-    if (!self->Simple_v51()) turn = self->carrier == 0;
+    if (!self->IsRotationDriven()) turn = self->carrier == 0;
     if (turn) {
         turn = 0;
         if (self->angVel.x != 0.0f || Y(self->angVel) != 0.0f || Z(self->angVel) != 0.0f) turn = 1;
@@ -192,7 +192,7 @@ float CSimple__GetDistanceSquaredTo(CSimple* self, const Vec3f* point) { return 
 void CSimple::ProtagonistOn(CActor* who)
 {
     if (!protagonistOn) {
-        int event = lbl_80405700;
+        int event = gEventProtagonistOn;
         protagonistOn = who;
         if (event) CEventDispatcher__SendTo(&gEvents, event, 0, who, this);
     }
@@ -200,7 +200,7 @@ void CSimple::ProtagonistOn(CActor* who)
 
 void CSimple::ProtagonistOff(CActor* who)
 {
-    int event = lbl_80405704;
+    int event = gEventProtagonistOff;
     protagonistOn = 0;
     if (event) CEventDispatcher__SendTo(&gEvents, event, 0, who, this);
 }
@@ -214,7 +214,7 @@ static inline void WakeUp(CSimple* self)
 }
 
 // Wakes up when it stands on an actor that is awake.
-void CSimple::Simple_v50()
+void CSimple::UpdateEnvActive()
 {
     CActor* support = CProtagonist__GetParent(this);
     if (support) {
@@ -224,7 +224,7 @@ void CSimple::Simple_v50()
 }
 
 // Tells the AI script about the hit, if there is one, then the attacker.
-int CSimple::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b, char* xf, S32* result, int surface)
+int CSimple::HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b, char* xf, S32* result, int surface)
 {
     if (ts->threads[TS_THREAD_AI]) {
         WeaponHitEvent hit;
@@ -236,9 +236,9 @@ int CSimple::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* no
         hit.vel = (Vec3f*)xf;
         hit.normal = normal;
         EventHandler& handler = *this;
-        CEventDispatcher__Send(&gEvents, lbl_804056F0, &hit, by, &handler);
+        CEventDispatcher__Send(&gEvents, gEventWeaponHit, &hit, by, &handler);
     }
-    CEventDispatcher__SendTo(&gEvents, lbl_804056F4, 0, this, by);
+    CEventDispatcher__SendTo(&gEvents, gEventHitLanded, 0, this, by);
     return 1;
 }
 
@@ -261,12 +261,12 @@ void Simple__GetWeaponHitInfo(WeaponHitEvent* hit, Weapon** weapon, S32** result
 // the kinetic types are good.
 char* CSimple__SetSurfaceTypeByName(CSimple* self, const char* name, int any)
 {
-    if (strlen(name) != 0) strncpy(lbl_803D55A8, name, sizeof(lbl_803D55A8));
-    else strcpy(lbl_803D55A8, "Default");
-    lbl_803D55A8[sizeof(lbl_803D55A8) - 1] = 0;
-    if (any) self->surfaceType = ResolveSurface(gSurfaces, lbl_803D55A8, -1, sizeof(lbl_803D55A8));
-    else self->surfaceType = ResolveKineticSurface(gSurfaces, lbl_803D55A8, -1, sizeof(lbl_803D55A8));
-    return lbl_803D55A8;
+    if (strlen(name) != 0) strncpy(gSurfaceTypeName, name, sizeof(gSurfaceTypeName));
+    else strcpy(gSurfaceTypeName, "Default");
+    gSurfaceTypeName[sizeof(gSurfaceTypeName) - 1] = 0;
+    if (any) self->surfaceType = ResolveSurface(gSurfaces, gSurfaceTypeName, -1, sizeof(gSurfaceTypeName));
+    else self->surfaceType = ResolveKineticSurface(gSurfaces, gSurfaceTypeName, -1, sizeof(gSurfaceTypeName));
+    return gSurfaceTypeName;
 }
 
 // Updates the bounding sphere and box of the instance.
@@ -311,13 +311,13 @@ void CSimple__SetModelOffset(CSimple* self, const Vec3f* offset, int local)
 // Whether the target angle lies between two angles that are less than half a turn apart, also across pi.
 int CSimple__AngleReached(CSimple*, float target, float from, float now)
 {
-    if (Abs(from - now) > lbl_80406F68) {
+    if (Abs(from - now) > kPI) {
         if (from < 0.0f) {
-            if (target < 0.0f) now = now - lbl_80406F6C;
-            else from = from + lbl_80406F6C;
+            if (target < 0.0f) now = now - kTwoPI;
+            else from = from + kTwoPI;
         } else {
-            if (target < 0.0f) from = from - lbl_80406F6C;
-            else now = now + lbl_80406F6C;
+            if (target < 0.0f) from = from - kTwoPI;
+            else now = now + kTwoPI;
         }
     }
     return (target >= from && target <= now) || (target >= now && target <= from);
@@ -413,7 +413,7 @@ void CSimple__SetCarrier(CSimple* self, CActor* carrier, U8 bone, float blend)
 }
 
 // Applies the scale and the offset of the model to the matrix of the instance.
-void CSimple::Actor_v21()
+void CSimple::AdjustInstanceMatrix()
 {
     if (scaled) ts->mtx.PreScale(scale);
     if (shifted) {
@@ -432,7 +432,7 @@ void CSimple::Actor_v21()
 }
 
 // Starts the fade out if one is wanted; 1 when the actor can be removed at once.
-int CSimple::Actor_v08()
+int CSimple::CanRemove()
 {
     int removeNow;
     if (!fadeOutBeforeRemoval) {
@@ -446,16 +446,16 @@ int CSimple::Actor_v08()
 }
 
 // Wakes the actor up or puts it to sleep by its level of detail, and runs the AI script while it is awake.
-void CSimple::Actor_v14()
+void CSimple::PreUpdate()
 {
-    currentLOD = gWorldObj3818->ComputeLevel(pos);
+    currentLOD = gActorLod->ComputeLevel(pos);
     int awake = 0;
     if (forceFirstFrame != 0 || currentLOD <= activeLOD || deathDelay > 0.0f) awake = 1;
     if (!envActiveLocked) {
         envActive = awake;
         CSimple__UpdateCollisionMask(this);
     }
-    if (!envActive && !envActiveLocked) Simple_v50();
+    if (!envActive && !envActiveLocked) UpdateEnvActive();
     if (!alwaysOnStage && onActiveList != envActive) {
         if (envActive) {
             Cast__QueueWake(gActorMgr, this);
@@ -473,7 +473,7 @@ void CSimple::Actor_v14()
 }
 
 // Remembers the values from which the step starts, and the place on what it stands on.
-void CSimple::Protagonist_v25(F32 dt)
+void CSimple::BeginStep(F32 dt)
 {
     if (envActive) {
         oldRot.Assign(rot);
@@ -489,7 +489,7 @@ void CSimple::Protagonist_v25(F32 dt)
     }
 }
 
-void CSimple::Protagonist_v26(F32 dt)
+void CSimple::Move(F32 dt)
 {
     if (envActive) {
         CSimple__AdvanceTransform(this, dt);
@@ -497,7 +497,7 @@ void CSimple::Protagonist_v26(F32 dt)
     }
 }
 
-void CSimple::Protagonist_v27(F32 dt)
+void CSimple::EndStep(F32 dt)
 {
     if (envActive) turned = 0;
 }
@@ -511,7 +511,7 @@ static inline U16 GetHitMaterial(const RayShape* ray, PooledListChunk* list)
         case kPairRayMesh:
             return ((const RayMeshPair*)pair)->Best()->triangle->material;
         case kPairRayObb:
-            if (IsType(RayHit::FindContact(list, *ray)->b, kClass_40000000))
+            if (IsType(RayHit::FindContact(list, *ray)->b, kClass_Static))
                 return ((StaticBox*)(ObbShape*)((const RayObbPair*)pair)->box)->material;
             break;
         }
@@ -520,7 +520,7 @@ static inline U16 GetHitMaterial(const RayShape* ray, PooledListChunk* list)
 }
 
 // Ends the turns, scalings and fades that got to their target, and reads the colour of the ground for the light.
-void CSimple::Actor_v16()
+void CSimple::PostUpdate()
 {
     if (!envActive) return;
     if (rotatingToX && Abs(angles.x - targetAngles.x) < 0.0001f) {
@@ -564,7 +564,7 @@ void CSimple::Actor_v16()
     }
     if (light.source == kLightFloor || light.source == kLightFloorOnce) {
         CQueryXZ query;
-        query.includeMask = kLayerC0000000;
+        query.includeMask = kLayerWorld;
         const RayShape* ray = &query.ray;
         query.Above(pos, 1.0f);
         PooledListChunk* list = CastQuery(&query);
@@ -575,7 +575,7 @@ void CSimple::Actor_v16()
             CActor__SetFloorLightColor(this, kNoMaterial);
         }
     }
-    CActor__EndStep(this);      // CActor::Actor_v16
+    CActor__EndStep(this);      // CActor::PostUpdate
     if (frameEvent >= 0) HandleEvent(frameEvent, 0, this);
 }
 
@@ -611,7 +611,7 @@ static inline void PreRotateY(Mtx44& m, float a) { PORT_TEMP0(Mtx44, r); r.Ref()
 static inline void PreRotateZ(Mtx44& m, float a) { PORT_TEMP0(Mtx44, r); r.Ref().SetRotZ(a); m.Mul(r, m); }
 
 // Moves the actor with the bone of its carrier, then the model and what is attached to it.
-void CSimple::Actor_v12()
+void CSimple::UpdateModel()
 {
     if (!envActive) return;
     if (carrier) {
@@ -637,7 +637,7 @@ void CSimple::Actor_v12()
             rot.SetRow(1, m.Row(1));
             rot.SetRow(2, m.Row(2));
         }
-        Actor_v20();
+        UpdateInstanceMatrix();
         if (IsType(carrier, kClass_Simple)) {
             angles = ((CSimple*)(CActor*)carrier)->angles;
             AddY(angles, carrierYaw);
@@ -651,7 +651,7 @@ void CSimple::Actor_v12()
 static inline CActor* AsProtagonist(CActor* actor) { return IsType(actor, kClass_Protagonist) ? actor : 0; }
 
 // Reports a collision, with the normal of the terrain or up.
-void CSimple::Protagonist_v33(CActor* other, Contact* contact)
+void CSimple::OnTouched(CActor* other, Contact* contact)
 {
     CActor* protagonist = AsProtagonist(other);
     Vec3f at = pos;
@@ -673,20 +673,20 @@ void CSimple__SendTouchEvents(CSimple* self, Vec3f* pos, Vec3f* normal, int surf
     touch.normal = normal;
     touch.surface = surface;
     EventHandler& handler = *self;
-    CEventDispatcher__Send(&gEvents, lbl_804056F8, &touch, other, &handler);
-    if (other) CEventDispatcher__SendTo(&gEvents, lbl_804056FC, &touch, self, other);
+    CEventDispatcher__Send(&gEvents, gEventTouched, &touch, other, &handler);
+    if (other) CEventDispatcher__SendTo(&gEvents, gEventTouchedBy, &touch, self, other);
 }
 
 // Sets the layers that the actor collides with.
 void CSimple__UpdateCollisionMask(CSimple* self)
 {
-    int use = self->Simple_v55();
+    int use = self->GetCollisionUse();
     Flags layers;
     layers.v = 0;
     if (use & kUseCollisionLayers) layers = self->collisionLayers;
-    if (use & kUseLayerC0000000) layers |= kLayerC0000000;
-    if (use & kUseLayer20000000) layers |= kLayer20000000;
-    if (self->alwaysOnStage) layers |= kLayer20000000;
+    if (use & kUseLayerWorld) layers |= kLayerWorld;
+    if (use & kUseLayerQueries) layers |= kLayerQueries;
+    if (self->alwaysOnStage) layers |= kLayerQueries;
     layers |= self->collisionLayers.Only(kLayer00400000);
     self->includeMask = layers;
 }
@@ -700,20 +700,20 @@ static inline int IsCarried(const CSimple* self)
 }
 
 // No collision while it is asleep or carried.
-int CSimple::Simple_v55()
+int CSimple::GetCollisionUse()
 {
     int use = collisionParticipating;
     if (use != -1) return use;
     if (!envActive) return 0;
     if (IsCarried(this)) return 0;
-    return kUseCollisionLayers | kUseLayer20000000;
+    return kUseCollisionLayers | kUseLayerQueries;
 }
 
 // Forgets the ignored actor when that is removed, then calls the entry point of the AI script for events.
 void CSimple::HandleEvent(int id, void* data, CActor* sender)
 {
-    int removed = lbl_8040576C;
-    if (removed && (id & lbl_8040570C) == removed) {
+    int removed = gEventActorRemoved;
+    if (removed && (id & gEventNumberMask) == removed) {
         CActor* ignored = ignoredActor;
         if (ignored && sender == ignored) {
             ignoreInterface = 0;
@@ -775,7 +775,7 @@ const char* CSimple__GetTypeName(CSimple*) { return "Simple"; }
 }
 
 // Appends the name in parentheses.
-void CSimple::StageEntity_v05(char* text)
+void CSimple::AppendInstanceName(char* text)
 {
     strcat(text, "(");
     strcat(text, name);

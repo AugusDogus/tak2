@@ -168,8 +168,8 @@ struct AnimMixer {
 SIZE_CHECK(AnimMixer, 0x10);
 
 extern "C" {
-extern AnimSample lbl_803D6AE4;     // position 0, scale 1, no rotation
-extern U32 lbl_80405844;            // number of the mixer pass
+extern AnimSample gDefaultAnimSample;     // position 0, scale 1, no rotation
+extern U32 gAnimMixerPass;            // number of the mixer pass
 }
 
 #endif

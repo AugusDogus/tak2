@@ -9,13 +9,13 @@
 
 // Row of the table of selectable characters.
 struct DinkyCharacter {
-    S32 model;                      // index in lbl_8039A314
+    S32 model;                      // index in gPlayerModelNames
     S32 unk_04, unk_08;
 };
 
 extern "C" {
-extern DinkyCharacter lbl_80390F2C[DinkyTemple::kNumCharacters];
-extern const char* lbl_8039A314[];  // names of the player models: "dave", "dave2", "jb", "lok", ...
+extern DinkyCharacter gDinkyCharacters[DinkyTemple::kNumCharacters];
+extern const char* gPlayerModelNames[];  // names of the player models: "dave", "dave2", "jb", "lok", ...
 }
 
 // Bits of the persistent value "dinky_1" to "dinky_18", one for each mini game.
@@ -65,18 +65,18 @@ void DinkyTemple__UnlockLevel(int level, int onePlayer) {
 int DinkyTemple__IsCharacterUnlocked(int character) {
     if (character == 0 || character == 3 || character == 4) return 1;
     char name[32];
-    sprintf(name, "dinkyChar_%s", lbl_8039A314[lbl_80390F2C[character].model]);
+    sprintf(name, "dinkyChar_%s", gPlayerModelNames[gDinkyCharacters[character].model]);
     return CPersistentData__GetInt(&gGame->persistentData, name) != 0;
 }
 
 void DinkyTemple__UnlockCharacter(int character) {
     char name[32];
-    sprintf(name, "dinkyChar_%s", lbl_8039A314[lbl_80390F2C[character].model]);
+    sprintf(name, "dinkyChar_%s", gPlayerModelNames[gDinkyCharacters[character].model]);
     CPersistentData__SetInt(&gGame->persistentData, name, 1);
 }
 
 // The player model of a character.
-int DinkyTemple__GetCharacterModel(int character) { return lbl_80390F2C[character].model; }
+int DinkyTemple__GetCharacterModel(int character) { return gDinkyCharacters[character].model; }
 }
 
 DinkyTemple::DinkyTemple() {}
@@ -100,8 +100,8 @@ void DinkyTemple::RefreshUnlocked() {
 }
 
 void DinkyTemple::Reset() {
-    lbl_80405C38 = 0;
-    lbl_80405C34 = 0.5f;
+    gMainMenuChoicePending = 0;
+    gMainMenuChoiceDelay = 0.5f;
     numRounds = 3;
     numWins[0] = 0;
     numWins[1] = 0;
@@ -133,7 +133,7 @@ int DinkyTemple__CheckButtonY() {
             for (unsigned j = 0; j < gInput->GetNumDevices(); j++) {
                 if (!gInput->IsDeviceAssigned(j)) {
                     InputDevice* device = gInput->GetDevice(j);
-                    if (device->IsConnected() && Controller__HasAnyInput(device)) {
+                    if (device->IsConnected() && InputDevice__HasAnyInput(device)) {
                         gInput->AssignDevice(i, j);
                         found = 1;
                         CWorld__InitControllers(gWorld);
@@ -150,7 +150,7 @@ int DinkyTemple__CheckButtonY() {
 }
 
 // Always 0, so Update never closes the message as if A had been pressed.
-int fn_8004E918() { return 0; }
+int DinkyTemple__CheckButtonA() { return 0; }
 }
 
 // Hands the button presses of the players to the functions below, unless a message is open or the controls are locked.
@@ -158,14 +158,14 @@ int fn_8004E918() { return 0; }
 void DinkyTemple::Update() {
     int selection = ts_GetVarInt(&gWorld->script->script, TS_THREAD_AI, "currentSelection");
     if (gWorld->hud->templeMessageOpen) {
-        if (fn_8004E918()) {
-            BaseMenu__Transition(&gWorld->hud->messageBox, 0.2f, 0);
+        if (DinkyTemple__CheckButtonA()) {
+            MenuPanel__Transition(&gWorld->hud->messageBox, 0.2f, 0);
             CWorld__SetPaused(gWorld, 0, 0, 1);
             gWorld->hud->templeMessageOpen = 0;
             OnButtonA(0);
         }
         if (DinkyTemple__CheckButtonY()) {
-            BaseMenu__Transition(&gWorld->hud->messageBox, 0.2f, 0);
+            MenuPanel__Transition(&gWorld->hud->messageBox, 0.2f, 0);
             CWorld__SetPaused(gWorld, 0, 0, 1);
             gWorld->hud->templeMessageOpen = 0;
             gGame->twoPlayers = 0;
@@ -186,7 +186,7 @@ void DinkyTemple::Update() {
             for (unsigned j = 0; j < gInput->GetNumDevices(); j++) {
                 if (!gInput->IsDeviceAssigned(j)) {
                     InputDevice* device = gInput->GetDevice(j);
-                    if (device->IsConnected() && Controller__HasAnyInput(device)) {
+                    if (device->IsConnected() && InputDevice__HasAnyInput(device)) {
                         gInput->AssignDevice(i, j);
                         found = 1;
                         CWorld__InitControllers(gWorld);
@@ -201,7 +201,7 @@ void DinkyTemple::Update() {
         if (!device) continue;
         if (i == 1 && selection != kSelectCharacters) continue;
         float dt = (float)gTime.delta * 0.001f;
-        if (!Controller__HasAnyInput(device)) idleTime += dt;
+        if (!InputDevice__HasAnyInput(device)) idleTime += dt;
         else idleTime = 0.0f;
         if (idleTime > 30.0f) {
             SendToLevel(0x145, i);
@@ -232,11 +232,11 @@ void DinkyTemple::DestroyText() {
 // Back to the main menu.
 void DinkyTemple::Leave() {
     gGame->menuDevice = -1;
-    lbl_803C64B4.level = LEVEL_INTRO;
-    lbl_803C64B4.previous = lbl_803C64B4.next = -1;
+    gLevelRequest.level = LEVEL_INTRO;
+    gLevelRequest.previous = gLevelRequest.next = -1;
     gGame->characters[0] = 0;
     gWorld->setup->state = SETUP_RETURN_TO_MENU;
-    CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.level, 0);
+    CWorld__ChangeLevel(gWorld, gLevelRequest.level, 0);
 }
 
 // Starts the chosen mini game.
@@ -244,7 +244,7 @@ void DinkyTemple::StartGame() {
     gGame->menuScreen = 0;
     gGame->templeEnterWay = 0;
     gWorld->setup->state = SETUP_LEVEL;
-    CWorld__LeaveLevel_800680E4(gWorld, gRequestedLevel[0] = gGame->dinkyLevel, 0);
+    CWorld__ChangeLevel(gWorld, gRequestedLevel[0] = gGame->dinkyLevel, 0);
     controlsLocked = 1;
 }
 

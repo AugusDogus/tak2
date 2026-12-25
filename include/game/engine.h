@@ -34,13 +34,13 @@ enum DebugColor {
 
 extern "C" {
 unsigned Timer__GetMilliseconds();               // milliseconds since the start
-extern U8 lbl_803D6C40[];             // length of a single step, in 1/60 s
+extern U8 gSingleStepLength[];             // length of a single step, in 1/60 s
 extern F32 gSecPerTick;               // real length of a frame in seconds, the average of the last 15, at most 0.1
-extern U32 lbl_80405658;              // result of the last Timer__GetMilliseconds
-extern S32 lbl_8040564C;              // recorded input is played back: Timer__GetMilliseconds returns lbl_80405650
-extern S32 lbl_80405650;              // recorded time in milliseconds
-extern S32 lbl_80405F88;              // seed of the shared random generator, for RandRange and Rand__*
-extern S32 lbl_803D6A94[];            // number of the frame that is drawn, compare InstanceInfo::drawnFrame
+extern U32 gLastTime;              // result of the last Timer__GetMilliseconds
+extern S32 gUseRecordedTime;              // recorded input is played back: Timer__GetMilliseconds returns gRecordedTime
+extern S32 gRecordedTime;              // recorded time in milliseconds
+extern S32 gRandomSeed;              // seed of the shared random generator, for RandRange and Rand__*
+extern S32 gDrawnFrame[];            // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 }
 
 // The frame clock (descriptive name).
@@ -93,7 +93,7 @@ struct Clock {
         case kPaused:
             stepMs = 0;
             if (singleStep) {
-                stepMs = (U32)(lbl_803D6C40[0] * 16.666668f);
+                stepMs = (U32)(gSingleStepLength[0] * 16.666668f);
                 singleStep = 0;
             }
             break;

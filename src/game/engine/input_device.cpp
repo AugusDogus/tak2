@@ -26,7 +26,7 @@ static inline bool JustPressed(InputDevice* device, int key) {
 }
 
 // Despite its name: whether a button went down in this frame. Tests A twice and leaves out key 17.
-extern "C" int Controller__IsAnyButtonReleased(InputDevice* self) {
+extern "C" int InputDevice__IsAnyButtonPressed(InputDevice* self) {
     int any = 0;
     if (JustPressed(self, PADKEY_A)
         || JustPressed(self, PADKEY_B)
@@ -59,12 +59,12 @@ int InputDevice::IsSoftResetComboHeld() {
 
 extern "C" {
 // Makes the buttons that are down count as held, so that none of them is a new press.
-void Controller__ClearPresses(InputDevice* self) {
+void InputDevice__ClearPresses(InputDevice* self) {
     for (int i = 0; i < PADKEY_COUNT; i++) self->keys[i].was = self->keys[i].now;
 }
 
 // Whether a button is down or an axis is away from its centre.
-int Controller__HasAnyInput(InputDevice* self) {
+int InputDevice__HasAnyInput(InputDevice* self) {
     for (int i = 0; i < PADKEY_COUNT; i++)
         if (self->keys[i].now) return 1;
     for (int i = 0; i < PADAXIS_COUNT; i++)
@@ -83,7 +83,7 @@ void InputDevice::BeginFrame() {
 
 extern "C" {
 // Lets the stick press the direction buttons as well, from half of its way on.
-void Controller__DeriveStickDirections(InputDevice* self) {
+void InputDevice__DeriveStickDirections(InputDevice* self) {
     if (!self->stickIsDpad) return;
     if (self->GetAxis(PADAXIS_STICK_X) < -0.5f) self->keys[PADKEY_LEFT].now = 1;
     if (self->GetAxis(PADAXIS_STICK_X) > 0.5f) self->keys[PADKEY_RIGHT].now = 1;
@@ -93,7 +93,7 @@ void Controller__DeriveStickDirections(InputDevice* self) {
 
 // Fills a table with the axis value (-1 to 1) of each of `count` stick positions, the centre in the middle. The first
 // `lead` percent of the way from the centre give 0, the last `tail` percent give 1; between them the value follows the curve.
-int Controller__BuildResponseCurve(InputDevice* self, F32* table, int count, int curve, float gain, float lead, float tail) {
+int InputDevice__BuildResponseCurve(InputDevice* self, F32* table, int count, int curve, float gain, float lead, float tail) {
     int half = (unsigned)count >> 1;
     float t = 0.0f;
     int first = (unsigned)((float)half * lead * 0.01f);

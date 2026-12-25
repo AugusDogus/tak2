@@ -24,7 +24,7 @@ static inline float Pitch(const Vec3f& v) { return Atan2(-v.y, LenXZ(v)); }
 static inline float AngleTo(float from, float to)
 {
     float d = WrapPi(to - from);
-    if (d < lbl_80406F88 + lbl_80406F88 - lbl_80406F68) d += lbl_80406F6C;
+    if (d < kDegToRad + kDegToRad - kPI) d += kTwoPI;
     return d;
 }
 
@@ -321,13 +321,13 @@ void CSimple__SetScale(CSimple* self, const Vec3f* factor)
     self->scale = *factor * self->sourceScale;
     self->scaled = NotOne(self->scale);
     self->flat = X(self->scale) == 0.0f || Y(self->scale) == 0.0f || Z(self->scale) == 0.0f;
-    self->Actor_v11(self->flat);
+    self->Hide(self->flat);
     ZeroVec(self->scaleRate);
     ZeroVec(self->scaleDelay);
     self->scaling = 0;
     self->scaleDelayed = 0;
     CSimple__UpdateObb(self);
-    self->Actor_v20();
+    self->UpdateInstanceMatrix();
 }
 
 // Sets the source scale and keeps the scale relative to it.

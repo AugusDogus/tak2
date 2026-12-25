@@ -6,7 +6,7 @@
 
 CRigidBody::~CRigidBody() {}
 
-void* CRigidBody::ActorInterface_v14() { return &box; }
+void* CRigidBody::GetBox() { return &box; }
 
 // Force f at the point p, both in world space. The sums are in body space, the torque is about the centre of mass.
 void CRigidBody::AddForce(const Vec3f& f, const Vec3f& p)
@@ -17,7 +17,7 @@ void CRigidBody::AddForce(const Vec3f& f, const Vec3f& p)
     forceAdded = 1;
 }
 
-Vec3f* CRigidBody::Actor_v10() { return &state.center; }
+Vec3f* CRigidBody::GetPosition() { return &state.center; }
 
 const char* SurfSurfRecord::GetTypeName() { return "SurfSurf"; }
 

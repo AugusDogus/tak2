@@ -10,13 +10,13 @@
 enum { kNoLibrary = kParticleLibraries };
 
 extern "C" {
-extern S32 lbl_8040605C;            // state of the random numbers of the swooshes
+extern S32 gSwooshRandomSeed;            // state of the random numbers of the swooshes
 // Texture coordinates of the two edges with their guards, set at the first use.
-extern Vec2f lbl_80406040;
-extern S32 lbl_80406048;
-extern Vec2f lbl_8040604C;
-extern S32 lbl_80406054;
-extern Mtx44 lbl_803D5F38;          // identity matrix
+extern Vec2f kSwooshTexCoordStart;
+extern S32 gSwooshTexCoordStartReady;
+extern Vec2f kSwooshTexCoordEnd;
+extern S32 gSwooshTexCoordEndReady;
+extern Mtx44 gIdentityMatrix;          // identity matrix
 
 void* memset_varargs(void*, int, ...) asm("memset");    // this call sets the varargs flag
 }
@@ -26,10 +26,10 @@ __asm__(".set _._15SwooshGenerator,SwooshGenerator__Destroy");
 // Frees everything. Only the first free swoosh gets an empty box, as in the original.
 extern "C" void SwooshStreak__ResetSystem()
 {
-    SwooshStreak__KillLibraryStreaks(0);
-    SwooshStreak__FreeLibraryAssets(0);
-    memset(lbl_803D7078.limitDefs, 0, sizeof(lbl_803D7078.limitDefs));
-    SwooshStreak* s = (SwooshStreak*)lbl_803D7078.free.head;
+    SwooshGenerator__FreeLibrary(0);
+    SwooshStreak__FreeLibrary(0);
+    memset(gSwooshMgr.limitDefs, 0, sizeof(gSwooshMgr.limitDefs));
+    SwooshStreak* s = (SwooshStreak*)gSwooshMgr.free.head;
     AABB__SetEmpty(&s->box);
     for (; s; s = s->next) s->id = 0;
 }
@@ -37,12 +37,12 @@ extern "C" void SwooshStreak__ResetSystem()
 // Shuts the system down.
 extern "C" void SwooshStreak__ShutdownSystem()
 {
-    SwooshStreak__KillLibraryStreaks(0);
-    SwooshStreak__FreeLibraryAssets(0);
-    if (lbl_803D7078.generators) delete lbl_803D7078.generators;
-    lbl_803D7078.generators = 0;
-    if (lbl_803D7078.streaks) MemFree(lbl_803D7078.streaks);
-    memset(&lbl_803D7078, 0, sizeof(SwooshMgr));
+    SwooshGenerator__FreeLibrary(0);
+    SwooshStreak__FreeLibrary(0);
+    if (gSwooshMgr.generators) delete gSwooshMgr.generators;
+    gSwooshMgr.generators = 0;
+    if (gSwooshMgr.streaks) MemFree(gSwooshMgr.streaks);
+    memset(&gSwooshMgr, 0, sizeof(SwooshMgr));
 }
 
 // Gives the swoosh a new id, which is not 0, and puts it on the list of those in use. The returned 0 is needed for the
@@ -66,7 +66,7 @@ static inline int Register(SwooshMgr* mgr, SwooshStreak* s)
 // A cleared swoosh from the free list, or 0.
 extern "C" SwooshStreak* SwooshStreak__AllocateEntry()
 {
-    SwooshMgr* mgr = &lbl_803D7078;
+    SwooshMgr* mgr = &gSwooshMgr;
     if (!mgr->free.head) return 0;
     SwooshStreak* s = (SwooshStreak*)SList__PopFront(mgr);
     s->index = s - mgr->streaks;
@@ -82,14 +82,14 @@ extern "C" SwooshStreak* SwooshStreak__AllocateEntry()
 }
 
 // Frees the swooshes of the particle library with this database handle, or all of them for 0.
-extern "C" void SwooshStreak__FreeLibraryAssets(int handle)
+extern "C" void SwooshStreak__FreeLibrary(int handle)
 {
     int library = -1;
     if (handle) {
         library = ParticleMgr__FindLibrary(handle);
         if (library == kNoLibrary) return;
     }
-    SwooshStreak* s = (SwooshStreak*)lbl_803D7078.used.head;
+    SwooshStreak* s = (SwooshStreak*)gSwooshMgr.used.head;
     while (s) {
         SwooshStreak* cur = s;
         s = s->next;
@@ -98,18 +98,18 @@ extern "C" void SwooshStreak__FreeLibraryAssets(int handle)
 }
 
 // Frees the generators of the particle library with this database handle, or all of them for 0.
-extern "C" void SwooshStreak__KillLibraryStreaks(int handle)
+extern "C" void SwooshGenerator__FreeLibrary(int handle)
 {
     int library = -1;
     if (handle) {
         library = ParticleMgr__FindLibrary(handle);
         if (library == kNoLibrary) return;
     }
-    SwooshGenerator* g = lbl_803D7078.generators->head;
+    SwooshGenerator* g = gSwooshMgr.generators->head;
     while (g) {
         SwooshGenerator* cur = g;
         g = g->next;
-        if (!handle || cur->library == library) lbl_803D7078.generators->Free(cur);
+        if (!handle || cur->library == library) gSwooshMgr.generators->Free(cur);
     }
 }
 
@@ -200,33 +200,33 @@ extern "C" SwooshGenerator* SwooshGenerator__Create(const char* name, const Vec3
     int library;
     int index;
     if (!ParticleMgr__FindSwooshGenerator(name, &library, &index)) return 0;
-    SwooshGenerator* g = NewGenerator(lbl_803D7078.generators);
+    SwooshGenerator* g = NewGenerator(gSwooshMgr.generators);
     if (!g) return 0;
     SwooshGenerator__Init(g, ParticleMgr__GetSwooshGeneratorDef(library, index), library, center, copyCenter);
     return g;
 }
 
-extern "C" void SwooshGenerator__Remove(SwooshGenerator* self) { lbl_803D7078.generators->Free(self); }
+extern "C" void SwooshGenerator__Remove(SwooshGenerator* self) { gSwooshMgr.generators->Free(self); }
 
 // Advances the generators, then the swooshes.
 extern "C" void SwooshStreak__AdvanceAll()
 {
     float dt = gTime.dt;
     if (dt == 0.0f) return;
-    SwooshGenerator* g = lbl_803D7078.generators->head;
+    SwooshGenerator* g = gSwooshMgr.generators->head;
     while (g) {
         SwooshGenerator* cur = g;
         g = cur->next;
-        if (!SwooshGenerator__Advance(cur, dt)) lbl_803D7078.generators->Free(cur);
+        if (!SwooshGenerator__Advance(cur, dt)) gSwooshMgr.generators->Free(cur);
     }
-    for (SwooshStreak* s = (SwooshStreak*)lbl_803D7078.used.head; s; s = s->next) SwooshStreak__Advance(s, dt);
+    for (SwooshStreak* s = (SwooshStreak*)gSwooshMgr.used.head; s; s = s->next) SwooshStreak__Advance(s, dt);
 }
 
 extern "C" void SwooshStreak__RenderAll()
 {
-    SwooshMgr* mgr = &lbl_803D7078;
+    SwooshMgr* mgr = &gSwooshMgr;
     if (mgr->used.head) {
-        fn_8028D338(0);
+        ParticleMgr__BeginLibrary(0);
         RenderState__Change(kRenderState_DepthWrite, 0);
         RenderState__Lock(kRenderState_DepthWrite);
         SwooshStreak* s = (SwooshStreak*)mgr->used.head;
@@ -236,11 +236,11 @@ extern "C" void SwooshStreak__RenderAll()
             if ((cur->flags & (kSwooshActive | kSwooshVisible)) == (kSwooshActive | kSwooshVisible)) {
                 if (!cur->opacity || *cur->opacity != 0.0f) {
                     if (Frustum__TestAABBIn(&((View*)SceneMgr__GetCurrentView())->frustum, &cur->box, 0))
-                        ProcModel__DrawWithTextureMatrices(cur->model, &lbl_803D5F38, &lbl_803D5FB8, &lbl_803D5F38, 0);
+                        ProcModel__DrawWithTextureMatrices(cur->model, &gIdentityMatrix, &gViewMatrix, &gIdentityMatrix, 0);
                 }
             }
         }
-        fn_8028D378(0);
+        ParticleMgr__EndLibrary(0);
         RenderState__Unlock(kRenderState_DepthWrite);
     }
 }
@@ -353,13 +353,13 @@ extern "C" void SwooshGenerator__InitRings(SwooshGenerator* self, SwooshGenerato
 extern "C" void SwooshGenerator__CreateSwooshes(SwooshGenerator* self, SwooshGeneratorDef* def)
 {
     int i;
-    for (i = 0; i < SwooshMgr::kLimits; i++) if (def == lbl_803D7078.limitDefs[i]) break;
+    for (i = 0; i < SwooshMgr::kLimits; i++) if (def == gSwooshMgr.limitDefs[i]) break;
     if (i == SwooshMgr::kLimits) {
         self->limit = -1;
     } else {
         self->limit = i;
-        if (lbl_803D7078.limitCounts[i] >= lbl_803D7078.limits[i]) return;
-        lbl_803D7078.limitCounts[i]++;
+        if (gSwooshMgr.limitCounts[i] >= gSwooshMgr.limits[i]) return;
+        gSwooshMgr.limitCounts[i]++;
     }
     self->swooshes = (U32*)MemAlloc(self->count * sizeof(U32), 8);
     self->from = (Vec3f*)MemAlloc(self->count * sizeof(Vec3f), 8);
@@ -389,7 +389,7 @@ extern "C" int SwooshGenerator__Advance(SwooshGenerator* self, float dt)
     if (!self->swooshes) {
         // Take them from an inactive generator with the same limit, or from the one that was stopped first.
         SwooshGenerator* old = 0;
-        for (SwooshGenerator* n = lbl_803D7078.generators->head; n; n = n->next) {
+        for (SwooshGenerator* n = gSwooshMgr.generators->head; n; n = n->next) {
             if (n->limit == self->limit && n->swooshes) {
                 SwooshGenerator* g = n;
                 if (!(g->flags & kGeneratorActive)) {
@@ -425,7 +425,7 @@ extern "C" int SwooshGenerator__AdvanceSpirals(SwooshGenerator* self, float dt)
 {
     self->time -= dt;
     if (self->time <= 0.0f) {
-        float step = lbl_80406F6C / (float)self->perInterval;
+        float step = kTwoPI / (float)self->perInterval;
         float angle = self->firstAngle;
         for (int i = 0; i < self->perInterval; i++) {
             SwooshStreak__Stop(self->swooshes[self->current], 1);
@@ -438,8 +438,8 @@ extern "C" int SwooshGenerator__AdvanceSpirals(SwooshGenerator* self, float dt)
                 self->riseSpeeds[self->current] = Swoosh__RandomVary(self->riseSpeed, self->riseSpeedVar);
                 self->swooshTimes[self->current] = 0.0f;
             } else {
-                self->heights[self->current] = Rand__FloatMax(&lbl_8040605C, self->height);
-                self->angles[self->current] = Rand__FloatMax(&lbl_8040605C, lbl_80406F6C);
+                self->heights[self->current] = Rand__FloatMax(&gSwooshRandomSeed, self->height);
+                self->angles[self->current] = Rand__FloatMax(&gSwooshRandomSeed, kTwoPI);
                 self->radii[self->current] = Swoosh__RandomVary(self->orbitRadius, self->orbitRadiusVar);
                 self->riseSpeeds[self->current] = Swoosh__RandomVary(self->riseSpeed, self->riseSpeedVar);
                 self->swooshTimes[self->current] = Swoosh__RandomVary(self->swooshLife, self->swooshLifeVar);
@@ -460,7 +460,7 @@ extern "C" int SwooshGenerator__AdvanceSpirals(SwooshGenerator* self, float dt)
         self->firstAngle = WrapPi(self->firstAngle + self->turn);
     }
     for (int i = 0; i < self->count; i++) {
-        if (lbl_803D7078.Get(self->swooshes[i])->flags & kSwooshActive) {
+        if (gSwooshMgr.Get(self->swooshes[i])->flags & kSwooshActive) {
             self->heights[i] += self->riseSpeeds[i] * dt;
             self->angles[i] += self->orbitSpeed * dt;
             float angle = self->angles[i];
@@ -514,9 +514,9 @@ extern "C" void SwooshGenerator__Stop(SwooshGenerator* self)
 {
     if (self->flags & kGeneratorStopped) return;
     self->flags |= kGeneratorStopped;
-    self->stopSerial = lbl_803D7078.nextStopSerial++;
+    self->stopSerial = gSwooshMgr.nextStopSerial++;
     for (int i = 0; i < self->count; i++) {
-        SwooshStreak* s = lbl_803D7078.Get(self->swooshes[i]);
+        SwooshStreak* s = gSwooshMgr.Get(self->swooshes[i]);
         if (s->flags & kSwooshActive) SwooshStreak__Stop(s->id, 0);
     }
 }
@@ -559,10 +559,10 @@ extern "C" SwooshStreak* SwooshStreak__Create(SwooshDef* def, int library, float
     VertexBufferRef__Create(s->vertices, vertexCount, 1, sizes);
     VertexBufferRef__BeginWrite(s->vertices);
     for (i = 0; i < vertexCount; i += 2) {
-        if (!lbl_80406048) { lbl_80406040.Set(0.0f, 0.0f); lbl_80406048 = 1; }
-        if (!lbl_80406054) { lbl_8040604C.Set(1.0f, 0.0f); lbl_80406054 = 1; }
-        s->vertices->TexCoord(i) = lbl_80406040;
-        s->vertices->TexCoord(i + 1) = lbl_8040604C;
+        if (!gSwooshTexCoordStartReady) { kSwooshTexCoordStart.Set(0.0f, 0.0f); gSwooshTexCoordStartReady = 1; }
+        if (!gSwooshTexCoordEndReady) { kSwooshTexCoordEnd.Set(1.0f, 0.0f); gSwooshTexCoordEndReady = 1; }
+        s->vertices->TexCoord(i) = kSwooshTexCoordStart;
+        s->vertices->TexCoord(i + 1) = kSwooshTexCoordEnd;
     }
     VertexBufferRef__Flush(s->vertices);
     int texture;
@@ -872,13 +872,13 @@ extern "C" void SwooshStreak__FreeEntry(SwooshStreak* self)
     delete self->model;
     VertexBufferRef* vertices = self->vertices;
     self->model = 0;
-    if (vertices) SwooshStreak__DestroyResource(vertices, 3);
+    if (vertices) VertexBufferRef__dtor(vertices, 3);
     self->vertices = 0;
     MemFree(self->points);
     self->points = 0;
     self->id = 0;
-    SList__Remove(&lbl_803D7078.used, self);
-    SList__PushFront(&lbl_803D7078.free, self);
+    SList__Remove(&gSwooshMgr.used, self);
+    SList__PushFront(&gSwooshMgr.free, self);
 }
 
 // Unit tangent of the curve at a point, at a right angle to the ribbon's width. The first call for a point takes the
@@ -898,7 +898,7 @@ extern "C" Vec3f SwooshPoint__GetTangent(SwooshPoint* point, const Vec3f* neighb
 // Starts a swoosh; its old points disappear.
 extern "C" void SwooshStreak__Start(unsigned id)
 {
-    SwooshStreak* s = lbl_803D7078.Get(id);
+    SwooshStreak* s = gSwooshMgr.Get(id);
     if (s->id != id) return;
     if ((s->flags & (kSwooshActive | kSwooshGrowing | kSwooshTooFar)) == (kSwooshActive | kSwooshGrowing)) return;
     s->flags = (s->flags | kSwooshActive | kSwooshGrowing) & ~kSwooshTooFar;
@@ -908,7 +908,7 @@ extern "C" void SwooshStreak__Start(unsigned id)
 // Ends a swoosh now, or lets it fade out.
 extern "C" void SwooshStreak__Stop(unsigned id, int now)
 {
-    SwooshStreak* s = lbl_803D7078.Get(id);
+    SwooshStreak* s = gSwooshMgr.Get(id);
     if (s->id != id) return;
     if (now) s->flags &= ~kSwooshActive;
     else s->flags &= ~kSwooshGrowing;
@@ -916,7 +916,7 @@ extern "C" void SwooshStreak__Stop(unsigned id, int now)
 
 extern "C" int SwooshStreak__IsActive(unsigned id)
 {
-    SwooshStreak* s = lbl_803D7078.Get(id);
+    SwooshStreak* s = gSwooshMgr.Get(id);
     if (s->id != id) return 0;
     if (s->flags & kSwooshActive) return 1;
     return 0;
@@ -924,14 +924,14 @@ extern "C" int SwooshStreak__IsActive(unsigned id)
 
 extern "C" void SwooshStreak__Free(unsigned id)
 {
-    SwooshStreak* s = lbl_803D7078.Get(id);
+    SwooshStreak* s = gSwooshMgr.Get(id);
     if (s->id == id) SwooshStreak__FreeEntry(s);
 }
 
 // Multiplies the alpha by a value that the caller owns, read in each frame.
 extern "C" void SwooshStreak__SetOpacityPtr(unsigned id, const F32* opacity)
 {
-    SwooshStreak* s = lbl_803D7078.Get(id);
+    SwooshStreak* s = gSwooshMgr.Get(id);
     if (s->id != id) return;
     s->opacity = opacity;
 }
@@ -939,7 +939,7 @@ extern "C" void SwooshStreak__SetOpacityPtr(unsigned id, const F32* opacity)
 // Makes the ribbon upright: only the middle and the length of the bone are used.
 extern "C" void SwooshStreak__SetVertical(unsigned id, int on)
 {
-    SwooshStreak* s = lbl_803D7078.Get(id);
+    SwooshStreak* s = gSwooshMgr.Get(id);
     if (s->id != id) return;
     if (on) s->flags |= kSwooshVertical;
     else s->flags &= ~kSwooshVertical;
@@ -948,7 +948,7 @@ extern "C" void SwooshStreak__SetVertical(unsigned id, int on)
 // Sets the two edges at one point of a swoosh from SwooshStreak__CreateManual.
 extern "C" void SwooshStreak__SetPoint(unsigned id, int index, const Vec3f* from, const Vec3f* to)
 {
-    SwooshStreak* s = lbl_803D7078.Get(id);
+    SwooshStreak* s = gSwooshMgr.Get(id);
     if (s->id != id) return;
     if (index >= s->pointCount) return;
     s->current = index - 1;
@@ -1008,7 +1008,7 @@ extern "C" void SwooshDef__MixColor(SwooshDef* def, U8* color, float t)
 extern "C" float Swoosh__RandomVary(float value, int variance)
 {
     if (variance) {
-        float r = RandRange(&lbl_8040605C, -1.0f, 1.0f);
+        float r = RandRange(&gSwooshRandomSeed, -1.0f, 1.0f);
         if (variance == 0xff) {
             value = value * r;
         } else if (value >= 0.0f) {

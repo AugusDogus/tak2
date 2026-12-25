@@ -4,8 +4,8 @@
 
 extern "C" {
 extern S16 lbl_80405F26;
-extern GP(void) lbl_80406F50;       // address of the virtual memory, 0x7E000000
-extern S32 lbl_80406F54;            // its size, 12 MB
+extern GP(void) kVirtualHeapBase;       // address of the virtual memory, 0x7E000000
+extern S32 kVirtualHeapSize;            // its size, 12 MB
 void* OSGetArenaLo();
 void* OSGetArenaHi();
 void OSSetArenaLo(void* start);
@@ -42,8 +42,8 @@ int MemInit() {
     gHeapInfo.heapReady = 1;
     gHeapInfo.mainHeap = heap;
     MemPool__SetCurrent(gHeapInfo.mainHeap);
-    void* virtualBase = lbl_80406F50;
-    int virtualSize = lbl_80406F54;
+    void* virtualBase = kVirtualHeapBase;
+    int virtualSize = kVirtualHeapSize;
     VMAlloc(virtualBase, virtualSize);
     gHeapInfo.virtualHeap = MemPool__Create((unsigned)virtualBase, virtualSize, 0, "VIRTUAL", 0xC00, 1,
                                            gHeapInfo.virtualHeapPools);
@@ -78,25 +78,25 @@ void App__SetHeapSize(int size) { gHeapInfo.heapSize = size; }
 
 void App__SetHeapHandles(int handles) { gHeapInfo.heapHandles = handles; }
 
-void fn_801B88A4(const void* pools) { gHeapInfo.mainHeapPools = pools; }
+void App__SetMainHeapPools(const void* pools) { gHeapInfo.mainHeapPools = pools; }
 
-void fn_801B88B0(const void* pools) { gHeapInfo.virtualHeapPools = pools; }
+void App__SetVirtualHeapPools(const void* pools) { gHeapInfo.virtualHeapPools = pools; }
 
 void App__SetMaxOpenFiles(int files) { gHeapInfo.openFiles = files; }
 
-// Has no effect: fn_801BADE4 is empty.
-int fn_801B88C8() {
-    if (gHeapInfo.virtualHeap) fn_801BADE4(gHeapInfo.virtualHeap);
-    if (gHeapInfo.mainHeap) fn_801BADE4(gHeapInfo.mainHeap);
+// Has no effect: MemHeap__Check is empty.
+int App__CheckMemoryHeaps() {
+    if (gHeapInfo.virtualHeap) MemHeap__Check(gHeapInfo.virtualHeap);
+    if (gHeapInfo.mainHeap) MemHeap__Check(gHeapInfo.mainHeap);
     return 1;
 }
 
-// Always 1, because fn_801BADEC returns 1 for any heap.
+// Always 1, because MemHeap__IsValid returns 1 for any heap.
 int App__HasMemoryHeaps() {
     int ok = 1;
-    if (gHeapInfo.mainHeap) ok = fn_801BADEC(gHeapInfo.mainHeap);
+    if (gHeapInfo.mainHeap) ok = MemHeap__IsValid(gHeapInfo.mainHeap);
     if (gHeapInfo.virtualHeap && gHeapInfo.virtualHeap != gHeapInfo.mainHeap) {
-        int virtualOk = fn_801BADEC(gHeapInfo.virtualHeap);
+        int virtualOk = MemHeap__IsValid(gHeapInfo.virtualHeap);
         ok = (ok != 0) & (virtualOk != 0);
     }
     return ok;

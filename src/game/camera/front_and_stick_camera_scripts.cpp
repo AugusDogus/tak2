@@ -5,8 +5,8 @@
 #include "game/script.h"
 
 static inline CameraStack* PlayerCameras(CAvatar* player) { return &gCameraMgr[player->playerIndex].GetStack(); }
-static inline UserCamera* FindUserCamera(CameraStack* stack) { return (UserCamera*)CameraList__Find(stack, kUserCam); }
-static inline StickCamera* FindStickCamera(CameraStack* stack) { return (StickCamera*)CameraList__Find(stack, kStickCam); }
+static inline UserCamera* FindUserCamera(CameraStack* stack) { return (UserCamera*)CameraStack__Find(stack, kUserCam); }
+static inline StickCamera* FindStickCamera(CameraStack* stack) { return (StickCamera*)CameraStack__Find(stack, kStickCam); }
 
 extern "C" {
 

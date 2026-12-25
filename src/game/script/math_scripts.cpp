@@ -7,7 +7,7 @@
 #include "math/geom.h"
 
 extern "C" {
-extern S32 lbl_80405F88;    // seed of the random numbers
+extern S32 gRandomSeed;    // seed of the random numbers
 
 // Heading from the actor of the script to a point. The z of the point is on top of the stack, then x.
 void GetYAngleToTarget(ts_Actor* ts, int thread) {
@@ -67,13 +67,13 @@ void GetIntermediatePoint(ts_Actor* ts, int thread) {
 void GetRandomNum(ts_Actor* ts, int thread) {
     float max = ts_PopFloat(ts, thread);
     float min = ts_PopFloat(ts, thread);
-    ts_PushFloat(ts, thread, RandRange(&lbl_80405F88, min, max));
+    ts_PushFloat(ts, thread, RandRange(&gRandomSeed, min, max));
 }
 
 void GetRandomInt(ts_Actor* ts, int thread) {
     int max = ts_PopInt(ts, thread);
     int min = ts_PopInt(ts, thread);
-    ts_PushInt(ts, thread, Rand__RangeInt(&lbl_80405F88, min, max));
+    ts_PushInt(ts, thread, Rand__RangeInt(&gRandomSeed, min, max));
 }
 
 // Length of a vector.
@@ -280,7 +280,7 @@ void MathUtil__SetPointPosXZ(ts_Actor* ts, int thread) {
     float distance = ts_PopFloat(ts, thread);
     float yaw = ts_PopFloat(ts, thread);
     Vec3f to;
-    MathUtil__OffsetPointXZByAngle(yaw * lbl_80406F8C, distance, &r, &to);
+    MathUtil__OffsetPointXZByAngle(yaw * kRadToDeg, distance, &r, &to);
     ts_PushFloat(ts, thread, to.x);
     ts_PushFloat(ts, thread, to.z);
 }

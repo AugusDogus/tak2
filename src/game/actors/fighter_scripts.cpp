@@ -25,7 +25,7 @@ struct DragonBreathEvent {
 OFFSET_CHECK(DragonBreathEvent, range, 0x18);
 
 extern "C" {
-extern S32 lbl_80405F88;            // random seed
+extern S32 gRandomSeed;            // random seed
 }
 
 // The fighter that the script runs on.
@@ -77,7 +77,7 @@ void Fighter__FireWeaponInAccurately(ts_Actor* ts, int thread) {
         Vec3f& aim = point;
         Vec3f d;
         d = aim - self->CActor::pos;
-        float angle = Rad(RandRange(&lbl_80405F88, -error, error));
+        float angle = Rad(RandRange(&gRandomSeed, -error, error));
         Mtx33 turn;
         turn.SetRotY(angle);
         d = d * turn;
@@ -119,7 +119,7 @@ void Fighter__LobWeaponInAccurately(ts_Actor* ts, int thread) {
         Vec3f& aim = point;
         Vec3f d;
         d = aim - self->CActor::pos;
-        float angle = RandRange(&lbl_80405F88, -error, error);
+        float angle = RandRange(&gRandomSeed, -error, error);
         Mtx33 turn;
         turn.SetRotY(angle);
         d = d * turn;
@@ -169,9 +169,9 @@ void Fighter__FireWeaponRandomCube(ts_Actor* ts, int thread) {
         Vec3f point = target->box.Pos();
         Vec3f& aim = point;
         if (error != 0.0f) {
-            float x = RandRange(&lbl_80405F88, -error, error);
-            float y = RandRange(&lbl_80405F88, -error, error);
-            float z = RandRange(&lbl_80405F88, -error, error);
+            float x = RandRange(&gRandomSeed, -error, error);
+            float y = RandRange(&gRandomSeed, -error, error);
+            float z = RandRange(&gRandomSeed, -error, error);
             Vec3f offset(x, y, z);
             aim += offset;
         }

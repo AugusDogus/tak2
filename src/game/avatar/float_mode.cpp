@@ -26,7 +26,7 @@ PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 }
 
-__asm__(".set _vt.19FCB_Behavior_36E748,lbl_8036E748");     // the vtable is in another file
+__asm__(".set _vt.10FCB_Offset,FCB_Offset__vtable");     // the vtable is in another file
 
 // The state that runs, and the state that Begin and Continue switch to. The mode has only one: &state.
 static inline AvatarState*& Current(AvatarModeFloat* mode) { return mode->current; }
@@ -94,7 +94,7 @@ int AvatarModeFloat::AcceptsStart(Vec3f* pos, float heading)
         query.SetTop(pos->y);
         query.SetXZ(pos->x, pos->z);
         query.GetRay().SetSides(kRayHitFront);
-        query.includeMask = kLayer80000000;
+        query.includeMask = kLayerTerrain;
         RayHit ground;
         gCollision->pool.Rewind();
         if (tuning->CollisionLayer) {
@@ -117,13 +117,13 @@ void AvatarModeFloat::Place(Vec3f* pos, float heading)
     avatar->yaw = WrapPi(heading);
     avatar->rot.SetRotY(avatar->yaw);
     avatar->CActor::pos = *pos;
-    avatar->Actor_v17();
+    avatar->OnMoved();
     RayHit ground;
     CQueryXZ query;
     query.SetTop(pos->y);
     query.SetXZ(pos->x, pos->z);
     query.ray.SetSides(kRayHitFront);
-    query.includeMask = kLayer80000000;
+    query.includeMask = kLayerTerrain;
     gCollision->pool.Rewind();
     FloatingBody__CastLine(&body, &ground, (CQueryLine*)&query);
     avatar->CActor::pos.Set(X(ground.pos), Y(ground.pos), Z(ground.pos));
@@ -136,8 +136,8 @@ void AvatarModeFloat::Place(Vec3f* pos, float heading)
     AvatarModeFloat__PlayEvent(this, 0, ANIM_FLOAT, 0.0f);
 }
 
-void AvatarModeFloat::AvatarMode_v04() { Next(this)->AvatarState_v03(); }
-void AvatarModeFloat::AvatarMode_v05() { Next(this)->AvatarState_v04(); }
+void AvatarModeFloat::Appear() { Next(this)->Appear(); }
+void AvatarModeFloat::UpdateAppear() { Next(this)->UpdateAppear(); }
 
 AvatarState* AvatarModeFloat::Begin()
 {
@@ -192,7 +192,7 @@ void AvatarModeFloat__ComputeRiverDistance(AvatarModeFloat* self)
 }
 
 // What the mode itself does after a step of the body: nothing.
-void fn_80166E80(AvatarModeFloat* self) {}
+void AvatarModeFloat__AfterBodyStep(AvatarModeFloat* self) {}
 }
 
 // Adds a push that was set for 30 frames per second.
@@ -213,7 +213,7 @@ static inline int IsHard(const AvatarFloatTuning* tuning) { return tuning->HardS
 
 extern "C" {
 // What the mode itself does before a step of the body: nothing.
-void fn_80167060(AvatarModeFloat* self) {}
+void AvatarModeFloat__BeforeBodyStart(AvatarModeFloat* self) {}
 
 // The float touches a surface, given by its type. Without HardSurface this is a crash: the damage depends on the type and on
 // the speed along the normal, and the last letter of the effect (A, B or C) on the damage of the type alone. The camera is
@@ -257,7 +257,7 @@ void AvatarModeFloat__Crash(AvatarModeFloat* self, int surface, const Vec3f* pos
     if (kick) {
         FlexibleCamera__RemoveBehaviors(&gWorld->flexibleCameras[self->avatar->playerIndex], kFCBEyeFinal8, 0.0f);
         FlexibleCamera* camera = &gWorld->flexibleCameras[self->avatar->playerIndex];
-        FlexibleCamera__AddBehavior_80106BA0(camera, kFCBEyeFinal8, new FCB_Behavior_36E748(0.125f, normal * Min(strength, 5.0f) * -0.1f), 1.0f, 0.0f);
+        FlexibleCamera__AddWeightedBehavior(camera, kFCBEyeFinal8, new FCB_Offset(0.125f, normal * Min(strength, 5.0f) * -0.1f), 1.0f, 0.0f);
     }
 }
 }

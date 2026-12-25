@@ -59,12 +59,12 @@ extern "C" int VariableContext__AddVariable(VariableContext* self, Variable* var
 {
     if (VariableContext__FindVariable(self, variable->GetName())) return 0;
     int added = self->variables.Add(variable);
-    fn_801C6544(self);
+    VariableContext__OnVariableAdded(self);
     return added;
 }
 
 // The console calls this for its global context.
-extern "C" void fn_801C63AC(VariableContext* self) { self->variables.r->f14 = 1; }
+extern "C" void VariableContext__MarkGlobal(VariableContext* self) { self->variables.r->f14 = 1; }
 
 // The variable of that name, null if there is none.
 extern "C" Variable* VariableContext__FindVariable(VariableContext* self, const char* name)
@@ -92,7 +92,7 @@ extern "C" int VariableContext__FindVariableIndex(VariableContext* self, const c
 }
 
 // Called after a variable was added; empty.
-extern "C" void fn_801C6544(VariableContext* self) {}
+extern "C" void VariableContext__OnVariableAdded(VariableContext* self) {}
 
 // Records the address of a value. The global context records each address only once. The name is not used.
 extern "C" void VariableContext__AddTarget(VariableContext* self, void* target, const char* name)

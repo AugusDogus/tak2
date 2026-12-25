@@ -10,18 +10,18 @@ enum { kMaxElements = 10 };
 enum { kMsgDinkyMenuClosed = 0x80126, kMsgTimeLimitOver = 0x800CE };
 
 extern "C" {
-extern S32 lbl_8040642C;                // texture database of the display
+extern S32 gDinkyHudTextures;                // texture database of the display
 // vtables
-extern void* const lbl_8036A328[];      // DinkyHudElement
-extern void* const lbl_8036A2F0[];      // DinkyCountDown
-extern void* const lbl_8036A2D0[];      // DinkyStartUpMenu
-extern void* const lbl_8036A298[];      // DinkyTimeLimit
-extern void* const lbl_8036A260[];      // DinkyTime
-extern void* const lbl_8036A240[];      // DinkyMessage
-extern void* const lbl_8036A1F8[];      // DinkyScoreWithIcon
-extern void* const lbl_8036A220[];      // DinkyScore
-extern void* const lbl_8036A1D8[];      // DinkyLap
-extern void* const lbl_8036A1B8[];      // DinkyGoingWrongWay
+extern void* const DinkyHudElement__vtable[];      // DinkyHudElement
+extern void* const DinkyCountDown__vtable[];      // DinkyCountDown
+extern void* const DinkyStartUpMenu__vtable[];      // DinkyStartUpMenu
+extern void* const DinkyTimeLimit__vtable[];      // DinkyTimeLimit
+extern void* const DinkyTime__vtable[];      // DinkyTime
+extern void* const DinkyMessage__vtable[];      // DinkyMessage
+extern void* const DinkyScoreWithIcon__vtable[];      // DinkyScoreWithIcon
+extern void* const DinkyScore__vtable[];      // DinkyScore
+extern void* const DinkyLap__vtable[];      // DinkyLap
+extern void* const DinkyGoingWrongWay__vtable[];      // DinkyGoingWrongWay
 }
 void CloseStartUpMenu() asm("DinkyMenu__Close");
 void SelectTextures(int textures) asm("EffectHandle__SelectTextureSet");
@@ -35,7 +35,7 @@ struct ElementHead {
 static inline void SetVtable(DinkyHudElement* self, void* const* vtable) { ((ElementHead*)self)->vtable = vtable; }
 static inline void DestroyElement(DinkyHudElement* self, int flags)
 {
-    SetVtable(self, lbl_8036A328);
+    SetVtable(self, DinkyHudElement__vtable);
     if (flags & 1) operator delete(self);
 }
 
@@ -43,9 +43,9 @@ static inline void DestroyElement(DinkyHudElement* self, int flags)
 extern "C" void DinkyHud__Update()
 {
     for (int i = 0; i < kMaxElements; i++) {
-        DinkyHudElement* element = lbl_803A14E4[i];
+        DinkyHudElement* element = gDinkyHudElements[i];
         if (element) {
-            if (!lbl_804050E8) element->Update();
+            if (!gDinkyModalShown) element->Update();
             else if (element->modal) element->Update();
             if (element->finished) DinkyHud__Remove(element->slot);
         }
@@ -56,11 +56,11 @@ extern "C" void DinkyHud__Update()
 extern "C" void DinkyHud__Add(DinkyHudElement* element)
 {
     for (int i = 0; i < kMaxElements; i++) {
-        if (lbl_803A14E4[i] == 0) {
-            lbl_803A14E4[i] = element;
+        if (gDinkyHudElements[i] == 0) {
+            gDinkyHudElements[i] = element;
             element->slot = i;
             if (element->modal) {
-                lbl_804050E8 = 1;
+                gDinkyModalShown = 1;
                 CWorld__SetPaused(gWorld, 1, 0, 0);
             }
             break;
@@ -71,20 +71,20 @@ extern "C" void DinkyHud__Add(DinkyHudElement* element)
 // Deletes an element. The game goes on after the last modal one.
 extern "C" void DinkyHud__Remove(int slot)
 {
-    DinkyHudElement* element = lbl_803A14E4[slot];
+    DinkyHudElement* element = gDinkyHudElements[slot];
     int wasModal = element->modal;
     delete element;
-    lbl_803A14E4[slot] = 0;
+    gDinkyHudElements[slot] = 0;
     int anyModal = 0;
     for (int i = 0; i < kMaxElements; i++) {
-        DinkyHudElement* other = lbl_803A14E4[i];
+        DinkyHudElement* other = gDinkyHudElements[i];
         if (other && other->modal) anyModal = 1;
     }
     if (!anyModal) {
-        lbl_804050E8 = anyModal;
+        gDinkyModalShown = anyModal;
         if (wasModal) CWorld__SetPaused(gWorld, 0, 0, 1);
     } else
-        lbl_804050E8 = 1;
+        gDinkyModalShown = 1;
 }
 
 // Deletes all elements.
@@ -92,10 +92,10 @@ extern "C" void DinkyHud__Clear()
 {
     int none = 0;
     for (int i = 0; i < kMaxElements; i++) {
-        DinkyHudElement* element = lbl_803A14E4[i];
+        DinkyHudElement* element = gDinkyHudElements[i];
         if (element) {
             delete element;
-            lbl_803A14E4[i] = (DinkyHudElement*)none;
+            gDinkyHudElements[i] = (DinkyHudElement*)none;
         }
     }
 }
@@ -107,9 +107,9 @@ DinkyCountDown::DinkyCountDown(int seconds, int isModal)
     running = 1;
     time = (float)seconds;
     time += 0.99f;
-    SelectTextures(lbl_8040642C);
+    SelectTextures(gDinkyHudTextures);
     digit = new MenuItem;
-    digit->Init((void*)lbl_8040642C, 0x19, 0, 1, 1);
+    digit->Init((void*)gDinkyHudTextures, 0x19, 0, 1, 1);
     digit->SetPivot(0.5f, 0.5f);
     digit->SetScreenPos(0.5f, 0.5f);
     digit->SetLayer(0x2002);
@@ -122,7 +122,7 @@ DinkyCountDown::DinkyCountDown(int seconds, int isModal)
 
 extern "C" void DinkyCountDown__dtor(DinkyCountDown* self, int flags)
 {
-    SetVtable(self, lbl_8036A2F0);
+    SetVtable(self, DinkyCountDown__vtable);
     self->digit->Hide();
     self->digit->Draw();
     delete self->digit;
@@ -134,7 +134,7 @@ extern "C" void DinkyCountDown__dtor(DinkyCountDown* self, int flags)
 // game is paused.
 void DinkyCountDown::Update()
 {
-    if (lbl_804050E4) return;
+    if (gDinkyStartUpMenuShown) return;
     if ((int)time < -1) {
         finished = 1;
         return;
@@ -154,7 +154,7 @@ DinkyStartUpMenu::DinkyStartUpMenu(int menuId, int isModal)
 {
     modal = 0;
     finished = 0;
-    lbl_804050E4 = 1;
+    gDinkyStartUpMenuShown = 1;
     modal = isModal;
     menu = menuId;
     DinkyMenu__ShowNextPage(menuId);
@@ -163,8 +163,8 @@ DinkyStartUpMenu::DinkyStartUpMenu(int menuId, int isModal)
 
 extern "C" void DinkyStartUpMenu__dtor(DinkyStartUpMenu* self, int flags)
 {
-    SetVtable(self, lbl_8036A2D0);
-    lbl_804050E4 = 0;
+    SetVtable(self, DinkyStartUpMenu__vtable);
+    gDinkyStartUpMenuShown = 0;
     CloseStartUpMenu();
     DestroyElement(self, flags);
 }
@@ -189,7 +189,7 @@ extern "C" DinkyTimeLimit* DinkyTimeLimit__ctor(DinkyTimeLimit* self, int second
     self->finished = 0;
     self->modal = 0;
     self->running = 1;
-    SetVtable(self, lbl_8036A298);
+    SetVtable(self, DinkyTimeLimit__vtable);
     self->text = new TextItem;
     self->text->SetShadow(1, 0xff, 2, 2);
     self->text->SetColorRGBA8(0xff, 0x20, 0x20, 0xff);
@@ -210,7 +210,7 @@ extern "C" DinkyTimeLimit* DinkyTimeLimit__ctor(DinkyTimeLimit* self, int second
 
 extern "C" void DinkyTimeLimit__dtor(DinkyTimeLimit* self, int flags)
 {
-    SetVtable(self, lbl_8036A298);
+    SetVtable(self, DinkyTimeLimit__vtable);
     self->text->SetText(0);
     self->text->Hide();
     self->text->Draw();
@@ -259,7 +259,7 @@ extern "C" DinkyTime* DinkyTime__ctor(DinkyTime* self, int centered)
     self->finished = 0;
     self->modal = 0;
     self->running = 1;
-    SetVtable(self, lbl_8036A260);
+    SetVtable(self, DinkyTime__vtable);
     self->text = new TextItem;
     self->text->SetShadow(1, 0xff, 2, 2);
     self->text->SetColorRGBA8(0xff, 0xff, 0x20, 0xff);
@@ -276,7 +276,7 @@ extern "C" DinkyTime* DinkyTime__ctor(DinkyTime* self, int centered)
 
 extern "C" void DinkyTime__dtor(DinkyTime* self, int flags)
 {
-    SetVtable(self, lbl_8036A260);
+    SetVtable(self, DinkyTime__vtable);
     self->text->SetText(0);
     self->text->Hide();
     self->text->Draw();
@@ -316,7 +316,7 @@ DinkyMessage::DinkyMessage(const char* message, int x, int y, int color, float s
 
 extern "C" void DinkyMessage__dtor(DinkyMessage* self, int flags)
 {
-    SetVtable(self, lbl_8036A240);
+    SetVtable(self, DinkyMessage__vtable);
     delete self->text;
     DestroyElement(self, flags);
 }
@@ -340,7 +340,7 @@ DinkyScoreWithIcon::DinkyScoreWithIcon(int playerIndex, int left, int top, float
     char buf[0x20];
     finished = 0;
     modal = 0;
-    sprintf(buf, "%d", (int)lbl_8040641C[playerIndex]);
+    sprintf(buf, "%d", (int)gDinkyScores[playerIndex]);
     modal = 0;
     text = new TextItem;
     text->SetShadow(1, 0xff, 2, 2);
@@ -355,14 +355,14 @@ DinkyScoreWithIcon::DinkyScoreWithIcon(int playerIndex, int left, int top, float
     player = playerIndex;
     DinkyHud__Add(this);
     pulseTime = 0.0f;
-    value = lbl_8040641C[player];
+    value = gDinkyScores[player];
     color = textColor;
     scale = textScale;
 }
 
 extern "C" void DinkyScoreWithIcon__dtor(DinkyScoreWithIcon* self, int flags)
 {
-    SetVtable(self, lbl_8036A1F8);
+    SetVtable(self, DinkyScoreWithIcon__vtable);
     if (self->text) {
         delete self->text;
         self->text = 0;
@@ -392,11 +392,11 @@ void DinkyScoreWithIcon::MakeIcon(int playerIndex)
 void DinkyScoreWithIcon::Update()
 {
     char buf[0x20];
-    if (value != lbl_8040641C[player]) {
+    if (value != gDinkyScores[player]) {
         pulseTime = 0.5f;
-        value = lbl_8040641C[player];
+        value = gDinkyScores[player];
     }
-    sprintf(buf, "%d", (int)lbl_8040641C[player]);
+    sprintf(buf, "%d", (int)gDinkyScores[player]);
     if (!(pulseTime <= 0.0f)) {
         pulseTime -= gTime.dt;
         float pulse = pulseTime * 2.0f;
@@ -420,9 +420,9 @@ extern "C" DinkyScore* DinkyScore__ctor(DinkyScore* self, int playerIndex, int x
     char buf[0x20];
     self->finished = 0;
     self->modal = 0;
-    SetVtable(self, lbl_8036A220);
-    if ((int)gWorld->setup->numPlayers > 1) sprintf(buf, "Score: %d", (int)lbl_8040641C[playerIndex]);
-    else sprintf(buf, "Score: %d / %d", (int)lbl_8040641C[playerIndex], goalScore);
+    SetVtable(self, DinkyScore__vtable);
+    if ((int)gWorld->setup->numPlayers > 1) sprintf(buf, "Score: %d", (int)gDinkyScores[playerIndex]);
+    else sprintf(buf, "Score: %d / %d", (int)gDinkyScores[playerIndex], goalScore);
     self->modal = 0;
     self->text = new TextItem;
     self->text->SetShadow(1, 0xff, 2, 2);
@@ -436,7 +436,7 @@ extern "C" DinkyScore* DinkyScore__ctor(DinkyScore* self, int playerIndex, int x
     self->player = playerIndex;
     self->goal = goalScore;
     self->pulseTime = 0.0f;
-    self->value = lbl_8040641C[playerIndex];
+    self->value = gDinkyScores[playerIndex];
     self->color = textColor;
     self->scale = textScale;
     return self;
@@ -444,7 +444,7 @@ extern "C" DinkyScore* DinkyScore__ctor(DinkyScore* self, int playerIndex, int x
 
 extern "C" void DinkyScore__dtor(DinkyScore* self, int flags)
 {
-    SetVtable(self, lbl_8036A220);
+    SetVtable(self, DinkyScore__vtable);
     delete self->text;
     DestroyElement(self, flags);
 }
@@ -453,12 +453,12 @@ extern "C" void DinkyScore__dtor(DinkyScore* self, int flags)
 void DinkyScore::Update()
 {
     char buf[0x20];
-    if (value != lbl_8040641C[player]) {
+    if (value != gDinkyScores[player]) {
         pulseTime = 0.5f;
-        value = lbl_8040641C[player];
+        value = gDinkyScores[player];
     }
-    if ((int)gWorld->setup->numPlayers > 1) sprintf(buf, "Score: %d", (int)lbl_8040641C[player]);
-    else sprintf(buf, "Score: %d / %d", (int)lbl_8040641C[player], goal);
+    if ((int)gWorld->setup->numPlayers > 1) sprintf(buf, "Score: %d", (int)gDinkyScores[player]);
+    else sprintf(buf, "Score: %d / %d", (int)gDinkyScores[player], goal);
     if (!(pulseTime <= 0.0f)) {
         pulseTime -= gTime.dt;
         float pulse = pulseTime * 2.0f;
@@ -495,7 +495,7 @@ DinkyLap::DinkyLap(int x, int y, int color, U32 numLaps, float scale)
 
 extern "C" void DinkyLap__dtor(DinkyLap* self, int flags)
 {
-    SetVtable(self, lbl_8036A1D8);
+    SetVtable(self, DinkyLap__vtable);
     delete self->text;
     DestroyElement(self, flags);
 }
@@ -534,7 +534,7 @@ DinkyGoingWrongWay::DinkyGoingWrongWay(int x, int y, int color, float scale)
 
 extern "C" void DinkyGoingWrongWay__dtor(DinkyGoingWrongWay* self, int flags)
 {
-    SetVtable(self, lbl_8036A1B8);
+    SetVtable(self, DinkyGoingWrongWay__vtable);
     delete self->text;
     DestroyElement(self, flags);
 }

@@ -38,23 +38,23 @@ enum {
 };
 
 extern "C" {
-extern S32 lbl_803A36BC[];              // buttons of the tricks, ends with NO_BUTTON
+extern S32 gTrickButtons[];              // buttons of the tricks, ends with NO_BUTTON
 // Written at each landing and not read.
-extern S32 lbl_80405194;                // the board was upright
-extern Vec3f lbl_803C6490;              // direction down the slope
-extern Vec3f lbl_803C649C;              // up vector of the board
-extern Vec3f lbl_803C64A8;              // right vector of the board
+extern S32 gLandingWasUpright;                // the board was upright
+extern Vec3f gLandingDownhill;              // direction down the slope
+extern Vec3f gLandingBoardUp;              // up vector of the board
+extern Vec3f gLandingBoardRight;              // right vector of the board
 // Bits of TrickResult::flags
-extern U32 kTrickRollLeft asm("lbl_8040516C");
-extern U32 kTrickSpinLeft asm("lbl_80405170");
-extern U32 kTrickFlipLeft asm("lbl_80405174");
-extern U32 kTrickRollRight asm("lbl_80405178");
-extern U32 kTrickSpinRight asm("lbl_8040517C");
-extern U32 kTrickFlipRight asm("lbl_80405180");
-extern U32 kTrickAnimation asm("lbl_80405184");
-extern U32 kTrickCrash asm("lbl_80405188");
-extern U32 kTrickHalfTurn asm("lbl_8040518C");
-extern U32 kTrickLanded asm("lbl_80405190");
+extern U32 kTrickRollLeft;
+extern U32 kTrickSpinLeft;
+extern U32 kTrickFlipLeft;
+extern U32 kTrickRollRight;
+extern U32 kTrickSpinRight;
+extern U32 kTrickFlipRight;
+extern U32 kTrickAnimation;
+extern U32 kTrickCrash;
+extern U32 kTrickHalfTurn;
+extern U32 kTrickLanded;
 
 int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
 int IsPressed(AvatarInput* input, int button) asm("AvatarInput__IsPressed");
@@ -82,7 +82,7 @@ static inline void SetTo(TrickHold* hold, AvatarTrickTracker* self)
     hold->to.z = self->goalAngles.z;
 }
 
-static inline float WrapDegrees(float a) { return WrapPi(a * lbl_80406F88) * lbl_80406F8C; }
+static inline float WrapDegrees(float a) { return WrapPi(a * kDegToRad) * kRadToDeg; }
 
 // Adds a pressed button to the history.
 static inline void AddPress(AvatarTrickTracker* self, int button)
@@ -221,7 +221,7 @@ void AvatarTrickTracker__SetGoalAngle(AvatarTrickTracker* self, int channel, flo
 // Turns the goal of a channel to an angle the short way, so that whole turns are kept.
 void AvatarTrickTracker__TurnTo(AvatarTrickTracker* self, int channel, float angle)
 {
-    Channels(self)->goal[channel] += WrapPi((angle - Channels(self)->goal[channel]) * lbl_80406F88) * lbl_80406F8C;
+    Channels(self)->goal[channel] += WrapPi((angle - Channels(self)->goal[channel]) * kDegToRad) * kRadToDeg;
     AvatarTrickTracker__RecordAngles(self);
 }
 
@@ -443,8 +443,8 @@ void AvatarTrickTracker__ResetHistory(AvatarTrickTracker* self, AvatarInput* inp
     }
     self->nextKey = 0;
     if (!input) return;
-    for (int i = 0; lbl_803A36BC[i] != NO_BUTTON; i++) {
-        int button = lbl_803A36BC[i];
+    for (int i = 0; gTrickButtons[i] != NO_BUTTON; i++) {
+        int button = gTrickButtons[i];
         if (IsHeld(input, button)) AddPress(self, button);
     }
 }
@@ -452,8 +452,8 @@ void AvatarTrickTracker__ResetHistory(AvatarTrickTracker* self, AvatarInput* inp
 // Adds what the buttons did in this frame to the history.
 void AvatarTrickTracker__UpdateHistory(AvatarTrickTracker* self, AvatarInput* input)
 {
-    for (int i = 0; lbl_803A36BC[i] != NO_BUTTON; i++) {
-        int button = lbl_803A36BC[i];
+    for (int i = 0; gTrickButtons[i] != NO_BUTTON; i++) {
+        int button = gTrickButtons[i];
         if (IsPressed(input, button)) AddPress(self, button);
         if (AvatarInput__IsReleased(input, button)) AddRelease(self, button);
     }
@@ -619,12 +619,12 @@ void AvatarTrickTracker__Land(AvatarTrickTracker* self, float dt, TrickResult* o
     Vec3f up(0.0f, 1.0f, 0.0f);
     downhill = Cross(*normal, Cross(*normal, up));
     NormFast(downhill);
-    lbl_803C6490 = downhill;
-    lbl_803C649C = *boardUp;
-    lbl_803C64A8 = *boardRight;
-    int landed = Dot(*boardUp, *normal) >= cosf(lbl_80406F88 * 90.0f);
+    gLandingDownhill = downhill;
+    gLandingBoardUp = *boardUp;
+    gLandingBoardRight = *boardRight;
+    int landed = Dot(*boardUp, *normal) >= cosf(kDegToRad * 90.0f);
     if (crash) landed = 0;
-    lbl_80405194 = landed;
+    gLandingWasUpright = landed;
     if (self->holds) out->score = AvatarTrickTracker__ScoreCombo(self, landed, 1, out);
     if (landed) {
         if (out->score > 0) out->flags |= kTrickLanded;

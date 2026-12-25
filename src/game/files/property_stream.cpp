@@ -10,8 +10,8 @@
 #define NO_FLOAT 3.39e38f
 
 extern "C" {
-extern S32 lbl_80405F90;            // lbl_803D555C is set
-extern Vec3f lbl_803D555C;          // the vector that stands for no value
+extern S32 sNoVectorReady;            // sNoVector is set
+extern Vec3f sNoVector;          // the vector that stands for no value
 
 // Constructor
 PropertyStream* PropertyStream__ctor(PropertyStream* self) {
@@ -63,9 +63,9 @@ void PropertyStream__SetHasAttributes(PropertyStream* self, CSimple* actor) {
 }
 
 // The next three do nothing: values are read in order, so there is no object or section to look up.
-void fn_801E1DF8(PropertyStream* self, int arg0, int arg1) {}
+void PropertyStream__SetArgs(PropertyStream* self, int arg0, int arg1) {}
 
-void fn_801E1DFC(PropertyStream* self) {}
+void PropertyStream__OnRead(PropertyStream* self) {}
 
 void AttribReader_BeginSection(PropertyStream* self, const char* section) {}
 
@@ -106,16 +106,16 @@ char* Attr__ReadString(PropertyStream* self, const char* key, const char* otherK
 
 Vec3f* PropertyStream__ReadVector(PropertyStream* self, const char* key, const char* otherKey) {
     // A static local, constructed by the first call.
-    if (!lbl_80405F90) {
-        lbl_803D555C.Set(NO_FLOAT, NO_FLOAT, NO_FLOAT);
-        lbl_80405F90 = 1;
+    if (!sNoVectorReady) {
+        sNoVector.Set(NO_FLOAT, NO_FLOAT, NO_FLOAT);
+        sNoVectorReady = 1;
     }
     Vec3f* p = (Vec3f*)self->cursor;
     if (p) {
         self->cursor = (char*)(p + 1);
         return p;
     }
-    return &lbl_803D555C;
+    return &sNoVector;
 }
 
 // The name of the model instance that belongs to the object.

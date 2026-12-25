@@ -14,11 +14,11 @@ struct QuadArrays {
 };
 
 // What a new quad starts with until UpdateSprites fills it in, all 0. The first two are static arrays of RebuildSprites.
-extern Vec3f newQuadPos[4] asm("lbl_803DAFE8");
-extern Vec2f newQuadUv[4] asm("lbl_803DB018");
-extern S32 newQuadPosIsSet asm("lbl_804060C8");
-extern S32 newQuadUvIsSet asm("lbl_804060CC");
-extern Color newQuadColors[4] asm("lbl_803DB038");
+extern Vec3f newQuadPos[4] asm("gNewQuadPos");
+extern Vec2f newQuadUv[4] asm("gNewQuadTexCoord");
+extern S32 newQuadPosIsSet asm("gNewQuadPosIsSet");
+extern S32 newQuadUvIsSet asm("gNewQuadTexCoordIsSet");
+extern Color newQuadColors[4] asm("gNewQuadColors");
 
 const float kByteInMantissa = 255.0f / 8388608.0f;
 
@@ -193,7 +193,7 @@ void MenuItem::UpdateSprites()
             turned[3].y = uv[3].x;
             EffectHandle__Update(sprites.quads[i], 0, priority, 0, pos, (Vec2f*)turned, colors);
         }
-        EffectHandle__ClearFrontPriority(sprites.quads[i]);
+        EffectHandle__Show(sprites.quads[i]);
     }
     UpdateShadowSprites();
 }
@@ -223,7 +223,7 @@ void MenuItem::UpdateShadowSprites()
                 to.colors[j].a = from.colors[j].a * props.shadow.alpha / 255;
             }
             EffectHandle__SetPriority(sprites.shadowQuads[i], (U16)(EffectHandle__GetPriority(sprites.quads[i]) - 1));
-            EffectHandle__ClearFrontPriority(sprites.shadowQuads[i]);
+            EffectHandle__Show(sprites.shadowQuads[i]);
         }
     }
 }
@@ -304,7 +304,7 @@ void MenuItem::DeleteShadowSprites()
     sprites.shadowCount = 0;
 }
 
-void MenuItem::MenuItem_v94() { Reset(); }
+void MenuItem::OnInit() { Reset(); }
 
 void MenuItem::MenuItem_v95() {}
 
@@ -312,6 +312,6 @@ void MenuItem::MenuItem_v97() {}
 
 void MenuItem::MenuItem_v96() {}
 
-void MenuItem::MenuItem_v98() {}
+void MenuItem::OnDrawSelf() {}
 
 void MenuItem::Update() {}

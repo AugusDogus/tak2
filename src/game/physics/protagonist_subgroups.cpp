@@ -16,7 +16,7 @@ enum { kMaxCandidates = 32 };
 static inline int IsAvatar(const CActor* actor)
 {
     int avatar = 1;
-    if (!(actor->category.v & kLayer08000000.v)) avatar = 0;
+    if (!(actor->category.v & kLayerAvatars.v)) avatar = 0;
     return avatar;
 }
 

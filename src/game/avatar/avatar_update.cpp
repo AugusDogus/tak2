@@ -12,7 +12,7 @@
 #include "game/world.h"
 
 extern "C" {
-extern const U32 lbl_80407018;                  // ObbObbPair::done: the spheres were compared
+extern const U32 kObbObbSpheres;                  // ObbObbPair::done: the spheres were compared
 
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 void* FindEmitter(U32 id) asm("Attacher__GetEmitter");
@@ -34,7 +34,7 @@ struct AvatarModeTable {
 
 static inline int Level() { return gWorld->setup->level; }
 static inline bool IsNonZero(float f) { return __builtin_fabsf(f) >= 1e-7f; }
-static inline FollowCamera* GetFollowCamera(CCameraMgr* mgr) { return (FollowCamera*)CameraList__Find(&mgr->stack, kFollowCam); }
+static inline FollowCamera* GetFollowCamera(CCameraMgr* mgr) { return (FollowCamera*)CameraStack__Find(&mgr->stack, kFollowCam); }
 
 extern "C" {
 // Adds camera distances for the glide (on), or removes those of the owner, a script. The last one added is used.
@@ -211,13 +211,13 @@ float CAvatar__GetCenterHeight(CAvatar* self)
 }
 }
 
-void CAvatar::Actor_v17()
+void CAvatar::OnMoved()
 {
     worldCenter = center * rot + pos;
     feet = feetOffset * rot + pos;
 }
 
-int CAvatar::Actor_v08()
+int CAvatar::CanRemove()
 {
     CAvatar__Die(this);
     return 0;
@@ -235,8 +235,8 @@ static inline void UseUp(AvatarInventory* inventory, int item) { AvatarInventory
 static inline void MoveTo(CActor* actor, const Vec3f& pos)
 {
     actor->pos = pos;
-    actor->Actor_v17();
-    actor->Actor_v20();
+    actor->OnMoved();
+    actor->UpdateInstanceMatrix();
 }
 
 extern "C" {
@@ -257,7 +257,7 @@ void CAvatar__Kill(CAvatar* self, int notify)
     }
     CActor* carried = self->carried;
     if (carried) {
-        carried->Actor_v11(0);
+        carried->Hide(0);
         AvatarInventory__ClearHand(self->inventory, 0);
         MoveTo(carried, self->carriedPos);
     }
@@ -397,15 +397,15 @@ void CAvatar__PlaceAt(CAvatar* self, Vec3f* pos, float heading)
             break;
         }
     }
-    self->Actor_v17();
-    self->Actor_v20();
+    self->OnMoved();
+    self->UpdateInstanceMatrix();
     FollowCamera__Reset(&CWorld__GetInstance()->followCameras[self->playerIndex]);
     CActor__ResetChains(self);
 }
 
-void CAvatar__CallMode_v04(CAvatar* self) { self->CurrentMode()->AvatarMode_v04(); }
+void Appear(CAvatar* self) { self->CurrentMode()->Appear(); }
 
-void CAvatar__CallMode_v05(CAvatar* self) { self->CurrentMode()->AvatarMode_v05(); }
+void UpdateAppear(CAvatar* self) { self->CurrentMode()->UpdateAppear(); }
 
 // Fades the sound of the juju power in or out, 0.05 in a frame.
 void CAvatar__FadePowerSound(CAvatar* self, int on)
@@ -449,7 +449,7 @@ static inline void SwitchCamera(CCameraMgr* mgr, int type) { if (mgr->stack.SetC
 
 // Updates the juju power and its displays, chooses the mode, changes the camera if the mode or a script asked for it,
 // collects the pickups near the avatar and lets the state read the pad.
-void CAvatar::Actor_v14()
+void CAvatar::PreUpdate()
 {
     int i;
     inWorld = SceneMgr__IsOutsidePartitions(&pos);
@@ -509,7 +509,7 @@ void CAvatar::Actor_v14()
         SwitchCamera(camera, nextCamera);
         nextCamera = 0;
     }
-    int current = gCameraMgr->stack.cur->Camera_v04();
+    int current = gCameraMgr->stack.cur->GetType();
     if (cameraRequest) {
         int next = -1;
         switch (current) {
@@ -518,7 +518,7 @@ void CAvatar::Actor_v14()
                 next = kFollowCam;
             } else {
                 // The receivers may change it, 0 for nothing to look at.
-                CActor* other = ((LinkCamera*)CameraList__Find(&gCameraMgr->stack, kLinkCam))->other;
+                CActor* other = ((LinkCamera*)CameraStack__Find(&gCameraMgr->stack, kLinkCam))->other;
                 SendEvent(&gEvents, EVENT_TO_ACTORS | 0x3, &other, this, 0);
                 if (other) next = kLinkCam;
             }
@@ -532,7 +532,7 @@ void CAvatar::Actor_v14()
             event.pos = pos;
             event.found = 0;
             SendEvent(&gEvents, EVENT_TO_ACTORS | 0x4, &event, this, 0);
-            LinkCamera__SetTargets((LinkCamera*)CameraList__Find(&gCameraMgr->stack, kLinkCam), this, event.found, 0);
+            LinkCamera__SetTargets((LinkCamera*)CameraStack__Find(&gCameraMgr->stack, kLinkCam), this, event.found, 0);
         }
         if (next != -1) SwitchCamera(gCameraMgr, next);
         cameraRequest = 0;
@@ -541,7 +541,7 @@ void CAvatar::Actor_v14()
         || (Level() == LEVEL_D_FRENZY && magnetTime > 0.0f))
         CAvatar__AttractPickups(this, 3.0f);
     if (gWorld->GetLevel() == LEVEL_D_FRENZY && magnetTime > 0.0f) magnetTime -= gTime.dt;
-    CAvatar__CallMode_v05(this);
+    UpdateAppear(this);
     if (IsNotZero(invulnerableTime)) Approach(invulnerableTime, 0.0f, gTime.dt);
     AvatarWeapons__UpdateHits(&weapons);
     state->Think();
@@ -555,7 +555,7 @@ struct StepStarter {
 };
 
 // Keeps the values from before the step.
-void CAvatar::Protagonist_v25(F32 dt)
+void CAvatar::BeginStep(F32 dt)
 {
     if (!inWorld) return;
     CAvatar__ResetBounds(this);
@@ -567,7 +567,7 @@ void CAvatar::Protagonist_v25(F32 dt)
     ((StepStarter*)(AvatarState*)state)->BeginStep();
 }
 
-void CAvatar::Protagonist_v26(F32 dt)
+void CAvatar::Move(F32 dt)
 {
     if (inWorld) {
         state->Step(dt);
@@ -576,7 +576,7 @@ void CAvatar::Protagonist_v26(F32 dt)
     }
 }
 
-void CAvatar::Protagonist_v27(F32 dt)
+void CAvatar::EndStep(F32 dt)
 {
     if (inWorld) state->EndStep(dt);
 }
@@ -584,11 +584,11 @@ void CAvatar::Protagonist_v27(F32 dt)
 // Whether the bounding spheres of the two boxes touch.
 static inline int SpheresTouch(StackObbObbPair& pair)
 {
-    if (!(pair.done & lbl_80407018)) {
+    if (!(pair.done & kObbObbSpheres)) {
         Vec3f d = pair.a->Pos() - pair.b->Pos();
         float r = pair.a->radius + pair.b->radius;
         pair.spheresHit = LenSq(d.Ref()) < r * r;
-        pair.done |= lbl_80407018;
+        pair.done |= kObbObbSpheres;
     }
     return pair.spheresHit;
 }
@@ -609,7 +609,7 @@ static inline int Cast(CQueryXZ& query, RayHit& hit) { return hit.Fill(query.Get
 
 // After the steps: size of the head, health shown by the texture of the feathers, end of the time without collision
 // with an actor, the place of the carried actor, light from the ground, and the point before the camera.
-void CAvatar::Actor_v16()
+void CAvatar::PostUpdate()
 {
     if (!inWorld) return;
     UpdateHeadScale(this);
@@ -630,7 +630,7 @@ void CAvatar::Actor_v16()
         if (!other->collision) {
             CAvatar__SetNoCollideActor(this, 0);
         } else {
-            ObbShape* shape = (ObbShape*)other->collision->ActorInterface_v14();
+            ObbShape* shape = (ObbShape*)other->collision->GetBox();
             if (shape) {
                 StackObbObbPair pair(shape, &box);
                 if (!SpheresTouch(pair)) CAvatar__SetNoCollideActor(this, 0);
@@ -654,4 +654,4 @@ void CAvatar::Actor_v16()
     }
 }
 
-void CAvatar::Actor_v21() { state->AvatarState_v12(); }
+void CAvatar::AdjustInstanceMatrix() { state->AdjustModelMatrix(); }

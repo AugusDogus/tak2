@@ -27,11 +27,11 @@ template <class T, int kOffset, int kCount> struct ArrayMember {
     ((ArrayMember<T, (int)&((Owner*)0)->member, count>*)(void*)(self))->~ArrayMember()
 
 // Static construction and destruction of the default font, as the compiler writes it.
-extern "C" void fn_802DBFA4(int construct, int priority)
+extern "C" void StaticInit__DefaultFont(int construct, int priority)
 {
     if (priority == 0xffff) {
-        if (construct) Font__Construct(&lbl_803DC248);
-        else Font__Destroy(&lbl_803DC248, 2);
+        if (construct) Font__Construct(&gDefaultFont);
+        else Font__Destroy(&gDefaultFont, 2);
     }
 }
 
@@ -69,21 +69,21 @@ void TextItem::TextItem_v130(float s) { SetSpacing(s); }
 void TextItem::TextItem_v131(float w) { SetWrapWidth(w); }
 
 extern "C" {
-extern char lbl_80389A38[];         // vtable of TextEffect
+extern char TextEffect__vtable[];         // vtable of TextEffect
 }
 
 // Destructor of TwirlTextEffect.
 extern "C" void TwirlTextEffect__dtor(TwirlTextEffect* self, int flags)
 {
     self->anim.UiAnimator::~UiAnimator();
-    OFF(void*, self, 0) = lbl_80389A38;
+    OFF(void*, self, 0) = TextEffect__vtable;
     if (flags & 1) Heap_Delete(self);
 }
 
 // Destructor of ArcTextEffect.
 extern "C" void ArcTextEffect__dtor(ArcTextEffect* self, int flags)
 {
-    OFF(void*, self, 0) = lbl_80389A38;
+    OFF(void*, self, 0) = TextEffect__vtable;
     if (flags & 1) Heap_Delete(self);
 }
 
@@ -153,9 +153,9 @@ extern "C" void MenuListEntry__dtor(MenuListEntry* self, int flags)
     EzNode__dtor(self, flags);
 }
 
-void MenuList::SetCallbackArg(void* arg) { userData = arg; }
+void MenuList::SetUserData(void* arg) { userData = arg; }
 
-void* MenuList::GetCallbackArg() { return userData; }
+void* MenuList::GetUserData() { return userData; }
 
 // Destructor of MessagePanel.
 extern "C" void MessagePanel__dtor(MessagePanel* self, int flags)
@@ -176,7 +176,7 @@ extern "C" void TextPanel__dtor(TextPanel* self, int flags)
 TextEffect::~TextEffect() {}
 
 // Entry of the constructor table.
-extern "C" void fn_802DC5D0() { fn_802DBFA4(1, 0xffff); }
+extern "C" void GlobalCtor__DefaultFont() { StaticInit__DefaultFont(1, 0xffff); }
 
 // Entry of the destructor table.
-extern "C" void fn_802DC5FC() { fn_802DBFA4(0, 0xffff); }
+extern "C" void GlobalDtor__DefaultFont() { StaticInit__DefaultFont(0, 0xffff); }

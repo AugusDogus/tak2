@@ -3,7 +3,7 @@
 #include "game/sound.h"
 
 extern "C" {
-extern S32 lbl_8040578C;                    // kStreamAx, the kind of all speech
+extern S32 gDialogStreamKind;                    // kStreamAx, the kind of all speech
 }
 
 inline FadeCurve::~FadeCurve() {}
@@ -239,7 +239,7 @@ extern "C" int StreamQueue__StartNext(StreamQueue* self)
         self->onStop = request->onStop;
         self->user = request->user;
         SampleFormat format;
-        format.Set(lbl_804070BC, 22050);
+        format.Set(kDefaultSampleFlags, 22050);
         self->started = 0;
         self->stream = 0;
         if (request->kind == kStreamDvd) {
@@ -300,12 +300,12 @@ int StreamQueue::GetStreamError()
 
 void DialogStreamQueue::Queue(const char* name, int looped, float fadeIn, float reverb)
 {
-    StreamQueue__AddRequest(this, fadeIn, name, looped, reverb, 0, 0, 0, lbl_8040578C);
+    StreamQueue__AddRequest(this, fadeIn, name, looped, reverb, 0, 0, 0, gDialogStreamKind);
 }
 
 // Queues speech with callbacks for its start and end.
 extern "C" int DialogStreamQueue__QueueWithCallbacks(DialogStreamQueue* self, const char* name, StreamCallback onStart, StreamCallback onStop, void* user, int looped,
                            float fadeIn, float reverb)
 {
-    return StreamQueue__AddRequest(self, fadeIn, name, looped, reverb, onStart, onStop, user, lbl_8040578C);
+    return StreamQueue__AddRequest(self, fadeIn, name, looped, reverb, onStart, onStop, user, gDialogStreamKind);
 }

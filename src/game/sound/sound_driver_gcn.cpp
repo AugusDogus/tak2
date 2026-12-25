@@ -50,9 +50,9 @@ template <class T> static inline void InitList(List<T>* list)
 }
 
 // Constructor of SoundDriverGcn.
-extern "C" SoundDriverGcn* SoundDriver__Construct(SoundDriverGcn* self)
+extern "C" SoundDriverGcn* SoundDriverGcn__Construct(SoundDriverGcn* self)
 {
-    SoundDriver__ConstructBase(self);
+    SoundDriver__Construct(self);
     OFF(const char*, self, 0x60) = soundDriverGcnVtable;
     InitList(&self->channels);
     InitList(&self->usedNodes);
@@ -77,7 +77,7 @@ extern "C" void SoundDriver__ReverbCallback(void* buffers, ReverbEffect* reverb)
 // Starts the audio libraries, takes the auxiliary RAM behind the virtual memory and clears its first 0x400 bytes.
 int SoundDriverGcn::Initialize(int unused)
 {
-    lbl_80405794 = this;
+    gSoundDriver = this;
     ARQInit();
     AIInit(0);
     AXInit();
@@ -134,11 +134,11 @@ int SoundDriverGcn::SetSampleRate(int rate, int unused)
     default:
         return 0;
     case 32000:
-        lbl_80405790 = 32000.0f;
+        gSoundOutputRate = 32000.0f;
         AISetDSPSampleRate(0);
         break;
     case 48000:
-        lbl_80405790 = 48000.0f;
+        gSoundOutputRate = 48000.0f;
         AISetDSPSampleRate(1);
         break;
     }

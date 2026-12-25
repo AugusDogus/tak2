@@ -13,19 +13,19 @@ inline RenderEffect::~RenderEffect() {}
 // constants, which the code loads from memory. One of the first three moves the vertices, simulation before rest pose
 // before relaxation (4); the simulation reads the bits of the other two as gravity and wind.
 extern "C" {
-extern const U8 lbl_804070F9, lbl_804070FA, lbl_804070FB, lbl_804070FD, lbl_804070FE, lbl_804070FF;
-extern const U8 lbl_80407100, lbl_80407101, lbl_80407102;
-extern char lbl_80384488[];              // vtable of SecondaryModel
+extern const U8 kClothMoveMask, kClothSimulate, kClothRestPose, kClothGravity, kClothWind, kClothCollide;
+extern const U8 kClothPushAlong, kClothNormals, kClothDuplicates;
+extern char SecondaryModel__vtable[];              // vtable of SecondaryModel
 }
-#define kClothMoveMask lbl_804070F9     // 0x07
-#define kClothSimulate lbl_804070FA     // 0x01
-#define kClothRestPose lbl_804070FB     // 0x02
-#define kClothGravity lbl_804070FD      // 0x02
-#define kClothWind lbl_804070FE         // 0x04
-#define kClothCollide lbl_804070FF      // 0x08
-#define kClothPushAlong lbl_80407100    // 0x10: out of a box along SoftBodyParams::constraintDir, else the shortest way
-#define kClothNormals lbl_80407101      // 0x20: computes the normals
-#define kClothDuplicates lbl_80407102   // 0x40: copies the vertices to the other render vertices at the same place
+#define kClothMoveMask kClothMoveMask     // 0x07
+#define kClothSimulate kClothSimulate     // 0x01
+#define kClothRestPose kClothRestPose     // 0x02
+#define kClothGravity kClothGravity      // 0x02
+#define kClothWind kClothWind         // 0x04
+#define kClothCollide kClothCollide      // 0x08
+#define kClothPushAlong kClothPushAlong    // 0x10: out of a box along SoftBodyParams::constraintDir, else the shortest way
+#define kClothNormals kClothNormals      // 0x20: computes the normals
+#define kClothDuplicates kClothDuplicates   // 0x40: copies the vertices to the other render vertices at the same place
 
 // Vertex buffer of a mesh with its constructor and destructor.
 struct ClothBuffer : VertexBufferRef {
@@ -54,7 +54,7 @@ extern "C" SecondaryModel* SecondaryModel__Construct(SecondaryModel* self, Cloth
     const char* section)
 {
     self->owner = owner;
-    OFF(char*, self, 0) = lbl_80384488;
+    OFF(char*, self, 0) = SecondaryModel__vtable;
     self->def = def;
     self->buffers = new ClothBuffer[self->def->meshCount];
     self->strips = new ProcModel[self->def->meshCount];
@@ -144,7 +144,7 @@ extern "C" SecondaryModel* SecondaryModel__Construct(SecondaryModel* self, Cloth
     SecondaryModel__AddToBounds(self, &self->def->verts[0].pos, 0);
     for (i = 0; i < self->def->vertCount; i++) SecondaryModel__AddToBounds(self, &self->def->verts[i].pos, 1);
     if (lod) self->lod = lod;
-    else self->lod = &lbl_803D61C4;
+    else self->lod = &gMeshLod;
     return self;
 }
 
@@ -208,7 +208,7 @@ int SecondaryModel__Update(SecondaryModel* self, float dt, int byDistance)
 
 void SecondaryModel::Draw(Instance* inst, Mtx44* mtx, float distance)
 {
-    for (unsigned i = 0; i < def->meshCount; i++) strips[i].Draw(inst, mtx, &lbl_803D5FB8, distance);
+    for (unsigned i = 0; i < def->meshCount; i++) strips[i].Draw(inst, mtx, &gViewMatrix, distance);
 }
 
 extern "C" {

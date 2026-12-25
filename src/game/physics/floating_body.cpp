@@ -13,7 +13,7 @@
 
 enum { kNoSurface = 0xFF };     // RayHit::surface: nothing was hit
 
-// Results of FloatingBody::Touch, the flags of CProtagonist::Protagonist_v31.
+// Results of FloatingBody::Touch, the flags of CProtagonist::ResolveContact.
 extern "C" {
 }
 
@@ -181,7 +181,7 @@ void FloatingBody::Step(float dt)
             actor->pos.y = point.y;
         }
     }
-    actor->Actor_v17();
+    actor->OnMoved();
 }
 
 // Sets the frame of the surface.
@@ -216,8 +216,8 @@ extern "C" RayHit* FloatingBody__FindSurface(FloatingBody* self)
     CQueryLine down;
     SetLine(up.ray, pos, pos + offset);
     SetLine(down.ray, pos, pos - offset);
-    up.includeMask = kLayer80000000;
-    down.includeMask = kLayer80000000;
+    up.includeMask = kLayerTerrain;
+    down.includeMask = kLayerTerrain;
     up.GetRay().SetMode(RayShape::kNearest);
     down.GetRay().SetMode(RayShape::kNearest);
     RayHit above;
@@ -240,10 +240,10 @@ extern "C" RayHit* FloatingBody__FindSurface(FloatingBody* self)
     return &self->surfaceHit;
 }
 
-// The actor touches something. Returns result flags for CProtagonist::Protagonist_v31.
+// The actor touches something. Returns result flags for CProtagonist::ResolveContact.
 int FloatingBody::Touch(CStageEntity* other, Contact* contact, int skip)
 {
-    if (skip) return lbl_80407090;
+    if (skip) return kContactTooLate;
     PORT_TEMP0(Vec3f, point);
     PORT_TEMP0(Vec3f, normal);
     if (IsType(other, kClass_Simple)) {
@@ -251,13 +251,13 @@ int FloatingBody::Touch(CStageEntity* other, Contact* contact, int skip)
         normal = actor->pos - point;
         normal.Normalize();
     } else {
-        if (!Contact__GetPlane(contact, &point, &normal)) return lbl_80407090;
+        if (!Contact__GetPlane(contact, &point, &normal)) return kContactTooLate;
     }
     PORT_TEMP0(F32, a);
     PORT_TEMP0(F32, b);
     Contact__GetDepths(contact, &point, &normal, &a, &b);
     FloatingBody__Bounce(this, &point, &normal, a - b);
-    return lbl_80407098;
+    return kContactEndStep2;
 }
 
 // Bounces off a plane: takes the part along the normal out of the velocity, gives back some of the lost speed
@@ -276,8 +276,8 @@ extern "C" void FloatingBody__Bounce(FloatingBody* self, Vec3f* point, Vec3f* no
     depth += Max(Min(depth * 0.05f, 0.1f), 0.001f);
     Vec3f push = *normal * depth;
     self->actor->pos += push;
-    self->actor->Actor_v17();
-    CollisionVolumeSet* volumes = ((CProtagonist*)(CActor*)self->actor)->Protagonist_v36();
+    self->actor->OnMoved();
+    CollisionVolumeSet* volumes = ((CProtagonist*)(CActor*)self->actor)->GetActiveVolumes();
     if (volumes) {
         for (U32 i = 0; i < (U32)volumes->count; i++) *volumes->volumes[i].box.pos += push;
     }

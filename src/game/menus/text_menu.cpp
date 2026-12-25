@@ -124,7 +124,7 @@ void BaseMenu::ResetState() {
 }
 
 void BaseMenu::Execute() {
-    lbl_80405928 = this;
+    gExecutingMenuItem = this;
     if (target) {
         if (method) CallMethod_802C77CC(target, method);
         if (argMethod) CallMethodWithArg_802C7780(target, argMethod, arg);
@@ -133,8 +133,8 @@ void BaseMenu::Execute() {
         if (argFunction) CallFunctionWithArg(argFunction, arg);
         if (callback) callback(callbackArg, arg);
     }
-    command.EzString_v08();
-    if (lbl_80405928 == this) lbl_80405928 = 0;
+    command.GetString();
+    if (gExecutingMenuItem == this) gExecutingMenuItem = 0;
 }
 
 void BaseMenu::BeginSubmenu() { buildMenu = lastItem; }
@@ -148,9 +148,9 @@ void BaseMenu::SetText(const char* s) { SetColumnText(0, s); }
 
 void BaseMenu::SetColumnText(int i, const char* s) { columns[i].Assign(s); }
 
-const char* BaseMenu::GetColumnText(int i) { return columns[i].EzString_v08(); }
+const char* BaseMenu::GetColumnText(int i) { return columns[i].GetString(); }
 
-void BaseMenu::ClearColumn(int i) { columns[i].EzString_v04(); }
+void BaseMenu::ClearColumn(int i) { columns[i].Clear(); }
 
 void BaseMenu::ClearAllColumns() {
     for (int i = 0; i < 8; i++) ClearColumn(i);
@@ -227,7 +227,7 @@ void BaseMenu::Confirm() {
     FocusChild();
 }
 
-void BaseMenu::BaseMenu_v47() { FocusParent(); }
+void BaseMenu::Cancel() { FocusParent(); }
 
 void BaseMenu::BaseMenu_v48() {}
 
@@ -254,7 +254,7 @@ BaseMenu* BaseMenu::GetPreviousFocus() { return previousFocus; }
 
 int BaseMenu::IsSelectable() {
     int selectable;
-    if (argFunction || function || argMethod || method || callback || command.EzString_v08())
+    if (argFunction || function || argMethod || method || callback || command.GetString())
         selectable = 1;
     else
         selectable = 0;
@@ -275,7 +275,7 @@ GameMenu::GameMenu() {
         rowScales[i] = 0;
         rowBlends[i] = 0;
     }
-    lbl_8040592C += sizeof(GameMenu);
+    gGameMenuBytes += sizeof(GameMenu);
 }
 
 GameMenu::~GameMenu() {
@@ -288,7 +288,7 @@ GameMenu::~GameMenu() {
         delete rowScales[i];
         delete rowBlends[i];
     }
-    lbl_8040592C -= sizeof(GameMenu);
+    gGameMenuBytes -= sizeof(GameMenu);
 }
 
 void* GameMenu::LoadTextures(const char* name) {

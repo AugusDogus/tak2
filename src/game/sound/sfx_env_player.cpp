@@ -5,7 +5,7 @@
 #include "game/sound.h"
 
 // Builds the grid of the zones and tells the driver which reverb environments the level uses.
-extern "C" int SfxEnvPlayer__BuildTriggerTree(SfxEnvPlayer* self)
+extern "C" int SfxEnvPlayer__BuildZoneGrid(SfxEnvPlayer* self)
 {
     if (self->zones) SpatialGrid__Build(self->zones);
     self->driver->BeginEnvironments();
@@ -38,7 +38,7 @@ void SfxEnvPlayer::Update()
             for (int i = 0; i < driver->GetListenerCount(); i++)
                 SfxEnvPlayer__UpdateEmitters(this, &driver->GetListener(i)->pos, &sources[i], now);
             for (EnvSoundPoint* point = points.head; point; point = point->next)
-                EnvSoundSource__Update(point, driver, this, now);
+                EnvSoundPoint__Update(point, driver, this, now);
         }
     }
 }
@@ -103,7 +103,7 @@ extern "C" void SfxEnvPlayer__UpdateEnvironmentZones(SfxEnvPlayer* self, const V
         ApplyDefault(self);
         return;
     }
-    SfxEnvPlayer__ReserveTriggerQuery(self, SpatialGrid__GetZoneCount(self->zones));
+    SfxEnvPlayer__ReserveFoundZones(self, SpatialGrid__GetZoneCount(self->zones));
     if (self->foundZones == 0) {
         ApplyDefault(self);
         return;
@@ -123,7 +123,7 @@ extern "C" void SfxEnvPlayer__UpdateEnvironmentZones(SfxEnvPlayer* self, const V
 }
 
 // Makes room for count zones in the result of the zone search.
-extern "C" void SfxEnvPlayer__ReserveTriggerQuery(SfxEnvPlayer* self, int count)
+extern "C" void SfxEnvPlayer__ReserveFoundZones(SfxEnvPlayer* self, int count)
 {
     if (count > self->foundCapacity) {
         if (self->foundZones) delete[] self->foundZones;
@@ -158,10 +158,10 @@ extern "C" void SfxEnvPlayer__UpdateEmitters(SfxEnvPlayer* self, const Vec3f* po
             old->StopVoice();
             old = lists->old->Get(next++);
         }
-        int due = EnvSoundSource__CheckTriggerTime(emitter, now);
+        int due = EnvSoundEmitter__IsDue(emitter, now);
         int playing = emitter->HasVoice();
         if (!emitter->IsActive()) emitter->StopVoice();
-        else if (due && !playing) EnvSoundSource__Start(emitter, self, now);
+        else if (due && !playing) EnvSoundEmitter__Start(emitter, self, now);
         if (old && old->Id() == emitter->Id()) old = lists->old->Get(next++);
     }
     while (old) {

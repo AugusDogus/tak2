@@ -81,9 +81,9 @@ inline SpatialTree::SpatialTree(const RectXZ& area, float minSize) : nodePool(32
 inline void SpatialTreeRef::Create(const RectXZ& area) { if (!tree) tree = new SpatialTree(area, 1.0f); }
 
 // The names of the vtables in symbols.txt.
-__asm__(".set _vt.13CStageTerrain,lbl_8037FD48");
-__asm__(".set _vt.12CStageStatic,lbl_8037FCA8");
-__asm__(".set _vt.12CStageStatic.18CollisionInterface,lbl_8037FC78");
+__asm__(".set _vt.13CStageTerrain,CStageTerrain__vtable");
+__asm__(".set _vt.12CStageStatic,CStageStatic__vtable");
+__asm__(".set _vt.12CStageStatic.18CollisionInterface,CStageStatic__shape_vtable");
 
 inline void* operator new(unsigned, void* at) { return at; }
 

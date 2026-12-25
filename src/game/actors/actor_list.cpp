@@ -17,7 +17,7 @@ static inline void Clear(ActorList* list)
         ActorListOwner* owner = list->owner;
         ActorListNode* node = list->head;
         CActor* actor = node->actor;
-        owner->ActorListOwner_v01(node);
+        owner->FreeNode(node);
         DeleteIfUnlisted(actor);
     }
 }
@@ -49,7 +49,7 @@ ActorList::~ActorList() { Clear(this); }
 // Adds an actor and returns its node.
 extern "C" ActorListNode* ActorList__Add(ActorList* self, CActor* actor)
 {
-    return self->owner->ActorListOwner_v00(actor, self);
+    return self->owner->CreateNode(actor, self);
 }
 
 // Removes an actor, and deletes it if this was its last list and it wants that. Returns 0 if it is not in the list.
@@ -57,7 +57,7 @@ extern "C" int ActorList__Remove(ActorList* self, CActor* actor)
 {
     for (ActorListNode* node = self->head; node; node = node->next) {
         if (actor == node->actor) {
-            self->owner->ActorListOwner_v01(node);
+            self->owner->FreeNode(node);
             DeleteIfUnlisted(actor);
             return 1;
         }
@@ -72,12 +72,12 @@ extern "C" int ActorList__MoveTo(ActorList* self, CActor* actor, ActorList* to)
     for (ActorListNode* node = self->head; node; node = node->next) {
         if (actor == node->actor) {
             if (!to) {
-                self->owner->ActorListOwner_v01(node);
+                self->owner->FreeNode(node);
                 DeleteIfUnlisted(actor);
             } else {
                 ActorListOwner* owner = self->owner;
                 if (to->owner != owner) {
-                    owner->ActorListOwner_v01(node);
+                    owner->FreeNode(node);
                     ActorList__Add(to, actor);
                 } else {
                     ActorNode__MoveToList(node, to, 0);
@@ -91,16 +91,16 @@ extern "C" int ActorList__MoveTo(ActorList* self, CActor* actor, ActorList* to)
 
 extern "C" void ActorList__Clear(ActorList* self) { Clear(self); }
 
-void ActorList::ActorList_v01()
+void ActorList::BeginFrame()
 {
     for (ActorListNode* node = head; node; node = node->next) {
         CActor* actor = node->actor;
-        if (actor->active) actor->Actor_v14();
+        if (actor->active) actor->PreUpdate();
     }
 }
 
 // Moves the active actors by the time of the frame, in steps of at most CActor::maxStep.
-void ActorList::ActorList_v02()
+void ActorList::Advance()
 {
     for (ActorListNode* node = head; node; node = node->next) {
         CActor* actor = node->actor;
@@ -111,25 +111,25 @@ void ActorList::ActorList_v02()
             do {
                 float step = dt - t;
                 if (step > maxStep) step = maxStep;
-                actor->Actor_v15(step);
+                actor->Step(step);
                 t += maxStep;
             } while (t < dt);
         }
     }
 }
 
-void ActorList::ActorList_v03()
+void ActorList::EndFrame()
 {
     for (ActorListNode* node = head; node; node = node->next) {
         CActor* actor = node->actor;
-        if (actor->active) actor->Actor_v16();
+        if (actor->active) actor->PostUpdate();
     }
 }
 
 // Unlike the other updates, this one includes the actors that are not active.
-void ActorList::ActorList_v04()
+void ActorList::UpdateModels()
 {
-    for (ActorListNode* node = head; node; node = node->next) node->actor->Actor_v12();
+    for (ActorListNode* node = head; node; node = node->next) node->actor->UpdateModel();
 }
 
 // Deletes the actors that are marked for death and that nothing holds.
@@ -150,7 +150,7 @@ extern "C" void CActor__RemoveFromLists(CActor* actor)
 {
     while (actor->listNodes) {
         ActorListNode* node = actor->listNodes;
-        node->list->owner->ActorListOwner_v01(node);
+        node->list->owner->FreeNode(node);
     }
 }
 

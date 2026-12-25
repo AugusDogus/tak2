@@ -17,7 +17,7 @@ enum { kPhaseRise = 3 };                    // CEnemy::statePhase of a MERV bola
         SetY(up, 1.0f);                                                                \
         if (self->effects[1] != 0) KillEmitter(self->effects[1]);                      \
         Vec3f head;                                                                    \
-        head = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "head"));         \
+        head = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "head"));         \
         self->effects[1] = CreateEmitter("WoodyStunned", &head, 0, 0, 0, 0, 1, 0, -1); \
     }
 
@@ -82,15 +82,15 @@ extern "C" void CEnemy__StateRespawn(CEnemy* self)
                         else SetY(v, 1.0f);
                     }
                     piece->body->vel = v;
-                    piece->body->Actor_v20();
-                    piece->body->Actor_v17();
+                    piece->body->UpdateInstanceMatrix();
+                    piece->body->OnMoved();
                 }
             }
             break;
         }
         break;
     case kPhaseEnd:
-        self->Actor_v11(0);
+        self->Hide(0);
         CProtagonist__EnableCollision(self);
         CEnemy__ReleaseBodyParts(self, 0.0f);
         self->health = 1.0f;
@@ -162,7 +162,7 @@ extern "C" void CEnemy__StateStunned(CEnemy* self)
     case ENEMY_STALKER: CEnemy__StalkerStunned(self); break;
     case ENEMY_SPIDER: CEnemy__SpiderStunned(self); break;
     case ENEMY_ANGLER: CEnemy__AnglerStunned(self); break;
-    case ENEMY_SPIDER_ANG: CEnemy__SpiderAngStunned(self); break;
+    case ENEMY_SPIDER_ANG: CEnemy__SpiderAnglerStunned(self); break;
     }
 }
 
@@ -379,7 +379,7 @@ extern "C" void CEnemy__AnglerStunned(CEnemy* self)
 }
 
 // Spider angler. The bola does not bind it.
-extern "C" void CEnemy__SpiderAngStunned(CEnemy* self)
+extern "C" void CEnemy__SpiderAnglerStunned(CEnemy* self)
 {
     if (self->busy != 0) return;
     CMover__MoveForward(self, 0.0f);

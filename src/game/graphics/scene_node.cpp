@@ -6,9 +6,9 @@
 #include "game/scene.h"
 
 extern "C" {
-extern GP(Frustum) lbl_80406078;        // of the scene that is being drawn, never read
-extern GP(char) lbl_80406080;           // start of the tree that is being loaded, base of its offsets
-extern GP(DatabaseTable) lbl_80406084;  // instances of the file that is being loaded
+extern GP(Frustum) gTreeFrustum;        // of the scene that is being drawn, never read
+extern GP(char) gSceneTreeBase;           // start of the tree that is being loaded, base of its offsets
+extern GP(DatabaseTable) gSceneTreeInstances;  // instances of the file that is being loaded
 
 void SceneNode__Init(SceneNode* self)
 {
@@ -42,7 +42,7 @@ void SceneNode__Unlink(SceneNode* self)
 // Called before a scene is drawn, and with 0 after it.
 void SceneTree__SetFrustum(SceneNode* root, Frustum* frustum)
 {
-    lbl_80406078 = frustum;
+    gTreeFrustum = frustum;
 }
 
 // The child that draws an instance, 0 if there is none. Does not look at the children of the children.
@@ -57,8 +57,8 @@ SceneNode* SceneNode__FindChild(SceneNode* self, Instance* inst)
 // Sets what SceneTree__Relocate resolves offsets and instance numbers with.
 void SceneTree__SetRelocationBase(SceneNode* root, char* base, DatabaseTable* instances)
 {
-    lbl_80406080 = base;
-    lbl_80406084 = instances;
+    gSceneTreeBase = base;
+    gSceneTreeInstances = instances;
 }
 
 }

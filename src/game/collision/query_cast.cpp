@@ -119,7 +119,7 @@ void CCollisionMgr__Cast(CCollisionMgr* self, PooledListChunk* out, MarkPool* po
     int hitsActors = 0;
     if (HitsAnyLayer(query->includeMask) || HitsAnyLayer(query->includeLacking)) hitsActors = 1;
     QueryVolume volume;
-    if (hitsActors && query->StageEntity_v00((StageVolume*)&volume)) {
+    if (hitsActors && query->GetStageVolume((StageVolume*)&volume)) {
         GP(GP(CStageEntity)) found;
         int count = FindEntities(self->entities.tree, found, volume);
         for (int i = 0; i < count; i++) {
@@ -294,7 +294,7 @@ int OctreeCube__FindExitFace(const OctreeCube* cube, const Vec3f* from, const Ve
 IgnoreList* CCollisionMgr__MakeIgnoreList(CActor* first, ...)
 {
     va_list args;
-    IgnoreList* list = NewIgnoreList(gCollisionInner);
+    IgnoreList* list = NewIgnoreList(gCollisionPool);
     if (!list) return 0;
     list->count = 0;
     va_start(args, first);

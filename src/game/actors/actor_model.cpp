@@ -10,7 +10,7 @@
 #include "game/model.h"
 #include "game/script.h"
 
-// What Actor_v23 saves. The state of the scripts follows at kActorRecordSize.
+// What SaveRestore saves. The state of the scripts follows at kActorRecordSize.
 struct ActorRecord {
     Vec3f pos;
     Vec3f vel;                  // 0x0C
@@ -35,9 +35,9 @@ SIZE_CHECK(ActorRecord, 0xF4);
 enum { kActorRecordSize = 0x100 };
 
 extern "C" {
-extern S32 lbl_803D6A94[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
-extern S32 lbl_80405770;                // debug switch: draws the axes and the box of every actor
-extern Mtx44 lbl_803D5F38;              // identity
+extern S32 gDrawnFrame[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
+extern S32 gDrawActorDebug;                // debug switch: draws the axes and the box of every actor
+extern Mtx44 gIdentityMatrix;              // identity
 
 void DrawLine(const Vec3f& from, const Vec3f& to, int color) asm("DebugDraw__Line_801BDA74");
 void DrawBox(const Vec3f& lo, const Vec3f& hi, const Mtx44& mtx, int color) asm("DebugDraw__BoxTransformed");
@@ -58,13 +58,13 @@ int CActor__StartAnimation(CActor* self, int label, int restart, int runNow, int
 }
 
 // Gives the number of the bone with this name, 0xFF if there is none. Returns whether it exists.
-int CActor__GetBoneMatrix(CActor* self, const char* name, U8* bone)
+int CActor__FindBoneId(CActor* self, const char* name, U8* bone)
 {
     return Skeleton__FindBoneIdByName(self->ts->skeleton, bone, name) != 0;
 }
 
 // The number of the bone with this name, 0xFF if there is none.
-U8 CActor__GetBoneMatrixAlt(CActor* self, const char* name)
+U8 CActor__GetBoneIdByName(CActor* self, const char* name)
 {
     U8 bone;
     Skeleton__FindBoneIdByName(self->ts->skeleton, &bone, name);
@@ -87,7 +87,7 @@ Bone* CActor__GetBoneByName(CActor* self, const char* name)
 Vec3f CActor__GetBoneEndModelPos(CActor* self, int bone)
 {
     Vec3f end;
-    Skeleton__GetBoneModelOffsetPosition(self->ts->skeleton, bone, &end);
+    Skeleton__GetBoneModelEnd(self->ts->skeleton, bone, &end);
     return end;
 }
 
@@ -95,7 +95,7 @@ Vec3f CActor__GetBoneEndModelPos(CActor* self, int bone)
 Vec3f CActor__GetBoneStartModelPos(CActor* self, int bone)
 {
     Vec3f start;
-    Skeleton__GetBoneModelPosition(self->ts->skeleton, bone, &start);
+    Skeleton__GetBoneModelStart(self->ts->skeleton, bone, &start);
     return start;
 }
 
@@ -114,7 +114,7 @@ void CActor__GetBoneRotation(CActor* self, int bone, Mtx33* out)
 void CActor__GetBoneParentRotation(CActor* self, int bone, Mtx33* out)
 {
     PORT_TEMP0(Mtx44, mtx);
-    Skeleton__GetBoneWorldRotation(self->ts->skeleton, bone, &mtx);
+    Skeleton__GetParentWorldMatrix(self->ts->skeleton, bone, &mtx);
     out->Set(mtx);
 }
 
@@ -144,11 +144,11 @@ int CActor__IsBoneRenderable(CActor* self, int bone)
 // Sets the place in an animation that is controlled by the game, 0 to 1.
 void CActor__SetFrameFraction(CActor* self, int player, float fraction)
 {
-    Animation__SetFrameFraction(&self->ts->players[player], fraction);
+    AnimPlayer__SetFrameFraction(&self->ts->players[player], fraction);
 }
 
 // The same for player 1.
-void CActor__SetFrameFraction1(CActor* self, float fraction) { Animation__SetFrameFraction(&self->ts->players[1], fraction); }
+void CActor__SetFrameFraction1(CActor* self, float fraction) { AnimPlayer__SetFrameFraction(&self->ts->players[1], fraction); }
 
 // The end of a bone in the world, moved by an offset in model space.
 Vec3f CActor__GetBonePosOffset(CActor* self, int bone, const Vec3f& offset)
@@ -178,9 +178,9 @@ Vec3f CActor__GetBoneStartPos(CActor* self, int bone)
 }
 
 // Places the model, counts deathDelay down, and draws the debug display.
-void CActor::Actor_v16()
+void CActor::PostUpdate()
 {
-    Actor_v20();
+    UpdateInstanceMatrix();
     if (deathDelay > 0.0f) {
         deathDelay -= gTime.dt;
         if (deathDelay <= 0.0f) {
@@ -188,22 +188,22 @@ void CActor::Actor_v16()
             CActor__MarkForDeath(this, 0.0f);
         }
     }
-    if (lbl_80405770) {
+    if (gDrawActorDebug) {
         Vec3f x(1.0f, 0.0f, 0.0f);
         Vec3f y(0.0f, 1.0f, 0.0f);
         Vec3f z(0.0f, 0.0f, 1.0f);
         DrawLine(pos, x * Rot() + pos, 0);
         DrawLine(pos, y * Rot() + pos, 1);
         DrawLine(pos, z * Rot() + pos, 2);
-        DrawBox(ts->box.lo, ts->box.hi, lbl_803D5F38, 6);
+        DrawBox(ts->box.lo, ts->box.hi, gIdentityMatrix, 6);
     }
 }
 
-void CActor::Actor_v20()
+void CActor::UpdateInstanceMatrix()
 {
     ts->mtx.Set(rot);
     ts->mtx.SetPos(pos);
-    Actor_v21();
+    AdjustInstanceMatrix();
 }
 
 // Changes its argument; MinN gives other code here.
@@ -400,11 +400,11 @@ static inline void Animate(AnimMixer* mixer, int ticks, int force, int seen)
     AnimMixer__Update(mixer, ticks, IsSet(force) | IsSet(seen));
 }
 
-void CActor::Actor_v12() { CActor::Actor_v13(0, 0); }
+void CActor::UpdateModel() { CActor::AdvanceAnimation(0, 0); }
 
 // Runs the animation scripts and the animation for one frame, in 1/300 s, and updates the bounds. With fixedStep the frame has
 // its real length, whatever the speed of the game. The first return leaves the profiler section open.
-void CActor::Actor_v13(int force, int fixedStep)
+void CActor::AdvanceAnimation(int force, int fixedStep)
 {
     short ticks;
     if (fixedStep) ticks = (int)(RealFrameTime() * 300.0f + 0.5f);
@@ -415,7 +415,7 @@ void CActor::Actor_v13(int force, int fixedStep)
         force = 1;
     }
     if (!active && !force) return;
-    if (chains) BoneChainSet__SetTimeScale(chains, (float)ticks * (1.0f / 300.0f));
+    if (chains) BoneChainSet__SetStepTime(chains, (float)ticks * (1.0f / 300.0f));
     if (chains || secondaryModels) {
         if (WindMgr__CollectActive(0, 0x10)) WindMgr__TransformForces(0, 0);
     }
@@ -425,7 +425,7 @@ void CActor::Actor_v13(int force, int fixedStep)
         if (ts->threads[i] && ts->threads[i]->pc) AdvanceScript(ts, i, ticks);
     }
     if (ticks || force) {
-        if (ts->mixer) Animate(ts->mixer, ticks, force, ts->info->drawnFrame == lbl_803D6A94[0]);
+        if (ts->mixer) Animate(ts->mixer, ticks, force, ts->info->drawnFrame == gDrawnFrame[0]);
     }
     CActor__UpdateSecondaryModels(this, (float)ticks * (1.0f / 300.0f));
     ts->UpdateBounds();
@@ -444,9 +444,9 @@ void CActor__UpdateSecondaryModels(CActor* self, float dt)
 }
 }
 
-void CActor::Actor_v18()
+void CActor::SetupChains()
 {
-    if (chains) BoneChainSet__SetupAll(chains);
+    if (chains) BoneChainSet__LoadParams(chains);
 }
 
 extern "C" {
@@ -455,7 +455,7 @@ extern "C" {
 int CActor__GetChainBounds(CActor* self, Vec3f* lo, Vec3f* hi)
 {
     if (!self->active) return 0;
-    if (!(self->chains && self->ts->info->drawnFrame == lbl_803D6A94[0]) && !(self->secondaryModels && self->secondaryModels->simulated))
+    if (!(self->chains && self->ts->info->drawnFrame == gDrawnFrame[0]) && !(self->secondaryModels && self->secondaryModels->simulated))
         return 0;
     if (self->chains) BoneChainSet__GetBounds(self->chains, lo, hi, 0);
     if (self->secondaryModels) SecondaryModelSet__GetBounds(self->secondaryModels, lo, hi, self->chains != 0);
@@ -463,10 +463,10 @@ int CActor__GetChainBounds(CActor* self, Vec3f* lo, Vec3f* hi)
 }
 
 // Gives the shapes near the actor to its chains and secondary models.
-void CActor__SetChainUpdateMode(CActor* self, Colliders* colliders)
+void CActor__SetChainColliders(CActor* self, Colliders* colliders)
 {
-    if (self->chains) BoneChainSet__SetUpdateMode(self->chains, colliders);
-    if (self->secondaryModels) SecondaryModelSet__SetUpdateMode(self->secondaryModels, (Colliders*)colliders);
+    if (self->chains) BoneChainSet__SetColliders(self->chains, colliders);
+    if (self->secondaryModels) SecondaryModelSet__SetColliders(self->secondaryModels, (Colliders*)colliders);
 }
 
 // Resets the bone chains and the secondary models. Returns nothing.
@@ -479,7 +479,7 @@ int CActor__ResetChains(CActor* self)
 int CActor__GetRecordSize(CActor* self) { return kActorRecordSize; }
 }
 
-int CActor::Actor_v22()
+int CActor::GetSaveSize()
 {
     int size = 0;
     ts_Actor* instance = ts;
@@ -492,7 +492,7 @@ static inline S32& InstanceHead(Instance* instance) { return *(S32*)&instance->t
 
 // Saves or restores the actor. The script can restore itself: its scripts and animations are only restored here if its entry
 // point before the restoring returns -2 or does not exist.
-int CActor::Actor_v23(void* data, int save)
+int CActor::SaveRestore(void* data, int save)
 {
     ActorRecord* record = (ActorRecord*)data;
     ts_Actor* instance = ts;
@@ -538,7 +538,7 @@ int CActor::Actor_v23(void* data, int save)
         InstanceHead(ts) = record->instanceHead;
         ignoreActor = 0;
         if (record->ignoreActor) ignoreActor = (CActor*)CActorMgr__FindBySaveKey(record->ignoreActor);
-        Actor_v20();
+        UpdateInstanceMatrix();
         int answer = -2;
         int entry = AnimScript__GetPreRestoreEntryPoint(ts, TS_THREAD_AI);
         if (entry != -1) answer = AnimScript__CallActorLabelWithResult(ts, entry, restoreArg, 0);
@@ -560,7 +560,7 @@ int CActor::Actor_v23(void* data, int save)
         entry = AnimScript__GetPostRestoreEntryPoint(ts, TS_THREAD_AI);
         if (entry != -1) AnimScript__CallActorLabelWithResult(ts, entry, restoreArg, 1);
     }
-    return CActor::Actor_v22();
+    return CActor::GetSaveSize();
 }
 
 extern "C" {
@@ -606,31 +606,31 @@ int CActor__ClearModelSlots(CActor* self, ts_Actor* ts)
     CActor__SelectModelSlot(self, ts, 0);
 }
 
-// CActor::StageEntity_v01, not a member because its definition would emit the vtable: the volumes of the actor if it uses them,
+// CActor::GetCollisionInterface, not a member because its definition would emit the vtable: the volumes of the actor if it uses them,
 // else its box; 0 for the actor that it does not collide with.
 CollisionInterface* CActor__GetShape(CActor* self, CStageEntity* other)
 {
     ActorInterface* shapes = self->collision;
     if (shapes) {
-        ActorInterface* partner = shapes->ActorInterface_v18();
+        ActorInterface* partner = shapes->GetIgnoredInterface();
         if (partner) {
-            if (other == partner->ActorInterface_v05()) return 0;
+            if (other == partner->GetActor()) return 0;
         }
     } else return 0;
     ActorInterface* box = self->collision;
-    CollisionInterface* volumes = box->ActorInterface_v16();
+    CollisionInterface* volumes = box->GetVolumes();
     CollisionInterface* result = box;
     if (volumes) result = volumes;
     return result;
 }
 }
 
-void CActor::StageEntity_v03(Contact* contact)
+void CActor::DebugDraw(Contact* contact)
 {
     ActorInterface* shapes = collision;
     if (shapes) {
-        if (shapes->ActorInterface_v16()) CollisionVolumeSet__DebugDraw(shapes->ActorInterface_v16(), 1);
-        else if (shapes->ActorInterface_v14()) OrientedBox__DebugDraw((ObbShape*)shapes->ActorInterface_v14(), 0);
+        if (shapes->GetVolumes()) CollisionVolumeSet__DebugDraw(shapes->GetVolumes(), 1);
+        else if (shapes->GetBox()) OrientedBox__DebugDraw((ObbShape*)shapes->GetBox(), 0);
     }
 }
 
@@ -649,7 +649,7 @@ void CActor__EnablePointLighting(CActor* self, int on)
 }
 }
 
-void CActor::Actor_v11(int hide)
+void CActor::Hide(int hide)
 {
     if (hide) {
         ts->flags |= kInstanceHidden;

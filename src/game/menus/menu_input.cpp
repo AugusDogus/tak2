@@ -21,7 +21,7 @@ static inline int MenuKeyDown(int player, int key) {
 }
 
 // 1 if the menus take input. While they do not, all the functions below return 0.
-extern "C" int MenuInput__IsEnabled() { return lbl_80404E98; }
+extern "C" int MenuInput__IsEnabled() { return gMenuInputEnabled; }
 
 // Up was pressed in this frame.
 extern "C" int MenuInput__UpPressed(int player) {

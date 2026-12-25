@@ -55,7 +55,7 @@ enum PickupFlags {
     kPickupStaysMovable = 0x200,        // not made stationary when it lands
     kPickupNotUnderWater = 0x800,       // not taken while it is in the water
     kPickupGroundOffset = 0x1000,       // the box is lowered by the height of the model
-    kPickupBob = 0x2000,                // moves up and down with lbl_803A0A94
+    kPickupBob = 0x2000,                // moves up and down with gPickupBobCurve
     kPickupShadow = 0x4000,
     kPickupNeedsGround = 0x8000,        // taken only by an avatar on the ground
     kPickupBreakable = 0x10000,         // goes off when a blast reaches it
@@ -138,15 +138,15 @@ public:
     CPickup(const char* name, Vec3f position);                          // 0x80099BA8
     virtual const char* GetTypeName();                                  // slot 4, 0x8009C194
     virtual ~CPickup();                                                 // slot 6, 0x80099D30
-    virtual void Actor_v11(int hide);                                   // slot 11, 0x80182694
-    virtual void Actor_v12();                                           // slot 12, 0x8009AEE0
-    virtual void Actor_v14();                                           // slot 14, 0x8009A8D8
-    virtual int Actor_v22();                                            // slot 22, 0x8009C380
-    virtual int Actor_v23(void* record, int save);                      // slot 23, 0x8009C3BC
-    virtual void Protagonist_v33(CActor* other, Contact* contact);      // slot 33, 0x8009B22C
-    virtual int Simple_v45();                                           // slot 45, 0x80099DCC
-    virtual void Simple_v50();                                          // slot 50, 0x8009AF00
-    virtual int Simple_v55();                                           // slot 55, 0x8009B5AC
+    virtual void Hide(int hide);                                   // slot 11, 0x80182694
+    virtual void UpdateModel();                                           // slot 12, 0x8009AEE0
+    virtual void PreUpdate();                                           // slot 14, 0x8009A8D8
+    virtual int GetSaveSize();                                            // slot 22, 0x8009C380
+    virtual int SaveRestore(void* record, int save);                      // slot 23, 0x8009C3BC
+    virtual void OnTouched(CActor* other, Contact* contact);      // slot 33, 0x8009B22C
+    virtual int Setup();                                           // slot 45, 0x80099DCC
+    virtual void UpdateEnvActive();                                          // slot 50, 0x8009AF00
+    virtual int GetCollisionUse();                                           // slot 55, 0x8009B5AC
     virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x8009B810
 };
 SIZE_CHECK(CPickup, 0x648);
@@ -234,16 +234,16 @@ public:
     CExploder();                                                        // 0x800898EC
     virtual const char* GetTypeName();                                  // slot 4, 0x800929EC
     virtual ~CExploder();                                               // slot 6, 0x800899F8
-    virtual void Actor_v14();                                           // slot 14, 0x8008CA94
-    virtual int Actor_v22();                                            // slot 22, 0x80092A00
-    virtual int Actor_v23(void* record, int save);                      // slot 23, 0x80092A3C
-    virtual void Protagonist_v25(F32 dt);                               // slot 25, 0x8008CB30
-    virtual int Protagonist_v32(CActor* other, Contact* contact);       // slot 32, 0x8008BC84
-    virtual void Protagonist_v33(CActor* other, Contact* contact);      // slot 33, 0x8008BC8C
-    virtual int Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b,
+    virtual void PreUpdate();                                           // slot 14, 0x8008CA94
+    virtual int GetSaveSize();                                            // slot 22, 0x80092A00
+    virtual int SaveRestore(void* record, int save);                      // slot 23, 0x80092A3C
+    virtual void BeginStep(F32 dt);                               // slot 25, 0x8008CB30
+    virtual int TryGrab(CActor* other, Contact* contact);       // slot 32, 0x8008BC84
+    virtual void OnTouched(CActor* other, Contact* contact);      // slot 33, 0x8008BC8C
+    virtual int HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b,
                     char* xf, S32* result, int surface);                // slot 35, 0x8008C35C
-    virtual int Simple_v45();                                           // slot 45, 0x80089A88
-    virtual int Simple_v55();                                           // slot 55, 0x8008CB64
+    virtual int Setup();                                           // slot 45, 0x80089A88
+    virtual int GetCollisionUse();                                           // slot 55, 0x8008CB64
     virtual int ReadLogJamSettings();                                   // slot 65, 0x8008AB54
     virtual int ReadRiver2Settings();                                   // slot 66, 0x8008B068
     virtual int ReadRiver3Settings();                                   // slot 67, 0x8008B57C
@@ -276,21 +276,21 @@ public:
                    float lifeTime, int collides, int applyLighting, float fadeTime);    // 0x800A08A0
     virtual const char* GetTypeName();                                  // slot 4, 0x800A1D0C
     virtual ~CShatterPieces();                                          // slot 6, 0x800A0A1C
-    virtual int Actor_v07(ModelRef* model);                             // slot 7, 0x800A0AA0
-    virtual void Actor_v15(F32 dt);                                     // slot 15, 0x800A17F0
-    virtual void Actor_v16();                                           // slot 16, 0x800A1BFC
-    virtual void Actor_v21();                                           // slot 21, 0x800A102C
-    virtual void Protagonist_v25(F32 dt);                               // slot 25, 0x800A1A84
-    virtual CActor* ActorInterface_v05();                               // RigidBodyInterface slot 5, 0x801832A8
-    virtual int ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int part); // RigidBodyInterface slot 11, 0x801832A0
+    virtual int CreateInstance(ModelRef* model);                             // slot 7, 0x800A0AA0
+    virtual void Step(F32 dt);                                     // slot 15, 0x800A17F0
+    virtual void PostUpdate();                                           // slot 16, 0x800A1BFC
+    virtual void AdjustInstanceMatrix();                                           // slot 21, 0x800A102C
+    virtual void BeginStep(F32 dt);                               // slot 25, 0x800A1A84
+    virtual CActor* GetActor();                               // RigidBodyInterface slot 5, 0x801832A8
+    virtual int GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part); // RigidBodyInterface slot 11, 0x801832A0
 };
 SIZE_CHECK(CShatterPieces, 0x37C);
 OFFSET_CHECK(CShatterPieces, timeLeft, 0x354);
 OFFSET_CHECK(CShatterPieces, emitter, 0x36C);
 
 extern "C" {
-extern const PickupType lbl_80358C2C[];     // the pickup table, 54 rows, the last is "none"
-extern F32 lbl_803A0A94[200];               // height of a bobbing pickup over one period, -1 to 1
+extern const PickupType kPickupTable[];     // the pickup table, 54 rows, the last is "none"
+extern F32 gPickupBobCurve[200];               // height of a bobbing pickup over one period, -1 to 1
 }
 
 #endif

@@ -55,8 +55,8 @@ CFloater::~CFloater() {
 }
 
 // Setup: starts on the path that the level settings name, at the point nearest to the actor.
-int CFloater::Simple_v45() {
-    if (!CSimple::Simple_v45()) return 0;
+int CFloater::Setup() {
+    if (!CSimple::Setup()) return 0;
     move = 0;
     movingToPos = 0;
     oldMovingToPos = 0;
@@ -69,12 +69,12 @@ int CFloater::Simple_v45() {
     followingPath = 0;
     if (hasAttributes) {
         PathFollower& follower = *this;
-        follower.PathFollower::PathFollower_v01(0);
+        follower.PathFollower::ReadSettings(0);
         if (follower.path) {
             actor = this;
             followingPath = 1;
             float distance = follower.path->GetNearestDistance(CActor::pos);
-            PathFollower_v12(distance);
+            SetDistance(distance);
             CActor::pos = follower.path->EvaluateAtDistance(distance);
             if (follower.orientYAngleOnly) {
                 CSimple__SetAngleX(this, 0.0f);
@@ -91,7 +91,7 @@ void CFloater__SetHeight(CFloater* self, float y) { self->CActor::pos.y = y; }
 void CFloater__SetPosition(CFloater* self, Vec3f* pos) { self->CActor::pos = *pos; }
 }
 
-int CFloater::Floater_v56(Vec3f* to, F32 seconds) { return CFloater__MoveToPosOnAxes(this, to, seconds, kAxesAll); }
+int CFloater::MoveToPos(Vec3f* to, F32 seconds) { return CFloater__MoveToPosOnAxes(this, to, seconds, kAxesAll); }
 
 extern "C" {
 // Starts a straight move to a point on the given axes. Without a time it moves with moveSpeed. When it is nearer than 0.01
@@ -175,7 +175,7 @@ static inline void CopyVec(Vec3f& to, const Vec3f& from) {
 }
 
 // Both functions also leave the velocity in the argument.
-void CFloater::Floater_v57(Vec3f* from, F32 speed) {
+void CFloater::MoveAwayFromXZ(Vec3f* from, F32 speed) {
     *from = CActor::pos - *from;
     from->Normalize();
     *from *= speed;
@@ -183,7 +183,7 @@ void CFloater::Floater_v57(Vec3f* from, F32 speed) {
     vel.z = from->z;
 }
 
-void CFloater::Floater_v58(Vec3f* from, F32 speed) {
+void CFloater::MoveAwayFrom(Vec3f* from, F32 speed) {
     *from = CActor::pos - *from;
     from->Normalize();
     *from *= speed;
@@ -215,7 +215,7 @@ static inline int TurnsAroundYOnly(const PathFollower& follower) { return follow
 
 static inline int CanMove(CFloater* self) {
     int can = 0;
-    if (!self->Simple_v54()) can = self->carrier == 0;
+    if (!self->IsStationary()) can = self->carrier == 0;
     return can;
 }
 
@@ -238,9 +238,9 @@ void CFloater__UpdateMovement(CFloater* self, float dt) {
     if (!CanMove(self)) return;
     if (self->followingPath) {
         self->PathFollower::pos = self->oldPos;
-        self->PathFollower_v03(dt);
+        self->FollowPath(dt);
         self->CActor::pos = self->PathFollower::pos;
-        if (self->Simple_v51()) {
+        if (self->IsRotationDriven()) {
             if (TurnsAroundYOnly(*self)) {
                 Self(self->angles).y = self->heading;
                 self->rot.SetEulerSteps(self->angles);
@@ -311,7 +311,7 @@ void CFloater__UpdateMovement(CFloater* self, float dt) {
 }
 
 // The path follower gives the rotation while it moves, unless it has to keep the orientation.
-int CFloater::Simple_v51() {
+int CFloater::IsRotationDriven() {
     if (!followingPath) return 0;
     PathFollower& follower = *this;
     if (follower.speed == 0.0f) return 0;
@@ -323,9 +323,9 @@ extern "C" void CFloater__SetStationary(CFloater* self, int stationary) {
     CSimple__UpdateCollisionMask(self);
 }
 
-void CFloater::Protagonist_v25(F32 dt) {
+void CFloater::BeginStep(F32 dt) {
     if (envActive) {
-        CSimple::Protagonist_v25(dt);
+        CSimple::BeginStep(dt);
         oldPos = CActor::pos;
         oldVel = vel;
         FloaterMove* m = move;
@@ -334,7 +334,7 @@ void CFloater::Protagonist_v25(F32 dt) {
     }
 }
 
-void CFloater::Protagonist_v26(F32 dt) {
+void CFloater::Move(F32 dt) {
     if (envActive) {
         CSimple__AdvanceTransform(this, dt);
         CFloater__UpdateMovement(this, dt);
@@ -342,20 +342,20 @@ void CFloater::Protagonist_v26(F32 dt) {
     }
 }
 
-int CFloater::Simple_v55() {
+int CFloater::GetCollisionUse() {
     if (collisionParticipating != -1) return collisionParticipating;
     if (!envActive) return 0;
     int carried = 1;
     if (carrier == 0) carried = 0;
     if (carried) return 0;
-    return kUseCollisionLayers | kUseLayer20000000;
+    return kUseCollisionLayers | kUseLayerQueries;
 }
 
 extern "C" int CFloater__SaveHeaderSize(CFloater* self) { return sizeof(FloaterRecord); }
 
-int CFloater::Actor_v22() {
+int CFloater::GetSaveSize() {
     int size = CFloater__SaveHeaderSize(this);
-    size += CSimple::Actor_v22();
+    size += CSimple::GetSaveSize();
     if (move) size += sizeof(SavedFloaterMove);
     PathFollower& follower = *this;
     if (follower.path) size += PathFollower__GetSaveSize(&follower);
@@ -365,7 +365,7 @@ int CFloater::Actor_v22() {
 static inline Path* PathOf(const PathFollower& follower) { return follower.path; }
 
 // After loading, the follower gets the path nearest to the actor in the group of its path.
-int CFloater::Actor_v23(void* record, int save) {
+int CFloater::SaveRestore(void* record, int save) {
     FloaterRecord* head = (FloaterRecord*)record;
     int size;
     if (save) {
@@ -380,7 +380,7 @@ int CFloater::Actor_v23(void* record, int save) {
         head->hasMove = hasMove;
         size = CFloater__SaveHeaderSize(this);
         head->size = size;
-        size += CSimple::Actor_v23((char*)record + size, save);
+        size += CSimple::SaveRestore((char*)record + size, save);
         if (head->hasMove) {
             SavedFloaterMove* saved = (SavedFloaterMove*)((char*)record + size);
             memset(saved, 0, sizeof(SavedFloaterMove));
@@ -395,7 +395,7 @@ int CFloater::Actor_v23(void* record, int save) {
         followingPath = head->followingPath;
         movingToPos = head->movingToPos;
         size = CFloater__SaveHeaderSize(this);
-        size += CSimple::Actor_v23((char*)record + size, 0);
+        size += CSimple::SaveRestore((char*)record + size, 0);
         if (head->hasMove) {
             if (!move) move = PORT_NEW(FloaterMove);
             *move = *(FloaterMove*)((char*)record + size);
@@ -406,7 +406,7 @@ int CFloater::Actor_v23(void* record, int save) {
             if (group) {
                 Vec3f p = CActor::pos;
                 Path* nearest = PathManager__FindNearestPath(PathMgr(), &p, group);
-                if (nearest != 0 && nearest != PathOf(*this)) PathFollower_v11(nearest);
+                if (nearest != 0 && nearest != PathOf(*this)) SetPath(nearest);
             }
             size += PathFollower__SaveRestore(this, (PathFollowerRecord*)((char*)record + size), save);
         }

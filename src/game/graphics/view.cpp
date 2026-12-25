@@ -10,10 +10,10 @@
 #include "game/texture.h"
 
 extern "C" {
-extern Mtx44 lbl_803DA5E4;                  // model to view, of the model that is drawn
-extern Color lbl_804058B8;                  // material colour of the models
-extern TevMaterial* lbl_804058C0;           // setup of the debug lines, made when they are drawn first
-extern Color lbl_804058C4;                  // material colour of the debug lines
+extern Mtx44 gModelToView;                  // model to view, of the model that is drawn
+extern Color gModelMaterialColor;                  // material colour of the models
+extern TevMaterial* gDebugLineMaterial;           // setup of the debug lines, made when they are drawn first
+extern Color gDebugLineMaterialColor;                  // material colour of the debug lines
 
 void DCFlushRange(void* data, unsigned size);
 void DCFlushRangeNoSync(void* data, unsigned size);
@@ -49,17 +49,17 @@ static inline Mtx44 operator*(const Mat33& a, const Mtx44& b)
 static inline int LightingOn()
 {
     if (RenderState__Get(kRenderState_Lighting) == 0 && RenderState__IsLocked(kRenderState_Lighting) != 0) return 0;
-    return lbl_803D6BE0.lighting;
+    return gRenderSettings.lighting;
 }
 
 static inline void CountTriangles(const ModelBatch* batch)
 {
-    if (lbl_803D6A08.current) {
-        lbl_803D6A08.current->stats.triangles += batch->triangleCount;
-        if (lbl_804057E4->state & 4) lbl_803D6A08.current->stats.clippedTriangles += batch->triangleCount;
-        else lbl_803D6A08.current->stats.unclippedTriangles += batch->triangleCount;
+    if (gSceneMgr.current) {
+        gSceneMgr.current->stats.triangles += batch->triangleCount;
+        if (gDrawnInstance->state & 4) gSceneMgr.current->stats.clippedTriangles += batch->triangleCount;
+        else gSceneMgr.current->stats.unclippedTriangles += batch->triangleCount;
     }
-    if (lbl_803D6A08.current) lbl_803D6A08.current->stats.polygons += batch->triangleCount;
+    if (gSceneMgr.current) gSceneMgr.current->stats.polygons += batch->triangleCount;
 }
 
 extern "C" {
@@ -67,7 +67,7 @@ extern "C" {
 void View__Init(View* self)
 {
     memset(self, 0, sizeof(View));
-    DisplayInfo* display = &gScreenWidth;
+    DisplayInfo* display = &gDisplay;
     self->SetNearClip(display->nearZ);
     self->SetFarClip(display->farZ);
     self->SetFov(display->fov);
@@ -95,33 +95,33 @@ void fn_802B4108() {}
 void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton)
 {
     int flags = model->flags;
-    int shadow = lbl_803D6D1C.active;
+    int shadow = gShadowMgr.active;
     int channel = 0;
-    lbl_803DA5E4 = *mtx * lbl_803D5FB8;
+    gModelToView = *mtx * gViewMatrix;
     if (shadow) {
         if (flags & kModelSkinned) return;
-        if (flags & kModelShadow) Model__DrawShadowBatches(model, &lbl_803DA5E4);
+        if (flags & kModelShadow) Model__DrawShadowBatches(model, &gModelToView);
         return;
     }
     Profiler__Start(PROFILE_RENDER_IMMEDIATE);
-    if ((flags & kModelLit) && !(lbl_804057E4->flags & kInstanceUnlit)) {
+    if ((flags & kModelLit) && !(gDrawnInstance->flags & kInstanceUnlit)) {
         if (LightingOn()) channel |= kChannel_Lit;
     }
     if (flags & kModelColors) {
         if (!colors && model->colorSetCount == 1) colors = model->colorSets[0];
         channel |= kChannel_VertexColors;
     }
-    Gfx__SetMaterialChannel(gGfxContext, channel, &lbl_804058B8);
+    Gfx__SetMaterialChannel(gGfxContext, channel, &gModelMaterialColor);
     if (flags & kModelSkinned) {
         Bone* bone = skeleton->bones;
-        GXMtx* positions = (GXMtx*)lbl_8040586C->Alloc(skeleton->boneCount * sizeof(GXMtx));
-        GXNormalMtx* normals = (GXNormalMtx*)lbl_8040586C->Alloc(skeleton->boneCount * sizeof(GXNormalMtx));
+        GXMtx* positions = (GXMtx*)gFrameMemory->Alloc(skeleton->boneCount * sizeof(GXMtx));
+        GXNormalMtx* normals = (GXNormalMtx*)gFrameMemory->Alloc(skeleton->boneCount * sizeof(GXNormalMtx));
         GXMtx* environment;
-        if (flags & kModelEnvironmentMap) environment = (GXMtx*)lbl_8040586C->Alloc(skeleton->boneCount * sizeof(GXMtx));
+        if (flags & kModelEnvironmentMap) environment = (GXMtx*)gFrameMemory->Alloc(skeleton->boneCount * sizeof(GXMtx));
         for (U16 i = 0; i < skeleton->boneCount; i++) {
             PORT_TEMP0(Mtx44, world);
             PORT_TEMP0(GXMtx, inverse);
-            world.Mul(bone->world, lbl_803DA5E4);
+            world.Mul(bone->world, gModelToView);
             Matrix__ToGXMtxThunk(&world, positions[i].m);
             PSMTXInvXpose(&positions[i], &inverse);
             for (int r = 0; r < 3; r++)
@@ -129,7 +129,7 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
             if (flags & kModelEnvironmentMap) {
                 Mat33 rot(world);
                 PORT_TEMP0(Mtx44, env);
-                env = rot * lbl_803DA554;
+                env = rot * gEnvironmentMatrix;
                 Matrix__ToGXMtxThunk(&env, environment[i].m);
             }
             bone++;
@@ -144,12 +144,12 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
         }
     } else {
         MatrixStack__Select(kMatrixStack_Model);
-        MatrixStack__Load(&lbl_803DA5E4);
+        MatrixStack__Load(&gModelToView);
         if (flags & kModelEnvironmentMap) {
-            Mat33 rot(lbl_803DA5E4);
+            Mat33 rot(gModelToView);
             PORT_TEMP0(Mtx44, env);
-            env = rot * lbl_803DA554;
-            GXMtx* environment = (GXMtx*)lbl_8040586C->Alloc(0x40);
+            env = rot * gEnvironmentMatrix;
+            GXMtx* environment = (GXMtx*)gFrameMemory->Alloc(0x40);
             Matrix__ToGXMtxThunk(&env, environment->m);
             DCFlushRange(environment, sizeof(GXMtx));
             GXSetArray(GX_TEX_MTX_ARRAY, environment, sizeof(GXMtx));
@@ -188,8 +188,8 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
         GXCallDisplayList(batch->displayList, batch->size);
         CountTriangles(batch);
     }
-    if (lbl_803D6A08.current) lbl_803D6A08.current->stats.vertices += model->vertexCount;
-    if (skeleton && lbl_803D6A08.current) lbl_803D6A08.current->stats.bonesRendered += skeleton->boneCount;
+    if (gSceneMgr.current) gSceneMgr.current->stats.vertices += model->vertexCount;
+    if (skeleton && gSceneMgr.current) gSceneMgr.current->stats.bonesRendered += skeleton->boneCount;
     Profiler__Stop(PROFILE_RENDER_IMMEDIATE);
 }
 
@@ -208,7 +208,7 @@ void Model__DrawShadowBatches(Model* model, Mtx44* mtx)
             CountTriangles(batch);
         }
     }
-    if (lbl_803D6A08.current) lbl_803D6A08.current->stats.vertices += model->vertexCount;
+    if (gSceneMgr.current) gSceneMgr.current->stats.vertices += model->vertexCount;
 }
 
 }
@@ -227,38 +227,38 @@ extern "C" {
 // Draws the queued debug lines and empties the queue.
 void DebugDraw__Flush()
 {
-    if (lbl_804058BC) {
-        if (!lbl_804058C0) {
+    if (gDebugLineCount) {
+        if (!gDebugLineMaterial) {
             Material material;
             material.count = 0;
-            lbl_804058C0 = TevMaterialCache__Get(gGfxContext, &material, 0, 0);
+            gDebugLineMaterial = TevMaterialCache__Get(gGfxContext, &material, 0, 0);
         }
         RenderState__Change(kRenderState_CullMode, 2);
         RenderState__Change(kRenderState_KonstAlpha0, RenderState__FloatToBits(1.0f));
-        gGfxContext->Load(lbl_804058C0);
-        Gfx__SetMaterialChannel(gGfxContext, kChannel_VertexColors, &lbl_804058C4);
+        gGfxContext->Load(gDebugLineMaterial);
+        Gfx__SetMaterialChannel(gGfxContext, kChannel_VertexColors, &gDebugLineMaterialColor);
         GXSetLineWidth(12, 0);
         GXClearVtxDesc();
         GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
         GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
-        GXBegin(GX_LINES, GX_VTXFMT0, lbl_804058BC * 2);
-        for (U32 i = 0; i < lbl_804058BC; i++) {
-            DebugLine* l = &lbl_803DA6B4[i];
+        GXBegin(GX_LINES, GX_VTXFMT0, gDebugLineCount * 2);
+        for (U32 i = 0; i < gDebugLineCount; i++) {
+            DebugLine* l = &gDebugLines[i];
             SendPosition(l->from.x, l->from.y, l->from.z);
             SendColor(l->color.r, l->color.g, l->color.b, l->color.a);
             SendPosition(l->to.x, l->to.y, l->to.z);
             SendColor(l->color.r, l->color.g, l->color.b, l->color.a);
         }
         RenderState__SetDefaults();
-        lbl_804058BC = 0;
+        gDebugLineCount = 0;
     }
 }
 
 // Lines beyond the 32nd of a frame are dropped.
 void DebugDraw__QueueLine(const Vec3f* from, const Vec3f* to, const Color* color)
 {
-    if (lbl_804058BC > 31) return;
-    DebugLine* l = &lbl_803DA6B4[lbl_804058BC++];
+    if (gDebugLineCount > 31) return;
+    DebugLine* l = &gDebugLines[gDebugLineCount++];
     l->from = *from;
     l->to = *to;
     l->color = *color;
@@ -280,17 +280,17 @@ void DebugDraw__Sphere_802B58C4(const Vec3f* center, float radius, const Color* 
         case 3:
         case 4:
         case 5:
-            ring.Ref().SetRotY(lbl_80406F68 * (float)i / 6.0f);
+            ring.Ref().SetRotY(kPI * (float)i / 6.0f);
             break;
         case 6:
-            ring.Ref().SetRotX(lbl_80406F70);
+            ring.Ref().SetRotX(kHalfPI);
             break;
         }
         ring.PostScale(radius);
         ring.m[3][0] = center->x;
         ring.m[3][1] = center->y;
         ring.m[3][2] = center->z;
-        Matrix__TransformPoints(&ring, lbl_803DA624, points, 12);
+        Matrix__TransformPoints(&ring, gUnitCirclePoints, points, 12);
         unsigned j;
         for (j = 0; j <= 10; j++) DebugDraw__QueueLine(&points[j], &points[j + 1], color);
         DebugDraw__QueueLine(&points[j], &points[0], color);
@@ -329,10 +329,10 @@ void DebugDraw__Capsule(const Vec3f* from, const Vec3f* to, float radius, const 
     PORT_TEMP0(Vec3f, last);
     unsigned j;
     for (int i = 0; i <= 5; i++) {
-        ring.SetRotY(lbl_80406F68 * (float)i / 6.0f);
+        ring.SetRotY(kPI * (float)i / 6.0f);
         ring.PostScale(radius);
         ring = ring * frame;
-        Matrix__TransformPoints(&ring, lbl_803DA624, points, 12);
+        Matrix__TransformPoints(&ring, gUnitCirclePoints, points, 12);
         points[0] += half;
         for (j = 0; j <= 5; j++) {
             points[j + 1] += half;
@@ -349,10 +349,10 @@ void DebugDraw__Capsule(const Vec3f* from, const Vec3f* to, float radius, const 
         DebugDraw__QueueLine(&points[j], &last, color);
         DebugDraw__QueueLine(&last, &points[0], color);
     }
-    ring.SetRotX(lbl_80406F70);
+    ring.SetRotX(kHalfPI);
     ring.PostScale(radius);
     ring = ring * frame;
-    Matrix__TransformPoints(&ring, lbl_803DA624, points, 12);
+    Matrix__TransformPoints(&ring, gUnitCirclePoints, points, 12);
     points[0] += half;
     for (j = 0; j <= 10; j++) {
         points[j + 1] += half;
@@ -447,8 +447,8 @@ void View__SetViewportRect(View* self, float x, float y, float width, float heig
     self->viewport.x = x;
     self->viewport.y = y;
     self->viewport.w = height;
-    self->width = (int)((float)gScreenWidth.width * width);
-    self->height = (int)((float)gScreenWidth.height * height);
+    self->width = (int)((float)gDisplay.width * width);
+    self->height = (int)((float)gDisplay.height * height);
     float ratio = View__GetDisplayAspect(self);
     self->projectionDirty = 1;
     self->useViewport = 1;

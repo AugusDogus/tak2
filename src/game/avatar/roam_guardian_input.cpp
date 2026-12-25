@@ -36,7 +36,7 @@ void AvatarRoamGuardian::TuningChanged() {}
 
 extern "C" {
 // Y: throws the fireball that is held. It leaves the hand in EndStep, when the animation has got that far.
-void fn_8017C678(AvatarRoamGuardian* self)
+void AvatarRoamGuardian__Throw(AvatarRoamGuardian* self)
 {
     if (self->holding) {
         CAvatar__StartAnimation(self->avatar, ANIM_THROW, 1, 1, 0, 1);
@@ -45,7 +45,7 @@ void fn_8017C678(AvatarRoamGuardian* self)
 }
 
 // B or X: gets ready to catch a fireball, for at most 1.5 seconds.
-int fn_8017C6D0(AvatarRoamGuardian* self)
+int AvatarRoamGuardian__StartCatch(AvatarRoamGuardian* self)
 {
     self->catching = 1;
     self->catchTime = 1.5f;

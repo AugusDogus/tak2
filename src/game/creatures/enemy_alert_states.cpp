@@ -200,7 +200,7 @@ extern "C" void CEnemy__AlertOctopus(CEnemy* self)
             WaitForAnimation(self);
         } else if (self->targetDistSq > self->farDistSq - 25.0f) {
             self->turnTime = 0.1f;
-            if (Abs(self->targetTurn) < lbl_80406F88 * 90.0f) CEnemy__Accelerate(self, 3.0f, 0.1f, CEnemy__GetFlightTime(self));
+            if (Abs(self->targetTurn) < kDegToRad * 90.0f) CEnemy__Accelerate(self, 3.0f, 0.1f, CEnemy__GetFlightTime(self));
             else CEnemy__Decelerate(self, 1.0f, 0.5f, CEnemy__GetFlightTime(self));
             if (self->vel.y > 0.1f) self->gravity = -9.0f;
         } else {
@@ -355,7 +355,7 @@ extern "C" void CEnemy__AlertPuffer(CEnemy* self)
             Vec3f d = Pos(self) - self->goal;
             float turn = YawN(d);
             turn = WrapPiN(turn - TargetAvatar(self)->yaw);
-            if (Abs(turn) > lbl_80406F88 * 90.0f) {
+            if (Abs(turn) > kDegToRad * 90.0f) {
                 if (self->targetDistSq < self->farDist) {
                     CEnemy__SetPhase(self, kPhaseEnd);
                     return;

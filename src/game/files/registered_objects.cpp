@@ -31,7 +31,7 @@ CompressedBlock* CompressedBlock__FindRegistered(const char* name) {
 
 // Takes all compressed blocks out of the registry.
 void CompressedBlock__UnregisterAll() {
-    for (void* block = Database__FirstObject(kObjectCompressedBlock); block; block = Database__NextObject()) Database__UnloadType(block);
+    for (void* block = Database__FirstObject(kObjectCompressedBlock); block; block = Database__NextObject()) Database__UnregisterObject(block);
 }
 
 // Registers the model or the set of levels of detail that a file gave.
@@ -44,10 +44,10 @@ int ModelRef__Register(ModelRef* ref, const char* name) {
 
 // Registered model or set of levels of detail, 0 when there is neither. The result is valid until the next call.
 ModelRef* Model__FindLoaded(const char* name) {
-    lbl_80405F74.model = Model__FindRegistered(name);
-    if (lbl_80405F74.model) lbl_80405F74.lods = 0;
-    else lbl_80405F74.lods = LodSet__FindRegistered(name);
-    if (lbl_80405F74.model || lbl_80405F74.lods) return &lbl_80405F74;
+    gFoundModelRef.model = Model__FindRegistered(name);
+    if (gFoundModelRef.model) gFoundModelRef.lods = 0;
+    else gFoundModelRef.lods = LodSet__FindRegistered(name);
+    if (gFoundModelRef.model || gFoundModelRef.lods) return &gFoundModelRef;
     return 0;
 }
 }

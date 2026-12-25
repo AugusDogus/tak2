@@ -3,7 +3,7 @@
 #include "game/particle.h"
 
 extern "C" {
-extern Vec3f lbl_803D613C;      // zero
+extern Vec3f kZeroVector;      // zero
 }
 
 // The functions that take the id of an emitter do nothing and return 0 if it no longer exists.
@@ -31,7 +31,7 @@ extern "C" int Emitter__SetWorldPosition(unsigned id, const Vec3f* pos)
 extern "C" Vec3f Emitter__GetWorldPosition(unsigned id)
 {
     Emitter* e = gParticleSystem.GetEmitter(id);
-    if (e->id != id) return lbl_803D613C;
+    if (e->id != id) return kZeroVector;
     return *e->anchor;
 }
 
@@ -153,7 +153,7 @@ extern "C" void Emitter__UpdateBox(Emitter* e, int view)
 }
 
 static inline float Volume(const Vec3f& lo, const Vec3f& hi) { return (hi.x - lo.x) * (hi.y - lo.y) * (hi.z - lo.z); }
-static inline float Random(float range) { return Rand__FloatMax(&lbl_80406058, range); }
+static inline float Random(float range) { return Rand__FloatMax(&gParticleRandomSeed, range); }
 
 // Spawns effects at random places in a box, one for each 10 * baseInterval of its volume. `carry` is the fraction left over
 // from the last call; returns the new one.
@@ -177,7 +177,7 @@ extern "C" float Emitter__FillBox(Emitter* e, int view, const Aabb* box, float c
 }
 
 // Sets the volume per effect of a kEmitterBox and starts it again with an empty box.
-extern "C" void Emitter__FreeParticles(Emitter* e, float interval)
+extern "C" void Emitter__SetBoxInterval(Emitter* e, float interval)
 {
     if (interval == e->baseInterval) return;
     Particle* next = (Particle*)gParticleSystem.active[e->library].head;

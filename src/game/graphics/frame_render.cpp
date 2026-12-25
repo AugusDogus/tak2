@@ -12,13 +12,13 @@ void Render__DrawFrame() {
     if (!Gfx__BeginFrame()) return;
     RenderStats__BeginFrame();
     EffectHandle__SwapBuffers();
-    FrameHook* hooks = lbl_803D6B98;
+    FrameHook* hooks = gFrameHooks;
     if (hooks[kFrameHook_Begin].enabled) hooks[kFrameHook_Begin].func(hooks[kFrameHook_Begin].arg);
     Fade__UpdateAll();
     Profiler__Start(PROFILE_CREATE_SHADOWS);
     ShadowMgr__RenderTextures();
     Profiler__Stop(PROFILE_CREATE_SHADOWS);
-    if (lbl_803D6BE0.clearScreen) Gfx__Clear(gScreenWidth.clearFlags, &gScreenWidth.clearColor, 0);
+    if (gRenderSettings.clearScreen) Gfx__Clear(gDisplay.clearFlags, &gDisplay.clearColor, 0);
     SceneMgr__RenderAll();
     if (hooks[kFrameHook_AfterScenes].enabled) hooks[kFrameHook_AfterScenes].func(hooks[kFrameHook_AfterScenes].arg);
     Gfx__DrawBlur();
@@ -30,16 +30,16 @@ void Render__DrawFrame() {
     if (hooks[kFrameHook_AfterSprites].enabled) hooks[kFrameHook_AfterSprites].func(hooks[kFrameHook_AfterSprites].arg);
     if (hooks[kFrameHook_End].enabled) hooks[kFrameHook_End].func(hooks[kFrameHook_End].arg);
     RenderStats__EndFrame();
-    gfxFifoHangCheck(0);
+    Gfx__EndFrame(0);
 }
 
 // Sets how far the paused game clock goes in a single step, in 1/60 s.
-void Clock__SetSingleStepLength(int length) { lbl_803D6BE0.frameRetraces = length; }
+void Clock__SetSingleStepLength(int length) { gRenderSettings.frameRetraces = length; }
 
 // Starts projecting a texture: everything is drawn with this texture alone, placed by a texture matrix.
 // With fromClipSpace the matrix begins with the step from -1..1 to 0..1.
 void ProjectedTexture__Begin(int fromClipSpace) {
-    lbl_803D6BE0.projectingTexture = 1;
+    gRenderSettings.projectingTexture = 1;
     TextureStageState__SelectStage(0);
     MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__LoadIdentity();
@@ -65,7 +65,7 @@ void ProjectedTexture__Begin(int fromClipSpace) {
 
 // Ends what ProjectedTexture__Begin started.
 void ProjectedTexture__End() {
-    lbl_803D6BE0.projectingTexture = 0;
+    gRenderSettings.projectingTexture = 0;
     TextureStageState__SelectStage(0);
     MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__LoadIdentity();
@@ -74,7 +74,7 @@ void ProjectedTexture__End() {
     gfx->channelLocked = 0;
 }
 
-int ProjectedTexture__IsActive() { return lbl_803D6BE0.projectingTexture; }
+int ProjectedTexture__IsActive() { return gRenderSettings.projectingTexture; }
 
 // Sets and locks the render states for drawing instances again with a projected texture.
 void ProjectedTexture__BeginPass(int blendMode) {
@@ -83,7 +83,7 @@ void ProjectedTexture__BeginPass(int blendMode) {
     RenderState__Change(kRenderState_Lighting, 0);
     RenderState__MarkDirty(kRenderState_Color);
     RenderState__Change(kRenderState_Color, -1);
-    if (lbl_803D6BE0.debugShadows) RenderState__Change(kRenderState_Color, 0xFF8080FF);
+    if (gRenderSettings.debugShadows) RenderState__Change(kRenderState_Color, 0xFF8080FF);
     RenderState__Change(kRenderState_DepthTest, 1);
     RenderState__Change(kRenderState_DepthWrite, 0);
     RenderState__Lock(kRenderState_BlendMode);

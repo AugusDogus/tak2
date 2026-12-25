@@ -7,7 +7,7 @@
 enum { kCustomHint = 9 };               // stands for any text that is not in the table
 
 extern "C" {
-extern const char* lbl_8039A420[HintTable::kNumHints];      // texts of the hints
+extern const char* kHintTexts[HintTable::kNumHints];      // texts of the hints
 }
 
 HintTable::~HintTable() {}
@@ -26,14 +26,14 @@ extern "C" void HintTable__Update(HintTable* self, float dt) {
         if (self->timeLeft <= 0.0f) {
             self->locked = 0;
             self->timeLeft = 0.0f;
-            CGameMgr__ShowHint(self, 0, 0.0f, 0);
+            HintTable__Show(self, 0, 0.0f, 0);
         }
     }
 }
 
 // Shows a hint, or takes it away with hint 0. Does nothing in the main menu, during a cutscene, and while the current
 // hint is locked. The number of times that a hint with a limit was shown is remembered in the persistent data.
-void CGameMgr__ShowHint(HintTable* self, int hint, float seconds, int locked) {
+void HintTable__Show(HintTable* self, int hint, float seconds, int locked) {
     int level = gWorld->setup->level;
     if (level == LEVEL_INTRO || level == -1) return;
     if (self->locked) return;
@@ -55,7 +55,7 @@ void CGameMgr__ShowHint(HintTable* self, int hint, float seconds, int locked) {
     if (!hint) {
         gWorld->hud->CloseHintBox();
     } else {
-        PauseMenu__OpenHintBox(gWorld->hud, lbl_8039A420[hint]);
+        PauseMenu__OpenHintBox(gWorld->hud, kHintTexts[hint]);
         CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_HINT_SHOWN, &hint, 0, 0);
     }
     self->timeLeft = seconds;

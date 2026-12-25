@@ -60,7 +60,7 @@ void AnimScript__StartAnimation(ts_Actor* ts, int animation, int frame, unsigned
     AnimMixer__RemoveAnimation(ts->mixer, entry, 0x14);
     player->flags = (U16)flags;
     player->current = player->next;
-    if (player->flags & kAnimMirrored) groupMask &= Instance__RemapBoneMask(player->current->groupMask, ts->skeleton->mirrorGroups);
+    if (player->flags & kAnimMirrored) groupMask &= Skeleton__MirrorGroupMask(player->current->groupMask, ts->skeleton->mirrorGroups);
     else groupMask &= player->current->groupMask;
     AnimMixer__AddAnimation(ts->mixer, AnimPlayer__Apply, 0, priority, groupMask, player, entry);
 }
@@ -73,14 +73,14 @@ int AnimScript__OpStopAnimation(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Pauses player 0.
-int AnimScript__OpSetActorFlag272(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpPauseAnimation(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
     ts->players[0].flags |= kAnimPaused;
     return 0;
 }
 
 // Player 0 goes on.
-int AnimScript__OpClearActorFlag272(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpResumeAnimation(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
     ts->players[0].flags &= ~kAnimPaused;
     return 0;
@@ -213,7 +213,7 @@ int AnimScript__OpSetLabel(ts_Actor* ts, int thread, S32** pc) {
 }
 
 // Runs again on each tick until the actor stands on the ground. The condition tells whether it does.
-int AnimScript__OpWaitActorReady(ts_Actor* ts, int thread, S32** pc) {
+int AnimScript__OpWaitOnGround(ts_Actor* ts, int thread, S32** pc) {
     int hasDebugWord = 0;
     ts_Thread* t = ts->threads[thread];
     if (t && t->script->labelText) {
@@ -240,7 +240,7 @@ int AnimScript__OpNop2(ts_Actor* ts, int thread, S32** pc) {
 // Tests whether the animation of player 0 is over.
 int AnimScript__OpTestAnimFinished(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
-    int finished = Animation__IsFinished(&ts->players[0]);
+    int finished = AnimPlayer__IsFinished(&ts->players[0]);
     if (finished) ts->threads[thread]->condition = 1;
     else ts->threads[thread]->condition = finished;
     return 0;
@@ -256,7 +256,7 @@ int AnimScript__OpWaitAnimFrame(ts_Actor* ts, int thread, S32** pc) {
     }
     AnimPlayer* player = &ts->players[0];
     unsigned frame = ((S32*)t->stack)[t->sp];
-    if (Animation__IsFinished(player) || (Animation__TryLoop(player) && (unsigned)AnimPlayer__GetFrame(player) >= frame)) {
+    if (AnimPlayer__IsFinished(player) || (AnimPlayer__FinishBlend(player) && (unsigned)AnimPlayer__GetFrame(player) >= frame)) {
         t->sp--;
         return 0;
     }
@@ -273,7 +273,7 @@ int AnimScript__OpWaitAnimFinished(ts_Actor* ts, int thread, S32** pc) {
         hasDebugWord = 1;
         (*pc)++;
     }
-    if (Animation__IsFinished(&ts->players[0])) return 0;
+    if (AnimPlayer__IsFinished(&ts->players[0])) return 0;
     (*pc)--;
     if (hasDebugWord) (*pc)--;
     return 1;

@@ -3,9 +3,9 @@
 #include "game/water.h"
 
 extern "C" {
-extern F32 lbl_80405960;                // -0.01, drag
-extern F32 lbl_80405964;                // 0, drag of the spin
-extern Vec3f lbl_803E7434;              // gravity
+extern F32 kLeafDrag;                // -0.01, drag
+extern F32 kLeafSpinDrag;                // 0, drag of the spin
+extern Vec3f kEffectGravity;              // gravity
 
 // Stops the leaf where it is.
 void Leaf__ResetMotion(LeafMotion* self)
@@ -20,7 +20,7 @@ void Leaf__ResetMotion(LeafMotion* self)
 }
 
 // Stops the leaf and takes its place from the matrix of the instance.
-void LeafSystem__InitLeafInstance(Leaf* self, int resting)
+void Leaf__StopAtMatrix(Leaf* self, int resting)
 {
     LeafMotion* motion = &self->motion;
     Leaf__ResetMotion(motion);
@@ -38,7 +38,7 @@ void LeafSystem__InitLeafInstance(Leaf* self, int resting)
 }
 
 // Moves the leaf and the matrix of its instance.
-void LeafSystem__UpdateLeafTransform(Leaf* self, float dt)
+void Leaf__Move(Leaf* self, float dt)
 {
     if (self->motion.resting == 0) {
         Leaf__SumForces(self, dt);
@@ -52,9 +52,9 @@ void Leaf__SumForces(Leaf* self, float)
 {
     self->motion.force = self->push;
     self->motion.torque = self->twist;
-    self->motion.force += self->motion.velocity * lbl_80405960;
-    self->motion.torque += self->motion.spin * lbl_80405964;
-    self->motion.force += lbl_803E7434 * self->body->weight;
+    self->motion.force += self->motion.velocity * kLeafDrag;
+    self->motion.torque += self->motion.spin * kLeafSpinDrag;
+    self->motion.force += kEffectGravity * self->body->weight;
 }
 
 // One Euler step: place, orientation, momentum, then the inverse inertia in world space and the spin.

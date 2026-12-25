@@ -90,8 +90,8 @@ public:
     virtual void TuningChanged();                                           // slot 1, after the tunables were read again
     virtual int AcceptsStart(Vec3f* pos, float heading);                    // slot 2, may it start here in this mode
     virtual void Place(Vec3f* pos, float heading);                          // slot 3
-    virtual void AvatarMode_v04();                                          // slot 4, to slot 3 of the state
-    virtual void AvatarMode_v05();                                          // slot 5, every frame, to slot 4 of the state
+    virtual void Appear();                                          // slot 4, to slot 3 of the state
+    virtual void UpdateAppear();                                          // slot 5, every frame, to slot 4 of the state
     virtual int WantsControl();                                             // slot 6, the first mode that says 1 becomes current
     virtual AvatarState* Begin();                                           // slot 7, returns the state that runs
     virtual void End();                                                     // slot 8
@@ -114,8 +114,8 @@ public:
     virtual void Init();                                                    // slot 0
     virtual void TuningChanged();                                           // slot 1
     virtual void Place(Vec3f* pos, float heading);                          // slot 2
-    virtual void AvatarState_v03();                                         // slot 3
-    virtual void AvatarState_v04();                                         // slot 4
+    virtual void Appear();                                         // slot 3
+    virtual void UpdateAppear();                                         // slot 4
     virtual void Begin();                                                   // slot 5, installs the input map
     virtual void End();                                                     // slot 6
     virtual void Think();                                                   // slot 7, every frame, after the mode was chosen
@@ -123,71 +123,71 @@ public:
     virtual void Step(F32 dt);                                              // slot 9, from slot 26 of the avatar
     virtual void EndStep(F32 dt);                                           // slot 10, from slot 27 of the avatar
     virtual void AfterSteps();                                              // slot 11, from slot 16 of the avatar
-    virtual void AvatarState_v12();                                         // slot 12, from slot 21 of the avatar
-    virtual void AvatarState_v13();                                         // slot 13, every frame, from slot 12 of the avatar
-    virtual CollisionInterface* AvatarState_v14(CStageEntity* other);       // slot 14, from slot 1 of the avatar
-    virtual int AvatarState_v15(CActor* other, Contact* contact, U32* mine, U32* theirs);// slot 15, from slot 30 of the avatar
-    virtual int AvatarState_v16(CActor* other, Contact* contact, int arg);  // slot 16, from slot 31 of the avatar
-    virtual int AvatarState_v17(CActor* other, Contact* contact);           // slot 17, from slot 32 of the avatar
+    virtual void AdjustModelMatrix();                                         // slot 12, from slot 21 of the avatar
+    virtual void FollowSupport();                                         // slot 13, every frame, from slot 12 of the avatar
+    virtual CollisionInterface* GetCollision(CStageEntity* other);       // slot 14, from slot 1 of the avatar
+    virtual int ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs);// slot 15, from slot 30 of the avatar
+    virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 16, from slot 31 of the avatar
+    virtual int TryGrab(CActor* other, Contact* contact);           // slot 17, from slot 32 of the avatar
     virtual void Touch(CActor* other, Contact* contact);                    // slot 18, from slot 33 of the avatar
-    virtual ActorInterface* AvatarState_v19();                              // slot 19, from slot 18 of the ActorInterface
-    virtual void AvatarState_v20(int arg);                                  // slot 20, from slot 43 of the avatar
+    virtual ActorInterface* GetIgnoredInterface();                              // slot 19, from slot 18 of the ActorInterface
+    virtual void ForceOnGround(int arg);                                  // slot 20, from slot 43 of the avatar
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21
     virtual int AvatarState_v22();                                          // slot 22
-    virtual int AvatarState_v23();                                          // slot 23
+    virtual int AllowsCameraPitch();                                          // slot 23
     // Slot 24, from Hit of the mode: may take a hit itself. pos and dir are Vec3f*.
-    virtual int AvatarState_v24(int pos, int dir, int kind, int a, float speed, float damage, U32* flags); // slot 24
+    virtual int OnHit(int pos, int dir, int kind, int a, float speed, float damage, U32* flags); // slot 24
     virtual int GetSaveSize();                                              // slot 25
     virtual int Save(void* data, int save);                                 // slot 26
-    virtual void AvatarState_v27();                                         // slot 27
+    virtual void DebugDraw();                                         // slot 27
 };
 SIZE_CHECK(AvatarState, 0x8);
 
 // Dead: falls to the ground and stays there.
-class AvatarState_344D60 : public AvatarState {
+class AvatarDeadState : public AvatarState {
 public:
     S32 landed;                         // 0x8
     F32 stopTime;                       // 0xC, game time at which the animation is stopped
 
-    AvatarState_344D60(CAvatar* avatar);                // 0x800034A0
+    AvatarDeadState(CAvatar* avatar);                // 0x800034A0
     virtual void Begin();                                                   // slot 5, 0x800042F0
     virtual void Step(F32 dt);                                              // slot 9, 0x800034B4
 };
-SIZE_CHECK(AvatarState_344D60, 0x10);
+SIZE_CHECK(AvatarDeadState, 0x10);
 
 // Mode 0, dead or taken out of the game.
-class AvatarMode_344CE0 : public AvatarMode {
+class AvatarDeadMode : public AvatarMode {
 public:
     S32 previous;                       // 0x8, mode before this one, 12 for none
-    AvatarState_344D60 state;           // 0xC
+    AvatarDeadState state;           // 0xC
 
-    AvatarMode_344CE0(CAvatar* avatar);                 // 0x80003AF4
+    AvatarDeadMode(CAvatar* avatar);                 // 0x80003AF4
     virtual void Place(Vec3f* pos, float heading);                          // slot 3, 0x80004314
-    virtual void AvatarMode_v04();                                          // slot 4, 0x80004318
-    virtual void AvatarMode_v05();                                          // slot 5, 0x8000431C
+    virtual void Appear();                                          // slot 4, 0x80004318
+    virtual void UpdateAppear();                                          // slot 5, 0x8000431C
     virtual int WantsControl();                                             // slot 6, 0x80003BAC
     virtual AvatarState* Begin();                                           // slot 7, 0x80003B44
     virtual void End();                                                     // slot 8, 0x80003BA0
     virtual AvatarState* Continue();                                        // slot 9, 0x80004320
 };
-SIZE_CHECK(AvatarMode_344CE0, 0x1C);
+SIZE_CHECK(AvatarDeadMode, 0x1C);
 
 // Mode 1. Its state does nothing.
-class AvatarMode_36B3A0 : public AvatarMode {
+class AvatarIdleMode : public AvatarMode {
 public:
     S32 active;                         // 0x8
     AvatarState state;                  // 0xC
 
-    AvatarMode_36B3A0(CAvatar* avatar);                 // 0x8011E73C
+    AvatarIdleMode(CAvatar* avatar);                 // 0x8011E73C
     virtual void Place(Vec3f* pos, float heading);                          // slot 3, 0x801829F0
-    virtual void AvatarMode_v04();                                          // slot 4, 0x801829F4
-    virtual void AvatarMode_v05();                                          // slot 5, 0x801829F8
+    virtual void Appear();                                          // slot 4, 0x801829F4
+    virtual void UpdateAppear();                                          // slot 5, 0x801829F8
     virtual int WantsControl();                                             // slot 6, 0x801829FC
     virtual AvatarState* Begin();                                           // slot 7, 0x8011E76C
     virtual void End();                                                     // slot 8, 0x801825B0
     virtual AvatarState* Continue();                                        // slot 9, 0x80182A04
 };
-SIZE_CHECK(AvatarMode_36B3A0, 0x14);
+SIZE_CHECK(AvatarIdleMode, 0x14);
 
 // Base of the states on a mount or in a vehicle.
 class AvatarMountState : public AvatarState {
@@ -206,16 +206,16 @@ public:
 SIZE_CHECK(AvatarMountState, 0xF4);
 
 // Riding on a creature or in a vehicle.
-class AvatarMountState_36BC58 : public AvatarMountState {
+class AvatarRideState : public AvatarMountState {
 public:
-    FunctorA<AvatarMountState_36BC58> on_F4; // 0xF4
-    FunctorA<AvatarMountState_36BC58> on_104; // 0x104
-    FunctorA<AvatarMountState_36BC58> on_114; // 0x114
-    FunctorA<AvatarMountState_36BC58> on_124; // 0x124
-    FunctorA<AvatarMountState_36BC58> on_134; // 0x134
-    FunctorA<AvatarMountState_36BC58> on_144; // 0x144
-    FunctorA<AvatarMountState_36BC58> on_154; // 0x154
-    FunctorB<AvatarMountState_36BC58> on_164; // 0x164
+    FunctorA<AvatarRideState> on_F4; // 0xF4
+    FunctorA<AvatarRideState> on_104; // 0x104
+    FunctorA<AvatarRideState> on_114; // 0x114
+    FunctorA<AvatarRideState> on_124; // 0x124
+    FunctorA<AvatarRideState> on_134; // 0x134
+    FunctorA<AvatarRideState> on_144; // 0x144
+    FunctorA<AvatarRideState> on_154; // 0x154
+    FunctorB<AvatarRideState> on_164; // 0x164
     F32 speed;                          // 0x174
     F32 turn;                           // 0x178
     F32 savedCamera[3];                 // 0x17C, camera distances from before the ride
@@ -227,95 +227,95 @@ public:
     S32 unk_19C;
     F32 startTime;                      // 0x1A0
 
-    AvatarMountState_36BC58(CAvatar* avatar, AvatarModeMount* mode); // 0x8011F294
+    AvatarRideState(CAvatar* avatar, AvatarModeMount* mode); // 0x8011F294
     virtual void Init();                                                    // slot 0, 0x8011F434
     virtual void Begin();                                                   // slot 5, 0x8011F4D0
     virtual void End();                                                     // slot 6, 0x8011F7F0
     virtual void Think();                                                   // slot 7, 0x80120C24
     virtual void Step(F32 dt);                                              // slot 9, 0x80120D60
     virtual void AfterSteps();                                              // slot 11, 0x80120D80
-    virtual void AvatarState_v13();                                         // slot 13, 0x80120E0C
-    virtual ActorInterface* AvatarState_v19();                              // slot 19, 0x8011F46C
+    virtual void FollowSupport();                                         // slot 13, 0x80120E0C
+    virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x8011F46C
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x80121098
-    virtual int AvatarState_v23();                                          // slot 23, 0x8011F400
+    virtual int AllowsCameraPitch();                                          // slot 23, 0x8011F400
 
     void On_801209FC() asm("AvatarRideState__SendEvent18");
     void On_8011F860() asm("AvatarRideState__JumpOff");
     void On_801209BC() asm("AvatarRideState__JumpOffCreature");
     void On_80120AA4() asm("AvatarRideState__MountAction");
     void On_80120BB4() asm("AvatarRideState__LeaveRhinoOrCatapult");
-    void On_80121EB4() asm("fn_80121EB4");
-    void On_80121EB8() asm("fn_80121EB8");
+    void On_80121EB4() asm("AvatarRideState__UnusedHandlerA");
+    void On_80121EB8() asm("AvatarRideState__UnusedHandlerB");
     void On_80121818() asm("AvatarRideState__OnStick");
 };
-SIZE_CHECK(AvatarMountState_36BC58, 0x1A4);
+SIZE_CHECK(AvatarRideState, 0x1A4);
 
 // Attached to a moving object.
-class AvatarMountState_36BB68 : public AvatarMountState {
+class AvatarAttachedState : public AvatarMountState {
 public:
     GP(AvatarModeMount) unk_F4;         // 0xF4, the same as mode
     Vec3f localPos;                     // 0xF8, position of the avatar in the space of the object
 
-    AvatarMountState_36BB68(CAvatar* avatar, AvatarModeMount* mode); // 0x80128FB0
+    AvatarAttachedState(CAvatar* avatar, AvatarModeMount* mode); // 0x80128FB0
     virtual void Begin();                                                   // slot 5, 0x80128FF4
-    virtual void AvatarState_v13();                                         // slot 13, 0x8012920C
+    virtual void FollowSupport();                                         // slot 13, 0x8012920C
 };
-SIZE_CHECK(AvatarMountState_36BB68, 0x104);
+SIZE_CHECK(AvatarAttachedState, 0x104);
 
 // Riding, the avatar takes its seat and orientation from the mount.
-class AvatarMountState_36BA40 : public AvatarMountState {
+class AvatarCannonState : public AvatarMountState {
 public:
     char unk_F4[0x4];
-    LazyValue<AvatarMountState_36BA40, S32> unk_F8;
+    LazyValue<AvatarCannonState, S32> unk_F8;
     F32 savedCameraDistance;            // 0x110
-    FunctorA<AvatarMountState_36BA40> on_114; // 0x114
+    FunctorA<AvatarCannonState> on_114; // 0x114
     char unk_124[0x4];
 
-    AvatarMountState_36BA40(CAvatar* avatar, AvatarModeMount* mode); // 0x80155534
+    AvatarCannonState(CAvatar* avatar, AvatarModeMount* mode); // 0x80155534
     virtual void Init();                                                    // slot 0, 0x801555D4
     virtual void Begin();                                                   // slot 5, 0x8015585C
     virtual void End();                                                     // slot 6, 0x80155A4C
     virtual void Step(F32 dt);                                              // slot 9, 0x80155AFC
-    virtual void AvatarState_v13();                                         // slot 13, 0x801555D8
-    virtual ActorInterface* AvatarState_v19();                              // slot 19, 0x801561C0
+    virtual void FollowSupport();                                         // slot 13, 0x801555D8
+    virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x801561C0
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x801561F8
 
-    void On_80155DCC() asm("AvatarMountState_36BA40__GetOut");
+    void On_80155DCC() asm("AvatarCannonState__GetOut");
 };
-SIZE_CHECK(AvatarMountState_36BA40, 0x128);
+SIZE_CHECK(AvatarCannonState, 0x128);
 
 // Riding on a throne, which takes the velocity and heading from the creature.
-class AvatarMountState_36B560 : public AvatarMountState {
+class AvatarThroneState : public AvatarMountState {
 public:
     S32 unk_F4;                         // 0xF4, 1, the value of unk_F8
-    LazyValue<AvatarMountState_36B560, S32> unk_F8;
+    LazyValue<AvatarThroneState, S32> unk_F8;
     F32 savedCameraDistance;            // 0x110
-    FunctorA<AvatarMountState_36B560> on_114; // 0x114
+    FunctorA<AvatarThroneState> on_114; // 0x114
     char unk_124[0x4];
 
-    AvatarMountState_36B560(CAvatar* avatar, AvatarModeMount* mode); // 0x8017A808
+    AvatarThroneState(CAvatar* avatar, AvatarModeMount* mode); // 0x8017A808
     virtual void Init();                                                    // slot 0, 0x8017A8A8
     virtual void Begin();                                                   // slot 5, 0x8017ABD0
     virtual void End();                                                     // slot 6, 0x8017ACA4
     virtual void Step(F32 dt);                                              // slot 9, 0x8017AD04
-    virtual void AvatarState_v13();                                         // slot 13, 0x8017A92C
-    virtual ActorInterface* AvatarState_v19();                              // slot 19, 0x8017B34C
+    virtual void FollowSupport();                                         // slot 13, 0x8017A92C
+    virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x8017B34C
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x8017B390
 
     void On_8017AFB4() asm("AvatarThroneState__GetOff");
-    void ComputeUnkF8() asm("fn_8017B384");
+    void ComputeUnkF8() asm("AvatarThroneState__ComputeUnkF8");
 };
-SIZE_CHECK(AvatarMountState_36B560, 0x128);
+SIZE_CHECK(AvatarThroneState, 0x128);
 
 // Mode 4, on a mount.
 class AvatarModeMount : public AvatarMode {
 public:
     GP(AvatarMountState) state;         // 0x8
     GP(AvatarMountState) next;          // 0xC
-    AvatarMountState_36BC58 ride;       // 0x10
-    AvatarMountState_36BB68 attached;   // 0x1B4
-    AvatarMountState_36BA40 seat;       // 0x2B8
-    AvatarMountState_36B560 throne;     // 0x3E0
+    AvatarRideState ride;       // 0x10
+    AvatarAttachedState attached;   // 0x1B4
+    AvatarCannonState seat;       // 0x2B8
+    AvatarThroneState throne;     // 0x3E0
     LazyValue<AvatarModeMount, CActor*> onMount; // 0x508, CAvatar::mount
     LazyValue<AvatarModeMount, void*> onShape; // 0x520, CAvatar::mountShape
     GP(CActor) mount;                   // 0x538
@@ -327,8 +327,8 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x80129D04
     virtual int AcceptsStart(Vec3f* pos, float heading);                    // slot 2, 0x80129D08
     virtual void Place(Vec3f* pos, float heading);                          // slot 3, 0x80129D10
-    virtual void AvatarMode_v04();                                          // slot 4, 0x801829E0
-    virtual void AvatarMode_v05();                                          // slot 5, 0x801829E4
+    virtual void Appear();                                          // slot 4, 0x801829E0
+    virtual void UpdateAppear();                                          // slot 5, 0x801829E4
     virtual int WantsControl();                                             // slot 6, 0x80129D14
     virtual AvatarState* Begin();                                           // slot 7, 0x80129FD4
     virtual void End();                                                     // slot 8, 0x8012A03C
@@ -498,7 +498,7 @@ public:
     virtual void Begin();                                                   // slot 5, 0x80123CB8
     virtual void BeginStep(F32 dt);                                         // slot 8, 0x801240F8
     virtual void Step(F32 dt);                                              // slot 9, 0x8012421C
-    virtual void AvatarState_v27();                                         // slot 27, 0x801242FC
+    virtual void DebugDraw();                                         // slot 27, 0x801242FC
 
     void On_80123E18() asm("AvatarSwimSubmerged__OnStick");
     void On_80182964() asm("AvatarSwimSubmerged__OnSwimPressed");
@@ -563,8 +563,8 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x8014C34C
     virtual int AcceptsStart(Vec3f* pos, float heading);                    // slot 2, 0x8014C7B8
     virtual void Place(Vec3f* pos, float heading);                          // slot 3, 0x8014DCC8
-    virtual void AvatarMode_v04();                                          // slot 4, 0x8018297C
-    virtual void AvatarMode_v05();                                          // slot 5, 0x80182980
+    virtual void Appear();                                          // slot 4, 0x8018297C
+    virtual void UpdateAppear();                                          // slot 5, 0x80182980
     virtual int WantsControl();                                             // slot 6, 0x8014DFB4
     virtual AvatarState* Begin();                                           // slot 7, 0x8014E160
     virtual void End();                                                     // slot 8, 0x8014E774
@@ -584,7 +584,7 @@ public:
     GP(AvatarModeUpdraft) mode;         // 0xF0
 
     AvatarUpdraftState(CAvatar* avatar, AvatarModeUpdraft* mode); // 0x80152D40
-    virtual void AvatarState_v04();                                         // slot 4, 0x801827A4
+    virtual void UpdateAppear();                                         // slot 4, 0x801827A4
     virtual void Begin();                                                   // slot 5, 0x80152D8C
     virtual void Think();                                                   // slot 7, 0x80152DB8
     virtual void BeginStep(F32 dt);                                         // slot 8, 0x80152DBC
@@ -596,11 +596,11 @@ public:
 SIZE_CHECK(AvatarUpdraftState, 0xF4);
 
 // Flying in the updraft of a fan.
-class AvatarUpdraftFan_36C490 : public AvatarUpdraftState {
+class AvatarUpdraftFan : public AvatarUpdraftState {
 public:
-    FunctorB<AvatarUpdraftFan_36C490> on_F4; // 0xF4
-    FunctorA<AvatarUpdraftFan_36C490> on_104; // 0x104
-    FunctorA<AvatarUpdraftFan_36C490> on_114; // 0x114
+    FunctorB<AvatarUpdraftFan> on_F4; // 0xF4
+    FunctorA<AvatarUpdraftFan> on_104; // 0x104
+    FunctorA<AvatarUpdraftFan> on_114; // 0x114
     F32 FanUpdraftMaxPitchRate;         // 0x124
     F32 FanUpdraftPitchTimeConstant;    // 0x128
     F32 FanUpdraftMaxTurnRate;          // 0x12C
@@ -625,26 +625,26 @@ public:
     F32 unk_1A4;
     F32 thrust;                         // 0x1A8
 
-    AvatarUpdraftFan_36C490(CAvatar* avatar, AvatarModeUpdraft* mode); // 0x8011E7A4
+    AvatarUpdraftFan(CAvatar* avatar, AvatarModeUpdraft* mode); // 0x8011E7A4
     virtual void Init();                                                    // slot 0, 0x8011E8BC
     virtual void TuningChanged();                                           // slot 1, 0x8011EBC8
     virtual void Begin();                                                   // slot 5, 0x8011F058
     virtual void BeginStep(F32 dt);                                         // slot 8, 0x8011F11C
-    virtual int AvatarState_v23();                                          // slot 23, 0x80182950
+    virtual int AllowsCameraPitch();                                          // slot 23, 0x80182950
 
     void On_8011EFE4() asm("AvatarUpdraftFan__OnStick");
     void On_8011E8A0() asm("AvatarUpdraftFan__OnThrust");
     void On_8011E8AC() asm("AvatarUpdraftFan__OnThrustEnd");
 };
-SIZE_CHECK(AvatarUpdraftFan_36C490, 0x1AC);
+SIZE_CHECK(AvatarUpdraftFan, 0x1AC);
 
-// Flying in a fixed arena, a copy of AvatarUpdraftFan_36C490 with its own limits.
-class AvatarUpdraftFan_36C370 : public AvatarUpdraftState {
+// Flying in a fixed arena, a copy of AvatarUpdraftFan with its own limits.
+class AvatarArenaUpdraft : public AvatarUpdraftState {
 public:
-    FunctorB<AvatarUpdraftFan_36C370> on_F4; // 0xF4
-    FunctorA<AvatarUpdraftFan_36C370> on_104; // 0x104
-    FunctorA<AvatarUpdraftFan_36C370> on_114; // 0x114
-    FunctorA<AvatarUpdraftFan_36C370> on_124; // 0x124
+    FunctorB<AvatarArenaUpdraft> on_F4; // 0xF4
+    FunctorA<AvatarArenaUpdraft> on_104; // 0x104
+    FunctorA<AvatarArenaUpdraft> on_114; // 0x114
+    FunctorA<AvatarArenaUpdraft> on_124; // 0x124
     F32 FanUpdraftMaxPitchRate;         // 0x134
     F32 FanUpdraftPitchTimeConstant;    // 0x138
     F32 FanUpdraftMaxTurnRate;          // 0x13C
@@ -670,20 +670,20 @@ public:
     F32 thrust;                         // 0x1B8
     S32 inWanderlands;                  // 0x1BC
 
-    AvatarUpdraftFan_36C370(CAvatar* avatar, AvatarModeUpdraft* mode); // 0x8017B40C
+    AvatarArenaUpdraft(CAvatar* avatar, AvatarModeUpdraft* mode); // 0x8017B40C
     virtual void Init();                                                    // slot 0, 0x8017B578
     virtual void TuningChanged();                                           // slot 1, 0x8017B8B4
-    virtual void AvatarState_v04();                                         // slot 4, 0x8017C480
+    virtual void UpdateAppear();                                         // slot 4, 0x8017C480
     virtual void Begin();                                                   // slot 5, 0x8017C050
     virtual void BeginStep(F32 dt);                                         // slot 8, 0x8017C23C
-    virtual int AvatarState_v23();                                          // slot 23, 0x80182958
+    virtual int AllowsCameraPitch();                                          // slot 23, 0x80182958
 
     void On_8017BCDC() asm("AvatarArenaUpdraft__OnStick");
     void On_8017B55C() asm("AvatarArenaUpdraft__ThrustOn");
     void On_8017B568() asm("AvatarArenaUpdraft__ThrustOff");
     void On_8017B558() asm("AvatarArenaUpdraft__IgnoreInput");
 };
-SIZE_CHECK(AvatarUpdraftFan_36C370, 0x1C0);
+SIZE_CHECK(AvatarArenaUpdraft, 0x1C0);
 
 // Flapping up in an updraft.
 class AvatarUpdraftChicken : public AvatarUpdraftState {
@@ -717,7 +717,7 @@ public:
     virtual void End();                                                     // slot 6, 0x80156A58
     virtual void BeginStep(F32 dt);                                         // slot 8, 0x8015685C
     virtual void AfterSteps();                                              // slot 11, 0x8015692C
-    virtual int AvatarState_v23();                                          // slot 23, 0x801827B0
+    virtual int AllowsCameraPitch();                                          // slot 23, 0x801827B0
     virtual int GetSaveSize();                                              // slot 25, 0x80156E20
     virtual int Save(void* data, int save);                                 // slot 26, 0x80156E28
 
@@ -768,7 +768,7 @@ public:
     virtual void BeginStep(F32 dt);                                         // slot 8, 0x801575CC
     virtual void Step(F32 dt);                                              // slot 9, 0x801576EC
     virtual void AfterSteps();                                              // slot 11, 0x801579A0
-    virtual int AvatarState_v23();                                          // slot 23, 0x801827A8
+    virtual int AllowsCameraPitch();                                          // slot 23, 0x801827A8
 
     void On_80157B38() asm("AvatarUpdraftSquirrel__Stick");
     void On_80157384() asm("AvatarUpdraftSquirrel__FlapPressed");
@@ -799,10 +799,10 @@ class AvatarModeUpdraft : public AvatarMode {
 public:
     GP(AvatarUpdraftState) state;       // 0x8
     GP(AvatarUpdraftState) next;        // 0xC
-    AvatarUpdraftFan_36C490 fan;        // 0x10
+    AvatarUpdraftFan fan;        // 0x10
     AvatarUpdraftSquirrel squirrel;     // 0x1BC
     AvatarUpdraftChicken chicken;       // 0x354
-    AvatarUpdraftFan_36C370 arena;      // 0x4C4
+    AvatarArenaUpdraft arena;      // 0x4C4
     F32 yawRate;                        // 0x684
     F32 pitch;                          // 0x688
     F32 pitchRate;                      // 0x68C
@@ -829,8 +829,8 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x801518D0
     virtual int AcceptsStart(Vec3f* pos, float heading);                    // slot 2, 0x80151910
     virtual void Place(Vec3f* pos, float heading);                          // slot 3, 0x80151944
-    virtual void AvatarMode_v04();                                          // slot 4, 0x80182960
-    virtual void AvatarMode_v05();                                          // slot 5, 0x80152CA0
+    virtual void Appear();                                          // slot 4, 0x80182960
+    virtual void UpdateAppear();                                          // slot 5, 0x80152CA0
     virtual int WantsControl();                                             // slot 6, 0x80151A98
     virtual AvatarState* Begin();                                           // slot 7, 0x80151AF4
     virtual void End();                                                     // slot 8, 0x80151DA8
@@ -838,7 +838,7 @@ public:
     virtual void Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float speed, float damage); // slot 11, 0x80152C38
     virtual int GetSaveSize();                                              // slot 12, 0x80152A80
     virtual int Save(void* data, int save);                                 // slot 13, 0x80152AD0
-    virtual void AvatarModeUpdraft_v14(void* other);                        // slot 14, 0x80152CD8
+    virtual void Touch(void* other);                        // slot 14, 0x80152CD8
 
     void ComputeUpdraft() asm("AvatarModeUpdraft__ComputeUpdraft");
 };
@@ -938,15 +938,15 @@ public:
 
     AvatarFloatKayakState(CAvatar* avatar, AvatarModeFloat* mode); // 0x801691C0
     virtual void Init();                                                    // slot 0, 0x8016934C
-    virtual void AvatarState_v03();                                         // slot 3, 0x80169678
-    virtual void AvatarState_v04();                                         // slot 4, 0x80169580
+    virtual void Appear();                                         // slot 3, 0x80169678
+    virtual void UpdateAppear();                                         // slot 4, 0x80169580
     virtual void Begin();                                                   // slot 5, 0x8016939C
     virtual void End();                                                     // slot 6, 0x8016957C
     virtual void BeginStep(F32 dt);                                         // slot 8, 0x8016A1B0
     virtual void Step(F32 dt);                                              // slot 9, 0x8016A59C
     virtual void EndStep(F32 dt);                                           // slot 10, 0x8016A290
-    virtual CollisionInterface* AvatarState_v14(CStageEntity* other);       // slot 14, 0x8016A880
-    virtual int AvatarState_v16(CActor* other, Contact* contact, int arg);  // slot 16, 0x8016A7B4
+    virtual CollisionInterface* GetCollision(CStageEntity* other);       // slot 14, 0x8016A880
+    virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 16, 0x8016A7B4
     virtual void Touch(CActor* other, Contact* contact);                    // slot 18, 0x8016A8A4
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x8016A964
 
@@ -979,8 +979,8 @@ public:
     virtual void Init();                                                    // slot 0, 0x80165BC0
     virtual int AcceptsStart(Vec3f* pos, float heading);                    // slot 2, 0x80165DD8
     virtual void Place(Vec3f* pos, float heading);                          // slot 3, 0x8016670C
-    virtual void AvatarMode_v04();                                          // slot 4, 0x80166BC4
-    virtual void AvatarMode_v05();                                          // slot 5, 0x80166BFC
+    virtual void Appear();                                          // slot 4, 0x80166BC4
+    virtual void UpdateAppear();                                          // slot 5, 0x80166BFC
     virtual int WantsControl();                                             // slot 6, 0x80165D50
     virtual AvatarState* Begin();                                           // slot 7, 0x80166C34
     virtual void End();                                                     // slot 8, 0x80166C84
@@ -988,11 +988,11 @@ public:
     virtual void Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float speed, float damage); // slot 11, 0x80166E84
     virtual int GetSaveSize();                                              // slot 12, 0x80166D38
     virtual int Save(void* data, int save);                                 // slot 13, 0x80166D40
-    virtual void AvatarModeFloat_v14();                                     // slot 14, 0x80182A0C
-    virtual void AvatarModeFloat_v15();                                     // slot 15, 0x80182A10
-    virtual void AvatarModeFloat_v16(float dt);                             // slot 16, 0x80182A44
-    virtual void AvatarModeFloat_v17();                                     // slot 17, 0x80182A7C
-    virtual void AvatarModeFloat_v18();                                     // slot 18, 0x80182A80
+    virtual void ThinkStep();                                     // slot 14, 0x80182A0C
+    virtual void BeginStep();                                     // slot 15, 0x80182A10
+    virtual void Step(float dt);                             // slot 16, 0x80182A44
+    virtual void EndStep();                                     // slot 17, 0x80182A7C
+    virtual void AfterSteps();                                     // slot 18, 0x80182A80
 
     void ComputeHit() asm("AvatarModeFloat__ComputeHit");
     void ComputeRiverDistance() asm("AvatarModeFloat__ComputeRiverDistance");
@@ -1024,14 +1024,14 @@ public:
     virtual void Step(F32 dt);                                              // slot 9, 0x80145CE0
     virtual void EndStep(F32 dt);                                           // slot 10, 0x80145D04
     virtual void AfterSteps();                                              // slot 11, 0x80145D28
-    virtual int AvatarState_v16(CActor* other, Contact* contact, int arg);  // slot 16, 0x80145D4C
+    virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 16, 0x80145D4C
     virtual void Touch(CActor* other, Contact* contact);                    // slot 18, 0x80145D70
-    virtual ActorInterface* AvatarState_v19();                              // slot 19, 0x80145D74
+    virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x80145D74
 
-    void On_80145D90() asm("AvatarRopeState__LockClimb");
+    void On_80145D90() asm("AvatarRopeState__JumpOff");
     void On_80145D9C() asm("AvatarRopeState__StartSwing");
     void On_801825BC() asm("AvatarRopeState__StopReleased");
-    void On_80145DC4() asm("fn_80145DC4");
+    void On_80145DC4() asm("AvatarRopeState__OnButtonB");
     void On_80146380() asm("AvatarRopeState__Climb");
     void On_80145DFC() asm("fn_80145DFC");
     void On_80145E00() asm("fn_80145E00");
@@ -1095,8 +1095,8 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x80142A44
     virtual int AcceptsStart(Vec3f* pos, float heading);                    // slot 2, 0x80142A48
     virtual void Place(Vec3f* pos, float heading);                          // slot 3, 0x80142A50
-    virtual void AvatarMode_v04();                                          // slot 4, 0x801825C8
-    virtual void AvatarMode_v05();                                          // slot 5, 0x801825CC
+    virtual void Appear();                                          // slot 4, 0x801825C8
+    virtual void UpdateAppear();                                          // slot 5, 0x801825CC
     virtual int WantsControl();                                             // slot 6, 0x80142A54
     virtual AvatarState* Begin();                                           // slot 7, 0x80142A6C
     virtual void End();                                                     // slot 8, 0x80142D40
@@ -1137,17 +1137,17 @@ public:
     virtual void Step(F32 dt);                                              // slot 9, 0x8012465C
     virtual void EndStep(F32 dt);                                           // slot 10, 0x801257A4
     virtual void AfterSteps();                                              // slot 11, 0x801257A8
-    virtual int AvatarState_v16(CActor* other, Contact* contact, int arg);  // slot 16, 0x801257AC
-    virtual ActorInterface* AvatarState_v19();                              // slot 19, 0x801257B4
+    virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 16, 0x801257AC
+    virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x801257B4
     virtual int AvatarLedgeState_v28();                                     // slot 28, 0x801245A8
     virtual void AvatarLedgeState_v29();                                    // slot 29, 0x80124640
     virtual void AvatarLedgeState_v30();                                    // slot 30, 0x80124644
-    virtual int AvatarLedgeState_v31();                                     // slot 31, 0x80125838
+    virtual int Attach();                                     // slot 31, 0x80125838
 
     void On_8012590C() asm("AvatarLedgeState__HandleStick");
     void On_80125B1C() asm("AvatarLedgeState__ClimbUp");
-    void On_80125BB4() asm("fn_80125BB4");
-    void On_80125BB8() asm("fn_80125BB8");
+    void On_80125BB4() asm("AvatarLedgeState__UnusedHandlerA");
+    void On_80125BB8() asm("AvatarLedgeState__UnusedHandlerB");
 };
 SIZE_CHECK(AvatarLedgeState, 0x180);
 OFFSET_CHECK(AvatarLedgeState, inputs, 0x54);
@@ -1165,8 +1165,8 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x80182ACC
     virtual int AcceptsStart(Vec3f* pos, float heading);                    // slot 2, 0x80125E24
     virtual void Place(Vec3f* pos, float heading);                          // slot 3, 0x80125DE8
-    virtual void AvatarMode_v04();                                          // slot 4, 0x80182AD0
-    virtual void AvatarMode_v05();                                          // slot 5, 0x80182AD4
+    virtual void Appear();                                          // slot 4, 0x80182AD0
+    virtual void UpdateAppear();                                          // slot 5, 0x80182AD4
     virtual int WantsControl();                                             // slot 6, 0x80125BBC
     virtual AvatarState* Begin();                                           // slot 7, 0x80125CA4
     virtual void End();                                                     // slot 8, 0x80125D20
@@ -1193,7 +1193,7 @@ public:
     virtual void Step(F32 dt);                                              // slot 9, 0x80154674
     virtual void AfterSteps();                                              // slot 11, 0x80154698
     virtual void Touch(CActor* other, Contact* contact);                    // slot 18, 0x801546D8
-    virtual ActorInterface* AvatarState_v19();                              // slot 19, 0x801546BC
+    virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x801546BC
 
     void On_80154BA0() asm("AvatarZiplineState__OnLetGo");
     void On_80154BCC() asm("AvatarZiplineState__OnStick");
@@ -1225,8 +1225,8 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x80152F38
     virtual int AcceptsStart(Vec3f* pos, float heading);                    // slot 2, 0x80152F3C
     virtual void Place(Vec3f* pos, float heading);                          // slot 3, 0x80152F44
-    virtual void AvatarMode_v04();                                          // slot 4, 0x801825B4
-    virtual void AvatarMode_v05();                                          // slot 5, 0x801825B8
+    virtual void Appear();                                          // slot 4, 0x801825B4
+    virtual void UpdateAppear();                                          // slot 5, 0x801825B8
     virtual int WantsControl();                                             // slot 6, 0x80152F48
     virtual AvatarState* Begin();                                           // slot 7, 0x80152F60
     virtual void End();                                                     // slot 8, 0x801534F0
@@ -1302,11 +1302,11 @@ public:
     virtual void Think();                                                   // slot 7, 0x80147940
     virtual void Step(F32 dt);                                              // slot 9, 0x80149A30
     virtual void AfterSteps();                                              // slot 11, 0x80147944
-    virtual void AvatarState_v13();                                         // slot 13, 0x80147DC4
-    virtual ActorInterface* AvatarState_v19();                              // slot 19, 0x80149A04
+    virtual void FollowSupport();                                         // slot 13, 0x80147DC4
+    virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x80149A04
 
-    void On_801475E8() asm("fn_801475E8");
-    void On_80147678() asm("fn_80147678");
+    void On_801475E8() asm("AvatarInteractState__OnYReleased");
+    void On_80147678() asm("AvatarInteractState__OnYPressed");
     void On_801476C8() asm("AvatarInteractState__Cancel");
     void On_801477F4() asm("AvatarInteractState__OnStick");
     void ComputeSmoothTransition() asm("ComputeSmoothTransition_80148234");
@@ -1342,8 +1342,8 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x80146714
     virtual int AcceptsStart(Vec3f* pos, float heading);                    // slot 2, 0x80146718
     virtual void Place(Vec3f* pos, float heading);                          // slot 3, 0x80146720
-    virtual void AvatarMode_v04();                                          // slot 4, 0x801829E8
-    virtual void AvatarMode_v05();                                          // slot 5, 0x801829EC
+    virtual void Appear();                                          // slot 4, 0x801829E8
+    virtual void UpdateAppear();                                          // slot 5, 0x801829EC
     virtual int WantsControl();                                             // slot 6, 0x80146724
     virtual AvatarState* Begin();                                           // slot 7, 0x80146750
     virtual void End();                                                     // slot 8, 0x801467B8
@@ -1457,15 +1457,15 @@ public:
     virtual void Step(F32 dt);                                              // slot 9, 0x8013DD04
     virtual void EndStep(F32 dt);                                           // slot 10, 0x8013DD28
     virtual void AfterSteps();                                              // slot 11, 0x8013DD4C
-    virtual void AvatarState_v12();                                         // slot 12, 0x80182618
-    virtual void AvatarState_v13();                                         // slot 13, 0x8018261C
-    virtual CollisionInterface* AvatarState_v14(CStageEntity* other);       // slot 14, 0x8013DD70
-    virtual int AvatarState_v16(CActor* other, Contact* contact, int arg);  // slot 16, 0x8013DD94
+    virtual void AdjustModelMatrix();                                         // slot 12, 0x80182618
+    virtual void FollowSupport();                                         // slot 13, 0x8018261C
+    virtual CollisionInterface* GetCollision(CStageEntity* other);       // slot 14, 0x8013DD70
+    virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 16, 0x8013DD94
     virtual void Touch(CActor* other, Contact* contact);                    // slot 18, 0x8013DDB8
-    virtual ActorInterface* AvatarState_v19();                              // slot 19, 0x8013DDDC
-    virtual void AvatarState_v20(int arg);                                  // slot 20, 0x8013DE14
-    virtual void AvatarState_v27();                                         // slot 27, 0x8013DE38
-    virtual const U32* AvatarRoamState_v28();                               // slot 28, 0x80182620
+    virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x8013DDDC
+    virtual void ForceOnGround(int arg);                                  // slot 20, 0x8013DE14
+    virtual void DebugDraw();                                         // slot 27, 0x8013DE38
+    virtual const U32* GetGroundLayers();                               // slot 28, 0x80182620
 
     void On_8013DE5C() asm("AvatarRoamState__OnStick");
 };
@@ -1489,9 +1489,9 @@ struct AvatarComboEntry {
 SIZE_CHECK(AvatarComboEntry, 0x8);
 
 extern "C" {
-extern AvatarComboEntry lbl_803A2BC4[COMBO_LENGTH]; // the last buttons, newest first, for all avatars
-extern S32 lbl_80405124[2];                 // COMBO_THROW after COMBO_SWING
-extern S32 lbl_8040512C[2];                 // COMBO_ACTION after COMBO_SWING
+extern AvatarComboEntry gComboButtons[COMBO_LENGTH]; // the last buttons, newest first, for all avatars
+extern S32 kComboSwingThrow[2];                 // COMBO_THROW after COMBO_SWING
+extern S32 kComboSwingAction[2];                 // COMBO_ACTION after COMBO_SWING
 }
 
 // Walking, jumping and fighting on foot.
@@ -1605,7 +1605,7 @@ public:
     virtual void Think();                                                   // slot 7, 0x80141508
     virtual void BeginStep(F32 dt);                                         // slot 8, 0x80141AF8
     virtual void AfterSteps();                                              // slot 11, 0x80141BF0
-    virtual ActorInterface* AvatarState_v19();                              // slot 19, 0x80141FFC
+    virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x80141FFC
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x8014200C
     virtual int GetSaveSize();                                              // slot 25, 0x801425BC
     virtual int Save(void* data, int save);                                 // slot 26, 0x801425C4
@@ -1826,10 +1826,10 @@ struct AvatarGoal {
 SIZE_CHECK(AvatarGoal, 0x18);
 
 // Goes to the point in CAvatar::goal. The stick can move the point.
-class AvatarRoam_36D4E0 : public AvatarRoamState {
+class AvatarRoamGoTo : public AvatarRoamState {
 public:
-    FunctorB<AvatarRoam_36D4E0> onStick; // 0x110
-    LazyValue<AvatarRoam_36D4E0, AvatarGoal> sentTo; // 0x120, CAvatar::goal
+    FunctorB<AvatarRoamGoTo> onStick; // 0x110
+    LazyValue<AvatarRoamGoTo, AvatarGoal> sentTo; // 0x120, CAvatar::goal
     AvatarItemUse animalForm;           // 0x14C
     Vec3f goal;                         // 0x15C
     F32 speedLimit;                     // 0x168, times AvatarAirTuning::TargetSpeedBuffer
@@ -1837,7 +1837,7 @@ public:
     S32 steerable;                      // 0x170, the stick moves the goal
     GP(CActor) target;                  // 0x174
 
-    AvatarRoam_36D4E0(CAvatar* avatar, AvatarModeRoam* mode); // 0x8010936C
+    AvatarRoamGoTo(CAvatar* avatar, AvatarModeRoam* mode); // 0x8010936C
     virtual void Init();                                                    // slot 0, 0x80109420
     virtual void Begin();                                                   // slot 5, 0x801094A8
     virtual void End();                                                     // slot 6, 0x801095A8
@@ -1850,10 +1850,10 @@ public:
     virtual int Save(void* data, int save);                                 // slot 26, 0x8010AB84
 
     void OnStick() asm("AvatarRoamGoTo__OnStick");
-    void ComputeGoal() asm("fn_8010AB70");
+    void ComputeGoal() asm("AvatarRoamGoTo__ComputeGoal");
 };
-SIZE_CHECK(AvatarRoam_36D4E0, 0x178);
-OFFSET_CHECK(AvatarRoam_36D4E0, goal, 0x15C);
+SIZE_CHECK(AvatarRoamGoTo, 0x178);
+OFFSET_CHECK(AvatarRoamGoTo, goal, 0x15C);
 
 // Lying on the ground after hitting a wall.
 class AvatarRoamWallSplat : public AvatarRoamState {
@@ -1896,7 +1896,7 @@ public:
     virtual void End();                                                     // slot 6, 0x8013E824
     virtual void BeginStep(F32 dt);                                         // slot 8, 0x8013E720
     virtual void AfterSteps();                                              // slot 11, 0x8013E800
-    virtual void AvatarState_v13();                                         // slot 13, 0x8013E828
+    virtual void FollowSupport();                                         // slot 13, 0x8013E828
     virtual int GetSaveSize();                                              // slot 25, 0x8013EA68
     virtual int Save(void* data, int save);                                 // slot 26, 0x8013EA70
 
@@ -2005,8 +2005,8 @@ public:
     virtual void BeginStep(F32 dt);                                         // slot 8, 0x801595B8
     virtual void EndStep(F32 dt);                                           // slot 10, 0x8015966C
     virtual void AfterSteps();                                              // slot 11, 0x80159730
-    virtual int AvatarState_v15(CActor* other, Contact* contact, U32* mine, U32* theirs); // slot 15, 0x8015A304
-    virtual int AvatarState_v16(CActor* other, Contact* contact, int arg);  // slot 16, 0x8015A40C
+    virtual int ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs); // slot 15, 0x8015A304
+    virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 16, 0x8015A40C
     virtual int GetSaveSize();                                              // slot 25, 0x8015A854
     virtual int Save(void* data, int save);                                 // slot 26, 0x8015A85C
 
@@ -2046,10 +2046,10 @@ public:
 
     void OnStick() asm("AvatarRoamBoar__Stick");
     void OnJump() asm("AvatarRoamBoar__Jump");
-    void OnAttack() asm("fn_8015AAA4");
-    void OnAttack2() asm("fn_8015AB24");
-    void OnEndAttack() asm("fn_8015AAEC");
-    void OnEndAttack2() asm("fn_8015AB6C");
+    void OnAttack() asm("AvatarRoamBoar__Attack");
+    void OnAttack2() asm("AvatarRoamBoar__Attack2");
+    void OnEndAttack() asm("AvatarRoamBoar__EndAttack");
+    void OnEndAttack2() asm("AvatarRoamBoar__EndAttack2");
 };
 SIZE_CHECK(AvatarRoamBoar, 0x18C);
 
@@ -2224,7 +2224,7 @@ public:
     virtual void Step(F32 dt);                                              // slot 9, 0x801827BC
     virtual void EndStep(F32 dt);                                           // slot 10, 0x801827C0
     virtual void AfterSteps();                                              // slot 11, 0x801632C4
-    virtual void AvatarState_v12();                                         // slot 12, 0x80165690
+    virtual void AdjustModelMatrix();                                         // slot 12, 0x80165690
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x801651A4
 
     void On_80163C28() asm("AvatarRoamFlea__Cancel");
@@ -2236,10 +2236,10 @@ SIZE_CHECK(AvatarRoamFlea, 0x508);
 OFFSET_CHECK(AvatarRoamFlea, anchor, 0x1A8);
 
 // Free look through the scope.
-class AvatarRoam_345088 : public AvatarRoamState {
+class AvatarRoamTelescope : public AvatarRoamState {
 public:
-    FunctorA<AvatarRoam_345088> on_110; // 0x110
-    FunctorB<AvatarRoam_345088> on_120; // 0x120
+    FunctorA<AvatarRoamTelescope> on_110; // 0x110
+    FunctorB<AvatarRoamTelescope> on_120; // 0x120
     GP(CActor) telescope;               // 0x130, a CDevice
     Vec3f direction;                    // 0x134
     F32 restPitch;                      // 0x140
@@ -2251,8 +2251,8 @@ public:
     F32 savedFov;                       // 0x160
     S32 overlay[4];                     // 0x164, effect handles of the quads
 
-    AvatarRoam_345088(CAvatar* avatar, AvatarModeRoam* mode); // 0x8000435C
-    ~AvatarRoam_345088();                               // 0x80004404
+    AvatarRoamTelescope(CAvatar* avatar, AvatarModeRoam* mode); // 0x8000435C
+    ~AvatarRoamTelescope();                               // 0x80004404
     virtual void Begin();                                                   // slot 5, 0x80004438
     virtual void End();                                                     // slot 6, 0x80004A90
     virtual void Think();                                                   // slot 7, 0x80005014
@@ -2265,7 +2265,7 @@ public:
     void On_80004BDC() asm("AvatarRoamTelescope__OnLeave");
     void On_80004C00() asm("AvatarRoamTelescope__OnStick");
 };
-SIZE_CHECK(AvatarRoam_345088, 0x174);
+SIZE_CHECK(AvatarRoamTelescope, 0x174);
 
 // Guardian form.
 class AvatarRoamGuardian : public AvatarRoamState {
@@ -2303,13 +2303,13 @@ public:
     virtual void EndStep(F32 dt);                                           // slot 10, 0x8017CAC8
     virtual void AfterSteps();                                              // slot 11, 0x8017CA84
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x8017CF48
-    virtual int AvatarState_v24(int pos, int dir, int kind, int a, float speed, float damage, U32* flags); // slot 24, 0x8017CFAC
+    virtual int OnHit(int pos, int dir, int kind, int a, float speed, float damage, U32* flags); // slot 24, 0x8017CFAC
     virtual int GetSaveSize();                                              // slot 25, 0x8017D508
     virtual int Save(void* data, int save);                                 // slot 26, 0x8017D510
 
     void OnStick() asm("AvatarRoamGuardian__OnStick");
-    void OnThrow() asm("fn_8017C678");
-    void OnCatch() asm("fn_8017C6D0");
+    void OnThrow() asm("AvatarRoamGuardian__Throw");
+    void OnCatch() asm("AvatarRoamGuardian__StartCatch");
     void OnEndCatch() asm("AvatarRoamGuardian__EndCatch");
 };
 SIZE_CHECK(AvatarRoamGuardian, 0x1A0);
@@ -2321,7 +2321,7 @@ enum AvatarRoamStateId {
     AVATAR_ROAM_CARRY = 2,                  // AvatarRoamBoomDust
     AVATAR_ROAM_WEB = 3,
     AVATAR_ROAM_TRAMPOLINE = 4,
-    AVATAR_ROAM_GO_TO = 5,                  // AvatarRoam_36D4E0
+    AVATAR_ROAM_GO_TO = 5,                  // AvatarRoamGoTo
     AVATAR_ROAM_WALL_SPLAT = 6,
     AVATAR_ROAM_SQUIRREL = 7,
     AVATAR_ROAM_BEAR = 8,
@@ -2330,7 +2330,7 @@ enum AvatarRoamStateId {
     AVATAR_ROAM_TRANSFORM = 11,
     AVATAR_ROAM_CHICKEN = 12,
     AVATAR_ROAM_FLEA = 13,
-    AVATAR_ROAM_LOOK = 14,                  // AvatarRoam_345088
+    AVATAR_ROAM_LOOK = 14,                  // AvatarRoamTelescope
     AVATAR_ROAM_GUARDIAN = 15
 };
 
@@ -2339,7 +2339,7 @@ class AvatarGroundVolume : public CollisionInterface {
 public:
     GP(ObbShape) body;                      // 0x04, the box of the avatar
     OwnedObbShape box;                      // 0x08
-    virtual void* CollisionInterface_v00(); // slot 0, 0x8013DBD0
+    virtual void* GetCollisionShape(); // slot 0, 0x8013DBD0
 };
 SIZE_CHECK(AvatarGroundVolume, 0x60);
 
@@ -2351,9 +2351,9 @@ public:
     AvatarGroundVolume volume;              // 0x08
 
     AvatarGroundProbe(ObbShape* body);                      // 0x8013D680
-    virtual void* CollisionInterface_v00();                 // slot 0, 0x8013D6F0
-    virtual int CollisionInterface_v01(CollisionPair* pair); // slot 1, 0x8013D700
-    virtual CollisionInterface* CollisionInterface_v03();   // slot 3, 0x8013D7D0
+    virtual void* GetCollisionShape();                 // slot 0, 0x8013D6F0
+    virtual int RejectsPair(CollisionPair* pair); // slot 1, 0x8013D700
+    virtual CollisionInterface* NextChild();   // slot 3, 0x8013D7D0
 };
 SIZE_CHECK(AvatarGroundProbe, 0x68);
 
@@ -2387,7 +2387,7 @@ public:
     AvatarRoamBoomDust carry;           // 0xAC8
     AvatarRoamWeb web;                  // 0xF9C
     AvatarRoamTrampoline trampoline;    // 0x10D4
-    AvatarRoam_36D4E0 goTo;             // 0x1204
+    AvatarRoamGoTo goTo;             // 0x1204
     AvatarRoamWallSplat wallSplat;      // 0x137C
     AvatarRoamTransform transform;      // 0x14D0
     AvatarRoamSquirrel squirrel;        // 0x1608
@@ -2396,7 +2396,7 @@ public:
     AvatarRoamFrog frog;                // 0x1BE4
     AvatarRoamChicken chicken;          // 0x1DE4
     AvatarRoamFlea flea;                // 0x1FB8
-    AvatarRoam_345088 look;             // 0x24C0
+    AvatarRoamTelescope look;             // 0x24C0
     AvatarRoamGuardian guardian;        // 0x2634
     F32 maxSlopeCos;                    // 0x27D4
     F32 slickSlopeCos;                  // 0x27D8
@@ -2482,8 +2482,8 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x80130564
     virtual int AcceptsStart(Vec3f* pos, float heading);                    // slot 2, 0x80130C48
     virtual void Place(Vec3f* pos, float heading);                          // slot 3, 0x80130C50
-    virtual void AvatarMode_v04();                                          // slot 4, 0x801310C4
-    virtual void AvatarMode_v05();                                          // slot 5, 0x80131240
+    virtual void Appear();                                          // slot 4, 0x801310C4
+    virtual void UpdateAppear();                                          // slot 5, 0x80131240
     virtual int WantsControl();                                             // slot 6, 0x80131974
     virtual AvatarState* Begin();                                           // slot 7, 0x8013134C
     virtual void End();                                                     // slot 8, 0x8013182C
@@ -2516,19 +2516,19 @@ public:
 
     void OnUseDevice() asm("AvatarModeRoam__UseDevice");
     void OnStartStandard() asm("AvatarModeRoam__StartStandard");
-    void OnTakeTouched() asm("fn_80130828");
-    void OnInteraction3() asm("fn_80130854");
+    void OnTakeTouched() asm("AvatarModeRoam__TakeTouched");
+    void OnInteraction3() asm("AvatarModeRoam__StartInteraction3");
     void OnStartUseShrine() asm("AvatarModeRoam__StartUseShrine");
-    void OnInteraction5() asm("fn_801308AC");
-    void OnInteraction11() asm("fn_801308D8");
-    void OnInteraction6() asm("fn_80130904");
-    void OnTurnDevice() asm("fn_80130930");
-    void OnInteraction8() asm("fn_80130AAC");
+    void OnInteraction5() asm("AvatarModeRoam__StartInteraction5");
+    void OnInteraction11() asm("AvatarModeRoam__StartInteraction11");
+    void OnInteraction6() asm("AvatarModeRoam__StartInteraction6");
+    void OnTurnDevice() asm("AvatarModeRoam__TurnDevice");
+    void OnInteraction8() asm("AvatarModeRoam__StartInteraction8");
     void OnStartSheep() asm("AvatarModeRoam__StartSheep");
     void OnStartCarry() asm("AvatarModeRoam__StartCarry");
     void OnStartFlea() asm("AvatarModeRoam__StartFlea");
     void OnUseAnimalTotem() asm("AvatarModeRoam__UseAnimalTotem");
-    void OnShowAlchemyCards() asm("fn_80130BBC");
+    void OnShowAlchemyCards() asm("AvatarModeRoam__ShowAlchemyCards");
     void OnUseChooseAnimal() asm("AvatarModeRoam__UseChooseAnimal");
     void OnStartLook() asm("AvatarModeRoam__StartLook");
     void OnSendUseEvent() asm("AvatarModeRoam__SendUseEvent");
@@ -2683,8 +2683,8 @@ public:
     virtual void Init();                                                    // slot 0, 0x8016B868
     virtual void TuningChanged();                                           // slot 1, 0x8016BF38
     virtual void Place(Vec3f* pos, float heading);                          // slot 2, 0x8016BF3C
-    virtual void AvatarState_v03();                                         // slot 3, 0x8016C19C
-    virtual void AvatarState_v04();                                         // slot 4, 0x8016C2B4
+    virtual void Appear();                                         // slot 3, 0x8016C19C
+    virtual void UpdateAppear();                                         // slot 4, 0x8016C2B4
     virtual void Begin();                                                   // slot 5, 0x80176698
     virtual void End();                                                     // slot 6, 0x801768AC
     virtual void Think();                                                   // slot 7, 0x8016D3C4
@@ -2696,16 +2696,16 @@ public:
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x8016C514
     virtual int GetSaveSize();                                              // slot 25, 0x801775F8
     virtual int Save(void* data, int save);                                 // slot 26, 0x80177620
-    virtual void AvatarBoardState_v28();                                    // slot 28, 0x8016B6F4
+    virtual void ResetToOrigin();                                    // slot 28, 0x8016B6F4
     virtual void AvatarBoardState_v29();                                    // slot 29, 0x8016BF30
     virtual void AvatarBoardState_v30();                                    // slot 30, 0x8016BF34
     virtual void AvatarBoardState_v31();                                    // slot 31, 0x8017697C
 
     void On_801772D8() asm("AvatarBoardState__OnStick");
     void On_801774A8() asm("AvatarBoardState__OnJumpButton");
-    void On_801775EC() asm("fn_801775EC");
-    void On_801775F0() asm("fn_801775F0");
-    void On_801775F4() asm("fn_801775F4");
+    void On_801775EC() asm("AvatarBoardState__IgnoreB");
+    void On_801775F0() asm("AvatarBoardState__IgnoreInput10Pressed");
+    void On_801775F4() asm("AvatarBoardState__IgnoreInput10Released");
     void BoardWallSplatFreeze() asm("BoardWallSplatFreeze");
     void BoardWallSplatRepel() asm("BoardWallSplatRepel");
     void GetBoardProneOrientation() asm("GetBoardProneOrientation");
@@ -2728,8 +2728,8 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x80182C44
     virtual int AcceptsStart(Vec3f* pos, float heading);                    // slot 2, 0x80177A38
     virtual void Place(Vec3f* pos, float heading);                          // slot 3, 0x8017798C
-    virtual void AvatarMode_v04();                                          // slot 4, 0x801779C8
-    virtual void AvatarMode_v05();                                          // slot 5, 0x80177A00
+    virtual void Appear();                                          // slot 4, 0x801779C8
+    virtual void UpdateAppear();                                          // slot 5, 0x80177A00
     virtual int WantsControl();                                             // slot 6, 0x8017789C
     virtual AvatarState* Begin();                                           // slot 7, 0x801778DC
     virtual void End();                                                     // slot 8, 0x80177934

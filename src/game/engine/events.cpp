@@ -20,12 +20,12 @@ struct BufferOwner {
 };
 
 extern "C" {
-extern const char lbl_8037B988[];           // vtable of BufferOwner
+extern const char BufferOwner__vtable[];           // vtable of BufferOwner
 
 // Destructor of BufferOwner.
-void fn_801CA374(BufferOwner* self, int flags) {
+void BufferOwner__dtor(BufferOwner* self, int flags) {
     UnusedOwnedObject* part = self->part;
-    self->vtable = lbl_8037B988;
+    self->vtable = BufferOwner__vtable;
     if (part) delete part;
     if (self->buffer) MemFree(self->buffer);
     if (flags & 1) delete self;
@@ -39,7 +39,7 @@ EventHandler::EventHandler() {
     groups = 0;
     nextAll = 0;
     prevAll = 0;
-    EventDispatcher__LinkListener(&gEvents, this);
+    CEventDispatcher__LinkHandler(&gEvents, this);
 }
 
 EventHandler::~EventHandler() {
@@ -47,7 +47,7 @@ EventHandler::~EventHandler() {
         CEventDispatcher__Unregister(dispatcher, this);
         dispatcher = 0;
     }
-    EventDispatcher__UnlinkListener(&gEvents, this);
+    CEventDispatcher__UnlinkHandler(&gEvents, this);
 }
 
 extern "C" {
@@ -125,14 +125,14 @@ void CEventDispatcher__Unregister(CEventDispatcher* self, EventHandler* handler)
 }
 
 // Adds a handler to the list of all handlers.
-void EventDispatcher__LinkListener(CEventDispatcher* self, EventHandler* handler) {
+void CEventDispatcher__LinkHandler(CEventDispatcher* self, EventHandler* handler) {
     handler->nextAll = 0;
     handler->prevAll = self->lastAll;
     if (self->lastAll) self->lastAll->nextAll = handler;
     self->lastAll = handler;
 }
 
-void EventDispatcher__UnlinkListener(CEventDispatcher* self, EventHandler* handler) {
+void CEventDispatcher__UnlinkHandler(CEventDispatcher* self, EventHandler* handler) {
     if (handler->nextAll) handler->nextAll->prevAll = handler->prevAll;
     if (handler->prevAll) handler->prevAll->nextAll = handler->nextAll;
     if (self->lastAll == handler) self->lastAll = handler->prevAll;

@@ -33,12 +33,12 @@ FlexibleCamera::~FlexibleCamera()
     FlexibleCamera__RemoveBehaviors(this, kFCBAll, 0.0f);
 }
 
-void FlexibleCamera::Camera_v02() { reset = 1; }
+void FlexibleCamera::OnActivate() { reset = 1; }
 
-void FlexibleCamera::Camera_v03() { reset = 1; }
+void FlexibleCamera::LoadSettings() { reset = 1; }
 
 // Adds a behaviour to a stage (FCBStage); its weight grows from 0 in the given time. Returns the id of the entry.
-extern "C" int FlexibleCamera__AddBehavior_80106BA0(FlexibleCamera* self, int stage, FCB_Behavior* behavior, float weight, float seconds)
+extern "C" int FlexibleCamera__AddWeightedBehavior(FlexibleCamera* self, int stage, FCB_Behavior* behavior, float weight, float seconds)
 {
     FCBEntry e;
     e.removeWhenDone = 0;
@@ -47,7 +47,7 @@ extern "C" int FlexibleCamera__AddBehavior_80106BA0(FlexibleCamera* self, int st
     e.behavior = behavior;
     e.id = self->nextId++;
     FlexibleCamera__FadeWeight(self, &e, weight, seconds);
-    behavior->FCB_Behavior_v01();
+    behavior->Start();
     self->behaviors.Add(e);
     return e.id;
 }
@@ -141,7 +141,7 @@ extern "C" Vec3f FlexibleCamera__EvaluateStage(FlexibleCamera* self, int stage, 
     for (int i = self->behaviors.count - 1; i >= 0; i--) {
         FCBEntry* e = &self->behaviors[i];
         if (e->stage == stage) {
-            Vec3f v = e->behavior->FCB_Behavior_v00(self, dt);
+            Vec3f v = e->behavior->Evaluate(self, dt);
             weight += e->weight;
             sum += v * e->weight;
             if (values) values->Add(v);
@@ -154,7 +154,7 @@ extern "C" Vec3f FlexibleCamera__EvaluateStage(FlexibleCamera* self, int stage, 
 // Tells all behaviours that the camera starts.
 extern "C" void FlexibleCamera__StartBehaviors(FlexibleCamera* self)
 {
-    for (int i = self->behaviors.count - 1; i >= 0; i--) self->behaviors[i].behavior->FCB_Behavior_v01();
+    for (int i = self->behaviors.count - 1; i >= 0; i--) self->behaviors[i].behavior->Start();
 }
 
 // Moves the weights. A behaviour with a time starts to fade out when its fade in is done, and is removed after that.
@@ -216,7 +216,7 @@ extern "C" Vec3f FCB_SplineBased__Evaluate(FCB_SplineBased* self, FlexibleCamera
 }
 
 // Makes the paths of the three groups measure distances with the height (Path::measureHeight).
-void FCB_SplineBased::FCB_Behavior_v01()
+void FCB_SplineBased::Start()
 {
     char buffer[0x68];
     PathManager* paths = GetPathManager();
@@ -255,7 +255,7 @@ extern "C" Vec3f FCB_MassMovement__Evaluate(FCB_MassMovement* self, FlexibleCame
 }
 
 // Position of the actor.
-extern "C" Vec3f fn_80107F4C(FCB_Behavior_36E7E8* self, FlexibleCamera* camera, float dt) { return self->actor->pos; }
+extern "C" Vec3f FCB_ActorPosition__Evaluate(FCB_ActorPosition* self, FlexibleCamera* camera, float dt) { return self->actor->pos; }
 
 // Point behind the anchor, on the line from the look point, raised by the height.
 extern "C" Vec3f FCB_LineOfSite__Evaluate(FCB_LineOfSite* self, FlexibleCamera* camera, float dt)
@@ -282,7 +282,7 @@ extern "C" void FCB_CollisionSphere__CollectContacts(FCB_CollisionSphere* self, 
     for (Contact* c = Contact::First(contacts); c; c = c->next) {
         U32 type = c->b->type.value;
         if (kClass_Terrain[0].Is(type)) FCB_CollisionSphere__AddTerrainContact(self, c, pass);
-        else if (kClass_40000000[0].Is(type)) FCB_CollisionSphere__AddStaticBoxContact(self, c, pass);
+        else if (kClass_Static[0].Is(type)) FCB_CollisionSphere__AddStaticBoxContact(self, c, pass);
     }
 }
 
@@ -311,7 +311,7 @@ extern "C" PooledListChunk* FCB_CollisionSphere__CastSphere(FCB_CollisionSphere*
     CQuerySphere q;
     SphereShape& s = q.sphere;
     s.Set(self->pos, radius);
-    q.includeMask = kLayerC0000000;
+    q.includeMask = kLayerWorld;
     return CastQuery(&q);
 }
 
@@ -436,7 +436,7 @@ extern "C" Vec3f FCB_DoubleCollisionSphere__Evaluate(FCB_DoubleCollisionSphere* 
 }
 
 // Position of the camera, moved by the offset.
-extern "C" Vec3f fn_801092D4(FCB_Behavior_36E748* self, FlexibleCamera* camera, float dt)
+extern "C" Vec3f FCB_Offset__Evaluate(FCB_Offset* self, FlexibleCamera* camera, float dt)
 {
     if (__builtin_fabsf(dt) < kTiny) return camera->pos;
     return camera->Pos() + self->offset;

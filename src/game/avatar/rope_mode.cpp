@@ -15,8 +15,8 @@
 #include "math/geom.h"
 
 extern "C" {
-extern const S32 lbl_80407060;                          // kChainWind
-extern char lbl_8036E1F8[], lbl_8036E278[];             // vtables of AvatarModeRope and AvatarRopeState
+extern const S32 kChainMaskWind;                          // kChainWind
+extern char AvatarModeRope__vtable[], AvatarRopeState__vtable[];             // vtables of AvatarModeRope and AvatarRopeState
 
 void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
     asm("AvatarConfig__RegisterFloatSetting");
@@ -125,7 +125,7 @@ AvatarModeRope::AvatarModeRope(CAvatar* avatar) : AvatarMode(avatar), state(avat
 // Destructor of AvatarModeRope.
 extern "C" void AvatarModeRope__dtor(AvatarModeRope* self, int flags)
 {
-    OFF(char*, self, 4) = lbl_8036E1F8;
+    OFF(char*, self, 4) = AvatarModeRope__vtable;
     if (self->sound) SfxLoop__Stop(&self->sound);
     AvatarRopeState__dtor(&self->state, 2);
     if (flags & 1) Heap_Delete(self);
@@ -146,7 +146,7 @@ void AvatarModeRope::Init()
     RegisterFloat(&avatar->tuning, &RopeSlipperyMaxAscentRate, "RopeSlipperyMaxAscentRate", -0.2f, -5.0f, 5.0f, 0);
     RegisterFloat(&avatar->tuning, &RopeSlipperySlipRate, "RopeSlipperySlipRate", 1.0f, 0.0f, 5.0f, 0);
     RegisterFloat(&avatar->tuning, &RopeSlipperyMaxDescentRate, "RopeSlipperyMaxDescentRate", 2.5f, 0.0f, 5.0f, 0);
-    RegisterFloat(&avatar->tuning, &RopeTargetSnapAngle, "RopeTargetSnapAngle", 0.2f, 0.0f, lbl_80406F70, 0);
+    RegisterFloat(&avatar->tuning, &RopeTargetSnapAngle, "RopeTargetSnapAngle", 0.2f, 0.0f, kHalfPI, 0);
     sound = 0;
     state.AvatarRopeState::Init();
 }
@@ -169,7 +169,7 @@ AvatarState* AvatarModeRope::Begin()
 {
     CCameraMgr* view = avatar->camera;
     if (view->stack.CurrentId() == kFollowCam) {
-        FollowCamera* camera = (FollowCamera*)CameraList__Find(&view->stack, kFollowCam);
+        FollowCamera* camera = (FollowCamera*)CameraStack__Find(&view->stack, kFollowCam);
         savedCameraDistance = camera->defaultDistance;
         savedCameraHeight = camera->defaultHeight;
         FollowCamera__SetDistance(camera, 0, -3.5f, 1.0f);
@@ -193,20 +193,20 @@ AvatarState* AvatarModeRope::Begin()
             Vec3f none(0.0f, 0.0f, 0.0f);
             SetShotDirection(avatar, none);
             avatar->weapons.hasTarget = 0;
-            fn_8011E644(&avatar->weapons);
+            AvatarWeapons__LaunchNow(&avatar->weapons);
         } else if (flags & 0x40) {      // an object that is carried
             CActor* carried = avatar->carried;
             if (carried) {
                 Vec3f& pos = carried->pos;
                 pos = HandWeaponPosition(&avatar->weapons);
-                avatar->carried->Actor_v11(0);
+                avatar->carried->Hide(0);
             }
             AvatarInventory__ClearHand(avatar->inventory, AVATAR_ITEM_NONE);
         }
     }
     if (!(gLevels[Level()].flags & LEVEL_DINKY_GAME)) {
-        if (rope->pump) CGameMgr__ShowHint(&gGame->hints, HINT_SWING_ROPE, 0.0f, 0);
-        else CGameMgr__ShowHint(&gGame->hints, HINT_CLIMB_ROPE, 0.0f, 0);
+        if (rope->pump) HintTable__Show(&gGame->hints, HINT_SWING_ROPE, 0.0f, 0);
+        else HintTable__Show(&gGame->hints, HINT_CLIMB_ROPE, 0.0f, 0);
     }
     CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_ROPE_TAKEN, 0, avatar, 0);
     return &state;
@@ -219,7 +219,7 @@ static inline void RestoreCamera(void* viewOrCamera, AvatarModeRope* self)
     CameraStack* stack;
     switch (((CCameraMgr*)viewOrCamera)->stack.CurrentId()) {
     case kUserCam:
-        if (((UserCamera*)CameraList__Find(&((CCameraMgr*)viewOrCamera)->stack, kUserCam))->mode != kUserCamReverse) return;
+        if (((UserCamera*)CameraStack__Find(&((CCameraMgr*)viewOrCamera)->stack, kUserCam))->mode != kUserCamReverse) return;
         stack = &((CCameraMgr*)viewOrCamera)->stack;
         break;
     case kFollowCam:
@@ -228,7 +228,7 @@ static inline void RestoreCamera(void* viewOrCamera, AvatarModeRope* self)
     default:
         return;
     }
-    viewOrCamera = CameraList__Find(stack, kFollowCam);
+    viewOrCamera = CameraStack__Find(stack, kFollowCam);
     FollowCamera__SetDistance((FollowCamera*)viewOrCamera, 0, self->savedCameraDistance, 1.0f);
     FollowCamera__SetHeight((FollowCamera*)viewOrCamera, 0, self->savedCameraHeight);
 }
@@ -238,7 +238,7 @@ void AvatarModeRope::End()
     AvatarModeRope__ReleaseRope(this);
     SfxLoop__Stop(&sound);
     AvatarRopeState__StopSound(&state);
-    CGameMgr__ShowHint(&gGame->hints, HINT_NONE, 0.0f, 0);
+    HintTable__Show(&gGame->hints, HINT_NONE, 0.0f, 0);
     RestoreCamera(avatar->camera, this);
     CAvatar__SetNoCollideActor(avatar, 0);
     avatar->ignoreActor = 0;
@@ -377,13 +377,13 @@ void AvatarModeRope__UpdateRopeNodes(AvatarModeRope* self)
     self->shownSegment = self->segment;
     for (int i = 1; i < self->segment; i++) {
         U32 mask = ControlMask(self->rope->chain, i);
-        mask &= ~lbl_80407060;
+        mask &= ~kChainMaskWind;
         self->rope->chain.SetControlMask(i, mask);
         self->rope->chain.SetMass(i, 1.0f);
     }
     for (int i = self->segment; i < self->rope->chain.Count(); i++) {
         U32 mask = ControlMask(self->rope->chain, i);
-        mask |= lbl_80407060;
+        mask |= kChainMaskWind;
         self->rope->chain.SetControlMask(i, mask);
         if (i == self->footSegment) self->rope->chain.SetMass(i, 20.0f);
         else self->rope->chain.SetMass(i, 1.0f);
@@ -397,7 +397,7 @@ int AvatarModeRope__ResolveContact(AvatarModeRope* self, CActor* other, Contact*
     F32 t;
     Vec3f point, normal;
     if (!CAvatar__NeedsPushOut(self->avatar, other, &contact, arg, &t) || !Contact__GetPlane(contact, &point, &normal))
-        return lbl_80407084;
+        return kContactIgnored;
     F32 depthA, depthB;
     Contact__GetDepths(contact, &point, &normal, &depthA, &depthB);
     float push = 0.001f;
@@ -410,7 +410,7 @@ int AvatarModeRope__ResolveContact(AvatarModeRope* self, CActor* other, Contact*
         else push += depthA - t * depthB;
     }
     self->avatar->CActor::pos += normal * push;
-    self->avatar->Actor_v17();
+    self->avatar->OnMoved();
     if (self->segment < self->rope->chain.Count() - 1) {
         Vec3f feet = self->RopeFootPos * self->avatar->rot + self->avatar->CActor::pos;
         CRope__BendTo(self->rope, &feet, self->footSegment);
@@ -431,7 +431,7 @@ int AvatarModeRope__ResolveContact(AvatarModeRope* self, CActor* other, Contact*
         }
     }
     AvatarModeRope__PlaceAvatar(self);
-    return lbl_80407094;
+    return kContactResolved;
 }
 
 static inline bool WearsGuise(AvatarInventory* inventory)
@@ -612,7 +612,7 @@ void RopeLaunch(AvatarModeRope* self)
             Vec3f at = actor->pos;
             F32 heading;
             Camera__TryComputeHeadingBetweenXZPoints(&pos, at.x, at.z, &heading);
-            heading = heading * lbl_80406F88;
+            heading = heading * kDegToRad;
             float turn = WrapPiN(heading - yaw);
             if (Abs(turn) < Rad(60.0f)) {
                 self->avatar->yaw = heading;
@@ -631,7 +631,7 @@ void RopeLaunch(AvatarModeRope* self)
         CAvatar__GetStick(self->avatar, &side, &stickY);
         if (!(side >= 0.0f)) side = -1.0f;
         else side = 1.0f;
-        self->avatar->yaw -= side * lbl_80406F70;
+        self->avatar->yaw -= side * kHalfPI;
         self->avatar->vel.z = 0.0f;
         self->avatar->vel.x = -side * 5.0f;
     } else {
@@ -655,7 +655,7 @@ int AvatarModeRope__GetSwingState(AvatarModeRope* self)
     int old = AvatarGetScriptVarInt((CAvatar*)self->avatar, "curSwingState", 0);
     Vec3f face, vel, above, whole;
     above = self->rope->chain.Pos(0) - self->rope->chain.Pos(self->segment);
-    float slope = Atan2N(LenXZ(above), above.y) * lbl_80406F8C;
+    float slope = Atan2N(LenXZ(above), above.y) * kRadToDeg;
     RopeChain* chain = &self->rope->chain;
     whole = chain->Pos(0) - chain->Pos(chain->count - 1);
     float aboveSq = LenSq(above);
@@ -703,7 +703,7 @@ void AvatarModeRope::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, in
     }
     if (!(avatar->health - power > 0.0f)) {
         regrabDelay = 10.0f;
-        AvatarRopeState__LockClimb(&state);
+        AvatarRopeState__JumpOff(&state);
     } else {
         CAvatar__AdjustHealth(avatar, -power);
         CAvatar__Say(avatar, "hit_grunt", 1.0f);
@@ -796,7 +796,7 @@ AvatarRopeState::AvatarRopeState(CAvatar* avatar, AvatarModeRope* mode)
 // Destructor of AvatarRopeState.
 extern "C" void AvatarRopeState__dtor(AvatarRopeState* self, int flags)
 {
-    OFF(char*, self, 4) = lbl_8036E278;
+    OFF(char*, self, 4) = AvatarRopeState__vtable;
     if (self->sound) SfxLoop__Stop(&self->sound);
     if (flags & 1) Heap_Delete(self);
 }
@@ -863,4 +863,4 @@ void AvatarRopeState::BeginStep(F32 dt)
 void AvatarRopeState::Step(F32 dt) { AvatarModeRope__Step(mode, dt); }
 void AvatarRopeState::EndStep(F32 dt) { AvatarModeRope__EndStep(mode); }
 void AvatarRopeState::AfterSteps() { AvatarModeRope__AfterSteps(mode); }
-int AvatarRopeState::AvatarState_v16(CActor* other, Contact* contact, int arg) { return AvatarModeRope__ResolveContact(mode, other, contact, arg); }
+int AvatarRopeState::ResolveContact(CActor* other, Contact* contact, int arg) { return AvatarModeRope__ResolveContact(mode, other, contact, arg); }

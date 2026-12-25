@@ -21,7 +21,7 @@ struct GameTimer {
 
 extern "C" {
 void BindFloat(TuningTable* table, F32* value, const char* name, float initial, float min, float max, int event)
-    asm("CTuningSet__BindFloat");
+    asm("TuningTable__AddFloat");
 void BindVector(TuningTable* table, Vec3f* value, const char* name, float x, float y, float z, float minX, float minY, float minZ,
                 float maxX, float maxY, float maxZ, int event) asm("TuningTable__AddVector");
 void TuningTable_dtor(TuningTable* self, int flags) asm("TuningTable__Destroy");
@@ -43,9 +43,9 @@ inline Wheel::Wheel() {
     Wheel__SetBrakeTorques(this, 0, 0.0f, 2.0f, 1.0f);
     Wheel__SetTravel(this, -1.0f, 1.0f, -1.0f);
     Wheel__SetBrake(this, 0.0f);
-    fn_80187ED0(this, 0);
-    fn_80187ED8(this, 0);
-    fn_80187EE0(this, 0);
+    Wheel__SetHoldAnyTorque(this, 0);
+    Wheel__SetRollAnyForce(this, 0);
+    Wheel__SetNeverSlide(this, 0);
     Wheel__Reset(this);
     track = 0;
 }
@@ -57,10 +57,10 @@ extern "C" WheelSlot* WheelSlot__ctor(WheelSlot* self)
     return self;
 }
 
-ActorInterface* CCatapult::ActorInterface_v18() { return 0; }
+ActorInterface* CCatapult::GetIgnoredInterface() { return 0; }
 
 // Declared with a result, but returns none.
-CActor* CCatapult::ActorInterface_v05() {}
+CActor* CCatapult::GetActor() {}
 
 void CCatapult::Catapult_v49() {}
 
@@ -77,9 +77,9 @@ void NapalmBlobVars::Register() {
     BindFloat(this, &values.fShrinkTime, "fShrinkTime", 2.0f, 0.0f, 10.0f, -1);
 }
 
-int CRiverRunWoody::Actor_v22() { return sizeof(onRiver); }
+int CRiverRunWoody::GetSaveSize() { return sizeof(onRiver); }
 
-int CRiverRunWoody::Actor_v23(void* record, int save) {
+int CRiverRunWoody::SaveRestore(void* record, int save) {
     if (save) *(S32*)record = onRiver;
     else onRiver = *(S32*)record;
     return sizeof(onRiver);
@@ -167,7 +167,7 @@ int WheelParticleRecord::GetVersion() { return 1; }
 
 // Finds the surface under a wheel; -1 while the wheel is in the air. Without ground the last one is kept.
 extern "C" void Wheel__UpdateMaterial(Wheel* wheel) {
-    if (wheel->ground) wheel->material = wheel->ground->ActorInterface_v11(wheel->hitPos, -wheel->hitNormal, wheel->hitPart);
+    if (wheel->ground) wheel->material = wheel->ground->GetSurfaceType(wheel->hitPos, -wheel->hitNormal, wheel->hitPart);
     if (wheel->state & 8) wheel->material = -1;
 }
 

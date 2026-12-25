@@ -14,11 +14,11 @@ enum { kMaxStuckBlobs = 90 };
 enum { kBlastToAll = EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST };
 
 extern "C" {
-extern ModelRef lbl_80404F80;           // the model of a blob
-extern GP(Aabb) lbl_80404F90;           // its box
-extern GP(Vec3f) lbl_80404F94;          // its center
-extern GP(char) lbl_80404F98[2];        // effect of a blob that lands, by kind
-extern GP(char) lbl_80404FA0[2];        // effect of a blob that is touched or absorbed, by kind
+extern ModelRef gNapalmModel;           // the model of a blob
+extern GP(Aabb) gNapalmModelBox;           // its box
+extern GP(Vec3f) gNapalmModelCenter;          // its center
+extern GP(char) kNapalmLandEffects[2];        // effect of a blob that lands, by kind
+extern GP(char) kNapalmTouchEffects[2];        // effect of a blob that is touched or absorbed, by kind
 
 int SetVoicePosition(Sfx3DPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
 void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
@@ -30,7 +30,7 @@ int DestroySfxPlayer(CSoundMgr* sounds, SfxPlayer* player, int) asm("Audio__Dest
 
 __asm__(".set _._10NapalmBlob,NapalmBlob__dtor");
 
-static inline GP(char)& SplashEffect(int kind) { return lbl_80404FA0[kind]; }
+static inline GP(char)& SplashEffect(int kind) { return kNapalmTouchEffects[kind]; }
 // The sum goes through the accessors: written with the members, the loops of NapalmManager__MergeBlobs come out differently.
 static inline float Total(const Vec3f& v) { return X(v) + Y(v) + Z(v); }
 static inline void NormalizeXyz(Vec3f& v)
@@ -79,9 +79,9 @@ extern "C" int NapalmBlob__Update(NapalmBlob* self, float dt)
         query.excludeMask = kLayer00000001.Plus(kLayer01000000).Plus(kLayer02000000).Plus(kLayer00000020);
         if (Cast(query, hit)) {
             self->pos = hit.pos;
-            NapalmBlob__StartPulse(self, -lbl_80406F68);
+            NapalmBlob__StartPulse(self, -kPI);
             self->sizeSpeed = -1.0f / self->settings->fShrinkTime;
-            ParticleEffect__Spawn(lbl_80404F98[self->kind], &self->pos, &hit.normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            ParticleEffect__Spawn(kNapalmLandEffects[self->kind], &self->pos, &hit.normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             Sfx3DPlayer* player = self->mgr->sfx;
             if (player) {
                 VoiceHandle* voice = player->CreateVoiceForSound("glop");
@@ -100,8 +100,8 @@ extern "C" int NapalmBlob__Update(NapalmBlob* self, float dt)
         }
     }
     self->instance.center = self->pos;
-    self->instance.box.hi = self->pos + lbl_80404F90->hi * self->size;
-    self->instance.box.lo = self->pos + lbl_80404F90->lo * self->size;
+    self->instance.box.hi = self->pos + gNapalmModelBox->hi * self->size;
+    self->instance.box.lo = self->pos + gNapalmModelBox->lo * self->size;
     Matrix__FromDirection(&self->rot, &self->normal, 2, 1, 1);
     Vec3f scale = self->scale * self->size;
     self->instance.mtx.SetScale(scale.x, scale.y, scale.z);
@@ -149,7 +149,7 @@ extern "C" void NapalmBlob__UpdatePulse(NapalmBlob* self, float dt)
     Approach(self->pulse, 0.0f, dt * 0.2f);
     if (self->pulse != 0.0f) {
         Vec3f* scale = &self->scale;
-        self->pulseAngle = lbl_80406F6C * dt + self->pulseAngle;
+        self->pulseAngle = kTwoPI * dt + self->pulseAngle;
         float height = self->pulse * sinf(self->pulseAngle) + self->pulseBase;
         scale->z = height;
         float width = sqrtf(1.0f / height);
@@ -207,10 +207,10 @@ NapalmManager::NapalmManager() : blobs(16, 16)
     ready = 0;
     ModelRef* model = LoadContext__LoadModel(&gDataPath, "replace\\napalmblob.dbl", 0, 0);
     if (model) {
-        lbl_80404F80 = *model;
-        Model* first = lbl_80404F80.model ? lbl_80404F80.model : lbl_80404F80.lods->models[0];
-        lbl_80404F90 = &first->box;
-        lbl_80404F94 = &first->center;
+        gNapalmModel = *model;
+        Model* first = gNapalmModel.model ? gNapalmModel.model : gNapalmModel.lods->models[0];
+        gNapalmModelBox = &first->box;
+        gNapalmModelCenter = &first->center;
         ready = 1;
     }
     Audio__CreateSoundGroup3D(gSound, "Napalm", 8, kReclaimQuietest);
@@ -273,8 +273,8 @@ extern "C" void NapalmManager__StepAt(NapalmManager* self, const Vec3f* point)
             Vec3f d = blob->pos - *point;
             float reach = blob->size * 0.2f;
             if ((d * d).Ref().Sum() < reach * reach) {
-                NapalmBlob__StartPulse(blob, -lbl_80406F68);
-                GP(char)* effects = lbl_80404FA0;
+                NapalmBlob__StartPulse(blob, -kPI);
+                GP(char)* effects = kNapalmTouchEffects;
                 ParticleEffect__Spawn(effects[blob->kind], &blob->pos, &blob->normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
                 Sfx__Play3DAtPos("slosh_steps", &blob->pos, 0);
             }

@@ -34,7 +34,7 @@ static inline void DestroyMembers(MainMenuBase* self)
 extern "C" void MainMenuBase__dtor(MainMenuBase* self, int flags)
 {
     DestroyMembers(self);
-    DebugTextPager__dtor(self, flags);
+    FullScreenMenu__dtor(self, flags);
 }
 
 // Destructor of MainMenu.
@@ -47,7 +47,7 @@ extern "C" void MainMenu__dtor(MainMenu* self, int flags)
     Destroy(self->backgroundRight);
     Destroy(self->backgroundLeft);
     DestroyMembers(self);
-    DebugTextPager__dtor(self, flags);
+    FullScreenMenu__dtor(self, flags);
 }
 
 // ---- Memory card menus ----
@@ -99,5 +99,5 @@ extern "C" void TitleScreen__dtor(TitleScreen* self, int flags)
 {
     Destroy(self->pressStart);
     Destroy(self->logo);
-    fn_8005F980(self, flags);
+    MenuPage__dtor(self, flags);
 }

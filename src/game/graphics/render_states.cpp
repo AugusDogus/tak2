@@ -5,8 +5,8 @@
 #include "game/camera.h"
 
 extern "C" {
-extern S32 lbl_803A961C[8];              // GX compare function for each value of DepthFunc and AlphaFunc
-extern S32 lbl_803A9654[4];              // GX fog type for each value of FogMode
+extern S32 kGXCompareFuncs[8];              // GX compare function for each value of DepthFunc and AlphaFunc
+extern S32 kGXFogTypes[4];              // GX fog type for each value of FogMode
 }
 
 // Values of the graphics library.
@@ -28,7 +28,7 @@ static inline float FloatState(int id) { return RenderState__BitsToFloat(RenderS
 static inline int LightingEnabled()
 {
     if (!State(kRenderState_Lighting) && RenderState__IsLocked(kRenderState_Lighting)) return 0;
-    return lbl_803D6BE0.lighting;
+    return gRenderSettings.lighting;
 }
 
 extern "C" void RenderState__SetState21(int value) { RenderState__Store(21, value); }
@@ -88,7 +88,7 @@ extern "C" void RenderState__SetColor(int color) { RenderState__Store(kRenderSta
 // Sets the projection of the scene again, with its far plane (on) or with one at 10000.
 extern "C" void RenderState__SetFogRange(int on)
 {
-    Scene* scene = lbl_803D6A44[0];
+    Scene* scene = gCurrentScene[0];
     if (!scene) return;
     View* view;
     float farZ;
@@ -163,7 +163,7 @@ extern "C" void RenderState__SetAlphaRef(int ref)
 }
 
 // Lighting stays off while the state is locked at 0 or lighting is switched off as a whole.
-extern "C" void RenderState__SetState23(int on)
+extern "C" void RenderState__SetLighting(int on)
 {
     if (!LightingEnabled()) on = 0;
     RenderState__Store(kRenderState_Lighting, on);
@@ -174,7 +174,7 @@ extern "C" void RenderState__SetState29(int value) { RenderState__Store(29, valu
 // The depth range is not used on this console.
 extern "C" void RenderState__ApplyDepthRange(float, float) {}
 
-extern "C" void RenderState__SetState7(int nearBits)
+extern "C" void RenderState__SetDepthRangeNear(int nearBits)
 {
     float farZ = FloatState(kRenderState_DepthRangeFar);
     RenderState__ApplyDepthRange(RenderState__BitsToFloat(nearBits), farZ);
@@ -182,7 +182,7 @@ extern "C" void RenderState__SetState7(int nearBits)
 }
 
 // Records the value as the near one, a mistake of the original.
-extern "C" void RenderState__SetState8(int farBits)
+extern "C" void RenderState__SetDepthRangeFar(int farBits)
 {
     float farZ = RenderState__BitsToFloat(farBits);
     RenderState__ApplyDepthRange(FloatState(kRenderState_DepthRangeNear), farZ);
@@ -230,7 +230,7 @@ extern "C" void RenderState__ApplyZMode()
     int write = State(kRenderState_DepthWrite) == 1;
     unsigned index = State(kRenderState_DepthFunc);
     int func;
-    if (index <= 7) func = lbl_803A961C[index];
+    if (index <= 7) func = kGXCompareFuncs[index];
     else func = GX_NEVER;
     GXSetZMode(test, func, write);
 }
@@ -274,12 +274,12 @@ extern "C" void RenderState__ApplyFog()
     int type;
     unsigned mode;
     if (State(kRenderState_Fog) == 1 && (mode = State(kRenderState_FogMode)) <= 3) {
-        type = lbl_803A9654[mode];
+        type = kGXFogTypes[mode];
         start = FloatState(kRenderState_FogStart);
         end = FloatState(kRenderState_FogEnd);
-        nearZ = gScreenWidth.nearZ;
+        nearZ = gDisplay.nearZ;
         if (State(kRenderState_FogRange) == 1) farZ = NO_FAR_CLIP;
-        else farZ = gScreenWidth.farZ;
+        else farZ = gDisplay.farZ;
     } else {
         type = GX_FOG_NONE;
     }
@@ -299,7 +299,7 @@ extern "C" void RenderState__ApplyAlphaTest()
     if (State(kRenderState_AlphaTest) == 1) {
         unsigned index = State(kRenderState_AlphaFunc);
         int func;
-        if (index <= 7) func = lbl_803A961C[index];
+        if (index <= 7) func = kGXCompareFuncs[index];
         else func = GX_ALWAYS;
         int value = State(kRenderState_AlphaRef);
         if (value < 0) value = 0;

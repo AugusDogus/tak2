@@ -62,14 +62,14 @@ template <> void LazyValue<AvatarModeMount, void*>::Get(void* out) { GetValue(th
 template <> void LazyValue<AvatarModeMount, CActor*>::Set(const void* v) { SetValue(this, v); }
 template <> void LazyValue<AvatarModeMount, CActor*>::Get(void* out) { GetValue(this, out); }
 
-template <> void FunctorA<AvatarMountState_36B560>::Call() { (owner->*fn)(); }
+template <> void FunctorA<AvatarThroneState>::Call() { (owner->*fn)(); }
 
-template <> void LazyValue<AvatarMountState_36B560, S32>::Set(const void* v) { SetValue(this, v); }
-template <> void LazyValue<AvatarMountState_36B560, S32>::Get(void* out) { GetValue(this, out); }
+template <> void LazyValue<AvatarThroneState, S32>::Set(const void* v) { SetValue(this, v); }
+template <> void LazyValue<AvatarThroneState, S32>::Get(void* out) { GetValue(this, out); }
 
-template <> void FunctorA<AvatarMountState_36BA40>::Call() { (owner->*fn)(); }
+template <> void FunctorA<AvatarCannonState>::Call() { (owner->*fn)(); }
 
-template <> void LazyValue<AvatarMountState_36BA40, S32>::Set(const void* v) { SetValue(this, v); }
-template <> void LazyValue<AvatarMountState_36BA40, S32>::Get(void* out) { GetValue(this, out); }
+template <> void LazyValue<AvatarCannonState, S32>::Set(const void* v) { SetValue(this, v); }
+template <> void LazyValue<AvatarCannonState, S32>::Get(void* out) { GetValue(this, out); }
 
-template <> void FunctorB<AvatarMountState_36BC58>::Call() { (owner->*fn)(); }
+template <> void FunctorB<AvatarRideState>::Call() { (owner->*fn)(); }

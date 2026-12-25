@@ -132,16 +132,16 @@ int Audio__GetOutputMode(CSoundMgr* self) { return self->driver->GetOutputMode()
 void Audio__SetOutputMode(CSoundMgr* self, int mode) { self->driver->SetOutputMode(mode); }
 
 // Adds a listener with this view.
-int Audio__PushLevelScope(CSoundMgr* self, Mtx44* view) {
+int Audio__PushListener(CSoundMgr* self, Mtx44* view) {
     int result;
-    if (self->driver) result = self->driver->PushLevelScope(view);
+    if (self->driver) result = self->driver->PushListener(view);
     else result = 0;
     return result;
 }
 
-int Audio__PopAllLevelScopes(CSoundMgr* self) {
+int Audio__PopAllListeners(CSoundMgr* self) {
     int result;
-    if (self->driver) result = self->driver->PopAllLevelScopes();
+    if (self->driver) result = self->driver->PopAllListeners();
     else result = 0;
     return result;
 }

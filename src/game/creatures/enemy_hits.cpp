@@ -275,7 +275,7 @@ int CEnemy__ReactToAvatar(CEnemy* self)
     CActor* avatar = self->hit.by;
     int breaksShield = CEnemy__IsShieldBreakAnim(self, CurrentAnim(avatar));
     if (self->kind == ENEMY_WARRIOR) {
-        if (!(Abs(self->targetTurn) >= lbl_80406F70)) {
+        if (!(Abs(self->targetTurn) >= kHalfPI)) {
             Sfx__Play3DAtPos("warrior_hit", &self->CActor::pos, 0);
             return 1;
         }
@@ -318,7 +318,7 @@ int CEnemy__IsShieldBreakAnim(CEnemy* self, int anim)
 }
 
 // Sets the enemy on fire. Spawners and octopuses only lose health.
-void CEnemy::Fighter_v67()
+void CEnemy::SetOnFire()
 {
     if (state == ENEMY_STATE_ON_FIRE) return;
     if (state == ENEMY_STATE_DEAD) return;
@@ -339,7 +339,7 @@ void CEnemy::Fighter_v67()
 }
 
 // Bitten by a piranha: a strong hit from below by the target.
-void CEnemy::Fighter_v66()
+void CEnemy::OnPiranhaBite()
 {
     // The point behind the enemy is not used.
     Vec3f behind;
@@ -374,7 +374,7 @@ void CEnemy::Fighter_v66()
     }
 }
 
-int CEnemy::Fighter_v65() { return state == ENEMY_STATE_DEAD; }
+int CEnemy::IsDead() { return state == ENEMY_STATE_DEAD; }
 
 extern "C" {
 // Reaction to a grapnel bola. A shield stops it; grunts without gravity and grunts at work are not moved, a warrior may
@@ -666,7 +666,7 @@ int CEnemy__HandleBlast(CEnemy* self, BlastEvent* blast)
         if (self->state == ENEMY_STATE_SPECIAL || State(self) == ENEMY_STATE_SPECIAL_END) return 1;
         break;
     case ENEMY_WARRIOR:
-        if (Abs(self->targetTurn) < lbl_80406F70) return 1;
+        if (Abs(self->targetTurn) < kHalfPI) return 1;
         if (CurrentAnim(self) == 0x1400 || CurrentAnim(self) == 0x1500) return 1;
         break;
     case ENEMY_SPAWNER:

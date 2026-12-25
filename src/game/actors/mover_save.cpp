@@ -5,9 +5,9 @@
 #include "game/query.h"
 
 extern "C" {
-extern char lbl_803736A8[], lbl_80344EA0[];     // vtables of ObbObbPair and PooledObject
-extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B20[];   // the last one is of CQueryXZ
-extern char lbl_80344E68[], lbl_80344E50[];     // vtables of SingleShapeInterface and PooledListChunk
+extern char ObbObbPair__vtable[], PooledObject__vtable[];     // vtables of ObbObbPair and PooledObject
+extern char CStageEntity__vtable[], CQuery__vtable[], CQueryXZ__vtable[];   // the last one is of CQueryXZ
+extern char SingleShapeInterface__vtable[], PooledListChunk__vtable[];     // vtables of SingleShapeInterface and PooledListChunk
 }
 
 enum { kMoverRecordMagic = 0x12345678 };
@@ -56,14 +56,14 @@ struct LocalPooled {
     GP(MarkPool) pool;
     S32 links[3];
     GP(char) vtable;
-    LocalPooled(MarkPool* p) { vtable = lbl_80344EA0; pool = p; }
-    ~LocalPooled() { vtable = lbl_80344EA0; }
+    LocalPooled(MarkPool* p) { vtable = PooledObject__vtable; pool = p; }
+    ~LocalPooled() { vtable = PooledObject__vtable; }
 };
 struct LocalPair : LocalPooled {
     S32 kind;                       // CollisionPairKind
     GP(ObbShape) a;
     GP(ObbShape) b;
-    LocalPair(MarkPool* p, int k, ObbShape* x, ObbShape* y) : LocalPooled(p) { vtable = lbl_803736A8; kind = k; a = x; b = y; }
+    LocalPair(MarkPool* p, int k, ObbShape* x, ObbShape* y) : LocalPooled(p) { vtable = ObbObbPair__vtable; kind = k; a = x; b = y; }
 };
 struct LocalObbPair : LocalPair {
     U32 done;
@@ -142,7 +142,7 @@ struct LocalRay {
 struct LocalShape {
     GP(char) vtable;
     GP(LocalRay) shape;
-    LocalShape() { vtable = lbl_80344E68; shape = 0; }
+    LocalShape() { vtable = SingleShapeInterface__vtable; shape = 0; }
     void SetShape(LocalRay* s) { shape = s; }
 };
 struct LocalQueryBase : LocalEntity {
@@ -157,7 +157,7 @@ struct LocalQuery : LocalQueryBase {
 
     LocalQuery(const ClassId& id) : LocalQueryBase(id)
     {
-        category |= LAYERS(kLayer20000000);
+        category |= LAYERS(kLayerQueries);
         ignored = 0;
         ownsIgnored = 0;
         selectShape = 1;
@@ -201,15 +201,15 @@ struct LocalQuery : LocalQueryBase {
             ignored = 0;
             ownsIgnored = 0;
         } else {
-            ignored = CQuery::MakeIgnoreList(gCollisionInner, actor, 0);
-            MarkPool* p = gCollisionInner;
+            ignored = CQuery::MakeIgnoreList(gCollisionPool, actor, 0);
+            MarkPool* p = gCollisionPool;
             ownsIgnored = 1;
             mark.Set(p);
         }
     }
 };
 struct LocalQueryXZBase : LocalQuery {
-    LocalQueryXZBase(const ClassId& id) : LocalQuery(id) { vtable = lbl_80384B20; }
+    LocalQueryXZBase(const ClassId& id) : LocalQuery(id) { vtable = CQueryXZ__vtable; }
 };
 struct LocalQueryXZ : LocalQueryXZBase {
     LocalRay ray;
@@ -218,15 +218,15 @@ struct LocalQueryXZ : LocalQueryXZBase {
     void SetXZ(float x, float z) { ray.Start().x = x; ray.Start().z = z; }
     void Set(float x, float y, float z) { SetTop(y); SetXZ(x, z); }
     void Above(const Vec3f& p, float h) { Set(p.x, p.y + h, p.z); }
-    LocalQueryXZ(const ClassId& id = *(const ClassId*)kClass_68000000) : LocalQueryXZBase(id)
+    LocalQueryXZ(const ClassId& id = *(const ClassId*)kClass_QueryXZ) : LocalQueryXZBase(id)
     {
         selectShape = 0;
         ownShape = 1;
         shape = &ray;
         single.SetShape(&ray);
         ApplyIgnored();
-        ray.Init(kRayNearest, 0.0f, lbl_80405908);
-        SetTop(lbl_80405900);
+        ray.Init(kRayNearest, 0.0f, kQueryXZLength);
+        SetTop(kQueryXZHeight);
         SetXZ(0.0f, 0.0f);
     }
 };
@@ -262,7 +262,7 @@ extern "C" void CMover__PushOutOfOthers(CMover* self)
             ground.Above(self->Pos(), 1.0f);
             if (gCollision->Find((CStageEntity*)(void*)&ground)) SetY(self->CActor::pos, ground.ray.end.y);
             self->UpdateObbCenter();
-            CQuery__dtor(&ground, 2);
+            CQueryXZ__dtor(&ground, 2);
         }
     }
 }
@@ -275,9 +275,9 @@ extern "C" int CMover__OwnSaveSize(CMover* self)
     return Align16(size);
 }
 
-int CMover::Actor_v22() { return CMover__OwnSaveSize(this) + CFloater::Actor_v22(); }
+int CMover::GetSaveSize() { return CMover__OwnSaveSize(this) + CFloater::GetSaveSize(); }
 
-int CMover::Actor_v23(void* data, int save)
+int CMover::SaveRestore(void* data, int save)
 {
     MoverRecord* record = (MoverRecord*)data;
     int size = sizeof(MoverRecord);
@@ -311,7 +311,7 @@ int CMover::Actor_v23(void* data, int save)
             size = sizeof(MoverRecord) + sizeof(MoverNavigator);
         }
         size = Align16(size);
-        CFloater::Actor_v23((char*)record + size, save);
+        CFloater::SaveRestore((char*)record + size, save);
     } else {
         groundY = record->groundY;
         stepUpHeight = record->stepUpHeight;
@@ -346,9 +346,9 @@ int CMover::Actor_v23(void* data, int save)
             navigator = 0;
         }
         size = Align16(size);
-        CFloater::Actor_v23((char*)record + size, save);
+        CFloater::SaveRestore((char*)record + size, save);
     }
-    return CMover::Actor_v22();
+    return CMover::GetSaveSize();
 }
 
 // CMover::GetTypeName. As a member it would emit the vtables of the class here.

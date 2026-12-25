@@ -27,7 +27,7 @@ template <class T, class V> void LazyValue<T, V>::Get(void* out)
 }
 
 // Riding on a creature or in a vehicle.
-template void FunctorA<AvatarMountState_36BC58>::Call();
+template void FunctorA<AvatarRideState>::Call();
 
 // The water: material, height, surface and current, all computed by AvatarModeSwim::ComputeWater.
 template void LazyValue<AvatarModeSwim, Vec3f>::Set(const void*);
@@ -50,11 +50,11 @@ template void FunctorB<AvatarSwimSurface>::Call();
 template void LazyValue<AvatarModeUpdraft, AvatarUpdraft>::Set(const void*);
 template void LazyValue<AvatarModeUpdraft, AvatarUpdraft>::Get(void*);
 
-template void FunctorA<AvatarUpdraftFan_36C370>::Call();
-template void FunctorB<AvatarUpdraftFan_36C370>::Call();
+template void FunctorA<AvatarArenaUpdraft>::Call();
+template void FunctorB<AvatarArenaUpdraft>::Call();
 
-template void FunctorA<AvatarUpdraftFan_36C490>::Call();
-template void FunctorB<AvatarUpdraftFan_36C490>::Call();
+template void FunctorA<AvatarUpdraftFan>::Call();
+template void FunctorB<AvatarUpdraftFan>::Call();
 
 template void LazyValue<AvatarModeRoam, F32>::Set(const void*);
 template void LazyValue<AvatarModeRoam, F32>::Get(void*);
@@ -101,9 +101,9 @@ template void FunctorB<AvatarRoamTransform>::Call();
 
 template void EventFunctor<AvatarRoamWallSplat>::Call();
 
-template void LazyValue<AvatarRoam_36D4E0, AvatarGoal>::Set(const void*);
-template void LazyValue<AvatarRoam_36D4E0, AvatarGoal>::Get(void*);
-template void FunctorB<AvatarRoam_36D4E0>::Call();
+template void LazyValue<AvatarRoamGoTo, AvatarGoal>::Set(const void*);
+template void LazyValue<AvatarRoamGoTo, AvatarGoal>::Get(void*);
+template void FunctorB<AvatarRoamGoTo>::Call();
 
 template void FunctorA<AvatarRoamWeb>::Call();
 

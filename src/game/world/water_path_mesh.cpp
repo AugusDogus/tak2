@@ -27,7 +27,7 @@ static inline float HeightAt(WaterMesh* self, int x, int y, float& count)
 
 extern "C" {
 // How a layer with this WaterMapType makes its texture coordinates: 1 from the normal and the view, 2 from the height, 0 neither.
-int WaterMesh__ClampTextureCount(WaterMesh* self, int mapType)
+int WaterMesh__GetCoordMode(WaterMesh* self, int mapType)
 {
     if (mapType > kWaterMap_Diffuse) {
         if (mapType <= kWaterMap_Environment) return 1;
@@ -114,7 +114,7 @@ void WaterMesh::Draw(Instance* inst, Mtx44* mtx, float distance)
         rippleCount = ripplePool->ripples.Count();
     }
     if (flags & kWaterMesh_NoDraw) return;
-    fn_802B7F40(textures, 0);
+    TextureSet__BeginDraw(textures, 0);
     Mtx44 unused;       // only takes stack space
     LayerMatrices matrices;
     matrices.m[0].SetIdentity();
@@ -137,8 +137,8 @@ void WaterMesh::Draw(Instance* inst, Mtx44* mtx, float distance)
     } else {
         ProcModel__SetLayerCount(&model, layerCount);
     }
-    ProcModel__DrawWithTextureMatrices(&model, mtx, &lbl_803D5FB8, matrices.m, 0);
-    fn_802B7F34(textures, 0);
+    ProcModel__DrawWithTextureMatrices(&model, mtx, &gViewMatrix, matrices.m, 0);
+    TextureSet__EndDraw(textures, 0);
 }
 
 WaterPathMesh::WaterPathMesh()
@@ -192,7 +192,7 @@ extern "C" int WaterPathMesh__SpreadBetweenPaths(WaterPathMesh* self, Path* a, P
         float u = 0.0f;
         for (int x = 0; x < self->xPoints; x++, u += du) {
             change.pos = (from + d * u) * toLocal;
-            WaterMesh__TryGetCell(self, x, y, &change);
+            WaterMesh__ChangeCell(self, x, y, &change);
         }
     }
     WaterMesh__RecalcBounds(self);
@@ -250,7 +250,7 @@ int WaterPathMesh::CastSegment(const Segment* seg, void* result, Vec3f* flow)
     VertexBufferRef__BeginWrite(&vertices);
     for (int y = firstY; y <= lastY; y++) {
         for (int x = firstX; x <= lastX; x++) {
-            if (WaterMesh__IsPointInCell(this, &local, x, y, hit)) {
+            if (WaterMesh__CastSegmentCell(this, &local, x, y, hit)) {
                 hit->mesh = this;
                 y = lastY;
                 x = lastX;

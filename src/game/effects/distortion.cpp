@@ -7,38 +7,38 @@
 #include "game/water.h"
 
 extern "C" {
-extern RingRef<WorldSpaceDistortion> lbl_80406114;      // the live distortions, owned
-extern S32 lbl_8040611C;                                // the system is initialized
-extern S32 lbl_803D6BF0[];                              // debug: draw the discs in one colour, without the captured screen
-extern char lbl_803E3BFC[];                             // state of the noise generator
-extern Mtx44 lbl_803E75B0;                              // identity, the texture matrix of the discs
-extern S32 lbl_8040610C, lbl_80406110;                  // guards of the next two
-extern Vec4f lbl_803E7590;                              // highest colour, 255
-extern Vec4f lbl_803E75A0;                              // lowest colour, 0
-extern char lbl_80384500[], lbl_8038B4E0[], WorldSpaceDistortion__vtable[];    // vtables of RenderEffect, RenderNode and this
+extern RingRef<WorldSpaceDistortion> gDistortions;      // the live distortions, owned
+extern S32 gDistortionsReady;                                // the system is initialized
+extern S32 gDebugDistortion[];                              // debug: draw the discs in one colour, without the captured screen
+extern char gPerlinNoise[];                             // state of the noise generator
+extern Mtx44 kDistortionTextureMatrix;                              // identity, the texture matrix of the discs
+extern S32 gDistortionMaxColorReady, gDistortionMinColorReady;                  // guards of the next two
+extern Vec4f kDistortionMaxColor;                              // highest colour, 255
+extern Vec4f kDistortionMinColor;                              // lowest colour, 0
+extern char RenderEffect__vtable[], RenderNode__vtable[], WorldSpaceDistortion__vtable[];    // vtables of RenderEffect, RenderNode and this
 
 short CaptureScreenTexture(int, int, float) asm("TextureMgr__CaptureScreenTexture");
 
 void Distort__InitializeSystem()
 {
-    lbl_803E75B0.SetIdentity();
-    lbl_8040611C = 1;
+    kDistortionTextureMatrix.SetIdentity();
+    gDistortionsReady = 1;
 }
 
 // Shuts the system down: destroys the live distortions.
 void Distort__ShutdownSystem()
 {
-    if (lbl_8040611C) {
-        lbl_8040611C = 0;
-        lbl_80406114.Clear();
-        lbl_80406114.r->Free();
+    if (gDistortionsReady) {
+        gDistortionsReady = 0;
+        gDistortions.Clear();
+        gDistortions.r->Free();
     }
 }
 
 static inline void Register(WorldSpaceDistortion* distortion)
 {
     WorldSpaceDistortion* p = distortion;
-    lbl_80406114.r->Add(p);
+    gDistortions.r->Add(p);
 }
 
 // Creates a distortion around pos, a disc with the axis dir. The colours are those at the center, at keyRadius and at the
@@ -59,16 +59,16 @@ WorldSpaceDistortion* Distort__Create(const Vec3f* pos, const Vec3f* dir, int se
 // Updates every distortion and destroys those that have ended.
 void Distort__UpdateAll(Mtx44* view)
 {
-    if (!lbl_8040611C) return;
+    if (!gDistortionsReady) return;
     float dt = gTime.dt;
-    for (int i = lbl_80406114.r->count - 1; i >= 0; i--) {
-        if (!WorldSpaceDistortion__Update(lbl_80406114.At(i), dt, view)) lbl_80406114.Delete(i);
+    for (int i = gDistortions.r->count - 1; i >= 0; i--) {
+        if (!WorldSpaceDistortion__Update(gDistortions.At(i), dt, view)) gDistortions.Delete(i);
     }
 }
 
 void Distort__SetEffectTransform(WorldSpaceDistortion* self, const Vec3f* pos, const Vec3f* dir)
 {
-    if (!lbl_8040611C) return;
+    if (!gDistortionsReady) return;
     self->pos = *pos;
     self->dir = *dir;
 }
@@ -76,7 +76,7 @@ void Distort__SetEffectTransform(WorldSpaceDistortion* self, const Vec3f* pos, c
 // The constructor of RenderNode. The bounds are large enough to be always visible.
 static inline void ConstructRenderNode(RenderNode* self, const char* name)
 {
-    OFF(char*, self, 0) = lbl_8038B4E0;
+    OFF(char*, self, 0) = RenderNode__vtable;
     self->instance = (Instance*)MemAlloc(sizeof(Instance), 8);
     self->instanceInfo = (InstanceInfo*)MemAlloc(sizeof(InstanceInfo), 8);
     Vec3f& lo = self->box.lo;
@@ -164,11 +164,11 @@ void WorldSpaceDistortion__dtor(WorldSpaceDistortion* self, int flags)
     self->vertices = 0;
     if (self->angles) delete[] self->angles;
     self->angles = 0;
-    OFF(char*, self, 0) = lbl_8038B4E0;
+    OFF(char*, self, 0) = RenderNode__vtable;
     SceneMgr__DetachInstance(self->instance, 0);
     MemFree(self->instance);
     MemFree(self->instanceInfo);
-    OFF(char*, self, 0) = lbl_80384500;
+    OFF(char*, self, 0) = RenderEffect__vtable;
     if (flags & 1) Heap_Delete(self);
 }
 
@@ -285,7 +285,7 @@ static inline float Evaluate(WaterSignal& wave, float time, float phase)
     case kWaterSignal_Sin: return wave.amp * sinf(time * wave.freq + phase);
     case kWaterSignal_Cos: return wave.amp * cosf(time * wave.freq + phase);
     case kWaterSignal_Noise:
-        return wave.amp * PerlinNoise__TileableNoise1((const PerlinNoise*)lbl_803E3BFC, fmodf(time * wave.freq + phase, wave.freq), wave.freq);
+        return wave.amp * PerlinNoise__TileableNoise1((const PerlinNoise*)gPerlinNoise, fmodf(time * wave.freq + phase, wave.freq), wave.freq);
     case kWaterSignal_FastNoise: return wave.amp * NearestNoise(wave.noise, time + phase);
     case kWaterSignal_FastSmoothNoise: return wave.amp * SmoothNoise(wave.noise, time + phase);
     }
@@ -299,13 +299,13 @@ extern "C" {
 // shifted.
 void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view)
 {
-    if (!lbl_8040610C) {
-        lbl_803E7590.Set(255.0f, 255.0f, 255.0f, 255.0f);
-        lbl_8040610C = 1;
+    if (!gDistortionMaxColorReady) {
+        kDistortionMaxColor.Set(255.0f, 255.0f, 255.0f, 255.0f);
+        gDistortionMaxColorReady = 1;
     }
-    if (!lbl_80406110) {
-        lbl_803E75A0.Set(0.0f, 0.0f, 0.0f, 0.0f);
-        lbl_80406110 = 1;
+    if (!gDistortionMinColorReady) {
+        kDistortionMinColor.Set(0.0f, 0.0f, 0.0f, 0.0f);
+        gDistortionMinColorReady = 1;
     }
     VertexBufferRef__BeginWrite(self->vertices);
     float step = self->outerRadius / (float)self->rings;
@@ -334,10 +334,10 @@ void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view
         Vec4f white(128.0f, 128.0f, 128.0f, 0.0f);
         Vec4f tint = (color - white) * self->level + white;
         float opacity = alpha * self->level;
-        color = MinN(MaxN(tint, lbl_803E75A0), lbl_803E7590);
+        color = MinN(MaxN(tint, kDistortionMinColor), kDistortionMaxColor);
         alpha = MinN(MaxN(opacity, 0.0f), 128.0f);
         U32 packed = PackColor(color, alpha);
-        if (lbl_803D6BF0[0]) packed = 0x80000080;
+        if (gDebugDistortion[0]) packed = 0x80000080;
         float swing;
         if (self->twistPeriod == 0.0f) swing = sinf(self->twistPhase);
         else swing = sinf(self->twistPhase + self->age / self->twistPeriod);
@@ -387,10 +387,10 @@ void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view
     VertexBufferRef__Flush(self->vertices);
 }
 
-void Distort__DrawMesh(WorldSpaceDistortion* self, short texture, Mtx44* mtx)
+void WorldSpaceDistortion__DrawMesh(WorldSpaceDistortion* self, short texture, Mtx44* mtx)
 {
     ProcModel__SetLayer(self->model, 0, texture, 3, 0, 0, 1, kBlend_Alpha);
-    ProcModel__DrawWithTextureMatrices(self->model, mtx, &lbl_803D5FB8, &lbl_803E75B0, 0);
+    ProcModel__DrawWithTextureMatrices(self->model, mtx, &gViewMatrix, &kDistortionTextureMatrix, 0);
 }
 
 // Adds a triangle strip for the space between each two rings.
@@ -417,13 +417,13 @@ static inline void ConstructList(RingRef<WorldSpaceDistortion>& list, int capaci
 }
 
 // Static construction and destruction of the list, as the compiler writes it.
-void fn_8030B6A8(int construct, int priority)
+void Distort__ConstructOrDestroyStatics(int construct, int priority)
 {
     if (priority == 0xffff) {
         if (construct) {
-            ConstructList(lbl_80406114, 8, 1);
+            ConstructList(gDistortions, 8, 1);
         } else {
-            lbl_80406114.~RingRef<WorldSpaceDistortion>();
+            gDistortions.~RingRef<WorldSpaceDistortion>();
         }
     }
 }
@@ -435,7 +435,7 @@ void WorldSpaceDistortion::Draw(Instance* inst, Mtx44* mtx, float distance)
 {
     short texture;
     int depthWrite;
-    if (!lbl_803D6BF0[0]) {
+    if (!gDebugDistortion[0]) {
         texture = CaptureScreenTexture(0, 0, 1.0f);
         RenderState__Unlock(kRenderState_DepthWrite);
         depthWrite = RenderState__Get(kRenderState_DepthWrite);
@@ -446,7 +446,7 @@ void WorldSpaceDistortion::Draw(Instance* inst, Mtx44* mtx, float distance)
         texture = TextureMgr__GetDefaultTexture();
     }
     RenderState__Change(kRenderState_KonstAlpha0, RenderState__FloatToBits(1.0f));
-    Distort__DrawMesh(this, texture, mtx);
+    WorldSpaceDistortion__DrawMesh(this, texture, mtx);
     RenderState__Change(kRenderState_DepthWrite, depthWrite);
     RenderState__Change(kRenderState_DepthTest, 1);
     RenderState__Change(kRenderState_AlphaTest, 1);
@@ -455,8 +455,8 @@ void WorldSpaceDistortion::Draw(Instance* inst, Mtx44* mtx, float distance)
 
 extern "C" {
 // Entry of the constructor table.
-void fn_8030B8F8() { fn_8030B6A8(1, 0xffff); }
+void Distort__ConstructStatics() { Distort__ConstructOrDestroyStatics(1, 0xffff); }
 
 // Entry of the destructor table.
-void fn_8030B924() { fn_8030B6A8(0, 0xffff); }
+void Distort__DestroyStatics() { Distort__ConstructOrDestroyStatics(0, 0xffff); }
 }

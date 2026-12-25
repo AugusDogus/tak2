@@ -18,7 +18,7 @@ class FollowCamera;
 struct DatabaseFile;
 struct WaterSignal;
 
-// CutsceneCommand::type; the comments are the keywords of the script (lbl_80373EF4).
+// CutsceneCommand::type; the comments are the keywords of the script (kCutsceneKeywords).
 enum CutsceneCommandType {
     kCommand_File = 1,              // file, the header of the script
     kCommand_Actor = 2,             // MainCharacter, EnvironmentalActor
@@ -36,7 +36,7 @@ enum CutsceneCommandType {
     kCommand_ActorLink = 14         // ActorLink
 };
 
-// Tokens of the script, with the names of lbl_80373BB4. Each is followed by an integer, a float or a string.
+// Tokens of the script, with the names of kCutsceneTokens. Each is followed by an integer, a float or a string.
 enum CutsceneToken {
     kToken_Any = -1,
     kToken_Type = 0x00,
@@ -137,7 +137,7 @@ enum CutsceneEvent {
     kEvent_Link = 15
 };
 
-// Values that a curve can drive, with the names of lbl_80390E60.
+// Values that a curve can drive, with the names of kCutsceneChannelNames.
 enum CutsceneChannel {
     kChannel_TranslateX = 1,
     kChannel_TranslateY = 2,
@@ -288,12 +288,12 @@ OFFSET_CHECK(CutsceneCommand, stringValue, 0x1A8);
 OFFSET_CHECK(CutsceneCommand, tracks, 0x214);
 
 extern "C" {
-extern CutsceneKeyword lbl_80373EF4[];      // keywords of the command types
-extern S32 lbl_80404E6C;                    // their number
-extern CutsceneTokenDef lbl_80373BB4[];     // names of the tokens
-extern S32 lbl_80404E68;                    // their number
-extern GP(const char) lbl_80390E60[20];     // names of the channels
-extern GP(DatabaseFile) lbl_80404E74;       // file of the running cutscene when it has animations
+extern CutsceneKeyword kCutsceneKeywords[];      // keywords of the command types
+extern S32 kNumCutsceneKeywords;                    // their number
+extern CutsceneTokenDef kCutsceneTokens[];     // names of the tokens
+extern S32 kNumCutsceneTokens;                    // their number
+extern GP(const char) kCutsceneChannelNames[20];     // names of the channels
+extern GP(DatabaseFile) gCutsceneFile;       // file of the running cutscene when it has animations
 int CutsceneCommand__ExpectToken(CutsceneCommand* self, int a, int b, int c);
 }
 

@@ -54,9 +54,9 @@ PathFollower::~PathFollower()
 
 // Reads the settings of the section path_info. The reader ignores the names and returns the values in
 // the order in which they are stored.
-void PathFollower::PathFollower_v01(int orFirstPath)
+void PathFollower::ReadSettings(int orFirstPath)
 {
-    fn_801E1DFC(gAttrReader);
+    PropertyStream__OnRead(gAttrReader);
     AttribReader_BeginSection(gAttrReader, "path_info");
     path = 0;
     const char* name = Attr__ReadString(gAttrReader, "path_name", "path_name");
@@ -74,14 +74,14 @@ void PathFollower::PathFollower_v01(int orFirstPath)
         int orientYAngleOnly = Attr__ReadInt(gAttrReader, "path_orient_y_angle_only", "orient_y_angle_only");
         int boundedWithMate = Attr__ReadInt(gAttrReader, "path_bounded_with_mate", "bounded_with_mate");
         int calcIn3D = Attr__ReadInt(gAttrReader, "path_calcIn3D", "calcIn3D");
-        PathFollower_v02(name, initSpeed, targetSpeed, accel, maxG, resetDelay, dropOnGround, trueGroundTest, keepOrient, reverseAtEnd,
+        StartOnPath(name, initSpeed, targetSpeed, accel, maxG, resetDelay, dropOnGround, trueGroundTest, keepOrient, reverseAtEnd,
             faceMovementDirection, orientYAngleOnly, boundedWithMate, calcIn3D, orFirstPath);
     }
 }
 
 // Starts on the path with this name. "none" leaves the follower without a path, "random" finds none either. If there is
 // no such path, orFirstPath takes PathManager::circuit. Settings that are NO_FLOAT or NO_INT stay as they are.
-void PathFollower::PathFollower_v02(const char* name, F32 initSpeed, F32 targetSpeed, F32 accel, F32 maxG, F32 resetDelay,
+void PathFollower::StartOnPath(const char* name, F32 initSpeed, F32 targetSpeed, F32 accel, F32 maxG, F32 resetDelay,
     int dropOnGround, int trueGroundTest, int keepOrient, int reverseAtEnd, int faceMovementDirection, int orientYAngleOnly,
     int boundedWithMate, int calcIn3D, int orFirstPath)
 {
@@ -122,7 +122,7 @@ settings:
     }
 }
 
-int PathFollower::PathFollower_v11(Path* newPath)
+int PathFollower::SetPath(Path* newPath)
 {
     if (newPath) {
         path = newPath;
@@ -131,4 +131,4 @@ int PathFollower::PathFollower_v11(Path* newPath)
     return 0;
 }
 
-void PathFollower::PathFollower_v12(F32 newDistance) { distance = newDistance; }
+void PathFollower::SetDistance(F32 newDistance) { distance = newDistance; }

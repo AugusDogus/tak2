@@ -8,71 +8,71 @@
 #include "math/color.h"
 
 extern "C" {
-extern S32 lbl_804060F8;                        // the effect is on
-extern S32 lbl_80406100;                        // RippleMode
-extern S32 lbl_804060E8, lbl_804060EC;          // cells of the grid across and down
-extern ProcModel* lbl_804060E0;                 // the grid
-extern WaterVertices* lbl_804060E4;             // its vertices, column by column
-extern F32* lbl_804060F0;                       // phase of each vertex for ScreenRipple::scatter
-extern F32 lbl_804060F4;                        // opacity of the second layer
-extern S32 lbl_804060FC;                        // colour of the grid
-extern S32 lbl_80406104;                        // format of the captured screen, 0 for the usual one
-extern S32 lbl_80406108;                        // the ripples follow the real time; nothing turns it on
-extern Mtx44 lbl_803E74AC;                      // identity
-extern char lbl_803E3BFC[];                     // state of the noise generator
+extern S32 gScreenRipplesOn;                        // the effect is on
+extern S32 gScreenRippleMode;                        // RippleMode
+extern S32 gScreenRippleColumns, gScreenRippleRows;          // cells of the grid across and down
+extern ProcModel* gScreenRippleModel;                 // the grid
+extern WaterVertices* gScreenRippleVertices;             // its vertices, column by column
+extern F32* gScreenRipplePhases;                       // phase of each vertex for ScreenRipple::scatter
+extern F32 gScreenRippleOpacity;                        // opacity of the second layer
+extern S32 gScreenRippleColor;                        // colour of the grid
+extern S32 gScreenRippleFormat;                        // format of the captured screen, 0 for the usual one
+extern S32 gScreenRippleRealTime;                        // the ripples follow the real time; nothing turns it on
+extern Mtx44 kScreenRippleMatrix;                      // identity
+extern char gPerlinNoise[];                     // state of the noise generator
 
 // Starts the effect with a grid of columns x rows cells; opacity is that of the second layer.
 void ScreenRipples__Start(int columns, int rows, int mode, float opacity)
 {
-    lbl_804060E8 = columns;
-    lbl_804060EC = rows;
-    lbl_804060F4 = opacity;
-    lbl_80406100 = mode;
-    lbl_80406104 = 0;
-    lbl_80406108 = 0;
-    if (mode == kRipple_OtherFormat) lbl_80406104 = 0x12;
-    lbl_803E74AC.SetIdentity();
-    lbl_804060E0 = new ProcModel;
-    ProcModel__AllocateGeometry(lbl_804060E0, 0);
+    gScreenRippleColumns = columns;
+    gScreenRippleRows = rows;
+    gScreenRippleOpacity = opacity;
+    gScreenRippleMode = mode;
+    gScreenRippleFormat = 0;
+    gScreenRippleRealTime = 0;
+    if (mode == kRipple_OtherFormat) gScreenRippleFormat = 0x12;
+    kScreenRippleMatrix.SetIdentity();
+    gScreenRippleModel = new ProcModel;
+    ProcModel__AllocateGeometry(gScreenRippleModel, 0);
     U32 texCoordSizes[8];
     memset(texCoordSizes, 0, sizeof(texCoordSizes));
     texCoordSizes[0] = 2;
-    lbl_804060E4 = new WaterVertices;
-    VertexBufferRef__Create(lbl_804060E4, (lbl_804060E8 + 1) * (lbl_804060EC + 1), 9, texCoordSizes);
-    ProcModel__SetVertices(lbl_804060E0, lbl_804060E4);
+    gScreenRippleVertices = new WaterVertices;
+    VertexBufferRef__Create(gScreenRippleVertices, (gScreenRippleColumns + 1) * (gScreenRippleRows + 1), 9, texCoordSizes);
+    ProcModel__SetVertices(gScreenRippleModel, gScreenRippleVertices);
     // One strip for each column of cells
-    U16* indices = new U16[(lbl_804060EC + 1) * 2];
+    U16* indices = new U16[(gScreenRippleRows + 1) * 2];
     int i, j;
     struct { int left, right; } first;      // two plain ints give other registers
     first.right = 0;
-    for (i = 0; i < lbl_804060E8; i++) {
+    for (i = 0; i < gScreenRippleColumns; i++) {
         first.left = first.right;
-        first.right += lbl_804060EC + 1;
-        for (j = 0; j < lbl_804060EC + 1; j++) {
+        first.right += gScreenRippleRows + 1;
+        for (j = 0; j < gScreenRippleRows + 1; j++) {
             indices[j * 2] = first.left + j;
             indices[j * 2 + 1] = first.right + j;
         }
-        ProcModel__AddStrip(lbl_804060E0, indices, (U16)((lbl_804060EC + 1) * 2));
+        ProcModel__AddStrip(gScreenRippleModel, indices, (U16)((gScreenRippleRows + 1) * 2));
     }
     if (indices) delete[] indices;
-    VertexBufferRef__BeginWrite(lbl_804060E4);
-    for (i = 0; i < lbl_804060E8 + 1; i++) {
-        for (j = 0; j < lbl_804060EC + 1; j++) {
-            Vec3f p((float)i / (float)lbl_804060E8, 1.0f - (float)j / (float)lbl_804060EC, 0.0f);
-            int vertex = j + i * (lbl_804060EC + 1);
-            lbl_804060E4->SetPos(vertex, p.Ref());
-            lbl_804060E4->SetColor(vertex, 0xffffffff);
+    VertexBufferRef__BeginWrite(gScreenRippleVertices);
+    for (i = 0; i < gScreenRippleColumns + 1; i++) {
+        for (j = 0; j < gScreenRippleRows + 1; j++) {
+            Vec3f p((float)i / (float)gScreenRippleColumns, 1.0f - (float)j / (float)gScreenRippleRows, 0.0f);
+            int vertex = j + i * (gScreenRippleRows + 1);
+            gScreenRippleVertices->SetPos(vertex, p.Ref());
+            gScreenRippleVertices->SetColor(vertex, 0xffffffff);
         }
     }
     // The index steps by rows, not rows + 1, so that the last point of a column shares its phase with the
     // first of the next. ScreenRipples__DrawLayer does the same.
-    lbl_804060F0 = new F32[(lbl_804060E8 + 1) * (lbl_804060EC + 1)];
-    for (i = 0; i < lbl_804060E8 + 1; i++)
-        for (j = 0; j < lbl_804060EC + 1; j++)
-            lbl_804060F0[j + i * lbl_804060EC] = Random__Float() * kTwoPi;
-    VertexBufferRef__Flush(lbl_804060E4);
-    lbl_804060FC = -1;
-    lbl_804060F8 = 1;
+    gScreenRipplePhases = new F32[(gScreenRippleColumns + 1) * (gScreenRippleRows + 1)];
+    for (i = 0; i < gScreenRippleColumns + 1; i++)
+        for (j = 0; j < gScreenRippleRows + 1; j++)
+            gScreenRipplePhases[j + i * gScreenRippleRows] = Random__Float() * kTwoPi;
+    VertexBufferRef__Flush(gScreenRippleVertices);
+    gScreenRippleColor = -1;
+    gScreenRipplesOn = 1;
 }
 }
 
@@ -86,22 +86,22 @@ extern "C" {
 // Ends the effect and frees everything.
 void ScreenRipples__Stop()
 {
-    if (!lbl_804060F8) return;
-    lbl_804060F8 = 0;
-    DeleteRipples(lbl_803E748C[1][0]);
-    DeleteRipples(lbl_803E748C[1][1]);
-    DeleteRipples(lbl_803E748C[0][0]);
-    DeleteRipples(lbl_803E748C[0][1]);
-    if (lbl_804060E0) delete lbl_804060E0;
-    lbl_804060E0 = 0;
-    if (lbl_804060E4) delete lbl_804060E4;
-    lbl_804060E4 = 0;
-    if (lbl_804060F0) delete[] lbl_804060F0;
-    lbl_804060F0 = 0;
+    if (!gScreenRipplesOn) return;
+    gScreenRipplesOn = 0;
+    DeleteRipples(gScreenRipples[1][0]);
+    DeleteRipples(gScreenRipples[1][1]);
+    DeleteRipples(gScreenRipples[0][0]);
+    DeleteRipples(gScreenRipples[0][1]);
+    if (gScreenRippleModel) delete gScreenRippleModel;
+    gScreenRippleModel = 0;
+    if (gScreenRippleVertices) delete gScreenRippleVertices;
+    gScreenRippleVertices = 0;
+    if (gScreenRipplePhases) delete[] gScreenRipplePhases;
+    gScreenRipplePhases = 0;
 }
 
 // Sets the opacity of the second layer.
-void ScreenRipples__SetOpacity(float opacity) { lbl_804060F4 = opacity; }
+void ScreenRipples__SetOpacity(float opacity) { gScreenRippleOpacity = opacity; }
 }
 
 // The colours come as 0xAABBGGRR with 0x80 for full.
@@ -139,16 +139,16 @@ void ScreenRipples__BlendColor(float centerX, float centerY, float radius, float
     c.a = Min(c.a << 1, 0xff);
     ReverseColor(c);
     edge = 1.0f / edge;
-    VertexBufferRef__BeginWrite(lbl_804060E4);
+    VertexBufferRef__BeginWrite(gScreenRippleVertices);
     float x = 0.0f;
-    for (int i = 0; i < lbl_804060E8 + 1; i++) {
+    for (int i = 0; i < gScreenRippleColumns + 1; i++) {
         float weightX = WindowWeight(x - centerX, radius, edge, 1.0f);
         float y = 0.0f;
-        for (int j = 0; j < lbl_804060EC + 1; j++) {
+        for (int j = 0; j < gScreenRippleRows + 1; j++) {
             float weightY = WindowWeight(y - centerY, radius, edge, 1.0f);
-            int vertex = j + i * (lbl_804060EC + 1);
+            int vertex = j + i * (gScreenRippleRows + 1);
             float weight = ClampInPlace(weightX * weightY, 0.0f, 1.0f);
-            U32& out = lbl_804060E4->Color(vertex);
+            U32& out = gScreenRippleVertices->Color(vertex);
             Pixel p;
             p.word = out;
             p.color.r = LerpInt(p.color.r, c.r, weight);
@@ -156,11 +156,11 @@ void ScreenRipples__BlendColor(float centerX, float centerY, float radius, float
             p.color.b = LerpInt(p.color.b, c.b, weight);
             p.color.a = LerpInt(p.color.a, c.a, weight);
             out = p.word;
-            y += 1.0f / (float)lbl_804060EC;
+            y += 1.0f / (float)gScreenRippleRows;
         }
-        x += 1.0f / (float)(lbl_804060E8 + 1);
+        x += 1.0f / (float)(gScreenRippleColumns + 1);
     }
-    VertexBufferRef__Flush(lbl_804060E4);
+    VertexBufferRef__Flush(gScreenRippleVertices);
 }
 
 // Sets the colour of the whole grid.
@@ -172,12 +172,12 @@ void ScreenRipples__SetColor(U32 color)
     c.b = Min(c.b << 1, 0xff);
     c.a = Min(c.a << 1, 0xff);
     ReverseColor(c);
-    VertexBufferRef__BeginWrite(lbl_804060E4);
-    lbl_804060FC = color;
-    for (int i = 0; i < lbl_804060E8 + 1; i++)
-        for (int j = 0; j < lbl_804060EC + 1; j++)
-            lbl_804060E4->SetColor(j + i * (lbl_804060EC + 1), c.Word());
-    VertexBufferRef__Flush(lbl_804060E4);
+    VertexBufferRef__BeginWrite(gScreenRippleVertices);
+    gScreenRippleColor = color;
+    for (int i = 0; i < gScreenRippleColumns + 1; i++)
+        for (int j = 0; j < gScreenRippleRows + 1; j++)
+            gScreenRippleVertices->SetColor(j + i * (gScreenRippleRows + 1), c.Word());
+    VertexBufferRef__Flush(gScreenRippleVertices);
 }
 
 // Adds a ripple of the points along an axis (0: x, 1: y). It is full within radius of the center and fades out over edge;
@@ -187,8 +187,8 @@ ScreenRipple* ScreenRipples__Add(int axis, float x, float y, float radius, float
                           float decay, int scatter, int layer, WaterSignal* wave)
 {
     ScreenRipple* ripple = new ScreenRipple(outside, scatter, wave, x, y, radius, edge, attack, hold, decay);
-    lbl_803E748C[layer][axis].Add(ripple);
-    if (layer == 0) TextureMgr__GetScreenTexture(1.0f, 1, lbl_80406104);
+    gScreenRipples[layer][axis].Add(ripple);
+    if (layer == 0) TextureMgr__GetScreenTexture(1.0f, 1, gScreenRippleFormat);
     else TextureMgr__GetFramebufferTexture();
     return ripple;
 }
@@ -214,7 +214,7 @@ static inline float Evaluate(WaterSignal& wave, float time, float phase)
     case kWaterSignal_Sin: return wave.amp * sinf(time * wave.freq + phase);
     case kWaterSignal_Cos: return wave.amp * cosf(time * wave.freq + phase);
     case kWaterSignal_Noise:
-        return wave.amp * PerlinNoise__TileableNoise1((const PerlinNoise*)lbl_803E3BFC, fmodf(time * wave.freq + phase, wave.freq), wave.freq);
+        return wave.amp * PerlinNoise__TileableNoise1((const PerlinNoise*)gPerlinNoise, fmodf(time * wave.freq + phase, wave.freq), wave.freq);
     case kWaterSignal_FastNoise: return wave.amp * NearestNoise(wave.noise, time + phase);
     case kWaterSignal_FastSmoothNoise: return wave.amp * SmoothNoise(wave.noise, time + phase);
     }
@@ -259,14 +259,14 @@ void ScreenRipples__DrawLayer(int lastFrame, RippleLayer* layer)
     float maxLevel = 0.0f;
     if (layer->x.r->count == 0 && layer->y.r->count == 0) return;
     float x = 0.0f;
-    VertexBufferRef__BeginWrite(lbl_804060E4);
-    for (int i = 0; i < lbl_804060E8 + 1; i++) {
+    VertexBufferRef__BeginWrite(gScreenRippleVertices);
+    for (int i = 0; i < gScreenRippleColumns + 1; i++) {
         float y = 0.0f;
-        float u = (float)i / (float)lbl_804060E8;
-        for (int j = 0; j < lbl_804060EC + 1; j++) {
-            float v = (float)j / (float)lbl_804060EC;
+        float u = (float)i / (float)gScreenRippleColumns;
+        for (int j = 0; j < gScreenRippleRows + 1; j++) {
+            float v = (float)j / (float)gScreenRippleRows;
             Vec2f uv(u, v);
-            float phase = lbl_804060F0[j + i * lbl_804060EC];
+            float phase = gScreenRipplePhases[j + i * gScreenRippleRows];
             int k;
             // += would load the coordinate after the call.
             for (k = layer->x.r->count - 1; k >= 0; k--) {
@@ -279,55 +279,55 @@ void ScreenRipples__DrawLayer(int lastFrame, RippleLayer* layer)
             }
             uv.x = Clamp(uv.x, 0.0f, 1.0f);
             uv.y = Clamp(uv.y, 0.0f, 1.0f);
-            lbl_804060E4->SetTexCoord(j + i * (lbl_804060EC + 1), uv);
-            y += 1.0f / (float)(lbl_804060EC + 1);
+            gScreenRippleVertices->SetTexCoord(j + i * (gScreenRippleRows + 1), uv);
+            y += 1.0f / (float)(gScreenRippleRows + 1);
         }
-        x += 1.0f / (float)(lbl_804060E8 + 1);
+        x += 1.0f / (float)(gScreenRippleColumns + 1);
     }
-    VertexBufferRef__Flush(lbl_804060E4);
+    VertexBufferRef__Flush(gScreenRippleVertices);
     RenderState__Change(kRenderState_KonstAlpha0, RenderState__FloatToBits(1.0f));
-    if (lbl_80406100 == kRipple_InvertBefore && !lastFrame) {
-        ProcModel__SetLayer(lbl_804060E0, 0, (short)TextureMgr__GetDefaultTexture(), 3, 0, 0, 1, kBlend_MultiplyInverse);
-        ProcModel__DrawWithTextureMatrices(lbl_804060E0, &lbl_803E74AC, &lbl_803E74AC, &lbl_803E74AC, 0);
+    if (gScreenRippleMode == kRipple_InvertBefore && !lastFrame) {
+        ProcModel__SetLayer(gScreenRippleModel, 0, (short)TextureMgr__GetDefaultTexture(), 3, 0, 0, 1, kBlend_MultiplyInverse);
+        ProcModel__DrawWithTextureMatrices(gScreenRippleModel, &kScreenRippleMatrix, &kScreenRippleMatrix, &kScreenRippleMatrix, 0);
     }
     short texture;
     if (lastFrame) {
         texture = (short)TextureMgr__GetFramebufferTextureId();
         if (!TextureMgr__IsFramebufferCaptured()) texture = 0;
     } else {
-        TextureMgr__GetScreenTexture(1.0f, 1, lbl_80406104);
-        if (lbl_80406100 == kRipple_OtherFormat) texture = TextureMgr__CaptureScreen(0, 1, 1.0f);
-        else texture = TextureMgr__CaptureScreenTexture(lbl_80406100 == kRipple_OtherTevMode, 1, 1.0f);
+        TextureMgr__GetScreenTexture(1.0f, 1, gScreenRippleFormat);
+        if (gScreenRippleMode == kRipple_OtherFormat) texture = TextureMgr__CaptureScreen(0, 1, 1.0f);
+        else texture = TextureMgr__CaptureScreenTexture(gScreenRippleMode == kRipple_OtherTevMode, 1, 1.0f);
     }
     if (!texture) return;
-    if (lbl_80406100 == kRipple_InvertAfter && !lastFrame) {
-        ProcModel__SetLayer(lbl_804060E0, 0, (short)TextureMgr__GetDefaultTexture(), 3, 0, 0, 1, kBlend_MultiplyInverse);
-        ProcModel__DrawWithTextureMatrices(lbl_804060E0, &lbl_803E74AC, &lbl_803E74AC, &lbl_803E74AC, 0);
+    if (gScreenRippleMode == kRipple_InvertAfter && !lastFrame) {
+        ProcModel__SetLayer(gScreenRippleModel, 0, (short)TextureMgr__GetDefaultTexture(), 3, 0, 0, 1, kBlend_MultiplyInverse);
+        ProcModel__DrawWithTextureMatrices(gScreenRippleModel, &kScreenRippleMatrix, &kScreenRippleMatrix, &kScreenRippleMatrix, 0);
     }
     if (lastFrame) {
-        RenderState__Change(kRenderState_KonstAlpha0, RenderState__FloatToBits(lbl_804060F4 * maxLevel));
-        ProcModel__SetLayer(lbl_804060E0, 0, texture, 3, 0, 0, 1, kBlend_Alpha);
+        RenderState__Change(kRenderState_KonstAlpha0, RenderState__FloatToBits(gScreenRippleOpacity * maxLevel));
+        ProcModel__SetLayer(gScreenRippleModel, 0, texture, 3, 0, 0, 1, kBlend_Alpha);
     } else {
         int tevMode = 3;
-        if (lbl_80406100 == kRipple_OtherTevMode) tevMode = 7;
-        ProcModel__SetLayer(lbl_804060E0, 0, texture, tevMode, 0, 0, 1, kBlend_Alpha);
+        if (gScreenRippleMode == kRipple_OtherTevMode) tevMode = 7;
+        ProcModel__SetLayer(gScreenRippleModel, 0, texture, tevMode, 0, 0, 1, kBlend_Alpha);
     }
-    ProcModel__DrawWithTextureMatrices(lbl_804060E0, &lbl_803E74AC, &lbl_803E74AC, &lbl_803E74AC, 0);
+    ProcModel__DrawWithTextureMatrices(gScreenRippleModel, &kScreenRippleMatrix, &kScreenRippleMatrix, &kScreenRippleMatrix, 0);
     RenderState__Change(kRenderState_BlendMode, kBlend_Alpha);
 }
 
 // Draws the two layers over the whole screen.
 void ScreenRipples__Draw()
 {
-    if (!lbl_804060F8) return;
+    if (!gScreenRipplesOn) return;
     MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Push();
     MatrixStack__LoadIdentity();
     MatrixStack__Ortho(0.0f, 1.0f, 1.0f, 0.0f, -1.0f, 1.0f);
     RenderState__Change(kRenderState_DepthWrite, 0);
     RenderState__Change(kRenderState_DepthTest, 0);
-    ScreenRipples__DrawLayer(1, (RippleLayer*)lbl_803E748C[1]);
-    ScreenRipples__DrawLayer(0, (RippleLayer*)lbl_803E748C[0]);
+    ScreenRipples__DrawLayer(1, (RippleLayer*)gScreenRipples[1]);
+    ScreenRipples__DrawLayer(0, (RippleLayer*)gScreenRipples[0]);
     MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Pop();
 }
@@ -335,20 +335,20 @@ void ScreenRipples__Draw()
 // Updates the ripples and deletes those that are over.
 void ScreenRipples__Update()
 {
-    if (!lbl_804060F8) return;
+    if (!gScreenRipplesOn) return;
     float dt = 0.0f;
     if (gTime.mode != Clock::kPaused) {
-        if (lbl_80406108) dt = (float)gTime.delta * 0.001f;
+        if (gScreenRippleRealTime) dt = (float)gTime.delta * 0.001f;
         else dt = gTime.dt;
     }
     int i;
-    for (i = lbl_803E748C[0][0].Count() - 1; i >= 0; i--)
-        if (!lbl_803E748C[0][0].At(i)->Update(dt)) lbl_803E748C[0][0].Delete(i);
-    for (i = lbl_803E748C[0][1].Count() - 1; i >= 0; i--)
-        if (!lbl_803E748C[0][1].At(i)->Update(dt)) lbl_803E748C[0][1].Delete(i);
-    for (i = lbl_803E748C[1][0].Count() - 1; i >= 0; i--)
-        if (!lbl_803E748C[1][0].At(i)->Update(dt)) lbl_803E748C[1][0].Delete(i);
-    for (i = lbl_803E748C[1][1].Count() - 1; i >= 0; i--)
-        if (!lbl_803E748C[1][1].At(i)->Update(dt)) lbl_803E748C[1][1].Delete(i);
+    for (i = gScreenRipples[0][0].Count() - 1; i >= 0; i--)
+        if (!gScreenRipples[0][0].At(i)->Update(dt)) gScreenRipples[0][0].Delete(i);
+    for (i = gScreenRipples[0][1].Count() - 1; i >= 0; i--)
+        if (!gScreenRipples[0][1].At(i)->Update(dt)) gScreenRipples[0][1].Delete(i);
+    for (i = gScreenRipples[1][0].Count() - 1; i >= 0; i--)
+        if (!gScreenRipples[1][0].At(i)->Update(dt)) gScreenRipples[1][0].Delete(i);
+    for (i = gScreenRipples[1][1].Count() - 1; i >= 0; i--)
+        if (!gScreenRipples[1][1].At(i)->Update(dt)) gScreenRipples[1][1].Delete(i);
 }
 }

@@ -5,11 +5,11 @@
 #include "game/array.h"
 
 extern "C" {
-// Takes the next chunk header out of the buffer into lbl_803D6DE0.chunk. *data is the chunk's data.
-int Database__ReadObjectHeader(GP(char)* data)
+// Takes the next chunk header out of the buffer into gDBFileMgr.chunk. *data is the chunk's data.
+int Database__ReadChunkHeader(GP(char)* data)
 {
-    DatabaseChunk* chunk = (DatabaseChunk*)lbl_803D6DE0.cur;
-    if (lbl_80406070) {
+    DatabaseChunk* chunk = (DatabaseChunk*)gDBFileMgr.cur;
+    if (gSwapDatabase) {
         Swap(chunk->type);
         Swap(chunk->flags);
         Swap(chunk->size);
@@ -18,17 +18,17 @@ int Database__ReadObjectHeader(GP(char)* data)
     unsigned size;
     if (chunk->flags & kChunkAligned) size = chunk->flags & kChunkNamed ? 0x40 : 0x20;
     else size = chunk->flags & kChunkNamed ? 0x2A : 0xA;
-    memcpy(&lbl_803D6DE0.chunk, chunk, size);
-    if (!(lbl_803D6DE0.flags & kDbFileKeepAlignment) || (size & 0xA)) Database__DiscardBufferBytes(size);
+    memcpy(&gDBFileMgr.chunk, chunk, size);
+    if (!(gDBFileMgr.flags & kDbFileKeepAlignment) || (size & 0xA)) Database__DiscardBufferBytes(size);
     else Database__SkipBufferBytes(size);
-    *data = lbl_803D6DE0.cur;
+    *data = gDBFileMgr.cur;
     return 1;
 }
 
 // Goes on to the next chunk: drops the data of the current one, or leaves it in the buffer.
 void Database__FinishChunk(char*)
 {
-    DBFileMgr* mgr = &lbl_803D6DE0;
+    DBFileMgr* mgr = &gDBFileMgr;
     if (mgr->chunk.flags & kChunkDiscard) Database__DiscardBufferBytes(mgr->chunk.size);
     else Database__SkipBufferBytes(mgr->chunk.size);
 }
@@ -36,24 +36,24 @@ void Database__FinishChunk(char*)
 // Removes bytes at the read position. A compact buffer moves the rest down and can give back its end.
 void Database__DiscardBufferBytes(int size)
 {
-    DBFileMgr* mgr = &lbl_803D6DE0;
-    if (lbl_803D6DE0.flags & kDbFileCompact) {
+    DBFileMgr* mgr = &gDBFileMgr;
+    if (gDBFileMgr.flags & kDbFileCompact) {
         memcpy(mgr->cur, mgr->cur + size, mgr->available - size);
         DCStoreRangeNoSync(mgr->cur, mgr->available - size);
-        if (lbl_803D6DE0.flags & kDbFileShrink) {
+        if (gDBFileMgr.flags & kDbFileShrink) {
             int used = (mgr->cur - mgr->data) + (mgr->available - size);
             if (used) MemResize(mgr->data, used);
         }
     } else {
         mgr->cur += size;
     }
-    lbl_803D6DE0.available -= size;
+    gDBFileMgr.available -= size;
 }
 
 // Moves the read position and keeps the bytes in the buffer.
 void Database__SkipBufferBytes(int size)
 {
-    DBFileMgr* mgr = &lbl_803D6DE0;
+    DBFileMgr* mgr = &gDBFileMgr;
     mgr->cur += size;
     mgr->available -= size;
 }
@@ -63,13 +63,13 @@ void Database__SkipBufferBytes(int size)
 int Database__FinishLoadBuffer(int empty, int keep)
 {
     if (keep) {
-        lbl_803D6DE0.data = 0;
+        gDBFileMgr.data = 0;
     } else if (empty == 1) {
-        DBFileMgr* mgr = &lbl_803D6DE0;
+        DBFileMgr* mgr = &gDBFileMgr;
         if (mgr->data) MemFree(mgr->data);
         mgr->data = 0;
     } else {
-        DBFileMgr* mgr = &lbl_803D6DE0;
+        DBFileMgr* mgr = &gDBFileMgr;
         if (!(mgr->flags & kDbFileShrink)) MemResize(mgr->data, mgr->cur - mgr->data);
     }
     return 1;

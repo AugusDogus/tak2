@@ -108,7 +108,7 @@ void Actor__DirectionalAttachActor(ts_Actor* ts, int thread)
     delta.x = x;
     SetZ(delta, z);
     SetY(delta, y);
-    CActor__GetBoneMatrix(carrier, boneName, &bone);
+    CActor__FindBoneId(carrier, boneName, &bone);
     other->carrierDelta = delta;
     CSimple__SetCarrier(other, carrier, bone, 1.0f);
     if (owned && boneName) delete[] boneName;

@@ -7,9 +7,9 @@
 #include "game/record_table.h"
 
 extern "C" {
-extern char lbl_8037B8C0[];     // vtable of SurfaceRecord
-extern char lbl_8038B258[];     // vtables of CollPartRecord
-extern char lbl_8038B2D8[];
+extern char SurfaceRecord__vtable[];     // vtable of SurfaceRecord
+extern char CollPartRecord__table_vtable[];     // vtables of CollPartRecord
+extern char CollPartRecord__vtable[];
 }
 
 ImpactListeners::ImpactListeners() : listeners(8, 8, 1) { listeners.r->f14 = 1; }
@@ -39,10 +39,10 @@ CollPartRecord* CollPartRecord__Construct(CollPartRecord* self)
 {
     self->table = 0;
     self->next = 0;
-    OFF(void*, self, 0x8) = lbl_8037B8C0;
+    OFF(void*, self, 0x8) = SurfaceRecord__vtable;
     CollPartTable__ctor((RecordTable<U16>*)((char*)self + 0xC));
-    OFF(void*, self, 0xC) = lbl_8038B258;
-    OFF(void*, self, 0x8) = lbl_8038B2D8;
+    OFF(void*, self, 0xC) = CollPartRecord__table_vtable;
+    OFF(void*, self, 0x8) = CollPartRecord__vtable;
     self->effectIDs = 0;
     return self;
 }
@@ -50,8 +50,8 @@ CollPartRecord* CollPartRecord__Construct(CollPartRecord* self)
 // Destructor.
 void CollPartRecord__Destroy(CollPartRecord* self, int flags)
 {
-    OFF(void*, self, 0xC) = lbl_8038B258;
-    OFF(void*, self, 0x8) = lbl_8038B2D8;
+    OFF(void*, self, 0xC) = CollPartRecord__table_vtable;
+    OFF(void*, self, 0x8) = CollPartRecord__vtable;
     self->CollPartRecord::FreeCells();
     CollPartTable__dtor((RecordTable<U16>*)((char*)self + 0xC), 0);
     SurfaceRecord__Destroy(self, flags);
@@ -98,7 +98,7 @@ extern "C" void CollPartRecord__FreeNames(CollPartRecord* self)
     FreeCells<CollPart>(*self);
 }
 
-void CollPartRecord::RecordTable_v12() {}
+void CollPartRecord::OnFirstChange() {}
 
 // Does nothing in the original: `out` stays unchanged.
 void CollPartRecord::GetCellOf(int row, int column, CollPart* out) {}

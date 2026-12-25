@@ -40,7 +40,7 @@ int SfxPlayer__SetVoicePitch(SfxPlayer* self, VoiceHandle* handle, float pitch)
 }
 
 // Sets how much of the voice goes to the reverb and how much directly to the output, each 0 to 1.
-int SfxPlayer__SetVoiceVolumeAndPitch(SfxPlayer* self, VoiceHandle* handle, float reverb, float dry)
+int SfxPlayer__SetVoiceEffectSend(SfxPlayer* self, VoiceHandle* handle, float reverb, float dry)
 {
     Voice* voice = SfxPlayer__GetVoice(self, handle);
     if (!voice) return 0;
@@ -63,7 +63,7 @@ int SfxPlayer__HasVoice(SfxPlayer* self, VoiceHandle* handle) { return SfxPlayer
 int SfxPlayer__IsVoiceLooped(SfxPlayer* self, VoiceHandle* handle)
 {
     Voice* voice = SfxPlayer__GetVoice(self, handle);
-    return voice ? Voice__IsLooped_8026849C(voice) : 0;
+    return voice ? Voice__IsSampleLooped(voice) : 0;
 }
 
 // Stops the voice, deletes its handle and clears the caller's pointer to it.
@@ -100,7 +100,7 @@ void SfxPlayer::Update()
     if (state != kPlayerFinishing) return;
     int done = 1;
     for (Voice* voice = FirstVoice(this); voice && done; voice = NextVoice(this, voice)) {
-        if (!Voice__IsFinished(voice) && !Voice__IsLooped_8026849C(voice)) done = 0;
+        if (!Voice__IsFinished(voice) && !Voice__IsSampleLooped(voice)) done = 0;
     }
     if (done) state = kPlayerDone;
 }

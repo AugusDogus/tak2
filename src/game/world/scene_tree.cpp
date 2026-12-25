@@ -32,29 +32,29 @@ struct SceneNode {
 SIZE_CHECK(SceneNode, 0x30);
 
 extern "C" {
-extern S32 lbl_80406010;            // the node being drawn is in the frustum
-extern S32 lbl_80406014;            // the same for the debug view
-extern GP(char) lbl_80406080;       // start of the tree that is relocated
-extern GP(DatabaseTable) lbl_80406084; // instances of its file
+extern S32 gSceneNodeVisible;            // the node being drawn is in the frustum
+extern S32 gSceneNodeDebugVisible;            // the same for the debug view
+extern GP(char) gSceneTreeBase;       // start of the tree that is relocated
+extern GP(DatabaseTable) gSceneTreeInstances; // instances of its file
 
 // Draws a node and its children, unless the node is hidden or outside the frustum.
 void SceneTree__Render(SceneNode* node)
 {
     int flags = node->flags;
     if (((flags ^ kNodeHidden) & kNodeHidden) == 0) return;
-    lbl_80406010 = 1;
+    gSceneNodeVisible = 1;
     switch (flags & kNodeKindMask) {
     case kNodeInstance:
         SceneMgr__QueueNode(node);
         break;
     case kNodeGroup:
-        lbl_80406010 = Frustum__IsAABBVisible(node->bounds, ((unsigned)flags >> 29) & 1);     // kNodeSky
+        gSceneNodeVisible = Frustum__IsAABBVisible(node->bounds, ((unsigned)flags >> 29) & 1);     // kNodeSky
         break;
     case 2:
     case 3:
         break;
     }
-    if (lbl_80406010 == 0) return;
+    if (gSceneNodeVisible == 0) return;
     for (SceneNode* child = node->child; child != 0; child = child->next) SceneTree__Render(child);
 }
 
@@ -62,20 +62,20 @@ void SceneTree__Render(SceneNode* node)
 void SceneTree__DebugDrawBounds(SceneNode* node)
 {
     if (node->Visible()) {
-        lbl_80406014 = 1;
+        gSceneNodeDebugVisible = 1;
         switch (node->Kind()) {
         case kNodeInstance:
             AABB__DebugDraw(&node->instance->box);
             break;
         case kNodeGroup:
-            lbl_80406014 = Frustum__IsAABBVisible(node->bounds, (node->flags >> 29) & 1);     // kNodeSky
-            if (lbl_80406014 == 0) return;
+            gSceneNodeDebugVisible = Frustum__IsAABBVisible(node->bounds, (node->flags >> 29) & 1);     // kNodeSky
+            if (gSceneNodeDebugVisible == 0) return;
             AABB__DebugDraw(node->bounds);
             break;
         case 2:
             break;
         }
-        if (lbl_80406014 != 0) {
+        if (gSceneNodeDebugVisible != 0) {
             for (SceneNode* child = node->child; child != 0; child = child->next) SceneTree__DebugDrawBounds(child);
         }
     }
@@ -85,7 +85,7 @@ void SceneTree__DebugDrawBounds(SceneNode* node)
 static inline void RelocateLink(GP(SceneNode)& link)
 {
     if ((int)PORT_ADDR(link) == -1) link = 0;
-    else link = (SceneNode*)(lbl_80406080 + (int)PORT_ADDR(link));
+    else link = (SceneNode*)(gSceneTreeBase + (int)PORT_ADDR(link));
 }
 
 // Turns the offsets and the instance numbers of a node and of all below it into pointers.
@@ -96,8 +96,8 @@ void SceneTree__Relocate(SceneNode* node)
     RelocateLink(node->next);
     switch (node->Kind()) {
     case kNodeInstance:
-        if (lbl_80406084 != 0) {
-            node->instance = (Instance*)dblGetItem(lbl_80406084, node->index);
+        if (gSceneTreeInstances != 0) {
+            node->instance = (Instance*)dblGetItem(gSceneTreeInstances, node->index);
             if (node->instance->flags & kInstanceSky) {
                 for (SceneNode* n = node; n != 0; n = n->parent) n->flags |= kNodeSky;
             }

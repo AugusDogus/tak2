@@ -24,11 +24,11 @@ struct AlchemyIngredient {
 
 extern "C" {
 extern char CAvatar__vtable[], lbl_8036A930[], lbl_8036A910[], lbl_8036A8E8[];    // of CAvatar and its three other bases
-extern char lbl_80373600[], lbl_8036E640[];     // ActorInterface, WaterPoolFloater
+extern char ActorInterface__vtable[], WaterPoolFloater__vtable[];     // ActorInterface, WaterPoolFloater
 extern GP(Skeleton) lbl_803C5550[];
-extern AlchemyIngredient lbl_803A2A38[30];              // 10 animals, 10 minerals, 10 vegetables
-extern GP(const char) lbl_803A2BA0[8];                  // voice-over for each new power level
-extern Vec3f lbl_803D6148;                              // up, the direction to an actor at the same place
+extern AlchemyIngredient gAlchemyIngredients[30];              // 10 animals, 10 minerals, 10 vegetables
+extern GP(const char) gPowerLevelVoiceOvers[8];                  // voice-over for each new power level
+extern Vec3f kUpVector;                              // up, the direction to an actor at the same place
 
 int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int ScaleVolume(CAvatar* self, const char* bone, const Vec3f& scale) asm("CProtagonist__ScaleBoneVolume");
@@ -40,7 +40,7 @@ void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, Event
 // Flags of the pickup table (PickupFlags).
 
 // The end of the inline destructors: a base gets its own vtable back.
-static inline void DestroyFloater(AvatarInterface& floater) { OFF(char*, &floater, 0x18) = lbl_8036E640; }
+static inline void DestroyFloater(AvatarInterface& floater) { OFF(char*, &floater, 0x18) = WaterPoolFloater__vtable; }
 
 static inline int Level() { return gWorld->setup->level; }
 static inline void SetFrame(ObbShape& box, Mtx33* rot, Vec3f* pos)
@@ -108,8 +108,8 @@ void CAvatar__dtor(CAvatar* self, int flags)
     self->boardMode.~AvatarModeBoard();
     self->tuning.~AvatarTuning();
     DestroyFloater(*self);
-    EventListener__Destroy((EventHandler*)((char*)self + 0x194), 0);
-    OFF(char*, self, 0x190) = lbl_80373600;
+    EventHandler__dtor((EventHandler*)((char*)self + 0x194), 0);
+    OFF(char*, self, 0x190) = ActorInterface__vtable;
     CProtagonist__dtor(self, flags);
 }
 }
@@ -124,7 +124,7 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
 {
     int result = CProtagonist__Init(self, model);
     strcpy(self->ts->actorInfo.name, "Avatar");
-    self->category |= kLayer08000000.Plus(kLayer01000000).Plus(kLayer02000000);
+    self->category |= kLayerAvatars.Plus(kLayer01000000).Plus(kLayer02000000);
     int none = 0;                       // the literal in its place gives other code
     if (onLayer04000000) self->category |= kLayer04000000;
     self->includeMask = kLayerAll;
@@ -173,10 +173,10 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
     case LEVEL_D_SNOW: case LEVEL_D_SANDAIR: case LEVEL_D_SNOWTRICK:
         self->snowSprayEmitter = CreateEmitter("SB_Snowboard_Spray", &self->pos, &self->vel, 0, 0, 0, 0, 0, -1);
         self->turboTrailEmitter = CreateEmitter("TurboTrail", &self->pos, &self->vel, 0, 0, 0, 0, 0, -1);
-        if (gTracks) {
-            int set = TireTrackMgr__FindSet(gTracks, "miscobj\\snowtrak.dbl");
+        if (gTireTracks) {
+            int set = TireTrackMgr__FindSet(gTireTracks, "miscobj\\snowtrak.dbl");
             if (set >= 0) {
-                self->snowTrack = TireTrackMgr__CreateTrack(gTracks, set);
+                self->snowTrack = TireTrackMgr__CreateTrack(gTireTracks, set);
                 if (self->snowTrack) self->snowTrack->SetWidth(0.25f);
             }
         }
@@ -186,7 +186,7 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
         CProtagonist__AddBoneVolumeByName(self, "kayak");
         CProtagonist__AddBoneVolumeByName(self, "pelvis");
         CProtagonist__EndVolumes(self);
-        self->Protagonist_v37(1);
+        self->SetUseVolumes(1);
         ScaleVolume(self, "kayak", Vec3f(0.75f, 0.5f, 1.0f));
         MoveVolume(self, "kayak", Vec3f(0.0f, 0.125f, 0.0f));
         ScaleVolume(self, "pelvis", Vec3f(2.0f, 2.0f, 5.0f));
@@ -219,7 +219,7 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
     self->forceAnimation = 1;
     SetFrame(self->box, &self->rot, &self->worldCenter);
     CAvatar__ResetBounds(self);
-    self->Actor_v17();
+    self->OnMoved();
     self->invulnerableTime = 0.0f;
     self->maxHealth = 1.0f;
     CAvatar__SetHealth(self, 1.0f);
@@ -235,18 +235,18 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
     self->weight = -0.75f;
     AvatarInterface& floater = *self;
     AddWaterFloater(gSplashes, &floater);
-    if (CActor__GetBoneMatrix(self, "thwark", &self->thwarkBone)) CActor__ShowBone(self, self->thwarkBone, 1);
-    if (CActor__GetBoneMatrix(self, "snowboard", &self->snowboardBone)) CActor__ShowBone(self, self->snowboardBone, 0);
-    if (CActor__GetBoneMatrix(self, "barrel", &self->barrelBone)) CActor__ShowBone(self, self->barrelBone, 0);
-    if (CActor__GetBoneMatrix(self, "kayak", &self->kayakBone)) CActor__ShowBone(self, self->kayakBone, 0);
-    if (CActor__GetBoneMatrix(self, "dreamshaker", &self->dreamshakerBone)) CActor__ShowBone(self, self->dreamshakerBone, 0);
-    if (CActor__GetBoneMatrix(self, "thwark", &self->thwarkBone)) CActor__ShowBone(self, self->thwarkBone, 0);
-    if (CActor__GetBoneMatrix(self, "bolas", &self->bolasBone)) CActor__ShowBone(self, self->bolasBone, 0);
-    if (CActor__GetBoneMatrix(self, "claws", &self->clawsBone)) CActor__ShowBone(self, self->clawsBone, 0);
-    CActor__GetBoneMatrix(self, "bigf!2", &self->featherBone);
+    if (CActor__FindBoneId(self, "thwark", &self->thwarkBone)) CActor__ShowBone(self, self->thwarkBone, 1);
+    if (CActor__FindBoneId(self, "snowboard", &self->snowboardBone)) CActor__ShowBone(self, self->snowboardBone, 0);
+    if (CActor__FindBoneId(self, "barrel", &self->barrelBone)) CActor__ShowBone(self, self->barrelBone, 0);
+    if (CActor__FindBoneId(self, "kayak", &self->kayakBone)) CActor__ShowBone(self, self->kayakBone, 0);
+    if (CActor__FindBoneId(self, "dreamshaker", &self->dreamshakerBone)) CActor__ShowBone(self, self->dreamshakerBone, 0);
+    if (CActor__FindBoneId(self, "thwark", &self->thwarkBone)) CActor__ShowBone(self, self->thwarkBone, 0);
+    if (CActor__FindBoneId(self, "bolas", &self->bolasBone)) CActor__ShowBone(self, self->bolasBone, 0);
+    if (CActor__FindBoneId(self, "claws", &self->clawsBone)) CActor__ShowBone(self, self->clawsBone, 0);
+    CActor__FindBoneId(self, "bigf!2", &self->featherBone);
     self->unk_6334 = 1.0f;
     self->unk_6338 = 1.0f;
-    if (CActor__GetBoneMatrix(self, "spine1", &self->spineBone)) {
+    if (CActor__FindBoneId(self, "spine1", &self->spineBone)) {
         self->feetOffset = CActor__GetBoneStartModelPos(self, self->spineBone);
         // A default if the bone is not where it should be.
         const Vec3f& offset = self->feetOffset;
@@ -260,19 +260,19 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
     self->tetherTarget = 0;
     self->tether = 0;
     self->grapnelPost = 0;
-    CActor__GetBoneMatrix(self, "head", &self->headBone);
-    CActor__GetBoneMatrix(self, "handright", &self->rightHandBone);
-    CActor__GetBoneMatrix(self, "footLeft", &self->leftFootBone);
-    CActor__GetBoneMatrix(self, "footRight", &self->rightFootBone);
+    CActor__FindBoneId(self, "head", &self->headBone);
+    CActor__FindBoneId(self, "handright", &self->rightHandBone);
+    CActor__FindBoneId(self, "footLeft", &self->leftFootBone);
+    CActor__FindBoneId(self, "footRight", &self->rightFootBone);
     if (self->ts->textureAnim) self->ts->textureAnim->frameTime = -1;
 
     char path[0x78];
     LoadContext* files = &gDataPath;
     GetPath(files, path);
     LoadContext__SetBasePath(files, "miscobj\\");
-    self->leftFootprint = GroundDecalMgr__LoadDecalModel(gWorldFx40, files, "lfoot");
-    self->rightFootprint = GroundDecalMgr__LoadDecalModel(gWorldFx40, files, "rfoot");
-    self->footprints = GroundDecalMgr__CreateSet(gWorldFx40, 0, 0);
+    self->leftFootprint = GroundDecalMgr__LoadDecalModel(gGroundDecals, files, "lfoot");
+    self->rightFootprint = GroundDecalMgr__LoadDecalModel(gGroundDecals, files, "rfoot");
+    self->footprints = GroundDecalMgr__CreateSet(gGroundDecals, 0, 0);
     self->footprints->maxDecals = 10;
     self->footprints->flags = 1;
     self->footprints->SetTimes(5.0f, 1.0f);
@@ -291,7 +291,7 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
     self->ts->lightMask = 15;
     self->ts->lightScale = 1.0f;
     self->ts->flags2 |= kInstanceOverOverlay;
-    fn_8011A864(self->inventory);
+    AvatarInventory__RestoreHandItem(self->inventory);
     self->hasFeatherColor = IsUnlocked("UnlockableFeatherColor");
     self->hasStrongerMagnet = IsUnlocked("UnlockableStrongerMagnet");
     self->hasParticle = IsUnlocked("UnlockableParticle");
@@ -477,24 +477,24 @@ void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender)
         switch (pickup->kind) {
         case PICKUP_ALCHEMY_LIVE_ANIMAL:
             for (int i = 0; i < 10; i++)
-                if (strcasecmp(lbl_803A2A38[i].model, pickup->modelName) == 0)
-                    AvatarInventory__AddItem(self->inventory, AVATAR_ITEM_ALCHEMY_ANIMAL, 0, lbl_803A2A38[i].amount);
+                if (strcasecmp(gAlchemyIngredients[i].model, pickup->modelName) == 0)
+                    AvatarInventory__AddItem(self->inventory, AVATAR_ITEM_ALCHEMY_ANIMAL, 0, gAlchemyIngredients[i].amount);
             return;
         case PICKUP_ALCHEMY_ANIMAL:
             AvatarInventory__AddItem(self->inventory, AVATAR_ITEM_ALCHEMY_ANIMAL, 0, 10.0f);
             return;
         case PICKUP_ALCHEMY_MINERAL:
             for (int i = 10; i < 20; i++)
-                if (strcasecmp(lbl_803A2A38[i].model, pickup->modelName) == 0) {
-                    AvatarInventory__AddItem(self->inventory, AVATAR_ITEM_ALCHEMY_MINERAL, 0, lbl_803A2A38[i].amount);
+                if (strcasecmp(gAlchemyIngredients[i].model, pickup->modelName) == 0) {
+                    AvatarInventory__AddItem(self->inventory, AVATAR_ITEM_ALCHEMY_MINERAL, 0, gAlchemyIngredients[i].amount);
                     return;
                 }
             AvatarInventory__AddItem(self->inventory, AVATAR_ITEM_ALCHEMY_MINERAL, 0, 10.0f);
             return;
         case PICKUP_ALCHEMY_VEGETABLE:
             for (int i = 20; i < 30; i++)
-                if (strcasecmp(lbl_803A2A38[i].model, pickup->modelName) == 0) {
-                    AvatarInventory__AddItem(self->inventory, AVATAR_ITEM_ALCHEMY_VEGETABLE, 0, lbl_803A2A38[i].amount);
+                if (strcasecmp(gAlchemyIngredients[i].model, pickup->modelName) == 0) {
+                    AvatarInventory__AddItem(self->inventory, AVATAR_ITEM_ALCHEMY_VEGETABLE, 0, gAlchemyIngredients[i].amount);
                     return;
                 }
             AvatarInventory__AddItem(self->inventory, AVATAR_ITEM_ALCHEMY_VEGETABLE, 0, 10.0f);
@@ -564,7 +564,7 @@ void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender)
             AvatarInventory__EmptyHand(self->inventory, 1);
             Hold(self, pickup);
             CPickup__SetDeathTimer(pickup, 0.0f);
-            if (pickup->unk_63C) fn_80118F90(self, pickup);
+            if (pickup->unk_63C) CAvatar__ExpireOtherPickups(self, pickup);
             AvatarInventory__TakeCarried(self->inventory);
             *taken = 1;
             if (pickup->info->flags & kPickupRemove) self->carried = 0;
@@ -586,7 +586,7 @@ static inline void SetRay(Vec3f& start, Vec3f& dir, const Vec3f& p)
 // Direction from the avatar to an actor, a fixed one if they are at the same place.
 #define DIRECTION_TO(actor)                         \
     Vec3f dir = (actor)->Pos() - *box.pos;          \
-    if (!Normalize(dir)) dir = lbl_803D6148
+    if (!Normalize(dir)) dir = kUpVector
 
 void CAvatar::HandleEvent(int id, void* data, CActor* sender)
 {
@@ -605,7 +605,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
     }
     case 0x10:
         CAvatar__TuningChanged(this);
-        Actor_v17();
+        OnMoved();
         break;
     case 0x1:
         linkCameraRequests++;
@@ -634,7 +634,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
             if (blast->owner == 0x67 && Y(blast->pos) + 0.5f < Y(pos)) break;
             if (!blast->knockUp) up = 0.0f;
             Vec3f dir = blast->pos - *box.pos;
-            if (!Normalize(dir)) dir = lbl_803D6148;
+            if (!Normalize(dir)) dir = kUpVector;
             CurrentMode()->Hit(blast->pos, dir, 0x44, -1, 0, up, power);
         }
         break;
@@ -645,12 +645,12 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
             state->HandleEvent(EVENT_TO_AVATARS | 0x2B, held, this);
             CFloater__SetStationary((CFloater*)held, 0);
             U8 bone;
-            CActor__GetBoneMatrix(sender, "nose", &bone);
+            CActor__FindBoneId(sender, "nose", &bone);
             CSimple__SetCarrier((CSimple*)held, sender, bone, 0.5f);
             SendEvent(&gEvents, EVENT_TO_ACTORS | 0x2A, 0, sender, Handler(held));
             SendEvent(&gEvents, EVENT_TO_ACTORS | 0xF0, 0, held, Handler(sender));
         } else if (mode == AVATAR_MODE_ROAM) {
-            fn_80130A3C((AvatarModeRoam*)modes[AVATAR_MODE_ROAM], sender);
+            AvatarModeRoam__StartOnNose((AvatarModeRoam*)modes[AVATAR_MODE_ROAM], sender);
             SendEvent(&gEvents, EVENT_TO_ACTORS | 0xF0, 0, this, Handler(sender));
         }
         break;
@@ -717,11 +717,11 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
                 Vec3f goal;
                 goal = start->mtx.Pos();
                 float degrees = 0.0f;
-                degrees = Atan2N(start->mtx.m[2][0], start->mtx.m[2][2]) * lbl_80406F8C;
+                degrees = Atan2N(start->mtx.m[2][0], start->mtx.m[2][2]) * kRadToDeg;
                 CmdCon__PrintNotify(gConsole, "Destination: %f, %f, %f Heading %f", goal.x, goal.y, goal.z, degrees);
                 safeUsed[0] = 1;
                 safePos[0] = goal;
-                safeYaw[0] = degrees * lbl_80406F88;
+                safeYaw[0] = degrees * kDegToRad;
                 switch (Level()) {
                 case LEVEL_ST2RAA: case LEVEL_ST2RWA: case LEVEL_ST2RAB: case LEVEL_ST2RWB: case LEVEL_ST2RWC: case LEVEL_ST2RR3:
                 case LEVEL_HOLOJON:
@@ -741,7 +741,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
                 SendEvent(&gEvents, EVENT_TO_ACTORS | 0xEF, 0, 0, 0);
                 break;
             }
-            FollowCamera__Reset((FollowCamera*)CameraList__Find(&camera->stack, kFollowCam));
+            FollowCamera__Reset((FollowCamera*)CameraStack__Find(&camera->stack, kFollowCam));
         }
         break;
     case 0x57:
@@ -801,7 +801,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
                         CQueryXZ query;
                         Vec3f& start = query.ray.start;
                         Vec3f& down = query.ray.dir;
-                        query.includeMask = kLayerC0000000;
+                        query.includeMask = kLayerWorld;
                         SetRay(start, down, pos);
                         if (CastQuery(&query)) {
                             if (__builtin_fabsf(query.end.y - Y(sender->pos)) < 0.2f) {
@@ -815,14 +815,14 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
                         ZeroVec(vel);
                         ZeroVec(angVel);
                         SendEvent(&gEvents, EVENT_TO_ACTORS | 0xD6, 0, this, Handler(sender));
-                        fn_801309CC((AvatarModeRoam*)modes[AVATAR_MODE_ROAM]);
+                        AvatarModeRoam__StartInteraction15((AvatarModeRoam*)modes[AVATAR_MODE_ROAM]);
                     }
                 }
             }
         }
         break;
     case 0xDA:
-        fn_801309F8((AvatarModeRoam*)modes[AVATAR_MODE_ROAM], sender);
+        AvatarModeRoam__StartAtPartner((AvatarModeRoam*)modes[AVATAR_MODE_ROAM], sender);
         break;
     case 0xD9: {                        // hit by the sender, `data` is the change of the health
         DIRECTION_TO(sender);
@@ -853,7 +853,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         break;
     case 0x103:
         goReceiver = 0;
-        gWorld->hud->HideRecord();
+        gWorld->hud->HideHelpIcon();
         break;
     case 0x2B: case 0x2C: case 0x77: case 0x82: case 0xB3: case 0xB4: case 0xB5: case 0xB7: case 0xBD: case 0xFD:
     case 0x110: case 0x111: case 0x130: case 0x131: case 0x15E: case 0x15F:
@@ -906,9 +906,9 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
             case 8: hint = 61; break;
             }
             HintTable__Clear(&gGame->hints);
-            CGameMgr__ShowHint(&gGame->hints, hint, 6.0f, 1);
+            HintTable__Show(&gGame->hints, hint, 6.0f, 1);
             if (power >= 1 && power <= 8) {
-                VoiceOverDB__Play(&gVoiceOver, lbl_803A2BA0[power - 1], 1);
+                VoiceOverDB__Play(&gVoiceOver, gPowerLevelVoiceOvers[power - 1], 1);
                 Start(&interactMode, 22);
             }
         }
@@ -972,7 +972,7 @@ int CAvatar__IsInputHeld(CAvatar* self, int input)
 }
 
 // Is action 7 of the controller map held?
-int fn_8010F1DC(CAvatar* self)
+int CAvatar__IsShiftHeld(CAvatar* self)
 {
     AvatarInput* input = self->input;
     if (input) return AvatarInput__IsShiftHeld(input);

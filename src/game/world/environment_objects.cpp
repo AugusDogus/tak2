@@ -16,7 +16,7 @@ SIZE_CHECK(EnvironmentObjectType, 0x8);
 enum { kNumEnvironmentObjectTypes = 7 };
 
 extern "C" {
-extern EnvironmentObjectType lbl_803A0248[kNumEnvironmentObjectTypes];
+extern EnvironmentObjectType gEnvironmentObjectTypes[kNumEnvironmentObjectTypes];
 }
 
 // A macro: as an inline function it changes the code of EnvLoad_GlobalWind.
@@ -26,10 +26,10 @@ static inline Instance* FindInstance(char* name) { return LoadContext__FindInsta
 
 extern "C" {
 // Reads one object if name is the name of a type in the table. Returns 0 if it is not, then it is an actor.
-int Environment__InitializeTypeProperties(const char* name, int, int)
+int Environment__LoadObject(const char* name, int, int)
 {
     EnvironmentObjectType* found = 0;
-    EnvironmentObjectType* type = lbl_803A0248;
+    EnvironmentObjectType* type = gEnvironmentObjectTypes;
     EnvironmentObjectType* end = type + kNumEnvironmentObjectTypes;
     // The addresses are compared as signed numbers.
     for (; (int)type < (int)end; type++)

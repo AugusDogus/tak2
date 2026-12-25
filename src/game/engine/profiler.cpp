@@ -13,44 +13,44 @@ struct OSBootInfo {
 #define OS_TIMER_CLOCK (((OSBootInfo*)0x80000000)->busClock / 4)    // ticks of OSGetTime per second
 
 enum {
-    kTimedFrames = 15,              // length of lbl_803D49B8 and of ProfilerSection::ticks
+    kTimedFrames = 15,              // length of gFrameStartTimes and of ProfilerSection::ticks
     kHistoryFrames = 100,           // length of ProfilerSection::history
     kMinSections = PROFILE_DBL_PARSE + 1,
     kSectionColors = 6
 };
 
 extern "C" {
-extern S32 lbl_8040567C;            // the timer has never been started
-extern S32 lbl_80405F44;            // next entry of lbl_803D49B8
-extern long long lbl_80405F58;      // start of the timer, in ticks
-extern U32 lbl_80405F60;            // milliseconds at the first start, never read
-extern U32 lbl_803D49B8[kTimedFrames];  // times of the last frames, in milliseconds
+extern S32 gTimerNeverStarted;            // the timer has never been started
+extern S32 gNextFrameStart;            // next entry of gFrameStartTimes
+extern long long gTimerStart;      // start of the timer, in ticks
+extern U32 gFirstTimerStart;            // milliseconds at the first start, never read
+extern U32 gFrameStartTimes[kTimedFrames];  // times of the last frames, in milliseconds
 
-extern GP(S32) lbl_80405660;        // the sections in the order of their registration
-extern S32 lbl_80405664;            // sections allocated
-extern S32 lbl_80405668;            // highest registered section + 1
-extern S32 lbl_8040566C;            // current entry of ProfilerSection::ticks
-extern S32 lbl_80405670;            // next entry of ProfilerSection::history
-extern S32 lbl_80405674;            // the history has been filled once, never read
-extern S32 lbl_80405678;            // sections were added since the legend was printed
-extern S32 lbl_80405F64;            // sections registered
+extern GP(S32) gProfilerOrder;        // the sections in the order of their registration
+extern S32 gProfilerCapacity;            // sections allocated
+extern S32 gProfilerSectionEnd;            // highest registered section + 1
+extern S32 gProfilerFrame;            // current entry of ProfilerSection::ticks
+extern S32 gProfilerHistoryPos;            // next entry of ProfilerSection::history
+extern S32 gProfilerHistoryFull;            // the history has been filled once, never read
+extern S32 gProfilerLegendChanged;            // sections were added since the legend was printed
+extern S32 gProfilerSectionCount;            // sections registered
 
-extern U32 lbl_803A6B1C[kSectionColors];                // colours of the bars, RGBA
-extern GP(const char) lbl_803A6B34[kSectionColors];     // and their names
+extern U32 kProfilerColors[kSectionColors];                // colours of the bars, RGBA
+extern GP(const char) kProfilerColorNames[kSectionColors];     // and their names
 
 // Starts the timer at 0.
 void Timer__Init() {
     long long ticks = OSGetTime();
     gTimerLo_A = ticks;
-    lbl_80405F58 = ticks;
+    gTimerStart = ticks;
     U32 now = Timer__GetMilliseconds();
-    lbl_80405658 = now;
-    if (lbl_8040567C) {
-        lbl_80405F60 = now;
-        lbl_8040567C = 0;
+    gLastTime = now;
+    if (gTimerNeverStarted) {
+        gFirstTimerStart = now;
+        gTimerNeverStarted = 0;
     }
-    lbl_80405F44 = 0;
-    for (int i = 0; i < kTimedFrames; i++) lbl_803D49B8[i] = now;
+    gNextFrameStart = 0;
+    for (int i = 0; i < kTimedFrames; i++) gFrameStartTimes[i] = now;
 }
 
 // The end of the timer: nothing to do.
@@ -58,58 +58,58 @@ void Timer__Shutdown() {}
 
 // Milliseconds since the start of the timer, or the recorded time during a playback.
 unsigned Timer__GetMilliseconds() {
-    if (lbl_8040564C) return lbl_80405650;
+    if (gUseRecordedTime) return gRecordedTime;
     long long ticks = OSGetTime();
     gTimerLo_A = ticks;
-    unsigned long long ms = (unsigned long long)(ticks - lbl_80405F58) / (OS_TIMER_CLOCK / 1000);
-    lbl_80405658 = ms;
+    unsigned long long ms = (unsigned long long)(ticks - gTimerStart) / (OS_TIMER_CLOCK / 1000);
+    gLastTime = ms;
     return ms;
 }
 
 // Once per frame: averages the frame time over the last 15 frames.
 void Timer__UpdateFrameDelta() {
     U32 now = Timer__GetMilliseconds();
-    int i = lbl_80405F44;
-    float seconds = (float)(now - lbl_803D49B8[i]) * (1.0f / (1000 * kTimedFrames));
+    int i = gNextFrameStart;
+    float seconds = (float)(now - gFrameStartTimes[i]) * (1.0f / (1000 * kTimedFrames));
     gSecPerTick = seconds;
     if (seconds > 0.1f) gSecPerTick = 0.1f;
-    lbl_803D49B8[i] = now;
-    lbl_80405F44 = i + 1;
-    if (lbl_80405F44 == kTimedFrames) lbl_80405F44 = 0;
+    gFrameStartTimes[i] = now;
+    gNextFrameStart = i + 1;
+    if (gNextFrameStart == kTimedFrames) gNextFrameStart = 0;
 }
 
 // `sections` is the number of sections to make room for. With 0 there is no profiler: nothing can be registered or timed.
 void Profiler__Init(unsigned sections) {
     if (!sections) return;
-    if (sections < kMinSections) lbl_80405664 = kMinSections;
-    else lbl_80405664 = sections;
-    gProfilerRecords = (ProfilerSection*)MemAlloc(lbl_80405664 * sizeof(ProfilerSection), 8);
-    memset(gProfilerRecords, 0, lbl_80405664 * sizeof(ProfilerSection));
-    lbl_80405660 = (S32*)MemAlloc(lbl_80405664 * sizeof(S32), 8);
-    lbl_80405F64 = 0;
+    if (sections < kMinSections) gProfilerCapacity = kMinSections;
+    else gProfilerCapacity = sections;
+    gProfilerRecords = (ProfilerSection*)MemAlloc(gProfilerCapacity * sizeof(ProfilerSection), 8);
+    memset(gProfilerRecords, 0, gProfilerCapacity * sizeof(ProfilerSection));
+    gProfilerOrder = (S32*)MemAlloc(gProfilerCapacity * sizeof(S32), 8);
+    gProfilerSectionCount = 0;
     gProfilerRunning = 0;
-    lbl_80405678 = 0;
-    lbl_8040566C = 0;
-    lbl_80405670 = 0;
-    lbl_80405674 = 0;
+    gProfilerLegendChanged = 0;
+    gProfilerFrame = 0;
+    gProfilerHistoryPos = 0;
+    gProfilerHistoryFull = 0;
     Profiler__InitTimingBars();
 }
 
 // Forgets all times and all sections but the standard ones.
 void Profiler__Reset() {
-    memset(gProfilerRecords, 0, lbl_80405664 * sizeof(ProfilerSection));
-    lbl_80405F64 = 0;
+    memset(gProfilerRecords, 0, gProfilerCapacity * sizeof(ProfilerSection));
+    gProfilerSectionCount = 0;
     gProfilerRunning = 0;
-    lbl_80405678 = 0;
-    lbl_8040566C = 0;
-    lbl_80405670 = 0;
-    lbl_80405674 = 0;
+    gProfilerLegendChanged = 0;
+    gProfilerFrame = 0;
+    gProfilerHistoryPos = 0;
+    gProfilerHistoryFull = 0;
     Profiler__InitTimingBars();
 }
 
 // Registers the standard sections.
 void Profiler__InitTimingBars() {
-    lbl_80405668 = 0;
+    gProfilerSectionEnd = 0;
     Profiler__SetName(PROFILE_ENTIRE_LOOP, "Entire loop", 1);
     Profiler__SetName(PROFILE_RENDER_ASYNC, "Render Async", 0);
     Profiler__SetName(PROFILE_VSYNC, "Vsync", 0);
@@ -136,9 +136,9 @@ void Profiler__Shutdown() {
         MemFree(gProfilerRecords);
         gProfilerRecords = 0;
     }
-    if (lbl_80405660) {
-        MemFree(lbl_80405660);
-        lbl_80405660 = 0;
+    if (gProfilerOrder) {
+        MemFree(gProfilerOrder);
+        gProfilerOrder = 0;
     }
 }
 
@@ -147,30 +147,30 @@ void Profiler__Shutdown() {
 void Profiler__Print() {
     int i;
     if (!gProfilerRecords) return;
-    if (lbl_80405678) {
+    if (gProfilerLegendChanged) {
         DebugPrintf("Profiler timing bars:\n");
         CmdCon__Print(gConsole, "Profiler timing bars:");
-        for (i = 0; i < lbl_80405F64; i++) {
-            DebugPrintf("   %s: %s\n", lbl_803A6B34[i % kSectionColors], gProfilerRecords[lbl_80405660[i]].name);
-            CmdCon__Print(gConsole, "   %s: %s", lbl_803A6B34[i % kSectionColors], gProfilerRecords[lbl_80405660[i]].name);
+        for (i = 0; i < gProfilerSectionCount; i++) {
+            DebugPrintf("   %s: %s\n", kProfilerColorNames[i % kSectionColors], gProfilerRecords[gProfilerOrder[i]].name);
+            CmdCon__Print(gConsole, "   %s: %s", kProfilerColorNames[i % kSectionColors], gProfilerRecords[gProfilerOrder[i]].name);
         }
-        lbl_80405678 = 0;
+        gProfilerLegendChanged = 0;
     }
     if (gProfilerRunning) {
         Profiler__Stop(PROFILE_ENTIRE_LOOP);
-        for (i = 0; i < lbl_80405668; i++) {
-            gProfilerRecords[i].history[lbl_80405670] = gProfilerRecords[i].ticks[lbl_8040566C];
+        for (i = 0; i < gProfilerSectionEnd; i++) {
+            gProfilerRecords[i].history[gProfilerHistoryPos] = gProfilerRecords[i].ticks[gProfilerFrame];
         }
-        lbl_80405670++;
-        if (lbl_80405670 >= kHistoryFrames) {
-            lbl_80405670 = 0;
-            lbl_80405674 = 1;
+        gProfilerHistoryPos++;
+        if (gProfilerHistoryPos >= kHistoryFrames) {
+            gProfilerHistoryPos = 0;
+            gProfilerHistoryFull = 1;
         }
     }
     gProfilerRunning = 1;
-    lbl_8040566C++;
-    if (lbl_8040566C >= kTimedFrames) lbl_8040566C = 0;
-    for (i = 0; i < lbl_80405668; i++) gProfilerRecords[i].ticks[lbl_8040566C] = 0;
+    gProfilerFrame++;
+    if (gProfilerFrame >= kTimedFrames) gProfilerFrame = 0;
+    for (i = 0; i < gProfilerSectionEnd; i++) gProfilerRecords[i].ticks[gProfilerFrame] = 0;
     gProfilerDepth = 0;
     Profiler__Start(PROFILE_ENTIRE_LOOP);
 }
@@ -178,13 +178,13 @@ void Profiler__Print() {
 // Registers section `id`. Returns 0 if the id is out of range or taken.
 int Profiler__SetName(int id, const char* name, int overlapping) {
     if (!gProfilerRecords) return 0;
-    if (id >= lbl_80405664) return 0;
+    if (id >= gProfilerCapacity) return 0;
     if (strlen(gProfilerRecords[id].name) != 0) return 0;
     strncpy(gProfilerRecords[id].name, name, sizeof(gProfilerRecords[id].name));
     gProfilerRecords[id].overlapping = overlapping;
-    lbl_80405660[lbl_80405F64++] = id;
-    if (id + 1 > lbl_80405668) lbl_80405668 = id + 1;
-    lbl_80405678 = 1;
+    gProfilerOrder[gProfilerSectionCount++] = id;
+    if (id + 1 > gProfilerSectionEnd) gProfilerSectionEnd = id + 1;
+    gProfilerLegendChanged = 1;
     return 1;
 }
 
@@ -217,7 +217,7 @@ void Profiler__Stop(int id) {
 void Profiler__AccumulateSection(int id) {
     int ticks = (S32)gTimerLo_A - (S32)gProfilerRecords[id].start;
     if (ticks < 0) ticks = 0;
-    gProfilerRecords[id].ticks[lbl_8040566C] += ticks;
+    gProfilerRecords[id].ticks[gProfilerFrame] += ticks;
 }
 
 // Average time of a section in milliseconds per frame, without the frame in progress.
@@ -226,7 +226,7 @@ float Profiler__ComputeSectionTime(int id) {
     U32 sum = 0;
     U32* ticks = gProfilerRecords[id].ticks;
     for (int i = 0; i < kTimedFrames; i++) {
-        if (i != lbl_8040566C) sum += ticks[i];
+        if (i != gProfilerFrame) sum += ticks[i];
     }
     return (float)sum * 1000.0f / ((float)OS_TIMER_CLOCK * (float)(kTimedFrames - 1));
 }
@@ -234,16 +234,16 @@ float Profiler__ComputeSectionTime(int id) {
 // Number of bars to draw.
 int Profiler__GetSectionCount() {
     if (!gProfilerRunning) return 0;
-    return lbl_80405F64;
+    return gProfilerSectionCount;
 }
 
 // Colour of a bar.
 U32* Profiler__GetSectionColor(int bar) {
-    return &lbl_803A6B1C[bar % kSectionColors];
+    return &kProfilerColors[bar % kSectionColors];
 }
 
 // Length of a bar: 1 stands for 100 ms.
 float Profiler__GetSectionLoad(int bar) {
-    return Profiler__ComputeSectionTime(lbl_80405660[bar]) * 0.01f;
+    return Profiler__ComputeSectionTime(gProfilerOrder[bar]) * 0.01f;
 }
 }

@@ -43,7 +43,7 @@ void Wheel__ForgetActor(Wheel* self, CActor* actor)
 
 // The three functions with a name create an emitter at the contact point with the velocity of the body; name 0: none. The catapult
 // passes 0 to the first, "CatWheelDust" to the second (used on dirt) and "EMITTER_WHEEL_ON_GRASS" to the third (grass, snow, ice).
-void fn_800EA434(Wheel* self, const char* name)
+void Wheel__CreateGroundEmitter(Wheel* self, const char* name)
 {
     self->groundEmitter = name ? SpawnParticles(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
 }
@@ -119,7 +119,7 @@ int Wheel__ProbeGround(Wheel* self)
             actor->deathEvents |= EVENT_TO_ACTORS;
         } else {
             self->hitActor = 0;
-            self->hitGround = gWorldObj410;
+            self->hitGround = gSurfaceMap;
         }
         return 1;
     }
@@ -143,11 +143,11 @@ void Wheel__UpdateLoad(Wheel* self)
             self->ground = self->hitGround;
             self->groundActor = self->hitActor;
             self->grip = self->hitPos;
-            self->gripLocal = self->ground->ActorInterface_v06(self->grip);
+            self->gripLocal = self->ground->WorldToLocalPoint(self->grip);
         } else {
-            self->grip = self->ground->ActorInterface_v07(self->gripLocal);
+            self->grip = self->ground->LocalToWorldPoint(self->gripLocal);
         }
-        self->hitVel = self->ground->ActorInterface_v08(self->hitPos);
+        self->hitVel = self->ground->GetPointVelocity(self->hitPos);
         CRigidBody* body = self->body;
         Vec3f slip = body->vel + Cross(body->angVel * body->rot, self->hitPos - body->pos) - self->hitVel;
         Vec3f axis;
@@ -160,8 +160,8 @@ void Wheel__UpdateLoad(Wheel* self)
                      Dot(self->hitNormal, slip) * Y(self->damping);
         self->gripLoad = Dot(self->hitNormal, self->grip - self->hitPos) * Y(self->stiffness) + self->load;
         if (self->gripLoad > 0.0f && self->load > 0.0f) {
-            WheelSurface* friction = WheelSurfaceRecord__Find(lbl_804050DC, self->tread,
-                                                              self->ground->ActorInterface_v11(self->hitPos, -self->hitNormal, self->hitPart));
+            WheelSurface* friction = WheelSurfaceRecord__Find(gWheelFriction, self->tread,
+                                                              self->ground->GetSurfaceType(self->hitPos, -self->hitNormal, self->hitPart));
             if (friction) {
                 self->friction.latStaticCOF = friction->latStaticCOF;
                 self->friction.latDynamicCOF = friction->latDynamicCOF;
@@ -203,7 +203,7 @@ void Wheel__UpdatePosition(Wheel* self)
     axis = self->mountRot.Up();
     self->localPos = axis * self->length + self->mount;
     self->hitPos = self->localPos * self->body->rot + self->body->pos;
-    if (self->ground) self->hitVel = self->ground->ActorInterface_v08(self->hitPos);
+    if (self->ground) self->hitVel = self->ground->GetPointVelocity(self->hitPos);
     else ZeroVec(self->hitVel);
 }
 

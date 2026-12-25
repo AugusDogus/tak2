@@ -94,7 +94,7 @@ extern "C" void BezierPath__MeasureSegments(BezierPath* self)
 
 Vec3f BezierPath::EvaluateAtDistance(float distance)
 {
-    Profiler__Start(lbl_804057B0);
+    Profiler__Start(gPathProfilerSection);
     distance = SplinePath__WrapDistance(this, distance);
     int i = SplinePath__FindSegment(this, distance);
     float u;
@@ -119,7 +119,7 @@ Vec3f BezierPath::EvaluateAtDistance(float distance)
     lastPoint1 = p1;
     lastPoint2 = p2;
     lastPoint3 = p3;
-    Profiler__Stop(lbl_804057B0);
+    Profiler__Stop(gPathProfilerSection);
     return point;
 }
 
@@ -133,7 +133,7 @@ Vec3f BezierPath::GetTangentAtDistance(float distance)
 Vec3f BezierPath::GetDerivativeAtDistance(float distance)
 {
     if (lastDistance != distance) EvaluateAtDistance(distance);
-    Profiler__Start(lbl_804057B0);
+    Profiler__Start(gPathProfilerSection);
     float u = lastU;
     float v = 1.0f - u;
     float a = v * v * 3.0f;
@@ -141,7 +141,7 @@ Vec3f BezierPath::GetDerivativeAtDistance(float distance)
     float b = u * v;
     float c = u * u * 3.0f;
     Vec3f derivative = *lastPoint0 * -a + *lastPoint1 * (a - b) + *lastPoint2 * (b - c) + *lastPoint3 * c;
-    Profiler__Stop(lbl_804057B0);
+    Profiler__Stop(gPathProfilerSection);
     return derivative;
 }
 
@@ -165,7 +165,7 @@ extern "C" {
 // The function g++ makes for the globals of a file.
 void BezierPath__ConstructOrDestroyStatics(int construct, int priority)
 {
-    if (priority == kDefaultInitPriority && construct) lbl_803D5768.Set(0.0f, 0.0f, 0.0f);
+    if (priority == kDefaultInitPriority && construct) gPathsSquareOffset.Set(0.0f, 0.0f, 0.0f);
 }
 
 // Called before main.

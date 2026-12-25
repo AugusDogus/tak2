@@ -75,8 +75,8 @@ void AvatarRoamGuardian::Begin()
 {
     footBones[1] = avatar->rightFootBone;
     footBones[0] = avatar->leftFootBone;
-    CActor__GetBoneMatrix(avatar, "footLeft", &avatar->leftFootBone);
-    CActor__GetBoneMatrix(avatar, "footRight", &avatar->rightFootBone);
+    CActor__FindBoneId(avatar, "footLeft", &avatar->leftFootBone);
+    CActor__FindBoneId(avatar, "footRight", &avatar->rightFootBone);
     handleBones[0] = mode->toesLeftBone;
     handleBones[1] = mode->toesRightBone;
     SetToes(mode, avatar->leftFootBone, avatar->rightFootBone);
@@ -93,11 +93,11 @@ void AvatarRoamGuardian::Begin()
     }
     CCameraMgr* camera = avatar->camera;
     CameraStack* stack = &camera->stack;
-    savedCameraMode = stack->cur->Camera_v04();
+    savedCameraMode = stack->cur->GetType();
     camera->SetMode(kAttachedCam);
-    AttachedCamera* attached = (AttachedCamera*)CameraList__Find(&camera->stack, kAttachedCam);
+    AttachedCamera* attached = (AttachedCamera*)CameraStack__Find(&camera->stack, kAttachedCam);
     SetCameraOffset(attached, Vec3f(0.0f, 3.5f, -4.0f));
-    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
+    HintTable__Show(&gGame->hints, 0, 0.0f, 0);
     savedWeapon = avatar->heldWeapon;
     avatar->heldWeapon = HOLDS_NOTHING;
     leftBlocked = 0;
@@ -178,7 +178,7 @@ void AvatarRoamGuardian__DropFireball(AvatarRoamGuardian* self)
         self->fireSound = 0;
     }
     if (self->light) {
-        LightMgr__RemoveDynamicLight(&lbl_803D617C, (Light*)self->light);
+        LightMgr__RemoveDynamicLight(&gLightMgr, (Light*)self->light);
         if (self->light) delete self->light;
         self->light = 0;
     }
@@ -213,7 +213,7 @@ void AvatarRoamGuardian::HandleEvent(int id, void* data, CActor* sender)
 
 // A shot of weapon type `kind` hits the avatar. Returns 1 when that is all there is to do. A fireball that comes at the
 // right moment of a catch is held, B first, then C and D; most other hits make the avatar drop what it holds.
-int AvatarRoamGuardian::AvatarState_v24(int pos, int dir, int kind, int a, float speed, float damage, U32* flags)
+int AvatarRoamGuardian::OnHit(int pos, int dir, int kind, int a, float speed, float damage, U32* flags)
 {
     switch (kind) {
     case kWeaponShot57:
@@ -292,7 +292,7 @@ void AvatarRoamGuardian__CreateLight(AvatarRoamGuardian* self)
     light->type = kLight_Point;
     light->SetPos(pos);
     light->SetAttenuation(0.0f, 0.0f, 0.5f);
-    LightMgr__AddDynamicLight(&lbl_803D617C, light);
+    LightMgr__AddDynamicLight(&gLightMgr, light);
     self->light = light;
     light->flags |= kLight_On;
 }
@@ -303,12 +303,12 @@ void AvatarRoamGuardian__UpdateFireball(AvatarRoamGuardian* self)
     switch (self->hand) {
     case kPartJaw: {
         CAvatar* avatar = self->avatar;
-        self->firePos = CActor__GetBonePos(avatar, CActor__GetBoneMatrixAlt(avatar, "jaw"));
+        self->firePos = CActor__GetBonePos(avatar, CActor__GetBoneIdByName(avatar, "jaw"));
         break;
     }
     case kPartHandRight: {
         CAvatar* avatar = self->avatar;
-        self->firePos = CActor__GetBonePos(avatar, CActor__GetBoneMatrixAlt(avatar, "handright"));
+        self->firePos = CActor__GetBonePos(avatar, CActor__GetBoneIdByName(avatar, "handright"));
         break;
     }
     }

@@ -55,7 +55,7 @@ extern "C" int FollowCamera__FindPushOut(FollowCamera* self, const Vec3f* p, flo
             if (IsType(e, kClass_Simple) && FollowCamera__IgnoresContact(self, e, 0)) continue;
             if (IsType(e, kClass_Terrain)) {
                 FollowCamera__AddTerrainContact(self, c, kPassNearest);
-            } else if (IsType(e, kClass_40000000)) {
+            } else if (IsType(e, kClass_Static)) {
                 FollowCamera__AddStaticContact(self, c, kPassNearest);
             } else {
                 if (IsHidden(e)) continue;
@@ -69,7 +69,7 @@ extern "C" int FollowCamera__FindPushOut(FollowCamera* self, const Vec3f* p, flo
             if (IsType(e, kClass_Simple) && FollowCamera__IgnoresContact(self, e, 0)) continue;
             if (IsType(e, kClass_Terrain)) {
                 FollowCamera__AddTerrainContact(self, c, kPassSecond);
-            } else if (IsType(e, kClass_40000000)) {
+            } else if (IsType(e, kClass_Static)) {
                 FollowCamera__AddStaticContact(self, c, kPassSecond);
             } else {
                 if (IsHidden(e)) continue;

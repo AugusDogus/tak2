@@ -27,11 +27,11 @@ struct FlareElement : LensFlareElement {
 };
 
 extern "C" {
-extern Vec2f lbl_803E0350[4];           // corners of the unit square
-extern LensFlareDef lbl_803A9718[];     // elements of the standard flare
-extern S32 lbl_80405958;                // how many
-extern PerlinNoise lbl_803E03C4;
-extern char lbl_8038B1E0[];             // vtable of LensFlare
+extern Vec2f kLensFlareTexCoords[4];           // corners of the unit square
+extern LensFlareDef kStandardFlare[];     // elements of the standard flare
+extern S32 kStandardFlareCount;                // how many
+extern PerlinNoise gLensFlareNoise;
+extern char LensFlare__vtable[];             // vtable of LensFlare
 
 // Bind a value to a console variable.
 int BindBool(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
@@ -42,7 +42,7 @@ int BindVec3(CConsole* console, const char* section, const char* name, Vec3f* va
 FlareElement::FlareElement()
 {
     sprite = 0;
-    for (int i = 0; i < 4; i++) texCoords[i] = lbl_803E0350[i];
+    for (int i = 0; i < 4; i++) texCoords[i] = kLensFlareTexCoords[i];
 }
 
 FlareElement::~FlareElement() {}
@@ -87,7 +87,7 @@ void LensFlareElement__Update(LensFlareElement* self, float x, float y, float co
         float du = sine * 0.5f - cosine * 0.5f;
         float dv = -(sine * 0.5f + cosine * 0.5f);
         for (int i = 0; i < 4; i++) {
-            const Vec2f& t = lbl_803E0350[i];
+            const Vec2f& t = kLensFlareTexCoords[i];
             self->texCoords[i].Set((cosine * t.x - sine * t.y) + du + 0.5f, (sine * t.x + cosine * t.y) + dv + 0.5f);
         }
     }
@@ -117,7 +117,7 @@ inline void* operator new(unsigned, void* p) { return p; }
 // Constructor.
 LensFlare* LensFlare__Construct(LensFlare* self)
 {
-    OFF(char*, self, 0x08) = lbl_8038B1E0;
+    OFF(char*, self, 0x08) = LensFlare__vtable;
     new (&self->seeThrough) Array<S32>(1, 1);
     self->textureSet = 0;
     self->enabled = 0;
@@ -173,8 +173,8 @@ int LensFlare__ExecuteScript(LensFlare* self, char* file, const LensFlareDef* de
     }
     if (self->enabled == 0) return 1;
     if (defs == 0) {
-        count = lbl_80405958;
-        defs = lbl_803A9718;
+        count = kStandardFlareCount;
+        defs = kStandardFlare;
     }
     return LensFlare__CreateElements(self, defs, count);
 }
@@ -213,7 +213,7 @@ void LensFlare::Draw(const Mtx44& view)
         return;
     }
     Vec2f screen;
-    Mtx44 viewProjection = view.TimesFull(lbl_803E744C);
+    Mtx44 viewProjection = view.TimesFull(gProjection);
     if (!Project(Source, viewProjection, margin, screen)) {
         LensFlare__SetEnabled(this, 0);
         return;
@@ -227,8 +227,8 @@ void LensFlare::Draw(const Mtx44& view)
     Negate(forward);
     LensFlare__SetEnabled(this, 1);
     gCollision->pool.Rewind();
-    CQueryLine query(kClass_64000000[0], 0);        // the constructor that this code needs, see CStageEntity
-    query.includeMask = kLayerC0000000.Plus(kLayer10000000);
+    CQueryLine query(kClass_QueryLine[0], 0);        // the constructor that this code needs, see CStageEntity
+    query.includeMask = kLayerWorld.Plus(kLayerActors);
     Aim(query.GetRay(), camera, Source);
     query.GetRay().SetMode(kRayNearest);
     RayHit hit;
@@ -249,7 +249,7 @@ void LensFlare::Draw(const Mtx44& view)
     Vec3f toSource = Source - camera;
     NormFast(toSource);
     float facing = Dot(forward, toSource);
-    float off = Abs(ACos(facing)) / lbl_80406F68;       // 0 straight ahead, 1 behind the camera
+    float off = Abs(ACos(facing)) / kPI;       // 0 straight ahead, 1 behind the camera
     float fade = 1.0f - off * 4.0f;
     float pulse;
     if (!flicker)
@@ -257,7 +257,7 @@ void LensFlare::Draw(const Mtx44& view)
     else {
         float speed = (camera - lastCamera).Length() / (gTime.time - lastTime) / flickerSpeed;
         if (speed > 1.0f) speed = 1.0f;
-        pulse = Abs(PerlinNoise__Noise1(&lbl_803E03C4, gTime.time * flickerRate)) * flickerAmount + (1.0f - speed);
+        pulse = Abs(PerlinNoise__Noise1(&gLensFlareNoise, gTime.time * flickerRate)) * flickerAmount + (1.0f - speed);
         if (pulse > 1.0f) pulse = 1.0f;
     }
     for (unsigned i = 0; i < count; i++) {
@@ -304,7 +304,7 @@ int LensFlare__CreateElements(LensFlare* self, const LensFlareDef* defs, unsigne
             def.color.b = Larger(def.color.b * 2, 0xff);
             def.color.a = Larger(def.color.a * 2, 0xff);
         }
-        LensFlareElement__Init(&self->elements[i], &def, lbl_80406404);
+        LensFlareElement__Init(&self->elements[i], &def, gProjectionAspect);
     }
     LensFlare__CreateBlindSprite(self, 0);
     return 1;
@@ -314,14 +314,14 @@ int LensFlare__CreateElements(LensFlare* self, const LensFlareDef* defs, unsigne
 int LensFlare__SetEnabled(LensFlare* self, unsigned on)
 {
     if (self->shown != on) {
-        if (on) EffectHandle__ClearFrontPriorityForGroup(kFlareGroup);
+        if (on) EffectHandle__ShowGroup(kFlareGroup);
         else {
             for (unsigned i = 0; i < self->count; i++) LensFlareElement__HideEffect(&self->elements[i]);
-            EffectHandle__SetFrontPriorityForGroup(kFlareGroup);
+            EffectHandle__HideGroup(kFlareGroup);
         }
         self->shown = on;
     }
-    if (self->shown == 0) EffectHandle__SetFrontPriority(self->blindSprite);
+    if (self->shown == 0) EffectHandle__Hide(self->blindSprite);
     return self->shown;
 }
 
@@ -343,7 +343,7 @@ void LensFlare__CreateBlindSprite(LensFlare* self, int texture)
     texCoords[2].Set(center.x + half.x, center.y + half.y);
     texCoords[3].Set(center.x - half.x, center.y + half.y);
     self->blindSprite = EffectHandle__Create(texture, kBlindGroup, kFlarePriority, kBlindQuad, corners, texCoords, colors, -1);
-    EffectHandle__SetFrontPriority(self->blindSprite);
+    EffectHandle__Hide(self->blindSprite);
 }
 
 // Makes the screen white when the camera looks into the source: `facing` is the cosine of the angle to it, `closeness` goes
@@ -351,7 +351,7 @@ void LensFlare__CreateBlindSprite(LensFlare* self, int texture)
 void LensFlare__UpdateBlindSprite(LensFlare* self, float facing, float closeness)
 {
     if (facing < 0.0f || closeness < self->blindCone) {
-        EffectHandle__SetFrontPriority(self->blindSprite);
+        EffectHandle__Hide(self->blindSprite);
         return;
     }
     Color colors[4];
@@ -363,11 +363,11 @@ void LensFlare__UpdateBlindSprite(LensFlare* self, float facing, float closeness
     colors[1] = colors[0];
     colors[2] = colors[0];
     colors[3] = colors[0];
-    EffectHandle__ClearFrontPriority(self->blindSprite);
+    EffectHandle__Show(self->blindSprite);
     EffectHandle__Update(self->blindSprite, kBlindGroup, kFlarePriority, kBlindQuad, 0, 0, colors);
 }
 
 // Hides the white screen.
-void LensFlare__HideBlindSprite(LensFlare* self) { EffectHandle__SetFrontPriority(self->blindSprite); }
+void LensFlare__HideBlindSprite(LensFlare* self) { EffectHandle__Hide(self->blindSprite); }
 
 }

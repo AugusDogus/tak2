@@ -12,8 +12,8 @@
 enum { kFromLevel = 0xff000000 };
 
 extern "C" {
-extern S32 lbl_8040580C;            // a mirror table is loaded
-extern S32 lbl_80405810;            // the mirror groups are loaded
+extern S32 gMirrorTableLoaded;            // a mirror table is loaded
+extern S32 gMirrorGroupsLoaded;            // the mirror groups are loaded
 
 TextureSet* CurrentTextureSet() asm("TextureMgr__GetCurrentSet");
 }
@@ -23,12 +23,12 @@ TextureSet* CurrentTextureSet() asm("TextureMgr__GetCurrentSet");
 
 static inline DatabaseTable* FindTable(int type, DatabaseChunk* chunk)
 {
-    return (DatabaseTable*)Database__FindInCurrentFile(type, Database__GetObjectName(chunk), 0);
+    return (DatabaseTable*)Database__FindInCurrentFile(type, Database__GetChunkName(chunk), 0);
 }
 
 static inline DatabaseTable* FindLevelTable(int type, DatabaseChunk* chunk, LoadContext* level)
 {
-    return (DatabaseTable*)dblFindSection(type, (const char*)Database__GetObjectName(chunk), level->database, 0);
+    return (DatabaseTable*)dblFindSection(type, (const char*)Database__GetChunkName(chunk), level->database, 0);
 }
 
 // Loader of the chunks with one model (0x20, 0x21, 0x27).
@@ -94,18 +94,18 @@ extern "C" int Database__LoadModelTable(DatabaseTable* table, DatabaseChunk* chu
 }
 
 // Loader of the mirror table. Only the first one is kept.
-extern "C" int Database__LoadChunk257(BoneMirrorTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadMirrorTable(BoneMirrorTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     char* names = (char*)(table + 1);
     table->names = names;
     table->pairs = (BoneMirrorPair*)(names + table->nameCount * kMirrorNameSize);
-    if (lbl_8040580C) {
+    if (gMirrorTableLoaded) {
         chunk->flags |= kChunkDiscard;
         *out = 0;
         *size = 0;
     } else {
         chunk->flags &= ~kChunkDiscard;
-        lbl_8040580C = 1;
+        gMirrorTableLoaded = 1;
         *out = table;
         *size = chunk->size;
     }
@@ -113,15 +113,15 @@ extern "C" int Database__LoadChunk257(BoneMirrorTable* table, DatabaseChunk* chu
 }
 
 // Loader of the mirror groups. Only the first ones are kept.
-extern "C" int Database__LoadChunk259(U32* groups, DatabaseChunk* chunk, GP(void)* out, S32* size)
+extern "C" int Database__LoadMirrorGroups(U32* groups, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
-    if (lbl_80405810) {
+    if (gMirrorGroupsLoaded) {
         chunk->flags |= kChunkDiscard;
         *out = 0;
         *size = 0;
     } else {
         chunk->flags &= ~kChunkDiscard;
-        lbl_80405810 = 1;
+        gMirrorGroupsLoaded = 1;
         *out = groups;
         *size = chunk->size;
     }

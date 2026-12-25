@@ -18,14 +18,14 @@ extern "C" void CEnemy__IdleHappy(CEnemy* self)
             self->turnOn = 0;
             Path* path = FindPath(GetPathManager(), self->patrolPath, PathManager::kAllGroups);
             if (path) {
-                self->PathFollower_v11(path);
-                self->PathFollower_v12(0.0f);
-                self->Actor_v11(1);
+                self->SetPath(path);
+                self->SetDistance(0.0f);
+                self->Hide(1);
                 CEnemy__SetPhase(self, 3);
                 return;
             }
         }
-        self->Actor_v11(0);
+        self->Hide(0);
         CEnemy__SetPhase(self, kPhaseRun);
         self->effectPos = self->CActor::pos;
         if (self->prevState == ENEMY_STATE_FOLLOW_PATH) self->effectPos = self->CActor::pos;

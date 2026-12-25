@@ -53,7 +53,7 @@ enum SfxPlayerState {
     kPlayerDone = 2             // CSoundMgr deletes it
 };
 
-// Index into lbl_803A8BE4, last argument of Audio__CreateSoundGroup2D and Audio__CreateSoundGroup3D.
+// Index into gVoiceReclaimPolicies, last argument of Audio__CreateSoundGroup2D and Audio__CreateSoundGroup3D.
 enum VoiceReclaimPolicy {
     kReclaimNone = 0,
     kReclaimFirst = 1,
@@ -172,8 +172,8 @@ SIZE_CHECK(FadeOutCurve, 0x14);
 
 extern "C" {
 extern const char fadeCurveVtable[] asm("_vt.9FadeCurve");
-extern const char lbl_803822C8[];       // vtable of FadeInCurve
-extern const char lbl_803822F0[];       // vtable of FadeOutCurve
+extern const char FadeInCurve__vtable[];       // vtable of FadeInCurve
+extern const char FadeOutCurve__vtable[];       // vtable of FadeOutCurve
 }
 
 // Constructor of a FadeInCurve or FadeOutCurve that takes one second. Constructors of the classes give the stores in another order.
@@ -199,7 +199,7 @@ SIZE_CHECK(SineCurve, 0x10);
 // ---------------------------------------------------------------------------------------------
 // Samples and hardware channels
 
-// Sample encoding: flags (lbl_804070A8.. are its bits) and rate in Hz. Descriptive name.
+// Sample encoding: flags (kSampleDriverChannels.. are its bits) and rate in Hz. Descriptive name.
 struct SampleFormat {
     S32 flags;
     S32 rate;
@@ -450,7 +450,7 @@ class SoundBankGcn : public SoundBank {
 public:
     S32 aramMark;               // 0x10
 
-    SoundBankGcn(SoundDriverGcn* driver) asm("SoundBankGcn__Construct_80263E80");
+    SoundBankGcn(SoundDriverGcn* driver) asm("SoundBankGcn__Construct");
     virtual ~SoundBankGcn();                            // slot 2, 0x80263EC8
 };
 SIZE_CHECK(SoundBankGcn, 0x14);
@@ -493,7 +493,7 @@ public:
     S32 error;
     U8 volume;                  // 0x54
 
-    DvdStream(const char* path, int looped) asm("DvdStream__Construct_802630E8");
+    DvdStream(const char* path, int looped) asm("DvdStream__Construct");
     virtual ~DvdStream();                               // slot 0, 0x80262DB4
     virtual int Play();                                 // slot 1, 0x80262E74
     virtual int Stop(int unused);                            // slot 2, 0x80262EF0
@@ -547,7 +547,7 @@ public:
     S32 error;
     S32 readsPending;           // 0x1D8, before it resumes after a disc error
 
-    AxStream(const char* name, const char* path, int looped) asm("AxStream__Construct_80263604");
+    AxStream(const char* name, const char* path, int looped) asm("AxStream__Construct");
     virtual ~AxStream();                                // slot 0, 0x802632D0
     virtual int Play();                                 // slot 1, 0x802633CC
     virtual int Stop(int unused);                            // slot 2, 0x80263438
@@ -671,7 +671,7 @@ public:
 SIZE_CHECK(MusicStreamQueue, 0xCC);
 OFFSET_CHECK(MusicStreamQueue, tracks, 0xB4);
 
-// Queue of AX streams (kind lbl_8040578C, which is kStreamAx), vtable 0x803821D0. Descriptive name.
+// Queue of AX streams (kind gDialogStreamKind, which is kStreamAx), vtable 0x803821D0. Descriptive name.
 class DialogStreamQueue : public StreamQueue {
 public:
     DialogStreamQueue() {}
@@ -710,7 +710,7 @@ public:
     char path[0x40];            // 0x20
     // vtable pointer at 0x60
 
-    SoundDriver() asm("SoundDriver__ConstructBase");
+    SoundDriver() asm("SoundDriver__Construct");
     virtual ~SoundDriver();                             // slot 0, 0x8025EEB8
     virtual int Initialize(int unused) = 0;                  // slot 1
     virtual int Shutdown();                             // slot 2, 0x8025F050
@@ -730,8 +730,8 @@ public:
     virtual int UnloadAllBanks();                       // slot 16, 0x8025F3D8
     virtual SoundSample* CreateSample(SoundBank* bank, void* data, int size) = 0;   // slot 17
     virtual SoundDef* FindSound(const char* name, GP(SoundBank)* bank);             // slot 18, 0x8025FE88
-    virtual int PushLevelScope(Mtx44* view);            // slot 19, 0x8025F480, adds a listener
-    virtual int PopAllLevelScopes();                    // slot 20, 0x8025F50C
+    virtual int PushListener(Mtx44* view);            // slot 19, 0x8025F480, adds a listener
+    virtual int PopAllListeners();                    // slot 20, 0x8025F50C
     virtual int GetListenerCount();                     // slot 21, 0x8025F58C
     virtual SoundListener* GetListener(int i);          // slot 22, 0x8025F594
     virtual SoundListener* NearestListener(Vec3f* pos); // slot 23, 0x8025F5A4
@@ -754,7 +754,7 @@ public:
     virtual void FreeUnloadedBanks();                   // slot 40, 0x8025FCA4
     virtual void DestroyBank(SoundBank* bank);          // slot 41, 0x8025FE48
     virtual SoundListener* CreateListener(Mtx44* view); // slot 42, 0x8025F7E4
-    virtual void ReleaseLevelScope(SoundListener* listener);                        // slot 43, 0x8025F81C
+    virtual void DestroyListener(SoundListener* listener);                        // slot 43, 0x8025F81C
 };
 SIZE_CHECK(SoundDriver, 0x64);
 OFFSET_CHECK(SoundDriver, listeners, 0x10);
@@ -775,12 +775,12 @@ public:
     S32 reverbEnvironment;      // 0x37C, EaxEnvironment
     F32 reverbGain;
     GP(AxStream) axStream;      // 0x384
-    ReverbEffect reverb;        // 0x388, its settings come from lbl_803A8A04
+    ReverbEffect reverb;        // 0x388, its settings come from gReverbPresets
     List<SoundChannel> channels;       // 0x4DC, channels of samples with format flag 0x10
     List<AxVoiceNode> usedNodes;       // 0x4EC
     List<AxVoiceNode> freeNodes;       // 0x4FC
 
-    SoundDriverGcn() asm("SoundDriver__Construct");
+    SoundDriverGcn() asm("SoundDriverGcn__Construct");
     virtual ~SoundDriverGcn();                          // slot 0, 0x80261388
     virtual int Initialize(int unused);                      // slot 1, 0x8026157C
     virtual int Shutdown();                             // slot 2, 0x80261728
@@ -818,8 +818,8 @@ struct VoiceHandle {
 
     VoiceHandle(Voice* voice) asm("VoiceHandle__Construct");
     ~VoiceHandle();                         // 0x8026A5CC
-    void* operator new(unsigned size) asm("VoiceHandle__Alloc");    // from lbl_804057A8
-    void operator delete(void* p);          // 0x8026A9B0, back to lbl_804057A8
+    void* operator new(unsigned size) asm("VoiceHandle__Alloc");    // from gVoiceHandlePool
+    void operator delete(void* p);          // 0x8026A9B0, back to gVoiceHandlePool
 };
 SIZE_CHECK(VoiceHandle, 0x4);
 
@@ -917,7 +917,7 @@ OFFSET_CHECK(Voice3D, posSource, 0x70);
 OFFSET_CHECK(Voice3D, range, 0x98);
 OFFSET_CHECK(Voice3D, nextOcclusionTest, 0xB0);
 
-// Chooses the voice that loses its channel, one object per policy in lbl_803A8BE4. Name from the function names, not original.
+// Chooses the voice that loses its channel, one object per policy in gVoiceReclaimPolicies. Name from the function names, not original.
 class VoiceReclaim {
 public:
     // vtable pointer at 0x00
@@ -1018,7 +1018,7 @@ public:
     GP(SfxPlayer) next;         // 0x38
     // vtable pointer at 0x3C
 
-    SfxPlayer(const char* name, SoundDriver* driver, SoundGroup* group) asm("SfxPlayer__ConstructBase");
+    SfxPlayer(const char* name, SoundDriver* driver, SoundGroup* group) asm("SfxPlayer__Construct");
     virtual int GetKind() = 0;                          // slot 0, SoundKind
     virtual VoiceHandle* CreateVoiceForSound(const char* name);                     // slot 1, 0x80264854
     virtual int Activate();                             // slot 2, 0x80264B68, no new voices: ends with the last one
@@ -1218,7 +1218,7 @@ public:
 
     EnvSoundSource(const char* name) asm("EnvSoundSource__Construct");
     virtual ~EnvSoundSource();                          // slot 0, 0x80265AF8
-    virtual int EnvSoundSource_v01() = 0;               // slot 1
+    virtual int GetKind() = 0;               // slot 1
     virtual void StopVoice();                           // slot 2, 0x80265B44
 
     int HasVoice() const { return voice != 0; }
@@ -1238,7 +1238,7 @@ public:
     EnvSoundEmitter(int id, const char* name, const Vec3f* pos, float range, float volume, float pitch, float panReductionOffset,
                     float innerRadiusOffset, int minDelay, int maxDelay) asm("EnvSoundEmitter__Construct");
     virtual ~EnvSoundEmitter();                         // slot 0, 0x8026B6E8
-    virtual int EnvSoundSource_v01();                   // slot 1, 0x8026B724
+    virtual int GetKind();                   // slot 1, 0x8026B724
     virtual int IsActive();                             // zone slot 4, 0x8026B72C
 
     int IsTimed() const { return minDelay != 0 && maxDelay != 0; }
@@ -1297,7 +1297,7 @@ public:
 
     EnvSoundPoint(const char* name);        // not in the game
     virtual ~EnvSoundPoint();                           // slot 0, 0x80265F3C
-    virtual int EnvSoundSource_v01();                   // slot 1, 0x8026B734
+    virtual int GetKind();                   // slot 1, 0x8026B734
 };
 SIZE_CHECK(EnvSoundPoint, 0x68);
 OFFSET_CHECK(EnvSoundPoint, spawn, 0x38);
@@ -1459,24 +1459,24 @@ SIZE_CHECK(VoiceOverDB, 0x18);
 
 extern "C" {
 extern GP(CSoundMgr) gSound;
-extern GP(Sfx2DPlayer) gSfx2DGroup;                     // "Sfx2D"
-extern GP(Sfx3DPlayer) gSfx3DGroup;                     // "Sfx3D"
-extern GP(SfxEnvPlayer) gSfxEnvGroup;                   // "SfxEnv"
+extern GP(Sfx2DPlayer) gSfx2DPlayer;                     // "Sfx2D"
+extern GP(Sfx3DPlayer) gSfx3DPlayer;                     // "Sfx3D"
+extern GP(SfxEnvPlayer) gSfxEnvPlayer;                   // "SfxEnv"
 extern F32 gMasterVolume;                               // of all sound effects
 extern VoiceOverDB gVoiceOver;
-extern GP(SoundDriverGcn) lbl_80405794;                 // the driver, for the audio interrupt
-extern GP(NodePool<VoiceHandle>) lbl_804057A8;          // pool of the handles
-extern GP(VoiceReclaim) lbl_803A8BE4[5];                // by VoiceReclaimPolicy
-extern CollisionSoundOcclusion lbl_803D4A50;            // occlusion of the 3D and the environment sounds
-extern GP(SoundBank) lbl_80405688;                      // bank of the 3D sounds
-extern GP(SoundBank) lbl_8040568C;                      // bank of the 2D sounds
-extern S32 lbl_8040569C;                                // occlusion on or off
+extern GP(SoundDriverGcn) gSoundDriver;                 // the driver, for the audio interrupt
+extern GP(NodePool<VoiceHandle>) gVoiceHandlePool;          // pool of the handles
+extern GP(VoiceReclaim) gVoiceReclaimPolicies[5];                // by VoiceReclaimPolicy
+extern CollisionSoundOcclusion gSoundOcclusion;            // occlusion of the 3D and the environment sounds
+extern GP(SoundBank) gSfx3DBank;                      // bank of the 3D sounds
+extern GP(SoundBank) gSfx2DBank;                      // bank of the 2D sounds
+extern S32 gSoundOcclusionEnabled;                                // occlusion on or off
 
-extern F32 lbl_80405790;                                // output rate in Hz, 32000
-extern F32 lbl_8040579C;                                // semitones added to every pitch, 0
-extern F32 lbl_804057A0;                                // scale of every pan, set by SoundDriver__SetOutputModeGain
-extern S32 lbl_804070BC;                                // 0x10007, SampleFormat::flags unless the file says otherwise
-extern S32 lbl_804070D0;                                // -904, silence of the MIX library, in 0.1 dB
+extern F32 gSoundOutputRate;                                // output rate in Hz, 32000
+extern F32 gSoundPitchOffset;                                // semitones added to every pitch, 0
+extern F32 gSoundPanScale;                                // scale of every pan, set by SoundDriver__SetOutputModeGain
+extern S32 kDefaultSampleFlags;                                // 0x10007, SampleFormat::flags unless the file says otherwise
+extern S32 kMixSilence;                                // -904, silence of the MIX library, in 0.1 dB
 }
 
 #endif

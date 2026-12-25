@@ -148,7 +148,7 @@ extern "C" void SoundGroup__Update(SoundGroup* self)
     }
     if (active > self->peakChannels) self->peakChannels = active;
     for (voice = self->voices.head; voice; voice = voice->next) {
-        if (Voice__IsLooped_802689FC(voice)) {
+        if (Voice__IsLooped(voice)) {
             if (!Voice__IsPaused(voice) && !Voice__HasChannel(voice) && now >= Voice__GetNextRetry(voice)) {
                 if (SoundGroup__StartVoice(self, voice)) voice->PlayChannel(now);
                 else Voice__ScheduleRetry(voice, now);

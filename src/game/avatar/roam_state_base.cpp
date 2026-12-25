@@ -36,20 +36,20 @@ void AvatarRoamState::BeginStep(F32 dt) { AvatarModeRoam__BeginStep(mode); }
 void AvatarRoamState::Step(F32 dt) { StepMode(mode, dt); }
 void AvatarRoamState::EndStep(F32 dt) { AvatarModeRoam__EndStep(mode, dt); }
 void AvatarRoamState::AfterSteps() { AvatarModeRoam__AfterSteps(mode); }
-CollisionInterface* AvatarRoamState::AvatarState_v14(CStageEntity* other) { return AvatarModeRoam__GetCollision(mode, other); }
-int AvatarRoamState::AvatarState_v16(CActor* other, Contact* contact, int arg) { return AvatarModeRoam__ResolveContact(mode, other, contact, arg); }
+CollisionInterface* AvatarRoamState::GetCollision(CStageEntity* other) { return AvatarModeRoam__GetCollision(mode, other); }
+int AvatarRoamState::ResolveContact(CActor* other, Contact* contact, int arg) { return AvatarModeRoam__ResolveContact(mode, other, contact, arg); }
 void AvatarRoamState::Touch(CActor* other, Contact* contact) { TouchActor(mode, other); }
 
 // The shape of the actor that the avatar stands on, or 0.
-ActorInterface* AvatarRoamState::AvatarState_v19()
+ActorInterface* AvatarRoamState::GetIgnoredInterface()
 {
     CActor* ground = GetGroundActor(avatar);
     if (ground) return ground->collision;
     return 0;
 }
 
-void AvatarRoamState::AvatarState_v20(int arg) { AvatarModeRoam__ForceOnGround(mode, arg); }
-void AvatarRoamState::AvatarState_v27() { AvatarModeRoam__DrawDebug(mode); }
+void AvatarRoamState::ForceOnGround(int arg) { AvatarModeRoam__ForceOnGround(mode, arg); }
+void AvatarRoamState::DebugDraw() { AvatarModeRoam__DrawDebug(mode); }
 
 static inline void SetYaw(AvatarModeRoam* mode, int yawMode, float turnRate)
 {

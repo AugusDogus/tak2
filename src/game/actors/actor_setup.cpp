@@ -15,7 +15,7 @@ void* memset(void*, int, unsigned);
 
 }
 
-CActor::CActor(const TypeId& id) : CStageEntity(id) { CActor__ctor_8023A9C0(this); }
+CActor::CActor(const TypeId& id) : CStageEntity(id) { CActor__Construct(this); }
 
 CActor::~CActor()
 {
@@ -26,14 +26,14 @@ CActor::~CActor()
     }
     CActor__ReleaseModel(this);
     CActor__RemoveFromLists(this);
-    if (deathEvents && lbl_8040576C) CEventDispatcher__SendToAll(&gEvents, deathEvents | lbl_8040576C, 0, this);
+    if (deathEvents && gEventActorRemoved) CEventDispatcher__SendToAll(&gEvents, deathEvents | gEventActorRemoved, 0, this);
     delete (CActorSoundEmitter*)sounds;
     MemFree(ts);
 }
 
 extern "C" {
 // The part of the constructor after the base class.
-void CActor__ctor_8023A9C0(CActor* self)
+void CActor__Construct(CActor* self)
 {
     ts_Actor* ts = (ts_Actor*)MemAlloc(sizeof(ts_Actor), 8);
     self->ts = ts;
@@ -48,7 +48,7 @@ void CActor__ctor_8023A9C0(CActor* self)
     self->holdCount = 0;
     self->deathEvents = 0;
     self->unk_AC = 0;
-    self->category |= kLayer10000000;
+    self->category |= kLayerActors;
     self->serial = gActorSerial++;
     self->chains = 0;
     self->secondaryModels = 0;
@@ -61,14 +61,14 @@ void CActor__ctor_8023A9C0(CActor* self)
 }
 }
 
-int CActor::Actor_v07(ModelRef* model)
+int CActor::CreateInstance(ModelRef* model)
 {
     if (!CActor__CreateInstance(this, model)) return 0;
     Skeleton* skeleton = ts->skeleton;
     if (skeleton) ts->mixer = (AnimMixer*)AnimMixer__Create(kMixerEntries, skeleton);
     else ts->mixer = 0;
     chains = (BoneChainSet*)BoneChainSet__CreateFromModel(ts);
-    Actor_v18();
+    SetupChains();
     for (int i = 0; i < 4; i++) AnimPlayer__SetRate(&ts->players[i], 1.0f);
     for (int i = 0; i < TS_THREAD_COUNT; i++) ts->threads[i] = 0;
     light.source = kLightNone;
@@ -136,7 +136,7 @@ void CActor__ReleaseModel(CActor* self)
     ts_Actor* ts = self->ts;
     if (ts && !self->secondaryModels) {
         SceneMgr__DetachInstance(ts, 0);
-        RenderInstance__FreeInstanceData(self->ts);
+        RenderInstance__FreeSkeleton(self->ts);
     }
     if (self->secondaryModels) SecondaryModelSet__Destroy(self->secondaryModels, 3);
     self->secondaryModels = 0;
@@ -173,7 +173,7 @@ ts_Actor* CActor__ReplaceInstance(CActor* self, ts_Actor* ts)
 void CActor__MarkForDeath(CActor* self, float delay)
 {
     if (delay > 0.0f) self->deathDelay = delay;
-    else self->dying = self->Actor_v08();
+    else self->dying = self->CanRemove();
 }
 
 // Places it at the origin, at rest.
@@ -183,20 +183,20 @@ void CActor__ResetPlacement(CActor* self)
     self->rot.SetIdentity();
     self->vel.Zero();
     self->angVel.Zero();
-    self->Actor_v17();
-    self->Actor_v20();
+    self->OnMoved();
+    self->UpdateInstanceMatrix();
 }
 }
 
 // yaw is in radians.
-void CActor::Actor_v09(F32 x, F32 z, F32 yaw)
+void CActor::PlaceAt(F32 x, F32 z, F32 yaw)
 {
     pos.Set(x, 0.0f, z);
     rot.SetRotY(yaw);
     vel.Zero();
     angVel.Zero();
-    Actor_v17();
-    Actor_v20();
+    OnMoved();
+    UpdateInstanceMatrix();
 }
 
 extern "C" {
@@ -209,8 +209,8 @@ void CActor__PlaceEuler(CActor* self, const Vec3f* pos, const Vec3f* angles)
     self->rot.RotateY(Rad(angles->y));
     ZeroVec(self->vel);
     ZeroVec(self->angVel);
-    self->Actor_v17();
-    self->Actor_v20();
+    self->OnMoved();
+    self->UpdateInstanceMatrix();
 }
 
 // Places it at rest.
@@ -220,8 +220,8 @@ void CActor__Place(CActor* self, const Vec3f* pos, const Mtx33* rot)
     self->rot.Assign(*rot);
     ZeroVec(self->vel);
     ZeroVec(self->angVel);
-    self->Actor_v17();
-    self->Actor_v20();
+    self->OnMoved();
+    self->UpdateInstanceMatrix();
 }
 
 // Loads the animations and up to two scripts for the first two animation threads. Each script starts at its entry, 0xFFFF for

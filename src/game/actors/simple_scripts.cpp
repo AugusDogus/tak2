@@ -44,7 +44,7 @@ void Actor__HideBone(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     int hide = ts_PopInt(ts, thread) == 1;
     U8 bone;
-    CActor__GetBoneMatrix(actor, name, &bone);
+    CActor__FindBoneId(actor, name, &bone);
     CActor__ShowBone(actor, bone, !hide);
     if (owned && name) delete[] name;
 }
@@ -100,8 +100,8 @@ void Actor__QueryFlowVector(ts_Actor* ts, int thread) {
     CQueryLine down;
     up.GetRay().SetSegment(actor->pos, actor->pos + height);
     down.GetRay().SetSegment(actor->pos, actor->pos - height);
-    up.includeMask = kLayer80000000;
-    down.includeMask = kLayer80000000;
+    up.includeMask = kLayerTerrain;
+    down.includeMask = kLayerTerrain;
     up.GetRay().SetMode(RayShape::kNearest);
     down.GetRay().SetMode(RayShape::kNearest);
     RayHit above;
@@ -249,8 +249,8 @@ void Simple__SetPickupHitResponse(ts_Actor* ts, int thread) {
 // The next six natives read one value from the level settings of the actor. Their arguments are the names of a section
 // and a key, but the reader ignores both and gives the value at its position.
 static inline void OpenSettings(ts_Actor* ts, const char* section) {
-    fn_801E1DF8(gAttrReader, ((CSimple*)ts->actorInfo.actor)->readerArg0, 0);
-    fn_801E1DFC(gAttrReader);
+    PropertyStream__SetArgs(gAttrReader, ((CSimple*)ts->actorInfo.actor)->readerArg0, 0);
+    PropertyStream__OnRead(gAttrReader);
     AttribReader_BeginSection(gAttrReader, section);
 }
 
@@ -354,7 +354,7 @@ void Simple__GetBonePosition(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     U8 bone;
-    CActor__GetBoneMatrix(self, name, &bone);
+    CActor__FindBoneId(self, name, &bone);
     Vec3f pos = CActor__GetBoneStartPos(self, bone);
     ts_PushFloat(ts, thread, pos.x);
     ts_PushFloat(ts, thread, pos.y);

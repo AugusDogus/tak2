@@ -55,7 +55,7 @@ void AnimPose__Apply(AnimPose* pose) {
             else AnimPlayer__Advance(&channels[i].state, channels[i].ticks);
         }
     }
-    if (moved || pose->skeleton->dirty) Bone__UpdateTransform(pose->skeleton);
+    if (moved || pose->skeleton->dirty) Skeleton__UpdateTransforms(pose->skeleton);
 }
 
 // Resets all channels.
@@ -69,7 +69,7 @@ void AnimPose__ClearBoneChannels(AnimPose* pose) {
 
 static inline int ScaleTicks(AnimPlayer* player, int ticks) {
     if (!player) return ticks;
-    return Animation__ApplyRate(player, ticks);
+    return AnimPlayer__ScaleTicks(player, ticks);
 }
 
 // Gives the channels of a group mask to a movement, except those that one with a lower priority value has claimed.
@@ -117,7 +117,7 @@ void AnimPose__ResetChannels(AnimPose* pose, unsigned groupMask, int blendTicks)
 }
 
 // The mask of the groups on the other side. mirrorGroups has an entry for each of the 32 bits.
-unsigned Instance__RemapBoneMask(unsigned groupMask, U32* mirrorGroups) {
+unsigned Skeleton__MirrorGroupMask(unsigned groupMask, U32* mirrorGroups) {
     unsigned mirrored = 0;
     for (int i = 0; i < 32; i++) {
         if (groupMask & (1 << i)) mirrored |= 1 << *mirrorGroups;

@@ -71,8 +71,8 @@ void AvatarLedgeState__ClimbUp(AvatarLedgeState* self)
     CAvatar__StartAnimation(self->avatar, ANIM_CLIMB, 0, 0, 0, 1);
 }
 
-void fn_80125BB4(AvatarLedgeState* self) {}
-void fn_80125BB8(AvatarLedgeState* self) {}
+void AvatarLedgeState__UnusedHandlerA(AvatarLedgeState* self) {}
+void AvatarLedgeState__UnusedHandlerB(AvatarLedgeState* self) {}
 }
 
 // Not in a guise, while dying or with a sheep in the arms.
@@ -148,7 +148,7 @@ extern "C" {
 // height lift at 0.9 of it; if it misses, a second one falls from the near side to the far side.
 int Ledge__FindInFront(RayHit* out, Vec3f* pos, float yaw, float height, float lift, float distance, CActor* ignore)
 {
-    float degrees = yaw * lbl_80406F8C;
+    float degrees = yaw * kRadToDeg;
     Vec3f farLow, nearLow, farHigh, nearHigh;
     MathUtil__OffsetPointXZByAngle(degrees, distance, pos, &farLow);
     Self(farLow).y = pos->y + lift;
@@ -182,8 +182,8 @@ int AvatarLedgeState__TryGrab(AvatarLedgeState* self)
     RayHit ledge;
     float hangDepth = 0.82f;
     CActor* ignore = 0;
-    ActorInterface* other = self->AvatarState_v19();
-    if (other) ignore = other->ActorInterface_v05();
+    ActorInterface* other = self->GetIgnoredInterface();
+    if (other) ignore = other->GetActor();
     int found = Ledge__FindInFront(&ledge, &self->avatar->CActor::pos, self->avatar->yaw, 0.55f, 0.5f, 0.5f, ignore);
     if (found && (ledge.surface == self->noLedgeHangSurface || self->avatar->noLedgeHang == 1)) found = 0;
     if (found && !(ledge.normal.y <= 0.8f)) {
@@ -237,9 +237,9 @@ int AvatarLedgeState__TryGrab(AvatarLedgeState* self)
                 facing.x = 0.0f;
                 facing.y = 0.0f;
                 facing.z = 0.0f;
-                self->avatar->yaw = WrapPi(lbl_80406F68 + Atan2(wall.normal.x, wall.normal.z));
+                self->avatar->yaw = WrapPi(kPI + Atan2(wall.normal.x, wall.normal.z));
                 facing.y = self->avatar->yaw;
-                MathUtil__OffsetPointXZByAngle((self->avatar->yaw + lbl_80406F68) * lbl_80406F8C, 0.165f, &wall.pos, &hold);
+                MathUtil__OffsetPointXZByAngle((self->avatar->yaw + kPI) * kRadToDeg, 0.165f, &wall.pos, &hold);
                 float x = hold.x;
                 self->avatar->CActor::pos.x = x;
                 float z = hold.z;
@@ -254,10 +254,10 @@ int AvatarLedgeState__TryGrab(AvatarLedgeState* self)
     return 0;
 }
 
-int fn_80128E70() { return 0; }
+int AvatarLedgeState__SaveSize() { return 0; }
 }
 
-int AvatarModeLedge::GetSaveSize() { return fn_80128E70(); }
+int AvatarModeLedge::GetSaveSize() { return AvatarLedgeState__SaveSize(); }
 
 int AvatarModeLedge::Save(void* data, int save)
 {
@@ -274,7 +274,7 @@ void AvatarLedgeState__LetGo(AvatarLedgeState* self)
     CAvatar__StartAnimation(self->avatar, ANIM_LET_GO, 0, 0, 0, 1);
     Vec3f origin(0.0f, 0.0f, 0.0f);
     CAvatar* avatar = self->avatar;
-    MathUtil__OffsetPointXZByAngle(avatar->yaw * lbl_80406F8C + 180.0f, 1.25f, &origin, &avatar->vel);
+    MathUtil__OffsetPointXZByAngle(avatar->yaw * kRadToDeg + 180.0f, 1.25f, &origin, &avatar->vel);
     if (self->base) {
         ((CSimple*)(CActor*)self->base)->ProtagonistOff(self->avatar);
         self->base = 0;

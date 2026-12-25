@@ -6,7 +6,7 @@
 #include "game/rigid_body.h"
 #include "game/simple.h"
 
-// Result bits of CProtagonist::Protagonist_v31. Any other bits are only passed on.
+// Result bits of CProtagonist::ResolveContact. Any other bits are only passed on.
 enum {
     kResolvedAgain = 1,     // it was moved, so the contacts have to be found again
     kResolvedAccept = 2,    // the step ends here
@@ -14,8 +14,8 @@ enum {
 };
 
 extern "C" {
-extern char lbl_80344EA0[];             // vtable of PooledObject
-extern char lbl_8037FE78[];             // vtable of Contact
+extern char PooledObject__vtable[];             // vtable of PooledObject
+extern char Contact__vtable[];             // vtable of Contact
 }
 
 // Not near enough to be updated.
@@ -29,7 +29,7 @@ static inline int IsAsleep(const CSimple* actor)
 class SteppedActor : public CActor {
 public:
     SteppedActor(const TypeId& id);
-    virtual void Protagonist_v24(int force);
+    virtual void Animate(int force);
     virtual void BeginStep();               // slot 25
     virtual void Move(F32 dt);              // slot 26
     virtual void EndStep(F32 dt);           // slot 27
@@ -42,7 +42,7 @@ static inline void SetStepping(CProtagonist* actor, int stepping) { actor->stepp
 // Moves every actor through the frame in steps of its own length. A step that goes too far is halved until the time of the
 // contact is known to 0.01 s. An actor that still does not fit gives up the rest of the frame, and the actors after it in the
 // list do not move at all in this frame.
-void ProtagonistList::ActorList_v02()
+void ProtagonistList::Advance()
 {
     ActorListNode* n = head;
     while (n) {
@@ -65,7 +65,7 @@ void ProtagonistList::ActorList_v02()
             float dt;
             for (;;) {
                 dt = t - start;
-                actor->Protagonist_v26(dt);
+                actor->Move(dt);
                 GP(PooledListChunk) contacts = 0;
                 unsigned result = 0;
                 if (dt > 0.0f) result = ProtagonistList__ResolveStaticContacts(this, actor, &contacts);
@@ -76,7 +76,7 @@ void ProtagonistList::ActorList_v02()
                 }
                 if (hi - lo <= 0.01f) {
                     SetStepping(actor, 0);
-                    actor->Protagonist_v27(dt);
+                    actor->EndStep(dt);
                     Stepped(actor)->GiveUp(end - t);
                     return;
                 }
@@ -85,7 +85,7 @@ void ProtagonistList::ActorList_v02()
                 t = (lo + hi) * 0.5f;
             }
         fits:
-            actor->Protagonist_v27(dt);
+            actor->EndStep(dt);
         } while (t < end);
         n = n->next;
     }
@@ -101,8 +101,8 @@ struct LocalObject {
     void* operator new(unsigned n) { return ::operator new(n); }
     void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
     LocalObject() {}
-    LocalObject(MarkPool* p) { vtable = lbl_80344EA0; pool = p; }
-    ~LocalObject() { vtable = lbl_80344EA0; }
+    LocalObject(MarkPool* p) { vtable = PooledObject__vtable; pool = p; }
+    ~LocalObject() { vtable = PooledObject__vtable; }
 };
 struct LocalContact : LocalObject {
     GP(CStageEntity) a;
@@ -126,14 +126,14 @@ struct LocalContact : LocalObject {
     }
     LocalContact(MarkPool* p) : LocalObject(p)
     {
-        vtable = lbl_8037FE78;
+        vtable = Contact__vtable;
         Reset();
     }
     // For new.
     LocalContact(MarkPool* p, int)
     {
         pool = p;
-        vtable = lbl_8037FE78;
+        vtable = Contact__vtable;
         Reset();
     }
     void Clear()
@@ -149,7 +149,7 @@ struct LocalContact : LocalObject {
     }
     ~LocalContact()
     {
-        vtable = lbl_8037FE78;
+        vtable = Contact__vtable;
         Clear();
     }
     void SetChain(Contact* c) { chain = c; }
@@ -237,7 +237,7 @@ extern "C" unsigned ProtagonistList__ResolveStaticContacts(ProtagonistList*, CPr
                     }
                 }
                 mark.Set(&gCollision->pool);
-                result |= actor->Protagonist_v31(Statics(), c, 0);
+                result |= actor->ResolveContact(Statics(), c, 0);
                 gCollision->pool.Rewind();
                 mark.Release();
                 if (result & kResolvedTooFar) {
@@ -250,7 +250,7 @@ extern "C" unsigned ProtagonistList__ResolveStaticContacts(ProtagonistList*, CPr
         found = CStageEntity__TestContact(actor, Terrain(), &gCollision->pool);
         if (found) {
             mark.Set(&gCollision->pool);
-            result |= actor->Protagonist_v31(Terrain(), found, 0);
+            result |= actor->ResolveContact(Terrain(), found, 0);
             gCollision->pool.Rewind();
             mark.Release();
             if (result & kResolvedTooFar) {
@@ -270,9 +270,9 @@ extern "C" void ProtagonistList__ReportContacts(ProtagonistList* self, CProtagon
     PoolMark mark;
     mark.Set(&gCollision->pool);
     Contact* chain = ProtagonistList__ChainContacts(self, contacts, actor, Terrain());
-    if (chain) actor->Protagonist_v33(Terrain(), chain);
+    if (chain) actor->OnTouched(Terrain(), chain);
     chain = ProtagonistList__ChainContacts(self, contacts, actor, Statics());
-    if (chain) actor->Protagonist_v33(Statics(), chain);
+    if (chain) actor->OnTouched(Statics(), chain);
     mark.Release();
     mark.Release();
 }

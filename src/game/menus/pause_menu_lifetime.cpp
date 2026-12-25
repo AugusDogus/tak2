@@ -7,21 +7,21 @@
 #include "game/world.h"
 
 extern "C" {
-extern char lbl_8036F350[];                 // vtable of PauseMenu
-extern char lbl_8036FEC8[];                 // vtable of PauseMenuList
+extern char PauseMenu__vtable[];                 // vtable of PauseMenu
+extern char PauseMenuList__vtable[];                 // vtable of PauseMenuList
 }
 
 inline void* operator new(unsigned, void* place) { return place; }
 
 static inline void ConstructPauseMenuList(PauseMenuList* list) {
     new (list) MenuList;
-    OFF(char*, list, 0x198) = lbl_8036FEC8;
+    OFF(char*, list, 0x198) = PauseMenuList__vtable;
 }
 
 // Constructor of PauseMenu. As a member it would put a copy of the destructor of PauseMenuList into this file.
-extern "C" PauseMenu* fn_80058290(PauseMenu* self) {
+extern "C" PauseMenu* PauseMenu__ctor(PauseMenu* self) {
     new (self) MenuScreen;
-    OFF(char*, self, 0x198) = lbl_8036F350;
+    OFF(char*, self, 0x198) = PauseMenu__vtable;
     new (&self->tint) MenuItem;
     new (&self->unk_348) ItemSelector;
     new (&self->shopList) MenuList;
@@ -65,7 +65,7 @@ PauseMenu::~PauseMenu() {
 
 void PauseMenu::Shutdown() {
     CloseTitleScreen();
-    PauseMenu_v107();
+    ReleaseTextures();
     PauseMenu_v109();
     pauseList.ClearItems();
 }

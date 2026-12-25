@@ -54,49 +54,49 @@ struct CollisionShape {
 
 // Bits of RayShape::flags. The original keeps them in constants, which the code loads from memory.
 extern "C" {
-extern const U32 lbl_80406FA4, lbl_80406FA8, lbl_80406FAC;
-extern const U32 lbl_80406FB4, lbl_80406FB8, lbl_80406FBC;
-extern const U32 lbl_80406FC0, lbl_80406FC4, lbl_80406FC8, lbl_80406FCC;
-extern const U32 lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
+extern const U32 kRayFromT0, kRayToT1, kRaySegment;
+extern const U32 kRayHitFront, kRayHitBack, kRayHitBoth;
+extern const U32 kRayAll, kRayNearest, kRayFarthest, kRayAny;
+extern const U32 kRayRangeMask, kRaySideMask, kRayModeMask;
 }
-#define kRayFromT0 lbl_80406FA4      // 0x01: t0 limits the ray
-#define kRayToT1 lbl_80406FA8        // 0x02: t1 limits the ray
-#define kRaySegment lbl_80406FAC     // 0x03: both limits
-#define kRayHitFront lbl_80406FB4    // 0x04: hits faces turned to the start
-#define kRayHitBack lbl_80406FB8     // 0x08: hits faces turned away from the start
-#define kRayHitBoth lbl_80406FBC     // 0x0C
-#define kRayAll lbl_80406FC0         // 0x00: every hit is kept
-#define kRayNearest lbl_80406FC4     // 0x10: only the hit with the smallest t is kept
-#define kRayFarthest lbl_80406FC8    // 0x20: only the hit with the largest t is kept
-#define kRayAny lbl_80406FCC         // 0x30: the first hit found ends the search
-#define kRayRangeMask lbl_80406FD0   // 0x03
-#define kRaySideMask lbl_80406FD4    // 0x0C
-#define kRayModeMask lbl_80406FD8    // 0x30
+#define kRayFromT0 kRayFromT0      // 0x01: t0 limits the ray
+#define kRayToT1 kRayToT1        // 0x02: t1 limits the ray
+#define kRaySegment kRaySegment     // 0x03: both limits
+#define kRayHitFront kRayHitFront    // 0x04: hits faces turned to the start
+#define kRayHitBack kRayHitBack     // 0x08: hits faces turned away from the start
+#define kRayHitBoth kRayHitBoth     // 0x0C
+#define kRayAll kRayAll         // 0x00: every hit is kept
+#define kRayNearest kRayNearest     // 0x10: only the hit with the smallest t is kept
+#define kRayFarthest kRayFarthest    // 0x20: only the hit with the largest t is kept
+#define kRayAny kRayAny         // 0x30: the first hit found ends the search
+#define kRayRangeMask kRayRangeMask   // 0x03
+#define kRaySideMask kRaySideMask    // 0x0C
+#define kRayModeMask kRayModeMask    // 0x30
 
 // Bits of `done` of the pair classes, in the same way: what is known about the pair. The enums in the classes have the values.
 extern "C" {
-extern const U32 lbl_80406F94, lbl_80406F9C, lbl_80406FDC, lbl_80406FE8, lbl_80406FEC, lbl_80406FF0, lbl_80406FF4, lbl_80406FF8;
-extern const U32 lbl_80406FFC, lbl_80407018, lbl_80407024, lbl_80407028, lbl_8040702C, lbl_80407034, lbl_80407040, lbl_80407044;
-extern const U32 lbl_80407048, lbl_80407050;
+extern const U32 kAabbAabbTested, kAabbMeshTested, kRayAabbTested, kRayObbTested, kRayObbEntryPos, kRayObbEntryNormal, kRayObbExitPos, kRayObbExitNormal;
+extern const U32 kRaySphereTested, kObbObbSpheres, kObbObbRelative, kObbObbPoints, kObbObbAxis, kObbMeshTested, kObbMeshCrossings, kObbMeshInner;
+extern const U32 kSphereObbSpheres, kSphereMeshTested;
 }
-#define kAabbAabbTested lbl_80406F94
-#define kAabbMeshTested lbl_80406F9C
-#define kRayAabbTested lbl_80406FDC
-#define kRayObbTested lbl_80406FE8
-#define kRayObbEntryPos lbl_80406FEC
-#define kRayObbEntryNormal lbl_80406FF0
-#define kRayObbExitPos lbl_80406FF4
-#define kRayObbExitNormal lbl_80406FF8
-#define kRaySphereTested lbl_80406FFC
-#define kObbObbSpheres lbl_80407018
-#define kObbObbRelative lbl_80407024
-#define kObbObbPoints lbl_80407028
-#define kObbObbAxis lbl_8040702C
-#define kObbMeshTested lbl_80407034
-#define kObbMeshCrossings lbl_80407040
-#define kObbMeshInner lbl_80407044
-#define kSphereObbSpheres lbl_80407048
-#define kSphereMeshTested lbl_80407050
+#define kAabbAabbTested kAabbAabbTested
+#define kAabbMeshTested kAabbMeshTested
+#define kRayAabbTested kRayAabbTested
+#define kRayObbTested kRayObbTested
+#define kRayObbEntryPos kRayObbEntryPos
+#define kRayObbEntryNormal kRayObbEntryNormal
+#define kRayObbExitPos kRayObbExitPos
+#define kRayObbExitNormal kRayObbExitNormal
+#define kRaySphereTested kRaySphereTested
+#define kObbObbSpheres kObbObbSpheres
+#define kObbObbRelative kObbObbRelative
+#define kObbObbPoints kObbObbPoints
+#define kObbObbAxis kObbObbAxis
+#define kObbMeshTested kObbMeshTested
+#define kObbMeshCrossings kObbMeshCrossings
+#define kObbMeshInner kObbMeshInner
+#define kSphereObbSpheres kSphereObbSpheres
+#define kSphereMeshTested kSphereMeshTested
 
 // The points start + dir * t of a ray or a segment (descriptive name).
 struct RayShape : CollisionShape {
@@ -312,11 +312,11 @@ SIZE_CHECK(SphereShape, 0x14);
 
 // ---- Interfaces that give out shapes ----
 
-// First argument of CollisionInterface_v02.
+// First argument of ReportCollision.
 enum CollisionReport {
     kReportNoShape = 0,     // the other side has no shape at this level
     kReportApart = 1,       // the shapes do not touch
-    kReportRejected = 2,    // they touch, but CollisionInterface_v01 dropped the pair
+    kReportRejected = 2,    // they touch, but RejectsPair dropped the pair
     kReportTouch = 3        // they touch, a Touch was made
 };
 
@@ -327,7 +327,7 @@ public:
 
     SingleShapeInterface() { shape = 0; }
     void SetShape(void* s) { shape = (CollisionShape*)s; }
-    virtual void* CollisionInterface_v00();                             // slot 0, 0x80003EC0
+    virtual void* GetCollisionShape();                             // slot 0, 0x80003EC0
 };
 SIZE_CHECK(SingleShapeInterface, 8);
 
@@ -337,7 +337,7 @@ public:
     OwnedObbShape box;          // 0x04
 
     CollisionVolume() {}
-    virtual void* CollisionInterface_v00();                             // slot 0, 0x802C5534
+    virtual void* GetCollisionShape();                             // slot 0, 0x802C5534
 };
 SIZE_CHECK(CollisionVolume, 0x5C);
 
@@ -351,10 +351,10 @@ public:
     S32 current;                // 0x14: -1 before the first volume, count when the bounds were not touched
 
     CollisionVolumeSet(ObbShape* bounds, int count) asm("CollisionVolumeSet__ctor");
-    virtual void* CollisionInterface_v00();                             // slot 0, 0x802C37C0, the bounds
-    virtual int CollisionInterface_v01(CollisionPair* pair);            // slot 1, 0x802C37C8, rejects: only the volumes count
-    virtual void CollisionInterface_v02(int report, Touch* touch);      // slot 2, 0x802C37D0
-    virtual CollisionInterface* CollisionInterface_v03();               // slot 3, CollisionVolumeSet__Next
+    virtual void* GetCollisionShape();                             // slot 0, 0x802C37C0, the bounds
+    virtual int RejectsPair(CollisionPair* pair);            // slot 1, 0x802C37C8, rejects: only the volumes count
+    virtual void ReportCollision(int report, Touch* touch);      // slot 2, 0x802C37D0
+    virtual CollisionInterface* NextChild();               // slot 3, CollisionVolumeSet__Next
 };
 SIZE_CHECK(CollisionVolumeSet, 0x18);
 
@@ -406,7 +406,7 @@ struct TerrainTriangle {
     S32 corner0;                // 0x14
     S32 corner1;                // 0x18
     Index24 corner2;            // 0x1C
-    U8 part;                    // 0x1F: index into lbl_803A81F4 and lbl_803A85F4
+    U8 part;                    // 0x1F: index into gPartCorners and gPartColors
     Index24 color;              // 0x20
     U8 shade;                   // 0x23: 0: no colour, else 1 + 254 * brightness
 
@@ -424,15 +424,15 @@ OFFSET_CHECK(TerrainTriangle, part, 0x1F);
 OFFSET_CHECK(TerrainTriangle, shade, 0x23);
 
 extern "C" {
-extern GP(Vec3f) lbl_803A81F4[];        // corners of the registered mesh parts, 256
-extern GP(Vec3f) lbl_803A85F4[];        // colours of the registered mesh parts, 256
-extern Vec3f lbl_803D56AC[8];           // directions of the children of an octree cell
+extern GP(Vec3f) gPartCorners[];        // corners of the registered mesh parts, 256
+extern GP(Vec3f) gPartColors[];        // colours of the registered mesh parts, 256
+extern Vec3f gOctreeChildDirections[8];           // directions of the children of an octree cell
 }
 
-inline Vec3f TerrainTriangle::Color() const { return lbl_803A85F4[part][color.Get()]; }
-inline Vec3f& TerrainTriangle::P0() const { return lbl_803A81F4[part][corner0]; }
-inline Vec3f& TerrainTriangle::P1() const { return lbl_803A81F4[part][corner1]; }
-inline Vec3f& TerrainTriangle::P2() const { return lbl_803A81F4[part][corner2.Get()]; }
+inline Vec3f TerrainTriangle::Color() const { return gPartColors[part][color.Get()]; }
+inline Vec3f& TerrainTriangle::P0() const { return gPartCorners[part][corner0]; }
+inline Vec3f& TerrainTriangle::P1() const { return gPartCorners[part][corner1]; }
+inline Vec3f& TerrainTriangle::P2() const { return gPartCorners[part][corner2.Get()]; }
 
 // Cube of an octree cell.
 struct OctreeCube {
@@ -443,7 +443,7 @@ struct OctreeCube {
     OctreeCube Child(int i) const
     {
         float s = half * 0.5f;
-        Vec3f p = center + lbl_803D56AC[i] * s;
+        Vec3f p = center + gOctreeChildDirections[i] * s;
         OctreeCube r;
         r.center = p;
         r.half = s;
@@ -541,7 +541,7 @@ struct TriangleStamp {
     }
 };
 
-// All triangles of a mesh part. The constructor and the setter are fn_802378C0 and fn_802378D4.
+// All triangles of a mesh part. The constructor and the setter are TriangleRange__ctor and TriangleRange__Set.
 struct TriangleRange {
     GP(TerrainTriangle) triangles;
     S32 count;
@@ -1059,8 +1059,8 @@ inline int GetHitNormal(const RayShape& ray, Vec3f& out)
 // ---- Pairs on the stack ----
 
 extern "C" {
-extern char lbl_80344EA0[];             // vtable of PooledObject
-extern char lbl_803736A8[];             // vtable of ObbObbPair
+extern char PooledObject__vtable[];             // vtable of PooledObject
+extern char ObbObbPair__vtable[];             // vtable of ObbObbPair
 }
 
 // Base of the pairs that a test makes on the stack. Their destructor is inline; the virtual one of the classes above would be a call.
@@ -1069,8 +1069,8 @@ struct StackPooledObject {
     S32 prev, self, end;
     GP(char) vtable;            // 0x10
 
-    StackPooledObject(MarkPool* p) { vtable = lbl_80344EA0; pool = p; }
-    ~StackPooledObject() { vtable = lbl_80344EA0; }
+    StackPooledObject(MarkPool* p) { vtable = PooledObject__vtable; pool = p; }
+    ~StackPooledObject() { vtable = PooledObject__vtable; }
 };
 
 // ObbObbPair on the stack.
@@ -1079,7 +1079,7 @@ struct StackObbObbPairBase : StackPooledObject {
     GP(ObbShape) a;             // 0x18
     GP(ObbShape) b;             // 0x1C
 
-    StackObbObbPairBase(MarkPool* p, int k, ObbShape* x, ObbShape* y) : StackPooledObject(p) { kind = k; vtable = lbl_803736A8; a = x; b = y; }
+    StackObbObbPairBase(MarkPool* p, int k, ObbShape* x, ObbShape* y) : StackPooledObject(p) { kind = k; vtable = ObbObbPair__vtable; a = x; b = y; }
 };
 struct StackObbObbPair : StackObbObbPairBase {
     U32 done;                   // 0x20
@@ -1254,12 +1254,12 @@ public:
 
     CStageTerrain(U32* layers) : CStageEntity(kClass_Terrain[0]), mesh(layers)
     {
-        category |= kLayer80000000;
+        category |= kLayerTerrain;
         shape = &mesh;
         ignoreActor = 0;
         selectShape = 0;
     }
-    virtual void StageEntity_v03(Contact* contact);                     // slot 3, CStageTerrain__DebugDrawContact
+    virtual void DebugDraw(Contact* contact);                     // slot 3, CStageTerrain__DebugDrawContact
     virtual const char* GetTypeName();                                  // slot 4, CStageTerrain__GetTypeName
 };
 SIZE_CHECK(CStageTerrain, 0x1050);
@@ -1274,8 +1274,8 @@ public:
 
     FoundBoxes() { boxes = 0; }
     void SetPool(MarkPool* p) { pool = p; }
-    virtual void* CollisionInterface_v00();                             // slot 0, StaticBoxIterator__GetShape
-    virtual CollisionInterface* CollisionInterface_v03();
+    virtual void* GetCollisionShape();                             // slot 0, StaticBoxIterator__GetShape
+    virtual CollisionInterface* NextChild();
 };
 SIZE_CHECK(FoundBoxes, 0x10);
 
@@ -1287,18 +1287,18 @@ public:
     List<TerrainQuadtree> parts;    // 0x3C
     FoundBoxes found;               // 0x4C
 
-    CStageStatic(U32* l) : CStageEntity(kClass_40000000[0]), layers(l)
+    CStageStatic(U32* l) : CStageEntity(kClass_Static[0]), layers(l)
     {
-        category |= kLayer40000000;
+        category |= kLayerStaticBoxes;
         found.SetPool(0);
     }
     ~CStageStatic() {}
-    virtual CollisionInterface* StageEntity_v01(CStageEntity* other);   // slot 1, CStageStatic__GetCollisionInterface
-    virtual int StageEntity_v02(Contact* contact);                      // slot 2, CStageStatic__EndCollision
-    virtual void StageEntity_v03(Contact* contact);                     // slot 3, CStageStatic__DebugDraw
+    virtual CollisionInterface* GetCollisionInterface(CStageEntity* other);   // slot 1, CStageStatic__GetCollisionInterface
+    virtual int EndCollision(Contact* contact);                      // slot 2, CStageStatic__EndCollision
+    virtual void DebugDraw(Contact* contact);                     // slot 3, CStageStatic__DebugDraw
     virtual const char* GetTypeName();                                  // slot 4, CStageStatic__GetTypeName
-    virtual void* CollisionInterface_v00();
-    virtual CollisionInterface* CollisionInterface_v03();               // slot 3, CStageStatic__NextBox
+    virtual void* GetCollisionShape();
+    virtual CollisionInterface* NextChild();               // slot 3, CStageStatic__NextBox
 };
 SIZE_CHECK(CStageStatic, 0x5C);
 OFFSET_CHECK(CStageStatic, layers, 0x38);
@@ -1524,8 +1524,8 @@ public:
     virtual const char* GetTypeName() = 0;                          // slot 8
     virtual int GetVersion() = 0;                                   // slot 9
     virtual void Refresh();                                         // slot 10
-    virtual void RecordTable_v11();                                 // slot 11
-    virtual void RecordTable_v12() = 0;                             // slot 12
+    virtual void OnChanged();                                 // slot 11
+    virtual void OnFirstChange() = 0;                             // slot 12
     virtual int Read(void* file, void* cell, int size, int version);    // slot 13, one cell of a file with this version
 };
 template <class T> class RecordTable : public RecordTableBase<T> {
@@ -1558,8 +1558,8 @@ class SurfSurfRecord : public SurfaceRecordOf<SurfacePair> {
 public:
     virtual ~SurfSurfRecord();                                  // 0x801B499C
     virtual void AllocateCells(int count);                      // SurfSurf__AllocateCells
-    virtual int ReadProperty(const char* name, int pair);       // CollisionMaterial__Read
-    virtual void WriteProperties(int pair);                     // CollisionMaterial__Write
+    virtual int ReadProperty(const char* name, int pair);       // SurfSurf__ReadProperty
+    virtual void WriteProperties(int pair);                     // SurfSurf__WriteProperties
     virtual void FreeCells();                                   // 0x801B4D40
     virtual void GetCellOf(int row, int column, SurfacePair* out);      // SurfSurf__GetPairProperties
     virtual void SetCellOf(int row, int column, const SurfacePair* v);  // SurfSurf__SetPairProperties
@@ -1567,7 +1567,7 @@ public:
     virtual int AddName(const char* name, int isRow);           // 0x801B5074
     virtual const char* GetTypeName();                          // 0x801B5F1C, "SurfSurf"
     virtual int GetVersion();                                   // 0x801B5F28
-    virtual void RecordTable_v12();                             // 0x801B4FA8
+    virtual void OnFirstChange();                             // 0x801B4FA8
 };
 SIZE_CHECK(SurfSurfRecord, 0x30);
 
@@ -1592,7 +1592,7 @@ public:
     virtual int AddName(const char* name, int isRow);
     virtual const char* GetTypeName();                          // 0x80307DEC, "CollPart"
     virtual int GetVersion();                                   // 0x80307DF8
-    virtual void RecordTable_v12();
+    virtual void OnFirstChange();
 };
 SIZE_CHECK(CollPartRecord, 0x30);
 
@@ -1626,16 +1626,16 @@ public:
     virtual int AddName(const char* name, int isRow);           // AvaSurf__AddName
     virtual const char* GetTypeName();                          // AvaSurf__GetTypeName, "AvaSurf"
     virtual int GetVersion();                                   // AvaSurf__GetVersion
-    virtual void RecordTable_v12();                             // 0x8014A710
+    virtual void OnFirstChange();                             // 0x8014A710
 };
 SIZE_CHECK(AvatarSurfaceRecord, 0x30);
 
 extern "C" {
 extern GP(CSurfaceTable) gSurfaces;             // the types of the level
 extern GP(SurfacePairMap) gSurfaceMaterials;    // the pairs of these types
-extern SurfSurfRecord lbl_803D3C58;             // its SurfSurf record
-extern GP(AvatarSurfaceRecord) lbl_8040513C;    // how the avatar moves on each pair of avatar and level surface
-extern CollPartRecord lbl_803E0300;             // its CollPart record
+extern SurfSurfRecord gSurfSurfRecord;             // its SurfSurf record
+extern GP(AvatarSurfaceRecord) gAvatarSurfaces;    // how the avatar moves on each pair of avatar and level surface
+extern CollPartRecord gCollPartRecord;             // its CollPart record
 }
 
 #endif

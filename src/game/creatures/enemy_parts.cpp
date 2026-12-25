@@ -12,11 +12,11 @@
 #include "math/mtx.h"
 
 extern "C" {
-extern S32 lbl_803D6A94[];              // number of the current frame
+extern S32 gDrawnFrame[];              // number of the current frame
 
 // Static local of CEnemy__UpdateEyeGlow with its guard.
-extern Vec3f eyes[2] asm("lbl_803BF77C");
-extern S32 eyesAreSet asm("lbl_80405BA4");
+extern Vec3f eyes[2] asm("gEyeOffsets");
+extern S32 eyesAreSet asm("gEyeOffsetsSet");
 
 int SetParticlePos(U32 id, const Vec3f& pos) asm("Particle__SetOwnedWorldPosition");
 int SetParticleDir(U32 id, const Vec3f& dir) asm("Particle__SetOwnedDirection");
@@ -122,7 +122,7 @@ void CEnemy__ShowEffects(CEnemy* self)
 
 // Attaches an effect to the middle of a bone. A macro, because an inline function would keep the numbers in registers.
 #define ATTACH_TO_BONE(effect, bone) \
-    (void*)Attacher__AttachEmitterToBone(effect, self, (Bone*)CActor__GetBoneById(self, CActor__GetBoneMatrixAlt(self, bone)), 0.0f, 0.5f)
+    (void*)Attacher__AttachEmitterToBone(effect, self, (Bone*)CActor__GetBoneById(self, CActor__GetBoneIdByName(self, bone)), 0.0f, 0.5f)
 
 extern "C" {
 // Attaches the glow of the joints to arms and legs of a grunt or a shaman. The color is only for the grunt: 1 green, 2 blue,
@@ -162,10 +162,10 @@ void CEnemy__AttachJointEffects(CEnemy* self, int color)
 void CEnemy__UpdateEyeGlow(CEnemy* self)
 {
     float distSq = LenSq(((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->pos - self->Pos());
-    if ((self->ts->flags & kInstanceHidden) || self->ts->info->drawnFrame != lbl_803D6A94[0] || distSq > 100.0f) {
+    if ((self->ts->flags & kInstanceHidden) || self->ts->info->drawnFrame != gDrawnFrame[0] || distSq > 100.0f) {
         if (self->eyeGlowShown) {
-            SetParticleColor((U32)self->eyeGlow[0], lbl_804050CC);
-            SetParticleColor((U32)self->eyeGlow[1], lbl_804050CC);
+            SetParticleColor((U32)self->eyeGlow[0], gEyeGlowOff);
+            SetParticleColor((U32)self->eyeGlow[1], gEyeGlowOff);
             self->eyeGlowShown = 0;
         }
         return;
@@ -174,11 +174,11 @@ void CEnemy__UpdateEyeGlow(CEnemy* self)
     self->eyeGlowPhase += dt * RANDOM(1.5f, 4.0f);
     if (!self->eyeGlowShown) self->eyeGlowPhase = 0.0f;
     Mtx44 head;
-    head.Mul(*(const Mtx44*)CActor__GetBoneById(self, lbl_804050C4), self->ts->mtx);
+    head.Mul(*(const Mtx44*)CActor__GetBoneById(self, gGruntBrowBone), self->ts->mtx);
     Vec3f dir(head.Fwd());
     if (Dot(dir, ((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->cameraToWorld.Fwd()) <= 0.0f) {
-        SetParticleColor((U32)self->eyeGlow[0], lbl_804050CC);
-        SetParticleColor((U32)self->eyeGlow[1], lbl_804050CC);
+        SetParticleColor((U32)self->eyeGlow[0], gEyeGlowOff);
+        SetParticleColor((U32)self->eyeGlow[1], gEyeGlowOff);
         return;
     }
     dir.Normalize();
@@ -194,8 +194,8 @@ void CEnemy__UpdateEyeGlow(CEnemy* self)
         }
         SetParticlePos((U32)self->eyeGlow[i], head.TransformOnce(eyes[i]));
         SetParticleDir((U32)self->eyeGlow[i], dir);
-        lbl_804050D0.a = (U8)(int)(alpha * __builtin_fabsf(sinf(self->eyeGlowPhase)));
-        SetParticleColor((U32)self->eyeGlow[i], lbl_804050D0);
+        gEyeGlowOn.a = (U8)(int)(alpha * __builtin_fabsf(sinf(self->eyeGlowPhase)));
+        SetParticleColor((U32)self->eyeGlow[i], gEyeGlowOn);
     }
     self->eyeGlowShown = 1;
 }
@@ -207,7 +207,7 @@ static inline void SetYZX(Vec3f& v, float x, float y, float z) { v.y = y; v.z = 
 // A part flies off a bone with an effect. x, y, z is its velocity relative to the enemy. Macros, because inline functions
 // would load the numbers in another order.
 #define THROW_PART(bone, model, effect, x, y, z) \
-    pos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, bone)); \
+    pos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, bone)); \
     ZeroVec(vel); \
     SetYZX(vel, x, y, z); \
     vel = vel * self->Rot(); \
@@ -251,30 +251,30 @@ void CEnemy__BreakApart(CEnemy* self, float power)
     case ENEMY_GRUNT:
         if (self->hit.by && kClass_Enemy[0].Is(self->hit.by->type.value) && ((CEnemy*)self->hit.by)->kind == ENEMY_WARRIOR)
             power = 1.5f;
-        pos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "head"));
+        pos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "head"));
         vel.Set(0.0f, power * 4.0f, power);
         vel = vel * frame;
         CEnemy__SpawnBodyPart(self, "TikimenGrunt_Head", &pos, &vel);
         self->pieces->pullTime = gTime.prevTime + 1.5f;
-        pos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "jaw"));
+        pos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "jaw"));
         vel.Set(0.0f, power * 5.0f, power * 2.0f);
         vel = vel * frame;
         CEnemy__SpawnBodyPart(self, "TikimenGrunt_Mouth", &pos, &vel);
         self->pieces->pullTime = gTime.prevTime + 2.0f;
-        pos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "pelvis"));
+        pos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "pelvis"));
         vel.Set(0.0f, power * 3.0f, power);
         vel.x = RANDOM(-1.0f, 1.0f) * power;
         vel = vel * frame;
         CEnemy__SpawnBodyPart(self, "TikimenGrunt_Pelvis", &pos, &vel);
         self->pieces->pullTime = gTime.prevTime + 2.0f;
-        pos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "club"));
+        pos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "club"));
         vel.x = 0.0f; vel.y = power * 2.0f; vel.z = 0.0f;
         vel.x = RANDOM(-1.0f, 1.0f) * power;
         vel = vel * frame;
         CEnemy__SpawnBodyPart(self, "TikimenGrunt_Club", &pos, &vel);
         self->pieces->pullTime = gTime.prevTime + 1.5f;
         if (self->shield) {
-            pos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "shield"));
+            pos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "shield"));
             vel.x = 0.0f; vel.z = 0.0f; vel.y = power * 4.0f;
             vel.x = RANDOM(-1.0f, 1.0f) * power;
             vel.z = power * 0.5f;

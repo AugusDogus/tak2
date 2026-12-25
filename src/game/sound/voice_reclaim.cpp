@@ -3,10 +3,10 @@
 #include "game/sound.h"
 
 // The object of a policy (VoiceReclaimPolicy).
-extern "C" VoiceReclaim* VoiceReclaim__Get(int policy) { return lbl_803A8BE4[policy]; }
+extern "C" VoiceReclaim* VoiceReclaim__Get(int policy) { return gVoiceReclaimPolicies[policy]; }
 
 // The first voice from this one on that has a channel and is not locked.
-extern "C" Voice* SoundGroup__NextReclaimCandidate(VoiceReclaim* self, Voice* voice)
+extern "C" Voice* VoiceReclaim__NextCandidate(VoiceReclaim* self, Voice* voice)
 {
     for (; voice; voice = voice->next)
         if (Voice__HasChannel(voice) && !Voice__IsLocked(voice)) break;
@@ -14,23 +14,23 @@ extern "C" Voice* SoundGroup__NextReclaimCandidate(VoiceReclaim* self, Voice* vo
 }
 
 // The next candidate after this voice.
-extern "C" Voice* SoundGroup__NextReclaimCandidateAfter(VoiceReclaim* self, Voice* voice)
+extern "C" Voice* VoiceReclaim__NextCandidateAfter(VoiceReclaim* self, Voice* voice)
 {
     Voice* next;
-    if (voice) next = SoundGroup__NextReclaimCandidate(self, voice->next);
+    if (voice) next = VoiceReclaim__NextCandidate(self, voice->next);
     else next = 0;
     return next;
 }
 
-extern "C" Voice3D* SoundGroup__CastToVoice3D(VoiceReclaim* self, Voice* voice)
+extern "C" Voice3D* VoiceReclaim__CastToVoice3D(VoiceReclaim* self, Voice* voice)
 {
     return voice ? (voice->GetKind() == kSound3D ? (Voice3D*)voice : 0) : 0;
 }
 
-extern "C" int SoundGroup__CountReclaimCandidates(VoiceReclaim* self, Voice* first)
+extern "C" int VoiceReclaim__CountCandidates(VoiceReclaim* self, Voice* first)
 {
     int count = 0;
-    for (Voice* voice = SoundGroup__NextReclaimCandidate(self, first); voice; voice = SoundGroup__NextReclaimCandidateAfter(self, voice)) count++;
+    for (Voice* voice = VoiceReclaim__NextCandidate(self, first); voice; voice = VoiceReclaim__NextCandidateAfter(self, voice)) count++;
     return count;
 }
 
@@ -40,7 +40,7 @@ extern "C" Voice* VoiceReclaim__PickNone(VoiceReclaimNone* self, SoundDriver* dr
 // The first voice that can lose its channel, unless the candidate comes before it.
 extern "C" Voice* VoiceReclaim__PickFirst(VoiceReclaimFirst* self, SoundDriver* driver, Voice* first, Voice* candidate)
 {
-    Voice* found = SoundGroup__NextReclaimCandidate(self, first);
+    Voice* found = VoiceReclaim__NextCandidate(self, first);
     for (Voice* voice = first; voice; voice = voice->next) {
         if (voice == candidate) return 0;
         if (voice == found) return voice;
@@ -50,10 +50,10 @@ extern "C" Voice* VoiceReclaim__PickFirst(VoiceReclaimFirst* self, SoundDriver* 
 
 extern "C" Voice* VoiceReclaim__PickRandom(VoiceReclaimRandom* self, SoundDriver* driver, Voice* first, Voice* candidate)
 {
-    int count = SoundGroup__CountReclaimCandidates(self, first);
+    int count = VoiceReclaim__CountCandidates(self, first);
     if (count != 0) {
         int n = rand() % count;
-        for (Voice* voice = SoundGroup__NextReclaimCandidate(self, first); voice; voice = SoundGroup__NextReclaimCandidateAfter(self, voice))
+        for (Voice* voice = VoiceReclaim__NextCandidate(self, first); voice; voice = VoiceReclaim__NextCandidateAfter(self, voice))
             if (n-- == 0) return voice;
     }
     return 0;
@@ -62,8 +62,8 @@ extern "C" Voice* VoiceReclaim__PickRandom(VoiceReclaimRandom* self, SoundDriver
 // The quietest voice, if it is quieter than the candidate.
 extern "C" Voice* VoiceReclaim__PickQuietest(VoiceReclaimQuietest* self, SoundDriver* driver, Voice* first, Voice* candidate)
 {
-    Voice* best = SoundGroup__NextReclaimCandidate(self, first);
-    for (Voice* voice = SoundGroup__NextReclaimCandidateAfter(self, best); voice; voice = SoundGroup__NextReclaimCandidateAfter(self, voice))
+    Voice* best = VoiceReclaim__NextCandidate(self, first);
+    for (Voice* voice = VoiceReclaim__NextCandidateAfter(self, best); voice; voice = VoiceReclaim__NextCandidateAfter(self, voice))
         if (VoiceReclaim__IsQuieter(self, voice, best)) best = voice;
     if (!candidate || VoiceReclaim__IsQuieter(self, best, candidate)) return best;
     return 0;
@@ -87,8 +87,8 @@ extern "C" Voice* VoiceReclaim__PickFarthest(VoiceReclaimFarthest* self, SoundDr
 {
     float bestDistSq = 0.0f;
     Voice3D* best = 0;
-    for (Voice3D* voice = SoundGroup__CastToVoice3D(self, SoundGroup__NextReclaimCandidate(self, first)); voice;
-         voice = SoundGroup__CastToVoice3D(self, SoundGroup__NextReclaimCandidateAfter(self, voice))) {
+    for (Voice3D* voice = VoiceReclaim__CastToVoice3D(self, VoiceReclaim__NextCandidate(self, first)); voice;
+         voice = VoiceReclaim__CastToVoice3D(self, VoiceReclaim__NextCandidateAfter(self, voice))) {
         float distSq = driver->ListenerDistanceSq(Voice3D__GetWorldPosition(voice));
         if (VoiceReclaim__IsFarther(self, voice, distSq, best, bestDistSq)) {
             bestDistSq = distSq;
@@ -96,7 +96,7 @@ extern "C" Voice* VoiceReclaim__PickFarthest(VoiceReclaimFarthest* self, SoundDr
         }
     }
     if (!candidate) return best;
-    float distSq = driver->ListenerDistanceSq(Voice3D__GetWorldPosition(SoundGroup__CastToVoice3D(self, candidate)));
+    float distSq = driver->ListenerDistanceSq(Voice3D__GetWorldPosition(VoiceReclaim__CastToVoice3D(self, candidate)));
     if (VoiceReclaim__IsFarther(self, best, bestDistSq, candidate, distSq)) return best;
     return 0;
 }

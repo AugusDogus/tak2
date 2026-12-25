@@ -9,8 +9,8 @@
 extern "C" {
 extern S32 gShadows;
 // Static local of EnemyGroup__SurroundTak, the middle of the arena, and whether it is set.
-extern Vec3f lbl_803BEDD4;
-extern S32 lbl_80405B64;
+extern Vec3f gArenaCenter;
+extern S32 gArenaCenterSet;
 }
 
 static inline void* ShadowMgr() { return (void*)gShadows; }
@@ -100,13 +100,13 @@ void EnemyGroup__Activate(ts_Actor* ts, int thread) {
             switch (mode) {
             case 0:
                 enemy->envActiveLocked = mode;
-                enemy->Actor_v11(0);
+                enemy->Hide(0);
                 break;
             case 1:
                 enemy->envActive = 0;
                 enemy->envActiveLocked = mode;
                 CSimple__UpdateCollisionMask(enemy);
-                enemy->Actor_v11(1);
+                enemy->Hide(1);
                 break;
             case 2:
                 CActor__MarkForDeath(enemy, 0.0f);
@@ -147,17 +147,17 @@ void EnemyGroup__SurroundTak(ts_Actor* ts, int thread) {
     int wave = ts_PopInt(ts, thread);
     int catapults = ts_PopInt(ts, thread) != 0;
     if (catapults) {
-        if (!lbl_80405B64) {
-            lbl_803BEDD4.Set(0.0f, -4.3f, 0.0f);
-            lbl_80405B64 = 1;
+        if (!gArenaCenterSet) {
+            gArenaCenter.Set(0.0f, -4.3f, 0.0f);
+            gArenaCenterSet = 1;
         }
         for (int i = 0; i < 3; i++) {
-            float angle = (float)i * lbl_80406F6C * 0.33333334f;
+            float angle = (float)i * kTwoPI * 0.33333334f;
             float y = 0.0f;
             Vec3f offset(sinf(angle) * 10.0f, y, cosf(angle) * 10.0f);
-            Vec3f pos = lbl_803BEDD4 + offset;
+            Vec3f pos = gArenaCenter + offset;
             CCatapult* catapult = new CCatapult(0, 0, 0, ShadowMgr(), ShadowTexture(gWorld), Weapons(gWorld), &pos,
-                                                WrapPi(angle + lbl_80406F68), -1);
+                                                WrapPi(angle + kPI), -1);
             Cast__AddProtagonist(gActorMgr, catapult);
             SetDeleteWhenUnlisted(catapult, 1);
             CCatapult__SetAutomatic(catapult);
@@ -176,7 +176,7 @@ void EnemyGroup__SurroundTak(ts_Actor* ts, int thread) {
                 offset = enemy->CActor::pos - *center;
                 SetY(offset, 0.0f);
             } else {
-                float angle = (float)i * lbl_80406F6C / (float)group->members.Count();
+                float angle = (float)i * kTwoPI / (float)group->members.Count();
                 offset.Set(sinf(angle) * 6.0f, 0.0f, cosf(angle) * 6.0f);
             }
             enemy->CActor::pos = avatar->pos + offset;

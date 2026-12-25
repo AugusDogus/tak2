@@ -23,17 +23,17 @@ CRiverFloater::CRiverFloater() : body(this, &tuning)
 CRiverFloater::~CRiverFloater() {}
 
 // Setup: does not collide with the avatar that is nearest.
-int CRiverFloater::Simple_v45()
+int CRiverFloater::Setup()
 {
-    if (!CSimple::Simple_v45()) return 0;
+    if (!CSimple::Setup()) return 0;
     Vec3f from = pos;
     CSimple* avatar = (CSimple*)FindNearestAvatar(&from);
     ActorInterface* target = avatar;
     ignoreInterface = target;
     if (target) {
-        ignoreActor = target->ActorInterface_v05();
-        CActor* actor = ignoreInterface->ActorInterface_v05();
-        U32 events = lbl_80405708;
+        ignoreActor = target->GetActor();
+        CActor* actor = ignoreInterface->GetActor();
+        U32 events = gIgnoredActorEvents;
         ignoredActor = actor;
         if (events) actor->deathEvents |= events;
     } else {
@@ -47,10 +47,10 @@ extern "C" {
 void CRiverFloater__SetLifeTime(CRiverFloater* self, float seconds) { self->lifeTime = seconds; }
 
 // The setting river_floaters_collide of the exploder that made it.
-void CRiverFloater__SetRiverId(CRiverFloater* self, int collides) { self->collides = collides; }
+void CRiverFloater__SetCollides(CRiverFloater* self, int collides) { self->collides = collides; }
 }
 
-void CRiverFloater::Protagonist_v25(F32 dt)
+void CRiverFloater::BeginStep(F32 dt)
 {
     body.Start();
     if (!started) {
@@ -74,7 +74,7 @@ static inline void Remove(CRiverFloater* self)
 }
 
 // Pulled down for 4 seconds after its life time, then removed. A floater far below the surface is removed at once.
-void CRiverFloater::Protagonist_v26(F32 dt)
+void CRiverFloater::Move(F32 dt)
 {
     if (!(Abs(dt) < 1e-7f)) {
         age += dt;

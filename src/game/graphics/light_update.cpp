@@ -7,11 +7,11 @@
 
 extern "C" {
 extern F32 lbl_80405804;                // seconds of real time in which the lights were updated
-extern S32 lbl_80405F88;                // random seed
+extern S32 gRandomSeed;                // random seed
 
 }
 
-#define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
+#define RANDOM(lo, hi) RandRange(&gRandomSeed, lo, hi)
 
 extern "C" {
 // The light of the level with this name, 0 if there is none.
@@ -93,7 +93,7 @@ void LightMgr__UpdatePointLight(LightMgr*, Light* light)
 // Switches off the hardware lights from this slot on, if the level has lights at all.
 void LightMgr__DisableHwLightsFrom(LightMgr* self, int slot)
 {
-    if (lbl_803D617C.count + lbl_803D617C.dynamicCount) HwLight__DisableFrom(slot);
+    if (gLightMgr.count + gLightMgr.dynamicCount) HwLight__DisableFrom(slot);
 }
 
 }

@@ -1,4 +1,4 @@
-// AvatarRoam_36D4E0, the roam state in which the avatar is thrown to a goal (CAvatar::goal) and steers toward it in the air.
+// AvatarRoamGoTo, the roam state in which the avatar is thrown to a goal (CAvatar::goal) and steers toward it in the air.
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -6,20 +6,20 @@
 #include "game/engine.h"
 #include "math/geom.h"
 
-extern template struct FunctorB<AvatarRoam_36D4E0>;
-extern template struct LazyValue<AvatarRoam_36D4E0, AvatarGoal>;
+extern template struct FunctorB<AvatarRoamGoTo>;
+extern template struct LazyValue<AvatarRoamGoTo, AvatarGoal>;
 
-AvatarRoam_36D4E0::AvatarRoam_36D4E0(CAvatar* avatar, AvatarModeRoam* mode)
+AvatarRoamGoTo::AvatarRoamGoTo(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
       animalForm(avatar, &inputs),
-      onStick(this, &AvatarRoam_36D4E0::OnStick)
+      onStick(this, &AvatarRoamGoTo::OnStick)
 {
 }
 
 // Makes the value of this state the goal of the avatar, without a goal to begin with.
-void AvatarRoam_36D4E0::Init()
+void AvatarRoamGoTo::Init()
 {
-    sentTo.Init(this, &AvatarRoam_36D4E0::ComputeGoal);
+    sentTo.Init(this, &AvatarRoamGoTo::ComputeGoal);
     avatar->goal = &sentTo;
     AvatarGoal none;
     none.kind = AVATAR_GOAL_NONE;
@@ -32,7 +32,7 @@ static inline void GetGoal(CAvatar* avatar, AvatarGoal* out) { avatar->goal->Get
 static inline void SetGoal(CAvatar* avatar, const AvatarGoal* in) { avatar->goal->Set(in); }
 
 // Starts the animation and uses up the goal.
-void AvatarRoam_36D4E0::Begin()
+void AvatarRoamGoTo::Begin()
 {
     AvatarGoal to;
     GetGoal(avatar, &to);
@@ -45,20 +45,20 @@ void AvatarRoam_36D4E0::Begin()
     SetGoal(avatar, &to);
 }
 
-void AvatarRoam_36D4E0::End() { target = 0; }
+void AvatarRoamGoTo::End() { target = 0; }
 
 static inline float TenthX(const Vec3f& v) { return v.x * 0.1f; }
 static inline float TenthZ(const Vec3f& v) { return v.z * 0.1f; }
 
 // The stick: moves the goal by up to 0.1 per call along the axes of the avatar, and changes to the FollowCamera with a
 // height of 0.5. Does nothing on the ground or when the goal is fixed.
-extern "C" void AvatarRoamGoTo__OnStick(AvatarRoam_36D4E0* self, float x, float y)
+extern "C" void AvatarRoamGoTo__OnStick(AvatarRoamGoTo* self, float x, float y)
 {
     if (self->mode->onGround) return;
     if (!self->steerable) return;
     CCameraMgr* view = self->avatar->camera;
     view->SetMode(kFollowCam);
-    FollowCamera* camera = (FollowCamera*)CameraList__Find(&view->stack, kFollowCam);
+    FollowCamera* camera = (FollowCamera*)CameraStack__Find(&view->stack, kFollowCam);
     FollowCamera__ClearFlags(camera, kFollowUseTargetHeading);
     FollowCamera__SetHeight(camera, 0, 0.5f);
 
@@ -72,7 +72,7 @@ static inline void SetYawRate(AvatarModeRoam* mode, int yawMode, float rate) { m
 static inline void NoSpeed(AvatarModeRoam* mode) { mode->speedMode = AVATAR_SPEED_FORWARD; mode->goalSpeed = 0.0f; }
 
 // Hands the heading and the speed for this step to the mode.
-void AvatarRoam_36D4E0::BeginStep(F32 dt)
+void AvatarRoamGoTo::BeginStep(F32 dt)
 {
     F32 yaw, speed;
     if (AvatarRoamGoTo__ComputeSteering(this, &yaw, &speed)) {
@@ -85,13 +85,13 @@ void AvatarRoam_36D4E0::BeginStep(F32 dt)
     AvatarModeRoam__BeginStep(mode);
 }
 
-void AvatarRoam_36D4E0::EndStep(F32 dt) { AvatarModeRoam__EndStep(mode, dt); }
+void AvatarRoamGoTo::EndStep(F32 dt) { AvatarModeRoam__EndStep(mode, dt); }
 
 // Called when the avatar lands without control, does nothing.
-extern "C" void fn_80109888(AvatarRoam_36D4E0* self) {}
+extern "C" void AvatarRoamGoTo__OnLandWithoutControl(AvatarRoamGoTo* self) {}
 
 // On the ground the state ends: in the standard state, or lying down if the player has no control.
-void AvatarRoam_36D4E0::AfterSteps()
+void AvatarRoamGoTo::AfterSteps()
 {
     AvatarItemUse__AfterSteps((AvatarItemUse*)(char*)&animalForm, 1.0f);
     if (mode->onGround) {
@@ -100,7 +100,7 @@ void AvatarRoam_36D4E0::AfterSteps()
         if (control) {
             AvatarModeRoam__StartStandard(mode);
         } else {
-            fn_80109888(this);
+            AvatarRoamGoTo__OnLandWithoutControl(this);
             AvatarModeRoam__StartWallSplat(mode);
         }
     }
@@ -110,7 +110,7 @@ void AvatarRoam_36D4E0::AfterSteps()
 // Pickups and ropes do not stop the flight. A floor (normal.y of 0.9 or more) or a wall in the way of the goal does: with
 // control the standard state follows. Without it the avatar bounces off the target, and splats on anything else; in the air
 // it is turned to face the wall and put 0.01 in front of it.
-void AvatarRoam_36D4E0::Touch(CActor* other, Contact* contact)
+void AvatarRoamGoTo::Touch(CActor* other, Contact* contact)
 {
     if (!IsType(other, kClass_Pickup) && !IsType(other, kClass_Rope)) {
         Vec3f point;
@@ -159,7 +159,7 @@ void AvatarRoam_36D4E0::Touch(CActor* other, Contact* contact)
 // Finds the direction and the speed that bring the avatar over the goal in the time that it still falls. The speed follows
 // its goal with SpeedTimeConstant and is limited to speedLimit times TargetSpeedBuffer. Returns 0 if there is no time or no
 // direction. Shortly before the end the goal becomes fixed.
-extern "C" int AvatarRoamGoTo__ComputeSteering(AvatarRoam_36D4E0* self, float* yaw, float* speed)
+extern "C" int AvatarRoamGoTo__ComputeSteering(AvatarRoamGoTo* self, float* yaw, float* speed)
 {
     float up = self->avatar->stepVel.y;
     float square = up * up + 2.0f * self->avatar->tuning.Gravity * (self->avatar->stepPos.y - Y(self->goal));
@@ -197,7 +197,7 @@ extern "C" int AvatarRoamGoTo__ComputeSteering(AvatarRoam_36D4E0* self, float* y
 
 // Can the avatar reach the goal from here? No if its highest point is less than minDrop above the goal. Yes if the speed
 // needed is at most maxSpeed, or if maxSpeed misses the goal by at most tolerance.
-extern "C" int AvatarRoamGoTo__CanReach(AvatarRoam_36D4E0* self, Vec3f* goal, float minDrop, float maxSpeed, float tolerance)
+extern "C" int AvatarRoamGoTo__CanReach(AvatarRoamGoTo* self, Vec3f* goal, float minDrop, float maxSpeed, float tolerance)
 {
     if (minDrop <= 0.0f || maxSpeed <= 0.0f || tolerance < 0.0f) return 0;
     float up = self->avatar->vel.y;
@@ -226,7 +226,7 @@ extern "C" int AvatarRoamGoTo__CanReach(AvatarRoam_36D4E0* self, Vec3f* goal, fl
 }
 
 // Throws the avatar to the goal, see AvatarGoalKind. Returns 0 if the goal cannot be reached.
-extern "C" int AvatarRoamGoTo__Launch(AvatarRoam_36D4E0* self, AvatarGoal* to)
+extern "C" int AvatarRoamGoTo__Launch(AvatarRoamGoTo* self, AvatarGoal* to)
 {
     float up;
     if (to->kind == AVATAR_GOAL_SPEED) {
@@ -253,7 +253,7 @@ extern "C" int AvatarRoamGoTo__Launch(AvatarRoam_36D4E0* self, AvatarGoal* to)
 
 // Sets the goal and the speed limit, a multiple of TargetSpeedBuffer (AvatarAirTuning). The avatar turns to the goal if it is
 // more than a unit away.
-extern "C" void AvatarRoamGoTo__SetGoal(AvatarRoam_36D4E0* self, const Vec3f& goal, float speedLimit)
+extern "C" void AvatarRoamGoTo__SetGoal(AvatarRoamGoTo* self, const Vec3f& goal, float speedLimit)
 {
     self->goal = goal;
     self->speedLimit = speedLimit;
@@ -264,7 +264,7 @@ extern "C" void AvatarRoamGoTo__SetGoal(AvatarRoam_36D4E0* self, const Vec3f& go
 }
 
 // Computes nothing: the goal is whatever was set last.
-extern "C" void fn_8010AB70(AvatarRoam_36D4E0* self) { self->sentTo.valid = 1; }
+extern "C" void AvatarRoamGoTo__ComputeGoal(AvatarRoamGoTo* self) { self->sentTo.valid = 1; }
 
 // What the state saves.
 struct GoToRecord {
@@ -272,9 +272,9 @@ struct GoToRecord {
     F32 speedLimit;
 };
 
-int AvatarRoam_36D4E0::GetSaveSize() { return sizeof(GoToRecord); }
+int AvatarRoamGoTo::GetSaveSize() { return sizeof(GoToRecord); }
 
-int AvatarRoam_36D4E0::Save(void* data, int save)
+int AvatarRoamGoTo::Save(void* data, int save)
 {
     GoToRecord* record = (GoToRecord*)data;
     if (save) {
@@ -285,5 +285,5 @@ int AvatarRoam_36D4E0::Save(void* data, int save)
         goal = record->goal;
         speedLimit = record->speedLimit;
     }
-    return AvatarRoam_36D4E0::GetSaveSize();
+    return AvatarRoamGoTo::GetSaveSize();
 }

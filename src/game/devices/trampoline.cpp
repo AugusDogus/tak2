@@ -88,16 +88,16 @@ static inline void UpdateRadius(ObbShape& shape) { shape.radius = shape.box.hi.L
 // Reads the settings of the section trampoline_info. The tuning and the target come from tables that can be changed in
 // the running game, or from the section itself. A box with a half size below 0.1 is made thicker against the axis, so
 // that its top stays in place.
-int CTrampoline::Simple_v45()
+int CTrampoline::Setup()
 {
     movingPlatform = 0;
-    if (!CSimple::Simple_v45()) return 0;
+    if (!CSimple::Setup()) return 0;
     chainLayers = kLayerAll;
     ZeroVec(vel);
     ZeroVec(angVel);
     surfaceType = CSurfaceTable__FindType(gSurfaces, "trampoline", -1);
     pushHint = kHintJuggernaut | kHint4;
-    includeMask = kLayer01000000.Plus(kLayer20000000);
+    includeMask = kLayer01000000.Plus(kLayerQueries);
     ZeroVec(anchor);
     frame.SetIdentity();
     for (int i = 0; i < kMaxTrampolineRiders; i++) {
@@ -105,7 +105,7 @@ int CTrampoline::Simple_v45()
         riders.rider[i].actor = 0;
     }
     ProtagonistOff(0);
-    fn_801E1DFC(gAttrReader);
+    PropertyStream__OnRead(gAttrReader);
     AttribReader_BeginSection(gAttrReader, "trampoline_info");
     char* moving = Attr__ReadString(gAttrReader, "trampoline_moving_platform", "moving_platform");
     movingPlatform = IsTrue(moving);
@@ -129,7 +129,7 @@ int CTrampoline::Simple_v45()
         READ_SETTING("trampoline_empty_mass", "empty_mass", tuning->EmptyMass = value)
         READ_SETTING("trampoline_default_rider_mass", "default_rider_mass", tuning->DefaultRiderMass = value)
         READ_SETTING("trampoline_rest_position", "rest_position", tuning->RestPosition = value)
-        READ_SETTING("trampoline_frequency", "frequency", tuning->angularFrequency = value * lbl_80406F6C)
+        READ_SETTING("trampoline_frequency", "frequency", tuning->angularFrequency = value * kTwoPI)
         READ_SETTING("trampoline_decay_time_constant", "decay_time_constant", tuning->decayRate = 1.0f / value)
         READ_SETTING("trampoline_grow_time_constant", "grow_time_constant", tuning->growRate = 1.0f / value)
         READ_SETTING("trampoline_asymptote_speed", "asymptote_speed", tuning->AsymptoteSpeed = value)
@@ -214,13 +214,13 @@ int CTrampoline::Simple_v45()
     return 1;
 }
 
-void CTrampoline::ProtagonistOn(CActor* who) { Simple_v48(who, tuning->DefaultRiderMass); }
+void CTrampoline::ProtagonistOn(CActor* who) { ProtagonistOnWithMass(who, tuning->DefaultRiderMass); }
 
 static inline const Vec3f& Velocity(const CActor* actor) { return actor->vel; }
 
 // Somebody lands: the platform and the lander get a common speed along the axis. While the group of actors looks for the
 // time of a contact (stepping), the new mass has to wait for the end of the step.
-void CTrampoline::Simple_v48(CActor* who, F32 riderMass)
+void CTrampoline::ProtagonistOnWithMass(CActor* who, F32 riderMass)
 {
     if (!who) return;
     int slot = -1;
@@ -289,7 +289,7 @@ extern "C" void CTrampoline__CommitRiders(CTrampoline* self)
     }
 }
 
-// The terms of the driven swing from its amplitude (a speed) and the terms u, h and w of Protagonist_v25: the part of
+// The terms of the driven swing from its amplitude (a speed) and the terms u, h and w of BeginStep: the part of
 // the amplitude that dies out, as a length, and the sine and cosine of the phase.
 extern "C" void CTrampoline__SolveDrivenSwing(CTrampoline* self, F32* decaying, F32* sine, F32* cosine, float amplitude, float u, float h, float w)
 {
@@ -311,7 +311,7 @@ extern "C" void CTrampoline__SolveDrivenSwing(CTrampoline* self, F32* decaying, 
 
 // Start of a step: chooses the kind of swing. Below the speed limit the swing is driven, and its amplitude is the
 // largest root of a^4 - (u^2 + h^2) a^2 + 2 w h a - w^2, which says that the sine and cosine of the phase fit together.
-void CTrampoline::Protagonist_v25(F32 dt)
+void CTrampoline::BeginStep(F32 dt)
 {
     float scale = jumpScale, x = extension, speed = extensionSpeed;
     startExtension = x;
@@ -362,7 +362,7 @@ void CTrampoline::Protagonist_v25(F32 dt)
 // Moves the spring from the start of the step by dt. After a change of the riders the group repeats the step, with the
 // riders it had at the start. The stop at extension 0 holds the platform, the speed that it
 // arrived with is kept for the riders.
-void CTrampoline::Protagonist_v26(F32 dt)
+void CTrampoline::Move(F32 dt)
 {
     if (ridersChanged) {
         ridersChanged = 0;
@@ -443,7 +443,7 @@ void CTrampoline::Protagonist_v26(F32 dt)
     obbCenter = obbCenterLocal * worldFrame + worldAnchor;
 }
 
-void CTrampoline::Protagonist_v27(F32 dt)
+void CTrampoline::EndStep(F32 dt)
 {
     if (ridersChanged) {
         ridersChanged = 0;
@@ -451,13 +451,13 @@ void CTrampoline::Protagonist_v27(F32 dt)
     }
 }
 
-void CTrampoline::Actor_v16()
+void CTrampoline::PostUpdate()
 {
-    CActor::Actor_v16();
+    CActor::PostUpdate();
     jumpScale = 0.0f;
 }
 
-void CTrampoline::Actor_v21()
+void CTrampoline::AdjustInstanceMatrix()
 {
     if (!movingPlatform) return;
     ts->mtx.Set(worldFrame);
@@ -488,16 +488,16 @@ extern "C" void CTrampoline__GetRebound(CTrampoline* self, F32* height, F32* spe
     CEventDispatcher__Send(&gEvents, kEventTrampolineSpeed, (void*)(int)y, self, &handler);
 }
 
-void CTrampoline::StageEntity_v03(Contact* contact)
+void CTrampoline::DebugDraw(Contact* contact)
 {
     ActorInterface* shape = (ActorInterface*)(CollisionInterface*)collision;
     if (shape) {
-        if (shape->ActorInterface_v16()) CollisionVolumeSet__DebugDraw(shape->ActorInterface_v16(), 1);
-        else if (shape->ActorInterface_v14()) OrientedBox__DebugDraw((ObbShape*)shape->ActorInterface_v14(), 0);
+        if (shape->GetVolumes()) CollisionVolumeSet__DebugDraw(shape->GetVolumes(), 1);
+        else if (shape->GetBox()) OrientedBox__DebugDraw((ObbShape*)shape->GetBox(), 0);
     }
     if (secondaryModels) SecondaryModelSet__DebugDraw((SecondaryModelSet*)secondaryModels);
 }
 
 const char* CTrampoline::GetTypeName() { return "Trampoline"; }
 
-void CTrampoline::StageEntity_v05(char* text) {}
+void CTrampoline::AppendInstanceName(char* text) {}

@@ -80,7 +80,7 @@ extern "C" int SaveGame__GetActorsSize(SaveGame* self)
         case kSavePickup:
             if (AnimScript__HasThreads(actor->ts)) {
                 if (SaveGame__SavesActorState(self, actor)) {
-                    size += actor->Actor_v22();
+                    size += actor->GetSaveSize();
                     if (IsType(actor, kClass_Simple) && (actor->saveKey & SAVE_GAME_RESPAWN) && self->environment->loaded)
                         size += LevelDataSize(self, actor);
                 }
@@ -91,7 +91,7 @@ extern "C" int SaveGame__GetActorsSize(SaveGame* self)
         case kSaveMissile:
         case kSaveSimple:
             if (SaveGame__SavesActorState(self, actor)) {
-                if (self->checkpoint == 0) size += actor->Actor_v22();
+                if (self->checkpoint == 0) size += actor->GetSaveSize();
                 if (IsType(actor, kClass_Simple) && (actor->saveKey & SAVE_GAME_RESPAWN) && self->environment->loaded)
                     size += LevelDataSize(self, actor);
             }
@@ -197,8 +197,8 @@ extern "C" char* SaveGame__SerializeActor(SaveGame* self, char* data, CActor* ac
                 saved->visibilitySet = simple->visibilitySet;
             }
             if (self->checkpoint == 0) {
-                saved->dataSize += actor->Actor_v23(start + saved->settingsSize, 1);
-                actor->Actor_v22();
+                saved->dataSize += actor->SaveRestore(start + saved->settingsSize, 1);
+                actor->GetSaveSize();
             }
             CmdCon__Print(gConsole, "Saving Env Actor-> %25s, %30s, id=%lx\n", name, actor->ts->actorInfo.name, actor->saveKey);
         }
@@ -208,7 +208,7 @@ extern "C" char* SaveGame__SerializeActor(SaveGame* self, char* data, CActor* ac
             actor->restoreArg = self->restoreArg;
             CmdCon__Print(gConsole, "Loading Env Actor-> %25s, %30s, id=%lx\n", simple->name, actor->ts->actorInfo.name,
                           actor->saveKey);
-            actor->Actor_v23(data + saved->settingsSize, 0);
+            actor->SaveRestore(data + saved->settingsSize, 0);
             if ((saved->flags & SAVED_NON_PROTAGONIST) && Cast__IsProtagonist(actor)) CProtagonist__DisableCollision((CProtagonist*)actor);
         }
         data += saved->dataSize;
@@ -354,7 +354,7 @@ extern "C" void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask)
                     int visibilitySet = saved->visibilitySet;
                     if (visibilitySet < 0) visibilitySet = -1;
                     simple->visibilitySet = visibilitySet;
-                    if (!simple->Simple_v45()) {
+                    if (!simple->Setup()) {
                         delete simple;
                         break;
                     }

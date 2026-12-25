@@ -292,7 +292,7 @@ int MaterialLayer__ParseTevMode(CWaterMgr* self, const char* method)
 }
 
 // BlendMode of the setting "blend".
-int MaterialLayer__ParseLightingMode(CWaterMgr* self, const char* blend)
+int MaterialLayer__ParseBlendMode(CWaterMgr* self, const char* blend)
 {
     if (strcasecmp(blend, "DIFFUSE") == 0) return kBlend_Multiply;
     if (strcasecmp(blend, "NONE") == 0) return kBlend_Off;
@@ -374,7 +374,7 @@ int MaterialLayer__Parse(CWaterMgr* self, WaterLayerDef* def, WaterLayerParams* 
     params->tevMode = MaterialLayer__ParseTevMode(self, def->method);
     if (params->tevMode < 0) return 0;
     params->textureIndex = def->textureIndex;
-    params->blendMode = MaterialLayer__ParseLightingMode(self, def->blend);
+    params->blendMode = MaterialLayer__ParseBlendMode(self, def->blend);
     if (def->noFilter) params->filter = 0;
     else params->filter = 1;
     if (!def->diffuseMap) params->diffuseMap = 0;

@@ -103,8 +103,8 @@ void Avatar__EnableControls(ts_Actor* ts, int thread) {
 
 void Avatar__Hide(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
-    if (ts_PopInt(ts, thread) == 1) avatar->Actor_v11(1);
-    else avatar->Actor_v11(0);
+    if (ts_PopInt(ts, thread) == 1) avatar->Hide(1);
+    else avatar->Hide(0);
 }
 
 void Avatar__GetSelectedWeaponID(ts_Actor* ts, int thread) {
@@ -186,7 +186,7 @@ void Avatar__SetWeaponShotDirToBone(ts_Actor* ts, int thread) {
     int owned;
     CAvatar* avatar = PopAvatar(ts, thread);
     char* name = ts_PopString(ts, thread, &owned);
-    CActor__GetBoneMatrix(avatar, name, &bone);
+    CActor__FindBoneId(avatar, name, &bone);
     CActor__GetBoneRotation(avatar, bone, &boneRot);
     Mtx33 rot;
     {
@@ -439,8 +439,8 @@ void Avatar__IsRoamSheep(ts_Actor* ts, int thread) {
                 Vec3f zero(0.0f, 0.0f, 0.0f);
                 if (IsType(actor, kClass_Mover)) {
                     actor->vel = zero;
-                    actor->Actor_v20();
-                    actor->Actor_v17();
+                    actor->UpdateInstanceMatrix();
+                    actor->OnMoved();
                     RoamState(avatar->CurrentMode())->flags &= ~0x10;
                 }
             }
@@ -495,7 +495,7 @@ void Avatar__SetGlideCameraParms(ts_Actor* ts, int thread) {
 // Turns the first player by a share (0 to 1) of the way toward the follow camera.
 void Avatar__TurnTowardCamera(ts_Actor* ts, int thread) {
     float share = ts_PopFloat(ts, thread);
-    FollowCamera* camera = (FollowCamera*)CameraList__Find(&gCameraMgr->stack, kFollowCam);
+    FollowCamera* camera = (FollowCamera*)CameraStack__Find(&gCameraMgr->stack, kFollowCam);
     Vec3f eye = camera->eye;
     Vec3f* p = &eye;
     CAvatar* avatar = gWorld->GetPlayer(0);
@@ -534,7 +534,7 @@ void Avatar__AnimateWeapon(ts_Actor* ts, int thread) {
 void Avatar__BodyFall(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
     CQueryXZ query;
-    query.includeMask = kLayerC0000000;
+    query.includeMask = kLayerWorld;
     RayHit hit;
     query.Above(avatar->pos, 0.2f);
     if (Cast(query, hit)) {

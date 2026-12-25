@@ -47,44 +47,44 @@ struct HitMode {
 };
 
 extern "C" {
-// Bits of the result of CProtagonist::Protagonist_v29.
-// Results of CProtagonist::Protagonist_v31.
+// Bits of the result of CProtagonist::GetPushHint.
+// Results of CProtagonist::ResolveContact.
 }
 
 static inline EventHandler* Handler(CActor* actor) { return (CSimple*)actor; }
 static inline Vec3f Center(const CSimple* actor) { return actor->obbCenter; }
 
 // The model after all movement: bone chains with the shapes around them, animation, bounds, weapon, collision volumes.
-void CAvatar::Actor_v12()
+void CAvatar::UpdateModel()
 {
     Vec3f lo;
     Vec3f hi;
-    state->AvatarState_v13();
+    state->FollowSupport();
     NearbyShapes nearby;
     if (CActor__GetChainBounds(this, &lo, &hi)) {
         gCollision->pool.Rewind();
         CQueryAabb query;
         query.Ignore(this);
-        query.excludeMask = kLayer00000002.Plus(kLayer00000004).Plus(kLayer02000000).Plus(kLayer80000000);
+        query.excludeMask = kLayer00000002.Plus(kLayer00000004).Plus(kLayer02000000).Plus(kLayerTerrain);
         query.box.Set(lo, hi);
         nearby.Collect(gCollision->Find(&query));
     }
-    CActor__SetChainUpdateMode(this, &nearby);
+    CActor__SetChainColliders(this, &nearby);
     if (mode != AVATAR_MODE_SWIM) AvatarSetScriptVarFloat(this, "currentTime", gTime.time, TS_THREAD_ANIM);
     if (stunTime > 0.0f) forceAnimation = 1;
     CActor__Animate(this, forceAnimation, 0);
     forceAnimation = 0;
-    Actor_v20();
+    UpdateInstanceMatrix();
     ts->UpdateBounds();
     if (!(gGame->cutscenePlayer->flags & 0x800)) AvatarWeapons__UpdateWeapon(&weapons);     // not while a cutscene runs
-    if (Protagonist_v36()) CProtagonist__UpdateVolumes(this);
+    if (GetActiveVolumes()) CProtagonist__UpdateVolumes(this);
 }
 
-// CAvatar::StageEntity_v01. The state chooses the shapes, the box of the avatar if it has no choice.
+// CAvatar::GetCollisionInterface. The state chooses the shapes, the box of the avatar if it has no choice.
 extern "C" CollisionInterface* CAvatar__GetCollisionInterface(CAvatar* self, CStageEntity* other)
 {
     if (other == self->ignoreActor) return 0;
-    CollisionInterface* shapes = self->state->AvatarState_v14(other);
+    CollisionInterface* shapes = self->state->GetCollision(other);
     if (!shapes) {
         CollisionInterface& own = *self;
         shapes = &own;
@@ -92,32 +92,32 @@ extern "C" CollisionInterface* CAvatar__GetCollisionInterface(CAvatar* self, CSt
     return shapes;
 }
 
-void* CAvatar::CollisionInterface_v00() { return &box; }
+void* CAvatar::GetCollisionShape() { return &box; }
 
 // Pickups cannot push the avatar.
-int CAvatar::Protagonist_v29(CActor* other)
+int CAvatar::GetPushHint(CActor* other)
 {
-    if (IsType(other, kClass_Pickup)) return lbl_80407070;
+    if (IsType(other, kClass_Pickup)) return kHintJuggernaut;
     return pushHint;
 }
 
-int CAvatar::Protagonist_v30(CActor* other, Contact* contact, U32* mine, U32* theirs)
+int CAvatar::ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs)
 {
-    return state->AvatarState_v15(other, contact, mine, theirs);
+    return state->ResolveContactForBoth(other, contact, mine, theirs);
 }
 
 // If the state leaves the contact to the avatar, it moves out of it along the normal, 0.01 units farther than needed.
-int CAvatar::Protagonist_v31(CActor* other, Contact* contact, int arg)
+int CAvatar::ResolveContact(CActor* other, Contact* contact, int arg)
 {
-    int result = state->AvatarState_v16(other, contact, arg);
-    if (result & lbl_80407090) {
+    int result = state->ResolveContact(other, contact, arg);
+    if (result & kContactTooLate) {
         F32 share;
         F32 back;
         F32 front;
         Vec3f point;
         Vec3f normal;
         if (!CAvatar__NeedsPushOut(this, other, &contact, arg, &share) || !Contact__GetPlane(contact, &point, &normal))
-            return lbl_80407084;
+            return kContactIgnored;
         Contact__GetDepths(contact, &point, &normal, &back, &front);
         float push = 0.01f;
         if (this == contact->b) {
@@ -131,14 +131,14 @@ int CAvatar::Protagonist_v31(CActor* other, Contact* contact, int arg)
         pos += normal * push;
         worldCenter = center * rot + pos;
         feet = feetOffset * rot + pos;
-        return lbl_80407094;
+        return kContactResolved;
     }
     return result;
 }
 
 // Something to hold on to: ropes and ziplines while the avatar is on foot or swims, the rest is for the state. A dead
 // avatar takes nothing.
-int CAvatar::Protagonist_v32(CActor* other, Contact* contact)
+int CAvatar::TryGrab(CActor* other, Contact* contact)
 {
     if (healthState >= AVATAR_HEALTH_DEAD) return 0;
     if (IsType(other, kClass_Rope)) {
@@ -149,12 +149,12 @@ int CAvatar::Protagonist_v32(CActor* other, Contact* contact)
         int current = mode;
         if (current == AVATAR_MODE_ROAM || current == AVATAR_MODE_SWIM) return AvatarModeZipline__TryGrab(&ziplineMode, (CZipline*)other);
     }
-    return state->AvatarState_v17(other, contact);
+    return state->TryGrab(other, contact);
 }
 
 // Touches something. A rift kill floater pulls the avatar at 6.5 units per second to a point 13 units behind its centre and
 // kills it after 3.5 seconds.
-void CAvatar::Protagonist_v33(CActor* other, Contact* contact)
+void CAvatar::OnTouched(CActor* other, Contact* contact)
 {
     if (kClass_Simple[0].Is(other->type.value) && ((CSimple*)other)->actorType == ACTOR_RIFT_KILL_FLOATER &&
         mode != AVATAR_MODE_INTERACT) {
@@ -169,7 +169,7 @@ void CAvatar::Protagonist_v33(CActor* other, Contact* contact)
         AddY(pos, 0.1f);
         AvatarInteractState__Start(&interactMode.state, kInteractRiftKill);
         CActor__MarkForDeath(this, 3.5f);
-        if (camera->stack.CurrentId() == kStickCam) ((StickCamera*)CameraList__Find(&camera->stack, kStickCam))->eyeLocked = 1;
+        if (camera->stack.CurrentId() == kStickCam) ((StickCamera*)CameraStack__Find(&camera->stack, kStickCam))->eyeLocked = 1;
     }
     state->Touch(other, contact);
 }
@@ -181,13 +181,13 @@ int CAvatar__NeedsPushOut(CAvatar* self, CActor* other, Contact** contact, int t
 {
     *share = -1.0f;
     if (IsType(other, kClass_Protagonist)) {
-        U32 hint = ((CProtagonist*)other)->Protagonist_v29(self);
-        if (hint & lbl_8040706C) return 0;
+        U32 hint = ((CProtagonist*)other)->GetPushHint(self);
+        if (hint & kHintImpotent) return 0;
         if (IsType(other, kClass_Pickup)) return 0;
         bool isDevice = true;
         if (!(other->category.v & kLayer00000004.v)) isDevice = false;
         if (isDevice) return 0;
-        if (!(hint & lbl_80407070)) {
+        if (!(hint & kHintJuggernaut)) {
             if (test) {
                 MarkPool* pool = &gCollision->pool;
                 pool->Rewind();
@@ -221,14 +221,14 @@ int CAvatar__Damage(CAvatar* self, CActor* by, int kind, Vec3f* point, Vec3f* no
 
 // Hit by a weapon. While bit 0x10000 of the script flags is set, acorns and the fire of the shaman from anywhere but the
 // 20 degrees on each side of the back are blocked.
-int CAvatar::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* xf,
+int CAvatar::HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* xf,
     S32* result, int surface)
 {
     if (ts->scriptFlags & 0x10000) {
         Vec3f unused;                   // has its place on the stack
         F32 angle;
         Camera__TryComputeHeadingBetweenXZPoints(&pos, point->x, point->z, &angle);
-        angle = WrapPi(angle * lbl_80406F88 - WrapPi(yaw)) * lbl_80406F8C;
+        angle = WrapPi(angle * kDegToRad - WrapPi(yaw)) * kRadToDeg;
         if (Abs(angle) <= 160.0f && (weapon->def->type == kWeaponAcorn || weapon->def->type == kWeaponShamanFire)) {
             weapon->deflected = 1;
             ProjectileWeaponDef* def = (ProjectileWeaponDef*)(WeaponDef*)weapon->def;
@@ -240,18 +240,18 @@ int CAvatar::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* no
     return Damage(by, weapon->def->type, point, normal, damage, force, xf, result, surface);
 }
 
-void CAvatar::Protagonist_v43(int arg) { state->AvatarState_v20(arg); }
+void CAvatar::OnParentRemoved(int arg) { state->ForceOnGround(arg); }
 
 // The frame of the avatar for others: points, velocity of a point, directions.
-Vec3f CAvatar::ActorInterface_v06(const Vec3f& point) { return ObbShape::Rows(point - pos, rot); }
-Vec3f CAvatar::ActorInterface_v07(const Vec3f& point) { return pos + point * rot; }
-Vec3f CAvatar::ActorInterface_v08(const Vec3f& point) { return vel + Cross(pos - point, angVel * rot); }
-Vec3f CAvatar::ActorInterface_v09(const Vec3f& dir) { return ObbShape::Rows(dir, rot); }
-Vec3f CAvatar::ActorInterface_v10(const Vec3f& dir) { return dir * rot; }
+Vec3f CAvatar::WorldToLocalPoint(const Vec3f& point) { return ObbShape::Rows(point - pos, rot); }
+Vec3f CAvatar::LocalToWorldPoint(const Vec3f& point) { return pos + point * rot; }
+Vec3f CAvatar::GetPointVelocity(const Vec3f& point) { return vel + Cross(pos - point, angVel * rot); }
+Vec3f CAvatar::WorldToLocalDir(const Vec3f& dir) { return ObbShape::Rows(dir, rot); }
+Vec3f CAvatar::LocalToWorldDir(const Vec3f& dir) { return dir * rot; }
 
-int CAvatar::ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int part) { return *tuning.surfaceId; }
+int CAvatar::GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part) { return *tuning.surfaceId; }
 
-ActorInterface* CAvatar::ActorInterface_v18() { return state->AvatarState_v19(); }
+ActorInterface* CAvatar::GetIgnoredInterface() { return state->GetIgnoredInterface(); }
 
 // Computes noCollide: keeps the value that is there.
 extern "C" void CAvatar__ComputeNoCollide(CAvatar* self) { self->noCollideValue.valid = 1; }

@@ -8,7 +8,7 @@
 
 extern "C" {
 
-extern S32 lbl_80405F88;                // seed of the random numbers
+extern S32 gRandomSeed;                // seed of the random numbers
 
 int SpawnParticles(const char* name, const Vec3f* pos, const Vec3f* dir, int, int, float, float, int, float, float, int, int, int, int)
     asm("ParticleEffect__Spawn");
@@ -223,7 +223,7 @@ void Actor__SetLightColor(ts_Actor* ts, int thread)
 void Actor__Hide(ts_Actor* ts, int thread)
 {
     int hide = ts_PopInt(ts, thread) != 0;
-    ts_PopActor(ts, thread, 0)->Actor_v11(hide);
+    ts_PopActor(ts, thread, 0)->Hide(hide);
 }
 
 void Actor__IsHidden(ts_Actor* ts, int thread)
@@ -250,7 +250,7 @@ void Actor__FindGroundXYZ(ts_Actor* ts, int thread)
     Vec3f pos(x, y, z);
     if (Self(ts)) {
         CQueryXZ query;
-        query.includeMask = kLayerC0000000;
+        query.includeMask = kLayerWorld;
         query.Above(pos, 0.01f);
         if (CastQuery(&query)) SetY(pos, query.end.y);
         else SetY(pos, -3.39e38f);
@@ -318,9 +318,9 @@ void Actor__RandomParticleEffect(ts_Actor* ts, int thread)
     Vec3f pos = (actor->ts->box.hi + actor->ts->box.lo) * 0.5f;
     Vec3f range = (actor->ts->box.hi - actor->ts->box.lo) * 0.25f;
     Vec3f& p = pos;
-    float x = RandRange(&lbl_80405F88, -range.x, range.x);
-    float y = RandRange(&lbl_80405F88, -range.y, range.y);
-    float z = RandRange(&lbl_80405F88, -range.z, range.z);
+    float x = RandRange(&gRandomSeed, -range.x, range.x);
+    float y = RandRange(&gRandomSeed, -range.y, range.y);
+    float z = RandRange(&gRandomSeed, -range.z, range.z);
     p += Vec3f(x, y, z);
     SPAWN_EFFECT(name, &p, 0);
     FreeString(name, owned);
@@ -444,7 +444,7 @@ void Actor__ShowBone(ts_Actor* ts, int thread)
     int show = ts_PopInt(ts, thread);
     char* name = ts_PopString(ts, thread, &owned);
     CActor* actor = Self(ts);
-    CActor__GetBoneMatrix(actor, name, &bone);
+    CActor__FindBoneId(actor, name, &bone);
     CActor__ShowBone(actor, bone, show == 1);
     FreeString(name, owned);
 }
@@ -456,7 +456,7 @@ void Actor__ShowBoneForActor(ts_Actor* ts, int thread)
     int show = ts_PopInt(ts, thread);
     char* name = ts_PopString(ts, thread, &owned);
     CActor* actor = ts_PopActor(ts, thread, 0);
-    CActor__GetBoneMatrix(actor, name, &bone);
+    CActor__FindBoneId(actor, name, &bone);
     CActor__ShowBone(actor, bone, show == 1);
     FreeString(name, owned);
 }
@@ -521,7 +521,7 @@ void Actor__CreateSwoosh(ts_Actor* ts, int thread)
     S32 color = ts_PopInt(ts, thread);
     char* name = ts_PopString(ts, thread, &owned);
     CActor* actor = Self(ts);
-    CActor__GetBoneMatrix(actor, name, &bone);
+    CActor__FindBoneId(actor, name, &bone);
     int swoosh = CreateSwoosh(actor, bone, &color, alpha, life, density, range, insetStart, insetEnd, additive);
     ts_PushInt(ts, thread, swoosh);
     FreeString(name, owned);

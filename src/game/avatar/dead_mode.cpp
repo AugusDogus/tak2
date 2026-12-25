@@ -11,18 +11,18 @@
 #include "game/water.h"
 
 extern "C" {
-extern char lbl_80344E50[], lbl_80344EA0[];         // vtables of PooledListChunk and PooledObject
-extern Vec3f gSinkVelocity asm("lbl_803BE9A0");
-extern S32 gSinkVelocityIsSet asm("lbl_80405B40");
+extern char PooledListChunk__vtable[], PooledObject__vtable[];         // vtables of PooledListChunk and PooledObject
+extern Vec3f gSinkVelocity;
+extern S32 gSinkVelocityIsSet;
 }
 
-AvatarState_344D60::AvatarState_344D60(CAvatar* avatar) : AvatarState(avatar) {}
+AvatarDeadState::AvatarDeadState(CAvatar* avatar) : AvatarState(avatar) {}
 
 // Falls until it meets the ground. An avatar that died while swimming sinks slowly instead, 0.1 units per second.
-// At stopTime the script gets label 1, for which CAvatar::Actor_v14 waits.
-void AvatarState_344D60::Step(F32 dt)
+// At stopTime the script gets label 1, for which CAvatar::PreUpdate waits.
+void AvatarDeadState::Step(F32 dt)
 {
-    if (((AvatarMode_344CE0*)avatar->CurrentMode())->previous == AVATAR_MODE_SWIM) {
+    if (((AvatarDeadMode*)avatar->CurrentMode())->previous == AVATAR_MODE_SWIM) {
         // Set at the first use, like a static local.
         if (!gSinkVelocityIsSet) {
             gSinkVelocity.Set(0.0f, -0.1f, 0.0f);
@@ -33,7 +33,7 @@ void AvatarState_344D60::Step(F32 dt)
     }
     if (landed == 0) {
         CQueryXZ query;
-        query.includeMask = kLayerC0000000;
+        query.includeMask = kLayerWorld;
         query.Above(avatar->CActor::pos, 0.25f);
         if (CastQuery(&query)) {
             Vec3f& pos = avatar->CActor::pos;
@@ -54,21 +54,21 @@ void AvatarState_344D60::Step(F32 dt)
     }
 }
 
-AvatarMode_344CE0::AvatarMode_344CE0(CAvatar* avatar) : AvatarMode(avatar), state(avatar) { previous = AVATAR_MODE_NONE; }
+AvatarDeadMode::AvatarDeadMode(CAvatar* avatar) : AvatarMode(avatar), state(avatar) { previous = AVATAR_MODE_NONE; }
 
-AvatarState* AvatarMode_344CE0::Begin()
+AvatarState* AvatarDeadMode::Begin()
 {
     CAvatar__SetInputMap(avatar, 0);
-    AvatarState_344D60* s = &state;     // the same as s->Begin()
+    AvatarDeadState* s = &state;     // the same as s->Begin()
     s->landed = 0;
     s->stopTime = gTime.prevTime + 5.0f;
     return s;
 }
 
-void AvatarMode_344CE0::End() { previous = AVATAR_MODE_NONE; }
+void AvatarDeadMode::End() { previous = AVATAR_MODE_NONE; }
 
 // Takes over when the avatar is dead, except while it floats. Remembers the mode in which the avatar died.
-int AvatarMode_344CE0::WantsControl()
+int AvatarDeadMode::WantsControl()
 {
     int mode = avatar->mode;
     if (mode == AVATAR_MODE_FLOAT) return 0;
@@ -128,16 +128,16 @@ int Bilinear__SampleByteGrid(WaterPoolByteMap* map, float u, float v)
 }
 }
 
-int CollisionInterface::CollisionInterface_v01(CollisionPair* pair) { return 0; }
-void CollisionInterface::CollisionInterface_v02(int report, Touch* touch) {}
-CollisionInterface* CollisionInterface::CollisionInterface_v03() { return 0; }
-void* SingleShapeInterface::CollisionInterface_v00() { return shape; }
+int CollisionInterface::RejectsPair(CollisionPair* pair) { return 0; }
+void CollisionInterface::ReportCollision(int report, Touch* touch) {}
+CollisionInterface* CollisionInterface::NextChild() { return 0; }
+void* SingleShapeInterface::GetCollisionShape() { return shape; }
 
 // Destructor of PooledListChunk: deletes the contacts that belong to the list. It is not written as ~PooledListChunk
 // because an inline ~PooledObject, which it needs, would leave a second copy of that destructor in this file.
 extern "C" void PooledListChunk__dtor(PooledListChunk* self, int flags)
 {
-    OFF(void*, self, 0x10) = lbl_80344E50;
+    OFF(void*, self, 0x10) = PooledListChunk__vtable;
     while (self->items) {
         Contact* c = self->items;
         if (c->owned) {
@@ -147,7 +147,7 @@ extern "C" void PooledListChunk__dtor(PooledListChunk* self, int flags)
             self->items = c->next;
         }
     }
-    OFF(void*, self, 0x10) = lbl_80344EA0;
+    OFF(void*, self, 0x10) = PooledObject__vtable;
     if (flags & 1) Heap_Delete(self);
 }
 
@@ -166,39 +166,39 @@ int AvatarMode::Save(void* data, int save) { return 0; }
 extern "C" void AvatarState__Init(AvatarState* self) {}
 void AvatarState::TuningChanged() {}
 void AvatarState::Place(Vec3f* pos, float heading) {}
-void AvatarState::AvatarState_v03() {}
-void AvatarState::AvatarState_v04() {}
+void AvatarState::Appear() {}
+void AvatarState::UpdateAppear() {}
 void AvatarState::End() {}
 void AvatarState::Think() {}
 void AvatarState::BeginStep(F32 dt) {}
 void AvatarState::EndStep(F32 dt) {}
 void AvatarState::AfterSteps() {}
-void AvatarState::AvatarState_v12() {}
-void AvatarState::AvatarState_v13() {}
-CollisionInterface* AvatarState::AvatarState_v14(CStageEntity* other) { return 0; }
-int AvatarState::AvatarState_v15(CActor* other, Contact* contact, U32* mine, U32* theirs) { return 0; }
-int AvatarState::AvatarState_v16(CActor* other, Contact* contact, int arg) { return kContactTooLate; }
-int AvatarState::AvatarState_v17(CActor* other, Contact* contact) { return 0; }
+void AvatarState::AdjustModelMatrix() {}
+void AvatarState::FollowSupport() {}
+CollisionInterface* AvatarState::GetCollision(CStageEntity* other) { return 0; }
+int AvatarState::ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs) { return 0; }
+int AvatarState::ResolveContact(CActor* other, Contact* contact, int arg) { return kContactTooLate; }
+int AvatarState::TryGrab(CActor* other, Contact* contact) { return 0; }
 void AvatarState::Touch(CActor* other, Contact* contact) {}
-ActorInterface* AvatarState::AvatarState_v19() { return 0; }
-void AvatarState::AvatarState_v20(int arg) {}
+ActorInterface* AvatarState::GetIgnoredInterface() { return 0; }
+void AvatarState::ForceOnGround(int arg) {}
 void AvatarState::HandleEvent(int id, void* data, CActor* sender) {}
 int AvatarState::AvatarState_v22() { return 0; }
-int AvatarState::AvatarState_v23() { return 0; }
-int AvatarState::AvatarState_v24(int a, int b, int kind, int c, float d, float amount, U32* flags) { return 0; }
+int AvatarState::AllowsCameraPitch() { return 0; }
+int AvatarState::OnHit(int a, int b, int kind, int c, float d, float amount, U32* flags) { return 0; }
 int AvatarState::GetSaveSize() { return 0; }
 int AvatarState::Save(void* data, int save) { return 0; }
-void AvatarState::AvatarState_v27() {}
+void AvatarState::DebugDraw() {}
 
-void AvatarState_344D60::Begin()
+void AvatarDeadState::Begin()
 {
     landed = 0;
     stopTime = gTime.prevTime + 5.0f;
 }
 
-void AvatarMode_344CE0::Place(Vec3f* pos, float heading) {}
-void AvatarMode_344CE0::AvatarMode_v04() {}
-void AvatarMode_344CE0::AvatarMode_v05() {}
-AvatarState* AvatarMode_344CE0::Continue() { return &state; }
+void AvatarDeadMode::Place(Vec3f* pos, float heading) {}
+void AvatarDeadMode::Appear() {}
+void AvatarDeadMode::UpdateAppear() {}
+AvatarState* AvatarDeadMode::Continue() { return &state; }
 
 PooledObject::~PooledObject() {}

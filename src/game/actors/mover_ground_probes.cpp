@@ -30,7 +30,7 @@ static inline void SetSegment(RayShape& ray, const Segment& s) { ray.Start() = s
 static inline ObbShape* BodyBox(CMover* self)
 {
     ActorInterface& body = *self;
-    return (ObbShape*)body.ActorInterface_v14();
+    return (ObbShape*)body.GetBox();
 }
 
 extern "C" {
@@ -163,7 +163,7 @@ int CMover__AvoidPit(CMover* self, const Flags& ignoredLayers, float radius, flo
     Vec3f above(radius, radius, radius);
     Vec3f below(radius, radius + drop, radius);
     around.box.Set(start - below, start + above);
-    around.includeMask = kLayer10000000;
+    around.includeMask = kLayerActors;
     PooledListChunk* list = gCollision->Find(&around);
     if (list)
         for (Contact* c = Contact::First(list); c; c = c->next) ActorList__Add(&nearActors, (CActor*)c->b);
@@ -218,7 +218,7 @@ int CMover__AvoidObstacle(CMover* self, float length, float height)
     Vec3f forward;
     CQueryLine query;
     query.GetRay().SetMode(kRayNearest);
-    query.includeMask = kLayerC0000000;
+    query.includeMask = kLayerWorld;
     RayHit hit;
     gCollision->pool.Rewind();
     ObbShape* box = BodyBox(self);

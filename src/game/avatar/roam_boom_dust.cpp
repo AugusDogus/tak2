@@ -13,8 +13,8 @@
 #include "math/geom.h"
 
 extern "C" {
-extern Vec3f lbl_803D613C;              // zero
-extern S32 lbl_80405F88;                // random seed
+extern Vec3f kZeroVector;              // zero
+extern S32 gRandomSeed;                // random seed
 int CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int KillEmitter(int emitter) asm("ParticleEmitter__Kill");
 int PlayLoop(const char* name, Vec3f* pos, int, S32* handle, float volume, float pitch) asm("Sound__Play3DWithVolumePitch");
@@ -84,7 +84,7 @@ void AvatarRoamBoomDust::Begin()
     CAvatar__StartAnimation(avatar, ANIM_CARRY_LIFT, 0, 0, 0, 1);
     CActor__StartAnimation(carried, ANIM_BARREL_LIFT, 0, 0, 0);
     leavesTrail = ts_GetVarInt(carried->ts, TS_THREAD_AI, "bBoomdustTrail") ? 1 : 0;
-    CActor__GetBoneMatrix(carried, "main", &bone);
+    CActor__FindBoneId(carried, "main", &bone);
     nextPuffTime = 2.0f;
     puffLife = 1.5f;
     breaksPiles = ts_GetVarInt(carried->ts, TS_THREAD_AI, "bCheckForBoomdustPiles") ? 1 : 0;
@@ -102,10 +102,10 @@ void AvatarRoamBoomDust::End()
     CActor* barrel = carried;
     if (barrel) {
         carried = 0;
-        CExploder__Break((CExploder*)barrel, lbl_803D613C);
+        CExploder__Break((CExploder*)barrel, kZeroVector);
     }
     CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0xFC, 0, 0, 0);
-    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
+    HintTable__Show(&gGame->hints, 0, 0.0f, 0);
     ResetFront(avatar->tuning);
     avatar->tuning.minExtents = &avatar->tuning.minCollision;
 }
@@ -122,7 +122,7 @@ void AvatarRoamBoomDust::Think()
     if (longBox == 0 && CurrentAnimation(avatar) != ANIM_CARRY_LIFT) {
         avatar->tuning.minCollisionNow.front = 1.1f;
         avatar->tuning.minExtents = &avatar->tuning.minCollisionNow;
-        CGameMgr__ShowHint(&gGame->hints, 7, 3.0f, 0);
+        HintTable__Show(&gGame->hints, 7, 3.0f, 0);
         longBox = 1;
     }
     if (leavesTrail) {
@@ -174,7 +174,7 @@ void AvatarRoamBoomDust::Think()
             CProtagonist__EnableCollision((CProtagonist*)carried);
             carried->ts->state &= 0x7f;   // without kNoReceiveShadows
             CQueryXZ query;
-            query.includeMask = kLayerC0000000;
+            query.includeMask = kLayerWorld;
             query.Above(carried->pos, 0.25f);
             if (CastQuery(&query)) {
                 if (carried->pos.y - 0.1f < query.end.y) {
@@ -205,7 +205,7 @@ void AvatarRoamBoomDust::AfterSteps()
         nextPuffTime -= gTime.dt;
         if (nextPuffTime <= 0.0f) {
             AvatarRoamBoomDust__SpawnPuff(this, 0);
-            nextPuffTime = RandRange(&lbl_80405F88, 0.05f, 0.2f);
+            nextPuffTime = RandRange(&gRandomSeed, 0.05f, 0.2f);
             if (CurrentAnimation(avatar) == ANIM_CARRY_THROW) nextPuffTime = 0.1f;
         }
     }
@@ -240,7 +240,7 @@ void AvatarRoamBoomDust__UpdatePuffs(AvatarRoamBoomDust* self, float dt)
                 if (self->fuseSound == 0) PlayLoop("barrel_fuse_loop", &self->fuseSoundPos, 0, &self->fuseSound, 0.5f, 0.0f);
                 if (self->puffs[i].barrel) {
                     Vec3f d = p - self->puffs[i].barrel->pos;
-                    if (LenSqXZ(d) < 0.4f * 0.4f) CExploder__Break((CExploder*)self->puffs[i].barrel, lbl_803D613C);
+                    if (LenSqXZ(d) < 0.4f * 0.4f) CExploder__Break((CExploder*)self->puffs[i].barrel, kZeroVector);
                 }
                 if (self->breaksPiles) {
                     S32 type = ACTOR_BOOMDUSTPILE;
@@ -251,7 +251,7 @@ void AvatarRoamBoomDust__UpdatePuffs(AvatarRoamBoomDust* self, float dt)
                     }
                     if (pile && (pile->ts->flags & kInstanceHidden) == 0) {
                         Vec3f d = p - pile->pos;
-                        if (LenSq(d) < 1.0f) CExploder__Break((CExploder*)pile, lbl_803D613C);
+                        if (LenSq(d) < 1.0f) CExploder__Break((CExploder*)pile, kZeroVector);
                     }
                 }
             }
@@ -313,7 +313,7 @@ void AvatarRoamBoomDust__BreakBarrel(AvatarRoamBoomDust* self)
     CActor* barrel = self->carried;
     if (barrel) {
         self->carried = 0;
-        CExploder__Break((CExploder*)barrel, lbl_803D613C);
+        CExploder__Break((CExploder*)barrel, kZeroVector);
     }
     AvatarModeRoam__StartStandard(self->mode);
 }

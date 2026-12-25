@@ -28,8 +28,8 @@ void Simple__SetRot(ts_Actor* ts, int thread) {
     CSimple__SetAngleZ(actor, ts_PopFloat(ts, thread));
     CSimple__SetAngleY(actor, ts_PopFloat(ts, thread));
     CSimple__SetAngleX(actor, ts_PopFloat(ts, thread));
-    actor->Actor_v20();
-    actor->Actor_v17();
+    actor->UpdateInstanceMatrix();
+    actor->OnMoved();
 }
 
 void Simple__GetRot(ts_Actor* ts, int thread) { PushVector(ts, thread, PopSimple(ts, thread)->angles); }

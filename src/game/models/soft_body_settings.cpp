@@ -158,7 +158,7 @@ float MeshLOD__CosSquaredToDegrees(float cosSq)
     float c = sqrtf(cosSq);
     if (c < -1.0f) c = -1.0f;
     if (c > 1.0f) c = 1.0f;
-    return acosf(c) * lbl_80406F8C;
+    return acosf(c) * kRadToDeg;
 }
 
 // Constructor.
@@ -200,10 +200,10 @@ void SoftBodyParams__Destroy(SoftBodyParams* self, int flags)
 SoftBodyParams* SoftBodyParams__Acquire(void* body, const char* name, const char* directory)
 {
     SoftBodyParams* params;
-    for (params = lbl_80405808; params; params = params->next) {
+    for (params = gSoftBodyParams; params; params = params->next) {
         if (SoftBodyParams__HasUser(params, body)) return params;
     }
-    for (params = lbl_80405808; params; params = params->next) {
+    for (params = gSoftBodyParams; params; params = params->next) {
         if (strncmp(params->name, name, sizeof(params->name)) == 0) {
             SoftBodyParams__AddUser(params, body);
             return params;
@@ -211,8 +211,8 @@ SoftBodyParams* SoftBodyParams__Acquire(void* body, const char* name, const char
     }
     params = SoftBodyParams__Construct((SoftBodyParams*)operator new(sizeof(SoftBodyParams)));
     params->prev = 0;
-    params->next = lbl_80405808;
-    lbl_80405808 = params;
+    params->next = gSoftBodyParams;
+    gSoftBodyParams = params;
     SoftBodyParams__Load(params, name, directory);
     SoftBodyParams__AddUser(params, body);
     return params;
@@ -221,11 +221,11 @@ SoftBodyParams* SoftBodyParams__Acquire(void* body, const char* name, const char
 // Takes a soft body off the settings it uses. Settings without users are freed.
 void SoftBodyParams__Release(void* body)
 {
-    for (SoftBodyParams* params = lbl_80405808; params; params = params->next) {
+    for (SoftBodyParams* params = gSoftBodyParams; params; params = params->next) {
         if (SoftBodyParams__HasUser(params, body)) {
             SoftBodyParams__RemoveUser(params, body);
             if (params->userCount > 0) return;
-            if (params == lbl_80405808) lbl_80405808 = params->next;
+            if (params == gSoftBodyParams) gSoftBodyParams = params->next;
             if (params) SoftBodyParams__Destroy(params, 3);
             return;
         }

@@ -8,7 +8,7 @@
 #include "game/world.h"
 
 extern "C" {
-extern Vec3f lbl_803D613C;                  // zero
+extern Vec3f kZeroVector;                  // zero
 CActor* CreateActor(const char* type, const char* model, const char*, const char* script, const Vec3f& pos, int visibilitySet,
     float yaw) asm("Simple__CreateFromType");
 }
@@ -56,13 +56,13 @@ AvatarRoamFlea::AvatarRoamFlea(CAvatar* avatar, AvatarModeRoam* mode)
         char directory[0x100];
         GetPath(gDataPath, directory);
         LoadContext__SetBasePath(&gDataPath, "");
-        flea = CreateActor("flea", "jibolbaflea", "", "environ\\flea\\flea.adb", lbl_803D613C, -1, 0.0f);
+        flea = CreateActor("flea", "jibolbaflea", "", "environ\\flea\\flea.adb", kZeroVector, -1, 0.0f);
         LoadContext__SetBasePath(&gDataPath, directory);
         if (flea) {
             CSimple__RunAIScript((CSimple*)flea);
             flea->excludeMask = kLayer00200000;
             flea->category |= kLayer00001000;
-            bone = CActor__GetBoneMatrixAlt(flea, "pelvis");
+            bone = CActor__GetBoneIdByName(flea, "pelvis");
             if (Level() == LEVEL_D_FLEA) {
                 U8 flags = flea->ts->threads[TS_THREAD_AI]->flags;
                 flea->ts->threads[TS_THREAD_AI]->flags |= TS_STARTED;

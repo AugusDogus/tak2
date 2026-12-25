@@ -9,8 +9,8 @@
 #include "game/world.h"
 
 extern "C" {
-extern S32 lbl_80405F88;                    // state of the random numbers
-extern const char* lbl_80390D14[15];        // bones of the mummy that a weapon can stick in
+extern S32 gRandomSeed;                    // state of the random numbers
+extern const char* gMummyBones[15];        // bones of the mummy that a weapon can stick in
 
 // Both attach something to the bone box that the ray from start along dir hits; life is in seconds, 0 for ever.
 int AttachEmitterAtHit(const char* name, CActor* actor, const Vec3f* start, const Vec3f* dir, float life) asm("Attacher__AttachEmitterAtHit");
@@ -37,24 +37,24 @@ void Mummy__ShouldHeBeBonked(ts_Actor* ts, int thread) {
 
 // Sticks the model of the weapon in a random place of a random bone.
 void Mummy__AttachWeapon(ts_Actor* ts, int thread) {
-    const char* name = lbl_80390D14[Rand__RangeInt(&lbl_80405F88, 0, 14)];
+    const char* name = gMummyBones[Rand__RangeInt(&gRandomSeed, 0, 14)];
     WeaponHitEvent* hit = (WeaponHitEvent*)ts_PopInt(ts, thread);
     CActor* actor = hit->actor;
     Model* model = hit->weapon->model->model;
     Bone* bone = (Bone*)CActor__GetBoneByName(actor, name);
     Vec3f angles;
     Vec3f* a = &angles;
-    angles.x = RandRange(&lbl_80405F88, 0.0f, lbl_80406F74);
-    a->y = RandRange(&lbl_80405F88, 0.0f, lbl_80406F6C);
-    a->z = RandRange(&lbl_80405F88, 0.0f, lbl_80406F74);
-    Attacher__AttachModelToBone(model, actor, bone, RandRange(&lbl_80405F88, 0.0f, 1.0f), a, 0.0f);
+    angles.x = RandRange(&gRandomSeed, 0.0f, kQuarterPI);
+    a->y = RandRange(&gRandomSeed, 0.0f, kTwoPI);
+    a->z = RandRange(&gRandomSeed, 0.0f, kQuarterPI);
+    Attacher__AttachModelToBone(model, actor, bone, RandRange(&gRandomSeed, 0.0f, 1.0f), a, 0.0f);
 }
 
 // Throws the head up as a pickup and pushes it.
 void Mummy__HeadFallOff(ts_Actor* ts, int thread) {
     CActor* self = ts->actorInfo.actor;
     U8 bone;
-    CActor__GetBoneMatrix(self, "head", &bone);
+    CActor__FindBoneId(self, "head", &bone);
     Vec3f pos = CActor__GetBoneStartPos(self, bone);
     CPickup* head = new CPickup("mumhead", pos);
     head->category |= kLayer01000000;

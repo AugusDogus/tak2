@@ -3,13 +3,13 @@
 #include "game/menu.h"
 
 // The first page of the list, null if there is none.
-extern "C" MenuPage* MenuPage__GetFirst() { return lbl_80404F60; }
+extern "C" MenuPage* MenuPage__GetFirst() { return gMenuPages; }
 
 MenuPage::MenuPage() {
-    MenuPage* last = lbl_80404F60;
+    MenuPage* last = gMenuPages;
     nextPage = 0;
     if (!last) {
-        lbl_80404F60 = this;
+        gMenuPages = this;
     } else {
         while (last->nextPage) last = last->nextPage;
         last->nextPage = this;
@@ -18,11 +18,11 @@ MenuPage::MenuPage() {
 }
 
 MenuPage::~MenuPage() {
-    MenuPage::MenuPage_v102();
-    if (lbl_80404F60 == this) {
-        lbl_80404F60 = nextPage;
+    MenuPage::Shutdown();
+    if (gMenuPages == this) {
+        gMenuPages = nextPage;
     } else {
-        MenuPage* page = lbl_80404F60;
+        MenuPage* page = gMenuPages;
         while (page->nextPage != this) page = page->nextPage;
         page->nextPage = nextPage;
     }
@@ -47,7 +47,7 @@ void MenuPage::Setup() {
     SetScreenPos(0.5f, 0.5f);
 }
 
-void MenuPage::MenuPage_v102() { ReleaseTextures(); }
+void MenuPage::Shutdown() { ReleaseTextures(); }
 
 // Shows a yellow text at (x, y), in units of the screen. It fades in and pops up to full size.
 void MenuPage::ShowMessage(const char* text, float x, float y) {
@@ -250,11 +250,11 @@ void MenuPage::ShowCaption(const char* text, float time, float r, float g, float
 void MenuPage::MakeOpaque() { props.treeColor.a = 1.0f; }
 void MenuPage::MakeTransparent() { props.treeColor.a = 0.0f; }
 
-void MenuPage::MenuPage_v116() {}
-void MenuPage::MenuPage_v117() {}
-void MenuPage::MenuPage_v118() {}
-void MenuPage::MenuPage_v119() {}
-void MenuPage::MenuPage_v120() {}
-void MenuPage::MenuPage_v121() {}
-void MenuPage::MenuPage_v122() {}
-void MenuPage::MenuPage_v123() {}
+void MenuPage::OnUp() {}
+void MenuPage::OnDown() {}
+void MenuPage::OnLeft() {}
+void MenuPage::OnRight() {}
+void MenuPage::OnSelect() {}
+void MenuPage::OnCancel() {}
+void MenuPage::OnStart() {}
+void MenuPage::OnSelectKey() {}

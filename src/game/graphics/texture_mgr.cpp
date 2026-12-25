@@ -8,15 +8,15 @@
 #include "game/texture.h"
 
 extern "C" {
-extern S32 lbl_804058CC;                    // cleared by fn_802B7F34, never read
-extern U16 lbl_804058D0;                    // the texture loaded last
-extern S32 lbl_80406090;                    // set once lbl_803DA4B4 exists
-extern Mtx44 lbl_803DA4B4;                  // result of TextureAnim__GetMatrix
+extern S32 lbl_804058CC;                    // cleared by TextureSet__EndDraw, never read
+extern U16 gLastTexture;                    // the texture loaded last
+extern S32 gTextureAnimMatrixSet;                    // set once gTextureAnimMatrix exists
+extern Mtx44 gTextureAnimMatrix;                  // result of TextureAnim__GetMatrix
 
 // Constructor. The animation starts at `frame` and shows each frame for `frameTime` milliseconds.
 TextureAnim* TextureAnim__Init(TextureAnim* self, TextureSet* set, TextureAnimFile* file, U16 frame, S16 frameTime)
 {
-    int enabled = lbl_804058C8;
+    int enabled = gTextureAnimsEnabled;
     self->timeLeft = frameTime;
     self->frameTime = frameTime;
     self->frame = 0xFFFF;
@@ -103,26 +103,26 @@ void TextureAnim__Apply(TextureAnim* self)
 // Texture coordinate matrix of the animation. It is valid until the next call.
 Mtx44* TextureAnim__GetMatrix(TextureAnim* self)
 {
-    if (!lbl_80406090) lbl_80406090 = 1;
-    if (self->angle == 0.0f) lbl_803DA4B4.SetIdentity();
-    else lbl_803DA4B4.SetRotZ(self->angle);
-    lbl_803DA4B4.m[3][0] = self->u;
-    lbl_803DA4B4.m[3][1] = self->v;
-    return &lbl_803DA4B4;
+    if (!gTextureAnimMatrixSet) gTextureAnimMatrixSet = 1;
+    if (self->angle == 0.0f) gTextureAnimMatrix.SetIdentity();
+    else gTextureAnimMatrix.SetRotZ(self->angle);
+    gTextureAnimMatrix.m[3][0] = self->u;
+    gTextureAnimMatrix.m[3][1] = self->v;
+    return &gTextureAnimMatrix;
 }
 
 // Sets the manager up with room for `setCount` texture sets.
 int TextureMgr__Init(int setCount)
 {
-    memset(&lbl_803DAE68, 0, sizeof(TextureMgr));
-    lbl_803DAE68.defaultTexture = 0;
-    lbl_803DAE68.targetsChanged = 0;
-    lbl_803DAE68.setCount = setCount;
-    lbl_803DAE68.sets = (TextureSet*)MemAlloc(setCount * sizeof(TextureSet), 8);
-    SList__Init(&lbl_803DAE68.freeSets, 0);
-    SList__LinkArray(&lbl_803DAE68.freeSets, lbl_803DAE68.sets, lbl_803DAE68.setCount, sizeof(TextureSet));
-    SList__Init(&lbl_803DAE68.usedSets, 0);
-    SList__Init(&lbl_803DAE68.anims, 0);
+    memset(&gTextureMgr, 0, sizeof(TextureMgr));
+    gTextureMgr.defaultTexture = 0;
+    gTextureMgr.targetsChanged = 0;
+    gTextureMgr.setCount = setCount;
+    gTextureMgr.sets = (TextureSet*)MemAlloc(setCount * sizeof(TextureSet), 8);
+    SList__Init(&gTextureMgr.freeSets, 0);
+    SList__LinkArray(&gTextureMgr.freeSets, gTextureMgr.sets, gTextureMgr.setCount, sizeof(TextureSet));
+    SList__Init(&gTextureMgr.usedSets, 0);
+    SList__Init(&gTextureMgr.anims, 0);
     TexBind__InitTable();
     TextureMgr__CreateDefaults();
     return 1;
@@ -133,20 +133,20 @@ void TextureMgr__CreateDefaults()
 {
     fn_802BEF48();
     TextureMgr__CreateRenderTargets();
-    TexBind__CreateWhite(&lbl_803DAE68);
+    TexBind__CreateWhite(&gTextureMgr);
 }
 
 // Frees all animations and textures. With `force` also the persistent textures and the table of texture ids.
 void TextureMgr__UnloadAll(int force)
 {
-    TextureAnim* next = lbl_803DAE68.anims.head;
+    TextureAnim* next = gTextureMgr.anims.head;
     while (next) {
         TextureAnim* anim = next;
         next = next->next;
         TextureMgr__DeleteAnim(anim);
     }
     TextureMgr__DestroyRenderTargets();
-    TexBind__ReleaseWhite(&lbl_803DAE68);
+    TexBind__ReleaseWhite(&gTextureMgr);
     TextureMgr__ReleaseScreenTextures();
     TexBind__ReleaseAll(force);
 }
@@ -154,7 +154,7 @@ void TextureMgr__UnloadAll(int force)
 // Shuts the manager down.
 void TextureMgr__Shutdown()
 {
-    TextureMgr* mgr = &lbl_803DAE68;
+    TextureMgr* mgr = &gTextureMgr;
     if (mgr->sets) {
         TextureMgr__UnloadAll(1);
         MemFree(mgr->sets);
@@ -164,7 +164,7 @@ void TextureMgr__Shutdown()
 void TextureMgr__UpdateAnimations()
 {
     short dt = (int)(gTime.dt * 1000.0f);
-    for (TextureAnim* anim = lbl_803DAE68.anims.head; anim; anim = anim->next) TextureAnim__Update(anim, dt);
+    for (TextureAnim* anim = gTextureMgr.anims.head; anim; anim = anim->next) TextureAnim__Update(anim, dt);
 }
 
 void fn_802B7870() {}
@@ -183,9 +183,9 @@ void TextureSet__RelocatePointers(TextureDesc* desc, char* base)
 // Loads a texture set (chunk types 0x82 and 0x86) and creates its textures group by group. 0 if a texture fails.
 int TextureMgr__LoadTextureSet(const char* name, TextureSetFile* file, DatabaseChunk* chunk, TextureSet** out, S32* outSize)
 {
-    TextureSet* set = (TextureSet*)SList__PopFront(&lbl_803DAE68.freeSets);
+    TextureSet* set = (TextureSet*)SList__PopFront(&gTextureMgr.freeSets);
     int none = 0;                           // a separate variable: the order of the stores needs it
-    SList__PushFront(&lbl_803DAE68.usedSets, set);
+    SList__PushFront(&gTextureMgr.usedSets, set);
     set->count = file->count;
     set->partCount = file->partCount;
     set->parts = 0;
@@ -221,27 +221,27 @@ int TextureMgr__LoadTextureSet(const char* name, TextureSetFile* file, DatabaseC
 short TextureMgr__GetScreenTexture(float, int, unsigned format)
 {
     if (!(format & (kFormat_KindMask | kFormat_SizeMask))) format |= kFormat_Color | 2;
-    if (lbl_803DAE68.screenTexture) {
-        if (lbl_803DAE68.screenFormat == format) return lbl_803DAE68.screenTexture;
-        TexBind__Release(lbl_803DAE68.screenTexture, 0);
+    if (gTextureMgr.screenTexture) {
+        if (gTextureMgr.screenFormat == format) return gTextureMgr.screenTexture;
+        TexBind__Release(gTextureMgr.screenTexture, 0);
     }
-    lbl_803DAE68.screenTexture = TexBind__Alloc();
-    lbl_803DAE68.screenFormat = format;
+    gTextureMgr.screenTexture = TexBind__Alloc();
+    gTextureMgr.screenFormat = format;
     TextureDesc desc;
     memset(&desc, 0, sizeof(TextureDesc));
-    int width = gScreenWidth.width;
-    int height = gScreenWidth.height;
+    int width = gDisplay.width;
+    int height = gDisplay.height;
     desc.width = width;
     desc.height = height;
-    desc.format = lbl_803DAE68.screenFormat;
-    TexBind__Create(lbl_803DAE68.screenTexture, 0, &desc, 1);
-    return lbl_803DAE68.screenTexture;
+    desc.format = gTextureMgr.screenFormat;
+    TexBind__Create(gTextureMgr.screenTexture, 0, &desc, 1);
+    return gTextureMgr.screenTexture;
 }
 
 // The texture for copies of the frame buffer, created if there is none.
 short TextureMgr__GetFramebufferTexture()
 {
-    TextureMgr* mgr = &lbl_803DAE68;
+    TextureMgr* mgr = &gTextureMgr;
     short result;
     int current = mgr->framebufferTexture;
     int id = (U16)current;
@@ -250,8 +250,8 @@ short TextureMgr__GetFramebufferTexture()
         mgr->framebufferCaptured = id;
         TextureDesc desc;
         memset(&desc, 0, sizeof(TextureDesc));
-        int width = gScreenWidth.width;
-        int height = gScreenWidth.height;
+        int width = gDisplay.width;
+        int height = gDisplay.height;
         desc.width = width;
         desc.height = height;
         desc.format = kFormat_Color | 2;
@@ -265,7 +265,7 @@ short TextureMgr__GetFramebufferTexture()
 
 void TextureMgr__ReleaseScreenTextures()
 {
-    TextureMgr* mgr = &lbl_803DAE68;
+    TextureMgr* mgr = &gTextureMgr;
     if (mgr->unk_14) {
         TexBind__Release(mgr->unk_14, 0);
         mgr->unk_14 = 0;
@@ -284,7 +284,7 @@ void TextureMgr__ReleaseScreenTextures()
 // Copies the back buffer to its texture and returns the texture, 0 if it has no image.
 short TextureMgr__CaptureScreenTexture(int, int, float)
 {
-    TextureMgr* mgr = &lbl_803DAE68;
+    TextureMgr* mgr = &gTextureMgr;
     int gxFormat = GX_TF_RGB565;
     U16 id = mgr->screenTexture;
     U16 width = TexBind__GetWidth(id);
@@ -307,7 +307,7 @@ short TextureMgr__CaptureScreen(int multiply, int force, float scale)
 // Copies the frame buffer to its texture and returns the texture, 0 if there is none.
 short TextureMgr__CaptureFramebufferTexture()
 {
-    TextureMgr* mgr = &lbl_803DAE68;
+    TextureMgr* mgr = &gTextureMgr;
     U16 id = mgr->framebufferTexture;
     if (id == 0) return 0;
     U16 width = TexBind__GetWidth(id);
@@ -328,16 +328,16 @@ short TextureMgr__CaptureFramebufferTexture()
 // Whether the frame buffer texture holds a picture.
 int TextureMgr__IsFramebufferCaptured()
 {
-    return lbl_803DAE68.framebufferCaptured;
+    return gTextureMgr.framebufferCaptured;
 }
 
 void TextureMgr__SetFramebufferCaptured(int captured)
 {
-    lbl_803DAE68.framebufferCaptured = captured;
+    gTextureMgr.framebufferCaptured = captured;
 }
 
 // Registers the chunk of an animated texture with the texture set loaded last. The name is wrong: the chunk is not a set.
-int TextureMgr__RegisterTextureSet(TextureAnimFile* file, DatabaseChunk* chunk, TextureAnimFile** out, S32* outSize)
+int TextureMgr__RegisterAnimFile(TextureAnimFile* file, DatabaseChunk* chunk, TextureAnimFile** out, S32* outSize)
 {
     SList__PushFront(&TextureMgr__GetCurrentSet()->anims, file);
     TextureDesc* desc = file->frames;
@@ -358,30 +358,30 @@ int fn_802B7ED0()
 
 U16 TextureMgr__GetFramebufferTextureId()
 {
-    return lbl_803DAE68.framebufferTexture;
+    return gTextureMgr.framebufferTexture;
 }
 
 // The texture set loaded or used last.
 TextureSet* TextureMgr__GetCurrentSet()
 {
-    return lbl_803DAE68.usedSets.head;
+    return gTextureMgr.usedSets.head;
 }
 
 // Moves a texture set to the front of the list of sets in use.
 void TextureMgr__MakeSetCurrent(TextureSet* set)
 {
-    SList__Remove(&lbl_803DAE68.usedSets, set);
-    SList__PushFront(&lbl_803DAE68.usedSets, set);
+    SList__Remove(&gTextureMgr.usedSets, set);
+    SList__PushFront(&gTextureMgr.usedSets, set);
 }
 
 // Called after the particles of a texture set are drawn.
-void fn_802B7F34(TextureSet*, int)
+void TextureSet__EndDraw(TextureSet*, int)
 {
     lbl_804058CC = 0;
 }
 
 // Called before the particles of a texture set are drawn.
-void fn_802B7F40(TextureSet*, int) {}
+void TextureSet__BeginDraw(TextureSet*, int) {}
 
 // Texture id of a texture of the set.
 U16 TextureSet__GetTexture(TextureSet* set, int index)
@@ -407,7 +407,7 @@ void TextureMgr__UnloadTextureSet(TextureSet* set)
 {
     EffectHandle__ForgetTextureSet(set);
     for (int i = 0; i < set->count; i++) TexBind__Release(set->ids[i], 1);
-    TextureAnim* next = lbl_803DAE68.anims.head;
+    TextureAnim* next = gTextureMgr.anims.head;
     while (next) {
         TextureAnim* anim = next;
         next = next->next;
@@ -415,21 +415,21 @@ void TextureMgr__UnloadTextureSet(TextureSet* set)
     }
     MemFree(set->ids);
     if (set->parts) MemFree(set->parts);
-    SList__Remove(&lbl_803DAE68.usedSets, set);
-    SList__PushFront(&lbl_803DAE68.freeSets, set);
+    SList__Remove(&gTextureMgr.usedSets, set);
+    SList__PushFront(&gTextureMgr.freeSets, set);
 }
 
 // Deletes a texture animation.
 void TextureMgr__DeleteAnim(TextureAnim* anim)
 {
     if (anim) {
-        SList__Remove(&lbl_803DAE68.anims, anim);
+        SList__Remove(&gTextureMgr.anims, anim);
         TextureAnim__dtor(anim, 3);
     }
 }
 
 // Called when the chunk of an animated texture is unloaded; walks the frames and does nothing with them.
-void fn_802B80C4(TextureAnimFile* file)
+void TextureMgr__UnloadAnimFile(TextureAnimFile* file)
 {
     for (int i = 0; i < file->count; i++) {}
 }
@@ -440,11 +440,11 @@ U16 gfxTexCache__LoadTexture(TextureSet* set, int index, TextureDesc* desc, Text
     U16 id = TexBind__Alloc();
     if (!TexBind__Create(id, 0, desc, 0)) {
         char text[100];
-        sprintf(text, "*** Error loading texture \"%s\": gfxTexCache failed. Using bind %d\n", desc->name, lbl_804058D0);
+        sprintf(text, "*** Error loading texture \"%s\": gfxTexCache failed. Using bind %d\n", desc->name, gLastTexture);
         DebugPrintf(text);
-        return lbl_804058D0;
+        return gLastTexture;
     }
-    lbl_804058D0 = id;
+    gLastTexture = id;
     if (desc->format & 0x800) TexBind__AddFlags(id, 4);
     if (desc->format & kFormat_Rotated) TexBind__AddFlags(id, kTexBind_Rotated);
     if (desc->format & 0x40) TexBind__AddFlags(id, 0x10);

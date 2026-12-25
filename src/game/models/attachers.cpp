@@ -9,11 +9,11 @@
 #include "game/script.h"
 
 extern "C" {
-extern char lbl_80344EA0[];             // vtable of PooledObject
-extern char lbl_8037FE18[];             // vtable of RayObbPair
+extern char PooledObject__vtable[];             // vtable of PooledObject
+extern char RayObbPair__vtable[];             // vtable of RayObbPair
 // kRaySideMask and kRayModeMask. Not const here, because Attacher__PlaceAtHit reads one of them again after a call.
-extern U32 raySideMask asm("lbl_80406FD4");
-extern U32 rayModeMask asm("lbl_80406FD8");
+extern U32 raySideMask asm("kRaySideMask");
+extern U32 rayModeMask asm("kRayModeMask");
 
 U32 CreateEmitter(const char* effect, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int)
     asm("ParticleEmitter__Create");
@@ -76,18 +76,18 @@ struct LocalRayObbPair {
     void SetVtable(char* vtable) { OFF(char*, this, 0x10) = vtable; }
     LocalRayObbPair()
     {
-        SetVtable(lbl_80344EA0);
+        SetVtable(PooledObject__vtable);
         Get()->pool = 0;
         Get()->kind = kPairRayObb;
         Get()->ray = 0;
         Get()->box = 0;
-        SetVtable(lbl_8037FE18);
+        SetVtable(RayObbPair__vtable);
         Get()->linked = 0;
         Get()->done = 0;
     }
     ~LocalRayObbPair()
     {
-        SetVtable(lbl_8037FE18);
+        SetVtable(RayObbPair__vtable);
         if (Get()->linked) {
             RayShape* ray = Get()->ray;
             CollisionPair* hit = Get()->prevHit;
@@ -101,7 +101,7 @@ struct LocalRayObbPair {
                 }
             }
         }
-        SetVtable(lbl_80344EA0);
+        SetVtable(PooledObject__vtable);
     }
 };
 
@@ -110,16 +110,16 @@ extern "C" {
 // Sets up the manager with room for count attachers.
 int AttacherMgr__Initialize(int count)
 {
-    memset(&lbl_803D61E8, 0, sizeof(AttacherMgr));
+    memset(&gAttacherMgr, 0, sizeof(AttacherMgr));
     if (!count) return 1;
-    AttacherMgr* mgr = &lbl_803D61E8;
+    AttacherMgr* mgr = &gAttacherMgr;
     mgr->count = count;
-    SetRecords(lbl_803D61E8, (Attacher*)MemAlloc(count * sizeof(Attacher), 8));
+    SetRecords(gAttacherMgr, (Attacher*)MemAlloc(count * sizeof(Attacher), 8));
     SList__Init(&mgr->free, 4);
     SList__LinkArray(&mgr->free, mgr->records, mgr->count, sizeof(Attacher));
     SList__Init(&mgr->used, 4);
-    Attacher* a = lbl_803D61E8.records;
-    for (int i = 0; i < lbl_803D61E8.count; i++, a++) {
+    Attacher* a = gAttacherMgr.records;
+    for (int i = 0; i < gAttacherMgr.count; i++, a++) {
         a->id = 0;
         a->flags = 0;
     }
@@ -130,14 +130,14 @@ int AttacherMgr__Initialize(int count)
 void AttacherMgr__Reset()
 {
     Attacher__FreeAll();
-    for (Attacher* a = lbl_803D61E8.free.head; a; a = a->next) a->id = 0;
+    for (Attacher* a = gAttacherMgr.free.head; a; a = a->next) a->id = 0;
 }
 
 // Frees all attachers and the memory of the manager.
 void AttacherMgr__Shutdown()
 {
     Attacher__FreeAll();
-    AttacherMgr* mgr = &lbl_803D61E8;
+    AttacherMgr* mgr = &gAttacherMgr;
     if (mgr->records) MemFree(mgr->records);
     memset(mgr, 0, sizeof(AttacherMgr));
 }
@@ -145,7 +145,7 @@ void AttacherMgr__Shutdown()
 // Takes an attacher from the free list and gives it a new id; 0 if there is none left.
 Attacher* Attacher__Alloc()
 {
-    AttacherMgr* mgr = &lbl_803D61E8;
+    AttacherMgr* mgr = &gAttacherMgr;
     if (!mgr->free.head) return 0;
     Attacher* self = (Attacher*)SList__PopFront(&mgr->free);
     self->idParts.index = self - mgr->records;
@@ -158,7 +158,7 @@ Attacher* Attacher__Alloc()
 
 void Attacher__FreeAllForOwner(CActor* owner)
 {
-    Attacher* next = lbl_803D61E8.used.head;
+    Attacher* next = gAttacherMgr.used.head;
     while (next) {
         Attacher* a = next;
         next = next->next;
@@ -169,22 +169,22 @@ void Attacher__FreeAllForOwner(CActor* owner)
 // Enables or disables everything that is attached to the actor.
 void Attacher__SetEnabledForOwner(CActor* owner, int enable)
 {
-    for (Attacher* a = lbl_803D61E8.used.head; a; a = a->next)
+    for (Attacher* a = gAttacherMgr.used.head; a; a = a->next)
         if (a->owner == owner) Attacher__SetEnabled(a->id, enable);
 }
 
 // Frees all attachers.
 void Attacher__FreeAll()
 {
-    while (lbl_803D61E8.used.head) Attacher__Free(lbl_803D61E8.used.head);
+    while (gAttacherMgr.used.head) Attacher__Free(gAttacherMgr.used.head);
 }
 
 // Moves everything that is attached along with its bone, once per frame, and frees the attachers whose time is over.
 void Attacher__UpdateAll()
 {
-    if (!lbl_803D61E8.used.head) return;
+    if (!gAttacherMgr.used.head) return;
     float dt = gTime.dt;
-    Attacher* next = lbl_803D61E8.used.head;
+    Attacher* next = gAttacherMgr.used.head;
     while (next) {
         Attacher* a = next;
         next = next->next;
@@ -227,8 +227,8 @@ void Attacher__UpdateAll()
             }
             a->actor->pos = CActor__GetBoneStartPos(a->owner, a->bone->b.id);
             if (a->flags & kAttacherNotify) {
-                a->actor->Actor_v20();
-                a->actor->Actor_v17();
+                a->actor->UpdateInstanceMatrix();
+                a->actor->OnMoved();
             }
             break;
         }
@@ -356,8 +356,8 @@ int Attacher__PlaceAtHit(CProtagonist* actor, const Vec3f* start, const Vec3f* d
     if (!volumes) return 0;
     if (!actor->useVolumes) CProtagonist__UpdateVolumes(actor);
     LocalRayObbPair hit;
-    lbl_803D61E8.rayStart = *start;
-    lbl_803D61E8.rayDir = *dir;
+    gAttacherMgr.rayStart = *start;
+    gAttacherMgr.rayDir = *dir;
     LocalRay ray;
     ray.SetFlags(kRayHitBoth, raySideMask);
     ray.SetFlags(kRaySegment, kRayRangeMask);
@@ -394,7 +394,7 @@ int Attacher__PlaceOnBone(CActor* actor, Bone* bone, float t, Attacher* self)
 // Frees the attacher with an id and what it holds.
 void Attacher__FreeById(U32 id)
 {
-    Attacher* self = &lbl_803D61E8.records[id >> 16];
+    Attacher* self = &gAttacherMgr.records[id >> 16];
     if (self->id == id) Attacher__Free(self);
 }
 
@@ -419,14 +419,14 @@ void Attacher__Free(Attacher* self)
     }
     self->id = 0;
     self->flags = 0;
-    SList__Remove(&lbl_803D61E8.used, self);
-    SList__PushFront(&lbl_803D61E8.free, self);
+    SList__Remove(&gAttacherMgr.used, self);
+    SList__PushFront(&gAttacherMgr.free, self);
 }
 
 // Enables or disables an attacher: shows or hides the model, starts or stops the emitter or the wind.
 void Attacher__SetEnabled(U32 id, int enable)
 {
-    Attacher* self = &lbl_803D61E8.records[id >> 16];
+    Attacher* self = &gAttacherMgr.records[id >> 16];
     if (self->id != id) return;
     if (enable == !(self->flags & kAttacherDisabled)) return;
     if (enable) self->flags &= ~kAttacherDisabled;
@@ -455,7 +455,7 @@ void Attacher__SetEnabled(U32 id, int enable)
 // The id of the emitter (or the object) that an attacher holds, 0 if the attacher is gone.
 U32 Attacher__GetEmitter(U32 id)
 {
-    Attacher* self = &lbl_803D61E8.records[id >> 16];
+    Attacher* self = &gAttacherMgr.records[id >> 16];
     if (self->id != id) return 0;
     return self->emitter;
 }
@@ -463,7 +463,7 @@ U32 Attacher__GetEmitter(U32 id)
 // Lets an attached actor take its rotation from the angles of the bone.
 void Attacher__UseEulerRotation(U32 id)
 {
-    Attacher* self = &lbl_803D61E8.records[id >> 16];
+    Attacher* self = &gAttacherMgr.records[id >> 16];
     if (self->id != id) return;
     U16 flags = self->flags;
     if ((flags & kAttacherKindMask) != kAttacherActor) return;

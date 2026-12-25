@@ -184,7 +184,7 @@ void MenuList::ShowHighlight(int on)
 {
     showHighlight = on;
     if (on) {
-        highlight.Init(lbl_803DC248.textures, kNoImage, 0, 1, 1);
+        highlight.Init(gDefaultFont.textures, kNoImage, 0, 1, 1);
         highlight.SetPivot(0.5f, 0.5f);
         highlight.SetSize(16.0f, 16.0f);
         highlight.SetPos(0.0f, 0.0f);
@@ -389,7 +389,7 @@ void MenuList::SelectionChanged()
     if (previous != selected) {
         if (previous) {
             OnItemDeselected();
-            MenuList_v162();
+            AfterItemDeselected();
         }
         if (selected) OnItemSelected();
     }
@@ -430,6 +430,6 @@ void MenuList::OnItemDeselected()
     }
 }
 
-void MenuList::MenuList_v162() { MenuList_v163(); }
+void MenuList::AfterItemDeselected() { MenuList_v163(); }
 
 void MenuList::MenuList_v163() {}

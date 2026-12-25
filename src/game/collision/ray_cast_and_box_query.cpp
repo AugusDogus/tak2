@@ -15,7 +15,7 @@ static inline Flags Combine(const Flags& a, const Flags& b)
 static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 // Casts a segment and gives out the point, the normal and the surface type of the nearest hit; 0 if nothing was hit.
-// solid: test the entities in kLayerC0000000, actors: test those in kLayer10000000 (every CActor). The particles use it
+// solid: test the entities in kLayerWorld, actors: test those in kLayerActors (every CActor). The particles use it
 // for their collisions.
 extern "C" int Collision__CastSegment(const Vec3f* to, const Vec3f* from, Vec3f* point, Vec3f* normal, int* surface, int solid,
                            int actors)
@@ -23,7 +23,7 @@ extern "C" int Collision__CastSegment(const Vec3f* to, const Vec3f* from, Vec3f*
     CQueryLine query;
     query.GetRay().SetMode(kRayNearest);
     query.GetRay().SetSegment(*from, *to);
-    query.includeMask = Combine(solid ? kLayerC0000000 : kLayerNone, actors ? kLayer10000000 : kLayerNone);
+    query.includeMask = Combine(solid ? kLayerWorld : kLayerNone, actors ? kLayerActors : kLayerNone);
     gCollision->pool.Rewind();
     RayHit hit;
     if (Cast(query, hit)) {
@@ -37,7 +37,7 @@ extern "C" int Collision__CastSegment(const Vec3f* to, const Vec3f* from, Vec3f*
 
 CQueryAabb::~CQueryAabb() {}
 
-// CQueryAabb::StageEntity_v00: the volume in which entities are looked for is the box itself.
+// CQueryAabb::GetStageVolume: the volume in which entities are looked for is the box itself.
 extern "C" int CQueryAabb__GetStageVolume(CQueryAabb* self, StageVolume* out)
 {
     out->kind = StageVolume::kBox;

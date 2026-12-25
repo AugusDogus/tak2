@@ -6,7 +6,7 @@
 #include "game/terrain_walk.h"
 
 extern "C" {
-extern char lbl_8037FDD0[];             // vtable of ObbMeshPair
+extern char ObbMeshPair__vtable[];             // vtable of ObbMeshPair
 extern U8 lbl_80407010, lbl_80407011, lbl_80407012, lbl_80407013, lbl_80407014, lbl_80407015;
 }
 // Bits of the corners in PlaneCut::valid
@@ -300,7 +300,7 @@ extern "C" {
 // of that destructor in this file.
 void ObbMeshPair__dtor(ObbMeshPair* self, int flags)
 {
-    OFF(void*, self, 0x10) = lbl_8037FDD0;
+    OFF(void*, self, 0x10) = ObbMeshPair__vtable;
     Delete(self->inner);
     Delete(self->crossings);
     self->walk.parts.walk.found.Release();
@@ -308,7 +308,7 @@ void ObbMeshPair__dtor(ObbMeshPair* self, int flags)
     Delete(touching.edges);
     Delete(touching.vertices);
     Delete(touching.faces);
-    OFF(void*, self, 0x10) = lbl_80344EA0;
+    OFF(void*, self, 0x10) = PooledObject__vtable;
     if (flags & 1) delete (char*)self;
 }
 

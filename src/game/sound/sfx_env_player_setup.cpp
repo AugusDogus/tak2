@@ -39,7 +39,7 @@ SfxEnvPlayer* SfxEnvPlayer__Construct(SfxEnvPlayer* self, const char* name, Soun
 
 }
 
-SfxEnvPlayer::~SfxEnvPlayer() { SfxEnvPlayer__ClearEmitters(this); }
+SfxEnvPlayer::~SfxEnvPlayer() { SfxEnvPlayer__Clear(this); }
 
 extern "C" {
 
@@ -47,7 +47,7 @@ extern "C" {
 void SfxEnvPlayer__SetAmbientPlayer(SfxEnvPlayer* self, SfxPlayer* player) { AmbientMixer__SetPlayer(&self->mixer, player); }
 
 // Removes all emitters and zones and goes back to the default environment.
-void SfxEnvPlayer__ClearEmitters(SfxEnvPlayer* self)
+void SfxEnvPlayer__Clear(SfxEnvPlayer* self)
 {
     if (self->emitters) SpatialGrid__dtor(self->emitters, 3);
     self->emitters = 0;

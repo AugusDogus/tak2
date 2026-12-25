@@ -310,11 +310,11 @@ OFFSET_CHECK(Material, count, 0x04);
 OFFSET_CHECK(Material, stages, 0x06);
 
 extern "C" {
-extern TexBindTable* gGfxState244;      // all texture ids
-extern TextureMgr lbl_803DAE68;         // the texture manager
-extern TexBind* lbl_803DAFA0[8];        // texture bound to each unit
-extern S32 lbl_804058C8;                // new texture animations run, 0 while a level loads
-extern S32 lbl_804060C0;                // bit 0: textures are not bound, bit 1: wrap modes and bit 2: filters are locked
+extern TexBindTable* gTexBinds;      // all texture ids
+extern TextureMgr gTextureMgr;         // the texture manager
+extern TexBind* gBoundTextures[8];        // texture bound to each unit
+extern S32 gTextureAnimsEnabled;                // new texture animations run, 0 while a level loads
+extern S32 gTexBindLocks;                // bit 0: textures are not bound, bit 1: wrap modes and bit 2: filters are locked
 }
 
 #endif

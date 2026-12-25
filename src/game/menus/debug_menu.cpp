@@ -3,7 +3,7 @@
 #include "game/menu.h"
 
 DebugMenu::DebugMenu() {
-    if (!lbl_80405930) lbl_80405930 = this;
+    if (!gDebugMenu) gDebugMenu = this;
     editing = 0;
     minValue = 0.0f;
     maxValue = 1.0f;
@@ -27,7 +27,7 @@ DebugMenu::DebugMenu() {
 }
 
 DebugMenu::~DebugMenu() {
-    if (lbl_80405930 == this) lbl_80405930 = 0;
+    if (gDebugMenu == this) gDebugMenu = 0;
 }
 
 void DebugMenu::FocusPrev() {

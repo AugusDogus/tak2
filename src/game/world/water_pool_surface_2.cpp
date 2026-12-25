@@ -179,12 +179,12 @@ int WaterWaveGenerator::Step(float dt, float dx, float dz)
 }
 
 extern "C" {
-extern const char lbl_8038B0F8[];   // vtable of WaterWaveGenerator
+extern const char WaterWaveGenerator__vtable[];   // vtable of WaterWaveGenerator
 
 // ~WaterRingWave
 void WaterRingWave__Destroy(WaterRingWave* self, int flags)
 {
-    OFF(const char*, self, 0x28) = lbl_8038B0F8;
+    OFF(const char*, self, 0x28) = WaterWaveGenerator__vtable;
     if (flags & 1) delete (char*)self;
 }
 }

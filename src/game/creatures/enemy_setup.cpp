@@ -20,7 +20,7 @@ struct EnemyModel {
 SIZE_CHECK(EnemyModel, 0x18);
 
 extern "C" {
-extern EnemyModel lbl_803A13B0[];       // by EnemyKind
+extern EnemyModel gEnemyModels[];       // by EnemyKind
 
 ModelRef* LoadModel(LoadContext* context, const char* name, int, int) asm("LoadModelDBL");
 }
@@ -97,10 +97,10 @@ static inline void SetScale(CEnemy* self, Vec3f& v, float scale)
 }
 
 // Setup: reads the settings, loads the animations, and attaches the shield of a grunt, the mana of anglers and the eye glow.
-int CEnemy::Simple_v45()
+int CEnemy::Setup()
 {
     category |= kLayer00000800;
-    int ok = CFighter::Simple_v45();
+    int ok = CFighter::Setup();
     if (gWorld->setup->level == LEVEL_ARENA) gEnemyFallLimit = 50.0f;
     else gEnemyFallLimit = 250.0f;
     EventHandler& handler = *this;
@@ -108,7 +108,7 @@ int CEnemy::Simple_v45()
     if (ok != 0) {
         CEnemy__ReadSettings(this);
         if (startInactive != 0) {
-            Actor_v11(1);
+            Hide(1);
             CProtagonist__DisableCollision(this);
         }
         Vec3f v;
@@ -125,8 +125,8 @@ int CEnemy::Simple_v45()
         CEnemy__JoinGroup(this);
         if (kind == ENEMY_NONE) return 0;
         eagle = 0;
-        CActor__LoadMotionFrom(this, lbl_803A13B0[kind].path, lbl_803A13B0[kind].animations, lbl_803A13B0[kind].animScript,
-                    lbl_803A13B0[kind].scriptEntry, 0, 0xFFFF);
+        CActor__LoadMotionFrom(this, gEnemyModels[kind].path, gEnemyModels[kind].animations, gEnemyModels[kind].animScript,
+                    gEnemyModels[kind].scriptEntry, 0, 0xFFFF);
         stateLocked = 0;
         CEnemy__SetState(this, 0);
         event = -1;
@@ -138,9 +138,9 @@ int CEnemy::Simple_v45()
         busy = 0;
         busyUntil = 0.0f;
         int bone;
-        if (kind == ENEMY_ANGLER) bone = CActor__GetBoneMatrixAlt(this, "neck6");
-        else if (kind == ENEMY_SPIDER_ANG) bone = CActor__GetBoneMatrixAlt(this, "neck5");
-        else bone = CActor__GetBoneMatrixAlt(this, "shield");
+        if (kind == ENEMY_ANGLER) bone = CActor__GetBoneIdByName(this, "neck6");
+        else if (kind == ENEMY_SPIDER_ANG) bone = CActor__GetBoneIdByName(this, "neck5");
+        else bone = CActor__GetBoneIdByName(this, "shield");
         if (bone != 0) {
             int hasShield = CEnemy__HasShield(this);
             if (hasShield != 0 || kind == ENEMY_ANGLER || kind == ENEMY_SPIDER_ANG) {
@@ -177,7 +177,7 @@ int CEnemy::Simple_v45()
         CActor__SetLightSource(this, 1);
         keepMoving = 0;
         if (kind == ENEMY_GRUNT) {
-            lbl_804050C4 = CActor__GetBoneMatrixAlt(this, "brow");
+            gGruntBrowBone = CActor__GetBoneIdByName(this, "brow");
             hasEyeGlow = 1;
             int i;
             for (i = 0; i < 2; i++) {
@@ -189,8 +189,8 @@ int CEnemy::Simple_v45()
                     if (eyeGlow[i] != 0) Particle__KillOwned((U32)eyeGlow[i], 0);
             }
             if (hasEyeGlow != 0) {
-                SetParticleColor((U32)eyeGlow[0], lbl_804050CC);
-                SetParticleColor((U32)eyeGlow[1], lbl_804050CC);
+                SetParticleColor((U32)eyeGlow[0], gEyeGlowOff);
+                SetParticleColor((U32)eyeGlow[1], gEyeGlowOff);
                 eyeGlowShown = 0;
             }
         }
@@ -202,4 +202,4 @@ int CEnemy::Simple_v45()
     return ok;
 }
 
-void CEnemy::Actor_v12() { CFighter::Actor_v12(); }
+void CEnemy::UpdateModel() { CFighter::UpdateModel(); }

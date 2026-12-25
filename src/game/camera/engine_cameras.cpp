@@ -23,7 +23,7 @@ static inline float WithSignOf(float v, float s) { if (s < 0.0f) v = -v; return 
 static inline float WithOppositeSignOf(float v, float s) { if (s >= 0.0f) v = -v; return v; }
 static inline int IsInfOrNan(float f) { return (*(int*)&f & 0x7f800000) == 0x7f800000; }
 static inline float Elevation(const Vec3f& d) { float y = d.y; return Atan2(y, LenXZ(d)); }
-static inline float Degrees(float rad) { return rad * (360.0f / (lbl_80406F68 + lbl_80406F68)); }
+static inline float Degrees(float rad) { return rad * (360.0f / (kPI + kPI)); }
 
 // ---- First person camera ----
 
@@ -70,7 +70,7 @@ void FirstPersonCamera::ComputeMatrix(Mtx44* out)
 // Every new free camera takes the next controller. The destructor starts again with the first one.
 FreeCamera::FreeCamera()
 {
-    port = lbl_80405730++;
+    port = gNextFreeCameraPort++;
     pitch = 0.0f;
     yaw = 0.0f;
     moveSpeed = 60.0f;
@@ -84,7 +84,7 @@ FreeCamera::FreeCamera()
 }
 
 // Reads the pad: the C stick moves with a squared response, the stick turns. With L held the C stick moves up instead of ahead.
-void FreeCamera::FreeCamera_v05(F32* ahead, F32* side, F32* up, F32* pitch, F32* yaw)
+void FreeCamera::ReadPad(F32* ahead, F32* side, F32* up, F32* pitch, F32* yaw)
 {
     InputDevice* device = gInput->GetPlayerDevice(port);
     *ahead = powf(device->GetAxis(PADAXIS_C_Y) * 0.8f, 2.0f);
@@ -110,7 +110,7 @@ void FreeCamera::ComputeMatrix(Mtx44* out)
 {
     float dt = (float)gTime.delta * 0.001f;
     float aheadInput, sideInput, upInput, pitchInput, yawInput;
-    FreeCamera_v05(&aheadInput, &sideInput, &upInput, &pitchInput, &yawInput);
+    ReadPad(&aheadInput, &sideInput, &upInput, &pitchInput, &yawInput);
     float aheadStep = dt * (moveSpeed * aheadInput);
     float sideStep = dt * (moveSpeed * sideInput);
     float upStep = dt * (moveSpeed * upInput);
@@ -145,7 +145,7 @@ void FreeCamera::ComputeMatrix(Mtx44* out)
     eye += ahead + side + up;
     Vec3f& pos = eye;
     at += pos;
-    Mtx44__LookAt(&pos, &at, &lbl_803D6148, out);
+    Mtx44__LookAt(&pos, &at, &kUpVector, out);
     if (showText) {
         char text[100];
         sprintf(text, "{Pos} %.2f, %.2f, %.2f", pos.x, pos.y, pos.z);
@@ -174,7 +174,7 @@ void FixedCamera::ComputeMatrix(Mtx44* out)
     Vec3f fwd(0.0f, 0.0f, 1.0f);
     Vec3f at = rot.Transform(fwd);
     at += eye;
-    Mtx44__LookAt(&eye, &at, &lbl_803D6148, out);
+    Mtx44__LookAt(&eye, &at, &kUpVector, out);
 }
 
 // ---- General camera ----
@@ -251,7 +251,7 @@ extern "C" void LinkCamera__SetTargets(LinkCamera* self, CActor* target, CActor*
 }
 
 // Starts on the side of the current view.
-void LinkCamera::Camera_v02()
+void LinkCamera::OnActivate()
 {
     Vec3f at;
     LinkCamera__GetLookPoint(this, &at);
@@ -283,7 +283,7 @@ void LinkCamera::ComputeMatrix(Mtx44* out)
     Vec3f v = offset * rot;
     v *= 5.0f;
     Vec3f from = at + v;
-    Mtx44__LookAt(&from, &at, &lbl_803D6148, out);
+    Mtx44__LookAt(&from, &at, &kUpVector, out);
     eye = from;
     look = at;
 }
@@ -352,7 +352,7 @@ void OrbitCamera::ComputeMatrix(Mtx44* out)
     } else {
         v = v * rot + look;
     }
-    Mtx44__LookAt(&v, &look, &lbl_803D6148, out);
+    Mtx44__LookAt(&v, &look, &kUpVector, out);
 }
 
 // ---- Watch camera ----
@@ -360,8 +360,8 @@ void OrbitCamera::ComputeMatrix(Mtx44* out)
 // WatchCamera::ComputeMatrix.
 extern "C" void WatchCamera__ComputeMatrix(WatchCamera* self, Mtx44* out)
 {
-    Vec3f at = *self->target->Actor_v10();
-    Mtx44__LookAt(&self->eye, &at, &lbl_803D6148, out);
+    Vec3f at = *self->target->GetPosition();
+    Mtx44__LookAt(&self->eye, &at, &kUpVector, out);
 }
 
 // ---- Tether camera ----
@@ -404,18 +404,18 @@ void TetherCamera::ComputeMatrix(Mtx44* out)
     AddY(at, lookHeight);
     wantedEye = eye;
     look = at;
-    Mtx44__LookAt(&viewEye, &at, &lbl_803D6148, out);
+    Mtx44__LookAt(&viewEye, &at, &kUpVector, out);
 }
 
 // Takes over the default settings.
 extern "C" void TetherCamera__SetDefaults(TetherCamera* self)
 {
-    float closest = lbl_80405740;
-    float minDist = lbl_8040573C;
-    float maxDist = lbl_80405744;
-    float fullSpeed = lbl_80405738;
-    float eyeHeight = lbl_8040574C;
-    float lookHeight = lbl_80405748;
+    float closest = gTetherCamClosest;
+    float minDist = gTetherCamMinDist;
+    float maxDist = gTetherCamMaxDist;
+    float fullSpeed = gTetherCamFullSpeed;
+    float eyeHeight = gTetherCamEyeHeight;
+    float lookHeight = gTetherCamLookHeight;
     self->lookHeight = lookHeight;
     self->minDist = minDist;
     self->maxDist = maxDist;
@@ -459,10 +459,10 @@ void CameraStack::ComputeMatrix(Mtx44* out)
 }
 
 // Type of the current camera, 0 without one.
-int CameraStack::Camera_v04()
+int CameraStack::GetType()
 {
     int type;
-    if (cur) type = cur->Camera_v04();
+    if (cur) type = cur->GetType();
     else type = 0;
     return type;
 }
@@ -473,7 +473,7 @@ extern "C" void BanjoCamera__dtor(BanjoCamera* self, int flags) { Destroy(self, 
 
 FirstPersonCamera::~FirstPersonCamera() {}
 
-FreeCamera::~FreeCamera() { lbl_80405730 = 0; }
+FreeCamera::~FreeCamera() { gNextFreeCameraPort = 0; }
 
 FixedCamera::~FixedCamera() {}
 

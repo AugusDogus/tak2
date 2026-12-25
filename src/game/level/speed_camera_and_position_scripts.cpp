@@ -14,7 +14,7 @@ static inline void SetGameSpeed(CWorld* world, float speed) {
 }
 
 extern "C" {
-extern S32 lbl_80405F88;            // seed of the random numbers
+extern S32 gRandomSeed;            // seed of the random numbers
 
 // 1 to 4: a sixteenth, an eighth, a quarter, half of the normal speed; anything else is the normal speed. Does nothing
 // while the clock is paused.
@@ -47,23 +47,23 @@ void SetGameTimerSpeed(ts_Actor* ts, int thread) {
 
 // Switches the first player to the user camera. The argument is a UserCameraMode.
 void Camera__UserCamStart(ts_Actor* ts, int thread) {
-    UserCamera* camera = (UserCamera*)CameraList__Find(&gCameraMgr->GetStack(), kUserCam);
+    UserCamera* camera = (UserCamera*)CameraStack__Find(&gCameraMgr->GetStack(), kUserCam);
     UserCamera__Start(camera, ts_PopInt(ts, thread));
 }
 
 // Returns to the camera that was used before.
-void Camera__UserCamEnd() { UserCamera__End((UserCamera*)CameraList__Find(&gCameraMgr->GetStack(), kUserCam)); }
+void Camera__UserCamEnd() { UserCamera__End((UserCamera*)CameraStack__Find(&gCameraMgr->GetStack(), kUserCam)); }
 
 // The same two for the player whose avatar is the first argument.
 void Camera__UserCamStartPlayer(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
     int mode = ts_PopInt(ts, thread);
-    UserCamera__Start((UserCamera*)CameraList__Find(&gCameraMgr[avatar->playerIndex].GetStack(), kUserCam), mode);
+    UserCamera__Start((UserCamera*)CameraStack__Find(&gCameraMgr[avatar->playerIndex].GetStack(), kUserCam), mode);
 }
 
 void Camera__UserCamEndPlayer(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
-    UserCamera__End((UserCamera*)CameraList__Find(&gCameraMgr[avatar->playerIndex].GetStack(), kUserCam));
+    UserCamera__End((UserCamera*)CameraStack__Find(&gCameraMgr[avatar->playerIndex].GetStack(), kUserCam));
 }
 }
 
@@ -74,9 +74,9 @@ static inline void IgnoreActor(CSimple* actor, CActor* other) {
     ActorInterface* shape = other->collision;
     actor->ignoreInterface = shape;
     if (shape) {
-        actor->ignoreActor = shape->ActorInterface_v05();
-        CActor* ignored = actor->ignoreInterface->ActorInterface_v05();
-        U32 events = lbl_80405708;
+        actor->ignoreActor = shape->GetActor();
+        CActor* ignored = actor->ignoreInterface->GetActor();
+        U32 events = gIgnoredActorEvents;
         actor->ignoredActor = ignored;
         if (events) ignored->deathEvents |= events;
     } else {
@@ -117,8 +117,8 @@ void SwingingBlock__RammedActor(ts_Actor* ts, int thread) {
     if (!avatar->held) return;
     angles = Angles(self);
     float yaw = angles->y;
-    if (Rand__FloatInclusive(&lbl_80405F88) < 0.5f) yaw -= lbl_80406F88 * 30.0f;
-    else yaw += lbl_80406F88 * 30.0f;
+    if (Rand__FloatInclusive(&gRandomSeed) < 0.5f) yaw -= kDegToRad * 30.0f;
+    else yaw += kDegToRad * 30.0f;
     goal.Set(sinf(yaw), 0.0f, cosf(yaw));
     goal *= 3.75f;
     goal += avatar->pos;
@@ -133,8 +133,8 @@ void Simple__SetPosition(ts_Actor* ts, int thread) {
     pos->x = ts_PopFloat(ts, thread);
     pos->y = ts_PopFloat(ts, thread);
     pos->z = ts_PopFloat(ts, thread);
-    actor->Actor_v20();
-    actor->Actor_v17();
+    actor->UpdateInstanceMatrix();
+    actor->OnMoved();
 }
 
 void Simple__GetPosition(ts_Actor* ts, int thread) {

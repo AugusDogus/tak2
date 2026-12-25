@@ -6,7 +6,7 @@
 #include "game/script.h"
 
 extern "C" {
-extern S32 lbl_80405F88;            // random seed
+extern S32 gRandomSeed;            // random seed
 
 // Launches a feather, of a kind that depends on the health of the first player, from the point where a weapon hit the actor.
 // The argument is the data of the hit event. The feather starts one unit from the point towards the actor that was hit and
@@ -26,8 +26,8 @@ void Pickup__SpawnFeatherFromWeaponHit(ts_Actor* ts, int thread) {
     start = point + vel;
     vel = vel + vel;
     vel.y = 5.0f;
-    dir.x = RandRange(&lbl_80405F88, -1.0f, 1.0f);
-    vel.z = RandRange(&lbl_80405F88, -1.0f, 1.0f);
+    dir.x = RandRange(&gRandomSeed, -1.0f, 1.0f);
+    vel.z = RandRange(&gRandomSeed, -1.0f, 1.0f);
     Pickup__SpawnFeather(start, vel, self->visibilitySet, -1, 10.0f);
 }
 
@@ -56,7 +56,7 @@ void Pickup__Create(ts_Actor* ts, int thread) {
     CPickup* pickup = new CPickup(name, pos);
     if (pickup) {
         CPickup__SetStationary(pickup, stationary ? 1 : 0);
-        pickup->Simple_v46();
+        pickup->PostSetup();
         Flags layers(0x04000012);
         pickup->collisionLayers = kLayer1FBFFFFF.Plus(kLayer00400000).Only(layers);
         CSimple__UpdateCollisionMask(pickup);

@@ -63,9 +63,9 @@ struct SoundTest {
 enum { kNumMusicTests = 33, kNumSoundTests1 = 7, kNumSoundTests2 = 6 };
 
 extern "C" {
-extern SoundTest lbl_80390F8C[kNumMusicTests];      // "Tak 2 Music"
-extern SoundTest lbl_80391094[kNumSoundTests1];     // "Tak 2 Sound Effects 1"
-extern SoundTest lbl_803910CC[kNumSoundTests2];     // "Tak 2 Sound Effects 2"
+extern SoundTest kMusicTests[kNumMusicTests];      // "Tak 2 Music"
+extern SoundTest kSoundTests1[kNumSoundTests1];     // "Tak 2 Sound Effects 1"
+extern SoundTest kSoundTests2[kNumSoundTests2];     // "Tak 2 Sound Effects 2"
 }
 
 #endif

@@ -35,7 +35,7 @@ public:
     F32 scale;                      // 0x18
     Aabb bounds;                    // 0x1C box around the links
 
-    BoneChain() asm("BoneChain__ctor_8023E714");
+    BoneChain() asm("BoneChain__ctor");
     virtual ~BoneChain();                                       // slot 0, 0x8023E73C
     virtual int ClearBones();                                   // slot 1, 0x8023E7CC: also after an error, returns 0
     virtual int AllocateBones(int n);                           // slot 2, 0x8023E884
@@ -211,7 +211,7 @@ public:
     GP(Colliders) colliders;        // 0x184
     S32 disabled;                   // 0x188
 
-    ModelBoneChain() asm("BoneChain__ctor_8023A170");
+    ModelBoneChain() asm("ModelBoneChain__ctor");
     virtual ~ModelBoneChain();                                  // slot 0, 0x8023A1C0
     virtual int HasName(const char* name);                      // slot 5, 0x8023A6E8: also asks the next chain
 
@@ -515,14 +515,14 @@ OFFSET_CHECK(SecondaryModel, params, 0x44);
 OFFSET_CHECK(SecondaryModel, flags, 0x4C);
 
 extern "C" {
-extern const S32 lbl_80407054;      // kChainPinned
-extern const S32 lbl_80407058;      // kChainSpring
-extern const S32 lbl_8040705C;      // kChainGravity
-extern const S32 lbl_80407060;      // kChainWind
-extern const S32 lbl_80407064;      // kChainBox
-extern const S32 lbl_80407068;      // kChainNoCollision
-extern Vec3f lbl_803D575C;          // last node that was moved into the space of a collider
-extern GP(SoftBodyParams) lbl_80405808; // first settings in use
+extern const S32 kChainMaskPinned;      // kChainPinned
+extern const S32 kChainMaskSpring;      // kChainSpring
+extern const S32 kChainMaskGravity;      // kChainGravity
+extern const S32 kChainMaskWind;      // kChainWind
+extern const S32 kChainMaskBox;      // kChainBox
+extern const S32 kChainMaskNoCollision;      // kChainNoCollision
+extern Vec3f gChainPrevNodeLocal;          // last node that was moved into the space of a collider
+extern GP(SoftBodyParams) gSoftBodyParams; // first settings in use
 }
 
 #endif

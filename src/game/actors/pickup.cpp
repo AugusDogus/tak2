@@ -20,7 +20,7 @@ enum { kScriptOnGround = 0x10000000 };
 enum {
     kPickupTypes = 54,                  // rows of the table, with "none"
     kPickupKinds = 24,
-    kBobSamples = 200                   // of lbl_803A0A94
+    kBobSamples = 200                   // of gPickupBobCurve
 };
 
 // Events without a name in EventId.
@@ -38,7 +38,7 @@ struct UnlockableId {
     S32 id;
 };
 
-// What Actor_v23 saves, followed by the record of CMover.
+// What SaveRestore saves, followed by the record of CMover.
 struct PickupRecord {
     Vec3f home;
     F32 bobTime;                        // 0x0C
@@ -61,13 +61,13 @@ struct PickupRecord {
 SIZE_CHECK(PickupRecord, 0x40);
 
 extern "C" {
-extern S32 lbl_80405F88;                // random seed
-extern S32 lbl_803D6A94[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
-extern Vec3f lbl_803D613C[];            // zero
-extern GP(const char) lbl_80405060[2];  // surface names: "pickup", "fish"
-extern UnlockableId lbl_80375F20[30];
-extern S32 lbl_80405068;                // lbl_803BF67C is filled
-extern GP(const char) lbl_803BF67C[kPickupKinds];   // type name of each kind, 0 for none
+extern S32 gRandomSeed;                // random seed
+extern S32 gDrawnFrame[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
+extern Vec3f kZeroVector[];            // zero
+extern GP(const char) gPickupSurfaceNames[2];  // surface names: "pickup", "fish"
+extern UnlockableId kUnlockableIds[30];
+extern S32 gPickupTypeNamesReady;                // gPickupTypeNames is filled
+extern GP(const char) gPickupTypeNames[kPickupKinds];   // type name of each kind, 0 for none
 
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
 U32 CreateEmitter(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
@@ -125,7 +125,7 @@ CPickup::CPickup(int kind, Vec3f position, int visibilitySet) : CMover(*kClass_P
     CActor::pos = position;
     int row = Pickup__FindTypeByKind(kind);
     typeIndex = row;
-    if (row >= 0) CSimple__SetName(this, lbl_80358C2C[row].name);
+    if (row >= 0) CSimple__SetName(this, kPickupTable[row].name);
     if (visibilitySet >= 0) this->visibilitySet = visibilitySet;
     CPickup__InitMembers(this);
 }
@@ -148,7 +148,7 @@ void CPickup__InitMembers(CPickup* self)
     self->info = 0;
     self->emitter = 0;
     if (self->kind) {
-        self->Simple_v45();
+        self->Setup();
         self->actorType = FindActorType(self->name);
     }
     self->holder = 0;
@@ -196,16 +196,16 @@ static inline float MagnetDelay(int kind)
         (Level() == LEVEL_ST1RR1 || Level() == LEVEL_ST1RR2 || Level() == LEVEL_ST2RR3))
         return 0.0f;
     int row = Pickup__FindTypeByKind(kind);
-    return lbl_80358C2C[row].magnetDelay;
+    return kPickupTable[row].magnetDelay;
 }
 
 // Setup from the table and, for a pickup of the level, from the settings in pickup_info. The first pickup also computes
 // the curve that they bob with: sin(x) + sin(2x), scaled to 1.
-int CPickup::Simple_v45()
+int CPickup::Setup()
 {
     char* emitterName = 0;
     int stationary = 0;
-    if (!CMover::Simple_v45()) return 0;
+    if (!CMover::Setup()) return 0;
     chainLayers = kLayer00000020;
     breakable = 0;
     fuseLit = 0;
@@ -219,7 +219,7 @@ int CPickup::Simple_v45()
     allowDisplace = 0;
     id = -1;
     if (kind == PICKUP_NONE) {
-        fn_801E1DFC(gAttrReader);
+        PropertyStream__OnRead(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "pickup_info");
         char* text = Attr__ReadString(gAttrReader, "pickup_type", "type");
         if (!text) text = name;
@@ -232,13 +232,13 @@ int CPickup::Simple_v45()
         stationary = Attr__ReadInt(gAttrReader, "pickup_stationary", "") == 1;
     }
     if (typeIndex != -1) {
-        info = &lbl_80358C2C[typeIndex];
+        info = &kPickupTable[typeIndex];
     } else {
         int i;
         info = 0;
-        for (i = 0; !info && lbl_80358C2C[i].kind; i++)
-            if (lbl_80358C2C[i].kind == kind) info = &lbl_80358C2C[i];
-        if (!info) info = &lbl_80358C2C[i];
+        for (i = 0; !info && kPickupTable[i].kind; i++)
+            if (kPickupTable[i].kind == kind) info = &kPickupTable[i];
+        if (!info) info = &kPickupTable[i];
     }
     home = Pos();
     oldPos = Pos();
@@ -257,9 +257,9 @@ int CPickup::Simple_v45()
         else CPickup__SetEmitter(this, info->emitter);
     }
     float variation = info->spin * 0.1f;
-    float change = RandRange(&lbl_80405F88, -variation, variation);
+    float change = RandRange(&gRandomSeed, -variation, variation);
     CSimple__SetRotVelY(this, info->spin + change);
-    CSimple__SetSurfaceTypeByName(this, lbl_80405060[info->surface], 0);
+    CSimple__SetSurfaceTypeByName(this, gPickupSurfaceNames[info->surface], 0);
     CPickup__SetStationary(this, (info->flags & (kPickupWaitsForGo | kPickupMoves)) != kPickupMoves || stationary);
     density = info->density;
     bobTime = 0.0f;
@@ -283,7 +283,7 @@ int CPickup::Simple_v45()
     }
     if (kind == PICKUP_ALCHEMY_MINERAL) CMover__SetStepUpHeight(this, 0.1f);
     if (info->flags & kPickupGroundOffset) {
-        Model* model = Database__GetReferencedObject(ts, 0);
+        Model* model = Instance__GetModelAtLevel(ts, 0);
         Vec3f offset(0.0f, -model->box.lo.y, 0.0f);
         CSimple__SetModelOffset(this, &offset, 0);
         MoveBox(this, offset);
@@ -295,20 +295,20 @@ int CPickup::Simple_v45()
     if (info->flags & kPickupBillboard) ts->flags |= kInstanceBillboard;
     if (info->flags & kPickupHolographic) Instance__SetHolographic(ts, 1);
     lastSubmersion = 0.0f;
-    if (lbl_803A0A94[0] == -1.0f) {
-        float start = -lbl_80406F68;
-        float step = lbl_80406F6C * 0.005f;
+    if (gPickupBobCurve[0] == -1.0f) {
+        float start = -kPI;
+        float step = kTwoPI * 0.005f;
         float top = 0.0f;
         int i;
         for (i = 0; i < kBobSamples; i++) {
             float x = (float)i * step + start;
             float height = sinf(x);
             height += sinf(x * 2.0f);
-            lbl_803A0A94[i] = height;
+            gPickupBobCurve[i] = height;
             float size = Abs(height);
             if (size > top) top = size;
         }
-        for (i = 0; i < kBobSamples; i++) lbl_803A0A94[i] /= top;
+        for (i = 0; i < kBobSamples; i++) gPickupBobCurve[i] /= top;
     }
     if (info->flags & (kPickupMoves | kPickupHeld)) SceneMgr__ReattachInstance(ts, 0);
     breakable = (info->flags >> 16) & 1;    // kPickupBreakable
@@ -323,7 +323,7 @@ extern "C" {
 int Pickup__FindTypeByKind(int kind)
 {
     for (int i = 0; i < kPickupTypes; i++)
-        if (lbl_80358C2C[i].kind == kind) return i;
+        if (kPickupTable[i].kind == kind) return i;
     return -1;
 }
 
@@ -333,7 +333,7 @@ int Pickup__FindTypeByName(const char* name)
     if (name && *name) {
         int count = kPickupTypes;
         for (int i = 0; i < count; i++)
-            if (!strcasecmp(lbl_80358C2C[i].name, name)) return i;
+            if (!strcasecmp(kPickupTable[i].name, name)) return i;
     }
     return -1;
 }
@@ -343,7 +343,7 @@ void CPickup__SetTypeByName(CPickup* self, const char* name)
 {
     if (self->typeIndex == -1) self->typeIndex = Pickup__FindTypeByName(name);
     int row = self->typeIndex;
-    if (row >= 0) self->kind = lbl_80358C2C[row].kind;
+    if (row >= 0) self->kind = kPickupTable[row].kind;
 }
 
 // A pickup that is not stationary falls until it lands.
@@ -361,14 +361,14 @@ void CPickup__SetStationary(CPickup* self, int stationary)
 }
 
 // Timers of one frame: life, respawn, fuse, blinking before the end. Also bobbing, landing and the splash in water.
-void CPickup::Actor_v14()
+void CPickup::PreUpdate()
 {
-    CMover::Actor_v14();
+    CMover::PreUpdate();
     if (lifeLeft > 0.0f) {
         lifeLeft -= gTime.dt;
         if (lifeLeft <= 0.0f) {
             if (info && info->takenEffect && *info->takenEffect) SPAWN_EFFECT(this, info->takenEffect);
-            if (unk_63C) fn_8009C0C0(this);
+            if (unk_63C) CPickup__OnLifeEnd(this);
             CActor__MarkForDeath(this, 0.0f);
         }
     }
@@ -378,7 +378,7 @@ void CPickup::Actor_v14()
             SetActive(this, 0);
         } else {
             respawnLeft = 0.0f;
-            Actor_v11(0);
+            Hide(0);
             CSimple__HideShadow(this, 0);
             CProtagonist__EnableCollision(this);
             CFloater__SetMovingToPos(this, 0);
@@ -402,10 +402,10 @@ void CPickup::Actor_v14()
         if (blinkTime <= 0.0f) {
             if (ts->flags & kInstanceHidden) {
                 blinkTime = lifeLeft * 0.25f;
-                Actor_v11(0);
+                Hide(0);
             } else {
-                blinkTime = RandRange(&lbl_80405F88, 0.1f, 0.25f);
-                Actor_v11(1);
+                blinkTime = RandRange(&gRandomSeed, 0.1f, 0.25f);
+                Hide(1);
             }
         }
     }
@@ -416,21 +416,21 @@ void CPickup::Actor_v14()
         }
     }
     if (landed || (onGround && LenSq(vel) == 0.0f)) {
-        vel = lbl_803D613C[0];
+        vel = kZeroVector[0];
         if (!(info->flags & kPickupStaysMovable)) CFloater__SetStationary(this, 1);
         if (!thrower) StopIgnoring(this);
     }
     if ((info->flags & kPickupBob) && !fuseLit) {
         if (forceFirstFrame) {
-            bobTime += RandRange(&lbl_80405F88, 0.0f, 1.0f);
+            bobTime += RandRange(&gRandomSeed, 0.0f, 1.0f);
             CPickup__UpdateBob(this);
         }
-        if (ts->info->drawnFrame == lbl_803D6A94[0]) {
+        if (ts->info->drawnFrame == gDrawnFrame[0]) {
             bobTime += gTime.dt;
             CPickup__UpdateBob(this);
         }
     }
-    if (Simple_v54()) return;
+    if (IsStationary()) return;
     if (info->flags & kPickupNoSplash) return;
     if (percentSubmerged > 0.0f && lastSubmersion == 0.0f) {
         SPAWN_EFFECT(this, "OneHand_Object_splash");
@@ -439,15 +439,15 @@ void CPickup::Actor_v14()
     lastSubmersion = percentSubmerged;
 }
 
-void CPickup::Actor_v12() { CMover::Actor_v12(); }
+void CPickup::UpdateModel() { CMover::UpdateModel(); }
 
 // Stays awake while its fuse burns or somebody has just thrown it.
-void CPickup::Simple_v50()
+void CPickup::UpdateEnvActive()
 {
     if (fuseLit || thrower) {
         SetActive(this, 1);
     } else
-        CMover::Simple_v50();
+        CMover::UpdateEnvActive();
 }
 
 extern "C" {
@@ -475,7 +475,7 @@ void CPickup__OnTaken(CPickup* self, CActor* taker)
         self->takes++;
         if (self->info->flags & kPickupRespawnAtHome) self->CActor::pos = self->home;
         if (self->info->maxTakes && self->takes > self->info->maxTakes) CActor__MarkForDeath(self, 0.0f);
-        self->Actor_v11(1);
+        self->Hide(1);
         CSimple__HideShadow(self, 1);
         CProtagonist__DisableCollision(self);
         if (self->info->flags & kPickupThrownAhead) self->CActor::pos += taker->vel * self->respawnLeft;
@@ -484,7 +484,7 @@ void CPickup__OnTaken(CPickup* self, CActor* taker)
 }
 
 // Touched: whoever answers kEventPickupTouched takes it. On a teeter a pickup that stays in place goes off.
-void CPickup::Protagonist_v33(CActor* other, Contact* contact)
+void CPickup::OnTouched(CActor* other, Contact* contact)
 {
     if (takeDelay > 0.0f) return;
     if (!IsType(other, kClass_Protagonist)) return;
@@ -498,7 +498,7 @@ void CPickup::Protagonist_v33(CActor* other, Contact* contact)
     if (thrower && other == thrower) return;
     Vec3f up(0.0f, 1.0f, 0.0f);
     if (CPickup__OfferTo(this, other, CActor::pos, up) == 1) {
-        CMover::Protagonist_v33(other, contact);
+        CMover::OnTouched(other, contact);
         CPickup__OnTaken(this, other);
     }
 }
@@ -538,12 +538,12 @@ void CPickup__UpdateBob(CPickup* self)
 {
     if (self->movingToPos) return;
     int i = (int)floorf(fmodf(self->bobTime * 0.25f, 1.0f) * 200.0f);
-    CFloater__SetHeight(self, self->home.y + (lbl_803A0A94[i] * 0.25f + 0.5f));
+    CFloater__SetHeight(self, self->home.y + (gPickupBobCurve[i] * 0.25f + 0.5f));
 }
 }
 
 // No collision while it is hidden, taken or carried.
-int CPickup::Simple_v55()
+int CPickup::GetCollisionUse()
 {
     int bits = collisionParticipating;
     if (bits != -1) return bits;
@@ -553,7 +553,7 @@ int CPickup::Simple_v55()
     if (info && !(info->flags & kPickupMoves)) return 5;
     if (ballistic.active) return 2;
     if (IsCarried(this)) return 0;
-    if (Simple_v54()) return 5;
+    if (IsStationary()) return 5;
     return 7;
 }
 
@@ -576,7 +576,7 @@ void CPickup__Release(CPickup* self, CActor* thrower)
         self->unk_5E4 = 0;
         self->taken = 0;
         self->landed = 0;
-        self->Actor_v11(0);
+        self->Hide(0);
         CPickup__SetStationary(self, 0);
         EventHandler& handler = *self;
         SendToHandler(&gEvents, kEventPickupThrown, self, self, &handler);
@@ -585,9 +585,9 @@ void CPickup__Release(CPickup* self, CActor* thrower)
     ActorInterface* collision = thrower->collision;
     self->ignoreInterface = collision;
     if (collision) {
-        self->ignoreActor = collision->ActorInterface_v05();
-        CActor* ignored = self->ignoreInterface->ActorInterface_v05();
-        U32 groups = lbl_80405708;
+        self->ignoreActor = collision->GetActor();
+        CActor* ignored = self->ignoreInterface->GetActor();
+        U32 groups = gIgnoredActorEvents;
         self->ignoredActor = ignored;
         if (groups) ignored->deathEvents |= groups;
     } else {
@@ -600,7 +600,7 @@ void CPickup__Release(CPickup* self, CActor* thrower)
 int Pickup__KindFromInventoryId(int inventoryId)
 {
     for (int i = 0; i < kPickupKinds; i++)
-        if (inventoryId == lbl_80358C2C[i].inventoryId) return lbl_80358C2C[i].kind;
+        if (inventoryId == kPickupTable[i].inventoryId) return kPickupTable[i].kind;
     return PICKUP_NONE;
 }
 }
@@ -670,7 +670,7 @@ void CPickup__BlowUp(CPickup* self, int quiet)
     self->fuseTime = 0.0f;
     SendToHandler(&gEvents, EVENT_TO_AVATARS | EVENT_ACTOR_REMOVED, 0, self, 0);
     if (self->holder) SendToActor(&gEvents, kEventPickupTaken, self, self, self->holder);
-    self->Actor_v11(1);
+    self->Hide(1);
     CActor__MarkForDeath(self, 2.0f);
 }
 
@@ -691,7 +691,7 @@ void CPickup__Disable(CPickup* self, float alpha)
     CProtagonist__DisableCollision(self);
     Instance__SetHolographic(self->ts, 1);
     if (alpha == 0.0f) {
-        self->Actor_v11(1);
+        self->Hide(1);
         CSimple__HideShadow(self, 1);
     } else
         self->ts->alpha = alpha;
@@ -703,7 +703,7 @@ void CPickup__Enable(CPickup* self)
     if (self->emitter) Emitter__Activate(self->emitter);
     CProtagonist__EnableCollision(self);
     Instance__SetHolographic(self->ts, 0);
-    self->Actor_v11(0);
+    self->Hide(0);
     CSimple__HideShadow(self, 0);
     self->ts->alpha = 1.0f;
 }
@@ -719,7 +719,7 @@ void Pickup__SpawnFeather(const Vec3f& pos, const Vec3f& vel, int visibilitySet,
         else if (player->health < 0.5f) chance = 0.15f;
         else if (player->health < 0.74f) chance = 0.1f;
         else chance = 0.0f;
-        float random = RandRange(&lbl_80405F88, 0.0f, 1.0f);
+        float random = RandRange(&gRandomSeed, 0.0f, 1.0f);
         feather = 1;
         if (random < chance) feather = chance == 0.0f;
     }
@@ -742,7 +742,7 @@ void Pickup__SpawnFeather(const Vec3f& pos, const Vec3f& vel, int visibilitySet,
 }
 
 // Called at the end of the life when unk_63C is set, does nothing.
-void fn_8009C0C0(CPickup* self) {}
+void CPickup__OnLifeEnd(CPickup* self) {}
 
 // Limits the life to so many seconds; a shorter limit stays. It blinks in the last fifth or so.
 void CPickup__SetDeathTimer(CPickup* self, float seconds)
@@ -750,15 +750,15 @@ void CPickup__SetDeathTimer(CPickup* self, float seconds)
     float left = self->lifeLeft;
     if (left != 0.0f && seconds > left) return;
     self->lifeLeft = seconds;
-    float part = RandRange(&lbl_80405F88, 0.75f, 0.85f);
+    float part = RandRange(&gRandomSeed, 0.75f, 0.85f);
     self->blinkTime = self->lifeLeft * part;
 }
 
 // Number of an unlockable by name, -1 if there is none.
 int CPickup__FindUnlockableId(CPickup* self, const char* name)
 {
-    UnlockableId* entry = lbl_80375F20;
-    UnlockableId* last = &lbl_80375F20[29];
+    UnlockableId* entry = kUnlockableIds;
+    UnlockableId* last = &kUnlockableIds[29];
     do {
         if (strcmp(entry->name, name) == 0) goto found;
         entry++;
@@ -777,7 +777,7 @@ void CPickup__SetTakes(CPickup* self, int takes)
 {
     const PickupType* info = self->info;
     self->takes = takes;
-    if (!info && self->typeIndex != -1) self->info = &lbl_80358C2C[self->typeIndex];
+    if (!info && self->typeIndex != -1) self->info = &kPickupTable[self->typeIndex];
     if (self->info->kind == PICKUP_FEATHER && self->takes > 0) CPickup__UsePurpleFeatherModel(self);
 }
 
@@ -791,17 +791,17 @@ void CPickup__UsePurpleFeatherModel(CPickup* self)
 // Creates a pickup of a kind at a place, 0 if that fails. It does not collide with missiles and other pickups.
 CPickup* Pickup__CreateByKind(int kind, const Vec3f& pos, int visibilitySet)
 {
-    if (!lbl_80405068) {
+    if (!gPickupTypeNamesReady) {
         for (int i = 0; i < kPickupKinds; i++) {
             int row = Pickup__FindTypeByKind(i);
-            if (row != -1) lbl_803BF67C[i] = lbl_80358C2C[row].name;
-            else lbl_803BF67C[i] = 0;
+            if (row != -1) gPickupTypeNames[i] = kPickupTable[row].name;
+            else gPickupTypeNames[i] = 0;
         }
-        lbl_80405068 = 1;
+        gPickupTypeNamesReady = 1;
     }
     if (kind < kPickupKinds) {
-        if (!lbl_803BF67C[kind]) return 0;
-        CPickup* pickup = (CPickup*)CreateFromType(lbl_803BF67C[kind], lbl_803BF67C[kind], "", "", pos, 0.0f, visibilitySet);
+        if (!gPickupTypeNames[kind]) return 0;
+        CPickup* pickup = (CPickup*)CreateFromType(gPickupTypeNames[kind], gPickupTypeNames[kind], "", "", pos, 0.0f, visibilitySet);
         pickup->excludeMask = With(With(pickup->excludeMask, kLayer00000001.v), kLayer00000020.v);
         return pickup;
     }
@@ -811,9 +811,9 @@ CPickup* Pickup__CreateByKind(int kind, const Vec3f& pos, int visibilitySet)
 int CPickup__GetRecordSize(CPickup* self) { return sizeof(PickupRecord); }
 }
 
-int CPickup::Actor_v22() { return CPickup__GetRecordSize(this) + CMover::Actor_v22(); }
+int CPickup::GetSaveSize() { return CPickup__GetRecordSize(this) + CMover::GetSaveSize(); }
 
-int CPickup::Actor_v23(void* data, int save)
+int CPickup::SaveRestore(void* data, int save)
 {
     PickupRecord* record = (PickupRecord*)data;
     if (save) {
@@ -853,6 +853,6 @@ int CPickup::Actor_v23(void* data, int save)
         respawnLeft = record->respawnLeft;
         if (record->holder) holder = (CActor*)CActorMgr__FindBySaveKey(record->holder);
     }
-    CMover::Actor_v23((char*)record + CPickup__GetRecordSize(this), save);
-    return CPickup::Actor_v22();
+    CMover::SaveRestore((char*)record + CPickup__GetRecordSize(this), save);
+    return CPickup::GetSaveSize();
 }

@@ -4,9 +4,9 @@
 #include "game/offset.h"
 
 extern "C" {
-extern char lbl_8037B8C0[];     // vtable of SurfaceRecord
-extern char lbl_8036ADD0[];     // vtables of AvatarSurfaceRecord
-extern char lbl_8036AD50[];
+extern char SurfaceRecord__vtable[];     // vtable of SurfaceRecord
+extern char AvatarSurfaceRecord__vtable[];     // vtables of AvatarSurfaceRecord
+extern char AvatarSurfaceRecord__vtable_RecordTable[];
 
 const char* GetColumnName(SurfacePairTable* table, int column) asm("AvatarSurfaceTable__GetColumnName");
 
@@ -15,10 +15,10 @@ AvatarSurfaceRecord* AvatarSurfaceRecord__ctor(AvatarSurfaceRecord* self)
 {
     self->table = 0;
     self->next = 0;
-    OFF(void*, self, 0x8) = lbl_8037B8C0;
+    OFF(void*, self, 0x8) = SurfaceRecord__vtable;
     AvatarSurfaceGrid__ctor((RecordTable<AvatarSurface>*)((char*)self + 0xC));
-    OFF(void*, self, 0xC) = lbl_8036AD50;
-    OFF(void*, self, 0x8) = lbl_8036ADD0;
+    OFF(void*, self, 0xC) = AvatarSurfaceRecord__vtable_RecordTable;
+    OFF(void*, self, 0x8) = AvatarSurfaceRecord__vtable;
     self->properties = 0;
     return self;
 }
@@ -26,8 +26,8 @@ AvatarSurfaceRecord* AvatarSurfaceRecord__ctor(AvatarSurfaceRecord* self)
 // Destructor.
 void AvatarSurfaceRecord__dtor(AvatarSurfaceRecord* self, int flags)
 {
-    OFF(void*, self, 0xC) = lbl_8036AD50;
-    OFF(void*, self, 0x8) = lbl_8036ADD0;
+    OFF(void*, self, 0xC) = AvatarSurfaceRecord__vtable_RecordTable;
+    OFF(void*, self, 0x8) = AvatarSurfaceRecord__vtable;
     self->AvatarSurfaceRecord::FreeCells();
     AvatarSurfaceGrid__dtor((RecordTable<AvatarSurface>*)((char*)self + 0xC), 0);
     SurfaceRecord__Destroy(self, flags);
@@ -164,7 +164,7 @@ void AvatarSurfaceRecord::FreeCells()
 // Called once the table is read. The records of the tyre table take the row and column names here.
 extern "C" void fn_8014A70C(AvatarSurfaceRecord* self) {}
 
-void AvatarSurfaceRecord::RecordTable_v12() {}
+void AvatarSurfaceRecord::OnFirstChange() {}
 
 // Copies the members one by one.
 struct SurfaceCell : AvatarSurface {

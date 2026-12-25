@@ -8,12 +8,12 @@
 #include "game/world.h"
 
 extern "C" {
-extern char lbl_803C6F28[0x400];        // text of the combo
-extern S32 lbl_80405C5C;                // the combo is too long for the screen
-extern char lbl_803C7328[0x98];         // buffer for a piece of the text
-extern char* lbl_803A36D8[];            // 14 remarks on a combo that is too long
-extern char* lbl_80405198;              // "Sweet Juju!"
-extern S32 lbl_80405F88;                // random seed
+extern char gTrickText[0x400];        // text of the combo
+extern S32 gTrickTextTooLong;                // the combo is too long for the screen
+extern char gTrickTextPiece[0x98];         // buffer for a piece of the text
+extern char* kTrickRemarks[];            // 14 remarks on a combo that is too long
+extern char* kTrickRemarkRunning;              // "Sweet Juju!"
+extern S32 gRandomSeed;                // random seed
 
 float TrickScore__Difference(float from, float to) { return to - from; }
 
@@ -38,25 +38,25 @@ int TrickScore__DegreesToHalfTurns(int degrees)
 // Empties the text of the combo.
 void TrickText__Clear()
 {
-    strcpy(lbl_803C6F28, "");
-    lbl_80405C5C = 0;
+    strcpy(gTrickText, "");
+    gTrickTextTooLong = 0;
 }
 
 // Appends to the text of the combo.
 void TrickText__Append(const char* s)
 {
-    char* text = lbl_803C6F28;
+    char* text = gTrickText;
     unsigned length = strlen(s);
     length += strlen(text);
-    if (length > sizeof(lbl_803C6F28)) lbl_80405C5C = 1;
-    if (!lbl_80405C5C) strcat(text, s);
+    if (length > sizeof(gTrickText)) gTrickTextTooLong = 1;
+    if (!gTrickTextTooLong) strcat(text, s);
 }
 
 // A random remark in place of a text that is too long.
-char* TrickText__GetRandomRemark() { return lbl_803A36D8[Rand__RangeInt((int*)&lbl_80405F88, 1, 14) - 1]; }
+char* TrickText__GetRandomRemark() { return kTrickRemarks[Rand__RangeInt((int*)&gRandomSeed, 1, 14) - 1]; }
 
 // The text of the combo. The parameter is not used.
-char* TrickText__Get(int final) { return lbl_803C6F28; }
+char* TrickText__Get(int final) { return gTrickText; }
 
 // Factor of the score for the number of tricks in the combo.
 float TrickScore__GetFactor(float tricks)
@@ -80,7 +80,7 @@ static inline int IAbs(int x) { return (int)__builtin_fabs(x); }
 // final: the combo is over. landed: the points count, otherwise the text turns red.
 extern "C" int AvatarTrickTracker__ScoreCombo(AvatarTrickTracker* self, int landed, int final, TrickResult* out)
 {
-    char* buf = lbl_803C7328;
+    char* buf = gTrickTextPiece;
     TrickHold* n;
     TrickHold* added = 0;
     int doneX = 0, doneY = 0, doneZ = 0;
@@ -282,22 +282,22 @@ extern "C" int AvatarTrickTracker__ScoreCombo(AvatarTrickTracker* self, int land
         // More than two lines are too long.
         float height = self->text->GetTextHeight();
         self->text->SetText("1\n2");
-        if (height > self->text->GetTextHeight() + 5.0f) lbl_80405C5C = 1;
+        if (height > self->text->GetTextHeight() + 5.0f) gTrickTextTooLong = 1;
         total = (int)((float)score * TrickScore__GetFactor((float)feathers * 0.25f + tricks));
-        if (lbl_80405C5C) {
-            if (final) strcpy(lbl_803C6F28, TrickText__GetRandomRemark());
-            else strcpy(lbl_803C6F28, lbl_80405198);
+        if (gTrickTextTooLong) {
+            if (final) strcpy(gTrickText, TrickText__GetRandomRemark());
+            else strcpy(gTrickText, kTrickRemarkRunning);
         }
         if (feathers > 0) {
             int multiplier = 1;
             sprintf(buf, "\n%d + %d Feathers", total, feathers);
-            strcat(lbl_803C6F28, buf);
+            strcat(gTrickText, buf);
             if (total >= self->multiplier4Score) multiplier = 4;
             else if (total >= self->multiplier3Score) multiplier = 3;
             else if (total >= self->multiplier2Score) multiplier = 2;
             if (multiplier > 1) {
                 sprintf(buf, " (x %d)", multiplier);
-                strcat(lbl_803C6F28, buf);
+                strcat(gTrickText, buf);
                 if (final) {
                     int extra = feathers * (multiplier - 1);
                     out->feathers = extra;
@@ -306,7 +306,7 @@ extern "C" int AvatarTrickTracker__ScoreCombo(AvatarTrickTracker* self, int land
             }
         } else {
             sprintf(buf, "\n%d  ", total);
-            strcat(lbl_803C6F28, buf);
+            strcat(gTrickText, buf);
         }
         self->text->SetText(TrickText__Get(final));
         self->text->Draw();

@@ -21,30 +21,30 @@ void CWorld__UpdateMenus(CWorld* self) {
         self->setup->state = SETUP_MAIN_MENU;
         CWorld__SetPlayerControl(self, 0);
         TitleScreen* title = (TitleScreen*)MenuPage__GetFirst();
-        if (title) title->TitleScreen_v126();
+        if (title) title->OnStateChanged();
     }
     if (self->setup->state == SETUP_TITLE || self->setup->state == SETUP_TITLE_CLOSING) {
-        if (!lbl_80404EE4 && !lbl_80404EE8) {
+        if (!gSkipTitleOnce && !gSkipTitle) {
             if (MenuInput__JoinPressed(0)) {
                 TitleScreen* title = (TitleScreen*)MenuPage__GetFirst();
                 if (title) {
                     self->setup->state = SETUP_TITLE_CLOSING;
                     CWorld__SetPlayerControl(self, 0);
-                    title->TitleScreen_v126();
+                    title->OnStateChanged();
                 }
             }
             if (self->setup->state == SETUP_TITLE) CWorld__SetPlayerControl(self, 0);
         } else if (self->setup->state == SETUP_TITLE) {
             CWorld__SetPlayerControl(self, 0);
-            if (lbl_80404EE4 || lbl_80404EE8) self->setup->state = SETUP_TITLE_CLOSING;
+            if (gSkipTitleOnce || gSkipTitle) self->setup->state = SETUP_TITLE_CLOSING;
             TitleScreen* title = (TitleScreen*)MenuPage__GetFirst();
-            if (title) title->TitleScreen_v126();
+            if (title) title->OnStateChanged();
         }
     }
 }
 
 // Not zero would keep CWorld__UpdateMenus from running.
-int fn_8006B484(CWorld* self) { return 0; }
+int CWorld__SkipsMenuUpdate(CWorld* self) { return 0; }
 }
 
 static inline int CastRay(CQueryLine& query, RayHit& hit) {
@@ -69,7 +69,7 @@ extern "C" void CWorld__DebugProbes(CWorld* self) {
             int surface;
             DebugOverlay__SetLine(3, CMenuItem__Printf("ColXYZ: %.1f %.1f %.1f", h.pos.x, h.pos.y, h.pos.z));
             if (h.actor) {
-                surface = h.actor->collision->ActorInterface_v11(h.pos, -h.normal, -1);
+                surface = h.actor->collision->GetSurfaceType(h.pos, -h.normal, -1);
                 DebugOverlay__SetLine(5, CMenuItem__Printf("Actor: %s", h.actor->ts->info->name));
                 Vec3f rot;
                 Matrix__ToEulerAngles(&h.actor->ts->mtx, &rot);
@@ -97,10 +97,10 @@ extern "C" void CWorld__DebugProbes(CWorld* self) {
         gCollision->pool.Rewind();
         switch (self->debugBoxTest) {
         case 1: {
-            q.excludeMask = kLayer80000000;
+            q.excludeMask = kLayerTerrain;
             PooledListChunk* result = gCollision->Find(&q, &gActorMgr->all);
             if (result) {
-                for (Contact* c = Contact::First(result); c; c = c->next) c->b->StageEntity_v03(c);
+                for (Contact* c = Contact::First(result); c; c = c->next) c->b->DebugDraw(c);
                 if (result) PoolDelete(result);
             }
             break;
@@ -108,22 +108,22 @@ extern "C" void CWorld__DebugProbes(CWorld* self) {
         case 2: {
             PooledListChunk* result = gCollision->Find(&q, &gActorMgr->all);
             if (result) {
-                for (Contact* c = Contact::First(result); c; c = c->next) c->b->StageEntity_v03(c);
+                for (Contact* c = Contact::First(result); c; c = c->next) c->b->DebugDraw(c);
                 if (result) PoolDelete(result);
             }
             break;
         }
         case 3: {
-            q.includeMask = kLayer80000000;
+            q.includeMask = kLayerTerrain;
             PooledListChunk* result = gCollision->Find(&q);
             if (result) {
-                for (Contact* c = Contact::First(result); c; c = c->next) c->b->StageEntity_v03(c);
+                for (Contact* c = Contact::First(result); c; c = c->next) c->b->DebugDraw(c);
                 if (result) PoolDelete(result);
             }
             break;
         }
         case 4: {
-            q.includeMask = kLayer80000000;
+            q.includeMask = kLayerTerrain;
             PooledListChunk* result = gCollision->Find(&q);
             if (result) {
                 MeshFaces* faces = &((AabbMeshPair*)(CollisionPair*)Contact::First(result)->touches->pair)->touching;
@@ -143,7 +143,7 @@ int CWorld__LoadWeapons(CWorld* self) { return WeaponRegistry__AddLevelWeapons(&
 
 // Frame hook before each scene is drawn: switches to the light of its view.
 int CWorld__SelectViewLighting(CWorld* self) {
-    int view = lbl_803D6A44[0]->handle;
+    int view = gCurrentScene[0]->handle;
     int count = self->numViews;
     int i = 0;
     while (i < count && self->views[i] != view) i++;
@@ -161,7 +161,7 @@ void CWorld__ApplyLighting(CWorld* self, int view) {
 }
 
 // Frame hook after the sprites, does nothing.
-int fn_8006CBD8() { return 1; }
+int CWorld__AfterSpritesHook() { return 1; }
 }
 
 static inline int IsSplitScreen(int level) {
@@ -185,7 +185,7 @@ extern "C" void CWorld__RespawnPlayer(CWorld* self, int player) {
         PersistentData__GetWarpPosition(&gGame->persistentData, &self->startPos[player], &self->startRot[player]);
         gGame->persistentData.warp = 0;
         CAvatar__PlaceAt(self->players[player], &self->startPos[player], self->startRot[player]);
-        self->banjoCameras[player].BanjoCamera_v05(0);
+        self->banjoCameras[player].Start(0);
         FollowCamera__Reset(&self->followCameras[player]);
         BoardCamera__Reset(&self->boardCameras[player]);
         PlayerCamera(player)->SetMode(kFollowCam);
@@ -195,8 +195,8 @@ extern "C" void CWorld__RespawnPlayer(CWorld* self, int player) {
         CAvatar__SetHealth(self->players[player], Max(self->players[player]->health, self->players[player]->maxHealth * 0.75f));
         if (dead && !(gLevels[self->setup->level].flags & LEVEL_DINKY_GAME)) gWorld->hud->ShowHealth(0);
         self->players[player]->inventory->slots[AVATAR_ITEM_JUJU].max = self->players[player]->inventory->slots[AVATAR_ITEM_JUJU].amount = 1000.0f;
-        CAvatar__CallMode_v04(self->players[player]);
-        self->banjoCameras[player].BanjoCamera_v05(0);
+        Appear(self->players[player]);
+        self->banjoCameras[player].Start(0);
         FollowCamera__Reset(&self->followCameras[player]);
         switch (self->setup->level) {
         case LEVEL_ST1RR1:
@@ -241,7 +241,7 @@ extern "C" void CWorld__RespawnPlayer(CWorld* self, int player) {
             PlayerCamera(player)->SetMode(kFollowCam);
             break;
         }
-        if (lbl_80404F00) return;
+        if (gLoadingScreenOn) return;
         int view = 0;
         if (IsSplitScreen(self->setup->level)) view = self->views[player];
         if (!gGame->IsTwoPlayerLevel(self->setup->level) || IsSplitScreen(self->setup->level)) {

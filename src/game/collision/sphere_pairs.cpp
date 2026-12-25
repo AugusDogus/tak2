@@ -6,7 +6,7 @@
 #include "game/terrain_walk.h"
 
 extern "C" {
-extern char lbl_8037FDA0[];             // vtable of SphereMeshPair
+extern char SphereMeshPair__vtable[];             // vtable of SphereMeshPair
 }
 
 static inline void CopySigns(Vec3f& p, const Vec3f& s)
@@ -100,13 +100,13 @@ int SphereObbPair__Test(SphereObbPair* self)
 // second copy of that destructor in this file.
 void SphereMeshPair__dtor(SphereMeshPair* self, int flags)
 {
-    OFF(void*, self, 0x10) = lbl_8037FDA0;
+    OFF(void*, self, 0x10) = SphereMeshPair__vtable;
     self->walk.parts.walk.found.Release();
     MeshFaces& touching = self->touching;
     Delete(touching.edges);
     Delete(touching.vertices);
     Delete(touching.faces);
-    OFF(void*, self, 0x10) = lbl_80344EA0;
+    OFF(void*, self, 0x10) = PooledObject__vtable;
     if (flags & 1) delete (char*)self;
 }
 

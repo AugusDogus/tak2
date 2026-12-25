@@ -7,8 +7,8 @@
 #include "game/pool.h"
 
 extern "C" {
-extern const char lbl_803735D0[];   // vtable of PooledArray<CActor*>
-extern char lbl_80344EA0[];         // vtable of PooledObject
+extern const char PooledArray_CActor__vtable[];   // vtable of PooledArray<CActor*>
+extern char PooledObject__vtable[];         // vtable of PooledObject
 }
 
 extern template struct FunctorA<AvatarInteractState>;
@@ -38,8 +38,8 @@ template <> void EventFunctor<AvatarTuning>::Call()
 // Destructor of PooledArray<CActor*>. The elements are freed only when they are on the heap.
 extern "C" void PooledArray_CActor__dtor(PooledArray<CActor*>* self, int flags)
 {
-    OFF(const void*, self, 0x10) = lbl_803735D0;
+    OFF(const void*, self, 0x10) = PooledArray_CActor__vtable;
     if (!self->pool && self->data) delete[] self->data;
-    OFF(const void*, self, 0x10) = lbl_80344EA0;
+    OFF(const void*, self, 0x10) = PooledObject__vtable;
     if (flags & 1) ::operator delete(self);
 }

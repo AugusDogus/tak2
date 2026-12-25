@@ -20,13 +20,13 @@ SIZE_CHECK(DinkyMenuPlace, 0x10);
 
 extern "C" {
 // Texture databases. The first two are both worlds\d_phnx\meters.dbl.
-extern S32 lbl_80406440;                    // for DinkyProgressMeters
-extern S32 lbl_80406444;                    // for DinkySplitScreenBorder
-extern void* lbl_80406424;                  // fluff\gcCtrl_*.dbl, a picture of the controller for the game of the level
-extern void* lbl_80406428;                  // fluff\dinkymenus_GCN.dbl, the background and the two power ups
-extern DinkyMenuPlace lbl_803A1518[13];
-extern DinkyMenu lbl_803A15E8[26];          // by menu number
-extern DinkyMenu* lbl_804050EC;             // the one on the screen
+extern S32 gProgressMeterTextures;                    // for DinkyProgressMeters
+extern S32 gSplitScreenBorderTextures;                    // for DinkySplitScreenBorder
+extern void* gControllerTextures;                  // fluff\gcCtrl_*.dbl, a picture of the controller for the game of the level
+extern void* gDinkyMenuTextures;                  // fluff\dinkymenus_GCN.dbl, the background and the two power ups
+extern DinkyMenuPlace gDinkyMenuPlaces[13];
+extern DinkyMenu gDinkyMenus[26];          // by menu number
+extern DinkyMenu* gDinkyMenu;             // the one on the screen
 }
 
 static inline int IsSplitSideBySide() { return (gLevels[gWorld->setup->level].flags & LEVEL_SPLIT_SIDE_BY_SIDE) != 0; }
@@ -56,7 +56,7 @@ DinkyProgressMeters::DinkyProgressMeters() {
     caps[1].quad = 0;
     Vec3f corners[4];
     Vec2f uvs[4];
-    EffectHandle__SelectTextureSet(lbl_80406440);
+    EffectHandle__SelectTextureSet(gProgressMeterTextures);
     uvs[0].Set(0.0f, 0.0f);
     uvs[1].Set(1.0f, 0.0f);
     uvs[2].Set(1.0f, 1.0f);
@@ -134,7 +134,7 @@ void DinkyProgressMeters::Update() {
         corners[2].x = left + markers[i].width;
         corners[3].x = left;
     }
-    if (lbl_804050E8) SetAlpha(this, 0);
+    if (gDinkyModalShown) SetAlpha(this, 0);
     else SetAlpha(this, 0xFF);
 }
 
@@ -173,113 +173,113 @@ int DinkyMenu__GetControllerImage() {
 // Shows the next page of a menu: first the goal of the game and what its good and bad power ups do, then the controller
 // with the use of every button. Returns 0 when the controller is on the screen already.
 int DinkyMenu__ShowNextPage(int number) {
-    lbl_804050EC = &lbl_803A15E8[number];
-    if (!lbl_804050EC->back) {
-        lbl_804050EC->back = new MenuItem;
-        lbl_804050EC->back->Init(lbl_80406428, 0, 0, 1, 1);
-        lbl_804050EC->back->SetPivot(0.5f, 0.5f);
-        lbl_804050EC->back->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.5f);
-        lbl_804050EC->back->SetLayer(0x1500);
-        lbl_804050EC->back->SetScale(40.0f, 30.0f);
-        lbl_804050EC->back->Draw();
-        if (lbl_804050EC->line1) {
-            lbl_804050EC->icon1 = new MenuItem;
-            lbl_804050EC->icon1->Init(lbl_80406428, 1, 0, 1, 1);
-            lbl_804050EC->icon1->SetPivot(0.5f, 0.5f);
-            lbl_804050EC->icon1->SetPos(100.0f, 360.0f);
-            lbl_804050EC->icon1->SetLayer(0x3000);
-            lbl_804050EC->icon1->SetScale(1.0f, 1.0f);
-            lbl_804050EC->icon1->Draw();
-            lbl_804050EC->text1 = new TextItem;
-            lbl_804050EC->text1->SetColorRGBA8(0xD9, 0xAA, 0x6D, 0xFF);
-            lbl_804050EC->text1->SetScale(0.9f, 0.9f);
-            lbl_804050EC->text1->SetPivot(0.0f, 0.5f);
-            lbl_804050EC->text1->SetPos(125.0f, 360.0f);
-            lbl_804050EC->text1->SetLayer(0x3000);
-            lbl_804050EC->text1->SetJustify(0.0f);
-            lbl_804050EC->text1->SetText(lbl_804050EC->line1);
-            lbl_804050EC->text1->Draw();
+    gDinkyMenu = &gDinkyMenus[number];
+    if (!gDinkyMenu->back) {
+        gDinkyMenu->back = new MenuItem;
+        gDinkyMenu->back->Init(gDinkyMenuTextures, 0, 0, 1, 1);
+        gDinkyMenu->back->SetPivot(0.5f, 0.5f);
+        gDinkyMenu->back->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.5f);
+        gDinkyMenu->back->SetLayer(0x1500);
+        gDinkyMenu->back->SetScale(40.0f, 30.0f);
+        gDinkyMenu->back->Draw();
+        if (gDinkyMenu->line1) {
+            gDinkyMenu->icon1 = new MenuItem;
+            gDinkyMenu->icon1->Init(gDinkyMenuTextures, 1, 0, 1, 1);
+            gDinkyMenu->icon1->SetPivot(0.5f, 0.5f);
+            gDinkyMenu->icon1->SetPos(100.0f, 360.0f);
+            gDinkyMenu->icon1->SetLayer(0x3000);
+            gDinkyMenu->icon1->SetScale(1.0f, 1.0f);
+            gDinkyMenu->icon1->Draw();
+            gDinkyMenu->text1 = new TextItem;
+            gDinkyMenu->text1->SetColorRGBA8(0xD9, 0xAA, 0x6D, 0xFF);
+            gDinkyMenu->text1->SetScale(0.9f, 0.9f);
+            gDinkyMenu->text1->SetPivot(0.0f, 0.5f);
+            gDinkyMenu->text1->SetPos(125.0f, 360.0f);
+            gDinkyMenu->text1->SetLayer(0x3000);
+            gDinkyMenu->text1->SetJustify(0.0f);
+            gDinkyMenu->text1->SetText(gDinkyMenu->line1);
+            gDinkyMenu->text1->Draw();
         }
-        if (lbl_804050EC->line2) {
-            lbl_804050EC->icon2 = new MenuItem;
-            lbl_804050EC->icon2->Init(lbl_80406428, 2, 0, 1, 1);
-            lbl_804050EC->icon2->SetPivot(0.5f, 0.5f);
-            lbl_804050EC->icon2->SetPos(100.0f, 400.0f);
-            lbl_804050EC->icon2->SetLayer(0x3000);
-            lbl_804050EC->icon2->SetScale(1.0f, 1.0f);
-            lbl_804050EC->icon2->Draw();
-            lbl_804050EC->text2 = new TextItem;
-            lbl_804050EC->text2->SetColorRGBA8(0xD9, 0xAA, 0x6D, 0xFF);
-            lbl_804050EC->text2->SetScale(0.9f, 0.9f);
-            lbl_804050EC->text2->SetPivot(0.0f, 0.5f);
-            lbl_804050EC->text2->SetPos(125.0f, 400.0f);
-            lbl_804050EC->text2->SetLayer(0x3000);
-            lbl_804050EC->text2->SetJustify(0.0f);
-            lbl_804050EC->text2->SetText(lbl_804050EC->line2);
-            lbl_804050EC->text2->Draw();
+        if (gDinkyMenu->line2) {
+            gDinkyMenu->icon2 = new MenuItem;
+            gDinkyMenu->icon2->Init(gDinkyMenuTextures, 2, 0, 1, 1);
+            gDinkyMenu->icon2->SetPivot(0.5f, 0.5f);
+            gDinkyMenu->icon2->SetPos(100.0f, 400.0f);
+            gDinkyMenu->icon2->SetLayer(0x3000);
+            gDinkyMenu->icon2->SetScale(1.0f, 1.0f);
+            gDinkyMenu->icon2->Draw();
+            gDinkyMenu->text2 = new TextItem;
+            gDinkyMenu->text2->SetColorRGBA8(0xD9, 0xAA, 0x6D, 0xFF);
+            gDinkyMenu->text2->SetScale(0.9f, 0.9f);
+            gDinkyMenu->text2->SetPivot(0.0f, 0.5f);
+            gDinkyMenu->text2->SetPos(125.0f, 400.0f);
+            gDinkyMenu->text2->SetLayer(0x3000);
+            gDinkyMenu->text2->SetJustify(0.0f);
+            gDinkyMenu->text2->SetText(gDinkyMenu->line2);
+            gDinkyMenu->text2->Draw();
         }
         // hint is the goal for one player, hint2 the one against an opponent.
-        if (lbl_804050EC->hint && gWorld->setup->numPlayers == 1) {
-            lbl_804050EC->hintText = new TextItem;
-            lbl_804050EC->hintText->SetColorRGBA8(0xD9, 0xAA, 0x6D, 0xFF);
-            lbl_804050EC->hintText->SetScale(1.0f, 1.0f);
-            lbl_804050EC->hintText->SetPivot(0.5f, 0.5f);
-            lbl_804050EC->hintText->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.41666666f);
-            lbl_804050EC->hintText->SetLayer(0x3000);
-            lbl_804050EC->hintText->SetJustify(0.5f);
-            lbl_804050EC->hintText->SetText(lbl_804050EC->hint);
-            lbl_804050EC->hintText->Draw();
+        if (gDinkyMenu->hint && gWorld->setup->numPlayers == 1) {
+            gDinkyMenu->hintText = new TextItem;
+            gDinkyMenu->hintText->SetColorRGBA8(0xD9, 0xAA, 0x6D, 0xFF);
+            gDinkyMenu->hintText->SetScale(1.0f, 1.0f);
+            gDinkyMenu->hintText->SetPivot(0.5f, 0.5f);
+            gDinkyMenu->hintText->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.41666666f);
+            gDinkyMenu->hintText->SetLayer(0x3000);
+            gDinkyMenu->hintText->SetJustify(0.5f);
+            gDinkyMenu->hintText->SetText(gDinkyMenu->hint);
+            gDinkyMenu->hintText->Draw();
             return 1;
         }
-        if (lbl_804050EC->hint2) {
-            lbl_804050EC->hintText = new TextItem;
-            lbl_804050EC->hintText->SetColorRGBA8(0xD9, 0xAA, 0x6D, 0xFF);
-            lbl_804050EC->hintText->SetScale(1.0f, 1.0f);
-            lbl_804050EC->hintText->SetPivot(0.5f, 0.5f);
-            lbl_804050EC->hintText->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.41666666f);
-            lbl_804050EC->hintText->SetLayer(0x3000);
-            lbl_804050EC->hintText->SetJustify(0.5f);
-            lbl_804050EC->hintText->SetText(lbl_804050EC->hint2);
-            lbl_804050EC->hintText->Draw();
+        if (gDinkyMenu->hint2) {
+            gDinkyMenu->hintText = new TextItem;
+            gDinkyMenu->hintText->SetColorRGBA8(0xD9, 0xAA, 0x6D, 0xFF);
+            gDinkyMenu->hintText->SetScale(1.0f, 1.0f);
+            gDinkyMenu->hintText->SetPivot(0.5f, 0.5f);
+            gDinkyMenu->hintText->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.41666666f);
+            gDinkyMenu->hintText->SetLayer(0x3000);
+            gDinkyMenu->hintText->SetJustify(0.5f);
+            gDinkyMenu->hintText->SetText(gDinkyMenu->hint2);
+            gDinkyMenu->hintText->Draw();
             return 1;
         }
     }
-    if (lbl_804050EC->hintText) {
-        delete lbl_804050EC->hintText;
-        lbl_804050EC->hintText = 0;
+    if (gDinkyMenu->hintText) {
+        delete gDinkyMenu->hintText;
+        gDinkyMenu->hintText = 0;
     }
-    if (lbl_804050EC->icon1) {
-        delete lbl_804050EC->icon1;
-        lbl_804050EC->icon1 = 0;
-        delete lbl_804050EC->text1;
+    if (gDinkyMenu->icon1) {
+        delete gDinkyMenu->icon1;
+        gDinkyMenu->icon1 = 0;
+        delete gDinkyMenu->text1;
     }
-    if (lbl_804050EC->icon2) {
-        delete lbl_804050EC->icon2;
-        lbl_804050EC->icon2 = 0;
-        delete lbl_804050EC->text2;
+    if (gDinkyMenu->icon2) {
+        delete gDinkyMenu->icon2;
+        gDinkyMenu->icon2 = 0;
+        delete gDinkyMenu->text2;
     }
-    if (lbl_804050EC->listBack) return 0;
-    lbl_804050EC->listBack = new MenuItem;
-    lbl_804050EC->listBack->Init(lbl_80406424, DinkyMenu__GetControllerImage(), 0, 1, 1);
-    lbl_804050EC->listBack->SetPivot(0.5f, 0.5f);
-    lbl_804050EC->listBack->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.5f);
-    lbl_804050EC->listBack->SetLayer(0x2000);
-    lbl_804050EC->listBack->SetScale(1.6f, 1.6f);
-    lbl_804050EC->listBack->Draw();
+    if (gDinkyMenu->listBack) return 0;
+    gDinkyMenu->listBack = new MenuItem;
+    gDinkyMenu->listBack->Init(gControllerTextures, DinkyMenu__GetControllerImage(), 0, 1, 1);
+    gDinkyMenu->listBack->SetPivot(0.5f, 0.5f);
+    gDinkyMenu->listBack->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.5f);
+    gDinkyMenu->listBack->SetLayer(0x2000);
+    gDinkyMenu->listBack->SetScale(1.6f, 1.6f);
+    gDinkyMenu->listBack->Draw();
     for (int i = 0; i < 13; i++) {
-        if (lbl_804050EC->entries[i].used) {
-            lbl_804050EC->entries[i].item = new TextItem;
-            lbl_804050EC->entries[i].item->SetColorRGBA8(0xD9, 0xAA, 0x6D, 0xFF);
-            lbl_804050EC->entries[i].item->SetScale(0.75f, 0.75f);
-            lbl_804050EC->entries[i].item->SetPivot(lbl_803A1518[i].pivotX, lbl_803A1518[i].pivotY);
-            lbl_804050EC->entries[i].item->SetPos(GetScreenWidthF() * 0.5f + lbl_803A1518[i].x, GetScreenHeightF() * 0.5f + lbl_803A1518[i].y);
-            lbl_804050EC->entries[i].item->SetLayer(0x3000);
-            lbl_804050EC->entries[i].item->SetJustify(1.0f);
-            lbl_804050EC->entries[i].item->SetText(lbl_804050EC->entries[i].text);
-            lbl_804050EC->entries[i].item->Draw();
-            if (lbl_804050EC->entries[i].text && strcmp(lbl_804050EC->entries[i].text, "Juju hover") == 0) {
-                lbl_804050EC->entries[i].item->SetPivot(0.0f, lbl_803A1518[i].pivotY);
-                lbl_804050EC->entries[i].item->SetPos(GetScreenWidthF() * 0.5f + (lbl_803A1518[i].x + 5.0f), GetScreenHeightF() * 0.5f + lbl_803A1518[i].y);
+        if (gDinkyMenu->entries[i].used) {
+            gDinkyMenu->entries[i].item = new TextItem;
+            gDinkyMenu->entries[i].item->SetColorRGBA8(0xD9, 0xAA, 0x6D, 0xFF);
+            gDinkyMenu->entries[i].item->SetScale(0.75f, 0.75f);
+            gDinkyMenu->entries[i].item->SetPivot(gDinkyMenuPlaces[i].pivotX, gDinkyMenuPlaces[i].pivotY);
+            gDinkyMenu->entries[i].item->SetPos(GetScreenWidthF() * 0.5f + gDinkyMenuPlaces[i].x, GetScreenHeightF() * 0.5f + gDinkyMenuPlaces[i].y);
+            gDinkyMenu->entries[i].item->SetLayer(0x3000);
+            gDinkyMenu->entries[i].item->SetJustify(1.0f);
+            gDinkyMenu->entries[i].item->SetText(gDinkyMenu->entries[i].text);
+            gDinkyMenu->entries[i].item->Draw();
+            if (gDinkyMenu->entries[i].text && strcmp(gDinkyMenu->entries[i].text, "Juju hover") == 0) {
+                gDinkyMenu->entries[i].item->SetPivot(0.0f, gDinkyMenuPlaces[i].pivotY);
+                gDinkyMenu->entries[i].item->SetPos(GetScreenWidthF() * 0.5f + (gDinkyMenuPlaces[i].x + 5.0f), GetScreenHeightF() * 0.5f + gDinkyMenuPlaces[i].y);
             }
         }
     }
@@ -288,38 +288,38 @@ int DinkyMenu__ShowNextPage(int number) {
 
 // Removes the menu. The pointers to text1 and text2 are not cleared.
 void DinkyMenu__Close() {
-    if (lbl_804050EC->back) {
-        delete lbl_804050EC->back;
-        lbl_804050EC->back = 0;
+    if (gDinkyMenu->back) {
+        delete gDinkyMenu->back;
+        gDinkyMenu->back = 0;
     }
-    if (lbl_804050EC->listBack) {
-        delete lbl_804050EC->listBack;
-        lbl_804050EC->listBack = 0;
+    if (gDinkyMenu->listBack) {
+        delete gDinkyMenu->listBack;
+        gDinkyMenu->listBack = 0;
     }
-    if (lbl_804050EC->hintText) {
-        delete lbl_804050EC->hintText;
-        lbl_804050EC->hintText = 0;
+    if (gDinkyMenu->hintText) {
+        delete gDinkyMenu->hintText;
+        gDinkyMenu->hintText = 0;
     }
-    if (lbl_804050EC->icon1) {
-        delete lbl_804050EC->icon1;
-        lbl_804050EC->icon1 = 0;
-        delete lbl_804050EC->text1;
+    if (gDinkyMenu->icon1) {
+        delete gDinkyMenu->icon1;
+        gDinkyMenu->icon1 = 0;
+        delete gDinkyMenu->text1;
     }
-    if (lbl_804050EC->icon2) {
-        delete lbl_804050EC->icon2;
-        lbl_804050EC->icon2 = 0;
-        delete lbl_804050EC->text2;
+    if (gDinkyMenu->icon2) {
+        delete gDinkyMenu->icon2;
+        gDinkyMenu->icon2 = 0;
+        delete gDinkyMenu->text2;
     }
     for (int i = 0; i < 13; i++) {
-        if (lbl_804050EC->entries[i].used) {
-            delete lbl_804050EC->entries[i].item;
-            lbl_804050EC->entries[i].item = 0;
+        if (gDinkyMenu->entries[i].used) {
+            delete gDinkyMenu->entries[i].item;
+            gDinkyMenu->entries[i].item = 0;
         }
     }
-    lbl_804050EC = 0;
+    gDinkyMenu = 0;
 }
 
-int DinkyMenu__IsOpen() { return lbl_804050EC != 0; }
+int DinkyMenu__IsOpen() { return gDinkyMenu != 0; }
 
 }
 
@@ -360,7 +360,7 @@ DinkySplitScreenBorder::DinkySplitScreenBorder() {
         bar.width = 1.0f;
         bar.height = height;
     }
-    EffectHandle__SelectTextureSet(lbl_80406444);
+    EffectHandle__SelectTextureSet(gSplitScreenBorderTextures);
     uvs[0].Set(0.0f, 0.0f);
     uvs[1].Set(1.0f, 0.0f);
     uvs[2].Set(1.0f, 1.0f);
@@ -375,7 +375,7 @@ DinkySplitScreenBorder::~DinkySplitScreenBorder() {
 }
 
 void DinkySplitScreenBorder::Update() {
-    if (lbl_804050E8) EffectHandle__SetAlpha((int)bar.quad, 0);
+    if (gDinkyModalShown) EffectHandle__SetAlpha((int)bar.quad, 0);
     else EffectHandle__SetAlpha((int)bar.quad, 0xFF);
 }
 

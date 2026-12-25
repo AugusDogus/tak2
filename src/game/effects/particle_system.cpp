@@ -25,7 +25,7 @@ int ParticleMgr__Initialize(int particleCount, int emitterCount, int requestCoun
 {
     int i;
     memset(&gParticleSystem, 0, sizeof(ParticleMgr));
-    for (i = 0; i < kParticleHideBoxes; i++) lbl_803D6F44[i] = 0;
+    for (i = 0; i < kParticleHideBoxes; i++) gParticleHideBoxes[i] = 0;
     for (i = 0; i < kParticleLibraries; i++) {
         gParticleSystem.libraries[i] = 0;
         gParticleSystem.textureSets[i] = 0;
@@ -186,8 +186,8 @@ void ParticleMgr__UnloadLibrary(int library)
     if (index == kParticleLibraries) return;
     ParticleMgr__KillLibraryParticles(library);
     ParticleMgr__KillLibraryEmitters(library);
-    SwooshStreak__KillLibraryStreaks(library);
-    SwooshStreak__FreeLibraryAssets(library);
+    SwooshGenerator__FreeLibrary(library);
+    SwooshStreak__FreeLibrary(library);
     ParticleMgr__RemoveLibraryNames(index, gParticleSystem.names[ParticleMgr::kParticleNames]);
     ParticleMgr__RemoveLibraryNames(index, gParticleSystem.names[ParticleMgr::kEffectNames]);
     ParticleMgr__RemoveLibraryNames(index, gParticleSystem.names[ParticleMgr::kEmitterNames]);

@@ -8,14 +8,14 @@ extern "C" {
 extern S8 lbl_80405FB4, lbl_80405FB5, lbl_80405FB6;
 extern const F32 lbl_8037FF40[];        // -0.001
 extern const F32 lbl_8037FF44[];        // 0.001
-extern S32 lbl_80405758;                // 0x06C3761B: the combinations of three signs that mean inside
+extern S32 kInsideSigns;                // 0x06C3761B: the combinations of three signs that mean inside
 
 // Vtables of the classes that are destroyed here.
-extern char lbl_8037FE18[];             // RayObbPair
-extern char lbl_8037FE00[];             // RayAabbPair
-extern char lbl_8037FDE8[];             // RaySpherePair
-extern char lbl_8037FE60[];             // Touch
-extern char lbl_8037FE78[];             // Contact
+extern char RayObbPair__vtable[];             // RayObbPair
+extern char RayAabbPair__vtable[];             // RayAabbPair
+extern char RaySpherePair__vtable[];             // RaySpherePair
+extern char Touch__vtable[];             // Touch
+extern char Contact__vtable[];             // Contact
 extern char lbl_8037FBC8[];             // PooledArray<Segment>
 extern char lbl_8037FBE0[];             // PooledArray<Vec3f>
 extern char lbl_8037FC60[];             // PooledArray<StaticBox*>
@@ -30,7 +30,7 @@ static inline void SetVtable(PooledObject* self, char* vtable) { OFF(char*, self
 // ~PooledObject, the end of every destructor.
 static inline void Destroy(PooledObject* self, int flags)
 {
-    SetVtable(self, lbl_80344EA0);
+    SetVtable(self, PooledObject__vtable);
     if (flags & 1) delete (char*)self;
 }
 static inline void Delete(PooledObject* object)
@@ -62,14 +62,14 @@ template <class T> static inline void DestroyArray(PooledArray<T>* self, int fla
 
 extern "C" {
 // Constructor of TriangleRange.
-TriangleRange* fn_802378C0(TriangleRange* self)
+TriangleRange* TriangleRange__ctor(TriangleRange* self)
 {
     self->triangles = 0;
     self->count = 0;
     return self;
 }
 
-void fn_802378D4(TriangleRange* self, TerrainTriangle* triangles, int count)
+void TriangleRange__Set(TriangleRange* self, TerrainTriangle* triangles, int count)
 {
     self->triangles = triangles;
     self->count = count;
@@ -104,7 +104,7 @@ void Collide__ConstructOrDestroyStatics(int construct, int priority)
         lbl_80405FB4 = -1;
         lbl_80405FB5 = -1;
         lbl_80405FB6 = -1;
-        Vec3f* v = lbl_803D56AC;
+        Vec3f* v = gOctreeChildDirections;
         v->Set(1.0f, 1.0f, 1.0f);
         v++;
         v->Set(-1.0f, 1.0f, 1.0f);
@@ -142,7 +142,7 @@ int Triangle__IsInsideFromEdgeSigns(int sign0, int sign1, int sign2)
 {
     int bit = sign0 + sign1 * 3 + sign2 * 9;
     int mask = 1 << bit;
-    if (lbl_80405758 & mask) return 1;
+    if (kInsideSigns & mask) return 1;
     return 0;
 }
 
@@ -150,20 +150,20 @@ int Triangle__IsInsideFromEdgeSigns(int sign0, int sign1, int sign2)
 void TerrainTriangle__SetPart(TerrainTriangle* self, unsigned char part) { self->part = part; }
 
 // Gives the scratch memory of the pool back.
-void CollideStack__ReleaseMarker(TriangleCells* self)
+void TriangleCells__Release(TriangleCells* self)
 {
     if (self->pool && self->lock) self->pool->Unlock(self->lock);
     self->lock = 0;
 }
 
 // ~RayObbPair
-void RayObbPair__dtor(RayObbPair* self, int flags) { DestroyRayPair(self, flags, lbl_8037FE18); }
+void RayObbPair__dtor(RayObbPair* self, int flags) { DestroyRayPair(self, flags, RayObbPair__vtable); }
 
 // ~RayAabbPair
-void RayAabbPair__dtor(RayAabbPair* self, int flags) { DestroyRayPair(self, flags, lbl_8037FE00); }
+void RayAabbPair__dtor(RayAabbPair* self, int flags) { DestroyRayPair(self, flags, RayAabbPair__vtable); }
 
 // ~RaySpherePair
-void RaySpherePair__dtor(RaySpherePair* self, int flags) { DestroyRayPair(self, flags, lbl_8037FDE8); }
+void RaySpherePair__dtor(RaySpherePair* self, int flags) { DestroyRayPair(self, flags, RaySpherePair__vtable); }
 
 // ~SphereObbPair
 void SphereObbPair__dtor(SphereObbPair* self, int flags) { Destroy(self, flags); }
@@ -171,7 +171,7 @@ void SphereObbPair__dtor(SphereObbPair* self, int flags) { Destroy(self, flags);
 // ~Touch
 void Touch__dtor(Touch* self, int flags)
 {
-    SetVtable(self, lbl_8037FE60);
+    SetVtable(self, Touch__vtable);
     if (self->ownsPair) {
         Delete(self->pair);
     }
@@ -181,7 +181,7 @@ void Touch__dtor(Touch* self, int flags)
 // ~Contact: deletes the touches that belong to it.
 void Contact__dtor(Contact* self, int flags)
 {
-    SetVtable(self, lbl_8037FE78);
+    SetVtable(self, Contact__vtable);
     while (self->touches) {
         Touch* touch = self->touches;
         if (touch->owned) {
@@ -197,7 +197,7 @@ void Contact__dtor(Contact* self, int flags)
 // GetTypeName of CStageTerrain.
 const char* CStageTerrain__GetTypeName() { return "Terrain"; }
 
-// StageEntity_v03 of CStageTerrain: draws the triangles that the contact touches.
+// DebugDraw of CStageTerrain: draws the triangles that the contact touches.
 void CStageTerrain__DebugDrawContact(CStageTerrain* self, Contact* contact)
 {
     for (Touch* touch = contact->touches; touch; touch = touch->next) {
@@ -210,8 +210,8 @@ void CStageTerrain__DebugDrawContact(CStageTerrain* self, Contact* contact)
     }
 }
 
-// CollisionInterface_v00 of CStageStatic: only its children, the boxes, have a shape.
-void* fn_802380B8() { return 0; }
+// GetCollisionShape of CStageStatic: only its children, the boxes, have a shape.
+void* CStageStatic__GetCollisionShape() { return 0; }
 
 void PooledArray_Segment__dtor(PooledArray<Segment>* self, int flags) { DestroyArray(self, flags, lbl_8037FBC8); }
 void PooledArray_Vec3f__dtor(PooledArray<Vec3f>* self, int flags) { DestroyArray(self, flags, lbl_8037FBE0); }

@@ -8,8 +8,8 @@
 
 extern "C" {
 // The query of BanjoCamera__IsLevelBetween is a static local there.
-extern CQueryLine sBetweenQuery asm("lbl_803D5610");
-extern S32 sBetweenQueryReady asm("lbl_80405FB0");
+extern CQueryLine sBetweenQuery asm("gBetweenQuery");
+extern S32 sBetweenQueryReady asm("gBetweenQueryReady");
 }
 
 inline void* operator new(unsigned, void* p) { return p; }
@@ -31,7 +31,7 @@ extern "C" int BanjoCamera__IsLevelBetween(const Vec3f* a, const Vec3f* b)
         atexit((void*)BanjoCamera__DestroyBetweenQuery);
     }
     CQueryLine& q = sBetweenQuery;
-    q.includeMask = kLayerC0000000;
+    q.includeMask = kLayerWorld;
     q.ray.SetSegment(*a, *b);
     q.ray.SetMode(kRayAny);
     return gCollision->Find(&q) != 0;
@@ -66,14 +66,14 @@ extern "C" Vec3f BanjoCamera__ComputeWallPush(const Vec3f* feelers, const Vec3f*
     NormFast(d);
     Mtx33 rot;
     Matrix3__FromUnitDirection(&rot, &d, 2, 1, 1);
-    Vec3f from = -d * lbl_803A9390[0] + *eye;
+    Vec3f from = -d * gBanjoCamFeelerStart[0] + *eye;
     Vec3f sum(0.0f, 0.0f, 0.0f);
     Vec3f p;                            // keeps its value when the hit is of another kind
     gCollision->pool.Rewind();
     CQueryLine q;
     RayShape& ray = q.ray;
     ray.SetMode(kRayNearest);
-    q.includeMask = kLayerC0000000;
+    q.includeMask = kLayerWorld;
     q.ray.Start() = from;
     for (int i = 0; i < 8; i++) {
         q.ray.Dir() = feelers[i] * rot;
@@ -97,8 +97,8 @@ static inline void SetLine(RayShape& ray, const Vec3f& a, const Vec3f& b)
 BanjoCamera::BanjoCamera()
 {
     target = 0;
-    height = lbl_80405714;
-    radius = lbl_80405710;
+    height = gPlatCamHeight;
+    radius = gPlatCamDistance;
     spin = 0.0f;
     decay = 1.0f;
     unk_024 = 2.0f;
@@ -115,22 +115,22 @@ BanjoCamera::BanjoCamera()
 extern "C" void BanjoCamera__SetTarget(BanjoCamera* self, CActor* target, float, float)
 {
     self->target = target;
-    self->BanjoCamera_v05(0);
+    self->Start(0);
     BanjoCamera__InitFeelers(self->feelers);
 }
 
 // When a wall is between the target and the side it starts on, the camera tries the next side: 1, 2, 4, 3.
-void BanjoCamera::BanjoCamera_v05(Vec3f* start)
+void BanjoCamera::Start(Vec3f* start)
 {
-    lastFocus = *target->Actor_v10();
-    height = lbl_80405714;
-    radius = lbl_80405710;
+    lastFocus = *target->GetPosition();
+    height = gPlatCamHeight;
+    radius = gPlatCamDistance;
     fixed = 0;
     spin = 0.0f;
     look = target->rot.Row(2);
-    look *= lbl_80405720;
-    look += *target->Actor_v10();
-    SetY(look, Y(look) + lbl_80405724);
+    look *= gPlatCamLeadDistance;
+    look += *target->GetPosition();
+    SetY(look, Y(look) + gPlatCamLeadHeight);
     if (!start) {
         const Mtx33& rot = target->rot;
         Vec3f v;
@@ -151,14 +151,14 @@ void BanjoCamera::BanjoCamera_v05(Vec3f* start)
             v *= -1.0f;
             break;
         }
-        v *= lbl_80405710;
-        AddY(v, lbl_80405714);
-        eye = *target->Actor_v10() + v;
+        v *= gPlatCamDistance;
+        AddY(v, gPlatCamHeight);
+        eye = *target->GetPosition() + v;
         gCollision->pool.Rewind();
         CQueryLine q;
         RayShape& ray = q.ray;
         ray.SetMode(kRayAny);
-        q.includeMask = kLayerC0000000;
+        q.includeMask = kLayerWorld;
         SetLine(q.ray, target->pos, eye);
         if (gCollision->Find(&q)) {
             switch (side) {
@@ -184,16 +184,16 @@ void BanjoCamera::BanjoCamera_v05(Vec3f* start)
 // Sets the distance, for all banjo cameras; returns the old one.
 extern "C" float BanjoCamera__SetDistance(BanjoCamera*, float distance)
 {
-    float old = lbl_80405710;
-    lbl_80405710 = distance;
+    float old = gPlatCamDistance;
+    gPlatCamDistance = distance;
     return old;
 }
 
 // Sets how far ahead of the target the cameras look; returns the old value.
 extern "C" float BanjoCamera__SetLeadDistance(BanjoCamera*, float distance)
 {
-    float old = lbl_80405720;
-    lbl_80405720 = distance;
+    float old = gPlatCamLeadDistance;
+    gPlatCamLeadDistance = distance;
     return old;
 }
 
@@ -201,8 +201,8 @@ extern "C" float BanjoCamera__SetLeadDistance(BanjoCamera*, float distance)
 extern "C" float BanjoCamera__SetHeight(BanjoCamera* self, float height)
 {
     if (self->heightLocked) return self->height;
-    if (height > lbl_8040571C) height = lbl_8040571C;
-    if (height < lbl_80405718) height = lbl_80405718;
+    if (height > gPlatCamMaxHeight) height = gPlatCamMaxHeight;
+    if (height < gPlatCamMinHeight) height = gPlatCamMinHeight;
     float old = self->height;
     self->height = height;
     return old;
@@ -222,18 +222,18 @@ extern "C" void BanjoCamera__LoadSettings(BanjoCamera* self, char* file)
     char* section = "PlatCam";
     CmdCon__RemoveContext(gConsole, section);
     CmdCon__SetContextScriptPath(gConsole, section, file);
-    CConsole__BindFloat(1.0f, gConsole, section, "Distance", &lbl_80405710, 0, 0, -1, 0);
-    CConsole__BindFloat(1.0f, gConsole, section, "Height", &lbl_80405714, 0, 0, -1, 0);
-    CConsole__BindFloat(1.0f, gConsole, section, "MinHeight", &lbl_80405718, 0, 0, -1, 0);
-    CConsole__BindFloat(1.0f, gConsole, section, "MaxHeight", &lbl_8040571C, 0, 0, -1, 0);
-    CConsole__BindFloat(1.0f, gConsole, section, "LeadDistance", &lbl_80405720, 0, 0, -1, 0);
-    CConsole__BindFloat(1.0f, gConsole, section, "LeadHeight", &lbl_80405724, 0, 0, -1, 0);
-    CConsole__BindFloat(1.0f, gConsole, section, "LeadGain", &lbl_80405728, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "Distance", &gPlatCamDistance, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "Height", &gPlatCamHeight, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "MinHeight", &gPlatCamMinHeight, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "MaxHeight", &gPlatCamMaxHeight, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "LeadDistance", &gPlatCamLeadDistance, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "LeadHeight", &gPlatCamLeadHeight, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "LeadGain", &gPlatCamLeadGain, 0, 0, -1, 0);
     CConsole__ExecFile(gConsole, file);
     CmdCon__RemoveContext(gConsole, section);
     CmdCon__RemoveContext(gConsole, section);
-    self->height = lbl_80405714;
-    self->radius = lbl_80405710;
+    self->height = gPlatCamHeight;
+    self->radius = gPlatCamDistance;
 }
 
 // Turns the camera around the target. The spin is the angle still to turn, in radians; decay is the share of it that is
@@ -252,20 +252,20 @@ extern "C" void BanjoCamera__SetSpin(BanjoCamera* self, float spin, float decay)
 void BanjoCamera::ComputeMatrix(Mtx44* out)
 {
     if (fixed) {
-        Mtx44__LookAt(&viewEye, &look, &lbl_803D6148, out);
+        Mtx44__LookAt(&viewEye, &look, &kUpVector, out);
         return;
     }
     float dt = gTime.dt;
     if (side > 0) {
-        BanjoCamera_v05(0);
+        Start(0);
         side = 0;
     }
     Vec3f move, at;
-    move = *target->Actor_v10() - lastFocus;
+    move = *target->GetPosition() - lastFocus;
     at = BanjoCamera__ComputeLook(this, &move);
     eye = BanjoCamera__ComputeEye(this, &eye, &at);
     float dist = (eye - target->pos).Length();
-    if (dist > sqrtf(lbl_80405710 * lbl_80405710 + lbl_8040571C * lbl_8040571C) * 1.5f) BanjoCamera_v05(0);
+    if (dist > sqrtf(gPlatCamDistance * gPlatCamDistance + gPlatCamMaxHeight * gPlatCamMaxHeight) * 1.5f) Start(0);
     if (easeLeft > 0.0f) {
         float k = dt / easeLeft;
         if (k > 1.0f) k = 1.0f;
@@ -277,14 +277,14 @@ void BanjoCamera::ComputeMatrix(Mtx44* out)
         b -= easeLook;
         b *= k;
         b += easeLook;
-        Mtx44__LookAt(&a, &b, &lbl_803D6148, out);
+        Mtx44__LookAt(&a, &b, &kUpVector, out);
         easeLeft -= dt;
         easeEye = a;
         easeLook = b;
     } else {
-        Mtx44__LookAt(&viewEye, &at, &lbl_803D6148, out);
+        Mtx44__LookAt(&viewEye, &at, &kUpVector, out);
     }
-    lastFocus = *target->Actor_v10();
+    lastFocus = *target->GetPosition();
     look = at;
 }
 
@@ -292,13 +292,13 @@ void BanjoCamera::ComputeMatrix(Mtx44* out)
 // the more the target faces the camera. The height is eased on its own.
 extern "C" Vec3f BanjoCamera__ComputeLook(BanjoCamera* self, const Vec3f* move)
 {
-    Vec3f pos = *self->target->Actor_v10();
+    Vec3f pos = *self->target->GetPosition();
     Vec3f ahead;
     ahead = self->target->rot.Fwd();
-    ahead *= lbl_80405720;
+    ahead *= gPlatCamLeadDistance;
     Vec3f goal = pos + ahead;
     float dot = 1.0f;
-    if (lbl_80405720 != 0.0f) {
+    if (gPlatCamLeadDistance != 0.0f) {
         Vec3f a;
         a = pos - self->eye;
         SetY(a, 0.0f);
@@ -309,10 +309,10 @@ extern "C" Vec3f BanjoCamera__ComputeLook(BanjoCamera* self, const Vec3f* move)
         b.Normalize();
         dot = Dot(a, b);
     }
-    goal.y += lbl_80405724 * dot;
+    goal.y += gPlatCamLeadHeight * dot;
     Vec3f d = goal - self->look;
     float len = d.Length();
-    float step = lbl_80405728 * len * gTime.dt;
+    float step = gPlatCamLeadGain * len * gTime.dt;
     float y = goal.y;
     if (len > 0.0f) {
         NormFast(d);
@@ -330,7 +330,7 @@ extern "C" Vec3f BanjoCamera__ComputeLook(BanjoCamera* self, const Vec3f* move)
 extern "C" Vec3f BanjoCamera__ComputeEye(BanjoCamera* self, const Vec3f* eye, const Vec3f* at)
 {
     Vec3f pos = *eye;
-    Vec3f move = *self->target->Actor_v10();
+    Vec3f move = *self->target->GetPosition();
     move -= self->lastFocus;
     move *= self->follow;
     pos += move;
@@ -345,7 +345,7 @@ extern "C" Vec3f BanjoCamera__ComputeEye(BanjoCamera* self, const Vec3f* eye, co
         CQueryLine q;
         RayShape& ray = q.ray;
         ray.SetMode(kRayAny);
-        q.includeMask = kLayerC0000000;
+        q.includeMask = kLayerWorld;
         if (self->spin < 0.0f) {
             q.ray.Set(pos, right);
             if (gCollision->Find(&q)) self->spin = 0.0f;
@@ -369,7 +369,7 @@ extern "C" Vec3f BanjoCamera__ComputeEye(BanjoCamera* self, const Vec3f* eye, co
     rel *= self->radius;
     rel.y = y;
     pos = *at + rel;
-    float want = self->target->Actor_v10()->y + self->height;
+    float want = self->target->GetPosition()->y + self->height;
     float now = eye->y;
     SetY(pos, now);
     if (want > now) {
@@ -394,7 +394,7 @@ extern "C" Vec3f BanjoCamera__ComputeEye(BanjoCamera* self, const Vec3f* eye, co
             Vec3f low = pos;
             low.y -= 1.0f;
             CQueryLine q;
-            q.includeMask = kLayerC0000000;
+            q.includeMask = kLayerWorld;
             RayShape& ray = q.ray;
             q.ray.Set(pos, low - pos);
             ray.SetMode(kRayNearest);
@@ -411,7 +411,7 @@ extern "C" Vec3f BanjoCamera__ComputeEye(BanjoCamera* self, const Vec3f* eye, co
     gCollision->pool.Rewind();
     CQueryLine q;
     RayShape& ray = q.ray;
-    q.includeMask = kLayerC0000000;
+    q.includeMask = kLayerWorld;
     ray.SetMode(kRayNearest);
     q.ray.start = pos;
     q.ray.Dir() = pos - *at;
@@ -430,10 +430,10 @@ extern "C" Vec3f BanjoCamera__ComputeEye(BanjoCamera* self, const Vec3f* eye, co
             GetHitNormal(ray, n);
             Vec3f s = Cross(d, n);
             if (s.y > 0.0f) {
-                float limit = lbl_80406F68 * 0.25f;
+                float limit = kPI * 0.25f;
                 if (self->spin >= -0.01f && self->spin < limit) BanjoCamera__SetSpin(self, limit, 1.0f);
             } else {
-                float limit = -lbl_80406F68 * 0.25f;
+                float limit = -kPI * 0.25f;
                 if (self->spin <= 0.01f && self->spin > limit) BanjoCamera__SetSpin(self, limit, 1.0f);
             }
             blocked = 1;
@@ -441,6 +441,6 @@ extern "C" Vec3f BanjoCamera__ComputeEye(BanjoCamera* self, const Vec3f* eye, co
             self->radius += k;
         }
     }
-    if (!blocked) self->radius += (lbl_80405710 - self->radius) * gTime.dt;
+    if (!blocked) self->radius += (gPlatCamDistance - self->radius) * gTime.dt;
     return pos;
 }

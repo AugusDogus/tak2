@@ -17,7 +17,7 @@ static inline void StopDialog() {
 static inline S32& ErrorOf(S32* slotErrors, int slot) { return slotErrors[slot]; }
 
 // Another entry of the list has the focus: describes that game.
-void LoadGameMenu::MemoryCardMenu_v140() {
+void LoadGameMenu::DescribeGame() {
     int slot = games.games.GetSelectedId();
     if (slot == kNewGame) {
         games.description.SetTitle("New Game");
@@ -32,7 +32,7 @@ void LoadGameMenu::MemoryCardMenu_v140() {
     game->saveGame->slot = slot;
     SaveGame__SelectSlot(game->saveGame, game->saveGame->slot);
     if (SaveGame__CheckCardFile(gGame->saveGame)) {
-        if (gWorld->inGame) {
+        if (gWorld->isNewAdventure) {
             SaveGame__FindLastValidSlot(gGame->saveGame);
             games.description.SetMessage("New adventure");
             games.description.SetTitle("New adventure");
@@ -44,7 +44,7 @@ void LoadGameMenu::MemoryCardMenu_v140() {
         games.descriptionHints.SetTreeColor(1.0f, 1.0f, 1.0f, 0.0f);
         return;
     }
-    if (gWorld->inGame) games.description.SetTitle("Game in Progress");
+    if (gWorld->isNewAdventure) games.description.SetTitle("Game in Progress");
     else games.description.SetTitle("Continue Game");
     SaveRecord record;
     if (!SaveGame__ReadRecordHead(gGame->saveGame, &record)) {
@@ -91,7 +91,7 @@ void LoadGameMenu::MemoryCardMenu_v140() {
 }
 
 // First action of the task: checks the card and opens the list of games, or goes straight on to the save when autosaving.
-void SaveGameMenu::MemoryCardMenu_v142() {
+void SaveGameMenu::CheckCard() {
     if (!gWorld->autosaving) {
         Task__SleepSteps(0);
         gEngine->resetBlocked = 1;
@@ -118,7 +118,7 @@ void SaveGameMenu::MemoryCardMenu_v142() {
         games.games.SetCallback(MemoryCardMenu__OnResult, (int)this);
         games.SetColor(0.0f, 0.0f, 0.0f, 0.0f);
         games.backFrame.SetColor(1.0f, 1.0f, 1.0f, 1.0f);
-        MemoryCardMenu_v140();
+        DescribeGame();
         StopDialog();
     } else {
         Task__SleepSteps(0);
@@ -148,13 +148,13 @@ void SaveGameMenu::MemoryCardMenu_v142() {
         SaveGame* save = gGame->saveGame;
         ErrorOf(save->slotErrors, save->slot) = 1;
         statusPanel.Transition(0.2f, 0);
-        StartAction(&MemoryCardMenu::MemoryCardMenu_v147);
+        StartAction(&MemoryCardMenu::WriteGame);
     }
 }
 
 // Task action: saves into the chosen slot. While a message is up the card is checked in every frame, so that taking it
 // out is noticed.
-void SaveGameMenu::MemoryCardMenu_v147() {
+void SaveGameMenu::WriteGame() {
     SaveGame* save = gGame->saveGame;
     switch (save->slot + kGame1) {
     case kGame1: save->slot = 0; break;
@@ -241,9 +241,9 @@ void SaveGameMenu::MemoryCardMenu_v147() {
 }
 
 // Task action for the picked game: asks whether to save there.
-void SaveGameMenu::MemoryCardMenu_v144() {
+void SaveGameMenu::UsePickedGame() {
     SaveGame* save = gGame->saveGame;
-    lbl_80404E94 = 0;
+    gCardJustFormatted = 0;
     int slot = save->slot;
     SaveGame__FindLastValidSlot(save);
     games.Transition(0.2f, 0);
@@ -289,7 +289,7 @@ void SaveGameMenu::MemoryCardMenu_v144() {
 
 // SaveGameMenu::Leave, back to the game. As a member it would put the vtable and a copy of the destructor into this file.
 extern "C" void SaveGameMenu__Leave(SaveGameMenu* menu) {
-    int formatted = lbl_80404E94;
+    int formatted = gCardJustFormatted;
     if (formatted) return;
     MemoryCardMenu__Leave(menu);
     menu->errorList.Transition(0.2f, 0);
@@ -299,7 +299,7 @@ extern "C" void SaveGameMenu__Leave(SaveGameMenu* menu) {
 }
 
 // Another entry of the list has the focus: describes that game.
-void SaveGameMenu::MemoryCardMenu_v140() {
+void SaveGameMenu::DescribeGame() {
     int id = games.games.GetSelectedId();
     CSoundMgr* sound = gSound;
     gGame->saveGame->slot = id - kGame1;

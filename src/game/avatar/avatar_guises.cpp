@@ -18,7 +18,7 @@ struct GuiseInfo {
 };
 
 extern "C" {
-extern const GuiseInfo lbl_80376308[GUISE_COUNT];
+extern const GuiseInfo kGuises[GUISE_COUNT];
 
 int SetModelName(ModelRef* model, const char* path) asm("ModelRef__Register");
 int LoadMotion(LoadContext* files, ts_Actor* ts, const char* motion, const char* motion2, int, const char* motion3, int)
@@ -57,7 +57,7 @@ AvatarGuises::~AvatarGuises()
                 if (models[i].model->threads[k]) AnimScript__DestroyThread(models[i].model, k);
             }
             AnimMixer__Destroy(models[i].model->mixer);
-            RenderInstance__FreeInstanceData(models[i].model);
+            RenderInstance__FreeSkeleton(models[i].model);
             MemFree(models[i].model);
         }
     }
@@ -92,7 +92,7 @@ int AvatarGuises__Change(AvatarGuises* self, int guise)
         if (self->current == GUISE_NONE && self->avatar->mode == AVATAR_MODE_LEDGE) self->avatar->ts->scriptFlags &= ~0x200;
         self->recent[0] = guise;
         CActor__ReplaceInstance(self->avatar, self->models[guise].model);
-        self->avatar->remapAnimation = lbl_80376308[guise].remapAnimation;
+        self->avatar->remapAnimation = kGuises[guise].remapAnimation;
         self->avatar->chains = self->models[guise].chains;
         self->current = guise;
         // The texture shows the health.
@@ -136,10 +136,10 @@ void AvatarGuises__Load(AvatarGuises* self, int guise)
     char motion[256] = "";
     char motion2[256] = "";
     char motion3[256] = "";
-    AvatarGuises__MakePath(model, self->directory, lbl_80376308[guise].model);
-    AvatarGuises__MakePath(motion, self->directory, lbl_80376308[guise].motion);
-    AvatarGuises__MakePath(motion2, self->directory, lbl_80376308[guise].motion2);
-    AvatarGuises__MakePath(motion3, self->directory, lbl_80376308[guise].motion3);
+    AvatarGuises__MakePath(model, self->directory, kGuises[guise].model);
+    AvatarGuises__MakePath(motion, self->directory, kGuises[guise].motion);
+    AvatarGuises__MakePath(motion2, self->directory, kGuises[guise].motion2);
+    AvatarGuises__MakePath(motion3, self->directory, kGuises[guise].motion3);
     char path[256];
     strcpy(path, model);
     strcat(path, ".dbl");
@@ -164,7 +164,7 @@ void AvatarGuises__Load(AvatarGuises* self, int guise)
     else
         self->models[guise].model->mixer = 0;
     self->models[guise].chains = (BoneChainSet*)BoneChainSet__CreateFromModel(self->models[guise].model);
-    if (self->models[guise].chains) BoneChainSet__SetupAll(self->models[guise].chains);
+    if (self->models[guise].chains) BoneChainSet__LoadParams(self->models[guise].chains);
     AnimPlayer__SetRate(&self->models[guise].model->players[0], 1.0f);
     AnimPlayer__SetRate(&self->models[guise].model->players[1], 1.0f);
     LoadMotion(&gDataPath, self->models[guise].model, motion, motion2, 0xFFFF, motion3, 0xFFFF);
@@ -172,5 +172,5 @@ void AvatarGuises__Load(AvatarGuises* self, int guise)
 }
 
 // The item that brings a guise.
-int AvatarGuises__GetItem(int guise) { return lbl_80376308[guise].item; }
+int AvatarGuises__GetItem(int guise) { return kGuises[guise].item; }
 }

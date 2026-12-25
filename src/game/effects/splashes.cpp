@@ -10,10 +10,10 @@
 
 // The tables are indexed by the kind of the splash.
 extern "C" {
-extern GP(const char) lbl_803A0218[4];  // model and animation
-extern GP(const char) lbl_803A0228[4];  // model in the dirty water of LEVEL_ST1D3
-extern GP(const char) lbl_803A0238[4];  // particle effect
-extern Vec3f lbl_803C5EAC[4];           // scale of the model
+extern GP(const char) kSplashModels[4];  // model and animation
+extern GP(const char) kDirtySplashModels[4];  // model in the dirty water of LEVEL_ST1D3
+extern GP(const char) kSplashEffects[4];  // particle effect
+extern Vec3f gSplashScales[4];           // scale of the model
 
 int FindActorType(const char* name) asm("ActorTypeIdFromName");             // without the second argument
 Flags FindActorTypeCategory(const char* name) asm("ActorTypeCategoryFromName");
@@ -55,7 +55,7 @@ void SplashSpawner__LoadModels(SplashSpawner*, int level, int)
 // Returns 0 if the model is not loaded or the actor cannot be created.
 int SplashSpawner__Spawn(SplashSpawner*, int kind, Vec3f* pos)
 {
-    const char* model = gWorld->setup->level == LEVEL_ST1D3 ? (const char*)lbl_803A0228[kind] : (const char*)lbl_803A0218[kind];
+    const char* model = gWorld->setup->level == LEVEL_ST1D3 ? (const char*)kDirtySplashModels[kind] : (const char*)kSplashModels[kind];
     if (model != 0 && model[0] != 0) {
         char path[104];
         sprintf(path, "Replace\\%s.dbl", model);
@@ -66,7 +66,7 @@ int SplashSpawner__Spawn(SplashSpawner*, int kind, Vec3f* pos)
         rot.SetIdentity();
         CActor__Place(actor, pos, &rot);
         CSimple__SetName(actor, model);
-        actor->Simple_v45();
+        actor->Setup();
         actor->actorType = FindActorType("Splash");
         Flags category = FindActorTypeCategory("Splash");
         actor->category |= category;
@@ -74,7 +74,7 @@ int SplashSpawner__Spawn(SplashSpawner*, int kind, Vec3f* pos)
         actor->ts->flags |= 0x400;
         actor->ts->flags |= 0x2000;
         actor->ts->state |= kInstanceNoZWrite;
-        Vec3f scale = lbl_803C5EAC[kind];
+        Vec3f scale = gSplashScales[kind];
         CSimple__SetScale(actor, &scale);
         ts_Actor* ts = actor->ts;
         if (ts->textureAnim == 0) ts->textureAnim = (TextureAnim*)TextureAnim__CreateForSet((TextureSet*)GetFirstTextureSet());
@@ -82,7 +82,7 @@ int SplashSpawner__Spawn(SplashSpawner*, int kind, Vec3f* pos)
         anim->uSpeed = 0.5f;
         TextureAnim__RefreshUvFlag(anim);
         char motion[100];
-        sprintf(motion, "%s.mdb", (const char*)lbl_803A0218[kind]);
+        sprintf(motion, "%s.mdb", (const char*)kSplashModels[kind]);
         CActor__LoadMotionFrom(actor, "Environ\\WaterEffects", motion, 0, 0, 0, 0xFFFF);
         CActor__StartAnimationById(actor, 0, 0x20, 1, 0, 0);
         CSimple__SetAlpha(actor, 0.0f);
@@ -91,7 +91,7 @@ int SplashSpawner__Spawn(SplashSpawner*, int kind, Vec3f* pos)
         CSimple__SetFadeOutBeforeRemoval(actor, 1);
         CActor__MarkForDeath(actor, 0.5f);
     }
-    ParticleEffect__Spawn(lbl_803A0238[kind], pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    ParticleEffect__Spawn(kSplashEffects[kind], pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     return 1;
 }
 }

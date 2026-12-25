@@ -114,9 +114,9 @@ struct PooledFrustum {
 SIZE_CHECK(PooledFrustum, 0x1D8);
 
 extern "C" {
-extern SceneMgr lbl_803D6A08;            // the scene manager
-extern RenderStats lbl_803D6B0C;         // the counters of the renderer
-extern F32 lbl_80406064;                 // angle of the world x axis in the view, turns the billboards
+extern SceneMgr gSceneMgr;            // the scene manager
+extern RenderStats gRenderStats;         // the counters of the renderer
+extern F32 gBillboardYaw;                 // angle of the world x axis in the view, turns the billboards
 }
 
 #endif

@@ -17,64 +17,64 @@ struct Touch;
 template <class E> struct PooledArray;
 
 // The class ids whose symbols have no name yet (kClass_Simple and the other named ones are in game/events.h).
-#define kClass_Terrain          lbl_803C5C5C        // 0x20000000, the class of CStageTerrain
-#define kClass_Query            lbl_803C5C7C        // 0x60000000, parent of the collision queries
-#define kClass_QueryAabb        lbl_803C5CBC        // 0x6C000000
-#define kClass_QueryObb         lbl_803C5CCC        // 0x70000000
-#define kClass_QuerySphere      lbl_803C5CEC        // 0x78000000
-#define kClass_RigidBody        lbl_803C5D0C        // 0x94000000
-#define kClass_ShatterPieces    lbl_803C5D6C        // 0x95000000
-#define kClass_Weapon           lbl_803C5D7C        // 0x96000000, parent of kClass_Missile
-#define kClass_Rope             lbl_803C5D3C        // 0x98800000
-#define kClass_Plant            lbl_803C5DAC        // 0x98C00000
-#define kClass_SuspensionBridge lbl_803C5DBC        // 0x99000000
-#define kClass_Trampoline       lbl_803C5DCC        // 0x99400000
-#define kClass_VolTrigger       lbl_803C5DDC        // 0x99800000
-#define kClass_Zipline          lbl_803C5DEC        // 0x9A000000
-#define kClass_Device           lbl_803C5DFC        // 0x98500000
-#define kClass_Teeter           lbl_803C5E0C        // 0x98580000
-#define kClass_TriggerBox       lbl_803C5E1C        // 0x98600000
-#define kClass_Nutcracker       lbl_803C5E4C        // 0x984A0000
-#define kClass_Exploder         lbl_803C5E7C        // 0x984D0000
-#define kClass_PowerCannon      lbl_803C5E9C        // 0x98498000
+#define kClass_Terrain          kClass_Terrain        // 0x20000000, the class of CStageTerrain
+#define kClass_Query            kClass_Query        // 0x60000000, parent of the collision queries
+#define kClass_QueryAabb        kClass_QueryAabb        // 0x6C000000
+#define kClass_QueryObb         kClass_QueryObb        // 0x70000000
+#define kClass_QuerySphere      kClass_QuerySphere        // 0x78000000
+#define kClass_RigidBody        kClass_RigidBody        // 0x94000000
+#define kClass_ShatterPieces    kClass_ShatterPieces        // 0x95000000
+#define kClass_Weapon           kClass_Weapon        // 0x96000000, parent of kClass_Missile
+#define kClass_Rope             kClass_Rope        // 0x98800000
+#define kClass_Plant            kClass_Plant        // 0x98C00000
+#define kClass_SuspensionBridge kClass_SuspensionBridge        // 0x99000000
+#define kClass_Trampoline       kClass_Trampoline        // 0x99400000
+#define kClass_VolTrigger       kClass_VolTrigger        // 0x99800000
+#define kClass_Zipline          kClass_Zipline        // 0x9A000000
+#define kClass_Device           kClass_Device        // 0x98500000
+#define kClass_Teeter           kClass_Teeter        // 0x98580000
+#define kClass_TriggerBox       kClass_TriggerBox        // 0x98600000
+#define kClass_Nutcracker       kClass_Nutcracker        // 0x984A0000
+#define kClass_Exploder         kClass_Exploder        // 0x984D0000
+#define kClass_PowerCannon      kClass_PowerCannon        // 0x98498000
 
 extern "C" {
-extern TypeId lbl_803C5C5C[], lbl_803C5C7C[], lbl_803C5CBC[], lbl_803C5CCC[], lbl_803C5CDC[], lbl_803C5CEC[], lbl_803C5D0C[],
-    lbl_803C5D3C[], lbl_803C5D6C[], lbl_803C5D7C[], lbl_803C5DAC[], lbl_803C5DBC[], lbl_803C5DCC[], lbl_803C5DDC[], lbl_803C5DEC[],
-    lbl_803C5DFC[], lbl_803C5E0C[], lbl_803C5E1C[], lbl_803C5E2C[], lbl_803C5E4C[], lbl_803C5E6C[], lbl_803C5E7C[], lbl_803C5E9C[];
+extern TypeId kClass_Terrain[], kClass_Query[], kClass_QueryAabb[], kClass_QueryObb[], lbl_803C5CDC[], kClass_QuerySphere[], kClass_RigidBody[],
+    kClass_Rope[], kClass_ShatterPieces[], kClass_Weapon[], kClass_Plant[], kClass_SuspensionBridge[], kClass_Trampoline[], kClass_VolTrigger[], kClass_Zipline[],
+    kClass_Device[], kClass_Teeter[], kClass_TriggerBox[], lbl_803C5E2C[], kClass_Nutcracker[], lbl_803C5E6C[], kClass_Exploder[], kClass_PowerCannon[];
 }
 
 // Collision layers and actor categories, set by StaticInit__GameMgrAndLayers. A name holds the value of the flag; what is
 // known about the users of a layer is in the comment.
-#define kLayer80000000 lbl_80405BC0
-#define kLayer40000000 lbl_80405BC4
-#define kLayer08000000 lbl_80405BD0     // avatars
-#define kLayer04000000 lbl_80405BD4     // set on some avatars
-#define kLayer02000000 lbl_80405BD8     // no ground, the ground queries exclude it: avatars, fighters, pickups, missiles, ziplines
-#define kLayer01000000 lbl_80405BDC     // movers, avatars, missiles
-#define kLayer00800000 lbl_80405BE0
-#define kLayer00200000 lbl_80405BE8     // ziplines
-#define kLayer00000001 lbl_80405BF8     // missiles
-#define kLayer00000002 lbl_80405BFC     // vehicles and mounts with a rider
-#define kLayer00000004 lbl_80405C00     // devices, ziplines, pickups
-#define kLayer00000008 lbl_80405C04     // exploders
-#define kLayer00000010 lbl_80405C08
-#define kLayer00000020 lbl_80405C0C     // pickups
-#define kLayer00000040 lbl_80405C10
-#define kLayer00000080 lbl_80405C14
-#define kLayer00000200 lbl_80405C18
-#define kLayer00000400 lbl_80405C1C     // pickups
-#define kLayer00000800 lbl_80405C20     // enemies
-#define kLayer00001000 lbl_80405C24
-#define kLayer0A000000 lbl_80405C28     // kLayer08000000 | kLayer02000000
+#define kLayerTerrain kLayerTerrain
+#define kLayerStaticBoxes kLayerStaticBoxes
+#define kLayerAvatars kLayerAvatars     // avatars
+#define kLayer04000000 kLayer04000000     // set on some avatars
+#define kLayer02000000 kLayer02000000     // no ground, the ground queries exclude it: avatars, fighters, pickups, missiles, ziplines
+#define kLayer01000000 kLayer01000000     // movers, avatars, missiles
+#define kLayer00800000 kLayer00800000
+#define kLayer00200000 kLayer00200000     // ziplines
+#define kLayer00000001 kLayer00000001     // missiles
+#define kLayer00000002 kLayer00000002     // vehicles and mounts with a rider
+#define kLayer00000004 kLayer00000004     // devices, ziplines, pickups
+#define kLayer00000008 kLayer00000008     // exploders
+#define kLayer00000010 kLayer00000010
+#define kLayer00000020 kLayer00000020     // pickups
+#define kLayer00000040 kLayer00000040
+#define kLayer00000080 kLayer00000080
+#define kLayer00000200 kLayer00000200
+#define kLayer00000400 kLayer00000400     // pickups
+#define kLayer00000800 kLayer00000800     // enemies
+#define kLayer00001000 kLayer00001000
+#define kLayer0A000000 kLayer0A000000     // kLayerAvatars | kLayer02000000
 
 extern "C" {
 extern Flags kLayerNone;
-extern Flags kLayer80000000;
-extern Flags kLayer40000000;
-extern Flags kLayer20000000;            // collision queries, and actors that are always on stage
-extern Flags kLayer10000000;            // every CActor
-extern Flags kLayer08000000;
+extern Flags kLayerTerrain;
+extern Flags kLayerStaticBoxes;
+extern Flags kLayerQueries;            // collision queries, and actors that are always on stage
+extern Flags kLayerActors;            // every CActor
+extern Flags kLayerAvatars;
 extern Flags kLayer04000000;
 extern Flags kLayer02000000;
 extern Flags kLayer01000000;
@@ -83,7 +83,7 @@ extern Flags kLayer00400000;
 extern Flags kLayer00200000;
 extern Flags kLayerAll;
 extern Flags kLayer1FBFFFFF;            // all but 80000000, 40000000, 20000000 and 00400000
-extern Flags kLayerC0000000;            // kLayer80000000 | kLayer40000000
+extern Flags kLayerWorld;            // kLayerTerrain | kLayerStaticBoxes
 extern Flags kLayer00000001;
 extern Flags kLayer00000002;
 extern Flags kLayer00000004;
@@ -124,7 +124,7 @@ public:
     Flags includeLacking;   // 0x18
     Flags excludeMask;      // 0x1C
     Flags excludeLacking;   // 0x20
-    S32 selectShape;        // 0x24, not zero: StageEntity_v01 chooses the shape for each other entity
+    S32 selectShape;        // 0x24, not zero: GetCollisionInterface chooses the shape for each other entity
     GP(CActor) ignoreActor; // 0x28, no collision with this one
     GP(void) shape;         // 0x2C, the shape when selectShape is zero
     // vtable pointer at 0x30
@@ -165,12 +165,12 @@ public:
         ignoreActor = 0;
         shape = 0;
     }
-    virtual int StageEntity_v00(StageVolume* out);                      // slot 0, bounds; 0 if there are none
-    virtual CollisionInterface* StageEntity_v01(CStageEntity* other);   // slot 1, shape tree against other; may be 0
-    virtual int StageEntity_v02(Contact* contact);                      // slot 2, end of a test that v01 began
-    virtual void StageEntity_v03(Contact* contact);                     // slot 3, debug display
+    virtual int GetStageVolume(StageVolume* out);                      // slot 0, bounds; 0 if there are none
+    virtual CollisionInterface* GetCollisionInterface(CStageEntity* other);   // slot 1, shape tree against other; may be 0
+    virtual int EndCollision(Contact* contact);                      // slot 2, end of a test that v01 began
+    virtual void DebugDraw(Contact* contact);                     // slot 3, debug display
     virtual const char* GetTypeName();                                  // slot 4
-    virtual void StageEntity_v05(char* text);                           // slot 5, appends the instance name
+    virtual void AppendInstanceName(char* text);                           // slot 5, appends the instance name
 };
 SIZE_CHECK(CStageEntity, 0x34);
 OFFSET_CHECK(CStageEntity, category, 0x10);
@@ -181,10 +181,10 @@ OFFSET_CHECK(CStageEntity, shape, 0x2C);
 class CollisionInterface {
 public:
     // vtable pointer at 0x00
-    virtual void* CollisionInterface_v00();                             // slot 0, the shape
-    virtual int CollisionInterface_v01(CollisionPair* pair);            // slot 1, not zero rejects the pair
-    virtual void CollisionInterface_v02(int report, Touch* touch);      // slot 2, CollisionReport and the touch made, or 0
-    virtual CollisionInterface* CollisionInterface_v03();               // slot 3, the next child
+    virtual void* GetCollisionShape();                             // slot 0, the shape
+    virtual int RejectsPair(CollisionPair* pair);            // slot 1, not zero rejects the pair
+    virtual void ReportCollision(int report, Touch* touch);      // slot 2, CollisionReport and the touch made, or 0
+    virtual CollisionInterface* NextChild();               // slot 3, the next child
 };
 SIZE_CHECK(CollisionInterface, 0x4);
 

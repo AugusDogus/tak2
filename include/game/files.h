@@ -95,7 +95,7 @@ enum ArchiveFlags {
     kArchiveHidden = 0x1000         // searched only when it is named as the owner
 };
 
-// Archive::searchOrder and the default lbl_804055F4
+// Archive::searchOrder and the default gArchiveSearchOrder
 enum ArchiveSearch {
     kArchiveLooseFirst = 0,
     kArchiveLooseLast = 1,
@@ -331,7 +331,7 @@ struct DatabaseFile {
     S32 dataSize;                   // 0x08, used part of data
     S32 bufferSize;                 // 0x0C, bytes in data before the file was parsed
     unsigned persistent : 1;        // 0x10, unloaded only when forced
-    unsigned unk_010_1 : 1;         // set by fn_8027534C
+    unsigned unk_010_1 : 1;         // set by Database__MarkLevelFile
     unsigned unk_010_2 : 1;
     unsigned unk_010_3 : 5;
     char name[0x100];               // 0x11
@@ -358,7 +358,7 @@ enum DBFileMgrFlags {
     kDbFileLoadedOnly = 0x20        // LoadModelDBL uses only files that are loaded
 };
 
-// State of the .dbl loader (lbl_803D6DE0).
+// State of the .dbl loader (gDBFileMgr).
 struct DBFileMgr {
     U32 flags;                      // 0x00, DBFileMgrFlags
     U32 flagStack[3];               // 0x04
@@ -445,7 +445,7 @@ struct DatabaseObjectList {
     GP(DatabaseObjectEntry) tail;
 };
 
-// Running search over objects (Database__FirstObject, Database__NextObject) and over records (Database__FindObjectByType, Database__NextRecord).
+// Running search over objects (Database__FirstObject, Database__NextObject) and over records (Database__FindRecord, Database__NextRecord).
 struct DatabaseQuery {
     GP(DatabaseObjectEntry) object; // 0x00, where to go on
     U16 objectKind;                 // 0x04
@@ -460,7 +460,7 @@ struct DatabaseQuery {
 };
 SIZE_CHECK(DatabaseQuery, 0x28);
 
-// The registry (lbl_803D6D58).
+// The registry (gDatabase).
 struct Database {
     GP(DatabaseObjectEntry) objectPool; // 0x00
     DatabaseObjectList freeObjects; // 0x04
@@ -643,29 +643,29 @@ extern GP(DatabaseFile) gLevelDbl[];    // the same word as gDataPath.database
 
 extern S32 gFileError;              // FileError
 extern S32 gUseGcnDataDir;          // prefix names with DATA_GCN or DATA
-extern char lbl_803A6960[];         // root directory of File__BuildPath
-extern char lbl_803D3CA0[];         // last name under DATA_GCN
-extern char lbl_803D3DA0[];         // last name under DATA
-extern List<DvdFile> lbl_803D40B4;  // the open disc files
-extern char lbl_803D48C0[];         // aligned block for the end of a disc read
+extern char gDataRoot[];         // root directory of File__BuildPath
+extern char gGcnDataPath[];         // last name under DATA_GCN
+extern char gCommonDataPath[];         // last name under DATA
+extern List<DvdFile> gOpenDiscFiles;  // the open disc files
+extern char gDiscReadBlock[];         // aligned block for the end of a disc read
 
-extern GP(Archive) lbl_804055E0;
-extern S32 lbl_804055E4;            // number of archives
-extern GP(FileStream) lbl_804055E8;
-extern S32 lbl_804055EC;            // number of streams
+extern GP(Archive) gArchives;
+extern S32 gArchiveCount;            // number of archives
+extern GP(FileStream) gFileStreams;
+extern S32 gFileStreamCount;            // number of streams
 extern S32 lbl_804055F0;            // only ever cleared, by FileStream__ShutdownPools
-extern S32 lbl_804055F4;            // ArchiveSearch
-extern S32 lbl_8040560C;            // number of handles
-extern GP(FileHandle) lbl_80405610;
-extern GP(ArchiveRecord) lbl_80405614;
-extern S32 lbl_80405618;            // number of archive records
-extern GP(FileHandle) lbl_8040561C; // log of the opened files
-extern S32 lbl_80405620;            // bytes read through streams
-extern GP(PathRemap) lbl_80405680;
+extern S32 gArchiveSearchOrder;            // ArchiveSearch
+extern S32 gFileHandleCount;            // number of handles
+extern GP(FileHandle) gFileHandles;
+extern GP(ArchiveRecord) gArchiveRecords;
+extern S32 gArchiveRecordCount;            // number of archive records
+extern GP(FileHandle) gOpenedFilesLog; // log of the opened files
+extern S32 gStreamBytesRead;            // bytes read through streams
+extern GP(PathRemap) gPathRemaps;
 
-extern DBFileMgr lbl_803D6DE0;
-extern S32 lbl_80406070;            // the numbers in the file that is loaded are little-endian
-extern Database lbl_803D6D58;
+extern DBFileMgr gDBFileMgr;
+extern S32 gSwapDatabase;            // the numbers in the file that is loaded are little-endian
+extern Database gDatabase;
 }
 
 #endif

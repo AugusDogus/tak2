@@ -565,12 +565,12 @@ OFFSET_CHECK(AttacherMgr, records, 0x18);
 OFFSET_CHECK(AttacherMgr, rayStart, 0x24);
 
 extern "C" {
-extern AttacherMgr lbl_803D61E8;            // the attacher manager
-extern InstancePool lbl_803D6F24;           // instances for the attachers
-extern MeshLOD lbl_803D61C4;                // detail levels of the soft bodies
-extern GP(Instance) lbl_804057E4;           // the instance that is being drawn
-extern ModelRef lbl_80405F74;               // result of Model__FindLoaded
-extern ModelRef lbl_80405F7C;               // result of Model__LoadFromDirectory
+extern AttacherMgr gAttacherMgr;            // the attacher manager
+extern InstancePool gInstancePool;           // instances for the attachers
+extern MeshLOD gMeshLod;                // detail levels of the soft bodies
+extern GP(Instance) gDrawnInstance;           // the instance that is being drawn
+extern ModelRef gFoundModelRef;               // result of Model__FindLoaded
+extern ModelRef gLoadedModelRef;               // result of Model__LoadFromDirectory
 }
 
 #endif

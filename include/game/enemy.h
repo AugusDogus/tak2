@@ -188,10 +188,10 @@ OFFSET_CHECK(EnemyGroup, unk_54D0, 0x54D0);
 extern "C" {
 extern Array<GP(EnemyGroup)> gEnemyGroups;  // all groups
 extern F32 gEnemyFallLimit;             // an enemy that is this far below its home has fallen off: 250, in the arena 50
-extern S32 lbl_80405F88;                // random seed
-extern U8 lbl_804050C4;                 // bone "brow" of the grunts, between the glowing eyes
-extern Color lbl_804050CC;              // colour of an eye glow that is off
-extern Color lbl_804050D0;              // and of one that is on
+extern S32 gRandomSeed;                // random seed
+extern U8 gGruntBrowBone;                 // bone "brow" of the grunts, between the glowing eyes
+extern Color gEyeGlowOff;              // colour of an eye glow that is off
+extern Color gEyeGlowOn;              // and of one that is on
 
 // An emitter is held as an id. The third argument is a velocity, the fourth an acceleration.
 U32 CreateEmitter(const char* name, const Vec3f* pos, const Vec3f* vel, const Vec3f* accel, int, int, int, int, int)
@@ -210,7 +210,7 @@ Path* FindPath(PathManager* paths, const char* name, int groups) asm("PathManage
 // Spawns the particles of an effect. A macro, since a function would load the constants in another order.
 #define SpawnEffect(name, pos) ParticleEffect__Spawn(name, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0)
 
-#define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
+#define RANDOM(lo, hi) RandRange(&gRandomSeed, lo, hi)
 
 // The target of an enemy is always an avatar.
 static inline CAvatar* TargetAvatar(const CEnemy* self) { return (CAvatar*)(CActor*)self->target; }
@@ -227,9 +227,9 @@ static inline void IgnoreActor(CEnemy* self, ActorInterface* other)
 {
     self->ignoreInterface = other;
     if (self->ignoreInterface) {
-        self->ignoreActor = self->ignoreInterface->ActorInterface_v05();
-        self->ignoredActor = self->ignoreInterface->ActorInterface_v05();
-        if (lbl_80405708) self->ignoredActor->deathEvents |= lbl_80405708;
+        self->ignoreActor = self->ignoreInterface->GetActor();
+        self->ignoredActor = self->ignoreInterface->GetActor();
+        if (gIgnoredActorEvents) self->ignoredActor->deathEvents |= gIgnoredActorEvents;
     } else {
         self->ignoreActor = 0;
         self->ignoredActor = 0;

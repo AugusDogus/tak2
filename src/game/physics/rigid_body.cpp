@@ -7,14 +7,14 @@
 #define SOURCE_FILE "c:/dev/Avalanche/Tak2_Gamelib/physics/RigidBody.cpp"
 
 extern "C" {
-extern char lbl_803798E0[];         // vtable of RigidBodyInterface
-extern char lbl_80379690[];         // vtables of CRigidBody
+extern char RigidBodyInterface__vtable[];         // vtable of RigidBodyInterface
+extern char CRigidBody__RigidBodyInterface_vtable[];         // vtables of CRigidBody
 extern char CRigidBody__vtable[];
 }
 
 static inline void InitInterface(RigidBodyInterface& base)
 {
-    OFF(char*, &base, 0) = lbl_803798E0;
+    OFF(char*, &base, 0) = RigidBodyInterface__vtable;
     base.useVolumes = 1;
     base.volumes = 0;
 }
@@ -30,7 +30,7 @@ extern "C" CRigidBody* CRigidBody__Construct(CRigidBody* self, const TypeId* id)
     CProtagonist__ctor(self, (void*)id);
     RigidBodyInterface& base = *self;
     InitInterface(base);
-    OFF(char*, &base, 0) = lbl_80379690;
+    OFF(char*, &base, 0) = CRigidBody__RigidBodyInterface_vtable;
     OFF(char*, self, 0x30) = CRigidBody__vtable;
     self->mass = 1.0f;
     self->invMass = 1.0f;
@@ -52,7 +52,7 @@ extern "C" CRigidBody* CRigidBody__Construct(CRigidBody* self, const TypeId* id)
     return self;
 }
 
-void CRigidBody::Protagonist_v25(F32 dt) { startState = state; }
+void CRigidBody::BeginStep(F32 dt) { startState = state; }
 
 // Infinity or NaN.
 static inline bool IsBad(float f) { return (*(int*)&f & 0x7F800000) == 0x7F800000; }
@@ -66,7 +66,7 @@ static inline bool IsBad(const Mtx33& a)
 // Moves the body by dt from its start state, with the velocities at the middle of the step. The rotation follows Euler's
 // equations in the frame of the principal axes. A result that is not a number is replaced, and the angular velocity is
 // limited to 50 radians per second.
-void CRigidBody::Protagonist_v26(F32 dt)
+void CRigidBody::Move(F32 dt)
 {
     float half = dt * 0.5f;
     Vec3f change, mid;
@@ -122,7 +122,7 @@ void CRigidBody::Protagonist_v26(F32 dt)
     step = dt;
 }
 
-void CRigidBody::Protagonist_v27(F32 dt)
+void CRigidBody::EndStep(F32 dt)
 {
     force.Zero();
     torque.Zero();
@@ -147,15 +147,15 @@ static inline void SetInverseAxesTimes(Mtx33& d, const CRigidBody* self, const M
 }
 
 // Makes the orientation a rotation again after the movement.
-void CRigidBody::Actor_v16()
+void CRigidBody::PostUpdate()
 {
     Matrix3__Orthonormalize(&state.orient);
     SetInverseAxesTimes(rot, this, state.orient);
-    CActor::Actor_v16();
+    CActor::PostUpdate();
 }
 
 // The state and the frame of the box from the place and the velocities of the actor: the reverse of CRigidBody__ActorFromState.
-void CRigidBody::Actor_v17()
+void CRigidBody::OnMoved()
 {
     state.center = pos + centerOffset * rot;
     state.orient = axes * rot;
@@ -177,23 +177,23 @@ extern "C" void CRigidBody__ActorFromState(CRigidBody* self)
 }
 
 // World to object space.
-Vec3f CRigidBody::ActorInterface_v06(const Vec3f& point) { return rot * (point - pos); }
+Vec3f CRigidBody::WorldToLocalPoint(const Vec3f& point) { return rot * (point - pos); }
 
 // Object to world space.
-Vec3f CRigidBody::ActorInterface_v07(const Vec3f& point) { return pos + point * rot; }
+Vec3f CRigidBody::LocalToWorldPoint(const Vec3f& point) { return pos + point * rot; }
 
 // Velocity of the body at a world point.
-Vec3f CRigidBody::ActorInterface_v08(const Vec3f& point)
+Vec3f CRigidBody::GetPointVelocity(const Vec3f& point)
 {
     return state.vel + Cross(state.center - point, state.angVel * state.orient);
 }
 
 // Directions: world to object space, and back.
-Vec3f CRigidBody::ActorInterface_v09(const Vec3f& dir) { return rot * dir; }
-Vec3f CRigidBody::ActorInterface_v10(const Vec3f& dir) { return dir * rot; }
+Vec3f CRigidBody::WorldToLocalDir(const Vec3f& dir) { return rot * dir; }
+Vec3f CRigidBody::LocalToWorldDir(const Vec3f& dir) { return dir * rot; }
 
 // Contact of two rigid bodies: moves them apart along the normal and changes the velocities of both.
-int CRigidBody::Protagonist_v30(CActor* other, Contact* contact, U32* mine, U32* theirs)
+int CRigidBody::ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs)
 {
     if (!IsType(other, kClass_RigidBody)) return 0;
     Vec3f point;
@@ -238,7 +238,7 @@ static inline void SetCurrentSurface(SurfaceMap* map, int surface)
     NextPart(map);
     if (surface >= 0) map->table[map->newestPart & 63] = surface;
     else map->table[map->newestPart & 63] = map->defaultSurface;
-    map->ActorInterface_v13(map->ActorInterface_v12());
+    map->SetCurrentPart(map->GetNewestPart());
 }
 
 static inline TerrainTriangle* TouchedTriangle(const MeshFaces& touching, int i)
@@ -247,7 +247,7 @@ static inline TerrainTriangle* TouchedTriangle(const MeshFaces& touching, int i)
     return touching.faces->data[i].triangle;
 }
 
-// IsType with a loop of one pass: CRigidBody::Protagonist_v31 has other registers without it.
+// IsType with a loop of one pass: CRigidBody::ResolveContact has other registers without it.
 static inline int IsClass(const CStageEntity* entity, U32 value, U32 mask)
 {
     do {
@@ -256,23 +256,23 @@ static inline int IsClass(const CStageEntity* entity, U32 value, U32 mask)
 }
 
 // Contact with anything else: moves the body out of the other, which stays where it is, and changes its velocity.
-int CRigidBody::Protagonist_v31(CActor* other, Contact* contact, int arg)
+int CRigidBody::ResolveContact(CActor* other, Contact* contact, int arg)
 {
     ActorInterface* surface;
     if (IsType(other, kClass_Protagonist)) {
-        int hint = ((CProtagonist*)other)->Protagonist_v29(this);
+        int hint = ((CProtagonist*)other)->GetPushHint(this);
         if (hint & kHintImpotent) return kContactIgnored;
         if (!(hint & kHintJuggernaut)) return kContactIgnored;
         surface = other->collision;
     } else {
-        surface = gWorldObj410;
+        surface = gSurfaceMap;
         CollisionPair* pair = contact->touches->pair;
         if (pair->kind == kPairObbMesh) {
             TerrainTriangle* triangle = TouchedTriangle(((ObbMeshPair*)pair)->touching, 0);
-            if (triangle) SetCurrentSurface(gWorldObj410, triangle->surface);
+            if (triangle) SetCurrentSurface(gSurfaceMap, triangle->surface);
         } else if (pair->kind == kPairObbObb) {
-            if (IsClass(other, kClass_40000000[0].value, kClass_40000000[0].mask))
-                SetCurrentSurface(gWorldObj410, ((StaticBox*)(ObbShape*)((ObbObbPair*)pair)->b)->surface);
+            if (IsClass(other, kClass_Static[0].value, kClass_Static[0].mask))
+                SetCurrentSurface(gSurfaceMap, ((StaticBox*)(ObbShape*)((ObbObbPair*)pair)->b)->surface);
         }
     }
     Vec3f point;
@@ -300,7 +300,7 @@ int CRigidBody::Translate(const Vec3f& d)
     if (set) {
         for (unsigned i = 0; i < set->count; i++) *set->volumes[i].box.pos += d;
     }
-    energyLoss += -mass * lbl_804055D0 * Dot(d, lbl_803D3C40);
+    energyLoss += -mass * gGravityStrength * Dot(d, gGravityDirection);
     return 1;
 }
 
@@ -325,15 +325,15 @@ extern "C" int CRigidBody__RemoveEnergy(CRigidBody* self, Vec3f& vel, Vec3f& ang
         return 0;
     }
     float energy;
-    float fall = Dot(vel, lbl_803D3C40);
+    float fall = Dot(vel, gGravityDirection);
     if (fall > 0.0f) {
         energy = 0.5f * self->mass * fall * fall;
         if (!(energy < self->energyLoss)) {
-            vel -= lbl_803D3C40 * (fall - sqrtf(2.0f * (energy - self->energyLoss) / self->mass));
+            vel -= gGravityDirection * (fall - sqrtf(2.0f * (energy - self->energyLoss) / self->mass));
             self->energyLoss = 0.0f;
             return 1;
         }
-        vel -= lbl_803D3C40 * fall;
+        vel -= gGravityDirection * fall;
         self->energyLoss -= energy;
     }
     energy = 0.5f * (self->mass * Dot(vel, vel) + Dot(angVel, angVel * self->inertia));
@@ -382,12 +382,12 @@ void Math__SinCos(void* self, float angle, F32* s, F32* c)
 {
     float a = angle;
     if (a > 20.0f || a < -20.0f) a = 0.0f;
-    while (a > lbl_80406F68) a -= lbl_80406F6C;
-    while (a <= -lbl_80406F6C) a += lbl_80406F6C;
+    while (a > kPI) a -= kTwoPI;
+    while (a <= -kTwoPI) a += kTwoPI;
     float t;
     float u;
     if (a < -2.35619f) {
-        Math__SinCosTaylor(self, a + lbl_80406F6C, &t, &u);
+        Math__SinCosTaylor(self, a + kTwoPI, &t, &u);
         *s = -t;
         *c = -u;
     } else if (a < -0.785398f) {
@@ -401,7 +401,7 @@ void Math__SinCos(void* self, float angle, F32* s, F32* c)
         *s = u;
         *c = -t;
     } else {
-        Math__SinCosTaylor(self, a - lbl_80406F6C, &t, &u);
+        Math__SinCosTaylor(self, a - kTwoPI, &t, &u);
         *s = -t;
         *c = -u;
     }
@@ -411,9 +411,9 @@ void Physics__SetGravity(Vec3f gravity)
 {
     float strength = gravity.Length();
     float k = 1.0f / strength;
-    lbl_804055D0 = strength;
-    lbl_803D3C40 = gravity * k;
-    lbl_803D3C4C = lbl_803D3C40 * strength;
+    gGravityStrength = strength;
+    gGravityDirection = gravity * k;
+    gGravity = gGravityDirection * strength;
 }
 
 // CRigidBody::GetTypeName. Not a member, because that would put the vtables into this file.
@@ -494,12 +494,12 @@ static inline void RestoreBody(CRigidBody* self, const RigidBodyRecord* r)
     self->forceAdded = r->forceAdded;
 }
 
-int CRigidBody::Actor_v22() { return CRigidBody__GetRecordSize(this) + CProtagonist::Actor_v22(); }
+int CRigidBody::GetSaveSize() { return CRigidBody__GetRecordSize(this) + CProtagonist::GetSaveSize(); }
 
-int CRigidBody::Actor_v23(void* record, int save)
+int CRigidBody::SaveRestore(void* record, int save)
 {
-    record = (char*)record + CProtagonist::Actor_v23(record, save);
+    record = (char*)record + CProtagonist::SaveRestore(record, save);
     if (save) SaveBody(this, (RigidBodyRecord*)record);
     else RestoreBody(this, (const RigidBodyRecord*)record);
-    return CRigidBody::Actor_v22();
+    return CRigidBody::GetSaveSize();
 }

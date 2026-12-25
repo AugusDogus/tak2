@@ -60,7 +60,7 @@ void AvatarRoamStandard::Begin()
     unk_30C = 0;
     unk_310 = 0;
     bolaTaskRunning = 0;
-    fn_8012BF00(this);
+    AvatarRoamStandard__StopItemEffects(this);
     AvatarRoamStandard__BindInputs(this);
     SetScriptVar(avatar, "translationAllowed", 1, TS_THREAD_ANIM);
     SetScriptVar(avatar, "rotationAllowed", 1, TS_THREAD_ANIM);
@@ -106,7 +106,7 @@ void AvatarRoamStandard::Think()
         }
     }
     if (gWorld->setup->level == LEVEL_D_FLEA) {
-        if (IsFleaReady(mode->flea) && lbl_8040641C[0] != -1.0f) AvatarModeRoam__StartFlea(mode);
+        if (IsFleaReady(mode->flea) && gDinkyScores[0] != -1.0f) AvatarModeRoam__StartFlea(mode);
     }
 }
 
@@ -133,12 +133,12 @@ void AvatarRoamStandard::AfterSteps()
 static inline void PushButton(int button, float duration)
 {
     float endTime = gTime.prevTime + duration;
-    lbl_803A2BC4[4] = lbl_803A2BC4[3];
-    lbl_803A2BC4[3] = lbl_803A2BC4[2];
-    lbl_803A2BC4[2] = lbl_803A2BC4[1];
-    lbl_803A2BC4[1] = lbl_803A2BC4[0];
-    lbl_803A2BC4[0].button = button;
-    lbl_803A2BC4[0].endTime = endTime;
+    gComboButtons[4] = gComboButtons[3];
+    gComboButtons[3] = gComboButtons[2];
+    gComboButtons[2] = gComboButtons[1];
+    gComboButtons[1] = gComboButtons[0];
+    gComboButtons[0].button = button;
+    gComboButtons[0].endTime = endTime;
 }
 
 extern "C" {
@@ -147,8 +147,8 @@ void AvatarRoamStandard__PushComboButton(AvatarRoamStandard* self, int button)
 {
     if (!button) {
         for (int i = 0; i < COMBO_LENGTH; i++) {
-            lbl_803A2BC4[i].button = COMBO_NONE;
-            lbl_803A2BC4[i].endTime = 0.0f;
+            gComboButtons[i].button = COMBO_NONE;
+            gComboButtons[i].endTime = 0.0f;
         }
         return;
     }
@@ -160,7 +160,7 @@ int AvatarRoamStandard__MatchCombo(AvatarRoamStandard* self, S32* buttons, int c
 {
     float now = gTime.prevTime;
     for (int i = 0; i < count; i++) {
-        AvatarComboEntry* entry = &lbl_803A2BC4[i];
+        AvatarComboEntry* entry = &gComboButtons[i];
         if (!((now < entry->endTime || entry->endTime == 0.0f) && (buttons[i] == entry->button || buttons[i] == COMBO_ANY)))
             return 0;
     }
@@ -171,7 +171,7 @@ int AvatarRoamStandard__MatchCombo(AvatarRoamStandard* self, S32* buttons, int c
 void AvatarRoamStandard__PressSpiritAttack(AvatarRoamStandard* self)
 {
     AvatarRoamStandard__PushComboButton(self, COMBO_ACTION);
-    if (AvatarRoamStandard__MatchCombo(self, lbl_8040512C, 2)) {
+    if (AvatarRoamStandard__MatchCombo(self, kComboSwingAction, 2)) {
         // AvatarRoamStandard__PressAction adds COMBO_ACTION itself.
         AvatarRoamStandard__PushComboButton(self, COMBO_NONE);
         AvatarRoamStandard__PushComboButton(self, COMBO_SWING);
@@ -244,7 +244,7 @@ void AvatarRoamStandard__PressDragon(AvatarRoamStandard* self)
     self->shotDirection = self->shotDirection * self->avatar->rot;
     Vec3f offset(0.0f, -0.4f, 0.25f);
     offset = offset * self->avatar->rot;
-    int head = CActor__GetBoneMatrixAlt(self->avatar, "head");
+    int head = CActor__GetBoneIdByName(self->avatar, "head");
     self->shotPos = CActor__GetBonePosOffset(self->avatar, head, offset);
     StartDragonBreath(self->avatar, &self->shotPos, &self->shotDirection);
 }
@@ -290,7 +290,7 @@ void AvatarRoamStandard__HoldDragon(AvatarRoamStandard* self)
         self->shotDirection = self->shotDirection * self->avatar->rot;
         Vec3f offset(0.0f, 0.025f, 0.3f);
         offset = offset * self->avatar->rot;
-        int head = CActor__GetBoneMatrixAlt(self->avatar, "head");
+        int head = CActor__GetBoneIdByName(self->avatar, "head");
         self->shotPos = CActor__GetBoneStartPos(self->avatar, head);
         self->shotPos += offset;
         if (IsPast(gTime.prevTime, self->nextShotTime)) {

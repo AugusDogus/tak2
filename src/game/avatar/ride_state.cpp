@@ -23,30 +23,30 @@ enum { HINT_BOAR = 52 };
 enum { kFollowSwingBehind = 0x5000000 };    // FollowCamera::flags while the avatar rides
 
 extern "C" {
-FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraList__Find");
+FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraStack__Find");
 }
 
-extern template struct FunctorA<AvatarMountState_36BC58>;
-extern template struct FunctorB<AvatarMountState_36BC58>;
+extern template struct FunctorA<AvatarRideState>;
+extern template struct FunctorB<AvatarRideState>;
 
-AvatarMountState_36BC58::AvatarMountState_36BC58(CAvatar* avatar, AvatarModeMount* mode)
+AvatarRideState::AvatarRideState(CAvatar* avatar, AvatarModeMount* mode)
     : AvatarMountState(avatar, mode),
-      on_F4(this, &AvatarMountState_36BC58::On_801209FC),
-      on_104(this, &AvatarMountState_36BC58::On_8011F860),
-      on_114(this, &AvatarMountState_36BC58::On_801209BC),
-      on_124(this, &AvatarMountState_36BC58::On_80120AA4),
-      on_134(this, &AvatarMountState_36BC58::On_80120BB4),
-      on_144(this, &AvatarMountState_36BC58::On_80121EB4),
-      on_154(this, &AvatarMountState_36BC58::On_80121EB8),
-      on_164(this, &AvatarMountState_36BC58::On_80121818)
+      on_F4(this, &AvatarRideState::On_801209FC),
+      on_104(this, &AvatarRideState::On_8011F860),
+      on_114(this, &AvatarRideState::On_801209BC),
+      on_124(this, &AvatarRideState::On_80120AA4),
+      on_134(this, &AvatarRideState::On_80120BB4),
+      on_144(this, &AvatarRideState::On_80121EB4),
+      on_154(this, &AvatarRideState::On_80121EB8),
+      on_164(this, &AvatarRideState::On_80121818)
 {
 }
 
 // Is the avatar in a catapult?
-int AvatarMountState_36BC58::AvatarState_v23() { return AvatarModeMount__IsCatapult(mode) != 0; }
+int AvatarRideState::AllowsCameraPitch() { return AvatarModeMount__IsCatapult(mode) != 0; }
 
 // All but the stick are called when the button is pressed. on_144 and on_154 stay unused.
-void AvatarMountState_36BC58::Init()
+void AvatarRideState::Init()
 {
     AvatarInputMap& map = inputs;
     map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &on_F4;
@@ -58,7 +58,7 @@ void AvatarMountState_36BC58::Init()
 }
 
 // What the avatar does not collide with: its mount.
-ActorInterface* AvatarMountState_36BC58::AvatarState_v19()
+ActorInterface* AvatarRideState::GetIgnoredInterface()
 {
     CActor* mount = mode->mount;
     if (mount) {
@@ -70,7 +70,7 @@ ActorInterface* AvatarMountState_36BC58::AvatarState_v19()
 
 // Gets onto the creature or into the catapult. In a catapult the follow camera gets other distances; the old ones are kept for
 // the end of the ride.
-void AvatarMountState_36BC58::Begin()
+void AvatarRideState::Begin()
 {
     CAvatar__SetInputMap(avatar, &inputs);
     AnimPlayer__Rewind(&AvatarModeMount__GetMountInstance(mode)->players[0]);
@@ -85,7 +85,7 @@ void AvatarMountState_36BC58::Begin()
             break;
         case ACTOR_BOAR:
             CAvatar__StartAnimation(avatar, ANIM_MOUNT, 1, 1, 0, 1);
-            CGameMgr__ShowHint(&gGame->hints, HINT_BOAR, 5.0f, 1);
+            HintTable__Show(&gGame->hints, HINT_BOAR, 5.0f, 1);
             break;
         case ACTOR_PHOENIX:
             CAvatar__StartAnimation(avatar, ANIM_MOUNT, 1, 1, 0, 1);

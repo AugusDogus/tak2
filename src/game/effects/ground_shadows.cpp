@@ -11,15 +11,15 @@ extern const F32 kLowest asm("kFloatMin");      // the code needs it const, math
 
 GroundShadowMgr::GroundShadowMgr() : models(0), shadows(0) {}
 
-GroundShadowMgr::~GroundShadowMgr() { Render__DestroyAllObjects(this); }
+GroundShadowMgr::~GroundShadowMgr() { GroundShadowMgr__DestroyAll(this); }
 
 extern "C" {
-int fn_802E8038(GroundShadowMgr* self) { return 1; }
+int GroundShadowMgr__Init(GroundShadowMgr* self) { return 1; }
 
-void Render__DestroyAllObjects(GroundShadowMgr* self)
+void GroundShadowMgr__DestroyAll(GroundShadowMgr* self)
 {
     GroundShadow* shadow;
-    while ((shadow = self->shadows.head) != 0) Render__DestroyShadow(self, shadow);
+    while ((shadow = self->shadows.head) != 0) GroundShadowMgr__DestroyShadow(self, shadow);
     GroundShadowModel* model = self->models.head;
     while (model) {
         self->models.Remove(model);
@@ -29,13 +29,13 @@ void Render__DestroyAllObjects(GroundShadowMgr* self)
 }
 
 // Places the shadows that are in reach of the camera and hides the others.
-void Render__UpdateObjects(GroundShadowMgr* self, const Mtx44* view)
+void GroundShadowMgr__Update(GroundShadowMgr* self, const Mtx44* view)
 {
     GroundShadow* shadow = self->shadows.head;
     while (shadow) {
         float distSq;
         int hide = 0;
-        if (Render__IsShadowHidden(self, shadow) || !Render__IsShadowInView(self, view, shadow, &distSq)) hide = 1;
+        if (GroundShadowMgr__IsShadowHidden(self, shadow) || !GroundShadowMgr__IsShadowInView(self, view, shadow, &distSq)) hide = 1;
         if (hide) {
             GroundShadow__SetHiddenFlag(shadow);
         } else {
@@ -47,7 +47,7 @@ void Render__UpdateObjects(GroundShadowMgr* self, const Mtx44* view)
 }
 
 // Loads a shadow model. Shadows that are made without a model use the last one loaded.
-GroundShadowModel* Render__CreateObjectFromDbl(GroundShadowMgr* self, LoadContext* files, const char* name)
+GroundShadowModel* GroundShadowMgr__LoadModel(GroundShadowMgr* self, LoadContext* files, const char* name)
 {
     ModelRef* file = LoadContext__LoadModel(files, name, 0, 0);
     if (!file) return 0;
@@ -60,11 +60,11 @@ GroundShadowModel* Render__CreateObjectFromDbl(GroundShadowMgr* self, LoadContex
 
 // Makes a shadow of the same width and length that does not turn with its owner. It fades out between two heights above the
 // ground; viewDistance is the distance from the camera at which it disappears.
-GroundShadow* Render__CreateFixedShadow(GroundShadowMgr* self, GroundShadowModel* model, const Vec3f* pos, const Mtx33* rot,
+GroundShadow* GroundShadowMgr__CreateFixedShadow(GroundShadowMgr* self, GroundShadowModel* model, const Vec3f* pos, const Mtx33* rot,
     const F32* ownerAlpha, int onActors, IgnoreList* ignored, float size, float fadeStart, float fadeEnd, float viewDistance,
     float rayHeight, float lift)
 {
-    GroundShadow* shadow = Render__AllocShadow(self, model, pos, rot, fadeStart, ownerAlpha, fadeEnd, onActors, viewDistance, ignored,
+    GroundShadow* shadow = GroundShadowMgr__AllocShadow(self, model, pos, rot, fadeStart, ownerAlpha, fadeEnd, onActors, viewDistance, ignored,
         rayHeight, lift);
     shadow->scale.Set(size, size, size);
     shadow->update = GroundShadow__UpdateFixed;
@@ -73,11 +73,11 @@ GroundShadow* Render__CreateFixedShadow(GroundShadowMgr* self, GroundShadowModel
 }
 
 // The same for a shadow that turns with its owner.
-GroundShadow* Render__CreateProjectedObject(GroundShadowMgr* self, GroundShadowModel* model, const Vec3f* pos, const Mtx33* rot,
+GroundShadow* GroundShadowMgr__CreateTurningShadow(GroundShadowMgr* self, GroundShadowModel* model, const Vec3f* pos, const Mtx33* rot,
     float width, float length, const F32* ownerAlpha, int onActors, IgnoreList* ignored, float fadeStart, float fadeEnd,
     float viewDistance, float rayHeight, float lift)
 {
-    GroundShadow* shadow = Render__AllocShadow(self, model, pos, rot, fadeStart, ownerAlpha, fadeEnd, onActors, viewDistance, ignored,
+    GroundShadow* shadow = GroundShadowMgr__AllocShadow(self, model, pos, rot, fadeStart, ownerAlpha, fadeEnd, onActors, viewDistance, ignored,
         rayHeight, lift);
     shadow->scale.Set(width, 0.0f, length);
     shadow->update = GroundShadow__UpdateTurning;
@@ -86,38 +86,38 @@ GroundShadow* Render__CreateProjectedObject(GroundShadowMgr* self, GroundShadowM
 }
 
 // Deletes a shadow and clears the pointer to it.
-int Render__DeleteShadow(GroundShadowMgr* self, GP(GroundShadow)* shadow)
+int GroundShadowMgr__DeleteShadow(GroundShadowMgr* self, GP(GroundShadow)* shadow)
 {
     GroundShadow* old = *shadow;
     if (old) {
-        Render__DestroyShadow(self, old);
+        GroundShadowMgr__DestroyShadow(self, old);
         *shadow = 0;
     }
     return 1;
 }
 
-int Render__HideShadow(GroundShadowMgr* self, GroundShadow* shadow)
+int GroundShadowMgr__HideShadow(GroundShadowMgr* self, GroundShadow* shadow)
 {
     if (!shadow) return 0;
     shadow->hidden = 1;
     return 1;
 }
 
-int Render__ShowShadow(GroundShadowMgr* self, GroundShadow* shadow)
+int GroundShadowMgr__ShowShadow(GroundShadowMgr* self, GroundShadow* shadow)
 {
     if (!shadow) return 0;
     shadow->hidden = 0;
     return 1;
 }
 
-int Render__IsShadowHidden(GroundShadowMgr* self, GroundShadow* shadow)
+int GroundShadowMgr__IsShadowHidden(GroundShadowMgr* self, GroundShadow* shadow)
 {
     int hidden = 1;
     if (!shadow) return hidden;
     return shadow->hidden;
 }
 
-int Render__SetShadowStrength(GroundShadowMgr* self, GroundShadow* shadow, float strength)
+int GroundShadowMgr__SetShadowStrength(GroundShadowMgr* self, GroundShadow* shadow, float strength)
 {
     if (!shadow) return 0;
     shadow->strength = strength;
@@ -125,7 +125,7 @@ int Render__SetShadowStrength(GroundShadowMgr* self, GroundShadow* shadow, float
 }
 
 // Fades to a strength of 0 to 1.
-int Render__FadeShadow(GroundShadowMgr* self, GroundShadow* shadow, float target, float seconds)
+int GroundShadowMgr__FadeShadow(GroundShadowMgr* self, GroundShadow* shadow, float target, float seconds)
 {
     if (!shadow) return 0;
     float fade = shadow->fade;
@@ -137,7 +137,7 @@ int Render__FadeShadow(GroundShadowMgr* self, GroundShadow* shadow, float target
 }
 
 // Lets the shadow fade out from this part of its view distance on.
-int Render__SetShadowFadeStart(GroundShadowMgr* self, GroundShadow* shadow, float part)
+int GroundShadowMgr__SetShadowFadeStart(GroundShadowMgr* self, GroundShadow* shadow, float part)
 {
     if (shadow && shadow->viewDistSq != 0.0f) {
         float viewDistance = sqrtf(shadow->viewDistSq);
@@ -149,7 +149,7 @@ int Render__SetShadowFadeStart(GroundShadowMgr* self, GroundShadow* shadow, floa
     return 0;
 }
 
-GroundShadow* Render__AllocShadow(GroundShadowMgr* self, GroundShadowModel* model, const Vec3f* pos, const Mtx33* rot, float fadeStart,
+GroundShadow* GroundShadowMgr__AllocShadow(GroundShadowMgr* self, GroundShadowModel* model, const Vec3f* pos, const Mtx33* rot, float fadeStart,
     const F32* ownerAlpha, float fadeEnd, int onActors, float viewDistance, IgnoreList* ignored, float rayHeight, float lift)
 {
     GroundShadowModel* source;
@@ -197,7 +197,7 @@ GroundShadow* Render__AllocShadow(GroundShadowMgr* self, GroundShadowModel* mode
 }
 
 // Deletes a shadow and its list of ignored actors.
-void Render__DestroyShadow(GroundShadowMgr* self, GroundShadow* shadow)
+void GroundShadowMgr__DestroyShadow(GroundShadowMgr* self, GroundShadow* shadow)
 {
     self->shadows.Remove(shadow);
     SceneMgr__DetachInstance(shadow, 0);
@@ -211,7 +211,7 @@ void GroundShadow__SetHiddenFlag(GroundShadow* shadow) { shadow->flags |= kInsta
 void GroundShadow__ClearHiddenFlag(GroundShadow* shadow) { shadow->flags &= ~kInstanceHidden; }
 
 // The squared distance of the owner from the camera; 0 if it is out of reach.
-int Render__IsShadowInView(GroundShadowMgr* self, const Mtx44* view, GroundShadow* shadow, F32* distSq)
+int GroundShadowMgr__IsShadowInView(GroundShadowMgr* self, const Mtx44* view, GroundShadow* shadow, F32* distSq)
 {
     if (shadow->viewDistSq == 0.0f) {
         *distSq = 0.0f;
@@ -226,11 +226,11 @@ int Render__IsShadowInView(GroundShadowMgr* self, const Mtx44* view, GroundShado
 void GroundShadow__UpdateFixed(GroundShadow* self, float distSq)
 {
     if (self->mode == kShadowPlaced) {
-        Render__UpdatePlacedObjectAlpha(self, distSq);
+        GroundShadow__UpdatePlacedAlpha(self, distSq);
         return;
     }
     Mtx44& m = self->mtx;
-    Render__GetProjectedObjectGroundXZ(self, &m.m[3][0], &m.m[3][2]);
+    GroundShadow__GetGroundXZ(self, &m.m[3][0], &m.m[3][2]);
     gCollision->pool.Rewind();
     CQueryXZ query;
     const RayShape& ray = query.ray;
@@ -256,7 +256,7 @@ void GroundShadow__UpdateFixed(GroundShadow* self, float distSq)
     fwd *= Z(self->scale);
     side *= self->scale.x;
     m.SetRows(-side, up, fwd);
-    Render__UpdateProjectedObjectAlpha(self, m.m[3][1], distSq);
+    GroundShadow__UpdateAlpha(self, m.m[3][1], distSq);
     self->UpdateBounds(Max(self->scale.x, 1.0f, Z(self->scale)));
     if (self->mode == kShadowPlaceOnce) self->mode = kShadowPlaced;
 }
@@ -265,11 +265,11 @@ void GroundShadow__UpdateFixed(GroundShadow* self, float distSq)
 void GroundShadow__UpdateTurning(GroundShadow* self, float distSq)
 {
     if (self->mode == kShadowPlaced) {
-        Render__UpdatePlacedObjectAlpha(self, distSq);
+        GroundShadow__UpdatePlacedAlpha(self, distSq);
         return;
     }
     Mtx44& m = self->mtx;
-    Render__GetProjectedObjectGroundXZ(self, &m.m[3][0], &m.m[3][2]);
+    GroundShadow__GetGroundXZ(self, &m.m[3][0], &m.m[3][2]);
     gCollision->pool.Rewind();
     CQueryXZ query;
     query.SetIgnored(self->ignored, 0);
@@ -297,7 +297,7 @@ void GroundShadow__UpdateTurning(GroundShadow* self, float distSq)
     m.SetRight(-side);
     m.SetUp(up);
     m.SetFwd(fwd);
-    Render__UpdateProjectedObjectAlpha(self, m.m[3][1], distSq);
+    GroundShadow__UpdateAlpha(self, m.m[3][1], distSq);
     self->UpdateBounds(Max(X(self->scale), 1.0f, Z(self->scale)));
     if (self->mode == kShadowPlaceOnce) self->mode = kShadowPlaced;
 }

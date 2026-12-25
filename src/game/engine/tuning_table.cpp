@@ -81,7 +81,7 @@ void TuningTable__Load(TuningTable* self, const char* name, const char* director
 
 // The functions below set a value to its default and give it a name in the file. The limits are not used.
 // changeEvent: sent to the table when the console changes the value, -1 for none.
-void CTuningSet__BindFloat(TuningTable* self, F32* target, const char* name, float value, float min, float max, int changeEvent)
+void TuningTable__AddFloat(TuningTable* self, F32* target, const char* name, float value, float min, float max, int changeEvent)
 {
     *target = value;
     if (self->name) VarRealUnit__CreateWithUnit(gConsole, self->name, name, target, UNIT_REAL, 0, changeEvent, self);

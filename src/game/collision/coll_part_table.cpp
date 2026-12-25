@@ -10,10 +10,10 @@ typedef RecordTable<U16> CollPartGrid;
 
 extern "C" {
 extern char lbl_8038B348[];         // vtable of CollPartGrid
-extern char* lbl_80405994;          // the directory "var/"
+extern char* gCollPartDirectory;          // the directory "var/"
 }
 
-static inline char* Directory(CollPartGrid*) { return lbl_80405994; }
+static inline char* Directory(CollPartGrid*) { return gCollPartDirectory; }
 static inline void SetPath(CollPartGrid* self, char* name) { CollPartTable__SetPath(self, name); }
 static inline void AppendName(CollPartGrid* self, const char* name, GP(GP(char))* names, S32* count)
 {
@@ -24,7 +24,7 @@ extern "C" {
 // Constructor, destructor, slots 11 and 10 (Refresh)
 CollPartGrid* CollPartTable__ctor(CollPartGrid* self) { return Construct(self, lbl_8038B348); }
 void CollPartTable__dtor(CollPartGrid* self, int flags) { Destroy(self, flags, lbl_8038B348); }
-void fn_80306B6C(CollPartGrid* self) {}
+void CollPartTable__OnChanged(CollPartGrid* self) {}
 void CollPartTable__Refresh(CollPartGrid* self) { RefreshTable(self); }
 }
 

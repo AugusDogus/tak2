@@ -13,7 +13,7 @@
 #include "game/world.h"
 
 extern "C" {
-extern S32 lbl_80405F88;                            // state of the random numbers
+extern S32 gRandomSeed;                            // state of the random numbers
 
 // Starts the display with the meter of the first player only.
 void DinkMeters__ArenaStart() {
@@ -140,7 +140,7 @@ void DinkPhoenix__FindRandomNamedPoint(ts_Actor* ts, int thread) {
         count--;
     }
     Vec3f* r = &result;
-    result = points[Rand__RangeInt(&lbl_80405F88, 0, count - 1)];
+    result = points[Rand__RangeInt(&gRandomSeed, 0, count - 1)];
     if (owned && name) delete[] name;
     ts_PushFloat(ts, thread, result.x);
     ts_PushFloat(ts, thread, r->y);

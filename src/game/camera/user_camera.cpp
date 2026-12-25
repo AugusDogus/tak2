@@ -70,7 +70,7 @@ float UserCamera__GetHeading(UserCamera* self)
         d = self->look - self->eye;
         return YawN(d);
     }
-    return self->heading * lbl_80406F88;
+    return self->heading * kDegToRad;
 }
 
 // kUserCamPlayer: looks at a point half a metre above the player from two metres behind it.
@@ -175,7 +175,7 @@ void UserCamera__Start(UserCamera* self, int mode)
         self->mode = mode;
         self->arrived = 0;
         if (current == kFollowCam) {
-            FollowCamera* follow = (FollowCamera*)CameraList__Find(&camera->stack, kFollowCam);
+            FollowCamera* follow = (FollowCamera*)CameraStack__Find(&camera->stack, kFollowCam);
             self->look = follow->focus;
             self->eye = follow->eye;
             Segment unused;                 // never used, only takes room on the stack
@@ -202,7 +202,7 @@ void UserCamera__End(UserCamera* self)
     else camera->blending = 0;
     camera->SetMode(self->savedCamera);
     if (self->savedCamera == kFollowCam && self->mode != kUserCamSmooth && self->mode != kUserCamFront) {
-        FollowCamera* follow = (FollowCamera*)CameraList__Find(&camera->stack, kFollowCam);
+        FollowCamera* follow = (FollowCamera*)CameraStack__Find(&camera->stack, kFollowCam);
         follow->eye = self->eye;
         follow->focus = self->look;
         follow->targetGrip = self->look;

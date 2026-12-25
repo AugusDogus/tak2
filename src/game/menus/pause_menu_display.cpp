@@ -13,7 +13,7 @@ const int kAutosaveMessage = -5677;         // MenuList::userData tells which me
 const int kContinue = 0x127;                // entry of the message box
 
 extern "C" {
-extern S32 lbl_80404E08;                    // set by Tlaloc__FinalFightParams
+extern S32 gFinalFightRunning;                    // set by Tlaloc__FinalFightParams
 }
 
 static inline int Level() { return gWorld->setup->level; }
@@ -26,7 +26,7 @@ static inline void ShowRiftPieces(CAvatar* avatar) {
 
 // Runs every frame: shows the health, the picture of the avatar's form and the rift pieces until holdTime is over,
 // then hides them.
-void PauseMenu::UpdateResults() {
+void PauseMenu::UpdateStatusDisplay() {
     CWorld* world = gWorld;
     CAvatar* avatar = world->GetPlayer(0);
     float left = holdTime - gTime.dt;
@@ -48,7 +48,7 @@ void PauseMenu::UpdateResults() {
         if (level == LEVEL_HOLOJON || level == LEVEL_ST2MJINT || level == LEVEL_ANMLTMPL || level == LEVEL_ST2RWA ||
             level == LEVEL_ST2RAA || level == LEVEL_ST2RWB || level == LEVEL_ST2RAB || level == LEVEL_ST2RWC ||
             level == LEVEL_ANMLPZZL || level == LEVEL_ST2RR3 || level == LEVEL_DRMFORT ||
-            (level == LEVEL_FINAL && !lbl_80404E08))
+            (level == LEVEL_FINAL && !gFinalFightRunning))
             ItemDisplay__ShowPicture(avatar, avatar->playerIndex, 1, 0, 0, 1);
         else
             ItemDisplay__ShowPicture(avatar, avatar->playerIndex, 2, 0, 0, 1);
@@ -134,7 +134,7 @@ void PauseMenu::ShowHealth(int force) {
 }
 
 // Shows the help icon in the top right corner. Rumble and sound come at most once in ten seconds.
-void PauseMenu::ShowRecord() {
+void PauseMenu::ShowHelpIcon() {
     if (helpIconShown) return;
     helpIconShown = 1;
     helpIcon.Reset();
@@ -160,17 +160,17 @@ void PauseMenu::ShowRecord() {
     }
 }
 
-void PauseMenu::HideRecord() {
+void PauseMenu::HideHelpIcon() {
     helpIconShown = 0;
     helpIcon.Hide();
 }
 
 // Not during a cutscene.
-void PauseMenu::PauseMenu_v120() {
-    if (!(gGame->cutscenePlayer->flags & 0x800)) UpdateResults();
+void PauseMenu::UpdateStatusUnlessCutscene() {
+    if (!(gGame->cutscenePlayer->flags & 0x800)) UpdateStatusDisplay();
 }
 
-void PauseMenu::ResetResults() {
+void PauseMenu::HideStatusDisplay() {
     statusShown = 0;
     healthFrame.Hide();
     healthIcon.Hide();

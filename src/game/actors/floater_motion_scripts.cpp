@@ -67,8 +67,8 @@ void Floater__GetPathHeadingOrPitchFromDistance(ts_Actor* ts, int thread) {
         float x = dir.x, z = dir.z;
         if (z == 0.0f) {
             if (x == 0.0f) angle = 0.0f;
-            else if (x > 0.0f) angle = lbl_80406F68 * 0.5f;
-            else angle = -lbl_80406F68 * 0.5f;
+            else if (x > 0.0f) angle = kPI * 0.5f;
+            else angle = -kPI * 0.5f;
         } else {
             angle = atan2f(x, z);
         }
@@ -133,7 +133,7 @@ void Floater__InitPathInfo(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     CFloater* floater = PopFloater(ts, thread);
     PathFollower& follower = *floater;
-    floater->PathFollower_v02(name, initSpeed, targetSpeed, accel, maxG, resetDelay, dropOnGround, trueGroundTest, keepOrient,
+    floater->StartOnPath(name, initSpeed, targetSpeed, accel, maxG, resetDelay, dropOnGround, trueGroundTest, keepOrient,
         reverseAtEnd, faceMovementDirection, orientYAngleOnly, boundedWithMate, calcIn3D, 1);
     int hasPath = 0;
     if (follower.path != 0) hasPath = 1;

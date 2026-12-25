@@ -163,7 +163,7 @@ void AvatarItemUse__FindTotem(AvatarItemUse* self)
         SetHandler(self->inputs, kInputUse, 0);
     }
     SetHandler(self->inputs, kInputUse, 0);
-    CGameMgr__ShowHint(&gGame->hints, hint, seconds, 0);
+    HintTable__Show(&gGame->hints, hint, seconds, 0);
 }
 
 // Tells the script of the dinky game Glide Ride that the avatar is no squirrel any more.

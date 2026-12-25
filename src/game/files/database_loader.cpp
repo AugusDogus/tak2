@@ -24,7 +24,7 @@ OFFSET_CHECK(AsyncLoad, callback, 0x110);
 enum { kDatabaseVersion = 0x100 };
 
 extern "C" {
-extern S32 lbl_804057E0;                            // 1 while a file is loaded, never read
+extern S32 gLoadingDatabase;                            // 1 while a file is loaded, never read
 }
 
 // The registered database files, one after the other.
@@ -35,19 +35,19 @@ extern "C" {
 // handlerCount: loaders of extra chunk types
 void DBFileMgr__Initialize(int handlerCount) {
     int count = handlerCount;
-    memset(&lbl_803D6DE0, 0, sizeof(DBFileMgr));
-    lbl_803D6DE0.flags = kDbFileCompact;
-    lbl_803D6DE0.error = 0;
-    lbl_803D6DE0.data = 0;
-    lbl_803D6DE0.unk_020 = 0;
-    lbl_803D6DE0.unk_028 = 0;
-    lbl_803D6DE0.firstFile = 0;
-    lbl_803D6DE0.currentFile = 0;
-    lbl_803D6DE0.afterChunk = 0;
-    lbl_803D6DE0.unk_0A0 = 1;
-    lbl_803D6DE0.handlerCount = count;
-    lbl_803D6DE0.handlers = (DatabaseChunkHandler*)MemAlloc(count * sizeof(DatabaseChunkHandler), 8);
-    memset(lbl_803D6DE0.handlers, 0, lbl_803D6DE0.handlerCount * sizeof(DatabaseChunkHandler));
+    memset(&gDBFileMgr, 0, sizeof(DBFileMgr));
+    gDBFileMgr.flags = kDbFileCompact;
+    gDBFileMgr.error = 0;
+    gDBFileMgr.data = 0;
+    gDBFileMgr.unk_020 = 0;
+    gDBFileMgr.unk_028 = 0;
+    gDBFileMgr.firstFile = 0;
+    gDBFileMgr.currentFile = 0;
+    gDBFileMgr.afterChunk = 0;
+    gDBFileMgr.unk_0A0 = 1;
+    gDBFileMgr.handlerCount = count;
+    gDBFileMgr.handlers = (DatabaseChunkHandler*)MemAlloc(count * sizeof(DatabaseChunkHandler), 8);
+    memset(gDBFileMgr.handlers, 0, gDBFileMgr.handlerCount * sizeof(DatabaseChunkHandler));
 }
 
 // force: also the persistent files
@@ -60,32 +60,32 @@ void DBFileMgr__UnloadAll(int force) {
 // Unloads all files and clears the manager.
 void DBFileMgr__Shutdown() {
     DBFileMgr__UnloadAll(1);
-    DBFileMgr* mgr = &lbl_803D6DE0;
+    DBFileMgr* mgr = &gDBFileMgr;
     if (mgr->handlers) MemFree(mgr->handlers);
     memset(mgr, 0, sizeof(DBFileMgr));
 }
 
 // Sets flags of the loader (DBFileMgrFlags).
-void DBFileMgr__SetFlags(unsigned mask) { lbl_803D6DE0.flags |= mask; }
+void DBFileMgr__SetFlags(unsigned mask) { gDBFileMgr.flags |= mask; }
 
-void DBFileMgr__ClearFlags(unsigned mask) { lbl_803D6DE0.flags &= ~mask; }
+void DBFileMgr__ClearFlags(unsigned mask) { gDBFileMgr.flags &= ~mask; }
 
 int DBFileMgr__TestFlags(unsigned mask) {
     int set = 1;
-    if (!(lbl_803D6DE0.flags & mask)) set = 0;
+    if (!(gDBFileMgr.flags & mask)) set = 0;
     return set;
 }
 
 // Saves the flags of the loader. Three levels at most, which is not checked.
-void DBFileMgr__PushFlags() { lbl_803D6DE0.flagStack[lbl_803D6DE0.flagDepth++] = lbl_803D6DE0.flags; }
+void DBFileMgr__PushFlags() { gDBFileMgr.flagStack[gDBFileMgr.flagDepth++] = gDBFileMgr.flags; }
 
 void DBFileMgr__PopFlags() {
-    lbl_803D6DE0.flagDepth--;
-    lbl_803D6DE0.flags = lbl_803D6DE0.flagStack[lbl_803D6DE0.flagDepth];
+    gDBFileMgr.flagDepth--;
+    gDBFileMgr.flags = gDBFileMgr.flagStack[gDBFileMgr.flagDepth];
 }
 
 // Name of a chunk, 0 when it has none.
-char* Database__GetObjectName(DatabaseChunk* chunk) {
+char* Database__GetChunkName(DatabaseChunk* chunk) {
     if ((chunk->flags & kChunkNamed) && chunk->name[0]) return chunk->name;
     return 0;
 }
@@ -94,7 +94,7 @@ char* Database__GetObjectName(DatabaseChunk* chunk) {
 // materials (kChunkMaterials) become the current ones.
 // Returns 0 when the file is missing. filter: may be 0, returns 0 for a chunk to skip. outFirst: data of the first chunk.
 DatabaseFile* dblLoad(const char* name, DatabaseChunkFilter filter, GP(char)* outFirst) {
-    lbl_803D6DE0.error = 0;
+    gDBFileMgr.error = 0;
     DatabaseFile* file = dblFind(name);
     if (file) {
         char* section = dblFindSection(kChunkTextures, "1000", file, 0);
@@ -140,7 +140,7 @@ int Database__LoadFromMemoryAsync(const char* name, char* data, int size, int ke
 }
 
 void Database__AsyncLoadTask() {
-    AsyncLoad* load = (AsyncLoad*)lbl_80405F20->buf;
+    AsyncLoad* load = (AsyncLoad*)gCurrentTask->buf;
     DBFileMgr__PushFlags();
     DBFileMgr__SetFlags(kDbFileYield);
     DBFileMgr__ClearFlags(kDbFileCompact);
@@ -162,7 +162,7 @@ DatabaseFile* dblFind(const char* name) {
 // Name of the loaded file that has the record with this id. outType: type of the record, may be 0.
 char* Database__GetFileNameForObject(int id, U16* outType) {
     for (DatabaseFile* file = FirstFile(); file; file = NextFile()) {
-        if (Database__FindObjectByType(file, kRecordAny, 0, id, outType, 0, 0, 0)) return file->name;
+        if (Database__FindRecord(file, kRecordAny, 0, id, outType, 0, 0, 0)) return file->name;
     }
     return 0;
 }
@@ -173,7 +173,7 @@ int Database__GetFirstRecordId(const char* name, U16* outType) {
     DatabaseFile* file = FirstFile();
     while (file && Database__ComparePaths(file->name, name)) file = NextFile();
     if (file) {
-        Database__FindObjectByType(file, kRecordAny, 0, 0, outType, 0, 0, &id);
+        Database__FindRecord(file, kRecordAny, 0, 0, outType, 0, 0, &id);
         return id;
     }
     return 0;
@@ -202,8 +202,8 @@ int Database__PathSuffixMatches(const char* name, const char* path) {
 // The chunk is used where it is, in the file buffer.
 static inline void KeepInPlace(char* data, GP(char)* out, S32* size) {
     *out = data;
-    *size = lbl_803D6DE0.chunk.size;
-    lbl_803D6DE0.chunk.flags &= ~kChunkDiscard;
+    *size = gDBFileMgr.chunk.size;
+    gDBFileMgr.chunk.flags &= ~kChunkDiscard;
 }
 
 // The data of a chunk, or what its loader makes of it.
@@ -219,143 +219,143 @@ union ChunkData {
 // file. Returns 0 when it is not a database.
 // keepBuffer: the caller goes on owning the buffer. filter: may be 0, returns 0 for a chunk to skip.
 DatabaseFile* Database__ParseFile(const char* name, int keepBuffer, DatabaseChunkFilter filter, GP(char)* outFirst) {
-    DatabaseFile* file = Database__CreateHandle(name, lbl_803D6DE0.data);
-    lbl_803D6DE0.firstFile = file;
-    lbl_803D6DE0.currentFile = file;
+    DatabaseFile* file = DatabaseFile__Create(name, gDBFileMgr.data);
+    gDBFileMgr.firstFile = file;
+    gDBFileMgr.currentFile = file;
     Database__RegisterObject(file, kObjectDatabaseFile);
-    lbl_80406070 = 0;
+    gSwapDatabase = 0;
     if (!Database__ReadFileHeader()) {
         Database__FinishLoadBuffer(1, keepBuffer);
         return 0;
     }
-    int chunksLeft = lbl_803D6DE0.header.chunkCount;
-    lbl_804057E0 = 1;
+    int chunksLeft = gDBFileMgr.header.chunkCount;
+    gLoadingDatabase = 1;
     char* first = 0;
     while (chunksLeft--) {
         ChunkData data;
         ChunkData out;
         S32 size;
         LoadIdleCallback();
-        Database__ReadObjectHeader(&data.bytes);
+        Database__ReadChunkHeader(&data.bytes);
         out.bytes = 0;
         size = 0;
-        if (filter && !filter(&lbl_803D6DE0.chunk)) {
-            lbl_803D6DE0.chunk.type = kChunkSkipped;
-            lbl_803D6DE0.chunk.flags |= kChunkDiscard;
+        if (filter && !filter(&gDBFileMgr.chunk)) {
+            gDBFileMgr.chunk.type = kChunkSkipped;
+            gDBFileMgr.chunk.flags |= kChunkDiscard;
         }
-        switch (lbl_803D6DE0.chunk.type) {
+        switch (gDBFileMgr.chunk.type) {
         case kChunkModel20: case kChunkModel21: case kChunkModel27:
-            Database__LoadModel((Model*)data.bytes, &lbl_803D6DE0.chunk, (GP(void)*)&out.bytes, &size);
+            Database__LoadModel((Model*)data.bytes, &gDBFileMgr.chunk, (GP(void)*)&out.bytes, &size);
             break;
         case kChunkModels22: case kChunkModels23: case kChunkModels28:
-            Database__LoadModelTable((DatabaseTable*)data.bytes, &lbl_803D6DE0.chunk, (GP(void)*)&out.bytes, &size);
+            Database__LoadModelTable((DatabaseTable*)data.bytes, &gDBFileMgr.chunk, (GP(void)*)&out.bytes, &size);
             break;
         case kChunkLodSets:
-            Database__LoadChunk98(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            Database__LoadLodSets(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkInstances:
-            Database__LoadChunk96((DatabaseTable*)data.bytes, &lbl_803D6DE0.chunk, (DatabaseTable**)&out.bytes, &size);
+            Database__LoadInstances((DatabaseTable*)data.bytes, &gDBFileMgr.chunk, (DatabaseTable**)&out.bytes, &size);
             break;
         case kChunkInstanceGroups:
-            Database__LoadChunk97(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            Database__LoadInstanceGroups(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkPaths:
-            Database__LoadPaths(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            Database__LoadPaths(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case 0x210:
-            Database__LoadChunk528(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            Database__LoadChunk528(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkNamedPoints:
-            Database__LoadNamedPoints(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            Database__LoadNamedPoints(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkEnvSounds:
-            Database__LoadEnvSounds(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            Database__LoadEnvSounds(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkEnvZones:
-            Database__LoadEnvZones(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            Database__LoadEnvZones(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkLightGlows:
-            Database__LoadLightGlows(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            Database__LoadLightGlows(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkWaterSurfaces:
-            Database__LoadWaterSurfaces(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            Database__LoadWaterSurfaces(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case 0x63:
-            Database__LoadChunk99(data.bytes, &lbl_803D6DE0.chunk, &out.any, &size);
+            Database__LoadChunk99(data.bytes, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkEffects:
-            Database__LoadChunk102(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            ParticleLibrary__LoadEffectDefs(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkParticles:
-            ParticleLibrary__LoadParticleDefs(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            ParticleLibrary__LoadParticleDefs(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkEmitterDefs:
-            ParticleLibrary__LoadEmitterDefs(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            ParticleLibrary__LoadEmitterDefs(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkSwooshes:
-            ParticleLibrary__LoadSwooshDefs(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            ParticleLibrary__LoadSwooshDefs(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkSwooshGenerators:
-            ParticleLibrary__LoadSwooshGeneratorDefs(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            ParticleLibrary__LoadSwooshGeneratorDefs(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkTextures: case kChunkTextures86:
-            TextureMgr__LoadTextureSet(name, (TextureSetFile*)data.bytes, &lbl_803D6DE0.chunk, (TextureSet**)&out.bytes, &size);
+            TextureMgr__LoadTextureSet(name, (TextureSetFile*)data.bytes, &gDBFileMgr.chunk, (TextureSet**)&out.bytes, &size);
             break;
         case kChunkAnimatedTexture:
-            TextureMgr__RegisterTextureSet((TextureAnimFile*)data.bytes, &lbl_803D6DE0.chunk, (TextureAnimFile**)&out.bytes, &size);
+            TextureMgr__RegisterAnimFile((TextureAnimFile*)data.bytes, &gDBFileMgr.chunk, (TextureAnimFile**)&out.bytes, &size);
             break;
         case kChunkAnimations:
-            AnimationTable__LoadChunk((AnimationTable*)data.bytes, &lbl_803D6DE0.chunk, (GP(AnimationTable)*)&out.bytes, &size);
+            AnimationTable__LoadChunk((AnimationTable*)data.bytes, &gDBFileMgr.chunk, (GP(AnimationTable)*)&out.bytes, &size);
             break;
         case kChunkMirrorTable:
-            Database__LoadChunk257((BoneMirrorTable*)data.bytes, &lbl_803D6DE0.chunk, (GP(void)*)&out.bytes, &size);
+            Database__LoadMirrorTable((BoneMirrorTable*)data.bytes, &gDBFileMgr.chunk, (GP(void)*)&out.bytes, &size);
             break;
         case kChunkMirrorGroups:
-            Database__LoadChunk259((U32*)data.bytes, &lbl_803D6DE0.chunk, (GP(void)*)&out.bytes, &size);
+            Database__LoadMirrorGroups((U32*)data.bytes, &gDBFileMgr.chunk, (GP(void)*)&out.bytes, &size);
             break;
         case kChunkAiScript: case kChunkAnimScript:
-            Database__LoadScript(data.script, &lbl_803D6DE0.chunk, &out.script, &size);
+            Database__LoadScript(data.script, &gDBFileMgr.chunk, &out.script, &size);
             break;
         case kChunkMaterials:
-            Database__LoadChunk103((DatabaseTable*)data.bytes, &lbl_803D6DE0.chunk, (DatabaseTable**)&out.bytes, &size);
+            Database__LoadMaterials((DatabaseTable*)data.bytes, &gDBFileMgr.chunk, (DatabaseTable**)&out.bytes, &size);
             break;
         case 0x206:
-            Database__LoadChunk518(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            Database__LoadChunk518(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case 0x207:
-            Database__LoadChunk519(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            Database__LoadChunk519(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case 0x208:
-            Database__LoadChunk520(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            Database__LoadChunk520(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkInstanceItems:
-            Database__LoadChunk517(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            Database__LoadInstanceItems(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkSurfaceTypes: case kChunkEmitterNames: case kChunkEffectNames: case kChunkParticleNames: case 0x89:
         case kChunkSwooshNames: case kChunkSwooshGeneratorNames:
-            Database__LoadPointerTableChunk(data.table, &lbl_803D6DE0.chunk, &out.table, &size);
+            Database__LoadPointerTableChunk(data.table, &gDBFileMgr.chunk, &out.table, &size);
             break;
         case kChunkLevelEmitters:
-            Database__LoadLevelEmitters(data.table, &lbl_803D6DE0.chunk, &out.any, &size);
+            Database__LoadLevelEmitters(data.table, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case 0x91:
-            Database__LoadChunk145(data.bytes, &lbl_803D6DE0.chunk, &out.any, &size);
+            Database__LoadChunk145(data.bytes, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkSceneTree:
-            SceneTree__LoadChunk(data.node, &lbl_803D6DE0.chunk, &out.any, &size);
+            SceneTree__LoadChunk(data.node, &gDBFileMgr.chunk, &out.any, &size);
             break;
         case kChunkPartitionVolumes:
-            PartitionVolume__LoadChunk(data.table, &lbl_803D6DE0.chunk, &out.table, &size);
+            PartitionVolume__LoadChunk(data.table, &gDBFileMgr.chunk, &out.table, &size);
             break;
         case kChunkLights:
-            SceneLights__LoadChunk(data.table, &lbl_803D6DE0.chunk, &out.table, &size);
+            SceneLights__LoadChunk(data.table, &gDBFileMgr.chunk, &out.table, &size);
             break;
         case 0x202:
-            lbl_803D6DE0.chunk.flags |= kChunkDiscard;
+            gDBFileMgr.chunk.flags |= kChunkDiscard;
             break;
         case kChunkTextureAnimations:
-            Database__LoadChunk521(data.bytes, &lbl_803D6DE0.chunk, &out.bytes, &size);
-            lbl_803D6DE0.chunk.flags |= kChunkDiscard;
+            Database__LoadInstanceSettings(data.bytes, &gDBFileMgr.chunk, &out.bytes, &size);
+            gDBFileMgr.chunk.flags |= kChunkDiscard;
             break;
         case 0x280: case 0x281: case 0x282: case 0x283:
             KeepInPlace(data.bytes, &out.bytes, &size);
@@ -369,7 +369,7 @@ DatabaseFile* Database__ParseFile(const char* name, int keepBuffer, DatabaseChun
             OSDisableScheduler();
             OSRestoreInterrupts(enabled);
             MemHeap* previous = MemPool__SetCurrent(gHeapInfo.virtualHeap);
-            char* copy = (char*)MemAlloc(lbl_803D6DE0.chunk.size, 8);
+            char* copy = (char*)MemAlloc(gDBFileMgr.chunk.size, 8);
             MemPool__SetCurrent(previous);
             enabled = OSDisableInterrupts();
             OSEnableScheduler();
@@ -377,10 +377,10 @@ DatabaseFile* Database__ParseFile(const char* name, int keepBuffer, DatabaseChun
             if (!copy) {
                 KeepInPlace(data.bytes, &out.bytes, &size);
             } else {
-                CopyBytes(copy, data.bytes, lbl_803D6DE0.chunk.size);
-                lbl_803D6DE0.chunk.flags |= kChunkDiscard;
+                CopyBytes(copy, data.bytes, gDBFileMgr.chunk.size);
+                gDBFileMgr.chunk.flags |= kChunkDiscard;
                 out.bytes = copy;
-                size = lbl_803D6DE0.chunk.size;
+                size = gDBFileMgr.chunk.size;
             }
             break;
         }
@@ -405,48 +405,48 @@ DatabaseFile* Database__ParseFile(const char* name, int keepBuffer, DatabaseChun
             break;
         }
         case kChunkXml:
-            out.bytes = XmlParse(data.bytes, lbl_803D6DE0.chunk.size, 1);
-            lbl_803D6DE0.chunk.flags |= kChunkDiscard;
+            out.bytes = XmlParse(data.bytes, gDBFileMgr.chunk.size, 1);
+            gDBFileMgr.chunk.flags |= kChunkDiscard;
             break;
         case kChunkDatabase:
-            file = Database__CreateHandle(data.bytes, 0);
-            lbl_803D6DE0.currentFile = file;
+            file = DatabaseFile__Create(data.bytes, 0);
+            gDBFileMgr.currentFile = file;
             Database__RegisterObject(file, kObjectDatabaseFile);
-            if (lbl_803D6DE0.flags & kDbFileKeepAlignment) lbl_803D6DE0.chunk.flags &= ~kChunkDiscard;
+            if (gDBFileMgr.flags & kDbFileKeepAlignment) gDBFileMgr.chunk.flags &= ~kChunkDiscard;
             break;
         case kChunkSoundBank:
-            Audio__LoadBankFromImage(gSound, (SoundBankFile*)data.bytes, &lbl_803D6DE0.chunk, (SoundBank**)&out.bytes, &size);
+            Audio__LoadBankFromImage(gSound, (SoundBankFile*)data.bytes, &gDBFileMgr.chunk, (SoundBank**)&out.bytes, &size);
             break;
         case 0x6B: case 0x300: case 0x301: case kChunkSkipped:
             break;
         default:
-            for (int i = 0; i < lbl_803D6DE0.handlerCount; i++) {
-                if (lbl_803D6DE0.handlers[i].type == lbl_803D6DE0.chunk.type) {
-                    lbl_803D6DE0.handlers[i].load(data.bytes, &lbl_803D6DE0.chunk, &out.bytes, &size);
+            for (int i = 0; i < gDBFileMgr.handlerCount; i++) {
+                if (gDBFileMgr.handlers[i].type == gDBFileMgr.chunk.type) {
+                    gDBFileMgr.handlers[i].load(data.bytes, &gDBFileMgr.chunk, &out.bytes, &size);
                     break;
                 }
             }
             break;
         }
         if (out.bytes) {
-            Database__RegisterRecord(file, kObjectDatabaseFile, out.bytes, lbl_803D6DE0.chunk.type, 0,
-                                     Database__GetObjectName(&lbl_803D6DE0.chunk), size);
+            Database__RegisterRecord(file, kObjectDatabaseFile, out.bytes, gDBFileMgr.chunk.type, 0,
+                                     Database__GetChunkName(&gDBFileMgr.chunk), size);
             if (!first) first = out.bytes;
         }
         Database__FinishChunk(out.bytes);
-        if (lbl_803D6DE0.afterChunk) {
-            lbl_803D6DE0.afterChunk();
-            lbl_803D6DE0.afterChunk = 0;
+        if (gDBFileMgr.afterChunk) {
+            gDBFileMgr.afterChunk();
+            gDBFileMgr.afterChunk = 0;
         }
-        if (lbl_803D6DE0.flags & kDbFileYield) Task__SleepSteps(1);
+        if (gDBFileMgr.flags & kDbFileYield) Task__SleepSteps(1);
     }
     PPCSync();
-    lbl_804057E0 = 0;
-    lbl_803D6DE0.currentFile = 0;
+    gLoadingDatabase = 0;
+    gDBFileMgr.currentFile = 0;
     int discard = 0;
-    if ((lbl_803D6DE0.header.flags & 1) || lbl_803D6DE0.cur == lbl_803D6DE0.data) discard = 1;
-    file = lbl_803D6DE0.firstFile;
-    file->dataSize = lbl_803D6DE0.cur - file->data;
+    if ((gDBFileMgr.header.flags & 1) || gDBFileMgr.cur == gDBFileMgr.data) discard = 1;
+    file = gDBFileMgr.firstFile;
+    file->dataSize = gDBFileMgr.cur - file->data;
     if (discard || keepBuffer) {
         file->data = 0;
         file->dataSize = 0;
@@ -457,11 +457,11 @@ DatabaseFile* Database__ParseFile(const char* name, int keepBuffer, DatabaseChun
 }
 
 // New DatabaseFile. name: stored with \ for each /. data: the file buffer, or 0.
-DatabaseFile* Database__CreateHandle(const char* name, char* data) {
+DatabaseFile* DatabaseFile__Create(const char* name, char* data) {
     DatabaseFile* file = (DatabaseFile*)MemAlloc(sizeof(DatabaseFile), 8);
     file->dataSize = 0;
     file->data = data;
-    if (data) file->bufferSize = lbl_803D6DE0.available;
+    if (data) file->bufferSize = gDBFileMgr.available;
     else file->bufferSize = 0;
     file->persistent = 0;
     file->unk_010_1 = 0;
@@ -481,13 +481,13 @@ int Database__UnloadFile(DatabaseFile* file, int force) {
     ParticleMgr__KillGroupEmitters(file->particleGroup, 0);
     WindMgr__FreeGroup(file->windGroup);
     U16 type;
-    for (char* data = Database__FindObjectByType(file, kRecordAny, 0, 0, &type, 0, 0, 0); data; data = Database__NextRecord())
+    for (char* data = Database__FindRecord(file, kRecordAny, 0, 0, &type, 0, 0, 0); data; data = Database__NextRecord())
         Database__FreeChunkData(data, type);
     if (file->data) {
         MemFree(file->data);
         file->data = 0;
     }
-    Database__UnloadType(file);
+    Database__UnregisterObject(file);
     MemFree(file);
     return 1;
 }
@@ -506,27 +506,27 @@ void Database__FreeChunkData(void* data, U16 type) {
         TextureMgr__UnloadTextureSet((TextureSet*)data);
         break;
     case kChunkAnimatedTexture:
-        fn_802B80C4((TextureAnimFile*)data);
+        TextureMgr__UnloadAnimFile((TextureAnimFile*)data);
         break;
     case kChunkModel20:
     case kChunkModel21:
     case kChunkModel27:
-        Database__FreeObjectData((Model*)data);
-        Database__UnloadType(data);
+        Model__FreeSkeleton((Model*)data);
+        Database__UnregisterObject(data);
         break;
     case kChunkModels22:
     case kChunkModels23:
     case kChunkModels28:
         for (i = 0; i < table->count; i++) {
             Model* model = (Model*)dblGetItem(table, i);
-            Database__FreeObjectData(model);
-            Database__UnloadType(model);
+            Model__FreeSkeleton(model);
+            Database__UnregisterObject(model);
         }
         break;
     case kChunkAiScript:
     case kChunkAnimScript:
     case kChunkAnimations:
-        Database__UnloadType(data);
+        Database__UnregisterObject(data);
         block = data;
         break;
     case kChunkPartitionVolumes:
@@ -570,18 +570,18 @@ void Database__FreeChunkData(void* data, U16 type) {
 
 // Data of the first chunk of a file with this type and name (0: any name).
 char* dblFindSection(int type, const char* name, DatabaseFile* file, S32* outSize) {
-    return Database__FindObjectByType(file, type, name, 0, 0, 0, outSize, 0);
+    return Database__FindRecord(file, type, name, 0, 0, 0, outSize, 0);
 }
 
 // The same in the file that is being loaded, for references between its chunks.
 char* Database__FindInCurrentFile(int type, const char* name, S32* outSize) {
-    return Database__FindObjectByType(lbl_803D6DE0.currentFile, type, name, 0, 0, 0, outSize, 0);
+    return Database__FindRecord(gDBFileMgr.currentFile, type, name, 0, 0, 0, outSize, 0);
 }
 
 // The same in all loaded files.
 char* Database__FindObjectInLoadedFiles(int type, const char* name, S32* outSize) {
     for (DatabaseFile* file = FirstFile(); file; file = NextFile()) {
-        char* data = Database__FindObjectByType(file, type, name, 0, 0, 0, outSize, 0);
+        char* data = Database__FindRecord(file, type, name, 0, 0, 0, outSize, 0);
         if (data) return data;
     }
     return 0;
@@ -633,25 +633,25 @@ DatabaseFile* Database__FindFileContainingObject(ModelRef* ref) {
     return 0;
 }
 
-void fn_802752B8(int on) { lbl_803D6DE0.unk_0A0 = on; }
+void fn_802752B8(int on) { gDBFileMgr.unk_0A0 = on; }
 
 // Keeps a file loaded until it is unloaded with force. Its textures become persistent whatever on is.
 void Database__SetPersistent(DatabaseFile* file, int on) {
     if (!file) return;
     file->persistent = on;
     U16 type;
-    for (char* data = Database__FindObjectByType(file, kRecordAny, 0, 0, &type, 0, 0, 0); data; data = Database__NextRecord()) {
+    for (char* data = Database__FindRecord(file, kRecordAny, 0, 0, &type, 0, 0, 0); data; data = Database__NextRecord()) {
         if (type == kChunkTextures || type == kChunkTextures86) TextureSet__SetPersistent((TextureSet*)data);
     }
 }
 
-void fn_8027534C(DatabaseFile* file) {
+void Database__MarkLevelFile(DatabaseFile* file) {
     if (file) file->unk_010_1 = 1;
 }
 
 // Reads a file into the buffer of the loader, from the registered compressed files if it is there. Returns 0 on failure.
 int Database__LoadFileBuffer(const char* name) {
-    DBFileMgr* mgr = &lbl_803D6DE0;
+    DBFileMgr* mgr = &gDBFileMgr;
     int size;
     mgr->data = 0;
     MemHeap__SetAllocFromFront(1);
@@ -667,10 +667,10 @@ int Database__LoadFileBuffer(const char* name) {
     }
     MemHeap__SetAllocFromFront(0);
     if (!size) {
-        lbl_803D6DE0.error = 2;
+        gDBFileMgr.error = 2;
         return 0;
     }
-    DBFileMgr* loaded = &lbl_803D6DE0;
+    DBFileMgr* loaded = &gDBFileMgr;
     if (!loaded->data) {
         loaded->error = 1;
         return 0;
@@ -682,29 +682,29 @@ int Database__LoadFileBuffer(const char* name) {
 
 // Gives the loader a file that is in memory.
 int Database__SetFileBuffer(char* data, int size) {
-    lbl_803D6DE0.data = data;
-    lbl_803D6DE0.cur = data;
-    lbl_803D6DE0.available = size;
+    gDBFileMgr.data = data;
+    gDBFileMgr.cur = data;
+    gDBFileMgr.available = size;
     return 1;
 }
 
 // Reads the header of the file in the buffer and finds its byte order; 0 when it is not a database.
 int Database__ReadFileHeader() {
-    lbl_803D6DE0.header = *(DatabaseHeader*)lbl_803D6DE0.cur;
-    int prefix = atoi(lbl_803D6DE0.header.prefixSize);
-    if (prefix) CopyBytes(&lbl_803D6DE0.header, lbl_803D6DE0.cur + prefix, sizeof(DatabaseHeader));
-    if (!(lbl_803D6DE0.flags & kDbFileKeepAlignment)) {
+    gDBFileMgr.header = *(DatabaseHeader*)gDBFileMgr.cur;
+    int prefix = atoi(gDBFileMgr.header.prefixSize);
+    if (prefix) CopyBytes(&gDBFileMgr.header, gDBFileMgr.cur + prefix, sizeof(DatabaseHeader));
+    if (!(gDBFileMgr.flags & kDbFileKeepAlignment)) {
         Database__DiscardBufferBytes(prefix + sizeof(DatabaseHeader));
     } else {
         int used = prefix + sizeof(DatabaseHeader);
         if (used & 0x1F) Database__DiscardBufferBytes(used);
         else Database__SkipBufferBytes(used);
     }
-    if (strcmp(lbl_803D6DE0.header.magic, "DB") && strcmp(lbl_803D6DE0.header.magic, "GCN")) {
-        lbl_803D6DE0.error = 3;
+    if (strcmp(gDBFileMgr.header.magic, "DB") && strcmp(gDBFileMgr.header.magic, "GCN")) {
+        gDBFileMgr.error = 3;
         return 0;
     }
-    DBFileMgr* mgr = &lbl_803D6DE0;
+    DBFileMgr* mgr = &gDBFileMgr;
     if (mgr->header.version != kDatabaseVersion) {
         mgr->header.version = Swapped(mgr->header.version);
         mgr->header.flags = Swapped(mgr->header.flags);
@@ -714,7 +714,7 @@ int Database__ReadFileHeader() {
             mgr->error = 3;
             return 0;
         }
-        lbl_80406070 = 1;
+        gSwapDatabase = 1;
     }
     return 1;
 }

@@ -81,7 +81,7 @@ public:
     Mtx33 rot;                      // 0x40
     Vec3f vel;                      // 0x64
     Vec3f angVel;                   // 0x70, Simple__SetRotVel, Floater__SetAngularVelocity
-    F32 maxStep;                    // 0x7C, longest time step of Actor_v15
+    F32 maxStep;                    // 0x7C, longest time step of Step
     GP(ts_Actor) ts;                // 0x80, the model instance with its script threads
     GP(ActorListNode) listNodes;    // 0x84, one for each list the actor is in
     S32 deleteWhenUnlisted;         // 0x88, deleted when it leaves its last list
@@ -105,27 +105,27 @@ public:
     S32 restoreArg;                 // 0x124, argument of the restore entry points of the script
 
     CActor(const TypeId& id);                                               // 0x8023A7FC
-    virtual CollisionInterface* StageEntity_v01(CStageEntity* other);       // slot 1, 0x8023D758
-    virtual void StageEntity_v03(Contact* contact);                         // slot 3, 0x8023D804
+    virtual CollisionInterface* GetCollisionInterface(CStageEntity* other);       // slot 1, 0x8023D758
+    virtual void DebugDraw(Contact* contact);                         // slot 3, 0x8023D804
     virtual const char* GetTypeName();                                      // slot 4, 0x8023D8B8
     virtual ~CActor();                                                      // slot 6, 0x8023A8B4
-    virtual int Actor_v07(ModelRef* model);                                 // slot 7, creates the instance, 0 if that fails
-    virtual int Actor_v08();                                                // slot 8, not zero if it may be removed now
-    virtual void Actor_v09(F32 x, F32 z, F32 yaw);                          // slot 9, places it at rest
-    virtual Vec3f* Actor_v10();                                             // slot 10, position
-    virtual void Actor_v11(int hide);                                       // slot 11
-    virtual void Actor_v12();                                               // slot 12, model after all movement
-    virtual void Actor_v13(int force, int fixedStep);                       // slot 13, animation step
-    virtual void Actor_v14();                                               // slot 14, before the movement
-    virtual void Actor_v15(F32 dt);                                         // slot 15, one step of the movement
-    virtual void Actor_v16();                                               // slot 16, after the movement
-    virtual void Actor_v17();                                               // slot 17, pos or rot changed
-    virtual void Actor_v18();                                               // slot 18, sets up the bone chains
-    virtual void Actor_v19(const F32* rect);                                // slot 19, debug display inside an XZ rectangle
-    virtual void Actor_v20();                                               // slot 20, writes pos and rot to the instance
-    virtual void Actor_v21();                                               // slot 21, changes the instance matrix after that
-    virtual int Actor_v22();                                                // slot 22, size of the save record
-    virtual int Actor_v23(void* record, int save);                          // slot 23, saves or restores, returns the size
+    virtual int CreateInstance(ModelRef* model);                                 // slot 7, creates the instance, 0 if that fails
+    virtual int CanRemove();                                                // slot 8, not zero if it may be removed now
+    virtual void PlaceAt(F32 x, F32 z, F32 yaw);                          // slot 9, places it at rest
+    virtual Vec3f* GetPosition();                                             // slot 10, position
+    virtual void Hide(int hide);                                       // slot 11
+    virtual void UpdateModel();                                               // slot 12, model after all movement
+    virtual void AdvanceAnimation(int force, int fixedStep);                       // slot 13, animation step
+    virtual void PreUpdate();                                               // slot 14, before the movement
+    virtual void Step(F32 dt);                                         // slot 15, one step of the movement
+    virtual void PostUpdate();                                               // slot 16, after the movement
+    virtual void OnMoved();                                               // slot 17, pos or rot changed
+    virtual void SetupChains();                                               // slot 18, sets up the bone chains
+    virtual void DebugDrawInRect(const F32* rect);                                // slot 19, debug display inside an XZ rectangle
+    virtual void UpdateInstanceMatrix();                                               // slot 20, writes pos and rot to the instance
+    virtual void AdjustInstanceMatrix();                                               // slot 21, changes the instance matrix after that
+    virtual int GetSaveSize();                                                // slot 22, size of the save record
+    virtual int SaveRestore(void* record, int save);                          // slot 23, saves or restores, returns the size
 
     const Vec3f& Pos() const { return pos; }
     const Mtx33& Rot() const { return rot; }
@@ -155,21 +155,21 @@ struct ProtagonistNode;
 
 extern "C" {
 // Bits of CProtagonist::pushHint.
-extern const S32 lbl_8040706C, lbl_80407070, lbl_80407074;
-#define kHintImpotent lbl_8040706C      // 1: does not push others, is resolved last
-#define kHintJuggernaut lbl_80407070    // 2: is not pushed by others, is resolved first
-#define kHint4 lbl_80407074             // 4: only trampolines have it, nothing tests it
-// Result bits of Protagonist_v30 and Protagonist_v31.
-extern const S32 lbl_80407084, lbl_80407088, lbl_8040708C, lbl_80407090, lbl_80407094, lbl_80407098;
-#define kContactIgnored lbl_80407084    // 0
-#define kContactMoved lbl_80407088      // 1: the actor was moved out of the contact
-#define kContactEndStep lbl_8040708C    // 2: the time step ends with this contact
-#define kContactTooLate lbl_80407090    // 4: the step went too far, it is repeated with a shorter time
-#define kContactMovedEndStep lbl_80407094 // 3
-#define kContactEndStep2 lbl_80407098   // 2 once more
+extern const S32 kHintImpotent, kHintJuggernaut, kHint4;
+#define kHintImpotent kHintImpotent      // 1: does not push others, is resolved last
+#define kHintJuggernaut kHintJuggernaut    // 2: is not pushed by others, is resolved first
+#define kHint4 kHint4             // 4: only trampolines have it, nothing tests it
+// Result bits of ResolveContactForBoth and ResolveContact.
+extern const S32 kContactIgnored, kContactMoved, kContactEndStep, kContactTooLate, kContactResolved, kContactEndStep2;
+#define kContactIgnored kContactIgnored    // 0
+#define kContactMoved kContactMoved      // 1: the actor was moved out of the contact
+#define kContactEndStep kContactEndStep    // 2: the time step ends with this contact
+#define kContactTooLate kContactTooLate    // 4: the step went too far, it is repeated with a shorter time
+#define kContactMovedEndStep kContactResolved // 3
+#define kContactEndStep2 kContactEndStep2   // 2 once more
 }
 
-// What an actor can set in *result of Protagonist_v35, for the missile that hit it.
+// What an actor can set in *result of HitByWeapon, for the missile that hit it.
 enum WeaponHitResult {
     kHitRemoveMissile = 1,          // it is removed without an impact
     kHitIgnored = 2                 // it flies on
@@ -193,39 +193,39 @@ public:
     S32 nonProtagonist;             // 0x18C, moves without collision (Actor__ToNonProtagonistCast)
 
     CProtagonist(const TypeId& id);                                         // 0x802500A0
-    virtual int StageEntity_v00(StageVolume* out);                          // slot 0, 0x802524F4
+    virtual int GetStageVolume(StageVolume* out);                          // slot 0, 0x802524F4
     virtual const char* GetTypeName();                                      // slot 4, 0x80252650
     virtual ~CProtagonist();                                                // slot 6, 0x8025013C
-    virtual int Actor_v07(ModelRef* model);                                 // slot 7, 0x802503A4
-    virtual void Actor_v15(F32 dt);                                         // slot 15, 0x80250A74: slots 25, 26 and 27
-    virtual void Actor_v20();                                               // slot 20, 0x80250BA0
-    virtual int Actor_v22();                                                // slot 22, 0x80252468
-    virtual int Actor_v23(void* record, int save);                          // slot 23, 0x802524A4
-    virtual void Protagonist_v24(int force);                                // slot 24, animation, chains and volumes
-    virtual void Protagonist_v25(F32 dt);                                   // slot 25, start of a step; the callers do not set dt
-    virtual void Protagonist_v26(F32 dt);                                   // slot 26, moves
-    virtual void Protagonist_v27(F32 dt);                                   // slot 27, end of a step
-    virtual void Protagonist_v28();                                         // slot 28, gives up the rest of the frame, which is in f1
-    virtual int Protagonist_v29(CActor* other);                             // slot 29, pushHint against other
+    virtual int CreateInstance(ModelRef* model);                                 // slot 7, 0x802503A4
+    virtual void Step(F32 dt);                                         // slot 15, 0x80250A74: slots 25, 26 and 27
+    virtual void UpdateInstanceMatrix();                                               // slot 20, 0x80250BA0
+    virtual int GetSaveSize();                                                // slot 22, 0x80252468
+    virtual int SaveRestore(void* record, int save);                          // slot 23, 0x802524A4
+    virtual void Animate(int force);                                // slot 24, animation, chains and volumes
+    virtual void BeginStep(F32 dt);                                   // slot 25, start of a step; the callers do not set dt
+    virtual void Move(F32 dt);                                   // slot 26, moves
+    virtual void EndStep(F32 dt);                                   // slot 27, end of a step
+    virtual void GiveUpStep();                                         // slot 28, gives up the rest of the frame, which is in f1
+    virtual int GetPushHint(CActor* other);                             // slot 29, pushHint against other
     // Slot 30 resolves a contact for both sides, with result bits in mine and theirs, slot 31 for this side only.
-    virtual int Protagonist_v30(CActor* other, Contact* contact, U32* mine, U32* theirs); // slot 30
-    virtual int Protagonist_v31(CActor* other, Contact* contact, int otherMoved); // slot 31, result bits
-    virtual int Protagonist_v32(CActor* other, Contact* contact);           // slot 32
-    virtual void Protagonist_v33(CActor* other, Contact* contact);          // slot 33, touched
+    virtual int ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs); // slot 30
+    virtual int ResolveContact(CActor* other, Contact* contact, int otherMoved); // slot 31, result bits
+    virtual int TryGrab(CActor* other, Contact* contact);           // slot 32
+    virtual void OnTouched(CActor* other, Contact* contact);          // slot 33, touched
     virtual int Protagonist_v34();                                          // slot 34
     // Hit by a weapon. vel is a Vec3f*, contact a Contact*, *result takes WeaponHitResult.
-    virtual int Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* vel, S32* result,
+    virtual int HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* vel, S32* result,
         int contact);                                                       // slot 35
-    virtual CollisionVolumeSet* Protagonist_v36();                          // slot 36, the volumes when they are used
-    virtual void Protagonist_v37(int use);                                  // slot 37, sets useVolumes
-    virtual void Protagonist_v38();                                         // slot 38, what it stands on has changed
-    virtual void Protagonist_v39();                                         // slot 39, a pending change of that was dropped
-    virtual void Protagonist_v40(void* parent);                             // slot 40, will stand on parent from the next step on
-    virtual Vec3f* Protagonist_v41();                                       // slot 41, velocity
-    virtual void Protagonist_v42(F32 dt);                                   // slot 42, sets reach for the time dt
+    virtual CollisionVolumeSet* GetActiveVolumes();                          // slot 36, the volumes when they are used
+    virtual void SetUseVolumes(int use);                                  // slot 37, sets useVolumes
+    virtual void OnParentChanged();                                         // slot 38, what it stands on has changed
+    virtual void OnPendingParentDropped();                                         // slot 39, a pending change of that was dropped
+    virtual void OnParentPending(void* parent);                             // slot 40, will stand on parent from the next step on
+    virtual Vec3f* GetVelocity();                                       // slot 41, velocity
+    virtual void UpdateReach(F32 dt);                                   // slot 42, sets reach for the time dt
     // What it stands on goes away. parent is the CProtagonist* that this one stood on.
-    virtual void Protagonist_v43(int parent);                               // slot 43
-    virtual void Protagonist_v44();                                         // slot 44, called for it and those that stand on it
+    virtual void OnParentRemoved(int parent);                               // slot 43
+    virtual void OnParentMoved();                                         // slot 44, called for it and those that stand on it
 
     ObbShape* Shape() { return &box; }
 };
@@ -244,22 +244,22 @@ OFFSET_CHECK(CProtagonist, nonProtagonist, 0x18C);
 // collision code and riders see them.
 class ActorInterface : public CollisionInterface {
 public:
-    virtual void* CollisionInterface_v00();                                 // slot 0, 0x801814E8: ActorInterface_v14
+    virtual void* GetCollisionShape();                                 // slot 0, 0x801814E8: GetBox
     virtual ~ActorInterface();                                              // slot 4, 0x8018147C
-    virtual CActor* ActorInterface_v05();                                   // slot 5, the actor, or 0
-    virtual Vec3f ActorInterface_v06(const Vec3f& point) = 0;               // slot 6, point: world to local
-    virtual Vec3f ActorInterface_v07(const Vec3f& point) = 0;               // slot 7, point: local to world
-    virtual Vec3f ActorInterface_v08(const Vec3f& point) = 0;               // slot 8, velocity at a world point
-    virtual Vec3f ActorInterface_v09(const Vec3f& dir) = 0;                 // slot 9, direction: world to local
-    virtual Vec3f ActorInterface_v10(const Vec3f& dir) = 0;                 // slot 10, direction: local to world
-    virtual int ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int part) = 0; // slot 11, surface type
-    virtual int ActorInterface_v12();                                       // slot 12
-    virtual void ActorInterface_v13(int value);                             // slot 13
-    virtual void* ActorInterface_v14();                                     // slot 14, the box
-    virtual int ActorInterface_v15();                                       // slot 15
-    virtual CollisionVolumeSet* ActorInterface_v16();                       // slot 16, the volumes when they are used
-    virtual void ActorInterface_v17(int use);                               // slot 17
-    virtual ActorInterface* ActorInterface_v18();                           // slot 18, the one it does not collide with
+    virtual CActor* GetActor();                                   // slot 5, the actor, or 0
+    virtual Vec3f WorldToLocalPoint(const Vec3f& point) = 0;               // slot 6, point: world to local
+    virtual Vec3f LocalToWorldPoint(const Vec3f& point) = 0;               // slot 7, point: local to world
+    virtual Vec3f GetPointVelocity(const Vec3f& point) = 0;               // slot 8, velocity at a world point
+    virtual Vec3f WorldToLocalDir(const Vec3f& dir) = 0;                 // slot 9, direction: world to local
+    virtual Vec3f LocalToWorldDir(const Vec3f& dir) = 0;                 // slot 10, direction: local to world
+    virtual int GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part) = 0; // slot 11, surface type
+    virtual int GetNewestPart();                                       // slot 12
+    virtual void SetCurrentPart(int value);                             // slot 13
+    virtual void* GetBox();                                     // slot 14, the box
+    virtual int SetVolumes();                                       // slot 15
+    virtual CollisionVolumeSet* GetVolumes();                       // slot 16, the volumes when they are used
+    virtual void UseVolumes(int use);                               // slot 17
+    virtual ActorInterface* GetIgnoredInterface();                           // slot 18, the one it does not collide with
 };
 SIZE_CHECK(ActorInterface, 0x4);
 
@@ -283,8 +283,8 @@ OFFSET_CHECK(ActorListNode, next, 0x14);
 class ActorListOwner {
 public:
     // vtable pointer at 0x00
-    virtual ActorListNode* ActorListOwner_v00(CActor* actor, ActorList* list); // slot 0, creates a node
-    virtual void ActorListOwner_v01(ActorListNode* node);                   // slot 1, frees a node
+    virtual ActorListNode* CreateNode(CActor* actor, ActorList* list); // slot 0, creates a node
+    virtual void FreeNode(ActorListNode* node);                   // slot 1, frees a node
 };
 SIZE_CHECK(ActorListOwner, 0x4);
 
@@ -297,10 +297,10 @@ public:
 
     ActorList(ActorListOwner* owner);                                       // 0x8023DE0C
     virtual ~ActorList();                                                   // slot 0, 0x8023DE2C
-    virtual void ActorList_v01();                                           // slot 1, 0x8023E1D0: Actor_v14
-    virtual void ActorList_v02();                                           // slot 2, 0x8023E234: Actor_v15 in small steps
-    virtual void ActorList_v03();                                           // slot 3, 0x8023E2E8: Actor_v16
-    virtual void ActorList_v04();                                           // slot 4, 0x8023E34C: Actor_v12
+    virtual void BeginFrame();                                           // slot 1, 0x8023E1D0: PreUpdate
+    virtual void Advance();                                           // slot 2, 0x8023E234: Step in small steps
+    virtual void EndFrame();                                           // slot 3, 0x8023E2E8: PostUpdate
+    virtual void UpdateModels();                                           // slot 4, 0x8023E34C: UpdateModel
 
     // Next node, the first one after 0.
     ActorListNode* Next(ActorListNode* node)
@@ -314,7 +314,7 @@ SIZE_CHECK(ActorList, 0xC);
 extern "C" {
 extern GP(CActorMgr) gActorMgr;
 extern S32 gActorSerial;            // CActor::serial of the next actor
-extern S32 lbl_8040576C;            // EVENT_ACTOR_REMOVED once the world has started, sent to the groups in CActor::deathEvents
+extern S32 gEventActorRemoved;            // EVENT_ACTOR_REMOVED once the world has started, sent to the groups in CActor::deathEvents
 }
 
 #endif

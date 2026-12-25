@@ -5,23 +5,23 @@
 #include "game/weapons.h"
 
 extern "C" {
-extern void* const lbl_8036E710[];      // vtable of WeaponDef
-extern void* const lbl_8036A618[];      // vtable of ProjectileWeaponDef
+extern void* const WeaponDef__vtable[];      // vtable of WeaponDef
+extern void* const ProjectileWeaponDef__vtable[];      // vtable of ProjectileWeaponDef
 }
 
 inline CRigidBody::~CRigidBody() {}
 
 CWeapon::~CWeapon() {}
 
-void CWeapon::Actor_v12() { CProtagonist::Protagonist_v24(0); }
+void CWeapon::UpdateModel() { CProtagonist::Animate(0); }
 
-int CWeapon::ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int part) { return surfaceType; }
+int CWeapon::GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part) { return surfaceType; }
 
-CActor* CWeapon::ActorInterface_v05() { return this; }
+CActor* CWeapon::GetActor() { return this; }
 
 static inline void CopyConstruct(WeaponDef* self, const WeaponDef& other)
 {
-    OFF(void* const*, self, 0x48) = lbl_8036E710;
+    OFF(void* const*, self, 0x48) = WeaponDef__vtable;
     self->type = other.type;
     self->modelId = other.modelId;
     self->offset = other.offset;
@@ -40,7 +40,7 @@ static inline void CopyConstruct(WeaponDef* self, const WeaponDef& other)
 extern "C" ProjectileWeaponDef* ProjectileWeaponDef__copy_ctor(ProjectileWeaponDef* self, const ProjectileWeaponDef& other)
 {
     CopyConstruct(self, other);
-    OFF(void* const*, self, 0x48) = lbl_8036A618;
+    OFF(void* const*, self, 0x48) = ProjectileWeaponDef__vtable;
     self->launchFrame = other.launchFrame;
     self->launchOffset = other.launchOffset;
     self->speed = other.speed;

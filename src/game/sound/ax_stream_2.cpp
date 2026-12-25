@@ -20,7 +20,7 @@ void DCInvalidateRange(void* start, unsigned size);
 }
 
 // Volume (0 to 1) in 0.1 dB, the unit of the MIX library.
-static inline int MixerInput(float volume) { return lbl_804070D0 * Sound__VolumeToLogHundredths(volume) / -10000; }
+static inline int MixerInput(float volume) { return kMixSilence * Sound__VolumeToLogHundredths(volume) / -10000; }
 
 int AxStream::Stop(int unused)
 {
@@ -149,7 +149,7 @@ static inline void Construct(AxStream* self, const char* name, const char* path)
 }
 
 // Constructor. A looped stream is not supported.
-extern "C" AxStream* AxStream__Construct_80263604(AxStream* self, const char* name, const char* path, int looped)
+extern "C" AxStream* AxStream__Construct(AxStream* self, const char* name, const char* path, int looped)
 {
     Construct(self, name, path);
     return self;
@@ -233,7 +233,7 @@ extern "C" void AxStream__OnReadComplete(int result, DvdFileInfo* file)
         adpcm.predScale = stream->header.predScale;
         adpcm.yn1 = stream->header.yn1;
         adpcm.yn2 = stream->header.yn2;
-        U32 ratio = ToFixed16((float)stream->header.sampleRate / lbl_80405790);
+        U32 ratio = ToFixed16((float)stream->header.sampleRate / gSoundOutputRate);
         src.ratioHi = ratio >> 16;
         src.ratioLo = ratio;
         AXSetVoiceAdpcm(stream->voice, &adpcm);
@@ -289,7 +289,7 @@ extern "C" void Path__ToForwardSlashes(const char* path, char* out)
 }
 
 // Constructor.
-extern "C" SoundBankGcn* SoundBankGcn__Construct_80263E80(SoundBankGcn* self, SoundDriverGcn* driver)
+extern "C" SoundBankGcn* SoundBankGcn__Construct(SoundBankGcn* self, SoundDriverGcn* driver)
 {
     SoundBank__Construct(self, driver);
     OFF(const char*, self, 0xC) = soundBankGcnVtable;

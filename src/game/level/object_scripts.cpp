@@ -12,7 +12,7 @@
 #include "game/world.h"
 
 extern "C" {
-extern S32 lbl_80405F88;                // seed of the random numbers
+extern S32 gRandomSeed;                // seed of the random numbers
 void ShakeCamera(float seconds, float amplitude, float speed, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 
 void Sheep__IsActorSheep(ts_Actor* ts, int thread) {
@@ -170,8 +170,8 @@ void Tippy__CalcTiltAngle(ts_Actor* ts, int thread) {
     d = d * turn;
     float x = 0.0f, z = 0.0f;
     if (distance != 0.0f) {
-        x = tilt * d.z / distance * lbl_80406F88;
-        z = tilt * -d.x / distance * lbl_80406F88;
+        x = tilt * d.z / distance * kDegToRad;
+        z = tilt * -d.x / distance * kDegToRad;
     }
     ts_PushFloat(ts, thread, x);
     ts_PushFloat(ts, thread, z);
@@ -203,8 +203,8 @@ static inline void StepSpeed(float& result, float speed, float goal) {
     }
 }
 static inline void SetSpeed(CFloater* self, float speed) {
-    self->PathFollower_v16(speed);
-    self->PathFollower_v15(speed);
+    self->SetSpeed(speed);
+    self->SetTargetSpeed(speed);
 }
 // By value: the code copies the whole vector for each component.
 static inline float CopyX(Vec3f v) { return v.x; }
@@ -315,7 +315,7 @@ void SpawnGenerator__GetSpawnPoint(ts_Actor* ts, int thread) {
         y = CopyY(points[i]);
         z = CopyZ(points[i]);
     } else {
-        int i = Rand__RangeInt(&lbl_80405F88, 0, count - 1);
+        int i = Rand__RangeInt(&gRandomSeed, 0, count - 1);
         x = CopyX(points[i]);
         y = CopyY(points[i]);
         z = CopyZ(points[i]);
@@ -342,7 +342,7 @@ void SpawnGenerator__GetRandomVelocity(ts_Actor* ts, int thread) {
     ZeroVec(vel);
     vel = to - *from;
     NormFast(vel);
-    vel = vel * RandRange(&lbl_80405F88, 2.0f, 8.0f);
+    vel = vel * RandRange(&gRandomSeed, 2.0f, 8.0f);
     float velX = vel.x, velY = vel.y, velZ = vel.z;
     ts_PushFloat(ts, thread, velX);
     ts_PushFloat(ts, thread, velY);

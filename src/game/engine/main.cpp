@@ -17,7 +17,7 @@ enum {
 };
 
 extern "C" {
-extern S32 lbl_804055C8;            // FileError of the disc drive, 0 when it is fine
+extern S32 gDiscError;            // FileError of the disc drive, 0 when it is fine
 void OSInit();
 void OSResumeThread(void* thread);
 void OSSuspendThread(void* thread);
@@ -124,9 +124,9 @@ void EngineBase__SystemThread(EngineBase* self) {
             }
             held = 0;
         }
-        lbl_804055C8 = DVD__MapStatusToFileError(DVDGetDriveStatus(), 0);
+        gDiscError = DVD__MapStatusToFileError(DVDGetDriveStatus(), 0);
         // No input while there is a message about the disc.
-        if (lbl_804055C8) {
+        if (gDiscError) {
             for (int i = 0; i < CInputMgr::kNumDevices; i++) {
                 self->pads[i].stickX = 0;
                 self->pads[i].stickY = 0;

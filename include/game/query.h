@@ -24,7 +24,7 @@ public:
 
     void Init()
     {
-        category |= kLayer20000000;
+        category |= kLayerQueries;
         ignored = 0;
         ownsIgnored = 0;
         selectShape = 1;
@@ -40,7 +40,7 @@ public:
         }
         mark.Release();
     }
-    virtual CollisionInterface* StageEntity_v01(CStageEntity* other);   // slot 1, 0x80232DC8, 0 for an ignored actor
+    virtual CollisionInterface* GetCollisionInterface(CStageEntity* other);   // slot 1, 0x80232DC8, 0 for an ignored actor
     virtual const char* GetTypeName();                                  // slot 4, 0x80232E30
     virtual void Begin();                                               // slot 6, 0x80232DC0, before a cast
     virtual void End();                                                 // slot 7, 0x80232DC4, after it
@@ -124,7 +124,7 @@ public:
 
     CQueryAabb(const TypeId& id = kClass_QueryAabb[0]) : CQuery(id) { SetShape(&box); }
     ~CQueryAabb();                                                      // 0x80183B80
-    virtual int StageEntity_v00(StageVolume* out);                      // 0x80183D98
+    virtual int GetStageVolume(StageVolume* out);                      // 0x80183D98
     virtual const char* GetTypeName();                                  // 0x80183DEC
 };
 SIZE_CHECK(CQueryAabb, 0x78);
@@ -136,7 +136,7 @@ public:
 
     CQuerySphere(const TypeId& id = kClass_QuerySphere[0]) : CQuery(id) { SetShape(&sphere); }
     ~CQuerySphere();                                                    // 0x80181AE4
-    virtual int StageEntity_v00(StageVolume* out);                      // 0x80181CFC
+    virtual int GetStageVolume(StageVolume* out);                      // 0x80181CFC
     virtual const char* GetTypeName();                                  // 0x80181DA8
 };
 SIZE_CHECK(CQuerySphere, 0x70);
@@ -148,7 +148,7 @@ public:
 
     CQueryObb(const TypeId& id = kClass_QueryObb[0]) : CQuery(id) { SetShape(&box); }
     ~CQueryObb();                                                       // 0x801816FC
-    virtual int StageEntity_v00(StageVolume* out);                      // 0x80181914
+    virtual int GetStageVolume(StageVolume* out);                      // 0x80181914
     virtual const char* GetTypeName();                                  // 0x80181AD8
 };
 SIZE_CHECK(CQueryObb, 0xB4);
@@ -159,8 +159,8 @@ public:
     GP(CollisionVolumeSet) volumes;     // 0x5C
 
     CQueryObbChildList(const TypeId& id) : CQuery(id) {}
-    virtual int StageEntity_v00(StageVolume* out);                      // 0x8020C478
-    virtual CollisionInterface* StageEntity_v01(CStageEntity* other);   // 0x8020C5DC
+    virtual int GetStageVolume(StageVolume* out);                      // 0x8020C478
+    virtual CollisionInterface* GetCollisionInterface(CStageEntity* other);   // 0x8020C5DC
     virtual const char* GetTypeName();                                  // 0x8020C644
 };
 
@@ -169,7 +169,7 @@ class CQueryLine : public CQuery {
 public:
     RayShape ray;                    // 0x5C
 
-    CQueryLine(const TypeId& id = kClass_64000000[0]) : CQuery(id)
+    CQueryLine(const TypeId& id = kClass_QueryLine[0]) : CQuery(id)
     {
         selectShape = 0;
         SetShape(&ray);
@@ -179,9 +179,9 @@ public:
         selectShape = 0;
         SetShape(&ray);
     }
-    ~CQueryLine();                                                      // CastQuery__dtor_a
+    ~CQueryLine();                                                      // CQueryLine__dtor
     RayShape& GetRay() { return ray; }
-    virtual int StageEntity_v00(StageVolume* out);                      // 0x802C3544
+    virtual int GetStageVolume(StageVolume* out);                      // 0x802C3544
     virtual const char* GetTypeName();                                  // 0x802C3644
     virtual void Begin();                                               // 0x802C3394
     virtual void End();                                                 // 0x802C34F0
@@ -189,8 +189,8 @@ public:
 SIZE_CHECK(CQueryLine, 0x90);
 
 extern "C" {
-extern F32 lbl_80405900;        // 20: height from which CQueryXZ starts
-extern F32 lbl_80405908;        // 40: its length
+extern F32 kQueryXZHeight;        // 20: height from which CQueryXZ starts
+extern F32 kQueryXZLength;        // 40: its length
 }
 
 // Vertical ray through a point of the ground plane, nearest hit. Type string "XZ", vtable 0x80384B20.
@@ -205,17 +205,17 @@ public:
     void Set(float x, float y, float z) { SetTop(y); SetXZ(x, z); }
     void Above(const Vec3f& p, float h) { Set(p.x, p.y + h, p.z); }
 
-    CQueryXZ(const TypeId& id = kClass_68000000[0]) : CQuery(id)
+    CQueryXZ(const TypeId& id = kClass_QueryXZ[0]) : CQuery(id)
     {
         selectShape = 0;
         SetShape(&ray);
-        ray.Init(kRayNearest, 0.0f, lbl_80405908);
-        SetTop(lbl_80405900);
+        ray.Init(kRayNearest, 0.0f, kQueryXZLength);
+        SetTop(kQueryXZHeight);
         SetXZ(0.0f, 0.0f);
     }
-    ~CQueryXZ();                                                        // CQuery__dtor
+    ~CQueryXZ();                                                        // CQueryXZ__dtor
     RayShape& GetRay() { return ray; }
-    virtual int StageEntity_v00(StageVolume* out);                      // 0x802C3D6C
+    virtual int GetStageVolume(StageVolume* out);                      // 0x802C3D6C
     virtual const char* GetTypeName();                                  // 0x802C3D9C
     virtual void Begin();                                               // 0x802C3C54
     virtual void End();                                                 // 0x802C3CA0
@@ -269,7 +269,7 @@ public:
     typedef void (*LayerFunc)(unsigned layer, int on, void* arg);
 
     GP(CollisionBounds) bounds;     // 0x00
-    MarkPool pool;                  // 0x04: results of the casts, gCollisionInner
+    MarkPool pool;                  // 0x04: results of the casts, gCollisionPool
     CStageTerrain terrain;          // 0x38
     CStageStatic statics;           // 0x1088
     SpatialTreeRef entities;        // 0x10E4: actors that can be hit
@@ -326,7 +326,7 @@ OFFSET_CHECK(CCollisionMgr, layers, 0x10F8);
 
 extern "C" {
 extern GP(CCollisionMgr) gCollision;
-extern GP(MarkPool) gCollisionInner;    // &gCollision->pool
+extern GP(MarkPool) gCollisionPool;    // &gCollision->pool
 }
 
 // Releases the results of earlier casts, then casts the query.
@@ -347,8 +347,8 @@ inline void CQuery::Ignore(CActor* actor)
         ignored = 0;
         ownsIgnored = 0;
     } else {
-        ignored = MakeIgnoreList(gCollisionInner, actor, 0);
-        MarkPool* p = gCollisionInner;
+        ignored = MakeIgnoreList(gCollisionPool, actor, 0);
+        MarkPool* p = gCollisionPool;
         ownsIgnored = 1;
         mark.Set(p);
     }
@@ -437,7 +437,7 @@ struct RayHit {
         case kPairRayObb:
             pos = ((RayObbPair*)p)->pos;
             normal = ((RayObbPair*)p)->normal;
-            if (kClass_40000000->Is(entity->type.value)) {
+            if (kClass_Static->Is(entity->type.value)) {
                 StaticBox* s = (StaticBox*)(ObbShape*)((RayObbPair*)p)->box;
                 actor = 0;
                 material = s->material;
@@ -447,7 +447,7 @@ struct RayHit {
                 material = 0xffff;
                 ActorInterface* a = (ActorInterface*)(CollisionInterface*)actor->collision;
                 if (!a) surface = 0xff;
-                else surface = a->ActorInterface_v11(pos, -Normal(), -1);
+                else surface = a->GetSurfaceType(pos, -Normal(), -1);
             } else {
                 actor = 0;
                 material = 0xffff;

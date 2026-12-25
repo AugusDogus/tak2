@@ -682,10 +682,10 @@ OFFSET_CHECK(NapalmManager, blobs, 0x1C);
 OFFSET_CHECK(NapalmManager, sfx, 0x3C);
 
 extern "C" {
-extern EffectHandleMgr lbl_803D6F84;
-extern SwooshMgr lbl_803D7078;
-extern GP(TireTrackMgr) gTracks;
-extern GP(GroundDecalMgr) gWorldFx40;
+extern EffectHandleMgr gScreenQuads;
+extern SwooshMgr gSwooshMgr;
+extern GP(TireTrackMgr) gTireTracks;
+extern GP(GroundDecalMgr) gGroundDecals;
 extern GP(GroundShadowMgr) gShadows;
 }
 

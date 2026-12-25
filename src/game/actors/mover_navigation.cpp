@@ -12,9 +12,9 @@
 
 extern "C" {
 // 0, 10, 30, 60, 90, 120, 150, 180: degrees to both sides that CMover__AdjustHeadingToAvoidObstacles tries.
-extern const F32 lbl_8037CCC8[8];
-extern char lbl_80344EA0[];         // vtable of PooledObject
-extern char lbl_80344E50[];         // vtable of PooledListChunk
+extern const F32 kAvoidTurnAngles[8];
+extern char PooledObject__vtable[];         // vtable of PooledObject
+extern char PooledListChunk__vtable[];         // vtable of PooledListChunk
 }
 
 static inline U32 TypeOf(CStageEntity* e) { return e->type.value; }
@@ -69,7 +69,7 @@ struct ProbeHit : RayHit {
         case kPairRayObb:
             pos = ((RayObbPair*)p)->pos;
             normal = ((RayObbPair*)p)->normal;
-            if (IsKind(entity, kClass_40000000)) {
+            if (IsKind(entity, kClass_Static)) {
                 StaticBox* s = (StaticBox*)(ObbShape*)((RayObbPair*)p)->box;
                 actor = 0;
                 material = s->material;
@@ -79,7 +79,7 @@ struct ProbeHit : RayHit {
                 material = -1;
                 ActorInterface* a = actor->collision;
                 if (!a) surface = 0xff;
-                else surface = a->ActorInterface_v11(pos, -Self(Normal()), -1);
+                else surface = a->GetSurfaceType(pos, -Self(Normal()), -1);
             } else {
                 actor = 0;
                 material = -1;
@@ -104,7 +104,7 @@ static inline bool Cast(CQueryLine& q, ProbeHit& hit) { return hit.Read(q.GetRay
 static inline float Zero() { return 0.0f; }
 static inline bool NearZero(float x) { return __builtin_fabsf(x) < 1e-7f; }
 
-static inline ObbShape* BoxOf(ActorInterface& i) { return (ObbShape*)i.ActorInterface_v14(); }
+static inline ObbShape* BoxOf(ActorInterface& i) { return (ObbShape*)i.GetBox(); }
 
 // Turns a heading by growing steps to both sides until a probe of length `len` hits nothing and has ground without water at most
 // `drop` below its end. Returns the heading unchanged if there is none.
@@ -120,7 +120,7 @@ extern "C" float CMover__AdjustHeadingToAvoidObstacles(CMover* self, float yaw, 
     from.Set(X(self->Pos()), Y(self->Pos()) + Y(self->obbCenterLocal) - BoxOf(*self)->box.hi.y * 0.5f, self->Pos().z);
     ahead.Set(0.0f, 0.0f, len);
     for (int i = 0; i < 8; i++) {
-        float turn = lbl_8037CCC8[i];
+        float turn = kAvoidTurnAngles[i];
         int sides = NearZero(turn) || NearZero(turn - 180.0f) ? 1 : 2;
         while (sides--) {
             float angle = Rad(turn) + yaw;
@@ -236,7 +236,7 @@ extern "C" float CMover__FindBestEscapeAngle(CMover* self, int n, float len, flo
 }
 
 // Is there no ground up to 1 below its feet at the distance dist in the direction dir? Clears dir->y.
-int CMover::Mover_v63(Vec3f* dir, F32 dist)
+int CMover::CheckPitVector(Vec3f* dir, F32 dist)
 {
     dir->y = 0.0f;
     gCollision->pool.Rewind();
@@ -250,12 +250,12 @@ int CMover::Mover_v63(Vec3f* dir, F32 dist)
 }
 
 // Is there a wall within dist in the direction dir? Clears dir->y.
-int CMover::Mover_v64(Vec3f* dir, F32 dist)
+int CMover::CheckObstacleVector(Vec3f* dir, F32 dist)
 {
     dir->y = 0.0f;
     CQueryLine q;
     q.GetRay().SetMode(kRayAny);
-    q.includeMask = kLayerC0000000;
+    q.includeMask = kLayerWorld;
     q.GetRay().Start() = CActor::pos;
     q.GetRay().Start().y += 0.1f;
     q.GetRay().Dir() = *dir;
@@ -321,7 +321,7 @@ extern "C" void CMover__FleeActor_InsidePaths(CMover* self, CActor* from, float 
     b.y = pos.Ref().y;
     if (!outside) {
         if (Outside(next, a, b, nextWidthSq)) {
-            turnSpeed = lbl_80406F6C;
+            turnSpeed = kTwoPI;
             inside = 0;
         }
     }
@@ -340,7 +340,7 @@ extern "C" void CMover__FleeActor_InsidePaths(CMover* self, CActor* from, float 
         else target = sidePt - (sidePt - otherPt) * 0.5f;
         yaw = Atan2(target.x - pos.x, target.z - pos.Ref().z);
         if (widthSq < 5.0f && inside) {
-            if (Abs(WrapPi(heading - yaw)) > lbl_80406F70) {
+            if (Abs(WrapPi(heading - yaw)) > kHalfPI) {
                 p = pos + fwd * 1.5f;
                 t = side->GetNearestDistance(p);
                 sideDir = side->GetTangentAtDistance(t);
@@ -364,8 +364,8 @@ extern "C" void CMover__FleeActor_InsidePaths(CMover* self, CActor* from, float 
             Vec3f d = pos - sidePt;
             d.Normalize();
             float diff = WrapPi(yaw - away);
-            if (Abs(diff) > lbl_80406F70) {
-                float over = Abs(diff) - lbl_80406F70;
+            if (Abs(diff) > kHalfPI) {
+                float over = Abs(diff) - kHalfPI;
                 if (diff > 0.0f) yaw -= over;
                 else yaw += over;
             }
@@ -405,7 +405,7 @@ extern "C" void CMover__ReturnToPath(CMover* self, float speed, int mode, S32* b
     if (ahead < 0.0f) ahead = 0.0f;
     dir = path->GetTangentAtDistance(t);
     float yaw = Yaw(dir);
-    if (mode == 2 || (Abs(WrapPi(yaw - self->angles.y)) > lbl_80406F70 && mode != 1)) {
+    if (mode == 2 || (Abs(WrapPi(yaw - self->angles.y)) > kHalfPI && mode != 1)) {
         target = path->EvaluateAtDistance(t - ahead);
         *back = 1;
     } else {
@@ -445,7 +445,7 @@ extern "C" float CMover__UpdateBuoyancy(CMover* self)
         SetY(up, 1.0f);
         CQueryLine q;
         q.GetRay().SetMode(kRayNearest);
-        q.includeMask = kLayerC0000000;
+        q.includeMask = kLayerWorld;
         q.GetRay().Start() = self->CActor::pos;
         q.GetRay().Start().y += 0.1f;
         q.GetRay().Dir() = up;
@@ -469,7 +469,7 @@ extern "C" int CMover__EnsureNavigator(CMover* self)
 // Friction between two surface types, from tables\SurfSurf.tbd.
 extern "C" float CMover__GetSurfaceFriction(CMover* self, int surface, int ground)
 {
-    SurfacePair* pair = (SurfacePair*)SurfSurf__GetPairCell(&lbl_803D3C58, surface, ground);
+    SurfacePair* pair = (SurfacePair*)SurfSurf__GetPairCell(&gSurfSurfRecord, surface, ground);
     if (pair) return pair->cog * 2.0f;
     return 2.0f;
 }

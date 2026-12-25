@@ -13,7 +13,7 @@
 #include "math/geom.h"
 
 extern "C" {
-extern U32 lbl_803A150C[3];             // colours of the two players and of a tie, RGBA
+extern U32 kPlayerColors[3];             // colours of the two players and of a tie, RGBA
 
 int PlaySound(const char* name, float volume, void** sound, float pitch) asm("Sfx__Play2D");
 }
@@ -73,7 +73,7 @@ AvatarBoardState::~AvatarBoardState()
 }
 
 // Puts the avatar at the origin, at rest and without a rotation: the zeroed position also serves as the angles.
-void AvatarBoardState::AvatarBoardState_v28()
+void AvatarBoardState::ResetToOrigin()
 {
     avatar->CActor::pos.Zero();
     CAvatar* a = avatar;
@@ -158,7 +158,7 @@ extern "C" void AvatarBoardState__Reset(AvatarBoardState* self)
 
     float y = (float)(U32)self->avatar->playerIndex * 240.0f + 44.0f;
     self->timerText.SetShadow(1, 255, 2, 2);
-    self->timerText.SetColorPacked(lbl_803A150C[self->avatar->playerIndex]);
+    self->timerText.SetColorPacked(kPlayerColors[self->avatar->playerIndex]);
     self->timerText.SetScale(1.0f, 1.0f);
     self->timerText.SetPivot(0.0f, 0.5f);
     self->timerText.SetPos(32.0f, y);
@@ -186,7 +186,7 @@ extern "C" void AvatarBoardState__Reset(AvatarBoardState* self)
     if (self->avatar->snowTrack) {
         TireTrack__FreePiece(self->avatar->snowTrack);
         // The last player clears the tracks of all.
-        if ((U32)self->avatar->playerIndex + 1 == gWorld->setup->numPlayers) TireTrackMgr__FreeAllPieces(gTracks);
+        if ((U32)self->avatar->playerIndex + 1 == gWorld->setup->numPlayers) TireTrackMgr__FreeAllPieces(gTireTracks);
     }
     self->hadTrack = 0;
 }
@@ -220,7 +220,7 @@ void AvatarBoardState::Place(Vec3f* pos, float heading)
     Vec3f up(0.0f, 1.0f, 0.0f);
     frozen = 1;
     controlled = 0;
-    MathUtil__OffsetPointXZByAngle(heading * lbl_80406F8C + 90.0f, 1.0f, &origin, &forward);
+    MathUtil__OffsetPointXZByAngle(heading * kRadToDeg + 90.0f, 1.0f, &origin, &forward);
     SetY(forward, 0.0f);
     NormFast(forward);
     AvatarBoardState__SetOrientation(this, forward, up);
@@ -238,17 +238,17 @@ void AvatarBoardState::Place(Vec3f* pos, float heading)
     scoreTextTime = 10.0f;
 }
 
-// The avatar appears. After the first time it stays hidden for a second behind an effect; AvatarState_v04 shows it then.
-void AvatarBoardState::AvatarState_v03()
+// The avatar appears. After the first time it stays hidden for a second behind an effect; UpdateAppear shows it then.
+void AvatarBoardState::Appear()
 {
     if (avatar->timesAppeared > 0) {
-        avatar->Actor_v11(1);
+        avatar->Hide(1);
         avatar->stunTime = 1.0f;
         CAvatar__EnableControl(avatar, 0);
         ParticleEffect__Spawn("TakAppear", &avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         void* sound;
         PlaySound("tak_respawn", 1.0f, &sound, 0.0f);
-        Sound__SetHandleVolumeAndPitch((S32)sound, 1.0f, 1.0f);
+        Sound__SetHandleEffectSend((S32)sound, 1.0f, 1.0f);
         if (sound) VoiceHandle__Destroy((VoiceHandle*)sound, 3);
         PlayRespawnVoiceOver(avatar);
     }
@@ -256,12 +256,12 @@ void AvatarBoardState::AvatarState_v03()
 }
 
 // Ends the time in which the avatar is hidden.
-void AvatarBoardState::AvatarState_v04()
+void AvatarBoardState::UpdateAppear()
 {
     if (avatar->stunTime > 0.0f) {
         Approach(avatar->stunTime, 0.0f, gTime.dt);
         if (avatar->stunTime == 0.0f) {
-            avatar->Actor_v11(0);
+            avatar->Hide(0);
             CAvatar__EnableControl(avatar, 1);
         }
     }

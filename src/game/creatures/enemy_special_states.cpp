@@ -15,7 +15,7 @@
 enum { kCutsceneRunning = 0x800 };  // CutscenePlayer::flags
 
 extern "C" {
-extern Vec3f lbl_803D613C;              // zero
+extern Vec3f kZeroVector;              // zero
 
 int IsActionDown(ControllerMap* map, int action, int raw) asm("ControllerMap__IsHeld");
 }
@@ -369,7 +369,7 @@ void Angler__UpdateSwallow(CEnemy* self)
         break;
     case kPhaseRun: {
         if ((self->target->ts->flags & kInstanceHidden) == 0) {
-            TargetAvatar(self)->Actor_v11(1);
+            TargetAvatar(self)->Hide(1);
             IgnoreActor(self, Interface(TargetAvatar(self)));
             CAvatar__PlaceAt(TargetAvatar(self), &self->CActor::pos, TargetAvatar(self)->yaw);
             CAvatar__EnableControl(TargetAvatar(self), 1);
@@ -442,7 +442,7 @@ void Angler__UpdateSwallow(CEnemy* self)
             CAvatar* avatar = TargetAvatar(self);
             v = v + self->Pos();
             CAvatar__EnableControl(avatar, 1);
-            avatar->Actor_v11(0);
+            avatar->Hide(0);
             PutDown(avatar, v);
             if (avatar->mode == AVATAR_MODE_ROAM) avatar->mode = AVATAR_MODE_NONE;
             self->event = kAnglerLeaves;
@@ -450,7 +450,7 @@ void Angler__UpdateSwallow(CEnemy* self)
         } else if (self->event == kAnglerExplodes) {
             Vec3f pos = self->CActor::pos;
             pos.y += 1.0f;
-            TargetAvatar(self)->Actor_v11(0);
+            TargetAvatar(self)->Hide(0);
             CAvatar__EnableControl(TargetAvatar(self), 1);
             Sfx__Play3DAtPos("angler_explode", &self->CActor::pos, 0);
             SpawnEffect("BarrelExp", &pos);
@@ -509,10 +509,10 @@ void Shaman__UpdateBurst(CEnemy* self)
     switch (self->statePhase) {
     case kPhaseStart:
         CEnemy__HideEffects(self);
-        self->Actor_v11(1);
+        self->Hide(1);
         CEnemy__BreakApart(self, 1.0f);
         CProtagonist__DisableCollision(self);
-        self->vel = lbl_803D613C;
+        self->vel = kZeroVector;
         self->respawnTime = gTime.prevTime + 1.0f;
         CEnemy__SetPhase(self, kPhaseRun);
         break;
@@ -692,7 +692,7 @@ void Warrior__UpdatePickUpGrunt(CEnemy* self)
     case 5:
         if (!self->trails[self->gunkHits - 1]) {
             U8 bone;
-            CActor__GetBoneMatrix(self, "riderbone", &bone);
+            CActor__FindBoneId(self, "riderbone", &bone);
             self->trails[self->gunkHits - 1] =
                 (void*)Attacher__AttachActorToBone(self->partner, self, (Bone*)CActor__GetBoneById(self, bone), 0, 0.0f, 0.0f);
             WaitForAnimation(self);
@@ -733,7 +733,7 @@ void CEnemy__UpdateJumpToPoint(CEnemy* self)
     }
     case 1: {
         if (!self->onGround) return;
-        self->vel = lbl_803D613C;
+        self->vel = kZeroVector;
         CActor* avatar = NearestAvatar(self->CActor::pos);
         CEnemy__TurnToward(self, avatar->pos);
         self->wantedYaw = self->aimYaw;

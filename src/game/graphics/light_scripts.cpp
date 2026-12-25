@@ -28,13 +28,13 @@ void Light__CreatePointLight(ts_Actor* ts, int thread) {
     light->color = color;
     light->SetPos(pos);
     light->SetAttenuation(0.0f, 0.0f, attenuation);
-    LightMgr__AddDynamicLight(&lbl_803D617C, light);
+    LightMgr__AddDynamicLight(&gLightMgr, light);
     ts_PushInt(ts, thread, (int)light);
 }
 
 void Light__DestroyPointLight(ts_Actor* ts, int thread) {
     Light* light = PopLight(ts, thread);
-    LightMgr__RemoveDynamicLight(&lbl_803D617C, light);
+    LightMgr__RemoveDynamicLight(&gLightMgr, light);
     if (light) delete light;
 }
 
@@ -76,7 +76,7 @@ void Light__EnableByName(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     if (!ts_PopInt(ts, thread)) on = 0;
-    Light* light = LightMgr__FindByName(&lbl_803D617C, name);
+    Light* light = LightMgr__FindByName(&gLightMgr, name);
     if (!light) return;
     if (on) light->flags |= kLight_On;
     else light->flags &= ~kLight_On;

@@ -29,11 +29,11 @@ struct RowTable {
 SIZE_CHECK(RowTable, 0x14);
 
 extern "C" {
-extern const char lbl_80379B90[];                   // vtable of RowTable
-extern const char lbl_80379BC0[];                   // vtable of its base
+extern const char RowTable__vtable[];                   // vtable of RowTable
+extern const char RowTableBase__vtable[];                   // vtable of its base
 // Static local of MathUtil__GetBallisticPathPosition and its guard.
-extern Vec3f sPathPosition asm("lbl_803D3C88");
-extern S32 sPathPositionReady asm("lbl_80405F18");
+extern Vec3f sPathPosition;
+extern S32 sPathPositionReady;
 
 // ---- Polynomials ----
 
@@ -395,16 +395,16 @@ int MathUtil__SolveSymmetricSystem(F32* matrix, F32* values, int size, float eps
 }
 
 // Destructor of RowTable. Bit 0 of `flags`: free the object too.
-void Assert__Destroy(RowTable* self, int flags)
+void RowTable__dtor(RowTable* self, int flags)
 {
-    self->vtable = lbl_80379B90;
+    self->vtable = RowTable__vtable;
     if (self->unk_C) delete[] self->unk_C;
     if (self->unk_8) delete[] self->unk_8;
     for (int i = 0; i < self->rowCount; i++) {
         if (self->rows[i]) delete[] self->rows[i];
     }
     if (self->rows) delete[] self->rows;
-    self->vtable = lbl_80379BC0;
+    self->vtable = RowTableBase__vtable;
     if (flags & 1) Heap_Delete(self);
 }
 
@@ -536,16 +536,16 @@ int MathUtil__FindRootSecant(RootFunction* f, F32* x, float step, float toleranc
 int fn_801B7684() { return 0; }
 
 // Destructor of the base of RowTable.
-void fn_801B768C(RowTable* self, int flags)
+void RowTableBase__dtor(RowTable* self, int flags)
 {
-    self->vtable = lbl_80379BC0;
+    self->vtable = RowTableBase__vtable;
     if (flags & 1) Heap_Delete(self);
 }
 
 // Destructor of a class between the two.
 void fn_801B76C0(RowTable* self, int flags)
 {
-    self->vtable = lbl_80379BC0;
+    self->vtable = RowTableBase__vtable;
     if (flags & 1) Heap_Delete(self);
 }
 }

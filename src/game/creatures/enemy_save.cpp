@@ -52,11 +52,11 @@ static inline void MoveObbCenter(CSimple* actor) { actor->obbCenter = actor->obb
 
 extern "C" int CEnemy__GetRecordSize(CEnemy* self) { return sizeof(EnemyRecord); }
 
-int CEnemy::Actor_v22() { return CEnemy__GetRecordSize(this) + CFighter::Actor_v22(); }
+int CEnemy::GetSaveSize() { return CEnemy__GetRecordSize(this) + CFighter::GetSaveSize(); }
 
 // Effects, sounds and helpers are not saved. After loading, a warrior gets its collision volumes again, a half transparent or
 // invisible enemy its look, and enemies in the middle of an attack with a partner start again.
-int CEnemy::Actor_v23(void* data, int save)
+int CEnemy::SaveRestore(void* data, int save)
 {
     EnemyRecord* record = (EnemyRecord*)data;
     if (save) {
@@ -114,7 +114,7 @@ int CEnemy::Actor_v23(void* data, int save)
             CProtagonist__ScaleBoneVolume(this, "head", &scale);
             scale.Set(0.25f, 0.25f, 0.25f);
             CProtagonist__ScaleBoneVolume(this, "club3", &scale);
-            Protagonist_v37(1);
+            SetUseVolumes(1);
         }
         if (phasingState == ENEMY_INVISIBLE) {
             CSimple__SetAlpha(this, 0.0f);
@@ -127,7 +127,7 @@ int CEnemy::Actor_v23(void* data, int save)
             if (!Cast__IsProtagonist(this)) CProtagonist__EnableCollision(this);
         }
     }
-    CFighter::Actor_v23((char*)record + CEnemy__GetRecordSize(this), save);
+    CFighter::SaveRestore((char*)record + CEnemy__GetRecordSize(this), save);
     if (!save) {
         if (kind == ENEMY_GRUNT && (State(this) == ENEMY_STATE_SPECIAL || State(this) == ENEMY_STATE_SPECIAL_END)) {
             CEnemy__SetBox(this, 0.5f, 0.8f, 0.5f, NO_HEIGHT);
@@ -139,7 +139,7 @@ int CEnemy::Actor_v23(void* data, int save)
             CEnemy__SetState(this, ENEMY_STATE_IDLE);
         }
     }
-    return CEnemy::Actor_v22();
+    return CEnemy::GetSaveSize();
 }
 
 extern "C" {

@@ -43,12 +43,12 @@ void AvatarInput__Update(AvatarInput* self)
     if (self->map == 0) return;
     if (self->enabled != 0) {
         for (int i = 0; i < 19; i++) {
-            if (self->map->handlers[i][PRESSED] != 0 && ControllerMap__IsPressed(Pad(self), lbl_8035FF84[i].action, lbl_8035FF84[i].ignoreShift) != 0)
+            if (self->map->handlers[i][PRESSED] != 0 && ControllerMap__IsPressed(Pad(self), kAvatarButtons[i].action, kAvatarButtons[i].ignoreShift) != 0)
                 self->map->handlers[i][PRESSED]->Call();
-            if (self->map->handlers[i][RELEASED] != 0 && ControllerMap__IsReleased(Pad(self), lbl_8035FF84[i].action, lbl_8035FF84[i].ignoreShift) != 0)
+            if (self->map->handlers[i][RELEASED] != 0 && ControllerMap__IsReleased(Pad(self), kAvatarButtons[i].action, kAvatarButtons[i].ignoreShift) != 0)
                 self->map->handlers[i][RELEASED]->Call();
             if (self->map->handlers[i][HELD] != 0 &&
-                ControllerMap__IsHeld(Pad(self), lbl_8035FF84[i].action, lbl_8035FF84[i].ignoreShift) != 0)
+                ControllerMap__IsHeld(Pad(self), kAvatarButtons[i].action, kAvatarButtons[i].ignoreShift) != 0)
                 self->map->handlers[i][HELD]->Call();
         }
         StickHandler* stick = (StickHandler*)self->map->stick;
@@ -67,7 +67,7 @@ void AvatarInput__ReleaseAll(AvatarInput* self)
 {
     if (!self->map) return;
     for (int i = 0; i < 19; i++) {
-        if (self->map->handlers[i][RELEASED] && ControllerMap__IsHeld(Pad(self), lbl_8035FF84[i].action, lbl_8035FF84[i].ignoreShift))
+        if (self->map->handlers[i][RELEASED] && ControllerMap__IsHeld(Pad(self), kAvatarButtons[i].action, kAvatarButtons[i].ignoreShift))
             self->map->handlers[i][RELEASED]->Call();
     }
 }

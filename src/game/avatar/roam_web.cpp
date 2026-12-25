@@ -92,7 +92,7 @@ void AvatarRoamWeb::AfterSteps()
 {
     AvatarModeRoam__AfterSteps(mode);
     CAvatar__SetBoundsMinY(avatar, 0.0f);
-    avatar->Actor_v17();
+    avatar->OnMoved();
 }
 
 extern "C" {

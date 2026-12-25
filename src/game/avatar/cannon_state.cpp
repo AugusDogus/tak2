@@ -16,27 +16,27 @@ enum {
     USER_CAM_CANNON = 3                 // argument of UserCamera__Start
 };
 
-extern template struct LazyValue<AvatarMountState_36BA40, S32>;
-extern template struct FunctorA<AvatarMountState_36BA40>;
+extern template struct LazyValue<AvatarCannonState, S32>;
+extern template struct FunctorA<AvatarCannonState>;
 
 extern "C" {
 }
 
 static inline CPowerCannon* GetCannon(AvatarModeMount* mode) { return (CPowerCannon*)CAvatar__GetMount(mode); }
 
-AvatarMountState_36BA40::AvatarMountState_36BA40(CAvatar* avatar, AvatarModeMount* mode)
-    : AvatarMountState(avatar, mode), on_114(this, &AvatarMountState_36BA40::On_80155DCC)
+AvatarCannonState::AvatarCannonState(CAvatar* avatar, AvatarModeMount* mode)
+    : AvatarMountState(avatar, mode), on_114(this, &AvatarCannonState::On_80155DCC)
 {
 }
 
-void AvatarMountState_36BA40::Init() {}
+void AvatarCannonState::Init() {}
 
 // The avatar takes its seat. It faces where the cannon moves, or along the cannon when that stands still.
-void AvatarMountState_36BA40::AvatarState_v13()
+void AvatarCannonState::FollowSupport()
 {
     if (GetCannon(mode)) {
-        GetCannon(mode)->Mover_v59(&avatar->CActor::pos);
-        GetCannon(mode)->Mover_v60(&avatar->rot);
+        GetCannon(mode)->GetSeatPosition(&avatar->CActor::pos);
+        GetCannon(mode)->GetSeatRotation(&avatar->rot);
         CAvatar* a = avatar;
         a->vel = GetCannon(mode)->unk_83C;
         CAvatar* b = avatar;
@@ -62,9 +62,9 @@ static inline void IgnoreInterface(CSimple* self, ActorInterface* other)
 {
     self->ignoreInterface = other;
     if (other) {
-        self->ignoreActor = other->ActorInterface_v05();
-        self->ignoredActor = self->ignoreInterface->ActorInterface_v05();
-        if (lbl_80405708) self->ignoredActor->deathEvents |= lbl_80405708;
+        self->ignoreActor = other->GetActor();
+        self->ignoredActor = self->ignoreInterface->GetActor();
+        if (gIgnoredActorEvents) self->ignoredActor->deathEvents |= gIgnoredActorEvents;
     } else {
         self->ignoreActor = 0;
         self->ignoredActor = 0;
@@ -72,7 +72,7 @@ static inline void IgnoreInterface(CSimple* self, ActorInterface* other)
 }
 
 // Gets in. The button that lets the avatar out does not work in Chuckin' Chickens.
-void AvatarMountState_36BA40::Begin()
+void AvatarCannonState::Begin()
 {
     AvatarInputMap* map = &inputs;
     CAvatar__SetInputMap(avatar, map);
@@ -83,18 +83,18 @@ void AvatarMountState_36BA40::Begin()
     GetCannon(mode)->gunner = avatar;
     GetCannon(mode)->rider = (CMover*)(CActor*)(CAvatar*)avatar;
     CameraStack* cameras = &avatar->camera->stack;
-    savedCameraDistance = ((FollowCamera*)CameraList__Find(cameras, kFollowCam))->defaultDistance;
-    UserCamera* camera = (UserCamera*)CameraList__Find(cameras, kUserCam);
+    savedCameraDistance = ((FollowCamera*)CameraStack__Find(cameras, kFollowCam))->defaultDistance;
+    UserCamera* camera = (UserCamera*)CameraStack__Find(cameras, kUserCam);
     camera->player = avatar;
     UserCamera__Start(camera, USER_CAM_CANNON);
     SetMount(avatar, GetCannon(mode));
     IgnoreInterface(GetCannon(mode), avatar->collision);
-    if (!(gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME)) CGameMgr__ShowHint(&gGame->hints, HINT_CANNON, 5.0f, 1);
+    if (!(gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME)) HintTable__Show(&gGame->hints, HINT_CANNON, 5.0f, 1);
 }
 
-void AvatarMountState_36BA40::End()
+void AvatarCannonState::End()
 {
-    if (avatar->healthState > 2) AvatarMountState_36BA40__GetOut(this);
+    if (avatar->healthState > 2) AvatarCannonState__GetOut(this);
     avatar->ignoreActor = 0;
     if (GetCannon(mode)) {
         CPowerCannon* cannon = GetCannon(mode);
@@ -103,19 +103,19 @@ void AvatarMountState_36BA40::End()
         cannon->ignoredActor = 0;
     }
     CameraStack* cameras = &avatar->camera->stack;
-    UserCamera* camera = (UserCamera*)CameraList__Find(cameras, kUserCam);
+    UserCamera* camera = (UserCamera*)CameraStack__Find(cameras, kUserCam);
     camera->player = avatar;
     UserCamera__End(camera);
-    FollowCamera__Reset((FollowCamera*)CameraList__Find(cameras, kFollowCam));
+    FollowCamera__Reset((FollowCamera*)CameraStack__Find(cameras, kFollowCam));
     HintTable__Clear(&gGame->hints);
 }
 
 // Keeps the avatar on its seat until the cannon is reset or the avatar is dead.
-void AvatarMountState_36BA40::Step(F32 dt)
+void AvatarCannonState::Step(F32 dt)
 {
     if (GetCannon(mode)) {
-        GetCannon(mode)->Mover_v59(&avatar->CActor::pos);
-        GetCannon(mode)->Mover_v60(&avatar->rot);
+        GetCannon(mode)->GetSeatPosition(&avatar->CActor::pos);
+        GetCannon(mode)->GetSeatRotation(&avatar->rot);
         CAvatar* a = avatar;
         a->vel = GetCannon(mode)->moveVelocity;
         a = avatar;
@@ -127,13 +127,13 @@ void AvatarMountState_36BA40::Step(F32 dt)
         } else {
             avatar->yaw = Rad(GetCannon(mode)->lastHeading);
         }
-        if (GetCannon(mode)->resetting || avatar->health == 0.0f) AvatarMountState_36BA40__GetOut(this);
+        if (GetCannon(mode)->resetting || avatar->health == 0.0f) AvatarCannonState__GetOut(this);
     }
     AvatarModeMount__Step(mode, dt);
 }
 
 // Gets out: 0.75 up and 1.75 behind the cannon.
-extern "C" void AvatarMountState_36BA40__GetOut(AvatarMountState_36BA40* self)
+extern "C" void AvatarCannonState__GetOut(AvatarCannonState* self)
 {
     CAvatar__StartAnimation(self->avatar, ANIM_GET_OUT, 1, 1, 0, 1);
     CPowerCannon__Leave(GetCannon(self->mode));
@@ -150,8 +150,8 @@ extern "C" void AvatarMountState_36BA40__GetOut(AvatarMountState_36BA40* self)
     self->avatar->CActor::pos += back;
     self->avatar->vel += back;
     self->avatar->yaw = GetCannon(self->mode)->lastHeading;
-    self->avatar->Actor_v17();
-    self->avatar->Actor_v20();
+    self->avatar->OnMoved();
+    self->avatar->UpdateInstanceMatrix();
     if (Y(vel) > 0.0f) {
         SetY(vel, 0.0f);
         GetCannon(self->mode)->vel = vel;
@@ -166,15 +166,15 @@ extern "C" void AvatarMountState_36BA40__GetOut(AvatarMountState_36BA40* self)
     CProtagonist__AttachTo(self->avatar, 0);
 }
 
-ActorInterface* AvatarMountState_36BA40::AvatarState_v19() { return GetCannon(mode); }
+ActorInterface* AvatarCannonState::GetIgnoredInterface() { return GetCannon(mode); }
 
 // Event 0x2C, which also resets the cannon, throws the avatar out and takes the control away.
-void AvatarMountState_36BA40::HandleEvent(int id, void* data, CActor* sender)
+void AvatarCannonState::HandleEvent(int id, void* data, CActor* sender)
 {
     if (id == (EVENT_TO_AVATARS | 0x2C) && GetCannon(mode)) {
         LazyValueBase* control = avatar->control;
         S32 none = 0;
         control->Set(&none);
-        AvatarMountState_36BA40__GetOut(this);
+        AvatarCannonState__GetOut(this);
     }
 }

@@ -10,7 +10,7 @@
 #include "game/vtab.h"
 
 extern "C" {
-extern char lbl_80344EA0[], lbl_8037FE78[];     // vtables of PooledObject and Contact
+extern char PooledObject__vtable[], Contact__vtable[];     // vtables of PooledObject and Contact
 }
 
 // Results of ProtagonistSubgroup__ResolveContacts.
@@ -39,8 +39,8 @@ static inline int HasAny(U32 bits, U32 mask)
 
 // Moves the actors by the frame time, in steps of the smallest maxStep. If a contact asks for a shorter step, its time is
 // searched by bisection. If no time is accepted before the interval is down to 0.01 s, the actors stay there, and
-// Protagonist_v28 gets the rest of the frame.
-void ProtagonistSubgroup::ActorList_v02()
+// GiveUpStep gets the rest of the frame.
+void ProtagonistSubgroup::Advance()
 {
     ActorListNode* n;
     float step = 100.0f;
@@ -64,7 +64,7 @@ void ProtagonistSubgroup::ActorList_v02()
         float dt;
         for (;;) {
             dt = t - start;
-            for (n = head; n; n = n->next) ActorOf(n)->Protagonist_v26(dt);
+            for (n = head; n; n = n->next) ActorOf(n)->Move(dt);
             PooledListChunk* contacts = 0;
             int result = kStepGoesOn;
             if (dt > 0.0f) result = ProtagonistSubgroup__ResolveContacts(this, &contacts);
@@ -76,7 +76,7 @@ void ProtagonistSubgroup::ActorList_v02()
             if (hi - lo <= 0.01f) {
                 float rest = end - t;
                 for (n = head; n; n = n->next) ActorOf(n)->stepping = 0;
-                for (n = head; n; n = n->next) ActorOf(n)->Protagonist_v27(dt);
+                for (n = head; n; n = n->next) ActorOf(n)->EndStep(dt);
                 for (n = head; n; n = n->next) ((SteppedActor*)ActorOf(n))->SkipRest(rest);
                 return;
             }
@@ -84,7 +84,7 @@ void ProtagonistSubgroup::ActorList_v02()
             else lo = t;
             t = (lo + hi) * 0.5f;
         }
-        for (n = head; n; n = n->next) ActorOf(n)->Protagonist_v27(dt);
+        for (n = head; n; n = n->next) ActorOf(n)->EndStep(dt);
     } while (t < end);
 }
 
@@ -186,8 +186,8 @@ struct InlineContactBase {
     GP(MarkPool) pool;
     S32 prev, self, end;
     GP(char) vtable;            // 0x10
-    InlineContactBase(MarkPool* p) { vtable = lbl_80344EA0; pool = p; }
-    ~InlineContactBase() { vtable = lbl_80344EA0; }
+    InlineContactBase(MarkPool* p) { vtable = PooledObject__vtable; pool = p; }
+    ~InlineContactBase() { vtable = PooledObject__vtable; }
 };
 struct InlineContact : InlineContactBase {
     GP(CStageEntity) a;
@@ -201,7 +201,7 @@ struct InlineContact : InlineContactBase {
 
     InlineContact(MarkPool* p) : InlineContactBase(p)
     {
-        vtable = lbl_8037FE78;
+        vtable = Contact__vtable;
         a = 0;
         b = 0;
         touches = 0;
@@ -228,7 +228,7 @@ struct InlineContact : InlineContactBase {
     }
     ~InlineContact()
     {
-        vtable = lbl_8037FE78;
+        vtable = Contact__vtable;
         DeleteTouches();
     }
 };
@@ -276,9 +276,9 @@ unsigned ProtagonistSubgroup__CollideWithSettled(ProtagonistSubgroup* self, GP(P
         contact = CStageEntity__TestContact(actor, other, &gCollision->pool);
         if (contact) {
             mark.Set(&gCollision->pool);
-            unsigned mine = actor->Protagonist_v31(other, contact, 0);
+            unsigned mine = actor->ResolveContact(other, contact, 0);
             result |= mine;
-            unsigned theirs = other->Protagonist_v31(actor, contact, HasAny(mine, kContactMoved));
+            unsigned theirs = other->ResolveContact(actor, contact, HasAny(mine, kContactMoved));
             gCollision->pool.Rewind();
             mark.Release();
             result |= theirs;
@@ -305,7 +305,7 @@ unsigned ProtagonistSubgroup__CollideWithSettled(ProtagonistSubgroup* self, GP(P
                 }
             }
             mark.Set(&gCollision->pool);
-            result |= actor->Protagonist_v31((CActor*)(CStageEntity*)&gCollision->statics, part, 0);
+            result |= actor->ResolveContact((CActor*)(CStageEntity*)&gCollision->statics, part, 0);
             gCollision->pool.Rewind();
             mark.Release();
             if (result & kContactTooLate) {
@@ -318,7 +318,7 @@ unsigned ProtagonistSubgroup__CollideWithSettled(ProtagonistSubgroup* self, GP(P
     contact = CStageEntity__TestContact(actor, &gCollision->terrain, &gCollision->pool);
     if (contact) {
         mark.Set(&gCollision->pool);
-        result |= actor->Protagonist_v31((CActor*)(CStageEntity*)&gCollision->terrain, contact, 0);
+        result |= actor->ResolveContact((CActor*)(CStageEntity*)&gCollision->terrain, contact, 0);
         gCollision->pool.Rewind();
         mark.Release();
         if (result & kContactTooLate) {
@@ -331,7 +331,7 @@ unsigned ProtagonistSubgroup__CollideWithSettled(ProtagonistSubgroup* self, GP(P
     return result;
 }
 
-// Resolves the contacts of an actor with those of a list. Protagonist_v30 of either side may settle a pair for both.
+// Resolves the contacts of an actor with those of a list. ResolveContactForBoth of either side may settle a pair for both.
 // That the other one was moved is not reported.
 unsigned ProtagonistSubgroup__CollideWithMoved(ProtagonistSubgroup* self, GP(PooledListChunk)* out, CProtagonist* actor,
     ActorList* others, ActorListNode* node)
@@ -345,9 +345,9 @@ unsigned ProtagonistSubgroup__CollideWithMoved(ProtagonistSubgroup* self, GP(Poo
             mark.Set(&gCollision->pool);
             U32 mine;
             U32 theirs;
-            if (!actor->Protagonist_v30(other, contact, &mine, &theirs) && !other->Protagonist_v30(actor, contact, &theirs, &mine)) {
-                mine = actor->Protagonist_v31(other, contact, 0);
-                theirs = other->Protagonist_v31(actor, contact, HasAny(mine, kContactMoved));
+            if (!actor->ResolveContactForBoth(other, contact, &mine, &theirs) && !other->ResolveContactForBoth(actor, contact, &theirs, &mine)) {
+                mine = actor->ResolveContact(other, contact, 0);
+                theirs = other->ResolveContact(actor, contact, HasAny(mine, kContactMoved));
             }
             gCollision->pool.Rewind();
             mark.Release();
@@ -378,9 +378,9 @@ unsigned ProtagonistSubgroup__CollideAndCollectMoved(ProtagonistSubgroup* self, 
             mark.Set(&gCollision->pool);
             U32 mine;
             U32 theirs;
-            if (!actor->Protagonist_v30(other, contact, &mine, &theirs) && !other->Protagonist_v30(actor, contact, &theirs, &mine)) {
-                mine = actor->Protagonist_v31(other, contact, 0);
-                theirs = other->Protagonist_v31(actor, contact, HasAny(mine, kContactMoved));
+            if (!actor->ResolveContactForBoth(other, contact, &mine, &theirs) && !other->ResolveContactForBoth(actor, contact, &theirs, &mine)) {
+                mine = actor->ResolveContact(other, contact, 0);
+                theirs = other->ResolveContact(actor, contact, HasAny(mine, kContactMoved));
             }
             gCollision->pool.Rewind();
             mark.Release();
@@ -411,8 +411,8 @@ unsigned ProtagonistSubgroup__CollideImpotent(ProtagonistSubgroup* self, GP(Pool
         Contact* contact = CStageEntity__TestContact(actor, other, &gCollision->pool);
         if (contact) {
             mark.Set(&gCollision->pool);
-            unsigned r = actor->Protagonist_v31(other, contact, 0);
-            r |= other->Protagonist_v31(actor, contact, 0);
+            unsigned r = actor->ResolveContact(other, contact, 0);
+            r |= other->ResolveContact(actor, contact, 0);
             result |= r;
             gCollision->pool.Rewind();
             mark.Release();
@@ -427,8 +427,8 @@ unsigned ProtagonistSubgroup__CollideImpotent(ProtagonistSubgroup* self, GP(Pool
     return result;
 }
 
-// Tells the actors what they touched in the step: the terrain, the static boxes and each other (Protagonist_v33),
-// unless Protagonist_v32 of either side takes care of the pair.
+// Tells the actors what they touched in the step: the terrain, the static boxes and each other (OnTouched),
+// unless TryGrab of either side takes care of the pair.
 void ProtagonistSubgroup__NotifyContacts(ProtagonistSubgroup* self, PooledListChunk* contacts)
 {
     PoolMark mark;
@@ -436,15 +436,15 @@ void ProtagonistSubgroup__NotifyContacts(ProtagonistSubgroup* self, PooledListCh
     for (ActorListNode* n = self->head; n; n = n->next) {
         CProtagonist* actor = ActorOf(n);
         Contact* contact = ProtagonistSubgroup__ChainContacts(self, contacts, actor, &gCollision->terrain);
-        if (contact) actor->Protagonist_v33((CActor*)(CStageEntity*)&gCollision->terrain, contact);
+        if (contact) actor->OnTouched((CActor*)(CStageEntity*)&gCollision->terrain, contact);
         contact = ProtagonistSubgroup__ChainContacts(self, contacts, actor, &gCollision->statics);
-        if (contact) actor->Protagonist_v33((CActor*)(CStageEntity*)&gCollision->statics, contact);
+        if (contact) actor->OnTouched((CActor*)(CStageEntity*)&gCollision->statics, contact);
         for (ActorListNode* m = n->next; m; m = m->next) {
             CProtagonist* other = ActorOf(m);
             contact = ProtagonistSubgroup__ChainPairContacts(self, contacts, actor, other);
-            if (contact && !actor->Protagonist_v32(other, contact) && !other->Protagonist_v32(actor, contact)) {
-                actor->Protagonist_v33(other, contact);
-                other->Protagonist_v33(actor, contact);
+            if (contact && !actor->TryGrab(other, contact) && !other->TryGrab(actor, contact)) {
+                actor->OnTouched(other, contact);
+                other->OnTouched(actor, contact);
             }
         }
     }

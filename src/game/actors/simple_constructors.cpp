@@ -3,7 +3,7 @@
 #include "game/simple.h"
 
 extern "C" {
-extern char lbl_803A8040[0x64];         // path the next model is loaded from instead of the usual one, empty for none
+extern char gModelPath[0x64];         // path the next model is loaded from instead of the usual one, empty for none
 }
 
 CSimple::CSimple() : CProtagonist(*kClass_Simple)
@@ -14,7 +14,7 @@ CSimple::CSimple() : CProtagonist(*kClass_Simple)
     readerArg0 = 0;
     name[0] = 0;
     modelName[0] = 0;
-    lbl_803A8040[0] = 0;
+    gModelPath[0] = 0;
     collisionLayers = kLayer1FBFFFFF;
     collisionParticipating = -1;
     frameEvent = -1;
@@ -47,7 +47,7 @@ CSimple::CSimple(const TypeId& id) : CProtagonist(id)
     readerArg0 = 0;
     name[0] = 0;
     modelName[0] = 0;
-    lbl_803A8040[0] = 0;
+    gModelPath[0] = 0;
     collisionLayers = kLayer1FBFFFFF;
     collisionParticipating = -1;
     frameEvent = -1;

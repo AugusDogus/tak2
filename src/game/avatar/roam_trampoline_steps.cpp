@@ -104,7 +104,7 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
             break;
         }
         CQueryXZ query;
-        query.includeMask = kLayerC0000000;
+        query.includeMask = kLayerWorld;
         query.Above(avatar->CActor::pos, 1.0f);
         if (CastQuery(&query)) {
             float y = query.end.y;
@@ -155,7 +155,7 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
             break;
         }
         case STEP_BOUNCE: {
-            FollowCamera* camera = (FollowCamera*)CameraList__Find(&avatar->camera->stack, kFollowCam);
+            FollowCamera* camera = (FollowCamera*)CameraStack__Find(&avatar->camera->stack, kFollowCam);
             savedCameraHeight = camera->defaultHeight;
             FollowCamera__SetHeight(camera, 0, 5.0f);
             float height = JumpHeight(this);
@@ -172,7 +172,7 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
             if (step == STEP_LEAVE_B) avatar->CActor::pos.x = -avatar->CActor::pos.x;
             avatar->CActor::pos = avatar->CActor::pos * pad->rot + pad->pos;
             mode->groundPos = avatar->CActor::pos;
-            avatar->yaw = Simple(pad)->angles.y + lbl_80406F68;
+            avatar->yaw = Simple(pad)->angles.y + kPI;
             if (step == STEP_LEAVE_B)
                 avatar->yaw += Rad(45.0f);
             else

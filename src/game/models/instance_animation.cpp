@@ -38,7 +38,7 @@ extern "C" void Instance__StartAnimation(int arg, ts_Actor* ts, Animation* anim,
     AnimPlayer* p = &ts->players[player];
     ts->players[player].flags = flags;
     AnimPlayer__Rewind(p);
-    if (flags & kAnimMirrored) groupMask = Instance__RemapBoneMask(groupMask, ts->skeleton->mirrorGroups);
+    if (flags & kAnimMirrored) groupMask = Skeleton__MirrorGroupMask(groupMask, ts->skeleton->mirrorGroups);
     AnimMixer__AddAnimation(ts->mixer, AnimPlayer__Apply, arg, priority, groupMask, p, &ts->mixerEntries[player]);
 }
 

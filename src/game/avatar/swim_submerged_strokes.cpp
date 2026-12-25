@@ -131,10 +131,10 @@ extern "C" void AvatarSwimSubmerged__TryPickUp(AvatarSwimSubmerged* self)
 }
 
 // Debug display: a yellow cross at the position, half a unit to each side.
-void AvatarSwimSubmerged::AvatarState_v27()
+void AvatarSwimSubmerged::DebugDraw()
 {
     const int yellow = 5;
-    Vec3f* pos = avatar->Actor_v10();
+    Vec3f* pos = avatar->GetPosition();
     Vec3f a;
     Vec3f b;
     a.Set(pos->x + 0.5f, pos->y, pos->z);

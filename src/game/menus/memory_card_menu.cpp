@@ -27,7 +27,7 @@ extern "C" void PickGameMenu__Setup(PickGameMenu* self, int withNewGame, int) {
     self->SetLayer(0x6000);
     self->hints.SetHint(0, "Move", self->GetTextures(), kGadgetStick);
     self->hints.SetHint(1, "Select", self->GetTextures(), kGadgetSelect);
-    if (lbl_80404E94 == 0) self->hints.SetHint(2, "Back", self->GetTextures(), kGadgetBack);
+    if (gCardJustFormatted == 0) self->hints.SetHint(2, "Back", self->GetTextures(), kGadgetBack);
     self->hints.SetHint(3, "Delete", self->GetTextures(), kGadgetY);
     self->hints.SetScale(1.0f, 1.25f);
     self->hints.SetLabelStyles(28.0f, -4.0f, 0.0f);
@@ -68,14 +68,14 @@ extern "C" void PickGameMenu__Setup(PickGameMenu* self, int withNewGame, int) {
 
 // Appends the menu to the list of all memory card menus.
 MemoryCardMenu::MemoryCardMenu() {
-    action = &MemoryCardMenu::MemoryCardMenu_v142;
+    action = &MemoryCardMenu::CheckCard;
     task = 0;
     nextMenu = 0;
     textures = 0;
-    if (!lbl_80404E9C) {
-        lbl_80404E9C = this;
+    if (!gMemoryCardMenus) {
+        gMemoryCardMenus = this;
     } else {
-        MemoryCardMenu* last = lbl_80404E9C;
+        MemoryCardMenu* last = gMemoryCardMenus;
         while (last->nextMenu) last = last->nextMenu;
         last->nextMenu = this;
     }
@@ -90,10 +90,10 @@ MemoryCardMenu::MemoryCardMenu() {
 MemoryCardMenu::~MemoryCardMenu() {
     if (task) Task__Kill((Task*)task);
     task = 0;
-    if (lbl_80404E9C == this) {
-        lbl_80404E9C = nextMenu;
+    if (gMemoryCardMenus == this) {
+        gMemoryCardMenus = nextMenu;
     } else {
-        for (MemoryCardMenu* menu = lbl_80404E9C; menu && menu->nextMenu; menu = menu->nextMenu)
+        for (MemoryCardMenu* menu = gMemoryCardMenus; menu && menu->nextMenu; menu = menu->nextMenu)
             if (menu->nextMenu == this) menu->nextMenu = nextMenu;
     }
     ReleaseTextures();
@@ -108,7 +108,7 @@ void MemoryCardMenu::Setup() {
     cardFormatted = 0;
 }
 
-void MemoryCardMenu::StartFirstAction() { StartAction(&MemoryCardMenu::MemoryCardMenu_v142); }
+void MemoryCardMenu::StartFirstAction() { StartAction(&MemoryCardMenu::CheckCard); }
 
 void MemoryCardMenu::AskFormat() {
     void* gadgets = (void*)dblLoad("shell\\gadgets.dbl", 0, 0);
@@ -188,4 +188,4 @@ void MemoryCardMenu::ShowCardStatus(int status) {
     errorList.SetIdleAnimation(1);
 }
 
-void MemoryCardMenu::MemoryCardMenu_v111() { ShowCardStatus(CARD_IO_ERROR); }
+void MemoryCardMenu::ShowFormatError() { ShowCardStatus(CARD_IO_ERROR); }

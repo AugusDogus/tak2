@@ -15,8 +15,8 @@ enum {
 
 extern "C" {
 extern S32 lbl_80405634;            // always 0
-extern MemHeap::TakeFunc lbl_8040563C;      // MemHeap__TakeFromFront
-extern MemHeap::FindFunc lbl_803A6AD4[];    // MemHeap__FindBestFit, MemHeap__FindLastFit, fn_801BB2BC, fn_801BB2DC
+extern MemHeap::TakeFunc kHeapTakeFromFront;      // MemHeap__TakeFromFront
+extern MemHeap::FindFunc kHeapFindFunctions[];    // MemHeap__FindBestFit, MemHeap__FindLastFit, MemHeap__FindFirstFitAlt, MemHeap__FindLastFitAlt
 void* OSGetArenaLo();
 void OSSetArenaLo(void* start);
 }
@@ -94,8 +94,8 @@ MemHeap* MemPool__Create(unsigned base, unsigned size, unsigned flags, const cha
             rest = 0;
         }
     } while (rest);
-    heap->take = lbl_8040563C;
-    heap->find = lbl_803A6AD4[0];
+    heap->take = kHeapTakeFromFront;
+    heap->find = kHeapFindFunctions[0];
     if (!gCurMemPool) gCurMemPool = heap;
     MemHeap__SetLowWaterTracking(heap, 0);
     return heap;
@@ -451,14 +451,14 @@ int MemHeap__GetLowWaterMark(MemHeap* heap, S32* leastFree, S32* mostUsed) {
     }
 }
 
-// Called for each heap by fn_801B88C8; empty.
-void fn_801BADE4(MemHeap*) {}
+// Called for each heap by App__CheckMemoryHeaps; empty.
+void MemHeap__Check(MemHeap*) {}
 
 // Called with many pointers to allocated memory; empty.
 void MemDebugStub(void*) {}
 
 // Whether a heap is usable; always 1.
-int fn_801BADEC(MemHeap*) { return 1; }
+int MemHeap__IsValid(MemHeap*) { return 1; }
 
 // First fit: the first free block that holds more than `size` bytes with this alignment.
 MemBlock* MemHeap__FindFirstFit(MemHeap* heap, int wanted, unsigned align) {
@@ -506,9 +506,9 @@ MemBlock* MemHeap__FindLastFit(MemHeap* heap, int wanted, unsigned align) {
 }
 
 // Another first fit and another last fit for the table of search functions. They lack a return statement.
-void fn_801BB2BC(MemHeap* heap, int size, int align) { MemHeap__FindFirstFit(heap, size, align); }
+void MemHeap__FindFirstFitAlt(MemHeap* heap, int size, int align) { MemHeap__FindFirstFit(heap, size, align); }
 
-void fn_801BB2DC(MemHeap* heap, int size, int align) { MemHeap__FindLastFit(heap, size, align); }
+void MemHeap__FindLastFitAlt(MemHeap* heap, int size, int align) { MemHeap__FindLastFit(heap, size, align); }
 
 // Cuts an allocation out of the front of a free block. What is left before (because of the alignment) and behind it
 // becomes a free block again if it is large enough. A new heap uses this one,

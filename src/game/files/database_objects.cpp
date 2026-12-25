@@ -93,7 +93,7 @@ int Database__LoadScript(ts_Script* script, DatabaseChunk* chunk, GP(ts_Script)*
 }
 
 // Frees the skeleton of an instance with its bones and bone groups. 0 if one of the blocks cannot be freed.
-int RenderInstance__FreeInstanceData(Instance* self) {
+int RenderInstance__FreeSkeleton(Instance* self) {
     Skeleton* skeleton = self->skeleton;
     if (skeleton) {
         int ok = MemFree(skeleton->groups);
@@ -108,7 +108,7 @@ int RenderInstance__FreeInstanceData(Instance* self) {
 }
 
 // Frees the skeleton of a model, except of a SecondaryModel or when flag 1 is set.
-int Database__FreeObjectData(Model* model) {
+int Model__FreeSkeleton(Model* model) {
     if (model && model->type != kObjectSecondaryModel && model->skeleton && !(model->flags & 1)) {
         int ok = MemFree(model->skeleton);
         model->skeleton = 0;
@@ -118,7 +118,7 @@ int Database__FreeObjectData(Model* model) {
 }
 
 // Number of items in the chunk of this type and name (0 for any name), 0 if there is none.
-int Database__GetTypedObjectCount(DatabaseFile* database, int type, const char* name) {
+int Database__GetItemCount(DatabaseFile* database, int type, const char* name) {
     DatabaseTable* table = (DatabaseTable*)dblFindSection((U16)type, name, database, 0);
     int count;
     if (!table) count = 0;
@@ -127,7 +127,7 @@ int Database__GetTypedObjectCount(DatabaseFile* database, int type, const char* 
 }
 
 // Item of the chunk of this type and name, 0 if there is no such chunk.
-void* Database__GetTypedArrayElement(DatabaseFile* database, int index, unsigned type, const char* name) {
+void* Database__GetItem(DatabaseFile* database, int index, unsigned type, const char* name) {
     DatabaseTable* table = (DatabaseTable*)dblFindSection((U16)type, name, database, 0);
     if (!table) return 0;
     return dblGetItem(table, index);
@@ -135,12 +135,12 @@ void* Database__GetTypedArrayElement(DatabaseFile* database, int index, unsigned
 
 // Number of surface types in the database.
 int Database__GetSurfaceTypeCount(DatabaseFile* database) {
-    return Database__GetTypedObjectCount(database, kChunkSurfaceTypes, 0);
+    return Database__GetItemCount(database, kChunkSurfaceTypes, 0);
 }
 
 // Name of a surface type.
 char* Database__GetSurfaceTypeName(DatabaseFile* database, int index) {
-    return (char*)Database__GetTypedArrayElement(database, index, kChunkSurfaceTypes, 0);
+    return (char*)Database__GetItem(database, index, kChunkSurfaceTypes, 0);
 }
 
 // Called when no free record is left. Empty in this build.
@@ -148,19 +148,19 @@ void Database__OutOfRecords() {}
 
 // Sets up the registry with pools for this many objects and records.
 void Database__Initialize(int objects, int records) {
-    memset(&lbl_803D6D58, 0, sizeof(Database));
-    lbl_803D6D58.objectPoolSize = objects;
-    lbl_803D6D58.objectPool = (DatabaseObjectEntry*)MemAlloc(objects * sizeof(DatabaseObjectEntry), 8);
-    SList__Init(&lbl_803D6D58.freeObjects, 0);
-    SList__LinkArray(&lbl_803D6D58.freeObjects, lbl_803D6D58.objectPool, lbl_803D6D58.objectPoolSize,
+    memset(&gDatabase, 0, sizeof(Database));
+    gDatabase.objectPoolSize = objects;
+    gDatabase.objectPool = (DatabaseObjectEntry*)MemAlloc(objects * sizeof(DatabaseObjectEntry), 8);
+    SList__Init(&gDatabase.freeObjects, 0);
+    SList__LinkArray(&gDatabase.freeObjects, gDatabase.objectPool, gDatabase.objectPoolSize,
                      sizeof(DatabaseObjectEntry));
-    SList__Init(&lbl_803D6D58.objects, 0);
-    lbl_803D6D58.recordPoolSize = records;
-    lbl_803D6D58.recordPool = (DatabaseRecord*)MemAlloc(records * sizeof(DatabaseRecord), 8);
-    SList__Init(&lbl_803D6D58.freeRecords, 0);
-    SList__LinkArray(&lbl_803D6D58.freeRecords, lbl_803D6D58.recordPool, lbl_803D6D58.recordPoolSize,
+    SList__Init(&gDatabase.objects, 0);
+    gDatabase.recordPoolSize = records;
+    gDatabase.recordPool = (DatabaseRecord*)MemAlloc(records * sizeof(DatabaseRecord), 8);
+    SList__Init(&gDatabase.freeRecords, 0);
+    SList__LinkArray(&gDatabase.freeRecords, gDatabase.recordPool, gDatabase.recordPoolSize,
                      sizeof(DatabaseRecord));
-    lbl_803D6D58.querySaved = 0;
+    gDatabase.querySaved = 0;
     Database__ResetObjectQuery();
     Database__ResetRecordQuery();
 }

@@ -20,11 +20,11 @@ enum MainMenuImage {
 };
 
 extern "C" {
-extern const char* lbl_8039117C[8][4];          // movies of the story pages
-extern const char* lbl_803911FC[2][4];          // movies of the pages with the other cutscenes
-extern float lbl_8039121C[8];                   // x offset of the glow, per entry
-extern float lbl_8039123C[8];                   // y offset of the icon and the glow
-extern float lbl_8039125C[8];                   // x offset of the icon
+extern const char* kStoryMovies[8][4];          // movies of the story pages
+extern const char* kOtherMovies[2][4];          // movies of the pages with the other cutscenes
+extern float kMainMenuGlowX[8];                   // x offset of the glow, per entry
+extern float kMainMenuIconY[8];                   // y offset of the icon and the glow
+extern float kMainMenuIconX[8];                   // x offset of the icon
 }
 
 // Entry 0 is at the top left, the others follow clockwise: down goes 0 -> 4, 1 -> 2 -> 3, 4 -> 3.
@@ -93,7 +93,7 @@ void MainMenu::OnUp() {
     }
 }
 
-void MainMenu::MainMenu_v37(int id) { Choose(id); }
+void MainMenu::ChooseItem(int id) { Choose(id); }
 
 static inline int IsSet(const char* name) {
     return CPersistentData__GetInt(&gGame->persistentData, name);
@@ -151,9 +151,9 @@ void MainMenu::Choose(int id) {
     switch (id) {
     case kStartNextLevel:
         gGame->menuScreen = kScreenMain;
-        lbl_803C64B4.level = lbl_803C64B4.next;
+        gLevelRequest.level = gLevelRequest.next;
         gWorld->setup->state = SETUP_LEVEL;
-        CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.level, 0);
+        CWorld__ChangeLevel(gWorld, gLevelRequest.level, 0);
         Hide();
         break;
     case kNewAdventure:
@@ -161,40 +161,40 @@ void MainMenu::Choose(int id) {
     case kStartLevel2:
     case kStartLevel0:
         if (id != kNewAdventure) {
-            if (id == kStartLevel1) lbl_803C64B4.next = LEVEL_ST1D1;
-            if (id == kStartLevel2) lbl_803C64B4.next = LEVEL_ST1RR1;
-            if (id == kStartLevel0) lbl_803C64B4.next = LEVEL_ST1N1;
+            if (id == kStartLevel1) gLevelRequest.next = LEVEL_ST1D1;
+            if (id == kStartLevel2) gLevelRequest.next = LEVEL_ST1RR1;
+            if (id == kStartLevel0) gLevelRequest.next = LEVEL_ST1N1;
         }
-        if (lbl_803C64B4.next == -1) {
+        if (gLevelRequest.next == -1) {
             gGame->menuScreen = kScreenMain;
             gGame->moviePlaying = 1;
-            gWorld->inGame = 1;
+            gWorld->isNewAdventure = 1;
             CWorld__OpenLoadMenu(gWorld);
-        } else if (IsDinkyGame(lbl_803C64B4.next)) {
+        } else if (IsDinkyGame(gLevelRequest.next)) {
             Hide();
-            lbl_803C64B4.level = lbl_803C64B4.next;
+            gLevelRequest.level = gLevelRequest.next;
             gGame->menuScreen = kScreenStory + 4;
             gWorld->mainMenu->Setup();
         } else {
             gGame->menuScreen = kScreenMain;
-            lbl_803C64B4.level = lbl_803C64B4.next;
+            gLevelRequest.level = gLevelRequest.next;
             gWorld->setup->state = SETUP_LEVEL;
-            CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.level, 0);
+            CWorld__ChangeLevel(gWorld, gLevelRequest.level, 0);
         }
-        if (!IsDinkyGame(lbl_803C64B4.level)) Hide();
+        if (!IsDinkyGame(gLevelRequest.level)) Hide();
         break;
     case kDinkyGames:
         Hide();
-        if (lbl_803C64B4.dinkyLevel == LEVEL_D_TMPL) {
+        if (gLevelRequest.dinkyLevel == LEVEL_D_TMPL) {
             gGame->menuDevice = -1;
             gGame->templeEnterWay = 1;
             gGame->choosingPlayers = 0;
-            lbl_803C64B4.level = LEVEL_D_TMPL;
+            gLevelRequest.level = LEVEL_D_TMPL;
             gWorld->setup->state = SETUP_LEVEL;
-            CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.level, 0);
+            CWorld__ChangeLevel(gWorld, gLevelRequest.level, 0);
         } else {
             gGame->choosingPlayers = 1;
-            int askPlayers = (gLevels[lbl_803C64B4.dinkyLevel].flags >> 6) & 1;     // bit LEVEL_ONE_OR_TWO_PLAYERS
+            int askPlayers = (gLevels[gLevelRequest.dinkyLevel].flags >> 6) & 1;     // bit LEVEL_ONE_OR_TWO_PLAYERS
             if (askPlayers) {
                 gGame->menuScreen = kScreenExtras;
                 gWorld->mainMenu->Setup();
@@ -202,14 +202,14 @@ void MainMenu::Choose(int id) {
                 gGame->dinkyTemple->Reset();
                 gGame->menuScreen = kScreenMain;
                 gWorld->setup->state = SETUP_LEVEL;
-                CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.dinkyLevel, 0);
+                CWorld__ChangeLevel(gWorld, gLevelRequest.dinkyLevel, 0);
             }
         }
         break;
     case kLoadGame:
         gGame->menuScreen = kScreenMain;
         gGame->moviePlaying = 1;
-        gWorld->inGame = 0;
+        gWorld->isNewAdventure = 0;
         CWorld__OpenLoadMenu(gWorld);
         Hide();
         break;
@@ -287,9 +287,9 @@ void MainMenu::Choose(int id) {
         Hide();
         gGame->menuScreen = kScreenArtAndMusic;
         gWorld->mainMenu->Setup();
-        lbl_803C64B4.menuItems[0] = -1;
-        lbl_803C64B4.menuItems[1] = -1;
-        lbl_803C64B4.menuItems[2] = -1;
+        gLevelRequest.soundTests[0] = -1;
+        gLevelRequest.soundTests[1] = -1;
+        gLevelRequest.soundTests[2] = -1;
         break;
     case kConceptArt:
         PlayMovie("Tak2unlockableart");
@@ -298,13 +298,13 @@ void MainMenu::Choose(int id) {
         PlayMovie("Animal_Spirits");
         break;
     case kStoryMovie:
-        PlayMovie(lbl_8039117C[gGame->menuScreen - kScreenStory][list.GetItemIndex(item)]);
+        PlayMovie(kStoryMovies[gGame->menuScreen - kScreenStory][list.GetItemIndex(item)]);
         break;
     case kOtherMovie:
-        PlayMovie(lbl_803911FC[gGame->menuScreen - kScreenOtherCutscenes][list.GetItemIndex(item)]);
+        PlayMovie(kOtherMovies[gGame->menuScreen - kScreenOtherCutscenes][list.GetItemIndex(item)]);
         break;
     case kPlayMusic:
-        if (lbl_803C64B4.menuItems[0] == -1) {
+        if (gLevelRequest.soundTests[0] == -1) {
             Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
         } else {
             StreamQueue__FadeOut(&gSound->music, 1.0f);
@@ -312,16 +312,16 @@ void MainMenu::Choose(int id) {
             gSound->music.delayFrames = 3;
             StreamQueue__SetVolume(&gSound->music, gGame->setup.musicVolume);
             StreamQueue__ClearPending(&gSound->music);
-            gSound->music.Queue(lbl_80390F8C[lbl_803C64B4.menuItems[0]].sound, 1, 4.0f, 0.0f);
+            gSound->music.Queue(kMusicTests[gLevelRequest.soundTests[0]].sound, 1, 4.0f, 0.0f);
         }
         break;
     case kPlaySounds1:
-        if (lbl_803C64B4.menuItems[1] == -1) Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
-        else Sfx__Play2D(lbl_80391094[lbl_803C64B4.menuItems[1]].sound, 1.0f, 0, 0.0f);
+        if (gLevelRequest.soundTests[1] == -1) Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
+        else Sfx__Play2D(kSoundTests1[gLevelRequest.soundTests[1]].sound, 1.0f, 0, 0.0f);
         break;
     case kPlaySounds2:
-        if (lbl_803C64B4.menuItems[2] == -1) Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
-        else Sfx__Play2D(lbl_803910CC[lbl_803C64B4.menuItems[2]].sound, 1.0f, 0, 0.0f);
+        if (gLevelRequest.soundTests[2] == -1) Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
+        else Sfx__Play2D(kSoundTests2[gLevelRequest.soundTests[2]].sound, 1.0f, 0, 0.0f);
         break;
     case kLockedFeature:
         break;
@@ -330,14 +330,14 @@ void MainMenu::Choose(int id) {
         gGame->dinkyTemple->Reset();
         gGame->twoPlayers = 0;
         gWorld->setup->state = SETUP_LEVEL;
-        CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.dinkyLevel, 0);
+        CWorld__ChangeLevel(gWorld, gLevelRequest.dinkyLevel, 0);
         break;
     case kTwoPlayerGame:
         gGame->menuScreen = kScreenMain;
         gGame->dinkyTemple->Reset();
         gGame->twoPlayers = 1;
         gWorld->setup->state = SETUP_LEVEL;
-        CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.dinkyLevel, 0);
+        CWorld__ChangeLevel(gWorld, gLevelRequest.dinkyLevel, 0);
         break;
     }
 }
@@ -347,13 +347,13 @@ void MainMenu::Choose(int id) {
 void MainMenu::OnSelect() {
     MainMenuItem* item = list.GetSelected();
     float dt = (float)gTime.delta * 0.001f;
-    if (item && !lbl_80405C38 && (gGame->menuScreen != kScreenArtAndMusic || list.GetItemIndex(item) <= 2))
+    if (item && !gMainMenuChoicePending && (gGame->menuScreen != kScreenArtAndMusic || list.GetItemIndex(item) <= 2))
         Sfx__Play2D("menu_select", 1.0f, 0, 0.0f);
-    if (lbl_80405C34 > 0.0f) {
-        lbl_80405C38 = 1;
-        lbl_80405C34 -= dt;
+    if (gMainMenuChoiceDelay > 0.0f) {
+        gMainMenuChoicePending = 1;
+        gMainMenuChoiceDelay -= dt;
     } else {
-        lbl_80405C38 = 0;
+        gMainMenuChoicePending = 0;
         Choose(list.GetSelectedId());
     }
 }
@@ -480,7 +480,7 @@ void MainMenu::OnItemDeselected() {
     item->label.SetCornerColor(3, 1.0f, 1.0f, 1.0f, 1.0f);
 }
 
-void MainMenu::MainMenuBase_v36() {}
+void MainMenu::AfterItemDeselected() {}
 
 // The first screen has five entries around the panel, every other one a list of lines.
 void MainMenu::LayoutItems() {
@@ -490,56 +490,56 @@ void MainMenu::LayoutItems() {
     for (; i < count; i++) {
         if (item) {
             if (gGame->menuScreen > kScreenMain) {
-                item->icon.Init(GetResource(), kNoImage, 0, 1, 1);
+                item->icon.Init(GetTextures(), kNoImage, 0, 1, 1);
                 item->icon.SetColor(0.0f, 0.0f, 0.0f, 0.0f);
                 item->icon.SetWidth(GetScreenWidthF() * 0.9f);
                 item->icon.SetHeight(35.0f);
-                item->icon.SetOffset(lbl_8039125C[i] + -116.0f, lbl_8039123C[i]);
+                item->icon.SetOffset(kMainMenuIconX[i] + -116.0f, kMainMenuIconY[i]);
                 float x = 40.0f;
                 float y = i * 53.0f + 8.0f;
                 item->place.SetPos(x, y);
                 CTextItem__SetTextStyle(&item->label, 30.0f, -4.0f, 0.0f, 0.0f, 0.0f);
                 item->label.SetPos(item->label.GetTextWidth() * -0.5f, item->icon.GetHeight() * 0.34f);
-                item->label.SetOffset(276.0f - lbl_8039125C[i], 5.0f);
+                item->label.SetOffset(276.0f - kMainMenuIconX[i], 5.0f);
                 item->label.SetColor(0.643f, 0.651f, 0.929f, 1.0f);
                 item->label.SetMaxSize(1000.0f, 100.0f);
                 item->label.DisableShadow();
-                item->glow.Init(GetResource(), kImageGlow, 0, 1, 1);
+                item->glow.Init(GetTextures(), kImageGlow, 0, 1, 1);
                 item->glow.SetPivot(0.5f, 0.5f);
                 item->glow.UseImageSize();
                 item->glow.SetLayer(0x3000);
                 item->glow.SetPos(x, y);
                 item->glow.SetScale(0.8f, 0.8f);
-                item->glow.SetOffset(lbl_8039121C[i], lbl_8039123C[i] + 18.0f);
+                item->glow.SetOffset(kMainMenuGlowX[i], kMainMenuIconY[i] + 18.0f);
                 item->glow.SetUVRect(0.0f, 0.0f, 1.0f, 1.0f);
                 item->glow.SetColor(1.0f, 1.0f, 1.0f, 0.5f);
             } else {
                 switch (i) {
                 case 0:
                 default:
-                    item->icon.Init(GetResource(), kImageTop, 0, 1, 1);
+                    item->icon.Init(GetTextures(), kImageTop, 0, 1, 1);
                     item->place.SetPos(-185.0f, -82.0f);
                     item->label.SetOffset(55.0f, 31.0f);
                     break;
                 case 1:
-                    item->icon.Init(GetResource(), kImageTop, 0, 1, 1);
+                    item->icon.Init(GetTextures(), kImageTop, 0, 1, 1);
                     item->icon.SetUVRect(1.0f, 0.0f, 0.0f, 1.0f);
                     item->place.SetPos(211.0f, -82.0f);
                     item->label.SetOffset(70.0f, 31.0f);
                     break;
                 case 2:
-                    item->icon.Init(GetResource(), kImageSide, 0, 1, 1);
+                    item->icon.Init(GetTextures(), kImageSide, 0, 1, 1);
                     item->icon.SetUVRect(1.0f, 0.0f, 0.0f, 1.0f);
                     item->place.SetPos(236.0f, 180.0f);
                     item->label.SetOffset(85.0f, 31.0f);
                     break;
                 case 3:
-                    item->icon.Init(GetResource(), kImageBottom, 0, 1, 1);
+                    item->icon.Init(GetTextures(), kImageBottom, 0, 1, 1);
                     item->place.SetPos(24.0f, 260.0f);
                     item->label.SetOffset(68.0f, 26.0f);
                     break;
                 case 4:
-                    item->icon.Init(GetResource(), kImageSide, 0, 1, 1);
+                    item->icon.Init(GetTextures(), kImageSide, 0, 1, 1);
                     item->place.SetPos(-210.0f, 180.0f);
                     item->label.SetOffset(110.0f, 31.0f);
                     break;

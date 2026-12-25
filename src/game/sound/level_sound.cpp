@@ -21,8 +21,8 @@ extern "C" int CWorld__InitSound(CWorld* self) {
     Sfx3DPlayer* plants = Audio__CreateSfx3DPlayer(gSound, "plants", "Plants");
     self->plantSounds = plants;
     Sfx3DPlayer__GetParams(plants)->range = 40.0f;
-    Audio__PushLevelScope(gSound, &gCameraMgr->view);
-    if (self->setup->numPlayers == 2) Audio__PushLevelScope(gSound, &gCameraMgr[1].view);
+    Audio__PushListener(gSound, &gCameraMgr->view);
+    if (self->setup->numPlayers == 2) Audio__PushListener(gSound, &gCameraMgr[1].view);
     return 1;
 }
 
@@ -51,7 +51,7 @@ extern "C" void CWorld__InitSoundOcclusion(CWorld* self) {
     Sfx__SetSurfaceOcclusion(19, 1.0f, 1.0f);        // replaces the line before
     Sfx__SetOcclusionEnabled(1);
     Sound__RegisterEnvSoundTables(gLevelDbl[0]);
-    Sound__BuildEnvSoundTrees();
+    Sound__BuildEnvSoundGrids();
 }
 
 // Undoes CWorld__InitSound.
@@ -62,7 +62,7 @@ extern "C" void CWorld__ShutdownSound(CWorld* self) {
     Audio__DestroySoundGroup(gSound, "Plants");
     Audio__DestroySoundGroup(gSound, "EnvironmentalAI");
     Sfx__Shutdown3D();
-    Audio__PopAllLevelScopes(gSound);
+    Audio__PopAllListeners(gSound);
 }
 
 // Starts the music of the level. restart: ends the current music first, over a second.

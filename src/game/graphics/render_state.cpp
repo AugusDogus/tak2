@@ -12,7 +12,7 @@ union FloatBits {
 // Forgets all states and sets the defaults.
 extern "C" void RenderState__Reset()
 {
-    fn_802BA6FC();
+    HwLight__OnStateReset();
     TextureStageState__Init();
     memset(gRenderStateCache, 0, sizeof(gRenderStateCache));
     RenderState__MarkAllDirty();
@@ -26,7 +26,7 @@ extern "C" void RenderState__Change(int id, int value)
     RenderState* state = &gRenderStateCache[id];
     if (state->locked) return;
     if (state->value == value && !state->dirty) return;
-    if (lbl_80405848) RenderState__Flush();
+    if (gRenderStatesDeferred) RenderState__Flush();
     switch (id) {
     case 0: RenderState__SetState0(value); break;
     case kRenderState_CullWinding: RenderState__SetCullWinding(value); break;
@@ -38,7 +38,7 @@ extern "C" void RenderState__Change(int id, int value)
     case 21: RenderState__SetState21(value); break;
     case kRenderState_LightsChanged: HwLight__LoadActive(); break;
     case kRenderState_Fog:
-        if (!lbl_803D6BE0.fog && value == 1) break;
+        if (!gRenderSettings.fog && value == 1) break;
         RenderState__SetFog(value);
         if (SceneMgr__GetCurrentView()) View__ApplyFogEnable(SceneMgr__GetCurrentView(), value == 1);
         break;
@@ -52,10 +52,10 @@ extern "C" void RenderState__Change(int id, int value)
     case kRenderState_AlphaRef: RenderState__SetAlphaRef(value); break;
     case kRenderState_AlphaFunc: RenderState__SetAlphaFunc(value); break;
     case 20: RenderState__SetState20(value); break;
-    case kRenderState_Lighting: RenderState__SetState23(value); break;
+    case kRenderState_Lighting: RenderState__SetLighting(value); break;
     case kRenderState_DepthWrite: RenderState__SetDepthWrite(value); break;
-    case kRenderState_DepthRangeNear: RenderState__SetState7(value); break;
-    case kRenderState_DepthRangeFar: RenderState__SetState8(value); break;
+    case kRenderState_DepthRangeNear: RenderState__SetDepthRangeNear(value); break;
+    case kRenderState_DepthRangeFar: RenderState__SetDepthRangeFar(value); break;
     case kRenderState_Unk25: RenderState__SetState25(value); break;
     case kRenderState_KonstAlpha1: RenderState__SetKonstAlpha1(value); break;
     case 27: RenderState__SetState27(value); break;
@@ -82,25 +82,25 @@ extern "C" int RenderState__Get(int id)
 }
 
 // Starts drawing with state 21, whose values 10 and 11 need no start. The call it makes is empty on the GameCube.
-extern "C" void fn_802B1C4C()
+extern "C" void RenderState__BeginDeferred()
 {
-    if (lbl_80405848) return;
+    if (gRenderStatesDeferred) return;
     int mode = gRenderStateCache[21].value;
     if ((unsigned)(mode - 10) <= 1) return;
     fn_802BA700(mode);
-    lbl_80405848 = 1;
+    gRenderStatesDeferred = 1;
 }
 
-// Ends what fn_802B1C4C started; called before a state changes.
+// Ends what RenderState__BeginDeferred started; called before a state changes.
 extern "C" void RenderState__Flush()
 {
-    if (lbl_80405848) {
+    if (gRenderStatesDeferred) {
         fn_802BA704();
-        lbl_80405848 = 0;
+        gRenderStatesDeferred = 0;
     }
     unsigned mode = gRenderStateCache[21].value - 10;
     if (mode <= 1) RenderState__MarkDirty(kRenderState_Color);
-    fn_802B20BC();
+    RenderState__OnChanged();
 }
 
 // Marks all render states and texture stages dirty.
@@ -140,7 +140,7 @@ extern "C" void RenderState__SetDefaults()
     RenderState__Change(kRenderState_DepthTest, 1);
     RenderState__Change(27, 0);
     RenderState__Change(28, 0);
-    RenderSettings* settings = &lbl_803D6BE0;
+    RenderSettings* settings = &gRenderSettings;
     if (settings->useAlphaRef) {
         RenderState__Change(kRenderState_AlphaFunc, 6);
         RenderState__Change(kRenderState_AlphaRef, settings->alphaRef);
@@ -204,7 +204,7 @@ extern "C" void Gfx__UnpackColor(Color* color, unsigned packed)
 }
 
 // Called after every change of the cache; does nothing.
-extern "C" void fn_802B20BC() {}
+extern "C" void RenderState__OnChanged() {}
 
 // Stores the value of a state in the cache.
 extern "C" void RenderState__Store(int id, int value)
@@ -212,7 +212,7 @@ extern "C" void RenderState__Store(int id, int value)
     RenderState* state = &gRenderStateCache[id];
     state->value = value;
     state->dirty = 0;
-    fn_802B20BC();
+    RenderState__OnChanged();
 }
 
 // Clamps to low..high.

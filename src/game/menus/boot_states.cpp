@@ -20,11 +20,11 @@ enum TitleStep {
 const int kLevelTitleShown = 74;
 
 extern "C" {
-extern char lbl_80373740[];             // vtable of AppState
-extern char lbl_80370760[];             // vtable of TitleState
-extern char lbl_80370730[];             // vtable of CardCheckState
+extern char AppState__vtable[];             // vtable of AppState
+extern char TitleState__vtable[];             // vtable of TitleState
+extern char CardCheckState__vtable[];             // vtable of CardCheckState
 extern S32 lbl_80404E80;                // set to 0 by the pause menu, nothing reads it
-extern S32 lbl_80404EE4, lbl_80404EE8;  // if one of them is set, the title and the card check are skipped
+extern S32 gSkipTitleOnce, gSkipTitle;  // if one of them is set, the title and the card check are skipped
 }
 
 // Same layout as TitleState, to destroy its items.
@@ -53,15 +53,15 @@ static inline void DrawScreen(float dt)
 
 TitleState::TitleState(CGameMgr* game, GameSetup* setup) : game(game), setup(setup)
 {
-    lbl_803C64B4.restore = 0;
+    gLevelRequest.restore = 0;
 }
 
 // The destructor of TitleState. It is written out because ~AppState is inlined here.
 extern "C" void TitleState__dtor(TitleState* self, int flags)
 {
-    OFF(char*, self, 0) = lbl_80370760;
+    OFF(char*, self, 0) = TitleState__vtable;
     ((TitleItems*)self)->~TitleItems();
-    OFF(char*, self, 0) = lbl_80373740;
+    OFF(char*, self, 0) = AppState__vtable;
     if (flags & 1) operator delete(self);
 }
 
@@ -77,7 +77,7 @@ int TitleState::Init()
     Color color = *(Color*)clearColor;
     Gfx__SetClearColor(color);
     Gfx__SetClearColorEnabled(1);
-    if (!lbl_80404EE4 && !lbl_80404EE8) {
+    if (!gSkipTitleOnce && !gSkipTitle) {
         SetMenuScreenSize(640.0f, 480.0f);
         text.SetPivot(0.5f, 0.5f);
         text.SetScreenPos(0.5f, 0.5f);
@@ -199,7 +199,7 @@ int TitleState::Update()
 int TitleState::Exit()
 {
     DefaultFont__Release();
-    LevelRequest* request = &lbl_803C64B4;
+    LevelRequest* request = &gLevelRequest;
     if (request->level == -1) {
         request->level = kLevelTitleShown;
         return CGameMgr::kTitle;
@@ -217,11 +217,11 @@ CardCheckState::CardCheckState(CGameMgr* game, GameSetup* setup) : game(game), s
 extern "C" void CardCheckState__dtor(CardCheckState* self, int flags)
 {
     MemoryCardBootCheck* menu = &self->menu;
-    OFF(char*, self, 0) = lbl_80370730;
+    OFF(char*, self, 0) = CardCheckState__vtable;
     menu->title.TextItem::~TextItem();
     menu->background.MenuItem::~MenuItem();
     menu->MemoryCardMenu::~MemoryCardMenu();
-    OFF(char*, self, 0) = lbl_80373740;
+    OFF(char*, self, 0) = AppState__vtable;
     if (flags & 1) operator delete(self);
 }
 
@@ -242,7 +242,7 @@ int CardCheckState::Update()
 {
     Clock* clock = &gTime;
     float dt = clock->dt;
-    if (!lbl_80404EE4 && !lbl_80404EE8) {
+    if (!gSkipTitleOnce && !gSkipTitle) {
         Task__UpdateAll(clock->mode == Clock::kPaused, (float)clock->delta * 0.001f, dt);
         menu.Draw();
         fn_8003CD2C();
@@ -266,4 +266,4 @@ extern "C" void fn_8003CD24(int value) { lbl_80404E80 = value; }
 // Called every frame while menus are shown, does nothing.
 extern "C" void fn_8003CD2C() {}
 
-extern "C" void MenuInput__SetEnabled(int value) { lbl_80404E98 = value; }
+extern "C" void MenuInput__SetEnabled(int value) { gMenuInputEnabled = value; }

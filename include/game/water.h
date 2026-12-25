@@ -59,7 +59,7 @@ struct NoiseTable {
 };
 SIZE_CHECK(NoiseTable, 0x08);
 
-extern "C" void DistortionWave__Init(WaterSignal* signal, int type, float freq, float amp);
+extern "C" void WaterSignal__Init(WaterSignal* signal, int type, float freq, float amp);
 
 // Wave over time (name from the settings xSignal, ySignal, uSignal and vSignal).
 struct WaterSignal {
@@ -69,7 +69,7 @@ struct WaterSignal {
     NoiseTable noise;            // 0x0C
 
     WaterSignal() { type = kWaterSignal_None; }
-    WaterSignal(int type, float freq, float amp) { DistortionWave__Init(this, type, freq, amp); }
+    WaterSignal(int type, float freq, float amp) { WaterSignal__Init(this, type, freq, amp); }
     int IsOn() const { return type != 0; }
 };
 SIZE_CHECK(WaterSignal, 0x14);
@@ -183,7 +183,7 @@ OFFSET_CHECK(WaterLayerParams, low, 0x2C);
 // Texture layer of a WaterMesh (name descriptive).
 struct WaterMeshLayer {
     S32 mapType;                 // WaterMapType
-    S32 coordMode;               // 0x04, how the coordinates are made, from WaterMesh__ClampTextureCount
+    S32 coordMode;               // 0x04, how the coordinates are made, from WaterMesh__GetCoordMode
     F32 uWrap, vWrap;            // 0x08, times the texture is repeated
     WaterSignal uSignal;         // 0x10
     WaterSignal vSignal;         // 0x24
@@ -337,7 +337,7 @@ enum WaterCellChangeFlag {
     kCellChange_Shadow = 0x10
 };
 
-// Change of one cell, for WaterMesh__TryGetCell.
+// Change of one cell, for WaterMesh__ChangeCell.
 struct WaterCellChange {
     U32 mask;                    // WaterCellChangeFlag
     S32 fixed;
@@ -941,7 +941,7 @@ OFFSET_CHECK(LeafSystem, clusters, 0x254);
 extern "C" {
 extern CWaterMgr* gWater;
 extern CSplashMgr* gSplashes;
-extern LeafSystem* gWorldFx612;          // the leaf system
+extern LeafSystem* gLeafSystem;          // the leaf system
 }
 
 #endif

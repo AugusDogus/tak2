@@ -25,9 +25,9 @@ struct LightGlowRecord {
 SIZE_CHECK(LightGlowRecord, 0x24);
 
 extern "C" {
-extern Vec2f lbl_803E0330[4];       // texture coordinates of the corners of a quad
-extern char lbl_8038B200[];         // vtable of LightGlowSet
-extern char lbl_8038B220[];         // vtable of LevelObject
+extern Vec2f kLightGlowTexCoords[4];       // texture coordinates of the corners of a quad
+extern char LightGlowSet__vtable[];         // vtable of LightGlowSet
+extern char LevelObject__vtable[];         // vtable of LevelObject
 
 int ReleaseQuad(int id) asm("EffectHandle__Release");
 DatabaseTable* FindTable(int type, const char* name, DatabaseFile* database, int) asm("dblFindSection");
@@ -59,9 +59,9 @@ template <> inline void List<MovingLightGlow>::Delete(MovingLightGlow* glow)
 
 inline void* operator new(unsigned, void* place) { return place; }
 
-extern "C" LightGlowSet* LevelAlo__Construct(LightGlowSet* self)
+extern "C" LightGlowSet* LightGlowSet__Construct(LightGlowSet* self)
 {
-    OFF(char*, self, 8) = lbl_8038B200;
+    OFF(char*, self, 8) = LightGlowSet__vtable;
     GlowSprite* sprite = self->sprites;
     int more = kMaxShownGlows - 1;
     do {
@@ -87,7 +87,7 @@ SIZE_CHECK(GlowSprites, 0x28);
 // Destructor.
 extern "C" void LightGlowSet__Destroy(LightGlowSet* self, int flags)
 {
-    OFF(char*, self, 8) = lbl_8038B200;
+    OFF(char*, self, 8) = LightGlowSet__vtable;
     if (self->textureSet) EffectHandle__ReleaseGroup(kGlowGroup);
     if (self->unk_10) MemFree(self->unk_10);
     if (self->glows) {
@@ -97,7 +97,7 @@ extern "C" void LightGlowSet__Destroy(LightGlowSet* self, int flags)
     LightGlowSet__DeleteMovingGlows(self);
     self->moving.~List<MovingLightGlow>();
     ((GlowSprites*)self->sprites)->~GlowSprites();
-    OFF(char*, self, 8) = lbl_8038B220;
+    OFF(char*, self, 8) = LevelObject__vtable;
     if (flags & 1) delete (char*)self;
 }
 
@@ -163,7 +163,7 @@ void LightGlowSet::Draw(const Mtx44& view)
 {
     if (!textureSet) return;
     if (!count && !moving.head) return;
-    Mtx44 viewProjection(view.TimesFull(lbl_803E744C));
+    Mtx44 viewProjection(view.TimesFull(gProjection));
     Vec3f offset;
     offset = view.Pos();
     Vec3f camera(view.Unrotate(offset));
@@ -176,10 +176,10 @@ void LightGlowSet::Draw(const Mtx44& view)
         U32 used = 0;
         for (U32 i = 0; i < count && used < kMaxShownGlows; i++)
             LightGlowSet__DrawGlow(this, &viewProjection, &camera, &forward, &used, &eye, &glows[i]);
-        for (U32 j = used; j < kMaxShownGlows; j++) EffectHandle__SetFrontPriority(sprites[j].quad);
+        for (U32 j = used; j < kMaxShownGlows; j++) EffectHandle__Hide(sprites[j].quad);
     }
     for (MovingLightGlow* glow = moving.head; glow; glow = glow->next) {
-        if (!LightGlowSet__DrawMovingGlow(this, &viewProjection, &camera, &forward, &eye, glow)) EffectHandle__SetFrontPriority(glow->sprite.quad);
+        if (!LightGlowSet__DrawMovingGlow(this, &viewProjection, &camera, &forward, &eye, glow)) EffectHandle__Hide(glow->sprite.quad);
     }
 }
 
@@ -216,14 +216,14 @@ extern "C" void LightGlowSet__DrawGlow(LightGlowSet* self, const Mtx44* viewProj
     Vec2f screen;
     float distance;
     if (!Project(glow->pos, *viewProjection, screen, distance)) return;
-    if (distance > lbl_8040640C * 0.6f) return;
+    if (distance > gProjectionFar * 0.6f) return;
     float size = glow->size;
     if (glow->flags & kLightGlow_FrontOnly) {
         float facing = Dot(glow->dir, *forward);
         if (facing > 0.0f) return;
         size *= -facing;
     }
-    size *= 1.0f - (distance - lbl_80406408) * lbl_80406410;
+    size *= 1.0f - (distance - gProjectionNear) * gProjectionInvRange;
     if (size < 0.01f) return;
     float least = glow->size * 0.2f;
     if (!(size >= least)) size = least;
@@ -235,7 +235,7 @@ extern "C" void LightGlowSet__DrawGlow(LightGlowSet* self, const Mtx44* viewProj
     query.GetRay().t1 = 0.98f;
     query.GetRay().SetMode(kRayAny);
     if (CastQuery(&query)) return;
-    GlowSprite__Show(&self->sprites[(*used)++], screen.x, screen.y, size, lbl_80406404, angle, &glow->color);
+    GlowSprite__Show(&self->sprites[(*used)++], screen.x, screen.y, size, gProjectionAspect, angle, &glow->color);
 }
 
 // Moves a moving glow and shows it if it is in sight. Returns 1 when it is shown.
@@ -254,7 +254,7 @@ extern "C" int LightGlowSet__DrawMovingGlow(LightGlowSet* self, const Mtx44* vie
         if (facing > 0.0f) return 0;
         size *= -facing;
     }
-    if (glow->fades) size *= 1.0f - (distance - lbl_80406408) * lbl_80406410;
+    if (glow->fades) size *= 1.0f - (distance - gProjectionNear) * gProjectionInvRange;
     else size *= 1.0f / distance;
     if (size < 0.005f) return 0;
     if (!glow->fades) {
@@ -271,7 +271,7 @@ extern "C" int LightGlowSet__DrawMovingGlow(LightGlowSet* self, const Mtx44* vie
     query.GetRay().t1 = 0.98f;
     query.GetRay().SetMode(kRayAny);
     if (CastQuery(&query)) return 0;
-    GlowSprite__Show(&glow->sprite, screen.x, screen.y, size, lbl_80406404, angle, &glow->color);
+    GlowSprite__Show(&glow->sprite, screen.x, screen.y, size, gProjectionAspect, angle, &glow->color);
     return 1;
 }
 
@@ -298,11 +298,11 @@ extern "C" void GlowSprite__Create(GlowSprite* sprite, int texture, unsigned fla
     GlowQuad quad;
     for (int i = 0; i < 4; i++) {
         quad.corners[i].Zero();
-        quad.texCoords[i] = lbl_803E0330[i];
+        quad.texCoords[i] = kLightGlowTexCoords[i];
     }
     int quadFlags = flags & kLightGlow_Additive ? kQuadAdditive | kQuadOneColor : kQuadTint | kQuadOneColor;
     sprite->quad = EffectHandle__Create(texture, kGlowGroup, kGlowPriority, quadFlags, quad.corners, quad.texCoords, &color, -1);
-    EffectHandle__SetFrontPriority(sprite->quad);
+    EffectHandle__Hide(sprite->quad);
 }
 
 extern "C" void GlowSprite__Release(GlowSprite* sprite)
@@ -317,7 +317,7 @@ extern "C" void GlowSprite__Release(GlowSprite* sprite)
 // (radians) about its middle; the quad is not.
 extern "C" void GlowSprite__Show(GlowSprite* sprite, float x, float y, float size, float aspect, float angle, Color* color)
 {
-    EffectHandle__ClearFrontPriority(sprite->quad);
+    EffectHandle__Show(sprite->quad);
     Vec3f corners[4];
     Vec2f half;
     half.x = size * 0.5f;
@@ -336,7 +336,7 @@ extern "C" void GlowSprite__Show(GlowSprite* sprite, float x, float y, float siz
         c *= 0.5f;
         float offsetX = s - c, offsetY = -(s + c);
         for (int i = 0; i < 4; i++) {
-            const Vec2f& t = lbl_803E0330[i];
+            const Vec2f& t = kLightGlowTexCoords[i];
             texCoords[i].Set(b * t.x - a * t.y + offsetX + 0.5f, a * t.x + b * t.y + offsetY + 0.5f);
         }
         s = 0.0f;   // without effect, but these two keep s and c in other registers than a and b

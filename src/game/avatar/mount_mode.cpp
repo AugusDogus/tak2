@@ -79,7 +79,7 @@ void AvatarModeMount::Init()
     onShape.Init(this, &AvatarModeMount::ComputeMountShape);
     avatar->mountShape = &onShape;
     SetMountShape(avatar, 0);
-    ride.AvatarMountState_36BC58::Init();
+    ride.AvatarRideState::Init();
     state = &ride;
     next = &ride;
 }

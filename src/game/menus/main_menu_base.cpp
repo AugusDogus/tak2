@@ -18,10 +18,10 @@ enum { kCheatLength = 8 };
 
 extern "C" {
 extern S32 lbl_80404E8C;                    // number of recorded inputs
-extern S32 lbl_8039115C[kCheatLength];      // the last inputs, a ring
-extern S32 lbl_803910FC[kCheatLength];      // Y L X B R X Y L: the extras
-extern S32 lbl_8039111C[kCheatLength];      // L R X Y R B B X: the Dinky Games
-extern S32 lbl_8039113C[kCheatLength];      // B X Y L L X R B: the characters
+extern S32 gCheatInputs[kCheatLength];      // the last inputs, a ring
+extern S32 kCheatExtras[kCheatLength];      // Y L X B R X Y L: the extras
+extern S32 kCheatDinkyGames[kCheatLength];      // L R X Y R B B X: the Dinky Games
+extern S32 kCheatCharacters[kCheatLength];      // B X Y L L X R B: the characters
 }
 
 // Selects the entry below, the first if none is selected. The last one stays selected.
@@ -114,7 +114,7 @@ void MainMenuBase::AddItem(const char* label, int id) { list.AddItem(label, id);
 
 // Compares the last inputs with a cheat code. An input matches if it has the button of the code among others.
 #define CHECK_CHEAT(code, unlock)                                                                                  \
-    for (j = 0; j < kCheatLength && (code[j] & lbl_8039115C[(j + lbl_80404E8C) % kCheatLength]); j++) {            \
+    for (j = 0; j < kCheatLength && (code[j] & gCheatInputs[(j + lbl_80404E8C) % kCheatLength]); j++) {            \
         if (j == kCheatLength - 1) {                                                                               \
             Sfx__Play2D("menu_entry", 1.0f, 0, 0.0f);                                                               \
             unlock = 1;                                                                                            \
@@ -128,7 +128,7 @@ void MainMenuBase::PollInput() {
         inputDelay--;
         return;
     }
-    if (lbl_80405C38 == 0) {
+    if (gMainMenuChoicePending == 0) {
         if (gWorld->hud->inputLock != -1) return;
         for (int i = 0; i < playerCount; i++) {
             if (!gInput->HasDevice(i)) continue;
@@ -144,26 +144,26 @@ void MainMenuBase::PollInput() {
                 if (pad->IsPressed(PADKEY_R)) buttons |= kCheatR;
                 if (buttons) {
                     int j;
-                    lbl_8039115C[lbl_80404E8C % kCheatLength] = buttons;
+                    gCheatInputs[lbl_80404E8C % kCheatLength] = buttons;
                     lbl_80404E8C++;
-                    CHECK_CHEAT(lbl_803910FC, gGame->unlockExtras)
-                    CHECK_CHEAT(lbl_8039111C, gGame->unlockDinkyGames)
-                    CHECK_CHEAT(lbl_8039113C, gGame->unlockCharacters)
+                    CHECK_CHEAT(kCheatExtras, gGame->unlockExtras)
+                    CHECK_CHEAT(kCheatDinkyGames, gGame->unlockDinkyGames)
+                    CHECK_CHEAT(kCheatCharacters, gGame->unlockCharacters)
                 }
             }
             if (MenuInput__UpPressed(i)) OnStickUp();
             if (MenuInput__DownPressed(i)) OnStickDown();
             if (MenuInput__LeftPressed(i)) OnStickLeft();
             if (MenuInput__RightPressed(i)) OnStickRight();
-            if (pad->IsPressed(PADKEY_Y)) DebugTextPager_v15();
-            if (pad->IsPressed(PADKEY_A)) DebugTextPager_v18();
-            if (pad->IsPressed(PADKEY_B)) DebugTextPager_v17();
-            if (pad->IsPressed(PADKEY_X)) DebugTextPager_v16();
-            if (pad->IsPressed(PADKEY_START)) DebugTextPager_v19();
-            if (pad->IsPressed(kPadKeySelect)) DebugTextPager_v20();
+            if (pad->IsPressed(PADKEY_Y)) OnButtonY();
+            if (pad->IsPressed(PADKEY_A)) OnButtonA();
+            if (pad->IsPressed(PADKEY_B)) OnButtonB();
+            if (pad->IsPressed(PADKEY_X)) OnButtonX();
+            if (pad->IsPressed(PADKEY_START)) OnButtonStart();
+            if (pad->IsPressed(kPadKeySelect)) OnButtonSelect();
         }
     } else {
-        DebugTextPager_v18();
+        OnButtonA();
     }
 }
 
@@ -172,14 +172,14 @@ void MainMenuBase::SelectionChanged() {
     if (list.GetSelected() == list.GetPrevious()) return;
     if (list.GetPrevious()) {
         OnItemDeselected();
-        MainMenuBase_v36();
+        AfterItemDeselected();
     }
     if (list.GetSelected()) OnItemSelected();
 }
 
 // MainMenuBase::RefreshTexture
 extern "C" void MainMenuBase__RefreshTexture(MainMenuBase* self) {
-    self->DebugTextPager::RefreshTexture();
+    self->FullScreenMenu::RefreshTexture();
     self->list.Draw();
     self->hints.Draw();
 }
@@ -227,7 +227,7 @@ void MainMenuBase::OnItemDeselected() {
     item->icon.anims->scale.y.Restart(0);
 }
 
-void MainMenuBase::MainMenuBase_v36() {}
+void MainMenuBase::AfterItemDeselected() {}
 
 // On the first screen the entries fade in one after the other, 0.2 seconds apart. On the others their glow fades in,
 // for each entry 0.2 seconds slower than for the one before.

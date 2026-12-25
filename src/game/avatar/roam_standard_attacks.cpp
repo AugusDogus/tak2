@@ -50,9 +50,9 @@ struct BolaTaskArgs {
 };
 
 extern "C" {
-extern S32 lbl_80404E08;                // the thwark is used in the last level, instead of the dreamshaker
-extern GP(Task) lbl_80405F20;           // the running task
-extern Vec3f lbl_803D613C;              // zero
+extern S32 gFinalFightRunning;                // the thwark is used in the last level, instead of the dreamshaker
+extern GP(Task) gCurrentTask;           // the running task
+extern Vec3f kZeroVector;              // zero
 
 void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 int GetScriptVar(CAvatar* avatar, const char* name, int thread) asm("AvatarGetScriptVarInt");
@@ -126,7 +126,7 @@ void AvatarRoamStandard__Swing(AvatarRoamStandard* self)
         float yaw = self->mode->goalYaw;
         float turn;
         for (int i = 0; i < 3; i++) {
-            turn = Abs(WrapPi(yaw - self->yawHistory[i]) * lbl_80406F8C);
+            turn = Abs(WrapPi(yaw - self->yawHistory[i]) * kRadToDeg);
             if (turn > 100.0f) break;
         }
         if (turn > 150.0f && (animation & 0xFF00) == AVATAR_ANIM_SWING) {
@@ -137,7 +137,7 @@ void AvatarRoamStandard__Swing(AvatarRoamStandard* self)
             } else {
                 self->avatar->ts->scriptFlags &= ~kScriptJujuAttack;
             }
-            float back = yaw + lbl_80406F68;
+            float back = yaw + kPI;
             FindTargetEvent find;
             find.pos = self->avatar->CActor::pos;
             find.range = 3.0f;
@@ -156,8 +156,8 @@ void AvatarRoamStandard__Swing(AvatarRoamStandard* self)
                 direction.Normalize();          // not used
                 F32 heading;
                 Camera__TryComputeHeadingBetweenXZPoints(&find.pos, find.found->pos.x, find.found->pos.z, &heading);
-                heading *= lbl_80406F88;
-                self->avatar->yaw = heading + lbl_80406F68;
+                heading *= kDegToRad;
+                self->avatar->yaw = heading + kPI;
             } else {
                 self->avatar->yaw = back;
             }
@@ -200,7 +200,7 @@ void AvatarRoamStandard__PressThrow(AvatarRoamStandard* self)
     if (!HasControl(self->avatar)) return;
     if (HOLDS_PUFFER(self->avatar)) return;
     AvatarRoamStandard__PushComboButton(self, COMBO_THROW);
-    if (!AvatarRoamStandard__MatchCombo(self, lbl_80405124, 2)) return;
+    if (!AvatarRoamStandard__MatchCombo(self, kComboSwingThrow, 2)) return;
     if (self->avatar->powerLevel > 3 && AvatarInventory__WantsPower(self->avatar->inventory) &&
         HasJuju(self->avatar, self->avatar->tuning.jujuGroundPoundCost)) {
         self->avatar->ts->scriptFlags |= kScriptJujuAttack;
@@ -225,7 +225,7 @@ void AvatarRoamStandard__PressAction(AvatarRoamStandard* self)
     if (self->avatar->healthState > 2) return;
     if (!HasControl(self->avatar)) return;
     AvatarRoamStandard__PushComboButton(self, COMBO_ACTION);
-    if (!AvatarRoamStandard__MatchCombo(self, lbl_8040512C, 2)) return;
+    if (!AvatarRoamStandard__MatchCombo(self, kComboSwingAction, 2)) return;
     if (self->avatar->powerLevel > 6 && AvatarInventory__WantsPower(self->avatar->inventory) &&
         HasJuju(self->avatar, self->avatar->tuning.jujuLightningCost)) {
         self->avatar->ts->scriptFlags |= kScriptJujuAttack;
@@ -522,7 +522,7 @@ void AvatarRoamStandard__UseBlowgun(AvatarRoamStandard* self)
             CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_BLOWGUN, 0, 1, TS_THREAD_ANIM, 1);
             break;
         case AVATAR_ANIM_700:
-            self->avatar->vel = lbl_803D613C;
+            self->avatar->vel = kZeroVector;
             CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_BLOWGUN, 0, 1, TS_THREAD_ANIM, 1);
             break;
         }
@@ -575,7 +575,7 @@ void AvatarRoamStandard__ToggleBolas(AvatarRoamStandard* self)
         if (level == LEVEL_HOLOJON || level == LEVEL_ST2MJINT || level == LEVEL_ANMLTMPL || level == LEVEL_ST2RWA ||
             level == LEVEL_ST2RAA || level == LEVEL_ST2RWB || level == LEVEL_ST2RAB || level == LEVEL_ST2RWC ||
             level == LEVEL_ANMLPZZL || level == LEVEL_ST2RR3 || level == LEVEL_DRMFORT ||
-            (level == LEVEL_FINAL && !lbl_80404E08))
+            (level == LEVEL_FINAL && !gFinalFightRunning))
             ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, PICTURE_DREAMSHAKER, 0, 0, 1);
         else
             ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, PICTURE_THWARK, 0, 0, 1);
@@ -625,7 +625,7 @@ static inline void PutAwayBolas(CAvatar* avatar)
 // health left it ends at once. In the end the sound of the bolas is stopped.
 void AvatarRoamStandard__BolaTask()
 {
-    BolaTaskArgs* args = (BolaTaskArgs*)(void*)lbl_80405F20->buf;
+    BolaTaskArgs* args = (BolaTaskArgs*)(void*)gCurrentTask->buf;
     CAvatar* avatar = args->avatar;
     S32* running = args->running;
     int bolas = GetScriptVar(avatar, "bolaState", TS_THREAD_ANIM2);

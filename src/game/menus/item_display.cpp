@@ -23,33 +23,33 @@ enum {
 const int kNumRiftPieces = 20;      // in a level
 
 extern "C" {
-extern S32 lbl_80404EAC[2];         // icon of each player, id of an EffectHandle
-extern MenuItem* lbl_80404EB4;      // the picture
-extern S32 lbl_80404E08;            // set by a script in LEVEL_FINAL
+extern S32 gItemIcons[2];         // icon of each player, id of an EffectHandle
+extern MenuItem* gItemPicture;      // the picture
+extern S32 gFinalFightRunning;            // set by a script in LEVEL_FINAL
 
-extern TextItem* lbl_8039165C[kNumPlaces];      // counters
-extern F32 lbl_8039166C[kNumPlaces];            // their position, in units of the screen
-extern F32 lbl_8039167C[kNumPlaces];
-extern F32 lbl_8039168C[kNumPlaces];            // added to it, in pixels
-extern F32 lbl_8039169C[kNumPlaces];
-extern TextItem* lbl_803916AC[kNumPlaces];      // messages
-extern F32 lbl_803916BC[kNumPlaces];
-extern F32 lbl_803916CC[kNumPlaces];
-extern F32 lbl_803916DC[kNumPlaces];            // seconds until the message goes away
-extern F32 lbl_803916EC[kNumPlaces];
-extern F32 lbl_803916FC[kNumPlaces];
+extern TextItem* gItemCounters[kNumPlaces];      // counters
+extern F32 kItemCounterX[kNumPlaces];            // their position, in units of the screen
+extern F32 kItemCounterY[kNumPlaces];
+extern F32 kItemCounterOffsetX[kNumPlaces];            // added to it, in pixels
+extern F32 kItemCounterOffsetY[kNumPlaces];
+extern TextItem* gItemMessages[kNumPlaces];      // messages
+extern F32 kItemMessageX[kNumPlaces];
+extern F32 kItemMessageY[kNumPlaces];
+extern F32 gItemMessageTime[kNumPlaces];            // seconds until the message goes away
+extern F32 kItemMessageOffsetX[kNumPlaces];
+extern F32 kItemMessageOffsetY[kNumPlaces];
 }
 
 #define DELETE_ITEM(item) if (item) { delete (item); (item) = 0; }
 
 static inline int IsIngredient(int icon) { return (unsigned)(icon - kIconIngredient0) < 3; }
 
-static inline bool IsMessageShown(int place) { return lbl_803916DC[place] > 0.0f; }
+static inline bool IsMessageShown(int place) { return gItemMessageTime[place] > 0.0f; }
 
 extern "C" {
-void ItemDisplay__LoadIcons() { lbl_80404EA0 = (void*)dblLoad("fluff\\inventoryicons_gcn.dbl", 0, 0); }
+void ItemDisplay__LoadIcons() { gItemIconTextures = (void*)dblLoad("fluff\\inventoryicons_gcn.dbl", 0, 0); }
 
-void ItemDisplay__LoadCatapultSprites(const char* name) { lbl_80404EA4 = (void*)dblLoad(name, 0, 0); }
+void ItemDisplay__LoadCatapultSprites(const char* name) { gMeterTextures = (void*)dblLoad(name, 0, 0); }
 
 // The text for an error of the disc drive.
 const char* GetDiscErrorText(unsigned error) {
@@ -82,19 +82,19 @@ TextItem* ItemDisplay__CreateText(float x, float y, float height) {
 
 // Shows a counter, as "3 / 20" if there is a goal. A count of 0 is hidden unless showZero is set.
 void ItemDisplay__SetCounter(int player, unsigned count, int place, int showZero, unsigned goal) {
-    if (!lbl_8039165C[place]) {
+    if (!gItemCounters[place]) {
         if (goal) {
-            float x = ItemDisplay__ScreenX(player, lbl_8039166C[place]) + lbl_8039168C[place];
-            lbl_8039165C[place] = ItemDisplay__CreateText(x, ItemDisplay__ScreenY(player, lbl_8039167C[place]) + lbl_8039169C[place], 28.0f);
+            float x = ItemDisplay__ScreenX(player, kItemCounterX[place]) + kItemCounterOffsetX[place];
+            gItemCounters[place] = ItemDisplay__CreateText(x, ItemDisplay__ScreenY(player, kItemCounterY[place]) + kItemCounterOffsetY[place], 28.0f);
         } else {
-            float x = ItemDisplay__ScreenX(player, lbl_8039166C[place]) + lbl_8039168C[place];
-            lbl_8039165C[place] = ItemDisplay__CreateText(x, ItemDisplay__ScreenY(player, lbl_8039167C[place]) + lbl_8039169C[place], 40.0f);
+            float x = ItemDisplay__ScreenX(player, kItemCounterX[place]) + kItemCounterOffsetX[place];
+            gItemCounters[place] = ItemDisplay__CreateText(x, ItemDisplay__ScreenY(player, kItemCounterY[place]) + kItemCounterOffsetY[place], 40.0f);
         }
     }
     char text[128];
     if (!count && !showZero) {
         sprintf(text, "");
-        lbl_8039165C[place]->Hide();
+        gItemCounters[place]->Hide();
         return;
     }
     if (goal) {
@@ -103,40 +103,40 @@ void ItemDisplay__SetCounter(int player, unsigned count, int place, int showZero
     } else {
         sprintf(text, "%d", count);
     }
-    lbl_8039165C[place]->SetText(text);
-    lbl_8039165C[place]->SetPivot(1.0f, 0.5f);
-    lbl_8039165C[place]->EnableShadow();
-    lbl_8039165C[place]->Show();
+    gItemCounters[place]->SetText(text);
+    gItemCounters[place]->SetPivot(1.0f, 0.5f);
+    gItemCounters[place]->EnableShadow();
+    gItemCounters[place]->Show();
 }
 
 // Shows a message for three seconds.
 void ItemDisplay__ShowMessage(int player, const char* message, int place) {
-    if (!lbl_803916AC[place]) {
-        float x = ItemDisplay__ScreenX(player, lbl_803916BC[place]) + lbl_803916EC[place];
-        lbl_803916AC[place] = ItemDisplay__CreateText(x, ItemDisplay__ScreenY(player, lbl_803916CC[place]) + lbl_803916FC[place], 40.0f);
+    if (!gItemMessages[place]) {
+        float x = ItemDisplay__ScreenX(player, kItemMessageX[place]) + kItemMessageOffsetX[place];
+        gItemMessages[place] = ItemDisplay__CreateText(x, ItemDisplay__ScreenY(player, kItemMessageY[place]) + kItemMessageOffsetY[place], 40.0f);
     }
-    lbl_803916AC[place]->SetText(message);
-    lbl_803916AC[place]->Show();
-    lbl_803916AC[place]->SetPivot(0.5f, 0.5f);
-    lbl_803916AC[place]->EnableShadow();
-    lbl_803916DC[place] = 3.0f;
+    gItemMessages[place]->SetText(message);
+    gItemMessages[place]->Show();
+    gItemMessages[place]->SetPivot(0.5f, 0.5f);
+    gItemMessages[place]->EnableShadow();
+    gItemMessageTime[place] = 3.0f;
 }
 
 // Draws the counters and messages. The picture and its counter go away with their message.
 void ItemDisplay__Draw() {
     float dt = gTime.dt;
     for (int i = 0; i < kNumPlaces; i++) {
-        if (lbl_8039165C[i]) lbl_8039165C[i]->Draw();
-        if (lbl_803916AC[i]) {
-            lbl_803916AC[i]->Draw();
+        if (gItemCounters[i]) gItemCounters[i]->Draw();
+        if (gItemMessages[i]) {
+            gItemMessages[i]->Draw();
             if (IsMessageShown(i)) {
-                lbl_803916DC[i] -= dt;
+                gItemMessageTime[i] -= dt;
                 if (!IsMessageShown(i)) {
-                    lbl_803916AC[i]->Hide();
+                    gItemMessages[i]->Hide();
                     if (i == kPlacePicture) {
-                        lbl_80404EB4->HideSelf();
-                        lbl_80404EB4->Draw();
-                        lbl_8039165C[kPlacePicture]->Hide();
+                        gItemPicture->HideSelf();
+                        gItemPicture->Draw();
+                        gItemCounters[kPlacePicture]->Hide();
                     }
                 }
             }
@@ -145,10 +145,10 @@ void ItemDisplay__Draw() {
 }
 
 void ItemDisplay__Destroy() {
-    DELETE_ITEM(lbl_80404EB4);
+    DELETE_ITEM(gItemPicture);
     for (int i = 0; i < kNumPlaces; i++) {
-        DELETE_ITEM(lbl_8039165C[i]);
-        DELETE_ITEM(lbl_803916AC[i]);
+        DELETE_ITEM(gItemCounters[i]);
+        DELETE_ITEM(gItemMessages[i]);
     }
 }
 
@@ -157,30 +157,30 @@ void ItemDisplay__Destroy() {
 void ItemDisplay__ShowIcon(CAvatar* avatar, int player, int icon, int count, int showZero) {
     int ingredient = 0;
     int other = 0;
-    if (lbl_80404EAC[player]) {
-        if (IsIngredient(EffectHandle__GetSprite(lbl_80404EAC[player]))) ItemDisplay__SetCounter(player, 0, kPlaceIngredient, 0, 0);
+    if (gItemIcons[player]) {
+        if (IsIngredient(EffectHandle__GetSprite(gItemIcons[player]))) ItemDisplay__SetCounter(player, 0, kPlaceIngredient, 0, 0);
         else ItemDisplay__SetCounter(player, 0, kPlaceItem, 0, 0);
-        EffectHandle__Release(lbl_80404EAC[player]);
-        lbl_80404EAC[player] = 0;
+        EffectHandle__Release(gItemIcons[player]);
+        gItemIcons[player] = 0;
     }
     if (icon >= 0 && !gWorld->hud->statusExpired) {
         if (IsIngredient(icon)) {
             ingredient = 1;
-            void* textures = lbl_80404EA0;
-            float x = ItemDisplay__ScreenX(player, lbl_8039166C[kPlaceIngredient] - 0.02f);
-            lbl_80404EAC[player] = Sprite__CreateQuads((int)textures, icon, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceIngredient] - 0.06f),
+            void* textures = gItemIconTextures;
+            float x = ItemDisplay__ScreenX(player, kItemCounterX[kPlaceIngredient] - 0.02f);
+            gItemIcons[player] = Sprite__CreateQuads((int)textures, icon, x, ItemDisplay__ScreenY(player, kItemCounterY[kPlaceIngredient] - 0.06f),
                                                0.75f, 0.75f, 0x4200, 0x2000, 0xFFFFFF, 0xAA);
         } else {
             other = 1;
             if (icon == kIconRiftPiece) {
-                void* textures = lbl_80404EA0;
-                float x = ItemDisplay__ScreenX(player, lbl_8039166C[kPlaceItem] - 0.21f);
-                lbl_80404EAC[player] = Sprite__CreateQuads((int)textures, kIconRiftPiece, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceItem] - 0.1f),
+                void* textures = gItemIconTextures;
+                float x = ItemDisplay__ScreenX(player, kItemCounterX[kPlaceItem] - 0.21f);
+                gItemIcons[player] = Sprite__CreateQuads((int)textures, kIconRiftPiece, x, ItemDisplay__ScreenY(player, kItemCounterY[kPlaceItem] - 0.1f),
                                                    0.75f, 0.75f, 0x4200, 0x2000, 0xFFFFFF, 0xAA);
             } else {
-                void* textures = lbl_80404EA0;
-                float x = ItemDisplay__ScreenX(player, lbl_8039166C[kPlaceItem] - 0.15f);
-                lbl_80404EAC[player] = Sprite__CreateQuads((int)textures, icon, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceItem] - 0.1f),
+                void* textures = gItemIconTextures;
+                float x = ItemDisplay__ScreenX(player, kItemCounterX[kPlaceItem] - 0.15f);
+                gItemIcons[player] = Sprite__CreateQuads((int)textures, icon, x, ItemDisplay__ScreenY(player, kItemCounterY[kPlaceItem] - 0.1f),
                                                    0.75f, 0.75f, 0x4200, 0x2000, 0xFFFFFF, 0xAA);
             }
         }
@@ -204,21 +204,21 @@ void fn_8004FD84(CAvatar* avatar, int player) {}
 // Shows the picture of an item with a counter and a message for three seconds.
 void ItemDisplay__ShowPicture(CAvatar* avatar, int player, int image, int count, const char* message, int rotated) {
     if (image < 0) return;
-    if (lbl_80404EB4) {
-        delete lbl_80404EB4;
-        lbl_80404EB4 = 0;
+    if (gItemPicture) {
+        delete gItemPicture;
+        gItemPicture = 0;
     }
-    lbl_80404EB4 = new MenuItem;
-    lbl_80404EB4->Init(lbl_80404EA0, image, 0, 1, 1);
-    if (gWorld->setup->level == LEVEL_FINAL && lbl_80404E08) {
-        lbl_80404EB4->SetPos(ItemDisplay__ScreenX(player, 0.9f) - 10.0f, ItemDisplay__ScreenY(player, 0.2f) + 105.0f);
+    gItemPicture = new MenuItem;
+    gItemPicture->Init(gItemIconTextures, image, 0, 1, 1);
+    if (gWorld->setup->level == LEVEL_FINAL && gFinalFightRunning) {
+        gItemPicture->SetPos(ItemDisplay__ScreenX(player, 0.9f) - 10.0f, ItemDisplay__ScreenY(player, 0.2f) + 105.0f);
     } else {
-        lbl_80404EB4->SetPos(ItemDisplay__ScreenX(player, 0.9f), ItemDisplay__ScreenY(player, 0.2f) + 10.0f);
+        gItemPicture->SetPos(ItemDisplay__ScreenX(player, 0.9f), ItemDisplay__ScreenY(player, 0.2f) + 10.0f);
     }
-    lbl_80404EB4->SetPivot(0.5f, 0.5f);
-    lbl_80404EB4->EnableShadow();
-    if (rotated) lbl_80404EB4->SetRotation(90.0f);
-    lbl_80404EB4->Draw();
+    gItemPicture->SetPivot(0.5f, 0.5f);
+    gItemPicture->EnableShadow();
+    if (rotated) gItemPicture->SetRotation(90.0f);
+    gItemPicture->Draw();
     ItemDisplay__SetCounter(player, (U16)count, kPlacePicture, 0, 0);
     ItemDisplay__ShowMessage(player, message, kPlacePicture);
 }

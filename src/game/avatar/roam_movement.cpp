@@ -73,7 +73,7 @@ AvatarState* AvatarModeRoam::Begin()
     midAirDashing = 0;
     if (avatar->tripFlags & AVATAR_TRIP_TRAMPOLINE) {
         // Back to the camera height from before the trampoline, read from a copy of the whole state.
-        FollowCamera* camera = (FollowCamera*)CameraList__Find(&avatar->camera->stack, kFollowCam);
+        FollowCamera* camera = (FollowCamera*)CameraStack__Find(&avatar->camera->stack, kFollowCam);
         AvatarRoamTrampoline saved(((AvatarModeRoam*)(AvatarMode*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
         FollowCamera__SetHeight(camera, 0, saved.savedCameraHeight);
     }
@@ -115,7 +115,7 @@ void AvatarModeRoam::End()
 {
     if (avatar->stunTime > 0.0f) {
         avatar->stunTime = gTime.dt;
-        AvatarMode_v05();
+        UpdateAppear();
     }
     footLift = 0.0f;
     avatar->tripFlags &= ~AVATAR_TRIP_ROPE;
@@ -226,13 +226,13 @@ void AvatarModeRoam__BeginStep(AvatarModeRoam* self)
             self->localTurnRate = rate - v.Ref().y;
             ActorInterface* body = Body(on);
             v = self->avatar->stepRot.Fwd();
-            self->localFacing = body->ActorInterface_v09(v);
-            self->localPos = body->ActorInterface_v06(self->oldGroundPos);
-            self->localNormal = body->ActorInterface_v09(self->groundNormal);
-            v = body->ActorInterface_v08(self->oldGroundPos);
+            self->localFacing = body->WorldToLocalDir(v);
+            self->localPos = body->WorldToLocalPoint(self->oldGroundPos);
+            self->localNormal = body->WorldToLocalDir(self->groundNormal);
+            v = body->GetPointVelocity(self->oldGroundPos);
             v = self->avatar->stepVel - v;
             v -= self->groundNormal * Dot(v, self->groundNormal);
-            self->localMove = body->ActorInterface_v09(v);
+            self->localMove = body->WorldToLocalDir(v);
         } else {
             self->localMove =
                 self->avatar->stepVel - self->groundNormal * (self->avatar->stepVel * self->groundNormal).Ref().Sum();
@@ -253,15 +253,15 @@ int AvatarModeRoam__FollowGround(AvatarModeRoam* self, Vec3f* pos, Vec3f* move, 
     ActorInterface* body = 0;
     if (standing && self->oldGround) {
         body = Body(self->oldGround);
-        *normal = body->ActorInterface_v10(self->localNormal);
+        *normal = body->LocalToWorldDir(self->localNormal);
         if (!(normal->y >= 1e-6f)) {
             standing = 0;
             body = 0;
         }
     }
     if (body) {
-        *pos = body->ActorInterface_v07(self->localPos);
-        *move = body->ActorInterface_v10(self->localMove);
+        *pos = body->LocalToWorldPoint(self->localPos);
+        *move = body->LocalToWorldDir(self->localMove);
         Vec3f facing = self->localFacing * self->oldGround->rot;
         if (!(Y(facing) >= 0.9999f) && !(Y(facing) <= -0.9999f)) *yaw = YawN(facing);
         else *yaw = self->avatar->stepYaw;
@@ -545,7 +545,7 @@ struct GroundHit : RayHit {
         case kPairRayObb:
             pos = ((RayObbPair*)p)->pos;
             normal = ((RayObbPair*)p)->normal;
-            if (IsStatic(entity, kClass_40000000)) {
+            if (IsStatic(entity, kClass_Static)) {
                 StaticBox* s = (StaticBox*)(ObbShape*)((RayObbPair*)p)->box;
                 actor = 0;
                 material = s->material;
@@ -555,7 +555,7 @@ struct GroundHit : RayHit {
                 material = -1;
                 ActorInterface* a = Body(actor);
                 if (!a) surface = 0xff;
-                else surface = a->ActorInterface_v11(pos, -Self(Normal()), -1);
+                else surface = a->GetSurfaceType(pos, -Self(Normal()), -1);
             } else {
                 actor = 0;
                 material = -1;
@@ -666,9 +666,9 @@ static inline void Ignore(CQuery& q, CActor* actor)
         q.ownsIgnored = 0;
         return;
     }
-    q.ignored = CQuery::MakeIgnoreList(gCollisionInner, actor, 0);
+    q.ignored = CQuery::MakeIgnoreList(gCollisionPool, actor, 0);
     q.ownsIgnored = 1;
-    MarkPool* p = gCollisionInner;
+    MarkPool* p = gCollisionPool;
     Release(q.mark);
     q.mark.Take(p);
 }
@@ -693,7 +693,7 @@ static inline float DotTemp(const Vec3f& a, const Vec3f& b)
 }
 static inline int TurnsMoreThan(float turn, float degrees)
 {
-    if (__builtin_fabsf(turn) > lbl_80406F88 * degrees) return 1;
+    if (__builtin_fabsf(turn) > kDegToRad * degrees) return 1;
     return 0;
 }
 static inline int IsLevel(int level) { return gWorld->setup->level == level; }
@@ -726,7 +726,7 @@ extern "C" void AvatarModeRoam__Step(AvatarModeRoam* self, F32 dt)
         turnRate = 0.0f;
         float heading = self->goalYaw;
         if (!self->doubleJumping) {
-            if (__builtin_fabsf(turn) < lbl_80406F88 * 120.0f && TurnsMoreThan(turn, 20.0f)) {
+            if (__builtin_fabsf(turn) < kDegToRad * 120.0f && TurnsMoreThan(turn, 20.0f)) {
                 speed = len * 0.7f;
                 heading = turn * 0.35f + self->avatar->yaw;
             }
@@ -754,12 +754,12 @@ extern "C" void AvatarModeRoam__Step(AvatarModeRoam* self, F32 dt)
         if (standing) {
             timeConstant = AvatarRoamTuning__GetTurnTimeConstant(&self->tuning, self->oldSurface);
             damping = AvatarRoamTuning__GetTurnDampingFactor(&self->tuning, self->oldSurface);
-            AvatarModeRoam__AdjustSlipperyTurn(self, &timeConstant, &damping, 1, 1, turn);
+            AvatarModeRoam__AdjustGrippyTurn(self, &timeConstant, &damping, 1, 1, turn);
             AvatarModeRoam__YawSpring(self, dt, yaw, turnRate, timeConstant, damping);
         } else {
             timeConstant = AirTurnTime(self->tuning);
             damping = AirTurnDamping(self->tuning);
-            AvatarModeRoam__AdjustSlipperyTurn(self, &timeConstant, &damping, 1, 0, turn);
+            AvatarModeRoam__AdjustGrippyTurn(self, &timeConstant, &damping, 1, 0, turn);
             AvatarModeRoam__YawSpring(self, dt, yaw, turnRate, timeConstant, damping);
         }
         break;
@@ -853,13 +853,13 @@ extern "C" void AvatarModeRoam__Step(AvatarModeRoam* self, F32 dt)
     Self(starts[2]).Set(-starts[1].z, self->tuning.form->StepHeight, starts[1].x);
     int stopped = 0;
     CActor* ignored = 0;
-    ActorInterface* other = self->state->AvatarState_v19();
-    if (other) ignored = other->ActorInterface_v05();
+    ActorInterface* other = self->state->GetIgnoredInterface();
+    if (other) ignored = other->GetActor();
     gCollision->pool.Rewind();
     GroundHit best;
     GroundHit hit;
     CQueryLine q;
-    q.includeMask = *(const Flags*)self->state->AvatarRoamState_v28();
+    q.includeMask = *(const Flags*)self->state->GetGroundLayers();
     q.excludeMask = kLayer0A000000;
     Ignore(q, ignored);
     q.GetRay().SetSides(kRayHitFront);

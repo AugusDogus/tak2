@@ -126,7 +126,7 @@ void MenuList::OnCancel() {
     if (callback) callback(cancelId, callbackArg);
 }
 
-void MenuList::MenuList_v123() {
+void MenuList::OnStart() {
     if (callback) callback(cancelId, callbackArg);
 }
 

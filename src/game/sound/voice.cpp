@@ -22,8 +22,8 @@ extern "C" Voice* Voice__Construct(Voice* self, SfxPlayer* player, SoundDef* def
     self->reverb = 0.0f;
     self->dry = 1.0f;
     self->pitch = 0.0f;
-    self->oneShot = Voice__IsLooped_8026849C(self) ^ 1;
-    self->looped = Voice__IsLooped_8026849C(self);
+    self->oneShot = Voice__IsSampleLooped(self) ^ 1;
+    self->looped = Voice__IsSampleLooped(self);
     self->retryDelay = 1000;
     self->locked = 0;
     self->nextRetry = 0;
@@ -43,7 +43,7 @@ extern "C" SoundDef* Voice__GetDef(Voice* self) { return self->def; }
 extern "C" char* Voice__GetName(Voice* self) { return self->def->name; }
 
 // Whether the sample is looped.
-extern "C" int Voice__IsLooped_8026849C(Voice* self) { return SoundDef__IsLooped(self->def); }
+extern "C" int Voice__IsSampleLooped(Voice* self) { return SoundDef__IsLooped(self->def); }
 
 extern "C" int Voice__HasChannel(Voice* self) { return self->channel != 0; }
 

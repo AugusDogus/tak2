@@ -28,9 +28,9 @@ void Simple__IgnoreActorForCollision(ts_Actor* ts, int thread) {
         ActorInterface* shape = ignored->collision;
         actor->ignoreInterface = shape;
         if (shape) {
-            actor->ignoreActor = shape->ActorInterface_v05();
-            CActor* other = actor->ignoreInterface->ActorInterface_v05();
-            U32 group = lbl_80405708;
+            actor->ignoreActor = shape->GetActor();
+            CActor* other = actor->ignoreInterface->GetActor();
+            U32 group = gIgnoredActorEvents;
             actor->ignoredActor = other;
             if (group) other->deathEvents |= group;
         } else {
@@ -138,7 +138,7 @@ void Simple__SetShadowAlpha(ts_Actor* ts, int thread) {
 void Simple__ShadowAlphaToTarget(ts_Actor* ts, int thread) {
     float seconds = ts_PopFloat(ts, thread);
     float alpha = ts_PopFloat(ts, thread);
-    Render__FadeShadow(gShadows, (GroundShadow*)Self(ts)->shadow, alpha, seconds);
+    GroundShadowMgr__FadeShadow(gShadows, (GroundShadow*)Self(ts)->shadow, alpha, seconds);
 }
 
 void Simple__SetSurfaceType(ts_Actor* ts, int thread) {

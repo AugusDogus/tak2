@@ -17,7 +17,7 @@ static inline void SetHeadScale(CAvatar* avatar, float scale) {
 }
 
 extern "C" {
-extern const int lbl_80390B34[10][12];              // orders of the dart groups 1 to 6, each group twice
+extern const int kDartGroupOrders[10][12];              // orders of the dart groups 1 to 6, each group twice
 int SpawnParticles(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 // Distorts the picture behind a disc of rings around pos; the axis is dir. The colours are those at the centre, at
 // keyRadius and at the edge. The disc grows for attack seconds, stays for hold and shrinks for decay.
@@ -38,7 +38,7 @@ void DinkyDart__EnablePlate(ts_Actor* ts, int thread) {
     SpawnParticles("PPAppear", p, v, 0, 0, 0, 1, 0, -1);
     plate->enabled = 1;
     CSimple__UpdateCollisionMask(plate);
-    plate->Actor_v11(0);
+    plate->Hide(0);
     CSimple__HideShadow(plate, 0);
     CProtagonist__EnableCollision(plate);
 }
@@ -47,7 +47,7 @@ void DinkyDart__DisablePlate(ts_Actor* ts, int thread) {
     CTriggerBox* plate = (CTriggerBox*)ts_PopActor(ts, thread, 0);
     plate->enabled = 0;
     CSimple__UpdateCollisionMask(plate);
-    plate->Actor_v11(1);
+    plate->Hide(1);
     CSimple__HideShadow(plate, 1);
     CProtagonist__DisableCollision(plate);
 }
@@ -63,7 +63,7 @@ void DinkyDart__GetGroupFromName(ts_Actor* ts, int thread) {
 void DinkyDart__SetupGroup(ts_Actor* ts, int thread) {
     int place = ts_PopInt(ts, thread);
     int order = ts_PopInt(ts, thread);
-    ts_PushInt(ts, thread, lbl_80390B34[order][place - 1]);
+    ts_PushInt(ts, thread, kDartGroupOrders[order][place - 1]);
 }
 
 void DinkyHead__ResetAvatarHeadSize(ts_Actor* ts, int thread) {

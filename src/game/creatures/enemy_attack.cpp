@@ -31,7 +31,7 @@ void CEnemy__UpdateAttack(CEnemy* self)
     case ENEMY_IMP: CEnemy__AttackImp(self); break;
     case ENEMY_OCTOPUS: CEnemy__AttackOctopus(self); break;
     case ENEMY_SPIDER: CEnemy__AttackSpider(self); break;
-    case ENEMY_SPIDER_ANG: CEnemy__AttackSpiderAng(self); break;
+    case ENEMY_SPIDER_ANG: CEnemy__AttackSpiderAngler(self); break;
     case ENEMY_ANGLER: CEnemy__AttackAngler(self); break;
     case ENEMY_PUFFER: CEnemy__AttackPuffer(self); break;
     case ENEMY_STALKER: CEnemy__AttackStalker(self); break;
@@ -178,7 +178,7 @@ void CEnemy__AttackPuffer(CEnemy* self)
         CEnemy__SetState(self, ENEMY_STATE_IDLE);
         return;
     }
-    int head = CActor__GetBoneMatrixAlt(self->target, "head");
+    int head = CActor__GetBoneIdByName(self->target, "head");
     self->aim = CActor__GetBoneStartPos(self->target, head);
     Vec3f d = self->aim - self->Pos();
     Vec3f v = d;
@@ -274,7 +274,7 @@ void CEnemy__AttackAngler(CEnemy* self)
 }
 
 // Spider of the kind ENEMY_SPIDER_ANG.
-void CEnemy__AttackSpiderAng(CEnemy* self)
+void CEnemy__AttackSpiderAngler(CEnemy* self)
 {
     if (self->busy) return;
     switch (self->statePhase) {
@@ -535,13 +535,13 @@ void CEnemy__UpdateAfterAttack(CEnemy* self)
     case ENEMY_WARRIOR: CEnemy__AfterAttackWarrior(self); break;
     case ENEMY_OCTOPUS: CEnemy__AfterAttackOctopus(self); break;
     case ENEMY_SPIDER: CEnemy__AfterAttackSpider(self); break;
-    case ENEMY_SPIDER_ANG: CEnemy__AfterAttackSpiderAng(self); break;
+    case ENEMY_SPIDER_ANG: CEnemy__AfterAttackSpiderAngler(self); break;
     case ENEMY_PUFFER: CEnemy__AfterAttackPuffer(self); break;
     }
 }
 
 // ENEMY_SPIDER_ANG
-void CEnemy__AfterAttackSpiderAng(CEnemy* self) { CEnemy__SetState(self, ENEMY_STATE_IDLE); }
+void CEnemy__AfterAttackSpiderAngler(CEnemy* self) { CEnemy__SetState(self, ENEMY_STATE_IDLE); }
 
 // ENEMY_SPIDER
 void CEnemy__AfterAttackSpider(CEnemy* self) { CEnemy__SetState(self, ENEMY_STATE_IDLE); }

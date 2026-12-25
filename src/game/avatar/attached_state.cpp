@@ -5,7 +5,7 @@
 #include "game/collision.h"
 #include "math/mtx.h"
 
-AvatarMountState_36BB68::AvatarMountState_36BB68(CAvatar* avatar, AvatarModeMount* mode) : AvatarMountState(avatar, mode)
+AvatarAttachedState::AvatarAttachedState(CAvatar* avatar, AvatarModeMount* mode) : AvatarMountState(avatar, mode)
 {
     unk_F4 = mode;
 }
@@ -17,7 +17,7 @@ static inline void Invert(Mtx44& frame)
 }
 
 // Remembers where the avatar is in the space of the object.
-void AvatarMountState_36BB68::Begin()
+void AvatarAttachedState::Begin()
 {
     ObbShape* shape = 0;
     avatar->mountShape->Get(&shape);
@@ -28,7 +28,7 @@ void AvatarMountState_36BB68::Begin()
 }
 
 // Moves the avatar with the object.
-void AvatarMountState_36BB68::AvatarState_v13()
+void AvatarAttachedState::FollowSupport()
 {
     ObbShape* shape = 0;
     avatar->mountShape->Get(&shape);

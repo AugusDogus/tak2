@@ -8,7 +8,7 @@
 #include "game/pool.h"
 #include "game/rigid_body.h"
 
-extern "C" char lbl_803811B0[], lbl_80381240[];     // vtables of ProtagonistGroup and ProtagonistNode
+extern "C" char ProtagonistGroup__vtable[], ProtagonistNode__vtable[];     // vtables of ProtagonistGroup and ProtagonistNode
 
 inline void* operator new(unsigned, void* p) { return p; }
 inline ProtagonistList::~ProtagonistList() {}
@@ -20,7 +20,7 @@ static inline int HasAny(U32 bits, U32 mask)
     if (!(bits & mask)) any = 0;
     return any;
 }
-// Area that the actor can reach in this frame, set by Protagonist_v42.
+// Area that the actor can reach in this frame, set by UpdateReach.
 static inline const RectXZ& Reach(ProtagonistNode* node) { return ActorOf(node)->reach; }
 // Compares the centres of two areas along x (axis 0) or z (axis 1).
 static inline int CompareCenters(const RectXZ& a, const RectXZ& b, int axis)
@@ -37,7 +37,7 @@ extern "C" ProtagonistNode* Attachment__Construct(ProtagonistNode* self, CActor*
 {
     ActorNode__ctor(self, actor, list);
     self->prev = 0;
-    OFF(char*, self, 0x18) = lbl_80381240;
+    OFF(char*, self, 0x18) = ProtagonistNode__vtable;
     self->next = 0;
     self->subgroup = 0;
     self->onFree = 0;
@@ -51,7 +51,7 @@ extern "C" ProtagonistNode* Attachment__Construct(ProtagonistNode* self, CActor*
 }
 
 // Takes the actor out of the pending and the current tree. The actors on it lose their parent;
-// Protagonist_v43 gives them the parent of this one.
+// OnParentRemoved gives them the parent of this one.
 ProtagonistNode::~ProtagonistNode()
 {
     if (onFree) onFree(group, this);
@@ -69,7 +69,7 @@ ProtagonistNode::~ProtagonistNode()
     else if (links.parent) links.parent->groupNode->links.child = links.next;
     if (links.next) links.next->groupNode->links.prev = links.prev;
     while (links.child) {
-        links.child->Protagonist_v43((int)PORT_ADDR(links.parent));
+        links.child->OnParentRemoved((int)PORT_ADDR(links.parent));
         ProtagonistNode* n = links.child->groupNode;
         links.child = n->links.next;
         n->links.prev = 0;
@@ -79,7 +79,7 @@ ProtagonistNode::~ProtagonistNode()
 }
 
 // Attaches the actor to another one, or to none, from the next step on. Returns 0, 1 if that is so already, 3 if the parent is
-// in no group. Protagonist_v40 is called when an attachment is replaced that has not taken effect yet.
+// in no group. OnParentPending is called when an attachment is replaced that has not taken effect yet.
 int Attachment__SetParent(ProtagonistNode* self, CProtagonist* parent)
 {
     if (parent && parent->groupNode == 0) return 3;
@@ -98,7 +98,7 @@ int Attachment__SetParent(ProtagonistNode* self, CProtagonist* parent)
         parent->groupNode->pending.child = ActorOf(self);
         if (self->pending.next) self->pending.next->groupNode->pending.prev = ActorOf(self);
     }
-    if (self->links.parent != self->pending.parent) ActorOf(self)->Protagonist_v40(parent);
+    if (self->links.parent != self->pending.parent) ActorOf(self)->OnParentPending(parent);
     self->pending.parent = parent;
     return 0;
 }
@@ -106,19 +106,19 @@ int Attachment__SetParent(ProtagonistNode* self, CProtagonist* parent)
 // Drops the pending change of the parent.
 void Attachment__CancelPending(ProtagonistNode* self) { Attachment__SetParent(self, self->links.parent); }
 
-// The pending links take effect. Protagonist_v38 tells the actor that its parent has changed.
+// The pending links take effect. OnParentChanged tells the actor that its parent has changed.
 void Attachment__Commit(ProtagonistNode* self)
 {
     CProtagonist* parent = self->pending.parent;
     int changed = 1;
     if (parent == self->links.parent) changed = 0;
     self->links = self->pending;
-    if (changed) ActorOf(self)->Protagonist_v38();
+    if (changed) ActorOf(self)->OnParentChanged();
 }
 
 extern "C" ProtagonistGroup* ProtagonistGroup__Construct(ProtagonistGroup* self)
 {
-    OFF(char*, self, 0) = lbl_803811B0;
+    OFF(char*, self, 0) = ProtagonistGroup__vtable;
     new (&self->nodes) NodePool<ProtagonistNode>(64, 0);
     new (&self->sweep) ProtagonistSweep;
     new (&self->others) ProtagonistList(self);
@@ -139,7 +139,7 @@ extern "C" void ProtagonistGroup__Destroy(ProtagonistGroup* self, int flags)
 }
 
 // Empty in the release version.
-extern "C" void fn_80246A68(ProtagonistGroup* self) {}
+extern "C" void ProtagonistGroup__InitStageTimingBars(ProtagonistGroup* self) {}
 
 // Removes all actors.
 extern "C" void ProtagonistGroup__Clear(ProtagonistGroup* self)
@@ -177,7 +177,7 @@ extern "C" void ProtagonistGroup__Add(ProtagonistGroup* self, CProtagonist* acto
     if (Contains(&self->others, actor)) return;
     if (Contains(&self->avatars, actor)) return;
     ProtagonistNode* node;
-    if (HasAny(actor->category.v, kLayer08000000.v)) node = (ProtagonistNode*)ActorList__Add(&self->avatars, actor);
+    if (HasAny(actor->category.v, kLayerAvatars.v)) node = (ProtagonistNode*)ActorList__Add(&self->avatars, actor);
     else node = (ProtagonistNode*)ActorList__Add(&self->others, actor);
     node->SetOnFree(ProtagonistGroup__OnNodeFree, self);
     Insert(self->sweep, node);
@@ -191,7 +191,7 @@ extern "C" void ProtagonistGroup__Remove(ProtagonistGroup* self, CProtagonist* a
     ProtagonistSubgroup* g = self->subgroups.head;
     while (g && !ActorList__Remove(g, actor)) g = g->next;
     if (g) return;
-    if (HasAny(actor->category.v, kLayer08000000.v)) ActorList__Remove(&self->avatars, actor);
+    if (HasAny(actor->category.v, kLayerAvatars.v)) ActorList__Remove(&self->avatars, actor);
     else ActorList__Remove(&self->others, actor);
 }
 
@@ -217,12 +217,12 @@ void ProtagonistGroup__MarkPendingTree(ProtagonistGroup* self, CProtagonist* act
     if (n->pending.child) ProtagonistGroup__MarkPendingTree(self, n->pending.child);
 }
 
-// Walks the current tree and drops the pending change of each actor that is not marked. Protagonist_v39 tells the actor.
+// Walks the current tree and drops the pending change of each actor that is not marked. OnPendingParentDropped tells the actor.
 void ProtagonistGroup__CancelRings(ProtagonistGroup* self, CProtagonist* actor)
 {
     ProtagonistNode* n = actor->groupNode;
     if (n->mark) {
-        ActorOf(n)->Protagonist_v39();
+        ActorOf(n)->OnPendingParentDropped();
         Attachment__CancelPending(n);
         ProtagonistGroup__MarkPendingTree(self, ActorOf(n));
     }
@@ -235,7 +235,7 @@ static inline int IsAlone(ProtagonistNode* n) { return n->links.parent == 0 && n
 static inline void LeaveSubgroup(ProtagonistGroup* self, ProtagonistNode* n)
 {
     if (n->subgroup) {
-        if (HasAny(ActorOf(n)->category.v, kLayer08000000.v)) ActorNode__MoveToList(n, &self->avatars, 0);
+        if (HasAny(ActorOf(n)->category.v, kLayerAvatars.v)) ActorNode__MoveToList(n, &self->avatars, 0);
         else ActorNode__MoveToList(n, &self->others, 0);
         n->subgroup = 0;
     }
@@ -247,7 +247,7 @@ extern "C" void ProtagonistGroup__MakeSubgroups(ProtagonistGroup* self, float dt
 {
     ProtagonistGroup__ResolveAttachments(self);
     ProtagonistNode* n;
-    for (n = self->sweep.head[0]; n; n = n->nextSorted[0]) ActorOf(n)->Protagonist_v42(dt);
+    for (n = self->sweep.head[0]; n; n = n->nextSorted[0]) ActorOf(n)->UpdateReach(dt);
     // Bubble sort: the order changes little from one frame to the next.
     ProtagonistSweep& sweep = self->sweep;
     for (unsigned k = 0; k < 2; k++) {

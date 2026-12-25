@@ -6,11 +6,11 @@
 
 extern "C" {
 // Texture databases for the displays of the mini games.
-extern GP(void) lbl_80406424;           // pictures of the controls
-extern GP(void) lbl_80406428;           // menus
-extern GP(void) lbl_8040642C;           // meters.dbl, for the display of every mini game
-extern GP(void) lbl_80406440;           // meters.dbl, for the gauges of some
-extern GP(void) lbl_80406444;           // meters.dbl, for a third display
+extern GP(void) gControllerTextures;           // pictures of the controls
+extern GP(void) gDinkyMenuTextures;           // menus
+extern GP(void) gDinkyHudTextures;           // meters.dbl, for the display of every mini game
+extern GP(void) gProgressMeterTextures;           // meters.dbl, for the gauges of some
+extern GP(void) gSplitScreenBorderTextures;           // meters.dbl, for a third display
 }
 
 // Macros, because inline functions change the order in which the two addresses are loaded.
@@ -168,53 +168,53 @@ extern "C" void CWorld__PreloadLevel(CWorld* self) {
     }
     switch (self->setup->level) {
     case LEVEL_D_HEAD:
-        lbl_80406424 = LoadDatabase("fluff\\gcCtrl_BalloonHeadShowdown.dbl");
+        gControllerTextures = LoadDatabase("fluff\\gcCtrl_BalloonHeadShowdown.dbl");
         break;
     case LEVEL_D_FROGGER:
-        lbl_80406424 = LoadDatabase("fluff\\gcCtrl_FrogDerby.dbl");
+        gControllerTextures = LoadDatabase("fluff\\gcCtrl_FrogDerby.dbl");
         break;
     case LEVEL_ST1RR1:
     case LEVEL_D_KUALIFIER:
     case LEVEL_D_KRASHKOURSE:
-        lbl_80406424 = LoadDatabase("fluff\\gcCtrl_BarrelBlitz.dbl");
+        gControllerTextures = LoadDatabase("fluff\\gcCtrl_BarrelBlitz.dbl");
         break;
     case LEVEL_D_SNOW:
     case LEVEL_D_SANDAIR:
     case LEVEL_D_SNOWTRICK:
-        lbl_80406424 = LoadDatabase("fluff\\gcCtrl_SnowboardRace.dbl");
+        gControllerTextures = LoadDatabase("fluff\\gcCtrl_SnowboardRace.dbl");
         break;
     case LEVEL_ST1N4:
     case LEVEL_D_PULT:
-        lbl_80406424 = LoadDatabase("fluff\\gcCtrl_CatapultChaos.dbl");
+        gControllerTextures = LoadDatabase("fluff\\gcCtrl_CatapultChaos.dbl");
         break;
     case LEVEL_D_SKEE:
-        lbl_80406424 = LoadDatabase("fluff\\gcCtrl_ChuckinChickens.dbl");
+        gControllerTextures = LoadDatabase("fluff\\gcCtrl_ChuckinChickens.dbl");
         break;
     case LEVEL_D_DART:
-        lbl_80406424 = LoadDatabase("fluff\\gcCtrl_DartTombDodgem.dbl");
+        gControllerTextures = LoadDatabase("fluff\\gcCtrl_DartTombDodgem.dbl");
         break;
     case LEVEL_D_VINE:
     case LEVEL_D_GLIDE:
     case LEVEL_D_FLEA:
-        lbl_80406424 = LoadDatabase("fluff\\gcCtrl_FleaFlyer.dbl");
+        gControllerTextures = LoadDatabase("fluff\\gcCtrl_FleaFlyer.dbl");
         break;
     case LEVEL_D_MUMMY:
     case LEVEL_D_FRENZY:
     case LEVEL_D_TENNIS:
     case LEVEL_D_ARENA:
-        lbl_80406424 = LoadDatabase("fluff\\gcCtrl_GloomleafArena.dbl");
+        gControllerTextures = LoadDatabase("fluff\\gcCtrl_GloomleafArena.dbl");
         break;
     case LEVEL_D_PHNX:
-        lbl_80406424 = LoadDatabase("fluff\\gcCtrl_Phoenix.dbl");
+        gControllerTextures = LoadDatabase("fluff\\gcCtrl_Phoenix.dbl");
         break;
     case LEVEL_ST1RR2:
-        lbl_80406424 = LoadDatabase("fluff\\gcCtrl_SilverfinRiver.dbl");
+        gControllerTextures = LoadDatabase("fluff\\gcCtrl_SilverfinRiver.dbl");
         break;
     case LEVEL_ST2RR3:
-        lbl_80406424 = LoadDatabase("fluff\\gcCtrl_RiftRiver.dbl");
+        gControllerTextures = LoadDatabase("fluff\\gcCtrl_RiftRiver.dbl");
         break;
     case LEVEL_FINAL:
-        lbl_80406424 = LoadDatabase("fluff\\gcCtrl_Final.dbl");
+        gControllerTextures = LoadDatabase("fluff\\gcCtrl_Final.dbl");
         break;
     }
     LoadFile("var\\NapalmBlob.var");
@@ -230,12 +230,12 @@ extern "C" void CWorld__PreloadLevel(CWorld* self) {
     if ((self->setup->level >= LEVEL_D_PHNX && self->setup->level <= LEVEL_D_FLEA) || self->setup->level == LEVEL_ST1N4 ||
         self->setup->level == LEVEL_ST1RR1 || self->setup->level == LEVEL_ST1RR2 || self->setup->level == LEVEL_ST2RR3 ||
         self->setup->level == LEVEL_FINAL) {
-        lbl_80406428 = LoadDatabase("fluff\\dinkymenus_GCN.dbl");
+        gDinkyMenuTextures = LoadDatabase("fluff\\dinkymenus_GCN.dbl");
         LoadModel("dinkygood");
         LoadModel("dinkybad");
     }
     if ((gLevels[self->setup->level].flags & LEVEL_DINKY_GAME) && gWorld->setup->level != LEVEL_D_TMPL)
-        lbl_8040642C = LoadDatabase("worlds\\d_phnx\\meters.dbl");
+        gDinkyHudTextures = LoadDatabase("worlds\\d_phnx\\meters.dbl");
     switch (self->setup->level) {
     case LEVEL_HOLO:
     case LEVEL_HOLONED:
@@ -249,17 +249,17 @@ extern "C" void CWorld__PreloadLevel(CWorld* self) {
         Preload__NightmarePuffer();
         break;
     case LEVEL_D_VINE:
-        lbl_80406444 = LoadDatabase("worlds\\d_phnx\\meters.dbl");
+        gSplitScreenBorderTextures = LoadDatabase("worlds\\d_phnx\\meters.dbl");
         Preload__ExplodingBarrel();
     case LEVEL_D_DART:
-        lbl_80406440 = LoadDatabase("worlds\\d_phnx\\meters.dbl");
+        gProgressMeterTextures = LoadDatabase("worlds\\d_phnx\\meters.dbl");
         break;
     case LEVEL_D_SKEE:
         LoadModel("chicken");
         LoadDatabase("environ\\chicken\\chicken.mdb");
         LoadDatabase("environ\\chicken\\chicken.sdb");
         LoadDatabase("environ\\chicken\\chickenProjectile.adb");
-        lbl_80406444 = LoadDatabase("worlds\\d_phnx\\meters.dbl");
+        gSplitScreenBorderTextures = LoadDatabase("worlds\\d_phnx\\meters.dbl");
         break;
     case LEVEL_D_ARENA:
         Preload__TikimenGrunt();
@@ -346,7 +346,7 @@ extern "C" void CWorld__PreloadLevel(CWorld* self) {
     case LEVEL_D_SNOW:
     case LEVEL_D_SANDAIR:
     case LEVEL_D_SNOWTRICK:
-        lbl_80406440 = LoadDatabase("worlds\\d_phnx\\meters.dbl");
+        gProgressMeterTextures = LoadDatabase("worlds\\d_phnx\\meters.dbl");
         ItemDisplay__LoadCatapultSprites("fluff\\snowsprites_GCN.dbl");
         break;
     case LEVEL_PLNTRM1A:
@@ -361,7 +361,7 @@ extern "C" void CWorld__PreloadLevel(CWorld* self) {
     case LEVEL_D_MUMMY:
     case LEVEL_D_FROGGER:
     case LEVEL_D_PULT:
-        lbl_80406440 = LoadDatabase("worlds\\d_phnx\\meters.dbl");
+        gProgressMeterTextures = LoadDatabase("worlds\\d_phnx\\meters.dbl");
         break;
     case LEVEL_D_PHNX:
         LoadModel("sunsprite");
@@ -390,7 +390,7 @@ extern "C" void CWorld__PreloadLevel(CWorld* self) {
         LoadDatabase("Environ\\phoenix\\phoenix.sdb");
         LoadDatabase("Environ\\phoenix\\phoenix.mdb");
         LoadDatabase("worlds\\d_phnx\\meters.dbl");
-        lbl_80406444 = LoadDatabase("worlds\\d_phnx\\meters.dbl");
+        gSplitScreenBorderTextures = LoadDatabase("worlds\\d_phnx\\meters.dbl");
         break;
     case LEVEL_D_TENNIS:
         LoadDatabase("worlds\\d_phnx\\meters.dbl");
@@ -530,7 +530,7 @@ extern "C" void CWorld__PreloadLevel(CWorld* self) {
     case LEVEL_ST1RR2:
     case LEVEL_D_KRASHKOURSE:
         if (self->setup->level == LEVEL_D_KRASHKOURSE) {
-            lbl_80406440 = LoadDatabase("worlds\\d_phnx\\meters.dbl");
+            gProgressMeterTextures = LoadDatabase("worlds\\d_phnx\\meters.dbl");
         } else {
             LoadModel("PropLok");
             LoadModel("PropJibolba");

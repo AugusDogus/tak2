@@ -27,13 +27,13 @@ struct ClipRect {
 };
 SIZE_CHECK(ClipRect, 0x10);
 
-extern ClipRect::ClipMethod lbl_803A6C10[9][9];
+extern ClipRect::ClipMethod gClipMethods[9][9];
 
 inline int ClipRect::Clip(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
 {
     int regionA = Region(*a);
     int regionB = Region(*b);
-    ClipMethod method = lbl_803A6C10[regionA][regionB];
+    ClipMethod method = gClipMethods[regionA][regionB];
     if (!method) return 0;
     if (regionA < regionB) return (this->*method)(a, b, outA, outB);
     return (this->*method)(b, a, outB, outA);

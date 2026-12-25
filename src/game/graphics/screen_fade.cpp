@@ -17,31 +17,31 @@ struct DistortionWave {
 
     DistortionWave(int kind, float frequency, float amplitude) {
         table = 0;
-        DistortionWave__Init((WaterSignal*)this, kind, frequency, amplitude);
+        WaterSignal__Init((WaterSignal*)this, kind, frequency, amplitude);
     }
 };
 SIZE_CHECK(DistortionWave, 0x14);
 
 extern "C" {
-extern Color lbl_803A8EE4[4];       // colours the sprite starts with
-extern Vec3f lbl_803D5B94[4];       // corners of the screen
-extern S32 lbl_80406030;            // lbl_803D5B94 is set
-extern Vec3f lbl_803D5BC4[4];       // corners of the last scene that was faded
-extern S32 lbl_80406034;            // lbl_803D5BC4 was constructed
+extern Color kFadeStartColors[4];       // colours the sprite starts with
+extern Vec3f gScreenCorners[4];       // corners of the screen
+extern S32 gScreenCornersSet;            // gScreenCorners is set
+extern Vec3f gFadedViewCorners[4];       // corners of the last scene that was faded
+extern S32 gFadedViewCornersSet;            // gFadedViewCorners was constructed
 
 // Starts fade out number `preset` of the table. For all functions here scene 0 is the whole screen.
 void Fade__StartOutPreset(int preset, int gameTime, int scene) {
-    Fade__StartOutColors(lbl_803A8D54.fades[preset].flags, lbl_803A8D54.fades[preset].from, lbl_803A8D54.fades[preset].to,
-                lbl_803A8D54.fades[preset].duration,
-                lbl_803A8D54.fades[preset].additive, gameTime, scene,
-                lbl_803A8D54.fades[preset].distortSize, lbl_803A8D54.fades[preset].distortAmplitude);
+    Fade__StartOutColors(gRenderDefaults.fades[preset].flags, gRenderDefaults.fades[preset].from, gRenderDefaults.fades[preset].to,
+                gRenderDefaults.fades[preset].duration,
+                gRenderDefaults.fades[preset].additive, gameTime, scene,
+                gRenderDefaults.fades[preset].distortSize, gRenderDefaults.fades[preset].distortAmplitude);
 }
 
 // Starts the fade in that belongs to fade out `preset`.
 void Fade__StartInPreset(int preset, int gameTime, int scene) {
-    Fade__StartInColors(lbl_803A8D54.fades[preset].flags, lbl_803A8D54.fades[preset].from, lbl_803A8D54.fades[preset].duration,
-                lbl_803A8D54.fades[preset].additive, gameTime, scene,
-                lbl_803A8D54.fades[preset].distortSize, lbl_803A8D54.fades[preset].distortAmplitude);
+    Fade__StartInColors(gRenderDefaults.fades[preset].flags, gRenderDefaults.fades[preset].from, gRenderDefaults.fades[preset].duration,
+                gRenderDefaults.fades[preset].additive, gameTime, scene,
+                gRenderDefaults.fades[preset].distortSize, gRenderDefaults.fades[preset].distortAmplitude);
 }
 
 // Fades out to a colour.
@@ -86,7 +86,7 @@ Color Fade__GetColor(int scene) { return Fade__Find(scene)->to; }
 void Fade__SetUseGameTime(int gameTime, int scene) { Fade__Find(scene)->useGameTime = gameTime; }
 
 void Fade__KillAll() {
-    for (int i = 0; i < lbl_803D6BE0.fadeCount; i++) Fade__Kill(&lbl_803D6BE0.fades[i]);
+    for (int i = 0; i < gRenderSettings.fadeCount; i++) Fade__Kill(&gRenderSettings.fades[i]);
 }
 
 // Ends a fade. After a fade in the sprite goes, after a fade out it stays.
@@ -110,33 +110,33 @@ void Fade__Kill(ScreenFade* fade) {
 // The fade of a scene, or that of the whole screen if the scene never had one.
 ScreenFade* Fade__Find(int scene) {
     if (scene) {
-        for (int i = 1; i < lbl_803D6BE0.fadeCount; i++)
-            if (scene == lbl_803D6BE0.fades[i].id) return &lbl_803D6BE0.fades[i];
+        for (int i = 1; i < gRenderSettings.fadeCount; i++)
+            if (scene == gRenderSettings.fades[i].id) return &gRenderSettings.fades[i];
     }
-    return &lbl_803D6BE0.fades[0];
+    return &gRenderSettings.fades[0];
 }
 
 // Starts a fade. Distortion needs kScreenFade_Distort: distortSize belongs to its grid, distortAmplitude to its two waves.
 void Fade__Start(U32 flags, float seconds, Color from, Color to, int additive, float distortSize, float distortAmplitude, int gameTime, int scene) {
     int i = 0;
     if (scene) {
-        for (i = 1; i < lbl_803D6BE0.fadeCount; i++)
-            if (scene == lbl_803D6BE0.fades[i].id) break;
-        if (i == lbl_803D6BE0.fadeCount) {
+        for (i = 1; i < gRenderSettings.fadeCount; i++)
+            if (scene == gRenderSettings.fades[i].id) break;
+        if (i == gRenderSettings.fadeCount) {
             if (i == kMaxFades) return;
-            lbl_803D6BE0.fades[i].id = scene;
-            lbl_803D6BE0.fadeCount++;
+            gRenderSettings.fades[i].id = scene;
+            gRenderSettings.fadeCount++;
         }
     }
-    ScreenFade* fade = &lbl_803D6BE0.fades[i];
+    ScreenFade* fade = &gRenderSettings.fades[i];
     fade->flags = flags;
     if ((flags & kScreenFade_KindMask) == kFadeRandom) {
         fade->flags = flags & ~kScreenFade_KindMask;
         fade->flags |= Random__IntRange(0, 4);
     }
     if (!fade->sprite) {
-        if (!lbl_80406030) {
-            Vec3f* corner = lbl_803D5B94;
+        if (!gScreenCornersSet) {
+            Vec3f* corner = gScreenCorners;
             corner->Set(0.0f, 0.0f, 0.0f);
             corner++;
             corner->Set(1.0f, 0.0f, 0.0f);
@@ -144,25 +144,25 @@ void Fade__Start(U32 flags, float seconds, Color from, Color to, int additive, f
             corner->Set(1.0f, 1.0f, 0.0f);
             corner++;
             corner->Set(0.0f, 1.0f, 0.0f);
-            lbl_80406030 = 1;
+            gScreenCornersSet = 1;
         }
         Vec3f* corners;
         if (!scene) {
-            corners = lbl_803D5B94;
+            corners = gScreenCorners;
         } else {
-            if (!lbl_80406034) {
+            if (!gFadedViewCornersSet) {
                 for (int n = 4; n > 0; n--) {}      // the empty constructors of the static array
-                lbl_80406034 = 1;
+                gFadedViewCornersSet = 1;
             }
             Vec4f& rect = SceneMgr__GetScene(scene)->view.viewport;
-            lbl_803D5BC4[0].Set(rect.x, rect.y, 0.0f);
-            lbl_803D5BC4[1].Set(rect.x + rect.z, rect.y, 0.0f);
-            lbl_803D5BC4[2].Set(rect.x + rect.z, rect.y + rect.w, 0.0f);
-            lbl_803D5BC4[3].Set(rect.x, rect.y + rect.w, 0.0f);
-            corners = lbl_803D5BC4;
+            gFadedViewCorners[0].Set(rect.x, rect.y, 0.0f);
+            gFadedViewCorners[1].Set(rect.x + rect.z, rect.y, 0.0f);
+            gFadedViewCorners[2].Set(rect.x + rect.z, rect.y + rect.w, 0.0f);
+            gFadedViewCorners[3].Set(rect.x, rect.y + rect.w, 0.0f);
+            corners = gFadedViewCorners;
         }
         int priority = 0xFDFF - i;
-        fade->sprite = EffectHandle__Create(kQuadNoTexture, 0, (U16)priority, additive ? kQuadAdditive : 0, corners, 0, lbl_803A8EE4, -1);
+        fade->sprite = EffectHandle__Create(kQuadNoTexture, 0, (U16)priority, additive ? kQuadAdditive : 0, corners, 0, kFadeStartColors, -1);
         EffectHandle__GetInfo(fade->sprite, 0, 0, 0, &fade->colors);
         if (!fade->sprite) return;
     }
@@ -190,8 +190,8 @@ void Fade__Start(U32 flags, float seconds, Color from, Color to, int additive, f
 // Moves all fades on and sets the colours of their sprites. A wipe has two passes of half the time, each for two of
 // the corners. When the game clock stands still, a fade in game time also stops those behind it.
 void Fade__UpdateAll() {
-    RenderSettings* settings = &lbl_803D6BE0;
-    for (int i = 0; i < lbl_803D6BE0.fadeCount; i++) {
+    RenderSettings* settings = &gRenderSettings;
+    for (int i = 0; i < gRenderSettings.fadeCount; i++) {
         ScreenFade* fade = &settings->fades[i];
         if (fade->duration == 0.0f) continue;
         int now = Timer__GetMilliseconds();

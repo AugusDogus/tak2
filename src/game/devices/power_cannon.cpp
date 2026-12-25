@@ -58,9 +58,9 @@ CPowerCannon::CPowerCannon() : CFighter(kClass_PowerCannon[0]) {}
 CPowerCannon::~CPowerCannon() { StopTurnSound(this); }
 
 // Setup: points as the level placed it, and is always active unless that is locked.
-int CPowerCannon::Simple_v45()
+int CPowerCannon::Setup()
 {
-    if (!CFighter::Simple_v45()) return 0;
+    if (!CFighter::Setup()) return 0;
     char surface[] = "throne";
     surfaceType = SurfaceType__ResolveKineticName(gSurfaces, surface, -1, sizeof(surface));
     SetZ(aimAngles, 0.0f);
@@ -111,7 +111,7 @@ void CPowerCannon::HandleEvent(int id, void* data, CActor* sender)
             CAvatar* avatar = gunner;
             if (avatar->healthState <= 2) {
                 CAvatar__StartAnimation(avatar, 0x6E00, 1, 1, 0, 1);
-                Sound__Play3DWithSourceAndVolumePitch("hit_grunt", &gunner->CActor::pos, 1.0f, 0.0f, 0);
+                Sound__Play3DAtPosWithVolumePitch("hit_grunt", &gunner->CActor::pos, 1.0f, 0.0f, 0);
             }
         }
         break;
@@ -144,7 +144,7 @@ void CPowerCannon__Leave(CPowerCannon* self)
 }
 }
 
-void CPowerCannon::Actor_v12() { CFighter::Actor_v12(); }
+void CPowerCannon::UpdateModel() { CFighter::UpdateModel(); }
 
 static inline void SetVelocity(CActor* actor, const Vec3f& v)
 {
@@ -162,9 +162,9 @@ static inline int MarkStarted(ts_Thread* thread)
 
 // Every frame: the stick turns the cannon, the button fires it. In the dinky games it shoots chickens, otherwise the
 // weapon that it holds. The rotation is roll, then pitch, then heading.
-void CPowerCannon::Actor_v14()
+void CPowerCannon::PreUpdate()
 {
-    CFighter::Actor_v14();
+    CFighter::PreUpdate();
     float dt = gTime.dt;
     if (resetting) {
         resetTime += dt;
@@ -187,7 +187,7 @@ void CPowerCannon::Actor_v14()
             firing = 0;
             cooldown = 0.125f;
             U8 bone;
-            CActor__GetBoneMatrix(this, "cannon", &bone);
+            CActor__FindBoneId(this, "cannon", &bone);
             Vec3f base = CActor__GetBoneStartPos(this, bone);
             Vec3f tip = CActor__GetBonePos(this, bone);
             CSimple* chicken =
@@ -242,10 +242,10 @@ void CPowerCannon::Actor_v14()
 }
 
 // Without the movement of a mover.
-void CPowerCannon::Actor_v16() { CActor::Actor_v16(); }
+void CPowerCannon::PostUpdate() { CActor::PostUpdate(); }
 
 // The seat is a little below and in front of the bone. It is looked up once, with the variable cannonType of the AI script.
-void CPowerCannon::Mover_v59(Vec3f* out)
+void CPowerCannon::GetSeatPosition(Vec3f* out)
 {
     if (mountSet == 0) {
         F32 scaleX, scaleY, scaleZ, shearXY, shearXZ, shearYZ;
@@ -260,16 +260,16 @@ void CPowerCannon::Mover_v59(Vec3f* out)
     *out = seat;
 }
 
-void CPowerCannon::Mover_v60(Mtx33* out) { out->Assign(mountRotation * rot); }
+void CPowerCannon::GetSeatRotation(Mtx33* out) { out->Assign(mountRotation * rot); }
 
 extern "C" {
 // Stops it, and ends the reset.
 void CPowerCannon__StopMoving(CPowerCannon* self)
 {
-    self->PathFollower_v12(0.0f);
+    self->SetDistance(0.0f);
     self->moveSpeed = 0.0f;
-    self->PathFollower_v16(0.0f);
-    self->PathFollower_v15(0.0f);
+    self->SetSpeed(0.0f);
+    self->SetTargetSpeed(0.0f);
     self->resetTime = 0.0f;
     self->resetting = 0;
 }
@@ -286,9 +286,9 @@ void CPowerCannon__AddWatcher(CPowerCannon* self, CActor* watcher)
 int CPowerCannon__GetRecordSize(CPowerCannon* self) { return sizeof(PowerCannonRecord); }
 }
 
-int CPowerCannon::Actor_v22() { return CPowerCannon__GetRecordSize(this) + CFighter::Actor_v22(); }
+int CPowerCannon::GetSaveSize() { return CPowerCannon__GetRecordSize(this) + CFighter::GetSaveSize(); }
 
-int CPowerCannon::Actor_v23(void* data, int save)
+int CPowerCannon::SaveRestore(void* data, int save)
 {
     PowerCannonRecord* record = (PowerCannonRecord*)data;
     int i;
@@ -310,6 +310,6 @@ int CPowerCannon::Actor_v23(void* data, int save)
             if (record->watchers[i] != -1) watchers[i] = (CActor*)CActorMgr__FindBySaveKey(record->watchers[i]);
         }
     }
-    CFighter::Actor_v23((char*)record + CPowerCannon__GetRecordSize(this), save);
-    return CPowerCannon::Actor_v22();
+    CFighter::SaveRestore((char*)record + CPowerCannon__GetRecordSize(this), save);
+    return CPowerCannon::GetSaveSize();
 }

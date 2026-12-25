@@ -8,7 +8,7 @@
 #include "game/scene.h"
 
 extern "C" {
-extern Vec3f lbl_803D60DC[8];       // corners of the projected light that is drawn
+extern Vec3f gFrustumCorners[8];       // corners of the projected light that is drawn
 extern Color lbl_8040581C;          // blue
 
 }
@@ -16,15 +16,15 @@ extern Color lbl_8040581C;          // blue
 // Makes a pool for `count` lights.
 extern "C" void SceneLights__Initialize(int count)
 {
-    memset(&lbl_803D6224, 0, sizeof(SceneLights));
-    lbl_803D6224.count = count;
-    lbl_803D6224.records = (SceneLight*)MemAlloc(count * sizeof(SceneLight), 8);
-    SList__Init(&lbl_803D6224.free, 0);
-    SList__LinkArray(&lbl_803D6224.free, lbl_803D6224.records, lbl_803D6224.count, sizeof(SceneLight));
-    SList__Init(&lbl_803D6224.used, 0);
-    SList__Init(&lbl_803D6224.suspended, 0);
-    for (SceneLight* light = lbl_803D6224.free.head; light; light = light->next) light->handle.id = 0;
-    SceneLights* lights = &lbl_803D6224;
+    memset(&gSceneLights, 0, sizeof(SceneLights));
+    gSceneLights.count = count;
+    gSceneLights.records = (SceneLight*)MemAlloc(count * sizeof(SceneLight), 8);
+    SList__Init(&gSceneLights.free, 0);
+    SList__LinkArray(&gSceneLights.free, gSceneLights.records, gSceneLights.count, sizeof(SceneLight));
+    SList__Init(&gSceneLights.used, 0);
+    SList__Init(&gSceneLights.suspended, 0);
+    for (SceneLight* light = gSceneLights.free.head; light; light = light->next) light->handle.id = 0;
+    SceneLights* lights = &gSceneLights;
     float ambient = 0.2f;
     lights->changed = 0;
     lights->scale = 1.0f;
@@ -45,7 +45,7 @@ extern "C" void SceneLights__Reset()
 // Frees the pool.
 extern "C" void SceneLights__Shutdown()
 {
-    SceneLights* lights = &lbl_803D6224;
+    SceneLights* lights = &gSceneLights;
     if (lights->records) {
         SceneLights__Reset();
         MemFree(lights->records);
@@ -55,14 +55,14 @@ extern "C" void SceneLights__Shutdown()
 
 extern "C" void SceneLights__SetAmbientColor(const Vec3f* color)
 {
-    lbl_803D6224.ambient = *color;
-    SceneLights__ClampColor(&lbl_803D6224.ambient);
-    Vec3f c = lbl_803D6224.ambient;     // HwLight__SetAmbient changes its argument
+    gSceneLights.ambient = *color;
+    SceneLights__ClampColor(&gSceneLights.ambient);
+    Vec3f c = gSceneLights.ambient;     // HwLight__SetAmbient changes its argument
     HwLight__SetAmbient(&c);
 }
 
 // The ambient colour.
-extern "C" Vec3f* SceneLights__GetAmbientColor() { return &lbl_803D6224.ambient; }
+extern "C" Vec3f* SceneLights__GetAmbientColor() { return &gSceneLights.ambient; }
 
 // Sets the ambient colour of the hardware and the scale for one object; SceneLights__RestoreAmbient sets them back.
 extern "C" void SceneLights__ApplyAmbient(Vec3f color, float scale)
@@ -75,7 +75,7 @@ extern "C" void SceneLights__ApplyAmbient(Vec3f color, float scale)
 // Sets the ambient colour of the hardware and the scale back to those of the scene.
 extern "C" void SceneLights__RestoreAmbient()
 {
-    Vec3f c = lbl_803D6224.ambient;
+    Vec3f c = gSceneLights.ambient;
     HwLight__SetAmbient(&c);
     SceneLights__SetScale(1.0f);
 }
@@ -83,7 +83,7 @@ extern "C" void SceneLights__RestoreAmbient()
 // Sets the scale of all light colours.
 extern "C" void SceneLights__SetScale(float scale)
 {
-    SceneLights* lights = &lbl_803D6224;
+    SceneLights* lights = &gSceneLights;
     if (scale == lights->scale) return;
     lights->scale = scale;
     lights->changed = 1;
@@ -92,29 +92,29 @@ extern "C" void SceneLights__SetScale(float scale)
 // Reads whether colours have changed, and the scale. Either pointer may be 0.
 extern "C" void SceneLights__GetChanged(S32* changed, F32* scale)
 {
-    if (changed) *changed = lbl_803D6224.changed;
-    if (scale) *scale = lbl_803D6224.scale;
+    if (changed) *changed = gSceneLights.changed;
+    if (scale) *scale = gSceneLights.scale;
 }
 
-extern "C" void SceneLights__ClearChanged() { lbl_803D6224.changed = 0; }
+extern "C" void SceneLights__ClearChanged() { gSceneLights.changed = 0; }
 
 // Adds a copy of `desc` to the lights. Returns its handle, or 0 if the pool is empty.
 extern "C" int SceneLights__AddLight(const HwLight* desc)
 {
     SceneLight* light = SceneLights__AllocLight();
     if (!light) return 0;
-    SList__PushFront(&lbl_803D6224.used, light);
+    SList__PushFront(&gSceneLights.used, light);
     light->light = *desc;
     if (light->light.flags & kHwLight_Directional) NormFast(light->light.pos);
     HwLight__AddToActive(&light->light);
-    SceneLights__RebuildCache();
+    SceneLights__ChooseShadowLight();
     return light->handle.id;
 }
 
 // Sets the position of a light, or the direction of a directional one. Returns 0 if the light is gone.
 extern "C" int SceneLights__SetLightPos(unsigned handle, const Vec3f* pos)
 {
-    SceneLight* light = &lbl_803D6224.records[handle >> 16];
+    SceneLight* light = &gSceneLights.records[handle >> 16];
     if (light->handle.id != handle) return 0;
     light->light.pos = *pos;
     if (light->light.flags & kHwLight_Directional) NormFast(light->light.pos);
@@ -124,7 +124,7 @@ extern "C" int SceneLights__SetLightPos(unsigned handle, const Vec3f* pos)
 // Sets the colour of a light. Returns 0 if the light is gone.
 extern "C" int SceneLights__SetLightColor(unsigned handle, Vec3f* color)
 {
-    SceneLights* lights = &lbl_803D6224;
+    SceneLights* lights = &gSceneLights;
     SceneLight* light = &lights->records[handle >> 16];
     if (light->handle.id != handle) return 0;
     if (memcmp(&light->light.color, color, sizeof(Vec3f))) {
@@ -138,14 +138,14 @@ extern "C" int SceneLights__SetLightColor(unsigned handle, Vec3f* color)
 extern "C" int SceneLights__RemoveLight(int id)
 {
     unsigned handle = id;
-    SceneLights* lights = &lbl_803D6224;
+    SceneLights* lights = &gSceneLights;
     SceneLight* light = &lights->records[handle >> 16];
     if (light->handle.id != handle) return 0;
     light->handle.id = 0;
     HwLight__RemoveFromActive(&light->light);
     SList__Remove(&lights->used, light);
     SList__PushFront(&lights->free, light);
-    SceneLights__RebuildCache();
+    SceneLights__ChooseShadowLight();
     SceneLights__RefreshProjectedFlag();
     return 1;
 }
@@ -153,56 +153,56 @@ extern "C" int SceneLights__RemoveLight(int id)
 // Removes all lights.
 extern "C" void SceneLights__RemoveAllLights()
 {
-    while (lbl_803D6224.used.head) SceneLights__RemoveLight(lbl_803D6224.used.head->handle.id);
+    while (gSceneLights.used.head) SceneLights__RemoveLight(gSceneLights.used.head->handle.id);
 }
 
 // Remembers the ambient colour for SceneLights__RestoreAmbientColor.
-extern "C" void SceneLights__SaveAmbientColor() { lbl_803D6224.savedAmbient = lbl_803D6224.ambient; }
+extern "C" void SceneLights__SaveAmbientColor() { gSceneLights.savedAmbient = gSceneLights.ambient; }
 
 // Brings the remembered ambient colour back.
-extern "C" void SceneLights__RestoreAmbientColor() { SceneLights__SetAmbientColor(&lbl_803D6224.savedAmbient); }
+extern "C" void SceneLights__RestoreAmbientColor() { SceneLights__SetAmbientColor(&gSceneLights.savedAmbient); }
 
 // Switches the directional lights off; SceneLights__ResumeDirectionalLights brings them back.
 extern "C" void SceneLights__SuspendDirectionalLights()
 {
-    SceneLight* next = lbl_803D6224.used.head;
+    SceneLight* next = gSceneLights.used.head;
     while (next) {
         SceneLight* light = next;
         next = next->next;
         if (light->light.flags & kHwLight_Directional) {
             HwLight__RemoveFromActive(&light->light);
-            SList__Remove(&lbl_803D6224.used, light);
-            SList__PushFront(&lbl_803D6224.suspended, light);
+            SList__Remove(&gSceneLights.used, light);
+            SList__PushFront(&gSceneLights.suspended, light);
         }
     }
-    SceneLights__RebuildCache();
+    SceneLights__ChooseShadowLight();
     SceneLights__RefreshProjectedFlag();
 }
 
 // Removes the directional lights and brings back those that SceneLights__SuspendDirectionalLights has switched off.
 extern "C" void SceneLights__ResumeDirectionalLights()
 {
-    SceneLight* next = lbl_803D6224.used.head;
+    SceneLight* next = gSceneLights.used.head;
     while (next) {
         SceneLight* light = next;
         next = next->next;
         if (light->light.flags & kHwLight_Directional) SceneLights__RemoveLight(light->handle.id);
     }
-    while (lbl_803D6224.suspended.head) {
-        SceneLight* light = lbl_803D6224.suspended.head;
-        SList__Remove(&lbl_803D6224.suspended, light);
-        SList__PushFront(&lbl_803D6224.used, light);
+    while (gSceneLights.suspended.head) {
+        SceneLight* light = gSceneLights.suspended.head;
+        SList__Remove(&gSceneLights.suspended, light);
+        SList__PushFront(&gSceneLights.used, light);
         HwLight__AddToActive(&light->light);
     }
-    SceneLights__RebuildCache();
+    SceneLights__ChooseShadowLight();
 }
 
 // Takes a record from the pool and gives it a handle, which is never 0. Returns 0 if all are in use.
 extern "C" SceneLight* SceneLights__AllocLight()
 {
-    SceneLight* light = (SceneLight*)SList__PopFront(&lbl_803D6224.free);
+    SceneLight* light = (SceneLight*)SList__PopFront(&gSceneLights.free);
     if (!light) return 0;
-    SceneLights* lights = &lbl_803D6224;
+    SceneLights* lights = &gSceneLights;
     light->handle.part.index = light - lights->records;
     U16 serial = lights->serial++;
     light->handle.part.serial = serial;
@@ -214,12 +214,12 @@ extern "C" SceneLight* SceneLights__AllocLight()
 }
 
 // Chooses the light that casts the shadows: the brightest directional light that is on and has a positive y.
-extern "C" void SceneLights__RebuildCache()
+extern "C" void SceneLights__ChooseShadowLight()
 {
-    if (lbl_803D6224.useFixedShadowLight) return;
-    SceneLight* light = lbl_803D6224.used.head;
-    HwLight* old = lbl_803D6224.shadowLight;
-    lbl_803D6224.shadowLight = 0;
+    if (gSceneLights.useFixedShadowLight) return;
+    SceneLight* light = gSceneLights.used.head;
+    HwLight* old = gSceneLights.shadowLight;
+    gSceneLights.shadowLight = 0;
     float best = 0.0f;
     for (; light; light = light->next) {
         if ((light->light.flags & (kHwLight_On | kHwLight_Directional)) != (kHwLight_On | kHwLight_Directional)) continue;
@@ -227,21 +227,21 @@ extern "C" void SceneLights__RebuildCache()
         if (brightness <= best) continue;
         if (light->light.pos.y <= 0.0f) continue;
         best = brightness;
-        lbl_803D6224.shadowLight = &light->light;
+        gSceneLights.shadowLight = &light->light;
     }
-    if (old == lbl_803D6224.shadowLight) return;
+    if (old == gSceneLights.shadowLight) return;
     if (old) ShadowMgr__RemoveLightFromAll(old);
-    if (lbl_803D6224.shadowLight) ShadowMgr__AddLightToAll(lbl_803D6224.shadowLight);
+    if (gSceneLights.shadowLight) ShadowMgr__AddLightToAll(gSceneLights.shadowLight);
 }
 
 // The light that casts the shadows.
-extern "C" HwLight* SceneLights__GetShadowLight() { return lbl_803D6224.shadowLight; }
+extern "C" HwLight* SceneLights__GetShadowLight() { return gSceneLights.shadowLight; }
 
 // Lets a light with this direction and colour cast the shadows from now on, not one of the scene.
 extern "C" void SceneLights__SetDirectionalLight(const Vec3f* dir, const Vec3f* color)
 {
-    lbl_803D6224.fixedShadowLight.pos = *dir;
-    SceneLights* lights = &lbl_803D6224;
+    gSceneLights.fixedShadowLight.pos = *dir;
+    SceneLights* lights = &gSceneLights;
     HwLight* old = lights->shadowLight;
     lights->fixedShadowLight.color.x = color->x;
     lights->fixedShadowLight.color.y = color->y;
@@ -263,8 +263,8 @@ extern "C" void SceneLights__ClampColor(Vec3f* color)
 
 extern "C" void SceneLights__RenderProjectedLights(Scene* scene)
 {
-    if (!lbl_803D6224.hasProjected) return;
-    for (SceneLight* light = lbl_803D6224.used.head; light; light = light->next) {
+    if (!gSceneLights.hasProjected) return;
+    for (SceneLight* light = gSceneLights.used.head; light; light = light->next) {
         unsigned flags = light->light.flags;
         if (flags & kHwLight_On) {
             switch (flags & kHwLight_Projected) {
@@ -295,22 +295,22 @@ extern "C" void SceneLights__RenderProjectedLight(SceneLight* light, Scene* scen
     MatrixStack__Push();
     MatrixStack__MultMatrix(&light->projection->mtx);
     MatrixStack__MultMatrix(&light->view->mtx);
-    for (int i = 0; i < 8; i++) lbl_803D60DC[i] = light->world->mtx.Transform(light->frustum->frustum.corners[i]);
+    for (int i = 0; i < 8; i++) gFrustumCorners[i] = light->world->mtx.Transform(light->frustum->frustum.corners[i]);
     // near side
-    DebugDraw__QueueLine(&lbl_803D60DC[0], &lbl_803D60DC[1], &lbl_8040581C);
-    DebugDraw__QueueLine(&lbl_803D60DC[1], &lbl_803D60DC[2], &lbl_8040581C);
-    DebugDraw__QueueLine(&lbl_803D60DC[2], &lbl_803D60DC[3], &lbl_8040581C);
-    DebugDraw__QueueLine(&lbl_803D60DC[3], &lbl_803D60DC[0], &lbl_8040581C);
+    DebugDraw__QueueLine(&gFrustumCorners[0], &gFrustumCorners[1], &lbl_8040581C);
+    DebugDraw__QueueLine(&gFrustumCorners[1], &gFrustumCorners[2], &lbl_8040581C);
+    DebugDraw__QueueLine(&gFrustumCorners[2], &gFrustumCorners[3], &lbl_8040581C);
+    DebugDraw__QueueLine(&gFrustumCorners[3], &gFrustumCorners[0], &lbl_8040581C);
     // far side
-    DebugDraw__QueueLine(&lbl_803D60DC[4], &lbl_803D60DC[5], &lbl_8040581C);
-    DebugDraw__QueueLine(&lbl_803D60DC[5], &lbl_803D60DC[6], &lbl_8040581C);
-    DebugDraw__QueueLine(&lbl_803D60DC[6], &lbl_803D60DC[7], &lbl_8040581C);
-    DebugDraw__QueueLine(&lbl_803D60DC[7], &lbl_803D60DC[4], &lbl_8040581C);
+    DebugDraw__QueueLine(&gFrustumCorners[4], &gFrustumCorners[5], &lbl_8040581C);
+    DebugDraw__QueueLine(&gFrustumCorners[5], &gFrustumCorners[6], &lbl_8040581C);
+    DebugDraw__QueueLine(&gFrustumCorners[6], &gFrustumCorners[7], &lbl_8040581C);
+    DebugDraw__QueueLine(&gFrustumCorners[7], &gFrustumCorners[4], &lbl_8040581C);
     // from near to far
-    DebugDraw__QueueLine(&lbl_803D60DC[0], &lbl_803D60DC[4], &lbl_8040581C);
-    DebugDraw__QueueLine(&lbl_803D60DC[1], &lbl_803D60DC[5], &lbl_8040581C);
-    DebugDraw__QueueLine(&lbl_803D60DC[2], &lbl_803D60DC[6], &lbl_8040581C);
-    DebugDraw__QueueLine(&lbl_803D60DC[3], &lbl_803D60DC[7], &lbl_8040581C);
+    DebugDraw__QueueLine(&gFrustumCorners[0], &gFrustumCorners[4], &lbl_8040581C);
+    DebugDraw__QueueLine(&gFrustumCorners[1], &gFrustumCorners[5], &lbl_8040581C);
+    DebugDraw__QueueLine(&gFrustumCorners[2], &gFrustumCorners[6], &lbl_8040581C);
+    DebugDraw__QueueLine(&gFrustumCorners[3], &gFrustumCorners[7], &lbl_8040581C);
     SceneMgr__RenderAllBucketsCulled(scene, 0, 0);
     TextureStageState__SelectStage(0);
     MatrixStack__Select(kMatrixStack_Texture);
@@ -323,7 +323,7 @@ extern "C" void SceneLights__RenderProjectedLight(SceneLight* light, Scene* scen
 // Looks whether any projected light is on.
 extern "C" void SceneLights__RefreshProjectedFlag()
 {
-    SceneLights* lights = &lbl_803D6224;
+    SceneLights* lights = &gSceneLights;
     SceneLight* light = lights->used.head;
     lights->hasProjected = 0;
     for (; light; light = light->next) {
