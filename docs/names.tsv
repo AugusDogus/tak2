@@ -11029,6 +11029,7 @@ address	name	origin	evidence
 803A9664	kGXAlphaFuncs	descriptive	a second kGXCompareFuncs, no code uses it
 803A9684	gUnusedColor	descriptive	black, no code uses it
 803A9694	kGXTextureMatrices	descriptive	GX_TEXMTX0 to 9, no code uses it
+803A96BC	unusedBindTable	descriptive	0, 1, 2, 4; no code uses it
 803A96CC	kDebugFrames	descriptive	characters of the window frames
 803A96D8	gDrawQueueHistory	descriptive	16 numbers that MenuItem__DrawQueued moves on by one each frame; only zeros are stored
 803A9718	kStandardFlare	descriptive	elements of the standard lens flare
