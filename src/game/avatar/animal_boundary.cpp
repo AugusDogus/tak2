@@ -19,10 +19,6 @@ enum {
     kHintTotem = 17
 };
 
-extern "C" {
-BezierPath* FindPath_AnimalBoundary(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
-}
-
 AvatarItemUse::AvatarItemUse(CAvatar* avatar, AvatarInputMap* inputs)
 {
     this->inputs = inputs;
@@ -42,7 +38,7 @@ extern "C" {
 int AvatarItemUse__SetBoundary(AvatarItemUse* self, const char* name)
 {
     self->boundary = 0;
-    BezierPath* path = FindPath_AnimalBoundary(GetPathMgr(), name, -1);
+    BezierPath* path = (BezierPath*)PathManager__FindPath(GetPathMgr(), name, PathManager::kAllGroups);
     self->boundary = path;
     if (path) {
         if (AvatarItemUse__IsInsideBoundary(self)) return 1;

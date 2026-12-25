@@ -112,9 +112,9 @@ int CEnemy::SaveRestore(void* data, int save)
             CProtagonist__EndVolumes(this);
             Vec3f scale;
             scale.Set(0.5f, 0.5f, 0.5f);
-            CProtagonist__ScaleBoneVolume(this, "head", &scale);
+            CProtagonist__ScaleBoneVolume(this, "head", scale);
             scale.Set(0.25f, 0.25f, 0.25f);
-            CProtagonist__ScaleBoneVolume(this, "club3", &scale);
+            CProtagonist__ScaleBoneVolume(this, "club3", scale);
             SetUseVolumes(1);
         }
         if (phasingState == ENEMY_INVISIBLE) {

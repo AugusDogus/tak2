@@ -40,7 +40,7 @@ void Protagonist__ScaleChildOBB(ts_Actor* ts, int thread)
     SetY(scale, ts_PopFloat(ts, thread));
     scale.x = ts_PopFloat(ts, thread);
     char* bone = ts_PopString(ts, thread, &owned);
-    CProtagonist__ScaleBoneVolume((CProtagonist*)ts->actorInfo.actor, bone, &scale);
+    CProtagonist__ScaleBoneVolume((CProtagonist*)ts->actorInfo.actor, bone, scale);
     if (owned && bone) delete[] bone;
 }
 
@@ -52,7 +52,7 @@ void Protagonist__MoveChildOBB(ts_Actor* ts, int thread)
     SetY(offset, ts_PopFloat(ts, thread));
     offset.x = ts_PopFloat(ts, thread);
     char* bone = ts_PopString(ts, thread, &owned);
-    CProtagonist__MoveBoneVolume((CProtagonist*)ts->actorInfo.actor, bone, &offset);
+    CProtagonist__MoveBoneVolume((CProtagonist*)ts->actorInfo.actor, bone, offset);
     if (owned && bone) delete[] bone;
 }
 

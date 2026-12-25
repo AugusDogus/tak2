@@ -503,10 +503,7 @@ void AvatarModeRoam__UpdateHarmfulSurface(AvatarModeRoam* self)
         if (!(self->harmfulSurfaceTime > 0.0f)) {
             if (self->harmfulSurface == (S32)gWorld->surfaceHot) {
                 if (self->avatar->healthState <= 2) {
-                    if (gWorld->napalm) {
-                        Vec3f pos(self->avatar->pos);
-                        if (NapalmManager__IsInPuddle(gWorld->napalm, &pos) == 1) goto out;
-                    }
+                    if (gWorld->napalm && NapalmManager__IsInPuddle(gWorld->napalm, self->avatar->pos) == 1) goto out;
                     if (self->avatar->ts->threads[TS_THREAD_ANIM]->label != AVATAR_ANIM_JUMP &&
                         self->avatar->ts->threads[TS_THREAD_ANIM]->label != AVATAR_ANIM_IN_AIR) {
                         float seconds;

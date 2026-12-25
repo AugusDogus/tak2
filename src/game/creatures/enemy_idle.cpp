@@ -344,11 +344,11 @@ void CEnemy__StateStart(CEnemy* self)
             CProtagonist__EndVolumes(self);
             {
                 Vec3f scale(0.5f, 0.5f, 0.5f);
-                CProtagonist__ScaleBoneVolume(self, "head", &scale);
+                CProtagonist__ScaleBoneVolume(self, "head", scale);
             }
             {
                 Vec3f scale(0.25f, 0.25f, 0.25f);
-                CProtagonist__ScaleBoneVolume(self, "club3", &scale);
+                CProtagonist__ScaleBoneVolume(self, "club3", scale);
             }
             self->SetUseVolumes(1);
             CSimple__AddShadow(self, 1.5f, 1.5f);

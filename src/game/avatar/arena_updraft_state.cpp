@@ -12,10 +12,10 @@
 
 AvatarArenaUpdraft::AvatarArenaUpdraft(CAvatar* avatar, AvatarModeUpdraft* mode)
     : AvatarUpdraftState(avatar, mode),
-      on_F4(this, &AvatarArenaUpdraft::On_8017BCDC),
-      on_104(this, &AvatarArenaUpdraft::On_8017B55C),
-      on_114(this, &AvatarArenaUpdraft::On_8017B568),
-      on_124(this, &AvatarArenaUpdraft::On_8017B558)
+      onStick(this, &AvatarArenaUpdraft::OnStick),
+      onThrust(this, &AvatarArenaUpdraft::ThrustOn),
+      onThrustEnd(this, &AvatarArenaUpdraft::ThrustOff),
+      onIgnored(this, &AvatarArenaUpdraft::IgnoreInput)
 {
     accepted[0] = 5.0f;
     accepted[1] = -6.0f;
@@ -29,16 +29,14 @@ AvatarArenaUpdraft::AvatarArenaUpdraft(CAvatar* avatar, AvatarModeUpdraft* mode)
     inWanderlands = gWorld->setup->level == LEVEL_ANMLPZZL;
 }
 
-extern "C" {
 // Inputs 0 and 1 do nothing.
-void AvatarArenaUpdraft__IgnoreInput() {}
+void AvatarArenaUpdraft::IgnoreInput() {}
 
 // Input 4 pressed: forward thrust.
-void AvatarArenaUpdraft__ThrustOn(AvatarArenaUpdraft* self) { self->thrust = self->FanUpdraftForwardThrust; }
+void AvatarArenaUpdraft::ThrustOn() { thrust = FanUpdraftForwardThrust; }
 
 // Input 4 released.
-void AvatarArenaUpdraft__ThrustOff(AvatarArenaUpdraft* self) { self->thrust = 0.0f; }
-}
+void AvatarArenaUpdraft::ThrustOff() { thrust = 0.0f; }
 
 // Registers a setting of the avatar with its default and its range.
 #define SETTING(name, value, lo, hi, flag) \
@@ -48,15 +46,15 @@ void AvatarArenaUpdraft__ThrustOff(AvatarArenaUpdraft* self) { self->thrust = 0.
 void AvatarArenaUpdraft::Init()
 {
     AvatarInputMap& map = inputs;
-    Bind(map, 0, 0, &on_124);
-    Bind(map, 1, 0, &on_124);
+    Bind(map, 0, 0, &onIgnored);
+    Bind(map, 1, 0, &onIgnored);
     Bind(map, 0, 1, 0);
     Bind(map, 1, 1, 0);
     Bind(map, 0, 2, 0);
     Bind(map, 1, 2, 0);
-    Bind(map, 4, 0, &on_104);
-    Bind(map, 4, 1, &on_114);
-    map.stick = &on_F4;
+    Bind(map, 4, 0, &onThrust);
+    Bind(map, 4, 1, &onThrustEnd);
+    map.stick = &onStick;
     SETTING(FanUpdraftMaxAscent, 5.0f, 0.0f, 20.0f, 1);
     SETTING(FanUpdraftMaxDescent, -6.0f, -20.0f, 0.0f, 1);
     SETTING(FanUpdraftNeutralPitch, 0.785f, 0.0f, 1.57f, 1);
@@ -179,28 +177,28 @@ static inline int CanPay_ArenaUpdraftState(AvatarInventory* inventory, float cos
 
 // The stick: the avatar flies forward and to the side with 2 units per second, 4 while it pays with juju, and leans that way.
 // Outside the Wanderlands it stays at a height of 60 over a rectangle of 7.5 by 5.5 units.
-extern "C" void AvatarArenaUpdraft__OnStick(AvatarArenaUpdraft* self, float x, float y)
+void AvatarArenaUpdraft::OnStick(float x, float y)
 {
     float speed = 2.0f;
-    if (AvatarInventory__WantsPower(self->avatar->inventory)) {
-        if (CanPay_ArenaUpdraftState(self->avatar->inventory, self->avatar->tuning.jujuMoveCostPerSecond)) {
+    if (AvatarInventory__WantsPower(avatar->inventory)) {
+        if (CanPay_ArenaUpdraftState(avatar->inventory, avatar->tuning.jujuMoveCostPerSecond)) {
             speed = 4.0f;
-            AvatarInventory__PayJuju(self->avatar->inventory, 0, self->avatar->tuning.jujuMoveCostPerSecond * gTime.dt);
+            AvatarInventory__PayJuju(avatar->inventory, 0, avatar->tuning.jujuMoveCostPerSecond * gTime.dt);
         }
     }
-    SetPitch(self->mode, y * kHalfPI * 0.25f, self->FanUpdraftPitchTimeConstant);
-    Vec3f v = self->avatar->rot.Fwd() * y;
-    v += -self->avatar->rot.Right() * x;
+    SetPitch(mode, y * kHalfPI * 0.25f, FanUpdraftPitchTimeConstant);
+    Vec3f v = avatar->rot.Fwd() * y;
+    v += -avatar->rot.Right() * x;
     v *= speed;
-    if (!self->inWanderlands) {
-        if (self->avatar->pos.x > -45.0f && v.x > 0.0f) v.x = 0.0f;
-        if (self->avatar->pos.x < -52.5f && v.x < 0.0f) v.x = 0.0f;
-        if (self->avatar->pos.z > -103.0f && Z(v) > 0.0f) SetZ(v, 0.0f);
-        if (self->avatar->pos.z < -108.5f && Z(v) < 0.0f) SetZ(v, 0.0f);
-        self->avatar->pos.y = 60.0f;
+    if (!inWanderlands) {
+        if (avatar->pos.x > -45.0f && v.x > 0.0f) v.x = 0.0f;
+        if (avatar->pos.x < -52.5f && v.x < 0.0f) v.x = 0.0f;
+        if (avatar->pos.z > -103.0f && Z(v) > 0.0f) SetZ(v, 0.0f);
+        if (avatar->pos.z < -108.5f && Z(v) < 0.0f) SetZ(v, 0.0f);
+        avatar->pos.y = 60.0f;
     }
-    SetVelocity(self->mode, v);
-    SetBank(self->mode, x * kHalfPI * 0.25f, self->FanUpdraftPitchTimeConstant);
+    SetVelocity(mode, v);
+    SetBank(mode, x * kHalfPI * 0.25f, FanUpdraftPitchTimeConstant);
 }
 
 void AvatarArenaUpdraft::Begin()

@@ -44,16 +44,10 @@ struct BoardSave {
     S32 feathers;
     F32 maxLean;
     F32 bodyLean;                       // 0x60
-    Vec3f modelAngles;                 // 0x64
+    Vec3f modelAngles;                  // 0x64
     Vec3f velocity;                     // 0x70
 };
 SIZE_CHECK(BoardSave, 0x7C);
-
-extern "C" {
-BoardCamera* FindCamera_BoardRide(CameraStack* stack, int type) asm("CameraStack__Find");
-}
-
-// Normal of the ground under the middle of the board, the fourth of the seven probes.
 
 static inline int AnimationKind(CAvatar* avatar) { return (U8)avatar->ts->threads[TS_THREAD_ANIM]->label; }
 
@@ -83,7 +77,6 @@ static inline void SlowZ(Vec3f& v, float rate, float dt)
     }
 }
 
-extern "C" {
 // Speed on the ground: the pull of the slope along and across the board (angles below 8 degrees do not count), friction, a crash if
 // the board hits something at a speed above 10, and the speed limit, which falls while the avatar is down.
 void AvatarBoardState__UpdateGroundSpeed(AvatarBoardState* self, float dt)
@@ -131,7 +124,6 @@ void AvatarBoardState__UpdateGroundSpeed(AvatarBoardState* self, float dt)
         AvatarTrickTracker__AddTricks(&self->tracker, gNormalTricks);
         self->tracker.trickSet = gNormalTricks;
     }
-}
 }
 
 // Starts the ride: clears the counters, sets the limits, restarts the trick tracker, starts the sounds of the wind and
@@ -196,7 +188,6 @@ void AvatarBoardState::End()
 
 void AvatarBoardState::OnBegin() {}
 
-extern "C" {
 // Not in retail: its linker dropped what nothing calls, but kept the constants. What the code did with them is a guess.
 void AvatarBoardState__Dropped1(AvatarBoardState* s)
 {
@@ -218,7 +209,7 @@ void AvatarBoardState__LeaveGround(AvatarBoardState* self)
     Sound__StopHandle(&self->sounds[BOARD_LOOP_ROCK]);
     Sound__StopHandle(&self->sounds[BOARD_LOOP_GLIDE]);
     Sfx__Play3DDefault("jump", self->avatar, 0);
-    BoardCamera__StartRise(FindCamera_BoardRide(&self->avatar->camera->stack, kBoardCam));
+    BoardCamera__StartRise((BoardCamera*)CameraStack__Find(&self->avatar->camera->stack, kBoardCam));
 }
 
 // The board comes down: a part of the falling speed becomes speed along and across the board, by how far these point down the slope.
@@ -286,7 +277,7 @@ void AvatarBoardState__Land(AvatarBoardState* self)
         Sfx__Play3D("Rock_grind", self->avatar, 0.25f, 0.0f, &self->sounds[BOARD_LOOP_ROCK]);
     if (!Sound__IsHandlePlaying(self->sounds[BOARD_LOOP_GLIDE]))
         Sfx__Play3D("glide_L", self->avatar, 0.0f, 0.0f, &self->sounds[BOARD_LOOP_GLIDE]);
-    BoardCamera__EndRise(FindCamera_BoardRide(&self->avatar->camera->stack, kBoardCam));
+    BoardCamera__EndRise((BoardCamera*)CameraStack__Find(&self->avatar->camera->stack, kBoardCam));
 }
 
 // Crash: ends the turbo, plays the effects, drops the running trick and shows the air time in red. The power is not used.
@@ -318,57 +309,56 @@ void BoardJumpLaunch(AvatarBoardState* self)
 }
 
 // Stick handler: steering and lean from the main stick, the drift in the air from the C stick and two buttons.
-void AvatarBoardState__OnStick(AvatarBoardState* self, float x, float y)
+void AvatarBoardState::OnStick(float x, float y)
 {
     Avatar__GetInputLength(x, y);
     float angle = Avatar__GetInputAngleRadians(x, y);
-    AvatarInput__GetStick(self->avatar->input, &self->stickX, &self->stickY);
-    self->driftInput = 0.0f;
-    if (AvatarInput__IsHeld(self->avatar->input, BOARD_INPUT_L)) self->driftInput -= 1.0f;
-    if (AvatarInput__IsHeld(self->avatar->input, BOARD_INPUT_R)) self->driftInput += 1.0f;
+    AvatarInput__GetStick(avatar->input, &stickX, &stickY);
+    driftInput = 0.0f;
+    if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_L)) driftInput -= 1.0f;
+    if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_R)) driftInput += 1.0f;
     F32 cx, cy;
-    AvatarInput__GetCStick(self->avatar->input, &cx, &cy);
-    self->driftInput += cx;
-    self->steer = -WrapPi(angle);
-    if (self->grounded) self->yawRate = -x * self->maxLean;
-    else self->yawRate = 0.0f;
-    self->bodyLean = self->stickX;
-    if (self->bodyLean == 0.0f || !self->grounded) self->maxLean = kDegToRad * 60.0f;
+    AvatarInput__GetCStick(avatar->input, &cx, &cy);
+    driftInput += cx;
+    steer = -WrapPi(angle);
+    if (grounded) yawRate = -x * maxLean;
+    else yawRate = 0.0f;
+    bodyLean = stickX;
+    if (bodyLean == 0.0f || !grounded) maxLean = kDegToRad * 60.0f;
 }
 
 // Handler of the jump button, pressed and released: the board jumps when the button is let go. Up to half a second after the board
 // left the ground the jump still gives it speed.
-void AvatarBoardState__OnJumpButton(AvatarBoardState* self)
+void AvatarBoardState::OnJumpButton()
 {
-    CAvatar* avatar = self->avatar;
-    S16 label = avatar->ts->threads[TS_THREAD_ANIM]->label;
-    if (!AvatarInput__IsHeld(avatar->input, AVATAR_INPUT_A)) {
+    CAvatar* a = avatar;
+    S16 label = a->ts->threads[TS_THREAD_ANIM]->label;
+    if (!AvatarInput__IsHeld(a->input, AVATAR_INPUT_A)) {
         U8 kind = (U8)label;
         if (kind == BOARD_KIND_CROUCH || kind == BOARD_KIND_SLOPE || kind == BOARD_KIND_GLIDE || kind == BOARD_KIND_RAIL) {
-            if (self->jumpArmed) {
-                CAvatar__StartAnimation(self->avatar, BOARD_ANIM_JUMP, 0, 0, 0, 1);
-                if (self->airTime < 0.5f) {
-                    Vec3f* avatarVel = &self->avatar->vel;
-                    Vec3f* vel = &self->velocity;
+            if (jumpArmed) {
+                CAvatar__StartAnimation(avatar, BOARD_ANIM_JUMP, 0, 0, 0, 1);
+                if (airTime < 0.5f) {
+                    Vec3f* avatarVel = &avatar->vel;
+                    Vec3f* vel = &velocity;
                     float speed = 8.0f;
                     avatarVel->y += speed;
                     vel->y += speed;
-                    self->canFlip = 1;
-                    BoardCamera__StartRise(FindCamera_BoardRide(&self->avatar->camera->stack, kBoardCam));
+                    canFlip = 1;
+                    BoardCamera__StartRise((BoardCamera*)CameraStack__Find(&avatar->camera->stack, kBoardCam));
                 }
-                self->grounded = 0;
+                grounded = 0;
             }
         }
     }
-    if (AvatarInput__IsPressed(self->avatar->input, AVATAR_INPUT_A)) self->jumpArmed = 1;
-    if (AvatarInput__IsReleased(self->avatar->input, AVATAR_INPUT_A)) self->jumpArmed = 0;
+    if (AvatarInput__IsPressed(avatar->input, AVATAR_INPUT_A)) jumpArmed = 1;
+    if (AvatarInput__IsReleased(avatar->input, AVATAR_INPUT_A)) jumpArmed = 0;
 }
 
 // Button handlers that do nothing.
-void AvatarBoardState__IgnoreB(AvatarBoardState* self) {}
-void AvatarBoardState__IgnoreInput10Pressed(AvatarBoardState* self) {}
-void AvatarBoardState__IgnoreInput10Released(AvatarBoardState* self) {}
-}
+void AvatarBoardState::IgnoreB() {}
+void AvatarBoardState::IgnoreInput10Pressed() {}
+void AvatarBoardState::IgnoreInput10Released() {}
 
 int AvatarBoardState::GetSaveSize() { return AvatarTrickTracker__GetSaveSize(&tracker) + sizeof(BoardSave); }
 

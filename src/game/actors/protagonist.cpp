@@ -239,7 +239,7 @@ extern "C" void CProtagonist__EndVolumes(CProtagonist* self)
 }
 
 // Scales the volume of a bone; 0 if the bone has none.
-extern "C" int CProtagonist__ScaleBoneVolume(CProtagonist* self, const char* boneName, const Vec3f* scale)
+extern "C" int CProtagonist__ScaleBoneVolume(CProtagonist* self, const char* boneName, const Vec3f& scale)
 {
     if (!self->volumes) return 0;
     U8 index;
@@ -251,13 +251,13 @@ extern "C" int CProtagonist__ScaleBoneVolume(CProtagonist* self, const char* bon
     if (i == (U32)self->volumes->count) return 0;
     ObbShape* shape = &self->volumes->volumes[i].box;
     Aabb& box = shape->box;
-    box.lo = box.lo * Mat33(*scale);
-    box.hi = box.hi * Mat33(*scale);
+    box.lo = box.lo * Mat33(scale);
+    box.hi = box.hi * Mat33(scale);
     return 1;
 }
 
 // Moves the volume of a bone in the frame of the bone; 0 if the bone has none.
-extern "C" int CProtagonist__MoveBoneVolume(CProtagonist* self, const char* boneName, const Vec3f* offset)
+extern "C" int CProtagonist__MoveBoneVolume(CProtagonist* self, const char* boneName, const Vec3f& offset)
 {
     if (!self->volumes) return 0;
     U8 index;
@@ -267,7 +267,7 @@ extern "C" int CProtagonist__MoveBoneVolume(CProtagonist* self, const char* bone
     for (i = 0; i < (U32)self->volumes->count; i++)
         if (bone == self->volumeBones[i]) break;
     if (i == (U32)self->volumes->count) return 0;
-    self->volumeCenters[i] += *offset;
+    self->volumeCenters[i] += offset;
     return 1;
 }
 

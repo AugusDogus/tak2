@@ -37,7 +37,6 @@ AvatarWeapons::AvatarWeapons(CAvatar* a) : inventory(0), hitActors(8)
         "WeaponEnableCollision", 0);
 }
 
-extern "C" {
 void AvatarWeapons__Init(AvatarWeapons* self, WeaponRegistry* registry)
 {
     if (registry) {
@@ -150,11 +149,11 @@ void AvatarWeapons__UpdateWeapon(AvatarWeapons* self)
 void AvatarWeapons__Launch(AvatarWeapons* self) { self->launch = 1; }
 
 // Script method: hand and type of the new weapon.
-void NewWeapon(AvatarWeapons* self, int thread)
+void AvatarWeapons::NewWeapon(int thread)
 {
-    int hand = ts_PopInt(self->avatar->ts, thread);
-    int type = ts_PopInt(self->avatar->ts, thread);
-    AvatarWeapons__SetWeapon(self, type, hand);
+    int hand = ts_PopInt(avatar->ts, thread);
+    int type = ts_PopInt(avatar->ts, thread);
+    AvatarWeapons__SetWeapon(this, type, hand);
 }
 
 // Adds a weapon of this type and selects it.
@@ -166,18 +165,18 @@ void AvatarWeapons__SetWeapon(AvatarWeapons* self, int type, int hand)
     self->hand = hand;
 }
 
-void WeaponHide(AvatarWeapons* self) { AvatarWeapons__Hide(self, 0); }
+void AvatarWeapons::WeaponHide(int thread) { AvatarWeapons__Hide(this, 0); }
 
-void WeaponShow(AvatarWeapons* self) { AvatarWeapons__Show(self, 1); }
+void AvatarWeapons::WeaponShow(int thread) { AvatarWeapons__Show(this, 1); }
 
-void WeaponLaunch(AvatarWeapons* self) { AvatarWeapons__Launch(self); }
+void AvatarWeapons::WeaponLaunch(int thread) { AvatarWeapons__Launch(this); }
 
 // The same for the states of the avatar.
 void AvatarWeapons__LaunchNow(AvatarWeapons* self) { AvatarWeapons__Launch(self); }
 
-void WeaponEnableCollision(AvatarWeapons* self, int thread)
+void AvatarWeapons::WeaponEnableCollision(int thread)
 {
-    self->collisionEnabled = AvatarPopInt(self->avatar, thread) != 0;
+    collisionEnabled = AvatarPopInt(avatar, thread) != 0;
 }
 
 void AvatarWeapons__SetCollisionEnabled(AvatarWeapons* self, int enable) { self->collisionEnabled = enable; }
@@ -198,5 +197,4 @@ int AvatarWeapons__CanTether(AvatarWeapons* self, CActor* actor)
         }
     }
     return 0;
-}
 }

@@ -8,10 +8,6 @@
 #include "game/world.h"
 #include "game/inline/helpers.h"
 
-extern "C" {
-int IsInNapalm(NapalmManager* napalm, Vec3f pos) asm("NapalmManager__IsInPuddle");
-}
-
 static inline int IsNoDamageLevel() { return gLevels[Level()].flags & LEVEL_NO_DAMAGE; }
 static inline int IsCutsceneShown(const CGameMgr* game)
 {
@@ -205,7 +201,7 @@ void AvatarOnSurface(CAvatar* self, int thread)
     switch (surface) {
     case 0:
         if (Surface(self) == (int)gWorld->surfaceHot) {
-            if (!gWorld->napalm || IsInNapalm(gWorld->napalm, self->pos) != 1) self->ts->threads[thread]->condition = 1;
+            if (!gWorld->napalm || NapalmManager__IsInPuddle(gWorld->napalm, self->pos) != 1) self->ts->threads[thread]->condition = 1;
         }
         if (!self->ts->threads[thread]->condition) {
             if (self->hotFootEffects[0]) Attacher__SetEnabled(self->hotFootEffects[0], 0);

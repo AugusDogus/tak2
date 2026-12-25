@@ -124,7 +124,7 @@ static inline const Vec3f& Angles(const AvatarTrickTracker* tricks) { return tri
 static inline void ClearStepValue(AvatarTrickTracker* tricks) { tricks->feathersCollected = 0; }
 
 // Called by the animation script of the wall splat: always answers 1.
-extern "C" void GetBoardWallOrientation(AvatarBoardState* self, int thread) { AvatarPushInt(self->avatar, 1, thread); }
+void AvatarBoardState::GetBoardWallOrientation(int thread) { AvatarPushInt(avatar, 1, thread); }
 
 // The end of the ride goes to the script of the level as well.
 void AvatarBoardState::HandleEvent(int id, void* data, CActor* sender)

@@ -27,9 +27,6 @@ struct AlchemyIngredient {
 extern "C" {
 extern ts_Actor gLoadingTak;
 extern Vec3f kUpVector;                              // up, the direction to an actor at the same place
-
-int ScaleVolume(CAvatar* self, const char* bone, const Vec3f& scale) asm("CProtagonist__ScaleBoneVolume");
-int MoveVolume(CAvatar* self, const char* bone, const Vec3f& offset) asm("CProtagonist__MoveBoneVolume");
 }
 
 // 10 animals, 10 minerals, 10 vegetables.
@@ -187,10 +184,10 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
         CProtagonist__AddBoneVolumeByName(self, "pelvis");
         CProtagonist__EndVolumes(self);
         self->SetUseVolumes(1);
-        ScaleVolume(self, "kayak", Vec3f(0.75f, 0.5f, 1.0f));
-        MoveVolume(self, "kayak", Vec3f(0.0f, 0.125f, 0.0f));
-        ScaleVolume(self, "pelvis", Vec3f(2.0f, 2.0f, 5.0f));
-        MoveVolume(self, "pelvis", Vec3f(0.0f, 0.0f, 0.3f));
+        CProtagonist__ScaleBoneVolume(self, "kayak", Vec3f(0.75f, 0.5f, 1.0f));
+        CProtagonist__MoveBoneVolume(self, "kayak", Vec3f(0.0f, 0.125f, 0.0f));
+        CProtagonist__ScaleBoneVolume(self, "pelvis", Vec3f(2.0f, 2.0f, 5.0f));
+        CProtagonist__MoveBoneVolume(self, "pelvis", Vec3f(0.0f, 0.0f, 0.3f));
         break;
     case LEVEL_ST2RAA:
         self->leaveCatapultHint = 0;

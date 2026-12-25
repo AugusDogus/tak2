@@ -14,8 +14,6 @@
 
 extern "C" {
 extern U32 kPlayerColors[3];             // colours of the two players and of a tie, RGBA
-
-int PlaySound_BoardState(const char* name, float volume, void** sound, float pitch) asm("Sfx__Play2D");
 }
 
 enum { ITEM_FEATHERS = 3 };             // index in AvatarInventory::slots
@@ -24,11 +22,11 @@ AvatarModeBoard::AvatarModeBoard(CAvatar* avatar) : AvatarMode(avatar), board(av
 
 AvatarBoardState::AvatarBoardState(CAvatar* avatar, AvatarModeBoard* mode)
     : AvatarState(avatar),
-      on_F0(this, &AvatarBoardState::On_801772D8),
-      on_100(this, &AvatarBoardState::On_801774A8),
-      on_110(this, &AvatarBoardState::On_801775EC),
-      on_120(this, &AvatarBoardState::On_801775F0),
-      on_130(this, &AvatarBoardState::On_801775F4),
+      onStick(this, &AvatarBoardState::OnStick),
+      onJumpButton(this, &AvatarBoardState::OnJumpButton),
+      onB(this, &AvatarBoardState::IgnoreB),
+      onInput10Pressed(this, &AvatarBoardState::IgnoreInput10Pressed),
+      onInput10Released(this, &AvatarBoardState::IgnoreInput10Released),
       mode(mode),
       tracker(this)
 {
@@ -106,13 +104,13 @@ void AvatarBoardState::Init()
     OnInit();
     AvatarBoardState__Reset(this);
     AvatarInputMap& map = inputs;
-    map.stick = &on_F0;
-    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &on_100;
-    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = &on_100;
-    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &on_110;
-    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_RELEASED] = &on_110;
-    map.handlers[BOARD_INPUT_10][AVATAR_INPUT_PRESSED] = &on_120;
-    map.handlers[BOARD_INPUT_10][AVATAR_INPUT_RELEASED] = &on_130;
+    map.stick = &onStick;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onJumpButton;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = &onJumpButton;
+    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &onB;
+    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_RELEASED] = &onB;
+    map.handlers[BOARD_INPUT_10][AVATAR_INPUT_PRESSED] = &onInput10Pressed;
+    map.handlers[BOARD_INPUT_10][AVATAR_INPUT_RELEASED] = &onInput10Released;
 }
 
 // Resets the ride and lays out the texts of the HUD in the half of the screen that belongs to the player, 240 pixels high.
@@ -242,9 +240,9 @@ void AvatarBoardState::Appear()
         avatar->stunTime = 1.0f;
         CAvatar__EnableControl(avatar, 0);
         ParticleEffect__Spawn("TakAppear", &avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-        void* sound;
-        PlaySound_BoardState("tak_respawn", 1.0f, &sound, 0.0f);
-        Sound__SetHandleEffectSend((S32)sound, 1.0f, 1.0f);
+        S32 sound;
+        Sfx__Play2D("tak_respawn", 1.0f, &sound, 0.0f);
+        Sound__SetHandleEffectSend(sound, 1.0f, 1.0f);
         if (sound) VoiceHandle__Destroy((VoiceHandle*)sound, 3);
         PlayRespawnVoiceOver(avatar);
     }
@@ -263,37 +261,35 @@ void AvatarBoardState::UpdateAppear()
     }
 }
 
-extern "C" {
 // Stops the avatar at the wall. While frozen is set the ride does not move it.
-void BoardWallSplatFreeze(AvatarBoardState* self)
+void AvatarBoardState::BoardWallSplatFreeze(int thread)
 {
-    self->avatar->vel.Zero();
-    self->velocity.Zero();
-    self->frozen = 1;
+    avatar->vel.Zero();
+    velocity.Zero();
+    frozen = 1;
 }
 
 // Lets the avatar go again: it slides back from the wall at 2 units per second, its trick angles return to 0.
-void BoardWallSplatRepel(AvatarBoardState* self)
+void AvatarBoardState::BoardWallSplatRepel(int thread)
 {
-    AvatarTrickTracker* tricks = &self->tracker;
-    self->avatar->vel.Zero();
-    self->velocity.Zero();
+    AvatarTrickTracker* tricks = &tracker;
+    avatar->vel.Zero();
+    velocity.Zero();
     AvatarTrickTracker__TurnTo(tricks, 0, 0.0f);
     AvatarTrickTracker__TurnTo(tricks, 1, 0.0f);
     AvatarTrickTracker__TurnTo(tricks, 2, 0.0f);
-    self->frozen = 0;
-    self->velocity.x = -2.0f;
+    frozen = 0;
+    velocity.x = -2.0f;
 }
 
 // Pushes 1 if the spine of the avatar points forward in model space, else 0.
-void GetBoardProneOrientation(AvatarBoardState* self, int thread)
+void AvatarBoardState::GetBoardProneOrientation(int thread)
 {
-    Vec3f end = CActor__GetBoneEndModelPos(self->avatar, self->avatar->spineBone);
+    Vec3f end = CActor__GetBoneEndModelPos(avatar, avatar->spineBone);
     float z = end.z;
-    Vec3f start = CActor__GetBoneStartModelPos(self->avatar, self->avatar->spineBone);
-    if (z > start.z) AvatarPushInt((CAvatar*)self->avatar, 1, thread);
-    else AvatarPushInt((CAvatar*)self->avatar, 0, thread);
-}
+    Vec3f start = CActor__GetBoneStartModelPos(avatar, avatar->spineBone);
+    if (z > start.z) AvatarPushInt((CAvatar*)avatar, 1, thread);
+    else AvatarPushInt((CAvatar*)avatar, 0, thread);
 }
 
 #include "math/plain_calls_end.h"

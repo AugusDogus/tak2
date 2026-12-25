@@ -1475,14 +1475,14 @@ SIZE_CHECK(AvatarRoamChicken, 0x1D4);
 // Flapping up in an updraft.
 class AvatarUpdraftChicken : public AvatarUpdraftState {
 public:
-    FunctorB<AvatarUpdraftChicken> on_F4; // 0xF4
-    FunctorA<AvatarUpdraftChicken> on_104; // 0x104
-    FunctorA<AvatarUpdraftChicken> on_114; // 0x114
+    FunctorB<AvatarUpdraftChicken> onStick; // 0xF4
+    FunctorA<AvatarUpdraftChicken> onFlap; // 0x104
+    FunctorA<AvatarUpdraftChicken> onFlapReleased; // 0x114
     F32 speed;                          // 0x124, running average
     F32 flapTimeLeft;                   // 0x128
     S32 flapPressed;                    // 0x12C
     S32 centred;                        // 0x130, on the axis of the updraft
-    GP(char) effect;                    // 0x134
+    U32 effect;                         // 0x134
     F32 ChickenUpdraftFlapTime;         // 0x138
     F32 ChickenUpdraftSpeedStep;        // 0x13C
     F32 ChickenUpdraftOvershootSpeed;   // 0x140
@@ -1508,9 +1508,9 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x80156E20
     virtual int Save(void* data, int save);                                 // slot 26, 0x80156E28
 
-    void On_80156AD4(F32 x, F32 y) asm("AvatarUpdraftChicken__Stick");
-    void On_801565DC() asm("AvatarUpdraftChicken__FlapPressed");
-    void On_801566A4() asm("AvatarUpdraftChicken__FlapReleased");
+    void OnStick(F32 x, F32 y);
+    void FlapPressed();
+    void FlapReleased();
 };
 SIZE_CHECK(AvatarUpdraftChicken, 0x170);
 #ifdef UNIT_COPIES       // see game/unit.h
@@ -1927,10 +1927,10 @@ inline int AvatarUpdraftFan::AllowsCameraPitch() { return 1; }
 // Flying in a fixed arena, a copy of AvatarUpdraftFan with its own limits.
 class AvatarArenaUpdraft : public AvatarUpdraftState {
 public:
-    FunctorB<AvatarArenaUpdraft> on_F4; // 0xF4
-    FunctorA<AvatarArenaUpdraft> on_104; // 0x104
-    FunctorA<AvatarArenaUpdraft> on_114; // 0x114
-    FunctorA<AvatarArenaUpdraft> on_124; // 0x124
+    FunctorB<AvatarArenaUpdraft> onStick; // 0xF4
+    FunctorA<AvatarArenaUpdraft> onThrust; // 0x104
+    FunctorA<AvatarArenaUpdraft> onThrustEnd; // 0x114
+    FunctorA<AvatarArenaUpdraft> onIgnored; // 0x124
     F32 FanUpdraftMaxPitchRate;         // 0x134
     F32 FanUpdraftPitchTimeConstant;    // 0x138
     F32 FanUpdraftMaxTurnRate;          // 0x13C
@@ -1964,10 +1964,10 @@ public:
     virtual void BeginStep();                                         // slot 8, 0x8017C23C
     virtual int AllowsCameraPitch();                                          // slot 23, 0x80182958
 
-    void On_8017BCDC(F32 x, F32 y) asm("AvatarArenaUpdraft__OnStick");
-    void On_8017B55C() asm("AvatarArenaUpdraft__ThrustOn");
-    void On_8017B568() asm("AvatarArenaUpdraft__ThrustOff");
-    void On_8017B558() asm("AvatarArenaUpdraft__IgnoreInput");
+    void OnStick(F32 x, F32 y);
+    void ThrustOn();
+    void ThrustOff();
+    void IgnoreInput();
 };
 SIZE_CHECK(AvatarArenaUpdraft, 0x1C0);
 #ifdef UNIT_COPIES       // see game/unit.h
@@ -2367,7 +2367,7 @@ public:
     char unk_F4[0x4];
     LazyValue<AvatarCannonState, S32> unk_F8;
     F32 savedCameraDistance;            // 0x110
-    FunctorA<AvatarCannonState> on_114; // 0x114
+    FunctorA<AvatarCannonState> onGetOut; // 0x114
     char unk_124[0x4];
 
     AvatarCannonState(CAvatar* avatar, AvatarModeMount* mode); // 0x80155534
@@ -2379,7 +2379,7 @@ public:
     virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x801561C0
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x801561F8
 
-    void On_80155DCC() asm("AvatarCannonState__GetOut");
+    void GetOut();
 };
 SIZE_CHECK(AvatarCannonState, 0x128);
 
@@ -2841,11 +2841,11 @@ OFFSET_CHECK(AvatarTrickTracker, enabled, 0x48);
 class AvatarBoardState : public AvatarState {
 public:
     AvatarInputMap inputs;              // 0x8
-    FunctorB<AvatarBoardState> on_F0;   // 0xF0
-    FunctorA<AvatarBoardState> on_100;  // 0x100
-    FunctorA<AvatarBoardState> on_110;  // 0x110
-    FunctorA<AvatarBoardState> on_120;  // 0x120
-    FunctorA<AvatarBoardState> on_130;  // 0x130
+    FunctorB<AvatarBoardState> onStick;  // 0xF0
+    FunctorA<AvatarBoardState> onJumpButton; // 0x100
+    FunctorA<AvatarBoardState> onB;  // 0x110
+    FunctorA<AvatarBoardState> onInput10Pressed; // 0x120
+    FunctorA<AvatarBoardState> onInput10Released; // 0x130
     GP(AvatarModeBoard) mode;           // 0x140
     EventFunctor<AvatarBoardState> onBoardWallSplatFreeze; // 0x144
     EventFunctor<AvatarBoardState> onBoardWallSplatRepel; // 0x154
@@ -2961,15 +2961,15 @@ public:
     virtual void UnusedSlot();                                    // slot 30, 0x8016BF34
     virtual void OnBegin();                                    // slot 31, 0x8017697C
 
-    void On_801772D8(F32 x, F32 y) asm("AvatarBoardState__OnStick");
-    void On_801774A8() asm("AvatarBoardState__OnJumpButton");
-    void On_801775EC() asm("AvatarBoardState__IgnoreB");
-    void On_801775F0() asm("AvatarBoardState__IgnoreInput10Pressed");
-    void On_801775F4() asm("AvatarBoardState__IgnoreInput10Released");
-    void BoardWallSplatFreeze(int thread) asm("BoardWallSplatFreeze");
-    void BoardWallSplatRepel(int thread) asm("BoardWallSplatRepel");
-    void GetBoardProneOrientation(int thread) asm("GetBoardProneOrientation");
-    void GetBoardWallOrientation(int thread) asm("GetBoardWallOrientation");
+    void OnStick(F32 x, F32 y);
+    void OnJumpButton();
+    void IgnoreB();
+    void IgnoreInput10Pressed();
+    void IgnoreInput10Released();
+    void BoardWallSplatFreeze(int thread);
+    void BoardWallSplatRepel(int thread);
+    void GetBoardProneOrientation(int thread);
+    void GetBoardWallOrientation(int thread);
 };
 SIZE_CHECK(AvatarBoardState, 0xD04);
 OFFSET_CHECK(AvatarBoardState, groundPoints, 0xC4C);

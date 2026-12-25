@@ -3465,7 +3465,7 @@ address	name	origin	evidence
 8015685C	AvatarUpdraftChicken__BeginStep	descriptive	name of the method in the source
 8015692C	AvatarUpdraftChicken__AfterSteps	descriptive	name of the method in the source
 80156A58	AvatarUpdraftChicken__End	descriptive	name of the method in the source
-80156AD4	AvatarUpdraftChicken__Stick	descriptive	stick handler: pulls the avatar to the axis of the updraft, then steers
+80156AD4	AvatarUpdraftChicken__OnStick	descriptive	stick handler: pulls the avatar to the axis of the updraft, then steers
 80156E20	AvatarUpdraftChicken__GetSaveSize	descriptive	name of the method in the source
 80156E28	AvatarUpdraftChicken__Save	descriptive	name of the method in the source
 80156ED8	AvatarUpdraftSquirrel__ctor	descriptive	constructor

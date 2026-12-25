@@ -6,17 +6,16 @@
 #include "game/surface_pairs.h"
 #include "game/surface_types.h"
 
-extern "C" {
 // Script method: a new box from the script stack, bottom, top, half width and front (the back is the same). It is used at once.
-void UpdateCollision_8011D3C0(AvatarTuning* self, int thread)
+void AvatarTuning::UpdateCollision(int thread)
 {
-    self->collisionGoal.bottom = AvatarPopFloat(self->avatar, thread);
-    self->collisionGoal.top = AvatarPopFloat(self->avatar, thread);
-    self->collisionGoal.halfWidth = AvatarPopFloat(self->avatar, thread);
-    float front = AvatarPopFloat(self->avatar, thread);
-    self->collisionGoal.front = front;
-    self->collisionGoal.back = -front;
-    self->collisionNow = self->collisionGoal;
+    collisionGoal.bottom = AvatarPopFloat(avatar, thread);
+    collisionGoal.top = AvatarPopFloat(avatar, thread);
+    collisionGoal.halfWidth = AvatarPopFloat(avatar, thread);
+    float front = AvatarPopFloat(avatar, thread);
+    collisionGoal.front = front;
+    collisionGoal.back = -front;
+    collisionNow = collisionGoal;
 }
 
 // Every frame: moves the box toward collisionGoal while collisionBlend is above 0, then takes the goal itself.
@@ -36,7 +35,6 @@ void AvatarTuning__BlendCollision(AvatarTuning* self)
     if (left > 0.0f) return;
     self->collisionNow = self->collisionGoal;
 }
-}
 
 AvatarSurfaceTable::AvatarSurfaceTable()
 {
@@ -46,7 +44,6 @@ AvatarSurfaceTable::AvatarSurfaceTable()
 
 AvatarSurfaceTable::~AvatarSurfaceTable() { AvatarSurfaceTable::Clear(); }
 
-extern "C" {
 // Sets the two type lists; 0 if one is missing or the table has them already.
 int AvatarSurfaceTable__SetTypes(AvatarSurfaceTable* self, NameTable* rowTypes, NameTable* columnTypes)
 {
@@ -59,7 +56,6 @@ int AvatarSurfaceTable__SetTypes(AvatarSurfaceTable* self, NameTable* rowTypes, 
     self->columnCount = columns;
     self->pairCount = rows * columns;
     return 1;
-}
 }
 
 void AvatarSurfaceTable::Clear()

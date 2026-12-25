@@ -338,13 +338,13 @@ extern "C" void NapalmManager__StepAt(NapalmManager* self, const Vec3f* point)
 }
 
 // Is the point in a puddle, a stuck blob of kind 1?
-extern "C" int NapalmManager__IsInPuddle(NapalmManager* self, const Vec3f* point)
+extern "C" int NapalmManager__IsInPuddle(NapalmManager* self, Vec3f point)
 {
     for (NapalmBlob* next = self->blobs.head; next;) {
         NapalmBlob* blob = next;
         next = next->next;
         if ((blob->flags & kNapalmStuck) && blob->kind == kNapalmPuddle) {
-            Vec3f d = blob->pos - *point;
+            Vec3f d = blob->pos - point;
             float radius = blob->size * 0.1f;
             if (d.Length() < blob->size * 0.25f + radius) return 1;
         }

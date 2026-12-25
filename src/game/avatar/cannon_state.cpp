@@ -19,7 +19,7 @@ enum {
 static inline CPowerCannon* GetCannon(AvatarModeMount* mode) { return (CPowerCannon*)CAvatar__GetMount(mode); }
 
 AvatarCannonState::AvatarCannonState(CAvatar* avatar, AvatarModeMount* mode)
-    : AvatarMountState(avatar, mode), on_114(this, &AvatarCannonState::On_80155DCC)
+    : AvatarMountState(avatar, mode), onGetOut(this, &AvatarCannonState::GetOut)
 {
 }
 
@@ -70,7 +70,7 @@ void AvatarCannonState::Begin()
 {
     AvatarInputMap* map = &inputs;
     CAvatar__SetInputMap(avatar, map);
-    if (gWorld->setup->level != LEVEL_D_SKEE) SetHandler_CannonState(map, AVATAR_INPUT_X, &on_114);
+    if (gWorld->setup->level != LEVEL_D_SKEE) SetHandler_CannonState(map, AVATAR_INPUT_X, &onGetOut);
     CAvatar__StartAnimation(avatar, ANIM_ENTER_CANNON, 1, 0, 0, 1);
     CProtagonist__AttachTo(avatar, GetCannon(mode));
     CPowerCannon__Enter(GetCannon(mode), (ControllerMap*)CAvatar__GetControllerMap(avatar));
@@ -88,7 +88,7 @@ void AvatarCannonState::Begin()
 
 void AvatarCannonState::End()
 {
-    if (avatar->healthState > 2) AvatarCannonState__GetOut(this);
+    if (avatar->healthState > 2) GetOut();
     avatar->ignoreActor = 0;
     if (GetCannon(mode)) {
         CPowerCannon* cannon = GetCannon(mode);
@@ -121,43 +121,43 @@ void AvatarCannonState::Step(F32 dt)
         } else {
             avatar->yaw = Rad(GetCannon(mode)->lastHeading);
         }
-        if (GetCannon(mode)->resetting || avatar->health == 0.0f) AvatarCannonState__GetOut(this);
+        if (GetCannon(mode)->resetting || avatar->health == 0.0f) GetOut();
     }
     AvatarModeMount__Step(mode, dt);
 }
 
 // Gets out: 0.75 up and 1.75 behind the cannon.
-extern "C" void AvatarCannonState__GetOut(AvatarCannonState* self)
+void AvatarCannonState::GetOut()
 {
-    CAvatar__StartAnimation(self->avatar, ANIM_GET_OUT, 1, 1, 0, 1);
-    CPowerCannon__Leave(GetCannon(self->mode));
-    Vec3f vel = GetCannon(self->mode)->vel;
+    CAvatar__StartAnimation(avatar, ANIM_GET_OUT, 1, 1, 0, 1);
+    CPowerCannon__Leave(GetCannon(mode));
+    Vec3f vel = GetCannon(mode)->vel;
     Vec3f n = vel;
-    self->avatar->vel = n;
+    avatar->vel = n;
     n.Normalize();
-    AddY(self->avatar->vel, 0.5f);
-    AddY(self->avatar->CActor::pos, 0.75f);
+    AddY(avatar->vel, 0.5f);
+    AddY(avatar->CActor::pos, 0.75f);
     Vec3f back;
-    back = GetCannon(self->mode)->rot.Fwd();
+    back = GetCannon(mode)->rot.Fwd();
     SetY(back, 0.0f);
     back *= -1.75f;
-    self->avatar->CActor::pos += back;
-    self->avatar->vel += back;
-    self->avatar->yaw = GetCannon(self->mode)->lastHeading;
-    self->avatar->OnMoved();
-    self->avatar->UpdateInstanceMatrix();
+    avatar->CActor::pos += back;
+    avatar->vel += back;
+    avatar->yaw = GetCannon(mode)->lastHeading;
+    avatar->OnMoved();
+    avatar->UpdateInstanceMatrix();
     if (Y(vel) > 0.0f) {
         SetY(vel, 0.0f);
-        GetCannon(self->mode)->vel = vel;
+        GetCannon(mode)->vel = vel;
     }
-    if (GetCannon(self->mode)) {
-        CPowerCannon* cannon = GetCannon(self->mode);
+    if (GetCannon(mode)) {
+        CPowerCannon* cannon = GetCannon(mode);
         cannon->ignoreInterface = 0;
         cannon->ignoreActor = 0;
         cannon->ignoredActor = 0;
     }
-    AvatarModeMount__SetMount(self->mode, 0);
-    CProtagonist__AttachTo(self->avatar, 0);
+    AvatarModeMount__SetMount(mode, 0);
+    CProtagonist__AttachTo(avatar, 0);
 }
 
 ActorInterface* AvatarCannonState::GetIgnoredInterface() { return GetCannon(mode); }
@@ -169,6 +169,6 @@ void AvatarCannonState::HandleEvent(int id, void* data, CActor* sender)
         LazyValueBase* control = avatar->control;
         S32 none = 0;
         control->Set(&none);
-        AvatarCannonState__GetOut(this);
+        GetOut();
     }
 }
