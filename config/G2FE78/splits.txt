@@ -12728,6 +12728,54 @@ game/fn_80187FD8.cpp:
 
 game/fn_80188004.cpp:
 	.text       start:0x80188004 end:0x80188030
+libc/strtoul.c:
+	.text       start:0x8019079C end:0x8019096C
+
+libc/memcmp.c:
+	.text       start:0x8019096C end:0x801909FC
+
+libc/memcpy.c:
+	.text       start:0x801909FC end:0x80190AA0
+
+libc/memmove.c:
+	.text       start:0x80190AA0 end:0x80190B8C
+
+libc/memset.c:
+	.text       start:0x80190B8C end:0x80190C20
+
+libc/strcasecmp.c:
+	.text       start:0x80190C20 end:0x80190CB4
+
+libc/strcat.c:
+	.text       start:0x80190CB4 end:0x80190D44
+
+libc/strcmp.c:
+	.text       start:0x80190D44 end:0x80190DEC
+
+libc/strcpy.c:
+	.text       start:0x80190DEC end:0x80190E70
+
+libc/strlen.c:
+	.text       start:0x80190E70 end:0x80190EDC
+
+libc/strncasecmp.c:
+	.text       start:0x80190EDC end:0x80190F98
+
+libc/strncat.c:
+	.text       start:0x80190F98 end:0x80191044
+
+libc/strncpy.c:
+	.text       start:0x80191044 end:0x80191110
+
+libc/strstr.c:
+	.text       start:0x80191110 end:0x80191178
+
+libc/vfprintf.c:
+	.text       start:0x80191178 end:0x80192D74
+	.rodata     start:0x80377F68 end:0x80378038
+	.data       start:0x803A3DCC end:0x803A3DF4
+	.bss        start:0x803D0CE0 end:0x803D0E04
+	.sdata      start:0x80405434 end:0x8040543C
 
 dolphin/base/PPCArch.c:
 	.text       start:0x80196DFC end:0x80196F10
