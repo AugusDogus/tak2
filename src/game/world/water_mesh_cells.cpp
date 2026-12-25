@@ -1,11 +1,10 @@
-// WaterMesh: the cells of a water surface, their texture coordinates for the different kinds of maps, and the impulses that
-// start waves.
+// Inline functions of the water surfaces that the original defines behind the code that calls them: the cells of a WaterMesh, their
+// texture coordinates for the different kinds of maps, and the impulses that start waves.
 #include "game/functions.h"
 #include "game/water.h"
 
-extern "C" {
 // Colour from four integers 0..255, as the settings have them.
-Color Color__PackFromInt4(CWaterMgr* self, S32* rgba)
+extern "C" inline Color Color__PackFromInt4(CWaterMgr* self, S32* rgba)
 {
     Color c;
     c.r = rgba[0];
@@ -15,24 +14,34 @@ Color Color__PackFromInt4(CWaterMgr* self, S32* rgba)
     return c;
 }
 
-WaterCell* WaterMesh__GetCell(WaterMesh* self, int x, int y) { return self->Cell(x, y); }
+inline WaterCell* WaterMesh::GetCell(int x, int y) { return Cell(x, y); }
+
+// The functions named Dropped are not in the game: only their constants are, the code is a guess.
+// Size of the grid.
+inline Vec2f WaterMesh::Dropped1() { return Vec2f((float)xPoints * dx, (float)yPoints * dy); }
+// Changes the water level at once.
+inline void WaterMesh::Dropped2(float newLevel)
+{
+    level = targetLevel = newLevel;
+    levelSpeed = 0.0f;
+}
+// Middle of the grid.
+inline Vec2f WaterMesh::Dropped3() { return Vec2f((float)xPoints * dx * 0.5f, (float)yPoints * dy * 0.5f); }
 
 // Texture coordinates of a specular map: how near the reflected light is to the direction of the camera. Both are
 // 2 * (cos^2 - 0.75), limited to 0..1.
-void WaterMesh__GetSpecularCoord(WaterMesh* self, int x, int y, Vec3f* localCamera, WaterMeshLayer* layer, Vec2f* out)
+inline void WaterMesh::GetSpecularCoord(int x, int y, Vec3f* localCamera, WaterMeshLayer* layer, Vec2f* out)
 {
-    WaterCell* cell = self->Cell(x, y);
+    WaterCell* cell = Cell(x, y);
     float s = Dot(Reflect(*cell->normals[0], layer->localLight), cell->view);
     out->y = out->x = Clamp((s * s - 0.75f) * 2.0f, 0.0f, 1.0f);
-}
 }
 
 // -1..1 to -size..size
 static inline float ToMap(float v, float size) { return (v * 0.5f + 0.5f) * size * 2.0f - size; }
 
-extern "C" {
 // Texture coordinates of an environment map: the direction to the camera, reflected by the surface.
-void WaterMesh__GetEnvironmentCoord(WaterMesh* self, WaterCell* cell, Vec3f* localCamera, WaterMeshLayer* layer, Vec2f* out)
+inline void WaterMesh::GetEnvironmentCoord(WaterCell* cell, Vec3f* localCamera, WaterMeshLayer* layer, Vec2f* out)
 {
     Vec3f dir = Reflect(*cell->normals[0], cell->view);
     const Vec3f& d = dir;
@@ -41,9 +50,9 @@ void WaterMesh__GetEnvironmentCoord(WaterMesh* self, WaterCell* cell, Vec3f* loc
 }
 
 // Texture coordinates of the height maps: 0..0.5 for the height between the limits of the layer, which are in `light`.
-void WaterMesh__GetHeightCoord(WaterMesh* self, int x, int y, WaterCell* cell, WaterMeshLayer* layer, Vec2f* out)
+inline void WaterMesh::GetHeightCoord(int x, int y, WaterCell* cell, WaterMeshLayer* layer, Vec2f* out)
 {
-    float height = cell->height + self->vertices.Pos(x + y * self->xPoints).z;
+    float height = cell->height + vertices.Pos(x + y * xPoints).z;
     float v;
     if (layer->mapType == kWaterMap_Height)
         v = Clamp(height, layer->light.x, layer->light.y);
@@ -55,7 +64,7 @@ void WaterMesh__GetHeightCoord(WaterMesh* self, int x, int y, WaterCell* cell, W
 }
 
 // Texture coordinates of a turbulence map: the slope of the surface times the factors of the layer, which are in `light`.
-void WaterMesh__GetTurbulenceCoord(WaterMesh* self, WaterCell* cell, WaterMeshLayer* layer, Vec2f* out)
+inline void WaterMesh::GetTurbulenceCoord(WaterCell* cell, WaterMeshLayer* layer, Vec2f* out)
 {
     Vec3f* normal = cell->normals[0];
     float u = Clamp(__builtin_fabsf(normal->x) * layer->light.x, 0.0f, 1.0f);
@@ -66,29 +75,35 @@ void WaterMesh__GetTurbulenceCoord(WaterMesh* self, WaterCell* cell, WaterMeshLa
     out->y = 2 * (v * 0.5f * vWrap) - vWrap;
 }
 
+// Pushes the cell that a point of the mesh is in.
+inline void WaterMesh::Dropped4(const Vec3f* pos, float power)
+{
+    SetCellImpulse((int)(pos->x * invDx), (int)(pos->y * invDy), Clamp(power, 0.0f, 1.0f));
+}
+
 // Pushes the four cells around a point of the mesh.
-void WaterMesh__AddImpulseBilinear(WaterMesh* self, const Vec3f* pos, float power)
+inline void WaterMesh::AddImpulseBilinear(const Vec3f* pos, float power)
 {
     S32 x0, x1;
     F32 fractionX;
     S32 y0, y1;
     F32 fractionY;
-    WaterMesh__SplitGridCoord(&x0, &x1, &fractionX, pos->x, self->invDx);
-    WaterMesh__SplitGridCoord(&y0, &y1, &fractionY, pos->y, self->invDy);
+    SplitGridCoord(&x0, &x1, &fractionX, pos->x, invDx);
+    SplitGridCoord(&y0, &y1, &fractionY, pos->y, invDy);
     float fx = fractionX;
     float one = 1.0f;
     float fy = fractionY;
     float gx = one - fx;
     power = power * 0.5f;
     float gy = one - fy;
-    WaterMesh__SetCellImpulse(self, x0, y0, (gx + gy) * power);
-    WaterMesh__SetCellImpulse(self, x1, y0, (fx + gy) * power);
-    WaterMesh__SetCellImpulse(self, x0, y1, (gx + fy) * power);
-    WaterMesh__SetCellImpulse(self, x1, y1, (fx + fy) * power);
+    SetCellImpulse(x0, y0, (gx + gy) * power);
+    SetCellImpulse(x1, y0, (fx + gy) * power);
+    SetCellImpulse(x0, y1, (gx + fy) * power);
+    SetCellImpulse(x1, y1, (fx + fy) * power);
 }
 
 // The cell that a position is in, the next one, and the place between the two, 0..1.
-void WaterMesh__SplitGridCoord(S32* cell, S32* nextCell, F32* fraction, float pos, float cellsPerUnit)
+inline void WaterMesh::SplitGridCoord(S32* cell, S32* nextCell, F32* fraction, float pos, float cellsPerUnit)
 {
     float t = pos * cellsPerUnit;
     float whole = floorf(t);
@@ -99,14 +114,13 @@ void WaterMesh__SplitGridCoord(S32* cell, S32* nextCell, F32* fraction, float po
 }
 
 // Sets the height of a cell, if it is in the grid and can move.
-void WaterMesh__SetCellImpulse(WaterMesh* self, int x, int y, float height)
+inline void WaterMesh::SetCellImpulse(int x, int y, float height)
 {
     if (x < 0) return;
-    if (x >= self->xPoints) return;
+    if (x >= xPoints) return;
     if (y < 0) return;
-    if (y >= self->yPoints) return;
-    WaterCell* cell = self->Cell(x, y);
+    if (y >= yPoints) return;
+    WaterCell* cell = Cell(x, y);
     if (cell->flags & kWaterCell_Fixed) return;
     cell->height = height;
-}
 }

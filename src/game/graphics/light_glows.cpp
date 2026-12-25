@@ -4,10 +4,9 @@
 #include "game/files.h"
 #include "game/gfx.h"
 #include "game/light.h"
-#include "game/offset.h"
+#include "game/inline/level_object.h"
 #include "game/pool.h"
 #include "game/query.h"
-#include "game/inline/placement_new.h"
 
 enum {
     kMaxShownGlows = 10,            // LightGlowSet::sprites
@@ -26,78 +25,30 @@ struct LightGlowRecord {
 SIZE_CHECK(LightGlowRecord, 0x24);
 
 extern "C" {
-extern Vec2f kLightGlowTexCoords[4];       // texture coordinates of the corners of a quad
-extern char LightGlowSet__vtable[];         // vtable of LightGlowSet
-extern char LevelObject__vtable[];         // vtable of LevelObject
-
-int ReleaseQuad(int id) asm("EffectHandle__Release");
 DatabaseTable* FindTable(int type, const char* name, DatabaseFile* database, int) asm("dblFindSection");
 LightGlowRecord* GetRecord(DatabaseTable* table, int index) asm("dblGetItem");
 }
 
-// MovingLightGlow does not declare its destructor, which releases the sprite.
-static inline void DeleteGlow(MovingLightGlow* glow)
+// Texture coordinates of the corners of a quad.
+static Vec2f kLightGlowTexCoords[4] = { Vec2f(0.0f, 0.0f), Vec2f(1.0f, 0.0f), Vec2f(1.0f, 1.0f), Vec2f(0.0f, 1.0f) };
+
+LightGlowSet::LightGlowSet()
 {
-    if (glow) {
-        GlowSprite__Destroy(&glow->sprite, 2);
-        delete (char*)glow;
-    }
-}
-template <> inline void List<MovingLightGlow>::Delete(MovingLightGlow* glow)
-{
-    if (head == glow) head = glow->next;
-    else glow->prev->next = glow->next;
-    if (tail == glow) tail = glow->prev;
-    else glow->next->prev = glow->prev;
-    if (owns) {
-        DeleteGlow(glow);
-    } else {
-        glow->prev = 0;
-        glow->next = 0;
-    }
-    count--;
+    textureSet = 0;
+    unk_10 = 0;
+    glows = 0;
+    count = 0;
 }
 
-extern "C" LightGlowSet* LightGlowSet__Construct(LightGlowSet* self)
+LightGlowSet::~LightGlowSet()
 {
-    OFF(char*, self, 8) = LightGlowSet__vtable;
-    GlowSprite* sprite = self->sprites;
-    int more = kMaxShownGlows - 1;
-    do {
-        GlowSprite__Construct(sprite);
-        sprite++;
-    } while (more-- != 0);
-    new (&self->moving) List<MovingLightGlow>;
-    self->textureSet = 0;
-    self->unk_10 = 0;
-    self->glows = 0;
-    self->count = 0;
-    return self;
-}
-
-// LightGlowSet::sprites with the destructor of its elements.
-struct GlowSprites {
-    struct Sprite : GlowSprite {
-        ~Sprite() { GlowSprite__Destroy(this, 0); }
-    } sprites[kMaxShownGlows];
-};
-SIZE_CHECK(GlowSprites, 0x28);
-
-// Destructor.
-extern "C" void LightGlowSet__Destroy(LightGlowSet* self, int flags)
-{
-    OFF(char*, self, 8) = LightGlowSet__vtable;
-    if (self->textureSet) EffectHandle__ReleaseGroup(kGlowGroup);
-    if (self->unk_10) MemFree(self->unk_10);
-    if (self->glows) {
-        delete[] self->glows;
-        self->glows = 0;
+    if (textureSet) EffectHandle__ReleaseGroup(kGlowGroup);
+    if (unk_10) MemFree(unk_10);
+    if (glows) {
+        delete[] glows;
+        glows = 0;
     }
-    LightGlowSet__DeleteMovingGlows(self);
-    self->moving.~List<MovingLightGlow>();
-    ((GlowSprites*)self->sprites)->~GlowSprites();
-    OFF(char*, self, 8) = LevelObject__vtable;
-    if (flags & 1) delete (char*)self;
+    LightGlowSet__DeleteMovingGlows(this);
 }
 
 // Loads the textures of the glows, 0 if that fails.
@@ -146,7 +97,7 @@ extern "C" void LightGlowSet__DeleteMovingGlow(LightGlowSet* self, MovingLightGl
         IgnoreList* ignore = glow->ignore;
         if (ignore) PoolDelete(ignore);
         self->moving.Remove(glow);
-        DeleteGlow(glow);
+        delete glow;
     }
 }
 
@@ -274,15 +225,26 @@ extern "C" int LightGlowSet__DrawMovingGlow(LightGlowSet* self, const Mtx44* vie
     return 1;
 }
 
+// The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
+// constants. The constants are retail's, the code is a guess.
+// Whether a point is on the screen with nothing in front of it.
+extern "C" int LightGlowSet__Dropped1(LightGlowSet* self, const Mtx44* viewProjection, const Vec3f* eye, const Vec3f* point)
+{
+    Vec2f screen;
+    float distance;
+    if (!Project(*point, *viewProjection, screen, distance)) return 0;
+    CQueryLine query;
+    SetSegment(query.GetRay(), *eye, *point);
+    query.GetRay().t1 = 0.98f;
+    query.GetRay().SetMode(kRayAny);
+    return CastQuery(&query) == 0;
+}
+
 // The five functions of a glow sprite: constructor, destructor, creation,
 // release and showing.
-extern "C" void GlowSprite__Construct(GlowSprite* sprite) { sprite->quad = 0; }
+GlowSprite::GlowSprite() { quad = 0; }
 
-extern "C" void GlowSprite__Destroy(GlowSprite* sprite, int flags)
-{
-    GlowSprite__Release(sprite);
-    if (flags & 1) delete (char*)sprite;
-}
+GlowSprite::~GlowSprite() { GlowSprite__Release(this); }
 
 struct GlowQuad {
     Vec3f corners[4];
@@ -307,7 +269,7 @@ extern "C" void GlowSprite__Create(GlowSprite* sprite, int texture, unsigned fla
 extern "C" void GlowSprite__Release(GlowSprite* sprite)
 {
     if (sprite->quad) {
-        ReleaseQuad(sprite->quad);
+        EffectHandle__Release(sprite->quad);
         sprite->quad = 0;
     }
 }

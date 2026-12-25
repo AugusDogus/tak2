@@ -10,23 +10,16 @@ struct BlurLook {
     F32 size;                           // eighths of a pixel
 };
 
+// For the kinds 0 to 2.
+static BlurLook kBlurLooks[] = { { 96.0f, 256.0f }, { 80.0f, 32.0f }, { 64.0f, 0.0f } };
+
+DisplayShake gDisplayShake;
+
+DisplayShake::DisplayShake() { MotionBlur__Reset(this); }
+
+DisplayShake::~DisplayShake() { MotionBlur__Reset(this); }
+
 extern "C" {
-extern const BlurLook kBlurLooks[3];     // for the kinds 0 to 2
-
-// Constructor.
-DisplayShake* MotionBlur__Construct(DisplayShake* self)
-{
-    MotionBlur__Reset(self);
-    return self;
-}
-
-// Destructor.
-void MotionBlur__Destroy(DisplayShake* self, int flags)
-{
-    MotionBlur__Reset(self);
-    if (flags & 1) Heap_Delete(self);
-}
-
 // Adds a blur that stays for `hold` seconds and then fades out in `fade` seconds.
 void MotionBlur__AddTimed(DisplayShake* self, int kind, float hold, float fade)
 {

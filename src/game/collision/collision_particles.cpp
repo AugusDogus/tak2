@@ -3,15 +3,11 @@
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/impact.h"
-#include "game/offset.h"
-#include "game/record_table.h"
-#include "game/surface_pairs.h"
+#include "game/inline/coll_part.h"
+#include "game/inline/record_table.h"
 
-extern "C" {
-extern char SurfaceRecord__vtable[];     // vtable of SurfaceRecord
-extern char CollPartRecord__table_vtable[];     // vtables of CollPartRecord
-extern char CollPartRecord__vtable[];
-}
+ImpactListeners gImpactListeners;
+CollPartRecord gCollPartRecord;
 
 ImpactListeners::ImpactListeners() : listeners(8, 8, 1) { listeners.r->f14 = 1; }
 
@@ -34,30 +30,9 @@ void ImpactListeners::OnImpact(const Vec3f* pos, const Vec3f* normal, CActor* a,
     for (unsigned i = 0; i < n; i++) listeners.Get(i)->OnImpact(pos, normal, a, b, surfaceA, surfaceB, speed, slide);
 }
 
-extern "C" {
-// Constructor.
-CollPartRecord* CollPartRecord__Construct(CollPartRecord* self)
-{
-    self->table = 0;
-    self->next = 0;
-    OFF(void*, self, 0x8) = SurfaceRecord__vtable;
-    CollPartTable__ctor((RecordTable<U16>*)((char*)self + 0xC));
-    OFF(void*, self, 0xC) = CollPartRecord__table_vtable;
-    OFF(void*, self, 0x8) = CollPartRecord__vtable;
-    self->effectIDs = 0;
-    return self;
-}
+CollPartRecord::CollPartRecord() { effectIDs = 0; }
 
-// Destructor.
-void CollPartRecord__Destroy(CollPartRecord* self, int flags)
-{
-    OFF(void*, self, 0xC) = CollPartRecord__table_vtable;
-    OFF(void*, self, 0x8) = CollPartRecord__vtable;
-    self->CollPartRecord::FreeCells();
-    CollPartTable__dtor((RecordTable<U16>*)((char*)self + 0xC), 0);
-    SurfaceRecord__Destroy(self, flags);
-}
-}
+CollPartRecord::~CollPartRecord() { CollPartRecord::FreeCells(); }
 
 void CollPartRecord::AllocateCells(int count)
 {
@@ -91,23 +66,23 @@ void CollPartRecord::FreeCells()
 }
 
 // Gives the editor side the size and copies of the names of the pair table. CollPartRecord__FreeNames frees them.
-extern "C" void CollPartRecord__CopyNames(CollPartRecord* self) { CopyNames(self); }
+extern "C" void CollPartRecord__CopyNames(CollPartRecord* self) { CopyPairNames(self); }
 
 extern "C" void CollPartRecord__FreeNames(CollPartRecord* self)
 {
-    FreeNames<CollPart>(*self);
-    FreeCells<CollPart>(*self);
+    self->RecordTable<U16>::FreeNames();
+    self->RecordTable<U16>::FreeCells();
 }
 
 void CollPartRecord::OnFirstChange() {}
 
 // Does nothing in the original: `out` stays unchanged.
-void CollPartRecord::GetCellOf(int row, int column, CollPart* out) {}
+void CollPartRecord::GetCellOf(int row, int column, U16* out) {}
 
-void CollPartRecord::SetCellOf(int row, int column, const CollPart* v)
+void CollPartRecord::SetCellOf(int row, int column, const U16* v)
 {
     int pair = PairMap(this)->GetCompactPairIndex(row, column);
-    if (pair >= 0) effectIDs[pair] = v->effectID;
+    if (pair >= 0) effectIDs[pair] = ((const CollPart*)v)->effectID;
 }
 
 int CollPartRecord::AddName(const char* name, int isRow) { return 1; }

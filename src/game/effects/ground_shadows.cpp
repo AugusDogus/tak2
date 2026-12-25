@@ -5,8 +5,7 @@
 #include "game/lodbounds.h"
 #include "game/query.h"
 
-extern "C" {
-}
+GroundShadowMgr* gShadows = 0;
 
 GroundShadowMgr::GroundShadowMgr() : models(0), shadows(0) {}
 
@@ -84,6 +83,29 @@ GroundShadow* GroundShadowMgr__CreateTurningShadow(GroundShadowMgr* self, Ground
     return shadow;
 }
 
+// The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
+// constants. The constants are retail's, the code is a guess.
+// Makes a shadow that is placed once and then stays.
+GroundShadow* GroundShadowMgr__Dropped1(GroundShadowMgr* self, GroundShadowModel* model, const Vec3f* pos, const Mtx33* rot, const F32* ownerAlpha,
+    IgnoreList* ignored, float size, float fadeStart, float fadeEnd, float viewDistance, float rayHeight, float lift)
+{
+    GroundShadow* shadow = GroundShadowMgr__AllocShadow(self, model, pos, rot, fadeStart, ownerAlpha, fadeEnd, 0, viewDistance, ignored,
+        rayHeight, lift);
+    shadow->scale.Set(size, size, size);
+    shadow->mode = kShadowPlaceOnce;
+    shadow->update = GroundShadow__UpdateFixed;
+    GroundShadow__UpdateFixed(shadow, 0.0f);
+    return shadow;
+}
+
+// Moves the shadow away from its owner; offset turns with the owner.
+void GroundShadowMgr__Dropped2(GroundShadowMgr* self, GroundShadow* shadow, const Vec3f* offset)
+{
+    shadow->hasOffset = 1;
+    shadow->offset = *offset;
+    shadow->update(shadow, 0.0f);
+}
+
 // Deletes a shadow and clears the pointer to it.
 int GroundShadowMgr__DeleteShadow(GroundShadowMgr* self, GP(GroundShadow)* shadow)
 {
@@ -147,6 +169,9 @@ int GroundShadowMgr__SetShadowFadeStart(GroundShadowMgr* self, GroundShadow* sha
     }
     return 0;
 }
+
+// Stops a fade.
+void GroundShadowMgr__Dropped3(GroundShadowMgr* self, GroundShadow* shadow) { shadow->fadeRate = 0.0f; }
 
 GroundShadow* GroundShadowMgr__AllocShadow(GroundShadowMgr* self, GroundShadowModel* model, const Vec3f* pos, const Mtx33* rot, float fadeStart,
     const F32* ownerAlpha, float fadeEnd, int onActors, float viewDistance, IgnoreList* ignored, float rayHeight, float lift)
@@ -299,5 +324,14 @@ void GroundShadow__UpdateTurning(GroundShadow* self, float distSq)
     GroundShadow__UpdateAlpha(self, m.m[3][1], distSq);
     self->UpdateBounds(Max(X(self->scale), 1.0f, Z(self->scale)));
     if (self->mode == kShadowPlaceOnce) self->mode = kShadowPlaced;
+}
+
+// Puts a shadow at the height of the ground below its owner.
+void GroundShadow__Dropped1(GroundShadow* self)
+{
+    gCollision->pool.Rewind();
+    CQueryXZ query;
+    query.Set(self->pos->x, self->pos->y + self->rayHeight, self->pos->z);
+    if (gCollision->Find(&query)) self->mtx.m[3][1] = query.end.y + self->lift;
 }
 }

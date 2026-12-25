@@ -5,7 +5,6 @@
 #include "game/functions.h"
 #include "game/terrain_walk.h"
 
-inline CollisionPair::~CollisionPair() {}
 inline AabbAabbPair::~AabbAabbPair() {}
 inline AabbObbPair::~AabbObbPair() {}
 
@@ -58,7 +57,6 @@ inline RayObbPair::~RayObbPair() { Unlink(); }
 inline RayAabbPair::~RayAabbPair() { if (linked) RayObbPair::Unlink(ray, this, prevHit, prevLimit); }
 inline RaySpherePair::~RaySpherePair() { if (linked) RayObbPair::Unlink(ray, this, prevHit, prevLimit); }
 inline SphereObbPair::~SphereObbPair() {}
-inline ObbObbPair::~ObbObbPair() {}
 inline RayMeshPair::~RayMeshPair()
 {
     if (best.triangle) RayObbPair::Unlink(ray, this, prevHit, prevLimit);

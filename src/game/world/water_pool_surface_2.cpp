@@ -1,10 +1,10 @@
 // Cells of a water pool (WaterPoolSurface): destructor, height of the water and segment tests. Then the wave generators.
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/water.h"
-
-inline RenderEffect::~RenderEffect() {}
-inline RenderBounds::~RenderBounds() {}
+#include "game/water_waves.h"
+#include "game/inline/render_effect.h"
+#include "game/inline/water_helpers.h"
+#include "game/inline/water_wave.h"
 
 // Returns a copy that is not used; the code needs it.
 static inline Vec3f SetXYZ(Vec3f& v, float x, float y, float z) { v.Set(x, y, z); return v; }
@@ -13,6 +13,19 @@ static inline void Transform(const Mtx44& m, Vec3f& out, const Vec3f& v)
     SetXYZ(out, v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0] + m.m[3][0],
                 v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1] + m.m[3][1],
                 v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2] + m.m[3][2]);
+}
+
+// The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
+// constants. Nothing makes a WaterPoolSurface, so all that sets one up is among them. The constants are retail's, the code is a guess.
+void WaterPoolSurface__Dropped2(WaterPoolSurface* self)
+{
+    self->time = 0.0f;
+    self->gridDamping = 1.0f;
+    self->nodes = 0;
+    self->patches = 0;
+    self->layers = 0;
+    self->lightTexture = 0;
+    self->swells.items = 0;
 }
 
 WaterPoolSurface::~WaterPoolSurface()
@@ -34,6 +47,61 @@ void WaterPoolSurface__FreeInstance(WaterPoolSurface* self)
     MemFree(self->instanceInfo);
 }
 
+// Creates the instance that draws the surface.
+void WaterPoolSurface__Dropped3(WaterPoolSurface* self)
+{
+    self->instance = (Instance*)MemAlloc(sizeof(Instance), 8);
+    self->instanceInfo = (InstanceInfo*)MemAlloc(sizeof(InstanceInfo), 8);
+    strncpy(self->name, "Water", sizeof(self->name) - 1);
+    self->box.lo.Set(0.0f, -1.0f, 0.0f);
+    self->box.hi.Set(1.0f, 1.0f, 1.0f);
+    Instance__InitFromEffect(self, self->instance, self->instanceInfo, 1);
+}
+
+// Sets up a layer from the settings.
+void WaterPoolSurface__Dropped4(WaterPoolSurface* self, int index, const WaterPoolLayerDef* def, int texture)
+{
+    WaterPoolLayer* layer = &self->layers[index];
+    layer->mapType = kPoolMap_Planar;
+    if (strcasecmp(def->mapType, "DISTORT") == 0) layer->mapType = kPoolMap_Screen;
+    layer->blendMode = kBlend_Alpha;
+    if (strcasecmp(def->blend, "ADDITIVE") == 0 || strcasecmp(def->blend, "ADD") == 0) layer->blendMode = kBlend_Multiply;
+    layer->uWrap = def->uWrap * (float)texture;
+    layer->opacityPeriod = 0.0f;
+    layer->opacity = 1.0f;
+}
+
+// Corners of the unit square, at rest
+void WaterPoolSurface__Dropped5(WaterPoolSurface* self)
+{
+    self->corners[0].Set(0.0f, 0.0f, 0.0f);
+    self->corners[1].Set(1.0f, 0.0f, 0.0f);
+    self->corners[2].Set(0.0f, 0.0f, 1.0f);
+    self->corners[3].Set(1.0f, 0.0f, 1.0f);
+    self->corners[4].Set(0.5f, 0.0f, 0.5f);
+}
+
+// Scales of the physics grid: the points on the edge do not move.
+void WaterPoolSurface__Dropped6(WaterPoolSurface* self)
+{
+    float step = 1.0f;
+    step /= (float)self->grid.cells;
+    for (int z = 0; z < self->grid.width; z++) {
+        for (int x = 0; x < self->grid.width; x++)
+            self->gridScales[x + z * self->grid.width] = x == 0 || z == 0 || x == self->grid.cells || z == self->grid.cells ? 0.0f : step;
+    }
+}
+
+// Puts a slope into the physics grid, from 1 at x = 0 to -1.
+void WaterPoolSurface__Dropped7(WaterPoolSurface* self)
+{
+    for (int x = 0; x < self->grid.width; x++) {
+        float height = (float)x / (float)self->grid.cells;
+        self->gridVels[x] = 0.0f;
+        self->gridHeights[x] = height > 1.0f ? -1.0f : height;
+    }
+}
+
 // Height of the water at a point of the unit square. The waves, the noise, the wake, the rings and the physics grid fade out with
 // the fade map; the level of the pool and the swells do not.
 float WaterPoolSurface__GetHeight(WaterPoolSurface* self, float x, float z)
@@ -52,6 +120,39 @@ float WaterPoolSurface__GetHeight(WaterPoolSurface* self, float x, float z)
     return height;
 }
 
+// Fills a texture of size x size pixels for the light layer: bright in the middle.
+void WaterPoolSurface__Dropped8(WaterPoolSurface* self, U8* pixels, int size)
+{
+    DebugPrintf("Generated Water Shadow");
+    for (int y = 0; y < size; y++) {
+        for (int x = 0; x < size; x++) {
+            float u = (float)x / (float)size, v = (float)y / (float)size;
+            float edge = 1.0f;
+            edge -= (u * u + v * v) * 0.707f;
+            if (edge < 0.0f) edge = 0.0f;
+            pixels[x + y * size] = (int)(edge * 64.0f + 0.5f);
+        }
+    }
+}
+
+// Where a segment crosses the height of the water at rest; 0 if it does not.
+int WaterPoolSurface__Dropped9(const Segment* seg, Vec3f* hit)
+{
+    float t = seg->a.y - 0.0f;
+    float height = seg->a.y - seg->b.y;
+    if (t < 0.0f || t > 1.0f || __builtin_fabsf(height) < 1e-7f) return 0;
+    *hit = (seg->a + seg->b) * 0.5f;
+    return 1;
+}
+
+float WaterPoolSurface__Dropped10(float t)
+{
+    if (t < 0.0f || t > 1.0f || __builtin_fabsf(t) < 1e-7f) return t;
+    return t * t;
+}
+
+void WaterPoolSurface__Dropped11(WaterPoolSurface* self) { self->time = 0.0f; }
+
 // Nearest hit of a segment in world space with the surface; 0 if there is none.
 int WaterPoolSurface__CastSegment(WaterPoolSurface* self, const Segment* seg, Vec3f* hit)
 {
@@ -63,28 +164,6 @@ int WaterPoolSurface__CastSegment(WaterPoolSurface* self, const Segment* seg, Ve
 }
 }
 
-static inline Vec3f TriangleNormal(const Vec3f& a, const Vec3f& b, const Vec3f& c)
-{
-    Vec3f n = Cross(c - b, a - b);
-    Self(n).Normalize();
-    return n;
-}
-static inline bool HitPlane(const Segment* s, const Vec3f& a, const Vec3f& n, float* t, Vec3f* p)
-{
-    Vec3f d = s->b - s->a;
-    float k = Dot(d.Ref(), n);
-    if (__builtin_fabsf(k) < 1e-7f) return false;
-    *t = Dot(a - s->a, n) / k;
-    if (*t < 0.0f || *t > 1.0f) return false;
-    *p = s->a + d.Ref() * *t;
-    return true;
-}
-// Sign that tells on which side of the edge a -> b a point is.
-static inline int EdgeSide(float bx, float bz, float x, float z, float ax, float az)
-{
-    float ex = bx - ax, ez = bz - az, dx = x - bx, dz = z - bz;
-    return Triangle__EdgeSign(ex * dz - ez * dx);
-}
 static inline int IsInsideXZ(const Vec3f& a, const Vec3f& b, const Vec3f& c, const Vec3f& p)
 {
     int ab = EdgeSide(b.x, b.z, p.x, p.z, a.x, a.z);
@@ -123,8 +202,8 @@ int WaterPoolSurface__CastLocalSegment(WaterPoolSurface* self, const Segment* se
 {
     Segment inside;
     if (!self->clip.Clip(&seg->a, &seg->b, &inside.a, &inside.b)) return 0;
-    F32 best = 1.0f;
     float count = (float)(1 << (self->maxDepth + 1));
+    F32 best = 1.0f;
     float size = 1.0f / count;
     int x0 = (int)(seg->a.x * count);
     int z0 = (int)(seg->a.z * count);
@@ -167,6 +246,13 @@ int WaterPoolSurface__CastLocalSegment(WaterPoolSurface* self, const Segment* se
 }
 }
 
+// Part of the way at which something that moves by d reaches the end, 0 to 1.
+extern "C" float WaterPoolSurface__Dropped12(float d, float end)
+{
+    if (__builtin_fabsf(d) < 1e-7f) return 0.0f;
+    return 1.0f - end / d;
+}
+
 // Counts the time down; 1 when it has ended.
 int WaterWaveGenerator::Step(float dt, float dx, float dz)
 {
@@ -178,15 +264,13 @@ int WaterWaveGenerator::Step(float dt, float dx, float dz)
     return 0;
 }
 
-extern "C" {
-extern const char WaterWaveGenerator__vtable[];   // vtable of WaterWaveGenerator
+WaterRingWave::~WaterRingWave() {}
 
-// ~WaterRingWave
-void WaterRingWave__Destroy(WaterRingWave* self, int flags)
+// Shape of a ring with some waves in it.
+extern "C" void WaterRingWave__Dropped1(WaterRingWave* self, int waves, float waveLength)
 {
-    OFF(const char*, self, 0x28) = WaterWaveGenerator__vtable;
-    if (flags & 1) delete (char*)self;
-}
+    self->length = (float)waves * waveLength;
+    self->invLength = 1.0f / self->length;
 }
 
 // Cosine waves in a band around the ring, highest in its middle. They rise during `attack` seconds, stay for `sustain` and fall

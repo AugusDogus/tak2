@@ -1,18 +1,6 @@
 // Perlin noise in one and two dimensions, about -1 to 1, after Ken Perlin's noise.c.
 #include "game/functions.h"
-#include "math/vec.h"
-#include "math/mtx.h"
-#include "game/check.h"
-
-// Tables of 256 entries that are repeated, plus two, so that an index need not wrap.
-struct PerlinNoise {
-    S32 perm[514];                      // permutation of 0 to 255
-    Vec3f grad3[514];                   // 0x0808, directions for three dimensions, which are not used here
-    Vec2f grad2[514];                   // 0x2020, directions
-    F32 grad1[514];                     // 0x3030, slopes
-    PerlinNoise();
-};
-SIZE_CHECK(PerlinNoise, 0x3838);
+#include "math/perlin_noise.h"
 
 // -1 to 1 in steps of 1 / 256
 static inline float RandomSlope() { return (float)(rand() % 512 - 256) * (1.0f / 256.0f); }
@@ -56,6 +44,10 @@ PerlinNoise::PerlinNoise()
     }
 }
 
+PerlinNoise gLensFlareNoise;            // for the flicker of the lens flares
+PerlinNoise gPerlinNoise;               // for the signals of the water and of the screen effects
+
+static inline float At3(const Vec3f& gradient, float rx, float ry, float rz) { return rx * gradient.x + ry * gradient.y + rz * gradient.z; }
 static inline float At2(const Vec2f& gradient, float rx, float ry) { return rx * gradient.x + ry * gradient.y; }
 
 extern "C" {
@@ -106,6 +98,55 @@ float PerlinNoise__Noise2(const PerlinNoise* self, float x, float y)
     v = At2(self->grad2[b11], rx1, ry1);
     b = u + sx * (v - u);
     return a + sy * (b - a);
+}
+
+// The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
+// constants. The constants are retail's, the code is a guess.
+// Noise in three dimensions: grad3 has no other use.
+float PerlinNoise__Dropped1(const PerlinNoise* self, float x, float y, float z)
+{
+    int bx0, bx1, by0, by1, bz0, bz1, b00, b10, b01, b11;
+    float rx0, rx1, ry0, ry1, rz0, rz1, sx, sy, sz, a, b, c, d, u, v;
+    int i, j;
+    x += 4096.0f;
+    bx0 = ((int)x) & 0xff;
+    bx1 = (bx0 + 1) & 0xff;
+    rx0 = x - (int)x;
+    rx1 = rx0 - 1.0f;
+    y += 4096.0f;
+    by0 = ((int)y) & 0xff;
+    by1 = (by0 + 1) & 0xff;
+    ry0 = y - (int)y;
+    ry1 = ry0 - 1.0f;
+    z += 4096.0f;
+    bz0 = ((int)z) & 0xff;
+    bz1 = (bz0 + 1) & 0xff;
+    rz0 = z - (int)z;
+    rz1 = rz0 - 1.0f;
+    i = self->perm[bx0];
+    j = self->perm[bx1];
+    b00 = self->perm[i + by0];
+    b10 = self->perm[j + by0];
+    b01 = self->perm[i + by1];
+    b11 = self->perm[j + by1];
+    sx = rx0 * rx0 * (3.0f - 2.0f * rx0);
+    sy = ry0 * ry0 * (3.0f - 2.0f * ry0);
+    sz = rz0 * rz0 * (3.0f - 2.0f * rz0);
+    u = At3(self->grad3[b00 + bz0], rx0, ry0, rz0);
+    v = At3(self->grad3[b10 + bz0], rx1, ry0, rz0);
+    a = u + sx * (v - u);
+    u = At3(self->grad3[b01 + bz0], rx0, ry1, rz0);
+    v = At3(self->grad3[b11 + bz0], rx1, ry1, rz0);
+    b = u + sx * (v - u);
+    c = a + sy * (b - a);
+    u = At3(self->grad3[b00 + bz1], rx0, ry0, rz1);
+    v = At3(self->grad3[b10 + bz1], rx1, ry0, rz1);
+    a = u + sx * (v - u);
+    u = At3(self->grad3[b01 + bz1], rx0, ry1, rz1);
+    v = At3(self->grad3[b11 + bz1], rx1, ry1, rz1);
+    b = u + sx * (v - u);
+    d = a + sy * (b - a);
+    return c + sz * (d - c);
 }
 
 // Noise that repeats: the value at 0 and at `period` is the same. x is between them.

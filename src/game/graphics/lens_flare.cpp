@@ -5,12 +5,12 @@
 #include "game/engine.h"
 #include "game/gfx.h"
 #include "game/light.h"
-#include "game/offset.h"
+#include "game/inline/level_object.h"
 #include "game/query.h"
 #include "game/inline/query_line.h"
 #include "game/variables.h"
 #include "math/geom.h"
-#include "game/inline/placement_new.h"
+#include "math/perlin_noise.h"
 
 enum {
     kFlareGroup = 0x44,                 // sprite groups
@@ -20,34 +20,29 @@ enum {
     kBlindQuad = kQuadOneColor | kQuadTint
 };
 
-struct PerlinNoise;
+extern PerlinNoise gLensFlareNoise;     // for the flicker
 
-// LensFlareElement with the constructor and the destructor that the header does not declare.
-struct FlareElement : LensFlareElement {
-    FlareElement();
-    ~FlareElement();
+// Corners of the unit square
+static Vec2f kLensFlareTexCoords[4] = { Vec2f(0.0f, 0.0f), Vec2f(1.0f, 0.0f), Vec2f(1.0f, 1.0f), Vec2f(0.0f, 1.0f) };
+
+// Elements of the standard flare.
+static LensFlareDef kStandardFlare[] = {
+    { 0, 1.0f, 0.7f, { 255, 255, 255, 254 }, 0, 0, 0.5f, 0.6f, 1.0f, 1.0f, 0.0f },
+    { 5, 1.0f, 1.05f, { 255, 255, 255, 254 }, 1, 0, 0.5f, 1.0f, 0.0f, 0.9f, 0.0f },
+    { 1, 0.59999996f, 0.105f, { 255, 255, 255, 254 }, 0, 0, 1.0f, 1.0f, 0.6f, 1.0f, 0.8f },
+    { 2, 0.39999998f, 0.105f, { 255, 255, 255, 254 }, 0, 0, 1.0f, 1.0f, 0.6f, 1.0f, 0.8f },
+    { 3, 0.19999999f, 0.07f, { 255, 255, 255, 254 }, 0, 0, 1.0f, 1.0f, 0.6f, 1.0f, 0.8f },
+    { 4, -0.5f, 0.105f, { 255, 255, 255, 254 }, 0, 0, 1.0f, 1.0f, 0.6f, 1.0f, 0.8f },
 };
+static S32 kStandardFlareCount = sizeof(kStandardFlare) / sizeof(kStandardFlare[0]);
 
-extern "C" {
-extern Vec2f kLensFlareTexCoords[4];           // corners of the unit square
-extern LensFlareDef kStandardFlare[];     // elements of the standard flare
-extern S32 kStandardFlareCount;                // how many
-extern PerlinNoise gLensFlareNoise;
-extern char LensFlare__vtable[];             // vtable of LensFlare
-
-// Bind a value to a console variable.
-int BindBool(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
-int BindVec3(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
-
-}
-
-FlareElement::FlareElement()
+LensFlareElement::LensFlareElement()
 {
     sprite = 0;
     for (int i = 0; i < 4; i++) texCoords[i] = kLensFlareTexCoords[i];
 }
 
-FlareElement::~FlareElement() {}
+LensFlareElement::~LensFlareElement() {}
 
 extern "C" {
 // Sets the element up and creates its sprite in the current texture set.
@@ -114,38 +109,32 @@ void LensFlareElement__HideEffect(LensFlareElement* self)
     EffectHandle__Update(self->sprite, kFlareGroup, kFlarePriority, kFlareQuad, 0, 0, self->colors);
 }
 
-// Constructor.
-LensFlare* LensFlare__Construct(LensFlare* self)
+}
+
+LensFlare::LensFlare() : seeThrough(1, 1)
 {
-    OFF(char*, self, 0x08) = LensFlare__vtable;
-    new (&self->seeThrough) Array<S32>(1, 1);
-    self->textureSet = 0;
-    self->enabled = 0;
-    self->elements = 0;
-    self->count = 0;
-    self->shown = 1;
-    self->blindSprite = 0;
-    self->margin.x = 1.1f;
-    self->margin.y = 1.1f;
-    self->blindCone = 0.97f;
-    self->hidden = 0;
-    self->flicker = 0;
-    self->flickerRate = 25.0f;
-    self->flickerAmount = 4.0f;
-    self->flickerSpeed = 25.0f;
-    self->lastCamera.Zero();
-    self->lastTime = gTime.time;
-    return self;
+    textureSet = 0;
+    enabled = 0;
+    elements = 0;
+    count = 0;
+    shown = 1;
+    blindSprite = 0;
+    margin.x = 1.1f;
+    margin.y = 1.1f;
+    blindCone = 0.97f;
+    hidden = 0;
+    flicker = 0;
+    flickerRate = 25.0f;
+    flickerAmount = 4.0f;
+    flickerSpeed = 25.0f;
+    lastCamera.Zero();
+    lastTime = gTime.time;
 }
-
-}
-
-inline LevelObject::~LevelObject() {}
 
 LensFlare::~LensFlare()
 {
     if (textureSet) EffectHandle__ReleaseGroup(kFlareGroup);
-    delete[] (FlareElement*)elements;
+    delete[] elements;
     if (blindSprite) EffectHandle__Release(blindSprite);
 }
 
@@ -164,8 +153,8 @@ int LensFlare__ExecuteScript(LensFlare* self, char* file, const LensFlareDef* de
 {
     char* section = "flare";
     CmdCon__SetContextScriptPath(gConsole, section, file);
-    BindBool(gConsole, section, "enabled", &self->enabled, 0, -1, 0);
-    BindVec3(gConsole, section, "Source", &self->Source, 0, 0, -1, 0);
+    VarBool__Create(gConsole, section, "enabled", &self->enabled, 0, -1, 0);
+    VarVector__Create(gConsole, section, "Source", &self->Source, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "blindCone", &self->blindCone, 0, 0, -1, 0);
     if (file != 0 && file[0] != '\0') {
         CConsole__ExecVarFile(gConsole, section);
@@ -293,7 +282,7 @@ int LensFlare__CreateElements(LensFlare* self, const LensFlareDef* defs, unsigne
 {
     if (count == 0 || defs == 0 || self->textureSet == 0) return 0;
     self->count = count;
-    self->elements = new FlareElement[count];
+    self->elements = new LensFlareElement[count];
     EffectHandle__SelectTextureSet(self->textureSet);
     for (unsigned i = 0; i < self->count; i++) {
         LensFlareDef def = defs[i];

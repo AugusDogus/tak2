@@ -10315,14 +10315,6 @@ void LevelObject__Draw();
 float Clampf(float v, float lo, float hi);
 void TireTrackEffect__SetPair(TireTrackEffect* self, int index, Vec3f* left, Vec3f* right, float length);
 Color Color__PackFromInt4(CWaterMgr* self, S32* rgba);
-WaterCell* WaterMesh__GetCell(WaterMesh* self, int x, int y);
-void WaterMesh__GetSpecularCoord(WaterMesh* self, int x, int y, Vec3f* localCamera, WaterMeshLayer* layer, Vec2f* out);
-void WaterMesh__GetEnvironmentCoord(WaterMesh* self, WaterCell* cell, Vec3f* localCamera, WaterMeshLayer* layer, Vec2f* out);
-void WaterMesh__GetHeightCoord(WaterMesh* self, int x, int y, WaterCell* cell, WaterMeshLayer* layer, Vec2f* out);
-void WaterMesh__GetTurbulenceCoord(WaterMesh* self, WaterCell* cell, WaterMeshLayer* layer, Vec2f* out);
-void WaterMesh__AddImpulseBilinear(WaterMesh* self, const Vec3f* pos, float power);
-void WaterMesh__SplitGridCoord(S32* cell, S32* nextCell, F32* fraction, float pos, float cellsPerUnit);
-void WaterMesh__SetCellImpulse(WaterMesh* self, int x, int y, float height);
 #endif
 #ifndef OWNS_80308604
 void GroundShadow__GetGroundXZ(GroundShadow* shadow, F32* x, F32* z);

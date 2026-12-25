@@ -98,7 +98,7 @@ section	start	end	unit	confidence
 .bss	0x803DA4B4	0x803DAFC0	renderer	high
 .bss	0x803DAFC0	0x803DAFE8	debug_windows	medium
 .bss	0x803DAFE8	0x803E0284	menus	high
-.bss	0x803E0284	0x803E7590	world_effects	medium
+.bss	0x803E0290	0x803E7590	world_effects	high
 .bss	0x803E7590	0x803E75F0	distortion	medium
 .bss	0x803E75F0	0x80404730	(lib_8030B950)	medium
 .sdata	0x80404D40	0x80404DA0	creature_scripts	high
@@ -116,7 +116,7 @@ section	start	end	unit	confidence
 .sdata	0x80405848	0x80405900	renderer	high
 .sdata	0x80405910	0x80405920	debug_windows	low
 .sdata	0x80405920	0x80405940	menus	high
-.sdata	0x80405958	0x80405998	world_effects	low
+.sdata	0x80405948	0x80405998	world_effects	high
 .sdata	0x80405998	0x80405B40	(lib_8030B950)	medium
 .sbss	0x80405B44	0x80405B50	telescope_state	low
 .sbss	0x80405B58	0x80405B68	actor_scripts	high
@@ -129,7 +129,7 @@ section	start	end	unit	confidence
 .sbss	0x80405FEC	0x80406000	sound	high
 .sbss	0x80406010	0x80406090	models	low
 .sbss	0x80406090	0x804060C8	renderer	high
-.sbss	0x804060D0	0x8040610C	world_effects	low
+.sbss	0x804060D4	0x8040610C	world_effects	high
 .sbss	0x8040610C	0x80406120	distortion	medium
 .sbss	0x80406120	0x80406380	(lib_8030B950)	medium
 .sdata2	0x804064FC	0x80406F50	(lib_80188030)	medium
@@ -157,3 +157,5 @@ section	start	end	unit	confidence
 .sdata2	0x80406F94	0x80407054	collision	high
 .bss	0x803D3C40	0x803D3C88	rigid_body	high
 .sdata	0x804055D0	0x804055D8	rigid_body	high
+.data	0x803A9718	0x803A9850	world_effects	high
+.sdata2	0x80407108	0x8040711C	world_effects	high

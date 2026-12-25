@@ -5,19 +5,15 @@
 #include "game/path.h"
 #include "game/query.h"
 #include "game/water.h"
-
-inline RenderEffect::~RenderEffect() {}
-inline RenderBounds::~RenderBounds() {}
+#include "game/inline/render_effect.h"
+#include "game/inline/water_helpers.h"
 
 // Size of a Material with six stages, without padding at its end.
 enum { kMaterialSize = 6 + 6 * sizeof(MaterialStage) };
 
 extern "C" {
 extern S32 gDrawnFrame[];          // number of the current frame
-extern char gPerlinNoise[];         // state of the noise generator
 }
-
-static inline WaterCell* GetCell(WaterMesh* self, int x, int y) { return WaterMesh__GetCell(self, x, y); }
 
 extern "C" {
 // Spreads the surface between the two paths of its settings; 0 if one is missing.
@@ -264,6 +260,17 @@ void Water__AutoFindSurfaces(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef*)
     }
     VertexBufferRef__Flush(&mesh->vertices);
 }
+
+// The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
+// constants. The constants are retail's, the code is a guess.
+const char* Water__Dropped1(CWaterMgr* self)
+{
+    if (self->mode == CWaterMgr::kNormal) return "Normal";
+    if (self->mode == CWaterMgr::kUpdateOff) return "Physics off";
+    if (self->mode == CWaterMgr::kRenderOff) return "Render off";
+    if (self->mode == CWaterMgr::kAllOff) return "All off";
+    return "Water Debug: ERROR";
+}
 }
 
 WaterMesh::WaterMesh()
@@ -308,6 +315,8 @@ WaterMesh::~WaterMesh()
 }
 
 extern "C" {
+void WaterMesh__Dropped1(WaterMesh* self) { self->inverse.SetIdentity(); }
+
 // Sets the base colour and the texture layers; 0 if the texture file is missing.
 int WaterMesh__SetupMaterial(WaterMesh* self, Color* color, const char* textureFile, int count, WaterLayerParams* params)
 {
@@ -385,14 +394,14 @@ int WaterMesh__Create(WaterMesh* self, int xPoints, int yPoints, float xSize, fl
     if (!self->cells) return 0;
     if (lockEdges) {
         for (int y = 0; y < self->yPoints; y++) {
-            WaterCell* a = GetCell(self, 0, y);
-            WaterCell* b = GetCell(self, self->xPoints - 1, y);
+            WaterCell* a = self->GetCell(0, y);
+            WaterCell* b = self->GetCell(self->xPoints - 1, y);
             a->flags |= kWaterCell_Fixed;
             b->flags |= kWaterCell_Fixed;
         }
         for (int x = 1; x < self->xPoints - 1; x++) {
-            WaterCell* a = GetCell(self, x, 0);
-            WaterCell* b = GetCell(self, x, self->yPoints - 1);
+            WaterCell* a = self->GetCell(x, 0);
+            WaterCell* b = self->GetCell(x, self->yPoints - 1);
             a->flags |= kWaterCell_Fixed;
             b->flags |= kWaterCell_Fixed;
         }
@@ -466,7 +475,7 @@ void WaterMesh__EnablePhysics(WaterMesh* self, float waveSpeed, float viscosity)
     float stiffness = waveSpeed * waveSpeed;
     for (int y = 0; y < self->yPoints; y++) {
         for (int x = 0; x < self->xPoints; x++) {
-            WaterCell* cell = GetCell(self, x, y);
+            WaterCell* cell = self->GetCell(x, y);
             if (cell->flags & kWaterCell_Fixed) continue;
             cell->stiffness = stiffness;
         }
@@ -479,7 +488,7 @@ void WaterMesh__EnablePhysics(WaterMesh* self, float waveSpeed, float viscosity)
 int WaterMesh__ChangeCell(WaterMesh* self, int x, int y, WaterCellChange* change)
 {
     if (x < 0 || x >= self->xPoints || y < 0 || y >= self->yPoints) return 0;
-    WaterCell* cell = GetCell(self, x, y);
+    WaterCell* cell = self->GetCell(x, y);
     if (change->mask & kCellChange_Fixed) {
         if (change->fixed == 0) {
             cell->flags &= ~kWaterCell_Fixed;
@@ -582,13 +591,16 @@ void WaterMesh__SetLayerFlow(WaterMesh* self, int layer, float uFlow, float vFlo
     self->layers[layer].vFlow = vFlow;
 }
 
+// Position of a cell in the flat grid.
+Vec3f WaterMesh__Dropped2(WaterMesh* self, int x, int y) { return Vec3f((float)x * self->dx, (float)y * self->dy, 0.0f); }
+
 // Pushes the surface at a point of the world, if the physics is on and the point is in the box of the surface.
 void WaterMesh__AddImpulseAt(WaterMesh* self, Vec3f* pos, float power)
 {
     if (self->instance && self->physics) {
         if (self->instance->box.Contains(*pos)) {
             Vec3f local = self->inverse.TransformOnce(*pos);
-            WaterMesh__AddImpulseBilinear(self, &local, power);
+            self->AddImpulseBilinear(&local, power);
         }
     }
 }
@@ -606,33 +618,6 @@ static inline Vec3f Direction(const Vec3f& v)
     return r;
 }
 
-static inline float NearestNoise(NoiseTable& noise, float t)
-{
-    t = fmodf(t, 1.0f);
-    return noise.values[(int)(t * noise.last + 0.5f)];
-}
-static inline float SmoothNoise(NoiseTable& noise, float t)
-{
-    t = fmodf(t, 1.0f);
-    float x = t * noise.last;
-    float lo = floorf(x);
-    float hi = floorf(x + 1.0f);
-    float a = noise.values[(int)lo];
-    float b = noise.values[(int)hi];
-    return a + (b - a) * (x - lo);
-}
-static inline float Evaluate(WaterSignal& s, float time, float phase)
-{
-    switch (s.type) {
-    case kWaterSignal_Sin: return s.amp * sinf(time * s.freq + phase);
-    case kWaterSignal_Cos: return s.amp * cosf(time * s.freq + phase);
-    case kWaterSignal_Noise:
-        return s.amp * PerlinNoise__TileableNoise1((const PerlinNoise*)gPerlinNoise, fmodf(time * s.freq + phase, s.freq), s.freq);
-    case kWaterSignal_FastNoise: return s.amp * NearestNoise(s.noise, time + phase);
-    case kWaterSignal_FastSmoothNoise: return s.amp * SmoothNoise(s.noise, time + phase);
-    }
-    return 0.0f;
-}
 static inline float Offset(WaterSignal& s, float base, float time, float phase) { return base + Evaluate(s, time, phase); }
 static inline void AddV(Vec2f& uv, float v) { uv.y += v; }
 static inline void SetTexCoord(WaterCell* cell, int layer, const Vec2f& uv)
@@ -723,7 +708,7 @@ void WaterMesh__Update(WaterMesh* self, float dt, Mtx44* view)
     }
     for (y = 0; y < self->yPoints; y++) {
         for (x = 0; x < self->xPoints; x++) {
-            WaterCell* cell = GetCell(self, x, y);
+            WaterCell* cell = self->GetCell(x, y);
             float distSq = LengthSqRef(cell->pos - localCamera);
             int animateGeometry, animateTexture;
             if (self->updated) {
@@ -751,13 +736,13 @@ void WaterMesh__Update(WaterMesh* self, float dt, Mtx44* view)
                     if (self->layers[k].uFlow != 0.0f) uv.x += self->layers[k].uFlow * self->layers[k].uTime;
                     if (self->layers[k].vFlow != 0.0f) AddV(uv, self->layers[k].vFlow * self->layers[k].vTime);
                     if (self->layers[k].mapType == kWaterMap_Specular)
-                        WaterMesh__GetSpecularCoord(self, x, y, &localCamera, &self->layers[k], &uv);
+                        self->GetSpecularCoord(x, y, &localCamera, &self->layers[k], &uv);
                     else if (self->layers[k].mapType == kWaterMap_Environment)
-                        WaterMesh__GetEnvironmentCoord(self, cell, &localCamera, &self->layers[k], &uv);
+                        self->GetEnvironmentCoord(cell, &localCamera, &self->layers[k], &uv);
                     else if (self->layers[k].mapType == kWaterMap_Turbulence)
-                        WaterMesh__GetTurbulenceCoord(self, cell, &self->layers[k], &uv);
+                        self->GetTurbulenceCoord(cell, &self->layers[k], &uv);
                     else if (self->layers[k].coordMode == 2)
-                        WaterMesh__GetHeightCoord(self, x, y, cell, &self->layers[k], &uv);
+                        self->GetHeightCoord(x, y, cell, &self->layers[k], &uv);
                     if (self->layers[k].uSignal.IsOn() || self->layers[k].vSignal.IsOn()) {
                         if (self->layers[k].uSignal.IsOn()) uv.x += Evaluate(self->layers[k].uSignal, time, (cell->uvPhase + k)->u);
                         if (self->layers[k].vSignal.IsOn()) uv.y += Evaluate(self->layers[k].vSignal, time, (cell->uvPhase + k)->v);
@@ -771,7 +756,7 @@ void WaterMesh__Update(WaterMesh* self, float dt, Mtx44* view)
     if (updateNormals && self->needNormals) {
         for (y = 0; y < self->yPoints; y++) {
             for (x = 0; x < self->xPoints; x++) {
-                WaterCell* cell = GetCell(self, x, y);
+                WaterCell* cell = self->GetCell(x, y);
                 if (cell->flags & kWaterCell_Fixed) continue;
                 Vec3f normal = WaterMesh__ComputeNormal(self, x, y);
                 SetNormal(cell, normal);
@@ -791,26 +776,9 @@ Vec3f WaterMesh__GetCellWorldPos(WaterMesh* self, int x, int y)
         zero.Zero();
         return zero;
     }
-    WaterCell* cell = GetCell(self, x, y);
+    WaterCell* cell = self->GetCell(x, y);
     return self->instance->mtx.Transform(cell->pos);
 }
-}
-
-// Segment against a box, by separating axes.
-static inline bool Touches(const Segment& s, const Aabb& box)
-{
-    Vec3f center = (s.a + s.b) * 0.5f;
-    Vec3f half = s.b - center.Ref();
-    Vec3f absHalf = Abs(half);
-    Vec3f boxCenter = (box.hi + box.lo).Ref() * 0.5f;
-    Vec3f d = center.Ref() - boxCenter;
-    Vec3f boxHalf = box.hi - boxCenter;
-    Vec3f absD = Abs(d);
-    Vec3f sum = absHalf + boxHalf;
-    if (absD.x > sum.x || absD.y > sum.y || absD.z > sum.z) return false;
-    Vec3f n = Abs(Cross(d, half));
-    if (n.x > boxHalf.y * absHalf.z + boxHalf.z * absHalf.y || n.y > boxHalf.x * absHalf.z + boxHalf.z * absHalf.x) return false;
-    return n.z <= boxHalf.x * absHalf.y + boxHalf.y * absHalf.x;
 }
 
 // Nearest hit of a segment. The segment is cut at the edges of the grid, then the cells below it are tested. The flow is
@@ -873,28 +841,6 @@ int WaterMesh__CastSegmentCell(WaterMesh* self, const Segment* seg, int x, int y
 }
 }
 
-static inline Vec3f TriangleNormal(const Vec3f& a, const Vec3f& b, const Vec3f& c)
-{
-    Vec3f n = Cross(c - b, a - b);
-    Self(n).Normalize();
-    return n;
-}
-static inline bool HitPlane(const Segment* s, const Vec3f& a, const Vec3f& n, float* t, Vec3f* p)
-{
-    Vec3f d = s->b - s->a;
-    float k = Dot(d.Ref(), n);
-    if (__builtin_fabsf(k) < 1e-7f) return false;
-    *t = Dot(a - s->a, n) / k;
-    if (*t < 0.0f || *t > 1.0f) return false;
-    *p = s->a + d.Ref() * *t;
-    return true;
-}
-// Sign that tells on which side of the edge a -> b a point is.
-static inline int EdgeSide(float bx, float by, float x, float y, float ax, float ay)
-{
-    float ex = bx - ax, ey = by - ay, dx = x - bx, dy = y - by;
-    return Triangle__EdgeSign(ex * dy - ey * dx);
-}
 static inline int IsInsideXY(const Vec3f& a, const Vec3f& b, const Vec3f& c, const Vec3f& p)
 {
     int ab = EdgeSide(b.x, b.y, p.x, p.y, a.x, a.y);

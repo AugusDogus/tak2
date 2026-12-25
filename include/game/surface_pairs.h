@@ -109,8 +109,6 @@ public:
     GP(char) path;              // 0x18
     S32 ready;                  // 0x1C
 
-    static char* directory;     // "var/"
-
     RecordTable();
     virtual int Save(const char* name);
     virtual int Load(const char* name);
@@ -167,31 +165,6 @@ public:
 };
 SIZE_CHECK(SurfSurfRecord, 0x30);
 
-// Particles of an impact, as the editor side of the table holds them (field name original).
-struct CollPart {
-    S32 effectID;
-};
-
-// Vtables 0x8038B2D8 and, for the table side, 0x8038B258. tables\SurfSurf.tbd, record type "CollPart".
-class CollPartRecord : public SurfaceRecord, public RecordTable<CollPart> {
-public:
-    GP(U16) effectIDs;                      // 0x2C, one for every pair, 0xFFFF for none
-
-    virtual ~CollPartRecord();
-    virtual void AllocateCells(int count);
-    virtual int ReadProperty(const char* name, int pair);
-    virtual void WriteProperties(int pair);
-    virtual void FreeCells();
-    virtual void GetCellOf(int row, int column, CollPart* out);
-    virtual void SetCellOf(int row, int column, const CollPart* v);
-    virtual int Save(const char* name);
-    virtual int AddName(const char* name, int isRow);
-    virtual const char* GetTypeName();                          // 0x80307DEC, "CollPart"
-    virtual int GetVersion();                                   // 0x80307DF8
-    virtual void OnFirstChange();
-};
-SIZE_CHECK(CollPartRecord, 0x30);
-
 // How an avatar moves on a surface, tables\AvaSurf.tbd (field names original, record type "AvaSurf").
 struct AvatarSurface {
     F32 staticCOF;
@@ -214,7 +187,6 @@ extern "C" {
 extern GP(SurfacePairMap) gSurfaceMaterials;    // the pairs of these types
 extern SurfSurfRecord gSurfSurfRecord;             // its SurfSurf record
 extern GP(AvatarSurfaceRecord) gAvatarSurfaces;    // how the avatar moves on each pair of avatar and level surface
-extern CollPartRecord gCollPartRecord;             // its CollPart record
 }
 
 #endif

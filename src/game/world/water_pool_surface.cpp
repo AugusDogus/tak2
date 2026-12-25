@@ -8,32 +8,33 @@ enum { kWest = 0, kEast = 1, kNorth = 2, kSouth = 3 };
 
 enum { kNoNode = 0xFF };
 
-extern "C" {
-extern const U8 kWaterQuarterFlip[4];        // bit of the quarter number that changes in each direction: 1, 1, 2, 2
-extern const F32 kWaterQuarterX[4];       // x of the centre of each quarter, in halves of its size
-extern const F32 kWaterQuarterZ[4];       // z
+// Bit of the quarter number that changes in each direction.
+static const U8 kWaterQuarterFlip[4] = { 1, 1, 2, 2 };
 
-// Vertex numbers of the corners of a quarter, by the direction the strips start with and the quarter. The middle is always vertex 2.
-extern S32 gWaterMidZVertex[4][4];          // middle of the north or south edge of the node
-extern S32 gWaterMidXVertex[4][4];          // middle of the west or east edge of the node
-extern S32 gWaterCornerVertex[4][4];          // corner of the node
-extern S32 gWaterCenterVertex[4][4];          // centre of the node
-extern const S32 kWaterEdgeCorners[4][2];    // the two corners of a quarter at the edge in each direction
+// Triangle strips of a quarter by the number of split neighbours. The middle is vertex 2, the corners are 0, 1, 3 and 4.
+static const struct QuarterStrips {
+    U16 noneA[4], noneB[4];
+    U16 oneA[5], oneB[4];
+    U16 oppositeA[5], oppositeB[5];         // two on opposite edges
+    U16 adjacentA[5], adjacentB[5];         // two on adjacent edges
+    U16 threeA[5], threeB[4], threeC[4];
+    U16 fourA[5], fourB[5], fourC[4];
+} kStrips = {
+    { 0, 2, 3, 4 }, { 0, 1, 2, 4 },
+    { 1, 0, 2, 5, 3 }, { 1, 2, 4, 3 },
+    { 4, 3, 2, 5, 0 }, { 0, 1, 2, 6, 4 },
+    { 6, 0, 2, 5, 3 }, { 6, 1, 2, 4, 3 },
+    { 1, 4, 2, 7, 3 }, { 1, 2, 6, 0 }, { 3, 2, 5, 0 },
+    { 3, 8, 2, 4, 7 }, { 7, 1, 2, 6, 0 }, { 0, 2, 5, 3 }
+};
 
-// Triangle strips of a quarter, 4 or 5 vertices each, by the number of split neighbours
-extern const U16 lbl_8038B6C8[], lbl_8038B6D0[];                      // none
-extern const U16 lbl_8038B6D8[], lbl_8038B6E2[];                      // one
-extern const U16 lbl_8038B6EA[], lbl_8038B6F4[];                      // two on opposite edges or two on adjacent edges
-extern const U16 lbl_8038B6FE[], lbl_8038B708[];
-extern const U16 lbl_8038B712[], lbl_8038B71C[], lbl_8038B724[];     // three
-extern const U16 lbl_8038B72C[], lbl_8038B736[], lbl_8038B740[];     // four
+static Mtx44 gWaterSurfaceToView;               // from the space of the surface that is drawn to the view
 
-extern S32 gWaterVertexCount;                // vertices written so far
-extern Mtx44 gWaterSurfaceToView;              // from the space of the surface that is drawn to the view
-extern F32 kWaterScreenScale;                // 0.5, passed to TextureMgr__CaptureScreenTexture, which does not use it
-
-int GetPoolShade(WaterPoolByteMap* map, float x, float z) asm("Bilinear__SampleByteGrid");
-}
+// Passed to TextureMgr__CaptureScreenTexture, which does not use it. Nothing uses the other three.
+static F32 kWaterScreenScale = 0.5f;
+static F32 kWaterScreenUnused1 = 0.0f;
+static F32 kWaterScreenUnused2 = 0.0f;
+static F32 kWaterScreenUnused3 = 0.0f;
 
 static inline float ClampLoose(float v, float lo, float hi)
 {
@@ -213,9 +214,9 @@ void WaterPoolSurface__SetVertex(WaterPoolSurface* self, int vertex, Vec3f* pos,
         if ((flags & kWaterPoolLayer_FadeHeight) == kWaterPoolLayer_FadeHeight)
             alpha *= point.y;
         else if (flags & kWaterPoolLayer_FadeMap)
-            alpha = (unsigned)GetPoolShade(&self->fadeMap, pos->x, pos->z);
+            alpha = (unsigned)Bilinear__SampleByteGrid(&self->fadeMap, pos->x, pos->z);
         else if (flags & kWaterPoolLayer_FadeMapInverse)
-            alpha -= GetPoolShade(&self->fadeMap, pos->x, pos->z);
+            alpha -= Bilinear__SampleByteGrid(&self->fadeMap, pos->x, pos->z);
         alpha *= self->layers[i].opacity;
         alpha = ClampLoose(alpha, 0.0f, 255.0f);
         self->layerVertices[i].SetColor(vertex, ((int)alpha << 24) | 0xFFFFFF);
@@ -225,11 +226,16 @@ void WaterPoolSurface__SetVertex(WaterPoolSurface* self, int vertex, Vec3f* pos,
 // Writes the five vertices that every quarter has: its middle and its corners. `quad` is the place of the node in its parent.
 void WaterPoolSurface__WriteQuarterCorners(WaterPoolSurface* self, int start, int base, int index, WaterPoolNode* node, int quarter, int quad)
 {
+    // Vertex numbers by the direction that the strips start with and the quarter
+    static const S32 centerVertex[4][4] = { { 4, 3, 1, 0 }, { 1, 4, 0, 3 }, { 0, 1, 3, 4 }, { 3, 0, 4, 1 } };    // centre of the node
+    static const S32 cornerVertex[4][4] = { { 0, 1, 3, 4 }, { 3, 0, 4, 1 }, { 4, 3, 1, 0 }, { 1, 4, 0, 3 } };    // corner of the node
+    static const S32 midZVertex[4][4] = { { 1, 0, 4, 3 }, { 0, 3, 1, 4 }, { 3, 4, 0, 1 }, { 4, 1, 3, 0 } };      // middle of its north or south edge
+    static const S32 midXVertex[4][4] = { { 3, 4, 0, 1 }, { 4, 1, 3, 0 }, { 1, 0, 4, 3 }, { 0, 3, 1, 4 } };      // middle of its west or east edge
     int sideX = Pick(quarter & 1, kEast, kWest);
     int sideZ = Pick(quarter & 2, kSouth, kNorth);
     WaterPoolSurface__SetVertex(self, base + 2, &self->patches[index].center[quarter], &self->patches[index].centerNormal[quarter]);
-    WaterPoolSurface__SetVertex(self, base + gWaterMidZVertex[start][quarter], &self->patches[index].mid[sideZ], &self->patches[index].midNormal[sideZ]);
-    WaterPoolSurface__SetVertex(self, base + gWaterMidXVertex[start][quarter], &self->patches[index].mid[sideX], &self->patches[index].midNormal[sideX]);
+    WaterPoolSurface__SetVertex(self, base + midZVertex[start][quarter], &self->patches[index].mid[sideZ], &self->patches[index].midNormal[sideZ]);
+    WaterPoolSurface__SetVertex(self, base + midXVertex[start][quarter], &self->patches[index].mid[sideX], &self->patches[index].midNormal[sideX]);
 
     // The corner of the node belongs to the first parent of which it is not the same corner.
     WaterPoolNode* n = node;
@@ -255,7 +261,7 @@ void WaterPoolSurface__WriteQuarterCorners(WaterPoolSurface* self, int start, in
             normal = &self->patches[n->parent].centerNormal[n->quad];
         }
     }
-    WaterPoolSurface__SetVertex(self, base + gWaterCornerVertex[start][quarter], pos, normal);
+    WaterPoolSurface__SetVertex(self, base + cornerVertex[start][quarter], pos, normal);
     if (node->parent == kNoNode) {
         pos = &self->corners[4];
         normal = &self->cornerNormals[4];
@@ -263,7 +269,7 @@ void WaterPoolSurface__WriteQuarterCorners(WaterPoolSurface* self, int start, in
         pos = &self->patches[node->parent].center[quad];
         normal = &self->patches[node->parent].centerNormal[quad];
     }
-    WaterPoolSurface__SetVertex(self, base + gWaterCenterVertex[start][quarter], pos, normal);
+    WaterPoolSurface__SetVertex(self, base + centerVertex[start][quarter], pos, normal);
 }
 
 // Vertices of a quarter that is not split: the five of WaterPoolSurface__WriteQuarterCorners, then one on each edge behind which the neighbour is split.
@@ -386,6 +392,7 @@ int WaterPoolSurface__WriteQuarter(WaterPoolSurface* self, int index, WaterPoolN
 // has a split neighbour behind it counts as two.
 void WaterPoolSurface__AddQuarterNormals(WaterPoolSurface* self, U8 index, WaterPoolNode* node, U8 quarter)
 {
+    static const S32 edgeCorners[4][2] = { { 0, 2 }, { 3, 1 }, { 1, 0 }, { 2, 3 } };     // the two corners of a quarter at the edge in each direction
     int sideX = kEast;
     if ((quarter & 1) != 1) sideX = kWest;
     int sideZ = kSouth;
@@ -445,18 +452,18 @@ void WaterPoolSurface__AddQuarterNormals(WaterPoolSurface* self, U8 index, Water
         if (node->around[quarter][j] != kNoNode) {
             for (int i = 0; i < 2; i++) {
                 Vec3f toEdge = self->patches[node->around[quarter][j]].mid[j ^ 1] - patch->center[quarter];
-                int k = kWaterEdgeCorners[j][i];
+                int k = edgeCorners[j][i];
                 normal = Cross(toCorner[k], toEdge);
                 normal *= 0.125f;
                 *normals[k] += normal;
                 patch->centerNormal[quarter] += normal;
             }
         } else {
-            normal = Cross(toCorner[kWaterEdgeCorners[j][0]], toCorner[kWaterEdgeCorners[j][1]]);
+            normal = Cross(toCorner[edgeCorners[j][0]], toCorner[edgeCorners[j][1]]);
             patch->centerNormal[quarter] += normal * 0.25f;
             normal *= 0.125f;
-            *normals[kWaterEdgeCorners[j][0]] += normal;
-            *normals[kWaterEdgeCorners[j][1]] += normal;
+            *normals[edgeCorners[j][0]] += normal;
+            *normals[edgeCorners[j][1]] += normal;
         }
     }
 }
@@ -474,30 +481,30 @@ void WaterPoolSurface__AddQuarterStrips(WaterPoolSurface* self, int shape, ProcM
 {
     switch (shape) {
     case 0:
-        WaterPoolSurface__AddStrip(self, model, lbl_8038B6C8, 4, base);
-        WaterPoolSurface__AddStrip(self, model, lbl_8038B6D0, 4, base);
+        WaterPoolSurface__AddStrip(self, model, kStrips.noneA, 4, base);
+        WaterPoolSurface__AddStrip(self, model, kStrips.noneB, 4, base);
         break;
     case 1:
-        WaterPoolSurface__AddStrip(self, model, lbl_8038B6D8, 5, base);
-        WaterPoolSurface__AddStrip(self, model, lbl_8038B6E2, 4, base);
+        WaterPoolSurface__AddStrip(self, model, kStrips.oneA, 5, base);
+        WaterPoolSurface__AddStrip(self, model, kStrips.oneB, 4, base);
         break;
     case 2:
-        WaterPoolSurface__AddStrip(self, model, lbl_8038B6EA, 5, base);
-        WaterPoolSurface__AddStrip(self, model, lbl_8038B6F4, 5, base);
+        WaterPoolSurface__AddStrip(self, model, kStrips.oppositeA, 5, base);
+        WaterPoolSurface__AddStrip(self, model, kStrips.oppositeB, 5, base);
         break;
     case 3:
-        WaterPoolSurface__AddStrip(self, model, lbl_8038B6FE, 5, base);
-        WaterPoolSurface__AddStrip(self, model, lbl_8038B708, 5, base);
+        WaterPoolSurface__AddStrip(self, model, kStrips.adjacentA, 5, base);
+        WaterPoolSurface__AddStrip(self, model, kStrips.adjacentB, 5, base);
         break;
     case 4:
-        WaterPoolSurface__AddStrip(self, model, lbl_8038B712, 5, base);
-        WaterPoolSurface__AddStrip(self, model, lbl_8038B71C, 4, base);
-        WaterPoolSurface__AddStrip(self, model, lbl_8038B724, 4, base);
+        WaterPoolSurface__AddStrip(self, model, kStrips.threeA, 5, base);
+        WaterPoolSurface__AddStrip(self, model, kStrips.threeB, 4, base);
+        WaterPoolSurface__AddStrip(self, model, kStrips.threeC, 4, base);
         break;
     case 5:
-        WaterPoolSurface__AddStrip(self, model, lbl_8038B72C, 5, base);
-        WaterPoolSurface__AddStrip(self, model, lbl_8038B736, 5, base);
-        WaterPoolSurface__AddStrip(self, model, lbl_8038B740, 4, base);
+        WaterPoolSurface__AddStrip(self, model, kStrips.fourA, 5, base);
+        WaterPoolSurface__AddStrip(self, model, kStrips.fourB, 5, base);
+        WaterPoolSurface__AddStrip(self, model, kStrips.fourC, 4, base);
         break;
     }
 }
@@ -505,22 +512,25 @@ void WaterPoolSurface__AddQuarterStrips(WaterPoolSurface* self, int shape, ProcM
 // Writes vertices and strips of a node and all nodes below it. `size` is only passed on, halved.
 void WaterPoolSurface__BuildNode(WaterPoolSurface* self, float size, int index)
 {
+    static const F32 quarterX[4] = { -1.0f, 1.0f, -1.0f, 1.0f };      // not used here
+    static const F32 quarterZ[4] = { -1.0f, -1.0f, 1.0f, 1.0f };
+    static S32 vertexCount;             // vertices written so far
     int rippleCount = self->pool->ripples.r->count;
     float half = size * 0.5f;
     WaterPoolNode* node = &self->nodes[index];
-    if (index == 0) gWaterVertexCount = 0;
+    if (index == 0) vertexCount = 0;
     for (U8 i = 0; i <= 3; i++) {
         int kid = node->kids[i];
         if (kid != kNoNode) {
             WaterPoolSurface__BuildNode(self, half, kid);
         } else {
             U8 shape;
-            int added = WaterPoolSurface__WriteQuarter(self, (U8)index, node, i, gWaterVertexCount, &shape);
+            int added = WaterPoolSurface__WriteQuarter(self, (U8)index, node, i, vertexCount, &shape);
             int j;
-            for (j = 0; j < self->layerCount; j++) WaterPoolSurface__AddQuarterStrips(self, shape, &self->layerModels[j], gWaterVertexCount);
-            for (j = 0; j < rippleCount; j++) WaterPoolSurface__AddQuarterStrips(self, shape, &self->rippleModels[j], gWaterVertexCount);
-            if (HasLight(self)) WaterPoolSurface__AddQuarterStrips(self, shape, &self->lightModel, gWaterVertexCount);
-            gWaterVertexCount += added;
+            for (j = 0; j < self->layerCount; j++) WaterPoolSurface__AddQuarterStrips(self, shape, &self->layerModels[j], vertexCount);
+            for (j = 0; j < rippleCount; j++) WaterPoolSurface__AddQuarterStrips(self, shape, &self->rippleModels[j], vertexCount);
+            if (HasLight(self)) WaterPoolSurface__AddQuarterStrips(self, shape, &self->lightModel, vertexCount);
+            vertexCount += added;
         }
     }
 }
@@ -528,6 +538,8 @@ void WaterPoolSurface__BuildNode(WaterPoolSurface* self, float size, int index)
 // Samples the heights of a node with its centre at (x, z) and of all nodes below it, clears their normals and finds their neighbours.
 void WaterPoolSurface__SampleNode(WaterPoolSurface* self, U8 index, float x, float z, float half)
 {
+    static const F32 quarterX[4] = { -1.0f, 1.0f, -1.0f, 1.0f };      // centre of each quarter, in halves of its size
+    static const F32 quarterZ[4] = { -1.0f, -1.0f, 1.0f, 1.0f };
     WaterPoolPatch* patch = &self->patches[index];
     patch->mid[kNorth].Set(x, WaterPoolSurface__GetHeight(self, x, z - half), z - half);
     patch->mid[kSouth].Set(x, WaterPoolSurface__GetHeight(self, x, z + half), z + half);
@@ -540,8 +552,8 @@ void WaterPoolSurface__SampleNode(WaterPoolSurface* self, U8 index, float x, flo
     half *= 0.5f;
     WaterPoolNode* node = &self->nodes[index];
     for (int i = 0; i <= 3; i++) {
-        float centerX = half * kWaterQuarterX[i] + x;
-        float centerZ = half * kWaterQuarterZ[i] + z;
+        float centerX = half * quarterX[i] + x;
+        float centerZ = half * quarterZ[i] + z;
         patch->center[i].Set(centerX, WaterPoolSurface__GetHeight(self, centerX, centerZ), centerZ);
         patch->centerNormal[i].x = 0.0f;
         patch->centerNormal[i].y = 0.0f;

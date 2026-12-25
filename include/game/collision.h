@@ -274,8 +274,9 @@ struct ObbObbPair : CollisionPair {
     enum { kDoneSpheres = 1, kDoneBoxes = 2, kDoneRelative = 8, kDonePoints = 0x10, kDoneAxis = 0x20, kDoneNormal = 0x40 };
 
     ObbObbPair(MarkPool* p, ObbShape* x, ObbShape* y) : CollisionPair(p, kPairObbObb), a(x), b(y) { done = 0; }
+    ObbObbPair(ObbShape* x, ObbShape* y) : CollisionPair(kPairObbObb), a(x), b(y) { done = 0; }
     int Test() asm("ObbObbPair__Test");
-    virtual ~ObbObbPair();      // 0x80181448
+    // the destructor that the compiler makes: 0x80181448
 };
 SIZE_CHECK(ObbObbPair, 0x3E0);
 OFFSET_CHECK(ObbObbPair, relative, 0x74);

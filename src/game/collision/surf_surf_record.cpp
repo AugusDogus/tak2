@@ -7,7 +7,6 @@
 #include "game/inline/surf_surf.h"
 
 SurfSurfRecord gSurfSurfRecord;
-template char* RecordTable<SurfacePair>::directory;
 
 SurfSurfRecord::SurfSurfRecord() { properties = 0; }
 

@@ -26,6 +26,8 @@ static inline const Mtx33& Rot(const Leaf& leaf) { return leaf.motion.rot; }
 static inline void SetPush(Leaf* leaf, const Vec3f& push) { leaf->push = push; }
 static inline LeafInstance* Leaves(LeafCluster* cluster) { return cluster->leaves; }
 
+LeafSystem* gLeafSystem = 0;
+
 extern "C" LeafSystem* LeafSystem__Construct(LeafSystem* self)
 {
     new (&self->unk_00) List<LeafSystemEntry>(0);
@@ -100,6 +102,46 @@ extern "C" void LeafSystem__Update(LeafSystem* self, Mtx44* view1, Mtx44* view2)
     }
 }
 
+// The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
+// constants. The constants are retail's, the code is a guess.
+// Switches a mover off.
+extern "C" void LeafSystem__Dropped1(LeafSystem* self, int mover) { self->movers[mover].strength = 0.0f; }
+
+// Adds a mover that has its full power from maxSpeed on.
+extern "C" LeafMover* LeafSystem__Dropped2(LeafSystem* self, CActor* actor, int side, float radius, float strength, float maxSpeed)
+{
+    LeafMover* mover = &self->movers[self->moverCount++];
+    mover->actor = actor;
+    mover->side = side;
+    mover->radius = radius;
+    mover->strength = strength;
+    mover->path = 0;
+    mover->pathPos = 0.0f;
+    mover->speedScale = 1.0f / (maxSpeed * maxSpeed);
+    return mover;
+}
+
+// Adds a group for an actor.
+extern "C" void LeafSystem__Dropped3(LeafSystem* self, LeafGroup* group, float width, float length, float maxSpeed)
+{
+    group->pathPos = 0.0f;
+    group->speedScale = 1.0f / (maxSpeed * maxSpeed);
+    group->halfWidth = width * 0.5f;
+    group->nearRadius = length * 0.3f;
+    group->length = length;
+    self->groups.AddTail(group);
+}
+
+// Moves the leaves of a cluster to another place.
+extern "C" void LeafSystem__Dropped4(LeafSystem* self, LeafCluster* cluster, const Vec3f* pos)
+{
+    for (int i = 0; i < cluster->count; i++) {
+        cluster->leaves[i].instance.alpha = 1.0f;
+        cluster->leaves[i].leaf.pathPos = 0.0f;
+    }
+    cluster->pos = *pos;
+}
+
 // Leaves of a group fade between the distances start and end, or by rate per second when they are out of view.
 extern "C" void LeafSystem__SetFade(LeafSystem* self, float end, float start, float rate)
 {
@@ -126,6 +168,21 @@ static inline void UpdateMover(LeafMover* mover)
 extern "C" void LeafSystem__UpdateMovers(LeafSystem* self)
 {
     for (int i = 0; i < self->moverCount; i++) UpdateMover(&self->movers[i]);
+}
+
+// Creates the leaves of a group or a cluster.
+extern "C" LeafInstance* LeafSystem__Dropped5(LeafSystem* self, LoadContext* files, LeafType* type, int count)
+{
+    ModelRef* model = LoadContext__LoadModel(files, "jeff-leaf", 0, 0);
+    if (!model) return 0;
+    LeafInstance* leaves = (LeafInstance*)MemAlloc(count * sizeof(LeafInstance), 8);
+    for (int i = 0; i < count; i++) {
+        Instance__InitFromModel(model, &leaves[i].instance, &leaves[i].info, 1);
+        leaves[i].instance.mtx.SetIdentity();
+        leaves[i].leaf.matrix = &leaves[i].instance.mtx;
+        leaves[i].leaf.type = type;
+    }
+    return leaves;
 }
 
 // Frees the array of a group or a cluster.
@@ -308,6 +365,20 @@ extern "C" void LeafSystem__SpawnGroupLeaf(LeafSystem* self, LeafGroup* group, L
     leaf->instance.mtx.SetPos(pos);
     Leaf__StopAtMatrix(&leaf->leaf, 1);
     leaf->instance.UpdateBounds();
+}
+
+// Lays a leaf on the ground behind the actor of a group.
+extern "C" void LeafSystem__Dropped6(LeafSystem* self, LeafGroup* group, LeafInstance* leaf)
+{
+    Vec3f pos = group->actor->pos - group->along * (group->length * 1.5f);
+    Vec3f normal;
+    U16 color;
+    float ground = Leaf__FindGround(pos.x, pos.z, 100000.0f, 0.5f, &normal, &color);
+    pos.y = ground + Height(leaf->leaf);
+    LeafSystem__SetLeafShade(self, leaf, color);
+    Vec3f heading(0.0f, 0.0f, 1.0f);
+    Leaf__AlignToGround(normal, heading, leaf->instance.mtx);
+    leaf->instance.mtx.SetPos(pos);
 }
 
 // Shows a cluster if a mover is in view distance of it.

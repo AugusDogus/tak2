@@ -2,11 +2,14 @@
 #include "game/functions.h"
 #include "game/water.h"
 
-extern "C" {
-extern F32 kLeafDrag;                // -0.01, drag
-extern F32 kLeafSpinDrag;                // 0, drag of the spin
-extern Vec3f kEffectGravity;              // gravity
+static F32 kLeafGravity = 9.8f;         // not used
+static F32 kLeafDrag = -0.01f;
+static F32 kLeafSpinDrag = 0.0f;
 
+static Vec3f kEffectGravity(0.0f, -9.8f, 0.0f);
+static Vec3f kEffectDown(0.0f, -1.0f, 0.0f);    // not used
+
+extern "C" {
 // Stops the leaf where it is.
 void Leaf__ResetMotion(LeafMotion* self)
 {
@@ -17,6 +20,37 @@ void Leaf__ResetMotion(LeafMotion* self)
     self->worldInvInertia.SetIdentity();
     self->spin.Zero();
     self->resting = 0;
+}
+
+// The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
+// constants. The constants are retail's, the code is a guess.
+// Kinds of leaves, by the size of a leaf
+void Leaf__Dropped1(LeafType* self, float size) { self->height = size * 0.5f; }
+
+void Leaf__Dropped2(LeafType* self, float width)
+{
+    float size = width * 0.5f;
+    self->weight = 1.0f;
+    self->height = size * 0.3f;
+    self->invMass = size * 0.2f;
+    if (size < 1e-7f) size = 0.01f;
+    self->mass = size * size * size * 8.0f;
+}
+
+// Inertia of a cube
+void Leaf__Dropped3(LeafType* self, float size)
+{
+    self->invMass = 1.0f / self->mass;
+    float k = self->mass * size * size * (1.0f / 3.0f);
+    self->inertia.SetDiag(k, k, k);
+    k = 3.0f / (self->mass * size * size);
+    self->invInertia.SetDiag(k, k, k);
+}
+
+void Leaf__Dropped4(Leaf* self)
+{
+    self->push.Zero();
+    self->twist.Zero();
 }
 
 // Stops the leaf and takes its place from the matrix of the instance.
@@ -47,6 +81,12 @@ void Leaf__Move(Leaf* self, float dt)
     }
 }
 
+void Leaf__Dropped5(Leaf* self)
+{
+    self->motion.velocity.Zero();
+    self->motion.rot.SetIdentity();
+}
+
 // Sums up the forces: push and twist, drag, gravity.
 void Leaf__SumForces(Leaf* self, float)
 {
@@ -70,6 +110,20 @@ void Leaf__Integrate(Leaf* self, float dt)
     Mat33 toLocal = self->motion.rot.Transposed();
     self->motion.worldInvInertia.Assign((toLocal * self->body->invInertia).Times(self->motion.rot));
     self->motion.spin = self->motion.angularMomentum * self->motion.worldInvInertia;
+}
+
+float Leaf__Dropped6(const Vec3f* v)
+{
+    float lengthSq = LenSq(*v);
+    if (lengthSq < 1e-7f) return lengthSq;
+    return 1.0f / lengthSq;
+}
+
+void Leaf__Dropped7(Vec3f* v)
+{
+    float lengthSq = LenSq(*v);
+    if (lengthSq < 1e-7f) return;
+    *v *= 1.0f / lengthSq;
 }
 
 // Adds to the spin and wakes the leaf up. The spin becomes angular momentum by the inertia in world space.

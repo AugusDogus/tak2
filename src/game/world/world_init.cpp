@@ -8,6 +8,7 @@
 #include "game/engine.h"
 #include "game/files.h"
 #include "game/gfx.h"
+#include "game/impact.h"
 #include "game/level.h"
 #include "game/light.h"
 #include "game/model.h"

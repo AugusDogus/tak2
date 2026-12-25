@@ -53,18 +53,4 @@ public:
 };
 SIZE_CHECK(NapalmBlobVars, 0x40);
 
-// In the file the names of the values are "Sprite%d_" and the field name.
-class SpriteEffectVars : public TuningTable {
-public:
-    SpriteEffectSettings values;// 0x24
-
-    SpriteEffectSettings* Settings() { return &values; }
-
-    virtual ~SpriteEffectVars();                                    // slot 0, 0x80308B70
-    virtual void HandleEvent(int id, void* data, CActor* sender);   // slot 1, 0x8030909C
-    virtual void Register();                                        // slot 2, 0x80308B90
-    virtual int GetDataSize();                                      // slot 3, 0x803090A0
-};
-SIZE_CHECK(SpriteEffectVars, 0x114);
-
 #endif

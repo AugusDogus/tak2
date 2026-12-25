@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/sound.h"
 #include "game/water.h"
+#include "game/water_waves.h"
 
 class CAvatar;
 

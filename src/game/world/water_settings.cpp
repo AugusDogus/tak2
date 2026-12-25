@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/variables.h"
 #include "game/water.h"
+#include "game/inline/water_helpers.h"
 
 // What WaterSurface__GetMeshKind returns.
 enum WaterMeshKind {
@@ -19,8 +20,6 @@ int BindStringVar(CConsole* console, const char* context, const char* name, char
 int BindBoolVar(CConsole* console, const char* context, const char* name, S32* target, int flags,
                 int changeEvent, EventHandler* listener) asm("VarBool__Create");
 }
-
-static inline bool IsNegligible(float f) { return __builtin_fabsf(f) < 1e-7f; }
 
 // Bind a member of the settings to a variable of a context. Macros, since inline functions load gConsole too late.
 #define BIND_VECTOR(context, name, target) BindVectorVar(gConsole, context, name, target, 0, 0, -1, 0)

@@ -315,7 +315,7 @@ struct TireTrackSet;
 // Up to 16 pairs of points of a track, drawn as one strip. Its render name is "TireTrack"; class name descriptive.
 class TireTrackEffect : public RenderNode {
 public:
-    VertexBufferRef vertices;       // 0x48
+    WaterVertices vertices;         // 0x48
     ProcModel model;                // 0x4C
     S32 pairCount;                  // 0x68
     S32 strip;                      // 0x6C, index of the strip in the model, or -1
@@ -324,9 +324,15 @@ public:
     U8 refs;                        // 0x78, tracks that still add to it
     U8 busy;                        // 0x79
 
+    // Sizes for all tracks
+    static F32 pieceLength;
+    static F32 invSegmentLength;    // 1 / TireTrack::segmentLength
+    static U16 indices[32];         // of the strip: 0, 1, 2...
+    static F32 pairV[16];           // v of each pair
+
     TireTrackEffect();                                                  // 0x802F61C4
     virtual ~TireTrackEffect();                                         // slot 0, 0x802F6408
-    virtual void Draw(Instance* inst, const Mtx44* view, float f);      // slot 1, 0x802F6560
+    virtual void Draw(Instance* inst, Mtx44* view, float distance);     // slot 1, 0x802F6560
 
     int IsReferenced() const
     {
@@ -353,6 +359,7 @@ public:
     GP(PooledTireTrack) prev;       // 0x80
     char unk_84[0x84];
 
+    PooledTireTrack() {}
     virtual ~PooledTireTrack();                                         // slot 0, 0x802F6618
 };
 SIZE_CHECK(PooledTireTrack, 0x108);
@@ -367,6 +374,7 @@ struct TireTrackSet {
     GP(TextureSet) textureSet;      // 0x3C
     List<PooledTireTrack> pieces;   // 0x40
 
+    TireTrackSet(TireTrackMgr* mgr, const char* name, float alpha);     // 0x802F6638
     ~TireTrackSet();                                                    // 0x802F66F0
 
     // The first piece that no track uses.
@@ -395,6 +403,12 @@ public:
     F32 length;                     // 0x20, since the last pair of points
     F32 halfWidth;                  // 0x24
 
+    // Sizes for all tracks
+    static F32 segmentLength;       // of a segment, the way between two pairs of points
+    static F32 minStepSq;           // square of the smallest movement that changes a track
+    static F32 height;              // above the ground
+
+    TireTrack(TireTrackSet* set);                                       // 0x802F5A80
     void SetWidth(float w) { halfWidth = w * 0.5f; }
 };
 SIZE_CHECK(TireTrack, 0x28);
@@ -409,6 +423,9 @@ struct TireTrackMgr {
     RingRef<TireTrackSet> sets;     // 0x1C
     F32 unk_24;
     S32 enabled;                    // 0x28
+
+    TireTrackMgr();
+    ~TireTrackMgr();
 };
 SIZE_CHECK(TireTrackMgr, 0x2C);
 OFFSET_CHECK(TireTrackMgr, sets, 0x1C);
@@ -573,6 +590,9 @@ struct SpriteEffectSettings {
 SIZE_CHECK(SpriteEffectSettings, 0xF0);
 struct SpriteEffect {
     GP(SpriteEffectSettings) settings;
+
+    SpriteEffect(const char* name, const char* extension);
+    ~SpriteEffect();
 };
 SIZE_CHECK(SpriteEffect, 0x4);
 

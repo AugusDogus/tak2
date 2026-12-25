@@ -359,7 +359,8 @@ struct CollisionPair : PooledObject {
     enum { kDoneTest = 1 };     // bit of `done` in the classes with one test
 
     CollisionPair(MarkPool* p, int k) : PooledObject(p) { kind = k; }
-    virtual ~CollisionPair();
+    CollisionPair(int k) { pool = 0; kind = k; }    // for a pair on the stack
+    // the compiler makes the destructor
 };
 SIZE_CHECK(CollisionPair, 0x18);
 

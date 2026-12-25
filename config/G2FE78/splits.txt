@@ -1830,107 +1830,14 @@ game/units/menus.cpp:
 	.sdata      start:0x80405920 end:0x80405940
 	.sbss       start:0x804060C8 end:0x804060D0
 
-game/world/water_mgr.cpp:
-	.text       start:0x802DC628 end:0x802DD8BC
-
-game/world/water_settings.cpp:
-	.text       start:0x802DD8BC end:0x802DF6A0
-
-game/world/water_mesh.cpp:
-	.text       start:0x802DF6A0 end:0x802E4EA4
-
-game/world/water_path_mesh.cpp:
-	.text       start:0x802E4EA4 end:0x802E7664
-
-game/collision/collision_particles.cpp:
-	.text       start:0x802E7664 end:0x802E7ECC
-
-game/effects/ground_shadows.cpp:
-	.text       start:0x802E7ECC end:0x802EA61C
-
-game/math/noise_table.cpp:
-	.text       start:0x802EA61C end:0x802EA7DC
-
-game/effects/ground_decal_set.cpp:
-	.text       start:0x802EA7DC end:0x802EAA4C
-
-game/effects/ground_decals.cpp:
-	.text       start:0x802EAA4C end:0x802EC3B4
-
-game/graphics/light_glows.cpp:
-	.text       start:0x802EC3B4 end:0x802EE4C4
-
-game/effects/leaf_system.cpp:
-	.text       start:0x802EE4C4 end:0x802F1B10
-
-game/graphics/lens_flare.cpp:
-	.text       start:0x802F1B10 end:0x802F39B4
-
-game/graphics/display_shake.cpp:
-	.text       start:0x802F39B4 end:0x802F3DB4
-
-game/math/perlin_noise.cpp:
-	.text       start:0x802F3DB4 end:0x802F449C
-
-game/effects/leaf_body.cpp:
-	.text       start:0x802F449C end:0x802F55C8
-
-game/graphics/projection.cpp:
-	.text       start:0x802F55C8 end:0x802F5748
-
-game/world/level_object_list_init.cpp:
-	.text       start:0x802F5748 end:0x802F5764
-
-game/world/level_object_list.cpp:
-	.text       start:0x802F5764 end:0x802F5978
-
-game/effects/tire_tracks.cpp:
-	.text       start:0x802F5978 end:0x802F7794
-
-game/world/world_lighting.cpp:
-	.text       start:0x802F7794 end:0x802F8128
-
-game/effects/screen_ripples.cpp:
-	.text       start:0x802F8128 end:0x802FA7AC
-
-game/world/water_pool_surface_2.cpp:
-	.text       start:0x802FA7AC end:0x802FB98C
-
-game/world/water_pool_mgr.cpp:
-	.text       start:0x802FB98C end:0x802FC504
-
-game/world/water_pool_2.cpp:
-	.text       start:0x802FC504 end:0x802FFC48
-
-game/world/water_pool.cpp:
-	.text       start:0x802FFC48 end:0x80300AD8
-
-game/world/water_pool_surface.cpp:
-	.text       start:0x80300AD8 end:0x803040FC
-
-game/world/water_ripple.cpp:
-	.text       start:0x803040FC end:0x8030531C
-
-game/world/water_pool_tree.cpp:
-	.text       start:0x8030531C end:0x80306678
-
-game/effects/sprite_effect.cpp:
-	.text       start:0x80306678 end:0x80306A34
-
-game/collision/coll_part_table.cpp:
-	.text       start:0x80306A34 end:0x80307564
-
-game/effects/effect_globals.cpp:
-	.text       start:0x80307564 end:0x80307998
-
-game/graphics/render_bounds.cpp:
-	.text       start:0x80307998 end:0x80307FE8
-
-game/world/water_mesh_cells.cpp:
-	.text       start:0x80307FE8 end:0x80308604
-
-game/effects/render_inlines.cpp:
-	.text       start:0x80308604 end:0x80309170
+game/units/world_effects.cpp:
+	.text       start:0x802DC628 end:0x80309170
+	.rodata     start:0x80389A58 end:0x8038B778
+	.data       start:0x803A9718 end:0x803A9850
+	.bss        start:0x803E0290 end:0x803E7590
+	.sdata      start:0x80405948 end:0x80405998
+	.sbss       start:0x804060D4 end:0x8040610C
+	.sdata2     start:0x80407108 end:0x8040711C
 
 game/units/distortion.cpp:
 	.text       start:0x80309170 end:0x8030B950

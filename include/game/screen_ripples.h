@@ -84,8 +84,4 @@ enum RippleMode {
     kRipple_OtherFormat = 4         // the screen is captured in another format
 };
 
-extern "C" {
-extern RingRef<ScreenRipple> gScreenRipples[2][2];    // [layer][axis]; layer 1 is drawn with the last frame
-}
-
 #endif

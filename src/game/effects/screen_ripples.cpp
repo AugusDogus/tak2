@@ -6,21 +6,28 @@
 #include "game/screen_ripples.h"
 #include "game/water.h"
 #include "math/color.h"
+#include "game/inline/water_helpers.h"
+
+// The ripples, [layer][axis]. Layer 1 is drawn with the last frame.
+struct RippleList : RingRef<ScreenRipple> {
+    RippleList() : RingRef<ScreenRipple>(8, 8, 1) {}
+    ~RippleList() {}
+};
+static RippleList gScreenRipples[2][2];
+
+static ProcModel* gScreenRippleModel;           // the grid
+static WaterVertices* gScreenRippleVertices;    // its vertices, column by column
+static S32 gScreenRippleColumns, gScreenRippleRows;     // cells of the grid across and down
+static F32* gScreenRipplePhases;                // phase of each vertex for ScreenRipple::scatter
+static F32 gScreenRippleOpacity;                // opacity of the second layer
+static S32 gScreenRipplesOn;                    // the effect is on
+static S32 gScreenRippleColor;                  // colour of the grid
+static S32 gScreenRippleMode;                   // RippleMode
+static S32 gScreenRippleFormat;                 // format of the captured screen, 0 for the usual one
+static S32 gScreenRippleRealTime;               // the ripples follow the real time; nothing turns it on
+static Mtx44 kScreenRippleMatrix;               // identity
 
 extern "C" {
-extern S32 gScreenRipplesOn;                        // the effect is on
-extern S32 gScreenRippleMode;                        // RippleMode
-extern S32 gScreenRippleColumns, gScreenRippleRows;          // cells of the grid across and down
-extern ProcModel* gScreenRippleModel;                 // the grid
-extern WaterVertices* gScreenRippleVertices;             // its vertices, column by column
-extern F32* gScreenRipplePhases;                       // phase of each vertex for ScreenRipple::scatter
-extern F32 gScreenRippleOpacity;                        // opacity of the second layer
-extern S32 gScreenRippleColor;                        // colour of the grid
-extern S32 gScreenRippleFormat;                        // format of the captured screen, 0 for the usual one
-extern S32 gScreenRippleRealTime;                        // the ripples follow the real time; nothing turns it on
-extern Mtx44 kScreenRippleMatrix;                      // identity
-extern char gPerlinNoise[];                     // state of the noise generator
-
 // Starts the effect with a grid of columns x rows cells; opacity is that of the second layer.
 void ScreenRipples__Start(int columns, int rows, int mode, float opacity)
 {
@@ -194,32 +201,6 @@ ScreenRipple* ScreenRipples__Add(int axis, float x, float y, float radius, float
 }
 }
 
-static inline float NearestNoise(NoiseTable& noise, float t)
-{
-    t = fmodf(t, 1.0f);
-    return noise.values[(int)(t * noise.last + 0.5f)];
-}
-static inline float SmoothNoise(NoiseTable& noise, float t)
-{
-    float x = fmodf(t, 1.0f) * noise.last;
-    float lo = floorf(x);
-    float hi = floorf(x + 1.0f);
-    float a = noise.values[(int)lo];
-    float b = noise.values[(int)hi];
-    return (b - a) * (x - lo) + a;
-}
-static inline float Evaluate(WaterSignal& wave, float time, float phase)
-{
-    switch (wave.type) {
-    case kWaterSignal_Sin: return wave.amp * sinf(time * wave.freq + phase);
-    case kWaterSignal_Cos: return wave.amp * cosf(time * wave.freq + phase);
-    case kWaterSignal_Noise:
-        return wave.amp * PerlinNoise__TileableNoise1((const PerlinNoise*)gPerlinNoise, fmodf(time * wave.freq + phase, wave.freq), wave.freq);
-    case kWaterSignal_FastNoise: return wave.amp * NearestNoise(wave.noise, time + phase);
-    case kWaterSignal_FastSmoothNoise: return wave.amp * SmoothNoise(wave.noise, time + phase);
-    }
-    return 0.0f;
-}
 static inline void ClampRef(float& v, float lo, float hi) { if (v < lo) v = lo; else if (v > hi) v = hi; }
 
 // How much of a ripple there is at a point.

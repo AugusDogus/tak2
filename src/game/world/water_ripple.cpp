@@ -56,11 +56,11 @@ WaterRipple* WaterRipple__ctor(WaterRipple* self, int texture, Vec3f* pos, float
     return self;
 }
 
-// Destructor
-void WaterRipple__dtor(WaterRipple* self, int flags)
-{
-    if (flags & 1) Heap_Delete(self);
 }
+
+WaterRipple::~WaterRipple() {}
+
+extern "C" {
 
 // Computes the texture matrix: from the place in the pool, in cells, to the texture with its centre at the ripple.
 void WaterRipple__UpdateMatrix(WaterRipple* self)

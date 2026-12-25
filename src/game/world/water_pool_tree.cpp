@@ -2,6 +2,7 @@
 // the lasting swells.
 #include "game/functions.h"
 #include "game/water.h"
+#include "game/water_waves.h"
 
 // Results of WaterPoolSurface__GetOrCreateChildNode and WaterPoolSurface__RefineRect that are not the index of a node. The larger one wins.
 enum {
@@ -22,6 +23,20 @@ extern "C" {
 }
 
 extern "C" {
+// The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
+// constants. The constants are retail's, the code is a guess.
+// Prints a node and its children.
+void WaterPoolSurface__Dropped1(WaterPoolSurface* self, int node, char* indent, const char* name)
+{
+    DebugPrintf("%s%s\n", indent, name);
+    WaterPoolNode* n = &self->nodes[node];
+    *--indent = ' ';
+    if (n->kids[kQuad_NorthWest] != kNode_None) WaterPoolSurface__Dropped1(self, n->kids[kQuad_NorthWest], indent, "CellUL");
+    if (n->kids[kQuad_NorthEast] != kNode_None) WaterPoolSurface__Dropped1(self, n->kids[kQuad_NorthEast], indent, "CellUR");
+    if (n->kids[kQuad_SouthWest] != kNode_None) WaterPoolSurface__Dropped1(self, n->kids[kQuad_SouthWest], indent, "CellLL");
+    if (n->kids[kQuad_SouthEast] != kNode_None) WaterPoolSurface__Dropped1(self, n->kids[kQuad_SouthEast], indent, "CellLR");
+}
+
 // Child `quad` of a node, created if it is missing. The two outer neighbours of a new child are children of the node's
 // neighbours; they are created too, and if one of them fails the new child is given back.
 int WaterPoolSurface__GetOrCreateChildNode(WaterPoolSurface* self, int node, int quad)

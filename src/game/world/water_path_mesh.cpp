@@ -3,6 +3,7 @@
 #include "game/engine.h"
 #include "game/path.h"
 #include "game/water.h"
+#include "game/inline/water_helpers.h"
 
 // Texture matrices for the layers of a surface.
 struct LayerMatrices {
@@ -198,23 +199,6 @@ extern "C" int WaterPathMesh__SpreadBetweenPaths(WaterPathMesh* self, Path* a, P
     WaterMesh__RecalcBounds(self);
     VertexBufferRef__Flush(&self->vertices);
     return 1;
-}
-
-// Test of a segment with a box by separating axes.
-static inline bool Touches(const Segment& s, const Aabb& box)
-{
-    Vec3f center = (s.a + s.b) * 0.5f;
-    Vec3f half = s.b - center.Ref();
-    Vec3f absHalf = Abs(half);
-    Vec3f boxCenter = (box.hi + box.lo).Ref() * 0.5f;
-    Vec3f d = center.Ref() - boxCenter;
-    Vec3f boxHalf = box.hi - boxCenter;
-    Vec3f absD = Abs(d);
-    Vec3f sum = absHalf + boxHalf;
-    if (absD.x > sum.x || absD.y > sum.y || absD.z > sum.z) return false;
-    Vec3f n = Abs(Cross(d, half));
-    if (n.x > boxHalf.y * absHalf.z + boxHalf.z * absHalf.y || n.y > boxHalf.x * absHalf.z + boxHalf.z * absHalf.x) return false;
-    return n.z <= boxHalf.x * absHalf.y + boxHalf.y * absHalf.x;
 }
 
 // Tests the rows of cells beside the segment. `flow` gets the direction of the river at the hit, between those of the paths.

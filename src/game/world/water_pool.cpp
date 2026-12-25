@@ -2,38 +2,13 @@
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/water.h"
+#include "game/water_waves.h"
+#include "math/perlin_noise.h"
 
 // A pool shows at most this many ripples.
 enum { kMaxRipples = 10 };
 
-extern "C" {
-extern S32 gWaterUpdateParity;                // changes between 0 and 1 with every update; nothing in this file reads it
-extern char gPerlinNoise[];             // tables of the noise
-extern char ObbObbPair__vtable[], PooledObject__vtable[];     // vtables of ObbObbPair and PooledObject
-}
-
-// ObbObbPair with an inline destructor, for a test on the stack.
-struct LocalPooled {
-    GP(MarkPool) pool;
-    S32 links[3];
-    GP(char) vtable;
-    LocalPooled() { vtable = PooledObject__vtable; pool = 0; }
-    ~LocalPooled() { vtable = PooledObject__vtable; }
-};
-struct LocalPair : LocalPooled {
-    S32 kind;                   // CollisionPairKind
-    GP(ObbShape) a;
-    GP(ObbShape) b;
-    LocalPair(int k, ObbShape* x, ObbShape* y) { vtable = ObbObbPair__vtable; kind = k; a = x; b = y; }
-};
-struct LocalObbPair : LocalPair {
-    U32 done;
-    char results[0x154];
-    Vec3f points[48];           // 0x178
-    char push[0x28];
-    LocalObbPair(ObbShape* x, ObbShape* y) : LocalPair(kPairObbObb, x, y) { done = 0; }
-};
-SIZE_CHECK(LocalObbPair, sizeof(ObbObbPair));
+static S32 gWaterUpdateParity = 0;           // changes between 0 and 1 with every update; nothing reads it
 
 static inline ObbShape* ShapeOf(WaterPoolVolume& volume) { return (ObbShape*)&volume; }
 
@@ -61,7 +36,6 @@ struct TestObb {
 SIZE_CHECK(TestObb, sizeof(ObbShape));
 
 static inline void SetXZ(Vec2f& v, const Vec3f& from) { float x = from.x, z = from.z; v.x = x; v.y = z; }
-static inline void Destroy(WaterRipple* ripple) { if (ripple) WaterRipple__dtor(ripple, 3); }
 // RingRef::Delete with the destructor of WaterRipple and the order of branches that this code has.
 static inline void RemoveAt(Array<GP(WaterRipple)>* ripples, int i)
 {
@@ -82,7 +56,7 @@ static inline void DeleteAt(RingRef<WaterRipple>& ripples, int i)
 {
     if (ripples.owns) {
         GP(WaterRipple)* slot = ripples.Slot(i);
-        if (slot) Destroy(*slot);
+        if (slot) delete *slot;
     }
     RemoveAt(ripples.r, i);
 }
@@ -102,6 +76,17 @@ void WaterPool__AddWakePoint(WaterPool* self, Vec3f pos, Vec3f vel, float amp)
     self->wakePoints[self->wakeNext].amp = amp * self->wakeHeight;
     if (++self->wakeNext == self->wakePointCount) self->wakeNext = 0;
     self->wakeActive = 1;
+}
+
+// The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
+// constants. The constants are retail's, the code is a guess.
+// Makes the points of the wakes, all unused, and sets their life for each second.
+void WaterPool__Dropped2(WaterPool* self, int count, float seconds)
+{
+    self->wakePoints = new WaterWakePoint[count];
+    self->wakePointCount = count;
+    self->wakeNext = 0;
+    self->wakeFade = 1.0f / seconds;
 }
 
 // Height that the wakes add at (x, z): the highest one counts. Notes whether any wake point is left.
@@ -130,11 +115,11 @@ float WaterPool__GetWakeHeight(WaterPool* self, float time, float x, float z)
 // Height that the noise adds at (x, z).
 float WaterPool__GetNoiseHeight(WaterPool* self, float time, float x, float z)
 {
-    char* noise = gPerlinNoise;
+    const PerlinNoise* noise = &gPerlinNoise;
     Vec3f* scale = &self->noiseScale;
     float amp = scale->y;
-    float height = PerlinNoise__Noise2((const PerlinNoise*)noise, time * self->noiseFrequency, x * self->noiseScale.x);
-    height *= PerlinNoise__Noise2((const PerlinNoise*)noise, time * self->noiseFrequency, z * scale->z + 100.0f);
+    float height = PerlinNoise__Noise2(noise, time * self->noiseFrequency, x * self->noiseScale.x);
+    height *= PerlinNoise__Noise2(noise, time * self->noiseFrequency, z * scale->z + 100.0f);
     return amp * height;
 }
 
@@ -158,7 +143,7 @@ void WaterPool__AddRipple(WaterPool* self, WaterRipple* ripple)
         if (oldest != ripple) {
             DeleteAt(self->ripples, at);
         } else {
-            Destroy(ripple);
+            delete ripple;
             return;
         }
     }
@@ -184,8 +169,8 @@ void WaterPool__UpdateFloaters(WaterPool* self)
         if (floater->weight == 0.0f) continue;
         Vec3f pos = floater->GetPos();
         int inside = ((TestObb*)&self->levelVolume)->Contains(pos);
-        LocalObbPair pair(ShapeOf(self->levelVolume), (ObbShape*)floater->GetShape());
-        int touches = ObbObbPair__Test((ObbObbPair*)&pair);
+        ObbObbPair pair(ShapeOf(self->levelVolume), (ObbShape*)floater->GetShape());
+        int touches = pair.Test();
         if (!inside && !touches) continue;
         {
             Vec3f vel = floater->GetVel();

@@ -17,6 +17,7 @@
 #include "game/surface_types.h"
 #include "game/text.h"
 #include "game/water.h"
+#include "game/water_waves.h"
 #include "game/weapons.h"
 
 class CAvatar;

@@ -6,16 +6,36 @@
 // Allocated once at the start of the game with 0x24 bytes (gUnusedRecord) and never used.
 struct UnusedRecord {
     S32 unk_00, unk_04;
+    S32 unk_08[7];
+
+    UnusedRecord();
 };
 
-extern "C" {
-// Constructor.
-UnusedRecord* UnusedRecord__ctor(UnusedRecord* self)
+Mtx44 gProjection;
+UnusedRecord* gUnusedRecord = new UnusedRecord;
+
+UnusedRecord::UnusedRecord()
 {
-    self->unk_00 = 0;
-    self->unk_04 = 0;
-    return self;
+    unk_00 = 0;
+    unk_04 = 0;
 }
+
+extern "C" {
+
+// The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
+// constants. The constants are retail's, the code is a guess.
+// The record may have been a fog with a file of its own: the text and the constants of the two functions are about one.
+void UnusedRecord__Dropped1(UnusedRecord* self, const char* path)
+{
+    if (!strstr(path, ".fog")) DebugPrintf("*** Fog file (%s) doesn't match path!  Using defaults.\n", path);
+    F32* values = (F32*)self->unk_08;
+    values[0] = 0.1f;
+    values[1] = 0.5f;
+    values[2] = 1.0f;
+    values[3] = 0.0f;
+}
+
+float UnusedRecord__Dropped2(float depth) { return (1.0f - depth) * 255.0f + 1780.0f; }
 
 // Sets the projection. fov is the vertical angle in degrees.
 int Projection__Set(float fov, float aspect, float nearZ, float farZ)

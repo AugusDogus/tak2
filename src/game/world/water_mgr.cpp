@@ -5,12 +5,9 @@
 #include "game/variables.h"
 #include "game/water.h"
 #include "game/inline/placement_new.h"
+#include "game/inline/water_helpers.h"
 
-extern "C" {
-extern const S32 lbl_80407108;      // 0
-}
-
-static inline bool IsNegligible(float f) { return __builtin_fabsf(f) < 1e-7f; }
+CWaterMgr* gWater = 0;
 
 static inline void SinCos(float angle, float& s, float& c)
 {
@@ -28,47 +25,40 @@ static inline void SetRotY(Mtx44& rot, float angle)
     rot.m[3][0] = 0.0f; rot.m[3][1] = 0.0f; rot.m[3][2] = 0.0f; rot.m[3][3] = 1.0f;
 }
 
-extern "C" {
-// Constructor. The lists do not own their nodes, the destructor deletes them.
-CWaterMgr* Water__ctor(CWaterMgr* self)
-{
-    new (&self->surfaces) List<WaterMesh>(0);
-    new (&self->actors) List<WaterActor>(0);
-    new (&self->points) List<WaterPoint>(0);
-    self->unk_34 = lbl_80407108;
-    return self;
-}
+// The lists do not own their nodes, the destructor deletes them.
+CWaterMgr::CWaterMgr() : surfaces(0), actors(0), points(0) { mode = kNormal; }
 
-// Destructor.
-void Water__dtor(CWaterMgr* self, int flags)
+const S32 CWaterMgr::kNormal = 0;
+const S32 CWaterMgr::kUpdateOff = 1;
+const S32 CWaterMgr::kRenderOff = 2;
+const S32 CWaterMgr::kAllOff = 3;
+
+CWaterMgr::~CWaterMgr()
 {
-    WaterActor* actor = self->actors.head;
+    WaterActor* actor = actors.head;
     while (actor) {
         WaterActor* next = actor->next;
-        self->actors.Remove(actor);
+        actors.Remove(actor);
         delete actor;
         actor = next;
     }
-    WaterPoint* point = self->points.head;
+    WaterPoint* point = points.head;
     while (point) {
         WaterPoint* next = point->next;
-        self->points.Remove(point);
+        points.Remove(point);
         delete point;
         point = next;
     }
-    WaterMesh* mesh = self->surfaces.head;
+    WaterMesh* mesh = surfaces.head;
     while (mesh) {
         WaterMesh* removed = mesh;
         mesh = mesh->next;
-        self->surfaces.Remove(removed);
+        surfaces.Remove(removed);
         delete removed;
     }
-    self->points.~List<WaterPoint>();
-    self->actors.~List<WaterActor>();
-    self->surfaces.~List<WaterMesh>();
-    if (flags & 1) delete (void*)self;
 }
 
+extern "C" {
 int Water__AddSurface(CWaterMgr* self, WaterMesh* mesh)
 {
     if (!mesh) return 0;

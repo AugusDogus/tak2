@@ -5,6 +5,7 @@
 #include "game/avatar.h"
 #include "game/effect.h"
 #include "game/engine.h"
+#include "game/impact.h"
 #include "game/level.h"
 #include "game/light.h"
 #include "game/offset.h"

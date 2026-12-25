@@ -21,13 +21,8 @@ class Path;
 struct SpriteEffect;              // game/effect.h
 struct WaterMesh;
 struct WaterPool;
-
-// VertexBufferRef as a member of a water object: these are built and destroyed by calls.
-struct WaterVertices : VertexBufferRef {
-    WaterVertices();             // 0x802C0BCC
-    ~WaterVertices();            // 0x802C0BD8
-};
-SIZE_CHECK(WaterVertices, 0x04);
+struct WaterPoolFloater;          // game/water_waves.h
+struct WaterWaveGenerator;        // game/water_waves.h
 
 // Nearest hit of a segment with a water surface. Water__CastSegmentPools fills in only `pos`.
 struct WaterHit {
@@ -267,6 +262,20 @@ struct WaterMesh : RenderBounds {
     virtual int CastSegment(const Segment* seg, void* hit, Vec3f* flow);    // slot 7, 0x802E359C, hit: a WaterHit
 
     WaterCell* Cell(int x, int y) { return &cells[x + y * xPoints]; }
+    // Inline functions that are defined behind the code that calls them, in world/water_mesh_cells.cpp
+    WaterCell* GetCell(int x, int y);
+    void GetSpecularCoord(int x, int y, Vec3f* localCamera, WaterMeshLayer* layer, Vec2f* out);
+    void GetEnvironmentCoord(WaterCell* cell, Vec3f* localCamera, WaterMeshLayer* layer, Vec2f* out);
+    void GetHeightCoord(int x, int y, WaterCell* cell, WaterMeshLayer* layer, Vec2f* out);
+    void GetTurbulenceCoord(WaterCell* cell, WaterMeshLayer* layer, Vec2f* out);
+    void AddImpulseBilinear(const Vec3f* pos, float power);
+    static void SplitGridCoord(S32* cell, S32* nextCell, F32* fraction, float pos, float cellsPerUnit);
+    void SetCellImpulse(int x, int y, float height);
+    // Not in the game, only their constants are
+    Vec2f Dropped1();
+    void Dropped2(float newLevel);
+    Vec2f Dropped3();
+    void Dropped4(const Vec3f* pos, float power);
 };
 SIZE_CHECK(WaterMesh, 0x3B8);
 OFFSET_CHECK(WaterMesh, pool, 0x40);
@@ -339,9 +348,12 @@ public:
     List<WaterMesh> surfaces;    // 0x04
     List<WaterActor> actors;     // 0x14
     List<WaterPoint> points;     // 0x24
-    S32 unk_34;
+    S32 mode;                    // 0x34, one of the four below; nothing reads it
 
-    CWaterMgr() asm("Water__ctor");
+    static const S32 kNormal, kUpdateOff, kRenderOff, kAllOff;   // 0 to 3
+
+    CWaterMgr();
+    ~CWaterMgr();
 };
 SIZE_CHECK(CWaterMgr, 0x38);
 OFFSET_CHECK(CWaterMgr, actors, 0x14);
@@ -426,47 +438,14 @@ struct WaterRipple {
     F32 alpha;                   // 0x8C
     F32 fadeInRate, fadeOutRate;
     S32 blendMode;               // 0x98
+
+    ~WaterRipple();
 };
 SIZE_CHECK(WaterRipple, 0x9C);
 OFFSET_CHECK(WaterRipple, pool, 0x4C);
 OFFSET_CHECK(WaterRipple, angle, 0x68);
 OFFSET_CHECK(WaterRipple, size, 0x78);
 OFFSET_CHECK(WaterRipple, alpha, 0x8C);
-
-// Adds to the height of a pool for some time (name as in the recovered function names).
-struct WaterWaveGenerator {
-    char unk_00[0x1C];
-    F32 timeLeft;                // 0x1C, 0: does not end
-    F32 duration;                // 0x20
-    S32 unk_24;
-    // the vtable pointer is here, at 0x28
-    virtual ~WaterWaveGenerator();                           // slot 0
-    virtual int Step(float dt, float dx, float dz);          // slot 1, not 0 when it has ended
-    virtual float GetHeight(float time, float x, float z) = 0;   // slot 2
-    virtual void WaterWaveGenerator_v03();                   // slot 3
-};
-SIZE_CHECK(WaterWaveGenerator, 0x2C);
-OFFSET_CHECK(WaterWaveGenerator, timeLeft, 0x1C);
-
-// Ring that grows around a point (name descriptive; no code of the game makes one).
-struct WaterRingWave : WaterWaveGenerator {
-    F32 x, z;                    // 0x2C
-    F32 attack, sustain, release;// 0x34
-    F32 growRate;                // 0x40
-    S32 unk_44;
-    F32 startPosition;           // 0x48
-    F32 waveNumber;              // 0x4C
-    F32 amp;                     // 0x50
-    F32 length, invLength;       // 0x54
-
-    virtual ~WaterRingWave();
-    virtual int Step(float dt, float dx, float dz);
-    virtual float GetHeight(float time, float x, float z);
-    virtual void WaterWaveGenerator_v03();
-};
-SIZE_CHECK(WaterRingWave, 0x5C);
-OFFSET_CHECK(WaterRingWave, attack, 0x34);
-OFFSET_CHECK(WaterRingWave, amp, 0x50);
 
 // Point of a wake behind something that moves through a pool.
 struct WaterWakePoint {
@@ -475,21 +454,6 @@ struct WaterWakePoint {
     F32 amp;
 };
 SIZE_CHECK(WaterWakePoint, 0x18);
-
-// Something that floats in a pool and disturbs it (name descriptive).
-struct WaterPoolFloater {
-    F32 minRadius, maxRadius;    // rings of finer cells around it
-    U8 rings;                    // 0x08
-    S32 unk_0C;                  // set to 0 when the avatar is made
-    F32 weight;                  // 0x10
-    F32 topSpeed;                // 0x14
-    // the vtable pointer is here, at 0x18
-    virtual const Vec3f& GetPos();       // slot 0
-    virtual void* GetShape();            // slot 1, oriented box
-    virtual const Vec3f& GetVel();       // slot 2
-};
-SIZE_CHECK(WaterPoolFloater, 0x1C);
-OFFSET_CHECK(WaterPoolFloater, weight, 0x10);
 
 // Oriented box with the rotation and the position that it points to. The first 0x28 bytes are a collision shape.
 struct WaterPoolVolume {
@@ -568,6 +532,8 @@ struct WaterPool {
     S32 wakeActive;              // 0x2C8
     char* name;                  // 0x2CC
 
+    WaterPool();
+    ~WaterPool();
     const Mtx44& InvWorld() const { return invWorld; }
 };
 SIZE_CHECK(WaterPool, 0x2D0);
@@ -761,6 +727,8 @@ public:
     RingRef<WaterPool> pools;
     U32 flags;                   // 0x08, bit 0: the pools stand still
     RingRef<SpriteEffect> effects;       // 0x0C, from the files watere%d.var
+
+    CSplashMgr();
 };
 SIZE_CHECK(CSplashMgr, 0x14);
 OFFSET_CHECK(CSplashMgr, effects, 0x0C);

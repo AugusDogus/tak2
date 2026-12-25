@@ -690,6 +690,9 @@ SIZE_CHECK(BlurEffect, 0x14);
 struct DisplayShake {
     BlurEffect effects[4];       // in ascending order of kind; the last is never used
     S32 count;
+
+    DisplayShake();
+    ~DisplayShake();
 };
 SIZE_CHECK(DisplayShake, 0x54);
 

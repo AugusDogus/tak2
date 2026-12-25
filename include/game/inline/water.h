@@ -1,5 +1,6 @@
 #ifndef GAME_INLINE_WATER_H
 #define GAME_INLINE_WATER_H
+#include "game/functions.h"
 #include "game/water.h"
 
 // Value of a map at a point of the unit square, bilinear between the four values around it.
@@ -21,6 +22,11 @@ template <class T> T WaterPoolMap<T>::Sample(float u, float v)
     T v11 = data[x1 + row1];
     T v01 = data[x0 + row1];
     return (T)(v00 * ((1.0f - x) * (1.0f - y)) + v10 * (x * (1.0f - y)) + v11 * (x * y) + v01 * ((1.0f - x) * y));
+}
+
+template <class T> WaterPoolMap<T>::~WaterPoolMap()
+{
+    if (data) MemFree(data);
 }
 
 // Every file with this header has both functions; SN's linker kept the first copy of the code, but the constants of all.

@@ -2,7 +2,6 @@
 #define GAME_INLINE_RECORD_TABLE_H
 // Members of RecordTable (game/surface_pairs.h), for the units that have a record of a pair table. They take the place of the function
 // templates of game/record_table.h, which the parts of the other units still use.
-#include "game/collision.h"
 #include "game/files.h"
 #include "game/functions.h"
 #include "game/surface_pairs.h"
@@ -15,8 +14,6 @@ template <class T> struct TableEdit {
     S32 wholeRow;
     T cell;                         // 0x10
 };
-
-template <class T> char* RecordTable<T>::directory = "var/";
 
 template <class T> RecordTable<T>::RecordTable()
 {
@@ -73,6 +70,7 @@ template <class T> void RecordTable<T>::Refresh()
 // Cuts the extension off `name` and makes path from the rest.
 template <class T> void RecordTable<T>::SetPath(char* name)
 {
+    static char* directory = "var/";
     for (char* c = name; *c; c++) {
         if (*c == '.') {
             *c = 0;

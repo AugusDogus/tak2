@@ -6,7 +6,7 @@
 #include "game/files.h"
 #include "game/variables.h"
 #include "game/water.h"
-#include "game/inline/placement_new.h"
+#include "game/water_waves.h"
 
 enum {
     kMaxWaterPools = 16,             // files waterp%d.var of a level
@@ -27,18 +27,18 @@ struct WaterPoolRecord {
 };
 SIZE_CHECK(WaterPoolRecord, 0x60);
 
+CSplashMgr* gSplashes;
+
+// Names of the values of CSplashMgr::flags; nothing uses them.
+static char gWaterModeNormal[] = "Normal";
+static char gWaterModeUpdateOff[] = "Update off";
+static char gWaterModeRenderOff[] = "Render off";
+static char gWaterModeAllOff[] = "All off";
+
+// Both lists own their elements.
+CSplashMgr::CSplashMgr() : pools(8, 8, 1), effects(1, 1, 1) { flags = 0; }
+
 extern "C" {
-SpriteEffect* SpriteEffect_Construct(void* memory, const char* name, const char* directory) asm("SpriteEffect__ctor");
-
-// Constructor. Both lists own their elements.
-CSplashMgr* Water__Construct(CSplashMgr* self)
-{
-    new (&self->pools) RingRef<WaterPool>(8, 8, 1);
-    new (&self->effects) RingRef<SpriteEffect>(1, 1, 1);
-    self->flags = 0;
-    return self;
-}
-
 // Default settings.
 void Water__ResetPoolDef(WaterPoolDef* def) { WaterPoolDef__SetDefaults(def); }
 
@@ -47,21 +47,17 @@ int Water__LoadPoolDef(const char* directory, const char* name, WaterPoolDef* de
 {
     return Water__ExecutePoolScript(directory, name, def);
 }
-}
 
-static inline void Destroy(WaterPool* pool) { if (pool) WaterPool__Destroy(pool, 3); }
-
-extern "C" {
 // Adds a pool made from settings. A water surface with the same name shows its ripples.
 WaterPool* Water__AddPool(CSplashMgr* self, WaterPoolDef* def, const char* name)
 {
-    WaterPool* pool = WaterPool__Construct((WaterPool*)operator new(sizeof(WaterPool)));
+    WaterPool* pool = new WaterPool;
     if (!WaterPool__Init(pool, def, name)) {
-        Destroy(pool);
+        delete pool;
         return 0;
     }
     if (!self->pools.Add(pool)) {
-        Destroy(pool);
+        delete pool;
         return 0;
     }
     strcpy(pool->name, name);
@@ -75,10 +71,10 @@ WaterPool* Water__AddPool(CSplashMgr* self, WaterPoolDef* def, const char* name)
 // The same with the settings of a .var file. A pool whose file fails is not deleted.
 WaterPool* Water__AddPoolFromFile(CSplashMgr* self, const char* directory, const char* name)
 {
-    WaterPool* pool = WaterPool__Construct((WaterPool*)operator new(sizeof(WaterPool)));
+    WaterPool* pool = new WaterPool;
     if (!WaterPool__InitFromFile(pool, directory, name)) return 0;
     if (!self->pools.Add(pool)) {
-        Destroy(pool);
+        delete pool;
         return 0;
     }
     pool->name = new char[strlen(name) + 1];
@@ -101,7 +97,7 @@ int Water__LoadPools(CSplashMgr* self, char* directory)
         sprintf(name, "watere%d", i);
         Water__JoinPath("var", name, path);
         if (CmdCon__VarFileExists(gConsole, path))
-            self->effects.Add(SpriteEffect_Construct(operator new(sizeof(SpriteEffect)), name, "var"));
+            self->effects.Add(new SpriteEffect(name, "var"));
     }
     DatabaseTable* table = (DatabaseTable*)dblFindSection(kSectionWaterPools, "1000", gDataPath.database, 0);
     if (table) {
@@ -159,6 +155,17 @@ int Water__CastSegmentPools(CSplashMgr* self, const Segment* seg, Vec3f* hit, Ve
         }
     }
     return -1;
+}
+
+// The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
+// constants. The constants are retail's, the code is a guess.
+// Level of a pool, -1 if there is none.
+float Water__Dropped2(CSplashMgr* self, int pool)
+{
+    if (pool < 0 || pool >= self->pools.Count()) return -1.0f;
+    float level = self->pools.At(pool)->level;
+    if (level < 0.0f) level = -level;
+    return level;
 }
 
 // Something that floats and makes wakes in every pool.

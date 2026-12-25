@@ -325,43 +325,15 @@ struct LensFlareElement {
     Vec3f corners[4];            // 0x38
     Vec2f texCoords[4];          // 0x68
     Color colors[4];             // 0x88
+
+    LensFlareElement();
+    ~LensFlareElement();
 };
 SIZE_CHECK(LensFlareElement, 0x98);
 OFFSET_CHECK(LensFlareElement, minSize, 0x18);
 OFFSET_CHECK(LensFlareElement, sprite, 0x34);
 OFFSET_CHECK(LensFlareElement, texCoords, 0x68);
 OFFSET_CHECK(LensFlareElement, colors, 0x88);
-
-// Lens flare of a level (class name as in the recovered function names; `enabled`, `Source` and `blindCone` are
-// the names of the settings).
-struct LensFlare : LevelObject {
-    S32 textureSet;              // 0x0C
-    S32 enabled;                 // 0x10
-    Vec3f Source;                // 0x14
-    Vec2f margin;                // 0x20, how far off the screen the source may be
-    LensFlareElement* elements;  // 0x28
-    U32 count;                   // 0x2C
-    U32 shown;                   // 0x30
-    S32 blindSprite;             // 0x34, EffectHandle of the white screen
-    F32 blindCone;               // 0x38, 1 is straight at the source and 0 away from it, the screen turns white above it
-    S32 hidden;                  // 0x3C
-    S32 flicker;                 // 0x40
-    F32 flickerRate;             // 0x44
-    F32 flickerAmount;           // 0x48
-    F32 flickerSpeed;            // 0x4C, of the camera at which it is steady
-    Vec3f lastCamera;            // 0x50
-    F32 lastTime;                // 0x5C
-    Array<S32> seeThrough;       // 0x60, surfaces that do not hide the source
-
-    virtual ~LensFlare();
-    virtual void Draw(const Mtx44& view);
-};
-SIZE_CHECK(LensFlare, 0x78);
-OFFSET_CHECK(LensFlare, enabled, 0x10);
-OFFSET_CHECK(LensFlare, elements, 0x28);
-OFFSET_CHECK(LensFlare, blindCone, 0x38);
-OFFSET_CHECK(LensFlare, lastCamera, 0x50);
-OFFSET_CHECK(LensFlare, seeThrough, 0x60);
 
 // LightGlow::flags
 enum LightGlowFlag {
@@ -383,6 +355,9 @@ SIZE_CHECK(LightGlow, 0x24);
 // Screen sprite of a glow (name as in the recovered function names).
 struct GlowSprite {
     S32 quad;                    // EffectHandle, 0 for none
+
+    GlowSprite();
+    ~GlowSprite();
 };
 SIZE_CHECK(GlowSprite, 0x04);
 
@@ -439,6 +414,7 @@ struct LightGlowSet : LevelObject {
     GlowSprite sprites[10];      // 0x1C, for the glows that are in sight
     List<MovingLightGlow> moving;        // 0x44
 
+    LightGlowSet();
     virtual ~LightGlowSet();
     virtual void Draw(const Mtx44& view);
 };
@@ -446,6 +422,44 @@ SIZE_CHECK(LightGlowSet, 0x54);
 OFFSET_CHECK(LightGlowSet, glows, 0x14);
 OFFSET_CHECK(LightGlowSet, sprites, 0x1C);
 OFFSET_CHECK(LightGlowSet, moving, 0x44);
+
+// Lens flare of a level (class name as in the recovered function names; `enabled`, `Source` and `blindCone` are
+// the names of the settings).
+struct LensFlare : LevelObject {
+    S32 textureSet;              // 0x0C
+    S32 enabled;                 // 0x10
+    Vec3f Source;                // 0x14
+    Vec2f margin;                // 0x20, how far off the screen the source may be
+    LensFlareElement* elements;  // 0x28
+    U32 count;                   // 0x2C
+    U32 shown;                   // 0x30
+    S32 blindSprite;             // 0x34, EffectHandle of the white screen
+    F32 blindCone;               // 0x38, 1 is straight at the source and 0 away from it, the screen turns white above it
+    S32 hidden;                  // 0x3C
+    S32 flicker;                 // 0x40
+    F32 flickerRate;             // 0x44
+    F32 flickerAmount;           // 0x48
+    F32 flickerSpeed;            // 0x4C, of the camera at which it is steady
+    Vec3f lastCamera;            // 0x50
+    F32 lastTime;                // 0x5C
+    Array<S32> seeThrough;       // 0x60, surfaces that do not hide the source
+
+    LensFlare();
+    virtual ~LensFlare();
+    virtual void Draw(const Mtx44& view);
+
+    // Not in the game, only their constants are; graphics/level_object_inlines.cpp
+    static float Dropped1();
+    void Dropped2();
+    void Dropped3();
+    static float Dropped4(int byte);
+};
+SIZE_CHECK(LensFlare, 0x78);
+OFFSET_CHECK(LensFlare, enabled, 0x10);
+OFFSET_CHECK(LensFlare, elements, 0x28);
+OFFSET_CHECK(LensFlare, blindCone, 0x38);
+OFFSET_CHECK(LensFlare, lastCamera, 0x50);
+OFFSET_CHECK(LensFlare, seeThrough, 0x60);
 
 extern "C" {
 extern LightMgr gLightMgr;            // the light manager

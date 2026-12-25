@@ -14,9 +14,6 @@ struct LightArrays {
 };
 
 extern "C" {
-int BindVector(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
-int BindBool(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
-
 // Constructor: the default settings, with two directional lights.
 WorldLighting* WorldLighting__Construct(WorldLighting* self)
 {
@@ -53,16 +50,16 @@ WorldLighting* WorldLighting__Construct(WorldLighting* self)
 int WorldLighting__Load(WorldLighting* self, const char* path, const char* section, int)
 {
     CmdCon__SetContextScriptPath(gConsole, section, path);
-    BindVector(gConsole, section, "skyColor", &self->skyColor, 0, 0, -1, 0);
+    VarVector__Create(gConsole, section, "skyColor", &self->skyColor, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "clipNear", &self->clipNear, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "clipFar", &self->clipFar, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "fogDensity", &self->fogDensity, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "fogStart", &self->fogStart, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "fogEnd", &self->fogEnd, 0, 0, -1, 0);
-    BindVector(gConsole, section, "fogColor", &self->fogColor, 0, 0, -1, 0);
-    BindVector(gConsole, section, "shadowColor", &self->shadowColor, 0, 0, -1, 0);
+    VarVector__Create(gConsole, section, "fogColor", &self->fogColor, 0, 0, -1, 0);
+    VarVector__Create(gConsole, section, "shadowColor", &self->shadowColor, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "shadowAlpha", &self->shadowAlpha, 0, 0, -1, 0);
-    BindVector(gConsole, section, "ambient", &self->ambient, 0, 0, -1, 0);
+    VarVector__Create(gConsole, section, "ambient", &self->ambient, 0, 0, -1, 0);
     for (int i = 0; i < kWorldLights; i++) WorldLighting__RegisterLightVariables(self, section, i, &self->lights[i]);
     CConsole__ExecVarFile(gConsole, section);
     CmdCon__RemoveContext(gConsole, section);
@@ -138,13 +135,13 @@ int WorldLighting__RegisterLightVariables(WorldLighting* self, const char* secti
     if (index <= kWorldLights - 1) {
         int number = index + 1;
         sprintf(name, "%d%s", number, "on");
-        BindBool(gConsole, section, name, &light->on, 0, -1, 0);
+        VarBool__Create(gConsole, section, name, &light->on, 0, -1, 0);
         sprintf(name, "%d%s", number, "infinite");
-        BindBool(gConsole, section, name, &light->infinite, 0, -1, 0);
+        VarBool__Create(gConsole, section, name, &light->infinite, 0, -1, 0);
         sprintf(name, "%d%s", number, "pos");
-        BindVector(gConsole, section, name, &light->pos, 0, 0, -1, 0);
+        VarVector__Create(gConsole, section, name, &light->pos, 0, 0, -1, 0);
         sprintf(name, "%d%s", number, "color");
-        BindVector(gConsole, section, name, &light->color, 0, 0, -1, 0);
+        VarVector__Create(gConsole, section, name, &light->color, 0, 0, -1, 0);
         sprintf(name, "%d%s", number, "falloffStart");
         CConsole__BindFloat(1.0f, gConsole, section, name, &light->falloffStart, 0, 0, -1, 0);
         sprintf(name, "%d%s", number, "falloff");

@@ -396,6 +396,13 @@ struct VertexBufferRef {
 };
 SIZE_CHECK(VertexBufferRef, 0x4);
 
+// The same with its constructor and destructor, which are calls.
+struct WaterVertices : VertexBufferRef {
+    WaterVertices();             // 0x802C0BCC
+    ~WaterVertices();            // 0x802C0BD8
+};
+SIZE_CHECK(WaterVertices, 0x04);
+
 // A run of indices that is drawn as one triangle strip.
 struct ProcStrip {
     S32 first;
