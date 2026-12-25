@@ -12,29 +12,31 @@ enum BallisticSolveMode {
     BALLISTIC_KEEP_SPEED        // the length of the velocity is given
 };
 
-// Function of one variable for MathUtil__FindRootSecant, for example the one that shapes a hanging rope (descriptive name).
-struct RootFunction {
-    virtual int RootFunction_v00();                 // fn_801B7684
-    virtual int Eval(float x, F32* y) = 0;          // 0 if there is no value at x
-};
-
-// Owner of an array of rows and two more arrays (descriptive name). Nothing in the game creates one.
-struct RowTable {
+// Owner of an array of rows and two more arrays (descriptive names). Nothing in the game creates one.
+struct RowTableBase {
     S32 rowCount;
     GP(GP(char)) rows;
     GP(char) unk_8;
     GP(char) unk_C;
-    const void* vtable;
+    // vtable pointer at 0x10
+
+    virtual ~RowTableBase() {}
+};
+struct RowTableMiddle : RowTableBase {
+    virtual ~RowTableMiddle() {}
+};
+struct RowTable : RowTableMiddle {
+    virtual ~RowTable();
 };
 SIZE_CHECK(RowTable, 0x14);
 
-extern "C" {
-extern const char RowTable__vtable[];                   // vtable of RowTable
-extern const char RowTableBase__vtable[];                   // vtable of its base
-// Static local of MathUtil__GetBallisticPathPosition and its guard.
-extern Vec3f sPathPosition;
-extern S32 sPathPositionReady;
+// Function of one variable for MathUtil__FindRootSecant, for example the one that shapes a hanging rope (descriptive name).
+struct RootFunction {
+    virtual int RootFunction_v00();                 // 0x801B7684
+    virtual int Eval(float x, F32* y) = 0;          // 0 if there is no value at x
+};
 
+extern "C" {
 // ---- Polynomials ----
 
 // Splits a polynomial into quadratic factors x^2 - p x - q (Bairstow's method) and writes the pairs (p, q) to `factors`. A single root r
@@ -155,6 +157,10 @@ int MathUtil__SolvePolynomial(int degree, F32* a, F32* roots, F32* work, float p
     if (found & 1) return count - 1;
     return count;
 }
+
+// The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept
+// the constants. Only the constants and their order are known.
+void MathUtil__Dropped1(F32* out) { out[0] = 0.0f; }
 
 // ---- Ballistic paths ----
 // Gravity is an acceleration along y, negative for down.
@@ -297,14 +303,16 @@ void MathUtil__AdvanceBallisticPathTime(BallisticPath* path, float dt)
 // Position on the path at the time t. The result is overwritten by the next call.
 Vec3f* MathUtil__GetBallisticPathPosition(const BallisticPath* path, float t)
 {
-    if (!sPathPositionReady) sPathPositionReady = 1;
+    static Vec3f position;
     Vec3f line;
     line = path->from + path->vel * t;
     const Vec3f& p = line;
     float drop = path->gravity * t * t * 0.5f;
-    sPathPosition.Set(p.x, p.y + drop, p.z);
-    return &sPathPosition;
+    position.Set(p.x, p.y + drop, p.z);
+    return &position;
 }
+
+void MathUtil__Dropped2(F32* out) { out[0] = 0.0f; out[1] = 0.5f; }
 
 // Vertical speed that is needed to rise from y0 to y1; 0 if y1 is not above y0.
 float MathUtil__YVelocityToReachHeight(float y0, float y1, float gravity)
@@ -394,20 +402,24 @@ int MathUtil__SolveSymmetricSystem(F32* matrix, F32* values, int size, float eps
     return 0;
 }
 
-// Destructor of RowTable. Bit 0 of `flags`: free the object too.
-void RowTable__dtor(RowTable* self, int flags)
-{
-    self->vtable = RowTable__vtable;
-    if (self->unk_C) delete[] self->unk_C;
-    if (self->unk_8) delete[] self->unk_8;
-    for (int i = 0; i < self->rowCount; i++) {
-        if (self->rows[i]) delete[] self->rows[i];
-    }
-    if (self->rows) delete[] self->rows;
-    self->vtable = RowTableBase__vtable;
-    if (flags & 1) Heap_Delete(self);
+void MathUtil__Dropped3(F32* out) { out[0] = 0.0f; out[1] = 1.0f; }
+void MathUtil__Dropped4(F32* out) { out[0] = 0.0f; out[1] = 1.0f; }
+void MathUtil__Dropped5(F32* out) { out[0] = 0.0f; out[1] = 1.0f; }
+void MathUtil__Dropped6(F32* out) { out[0] = 0.0f; out[1] = 1.0f; out[2] = 0.5f; }
+void MathUtil__Dropped7(F32* out) { out[0] = 1.0f; out[1] = 0.0f; }
 }
 
+RowTable::~RowTable()
+{
+    if (unk_C) delete[] unk_C;
+    if (unk_8) delete[] unk_8;
+    for (int i = 0; i < rowCount; i++) {
+        if (rows[i]) delete[] rows[i];
+    }
+    if (rows) delete[] rows;
+}
+
+extern "C" {
 // ---- General systems ----
 // The matrix is square and stored by rows. The rows stay in place: order[i] is the row that is used as row i.
 
@@ -508,6 +520,28 @@ void MathUtil__OffsetPointXZByAngle(float angle, float distance, Vec3f* from, Ve
     to->z = from->z + distance * c;
 }
 
+void MathUtil__Dropped8(F32* out) { out[0] = 0.0f; out[1] = 1.0f; }
+void MathUtil__Dropped9(F32* out) { out[0] = 0.0f; }
+void MathUtil__Dropped10(F32* out) { out[0] = 0.0f; out[1] = 1.0f; }
+void MathUtil__Dropped11(F32* out) { out[0] = 1.0f; out[1] = 0.0f; }
+void MathUtil__Dropped12(F32* out) { out[0] = 1.0f; out[1] = 0.0f; }
+void MathUtil__Dropped13(F32* out) { out[0] = 1.0f; out[1] = 0.0f; }
+void MathUtil__Dropped14(F32* out) { out[0] = 1.0f; out[1] = 0.0f; }
+void MathUtil__Dropped15(F32* out) { out[0] = 1.0f; out[1] = 1.0e-6f; }
+void MathUtil__Dropped16(F32* out) { out[0] = 1.0f; out[1] = 0.0f; }
+void MathUtil__Dropped17(F32* out) { out[0] = 1.0f; out[1] = 1.0e-6f; }
+void MathUtil__Dropped18(F32* out, int n)
+{
+    out[0] = 1.0f;
+    out[1] = 0.999999f;
+    out[2] = 1.000001f;
+    out[3] = (float)n;
+    out[4] = 1.0e-4f;
+    out[5] = -1.0e-4f;
+    out[6] = 0.0f;
+}
+RowTableMiddle* MathUtil__Dropped19() { return new RowTableMiddle; }
+
 // Finds a root of the function by the secant method, starting from *x and *x - step. Returns 0 if the function has no value somewhere,
 // gives the same value twice, or does not converge within maxIterations.
 int MathUtil__FindRootSecant(RootFunction* f, F32* x, float step, float tolerance, int maxIterations)
@@ -531,21 +565,6 @@ int MathUtil__FindRootSecant(RootFunction* f, F32* x, float step, float toleranc
     }
     return 0;
 }
-
-// RootFunction::RootFunction_v00
-int fn_801B7684() { return 0; }
-
-// Destructor of the base of RowTable.
-void RowTableBase__dtor(RowTable* self, int flags)
-{
-    self->vtable = RowTableBase__vtable;
-    if (flags & 1) Heap_Delete(self);
 }
 
-// Destructor of a class between the two.
-void fn_801B76C0(RowTable* self, int flags)
-{
-    self->vtable = RowTableBase__vtable;
-    if (flags & 1) Heap_Delete(self);
-}
-}
+int RootFunction::RootFunction_v00() { return 0; }

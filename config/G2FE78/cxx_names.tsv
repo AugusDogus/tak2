@@ -1730,6 +1730,7 @@ ResumeChannels__11SoundDriver	SoundDriver__ResumeChannels
 ResumeChannels__14SoundDriverGcn	SoundDriverGcn__ResumeChannels
 Retry__14MemoryCardMenu	MemoryCardMenu__Retry
 Rewind__10UiAnimator	UiAnimator__Rewind
+RootFunction_v00__12RootFunction	fn_801B7684
 Rotate__8MenuItemf	CMenuItem__Rotate
 RunFrame__10EngineBase	EngineBase__RunFrame
 RunFrame__7CEngine	CEngine__RunFrame
@@ -2472,6 +2473,7 @@ _._11TerrainMesh	TerrainMesh__Destroy
 _._11TextRowTree	TextRowTree__dtor
 _._11TuningTable	TuningTable__Destroy
 _._11VoiceHandle	VoiceHandle__Destroy
+_._11VoiceOverDB	VoiceOverDB__dtor
 _._11WindowFrame	WindowFrame__dtor
 _._12AimWeaponDef	ProjectileWeaponDef__dtor
 _._12AmbientMixer	AmbientMixer__Destroy
@@ -2491,6 +2493,7 @@ _._12MainMenuList	MainMenuList__dtor
 _._12PathFollower	PathFollower__dtor
 _._12PooledObject	PooledObject__dtor
 _._12RenderEffect	RenderEffect__dtor
+_._12RowTableBase	RowTableBase__dtor
 _._12SfxEnvPlayer	SfxEnvPlayer__Destroy
 _._12SoundBankGcn	SoundBankGcn__Destroy
 _._12SoundChannel	SoundChannel__Destroy
@@ -2532,6 +2535,7 @@ _._14MemoryCardMenu	MemoryCardMenu__Destroy
 _._14ModelBoneChain	ModelBoneChain__dtor
 _._14PersistentData	PersistentData__dtor
 _._14ProbeLineQuery	CQueryLine__dtor
+_._14RowTableMiddle	fn_801B76C0
 _._14SecondaryModel	SecondaryModel__Destroy
 _._14SoundDriverGcn	SoundDriverGcn__Destroy
 _._14SoundOcclusion	SoundOcclusion__Destroy
@@ -2622,6 +2626,7 @@ _._8HudMeter	HudMeter__dtor
 _._8MenuItem	CMenuItem__dtor
 _._8MenuList	MenuList__dtor
 _._8MenuPage	MenuPage__dtor
+_._8RowTable	RowTable__dtor
 _._8TextItem	CTextItem__dtor
 _._9ActorList	ActorList__dtor
 _._9BoneChain	BoneChain__dtor
@@ -2689,6 +2694,7 @@ __11StickCamera	StickCamera__ctor
 __11TuningTable	TuningTable__Construct
 __11VarRealUnitiPCcPfT2PvT5iP12EventHandler	VarRealUnit__Init
 __11VarRealUnitiPCcPfT2PvT5iiP12EventHandler	VarRealUnit__InitScaled
+__11VoiceOverDB	VoiceOverDB__ctor
 __11WindowFrame	WindowFrame__ctor
 __12AvatarGuisesP7CAvatar	AvatarGuises__ctor
 __12AvatarTuning	AvatarTuning__ctor

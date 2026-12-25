@@ -132,14 +132,20 @@ game/level/final_level_scripts.cpp:
 game/script/tvillage_vars.cpp:
 	.text       start:0x8002E784 end:0x8002F040
 
-game/actors/actor_search.cpp:
+game/units/actor_search.cpp:
 	.text       start:0x8002F040 end:0x8002F9E4
+	.rodata     start:0x80347770 end:0x80347938
+	.bss        start:0x803BEF60 end:0x803BF0E0
+	.sdata      start:0x80404E0C end:0x80404E68
 
 game/script/register_natives.cpp:
 	.text       start:0x8002F9E4 end:0x80033030
 
-game/sound/voice_over_db.cpp:
+game/units/voice_over_db.cpp:
 	.text       start:0x80033030 end:0x80033B20
+	.rodata     start:0x8034B580 end:0x8034B818
+	.data       start:0x80390DF0 end:0x80390E44
+	.bss        start:0x803BF0E0 end:0x803BF0F8
 
 game/level/cutscene_commands.cpp:
 	.text       start:0x80033B20 end:0x80035A74
@@ -1404,8 +1410,11 @@ game/collision/surf_surf_record.cpp:
 game/physics/rigid_body_virtuals.cpp:
 	.text       start:0x801B5C94 end:0x801B5FC4
 
-game/math/math_util.cpp:
+game/units/math_util.cpp:
 	.text       start:0x801B5FC4 end:0x801B76F4
+	.rodata     start:0x80379A60 end:0x80379BD8
+	.bss        start:0x803D3C88 end:0x803D3C94
+	.sbss       start:0x80405F18 end:0x80405F1C
 
 game/engine/debug.cpp:
 	.text       start:0x801B76F4 end:0x801B7878
@@ -1925,8 +1934,9 @@ game/paths/spline_path.cpp:
 game/paths/bezier_path.cpp:
 	.text       start:0x8026E58C end:0x8026F3D0
 
-game/paths/copied_bezier_path.cpp:
+game/units/copied_bezier_path.cpp:
 	.text       start:0x8026F3D0 end:0x8026F704
+	.rodata     start:0x80382F90 end:0x80383070
 
 game/models/instance_animation.cpp:
 	.text       start:0x8026F704 end:0x8026F9E0
@@ -2162,8 +2172,12 @@ game/collision/ray_queries.cpp:
 game/collision/zones.cpp:
 	.text       start:0x802C3DA8 end:0x802C5638
 
-game/engine/debug_windows.cpp:
+game/units/debug_windows.cpp:
 	.text       start:0x802C5638 end:0x802C6838
+	.rodata     start:0x80384DD0 end:0x80384F70
+	.data       start:0x803A96CC end:0x803A96D8
+	.bss        start:0x803DAFC0 end:0x803DAFE8
+	.sdata      start:0x80405910 end:0x8040591C
 
 game/menus/ui_animator.cpp:
 	.text       start:0x802C6838 end:0x802C76AC

@@ -344,7 +344,12 @@ class Report:
                 own = unit.sections.index(home)
                 stop = unit.elf.contents[own].find(b"\0", value + addend)
                 text = unit.elf.contents[own][value + addend : stop]
-                address, name = None, f'"{text.decode()}"' if text and all(32 <= c < 127 for c in text) else f"{home} {name}"
+                there = self.place(home)
+                if text and all(32 <= c < 127 for c in text):
+                    name = f'"{text.decode()}"'
+                else:
+                    name = self.name(there[0] + value + addend) if there else f"{home}+0x{value + addend:X}"
+                address = None
             mine_pointers[offset] = f"-> {self.name(address + (addend if not home else 0)) if address is not None else name}"
         theirs_bytes = retail.dol.read(base, end - base)
         theirs_pointers = {}

@@ -23,7 +23,6 @@ struct VoiceOverLineName { char text[kLineNameSize]; };
 
 extern "C" {
 extern S32 gRandomSeed;            // state of the random numbers
-extern const S32 kVoiceOverSteps[];    // kStepCount primes from 101 to 199
 }
 
 static inline void AddLine(VoiceOverEntry* group, char* line) { group->lines.Add(line); }
@@ -54,24 +53,19 @@ static inline VoiceOverEntry* NewGroup(int mode, const char* name)
     return group;
 }
 
-// Constructor of VoiceOverDB.
-extern "C" VoiceOverDB* VoiceOverDB__ctor(VoiceOverDB* db)
+VoiceOverDB gVoiceOver;
+
+VoiceOverDB::VoiceOverDB()
 {
-    db->grow = 64;
-    db->data = 0;
-    db->count = 0;
-    db->cap = 0;
-    db->clearOnFree = 0;
-    db->f14 = 0;
-    return db;
+    grow = 64;
+    data = 0;
+    count = 0;
+    cap = 0;
+    clearOnFree = 0;
+    f14 = 0;
 }
 
-// Destructor of VoiceOverDB. The groups are not freed.
-extern "C" void VoiceOverDB__dtor(VoiceOverDB* db, int flags)
-{
-    if (db->data) operator delete(db->data);
-    if (flags & 1) operator delete(db);
-}
+VoiceOverDB::~VoiceOverDB() {}
 
 // Reads the table file. A group starts with its name; the mode has to stand before its first line.
 extern "C" void VoiceOverDB__Load(VoiceOverDB* db, const char* path)
@@ -223,18 +217,13 @@ extern "C" const char* VoiceOverDB__NextLine(VoiceOverDB* db, const char* name)
     return 0;
 }
 
-// Static construction and destruction of gVoiceOver, as the compiler writes it.
-extern "C" void VoiceOverDB__StaticInitAndDestroy(int construct, int priority)
-{
-    if (priority == 0xffff) {
-        if (construct) VoiceOverDB__ctor(&gVoiceOver);
-        else VoiceOverDB__dtor(&gVoiceOver, 2);
-    }
-}
+static S32 voiceOverSteps[kStepCount] = {
+    101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199
+};
 
 // Starts a round of kVoiceOverRandomIteration. The step is a prime above 100 modulo the number of lines, so that a group of
 // up to 100 lines plays each of them once per round.
-extern "C" void VoiceOverEntry__StartRound(VoiceOverEntry* group, int randomStart)
+extern "C" inline void VoiceOverEntry__StartRound(VoiceOverEntry* group, int randomStart)
 {
     int count = group->lines.count;
     if (randomStart) {
@@ -244,11 +233,5 @@ extern "C" void VoiceOverEntry__StartRound(VoiceOverEntry* group, int randomStar
     } else {
         group->start = group->current;
     }
-    group->step = kVoiceOverSteps[Rand__RangeInt(&gRandomSeed, 0, kStepCount - 1)] % count;
+    group->step = voiceOverSteps[Rand__RangeInt(&gRandomSeed, 0, kStepCount - 1)] % count;
 }
-
-// Entry of the constructor table.
-extern "C" void VoiceOverDB__StaticInit() { VoiceOverDB__StaticInitAndDestroy(1, 0xffff); }
-
-// Entry of the destructor table.
-extern "C" void VoiceOverDB__StaticDestroy() { VoiceOverDB__StaticInitAndDestroy(0, 0xffff); }

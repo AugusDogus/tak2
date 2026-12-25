@@ -6,9 +6,7 @@
 #include "game/pickups.h"
 #include "game/script.h"
 #include "game/simple.h"
-
-extern "C" {
-}
+#include "game/inline/level_animals.h"
 
 static inline U32 ScriptFlag(CSimple* actor, U32 flag) { return actor->ts->scriptFlags & flag; }
 
@@ -143,7 +141,10 @@ extern "C" int FindTargetEvent__TestActor(FindTargetEvent* find, CActor* actor)
     return 1;
 }
 
-// Static initialisation of this file: nothing to do.
-extern "C" void fn_8002F9B4(int initialize, unsigned priority) {}
-
-extern "C" void fn_8002F9B8() { fn_8002F9B4(1, 0xFFFF); }
+// Retail has only the strings of this function: nothing calls it, so the linker dropped it. What it did is a guess.
+static inline void SetRespawnPoint(ts_Actor* ts, int thread, const Vec3f& pos)
+{
+    ts_SetVarFloat(ts, thread, "respawnX", pos.x);
+    ts_SetVarFloat(ts, thread, "respawnY", pos.y);
+    ts_SetVarFloat(ts, thread, "respawnZ", pos.z);
+}

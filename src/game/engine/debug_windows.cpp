@@ -42,7 +42,8 @@ struct DebugConsole {
     S32 ready;
     GP(U8) cells;                   // 0x04, kScreenRows rows of kScreenColumns
 
-    virtual ~DebugConsole();
+    DebugConsole();                 // not in retail
+    virtual ~DebugConsole() {}
     virtual void BeginUpdate() = 0;
     virtual void EndUpdate(int left, int top, int right, int bottom) = 0;     // the changed cells, both corners included
 
@@ -62,7 +63,7 @@ struct DebugRect {
 
 // Text window. Its characters are on the screen while it is shown and in a buffer of its own while it is hidden.
 struct DebugWindow {
-    S32 frame;                      // index in kDebugFrames, -1: no frame
+    S32 frame;                      // index in debugFrames, -1: no frame
     char title[0x50];
     S32 titleLength;                // 0x54
     DebugRect rect;                 // 0x58, on the screen, without the frame
@@ -156,17 +157,14 @@ struct DebugFrame {
 
 extern "C" {
 char* __builtin_saveregs();                         // with this type va_start copies in place, without a call of memcpy
-
-extern DebugClock gDebugClock;
-extern DebugSession gDebugSession;
-extern List<DebugWindowGroup> gDebugWindowGroups;         // all groups
-extern GP(DebugWindowGroup) gShownDebugGroup;           // the group that is shown
-extern GP(DebugConsole) gDebugConsole;
-extern GP(char) gDebugScreenCells;                       // cells of the screen
-extern GP(const DebugFrame) kDebugFrames[];         // single line, double line, double line at the top only
 }
 
-inline void* operator new(unsigned, void* at) { return at; }
+static DebugClock debugClock;
+static DebugSession debugSession;
+static List<DebugWindowGroup> debugWindowGroups(0);         // all groups
+static DebugWindowGroup* shownDebugGroup = 0;               // the group that is shown
+static DebugConsole* debugConsole = 0;
+static char* debugScreenCells = 0;                          // cells of the screen
 
 static inline void SetCell(char* p, char character, int attribute)
 {
@@ -177,15 +175,15 @@ static inline void SetCell(char* p, char character, int attribute)
 
 static inline void BeginUpdate()
 {
-    if (gDebugConsole) gDebugConsole->BeginUpdate();
+    if (debugConsole) debugConsole->BeginUpdate();
 }
 static inline void EndUpdate(int left, int top, int right, int bottom)
 {
-    if (gDebugConsole) gDebugConsole->EndUpdate(left, top, right, bottom);
+    if (debugConsole) debugConsole->EndUpdate(left, top, right, bottom);
 }
 static inline void EndScreenUpdate()
 {
-    if (gDebugConsole) gDebugConsole->EndUpdate(0, 0, kScreenColumns - 1, kScreenRows - 1);
+    if (debugConsole) debugConsole->EndUpdate(0, 0, kScreenColumns - 1, kScreenRows - 1);
 }
 
 DebugClock::DebugClock()
@@ -193,6 +191,47 @@ DebugClock::DebugClock()
     ticksPerMillisecond = 400000;
     ticksPerMicrosecond = 400;
     secondsPerTick = 2.5e-9f;
+}
+
+// The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants and strings.
+// They belonged to timers that count calls. What the code did is a guess.
+float DebugClock__Dropped1(int ticks) { return (float)ticks * debugClock.secondsPerTick; }
+
+void DebugClock__Dropped2(char* out, int width, int calls, const char* worst, const char* best, const char* average)
+{
+    sprintf(out, " (worst %s)", worst);
+    sprintf(out, " (best %s)", best);
+    strcat(out, ": ");
+    sprintf(out, " (calls %*d)", width, calls);
+    sprintf(out, " (calls %d)", calls);
+    sprintf(out, " (avg %s)", average);
+    strcat(out, "                  ");
+}
+
+void DebugClock__Dropped3(char* out, int width, int time)
+{
+    sprintf(out, "%*d cs", width, time);
+    sprintf(out, "%*d \346s", width, time);
+    sprintf(out, "%*.2f s", width, (float)time);
+    sprintf(out, "%*d ms", width, time);
+    sprintf(out, "%d cs", time);
+    sprintf(out, "%d \346s", time);
+    sprintf(out, "%4.2f s", (float)time);
+    sprintf(out, "%d ms", time);
+    sprintf(out, "%3d ms", time);
+    sprintf(out, "%3d \346s", time);
+}
+
+void DebugClock__Dropped4(int ticks, F32* seconds, F32* milliseconds)
+{
+    *milliseconds = (float)ticks * 1000.0f;
+    *seconds = (float)ticks * 0.001f;
+}
+
+DebugConsole::DebugConsole()
+{
+    ready = 0;
+    cells = 0;
 }
 
 DebugSession::DebugSession()
@@ -241,37 +280,51 @@ char* DebugSession::Format(char* buffer, const char* format, va_list args)
     return buffer;
 }
 
+void DebugSession__Dropped(DebugSession* session, const char* name, int calls, int time)
+{
+    if (calls == 0) session->Printf("%s was not called.\n", name);
+    else if (calls == 1) session->Printf("%s spent %4.2fs in 1 call.\n", name, (float)time);
+    else session->Printf("%s s[ent %4.2fs in %d calls.  Average: %4.4fs\n", name, (float)time, calls, (float)time / calls);
+}
+
+// Single line, double line, double line at the top only.
+static const DebugFrame* debugFrames[3] = {
+    (const DebugFrame*)"\332\304\277\263\263\300\304\331\264\303",
+    (const DebugFrame*)"\311\315\273\272\272\310\315\274\265\306",
+    (const DebugFrame*)"\325\315\270\263\263\300\304\331\265\306"
+};
+
 DebugWindowGroup::~DebugWindowGroup() {}
 
 // Deletes a group. If it is the one that is shown, the next one is shown first.
 void DebugWindowGroup::Release(DebugWindowGroup* group)
 {
     if (group) {
-        if (group == gShownDebugGroup) ActivateNext();
-        gDebugWindowGroups.Delete(group);
+        if (group == shownDebugGroup) ActivateNext();
+        debugWindowGroups.Delete(group);
     }
 }
 
 // Shows a group in place of the current one.
 void DebugWindowGroup::Activate(DebugWindowGroup* group)
 {
-    DebugWindowGroup* current = gShownDebugGroup;
+    DebugWindowGroup* current = shownDebugGroup;
     if (group == current) return;
     current->SetVisible(0);
-    if (gDebugConsole) gDebugConsole->Fill(kDarkShade, kAttributeGrey);
-    gShownDebugGroup = group;
+    if (debugConsole) debugConsole->Fill(kDarkShade, kAttributeGrey);
+    shownDebugGroup = group;
     group->SetVisible(1);
 }
 
 // Shows the group after the current one, or the first one after the last.
 void DebugWindowGroup::ActivateNext()
 {
-    DebugWindowGroup* group = gShownDebugGroup;
+    DebugWindowGroup* group = shownDebugGroup;
     if (group) {
-        group = gShownDebugGroup->next;
-        if (!group) group = gDebugWindowGroups.head;
+        group = shownDebugGroup->next;
+        if (!group) group = debugWindowGroups.head;
     } else {
-        group = gDebugWindowGroups.head;
+        group = debugWindowGroups.head;
     }
     Activate(group);
 }
@@ -365,7 +418,7 @@ void DebugWindow::Show()
 {
     if (open && hidden) {
         BeginUpdate();
-        char* to = gDebugScreenCells + (rect.left << kCellShift) + rect.top * kScreenStride;
+        char* to = debugScreenCells + (rect.left << kCellShift) + rect.top * kScreenStride;
         char* from = savedCells;
         for (int i = 0; i < savedRows; i++) {
             memcpy(to, from, savedStride);
@@ -374,7 +427,7 @@ void DebugWindow::Show()
         }
         stride = kScreenStride;
         hidden = 0;
-        cells = gDebugScreenCells;
+        cells = debugScreenCells;
         DrawFrame();
         EndScreenUpdate();
     }
@@ -422,7 +475,7 @@ void DebugWindow::Hide(int save)
 {
     if (!hidden) {
         if (save) {
-            char* from = gDebugScreenCells + (rect.left << kCellShift) + rect.top * kScreenStride;
+            char* from = debugScreenCells + (rect.left << kCellShift) + rect.top * kScreenStride;
             char* to = savedCells;
             for (int i = 0; i < savedRows; i++) {
                 memcpy(to, from, savedStride);
@@ -436,24 +489,8 @@ void DebugWindow::Hide(int save)
     }
 }
 
-// Constructs or destroys the globals of this file.
-extern "C" void DebugSession__ConstructOrDestroyStatics(int construct, int priority)
-{
-    if (priority != kDefaultInitPriority) return;
-    if (construct) {
-        new (&gDebugClock) DebugClock;
-        new (&gDebugSession) DebugSession;
-        new (&gDebugWindowGroups) List<DebugWindowGroup>(0);
-    } else {
-        gDebugWindowGroups.~List<DebugWindowGroup>();
-        gDebugSession.~DebugSession();
-    }
-}
-
-DebugConsole::~DebugConsole() {}
-
 // x and y are screen coordinates.
-char* DebugWindow::GetCellAddress(int x, int y)
+inline char* DebugWindow::GetCellAddress(int x, int y)
 {
     if (hidden) {
         x -= rect.left;
@@ -463,7 +500,7 @@ char* DebugWindow::GetCellAddress(int x, int y)
 }
 
 // Draws the frame around the window, with the title in its top row.
-void DebugWindow::DrawFrame()
+inline void DebugWindow::DrawFrame()
 {
     if (!open) return;
     if (hidden) return;
@@ -475,10 +512,10 @@ void DebugWindow::DrawFrame()
     int titleSpace = width - 4;
     if (frame == -1) return;
     BeginUpdate();
-    cell->Set(kDebugFrames[frame]->topLeft, kAttributeWhite);
+    cell->Set(debugFrames[frame]->topLeft, kAttributeWhite);
     cell++;
     if (titleLength > 0 && titleSpace > 0) {
-        cell->Set(kDebugFrames[frame]->titleLeft, kAttributeWhite);
+        cell->Set(debugFrames[frame]->titleLeft, kAttributeWhite);
         cell++;
         cell->Set(' ', kAttributeWhite);
         cell++;
@@ -492,41 +529,36 @@ void DebugWindow::DrawFrame()
         }
         cell->Set(' ', kAttributeWhite);
         cell++;
-        cell->Set(kDebugFrames[frame]->titleRight, kAttributeWhite);
+        cell->Set(debugFrames[frame]->titleRight, kAttributeWhite);
         cell++;
         count = titleSpace - titleLength;
         for (i = 0; i < count; i++) {
-            cell->Set(kDebugFrames[frame]->top, kAttributeWhite);
+            cell->Set(debugFrames[frame]->top, kAttributeWhite);
             cell++;
         }
     } else {
         for (int i = 0; i < width; i++) {
-            cell->Set(kDebugFrames[frame]->top, kAttributeWhite);
+            cell->Set(debugFrames[frame]->top, kAttributeWhite);
             cell++;
         }
     }
-    cell->Set(kDebugFrames[frame]->topRight, kAttributeWhite);
+    cell->Set(debugFrames[frame]->topRight, kAttributeWhite);
     cell++;
     cell = (DebugCell*)((char*)cell + skip);
     for (int y = 0; y < rect.Height(); y++) {
-        cell->Set(kDebugFrames[frame]->left, kAttributeWhite);
+        cell->Set(debugFrames[frame]->left, kAttributeWhite);
         cell = (DebugCell*)((char*)cell + ((width + 1) << kCellShift));
-        cell->Set(kDebugFrames[frame]->right, kAttributeWhite);
+        cell->Set(debugFrames[frame]->right, kAttributeWhite);
         cell++;
         cell = (DebugCell*)((char*)cell + skip);
     }
-    cell->Set(kDebugFrames[frame]->bottomLeft, kAttributeWhite);
+    cell->Set(debugFrames[frame]->bottomLeft, kAttributeWhite);
     cell++;
     for (int i = 0; i < width; i++) {
-        cell->Set(kDebugFrames[frame]->bottom, kAttributeWhite);
+        cell->Set(debugFrames[frame]->bottom, kAttributeWhite);
         cell++;
     }
-    cell->Set(kDebugFrames[frame]->bottomRight, kAttributeWhite);
+    cell->Set(debugFrames[frame]->bottomRight, kAttributeWhite);
     cell++;
     EndScreenUpdate();
 }
-
-// Run at the start and at the exit of the program.
-extern "C" void DebugSession__ConstructStatics() { DebugSession__ConstructOrDestroyStatics(1, kDefaultInitPriority); }
-
-extern "C" void DebugSession__DestroyStatics() { DebugSession__ConstructOrDestroyStatics(0, kDefaultInitPriority); }

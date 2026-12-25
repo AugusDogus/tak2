@@ -1452,7 +1452,10 @@ struct VoiceOverEntry {
 SIZE_CHECK(VoiceOverEntry, 0x38);
 OFFSET_CHECK(VoiceOverEntry, lines, 0x20);
 
-typedef Array<GP(VoiceOverEntry)> VoiceOverDB;
+struct VoiceOverDB : Array<GP(VoiceOverEntry)> {
+    VoiceOverDB();
+    ~VoiceOverDB();             // does not free the groups
+};
 SIZE_CHECK(VoiceOverDB, 0x18);
 
 // ---------------------------------------------------------------------------------------------
