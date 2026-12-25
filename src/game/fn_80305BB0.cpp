@@ -1,73 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-#include "game/vtab.h"
-extern "C" {
-extern GP(char) lbl_804060DC;            // pause flags at +8
-void fn_802FC868(char* o, float dt);
-}
-struct Layer { VS5(a) virtual void Bind(void* v); virtual char* Range(); };   // +0x30, +0x38
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Scrolling surface layer update for one view (cam = 4x4 view matrix, rows 0x10 apart): the eye position (minus the view
-// translation through the view rotation) is taken into the layer's frame (4x3 matrix o+0x4c) and stored, scaled in
-// x and z, as the scroll origin o+0x1e0; time o+0x148 advances; the layer's height range is set to its level
-// (o+0x40 -> +0x138) +-1; then the per-wave phases (0x60-byte records at o+0x1d8, period +0x58, phase +0x5c) bounce
-// between 0 and 1. Nothing happens while paused.
-extern "C" void fn_80305BB0(char* o, char* cam, float dt)
-{
-    if (F(U32, lbl_804060DC, 8) & 1)
-        return;
-    float tx = F(F32, cam, 0x30), ty = F(F32, cam, 0x34), tz = F(F32, cam, 0x38);
-    volatile float r0 = tx * F(F32, cam, 0x00) + Mulf(ty, F(F32, cam, 0x04));
-    volatile float r1 = tx * F(F32, cam, 0x10) + Mulf(ty, F(F32, cam, 0x14));
-    volatile float r2 = tx * F(F32, cam, 0x20) + Mulf(ty, F(F32, cam, 0x24));
-    volatile float rx = tz * F(F32, cam, 0x08) + r0;
-    volatile float ry = tz * F(F32, cam, 0x18) + r1;
-    volatile float rz = tz * F(F32, cam, 0x28) + r2;
-    float ex = -rx, ey = -ry, ez = -rz;
-    const char* X = o + 0x4c;
-    volatile float s0 = ex * F(F32, X, 0x00) + Mulf(ey, F(F32, X, 0x10));
-    volatile float s1 = ex * F(F32, X, 0x04) + Mulf(ey, F(F32, X, 0x14));
-    volatile float s2 = ex * F(F32, X, 0x08) + Mulf(ey, F(F32, X, 0x18));
-    volatile float sx = ez * F(F32, X, 0x20) + s0;
-    volatile float sy = ez * F(F32, X, 0x24) + s1;
-    volatile float sz = ez * F(F32, X, 0x28) + s2;
-    float px = sx + F(F32, X, 0x30), pz = sz + F(F32, X, 0x38), py = sy + F(F32, X, 0x34);
-    F(F32, o, 0x1e0) = px;
-    F(F32, o, 0x1e8) = pz;
-    F(F32, o, 0x1e4) = py;
-    F(F32, o, 0x1e0) = F(F32, o, 0x1e0) * F(F32, o, 0x124);
-    F(F32, o, 0x1e8) = F(F32, o, 0x1e8) * F(F32, o, 0x12c);
-    F(F32, o, 0x148) = F(F32, o, 0x148) + dt;
-    char* range = ((Layer*)o)->Range();
-    F(F32, range, 4) = F(F32, F(GP(char), o, 0x40), 0x138) - 1.0f;
-    range = ((Layer*)o)->Range();
-    F(F32, range, 0x10) = F(F32, F(GP(char), o, 0x40), 0x138) + 1.0f;
-    ((Layer*)o)->Bind(F(GP(void), o, 0x44));
-    if (F(S32, o, 0x400) != 0)
-        fn_802FC868(o, dt);
-    char* w = F(GP(char), o, 0x1d8);
-    for (S32 i = 0; i < F(S32, o, 0x1dc); i++, w += 0x60) {
-        float period = F(F32, w, 0x58);
-        if (period == 0.0f)
-            continue;
-        float ph = (1.0f / period) * dt + F(F32, w, 0x5c);
-        F(F32, w, 0x5c) = ph;
-        if (!OGe(ph, 0.0f)) {
-            ph = -ph;
-        } else {
-            if (OLe(ph, 1.0f))
-                continue;
-            ph = 2.0f - ph;
-        }
-        F(F32, w, 0x5c) = ph;
-        F(F32, w, 0x58) = -period;
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.016 PPC_POKE=0x804060DC=0x92600000,0x92600008=1
 // ppcdiff-run: PPC_VRET=0x92640000 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.016 PPC_POKE=0x804060DC=0x92600000,0x92600008=0,a1+0x40=0x92610000,0x92610138=0xc03d84f3,a1+0x44=0x92620000,a1+0x400=0,a1+0x1dc=3,a1+0x1d8=0x92630000,a1+0x124=0x3f7eea66,a1+0x12c=0x3fe82e04,a1+0x148=0x3f3d6e2f,a2+0x0=0x3fb16c70,a2+0x4=0x3fa0b903,a2+0x8=0xbfdc3d96,a2+0xc=0x3eb282c6,a2+0x10=0x3f88a390,a2+0x14=0x3f29f6f4,a2+0x18=0xbf9554b8,a2+0x1c=0x3b20c3f0,a2+0x20=0xbef0101c,a2+0x24=0x3ed1c09c,a2+0x28=0x3f2e74f0,a2+0x2c=0xbe8990e2,a2+0x30=0xbfa1474f,a2+0x34=0xbf9a61c2,a2+0x38=0xbed93b04,a2+0x3c=0x3f099353,a1+0x4c=0x3ff04781,a1+0x50=0x3f416e83,a1+0x54=0x3eab6f77,a1+0x58=0xbe3b19a1,a1+0x5c=0x3f528880,a1+0x60=0xbf205320,a1+0x64=0x3fc971fc,a1+0x68=0x3edc08a2,a1+0x6c=0x3fff2437,a1+0x70=0x3f70a745,a1+0x74=0xbfb86697,a1+0x78=0x3eef8eb7,a1+0x7c=0xbf8a5565,a1+0x80=0x3fff1172,a1+0x84=0x3f039299,a1+0x88=0xbfd0e554,0x92630058=0xbd4ccccd,0x9263005c=0x00000000,0x926300b8=0xc0000000,0x926300bc=0x00000000,0x92630118=0xc0000000,0x9263011c=0x3c23d70a
 // ppcdiff-run: PPC_VRET=0x92640000 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.05 PPC_POKE=0x804060DC=0x92600000,0x92600008=0,a1+0x40=0x92610000,0x92610138=0xc085abf7,a1+0x44=0x92620000,a1+0x400=1,a1+0x1dc=0,a1+0x1d8=0x92630000,a1+0x124=0x3f5e7a57,a1+0x12c=0x3f94d098,a1+0x148=0x40a1f5a6,a2+0x0=0x3eb5ff53,a2+0x4=0xbf9b9b15,a2+0x8=0x3f171009,a2+0xc=0x3f73bf67,a2+0x10=0x3fe716e6,a2+0x14=0xbf2daead,a2+0x18=0x3f8bd6ec,a2+0x1c=0x3f6b1a8a,a2+0x20=0xbcb9f95c,a2+0x24=0xbd93266c,a2+0x28=0xbf9c3273,a2+0x2c=0xbe9a2f73,a2+0x30=0xbdea9c49,a2+0x34=0x3e314f8b,a2+0x38=0x3f6a5eff,a2+0x3c=0x3f5a9e61,a1+0x4c=0xbf29f1a7,a1+0x50=0xbdffda48,a1+0x54=0xbf9a50e5,a1+0x58=0x3f02f7b1,a1+0x5c=0x3f806a06,a1+0x60=0xbf1e467e,a1+0x64=0x3fc539f2,a1+0x68=0x3fe2b6b8,a1+0x6c=0xbf953018,a1+0x70=0x3fba7367,a1+0x74=0x3f1fc2e0,a1+0x78=0x3eed0e1d,a1+0x7c=0xbf4f9387,a1+0x80=0x3fb1685b,a1+0x84=0xbee54a75,a1+0x88=0xbf495c0d,0x92630058=0x3d4ccccd,0x9263005c=0x3f7d70a4,0x926300b8=0xbd4ccccd,0x926300bc=0x3f000000,0x92630118=0xbd4ccccd,0x9263011c=0x3c23d70a
@@ -81,3 +11,94 @@ extern "C" void fn_80305BB0(char* o, char* cam, float dt)
 // ppcdiff-run: PPC_VRET=0x92640000 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.05 PPC_POKE=0x804060DC=0x92600000,0x92600008=0,a1+0x40=0x92610000,0x92610138=0xc006e049,a1+0x44=0x92620000,a1+0x400=1,a1+0x1dc=0,a1+0x1d8=0x92630000,a1+0x124=0x3f9a251c,a1+0x12c=0x3f4165a8,a1+0x148=0x3f093627,a2+0x0=0xbf8552cd,a2+0x4=0x3f3292b1,a2+0x8=0x3f7cdab7,a2+0xc=0xbf3c6c7b,a2+0x10=0x3fa8e71a,a2+0x14=0x3ae3b193,a2+0x18=0x3f0f13ac,a2+0x1c=0x3f6577cb,a2+0x20=0xbf199e5f,a2+0x24=0xbf98082c,a2+0x28=0x3fc452b1,a2+0x2c=0xbff2dfe5,a2+0x30=0x3f786ec8,a2+0x34=0xbfffbe4a,a2+0x38=0x3f93ebe3,a2+0x3c=0x3fe042f7,a1+0x4c=0x3f6031e6,a1+0x50=0x3fd5a18f,a1+0x54=0x3ffd77e2,a1+0x58=0x3ed3f481,a1+0x5c=0x3fb89b68,a1+0x60=0xbf0433fd,a1+0x64=0x3eee5bfc,a1+0x68=0xbf2681ee,a1+0x6c=0xbf91e7ea,a1+0x70=0x3ff7accd,a1+0x74=0xbf417a22,a1+0x78=0xbf16accf,a1+0x7c=0x3ff0c5b5,a1+0x80=0x3f7f1c9f,a1+0x84=0x3f9ab7c0,a1+0x88=0x3fb9fe86,0x92630058=0xbd4ccccd,0x9263005c=0x3f7d70a4,0x926300b8=0x3d4ccccd,0x926300bc=0x3f7d70a4,0x92630118=0x3d4ccccd,0x9263011c=0x3c23d70a
 // ppcdiff-run: PPC_VRET=0x92640000 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.05 PPC_POKE=0x804060DC=0x92600000,0x92600008=0,a1+0x40=0x92610000,0x92610138=0xc0204d20,a1+0x44=0x92620000,a1+0x400=0,a1+0x1dc=2,a1+0x1d8=0x92630000,a1+0x124=0x3fd71bcf,a1+0x12c=0x3f1d5aa6,a1+0x148=0x3f6de205,a2+0x0=0x3e153a1a,a2+0x4=0x3e24080e,a2+0x8=0xbfa8ac15,a2+0xc=0x3f973880,a2+0x10=0xbf2b44b8,a2+0x14=0x3fddd47b,a2+0x18=0xbedb70c6,a2+0x1c=0x3f24a034,a2+0x20=0x3fa69b1e,a2+0x24=0xbfcdb8b5,a2+0x28=0x3d60bad7,a2+0x2c=0x3f80f522,a2+0x30=0x3fdc2a66,a2+0x34=0xbf6f9a1d,a2+0x38=0xbf90ffa1,a2+0x3c=0x3e04c6d4,a1+0x4c=0xbea663f5,a1+0x50=0xbf9e45c8,a1+0x54=0x3fdcc650,a1+0x58=0xbf41a0df,a1+0x5c=0xbfc514d2,a1+0x60=0x3fc26429,a1+0x64=0x3fc631fe,a1+0x68=0x3f856f60,a1+0x6c=0x3eb485d5,a1+0x70=0x3f24eac8,a1+0x74=0xbfbf2035,a1+0x78=0x3f322d03,a1+0x7c=0xbe044ef2,a1+0x80=0xbff21244,a1+0x84=0xbfa0b52b,a1+0x88=0xbf36be78,0x92630058=0x00000000,0x9263005c=0x00000000,0x926300b8=0x40000000,0x926300bc=0x3c23d70a,0x92630118=0x3d4ccccd,0x9263011c=0x00000000
 // ppcdiff-run: PPC_VRET=0x92640000 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.016 PPC_POKE=0x804060DC=0x92600000,0x92600008=0,a1+0x40=0x92610000,0x92610138=0x405b8388,a1+0x44=0x92620000,a1+0x400=1,a1+0x1dc=1,a1+0x1d8=0x92630000,a1+0x124=0x3f0e3f60,a1+0x12c=0x3f25b245,a1+0x148=0x4098f3f6,a2+0x0=0x3fb04831,a2+0x4=0xbfb8d9d4,a2+0x8=0xbe80e04c,a2+0xc=0x3fac99b0,a2+0x10=0xbf9f33ed,a2+0x14=0x3d281c11,a2+0x18=0xbfd96ed8,a2+0x1c=0xbfa82eec,a2+0x20=0xbfa1cd75,a2+0x24=0x3ffb6146,a2+0x28=0xbfeacca9,a2+0x2c=0xbffd4dae,a2+0x30=0xbfd7503a,a2+0x34=0xbf481f9c,a2+0x38=0x3fcf8728,a2+0x3c=0x3dff6001,a1+0x4c=0xbfdbe683,a1+0x50=0x3f9cd5ed,a1+0x54=0xbff31d02,a1+0x58=0xbf5acf1b,a1+0x5c=0xbf4414ba,a1+0x60=0xbf54aaad,a1+0x64=0xbf3e9944,a1+0x68=0x3f2d9d64,a1+0x6c=0xbf43ffb0,a1+0x70=0xbfc0899d,a1+0x74=0xbf907018,a1+0x78=0xbfd5fd66,a1+0x7c=0x3fd0eb27,a1+0x80=0xbfff3d63,a1+0x84=0xbf0ae2e8,a1+0x88=0x3ff646d5,0x92630058=0x3d4ccccd,0x9263005c=0x3f000000,0x926300b8=0x3d4ccccd,0x926300bc=0x00000000,0x92630118=0xc0000000,0x9263011c=0x3f000000
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct M4 { F32 m[4][4]; };
+struct View { char p0[0x10]; M4 mtx; };
+struct Pause { char p0[8]; U32 flags; };
+struct Level { char p0[0x138]; F32 height; };
+struct Box { char p0[4]; F32 lo; char p8[8]; F32 hi; };
+struct Wave {                                                        // 0x60 bytes
+    char p0[0x58]; F32 rate, phase;
+    void Step(float dt)
+    {
+        if (rate == 0.0f) return;
+        phase += 1.0f / rate * dt;
+        if (phase < 0.0f) {
+            phase = -phase;
+            rate = -rate;
+        } else if (phase > 1.0f) {
+            phase = 2.0f - phase;
+            rate = -rate;
+        }
+    }
+};
+struct WaveList { GP(Wave) items; S32 count; };
+struct LayerBase {
+    VS5(a)
+    virtual void Bind(View*);
+    virtual Box* Range();
+};
+struct Layer : LayerBase {
+    char p4[0x3c];
+    GP(Level) level;
+    GP(View) view;
+    char p48[4];
+    M4 toLocal;
+    char p8c[0x98];
+    Vec3f scale;
+    char p130[0x18];
+    F32 time;
+    char p14c[0x8c];
+    WaveList waves;
+    Vec3f origin;
+    char p1ec[0x214];
+    S32 simulate;
+};
+extern "C" {
+extern GP(Pause) lbl_804060DC;            // pause flags at +8
+void fn_802FC868(Layer* o, float dt);
+}
+static inline Vec3f Rotate(const Vec3f& v, const M4& M)
+{
+    return Vec3f(v.x * M.m[0][0] + v.y * M.m[0][1] + v.z * M.m[0][2],
+                 v.x * M.m[1][0] + v.y * M.m[1][1] + v.z * M.m[1][2],
+                 v.x * M.m[2][0] + v.y * M.m[2][1] + v.z * M.m[2][2]);
+}
+// Returns the result by value as well; the unused copy is in the retail code.
+static inline Vec3f TransformTo(Vec3f& d, const Vec3f& v, const M4& M)
+{
+    d.Set(v.x * M.m[0][0] + v.y * M.m[1][0] + v.z * M.m[2][0] + M.m[3][0],
+          v.x * M.m[0][1] + v.y * M.m[1][1] + v.z * M.m[2][1] + M.m[3][1],
+          v.x * M.m[0][2] + v.y * M.m[1][2] + v.z * M.m[2][2] + M.m[3][2]);
+    return d;
+}
+static inline Vec3f Pos(const M4& M) { return Vec3f(M.m[3][0], M.m[3][1], M.m[3][2]); }
+static inline void Negate(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); }
+// Scrolling surface layer update for one view (cam = view matrix): the eye position (minus the view translation
+// through the view rotation) is taken into the layer's frame and stored, scaled in x and z, as the scroll origin; time
+// advances; the layer's height range is set to its level +-1; then the per-wave phases bounce between 0 and 1.
+// Nothing happens while paused.
+extern "C" void fn_80305BB0(Layer* o, float dt, M4* cam)
+{
+    if (lbl_804060DC->flags & 1) return;
+    Vec3f t;
+    t = Pos(*cam);
+    Vec3f eye = Rotate(t, *cam);
+    Negate(eye);
+    Vec3f at;
+    at = Pos(o->view->mtx);
+    TransformTo(o->origin, eye, o->toLocal);
+    Vec3f& origin = o->origin;
+    origin.x *= o->scale.x;
+    origin.z *= o->scale.z;
+    o->time += dt;
+    o->Range()->lo = o->level->height - 1.0f;
+    o->Range()->hi = o->level->height + 1.0f;
+    o->Bind(o->view);
+    if (o->simulate) fn_802FC868(o, dt);
+    Wave* w = o->waves.items;
+    for (int i = 0; i < o->waves.count; i++, w++)
+        w->Step(dt);
+}

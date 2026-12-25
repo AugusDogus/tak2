@@ -1,121 +1,205 @@
 #include "port/types.h"
+#ifdef TAK2_HOST
+#include <new>
+#else
+inline void* operator new(unsigned, void* p) { return p; }
+#endif
 extern "C" {
-void memset(void*, int, int);
-void memcpy(void*, const void*, ...);
-void memmove(void*, const void*, int);
 extern char lbl_803821D0[];              // sound channel vtable
-extern char lbl_80381860[];              // "music"
-extern char lbl_80381868[];              // "dialog"
-char* fn_8025DAE0(char*);                // base ctor
-char* fn_8025FF6C(char*);                // channel base ctor
-void fn_8026014C(char*, const char*);    // name a channel
+int fn_8025DAE0(void*);                  // base constructor
+int fn_8025FF6C(void*);                  // channel base constructor
+int fn_8026014C(void*, const char*);     // names a channel
 }
-struct Ring {
-    GP(GP(void)) data;
+#ifdef TAK2_HOST
+#include <string.h>
+#else
+extern "C" {
+void* memset(void*, int, unsigned);
+void* memcpy(void*, const void*, ...);
+void* memmove(void*, const void*, unsigned);
+}
+#endif
+template <class T> struct Array {
+    GP(T) data;
     S32 count;
     S32 cap;
     S32 grow;
-    S32 clear;
-    S32 owns;
-    int Insert(int at, void* const& v) {
+    S32 clearOnFree;
+    S32 f14;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    void Wipe() { if (clearOnFree && data) memset(data, 0, cap * sizeof(T)); }
+    Array(int c, int g)
+    {
+        data = PORT_NEW_ARR(T, c);
+        cap = c;
+        count = 0;
+        grow = g;
+        clearOnFree = 0;
+        f14 = 0;
+    }
+    // Default capacity.
+    Array(int g)
+    {
+        data = PORT_NEW_ARR(T, 8);
+        cap = 8;
+        count = 0;
+        grow = g;
+        clearOnFree = 0;
+        f14 = 0;
+    }
+    Array(int c, int g, int own)
+    {
+        data = PORT_NEW_ARR(T, c);
+        count = 0;
+        cap = c;
+        grow = g;
+        clearOnFree = 0;
+        f14 = own;
+        Wipe();
+    }
+    int Insert(int i, const T& v)
+    {
         if (count == cap) {
-            int old = count * 4;
-            int bytes = (count + grow) * 4;
-            GP(void)* p = new void*[count + grow];
-            if (!p) return 0;
+            int oldSize = count * sizeof(T);
+            int newSize = (count + grow) * sizeof(T);
+            T* nd = (T*)PORT_NEW_ARR(char, newSize);
+            if (!nd) return 0;
             if (data) {
-                memcpy(p, data, old);
-                if (data) delete data;
+                memcpy(nd, data, oldSize);
+                if (data) PORT_DELETE(data);
             }
-            data = p;
-            cap += grow;
-            if (clear) memset((char*)p + old, 0, bytes - old);
+            data = nd;
+            cap = cap + grow;
+            if (clearOnFree) memset((char*)nd + oldSize, 0, newSize - oldSize);
         }
-        GP(void)* d = data + at;
-        int n = count - at;
-        if (n) memmove(d + 1, d, n * 4);
-        *d = v;
+        T* d = data;
+        T* at = d + i;
+        int tail = count - i;
+        if (tail) memmove(at + 1, at, tail * sizeof(T));
+        d[i] = v;
         count++;
         return 1;
     }
+    int Add(const T& v) { return Insert(count, v); }
 };
-static inline Ring* NewRing(int cap, int grow)
-{
-    Ring* r = new Ring;
-    r->data = new void*[cap];
-    r->count = 0; r->cap = cap; r->grow = grow; r->clear = 0; r->owns = 0;
-    return r;
-}
-struct RingRef { GP(Ring) r; S32 owns; };
-// Free-list pool: nodes of `size` bytes allocated `per` at a time; blocks kept in a ring.
-struct Pool {
-    GP(char) head;                          // +0x0 free list (next pointer at +0)
-    S32 grow;                            // +0x4
-    GP(Ring) blocks;                        // +0x8
-    S32 ready;                           // +0xc
-    void Init(int g, int size, int per) {
-        grow = g;
+// Free-list pool: blocks of n nodes; the first word of a free node points to the next one.
+template <class T> struct Pool {
+    GP(T) head;
+    S32 n;
+    GP(Array<GP(T)>) blocks;
+    S32 used;
+    void SetUsed(int u) { used = u; }
+    Pool(int perBlock, int initial)
+    {
+        n = perBlock;
         head = 0;
-        ready = 0;
-        if (grow == 0) {
-            Ring* r = new Ring;
-            r->data = new void*[1];
-            r->cap = 1; r->owns = 0; r->count = 0; r->grow = 0; r->clear = 0;
-            blocks = r;
-        } else {
-            blocks = NewRing(8, 4);
+        used = 0;
+        Init(initial);
+    }
+    void Init(int c)
+    {
+        if (n == 0) blocks = new Array<GP(T)>(1, 0);
+        else blocks = new Array<GP(T)>(4);
+        Grow(c);
+    }
+    int Grow(int c)
+    {
+        GP(T) blk = PORT_NEW_ARR(T, c);
+        if (!blk) return 0;
+        if (!blocks->Add(blk)) return 0;
+        T* first;
+        T* last;
+        T* p = blk;
+        for (unsigned i = 0; i < (unsigned)c; i++) {
+            if (i == 0) first = p;
+            if ((int)i == c - 1) last = p;
+            T* nx = p + 1;
+            p->next = nx;
+            p = nx;
         }
-        char* b = new char[size * per];
-        if (b && blocks->Insert(blocks->count, b)) {
-            char* first = 0;
-            char* last = 0;
-            char* p = b;
-            for (int i = 0; i < per; i++) {
-                if (i == 0) first = p;
-                if (i == per - 1) last = p;
-                *(GP(char)*)p = p + size;
-                p += size;
+        last->next = head;
+        head = first;
+        return 1;
+    }
+    T* Alloc()
+    {
+        if (!blocks) Init(n);
+        if (!head) {
+            if (n) {
+                if (!Grow(n)) return 0;
+            } else {
+                return 0;
             }
-            *(GP(char)*)last = head;
-            head = first;
         }
+        T* p = head;
+        head = p->next;
+        return p;
     }
 };
-struct Mgr {
-    char base[0xcc];
-    char chan[0xb8];                     // +0xcc dialog channel (vptr at +0xb0 inside)
-    S32 w184;                            // +0x184
-    RingRef ringA;                       // +0x188
-    RingRef ringB;                       // +0x190
-    Pool pool78a;                        // +0x198 0x78-byte nodes, 8 per block
-    Pool pool78b;                        // +0x1a8 0x78-byte nodes, 16 per block
-    Pool pool44;                         // +0x1b8 0x44-byte nodes, 8 per block
-    S32 list[4];                         // +0x1c8
+
+struct Node78 { GP(Node78) next; char pad4[0x78 - 4]; };
+struct Node44 { GP(Node44) next; char pad4[0x44 - 4]; };
+template <class T> struct ArrayRef {
+    GP(Array<GP(T)>) r;
+    S32 owns;
+    ArrayRef(int cap, int grow, int own = 0)
+    {
+        r = new Array<GP(T)>(cap, grow, 0);
+        owns = own;
+    }
 };
-// Sound manager ctor: base ("music" channel), "dialog" channel, two rings, three node pools.
-extern "C" Mgr* fn_8025A980(Mgr* m)
-{
-    fn_8025DAE0((char*)m);
-    fn_8025FF6C(m->chan);
-    *(GP(char)*)(m->chan + 0xb0) = lbl_803821D0;
-    m->ringA.r = NewRing(8, 4);
-    m->ringA.owns = 0;
-    m->ringB.r = NewRing(8, 4);
-    m->ringB.owns = 0;
-    m->pool78a.Init(4, 0x78, 8);
-    m->pool78b.Init(8, 0x78, 16);
-    m->pool44.Init(4, 0x44, 8);
-    m->list[1] = 0;
-    m->list[0] = 0;
-    m->list[3] = 0;
-    m->list[2] = 1;
-    m->ringA.r->owns = 1;
-    m->ringB.r->owns = 1;
-    m->pool78a.ready = 1;
-    m->pool78b.ready = 1;
-    m->pool44.ready = 1;
-    m->w184 = 0;
-    fn_8026014C((char*)m, lbl_80381860);
-    fn_8026014C(m->chan, lbl_80381868);
-    return m;
-}
+struct Bank;
+struct Sample;
+struct Base {
+    char pad0[0xcc];
+    Base() { fn_8025DAE0(this); }
+};
+struct ChannelBase {
+    char pad0[0xb0];
+    GP(char) vt;
+    ChannelBase() { fn_8025FF6C(this); }
+};
+struct Channel : ChannelBase {
+    S32 fb4;
+    S32 paused;
+    Channel() { vt = lbl_803821D0; }
+};
+struct List {
+    GP(void) head;
+    GP(void) tail;
+    S32 own;
+    S32 count;
+    List() { tail = 0; head = 0; own = 1; count = 0; }
+};
+struct Player : Base {
+    Channel dialog;          // +0xcc
+    ArrayRef<Bank> banks;    // +0x188
+    ArrayRef<Sample> samples;
+    Pool<Node78> poolA;      // +0x198
+    Pool<Node78> poolB;
+    Pool<Node44> poolC;
+    List list;               // +0x1c8
+    void Init()
+    {
+        new (static_cast<Base*>(this)) Base;
+        new (&dialog) Channel;
+        new (&banks) ArrayRef<Bank>(8, 4);
+        new (&samples) ArrayRef<Sample>(8, 4);
+        new (&poolA) Pool<Node78>(4, 8);
+        new (&poolB) Pool<Node78>(8, 16);
+        new (&poolC) Pool<Node44>(4, 8);
+        new (&list) List;
+        banks.r->f14 = 1;
+        samples.r->f14 = 1;
+        poolA.SetUsed(1);
+        poolB.SetUsed(1);
+        poolC.SetUsed(1);
+        dialog.paused = 0;
+        fn_8026014C(this, "music");
+        fn_8026014C(&dialog, "dialog");
+    }
+};
+// Constructor: base ("music" channel), "dialog" channel, two owning arrays, three node pools, a list.
+extern "C" Player* fn_8025A980(Player* o) { o->Init(); return o; }

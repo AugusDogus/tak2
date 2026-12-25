@@ -15,82 +15,143 @@
 // ppcdiff-sweep: prange=0x92000018:0:5 PPC_ARGS=a3=0x92000000,a4=0 PPC_POKE=0x92000008=0x1,0x9200000c=0xffffff00
 // ppcdiff-sweep: prange=0x92000018:0:5 PPC_ARGS=a3=0x92000000,a4=0 PPC_POKE=0x92000008=0xff,0x9200000c=0xffffff00
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
+#include "math/vec.h"
+// Quadtree node of the water patch, 0x1f bytes.
+struct Node {
+    U8 parent;          // +0x00 parent node, 0xff = none
+    U8 quad;            // +0x01 quadrant of the parent this node fills
+    U8 b2;
+    U8 child[4];        // +0x03
+    U8 side[4];         // +0x07 neighbours
+    U8 around[4][4];    // +0x0b per quadrant: the cells sharing its centre corner, 0xff = none
+    U8 count[4];        // +0x1b per quadrant: how many of them exist
+};
+struct Cell {
+    Vec3f edge[4];      // +0x00
+    Vec3f mid[4];       // +0x30
+    Vec3f edgeN[4];     // +0x60
+    Vec3f midN[4];      // +0x90
+};
+struct Water {
+    char pad0[0x144];
+    GP(Node) nodes;     // +0x144
+    char pad148[0x15c - 0x148];
+    GP(Cell) cells;     // +0x15c
+    Vec3f border[5];    // +0x160
+    Vec3f borderN[5];   // +0x19c
+};
 extern "C" {
-void fn_80301A34(char* t, int kind, int b, char* q, char* a, int i, int a1);
-void fn_80300F5C(char* t, int tag, char* p1, char* p2);
+void fn_80301A34(Water* w, int side, int base, int cell, Node* n, int q, int q2);
+void fn_80300F5C(Water* w, int vi, Vec3f* pos, Vec3f* nrm);
 }
-// Tables of the clip record a: four byte tables at a+0xb (B), +0xc (C), +0xd (D), +0xe (E), 4 bytes per edge i, entry 0xff = unused;
-// the entries index the 0xc0-byte vertex records at t[0x15c].
-static inline void Emit(char* t, int tag, const char* a, int tab, int i) {
-    int e = F(unsigned char, a, tab + i * 4);
-    char* r = F(char*, t, 0x15c) + e * 0xc0;
-    int o1, o2;
-    if (tab == 0xb) { o1 = 0xc; o2 = 0x6c; }
-    else if (tab == 0xc) { o1 = 0; o2 = 0x60; }
-    else if (tab == 0xd) { o1 = 0x24; o2 = 0x84; }
-    else { o1 = 0x18; o2 = 0x78; }
-    fn_80300F5C(t, tag, r + o1, r + o2);
-}
-static inline int Kind(int tab) { return tab == 0xb ? 0 : tab == 0xc ? 2 : tab == 0xd ? 1 : 3; }
-static inline bool Has(const char* a, int tab, int i) { return F(unsigned char, a, tab + i * 4) != 0xff; }
-
-// Clip step for polygon edge i of the record a: by the mode a[0x1b+i] (0..4) the combination of up to four neighbour vertex records
-// (tables B/C/D/E) that are present is emitted behind b (tags b+5..b+8) after the edge classification fn_80301A34; the mode written
-// to *ctrl (0,1,3|2,4,5) and the number of emitted points (5..9) are returned.
-extern "C" int fn_80301CB0(char* t, char* q, char* a, int i, int b, char* ctrl) {
-    int m = F(unsigned char, a, 0x1b + i);
-    int n = 5;
-    if (m == 0) {
-        fn_80301A34(t, 0, b, q, a, i, F(unsigned char, a, 1));
-        *ctrl = m;
-    } else if (m == 1) {
-        *ctrl = m;
-        int first;
-        if (Has(a, 0xd, i)) first = 0xd;
-        else if (Has(a, 0xe, i)) first = 0xe;
-        else if (Has(a, 0xc, i)) first = 0xc;
-        else first = 0xb;
-        n = 6;
-        fn_80301A34(t, Kind(first), b, q, a, i, F(unsigned char, a, 1));
-        Emit(t, b + 5, a, first, i);
-    } else if (m == 2) {
-        *ctrl = 3;
-        int p, r;
-        if (Has(a, 0xd, i)) {
-            if (Has(a, 0xe, i)) { *ctrl = m; p = 0xd; r = 0xe; }
-            else if (Has(a, 0xb, i)) { p = 0xb; r = 0xd; }
-            else { p = 0xd; r = 0xc; }
+// Emits the vertices of quadrant q of node n behind vertex `base`: the fan of fn_80301A34, turned so that it starts at the
+// first existing neighbour, then one edge point per neighbour cell. Writes the shape (index strip kind) to *kind and
+// returns the number of vertices.
+extern "C" int fn_80301CB0(Water* w, int cell, Node* n, int q, int base, U8* kind)
+{
+    int count = 5;
+    switch (n->count[q]) {
+    case 0:
+        fn_80301A34(w, 0, base, cell, n, q, n->quad);
+        *kind = 0;
+        break;
+    case 1:
+        *kind = 1;
+        if (n->around[q][2] != 0xff) {
+            fn_80301A34(w, 1, base, cell, n, q, n->quad);
+            count = 6;
+            fn_80300F5C(w, base + 5, &w->cells[n->around[q][2]].edge[3], &w->cells[n->around[q][2]].edgeN[3]);
+        } else if (n->around[q][3] != 0xff) {
+            fn_80301A34(w, 3, base, cell, n, q, n->quad);
+            count = 6;
+            fn_80300F5C(w, base + 5, &w->cells[n->around[q][3]].edge[2], &w->cells[n->around[q][3]].edgeN[2]);
+        } else if (n->around[q][1] != 0xff) {
+            fn_80301A34(w, 2, base, cell, n, q, n->quad);
+            count = 6;
+            fn_80300F5C(w, base + 5, &w->cells[n->around[q][1]].edge[0], &w->cells[n->around[q][1]].edgeN[0]);
         } else {
-            if (Has(a, 0xb, i)) {
-                if (Has(a, 0xc, i)) { *ctrl = m; p = 0xb; r = 0xc; }
-                else { p = 0xe; r = 0xb; }
-            } else { p = 0xc; r = 0xe; }
+            fn_80301A34(w, 0, base, cell, n, q, n->quad);
+            count = 6;
+            fn_80300F5C(w, base + 5, &w->cells[n->around[q][0]].edge[1], &w->cells[n->around[q][0]].edgeN[1]);
         }
-        n = 7;
-        fn_80301A34(t, Kind(p), b, q, a, i, F(unsigned char, a, 1));
-        Emit(t, b + 5, a, p, i);
-        Emit(t, b + 6, a, r, i);
-    } else if (m == 3) {
-        int p, r, s;
-        if (!Has(a, 0xd, i)) { p = 0xe; r = 0xb; s = 0xc; }
-        else if (!Has(a, 0xe, i)) { p = 0xd; r = 0xc; s = 0xb; }
-        else if (!Has(a, 0xc, i)) { p = 0xb; r = 0xd; s = 0xe; }
-        else { p = 0xc; r = 0xe; s = 0xd; }
-        n = 8;
-        fn_80301A34(t, Kind(p), b, q, a, i, F(unsigned char, a, 1));
-        Emit(t, b + 5, a, p, i);
-        Emit(t, b + 6, a, r, i);
-        Emit(t, b + 7, a, s, i);
-        *ctrl = 4;
-    } else if (m == 4) {
-        fn_80301A34(t, 0, b, q, a, i, F(unsigned char, a, 1));
-        n = 9;
-        Emit(t, b + 5, a, 0xb, i);
-        Emit(t, b + 6, a, 0xd, i);
-        Emit(t, b + 7, a, 0xc, i);
-        Emit(t, b + 8, a, 0xe, i);
-        *ctrl = 5;
+        break;
+    case 2:
+        *kind = 3;
+        if (n->around[q][2] != 0xff) {
+            if (n->around[q][3] != 0xff) {
+                *kind = 2;
+                fn_80301A34(w, 1, base, cell, n, q, n->quad);
+                count = 7;
+                fn_80300F5C(w, base + 5, &w->cells[n->around[q][2]].edge[3], &w->cells[n->around[q][2]].edgeN[3]);
+                fn_80300F5C(w, base + 6, &w->cells[n->around[q][3]].edge[2], &w->cells[n->around[q][3]].edgeN[2]);
+            } else if (n->around[q][0] != 0xff) {
+                fn_80301A34(w, 0, base, cell, n, q, n->quad);
+                count = 7;
+                fn_80300F5C(w, base + 5, &w->cells[n->around[q][0]].edge[1], &w->cells[n->around[q][0]].edgeN[1]);
+                fn_80300F5C(w, base + 6, &w->cells[n->around[q][2]].edge[3], &w->cells[n->around[q][2]].edgeN[3]);
+            } else {
+                fn_80301A34(w, 1, base, cell, n, q, n->quad);
+                count = 7;
+                fn_80300F5C(w, base + 5, &w->cells[n->around[q][2]].edge[3], &w->cells[n->around[q][2]].edgeN[3]);
+                fn_80300F5C(w, base + 6, &w->cells[n->around[q][1]].edge[0], &w->cells[n->around[q][1]].edgeN[0]);
+            }
+        } else if (n->around[q][0] != 0xff) {
+            if (n->around[q][1] != 0xff) {
+                *kind = 2;
+                fn_80301A34(w, 0, base, cell, n, q, n->quad);
+                count = 7;
+                fn_80300F5C(w, base + 5, &w->cells[n->around[q][0]].edge[1], &w->cells[n->around[q][0]].edgeN[1]);
+                fn_80300F5C(w, base + 6, &w->cells[n->around[q][1]].edge[0], &w->cells[n->around[q][1]].edgeN[0]);
+            } else {
+                fn_80301A34(w, 3, base, cell, n, q, n->quad);
+                count = 7;
+                fn_80300F5C(w, base + 5, &w->cells[n->around[q][3]].edge[2], &w->cells[n->around[q][3]].edgeN[2]);
+                fn_80300F5C(w, base + 6, &w->cells[n->around[q][0]].edge[1], &w->cells[n->around[q][0]].edgeN[1]);
+            }
+        } else {
+            fn_80301A34(w, 2, base, cell, n, q, n->quad);
+            count = 7;
+            fn_80300F5C(w, base + 5, &w->cells[n->around[q][1]].edge[0], &w->cells[n->around[q][1]].edgeN[0]);
+            fn_80300F5C(w, base + 6, &w->cells[n->around[q][3]].edge[2], &w->cells[n->around[q][3]].edgeN[2]);
+        }
+        break;
+    case 3:
+        if (n->around[q][2] == 0xff) {
+            fn_80301A34(w, 3, base, cell, n, q, n->quad);
+            count = 8;
+            fn_80300F5C(w, base + 5, &w->cells[n->around[q][3]].edge[2], &w->cells[n->around[q][3]].edgeN[2]);
+            fn_80300F5C(w, base + 6, &w->cells[n->around[q][0]].edge[1], &w->cells[n->around[q][0]].edgeN[1]);
+            fn_80300F5C(w, base + 7, &w->cells[n->around[q][1]].edge[0], &w->cells[n->around[q][1]].edgeN[0]);
+        } else if (n->around[q][3] == 0xff) {
+            fn_80301A34(w, 1, base, cell, n, q, n->quad);
+            count = 8;
+            fn_80300F5C(w, base + 5, &w->cells[n->around[q][2]].edge[3], &w->cells[n->around[q][2]].edgeN[3]);
+            fn_80300F5C(w, base + 6, &w->cells[n->around[q][1]].edge[0], &w->cells[n->around[q][1]].edgeN[0]);
+            fn_80300F5C(w, base + 7, &w->cells[n->around[q][0]].edge[1], &w->cells[n->around[q][0]].edgeN[1]);
+        } else if (n->around[q][1] == 0xff) {
+            fn_80301A34(w, 0, base, cell, n, q, n->quad);
+            count = 8;
+            fn_80300F5C(w, base + 5, &w->cells[n->around[q][0]].edge[1], &w->cells[n->around[q][0]].edgeN[1]);
+            fn_80300F5C(w, base + 6, &w->cells[n->around[q][2]].edge[3], &w->cells[n->around[q][2]].edgeN[3]);
+            fn_80300F5C(w, base + 7, &w->cells[n->around[q][3]].edge[2], &w->cells[n->around[q][3]].edgeN[2]);
+        } else {
+            fn_80301A34(w, 2, base, cell, n, q, n->quad);
+            count = 8;
+            fn_80300F5C(w, base + 5, &w->cells[n->around[q][1]].edge[0], &w->cells[n->around[q][1]].edgeN[0]);
+            fn_80300F5C(w, base + 6, &w->cells[n->around[q][3]].edge[2], &w->cells[n->around[q][3]].edgeN[2]);
+            fn_80300F5C(w, base + 7, &w->cells[n->around[q][2]].edge[3], &w->cells[n->around[q][2]].edgeN[3]);
+        }
+        *kind = 4;
+        break;
+    case 4:
+        fn_80301A34(w, 0, base, cell, n, q, n->quad);
+        count = 9;
+        fn_80300F5C(w, base + 5, &w->cells[n->around[q][0]].edge[1], &w->cells[n->around[q][0]].edgeN[1]);
+        fn_80300F5C(w, base + 6, &w->cells[n->around[q][2]].edge[3], &w->cells[n->around[q][2]].edgeN[3]);
+        fn_80300F5C(w, base + 7, &w->cells[n->around[q][1]].edge[0], &w->cells[n->around[q][1]].edgeN[0]);
+        fn_80300F5C(w, base + 8, &w->cells[n->around[q][3]].edge[2], &w->cells[n->around[q][3]].edgeN[2]);
+        *kind = 5;
+        break;
     }
-    return n;
+    return count;
 }

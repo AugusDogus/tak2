@@ -1,61 +1,77 @@
 #include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Anim { VS5(a) virtual void Go(void*); };
-extern "C" {
-extern const F32 lbl_8038A054[];
-void fn_801BCD70(int);
-void fn_801BCE44(int);
-void fn_8026F9E0(void*);
-void fn_8026FA30(void*, void*);
-Vec3f fn_8026FCB8(void*);
-void fn_8026FF48(void*, void*, void*);
-float fn_8018CF54(float);
+struct Box { Vec3f lo, hi; };
+struct M4 { F32 m[16]; };
+inline Vec3f operator*(const Vec3f& v, const M4& M) {
+    return Vec3f(v.x * M.m[0] + v.y * M.m[4] + v.z * M.m[8] + M.m[12],
+                 v.x * M.m[1] + v.y * M.m[5] + v.z * M.m[9] + M.m[13],
+                 v.x * M.m[2] + v.y * M.m[6] + v.z * M.m[10] + M.m[14]);
 }
-extern "C" void fn_802E17A0(char* o)
-{
-    fn_801BCD70(0xf);
-    fn_8026F9E0(o + 0x14);
-    for (int i = 1; i < F(int, o, 0x94) * F(int, o, 0x98); i++)
-        fn_8026FA30(o + 0x14, F(char*, o, 0x90) + i * 0xe0 + 0x4c);
-    Vec3f c = fn_8026FCB8(o + 0x14);
-    F(Vec3f, o, 4) = c;
-    Vec3f d(F(float, o, 4) - F(float, o, 0x14), F(float, o, 8) - F(float, o, 0x18), F(float, o, 0xc) - F(float, o, 0x1c));
-    Vec3f sq(d.x * d.x, d.y * d.y, d.z * d.z);
-    F(float, o, 0x10) = fn_8018CF54(sq.x + sq.y + sq.z);
-    char* e = F(char*, o, 0x8c);
-    Vec3f v = F(Vec3f, o, 4);
-    F32* M = (F32*)(e + 0x10);
-    Vec3f r(v.x * M[0] + v.y * M[4] + v.z * M[8] + M[12],
-            v.x * M[1] + v.y * M[5] + v.z * M[9] + M[13],
-            v.x * M[2] + v.y * M[6] + v.z * M[10] + M[14]);
-    F(Vec3f, e, 0x50) = r;
-    e = F(char*, o, 0x8c);
-    if (F(unsigned char, e, 1) & 0x20) {
-        F(Anim*, e, 0x78)->Go(e);
-    } else {
-        float K = lbl_8038A054[0];
-        char* t;
-        if (!(F(unsigned short, e, 2) & 4))
-            t = F(char*, e, 0x78);
-        else {
-            char* mm = F(char*, e, 0x78);
-            if (!(K >= F(float, mm, 8)))
-                t = F(char*, mm, 0);
-            else if (!(K >= F(float, mm, 0xc)))
-                t = F(char*, mm, 4);
-            else
-                t = F(char*, mm, 8);
-        }
-        if (t) {
-            fn_8026FF48(t + 0x14, e + 0x60, e + 0x10);
-            Vec3f c2 = fn_8026FCB8(e + 0x60);
-            F(Vec3f, e, 0x50) = c2;
-            Vec3f d2(F(float, e, 0x50) - F(float, e, 0x60), F(float, e, 0x54) - F(float, e, 0x64), F(float, e, 0x58) - F(float, e, 0x68));
-            Vec3f s2(d2.x * d2.x, d2.y * d2.y, d2.z * d2.z);
-            F(float, e, 0x5c) = fn_8018CF54(s2.x + s2.y + s2.z);
+extern "C" {
+Vec3f fn_8026FCB8(Box*);                    // centre of a box
+void fn_8026FF48(Box*, Box*, M4*);          // box transformed by a matrix
+}
+struct Part;
+struct Driver { VS3(a) virtual void Moved(Part* o); VS1(b) virtual void Place(Part* o); };
+struct Node { char pad[0x4]; Vec3f center; F32 radius; Box box; };
+struct Split { GP(Node) n[2]; union { GP(Node) node; F32 side; } last; F32 side1; };
+struct Part {
+    U8 b0, flags;
+    U16 kind;
+    char pad4[0x10 - 4];
+    M4 mtx;                     // +0x10
+    Vec3f center;               // +0x50
+    F32 radius;                 // +0x5c
+    Box box;                    // +0x60
+    union { GP(Driver) driver; GP(Node) node; GP(Split) split; } u;     // +0x78
+    Node* Current() const {
+        float zero = 0.0f;
+        if (!(kind & 4)) return u.node;
+        Split* s = u.split;
+        if (!(zero >= s->last.side)) return s->n[0];
+        if (!(zero >= s->side1)) return s->n[1];
+        return s->last.node;
+    }
+    void UpdateBounds() {
+        if (flags & 0x20) {
+            u.driver->Place(this);
+        } else {
+            Node* n = Current();
+            if (n) {
+                fn_8026FF48(&n->box, &box, &mtx);
+                center = fn_8026FCB8(&box);
+                radius = (center - box.lo).Ref().Length();
+            }
         }
     }
+};
+struct Cell { char pad[0x4c]; Vec3f pos; char pad2[0xe0 - 0x58]; };
+struct Water {
+    char p0[4];
+    Vec3f center;               // +4
+    F32 radius;                 // +0x10
+    Box box;                    // +0x14
+    char pad[0x8c - 0x2c];
+    GP(Part) part;              // +0x8c
+    GP(Cell) cells;
+    S32 w, h;
+};
+extern "C" {
+void fn_801BCD70(int);
+void fn_801BCE44(int);
+void fn_8026F9E0(Box*);
+void fn_8026FA30(Box*, Vec3f*);
+}
+extern "C" void fn_802E17A0(Water* o)
+{
+    fn_801BCD70(0xf);
+    fn_8026F9E0(&o->box);
+    for (int i = 1; i < o->w * o->h; i++)
+        fn_8026FA30(&o->box, &o->cells[i].pos);
+    o->center = fn_8026FCB8(&o->box);
+    o->radius = (o->center - o->box.lo).Length();
+    o->part->center = o->center * o->part->mtx;
+    o->part->UpdateBounds();
     fn_801BCE44(0xf);
 }

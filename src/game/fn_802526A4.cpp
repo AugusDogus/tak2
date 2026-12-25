@@ -2,70 +2,90 @@
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "game/vtab.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Item { char pad[0x30]; VS8(a) VS8(b) VS8(c) VS1(d) virtual void Begin(); virtual void Step(float); virtual void End(float); virtual void Finish(float); };
+struct TypeId { S32 value, mask; };
+struct BodyVt {
+    U32 type;
+    char pad4[0x30 - 4];
+    VS8(a) VS8(b) VS8(c) VS1(d)
+    virtual void Begin();
+    virtual void Step(float dt);
+    virtual void End(float dt);
+    virtual void Finish(float rest);
+};
+struct Body : BodyVt {
+    char pad34[0x7c - 0x34];
+    F32 step;
+    char pad80[0x188 - 0x80];
+    S32 moving;
+    char pad18c[0x250 - 0x18c];
+    S32 f250;
+    char pad254[0x268 - 0x254];
+    S32 f268;
+    void SetMoving(int m) { moving = m; }
+    int Asleep() const
+    {
+        int r = 0;
+        if (f268 || !f250) r = 1;
+        return r;
+    }
+};
+struct Node { GP(Body) body; char pad4[0x14 - 4]; GP(Node) next; };
+struct World { GP(Node) first; };
+struct Clock { char pad[0x1c]; F32 dt; };
+struct List;
 extern "C" {
-extern S32 lbl_803C5D1C[];
-extern char lbl_803D525C[];
-extern const F32 lbl_80380A80[];
-extern const F32 lbl_80380A84[];
-extern const F32 lbl_80380A88[];
-int fn_80252904(void*, void*, S32*);
-void fn_80253468(void*, void*, int);
+extern TypeId lbl_803C5D1C[];
+extern Clock lbl_803D525C;
+unsigned fn_80252904(World*, Body*, GP(List)*);
+void fn_80253468(World*, Body*, List*);
 }
-extern "C" void fn_802526A4(char* o)
+static inline int IsType(Body* b, TypeId* t) { return (b->type & t->mask) == t->value; }
+// Moves every body through the frame in its own time steps; a step that hits something is halved until it fits.
+extern "C" void fn_802526A4(World* w)
 {
-    for (char* node = F(char*, o, 0); node; node = F(char*, node, 0x14)) {
-        Item* it = F(Item*, node, 0);
-        if ((F(int, it, 0) & lbl_803C5D1C[1]) == lbl_803C5D1C[0]) {
-            int skip = 0;
-            if (F(int, it, 0x268) != 0 || F(int, it, 0x250) == 0)
-                skip = 1;
-            if (skip)
-                continue;
+    Node* n = w->first;
+    while (n) {
+        Body* b = n->body;
+        if (IsType(b, lbl_803C5D1C) && b->Asleep()) {
+            n = n->next;
+            continue;
         }
-        float lim = F(float, lbl_803D525C, 0x1c);
-        float t = lbl_80380A80[0];
-        float step = F(float, it, 0x7c);
+        float end = lbl_803D525C.dt;
+        float t = 0.0f;
+        float step = b->step;
         do {
             float t0 = t;
-            t = t + step;
-            if (!(t <= lim))
-                t = lim;
+            t += step;
+            if (!(t <= end)) t = end;
             float lo = t0;
             float hi = t;
-            it->Begin();
-            F(int, it, 0x188) = 1;
+            b->Begin();
+            b->SetMoving(1);
+            float dt;
             for (;;) {
-                float dt = t - t0;
-                it->Step(dt);
-                int h = 0;
-                int r = 0;
-                if (!(dt <= lbl_80380A80[0]))
-                    r = fn_80252904(o, it, &h);
-                if (r & 4)
-                    goto refine;
-                if (t < hi && !(r & 2))
-                    goto refine;
-                F(int, it, 0x188) = 0;
-                if (h)
-                    fn_80253468(o, it, h);
-                it->End(dt);
-                break;
-            refine:
-                if (hi - lo > lbl_80380A84[0]) {
-                    if (r & 4)
-                        hi = t;
-                    else
-                        lo = t;
-                    t = (lo + hi) * lbl_80380A88[0];
-                    continue;
+                dt = t - t0;
+                b->Step(dt);
+                GP(List) hits = 0;
+                unsigned r = 0;
+                if (!(dt <= 0.0f)) r = fn_80252904(w, b, &hits);
+                if (!(r & 4) && (t >= hi || (r & 2))) {
+                    b->SetMoving(0);
+                    if (hits) fn_80253468(w, b, hits);
+                    goto done;
                 }
-                F(int, it, 0x188) = 0;
-                it->End(dt);
-                it->Finish(lim - t);
-                return;
+                if (!(hi - lo > 0.01f)) {
+                    b->SetMoving(0);
+                    b->End(dt);
+                    b->Finish(end - t);
+                    return;
+                }
+                if (r & 4) hi = t;
+                else lo = t;
+                t = (lo + hi) * 0.5f;
             }
-        } while (t < lim);
+        done:
+            b->End(dt);
+        } while (t < end);
+        n = n->next;
     }
 }

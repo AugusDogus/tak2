@@ -1,59 +1,83 @@
 #include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Anim { VS3(a) virtual void Tick(); };
-struct M16 { F32 m[16]; };
-extern "C" {
-extern const F32 lbl_8038A058[];
-int fn_8020E6CC(const void* m, void* out);
+struct Box { Vec3f lo, hi; };
+struct M4 {
+    F32 m[16];
+    M4& operator=(const M4& o) {
+        m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2]; m[3] = o.m[3];
+        m[4] = o.m[4]; m[5] = o.m[5]; m[6] = o.m[6]; m[7] = o.m[7];
+        m[8] = o.m[8]; m[9] = o.m[9]; m[10] = o.m[10]; m[11] = o.m[11];
+        m[12] = o.m[12]; m[13] = o.m[13]; m[14] = o.m[14]; m[15] = o.m[15];
+        return *this;
+    }
+    // Direction into the frame of the matrix.
+    Vec3f Local(const Vec3f& v) const {
+        return Vec3f(v.x * m[0] + v.y * m[1] + v.z * m[2],
+                     v.x * m[4] + v.y * m[5] + v.z * m[6],
+                     v.x * m[8] + v.y * m[9] + v.z * m[10]);
+    }
+};
+inline Vec3f operator-(const Vec3f& a, float k) { return Vec3f(a.x - k, a.y - k, a.z - k); }
+inline Vec3f operator+(const Vec3f& a, float k) { return Vec3f(a.x + k, a.y + k, a.z + k); }
+inline Vec3f operator*(const Vec3f& v, const M4& M) {
+    return Vec3f(v.x * M.m[0] + v.y * M.m[4] + v.z * M.m[8] + M.m[12],
+                 v.x * M.m[1] + v.y * M.m[5] + v.z * M.m[9] + M.m[13],
+                 v.x * M.m[2] + v.y * M.m[6] + v.z * M.m[10] + M.m[14]);
 }
-extern "C" void fn_802E1AA0(char* o, F32* m)
-{
-    char* e = F(char*, o, 0x8c);
-    if (!e)
-        return;
-    F(M16, e, 0x10) = *(M16*)m;
-    fn_8020E6CC(F(char*, o, 0x8c) + 0x10, o + 0x4c);
-    e = F(char*, o, 0x8c);
-    if (F(unsigned char, e, 1) & 0x20) {
-        F(Anim*, e, 0x78)->Tick();
-    } else {
-        float K = lbl_8038A058[0];
-        char* t;
-        if (!(F(unsigned short, e, 2) & 4))
-            t = F(char*, e, 0x78);
-        else {
-            char* mm = F(char*, e, 0x78);
-            if (!(K >= F(float, mm, 8)))
-                t = F(char*, mm, 0);
-            else if (!(K >= F(float, mm, 0xc)))
-                t = F(char*, mm, 4);
-            else
-                t = F(char*, mm, 8);
-        }
-        if (t) {
-            Vec3f pv = F(Vec3f, t, 4);
-            F32* M = (F32*)(e + 0x10);
-            Vec3f p(pv.x * M[0] + pv.y * M[4] + pv.z * M[8] + M[12],
-                    pv.x * M[1] + pv.y * M[5] + pv.z * M[9] + M[13],
-                    pv.x * M[2] + pv.y * M[6] + pv.z * M[10] + M[14]);
-            F(Vec3f, e, 0x50) = p;
-            float rr = F(float, e, 0x5c);
-            Vec3f lo(F(float, e, 0x50) - rr, F(float, e, 0x54) - rr, F(float, e, 0x58) - rr);
-            F(Vec3f, e, 0x60) = lo;
-            Vec3f hi(F(float, e, 0x50) + rr, F(float, e, 0x54) + rr, F(float, e, 0x58) + rr);
-            F(Vec3f, e, 0x6c) = hi;
+struct Part;
+struct Driver { VS3(a) virtual void Moved(Part* o); VS1(b) virtual void Place(Part* o); };
+struct Node { char pad[0x4]; Vec3f center; F32 radius; Box box; };
+struct Split { GP(Node) n[2]; union { GP(Node) node; F32 side; } last; F32 side1; };
+struct Part {
+    U8 b0, flags;
+    U16 kind;
+    char pad4[0x10 - 4];
+    M4 mtx;                     // +0x10
+    Vec3f center;               // +0x50
+    F32 radius;                 // +0x5c
+    Box box;                    // +0x60
+    union { GP(Driver) driver; GP(Node) node; GP(Split) split; } u;     // +0x78
+    Node* Current() const {
+        float zero = 0.0f;
+        if (!(kind & 4)) return u.node;
+        Split* s = u.split;
+        if (!(zero >= s->last.side)) return s->n[0];
+        if (!(zero >= s->side1)) return s->n[1];
+        return s->last.node;
+    }
+    void MoveBounds() {
+        if (flags & 0x20) {
+            u.driver->Moved(this);
+        } else {
+            Node* n = Current();
+            if (n) {
+                center = n->center * mtx;
+                box.lo = center - radius;
+                box.hi = center + radius;
+            }
         }
     }
-    for (int i = 0; i < F(int, o, 0x120); i++) {
-        char* en = o + 0x16c + i * 0x60;
-        if (F(int, en, -0x44) == 1) {
-            Vec3f v = F(Vec3f, en, 0);
-            Vec3f q(v.x * m[0] + v.y * m[1] + v.z * m[2],
-                    v.x * m[4] + v.y * m[5] + v.z * m[6],
-                    v.x * m[8] + v.y * m[9] + v.z * m[10]);
-            F(Vec3f, en, 0xc) = q;
-        }
+};
+struct Layer { S32 f0, kind; char pad[0x40]; Vec3f dir, local; };
+struct Water {
+    char pad[0x4c];
+    M4 inverse;                 // +0x4c
+    GP(Part) part;              // +0x8c
+    char pad2[0x120 - 0x90];
+    S32 count;                  // +0x120
+    Layer layers[6];
+};
+extern "C" int fn_8020E6CC(const M4*, M4*);
+extern "C" void fn_802E1AA0(Water* o, const M4* m)
+{
+    if (!o->part)
+        return;
+    o->part->mtx = *m;
+    fn_8020E6CC(&o->part->mtx, &o->inverse);
+    o->part->MoveBounds();
+    for (int i = 0; i < o->count; i++) {
+        if (o->layers[i].kind == 1)
+            o->layers[i].local = m->Local(o->layers[i].dir);
     }
 }

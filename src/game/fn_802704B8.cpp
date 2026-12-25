@@ -1,23 +1,27 @@
 #include "port/types.h"
-struct V3 { F32 x, y, z; };
-struct Box { V3 lo; V3 hi; };
-extern "C" void fn_801BDA74(V3*, V3*, int);
+#include "math/vec.h"
+struct Box { Vec3f lo, hi; };
+// The pointer, or null when it is not wanted.
+inline Vec3f* Wanted(Vec3f* p, bool on) { return on ? p : 0; }
+extern "C" void fn_801BDA74(Vec3f*, Vec3f*, int);   // debug line
+// Draws the twelve edges of the box.
 extern "C" void fn_802704B8(Box* b)
 {
-    V3 c[8];
+    Vec3f c[8];
+    Vec3f* hi = Wanted(&b->hi, true);
     c[0] = b->lo;
     c[1] = c[0];
-    c[1].z = b->hi.z;
+    c[1].z = hi->z;
     c[2] = c[1];
-    c[2].y = b->hi.y;
+    c[2].y = hi->y;
     c[3] = c[2];
     c[3].z = b->lo.z;
     c[4] = b->lo;
-    c[4].x = b->hi.x;
+    c[4].x = hi->x;
     c[5] = c[4];
-    c[5].z = b->hi.z;
+    c[5].z = hi->z;
     c[6] = c[5];
-    c[6].y = b->hi.y;
+    c[6].y = hi->y;
     c[7] = c[6];
     c[7].z = b->lo.z;
     fn_801BDA74(&c[0], &c[1], 6);

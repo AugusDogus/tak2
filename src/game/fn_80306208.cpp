@@ -1,59 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const F32 lbl_80406F6C;           // 2 pi
-float fn_8018BDD4(float);                // acos
-float fn_8018CF54(float);                // sqrt
-float fn_8018D25C(float);                // cos
-float fn_8018D424(float);                // sin
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Horizontal (xz) distance from the point (x, 0, z) to an arc: centre arc+8, radius arc+0x18, angle range arc+0x1c ..
-// arc+0x20 (angle measured from +x toward +z). Inside the range the nearest point is centre + radius * direction;
-// outside it the original takes the unit-circle point (sin a, 0, cos a) of the nearer end angle, without centre or
-// radius (kept as is).
-extern "C" float fn_80306208(void* unused, char* arc, float x, float z)
-{
-    volatile float zero = 0.0f, one = 1.0f;     // stored reference axes: their zero components still multiply
-    float cx = F(F32, arc, 0x8), cy = F(F32, arc, 0xc), cz = F(F32, arc, 0x10);
-    float dx = x - cx, dy = zero - cy, dz = z - cz;
-    float inv = 1.0f / fn_8018CF54(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz));
-    float nx = Mulf(dx, inv), ny = Mulf(dy, inv), nz = Mulf(dz, inv);
-    float R = F(F32, arc, 0x18);
-    float qx = F(F32, arc, 0x8) + Mulf(nx, R), qz = F(F32, arc, 0x10) + Mulf(nz, R);
-    float ax0 = zero, ax1 = zero, ax2 = one;    // (0, 0, 1)
-    float bx0 = one, bx1 = zero, bx2 = zero;    // (1, 0, 0)
-    float c = Mulf(bx0, nx) + Mulf(bx1, ny) + Mulf(bx2, nz);
-    if (!OGe(c, -1.0f))
-        c = -1.0f;
-    if (!OLe(c, 1.0f))
-        c = 1.0f;
-    float ang = fn_8018BDD4(c);
-    float s = Mulf(ax0, nx) + Mulf(ax1, ny) + Mulf(ax2, nz);
-    if (!OGe(s, 0.0f))
-        ang = lbl_80406F6C - ang;
-    float lo = F(F32, arc, 0x1c);
-    if (!OGe(ang, lo))
-        ang = ang + lbl_80406F6C;
-    float hi = F(F32, arc, 0x20);
-    if (!OLe(ang, hi)) {
-        float dLo = (ang - lo) - lbl_80406F6C, dHi = ang - hi;
-        float a = lo;
-        if (!OLe(dHi, dLo))
-            a = hi;
-        float sn = fn_8018D424(a);
-        float cs = fn_8018D25C(a);
-        qx = sn;
-        qz = cs;
-    }
-    float ex = x - qx, ez = z - qz;
-    return fn_8018CF54(ex * ex + Mulf(ez, ez));
-}
 // ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-7.308,f2=-4.492 PPC_POKE=a2+0x8=0x3fe143e9,a2+0xc=0x3f000000,a2+0x10=0xbefdf618,a2+0x18=0x4008d031,a2+0x1c=0x3f800000,a2+0x20=0x40000000
 // ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=3.401,f2=8.180 PPC_POKE=a2+0x8=0x3fbfe48d,a2+0xc=0x00000000,a2+0x10=0xc0162e06,a2+0x18=0x3f84201f,a2+0x1c=0x00000000,a2+0x20=0x40400000
 // ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-3.945,f2=-7.692 PPC_POKE=a2+0x8=0x3f49c643,a2+0xc=0x3f000000,a2+0x10=0xbf8d80e0,a2+0x18=0x4073ade1,a2+0x1c=0x3f800000,a2+0x20=0x40800000
@@ -78,3 +22,40 @@ extern "C" float fn_80306208(void* unused, char* arc, float x, float z)
 // ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=3.726,f2=1.868 PPC_POKE=a2+0x8=0xc030d940,a2+0xc=0x3f000000,a2+0x10=0xbda71a62,a2+0x18=0x403c8866,a2+0x1c=0x40400000,a2+0x20=0x40c00000
 // ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-2.360,f2=-7.508 PPC_POKE=a2+0x8=0xc03f0b23,a2+0xc=0x3f000000,a2+0x10=0x3fa60c6e,a2+0x18=0x3f9af9ea,a2+0x1c=0x00000000,a2+0x20=0x40400000
 // ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=8.012,f2=3.744 PPC_POKE=a2+0x8=0xbf80dc33,a2+0xc=0x00000000,a2+0x10=0xc02f0953,a2+0x18=0x4006c19b,a2+0x1c=0x3f800000,a2+0x20=0x40e00000
+#include "port/types.h"
+#include "math/vec.h"
+extern "C" {
+extern const F32 lbl_80406F6C;           // 2 pi
+float fn_8018BDD4(float);                // acosf
+float fn_8018D25C(float);                // cosf
+float fn_8018D424(float);                // sinf
+}
+struct Arc { F32 radius, amp; Vec3f center; S32 kind; F32 r, lo, hi; };           // 0x24 bytes
+static inline void NormFast(Vec3f& v) { float l = v.Length(); v *= 1.0f / l; }
+static inline Vec3f Copy(const Vec3f& v) { return Vec3f(v.x, v.y, v.z); }
+static inline float LenXZ(const Vec3f& d) { return fn_8018CF54(d.x * d.x + d.z * d.z); }
+static inline float Angle(const Vec3f& a, const Vec3f& b) { float k = (a * b).Ref().Sum(); if (k < -1.0f) k = -1.0f; if (k > 1.0f) k = 1.0f; return fn_8018BDD4(k); }
+// Horizontal (xz) distance from the point (x, 0, z) to an arc: angle range lo .. hi measured from +x toward +z.
+// Inside the range the nearest point is centre + radius * direction; outside it the original takes the unit-circle
+// point (sin a, 0, cos a) of the nearer end angle, without centre or radius (kept as is).
+extern "C" float fn_80306208(void*, Arc* arc, float x, float z)
+{
+    Vec3f c;
+    Vec3f p(x, 0.0f, z);
+    Vec3f d = p - Copy(arc->center);
+    NormFast(d);
+    c = Copy(arc->center) + d * arc->r;
+    Vec3f az(0.0f, 0.0f, 1.0f);
+    Vec3f ax(1.0f, 0.0f, 0.0f);
+    float ang = Angle(ax, d);
+    if ((az * d).Ref().Sum() < 0.0f) ang = lbl_80406F6C - ang;
+    if (ang < arc->lo) ang += lbl_80406F6C;
+    if (ang > arc->hi) {
+        float over = ang - arc->hi;
+        float under = ang - arc->lo - lbl_80406F6C;
+        ang = arc->lo;
+        if (over > under) ang = arc->hi;
+        c.Set(fn_8018D424(ang), 0.0f, fn_8018D25C(ang));
+    }
+    return LenXZ(p - c);
+}

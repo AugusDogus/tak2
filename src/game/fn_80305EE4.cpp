@@ -1,41 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-float fn_8018CF54(float);                // sqrt
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Horizontal (xz) distance from the point (x, 0, z) to the nearest point of the segment seg+8 .. seg+0x18 (the
-// nearest point is found in 3-D, with the query point at height 0).
-extern "C" float fn_80305EE4(void* unused, char* seg, float x, float z)
-{
-    float ax = F(F32, seg, 0x8), ay = F(F32, seg, 0xc), az = F(F32, seg, 0x10);
-    float bx = F(F32, seg, 0x18), by = F(F32, seg, 0x1c), bz = F(F32, seg, 0x20);
-    volatile float py = 0.0f;
-    float abx = bx - ax, aby = by - ay, abz = bz - az;
-    float apx = x - ax, apy = py - ay, apz = z - az;
-    float len = fn_8018CF54(Mulf(abx, abx) + Mulf(aby, aby) + Mulf(abz, abz));
-    float inv = 1.0f / fn_8018CF54(Mulf(abx, abx) + Mulf(aby, aby) + Mulf(abz, abz));
-    float dx = Mulf(abx, inv), dy = Mulf(aby, inv), dz = Mulf(abz, inv);
-    float t = Mulf(dx, apx) + Mulf(dy, apy) + Mulf(dz, apz);
-    float cx, cz;
-    if (!OGe(t, 0.0f)) {
-        cx = ax;
-        cz = az;
-    } else if (!OLe(t, len)) {
-        cx = bx;
-        cz = bz;
-    } else {
-        cx = ax + Mulf(dx, t);
-        cz = az + Mulf(dz, t);
-    }
-    float ex = x - cx, ez = z - cz;
-    return fn_8018CF54(ex * ex + Mulf(ez, ez));
-}
 // ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=3.859,f2=8.525 PPC_POKE=a2+0x8=0xc04553a2,a2+0xc=0xc03226fd,a2+0x10=0x40550649,a2+0x18=0xc097544d,a2+0x1c=0xc02eaae8,a2+0x20=0x3f07961a
 // ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-1.202,f2=2.280 PPC_POKE=a2+0x8=0xbf88687d,a2+0xc=0xbfd99b86,a2+0x10=0x40558dd6,a2+0x18=0x4066a99a,a2+0x1c=0xc0244a3f,a2+0x20=0x3e2028c1
 // ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-8.084,f2=2.479 PPC_POKE=a2+0x8=0x408fc67d,a2+0xc=0xc08fdbed,a2+0x10=0x40914c1c,a2+0x18=0xbf9df6b4,a2+0x1c=0xbfeab06b,a2+0x20=0x3fd1d7cf
@@ -52,3 +14,27 @@ extern "C" float fn_80305EE4(void* unused, char* seg, float x, float z)
 // ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-0.444,f2=-1.209 PPC_POKE=a2+0x8=0x3fdd8d97,a2+0xc=0x3fae0939,a2+0x10=0x406c3c2d,a2+0x18=0x402f9efc,a2+0x1c=0x3fa9d764,a2+0x20=0xc04624cf
 // ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=4.447,f2=5.786 PPC_POKE=a2+0x8=0x4036de96,a2+0xc=0xc089ba8b,a2+0x10=0xc04f50d5,a2+0x18=0x408bd36b,a2+0x1c=0x40533769,a2+0x20=0xbe0e8c9b
 // ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-1.043,f2=8.608 PPC_POKE=a2+0x8=0x3f838583,a2+0xc=0xbef40068,a2+0x10=0x3eaeb448,a2+0x18=0xbf8f0e32,a2+0x1c=0x404ae22c,a2+0x20=0x409816dd
+#include "port/types.h"
+#include "math/vec.h"
+struct Shape { F32 radius, amp; Vec3f a; S32 kind; Vec3f b; };                    // 0x24 bytes
+static inline void NormFast(Vec3f& v) { float l = v.Length(); v *= 1.0f / l; }
+static inline float LenXZ(const Vec3f& d) { return fn_8018CF54(d.x * d.x + d.z * d.z); }
+static inline Vec3f Copy(Vec3f& d, const Vec3f& s) { d.Set(s.x, s.y, s.z); return d; }
+// Horizontal (xz) distance from the point (x, 0, z) to the nearest point of the segment a .. b (the nearest point is
+// found in 3-D, with the query point at height 0).
+extern "C" float fn_80305EE4(void*, Shape* seg, float x, float z)
+{
+    Vec3f p(x, 0.0f, z);
+    Vec3f ap, ab, a, b, c;
+    Copy(a, seg->a);
+    Copy(b, seg->b);
+    ab = b - a;
+    ap = p - a;
+    float len = ab.Length();
+    NormFast(ab);
+    float t = (ab * ap).Ref().Sum();
+    if (t < 0.0f) c = a;
+    else if (t > len) c = b;
+    else c = a + ab * t;
+    return LenXZ(p - c);
+}

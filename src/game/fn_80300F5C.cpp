@@ -1,185 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern F32 lbl_803E74EC[];               // view matrix (4x4)
-float fn_8018CF54(float);                // sqrt
-float* fn_802BA2CC(int);                 // projection matrix
-int fn_80003D10(char*, float, float);    // height-map shade at (x, z)
-void fn_80300CCC(char*, int, int, Vec3f*, Vec3f*, Vec3f*);
-void fn_80300EA8(char*, int, int, Vec3f*, Vec3f*);
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-// vertex vi of a vertex buffer (+0x24 stride, +0x2c data, +0x38 colour offset, +0x44 uv offset)
-static inline char* Vtx(char* vb, int vi) { return F(GP(char), vb, 0x2c) + vi * F(S32, vb, 0x24); }
-static inline void PutPos(char* vb, int vi, Vec3f* pos)
-{
-    U32 x = F(U32, pos, 0), z = F(U32, pos, 8), y = F(U32, pos, 4);
-    char* d = Vtx(vb, vi);
-    F(U32, d, 0) = x;
-    F(U32, d, 8) = z;
-    F(U32, d, 4) = y;
-}
-static inline void Norm(Vec3f& v)
-{
-    float inv = 1.0f / fn_8018CF54(Mulf(v.x, v.x) + Mulf(v.y, v.y) + Mulf(v.z, v.z));
-    v.x = Mulf(v.x, inv);
-    v.y = Mulf(v.y, inv);
-    v.z = Mulf(v.z, inv);
-}
-// Water surface: write vertex vi (position `pos`, normal `nrm`) into every layer's vertex buffer (o+0x1f0, one per layer
-// description at o+0x1d8, 0x60 bytes each), the light buffers (o+0x3ac) and the optional caustics buffer (o+0x438).
-// Per layer the texture coordinates come from the layer type: 0/4 planar (scaled position plus the scaled normal),
-// 3 projected through the view and projection matrices, 1/2 through helpers; the alpha from the layer flags.
-// The steered runs pin every vertex buffer: a random buffer pointer can land on this unit's literal pool in the harness.
-extern "C" void fn_80300F5C(char* o, int vi, Vec3f* pos, Vec3f* nrm)
-{
-    S32 nl = F(S32, F(GP(char), F(GP(char), o, 0x40), 0x10), 4);
-    for (int i = 0; i < F(S32, o, 0x1dc); i++)
-        PutPos(F(GP(char), o, 0x1f0 + i * 4), vi, pos);
-    for (int i = 0; i < nl; i++) {
-        PutPos(F(GP(char), o, 0x3ac + i * 4), vi, pos);
-        char* vb = F(GP(char), o, 0x3ac + i * 4);
-        char* uv = Vtx(vb, vi) + F(S32, vb, 0x44);
-        float u0 = pos->x + F(F32, o, 0x11c);
-        float u1 = pos->z + F(F32, o, 0x120);
-        F(F32, uv, 0) = u0;
-        F(F32, uv, 4) = u1;
-        vb = F(GP(char), o, 0x3ac + i * 4);
-        char* lights = F(GP(char), F(GP(char), o, 0x40), 0x10);
-        char* col = Vtx(vb, vi) + F(S32, vb, 0x38);
-        S32 n = F(S32, lights, 4);
-        int k = i;
-        if (k < 0) {
-            do {
-                k += n;
-            } while (k < 0);
-        }
-        char* tab = F(GP(char), lights, 0);
-        if (k >= n) {
-            do {
-                k -= n;
-            } while (k >= n);
-        }
-        F(S32, col, 0) = F(S32, F(GP(char), tab, k * 4), 0x40);
-    }
-    PORT_TEMP(Vec3f, N)(nrm->x, nrm->y, nrm->z);
-    N.x = N.x * F(F32, o, 0x128);
-    N.z = N.z * F(F32, o, 0x130);
-    Norm(N);
-    // direction to the eye point (o+0x1e0) in the scaled plane
-    PORT_TEMP(Vec3f, D)(F(F32, o, 0x1e0) - Mulf(pos->x, F(F32, o, 0x124)), F(F32, o, 0x1e4) - pos->y, F(F32, o, 0x1e8) - Mulf(pos->z, F(F32, o, 0x12c)));
-    Norm(D);
-    // scratch vector shared by the layer types; the "6" alpha mode reads its y whatever the layer type left there
-    PORT_TEMP(Vec3f, W)(D.x, D.y, D.z);
-    if (F(S16, o, 0x43c) != 0) {
-        PutPos(F(GP(char), o, 0x438), vi, pos);
-        char* vb = F(GP(char), o, 0x438);
-        F(S32, Vtx(vb, vi), F(S32, vb, 0x38)) = -1;
-        vb = F(GP(char), o, 0x438);
-        char* uv = Vtx(vb, vi) + F(S32, vb, 0x44);
-        float a = pos->z, b = pos->x;
-        F(F32, uv, 0) = a;
-        F(F32, uv, 4) = b;
-    }
-    for (int j = 0; j < F(S32, o, 0x1dc); j++) {
-        char* L = F(GP(char), o, 0x1d8) + j * 0x60;
-        PORT_TEMP(Vec3f, E)(Mulf(N.x, F(F32, L, 0x34)), Mulf(N.y, F(F32, L, 0x38)), Mulf(N.z, F(F32, L, 0x3c)));
-        Norm(E);
-        L = F(GP(char), o, 0x1d8) + j * 0x60;
-        switch (F(S32, L, 0x14)) {
-        case 3: {
-            float* m = fn_802BA2CC(0);
-            const F32* G = lbl_803E74EC;
-            float ax = pos->x + E.x, ay = pos->y, az = pos->z + E.z;
-            float v0 = (az * G[8] + (ax * G[0] + Mulf(ay, G[4]))) + G[12];
-            float v1 = (az * G[9] + (ax * G[1] + Mulf(ay, G[5]))) + G[13];
-            float v2 = (az * G[10] + (ax * G[2] + Mulf(ay, G[6]))) + G[14];
-            float v3 = (az * G[11] + (ax * G[3] + Mulf(ay, G[7]))) + G[15];
-            W.x = ax;
-            W.y = ay;
-            W.z = az;
-            float w0 = v3 * m[12] + (v2 * m[8] + (v0 * m[0] + Mulf(v1, m[4])));
-            float w1 = v3 * m[13] + (v2 * m[9] + (v0 * m[1] + Mulf(v1, m[5])));
-            float w3 = v3 * m[15] + (v2 * m[11] + (v0 * m[3] + Mulf(v1, m[7])));
-            float iw = 1.0f / w3;
-            float x = Mulf(w0, iw), y = Mulf(w1, iw);
-            float u = x * 0.5f + 0.5f;
-            float v = y * 0.5f + 0.5f;
-            float ru, rv;
-            if (OLt(u, 0.0f))
-                ru = 0.0f;
-            else if (OLe(u, 1.0f))
-                ru = u;
-            else
-                ru = 1.0f;
-            if (!OGe(v, 0.0f))
-                rv = 0.0f;
-            else if (OLe(v, 1.0f))
-                rv = v;
-            else
-                rv = 1.0f;
-            char* vb = F(GP(char), o, 0x1f0 + j * 4);
-            char* uv = Vtx(vb, vi) + F(S32, vb, 0x44);
-            F(F32, uv, 0) = ru;
-            F(F32, uv, 4) = rv;
-            break;
-        }
-        case 0:
-        case 4: {
-            S32 type = F(S32, L, 0x14);
-            float t0 = F(F32, L, 0x28), t1 = F(F32, L, 0x2c), t2 = F(F32, L, 0x30);
-            W.x = Mulf(pos->x, t0);
-            W.y = Mulf(pos->y, t1);
-            W.z = Mulf(pos->z, t2);
-            char* vb = F(GP(char), o, 0x1f0 + j * 4);
-            char* uv = Vtx(vb, vi) + F(S32, vb, 0x44);
-            float a, b;
-            if (type == 0) {
-                a = W.x + E.x;
-                b = W.z + E.z;
-            } else {
-                a = W.z + E.z;
-                b = W.x + E.x;
-            }
-            F(F32, uv, 0) = a;
-            F(F32, uv, 4) = b;
-            break;
-        }
-        case 2:
-            fn_80300CCC(o, j, vi, &W, &E, &D);
-            break;
-        case 1:
-            fn_80300EA8(o, j, vi, &E, &D);
-            break;
-        default:
-            break;
-        }
-        U32 fl = F(U32, F(GP(char), o, 0x1d8) + j * 0x60, 0);
-        float a = 255.0f;
-        if ((fl & 6) == 6)
-            a = W.y * 255.0f;
-        else if (fl & 2)
-            a = (float)(U32)fn_80003D10(o + 0x404, pos->x, pos->z);
-        else if (fl & 4)
-            a = 255.0f - (float)fn_80003D10(o + 0x404, pos->x, pos->z);
-        a = a * F(F32, F(GP(char), o, 0x1d8) + j * 0x60, 0x5c);
-        float r;
-        if (OLt(a, 0.0f))
-            r = 0.0f;
-        else if (OLe(a, 255.0f))
-            r = a;
-        else
-            r = 255.0f;
-        char* vb = F(GP(char), o, 0x1f0 + j * 4);
-        F(U32, Vtx(vb, vi), F(S32, vb, 0x38)) = ((U32)(S32)r << 24) | 0x00ffffffu;
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0,a3=0x92580000,a4=0x92590000 PPC_RET=fn_80003D10=100 PPC_POKE=a1+0x1dc=1,a1+0x40=0x92600000,0x92600010=0x92610000,0x92610004=2,0x92610000=0x92620000,a1+0x1d8=0x92630000,a1+0x43c=0x00010000,0x92630014=0,0x92630000=2,0x9263005c=0x3f000000,a1+0x1f0=0x92700000,0x9270002c=0x92701000,0x92700024=0x20,0x92700038=0xc,0x92700044=0x10,a1+0x3ac=0x92740000,0x9274002c=0x92741000,0x92740024=0x20,0x92740038=0xc,0x92740044=0x10,0x92630074=3,0x92630060=7,0x926300bc=0x3f800000,a1+0x1f4=0x92710000,0x9271002c=0x92711000,0x92710024=0x20,0x92710038=0xc,0x92710044=0x10,a1+0x3b0=0x92750000,0x9275002c=0x92751000,0x92750024=0x20,0x92750038=0xc,0x92750044=0x10,0x926300d4=3,0x926300c0=0,0x9263011c=0x3f000000,a1+0x1f8=0x92720000,0x9272002c=0x92721000,0x92720024=0x20,0x92720038=0xc,0x92720044=0x10,a1+0x3b4=0x92760000,0x9276002c=0x92761000,0x92760024=0x20,0x92760038=0xc,0x92760044=0x10,a1+0x438=0x92780000,0x9278002c=0x92781000,0x92780024=0x20,0x92780038=0xc,0x92780044=0x10
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=1,a3=0x92580000,a4=0x92590000 PPC_RET=fn_80003D10=0 PPC_POKE=a1+0x1dc=2,a1+0x40=0x92600000,0x92600010=0x92610000,0x92610004=0,0x92610000=0x92620000,a1+0x1d8=0x92630000,a1+0x43c=0x00010000,0x92630014=1,0x92630000=6,0x9263005c=0x41200000,a1+0x1f0=0x92700000,0x9270002c=0x92701000,0x92700024=0x20,0x92700038=0xc,0x92700044=0x10,a1+0x3ac=0x92740000,0x9274002c=0x92741000,0x92740024=0x20,0x92740038=0xc,0x92740044=0x10,0x92630074=4,0x92630060=6,0x926300bc=0x41200000,a1+0x1f4=0x92710000,0x9271002c=0x92711000,0x92710024=0x20,0x92710038=0xc,0x92710044=0x10,a1+0x3b0=0x92750000,0x9275002c=0x92751000,0x92750024=0x20,0x92750038=0xc,0x92750044=0x10,0x926300d4=3,0x926300c0=1,0x9263011c=0x3f000000,a1+0x1f8=0x92720000,0x9272002c=0x92721000,0x92720024=0x20,0x92720038=0xc,0x92720044=0x10,a1+0x3b4=0x92760000,0x9276002c=0x92761000,0x92760024=0x20,0x92760038=0xc,0x92760044=0x10,a1+0x438=0x92780000,0x9278002c=0x92781000,0x92780024=0x20,0x92780038=0xc,0x92780044=0x10
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=5,a3=0x92580000,a4=0x92590000 PPC_RET=fn_80003D10=0 PPC_POKE=a1+0x1dc=2,a1+0x40=0x92600000,0x92600010=0x92610000,0x92610004=1,0x92610000=0x92620000,a1+0x1d8=0x92630000,a1+0x43c=0,0x92630014=2,0x92630000=7,0x9263005c=0xbf800000,a1+0x1f0=0x92700000,0x9270002c=0x92701000,0x92700024=0x20,0x92700038=0xc,0x92700044=0x10,a1+0x3ac=0x92740000,0x9274002c=0x92741000,0x92740024=0x20,0x92740038=0xc,0x92740044=0x10,0x92630074=5,0x92630060=1,0x926300bc=0x41200000,a1+0x1f4=0x92710000,0x9271002c=0x92711000,0x92710024=0x20,0x92710038=0xc,0x92710044=0x10,a1+0x3b0=0x92750000,0x9275002c=0x92751000,0x92750024=0x20,0x92750038=0xc,0x92750044=0x10,0x926300d4=0,0x926300c0=6,0x9263011c=0x41200000,a1+0x1f8=0x92720000,0x9272002c=0x92721000,0x92720024=0x20,0x92720038=0xc,0x92720044=0x10,a1+0x3b4=0x92760000,0x9276002c=0x92761000,0x92760024=0x20,0x92760038=0xc,0x92760044=0x10,a1+0x438=0x92780000,0x9278002c=0x92781000,0x92780024=0x20,0x92780038=0xc,0x92780044=0x10
@@ -196,3 +14,226 @@ extern "C" void fn_80300F5C(char* o, int vi, Vec3f* pos, Vec3f* nrm)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0,a3=0x92580000,a4=0x92590000 PPC_RET=fn_80003D10=255 PPC_POKE=a1+0x1dc=2,a1+0x40=0x92600000,0x92600010=0x92610000,0x92610004=0,0x92610000=0x92620000,a1+0x1d8=0x92630000,a1+0x43c=0x00010000,0x92630014=5,0x92630000=2,0x9263005c=0x3f800000,a1+0x1f0=0x92700000,0x9270002c=0x92701000,0x92700024=0x20,0x92700038=0xc,0x92700044=0x10,a1+0x3ac=0x92740000,0x9274002c=0x92741000,0x92740024=0x20,0x92740038=0xc,0x92740044=0x10,0x92630074=0,0x92630060=1,0x926300bc=0x3f800000,a1+0x1f4=0x92710000,0x9271002c=0x92711000,0x92710024=0x20,0x92710038=0xc,0x92710044=0x10,a1+0x3b0=0x92750000,0x9275002c=0x92751000,0x92750024=0x20,0x92750038=0xc,0x92750044=0x10,0x926300d4=3,0x926300c0=1,0x9263011c=0x3f000000,a1+0x1f8=0x92720000,0x9272002c=0x92721000,0x92720024=0x20,0x92720038=0xc,0x92720044=0x10,a1+0x3b4=0x92760000,0x9276002c=0x92761000,0x92760024=0x20,0x92760038=0xc,0x92760044=0x10,a1+0x438=0x92780000,0x9278002c=0x92781000,0x92780024=0x20,0x92780038=0xc,0x92780044=0x10
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0,a3=0x92580000,a4=0x92590000 PPC_RET=fn_80003D10=300 PPC_POKE=a1+0x1dc=2,a1+0x40=0x92600000,0x92600010=0x92610000,0x92610004=3,0x92610000=0x92620000,a1+0x1d8=0x92630000,a1+0x43c=0,0x92630014=3,0x92630000=0,0x9263005c=0x3f000000,a1+0x1f0=0x92700000,0x9270002c=0x92701000,0x92700024=0x20,0x92700038=0xc,0x92700044=0x10,a1+0x3ac=0x92740000,0x9274002c=0x92741000,0x92740024=0x20,0x92740038=0xc,0x92740044=0x10,0x92630074=1,0x92630060=1,0x926300bc=0x3f000000,a1+0x1f4=0x92710000,0x9271002c=0x92711000,0x92710024=0x20,0x92710038=0xc,0x92710044=0x10,a1+0x3b0=0x92750000,0x9275002c=0x92751000,0x92750024=0x20,0x92750038=0xc,0x92750044=0x10,0x926300d4=4,0x926300c0=6,0x9263011c=0x41200000,a1+0x1f8=0x92720000,0x9272002c=0x92721000,0x92720024=0x20,0x92720038=0xc,0x92720044=0x10,a1+0x3b4=0x92760000,0x9276002c=0x92761000,0x92760024=0x20,0x92760038=0xc,0x92760044=0x10,a1+0x438=0x92780000,0x9278002c=0x92781000,0x92780024=0x20,0x92780038=0xc,0x92780044=0x10
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=5,a3=0x92580000,a4=0x92590000 PPC_RET=fn_80003D10=300 PPC_POKE=a1+0x1dc=1,a1+0x40=0x92600000,0x92600010=0x92610000,0x92610004=0,0x92610000=0x92620000,a1+0x1d8=0x92630000,a1+0x43c=0x00010000,0x92630014=3,0x92630000=7,0x9263005c=0x3f000000,a1+0x1f0=0x92700000,0x9270002c=0x92701000,0x92700024=0x20,0x92700038=0xc,0x92700044=0x10,a1+0x3ac=0x92740000,0x9274002c=0x92741000,0x92740024=0x20,0x92740038=0xc,0x92740044=0x10,0x92630074=2,0x92630060=7,0x926300bc=0x41200000,a1+0x1f4=0x92710000,0x9271002c=0x92711000,0x92710024=0x20,0x92710038=0xc,0x92710044=0x10,a1+0x3b0=0x92750000,0x9275002c=0x92751000,0x92750024=0x20,0x92750038=0xc,0x92750044=0x10,0x926300d4=5,0x926300c0=1,0x9263011c=0x3f800000,a1+0x1f8=0x92720000,0x9272002c=0x92721000,0x92720024=0x20,0x92720038=0xc,0x92720044=0x10,a1+0x3b4=0x92760000,0x9276002c=0x92761000,0x92760024=0x20,0x92760038=0xc,0x92760044=0x10,a1+0x438=0x92780000,0x9278002c=0x92781000,0x92780024=0x20,0x92780038=0xc,0x92780044=0x10
+#include "port/types.h"
+#include "math/vec.h"
+// Homogeneous vector: scaled vectors carry w = 1.
+struct V4 {
+    F32 x, y, z, w;
+    V4() {}
+    V4(float ax, float ay, float az, float aw = 1.0f) { x = ax; y = ay; z = az; w = aw; }
+    float X() const { return x; }
+    float Y() const { return y; }
+    float Z() const { return z; }
+    float W() const { return w; }
+    V4 operator*(float s) const { return V4(X() * s, Y() * s, Z() * s); }
+    void Set(float ax, float ay, float az, float aw) { x = ax; y = ay; z = az; w = aw; }
+    const V4& Ref() const { return *this; }
+    void Assign(const V4& o) { Set(o.X(), o.Y(), o.Z(), o.W()); }
+    V4 operator*=(float s) { Assign((*this * s).Ref()); return *this; }
+};
+struct M4 {
+    F32 m[4][4];
+};
+static inline V4 Project(const Vec3f& v, const M4& M)
+{
+    V4 r;
+    r.x = v.x * M.m[0][0] + v.y * M.m[1][0] + v.z * M.m[2][0] + M.m[3][0];
+    r.y = v.x * M.m[0][1] + v.y * M.m[1][1] + v.z * M.m[2][1] + M.m[3][1];
+    r.z = v.x * M.m[0][2] + v.y * M.m[1][2] + v.z * M.m[2][2] + M.m[3][2];
+    r.w = v.x * M.m[0][3] + v.y * M.m[1][3] + v.z * M.m[2][3] + M.m[3][3];
+    return r;
+}
+static inline V4 operator*(const V4& v, const M4& M)
+{
+    return V4(v.x * M.m[0][0] + v.y * M.m[1][0] + v.z * M.m[2][0] + v.w * M.m[3][0],
+              v.x * M.m[0][1] + v.y * M.m[1][1] + v.z * M.m[2][1] + v.w * M.m[3][1],
+              v.x * M.m[0][2] + v.y * M.m[1][2] + v.z * M.m[2][2] + v.w * M.m[3][2],
+              v.x * M.m[0][3] + v.y * M.m[1][3] + v.z * M.m[2][3] + v.w * M.m[3][3]);
+}
+// Diagonal 3x3 matrix.
+struct Scale33 : Mtx33 {
+    Scale33(const Vec3f& s)
+    {
+        m[0] = s.x; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = s.y; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = s.z;
+    }
+};
+static inline float Clamp(float v, float lo, float hi)
+{
+    float r;
+    if (!(v >= lo)) r = lo;
+    else if (!(v <= hi)) r = hi;
+    else r = v;
+    return r;
+}
+static inline void Normalize(Vec3f& v)
+{
+    float l = v.Length();
+    v *= 1.0f / l;
+}
+struct UV {
+    F32 u, v;
+    void Set(float a, float b) { u = a; v = b; }
+};
+// Vertex buffer of one water layer.
+struct Mesh {
+    char pad[0x24];
+    S32 stride;         // +0x24
+    char pad28[0x2c - 0x28];
+    GP(char) verts;     // +0x2c
+    char pad30[0x38 - 0x30];
+    S32 colorOffset;    // +0x38
+    char pad3c[0x44 - 0x3c];
+    S32 uvOffset;       // +0x44
+    void SetPos(int i, const Vec3f& p) { *(Vec3f*)(verts + i * stride) = p; }
+    void SetColor(int i, unsigned c) { *(U32*)(verts + (i * stride + colorOffset)) = c; }
+    U32& Color(int i) { return *(U32*)(verts + (i * stride + colorOffset)); }
+    UV& Uv(int i) { return *(UV*)(verts + (i * stride + uvOffset)); }
+};
+struct MeshRef {
+    GP(Mesh) p;
+    Mesh* operator->() const { return p; }
+};
+struct Light {
+    char pad[0x40];
+    U32 color;          // +0x40
+};
+// Growable array read with an index that wraps around.
+struct Ring {
+    GP(GP(Light)) data;
+    S32 count;
+    GP(Light)& operator[](int k) { return data[k]; }
+    int Wrap(int k) const
+    {
+        int n = count;
+        while (k < 0) k += n;
+        while (k >= n) k -= n;
+        return k;
+    }
+    GP(Light)& At(int k)
+    {
+        k = Wrap(k);
+        return (*this)[k];
+    }
+};
+struct Scene {
+    char pad[0x10];
+    GP(Ring) lights;    // +0x10
+};
+struct Layer {
+    U32 flags;          // +0x00 alpha source: 2 height map, 4 inverted height map, 6 scaled height
+    char pad4[0x14 - 4];
+    U32 type;           // +0x14
+    char pad18[0x28 - 0x18];
+    Vec3f uvScale;      // +0x28
+    Vec3f normalScale;  // +0x34
+    char pad40[0x5c - 0x40];
+    F32 alpha;          // +0x5c
+};
+struct Water {
+    char pad0[0x40];
+    GP(Scene) scene;    // +0x40
+    char pad44[0x11c - 0x44];
+    F32 uvX, uvZ;       // +0x11c
+    F32 scaleX, invX;   // +0x124
+    F32 scaleZ, invZ;   // +0x12c
+    char pad134[0x1d8 - 0x134];
+    GP(Layer) layers;   // +0x1d8
+    S32 layerCount;     // +0x1dc
+    Vec3f eye;          // +0x1e0
+    char pad1ec[0x1f0 - 0x1ec];
+    MeshRef meshes[(0x3ac - 0x1f0) / 4];        // +0x1f0
+    MeshRef lightMeshes[(0x404 - 0x3ac) / 4];   // +0x3ac
+    char height[0x438 - 0x404];                  // +0x404
+    GP(Mesh) caustics;  // +0x438
+    S16 hasCaustics;    // +0x43c
+};
+extern "C" {
+extern M4 lbl_803E74EC;                  // view matrix
+M4* fn_802BA2CC(int);                    // projection matrix
+int fn_80003D10(char*, float, float);    // height-map shade at (x, z)
+int fn_80300CCC(Water*, int, int, Vec3f*, Vec3f*, Vec3f*);
+int fn_80300EA8(Water*, int, int, Vec3f*, Vec3f*);
+}
+// Water surface: write vertex vi (position `pos`, normal `nrm`) into every layer's vertex buffer, the light buffers and the
+// optional caustics buffer. Per layer the texture coordinates come from the layer type: 0/4 planar (scaled position plus the
+// scaled normal), 3 projected through the view and projection matrices, 1/2 through helpers; the alpha from the layer flags.
+extern "C" void fn_80300F5C(Water* w, int vi, Vec3f* pos, Vec3f* nrm)
+{
+    int lights = w->scene->lights->count;
+    int i;
+    for (i = 0; i < w->layerCount; i++)
+        w->meshes[i]->SetPos(vi, *pos);
+    for (i = 0; i < lights; i++) {
+        w->lightMeshes[i]->SetPos(vi, *pos);
+        w->lightMeshes[i]->Uv(vi).Set(pos->x + w->uvX, pos->z + w->uvZ);
+        w->lightMeshes[i]->Color(vi) = w->scene->lights->At(i)->color;
+    }
+    Vec3f N = *nrm;
+    Vec3f& n = N;
+    n.x *= w->invX;
+    n.z *= w->invZ;
+    Normalize(N);
+    Vec3f P = *pos;
+    P.x *= w->scaleX;
+    P.z *= w->scaleZ;
+    PORT_TEMP(Vec3f, D)(w->eye - P);
+    Normalize(D);
+    if (w->hasCaustics) {
+        w->caustics->SetPos(vi, *pos);
+        w->caustics->SetColor(vi, 0xffffffff);
+        w->caustics->Uv(vi).Set(pos->z, pos->x);
+    }
+    for (int i = 0; i < w->layerCount; i++) {
+        PORT_TEMP0(Vec3f, E);
+        PORT_TEMP0(Vec3f, V);   // scratch vector shared by the layer types; the "6" alpha mode reads its y whatever the layer type left there
+        E = N * Scale33(w->layers[i].normalScale);
+        Normalize(E);
+        switch (w->layers[i].type) {
+        case 3: {
+            const M4& view = lbl_803E74EC;
+            const M4& proj = *fn_802BA2CC(0);
+            V = *pos;
+            V.x += E.x;
+            V.z += E.z;
+            V4 c;
+            c = Project(V, view);
+            c = c * proj;
+            c.w = 1.0f / c.w;
+            c *= c.w;
+            c.x = c.x * 0.5f + 0.5f;
+            c.y = c.y * 0.5f + 0.5f;
+            c.x = Clamp(c.x, 0.0f, 1.0f);
+            c.y = Clamp(c.y, 0.0f, 1.0f);
+            w->meshes[i]->Uv(vi).Set(c.x, c.y);
+            break;
+        }
+        case 0:
+            V = *pos * Scale33(w->layers[i].uvScale);
+            w->meshes[i]->Uv(vi).Set(V.x + E.x, V.z + E.z);
+            break;
+        case 2:
+            fn_80300CCC(w, i, vi, &V, &E, &D);
+            break;
+        case 1:
+            fn_80300EA8(w, i, vi, &E, &D);
+            break;
+        case 4:
+            V = *pos * Scale33(w->layers[i].uvScale);
+            w->meshes[i]->Uv(vi).Set(V.z + E.z, V.x + E.x);
+            break;
+        }
+        unsigned flags = w->layers[i].flags;
+        float a = 255.0f;
+        if ((flags & 6) == 6)
+            a *= V.y;
+        else if (flags & 2)
+            a = (unsigned)fn_80003D10(w->height, pos->x, pos->z);
+        else if (flags & 4)
+            a -= fn_80003D10(w->height, pos->x, pos->z);
+        a *= w->layers[i].alpha;
+        a = Clamp(a, 0.0f, 255.0f);
+        w->meshes[i]->SetColor(vi, ((int)a << 24) | 0xffffff);
+    }
+}

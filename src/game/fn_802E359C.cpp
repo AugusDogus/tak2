@@ -20,108 +20,139 @@
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_AFTER=V@801c71d0:a4+0=0x3f800000;V@801c71d0:a4+4=0x40400000;V@801c71d0:a4+8=0xbf800000;V@801c71d0:a5+0=0x40e00000;V@801c71d0:a5+4=0x00000000;V@801c71d0:a5+8=0xc0400000;V@801c7290:a4+0=0x3f800000;V@801c7290:a4+4=0x40400000;V@801c7290:a4+8=0xbf800000;V@801c7290:a5+0=0x40e00000;V@801c7290:a5+4=0x00000000;V@801c7290:a5+8=0xc0400000;V@801c7398:a4+0=0x3f800000;V@801c7398:a4+4=0x40400000;V@801c7398:a4+8=0xbf800000;V@801c7398:a5+0=0x40e00000;V@801c7398:a5+4=0x00000000;V@801c7398:a5+8=0xc0400000;V@801c74a0:a4+0=0x3f800000;V@801c74a0:a4+4=0x40400000;V@801c74a0:a4+8=0xbf800000;V@801c74a0:a5+0=0x40e00000;V@801c74a0:a5+4=0x00000000;V@801c74a0:a5+8=0xc0400000;V@801c7620:a4+0=0x3f800000;V@801c7620:a4+4=0x40400000;V@801c7620:a4+8=0xbf800000;V@801c7620:a5+0=0x40e00000;V@801c7620:a5+4=0x00000000;V@801c7620:a5+8=0xc0400000;V@801c76f4:a4+0=0x3f800000;V@801c76f4:a4+4=0x40400000;V@801c76f4:a4+8=0xbf800000;V@801c76f4:a5+0=0x40e00000;V@801c76f4:a5+4=0x00000000;V@801c76f4:a5+8=0xc0400000;V@801c7784:a4+0=0x3f800000;V@801c7784:a4+4=0x40400000;V@801c7784:a4+8=0xbf800000;V@801c7784:a5+0=0x40e00000;V@801c7784:a5+4=0x00000000;V@801c7784:a5+8=0xc0400000;V@801c785c:a4+0=0x3f800000;V@801c785c:a4+4=0x40400000;V@801c785c:a4+8=0xbf800000;V@801c785c:a5+0=0x40e00000;V@801c785c:a5+4=0x00000000;V@801c785c:a5+8=0xc0400000;V@801c7964:a4+0=0x3f800000;V@801c7964:a4+4=0x40400000;V@801c7964:a4+8=0xbf800000;V@801c7964:a5+0=0x40e00000;V@801c7964:a5+4=0x00000000;V@801c7964:a5+8=0xc0400000;V@801c7a0c:a4+0=0x3f800000;V@801c7a0c:a4+4=0x40400000;V@801c7a0c:a4+8=0xbf800000;V@801c7a0c:a5+0=0x40e00000;V@801c7a0c:a5+4=0x00000000;V@801c7a0c:a5+8=0xc0400000;V@801c7b18:a4+0=0x3f800000;V@801c7b18:a4+4=0x40400000;V@801c7b18:a4+8=0xbf800000;V@801c7b18:a5+0=0x40e00000;V@801c7b18:a5+4=0x00000000;V@801c7b18:a5+8=0xc0400000;V@801c7c20:a4+0=0x3f800000;V@801c7c20:a4+4=0x40400000;V@801c7c20:a4+8=0xbf800000;V@801c7c20:a5+0=0x40e00000;V@801c7c20:a5+4=0x00000000;V@801c7c20:a5+8=0xc0400000;V@801c7ce0:a4+0=0x3f800000;V@801c7ce0:a4+4=0x40400000;V@801c7ce0:a4+8=0xbf800000;V@801c7ce0:a5+0=0x40e00000;V@801c7ce0:a5+4=0x00000000;V@801c7ce0:a5+8=0xc0400000;V@801c7e60:a4+0=0x3f800000;V@801c7e60:a4+4=0x40400000;V@801c7e60:a4+8=0xbf800000;V@801c7e60:a5+0=0x40e00000;V@801c7e60:a5+4=0x00000000;V@801c7e60:a5+8=0xc0400000;V@801c7f6c:a4+0=0x3f800000;V@801c7f6c:a4+4=0x40400000;V@801c7f6c:a4+8=0xbf800000;V@801c7f6c:a5+0=0x40e00000;V@801c7f6c:a5+4=0x00000000;V@801c7f6c:a5+8=0xc0400000;V@801c7ffc:a4+0=0x3f800000;V@801c7ffc:a4+4=0x40400000;V@801c7ffc:a4+8=0xbf800000;V@801c7ffc:a5+0=0x40e00000;V@801c7ffc:a5+4=0x00000000;V@801c7ffc:a5+8=0xc0400000;V@801c80a4:a4+0=0x3f800000;V@801c80a4:a4+4=0x40400000;V@801c80a4:a4+8=0xbf800000;V@801c80a4:a5+0=0x40e00000;V@801c80a4:a5+4=0x00000000;V@801c80a4:a5+8=0xc0400000;V@801c817c:a4+0=0x3f800000;V@801c817c:a4+4=0x40400000;V@801c817c:a4+8=0xbf800000;V@801c817c:a5+0=0x40e00000;V@801c817c:a5+4=0x00000000;V@801c817c:a5+8=0xc0400000;V@801c8288:a4+0=0x3f800000;V@801c8288:a4+4=0x40400000;V@801c8288:a4+8=0xbf800000;V@801c8288:a5+0=0x40e00000;V@801c8288:a5+4=0x00000000;V@801c8288:a5+8=0xc0400000;V@801c82c0:a4+0=0x3f800000;V@801c82c0:a4+4=0x40400000;V@801c82c0:a4+8=0xbf800000;V@801c82c0:a5+0=0x40e00000;V@801c82c0:a5+4=0x00000000;V@801c82c0:a5+8=0xc0400000;V@801c835c:a4+0=0x3f800000;V@801c835c:a4+4=0x40400000;V@801c835c:a4+8=0xbf800000;V@801c835c:a5+0=0x40e00000;V@801c835c:a5+4=0x00000000;V@801c835c:a5+8=0xc0400000;V@801c842c:a4+0=0x3f800000;V@801c842c:a4+4=0x40400000;V@801c842c:a4+8=0xbf800000;V@801c842c:a5+0=0x40e00000;V@801c842c:a5+4=0x00000000;V@801c842c:a5+8=0xc0400000;V@801c84c8:a4+0=0x3f800000;V@801c84c8:a4+4=0x40400000;V@801c84c8:a4+8=0xbf800000;V@801c84c8:a5+0=0x40e00000;V@801c84c8:a5+4=0x00000000;V@801c84c8:a5+8=0xc0400000;V@801c8598:a4+0=0x3f800000;V@801c8598:a4+4=0x40400000;V@801c8598:a4+8=0xbf800000;V@801c8598:a5+0=0x40e00000;V@801c8598:a5+4=0x00000000;V@801c8598:a5+8=0xc0400000;V@801c86a4:a4+0=0x3f800000;V@801c86a4:a4+4=0x40400000;V@801c86a4:a4+8=0xbf800000;V@801c86a4:a5+0=0x40e00000;V@801c86a4:a5+4=0x00000000;V@801c86a4:a5+8=0xc0400000 PPC_POKE=a1+0x94=3,a1+0x98=3,a1+0xa4=0x3f800000,a1+0xa8=0x3f800000
 // ppcdiff-run: PPC_FEWVALS=2 PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_AFTER=V@801c71d0:a4+0=0x42200000;V@801c71d0:a4+4=0x00000000;V@801c71d0:a4+8=0x3f800000;V@801c71d0:a5+0=0x3e800000;V@801c71d0:a5+4=0xbf000000;V@801c71d0:a5+8=0x3f800000;V@801c7290:a4+0=0x42200000;V@801c7290:a4+4=0x00000000;V@801c7290:a4+8=0x3f800000;V@801c7290:a5+0=0x3e800000;V@801c7290:a5+4=0xbf000000;V@801c7290:a5+8=0x3f800000;V@801c7398:a4+0=0x42200000;V@801c7398:a4+4=0x00000000;V@801c7398:a4+8=0x3f800000;V@801c7398:a5+0=0x3e800000;V@801c7398:a5+4=0xbf000000;V@801c7398:a5+8=0x3f800000;V@801c74a0:a4+0=0x42200000;V@801c74a0:a4+4=0x00000000;V@801c74a0:a4+8=0x3f800000;V@801c74a0:a5+0=0x3e800000;V@801c74a0:a5+4=0xbf000000;V@801c74a0:a5+8=0x3f800000;V@801c7620:a4+0=0x42200000;V@801c7620:a4+4=0x00000000;V@801c7620:a4+8=0x3f800000;V@801c7620:a5+0=0x3e800000;V@801c7620:a5+4=0xbf000000;V@801c7620:a5+8=0x3f800000;V@801c76f4:a4+0=0x42200000;V@801c76f4:a4+4=0x00000000;V@801c76f4:a4+8=0x3f800000;V@801c76f4:a5+0=0x3e800000;V@801c76f4:a5+4=0xbf000000;V@801c76f4:a5+8=0x3f800000;V@801c7784:a4+0=0x42200000;V@801c7784:a4+4=0x00000000;V@801c7784:a4+8=0x3f800000;V@801c7784:a5+0=0x3e800000;V@801c7784:a5+4=0xbf000000;V@801c7784:a5+8=0x3f800000;V@801c785c:a4+0=0x42200000;V@801c785c:a4+4=0x00000000;V@801c785c:a4+8=0x3f800000;V@801c785c:a5+0=0x3e800000;V@801c785c:a5+4=0xbf000000;V@801c785c:a5+8=0x3f800000;V@801c7964:a4+0=0x42200000;V@801c7964:a4+4=0x00000000;V@801c7964:a4+8=0x3f800000;V@801c7964:a5+0=0x3e800000;V@801c7964:a5+4=0xbf000000;V@801c7964:a5+8=0x3f800000;V@801c7a0c:a4+0=0x42200000;V@801c7a0c:a4+4=0x00000000;V@801c7a0c:a4+8=0x3f800000;V@801c7a0c:a5+0=0x3e800000;V@801c7a0c:a5+4=0xbf000000;V@801c7a0c:a5+8=0x3f800000;V@801c7b18:a4+0=0x42200000;V@801c7b18:a4+4=0x00000000;V@801c7b18:a4+8=0x3f800000;V@801c7b18:a5+0=0x3e800000;V@801c7b18:a5+4=0xbf000000;V@801c7b18:a5+8=0x3f800000;V@801c7c20:a4+0=0x42200000;V@801c7c20:a4+4=0x00000000;V@801c7c20:a4+8=0x3f800000;V@801c7c20:a5+0=0x3e800000;V@801c7c20:a5+4=0xbf000000;V@801c7c20:a5+8=0x3f800000;V@801c7ce0:a4+0=0x42200000;V@801c7ce0:a4+4=0x00000000;V@801c7ce0:a4+8=0x3f800000;V@801c7ce0:a5+0=0x3e800000;V@801c7ce0:a5+4=0xbf000000;V@801c7ce0:a5+8=0x3f800000;V@801c7e60:a4+0=0x42200000;V@801c7e60:a4+4=0x00000000;V@801c7e60:a4+8=0x3f800000;V@801c7e60:a5+0=0x3e800000;V@801c7e60:a5+4=0xbf000000;V@801c7e60:a5+8=0x3f800000;V@801c7f6c:a4+0=0x42200000;V@801c7f6c:a4+4=0x00000000;V@801c7f6c:a4+8=0x3f800000;V@801c7f6c:a5+0=0x3e800000;V@801c7f6c:a5+4=0xbf000000;V@801c7f6c:a5+8=0x3f800000;V@801c7ffc:a4+0=0x42200000;V@801c7ffc:a4+4=0x00000000;V@801c7ffc:a4+8=0x3f800000;V@801c7ffc:a5+0=0x3e800000;V@801c7ffc:a5+4=0xbf000000;V@801c7ffc:a5+8=0x3f800000;V@801c80a4:a4+0=0x42200000;V@801c80a4:a4+4=0x00000000;V@801c80a4:a4+8=0x3f800000;V@801c80a4:a5+0=0x3e800000;V@801c80a4:a5+4=0xbf000000;V@801c80a4:a5+8=0x3f800000;V@801c817c:a4+0=0x42200000;V@801c817c:a4+4=0x00000000;V@801c817c:a4+8=0x3f800000;V@801c817c:a5+0=0x3e800000;V@801c817c:a5+4=0xbf000000;V@801c817c:a5+8=0x3f800000;V@801c8288:a4+0=0x42200000;V@801c8288:a4+4=0x00000000;V@801c8288:a4+8=0x3f800000;V@801c8288:a5+0=0x3e800000;V@801c8288:a5+4=0xbf000000;V@801c8288:a5+8=0x3f800000;V@801c82c0:a4+0=0x42200000;V@801c82c0:a4+4=0x00000000;V@801c82c0:a4+8=0x3f800000;V@801c82c0:a5+0=0x3e800000;V@801c82c0:a5+4=0xbf000000;V@801c82c0:a5+8=0x3f800000;V@801c835c:a4+0=0x42200000;V@801c835c:a4+4=0x00000000;V@801c835c:a4+8=0x3f800000;V@801c835c:a5+0=0x3e800000;V@801c835c:a5+4=0xbf000000;V@801c835c:a5+8=0x3f800000;V@801c842c:a4+0=0x42200000;V@801c842c:a4+4=0x00000000;V@801c842c:a4+8=0x3f800000;V@801c842c:a5+0=0x3e800000;V@801c842c:a5+4=0xbf000000;V@801c842c:a5+8=0x3f800000;V@801c84c8:a4+0=0x42200000;V@801c84c8:a4+4=0x00000000;V@801c84c8:a4+8=0x3f800000;V@801c84c8:a5+0=0x3e800000;V@801c84c8:a5+4=0xbf000000;V@801c84c8:a5+8=0x3f800000;V@801c8598:a4+0=0x42200000;V@801c8598:a4+4=0x00000000;V@801c8598:a4+8=0x3f800000;V@801c8598:a5+0=0x3e800000;V@801c8598:a5+4=0xbf000000;V@801c8598:a5+8=0x3f800000;V@801c86a4:a4+0=0x42200000;V@801c86a4:a4+4=0x00000000;V@801c86a4:a4+8=0x3f800000;V@801c86a4:a5+0=0x3e800000;V@801c86a4:a5+4=0xbf000000;V@801c86a4:a5+8=0x3f800000 PPC_POKE=a1+0x94=3,a1+0x98=3,a1+0xa4=0x3f800000,a1+0xa8=0x3f800000
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_AFTER=V@801c71d0:a4+0=0xbf000000;V@801c71d0:a4+4=0xbf800000;V@801c71d0:a4+8=0xbf000000;V@801c71d0:a5+0=0x40e00000;V@801c71d0:a5+4=0x40e00000;V@801c71d0:a5+8=0x40000000;V@801c7290:a4+0=0xbf000000;V@801c7290:a4+4=0xbf800000;V@801c7290:a4+8=0xbf000000;V@801c7290:a5+0=0x40e00000;V@801c7290:a5+4=0x40e00000;V@801c7290:a5+8=0x40000000;V@801c7398:a4+0=0xbf000000;V@801c7398:a4+4=0xbf800000;V@801c7398:a4+8=0xbf000000;V@801c7398:a5+0=0x40e00000;V@801c7398:a5+4=0x40e00000;V@801c7398:a5+8=0x40000000;V@801c74a0:a4+0=0xbf000000;V@801c74a0:a4+4=0xbf800000;V@801c74a0:a4+8=0xbf000000;V@801c74a0:a5+0=0x40e00000;V@801c74a0:a5+4=0x40e00000;V@801c74a0:a5+8=0x40000000;V@801c7620:a4+0=0xbf000000;V@801c7620:a4+4=0xbf800000;V@801c7620:a4+8=0xbf000000;V@801c7620:a5+0=0x40e00000;V@801c7620:a5+4=0x40e00000;V@801c7620:a5+8=0x40000000;V@801c76f4:a4+0=0xbf000000;V@801c76f4:a4+4=0xbf800000;V@801c76f4:a4+8=0xbf000000;V@801c76f4:a5+0=0x40e00000;V@801c76f4:a5+4=0x40e00000;V@801c76f4:a5+8=0x40000000;V@801c7784:a4+0=0xbf000000;V@801c7784:a4+4=0xbf800000;V@801c7784:a4+8=0xbf000000;V@801c7784:a5+0=0x40e00000;V@801c7784:a5+4=0x40e00000;V@801c7784:a5+8=0x40000000;V@801c785c:a4+0=0xbf000000;V@801c785c:a4+4=0xbf800000;V@801c785c:a4+8=0xbf000000;V@801c785c:a5+0=0x40e00000;V@801c785c:a5+4=0x40e00000;V@801c785c:a5+8=0x40000000;V@801c7964:a4+0=0xbf000000;V@801c7964:a4+4=0xbf800000;V@801c7964:a4+8=0xbf000000;V@801c7964:a5+0=0x40e00000;V@801c7964:a5+4=0x40e00000;V@801c7964:a5+8=0x40000000;V@801c7a0c:a4+0=0xbf000000;V@801c7a0c:a4+4=0xbf800000;V@801c7a0c:a4+8=0xbf000000;V@801c7a0c:a5+0=0x40e00000;V@801c7a0c:a5+4=0x40e00000;V@801c7a0c:a5+8=0x40000000;V@801c7b18:a4+0=0xbf000000;V@801c7b18:a4+4=0xbf800000;V@801c7b18:a4+8=0xbf000000;V@801c7b18:a5+0=0x40e00000;V@801c7b18:a5+4=0x40e00000;V@801c7b18:a5+8=0x40000000;V@801c7c20:a4+0=0xbf000000;V@801c7c20:a4+4=0xbf800000;V@801c7c20:a4+8=0xbf000000;V@801c7c20:a5+0=0x40e00000;V@801c7c20:a5+4=0x40e00000;V@801c7c20:a5+8=0x40000000;V@801c7ce0:a4+0=0xbf000000;V@801c7ce0:a4+4=0xbf800000;V@801c7ce0:a4+8=0xbf000000;V@801c7ce0:a5+0=0x40e00000;V@801c7ce0:a5+4=0x40e00000;V@801c7ce0:a5+8=0x40000000;V@801c7e60:a4+0=0xbf000000;V@801c7e60:a4+4=0xbf800000;V@801c7e60:a4+8=0xbf000000;V@801c7e60:a5+0=0x40e00000;V@801c7e60:a5+4=0x40e00000;V@801c7e60:a5+8=0x40000000;V@801c7f6c:a4+0=0xbf000000;V@801c7f6c:a4+4=0xbf800000;V@801c7f6c:a4+8=0xbf000000;V@801c7f6c:a5+0=0x40e00000;V@801c7f6c:a5+4=0x40e00000;V@801c7f6c:a5+8=0x40000000;V@801c7ffc:a4+0=0xbf000000;V@801c7ffc:a4+4=0xbf800000;V@801c7ffc:a4+8=0xbf000000;V@801c7ffc:a5+0=0x40e00000;V@801c7ffc:a5+4=0x40e00000;V@801c7ffc:a5+8=0x40000000;V@801c80a4:a4+0=0xbf000000;V@801c80a4:a4+4=0xbf800000;V@801c80a4:a4+8=0xbf000000;V@801c80a4:a5+0=0x40e00000;V@801c80a4:a5+4=0x40e00000;V@801c80a4:a5+8=0x40000000;V@801c817c:a4+0=0xbf000000;V@801c817c:a4+4=0xbf800000;V@801c817c:a4+8=0xbf000000;V@801c817c:a5+0=0x40e00000;V@801c817c:a5+4=0x40e00000;V@801c817c:a5+8=0x40000000;V@801c8288:a4+0=0xbf000000;V@801c8288:a4+4=0xbf800000;V@801c8288:a4+8=0xbf000000;V@801c8288:a5+0=0x40e00000;V@801c8288:a5+4=0x40e00000;V@801c8288:a5+8=0x40000000;V@801c82c0:a4+0=0xbf000000;V@801c82c0:a4+4=0xbf800000;V@801c82c0:a4+8=0xbf000000;V@801c82c0:a5+0=0x40e00000;V@801c82c0:a5+4=0x40e00000;V@801c82c0:a5+8=0x40000000;V@801c835c:a4+0=0xbf000000;V@801c835c:a4+4=0xbf800000;V@801c835c:a4+8=0xbf000000;V@801c835c:a5+0=0x40e00000;V@801c835c:a5+4=0x40e00000;V@801c835c:a5+8=0x40000000;V@801c842c:a4+0=0xbf000000;V@801c842c:a4+4=0xbf800000;V@801c842c:a4+8=0xbf000000;V@801c842c:a5+0=0x40e00000;V@801c842c:a5+4=0x40e00000;V@801c842c:a5+8=0x40000000;V@801c84c8:a4+0=0xbf000000;V@801c84c8:a4+4=0xbf800000;V@801c84c8:a4+8=0xbf000000;V@801c84c8:a5+0=0x40e00000;V@801c84c8:a5+4=0x40e00000;V@801c84c8:a5+8=0x40000000;V@801c8598:a4+0=0xbf000000;V@801c8598:a4+4=0xbf800000;V@801c8598:a4+8=0xbf000000;V@801c8598:a5+0=0x40e00000;V@801c8598:a5+4=0x40e00000;V@801c8598:a5+8=0x40000000;V@801c86a4:a4+0=0xbf000000;V@801c86a4:a4+4=0xbf800000;V@801c86a4:a4+8=0xbf000000;V@801c86a4:a5+0=0x40e00000;V@801c86a4:a5+4=0x40e00000;V@801c86a4:a5+8=0x40000000 PPC_POKE=a1+0x94=3,a1+0x98=3,a1+0xa4=0x3f800000,a1+0xa8=0x3f800000
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern float lbl_8038A08C[], lbl_8038A090[], lbl_8038A094[];
-int fn_802E3DA4(char*, float*, int, int, char*);
-void fn_802C0C7C(char*);
-void fn_802C0E3C(char*);
+#include "math/vec.h"
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
+{
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
 }
-// Table of per-region-pair handlers: this adjustment, flag (0 = no handler), function.
-struct CellFn { S16 delta; S16 flag; GFN(int, fn, (char*, float*, float*, float*, float*)); };   // a guest table entry (4-byte function cell)
-extern CellFn lbl_803A6C10[9][9];
-
-// Place a point through a 4x4 (rows of 4 floats at m): x/y/z chains with the translation added last.
-template <class T, class V, class W> static inline void XfPt(T* o, const V* v, const W* m) {   // local floats or guest F32 records
-    float t = v[1] * m[4]; t = v[0] * m[0] + t; t = v[2] * m[8] + t; float x = t + m[12];
-    t = v[1] * m[5]; t = v[0] * m[1] + t; t = v[2] * m[9] + t; float y = t + m[13];
-    t = v[1] * m[6]; t = v[0] * m[2] + t; t = v[2] * m[10] + t; float z = t + m[14];
-    o[0] = x; o[1] = y; o[2] = z;
-}
-template <class T, class V, class W> static inline void XfDir(T* o, const V* v, const W* m) {
-    float t = v[1] * m[4]; t = v[0] * m[0] + t; float x = v[2] * m[8] + t;
-    t = v[1] * m[5]; t = v[0] * m[1] + t; float y = v[2] * m[9] + t;
-    t = v[1] * m[6]; t = v[0] * m[2] + t; float z = v[2] * m[10] + t;
-    o[0] = x; o[1] = y; o[2] = z;
-}
-static inline float Fabs(float f) { return __builtin_fabsf(f); }
-static inline int Region(float v, float hi, float lo) { return OLe(v, hi) ? (OLe(v, lo) ? 0 : 1) : 2; }
-static inline void SwapIf(float& a, float& b) { if (!OLe(a, b)) { float t = a; a = b; b = t; } }
-
-// Sweep a box (b: min xyz, max xyz) against another box (world+0x390) with a separating-axis test, move it into the grid's frame, sort the
-// two corners into grid regions, call the matching handler from the 9x9 table to clip it, then visit the covered grid cells (inv scale at
-// +0xa4/+0xa8, size +0x94/+0x98) with fn_802E3DA4. On a hit, transforms the result (out) by the owner's matrix; optionally zeroes r.
-extern "C" int fn_802E359C(char* w, F32* b, F32* out, F32* r) {
-    float k = lbl_8038A08C[0];
-    float c1[3], e1[3], ae1[3], c2[3], e2[3], d[3], ad[3], sum[3];
-    float s0 = b[0] + b[3], s1 = b[1] + b[4], s2 = b[2] + b[5];
-    e1[0] = s0; e1[1] = s1; e1[2] = s2;
-    c1[0] = s0 * k; c1[1] = s1 * k; c1[2] = s2 * k;
-    e1[0] = b[3] - c1[0]; e1[1] = b[4] - c1[1]; e1[2] = b[5] - c1[2];
-    ae1[0] = Fabs(e1[0]); ae1[1] = Fabs(e1[1]); ae1[2] = Fabs(e1[2]);
-    float* o2 = F(float*, w, 0x390);
-    float t0 = o2[0] + o2[3], t1 = o2[1] + o2[4], t2 = o2[2] + o2[5];
-    c2[0] = t0 * k; c2[1] = t1 * k; c2[2] = t2 * k;
-    d[0] = c1[0] - c2[0]; d[1] = c1[1] - c2[1]; d[2] = c1[2] - c2[2];
-    e2[0] = o2[3] - c2[0]; e2[1] = o2[4] - c2[1]; e2[2] = o2[5] - c2[2];
-    ad[0] = Fabs(d[0]); ad[1] = Fabs(d[1]); ad[2] = Fabs(d[2]);
-    sum[0] = ae1[0] + e2[0]; sum[1] = ae1[1] + e2[1]; sum[2] = ae1[2] + e2[2];
-    if (OGt(ad[0], sum[0]) || OGt(ad[1], sum[1]) || OGt(ad[2], sum[2])) return 0;
-    float cx = d[1] * e1[2]; cx = d[1] * e1[2] - e1[1] * d[2];
-    float cy = e1[0] * d[2] - d[0] * e1[2];
-    float cz = d[0] * e1[1] - e1[0] * d[1];
-    {
-        float m0 = e2[2] * ae1[1]; m0 = e2[1] * ae1[2] + m0;
-        if (OGt(Fabs(cx), m0)) return 0;
-        float m1 = e2[2] * ae1[0]; m1 = e2[0] * ae1[2] + m1;
-        if (!OLe(Fabs(cy), m1)) return 0;
-        float m2 = e2[1] * ae1[0]; m2 = e2[0] * ae1[1] + m2;
-        if (!OLe(Fabs(cz), m2)) return 0;
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
+static inline Vec3f Abs(const Vec3f& v) { return Vec3f(__builtin_fabsf(v.x), __builtin_fabsf(v.y), __builtin_fabsf(v.z)); }
+static inline Vec3f& Self(Vec3f& v) { return v; }
+struct Mtx44 {
+    F32 m[16];
+    Vec3f Point(const Vec3f& v) const {
+        return Vec3f(v.x * m[0] + v.y * m[4] + v.z * m[8] + m[12],
+                     v.x * m[1] + v.y * m[5] + v.z * m[9] + m[13],
+                     v.x * m[2] + v.y * m[6] + v.z * m[10] + m[14]);
     }
-    const float* M = (const float*)(w + 0x4c);
-    float buf[12];
-    float* lo = buf; float* hi = buf + 3; float* A = buf + 6; float* B = buf + 9;
-    XfPt(lo, b, M);
-    XfPt(hi, b + 3, M);
-    { float t = lo[1]; lo[1] = lo[2]; lo[2] = t; }
-    { float t = hi[1]; hi[1] = hi[2]; hi[2] = t; }
-    F32* g = (F32*)(w + 0x380);
-    int ra = Region(lo[0], g[2], g[0]);
-    ra += OLe(lo[2], g[3]) ? (OLe(lo[2], g[1]) ? 0 : 3) : 6;
-    int rb = Region(hi[0], g[2], g[0]);
-    rb += OLe(hi[2], g[3]) ? (OLe(hi[2], g[1]) ? 0 : 3) : 6;
-    CellFn& ce = lbl_803A6C10[ra][rb];
-    if (ce.flag == 0) return 0;
-    int ok;
-    if (ra < rb) ok = ce.fn((char*)g + ce.delta, lo, hi, A, B);
-    else ok = ce.fn((char*)g + ce.delta, hi, lo, B, A);
-    if (!ok) return 0;
-    { float t = A[1]; A[1] = A[2]; A[2] = t; }
-    { float t = B[1]; B[1] = B[2]; B[2] = t; }
-    SwapIf(A[0], B[0]);
-    SwapIf(A[1], B[1]);
-    float ix = F(float, w, 0xa4), iy = F(float, w, 0xa8);
-    int x0 = (int)(A[0] * ix);
-    int x1 = (int)(B[0] * ix);
-    int y0 = (int)(A[1] * iy);
-    int y1 = (int)(B[1] * iy);
+    Vec3f Dir(const Vec3f& v) const {
+        return Vec3f(v.x * m[0] + v.y * m[4] + v.z * m[8],
+                     v.x * m[1] + v.y * m[5] + v.z * m[9],
+                     v.x * m[2] + v.y * m[6] + v.z * m[10]);
+    }
+};
+struct Segment { Vec3f a, b; };
+struct Box { Vec3f lo, hi; };
+struct Water;
+struct Hit { Vec3f pos, nrm; GP(Water) obj; F32 dist; };
+struct Inst { char pad[0x10]; Mtx44 m; };
+struct Trash { S32 x; };
+extern "C" {
+int fn_802C0C7C(Trash*);
+int fn_802C0E3C(Trash*);
+int fn_802E3DA4(Water*, Segment*, int, int, Hit*);
+}
+static inline bool Touches(const Segment& s, const Box& b)
+{
+    Vec3f c = (s.a + s.b) * 0.5f;
+    Vec3f e = s.b - c.Ref();
+    Vec3f ae = Abs(e);
+    Vec3f bc = (b.hi + b.lo).Ref() * 0.5f;
+    Vec3f d = c.Ref() - bc;
+    Vec3f be = b.hi - bc;
+    Vec3f ad = Abs(d);
+    Vec3f sum = ae + be;
+    if (ad.x > sum.x || ad.y > sum.y || ad.z > sum.z) return false;
+    Vec3f n = Abs(Cross(d, e));
+    if (n.x > be.y * ae.z + be.z * ae.y || n.y > be.x * ae.z + be.z * ae.x) return false;
+    return n.z <= be.x * ae.y + be.y * ae.x;
+}
+// Rectangle in x and z that cuts segments: one handler per pair of end point regions.
+struct Rect {
+    F32 x0, z0, x1, z1;
+#ifndef TAK2_HOST
+    typedef int (Rect::*Cut)(const Vec3f*, const Vec3f*, Vec3f*, Vec3f*);
+#define CUT_CALL(r, m, a, b, c, d) ((r)->*m)(a, b, c, d)
+#else
+    struct Cut {    // the same pointer to member as it lies in guest memory
+        S16 delta, index;
+        GFN(int, fn, (char*, const Vec3f*, const Vec3f*, Vec3f*, Vec3f*));
+        bool operator!() const { return index == 0; }
+    };
+#define CUT_CALL(r, m, a, b, c, d) (m).fn((char*)(r) + (m).delta, a, b, c, d)
+#endif
+    int Region(const Vec3f& p) const
+    {
+        int r = 0;
+        if (p.x > x1) r = 2;
+        else if (p.x > x0) r = 1;
+        if (p.z > z1) r += 6;
+        else if (p.z > z0) r += 3;
+        return r;
+    }
+    int Clip(const Vec3f* p, const Vec3f* q, Vec3f* o1, Vec3f* o2);
+};
+extern Rect::Cut lbl_803A6C10[9][9];
+inline int Rect::Clip(const Vec3f* p, const Vec3f* q, Vec3f* o1, Vec3f* o2)
+{
+    int a = Region(*p);
+    int b = Region(*q);
+    Cut m = lbl_803A6C10[a][b];
+    if (!m) return 0;
+    if (a < b) return CUT_CALL(this, m, p, q, o1, o2);
+    return CUT_CALL(this, m, q, p, o2, o1);
+}
+struct Water {
+    char pad[0x4c];
+    Mtx44 inv;                  // +0x4c
+    GP(Inst) inst;              // +0x8c
+    GP(void) cells;
+    S32 w, h;                   // +0x94
+    F32 dx, dy, idx, idy;       // +0x9c
+    Trash trash;                // +0xac
+    char padb0[0x380 - 0xb0];
+    Rect rect;                  // +0x380
+    GP(Box) box;                // +0x390
+};
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+// Segment against a flat water grid: box test, clip to the grid rectangle, then the cells the segment covers.
+extern "C" int fn_802E359C(Water* self, Segment* seg, Hit* hit, Vec3f* flow)
+{
+    if (!Touches(*seg, *self->box)) return 0;
+    PORT_TEMP0(Segment, s);
+    s.a = self->inv.Point(seg->a);
+    s.b = self->inv.Point(seg->b);
+    float t;
+    t = Self(s.a).y; Self(s.a).y = Self(s.a).z; Self(s.a).z = t;    // the grid lies in x and y
+    t = s.b.y; s.b.y = s.b.z; s.b.z = t;
+    PORT_TEMP0(Segment, c);
+    if (!self->rect.Clip(&s.a, &s.b, &c.a, &c.b)) return 0;
+    t = c.a.y; c.a.y = c.a.z; c.a.z = t;
+    t = c.b.y; c.b.y = c.b.z; c.b.z = t;
+    if (c.a.x > c.b.x) { t = c.a.x; c.a.x = c.b.x; c.b.x = t; }
+    if (c.a.y > c.b.y) { t = c.a.y; c.a.y = c.b.y; c.b.y = t; }
+    int x0 = (int)(c.a.x * self->idx);
+    int x1 = (int)(c.b.x * self->idx);
+    int y0 = (int)(c.a.y * self->idy);
+    int y1 = (int)(c.b.y * self->idy);
     if (x0 > 0) x0--;
-    if (x1 < F(int, w, 0x94) - 2) x1++;
+    if (x1 < self->w - 2) x1++;
     if (y0 > 0) y0--;
-    if (y1 < F(int, w, 0x98) - 2) y1++;
-    F(int, out, 0x18) = 0;
-    F(float, out, 0x1c) = lbl_8038A090[0];
-    char* pool = w + 0xac;
-    fn_802C0C7C(pool);
+    if (y1 < self->h - 2) y1++;
+    hit->obj = 0;
+    hit->dist = 10000.0f;
+    fn_802C0C7C(&self->trash);
     for (int j = y0; j <= y1; j++)
         for (int i = x0; i <= x1; i++)
-            if (fn_802E3DA4(w, A, i, j, (char*)out)) F(char*, out, 0x18) = w;
-    fn_802C0E3C(pool);
-    if (F(int, out, 0x18) == 0) return 0;
-    XfPt(out, out, (const float*)(F(char*, w, 0x8c) + 0x10));
-    XfDir(out + 3, out + 3, (const float*)(F(char*, w, 0x8c) + 0x10));
-    if (r) { r[2] = lbl_8038A094[0]; r[0] = lbl_8038A094[0]; r[1] = lbl_8038A094[0]; }
+            if (fn_802E3DA4(self, &c, i, j, hit)) hit->obj = self;
+    fn_802C0E3C(&self->trash);
+    if (!hit->obj) return 0;
+    hit->pos = self->inst->m.Point(hit->pos);
+    hit->nrm = self->inst->m.Dir(hit->nrm);
+    if (flow) Zero(*flow);
     return 1;
 }

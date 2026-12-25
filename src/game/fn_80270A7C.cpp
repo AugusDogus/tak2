@@ -1,50 +1,52 @@
 #include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct Mtx44 { F32 m[16]; };
+struct Plane { Vec3f n; F32 d; };
+struct Box { Vec3f lo, hi; };
+struct Frustum {
+    Plane local[8];
+    Plane world[8];
+    Vec3f corners[8];     // near and far rectangle
+    Vec3f skyCorners[4];
+    Box box;
+    Box skyBox;
+};
 extern "C" {
 extern Vec3f lbl_803D60DC[8];
-void fn_8026F9E0(void*);
-void fn_8026FB34(void*, void*, int);
+void fn_8026F9E0(Box*);
+void fn_8026FB34(Box*, Vec3f*, int);
 }
-static inline Vec3f Xf(const Vec3f& v, const F32* m)
+inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+// Point times an affine 4x4 matrix (translation in the last row).
+inline Vec3f Transform(const Vec3f& v, const Mtx44& M)
 {
-    return Vec3f(v.x * m[0] + v.y * m[4] + v.z * m[8] + m[12],
-                 v.x * m[1] + v.y * m[5] + v.z * m[9] + m[13],
-                 v.x * m[2] + v.y * m[6] + v.z * m[10] + m[14]);
+    return Vec3f(v.x * M.m[0] + v.y * M.m[4] + v.z * M.m[8] + M.m[12],
+                 v.x * M.m[1] + v.y * M.m[5] + v.z * M.m[9] + M.m[13],
+                 v.x * M.m[2] + v.y * M.m[6] + v.z * M.m[10] + M.m[14]);
 }
-extern "C" void fn_80270A7C(char* o, F32* M)
+// Rotates a direction by the matrix, result in r and returned.
+inline Vec3f Rotate(Vec3f& r, const Vec3f& v, const Mtx44& M)
 {
+    r.Set(v.x * M.m[0] + v.y * M.m[4] + v.z * M.m[8],
+          v.x * M.m[1] + v.y * M.m[5] + v.z * M.m[9],
+          v.x * M.m[2] + v.y * M.m[6] + v.z * M.m[10]);
+    return r;
+}
+// Moves the planes and the corners of the view volume to world space and rebuilds its bounds.
+extern "C" void fn_80270A7C(Frustum* o, Mtx44* M)
+{
+    Vec3f p;
     for (int i = 0; i < 8; i++) {
-        F32* s = (F32*)(o + i * 0x10);
-        F32* d = (F32*)(o + 0x80 + i * 0x10);
-        float nx = s[0], ny = s[1], nz = s[2];
-        float vx = nx * M[0] + ny * M[4] + nz * M[8];
-        float vy = nx * M[1] + ny * M[5] + nz * M[9];
-        float vz = nx * M[2] + ny * M[6] + nz * M[10];
-        d[0] = vx;
-        d[1] = vy;
-        d[2] = vz;
-        float nw = -s[3];
-        Vec3f pt(nx * nw, ny * nw, nz * nw);
-        Vec3f q0 = pt;
-        Vec3f q = Xf(q0, M);
-        float a = vx * q.x;
-        float b = vy * q.y;
-        float c = vz * q.z;
-        d[3] = -a + -b + -c;
+        Rotate(o->world[i].n, o->local[i].n, *M);
+
+        p = o->local[i].n * -o->local[i].d;
+        p = Transform(p, *M);
+        o->world[i].d = (-(o->world[i].n * p)).Sum();
     }
-    for (int i = 0; i < 8; i++) {
-        Vec3f p = *(Vec3f*)(o + 0x100 + i * 12);
-        Vec3f q = Xf(p, M);
-        lbl_803D60DC[i] = q;
-    }
-    fn_8026F9E0(o + 0x190);
-    fn_8026FB34(o + 0x190, lbl_803D60DC, 8);
-    for (int i = 0; i < 4; i++) {
-        Vec3f p = *(Vec3f*)(o + 0x160 + i * 12);
-        Vec3f q = Xf(p, M);
-        lbl_803D60DC[4 + i] = q;
-    }
-    fn_8026F9E0(o + 0x1a8);
-    fn_8026FB34(o + 0x1a8, lbl_803D60DC, 8);
+    for (int i = 0; i < 8; i++) lbl_803D60DC[i] = Transform(o->corners[i], *M);
+    fn_8026F9E0(&o->box);
+    fn_8026FB34(&o->box, lbl_803D60DC, 8);
+    for (int i = 0; i < 4; i++) lbl_803D60DC[4 + i] = Transform(o->skyCorners[i], *M);
+    fn_8026F9E0(&o->skyBox);
+    fn_8026FB34(&o->skyBox, lbl_803D60DC, 8);
 }

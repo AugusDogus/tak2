@@ -2,75 +2,106 @@
 // ppcdiff-plain: off random item count (unsigned, up to 2^32) never finishes inside the step limit; the steered run walks two items with random matrices
 // ppcdiff-run: PPC_POKE=a1+0x160=0x91300000,0x9130000c=2,a1+0x164=0x91310000,0x91310000=0x91320000,0x91310004=0x91320000,0x913200d8=0x91330000,0x91300008=0x91340000,a1+0x80=0x91350000,a1+0x168=0x91360000
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern const F32 lbl_80380A6C[];
-extern const F32 lbl_80380A70[];
-void fn_8000FBA0(F32*, F32*);
-}
-// Affine 4x4 product with the original's term order (middle term first).
-static inline void Mul4(F32* C, const F32* X, const F32* Y, float zero, float one)
-{
-    for (int r = 0; r < 3; r++) {
-        for (int c = 0; c < 3; c++) {
-            volatile float m = X[r * 4 + 1] * Y[4 + c];
-            float t = m;
-            t = X[r * 4] * Y[c] + t;
-            C[r * 4 + c] = X[r * 4 + 2] * Y[8 + c] + t;
-        }
-        C[r * 4 + 3] = zero;
+struct M4;
+extern "C" int fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
     }
-    for (int c = 0; c < 3; c++) {
-        float t = X[13] * Y[4 + c];
-        t = X[12] * Y[c] + t;
-        t = X[14] * Y[8 + c] + t;
-        C[12 + c] = t + Y[12 + c];
+    Vec3f Pos() const { return Vec3f(m[3][0], m[3][1], m[3][2]); }
+};
+struct Rot33 : Mtx33 {
+    void Set(const M4& o)
+    {
+        m[0] = o.m[0][0]; m[1] = o.m[0][1]; m[2] = o.m[0][2];
+        m[3] = o.m[1][0]; m[4] = o.m[1][1]; m[5] = o.m[1][2];
+        m[6] = o.m[2][0]; m[7] = o.m[2][1]; m[8] = o.m[2][2];
     }
-    C[15] = one;
-}
-extern "C" void fn_80251F14(char* o)
+};
+// Scene node; its model holds the bind matrix and the bounds.
+struct Model { M4 bind; char pad40[0xd0 - 0x40]; Vec3f lo, hi; };
+struct Node { M4 mtx; char pad40[0xd8 - 0x40]; GP(Model) model; };
+struct Shape { S32 kind; Vec3f lo, hi; F32 radius; };
+struct Part {
+    S32 id;
+    Shape shape;
+    char pad24[8];
+    Rot33 rot;
+    Vec3f pos;
+    // Frame of the node, moved to the centre of the part.
+    void SetFrame(const M4& m, const Vec3f& c)
+    {
+        rot.Set(m);
+        pos = m.Pos();
+        pos += c * rot;
+    }
+};
+struct Table { char pad0[8]; GP(Part) parts; U32 n; Part& At(unsigned i) { return parts[i]; } };
+struct Scene { char pad0[0x10]; M4 view; };
+struct Obj {
+    char pad0[0x80];
+    GP(Scene) scene;
+    char pad84[0x160 - 0x84];
+    GP(Table) table;
+    GP(GP(Node)) nodes;
+    GP(Vec3f) centers;
+    S32 f16c;
+    U32 count;
+};
+// Refreshes the frames of all parts from their nodes.
+extern "C" void fn_80251F14(Obj* o)
 {
-    if (!F(char*, o, 0x160))
-        return;
-    float zero = lbl_80380A6C[0];
-    float one = lbl_80380A70[0];
-    int off = 0;
-    int voff = 0;
-    for (unsigned i = 0; i < F(unsigned, F(char*, o, 0x160), 0xc);) {
-        float D[16];
-        float C[16];
-        char* item = F(char*, F(char*, o, 0x164), i * 4);
-        i++;
-        const F32* A = (const F32*)item;
-        const F32* B = F(const F32*, item, 0xd8);
-        Mul4(C, B, A, zero, one);
-        fn_8000FBA0(D, C);
-        const F32* M = (const F32*)(F(char*, o, 0x80) + 0x10);
-        Mul4(C, D, M, zero, one);
-        fn_8000FBA0(D, C);
-        char* dst = F(char*, F(char*, o, 0x160), 8) + off;
-        F32* g = (F32*)(dst + 0x2c);
-        g[0] = D[0]; g[1] = D[1]; g[2] = D[2];
-        g[3] = D[4]; g[4] = D[5]; g[5] = D[6];
-        g[6] = D[8]; g[7] = D[9]; g[8] = D[10];
-        F(float, dst, 0x50) = D[12];
-        F(float, dst, 0x54) = D[13];
-        F(float, dst, 0x58) = D[14];
-        char* vp = F(char*, o, 0x168) + voff;
-        float vx = F(float, vp, 0), vy = F(float, vp, 4), vz = F(float, vp, 8);
-        float wx = vy * g[3];
-        wx = vx * g[0] + wx;
-        wx = vz * g[6] + wx;
-        float wy = vy * g[4];
-        wy = vx * g[1] + wy;
-        wy = vz * g[7] + wy;
-        float wz = vy * g[5];
-        wz = vx * g[2] + wz;
-        wz = vz * g[8] + wz;
-        F(float, dst, 0x50) = F(float, dst, 0x50) + wx;
-        F(float, dst, 0x54) = F(float, dst, 0x54) + wy;
-        F(float, dst, 0x58) = F(float, dst, 0x58) + wz;
-        off += 0x5c;
-        voff += 0xc;
+    if (!o->table) return;
+    for (unsigned i = 0; i < o->table->n; i++) {
+        M4 m;
+        m.Mul(o->nodes[i]->model->bind, o->nodes[i]->mtx);
+        m.Mul(m, o->scene->view);
+        o->table->At(i).SetFrame(m, o->centers[i]);
     }
 }

@@ -59,84 +59,78 @@
 // ppcdiff-run: PPC_ARGS=a2=3,a3=0,a4=0,a6=0,a7=0 PPC_POKE=a1+0x144=0x92100000,a1+0x15c=0x92200000,a5+0=0xff000000,0x9210001f=0x01020000,0x9210003e=0x02000000,0x9210005d=0x03010000
 // ppcdiff-run: PPC_ARGS=a2=1,a3=0,a4=3,a6=0,a7=2 PPC_POKE=a1+0x144=0x92100000,a1+0x15c=0x92200000,a5+0=0x02000000,0x9210001f=0x03010000,0x9210003e=0xff020000,0x9210005d=0xff020000
 // ppcdiff-run: PPC_ARGS=a2=1,a6=2,a7=1 PPC_FEWVALS=2
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
+#include "math/vec.h"
+// Quadtree node of the water patch, 0x1f bytes.
+struct Node {
+    U8 parent;          // +0x00 parent node, 0xff = none
+    U8 quad;            // +0x01 quadrant of the parent this node fills
+    U8 b2;
+    U8 child[4];        // +0x03
+    U8 side[4];         // +0x07 neighbours
+    U8 around[4][4];    // +0x0b per quadrant: the cells sharing its centre corner, 0xff = none
+    U8 count[4];        // +0x1b per quadrant: how many of them exist
+};
+struct Cell {
+    Vec3f edge[4];      // +0x00
+    Vec3f mid[4];       // +0x30
+    Vec3f edgeN[4];     // +0x60
+    Vec3f midN[4];      // +0x90
+};
+struct Water {
+    char pad0[0x144];
+    GP(Node) nodes;     // +0x144
+    char pad148[0x15c - 0x148];
+    GP(Cell) cells;     // +0x15c
+    Vec3f border[5];    // +0x160
+    Vec3f borderN[5];   // +0x19c
+};
 extern "C" {
-extern S32 lbl_8038AD60[], lbl_8038ADA0[], lbl_8038AD20[], lbl_8038ACE0[];   // vertex slot of each stitch, by side * 4 + quadrant
-void fn_80300F5C(char* t, int slot, char* a, char* b);
+extern S32 lbl_8038AD60[4][4], lbl_8038ADA0[4][4], lbl_8038AD20[4][4], lbl_8038ACE0[4][4];   // vertex slot, by side and quadrant
+void fn_80300F5C(Water* w, int vi, Vec3f* pos, Vec3f* nrm);
 }
-static inline char* Cell(char* t, int i) { return F(GP(char), t, 0x15c) + i * 0xc0; }
-// Writes the five vertices of one corner fan of a terrain patch (t; cells of 0xc0 bytes at t+0x15c holding corner
-// points at +0/+0x60 and edge points at +0x30/+0x90, 12 bytes each; neighbour links of 0x1f bytes at t+0x144:
-// {next link or 0xff, quadrant}): the cell's own quadrant point, its two edge points, the point shared with the
-// neighbour found by following the links that stay in quadrant q, and the diagonal neighbour's point. Missing
-// neighbours use the patch's own border points (t+0x160.. / t+0x190).
-extern "C" void fn_80301A34(char* t, int side, int base, int cell, U8* link, int q, int q2)
+static inline int Pick(int c, int a, int b) { if (!c) return b; return a; }
+// Writes the five vertices of one corner fan of the water patch: the middle point of the cell's quadrant q, its two edge points,
+// the point shared with the neighbour found by following the parents that stay in quadrant q, and the middle point of the
+// parent cell. Missing cells use the patch's own border points.
+extern "C" void fn_80301A34(Water* w, int side, int base, int cell, Node* n, int q, int q2)
 {
-    int xb = (q & 1) ? 1 : 0;
-    int yb = (q & 2) ? 3 : 2;
-    int idx = side * 4 + q;
-    char* c = Cell(t, cell);
-    fn_80300F5C(t, base + 2, c + q * 0xc + 0x30, c + q * 0xc + 0x90);
-    c = Cell(t, cell);
-    fn_80300F5C(t, base + lbl_8038AD60[idx], c + yb * 0xc, c + yb * 0xc + 0x60);
-    c = Cell(t, cell);
-    fn_80300F5C(t, base + lbl_8038ADA0[idx], c + xb * 0xc, c + xb * 0xc + 0x60);
-    U8* n = link;
-    char* a;
-    char* b;
-    bool own = false;
-    if (n[1] == q) {
-        if (n[0] == 0xff) {
-            own = true;
+    int xe = Pick(q & 1, 1, 0);
+    int ye = Pick(q & 2, 3, 2);
+    fn_80300F5C(w, base + 2, &w->cells[cell].mid[q], &w->cells[cell].midN[q]);
+    fn_80300F5C(w, base + lbl_8038AD60[side][q], &w->cells[cell].edge[ye], &w->cells[cell].edgeN[ye]);
+    fn_80300F5C(w, base + lbl_8038ADA0[side][q], &w->cells[cell].edge[xe], &w->cells[cell].edgeN[xe]);
+    Node* p = n;
+    while (p->quad == q && p->parent != 0xff)
+        p = &w->nodes[p->parent];
+    Vec3f* pos;
+    Vec3f* nrm;
+    if (p->parent == 0xff) {
+        pos = &w->border[q];
+        nrm = &w->borderN[q];
+    } else if ((p->quad & 2) == (q & 2)) {
+        pos = &w->cells[p->parent].edge[ye];
+        nrm = &w->cells[p->parent].edgeN[ye];
+    } else if ((p->quad & 1) == (q & 1)) {
+        pos = &w->cells[p->parent].edge[xe];
+        nrm = &w->cells[p->parent].edgeN[xe];
+    } else {
+        p = &w->nodes[p->parent];
+        if (p->parent == 0xff) {
+            pos = &w->border[4];
+            nrm = &w->borderN[4];
         } else {
-            U8* tab = F(GP(U8), t, 0x144);
-            do {
-                n = tab + n[0] * 0x1f;
-                if (n[1] != q)
-                    break;
-            } while (n[0] != 0xff);
+            pos = &w->cells[p->parent].mid[p->quad];
+            nrm = &w->cells[p->parent].midN[p->quad];
         }
     }
-    if (!own && n[0] == 0xff)
-        own = true;
-    if (own) {
-        a = t + q * 0xc + 0x160;
-        b = t + q * 0xc + 0x19c;
+    fn_80300F5C(w, base + lbl_8038AD20[side][q], pos, nrm);
+    if (n->parent == 0xff) {
+        pos = &w->border[4];
+        nrm = &w->borderN[4];
     } else {
-        int k = n[0];
-        int m = n[1];
-        if ((m & 2) == (q & 2)) {
-            char* d = Cell(t, k);
-            a = d + yb * 0xc;
-            b = d + yb * 0xc + 0x60;
-        } else if ((m & 1) == (q & 1)) {
-            char* d = Cell(t, k);
-            a = d + xb * 0xc;
-            b = d + xb * 0xc + 0x60;
-        } else {
-            U8* n2 = F(GP(U8), t, 0x144) + k * 0x1f;
-            int k2 = n2[0];
-            if (k2 == 0xff) {
-                a = t + 0x190;
-                b = t + 0x1cc;
-            } else {
-                int m2 = n2[1];
-                char* d = Cell(t, k2);
-                a = d + m2 * 0xc + 0x30;
-                b = d + m2 * 0xc + 0x90;
-            }
-        }
+        pos = &w->cells[n->parent].mid[q2];
+        nrm = &w->cells[n->parent].midN[q2];
     }
-    fn_80300F5C(t, base + lbl_8038AD20[idx], a, b);
-    int k = link[0];
-    if (k == 0xff) {
-        a = t + 0x190;
-        b = t + 0x1cc;
-    } else {
-        char* d = Cell(t, k);
-        a = d + q2 * 0xc + 0x30;
-        b = d + q2 * 0xc + 0x90;
-    }
-    fn_80300F5C(t, base + lbl_8038ACE0[idx], a, b);
+    fn_80300F5C(w, base + lbl_8038ACE0[side][q], pos, nrm);
 }

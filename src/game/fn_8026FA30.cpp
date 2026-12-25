@@ -1,15 +1,18 @@
 #include "port/types.h"
 #include "math/vec.h"
-struct Box { Vec3f mn, mx; };
-extern "C" void fn_8026FA30(Box* a, Vec3f* b) {
-    float x = b->x; if (a->mn.x < x) x = a->mn.x;
-    float y = b->y; if (a->mn.y < y) y = a->mn.y;
-    float z = b->z; if (a->mn.z < z) z = a->mn.z;
-    Vec3f t(x, y, z);
-    a->mn = t;
-    float x2 = b->x; if (a->mx.x > x2) x2 = a->mx.x;
-    float y2 = b->y; if (a->mx.y > y2) y2 = a->mx.y;
-    float z2 = b->z; if (a->mx.z > z2) z2 = a->mx.z;
-    Vec3f t2(x2, y2, z2);
-    a->mx = t2;
+inline float Min(float a, float b) { if (!(b >= a)) return b; return a; }
+inline float Max(float a, float b) { if (!(b <= a)) return b; return a; }
+inline Vec3f Min(const Vec3f& a, const Vec3f& b) { return Vec3f(Min(a.x, b.x), Min(a.y, b.y), Min(a.z, b.z)); }
+inline Vec3f Max(const Vec3f& a, const Vec3f& b) { return Vec3f(Max(a.x, b.x), Max(a.y, b.y), Max(a.z, b.z)); }
+struct Box {
+    Vec3f mn, mx;
+    void Add(const Vec3f& p)
+    {
+        mn = Min(p, mn).Ref(); mx = Max(p, mx).Ref();
+    }
+};
+// Grows the box by one point.
+extern "C" void fn_8026FA30(Box* b, Vec3f* p)
+{
+    b->Add(*p);
 }

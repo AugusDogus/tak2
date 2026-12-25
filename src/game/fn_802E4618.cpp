@@ -1,82 +1,100 @@
 #include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Anim { VS5(a) virtual void Go(void*); };
-extern "C" {
-extern const F32 lbl_8038A0B8[];
-extern const F32 lbl_8038A0BC[];
-extern const F32 lbl_8038A0C8[];
-void* fn_801BA0CC(int, int);
-void fn_801BD8DC(void*, void*, void*, int);
-Vec3f fn_8026FCB8(void*);
-void fn_8026FF48(void*, void*, void*);
-float fn_8018CF54(float);
+struct Box { Vec3f lo, hi; };
+struct M4 {
+    F32 m[16];
+    void SetIdentity() {
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f;
+        m[4] = 0.0f; m[5] = 1.0f; m[6] = 0.0f; m[7] = 0.0f;
+        m[8] = 0.0f; m[9] = 0.0f; m[10] = 1.0f; m[11] = 0.0f;
+        m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f; m[15] = 1.0f;
+    }
+};
+inline Vec3f operator*(const Vec3f& v, const M4& M) {
+    return Vec3f(v.x * M.m[0] + v.y * M.m[4] + v.z * M.m[8] + M.m[12],
+                 v.x * M.m[1] + v.y * M.m[5] + v.z * M.m[9] + M.m[13],
+                 v.x * M.m[2] + v.y * M.m[6] + v.z * M.m[10] + M.m[14]);
 }
-extern "C" int fn_802E4618(char* o, int p1, int p2)
+extern "C" {
+Vec3f fn_8026FCB8(Box*);                    // centre of a box
+void fn_8026FF48(Box*, Box*, M4*);          // box transformed by a matrix
+}
+struct Part;
+struct Driver { VS3(a) virtual void Moved(Part* o); VS1(b) virtual void Place(Part* o); };
+struct Node { char pad[0x4]; Vec3f center; F32 radius; Box box; };
+struct Split { GP(Node) n[2]; union { GP(Node) node; F32 side; } last; F32 side1; };
+struct Part {
+    U8 b0, flags;
+    U16 kind;
+    char pad4[0x10 - 4];
+    M4 mtx;                     // +0x10
+    Vec3f center;               // +0x50
+    F32 radius;                 // +0x5c
+    Box box;                    // +0x60
+    union { GP(Driver) driver; GP(Node) node; GP(Split) split; } u;     // +0x78
+    Node* Current() const {
+        float zero = 0.0f;
+        if (!(kind & 4)) return u.node;
+        Split* s = u.split;
+        if (!(zero >= s->last.side)) return s->n[0];
+        if (!(zero >= s->side1)) return s->n[1];
+        return s->last.node;
+    }
+    void UpdateBounds() {
+        if (flags & 0x20) {
+            u.driver->Place(this);
+        } else {
+            Node* n = Current();
+            if (n) {
+                fn_8026FF48(&n->box, &box, &mtx);
+                center = fn_8026FCB8(&box);
+                radius = (center - box.lo).Ref().Length();
+            }
+        }
+    }
+};
+struct Mesh;
+struct Water {
+    char p0[4];
+    Vec3f center;               // +4
+    F32 radius;                 // +0x10
+    Box box;                    // +0x14
+    char pad[0x8c - 0x2c];
+    GP(Part) part;              // +0x8c
+    char pad90[4];
+    S32 w, h;                   // +0x94
+    F32 dx, dy;                 // +0x9c
+    char pada4[0xcc - 0xa4];
+    GP(void) buf;               // +0xcc
+    S32 fd0;                    // +0xd0
+};
+extern "C" {
+void* fn_801BA0CC(int, int);
+int fn_801BD8DC(Water*, Part*, void*, int);
+}
+static inline float Max(float a, float b) { if (!(a <= b)) return a; return b; }
+extern "C" int fn_802E4618(Water* o, int p1, int p2)
 {
-    F(void*, o, 0x8c) = fn_801BA0CC(0xb0, 8);
-    F(void*, o, 0xcc) = fn_801BA0CC(0x40, 8);
-    float zero = lbl_8038A0B8[0];
-    F(float, o, 0x14) = zero;
-    F(float, o, 0x1c) = lbl_8038A0BC[0];
-    F(float, o, 0x18) = zero;
-    float one = lbl_8038A0C8[0];
-    F(float, o, 0x20) = (float)F(int, o, 0x94) * F(float, o, 0x9c);
-    F(float, o, 0x28) = one;
-    F(float, o, 0x24) = (float)F(int, o, 0x98) * F(float, o, 0xa0);
-    Vec3f c = fn_8026FCB8(o + 0x14);
-    F(Vec3f, o, 4) = c;
-    float fx = (float)F(int, o, 0x94) * F(float, o, 0x9c);
-    float fy = (float)F(int, o, 0x98) * F(float, o, 0xa0);
-    float m = fy;
-    if (fx > fy)
-        m = fx;
-    F(float, o, 0x10) = m;
-    fn_801BD8DC(o, F(char*, o, 0x8c), F(char*, o, 0xcc), 1);
-    F(unsigned char, F(char*, o, 0x8c), 1) |= 1;
-    F(unsigned short, F(char*, o, 0x8c), 2) |= 0x2000;
+    o->part = (Part*)fn_801BA0CC(0xb0, 8);
+    o->buf = fn_801BA0CC(0x40, 8);
+    o->box.lo.Set(0.0f, 0.0f, -1.0f);
+    o->box.hi.Set((float)o->w * o->dx, (float)o->h * o->dy, 1.0f);
+    o->center = fn_8026FCB8(&o->box);
+    o->radius = Max((float)o->w * o->dx, (float)o->h * o->dy);
+    fn_801BD8DC(o, o->part, o->buf, 1);
+    o->part->flags |= 1;
+    o->part->kind |= 0x2000;
     if (p1) {
-        F(unsigned short, F(char*, o, 0x8c), 2) |= 8;
-        F(unsigned char, F(char*, o, 0x8c), 1) |= 0x82;
-        F(unsigned short, F(char*, o, 0x8c), 2) |= 0x400;
+        o->part->kind |= 8;
+        o->part->flags |= 0x82;
+        o->part->kind |= 0x400;
     }
     if (!p2)
-        F(unsigned short, F(char*, o, 0x8c), 2) |= 1;
-    if (F(int, o, 0xd0) == 0)
-        F(unsigned short, F(char*, o, 0x8c), 2) |= 0x80;
-    F32* M = (F32*)(F(char*, o, 0x8c) + 0x10);
-    M[0] = one;
-    M[15] = one;
-    M[1] = zero; M[2] = zero; M[3] = zero; M[4] = zero;
-    M[5] = one;
-    M[6] = zero; M[7] = zero; M[8] = zero; M[9] = zero;
-    M[10] = one;
-    M[11] = zero; M[12] = zero; M[13] = zero; M[14] = zero;
-    char* e = F(char*, o, 0x8c);
-    if (F(unsigned char, e, 1) & 0x20) {
-        F(Anim*, e, 0x78)->Go(e);
-    } else {
-        char* t;
-        if (!(F(unsigned short, e, 2) & 4))
-            t = F(char*, e, 0x78);
-        else {
-            char* mm = F(char*, e, 0x78);
-            if (!(zero >= F(float, mm, 8)))
-                t = F(char*, mm, 0);
-            else if (!(zero >= F(float, mm, 0xc)))
-                t = F(char*, mm, 4);
-            else
-                t = F(char*, mm, 8);
-        }
-        if (t) {
-            fn_8026FF48(t + 0x14, e + 0x60, e + 0x10);
-            Vec3f c2 = fn_8026FCB8(e + 0x60);
-            F(Vec3f, e, 0x50) = c2;
-            Vec3f d2(F(float, e, 0x50) - F(float, e, 0x60), F(float, e, 0x54) - F(float, e, 0x64), F(float, e, 0x58) - F(float, e, 0x68));
-            Vec3f s2(d2.x * d2.x, d2.y * d2.y, d2.z * d2.z);
-            F(float, e, 0x5c) = fn_8018CF54(s2.x + s2.y + s2.z);
-        }
-    }
+        o->part->kind |= 1;
+    if (!o->fd0)
+        o->part->kind |= 0x80;
+    o->part->mtx.SetIdentity();
+    o->part->UpdateBounds();
     return 1;
 }

@@ -3,68 +3,109 @@
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_ARGS=a3=0
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Sph { Vec3f c; F32 r; };
-extern "C" {
-extern const F32 lbl_80383180[];
-extern GP(char) lbl_803D6A44[];
-}
-static inline float PD(char* fr, int po, const Vec3f& c)
+struct Plane { Vec3f n; F32 d; };
+struct Sphere { Vec3f c; F32 r; };
+struct Frustum {
+    Plane local[8];
+    Plane world[8];
+    char pad100[0x1cc - 0x100];
+    U8 noFar;
+    char pad1cd[3];
+    S32 fog;
+};
+struct Stats { char pad[0x370]; S32 culled; };
+extern "C" GP(Stats) lbl_803D6A44[];
+inline int Reject()
 {
-    Vec3f n = F(Vec3f, fr, po);
-    Vec3f p = c * n;
-    return p.Ref().Sum() + F(float, fr, po + 0xc);
-}
-static inline int Reject()
-{
-    char* g = lbl_803D6A44[0];
-    if (g)
-        F(int, g, 0x370) = F(int, g, 0x370) + 1;
+    Stats* g = lbl_803D6A44[0];
+    if (g) g->culled++;
     return 0;
 }
-static const int kOff[6] = { 0x90, 0x80, 0xa0, 0xb0, 0xc0, 0xd0 };
-static const int kIdx[6] = { 2, 1, 3, 4, 5, 6 };
-extern "C" int fn_80270DF8(char* fr, Sph* s, unsigned char* cache)
+// Signed distance of the sphere centre from world plane i.
+#define DIST(i) ((s->c * o->world[i].n).Ref().Sum() + o->world[i].d)
+// Sphere against the view volume: 0 outside, 1 inside, 2 crossing. cache receives 1 + the first crossed plane (0: none).
+extern "C" int fn_80270DF8(Frustum* o, Sphere* s, U8* cache)
 {
     float r = s->r;
     float nr = -r;
-    if (F(int, fr, 0x1d0) != 0) {
-        float d = PD(fr, 0xe0, s->c);
-        if (d > r)
-            return Reject();
+    float d;
+    if (o->fog) {
+        if (DIST(6) > r) return Reject();
     }
     int inside = 1;
-    int start = 0;
-    if (F(unsigned char, fr, 0x1cc) != 0)
-        start = 1;
     if (cache) {
-        for (int i = start; i < 6; i++) {
-            float d = PD(fr, kOff[i], s->c);
-            if (d > r)
-                return Reject();
+        if (!o->noFar) {
+            d = DIST(1);
+            if (d > r) return Reject();
             if (!(d <= nr)) {
-                if (d > lbl_80383180[0])
-                    inside = 0;
-                *cache = kIdx[i];
-                for (int j = i + 1; j < 6; j++) {
-                    float e = PD(fr, kOff[j], s->c);
-                    if (e > r)
-                        return Reject();
-                    if (e > lbl_80383180[0])
-                        inside = 0;
-                }
-                return inside ? 1 : 2;
+                if (!(d <= 0.0f)) inside = 0;
+                *cache = 2;
+                goto plane0;
             }
+        }
+        d = DIST(0);
+        if (d > r) return Reject();
+        if (!(d <= nr)) {
+            if (!(d <= 0.0f)) inside = 0;
+            *cache = 1;
+            goto plane2;
+        }
+        d = DIST(2);
+        if (d > r) return Reject();
+        if (!(d <= nr)) {
+            if (!(d <= 0.0f)) inside = 0;
+            *cache = 3;
+            goto plane3;
+        }
+        d = DIST(3);
+        if (d > r) return Reject();
+        if (!(d <= nr)) {
+            if (!(d <= 0.0f)) inside = 0;
+            *cache = 4;
+            goto plane4;
+        }
+        d = DIST(4);
+        if (d > r) return Reject();
+        if (!(d <= nr)) {
+            if (!(d <= 0.0f)) inside = 0;
+            *cache = 5;
+            goto plane5;
+        }
+        d = DIST(5);
+        if (d > r) return Reject();
+        if (!(d <= nr)) {
+            if (!(d <= 0.0f)) inside = 0;
+            *cache = 6;
+            goto done;
         }
         *cache = 0;
         return 1;
     }
-    for (int i = start; i < 6; i++) {
-        float d = PD(fr, kOff[i], s->c);
-        if (d > r)
-            return Reject();
-        if (d > lbl_80383180[0])
-            inside = 0;
+    if (!o->noFar) {
+        d = DIST(1);
+        if (d > r) return Reject();
+        if (!(d <= 0.0f)) inside = 0;
     }
+plane0:
+    d = DIST(0);
+    if (d > r) return Reject();
+    if (!(d <= 0.0f)) inside = 0;
+plane2:
+    d = DIST(2);
+    if (d > r) return Reject();
+    if (!(d <= 0.0f)) inside = 0;
+plane3:
+    d = DIST(3);
+    if (d > r) return Reject();
+    if (!(d <= 0.0f)) inside = 0;
+plane4:
+    d = DIST(4);
+    if (d > r) return Reject();
+    if (!(d <= 0.0f)) inside = 0;
+plane5:
+    d = DIST(5);
+    if (d > r) return Reject();
+    if (!(d <= 0.0f)) inside = 0;
+done:
     return inside ? 1 : 2;
 }
