@@ -2,6 +2,7 @@
 // global objects of this part of the game: the occlusion, a list that nothing uses, and the clock gTime.
 #include "game/functions.h"
 #include "game/collision.h"
+#include "game/inline/octree.h"
 #include "game/engine.h"
 #include "game/query.h"
 #include "game/sound.h"

@@ -437,7 +437,7 @@ struct OctreeNode {
     S32 data[1];
 };
 
-// Octree cell with a slot for each child, 0 where there is none. The methods are inline in collision/terrain_octree.cpp.
+// Octree cell with a slot for each child, 0 where there is none. The methods are in game/inline/octree.h.
 struct OctreeBranch {
     S32 count;
     GP(GP(TerrainTriangle)) triangles;
@@ -456,7 +456,7 @@ struct OctreeBranch {
 struct OctreeCell : OctreeBranch {
     OctreeCube cube;                // 0x28
 
-    OctreeCell() {}
+    OctreeCell();                           // an empty one
     OctreeCell(const OctreeCube& c, const OctreeNode* node);
     bool Contains(const Vec3f& p) const;
     int ChildAt(const Vec3f& p) const;      // number of the child that p is in
@@ -470,6 +470,7 @@ struct OctreePath {
     OctreeCell cells[32];
     S32 top;                        // 0x700
 
+    OctreePath();
     OctreeCell& Top() { return cells[top]; }
     bool Contains(const Vec3f& p);
     int ChildAt(const Vec3f& p);
