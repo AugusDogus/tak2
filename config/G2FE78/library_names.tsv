@@ -965,3 +965,6 @@ __CARDVersion	lbl_80405A60
 __CARDBlock	lbl_804027C0
 __CARDDiskNone	lbl_804029E0
 __CARDVendorID	lbl_80405A68
+__CARDBlock	lbl_804027C0
+__CARDDiskNone	lbl_804029E0
+__CARDPermMask	lbl_80405A6A

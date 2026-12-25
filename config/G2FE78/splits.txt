@@ -27981,3 +27981,28 @@ dolphin/card/CARDMount.c:
 
 dolphin/card/CARDFormat.c:
 	.text       start:0x80319AF8 end:0x8031A2E8
+dolphin/card/CARDOpen.c:
+	.text       start:0x8031A2E8 end:0x8031A8D4
+
+dolphin/card/CARDCreate.c:
+	.text       start:0x8031A8D4 end:0x8031AC6C
+
+dolphin/card/CARDRead.c:
+	.text       start:0x8031AC6C end:0x8031B0E0
+
+dolphin/card/CARDWrite.c:
+	.text       start:0x8031B0E0 end:0x8031B45C
+
+dolphin/card/CARDDelete.c:
+	.text       start:0x8031B45C end:0x8031B658
+
+dolphin/card/CARDStat.c:
+	.text       start:0x8031B658 end:0x8031BB20
+
+dolphin/card/CARDUnlock.c:
+	.text       start:0x8031BB20 end:0x8031CD80
+	.data       start:0x803AEC80 end:0x803AEDE0
+	.sdata      start:0x80405A70 end:0x80405A78
+
+dolphin/card/CARDRdwr.c:
+	.text       start:0x8031CD80 end:0x8031D000
