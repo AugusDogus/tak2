@@ -526,8 +526,6 @@ def borrow_data(
     elf = Elf(data)
     names = [elf.name(i) if i else "" for i in range(elf.shnum)]
     owned = {i for i, h in enumerate(elf.sections) if names[i] in BORROWED and h[5]}
-    if not owned:
-        return data
     text = names.index(".text")
     symtab_index = next(i for i, h in enumerate(elf.sections) if h[1] == SHT_SYMTAB)
     strtab_index = elf.sections[symtab_index][6]
@@ -538,6 +536,28 @@ def borrow_data(
 
     def where(place: Place) -> str:
         return f"{names[place[0]]}+{place[1]:#x}"
+
+    # A global variable that symbols.txt knows is retail's as well, once its contents are compared.
+    relocated = {(h[7], offset) for i, h in enumerate(elf.sections) if h[1] == SHT_RELA for offset, _, _ in struct.iter_unpack(">IIi", elf.contents[i])}
+    changed = False
+    for off in range(0, len(symtab), 16):
+        st_name, value, size, info, shndx = struct.unpack_from(">IIIBxH", symtab, off)
+        name = strtab[st_name : strtab.index(b"\0", st_name)].decode()
+        if info >> 4 == 0 or name not in symbols or shndx not in owned and shndx != SHN_COMMON:
+            continue
+        section, address = symbols[name]
+        if shndx in owned and section != names[shndx]:
+            fail(f"defines {name} in {names[shndx]}, retail has it in {section}")
+        if shndx in owned and elf.sections[shndx][1] != SHT_NOBITS:
+            ours, theirs = elf.contents[shndx][value : value + size], retail.read(address, size)
+            for at in range(0, size, 4):
+                if ours[at : at + 4] != theirs[at : at + 4] and (shndx, value + at) not in relocated:
+                    fail(f"{name}+{at:#x} is {ours[at:at + 4].hex()}, retail has {theirs[at:at + 4].hex()}")
+        struct.pack_into(">IIBBH", symtab, off + 4, 0, 0, (STB_GLOBAL << 4) | STT_NOTYPE, 0, 0)
+        changed = True
+    if not owned:
+        elf.contents[symtab_index] = bytes(symtab)
+        return elf.write() if changed else data
 
     # Retail address of offset 0 of this object's .text
     bases = set()
