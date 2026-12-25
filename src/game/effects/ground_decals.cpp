@@ -11,19 +11,14 @@
 
 GroundDecalMgr* gGroundDecals = 0;
 
-__asm__(".set _._14GroundDecalSet,GroundDecalSet__Destroy");
-
-extern "C" void GroundDecalSet__Destroy(GroundDecalSet* self, int flags)
+GroundDecalSet::~GroundDecalSet()
 {
-    GroundDecal* next = self->decals.head;
+    GroundDecal* next = decals.head;
     while (next) {
         GroundDecal* decal = next;
         next = next->next;
-        GroundDecalSet__ReleaseDecal(self, decal);
+        GroundDecalSet__ReleaseDecal(this, decal);
     }
-    self->decals.pool.~NodePool<GroundDecal>();
-    self->decals.List<GroundDecal>::~List<GroundDecal>();
-    if (flags & 1) delete (char*)self;
 }
 
 // Puts a decal on the ground at pos, turned to the heading `angle` in degrees.
@@ -118,7 +113,7 @@ extern "C" int GroundDecalSet__AddDecal(GroundDecalSet* self, const Vec3f* pos, 
 {
     ModelRef* model = GroundDecalMgr__GetModel(self->mgr, self->model);
     if (!model) return 0;
-    GroundDecal* decal = NewDecal(self->decals.pool);
+    GroundDecal* decal = NewDecal(self->pool);
     if (!decal) return 0;
     Instance__InitFromModel(model, decal, &decal->ownInfo, 1);
     decal->mtx.SetIdentity();
@@ -146,7 +141,7 @@ extern "C" void GroundDecalSet__ReleaseDecal(GroundDecalSet* self, GroundDecal* 
         SceneMgr__DetachInstance(decal, 0);
         Instance__Release(decal);
         self->decals.Remove(decal);
-        self->decals.pool.Free(decal);
+        self->pool.Free(decal);
     }
 }
 
@@ -167,19 +162,9 @@ extern "C" float GroundDecalSet__FindGround(GroundDecalSet* self, const Vec3f* p
     return query.end.y;
 }
 
-extern "C" GroundDecalMgr* GroundDecalMgr__Construct(GroundDecalMgr* self)
-{
-    new (&self->models) Array<ModelRef>(4, 4, 1);
-    new (&self->sets) List<GroundDecalSet>(0);
-    return self;
-}
+GroundDecalMgr::GroundDecalMgr() : models(4, 4, 1), sets(0) {}
 
-extern "C" void GroundDecalMgr__Destroy(GroundDecalMgr* self, int flags)
-{
-    self->sets.~List<GroundDecalSet>();
-    self->models.~Array<ModelRef>();
-    if (flags & 1) delete (char*)self;
-}
+GroundDecalMgr::~GroundDecalMgr() {}
 
 // Called after the construction; there is nothing left to set up.
 extern "C" int GroundDecalMgr__Init(GroundDecalMgr* self) { return 1; }
@@ -230,7 +215,7 @@ extern "C" int GroundDecalMgr__Dropped1(GroundDecalMgr* self, LoadContext* files
 
 extern "C" GroundDecalSet* GroundDecalMgr__CreateSet(GroundDecalMgr* self, int model, int flags)
 {
-    GroundDecalSet* set = GroundDecalSet__Construct((GroundDecalSet*)::operator new(sizeof(GroundDecalSet)), self);
+    GroundDecalSet* set = new GroundDecalSet(self);
     if (!set) return 0;
     self->sets.AddTail(set);
     set->model = model;

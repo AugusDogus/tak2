@@ -24,11 +24,6 @@ struct LightGlowRecord {
 };
 SIZE_CHECK(LightGlowRecord, 0x24);
 
-extern "C" {
-DatabaseTable* FindTable(int type, const char* name, DatabaseFile* database, int) asm("dblFindSection");
-LightGlowRecord* GetRecord(DatabaseTable* table, int index) asm("dblGetItem");
-}
-
 // Texture coordinates of the corners of a quad.
 static Vec2f kLightGlowTexCoords[4] = { Vec2f(0.0f, 0.0f), Vec2f(1.0f, 0.0f), Vec2f(1.0f, 1.0f), Vec2f(0.0f, 1.0f) };
 
@@ -64,13 +59,13 @@ extern "C" int LightGlowSet__LoadTextures(LightGlowSet* self, const char* databa
 // ten glows, although it shows any glow that is in sight.
 extern "C" int LightGlowSet__Load(LightGlowSet* self, DatabaseFile* database, int texture)
 {
-    DatabaseTable* table = FindTable(kChunkLightGlows, "1000", database, 0);
+    DatabaseTable* table = (DatabaseTable*)dblFindSection(kChunkLightGlows, "1000", database, 0);
     if (table) {
         self->count = table->count;
         self->glows = new LightGlow[table->count];
         unsigned i;
         for (i = 0; i < table->count; i++) {
-            LightGlowRecord* record = GetRecord(table, i);
+            LightGlowRecord* record = (LightGlowRecord*)dblGetItem(table, i);
             if (record) {
                 self->glows[i].pos = record->pos;
                 self->glows[i].dir = record->dir;

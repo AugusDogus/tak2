@@ -97,7 +97,7 @@ public:
     virtual int Save(const char* name) = 0;                         // slot 2
     virtual int Load(const char* name) = 0;                         // slot 3
     virtual int AddName(const char* name, int isRow) = 0;           // slot 4
-    virtual int Apply(void* edit) = 0;                              // slot 5, a RecordEdit<T>
+    virtual int Apply(void* edit) = 0;                              // slot 5, a TableEdit<T>
 };
 template <class T> class RecordTable : public RecordTableBase<T> {
 public:

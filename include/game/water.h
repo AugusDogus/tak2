@@ -857,6 +857,9 @@ public:
     F32 fadeStartSq;             // 0x24C
     F32 fadeRate;                // 0x250, per second
     List<LeafCluster> clusters;  // 0x254
+
+    LeafSystem();
+    ~LeafSystem();
 };
 SIZE_CHECK(LeafSystem, 0x264);
 OFFSET_CHECK(LeafSystem, movers, 0x14);

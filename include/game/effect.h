@@ -471,10 +471,12 @@ public:
     U16 maxDecals;                  // 0x28
     U32 flags;                      // 0x2C
     U16 count;                      // 0x30
-    PoolList<GroundDecal> decals;   // 0x34
+    List<GroundDecal> decals;       // 0x34
+    NodePool<GroundDecal> pool;     // 0x44
     GP(GroundDecalSet) prev;        // 0x54
     GP(GroundDecalSet) next;        // 0x58
 
+    GroundDecalSet(GroundDecalMgr* mgr);                                // 0x802EA7DC
     ~GroundDecalSet();                                                  // 0x802EAA4C
 
     void SetTimes(float hold, float fade)
@@ -494,6 +496,9 @@ class GroundDecalMgr {
 public:
     Array<ModelRef> models;
     List<GroundDecalSet> sets;      // 0x18
+
+    GroundDecalMgr();
+    ~GroundDecalMgr();
 };
 SIZE_CHECK(GroundDecalMgr, 0x28);
 OFFSET_CHECK(GroundDecalMgr, sets, 0x18);

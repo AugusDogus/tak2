@@ -11,21 +11,11 @@ enum WaterMeshKind {
     kMeshKind_Path = 2           // WaterPathMesh
 };
 
-extern "C" {
-Color PackColor(CWaterMgr* self, S32* rgba, ...) asm("Color__PackFromInt4");
-int BindVectorVar(CConsole* console, const char* context, const char* name, Vec3f* target, int normalize, int flags,
-                  int changeEvent, EventHandler* listener) asm("VarVector__Create");
-int BindStringVar(CConsole* console, const char* context, const char* name, char* target, int size, int flags,
-                  int changeEvent, EventHandler* listener) asm("VarString__Create");
-int BindBoolVar(CConsole* console, const char* context, const char* name, S32* target, int flags,
-                int changeEvent, EventHandler* listener) asm("VarBool__Create");
-}
-
 // Bind a member of the settings to a variable of a context. Macros, since inline functions load gConsole too late.
-#define BIND_VECTOR(context, name, target) BindVectorVar(gConsole, context, name, target, 0, 0, -1, 0)
-#define BIND_STRING(context, name, target) BindStringVar(gConsole, context, name, target, sizeof(target) - 1, 0, -1, 0)
+#define BIND_VECTOR(context, name, target) VarVector__Create(gConsole, context, name, target, 0, 0, -1, 0)
+#define BIND_STRING(context, name, target) VarString__Create(gConsole, context, name, target, sizeof(target) - 1, 0, -1, 0)
 #define BIND_INT(context, name, target) VarInt__CreateSigned(gConsole, context, name, target, 0, 0, -1, 0)
-#define BIND_BOOL(context, name, target) BindBoolVar(gConsole, context, name, target, 0, -1, 0)
+#define BIND_BOOL(context, name, target) VarBool__Create(gConsole, context, name, target, 0, -1, 0)
 #define BIND_FLOAT(context, name, target) CConsole__BindFloat(1.0f, gConsole, context, name, target, 0, 0, -1, 0)
 
 // Rotation by angles in degrees about z, then x, then y.
@@ -123,7 +113,7 @@ WaterMesh* WaterSurface__Create(CWaterMgr* self, WaterSurfaceDef* def, int fromP
         return 0;
     }
     if (!fromPool) mesh->layerCount = def->layerCount;
-    Color vertexColor = PackColor(self, def->defaultVertexColor);
+    Color vertexColor = Color__PackFromInt4(self, def->defaultVertexColor);
     if (!WaterMesh__Create(mesh, def->xPoints, def->yPoints, def->xGridSize, def->yGridSize, def->lighting, def->lockEdges,
                      def->wantVertexColors, def->isSeeThru, def->isVisible, &vertexColor)) {
         delete mesh;
@@ -316,7 +306,7 @@ int MaterialLayer__ParseMapType(CWaterMgr* self, const char* mapType)
 // Makes the material from the valid layers and stores their number in the settings.
 int Water__SetupMaterial(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def)
 {
-    Color color = PackColor(self, def->baseColor);
+    Color color = Color__PackFromInt4(self, def->baseColor);
     WaterLayerParams layers[6];
     int count = 0;
     for (int i = 0; i < 6; i++) {

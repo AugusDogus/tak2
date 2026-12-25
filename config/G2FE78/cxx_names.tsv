@@ -2633,6 +2633,7 @@ _._10EnemyGroup	EnemyGroup__dtor
 _._10EngineBase	EngineBase__dtor
 _._10FreeCamera	FreeCamera__dtor
 _._10GlowSprite	GlowSprite__Destroy
+_._10LeafSystem	LeafSystem__Destroy
 _._10LedgeQuery	CQueryLine__dtor
 _._10LinkCamera	LinkCamera__dtor
 _._10MenuScreen	MenuScreen__Destroy
@@ -2783,6 +2784,8 @@ _._14EnemyLineQuery	CQueryLine__dtor
 _._14EnvSoundSource	EnvSoundSource__Destroy
 _._14FlexibleCamera	FlexibleCamera__dtor
 _._14FullScreenMenu	FullScreenMenu__dtor
+_._14GroundDecalMgr	GroundDecalMgr__Destroy
+_._14GroundDecalSet	GroundDecalSet__Destroy
 _._14ImpactListener	ImpactListener__dtor
 _._14InputDevicePad	InputDevicePad__dtor
 _._14KeyboardDevice	KeyboardDevice__dtor
@@ -3007,6 +3010,7 @@ __10EnemyGroupi	EnemyGroup__ctor
 __10EngineBase	EngineBase__ctor
 __10FreeCamera	FreeCamera__ctor
 __10GlowSprite	GlowSprite__Construct
+__10LeafSystem	LeafSystem__Construct
 __10LinkCamera	LinkCamera__ctor
 __10MemoryCard	MemoryCard__ctor
 __10MenuScreen	MenuScreen__Construct
@@ -3134,6 +3138,8 @@ __14DinkyTimeLimitii	DinkyTimeLimit__ctor
 __14EnvSoundSourcePCc	EnvSoundSource__Construct
 __14FlexibleCamera	FlexibleCamera__ctor
 __14FullScreenMenu	FullScreenMenu__ctor
+__14GroundDecalMgr	GroundDecalMgr__Construct
+__14GroundDecalSetP14GroundDecalMgr	GroundDecalSet__Construct
 __14InputDevicePadiP9CInputMgr	InputDevicePad__ctor
 __14MeleeWeaponDef	MeleeWeaponDef__ctor
 __14MemoryCardMenu	MemoryCardMenu__Construct

@@ -11,6 +11,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `math/vec.h` | `Vec2f`, `Vec3f`, `Vec4f`, `Mtx33` (declarations of its members) |
 | `math/mtx.h`, `math/quat.h`, `math/color.h` | `Mat33`, `Mtx44`, the members of `Mtx33`; `Quat`; `Color`, `ColorArgb`, `ColorF` |
 | `math/geom.h` | the angle constants; scalar and vector helpers, `Aabb`, `RectXZ`, `Sphere`, `Plane`, `Segment` |
+| `math/perlin_noise.h` | `PerlinNoise` and the generator of the wave signals |
 | `math/mtx_times.h` | `Mtx44::Times`, for the files that need it |
 | `math/clip_rect.h` | `ClipRect`, which cuts segments |
 | `math/plain_calls.h`, `plain_calls_end.h` | make `sinf`, `cosf`, `sqrtf`, `strcpy` ordinary calls: include the first at the start of a file and the second at its end |
@@ -22,7 +23,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/collision_shapes.h`, `aabb_pairs.h`, `collision_interface.h` | parts of `collision.h`: shapes and terrain; the pairs of an axis-aligned box; `CollisionInterface`. The unit `collision` includes the second one first, for the order of its vtables |
 | `game/pair_tests.h` | inline parts of the tests of the pairs, which read constants of the unit `collision` from memory |
 | `game/spatial_tree.h`, `terrain_walk.h` | inline steps of the quadtree of the entities; walks over the triangles of the terrain |
-| `game/record_table.h` | templates of the surface record tables |
+| `game/record_table.h` | function templates of the surface record tables, for the parts of units that are not converted; `game/inline/record_table.h` has them as members of `RecordTable` |
 | `game/actor.h`, `actor_mgr.h`, `actor_types.h` | `CActor`, `CProtagonist`, `ActorList`; `CActorMgr`; the table of actor types |
 | `game/simple.h`, `floater.h` | `CSimple`; `PathFollower`, `CFloater`, `CMover`, `CFighter`, `CEnemy` |
 | `game/enemy.h` | states, weapons and pieces of `CEnemy`, `EnemyGroup`, helpers of the files about enemies |
@@ -38,7 +39,8 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/gx.h` | constants, display lists and vertex descriptions of the graphics library |
 | `game/scene.h` | `SceneMgr`, `SceneNode`, `RenderStats`, `PooledFrustum`; needs `camera.h` and `gfx.h` |
 | `game/particle.h`, `effect.h` | particles, emitters, forces; sprites, swooshes, tire tracks, decals, ground shadows, napalm |
-| `game/screen_ripples.h`, `impact.h` | the full screen ripple effect; listeners for the impacts of rigid bodies |
+| `game/screen_ripples.h`, `impact.h` | the full screen ripple effect; listeners for the impacts of rigid bodies, `CollPartRecord` |
+| `game/water_waves.h` | what disturbs a water pool: floaters and wave generators |
 | `game/text.h`, `widgets.h` | `MenuItem`, `TextItem`, fonts; window frames, button hints, scroll bars |
 | `game/text_menu.h`, `menu.h`, `main_menu.h` | `EzNode` and the text menus; graphical menus and the on-screen display; the entries of the main menu |
 | `game/sound.h` | `CSoundMgr`, streams, voices, environment sounds, `AvatarVoice` |

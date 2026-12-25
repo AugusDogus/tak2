@@ -28,27 +28,14 @@ static inline LeafInstance* Leaves(LeafCluster* cluster) { return cluster->leave
 
 LeafSystem* gLeafSystem = 0;
 
-extern "C" LeafSystem* LeafSystem__Construct(LeafSystem* self)
+LeafSystem::LeafSystem() : unk_00(0), groups(0), clusters(0)
 {
-    new (&self->unk_00) List<LeafSystemEntry>(0);
-    for (int i = 0; i < 8; i++) new (&self->movers[i]) LeafMover;
-    new (&self->groups) List<LeafGroup>(0);
-    new (&self->clusters) List<LeafCluster>(0);
-    self->unk_10 = 0;
-    self->moverCount = 0;
-    LeafSystem__SetFade(self, 15.0f, 10.0f, 2.0f);
-    return self;
+    unk_10 = 0;
+    moverCount = 0;
+    LeafSystem__SetFade(this, 15.0f, 10.0f, 2.0f);
 }
 
-// Destructor; bit 0 of flags also frees the memory.
-extern "C" void LeafSystem__Destroy(LeafSystem* self, int flags)
-{
-    LeafSystem__Clear(self);
-    self->clusters.~List<LeafCluster>();
-    self->groups.~List<LeafGroup>();
-    self->unk_00.~List<LeafSystemEntry>();
-    if (flags & 1) ::operator delete(self);
-}
+LeafSystem::~LeafSystem() { LeafSystem__Clear(this); }
 
 // Called after the constructor, does nothing.
 extern "C" int LeafSystem__Init(LeafSystem* self) { return 1; }

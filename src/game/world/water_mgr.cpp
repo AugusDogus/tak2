@@ -4,7 +4,6 @@
 #include "game/engine.h"
 #include "game/variables.h"
 #include "game/water.h"
-#include "game/inline/placement_new.h"
 #include "game/inline/water_helpers.h"
 
 CWaterMgr* gWater = 0;
