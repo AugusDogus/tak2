@@ -68,6 +68,9 @@ struct Clock {
     S32 singleStep;       // 0x44, advance one step while paused
     U32 maxDelta;         // 0x48
 
+    // Inline in sound/collision_sound_occlusion.cpp, the file of gTime.
+    Clock();
+    void Reset();
     void Reset(unsigned step) {
         frame = 0;
         last = 0;

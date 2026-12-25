@@ -667,7 +667,7 @@ struct LineToTerrain {
     OctreePath path;                // 0x70: to the current cell
     TriangleCells found;            // 0x774
 
-    LineToTerrain() asm("LineToTerrain__ctor");
+    LineToTerrain();                // 0x801C14E8, inline in sound/collision_sound_occlusion.cpp
     void SetSegment(const Vec3f& a, const Vec3f& b)
     {
         from = a;

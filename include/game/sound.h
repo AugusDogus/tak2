@@ -699,13 +699,6 @@ public:
 };
 SIZE_CHECK(Sfx2DPlayer, 0x40);
 
-// Effect of one surface type on a sound behind it. Descriptive name.
-struct SurfaceOcclusion {
-    F32 volume;
-    F32 pitch;
-};
-SIZE_CHECK(SurfaceOcclusion, 0x8);
-
 // Distance, doppler and occlusion settings. Name from the function names, not original.
 struct Sound3DParams {
     F32 reverb;                 // first value of Voice::reverb
@@ -1259,33 +1252,7 @@ SIZE_CHECK(SoundGroup3D, 0x78);
 // ---------------------------------------------------------------------------------------------
 // Occlusion
 
-// Finds the surfaces between a sound and the ear, vtable 0x803820C8. Descriptive name.
-class SoundOcclusion {
-public:
-    SurfaceOcclusion surfaces[256];
-    // vtable pointer at 0x800
-
-    SoundOcclusion();
-    virtual ~SoundOcclusion();                          // slot 0, 0x8026B05C
-    virtual int Begin(const Vec3f* from, const Vec3f* to) = 0;                      // slot 1, 0: nothing in between
-    virtual int Next(Vec3f* pos, unsigned char* surface) = 0;                       // slot 2, 0: no more surfaces
-    virtual void End();                                 // slot 3, 0x8026B810
-};
-SIZE_CHECK(SoundOcclusion, 0x804);
-
-// Occlusion by a ray through the collision world, vtable 0x8037A2F8. Descriptive name.
-class CollisionSoundOcclusion : public SoundOcclusion {
-public:
-    GP(RayMeshPair) pair;       // 0x804, the test of the ray against the level, with the surfaces it hits
-    S32 cursor;                 // next hit
-
-    CollisionSoundOcclusion() asm("CollisionSoundOcclusion__ctor");
-    virtual ~CollisionSoundOcclusion();                 // slot 0, 0x801C1024
-    virtual int Begin(const Vec3f* from, const Vec3f* to);                          // slot 1, 0x801C1054
-    virtual int Next(Vec3f* pos, unsigned char* surface);                           // slot 2, 0x801C1298
-    virtual void End();                                 // slot 3, 0x801C132C
-};
-SIZE_CHECK(CollisionSoundOcclusion, 0x80C);
+#include "game/sound_occlusion.h"
 
 // ---------------------------------------------------------------------------------------------
 // Streams and banks of the GameCube driver

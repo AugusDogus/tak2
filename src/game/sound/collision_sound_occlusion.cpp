@@ -1,35 +1,71 @@
 // The occlusion of sounds: a ray from the sound to the ear that collects every surface of the level between them. Also the
-// construction of the global objects of this part of the game: the occlusion, a list that nothing uses, and the clock gTime.
+// global objects of this part of the game: the occlusion, a list that nothing uses, and the clock gTime.
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/engine.h"
-#include "game/offset.h"
 #include "game/query.h"
 #include "game/sound.h"
-#include "game/inline/placement_new.h"
+#include "game/terrain_walk.h"
 
-// Node of lbl_803D4A40, never created.
+// ---- The clock ----
+
+// The members of the clock and of the pair stand before the functions that they call, so these are not inlined into them.
+inline Clock::Clock()
+{
+    maxDelta = 100;
+    smoothNew = 0.95f;
+    smoothOld = 1.0f - smoothNew;
+    Reset();
+}
+
+// Starts at 0, with a first frame of 17 ms.
+inline void Clock::Reset()
+{
+    unsigned step = 17;
+    frame = 0;
+    last = 0;
+    stepMs = step;
+    prevMs = 0;
+    ms = 0;
+    dt = (float)stepMs * 0.001f;
+    prevTime = 0.0f;
+    time = 0.0f;
+    smoothDt = dt;
+    prevSmoothTime = 0.0f;
+    smoothTime = 0.0f;
+    mode = kNormal;
+}
+
+// ---- The test of a ray against the level ----
+
+inline LineToTerrain::LineToTerrain() {}
+
+inline CollisionPair::~CollisionPair() {}
+
+// If the pair is the kept hit of its ray, the ray gets back the hit and the limit from before.
+inline RayMeshPair::~RayMeshPair()
+{
+    if (best.triangle) RayObbPair::Unlink(ray, this, prevHit, prevLimit);
+    if (hits) PoolDelete(hits);
+    walk.parts.walk.found.Release();
+}
+
+// ---- The global objects ----
+
+// Node of a list that is never filled.
 struct UnusedNode {
     char unk_00[0x3C];
     GP(UnusedNode) next;
     GP(UnusedNode) prev;
 };
 
-extern "C" {
-extern const char rayMeshPairVtable[] asm("_vt.11RayMeshPair");
-extern const char collisionSoundOcclusionVtable[] asm("_vt.23CollisionSoundOcclusion");
-extern const char pooledObjectVtable[] asm("_vt.12PooledObject");
-extern List<UnusedNode> lbl_803D4A40;
+static List<UnusedNode> gUnusedList;
+CollisionSoundOcclusion gSoundOcclusion;
+Clock gTime;
 
-// Constructor of CollisionSoundOcclusion.
-CollisionSoundOcclusion* CollisionSoundOcclusion__ctor(CollisionSoundOcclusion* self)
-{
-    SoundOcclusion__Construct(self);
-    self->pair = 0;
-    OFF(const char*, self, 0x800) = collisionSoundOcclusionVtable;
-    return self;
-}
-}
+// ---- CollisionSoundOcclusion ----
+
+CollisionSoundOcclusion::CollisionSoundOcclusion() { pair = 0; }
 
 CollisionSoundOcclusion::~CollisionSoundOcclusion() {}
 
@@ -71,115 +107,3 @@ int CollisionSoundOcclusion::Next(Vec3f* pos, unsigned char* surface)
 }
 
 void CollisionSoundOcclusion::End() { pair = 0; }
-
-// Sets how much the new and the old value count in Clock::smoothDt; the two weights add up to `sum`.
-static inline void SetSmoothing(Clock& clock, float weight, float sum)
-{
-    clock.smoothNew = weight;
-    clock.smoothOld = sum - weight;
-}
-
-// LineToTerrain with the constructors of its members, and with plain words where the cells have vectors. The loop over the cells is
-// written with a goto because the compiler does not see a loop in the one that it makes for an array of objects.
-struct EmptyCell {
-    S32 count;
-    S32 triangles;
-    S32 children[8];
-    S32 cube[4];
-
-    void ClearChildren() { for (int i = 0; i < 8; i++) children[i] = 0; }
-};
-struct EmptyPath {
-    EmptyCell cells[32];
-    S32 top;
-
-    EmptyPath()
-    {
-        int i = 31;
-        do {
-            S32 none = 0;
-            EmptyCell* cell = cells;
-        next:
-            cell->count = none;
-            cell->ClearChildren();
-            cell++;
-            i--;
-            if (i != -1) goto next;
-        } while (0);
-        top = 0;
-    }
-};
-struct EmptyLineToTerrain {
-    char unk_00[0x70];
-    EmptyPath path;
-    TriangleCells found;
-};
-SIZE_CHECK(EmptyLineToTerrain, sizeof(LineToTerrain));
-
-extern "C" {
-void Sound__ConstructOrDestroyStatics(int construct, unsigned priority)
-{
-    if (priority == 0xFFFF) {
-        if (construct) {
-            new (&lbl_803D4A40) List<UnusedNode>;
-            new (&gSoundOcclusion) CollisionSoundOcclusion;
-            gTime.maxDelta = 100;
-            SetSmoothing(gTime, 0.95f, 1.0f);
-            Clock__Reset(&gTime);
-            return;
-        }
-        gSoundOcclusion.CollisionSoundOcclusion::~CollisionSoundOcclusion();
-        lbl_803D4A40.~List();
-    }
-}
-
-// Starts the clock at 0, with a first frame of 17 ms.
-void Clock__Reset(Clock* clock)
-{
-    unsigned step = 17;
-    clock->frame = 0;
-    clock->last = 0;
-    clock->stepMs = step;
-    clock->prevMs = 0;
-    clock->ms = 0;
-    clock->dt = (float)clock->stepMs * 0.001f;
-    clock->prevTime = 0.0f;
-    clock->time = 0.0f;
-    clock->smoothDt = clock->dt;
-    clock->prevSmoothTime = 0.0f;
-    clock->smoothTime = 0.0f;
-    clock->mode = Clock::kNormal;
-}
-
-// Constructor of LineToTerrain.
-LineToTerrain* LineToTerrain__ctor(LineToTerrain* self)
-{
-    new (self) EmptyLineToTerrain;
-    return self;
-}
-
-// Destructor of RayMeshPair. It is not written as ~RayMeshPair because an inline ~PooledObject, which it needs, would leave a second
-// copy of that destructor in this file. If the pair is the kept hit of its ray, the ray gets back the hit and the limit from before.
-void RayMeshPair__dtor(RayMeshPair* self, int flags)
-{
-    OFF(const char*, self, 0x10) = rayMeshPairVtable;
-    if (self->best.triangle) {
-        RayShape* ray = self->ray;
-        CollisionPair* prevHit = self->prevHit;
-        float prevLimit = self->prevLimit;
-        if (ray->active && self == ray->hit) {
-            ray->hit = prevHit;
-            ray->SetLimit(prevLimit);
-        }
-    }
-    if (self->hits) PoolDelete(self->hits);
-    TriangleCells& found = self->walk.parts.walk.found;
-    if (found.pool && found.lock) found.pool->Unlock(found.lock);
-    found.lock = 0;
-    OFF(const char*, self, 0x10) = pooledObjectVtable;
-    if (flags & 1) delete (char*)self;
-}
-
-void Sound__ConstructStatics() { Sound__ConstructOrDestroyStatics(1, 0xFFFF); }
-void Sound__DestroyStatics() { Sound__ConstructOrDestroyStatics(0, 0xFFFF); }
-}

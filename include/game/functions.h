@@ -5681,17 +5681,6 @@ const char* Sfx__Get3DGroupName();
 const char* Sfx__GetEnvGroupName();
 void Sound__ClearHandle(S32* handle);
 void Sound__StoreHandle(S32* to, VoiceHandle* handle);
-CollisionSoundOcclusion* CollisionSoundOcclusion__ctor(CollisionSoundOcclusion* self);
-void CollisionSoundOcclusion__dtor(CollisionSoundOcclusion* self, int flags);
-int CollisionSoundOcclusion__Begin(CollisionSoundOcclusion* self, const Vec3f* from, const Vec3f* to);
-int CollisionSoundOcclusion__Next(CollisionSoundOcclusion* self, Vec3f* pos, unsigned char* surface);
-void CollisionSoundOcclusion__End(CollisionSoundOcclusion* self);
-void Sound__ConstructOrDestroyStatics(int construct, unsigned priority);
-void Clock__Reset(Clock* clock);
-LineToTerrain* LineToTerrain__ctor(LineToTerrain* self);
-void RayMeshPair__dtor(RayMeshPair* self, int flags);
-void Sound__ConstructStatics();
-void Sound__DestroyStatics();
 #endif
 #ifndef OWNS_801C1794
 CConsole* CConsole__ctor(CConsole* self);
