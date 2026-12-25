@@ -249,83 +249,8 @@ game/fn_80005654.cpp:
 game/fn_80005688.cpp:
 	.text       start:0x80005688 end:0x8000568C
 
-game/fn_8000568C.cpp:
-	.text       start:0x8000568C end:0x80005830
-
-game/fn_80005830.cpp:
-	.text       start:0x80005830 end:0x800058C4
-
-game/fn_800058C4.cpp:
-	.text       start:0x800058C4 end:0x80005908
-
-game/fn_80005908.cpp:
-	.text       start:0x80005908 end:0x80005990
-
-game/fn_80005990.cpp:
-	.text       start:0x80005990 end:0x80005A14
-
-game/fn_80005A14.cpp:
-	.text       start:0x80005A14 end:0x80005A34
-
-game/fn_80005A34.cpp:
-	.text       start:0x80005A34 end:0x80005A54
-
-game/fn_80005A54.cpp:
-	.text       start:0x80005A54 end:0x80005A94
-
-game/fn_80005A94.cpp:
-	.text       start:0x80005A94 end:0x80005ABC
-
-game/fn_80005ABC.cpp:
-	.text       start:0x80005ABC end:0x80005AF0
-
-game/fn_80005AF0.cpp:
-	.text       start:0x80005AF0 end:0x80005B34
-
-game/fn_80005B34.cpp:
-	.text       start:0x80005B34 end:0x80005B80
-
-game/fn_80005B80.cpp:
-	.text       start:0x80005B80 end:0x80005B84
-
-game/fn_80005B84.cpp:
-	.text       start:0x80005B84 end:0x80005BA8
-
-game/fn_80005BA8.cpp:
-	.text       start:0x80005BA8 end:0x80005BEC
-
-game/fn_80005BEC.cpp:
-	.text       start:0x80005BEC end:0x80005D8C
-
-game/fn_80005D8C.cpp:
-	.text       start:0x80005D8C end:0x80005E90
-
-game/fn_80005E90.cpp:
-	.text       start:0x80005E90 end:0x80005F48
-
-game/fn_80005F48.cpp:
-	.text       start:0x80005F48 end:0x80005FD4
-
-game/fn_80005FD4.cpp:
-	.text       start:0x80005FD4 end:0x800064EC
-
-game/fn_800064EC.cpp:
-	.text       start:0x800064EC end:0x80006A04
-
-game/fn_80006A04.cpp:
-	.text       start:0x80006A04 end:0x80006A88
-
-game/fn_80006A88.cpp:
-	.text       start:0x80006A88 end:0x80006AE4
-
-game/fn_80006AE4.cpp:
-	.text       start:0x80006AE4 end:0x80006C94
-
-game/fn_80006C94.cpp:
-	.text       start:0x80006C94 end:0x80006C98
-
-game/fn_80006C98.cpp:
-	.text       start:0x80006C98 end:0x80006CC4
+game/level/level_scripts.cpp:
+	.text       start:0x8000568C end:0x80006CC4
 
 game/fn_80006CC4.cpp:
 	.text       start:0x80006CC4 end:0x800071C4
