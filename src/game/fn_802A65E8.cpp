@@ -1,41 +1,34 @@
 #include "port/types.h"
-struct P { char pad[0x38]; S32 f38; };
-struct X {
-    char pad[0x1c];
-    GP(P) p1c;
-    char pad2[0x30 - 0x20];
-    GP(S32) st;
+struct Defs { char a[0x38]; S32 v38; };
+// A script thread: its value stack holds 4-byte cells, float or int, with one type byte per cell.
+struct Thread {
+    char a[8]; S8 n; S8 b9; S16 h0a; S32 vc; S32 v10; S32 v14; char c[4]; GP(Defs) q; char d[0x10]; GP(F32) st; GP(U8) ty;
+    int PopInt() { return *(S32*)&st[n--]; }
 };
-struct XX : X { };
-struct S { char pad[8]; signed char top; };
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct O { char pad[0xf0]; GP(X) x[4]; };
-extern "C" void fn_802A6700(O*, int, int, int, int);
-extern "C" int fn_802A65E8(char* o, int idx, S32* cnt) {
-    char* x = F(char*, o + 0xf0, idx * 4);
-    if (x && F(P*, x, 0x1c)->f38) *cnt = *cnt + 4;
-    signed char c = F(signed char, x, 8);
-    S32* st = F(S32*, x, 0x30);
-    F(signed char, x, 8) = c - 1;
-    int v1 = st[c];
-    signed char c2 = c - 1;
-    F(signed char, x, 8) = c2 - 1;
-    int v2 = st[c2];
-    signed char c3 = c2 - 1;
-    F(signed char, x, 8) = c3 - 1;
-    int v3 = st[c3];
-    if (v3 != 0xffff) {
-        int sel;
-        switch (v1 & 0x30100) {
-        case 0x100: sel = 1; break;
-        case 0x10000: sel = 2; break;
-        case 0x20000: sel = 3; break;
-        default: sel = 0; break;
+struct O { char a[0xf0]; GP(Thread) s[4]; char b[0x78]; S32 anim[4]; S32 flags[4]; S32 frame[4]; };
+extern "C" void fn_802A6700(O*, int, int, unsigned, unsigned);
+extern "C" int fn_802A65E8(O* o, int i, S32* pc)
+{
+    int start = 0;
+    Thread* s = o->s[i];
+    if (s && s->q->v38) *pc = *pc + 4;
+    int fl = s->PopInt();
+    int frame = s->PopInt();
+    int anim = s->PopInt();
+    if (anim != 0xffff) {
+        int idx;
+        switch (fl & 0x30100u) {
+        case 0:
+        default: idx = 0; break;
+        case 0x100: idx = 1; break;
+        case 0x10000: idx = 2; break;
+        case 0x20000: idx = 3; break;
         }
-        F(int, o + 0x178, sel * 4) = v3;
-        F(int, o + 0x198, sel * 4) = v2;
-        F(int, o + 0x188, sel * 4) = v1;
-        fn_802A6700((O*)o, v3, v2, v1, -1);
+        start = frame;
+        o->anim[idx] = anim;
+        o->frame[idx] = start;
+        o->flags[idx] = fl;
+        fn_802A6700(o, anim, start, fl, 0xffffffff);
     }
     return 0;
 }

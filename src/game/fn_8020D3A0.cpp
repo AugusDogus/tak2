@@ -7,61 +7,88 @@
 // ppcdiff-run: PPC_ARGS=a3=2
 // ppcdiff-run: PPC_ARGS=a5=0
 // ppcdiff-run: PPC_ARGS=a5=2
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" { extern F32 lbl_8037ED04[], lbl_8037ED08[]; }   // 1.0f, 0.0f
-#define VEC_ONE lbl_8037ED04[0]
 #include "math/vec.h"
-
-static inline void Put(F32* r, float x, float y, float z) { r[0] = x; r[1] = y; r[2] = z; }
-
-// Orthonormal frame from the unit vector A: row a of m = A, row b = (v x A), the third row = +-v, where v is a unit vector
-// perpendicular to A (built from the axis c, or from A's smallest component when that degenerates). Returns 0 and the
-// identity when a/b are not two different axis numbers.
-extern "C" int fn_8020D3A0(F32* m, F32* A, unsigned a, int b, int c) {
-    if (a > 2 || b < 0 || b > 2 || (int)a == b) {
-        float one = lbl_8037ED04[0];
-        float zero = lbl_8037ED08[0];
-        m[0] = one; m[8] = one; m[7] = zero; m[1] = zero; m[2] = zero; m[3] = zero; m[4] = one; m[5] = zero; m[6] = zero;
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
+{
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+}
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
+static inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+static inline Vec3f Abs(const Vec3f& v) { return Vec3f(__builtin_fabsf(v.x), __builtin_fabsf(v.y), __builtin_fabsf(v.z)); }
+// Normalises v; false (v unchanged) when it has no length.
+static inline bool Normalize(Vec3f& v)
+{
+    float l = v.Length();
+    if (IsZero(l, 1.0f)) return false;
+    v *= 1.0f / l;
+    return true;
+}
+static inline void NormFast(Vec3f& v) { float l = v.Length(); v *= 1.0f / l; }
+struct M33 {
+    F32 m[3][3];
+    void SetIdentity()
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f;
+    }
+    void SetRow(int i, const Vec3f& v)
+    {
+        switch (i) {
+        case 0:
+        default: m[0][0] = v.x; m[0][1] = v.y; m[0][2] = v.z; break;
+        case 1: m[1][0] = v.x; m[1][1] = v.y; m[1][2] = v.z; break;
+        case 2: m[2][0] = v.x; m[2][1] = v.y; m[2][2] = v.z; break;
+        }
+    }
+};
+// Orthonormal frame from the unit vector d: row a is d, row b a vector perpendicular to d (built from the axis c, or from the
+// smallest component of d when that degenerates), the remaining row completes it. Returns 0 and the identity when a and b are
+// not two different row numbers.
+extern "C" int fn_8020D3A0(M33* m, const Vec3f* d, int a, int b, int c)
+{
+    if (a < 0 || a > 2 || b < 0 || b > 2 || a == b) {
+        m->SetIdentity();
         return 0;
     }
     Vec3f v;
-    int ok = 0;
-    if (c == 0) {
-        v.x = lbl_8037ED08[0]; v.y = A[2]; v.z = -A[1];
-        float l = v.Length();
-        if (!IsZero(l, VEC_ONE)) { v *= VEC_ONE / l; ok = 1; }
-    } else if (c == 1) {
-        v.x = -A[2]; v.y = lbl_8037ED08[0]; v.z = A[0];
-        float l = v.Length();
-        if (!IsZero(l, VEC_ONE)) { v *= VEC_ONE / l; ok = 1; }
-    } else if (c == 2) {
-        v.x = A[1]; v.y = -A[0]; v.z = lbl_8037ED08[0];
-        float l = v.Length();
-        if (!IsZero(l, VEC_ONE)) { v *= VEC_ONE / l; ok = 1; }
+    int ok;
+    switch (c) {
+    case 0: v.Set(0.0f, d->z, -d->y); ok = Normalize(v); break;
+    case 1: v.Set(-d->z, 0.0f, d->x); ok = Normalize(v); break;
+    case 2: v.Set(Y(*d), -X(*d), 0.0f); ok = Normalize(v); break;
+    default: ok = 0; break;
     }
     if (!ok) {
-        float ax = fabsf(A[0]), ay = fabsf(A[1]), az = fabsf(A[2]);
-        int r;
-        if (!(ax >= ay)) r = (ax >= az) ? 2 : 0;
-        else r = (ay >= az) ? 2 : 1;
-        if (r == 0) { v.x = lbl_8037ED08[0]; v.y = A[2]; v.z = -A[1]; }
-        else if (r == 1) { v.x = -A[2]; v.y = lbl_8037ED08[0]; v.z = A[0]; }
-        else { v.x = A[1]; v.y = -A[0]; v.z = lbl_8037ED08[0]; }
-        float l = v.Length();
-        v *= VEC_ONE / l;
+        Vec3f t = Abs(*d);
+        // number of the smallest component
+        if (!(t.x >= t.y)) c = !(t.x >= t.z) ? 0 : 2;
+        else c = !(t.y >= t.z) ? 1 : 2;
+        switch (c) {
+        case 0: v.Set(0.0f, d->z, -d->y); break;
+        case 1: v.Set(-d->z, 0.0f, d->x); break;
+        case 2: v.Set(Y(*d), -X(*d), 0.0f); break;
+        }
+        NormFast(v);
     }
-    Put(m + 3 * a, A[0], A[1], A[2]);
-    Vec3f w = Vec3f(v.y * A[2] - A[1] * v.z, v.z * A[0] - v.x * A[2], v.x * A[1] - v.y * A[0]);
-    Put(m + 3 * b, w.x, w.y, w.z);
-    if (a == 0) {
-        if (b == 1) Put(m + 6, v.x, v.y, v.z);
-        else Put(m + 3, -v.x, -v.y, -v.z);
-    } else if (a == 1) {
-        if (b == 0) Put(m + 6, -v.x, -v.y, -v.z);
-        else Put(m, v.x, v.y, v.z);
-    } else {
-        if (b == 0) Put(m + 3, v.x, v.y, v.z);
-        else Put(m, -v.x, -v.y, -v.z);
+    m->SetRow(a, *d);
+    m->SetRow(b, Cross(v, *d));
+    switch (a) {
+    case 0:
+        if (b == 1) m->SetRow(2, v);
+        else m->SetRow(1, -v);
+        break;
+    case 1:
+        if (b == 0) m->SetRow(2, -v);
+        else m->SetRow(0, v);
+        break;
+    case 2:
+        if (b == 0) m->SetRow(1, v);
+        else m->SetRow(0, -v);
+        break;
     }
     return 1;
 }

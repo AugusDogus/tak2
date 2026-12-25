@@ -1,277 +1,4 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/fcmp.h"
-struct M44 { F32 m[16]; };
-struct V3 { F32 x, y, z; };
-extern "C" {
-extern char lbl_803D6EAC[];          // effect manager: list head +0xc, work array +0x2c, count +0x30, current +0x34
-extern F32 lbl_803D5278[];           // frame time
-extern S32 lbl_80405818;             // debug draw on
-extern char lbl_80405F88[];          // random generator
-extern const F32 lbl_80406F88;     // pi / 180
-void fn_801BDB9C(void*, int, float);         // in a1=3
-float fn_801CDFCC(void*, float, float);
-void fn_80288F18(char*);
-void fn_8028A8A4(char*);
-void fn_8000FBA0(M44*, M44*);                // out a1=16 in a2=16
-float fn_8018D424(float);                    // sinf
-float fn_8018D25C(float);                    // cosf
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-// p += v * dt (the products are rounded before the adds)
-static inline void VAdd(char* p, char* v, float dt)
-{
-    float x = F(F32, p, 0) + Mulf(F(F32, v, 0), dt), y = F(F32, p, 4) + Mulf(F(F32, v, 4), dt), z = F(F32, p, 8) + Mulf(F(F32, v, 8), dt);
-    F(F32, p, 0) = x;
-    F(F32, p, 4) = y;
-    F(F32, p, 8) = z;
-}
-// count a timer down; returns 1 when it reaches zero on this frame (and clamps it to zero)
-static inline int Tick(char* e, int off, float dt)
-{
-    if (F(F32, e, off) == 0.0f)
-        return 0;
-    float t = F(F32, e, off) - dt;
-    F(F32, e, off) = t;
-    if (OGt(t, 0.0f))
-        return 0;
-    F(F32, e, off) = 0.0f;
-    return 1;
-}
-static inline void Mul(M44* P, const M44* A, const M44* B)
-{
-    for (int i = 0; i < 4; i++) {
-        for (int j = 0; j < 3; j++) {
-            float s = A->m[i * 4 + 1] * B->m[4 + j] + A->m[i * 4] * B->m[j] + A->m[i * 4 + 2] * B->m[8 + j];
-            if (i == 3)
-                s = s + B->m[12 + j];
-            P->m[i * 4 + j] = s;
-        }
-        P->m[i * 4 + 3] = i == 3 ? 1.0f : 0.0f;
-    }
-}
-static inline void Ident(M44* m)
-{
-    for (int k = 0; k < 16; k++)
-        m->m[k] = (k % 5 == 0) ? 1.0f : 0.0f;
-}
-// fade value with rate: v += rate * dt, rate += accel * dt until it crosses zero (then the hold time gets a default)
-static inline void Ramp(char* e, float dt)
-{
-    float rate = F(F32, e, 0x2c);
-    float acc = F(F32, e, 0x30);
-    if (acc != 0.0f) {
-        float w = acc * dt + rate;
-        F(F32, e, 0x2c) = w;
-        if (!OGe(w, 0.0f)) {
-            float t = F(F32, e, 0x38);
-            F(F32, e, 0x2c) = 0.0f;
-            F(F32, e, 0x30) = 0.0f;
-            if (!OGt(t, 0.0f))
-                F(F32, e, 0x38) = 0.1f;
-        }
-    }
-}
-// Per-frame update of the active timed effects (types 0..8: moving emitters, lights, fades, shakes, rotating attachments):
-// collect the flagged nodes of the list, advance each by the frame time and expire the finished ones (fn_8028A8A4).
-extern "C" void fn_8028901C(void)
-{
-    char* G = lbl_803D6EAC;
-    char* n = F(char*, G, 0xc);
-    if (n == 0)
-        return;
-    float dt = lbl_803D5278[0];
-    F(S32, G, 0x30) = 0;
-    do {
-        char* cur = n;
-        n = F(char*, n, 0x84);
-        if (F(U16, cur, 2) & 0x200) {
-            int k = F(S32, G, 0x30);
-            F(char*, F(char*, G, 0x2c), k * 4) = cur;
-            F(S32, G, 0x30) = k + 1;
-            F(U16, cur, 2) = F(U16, cur, 2) | 0x80;
-        }
-    } while (n != 0);
-    for (int i = 0; i < F(S32, G, 0x30); i++) {
-        char* e = F(char*, F(char*, G, 0x2c), i * 4);
-        if (!(F(U16, e, 2) & 0x80))
-            continue;
-        int done = 0;
-        switch (F(U8, e, 1)) {
-        case 0:
-            if (F(U8, e, 0x58) & 2)
-                VAdd(e + 0xc, e + 0x24, dt);
-            if (F(U8, e, 0x58) & 4)
-                VAdd(e + 0x24, e + 0x30, dt);
-            if (Tick(e, 0x54, dt))
-                done = 1;
-            break;
-        case 1: {
-            if (F(U8, e, 0x50) & 1)
-                F(F32, e, 0x34) = F(F32, e, 0x38) * dt + F(F32, e, 0x34);
-            if (F(U8, e, 0x50) & 2) {
-                float v = F(F32, e, 0x48) * dt + F(F32, e, 0x44);
-                F(F32, e, 0x44) = v;
-                if (!OGt(v, 0.0f))
-                    done = 1;
-            }
-            if (Tick(e, 0x4c, dt)) {
-                int fl = F(U8, e, 0x50);
-                if ((fl & 4) && F(F32, e, 0x48) != 0.0f)
-                    F(U8, e, 0x50) = fl | 2;
-                else
-                    done = 1;
-            }
-            char* p = e + 0xc;
-            if (done && F(char*, G, 0x34) == p)
-                F(char*, G, 0x34) = 0;
-            else
-                F(char*, G, 0x34) = p;
-            fn_80288F18(p);
-            break;
-        }
-        case 2: {
-            float v = F(F32, e, 0x2c) * dt + F(F32, e, 0x24);
-            F(F32, e, 0x24) = v;
-            if (!OGt(v, 0.0f))
-                done = 1;
-            Ramp(e, dt);
-            if (F(U8, e, 0x40) & 2) {
-                float w = F(F32, e, 0x38) * dt + F(F32, e, 0x34);
-                F(F32, e, 0x34) = w;
-                if (!OGt(w, 0.0f))
-                    done = 1;
-            }
-            if (Tick(e, 0x3c, dt)) {
-                int fl = F(U8, e, 0x40);
-                if ((fl & 4) && F(F32, e, 0x38) != 0.0f)
-                    F(U8, e, 0x40) = fl | 2;
-                else
-                    done = 1;
-            }
-            break;
-        }
-        case 3: {
-            if (F(U8, e, 0x7c) & 1)
-                VAdd(e + 0xc, e + 0x18, dt);
-            if (F(U8, e, 0x7c) & 2)
-                VAdd(e + 0x18, e + 0x24, dt);
-            if (lbl_80405818 != 0) {
-                PORT_TEMP0(V3, c);
-                c.x = F(F32, e, 0xc);
-                c.y = F(F32, e, 0x10);
-                c.z = F(F32, e, 0x14);
-                fn_801BDB9C(&c, 6, F(F32, e, 0x60));
-            }
-            if (F(F32, e, 0x6c) != 0.0f) {
-                float t = F(F32, e, 0x6c) - dt;
-                F(F32, e, 0x6c) = t;
-                if (!OGt(t, 0.0f)) {
-                    F(F32, e, 0x6c) = 0.0f;
-                    float r = fn_801CDFCC(lbl_80405F88, 0.75f, 1.25f);
-                    float x = F(F32, e, 0x30) * r, y = F(F32, e, 0x34) * r, z = F(F32, e, 0x38) * r;
-                    F(F32, e, 0x3c) = x;
-                    F(F32, e, 0x40) = y;
-                    F(F32, e, 0x44) = z;
-                    F(F32, e, 0x74) = F(F32, e, 0x70) * fn_801CDFCC(lbl_80405F88, 0.75f, 1.25f);
-                }
-            } else if (F(F32, e, 0x74) != 0.0f) {
-                float t = F(F32, e, 0x74) - dt;
-                F(F32, e, 0x74) = t;
-                if (!OGt(t, 0.0f)) {
-                    F(F32, e, 0x74) = 0.0f;
-                    F(F32, e, 0x6c) = F(F32, e, 0x68) * fn_801CDFCC(lbl_80405F88, 0.75f, 1.25f);
-                }
-            }
-            if (F(F32, e, 0x78) != 0.0f) {
-                float t = F(F32, e, 0x78) - dt;
-                F(F32, e, 0x78) = t;
-                if (!OGt(t, 0.0f))
-                    done = 1;
-            }
-            break;
-        }
-        case 5:
-            if (lbl_80405818 != 0)
-                fn_801BDB9C(F(char*, e, 0xc), 6, F(F32, e, 0x28));
-            if (Tick(e, 0x30, dt))
-                done = 1;
-            break;
-        case 6: {
-            F(F32, e, 0x24) = F(F32, e, 0x2c) * dt + F(F32, e, 0x24);
-            Ramp(e, dt);
-            int fl = F(U8, e, 0x40);
-            if (fl & 8) {
-                if (fl & 0x20)
-                    F(F32, e, 0x34) = -F(F32, e, 0x34);
-                float v = F(F32, e, 0x38) * dt + F(F32, e, 0x34);
-                F(F32, e, 0x34) = v;
-                if (!OGt(v, 0.0f))
-                    done = 1;
-                if (F(U8, e, 0x40) & 0x20)
-                    F(F32, e, 0x34) = -v;
-            }
-            if (Tick(e, 0x3c, dt)) {
-                int f2 = F(U8, e, 0x40);
-                if ((f2 & 0x10) && F(F32, e, 0x38) != 0.0f)
-                    F(U8, e, 0x40) = f2 | 8;
-                else
-                    done = 1;
-            }
-            break;
-        }
-        case 7:
-            if (F(U8, e, 0x50) & 1)
-                VAdd(e + 0xc, e + 0x24, dt);
-            if (F(U8, e, 0x50) & 2)
-                VAdd(e + 0x24, e + 0x30, dt);
-            if (Tick(e, 0x4c, dt))
-                done = 1;
-            break;
-        case 8: {
-            if (F(U8, e, 0x5c) & 1)
-                VAdd(e + 0xc, e + 0x24, dt);
-            if (F(U8, e, 0x5c) & 2)
-                VAdd(e + 0x24, e + 0x30, dt);
-            if (Tick(e, 0x50, dt))
-                done = 1;
-            float ax = F(F32, e, 0x3c), ay = F(F32, e, 0x40), az = F(F32, e, 0x44);
-            M44* dst = (M44*)(F(char*, e, 0x54) + 0xc);
-            M44 RX;
-            M44 RY;
-            M44 RZ;
-            PORT_TEMP0(M44, P);
-            PORT_TEMP0(M44, T);
-            float a = ax * lbl_80406F88;
-            float s = fn_8018D424(a);
-            float c = fn_8018D25C(a);
-            Ident(&RX);
-            RX.m[5] = c; RX.m[6] = s; RX.m[9] = -s; RX.m[10] = c;
-            a = ay * lbl_80406F88;
-            s = fn_8018D424(a);
-            c = fn_8018D25C(a);
-            Ident(&RY);
-            RY.m[0] = c; RY.m[2] = -s; RY.m[8] = s; RY.m[10] = c;
-            a = az * lbl_80406F88;
-            s = fn_8018D424(a);
-            c = fn_8018D25C(a);
-            Ident(&RZ);
-            RZ.m[0] = c; RZ.m[1] = s; RZ.m[4] = -s; RZ.m[5] = c;
-            Mul(&P, &RX, &RY);
-            fn_8000FBA0(&T, &P);
-            Mul(&P, &RZ, &T);
-            fn_8000FBA0(dst, &P);
-            break;
-        }
-        }
-        if (done)
-            fn_8028A8A4(e);
-    }
-}
 // ppcdiff-run: PPC_CMPVALS=1 PPC_POKE=0x803D6EB8=0x92600000,0x803D6ED8=0x92700000,0x80405818=0,0x803D6EE0=0,0x92600000=0x280,0x92600084=0x92600100,0x926000fc=0x0,0x92600100=0x30280,0x92600184=0x92600200,0x926001fc=0x0,0x92600200=0x200,0x92600284=0,0x926002fc=0x0
 // ppcdiff-run:  PPC_POKE=0x803D6EB8=0x92600000,0x803D6ED8=0x92700000,0x80405818=1,0x803D6EE0=0,0x92600000=0x280,0x92600084=0x92600100,0x926000fc=0x0,0x92600100=0x10000,0x92600184=0x92600200,0x926001fc=0x0,0x92600200=0x200,0x92600284=0,0x926002fc=0x0
 // ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=0x803D6EB8=0x92600000,0x803D6ED8=0x92700000,0x80405818=0,0x803D6EE0=0x9260010c,0x92600000=0x0,0x92600084=0x92600100,0x926000fc=0x0,0x92600100=0x200,0x92600184=0x92600200,0x926001fc=0x0,0x92600200=0x200,0x92600284=0,0x926002fc=0x0
@@ -313,3 +40,332 @@ extern "C" void fn_8028901C(void)
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1 PPC_POKE=0x803D6EB8=0x92600000,0x803D6ED8=0x92700000,0x80405818=0,0x803D6EE0=0x9260010c,0x92600000=0x90280,0x92600084=0x92600100,0x926000fc=0x0,0x92600100=0x50200,0x92600184=0x92600200,0x926001fc=0x0,0x9260010c=0x92810000,0x92600200=0x90200,0x92600284=0,0x926002fc=0x0
 // ppcdiff-run:  PPC_POKE=0x803D6EB8=0x92600000,0x803D6ED8=0x92700000,0x80405818=1,0x803D6EE0=0x9260000c,0x92600000=0x90000,0x92600084=0x92600100,0x926000fc=0x0,0x92600100=0x200,0x92600184=0x92600200,0x926001fc=0x0,0x92600200=0x90000,0x92600284=0,0x926002fc=0x0
 // ppcdiff-run: PPC_POKE=0x803D6EB8=0
+struct M4;
+extern "C" {
+extern const F32 lbl_80406F88;     // pi / 180
+int fn_8000FBA0(M4*, const M4*);
+float fn_8018D424(float);          // sinf
+float fn_8018D25C(float);          // cosf
+}
+struct Vec3f {
+    F32 x, y, z;
+    Vec3f() {}
+    Vec3f(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vec3f(const Vec3f& o, int) { Set(o.x, o.y, o.z); }
+    Vec3f Get() const { return Vec3f(x, y, z); }
+    Vec3f operator+(const Vec3f& o) const { return Vec3f(x + o.x, y + o.y, z + o.z); }
+    Vec3f operator*(float s) const { return Vec3f(x * s, y * s, z * s); }
+};
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    void SetRotX(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // rotation by Euler angles in degrees: Z * (X * Y)
+    void SetEuler(const Vec3f& a)
+    {
+        PORT_TEMP0(M4, tx);
+        M4& x = tx;
+        PORT_TEMP0(M4, y);
+        PORT_TEMP0(M4, z);
+        PORT_TEMP0(M4, t);
+        x.SetRotX(a.x * lbl_80406F88);
+        y.SetRotY(a.y * lbl_80406F88);
+        z.SetRotZ(a.z * lbl_80406F88);
+        t.Mul(x, y);
+        Mul(z, t);
+    }
+};
+struct Pose { char pad[0xc]; M4 m; };
+struct Effect { U8 pad0; U8 type; U16 flags; char pad4[0x80]; GP(Effect) next; };
+struct Pulse {                     // colour that oscillates and fades
+    Vec3f color; char padc[0x1c];
+    F32 phase, speed;              // +0x28
+    char pad30[8];
+    F32 level, rate, time;         // +0x38
+    U8 flags;                      // +0x44
+};
+struct Effect0 { char pad[0xc]; Vec3f pos, world, vel, acc, dir, worldDir; F32 time; U8 flags; };
+struct Effect1 { char pad[0xc]; Pulse pulse; };
+struct Effect2 {
+    char pad[0xc]; Vec3f pos, world;
+    F32 radius, pad28, rate, accel, level, levelRate, time;   // +0x24
+    U8 flags;                      // +0x40
+};
+struct Effect3 {
+    char pad[0xc]; Vec3f pos, vel, acc, amp, offset; char pad48[0x18];
+    F32 radius, pad64, onTime, on, offTime, off, time;        // +0x60
+    U8 flags;                      // +0x7c
+};
+struct Effect5 { char pad[0xc]; GP(Vec3f) pos; char pad10[0x18]; F32 radius, pad2c, time; };
+struct Effect7 { char pad[0xc]; Vec3f pos, world, vel, acc; char pad3c[0x10]; F32 time; U8 flags; };
+struct Effect8 {
+    char pad[0xc]; Vec3f pos, world, vel, acc, angles; char pad48[8];
+    F32 time; GP(Pose) localPose; GP(Pose) pose; U8 flags;   // +0x50
+};
+struct Mgr {
+    char pad0[0xc]; GP(Effect) head; char pad10[0x1c];
+    GP(GP(Effect)) work; S32 count; GP(Pulse) current;       // +0x2c
+};
+struct Clock { F32 dt; S32 pad[3]; };
+extern "C" {
+extern Mgr lbl_803D6EAC;
+extern Clock lbl_803D5278;
+extern S32 lbl_80405818;           // debug draw on
+extern char lbl_80405F88;          // random generator
+int fn_801BDB9C(const Vec3f*, int, float);
+float fn_801CDFCC(char*, float, float);
+void fn_80288F18(Pulse*);
+void fn_8028A8A4(Effect*);
+}
+// Advances every active effect by the frame time and removes the finished ones.
+extern "C" void fn_8028901C(void)
+{
+    if (!lbl_803D6EAC.head) return;
+    float dt = lbl_803D5278.dt;
+    lbl_803D6EAC.count = 0;
+    Effect* n = lbl_803D6EAC.head;
+    while (n) {
+        Effect* cur = n;
+        n = n->next;
+        if (cur->flags & 0x200) {
+            lbl_803D6EAC.work[lbl_803D6EAC.count++] = cur;
+            cur->flags |= 0x80;
+        }
+    }
+    for (int i = 0; i < lbl_803D6EAC.count; i++) {
+        Effect* e = lbl_803D6EAC.work[i];
+        if (!(e->flags & 0x80)) continue;
+        int done = 0;
+        switch (e->type) {
+        case 0: {
+            Effect0* p = (Effect0*)e;
+            if (p->flags & 2) p->pos = p->pos.Get() + p->vel.Get() * dt;
+            if (p->flags & 4) p->vel = p->vel.Get() + p->acc.Get() * dt;
+            if (p->time != 0.0f) {
+                p->time -= dt;
+                if (p->time <= 0.0f) {
+                    p->time = 0.0f;
+                    done = 1;
+                }
+            }
+            break;
+        }
+        case 1: {
+            Effect1* p = (Effect1*)e;
+            if (p->pulse.flags & 1) p->pulse.phase += p->pulse.speed * dt;
+            if (p->pulse.flags & 2) {
+                p->pulse.level += p->pulse.rate * dt;
+                if (p->pulse.level <= 0.0f) done = 1;
+            }
+            if (p->pulse.time != 0.0f) {
+                p->pulse.time -= dt;
+                if (p->pulse.time <= 0.0f) {
+                    p->pulse.time = 0.0f;
+                    if ((p->pulse.flags & 4) && p->pulse.rate != 0.0f) p->pulse.flags |= 2;
+                    else done = 1;
+                }
+            }
+            if (done && lbl_803D6EAC.current == &p->pulse) lbl_803D6EAC.current = 0;
+            else lbl_803D6EAC.current = &p->pulse;
+            fn_80288F18(&p->pulse);
+            break;
+        }
+        case 2: {
+            Effect2* p = (Effect2*)e;
+            p->radius += p->rate * dt;
+            if (p->radius <= 0.0f) done = 1;
+            if (p->accel != 0.0f) {
+                p->rate += p->accel * dt;
+                if (!(p->rate >= 0.0f)) {
+                    p->rate = 0.0f;
+                    p->accel = 0.0f;
+                    if (p->levelRate <= 0.0f) p->levelRate = 0.1f;
+                }
+            }
+            if (p->flags & 2) {
+                p->level += p->levelRate * dt;
+                if (p->level <= 0.0f) done = 1;
+            }
+            if (p->time != 0.0f) {
+                p->time -= dt;
+                if (p->time <= 0.0f) {
+                    p->time = 0.0f;
+                    if ((p->flags & 4) && p->levelRate != 0.0f) p->flags |= 2;
+                    else done = 1;
+                }
+            }
+            break;
+        }
+        case 3: {
+            Effect3* p = (Effect3*)e;
+            if (p->flags & 1) p->pos = p->pos.Get() + p->vel.Get() * dt;
+            if (p->flags & 2) p->vel = p->vel.Get() + p->acc.Get() * dt;
+            if (lbl_80405818) { PORT_TEMP(Vec3f, c)(p->pos, 0); fn_801BDB9C(&c, 6, p->radius); }
+            if (p->on != 0.0f) {
+                p->on -= dt;
+                if (p->on <= 0.0f) {
+                    p->on = 0.0f;
+                    float k = fn_801CDFCC(&lbl_80405F88, 0.75f, 1.25f);
+                    p->offset = p->amp.Get() * k;
+                    p->off = p->offTime * fn_801CDFCC(&lbl_80405F88, 0.75f, 1.25f);
+                }
+            } else if (p->off != 0.0f) {
+                p->off -= dt;
+                if (p->off <= 0.0f) {
+                    p->off = 0.0f;
+                    p->on = p->onTime * fn_801CDFCC(&lbl_80405F88, 0.75f, 1.25f);
+                }
+            }
+            if (p->time != 0.0f) {
+                p->time -= dt;
+                if (p->time <= 0.0f) done = 1;
+            }
+            break;
+        }
+        case 4:
+            break;
+        case 5: {
+            Effect5* p = (Effect5*)e;
+            if (lbl_80405818) fn_801BDB9C(p->pos, 6, p->radius);
+            if (p->time != 0.0f) {
+                p->time -= dt;
+                if (p->time <= 0.0f) {
+                    p->time = 0.0f;
+                    done = 1;
+                }
+            }
+            break;
+        }
+        case 6: {
+            Effect2* p = (Effect2*)e;
+            p->radius += p->rate * dt;
+            if (p->accel != 0.0f) {
+                p->rate += p->accel * dt;
+                if (!(p->rate >= 0.0f)) {
+                    p->rate = 0.0f;
+                    p->accel = 0.0f;
+                    if (p->levelRate <= 0.0f) p->levelRate = 0.1f;
+                }
+            }
+            if (p->flags & 8) {
+                if (p->flags & 0x20) p->level = -p->level;
+                p->level += p->levelRate * dt;
+                if (p->level <= 0.0f) done = 1;
+                if (p->flags & 0x20) p->level = -p->level;
+            }
+            if (p->time != 0.0f) {
+                p->time -= dt;
+                if (p->time <= 0.0f) {
+                    p->time = 0.0f;
+                    if ((p->flags & 0x10) && p->levelRate != 0.0f) p->flags |= 8;
+                    else done = 1;
+                }
+            }
+            break;
+        }
+        case 7: {
+            Effect7* p = (Effect7*)e;
+            if (p->flags & 1) p->pos = p->pos.Get() + p->vel.Get() * dt;
+            if (p->flags & 2) p->vel = p->vel.Get() + p->acc.Get() * dt;
+            if (p->time != 0.0f) {
+                p->time -= dt;
+                if (p->time <= 0.0f) {
+                    p->time = 0.0f;
+                    done = 1;
+                }
+            }
+            break;
+        }
+        case 8: {
+            Effect8* p = (Effect8*)e;
+            if (p->flags & 1) p->pos = p->pos.Get() + p->vel.Get() * dt;
+            if (p->flags & 2) p->vel = p->vel.Get() + p->acc.Get() * dt;
+            if (p->time != 0.0f) {
+                p->time -= dt;
+                if (p->time <= 0.0f) {
+                    p->time = 0.0f;
+                    done = 1;
+                }
+            }
+            Vec3f c(p->angles, 0);
+            p->localPose->m.SetEuler(c);
+            break;
+        }
+        }
+        if (done) fn_8028A8A4(e);
+    }
+}

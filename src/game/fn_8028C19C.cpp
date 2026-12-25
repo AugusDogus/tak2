@@ -1,97 +1,134 @@
 #include "port/types.h"
-extern "C" void memset(void*, int, int);
-struct IList { GP(char) head; GP(char) tail; S32 count; S32 links; };   // 0x10
+#include "game/alloc.h"
+#ifdef TAK2_HOST
+#include <string.h>
+#else
+extern "C" {
+void* memcpy(void*, const void*, unsigned);
+void* memset(void*, int, unsigned);
+}
+#endif
+extern "C" {
+struct Rec { S32 a, b; char pad[0xc0]; };
+struct Emit { S32 a, b; char pad[0x108]; };
+struct Event { char pad[0x70]; };
+struct IList { GP(Rec) head; GP(Rec) tail; S32 count; S32 links; };
 struct List { GP(char) head; GP(char) tail; S32 count; };
-struct Ring { GP(void) data; S32 count, cap, grow, clear, owns; };
+char* fn_801BA0CC(int, int);
+void fn_801B7878(IList*, int, int);
+void fn_801B7890(IList*, void*, int, int);
+void fn_801BBAB8(List*, int);
+void fn_801BBACC(List*, void*, int, int);
+}
+struct Ring {
+    GP(void) data;
+    S32 count, cap, grow, clear, owns;
+    int Reserve(int n)
+    {
+        if (n <= cap) return 1;
+        void* p = operator new(n * 8);
+        if (!p) return 0;
+        if (data) {
+            memcpy(p, data, count * 8);
+            operator delete(data);
+        }
+        data = p;
+        cap = n;
+        if (clear) memset(p, 0, n * 8);
+        return 1;
+    }
+    Ring(int n = 0)
+    {
+        data = 0; count = 0; cap = 0; grow = 8; clear = 0; owns = 0;
+        Reserve(n);
+    }
+};
 struct Mgr {
-    S32 nA;                              // +0x000 records (0xc8 bytes)
-    S32 nB;                              // +0x004 voices (0x110 bytes)
-    S32 nC;                              // +0x008 events (0x70 bytes)
-    GP(char) recA;                          // +0x00c
-    IList freeA;                         // +0x010
-    IList groups[20];                    // +0x020
-    IList groups2[20];                   // +0x160
+    S32 nRec;                    // +0x000
+    S32 nEmit;                   // +0x004
+    S32 nEvent;                  // +0x008
+    GP(Rec) recs;                // +0x00c
+    IList freeRecs;              // +0x010
+    IList active[20];            // +0x020
+    IList timed[20];             // +0x160
     char pad2a0[0x430 - 0x2a0];
-    GP(char) recB;                          // +0x430
-    List freeB;                          // +0x434
-    List usedB;                          // +0x440
-    GP(char) recC;                          // +0x44c
-    List freeC;                          // +0x450
-    List usedC;                          // +0x45c
-    GP(GP(char)) order;                        // +0x468
+    GP(Emit) emits;              // +0x430
+    List freeEmits;              // +0x434
+    List usedEmits;              // +0x440
+    GP(Event) events;            // +0x44c
+    List freeEvents;             // +0x450
+    List usedEvents;             // +0x45c
+    GP(GP(Rec)) order;           // +0x468
     char pad46c[0x480 - 0x46c];
-    S32 slots[20];                       // +0x480
-    S32 slots2[20];                      // +0x4d0
-    char pad520[0x524 - 0x520];
+    S32 slots[20];               // +0x480
+    S32 state[20];               // +0x4d0
+    char pad520[4];
     S32 w524;
     S16 h528;
-    S32 w52c, w530, w534;
+    S32 enabled, w530, paused;   // +0x52c
     char pad538[0x540 - 0x538];
-    GP(Ring) rings[5];                      // +0x540
-    S32 w554, w558, w55c, w560, w564;
-    char rest[0x60c - 0x568];
+    GP(Ring) rings[5];           // +0x540
+    S32 sizes[5];                // +0x554
+    char pad568[0x60c - 0x568];
 };
 extern "C" {
 extern Mgr lbl_803D62B4;
 extern S32 lbl_803D6F44[5];
-char* fn_801BA0CC(int, int);             // aligned heap allocation
-void fn_801B7878(IList*, int, int);      // intrusive list ctor (next, prev offsets)
-void fn_801B7890(IList*, char*, int, int);   // chain array elements into intrusive list
-void fn_801BBAB8(List*, int);            // list ctor
-void fn_801BBACC(List*, char*, int, int);   // chain array elements into list
 }
-// Init the sound/voice manager: nA records, nB voices, nC events, 40 group lists, five rings.
-extern "C" int fn_8028C19C(int nA, int nB, int nC)
+// Initialises the particle manager: record, emitter and event pools, group lists and rings.
+extern "C" int fn_8028C19C(int nRec, int nEmit, int nEvent)
 {
-    Mgr* m = &lbl_803D62B4;
-    memset(m, 0, 0x60c);
     int i;
-    for (i = 4; i >= 0; i--) lbl_803D6F44[i] = 0;
+    memset(&lbl_803D62B4, 0, sizeof(Mgr));
+    for (i = 0; i < 5; i++) lbl_803D6F44[i] = 0;
     for (i = 0; i < 20; i++) {
-        m->slots[i] = 0;
-        m->slots2[i] = 0;
+        lbl_803D62B4.slots[i] = 0;
+        lbl_803D62B4.state[i] = 0;
     }
-    m->h528 = -0x7000;
-    m->w524 = 0;
-    for (i = 0; i < 5; i++) {
-        Ring* r = (Ring*)operator new(0x18);
-        m->rings[i] = r;
-        r->data = 0; r->count = 0; r->cap = 0; r->grow = 8; r->clear = 0; r->owns = 0;
-    }
-    m->w564 = 0;
-    m->w554 = 0; m->w558 = 0; m->w55c = 0; m->w560 = 0;
-    if (!nA) return 1;
-    m->nA = nA;
-    m->recA = fn_801BA0CC(nA * 0xc8, 8);
-    fn_801B7878(&m->freeA, 0xc4, 0xc0);
-    fn_801B7890(&m->freeA, m->recA, m->nA, 0xc8);
+    lbl_803D62B4.h528 = -0x7000;
+    lbl_803D62B4.w524 = 0;
+    lbl_803D62B4.rings[0] = new Ring;
+    lbl_803D62B4.rings[1] = new Ring;
+    lbl_803D62B4.rings[2] = new Ring;
+    lbl_803D62B4.rings[3] = new Ring;
+    lbl_803D62B4.rings[4] = new Ring;
+    lbl_803D62B4.sizes[0] = 0;
+    lbl_803D62B4.sizes[1] = 0;
+    lbl_803D62B4.sizes[2] = 0;
+    lbl_803D62B4.sizes[3] = 0;
+    lbl_803D62B4.sizes[4] = 0;
+    if (!nRec) return 1;
+    lbl_803D62B4.nRec = nRec;
+    lbl_803D62B4.recs = (Rec*)fn_801BA0CC(nRec * sizeof(Rec), 8);
+    fn_801B7878(&lbl_803D62B4.freeRecs, 0xc4, 0xc0);
+    fn_801B7890(&lbl_803D62B4.freeRecs, lbl_803D62B4.recs, lbl_803D62B4.nRec, sizeof(Rec));
     for (i = 0; i < 20; i++) {
-        fn_801B7878(&m->groups[i], 0xc4, 0xc0);
-        fn_801B7878(&m->groups2[i], 0xc4, 0xc0);
+        fn_801B7878(&lbl_803D62B4.active[i], 0xc4, 0xc0);
+        fn_801B7878(&lbl_803D62B4.timed[i], 0xc4, 0xc0);
     }
-    m->nB = nB;
-    m->recB = fn_801BA0CC(nB * 0x110, 8);
-    fn_801BBAB8(&m->freeB, 0xb4);
-    fn_801BBACC(&m->freeB, m->recB, m->nB, 0x110);
-    fn_801BBAB8(&m->usedB, 0xb4);
-    m->nC = nC;
-    m->recC = fn_801BA0CC(nC * 0x70, 8);
-    fn_801BBAB8(&m->freeC, 0);
-    fn_801BBACC(&m->freeC, m->recC, m->nC, 0x70);
-    fn_801BBAB8(&m->usedC, 0);
-    m->order = (GP(char)*)fn_801BA0CC(m->nA << 2, 8);
-    for (i = 0; i < m->nA; i++) {
-        S32* r = (S32*)(m->recA + i * 0xc8);
-        r[1] = 0;
-        r[0] = 0;
+    lbl_803D62B4.nEmit = nEmit;
+    lbl_803D62B4.emits = (Emit*)fn_801BA0CC(nEmit * sizeof(Emit), 8);
+    fn_801BBAB8(&lbl_803D62B4.freeEmits, 0xb4);
+    fn_801BBACC(&lbl_803D62B4.freeEmits, lbl_803D62B4.emits, lbl_803D62B4.nEmit, sizeof(Emit));
+    fn_801BBAB8(&lbl_803D62B4.usedEmits, 0xb4);
+    lbl_803D62B4.nEvent = nEvent;
+    lbl_803D62B4.events = (Event*)fn_801BA0CC(nEvent * sizeof(Event), 8);
+    fn_801BBAB8(&lbl_803D62B4.freeEvents, 0);
+    fn_801BBACC(&lbl_803D62B4.freeEvents, lbl_803D62B4.events, lbl_803D62B4.nEvent, sizeof(Event));
+    fn_801BBAB8(&lbl_803D62B4.usedEvents, 0);
+    lbl_803D62B4.order = (GP(Rec)*)fn_801BA0CC(lbl_803D62B4.nRec * 4, 8);
+    Rec* r = lbl_803D62B4.recs;
+    for (i = 0; i < lbl_803D62B4.nRec; i++, r++) {
+        r->b = 0;
+        r->a = 0;
     }
-    for (i = 0; i < m->nB; i++) {
-        S32* r = (S32*)(m->recB + i * 0x110);
-        r[1] = 0;
-        r[0] = 0;
+    Emit* e = lbl_803D62B4.emits;
+    for (i = 0; i < lbl_803D62B4.nEmit; i++, e++) {
+        e->b = 0;
+        e->a = 0;
     }
-    m->w534 = 0;
-    m->w52c = 1;
-    m->w530 = 0;
+    lbl_803D62B4.enabled = 1;
+    lbl_803D62B4.w530 = 0;
+    lbl_803D62B4.paused = 0;
     return 1;
 }

@@ -1,55 +1,57 @@
 #include "port/types.h"
-extern "C" {
-extern F32 lbl_8037CE88[];
-extern F32 lbl_8037CE8C[];
-extern char lbl_8037E7E8[];
-}
+#include "math/vec.h"
+extern "C" char lbl_8037E7E8[];   // vtable of PathFollower
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+struct PathFollower {
+    S32 owner, path, target, helper;   // 0x00
+    S32 f10, f14;
+    char p18[4];
+    F32 t;                             // 0x1c
+    char p20[4];
+    F32 speed, wantSpeed, maxSpeed;    // 0x24
+    F32 accel, radius;                 // 0x30
+    Vec3f dir, pos, off;               // 0x38
+    F32 f5c;
+    char p60[4];
+    F32 f64;
+    char p68[8];
+    F32 f70;
+    S32 f74, f78, f7c, f80, f84, f88, f8c, f90, f94, f98, f9c;
+    GP(char) vt;                       // 0xa0
+};
 // Constructor: clears the fields and sets the defaults.
-extern "C" void fn_801FCE74(char* o)
+extern "C" PathFollower* fn_801FCE74(PathFollower* o)
 {
-    float k0 = lbl_8037CE88[0];
-    int z = 0;
-    int one = 1;
-    char* t = lbl_8037E7E8;
-    float k1 = lbl_8037CE8C[0];
-    char* a = o + 0x50;
-    PORT_F(char*, o, 0xa0) = t;
-    char* b = o + 0x44;
-    PORT_F(F32, o, 0x24) = k0;
-    char* c = o + 0x38;
-    PORT_F(S32, o, 0x9c) = one;
-    PORT_F(S32, o, 0) = z;
-    PORT_F(S32, o, 4) = z;
-    PORT_F(S32, o, 8) = z;
-    PORT_F(S32, o, 0xc) = z;
-    PORT_F(S32, o, 0x10) = z;
-    PORT_F(S32, o, 0x14) = z;
-    PORT_F(F32, o, 0x1c) = k0;
-    PORT_F(S32, o, 0x78) = z;
-    PORT_F(S32, o, 0x7c) = z;
-    PORT_F(S32, o, 0x80) = z;
-    PORT_F(S32, o, 0x84) = one;
-    PORT_F(S32, o, 0x88) = one;
-    PORT_F(S32, o, 0x8c) = z;
-    PORT_F(S32, o, 0x90) = z;
-    PORT_F(S32, o, 0x94) = z;
-    PORT_F(S32, o, 0x98) = z;
-    PORT_F(F32, o, 0x50) = k0;
-    PORT_F(F32, a, 8) = k0;
-    PORT_F(F32, a, 4) = k0;
-    PORT_F(F32, o, 0x34) = k1;
-    PORT_F(S32, o, 0x74) = z;
-    PORT_F(F32, o, 0x5c) = k1;
-    PORT_F(F32, o, 0x2c) = k1;
-    PORT_F(F32, o, 0x28) = k1;
-    PORT_F(F32, o, 0x24) = k1;
-    PORT_F(F32, o, 0x30) = k1;
-    PORT_F(F32, o, 0x64) = k0;
-    PORT_F(F32, o, 0x70) = k0;
-    PORT_F(F32, o, 0x44) = k0;
-    PORT_F(F32, b, 8) = k0;
-    PORT_F(F32, b, 4) = k0;
-    PORT_F(F32, o, 0x38) = k0;
-    PORT_F(F32, c, 8) = k0;
-    PORT_F(F32, c, 4) = k0;
+    o->vt = lbl_8037E7E8;
+    o->owner = 0;
+    o->path = 0;
+    o->target = 0;
+    o->helper = 0;
+    o->f10 = 0;
+    o->f14 = 0;
+    o->t = 0.0f;
+    o->speed = 0.0f;
+    o->f78 = 0;
+    o->f7c = 0;
+    o->f80 = 0;
+    o->f84 = 1;
+    o->f88 = 1;
+    o->f9c = 1;
+    o->f8c = 0;
+    o->f90 = 0;
+    o->f94 = 0;
+    o->f98 = 0;
+    Zero(o->off);
+    o->f5c = 1.0f;
+    o->maxSpeed = 1.0f;
+    o->wantSpeed = 1.0f;
+    o->speed = 1.0f;
+    o->accel = 1.0f;
+    o->radius = 1.0f;
+    o->f74 = 0;
+    o->f64 = 0.0f;
+    o->f70 = 0.0f;
+    Zero(o->pos);
+    Zero(o->dir);
+    return o;
 }

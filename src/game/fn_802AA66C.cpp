@@ -1,26 +1,18 @@
 #include "port/types.h"
-struct S1 { char pad[0x38]; S32 f38; };
-struct E { char pad[8]; signed char b; char pad1[0x14 - 9]; S32 f14; char pad2[4]; GP(S1) s; char pad3[0x30 - 0x20]; GP(U32) tbl; };
-struct O { char pad[0xf0]; GP(E) e[6]; };
-extern "C" {
-extern const F32 lbl_80384260[];
-}
-extern "C" int fn_802AA66C(O* o, int idx, S32* cnt, int unused, int unused2)
+struct Sl2 { char a[0x38]; S32 v38; };
+struct Sl {
+    char a[8]; S8 b8; S8 b9; S16 h0a; S32 vc; S32 v10; S32 v14; char c[4];
+    GP(Sl2) p1c; char d[0x10]; GP(S32) v30;
+    int Pop() { return v30[b8--]; }
+};
+struct T { U16 h; U16 h2; S32 w[4]; };
+struct O { char a[0xf0]; GP(Sl) s[4]; char b[8]; T t[4]; };
+extern "C" int fn_802AA66C(O* o, int i, S32* pc)
 {
-    E* e = o->e[idx];
-    if (e) {
-        if (e->s->f38)
-            *cnt = *cnt + 4;
-    }
-    int b = e->b;
-    U32* tb = e->tbl;
-    e->b = b - 1;
-    e->b = b - 2;
-    unsigned sel = tb[b];
-    unsigned lim = tb[(signed char)(b - 1)];
-    unsigned short h = *(U16*)((char*)o + sel * 0x14 + 0x108);
-    float t = (float)h * lbl_80384260[0];
-    unsigned v = (unsigned)t;
-    o->e[idx]->f14 = v >= lim;
+    Sl* s = o->s[i];
+    if (s) if (s->p1c->v38) *pc = *pc + 4;
+    int k = s->Pop();
+    unsigned lim = s->Pop();
+    o->s[i]->v14 = (unsigned)((float)o->t[k].h * 0.1f) >= lim;
     return 0;
 }

@@ -1,77 +1,150 @@
+#include "port/types.h"
+#include "math/vec.h"
+struct M4;
 extern "C" {
-extern float lbl_80406F68[];
-extern float lbl_80406F70[];
-extern float lbl_80384808[];
-extern float lbl_8038480C[];
-extern float lbl_80384810[];
-extern char lbl_803DA624[];
-float fn_8018D424(float);
-float fn_8018D25C(float);
-void fn_8000FBA0(float* dst, float* src);
-void fn_8020EF38(float* m, char* pts, float* out, int n);
-void fn_802B5854(float* a, float* b, void* c);
+extern F32 lbl_80406F68;     // pi
+extern const F32 lbl_80406F70;     // pi / 2
+extern Vec3f lbl_803DA624[];          // unit circle, 12 points
+float fn_8018D424(float);            // sinf
+float fn_8018D25C(float);            // cosf
+int fn_8000FBA0(M4*, const M4*);     // out-of-line copy of operator=
+void fn_8020EF38(M4* m, Vec3f* in, Vec3f* out, int n);
+void fn_802B5854(Vec3f* a, Vec3f* b, void* col);
 }
-extern "C" void fn_802B58C4(float* o, float s, void* arg)
+static inline void SinCos(float a, float& s, float& c) { s = fn_8018D424(a); c = fn_8018D25C(a); }
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    void SetRotX(float a)
+    {
+        float s, c;
+        SinCos(a, s, c);
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetScale(float x, float y, float z)
+    {
+        m[0][0] = x; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = y; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = z; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = *this * scale(k)
+    void PostScale(float k)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetScale(k, k, k);
+        Mul(*this, s);
+    }
+    void SetRotY(float a)
+    {
+        float s, c;
+        SinCos(a, s, c);
+        m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+};
+// Debug draw: wireframe sphere at o with radius s (six vertical rings and the equator).
+extern "C" void fn_802B58C4(Vec3f* o, float s, void* col)
 {
-    float C[36];
-    float B[16];
-    float D[16];
-    float A[16];
-    B[0] = s; B[1] = lbl_8038480C[0]; B[2] = lbl_8038480C[0]; B[3] = lbl_8038480C[0];
-    B[4] = lbl_8038480C[0]; B[5] = s; B[6] = lbl_8038480C[0]; B[7] = lbl_8038480C[0];
-    B[8] = lbl_8038480C[0]; B[9] = lbl_8038480C[0]; B[10] = s; B[11] = lbl_8038480C[0];
-    B[12] = lbl_8038480C[0]; B[13] = lbl_8038480C[0]; B[14] = lbl_8038480C[0]; B[15] = lbl_80384810[0];
-    for (int i = 0; i <= 6;) {
-        float z = lbl_8038480C[0];
-        float one = lbl_80384810[0];
-        if (i >= 0 && i <= 5) {
-            float a = lbl_80406F68[0] * (float)i;
-            a = a * lbl_80384808[0];
-            float sn = fn_8018D424(a);
-            float cs = fn_8018D25C(a);
-            A[0] = cs;
-            A[2] = -sn;
-            A[8] = sn;
-            A[10] = cs;
-            A[1] = z; A[3] = z; A[4] = z; A[5] = one; A[6] = z; A[7] = z; A[9] = z;
-        } else if (i == 6) {
-            float a = lbl_80406F70[0];
-            float sn = fn_8018D424(a);
-            float cs = fn_8018D25C(a);
-            A[0] = one;
-            A[10] = cs;
-            A[9] = -sn;
-            A[1] = z; A[2] = z; A[3] = z; A[4] = z;
-            A[5] = cs; A[6] = sn; A[7] = z; A[8] = z;
+    PORT_TEMP0(M4, ring);
+#ifdef TAK2_HOST
+    Vec3f* pts = (Vec3f*)port_temp(sizeof(Vec3f) * 12);
+#else
+    Vec3f pts[12];
+#endif
+    for (int i = 0; i <= 6; i++) {
+        switch (i) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+            ring.SetRotY(lbl_80406F68 * (float)i / 6.0f);
+            break;
+        case 6:
+            ring.SetRotX(lbl_80406F70);
+            break;
         }
-        if (i >= 0 && i <= 6) {
-            A[11] = z; A[12] = z; A[13] = z; A[14] = z; A[15] = one;
-        }
-        for (int r = 0; r < 3; r++)
-            for (int c = 0; c < 3; c++) {
-                float t = A[r * 4 + 1] * B[4 + c];
-                t = A[r * 4] * B[c] + t;
-                D[r * 4 + c] = A[r * 4 + 2] * B[8 + c] + t;
-            }
-        D[3] = z; D[7] = z; D[11] = z;
-        for (int c = 0; c < 3; c++) {
-            float t = A[13] * B[4 + c];
-            t = A[12] * B[c] + t;
-            t = A[14] * B[8 + c] + t;
-            D[12 + c] = t + B[12 + c];
-        }
-        D[15] = one;
-        i = i + 1;
-        fn_8000FBA0(A, D);
-        A[12] = o[0]; A[13] = o[1]; A[14] = o[2];
-        fn_8020EF38(A, lbl_803DA624, C, 12);
-        float* p = C;
-        float* q = C + 3;
-        do {
-            fn_802B5854(p, q, arg);
-            p += 3;
-            q += 3;
-        } while (p <= C + 30);
-        fn_802B5854(C + 33, C, arg);
+        ring.PostScale(s);
+        ring.m[3][0] = o->x;
+        ring.m[3][1] = o->y;
+        ring.m[3][2] = o->z;
+        fn_8020EF38(&ring, lbl_803DA624, pts, 12);
+        unsigned j;
+        for (j = 0; j <= 10; j++) fn_802B5854(&pts[j], &pts[j + 1], col);
+        fn_802B5854(&pts[j], &pts[0], col);
     }
 }

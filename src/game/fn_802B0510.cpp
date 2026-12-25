@@ -1,125 +1,169 @@
 #include "port/types.h"
+#include "math/vec.h"
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_VRET=1 PPC_FEWVALS=2
 // ppcdiff-run: PPC_RET=fn_8000FBA0=1 PPC_FEWVALS=2
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-#include "math/vec.h"
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct Quat { F32 x, y, z, w; };
+static inline float Len(const Vec3f& v) { return fn_8018CF54((v * v).Ref().Ref().Sum()); }
+struct Pose { Quat rot; Vec3f pos; };
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    void SetIdentity()
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    bool IsIdentity() const
+    {
+        return m[0][0] == 1.0f && m[0][1] == 0.0f && m[0][2] == 0.0f && m[0][3] == 0.0f
+            && m[1][0] == 0.0f && m[1][1] == 1.0f && m[1][2] == 0.0f && m[1][3] == 0.0f
+            && m[2][0] == 0.0f && m[2][1] == 0.0f && m[2][2] == 1.0f && m[2][3] == 0.0f
+            && m[3][0] == 0.0f && m[3][1] == 0.0f && m[3][2] == 0.0f && m[3][3] == 1.0f;
+    }
+    void GetRow(int i, Vec3f& v) const { v.x = m[i][0]; v.y = m[i][1]; v.z = m[i][2]; }
+    Vec3f Row(int i) const { return Vec3f(m[i][0], m[i][1], m[i][2]); }
+    void SetScale(float x, float y, float z)
+    {
+        m[0][0] = x; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = y; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = z; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    // *this = scale(v) * *this
+    void PreScale(const Vec3f& v)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetScale(v.x, v.y, v.z);
+        Mul(s, *this);
+    }
+    void SetPos(const Vec3f& p)
+    {
+        m[3][0] = p.x;
+        m[3][1] = p.y;
+        m[3][2] = p.z;
+    }
+};
+struct Track;
+struct Node {
+    M4 world; M4 local; char a[0xc4 - 0x80]; GP(Node) next; char b[0xd4 - 0xc8]; GP(Track) track; char c[4];
+    union { U32 flags; U8 bytes[4]; };
+};
+struct Channel { U32 key; GP(Node) first; };
+struct Inst { char a[0x14]; GP(Channel) channels; };
 extern "C" {
-extern F32 lbl_80384428[], lbl_8038442C[];   // 0.0f, 1.0f
-void fn_802B0424(char*, char*, int, int);
-void fn_802AE4D8(char* node, F32* out);               // out a2=16
-void fn_802B0C60(F32* m, F32* q);                   // matrix -> quaternion + translation  in a1=16 out a2=7
-void fn_8020F514(F32* a, F32* b, F32* out, float t);   // in a1=4 in a2=4 out a3=4
-void fn_8020FC30(F32* a, F32* b, F32* out, float t);   // quaternion blend in a1=4,a2=3 out a3=4
-void fn_8020FA64(F32* q, F32* m);                   // quaternion -> 4x4 matrix in a1=4 out a2=16
-void fn_802AD030(char* a, char* node, F32* m, int i, int bit, Vec3f* scale);   // out a3=16 out a6=3
-void fn_802AD2A8(char* node);
-void fn_802AEC24(char* node, F32* m);                 // in a2=16
-F32* fn_8000FBA0(F32* d, const F32* s);           // 4x4 matrix copy out a1=16 in a2=16
+void fn_802B0424(char*, Inst*, int, unsigned);
+void fn_802AE4D8(Node*, M4*);               // out a2=16
+void fn_802B0C60(M4*, Pose*);                   // matrix -> quaternion + translation  in a1=16 out a2=7
+void fn_8020F514(Quat* a, Quat* b, float t, Quat* out);   // in a1=4 in a2=4 out a3=4
+void fn_8020FC30(Quat* a, Quat* b, float t, Quat* out);   // quaternion blend in a1=4,a2=3 out a3=4
+void fn_8020FA64(Quat* q, M4* m);                   // quaternion -> 4x4 matrix in a1=4 out a2=16
+int fn_802AD030(Track*, Node*, M4* m, int i, int bit, Vec3f* scale);   // out a3=16 out a6=3
+void fn_802AD2A8(Node*);
+void fn_802AEC24(Node*, M4*);                 // in a2=16
 }
-
-// o = a * b for affine 4x4 matrices (rows of 4 floats, last column 0,0,0,1; translation row 3).
-#define MUL(o, a, b) do { \
-    (o)[0] = (a)[0] * (b)[0] + (a)[1] * (b)[4] + (a)[2] * (b)[8]; \
-    (o)[1] = (a)[0] * (b)[1] + (a)[1] * (b)[5] + (a)[2] * (b)[9]; \
-    (o)[2] = (a)[0] * (b)[2] + (a)[1] * (b)[6] + (a)[2] * (b)[10]; \
-    (o)[3] = zero; \
-    (o)[4] = (a)[4] * (b)[0] + (a)[5] * (b)[4] + (a)[6] * (b)[8]; \
-    (o)[5] = (a)[4] * (b)[1] + (a)[5] * (b)[5] + (a)[6] * (b)[9]; \
-    (o)[6] = (a)[4] * (b)[2] + (a)[5] * (b)[6] + (a)[6] * (b)[10]; \
-    (o)[7] = zero; \
-    (o)[8] = (a)[8] * (b)[0] + (a)[9] * (b)[4] + (a)[10] * (b)[8]; \
-    (o)[9] = (a)[8] * (b)[1] + (a)[9] * (b)[5] + (a)[10] * (b)[9]; \
-    (o)[10] = (a)[8] * (b)[2] + (a)[9] * (b)[6] + (a)[10] * (b)[10]; \
-    (o)[11] = zero; \
-    (o)[12] = (a)[12] * (b)[0] + (a)[13] * (b)[4] + (a)[14] * (b)[8] + (b)[12]; \
-    (o)[13] = (a)[12] * (b)[1] + (a)[13] * (b)[5] + (a)[14] * (b)[9] + (b)[13]; \
-    (o)[14] = (a)[12] * (b)[2] + (a)[13] * (b)[6] + (a)[14] * (b)[10] + (b)[14]; \
-    (o)[15] = one; \
-} while (0)
-
-static inline int IsIdentity(const F32* m, float zero, float one) {
-    return m[0] == one && m[1] == zero && m[2] == zero && m[3] == zero && m[4] == zero && m[5] == one && m[6] == zero &&
-           m[7] == zero && m[8] == zero && m[9] == zero && m[10] == one && m[11] == zero && m[12] == zero && m[13] == zero &&
-           m[14] == zero && m[15] == one;
-}
-static inline void SetIdentity(F32* m, float zero, float one) {
-    m[0] = one; m[1] = zero; m[2] = zero; m[3] = zero; m[4] = zero; m[5] = one; m[6] = zero; m[7] = zero;
-    m[8] = zero; m[9] = zero; m[10] = one; m[11] = zero; m[12] = zero; m[13] = zero; m[14] = zero; m[15] = one;
-}
-
-// Blend the pose of the node list obj->0x14[idx] towards the rest pose by t = num / den (clamped to 0..1): nodes without
+// Blend the pose of the node list of a channel towards the rest pose by t = num / den (clamped to 0..1): nodes without
 // a baked transform (+0xde == 0) are slerped from their matrix to identity; the others are re-evaluated (fn_802AE4D8 /
 // fn_802AD030), their rotation blended and the scale and translation lerped, then set back with fn_802AEC24.
-extern "C" void fn_802B0510(char* a0, char* obj, int a2, int num, int den, unsigned flags, int idx, int unused) {
-    float zero = lbl_80384428[0];
-    float one = lbl_8038442C[0];
+extern "C" void fn_802B0510(char* a0, Inst* inst, int a2, int num, int den, unsigned flags, int idx, int unused)
+{
     float t = (float)num / (float)den;
-    if (!(t > zero)) t = zero;
-    if (t > one) t = one;
-    float it = one - t;
-    fn_802B0424(a0, obj, idx, flags);
-    char* n = F(char*, F(char*, obj, 0x14) + idx * 8, 4);
-    while (n) {
-        if (F(unsigned char, n, 0xde) == 0) {
-            F32* M = (F32*)(n + 0x40);
-            if (!IsIdentity(M, zero, one) && (F(unsigned, n, 0xdc) & 0x200000) == 0) {
-                float Q0[8];
-                float Q1[8];
-                float Qi[4];
-                float I[16];
-                fn_802B0C60(M, Q0);
-                SetIdentity(I, zero, one);
-                fn_802B0C60(I, Q1);
-                fn_8020F514(Q0, Q1, Qi, t);
-                fn_8020FA64(Qi, M);
+    if (t <= 0.0f) t = 0.0f;
+    if (t > 1.0f) t = 1.0f;
+    float it = 1.0f - t;
+    fn_802B0424(a0, inst, idx, flags);
+    for (Node* n = inst->channels[idx].first; n; n = n->next) {
+        PORT_TEMP0(M4, ident);
+        PORT_TEMP0(Pose, p0);
+        PORT_TEMP0(Pose, p1);
+        PORT_TEMP0(Pose, q);
+        if (n->bytes[2] == 0) {
+            if (!n->local.IsIdentity() && !(n->flags & 0x200000)) {
+                fn_802B0C60(&n->local, &p0);
+                ident.SetIdentity();
+                fn_802B0C60(&ident, &p1);
+                fn_8020F514(&p0.rot, &p1.rot, t, &q.rot);
+                fn_8020FA64(&q.rot, &n->local);
                 fn_802AD2A8(n);
             }
         } else {
-            float A[16];
-            float B[16];
-            float Q0[8];
-            float Q1[8];
-            float Qi[4];
-            float R[16];
-            float Sc[16];
-            float O[16];
-            fn_802AE4D8(n, A);
-            fn_802B0C60(A, Q0);
-            Vec3f v0 = Vec3f(A[0], A[1], A[2]);
-            float l0 = v0.Length();
-            Vec3f v1 = Vec3f(A[4], A[5], A[6]);
-            float l1 = v1.Length();
-            Vec3f v2 = Vec3f(A[8], A[9], A[10]);
-            float l2 = v2.Length();
-            Vec3f S0 = Vec3f(l0, l1, l2);
-            Vec3f S1 = v0;
-            if (F(int, n, 0xd4) != 0) {
-                fn_802AD030(F(char*, n, 0xd4), n, (F32*)(n + 0x40), a2, (flags >> 4) & 1, &S1);
+            PORT_TEMP0(M4, a);
+            PORT_TEMP0(M4, b);
+            PORT_TEMP0(M4, r);
+            fn_802AE4D8(n, &a);
+            fn_802B0C60(&a, &p0);
+            Vec3f s0;
+            Vec3f s1 = a.Row(0);
+            const Vec3f& r1 = s1;
+            s0.Set(Len(r1), Len(a.Row(1)), Len(a.Row(2)));
+            if (n->track) {
+                fn_802AD030(n->track, n, &n->local, a2, (flags >> 4) & 1, &s1);
             } else {
-                SetIdentity((F32*)(n + 0x40), zero, one);
-                S1.x = one; S1.z = one; S1.y = one;
+                n->local.SetIdentity();
+                s1.Set(1.0f, 1.0f, 1.0f);
             }
-            fn_802AE4D8(n, B);
-            fn_802B0C60(B, Q1);
-            fn_8020FC30(Q0, Q1, Qi, t);
-            fn_8020FA64(Qi, R);
-            Vec3f a = S0 * it;
-            Vec3f b = S1 * t;
-            Vec3f S = a + b;
-            float tx = Q0[4] * it + Q1[4] * t;
-            float ty = Q0[5] * it + Q1[5] * t;
-            float tz = Q0[6] * it + Q1[6] * t;
-            R[12] = tx; R[13] = ty; R[14] = tz;
-            Sc[0] = S.x; Sc[5] = S.y; Sc[10] = S.z;
-            Sc[1] = zero; Sc[2] = zero; Sc[3] = zero; Sc[4] = zero; Sc[6] = zero; Sc[7] = zero;
-            Sc[8] = zero; Sc[9] = zero; Sc[11] = zero; Sc[12] = zero; Sc[13] = zero; Sc[14] = zero; Sc[15] = one;
-            MUL(O, Sc, R);
-            fn_8000FBA0(R, O);
-            fn_802AEC24(n, R);
+            fn_802AE4D8(n, &b);
+            fn_802B0C60(&b, &p1);
+            fn_8020FC30(&p0.rot, &p1.rot, t, &q.rot);
+            fn_8020FA64(&q.rot, &r);
+            Vec3f pos(p0.pos.x * it + p1.pos.x * t, p0.pos.y * it + p1.pos.y * t, p0.pos.z * it + p1.pos.z * t);
+            Vec3f s = s0 * it + s1 * t;
+            r.SetPos(pos);
+            r.PreScale(s);
+            fn_802AEC24(n, &r);
         }
-        n = F(char*, n, 0xc4);
     }
 }

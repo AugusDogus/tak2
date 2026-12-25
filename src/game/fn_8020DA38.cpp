@@ -1,56 +1,66 @@
 #include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern const F32 lbl_8037ED0C[];
-extern const F32 lbl_8037ED10[];
-extern const F32 lbl_8037ED14[];
-extern const F32 lbl_8037ED18[];
-}
-extern "C" int fn_8020DA38(F32* m, F32* R, F32* sx, F32* sy, F32* sz, F32* hxy, F32* hxz, F32* hyz)
+static inline float Det2(float a, float b, float c, float d) { return a * d - c * b; }
+static inline float Det3(float m0, float m1, float m2, float m3, float m4, float m5, float m6, float m7, float m8)
 {
-    float A1 = m[3] * m[8] - m[6] * m[5];
-    float A0 = m[4] * m[8] - m[7] * m[5];
-    float A2 = m[3] * m[7] - m[6] * m[4];
-    float det = m[2] * A2 + (m[0] * A0 - m[1] * A1);
-    if (det < lbl_8037ED0C[0] && det > lbl_8037ED10[0])
-        return 0;
-    Vec3f a = F(Vec3f, m, 0);
-    Vec3f b = F(Vec3f, m, 0xc);
-    Vec3f c = F(Vec3f, m, 0x18);
-    float len = a.Length();
-    *sx = len;
-    float one = lbl_8037ED14[0];
-    float inv = one / len;
-    a = a * inv;
-    float d1 = (a * b).Ref().Sum();
-    *hxy = d1;
-    Vec3f t = a * d1;
-    b = b - t;
-    float len2 = b.Length();
-    float inv2 = one / len2;
-    *sy = len2;
-    b = b * inv2;
-    *hxy = *hxy * inv2;
-    float d2 = (a * c).Ref().Sum();
-    *hxz = d2;
-    float d3 = (b * c).Ref().Sum();
-    *hyz = d3;
-    Vec3f u = b * d3;
-    Vec3f v = a * d2;
-    Vec3f w = v + u;
-    c = c - w;
-    float len3 = c.Length();
-    float inv3 = one / len3;
-    *sz = len3;
-    *hxz = *hxz * inv3;
-    c = c * inv3;
-    *hyz = *hyz * inv3;
-    F(Vec3f, R, 0) = a;
-    F(Vec3f, R, 0xc) = b;
-    F(Vec3f, R, 0x18) = c;
-    float det2 = a.x * (b.y * c.z - c.y * b.z) - a.y * (b.x * c.z - c.x * b.z) + a.z * (b.x * c.y - c.x * b.y);
-    if (!(det2 >= lbl_8037ED18[0])) {
+    return m0 * Det2(m4, m5, m7, m8) - m1 * Det2(m3, m5, m6, m8) + m2 * Det2(m3, m4, m6, m7);
+}
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline Vec3f operator-=(Vec3f& a, const Vec3f& b) { Vec3f t = a - b; a = t; return t; }
+struct M33 {
+    F32 m[3][3];
+    float Det() const { return Det3(m[0][0], m[0][1], m[0][2], m[1][0], m[1][1], m[1][2], m[2][0], m[2][1], m[2][2]); }
+    Vec3f Row(int i) const
+    {
+        switch (i) {
+        case 0:
+        default: return Vec3f(m[0][0], m[0][1], m[0][2]);
+        case 1: return Vec3f(m[1][0], m[1][1], m[1][2]);
+        case 2: return Vec3f(m[2][0], m[2][1], m[2][2]);
+        }
+    }
+    void SetRows(const Vec3f& a, const Vec3f& b, const Vec3f& c)
+    {
+        m[0][0] = a.x; m[0][1] = a.y; m[0][2] = a.z;
+        m[1][0] = b.x; m[1][1] = b.y; m[1][2] = b.z;
+        m[2][0] = c.x; m[2][1] = c.y; m[2][2] = c.z;
+    }
+};
+// Takes the matrix by value, so the caller does not see the result.
+static inline void Negate(M33 r)
+{
+    r.m[0][0] = -r.m[0][0]; r.m[0][1] = -r.m[0][1]; r.m[0][2] = -r.m[0][2];
+    r.m[1][0] = -r.m[1][0]; r.m[1][1] = -r.m[1][1]; r.m[1][2] = -r.m[1][2];
+    r.m[2][0] = -r.m[2][0]; r.m[2][1] = -r.m[2][1]; r.m[2][2] = -r.m[2][2];
+}
+static inline Vec3f operator/=(Vec3f& v, float s) { return v *= 1.0f / s; }
+// Splits a matrix into a rotation (rot), the scale of its rows (sx, sy, sz) and the shears (hxy, hxz, hyz) by Gram-Schmidt.
+// Returns 0 when it is singular. For a mirrored matrix the scales change sign; the negated rotation is computed but not used.
+extern "C" int fn_8020DA38(const M33* m, M33* rot, F32* sx, F32* sy, F32* sz, F32* hxy, F32* hxz, F32* hyz)
+{
+    float det = m->Det();
+    if (!(det >= 0.000001f) && !(det <= -0.000001f)) return 0;
+    Vec3f a, b, c;
+    a = m->Row(0); b = m->Row(1); c = m->Row(2);
+    *sx = a.Length();
+    a /= *sx;
+    *hxy = Dot(a, b);
+    b -= a * *hxy;
+    *sy = b.Length();
+    det = 1.0f / *sy;
+    b *= det;
+    *hxy *= det;
+    *hxz = Dot(a, c);
+    *hyz = Dot(b, c);
+    c -= a * *hxz + b * *hyz;
+    *sz = c.Length();
+    det = 1.0f / *sz;
+    c *= det;
+    *hxz *= det;
+    *hyz *= det;
+    rot->SetRows(a, b, c);
+    if (!(rot->Det() >= 0.0f)) {
+        Negate(*rot);
         *sx = -*sx;
         *sy = -*sy;
         *sz = -*sz;
