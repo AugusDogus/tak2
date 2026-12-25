@@ -451,6 +451,27 @@ OFFSET_CHECK(SecondaryModel, box, 0x28);
 OFFSET_CHECK(SecondaryModel, params, 0x44);
 OFFSET_CHECK(SecondaryModel, flags, 0x4C);
 
+// Chooses how much work a soft body gets: 0 to 3 by distance, 4 seen and 5 not seen by a view.
+// MeshLODBase is descriptive.
+struct MeshLODBase {
+    virtual int GetLevel(const Vec3f* pos) = 0;     // slot 0
+};
+struct MeshLOD : MeshLODBase {
+    S32 viewCount;                  // 0x04
+    GP(GP(Mtx44)) views;            // 0x08
+    // Settings; the distances are stored squared, the angle as the square of its cosine.
+    F32 dist[3];                    // 0x0C: FocusDist, HighDist, MediumDist
+    F32 PeripheryAcceptDist;        // 0x18
+    F32 PeripheryRejectDist;        // 0x1C
+    F32 PeripheryRejectAngle;       // 0x20
+
+    MeshLOD();
+    ~MeshLOD();
+    virtual int GetLevel(const Vec3f* pos);         // slot 0
+};
+SIZE_CHECK(MeshLOD, 0x24);
+OFFSET_CHECK(MeshLOD, dist, 0x0C);
+
 extern "C" {
 extern const S32 kChainMaskPinned;      // kChainPinned
 extern const S32 kChainMaskSpring;      // kChainSpring
@@ -459,6 +480,7 @@ extern const S32 kChainMaskWind;      // kChainWind
 extern const S32 kChainMaskBox;      // kChainBox
 extern const S32 kChainMaskNoCollision;      // kChainNoCollision
 extern Vec3f gChainPrevNodeLocal;          // last node that was moved into the space of a collider
+extern MeshLOD gMeshLod;                // detail levels of the soft bodies
 extern GP(SoftBodyParams) gSoftBodyParams; // first settings in use
 }
 

@@ -7,10 +7,9 @@
 #include "game/model.h"
 #include "game/offset.h"
 #include "game/script.h"
+#include "game/inline/collision_pairs.h"
 
 extern "C" {
-extern char PooledObject__vtable[];             // vtable of PooledObject
-extern char RayObbPair__vtable[];             // vtable of RayObbPair
 // kRaySideMask and kRayModeMask. Not const here, because Attacher__PlaceAtHit reads one of them again after a call.
 extern U32 raySideMask asm("kRaySideMask");
 extern U32 rayModeMask asm("kRayModeMask");
@@ -67,43 +66,6 @@ struct LocalRay : CollisionShape {
     }
 };
 SIZE_CHECK(LocalRay, sizeof(RayShape));
-
-// RayObbPair on the stack, with its constructor and destructor inline.
-struct LocalRayObbPair {
-    U32 data[sizeof(RayObbPair) / 4];
-
-    RayObbPair* Get() { return (RayObbPair*)data; }
-    void SetVtable(char* vtable) { OFF(char*, this, 0x10) = vtable; }
-    LocalRayObbPair()
-    {
-        SetVtable(PooledObject__vtable);
-        Get()->pool = 0;
-        Get()->kind = kPairRayObb;
-        Get()->ray = 0;
-        Get()->box = 0;
-        SetVtable(RayObbPair__vtable);
-        Get()->linked = 0;
-        Get()->done = 0;
-    }
-    ~LocalRayObbPair()
-    {
-        SetVtable(RayObbPair__vtable);
-        if (Get()->linked) {
-            RayShape* ray = Get()->ray;
-            CollisionPair* hit = Get()->prevHit;
-            float limit = Get()->prevLimit;
-            if (ray->active && Get() == ray->hit) {
-                ray->hit = hit;
-                switch (ray->flags & rayModeMask) {
-                case 0x10: ray->t1 = limit; break;
-                case 0x20: ray->t0 = limit; break;
-                case 0x30: ray->t = limit; break;
-                }
-            }
-        }
-        SetVtable(PooledObject__vtable);
-    }
-};
 
 static Color unusedRed = { 255, 0, 0, 255 };
 
@@ -358,7 +320,7 @@ int Attacher__PlaceAtHit(CProtagonist* actor, const Vec3f* start, const Vec3f* d
     CollisionVolumeSet* volumes = actor->volumes;
     if (!volumes) return 0;
     if (!actor->useVolumes) CProtagonist__UpdateVolumes(actor);
-    LocalRayObbPair hit;
+    RayObbPair hit;
     gAttacherMgr.rayStart = *start;
     gAttacherMgr.rayDir = *dir;
     LocalRay ray;
@@ -370,9 +332,9 @@ int Attacher__PlaceAtHit(CProtagonist* actor, const Vec3f* start, const Vec3f* d
     ray.SetFlags(kRayFromT0, kRayRangeMask);
     ray.SetFlags(kRayNearest, rayModeMask);
     ray.t1 = 1.0f;
-    int i = CollisionVolumeSet__CastRay(volumes, (RayShape*)&ray, hit.Get());
+    int i = CollisionVolumeSet__CastRay(volumes, (RayShape*)&ray, &hit);
     if (i < 0) return 0;
-    self->pos = hit.Get()->pos;
+    self->pos = hit.pos;
     self->bone = (Bone*)CProtagonist__GetVolumeBone(actor, i);
     Mtx44 inverse;
     inverse.Mul(self->bone->world, actor->ts->mtx);

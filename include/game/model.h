@@ -458,27 +458,6 @@ struct ProcModel {
 };
 SIZE_CHECK(ProcModel, 0x1C);
 
-// Chooses how much work a soft body gets: 0 to 3 by distance, 4 seen and 5 not seen by a view.
-// MeshLODBase is descriptive.
-struct MeshLODBase {
-    virtual int GetLevel(const Vec3f* pos) = 0;     // slot 0
-};
-struct MeshLOD : MeshLODBase {
-    S32 viewCount;                  // 0x04
-    GP(GP(Mtx44)) views;            // 0x08
-    // Settings; the distances are stored squared, the angle as the square of its cosine.
-    F32 dist[3];                    // 0x0C: FocusDist, HighDist, MediumDist
-    F32 PeripheryAcceptDist;        // 0x18
-    F32 PeripheryRejectDist;        // 0x1C
-    F32 PeripheryRejectAngle;       // 0x20
-
-    MeshLOD();
-    ~MeshLOD();
-    virtual int GetLevel(const Vec3f* pos);         // slot 0
-};
-SIZE_CHECK(MeshLOD, 0x24);
-OFFSET_CHECK(MeshLOD, dist, 0x0C);
-
 // The secondary models (cloth, game/chain.h) of an actor.
 struct SecondaryModelSet {
     GP(Instance) owner;
@@ -575,7 +554,6 @@ OFFSET_CHECK(AttacherMgr, rayStart, 0x24);
 extern "C" {
 extern AttacherMgr gAttacherMgr;            // the attacher manager
 extern InstancePool gInstancePool;           // instances for the attachers
-extern MeshLOD gMeshLod;                // detail levels of the soft bodies
 extern GP(Instance) gDrawnInstance;           // the instance that is being drawn
 extern ModelRef gFoundModelRef;               // result of Model__FindLoaded
 }
