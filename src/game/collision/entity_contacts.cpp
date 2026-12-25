@@ -224,7 +224,8 @@ int CStageEntity__TestTrees(CStageEntity* a, CStageEntity* b, GP(Contact)* out, 
     return a->EndCollision(*out) && b->EndCollision(*out);
 }
 
-// Tests every shape of the tree a with every shape of the tree b. Nodes without a shape only lead to their children.
+// Tests the shapes of two nodes and goes down, first in the tree a and, where a node has no children, in the tree b. So a shape of a that has
+// children is not tested with the children of b. Nodes without a shape only lead to their children.
 void Contact__AddTrees(Contact* contact, CollisionInterface* a, CollisionInterface* b, MarkPool* pool)
 {
     CollisionInterface* child;

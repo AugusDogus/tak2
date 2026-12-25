@@ -213,7 +213,7 @@ OFFSET_CHECK(MarkPool, marks, 0x30);
 struct PooledObject {
     MarkPool* pool;
     S32 prev;             // 0x04, offset of the object below, -1 if there is none
-    S32 self;             // 0x08, offset of the object above (the end of this one when it was made)
+    S32 next;             // 0x08, offset of the object above (the end of this one when it was made)
     S32 end;              // 0x0C, offset of the end
     // vtable pointer at 0x10, vtable 0x80344EA0
 
@@ -234,7 +234,7 @@ inline void* MarkPool::Alloc(unsigned n)
     p->prev = last;
     last = top;
     top = last + n;
-    p->self = top;
+    p->next = top;
     p->end = top;
     return p;
 }
@@ -247,11 +247,11 @@ inline void MarkPool::Free(PooledObject* n)
         } else {
             PooledObject* p = (PooledObject*)(base + last);
             top = p->end;
-            p->self = top;
+            p->next = top;
         }
     } else {
-        ((PooledObject*)(base + n->self))->prev = n->prev;
-        if (n->prev != -1) ((PooledObject*)(base + n->prev))->self = n->self;
+        ((PooledObject*)(base + n->next))->prev = n->prev;
+        if (n->prev != -1) ((PooledObject*)(base + n->prev))->next = n->next;
     }
 }
 inline void* PooledObject::operator new(unsigned n) { return ::operator new(n); }
@@ -332,7 +332,7 @@ template <class E> struct PooledArray : PooledObject {
         unsigned end1 = old + n;
         if (end1 >= p->limit) return 0;
         p->top = end1;
-        self = p->top;
+        next = p->top;
         end = p->top;
         return p->base + old;
     }

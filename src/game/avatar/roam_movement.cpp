@@ -605,11 +605,11 @@ static inline void Free(MarkPool* p, PooledObject* n)
         } else {
             PooledObject* below = (PooledObject*)(p->base + p->last);
             p->top = below->end;
-            below->self = p->top;
+            below->next = p->top;
         }
     } else {
-        ((PooledObject*)(p->base + n->self))->prev = n->prev;
-        if (!IsFirst(n)) ((PooledObject*)(p->base + n->prev))->self = n->self;
+        ((PooledObject*)(p->base + n->next))->prev = n->prev;
+        if (!IsFirst(n)) ((PooledObject*)(p->base + n->prev))->next = n->next;
     }
 }
 static inline void Delete(PooledObject* n)

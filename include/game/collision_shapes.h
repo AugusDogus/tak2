@@ -234,7 +234,7 @@ SIZE_CHECK(RayShape, 0x34);
 OFFSET_CHECK(RayShape, flags, 0x1C);
 OFFSET_CHECK(RayShape, hit, 0x2C);
 
-// Oriented box around the origin of its frame (named after OrientedBox__InitFromCenterExtents).
+// Oriented box around the origin of its frame (named after OrientedBox__SetBounds).
 struct ObbShape : CollisionShape {
     Aabb box;           // 0x04: in the frame, from -half to half
     F32 radius;         // 0x1C: length of half
@@ -596,7 +596,7 @@ struct SuspectTriangle {
     };
 };
 
-// The edges of the triangles that a ray hit, each edge once, for debug drawing (descriptive name).
+// The edges of the last triangle that RayMeshPair::DebugDraw has drawn (descriptive name). The list starts again with every triangle.
 struct HitEdges {
     GP(MarkPool) pool;
     GP(PooledArray<Segment>) edges;

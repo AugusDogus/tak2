@@ -205,7 +205,7 @@ void MeshShape__Dropped1(const MeshShape* mesh, int table)
 }
 
 // Draws the suspect triangles: the edges, and the normal at the centre.
-void MeshShape__DebugDrawTriangles(MeshShape* mesh)
+void MeshShape__DebugDrawSuspects(MeshShape* mesh)
 {
     for (unsigned i = 0; i < mesh->suspectCount; i++) {
         TerrainTriangle* t = mesh->suspects[i].triangle;

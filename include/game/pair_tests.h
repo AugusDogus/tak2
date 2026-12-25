@@ -7,7 +7,7 @@
 
 // ---- Pairs ----
 
-// The full test of each pair class. It runs once, the result stays in the pair.
+// The full test of each pair class. It runs once, the result stays in the pair; only RayMeshPair does not remember that it was tested.
 static inline int Test(RayMeshPair* pair) { return pair->Test(); }
 static inline int Test(RayObbPair* pair)
 {

@@ -10,7 +10,7 @@
 // Bits of UserCamera::swingFlags.
 enum {
     kSwingActive = 1,
-    kSwingSlowed = 0x100                    // the last 50 degrees go at half the speed
+    kSwingSlowed = 0x100                    // less than 50 degrees are left; only the step that sets it is halved
 };
 
 // Smoothstep (3t^2 - 2t^3) from a to b.
@@ -48,7 +48,7 @@ void UserCamera::ComputeMatrix(Mtx44* out)
     case kUserCamBehind: UserCamera__UpdateBehind(this); break;
     case kUserCamSwing: UserCamera__UpdateSwing(this); break;
     case kUserCamFront: UserCamera__UpdateFront(this); break;
-    case kUserCamReverse: UserCamera__UpdateReverse(this); break;
+    case kUserCamPlayerFar: UserCamera__UpdatePlayerFar(this); break;
     case kUserCamPlayer:
     default: UserCamera__UpdatePlayer(this); break;
     }
@@ -61,7 +61,7 @@ extern "C" {
 // Heading of the view in radians.
 float UserCamera__GetHeading(UserCamera* self)
 {
-    if (self->mode == kUserCamReverse) {
+    if (self->mode == kUserCamPlayerFar) {
         Vec3f d;
         d = self->look - self->eye;
         return YawN(d);
@@ -201,7 +201,7 @@ void UserCamera__End(UserCamera* self)
         FollowCamera* follow = (FollowCamera*)CameraStack__Find(&camera->stack, kFollowCam);
         follow->eye = self->eye;
         follow->focus = self->look;
-        follow->targetGrip = self->look;
+        follow->targetSpine = self->look;
         follow->targetCentre = self->look;
     }
 }
@@ -407,8 +407,8 @@ void UserCamera__SetFrontAngleAndOffset(UserCamera* self, float offset, float an
     if (offset != kCameraUnset) self->frontOffset = offset;
 }
 
-// kUserCamReverse: looks at the player from four metres behind it and half a metre above.
-void UserCamera__UpdateReverse(UserCamera* self)
+// kUserCamPlayerFar: looks at the player from four metres behind it and half a metre above.
+void UserCamera__UpdatePlayerFar(UserCamera* self)
 {
     Vec3f v(0.0f, 0.0f, -4.0f);
     Vec3f* eye = &v;

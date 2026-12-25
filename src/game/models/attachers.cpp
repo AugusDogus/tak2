@@ -341,7 +341,7 @@ int Attacher__PlaceAtHit(CProtagonist* actor, const Vec3f* start, const Vec3f* d
     ray.t1 = 1.0f;
     int i = CollisionVolumeSet__CastRay(volumes, (RayShape*)&ray, &hit);
     if (i < 0) return 0;
-    self->pos = hit.pos;
+    self->pos = hit.pos;            // never set: CollisionVolumeSet__CastRay does not copy it
     self->bone = (Bone*)CProtagonist__GetVolumeBone(actor, i);
     Mtx44 inverse;
     inverse.Mul(self->bone->world, actor->ts->mtx);

@@ -29,7 +29,8 @@ struct AabbObbPair : CollisionPair {
 };
 SIZE_CHECK(AabbObbPair, 0x28);
 
-// Triangle that touches a box or a sphere. The fields after normal are only set for an oriented box.
+// Triangle that touches a box or a sphere. The normal and the points are only set for an oriented box, the numbers of the vertices and edges
+// by MeshFaces__BuildVertices and MeshFaces__BuildEdges.
 struct MeshFace {
     GP(TerrainTriangle) triangle;
     Vec3f normal;               // 0x04: in the frame of the box, like the points

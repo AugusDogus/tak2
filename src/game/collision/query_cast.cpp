@@ -76,7 +76,7 @@ static inline void FindInRect(GP(SpatialTree)& root, GP(GP(CStageEntity))& found
     count = Count(tree->results);
     found = count ? &At(tree->results, 0) : 0;
 }
-// The actors whose rectangle overlaps that of the volume; the result is their number.
+// The actors in the nodes of the quadtree that the rectangle of the volume overlaps; the result is their number.
 static inline int FindEntities(GP(SpatialTree)& root, GP(GP(CStageEntity))& found, QueryVolume& volume)
 {
     S32 count;

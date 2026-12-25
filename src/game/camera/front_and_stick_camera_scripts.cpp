@@ -31,7 +31,8 @@ void Camera__UserCamFrontCamSetAngleAndOffset(ts_Actor* ts, int thread) {
     UserCamera__SetFrontAngleAndOffset(FindUserCamera(&gCameraMgr->stack), offset, angle);
 }
 
-// Arguments: actor with the settings of the camera in its AI script, offset, speed, angle. kCameraUnset keeps a value.
+// Arguments: actor with the settings of the camera in its AI script, offset, speed, angle. kCameraUnset keeps the offset and the speed, but
+// switches the angle off.
 void Camera__UserCamFrontChangeProperties(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 0);
     float offset = ts_PopFloat(ts, thread);
@@ -74,7 +75,8 @@ void Camera__StickCamSetFocusAboveActor(ts_Actor* ts, int thread) {
 }
 
 // Arguments: avatar, actor with the settings of the camera in its AI script, offset, speed, angle, x model offset,
-// height, whether transitions are enabled. kCameraUnset keeps a value.
+// height, whether transitions are enabled. kCameraUnset keeps a value, but switches the angle of the camera off. Height and transitions only
+// go to the script of the actor.
 void Camera__StickChangePropertiesPlayer(ts_Actor* ts, int thread) {
     CAvatar* player = (CAvatar*)ts_PopActor(ts, thread, 1);
     CActor* actor = ts_PopActor(ts, thread, 0);

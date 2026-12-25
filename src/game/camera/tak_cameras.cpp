@@ -53,7 +53,7 @@ void TakFirstPersonCamera::ComputeMatrix(Mtx44* out)
     FirstPersonCamera::ComputeMatrix(out);
 }
 
-// Starts at the neck of the player, in the direction the player faces.
+// Starts half a metre above the neck of the player, in the direction the player faces.
 void TakFirstPersonCamera::OnActivate()
 {
     eye = TakFirstPersonCamera__GetEyePos(this);
@@ -100,14 +100,14 @@ TakBanjoCamera::TakBanjoCamera()
     fixedDirection = 0;
     unk_14C = 0;
     unk_150 = 0;
-    closeMode = 0;
+    farMode = 0;
     toggleMode = 0;
     unk_160 = 0.0f;
     unk_164 = 0.0f;
     unk_168 = 5.0f;
     unk_17C = 0.0f;
     stillTime = 0.0f;
-    seated = 1;
+    swungBehind = 1;
     BanjoCamera__SetFollow(this, 0.5f);
 }
 
@@ -155,17 +155,17 @@ extern "C" void TakBanjoCamera__Dropped2(TakBanjoCamera* self)
 }
 extern "C" void TakBanjoCamera__Dropped3(TakBanjoCamera* self) { BanjoCamera__SetFollow(self, 0.5f); }
 
-// Switches closeMode: twice the distance, no lead, and a fixed view from the +z side. 0 restores the distances from before.
-extern "C" void TakBanjoCamera__SetCloseMode(TakBanjoCamera* self, int close)
+// Switches farMode: twice the distance, no lead, and a fixed view from the +z side. 0 restores the distances from before.
+extern "C" void TakBanjoCamera__SetFarMode(TakBanjoCamera* self, int far)
 {
-    if (close == self->closeMode) return;
-    if (close == 0) {
+    if (far == self->farMode) return;
+    if (far == 0) {
         BanjoCamera__SetDistance(self, self->savedDistance);
         BanjoCamera__SetLeadDistance(self, self->savedLeadDistance);
         BanjoCamera__SetFollow(self, 0.5f);
         self->Start(0);
         TakBanjoCamera__SetFixedDirection(self, 0);
-        self->closeMode = close;
+        self->farMode = far;
     } else {
         float distance = gPlatCamDistance + gPlatCamDistance;
         self->savedLeadDistance = BanjoCamera__SetLeadDistance(self, 0.0f);
@@ -174,11 +174,11 @@ extern "C" void TakBanjoCamera__SetCloseMode(TakBanjoCamera* self, int close)
         self->Start(0);
         TakBanjoCamera__SetHeading(self, 0.0f);
         TakBanjoCamera__SetFixedDirection(self, 1);
-        self->closeMode = 1;
+        self->farMode = 1;
     }
 }
 
-extern "C" void TakBanjoCamera__ToggleCloseMode(TakBanjoCamera* self) { TakBanjoCamera__SetCloseMode(self, self->closeMode ^ 1); }
+extern "C" void TakBanjoCamera__ToggleFarMode(TakBanjoCamera* self) { TakBanjoCamera__SetFarMode(self, self->farMode ^ 1); }
 
 // Sets the target and the height at which the camera starts. The distance is not used.
 extern "C" void TakBanjoCamera__SetTarget(TakBanjoCamera* self, CActor* target, float distance, float height)
@@ -200,7 +200,7 @@ void TakBanjoCamera::Start(Vec3f* start)
 void TakBanjoCamera::ComputeMatrix(Mtx44* out)
 {
     if (toggleMode) {
-        TakBanjoCamera__ToggleCloseMode(this);
+        TakBanjoCamera__ToggleFarMode(this);
         toggleMode = 0;
     }
     InputDevice* device = gInput->GetPlayerDevice(((CAvatar*)(CActor*)target)->playerIndex);
@@ -224,16 +224,16 @@ void TakBanjoCamera::ComputeMatrix(Mtx44* out)
     if (collision->Find(&q)) TakBanjoCamera__SwingBehindTarget(this);
     Vec3f pos = target->pos;
     if ((lastPos - pos).Length() < 0.001f) {
-        if (!seated && stillTime > 2.0f) TakBanjoCamera__SwingBehindTarget(this);
+        if (!swungBehind && stillTime > 2.0f) TakBanjoCamera__SwingBehindTarget(this);
         stillTime += gTime.dt;
     } else {
-        seated = 0;
+        swungBehind = 0;
         stillTime = 0.0f;
     }
     lastPos = pos;
 }
 
-// Starts behind the target as seen from the current view.
+// Starts at the distance PlatCam gives from the target, on the side of the current view: the direction of the view stays.
 void TakBanjoCamera::OnActivate()
 {
     CActor* actor = target;
@@ -282,7 +282,7 @@ extern "C" void TakBanjoCamera__SwingBehindTarget(TakBanjoCamera* self)
     float angle = kPI - ACos(c);
     if (side < 0.0f) angle = -angle;
     TakBanjoCamera__Spin(self, angle, 1.0f);
-    self->seated = 1;
+    self->swungBehind = 1;
 }
 
 // Not in retail, see follow_camera.cpp: the limits of a cosine, as in TakBanjoCamera__SwingBehindTarget, and of an angle.

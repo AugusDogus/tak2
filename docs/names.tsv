@@ -2471,7 +2471,7 @@ address	name	origin	evidence
 800FE834	FollowCamera__SetHeight	descriptive	sets, locks or unlocks the height
 800FE91C	FollowCamera__SetFocalHeight	descriptive	sets, locks or unlocks the focal height
 800FE9A8	FollowCamera__IsNoY	descriptive	returns 0; its only caller is the script function AvatarCheckCamNoY
-800FE9B0	FollowCamera__ResetTargetPoints	descriptive	sets targetGrip and targetCentre from the position of the target
+800FE9B0	FollowCamera__ResetTargetPoints	descriptive	sets targetSpine and targetCentre from the position of the target
 800FEA0C	FollowCamera__IgnoresContact	descriptive	1 for entities that the sphere query passes through
 800FEB0C	FollowCamera__IgnoresHit	descriptive	1 for ray hits that do not block the view
 800FED0C	FollowCamera__SlowDown	descriptive	sets the speed to 1.5 unless flag 0x1000000 is set
@@ -2507,8 +2507,8 @@ address	name	origin	evidence
 80100F10	TakBanjoCamera__Spin	descriptive	sets spin and decay of the BanjoCamera unless the direction is fixed
 80100F3C	TakBanjoCamera__SetHeading	descriptive	moves the eye around the target to a heading
 80101194	TakBanjoCamera__SetFixedDirection	descriptive	sets the flag at 0x148 that blocks turning, and the follow share to 1 or 0.5
-801011E4	TakBanjoCamera__SetCloseMode	descriptive	sets closeMode, saves or restores the distances
-801012F8	TakBanjoCamera__ToggleCloseMode	descriptive	calls 801011E4 with closeMode ^ 1
+801011E4	TakBanjoCamera__SetFarMode	descriptive	sets farMode: twice the distance and no lead, or the saved distances again
+801012F8	TakBanjoCamera__ToggleFarMode	descriptive	calls TakBanjoCamera__SetFarMode with farMode ^ 1
 80101320	TakBanjoCamera__SetTarget	descriptive	stores the start height and hands the target to fn_80210F9C
 8010134C	TakBanjoCamera__HandleEvent	descriptive	slot 1 of the EventHandler vtable, does nothing
 80101350	TakBanjoCamera__Start	descriptive	virtual slot 5: restores the start height, then the start of BanjoCamera
@@ -2545,7 +2545,7 @@ address	name	origin	evidence
 80104A24	UserCamera__UpdateFront	descriptive	mode kUserCamFront: eye at frontActor, look point at the player
 80104B84	UserCamera__SetFrontActor	descriptive	called by Camera__UserCamFrontCamSetCActor
 80104B8C	UserCamera__SetFrontAngleAndOffset	descriptive	called by Camera__UserCamFrontCamSetAngleAndOffset
-80104BA8	UserCamera__UpdateReverse	descriptive	mode kUserCamReverse: 4 m behind the player, looks at it
+80104BA8	UserCamera__UpdatePlayerFar	descriptive	mode kUserCamPlayerFar: 4 m behind the player, looks at it
 80104CDC	BoardCamera__ctor	descriptive	
 80104D2C	BoardCamera__Reset	descriptive	sets all values of the camera to their start values, called by the constructor and by fn_8006CBE0
 80104DC0	BoardCamera__ComputeMatrix	descriptive	slot 1 of BoardCamera
@@ -5257,7 +5257,7 @@ address	name	origin	evidence
 801CD538	CameraLOD__LoadSettings	descriptive, from dbzsagas-decomp (same engine)	
 801CD6C0	CameraLOD__ComputeLevelForCamera	descriptive	Level of a point for one camera matrix; ComputeLevel takes the lowest over the cameras
 801CD7DC	CameraLOD__ComputeLevel	descriptive, from dbzsagas-decomp (same engine)	
-801CD85C	CameraLOD__GetNearestCameraDistance	descriptive, from dbzsagas-decomp (same engine)	
+801CD85C	CameraLOD__GetNearestCameraDistanceSq	descriptive	returns the smallest LenSq over the cameras; its caller compares it with 1225 = 35 squared
 801CD958	TuningTableList__Construct	descriptive	Clears the head and returns this; its result goes to gTuning
 801CD964	TuningTableList__Destroy	descriptive, from dbzsagas-decomp (same engine)	
 801CD9DC	TuningTableList__FindByName	descriptive	walks a TuningTableList for a table with this name and data size
@@ -5290,7 +5290,7 @@ address	name	origin	evidence
 801CE59C	TableSet__Construct	descriptive	Constructor of the pair table, vtable 8037B8F8
 801CE5E8	SurfacePairTable__Destroy	descriptive	wrong class: destructor of SurfacePairTable
 801CE640	TableSet__Clear	descriptive	Virtual slot 1: frees the cells of all records and empties the table
-801CE678	TableSet__NotifyBeginLoad	descriptive, from dbzsagas-decomp (same engine)	
+801CE678	TableSet__AllocateCells	descriptive	calls AllocateCells(pairCount) of every record
 801CE6D4	TableSet__ReadFile	descriptive	Reads a .tbd file into the cells of the records
 801CE824	TableSet__Load	descriptive	Allocates the cells, then reads the file
 801CE860	TableSet__Save	descriptive	Writes the table as a .tbd file with a version control header
@@ -6138,14 +6138,14 @@ address	name	origin	evidence
 802203CC	CStageEntity__TestTreeWithShape	descriptive	Case where one entity gives a shape tree and the other a single shape
 80220564	Contact__AddTreeWithShape	descriptive	Recursive: tests a shape with a CollisionInterface node and its children, adds the touches to the contact
 80222848	CStageEntity__TestTrees	descriptive	Case where both entities give shape trees
-80222A60	Contact__AddTrees	descriptive	Recursive: tests every shape of one tree with every shape of the other, adds the touches to the contact
+80222A60	Contact__AddTrees	descriptive	Recursive: tests the shapes of two nodes, then goes down in the first tree and at its leaves in the second, adds the touches to the contact
 8022411C	RayAabbPair__Test	descriptive	Computes the RayAabbPair: crossings, kept hit, pos and normal
 802250D8	RayObbPair__Test	descriptive	Computes the RayObbPair: crossings, kept hit, pos and normal
 8022615C	RaySpherePair__Test	descriptive	Computes the RaySpherePair: both roots, kept hit, pos and normal
 80226984	RayMeshPair__Test	descriptive	Header already declares it as RayMeshPair::Test; walks the terrain triangles along the ray
 80228C34	RayMeshPair__DebugDraw	descriptive	Walks all triangles on the ray and draws the edges of those it crosses; called by fn_8023803C for pair kind 0
-80229394	OrientedBox__InitFromCenterExtents	descriptive, from dbzsagas-decomp (same engine)	
-8022944C	OrientedBox__Construct	descriptive	Calls OrientedBox__InitFromCenterExtents, then stores the rot and pos pointers and returns the object
+80229394	OrientedBox__SetBounds	descriptive	copies the two corners of an Aabb and sets the radius to the length of hi; takes no centre
+8022944C	OrientedBox__Construct	descriptive	Calls OrientedBox__SetBounds, then stores the rot and pos pointers and returns the object
 80229490	OrientedBox__DebugDraw	descriptive	Transforms the 8 corners and queues a debug line for each of the 12 edges
 8022961C	ObbObbPair__Test	descriptive	Separating axis test on 15 axes, result cached in hit; the header already calls it ObbObbPair::Test
 8022A118	ObbObbPair__ClipBoxEdges	descriptive	Passes the twelve edges of one box to fn_8022A744 to be clipped against the other box
@@ -6199,11 +6199,11 @@ address	name	origin	evidence
 80235DF8	TerrainMesh__Load	descriptive, from dbzsagas-decomp (same engine)	
 80235EC4	TerrainMesh__Construct	descriptive, from dbzsagas-decomp (same engine)	
 80235F7C	TerrainMesh__Destroy	descriptive, from dbzsagas-decomp (same engine)	
-80235FE8	MeshShape__BeginHitEdges	descriptive	sets the pool and clears the edge list that fn_80228C34 fills
+80235FE8	MeshShape__BeginHitEdges	descriptive	sets the pool and clears the edge list that RayMeshPair::DebugDraw fills
 80235FF8	MeshShape__SetHitTriangleEdges	descriptive	deletes the list, makes a new one and adds the three edges of the triangle
 80236398	MeshShape__EndHitEdges	descriptive	deletes the edge list
 80236488	MeshShape__AddHitEdge	descriptive	adds and draws an edge unless it is in the list in either direction
-802367E4	MeshShape__DebugDrawTriangles	descriptive	draws edges and normals of the recorded triangles (drawn, drawnCount)
+802367E4	MeshShape__DebugDrawSuspects	descriptive	draws edges and normals of MeshShape::suspects, coloured by their faults
 80236A28	TerrainTriangle__ContainsPoint	descriptive	point in triangle test by signed areas
 80236D28	TerrainMesh__RegisterPart	descriptive, from dbzsagas-decomp (same engine)	
 80236D7C	TerrainMesh__UnregisterPart	descriptive, from dbzsagas-decomp (same engine)	
@@ -8406,7 +8406,7 @@ address	name	origin	evidence
 802C37C8	CollisionVolumeSet__RejectPair	descriptive	slot 1: always 1, so the pair with the bounds is dropped
 802C37D0	CollisionVolumeSet__OnReport	descriptive	slot 2: starts the walk over the volumes if the bounds were touched, else skips them
 802C37F0	CollisionVolumeSet__Next	descriptive, from dbzsagas-decomp (same engine)	
-802C3820	CollisionVolumeSet__CastRay	descriptive	tests a ray against the bounds and the volumes, returns the index of the hit volume or -1 and copies the pair
+802C3820	CollisionVolumeSet__CastRay	descriptive	tests a ray against the bounds and the volumes, returns the index of the last volume hit or -1 and copies the pair
 802C3C54	CQueryXZ__Begin	descriptive	slot 6 of the CQueryXZ vtable: starts the cast
 802C3CA0	CQueryXZ__End	descriptive	slot 7 of the CQueryXZ vtable: ends the cast and sets the end point
 802C3D6C	CQueryXZ__GetStageVolume	descriptive	name of the method in the source; slot 0 of the CQueryXZ vtable: fills a StageVolume with a rectangle without extent
@@ -8421,27 +8421,27 @@ address	name	origin	evidence
 802C42DC	ZoneBox__IntersectsRect	descriptive	slot 2 of the ZoneBox vtable: tests the box against the rectangle from -10000 to 10000 in height
 802C4390	ZoneBox__Contains	descriptive	slot 3 of the ZoneBox vtable: point in oriented box
 802C4498	ZoneBox__DebugDraw	descriptive, from dbzsagas-decomp (same engine)	
-802C44FC	SpatialGrid__ctor	descriptive	sets the rectangle, cell size and cell counts and creates the zone array
-802C46E0	SpatialGrid__dtor	descriptive	frees table, lists and cells and deletes the owned zones
-802C4864	SpatialGrid__AddZone	descriptive	appends a zone, 0 once the cells are built
-802C497C	SpatialGrid__Build	descriptive	sorts the zones into the cells, prints "ZoneGrid %dx%d used %d bytes."
-802C4FC8	SpatialGrid__GetZoneCount	descriptive	returns the count of the zone array
-802C4FD4	SpatialGrid__GetZone	descriptive	returns zone i, 0 if out of range
-802C5024	SpatialGrid__GetMaxZones	descriptive	returns the largest number of zones a search visits, used to size result buffers
-802C502C	SpatialGrid__FindZones	descriptive	writes the zones that contain a point to an array, optionally sorted by id
+802C44FC	ZoneGrid__ctor	descriptive	sets the rectangle, cell size and cell counts and creates the zone array
+802C46E0	ZoneGrid__dtor	descriptive	frees table, lists and cells and deletes the owned zones
+802C4864	ZoneGrid__AddZone	descriptive	appends a zone, 0 once the cells are built
+802C497C	ZoneGrid__Build	descriptive	sorts the zones into the cells, prints "ZoneGrid %dx%d used %d bytes."
+802C4FC8	ZoneGrid__GetZoneCount	descriptive	returns the count of the zone array
+802C4FD4	ZoneGrid__GetZone	descriptive	returns zone i, 0 if out of range
+802C5024	ZoneGrid__GetMaxZones	descriptive	returns the largest number of zones a search visits, used to size result buffers
+802C502C	ZoneGrid__FindZones	descriptive	writes the zones that contain a point to an array, optionally sorted by id
 802C51EC	Zone__CompareIds	descriptive	qsort callback, difference of the ids
-802C5204	SpatialGrid__GetCell	descriptive, from dbzsagas-decomp (same engine)	
-802C528C	SpatialGrid__GetClampedCell	descriptive, from dbzsagas-decomp (same engine)	
-802C5320	SpatialGrid__GetCellBounds	descriptive	returns the rectangle of cell x, z
-802C539C	SpatialGrid__GetCellRange	descriptive, from dbzsagas-decomp (same engine)	
-802C53FC	SpatialGrid__IsBoundsInCell	descriptive, from dbzsagas-decomp (same engine)	
-802C5490	SpatialGrid__InitCellList	descriptive, from dbzsagas-decomp (same engine)	
+802C5204	ZoneGrid__GetCell	descriptive, from dbzsagas-decomp (same engine)	
+802C528C	ZoneGrid__GetClampedCell	descriptive, from dbzsagas-decomp (same engine)	
+802C5320	ZoneGrid__GetCellBounds	descriptive	returns the rectangle of cell x, z
+802C539C	ZoneGrid__GetCellRange	descriptive, from dbzsagas-decomp (same engine)	
+802C53FC	ZoneGrid__IsBoundsEverywhere	descriptive	1 for a rectangle of at least half the area of the grid or outside of it; such zones go into the list that every search visits
+802C5490	ZoneGrid__InitCellList	descriptive, from dbzsagas-decomp (same engine)	
 802C54CC	ZoneSphere__dtor	descriptive	slot 0 of the ZoneSphere vtable
 802C5500	ZoneBox__dtor	descriptive	slot 0 of the ZoneBox vtable
 802C5534	CollisionVolume__GetShape	descriptive	slot 0 of the CollisionVolume vtable: returns its box
 802C553C	ZoneSphere__IntersectsSegmentXZ	descriptive	circle against segment on the ground plane, called for the four sides by IntersectsRect
-802C55E4	SpatialGrid__GetCellIndex	descriptive	z * countX + x
-802C55F4	SpatialGrid__AddToCellList	descriptive, from dbzsagas-decomp (same engine)	
+802C55E4	ZoneGrid__GetCellIndex	descriptive	z * countX + x
+802C55F4	ZoneGrid__AddToCellList	descriptive, from dbzsagas-decomp (same engine)	
 802C5638	DebugClock__ctor	descriptive	Constructs the global lbl_803DAFC0 with 400000, 400 and 2.5e-9: ticks per ms, ticks per us and seconds per tick of a 400 MHz timer. The class name is descriptive; nothing in the range reads the object
 802C5660	DebugSession__ctor	descriptive	Clears the log file and window group of the global session lbl_803DAFCC
 802C5674	DebugSession__dtor	descriptive	Calls DebugSession__Close, then deletes the object if flag 1 is set

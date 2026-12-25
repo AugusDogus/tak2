@@ -135,7 +135,7 @@ extern "C" void CWorld__DebugProbes(CWorld* self) {
             break;
         }
         }
-        MeshShape__DebugDrawTriangles(&gCollision->terrain.mesh);
+        MeshShape__DebugDrawSuspects(&gCollision->terrain.mesh);
     }
 }
 

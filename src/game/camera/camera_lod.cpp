@@ -105,7 +105,7 @@ int CameraLOD::ComputeLevel(const Vec3f& p)
 }
 
 // Squared distance; 3.39e38 without a camera.
-float CameraLOD::GetNearestCameraDistance(const Vec3f* p)
+float CameraLOD::GetNearestCameraDistanceSq(const Vec3f* p)
 {
     float best = 3.39e+38f;
     for (int i = 0; i < cameraCount; i++) {

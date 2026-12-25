@@ -578,7 +578,7 @@ void CSuspensionBridge::ProtagonistOff(CActor* who)
 // The wind moves the bridge while it is drawn and within 35 units of a camera.
 void CSuspensionBridge::PreUpdate()
 {
-    if (windScale != 0.0f && ts->info->drawnFrame == gSceneMgr.frame && gActorLod->GetNearestCameraDistance(&pos) < 1225.0f) {
+    if (windScale != 0.0f && ts->info->drawnFrame == gSceneMgr.frame && gActorLod->GetNearestCameraDistanceSq(&pos) < 1225.0f) {
         moving = 1;
         windy = 1;
     } else

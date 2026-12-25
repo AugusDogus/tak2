@@ -35,12 +35,12 @@ void SfxEnvPlayer__SetAmbientPlayer(SfxEnvPlayer* self, SfxPlayer* player) { Amb
 // Removes all emitters and zones and goes back to the default environment.
 void SfxEnvPlayer__Clear(SfxEnvPlayer* self)
 {
-    if (self->emitters) SpatialGrid__dtor(self->emitters, 3);
+    if (self->emitters) ZoneGrid__dtor(self->emitters, 3);
     self->emitters = 0;
     self->nextEmitterId = 0;
     for (int i = 0; i < 4; i++) SfxEnvPlayer__FreeSourceLists(self, &self->sources[i]);
     for (EnvSoundPoint* point = self->points.head; point; point = self->points.head) self->points.Delete(point);
-    if (self->zones) SpatialGrid__dtor(self->zones, 3);
+    if (self->zones) ZoneGrid__dtor(self->zones, 3);
     self->zones = 0;
     if (self->foundZones) delete[] self->foundZones;
     self->foundZones = 0;
@@ -55,7 +55,7 @@ EnvSoundEmitter* SfxEnvPlayer__AddEmitter(SfxEnvPlayer* self, EnvSoundDef* def)
     if (!self->emitters) {
         void* grid = operator new(sizeof(ZoneGrid));
         RectXZ bounds = CCollisionMgr__GetArea(gCollision);
-        self->emitters = SpatialGrid__ctor((ZoneGrid*)grid, &bounds, 5.0f, 0x30);
+        self->emitters = ZoneGrid__ctor((ZoneGrid*)grid, &bounds, 5.0f, 0x30);
         if (!self->emitters) return 0;
     }
     float range;
@@ -63,14 +63,14 @@ EnvSoundEmitter* SfxEnvPlayer__AddEmitter(SfxEnvPlayer* self, EnvSoundDef* def)
     else range = self->params.range;
     EnvSoundEmitter* emitter = new EnvSoundEmitter(self->nextEmitterId++, def->name, &def->pos, range, def->volume, def->pitch,
                                                    def->panReductionOffset, def->innerRadiusOffset, def->minDelay, def->maxDelay);
-    SpatialGrid__AddZone(self->emitters, static_cast<ZoneSphere*>(emitter));
+    ZoneGrid__AddZone(self->emitters, static_cast<ZoneSphere*>(emitter));
     return emitter;
 }
 
 // Sorts the emitters into the cells of the grid, after the last one has been added.
 int SfxEnvPlayer__BuildEmitterGrid(SfxEnvPlayer* self)
 {
-    if (self->emitters) return SpatialGrid__Build(self->emitters);
+    if (self->emitters) return ZoneGrid__Build(self->emitters);
     return 1;
 }
 

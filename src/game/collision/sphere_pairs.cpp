@@ -57,7 +57,8 @@ static inline int TouchesTriangle(const SphereShape* s, const Vec3f& n, const Ve
     return 1;
 }
 
-// Tests the sphere with the box once and sets point, the point of the box nearest to the centre.
+// Tests the sphere with the box once and sets point, the point of the box nearest to the centre. If they do not touch it stays in the frame
+// of the box, without its signs.
 int SphereObbPair::Test()
 {
     if (!(done & SphereObbPair::kDoneBox)) {

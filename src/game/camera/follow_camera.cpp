@@ -100,7 +100,7 @@ struct SightHit : RayHit {
 // changes the loops of FollowCamera__FindDetourCrumb.
 struct CastResult {
     MarkPool* pool;
-    S32 prev, self, end;
+    S32 prev, next, end;
     void* vtable;           // 0x10
     void* contacts;
 
@@ -215,7 +215,7 @@ FollowCamera::FollowCamera() : box(&boxRot, &boxCentre, 0)
     defaultHeight = 0.5f;
     defaultFocalHeight = 0.75f;
     pitchStep = 0;
-    targetGrip.Zero();
+    targetSpine.Zero();
     targetCentre.Zero();
     mode = kFollowChase;
     freeDistance = 5.0f;

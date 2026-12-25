@@ -205,7 +205,7 @@ struct PlaneCut {
     U8 valid;                   // 0x48: one bit for each corner that is set
     U8 fresh;                   // 0x49: the same without the copies of a neighbour
 
-    // Inline in collision/obb_mesh_pair.cpp
+    // Inline in game/pair_tests.h
     void Mark(U8 b);
     void SolveX(int i, U8 b, float x, float y, float z, const Vec3f& n);
     void SolveY(int i, U8 b, float y, float x, float z, const Vec3f& n);
@@ -313,7 +313,7 @@ struct SphereObbPair : CollisionPair {
     S32 spheresHit;             // 0x24
     S32 hit;                    // 0x28
     S32 inside;                 // 0x2C: the centre is in the box
-    Vec3f point;                // 0x30: point of the box nearest to the centre
+    Vec3f point;                // 0x30: point of the box nearest to the centre, in world space only if they touch
 
     enum { kDoneSpheres = 1, kDoneBox = 2 };
 
@@ -324,7 +324,7 @@ struct SphereObbPair : CollisionPair {
 SIZE_CHECK(SphereObbPair, 0x3C);
 OFFSET_CHECK(SphereObbPair, point, 0x30);
 
-// Point and normal of the hit that a ray kept; 0 if its mode does not keep one.
+// Point and normal of the hit that a ray kept; 0 if its mode does not keep one or if it hit a sphere.
 inline int GetHitPos(const RayShape& ray, Vec3f& out)
 {
     if (!ray.KeepsHit()) return 0;
@@ -354,7 +354,7 @@ inline int GetHitNormal(const RayShape& ray, Vec3f& out)
 
 struct SpatialNode;
 
-// Entry of an entity in the quadtree. It stays in the tree as long as the entity is on the stage.
+// Entry of an entity in the quadtree. Only protagonists that are awake have one.
 struct SpatialEntry {
     RectXZ rect;
     GP(SpatialNode) node;       // 0x10
@@ -392,10 +392,10 @@ struct SpatialTree : SpatialNode {
     NodePool<SpatialNode> nodePool;     // 0x30
     NodePool<SpatialEntry> entryPool;   // 0x40
     RingRef<SpatialEntry> all;          // 0x50
-    F32 minArea;                        // 0x58: smaller nodes are not divided
+    F32 minArea;                        // 0x58: smaller nodes are not made
     Array<GP(CStageEntity)> results;    // 0x5C: of the last search
 
-    // The tree covers a square with twice the side of the area. minSize: side of the smallest node that is divided.
+    // The tree covers a square with twice the side of the area. minSize: no node is smaller than a square with this side.
     SpatialTree(const RectXZ& area, float minSize);     // inline in collision/collision_mgr.cpp
     ~SpatialTree() {}
 };

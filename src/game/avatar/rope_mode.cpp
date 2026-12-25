@@ -185,14 +185,14 @@ AvatarState* AvatarModeRope::Begin()
     return &state;
 }
 
-// Gives the follow camera its old distances, also when the reverse camera of the scripts looks at the avatar.
+// Gives the follow camera its old distances, also when the user camera is on in the mode kUserCamPlayerFar.
 // One variable holds the view and then the camera: with two the compiler swaps the registers.
 static inline void RestoreCamera(void* viewOrCamera, AvatarModeRope* self)
 {
     CameraStack* stack;
     switch (((CCameraMgr*)viewOrCamera)->stack.CurrentId()) {
     case kUserCam:
-        if (((UserCamera*)CameraStack__Find(&((CCameraMgr*)viewOrCamera)->stack, kUserCam))->mode != kUserCamReverse) return;
+        if (((UserCamera*)CameraStack__Find(&((CCameraMgr*)viewOrCamera)->stack, kUserCam))->mode != kUserCamPlayerFar) return;
         stack = &((CCameraMgr*)viewOrCamera)->stack;
         break;
     case kFollowCam:

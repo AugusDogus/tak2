@@ -16,7 +16,7 @@ public:
 };
 SIZE_CHECK(NameTable, 8);
 
-// Names from the lines of a file, tables\WhlType.tbl and tables\AvaType.tbl, vtable 0x8037B938.
+// Names from the tokens of a file, tables\WhlType.tbl and tables\AvaType.tbl, vtable 0x8037B938.
 class SurfaceTypeTable : public NameTable {
 public:
     struct Entry {

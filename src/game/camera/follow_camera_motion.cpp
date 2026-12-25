@@ -17,15 +17,16 @@
 // The heading in radians.
 extern "C" float FollowCamera__GetHeadingRadians(FollowCamera* self) { return Rad(self->heading); }
 
-// Computes the point the camera looks at. While a script has set a camera target it goes there with 2 units per second at most.
+// Computes the point the camera looks at. While a script has set a camera target it goes there with 2 units per second at
+// most on each axis; only down it goes at once.
 // `reset` moves the camera's own focus there at once and forgets the breadcrumbs.
 extern "C" void FollowCamera__ComputeFocus(FollowCamera* self, Vec3f* out, float dt, int reset)
 {
     ts_Actor* ts = self->target->ts;
-    Vec3f grip, centre, d;
+    Vec3f spine, centre, d;
     Vec3f lift(0.0f, 0.4205f, 0.0f);
     Vec3f vel, goal, step;
-    grip = CAvatar__GetSpinePosition(self->target);
+    spine = CAvatar__GetSpinePosition(self->target);
     centre = *self->target->GetPosition();
     vel = self->target->vel;
     Vec3f__ZeroSmallComponents(&vel);
@@ -36,13 +37,13 @@ extern "C" void FollowCamera__ComputeFocus(FollowCamera* self, Vec3f* out, float
     if (vel.x == 0.0f && vel.y == 0.0f && vel.z == 0.0f && !(ts->scriptFlags & kScriptCamTarget)
         && !(mode == AVATAR_MODE_MOUNT && self->holding == 0) && mode != AVATAR_MODE_ROPE && mode != AVATAR_MODE_INTERACT
         && mode != AVATAR_MODE_ZIPLINE && !reset) {
-        grip = self->targetGrip;
+        spine = self->targetSpine;
         centre = self->targetCentre;
     } else {
-        self->targetGrip = grip;
+        self->targetSpine = spine;
         self->targetCentre = centre;
     }
-    d = grip - centre;
+    d = spine - centre;
     if ((ts->scriptFlags & kScriptCamTarget) && !reset) {
         goal = self->target->camTarget + lift;
         goal.y += self->FocalHeight;
@@ -74,8 +75,8 @@ extern "C" void FollowCamera__ComputeFocus(FollowCamera* self, Vec3f* out, float
         self->freeAngles.y = Rad(Y(self->angles));
         self->lastFocus = self->focus;
         CCameraMgr__ClearShake(gCameraMgr);
-        self->targetGrip = *self->target->GetPosition();
-        self->targetCentre = self->targetGrip;
+        self->targetSpine = *self->target->GetPosition();
+        self->targetCentre = self->targetSpine;
         memset(gFollowCrumbs, 0, sizeof(gFollowCrumbs));
         self->acceleration = 16.0f;
         self->maxSpeed = 20.0f;
@@ -133,7 +134,7 @@ struct EulerMatrix : Mtx44 {
 
 #define kStickStep ((1.0f - 0.2f) / 20.0f)
 
-// The stick turns the camera around the focus and, while the target stands, raises it. The stick range from 0.2 to 1 gives 20 steps of the
+// The C stick turns the camera around the focus and, while the target stands, raises it. The stick range from 0.2 to 1 gives 20 steps of the
 // pitch, which the camera approaches; it stays within 35 degrees. The change of the goal goes to `offset`.
 extern "C" void FollowCamera__ApplyStick(FollowCamera* self, Vec3f* focus, float dt, Vec3f* goal)
 {
@@ -266,7 +267,7 @@ extern "C" void FollowCamera__Reset(FollowCamera* self)
     self->blockedTime = 0.0f;
     CCameraMgr__ClearShake(gCameraMgr);
     gCameraMgr->blending = 0;
-    self->targetGrip = *self->target->GetPosition();
+    self->targetSpine = *self->target->GetPosition();
     memset(gFollowCrumbs, 0, sizeof(gFollowCrumbs));
     self->acceleration = 16.0f;
     self->maxSpeed = 20.0f;
@@ -541,12 +542,12 @@ extern "C" void FollowCamera__SetFocalHeight(FollowCamera* self, int mode, float
 
 extern "C" int FollowCamera__IsNoY(FollowCamera*) { return 0; }
 
-// Takes the place of the target as the last one seen.
+// Sets the points that ComputeFocus uses while the target stands still to its present place.
 extern "C" void FollowCamera__ResetTargetPoints(FollowCamera* self)
 {
-    Vec3f* grip = &self->targetGrip;
-    *grip = self->target->CActor::pos;
-    grip->y = grip->y + self->FocalHeight;
+    Vec3f* spine = &self->targetSpine;
+    *spine = self->target->CActor::pos;
+    spine->y = spine->y + self->FocalHeight;
     self->targetCentre = self->target->CActor::pos;
 }
 
@@ -589,7 +590,7 @@ extern "C" int FollowCamera__IgnoresContact(FollowCamera* self, CStageEntity* en
 }
 
 // Whether a hit does not block the view: the surface "CamNoCollide", ropes and bridges, hidden actors, small things and some
-// creatures. For a target on a mount for which AvatarModeMount__IsCatapult is not 0 only simple actors block the view. When the surface is not
+// creatures. For a target on a mount for which AvatarModeMount__IsCatapult is not 0 actors that are not simple do not block the view either. When the surface is not
 // known yet it is looked up, but not compared with this hit.
 extern "C" int FollowCamera__IgnoresHit(FollowCamera* self, CActor* actor, RayHit* hit)
 {
@@ -665,11 +666,11 @@ extern "C" void FollowCamera__RaiseSpeed(FollowCamera* self, float speed)
     if (self->speed < speed) self->speed = speed;
 }
 
-// Rate for a camera that is nearer than the distance d: 1.6 times the part of d that is left.
+// Rate for a camera that is nearer than the distance d: 1.6 times the share of d that it is away.
 static inline float EaseRate(float measured, float d) { return Abs((Abs(d) - Abs(measured - d)) / d) * 1.6f; }
 
 // Changes the distance by one step: in to 0.8 when obstacles leave no room, or else back out to the setting, unless something
-// is in the way.
+// is in the way. When the target moves it goes back to the setting at once.
 extern "C" void FollowCamera__EaseDistance(FollowCamera* self, float dt, int pullIn, Vec3f* goal, Vec3f* focus)
 {
     float rate;
@@ -737,6 +738,7 @@ extern "C" void FollowCamera__EaseDistance(FollowCamera* self, float dt, int pul
     if (!(self->flags & kFollowPlaceHidden)) return;
 
 // Looks for a place for the camera from which the target can be seen: in the present direction, behind the target, then around it.
+// Without one it takes the place half a unit from the focus in the present direction.
 extern "C" void FollowCamera__FindFreeView(FollowCamera* self, Vec3f* focus, Vec3f* goal)
 {
     Vec3f pos;

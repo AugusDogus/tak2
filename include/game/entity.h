@@ -167,7 +167,7 @@ public:
     }
     virtual int GetStageVolume(StageVolume* out);                      // slot 0, bounds; 0 if there are none
     virtual CollisionInterface* GetCollisionInterface(CStageEntity* other);   // slot 1, shape tree against other; may be 0
-    virtual int EndCollision(Contact* contact);                      // slot 2, end of a test that v01 began
+    virtual int EndCollision(Contact* contact);                      // slot 2, end of a test that GetCollisionInterface began
     virtual void DebugDraw(Contact* contact);                     // slot 3, debug display
     virtual const char* GetTypeName();                                  // slot 4
     virtual void AppendInstanceName(char* text);                           // slot 5, appends the instance name

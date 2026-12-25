@@ -143,7 +143,7 @@ void SurfacePairTable::Clear() {
 }
 
 extern "C" {
-void TableSet__NotifyBeginLoad(SurfacePairTable* table) {
+void TableSet__AllocateCells(SurfacePairTable* table) {
     for (SurfaceRecord* record = table->records; record; record = record->next) record->AllocateCells(table->pairCount);
 }
 
@@ -170,7 +170,7 @@ int TableSet__ReadFile(SurfacePairTable* table, const char* fileName) {
 
 // Allocates the cells of the records and reads the file.
 void TableSet__Load(SurfacePairTable* table, const char* fileName) {
-    TableSet__NotifyBeginLoad(table);
+    TableSet__AllocateCells(table);
     TableSet__ReadFile(table, fileName);
 }
 

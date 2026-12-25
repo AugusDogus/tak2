@@ -21,7 +21,7 @@ extern "C" float FollowCamera__Dropped4(const TerrainTriangle* triangle)
 }
 
 // Tests a sphere of radius r around p. Returns 1 if the camera has to move, with the way out of the obstacles in `out`; when it only
-// touches water, that is the way up to the surface. The fourth argument is not used.
+// touches water, that is the way up to r above the surface. The fourth argument is not used.
 extern "C" int FollowCamera__FindPushOut(FollowCamera* self, const Vec3f* p, float r, float, Vec3f* out)
 {
     CQuerySphere q;

@@ -22,7 +22,7 @@ CatapultTuning::CatapultTuning()
         TableSet__AddRecord(gWheelSurfaceTable, gWheelSurfaceRecord);
         TableSet__AddRecord(gWheelSurfaceTable, gWheelParticleRecord);
         WheelSurfaceTable__SetTypes(gWheelSurfaceTable, gWheelTreads, gSurfaces);
-        TableSet__NotifyBeginLoad(gWheelSurfaceTable);
+        TableSet__AllocateCells(gWheelSurfaceTable);
         TableSet__ReadFile(gWheelSurfaceTable, "tables\\WhlSurf.tbd");
         WheelSurfaceRecord__CopyNames(gWheelSurfaceRecord);
         WheelParticleRecord__CopyNames(gWheelParticleRecord);

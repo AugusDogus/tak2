@@ -44,7 +44,7 @@ extern "C" void StickCamera__End(StickCamera* self)
             FollowCamera* follow = (FollowCamera*)CameraStack__Find(&camera->stack, kFollowCam);
             follow->eye = self->eye;
             follow->focus = self->look;
-            follow->targetGrip = self->look;
+            follow->targetSpine = self->look;
             follow->targetCentre = self->look;
         }
     }

@@ -51,7 +51,7 @@ enum CameraType {
     kFixedCam = 20
 };
 
-// An angle, offset, speed or height that is not set. The setters keep the old value.
+// An angle, offset, speed or height that is not set. The setters keep the old value, but an angle is switched off by it.
 #define kCameraUnset -1000.0f
 
 // Argument `pass` of the functions of FollowCamera and FCB_CollisionSphere that collect contacts.
@@ -132,7 +132,8 @@ public:
         fromPos = pos;
         fromRot.Assign(rot);
     }
-    // Switches the camera and starts a blend, whether transitions are enabled or not. SetMode tests it.
+    // Switches the camera and prepares a blend, whether transitions are enabled or not. SetMode tests it. CCameraMgr__Update shows the blend
+    // only while they are enabled.
     void CutTo(int type) { if (stack.SetCurrent(type)) BlendFromHere(); }
     // Switches the camera; blends when transitions are enabled.
     void SetMode(int type)
@@ -151,7 +152,7 @@ OFFSET_CHECK(CCameraMgr, shakeEnabled, 0xD4);
 
 // The order of the classes from here on is that of their vtables in the game: the class that is defined last has the first one.
 
-// Looks at a point above the player from beside another actor. Name from the type string "StickCam".
+// Looks at a point above the player from a point above another actor. Name from the type string "StickCam".
 class StickCamera : public Camera {
 public:
     GP(CAvatar) player;                   // 0x10
@@ -415,7 +416,7 @@ public:
 };
 SIZE_CHECK(TakTetherCamera, 0x5C);
 
-// The game's FirstPersonCamera, at the neck of the player. The Tak prefix is ours.
+// The game's FirstPersonCamera, half a metre above the neck of the player. The Tak prefix is ours.
 class TakFirstPersonCamera : public FirstPersonCamera {
 public:
     GP(CAvatar) player;                   // 0x34
@@ -441,8 +442,8 @@ public:
     S32 unk_14C;
     S32 unk_150;
     S32 unk_154;
-    S32 closeMode;                        // 0x158, 1: twice the distance, no lead
-    S32 toggleMode;                       // 0x15C, switch closeMode at the next update
+    S32 farMode;                          // 0x158, 1: twice the distance, no lead
+    S32 toggleMode;                       // 0x15C, switch farMode at the next update
     F32 unk_160;
     F32 unk_164;
     F32 unk_168;
@@ -453,7 +454,7 @@ public:
     F32 startHeight;                      // 0x180
     F32 stillTime;                        // 0x184
     Vec3f lastPos;                        // 0x188, of the target
-    S32 seated;                           // 0x194
+    S32 swungBehind;                      // 0x194, has swung behind the target since that moved last
 
     TakBanjoCamera();                     // 0x80100E6C
     virtual void HandleEvent(int id, void* data, CActor* sender);  // 0x8010134C, does nothing
@@ -463,7 +464,7 @@ public:
     virtual void Start(Vec3f* start);  // 0x80101350
 };
 SIZE_CHECK(TakBanjoCamera, 0x198);
-OFFSET_CHECK(TakBanjoCamera, closeMode, 0x158);
+OFFSET_CHECK(TakBanjoCamera, farMode, 0x158);
 
 // Stands still and looks at an actor. Name from the type string "SpectatorCam".
 class SpectatorCamera : public Camera {
@@ -553,7 +554,7 @@ public:
     F32 anchorYaw;                        // 0x60
     Vec3f offset;                         // 0x64, from the stick
     Vec3f targetCentre;                   // 0x70
-    Vec3f targetGrip;                     // 0x7C
+    Vec3f targetSpine;                    // 0x7C, its spine bone; both points stay as they are while it stands still
     Vec3f crumbPos;                       // 0x88
     Vec3f crumbRaw;                       // 0x94
     Vec3f ridePos;                        // 0xA0
@@ -688,8 +689,8 @@ enum UserCameraMode {
     kUserCamSmooth = 4,                   // eased moves (Camera__SmoothTo)
     kUserCamBehind = 5,                   // behind an actor
     kUserCamSwing = 6,                    // swings around the player
-    kUserCamFront = 7,                    // looks from the player to an actor (Camera__UserCamFront*)
-    kUserCamReverse = 8                   // looks from behind the player at it
+    kUserCamFront = 7,                    // looks from an actor to the player (Camera__UserCamFront*)
+    kUserCamPlayerFar = 8                 // looks at the player from four metres behind it
 };
 
 // Camera of scripts, with several modes. Name from the type string "UserCam".
@@ -713,7 +714,7 @@ public:
     Vec3f eyeVel;                         // 0x98
     Vec3f lookVel;                        // 0xA4
     S32 arrived;                          // 0xB0
-    S32 swingFlags;                       // 0xB4, 1: swinging, 0x100: slowed down
+    S32 swingFlags;                       // 0xB4, 1: swinging, 0x100: less than 50 degrees are left
     F32 swingTime;                        // 0xB8
     F32 swingLeft;                        // 0xBC, radians
     F32 swingTotal;                       // 0xC0

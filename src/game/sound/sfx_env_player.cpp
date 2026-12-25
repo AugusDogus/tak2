@@ -7,12 +7,12 @@
 // Builds the grid of the zones and tells the driver which reverb environments the level uses.
 extern "C" int SfxEnvPlayer__BuildZoneGrid(SfxEnvPlayer* self)
 {
-    if (self->zones) SpatialGrid__Build(self->zones);
+    if (self->zones) ZoneGrid__Build(self->zones);
     self->driver->BeginEnvironments();
     self->driver->AddEnvironment(self->defaultEnvironment);
     if (self->zones) {
-        for (int i = 0; i < SpatialGrid__GetZoneCount(self->zones); i++) {
-            EnvZone* zone = (EnvZone*)SpatialGrid__GetZone(self->zones, i);
+        for (int i = 0; i < ZoneGrid__GetZoneCount(self->zones); i++) {
+            EnvZone* zone = (EnvZone*)ZoneGrid__GetZone(self->zones, i);
             self->driver->AddEnvironment(zone->environment);
         }
     }
@@ -77,7 +77,7 @@ extern "C" EnvZone* SfxEnvPlayer__CreateZone(SfxEnvPlayer* self, EnvZoneDef* def
     if (self->zones == 0) {
         void* mem = operator new(sizeof(ZoneGrid));
         RectXZ rect = CCollisionMgr__GetArea(gCollision);
-        self->zones = SpatialGrid__ctor((ZoneGrid*)mem, &rect, 8.0f, 32);
+        self->zones = ZoneGrid__ctor((ZoneGrid*)mem, &rect, 8.0f, 32);
         if (self->zones == 0) return 0;
     }
     int environment = EaxEnvironment__FromName(def->environment);
@@ -90,7 +90,7 @@ extern "C" EnvZone* SfxEnvPlayer__CreateZone(SfxEnvPlayer* self, EnvZoneDef* def
     box.SetPos(def->pos);
     EnvZone* zone = new EnvZone(self->nextZoneId++, &box, environment, gain, &ambient, def->falloff);
     if (!zone) return 0;
-    SpatialGrid__AddZone(self->zones, zone);
+    ZoneGrid__AddZone(self->zones, zone);
     return zone;
 }
 
@@ -99,17 +99,17 @@ static inline void ApplyDefault(SfxEnvPlayer* self) { SfxEnvPlayer__ApplyEnviron
 // Plays the smallest active zone at the position, or the default environment when there is none.
 extern "C" void SfxEnvPlayer__UpdateEnvironmentZones(SfxEnvPlayer* self, const Vec3f* pos, unsigned now)
 {
-    if (self->zones == 0 || SpatialGrid__GetZoneCount(self->zones) == 0) {
+    if (self->zones == 0 || ZoneGrid__GetZoneCount(self->zones) == 0) {
         ApplyDefault(self);
         return;
     }
-    SfxEnvPlayer__ReserveFoundZones(self, SpatialGrid__GetZoneCount(self->zones));
+    SfxEnvPlayer__ReserveFoundZones(self, ZoneGrid__GetZoneCount(self->zones));
     if (self->foundZones == 0) {
         ApplyDefault(self);
         return;
     }
     EnvZone* best = 0;
-    int count = SpatialGrid__FindZones(self->zones, pos, (Zone**)(EnvZone**)self->foundZones, self->foundCapacity, 0);
+    int count = ZoneGrid__FindZones(self->zones, pos, (Zone**)(EnvZone**)self->foundZones, self->foundCapacity, 0);
     for (int i = 0; i < count; i++) {
         EnvZone* zone = self->foundZones[i];
         if (zone->IsActive() && (best == 0 || zone->volume < best->volume)) best = zone;
@@ -147,10 +147,10 @@ extern "C" void SfxEnvPlayer__ApplyEnvironment(SfxEnvPlayer* self, int environme
 // Both hit lists are sorted by zone id.
 extern "C" void SfxEnvPlayer__UpdateEmitters(SfxEnvPlayer* self, const Vec3f* pos, EnvSourceLists* lists, unsigned now)
 {
-    if (!self->emitters || !SpatialGrid__GetZoneCount(self->emitters)) return;
+    if (!self->emitters || !ZoneGrid__GetZoneCount(self->emitters)) return;
     int next = 1;
-    SfxEnvPlayer__AllocSourceLists(self, lists, SpatialGrid__GetMaxZones(self->emitters));
-    lists->now->count = SpatialGrid__FindZones(self->emitters, pos, lists->now->data, lists->capacity, 1);
+    SfxEnvPlayer__AllocSourceLists(self, lists, ZoneGrid__GetMaxZones(self->emitters));
+    lists->now->count = ZoneGrid__FindZones(self->emitters, pos, lists->now->data, lists->capacity, 1);
     EnvSoundEmitter* old = lists->old->Get(0);
     for (int i = 0; i < lists->now->count; i++) {
         EnvSoundEmitter* emitter = lists->now->At(i);

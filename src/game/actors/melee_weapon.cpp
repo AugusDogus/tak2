@@ -105,11 +105,11 @@ struct ResultPool : MarkPool {
             } else {
                 PooledObject* p = (PooledObject*)(base + last);
                 top = p->end;
-                p->self = top;
+                p->next = top;
             }
         } else {
-            ((PooledObject*)(base + n->self))->prev = n->prev;
-            if (!IsFirst(n)) ((PooledObject*)(base + n->prev))->self = n->self;
+            ((PooledObject*)(base + n->next))->prev = n->prev;
+            if (!IsFirst(n)) ((PooledObject*)(base + n->prev))->next = n->next;
         }
     }
     static void Delete(PooledObject* n)

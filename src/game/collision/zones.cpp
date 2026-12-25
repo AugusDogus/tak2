@@ -117,8 +117,9 @@ void ZoneBox::DebugDraw()
 // ---- ZoneGrid ----
 
 extern "C" {
-// Constructor of ZoneGrid: a grid over the rectangle with cells of the given size, but at most maxCells in each direction.
-ZoneGrid* SpatialGrid__ctor(ZoneGrid* self, const RectXZ* rect, float cellSize, int maxCells)
+// Constructor of ZoneGrid: a grid over the rectangle with cells of the given size, or larger ones if that makes more than maxCells in a direction.
+// By the rounding the longer side can still get maxCells + 1 of them.
+ZoneGrid* ZoneGrid__ctor(ZoneGrid* self, const RectXZ* rect, float cellSize, int maxCells)
 {
     Create(self->zones, 8, 8, 1);
     SetOrdered(self->rect, rect->minX, rect->minZ, rect->maxX, rect->maxZ);
@@ -145,7 +146,7 @@ ZoneGrid* SpatialGrid__ctor(ZoneGrid* self, const RectXZ* rect, float cellSize, 
 }
 
 // Destructor of ZoneGrid; deletes the zones as well.
-void SpatialGrid__dtor(ZoneGrid* self, int flags)
+void ZoneGrid__dtor(ZoneGrid* self, int flags)
 {
     if (self->table) delete[] self->table;
     if (self->lists) delete[] self->lists;
@@ -155,7 +156,7 @@ void SpatialGrid__dtor(ZoneGrid* self, int flags)
 }
 
 // Adds a zone; 0 if the cells have been built already.
-int SpatialGrid__AddZone(ZoneGrid* self, Zone* zone)
+int ZoneGrid__AddZone(ZoneGrid* self, Zone* zone)
 {
     if (self->built || !zone) return 0;
     self->zones.Add(zone);
@@ -163,7 +164,7 @@ int SpatialGrid__AddZone(ZoneGrid* self, Zone* zone)
 }
 
 // Builds the cells: counts the zones of every cell, then makes the lists. 0 if there is no memory.
-int SpatialGrid__Build(ZoneGrid* self)
+int ZoneGrid__Build(ZoneGrid* self)
 {
     int everywhere = 0;
     S32* counts = new S32[self->countZ * self->countX];
@@ -174,17 +175,17 @@ int SpatialGrid__Build(ZoneGrid* self)
     int used = 0;
     for (i = 0; i < self->zones.Count(); i++) {
         RectXZ r = self->zones.Get(i)->GetBoundsXZ();
-        if (SpatialGrid__IsBoundsInCell(self, &r)) {
+        if (ZoneGrid__IsBoundsEverywhere(self, &r)) {
             everywhere++;
             total++;
         } else {
             S32 x0, z0, x1, z1;
-            SpatialGrid__GetCellRange(self, &r, &x0, &z0, &x1, &z1);
+            ZoneGrid__GetCellRange(self, &r, &x0, &z0, &x1, &z1);
             for (int z = z0; z <= z1; z++) {
                 for (int x = x0; x <= x1; x++) {
-                    RectXZ cell = SpatialGrid__GetCellBounds(self, x, z);
+                    RectXZ cell = ZoneGrid__GetCellBounds(self, x, z);
                     if (self->zones.Get(i)->IntersectsRect(cell)) {
-                        int k = SpatialGrid__GetCellIndex(self, x, z);
+                        int k = ZoneGrid__GetCellIndex(self, x, z);
                         if (counts[k] == 0) used++;
                         counts[k]++;
                         total++;
@@ -217,29 +218,29 @@ int SpatialGrid__Build(ZoneGrid* self)
     for (int z = 0; z < self->countZ; z++)
         for (int x = 0; x < self->countX; x++) self->table[k++] = 0;
     self->everywhere = &self->cells[next];
-    SpatialGrid__InitCellList(&self->cells[next], self->lists + pos, everywhere);
+    ZoneGrid__InitCellList(&self->cells[next], self->lists + pos, everywhere);
     pos += everywhere;
     next++;
     for (i = 0; i < self->zones.Count(); i++) {
         RectXZ r = self->zones.Get(i)->GetBoundsXZ();
-        if (SpatialGrid__IsBoundsInCell(self, &r)) {
-            SpatialGrid__AddToCellList(self->everywhere, self->zones.Get(i));
+        if (ZoneGrid__IsBoundsEverywhere(self, &r)) {
+            ZoneGrid__AddToCellList(self->everywhere, self->zones.Get(i));
             self->maxZones++;
         } else {
             S32 x0, z0, x1, z1;
-            SpatialGrid__GetCellRange(self, &r, &x0, &z0, &x1, &z1);
+            ZoneGrid__GetCellRange(self, &r, &x0, &z0, &x1, &z1);
             for (int z = z0; z <= z1; z++) {
                 for (int x = x0; x <= x1; x++) {
-                    RectXZ cell = SpatialGrid__GetCellBounds(self, x, z);
+                    RectXZ cell = ZoneGrid__GetCellBounds(self, x, z);
                     if (self->zones.Get(i)->IntersectsRect(cell)) {
-                        int k = SpatialGrid__GetCellIndex(self, x, z);
+                        int k = ZoneGrid__GetCellIndex(self, x, z);
                         if (self->table[k] == 0) {
                             self->table[k] = &self->cells[next];
                             next++;
-                            SpatialGrid__InitCellList(self->table[k], self->lists + pos, counts[k]);
+                            ZoneGrid__InitCellList(self->table[k], self->lists + pos, counts[k]);
                             pos += counts[k];
                         }
-                        SpatialGrid__AddToCellList(self->table[k], self->zones.Get(i));
+                        ZoneGrid__AddToCellList(self->table[k], self->zones.Get(i));
                         int n = self->table[k]->count + self->everywhere->count;
                         if (n > self->maxZones) self->maxZones = n;
                     }
@@ -254,32 +255,32 @@ int SpatialGrid__Build(ZoneGrid* self)
 }
 
 // Number of zones.
-int SpatialGrid__GetZoneCount(ZoneGrid* self) { return self->zones.Count(); }
+int ZoneGrid__GetZoneCount(ZoneGrid* self) { return self->zones.Count(); }
 
 // Zone i, 0 if there is no such zone.
-Zone* SpatialGrid__GetZone(ZoneGrid* self, int i)
+Zone* ZoneGrid__GetZone(ZoneGrid* self, int i)
 {
     if (i < 0 || i >= self->zones.Count()) return 0;
     return self->zones.Get(i);
 }
 
 // The largest number of zones that a search can find.
-int SpatialGrid__GetMaxZones(ZoneGrid* self) { return self->maxZones; }
+int ZoneGrid__GetMaxZones(ZoneGrid* self) { return self->maxZones; }
 
-// Writes the zones that contain the point to out, at most max, sorted by id if sort is set. The result is their number; 0 outside of
-// the grid.
-int SpatialGrid__FindZones(ZoneGrid* self, const Vec3f* p, GP(Zone)* out, int max, int sort)
+// Writes the zones that contain the point to out, at most max. With sort they are sorted by id, but only if a zone touches
+// the cell of the point. The result is their number; 0 outside of the grid.
+int ZoneGrid__FindZones(ZoneGrid* self, const Vec3f* p, GP(Zone)* out, int max, int sort)
 {
-    if (!self->built) SpatialGrid__Build(self);
+    if (!self->built) ZoneGrid__Build(self);
     S32 x, z;
-    if (!SpatialGrid__GetCell(self, p, &x, &z)) return 0;
+    if (!ZoneGrid__GetCell(self, p, &x, &z)) return 0;
     int n = 0;
     int i;
     for (i = 0; i < Count(self->everywhere) && n != max; i++) {
         Zone* zone = self->everywhere->zones[i];
         if (zone->Contains(*p)) out[n++] = zone;
     }
-    ZoneCell* cell = self->table[SpatialGrid__GetCellIndex(self, x, z)];
+    ZoneCell* cell = self->table[ZoneGrid__GetCellIndex(self, x, z)];
     if (cell) {
         for (i = 0; i < cell->count && n != max; i++) {
             Zone* zone = cell->zones[i];
@@ -294,7 +295,7 @@ int SpatialGrid__FindZones(ZoneGrid* self, const Vec3f* p, GP(Zone)* out, int ma
 int Zone__CompareIds(const void* a, const void* b) { return (*(const GP(Zone)*)a)->Id() - (*(const GP(Zone)*)b)->Id(); }
 
 // The cell that the point is in; 0 outside of the grid.
-int SpatialGrid__GetCell(ZoneGrid* self, const Vec3f* p, S32* x, S32* z)
+int ZoneGrid__GetCell(ZoneGrid* self, const Vec3f* p, S32* x, S32* z)
 {
     float dx = p->x - self->rect.minX;
     float fx = dx * self->invCellSize;
@@ -309,7 +310,7 @@ int SpatialGrid__GetCell(ZoneGrid* self, const Vec3f* p, S32* x, S32* z)
 }
 
 // The cell that is nearest to the point.
-void SpatialGrid__GetClampedCell(ZoneGrid* self, float px, float pz, S32* x, S32* z)
+void ZoneGrid__GetClampedCell(ZoneGrid* self, float px, float pz, S32* x, S32* z)
 {
     float fx = (px - self->rect.minX) * self->invCellSize;
     float dz = pz - self->rect.minZ;
@@ -324,7 +325,7 @@ void SpatialGrid__GetClampedCell(ZoneGrid* self, float px, float pz, S32* x, S32
 }
 
 // The rectangle of a cell.
-RectXZ SpatialGrid__GetCellBounds(ZoneGrid* self, int x, int z) return r;
+RectXZ ZoneGrid__GetCellBounds(ZoneGrid* self, int x, int z) return r;
 {
     float size = self->cellSize;
     float minX = (float)x * size + self->rect.minX;
@@ -336,15 +337,15 @@ RectXZ SpatialGrid__GetCellBounds(ZoneGrid* self, int x, int z) return r;
 }
 
 // The cells that the rectangle touches.
-void SpatialGrid__GetCellRange(ZoneGrid* self, const RectXZ* rect, S32* x0, S32* z0, S32* x1, S32* z1)
+void ZoneGrid__GetCellRange(ZoneGrid* self, const RectXZ* rect, S32* x0, S32* z0, S32* x1, S32* z1)
 {
-    SpatialGrid__GetClampedCell(self, rect->minX, rect->minZ, x0, z0);
-    SpatialGrid__GetClampedCell(self, rect->maxX, rect->maxZ, x1, z1);
+    ZoneGrid__GetClampedCell(self, rect->minX, rect->minZ, x0, z0);
+    ZoneGrid__GetClampedCell(self, rect->maxX, rect->maxZ, x1, z1);
 }
 
 // Whether a zone with this rectangle goes into the list that every search visits: it covers at least half of the area of the grid, or it
 // lies outside of the grid.
-int SpatialGrid__IsBoundsInCell(ZoneGrid* self, const RectXZ* rect)
+int ZoneGrid__IsBoundsEverywhere(ZoneGrid* self, const RectXZ* rect)
 {
     int result = 0;
     const RectXZ& grid = self->rect;
@@ -360,7 +361,7 @@ int SpatialGrid__IsBoundsInCell(ZoneGrid* self, const RectXZ* rect)
 }
 
 // Gives the cell an empty list with room for count zones.
-void SpatialGrid__InitCellList(ZoneCell* cell, GP(Zone)* zones, int count)
+void ZoneGrid__InitCellList(ZoneCell* cell, GP(Zone)* zones, int count)
 {
     cell->zones = zones;
     cell->count = count;
@@ -388,10 +389,10 @@ inline int ZoneSphere__IntersectsSegmentXZ(const ZoneSphere* self, float x0, flo
 }
 
 // Index of a cell in ZoneGrid::table.
-inline int SpatialGrid__GetCellIndex(ZoneGrid* self, int x, int z) { return z * self->countX + x; }
+inline int ZoneGrid__GetCellIndex(ZoneGrid* self, int x, int z) { return z * self->countX + x; }
 
 // Puts the zone into the first free place of the list.
-inline void SpatialGrid__AddToCellList(ZoneCell* cell, Zone* zone)
+inline void ZoneGrid__AddToCellList(ZoneCell* cell, Zone* zone)
 {
     for (int i = 0; i < cell->count; i++) {
         if (cell->zones[i] == 0) {

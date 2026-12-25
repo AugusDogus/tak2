@@ -64,7 +64,8 @@ public:
 
     CCollisionMgr();
     ~CCollisionMgr();
-    // Puts the contacts of the query into the list. A line keeps only its nearest or farthest hit.
+    // Puts the contacts of the query into the list. With kRayNearest and kRayFarthest the hit that counts is RayShape::hit; the list can also
+    // have contacts of hits that were found before it.
     void Cast(PooledListChunk* out, MarkPool* p, CStageEntity* query);
     void CastList(PooledListChunk* out, MarkPool* p, CStageEntity* query, ActorList* actors, ActorListNode* first);
 

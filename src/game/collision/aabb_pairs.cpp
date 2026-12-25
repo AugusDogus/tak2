@@ -15,7 +15,8 @@ const U32 kAabbMeshTested = CollisionPair::kDoneTest;
 // Half size h of the first box plus the reach of the half sizes e of the second along one axis.
 static inline float Reach(float h, const Vec3f& e, float a, float b, float c) { return h + e.x * a + e.y * b + e.z * c; }
 
-// Whether the projections p and q of a triangle lie on opposite sides of the interval -r..r.
+// Whether a triangle lies on one side of the interval -r..r. p is the projection of the two corners of an edge, q that of the third corner
+// with the opposite sign.
 #define APART(p, q, r) (((p) > (r) && (q) < -(r)) || ((p) < -(r) && (q) > (r)))
 // Separating axis test of the box and the triangle with the normal n: the axes of the box, the normal, then the cross
 // products of the axes with each edge.

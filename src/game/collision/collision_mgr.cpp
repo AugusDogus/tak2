@@ -102,7 +102,7 @@ CCollisionMgr::CCollisionMgr() : terrain(&layers), statics(&layers)
 
 CCollisionMgr::~CCollisionMgr() {}
 
-// Loads the bounds of the level, sets up the pool and, the first time, the quadtree, and adds the level's own section, which has
+// Loads the bounds of the level, sets up the pool and, if there is none, the quadtree, and adds the level's own section, which has
 // the id 0. Returns 0 if the file has no bounds.
 int CCollisionMgr__Load(CCollisionMgr* self, DatabaseFile* file)
 {

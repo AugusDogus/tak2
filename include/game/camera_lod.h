@@ -11,7 +11,7 @@ class CameraLODBase {
 public:
     // vtable pointer at 0x0
     virtual int ComputeLevel(const Vec3f& p) = 0;                    // slot 0
-    virtual float GetNearestCameraDistance(const Vec3f* p) = 0;      // slot 1, squared
+    virtual float GetNearestCameraDistanceSq(const Vec3f* p) = 0;      // slot 1, squared
 };
 
 // Level of detail from the distance to the nearest camera. Name from a related engine.
@@ -32,7 +32,7 @@ public:
     CameraLOD();                          // 0x801CD438
     CameraLOD(CCameraMgr* camera, const char* name);    // not in the game: only its constants are left
     virtual int ComputeLevel(const Vec3f& p);                        // 0x801CD7DC
-    virtual float GetNearestCameraDistance(const Vec3f* p);          // 0x801CD85C
+    virtual float GetNearestCameraDistanceSq(const Vec3f* p);          // 0x801CD85C
 };
 SIZE_CHECK(CameraLOD, 0x50);
 OFFSET_CHECK(CameraLOD, squared, 0x24);

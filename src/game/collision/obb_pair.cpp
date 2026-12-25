@@ -92,7 +92,7 @@ static inline float RadiusShare(const ObbObbPair* pair)
 static inline int Has(U32 v, U32 bit) { int r = 1; if (!(v & bit)) r = 0; return r; }
 
 // Sets the bounds and the radius; the frame stays as it is. box may be 0.
-ObbShape* OrientedBox__InitFromCenterExtents(ObbShape* self, const Aabb* box)
+ObbShape* OrientedBox__SetBounds(ObbShape* self, const Aabb* box)
 {
     Aabb& bounds = self->box;
     self->type = kShapeObb;
@@ -108,7 +108,7 @@ ObbShape* OrientedBox__InitFromCenterExtents(ObbShape* self, const Aabb* box)
 // Constructor of ObbShape with a frame that belongs to someone else.
 ObbShape* OrientedBox__Construct(ObbShape* self, Mtx33* rot, Vec3f* pos, const Aabb* box)
 {
-    OrientedBox__InitFromCenterExtents(self, box);
+    OrientedBox__SetBounds(self, box);
     self->rot = rot;
     self->pos = pos;
     return self;

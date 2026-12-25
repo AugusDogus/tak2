@@ -140,7 +140,7 @@ static inline bool Shrink(PooledArray<TriangleHit>* hits, int n)
     if (pool->base + (end - n - sizeof(PooledObject)) < (char*)hits) return false;
     if (end == pool->top) {
         pool->top = end - n;
-        hits->self = pool->top;
+        hits->next = pool->top;
         hits->end = pool->top;
     } else {
         hits->end = end - n;

@@ -10,7 +10,7 @@ F32 kQueryXZHeight = 20.0f;
 F32 kQueryXZBottom = -20.0f;        // no code uses it
 F32 kQueryXZLength = 40.0f;
 
-// Copies what is known about the pair. The copy is not the kept hit of the ray.
+// Copies what is known about the pair, but not pos and normal. The copy is not the kept hit of the ray.
 static inline void Copy(RayObbPair& to, const RayObbPair& from)
 {
     to.ray = from.ray;
@@ -116,8 +116,8 @@ CollisionInterface* CollisionVolumeSet::NextChild()
     return 0;
 }
 
-// Index of the volume that the ray hits, -1 if there is none. With a ray that keeps the nearest hit it is the nearest one. The pair of
-// the hit is copied to out.
+// Index of the last volume that the ray hits, -1 if there is none. It need not be the nearest one: RayObbPair::Set gives the ray its old
+// limit back before each test. The pair of the hit is copied to out, without pos and normal (see Copy).
 extern "C" int CollisionVolumeSet__CastRay(CollisionVolumeSet* self, RayShape* ray, RayObbPair* out)
 {
     RayObbPair pair;
