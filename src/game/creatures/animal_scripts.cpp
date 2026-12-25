@@ -675,7 +675,7 @@ void Boar__RammedActor(ts_Actor* ts, int thread)
         if (avatar->mode != AVATAR_MODE_ROAM) return;
         CAvatar__AdjustHealth(avatar, -0.4f);
         if (avatar->healthState <= 2) CAvatar__JumpToWithHeight((CAvatar*)avatar, to, 3.0f);
-        if (AvatarModeRoam__GetStateId(avatar->modes[avatar->mode]) == AVATAR_ROAM_SHEEP && avatar->held) {
+        if (AvatarModeRoam__GetStateId((AvatarModeRoam*)avatar->modes[avatar->mode]) == AVATAR_ROAM_SHEEP && avatar->held) {
             heading = Heading(self);
             Veer(heading);
             to.Set(sinf(heading), 0.0f, cosf(heading));
@@ -798,7 +798,7 @@ void Boar__IgnoreCarriedSheep(ts_Actor* ts, int thread)
     CSimple* self = Self(ts);
     if (!IsType(avatar, kClass_Avatar)) return;
     if (avatar->mode != AVATAR_MODE_ROAM) return;
-    if (AvatarModeRoam__GetStateId(avatar->modes[avatar->mode]) != AVATAR_ROAM_SHEEP) return;
+    if (AvatarModeRoam__GetStateId((AvatarModeRoam*)avatar->modes[avatar->mode]) != AVATAR_ROAM_SHEEP) return;
     ActorInterface* sheep = (CSimple*)(CActor*)avatar->held;
     IgnoreActor(self, sheep);
 }

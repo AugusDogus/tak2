@@ -53,7 +53,7 @@ void Camera__PathCut(ts_Actor* ts, int thread) {
             CameraStack* stack = &mgr->stack;
             lbl_80405B58 = stack->CurrentId();
             if (gWorld->GetPlayer(0)->mode == AVATAR_MODE_ROAM) {
-                if (AvatarModeRoam__GetStateId(gWorld->GetPlayer(0)->CurrentMode()) == AVATAR_ROAM_FLEA) lbl_80405B58 = kFollowCam;
+                if (AvatarModeRoam__GetStateId((AvatarModeRoam*)gWorld->GetPlayer(0)->CurrentMode()) == AVATAR_ROAM_FLEA) lbl_80405B58 = kFollowCam;
             }
             CCameraMgr__SetBlendTime(mgr, 1.0f);
             mgr->CutTo(kPathCam);

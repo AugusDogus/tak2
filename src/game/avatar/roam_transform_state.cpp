@@ -64,7 +64,7 @@ void AvatarRoamTransform::BeginStep(F32 dt)
         ParticleEffect__Spawn("transform", &avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         Sfx__Play3DAtPos("transform", &avatar->CActor::pos, 0);
     }
-    AvatarModeRoam__BeginStep((char*)(AvatarModeRoam*)mode);
+    AvatarModeRoam__BeginStep(mode);
 }
 
 void AvatarRoamTransform::AfterSteps() { AvatarModeRoam__AfterSteps(mode); }

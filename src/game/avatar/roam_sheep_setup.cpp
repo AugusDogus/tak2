@@ -1,5 +1,4 @@
 // AvatarRoamSheep, carrying a sheep: constructor and destructor.
-#define OWNS_8013C9B0
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -17,10 +16,10 @@ AvatarRoamSheep::AvatarRoamSheep(CAvatar* owner, AvatarModeRoam* mode)
     AvatarRegisterScriptFunction(avatar, ScriptThunk_SheepIsOn, "SheepIsOn", this, 0);
     AvatarRegisterScriptFunction(avatar, ScriptThunk_SheepIsOff, "SheepIsOff", this, 0);
     AvatarRegisterScriptFunction(avatar, ScriptThunk_SheepWearShrinkDave, "SheepWearShrinkDave", this, 0);
-    emitter = 0;
+    sound = 0;
 }
 
 AvatarRoamSheep::~AvatarRoamSheep()
 {
-    if (emitter) SfxLoop__Stop((S32*)&emitter);
+    if (sound) SfxLoop__Stop((S32*)&sound);
 }

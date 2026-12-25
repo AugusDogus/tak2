@@ -157,7 +157,7 @@ extern "C" void AvatarRoamFlea__Begin(AvatarRoamFlea* self)
     self->hintShown = 0;
     self->hints = 0;
     float yaw = Atan2(-self->avatar->camera->rot.m[6], -self->avatar->camera->rot.m[8]);
-    Vec3f& dir = self->unk_1B4;
+    Vec3f& dir = self->startDirection;
     float s = sinf(yaw);
     float c = cosf(yaw);
     dir.Set(s, 0.0f, c);
@@ -178,17 +178,17 @@ extern "C" void AvatarRoamFlea__Begin(AvatarRoamFlea* self)
     SendEvent(EVENT_GO, self->avatar, self->flea);
     self->avatar->camera->SetMode(kGeneralCam);
     GeneralCamera* view = AimCamera(self->avatar);
-    self->savedView = *GeneralCamera_GetUp(view);
+    self->savedUp = *GeneralCamera_GetUp(view);
     Mtx33 rot;
     rot.SetRotY(yaw);
     Vec3f eye = self->avatar->CActor::pos + lbl_803C63DC * rot;
-    GeneralCamera_SetEye(view, eye - self->unk_1B4 * 0.625f);
-    GeneralCamera__SetDir(view, self->unk_1B4);
+    GeneralCamera_SetEye(view, eye - self->startDirection * 0.625f);
+    GeneralCamera__SetDir(view, self->startDirection);
     GeneralCamera_SetUp(view, lbl_803D6148);
     self->reticle = CreateEmitter("Reticle", &self->aimPoint, 0, 0, 0, 0, 0, 0, -1);
     self->aimPoint = *GeneralCamera_GetEye(view) + *GeneralCamera_GetDir(view) * 4.0f;
-    self->unk_1C4 = yaw;
-    self->unk_1C0 = 0.0f;
+    self->startYaw = yaw;
+    self->startPitch = 0.0f;
     self->aimYaw = yaw;
     self->aimPitch = 0.0f;
     self->shownPitch = 0.0f;
@@ -210,7 +210,7 @@ extern "C" void AvatarRoamFlea__Begin(AvatarRoamFlea* self)
 // Gives the view back to the follow camera, unless a cutscene has it.
 void AvatarRoamFlea::End()
 {
-    GeneralCamera_SetUp(AimCamera(avatar), savedView);
+    GeneralCamera_SetUp(AimCamera(avatar), savedUp);
     if (avatar->camera->stack.CurrentId() == kGeneralCam && !gGame->cutscenePlayer->IsRunning())
         avatar->camera->SetMode(kFollowCam);
     CutscenePlayer__UseFollowCamera(gGame->cutscenePlayer);

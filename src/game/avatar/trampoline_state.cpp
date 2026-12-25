@@ -30,7 +30,7 @@ AvatarRoamTrampoline::AvatarRoamTrampoline(CAvatar* avatar, AvatarModeRoam* mode
 {
     pad = 0;
     step = STEP_NONE;
-    savedCameraDistance = 0.5f;
+    savedCameraHeight = 0.5f;
 }
 
 static inline int WearsGuise(AvatarInventory* inventory)
@@ -48,7 +48,7 @@ void AvatarRoamTrampoline::Begin()
 {
     CAvatar__SetInputMap(avatar, 0);
     ZeroVec(avatar->vel);
-    unk_118 = 0;
+    event = 0;
     timer = 0.0f;
     AvatarInventory* inventory = avatar->inventory;
     if (WearsGuise(inventory)) AvatarInventory__UseItem(inventory, inventory->guise, 0, 1.0f);

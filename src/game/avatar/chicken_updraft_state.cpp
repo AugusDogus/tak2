@@ -58,10 +58,10 @@ extern "C" {
 // A pressed: a stroke adds to the speed. Without an updraft of at least 1 unit there is nothing to gain.
 void AvatarUpdraftChicken__FlapPressed(AvatarUpdraftChicken* self)
 {
-    self->unk_12C = 1;
+    self->flapPressed = 1;
     SetScriptVarInt(self->avatar, "chickenFlap", 1, 0);
     AvatarUpdraft updraft;
-    self->unk_128 = self->ChickenUpdraftFlapTime;
+    self->flapTimeLeft = self->ChickenUpdraftFlapTime;
     self->avatar->updraft->Get(&updraft);
     if (updraft.top - updraft.bottom < 1.0f) {
         self->speed = 0.0f;
@@ -73,7 +73,7 @@ void AvatarUpdraftChicken__FlapPressed(AvatarUpdraftChicken* self)
 }
 
 // A released.
-void AvatarUpdraftChicken__FlapReleased(AvatarUpdraftChicken* self) { self->unk_12C = 0; }
+void AvatarUpdraftChicken__FlapReleased(AvatarUpdraftChicken* self) { self->flapPressed = 0; }
 }
 
 // Lets the pitch approach an angle, at most a quarter turn.
@@ -91,8 +91,8 @@ void AvatarUpdraftChicken::Begin()
 {
     effect = CreateEmitter("Suit_Displacement", &avatar->CActor::pos, &avatar->vel, 0, 0, 0, 0, 0, -1);
     SetScriptVarInt(avatar, "chickenFlap", 0, 0);
-    unk_128 = 0.0f;
-    unk_12C = ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0);
+    flapTimeLeft = 0.0f;
+    flapPressed = ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0);
     F32 share;
     avatar->chickenMeter->Get(&share);
     speed = share * (ChickenUpdraftMaxSpeed - ChickenUpdraftTargetReleasedSpeed) + ChickenUpdraftTargetReleasedSpeed;
@@ -138,10 +138,10 @@ void AvatarUpdraftChicken::AfterSteps()
     float weight = tau + dt;
     float sum = speed * tau + target * dt;
     if (!IsZero(weight, sum)) speed = sum / weight;
-    if (unk_128 > 0.0f) {
-        unk_128 -= dt;
-        if (unk_128 <= 0.0f) {
-            unk_128 = 0.0f;
+    if (flapTimeLeft > 0.0f) {
+        flapTimeLeft -= dt;
+        if (flapTimeLeft <= 0.0f) {
+            flapTimeLeft = 0.0f;
             SetScriptVarInt(avatar, "chickenFlap", 0, 0);
         }
     }
@@ -204,7 +204,7 @@ extern "C" void AvatarUpdraftChicken__Stick(AvatarUpdraftChicken* self, float x,
             self->centred = 1;
         }
     } else {
-        AvatarRoamChicken__SetCamera((char*)&self->avatar->roamMode.chicken, 1);
+        AvatarRoamChicken__SetCamera(&self->avatar->roamMode.chicken, 1);
         if (Abs(x) < 0.0001f) x = 0.0f;
         SetYawRate(self->mode, -x * self->ChickenUpdraftMaxTurnRate, self->ChickenUpdraftTurnTimeConstant);
         SetSpeed(self->mode, y * self->ChickenUpdraftMaxFlapSpeed, self->ChickenUpdraftHorizontalTimeConstant);
@@ -225,12 +225,12 @@ int AvatarUpdraftChicken::Save(void* data, int save)
     ChickenUpdraftRecord* record = (ChickenUpdraftRecord*)data;
     if (save) {
         record->speed = speed;
-        record->flapTime = unk_128;
+        record->flapTime = flapTimeLeft;
     } else {
         Begin();
-        if (unk_12C) {
+        if (flapPressed) {
             float time = record->flapTime;
-            unk_128 = time;
+            flapTimeLeft = time;
             if (time > 0.0f) SetScriptVarInt(avatar, "chickenFlap", 1, 0);
         }
         speed = record->speed;

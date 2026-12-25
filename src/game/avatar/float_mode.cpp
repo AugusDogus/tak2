@@ -5,7 +5,6 @@
 #include "game/camera.h"
 #include "game/collision.h"
 #include "game/level.h"
-#include "game/offset.h"
 #include "game/path.h"
 #include "game/query.h"
 #include "game/world.h"
@@ -30,8 +29,8 @@ Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathMan
 __asm__(".set _vt.19FCB_Behavior_36E748,lbl_8036E748");     // the vtable is in another file
 
 // The state that runs, and the state that Begin and Continue switch to. The mode has only one: &state.
-static inline AvatarState*& Current(AvatarModeFloat* mode) { return OFF(AvatarState*, mode, 0x12C); }
-static inline AvatarState*& Next(AvatarModeFloat* mode) { return OFF(AvatarState*, mode, 0x130); }
+static inline AvatarState*& Current(AvatarModeFloat* mode) { return mode->current; }
+static inline AvatarState*& Next(AvatarModeFloat* mode) { return mode->next; }
 
 AvatarModeFloat::AvatarModeFloat(CAvatar* a) : AvatarMode(a), body(a, 0), state(a, this)
 {

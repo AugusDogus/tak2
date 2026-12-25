@@ -1,11 +1,9 @@
-// The ground of the avatar in the roam mode: searching for it, the values that the mode computes on demand, and what the ground does to
-// speed and sound.
-#define OWNS_80138EC8
+// The ground of the avatar in the roam mode: searching for it, the values that the mode computes on demand, and what the ground
+// does to speed and sound.
 #include "math/plain_calls.h"
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
-#include "game/offset.h"
 #include "game/query.h"
 #include "game/simple.h"
 
@@ -52,8 +50,8 @@ static inline Vec3f CrossProduct(const Vec3f& a, const Vec3f& b)
 }
 static inline void SetGroundHit(CAvatar* avatar, RayHit* hit) { avatar->groundHit->Set(hit); }
 
-// The searches for the ground cast rays in a loop. There CCollisionMgr::Find and RayHit::Fill give other code, so these are the same with
-// small changes. RayResult is a PooledListChunk that stores its vtable after the pool.
+// The searches for the ground cast rays in a loop. There CCollisionMgr::Find and RayHit::Fill give other code, so these are the
+// same with small changes. RayResult is a PooledListChunk that stores its vtable after the pool.
 struct RayResult {
     MarkPool* pool;
     S32 prev, self, end;
@@ -193,17 +191,17 @@ static inline void CopyHit(RayHit& to, const RayHit& from)
 }
 
 extern "C" {
-// Searches the ground around a point with one downward segment for each sample direction, from `above` over the point to `below` (negative
-// when it is under the point). The hit nearest to the start is left in *out. Returns 0 if there is none.
+// Searches the ground around a point with one downward segment for each sample direction, from `above` over the point to `below`
+// (negative when it is under the point). The hit nearest to the start is left in *out. Returns 0 if there is none.
 int AvatarModeRoam__FindGround(AvatarModeRoam* self, Vec3f* pos, float above, float below, RayHit* out)
 {
     CQueryLine query;
     RayHit hit;
     gCollision->pool.Rewind();
-    AvatarRoamState* state = OFF(GP(AvatarRoamState), self, 0x638);
+    AvatarRoamState* state = self->state;
     query.includeMask = *(const Flags*)state->AvatarRoamState_v28();
     query.excludeMask = kLayer0A000000;
-    ActorInterface* other = OFF(GP(AvatarRoamState), self, 0x638)->AvatarState_v19();
+    ActorInterface* other = self->state->AvatarState_v19();
     if (other) query.Ignore(other->ActorInterface_v05());
     out->t = 1.1f;      // more than the end of the segments
     query.ray.start.y = pos->y + above;
@@ -219,7 +217,8 @@ int AvatarModeRoam__FindGround(AvatarModeRoam* self, Vec3f* pos, float above, fl
     return found;
 }
 
-// CAvatar::groundHit: the highest hit of rays that start at the top of the avatar. Without a hit the height is -10000 and the surface 0xFF.
+// CAvatar::groundHit: the highest hit of rays that start at the top of the avatar. Without a hit the height is -10000 and the
+// surface 0xFF.
 void AvatarModeRoam__ComputeGroundHit(AvatarModeRoam* self)
 {
     gCollision->pool.Rewind();
@@ -249,7 +248,7 @@ void AvatarModeRoam__ComputeIsOnGround(AvatarModeRoam* self)
     self->avatar->groundHit->Get(&hit);
     S32 onGround = 0;
     if (hit.surface != 0xff && !(hit.normal.y < 1e-6f)) {
-        float y = self->avatar->CActor::pos.y + self->unk_28D8;
+        float y = self->avatar->CActor::pos.y + self->footLift;
         AvatarRoamForm* form = self->tuning.form;
         if (!(y >= hit.pos.y + form->StepHeight) && !(y <= hit.pos.y - form->CollisionBuffer)) onGround = 1;
     }
@@ -282,7 +281,7 @@ void AvatarModeRoam__ComputeCeilingHeight(AvatarModeRoam* self)
     self->avatar->ceilingHeight->Set(&height);
 }
 
-// CAvatar::control: marks the stored value as valid, it is set elsewhere.
+// CAvatar::control: the value stays as it was set.
 void AvatarModeRoam__ComputeControl(AvatarModeRoam* self) { self->control.valid = 1; }
 
 // Changes the actor that the avatar stands on, 0 for none, and tells the old and the new one.
@@ -296,15 +295,15 @@ void AvatarModeRoam__SetGround(AvatarModeRoam* self, CActor* ground)
     if (ground && IsType(ground, kClass_Simple)) ((CSimple*)ground)->Simple_v48(self->avatar, self->tuning.form->SupportMass);
 }
 
-// Takes over the plane of the ground: its normal, the height of the avatar above it, and the surface. A steep slope counts as the slick
-// surface.
+// Takes over the plane of the ground: its normal, the height of the avatar above it, and the surface. A steep slope counts as the
+// slick surface.
 void AvatarModeRoam__SetGroundPlane(AvatarModeRoam* self, RayHit* hit)
 {
     self->groundNormal = hit->normal;
     Vec3f* normal = &self->groundNormal;
     Vec3f offset = self->groundPos - hit->pos;
-    self->unk_2830 = Dot(*normal, offset) / normal->y;
-    if (self->unk_2830 < 0.0f) self->unk_2830 = 0.0f;
+    self->heightAboveGround = Dot(*normal, offset) / normal->y;
+    if (self->heightAboveGround < 0.0f) self->heightAboveGround = 0.0f;
     if (normal->y > self->slickSlopeCos) SetSurface(self, 0, hit->surface);
     else SetSurface(self, 1, self->tuning.slickSurfaceId);
 }
@@ -326,8 +325,8 @@ void AvatarModeRoam__GetActorVelocityAt(AvatarModeRoam* self, CActor* actor, Vec
     }
 }
 
-// Leaves a trampoline: the vertical speed becomes the one that a throw from the height and with the speed of the trampoline has at the
-// place of the avatar. If the throw does not get that high the speed is 0, and the height of the throw is added to the place of the avatar.
+// Leaves a trampoline: the vertical speed becomes the one that a throw from the height and with the speed of the trampoline has at
+// the place of the avatar. If the throw does not get that high the speed is 0, and the height of the throw is added to the place.
 void AvatarModeRoam__LeaveTrampoline(AvatarModeRoam* self)
 {
     CActor* trampoline = self->oldGround;
@@ -346,15 +345,16 @@ void AvatarModeRoam__LeaveTrampoline(AvatarModeRoam* self)
     }
 }
 
-// Changes the time constant and the damping of turning on surfaces whose first setting is 5 or more (probably slippery ones). On the
-// ground the turn (radians) also limits the speed: 45% for more than 10 degrees below speed 1, else down to 30% at 125 degrees.
-void AvatarModeRoam__AdjustSlipperyTurn(AvatarModeRoam* self, F32* timeConstant, F32* damping, int enabled, int onGround, float turn)
+// Changes the time constant and the damping of turning on surfaces with a static friction of 5 or more. On the ground the turn
+// (radians) also limits the speed: 45% for more than 10 degrees below speed 1, else down to 30% at 125 degrees.
+void AvatarModeRoam__AdjustSlipperyTurn(AvatarModeRoam* self, F32* timeConstant, F32* damping, int enabled, int onGround,
+    float turn)
 {
     if (enabled == 0) return;
-    F32 slipperiness;
-    F32 unused;
-    AvatarRoamTuning__GetFriction(&self->tuning, self->oldSurface, &slipperiness, &unused);
-    if (slipperiness < 5.0f) return;
+    F32 stickFriction;
+    F32 slideFriction;                  // not used
+    AvatarRoamTuning__GetFriction(&self->tuning, self->oldSurface, &stickFriction, &slideFriction);
+    if (stickFriction < 5.0f) return;
     float speed = self->avatar->stepVel.Length();
     if (onGround) {
         *timeConstant = *timeConstant * 0.55f;
@@ -373,7 +373,7 @@ void AvatarModeRoam__AdjustSlipperyTurn(AvatarModeRoam* self, F32* timeConstant,
             angle *= angle;
             share = 1.0f - angle * 0.7f;
         }
-        self->goalSpeed = self->unk_28AC * share;
+        self->goalSpeed = self->stepGoalSpeed * share;
         self->unk_28D0 = 0;
     } else {
         *timeConstant = *timeConstant * 0.9f;

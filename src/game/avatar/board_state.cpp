@@ -49,8 +49,8 @@ AvatarBoardState::AvatarBoardState(CAvatar* avatar, AvatarModeBoard* mode)
     sounds[BOARD_LOOP_WIND] = 0;
     sounds[BOARD_LOOP_WIND2] = 0;
     sounds[BOARD_LOOP_TURBO] = 0;
-    unk_96C = 0;
-    unk_940 = 1;
+    justBegan = 0;
+    pathCameraSeen = 1;
     AvatarRegisterScriptFunction(this->avatar, ScriptThunk_BoardJumpLaunch, "BoardJumpLaunch", this, 0);
     AvatarRegisterScriptMethod(this->avatar, onBoardWallSplatFreeze.Set(this, &AvatarBoardState::BoardWallSplatFreeze),
         "BoardWallSplatFreeze", 0);
@@ -132,22 +132,22 @@ extern "C" void AvatarBoardState__Reset(AvatarBoardState* self)
     ZeroVec(self->velocity);
     SetY(self->velocity, -9.8f);
     self->steer = 0.0f;
-    ZeroVec(self->acceleration);
+    ZeroVec(self->modelAngles);
     self->gravity = -11.8f;
     self->unk_9BC = 0.25f;
     float one = 1.0f;
-    self->unk_9A8 = 3.0f;
+    self->airDrag = 3.0f;
     self->unk_9B0 = 1.05f;
     self->unk_9A4 = 0.05f;
     self->steer = 0.0f;
     self->slopePitch = 0.0f;
     self->slopeRoll = 0.0f;
-    self->unk_9AC = one;
+    self->airGravityScale = one;
     self->unk_9B8 = one;
-    self->lean = 0.0f;
-    self->unk_9B4 = 0.0f;
-    self->unk_9FC = 0.1f;
-    self->lives = (int)self->avatar->inventory->slots[ITEM_FEATHERS].amount;
+    self->yawRate = 0.0f;
+    self->airTilt = 0.0f;
+    self->liftDistance = 0.1f;
+    self->feathers = (int)self->avatar->inventory->slots[ITEM_FEATHERS].amount;
 
     self->warningText.SetShadow(1, 255, 2, 2);
     self->warningText.SetColorRGBA8(255, 32, 32, 255);
@@ -157,7 +157,7 @@ extern "C" void AvatarBoardState__Reset(AvatarBoardState* self)
     self->warningText.SetText("Wrong Way");
     self->warningText.Hide();
     self->warningText.Draw();
-    self->unk_A10 = 0.0f;
+    self->wrongWayTime = 0.0f;
 
     float y = (float)(U32)self->avatar->playerIndex * 240.0f + 44.0f;
     self->timerText.SetShadow(1, 255, 2, 2);
@@ -181,17 +181,17 @@ extern "C" void AvatarBoardState__Reset(AvatarBoardState* self)
     self->scoreText.Draw();
 
     AvatarTrickTracker__ClearScore(&self->tracker);
-    self->unk_934 = 0.0f;
-    self->unk_938 = 10.0f;
+    self->totalAirTime = 0.0f;
+    self->scoreTextTime = 10.0f;
     self->airTime = 0.0f;
-    self->unk_93C = 0;
+    self->hasBeenGrounded = 0;
     AvatarTrickTracker__Clear(&self->tracker);
     if (self->avatar->snowTrack) {
         TireTrack__FreePiece(self->avatar->snowTrack);
         // The last player clears the tracks of all.
         if ((U32)self->avatar->playerIndex + 1 == gWorld->setup->numPlayers) TireTrackMgr__FreeAllPieces(gTracks);
     }
-    self->unk_960 = 0;
+    self->hadTrack = 0;
 }
 
 void AvatarBoardState::AvatarBoardState_v29() {}
@@ -207,7 +207,7 @@ void AvatarBoardState::Place(Vec3f* pos, float heading)
     avatar->yaw = heading;
     grounded = 0;
     wasGrounded = 0;
-    unk_960 = 0;
+    hadTrack = 0;
     AvatarTrickTracker* tricks = &tracker;
     AvatarTrickTracker__Reset(tricks, 0);
     AvatarTrickTracker__SetAngle(tricks, 0.0f, 0);
@@ -221,8 +221,8 @@ void AvatarBoardState::Place(Vec3f* pos, float heading)
     ZeroVec(origin);
     Vec3f forward;
     Vec3f up(0.0f, 1.0f, 0.0f);
-    unk_944 = 1;
-    unk_974 = 0;
+    frozen = 1;
+    controlled = 0;
     MathUtil__OffsetPointXZByAngle(heading * lbl_80406F8C + 90.0f, 1.0f, &origin, &forward);
     SetY(forward, 0.0f);
     NormFast(forward);
@@ -230,15 +230,15 @@ void AvatarBoardState::Place(Vec3f* pos, float heading)
     roll = 0.0f;
     pitch = 0.0f;
     flipped = 0;
-    unk_A3C = 0;
+    jumpArmed = 0;
     warningText.Hide();
     warningText.Draw();
-    unk_A10 = 0.0f;
+    wrongWayTime = 0.0f;
     SfxLoop__Stop(&sounds[BOARD_LOOP_RAIL]);
     BoardMeter__Create(avatar->playerIndex);
-    unk_93C = 0;
+    hasBeenGrounded = 0;
     airTime = 0.0f;
-    unk_938 = 10.0f;
+    scoreTextTime = 10.0f;
 }
 
 // The avatar appears. After the first time it stays hidden for a second behind an effect; AvatarState_v04 shows it then.
@@ -271,12 +271,12 @@ void AvatarBoardState::AvatarState_v04()
 }
 
 extern "C" {
-// Stops the avatar at the wall. unk_944 keeps the ride from moving it.
+// Stops the avatar at the wall. While frozen is set the ride does not move it.
 void BoardWallSplatFreeze(AvatarBoardState* self)
 {
     self->avatar->vel.Zero();
     self->velocity.Zero();
-    self->unk_944 = 1;
+    self->frozen = 1;
 }
 
 // Lets the avatar go again: it slides back from the wall at 2 units per second, its trick angles return to 0.
@@ -288,7 +288,7 @@ void BoardWallSplatRepel(AvatarBoardState* self)
     AvatarTrickTracker__TurnTo(tricks, 0, 0.0f);
     AvatarTrickTracker__TurnTo(tricks, 1, 0.0f);
     AvatarTrickTracker__TurnTo(tricks, 2, 0.0f);
-    self->unk_944 = 0;
+    self->frozen = 0;
     self->velocity.x = -2.0f;
 }
 

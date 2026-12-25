@@ -94,7 +94,7 @@ extern "C" int AvatarTrickTracker__ScoreCombo(AvatarTrickTracker* self, int land
             if (!n->next) {
                 TrickHold* t = new TrickHold;
                 memset(t, 0, sizeof(TrickHold));
-                t->feathers = self->unk_4C;
+                t->feathers = self->feathersCollected;
                 t->from.x = n->to.x;
                 t->from.y = n->to.y;
                 t->from.z = n->to.z;
@@ -264,7 +264,7 @@ extern "C" int AvatarTrickTracker__ScoreCombo(AvatarTrickTracker* self, int land
         }
     }
     if (strlen(TrickText__Get(final))) {
-        int feathers = self->unk_4C - ((TrickHold*)self->holds)->feathers;
+        int feathers = self->feathersCollected - ((TrickHold*)self->holds)->feathers;
         delete self->text;
         self->text = new TextItem;
         if (!landed) self->text->SetColorRGBA8(255, 32, 32, 255);
@@ -335,10 +335,10 @@ struct TrickTrackerRecord {
     struct Words { S32 a, b, c, d; };
 
     Vec3f angles;
-    Vec3f unk_14;                       // 0x0C
+    Vec3f goalAngles;                       // 0x0C
     Words unk_38;                       // 0x18
-    S32 unk_4C;                         // 0x28
-    Vec3f unk_168;                      // 0x2C
+    S32 feathersCollected;                         // 0x28
+    Vec3f lastTurn;                      // 0x2C
     S32 total;                          // 0x38
     S32 record;
     S32 feathers;
@@ -354,19 +354,19 @@ void AvatarTrickTracker__Save(AvatarTrickTracker* self, TrickTrackerRecord* reco
     AvatarTrickTracker__GetSaveSize(self);
     if (save) {
         record->angles.x = self->angles.x; record->angles.y = self->angles.y; record->angles.z = self->angles.z;
-        record->unk_14.x = self->unk_14.x; record->unk_14.y = self->unk_14.y; record->unk_14.z = self->unk_14.z;
-        record->unk_38 = *(TrickTrackerRecord::Words*)&self->unk_38;
-        record->unk_4C = self->unk_4C;
-        record->unk_168.x = self->unk_168; record->unk_168.y = self->unk_16C; record->unk_168.z = self->unk_170;
+        record->goalAngles.x = self->goalAngles.x; record->goalAngles.y = self->goalAngles.y; record->goalAngles.z = self->goalAngles.z;
+        record->unk_38 = *(TrickTrackerRecord::Words*)&self->rotation;
+        record->feathersCollected = self->feathersCollected;
+        record->lastTurn.x = self->lastTurn.x; record->lastTurn.y = self->lastTurn.y; record->lastTurn.z = self->lastTurn.z;
         record->total = self->total;
         record->record = self->record;
         record->feathers = self->feathers;
     } else {
         self->angles.x = record->angles.x; self->angles.y = record->angles.y; self->angles.z = record->angles.z;
-        self->unk_14.x = record->unk_14.x; self->unk_14.y = record->unk_14.y; self->unk_14.z = record->unk_14.z;
-        *(TrickTrackerRecord::Words*)&self->unk_38 = record->unk_38;
-        self->unk_4C = record->unk_4C;
-        self->unk_168 = record->unk_168.x; self->unk_16C = record->unk_168.y; self->unk_170 = record->unk_168.z;
+        self->goalAngles.x = record->goalAngles.x; self->goalAngles.y = record->goalAngles.y; self->goalAngles.z = record->goalAngles.z;
+        *(TrickTrackerRecord::Words*)&self->rotation = record->unk_38;
+        self->feathersCollected = record->feathersCollected;
+        self->lastTurn.x = record->lastTurn.x; self->lastTurn.y = record->lastTurn.y; self->lastTurn.z = record->lastTurn.z;
         self->total = record->total;
         self->record = record->record;
         self->feathers = record->feathers;

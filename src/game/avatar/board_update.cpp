@@ -77,7 +77,7 @@ static inline int Score(const AvatarTrickTracker* tricks) { return tricks->total
 static inline int HasNoRail(const AvatarTrickTracker* tricks) { return tricks->rail == 0; }
 static inline SplinePath* Rail(const AvatarTrickTracker* tricks) { return (SplinePath*)tricks->rail; }
 static inline const Vec3f& Angles(const AvatarTrickTracker* tricks) { return tricks->angles; }
-static inline void ClearStepValue(AvatarTrickTracker* tricks) { tricks->unk_4C = 0; }
+static inline void ClearStepValue(AvatarTrickTracker* tricks) { tricks->feathersCollected = 0; }
 
 static inline bool SameSign(float a, float b)
 {
@@ -114,11 +114,11 @@ void AvatarBoardState::Touch(CActor* other, Contact* contact)
     // Compares the state, not the avatar, so it is always surfaceB.
     if ((void*)this == (void*)contact->b) id = surfaceA;
     else id = surfaceB;
-    AvatarSurface* surface = AvatarSurfaceRecord__Find(lbl_8040513C, unk_958, id);
+    AvatarSurface* surface = AvatarSurfaceRecord__Find(lbl_8040513C, surfaceType, id);
     if (!AvatarBoardState__IsSurfaceFrictionless(this, surface) && AvatarBoardState__IsSurfaceRideable(this, surface)) return;
     if (AvatarBoardState__IsSurfaceFrictionless(this, surface)) {
         boostTime = 0.0f;
-        unk_A2C = 0.0f;
+        boostStrength = 0.0f;
     }
     forward = avatar->rot.Row(0);
     up.Set(0.0f, 1.0f, 0.0f);
@@ -203,17 +203,17 @@ extern "C" void AvatarBoardState__Finish(AvatarBoardState* self)
 // score.
 void AvatarBoardState::Think()
 {
-    if (CAvatar__IsControlEnabled(avatar) && unk_974 == 0) {
-        unk_944 = 0;
-        unk_974 = 1;
+    if (CAvatar__IsControlEnabled(avatar) && controlled == 0) {
+        frozen = 0;
+        controlled = 1;
         if (avatar->snowSprayEmitter) Emitter__Activate(avatar->snowSprayEmitter);
         finished = 0;
         done = 0;
         AvatarTrickTracker__HideTexts(&tracker, 0);
     }
     if (!CAvatar__IsControlEnabled(avatar)) {
-        unk_974 = 0;
-        unk_944 = 1;
+        controlled = 0;
+        frozen = 1;
         if (avatar->snowSprayEmitter) Emitter__Deactivate(avatar->snowSprayEmitter);
         AvatarTrickTracker__HideTexts(&tracker, 1);
     }
@@ -224,10 +224,10 @@ void AvatarBoardState::Think()
         unk_94C = 0.0f;
         unk_950 = 0.0f;
     }
-    if (unk_A0C > 0.0f) unk_A0C -= gTime.dt;
+    if (hopDelay > 0.0f) hopDelay -= gTime.dt;
     float glow = 0.0f;
     if (boostTime > 0.0f) {
-        glow = unk_A2C * 1.8f + 0.1f;
+        glow = boostStrength * 1.8f + 0.1f;
         if (glow > 1.0f) glow = 1.0f;
     }
     float health = avatar->health / avatar->maxHealth;
@@ -264,27 +264,27 @@ void AvatarBoardState::Think()
         float along = Dot(way, v);
         int wrong = 0;
         if (along < -cosf(Rad(30.0f))) wrong = avatar->stunTime <= 0.0f;
-        if (wrong) unk_A10 += gTime.dt;
-        else unk_A10 = 0.0f;
+        if (wrong) wrongWayTime += gTime.dt;
+        else wrongWayTime = 0.0f;
         if (wrong) {
-            if (!SphereText__IsDrawable(&warningText) && unk_A10 > 1.0f) {
+            if (!SphereText__IsDrawable(&warningText) && wrongWayTime > 1.0f) {
                 CMenuItem__Show(&warningText);
                 CMenuItem__Draw(&warningText);
             }
         } else {
-            unk_A10 = 0.0f;
+            wrongWayTime = 0.0f;
             if (SphereText__IsDrawable(&warningText)) {
                 CMenuItem__Hide(&warningText);
                 CMenuItem__Draw(&warningText);
             }
         }
     }
-    float time = unk_934;
+    float time = totalAirTime;
     int minutes = (int)(time * (1.0f / 60.0f));
     time -= (float)(minutes * 60);
     int seconds = (int)time;
     int hundredths = (int)((time - (float)seconds) * 100.0f);
-    if (unk_970 == 0 && lbl_804050E8 == 0 && CAvatar__IsControlEnabled(avatar)) {
+    if (isJujuJunior == 0 && lbl_804050E8 == 0 && CAvatar__IsControlEnabled(avatar)) {
         char text[64];
         switch (gWorld->setup->level) {
         case LEVEL_D_SNOW:
@@ -293,7 +293,7 @@ void AvatarBoardState::Think()
         case LEVEL_D_SNOWTRICK:
             if ((S32)gWorld->setup->numPlayers > 1) sprintf(text, "Air Time: %d:%02d:%02d", minutes, seconds, hundredths);
             else sprintf(text, "Air Time: %d:%02d:%02d / %d:%02d:%02d", minutes, seconds, hundredths, 1, 0, 0);
-            lbl_8040641C[avatar->playerIndex] = unk_934;
+            lbl_8040641C[avatar->playerIndex] = totalAirTime;
             CTextItem__SetText(&timerText, text);
             break;
         case LEVEL_D_SANDAIR:
@@ -331,8 +331,8 @@ void AvatarBoardState::Step(F32 dt)
     TrickResult result;
     Vec3f boardUp, normal, right, pos;
     Mtx44 m;
-    if (gCameraMgr->stack.CurrentId() == kPathCam && unk_940 == 0) {
-        unk_940 = 1;
+    if (gCameraMgr->stack.CurrentId() == kPathCam && pathCameraSeen == 0) {
+        pathCameraSeen = 1;
         int level = gWorld->setup->level;
         if (level > LEVEL_D_PHNX)
             if (level <= LEVEL_D_SNOWTRICK) CPersistentData__SetInt(&gGame->persistentData, "SnowPathCameraStarted", 1);
@@ -359,13 +359,13 @@ void AvatarBoardState::Step(F32 dt)
     ts_Actor* ts = avatar->ts;
     if (unk_948) return;
     AvatarBoardState__ProbeGroundPoints(this);
-    if (lbl_8040514C == 0 && unk_944 == 0) {
+    if (lbl_8040514C == 0 && frozen == 0) {
         // Leaning into a turn raises the limit of the lean, up to 180 degrees.
-        if (SameSign(turn, bodyLean) && Abs(turn) > 0.25f) {
+        if (SameSign(stickX, bodyLean) && Abs(stickX) > 0.25f) {
             float limit = lbl_80406F88 * 180.0f;
             float rate = limit - lbl_80406F88 * 60.0f;
             float half = dt * 0.5f;
-            maxLean += rate * half * Abs(turn);
+            maxLean += rate * half * Abs(stickX);
             if (maxLean > limit) maxLean = limit;
         }
         if (grounded && tracker.state != RAIL_RIDING) {
@@ -424,7 +424,7 @@ void AvatarBoardState::Step(F32 dt)
         if (lbl_80405158 > 20.0f) lbl_80405158 = 20.0f;
         return;
     }
-    if (unk_944 == 0) {
+    if (frozen == 0) {
         AvatarBoardState__UpdateGrounded(this, dt);
         CActor__SetAnimScriptVarInt(avatar, "onGround", grounded, 0);
         AvatarBoardState__GetTrickMatrix(this, &m);
@@ -432,7 +432,7 @@ void AvatarBoardState::Step(F32 dt)
         boardUp = m.Up();
         right = m.Right();
         normal = groundNormal;
-        if (boostTime > 0.0f && unk_964 == 0) {
+        if (boostTime > 0.0f && slipping == 0) {
             if (!boosting) {
                 DisplayShake__AddTimed(&lbl_803E0370, 2, 9999.0f, 1.0f);
                 Sfx__Play3D("turbo", avatar, 1.0f, 1.0f, &sounds[BOARD_LOOP_TURBO]);
@@ -448,7 +448,7 @@ void AvatarBoardState::Step(F32 dt)
                 boosting = 1;
             }
         }
-        if (!(boostTime > 0.0f) || unk_964) {
+        if (!(boostTime > 0.0f) || slipping) {
             if (boosting) {
                 boostTime = 0.0f;
                 DisplayShake__Reset(&lbl_803E0370);
@@ -457,13 +457,13 @@ void AvatarBoardState::Step(F32 dt)
                 boosting = 0;
             }
         }
-        if (boostTime > 0.0f && tracker.lanes != lbl_803A369C) {
+        if (boostTime > 0.0f && tracker.trickSet != lbl_803A369C) {
             AvatarTrickTracker__ClearTricks(&tracker);
             AvatarTrickTracker__AddTricks(&tracker, (BoardTrick**)lbl_803A369C);
-            tracker.lanes = lbl_803A369C;
+            tracker.trickSet = lbl_803A369C;
         }
         if (!grounded) {
-            if (unk_93C) {
+            if (hasBeenGrounded) {
                 char timeText[16];
                 airTime += dt;
                 int seconds = (int)airTime;
@@ -472,14 +472,14 @@ void AvatarBoardState::Step(F32 dt)
                 CMenuItem__SetColorRGBA8(text, 0xff, 0xff, 0x20, 0xff);
                 if (gWorld->setup->level == LEVEL_D_SNOWTRICK) CTextItem__SetText(text, timeText);
                 CMenuItem__Draw(text);
-                unk_938 = 0.0f;
+                scoreTextTime = 0.0f;
             }
             AvatarBoardState__UpdateAir(this, ts, dt);
             AvatarTrickTracker__UpdateInAir(&tracker, dt, &result, avatar->input);
             AvatarBoardState__ApplyTrickResult(this, &result, dt);
         } else {
-            unk_93C = 1;
-            unk_A04 = 0;
+            hasBeenGrounded = 1;
+            canFlip = 0;
             if (!wasGrounded) {
                 // Landed backwards: the rider turns around and rides on the other way.
                 float yaw = AbsDouble(WrapPi(Angles(&tracker).y * lbl_80406F88) * lbl_80406F8C);
@@ -492,19 +492,19 @@ void AvatarBoardState::Step(F32 dt)
                 AvatarBoardState__ApplyTrickResult(this, &result, dt);
             }
             // The time of the last jump stays on the screen for 5 seconds.
-            unk_938 += dt;
-            if (unk_938 > 5.0f) {
+            scoreTextTime += dt;
+            if (scoreTextTime > 5.0f) {
                 TextItem* text = &scoreText;
                 CTextItem__SetText(text, "");
                 CMenuItem__Draw(text);
             }
             if (airTime > 0.0f) {
                 airTime = (float)(int)(airTime * 100.0f);
-                unk_934 += airTime * 0.01f;
+                totalAirTime += airTime * 0.01f;
                 TextItem* text = &scoreText;
                 CMenuItem__SetColorRGBA8(text, 0x20, 0xff, 0x20, 0xff);
                 CMenuItem__Draw(text);
-                unk_938 = 0.0f;
+                scoreTextTime = 0.0f;
             }
             airTime = 0.0f;
             AvatarBoardState__UpdateGround(this, ts, dt);
@@ -514,20 +514,20 @@ void AvatarBoardState::Step(F32 dt)
     }
     AvatarTrickTracker__UpdateAngles(&tracker, 1, dt);
     int track = 0;
-    ToRadians(acceleration, tracker.angles);
-    AvatarBoardState__RotateModel(this, acceleration);
+    ToRadians(modelAngles, tracker.angles);
+    AvatarBoardState__RotateModel(this, modelAngles);
     AvatarBoardState__UpdateAnimation(this, dt);
-    if (grounded && !unk_964 && !crash) track = 1;
+    if (grounded && !slipping && !crash) track = 1;
     if (tracker.state && Rail(&tracker)) track = 0;
     if (track) {
         Vec3f v;
         v = avatar->vel;
-        if (unk_960 && groundDistances[3] < 5000.0f) TireTrack__Update((TireTrack*)avatar->snowTrack, &groundPoints[3], &v, 1);
+        if (hadTrack && groundDistances[3] < 5000.0f) TireTrack__Update((TireTrack*)avatar->snowTrack, &groundPoints[3], &v, 1);
         else TireTrack__Update((TireTrack*)avatar->snowTrack, &groundPoints[3], &v, 0);
     }
     if (boostTime > 0.0f) boostTime -= dt;
     if (boostTime < 0.0f) boostTime = 0.0f;
-    unk_960 = track;
+    hadTrack = track;
     wasGrounded = grounded;
 }
 
@@ -540,7 +540,7 @@ extern "C" void AvatarBoardState__ApplyTrickResult(AvatarBoardState* self, Trick
     if (flags & kTrickRollRight) AvatarTrickTracker__Turn(&self->tracker, -gTrickRollRate * dt, 0);
     if (flags & kTrickSpinLeft) AvatarTrickTracker__Turn(&self->tracker, gTrickSpinRate * dt, 1);
     if (flags & kTrickSpinRight) AvatarTrickTracker__Turn(&self->tracker, -gTrickSpinRate * dt, 1);
-    if (self->unk_A04) {
+    if (self->canFlip) {
         if (flags & kTrickFlipLeft) AvatarTrickTracker__Turn(&self->tracker, gTrickFlipRate * dt, 2);
         if (flags & kTrickFlipRight) AvatarTrickTracker__Turn(&self->tracker, -gTrickFlipRate * dt, 2);
     }
@@ -560,7 +560,7 @@ extern "C" void AvatarBoardState__ApplyTrickResult(AvatarBoardState* self, Trick
     }
     if (result->feathers && !(result->flags & kTrickCrash)) {
         AvatarInventory__AddItem(self->avatar->inventory, 3, 0, (float)result->feathers);
-        self->tracker.unk_4C = 0;
+        self->tracker.feathersCollected = 0;
     }
     if (result->flags & kTrickHalfTurn) Sfx__Play3D("rotation_air", self->avatar, 1.0f, 0.0f, 0);
     if (result->flags & kTrickLanded) SayLine(self->avatar, "successful_grunt", 1.0f);
@@ -628,7 +628,7 @@ static inline int SteerSide(const AvatarBoardState* self)
 }
 
 // Chooses the riding animation from the one that plays: variants for steering and for the slope, a hop to push off when the
-// board is slow, and the crouch while the jump button is held. unk_9DC is the y position of the stick: pulled back it brakes.
+// board is slow, and the crouch while the jump button is held. stickY is the y position of the stick: pulled back it brakes.
 extern "C" void AvatarBoardState__UpdateAnimation(AvatarBoardState* self, float dt)
 {
     ts_Actor* ts = self->avatar->ts;
@@ -638,13 +638,13 @@ extern "C" void AvatarBoardState__UpdateAnimation(AvatarBoardState* self, float 
         CAvatar__StartAnimation(self->avatar, BOARD_ANIM_STAND, 0, 0, 0, 1);
         label = BOARD_ANIM_STAND;
     }
-    if (self->unk_96C) {
-        self->unk_96C = 0;
+    if (self->justBegan) {
+        self->justBegan = 0;
         return;
     }
     if ((label & 0xff) != BOARD_KIND_CRASH) self->tracker.enabled = 1;
     if (self->grounded && !self->tracker.rail) {
-        if (self->unk_9DC < -0.8f && self->velocity.x > 0.0f && !self->unk_964) {
+        if (self->stickY < -0.8f && self->velocity.x > 0.0f && !self->slipping) {
             self->velocity.x -= dt * 15.0f;
             if (self->velocity.x < 0.0f) self->velocity.x = 0.0f;
         }
@@ -660,12 +660,12 @@ extern "C" void AvatarBoardState__UpdateAnimation(AvatarBoardState* self, float 
         } else if ((label & 0xff) == BOARD_KIND_GLIDE) {
             int side = SteerSide(self);
             if (side < 0) {
-                float t = Abs(self->turn);
+                float t = Abs(self->stickX);
                 if (t > 0.8f) CAvatar__StartAnimation(self->avatar, BOARD_ANIM_GLIDE_LEFT_3, 0, 0, 0, 1);
                 else if (t > 0.4f) CAvatar__StartAnimation(self->avatar, BOARD_ANIM_GLIDE_LEFT_2, 0, 0, 0, 1);
                 else CAvatar__StartAnimation(self->avatar, BOARD_ANIM_GLIDE_LEFT, 0, 0, 0, 1);
             } else if (side > 0) {
-                float t = Abs(self->turn);
+                float t = Abs(self->stickX);
                 if (t > 0.8f) CAvatar__StartAnimation(self->avatar, BOARD_ANIM_GLIDE_RIGHT_3, 0, 0, 0, 1);
                 else if (t > 0.4f) CAvatar__StartAnimation(self->avatar, BOARD_ANIM_GLIDE_RIGHT_2, 0, 0, 0, 1);
                 else CAvatar__StartAnimation(self->avatar, BOARD_ANIM_GLIDE_RIGHT, 0, 0, 0, 1);
@@ -681,17 +681,17 @@ extern "C" void AvatarBoardState__UpdateAnimation(AvatarBoardState* self, float 
         int steep = self->slopePitch < -10.0f;
         float hop = 0.0f;               // speed that the hop adds
         if ((label & 0xff) != BOARD_KIND_HOP && (label & 0xff) != BOARD_KIND_CRASH) {
-            if (self->velocity.x < 2.5f && self->velocity.x > -0.5f && self->unk_9DC > 0.8f) hop = 6.0f;
-            else if (self->unk_9DC >= 0.0f && Abs(self->slopePitch) < 15.0f && Abs(self->velocity.x) < 6.0f) hop = 8.0f;
+            if (self->velocity.x < 2.5f && self->velocity.x > -0.5f && self->stickY > 0.8f) hop = 6.0f;
+            else if (self->stickY >= 0.0f && Abs(self->slopePitch) < 15.0f && Abs(self->velocity.x) < 6.0f) hop = 8.0f;
         }
         int start = 1;
-        if (hop <= 0.0f || self->unk_A0C > 0.0f) start = 0;
-        if (self->unk_964 && steep) start = 0;
+        if (hop <= 0.0f || self->hopDelay > 0.0f) start = 0;
+        if (self->slipping && steep) start = 0;
         if (start) {
             CAvatar__StartAnimation(self->avatar, BOARD_ANIM_HOP, 0, 0, 0, 1);
             self->velocity.x += hop;
             Sfx__Play3D("hop_on_board", self->avatar, 1.0f, 0.0f, 0);
-            self->unk_A0C = 1.0f;
+            self->hopDelay = 1.0f;
         }
     }
     if (AvatarInput__IsHeld(self->avatar->input, AVATAR_INPUT_A) && (label & 0xff) == BOARD_KIND_GLIDE)

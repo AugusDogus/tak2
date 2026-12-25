@@ -1,18 +1,13 @@
 // AvatarRoamBoar, the boar form.
-#define OWNS_8015810C
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/world.h"
 
-// Inputs of AvatarInputMap, by the keys of the default mapping, and the column of its handlers.
-enum { INPUT_B = 0, INPUT_A = 4 };
-enum { PRESSED = 0 };
-
-// Script ids of the avatar.
+// Animations of the avatar.
 enum {
-    SCRIPT_STAND = 0x100,
-    SCRIPT_JUMP = 0x300
+    ANIM_ATTACK = 0x6B00,
+    ANIM_ATTACK_2 = 0x6C00
 };
 
 extern "C" {
@@ -20,117 +15,108 @@ void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm(
 void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("CGameMgr__ShowHint");
 void SetRoamForm(AvatarRoamTuning* tuning, AvatarRoamForm* form) asm("AvatarRoamTuning__SetForm");
 void SetAirTuning(AvatarRoamTuning* tuning, AvatarAirTuning* air) asm("AvatarRoamTuning__SetAir");
-void BeginRoamStep(AvatarModeRoam* mode) asm("AvatarModeRoam__BeginStep");
-void SetItemPath(AvatarItemUse* item, const char* path) asm("AvatarItemUse__Begin");
-void UpdateItem(AvatarItemUse* item, float rate) asm("AvatarItemUse__AfterSteps");
-void EndItem(AvatarItemUse* item) asm("AvatarItemUse__End");
-
-void fn_8015ADD0(AvatarRoamBoar* self);
+void BeginForm(AvatarItemUse* form, const char* boundary) asm("AvatarItemUse__Begin");
+void UpdateForm(AvatarItemUse* form, float costScale) asm("AvatarItemUse__AfterSteps");
+void EndForm(AvatarItemUse* form) asm("AvatarItemUse__End");
 }
 
 extern template struct FunctorA<AvatarRoamBoar>;
 extern template struct FunctorB<AvatarRoamBoar>;
 
-static inline bool OnSteepGround(const AvatarModeRoam* mode)
-{
-    bool steep = false;
-    if (mode->onGround && mode->steep) steep = true;
-    return steep;
-}
-
 AvatarRoamBoar::AvatarRoamBoar(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
-      item(avatar, &inputs),
-      on_120(this, &AvatarRoamBoar::On_8015ADB0),
-      on_130(this, &AvatarRoamBoar::On_8015AA30),
-      on_140(this, &AvatarRoamBoar::On_8015AAA4),
-      on_150(this, &AvatarRoamBoar::On_8015AB24),
-      on_160(this, &AvatarRoamBoar::On_8015AAEC),
-      on_170(this, &AvatarRoamBoar::On_8015AB6C)
+      animalForm(avatar, &inputs),
+      onStick(this, &AvatarRoamBoar::OnStick),
+      onJump(this, &AvatarRoamBoar::OnJump),
+      onAttack(this, &AvatarRoamBoar::OnAttack),
+      onAttack2(this, &AvatarRoamBoar::OnAttack2),
+      onEndAttack(this, &AvatarRoamBoar::OnEndAttack),
+      onEndAttack2(this, &AvatarRoamBoar::OnEndAttack2)
 {
 }
 
-// The handlers on_150, on_160 and on_170 are not put into the map.
+// The handlers onAttack2, onEndAttack and onEndAttack2 are not put into the map.
 void AvatarRoamBoar::Init()
 {
     AvatarInputMap& map = inputs;
-    map.stick = &on_120;
-    map.handlers[INPUT_A][PRESSED] = &on_130;
-    map.handlers[INPUT_B][PRESSED] = &on_140;
+    map.stick = &onStick;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onJump;
+    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &onAttack;
 }
 
 void AvatarRoamBoar::TuningChanged() {}
 
 extern "C" {
-// Input A: jumps, but not from a steep slope.
+// A: jumps, but not from a steep slope.
 void AvatarRoamBoar__Jump(AvatarRoamBoar* self)
 {
-    if (!OnSteepGround(self->mode) && self->mode->onGround) CAvatar__StartAnimation(self->avatar, SCRIPT_JUMP, 0, 0, 0, 1);
+    if (!self->mode->OnSteepGround() && self->mode->onGround) CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_JUMP, 0, 0, 0, 1);
 }
 
-// Input B: starts script 0x6B00.
+// B: attacks.
 void fn_8015AAA4(AvatarRoamBoar* self)
 {
-    if (self->mode->onGround) CAvatar__StartAnimation(self->avatar, 0x6B00, 0, 0, 0, 1);
+    if (self->mode->onGround) CAvatar__StartAnimation(self->avatar, ANIM_ATTACK, 0, 0, 0, 1);
 }
 
-int fn_8015AAEC(AvatarRoamBoar* self) { return CAvatar__StartAnimation(self->avatar, SCRIPT_STAND, 0, 0, 0, 1); }
+// The next three are handlers without a button: the end of the attack, and another attack with its end.
+int fn_8015AAEC(AvatarRoamBoar* self) { return CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_STAND, 0, 0, 0, 1); }
 
 void fn_8015AB24(AvatarRoamBoar* self)
 {
-    if (self->mode->onGround) CAvatar__StartAnimation(self->avatar, 0x6C00, 0, 0, 0, 1);
+    if (self->mode->onGround) CAvatar__StartAnimation(self->avatar, ANIM_ATTACK_2, 0, 0, 0, 1);
 }
 
-int fn_8015AB6C(AvatarRoamBoar* self) { return CAvatar__StartAnimation(self->avatar, SCRIPT_STAND, 0, 0, 0, 1); }
+int fn_8015AB6C(AvatarRoamBoar* self) { return CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_STAND, 0, 0, 0, 1); }
 }
 
 // The bones of the feet are looked up again, because the model is another one. End puts the old ones back.
 void AvatarRoamBoar::Begin()
 {
-    SetItemPath(&item, "AnmlBoundBo");
-    CAvatar* a = avatar;
-    footBones[1] = a->rightFootBone;
-    footBones[0] = a->leftFootBone;
-    CActor__GetBoneMatrix(a, "footLeft", &a->leftFootBone);
+    BeginForm(&animalForm, "AnmlBoundBo");
+    CAvatar* owner = avatar;
+    footBones[1] = owner->rightFootBone;
+    footBones[0] = owner->leftFootBone;
+    CActor__GetBoneMatrix(owner, "footLeft", &owner->leftFootBone);
     CActor__GetBoneMatrix(avatar, "footRight", &avatar->rightFootBone);
-    AvatarModeRoam* m = mode;
-    CAvatar* b = avatar;
-    footBones[2] = m->toesLeftBone;
-    footBones[3] = m->toesRightBone;
-    U8 left = b->leftFootBone;
-    U8 right = b->rightFootBone;
-    m->toesLeftBone = left;
-    m->toesRightBone = right;
+    AvatarModeRoam* roam = mode;
+    CAvatar* feet = avatar;
+    footBones[2] = roam->toesLeftBone;
+    footBones[3] = roam->toesRightBone;
+    U8 left = feet->leftFootBone;
+    U8 right = feet->rightFootBone;
+    roam->toesLeftBone = left;
+    roam->toesRightBone = right;
     SetRoamForm(&mode->tuning, &mode->tuning.Boar);
     SetAirTuning(&mode->tuning, &mode->tuning.StandardAir);
     CAvatar__SetInputMap(avatar, &inputs);
     SetScriptVar(avatar, "underControl", 1, 0);
-    CAvatar__StartAnimation(avatar, SCRIPT_STAND, 1, 1, 0, 1);
+    CAvatar__StartAnimation(avatar, AVATAR_ANIM_STAND, 1, 1, 0, 1);
     LazyValueBase* control = avatar->control;
     S32 on = 1;
     control->Set(&on);
     ShowHint(&gGame->hints, 0, 0.0f, 0);
 }
 
-void AvatarRoamBoar::BeginStep(F32 dt) { BeginRoamStep(mode); }
+void AvatarRoamBoar::BeginStep(F32 dt) { AvatarModeRoam__BeginStep(mode); }
 
 void AvatarRoamBoar::AfterSteps()
 {
     AvatarModeRoam__AfterSteps(mode);
-    UpdateItem(&item, 1.0f);
+    UpdateForm(&animalForm, 1.0f);
     fn_8015ADD0(this);
 }
 
 void AvatarRoamBoar::End()
 {
-    EndItem(&item);
+    EndForm(&animalForm);
     avatar->rightFootBone = footBones[1];
     avatar->leftFootBone = footBones[0];
     U8 left = footBones[2];
     U8 right = footBones[3];
-    AvatarModeRoam* m = mode;
-    m->toesLeftBone = left;
-    m->toesRightBone = right;
+    AvatarModeRoam* roam = mode;
+    roam->toesLeftBone = left;
+    roam->toesRightBone = right;
 }
 
 extern "C" {

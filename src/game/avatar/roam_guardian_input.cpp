@@ -1,49 +1,54 @@
 // The guardian form of the avatar: setup of the state and its buttons.
-#define OWNS_801795D8
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
+
+// Animations of the avatar, see roam_guardian_state.cpp.
+enum {
+    ANIM_CATCH = 0x5B00,
+    ANIM_THROW = 0x6A00
+};
 
 extern template struct FunctorA<AvatarRoamGuardian>;
 extern template struct FunctorB<AvatarRoamGuardian>;
 
 AvatarRoamGuardian::AvatarRoamGuardian(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
-      on_110(this, &AvatarRoamGuardian::On_8017CE34),
-      on_120(this, &AvatarRoamGuardian::On_8017C678),
-      on_130(this, &AvatarRoamGuardian::On_8017C6D0),
-      on_140(this, &AvatarRoamGuardian::On_8017C720)
+      onStick(this, &AvatarRoamGuardian::OnStick),
+      onThrow(this, &AvatarRoamGuardian::OnThrow),
+      onCatch(this, &AvatarRoamGuardian::OnCatch),
+      onEndCatch(this, &AvatarRoamGuardian::OnEndCatch)
 {
 }
 
 void AvatarRoamGuardian::Init()
 {
     AvatarInputMap& map = inputs;
-    map.stick = &on_110;
-    map.handlers[0][0] = &on_130;
-    map.handlers[5][0] = &on_130;
-    map.handlers[0][1] = &on_140;
-    map.handlers[5][1] = &on_140;
-    map.handlers[2][0] = &on_120;
+    map.stick = &onStick;
+    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &onCatch;
+    map.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &onCatch;
+    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_RELEASED] = &onEndCatch;
+    map.handlers[AVATAR_INPUT_X][AVATAR_INPUT_RELEASED] = &onEndCatch;
+    map.handlers[AVATAR_INPUT_Y][AVATAR_INPUT_PRESSED] = &onThrow;
 }
 
 void AvatarRoamGuardian::TuningChanged() {}
 
 extern "C" {
-// Input 2 pressed.
+// Y: throws the fireball that is held. It leaves the hand in EndStep, when the animation has got that far.
 void fn_8017C678(AvatarRoamGuardian* self)
 {
-    if (self->armed) {
-        CAvatar__StartAnimation(self->avatar, 0x6A00, 1, 1, 0, 1);
-        self->loaded = 1;
+    if (self->holding) {
+        CAvatar__StartAnimation(self->avatar, ANIM_THROW, 1, 1, 0, 1);
+        self->throwing = 1;
     }
 }
 
-// Input 0 or 5 pressed.
+// B or X: gets ready to catch a fireball, for at most 1.5 seconds.
 int fn_8017C6D0(AvatarRoamGuardian* self)
 {
-    self->coolingDown = 1;
-    self->cooldown = 1.5f;
-    return CAvatar__StartAnimation(self->avatar, 0x5B00, 1, 1, 0, 1);
+    self->catching = 1;
+    self->catchTime = 1.5f;
+    return CAvatar__StartAnimation(self->avatar, ANIM_CATCH, 1, 1, 0, 1);
 }
 }

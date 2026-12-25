@@ -1,5 +1,4 @@
 // AvatarRoamBear, the bear form: pushes blocks, pushes notched trees over, shakes trees and slides down the ice along a path.
-#define OWNS_8015810C
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
@@ -11,17 +10,11 @@
 #include "game/world.h"
 #include "math/geom.h"
 
-// Inputs of AvatarInputMap, by the keys of the default mapping, and the columns of its handlers.
-enum { INPUT_B = 0, INPUT_L_B = 1, INPUT_A = 4, INPUT_X = 5 };
-enum { PRESSED = 0, RELEASED = 1 };
-
-// Script ids of the avatar.
+// Animations of the avatar.
 enum {
-    SCRIPT_STAND = 0x100,
-    SCRIPT_JUMP = 0x300,
-    SCRIPT_RATTLE = 0x4500,
-    SCRIPT_ICE_SLIDE = 0x4900,
-    SCRIPT_PUSH = 0x5700
+    ANIM_ATTACK = 0x4500,
+    ANIM_ICE_SLIDE = 0x4900,
+    ANIM_PUSH = 0x5700
 };
 
 // Hints by number, with their texts.
@@ -41,62 +34,36 @@ void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm(
 int FindNearby(CAvatar* avatar, const TypeId* type, int kind, GP(CActor)* found, float range, float angle, int attach, float height)
     asm("CAvatar__FindTarget");
 int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
-int CurrentScript(ts_Actor* ts, int thread) asm("ts_GetCurrentScript");
+int CurrentAnimation(ts_Actor* ts, int thread) asm("ts_GetCurrentScript");
 void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("CGameMgr__ShowHint");
 void SetRoamForm(AvatarRoamTuning* tuning, AvatarRoamForm* form) asm("AvatarRoamTuning__SetForm");
 void SetAirTuning(AvatarRoamTuning* tuning, AvatarAirTuning* air) asm("AvatarRoamTuning__SetAir");
 float SurfaceSpeed(AvatarRoamTuning* tuning, int surface, int onGround) asm("AvatarRoamTuning__GetMaxSpeed");
-void BeginRoamStep(AvatarModeRoam* mode) asm("AvatarModeRoam__BeginStep");
-void EndRoamStep(AvatarModeRoam* mode) asm("AvatarModeRoam__EndStep");
-void SetItemPath(AvatarItemUse* item, const char* path) asm("AvatarItemUse__Begin");
-void UpdateItem(AvatarItemUse* item, float rate) asm("AvatarItemUse__AfterSteps");
-void EndItem(AvatarItemUse* item) asm("AvatarItemUse__End");
+void BeginForm(AvatarItemUse* form, const char* boundary) asm("AvatarItemUse__Begin");
+void UpdateForm(AvatarItemUse* form, float costScale) asm("AvatarItemUse__AfterSteps");
+void EndForm(AvatarItemUse* form) asm("AvatarItemUse__End");
 PathManager* GetPathManager() asm("GetPathMgr");
 int FindPathGroup(PathManager* paths, const char* name) asm("PathManager__GetGroupMask");
 int HasPathGroup(PathManager* paths, const char* name) asm("PathManager__FindFirstPath");
 Path* FindNearestPath(PathManager* paths, Vec3f* pos, int group) asm("PathManager__FindNearestPath");
 void Steer(AvatarRoamState* state, float x, float y, float speed) asm("AvatarRoamState__SteerFromStick");
-
-void AvatarRoamBear__FindPushTarget(AvatarRoamBear* self);
-void AvatarRoamBear__AlignToGround(AvatarRoamBear* self, float dt);
-void AvatarRoamBear__AddGroundNormal(AvatarRoamBear* self, const Vec3f* normal);
-void AvatarRoamBear__ClearGroundNormals(AvatarRoamBear* self);
 }
 
 extern template struct FunctorA<AvatarRoamBear>;
 extern template struct FunctorB<AvatarRoamBear>;
 
-static inline bool OnSteepGround(const AvatarModeRoam* mode)
-{
-    bool steep = false;
-    if (mode->onGround && mode->steep) steep = true;
-    return steep;
-}
 static inline EventHandler* Handler(CActor* actor) { return (CSimple*)actor; }
-static inline void SetFacing(AvatarModeRoam* mode, float yaw, float rate, float scale)
-{
-    mode->yawMode = 0;
-    mode->goalYaw = yaw;
-    mode->unk_27F0 = rate;
-    mode->unk_27E8 = scale;
-}
-static inline void SetMove(AvatarModeRoam* mode, float speed, float heading)
-{
-    mode->speedMode = 1;
-    mode->goalSpeed = speed;
-    mode->unk_27FC = heading;
-}
 
 AvatarRoamBear::AvatarRoamBear(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
-      item(avatar, &inputs),
-      on_120(this, &AvatarRoamBear::On_80159954),
-      on_130(this, &AvatarRoamBear::On_801591CC),
-      on_140(this, &AvatarRoamBear::On_8015A27C),
-      on_150(this, &AvatarRoamBear::On_80159254),
-      on_160(this, &AvatarRoamBear::On_801592C8),
-      on_170(this, &AvatarRoamBear::On_8015935C),
-      on_180(this, &AvatarRoamBear::On_801593E8)
+      animalForm(avatar, &inputs),
+      onStick(this, &AvatarRoamBear::OnStick),
+      onJump(this, &AvatarRoamBear::OnJump),
+      onAttack(this, &AvatarRoamBear::OnAttack),
+      onPushBlock(this, &AvatarRoamBear::OnPushBlock),
+      onPushTreeOver(this, &AvatarRoamBear::OnPushTreeOver),
+      onStartShakeTree(this, &AvatarRoamBear::OnStartShakeTree),
+      onStopShakeTree(this, &AvatarRoamBear::OnStopShakeTree)
 {
 }
 
@@ -107,10 +74,10 @@ AvatarRoamBear::AvatarRoamBear(CAvatar* avatar, AvatarModeRoam* mode)
 void AvatarRoamBear::Init()
 {
     AvatarInputMap& map = inputs;
-    map.stick = &on_120;
-    map.handlers[INPUT_B][PRESSED] = &on_140;
-    map.handlers[INPUT_L_B][PRESSED] = &on_140;
-    map.handlers[INPUT_X][RELEASED] = &on_180;
+    map.stick = &onStick;
+    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &onAttack;
+    map.handlers[AVATAR_INPUT_L_B][AVATAR_INPUT_PRESSED] = &onAttack;
+    map.handlers[AVATAR_INPUT_X][AVATAR_INPUT_RELEASED] = &onStopShakeTree;
     SETTING(BearSlideSplinePull, 20.0f, 0.0f, 50.0f, 0);
     SETTING(BearSlideJoystickYEffect, 4.0f, 0.0f, 50.0f, 0);
     SETTING(BearSlideJoystickXEffect, 30.0f, 0.0f, 50.0f, 0);
@@ -119,53 +86,54 @@ void AvatarRoamBear::Init()
 void AvatarRoamBear::TuningChanged() {}
 
 extern "C" {
-// Input A: jumps, but not from a steep slope or the ice slide.
+// A: jumps, but not from a steep slope or the ice slide.
 void AvatarRoamBear__Jump(AvatarRoamBear* self)
 {
-    if (OnSteepGround(self->mode)) return;
+    if (self->mode->OnSteepGround()) return;
     AvatarModeRoam* mode = self->mode;
     if (mode->surface != (int)gWorld->surfaceIceSlide && mode->onGround)
-        CAvatar__StartAnimation(self->avatar, SCRIPT_JUMP, 0, 0, 0, 1);
+        CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_JUMP, 0, 0, 0, 1);
 }
 
-// Input X in front of a block: pushes it.
+// X in front of a block: pushes it.
 void AvatarRoamBear__PushBlock(AvatarRoamBear* self)
 {
     AvatarModeRoam* mode = self->mode;
     if (mode->onGround && mode->goalSpeed > 0.01f) {
-        CAvatar__StartAnimation(self->avatar, SCRIPT_PUSH, 0, 0, 0, 1);
-        self->canPush = 1;
+        CAvatar__StartAnimation(self->avatar, ANIM_PUSH, 0, 0, 0, 1);
+        self->pushing = 1;
     }
 }
 
-// Input X in front of a notched tree: pushes it over.
+// X in front of a notched tree: pushes it over.
 void AvatarRoamBear__PushTreeOver(AvatarRoamBear* self)
 {
     if (self->mode->onGround) {
-        CAvatar__StartAnimation(self->avatar, SCRIPT_PUSH, 0, 1, 0, 1);
-        CActor* tree = self->unk_1AC;
-        self->unk_1A4 = 1;
+        CAvatar__StartAnimation(self->avatar, ANIM_PUSH, 0, 1, 0, 1);
+        CActor* tree = self->tree;
+        self->pushingTree = 1;
         CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, self, Handler(tree));
-        self->unk_1B0 = self->unk_1AC;
+        self->pushedTree = self->tree;
     }
 }
 
-// Input X in front of a tree: shakes it until the button is released.
+// X in front of a tree: shakes it until the button is released.
 void AvatarRoamBear__StartShakeTree(AvatarRoamBear* self)
 {
     if (self->mode->onGround) {
-        CAvatar__StartAnimation(self->avatar, SCRIPT_PUSH, 0, 1, 0, 1);
-        CActor* tree = self->unk_1AC;
-        self->unk_1A8 = 1;
+        CAvatar__StartAnimation(self->avatar, ANIM_PUSH, 0, 1, 0, 1);
+        CActor* tree = self->tree;
+        self->shakingTree = 1;
         CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, self, Handler(tree));
     }
 }
 
+// X released.
 void AvatarRoamBear__StopShakeTree(AvatarRoamBear* self)
 {
-    if (self->unk_1A8) {
-        CActor* tree = self->unk_1AC;
-        self->unk_1A8 = 0;
+    if (self->shakingTree) {
+        CActor* tree = self->tree;
+        self->shakingTree = 0;
         CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_STOP, 0, self, Handler(tree));
     }
 }
@@ -174,104 +142,105 @@ void AvatarRoamBear__StopShakeTree(AvatarRoamBear* self)
 // The bones of the feet are looked up again, because the model is another one. End puts the old ones back.
 void AvatarRoamBear::Begin()
 {
-    SetItemPath(&item, "AnmlBoundBe");
-    CAvatar* a = avatar;
-    footBones[1] = a->rightFootBone;
-    footBones[0] = a->leftFootBone;
-    CActor__GetBoneMatrix(a, "footLeft", &a->leftFootBone);
+    BeginForm(&animalForm, "AnmlBoundBe");
+    CAvatar* owner = avatar;
+    footBones[1] = owner->rightFootBone;
+    footBones[0] = owner->leftFootBone;
+    CActor__GetBoneMatrix(owner, "footLeft", &owner->leftFootBone);
     CActor__GetBoneMatrix(avatar, "footRight", &avatar->rightFootBone);
-    AvatarModeRoam* m = mode;
-    CAvatar* b = avatar;
-    footBones[2] = m->toesLeftBone;
-    footBones[3] = m->toesRightBone;
-    U8 left = b->leftFootBone, right = b->rightFootBone;
-    m->toesLeftBone = left;
-    m->toesRightBone = right;
+    AvatarModeRoam* roam = mode;
+    CAvatar* feet = avatar;
+    footBones[2] = roam->toesLeftBone;
+    footBones[3] = roam->toesRightBone;
+    U8 left = feet->leftFootBone, right = feet->rightFootBone;
+    roam->toesLeftBone = left;
+    roam->toesRightBone = right;
     SetRoamForm(&mode->tuning, &mode->tuning.Bear);
     SetAirTuning(&mode->tuning, &mode->tuning.bearAir);
     AvatarInputMap* map = &inputs;
-    map->handlers[INPUT_A][PRESSED] = &on_130;
+    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onJump;
     CAvatar__SetInputMap(avatar, map);
     SetScriptVar(avatar, "underControl", 1, 0);
-    CAvatar__StartAnimation(avatar, SCRIPT_STAND, 1, 1, 0, 1);
+    CAvatar__StartAnimation(avatar, AVATAR_ANIM_STAND, 1, 1, 0, 1);
     {
         LazyValueBase* control = avatar->control;
         S32 on = 1;
         control->Set(&on);
     }
     ShowHint(&gGame->hints, HINT_NONE, 0.0f, 0);
-    canPush = 0;
-    unk_1A4 = 0;
-    unk_1A8 = 0;
-    target = 0;
-    unk_1AC = 0;
-    unk_1B0 = 0;
+    pushing = 0;
+    pushingTree = 0;
+    shakingTree = 0;
+    block = 0;
+    tree = 0;
+    pushedTree = 0;
     AvatarRoamBear__ClearGroundNormals(this);
 }
 
 void AvatarRoamBear::BeginStep(F32 dt)
 {
-    BeginRoamStep(mode);
-    AvatarModeRoam* m = mode;
-    unk_1B4 = m->onGround;
-    unk_1B8 = m->surface;
+    AvatarModeRoam__BeginStep(mode);
+    AvatarModeRoam* roam = mode;
+    stepOnGround = roam->onGround;
+    stepSurface = roam->surface;
 }
 
 void AvatarRoamBear::Think()
 {
-    AvatarModeRoam* m = mode;
-    if (m->onGround && m->surface == (int)gWorld->surfaceIceSlide) CAvatar__StartAnimation(avatar, SCRIPT_ICE_SLIDE, 0, 0, 0, 1);
+    AvatarModeRoam* roam = mode;
+    if (roam->onGround && roam->surface == (int)gWorld->surfaceIceSlide)
+        CAvatar__StartAnimation(avatar, ANIM_ICE_SLIDE, 0, 0, 0, 1);
     AvatarModeRoam__UpdateScriptLimits(mode);
 }
 
 // Collects the normal of the ground. From the second step on the ice slide on, the body leans with the slope.
 void AvatarRoamBear::EndStep(F32 dt)
 {
-    EndRoamStep(mode);
+    AvatarModeRoam__EndStep(mode, dt);
     S32 onGround = mode->onGround;
     if (onGround) {
         RayHit hit;
         avatar->groundHit->Get(&hit);
         AvatarRoamBear__AddGroundNormal(this, &hit.normal);
-        if (mode->surface == (int)gWorld->surfaceIceSlide && unk_1BC) AvatarRoamBear__AlignToGround(this, dt);
+        if (mode->surface == (int)gWorld->surfaceIceSlide && wasOnGround) AvatarRoamBear__AlignToGround(this, dt);
     } else {
         AvatarRoamBear__ClearGroundNormals(this);
     }
-    unk_1BC = onGround;
+    wasOnGround = onGround;
 }
 
-// While the avatar still wears the bear form: pushes the block in front of it as long as input X is held and the avatar
-// walks. unk_1A4 (pushes a tree over) and unk_1A8 (shakes a tree) end with the animation.
+// While the avatar still wears the bear form: pushes the block in front of it as long as X is held and the avatar walks. The
+// moves at a tree end with their animation.
 void AvatarRoamBear::AfterSteps()
 {
     AvatarModeRoam__AfterSteps(mode);
-    UpdateItem(&item, 1.0f);
+    UpdateForm(&animalForm, 1.0f);
     if (avatar->inventory->guise == AVATAR_ITEM_BEAR) {
         AvatarRoamBear__FindPushTarget(this);
-        GP(CActor) block;
-        if (mode->onGround && IsHeld(avatar->input, INPUT_X) && mode->goalSpeed > 0.01f &&
-            FindNearby(avatar, kClass_Mover, ACTOR_PUSHABLE_BLOCK, &block, 2.5f, Rad(90.0f), 0, 1.0f) &&
-            block == target && mode->ground != block)
-            canPush = 1;
+        GP(CActor) near;
+        if (mode->onGround && IsHeld(avatar->input, AVATAR_INPUT_X) && mode->goalSpeed > 0.01f &&
+            FindNearby(avatar, kClass_Mover, ACTOR_PUSHABLE_BLOCK, &near, 2.5f, Rad(90.0f), 0, 1.0f) &&
+            near == block && mode->ground != near)
+            pushing = 1;
         else
-            canPush = 0;
-        SetScriptVar(avatar, "isPushing", canPush || unk_1A8, 0);
-        if (unk_1A4 && (S16)CurrentScript(avatar->ts, TS_THREAD_ANIM) != SCRIPT_PUSH) unk_1A4 = 0;
-        if (unk_1A8 && (S16)CurrentScript(avatar->ts, TS_THREAD_ANIM) != SCRIPT_PUSH) unk_1A8 = 0;
-        if (canPush) CAvatar__StartAnimation(avatar, SCRIPT_PUSH, 0, 0, 0, 1);
+            pushing = 0;
+        SetScriptVar(avatar, "isPushing", pushing || shakingTree, 0);
+        if (pushingTree && (S16)CurrentAnimation(avatar->ts, TS_THREAD_ANIM) != ANIM_PUSH) pushingTree = 0;
+        if (shakingTree && (S16)CurrentAnimation(avatar->ts, TS_THREAD_ANIM) != ANIM_PUSH) shakingTree = 0;
+        if (pushing) CAvatar__StartAnimation(avatar, ANIM_PUSH, 0, 0, 0, 1);
     }
 }
 
 void AvatarRoamBear::End()
 {
-    EndItem(&item);
+    EndForm(&animalForm);
     avatar->rightFootBone = footBones[1];
     avatar->leftFootBone = footBones[0];
     U8 left = footBones[2];
     U8 right = footBones[3];
-    AvatarModeRoam* m = mode;
-    m->toesLeftBone = left;
-    m->toesRightBone = right;
+    AvatarModeRoam* roam = mode;
+    roam->toesLeftBone = left;
+    roam->toesRightBone = right;
 }
 
 extern "C" {
@@ -280,7 +249,7 @@ extern "C" {
 void AvatarRoamBear__Stick(AvatarRoamBear* self, float x, float y)
 {
     float speed = SurfaceSpeed(&self->mode->tuning, self->mode->surface, self->mode->onGround);
-    if (self->unk_1A4 || self->unk_1A8) {
+    if (self->pushingTree || self->shakingTree) {
         speed = 0.0f;
         x = 0.0f;
         y = 0.0f;
@@ -312,67 +281,67 @@ void AvatarRoamBear__Stick(AvatarRoamBear* self, float x, float y)
                 float c = cosf(turn);
                 Vec3f direction(s, 0.0f, c);    // not used
                 float yaw = pathYaw + turn;
-                SetMove(self->mode, length, yaw);
-                SetFacing(self->mode, yaw, 0.0f, 1.0f);
+                self->mode->SetSpeed(AVATAR_SPEED_WORLD, length, yaw);
+                self->mode->SetYaw(AVATAR_YAW_SPRING, yaw, 0.0f, 1.0f);
             }
         }
     } else {
         Steer(self, x, y, speed);
     }
-    if (self->canPush) {
+    if (self->pushing) {
         Vec3f d;
-        d = self->target->pos - self->avatar->CActor::pos;
+        d = self->block->pos - self->avatar->CActor::pos;
         float yaw = WrapPi(Yaw(d));
-        SetFacing(self->mode, yaw, 0.0f, 1.0f);
+        self->mode->SetYaw(AVATAR_YAW_SPRING, yaw, 0.0f, 1.0f);
     }
 }
 
-// Looks for something to push and installs the handler of input X for it, with a hint: a block that the avatar does not
+// Looks for something to push and installs the handler of X for it, with a hint: a block that the avatar does not
 // stand on, a notched tree that it faces from the right side (within 22 degrees), or a tree to shake.
 void AvatarRoamBear__FindPushTarget(AvatarRoamBear* self)
 {
     int hint = HINT_NONE;
     float seconds = 0.0f;
-    if (FindNearby(self->avatar, kClass_Mover, ACTOR_PUSHABLE_BLOCK, &self->target, 2.5f, Rad(90.0f), 0, 1.4f) &&
-        self->mode->onGround && !self->canPush && self->mode->ground != self->target) {
+    if (FindNearby(self->avatar, kClass_Mover, ACTOR_PUSHABLE_BLOCK, &self->block, 2.5f, Rad(90.0f), 0, 1.4f) &&
+        self->mode->onGround && !self->pushing && self->mode->ground != self->block) {
         hint = HINT_PUSH;
-        self->inputs.handlers[INPUT_X][PRESSED] = &self->on_150;
-    } else if (FindNearby(self->avatar, kClass_Simple, ACTOR_NOTCHEDTREE, &self->unk_1AC, 3.0f, Rad(45.0f), 0, 1.5f) &&
-               !self->unk_1A4 && self->unk_1B0 != self->unk_1AC && self->mode->onGround) {
-        Vec3f forward = self->unk_1AC->rot.Fwd();
-        Vec3f d = self->unk_1AC->Pos() - self->avatar->Pos();
+        self->inputs.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &self->onPushBlock;
+    } else if (FindNearby(self->avatar, kClass_Simple, ACTOR_NOTCHEDTREE, &self->tree, 3.0f, Rad(45.0f), 0, 1.5f) &&
+               !self->pushingTree && self->pushedTree != self->tree && self->mode->onGround) {
+        Vec3f forward = self->tree->rot.Fwd();
+        Vec3f d = self->tree->Pos() - self->avatar->Pos();
         SetY(d, 0.0f);
         NormFast(d);
         if (Dot(d, forward) > cosf(Rad(22.0f))) {
             hint = HINT_PUSH_TREE_OVER;
-            self->inputs.handlers[INPUT_X][PRESSED] = &self->on_160;
+            self->inputs.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &self->onPushTreeOver;
         }
-    } else if (FindNearby(self->avatar, kClass_Simple, ACTOR_SHAKETREE, &self->unk_1AC, 2.0f, Rad(45.0f), 0, 1.5f) &&
-               !self->unk_1A8 && self->mode->onGround) {
+    } else if (FindNearby(self->avatar, kClass_Simple, ACTOR_SHAKETREE, &self->tree, 2.0f, Rad(45.0f), 0, 1.5f) &&
+               !self->shakingTree && self->mode->onGround) {
         hint = HINT_SHAKE_TREE;
-        self->inputs.handlers[INPUT_X][PRESSED] = &self->on_170;
+        self->inputs.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &self->onStartShakeTree;
     }
     if (hint) ShowHint(&gGame->hints, hint, seconds, 0);
 }
 
-// Input B: attacks.
+// B: attacks.
 void AvatarRoamBear__Attack(AvatarRoamBear* self)
 {
-    S16 script = CurrentScript(self->avatar->ts, TS_THREAD_ANIM);
+    S16 animation = CurrentAnimation(self->avatar->ts, TS_THREAD_ANIM);
     if (self->mode->onGround) {
-        if (script != SCRIPT_RATTLE) CAvatar__StartAnimation(self->avatar, SCRIPT_RATTLE, 0, 1, 0, 1);
+        if (animation != ANIM_ATTACK) CAvatar__StartAnimation(self->avatar, ANIM_ATTACK, 0, 1, 0, 1);
         SetScriptVar(self->avatar, "rattleSwingRequest", 1, 0);
     }
 }
 }
 
-// Contact with a block while the avatar pushes: lets the block be displaced. The class test looks inverted: blocks are movers
-// (see AvatarRoamBear__FindPushTarget), so this returns 0 for all of them.
+// Contact with a block while the avatar pushes: lets the block be displaced. A mistake of the original: the test of the class
+// is inverted, blocks are movers, so this returns 0 for all of them.
 int AvatarRoamBear::AvatarState_v15(CActor* other, Contact* contact, U32* mine, U32* theirs)
 {
     if (IsType(other, kClass_Mover)) return 0;
     CMover* block = (CMover*)other;
-    if (block->actorType == ACTOR_PUSHABLE_BLOCK && canPush) {
+    if (block->actorType == ACTOR_PUSHABLE_BLOCK && pushing) {
         if (block->pushedHint != lbl_80407070) {
             block->playerDisplace = 1;
             block->planeFitAlwaysVertical = 1;

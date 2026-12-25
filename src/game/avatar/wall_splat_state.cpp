@@ -32,8 +32,8 @@ AvatarRoamWallSplat::AvatarRoamWallSplat(CAvatar* avatar, AvatarModeRoam* mode) 
         "EndProneGetup", 0);
 }
 
-// gettingUp is 1 while the avatar sticks to the wall, from WallSplatFreeze to WallSplatRepel.
-void AvatarRoamWallSplat::Init() { gettingUp = 0; }
+// stuckToWall is 1 while the avatar sticks to the wall, from WallSplatFreeze to WallSplatRepel.
+void AvatarRoamWallSplat::Init() { stuckToWall = 0; }
 
 void AvatarRoamWallSplat::Begin()
 {
@@ -45,15 +45,15 @@ void AvatarRoamWallSplat::Begin()
     AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.StandardAir);
 }
 
-void AvatarRoamWallSplat::End() { gettingUp = 0; }
+void AvatarRoamWallSplat::End() { stuckToWall = 0; }
 
 void AvatarRoamWallSplat::BeginStep(F32 dt)
 {
     float zero = 0.0f;
     AvatarModeRoam* m = mode;
     m->yawMode = 3;
-    m->unk_27F0 = zero;
-    int speedMode = gettingUp;
+    m->goalYawRate = zero;
+    int speedMode = stuckToWall;
     if (speedMode) {
         m = mode;
         speedMode = 6;
@@ -91,7 +91,7 @@ void WallSplatFreeze(AvatarRoamWallSplat* self)
 {
     Vec3f& vel = self->avatar->vel;
     vel.Zero();
-    self->gettingUp = 1;
+    self->stuckToWall = 1;
 }
 
 // Pushes the avatar back from the wall by the setting WallRepelDeltaSpeed.
@@ -100,7 +100,7 @@ void WallSplatRepel(AvatarRoamWallSplat* self)
     Vec3f forward;
     forward = self->avatar->rot.Fwd();
     self->avatar->vel -= forward * self->mode->tuning.WallRepelDeltaSpeed;
-    self->gettingUp = 0;
+    self->stuckToWall = 0;
 }
 
 void BeginProneGetup(AvatarRoamWallSplat* self) {}

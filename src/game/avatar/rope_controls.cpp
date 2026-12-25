@@ -41,13 +41,13 @@ ActorInterface* AvatarRopeState::AvatarState_v19()
 
 extern "C" {
 // The A button: jumps off. AvatarRopeState::BeginStep starts the animation for it; there is no climbing from now on.
-void AvatarRopeState__LockClimb(AvatarRopeState* self) { self->locked = 1; }
+void AvatarRopeState__LockClimb(AvatarRopeState* self) { self->jumpingOff = 1; }
 
 // The X button: stops climbing and starts to swing, on a rope that allows it.
 void AvatarRopeState__StartSwing(AvatarRopeState* self)
 {
     CRope* rope = self->mode->rope;
-    if (rope && rope->pump) self->stopped = 1;
+    if (rope && rope->pump) self->swinging = 1;
 }
 
 // The B button.
@@ -62,7 +62,7 @@ void fn_80145E00(AvatarRopeState* self) {}
 // the side is damped. A rope with a target is swung towards the target if the avatar about faces it.
 void AvatarRopeState__Swing(AvatarRopeState* self)
 {
-    if (!self->stopped) return;
+    if (!self->swinging) return;
     Vec3f hang = self->mode->rope->chain.Pos(0) - self->mode->rope->chain.Pos(self->mode->segment);
     float angle = Atan2N(LenXZ(hang), Y(hang));
     float limit = lbl_80406F88 * 25.0f;
@@ -113,7 +113,7 @@ void AvatarRopeState__Climb(AvatarRopeState* self, float x, float y)
 {
     if (x < -0.2f || !(x <= 0.2f)) self->mode->headingRate = -x * self->mode->RopeMaxHeadingRate;
     else self->mode->headingRate = 0.0f;
-    if (!self->locked && !self->stopped) {
+    if (!self->jumpingOff && !self->swinging) {
         if (!(y <= 0.2f)) {
             if (self->gear != ROPE_GEAR_UP && self->sound) SfxLoop__Stop(&self->sound);
             self->gear = ROPE_GEAR_UP;

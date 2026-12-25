@@ -6,6 +6,7 @@
 #include "game/path.h"
 #include "game/query.h"
 #include "game/script.h"
+#include "game/snowboard.h"
 
 extern "C" {
 extern F32 lbl_80406F8C;                    // 180 / pi
@@ -15,31 +16,6 @@ extern S32 normalSumIsSet asm("lbl_80405BB0");
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindNearestPath(void* manager, Vec3f pos, int groups) asm("PathManager__FindNearestPath");
 }
-
-// AvatarTrickTracker::state
-enum RailState {
-    RAIL_NONE = 0,
-    RAIL_APPROACH = 1,      // the board is pulled to the rail
-    RAIL_GRIND = 2,
-    RAIL_LEFT = 3
-};
-
-// Script labels of the animations. A grind starts with one of four, by the angle between the board and the rail.
-enum BoardAnimation {
-    BOARD_ANIM_GRIND_FORWARD = 0x1B09,
-    BOARD_ANIM_GRIND_SIDE_1 = 0x1C09,
-    BOARD_ANIM_GRIND_SIDE_2 = 0x1D09,
-    BOARD_ANIM_GRIND_BACKWARD = 0x1E09,
-    BOARD_ANIM_LEAVE_RAIL = 0x2009
-};
-
-// AvatarBoardState::sounds
-enum BoardSound {
-    BOARD_SOUND_GLIDE = 0,
-    BOARD_SOUND_ROCK = 1,
-    BOARD_SOUND_CARVE = 2,
-    BOARD_SOUND_RAIL = 4
-};
 
 enum { kGroundProbes = 7, kMiddleProbe = 3 };
 #define kNoGround 5000.0f                   // distance of a probe that hit nothing
@@ -57,7 +33,7 @@ static inline int SameSign(float a, float b)
 }
 static inline AvatarSurface* FindSurface(AvatarBoardState* s, int type)
 {
-    return AvatarSurfaceRecord__Find(lbl_8040513C, s->unk_958, type);
+    return AvatarSurfaceRecord__Find(lbl_8040513C, s->surfaceType, type);
 }
 static inline void SetVolume(S32 sound, float volume) { Sound__SetHandleVolume(sound, volume); }
 
@@ -111,7 +87,7 @@ Vec3f AvatarBoardState__GetWorldVelocity(AvatarBoardState* s, int noDrift)
         side = AvatarBoardState__GetSide(s);
         v += side * sideways;
     } else {
-        if (!noDrift) r.z += s->unk_9E0 * s->driftSpeed;
+        if (!noDrift) r.z += s->driftInput * s->driftSpeed;
         r.y = 0.0f;
         v = v * s->avatar->rot;
         r.y += up;
@@ -242,9 +218,9 @@ void AvatarBoardState__ApproachRail(AvatarBoardState* s, float dt)
         Self(go).y = 0.0f;
         if (LenSq(go) == 0.0f) go = AvatarBoardState__GetWorldVelocity(s, 0);
         NormFast(go);
-        s->tracker.state = RAIL_GRIND;
+        s->tracker.state = RAIL_RIDING;
         SetRail(s->tracker, rail);
-        if (!Sound__IsHandlePlaying(s->sounds[BOARD_SOUND_RAIL])) Sfx__Play3D("wood_grind", s->avatar, 1.0f, 0.0f, &s->sounds[BOARD_SOUND_RAIL]);
+        if (!Sound__IsHandlePlaying(s->sounds[BOARD_LOOP_RAIL])) Sfx__Play3D("wood_grind", s->avatar, 1.0f, 0.0f, &s->sounds[BOARD_LOOP_RAIL]);
         s->railPosition = t;
         front = s->avatar->rot.Right();
         if (Dot(go, dir) < 0.0f) front = -front;
@@ -309,7 +285,7 @@ void AvatarBoardState__FindRail(AvatarBoardState* s, float dt)
                 side = Cross(tangent, up);
                 up = Cross(side, tangent);
                 if (Dot(boardUp, up) > cosf(Rad(90.0f))) {
-                    s->tracker.state = RAIL_APPROACH;
+                    s->tracker.state = RAIL_WANTED;
                     s->railTime = 0.1f;
                     s->tracker.rail = rail;
                 }
@@ -353,9 +329,9 @@ void AvatarBoardState__GrindRail(AvatarBoardState* s, float dt)
             AvatarTrickTracker__TurnTo(&s->tracker, 1, 0.0f);
             AvatarTrickTracker__TurnTo(&s->tracker, 2, 0.0f);
         }
-        s->tracker.state = RAIL_LEFT;
+        s->tracker.state = RAIL_LEAVING;
         SetRail(s->tracker, 0);
-        SfxLoop__Stop(&s->sounds[BOARD_SOUND_RAIL]);
+        SfxLoop__Stop(&s->sounds[BOARD_LOOP_RAIL]);
         CAvatar__StartAnimation(s->avatar, BOARD_ANIM_LEAVE_RAIL, 0, 0, 0, 1);
     } else {
         s->avatar->CActor::pos = Rail__EvaluateAtDistance(rail, s->railPosition);
@@ -449,17 +425,17 @@ void AvatarBoardState__Move(AvatarBoardState* s, float dt)
 {
     s->avatar->vel = AvatarBoardState__GetWorldVelocity(s, 0);
     AvatarTrickTracker* tracker = &s->tracker;
-    if (s->tracker.state == RAIL_APPROACH) {
+    if (s->tracker.state == RAIL_WANTED) {
         if (tracker->rail != 0) AvatarBoardState__ApproachRail(s, dt);
         else AvatarBoardState__FindRail(s, dt);
     }
-    if (s->tracker.state == RAIL_GRIND) {
+    if (s->tracker.state == RAIL_RIDING) {
         AvatarBoardState__GrindRail(s, dt);
     } else if (s->tracker.state == RAIL_NONE) {
         CAvatar* avatar = s->avatar;
         avatar->CActor::pos += avatar->vel * dt;
     }
-    s->avatar->yaw += s->lean * dt;
+    s->avatar->yaw += s->yawRate * dt;
 }
 
 // Decides whether the board leaves the ground or lands on it. On the ground it takes the friction and the top speed from the
@@ -475,35 +451,35 @@ void AvatarBoardState__UpdateGrounded(AvatarBoardState* s, float dt)
         PORT_TEMP(Vec3f, probe)(up);
         found = AvatarBoardState__ProbeGround(s, &from, &probe, &hit, &height, 0);
     }
-    if (found && AvatarBoardState__IsHitFrictionless(s, &hit) && !GetRail(s->tracker)) s->unk_964 = 1;
-    else s->unk_964 = 0;
-    if (s->crash) s->unk_964 = 1;
+    if (found && AvatarBoardState__IsHitFrictionless(s, &hit) && !GetRail(s->tracker)) s->slipping = 1;
+    else s->slipping = 0;
+    if (s->crash) s->slipping = 1;
     if (s->grounded) {
         int leaves = 1;
         for (int i = 0; i < kMiddleProbe; i++)
             if (s->groundDistances[i] < kNoGround && s->groundDistances[i] < s->groundDistances[3]) leaves = 0;
         if ((s->groundDistances[2] - s->groundDistances[3]) * 0.5f + (s->groundDistances[1] - s->groundDistances[3]) * 0.35f
-                + (s->groundDistances[0] - s->groundDistances[3]) * 0.15f < s->unk_9FC
+                + (s->groundDistances[0] - s->groundDistances[3]) * 0.15f < s->liftDistance
             && s->groundDistances[3] < 0.5f && s->wasGrounded) leaves = 0;
         if (Abs(s->velocity.x) < 2.0f) leaves = 0;
         if (Abs(s->velocity.x) < 10.0f && s->crash) leaves = 0;
         if (height > 1.0f) leaves = 1;
-        if (State(s->tracker) == RAIL_LEFT) leaves = 1;
+        if (State(s->tracker) == RAIL_LEAVING) leaves = 1;
         if (found && !AvatarBoardState__IsHitRideable(s, &hit) && !GetRail(s->tracker)) leaves = 1;
         if (leaves && !GetRail(s->tracker)) s->grounded = 0;
-    } else if (State(s->tracker) != RAIL_APPROACH || !GetRail(s->tracker)) {
+    } else if (State(s->tracker) != RAIL_WANTED || !GetRail(s->tracker)) {
         if (found && height < 0.0f) {
             Vec3f vel = AvatarBoardState__GetWorldVelocity(s, 0);
             if (Dot(vel, hit.normal) <= 0.0f) {
                 int rideable = 1;
                 if (!AvatarBoardState__IsHitRideable(s, &hit)) rideable = 0;
                 Vec3f y(0.0f, 1.0f, 0.0f);
-                if (rideable && (!s->unk_964 || Dot(hit.normal, y) > cosf(lbl_80406F88 * 85.0f))) s->grounded = 1;
+                if (rideable && (!s->slipping || Dot(hit.normal, y) > cosf(lbl_80406F88 * 85.0f))) s->grounded = 1;
             }
         }
-        if (State(s->tracker) == RAIL_GRIND) s->grounded = 1;
+        if (State(s->tracker) == RAIL_RIDING) s->grounded = 1;
     }
-    if (s->grounded && State(s->tracker) != RAIL_GRIND && found) {
+    if (s->grounded && State(s->tracker) != RAIL_RIDING && found) {
         float oldSpeed = s->maxSpeed;
         AvatarSurface* surface = FindSurface(s, hit.surface);
         s->friction = surface->dynamicCOF;
@@ -515,7 +491,7 @@ void AvatarBoardState__UpdateGrounded(AvatarBoardState* s, float dt)
         s->maxSpeed = x * k + s->baseSpeed;
         if (s->maxSpeed < 1.0f) s->maxSpeed = 1.0f;
         // Turning by more than 60 degrees costs speed, down to a sixth at 180.
-        float turn = s->maxLean * s->turn;
+        float turn = s->maxLean * s->stickX;
         float limit = lbl_80406F88 * 60.0f;
         if (turn > limit)
             s->maxSpeed = (turn - limit) / (lbl_80406F88 * 180.0f - limit) * (s->maxSpeed * (1.0f / 6.0f) - s->maxSpeed) + s->maxSpeed;
@@ -531,7 +507,7 @@ void AvatarBoardState__UpdateAir(AvatarBoardState* s, ts_Actor* ts, float dt)
 {
     if (s->wasGrounded) {
         AvatarBoardState__LeaveGround(s);
-        s->unk_9B4 = 0.0f;
+        s->airTilt = 0.0f;
     }
     PORT_TEMP0(Mtx44, m);
     Vec3f normal, up, front, boardUp, boardFront, v;
@@ -554,7 +530,7 @@ void AvatarBoardState__UpdateAir(AvatarBoardState* s, ts_Actor* ts, float dt)
         v = front;
         v.y = front.y - Dot(front, normal) / normal.y;
         NormFast(v);
-        angle = -Deg(ACos(Dot(front, v))) - s->unk_9B4;
+        angle = -Deg(ACos(Dot(front, v))) - s->airTilt;
         if (Dot(front, normal) < 0.0f) angle = -angle;
         // The same for the turned board, but the result is not used.
         v = boardFront;
@@ -566,24 +542,24 @@ void AvatarBoardState__UpdateAir(AvatarBoardState* s, ts_Actor* ts, float dt)
     float step = angle * dt;
     if (step > dt * 20.0f) step = dt * 20.0f;
     if (step < dt * -20.0f) step = dt * -20.0f;
-    s->unk_9B4 += step;
+    s->airTilt += step;
     AvatarTrickTracker__Turn(&s->tracker, step, 2);
     // The forward speed keeps its sign.
     if (s->velocity.x > 0.0f) {
-        s->velocity.x -= s->unk_9A8 * dt;
+        s->velocity.x -= s->airDrag * dt;
         if (s->velocity.x < 0.01f) s->velocity.x = 0.01f;
     } else if (s->velocity.x < 0.0f) {
-        s->velocity.x += s->unk_9A8 * dt;
+        s->velocity.x += s->airDrag * dt;
         if (s->velocity.x > -0.01f) s->velocity.x = -0.01f;
     }
     if (Z(s->velocity) > 0.0f) {
-        SetZ(s->velocity, Z(s->velocity) - s->unk_9A8 * dt);
+        SetZ(s->velocity, Z(s->velocity) - s->airDrag * dt);
         if (Z(s->velocity) < 0.0f) SetZ(s->velocity, 0.0f);
     } else if (Z(s->velocity) < 0.0f) {
-        SetZ(s->velocity, Z(s->velocity) + s->unk_9A8 * dt);
+        SetZ(s->velocity, Z(s->velocity) + s->airDrag * dt);
         if (Z(s->velocity) > 0.0f) SetZ(s->velocity, 0.0f);
     }
-    float k = s->unk_9AC * s->gravity * dt * (1.0f / 150.0f);
+    float k = s->airGravityScale * s->gravity * dt * (1.0f / 150.0f);
     SetY(s->velocity, Y(s->velocity) + k * s->slope);
     ts->scriptFlags &= ~kBoardOnGround;
 }
@@ -629,20 +605,20 @@ void AvatarBoardState__TiltToGround(AvatarBoardState* s, Vec3f* normal, float he
 // of the adrenaline and lasts 3 seconds.
 void AvatarBoardState__UpdateGround(AvatarBoardState* s, ts_Actor* ts, float dt)
 {
-    s->unk_9B4 = 0.0f;
+    s->airTilt = 0.0f;
     if (!s->wasGrounded) AvatarBoardState__Land(s);
-    if (Abs(s->velocity.x) > 2.0f) SetVolume(s->sounds[BOARD_SOUND_GLIDE], Abs(s->velocity.x) * 0.15f / s->maxSpeed + 0.1f);
-    else SetVolume(s->sounds[BOARD_SOUND_GLIDE], 0.0f);
-    if (Abs(s->velocity.x) > 2.0f && s->unk_964 && s->tracker.state != RAIL_GRIND)
-        SetVolume(s->sounds[BOARD_SOUND_ROCK], Abs(s->velocity.x) * 0.25f / s->maxSpeed + 0.5f);
-    else SetVolume(s->sounds[BOARD_SOUND_ROCK], 0.0f);
-    if (Abs(s->turn) > 0.1f && Abs(s->velocity.x) > 4.0f) {
+    if (Abs(s->velocity.x) > 2.0f) SetVolume(s->sounds[BOARD_LOOP_POWDER], Abs(s->velocity.x) * 0.15f / s->maxSpeed + 0.1f);
+    else SetVolume(s->sounds[BOARD_LOOP_POWDER], 0.0f);
+    if (Abs(s->velocity.x) > 2.0f && s->slipping && s->tracker.state != RAIL_RIDING)
+        SetVolume(s->sounds[BOARD_LOOP_ROCK], Abs(s->velocity.x) * 0.25f / s->maxSpeed + 0.5f);
+    else SetVolume(s->sounds[BOARD_LOOP_ROCK], 0.0f);
+    if (Abs(s->stickX) > 0.1f && Abs(s->velocity.x) > 4.0f) {
         float full = lbl_80406F88 * 180.0f;
-        float volume = Abs(s->turn) * s->maxLean / full * 0.75f;
+        float volume = Abs(s->stickX) * s->maxLean / full * 0.75f;
         if (volume > 0.4f) volume = 0.4f;
-        SetVolume(s->sounds[BOARD_SOUND_CARVE], volume);
-    } else SetVolume(s->sounds[BOARD_SOUND_CARVE], 0.0f);
-    if (s->tracker.state != RAIL_GRIND) {
+        SetVolume(s->sounds[BOARD_LOOP_GLIDE], volume);
+    } else SetVolume(s->sounds[BOARD_LOOP_GLIDE], 0.0f);
+    if (s->tracker.state != RAIL_RIDING) {
         AvatarBoardState__ComputeSlope(s, &s->groundNormal, s->avatar->yaw);
         AvatarBoardState__UpdateGroundSpeed(s, dt);
         PORT_TEMP0(RayHit, hit);
@@ -655,15 +631,15 @@ void AvatarBoardState__UpdateGround(AvatarBoardState* s, ts_Actor* ts, float dt)
     if (AvatarInput__IsPressed(s->avatar->input, 16) && s->adrenaline > 0.0f
         && (s->avatar->ts->threads[TS_THREAD_ANIM]->label & 0xFF) != 6 && s->adrenaline >= 0.5f) {
         s->adrenaline -= 0.5f;
-        s->unk_A2C += 0.5f;
+        s->boostStrength += 0.5f;
         s->boostTime = 3.0f;
     }
-    if (s->boostTime > 0.0f && !s->unk_964) {
-        float k = s->unk_A2C * 1.8f + 0.1f;
+    if (s->boostTime > 0.0f && !s->slipping) {
+        float k = s->boostStrength * 1.8f + 0.1f;
         if (k > 1.0f) k = 1.0f;
         s->velocity.x = s->baseSpeed * s->turboSpeedMultiplier * k + s->baseSpeed;
     } else {
-        s->unk_A2C = 0.0f;
+        s->boostStrength = 0.0f;
         s->boostTime = 0.0f;
     }
     ts->scriptFlags |= kBoardOnGround;

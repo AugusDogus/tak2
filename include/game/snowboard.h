@@ -103,6 +103,10 @@ enum BoardAnimation {
     BOARD_ANIM_SLOPE_DOWN = 0x1507,
     BOARD_ANIM_SLOPE_UP = 0x1607,
     BOARD_ANIM_HOP = 0x1A08,
+    BOARD_ANIM_GRIND_FORWARD = 0x1B09,  // one of four, by the angle between the board and the rail
+    BOARD_ANIM_GRIND_SIDE_1 = 0x1C09,
+    BOARD_ANIM_GRIND_SIDE_2 = 0x1D09,
+    BOARD_ANIM_GRIND_BACKWARD = 0x1E09,
     BOARD_ANIM_LEAVE_RAIL = 0x2009,
     BOARD_ANIM_WALL_SPLAT = 0x2500
 };

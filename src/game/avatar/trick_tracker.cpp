@@ -26,7 +26,7 @@ struct TrickChannels {
     S32 state;
     GP(void) rail;
     F32 angle[3];                       // 0x08, AvatarTrickTracker::angles
-    F32 goal[3];                        // 0x14, unk_14: `angle` follows it
+    F32 goal[3];                        // 0x14, goalAngles: `angle` follows it
     char unk_20[0x148];
     F32 lastTurn[3];                    // 0x168, angles at which the last half turn was reported
 };
@@ -65,22 +65,22 @@ void* ClearMemory(void* p, int value, U32 size) asm("memset");
 }
 
 // The typed parts of the tracker.
-static inline BoardTrick* Current(AvatarTrickTracker* self) { return (BoardTrick*)self->combo; }
-static inline BoardTrick* Tricks(AvatarTrickTracker* self) { return (BoardTrick*)self->combos; }
+static inline BoardTrick* Current(AvatarTrickTracker* self) { return (BoardTrick*)self->current; }
+static inline BoardTrick* Tricks(AvatarTrickTracker* self) { return (BoardTrick*)self->tricks; }
 static inline TrickHold* Holds(AvatarTrickTracker* self) { return (TrickHold*)self->holds; }
 static inline TrickChannels* Channels(AvatarTrickTracker* self) { return (TrickChannels*)self; }
 
 static inline void SetFrom(TrickHold* hold, AvatarTrickTracker* self)
 {
-    hold->from.x = self->unk_14.x;
-    hold->from.y = self->unk_14.y;
-    hold->from.z = self->unk_14.z;
+    hold->from.x = self->goalAngles.x;
+    hold->from.y = self->goalAngles.y;
+    hold->from.z = self->goalAngles.z;
 }
 static inline void SetTo(TrickHold* hold, AvatarTrickTracker* self)
 {
-    hold->to.x = self->unk_14.x;
-    hold->to.y = self->unk_14.y;
-    hold->to.z = self->unk_14.z;
+    hold->to.x = self->goalAngles.x;
+    hold->to.y = self->goalAngles.y;
+    hold->to.z = self->goalAngles.z;
 }
 
 static inline float WrapDegrees(float a) { return WrapPi(a * lbl_80406F88) * lbl_80406F8C; }
@@ -117,10 +117,10 @@ AvatarTrickTracker::AvatarTrickTracker(AvatarBoardState* owner)
     this->owner = owner;
     state = RAIL_NONE;
     rail = 0;
-    combos = 0;
+    tricks = 0;
     text = 0;
     label = 0;
-    combo = 0;
+    current = 0;
     holds = 0;
     speed = 1.0f;
     angles.x = 0.0f;
@@ -172,17 +172,17 @@ void AvatarTrickTracker__Reset(AvatarTrickTracker* self, AvatarInput* input)
         self->holds = 0;
     }
     AvatarTrickTracker__ResetHistory(self, input);
-    self->unk_14.x = 0.0f;
-    self->unk_14.y = 0.0f;
-    self->unk_14.z = 0.0f;
+    self->goalAngles.x = 0.0f;
+    self->goalAngles.y = 0.0f;
+    self->goalAngles.z = 0.0f;
     self->speed = 1.0f;
     self->state = RAIL_NONE;
     self->rail = 0;
-    if (self->combo) AvatarTrickTracker__DropTrick(self, 0.0f, input);
-    Quat__SetIdentity((Quat*)self->unk_38);
-    self->unk_168 = 0.0f;
-    self->unk_16C = 0.0f;
-    self->unk_170 = 0.0f;
+    if (self->current) AvatarTrickTracker__DropTrick(self, 0.0f, input);
+    Quat__SetIdentity(&self->rotation);
+    self->lastTurn.x = 0.0f;
+    self->lastTurn.y = 0.0f;
+    self->lastTurn.z = 0.0f;
 }
 
 // Records the rotation in the last hold. While no trick is held, the start of the hold moves along.
@@ -193,7 +193,7 @@ void AvatarTrickTracker__RecordAngles(AvatarTrickTracker* self)
         hold = (TrickHold*)operator new(sizeof(TrickHold));
         ClearMemory(hold, 0, sizeof(TrickHold));
         self->holds = hold;
-        hold->feathers = self->unk_4C;
+        hold->feathers = self->feathersCollected;
         SetFrom(hold, self);
         SetTo(hold, self);
     }
@@ -283,10 +283,10 @@ void AvatarTrickTracker__AddTrick(AvatarTrickTracker* self, BoardTrick* trick)
             }
     }
     trick->next = Tricks(self);
-    self->combos = trick;
+    self->tricks = trick;
 }
 
-void AvatarTrickTracker__ClearTricks(AvatarTrickTracker* self) { self->combos = 0; }
+void AvatarTrickTracker__ClearTricks(AvatarTrickTracker* self) { self->tricks = 0; }
 
 // Adds the tricks of a table that ends with a null.
 void AvatarTrickTracker__AddTricks(AvatarTrickTracker* self, BoardTrick** tricks)
@@ -300,14 +300,14 @@ void AvatarTrickTracker__AddTricks(AvatarTrickTracker* self, BoardTrick** tricks
 // Starts a trick, in a new hold if the last one already has a trick.
 void AvatarTrickTracker__StartTrick(AvatarTrickTracker* self, BoardTrick* trick)
 {
-    self->combo = trick;
+    self->current = trick;
     TrickHold* hold = AvatarTrickTracker__LastHold(self);
     if (!hold || hold->trick) {
         hold = (TrickHold*)operator new(sizeof(TrickHold));
         ClearMemory(hold, 0, sizeof(TrickHold));
         if (!self->holds) self->holds = hold;
         AvatarTrickTracker__LastHold(self)->next = hold;
-        hold->feathers = self->unk_4C;
+        hold->feathers = self->feathersCollected;
         SetFrom(hold, self);
         SetTo(hold, self);
     }
@@ -332,7 +332,7 @@ void AvatarTrickTracker__EndTrick(AvatarTrickTracker* self, float dt, AvatarInpu
         else before->next = 0;
         delete last;
     }
-    self->combo = 0;
+    self->current = 0;
     self->state = RAIL_NONE;
     self->rail = 0;
     AvatarTrickTracker__ResetHistory(self, input);
@@ -585,7 +585,7 @@ void AvatarTrickTracker__UpdateOnGround(AvatarTrickTracker* self, float dt, Tric
             if (self->state == RAIL_RIDING || Current(self)->kind != TRICK_RAIL) AvatarTrickTracker__ScoreCombo(self, 1, 0, out);
             if (Current(self) && Current(self)->kind == TRICK_RAIL) onRail = 1;
         }
-        if ((!self->holds && Abs(self->unk_14.x) <= 90.0f && Abs(self->unk_14.y) <= 90.0f && Abs(self->unk_14.z) <= 90.0f) || onRail)
+        if ((!self->holds && Abs(self->goalAngles.x) <= 90.0f && Abs(self->goalAngles.y) <= 90.0f && Abs(self->goalAngles.z) <= 90.0f) || onRail)
             AvatarTrickTracker__UpdateTricks(self, out, dt, input, Tricks(self), TRICKS_ON_GROUND);
     }
     self->labelTime += dt;

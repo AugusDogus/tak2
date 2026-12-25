@@ -1,26 +1,25 @@
-// AvatarRoamBoomDust, carrying and throwing an object: constructor, destructor and Init.
-#define OWNS_8015810C
+// AvatarRoamBoomDust, carrying and throwing an exploding barrel: constructor, destructor and Init.
 #include "game/functions.h"
 #include "game/avatar_modes.h"
 
 extern template struct FunctorA<AvatarRoamBoomDust>;
 
 AvatarRoamBoomDust::AvatarRoamBoomDust(CAvatar* avatar, AvatarModeRoam* mode)
-    : AvatarRoamState(avatar, mode), on_110(this, &AvatarRoamBoomDust::On_8015C718)
+    : AvatarRoamState(avatar, mode), onThrow(this, &AvatarRoamBoomDust::OnThrow)
 {
 }
 
 AvatarRoamBoomDust::~AvatarRoamBoomDust() {}
 
-// Input X, alone or with the shift key, throws.
+// X throws, alone or with the shift key.
 void AvatarRoamBoomDust::Init()
 {
     AvatarInputMap& map = inputs;
     map.stick = &on_F4;
-    map.handlers[5][0] = &on_110;
-    map.handlers[6][0] = &on_110;
+    map.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &onThrow;
+    map.handlers[AVATAR_INPUT_L_X][AVATAR_INPUT_PRESSED] = &onThrow;
     carried = 0;
     memset(puffs, 0, sizeof(puffs));
     puffsActive = 0;
-    splashSound = 0;
+    fuseSound = 0;
 }

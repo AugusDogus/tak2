@@ -5,7 +5,6 @@
 #include "game/avatar.h"
 #include "game/floater.h"
 #include "game/level.h"
-#include "game/offset.h"
 #include "game/script.h"
 #include "game/world.h"
 
@@ -33,8 +32,8 @@ void ClearAttackButtonComboArray(ts_Actor* ts) {
     CAvatar* self = (CAvatar*)(CActor*)ts->actorInfo.actor;
     if (self->mode == AVATAR_MODE_ROAM) {
         GP(AvatarMode)* modes = self->modes;
-        if (AvatarModeRoam__GetStateId(modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_STANDARD)
-            AvatarRoamStandard__PushComboButton(OFF(AvatarState*, modes[self->mode], 0x638), 0);
+        if (AvatarModeRoam__GetStateId((AvatarModeRoam*)modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_STANDARD)
+            AvatarRoamStandard__PushComboButton((AvatarRoamStandard*)((AvatarModeRoam*)modes[self->mode])->state, 0);
     }
 }
 
@@ -72,11 +71,11 @@ void RiftWorld_LaunchTakIntoRift(ts_Actor* ts, int thread) {
     }
     CAvatar__UseGlideCamera(avatar, 0);
     Vec3f dir;
-    avatar->interactMode.state.goal = Center(rift);
-    dir = avatar->interactMode.state.goal - avatar->pos;
+    avatar->interactMode.goal = Center(rift);
+    dir = avatar->interactMode.goal - avatar->pos;
     dir.Normalize();
-    avatar->interactMode.state.goalVelocity = dir * speed;
-    avatar->interactMode.state.unk_278 = kind;
+    avatar->interactMode.goalVelocity = dir * speed;
+    avatar->interactMode.kind = kind;
     AvatarInteractState__Start(&avatar->interactMode.state, 21);
     Vec3f& pos = avatar->pos;
     pos.y += 0.1f;

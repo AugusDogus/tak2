@@ -29,10 +29,10 @@ AvatarItemUse::AvatarItemUse(CAvatar* avatar, AvatarInputMap* inputs)
 {
     this->inputs = inputs;
     this->avatar = avatar;
-    item = 0;
+    boundary = 0;
 }
 
-static inline BezierPath* Boundary(AvatarItemUse* self) { return (BezierPath*)self->item; }
+static inline BezierPath* Boundary(AvatarItemUse* self) { return self->boundary; }
 static inline void Swap(F32& a, F32& b) { float t = b; b = a; a = t; }
 static inline void ShowMast(const Vec3f& pos, const Vec3f& dir)
 {
@@ -43,12 +43,12 @@ extern "C" {
 // Takes the path of this name as the boundary, if the avatar is inside it.
 int AvatarItemUse__SetBoundary(AvatarItemUse* self, const char* name)
 {
-    self->item = 0;
+    self->boundary = 0;
     BezierPath* path = FindPath(Paths(), name, -1);
-    self->item = path;
+    self->boundary = path;
     if (path) {
         if (AvatarItemUse__IsInsideBoundary(self)) return 1;
-        self->item = 0;
+        self->boundary = 0;
     }
     return 0;
 }
@@ -58,8 +58,8 @@ int AvatarItemUse__SetBoundary(AvatarItemUse* self, const char* name)
 int AvatarItemUse__IsInsideBoundary(AvatarItemUse* self)
 {
     int inside = 1;
-    if (self->item) {
-        Path__SetMeasureHeight((Path*)(void*)self->item, 0);
+    if (self->boundary) {
+        Path__SetMeasureHeight((Path*)(void*)self->boundary, 0);
         float near = Boundary(self)->GetNearestDistance(self->avatar->CActor::pos);
         Vec3f at = Boundary(self)->EvaluateAtDistance(near);
         Vec3f toNear = at - self->avatar->CActor::pos;
@@ -114,7 +114,7 @@ void AvatarItemUse__AfterSteps(AvatarItemUse* self, float costScale)
     AvatarItemUse__FindTotem(self);
     if (!CAvatar__CanChangeForm(self->avatar)) return;
     int oldGuise = self->avatar->inventory->guise;
-    if (!wasUsed && self->active && AvatarInput__IsPressed(self->avatar->input, kInputUse)) {
+    if (!wasUsed && self->atTotem && AvatarInput__IsPressed(self->avatar->input, kInputUse)) {
         used = 1;
         CDevice__Use(self->avatar->usedDevice, (char*)(CAvatar*)self->avatar);
         AvatarInventory__AddItem(self->avatar->inventory, ((CDevice*)(CActor*)self->avatar->usedDevice)->id, 0, 1.0f);
@@ -153,11 +153,11 @@ void AvatarItemUse__FindTotem(AvatarItemUse* self)
 {
     float seconds = 0.0f;
     int hint = 0;
-    self->active = 0;
+    self->atTotem = 0;
     if (CAvatar__FindTarget(self->avatar, kClass_Device, DEVICE_ANIMAL_TOTEM, &self->avatar->usedDevice, 5.0f, Rad(360.0f), 0, 5.0f)
         && CDevice__IsActive((char*)(CActor*)self->avatar->usedDevice)
         && ((CDevice*)(CActor*)self->avatar->usedDevice)->id != self->avatar->inventory->guise && CAvatar__CanChangeForm(self->avatar)) {
-        self->active = 1;
+        self->atTotem = 1;
         hint = kHintTotem;
     } else {
         SetHandler(self->inputs, kInputUse, 0);

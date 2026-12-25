@@ -22,7 +22,7 @@ enum SwimCommand {
     SWIM_JUMP = 3
 };
 
-// Flags in AvatarSwimSurface::unk_23C, 0 for a glide. Both are set for a kick that speeds the swimmer up.
+// Flags in AvatarSwimSurface::propulsion, 0 for a glide. Both are set for a kick that speeds the swimmer up.
 enum {
     PROPEL_STROKE = 0x1,
     PROPEL_KICK = 0x2
@@ -47,10 +47,10 @@ void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float def
     asm("AvatarConfig__RegisterFloatSetting");
 }
 
-// The constructor of the item use stands between the base and the handlers.
 AvatarSwimSurface::AvatarSwimSurface(CAvatar* avatar, AvatarModeSwim* mode)
     : AvatarSwimState(avatar, mode),
-      on_10C((fn_80154C30((AvatarItemUse*)unk_F4, avatar, &inputs), this), &AvatarSwimSurface::On_8014B714),
+      animalForm(avatar, &inputs),
+      on_10C(this, &AvatarSwimSurface::On_8014B714),
       on_11C(this, &AvatarSwimSurface::On_8014BB00),
       on_12C(this, &AvatarSwimSurface::On_8014BC38),
       on_13C(this, &AvatarSwimSurface::On_8014BC48),
@@ -63,7 +63,7 @@ AvatarSwimSurface::AvatarSwimSurface(CAvatar* avatar, AvatarModeSwim* mode)
     AvatarRegisterScriptMethod(this->avatar, onCompleteJump.Set(this, &AvatarSwimSurface::CompleteJump), "CompleteJump", 0);
 }
 
-// Installs the handlers and registers the settings. unk_254 is the length of a stroke in seconds.
+// Installs the handlers and registers the settings. strokeTime is the length of a stroke in seconds.
 void AvatarSwimSurface::Init()
 {
     AvatarInputMap* map = &inputs;
@@ -113,19 +113,19 @@ void AvatarSwimSurface::Init()
     SETTING(frog.SpriteEmitSpeedThreshold, "FrogSwimSpriteEmitSpeedThreshold", 0, 2.0f, 0.0f, 10.0f);
 #undef SETTING
     Animation* stroke = AnimationTable__GetById(avatar->ts->animations, ANIM_ID_SURFACE_STROKE);
-    unk_254 = (float)Animation__GetLength(stroke) * (1.0f / kScriptTicksPerSecond);
+    strokeTime = (float)Animation__GetLength(stroke) * (1.0f / kScriptTicksPerSecond);
 }
 
-// unk_22C is the acceleration that holds the stroke speed against the drag, unk_258 the share of a speed difference that is
+// strokeAcceleration holds the stroke speed against the drag, strokeDecay is the share of a speed difference that is
 // left after one stroke.
 void AvatarSwimSurface::TuningChanged()
 {
     AvatarSurfaceSwimTuning* t = tuning;
-    unk_22C = mode->forwardDrag * t->StrokeSpeed;
+    strokeAcceleration = mode->forwardDrag * t->StrokeSpeed;
     float up = tuning->JumpDeltaSpeed * sinf(t->JumpAngle);
     float cosine = cosf(tuning->JumpAngle);
     jumpVelocity.Set(0.0f, up, tuning->JumpDeltaSpeed * cosine);
-    unk_258 = expf(-unk_254 * mode->forwardDrag);
+    strokeDecay = expf(-strokeTime * mode->forwardDrag);
 }
 
 static inline bool HasJuju(AvatarInventory* inventory, float amount) { return AvatarInventory__GetAmount(inventory, AVATAR_ITEM_JUJU) >= amount; }
@@ -157,10 +157,10 @@ void AvatarSwimSurface::Begin()
     AvatarSwimTuning__SetLimits(&mode->tuning, &mode->tuning.swimLimits);
     mode->TuningChanged();
     CAvatar__SetInputMap(avatar, &inputs);
-    unk_104 = 0;
-    unk_23C = 0;
-    unk_248 = 0.0f;
-    unk_244 = Z(MulRows(avatar->vel, avatar->rot));
+    jumping = 0;
+    propulsion = 0;
+    propulsionTime = 0.0f;
+    speed = Z(MulRows(avatar->vel, avatar->rot));
     F32 x;
     F32 y;
     CAvatar__GetStick(avatar, &x, &y);
@@ -172,21 +172,21 @@ void AvatarSwimSurface::Begin()
 
 void AvatarSwimSurface::Step(F32 dt) { AvatarModeSwim__Step(mode, dt); }
 
-// The estimated speed unk_244 goes toward the speed of the current stroke or kick, or toward 0. Swimming with juju power costs
+// The estimated speed goes toward the speed of the current stroke or kick, or toward 0. Swimming with juju power costs
 // juju in proportion to it.
 void AvatarSwimSurface::EndStep(F32 dt)
 {
     float k = mode->forwardDrag * dt;
-    U32 propulsion = unk_23C;
-    if (propulsion & PROPEL_KICK) unk_244 = (k * tuning->KickSpeed + unk_244) / (k + 1.0f);
-    else if (propulsion & PROPEL_STROKE) unk_244 = (k * tuning->StrokeSpeed + unk_244) / (k + 1.0f);
-    else unk_244 = unk_244 / (k + 1.0f);
-    unk_248 = unk_248 - dt;
-    unk_108 = unk_108 - dt;
+    U32 kind = propulsion;
+    if (kind & PROPEL_KICK) speed = (k * tuning->KickSpeed + speed) / (k + 1.0f);
+    else if (kind & PROPEL_STROKE) speed = (k * tuning->StrokeSpeed + speed) / (k + 1.0f);
+    else speed = speed / (k + 1.0f);
+    propulsionTime = propulsionTime - dt;
+    splashTime = splashTime - dt;
     AvatarModeSwim__EndStep(mode, dt);
     if (AvatarInventory__WantsPower(avatar->inventory)) {
         CAvatar* a = avatar;
-        AvatarInventory__PayJuju(a->inventory, 0, a->tuning.jujuMoveCostPerSecond * dt * (unk_244 / tuning->StrokeSpeed));
+        AvatarInventory__PayJuju(a->inventory, 0, a->tuning.jujuMoveCostPerSecond * dt * (speed / tuning->StrokeSpeed));
     }
 }
 
@@ -217,7 +217,7 @@ void AvatarSwimSurface__OnStick(AvatarSwimSurface* self, float x, float y)
     int type = kUnknownCam;
     if (!Avatar__AreInputAxesNearZero(x, y) && camera) type = camera->stack.CurrentId();
     float drive;
-    if (self->unk_104) {
+    if (self->jumping) {
         StopTurning(self->mode);
         drive = 0.0f;
     } else if (type == kBanjoCam || type == kSpectatorCam || type == kLinkCam || type == kFollowCam || type == kFixedCam ||
@@ -240,10 +240,10 @@ void AvatarSwimSurface__OnStick(AvatarSwimSurface* self, float x, float y)
         Turn(self->mode, x);
         drive = y;
     }
-    self->mode->velocity.Set(0.0f, 0.0f, drive * self->unk_22C);
-    self->unk_240 = drive * self->tuning->StrokeSpeed;
-    if (self->unk_23C != PROPEL_STROKE &&
-        (self->unk_248 <= 0.0f || self->unk_240 < self->unk_24C || self->unk_240 > self->unk_250))
+    self->mode->velocity.Set(0.0f, 0.0f, drive * self->strokeAcceleration);
+    self->wantedSpeed = drive * self->tuning->StrokeSpeed;
+    if (self->propulsion != PROPEL_STROKE &&
+        (self->propulsionTime <= 0.0f || self->wantedSpeed < self->minWantedSpeed || self->wantedSpeed > self->maxWantedSpeed))
         AvatarSwimSurface__ChoosePropulsion(self);
 }
 
@@ -254,19 +254,19 @@ void CompleteSurfaceStroke(AvatarSwimSurface* self) { AvatarSwimSurface__ChooseP
 void AvatarSwimSurface__StartJump(AvatarSwimSurface* self)
 {
     CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_JUMP, 0);
-    self->unk_104 = 1;
+    self->jumping = 1;
 }
 
 // Event of the jump animation: the avatar gets the speed of the jump.
 void CompleteJump(AvatarSwimSurface* self)
 {
     self->avatar->vel += self->jumpVelocity * self->avatar->rot;
-    self->unk_104 = 0;
+    self->jumping = 0;
     AvatarSwimSurface__ChoosePropulsion(self);
 }
 
 // Starts a dive. No button is bound to it.
-void AvatarSwimSurface__StartDive(AvatarSwimSurface* self) { self->mode->unk_5BC = 1; }
+void AvatarSwimSurface__StartDive(AvatarSwimSurface* self) { self->mode->diveStarted = 1; }
 
 // The B button: with empty hands, picks up an object in front of the swimmer, within 1.5 units and 90 degrees to each side.
 void AvatarSwimSurface__TryPickUp(AvatarSwimSurface* self)
@@ -282,73 +282,73 @@ void AvatarSwimSurface__TryPickUp(AvatarSwimSurface* self)
 void fn_8014BCE8(AvatarSwimSurface* self) {}
 void fn_8014BCEC(AvatarSwimSurface* self) {}
 
-// Chooses what to do next to get from the estimated speed (unk_244) to the wanted one (unk_240). To speed up it strokes, or
-// kicks if a kick of a random time (unk_248) is enough. To slow down it glides, or kicks if a glide would lose too much.
-// Between the two results chance decides. unk_24C and unk_250 become the range of wanted speeds for which the choice holds.
+// Chooses what to do next to get from the estimated speed (speed) to the wanted one (wantedSpeed). To speed up it strokes, or
+// kicks if a kick of a random time (propulsionTime) is enough. To slow down it glides, or kicks if a glide would lose too much.
+// Between the two results chance decides. The choice holds for wanted speeds from minWantedSpeed to maxWantedSpeed.
 void AvatarSwimSurface__ChoosePropulsion(AvatarSwimSurface* self)
 {
-    if (self->unk_240 > self->unk_244) {
-        self->unk_24C = self->unk_244 - self->tuning->PropulsionThresholdBuffer;
-        self->unk_250 = self->tuning->StrokeSpeed;
-        if (self->unk_240 < self->tuning->KickSpeed) {
-            float afterStroke = (self->unk_244 - self->tuning->StrokeSpeed) * self->unk_258 + self->tuning->StrokeSpeed;
-            if (self->unk_240 < afterStroke) {
+    if (self->wantedSpeed > self->speed) {
+        self->minWantedSpeed = self->speed - self->tuning->PropulsionThresholdBuffer;
+        self->maxWantedSpeed = self->tuning->StrokeSpeed;
+        if (self->wantedSpeed < self->tuning->KickSpeed) {
+            float afterStroke = (self->speed - self->tuning->StrokeSpeed) * self->strokeDecay + self->tuning->StrokeSpeed;
+            if (self->wantedSpeed < afterStroke) {
                 float r = sqrtf(Rand__FloatInclusive(&lbl_80405F88));
-                self->unk_248 =
+                self->propulsionTime =
                     (self->tuning->MaxPropulsionTime - self->tuning->MinPropulsionTime) * r + self->tuning->MinPropulsionTime;
-                float left = expf(-self->unk_248 * self->mode->forwardDrag);
-                float afterKick = (self->unk_244 - self->tuning->KickSpeed) * left + self->tuning->KickSpeed;
-                if (self->unk_240 <= afterKick || self->unk_240 < RandRange(&lbl_80405F88, afterKick, afterStroke)) {
-                    self->unk_250 = afterStroke;
-                    self->unk_23C = PROPEL_KICK | PROPEL_STROKE;
+                float left = expf(-self->propulsionTime * self->mode->forwardDrag);
+                float afterKick = (self->speed - self->tuning->KickSpeed) * left + self->tuning->KickSpeed;
+                if (self->wantedSpeed <= afterKick || self->wantedSpeed < RandRange(&lbl_80405F88, afterKick, afterStroke)) {
+                    self->maxWantedSpeed = afterStroke;
+                    self->propulsion = PROPEL_KICK | PROPEL_STROKE;
                 } else {
-                    self->unk_23C = PROPEL_STROKE;
+                    self->propulsion = PROPEL_STROKE;
                 }
             } else {
-                self->unk_23C = PROPEL_STROKE;
+                self->propulsion = PROPEL_STROKE;
             }
         } else {
-            self->unk_23C = PROPEL_STROKE;
+            self->propulsion = PROPEL_STROKE;
         }
-        self->unk_250 += self->tuning->PropulsionThresholdBuffer;
+        self->maxWantedSpeed += self->tuning->PropulsionThresholdBuffer;
     } else {
-        self->unk_24C = 0.0f;
-        self->unk_250 = self->unk_244 + self->tuning->PropulsionThresholdBuffer;
+        self->minWantedSpeed = 0.0f;
+        self->maxWantedSpeed = self->speed + self->tuning->PropulsionThresholdBuffer;
         float r = sqrtf(Rand__FloatInclusive(&lbl_80405F88));
-        self->unk_248 =
+        self->propulsionTime =
             (self->tuning->MaxPropulsionTime - self->tuning->MinPropulsionTime) * r + self->tuning->MinPropulsionTime;
-        if (self->unk_240 > self->tuning->KickSpeed) {
-            float left = expf(-self->unk_248 * self->mode->forwardDrag);
-            float afterGlide = self->unk_244 * left;
-            if (self->unk_240 > afterGlide) {
-                float afterKick = (self->unk_244 - self->tuning->KickSpeed) * left + self->tuning->KickSpeed;
-                if (self->unk_240 >= afterKick || self->unk_240 > RandRange(&lbl_80405F88, afterGlide, afterKick)) {
-                    self->unk_24C = afterGlide;
-                    self->unk_23C = PROPEL_KICK;
+        if (self->wantedSpeed > self->tuning->KickSpeed) {
+            float left = expf(-self->propulsionTime * self->mode->forwardDrag);
+            float afterGlide = self->speed * left;
+            if (self->wantedSpeed > afterGlide) {
+                float afterKick = (self->speed - self->tuning->KickSpeed) * left + self->tuning->KickSpeed;
+                if (self->wantedSpeed >= afterKick || self->wantedSpeed > RandRange(&lbl_80405F88, afterGlide, afterKick)) {
+                    self->minWantedSpeed = afterGlide;
+                    self->propulsion = PROPEL_KICK;
                 } else {
-                    self->unk_23C = 0;
+                    self->propulsion = 0;
                 }
             } else {
-                self->unk_23C = 0;
+                self->propulsion = 0;
             }
         } else {
-            self->unk_23C = 0;
+            self->propulsion = 0;
         }
-        self->unk_24C -= self->tuning->PropulsionThresholdBuffer;
+        self->minWantedSpeed -= self->tuning->PropulsionThresholdBuffer;
     }
-    if (!self->unk_104) {
-        if (self->unk_23C & PROPEL_KICK) CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_KICK, 0);
-        else if (self->unk_23C & PROPEL_STROKE) CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_STROKE, 0);
+    if (!self->jumping) {
+        if (self->propulsion & PROPEL_KICK) CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_KICK, 0);
+        else if (self->propulsion & PROPEL_STROKE) CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_STROKE, 0);
         else CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_GLIDE, 0);
     }
 }
 }
 
-// Runs the item use of the animal forms and makes a splash each time unk_108 has run out.
+// Runs the item use of the animal forms and makes a splash each time splashTime has run out.
 void AvatarSwimSurface::AfterSteps()
 {
-    AvatarItemUse__AfterSteps((AvatarItemUse*)unk_F4, 1.0f);
-    if (unk_108 > 0.0f) return;
+    AvatarItemUse__AfterSteps((AvatarItemUse*)(char*)&animalForm, 1.0f);
+    if (splashTime > 0.0f) return;
     S32 pool;
     avatar->waterMaterial->Get(&pool);
     if (pool != -1) {
@@ -374,5 +374,5 @@ extern "C" void AvatarSwimSurface__ResetSplashTimer(AvatarSwimSurface* self)
         random = RandRange(&lbl_80405F88, -range, range);
         time = self->tuning->StillSpriteEmitFrequency;
     }
-    self->unk_108 = time + random;
+    self->splashTime = time + random;
 }

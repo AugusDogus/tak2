@@ -5,7 +5,6 @@
 #include "game/avatar.h"
 #include "game/camera.h"
 #include "game/floater.h"
-#include "game/offset.h"
 #include "game/path.h"
 #include "game/query.h"
 #include "game/script.h"
@@ -20,7 +19,7 @@ int GetWeaponBone() asm("Avatar__GetThwarkBone");
 static inline CAvatar* PopAvatar(ts_Actor* ts, int thread) { return (CAvatar*)ts_PopActor(ts, thread, 0); }
 
 // The state that runs in the roam mode, for callers that know that it is the sheep state.
-static inline AvatarRoamSheep* RoamState(AvatarMode* roam) { return OFF(AvatarRoamSheep*, roam, 0x638); }
+static inline AvatarRoamSheep* RoamState(AvatarMode* roam) { return (AvatarRoamSheep*)((AvatarModeRoam*)roam)->state; }
 
 // Product of two rotations, element by element.
 static inline void Multiply(Mtx33& r, const Mtx33& a, const Mtx33& b) {
@@ -43,7 +42,7 @@ extern "C" {
 // Asks for the standard state of the roam mode for the first player.
 void Avatar__RequestStandardRoam() {
     CAvatar* avatar = gWorld->GetPlayer(0);
-    if (avatar->mode == AVATAR_MODE_ROAM) AvatarModeRoam__StartStandard(avatar->modes[AVATAR_MODE_ROAM]);
+    if (avatar->mode == AVATAR_MODE_ROAM) AvatarModeRoam__StartStandard((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM]);
 }
 
 // Pushes the label of the animation thread. The second argument is not used.
@@ -395,7 +394,7 @@ void Avatar__StartAnimation(ts_Actor* ts, int thread) {
 void Avatar__IsCarryingSheep(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
     int carrying = 0;
-    if (avatar->mode == AVATAR_MODE_ROAM) carrying = AvatarModeRoam__GetStateId(avatar->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP;
+    if (avatar->mode == AVATAR_MODE_ROAM) carrying = AvatarModeRoam__GetStateId((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP;
     ts_PushInt(ts, thread, carrying);
 }
 
@@ -427,7 +426,7 @@ void Avatar__IsRoamSheep(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 1);
     CSimple* place = (CSimple*)ts_PopActor(ts, thread, 0);
     if (avatar->mode == AVATAR_MODE_ROAM) {
-        if (AvatarModeRoam__GetStateId(avatar->CurrentMode()) == AVATAR_ROAM_SHEEP) {
+        if (AvatarModeRoam__GetStateId((AvatarModeRoam*)avatar->CurrentMode()) == AVATAR_ROAM_SHEEP) {
             if (RoamState(avatar->CurrentMode())->flags & 8) {
                 if (avatar->held == actor || avatar == actor) {
                     ts_PushInt(ts, thread, 1);
@@ -458,7 +457,7 @@ void Avatar__IsRoamSheep(ts_Actor* ts, int thread) {
 
 void Avatar__IsRoamSheepMode(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
-    if (avatar->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(avatar->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP)
+    if (avatar->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP)
         ts_PushInt(ts, thread, 1);
     else ts_PushInt(ts, thread, 0);
 }

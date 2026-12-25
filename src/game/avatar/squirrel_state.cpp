@@ -38,15 +38,15 @@ enum { USES_ACORNS = 2 };                   // CAvatar::heldWeapon, the weapon i
 // What the squirrel form writes to a saved game.
 struct SquirrelRecord {
     char unk_00[0xC];                       // left as it is
-    F32 meter;
-    F32 shownMeter;                         // 0x10
-    F32 savedMeter;
+    F32 liftGoal;
+    F32 liftNow;                            // 0x10
+    F32 lift;
     F32 minDescentDrag;
     F32 glideDrag;
-    F32 unk_1F0;                            // 0x20
-    S32 unk_1F8;
+    F32 flapTimer;                          // 0x20
+    S32 gliding;
     char unk_28[4];
-    S32 unk_1FC;
+    S32 wasOnGround;
     S32 unk_200;                            // 0x30
     char unk_34[0xC];
 };
@@ -54,7 +54,7 @@ SIZE_CHECK(SquirrelRecord, 0x40);
 
 extern "C" {
 PathManager* GetPathManager() asm("GetPathMgr");
-int FindTarget(CAvatar* avatar, const TypeId* type, int kind, GP(char)* out, float range, float angle, int attach, float height)
+int FindTarget(CAvatar* avatar, const TypeId* type, int kind, GP(CActor)* out, float range, float angle, int attach, float height)
     asm("CAvatar__FindTarget");
 }
 
@@ -77,7 +77,7 @@ static inline void SelectWeapon(AvatarWeapons* weapons, int type, int hand)
 
 AvatarRoamSquirrel::AvatarRoamSquirrel(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
-      item(avatar, &inputs),
+      animalForm(avatar, &inputs),
       on_120(this, &AvatarRoamSquirrel::On_801618D0),
       on_130(this, &AvatarRoamSquirrel::On_80160B14),
       on_140(this, &AvatarRoamSquirrel::On_80160A28),
@@ -111,8 +111,8 @@ void AvatarRoamSquirrel::TuningChanged()
 {
     AvatarTuning* body = &avatar->tuning;
     AvatarRoamTuning* roam = &mode->tuning;
-    unk_1E8 = body->Gravity / roam->MinSquirrelDescentSpeed;
-    unk_1EC = body->Gravity / roam->SquirrelGlideDescentSpeed;
+    minDescentDrag = body->Gravity / roam->MinSquirrelDescentSpeed;
+    glideDrag = body->Gravity / roam->SquirrelGlideDescentSpeed;
 }
 
 extern "C" {
@@ -120,7 +120,7 @@ extern "C" {
 void AvatarRoamSquirrel__StartAttack(AvatarRoamSquirrel* self)
 {
     CAvatar__StartAnimation(self->avatar, ANIM_ATTACK, 0, 0, 0, 1);
-    self->unk_1F8 = 0;
+    self->gliding = 0;
     WeaponInventory__Add(&self->avatar->weapons.inventory, WEAPON_ATTACK);
     SelectWeapon(&self->avatar->weapons, WEAPON_ATTACK, 4);
     AvatarWeapons__Show(&self->avatar->weapons, 1);
@@ -139,28 +139,28 @@ void fn_80160B14(AvatarRoamSquirrel* self) {}
 // One flap: raises the lift by a step. From 0.7 of the greatest lift on, feathers fall off.
 void AvatarRoamSquirrel__Flap(AvatarRoamSquirrel* self)
 {
-    if (self->unk_1F8) {
-        self->unk_1F8 = 0;
-        self->unk_1F0 = 0.0f;
+    if (self->gliding) {
+        self->gliding = 0;
+        self->flapTimer = 0.0f;
     }
     CActor__SetAnimScriptVarInt(self->avatar, "squirrelFlap", 1, 0);
-    float lift = self->meter;
+    float lift = self->liftGoal;
     if (lift <= 0.0f) {
-        self->meter = self->mode->tuning.LiftTargetStep;
+        self->liftGoal = self->mode->tuning.LiftTargetStep;
     } else {
         AvatarRoamTuning* tuning = &self->mode->tuning;
         float raised = lift + tuning->LiftTargetStep;
-        self->meter = raised;
+        self->liftGoal = raised;
         if (raised >= tuning->LiftTargetMax * 0.7f && !self->effect) {
             CAvatar* avatar = self->avatar;
             self->effect = (char*)ParticleEmitter__Create("FeatherTrail", &avatar->pos, &avatar->vel, 0, 0, 0, 0, 0, -1);
         }
     }
-    if (self->meter > self->mode->tuning.LiftTargetMax) self->meter = self->mode->tuning.LiftTargetMax;
+    if (self->liftGoal > self->mode->tuning.LiftTargetMax) self->liftGoal = self->mode->tuning.LiftTargetMax;
 }
 
 // The A button is released.
-void AvatarRoamSquirrel__OnJumpReleased(AvatarRoamSquirrel* self) { self->unk_1F0 = self->mode->tuning.FlapTime; }
+void AvatarRoamSquirrel__OnJumpReleased(AvatarRoamSquirrel* self) { self->flapTimer = self->mode->tuning.FlapTime; }
 
 // The A button: jumps from the ground, or begins to glide in the air. The glide is an updraft without strength from the floor up,
 // which switches to the updraft mode.
@@ -173,14 +173,14 @@ void AvatarRoamSquirrel__OnJumpPressed(AvatarRoamSquirrel* self)
         CAvatar__StartAnimation(avatar, ANIM_JUMP, 0, 0, 0, 1);
         AvatarRoamTuning* tuning = &self->mode->tuning;
         float lift = tuning->LiftTargetMax;
-        self->meter = lift;
-        self->shownMeter = lift;
-        self->savedMeter = lift;
-        self->unk_1F0 = tuning->FlapTime;
+        self->liftGoal = lift;
+        self->liftNow = lift;
+        self->lift = lift;
+        self->flapTimer = tuning->FlapTime;
         CActor__SetAnimScriptVarInt(self->avatar, "squirrelFlap", 1, 0);
     } else {
         CAvatar__StartAnimation(avatar, ANIM_GLIDE, 0, 0, 0, 1);
-        self->unk_1F8 = 1;
+        self->gliding = 1;
         F32 floor;
         self->avatar->floorHeight->Get(&floor);
         CAvatar* glider = self->avatar;
@@ -200,39 +200,39 @@ void AvatarRoamSquirrel__StartClimb(AvatarRoamSquirrel* self)
 // The X button at a pile of acorns: turns to the target that the AI script of the pile gives and throws.
 void AvatarRoamSquirrel__StartAcornThrow(AvatarRoamSquirrel* self)
 {
-    self->unk_228 = ScriptGetVariableFloat(((CActor*)(void*)self->unk_220)->ts, TS_THREAD_AI, "acornTargetX");
-    self->unk_22C = ScriptGetVariableFloat(((CActor*)(void*)self->unk_220)->ts, TS_THREAD_AI, "acornTargetY");
-    self->unk_230 = ScriptGetVariableFloat(((CActor*)(void*)self->unk_220)->ts, TS_THREAD_AI, "acornTargetZ");
-    self->unk_21C = 1;
-    self->unk_224 = self->avatar->heldWeapon;
+    self->acornTarget.x = ScriptGetVariableFloat(self->acornPile->ts, TS_THREAD_AI, "acornTargetX");
+    self->acornTarget.y = ScriptGetVariableFloat(self->acornPile->ts, TS_THREAD_AI, "acornTargetY");
+    self->acornTarget.z = ScriptGetVariableFloat(self->acornPile->ts, TS_THREAD_AI, "acornTargetZ");
+    self->throwing = 1;
+    self->savedWeapon = self->avatar->heldWeapon;
     self->avatar->heldWeapon = USES_ACORNS;
-    AvatarSetScriptVarFloat(self->avatar, "acornTargetX", self->unk_228, 0);
-    AvatarSetScriptVarFloat(self->avatar, "acornTargetY", self->unk_22C, 0);
-    AvatarSetScriptVarFloat(self->avatar, "acornTargetZ", self->unk_230, 0);
+    AvatarSetScriptVarFloat(self->avatar, "acornTargetX", self->acornTarget.x, 0);
+    AvatarSetScriptVarFloat(self->avatar, "acornTargetY", self->acornTarget.y, 0);
+    AvatarSetScriptVarFloat(self->avatar, "acornTargetZ", self->acornTarget.z, 0);
     CAvatar__StartAnimation(self->avatar, ANIM_THROW_ACORN, 0, 0, 0, 1);
-    Vec3f target(self->unk_228, self->unk_22C, self->unk_230);
+    Vec3f target(self->acornTarget.x, self->acornTarget.y, self->acornTarget.z);
     float yaw = Yaw(target - self->avatar->pos);
     AvatarModeRoam* mode = self->mode;
     mode->yawMode = 0;
     mode->goalYaw = yaw;
-    mode->unk_27F0 = 0.5f;
-    mode->unk_27E8 = 1.0f;
+    mode->goalYawRate = 0.5f;
+    mode->yawTimeScale = 1.0f;
 }
 
 // The X button is released: ends the throw.
 void AvatarRoamSquirrel__EndAcornThrow(AvatarRoamSquirrel* self)
 {
-    if (self->unk_21C) {
-        self->unk_21C = 0;
+    if (self->throwing) {
+        self->throwing = 0;
         CAvatar__StartAnimation(self->avatar, ANIM_STAND, 1, 1, 0, 1);
-        self->avatar->heldWeapon = self->unk_224;
+        self->avatar->heldWeapon = self->savedWeapon;
     }
 }
 }
 
 void AvatarRoamSquirrel::Begin()
 {
-    AvatarItemUse__Begin(&item, "AnmlBoundSq");
+    AvatarItemUse__Begin(&animalForm, "AnmlBoundSq");
     CAvatar* owner = avatar;
     footBones[1] = owner->rightFootBone;
     footBones[0] = owner->leftFootBone;
@@ -246,27 +246,27 @@ void AvatarRoamSquirrel::Begin()
     roam->toesLeftBone = left;
     roam->toesRightBone = right;
     startTime = gTime.prevTime;
-    unk_1F8 = 0;
+    gliding = 0;
     AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Squirrel);
     AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.SquirrelAir);
-    avatar->squirrelMeter->Get(&meter);
-    float lift = meter;
-    shownMeter = lift;
+    avatar->squirrelMeter->Get(&liftGoal);
+    float now = liftGoal;
+    liftNow = now;
     onPath = 0;
     path = 0;
-    savedMeter = lift;
-    unk_21C = 0;
+    lift = now;
+    throwing = 0;
     if (mode->onGround) {
-        unk_1FC = 1;
+        wasOnGround = 1;
         CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 0, 0);
-        unk_1F0 = 0.0f;
+        flapTimer = 0.0f;
     } else {
-        unk_1FC = 0;
+        wasOnGround = 0;
         if (ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0)) {
-            unk_1F0 = 0.0f;
+            flapTimer = 0.0f;
             CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 1, 0);
         } else {
-            unk_1F0 = mode->tuning.FlapTime;
+            flapTimer = mode->tuning.FlapTime;
             CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 1, 0);
         }
     }
@@ -283,22 +283,22 @@ void AvatarRoamSquirrel::Begin()
 
 void AvatarRoamSquirrel::BeginStep(F32 dt)
 {
-    mode->unk_2800 = 0.0f;
-    AvatarModeRoam__BeginStep((char*)mode);
-    AvatarItemUse__BeginStep(&item);
+    mode->fallDrag = 0.0f;
+    AvatarModeRoam__BeginStep(mode);
+    AvatarItemUse__BeginStep(&animalForm);
 }
 
 static inline Vec3f EndOf(Path* path) { return path->EvaluateAtDistance(CPath__GetLength(path)); }
 // DebugDrawCurve is a method of BezierPath.
 static inline void DrawCurve(Path* path) { ((BezierPath*)path)->DebugDrawCurve(0.25f); }
 
-// Moves the avatar along the path, 3 units per second, or follows the lift in the air: meter falls to
-// LiftTargetMin after a flap, shownMeter lags behind it, and savedMeter is what the avatar uses, 0 to 1.
+// Moves the avatar along the path, 3 units per second, or follows the lift in the air: liftGoal falls to
+// LiftTargetMin after a flap, liftNow lags behind it, and lift is what the avatar uses, 0 to 1.
 void AvatarRoamSquirrel::AfterSteps()
 {
     float dt = gTime.dt;
     AvatarModeRoam__AfterSteps(mode);
-    AvatarItemUse__AfterSteps(&item, 1.0f);
+    AvatarItemUse__AfterSteps(&animalForm, 1.0f);
     AvatarRoamSquirrel__UpdateUseAction(this);
     if (onPath) {
         DrawCurve(path);
@@ -328,50 +328,50 @@ void AvatarRoamSquirrel::AfterSteps()
         }
     } else if ((S16)ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM) != ANIM_ATTACK) {
         if (mode->onGround == 0) {
-            if (unk_1FC) {
-                unk_1F0 = mode->tuning.FlapTime;
-                unk_1FC = 0;
+            if (wasOnGround) {
+                flapTimer = mode->tuning.FlapTime;
+                wasOnGround = 0;
             } else {
                 float smoothDt = gTime.smoothDt;
-                unk_1F0 = 0.0f;
+                flapTimer = 0.0f;
                 if (avatar->Protagonist_v41()->y < 0.0f) {
                     if (AvatarInput__IsHeld(avatar->input, INPUT_A)) {
                         CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 1, 0);
                     } else {
                         CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 0, 0);
-                        unk_1F8 = 0;
+                        gliding = 0;
                     }
                 }
-                if (unk_1F8 == 0) {
+                if (gliding == 0) {
                     AvatarRoamTuning* tuning = &mode->tuning;
-                    meter = (tuning->LiftTargetReleasedTau * meter + smoothDt * tuning->LiftTargetMin) /
+                    liftGoal = (tuning->LiftTargetReleasedTau * liftGoal + smoothDt * tuning->LiftTargetMin) /
                             (tuning->LiftTargetReleasedTau + smoothDt);
-                    shownMeter = (shownMeter * tuning->LiftTau + meter * smoothDt) / (tuning->LiftTau + smoothDt);
-                    if (shownMeter < 0.0f) shownMeter = 0.0f;
-                    if (shownMeter < 1.0f) savedMeter = shownMeter;
-                    else savedMeter = 1.0f;
+                    liftNow = (liftNow * tuning->LiftTau + liftGoal * smoothDt) / (tuning->LiftTau + smoothDt);
+                    if (liftNow < 0.0f) liftNow = 0.0f;
+                    if (liftNow < 1.0f) lift = liftNow;
+                    else lift = 1.0f;
                 } else {
                     // The stick to the side chooses the frame.
-                    CActor__SetFrameFraction(avatar, 0, -unk_1F4 * 0.5f + 0.5f);
+                    CActor__SetFrameFraction(avatar, 0, -stickX * 0.5f + 0.5f);
                 }
             }
-        } else if (mode->unk_28C0) {
-            unk_1FC = 1;
+        } else if (mode->landed) {
+            wasOnGround = 1;
             {
                 AvatarInputMap* map = &inputs;
                 map->handlers[INPUT_A][INPUT_PRESSED] = &on_180;
             }
-            meter = mode->tuning.LiftTargetMin;
-            shownMeter = 0.0f;
-            savedMeter = 0.0f;
+            liftGoal = mode->tuning.LiftTargetMin;
+            liftNow = 0.0f;
+            lift = 0.0f;
             CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 0, 0);
-            unk_1F0 = 0.0f;
+            flapTimer = 0.0f;
             CAvatar__UseGlideCamera(avatar, 0);
-            if (unk_1F8) unk_1F8 = 0;
+            if (gliding) gliding = 0;
         }
     }
     if (mode->onGround) CAvatar__UseGlideCamera(avatar, 0);
-    if (meter < mode->tuning.LiftTargetMax * 0.7f) {
+    if (liftGoal < mode->tuning.LiftTargetMax * 0.7f) {
         if (effect) {
             ParticleEmitter__Kill((U32)effect);
             effect = 0;
@@ -388,18 +388,18 @@ static inline void SetToes(AvatarModeRoam* mode, U8 left, U8 right)
 // The lift is kept for the next state. The camera goes back to its normal distance if there is no updraft.
 void AvatarRoamSquirrel::End()
 {
-    AvatarItemUse__End(&item);
+    AvatarItemUse__End(&animalForm);
     avatar->rightFootBone = footBones[1];
     avatar->leftFootBone = footBones[0];
     SetToes(mode, footBones[2], footBones[3]);
-    if (avatar->heldWeapon == USES_ACORNS) avatar->heldWeapon = unk_224;
+    if (avatar->heldWeapon == USES_ACORNS) avatar->heldWeapon = savedWeapon;
     SelectWeapon(&avatar->weapons, kWeaponNone, 1);
-    mode->unk_2800 = 0.0f;
-    avatar->squirrelMeter->Set(&savedMeter);
+    mode->fallDrag = 0.0f;
+    avatar->squirrelMeter->Set(&lift);
     AvatarUpdraft updraft;
     avatar->updraft->Get(&updraft);
     if (updraft.strength < 0.0f) CAvatar__UseGlideCamera(avatar, 0);
-    if (unk_1F8) unk_1F8 = 0;
+    if (gliding) gliding = 0;
     if (effect) {
         ParticleEmitter__Kill((U32)effect);
         effect = 0;
@@ -410,12 +410,12 @@ extern "C" {
 // The stick: at most SquirrelMaxFlapSpeed in the air while unk_1F8 is set, else SquirrelMaxGlideSpeed. Ignored during a throw.
 void AvatarRoamSquirrel__OnStick(AvatarRoamSquirrel* self, float x, float y)
 {
-    if (self->unk_21C) return;
+    if (self->throwing) return;
     AvatarModeRoam* mode = self->mode;
     if (mode->onGround) {
         AvatarRoamState__OnStick(self, x, y);
-    } else if (self->unk_1F8) {
-        self->unk_1F4 = x;
+    } else if (self->gliding) {
+        self->stickX = x;
         AvatarRoamState__SteerFromStick(self, x, y, mode->tuning.SquirrelMaxFlapSpeed);
     } else {
         AvatarRoamState__SteerFromStick(self, x, y, mode->tuning.SquirrelMaxGlideSpeed);
@@ -456,7 +456,7 @@ void AvatarRoamSquirrel__UpdateUseAction(AvatarRoamSquirrel* self)
 {
     float seconds = 0.0f;
     int hint = HINT_NONE;
-    if (FindTarget(self->avatar, kClass_Simple, ACTOR_ACORNPILE, &self->unk_220, 1.5f, Rad(360.0f), 0, 1.0f) && self->mode->onGround) {
+    if (FindTarget(self->avatar, kClass_Simple, ACTOR_ACORNPILE, &self->acornPile, 1.5f, Rad(360.0f), 0, 1.0f) && self->mode->onGround) {
         self->inputs.handlers[INPUT_X][INPUT_PRESSED] = &self->on_1A0;
         hint = HINT_ACORNS;
     } else if (!self->onPath && AvatarRoamSquirrel__FindClimbPath(self, &self->path, &self->pathTime) && self->mode->onGround) {
@@ -473,25 +473,25 @@ int AvatarRoamSquirrel::Save(void* data, int save)
 {
     SquirrelRecord* record = (SquirrelRecord*)data;
     if (save) {
-        record->meter = meter;
-        record->shownMeter = shownMeter;
-        record->savedMeter = savedMeter;
-        record->minDescentDrag = unk_1E8;
-        record->glideDrag = unk_1EC;
-        record->unk_1F0 = unk_1F0;
-        record->unk_1F8 = unk_1F8;
-        record->unk_1FC = unk_1FC;
+        record->liftGoal = liftGoal;
+        record->liftNow = liftNow;
+        record->lift = lift;
+        record->minDescentDrag = minDescentDrag;
+        record->glideDrag = glideDrag;
+        record->flapTimer = flapTimer;
+        record->gliding = gliding;
+        record->wasOnGround = wasOnGround;
         record->unk_200 = unk_200;
     } else {
         Begin();
-        meter = record->meter;
-        shownMeter = record->shownMeter;
-        savedMeter = record->savedMeter;
-        unk_1E8 = record->minDescentDrag;
-        unk_1EC = record->glideDrag;
-        unk_1F0 = record->unk_1F0;
-        unk_1F8 = record->unk_1F8;
-        unk_1FC = record->unk_1FC;
+        liftGoal = record->liftGoal;
+        liftNow = record->liftNow;
+        lift = record->lift;
+        minDescentDrag = record->minDescentDrag;
+        glideDrag = record->glideDrag;
+        flapTimer = record->flapTimer;
+        gliding = record->gliding;
+        wasOnGround = record->wasOnGround;
         unk_200 = record->unk_200;
     }
     return AvatarRoamSquirrel::GetSaveSize();

@@ -28,20 +28,11 @@ extern F32 lbl_80405C54;                // forward acceleration of the last step
 
 }
 
-inline void* operator new(unsigned, void* p) { return p; }
-
-// AvatarUpdraftSquirrel::unk_F4 is an AvatarItemUse.
-static inline AvatarItemUse* ItemUse(AvatarUpdraftSquirrel* self) { return (AvatarItemUse*)self->unk_F4; }
-// It is constructed before the three handlers.
-static inline AvatarUpdraftSquirrel* WithItemUse(AvatarUpdraftSquirrel* self, CAvatar* avatar)
-{
-    new (self->unk_F4) AvatarItemUse(avatar, &self->inputs);
-    return self;
-}
 
 AvatarUpdraftSquirrel::AvatarUpdraftSquirrel(CAvatar* avatar, AvatarModeUpdraft* mode)
     : AvatarUpdraftState(avatar, mode),
-      on_104(WithItemUse(this, avatar), &AvatarUpdraftSquirrel::On_80157B38),
+      animalForm(avatar, &inputs),
+      on_104(this, &AvatarUpdraftSquirrel::On_80157B38),
       on_114(this, &AvatarUpdraftSquirrel::On_80157384),
       on_124(this, &AvatarUpdraftSquirrel::On_80157404)
 {
@@ -119,7 +110,7 @@ static inline int Level() { return gWorld->setup->level; }
 // The dinky game Glide Ride has a flight model of its own.
 void AvatarUpdraftSquirrel::Begin()
 {
-    AvatarItemUse__Begin(ItemUse(this), "AnmlBoundSq");
+    AvatarItemUse__Begin(&animalForm, "AnmlBoundSq");
     CAvatar__SetInputMap(avatar, &inputs);
     CActor__SetAnimScriptVarInt(avatar, "underControl", 1, 0);
     CAvatar__StartAnimation(avatar, ANIM_GLIDE_START, 1, 1, 0, 1);
@@ -141,7 +132,7 @@ void AvatarUpdraftSquirrel::Begin()
 void AvatarUpdraftSquirrel::BeginStep(F32 dt)
 {
     AvatarModeUpdraft__BeginStep(mode);
-    AvatarItemUse__BeginStep(ItemUse(this));
+    AvatarItemUse__BeginStep(&animalForm);
 }
 
 // Lift coefficient for an angle of attack in degrees. It rises up to SquirrelUpdraftMaxAOA and falls again from there; beyond
@@ -200,7 +191,7 @@ void AvatarUpdraftSquirrel::Step(F32 dt)
     float path = -(Climb(avatar->vel) * lbl_80406F8C);      // degrees, positive on the way down
     float pathSin = sinf(Rad(path));
     float pathCos = cosf(Rad(path));
-    float liftFactor = AvatarUpdraftSquirrel__LiftCoefficient(this, &unk_190, path - pitch * lbl_80406F8C);
+    float liftFactor = AvatarUpdraftSquirrel__LiftCoefficient(this, &excessAngle, path - pitch * lbl_80406F8C);
     float rho = SquirrelUpdraftSRho;
     float dragFactor = SquirrelUpdraftParasiticDragCoefficient + liftFactor * liftFactor / SquirrelUpdraftInducedDragCoefficient;
     float lift = liftFactor * rho * speedSq;
@@ -213,7 +204,7 @@ void AvatarUpdraftSquirrel::Step(F32 dt)
     SetClimb(mode, climb, SquirrelUpdraftVerticalTimeConstant);
     lbl_80405C54 = SquirrelUpdraftInverseMassKG * forward;
     float speed = lbl_80405C54 * step + LenXZ(avatar->vel);
-    speed += unk_190 * step * SquirrelUpdraftOutsideOfEnvelopeFactor;
+    speed += excessAngle * step * SquirrelUpdraftOutsideOfEnvelopeFactor;
     if (speed < SquirrelUpdraftMinForwardThrust) speed = SquirrelUpdraftMinForwardThrust;
     SetSpeed(mode, speed, SquirrelUpdraftHorizontalTimeConstant);
     AvatarUpdraftState::Step(dt);
@@ -223,7 +214,7 @@ void AvatarUpdraftSquirrel::Step(F32 dt)
 // with 45 degrees in radians (0.785), so it lies at 38 degrees.
 void AvatarUpdraftSquirrel::AfterSteps()
 {
-    AvatarItemUse__AfterSteps(ItemUse(this), 2.0f);
+    AvatarItemUse__AfterSteps(&animalForm, 2.0f);
     avatar->isOnGround->Get(&onGround);
     if (onGround) {
         RayHit hit;
@@ -243,7 +234,7 @@ extern "C" void AvatarUpdraftSquirrel__EndUpdraft(AvatarUpdraftSquirrel* self)
 
 void AvatarUpdraftSquirrel::End()
 {
-    AvatarItemUse__End(ItemUse(this));
+    AvatarItemUse__End(&animalForm);
     CAvatar* a = avatar;
     if (a->inventory->guise == AVATAR_ITEM_SQUIRREL) CActor__SetAnimScriptVarInt(a, "squirrelFlap", 0, 0);
     AvatarUpdraftSquirrel__EndUpdraft(this);
@@ -260,7 +251,7 @@ static inline void SetYawRate(AvatarModeUpdraft* mode, float rate, float timeCon
 extern "C" void AvatarUpdraftSquirrel__Stick(AvatarUpdraftSquirrel* self, float x, float y)
 {
     float pitch = Rad(self->SquirrelUpdraftNeutralPitch) + y * Rad(self->SquirrelUpdraftMaxPitch)
-        + self->unk_190 * gTime.dt * self->SquirrelUpdraftOutsideOfEnvelopeFactor;
+        + self->excessAngle * gTime.dt * self->SquirrelUpdraftOutsideOfEnvelopeFactor;
     SetPitch(self->mode, pitch, self->SquirrelUpdraftPitchTimeConstant);
     SetYawRate(self->mode, -x * self->SquirrelUpdraftMaxTurnRate, self->SquirrelUpdraftTurnTimeConstant);
 }

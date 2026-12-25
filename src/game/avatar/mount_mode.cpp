@@ -68,8 +68,8 @@ AvatarModeMount::AvatarModeMount(CAvatar* avatar)
     : AvatarMode(avatar), ride(avatar, this), attached(avatar, this), seat(avatar, this), throne(avatar, this)
 {
     mount = 0;
-    unk_540 = 0;
-    unk_53C = 0;
+    mountIsCatapult = 0;
+    mountIsMover = 0;
 }
 
 void AvatarModeMount::Init()
@@ -194,44 +194,44 @@ void AvatarModeMount__BeginStep(AvatarModeMount* self, F32 dt) {}
 void AvatarModeMount__Step(AvatarModeMount* self, F32 dt) {}
 void AvatarModeMount__EndStep(AvatarModeMount* self, F32 dt) {}
 
-// Sets the mount, 0 for none, and what kind it is: unk_53C a mover, unk_540 a catapult.
+// Sets the mount, 0 for none, and what kind it is: a mover, a catapult.
 int AvatarModeMount__SetMount(AvatarModeMount* self, CActor* mount)
 {
     self->mount = mount;
     if (mount) {
         if (IsType(mount, kClass_Mover)) {
-            self->unk_53C = 1;
-            self->unk_540 = 0;
+            self->mountIsMover = 1;
+            self->mountIsCatapult = 0;
         } else if (IsType(mount, kClass_Catapult)) {
-            self->unk_540 = 1;
-            self->unk_53C = 0;
+            self->mountIsCatapult = 1;
+            self->mountIsMover = 0;
         }
         self->mount->deathEvents |= EVENT_TO_AVATARS;
     } else {
-        self->unk_540 = 0;
-        self->unk_53C = 0;
+        self->mountIsCatapult = 0;
+        self->mountIsMover = 0;
     }
     if (!self->mount) self->avatar->mount->Set(&self->mount);
     return 1;
 }
 
 // Is the mount a mover?
-int AvatarModeMount__IsMover(AvatarModeMount* self) { return self->unk_53C; }
+int AvatarModeMount__IsMover(AvatarModeMount* self) { return self->mountIsMover; }
 
 // Is the mount a catapult?
-int AvatarModeMount__IsCatapult(AvatarModeMount* self) { return self->unk_540; }
+int AvatarModeMount__IsCatapult(AvatarModeMount* self) { return self->mountIsCatapult; }
 
 // The mount if it is a mover, otherwise 0.
 CMover* CAvatar__GetMount(AvatarModeMount* self)
 {
-    if (self->unk_53C) return (CMover*)self->mount;
+    if (self->mountIsMover) return (CMover*)self->mount;
     return 0;
 }
 
 // The mount if it is a catapult, otherwise 0.
 CCatapult* AvatarModeMount__GetCatapult(AvatarModeMount* self)
 {
-    if (self->unk_540) return (CCatapult*)self->mount;
+    if (self->mountIsCatapult) return (CCatapult*)self->mount;
     return 0;
 }
 
@@ -243,8 +243,8 @@ ts_Actor* AvatarModeMount__GetMountInstance(AvatarModeMount* self)
 {
     CActor* mount = self->mount;
     if (mount) {
-        if (self->unk_53C) return mount->ts;
-        if (self->unk_540) return mount->ts;
+        if (self->mountIsMover) return mount->ts;
+        if (self->mountIsCatapult) return mount->ts;
     }
     return 0;
 }
@@ -254,8 +254,8 @@ EventHandler* AvatarModeMount__GetMountEventHandler(AvatarModeMount* self)
 {
     CActor* mount = self->mount;
     if (mount) {
-        if (self->unk_53C) return &(EventHandler&)*(CMover*)mount;
-        if (self->unk_540) return &(EventHandler&)*(CCatapult*)mount;
+        if (self->mountIsMover) return &(EventHandler&)*(CMover*)mount;
+        if (self->mountIsCatapult) return &(EventHandler&)*(CCatapult*)mount;
     }
     return 0;
 }

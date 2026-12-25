@@ -24,7 +24,7 @@ struct AlchemyIngredient {
 
 extern "C" {
 extern char CAvatar__vtable[], lbl_8036A930[], lbl_8036A910[], lbl_8036A8E8[];    // of CAvatar and its three other bases
-extern char lbl_80373600[], lbl_8036E640[], lbl_8036AB78[];     // ActorInterface, WaterPoolFloater, AvatarModeBoard
+extern char lbl_80373600[], lbl_8036E640[];     // ActorInterface, WaterPoolFloater
 extern GP(Skeleton) lbl_803C5550[];
 extern AlchemyIngredient lbl_803A2A38[30];              // 10 animals, 10 minerals, 10 vegetables
 extern GP(const char) lbl_803A2BA0[8];                  // voice-over for each new power level
@@ -42,21 +42,7 @@ void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, Event
 
 // Flags of the pickup table (PickupFlags).
 
-// Ways to jump to a goal, AvatarGoal::kind. The number that comes with it (AvatarGoal::radius) is:
-enum {
-    GOAL_JUMP_SPEED = 1,                // the vertical speed at the start
-    GOAL_JUMP_HEIGHT = 2,               // the height of the jump above the start
-    GOAL_JUMP_ABOVE_GOAL = 3,           // the height above the goal
-    GOAL_JUMP_ABOVE_BOTH = 4            // the height above the start or the goal, whichever is higher
-};
-
 // The end of the inline destructors: a base gets its own vtable back.
-static inline void DestroyBoardMode(AvatarModeBoard* mode)
-{
-    OFF(char*, mode, 4) = lbl_8036AB78;
-    AvatarModeBoard__End(mode);
-    mode->board.~AvatarBoardState();
-}
 static inline void DestroyFloater(AvatarInterface& floater) { OFF(char*, &floater, 0x18) = lbl_8036E640; }
 
 static inline int Level() { return gWorld->setup->level; }
@@ -122,7 +108,7 @@ void CAvatar__dtor(CAvatar* self, int flags)
     self->roamMode.~AvatarModeRoam();
     self->ziplineMode.~AvatarModeZipline();
     self->ropeMode.~AvatarModeRope();
-    DestroyBoardMode(&self->boardMode);
+    self->boardMode.~AvatarModeBoard();
     self->tuning.~AvatarTuning();
     DestroyFloater(*self);
     EventListener__Destroy((char*)self + 0x194, 0);
@@ -375,12 +361,12 @@ static inline bool HasFreeHand(const AvatarInventory* inventory) { return invent
 static inline void Start(AvatarModeInteract* interact, int step) { AvatarInteractState__Start(&interact->state, step); }
 static inline void SetPickupKind(AvatarModeInteract* interact, int kind)
 {
-    interact->state.unk_278 = kind;
+    interact->kind = kind;
 }
 static inline void Follow(AvatarModeInteract* interact, CActor* leader)
 {
     Start(interact, 13);
-    OFF(CActor*, &interact->state, 0x274) = leader;
+    interact->partner = leader;
 }
 static inline AvatarModeRoam* Roam(CAvatar* self) { return (AvatarModeRoam*)self->modes[AVATAR_MODE_ROAM]; }
 
@@ -431,7 +417,7 @@ void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender)
     }
     if (Is(pickup, PICKUP_DINKY_BAD)) {
         *taken = 1;
-        if (Level() == LEVEL_D_HEAD && self->mode == AVATAR_MODE_ROAM) AvatarModeRoam__HitByMagicSphere((char*)self->modes[AVATAR_MODE_ROAM]);
+        if (Level() == LEVEL_D_HEAD && self->mode == AVATAR_MODE_ROAM) AvatarModeRoam__HitByMagicSphere((AvatarModeRoam*)self->modes[AVATAR_MODE_ROAM]);
         if (Level() > LEVEL_D_PHNX && Level() <= LEVEL_D_SNOWTRICK) {
             self->boardMode.board.adrenaline -= 0.5f;
             if (self->boardMode.board.adrenaline < 0.0f) self->boardMode.board.adrenaline = 0.0f;
@@ -529,7 +515,7 @@ void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender)
         case PICKUP_TIKI:
         case PICKUP_BOLA_HEAD:
             // Not while it holds a sheep or is transformed.
-            if ((self->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(self->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) || HasGuise(self->inventory)) {
+            if ((self->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId((AvatarModeRoam*)self->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) || HasGuise(self->inventory)) {
                 *taken = 0;
                 return;
             }
@@ -574,7 +560,7 @@ void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender)
     } else if (pickup->info->flags & kPickupHeld) {
         int allowed = 1;
         if (self->mode == AVATAR_MODE_MOUNT) allowed = 0;
-        if (self->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(self->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) allowed = 0;
+        if (self->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId((AvatarModeRoam*)self->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) allowed = 0;
         if (!HasFreeHand(self->inventory)) allowed = 0;
         if (pickup->percentSubmerged > 0.5f && (pickup->info->flags & kPickupNotUnderWater)) allowed = 0;
         if (allowed) {
@@ -658,7 +644,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
     }
     case 0xAD: {                        // the sender takes the sheep that the avatar carries on its nose
         DIRECTION_TO(sender);
-        if (mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) {
+        if (mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId((AvatarModeRoam*)modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) {
             state->HandleEvent(EVENT_TO_AVATARS | 0x2B, held, this);
             CFloater__SetStationary(held, 0);
             U8 bone;
@@ -667,7 +653,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
             SendEvent(&gEvents, EVENT_TO_ACTORS | 0x2A, 0, sender, Handler(held));
             SendEvent(&gEvents, EVENT_TO_ACTORS | 0xF0, 0, held, Handler(sender));
         } else if (mode == AVATAR_MODE_ROAM) {
-            fn_80130A3C(modes[AVATAR_MODE_ROAM], sender);
+            fn_80130A3C((AvatarModeRoam*)modes[AVATAR_MODE_ROAM], sender);
             SendEvent(&gEvents, EVENT_TO_ACTORS | 0xF0, 0, this, Handler(sender));
         }
         break;
@@ -712,7 +698,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
             held = 0;
         }
         if (IsType(sender, kClass_Exploder) && ((CSimple*)sender)->actorType == ACTOR_EXPLODINGBARREL)
-            AvatarRoamBoomDust__ForgetBarrel(&Roam(this)->carry, (int)sender);
+            AvatarRoamBoomDust__ForgetBarrel(&Roam(this)->carry, sender);
         if (sender == ignoreActor) ignoreActor = 0;
         if (sender == CAvatar__GetNoCollideActor(this)) CAvatar__SetNoCollideActor(this, 0);
         state->HandleEvent(id, data, sender);
@@ -774,8 +760,8 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         break;
     }
     case 0x75:                          // walks to the point `data`
-        interactMode.state.goal = *(Vec3f*)data;
-        interactMode.state.goalDistance = 6.0f;
+        interactMode.goal = *(Vec3f*)data;
+        interactMode.goalSpeed = 6.0f;
         Start(&interactMode, 12);
         CAvatar__StartAnimation(this, 0x2800, 1, 1, 0, 1);
         break;
@@ -832,14 +818,14 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
                         ZeroVec(vel);
                         ZeroVec(angVel);
                         SendEvent(&gEvents, EVENT_TO_ACTORS | 0xD6, 0, this, Handler(sender));
-                        fn_801309CC(modes[AVATAR_MODE_ROAM]);
+                        fn_801309CC((AvatarModeRoam*)modes[AVATAR_MODE_ROAM]);
                     }
                 }
             }
         }
         break;
     case 0xDA:
-        fn_801309F8(modes[AVATAR_MODE_ROAM], sender);
+        fn_801309F8((AvatarModeRoam*)modes[AVATAR_MODE_ROAM], sender);
         break;
     case 0xD9: {                        // hit by the sender, `data` is the change of the health
         DIRECTION_TO(sender);
@@ -1039,9 +1025,9 @@ void CAvatar__JumpToWithSpeed(CAvatar* self, const Vec3f& pos, float speed)
 {
     AvatarGoal goal;
     goal.pos = pos;
-    goal.kind = GOAL_JUMP_SPEED;
-    goal.radius = speed;
-    goal.unk_14 = 0;
+    goal.kind = AVATAR_GOAL_SPEED;
+    goal.height = speed;
+    goal.steerable = 0;
     self->goal->Set(&goal);
 }
 
@@ -1050,9 +1036,9 @@ void CAvatar__JumpToWithHeight(CAvatar* self, const Vec3f& pos, float height)
 {
     AvatarGoal goal;
     goal.pos = pos;
-    goal.kind = GOAL_JUMP_HEIGHT;
-    goal.radius = height;
-    goal.unk_14 = 0;
+    goal.kind = AVATAR_GOAL_HEIGHT;
+    goal.height = height;
+    goal.steerable = 0;
     self->goal->Set(&goal);
 }
 
@@ -1061,9 +1047,9 @@ void CAvatar__JumpToAboveGoal(CAvatar* self, const Vec3f& pos, float height)
 {
     AvatarGoal goal;
     goal.pos = pos;
-    goal.kind = GOAL_JUMP_ABOVE_GOAL;
-    goal.radius = height;
-    goal.unk_14 = 0;
+    goal.kind = AVATAR_GOAL_ABOVE_GOAL;
+    goal.height = height;
+    goal.steerable = 0;
     self->goal->Set(&goal);
 }
 
@@ -1072,9 +1058,9 @@ void CAvatar__JumpToAboveBoth(CAvatar* self, const Vec3f& pos, float height)
 {
     AvatarGoal goal;
     goal.pos = pos;
-    goal.kind = GOAL_JUMP_ABOVE_BOTH;
-    goal.radius = height;
-    goal.unk_14 = 0;
+    goal.kind = AVATAR_GOAL_ABOVE_BOTH;
+    goal.height = height;
+    goal.steerable = 0;
     self->goal->Set(&goal);
 }
 

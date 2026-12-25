@@ -41,10 +41,10 @@ AvatarUpdraftFan_36C490::AvatarUpdraftFan_36C490(CAvatar* avatar, AvatarModeUpdr
 
 extern "C" {
 // A pressed: forward thrust.
-void AvatarUpdraftFan__OnThrust(AvatarUpdraftFan_36C490* self) { self->unk_1A8 = self->FanUpdraftForwardThrust; }
+void AvatarUpdraftFan__OnThrust(AvatarUpdraftFan_36C490* self) { self->thrust = self->FanUpdraftForwardThrust; }
 
 // A released.
-void AvatarUpdraftFan__OnThrustEnd(AvatarUpdraftFan_36C490* self) { self->unk_1A8 = 0.0f; }
+void AvatarUpdraftFan__OnThrustEnd(AvatarUpdraftFan_36C490* self) { self->thrust = 0.0f; }
 }
 
 // Registers a setting of the avatar with its default and its range.
@@ -134,7 +134,7 @@ void AvatarUpdraftFan_36C490::TuningChanged()
             float startSlope = (3.0f * c[0] * p + 2.0f * c[1]) * p + c[2];
             float endSlope = (3.0f * c[0] * end + 2.0f * c[1]) * end + c[2];
             if (startSlope >= 2.0f * slope * p && endSlope <= 0.0f) {
-                ascentSlope = slope;
+                slowSpeedFactor = slope;
                 speedCurve[0] = c[0];
                 speedCurve[1] = c[1];
                 speedCurve[2] = c[2];
@@ -150,7 +150,7 @@ void AvatarUpdraftFan_36C490::TuningChanged()
     FanUpdraftBreakpointHorizSpeed = accepted[4];
     FanUpdraftPeakHorizPitch = accepted[5];
     FanUpdraftPeakHorizSpeed = accepted[6];
-    speedSlope = -FanUpdraftBottomSpeed / FanUpdraftCushionHeight;
+    cushionSlope = -FanUpdraftBottomSpeed / FanUpdraftCushionHeight;
 }
 
 static inline void SetPitch(AvatarModeUpdraft* mode, float pitch, float timeConstant)
@@ -193,10 +193,10 @@ void AvatarUpdraftFan_36C490::Begin()
     LazyValueBase* control = avatar->control;
     S32 on = 1;
     control->Set(&on);
-    float thrust;
-    if (ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0)) thrust = FanUpdraftForwardThrust;
-    else thrust = 0.0f;
-    unk_1A8 = thrust;
+    float pushed;
+    if (ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0)) pushed = FanUpdraftForwardThrust;
+    else pushed = 0.0f;
+    thrust = pushed;
 }
 
 // Wanted speeds from the pitch. Where the updraft is weak gravity takes over; near its bottom the avatar climbs at least
@@ -217,13 +217,13 @@ void AvatarUpdraftFan_36C490::BeginStep(F32 dt)
     avatar->updraft->Get(&updraft);
     float climb = (ascentCurve[0] * p + ascentCurve[1]) * p * p + ascentCurve[2];
     climb = updraft.strength * climb - (1.0f - updraft.strength) * avatar->tuning.Gravity * FanUpdraftTimeConstant;
-    float cushion = speedSlope * updraft.bottom + FanUpdraftBottomSpeed;
+    float cushion = cushionSlope * updraft.bottom + FanUpdraftBottomSpeed;
     if (cushion > climb) climb = cushion;
     SetClimb(mode, climb, FanUpdraftTimeConstant);
     if (!(pitch > FanUpdraftBreakpointHorizPitch)) {
-        SetSpeed(mode, ascentSlope * p * pitch + unk_1A8, FanUpdraftHorizontalTimeConstant);
+        SetSpeed(mode, slowSpeedFactor * p * pitch + thrust, FanUpdraftHorizontalTimeConstant);
     } else {
-        float speed = ((speedCurve[0] * p + speedCurve[1]) * p + speedCurve[2]) * p + speedCurve[3] + unk_1A8;
+        float speed = ((speedCurve[0] * p + speedCurve[1]) * p + speedCurve[2]) * p + speedCurve[3] + thrust;
         if (back) SetSpeed(mode, -speed, FanUpdraftHorizontalTimeConstant);
         else SetSpeed(mode, speed, FanUpdraftHorizontalTimeConstant);
     }

@@ -6,7 +6,7 @@ extern template struct FunctorA<AvatarSwimSubmerged>;
 extern template struct FunctorB<AvatarSwimSubmerged>;
 extern template struct EventFunctor<AvatarSwimSubmerged>;
 
-// What the swimmer does, AvatarSwimSubmerged::unk_1A4. The animation script gets it as "swimCommand", with SWIM_STROKE for a dive.
+// What the swimmer does, AvatarSwimSubmerged::command. The animation script gets it as "swimCommand", with SWIM_STROKE for a dive.
 enum SwimCommand {
     SWIM_GLIDE = 0,         // the A button is up
     SWIM_KICK = 1,          // the A button is held
@@ -55,17 +55,17 @@ void AvatarSwimSubmerged::Init()
     RegisterFloat(&avatar->tuning, &SwimStrokeWindow, "SwimStrokeWindow", 0.25f, 0.0f, 2.0f, 0);
     RegisterFloat(&avatar->tuning, &SwimDiveSpeed, "SwimDiveSpeed", 2.0f, 0.0f, 10.0f, 1);
     RegisterFloat(&avatar->tuning, &SwimDivePitch, "SwimDivePitch", 1.2f, 0.0f, 1.57f, 1);
-    unk_1E0 = 1.0f;
+    divePush = 1.0f;
 }
 
 // The accelerations that hold the speeds of the settings against the drag, and the direction of the dive.
 void AvatarSwimSubmerged::TuningChanged()
 {
     AvatarModeSwim* swim = mode;
-    unk_1C8 = swim->forwardDrag * SwimSubmergedKickSpeed;
-    unk_1CC = swim->forwardDrag * SwimSubmergedStrokeSpeed;
-    unk_1DC = swim->forwardDrag * SwimDiveSpeed;
-    unk_1D0.Set(0.0f, -sinf(SwimDivePitch), cosf(SwimDivePitch));
+    kickAcceleration = swim->forwardDrag * SwimSubmergedKickSpeed;
+    strokeAcceleration = swim->forwardDrag * SwimSubmergedStrokeSpeed;
+    diveAcceleration = swim->forwardDrag * SwimDiveSpeed;
+    diveDirection.Set(0.0f, -sinf(SwimDivePitch), cosf(SwimDivePitch));
 }
 
 // Coming from the surface it dives first. Otherwise it kicks or glides, depending on the button.
@@ -79,15 +79,15 @@ void AvatarSwimSubmerged::Begin()
     F32 y;
     CAvatar__GetStick(avatar, &x, &y);
     AvatarSwimSubmerged__OnStick(this, x, y);
-    if (mode->unk_5BC) {
+    if (mode->diveStarted) {
         map->handlers[INPUT_A][INPUT_PRESSED] = &on_134;
         map->handlers[INPUT_A][INPUT_RELEASED] = &on_114;
         int held = CAvatar__IsInputHeld(avatar, INPUT_A);
-        if (held) unk_1A8 = 1;
-        else unk_1A8 = held;
-        unk_1AC = SwimStrokeWindow;
-        unk_1E0 = 0.0f;
-        unk_1A4 = SWIM_DIVE;
+        if (held) swimHeld = 1;
+        else swimHeld = held;
+        strokeWindow = SwimStrokeWindow;
+        divePush = 0.0f;
+        command = SWIM_DIVE;
         CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_STROKE, 0);
         CAvatar__StartAnimation(avatar, ANIM_SWIM_DIVE, 1, 1, 0, 1);
     } else {
@@ -105,7 +105,7 @@ void AvatarSwimSubmerged__OnStick(AvatarSwimSubmerged* self, float x, float y)
     AvatarModeSwim* swim = self->mode;
     swim->yawInput = -x * swim->tuning.limits->MaxTurnRate;
     swim->yawIsTarget = 0;
-    if (self->mode->unk_5BC) self->mode->wantedPitch = 0.0f;
+    if (self->mode->diveStarted) self->mode->wantedPitch = 0.0f;
     else self->mode->wantedPitch = y * self->mode->tuning.limits->MaxPitch;
 }
 
@@ -116,14 +116,14 @@ void AvatarSwimSubmerged__StartStroke(AvatarSwimSubmerged* self)
     map->handlers[INPUT_A][INPUT_PRESSED] = &self->on_134;
     map->handlers[INPUT_A][INPUT_RELEASED] = &self->on_114;
     CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_STROKE, 0);
-    self->unk_1A4 = SWIM_STROKE;
+    self->command = SWIM_STROKE;
     AvatarSwimSubmerged__QueueStroke(self);
 }
 
 // The A button during a stroke or a dive. Another stroke follows if this one ends within SwimStrokeWindow.
 void AvatarSwimSubmerged__QueueStroke(AvatarSwimSubmerged* self)
 {
-    self->unk_1A8 = 1;
-    self->unk_1AC = self->SwimStrokeWindow;
+    self->swimHeld = 1;
+    self->strokeWindow = self->SwimStrokeWindow;
 }
 }

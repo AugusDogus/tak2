@@ -930,7 +930,7 @@ void CExploder__RemoveBroken(CExploder* self, float delay)
     }
     GP(AvatarMode)* modes = gWorld->GetPlayer(0)->modes;
     if (((AvatarModeRoam*)modes[AVATAR_MODE_ROAM])->ground == self) {
-        AvatarModeRoam__SetGround(modes[AVATAR_MODE_ROAM], 0);
+        AvatarModeRoam__SetGround((AvatarModeRoam*)modes[AVATAR_MODE_ROAM], 0);
         CProtagonist__DisableCollision(self);
     }
     if (((AvatarModeLedge*)modes[AVATAR_MODE_LEDGE])->hang.base == self)

@@ -84,7 +84,7 @@ void AvatarMountState_36BA40::Begin()
     GetCannon(mode)->gunner = avatar;
     GetCannon(mode)->rider = (CMover*)(CActor*)(CAvatar*)avatar;
     CameraStack* cameras = &avatar->camera->stack;
-    unk_110 = ((FollowCamera*)CameraList__Find(cameras, kFollowCam))->defaultDistance;
+    savedCameraDistance = ((FollowCamera*)CameraList__Find(cameras, kFollowCam))->defaultDistance;
     UserCamera* camera = (UserCamera*)CameraList__Find(cameras, kUserCam);
     camera->player = avatar;
     UserCamera__Start(camera, USER_CAM_CANNON);

@@ -4,7 +4,6 @@
 #include "game/avatar_modes.h"
 #include "game/collision.h"
 #include "game/events.h"
-#include "game/offset.h"
 #include "game/query.h"
 #include "game/simple.h"
 #include "math/geom.h"
@@ -50,15 +49,15 @@ void AvatarLedgeState::Init()
     map->stick = &on_13C;
     map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &on_14C;
     base = (CActor*)none;
-    unk_C = none;
-    unk_14 = CSurfaceTable__FindType(gSurfaces, "NoLedgeHang", -1);
-    unk_18 = CSurfaceTable__FindType(gSurfaces, "LedgeHang", -1);
+    hanging = none;
+    noLedgeHangSurface = CSurfaceTable__FindType(gSurfaces, "NoLedgeHang", -1);
+    ledgeHangSurface = CSurfaceTable__FindType(gSurfaces, "LedgeHang", -1);
 }
 
 void AvatarLedgeState::AvatarLedgeState_v29() {}
 void AvatarLedgeState::AvatarLedgeState_v30() {}
 void AvatarLedgeState::TuningChanged() {}
-void AvatarLedgeState::Think() { OFF(S32, this, 0x8) = 0; }      // set when it takes hold
+void AvatarLedgeState::Think() { justGrabbed = 0; }
 void AvatarLedgeState::BeginStep(F32 dt) {}
 
 // Moves with the actor that the ledge belongs to: the avatar is turned around it with its angular velocity and gets the velocity

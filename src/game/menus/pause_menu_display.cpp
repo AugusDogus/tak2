@@ -80,7 +80,7 @@ void PauseMenu::ShowHealth(int force) {
     if (world->numPlayers) avatar = world->players[0];
     int guardian = 0;
     float alpha = healthFrame.GetAlpha();
-    if (avatar->mode == AVATAR_MODE_ROAM) guardian = AvatarModeRoam__GetStateId(avatar->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_GUARDIAN;
+    if (avatar->mode == AVATAR_MODE_ROAM) guardian = AvatarModeRoam__GetStateId((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_GUARDIAN;
     if (healthFrame.anims) alpha *= healthFrame.props.treeColor.a;
     if (force) alpha = 0.0f;
     if (alpha == 0.0f) {

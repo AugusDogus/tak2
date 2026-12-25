@@ -459,7 +459,7 @@ extern "C" int CutscenePlayer__FinishLoading(CutscenePlayer* self)
         self->playerYaw = world->GetPlayer(0)->yaw;
         self->base.SetIdentity();
         if (world->GetPlayer(0)->mode == AVATAR_MODE_ROAM
-            && AvatarModeRoam__GetStateId(world->GetPlayer(0)->CurrentMode()) == AVATAR_ROAM_FLEA) {
+            && AvatarModeRoam__GetStateId((AvatarModeRoam*)world->GetPlayer(0)->CurrentMode()) == AVATAR_ROAM_FLEA) {
             self->oldCameraMode = kFollowCam;
             self->flags |= CUTSCENE_FOLLOW_CAMERA;
         }

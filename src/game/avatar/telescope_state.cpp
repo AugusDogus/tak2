@@ -80,24 +80,24 @@ static inline Vec3f* SetQuad(Vec3f* corner, float x0, float y0, float x1, float 
 void AvatarRoam_345088::Begin()
 {
     CAvatar__SetInputMap(avatar, &inputs);
-    target = avatar->usedDevice;
+    telescope = avatar->usedDevice;
     CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
 
     avatar->camera->SetMode(kGeneralCam);
     GeneralCamera* camera = FindGeneralCamera(&avatar->camera->stack, kGeneralCam);
-    eye = GetCameraUp(camera);          // the up vector of the camera, for End
+    savedUp = GetCameraUp(camera);
     if (!eyeOffsetIsSet) {
         eyeOffset.Set(0.0f, 2.0f, 0.0f);
         eyeOffsetIsSet = 1;
     }
-    SetCameraEye(camera, target->pos + eyeOffset);
+    SetCameraEye(camera, telescope->pos + eyeOffset);
     SetCameraUp(camera, lbl_803D6148);
 
     Instance* lookAt = 0;
-    if (strlen(LinkedInstance(target)))
-        lookAt = FindInstance(&gDataPath, LinkedInstance(target), 0, 0);
+    if (strlen(LinkedInstance(telescope)))
+        lookAt = FindInstance(&gDataPath, LinkedInstance(telescope), 0, 0);
     if (!lookAt) {
-        CActor* actor = FindSimple(LinkedInstance(target));
+        CActor* actor = FindSimple(LinkedInstance(telescope));
         if (actor) lookAt = actor->ts;
     }
     if (lookAt) {
@@ -134,17 +134,17 @@ void AvatarRoam_345088::Begin()
     }
     int texture = Sprite__GetTextureIndex(0x13);
     for (int i = 0; i < 4; i++)
-        overlay[i] = (void*)EffectHandle__Create(texture, 0, 0xFFFE, 0x20, overlayCorners[i], overlayUv, &lbl_80404CE0, -1);
+        overlay[i] = EffectHandle__Create(texture, 0, 0xFFFE, 0x20, overlayCorners[i], overlayUv, &lbl_80404CE0, -1);
 }
 
 void AvatarRoam_345088::End()
 {
-    SetCameraUp(FindGeneralCamera(&avatar->camera->stack, kGeneralCam), eye);
+    SetCameraUp(FindGeneralCamera(&avatar->camera->stack, kGeneralCam), savedUp);
     SetFieldOfView(GetWorld(), savedFov);
     avatar->camera->SetMode(kFollowCam);
     FollowCamera__Reset(&gWorld->followCameras[avatar->playerIndex]);
     for (int i = 0; i < 4; i++) {
-        if (overlay[i]) EffectHandle__Release((int)overlay[i]);
+        if (overlay[i]) EffectHandle__Release(overlay[i]);
         overlay[i] = 0;
     }
 }

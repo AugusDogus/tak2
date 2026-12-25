@@ -512,7 +512,7 @@ extern "C" int Camera__TryComputeHeadingBetweenXZPoints(Vec3f* from, float x, fl
 }
 
 // Sets *holding if the target sits on a mount that the camera follows gently: a rhino, a boar or an actor of type 15, or if
-// AvatarModeMount::unk_540 is set. Leaves it alone otherwise.
+// AvatarModeMount::mountIsCatapult is set. Leaves it alone otherwise.
 extern "C" void FollowCamera__CheckHolding(FollowCamera*, int mode, AvatarModeMount* mount, S32* holding)
 {
     if (mode != AVATAR_MODE_MOUNT) return;
@@ -549,7 +549,7 @@ extern "C" void FollowCamera__ComputeHeading(FollowCamera* self, Vec3f* focus, f
             && mode != AVATAR_MODE_LEDGE && mode != AVATAR_MODE_INTERACT) {
             // The second half cannot be true: the rope mode was ruled out above.
             if ((vel.x == 0.0f && v.z == 0.0f && __builtin_fabsf(v.y) < 0.3f && self->grounded)
-                || (mode == AVATAR_MODE_ROPE && ((AvatarModeRope*)self->target->CurrentMode())->unk_60 == 6)) {
+                || (mode == AVATAR_MODE_ROPE && ((AvatarModeRope*)self->target->CurrentMode())->swingState == 6)) {
                 self->lastFocus = self->target->CActor::pos;
                 self->moveState &= ~kTargetMoves;
                 self->moveState |= kTargetStands;

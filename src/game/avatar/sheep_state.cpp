@@ -90,8 +90,8 @@ extern "C" void AvatarRoamSheep__Init(AvatarRoamSheep* self)
 // Puts the sheep 0.75 in front of the avatar and starts to pick it up.
 void AvatarRoamSheep::Begin()
 {
-    emitter = 0;
-    unk_130 = Sheep(avatar)->pushHint;
+    sound = 0;
+    savedPushHint = Sheep(avatar)->pushHint;
     Sheep(avatar)->pushHint = lbl_8040706C;
     Sheep(avatar)->ignoreGroundCol = 1;
     CAvatar__SetInputMap(avatar, &inputs);
@@ -109,7 +109,7 @@ void AvatarRoamSheep::Begin()
     CCameraMgr* view = avatar->camera;
     if (view->stack.CurrentId() == kFollowCam) {
         FollowCamera* camera = FindFollowCamera(&view->stack, kFollowCam);
-        distance = camera->defaultDistance;
+        savedCameraDistance = camera->defaultDistance;
         FollowCamera__SetDistance(camera, 0, -3.5f, 3.39e+38f);
     }
 }
@@ -120,9 +120,9 @@ void AvatarRoamSheep::End()
     Bone* spine;
     Skeleton__FindBoneByName(avatar->ts->skeleton, &spine, "spine1");
     Bone__SetScale(spine, 1.0f);
-    if (emitter) SfxLoop__Stop((S32*)&emitter);
+    if (sound) SfxLoop__Stop((S32*)&sound);
     if (avatar->held) {
-        Sheep(avatar)->pushHint = unk_130;
+        Sheep(avatar)->pushHint = savedPushHint;
         if ((flags & (SHEEP_LET_GO | SHEEP_IS_ON)) != SHEEP_LET_GO)
             SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_AVATAR_RELEASED, 0, avatar, Sheep(avatar));
         if (!Sheep(avatar)->ballistic.active) {
@@ -238,7 +238,7 @@ void AvatarRoamSheep::BeginStep(F32 dt)
         else if (mode->goalSpeed > 2.0f)
             mode->goalSpeed = 2.0f;
     }
-    AvatarModeRoam__BeginStep((char*)mode);
+    AvatarModeRoam__BeginStep(mode);
     if (flags & SHEEP_IS_ON) {
         if (IsFrozen(avatar)) mode->speedMode = 4;
     }
@@ -334,7 +334,7 @@ void SheepIsOn(AvatarRoamSheep* self)
     self->flags |= SHEEP_IS_ON;
     CCameraMgr* view = self->avatar->camera;
     if (view->stack.CurrentId() == kFollowCam)
-        FollowCamera__SetDistance(FindFollowCamera(&view->stack, kFollowCam), 0, self->distance, 3.39e+38f);
+        FollowCamera__SetDistance(FindFollowCamera(&view->stack, kFollowCam), 0, self->savedCameraDistance, 3.39e+38f);
     CAvatar* avatar = self->avatar;
     SendEvent(&gEvents, EVENT_TO_LEVEL | EVENT_SHEEP_IS_ON, avatar->held, avatar, 0);
 }
@@ -366,7 +366,7 @@ void AvatarRoamSheep__OnPutDown(AvatarRoamSheep* self)
     U32 flags = self->flags;
     if (!(flags & SHEEP_IS_ON)) return;
     if (flags & SHEEP_LET_GO) return;
-    Sheep(self->avatar)->pushHint = self->unk_130;
+    Sheep(self->avatar)->pushHint = self->savedPushHint;
     self->flags |= SHEEP_LET_GO;
     Sheep(self->avatar)->allowDisplace = 1;
     CAvatar__StartAnimation(self->avatar, ANIM_SHEEP_PUT_DOWN, 1, 0, 0, 1);
@@ -379,8 +379,8 @@ void AvatarRoamSheep__OnBleat(AvatarRoamSheep* self)
     U32 flags = self->flags;
     if (!(flags & SHEEP_IS_ON)) return;
     if (flags & SHEEP_LET_GO) return;
-    int sound = (int)(char*)self->emitter;
-    if (!sound || !Sound__IsHandlePlaying(sound)) Sfx__Play3D("bleet_button", self->avatar, 1.0f, 1.0f, (int*)&self->emitter);
+    int sound = (int)(char*)self->sound;
+    if (!sound || !Sound__IsHandlePlaying(sound)) Sfx__Play3D("bleet_button", self->avatar, 1.0f, 1.0f, (int*)&self->sound);
 }
 
 static inline bool IsRemoved(CActor* actor)
@@ -428,10 +428,10 @@ int AvatarRoamSheep::Save(void* data, int save)
     SheepRecord* record = (SheepRecord*)data;
     if (save) {
         record->flags = flags;
-        record->distance = distance;
+        record->distance = savedCameraDistance;
     } else {
         flags = record->flags;
-        distance = record->distance;
+        savedCameraDistance = record->distance;
         CAvatar__SetInputMap(avatar, &inputs);
         U32 f = flags;
         if (f & SHEEP_THIN_SPINE) {

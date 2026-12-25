@@ -139,21 +139,21 @@ void AvatarRideState__SendEvent18(RideState* self)
     SendEvent(&gEvents, EVENT_TO_ACTORS | 0x18, 0, self, AvatarModeMount__GetMountEventHandler(self->mode));
     if (!CAvatar__GetMount(self->mode)) return;
     if (CAvatar__GetMount(self->mode)->actorType != ACTOR_BOAR) return;
-    if (gTime.prevTime >= self->unk_1A0 + 0.5f) AvatarRideState__JumpOff(self);
+    if (gTime.prevTime >= self->startTime + 0.5f) AvatarRideState__JumpOff(self);
 }
 
 // B button: sends event 0x6C, the action of the mount. On a boar or a rhino the avatar plays an animation too.
 void AvatarRideState__MountAction(RideState* self)
 {
     if (!self->mode->mount) return;
-    if (self->unk_194) {
+    if (self->hasActionAnimation) {
         int anim = (S16)ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM);
         if ((anim & ~0xFF) == ANIM_RIDE_ACTION) return;
-        self->unk_188 = 0.4f;
+        self->lean = 0.4f;
         CAvatar__StartAnimation(self->avatar, ANIM_RIDE_ACTION, 1, 1, 0, 1);
-        self->unk_190 = 1;
+        self->inAction = 1;
         SendEvent(&gEvents, EVENT_TO_ACTORS | 0x6C, 0, self, AvatarModeMount__GetMountEventHandler(self->mode));
-        if (CAvatar__GetMount(self->mode) && CAvatar__GetMount(self->mode)->actorType == ACTOR_BOAR) self->unk_190 = 0;
+        if (CAvatar__GetMount(self->mode) && CAvatar__GetMount(self->mode)->actorType == ACTOR_BOAR) self->inAction = 0;
     } else {
         SendEvent(&gEvents, EVENT_TO_ACTORS | 0x6C, 0, self, AvatarModeMount__GetMountEventHandler(self->mode));
     }
@@ -176,15 +176,15 @@ void AvatarRideState__LeaveRhinoOrCatapult(RideState* self)
 void AvatarMountState_36BC58::Think()
 {
     if (!mode->mount) return;
-    if (!unk_190) {
+    if (!inAction) {
         if (AvatarModeMount__IsMover(mode)) CAvatar__GetMount(mode)->moveSpeed = speed;
         return;
     }
     if (AnimClass(avatar) == ANIM_RIDE_LEAN) {
-        CActor__SetFrameFraction(mode->avatar, 0, unk_188);
-        float lean = unk_188;
-        float target = unk_18C;
-        if (lean != target) unk_188 = (target - lean) * 0.15f + lean;
+        CActor__SetFrameFraction(mode->avatar, 0, lean);
+        float now = lean;
+        float target = targetLean;
+        if (now != target) lean = (target - now) * 0.15f + now;
     }
     if (AvatarModeMount__IsMover(mode)) speed = CAvatar__GetMount(mode)->moveSpeed;
     if (AnimClass(avatar) == ANIM_RIDE_LEAN) {
@@ -198,7 +198,7 @@ void AvatarMountState_36BC58::Step(F32 dt) { AvatarMountState::Step(dt); }
 // After the movement: a creature that is not in its action stops, except a boar.
 void AvatarMountState_36BC58::AfterSteps()
 {
-    if (mode->mount && !unk_190) {
+    if (mode->mount && !inAction) {
         speed = 0.0f;
         if (AvatarModeMount__IsMover(mode) && CAvatar__GetMount(mode)->actorType != ACTOR_BOAR)
             CSimple__SetRotVel(CAvatar__GetMount(mode), &lbl_803D613C);
@@ -234,7 +234,7 @@ void AvatarMountState_36BC58::HandleEvent(int id, void* data, CActor* sender)
     switch ((U32)id & 0xFFFF) {
     case 0x82:                              // back to plain riding
         speed = 0.0f;
-        unk_190 = 0;
+        inAction = 0;
         CAvatar__StartAnimation(avatar, ANIM_RIDE, 1, 1, 0, 1);
         break;
     case EVENT_FALL_DEATH:
@@ -334,10 +334,10 @@ void AvatarRideState__OnStick(RideState* self, float x, float y)
     CMover* creature = CAvatar__GetMount(self->mode);
     if (creature && creature->actorType == ACTOR_BOAR) AvatarRideState__SteerBoar(self, x, y);
     if (AnimClass(self->avatar) == ANIM_RIDE_LEAN) {
-        self->unk_18C = x * 0.5f + 0.5f;
-        if (self->unk_18C == 0.5f) self->unk_18C = 0.3f;
+        self->targetLean = x * 0.5f + 0.5f;
+        if (self->targetLean == 0.5f) self->targetLean = 0.3f;
     }
-    if (creature && (creature->actorType == ACTOR_RHINO || creature->actorType == ACTOR_TYPE_15) && !self->unk_190) {
+    if (creature && (creature->actorType == ACTOR_RHINO || creature->actorType == ACTOR_TYPE_15) && !self->inAction) {
         CCameraMgr* cameras = self->mode->avatar->camera;
         int cameraType = 0;
         if (!Avatar__AreInputAxesNearZero(x, y) && cameras) {
@@ -376,14 +376,14 @@ void AvatarRideState__SteerBoar(RideState* self, float x, float y)
     self->turn = -x * ToRad(90.0f) * gTime.dt;
     CSimple__RotateToYAngle(boar, Y(boar->angles) + self->turn, 0.0f, 0.0f);
     self->speed = CAvatar__GetMount(self->mode)->moveSpeed;
-    if (self->speed != 0.0f || Abs(x) < 1e-7f) self->unk_198 = 0;
+    if (self->speed != 0.0f || Abs(x) < 1e-7f) self->cameraSwinging = 0;
     if (self->speed == 0.0f && gCameraMgr->stack.CurrentId() == kFollowCam) {
         CCameraMgr* cameras = self->avatar->camera;
         float viewYaw = Atan2(-cameras->rot.m[6], -cameras->rot.m[8]);
         float away = WrapPi(Y(boar->angles) - viewYaw);
-        if (self->unk_198 || Abs(away) > ToRad(45.0f)) {
+        if (self->cameraSwinging || Abs(away) > ToRad(45.0f)) {
             FollowCamera__SetFlags(RideCamera(gCameraMgr), kFollowSwingBehind);
-            self->unk_198 = 1;
+            self->cameraSwinging = 1;
         }
     }
     if (y < -0.5) {

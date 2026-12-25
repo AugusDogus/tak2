@@ -480,7 +480,7 @@ void CAvatar::Actor_v14()
     float juju = inventory->JujuShare(2000.0f);
     JujuGauge__Update(playerIndex, AvatarInventory__WantsPower(inventory), juju);
     if (gGame->guise) GuiseIcon__Update(inventory->slots[AVATAR_ITEM_JUJU].amount);
-    if ((mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(ModeOf(this, AVATAR_MODE_ROAM)) == AVATAR_ROAM_GUARDIAN) || mode == AVATAR_MODE_DEAD || Level() == LEVEL_ST1N1) {
+    if ((mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId((AvatarModeRoam*)ModeOf(this, AVATAR_MODE_ROAM)) == AVATAR_ROAM_GUARDIAN) || mode == AVATAR_MODE_DEAD || Level() == LEVEL_ST1N1) {
         JujuGauge__SetHidden(playerIndex, 1);
         if (gGame->guise) GuiseIcon__SetHidden(1);
     }

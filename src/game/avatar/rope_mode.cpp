@@ -117,9 +117,9 @@ AvatarModeRope::AvatarModeRope(CAvatar* avatar) : AvatarMode(avatar), state(avat
 {
     next = 0;
     rope = 0;
-    unk_80 = 0;
-    unk_74 = 0.0f;
-    unk_84 = 4.0f;
+    lastRope = 0;
+    regrabDelay = 0.0f;
+    launchSpeed = 4.0f;
     retrieved = 0;
     heading = 0.0f;
     AvatarRegisterScriptFunction(this->avatar, (void*)ScriptThunk_RopeLaunch, "RopeLaunch", this, 0);
@@ -186,7 +186,7 @@ AvatarState* AvatarModeRope::Begin()
     // At least 1500 constraint passes per second while the avatar hangs on the rope.
     RopeChain* chain = &rope->chain;
     float rate = chain->iterationRate;
-    unk_88 = rate;
+    savedIterationRate = rate;
     if (!(rate >= 1500.0f)) chain->iterationRate = 1500.0f;
     state.AvatarRopeState::Begin();
     SetIgnoredRope(avatar, rope);
@@ -262,9 +262,9 @@ static inline void ReleaseRetrieved(AvatarModeRope* self)
 // Counts down the time until the last rope can be taken again, and lets go of a rope that is no longer pulled in.
 void AvatarModeRope::Update(F32 dt)
 {
-    if (unk_74 != 0.0f) {
-        unk_74 -= dt;
-        if (unk_74 < 0.0f) unk_74 = 0.0f;
+    if (regrabDelay != 0.0f) {
+        regrabDelay -= dt;
+        if (regrabDelay < 0.0f) regrabDelay = 0.0f;
     }
     if (retrieveState > 0) {
         retrieveState--;
@@ -285,7 +285,7 @@ void AvatarModeRope__Step(AvatarModeRope* self, float dt)
 {
     if (Level() == LEVEL_D_VINE) self->avatar->yaw = WrapPi(self->heading + self->headingRate * dt);
     else self->avatar->yaw = WrapPi(self->avatar->stepYaw + self->headingRate * dt);
-    self->unk_A8 = 0;
+    self->atEnd = 0;
     if (self->speed > 0.0f) AvatarModeRope__ClimbUp(self, dt);
     else if (self->speed < 0.0f) AvatarModeRope__ClimbDown(self, dt);
     AvatarModeRope__PlaceAvatar(self);
@@ -294,7 +294,7 @@ void AvatarModeRope__Step(AvatarModeRope* self, float dt)
 // End of a step: the avatar gets the velocity of its rope segment. At the lower end it lets go of the rope.
 void AvatarModeRope__EndStep(AvatarModeRope* self)
 {
-    if (self->unk_A8 != 0) {
+    if (self->atEnd != 0) {
         self->next = 0;
         return;
     }
@@ -306,17 +306,17 @@ void AvatarModeRope__EndStep(AvatarModeRope* self)
 void AvatarModeRope__AfterSteps(AvatarModeRope* self)
 {
     int swing = AvatarModeRope__GetSwingState(self);
-    if (swing == self->unk_60) return;
+    if (swing == self->swingState) return;
     if (!Sound__IsHandlePlaying(self->sound)) {
         S32* sound = &self->sound;
         SfxLoop__Stop(sound);
         CAvatar* avatar = self->avatar;
         PlaySound("rope_creaks", &avatar->CActor::pos, &avatar->vel, sound);
     }
-    self->unk_60 = swing;
+    self->swingState = swing;
 }
 
-// Climbs down for a time. At the end of the rope the avatar stays where it was and unk_A8 is set.
+// Climbs down for a time. At the end of the rope the avatar stays where it was and atEnd is set.
 void AvatarModeRope__ClimbDown(AvatarModeRope* self, float dt)
 {
     self->segment = self->oldSegment;
@@ -324,7 +324,7 @@ void AvatarModeRope__ClimbDown(AvatarModeRope* self, float dt)
     float length = (self->rope->chain.Pos(self->segment) - self->rope->chain.Pos(self->segment - 1)).Ref().Length();
     while (self->distance > length) {
         if (self->segment >= self->rope->chain.Count() - 1) {
-            self->unk_A8 = 1;
+            self->atEnd = 1;
             self->segment = self->oldSegment;
             self->distance = self->oldDistance;
             return;
@@ -356,9 +356,9 @@ void AvatarModeRope__ReleaseRope(AvatarModeRope* self)
 {
     self->segment = -1;
     AvatarModeRope__UpdateRopeNodes(self);
-    self->rope->chain.iterationRate = self->unk_88;
-    self->unk_74 = 1.0f;
-    self->unk_80 = (int)(CRope*)self->rope;
+    self->rope->chain.iterationRate = self->savedIterationRate;
+    self->regrabDelay = 1.0f;
+    self->lastRope = self->rope;
     CProtagonist__AttachTo(self->avatar, 0);
     CRope__OnReleased(self->rope);
     self->rope = 0;
@@ -377,8 +377,8 @@ static inline U32 ControlMask(DynamicBoneChain& chain, int i)
 void AvatarModeRope__UpdateRopeNodes(AvatarModeRope* self)
 {
     if (!self->rope) return;
-    if (self->segment == self->unk_6C) return;
-    self->unk_6C = self->segment;
+    if (self->segment == self->shownSegment) return;
+    self->shownSegment = self->segment;
     for (int i = 1; i < self->segment; i++) {
         U32 mask = ControlMask(self->rope->chain, i);
         mask &= ~lbl_80407060;
@@ -389,7 +389,7 @@ void AvatarModeRope__UpdateRopeNodes(AvatarModeRope* self)
         U32 mask = ControlMask(self->rope->chain, i);
         mask |= lbl_80407060;
         self->rope->chain.SetControlMask(i, mask);
-        if (i == self->unk_68) self->rope->chain.SetMass(i, 20.0f);
+        if (i == self->footSegment) self->rope->chain.SetMass(i, 20.0f);
         else self->rope->chain.SetMass(i, 1.0f);
     }
 }
@@ -417,7 +417,7 @@ int AvatarModeRope__ResolveContact(AvatarModeRope* self, CActor* other, Contact*
     self->avatar->Actor_v17();
     if (self->segment < self->rope->chain.Count() - 1) {
         Vec3f feet = self->RopeFootPos * self->avatar->rot + self->avatar->CActor::pos;
-        CRope__BendTo(self->rope, &feet, self->unk_68);
+        CRope__BendTo(self->rope, &feet, self->footSegment);
     }
     {
         Vec3f hands = self->RopeGrabPos * self->avatar->rot + self->avatar->CActor::pos;
@@ -449,7 +449,7 @@ static inline bool WearsGuise(AvatarInventory* inventory)
 int AvatarModeRope__TryRetrieve(AvatarModeRope* self, CRope* rope)
 {
     if (WearsGuise(self->avatar->inventory)) return 0;
-    if ((int)rope == self->unk_80 && self->unk_74 != 0.0f) return 0;
+    if (rope == self->lastRope && self->regrabDelay != 0.0f) return 0;
     return AvatarModeRope__Retrieve(self, rope);
 }
 
@@ -474,50 +474,50 @@ int AvatarModeRope__Retrieve(AvatarModeRope* self, CRope* rope)
             F32 fraction;
             int segment = CRope__FindLinkNear(rope, &probe, &hit, &fraction, self->RopeRetrieveRadius);
             if (segment > 0 && segment < rope->chain.Count() - 1) {
-                self->unk_C0 = segment;
+                self->retrieveSegment = segment;
                 self->retrieved = rope;
                 Vec3f local = MulRows(hit - self->avatar->CActor::pos, self->avatar->rot);
-                self->unk_CC = local - self->RopeGrabPos;
-                self->retrieveLength = self->unk_CC.Length();
-                if (IsZero(self->retrieveLength, 1.0f)) self->unk_CC.Set(0.0f, 0.0f, 1.0f);
-                else self->unk_CC *= 1.0f / self->retrieveLength;
-                self->unk_D8 = local - self->RopeFootPos;
-                float length = self->unk_D8.Length();
-                if (IsZero(length, 1.0f)) self->unk_D8 = self->unk_CC;
-                else self->unk_D8 *= 1.0f / length;
-                if (IsZero(self->retrieveLength, length)) self->unk_B8 = 1.0f;
-                else self->unk_B8 = length / self->retrieveLength;
+                self->handDirection = local - self->RopeGrabPos;
+                self->retrieveLength = self->handDirection.Length();
+                if (IsZero(self->retrieveLength, 1.0f)) self->handDirection.Set(0.0f, 0.0f, 1.0f);
+                else self->handDirection *= 1.0f / self->retrieveLength;
+                self->footDirection = local - self->RopeFootPos;
+                float length = self->footDirection.Length();
+                if (IsZero(length, 1.0f)) self->footDirection = self->handDirection;
+                else self->footDirection *= 1.0f / length;
+                if (IsZero(self->retrieveLength, length)) self->footRatio = 1.0f;
+                else self->footRatio = length / self->retrieveLength;
                 self->retrieveState = 2;
                 self->retrieveTime = gTime.time;
-                self->unk_C4 = 0;
+                self->retrieveWait = 0;
                 CRope__ReleaseAttach(self->retrieved);
                 Creak(self);
                 return 1;
             }
         } else {
-            if (self->unk_C4 == 0) {
+            if (self->retrieveWait == 0) {
                 float now = gTime.time;
                 self->retrieveLength -= self->RopeRetrieveRate * (now - self->retrieveTime);
                 self->retrieveTime = now;
                 if (!(self->retrieveLength > 0.0f)) {
                     self->retrieveLength = 0.0f;
-                    self->unk_C4 = 2;
+                    self->retrieveWait = 2;
                 }
             }
             {
                 CRope* pulled = self->retrieved;
-                Vec3f hands = (self->RopeGrabPos + self->unk_CC * self->retrieveLength) * self->avatar->rot
+                Vec3f hands = (self->RopeGrabPos + self->handDirection * self->retrieveLength) * self->avatar->rot
                     + self->avatar->CActor::pos;
-                self->unk_C0 = CRope__BendTo(pulled, &hands, self->unk_C0);
+                self->retrieveSegment = CRope__BendTo(pulled, &hands, self->retrieveSegment);
             }
-            if (self->unk_C0 >= 0) {
+            if (self->retrieveSegment >= 0) {
                 {
                     CRope* pulled = self->retrieved;
-                    Vec3f feet = (self->RopeFootPos + self->unk_D8 * (self->unk_B8 * self->retrieveLength)) * self->avatar->rot
+                    Vec3f feet = (self->RopeFootPos + self->footDirection * (self->footRatio * self->retrieveLength)) * self->avatar->rot
                         + self->avatar->CActor::pos;
-                    CRope__BendTo(pulled, &feet, self->unk_C0);
+                    CRope__BendTo(pulled, &feet, self->retrieveSegment);
                 }
-                if (self->unk_C4 == 0 || --self->unk_C4 != 0) {
+                if (self->retrieveWait == 0 || --self->retrieveWait != 0) {
                     self->retrieveState = 2;
                     return 1;
                 }
@@ -543,8 +543,8 @@ int AvatarModeRope__AttachToRope(AvatarModeRope* self, CRope* rope)
     Vec3f hit;
     F32 fraction;
     int segment = CRope__FindLinkNear(rope, &hands, &hit, &fraction, self->RopeGrabRadius);
-    if (segment == rope->chain.count - 1 && segment > self->unk_C0) {
-        segment = self->unk_C0;
+    if (segment == rope->chain.count - 1 && segment > self->retrieveSegment) {
+        segment = self->retrieveSegment;
         fraction = 1.0f;
     }
     if (segment == 0) return 0;
@@ -552,7 +552,7 @@ int AvatarModeRope__AttachToRope(AvatarModeRope* self, CRope* rope)
     self->next = rope;
     float length = (rope->chain.Pos(self->segment) - rope->chain.Pos(self->segment - 1)).Length();
     self->distance = fraction * length;
-    self->unk_68 = self->segment;
+    self->footSegment = self->segment;
     return 1;
 }
 
@@ -573,15 +573,15 @@ void AvatarModeRope__PlaceAvatar(AvatarModeRope* self)
         Vec3f feet = hands + (self->RopeFootPos - self->RopeGrabPos) * self->avatar->rot;
         Vec3f nearest;
         F32 fraction;
-        BoneChain__FindNearestPointFrom(chain, &feet, &nearest, &self->unk_68, &fraction);
-        if (self->unk_68 > self->segment) {
+        BoneChain__FindNearestPointFrom(chain, &feet, &nearest, &self->footSegment, &fraction);
+        if (self->footSegment > self->segment) {
             nearest = hands - nearest;
             if (Normalize(nearest)) up = nearest;
         } else {
-            self->unk_68 = self->segment;
+            self->footSegment = self->segment;
         }
     } else {
-        self->unk_68 = self->segment;
+        self->footSegment = self->segment;
     }
     Vec3f heading;
     float sine = sinf(self->avatar->yaw);
@@ -604,7 +604,7 @@ void AvatarModeRope__PlaceAvatar(AvatarModeRope* self)
 // climb the avatar jumps to the side of the stick.
 void RopeLaunch(AvatarModeRope* self)
 {
-    AddY(self->avatar->vel, self->unk_84);
+    AddY(self->avatar->vel, self->launchSpeed);
     Vec3f pos = self->avatar->CActor::pos;
     float yaw = WrapPiN(self->avatar->yaw);
     if (self->avatar->nearbyKinds & NEARBY_ROPE) {
@@ -655,7 +655,7 @@ void RopeSwingState(AvatarModeRope* self)
 // than 30 degrees from the vertical and moves with less than 1 unit per second.
 int AvatarModeRope__GetSwingState(AvatarModeRope* self)
 {
-    if (!self->state.stopped) return ROPE_NO_SWING;
+    if (!self->state.swinging) return ROPE_NO_SWING;
     int old = AvatarGetScriptVarInt((CAvatar*)self->avatar, "curSwingState", 0);
     Vec3f face, vel, above, whole;
     above = self->rope->chain.Pos(0) - self->rope->chain.Pos(self->segment);
@@ -706,7 +706,7 @@ void AvatarModeRope::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, in
         return;
     }
     if (!(avatar->health - power > 0.0f)) {
-        unk_74 = 10.0f;
+        regrabDelay = 10.0f;
         AvatarRopeState__LockClimb(&state);
     } else {
         CAvatar__AdjustHealth(avatar, -power);
@@ -722,60 +722,60 @@ int AvatarModeRope::Save(void* data, int save)
 {
     RopeModeRecord* record = (RopeModeRecord*)data;
     if (save != 0) {
-        record->handDirection = unk_CC;
-        record->footDirection = unk_D8;
+        record->handDirection = handDirection;
+        record->footDirection = footDirection;
         record->distance = distance;
-        record->regrabDelay = unk_74;
-        record->launchSpeed = unk_84;
-        record->savedIterationRate = unk_88;
+        record->regrabDelay = regrabDelay;
+        record->launchSpeed = launchSpeed;
+        record->savedIterationRate = savedIterationRate;
         record->savedCameraDistance = savedCameraDistance;
         record->headingRate = headingRate;
         record->speed = speed;
         record->oldDistance = oldDistance;
         record->retrieveLength = retrieveLength;
-        record->footRatio = unk_B8;
+        record->footRatio = footRatio;
         record->retrieveTime = retrieveTime;
         record->next = 0;
         record->rope = 0;
         record->lastRope = 0;
         record->retrieved = 0;
-        record->footSegment = unk_68;
+        record->footSegment = footSegment;
         record->retrieveState = retrieveState;
-        record->retrieveSegment = unk_C0;
-        record->retrieveWait = unk_C4;
+        record->retrieveSegment = retrieveSegment;
+        record->retrieveWait = retrieveWait;
         record->segment = segment;
-        record->shownSegment = unk_6C;
+        record->shownSegment = shownSegment;
         record->oldSegment = oldSegment;
-        record->atEnd = unk_A8;
+        record->atEnd = atEnd;
         if (next) record->next = next->saveKey;
         if (rope) record->rope = rope->saveKey;
-        if (unk_80) record->lastRope = ((CRope*)unk_80)->saveKey;
+        if (lastRope) record->lastRope = lastRope->saveKey;
         if (retrieved) record->retrieved = retrieved->saveKey;
     } else {
-        unk_CC = record->handDirection;
-        unk_D8 = record->footDirection;
+        handDirection = record->handDirection;
+        footDirection = record->footDirection;
         distance = record->distance;
-        unk_74 = record->regrabDelay;
-        unk_84 = record->launchSpeed;
-        unk_88 = record->savedIterationRate;
+        regrabDelay = record->regrabDelay;
+        launchSpeed = record->launchSpeed;
+        savedIterationRate = record->savedIterationRate;
         savedCameraDistance = record->savedCameraDistance;
         headingRate = record->headingRate;
         speed = record->speed;
         oldDistance = record->oldDistance;
         retrieveLength = record->retrieveLength;
-        unk_B8 = record->footRatio;
+        footRatio = record->footRatio;
         retrieveTime = record->retrieveTime;
-        unk_68 = record->footSegment;
+        footSegment = record->footSegment;
         retrieveState = record->retrieveState;
-        unk_C0 = record->retrieveSegment;
-        unk_C4 = record->retrieveWait;
+        retrieveSegment = record->retrieveSegment;
+        retrieveWait = record->retrieveWait;
         segment = record->segment;
-        unk_6C = record->shownSegment;
+        shownSegment = record->shownSegment;
         oldSegment = record->oldSegment;
-        unk_A8 = record->atEnd;
+        atEnd = record->atEnd;
         if (record->next) next = (CRope*)CActorMgr__FindBySaveKey(record->next);
         if (record->rope) rope = (CRope*)CActorMgr__FindBySaveKey(record->rope);
-        if (record->lastRope) unk_80 = (int)CActorMgr__FindBySaveKey(record->lastRope);
+        if (record->lastRope) lastRope = (CRope*)CActorMgr__FindBySaveKey(record->lastRope);
         if (record->retrieved) retrieved = (CRope*)CActorMgr__FindBySaveKey(record->retrieved);
         AvatarModeRope__Retrieve(this, next);
         Begin();
@@ -823,8 +823,8 @@ void AvatarRopeState::Begin()
     AnimPlayer__SetRate(&avatar->ts->players[0], 1.0f);
     CAvatar__SetInputMap(avatar, &inputs);
     if (mode->rope->pump && CAvatar__IsInputHeld(avatar, INPUT_B)) swings = 1;
-    stopped = swings;
-    locked = 0;
+    swinging = swings;
+    jumpingOff = 0;
     gear = ROPE_GEAR_IDLE;
     avatar->tripFlags &= ~4;
     PlaySoundAt("grab_object", avatar, 0);
@@ -840,10 +840,10 @@ void AvatarRopeState::BeginStep(F32 dt)
     AvatarModeRope__BeginStep(mode);
     CAvatar* a = avatar;
     int anim = CurrentAnimation(a);
-    if (locked) {
+    if (jumpingOff) {
         a->tripFlags |= 4;
         anim = ANIM_ROPE_JUMP_OFF;
-    } else if (stopped) {
+    } else if (swinging) {
         anim = ANIM_ROPE_SWING;
     }
     switch (anim) {
@@ -858,7 +858,7 @@ void AvatarRopeState::BeginStep(F32 dt)
         else anim = ANIM_ROPE_HANG;
         break;
     case ANIM_ROPE_SWING:
-        if (!stopped) anim = ANIM_ROPE_SWING_END;
+        if (!swinging) anim = ANIM_ROPE_SWING_END;
         break;
     }
     if (anim != CurrentAnimation(avatar)) CAvatar__StartAnimation(avatar, (U16)anim, 1, 0, 0, 1);

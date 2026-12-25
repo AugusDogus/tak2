@@ -3,34 +3,17 @@
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
-#include "game/offset.h"
 
 extern template struct LazyValue<AvatarModeSwim, S32>;
 extern template struct LazyValue<AvatarModeSwim, U32>;
 extern template struct LazyValue<AvatarModeSwim, F32>;
 extern template struct LazyValue<AvatarModeSwim, Vec3f>;
 
-extern "C" {
-extern char lbl_8036BE68[];     // vtable of AvatarModeSwim
-}
-
-inline void* operator new(unsigned, void* p) { return p; }
-
-// Constructor. The material of the water has a value type of its own; that it is unsigned is a guess.
-extern "C" AvatarModeSwim* AvatarModeSwim__Construct(AvatarModeSwim* self, CAvatar* avatar)
+AvatarModeSwim::AvatarModeSwim(CAvatar* avatar) : AvatarMode(avatar), surface(avatar, this), submerged(avatar, this)
 {
-    self->avatar = avatar;
-    OFF(void*, self, 0x4) = lbl_8036BE68;
-    AvatarSwimSurface__Construct(&self->surface, avatar, self);
-    AvatarSwimSubmerged__ctor(&self->submerged, avatar, self);
-    new (&self->inWater) LazyValue<AvatarModeSwim, S32>;
-    new (&self->waterHeight) LazyValue<AvatarModeSwim, F32>;
-    new (&self->waterMaterial) LazyValue<AvatarModeSwim, U32>;
-    new (&self->waterFlow) LazyValue<AvatarModeSwim, Vec3f>;
-    self->unk_560 = 3;     // SWIM_FREE, see swim_mode.cpp
-    self->unk_5E0 = 0;
-    self->unk_5F4 = 0;
-    return self;
+    buoyancy = 3;      // SWIM_FREE, see swim_mode.cpp
+    unk_5E0 = 0;
+    unk_5F4 = 0;
 }
 
 AvatarModeSwim::~AvatarModeSwim() {}

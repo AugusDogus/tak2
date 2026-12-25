@@ -5,7 +5,6 @@
 #include "game/avatar_modes.h"
 #include "game/camera.h"
 #include "game/level.h"
-#include "game/offset.h"
 #include "game/snowboard.h"
 #include "game/world.h"
 #include "math/geom.h"
@@ -20,32 +19,32 @@ enum {
 
 // Saved state of the ride. The data of the trick tracker follows it.
 struct BoardSave {
-    S32 unk_944;
+    S32 frozen;
     S32 unk_948;
     F32 unk_94C;
     F32 unk_950;
     S32 grounded;                       // 0x10
     S32 wasGrounded;
-    F32 unk_934;
+    F32 totalAirTime;
     S32 slopeFlags;
     F32 steer;                          // 0x20
-    F32 lean;
+    F32 yawRate;
     F32 unk_9A4;
-    F32 unk_9B4;
+    F32 airTilt;
     F32 pitch;                          // 0x30
     F32 roll;
     F32 railTime;
     F32 railPosition;
     F32 airTime;                        // 0x40
-    S32 unk_A04;
+    S32 canFlip;
     S32 flipped;
     F32 boostTime;
     F32 adrenaline;                     // 0x50
-    F32 unk_A2C;
-    S32 lives;
+    F32 boostStrength;
+    S32 feathers;
     F32 maxLean;
     F32 bodyLean;                       // 0x60
-    Vec3f acceleration;                 // 0x64
+    Vec3f modelAngles;                 // 0x64
     Vec3f velocity;                     // 0x70
 };
 SIZE_CHECK(BoardSave, 0x7C);
@@ -66,7 +65,6 @@ CWorld* GetWorld() asm("CWorld__GetInstance");
 }
 
 // Normal of the ground under the middle of the board, the fourth of the seven probes.
-#define GROUND_NORMAL(self) OFF(Vec3f, self, 0xC1C)
 
 static inline int AnimationKind(CAvatar* avatar) { return (U8)avatar->ts->threads[TS_THREAD_ANIM]->label; }
 
@@ -113,7 +111,7 @@ void AvatarBoardState__UpdateGroundSpeed(AvatarBoardState* self, float dt)
     float pull = dt * sinf(self->slopePitch * lbl_80406F88) * -gravity * (1.0f / 150.0f);
     float gain = pull * self->slope;
     if (Abs(self->slopePitch) > 8.0f || Abs(self->velocity.x) > 5.0f) self->velocity.x += gain;
-    if (self->unk_964) {
+    if (self->slipping) {
         if (Abs(self->slopeRoll) > 8.0f) {
             gravity = self->gravity;
             if (Z(self->velocity) > 0.0f && (self->slopeFlags & SLOPE_ACROSS_BOARD)) gravity *= self->unk_9B8;
@@ -139,10 +137,10 @@ void AvatarBoardState__UpdateGroundSpeed(AvatarBoardState* self, float dt)
         if (self->velocity.x > 0.0f) self->velocity.x = self->maxSpeed;
         else self->velocity.x = -self->maxSpeed;
     }
-    if (!(self->boostTime > 0.0f) && self->grounded && self->tracker.lanes != lbl_803A367C) {
+    if (!(self->boostTime > 0.0f) && self->grounded && self->tracker.trickSet != lbl_803A367C) {
         AvatarTrickTracker__ClearTricks(&self->tracker);
         AvatarTrickTracker__AddTricks(&self->tracker, lbl_803A367C);
-        self->tracker.lanes = lbl_803A367C;
+        self->tracker.trickSet = lbl_803A367C;
     }
 }
 }
@@ -151,7 +149,7 @@ void AvatarBoardState__UpdateGroundSpeed(AvatarBoardState* self, float dt)
 // hides the Thwark.
 void AvatarBoardState::Begin()
 {
-    unk_944 = 0;
+    frozen = 0;
     wasGrounded = 0;
     grounded = 0;
     DisplayShake__Reset(&lbl_803E0370);
@@ -162,9 +160,9 @@ void AvatarBoardState::Begin()
     unk_A24 = 0.0f;
     adrenaline = 0.0f;
     SfxLoop__Stop(&sounds[BOARD_LOOP_TURBO]);
-    unk_970 = 0;
+    isJujuJunior = 0;
     Bone* bone;
-    if (Skeleton__FindBoneByName(avatar->ts->skeleton, &bone, "jujujuniorsnowb")) unk_970 = 1;
+    if (Skeleton__FindBoneByName(avatar->ts->skeleton, &bone, "jujujuniorsnowb")) isJujuJunior = 1;
     bodyLean = 0.0f;
     maxLean = lbl_80406F88 * 60.0f;
     friction = 0.25f;
@@ -176,21 +174,21 @@ void AvatarBoardState::Begin()
     tricks->multiplier2Score = score2;
     tricks->multiplier3Score = score3;
     tricks->multiplier4Score = score4;
-    unk_A0C = 0.0f;
+    hopDelay = 0.0f;
     if (avatar->turboTrailEmitter) Emitter__Deactivate(avatar->turboTrailEmitter);
-    unk_958 = CSurfaceTable__FindType(gAvatarSurfaceTypes, "DaveSnow", -1);
+    surfaceType = CSurfaceTable__FindType(gAvatarSurfaceTypes, "DaveSnow", -1);
     if (!Sound__IsHandlePlaying(sounds[BOARD_LOOP_WIND])) StartLoop("icywind_l", &sounds[BOARD_LOOP_WIND]);
     if (!Sound__IsHandlePlaying(sounds[BOARD_LOOP_WIND2])) StartLoop("icywind2_l", &sounds[BOARD_LOOP_WIND2]);
     SetScriptVarInt(avatar, "onGround", 0, 0);
     CAvatar__SetInputMap(avatar, &inputs);
     AvatarBoardState_v31();
     CAvatar__StartAnimation(avatar, BOARD_ANIM_STAND, 1, 1, 0, 1);
-    unk_96C = 1;
+    justBegan = 1;
     avatar->forceAnimation = 1;
     AvatarTrickTracker__Clear(tricks);
     tricks->speed = 1.0f;
     AvatarTrickTracker__AddTricks(tricks, lbl_803A367C);
-    tracker.lanes = lbl_803A367C;
+    tracker.trickSet = lbl_803A367C;
     CActor__ShowBone((char*)avatar, avatar->thwarkBone, 0);
 }
 
@@ -245,13 +243,13 @@ void AvatarBoardState__Land(AvatarBoardState* self)
                 else self->velocity.x -= Abs(Y(self->velocity)) * 0.2f;
             } else {
                 float share;
-                if (Dot(GROUND_NORMAL(self), up) > 0.995f) {
+                if (Dot(self->groundNormals[3], up) > 0.995f) {
                     if (!(self->velocity.x < 0.0f)) downhill = along;
                     else downhill = -along;
                     share = 0.2f;
                 } else {
-                    level = Cross(up, GROUND_NORMAL(self));
-                    downhill = Cross(level, GROUND_NORMAL(self));
+                    level = Cross(up, self->groundNormals[3]);
+                    downhill = Cross(level, self->groundNormals[3]);
                     share = Dot(vel, downhill);
                 }
                 float x = Abs(Dot(along, downhill));
@@ -284,7 +282,7 @@ void AvatarBoardState__Land(AvatarBoardState* self)
             }
         }
     }
-    self->unk_9E0 = 0.0f;
+    self->driftInput = 0.0f;
     PlaySound("landing", self->avatar, 0);
     if (!Sound__IsHandlePlaying(self->sounds[BOARD_LOOP_POWDER]))
         Sfx__Play3D("powder_L", self->avatar, 0.25f, 0.0f, &self->sounds[BOARD_LOOP_POWDER]);
@@ -300,7 +298,7 @@ void AvatarBoardState__Crash(AvatarBoardState* self, float power)
 {
     self->boostTime = 0.0f;
     if (self->adrenaline < 0.0f) self->adrenaline = 0.0f;
-    if (self->unk_964) {
+    if (self->slipping) {
         Sfx__Play3D("wipeout_rocks", self->avatar, 1.0f, 0.0f, 0);
     } else {
         Sfx__Play3D("wipeout_snow", self->avatar, 1.0f, 0.0f, 0);
@@ -311,7 +309,7 @@ void AvatarBoardState__Crash(AvatarBoardState* self, float power)
     self->airTime = 0.0f;
     text->MenuItem::SetColorRGBA8(0xff, 0x20, 0x20, 0xff);
     text->MenuItem::Draw();
-    self->unk_938 = 0.0f;
+    self->scoreTextTime = 0.0f;
 }
 
 // Script function of the jump animation: tells it whether the board is on the ground, if it was in the air for less than half a second.
@@ -328,17 +326,17 @@ void AvatarBoardState__OnStick(AvatarBoardState* self, float x, float y)
 {
     Avatar__GetInputLength(x, y);
     float angle = Avatar__GetInputAngleRadians(x, y);
-    GetStick(self->avatar->input, &self->turn, &self->unk_9DC);
-    self->unk_9E0 = 0.0f;
-    if (IsHeld(self->avatar->input, BOARD_INPUT_L)) self->unk_9E0 -= 1.0f;
-    if (IsHeld(self->avatar->input, BOARD_INPUT_R)) self->unk_9E0 += 1.0f;
+    GetStick(self->avatar->input, &self->stickX, &self->stickY);
+    self->driftInput = 0.0f;
+    if (IsHeld(self->avatar->input, BOARD_INPUT_L)) self->driftInput -= 1.0f;
+    if (IsHeld(self->avatar->input, BOARD_INPUT_R)) self->driftInput += 1.0f;
     F32 cx, cy;
     GetCStick(self->avatar->input, &cx, &cy);
-    self->unk_9E0 += cx;
+    self->driftInput += cx;
     self->steer = -WrapPi(angle);
-    if (self->grounded) self->lean = -x * self->maxLean;
-    else self->lean = 0.0f;
-    self->bodyLean = self->turn;
+    if (self->grounded) self->yawRate = -x * self->maxLean;
+    else self->yawRate = 0.0f;
+    self->bodyLean = self->stickX;
     if (self->bodyLean == 0.0f || !self->grounded) self->maxLean = lbl_80406F88 * 60.0f;
 }
 
@@ -351,7 +349,7 @@ void AvatarBoardState__OnJumpButton(AvatarBoardState* self)
     if (!IsHeld(avatar->input, AVATAR_INPUT_A)) {
         U8 kind = (U8)label;
         if (kind == BOARD_KIND_CROUCH || kind == BOARD_KIND_SLOPE || kind == BOARD_KIND_GLIDE || kind == BOARD_KIND_RAIL) {
-            if (self->unk_A3C) {
+            if (self->jumpArmed) {
                 CAvatar__StartAnimation(self->avatar, BOARD_ANIM_JUMP, 0, 0, 0, 1);
                 if (self->airTime < 0.5f) {
                     Vec3f* avatarVel = &self->avatar->vel;
@@ -359,15 +357,15 @@ void AvatarBoardState__OnJumpButton(AvatarBoardState* self)
                     float speed = 8.0f;
                     avatarVel->y += speed;
                     vel->y += speed;
-                    self->unk_A04 = 1;
+                    self->canFlip = 1;
                     BoardCamera__StartRise(FindCamera(&self->avatar->camera->stack, kBoardCam));
                 }
                 self->grounded = 0;
             }
         }
     }
-    if (IsPressed(self->avatar->input, AVATAR_INPUT_A)) self->unk_A3C = 1;
-    if (AvatarInput__IsReleased(self->avatar->input, AVATAR_INPUT_A)) self->unk_A3C = 0;
+    if (IsPressed(self->avatar->input, AVATAR_INPUT_A)) self->jumpArmed = 1;
+    if (AvatarInput__IsReleased(self->avatar->input, AVATAR_INPUT_A)) self->jumpArmed = 0;
 }
 
 // Button handlers that do nothing.
@@ -383,9 +381,9 @@ int AvatarBoardState::Save(void* data, int save)
     BoardSave* s = (BoardSave*)data;
     int size = GetSaveSize();
 #define FIELDS(X) \
-    X(unk_944) X(unk_948) X(unk_94C) X(unk_950) X(grounded) X(wasGrounded) X(slopeFlags) X(steer) X(lean) X(unk_9A4) \
-    X(unk_9B4) X(pitch) X(roll) X(railTime) X(railPosition) X(airTime) X(unk_A04) X(flipped) X(boostTime) X(adrenaline) \
-    X(unk_A2C) X(lives) X(maxLean) X(bodyLean) X(acceleration) X(velocity) X(unk_934)
+    X(frozen) X(unk_948) X(unk_94C) X(unk_950) X(grounded) X(wasGrounded) X(slopeFlags) X(steer) X(yawRate) X(unk_9A4) \
+    X(airTilt) X(pitch) X(roll) X(railTime) X(railPosition) X(airTime) X(canFlip) X(flipped) X(boostTime) X(adrenaline) \
+    X(boostStrength) X(feathers) X(maxLean) X(bodyLean) X(modelAngles) X(velocity) X(totalAirTime)
     if (save) {
 #define X(member) s->member = member;
         FIELDS(X)

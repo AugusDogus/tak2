@@ -35,9 +35,6 @@ struct ZiplineSaveRecord {
 };
 SIZE_CHECK(ZiplineSaveRecord, 0x10);
 
-// Two members of AvatarModeZipline are not what their names say: `next` is the rope that was let go last, and `distance` the
-// seconds until that rope can be grabbed again.
-
 extern template struct FunctorA<AvatarZiplineState>;
 extern template struct FunctorB<AvatarZiplineState>;
 
@@ -66,12 +63,12 @@ static inline int AnimationLabel(CAvatar* avatar) { return avatar->ts->threads[T
 AvatarModeZipline::AvatarModeZipline(CAvatar* avatar) : AvatarMode(avatar), state(avatar, this)
 {
     zipline = 0;
-    next = 0;
-    distance = 0.0f;
+    lastZipline = 0;
+    regrabDelay = 0.0f;
     effect = 0;
-    unk_40 = 0;
+    smokeEffect = 0;
     sound = 0;
-    unk_18 = 0.0f;
+    voiceDelay = 0.0f;
 }
 
 AvatarModeZipline::~AvatarModeZipline()
@@ -90,7 +87,7 @@ int AvatarModeZipline::WantsControl() { return zipline != 0; }
 AvatarState* AvatarModeZipline::Begin()
 {
     PlayLoop("zip_line", avatar, &sound);
-    unk_18 = 0.75f;
+    voiceDelay = 0.75f;
     AvatarModeZipline__MoveAlong(this, 0.0f);
     ZeroVec(avatar->angVel);
     acceleration = Direction(zipline->chain.line.a, zipline->chain.line.b);
@@ -107,10 +104,10 @@ AvatarState* AvatarModeZipline::Begin()
         ZeroVec(avatar->vel);
     }
     effect = (char*)ParticleEmitter__Create("Zipline", &grip, 0, 0, 0, 0, 0, 0, -1);
-    unk_44 = 2.0f;
+    smokeDelay = 2.0f;
     if (avatar->camera->stack.CurrentId() == kFollowCam) {
         FollowCamera* camera = FindFollowCamera(&gCameraMgr->stack, kFollowCam);
-        unk_1C = camera->defaultHeight;
+        savedCameraHeight = camera->defaultHeight;
         FollowCamera__SetHeight(camera, 0, 1.75f);
         FollowCamera__SlowDown(camera, 1);
     }
@@ -127,13 +124,13 @@ void AvatarModeZipline::End()
         ParticleEmitter__Kill((U32)effect);
         effect = 0;
     }
-    if (unk_40) {
-        ParticleEmitter__Kill((U32)unk_40);
-        unk_40 = 0;
+    if (smokeEffect) {
+        ParticleEmitter__Kill((U32)smokeEffect);
+        smokeEffect = 0;
     }
     if (avatar->camera->stack.CurrentId() == kFollowCam) {
         FollowCamera* camera = FindFollowCamera(&gCameraMgr->stack, kFollowCam);
-        FollowCamera__SetHeight(camera, 0, unk_1C);
+        FollowCamera__SetHeight(camera, 0, savedCameraHeight);
         FollowCamera__SlowDown(camera, 1);
     }
     CAvatar__SetNoCollideActor(avatar, 0);
@@ -149,11 +146,11 @@ AvatarState* AvatarModeZipline::Continue()
 // Counts down the time until the last rope can be grabbed again.
 void AvatarModeZipline::Update(F32 dt)
 {
-    if (distance == 0.0f) return;
-    distance -= dt;
-    if (distance < 0.0f) {
-        distance = 0.0f;
-        next = 0;
+    if (regrabDelay == 0.0f) return;
+    regrabDelay -= dt;
+    if (regrabDelay < 0.0f) {
+        regrabDelay = 0.0f;
+        lastZipline = 0;
     }
 }
 
@@ -189,14 +186,14 @@ void AvatarModeZipline__Step(AvatarModeZipline* self, float dt)
 // After the steps of a frame: the avatar shouts after 0.75 seconds, and smoke starts after 2 seconds if it is at full speed.
 void AvatarModeZipline__AfterSteps(AvatarModeZipline* self)
 {
-    if (self->unk_18 > 0.0f) {
-        self->unk_18 -= gTime.dt;
-        if (!(self->unk_18 > 0.0f)) Say(&self->avatar->voice, "zipline_voice", 1, 1.0f);
+    if (self->voiceDelay > 0.0f) {
+        self->voiceDelay -= gTime.dt;
+        if (!(self->voiceDelay > 0.0f)) Say(&self->avatar->voice, "zipline_voice", 1, 1.0f);
     }
-    if (self->unk_44 > 0.0f && (self->flags & ZIPLINE_FULL_SPEED)) {
-        self->unk_44 -= gTime.dt;
-        if (!(self->unk_44 > 0.0f))
-            self->unk_40 = (char*)ParticleEmitter__Create("Zipline_Smoke", &self->grip, 0, 0, 0, 0, 0, 0, -1);
+    if (self->smokeDelay > 0.0f && (self->flags & ZIPLINE_FULL_SPEED)) {
+        self->smokeDelay -= gTime.dt;
+        if (!(self->smokeDelay > 0.0f))
+            self->smokeEffect = (char*)ParticleEmitter__Create("Zipline_Smoke", &self->grip, 0, 0, 0, 0, 0, 0, -1);
     }
 }
 
@@ -207,8 +204,8 @@ void AvatarModeZipline__LetGo(AvatarModeZipline* self)
     CAvatar* avatar = self->avatar;
     avatar->vel += *ZiplineChain__GetSwingVelocity(&self->zipline->chain);
     CZipline__Release(self->zipline);
-    self->next = self->zipline;
-    self->distance = 0.5f;
+    self->lastZipline = self->zipline;
+    self->regrabDelay = 0.5f;
     if (CProtagonist__GetParent(self->avatar)) CProtagonist__AttachTo(self->avatar, 0);
     self->zipline = 0;
 }
@@ -216,7 +213,7 @@ void AvatarModeZipline__LetGo(AvatarModeZipline* self)
 // Grabs a rope that the avatar touches, unless it has just let go of it. Returns whether it did.
 int AvatarModeZipline__TryGrab(AvatarModeZipline* self, CZipline* zipline)
 {
-    if (zipline == self->next && self->distance != 0.0f) return 0;
+    if (zipline == self->lastZipline && self->regrabDelay != 0.0f) return 0;
     return AvatarModeZipline__Grab(self, zipline);
 }
 
@@ -273,13 +270,13 @@ int AvatarModeZipline::Save(void* data, int save)
     if (save) {
         record->ziplineKey = 0;
         record->lastZiplineKey = 0;
-        record->regrabTime = distance;
+        record->regrabTime = regrabDelay;
         if (zipline) record->ziplineKey = zipline->saveKey;
-        if (next) record->lastZiplineKey = next->saveKey;
+        if (lastZipline) record->lastZiplineKey = lastZipline->saveKey;
     } else {
-        distance = record->regrabTime;
+        regrabDelay = record->regrabTime;
         if (record->ziplineKey) zipline = (CZipline*)CActorMgr__FindBySaveKey(record->ziplineKey);
-        if (record->lastZiplineKey) next = (CZipline*)CActorMgr__FindBySaveKey(record->lastZiplineKey);
+        if (record->lastZiplineKey) lastZipline = (CZipline*)CActorMgr__FindBySaveKey(record->lastZiplineKey);
         AvatarModeZipline__Grab(this, zipline);
         Begin();
     }
@@ -307,8 +304,8 @@ void AvatarZiplineState::Begin()
     else CAvatar__StartAnimation(avatar, ANIM_ZIPLINE_SLIDE, 0, 0, 0, 1);
     AnimPlayer__SetRate(&avatar->ts->players[0], 1.0f);
     CAvatar__SetInputMap(avatar, &inputs);
-    unk_114 = 0;
-    unk_118 = gTime.prevTime;
+    letGo = 0;
+    startTime = gTime.prevTime;
 }
 
 // Lets go at an end of the rope, or when the player asked for it.
@@ -316,11 +313,11 @@ void AvatarZiplineState::BeginStep(F32 dt)
 {
     CZipline* zipline = mode->zipline;
     int animation = AnimationLabel(avatar);
-    if (zipline && ZiplineChain__LoadAtEnd(&zipline->chain)) unk_114 = 1;
-    if (unk_114) {
+    if (zipline && ZiplineChain__LoadAtEnd(&zipline->chain)) letGo = 1;
+    if (letGo) {
         animation = ANIM_ZIPLINE_LET_GO;
         AvatarModeZipline__LetGo(mode);
-        unk_114 = 0;
+        letGo = 0;
     }
     if (animation != AnimationLabel(avatar)) CAvatar__StartAnimation(avatar, (U16)animation, 0, 0, 0, 1);
 }
@@ -354,7 +351,7 @@ void AvatarZiplineState::Touch(CActor* other, Contact* contact)
                 ZeroVec(avatar->vel);
                 AvatarSetScriptVarFloat(avatar, "sinWallAngle", Abs(normal.y), 0);
                 CAvatar__StartAnimation(avatar, ANIM_WALL_SPLAT, 1, 0, 0, 1);
-                avatar->roamMode.unk_2968 = 1;
+                avatar->roamMode.startWithoutControl = 1;
             }
         }
     }
@@ -364,7 +361,7 @@ extern "C" {
 // The A button: lets go of the rope, but not in the first half second.
 void AvatarZiplineState__OnLetGo(AvatarZiplineState* self)
 {
-    if (gTime.prevTime >= self->unk_118 + 0.5f) self->unk_114 = 1;
+    if (gTime.prevTime >= self->startTime + 0.5f) self->letGo = 1;
 }
 
 // The stick: x swings the rope, y moves the avatar along a level rope.

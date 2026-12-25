@@ -30,12 +30,6 @@ enum { INPUT_PRESSED = 0 };
 extern template struct FunctorA<AvatarMountState_36B560>;
 extern template struct LazyValue<AvatarMountState_36B560, S32>;
 
-// Gives a name to the method of unk_F8, which the class does not declare.
-struct ThroneValue : AvatarMountState_36B560 {
-    ThroneValue();
-    void Compute() asm("fn_8017B384");
-};
-
 static inline CNutcracker* Throne(AvatarMountState_36B560* self) { return (CNutcracker*)(CActor*)self->mode->mount; }
 
 AvatarMountState_36B560::AvatarMountState_36B560(CAvatar* avatar, AvatarModeMount* mode)
@@ -46,8 +40,8 @@ AvatarMountState_36B560::AvatarMountState_36B560(CAvatar* avatar, AvatarModeMoun
 // The B button lets the avatar get off.
 void AvatarMountState_36B560::Init()
 {
-    OFF(S32, this, 0xF4) = 1;
-    unk_F8.Init(this, (LazyValue<AvatarMountState_36B560, S32>::Method)&ThroneValue::Compute);
+    unk_F4 = 1;
+    unk_F8.Init(this, &AvatarMountState_36B560::ComputeUnkF8);
     avatar->unk_400 = &unk_F8;
     avatar->unk_400->Set(&unk_F4);
     inputs.handlers[INPUT_B][INPUT_PRESSED] = &on_114;
@@ -83,7 +77,7 @@ void AvatarMountState_36B560::Begin()
     CNutcracker__StartRide(throne, (ControllerMap*)(char*)CAvatar__GetControllerMap(avatar));
     GetMountedMover(mode)->rider = (CMover*)(CActor*)avatar;
     CameraStack* cameras = &avatar->camera->stack;
-    unk_110 = FindFollowCamera(cameras, kFollowCam)->defaultDistance;
+    savedCameraDistance = FindFollowCamera(cameras, kFollowCam)->defaultDistance;
     UserCamera* camera = FindUserCamera(cameras, kUserCam);
     fn_80103440(camera);
     camera->player = avatar;

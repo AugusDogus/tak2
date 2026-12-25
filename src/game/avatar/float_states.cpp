@@ -10,13 +10,7 @@
 #include "game/query.h"
 #include "game/world.h"
 
-// An effect that follows the avatar and is switched on and off. The header calls it AvatarLoopSound.
-struct FloatEmitter {
-    S32 active;
-    S32 emitter;                        // id of an Emitter
-};
-
-// AvatarFloatKayakState::sounds
+// AvatarFloatKayakState::emitters
 enum { EMITTER_JUJU_HOVER = 0, EMITTER_JUJU_HOVER2 = 1, EMITTER_WAKE = 2 };
 
 enum { kNoSurface = 0xFF };             // RayHit::surface when nothing was hit
@@ -57,7 +51,7 @@ int TestContact(CAvatar* avatar, CActor* other, Contact** contact, int test, F32
 }
 
 static inline int HasHardSurface(AvatarModeFloat* mode) { int r = 1; if (mode->tuning->HardSurface == 0) r = 0; return r; }
-static inline FloatEmitter* Emitter(AvatarFloatKayakState* s, int i) { return (FloatEmitter*)&s->sounds[i]; }
+static inline FloatEmitter* Emitter(AvatarFloatKayakState* s, int i) { return &s->emitters[i]; }
 static inline int CurrentAnimation(CAvatar* avatar) { return ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM); }
 static inline void SetJump(AvatarFloatKayakState* s, int jumping, float time) { s->jumping = jumping; s->jumpTime = time; }
 static inline void SetDuck(AvatarFloatKayakState* s, int ducking, float time) { s->ducking = ducking; s->duckTime = time; }

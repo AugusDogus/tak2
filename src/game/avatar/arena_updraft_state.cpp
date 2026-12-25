@@ -32,8 +32,8 @@ AvatarUpdraftFan_36C370::AvatarUpdraftFan_36C370(CAvatar* avatar, AvatarModeUpdr
     accepted[5] = lbl_80406F74;
     accepted[6] = 5.0f;
     unk_1B4 = lbl_80406F74;
-    unk_1B8 = 0.0f;
-    unk_1BC = gWorld->setup->level == LEVEL_ANMLPZZL;
+    thrust = 0.0f;
+    inWanderlands = gWorld->setup->level == LEVEL_ANMLPZZL;
 }
 
 extern "C" {
@@ -41,10 +41,10 @@ extern "C" {
 void AvatarArenaUpdraft__IgnoreInput() {}
 
 // Input 4 pressed: forward thrust.
-void AvatarArenaUpdraft__ThrustOn(AvatarUpdraftFan_36C370* self) { self->unk_1B8 = self->FanUpdraftForwardThrust; }
+void AvatarArenaUpdraft__ThrustOn(AvatarUpdraftFan_36C370* self) { self->thrust = self->FanUpdraftForwardThrust; }
 
 // Input 4 released.
-void AvatarArenaUpdraft__ThrustOff(AvatarUpdraftFan_36C370* self) { self->unk_1B8 = 0.0f; }
+void AvatarArenaUpdraft__ThrustOff(AvatarUpdraftFan_36C370* self) { self->thrust = 0.0f; }
 }
 
 static inline void Bind(AvatarInputMap& map, int input, int event, Functor* handler) { map.handlers[input][event] = handler; }
@@ -141,7 +141,7 @@ void AvatarUpdraftFan_36C370::TuningChanged()
             float startSlope = (3.0f * c[0] * p + 2.0f * c[1]) * p + c[2];
             float endSlope = (3.0f * c[0] * end + 2.0f * c[1]) * end + c[2];
             if (startSlope >= 2.0f * slope * p && endSlope <= 0.0f) {
-                ascentSlope = slope;
+                slowSpeedFactor = slope;
                 speedCurve[0] = c[0];
                 speedCurve[1] = c[1];
                 speedCurve[2] = c[2];
@@ -157,7 +157,7 @@ void AvatarUpdraftFan_36C370::TuningChanged()
     FanUpdraftBreakpointHorizSpeed = accepted[4];
     FanUpdraftPeakHorizPitch = accepted[5];
     FanUpdraftPeakHorizSpeed = accepted[6];
-    speedSlope = -FanUpdraftBottomSpeed / FanUpdraftCushionHeight;
+    cushionSlope = -FanUpdraftBottomSpeed / FanUpdraftCushionHeight;
 }
 
 static inline void SetPitch(AvatarModeUpdraft* mode, float pitch, float timeConstant)
@@ -219,7 +219,7 @@ extern "C" void AvatarArenaUpdraft__OnStick(AvatarUpdraftFan_36C370* self, float
     Vec3f v = self->avatar->rot.Fwd() * y;
     v += -self->avatar->rot.Right() * x;
     v *= speed;
-    if (!self->unk_1BC) {
+    if (!self->inWanderlands) {
         if (self->avatar->pos.x > -45.0f && v.x > 0.0f) v.x = 0.0f;
         if (self->avatar->pos.x < -52.5f && v.x < 0.0f) v.x = 0.0f;
         if (self->avatar->pos.z > -103.0f && Z(v) > 0.0f) SetZ(v, 0.0f);
@@ -240,8 +240,8 @@ void AvatarUpdraftFan_36C370::Begin()
         S32 on = 1;
         control->Set(&on);
     }
-    unk_1B8 = ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0) ? FanUpdraftForwardThrust : 0.0f;
-    if (unk_1BC) {
+    thrust = ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0) ? FanUpdraftForwardThrust : 0.0f;
+    if (inWanderlands) {
         PlayerCamera(avatar->playerIndex)->SetMode(kFlexibleCam);
         SetYaw(mode, Rad(-90.0f), 0.001f);
     } else {
@@ -270,9 +270,9 @@ void AvatarUpdraftFan_36C370::BeginStep(F32 dt)
     avatar->updraft->Get(&updraft);
     float climb = (ascentCurve[0] * p + ascentCurve[1]) * p * p + ascentCurve[2];
     climb = updraft.strength * climb - (1.0f - updraft.strength) * avatar->tuning.Gravity * FanUpdraftTimeConstant;
-    float cushion = speedSlope * updraft.bottom + FanUpdraftBottomSpeed;
+    float cushion = cushionSlope * updraft.bottom + FanUpdraftBottomSpeed;
     if (cushion > climb) climb = cushion;
-    if (unk_1BC) {
+    if (inWanderlands) {
         SetClimb(mode, -18.0f, FanUpdraftTimeConstant);
         if (gCameraMgr[avatar->playerIndex].stack.CurrentId() != kFlexibleCam)
             PlayerCamera(avatar->playerIndex)->SetMode(kFlexibleCam);
@@ -280,9 +280,9 @@ void AvatarUpdraftFan_36C370::BeginStep(F32 dt)
         SetClimb(mode, 0.0f, FanUpdraftTimeConstant);
     }
     if (!(pitch > FanUpdraftBreakpointHorizPitch)) {
-        SetSpeed(mode, ascentSlope * p * pitch + unk_1B8, FanUpdraftHorizontalTimeConstant);
+        SetSpeed(mode, slowSpeedFactor * p * pitch + thrust, FanUpdraftHorizontalTimeConstant);
     } else {
-        float speed = ((speedCurve[0] * p + speedCurve[1]) * p + speedCurve[2]) * p + speedCurve[3] + unk_1B8;
+        float speed = ((speedCurve[0] * p + speedCurve[1]) * p + speedCurve[2]) * p + speedCurve[3] + thrust;
         if (back) SetSpeed(mode, -speed, FanUpdraftHorizontalTimeConstant);
         else SetSpeed(mode, speed, FanUpdraftHorizontalTimeConstant);
     }

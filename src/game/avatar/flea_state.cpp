@@ -19,7 +19,7 @@ extern template struct FunctorB<AvatarRoamFlea>;
 static inline int Level() { return gWorld->setup->level; }
 static inline void GetPath(LoadContext& files, char* path) { strcpy(path, files.path); }
 
-// Creates the flea in the levels that have one (unk_18C). In Flea Flyer its AI script is told that this is the minigame.
+// Creates the flea in the levels that have one (hasFlea). In Flea Flyer its AI script is told that this is the minigame.
 AvatarRoamFlea::AvatarRoamFlea(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
       on_110(this, &AvatarRoamFlea::On_80163C28),
@@ -44,14 +44,14 @@ AvatarRoamFlea::AvatarRoamFlea(CAvatar* avatar, AvatarModeRoam* mode)
     case LEVEL_DRMFORT:
     case LEVEL_D_FLEA:
     case LEVEL_HOLONED:
-        unk_18C = 1;
+        hasFlea = 1;
         break;
     default:
-        unk_18C = 0;
+        hasFlea = 0;
         break;
     }
     flea = 0;
-    if (unk_18C) {
+    if (hasFlea) {
         // Its files are named from the root directory.
         char directory[0x100];
         GetPath(gDataPath, directory);

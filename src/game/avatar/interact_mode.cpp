@@ -8,7 +8,6 @@
 #include "game/engine.h"
 #include "game/events.h"
 #include "game/model.h"
-#include "game/offset.h"
 #include "game/pickups.h"
 #include "game/script.h"
 #include "game/sound.h"
@@ -75,11 +74,11 @@ extern template struct FunctorA<AvatarInteractState>;
 extern template struct FunctorB<AvatarInteractState>;
 extern template struct EventFunctor<AvatarInteractState>;
 
-static inline GP(CActor)& Partner(AvatarModeInteract* mode) { return OFF(GP(CActor), &mode->state, 0x274); }
+static inline GP(CActor)& Partner(AvatarModeInteract* mode) { return mode->partner; }
 // Where the gremlin holds the avatar, and the seconds that are left of GremlinAttack.
-static inline Vec3f& GrabPos(AvatarModeInteract* mode) { return OFF(Vec3f, &mode->state, 0x260); }
-static inline F32& GrabHeading(AvatarModeInteract* mode) { return OFF(F32, &mode->state, 0x26C); }
-static inline F32& GrabTime(AvatarModeInteract* mode) { return OFF(F32, &mode->state, 0x270); }
+static inline Vec3f& GrabPos(AvatarModeInteract* mode) { return mode->grabPos; }
+static inline F32& GrabHeading(AvatarModeInteract* mode) { return mode->grabHeading; }
+static inline F32& GrabTime(AvatarModeInteract* mode) { return mode->grabTime; }
 
 // The avatar does not collide with the actor and hears when it is removed.
 static inline void Ignore(CAvatar* avatar, CActor* actor)
@@ -110,7 +109,7 @@ void AvatarModeInteract::Init()
 {
     state.Init();
     Partner(this) = 0;
-    state.unk_278 = -1;
+    kind = -1;
 }
 
 void AvatarModeInteract::TuningChanged() {}
@@ -132,12 +131,12 @@ void AvatarModeInteract::End()
 {
     AvatarInteractState* s = &state;
     if (!s->active) s->step = 0;
-    if (s->step == INTERACT_RIFT && state.unk_278) ResetScale(avatar);
+    if (s->step == INTERACT_RIFT && kind) ResetScale(avatar);
     AvatarInteractState__Start(&state, INTERACT_STOP);
     CAvatar__SetNoCollideActor(avatar, 0);
     avatar->ignoreActor = 0;
     Partner(this) = 0;
-    state.unk_278 = -1;
+    kind = -1;
 }
 
 AvatarState* AvatarModeInteract::Continue()
@@ -235,7 +234,7 @@ void AvatarInteractState::Begin()
     savedCameraMode = avatar->camera->stack.CurrentId();
     savedHeading = avatar->yaw;
     animation = 0;
-    unk_FC = 0;
+    canEnd = 0;
     CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
     switch (step) {
     case INTERACT_TAKE_TOUCHED:
@@ -315,7 +314,7 @@ void AvatarInteractState::Begin()
         Play(this, 0x7800);
         CActor__SetLightSource(avatar, 0);
         avatar->ts->scriptFlags &= ~0x2000;
-        unk_208 = 0;
+        costumeChanged = 0;
         ParticleEffect__Spawn("CostumeChange", &avatar->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         Sfx__Play2D("costume_change", 1.0f, 0, 0.0f);
         // The camera stays where it is.
@@ -338,20 +337,20 @@ void AvatarInteractState::Begin()
         animation = 0x7500;
         break;
     case INTERACT_RIFT:
-        if (mode->state.unk_278 == 0) {
+        if (mode->kind == 0) {
             Play(this, 0x7700);
             break;
         }
-        if (mode->state.unk_278 == 1) {
+        if (mode->kind == 1) {
             Play(this, 0x7701);
             rate = 1.0f;
             from = avatar->pos;
-            distance = LenSqXZ(mode->state.goal - avatar->pos);
+            distance = LenSqXZ(mode->goal - avatar->pos);
         } else {
             Play(this, 0x7702);
             rate = 1.0f;
             from = avatar->pos;
-            distance = LenSqXZ(mode->state.goal - avatar->pos);
+            distance = LenSqXZ(mode->goal - avatar->pos);
         }
         break;
     case INTERACT_LISTEN:
@@ -392,7 +391,7 @@ void fn_80147678(AvatarInteractState* self)
     case 10: case 11: case 12: case 13: case 15:
         break;
     case INTERACT_STEP_3: case INTERACT_PICK_UP:
-        if (self->unk_FC) self->active = 0;
+        if (self->canEnd) self->active = 0;
         break;
     }
 }
@@ -488,7 +487,7 @@ void AvatarInteractState::AfterSteps()
 {
     switch (step) {
     case INTERACT_CHANGE_COSTUME:
-        if (!unk_208) {
+        if (!costumeChanged) {
             // Turns to 20 degrees beside the camera, a full turn per second.
             float heading = Yaw(avatar->camera->pos - avatar->pos) - lbl_80406F88 * 20.0f;
             float d = Abs(WrapPi(avatar->yaw - heading));
@@ -497,7 +496,7 @@ void AvatarInteractState::AfterSteps()
         if (avatar->ts->scriptFlags & 0x2000) {
             SendEvent(&gEvents, EVENT_TO_LEVEL | 0x11A, 0, 0, 0);
             avatar->ts->scriptFlags &= ~0x2000;
-            unk_208 = 1;
+            costumeChanged = 1;
         }
         break;
     case INTERACT_TURN_DEVICE:
@@ -521,8 +520,8 @@ void AvatarInteractState::AfterSteps()
     if (animation && (S16)ts_GetCurrentScript((ts_Actor*)avatar->ts, TS_THREAD_ANIM) != animation) {
         switch (step) {
         case INTERACT_TAKE_TOUCHED: case INTERACT_TAKE_TOUCHED_2:
-            if (mode->state.unk_278 == PICKUP_TIKI) SendEvent(&gEvents, EVENT_TO_LEVEL | 0xEB, 0, 0, 0);
-            else if (mode->state.unk_278 == PICKUP_BOLA_HEAD) SendEvent(&gEvents, EVENT_TO_LEVEL | 0xEC, 0, 0, 0);
+            if (mode->kind == PICKUP_TIKI) SendEvent(&gEvents, EVENT_TO_LEVEL | 0xEB, 0, 0, 0);
+            else if (mode->kind == PICKUP_BOLA_HEAD) SendEvent(&gEvents, EVENT_TO_LEVEL | 0xEC, 0, 0, 0);
             break;
         case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13:
         case 15: case 16: case 17: case 18: case 19: case 20: case 21: case 22:
@@ -541,17 +540,17 @@ void AvatarInteractState::AvatarState_v13()
     case INTERACT_RIFT: {
         AvatarModeInteract* m = mode;
         CAvatar* a = avatar;
-        next = a->pos + m->state.goalVelocity * gTime.dt;
-        d = m->state.goal - next;
+        next = a->pos + m->goalVelocity * gTime.dt;
+        d = m->goal - next;
         if (LenSq(d) > 0.45f * 0.45f) {
-            if (m->state.unk_278) {
+            if (m->kind) {
                 rate = MaxB(rate - LenSq(from - next) / distance * 0.25f, 0.05f);
                 GP(Bone) main;
                 Skeleton__FindBoneByName(a->ts->skeleton, &main, "main");
                 Bone__SetScale(main, rate);
             }
             avatar->pos = next;
-        } else if (m->state.unk_278 == 0 && (a->ts->flags & 1) == 0) {
+        } else if (m->kind == 0 && (a->ts->flags & 1) == 0) {
             a->Actor_v11(1);
         }
         break;
@@ -783,7 +782,7 @@ void PickupObject_80148834(AvatarInteractState* self, int thread)
             break;
         }
     }
-    self->unk_FC = 1;
+    self->canEnd = 1;
 }
 
 // Only takes its argument.
@@ -860,16 +859,16 @@ void StumbleToTarget_80149434(AvatarInteractState* self, int thread)
 {
     float dt = gTime.dt;
     self->avatar->includeMask.v = kLayerNone.v;
-    Vec3f d = self->mode->state.goal - self->avatar->Pos();
+    Vec3f d = self->mode->goal - self->avatar->Pos();
     Vec3f direction = d;
     direction.Normalize();
-    Vec3f move = direction * self->mode->state.goalDistance * dt;
+    Vec3f move = direction * self->mode->goalSpeed * dt;
     if (move.y < 0.0f) DebugPrintf("speed.y %f \n", move.y);
     float change = dt * 3.0f;
-    Approach(self->mode->state.goalDistance, 2.0f, change);
+    Approach(self->mode->goalSpeed, 2.0f, change);
     self->avatar->vel = move;
     if (LenSq(self->avatar->vel) > LenSq(d)) {
-        self->avatar->pos = self->mode->state.goal;
+        self->avatar->pos = self->mode->goal;
         self->avatar->includeMask.v = kLayerAll.v;
         self->active = 0;
         self->avatar->vel.Zero();

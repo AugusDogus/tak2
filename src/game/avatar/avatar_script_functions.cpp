@@ -55,7 +55,7 @@ void CAvatar__SetHealth(CAvatar* self, float health)
     if (self->invulnerableTime != 0.0f && health < self->health) return;
     self->health = health;
     if (self->health > self->maxHealth) self->health = self->maxHealth;
-    if (self->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(self->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) self->health = Max(0.05f, self->health);
+    if (self->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId((AvatarModeRoam*)self->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) self->health = Max(0.05f, self->health);
     if (self->health < 0.01f) self->health = 0.0f;
     if (self->health >= 1.0f) {
         self->healthState = AVATAR_HEALTH_FULL;

@@ -1,6 +1,5 @@
-// Functions and event handlers of the roam mode that the animation scripts of the avatar call: mid-air dash, footsteps, effects of the
-// ground, speeds and the direction in which a fallen avatar lies.
-#define OWNS_80138EC8
+// Functions and event handlers of the roam mode that the animation scripts of the avatar call: mid-air dash, footsteps, effects of
+// the ground, speeds and the direction in which a fallen avatar lies.
 #include "math/plain_calls.h"
 #include "game/functions.h"
 #include "game/actor_types.h"
@@ -8,7 +7,6 @@
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/effect.h"
-#include "game/offset.h"
 #include "game/script.h"
 #include "game/simple.h"
 #include "game/world.h"
@@ -24,10 +22,6 @@ extern GP(const char) lbl_803A3030[21];     // roll effects
 extern GP(const char) lbl_803A3084[21];     // landing effects
 extern GP(const char) lbl_803A30D8[21];     // slide effects
 extern F32 lbl_80406F8C;                    // 180 / pi
-
-void AvatarModeRoam__StepOnNapalm(AvatarModeRoam* self, Vec3f* pos);
-void AvatarModeRoam__SetGround(AvatarModeRoam* self, CActor* ground);
-void AvatarModeRoam__PlayStepSound(AvatarModeRoam* self, int surface);
 
 Vec3f BoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");            // model space
 Vec3f BoneEnd(CActor* actor, int bone) asm("CActor__GetBoneEndModelPos");              // model space
@@ -53,11 +47,11 @@ extern "C" {
 void MidAirDashLaunch(AvatarModeRoam* self)
 {
     if (self->avatar->healthState <= 2 && !self->onGround) {
-        self->unk_2800 = self->unk_295C;
-        self->avatar->vel.y = self->unk_28E8;
-        self->swinging = 1;
-        if (self->jumps <= 1) {
-            self->swingTime = self->tuning.form->MidAirDashTimeOut;
+        self->fallDrag = self->midAirDashDrag;
+        self->avatar->vel.y = self->smoothVerticalSpeed;
+        self->midAirDashing = 1;
+        if (self->dashes <= 1) {
+            self->midAirDashTime = self->tuning.form->MidAirDashTimeOut;
             Vec3f local(0.0f, self->tuning.form->MidAirDashDeltaYSpeed, self->tuning.form->MidAirDashDeltaZSpeed);
             Vec3f delta = local * self->avatar->rot;
             self->avatar->vel.y = delta.y;
@@ -65,9 +59,9 @@ void MidAirDashLaunch(AvatarModeRoam* self)
             self->avatar->vel += delta;
         }
         AvatarModeRoam__SetGround(self, 0);
-        self->unk_2830 = 0.0f;
-        self->unk_28C8 = 1;
-        self->unk_28CC = 1;
+        self->heightAboveGround = 0.0f;
+        self->jumpStarted = 1;
+        self->jumpTurnDue = 1;
         PushResult(self->avatar, 1, 0);
         Sfx__Play3D("Tak_glide", self->avatar, 1.0f, 0.0f, 0);
     } else {
@@ -75,22 +69,22 @@ void MidAirDashLaunch(AvatarModeRoam* self)
     }
 }
 
-// Pops the foot, the frame in which it touches down and the current frame. The condition of the script becomes 1 if the current frame is
-// one of the three that begin there, and this foot was not the last one that made a footprint.
+// Pops the foot, the frame in which it touches down and the current frame. The condition of the script becomes 1 if the current
+// frame is one of the three that begin there, and this foot was not the last one that made a footprint.
 void TestFootprint(AvatarModeRoam* self)
 {
     int foot = PopInt(self->avatar, 0);
     int first = PopInt(self->avatar, 0);
     int frame = PopInt(self->avatar, 0);
     ts_Actor* ts = self->avatar->ts;
-    if (!ts->players[0].current || (self->unk_2958 & foot)) {
+    if (!ts->players[0].current || (self->lastFootprintFoot & foot)) {
         ts->threads[TS_THREAD_ANIM]->condition = 0;
         return;
     }
     int length = Animation__GetFrameCount(ts->players[0].current);
     int end = (first + 3) % length;
     if (end < first ? ((frame >= 0 && frame < end) || (frame >= first && frame < length)) : (frame >= first && frame < end)) {
-        self->unk_2958 = foot;
+        self->lastFootprintFoot = foot;
         self->avatar->ts->threads[TS_THREAD_ANIM]->condition = 1;
     } else {
         self->avatar->ts->threads[TS_THREAD_ANIM]->condition = 0;
@@ -101,7 +95,7 @@ void TestFootprint(AvatarModeRoam* self)
 void Footprint(AvatarModeRoam* self)
 {
     int feet = PopInt(self->avatar, 0);
-    if (!self->onGround && self->airborne) return;
+    if (!self->onGround && self->doubleJumping) return;
     int surface = SurfaceType(self);
     AvatarModeRoam__PlayStepSound(self, surface);
     Vec3f left = BoneWorldPosition(self->avatar, self->avatar->leftFootBone);
@@ -171,6 +165,7 @@ void Footprint(AvatarModeRoam* self)
     ParticleEffect__Spawn(rightEffect, &right, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, self->avatar->light.intensity, 0, -1, 0, 0);
 }
 
+// Particles of the surface while the avatar rolls, lands and slides.
 void RollParticle(AvatarModeRoam* self)
 {
     int surface = SurfaceType(self);
@@ -208,14 +203,14 @@ void AvatarModeRoam__StepOnNapalm(AvatarModeRoam* self, Vec3f* pos)
     }
 }
 
-// Lets the avatar stumble if bit 0 of its trip flags is set, and clears the bit.
+// Lets the avatar stumble if it is in a trip wire.
 void HitTripWire(AvatarModeRoam* self)
 {
     CAvatar* avatar = self->avatar;
     U32 flags = avatar->tripFlags;
-    if (flags & 1) {
-        avatar->tripFlags = flags & ~1;
-        CAvatar__StartAnimation(self->avatar, 0x1500, 0, 0, 0, 1);
+    if (flags & AVATAR_TRIP_WIRE) {
+        avatar->tripFlags = flags & ~AVATAR_TRIP_WIRE;
+        CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_STUMBLE, 0, 0, 0, 1);
     }
 }
 
@@ -233,15 +228,16 @@ void SetYVel(AvatarModeRoam* self)
     self->avatar->vel.y = speed;
 }
 
-void TrackFeet_801398A4(AvatarModeRoam* self, int thread) { self->unk_28D4 = PopInt(self->avatar, thread) != 0; }
+// Pops whether the height of the feet over the bottom of the body counts.
+void TrackFeet_801398A4(AvatarModeRoam* self, int thread) { self->trackFeet = PopInt(self->avatar, thread) != 0; }
 
-// Pushes 1 if the spine of the avatar points forward in model space, else 0. Right after a hit that threw it, the answer is the one
-// that the hit left in unk_2964.
+// Pushes 1 if the spine of the avatar points forward in model space, else 0. Right after a hit that threw it, the answer is the
+// one that the hit left in thrownForward.
 void GetProneOrientation(AvatarModeRoam* self, int thread)
 {
-    if (self->unk_2960) {
-        int forward = self->unk_2964;
-        self->unk_2960 = 0;
+    if (self->thrown) {
+        int forward = self->thrownForward;
+        self->thrown = 0;
         if (forward) goto forward;
         PushResult(self->avatar, 0, thread);
         return;
@@ -273,7 +269,7 @@ void GetWallOrientation(AvatarModeRoam* self, int thread)
 void OverrideZVel_80139A34(AvatarModeRoam* self, int thread)
 {
     float speed = ts_PopFloat(self->avatar->ts, thread);
-    AvatarRoamState* state = OFF(GP(AvatarRoamState), self, 0x638);
+    AvatarRoamState* state = self->state;
     state->stickSpeed = speed;
     state->moving = 1;
 }

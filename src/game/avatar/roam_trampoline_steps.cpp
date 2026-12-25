@@ -51,8 +51,8 @@ static inline void SetFacing(AvatarModeRoam* mode, float yaw, float rate, float 
 {
     mode->yawMode = 0;
     mode->goalYaw = yaw;
-    mode->unk_27F0 = rate;
-    mode->unk_27E8 = scale;
+    mode->goalYawRate = rate;
+    mode->yawTimeScale = scale;
 }
 static inline void Coast(AvatarModeRoam* mode, float speed)
 {
@@ -63,15 +63,15 @@ static inline void Coast(AvatarModeRoam* mode, float speed)
 // Height of the jump above the pad, by how hard the avatar landed on it.
 static inline float JumpHeight(AvatarRoamTrampoline* self)
 {
-    if (self->unk_120 == 0) {
-        switch (self->unk_12C) {
+    if (self->higherJump == 0) {
+        switch (self->bounceStrength) {
         case 2: return 12.0f;
         case 1: return 8.0f;
         case 0:
         default: return 4.0f;
         }
     } else {
-        switch (self->unk_12C) {
+        switch (self->bounceStrength) {
         case 2: return 14.0f;
         case 1: return 10.0f;
         case 0:
@@ -117,7 +117,7 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
         break;
     }
     }
-    if (unk_118 == (EVENT_TO_AVATARS | EVENT_PAD_RELEASE)) {
+    if (event == (EVENT_TO_AVATARS | EVENT_PAD_RELEASE)) {
         switch (step) {
         case STEP_LAUNCH: {
             avatar->CActor::pos.Set(-0.5f, 2.2f, 0.5f);
@@ -149,14 +149,14 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
             }
             AvatarGoal goal;
             GetGoal(avatar, &goal);
-            goal.unk_14 = 1;
+            goal.steerable = 1;
             SetGoal(avatar, &goal);
             step = STEP_NONE;
             break;
         }
         case STEP_BOUNCE: {
             FollowCamera* camera = (FollowCamera*)CameraList__Find(&avatar->camera->stack, kFollowCam);
-            savedCameraDistance = camera->defaultHeight;    // a height, in spite of the name
+            savedCameraHeight = camera->defaultHeight;
             FollowCamera__SetHeight(camera, 0, 5.0f);
             float height = JumpHeight(this);
             Vec3f& vel = avatar->vel;
@@ -189,13 +189,13 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
             break;
         }
     }
-    unk_118 = 0;
+    event = 0;
     AvatarModeRoam__EndStep(mode, dt);
 }
 
 static inline U32 Number(int id) { return (U16)id; }
 
-// The first event of a pad starts a step. The later ones of the same pad are kept in unk_118 for EndStep. unk_12C becomes
+// The first event of a pad starts a step. The later ones of the same pad are kept in event for EndStep. bounceStrength becomes
 // 1 or 2 when the avatar fell on the pad with more than 9 or 14 units per second, unless the pad allows no high bounce.
 void AvatarRoamTrampoline::HandleEvent(int id, void* data, CActor* sender)
 {
@@ -216,16 +216,16 @@ void AvatarRoamTrampoline::HandleEvent(int id, void* data, CActor* sender)
         bool active = true;
         if (step == STEP_NONE) active = false;
         if (active && sender == pad) {
-            unk_118 = id;
+            event = id;
             if (Number(id) == EVENT_PAD_RELEASE) {
                 S32 higher = *(S32*)data;
-                unk_120 = higher;
+                higherJump = higher;
                 if (higher == 0) {
                     float speed = fallSpeed;
-                    if (speed > -9.0) unk_12C = higher;
-                    else if (speed > -14.0) unk_12C = 1;
-                    else unk_12C = 2;
-                    if (ts_GetVarInt(pad->ts, TS_THREAD_AI, "bNoHighBounce")) unk_12C = 0;
+                    if (speed > -9.0) bounceStrength = higher;
+                    else if (speed > -14.0) bounceStrength = 1;
+                    else bounceStrength = 2;
+                    if (ts_GetVarInt(pad->ts, TS_THREAD_AI, "bNoHighBounce")) bounceStrength = 0;
                 }
             }
         }

@@ -32,7 +32,7 @@ void AvatarRoamState::Begin()
 }
 
 void AvatarRoamState::Think() { AvatarModeRoam__UpdateScriptLimits(mode); }
-void AvatarRoamState::BeginStep(F32 dt) { AvatarModeRoam__BeginStep((char*)(AvatarModeRoam*)mode); }
+void AvatarRoamState::BeginStep(F32 dt) { AvatarModeRoam__BeginStep(mode); }
 void AvatarRoamState::Step(F32 dt) { StepMode(mode, dt); }
 void AvatarRoamState::EndStep(F32 dt) { AvatarModeRoam__EndStep(mode, dt); }
 void AvatarRoamState::AfterSteps() { AvatarModeRoam__AfterSteps(mode); }
@@ -48,20 +48,20 @@ ActorInterface* AvatarRoamState::AvatarState_v19()
     return 0;
 }
 
-void AvatarRoamState::AvatarState_v20(int arg) { AvatarModeRoam__ForceOnGround((char*)(AvatarModeRoam*)mode); }
+void AvatarRoamState::AvatarState_v20(int arg) { AvatarModeRoam__ForceOnGround(mode, arg); }
 void AvatarRoamState::AvatarState_v27() { AvatarModeRoam__DrawDebug(mode); }
 
 static inline void SetYaw(AvatarModeRoam* mode, int yawMode, float turnRate)
 {
     mode->yawMode = yawMode;
-    mode->unk_27F0 = turnRate;
+    mode->goalYawRate = turnRate;
 }
 static inline void SetYaw(AvatarModeRoam* mode, int yawMode, float turnRate, float share, float goal)
 {
     mode->yawMode = yawMode;
-    mode->unk_27F0 = turnRate;
+    mode->goalYawRate = turnRate;
     mode->goalYaw = goal;
-    mode->unk_27E8 = share;
+    mode->yawTimeScale = share;
 }
 static inline void SetSpeed(AvatarModeRoam* mode, int speedMode, float speed)
 {

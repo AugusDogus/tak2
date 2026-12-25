@@ -5,7 +5,6 @@
 #include "game/avatar_modes.h"
 #include "game/camera.h"
 #include "game/events.h"
-#include "game/offset.h"
 #include "game/query.h"
 #include "game/script.h"
 #include "game/simple.h"
@@ -64,7 +63,7 @@ void AvatarLedgeState__ClimbUp(AvatarLedgeState* self)
     if (AnimationLabel(self->avatar) != ANIM_HANG) return;
     int none = 0;
     CSimple* base = (CSimple*)(CActor*)self->base;
-    self->unk_C = none;
+    self->hanging = none;
     self->flags &= ~LEDGE_ATTACHED;
     if (base) {
         base->ProtagonistOff(self->avatar);
@@ -87,7 +86,7 @@ int AvatarModeLedge::WantsControl()
     if (dying) return 0;
     CAvatar* a = avatar;
     int label = AnimationLabel(a);
-    if (a->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(a->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) return 0;
+    if (a->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId((AvatarModeRoam*)a->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) return 0;
     switch (label) {
     case ANIM_HANG:
         AvatarLedgeState__TryGrab(&hang);
@@ -244,8 +243,7 @@ int AvatarLedgeState__TryGrab(AvatarLedgeState* self)
     ActorInterface* other = self->AvatarState_v19();
     if (other) ignore = other->ActorInterface_v05();
     int found = Ledge__FindInFront(&ledge, &self->avatar->CActor::pos, self->avatar->yaw, 0.55f, 0.5f, 0.5f, ignore);
-    // unk_14 is the number of the surface type NoLedgeHang.
-    if (found && (ledge.surface == self->unk_14 || self->avatar->noLedgeHang == 1)) found = 0;
+    if (found && (ledge.surface == self->noLedgeHangSurface || self->avatar->noLedgeHang == 1)) found = 0;
     if (found && !(ledge.normal.y <= 0.8f)) {
         gCollision->pool.Rewind();
         RayHit ground;
@@ -304,9 +302,9 @@ int AvatarLedgeState__TryGrab(AvatarLedgeState* self)
                 self->avatar->CActor::pos.x = x;
                 float z = hold.z;
                 self->avatar->CActor::pos.z = z;
-                OFF(S32, self, 0x8) = 1;
+                self->justGrabbed = 1;
                 self->avatar->rot.SetEuler(facing);
-                self->unk_C = 1;
+                self->hanging = 1;
                 return 1;
             }
         }
@@ -329,7 +327,7 @@ extern "C" {
 // Lets go of the ledge and moves back from it at 1.25 units per second.
 void AvatarLedgeState__LetGo(AvatarLedgeState* self)
 {
-    self->unk_C = 0;
+    self->hanging = 0;
     self->flags &= ~LEDGE_ATTACHED;
     CAvatar__StartAnimation(self->avatar, ANIM_LET_GO, 0, 0, 0, 1);
     Vec3f origin(0.0f, 0.0f, 0.0f);

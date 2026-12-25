@@ -62,7 +62,7 @@ void AvatarRoamWeb::End() { PlaySoundOn("web_jump", avatar, 0); }
 
 void AvatarRoamWeb::Think()
 {
-    mode->On_80130734();
+    mode->OnStartStandard();
     AvatarModeRoam__UpdateScriptLimits(mode);
     AvatarRoamWeb__UpdateJumpScale(this);
 }
@@ -71,7 +71,7 @@ void AvatarRoamWeb::BeginStep(F32 dt)
 {
     FindWeb(this);
     AvatarRoamWeb__UpdateJumpScale(this);
-    AvatarModeRoam__BeginStep((char*)mode);
+    AvatarModeRoam__BeginStep(mode);
 }
 
 // In the air: if the web has a target the avatar is sent there.
@@ -82,7 +82,7 @@ void AvatarRoamWeb::EndStep(F32 dt)
         F32 unused;     // only takes room on the stack
         F32 minHeight, maxSpeed, maxMiss;
         if (CTrampoline__GetTarget((CTrampoline*)(CActor*)web, &target, &minHeight, &maxSpeed, &maxMiss))
-            AvatarModeRoam__StartGoTo((char*)mode, &target, minHeight, maxSpeed, maxMiss);
+            AvatarModeRoam__StartGoTo(mode, &target, minHeight, maxSpeed, maxMiss);
     }
     AvatarModeRoam__EndStep(mode, dt);
 }

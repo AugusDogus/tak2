@@ -165,13 +165,13 @@ void CAvatar::Protagonist_v33(CActor* other, Contact* contact)
     if (kClass_Simple[0].Is(other->type.value) && ((CSimple*)other)->actorType == ACTOR_RIFT_KILL_FLOATER &&
         mode != AVATAR_MODE_INTERACT) {
         CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | 0xEE, 0, this, Handler(other));
-        interactMode.state.goal = Unit(other->rot.Fwd());
-        interactMode.state.goal *= -13.0f;
-        interactMode.state.goal += Center((CSimple*)other);
-        interactMode.state.goalVelocity = interactMode.state.goal - Pos();
-        interactMode.state.goalVelocity.Normalize();
-        interactMode.state.goalVelocity *= 6.5f;
-        interactMode.state.unk_278 = 0;
+        interactMode.goal = Unit(other->rot.Fwd());
+        interactMode.goal *= -13.0f;
+        interactMode.goal += Center((CSimple*)other);
+        interactMode.goalVelocity = interactMode.goal - Pos();
+        interactMode.goalVelocity.Normalize();
+        interactMode.goalVelocity *= 6.5f;
+        interactMode.kind = 0;
         AddY(pos, 0.1f);
         AvatarInteractState__Start(&interactMode.state, kInteractRiftKill);
         CActor__MarkForDeath(this, 3.5f);

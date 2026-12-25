@@ -35,9 +35,9 @@ void AvatarModeUpdraft::AvatarMode_v04() {}
 
 // ---- In the water ----
 
-// Input handlers: the swim button was pressed, or released. unk_1A8 says that it is down, a stroke then goes on with a kick.
-extern "C" void AvatarSwimSubmerged__OnSwimPressed(AvatarSwimSubmerged* self) { self->unk_1A8 = 1; }
-extern "C" void AvatarSwimSubmerged__OnSwimReleased(AvatarSwimSubmerged* self) { self->unk_1A8 = 0; }
+// Input handlers: the swim button was pressed, or released. swimHeld says that it is down, a stroke then goes on with a kick.
+extern "C" void AvatarSwimSubmerged__OnSwimPressed(AvatarSwimSubmerged* self) { self->swimHeld = 1; }
+extern "C" void AvatarSwimSubmerged__OnSwimReleased(AvatarSwimSubmerged* self) { self->swimHeld = 0; }
 
 void AvatarModeSwim::AvatarMode_v04() {}
 void AvatarModeSwim::AvatarMode_v05() {}

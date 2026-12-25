@@ -1,5 +1,4 @@
 // The roam mode of the avatar: debug lines, the saved game and the choice of the state by number, then the ground probe.
-#define OWNS_8013C9B0
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -18,38 +17,38 @@ struct RoamSave {
     Vec3f groundNormal;
     Vec3f groundPos;                    // 0x10
     Vec3f oldGroundPos;
-    Vec3f slideDirection;
-    Vec3f slideNormal;
-    Vec3f unk_2890;                     // 0x40
-    Vec3f unk_289C;
+    Vec3f localFacing;
+    Vec3f localNormal;
+    Vec3f localPos;                     // 0x40
+    Vec3f localMove;
     Vec3f push;
-    F32 unk_2830;                       // 0x64
+    F32 heightAboveGround;              // 0x64
     F32 groundHeight;
-    F32 unk_2864;
-    F32 unk_28A8;                       // 0x70
-    F32 unk_28D8;
-    F32 unk_28DC;
-    F32 unk_28E4;
-    F32 unk_28E8;                       // 0x80
-    F32 unk_2970;
+    F32 oldHeightAboveGround;
+    F32 localTurnRate;                  // 0x70
+    F32 footLift;
+    F32 footLiftChange;
+    F32 stepTime;
+    F32 smoothVerticalSpeed;            // 0x80
+    F32 harmfulSurfaceTime;
     S32 surface;
     S32 oldSurface;
-    S32 unk_2958;                       // 0x90
-    S32 unk_296C;
+    S32 lastFootprintFoot;              // 0x90
+    S32 harmfulSurface;
     U8 toesLeftBone;
     U8 toesRightBone;
-    U32 unk_281C : 1;                   // 0x9A
-    U32 unk_2820 : 1;
+    U32 rotationLocked : 1;             // 0x9A
+    U32 translationLocked : 1;
     U32 onGround : 1;
     U32 wasOnGround : 1;
-    U32 unk_28BC : 1;
-    U32 unk_28C0 : 1;
-    U32 unk_28C4 : 1;
-    U32 unk_28C8 : 1;
-    U32 unk_28D4 : 1;
-    U32 draining : 1;                   // the drain effects run
-    U32 unk_2960 : 1;
-    U32 unk_2964 : 1;
+    U32 onGroundLastFrame : 1;
+    U32 landed : 1;
+    U32 leftGround : 1;
+    U32 jumpStarted : 1;
+    U32 trackFeet : 1;
+    U32 footFire : 1;                   // the feet burn
+    U32 thrown : 1;
+    U32 thrownForward : 1;
     S32 unk_9C;                         // never written
 };
 SIZE_CHECK(RoamSave, 0xA0);
@@ -58,20 +57,7 @@ extern "C" {
 extern BoxEdge boxEdges[12] asm("lbl_803A8104");
 extern char groundProbeVtable[] asm("_vt.17AvatarGroundProbe");
 extern char groundVolumeVtable[] asm("_vt.18AvatarGroundVolume");
-
-
-int AvatarModeRoam__GetOwnSaveSize(AvatarModeRoam* self);
-int AvatarModeRoam__GetStateId(AvatarModeRoam* self);
-void AvatarModeRoam__RestoreState(AvatarModeRoam* self, int id);
-int AvatarModeRoam__GetStateSaveSize(AvatarModeRoam* self);
-void AvatarModeRoam__SaveState(AvatarModeRoam* self, void* data, int save);
-void AvatarGroundVolume__Init(AvatarGroundVolume* self, ObbShape* body);
-void AvatarGroundVolume__Place(AvatarGroundVolume* self, const Vec3f* contact);
 }
-
-// The state that runs, and the one that the mode wants to run.
-#define ROAM_STATE(mode) OFF(GP(AvatarRoamState), mode, 0x638)
-#define ROAM_NEXT_STATE(mode) OFF(GP(AvatarRoamState), mode, 0x63C)
 
 // Cosine and sine of the steepest slope that counts as ground, 35 degrees.
 #define COS_35 0.819152f
@@ -108,7 +94,7 @@ void AvatarModeRoam__DrawDebug(AvatarModeRoam* self)
     Vec3f low[2];                       // the last point and this one
     Vec3f high[2];
     low[1].y = low[0].y = Y(self->groundPos);
-    high[1].y = high[0].y = Y(self->groundPos) - self->unk_28D8 + self->groundHeight;
+    high[1].y = high[0].y = Y(self->groundPos) - self->footLift + self->groundHeight;
     high[0].x = low[0].x = X(self->avatar->CActor::pos) +
         self->tuning.form->SurfaceSampleRadius * NthSample(self, NumSamples(self->tuning)).y;
     high[0].z = low[0].z = Z(self->avatar->CActor::pos) +
@@ -139,74 +125,74 @@ int AvatarModeRoam::Save(void* data, int save)
         s->groundNormal = groundNormal;
         s->groundPos = groundPos;
         s->oldGroundPos = oldGroundPos;
-        s->slideDirection = slideDirection;
-        s->slideNormal = slideNormal;
-        s->unk_2890 = unk_2890;
-        s->unk_289C = unk_289C;
+        s->localFacing = localFacing;
+        s->localNormal = localNormal;
+        s->localPos = localPos;
+        s->localMove = localMove;
         s->push = push;
-        s->unk_2830 = unk_2830;
+        s->heightAboveGround = heightAboveGround;
         s->groundHeight = groundHeight;
-        s->unk_2864 = unk_2864;
-        s->unk_28A8 = unk_28A8;
-        s->unk_28D8 = unk_28D8;
-        s->unk_28DC = unk_28DC;
-        s->unk_28E4 = unk_28E4;
-        s->unk_28E8 = unk_28E8;
-        s->unk_2970 = unk_2970;
+        s->oldHeightAboveGround = oldHeightAboveGround;
+        s->localTurnRate = localTurnRate;
+        s->footLift = footLift;
+        s->footLiftChange = footLiftChange;
+        s->stepTime = stepTime;
+        s->smoothVerticalSpeed = smoothVerticalSpeed;
+        s->harmfulSurfaceTime = harmfulSurfaceTime;
         s->surface = surface;
         s->oldSurface = oldSurface;
-        s->unk_2958 = unk_2958;
-        s->unk_296C = unk_296C;
+        s->lastFootprintFoot = lastFootprintFoot;
+        s->harmfulSurface = harmfulSurface;
         s->toesLeftBone = toesLeftBone;
         s->toesRightBone = toesRightBone;
-        s->unk_281C = unk_281C;
-        s->unk_2820 = unk_2820;
+        s->rotationLocked = rotationLocked;
+        s->translationLocked = translationLocked;
         s->onGround = onGround;
         s->wasOnGround = wasOnGround;
-        s->unk_28BC = unk_28BC;
-        s->unk_28C0 = unk_28C0;
-        s->unk_28C4 = unk_28C4;
-        s->unk_28C8 = unk_28C8;
-        s->unk_28D4 = unk_28D4;
-        s->draining = drainEffects[0] ? 1 : 0;
-        s->unk_2960 = unk_2960;
-        s->unk_2964 = unk_2964;
+        s->onGroundLastFrame = onGroundLastFrame;
+        s->landed = landed;
+        s->leftGround = leftGround;
+        s->jumpStarted = jumpStarted;
+        s->trackFeet = trackFeet;
+        s->footFire = footFireEffects[0] ? 1 : 0;
+        s->thrown = thrown;
+        s->thrownForward = thrownForward;
     } else {
         groundNormal = s->groundNormal;
         groundPos = s->groundPos;
         oldGroundPos = s->oldGroundPos;
-        slideDirection = s->slideDirection;
-        slideNormal = s->slideNormal;
-        unk_2890 = s->unk_2890;
-        unk_289C = s->unk_289C;
+        localFacing = s->localFacing;
+        localNormal = s->localNormal;
+        localPos = s->localPos;
+        localMove = s->localMove;
         push = s->push;
-        unk_2830 = s->unk_2830;
+        heightAboveGround = s->heightAboveGround;
         groundHeight = s->groundHeight;
-        unk_2864 = s->unk_2864;
-        unk_28A8 = s->unk_28A8;
-        unk_28D8 = s->unk_28D8;
-        unk_28DC = s->unk_28DC;
-        unk_28E4 = s->unk_28E4;
-        unk_28E8 = s->unk_28E8;
-        unk_2970 = s->unk_2970;
+        oldHeightAboveGround = s->oldHeightAboveGround;
+        localTurnRate = s->localTurnRate;
+        footLift = s->footLift;
+        footLiftChange = s->footLiftChange;
+        stepTime = s->stepTime;
+        smoothVerticalSpeed = s->smoothVerticalSpeed;
+        harmfulSurfaceTime = s->harmfulSurfaceTime;
         surface = s->surface;
         oldSurface = s->oldSurface;
-        unk_2958 = s->unk_2958;
-        unk_296C = s->unk_296C;
+        lastFootprintFoot = s->lastFootprintFoot;
+        harmfulSurface = s->harmfulSurface;
         toesLeftBone = s->toesLeftBone;
         toesRightBone = s->toesRightBone;
-        unk_281C = s->unk_281C;
-        unk_2820 = s->unk_2820;
+        rotationLocked = s->rotationLocked;
+        translationLocked = s->translationLocked;
         onGround = s->onGround;
         wasOnGround = s->wasOnGround;
-        unk_28BC = s->unk_28BC;
-        unk_28C0 = s->unk_28C0;
-        unk_28C4 = s->unk_28C4;
-        unk_28C8 = s->unk_28C8;
-        unk_28D4 = s->unk_28D4;
-        unk_2960 = s->unk_2960;
-        unk_2964 = s->unk_2964;
-        if (s->draining) AvatarModeRoam__StartFootFire(this);
+        onGroundLastFrame = s->onGroundLastFrame;
+        landed = s->landed;
+        leftGround = s->leftGround;
+        jumpStarted = s->jumpStarted;
+        trackFeet = s->trackFeet;
+        thrown = s->thrown;
+        thrownForward = s->thrownForward;
+        if (s->footFire) AvatarModeRoam__StartFootFire(this);
         AvatarModeRoam__RestoreState(this, s->state);
     }
     AvatarModeRoam__SaveState(this, (char*)data + AvatarModeRoam__GetOwnSaveSize(this), save);
@@ -217,33 +203,33 @@ extern "C" {
 // Number of the state that runs, AvatarRoamStateId.
 int AvatarModeRoam__GetStateId(AvatarModeRoam* self)
 {
-    if (ROAM_STATE(self) == &self->standard) return AVATAR_ROAM_STANDARD;
-    if (ROAM_STATE(self) == &self->sheep) return AVATAR_ROAM_SHEEP;
-    if (ROAM_STATE(self) == &self->carry) return AVATAR_ROAM_CARRY;
-    if (ROAM_STATE(self) == &self->web) return AVATAR_ROAM_WEB;
-    if (ROAM_STATE(self) == &self->trampoline) return AVATAR_ROAM_TRAMPOLINE;
-    if (ROAM_STATE(self) == &self->goTo) return AVATAR_ROAM_GO_TO;
-    if (ROAM_STATE(self) == &self->wallSplat) return AVATAR_ROAM_WALL_SPLAT;
-    if (ROAM_STATE(self) == &self->squirrel) return AVATAR_ROAM_SQUIRREL;
-    if (ROAM_STATE(self) == &self->chicken) return AVATAR_ROAM_CHICKEN;
-    if (ROAM_STATE(self) == &self->bear) return AVATAR_ROAM_BEAR;
-    if (ROAM_STATE(self) == &self->boar) return AVATAR_ROAM_BOAR;
-    if (ROAM_STATE(self) == &self->frog) return AVATAR_ROAM_FROG;
-    if (ROAM_STATE(self) == &self->transform) return AVATAR_ROAM_TRANSFORM;
-    if (ROAM_STATE(self) == &self->flea) return AVATAR_ROAM_FLEA;
-    if (ROAM_STATE(self) == &self->look) return AVATAR_ROAM_LOOK;
-    if (ROAM_STATE(self) == &self->guardian) return AVATAR_ROAM_GUARDIAN;
+    if (self->state == &self->standard) return AVATAR_ROAM_STANDARD;
+    if (self->state == &self->sheep) return AVATAR_ROAM_SHEEP;
+    if (self->state == &self->carry) return AVATAR_ROAM_CARRY;
+    if (self->state == &self->web) return AVATAR_ROAM_WEB;
+    if (self->state == &self->trampoline) return AVATAR_ROAM_TRAMPOLINE;
+    if (self->state == &self->goTo) return AVATAR_ROAM_GO_TO;
+    if (self->state == &self->wallSplat) return AVATAR_ROAM_WALL_SPLAT;
+    if (self->state == &self->squirrel) return AVATAR_ROAM_SQUIRREL;
+    if (self->state == &self->chicken) return AVATAR_ROAM_CHICKEN;
+    if (self->state == &self->bear) return AVATAR_ROAM_BEAR;
+    if (self->state == &self->boar) return AVATAR_ROAM_BOAR;
+    if (self->state == &self->frog) return AVATAR_ROAM_FROG;
+    if (self->state == &self->transform) return AVATAR_ROAM_TRANSFORM;
+    if (self->state == &self->flea) return AVATAR_ROAM_FLEA;
+    if (self->state == &self->look) return AVATAR_ROAM_LOOK;
+    if (self->state == &self->guardian) return AVATAR_ROAM_GUARDIAN;
     return AVATAR_ROAM_STANDARD;
 }
 
-static inline void EndState(AvatarModeRoam* self) { ROAM_STATE(self)->End(); }
+static inline void EndState(AvatarModeRoam* self) { self->state->End(); }
 // A macro, because the address of the new state is computed after End.
 #define SWITCH_TO(self, member) \
     do { \
         EndState(self); \
-        AvatarRoamState* state = &(self)->member; \
-        ROAM_NEXT_STATE(self) = state; \
-        ROAM_STATE(self) = state; \
+        AvatarRoamState* newState = &(self)->member; \
+        (self)->next = newState; \
+        (self)->state = newState; \
     } while (0)
 
 // Ends the state that runs and makes the state with that number the current one, without beginning it. The standard state
@@ -256,13 +242,13 @@ void AvatarModeRoam__RestoreState(AvatarModeRoam* self, int id)
         break;
     case AVATAR_ROAM_SHEEP:
         EndState(self);
-        AvatarModeRoam__StartSheep((char*)self);
-        ROAM_STATE(self) = ROAM_NEXT_STATE(self);
+        AvatarModeRoam__StartSheep(self);
+        self->state = self->next;
         break;
     case AVATAR_ROAM_CARRY:
         EndState(self);
-        AvatarModeRoam__StartCarry((char*)self);
-        ROAM_STATE(self) = ROAM_NEXT_STATE(self);
+        AvatarModeRoam__StartCarry(self);
+        self->state = self->next;
         break;
     case AVATAR_ROAM_WEB:
         SWITCH_TO(self, web);
@@ -274,7 +260,7 @@ void AvatarModeRoam__RestoreState(AvatarModeRoam* self, int id)
         SWITCH_TO(self, goTo);
         break;
     case AVATAR_ROAM_WALL_SPLAT:
-        AvatarModeRoam__StartWallSplat((char*)self);
+        AvatarModeRoam__StartWallSplat(self);
         break;
     case AVATAR_ROAM_SQUIRREL:
         SWITCH_TO(self, squirrel);
@@ -305,8 +291,8 @@ void AvatarModeRoam__RestoreState(AvatarModeRoam* self, int id)
     }
 }
 
-int AvatarModeRoam__GetStateSaveSize(AvatarModeRoam* self) { return ROAM_STATE(self)->GetSaveSize(); }
-void AvatarModeRoam__SaveState(AvatarModeRoam* self, void* data, int save) { ROAM_STATE(self)->Save(data, save); }
+int AvatarModeRoam__GetStateSaveSize(AvatarModeRoam* self) { return self->state->GetSaveSize(); }
+void AvatarModeRoam__SaveState(AvatarModeRoam* self, void* data, int save) { self->state->Save(data, save); }
 }
 
 // Constructor of AvatarGroundProbe. Written out, because the box gets its type before its frame.
@@ -339,7 +325,7 @@ int AvatarGroundProbe::CollisionInterface_v01(CollisionPair* pair)
         Vec3f normal;
         ObbObbPair__GetContact(pair, &contact, &normal);
         AvatarGroundVolume* v = &volume;
-        if (OFF(GP(ObbShape), pair, 0x1C) == v->body) Negate(normal);
+        if (((ObbObbPair*)pair)->b == v->body) Negate(normal);
         if (normal.y > COS_35) {
             AvatarGroundVolume__Place(v, &contact);
             hit = 1;

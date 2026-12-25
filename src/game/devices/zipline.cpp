@@ -209,7 +209,7 @@ void CZipline::Actor_v14()
         if (avatar && avatar->mode != AVATAR_MODE_ZIPLINE) {
             AvatarModeZipline* mode = (AvatarModeZipline*)(AvatarMode*)avatar->modes[AVATAR_MODE_ZIPLINE];
             // The rope that the avatar let go of a moment ago.
-            if (this == mode->next && mode->distance != 0.0f) return;
+            if (this == mode->lastZipline && mode->regrabDelay != 0.0f) return;
             int hit = 0;
             ObbShape* obb = (ObbShape*)ActorInterface_v14();
             LocalObbPair pair(obb, (ObbShape*)avatar->ActorInterface_v14());

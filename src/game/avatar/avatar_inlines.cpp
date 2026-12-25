@@ -26,7 +26,7 @@ void AvatarModeZipline::AvatarMode_v04() {}
 void AvatarModeZipline::AvatarMode_v05() {}
 
 // Input handler: the button that stops the avatar on the rope (AvatarRopeState__StartSwing) was released.
-extern "C" void AvatarRopeState__StopReleased(AvatarRopeState* self) { self->stopped = 0; }
+extern "C" void AvatarRopeState__StopReleased(AvatarRopeState* self) { self->swinging = 0; }
 
 void AvatarModeRope::AvatarMode_v04() {}
 void AvatarModeRope::AvatarMode_v05() {}

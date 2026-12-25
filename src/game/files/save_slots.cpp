@@ -160,7 +160,7 @@ extern "C" int SaveGame__CanSaveNow(SaveGame*)
     if (mounted && gGame->setup.level != LEVEL_ST1N4) return 0;
     if (avatar) {
         if (!CAvatar__IsControlEnabled(avatar)) return 0;
-        if (avatar->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(avatar->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_CARRY) return 0;
+        if (avatar->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_CARRY) return 0;
     }
     return DinkyMenu__IsOpen() == 0;      // no hint or item list on the screen
 }

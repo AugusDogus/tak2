@@ -5,7 +5,7 @@
 #include "game/events.h"
 #include "game/pickups.h"
 
-// What the swimmer does, AvatarSwimSubmerged::unk_1A4. The animation script gets it as "swimCommand", with SWIM_STROKE for a dive.
+// What the swimmer does, AvatarSwimSubmerged::command. The animation script gets it as "swimCommand", with SWIM_STROKE for a dive.
 enum SwimCommand {
     SWIM_GLIDE = 0,         // the A button is up
     SWIM_KICK = 1,          // the A button is held
@@ -20,39 +20,39 @@ enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
 enum { INTERACT_PICK_UP = 9 };                              // AvatarInteractState::step
 
 extern "C" {
-// Event at the end of a stroke: another one if the A button was pressed again in the last SwimStrokeWindow seconds (unk_1AC is
-// what remains of them), a kick if it is only held (unk_1A8), else a glide.
+// Event at the end of a stroke: another one if the A button was pressed again in the last SwimStrokeWindow seconds (strokeWindow is
+// what remains of them), a kick if it is only held (swimHeld), else a glide.
 void CompleteStroke(AvatarSwimSubmerged* self, int thread)
 {
-    if (!self->unk_1A8) {
+    if (!self->swimHeld) {
         AvatarSwimSubmerged__StartGlide(self);
-    } else if (!(self->unk_1AC > 0.0f)) {
+    } else if (!(self->strokeWindow > 0.0f)) {
         AvatarSwimSubmerged__StartKick(self);
     } else {
         CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_STROKE, thread);
-        self->unk_1A4 = SWIM_STROKE;
+        self->command = SWIM_STROKE;
     }
 }
 
 // Event in the middle of the dive: from here on it pushes the swimmer.
 void MidDive(AvatarSwimSubmerged* self)
 {
-    self->unk_1E0 = 1.0f;
-    self->mode->unk_560 = 1;    // SWIM_DIVING, see swim_mode.cpp
+    self->divePush = 1.0f;
+    self->mode->buoyancy = 1;    // SWIM_DIVING, see swim_mode.cpp
 }
 
 // Event at the end of the dive: the body is left with the pitch of the dive, then the same as after a stroke.
 void CompleteDive(AvatarSwimSubmerged* self, int thread)
 {
-    self->mode->unk_5BC = 0;
+    self->mode->diveStarted = 0;
     AvatarModeSwim__SetPitch(self->mode, self->SwimDivePitch);
-    if (!self->unk_1A8) {
+    if (!self->swimHeld) {
         AvatarSwimSubmerged__StartGlide(self);
-    } else if (!(self->unk_1AC > 0.0f)) {
+    } else if (!(self->strokeWindow > 0.0f)) {
         AvatarSwimSubmerged__StartKick(self);
     } else {
         CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_STROKE, thread);
-        self->unk_1A4 = SWIM_STROKE;
+        self->command = SWIM_STROKE;
     }
 }
 
@@ -60,24 +60,24 @@ void CompleteDive(AvatarSwimSubmerged* self, int thread)
 void AvatarSwimSubmerged__StartKick(AvatarSwimSubmerged* self)
 {
     int held = 1;
-    self->unk_1A4 = SWIM_KICK;
+    self->command = SWIM_KICK;
     AvatarInputMap* inputs = &self->inputs;
     inputs->handlers[INPUT_A][INPUT_PRESSED] = &self->on_104;
     inputs->handlers[INPUT_A][INPUT_RELEASED] = &self->on_154;
     CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_KICK, 0);
-    self->unk_1A8 = held;
+    self->swimHeld = held;
 }
 
 // Starts to glide. Pressing the button starts a stroke.
 void AvatarSwimSubmerged__StartGlide(AvatarSwimSubmerged* self)
 {
     int held = 0;
-    self->unk_1A4 = SWIM_GLIDE;
+    self->command = SWIM_GLIDE;
     AvatarInputMap* inputs = &self->inputs;
     inputs->handlers[INPUT_A][INPUT_PRESSED] = &self->on_124;
     inputs->handlers[INPUT_A][INPUT_RELEASED] = &self->on_114;
     CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_GLIDE, 0);
-    self->unk_1A8 = held;
+    self->swimHeld = held;
 }
 }
 
@@ -88,24 +88,24 @@ static inline void SetForward(Vec3f& v, float speed)
     v.z = speed;
 }
 
-// The wanted velocity in body space: the speeds unk_1C8 and unk_1CC forward for a kick and a stroke, unk_1DC along unk_1D0 for a
-// dive, nothing before MidDive. unk_1B0 keeps the remaining stroke window for Step.
+// The wanted velocity in body space: forward for a kick and a stroke, along diveDirection for a dive, nothing before MidDive.
+// oldStrokeWindow keeps the remaining stroke window for Step.
 void AvatarSwimSubmerged::BeginStep(F32 dt)
 {
-    switch (unk_1A4) {
+    switch (command) {
     case SWIM_GLIDE:
         mode->velocity.Set(0.0f, 0.0f, 0.0f);
         break;
     case SWIM_KICK:
-        SetForward(mode->velocity, unk_1C8);
+        SetForward(mode->velocity, kickAcceleration);
         break;
     case SWIM_STROKE:
-        unk_1B0 = unk_1AC;
-        SetForward(mode->velocity, unk_1CC);
+        oldStrokeWindow = strokeWindow;
+        SetForward(mode->velocity, strokeAcceleration);
         break;
     case SWIM_DIVE: {
-        unk_1B0 = unk_1AC;
-        Vec3f v = unk_1D0 * (unk_1DC * unk_1E0);
+        oldStrokeWindow = strokeWindow;
+        Vec3f v = diveDirection * (diveAcceleration * divePush);
         mode->velocity = v;
         break;
     }
@@ -115,7 +115,7 @@ void AvatarSwimSubmerged::BeginStep(F32 dt)
 
 void AvatarSwimSubmerged::Step(F32 dt)
 {
-    if (unk_1A4 == SWIM_STROKE || unk_1A4 == SWIM_DIVE) unk_1AC = unk_1B0 - dt;
+    if (command == SWIM_STROKE || command == SWIM_DIVE) strokeWindow = oldStrokeWindow - dt;
     AvatarModeSwim__Step(mode, dt);
 }
 

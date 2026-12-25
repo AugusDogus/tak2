@@ -113,20 +113,20 @@ void AvatarMountState_36BC58::Begin()
         gCameraMgr[avatar->playerIndex].blending = 0;
     }
     speed = 0.0f;
-    unk_190 = 0;
-    unk_188 = 0.4f;
-    unk_18C = 0.4f;
-    unk_1A0 = gTime.prevTime;
-    unk_194 = 0;
+    inAction = 0;
+    lean = 0.4f;
+    targetLean = 0.4f;
+    startTime = gTime.prevTime;
+    hasActionAnimation = 0;
     if (AvatarModeMount__IsMover(mode)) {
         CMover* mover = CAvatar__GetMount(mode);
         if (mover->actorType == ACTOR_BOAR || mover->actorType == ACTOR_RHINO) {
-            unk_194 = 1;
+            hasActionAnimation = 1;
             // The thwark goes into the hand.
             AvatarInventory__AddItem(avatar->inventory, ITEM_THWARK, 0, 1.0f);
             AvatarInventory__TakeInHand(avatar->inventory, ITEM_THWARK, 0);
         }
     }
     FollowCamera__SetFlags(FindFollowCamera(&gCameraMgr->stack, kFollowCam), kFollowSwingBehind);
-    unk_198 = 0;
+    cameraSwinging = 0;
 }
