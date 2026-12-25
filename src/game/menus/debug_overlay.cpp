@@ -5,6 +5,7 @@
 #include "game/avatar.h"
 #include "game/camera.h"
 #include "game/engine.h"
+#include "game/gfx.h"
 #include "game/menu.h"
 #include "game/scene.h"
 #include "game/world.h"

@@ -260,6 +260,10 @@ class ConvertedUnit(unittest.TestCase):
         result = self.run_unit("fmv_queue")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_members_of_a_struct_without_symbols_are_cut_on_both_sides(self):
+        result = self.run_unit("renderer", "--section", ".data")    # farZ of gDisplay, 190.0f, looks like the text "C>"
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_missing_string_and_its_place_are_reported(self):
         with tempfile.TemporaryDirectory(prefix="unit-test-") as tmp:
             source, output = Path(tmp) / "a.cpp", Path(tmp) / "a.o"

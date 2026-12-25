@@ -493,7 +493,7 @@ class Report:
                     theirs_pointers[base + at] = f'-> "{text.decode()}"'
                 elif symbol:
                     theirs_pointers[base + at] = f"-> {self.name(value)}"
-        a = self.items(theirs_bytes, base, [*used, *(x for x in retail.by_address if base <= x < end)], theirs_pointers)
+        a = self.items(theirs_bytes, base, [x for x in (*self.uses, *retail.by_address) if base <= x < end], theirs_pointers)
         b = self.items(content, 0, cuts, mine_pointers)
         if dump:
             return False, [head, *(f"    {i.at:08X} {i.text}{user(i.at)}" for i in a), "  unit", *(f"    {i.at:+06X} {i.text}" for i in b)]
