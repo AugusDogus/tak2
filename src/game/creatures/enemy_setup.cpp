@@ -40,8 +40,6 @@ EnemyModel gEnemyModels[] = {        // by EnemyKind
 };
 U8 gGruntBrowBone = kNoBone;
 F32 gEnemyFallLimit = 250.0f;
-Color gEyeGlowOff = { 0, 0, 0, 0 };
-Color gEyeGlowOn = { 255, 63, 63, 255 };
 
 CEnemy::CEnemy() : CFighter(kClass_Enemy[0]), hitBy(8, 8)
 {
