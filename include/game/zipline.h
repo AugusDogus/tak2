@@ -85,6 +85,7 @@ public:
 
     CZipline();                                                         // 0x800AD730
     virtual const char* GetTypeName();                                  // slot 4, 0x800B1620
+    virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x800AE88C
     virtual ~CZipline();                                                // slot 6, 0x80183DF8
     virtual void UpdateModel();                                           // slot 12, 0x80183E60
     virtual void PreUpdate();                                           // slot 14, 0x800AE5F8
@@ -93,7 +94,6 @@ public:
     virtual void Move(F32 dt);                               // slot 26, 0x800AE7E0
     virtual void EndStep(F32 dt);                               // slot 27, 0x800AE810
     virtual int Setup();                                           // slot 45, 0x800AD794
-    virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x800AE88C
 };
 SIZE_CHECK(CZipline, 0x508);
 OFFSET_CHECK(CZipline, chain, 0x410);

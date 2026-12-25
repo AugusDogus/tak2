@@ -14,6 +14,8 @@
 #include "game/surface_pairs.h"
 #include "game/text.h"
 #include "game/weapons.h"
+#include "game/water_waves.h"
+#include "game/avatar_tuning.h"
 
 class BezierPath;
 class CActor;
@@ -2282,6 +2284,8 @@ public:
 };
 SIZE_CHECK(AvatarCannonState, 0x128);
 
+#include "game/nutcracker.h"
+
 // Riding on a throne, which takes the velocity and heading from the creature.
 class AvatarThroneState : public AvatarMountState {
 public:
@@ -2619,6 +2623,8 @@ public:
     virtual int Save(void* data, int save);                                 // slot 13, 0x80128E98
 };
 SIZE_CHECK(AvatarModeLedge, 0x194);
+
+#include "game/avatar_weapons.h"
 
 // How the avatar moves on each pair of avatar and level surface, a record of AvatarSurfaceTable. Vtables 0x8036ADD0 and, for the table side, 0x8036AD50.
 class AvatarSurfaceRecord : public SurfaceRecord, public RecordTable<AvatarSurface> {

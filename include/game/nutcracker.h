@@ -56,14 +56,14 @@ public:
     char unk_708[0xC];
 
     CNutcracker();                                                      // 0x800F3330
+    virtual int Setup();                                           // slot 45, 0x800F33A4
+    virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x800F3764
     virtual ~CNutcracker();                                             // slot 6, 0x80182984
     virtual void PreUpdate();                                           // slot 14, 0x800F3940
     virtual void PostUpdate();                                           // slot 16, 0x800F3E38
-    virtual int Setup();                                           // slot 45, 0x800F33A4
     virtual void GetSeatPosition(Vec3f* out);                                 // slot 59, 0x800F3E90
     virtual void GetSeatRotation(Mtx33* out);                                 // slot 60, 0x800F3F48
     virtual int Nutcracker_v65();                                      // slot 65, 0x801829D8, 5
-    virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x800F3764
 };
 SIZE_CHECK(CNutcracker, 0x714);
 OFFSET_CHECK(CNutcracker, mountRotation, 0x608);
