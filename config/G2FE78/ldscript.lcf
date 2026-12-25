@@ -260,9 +260,7 @@ FORCEFILES
     auto_08_80407340_sdata2.o
     auto_08_804074C8_sdata2.o
     /* The end of .rodata, after Bink's dct.c: tables and strings whose users retail dropped */
-    auto_03_80390700_rodata.o
     auto_08_80406AC0_sdata2.o
-    auto_08_80407160_sdata2.o
     /* Strings of OSAlloc.c: remove when that file is in the build */
     auto_04_803BE5F0_data.o
     auto_08_804071A8_sdata2.o

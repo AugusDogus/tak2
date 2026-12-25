@@ -12821,6 +12821,39 @@ libm/kf_rem_pio2.c:
 	.sdata      start:0x80405408 end:0x80405430
 	.sdata2     start:0x80406A78 end:0x80406AC0
 
+libc/sprintf.c:
+	.text       start:0x8018E650 end:0x8018E728
+
+libc/sscanf.c:
+	.text       start:0x8018E728 end:0x8018E820
+
+libc/vfscanf.c:
+	.text       start:0x8018E820 end:0x8018F6F8
+	.rodata     start:0x80377F08 end:0x80377F2C
+
+libc/atof.c:
+	.text       start:0x8018F6F8 end:0x8018F71C
+
+libc/atoi.c:
+	.text       start:0x8018F71C end:0x8018F744
+
+libc/exit.c:
+	.text       start:0x8018F744 end:0x8018F7C4
+
+libc/mbtowc_r.c:
+	.text       start:0x8018F7C4 end:0x8018FAE0
+	.rodata     start:0x80377F2C end:0x80377F44
+	.data       start:0x803A3A48 end:0x803A3DA8
+
+libc/qsort.c:
+	.text       start:0x8018FAE0 end:0x8019046C
+
+libc/strtod2.c:
+	.text       start:0x8019046C end:0x8019079C
+	.rodata     start:0x80377F48 end:0x80377F68
+	.data       start:0x803A3DA8 end:0x803A3DCC
+	.sdata      start:0x80405430 end:0x80405434
+
 libc/strtoul.c:
 	.text       start:0x8019079C end:0x8019096C
 
@@ -12980,41 +13013,30 @@ libgcc/_eh.c:
 	.text       start:0x80196D20 end:0x80196DFC
 	.data       start:0x803A4150 end:0x803A4158
 	.bss        start:0x803D1250 end:0x803D126C
-libc/sprintf.c:
-	.text       start:0x8018E650 end:0x8018E728
-
-libc/sscanf.c:
-	.text       start:0x8018E728 end:0x8018E820
-
-libc/vfscanf.c:
-	.text       start:0x8018E820 end:0x8018F6F8
-	.rodata     start:0x80377F08 end:0x80377F2C
-
-libc/atof.c:
-	.text       start:0x8018F6F8 end:0x8018F71C
-
-libc/atoi.c:
-	.text       start:0x8018F71C end:0x8018F744
-
-libc/exit.c:
-	.text       start:0x8018F744 end:0x8018F7C4
-
-libc/mbtowc_r.c:
-	.text       start:0x8018F7C4 end:0x8018FAE0
-	.rodata     start:0x80377F2C end:0x80377F44
-	.data       start:0x803A3A48 end:0x803A3DA8
-
-libc/qsort.c:
-	.text       start:0x8018FAE0 end:0x8019046C
-
-libc/strtod2.c:
-	.text       start:0x8019046C end:0x8019079C
-	.rodata     start:0x80377F48 end:0x80377F68
-	.data       start:0x803A3DA8 end:0x803A3DCC
-	.sdata      start:0x80405430 end:0x80405434
 
 dolphin/base/PPCArch.c:
 	.text       start:0x80196DFC end:0x80196F10
+
+dolphin/os/OSRtc.c:
+	.text       start:0x8019B798 end:0x8019C3A4
+	.bss        start:0x803D1340 end:0x803D1398
+
+dolphin/os/OSSync.c:
+	.text       start:0x8019C3A4 end:0x8019C428
+
+dolphin/os/OSThread.c:
+	.text       start:0x8019C428 end:0x8019D7F8
+	.data       start:0x803A4DE0 end:0x803A55F0
+	.bss        start:0x803D1398 end:0x803D1D90
+	.sdata      start:0x80405490 end:0x80405498
+	.sbss       start:0x80405D00 end:0x80405D10
+
+dolphin/os/OSTime.c:
+	.text       start:0x8019D7F8 end:0x8019DC74
+	.data       start:0x803A55F0 end:0x803A5650
+
+dolphin/os/OSMutex.c:
+	.text       start:0x8019DD28 end:0x8019DF74
 
 dolphin/dvd/dvdfs.c:
 	.text       start:0x8019E060 end:0x8019E988
@@ -13106,25 +13128,6 @@ dolphin/ai/ai.c:
 	.bss        start:0x803D33F0 end:0x803D3420
 	.sdata      start:0x804055A0 end:0x804055A8
 	.sbss       start:0x80405EB0 end:0x80405F00
-dolphin/os/OSRtc.c:
-	.text       start:0x8019B798 end:0x8019C3A4
-	.bss        start:0x803D1340 end:0x803D1398
-
-dolphin/os/OSSync.c:
-	.text       start:0x8019C3A4 end:0x8019C428
-
-dolphin/os/OSThread.c:
-	.text       start:0x8019C428 end:0x8019D7F8
-	.data       start:0x803A4DE0 end:0x803A55F0
-	.bss        start:0x803D1398 end:0x803D1D90
-	.sdata      start:0x80405490 end:0x80405498
-	.sbss       start:0x80405D00 end:0x80405D10
-dolphin/os/OSTime.c:
-	.text       start:0x8019D7F8 end:0x8019DC74
-	.data       start:0x803A55F0 end:0x803A5650
-
-dolphin/os/OSMutex.c:
-	.text       start:0x8019DD28 end:0x8019DF74
 
 game/fn_801AA348.cpp:
 	.text       start:0x801AA348 end:0x801AA34C
@@ -28318,6 +28321,19 @@ libgcc/__main.c:
 	.data       start:0x803A9868 end:0x803A986C
 	.bss        start:0x803E75F0 end:0x803E75F8
 
+dolphin/os/OSFatal.c:
+	.text       start:0x8030C904 end:0x8030D5CC
+	.bss        start:0x803E75F8 end:0x803E78D0
+	.sdata      start:0x80405A18 end:0x80405A20
+	.sdata2     start:0x80407160 end:0x804071A0
+
+dolphin/os/OSFont.c:
+	.text       start:0x8030D5CC end:0x8030DFF8
+	.data       start:0x803A9870 end:0x803AA380
+	.sdata      start:0x80405A20 end:0x80405A28
+	.sbss       start:0x80406120 end:0x80406130
+	.sdata2     start:0x804071A0 end:0x804071A8
+
 dolphin/ar/ar.c:
 	.text       start:0x8030E2F4 end:0x8030FDD4
 	.data       start:0x803AA390 end:0x803AA3D8
@@ -28457,6 +28473,23 @@ dolphin/card/CARDUnlock.c:
 dolphin/card/CARDRdwr.c:
 	.text       start:0x8031CD80 end:0x8031D000
 
+dolphin/gx/GXInit.c:
+	.text       start:0x8031D000 end:0x8031E380
+	.data       start:0x803AEDE0 end:0x803AF020
+	.bss        start:0x80402A00 end:0x80403030
+	.sdata      start:0x80405A78 end:0x80405A80
+	.sbss       start:0x804062A0 end:0x804062C8
+	.sdata2     start:0x80407340 end:0x80407368
+
+dolphin/gx/GXFifo.c:
+	.text       start:0x8031E380 end:0x8031EC98
+	.sbss       start:0x804062C8 end:0x804062E8
+
+dolphin/gx/GXAttr.c:
+	.text       start:0x8031EC98 end:0x803200A8
+	.data       start:0x803AF020 end:0x803AF298
+	.sdata      start:0x80405A80 end:0x80405A90
+
 dolphin/gx/GXMisc.c:
 	.text       start:0x803200A8 end:0x80320900
 	.data       start:0x803AF298 end:0x803AF2F0
@@ -28506,6 +28539,25 @@ dolphin/gx/GXTransform.c:
 dolphin/gx/GXPerf.c:
 	.text       start:0x80323D84 end:0x80324848
 	.data       start:0x803AFE40 end:0x803AFF88
+
+dolphin/vm/VM.c:
+	.text       start:0x803279A8 end:0x80327C88
+	.sdata      start:0x80405B18 end:0x80405B20
+	.sbss       start:0x80406310 end:0x80406330
+
+dolphin/vm/VMPageReplacement.c:
+	.text       start:0x80327C88 end:0x80327F9C
+	.sdata      start:0x80405B20 end:0x80405B28
+	.sbss       start:0x80406330 end:0x80406338
+
+dolphin/vm/VMMapping.c:
+	.text       start:0x80327F9C end:0x803282A8
+	.data       start:0x803B00A0 end:0x803B0108
+	.sbss       start:0x80406338 end:0x80406348
+
+dolphin/vmbase/VMBase.c:
+	.text       start:0x803282A8 end:0x80328F14
+	.sbss       start:0x80406348 end:0x80406364
 
 bink/src/sdk/decode/ngc/ngcsnd.c:
 	.text       start:0x80328F14 end:0x8032A238
@@ -28568,63 +28620,18 @@ bink/src/sdk/bitplane.c:
 bink/src/sdk/decode/ngc/binkngc.c:
 	.text       start:0x8034394C end:0x80343B08
 	.data       start:0x803BE5D8 end:0x803BE5E0
+
 xml/xml.c:
 	.text       start:0x80343B08 end:0x80344790
 	.data       start:0x803BE5E0 end:0x803BE5F0
 	.sdata      start:0x80405B28 end:0x80405B38
 	.sbss       start:0x80406364 end:0x80406370
-dolphin/os/OSFatal.c:
-	.text       start:0x8030C904 end:0x8030D5CC
-	.bss        start:0x803E75F8 end:0x803E78D0
-	.sdata      start:0x80405A18 end:0x80405A20
-	.sdata2     start:0x80407160 end:0x804071A0
 
-dolphin/os/OSFont.c:
-	.text       start:0x8030D5CC end:0x8030DFF8
-	.data       start:0x803A9870 end:0x803AA380
-	.sdata      start:0x80405A20 end:0x80405A28
-	.sbss       start:0x80406120 end:0x80406130
-	.sdata2     start:0x804071A0 end:0x804071A8
+Runtime/runtime.c:
+	.text       start:0x80344790 end:0x80344828
 
 dolphin/os/OSAlloc.c:
 	.text       start:0x80344828 end:0x80344A4C
 	.data       start:0x803BE5F0 end:0x803BE988
 	.sdata      start:0x80405B38 end:0x80405B40
 	.sbss       start:0x80406370 end:0x80406380
-dolphin/vm/VM.c:
-	.text       start:0x803279A8 end:0x80327C88
-	.sdata      start:0x80405B18 end:0x80405B20
-	.sbss       start:0x80406310 end:0x80406330
-
-dolphin/vm/VMPageReplacement.c:
-	.text       start:0x80327C88 end:0x80327F9C
-	.sdata      start:0x80405B20 end:0x80405B28
-	.sbss       start:0x80406330 end:0x80406338
-
-dolphin/vm/VMMapping.c:
-	.text       start:0x80327F9C end:0x803282A8
-	.data       start:0x803B00A0 end:0x803B0108
-	.sbss       start:0x80406338 end:0x80406348
-
-dolphin/vmbase/VMBase.c:
-	.text       start:0x803282A8 end:0x80328F14
-	.sbss       start:0x80406348 end:0x80406364
-
-Runtime/runtime.c:
-	.text       start:0x80344790 end:0x80344828
-dolphin/gx/GXInit.c:
-	.text       start:0x8031D000 end:0x8031E380
-	.data       start:0x803AEDE0 end:0x803AF020
-	.bss        start:0x80402A00 end:0x80403030
-	.sdata      start:0x80405A78 end:0x80405A80
-	.sbss       start:0x804062A0 end:0x804062C8
-	.sdata2     start:0x80407340 end:0x80407368
-
-dolphin/gx/GXFifo.c:
-	.text       start:0x8031E380 end:0x8031EC98
-	.sbss       start:0x804062C8 end:0x804062E8
-
-dolphin/gx/GXAttr.c:
-	.text       start:0x8031EC98 end:0x803200A8
-	.data       start:0x803AF020 end:0x803AF298
-	.sdata      start:0x80405A80 end:0x80405A90
