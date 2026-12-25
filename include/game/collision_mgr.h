@@ -46,7 +46,7 @@ struct SpatialTreeRef {
     ~SpatialTreeRef() { Clear(); }
 };
 
-// The collision world, gCollision (0x534 in CWorld, constructor CCollisionMgr__ctor; the class name is descriptive).
+// The collision world, gCollision (0x534 in CWorld, the class name is descriptive).
 class CCollisionMgr {
 public:
     typedef void (*LayerFunc)(unsigned layer, int on, void* arg);
@@ -61,13 +61,11 @@ public:
     LayerFunc onLayerChange;        // 0x10FC
     GP(void) onLayerChangeArg;      // 0x1100
 
-    CCollisionMgr() asm("CCollisionMgr__ctor");
-    CCollisionMgr(U32 layersOn);    // the same, inline in collision/collision_mgr.cpp
-    ~CCollisionMgr();               // likewise
+    CCollisionMgr();
+    ~CCollisionMgr();
     // Puts the contacts of the query into the list. A line keeps only its nearest or farthest hit.
-    void Cast(PooledListChunk* out, MarkPool* p, CStageEntity* query) asm("CCollisionMgr__Cast");
-    void CastList(PooledListChunk* out, MarkPool* p, CStageEntity* query, ActorList* actors, ActorListNode* first)
-        asm("CCollisionMgr__CastList");
+    void Cast(PooledListChunk* out, MarkPool* p, CStageEntity* query);
+    void CastList(PooledListChunk* out, MarkPool* p, CStageEntity* query, ActorList* actors, ActorListNode* first);
 
     static PooledListChunk* NewResult(MarkPool* p)
     {

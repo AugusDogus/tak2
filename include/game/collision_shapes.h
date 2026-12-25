@@ -510,6 +510,13 @@ struct TriangleStamp {
     GP(TerrainTriangle) triangles;
     S32 count;
 
+    void Set(TerrainTriangle* t, int n)
+    {
+        current = 0;
+        triangles = t;
+        count = n;
+    }
+    TriangleStamp() { Set(0, 0); }
     void Next()
     {
         current++;
@@ -520,10 +527,13 @@ struct TriangleStamp {
     }
 };
 
-// All triangles of a mesh part. The constructor and the setter are TriangleRange__ctor and TriangleRange__Set.
+// All triangles of a mesh part.
 struct TriangleRange {
     GP(TerrainTriangle) triangles;
     S32 count;
+
+    TriangleRange();
+    void Set(TerrainTriangle* t, int n);
 };
 
 // Triangles of one collision layer.
@@ -537,6 +547,10 @@ struct TerrainMeshPart {
     GP(OctreeNode) root;        // 0x18
     TriangleStamp stamp;        // 0x1C
     TriangleRange all;          // 0x28: not read
+
+    TerrainMeshPart();
+    void Init(int layer, TerrainPartHeader* header);
+    int Destroy();
 };
 SIZE_CHECK(TerrainMeshPart, 0x30);
 OFFSET_CHECK(TerrainMeshPart, stamp, 0x1C);
@@ -549,6 +563,7 @@ struct TerrainMesh {
     GP(TerrainMesh) prev;       // 0x608
     GP(TerrainMesh) next;       // 0x60C
 
+    TerrainMesh(U32* layersOn, U32* sizes, char* data, DatabaseFile* file);
     bool Active(const TerrainMeshPart& p) const { return (p.layer & *layers) != 0; }
     ~TerrainMesh();             // TerrainMesh__Destroy
 };
@@ -605,6 +620,8 @@ struct StaticBoxNode {
 };
 SIZE_CHECK(StaticBoxNode, 0x28);
 
+struct QuadtreeFile;
+
 // Quadtrees of the static boxes, one for every collision layer. (The recovered function names call it a terrain quadtree.)
 struct TerrainQuadtree {
     struct Part {
@@ -617,6 +634,7 @@ struct TerrainQuadtree {
     GP(TerrainQuadtree) prev;       // 0x108
     GP(TerrainQuadtree) next;       // 0x10C
 
+    TerrainQuadtree(U32* layersOn, QuadtreeFile* file, char* trees);
     ~TerrainQuadtree();             // 0x802304BC
 };
 SIZE_CHECK(TerrainQuadtree, 0x110);

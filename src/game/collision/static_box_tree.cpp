@@ -63,7 +63,7 @@ TerrainQuadtree* TerrainQuadtree__Load(DatabaseFile* file, U32* layers)
     char* trees = (char*)(data + 1);
     data->version = Swapped(data->version);
     for (int i = 0; i < 32; i++) Swap(data->sizes[i]);
-    return TerrainQuadtree__Construct((TerrainQuadtree*)operator new(sizeof(TerrainQuadtree)), layers, data, trees);
+    return new TerrainQuadtree(layers, data, trees);
 }
 
 // Collects the boxes near the segment from start to start + dir, in the layers that are switched on.
@@ -84,22 +84,21 @@ void TerrainQuadtree__QueryRect(TerrainQuadtree* self, StaticBoxArray* out, cons
     }
 }
 
-TerrainQuadtree* TerrainQuadtree__Construct(TerrainQuadtree* self, U32* layers, QuadtreeFile* file, char* trees)
+TerrainQuadtree::TerrainQuadtree(U32* layersOn, QuadtreeFile* file, char* trees)
 {
-    self->layers = layers;
-    self->count = 0;
+    layers = layersOn;
+    count = 0;
     char* tree = trees;
     U32* size = (U32*)file;     // one word before the size of the layer
     for (int i = 0; i < 32; i++, size++) {
         if (size[1] != 0) {
-            self->parts[self->count].root = (StaticBoxNode*)tree;
-            self->parts[self->count].layer = 1 << i;
-            StaticBoxNode__Load(self->parts[self->count].root);
+            parts[count].root = (StaticBoxNode*)tree;
+            parts[count].layer = 1 << i;
+            StaticBoxNode__Load(parts[count].root);
             tree += size[1];
-            self->count++;
+            count++;
         }
     }
-    return self;
 }
 
 // Collects the boxes of every node that the segment from start to start + dir crosses, seen from above.

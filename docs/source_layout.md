@@ -18,7 +18,9 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/tasks.h` | the running task and the lists of the tasks |
 | `game/string.h`, `flags.h`, `functor.h`, `lazy_value.h` | `EzString`, `ToLower`; `Flags`, `Bits`, `Id16`; callbacks; `LazyValue`, computed on demand |
 | `game/script.h`, `events.h`, `variables.h` | script threads and `ts_Actor`; class ids, `EventHandler`; console and tuning variables |
-| `game/entity.h`, `collision.h`, `query.h` | `CStageEntity`; shapes, pairs, contacts, zones, surfaces, `CStageStatic`, `CStageTerrain`; the `CQuery` classes, `CCollisionMgr`, `RayHit` |
+| `game/entity.h`, `collision.h`, `query.h` | `CStageEntity`; pairs of shapes, contacts, zones, `CStageStatic`, `CStageTerrain`; the `CQuery` classes, `CCollisionMgr`, `RayHit` |
+| `game/collision_shapes.h`, `aabb_pairs.h`, `collision_interface.h` | parts of `collision.h`: shapes and terrain; the pairs of an axis-aligned box; `CollisionInterface`. The unit `collision` includes the second one first, for the order of its vtables |
+| `game/pair_tests.h` | inline parts of the tests of the pairs, which read constants of the unit `collision` from memory |
 | `game/spatial_tree.h`, `terrain_walk.h` | inline steps of the quadtree of the entities; walks over the triangles of the terrain |
 | `game/record_table.h` | templates of the surface record tables |
 | `game/actor.h`, `actor_mgr.h`, `actor_types.h` | `CActor`, `CProtagonist`, `ActorList`; `CActorMgr`; the table of actor types |

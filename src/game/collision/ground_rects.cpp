@@ -3,18 +3,16 @@
 #include "game/collision.h"
 #include "game/inline/collision_pairs.h"
 
-// Constructor of TriangleRange.
-TriangleRange* TriangleRange__ctor(TriangleRange* self)
+TriangleRange::TriangleRange()
 {
-    self->triangles = 0;
-    self->count = 0;
-    return self;
+    triangles = 0;
+    count = 0;
 }
 
-void TriangleRange__Set(TriangleRange* self, TerrainTriangle* triangles, int count)
+void TriangleRange::Set(TerrainTriangle* t, int n)
 {
-    self->triangles = triangles;
-    self->count = count;
+    triangles = t;
+    count = n;
 }
 
 void Rect__SetFromAabbXZ(RectXZ* self, const Aabb* box) { self->Set(box->lo.x, box->lo.z, box->hi.x, box->hi.z); }

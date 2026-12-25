@@ -6827,7 +6827,6 @@ void ModelCamera__dtor(ModelCamera* self, int flags);
 void fn_80219100();
 #endif
 #ifndef OWNS_8021912C
-CCollisionMgr* CCollisionMgr__ctor(CCollisionMgr* self);
 void CCollisionMgr__dtor(CCollisionMgr* self, int flags);
 int CCollisionMgr__Load(CCollisionMgr* self, DatabaseFile* file);
 void CCollisionMgr__Unload(CCollisionMgr* self);
@@ -6838,8 +6837,6 @@ int CCollisionMgr__SetLayer(CCollisionMgr* self, unsigned layer, int on);
 void CCollisionMgr__ClearLayerCallback(CCollisionMgr* self);
 #endif
 #ifndef OWNS_8021D378
-void CCollisionMgr__Cast(CCollisionMgr* self, PooledListChunk* out, MarkPool* pool, CStageEntity* query);
-void CCollisionMgr__CastList(CCollisionMgr* self, PooledListChunk* out, MarkPool* pool, CStageEntity* query, ActorList* list, ActorListNode* first);
 int OctreeCube__ClipSegment(const OctreeCube* cube, Vec3f* from, Vec3f* to);
 int OctreeCube__FindSegmentEntry(float margin, const OctreeCube* cube, const Vec3f* from, const Vec3f* to, Vec3f* out);
 int OctreeCube__FindSegmentExit(float margin, const OctreeCube* cube, const Vec3f* from, const Vec3f* to, Vec3f* out);
@@ -6874,7 +6871,6 @@ void ObbMeshPair__CollectInnerVertices(ObbMeshPair* self);
 TerrainQuadtree* TerrainQuadtree__Load(DatabaseFile* file, U32* layers);
 void TerrainQuadtree__QueryLine(TerrainQuadtree* self, PooledArray<GP(StaticBox)>* out, const Vec3f* start, const Vec3f* dir);
 void TerrainQuadtree__QueryRect(TerrainQuadtree* self, PooledArray<GP(StaticBox)>* out, const RectXZ* rect);
-TerrainQuadtree* TerrainQuadtree__Construct(TerrainQuadtree* self, U32* layers, QuadtreeFile* file, char* trees);
 void StaticBoxNode__CollectLine(StaticBoxNode* node, PooledArray<GP(StaticBox)>* out, const Vec3f* start, const Vec3f* dir);
 void StaticBoxNode__CollectRect(StaticBoxNode* node, PooledArray<GP(StaticBox)>* out, const RectXZ* rect);
 void StaticBoxNode__Load(StaticBoxNode* node);
@@ -6894,11 +6890,7 @@ void CQuery__End(CQuery* self);
 const char* CQuery__GetTypeName(CQuery* self);
 #endif
 #ifndef OWNS_802355B8
-TerrainMeshPart* TerrainMeshPart__Construct(TerrainMeshPart* self);
-void TerrainMeshPart__Init(TerrainMeshPart* self, int layer, TerrainPartHeader* header);
-int TerrainMeshPart__Destroy(TerrainMeshPart* self);
 TerrainMesh* TerrainMesh__Load(DatabaseFile* file, U32* layers);
-TerrainMesh* TerrainMesh__Construct(TerrainMesh* self, U32* layers, U32* sizes, char* data, DatabaseFile* file);
 void TerrainMesh__Destroy(TerrainMesh* self, int flags);
 void MeshShape__BeginHitEdges(MeshShape* mesh, MarkPool* pool, HitEdges* out);
 int MeshShape__SetHitTriangleEdges(MeshShape* mesh, TerrainTriangle* triangle, HitEdges* out);
@@ -6916,8 +6908,6 @@ void MeshFaces__DebugDrawEdges(MeshFaces* self, int color);
 void MeshFaces__DebugDrawNormals(MeshFaces* self, int color);
 int MeshFaces__GetFaceCenter(MeshFaces* self, int i, Vec3f* out);
 Vec3f MeshFaces__FaceCenter(MeshFaces* self, int i);
-TriangleRange* TriangleRange__ctor(TriangleRange* self);
-void TriangleRange__Set(TriangleRange* self, TerrainTriangle* triangles, int count);
 void Rect__SetFromAabbXZ(RectXZ* self, const Aabb* box);
 void Rect__ExpandToSquare(RectXZ* self);
 int Triangle__EdgeSign(float f);

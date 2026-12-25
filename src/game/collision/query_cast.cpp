@@ -6,7 +6,7 @@
 
 enum { kProfileCollision = 4 };
 
-// The argument list of CCollisionMgr__MakeIgnoreList and CQuery__MakeIgnoreList. The game was built with an older va_arg than that of
+// The argument list of CCollisionMgr__MakeIgnoreList and CQuery::MakeIgnoreList. The game was built with an older va_arg than that of
 // newlib/stdarg.h (src/libc/vfiprintf_va.h has it): the counters are signed.
 typedef struct __va_list_tag {
     S8 gpr;                         // number of general registers that are used up, 8 at most
@@ -33,7 +33,7 @@ typedef struct __va_list_tag {
 
 static inline bool IsQuery(const CStageEntity* entity) { return ((entity->type.value & kClass_Query->mask) ^ kClass_Query->value) == 0; }
 
-// The layout of StageVolume in types without constructors, which CCollisionMgr__Cast needs.
+// The layout of StageVolume in types without constructors, which CCollisionMgr::Cast needs.
 struct QueryVolume {
     struct Rect { F32 minX, minZ, maxX, maxZ; };
     struct Point { F32 x, y, z; };
@@ -109,7 +109,7 @@ static inline IgnoreList* NewIgnoreList(MarkPool* pool)
 }
 
 // Tests the query against the actors near it, then against the static boxes and the terrain. Adds the contacts to the list.
-void CCollisionMgr__Cast(CCollisionMgr* self, PooledListChunk* out, MarkPool* pool, CStageEntity* query)
+void CCollisionMgr::Cast(PooledListChunk* out, MarkPool* pool, CStageEntity* query)
 {
     Profiler__Start(kProfileCollision);
     bool isQuery = false;
@@ -120,22 +120,22 @@ void CCollisionMgr__Cast(CCollisionMgr* self, PooledListChunk* out, MarkPool* po
     QueryVolume volume;
     if (hitsActors && query->GetStageVolume((StageVolume*)&volume)) {
         GP(GP(CStageEntity)) found;
-        int count = FindEntities(self->entities.tree, found, volume);
+        int count = FindEntities(entities.tree, found, volume);
         for (int i = 0; i < count; i++) {
             Contact* contact = CStageEntity__TestContact(query, found[i], pool);
             if (contact) out->Add(contact, 1);
         }
     }
-    Contact* contact = CStageEntity__TestContact(query, &self->statics, pool);
+    Contact* contact = CStageEntity__TestContact(query, &statics, pool);
     if (contact) out->Add(contact, 1);
-    contact = CStageEntity__TestContact(query, &self->terrain, pool);
+    contact = CStageEntity__TestContact(query, &terrain, pool);
     if (contact) out->Add(contact, 1);
     if (isQuery) ((CQuery*)query)->End();
     Profiler__Stop(kProfileCollision);
 }
 
 // The same with the actors of a list, from the node `first` on, in place of the actors near the query.
-void CCollisionMgr__CastList(CCollisionMgr* self, PooledListChunk* out, MarkPool* pool, CStageEntity* query, ActorList* list, ActorListNode* first)
+void CCollisionMgr::CastList(PooledListChunk* out, MarkPool* pool, CStageEntity* query, ActorList* list, ActorListNode* first)
 {
     Profiler__Start(kProfileCollision);
     bool isQuery = IsQuery(query);
@@ -144,9 +144,9 @@ void CCollisionMgr__CastList(CCollisionMgr* self, PooledListChunk* out, MarkPool
         Contact* contact = CStageEntity__TestContact(query, node->actor, pool);
         if (contact) out->Add(contact, 1);
     }
-    Contact* contact = CStageEntity__TestContact(query, &self->statics, pool);
+    Contact* contact = CStageEntity__TestContact(query, &statics, pool);
     if (contact) out->Add(contact, 1);
-    contact = CStageEntity__TestContact(query, &self->terrain, pool);
+    contact = CStageEntity__TestContact(query, &terrain, pool);
     if (contact) out->Add(contact, 1);
     if (isQuery) ((CQuery*)query)->End();
     Profiler__Stop(kProfileCollision);
@@ -351,7 +351,7 @@ IgnoreList* CCollisionMgr__MakeIgnoreList(CActor* first, ...)
 }
 
 // The same in the given pool, or on the heap if pool is 0.
-IgnoreList* CQuery__MakeIgnoreList(MarkPool* pool, ...)
+IgnoreList* CQuery::MakeIgnoreList(MarkPool* pool, ...)
 {
     va_list args;
     IgnoreList* list = NewIgnoreList(pool);

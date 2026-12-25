@@ -84,13 +84,6 @@ inline SpatialTree::SpatialTree(const RectXZ& area, float minSize) : nodePool(32
 }
 inline void SpatialTreeRef::Create(const RectXZ& area) { if (!tree) tree = new SpatialTree(area, 1.0f); }
 
-inline CCollisionMgr::CCollisionMgr(U32 layersOn) : terrain(&layers), statics(&layers)
-{
-    layers = layersOn;
-    CCollisionMgr__ClearLayerCallback(this);
-}
-inline CCollisionMgr::~CCollisionMgr() {}
-
 // The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants and strings. What the code
 // did is a guess, here and in the other files of this unit.
 void CCollisionMgr__Dropped1(char* path, const char* directory, const char* name)
@@ -101,14 +94,13 @@ void CCollisionMgr__Dropped1(char* path, const char* directory, const char* name
 }
 
 // Only layer 0 is on at first.
-CCollisionMgr* CCollisionMgr__ctor(CCollisionMgr* self) { return new (self) CCollisionMgr(1); }
-
-// Destructor of CCollisionMgr.
-void CCollisionMgr__dtor(CCollisionMgr* self, int flags)
+CCollisionMgr::CCollisionMgr() : terrain(&layers), statics(&layers)
 {
-    self->~CCollisionMgr();
-    if (flags & 1) delete (char*)self;
+    layers = 1;
+    CCollisionMgr__ClearLayerCallback(this);
 }
+
+CCollisionMgr::~CCollisionMgr() {}
 
 // Loads the bounds of the level, sets up the pool and, the first time, the quadtree, and adds the level's own section, which has
 // the id 0. Returns 0 if the file has no bounds.

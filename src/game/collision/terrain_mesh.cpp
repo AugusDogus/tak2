@@ -20,7 +20,7 @@ GP(Vec3f) gPartCorners[256] = { 0 };
 GP(Vec3f) gPartColors[256] = { 0 };
 }
 
-// Swapped of game/byte_order.h for a material, in the form that TerrainMeshPart__Init needs.
+// Swapped of game/byte_order.h for a material, in the form that TerrainMeshPart::Init needs.
 static inline U16 SwapMaterial(U16 in)
 {
     U16 out;
@@ -38,13 +38,6 @@ static inline void Load(TerrainTriangle& t, unsigned char part)
     t.material = SwapMaterial(t.material);
     SetPart(t, part);
 }
-static inline void SetTriangles(TriangleStamp& stamp, TerrainTriangle* triangles, int count)
-{
-    stamp.current = 0;
-    stamp.triangles = triangles;
-    stamp.count = count;
-}
-
 static inline PooledArray<Segment>* NewEdges(MarkPool* pool)
 {
     if (pool) return new (pool) PooledArray<Segment>(pool);
@@ -57,24 +50,21 @@ static inline void Delete(PooledArray<Segment>* array)
 static inline int Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 
 // An empty part.
-TerrainMeshPart* TerrainMeshPart__Construct(TerrainMeshPart* self)
+TerrainMeshPart::TerrainMeshPart()
 {
-    SetTriangles(self->stamp, 0, 0);
-    TriangleRange__ctor(&self->all);
-    self->layer = 0;
-    self->header = 0;
-    self->corners = 0;
-    self->slot = 0;
-    self->triangles = 0;
-    self->root = 0;
-    return self;
+    layer = 0;
+    header = 0;
+    corners = 0;
+    slot = 0;
+    triangles = 0;
+    root = 0;
 }
 
 // Initialises the part of one layer: converts the data in place and points the part at it: header, corners, colours, triangles, octree.
-void TerrainMeshPart__Init(TerrainMeshPart* self, int layer, TerrainPartHeader* header)
+void TerrainMeshPart::Init(int layer, TerrainPartHeader* header)
 {
-    self->layer = layer;
-    self->header = header;
+    this->layer = layer;
+    this->header = header;
     header->version = Swapped(header->version);
     Swap(header->min);
     Swap(header->max);
@@ -84,21 +74,21 @@ void TerrainMeshPart__Init(TerrainMeshPart* self, int layer, TerrainPartHeader* 
     header->depth = Swapped(header->depth);
     header->cornerCount = Swapped(header->cornerCount);
     header->colorCount = Swapped(header->colorCount);
-    self->corners = self->header->Corners();
-    self->colors = self->corners + self->header->cornerCount;
-    self->triangles = (TerrainTriangle*)(self->colors + self->header->colorCount);
-    for (unsigned i = 0; i < self->header->cornerCount; i++) Swap(self->corners[i]);
-    for (unsigned i = 0; i < self->header->colorCount; i++) Swap(self->colors[i]);
-    self->slot = TerrainMesh__RegisterPart(self->corners, self->colors);
-    for (int i = 0; i < self->header->triangleCount; i++) Load(self->triangles[i], self->slot);
-    self->root = (OctreeNode*)(self->triangles + self->header->triangleCount);
-    OctreeNode__Load(self->root, (unsigned)header);
-    SetTriangles(self->stamp, self->triangles, self->header->triangleCount);
-    TriangleRange__Set(&self->all, self->triangles, self->header->triangleCount);
+    corners = this->header->Corners();
+    colors = corners + this->header->cornerCount;
+    triangles = (TerrainTriangle*)(colors + this->header->colorCount);
+    for (unsigned i = 0; i < this->header->cornerCount; i++) Swap(corners[i]);
+    for (unsigned i = 0; i < this->header->colorCount; i++) Swap(colors[i]);
+    slot = TerrainMesh__RegisterPart(corners, colors);
+    for (int i = 0; i < this->header->triangleCount; i++) Load(triangles[i], slot);
+    root = (OctreeNode*)(triangles + this->header->triangleCount);
+    OctreeNode__Load(root, (unsigned)header);
+    stamp.Set(triangles, this->header->triangleCount);
+    all.Set(triangles, this->header->triangleCount);
 }
 
-// Destructor of a part.
-int TerrainMeshPart__Destroy(TerrainMeshPart* self) { return TerrainMesh__UnregisterPart(self->slot); }
+// Frees the slot of the arrays.
+int TerrainMeshPart::Destroy() { return TerrainMesh__UnregisterPart(slot); }
 
 // Loads the collision mesh of a level file; 0 if it has none. The data starts with the sizes of the 32 layers.
 TerrainMesh* TerrainMesh__Load(DatabaseFile* file, U32* layers)
@@ -107,29 +97,25 @@ TerrainMesh* TerrainMesh__Load(DatabaseFile* file, U32* layers)
     U32* sizes = (U32*)dblFindSection(kDataTerrainMesh, "1000", (DatabaseFile*)file, &size);
     if (!sizes || !size) return 0;
     for (int i = 0; i < 32; i++) sizes[i] = Swapped(sizes[i]);
-    return TerrainMesh__Construct((TerrainMesh*)operator new(sizeof(TerrainMesh)), layers, sizes, (char*)(sizes + 32), file);
+    return new TerrainMesh(layers, sizes, (char*)(sizes + 32), file);
 }
 
 // Makes a part for every layer that has data.
-TerrainMesh* TerrainMesh__Construct(TerrainMesh* self, U32* layers, U32* sizes, char* data, DatabaseFile* file)
+TerrainMesh::TerrainMesh(U32* layersOn, U32* sizes, char* data, DatabaseFile* file) : layers(layersOn)
 {
-    self->layers = layers;
-    TerrainMeshPart* part = self->parts;
-    for (int left = 31; left != -1; left--) TerrainMeshPart__Construct(part++);
-    self->count = 0;
+    count = 0;
     for (int i = 0; i < 32; i++) {
         if (sizes[i] != 0) {
-            TerrainMeshPart__Init(&self->parts[self->count], 1 << i, (TerrainPartHeader*)data);
+            parts[count].Init(1 << i, (TerrainPartHeader*)data);
             data += sizes[i];
-            self->count++;
+            count++;
         }
     }
-    return self;
 }
 
 TerrainMesh::~TerrainMesh()
 {
-    for (int i = 0; i < count; i++) TerrainMeshPart__Destroy(&parts[i]);
+    for (int i = 0; i < count; i++) parts[i].Destroy();
 }
 
 // Starts an empty list of edges.

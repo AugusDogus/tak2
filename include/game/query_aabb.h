@@ -49,7 +49,7 @@ public:
     virtual void End();                                                 // slot 7, 0x80232DC4, after it
 
     // The actors up to the first 0, 0 if there are none.
-    static IgnoreList* MakeIgnoreList(MarkPool* pool, ...) asm("CQuery__MakeIgnoreList");
+    static IgnoreList* MakeIgnoreList(MarkPool* pool, ...);
 
     // One ignored actor is compared by the narrow test itself; more than one need slot 1.
     void ApplyIgnored()
