@@ -961,7 +961,7 @@ int CExploder__IsRespawnBlocked(CExploder* self)
 }
 
 // CExploder::GetTypeName. As a member it would emit the vtables here.
-extern "C" const char* CExploder__GetTypeName(CExploder* self) { return "Exploder"; }
+const char* CExploder::GetTypeName() { return "Exploder"; }
 
 extern "C" int CExploder__GetOwnSaveSize(CExploder* self) { return 16; }
 

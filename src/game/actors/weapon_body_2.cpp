@@ -40,4 +40,4 @@ int CWeapon::SaveRestore(void* record, int save)
 }
 
 // CWeapon::GetTypeName
-extern "C" const char* CWeapon__GetTypeName(CWeapon*) { return "Weapon"; }
+const char* CWeapon::GetTypeName() { return "Weapon"; }

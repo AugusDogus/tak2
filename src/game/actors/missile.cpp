@@ -22,6 +22,7 @@ enum {
 };
 
 extern "C" {
+GP(CActor) gNextMissileOwner = 0;        // owner of the next missile, when it is not the one that fires
 extern S32 gRandomSeed;                // random seed
 extern GP(GroundShadowMgr) gShadows;
 extern Vec3f kUpVector;              // up

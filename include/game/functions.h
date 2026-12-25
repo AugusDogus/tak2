@@ -2266,7 +2266,6 @@ void CMissile__AlertEnemiesAhead(CMissile* self);
 #ifndef OWNS_80080204
 int CMissile__GetRecordSize(CMissile* self);
 int CMissile__GetSaveSize(CMissile* self);
-int CMissile__SaveRestore(CMissile* self, MissileRecord* record, int save);
 const char* CMissile__GetTypeName(CMissile* self);
 char* ProjectileWeaponDef__ctor(void*);
 void ProjectileWeaponDef__dtor(ProjectileWeaponDef* self, int flags);

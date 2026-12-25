@@ -55,61 +55,62 @@ extern "C" int CMissile__GetRecordSize(CMissile* self) { return sizeof(MissileRe
 int CMissile::GetSaveSize() { return CMissile__GetRecordSize(this) + CWeapon__GetSaveSize(this); }
 
 // Saves or restores the missile. Restoring finds the owner and the carried pickup by their numbers and makes a new shadow and trail.
-// Slot 23 of CMissile.
-extern "C" int CMissile__SaveRestore(CMissile* self, MissileRecord* record, int save)
+// A second variable for the record gives other code.
+#define RECORD ((MissileRecord*)data)
+int CMissile::SaveRestore(void* data, int save)
 {
-    record = (MissileRecord*)((char*)record + self->CWeapon::SaveRestore(record, save));
+    data = (char*)data + CWeapon::SaveRestore(data, save);
     if (save) {
-        record->endTime = self->endTime;
-        record->startTime = self->startTime;
-        record->nextPuffTime = self->nextPuffTime;
-        record->lastPosition = self->lastPosition;
-        record->owner = 0;
-        record->carried = 0;
-        record->path = self->path;
-        record->waterHeight = self->waterHeight;
-        record->dead = self->dead;
-        record->hit = self->hit;
-        record->checkWater = self->checkWater;
-        record->inWater = self->inWater;
-        if (self->owner) record->owner = self->owner->saveKey;
-        if (self->carried) record->carried = self->carried->saveKey;
+        RECORD->endTime = endTime;
+        RECORD->startTime = startTime;
+        RECORD->nextPuffTime = nextPuffTime;
+        RECORD->lastPosition = lastPosition;
+        RECORD->owner = 0;
+        RECORD->carried = 0;
+        RECORD->path = path;
+        RECORD->waterHeight = waterHeight;
+        RECORD->dead = dead;
+        RECORD->hit = hit;
+        RECORD->checkWater = checkWater;
+        RECORD->inWater = inWater;
+        if (owner) RECORD->owner = owner->saveKey;
+        if (carried) RECORD->carried = carried->saveKey;
     } else {
-        self->endTime = record->endTime;
-        self->startTime = record->startTime;
-        self->nextPuffTime = record->nextPuffTime;
-        self->lastPosition = record->lastPosition;
-        self->path = record->path;
-        self->waterHeight = record->waterHeight;
-        self->dead = record->dead;
-        self->hit = record->hit;
-        self->checkWater = record->checkWater;
-        self->inWater = record->inWater;
-        self->owner = 0;
-        self->carried = 0;
-        if (record->owner) self->owner = (CActor*)CActorMgr__FindBySaveKey(record->owner);
-        self->ignoreActor = self->owner;
-        if (record->carried) self->carried = (CPickup*)CActorMgr__FindBySaveKey(record->carried);
-        ProjectileWeaponDef* weaponDef = (ProjectileWeaponDef*)(WeaponDef*)self->weapon->def;
+        endTime = RECORD->endTime;
+        startTime = RECORD->startTime;
+        nextPuffTime = RECORD->nextPuffTime;
+        lastPosition = RECORD->lastPosition;
+        path = RECORD->path;
+        waterHeight = RECORD->waterHeight;
+        dead = RECORD->dead;
+        hit = RECORD->hit;
+        checkWater = RECORD->checkWater;
+        inWater = RECORD->inWater;
+        owner = 0;
+        carried = 0;
+        if (RECORD->owner) owner = (CActor*)CActorMgr__FindBySaveKey(RECORD->owner);
+        ignoreActor = owner;
+        if (RECORD->carried) carried = (CPickup*)CActorMgr__FindBySaveKey(RECORD->carried);
+        ProjectileWeaponDef* weaponDef = (ProjectileWeaponDef*)(WeaponDef*)weapon->def;
         MissileDef* missileDef = 0;
         if (weaponDef->GetKind() == kWeaponProjectile) missileDef = &weaponDef->missile;
-        self->def = missileDef;
-        self->emitter = 0;
-        self->shadow = 0;
+        def = missileDef;
+        emitter = 0;
+        shadow = 0;
         if (missileDef->shadowRadius != 0.0f) {
             Model* model = (Model*)weaponDef->modelId;
             float size = model->radius + model->radius;
-            self->shadow = (void*)CreateShadow(gShadows, gWorld->shadowTexture, &self->pos, &self->rot, size, size, 0, 0, 0,
+            shadow = (void*)CreateShadow(gShadows, gWorld->shadowTexture, &pos, &rot, size, size, 0, 0, 0,
                                               5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
-            SetShadowStrength(gShadows, (int)self->shadow, 0.8f);
+            SetShadowStrength(gShadows, (int)shadow, 0.8f);
         }
-        if (self->def->trailEmitter) self->emitter = CreateEmitter_ProjectileWeapon(self->def->trailEmitter, &self->pos, &self->vel, 0, 0, 0, 0, 0, -1);
+        if (def->trailEmitter) emitter = CreateEmitter_ProjectileWeapon(def->trailEmitter, &pos, &vel, 0, 0, 0, 0, 0, -1);
     }
-    return self->CMissile::GetSaveSize();
+    return CMissile::GetSaveSize();
 }
+#undef RECORD
 
-// Slot 4 of CMissile, GetTypeName.
-extern "C" const char* CMissile__GetTypeName(CMissile* self) { return "Missile"; }
+const char* CMissile::GetTypeName() { return "Missile"; }
 
 ProjectileWeaponDef::ProjectileWeaponDef() {}
 

@@ -285,7 +285,7 @@ int CFighter::SaveRestore(void* data, int save)
 }
 
 // CFighter::GetTypeName. As a member it would emit the vtables here.
-extern "C" const char* CFighter__GetTypeName(CFighter* self) { return "Fighter"; }
+const char* CFighter::GetTypeName() { return "Fighter"; }
 
 // One of the piranhas that chase this fighter gives up (Fighter__PiranhaSearchForPrey allows maxPiranhas at a time, numPiranhas
 // is how many there are).
