@@ -11,7 +11,6 @@
 #include "game/variables.h"
 #include "math/color.h"
 #include "game/inline/helpers.h"
-#include "game/inline/trampoline_vars.h"
 
 enum { kEventTrampolineSpeed = EVENT_TO_ACTORS | 0x13A };   // data: vertical speed as an integer
 
@@ -23,28 +22,6 @@ Instance* FindInstance(LoadContext* files, const char* name, const char* kind, i
 }
 
 CTrampoline::CTrampoline() : CSimple(*kClass_Trampoline) {}
-
-// The tuning table with this name; it is created and loaded if there is none yet.
-static inline TrampolineVars* FindTuning(TuningTableList* tables, const char* name, const char* extension)
-{
-    TrampolineVars* table = (TrampolineVars*)TuningTable__FindByName(tables, name, sizeof(TrampolineTuning));
-    if (!table) {
-        table = new TrampolineVars;
-        TuningTable__Load(table, name, extension);
-        TuningTableList__Add(tables, table);
-    }
-    return table;
-}
-static inline TrampolineTargetVars* FindTarget(TuningTableList* tables, const char* name, const char* extension)
-{
-    TrampolineTargetVars* table = (TrampolineTargetVars*)TuningTable__FindByName(tables, name, sizeof(TrampolineTarget));
-    if (!table) {
-        table = new TrampolineTargetVars;
-        TuningTable__Load(table, name, extension);
-        TuningTableList__Add(tables, table);
-    }
-    return table;
-}
 
 // a times the transpose of b. Mtx33::MulT gives other code here: it does not keep the elements of a row in locals.
 static inline Mat33 MulTransposed(const Mtx33& a, const Mtx33& b)
@@ -119,12 +96,12 @@ int CTrampoline::Setup()
     if (text && strcmp(text, "True") == 0) {
         char* table = Attr__ReadString(gAttrReader, "trampoline_context", "context");
         if (table) {
-            tuning = &FindTuning(gTuning, table, "var")->values;
+            tuning = &GetTuningValues<TrampolineTuning>(gTuning, table, "var");
             done = 1;
         }
     }
     if (!done) {
-        tuning = &FindTuning(gTuning, 0, 0)->values;
+        tuning = &GetTuningValues<TrampolineTuning>(gTuning, 0, 0);
         READ_SETTING("trampoline_empty_mass", "empty_mass", tuning->EmptyMass = value)
         READ_SETTING("trampoline_default_rider_mass", "default_rider_mass", tuning->DefaultRiderMass = value)
         READ_SETTING("trampoline_rest_position", "rest_position", tuning->RestPosition = value)
@@ -140,12 +117,12 @@ int CTrampoline::Setup()
     if (targetKind && strcmp(targetKind, "target_tune_in_game") == 0) {
         char* table = Attr__ReadString(gAttrReader, "target_context", "target_context");
         if (table) {
-            target = &FindTarget(gTuning, table, "var")->values;
+            target = &GetTuningValues<TrampolineTarget>(gTuning, table, "var");
             done = 1;
         }
     }
     if (!done) {
-        target = &FindTarget(gTuning, 0, 0)->values;
+        target = &GetTuningValues<TrampolineTarget>(gTuning, 0, 0);
         target->HasTarget = 0;
         if (targetKind && strcmp(targetKind, "Named") == 0) {
             char* type = Attr__ReadString(gAttrReader, "tramp_target_type", "tramp_target_type");
@@ -503,13 +480,13 @@ void CTrampoline::AppendInstanceName(char* text) {}
 
 #ifdef WHOLE_UNIT       // the parts have them in device_vars.cpp
 // The console changed a value: updates those that are computed from the frequency and the time constants.
-inline void TrampolineVars::HandleEvent(int id, void* data, CActor* sender) {
+template <> inline void TuningTableOf<TrampolineTuning>::HandleEvent(int id, void* data, CActor* sender) {
     values.decayRate = 1.0f / values.DecayTimeConstant;
     values.growRate = 1.0f / values.GrowTimeConstant;
     values.angularFrequency = values.Frequency * kTwoPi;
 }
 
-inline void TrampolineVars::Register() {
+template <> inline void TuningTableOf<TrampolineTuning>::Register() {
     TuningTable__AddFloat(this, &values.EmptyMass, "EmptyMass", 0.0f, 0.0f, 100.0f, -1);
     TuningTable__AddFloat(this, &values.DefaultRiderMass, "DefaultRiderMass", 70.0f, 0.0f, 500.0f, -1);
     TuningTable__AddFloat(this, &values.RestPosition, "RestPosition", -0.25f, -1.0f, 0.0f, -1);
@@ -521,7 +498,7 @@ inline void TrampolineVars::Register() {
     HandleEvent(0, 0, 0);
 }
 
-inline void TrampolineTargetVars::Register() {
+template <> inline void TuningTableOf<TrampolineTarget>::Register() {
     DataVarBool(this, &values.HasTarget, "HasTarget", 0, -1);
     TuningTable__AddVector(this, &values.Target, "Target", 0.0f, 0.0f, 0.0f, -1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f, -1);
     TuningTable__AddFloat(this, &values.MinHeight, "MinHeight", 2.0f, 0.0f, 20.0f, -1);

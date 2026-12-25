@@ -12,9 +12,6 @@
 #include "math/mtx.h"
 #include "game/inline/placement_new.h"
 #include "game/inline/helpers.h"
-#ifndef WHOLE_UNIT
-#include "game/inline/trampoline_vars.h"
-#endif
 
 // The layout uses pixels of a 512 x 448 screen, the quads parts of the screen.
 #define PIXEL_WIDTH (1.0f / 512.0f)
@@ -110,7 +107,10 @@ extern "C" void GameTimer__GetCorners(GameTimer* timer, const Mtx33* swing, Vec3
 }
 #endif
 
-#ifndef WHOLE_UNIT      // there they are the inline ones of trampoline.cpp and game/variables.h
+#ifndef WHOLE_UNIT      // there they are those of TuningTableOf, partly in trampoline.cpp
+typedef TuningTableOf<TrampolineTuning> TrampolineVars;
+typedef TuningTableOf<TrampolineTarget> TrampolineTargetVars;
+
 extern "C" void TrampolineVars__dtor(TrampolineVars* self, int flags) { TuningTable_dtor(self, flags); }
 
 extern "C" void TrampolineTargetVars__dtor(TrampolineTargetVars* self, int flags) { TuningTable_dtor(self, flags); }

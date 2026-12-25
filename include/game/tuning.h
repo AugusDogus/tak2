@@ -4,6 +4,7 @@
 #include "game/check.h"
 #include "game/devices.h"
 #include "game/effect.h"
+#include "game/functions.h"
 #include "game/variables.h"
 
 // A table with the values of type T, which has a specialisation of Register. FindByName takes a table of the same name and size.
@@ -15,6 +16,17 @@ public:
     virtual void Register();
     virtual int GetDataSize() { return sizeof(T); }
 };
+
+// The values of the tuning table of a name, loaded from its .var file when it is first asked for.
+template <class T> static inline T& GetTuningValues(TuningTableList* tables, const char* name, const char* extension) {
+    TuningTableOf<T>* table = (TuningTableOf<T>*)TuningTable__FindByName(tables, name, sizeof(T));
+    if (!table) {
+        table = new TuningTableOf<T>;
+        TuningTable__Load(table, name, extension);
+        TuningTableList__Add(tables, table);
+    }
+    return table->values;
+}
 
 // Section RiverRunWoodies.
 class RiverRunWoodyVars : public TuningTable {

@@ -117,17 +117,6 @@ static inline void SetVillageVariables(ts_Actor* ts, int thread, TVillageParamet
     ts_SetVarInt(ts, thread, "HitsUntilDeath", values.HitsUntilDeath);
 }
 
-// The tuning table of a name, loaded from its .var file when it is first asked for.
-template <class T> static inline T& GetTuningValues(TuningTableList* tables, const char* name, const char* extension) {
-    TuningTableOf<T>* table = (TuningTableOf<T>*)TuningTable__FindByName(tables, name, sizeof(T));
-    if (!table) {
-        table = new TuningTableOf<T>;
-        TuningTable__Load(table, name, extension);
-        TuningTableList__Add(tables, table);
-    }
-    return table->values;
-}
-
 template <> inline void TuningTableOf<PinzParameters>::Register() {
     TuningTable__AddFloat(this, &values.RotateSpeed, "RotateSpeed", 0.1f, 0.0f, 20.0f, -1);
     TuningTable__AddFloat(this, &values.GetAmmoRunSpeed, "GetAmmoRunSpeed", 3.0f, 0.0f, 20.0f, -1);
